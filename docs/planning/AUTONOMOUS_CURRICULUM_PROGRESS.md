@@ -13,19 +13,19 @@
 
 ## 總覽
 
-已發布 **225／520**（43.3%）；規劃中 295。
+已發布 **228／520**（43.8%）；規劃中 292。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 120 | 40 | 75.0% |
 | AI 人工智慧群島 | 25 | 135 | 15.6% |
 | 數位設計群島 | 0 | 56 | 0.0% |
-| 網頁與應用開發群島 | 40 | 15 | 72.7% |
+| 網頁與應用開發群島 | 43 | 12 | 78.2% |
 | 系統與雲端工程群島 | 40 | 49 | 44.9% |
 
 ## 下一批（自動選擇）
 
-**Docker 容器島（DKR）**：DKR12 容器安全、DKR13 容器除錯、DKR14 健康檢查、資源限制與優雅關閉、DKR15 Docker 容器島綜合專題：容器化並準備上線。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
+**前端開發島（FE）**：FE04 模組與建置工具、FE05 React 元件與 JSX、FE06 Props 與 State、FE07 事件、表單與受控元件、FE08 Effect 與資料取得。島嶼能力：可用；這幾堂解鎖其他島的 0 堂。
 
 能力缺口中最優先的是 **機器學習島（ML）**：需要 python-code + data-explorer (fixed datasets, metrics computed in the browser)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 39 堂。
 
@@ -55,7 +55,7 @@
 | 數位設計群島 | 互動設計島（IXD） | 0／14 | case-analysis + a11y checks | 缺少 | IXD01–IXD14（14 堂） | 缺少課程能力 |
 | 數位設計群島 | 設計系統島（DSY） | 0／12 | design-token board | 缺少 | DSY01–DSY12（12 堂） | 缺少課程能力 |
 | 網頁與應用開發群島 | 網頁基礎島（WEB） | 15／15 | web-code (HTML, CSS and JavaScript pages in a sandboxed frame beside the DOM the browser built; exercises checked by steps on that page, verified in Chromium) | 可用 | 全島完成 | — |
-| 網頁與應用開發群島 | 前端開發島（FE） | 0／15 | web-code + state-flow trace | 缺少 | FE01–FE15（15 堂） | 缺少課程能力 |
+| 網頁與應用開發群島 | 前端開發島（FE） | 3／15 | web-code with TypeScript pages: script.ts is checked by the TypeScript compiler (strict) and transpiled before it runs; types checks (clean, error, accepts, rejects) are answered by the compiler; React, modules, a test runner and Next.js come in later stages | 可用 | FE04–FE15（12 堂） | — |
 | 網頁與應用開發群島 | 響應式設計島（RWD） | 12／12 | web-code with preview widths and the resize step (one answer checked at several viewport widths); the standalone labs stay as further practice | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 行動應用島（MOB） | 13／13 | web-code at phone sizes: pointer steps with modelled capture, touch targets measured with at least and at most, dialogs; analysis lessons are cases a learner repairs on a page | 可用 | 全島完成 | — |
 | 系統與雲端工程群島 | Linux 系統島（LNX） | 15／15 | terminal (machines as data, transcripts replayed to their exact output, exercises checked by replaying the learner's commands in the simulated shell) | 可用 | 全島完成 | — |
@@ -79,7 +79,6 @@
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
 | 互動設計島（IXD） | case-analysis + a11y checks | 14 | 0 | — |
 | 設計系統島（DSY） | design-token board | 12 | 0 | — |
-| 前端開發島（FE） | web-code + state-flow trace | 15 | 0 | — |
 | 雲端基礎設施島（CLD） | architecture simulation | 15 | 0 | — |
 | Kubernetes 與可靠性工程島（KUB） | cluster simulation | 5 | 0 | — |
 
@@ -93,10 +92,10 @@
 | 企業資訊系統 | 44／84 | 否 |
 | AI 研究 | 62／142 | 否 |
 | AI 應用工程 | 31／89 | 否 |
-| 前端工程 | 47／62 | 否 |
+| 前端工程 | 50／62 | 否 |
 | 產品設計 | 0／56 | 否 |
 | AI 架構 | 23／66 | 否 |
-| 全端部署 | 48／62 | 否 |
+| 全端部署 | 49／62 | 否 |
 | AI 基礎設施 | 36／60 | 否 |
 | 雲端與 DevOps 基礎 | 29／48 | 否 |
 
@@ -603,21 +602,21 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| FE01 | 為什麼需要框架與元件 | 待能力 | WEB09 | case-study-board | 課程能力 |
-| FE02 | TypeScript 基礎型別 | 待能力 | WEB08 | type-checker | 課程能力 |
-| FE03 | TypeScript 介面、聯集與泛型 | 待能力 | FE02 | type-checker | 課程能力、先修 FE02 |
-| FE04 | 模組與建置工具 | 待能力 | FE02 | pipeline-diagram | 課程能力、先修 FE02 |
-| FE05 | React 元件與 JSX | 待能力 | FE01 | react-state-flow | 課程能力、先修 FE01 |
-| FE06 | Props 與 State | 待能力 | FE05 | react-state-flow | 課程能力、先修 FE05 |
-| FE07 | 事件、表單與受控元件 | 待能力 | FE06 | react-state-flow | 課程能力、先修 FE06 |
-| FE08 | Effect 與資料取得 | 待能力 | FE07、WEB11 | react-state-flow | 課程能力、先修 FE07 |
-| FE09 | 狀態管理與資料流 | 待能力 | FE08 | react-state-flow | 課程能力、先修 FE08 |
-| FE10 | Next.js App Router：路由與版面 | 待能力 | FE06 | architecture-diagram | 課程能力、先修 FE06 |
-| FE11 | Server／Client Components 與渲染策略 | 待能力 | FE10 | architecture-diagram | 課程能力、先修 FE10 |
-| FE12 | 前端測試：單元與元件測試 | 待能力 | FE07 | case-study-board | 課程能力、先修 FE07 |
-| FE13 | 可存取的元件實作 | 待能力 | FE07、WEB13 | a11y-checker | 課程能力、先修 FE07 |
-| FE14 | 串流 UI 與 AI 介面 | 待能力 | FE08 | tool-call-trace | 課程能力、先修 FE08 |
-| FE15 | 前端開發島綜合專題：Next.js 應用 | 待能力 | FE11、FE12、FE13 | challenge-stages | 課程能力、先修 FE11、FE12、FE13 |
+| FE01 | 為什麼需要框架與元件 | 已發布（閘門通過） | WEB09 | dom-explorer | — |
+| FE02 | TypeScript 基礎型別 | 已發布（閘門通過） | WEB08 | dom-explorer | — |
+| FE03 | TypeScript 介面、聯集與泛型 | 已發布（閘門通過） | FE02 | dom-explorer | — |
+| FE04 | 模組與建置工具 | 大綱 | FE02 | pipeline-diagram | — |
+| FE05 | React 元件與 JSX | 大綱 | FE01 | react-state-flow | — |
+| FE06 | Props 與 State | 待先修 | FE05 | react-state-flow | 先修 FE05 |
+| FE07 | 事件、表單與受控元件 | 待先修 | FE06 | react-state-flow | 先修 FE06 |
+| FE08 | Effect 與資料取得 | 待先修 | FE07、WEB11 | react-state-flow | 先修 FE07 |
+| FE09 | 狀態管理與資料流 | 待先修 | FE08 | react-state-flow | 先修 FE08 |
+| FE10 | Next.js App Router：路由與版面 | 待先修 | FE06 | architecture-diagram | 先修 FE06 |
+| FE11 | Server／Client Components 與渲染策略 | 待先修 | FE10 | architecture-diagram | 先修 FE10 |
+| FE12 | 前端測試：單元與元件測試 | 待先修 | FE07 | case-study-board | 先修 FE07 |
+| FE13 | 可存取的元件實作 | 待先修 | FE07、WEB13 | a11y-checker | 先修 FE07 |
+| FE14 | 串流 UI 與 AI 介面 | 待先修 | FE08 | tool-call-trace | 先修 FE08 |
+| FE15 | 前端開發島綜合專題：Next.js 應用 | 待先修 | FE11、FE12、FE13 | challenge-stages | 先修 FE11、FE12、FE13 |
 
 ### 網頁與應用開發群島 · 響應式設計島（RWD）
 
