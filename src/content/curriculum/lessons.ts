@@ -497,6 +497,12 @@ export function responsiveFromBlueprint(lessonId: string, summary: string, minut
 export function frontendFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   return webOutline(lessonId, summary, minutes, 'frontend', 'frontend development');
 }
+/** FE-1 (2026-11-23): why frameworks and components, then TypeScript's basic types, interfaces, unions and generics. */
+const frontend: Outline[] = [
+  frontendFromBlueprint('FE01', '用島嶼書店的購物車比較命令式 DOM 更新與宣告式的 render(state)，看出狀態與畫面不同步的 bug 為什麼消失，認識整塊重畫會弄丟焦點與未存入狀態的輸入，把畫面拆成以參數接收資料、以回呼函式回報事件並用 textContent 防止注入的元件函式，再依規則表判斷一個頁面何時值得使用框架。', 45),
+  frontendFromBlueprint('FE02', '用 string、number、陣列與物件型別替變數和函式寫型別註記，分辨何時交給型別推論，讀懂 TS2322、TS2345、TS2554、TS7006 等型別錯誤，在 strict 模式下以窄化處理 undefined 與 unknown，並認識型別在執行時已被拿掉。', 55),
+  frontendFromBlueprint('FE03', '用 interface 與 type 描述島嶼書店的書（可選與唯讀成員、結構型別、多餘屬性檢查），以字面值聯集搭配 typeof、in、Array.isArray 窄化，用判別聯集表示請求的載入中、成功與失敗並以 never 做窮舉檢查，再寫出帶約束的泛型函式與 RequestState<T>。', 60),
+];
 /** Batches 1–5: the programming-languages island's written lessons, PL20 its capstone. */
 const programmingLanguages: Outline[] = [
   programFromBlueprint('PL01', '用同一個「偶數平方和」問題比較命令式、程序式、物件導向與函數式寫法，認識宣告式的 SQL 與邏輯式的 Prolog，看懂 C++、Java、Python、JavaScript 各自支援的典範組合，並依可讀性與可變狀態選擇合適的風格。', 45, 'variable-state'),
@@ -717,7 +723,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

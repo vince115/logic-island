@@ -1,0 +1,811 @@
+import type { WebExample, WebExercise } from '@/lib/webcode/lesson';
+import type { LessonContent } from '../schema';
+
+/*
+ * FE03 TypeScript interfaces, unions and generics (FE-1, engine stage W11). Naming shapes with `interface` and `type`
+ * (optional and readonly members, nested shapes, structural typing, excess property checks), unions of literals and
+ * narrowing (typeof, ===, in, Array.isArray), discriminated unions for the states of a request with a `never`
+ * exhaustiveness check, and generic functions and a generic type alias (`RequestState<T>`), ending with an API response
+ * described end to end. The running product is 島嶼書店 (an online bookshop).
+ *
+ * Every script.ts is checked by the real compiler under strict (ES2020 library, console only, no DOM). Anything on the
+ * page is done by a short plain-JavaScript inline script in the fixed index.html that runs after script.js. Every
+ * compiler message quoted in the text was confirmed by running the page; every example names each diagnostic its file
+ * has with an `error` check (code and line). Exercises combine `types` checks (clean, accepts, rejects with codes) with
+ * behaviour (`console` or `text` on what the inline script renders); variants pass other data to the learner's code.
+ * Out of scope (FE03 scope): classes and implements, enums, mapped and conditional types, utility types beyond one
+ * mention, overloads, declaration files, modules, runtime validation libraries.
+ */
+
+const lines = (...text: string[]) => text.join('\n');
+
+// ---- examples -------------------------------------------------------------------------------------------------------
+
+const CONSOLE_PAGE = lines(
+  '<h1>島嶼書店</h1>',
+  '<p>這一頁的程式都在 script.ts，結果印在下方的主控台。</p>',
+  '<script src="script.js"></script>',
+);
+
+const examples: WebExample[] = [
+  {
+    id: 'fe03-book-shape', title: '替書的資料取名字',
+    description: '用 `type` 描述一則書評、用 `interface` 描述一本書（可選的副標題、唯讀的 ISBN、書評的陣列）。檔案裡故意寫了三個錯誤：多一個屬性、少一個屬性、改了唯讀的屬性。',
+    files: {
+      html: CONSOLE_PAGE,
+      ts: lines(
+        'type Review = { stars: number; text: string };',
+        '',
+        'interface Book {',
+        '  readonly isbn: string;',
+        '  title: string;',
+        '  price: number;',
+        '  subtitle?: string;',
+        '  reviews: Review[];',
+        '}',
+        '',
+        'const tide: Book = {',
+        "  isbn: '978-626-002', title: '潮汐的故事', price: 320,",
+        "  reviews: [{ stars: 5, text: '讀完想去看海' }],",
+        '};',
+        'const plants: Book = {',
+        "  isbn: '978-626-003', title: '島嶼植物圖鑑', price: 480,",
+        '  reviews: [], discount: 0.9,',
+        '};',
+        'const night: Book = {',
+        "  isbn: '978-626-004', title: '星空觀察手冊', reviews: [],",
+        '};',
+        "tide.isbn = '000';",
+        '',
+        "console.log(tide.title + '：' + (tide.subtitle ?? '沒有副標題'));",
+        'console.log(tide.reviews[0].text);',
+        "console.log(plants.title + '、' + night.title + '、' + tide.isbn);",
+      ),
+    },
+    observe: [
+      { check: 'types', error: 2353, line: 17, label: '第 17 行：直接寫出的物件多了 `Book` 沒有的 `discount`，編譯器回報 TS2353' },
+      { check: 'types', error: 2741, line: 19, label: '第 19 行：`night` 少了必要的 `price`，編譯器回報 TS2741' },
+      { check: 'types', error: 2540, line: 22, label: '第 22 行：`isbn` 是唯讀的，指定新值被回報 TS2540' },
+      { check: 'console', lines: ['潮汐的故事：沒有副標題', '讀完想去看海', '島嶼植物圖鑑、星空觀察手冊、000'], label: '有型別錯誤，頁面照樣執行：最後一行印出的 ISBN 已經被改成 000' },
+      { check: 'types', accepts: "const fromShop = { isbn: '978-626-005', title: '海風', price: 250, reviews: [], shelf: 'A3' };\nconst ok: Book = fromShop;", label: '結構型別：另一個變數裡的物件只要有 `Book` 的每個成員，就能當成 `Book`，多出來的 `shelf` 不算錯' },
+    ],
+  },
+  {
+    id: 'fe03-narrowing', title: '聯集與四種窄化',
+    description: '書的狀態是三個字面值的聯集；價格可能是數字或「洽詢」；標籤可能是一個字串或字串陣列；書可能是電子書或紙本書。每個函式先窄化，再使用只有某一種型別才有的東西。',
+    files: {
+      html: CONSOLE_PAGE,
+      ts: lines(
+        "type BookStatus = 'draft' | 'published' | 'soldOut';",
+        '',
+        'function statusText(status: BookStatus): string {',
+        "  if (status === 'draft') return '編輯中';",
+        "  if (status === 'published') return '販售中';",
+        "  return '已售完';",
+        '}',
+        '',
+        'function priceText(price: number | string): string {',
+        "  if (typeof price === 'number') return price.toFixed(0) + ' 元';",
+        '  return price;',
+        '}',
+        '',
+        'function tagText(tags: string | string[]): string {',
+        "  return Array.isArray(tags) ? tags.join('、') : tags;",
+        '}',
+        '',
+        'interface Ebook { title: string; sizeMb: number }',
+        'interface PaperBook { title: string; pages: number }',
+        '',
+        'function sizeText(book: Ebook | PaperBook): string {',
+        "  if ('pages' in book) return book.title + '：' + book.pages + ' 頁';",
+        "  return book.title + '：' + book.sizeMb + ' MB';",
+        '}',
+        '',
+        "console.log(statusText('soldOut') + '／' + priceText(320) + '／' + priceText('洽詢'));",
+        "console.log(tagText(['散文', '海洋']) + '／' + tagText('圖鑑'));",
+        "console.log(sizeText({ title: '潮汐的故事', pages: 216 }));",
+        "console.log(sizeText({ title: '星空觀察手冊', sizeMb: 12 }));",
+      ),
+    },
+    observe: [
+      { check: 'types', clean: true, label: 'script.ts 沒有型別錯誤：每個只屬於某一種型別的用法，都在窄化之後才出現' },
+      { check: 'console', lines: ['已售完／320 元／洽詢', '散文、海洋／圖鑑', '潮汐的故事：216 頁', '星空觀察手冊：12 MB'], label: '四個函式依照實際拿到的值，走了不同的分支' },
+      { check: 'types', rejects: "statusText('publish');", code: 2345, label: '拼錯的狀態 `statusText(\'publish\')` 被拒絕（TS2345）：只有三個字面值進得來' },
+      { check: 'types', rejects: 'const show = (price: number | string) => price.toFixed(0);', code: 2339, label: '沒有窄化就對 `number | string` 呼叫 `toFixed` 被拒絕（TS2339）：字串沒有這個方法' },
+    ],
+  },
+  {
+    id: 'fe03-request-states', title: '一袋可選屬性，還是判別聯集',
+    description: '同一個「載入新書」請求的兩種寫法：`BagState` 用三個彼此無關的屬性，`BooksState` 是以 `status` 為判別屬性的判別聯集，`describe` 用 `switch` 處理每一種狀態，最後的 `default` 是窮舉檢查。',
+    files: {
+      html: CONSOLE_PAGE,
+      ts: lines(
+        'interface Book { title: string; price: number }',
+        '',
+        'interface BagState { loading: boolean; books?: Book[]; error?: string }',
+        '',
+        'function describeBag(state: BagState): string {',
+        "  if (state.loading) return '載入中…';",
+        "  if (state.books) return '共 ' + state.books.length + ' 本書';",
+        "  return '載入失敗：' + state.error;",
+        '}',
+        '',
+        'type BooksState =',
+        "  | { status: 'loading' }",
+        "  | { status: 'success'; books: Book[] }",
+        "  | { status: 'error'; message: string };",
+        '',
+        'function describe(state: BooksState): string {',
+        '  switch (state.status) {',
+        "    case 'loading':",
+        "      return '載入中…';",
+        "    case 'success':",
+        "      return '共 ' + state.books.length + ' 本書';",
+        "    case 'error':",
+        "      return '載入失敗：' + state.message;",
+        '    default: {',
+        '      const unexpected: never = state;',
+        '      return unexpected;',
+        '    }',
+        '  }',
+        '}',
+        '',
+        "console.log(describeBag({ loading: true, error: '連線逾時' }));",
+        'console.log(describeBag({ loading: false }));',
+        "console.log(describe({ status: 'error', message: '連線逾時' }));",
+      ),
+    },
+    observe: [
+      { check: 'types', clean: true, label: '兩種寫法都沒有型別錯誤：袋子版的問題編譯器看不出來' },
+      { check: 'console', lines: ['載入中…', '載入失敗：undefined', '載入失敗：連線逾時'], label: '袋子版把失敗的請求說成「載入中…」，又印出「載入失敗：undefined」；判別聯集版說對了' },
+      { check: 'types', accepts: "const odd: BagState = { loading: true, books: [], error: '逾時' };", label: '袋子版接受「同時在載入、有資料又失敗」這種不可能的狀態' },
+      { check: 'types', rejects: "const s: BooksState = { status: 'success' };", code: 2322, label: '判別聯集寫不出「成功卻沒有書」（TS2322）' },
+      { check: 'types', rejects: "const s: BooksState = { status: 'error', message: '逾時', books: [] };", code: 2353, label: '判別聯集也寫不出「失敗卻帶著書」（TS2353）' },
+    ],
+  },
+  {
+    id: 'fe03-generic-functions', title: '泛型函式與約束',
+    description: '`first` 用型別參數 `T` 保留元素的型別；`firstAny` 用 `any`，結果的型別就不見了；`cheapest` 以 `T extends { price: number }` 要求元素有 `price`；`pluck` 用 `keyof` 只接受元素真的有的屬性名稱。',
+    files: {
+      html: CONSOLE_PAGE,
+      ts: lines(
+        'interface Book { id: number; title: string; price: number }',
+        '',
+        'const books: Book[] = [',
+        "  { id: 1, title: '潮汐的故事', price: 320 },",
+        "  { id: 2, title: '島嶼植物圖鑑', price: 480 },",
+        '];',
+        'const prices = [320, 480, 250];',
+        '',
+        'function first<T>(items: T[]): T | undefined {',
+        '  return items[0];',
+        '}',
+        '',
+        'function firstAny(items: any[]): any {',
+        '  return items[0];',
+        '}',
+        '',
+        'function cheapest<T extends { price: number }>(items: T[]): T | undefined {',
+        '  let best: T | undefined;',
+        '  for (const item of items) {',
+        '    if (best === undefined || item.price < best.price) best = item;',
+        '  }',
+        '  return best;',
+        '}',
+        '',
+        'function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {',
+        '  return items.map(item => item[key]);',
+        '}',
+        '',
+        "console.log(first(books)?.title + '／' + first(prices));",
+        "console.log(cheapest(books)?.title + '／' + pluck(books, 'title').join('、'));",
+      ),
+    },
+    observe: [
+      { check: 'types', clean: true, label: 'script.ts 沒有型別錯誤' },
+      { check: 'console', lines: ['潮汐的故事／320', '潮汐的故事／潮汐的故事、島嶼植物圖鑑'], label: '同一個 `first` 用在書與數字上都可以；`cheapest` 找出最便宜的書，`pluck` 取出每本書的書名' },
+      { check: 'types', rejects: 'const t: string | undefined = first(prices);', code: 2322, label: '`first(prices)` 的結果是 `number | undefined`，當成文字會被拒絕（TS2322）：`T` 被推論成 `number`' },
+      { check: 'types', accepts: 'const t: string = firstAny(prices);', label: '同樣的錯誤換成 `firstAny`，編譯器照單全收：`any` 讓結果的型別消失了' },
+      { check: 'types', rejects: "const titles = ['潮汐的故事', '海風'];\ncheapest(titles);", code: 2345, label: '把一串書名交給 `cheapest` 被拒絕（TS2345）：字串不符合 `{ price: number }` 這個約束' },
+    ],
+  },
+  {
+    id: 'fe03-api-page', title: '從 API 回應的型別到畫面',
+    description: '`RequestState<T>` 是泛型的型別別名：成功時的資料是 `T`。`booksText` 處理 `RequestState<Book[]>`，`orderText` 處理 `RequestState<Order>`；index.html 裡的行內指令稿把三個樣本狀態交給 `booksText`，結果放進三個段落。',
+    files: {
+      html: lines(
+        '<h1>島嶼書店：本週新書</h1>',
+        '<p id="loading"></p>',
+        '<p id="success"></p>',
+        '<p id="error"></p>',
+        '<script src="script.js"></script>',
+        '<script>',
+        '  // 三個樣本狀態，交給 script.ts 定義的 booksText，結果放進頁面',
+        "  const sample = [{ id: 1, title: '潮汐的故事', price: 320 }, { id: 2, title: '島嶼植物圖鑑', price: 480 }];",
+        "  document.querySelector('#loading').textContent = booksText({ status: 'loading' });",
+        "  document.querySelector('#success').textContent = booksText({ status: 'success', data: sample });",
+        "  document.querySelector('#error').textContent = booksText({ status: 'error', message: '伺服器沒有回應' });",
+        '</script>',
+      ),
+      ts: lines(
+        'interface Book { id: number; title: string; price: number }',
+        'interface Order { id: number; total: number }',
+        '',
+        'type RequestState<T> =',
+        "  | { status: 'loading' }",
+        "  | { status: 'success'; data: T }",
+        "  | { status: 'error'; message: string };",
+        '',
+        'function booksText(state: RequestState<Book[]>): string {',
+        '  switch (state.status) {',
+        "    case 'loading':",
+        "      return '新書載入中…';",
+        "    case 'success':",
+        "      return state.data.map(book => book.title + ' ' + book.price + ' 元').join('、');",
+        "    case 'error':",
+        "      return '載入失敗：' + state.message;",
+        '  }',
+        '}',
+        '',
+        'function orderText(state: RequestState<Order>): string {',
+        "  if (state.status === 'success') return '訂單 ' + state.data.id + '：' + state.data.total + ' 元';",
+        "  if (state.status === 'error') return '查不到訂單：' + state.message;",
+        "  return '訂單查詢中…';",
+        '}',
+        '',
+        "console.log(orderText({ status: 'success', data: { id: 7, total: 800 } }));",
+      ),
+    },
+    observe: [
+      { check: 'types', clean: true, label: 'script.ts 沒有型別錯誤：`switch` 涵蓋了三種狀態，函式不會在沒有 `return` 的情況下結束' },
+      { check: 'text', selector: '#loading', text: '新書載入中…', label: '載入中的狀態顯示「新書載入中…」' },
+      { check: 'text', selector: '#success', text: '潮汐的故事 320 元、島嶼植物圖鑑 480 元', label: '成功的狀態列出每本書的書名與價格' },
+      { check: 'text', selector: '#error', text: '載入失敗：伺服器沒有回應', label: '失敗的狀態顯示錯誤訊息' },
+      { check: 'types', rejects: "const books: Book[] = [];\nconst s: RequestState<Order> = { status: 'success', data: books };", code: 2739, label: '把一串書當成訂單查詢的資料被拒絕（TS2739）：`RequestState<Order>` 的 `data` 必須是 `Order`' },
+    ],
+  },
+];
+
+// ---- exercises ------------------------------------------------------------------------------------------------------
+
+const BOOK_DATA = lines(
+  'const books = [',
+  "  { isbn: '978-626-002', title: '潮汐的故事', subtitle: '海邊的一年', price: 320, tags: ['散文', '海洋'] },",
+  "  { isbn: '978-626-003', title: '島嶼植物圖鑑', price: 480, tags: ['自然'] },",
+  '];',
+);
+const bookTs = (shape: string[], data: string, typed: boolean) => lines(
+  ...shape,
+  '',
+  data,
+  '',
+  typed ? 'function priceTag(book: Book): string {' : 'function priceTag(book) {',
+  "  const name = book.subtitle ? book.title + '：' + book.subtitle : book.title;",
+  "  return name + '（' + book.price + ' 元）';",
+  '}',
+  '',
+  'for (const book of books) console.log(priceTag(book));',
+);
+const typedBooks = BOOK_DATA.replace('const books = [', 'const books: Book[] = [');
+const bookInterface = (isbn: string, subtitle: string) => [
+  'interface Book {',
+  `  ${isbn}: string;`,
+  '  title: string;',
+  `  ${subtitle}: string;`,
+  '  price: number;',
+  '  tags: string[];',
+  '}',
+];
+
+const orderHtml = (order: { id: number; count: number; total: number }, message: string) => lines(
+  '<h1>島嶼書店：查詢訂單</h1>',
+  '<p id="loading"></p>',
+  '<p id="success"></p>',
+  '<p id="error"></p>',
+  '<script src="script.js"></script>',
+  '<script>',
+  '  // 三個樣本狀態，交給 script.ts 的 describe，結果放進頁面',
+  "  document.querySelector('#loading').textContent = describe({ status: 'loading' });",
+  `  document.querySelector('#success').textContent = describe({ status: 'success', order: { id: ${order.id}, count: ${order.count}, total: ${order.total} } });`,
+  `  document.querySelector('#error').textContent = describe({ status: 'error', message: '${message}' });`,
+  '</script>',
+);
+const ORDER_TYPE = 'interface Order { id: number; count: number; total: number }';
+const SUCCESS_TEXT = "'訂單 ' + state.order.id + '：' + state.order.count + ' 本書，共 ' + state.order.total + ' 元'";
+const orderUnion = (success: string) => [
+  'type OrderState =',
+  "  | { status: 'loading' }",
+  `  | { status: 'success'; ${success} }`,
+  "  | { status: 'error'; message: string };",
+];
+const orderSwitch = (successReturn: string) => [
+  'function describe(state: OrderState): string {',
+  '  switch (state.status) {',
+  "    case 'loading':",
+  "      return '訂單查詢中…';",
+  "    case 'success':",
+  `      return ${successReturn};`,
+  "    case 'error':",
+  "      return '查詢失敗：' + state.message;",
+  '  }',
+  '}',
+];
+
+const searchHtml = (books: string[], keyword: string, message: string) => lines(
+  '<h1>島嶼書店：搜尋</h1>',
+  '<p id="loading"></p>',
+  '<p id="success"></p>',
+  '<p id="empty"></p>',
+  '<p id="error"></p>',
+  '<script src="script.js"></script>',
+  '<script>',
+  '  // 四個樣本狀態，交給 script.ts 的 describe，結果放進頁面',
+  "  document.querySelector('#loading').textContent = describe({ status: 'loading' });",
+  `  document.querySelector('#success').textContent = describe({ status: 'success', books: [${books.map(t => `{ title: '${t}', price: 300 }`).join(', ')}] });`,
+  `  document.querySelector('#empty').textContent = describe({ status: 'empty', keyword: '${keyword}' });`,
+  `  document.querySelector('#error').textContent = describe({ status: 'error', message: '${message}' });`,
+  '</script>',
+);
+const searchTs = (...cases: string[]) => lines(
+  'interface Book { title: string; price: number }',
+  '',
+  'type SearchState =',
+  "  | { status: 'loading' }",
+  "  | { status: 'success'; books: Book[] }",
+  "  | { status: 'empty'; keyword: string }",
+  "  | { status: 'error'; message: string };",
+  '',
+  'function describe(state: SearchState): string {',
+  '  switch (state.status) {',
+  "    case 'loading':",
+  "      return '搜尋中…';",
+  "    case 'success':",
+  "      return '找到 ' + state.books.length + ' 本書';",
+  ...cases,
+  "    case 'error':",
+  "      return '搜尋失敗：' + state.message;",
+  '    default: {',
+  '      const unexpected: never = state;',
+  '      return unexpected;',
+  '    }',
+  '  }',
+  '}',
+);
+const EMPTY_CASE = ["    case 'empty':", "      return '找不到「' + state.keyword + '」相關的書';"];
+
+const findHtml = (script: string[]) => lines(
+  '<h1>島嶼書店：用編號找資料</h1>',
+  '<p id="out"></p>',
+  '<script src="script.js"></script>',
+  '<script>',
+  '  // 用 script.ts 的 findById 找資料；找不到時應該得到 undefined',
+  ...script.map(s => '  ' + s),
+  '</script>',
+);
+const FIND_HTML = findHtml([
+  'const foundBook = findById(books, 2);',
+  'const foundOrder = findById(orders, 7);',
+  'const nothing = findById(books, 99);',
+  "document.querySelector('#out').textContent = foundBook.title + '／訂單 ' + foundOrder.total + ' 元／' + (nothing === undefined ? '編號 99 找不到' : '編號 99 不該找到');",
+]);
+const FIND_HTML_REVIEWS = findHtml([
+  "const reviews = [{ id: 31, stars: 5 }, { id: 32, stars: 4 }];",
+  'const foundReview = findById(reviews, 32);',
+  'const foundOrder = findById(orders, 8);',
+  'const nothing = findById(reviews, 7);',
+  "document.querySelector('#out').textContent = foundReview.stars + ' 顆星／訂單 ' + foundOrder.total + ' 元／' + (nothing === undefined ? '編號 7 找不到' : '編號 7 不該找到');",
+]);
+const findTs = (...fn: string[]) => lines(
+  'interface Book { id: number; title: string; price: number }',
+  'interface Order { id: number; total: number }',
+  '',
+  'const books: Book[] = [',
+  "  { id: 1, title: '潮汐的故事', price: 320 },",
+  "  { id: 2, title: '島嶼植物圖鑑', price: 480 },",
+  '];',
+  'const orders: Order[] = [',
+  '  { id: 7, total: 800 },',
+  '  { id: 8, total: 250 },',
+  '];',
+  '',
+  ...fn,
+);
+
+const exercises: WebExercise[] = [
+  {
+    id: 'fe03-x-book', title: '用介面描述書的資料',
+    statement: 'index.html 不能改。script.ts 裡有兩本書的資料和一個 `priceTag` 函式，但還沒有任何型別：`priceTag` 的參數目前是隱含的 `any`，編譯器回報 TS7006。請替一本書的形狀取名為 `Book`（用 `interface` 或 `type` 都可以），恰好有這五個成員：`isbn`（文字，建立之後不能再改）、`title`（文字）、`subtitle`（文字，可以沒有）、`price`（數字）、`tags`（文字的陣列）；再替 `priceTag` 的參數與回傳值加上型別（建議也把 `books` 標成 `Book[]`）。檢查會試四種用法：有副標題與沒有副標題的書都要被接受；少了 `price` 的書、`price` 寫成文字 `\'250\'` 的書、以及建立之後修改 `isbn`，這三種都要被編譯器擋下來。主控台的兩行輸出不能改變。',
+    hints: [
+      '先寫出 `interface Book { … }`，每個成員一行，型別寫在冒號後面。',
+      '「可以沒有」是在名稱後面加 `?`；「建立之後不能改」是在名稱前面加 `readonly`。',
+      '`readonly isbn: string;`、`subtitle?: string;`，參數寫成 `book: Book`，回傳值是 `string`。',
+    ],
+    explanation: '`interface Book` 把一本書的形狀寫在一個地方，之後所有用到書的地方都說「這是 `Book`」就好。`subtitle?` 讓沒有副標題的書也合格，而讀 `book.subtitle` 得到的是 `string | undefined`，所以 `priceTag` 先判斷有沒有副標題才使用它。`readonly isbn` 讓「建立後修改 ISBN」變成編譯錯誤（TS2540）。少了 `price` 的物件得到 TS2741，`price` 寫成文字得到 TS2322。型別只影響編譯器的檢查，轉譯後的 script.js 和原來一樣，所以主控台的輸出不變。',
+    fixed: { html: CONSOLE_PAGE },
+    starter: { ts: bookTs(['// 在這裡用 interface（或 type）描述一本書，取名為 Book'], BOOK_DATA, false) },
+    solution: { ts: bookTs(bookInterface('readonly isbn', 'subtitle?'), typedBooks, true) },
+    steps: [
+      { check: 'types', clean: true, label: 'script.ts 沒有任何型別錯誤' },
+      { check: 'types', accepts: "const a: Book = { isbn: '978-626-010', title: '海風', price: 250, tags: [] };\nconst b: Book = { isbn: '978-626-011', title: '燈塔', subtitle: '守夜人的筆記', price: 360, tags: ['小說'] };", label: '沒有副標題的書與有副標題的書，都能寫成 `Book`' },
+      { check: 'types', rejects: "const c: Book = { isbn: '978-626-012', title: '少了價格', tags: [] };", code: 2741, label: '少了 `price` 的書被擋下來（TS2741）' },
+      { check: 'types', rejects: "const d: Book = { isbn: '978-626-013', title: '價格寫成文字', price: '250', tags: [] };", code: 2322, label: '`price` 寫成文字的書被擋下來（TS2322）' },
+      { check: 'types', rejects: "const e: Book = { isbn: '978-626-014', title: '改不了的編號', price: 200, tags: [] };\ne.isbn = '000';", code: 2540, label: '建立之後修改 `isbn` 被擋下來（TS2540）' },
+      { check: 'console', lines: ['潮汐的故事：海邊的一年（320 元）', '島嶼植物圖鑑（480 元）'], label: '主控台照舊印出兩本書的價格標籤' },
+    ],
+    mistakes: [
+      {
+        files: { ts: bookTs(bookInterface('readonly isbn', 'subtitle'), typedBooks, true) },
+        why: '`subtitle` 沒有加 `?`，就變成每本書都必須有的成員：「島嶼植物圖鑑」和沒有副標題的新書都被回報 TS2741。資料裡本來就有沒有副標題的書，型別要誠實描述這件事。',
+      },
+      {
+        files: { ts: bookTs(bookInterface('isbn', 'subtitle?'), typedBooks, true) },
+        why: '`isbn` 前面少了 `readonly`：建立之後把 ISBN 改成 000 也不會被擋下來。題目要求「建立之後不能再改」，那正是 `readonly` 的意思。',
+      },
+    ],
+  },
+  {
+    id: 'fe03-x-order-state', title: '把訂單查詢改成判別聯集',
+    statement: 'index.html 不能改：它的行內指令稿把三個樣本狀態交給 `describe`，把結果放進 `#loading`、`#success`、`#error`。樣本的形狀是 `{ status: \'loading\' }`、`{ status: \'success\', order: { id, count, total } }` 與 `{ status: \'error\', message }`。目前的 `OrderState` 是一袋可選屬性，和樣本對不上：載入中與失敗的兩段文字都不對。請把 `OrderState` 改成以 `status` 為判別屬性的判別聯集（成員名稱照上面的樣本），並改寫 `describe`：載入中回傳「訂單查詢中…」；成功回傳「訂單 編號：N 本書，共 金額 元」，例如「訂單 1024：3 本書，共 1080 元」；失敗回傳「查詢失敗：」加上 `message`。檢查也會確認型別擋得住兩種不可能的狀態：「成功卻沒有訂單」與「失敗卻帶著訂單」。另一個頁面會用其他的訂單與訊息再檢查一次。',
+    hints: [
+      '判別聯集是幾個物件型別用 `|` 接起來，每一個都有 `status`，值是不同的字面值，例如 `{ status: \'loading\' }`。只有成功的那一種有 `order`，只有失敗的那一種有 `message`。',
+      '聯集要用 `type` 寫：`type OrderState = | { … } | { … } | { … };`。在 `describe` 裡 `switch (state.status)`，每個 `case` 裡編譯器只讓你用那種狀態有的成員。',
+      '`case \'success\':` 裡用 `state.order.id`、`state.order.count`、`state.order.total` 組出文字；`case \'error\':` 用 `state.message`。',
+    ],
+    explanation: '三種狀態各是一個物件型別，共同的 `status` 是判別屬性：它的值決定了還有哪些成員。這樣「成功卻沒有訂單」與「失敗卻帶著訂單」根本寫不出來（TS2322 與 TS2353），`describe` 也不必猜屬性有沒有值：`switch` 的每個 `case` 都已經窄化成那一種狀態，`state.order` 只在成功的分支裡存在。用 `if` 判斷 `state.status` 也一樣正確，窄化的效果相同。',
+    fixed: { html: orderHtml({ id: 1024, count: 3, total: 1080 }, '找不到這筆訂單') },
+    starter: { ts: lines(
+      ORDER_TYPE,
+      '',
+      '// 把這個「一袋可選屬性」換成判別聯集',
+      'interface OrderState {',
+      '  loading: boolean;',
+      '  order?: Order;',
+      '  error?: string;',
+      '}',
+      '',
+      'function describe(state: OrderState): string {',
+      "  if (state.loading) return '訂單查詢中…';",
+      `  if (state.order) return ${SUCCESS_TEXT};`,
+      "  return '查詢失敗：' + state.error;",
+      '}',
+    ) },
+    solution: { ts: lines(ORDER_TYPE, '', ...orderUnion('order: Order'), '', ...orderSwitch(SUCCESS_TEXT)) },
+    steps: [
+      { check: 'types', clean: true, label: 'script.ts 沒有任何型別錯誤' },
+      { check: 'types', rejects: "const s: OrderState = { status: 'success' };", code: 2322, label: '「成功卻沒有訂單」寫不出來（TS2322）' },
+      { check: 'types', rejects: "const s: OrderState = { status: 'error', message: '逾時', order: { id: 1, count: 1, total: 100 } };", code: 2353, label: '「失敗卻帶著訂單」寫不出來（TS2353）' },
+      { check: 'text', selector: '#loading', text: '訂單查詢中…', label: '載入中的樣本顯示「訂單查詢中…」' },
+      { check: 'text', selector: '#success', text: '訂單 1024：3 本書，共 1080 元', label: '成功的樣本顯示訂單編號、本數與金額' },
+      { check: 'text', selector: '#error', text: '查詢失敗：找不到這筆訂單', label: '失敗的樣本顯示「查詢失敗：」加上訊息' },
+    ],
+    variants: [{
+      title: '另一筆訂單與另一個錯誤訊息',
+      fixed: { html: orderHtml({ id: 2048, count: 1, total: 360 }, '伺服器忙碌中') },
+      steps: [
+        { check: 'text', selector: '#success', text: '訂單 2048：1 本書，共 360 元', label: '另一筆訂單' },
+        { check: 'text', selector: '#error', text: '查詢失敗：伺服器忙碌中', label: '另一個錯誤訊息' },
+      ],
+    }],
+    mistakes: [
+      {
+        files: { ts: lines(ORDER_TYPE, '', ...orderUnion('order?: Order'), '', ...orderSwitch(SUCCESS_TEXT.replace(/state\.order\./g, 'state.order!.'))) },
+        why: '成功狀態的 `order` 寫成可選的 `order?`，「成功卻沒有訂單」又寫得出來了，於是 `describe` 只好用 `!` 硬說它一定在。判別聯集的好處，正是讓每種狀態必要的資料一定存在。',
+      },
+      {
+        files: { ts: lines(
+          ORDER_TYPE,
+          '',
+          'interface OrderState { status: string; order?: Order; message?: string }',
+          '',
+          'function describe(state: OrderState): string {',
+          "  if (state.status === 'loading') return '訂單查詢中…';",
+          `  if (state.status === 'success' && state.order) return ${SUCCESS_TEXT};`,
+          "  return '查詢失敗：' + state.message;",
+          '}',
+        ) },
+        why: '加了 `status`，但它的型別是 `string`、其他資料仍是可選屬性：這還是一袋可選屬性。畫面雖然對了，「成功卻沒有訂單」「失敗卻帶著訂單」照樣被接受。`status` 必須是不同的字面值，並且各自帶著自己的成員，才是判別聯集。',
+      },
+    ],
+  },
+  {
+    id: 'fe03-x-empty', title: '補上新的狀態',
+    statement: 'index.html 不能改：它把四個樣本狀態交給 `describe`，結果放進 `#loading`、`#success`、`#empty`、`#error`。同事在 `SearchState` 加了第四種狀態 `{ status: \'empty\'; keyword: string }`（搜尋沒有結果），卻沒有改 `describe`：`default` 裡的窮舉檢查讓編譯器在第 18 行回報 TS2322，而頁面上的 `#empty` 顯示的是「[object Object]」。請在 `describe` 裡處理 `empty`，回傳「找不到「關鍵字」相關的書」，例如「找不到「燈塔」相關的書」，並保留 `default` 裡的窮舉檢查。另一個頁面會用其他的關鍵字與資料再檢查一次。',
+    hints: [
+      '先讀第 18 行的診斷：它說哪一種型別不能指定給 `never`？那就是 `switch` 還沒有處理的狀態。',
+      '新增一個 `case \'empty\':`，在裡面 `return` 一段文字；在這個分支裡，`state` 已經窄化成 `{ status: \'empty\'; keyword: string }`，所以可以用 `state.keyword`。',
+      "`case 'empty': return '找不到「' + state.keyword + '」相關的書';`，寫在 `default` 前面。",
+    ],
+    explanation: '`default` 裡的 `const unexpected: never = state;` 只有在所有狀態都被前面的 `case` 處理掉時才成立：那時 `state` 已經被窄化到什麼都不剩，型別就是 `never`。加了 `empty` 卻沒處理，`default` 收到的是 `{ status: "empty"; keyword: string }`，編譯器就在這一行指出遺漏。補上 `case \'empty\'` 之後診斷消失；下次有人再加狀態，同一行又會指出所有要改的 `switch`。',
+    fixed: { html: searchHtml(['潮汐的故事', '海風'], '燈塔', '連線逾時') },
+    starter: { ts: searchTs() },
+    solution: { ts: searchTs(...EMPTY_CASE) },
+    steps: [
+      { check: 'types', clean: true, label: 'script.ts 沒有任何型別錯誤（窮舉檢查不再回報遺漏）' },
+      { check: 'text', selector: '#empty', text: '找不到「燈塔」相關的書', label: '沒有結果的樣本顯示「找不到「燈塔」相關的書」' },
+      { check: 'text', selector: '#loading', text: '搜尋中…', label: '載入中的樣本仍然顯示「搜尋中…」' },
+      { check: 'text', selector: '#success', text: '找到 2 本書', label: '成功的樣本仍然顯示找到幾本書' },
+      { check: 'text', selector: '#error', text: '搜尋失敗：連線逾時', label: '失敗的樣本仍然顯示錯誤訊息' },
+    ],
+    variants: [{
+      title: '另一個關鍵字與另一份結果',
+      fixed: { html: searchHtml(['燈塔', '星空觀察手冊', '島嶼植物圖鑑'], '火山', '伺服器忙碌中') },
+      steps: [
+        { check: 'text', selector: '#empty', text: '找不到「火山」相關的書', label: '另一個關鍵字' },
+        { check: 'text', selector: '#success', text: '找到 3 本書', label: '另一份結果' },
+        { check: 'text', selector: '#error', text: '搜尋失敗：伺服器忙碌中', label: '另一個錯誤訊息' },
+      ],
+    }],
+    mistakes: [
+      {
+        files: { ts: searchTs().replace('const unexpected: never = state;', 'const unexpected: never = state as never;') },
+        why: '用 `as never` 讓診斷消失，等於叫編譯器閉嘴：型別錯誤不見了，`empty` 卻仍然掉進 `default`，頁面還是顯示「[object Object]」。窮舉檢查的錯誤要靠補上遺漏的 `case` 來解決。',
+      },
+      {
+        files: { ts: searchTs("    case 'empty':") },
+        why: '`case \'empty\':` 下面沒有自己的 `return`，就一路落到 `case \'error\'` 的程式：那裡的 `state` 可能是 `empty` 或 `error`，編譯器回報 `message` 不存在（TS2339），頁面也顯示「搜尋失敗：undefined」。每個 `case` 都要有自己的 `return`。',
+      },
+    ],
+  },
+  {
+    id: 'fe03-x-find', title: '寫一個泛型的 findById',
+    statement: 'index.html 不能改：它用 `findById` 找編號 2 的書、編號 7 的訂單，以及不存在的編號 99，結果寫進 `#out`。script.ts 裡的 `findById` 目前用 `any`：程式會跑，但結果的型別全部不見了。請把它改成泛型函式：參數是某種元素 `T` 的陣列和一個編號，結果是找到的那一個元素（型別仍然是 `T`），或找不到時的 `undefined`；`T` 必須有數字的 `id`。檢查會確認：找書得到 `Book | undefined`、找訂單得到 `Order | undefined`；把找到的書當成訂單、把一串文字（沒有 `id`）傳進來、把結果直接當成一定存在的 `Book`，這三種都要被拒絕。另一個頁面會用書評（另一種元素）再檢查一次。',
+    hints: [
+      '在函式名稱後面寫型別參數：`function findById<T>(items: T[], id: number): T | undefined`。',
+      '只有 `<T>` 的話，編譯器不知道 `T` 有沒有 `id`，`item.id` 會被拒絕。用 `extends` 加上約束，要求 `T` 至少有 `{ id: number }`。',
+      '`function findById<T extends { id: number }>(items: T[], id: number): T | undefined { return items.find(item => item.id === id); }`',
+    ],
+    explanation: '`T` 代表呼叫時的元素型別：傳入 `Book[]`，`T` 就被推論成 `Book`，結果是 `Book | undefined`；傳入 `Order[]` 就是 `Order | undefined`，所以把書當成訂單會被擋下來。約束 `T extends { id: number }` 讓函式裡可以讀 `item.id`，也讓沒有 `id` 的資料進不來。回傳型別寫成 `T | undefined` 誠實說出「可能找不到」，呼叫的人就得先處理 `undefined`。用 `for` 迴圈代替 `find`，或另外寫一個 `interface HasId { id: number }` 當約束，也一樣正確。',
+    fixed: { html: FIND_HTML },
+    starter: { ts: findTs(
+      '// 把 any 換成泛型：參數是 T 的陣列，結果是 T 或 undefined',
+      'function findById(items: any[], id: number): any {',
+      '  return items.find(item => item.id === id);',
+      '}',
+    ) },
+    solution: { ts: findTs(
+      'function findById<T extends { id: number }>(items: T[], id: number): T | undefined {',
+      '  return items.find(item => item.id === id);',
+      '}',
+    ) },
+    steps: [
+      { check: 'types', clean: true, label: 'script.ts 沒有任何型別錯誤' },
+      { check: 'types', accepts: 'const b: Book | undefined = findById(books, 2);\nconst o: Order | undefined = findById(orders, 7);', label: '找書的結果是 `Book | undefined`，找訂單的結果是 `Order | undefined`' },
+      { check: 'types', rejects: 'const w: Order | undefined = findById(books, 2);', code: 2322, label: '把找到的書當成訂單被拒絕（TS2322）' },
+      { check: 'types', rejects: "const tags = ['散文', '海洋'];\nfindById(tags, 1);", code: 2345, label: '把一串文字（沒有 `id`）傳進來被拒絕（TS2345）' },
+      { check: 'types', rejects: 'const b: Book = findById(books, 2);', code: 2322, label: '結果可能是 `undefined`，不能直接當成一定存在的 `Book`（TS2322）' },
+      { check: 'text', selector: '#out', text: '島嶼植物圖鑑／訂單 800 元／編號 99 找不到', label: '找到編號 2 的書與編號 7 的訂單，編號 99 得到 `undefined`' },
+    ],
+    variants: [{
+      title: '用書評再找一次',
+      fixed: { html: FIND_HTML_REVIEWS },
+      steps: [{ check: 'text', selector: '#out', text: '4 顆星／訂單 250 元／編號 7 找不到', label: '找到編號 32 的書評與編號 8 的訂單' }],
+    }],
+    mistakes: [
+      {
+        files: { ts: findTs(
+          'function findById<T>(items: T[], id: number): T | undefined {',
+          '  return items.find(item => item.id === id);',
+          '}',
+        ) },
+        why: '只有 `<T>`、沒有約束：`T` 可能是任何型別，例如字串，編譯器因此回報 `id` 不存在於 `T`（TS2339）。要用 `T extends { id: number }` 告訴編譯器「元素至少有數字的 `id`」。',
+      },
+      {
+        files: { ts: findTs(
+          'function findById<T extends { id: number }>(items: T[], id: number): T {',
+          '  return items.find(item => item.id === id)!;',
+          '}',
+        ) },
+        why: '回傳型別寫成 `T`，再用 `!` 壓掉「可能是 `undefined`」的錯誤：編號 99 明明找不到，型別卻宣稱一定有一本 `Book`，`const b: Book = findById(books, 99)` 也被接受。找不到是正常的結果，型別要寫成 `T | undefined`。',
+      },
+    ],
+  },
+];
+
+export const FE03: LessonContent = {
+  lessonId: 'FE03',
+  motivation: '島嶼書店的資料有固定的形狀：一本書有書名和價格，一個請求不是載入中、成功，就是失敗。這一課教你用 interface 與 type 把這些形狀寫下來，用判別聯集讓「成功卻沒有資料」這種不可能的狀態寫不出來，再用泛型寫出對書、訂單、書評都適用又不失去型別的工具函式。學完後你能用型別描述一個 API 回應的每一種狀態，並讓編譯器指出新增狀態時每一個要改的地方。',
+  sections: [
+    {
+      id: 'fe03-shapes', title: '替資料的形狀取名字',
+      blocks: [
+        { type: 'p', text: 'FE02 學過替變數、參數與回傳值寫型別註記，也看過編譯器從初始值推論型別。在 strict 模式下，`null` 與 `undefined` 必須先檢查才能使用，`any` 會關掉檢查，`unknown` 則要先窄化才能用。那一課的物件型別都直接寫在用到的地方，例如 `book: { title: string; price: number }`；同一個形狀只要出現第二次，就該替它取個名字。' },
+        { type: 'p', text: '取名字有兩種寫法。`interface Book { … }` 宣告一個介面（interface）；`type Review = { … };` 宣告一個型別別名（type alias）。描述物件的形狀時，兩者用起來幾乎一樣：`const tide: Book = …`、`function show(book: Book)`。形狀裡的每個成員都可以再加兩種標記：名稱後面加 `?` 是可選屬性（optional property），這個成員可以沒有；名稱前面加 `readonly` 是唯讀屬性，物件建立之後不能再指定新值。成員的型別也可以是另一個有名字的形狀，例如一本書有好幾則書評：`reviews: Review[]`。' },
+        { type: 'p', text: '提醒一件事：瀏覽器從來不執行 script.ts。編譯器先檢查它，再把型別拿掉、轉成 script.js，頁面載入的是 script.js。所以下面的頁面雖然故意寫了三個錯誤，還是照樣執行；預覽下方會列出編譯器的診斷，主控台則有執行的結果。' },
+        { type: 'example', id: 'fe03-book-shape' },
+        { type: 'p', text: '先看診斷。第 17 行是 TS2353：`Object literal may only specify known properties, and \'discount\' does not exist in type \'Book\'.`，意思是「物件字面值只能有已知的屬性，`Book` 沒有 `discount`」。這叫多餘屬性檢查（excess property check）。第 19 行是 TS2741：`Property \'price\' is missing in type \'{ isbn: string; title: string; reviews: never[]; }\' but required in type \'Book\'.`，訊息先寫出編譯器看到的物件形狀，再說它少了 `Book` 必要的 `price`；`subtitle` 沒寫卻沒有被抱怨，因為它是可選的。第 22 行是 TS2540：`Cannot assign to \'isbn\' because it is a read-only property.`。再看主控台：第三行的 ISBN 真的變成了 000。`readonly` 只存在於編譯器的檢查裡，執行時沒有任何東西擋著。' },
+        { type: 'p', text: '主控台第一行也值得看：讀可選屬性 `tide.subtitle` 得到的型別是 `string | undefined`，所以程式用 `??` 準備了沒有副標題時的文字。最後一項檢查說明 TypeScript 用的是結構型別（structural typing）：一個值算不算 `Book`，只看它有沒有 `Book` 要的每個成員、型別對不對，不看它是怎麼建立的、叫什麼名字。另一個變數裡的物件多了 `shelf` 也沒關係；多餘屬性檢查只針對「直接寫在指定位置的物件字面值」，因為在那裡多一個屬性，幾乎都是打錯字或放錯地方。拼錯的名稱如果很接近真正的成員，例如把 `price` 打成 `pirce`，編譯器會改用 TS2561，並在訊息最後問 `Did you mean to write \'price\'?`。' },
+        { type: 'table', head: ['要描述的東西', 'interface', 'type', '建議'], rows: [
+          ['物件的形狀，例如一本書', '可以', '可以', '兩者都行，同一個專案挑一種用到底'],
+          ['幾個字面值的聯集，例如三種狀態', '不行', '可以', '用 `type`'],
+          ['幾種物件形狀的聯集（下一節的判別聯集）', '不行', '可以', '用 `type`，聯集的每個成員可以是介面'],
+        ] },
+        { type: 'callout', tone: 'warning', title: '多餘屬性只在直接寫出物件時被檢查', text: '`const b: Book = { …, subtitel: \'海邊的一年\' };` 會被抓到；但先寫 `const raw = { …, subtitel: \'海邊的一年\' };` 再 `const b: Book = raw;`，編譯器不會抱怨，因為依照結構型別，`raw` 仍然有 `Book` 要的一切，只是可選的 `subtitle` 不見了。可選屬性的名稱打錯時特別容易漏掉：在建立資料的地方就直接標上型別（`const b: Book = { … }`），檢查才會發生。' },
+      ],
+    },
+    {
+      id: 'fe03-unions', title: '聯集與窄化',
+      blocks: [
+        { type: 'p', text: '有些值本來就可能是幾種型別之一。島嶼書店的價格通常是數字，但絕版書會寫「洽詢」；這時型別寫成 `number | string`，叫做聯集型別（union type），讀作「數字或字串」。聯集也能由字面值型別（literal type）組成：`type BookStatus = \'draft\' | \'published\' | \'soldOut\';` 表示狀態只能是這三個字串之一。和到處寫 `\'published\'` 這種「魔術字串」相比，拼錯一個字母就會被編譯器發現。' },
+        { type: 'p', text: '拿到一個聯集型別的值，編譯器只讓你使用每一種成員都有的東西：`number | string` 不能直接呼叫 `toFixed`，因為字串沒有這個方法。要用某一種成員才有的東西，得先用條件判斷把型別縮小，這叫窄化（narrowing）：在 `if` 的分支裡，編譯器知道那裡的值只可能是哪幾種。聯集與窄化總是一起出現。下面的頁面用了四種常見的窄化方式。' },
+        { type: 'example', id: 'fe03-narrowing' },
+        { type: 'p', text: '看 `priceText`：`typeof price === \'number\'` 成立的分支裡 `price` 是 `number`，可以呼叫 `toFixed`；`return` 之後剩下的只可能是 `string`，所以最後一行直接回傳它。`statusText` 用 `===` 一個一個比對字面值，比到最後只剩 `\'soldOut\'`。第三項檢查試了拼錯的 `\'publish\'`，編譯器回報 TS2345：`Argument of type \'"publish"\' is not assignable to parameter of type \'BookStatus\'.`。第四項檢查沒有窄化就呼叫 `toFixed`，得到 TS2339 的兩行訊息：第一行 `Property \'toFixed\' does not exist on type \'string | number\'.` 說出問題，縮排的第二行 `Property \'toFixed\' does not exist on type \'string\'.` 說出是聯集裡的哪一種造成的。讀到這種多行訊息時，最後一行通常最接近原因。' },
+        { type: 'table', head: ['窄化方式', '例子', '分支裡編譯器知道什麼'], rows: [
+          ['typeof', '`typeof price === \'number\'`', '`price` 是 `number`；適合 `string`、`number`、`boolean` 這些基本型別'],
+          ['相等比較', '`status === \'draft\'`', '`status` 是字面值 `\'draft\'`；`else` 裡少了這一種'],
+          ['in', '`\'pages\' in book`', '`book` 是有 `pages` 成員的那一種形狀（`PaperBook`）'],
+          ['Array.isArray', '`Array.isArray(tags)`', '`tags` 是陣列（`string[]`）；否則是 `string`'],
+        ] },
+        { type: 'callout', tone: 'warning', title: 'typeof 的 object 也包括 null', text: '`typeof null` 的結果是 `\'object\'`，所以 `if (typeof tags === \'object\')` 不能把 `string[] | null` 窄化成陣列：在分支裡讀 `tags.length`，編譯器會回報 TS18047（`\'tags\' is possibly \'null\'.`）。判斷陣列用 `Array.isArray(tags)`，排除 `null` 用 `tags !== null`。' },
+      ],
+    },
+    {
+      id: 'fe03-discriminated', title: '判別聯集：一次只處於一種狀態',
+      blocks: [
+        { type: 'p', text: '向伺服器要一份新書清單，畫面會經過幾種狀態：載入中、成功（拿到書）、失敗（拿到錯誤訊息）。很多人的第一個寫法是一袋可選屬性：`{ loading: boolean; books?: Book[]; error?: string }`。它的問題是三個屬性彼此無關：`loading` 為真同時又有錯誤、成功卻沒有書、書和錯誤同時存在，這些不可能的組合都寫得出來；每個用到它的函式都得自己猜「哪幾個屬性有值時算哪一種狀態」，而且猜的方式各不相同。' },
+        { type: 'p', text: '判別聯集（discriminated union）換一種想法：每一種狀態是一個物件型別，各自只帶著自己需要的資料；它們共同有一個成員，例如 `status`，值是不同的字面值。這個成員叫判別屬性（discriminant）。用 `switch (state.status)` 或 `if` 比對它，每個分支裡的 `state` 就被窄化成那一種狀態，`state.books` 只在成功的分支裡存在。' },
+        { type: 'example', id: 'fe03-request-states' },
+        { type: 'p', text: '主控台的第一行是袋子版的錯：請求已經失敗，只是有人忘了把 `loading` 改回 `false`，畫面就永遠說「載入中…」。第二行是另一個錯：`loading` 為 `false`、也沒有書，函式就當成失敗，印出「載入失敗：undefined」。而這兩份資料編譯器都接受。判別聯集版沒有這些空隙：第四、第五項檢查顯示「成功卻沒有書」被回報 TS2322（第二行訊息說出 `Property \'books\' is missing`），「失敗卻帶著書」被回報 TS2353。' },
+        { type: 'p', text: '`describe` 最後的 `default` 是窮舉檢查（exhaustiveness check）。三種狀態都被前面的 `case` 處理掉之後，`default` 裡的 `state` 已經被窄化到什麼都不剩，型別是 `never`（不可能存在的值），所以 `const unexpected: never = state;` 成立。打開「動手改這個範例」，替 `BooksState` 加上第四種狀態：拿掉第 14 行結尾的分號，在下一行寫 `| { status: \'empty\' };`，再執行：`default` 現在會收到 `{ status: \'empty\' }`，編譯器在 `const unexpected` 那一行回報 TS2322：`Type \'{ status: "empty"; }\' is not assignable to type \'never\'.`。程式裡每一個這樣寫的 `switch` 都會被指出來，加一種狀態時就不會漏改任何地方。' },
+        { type: 'callout', tone: 'warning', title: '不要用 as 或 ! 讓錯誤閉嘴', text: '看到 TS2322 指向 `never`，有人會改成 `const unexpected: never = state as never;`，錯誤馬上消失，但新的狀態仍然掉進 `default`，畫面顯示的是一個物件而不是文字。`as` 與 `!` 都是「我比編譯器清楚」的宣告，編譯器會相信你，不會再檢查。型別錯誤的正解是改程式（補上 `case`），不是改掉錯誤訊息。' },
+      ],
+    },
+    {
+      id: 'fe03-generics', title: '泛型：一個函式，保留每一種型別',
+      blocks: [
+        { type: 'p', text: '島嶼書店到處都要「取第一個」「依編號找一筆」：書、訂單、書評。為每一種元素各寫一個函式太重複；把參數寫成 `any[]` 雖然什麼都收，結果卻也變成 `any`，之後怎麼用都不再檢查。泛型（generics）解決這個兩難：`function first<T>(items: T[]): T | undefined` 的 `T` 是型別參數（type parameter），代表「呼叫時才決定的某個型別」。呼叫 `first(books)` 時，編譯器從引數推論出 `T` 是 `Book`，結果就是 `Book | undefined`；呼叫 `first(prices)` 時 `T` 是 `number`。一份程式碼，每次呼叫都保留自己的型別。' },
+        { type: 'p', text: '有時函式需要元素的某個成員，例如找最便宜的書要比 `price`。只寫 `<T>` 時，`T` 可能是任何型別，編譯器不讓你讀 `item.price`。這時替型別參數加上約束（constraint）：`<T extends { price: number }>` 的意思是「`T` 可以是任何型別，只要它至少有數字的 `price`」。' },
+        { type: 'example', id: 'fe03-generic-functions' },
+        { type: 'p', text: '第三項檢查把 `first(prices)` 的結果當成文字，被回報 TS2322：`T` 被推論成 `number`，結果是 `number | undefined`。第四項做同樣的錯事，換成 `firstAny`，編譯器卻接受了，這就是 `any` 的代價：它不只關掉參數的檢查，還把「不檢查」傳給每一個用到結果的地方。第五項把一串書名交給 `cheapest`，被回報 TS2345：字串陣列不符合 `{ price: number }[]`。`pluck` 用了另一個工具 `keyof T`，它是 `T` 所有屬性名稱組成的聯集，對 `Book` 來說就是 `\'id\' | \'title\' | \'price\'`；`K extends keyof T` 表示第二個引數必須是其中之一，結果的型別 `T[K][]` 則是「那個屬性的型別組成的陣列」，所以 `pluck(books, \'title\')` 是 `string[]`，寫 `pluck(books, \'author\')` 會被拒絕。' },
+        { type: 'callout', tone: 'tip', title: '什麼時候值得寫泛型', text: '型別參數的用處是把兩個位置連起來：參數裡的 `T` 和結果裡的 `T` 是同一個型別。如果 `T` 只出現一次，例如 `function count<T>(items: T[]): number`，寫成 `items: unknown[]` 就夠了。另外，TypeScript 內建了一些泛型的型別工具，例如 `Partial<Book>`（每個成員都變成可選）與 `Pick<Book, \'title\'>`（只留下指定的成員），之後遇到時再查就好。' },
+      ],
+    },
+    {
+      id: 'fe03-api', title: '描述一個 API 回應：從型別到畫面',
+      blocks: [
+        { type: 'p', text: '把前面的東西組起來。新書清單、訂單查詢、書評，每一種請求都有載入中、成功與失敗三種狀態，差別只在成功時拿到的資料。所以判別聯集本身也可以是泛型：`type RequestState<T> = | { status: \'loading\' } | { status: \'success\'; data: T } | { status: \'error\'; message: string };`。新書清單是 `RequestState<Book[]>`，訂單查詢是 `RequestState<Order>`，狀態的規則只寫一次。' },
+        { type: 'p', text: 'script.ts 裡沒有 DOM 的型別，所以它只負責「狀態變成什麼文字」，放進頁面的工作交給 index.html 裡一段很短的 JavaScript 行內指令稿：它在 script.js 之後執行，呼叫 script.ts 定義的 `booksText`，把三個樣本狀態的結果放進三個段落。' },
+        { type: 'example', id: 'fe03-api-page' },
+        { type: 'p', text: '三個段落分別是載入中、成功與失敗的樣子。`booksText` 的 `switch` 沒有 `default`，函式也沒有在 `switch` 之後 `return`，卻沒有型別錯誤：編譯器知道三種狀態都已經 `return` 了，不可能走到函式的結尾。少寫一個 `case` 時，它會回報 TS2366：`Function lacks ending return statement and return type does not include \'undefined\'.`，同樣能指出遺漏。最後一項檢查把書的陣列當成訂單查詢的資料，被回報 TS2739：`Book[]` 缺少 `Order` 的 `id` 與 `total`。泛型的型別別名讓每一種請求都有自己精確的資料型別。' },
+        { type: 'list', items: [
+          '先列出畫面會經過的每一種狀態，再為每一種寫一個物件型別，只帶這種狀態需要的資料。',
+          '用一個字面值成員（例如 `status`）當判別屬性，所有狀態用 `type` 和 `|` 接成判別聯集。',
+          '處理狀態的地方用 `switch` 或 `if` 比對判別屬性，並用 `never` 的窮舉檢查（或不加 `default`、讓回傳型別把關）確保沒有遺漏。',
+          '好幾種請求共用同一組狀態時，把成功的資料換成型別參數：`RequestState<T>`。',
+        ] },
+        { type: 'callout', tone: 'warning', title: '伺服器的資料不會被檢查', text: '型別在轉譯時就被拿掉了，執行時沒有任何東西確認伺服器送來的 JSON 真的符合 `RequestState<Book[]>`：`JSON.parse` 的結果是 `any`，指定給任何型別都會被接受。如果伺服器回傳 `{ "status": "ok" }`，編譯器毫不知情，錯誤要到畫面上才看得到；所以從外部進來的資料，要在進入程式的地方先檢查形狀。' },
+      ],
+    },
+  ],
+  examples: [],
+  exercises: [],
+  quiz: [
+    {
+      id: 'fe03-q1', prompt: '`heading` 函式的回傳值，編譯器推論成什麼型別？',
+      code: { language: 'TypeScript', text: lines(
+        'interface Book {',
+        '  title: string;',
+        '  subtitle?: string;',
+        '}',
+        'function heading(book: Book) {',
+        '  return book.subtitle;',
+        '}',
+      ) },
+      options: [
+        '`string`',
+        '`string | null`',
+        '`string | undefined`',
+        '`any`，因為可選屬性沒有固定的型別',
+      ],
+      answer: 2,
+      explanation: '`subtitle?` 表示這個成員可以沒有，沒有的時候讀到的是 `undefined`，所以讀它得到 `string | undefined`，呼叫的人必須先處理 `undefined`。只寫 `string` 會漏掉「沒有副標題」的情況；可選屬性不會變成 `null`，`null` 要明寫在型別裡才會出現；可選屬性的型別也很明確，不是 `any`。',
+    },
+    {
+      id: 'fe03-q2', prompt: '下面哪一行有型別錯誤？',
+      code: { language: 'TypeScript', text: lines(
+        'interface Book { title: string; price: number }',
+        "const raw = { title: '潮汐的故事', price: 320, shelf: 'A3' };",
+        'const a: Book = raw;',
+        "const b: Book = { title: '海風', price: 250, shelf: 'B1' };",
+      ) },
+      options: [
+        '只有第 4 行：直接寫出的物件多了 `Book` 沒有的 `shelf`（TS2353）',
+        '只有第 3 行：`raw` 多了 `shelf`，不能當成 `Book`',
+        '第 3 行與第 4 行都有錯',
+        '都沒有錯：多出來的屬性一律不檢查',
+      ],
+      answer: 0,
+      explanation: 'TypeScript 用結構型別：`raw` 有 `Book` 要的 `title` 與 `price`，多一個 `shelf` 不影響它是 `Book`，所以第 3 行沒有錯。多餘屬性檢查只針對直接寫在指定位置的物件字面值，第 4 行多了 `shelf`，因此被回報 TS2353。說第 3 行有錯是誤以為型別要完全相同；說都沒錯則忽略了物件字面值的多餘屬性檢查。',
+    },
+    {
+      id: 'fe03-q3', prompt: '在最後一行的 `return` 裡，`value` 的型別是什麼？',
+      code: { language: 'TypeScript', text: lines(
+        'function show(value: number | string[]): string {',
+        '  if (Array.isArray(value)) {',
+        "    return value.join('、');",
+        '  }',
+        '  return value.toFixed(0);',
+        '}',
+      ) },
+      options: [
+        '`number | string[]`，判斷只影響 `if` 的大括號裡面',
+        '`string[]`',
+        '`unknown`',
+        '`number`',
+      ],
+      answer: 3,
+      explanation: '`Array.isArray(value)` 成立的分支在大括號裡就 `return` 了，所以走到最後一行時，`value` 一定不是陣列，編譯器把它窄化成剩下的 `number`，`toFixed` 才能用。窄化也作用在 `if` 之後的程式，不只大括號裡面；`string[]` 是被排除的那一種；`unknown` 是完全不知道型別時才用的，這裡編譯器知道得很清楚。',
+    },
+    {
+      id: 'fe03-q4', prompt: '哪一個值不能指定給 `CartState`？',
+      code: { language: 'TypeScript', text: lines(
+        'type CartState =',
+        "  | { status: 'empty' }",
+        "  | { status: 'ready'; count: number }",
+        "  | { status: 'error'; message: string };",
+      ) },
+      options: [
+        "`{ status: 'empty' }`",
+        "`{ status: 'ready', message: '庫存不足' }`",
+        "`{ status: 'ready', count: 2 }`",
+        "`{ status: 'error', message: '庫存不足' }`",
+      ],
+      answer: 1,
+      explanation: '判別屬性 `status` 是 `\'ready\'`，這個物件就必須符合 `{ status: \'ready\'; count: number }`：它沒有 `count`，又多了只屬於失敗狀態的 `message`，所以被拒絕，這正是判別聯集排除不可能狀態的方式。其他三個選項各自完整符合聯集裡的一種狀態：空的購物車不需要其他資料，`ready` 帶著 `count`，`error` 帶著 `message`。',
+    },
+    {
+      id: 'fe03-q5', prompt: '`describe` 用 `switch` 處理了 `loading`、`success`、`error`，`default` 裡寫著 `const unexpected: never = state;`。同事在聯集加上 `| { status: \'empty\' }`，卻沒有改 `describe`。會發生什麼事？',
+      options: [
+        '只有執行時才會出錯，編譯器不會發現',
+        '編譯器自動替 `switch` 補上 `empty` 的分支',
+        '沒有任何影響，`default` 會接住新狀態並正常顯示',
+        '編譯器在 `const unexpected: never = state;` 那一行回報 TS2322，指出 `{ status: "empty" }` 不能指定給 `never`',
+      ],
+      answer: 3,
+      explanation: '原本三種狀態都被處理掉，`default` 裡的 `state` 是 `never`；加了 `empty` 之後，`default` 收到的是 `{ status: "empty" }`，指定給 `never` 就是型別錯誤 TS2322，編譯器因此指出每一個沒有更新的 `switch`。這個錯誤在編譯時就出現，不必等到執行；編譯器只檢查、不會替你寫程式；`default` 雖然接住了新狀態，但窮舉檢查的目的正是讓這件事變成錯誤。',
+    },
+    {
+      id: 'fe03-q6', prompt: '關於 `firstAny(prices)` 與 `first(prices)` 的結果型別，哪一個說法正確？',
+      code: { language: 'TypeScript', text: lines(
+        'function firstAny(items: any[]): any { return items[0]; }',
+        'function first<T>(items: T[]): T | undefined { return items[0]; }',
+        'const prices = [320, 480];',
+      ) },
+      options: [
+        '`firstAny` 的結果是 `any`，之後怎麼用都不檢查；`first` 的結果是 `number | undefined`',
+        '兩者都是 `number`，編譯器會從陣列推論',
+        '`first` 的結果是 `T`，必須寫成 `first<number>(prices)` 編譯器才知道',
+        '`firstAny` 比較安全，因為它接受任何陣列',
+      ],
+      answer: 0,
+      explanation: '`firstAny` 的回傳型別寫死成 `any`，不論傳入什麼，結果都不再被檢查。`first` 的 `T` 在呼叫時從引數推論：`prices` 是 `number[]`，所以結果是 `number | undefined`。`any` 不會被推論成 `number`；泛型函式通常不必手動寫 `<number>`，推論就夠了；接受任何陣列不代表安全，`any` 的結果讓之後的錯誤都逃過檢查。',
+    },
+    {
+      id: 'fe03-q7', prompt: '下面哪一個呼叫會被編譯器拒絕？',
+      code: { language: 'TypeScript', text: 'function cheapest<T extends { price: number }>(items: T[]): T | undefined { /* … */ }' },
+      options: [
+        "`cheapest([{ title: '海風', price: 250 }])`",
+        '`cheapest(orders)`，其中 `orders` 的元素型別是 `{ id: number; price: number; total: number }`',
+        "`cheapest(['海風', '燈塔'])`",
+        '`cheapest([])`',
+      ],
+      answer: 2,
+      explanation: '約束 `T extends { price: number }` 要求元素至少有數字的 `price`。字串沒有 `price`，所以 `[\'海風\', \'燈塔\']` 被拒絕。有 `title` 與 `price` 的物件符合約束，多出來的成員不影響；`orders` 的元素有 `price`，也符合；空陣列裡沒有不符合的元素，同樣被接受。約束只要求「至少有」，不要求「只有」。',
+    },
+    {
+      id: 'fe03-q8', prompt: '`describe` 接受 `RequestState<Book[]>`。下面這段程式會怎樣？',
+      code: { language: 'TypeScript', text: lines(
+        "const state: RequestState<Book[]> = JSON.parse('{\"status\":\"ok\"}');",
+        'console.log(describe(state));',
+      ) },
+      options: [
+        '編譯器回報 TS2322：JSON 裡的 `status` 不是三個字面值之一',
+        '編譯器沒有回報錯誤；執行時 `state` 的形狀和型別不符，結果要看 `describe` 怎麼處理意外的值',
+        '瀏覽器執行 script.ts 時發現型別不符，丟出 TypeError',
+        '`JSON.parse` 會依照 `RequestState<Book[]>` 自動轉換資料',
+      ],
+      answer: 1,
+      explanation: '`JSON.parse` 的回傳型別是 `any`，指定給 `RequestState<Book[]>` 不會被檢查，編譯器也看不到字串裡的內容，所以沒有錯誤。型別在轉譯時被拿掉，瀏覽器執行的是 script.js，執行時也沒有型別檢查；`JSON.parse` 只是把文字變成物件，不知道任何型別。外部來的資料要自己檢查形狀。',
+    },
+  ],
+  webCode: { examples, exercises },
+};
