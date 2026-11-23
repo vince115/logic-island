@@ -341,7 +341,7 @@ test('系統與雲端工程群島：首頁「更多學習群島」已開放 35�
   // Paths K, L and M lead mostly through the region; DKR01–DKR04 are on all three (K 39 → 43, L 25 → 29, M 20 → 24 open).
   const paths = main.locator('section[aria-labelledby="region-paths"] li');
   await expect(paths).toHaveCount(3);
-  await expect(paths.filter({ hasText: '全端部署' })).toContainText('路線共 62 堂 · 已開放 44 堂 · 其餘 18 堂規劃中');
+  await expect(paths.filter({ hasText: '全端部署' })).toContainText('路線共 62 堂 · 已開放 45 堂 · 其餘 17 堂規劃中'); // FE-1: + FE01
   await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText('路線共 60 堂 · 已開放 31 堂 · 其餘 29 堂規劃中');
   await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText('路線共 48 堂 · 已開放 25 堂 · 其餘 23 堂規劃中');
   // The sidebar: the region says 35／89 堂 and Docker 容器島 6／15 堂; its six lessons are links under 入門 and 中級, the other 9 disabled rows.
