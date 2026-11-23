@@ -105,7 +105,7 @@ describe('isolation from the other capabilities', () => {
     expect(validateCurriculum(curriculum)).toEqual([]);
     // WEB-1: only the web foundations island's lessons use the web-code capability; RWD-1: and the responsive design island's.
     for (const l of lessons) {
-      const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps';
+      const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend';
       expect(l.capabilities.includes('web-code'), l.lessonId).toBe(web);
       // WEB15 is the capstone: its activity is challenge-stages.
       expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && l.lessonId !== 'WEB15' && l.lessonId !== 'RWD12' && l.lessonId !== 'MOB13');

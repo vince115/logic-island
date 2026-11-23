@@ -185,6 +185,43 @@ test('行動課的 Service Worker（MOB09）：預覽顯示模擬的 worker 與�
   expect(await noOverflow(page)).toBeLessThanOrEqual(0);
 });
 
+test('前端開發島開放：課綱目錄列出 15 堂、已撰寫的可點；群島總覽標示已開放', async ({ page }) => {
+  await page.goto('/curriculum');
+  const island = page.getByRole('region', { name: /前端開發島/ });
+  await expect(island.getByRole('listitem')).toHaveCount(15);
+  await expect(island.getByRole('link', { name: /為什麼需要框架與元件/ })).toHaveAttribute('href', '/curriculum/why-frameworks-and-components');
+  await expect(island.getByRole('link')).toHaveCount(webLessons.filter(l => l.islandId === 'frontend').length);
+  await page.goto('/regions/web');
+  await expect(page.locator('#open-frontend')).toContainText('前端開發島');
+});
+
+test('TypeScript 頁面（FE02）：編譯器只在這一頁、第一次執行時由 Worker 載入；診斷列出行與代碼，頁面照樣執行；改正後沒有型別錯誤', async ({ page }) => {
+  const lesson = webLessons.find(l => l.lessonId === 'FE02')!, example = curriculum.contents.FE02!.webCode!.examples[0];
+  const worker: string[] = [];
+  page.on('request', request => { if (request.url().includes('/webcode-runtime/typescript-worker.js')) worker.push(request.url()); });
+  // A lesson page without script.ts never loads the compiler.
+  await page.goto(`/curriculum/${webLessons.find(l => l.lessonId === 'WEB01')!.slug}`);
+  await expect(page.locator('[data-web-example]').first().locator('iframe')).toBeVisible();
+  expect(worker).toEqual([]);
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const view = page.locator(`[data-web-example="${example.id}"]`);
+  const checks = view.getByRole('status', { name: `${example.title}：型別檢查` });
+  const errors = example.observe.filter(s => isWebCheck(s) && s.check === 'types' && 'error' in s) as { error: number; line?: number }[];
+  expect(errors.length).toBeGreaterThan(0);
+  for (const e of errors) await expect(checks).toContainText(e.line ? `第 ${e.line} 行` : `TS${e.error}`, { timeout: 30_000 });
+  for (const e of errors) await expect(checks).toContainText(`TS${e.error}`);
+  expect(worker.length).toBeGreaterThan(0);
+  // The page still runs with the type error: its frame is there and printed to the console.
+  await expect(view.locator('iframe')).toHaveAttribute('sandbox', WEB_SANDBOX);
+  // Fix it in the editor: no type errors after 執行.
+  await view.locator('summary', { hasText: '動手改這個範例' }).click();
+  const ts = view.getByRole('textbox', { name: `${example.title}：${WEB_FILE_LABELS.ts}` });
+  await ts.fill('const total: number = 320 + 130;\nconsole.log(total);\n');
+  await view.getByRole('button', { name: '執行' }).click();
+  await expect(checks).toContainText('沒有型別錯誤。');
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+});
+
 test('行動應用島開放：課綱目錄列出 13 堂、已撰寫的可點；群島總覽標示已開放', async ({ page }) => {
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /行動應用島/ });
