@@ -1,4 +1,9 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import tsCompiler from 'typescript';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { checkTypeScript, libraryFileNames, typeScriptWorkerSource } from '@/lib/webcode/typescript';
 import { checkWebExercise, judge, treeLines, webBehaviourProblems, webDocument, WEB_SANDBOX, WEB_VIEWPORT, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
 import { CLASSIC_SCROLL_BARS, openWebBrowser, type WebBrowser } from './support/webcode-browser';
 import { badgeExercise, greetExercise, headingExercise, webContent } from './support/webcode-fixture';
@@ -684,6 +689,21 @@ console.log('合計 ' + total(menu));`;
     ]);
     expect(r.diagnostics).toEqual([{ line: 5, column: 65, code: 2322, message: "Type 'string' is not assignable to type 'number'." }]);
   });
+  inBrowser('the worker the lesson pages load gives the same answers in the browser as the installed compiler does here', async () => {
+    const lib = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'lib');
+    const libs = Object.fromEntries(libraryFileNames(readdirSync(lib)).map(name => [name, readFileSync(join(lib, name), 'utf8')]));
+    const worker = typeScriptWorkerSource(readFileSync(join(lib, 'typescript.js'), 'utf8'), libs);
+    const cases: [string, string[]][] = [[ts, ['total(1);', 'const n: number = total(menu);']], [ts.replace('price: 30 }', "price: '30' }"), []], ['const x: number = ;', []], ['function double(n) { return n * 2; }\nconsole.log(double(2));', ['double("x");']]];
+    const answers = await browser!.evaluate<{ id: number; outcome: unknown }[]>(`(async () => {
+      const worker = new Worker(URL.createObjectURL(new Blob([${JSON.stringify(worker)}], { type: 'text/javascript' })));
+      const cases = ${JSON.stringify(cases)}, answers = [];
+      for (let i = 0; i < cases.length; i++) answers.push(await new Promise((resolve, reject) => { worker.onmessage = e => resolve(e.data); worker.onerror = e => reject(new Error(e.message)); worker.postMessage({ id: i, source: cases[i][0], probes: cases[i][1] }); }));
+      worker.terminate();
+      return answers;
+    })()`);
+    expect(answers).toEqual(cases.map(([source, probes], id) => ({ id, outcome: checkTypeScript(tsCompiler, { libs }, source, probes) })));
+    expect(answers.map(a => (a.outcome as { diagnostics: unknown[] }).diagnostics.length)).toEqual([0, 1, 1, 1]);
+  }, 60_000);
   inBrowser('a page without script.ts is untouched, and a types check on it cannot be answered', async () => {
     const steps: WebStep[] = [{ check: 'console', lines: ['js'], label: 'the script ran' }, { check: 'types', clean: true, label: 'nothing to ask the compiler about' }];
     const r = await run({ html: '<script src="script.js"></script>', js: "console.log('js');" }, steps);

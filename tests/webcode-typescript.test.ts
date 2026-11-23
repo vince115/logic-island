@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { TS_DEFAULT_LIB, TS_PAGE_DECLARATIONS, checkTypeScript, diagnosticLine, libraryFileNames } from '@/lib/webcode/typescript';
-import { checkInNode, ts, tsEnvironment } from './support/webcode-typescript';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { GET } from '@/app/webcode-runtime/typescript-worker.js/route';
+import { TS_DEFAULT_LIB, TS_PAGE_DECLARATIONS, TS_WORKER_PATH, checkTypeScript, diagnosticLine, libraryFileNames, typeScriptWorkerSource } from '@/lib/webcode/typescript';
+import { TS_LIB_DIR, checkInNode, ts, tsEnvironment } from './support/webcode-typescript';
 
 /*
  * FE-0 (W11, docs/curriculum/FE0_FRONTEND_CAPABILITY.md): a lesson's script.ts is checked by the real compiler under
@@ -97,5 +100,26 @@ describe('the library files and repeated checks', () => {
   it('is one self-contained function: its source text alone, given a compiler, checks a file (what the worker does)', () => {
     const fromText = new Function(`return (${checkTypeScript.toString()});`)() as typeof checkTypeScript;
     expect(fromText(ts, { libs: tsEnvironment().libs }, menu, ['total(1);'])).toEqual(checkInNode(menu, ['total(1);']));
+  });
+});
+
+describe('the worker script the lesson pages load', () => {
+  it('is served as one static JavaScript file: the installed compiler, the library files and the checker, nothing fetched later', async () => {
+    const response = GET();
+    expect(response.headers.get('Content-Type')).toBe('text/javascript; charset=utf-8');
+    const text = await response.text();
+    expect(text).toBe(typeScriptWorkerSource(readFileSync(join(TS_LIB_DIR, 'typescript.js'), 'utf8'), tsEnvironment().libs));
+    expect(text).toContain(`versionMajorMinor = "${ts.versionMajorMinor}"`);
+    expect(text).toContain('self.onmessage = function (event)');
+    expect(text).not.toMatch(/importScripts\(|\bfetch\(/);
+    expect(TS_WORKER_PATH).toBe('/webcode-runtime/typescript-worker.js');
+  });
+  it('answers a message the way the function does, when its text is run with a worker\'s globals', () => {
+    // No browser here (tests/webcode-runner.test.ts runs the real worker in Chromium): the same text, given `self`.
+    const posted: unknown[] = [];
+    const self = { postMessage: (m: unknown) => posted.push(m), onmessage: null as null | ((e: { data: unknown }) => void) };
+    new Function('self', typeScriptWorkerSource(readFileSync(join(TS_LIB_DIR, 'typescript.js'), 'utf8'), tsEnvironment().libs))(self);
+    self.onmessage!({ data: { id: 7, source: menu, probes: ['total(1);'] } });
+    expect(posted).toEqual([{ id: 7, outcome: checkInNode(menu, ['total(1);']) }]);
   });
 });

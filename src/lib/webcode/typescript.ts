@@ -90,3 +90,25 @@ export function libraryFileNames(all: string[]): string[] {
 export function diagnosticLine(d: TsDiagnostic): string {
   return `${d.line > 0 ? `第 ${d.line} 行第 ${d.column} 個字：` : ''}TS${d.code} ${d.message}`;
 }
+
+/** The address the lesson pages load the compiler's worker from (a static file made at build time: src/app/webcode-runtime). */
+export const TS_WORKER_PATH = '/webcode-runtime/typescript-worker.js';
+
+/**
+ * The worker's whole script: the compiler (typescript.js as the package ships it, which defines `ts`), the library
+ * files, and checkTypeScript from its source text. A message `{ id, source, probes }` is answered with `{ id, outcome }`
+ * or `{ id, error }`. Nothing is fetched by the worker itself.
+ */
+export function typeScriptWorkerSource(compiler: string, libs: Record<string, string>): string {
+  return `${compiler}
+;(function () {
+  var env = { libs: ${JSON.stringify(libs).replace(/\u2028|\u2029/g, '')} };
+  var check = ${checkTypeScript.toString()};
+  self.onmessage = function (event) {
+    var data = event.data || {};
+    try { self.postMessage({ id: data.id, outcome: check(ts, env, String(data.source), data.probes || []) }); }
+    catch (x) { self.postMessage({ id: data.id, error: String(x && x.message || x) }); }
+  };
+})();
+`;
+}
