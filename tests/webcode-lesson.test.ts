@@ -154,6 +154,34 @@ describe('webContentProblems', () => {
       `exercise badge waits more than ${WEB_LIMITS.waitTotal} ms in all`, `exercise greet: html is longer than ${WEB_LIMITS.file} characters`,
     ]);
   });
+  it('accepts a script.ts with questions to the compiler, and names the malformed ones (FE-0: W11)', () => {
+    const c = webContent();
+    const ts = 'const n: number = 1;\nconsole.log(n);';
+    c.examples[0] = { ...c.examples[0], files: { html: '<p>x</p>', ts }, observe: [{ check: 'types', clean: true, label: 'clean' }, { check: 'types', error: 2322, line: 1, label: 'an error on a line' },
+      { check: 'types', accepts: 'const m: number = n;', label: 'accepts' }, { check: 'types', rejects: "const m: string = n;", code: 2322, label: 'rejects' }, { check: 'console', lines: ['1'], label: 'it runs' }] };
+    expect(webContentProblems(c)).toEqual([]);
+    expect(fileKinds(c.examples[0].files)).toEqual(['html', 'ts']);
+    expect(mergeFiles({ html: '<p>x</p>' }, { ts })).toEqual({ html: '<p>x</p>', ts });
+    // One question per check; a code is a TS number; a line goes with an error, a code with rejects.
+    c.examples[0].observe = [{ check: 'types', label: 'nothing asked' }, { check: 'types', clean: true, accepts: 'n;', label: 'two things' }, { check: 'types', accepts: ' ', label: 'no code' },
+      { check: 'types', error: 12, label: 'not a code' }, { check: 'types', clean: true, line: 3, label: 'a line without an error' }, { check: 'types', accepts: 'n;', code: 2322, label: 'a code without rejects' }];
+    expect(webContentProblems(c)).toEqual([
+      'example structure: step 1 asks one thing of the compiler: clean, error, accepts or rejects', 'example structure: step 2 asks one thing of the compiler: clean, error, accepts or rejects',
+      'example structure: step 3 needs the code to try', 'example structure: step 4 names a TS code (a number like 2322)', 'example structure: step 5 gives a line only with an error, from 1',
+      'example structure: step 6 gives a code only with rejects',
+    ]);
+    // A page's script is script.js or script.ts; the compiler is only asked about a page that has a script.ts.
+    const both = webContent();
+    both.examples[0] = { ...both.examples[0], files: { html: '<p>x</p>', js: 'x', ts } };
+    expect(webContentProblems(both)).toEqual(['example structure has both script.js and script.ts']);
+    const none = webContent();
+    none.examples[0] = { ...none.examples[0], observe: [{ check: 'types', clean: true, label: 'clean' }] };
+    none.exercises[0] = { ...none.exercises[0], steps: [...none.exercises[0].steps, { check: 'types', clean: true, label: 'clean' }] };
+    expect(webContentProblems(none)).toEqual(['example structure asks the compiler about a page without script.ts', 'exercise heading asks the compiler about a page without script.ts']);
+    const mixed = webContent();
+    mixed.exercises[0] = { ...mixed.exercises[0], fixed: { ...mixed.exercises[0].fixed, js: 'x' }, starter: { ts }, solution: { ts: ts + '\n' }, mistakes: [{ files: { ts: 'x' }, why: 'x' }] };
+    expect(webContentProblems(mixed)).toContain('exercise heading has both script.js and script.ts');
+  });
   it('accepts resize steps and preview widths within bounds, and names the ones outside them (RWD-0)', () => {
     const c = webContent();
     const check: WebStep = { check: 'count', selector: 'h1', count: 1, label: 'x' };
