@@ -31,16 +31,17 @@ export const TS_PAGE_DECLARATIONS = 'declare var console: { log(...data: unknown
  * the learner's browser runs it from its source text.
  */
 export function checkTypeScript(ts: any, env: TsEnvironment, source: string, probes: string[]): TsOutcome { // eslint-disable-line @typescript-eslint/no-explicit-any
-  var MAIN = 'script.ts', PAGE = 'li-page.d.ts', DEFAULT_LIB = 'lib.es2020.d.ts';
-  var PAGE_TEXT = 'declare var console: { log(...data: unknown[]): void; info(...data: unknown[]): void; warn(...data: unknown[]): void; error(...data: unknown[]): void };\n';
-  var files: Record<string, string> = {}, roots = [PAGE, MAIN], i: number;
+  const MAIN = 'script.ts', PAGE = 'li-page.d.ts', DEFAULT_LIB = 'lib.es2020.d.ts';
+  const PAGE_TEXT = 'declare var console: { log(...data: unknown[]): void; info(...data: unknown[]): void; warn(...data: unknown[]): void; error(...data: unknown[]): void };\n';
+  const files: Record<string, string> = {}, roots = [PAGE, MAIN];
+  let i: number;
   files[PAGE] = PAGE_TEXT;
   files[MAIN] = source;
   // A probe is a block of its own in a file of its own: `const` and `let` inside it collide with nothing.
   for (i = 0; i < probes.length; i++) { files['probe-' + i + '.ts'] = '{\n' + probes[i] + '\n}\n'; roots.push('probe-' + i + '.ts'); }
-  var cache = env.cache || (env.cache = {});
-  var options = { strict: true, target: ts.ScriptTarget.ES2020, lib: [DEFAULT_LIB], types: [], noEmit: true, skipLibCheck: true };
-  var host = {
+  const cache = env.cache || (env.cache = {});
+  const options = { strict: true, target: ts.ScriptTarget.ES2020, lib: [DEFAULT_LIB], types: [], noEmit: true, skipLibCheck: true };
+  const host = {
     fileExists: function (name: string) { return name in files || name in env.libs; },
     readFile: function (name: string) { return name in files ? files[name] : env.libs[name]; },
     // The library files never change: parsed once, kept for every later check.
@@ -59,14 +60,14 @@ export function checkTypeScript(ts: any, env: TsEnvironment, source: string, pro
     directoryExists: function () { return true; },
     getDirectories: function () { return []; }
   };
-  var program = ts.createProgram(roots, options, host);
-  var mine: TsDiagnostic[] = [], theirs: TsDiagnostic[][] = [];
+  const program = ts.createProgram(roots, options, host);
+  const mine: TsDiagnostic[] = [], theirs: TsDiagnostic[][] = [];
   for (i = 0; i < probes.length; i++) theirs.push([]);
-  var all = ts.getPreEmitDiagnostics(program);
+  const all = ts.getPreEmitDiagnostics(program);
   for (i = 0; i < all.length; i++) {
-    var d = all[i], name = d.file ? String(d.file.fileName) : '';
-    var at = d.file && typeof d.start === 'number' ? d.file.getLineAndCharacterOfPosition(d.start) : { line: 0, character: 0 };
-    var entry = { line: at.line + 1, column: at.character + 1, code: Number(d.code), message: String(ts.flattenDiagnosticMessageText(d.messageText, '\n')) };
+    const d = all[i], name = d.file ? String(d.file.fileName) : '';
+    const at = d.file && typeof d.start === 'number' ? d.file.getLineAndCharacterOfPosition(d.start) : { line: 0, character: 0 };
+    const entry = { line: at.line + 1, column: at.character + 1, code: Number(d.code), message: String(ts.flattenDiagnosticMessageText(d.messageText, '\n')) };
     if (name === MAIN) mine.push(entry);
     else if (name.indexOf('probe-') === 0) {
       // A probe's first line is the opening brace: its own lines start at 1 again.
@@ -76,7 +77,7 @@ export function checkTypeScript(ts: any, env: TsEnvironment, source: string, pro
     // Anything else (an option or a library problem) is the lesson's, not the learner's: reported with the file.
     else mine.push({ line: 0, column: 0, code: entry.code, message: (name ? name + ': ' : '') + entry.message });
   }
-  var out = ts.transpileModule(source, { fileName: MAIN, reportDiagnostics: false, compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None, removeComments: false, newLine: ts.NewLineKind.LineFeed, isolatedModules: false } });
+  const out = ts.transpileModule(source, { fileName: MAIN, reportDiagnostics: false, compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None, removeComments: false, newLine: ts.NewLineKind.LineFeed, isolatedModules: false } });
   return { diagnostics: mine, probes: theirs, js: String(out.outputText) };
 }
 
