@@ -1,5 +1,6 @@
 import { HARNESS_LIVE, HARNESS_NONCE, HARNESS_SCRIPT_AT, HARNESS_SCRIPT_LINES, HARNESS_SETUP, HARNESS_SOURCE } from './harness';
 import { guardInlineScripts, guardLoops } from './loop-guard';
+import { diagnosticLine, type TsDiagnostic, type TsOutcome } from './typescript';
 
 /*
  * WEB-0 (2026-11-22): the web-code lesson capability (docs/curriculum/WEB0_WEB_CODE_CAPABILITY.md). A lesson's examples
@@ -11,17 +12,21 @@ import { guardInlineScripts, guardLoops } from './loop-guard';
  * the frame's document and judges the raw results the frame's harness (./harness.ts) posts back.
  */
 
-export const WEB_FILE_KINDS = ['html', 'css', 'js', 'sw'] as const;
+export const WEB_FILE_KINDS = ['html', 'css', 'js', 'ts', 'sw'] as const;
 export type WebFileKind = typeof WEB_FILE_KINDS[number];
-export const WEB_FILE_LABELS: Record<WebFileKind, string> = { html: 'HTML', css: 'CSS', js: 'JavaScript', sw: 'Service Worker' };
+export const WEB_FILE_LABELS: Record<WebFileKind, string> = { html: 'HTML', css: 'CSS', js: 'JavaScript', ts: 'TypeScript', sw: 'Service Worker' };
 /** The name each file goes by in a lesson (`<link href="style.css">`, `<script src="script.js">`). */
-export const WEB_FILE_NAMES: Record<WebFileKind, string> = { html: 'index.html', css: 'style.css', js: 'script.js', sw: 'sw.js' };
+export const WEB_FILE_NAMES: Record<WebFileKind, string> = { html: 'index.html', css: 'style.css', js: 'script.js', ts: 'script.ts', sw: 'sw.js' };
 /** A page: its HTML (a whole document or a body fragment), and optionally one style sheet and one script. */
 /**
  * W10 (MOB-3): `sw` is the page's service worker file, sw.js. It is not part of the document: the page registers it
  * (`navigator.serviceWorker.register('sw.js')`) and the harness runs it as a pretend service worker.
  */
-export interface WebFiles { html: string; css?: string; js?: string; sw?: string }
+/**
+ * W11 (FE-0): `ts` is the page's script written in TypeScript, script.ts, instead of script.js. It is checked by the
+ * TypeScript compiler and transpiled before the page is built (withTypeScript below): the frame only ever sees JavaScript.
+ */
+export interface WebFiles { html: string; css?: string; js?: string; ts?: string; sw?: string }
 export type WebFilesPart = Partial<WebFiles>;
 
 /**
@@ -110,6 +115,12 @@ export type WebCheck = { label: string } & (
   | { check: 'worker'; state: 'none' | 'installing' | 'waiting' | 'active'; controlling?: boolean }
   /** W10: a response for this path is in the Cache API (in the named cache, or in any), or in none. */
   | { check: 'cache'; path: string; name?: string; match?: 'absent' }
+  /**
+   * W11: what the TypeScript compiler says, answered outside the frame. `clean`: script.ts has no diagnostic. `error`:
+   * it has one with this code (on this line). `accepts`: this code, written after the file, has no diagnostic.
+   * `rejects`: it has one (with this code). Exactly one of the four.
+   */
+  | { check: 'types'; clean?: true; error?: number; line?: number; accepts?: string; rejects?: string; code?: number }
   /** A localStorage (or sessionStorage) item (W4): present, equal to `value`, or absent. */
   | { check: 'storage'; key: string; value?: string; area?: 'local' | 'session'; match?: 'absent' }
   /** A cookie the page can read (W4): present, equal to `value`, or absent. */
@@ -240,7 +251,7 @@ export function webDocument(files: WebFiles, nonce: string, live = false, setup:
 /** The page an exercise shows: its fixed files with the edited ones on top. */
 export function mergeFiles(fixed: WebFilesPart | undefined, edited: WebFilesPart): WebFiles {
   const merged = { ...fixed, ...edited };
-  return { html: merged.html ?? '', ...(merged.css !== undefined ? { css: merged.css } : {}), ...(merged.js !== undefined ? { js: merged.js } : {}), ...(merged.sw !== undefined ? { sw: merged.sw } : {}) };
+  return { html: merged.html ?? '', ...(merged.css !== undefined ? { css: merged.css } : {}), ...(merged.js !== undefined ? { js: merged.js } : {}), ...(merged.ts !== undefined ? { ts: merged.ts } : {}), ...(merged.sw !== undefined ? { sw: merged.sw } : {}) };
 }
 /** The files of a page that exist, in display order. */
 export const fileKinds = (files: WebFilesPart): WebFileKind[] => WEB_FILE_KINDS.filter(k => files[k] !== undefined);
@@ -262,6 +273,8 @@ export interface WebReport {
   worker: WebWorkerState; caches: Record<string, string[]>;
   /** W10, previews only: the caches with their bodies, handed to the page's next run. */
   kept?: Record<string, Record<string, string>>;
+  /** W11: what the compiler found in the page's script.ts (a page without one has none). */
+  diagnostics?: TsDiagnostic[];
 }
 /** `version`: which file the active worker runs, this page's sw.js (`current`) or the older one an earlier visit left (`previous`). */
 export interface WebWorkerState { active: string; waiting: boolean; installing: boolean; next: string; controlling: boolean; offline: boolean; version: string }
@@ -329,11 +342,19 @@ function failure(step: WebCheck, raw: WebRawResult): string {
     case 'request': return raw.sent ? `最後一次 ${step.method ?? 'GET'} ${step.path} 送出的內容是 ${raw.actual || '（空白）'}。` : raw.actual ? `頁面目前送出的請求：${raw.actual}。` : '頁面還沒有送出任何請求。';
     case 'worker': return `Service Worker 目前的狀態：${WORKER_TEXT[(raw.actual ?? 'none').split('+')[0]] ?? raw.actual}${(raw.actual ?? '').includes('+controlling') ? '，頁面由它控制' : '，頁面沒有被任何 Service Worker 控制'}。`;
     case 'cache': return step.match === 'absent' ? `快取裡仍然有 ${step.path}（${raw.actual}）。` : raw.actual ? `快取目前的內容：${raw.actual}。` : '快取目前是空的（沒有任何快取）。';
+    case 'types': return typesFailure(step, raw);
     case 'storage': return step.match === 'absent' ? `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 仍然有 ${step.key}，值是${quote(raw.actual ?? '')}。` : raw.absent ? `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 裡沒有 ${step.key}。` : `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 的 ${step.key} 目前是${quote(raw.actual ?? '')}。`;
     case 'cookie': return step.match === 'absent' ? `Cookie ${step.name} 還在，值是${quote(raw.actual ?? '')}。` : raw.absent ? `沒有名為 ${step.name} 的 Cookie。` : `Cookie ${step.name} 目前是${quote(raw.actual ?? '')}。`;
     case 'navigated': return raw.actual ? `最後點擊的連結前往${quote(raw.actual)}。` : '還沒有點擊任何連結。';
     case 'doctype': return raw.actual ? '頁面沒有以標準模式顯示。' : '頁面沒有 <!DOCTYPE html>。';
   }
+}
+/** W11: why a types check failed. The compiler's own messages are shown as they are (the lesson teaches reading them). */
+function typesFailure(step: Extract<WebCheck, { check: 'types' }>, raw: WebRawResult): string {
+  if (step.clean) return `編譯器在 script.ts 找到型別錯誤：${raw.actual}`;
+  if (step.error !== undefined) return raw.actual ? `script.ts 目前的診斷：${raw.actual}` : 'script.ts 目前沒有任何型別錯誤。';
+  if (step.accepts !== undefined) return `編譯器不接受這個用法：${raw.actual}`;
+  return raw.actual ? `編譯器回報的是另一種錯誤：${raw.actual}` : '編譯器接受了這個用法：沒有回報任何型別錯誤。';
 }
 const BOX: Record<Extract<WebCheck, { check: 'box' }>['measure'], string> = { width: '寬度', height: '高度', left: '左邊位置', top: '上邊位置', right: '右邊位置', bottom: '下邊位置' };
 
@@ -367,8 +388,9 @@ export async function checkWebExercise(exercise: WebExercise, edited: WebFilesPa
     const shown = await run({ files: mergeFiles(exercise.fixed, edited), steps: exercise.steps, viewport, setup: exercise.setup });
     results = judge(exercise.steps, shown.results);
     lines = shown.console;
-  } catch {
-    results = exercise.steps.filter(isWebCheck).map(s => ({ label: s.label, ok: false, message: TIMEOUT_MESSAGE }));
+  } catch (x) {
+    const message = x instanceof Error && x.message === TS_UNAVAILABLE ? TS_UNAVAILABLE_MESSAGE : TIMEOUT_MESSAGE;
+    results = exercise.steps.filter(isWebCheck).map(s => ({ label: s.label, ok: false, message }));
   }
   const hidden: WebVerdict['hidden'] = [];
   for (const variant of exercise.variants ?? []) {
@@ -380,10 +402,43 @@ export async function checkWebExercise(exercise: WebExercise, edited: WebFilesPa
   return { ok: results.every(r => r.ok) && hidden.every(h => h.ok), results, hidden, console: lines };
 }
 export const TIMEOUT_MESSAGE = '頁面沒有在時間內完成載入與檢查（可能有不會結束的迴圈）。';
+/** W11: the compiler could not be loaded (no connection the first time it is needed). The error a TsCompiler rejects with carries this name. */
+export const TS_UNAVAILABLE = 'typescript-unavailable';
+export const TS_UNAVAILABLE_MESSAGE = '無法載入 TypeScript 編譯器（第一次使用需要網路連線）：這次沒有檢查。請確認連線後再試一次。';
+
+/** W11: checks a script.ts and gives its JavaScript; each probe is checked as code written after the file. */
+export type TsCompiler = (source: string, probes: string[]) => Promise<TsOutcome>;
+const firstFew = (list: TsDiagnostic[]) => list.slice(0, 3).map(diagnosticLine).join('；') + (list.length > 3 ? `；還有 ${list.length - 3} 個` : '');
+/** The raw result of a types check, from what the compiler said (`probe`: the diagnostics of this check's own code). */
+function typesResult(step: Extract<WebCheck, { check: 'types' }>, outcome: TsOutcome, probe: TsDiagnostic[] | undefined): WebRawResult {
+  if (step.clean) return { ok: outcome.diagnostics.length === 0, actual: firstFew(outcome.diagnostics) };
+  if (step.error !== undefined) return { ok: outcome.diagnostics.some(d => d.code === step.error && (step.line === undefined || d.line === step.line)), actual: firstFew(outcome.diagnostics) };
+  const found = probe ?? [];
+  if (step.accepts !== undefined) return { ok: found.length === 0, actual: firstFew(found) };
+  return { ok: step.code === undefined ? found.length > 0 : found.some(d => d.code === step.code), actual: firstFew(found) };
+}
+/**
+ * W11: a runner for pages that may have a script.ts. The file is checked and transpiled first; the frame runs the page
+ * with the resulting JavaScript, and every types check is answered from what the compiler said. A page without
+ * script.ts goes to the frame as it is.
+ */
+export function withTypeScript(run: WebRunner, compile: TsCompiler): WebRunner {
+  return async page => {
+    const { ts, ...rest } = page.files;
+    if (ts === undefined) return run(page);
+    const asked = page.steps.map((s, i) => isWebCheck(s) && s.check === 'types' ? i : -1).filter(i => i >= 0);
+    const withCode = asked.filter(i => { const s = page.steps[i] as Extract<WebCheck, { check: 'types' }>; return s.accepts !== undefined || s.rejects !== undefined; });
+    const outcome = await compile(ts, withCode.map(i => { const s = page.steps[i] as Extract<WebCheck, { check: 'types' }>; return (s.accepts ?? s.rejects)!; }));
+    const r = await run({ ...page, files: { ...rest, js: outcome.js } });
+    const results = r.results.slice();
+    for (const i of asked) results[i] = typesResult(page.steps[i] as Extract<WebCheck, { check: 'types' }>, outcome, outcome.probes[withCode.indexOf(i)]);
+    return { ...r, results, diagnostics: outcome.diagnostics };
+  };
+}
 
 // ---- validation -------------------------------------------------------------------------------------------------
 const ACTIONS = ['click', 'input', 'select', 'check', 'key', 'submit', 'scroll', 'dispatch', 'pointer', 'tab', 'resize', 'network', 'wait'];
-const CHECKS = ['worker', 'cache', 'name', 'role', 'request', 'storage', 'cookie', 'count', 'text', 'attr', 'style', 'box', 'hit', 'value', 'label', 'headings', 'focus', 'console', 'submitted', 'navigated', 'doctype'];
+const CHECKS = ['types', 'worker', 'cache', 'name', 'role', 'request', 'storage', 'cookie', 'count', 'text', 'attr', 'style', 'box', 'hit', 'value', 'label', 'headings', 'focus', 'console', 'submitted', 'navigated', 'doctype'];
 
 function stepProblems(steps: WebStep[], where: string): string[] {
   const problems: string[] = [];
@@ -398,6 +453,14 @@ function stepProblems(steps: WebStep[], where: string): string[] {
       if ('selector' in s && !s.selector.trim()) problems.push(`${at} needs a selector`);
       if (s.check === 'count' && (!Number.isInteger(s.count) || s.count < 0)) problems.push(`${at} needs a count of 0 or more`);
       if (s.check === 'box' && !Number.isFinite(s.value)) problems.push(`${at} needs a number`);
+      if (s.check === 'types') {
+        const asked = [s.clean !== undefined, s.error !== undefined, s.accepts !== undefined, s.rejects !== undefined].filter(Boolean).length;
+        if (asked !== 1 || (s.clean !== undefined && s.clean !== true)) problems.push(`${at} asks one thing of the compiler: clean, error, accepts or rejects`);
+        if ((s.accepts !== undefined && !s.accepts.trim()) || (s.rejects !== undefined && !s.rejects.trim())) problems.push(`${at} needs the code to try`);
+        if ([s.error, s.code].some(c => c !== undefined && !(Number.isInteger(c) && c >= 1000 && c <= 99999))) problems.push(`${at} names a TS code (a number like 2322)`);
+        if (s.line !== undefined && !(s.error !== undefined && Number.isInteger(s.line) && s.line >= 1)) problems.push(`${at} gives a line only with an error, from 1`);
+        if (s.code !== undefined && s.rejects === undefined) problems.push(`${at} gives a code only with rejects`);
+      }
       if (s.check === 'hit' && !s.top?.trim()) problems.push(`${at} needs the element expected on top`);
       if (s.check === 'style' && (!s.property.trim() || ![s.value].flat().every(v => v.trim()))) problems.push(`${at} needs a property and a value`);
       if (s.check === 'console' && !Array.isArray(s.lines)) problems.push(`${at} needs its lines`);
@@ -427,6 +490,8 @@ function fileProblems(files: WebFilesPart, where: string): string[] {
     else if (typeof text !== 'string') problems.push(`${where}: ${kind} is not text`);
     else if (text.length > WEB_LIMITS.file) problems.push(`${where}: ${kind} is longer than ${WEB_LIMITS.file} characters`);
   }
+  // W11: a page's script is script.js or script.ts, one of them.
+  if (files.js !== undefined && files.ts !== undefined) problems.push(`${where} has both script.js and script.ts`);
   return problems;
 }
 const viewportProblems = (v: WebViewport | undefined, where: string) =>
@@ -450,6 +515,7 @@ function setupProblems(setup: WebSetup | undefined, where: string): string[] {
 }
 const widthProblems = (widths: number[] | undefined, where: string) =>
   widths && (!widths.length || widths.length > 5 || widths.some(w => !(Number.isInteger(w) && w >= 240 && w <= 1600))) ? [`${where} offers 1–5 preview widths of 240–1600`] : [];
+const asksCompiler = (steps: WebStep[]) => Array.isArray(steps) && steps.some(s => isWebCheck(s) && s.check === 'types');
 const sameKeys = (a: WebFilesPart, b: WebFilesPart) => fileKinds(a).join() === fileKinds(b).join();
 
 /**
@@ -466,6 +532,7 @@ export function webContentProblems(content: WebLessonContent): string[] {
     if (!e.files?.html?.trim()) problems.push(`${at} needs HTML`);
     problems.push(...fileProblems(e.files ?? {}, at), ...stepProblems(e.observe, at), ...viewportProblems(e.viewport, at), ...setupProblems(e.setup, at), ...widthProblems(e.widths, at));
     if (e.height !== undefined && !(e.height >= WEB_LIMITS.minHeight && e.height <= WEB_LIMITS.maxHeight)) problems.push(`${at} has a height outside ${WEB_LIMITS.minHeight}–${WEB_LIMITS.maxHeight}`);
+    if (asksCompiler(e.observe) && e.files?.ts === undefined) problems.push(`${at} asks the compiler about a page without script.ts`);
   }
   for (const x of content.exercises) {
     const at = `exercise ${x.id}`, editable = fileKinds(x.starter ?? {});
@@ -478,6 +545,8 @@ export function webContentProblems(content: WebLessonContent): string[] {
     if (!mergeFiles(x.fixed, x.solution ?? {}).html.trim()) problems.push(`${at}: the solved page has no HTML`);
     problems.push(...fileProblems(x.fixed ?? {}, at), ...fileProblems(x.starter ?? {}, at), ...fileProblems(x.solution ?? {}, at), ...stepProblems(x.steps, at), ...viewportProblems(x.viewport, at), ...setupProblems(x.setup, at), ...widthProblems(x.widths, at));
     if (x.height !== undefined && !(x.height >= WEB_LIMITS.minHeight && x.height <= WEB_LIMITS.maxHeight)) problems.push(`${at} has a height outside ${WEB_LIMITS.minHeight}–${WEB_LIMITS.maxHeight}`);
+    problems.push(...fileProblems(mergeFiles(x.fixed, x.starter ?? {}), at).filter(p => p.endsWith('both script.js and script.ts')));
+    if ([x.steps, ...(x.variants ?? []).map(v => v.steps)].some(asksCompiler) && mergeFiles(x.fixed, x.starter ?? {}).ts === undefined) problems.push(`${at} asks the compiler about a page without script.ts`);
     if (!x.mistakes?.length) problems.push(`${at} needs at least one typical mistake`);
     for (const [i, m] of (x.mistakes ?? []).entries()) {
       if (!m.why?.trim()) problems.push(`${at}: mistake ${i + 1} needs its explanation`);
@@ -507,6 +576,9 @@ export async function webBehaviourProblems(content: WebLessonContent, run: WebRu
       for (const c of judge(e.observe, r.results)) if (!c.ok) problems.push(`example ${e.id}: "${c.label}" does not hold: ${c.message}`);
       const errors = r.console.filter(l => l.kind === 'error');
       if (errors.length && !e.expectErrors) problems.push(`example ${e.id} logs an error: ${errors[0].text}`);
+      // W11: a type error in an example is there on purpose, and then a check names it.
+      const unclaimed = (r.diagnostics ?? []).filter(d => !e.observe.some(s => isWebCheck(s) && s.check === 'types' && s.error === d.code && (s.line === undefined || s.line === d.line)));
+      if (unclaimed.length) problems.push(`example ${e.id} has a type error no check names: ${diagnosticLine(unclaimed[0])}`);
     } catch (x) { problems.push(`example ${e.id} did not run: ${(x as Error).message}`); }
   }
   for (const x of content.exercises) {

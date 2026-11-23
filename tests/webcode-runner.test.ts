@@ -635,6 +635,63 @@ self.addEventListener('fetch', event => { if (event.request.url.endsWith('/twice
   });
 });
 
+describe('pages written in TypeScript (FE-0: W11)', () => {
+  // The page loads script.js, as a real project's page does: the browser never runs the .ts file, only what it compiles to.
+  const html = '<p id="out"></p><script src="script.js"></script>';
+  const ts = `interface Dish { name: string; price: number }
+function total(dishes: Dish[]): number {
+  return dishes.reduce((sum, dish) => sum + dish.price, 0);
+}
+const menu: Dish[] = [{ name: '滷肉飯', price: 45 }, { name: '青菜', price: 30 }];
+console.log('合計 ' + total(menu));`;
+  const run = (files: WebFiles, steps: WebStep[]) => browser!.run({ files, steps, viewport: WEB_VIEWPORT });
+  const shown = (steps: WebStep[], r: WebRun) => judge(steps, r.results).map(x => [x.label, x.ok, x.message]);
+  inBrowser('script.ts is checked by the compiler, then runs in the frame as JavaScript; types checks are answered from what the compiler said', async () => {
+    const steps: WebStep[] = [
+      { check: 'types', clean: true, label: 'no type errors' },
+      { check: 'console', lines: ['合計 75'], label: 'it ran' },
+      { check: 'types', accepts: "const n: number = total([{ name: '湯', price: 20 }]);", label: 'a right use is accepted' },
+      { check: 'types', rejects: "total([{ name: '湯', price: '20' }]);", label: 'a wrong use is rejected' },
+      { check: 'types', rejects: 'total();', code: 2554, label: 'a call without its argument is rejected for that reason' },
+    ];
+    const r = await run({ html, ts }, steps);
+    expect(shown(steps, r)).toEqual(steps.map(x => [(x as { label: string }).label, true, '']));
+    expect(r.diagnostics).toEqual([]);
+    // The frame never saw TypeScript: the document carries the transpiled script.
+    expect(r.tree.some(row => row.t === 'p' && row.i === 'out')).toBe(true);
+  });
+  inBrowser('each way a types check fails says what the compiler said, in its own words', async () => {
+    const loose = ts.replace('dishes: Dish[]', 'dishes: any').replace('dishes.reduce((sum, dish) => sum + dish.price, 0)', 'dishes.length').replace('price: 30 }', "price: '30' }");
+    const steps: WebStep[] = [
+      { check: 'types', clean: true, label: 'clean' },
+      { check: 'types', error: 2322, line: 5, label: 'the mistake on line 5' },
+      { check: 'types', error: 2322, line: 6, label: 'no such mistake on line 6' },
+      { check: 'types', accepts: 'const n: string = total(menu);', label: 'accepts' },
+      { check: 'types', rejects: "total('x');", label: 'rejects' },
+      { check: 'types', rejects: 'total();', code: 2345, label: 'rejects with another code' },
+      { check: 'console', lines: ['合計 2'], label: 'it still ran: transpiling does not wait for the types' },
+    ];
+    const r = await run({ html, ts: loose }, steps);
+    const said = "第 5 行第 65 個字：TS2322 Type 'string' is not assignable to type 'number'.";
+    expect(shown(steps, r)).toEqual([
+      ['clean', false, `編譯器在 script.ts 找到型別錯誤：${said}`],
+      ['the mistake on line 5', true, ''],
+      ['no such mistake on line 6', false, `script.ts 目前的診斷：${said}`],
+      ['accepts', false, "編譯器不接受這個用法：第 1 行第 7 個字：TS2322 Type 'number' is not assignable to type 'string'."],
+      ['rejects', false, '編譯器接受了這個用法：沒有回報任何型別錯誤。'],
+      ['rejects with another code', false, '編譯器回報的是另一種錯誤：第 1 行第 1 個字：TS2554 Expected 1 arguments, but got 0.'],
+      ['it still ran: transpiling does not wait for the types', true, ''],
+    ]);
+    expect(r.diagnostics).toEqual([{ line: 5, column: 65, code: 2322, message: "Type 'string' is not assignable to type 'number'." }]);
+  });
+  inBrowser('a page without script.ts is untouched, and a types check on it cannot be answered', async () => {
+    const steps: WebStep[] = [{ check: 'console', lines: ['js'], label: 'the script ran' }, { check: 'types', clean: true, label: 'nothing to ask the compiler about' }];
+    const r = await run({ html: '<script src="script.js"></script>', js: "console.log('js');" }, steps);
+    expect(shown(steps, r)).toEqual([['the script ran', true, ''], ['nothing to ask the compiler about', false, '這個檢查無法執行。']]);
+    expect(r.diagnostics).toBeUndefined();
+  });
+});
+
 describe('images that depend on the viewport (RWD-3: W8)', () => {
   // A data: address inside srcset has no spaces (a space ends a candidate).
   const svg = (w: number, h: number) => `data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='${w}'%20height='${h}'%3E%3Crect%20width='${w}'%20height='${h}'%20fill='%2390caf9'/%3E%3C/svg%3E`;
