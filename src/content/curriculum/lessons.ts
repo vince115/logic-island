@@ -452,14 +452,21 @@ const WEB_SHAPES: Readonly<Record<string, Pick<Outline, 'activity' | 'capabiliti
   'flexbox-playground': { activity: 'dom-explorer', capabilities: ['web-code'], visualization: 'none' },
   'grid-playground': { activity: 'dom-explorer', capabilities: ['web-code'], visualization: 'none' },
   'mobile-nav-sim': { activity: 'dom-explorer', capabilities: ['web-code'], visualization: 'none' },
+  // FE-0: the frontend island's activities. Type checking, React's state flow, architecture overviews and a streamed
+  // answer are all taught on pages (TypeScript and React run in the frame from engine stage W11 on).
+  'type-checker': { activity: 'dom-explorer', capabilities: ['web-code'], visualization: 'none' },
+  'react-state-flow': { activity: 'dom-explorer', capabilities: ['web-code'], visualization: 'none' },
+  'architecture-diagram': { activity: 'dom-explorer', capabilities: ['web-code'], visualization: 'none' },
+  'tool-call-trace': { activity: 'dom-explorer', capabilities: ['web-code'], visualization: 'none' },
   'challenge-stages': { activity: 'challenge-stages', capabilities: ['web-code', 'visualization'], visualization: 'challenge-stages' },
 };
 /** The blueprint activities each web-code island maps. */
-type WebIsland = 'web-foundations' | 'responsive-design' | 'mobile-apps';
+type WebIsland = 'web-foundations' | 'responsive-design' | 'mobile-apps' | 'frontend';
 const WEB_ACTIVITIES: Readonly<Record<WebIsland, readonly string[]>> = {
   'web-foundations': ['dom-explorer', 'pipeline-diagram', 'concurrency-timeline', 'memory-inspector', 'a11y-checker', 'metric-explorer', 'protocol-sequence', 'challenge-stages'],
   'responsive-design': ['responsive-sim', 'flexbox-playground', 'grid-playground', 'mobile-nav-sim', 'challenge-stages'],
   'mobile-apps': ['case-study-board', 'mobile-nav-sim', 'dom-explorer', 'responsive-sim', 'decision-simulation', 'protocol-sequence', 'metric-explorer', 'a11y-checker', 'challenge-stages'],
+  frontend: ['case-study-board', 'type-checker', 'pipeline-diagram', 'react-state-flow', 'architecture-diagram', 'a11y-checker', 'tool-call-trace', 'challenge-stages'],
 };
 function webOutline(lessonId: string, summary: string, minutes: number, island: WebIsland, what: string): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -481,6 +488,14 @@ export function webFromBlueprint(lessonId: string, summary: string, minutes: num
  */
 export function responsiveFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   return webOutline(lessonId, summary, minutes, 'responsive-design', 'responsive design');
+}
+/**
+ * FE-0 (2026-11-23): a frontend development lesson written from its blueprint outline, on the web-code capability with
+ * its TypeScript stage (docs/curriculum/FE0_FRONTEND_CAPABILITY.md): a page's script.ts is checked by the TypeScript
+ * compiler and transpiled before it runs, and a lesson can ask the compiler what it accepts and rejects.
+ */
+export function frontendFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  return webOutline(lessonId, summary, minutes, 'frontend', 'frontend development');
 }
 /** Batches 1–5: the programming-languages island's written lessons, PL20 its capstone. */
 const programmingLanguages: Outline[] = [
