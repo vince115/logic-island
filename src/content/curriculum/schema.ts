@@ -92,7 +92,8 @@ export const ISLAND_PREFIX: Record<IslandId, LessonPrefixWritten> = { foundation
 export const QUERY_LANGUAGES = ['SQL'] as const;
 export type QueryLanguage = typeof QUERY_LANGUAGES[number];
 /** WEB-0: the languages of a web page; a web-code lesson's quiz may show a snippet in any of them. */
-export const WEB_LANGUAGES = ['HTML', 'CSS', 'JavaScript'] as const;
+// FE-0 (W11): TypeScript too, for the lessons whose pages have a script.ts.
+export const WEB_LANGUAGES = ['HTML', 'CSS', 'JavaScript', 'TypeScript'] as const;
 export type WebLanguage = typeof WEB_LANGUAGES[number];
 /**
  * Interactive activities a lesson can carry besides its visualization type (src/content/world/activities.ts). A lesson

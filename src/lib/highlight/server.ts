@@ -9,7 +9,8 @@ import { TOKEN_KINDS, type HlLines, type TokenKind } from './kinds';
  */
 // Phase F.1a: SQL for the database island's examples, exercises and quiz snippets.
 // WEB-0: HTML and CSS for the web-code lessons' pages and quiz snippets.
-const LANGS = { 'C++': 'cpp', Java: 'java', Python: 'python', JavaScript: 'javascript', SQL: 'sql', HTML: 'html', CSS: 'css' } as const;
+// FE-0 (W11): TypeScript for the frontend island's script.ts files and quiz snippets.
+const LANGS = { 'C++': 'cpp', Java: 'java', Python: 'python', JavaScript: 'javascript', TypeScript: 'typescript', SQL: 'sql', HTML: 'html', CSS: 'css' } as const;
 export type HighlightLanguage = keyof typeof LANGS;
 
 /** A unique placeholder colour per kind: #00000k. */

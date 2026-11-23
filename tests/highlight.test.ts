@@ -55,6 +55,7 @@ describe('syntax highlighting', () => {
       Java: 'public class Main {\n    static int f(String s) { return s.length() + 1; } // note\n    static String g() { return "hi"; }\n}',
       Python: 'def f(s):\n    return len(s) + 1  # note\nprint(f("hi"), True)',
       JavaScript: 'function f(s) {\n    return s.length + 1; // note\n}\nconsole.log(f("hi"), true);',
+      TypeScript: 'interface Named { name: string }\nfunction f(s: Named): number {\n    return s.name.length + 1; // note\n}\nconsole.log(f({ name: "hi" }), true);',
       SQL: "SELECT name, COUNT(*) + 1 FROM students -- note\nWHERE grade >= 10 AND email = 'x'\nGROUP BY name;",
     };
     for (const [language, code] of Object.entries(samples) as [keyof typeof samples, string][]) {

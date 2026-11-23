@@ -61,14 +61,14 @@ describe('the web-code capability', () => {
     expect(problems).toMatch(/WEB02: exercise badge: the solution is the starter/);
     expect(problems).toMatch(/WEB02: example structure is never shown/);
   });
-  it('lets a web lesson\'s quiz show HTML, CSS and JavaScript snippets, and nothing else', () => {
-    for (const language of ['HTML', 'CSS', 'JavaScript'] as const) {
+  it('lets a web lesson\'s quiz show HTML, CSS, JavaScript and (FE-0) TypeScript snippets, and nothing else', () => {
+    for (const language of ['HTML', 'CSS', 'JavaScript', 'TypeScript'] as const) {
       const c = content(); c.quiz[0].code = { language, text: 'x' };
       expect(validateContent(meta, c, curriculum.visualizations), language).toEqual([]);
     }
     for (const language of ['SQL', 'Python'] as const) {
       const c = content(); c.quiz[0].code = { language, text: 'x' };
-      expect(validateContent(meta, c, curriculum.visualizations), language).toContain('WEB02: quiz q1: a web-code lesson shows HTML, CSS, JavaScript snippets only');
+      expect(validateContent(meta, c, curriculum.visualizations), language).toContain('WEB02: quiz q1: a web-code lesson shows HTML, CSS, JavaScript, TypeScript snippets only');
     }
     // Other lessons without program code keep showing SQL only.
     const db01 = lessons.find(l => l.lessonId === 'DB01')!, c = structuredClone(curriculum.contents.DB01!);
