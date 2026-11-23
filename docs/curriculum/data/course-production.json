@@ -559,7 +559,9 @@
       ],
       "commit": "TBD",
       "tests": "TBD",
-      "notes": "DKR-2：引擎階段 E21（images：docker build 與 Dockerfile 子集、BuildKit 的純文字輸出與錯誤格式、確定性的層與大小、以前一步、指令與複製檔案 checksum 為鍵的建置快取、.dockerignore、docker history、image inspect 與 prune、從這個 profile 起主機的 ps 列出容器行程）；撰寫 Dockerfile、Image 分層與建置快取兩課"
+      "notes": "DKR-2：引擎階段 E21（images：docker build 與 Dockerfile 子集、BuildKit 的純文字輸出與錯誤格式、確定性的層與大小、以前一步、指令與複製檔案 checksum 為鍵的建置快取、.dockerignore、docker history、image inspect 與 prune、從這個 profile 起主機的 ps 列出容器行程）；撰寫 Dockerfile、Image 分層與建置快取兩課",
+      "pr": "#85",
+      "merged": "7d63b60"
     },
     {
       "id": 40,
@@ -576,7 +578,32 @@
       "notes": "MOB-3：行動應用島完成（13／13）。Service Worker 與離線（生命週期、Cache API、快取優先／網路優先／背景更新／只走網路、離線替代回應、版本化的快取與等待中的新版本）、行動效能與省電（長任務與讓路、防彈跳、只動 transform 與 opacity、頁面隱藏時暫停輪詢；只呈現順序與次數，不量時間）、行動無障礙（螢幕閱讀器的測試腳本、文字放大與 320px 的重排、方向鎖定、拖曳的替代操作）、行動裝置測試（裝置模式／模擬器／真機各能驗證什麼的規則表、遠端除錯、測試矩陣、可重現的錯誤回報）、綜合專題（五關把小島外送做成可安裝、可離線的 PWA，最後是真機驗收紀錄表）。引擎階段 W10：模擬的 Service Worker 與 Cache API（第四個檔案 sw.js、setup.offline／caches／worker、network 操作、worker 與 cache 檢查、預覽面板），瀏覽器會強制的規則同樣強制。批次 39 是同時進行的 DKR-2（#85）"
     },
     {
+      "id": 41,
+      "date": "2026-11-23",
+      "lessons": [
+        "DKR07",
+        "DKR08"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "DKR-3：引擎階段 E22（storage-net：具名 Volume 與 copy-up、匿名 Volume 與 Dockerfile 的 VOLUME、bind mount 與 :ro、--mount 與 tmpfs、以 UID 對應擁有者與權限、tar 備份與還原；docker network 與每個網路的位址、只在自訂網路上的內建 DNS、網路隔離、容器埠與公開埠、host 與 none 網路；volume、network 與容器內 reach 檢查）；Volume 與資料保存、容器網路兩課",
+      "pr": "#87",
+      "merged": "7df8a9f"
+    },
+    {
       "id": 42,
+      "date": "2026-11-23",
+      "lessons": [
+        "DKR09",
+        "DKR10",
+        "DKR11"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "DKR-4：引擎階段 E23（compose：docker compose 的 YAML 子集、config、up／ps／logs／exec／stop／start／restart／down、depends_on 的等待條件、Compose 與 Dockerfile 的健康檢查、pg_isready；多階段建置、COPY --from、scratch 與 distroless、--target、ARG；課程宣告的私有 Registry、tag、login、push、以 digest pull 與執行、不可變標籤；compose、registry、image digest／maxSize 與 container health 檢查）；Docker Compose 多容器應用、多階段建置、Container Registry 與版本標籤三課"
+    },
+    {
+      "id": 43,
       "date": "2026-11-23",
       "lessons": [
         "FE01",
