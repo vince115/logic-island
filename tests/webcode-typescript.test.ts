@@ -327,3 +327,108 @@ describe('the module pages\' declarations and the worker (W12)', () => {
     for (const name of ['typescript-modules-libs.ts', 'react-runtime.ts', 'typescript-lazy.ts', 'modules-frame.ts']) expect(read(name)).not.toMatch(/https?:\/\/|importScripts\(|\bfetch\(|\beval\(|new Function/);
   });
 });
+
+describe('test files and the test API\'s declarations (FE-3: W13)', () => {
+  const counter = "import { useState } from 'react';\nexport function Counter({ onChange }: { onChange?: (n: number) => void }) {\n  const [n, setN] = useState(0);\n  return <button onClick={() => { setN(n + 1); onChange?.(n + 1); }}>按了 {n} 次</button>;\n}";
+  const test = (...body: string[]) => ["import { describe, expect, it, test, beforeEach, afterEach, vi } from 'vitest';", "import { render, screen, within, cleanup, waitFor } from '@testing-library/react';",
+    "import userEvent from '@testing-library/user-event';", "import { Counter } from './Counter';", ...body].join('\n');
+  it('type-checks a test file against the subset: everything it offers is accepted', async () => {
+    const good = test(
+      "describe('Counter', () => {",
+      '  beforeEach(() => {}); afterEach(async () => { cleanup(); });',
+      "  it('counts', async () => {",
+      '    const user = userEvent.setup();',
+      '    const onChange = vi.fn();',
+      '    const { container, rerender, unmount } = render(<Counter onChange={onChange} />);',
+      "    const button = screen.getByRole('button', { name: /按了/ });",
+      '    await user.click(button); await user.type(button, "x{Enter}"); await user.clear(screen.getByLabelText("名字")); await user.keyboard("{Tab}"); await user.tab({ shift: true });',
+      "    await user.selectOptions(screen.getByRole('combobox'), ['a', 'b']);",
+      "    expect(button).toHaveTextContent('按了 1 次'); expect(button).toBeEnabled(); expect(button).not.toBeDisabled(); expect(button).toHaveAttribute('type'); expect(button).toHaveFocus(); expect(button).toBeVisible(); expect(button).toBeInTheDocument();",
+      "    expect(screen.getByRole('checkbox')).toBeChecked(); expect(screen.getByRole('textbox')).toHaveValue('x'); expect(screen.getByRole('spinbutton')).toHaveValue(1); expect(screen.getByRole('listbox')).toHaveValue(['a']);",
+      '    expect(onChange).toHaveBeenCalled(); expect(onChange).toHaveBeenCalledTimes(1); expect(onChange).toHaveBeenCalledWith(1); expect(onChange.mock.calls[0][0]).toBe(1);',
+      "    expect(within(container).queryByText('x')).not.toBeInTheDocument(); expect(screen.queryAllByTestId('t')).toEqual([]); screen.getAllByPlaceholderText(/a/); screen.getByLabelText('名字');",
+      "    await expect(Promise.resolve(1)).resolves.toBe(1); await expect(Promise.reject(new Error('x'))).rejects.toThrow('x'); await expect(Promise.resolve(1)).resolves.not.toBe(2);",
+      "    expect([1]).toContain(1); expect('ab').toMatch(/a/); expect([1]).toHaveLength(1); expect(2).toBeGreaterThan(1); expect(1).toBeLessThan(2); expect({ a: 1 }).toEqual({ a: 1 }); expect({}).toStrictEqual({});",
+      '    expect(1).toBeTruthy(); expect(0).toBeFalsy(); expect(null).toBeNull(); expect(undefined).toBeUndefined(); expect(1).toBeDefined(); expect(() => { throw new Error(); }).toThrow(); expect(() => 1).not.toThrow(/x/);',
+      "    const found = await screen.findByText('按了 1 次'); await screen.findAllByRole('button'); await waitFor(() => expect(found).toBeVisible(), { timeout: 500, interval: 10 });",
+      "    const load = vi.fn<(id: number) => Promise<string>>().mockResolvedValue('ok'); expect(await load(1)).toBe('ok');",
+      '    const twice = vi.fn((n: number) => n * 2).mockReturnValue(3).mockImplementation(n => n); twice.mockRestore();',
+      "    const spy = vi.spyOn(Math, 'random').mockReturnValue(0.5); spy.mockRestore();",
+      '    rerender(<Counter />); unmount();',
+      '  });',
+      "  test.skip('later', () => {}); it.only('only', () => {}); describe.skip('s', () => {}); describe.only('o', () => {});",
+      '});');
+    expect((await checkModulesInNode({ 'Counter.tsx': counter, 'Counter.test.tsx': good })).diagnostics).toEqual([]);
+  });
+  it('anything outside the subset is a type error, not a test that silently passes; wrong uses are errors too', async () => {
+    const bad = test(
+      "it('x', async () => {",
+      '  const r = render(<Counter />);',
+      '  expect(1).toMatchSnapshot();',
+      "  screen.getByAltText('x');",
+      "  r.getByText('x');",
+      '  expect(1).toBeCloseTo(1);',
+      "  vi.useFakeTimers();",
+      "  screen.getByRole('button', { level: 1 });",
+      "  expect([1]).toHaveLength('1');",
+      "  await userEvent.setup().hover(screen.getByRole('button'));",
+      "  const f = vi.fn((n: number) => n); f('x');",
+      '});');
+    const r = await checkModulesInNode({ 'Counter.tsx': counter, 'Counter.test.tsx': bad });
+    expect(r.diagnostics.map(d => [d.line, d.code])).toEqual([[7, 2339], [8, 2551], [9, 2339], [10, 2339], [11, 2339], [12, 2353], [13, 2345], [14, 2339], [15, 2345]]);
+    expect(r.diagnostics[0].message).toBe("Property 'toMatchSnapshot' does not exist on type 'Assertion<number>'.");
+  });
+  it('only a page with test files gets the declarations: anywhere else vitest and Testing Library are not found (TS2307), as in the frame', async () => {
+    const plain = await checkModulesInNode({ 'a.ts': "import { it } from 'vitest';\nimport { render } from '@testing-library/react';\nimport userEvent from '@testing-library/user-event';\nexport { it, render, userEvent };" });
+    expect(plain.diagnostics.map(d => [d.line, d.code])).toEqual([[1, 2307], [2, 2307], [3, 2307]]);
+    // On a page with test files, any of its modules may import them (as in a real project), and the test files are checked like the rest.
+    const tested = await checkModulesInNode({ 'helper.ts': "import { expect } from 'vitest';\nexport const same = (a: unknown, b: unknown) => expect(a).toEqual(b);", 'a.test.ts': "import { it } from 'vitest';\nimport { same } from './helper';\nit('x', () => same(1, 1));\nconst n: number = 'x';" });
+    expect(tested.diagnostics.map(d => [d.file, d.line, d.code])).toEqual([['a.test.ts', 4, 2322]]);
+    // A name that only looks like a test file is not one.
+    expect((await checkModulesInNode({ 'a.test.js': "import { it } from 'vitest';", 'b.ts': '' })).diagnostics).toEqual([]);
+    expect((await checkModulesInNode({ 'test.ts': "import { it } from 'vitest';\nexport { it };" })).diagnostics.map(d => d.code)).toEqual([2307]);
+    // The self-contained checker (what the worker runs from its own text) gives the same answers.
+    const fromText = new Function(`return (${checkModules.toString()});`)() as typeof checkModules;
+    const modules = { 'Counter.tsx': counter, 'Counter.test.tsx': test("it('x', () => { expect(1).toBeCloseTo(1); });") };
+    expect(fromText(ts, { ...(await tsModuleEnvironment()), moduleCache: undefined }, modules, [])).toEqual(await checkModulesInNode(modules));
+  });
+  it('declares exactly what the frame implements: the matchers, the queries, user-event\'s methods and the module names', async () => {
+    const { TS_TEST_PACKAGES } = await import('@/lib/webcode/typescript-tests-libs');
+    const { HARNESS_TESTS } = await import('@/lib/webcode/tests-frame');
+    const members = (file: string, name: string) => {
+      const source = ts.createSourceFile(file, TS_TEST_PACKAGES[file], ts.ScriptTarget.ES2020, true);
+      const decl = source.statements.find(s => ts.isInterfaceDeclaration(s) && s.name.text === name) as import('typescript').InterfaceDeclaration;
+      return decl.members.map(m => (m.name as import('typescript').Identifier | undefined)?.text).filter(Boolean).sort();
+    };
+    const between = (from: string, to: string) => HARNESS_TESTS.slice(HARNESS_TESTS.indexOf(from), HARNESS_TESTS.indexOf(to));
+    const matchers = [...between('var MATCHERS = {', 'function verdict(').matchAll(/(\w+): function \(/g)].map(m => m[1]).sort();
+    expect(members('/node_modules/vitest/index.d.ts', 'Matchers')).toEqual(matchers);
+    // The brief's subset: 17 value and mock matchers, 9 DOM matchers (as jest-dom names them).
+    expect(matchers).toEqual(['toBe', 'toEqual', 'toStrictEqual', 'toBeTruthy', 'toBeFalsy', 'toBeNull', 'toBeUndefined', 'toBeDefined', 'toContain', 'toHaveLength', 'toBeGreaterThan', 'toBeLessThan', 'toThrow', 'toMatch',
+      'toHaveBeenCalled', 'toHaveBeenCalledTimes', 'toHaveBeenCalledWith', 'toBeInTheDocument', 'toHaveTextContent', 'toBeDisabled', 'toBeEnabled', 'toHaveAttribute', 'toHaveValue', 'toBeChecked', 'toHaveFocus', 'toBeVisible'].sort());
+    const kinds = [...between('var KINDS = {', 'function queryError(').matchAll(/\b(Role|Text|LabelText|PlaceholderText|TestId): \{/g)].map(m => m[1]);
+    expect(kinds).toEqual(['Role', 'Text', 'LabelText', 'PlaceholderText', 'TestId']);
+    expect(members('/node_modules/@testing-library/react/index.d.ts', 'Queries')).toEqual(kinds.flatMap(k => ['get', 'getAll', 'query', 'queryAll', 'find', 'findAll'].map(f => `${f}By${k}`)).sort());
+    const user = [...between('var user = {', 'var API = {').matchAll(/(\w+): function \(/g)].map(m => m[1]).sort();
+    expect(members('/node_modules/@testing-library/user-event/index.d.ts', 'UserEvent')).toEqual(user);
+    expect(user).toEqual(['clear', 'click', 'keyboard', 'selectOptions', 'tab', 'type']);
+    // What each module exports, as the declarations name it.
+    const api = between('var API = {', 'Object.keys(API)');
+    expect(api).toContain("'vitest': { __esModule: true, describe: describe, it: it, test: test, beforeEach: hook('before', 'beforeEach()'), afterEach: hook('after', 'afterEach()'), expect: expect, vi: vi }");
+    expect(api).toContain("'@testing-library/react': { __esModule: true, render: render, screen: screen, within: within, cleanup: cleanup, waitFor: waitFor }");
+    expect(api).toContain("'@testing-library/user-event': { __esModule: true, default: { setup: function () { return user; } } }");
+    expect(Object.keys(TS_TEST_PACKAGES).filter(p => p.endsWith('package.json')).map(p => JSON.parse(TS_TEST_PACKAGES[p]).name)).toEqual(['vitest', '@testing-library/react', '@testing-library/user-event']);
+  });
+  it('only the worker loads the declarations, lazily, and only for a page with test files; the test support is a lazy chunk of the module support', () => {
+    const read = (name: string) => readFileSync(join(process.cwd(), 'src/lib/webcode', name), 'utf8');
+    const sources = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? sources(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []);
+    const importers = (what: RegExp) => sources(join(process.cwd(), 'src')).filter(f => what.test(readFileSync(f, 'utf8'))).map(f => f.slice(f.indexOf('/src/') + 1)).sort();
+    expect(importers(/from '[^']*typescript-tests-libs'|from '[^']*webcode-tests'/)).toEqual([]);
+    expect(importers(/import\('\.\/typescript-tests-libs'\)/)).toEqual(['src/lib/webcode/typescript.worker.ts']);
+    expect(read('typescript.worker.ts')).toMatch(/const tested = Object\.keys\(modules\)\.some\(name => \/\\\.test\\\.tsx\?\$\/\.test\(name\)\);/);
+    // The frame part is reached only through the panel's chunk, which only the module support imports, lazily.
+    expect(importers(/from '[^']*tests-frame'/)).toEqual(['src/components/curriculum/webcode-tests.tsx']);
+    expect(importers(/import\('\.\.\/\.\.\/components\/curriculum\/webcode-tests'\)/)).toEqual(['src/lib/webcode/modules-frame.ts']);
+    for (const name of ['typescript-tests-libs.ts', 'tests-frame.ts']) expect(read(name)).not.toMatch(/https?:\/\/|importScripts\(|\bfetch\(|\beval\(|new Function/);
+  });
+});

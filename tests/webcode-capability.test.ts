@@ -131,6 +131,42 @@ describe('pages with modules, TSX and React (FE-2: W12)', () => {
   });
 });
 
+describe('pages with test files (FE-3: W13)', () => {
+  const sum = 'export function sum(a: number, b: number): number {\n  return a + b;\n}';
+  const tests = "import { expect, it } from 'vitest';\nimport { sum } from './sum';\n\nit('adds', () => {\n  expect(sum(2, 3)).toBe(5);\n});";
+  const withTests = (): LessonContent => {
+    const c = content();
+    c.webCode!.examples[2] = { ...c.webCode!.examples[2], files: { html: '', modules: { 'sum.ts': sum, 'sum.test.ts': tests } }, observe: [{ check: 'tests', pass: true, label: '測試都通過' }] };
+    c.webCode!.exercises.push({ id: 'sum-tests', title: '替 sum 寫測試', statement: '寫出抓得到錯誤的測試。', hints: ['用 expect(…).toBe(…)。'], explanation: '測試在對的程式上通過，在錯的程式上失敗。',
+      fixed: { html: '', modules: { 'sum.ts': sum } }, starter: { modules: { 'sum.test.ts': "import { it } from 'vitest';\n\nit('adds', () => {});" } }, solution: { modules: { 'sum.test.ts': tests } },
+      steps: [{ check: 'tests', pass: true, label: '測試都通過' }], mistakes: [{ files: { modules: { 'sum.test.ts': "import { expect, it } from 'vitest';\nimport { sum } from './sum';\n\nit('adds', () => {\n  expect(sum(0, 0)).toBe(0);\n});" } }, why: '只測 0，減法也會通過。' }],
+      variants: [{ title: 'sum 用了減法', fixed: { modules: { 'sum.ts': sum.replace('a + b', 'a - b') } }, steps: [{ check: 'tests', pass: false, label: '你的測試抓得到這個錯誤' }] }] });
+    return c;
+  };
+  it('a web lesson whose pages have test files validates and passes the publish gate', () => {
+    expect(validateContent(meta, withTests(), curriculum.visualizations)).toEqual([]);
+    expect(publishProblems(meta, withTests())).toEqual([]);
+  });
+  it('reports a test page\'s problems with the lesson id', () => {
+    const bad = withTests();
+    bad.webCode!.examples[2].files = { html: '', modules: { 'sum.ts': sum, 'sum.spec.ts': '' } };
+    bad.webCode!.exercises.at(-1)!.steps = [{ check: 'tests', pass: false, min: 2, label: 'x' }];
+    expect(validateContent(meta, bad, curriculum.visualizations)).toEqual(expect.arrayContaining([
+      'WEB02: example counter has a module named sum.spec.ts (a name like App.tsx: a letter, then letters, digits, _ or -, and .ts, .tsx, .js or .jsx)',
+      'WEB02: example counter checks tests on a page without test files (modules named like sum.test.ts)',
+      'WEB02: exercise sum-tests: step 1 asks for at least min tests (a positive integer) only with pass: true',
+    ]));
+  });
+  it('leaves every existing lesson as it was: no page has test files or tests checks', () => {
+    for (const l of lessons) {
+      const web = curriculum.contents[l.lessonId]?.webCode;
+      if (!web) continue;
+      const steps = [...web.examples.flatMap(e => e.observe), ...web.exercises.flatMap(x => [...x.steps, ...(x.variants ?? []).flatMap(v => v.steps)])];
+      expect(steps.filter(s => 'check' in s && s.check === 'tests'), l.lessonId).toEqual([]);
+    }
+  });
+});
+
 describe('isolation from the other capabilities', () => {
   it('ties web-code content to the web-code capability, both ways', () => {
     const db16 = lessons.find(l => l.lessonId === 'DB16')!;

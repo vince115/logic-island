@@ -1,0 +1,26 @@
+/* W13 (FE-3): the test results panel of a page with test files (webcode-tests.tsx), loaded with it. Pass and fail are
+   said in words and marked with ✓ / ✗ / ○; the colours (the lesson's --cur-ok and --cur-bad) only repeat that. Failure
+   messages keep their line breaks and wrap inside the panel, so a phone never scrolls sideways. Nothing animates. */
+.tests { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.tests p { margin: 0; }
+.summary { font-weight: 650; }
+.files { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.files code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.cases { list-style: none; margin: 4px 0 0; padding: 0 0 0 12px; display: grid; gap: 4px; }
+.cases li[data-state='pass'] > .mark { color: var(--cur-ok); }
+.cases li[data-state='fail'] > .mark,
+.broken > .mark { color: var(--cur-bad); }
+.cases li[data-state='skip'] > .mark { color: var(--cur-muted, var(--muted)); }
+.broken { margin: 4px 0 0 12px; }
+.message {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--code);
+  color: var(--code-text);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 240px;
+  overflow: auto;
+}

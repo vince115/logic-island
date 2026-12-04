@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import { HARNESS_LIVE, HARNESS_NONCE, HARNESS_SCRIPT_AT, HARNESS_SCRIPT_LINES, HARNESS_SETUP, HARNESS_SOURCE } from './harness';
 import { guardInlineScripts, guardLoops } from './loop-guard';
 import { moduleEntries } from './module-entries';
@@ -38,6 +39,11 @@ export interface WebFiles { html: string; css?: string; js?: string; ts?: string
 export type WebFilesPart = Partial<WebFiles>;
 /** W12: a module's name: a letter, then letters, digits, `_` or `-`, and the extension .ts, .tsx, .js or .jsx. */
 export const WEB_MODULE_NAME = /^[A-Za-z][\w-]*\.(ts|tsx|js|jsx)$/;
+/**
+ * W13 (FE-3): a test file's name: a module's name before `.test.ts` or `.test.tsx` (sum.test.ts, Counter.test.tsx). A
+ * page's test files are modules the page's entry does not import: the frame's test runner loads them (tests-frame.ts).
+ */
+export const WEB_TEST_NAME = /^[A-Za-z][\w-]*\.test\.tsx?$/;
 
 
 /**
@@ -126,6 +132,13 @@ export type WebCheck = { label: string } & (
   | { check: 'worker'; state: 'none' | 'installing' | 'waiting' | 'active'; controlling?: boolean }
   /** W10: a response for this path is in the Cache API (in the named cache, or in any), or in none. */
   | { check: 'cache'; path: string; name?: string; match?: 'absent' }
+  /**
+   * W13: what the page's test files said when the frame ran them (tests-frame.ts). `pass: true`: every test ran and
+   * passed, at least `min` of them (1 by default). `pass: false`: at least one failed (or a test file could not run):
+   * how an exercise checks that the learner's tests catch a bug, on a variant with a broken module. `name`: only the
+   * tests whose name (`describe > it`) includes it.
+   */
+  | { check: 'tests'; pass: boolean; min?: number; name?: string }
   /**
    * W11: what the TypeScript compiler says, answered outside the frame. `clean`: script.ts has no diagnostic. `error`:
    * it has one with this code (on this line). `accepts`: this code, written after the file, has no diagnostic.
@@ -292,7 +305,7 @@ export interface WebRequest { method: string; path: string; body: string; status
 export interface WebStored { local: Record<string, string>; session: Record<string, string>; cookies: Record<string, string> }
 export interface WebReport {
   console: WebConsoleLine[]; tree: WebTreeRow[]; height: number; navigations: WebNavigation[]; submissions: WebSubmission[]; title: string; standards: boolean;
-  /** W3: the requests the page made, with the status each was answered with (0 while waiting, -1 for a network error). W4: what the page has stored. */
+  /** W3: the requests the page made, with the status each was answered with (0 while waiting, -1 for a network error, -2 canceled by an AbortSignal). W4: what the page has stored. */
   requests: WebRequest[]; storage: WebStored;
   /** W10: the pretend service worker (state of the active one, whether a newer one waits or installs, whether one controls the page, whether the network is away) and what each cache holds. */
   worker: WebWorkerState; caches: Record<string, string[]>;
@@ -300,7 +313,15 @@ export interface WebReport {
   kept?: Record<string, Record<string, string>>;
   /** W11: what the compiler found in the page's script.ts (a page without one has none). */
   diagnostics?: TsDiagnostic[];
+  /** W13: what the page's test files said (a page without test files has none). */
+  tests?: WebTestReport | null;
 }
+/** W13: one test of a page: its name (its describes and its own, joined by ` > `), whether it passed, and why not. */
+export interface WebTestCase { name: string; state: 'pass' | 'fail' | 'skip'; message?: string }
+/** W13: one test file: its tests in order, or the error that kept it from running (then it has none). */
+export interface WebTestFile { file: string; error?: string; tests: WebTestCase[] }
+/** W13: what the frame's test runner reports: every test file in the lesson's order; `crashed` when the runner itself failed. */
+export interface WebTestReport { files: WebTestFile[]; crashed?: string }
 /** `version`: which file the active worker runs, this page's sw.js (`current`) or the older one an earlier visit left (`previous`). */
 export interface WebWorkerState { active: string; waiting: boolean; installing: boolean; next: string; controlling: boolean; offline: boolean; version: string }
 /** A page loaded and its steps run: one raw result per step (actions included), and the page's final report. */
@@ -349,6 +370,8 @@ function failure(step: WebCheck, raw: WebRawResult): string {
   if (raw.error === 'selector') return `選擇器 \`${'selector' in step ? step.selector : ''}\` 無法使用。`;
   if (raw.error) return '這個檢查無法執行。';
   if (raw.missing) return `頁面上找不到 \`${raw.from && step.check === 'box' ? step.from : raw.from && step.check === 'hit' ? step.top : 'selector' in step ? step.selector : ''}\`。`;
+  // W11–W13: a result answered outside the frame (types, tests) carries its own words.
+  if (raw.detail) return raw.detail;
   switch (step.check) {
     case 'count': return `目前有 ${raw.actual} 個 \`${step.selector}\`。`;
     case 'text': return `\`${step.selector}\` 目前的文字是${quote(raw.actual ?? '')}。`;
@@ -368,6 +391,7 @@ function failure(step: WebCheck, raw: WebRawResult): string {
     case 'worker': return `Service Worker 目前的狀態：${WORKER_TEXT[(raw.actual ?? 'none').split('+')[0]] ?? raw.actual}${(raw.actual ?? '').includes('+controlling') ? '，頁面由它控制' : '，頁面沒有被任何 Service Worker 控制'}。`;
     case 'cache': return step.match === 'absent' ? `快取裡仍然有 ${step.path}（${raw.actual}）。` : raw.actual ? `快取目前的內容：${raw.actual}。` : '快取目前是空的（沒有任何快取）。';
     case 'types': return typesFailure(step, raw);
+    case 'tests': return '';
     case 'storage': return step.match === 'absent' ? `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 仍然有 ${step.key}，值是${quote(raw.actual ?? '')}。` : raw.absent ? `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 裡沒有 ${step.key}。` : `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 的 ${step.key} 目前是${quote(raw.actual ?? '')}。`;
     case 'cookie': return step.match === 'absent' ? `Cookie ${step.name} 還在，值是${quote(raw.actual ?? '')}。` : raw.absent ? `沒有名為 ${step.name} 的 Cookie。` : `Cookie ${step.name} 目前是${quote(raw.actual ?? '')}。`;
     case 'navigated': return raw.actual ? `最後點擊的連結前往${quote(raw.actual)}。` : '還沒有點擊任何連結。';
@@ -379,7 +403,6 @@ function failure(step: WebCheck, raw: WebRawResult): string {
  * W12: a module page's result carries its own words (modules-frame.ts).
  */
 function typesFailure(step: Extract<WebCheck, { check: 'types' }>, raw: WebRawResult): string {
-  if (raw.detail) return raw.detail;
   if (step.clean) return `編譯器在 script.ts 找到型別錯誤：${raw.actual}`;
   if (step.error !== undefined) return raw.actual ? `script.ts 目前的診斷：${raw.actual}` : 'script.ts 目前沒有任何型別錯誤。';
   if (step.accepts !== undefined) return `編譯器不接受這個用法：${raw.actual}`;
@@ -466,8 +489,19 @@ export interface WebBuild { modules: Record<string, TsModuleOutput>; runtime?: R
  * runs a module page through a runner and answers its types checks (Check, the tests, the publish gate's browser).
  */
 export interface WebModuleSupport {
-  prepare(modules: Record<string, string>, probes: string[]): Promise<{ diagnostics: TsDiagnostic[]; probes: TsDiagnostic[][]; build: WebBuild }>;
+  prepare(modules: Record<string, string>, probes: string[]): Promise<{ diagnostics: TsDiagnostic[]; probes: TsDiagnostic[][]; build: WebBuild; tests?: WebTestSupport }>;
   run(page: Parameters<WebRunner>[0], run: WebRunner): Promise<WebRun>;
+}
+/**
+ * W13 (FE-3): what a page with test files needs beyond a module page, loaded the first time a page has them
+ * (components/curriculum/webcode-tests.tsx with lib/webcode/tests-frame.ts): the frame's test part, the answer to a
+ * tests check from the run's report, and the lesson page's test results panel (`report` undefined: not run yet).
+ */
+export interface WebTestSupport {
+  part: string;
+  result(step: Extract<WebCheck, { check: 'tests' }>, report: WebTestReport | null | undefined): WebRawResult;
+  /** `report`: the preview frame's last report (undefined until it reports); its `tests` are what the panel shows. */
+  Panel: ComponentType<{ title: string; report?: Pick<WebReport, 'tests'> }>;
 }
 /** W12: the module support, loaded when first needed; rejects with TS_UNAVAILABLE when it cannot be. */
 export type WebModulesLoader = () => Promise<WebModuleSupport>;
@@ -502,7 +536,7 @@ export function withTypeScript(run: WebRunner, compile: TsCompiler, modules?: We
 
 // ---- validation -------------------------------------------------------------------------------------------------
 const ACTIONS = ['click', 'input', 'select', 'check', 'key', 'submit', 'scroll', 'dispatch', 'pointer', 'tab', 'resize', 'network', 'wait'];
-const CHECKS = ['types', 'worker', 'cache', 'name', 'role', 'request', 'storage', 'cookie', 'count', 'text', 'attr', 'style', 'box', 'hit', 'value', 'label', 'headings', 'focus', 'console', 'submitted', 'navigated', 'doctype'];
+const CHECKS = ['tests', 'types', 'worker', 'cache', 'name', 'role', 'request', 'storage', 'cookie', 'count', 'text', 'attr', 'style', 'box', 'hit', 'value', 'label', 'headings', 'focus', 'console', 'submitted', 'navigated', 'doctype'];
 
 function stepProblems(steps: WebStep[], where: string): string[] {
   const problems: string[] = [];
@@ -511,6 +545,10 @@ function stepProblems(steps: WebStep[], where: string): string[] {
   let waited = 0;
   steps.forEach((s, i) => {
     const at = `${where}: step ${i + 1}`;
+    // FE13: :focus (and :focus-visible, :focus-within) match in the check frame only while the learner's window has the
+    // system focus (a background window does not), so a step that selects by them could pass for one learner and not
+    // another; where the focus is, is the focus check's (document.activeElement), which does not depend on it.
+    if ('selector' in s && typeof s.selector === 'string' && /:focus\b/.test(s.selector)) problems.push(`${at} selects with :focus, which a check sees only while the learner's window has focus: use { check: 'focus', selector } for where the focus is`);
     if (isWebCheck(s)) {
       if (!CHECKS.includes(s.check)) problems.push(`${at} is an unknown check ${s.check}`);
       if (!s.label?.trim()) problems.push(`${at} needs a label`);
@@ -526,6 +564,11 @@ function stepProblems(steps: WebStep[], where: string): string[] {
         if (s.code !== undefined && s.rejects === undefined) problems.push(`${at} gives a code only with rejects`);
         // W12: which module the error is in (the page must have it: see webContentProblems).
         if (s.file !== undefined && !(s.error !== undefined && typeof s.file === 'string' && WEB_MODULE_NAME.test(s.file))) problems.push(`${at} names a module (like App.tsx) only with an error`);
+      }
+      if (s.check === 'tests') {
+        if (typeof s.pass !== 'boolean') problems.push(`${at} says whether the tests pass (pass: true) or fail (pass: false)`);
+        if (s.min !== undefined && !(s.pass === true && Number.isInteger(s.min) && s.min >= 1)) problems.push(`${at} asks for at least min tests (a positive integer) only with pass: true`);
+        if (s.name !== undefined && !(typeof s.name === 'string' && s.name.trim())) problems.push(`${at} names a test by a part of its name`);
       }
       if (s.check === 'hit' && !s.top?.trim()) problems.push(`${at} needs the element expected on top`);
       if (s.check === 'style' && (!s.property.trim() || ![s.value].flat().every(v => v.trim()))) problems.push(`${at} needs a property and a value`);
@@ -549,13 +592,18 @@ function stepProblems(steps: WebStep[], where: string): string[] {
   if (waited > WEB_LIMITS.waitTotal) problems.push(`${where} waits more than ${WEB_LIMITS.waitTotal} ms in all`);
   return problems;
 }
-/** W12: a part's module files: names a module may have, text within the limits, not too many. */
+/** W13: how many test files a page may have, besides its WEB_LIMITS.modules modules. */
+const TEST_FILE_LIMIT = 4;
+/** W13: the page (or part) has test files. */
+const hasTestFiles = (files: WebFilesPart | undefined) => moduleNames(files ?? {}).some(n => WEB_TEST_NAME.test(n));
+/** W12: a part's module files: names a module may have, text within the limits, not too many. W13: test files count apart. */
 function moduleProblems(modules: unknown, where: string): string[] {
   if (!modules || typeof modules !== 'object' || Array.isArray(modules)) return [`${where}: modules are a map from a module's name to its text`];
-  const problems: string[] = [], entries = Object.entries(modules);
-  if (entries.length > WEB_LIMITS.modules) problems.push(`${where} has more than ${WEB_LIMITS.modules} modules`);
+  const problems: string[] = [], entries = Object.entries(modules), tests = entries.filter(([name]) => WEB_TEST_NAME.test(name)).length;
+  if (entries.length - tests > WEB_LIMITS.modules) problems.push(`${where} has more than ${WEB_LIMITS.modules} modules`);
+  if (tests > TEST_FILE_LIMIT) problems.push(`${where} has more than ${TEST_FILE_LIMIT} test files`);
   for (const [name, text] of entries) {
-    if (!WEB_MODULE_NAME.test(name)) problems.push(`${where} has a module named ${name} (a name like App.tsx: a letter, then letters, digits, _ or -, and .ts, .tsx, .js or .jsx)`);
+    if (!WEB_MODULE_NAME.test(name) && !WEB_TEST_NAME.test(name)) problems.push(`${where} has a module named ${name} (a name like App.tsx: a letter, then letters, digits, _ or -, and .ts, .tsx, .js or .jsx)`);
     if (typeof text !== 'string') problems.push(`${where}: module ${name} is not text`);
     else if (text.length > WEB_LIMITS.file) problems.push(`${where}: module ${name} is longer than ${WEB_LIMITS.file} characters`);
   }
@@ -565,6 +613,7 @@ function moduleProblems(modules: unknown, where: string): string[] {
  * W12: what a whole page with modules needs: no script besides them, and (`entry`) HTML that loads exactly one of them
  * as its entry, `<script type="module" src="main.tsx"></script>`. Checked on the pages that must run: an example, an
  * exercise's solved page and each variant's (a starter or a mistake may lack the entry on purpose).
+ * W13: a page with test files may have no entry (the test runner loads the test files); an entry is never a test file.
  */
 function pageProblems(files: WebFiles, where: string, entry: boolean): string[] {
   if (files.modules === undefined) return [];
@@ -572,11 +621,14 @@ function pageProblems(files: WebFiles, where: string, entry: boolean): string[] 
   if (files.js !== undefined || files.ts !== undefined) problems.push(`${where} has modules and a script (script.js or script.ts): a page has one or the other`);
   if (!entry) return problems;
   const entries = moduleEntries(files.html);
-  if (!entries.length) problems.push(`${where}: the HTML loads none of its modules (it needs <script type="module" src="main.tsx"></script> naming one)`);
+  if (!entries.length) { if (!hasTestFiles(files)) problems.push(`${where}: the HTML loads none of its modules (it needs <script type="module" src="main.tsx"></script> naming one)`); }
   else if (entries.length > 1) problems.push(`${where}: the HTML loads ${entries.length} module entries; a page has one`);
   else if (files.modules[entries[0].name] === undefined) problems.push(`${where}: the HTML loads ${entries[0].name}, which is not one of its modules (${Object.keys(files.modules).join(', ')})`);
+  else if (WEB_TEST_NAME.test(entries[0].name)) problems.push(`${where}: the HTML loads the test file ${entries[0].name} as its entry (the test runner loads test files; the entry is the page's own code)`);
   return problems;
 }
+/** W13: a tests check is answered by a page's test files: only a page that has some may ask one. */
+const asksTests = (steps: WebStep[]) => Array.isArray(steps) && steps.some(s => isWebCheck(s) && s.check === 'tests');
 /** W12: an error check that names a module names one the page has, and one the compiler checks (TypeScript, not JavaScript). */
 function typesFileProblems(steps: WebStep[], files: WebFiles, where: string): string[] {
   if (!Array.isArray(steps)) return [];
@@ -634,10 +686,12 @@ export function webContentProblems(content: WebLessonContent): string[] {
   for (const e of content.examples) {
     const at = `example ${e.id}`;
     if (!e.description?.trim()) problems.push(`${at} needs a description`);
-    if (!e.files?.html?.trim()) problems.push(`${at} needs HTML`);
+    // W13: a page with test files may have no HTML of its own (the modules are the code under test and its tests).
+    if (!e.files?.html?.trim() && !hasTestFiles(e.files)) problems.push(`${at} needs HTML`);
     problems.push(...fileProblems(e.files ?? {}, at), ...stepProblems(e.observe, at), ...viewportProblems(e.viewport, at), ...setupProblems(e.setup, at), ...widthProblems(e.widths, at));
     if (e.height !== undefined && !(e.height >= WEB_LIMITS.minHeight && e.height <= WEB_LIMITS.maxHeight)) problems.push(`${at} has a height outside ${WEB_LIMITS.minHeight}–${WEB_LIMITS.maxHeight}`);
     if (asksCompiler(e.observe) && !compiled(e.files ?? {})) problems.push(`${at} asks the compiler about a page without script.ts`);
+    if (asksTests(e.observe) && !hasTestFiles(e.files)) problems.push(`${at} checks tests on a page without test files (modules named like sum.test.ts)`);
     // W12: a page with modules loads one of them as its entry, and an error check names one of its modules.
     if (e.files?.html !== undefined && isModulePart(e.files)) problems.push(...pageProblems(e.files, at, true), ...typesFileProblems(e.observe, e.files, at));
   }
@@ -648,19 +702,21 @@ export function webContentProblems(content: WebLessonContent): string[] {
     if (kinds.some(k => x.fixed?.[k] !== undefined)) problems.push(`${at}: a file is either fixed or edited, not both`);
     // W12: likewise a module, by name.
     if (modules.some(n => x.fixed?.modules?.[n] !== undefined)) problems.push(`${at}: a module is either fixed or edited, not both (${modules.filter(n => x.fixed?.modules?.[n] !== undefined).join(', ')})`);
-    if (mergeFiles(x.fixed, x.starter ?? {}).html.trim() === '' && !editable.includes('html')) problems.push(`${at} needs HTML`);
+    if (mergeFiles(x.fixed, x.starter ?? {}).html.trim() === '' && !editable.includes('html') && !hasTestFiles(mergeFiles(x.fixed, x.starter ?? {}))) problems.push(`${at} needs HTML`);
     if (!sameKeys(x.starter ?? {}, x.solution ?? {})) problems.push(`${at}: the solution has the files the learner edits (${editable.join(', ')}), no others`);
     else if (kinds.every(k => x.starter[k] === x.solution[k]) && modules.every(n => x.starter.modules?.[n] === x.solution.modules?.[n])) problems.push(`${at}: the solution is the starter`);
-    if (!mergeFiles(x.fixed, x.solution ?? {}).html.trim()) problems.push(`${at}: the solved page has no HTML`);
+    if (!mergeFiles(x.fixed, x.solution ?? {}).html.trim() && !hasTestFiles(mergeFiles(x.fixed, x.solution ?? {}))) problems.push(`${at}: the solved page has no HTML`);
     problems.push(...fileProblems(x.fixed ?? {}, at), ...fileProblems(x.starter ?? {}, at), ...fileProblems(x.solution ?? {}, at), ...stepProblems(x.steps, at), ...viewportProblems(x.viewport, at), ...setupProblems(x.setup, at), ...widthProblems(x.widths, at));
     if (x.height !== undefined && !(x.height >= WEB_LIMITS.minHeight && x.height <= WEB_LIMITS.maxHeight)) problems.push(`${at} has a height outside ${WEB_LIMITS.minHeight}–${WEB_LIMITS.maxHeight}`);
     problems.push(...fileProblems(mergeFiles(x.fixed, x.starter ?? {}), at).filter(p => p.endsWith('both script.js and script.ts')));
     if ([x.steps, ...(x.variants ?? []).map(v => v.steps)].some(asksCompiler) && !compiled(mergeFiles(x.fixed, x.starter ?? {}))) problems.push(`${at} asks the compiler about a page without script.ts`);
+    if ([x.steps, ...(x.variants ?? []).map(v => v.steps)].some(asksTests) && !hasTestFiles(mergeFiles(x.fixed, x.starter ?? {}))) problems.push(`${at} checks tests on a page without test files (modules named like sum.test.ts)`);
     // W12: the solved page (and each variant's) loads one of its modules as the entry; an error check names one of its modules.
     if (isModulePart(x.fixed) || isModulePart(x.starter) || isModulePart(x.solution)) {
       const solved = mergeFiles(x.fixed, x.solution ?? {});
       problems.push(...pageProblems(mergeFiles(x.fixed, x.starter ?? {}), at, false), ...pageProblems(solved, `${at}: the solved page`, true), ...typesFileProblems(x.steps, solved, at));
-      if (moduleNames(solved).length > WEB_LIMITS.modules) problems.push(`${at}: the solved page has more than ${WEB_LIMITS.modules} modules`);
+      if (moduleNames(solved).filter(n => !WEB_TEST_NAME.test(n)).length > WEB_LIMITS.modules) problems.push(`${at}: the solved page has more than ${WEB_LIMITS.modules} modules`);
+      if (moduleNames(solved).filter(n => WEB_TEST_NAME.test(n)).length > TEST_FILE_LIMIT) problems.push(`${at}: the solved page has more than ${TEST_FILE_LIMIT} test files`);
       for (const v of x.variants ?? []) {
         const page = mergeFiles(mergeFiles(x.fixed, v.fixed ?? {}), x.solution ?? {});
         problems.push(...pageProblems(page, `${at}: variant ${v.title}`, true).filter(p => !p.endsWith('one or the other')), ...typesFileProblems(v.steps, page, `${at}: variant ${v.title}`));

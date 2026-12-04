@@ -24,11 +24,14 @@ export function tsEnvironment(): TsEnvironment {
 export const checkInNode = (source: string, probes: string[] = []): TsOutcome => checkTypeScript(ts, tsEnvironment(), source, probes);
 
 let moduleEnvironment: TsModuleEnvironment | null = null;
-/** W12: the module pages' environment: the ES2020 libraries, the DOM's, and the declarations from typescript-modules-libs.ts. */
+/**
+ * W12: the module pages' environment: the ES2020 libraries, the DOM's, and the declarations from typescript-modules-libs.ts.
+ * W13: and the test API's (typescript-tests-libs.ts), which the checker gives only to a page with test files.
+ */
 export async function tsModuleEnvironment(): Promise<TsModuleEnvironment> {
   if (!moduleEnvironment) {
-    const m = await import('@/lib/webcode/typescript-modules-libs');
-    moduleEnvironment = { libs: tsEnvironment().libs, dom: m.TS_DOM_LIBS, packages: m.TS_PACKAGES };
+    const [m, t] = await Promise.all([import('@/lib/webcode/typescript-modules-libs'), import('@/lib/webcode/typescript-tests-libs')]);
+    moduleEnvironment = { libs: tsEnvironment().libs, dom: m.TS_DOM_LIBS, packages: m.TS_PACKAGES, tests: t.TS_TEST_PACKAGES };
   }
   return moduleEnvironment;
 }
