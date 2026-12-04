@@ -803,7 +803,7 @@
       ],
       "commit": "TBD",
       "tests": "__TESTS__",
-      "notes": "FE-0＋FE-1：前端開發島開放（第四座以 web-code 撰寫的島）：為什麼需要框架與元件（命令式與宣告式的購物車、render(state)、整塊重畫的代價、以回呼回報事件並以 textContent 防止注入的元件函式、何時值得用框架的規則表）、TypeScript 基礎型別（型別註記與推論、讀懂 TS2322／TS2345／TS2554／TS7006 等診斷、strict 模式下的 undefined 與 unknown、型別在執行時被拿掉）、TypeScript 介面、聯集與泛型（interface 與 type、結構型別與多餘屬性檢查、窄化、判別聯集與 never 窮舉檢查、帶約束的泛型與 RequestState<T>）。引擎階段 W11：script.ts 由專案安裝的 TypeScript 編譯器以 strict 檢查並轉譯，types 檢查（clean／error／accepts／rejects），Worker 裡只在需要時載入的編譯器（force-static 的同源靜態資源）、診斷面板、TypeScript 語法上色；mapState 維持 planned"
+      "notes": "FE-0＋FE-1：前端開發島開放（第四座以 web-code 撰寫的島）：為什麼需要框架與元件（命令式與宣告式的購物車、render(state)、整塊重畫的代價、以回呼回報事件並以 textContent 防止注入的元件函式、何時值得用框架的規則表）、TypeScript 基礎型別（型別註記與推論、讀懂 TS2322／TS2345／TS2554／TS7006 等診斷、strict 模式下的 undefined 與 unknown、型別在執行時被拿掉）、TypeScript 介面、聯集與泛型（interface 與 type、結構型別與多餘屬性檢查、窄化、判別聯集與 never 窮舉檢查、帶約束的泛型與 RequestState<T>）。引擎階段 W11：script.ts 由專案安裝的 TypeScript 編譯器以 strict 檢查並轉譯，types 檢查（clean／error／accepts／rejects），Worker 裡只在需要時載入的編譯器（bundler 產生的同源 Worker chunk，dynamic import lockfile 鎖定的 typescript）、診斷面板、TypeScript 語法上色；mapState 維持 planned"
     }
   ]
 }

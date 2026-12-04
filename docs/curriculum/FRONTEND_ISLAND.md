@@ -6,7 +6,7 @@
 
 - **script.ts**：頁面的指令稿可以是 TypeScript。它先由專案安裝的 TypeScript 編譯器以 `strict` 檢查，再轉譯成 script.js，頁面載入的是 script.js。有型別錯誤時頁面照樣執行，預覽列出編譯器的診斷（行、欄、`TS` 代碼與英文原文）。
 - **`types` 檢查**：由編譯器回答，不看頁面：`clean`（沒有任何診斷）、`error`（有某個代碼的診斷，可指定行）、`accepts`／`rejects`（把一段程式接在學習者的檔案後面檢查，用來確認型別寫得夠緊，`any` 混不過去）。
-- **編譯器只在需要時載入**：只有帶 TypeScript 檔案的課程頁，在學習者第一次執行範例或按「檢查」時，才由 Worker 從同源的靜態資源載入；其他頁面不受影響。
+- **編譯器只在需要時載入**：只有帶 TypeScript 檔案的課程頁，在學習者第一次執行範例或按「檢查」時，才啟動 Worker 並載入編譯器（本站 build 產生的同源 chunk，不靠第三方 CDN，也沒有伺服器端的編譯 API）；其他頁面不下載編譯器、也不啟動 Worker。
 
 藍圖裡的 `case-study-board`、`type-checker`、`react-state-flow` 等尚未建立的互動，在這座島一律以頁面教（`dom-explorer`）。這座島延續的範例網站是「島嶼書店」（書、購物車、訂單、書評）。
 
