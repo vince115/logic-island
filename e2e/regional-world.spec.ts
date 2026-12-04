@@ -16,8 +16,9 @@ const CS = ['基礎程式島', '資料結構島', '演算法島', '程式語言�
 // Islands whose lessons are all planned. 程式語言島 opened PL01–PL20 in course production batches 1–5: its label and panel are a
 // written island's, while its landscape stays the planned-island one (the map state, tests/regional-world.test.ts).
 const OUTLINE_PAGES = new Set(catalogLessons.filter(l => l.lessonStatus === 'planned').map(l => `/curriculum/${l.slug}`));
-// SA-1 opened 系統分析與設計島 (SA01–SA05; its landscape stays planned like PL's): only 管理資訊系統島 is still an outline.
-const CS_PLANNED = new Set(['管理資訊系統島']);
+// SA-1 opened 系統分析與設計島 (SA01–SA05; its landscape stays planned like PL's): only 管理資訊系統島 was still an outline.
+// MIS-1 opened 管理資訊系統島 too (MIS01–MIS03; its landscape stays planned): the CS region has no planned island left.
+const CS_PLANNED = new Set<string>([]);
 const label = (page: Page, name: string) => page.getByRole('button', { name: `聚焦${name}${CS_PLANNED.has(name) ? '（規劃中）' : ''}`, exact: true });
 
 test.describe('regional world: flag off (default build)', () => {
@@ -36,8 +37,8 @@ test.describe('regional world: flag on', () => {
     await page.goto('/world');
     for (const name of [...orderedRegions.map(r => `進入${r.name}`), '前往中央樞紐：互動實驗島']) await expect(page.getByRole('button', { name, exact: true })).toBeVisible({ timeout: 30_000 });
     const guide = page.getByRole('navigation', { name: '世界導覽' });
-    // SA-1: + 系統分析與設計島.
-    await expect(guide.getByRole('link', { name: /程式與資訊群島.*8 座學科島 · 7 座已開放 · 1 座規劃中/ })).toHaveAttribute('href', '/world/cs');
+    // SA-1: + 系統分析與設計島. MIS-1: + 管理資訊系統島, the region's last planned island.
+    await expect(guide.getByRole('link', { name: /程式與資訊群島.*8 座學科島 · 8 座已開放 · 0 座規劃中/ })).toHaveAttribute('href', '/world/cs');
     await expect(guide.getByRole('link', { name: /AI 人工智慧群島.*7 座學科島 · 3 座已開放 · 4 座規劃中/ })).toHaveAttribute('href', '/world/ai');
     // LNX-1, SRV-1, DKR-1, CICD-1 and KUB-1 opened five of the systems region's six islands.
     await expect(guide.getByRole('link', { name: /系統與雲端工程群島.*6 座學科島 · 5 座已開放 · 1 座規劃中/ })).toHaveAttribute('href', '/world/sys');
@@ -48,9 +49,11 @@ test.describe('regional world: flag on', () => {
     await expect(label(page, '資料庫應用島')).toBeVisible({ timeout: 30_000 });
   });
 
-  test('CS region: eight islands, planned ones marked, labels clear, every island at least 180 px wide on desktop', async ({ page }) => {
+  test('CS region: eight islands, none planned since MIS-1 (planned ones would be marked), labels clear, every island at least 180 px wide on desktop', async ({ page }) => {
     await openRegion(page, '/world/cs');
     for (const name of CS) await expect(label(page, name)).toBeVisible();
+    // MIS-1: no label says 規劃中 (管理資訊系統島's did until MIS-1).
+    await expect(page.getByRole('button', { name: /^聚焦.*（規劃中）$/ })).toHaveCount(0);
     await expect(label(page, '基礎程式島')).toHaveAttribute('data-model-source', 'glb', { timeout: 30_000 });
     await expectLabelsClear(page);
     // Desktop: every island meets the 180 px target in the overview. Phones are judged in world-topology.spec.ts
@@ -60,10 +63,11 @@ test.describe('regional world: flag on', () => {
     await expect(list.getByRole('button')).toHaveCount(8);
     await expect(list.getByRole('button').nth(3)).toContainText('程式語言島20 堂課 · 6 個科目');
     // CN-1 to CN-5: 計算機網路島 is written to the end (20 lessons, nine units); SA-1: 系統分析與設計島 has SA01–SA05 in
-    // three units; 管理資訊系統島 is still an outline.
+    // three units; MIS-1: 管理資訊系統島 has MIS01–MIS03 in two units (it was an outline, 規劃中 預計 20 堂).
     await expect(list.getByRole('button').nth(5)).toContainText('計算機網路島20 堂課 · 9 個科目');
     await expect(list.getByRole('button').nth(6)).toContainText('系統分析與設計島5 堂課 · 3 個科目');
-    await expect(list.getByRole('button').nth(7)).toContainText('管理資訊系統島規劃中 預計 20 堂');
+    await expect(list.getByRole('button').nth(7)).toContainText('管理資訊系統島3 堂課 · 2 個科目');
+    await expect(list.getByRole('button').nth(7)).not.toContainText('規劃中');
     await expect(list.getByRole('button').nth(4)).toContainText('資料庫應用島20 堂課 · 6 個科目');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
@@ -118,6 +122,16 @@ test.describe('regional world: flag on', () => {
     const subjects = page.getByRole('complementary', { name: 'DevOps 與 CI/CD 島科目清單' });
     await expect(subjects.getByText('DevOps 與 CI/CD 島：已完成 0／15 堂')).toBeVisible();
     await expect(subjects.locator('a[href^="/curriculum/"]')).toHaveCount(15);
+  });
+
+  test('MIS-1: 管理資訊系統島 is open (MIS01–MIS03): its subjects panel lists its written lessons, no planned outline link', async ({ page }) => {
+    await openRegion(page, '/world/cs?island=information-systems');
+    await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).toBeAttached();
+    await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' }).getByRole('link', { name: '查看課程大綱' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).not.toContainText('規劃中');
+    const subjects = page.getByRole('complementary', { name: '管理資訊系統島科目清單' });
+    await expect(subjects.getByText('管理資訊系統島：已完成 0／3 堂')).toBeVisible();
+    await expect(subjects.locator('a[href^="/curriculum/"]')).toHaveCount(3);
   });
 
   test('KUB-1: Kubernetes 與可靠性工程島 is open (KUB-2: KUB01–KUB07; KUB-3: KUB01–KUB10; KUB-4: KUB01–KUB14); KUB-5: complete (KUB01–KUB15): its subjects panel lists its written lessons, no planned outline link', async ({ page }) => {
@@ -177,11 +191,19 @@ test.describe('regional world: flag on', () => {
 
   test('keyboard: a label takes focus and Enter focuses its island', async ({ page }) => {
     await openRegion(page, '/world/cs');
-    // A planned island (SA-1 opened 系統分析與設計島, the example before).
+    // MIS-1 opened 管理資訊系統島 (the planned example before; SA-1 opened 系統分析與設計島, the one before that): the CS
+    // region has no planned island, so its label is an open island's.
     await label(page, '管理資訊系統島').focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/island=information-systems$/);
-    await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).toContainText('規劃中');
+    await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).toBeAttached();
+    await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).not.toContainText('規劃中');
+    // A planned island, in the systems region (雲端基礎設施島, still an outline).
+    await openRegion(page, '/world/sys');
+    await page.getByRole('button', { name: '聚焦雲端基礎設施島（規劃中）', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/island=cloud-infrastructure$/);
+    await expect(page.getByRole('region', { name: '雲端基礎設施島教材入口' })).toContainText('規劃中');
   });
 
   test('mouse hover over an island lights its label', async ({ page }) => {
@@ -342,11 +364,11 @@ test.describe('regional world: flag on', () => {
     await page.getByRole('navigation', { name: '世界導覽' }).getByRole('link', { name: /程式與資訊群島.*座學科島/ }).click();
     await expect(page).toHaveURL(/\/world\/cs$/);
     await expect(page.getByRole('status').filter({ hasText: '此裝置的 3D 場景無法使用' })).toBeVisible({ timeout: 20_000 });
-    // A planned island (SA-1 opened 系統分析與設計島, the example before).
+    // MIS-1 opened 管理資訊系統島, the CS region's planned example before (SA-1 opened 系統分析與設計島, the one before
+    // that): it is listed as open now, and a planned island is checked in the systems region below.
     await chooseIsland(page, '管理資訊系統島').click();
-    await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).toContainText('規劃中');
-    await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' }).getByRole('link')).toHaveCount(1);
-    await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' }).locator('a[href^="/curriculum/"]')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).toBeVisible();
+    await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).not.toContainText('規劃中');
     // 程式語言島 is written to the end (course production batches 1–5): it is listed as open, not planned, and the page
     // links no outline-only lesson of any island.
     // (Its subjects open in the panel over the 3D map, which this no-WebGL list does not have, as for 資料庫應用島.)
@@ -361,6 +383,14 @@ test.describe('regional world: flag on', () => {
     await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/\/world\/cs$/);
     await expect(chooseIsland(page, '資料庫應用島')).toBeFocused();
+    // A planned island (MIS-1 left the CS region without one): 雲端基礎設施島 in the systems region says so, and its one
+    // link is its outline, never a lesson page.
+    await page.goto('/world/sys');
+    await expect(page.getByRole('status').filter({ hasText: '此裝置的 3D 場景無法使用' })).toBeVisible({ timeout: 20_000 });
+    await chooseIsland(page, '雲端基礎設施島').click();
+    await expect(page.getByRole('region', { name: '雲端基礎設施島教材入口' })).toContainText('規劃中');
+    await expect(page.getByRole('region', { name: '雲端基礎設施島教材入口' }).getByRole('link')).toHaveCount(1);
+    await expect(page.getByRole('region', { name: '雲端基礎設施島教材入口' }).locator('a[href^="/curriculum/"]')).toHaveCount(0);
   });
 
   // P1-38: the central hub stands for all of /learn, so the number it states is the number of labs /learn offers.

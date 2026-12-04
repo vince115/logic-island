@@ -1,6 +1,6 @@
 # MIS-0：管理資訊系統島的教學方式（重用 `case-analysis`，設計）
 
-> **MIS-0 已實作**（登錄與 `MIS_SHAPES` 的 MIS01–MIS03，見文末 §13「MIS-0 實作紀錄」）；CA7–CA11、`kpi-dashboard` 與 §9.1 的決定仍未進行。以下 §0–§12 是原本的設計，未改寫。
+> **MIS-0 已實作**（登錄與 `MIS_SHAPES` 的 MIS01–MIS03，見文末 §13「MIS-0 實作紀錄」）；**MIS-1 已發布 MIS01–MIS03**，島嶼開放（§13.6、[INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)）；CA7–CA11、`kpi-dashboard` 與 §9.1 的決定仍未進行。以下 §0–§12 是原本的設計，未改寫。
 >
 > 2026-12-04。**設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標、3D 或 `mapState` 的改動，也沒有執行任何測試。依據是任務提供的檔案副本（目前分支的純檔案複本，沒有 `node_modules`），文中的路徑都是實際讀過的檔案。目標：讓管理資訊系統島（`information-systems`，前綴 MIS，20 堂）可以撰寫、驗證、發布，盡量重用系統分析與設計島（SA）剛建好的 `case-analysis`（引擎階段 CA1–CA3，[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §17），只補 MIS 真正需要、而且可以給其他島重用的最小擴充。之後的進度與下一批仍由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
 
@@ -586,3 +586,11 @@ type CaseExercise = /* … */ | {
 | `tsc --noEmit` | 通過 |
 | ESLint（整個副本） | 0 個錯誤；12 個警告都在這次沒有改動的檔案（既有），改動與新增的檔案 0 個警告 |
 | `curriculum-queue.ts --check`、`course-progress.ts --check` | 修改前都是最新；`island-capabilities.json` 改為 `prepared` 後重新產生，兩個 `--check` 都通過。佇列的「下一批」由「沒有能力已備妥的島嶼」變成管理資訊系統島 MIS01–MIS05（解鎖其他島 0 堂）；能力缺口第一仍是機器學習島 |
+
+### 13.6 MIS-1（2026-12-04，批次 64）
+
+- 依 §13.4：`information-systems` 移入 `ISLAND_IDS`（`systems-analysis` 之後），`PREPARED_ISLAND_IDS` 改回 `[]`；`lessons.ts` 的 `informationSystems` 以 `misFromBlueprint` 寫入 MIS01–MIS03（45、50、55 分），`units.ts` 兩個單元（資訊系統與組織 MIS01–MIS02、策略與競爭優勢 MIS03）；新增 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)。
+- 引擎、練習與活動都沒有修改：`case-analysis` 活動的課程由 SA01–SA03 與 MIS01–MIS03 共用（`getActivity('case-analysis').subjects` 是 `systems-analysis`、`information-systems`），`CASE_STAGES_BUILT` 仍是 CA1–CA3，`kpi-dashboard` 仍等 CA8。
+- `island-capabilities.json` 依 §4.4 改回 `missing`（MIS04 起沒有 `MIS_SHAPES` 的列），重新產生的佇列不會把 MIS04 列為可撰寫。
+- 以 `information-systems` 當「規劃中島嶼」範例的測試改用其他規劃中的島（`ui-design`、`cloud-infrastructure`）；程式與資訊群島已沒有規劃中的島，按區域檢查的測試改為斷言這件事（同 FE-5 之後的網頁區）。`e2e/case-analysis.spec.ts` 依資料涵蓋所有已發布的 case-analysis 課（SA 與 MIS）。
+- `mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。

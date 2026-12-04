@@ -32,9 +32,13 @@ describe('region overview', () => {
     }
     const cs = regionOverview('cs');
     // 80 lessons, then PL01–PL20 (course production batches 1–5) and CN01–CN20 (CN-1 to CN-5): PL and CN link to their syllabus like the other open islands.
-    // SA-1: + SA01–SA05 (120 → 125), and SA links to its syllabus too.
-    expect(cs).toMatchObject({ status: 'available', islandCount: 8, lessonCount: 160, published: 125 });
-    expect(cs.ungrouped.filter(i => i.href).map(i => i.code)).toEqual(['F', 'DS', 'AL', 'PL', 'DB', 'CN', 'SA']);
+    // SA-1: + SA01–SA05 (120 → 125), and SA links to its syllabus too. MIS-1: + MIS01–MIS03 (125 → 128), and MIS links
+    // to its syllabus too: every island of the region does.
+    expect(cs).toMatchObject({ status: 'available', islandCount: 8, lessonCount: 160, published: 128 });
+    expect(cs.ungrouped.filter(i => i.href).map(i => i.code)).toEqual(['F', 'DS', 'AL', 'PL', 'DB', 'CN', 'SA', 'MIS']);
+    // MIS-1: path D (企業資訊系統) is the one path through MIS01–MIS03, so they count as open there (49 → 52 of 84).
+    expect(cs.paths.find(p => p.id === 'D-enterprise-information-systems')).toMatchObject({ lessonCount: 84, publishedLessons: 52, learnable: false });
+    expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS01', 'MIS02', 'MIS03'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
   });
 
   it('counts agree with the catalog for every region (520 lessons, 80 open; P6 adds sys)', () => {

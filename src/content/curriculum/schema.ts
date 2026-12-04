@@ -58,7 +58,9 @@ export const PYTHON_LANGUAGES = ['Python'] as const satisfies readonly Language[
 // MOB-1 (2026-11-23): the mobile apps island joins with MOB01–MOB04, after responsive design in the web region.
 // SA-1 (2026-12-04): the systems-analysis island (系統分析與設計島) joins with SA01–SA05 (prepared in SA-0a), after networks
 // in the world's order (the cs region: PL, DB, CN, SA, MIS).
-export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability'] as const;
+// MIS-1 (2026-12-04): the information-systems island (管理資訊系統島) joins with MIS01–MIS03 (prepared in MIS-0), after
+// systems-analysis (the cs region's last island).
+export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability'] as const;
 /**
  * CN-0 (2026-11-21): islands registered for authoring before their first lesson is written. Their prefix and lesson
  * capability are known (so their lessons can be written and validated), but they are not curriculum islands yet: no
@@ -98,7 +100,8 @@ export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programmi
 // case-analysis capability (engine stages CA1–CA3, no new stage; docs/curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md).
 // MIS01–MIS03 can be written (misFromBlueprint, MIS_SHAPES); MIS04 on wait for the product owner's decision (§9.1, 1) and
 // for CA7–CA11. MIS-1 moves the island to ISLAND_IDS after systems-analysis with MIS01.
-export const PREPARED_ISLAND_IDS = ['information-systems'] as const;
+// MIS-1 (2026-12-04): the information-systems island joins ISLAND_IDS with MIS01–MIS03; nothing is prepared.
+export const PREPARED_ISLAND_IDS = [] as const;
 export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[number];
 /**
  * F = 基礎程式島, D = 資料結構島, A = 演算法島, then a two-digit position (F01..F20). Phase F.0: the number is two digits in

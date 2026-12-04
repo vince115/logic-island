@@ -767,6 +767,14 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA05', '以校園圖書館系統為例，把需求候選寫成可驗證的功能與非功能需求、符合 INVEST 的使用者故事與 Given–When–Then 驗收條件，再用 MoSCoW 在容量之內排出第一版，並以追溯矩陣連結需求、設計與測試。', 60),
 ];
 
+/** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md); MIS04 on wait for the product owner's decision on process models without drawings (§9.1, item 1), MIS06 on for CA7–CA11 too. */
+const informationSystems: Outline[] = [
+  // MIS-1 (2026-12-04): information systems and the organization (CA1), the types of systems (CA1), strategy and competitive advantage (CA1, CA2 decision tables).
+  misFromBlueprint('MIS01', '以連鎖飲料店「海風茶飲」為例，區分資料、資訊與知識，說出資訊系統的五個組成與它支援的作業、管理、策略層級，從社會技術觀點看組織結構與文化如何影響導入，並以示意數字描述資訊系統帶來的價值。', 45),
+  misFromBlueprint('MIS02', '以一家區域醫院的十個系統，比較交易處理、管理報告、決策支援與高階主管資訊系統，認識協作與知識管理系統，區分功能別系統與 ERP、CRM、SCM 等企業系統，並說出每個系統的使用者、主要輸出與支援的決策類型。', 50),
+  misFromBlueprint('MIS03', '以虛構的網路書店「島嶼書店」為例，用五力模型判讀產業的壓力、把日常工作對應到價值鏈，補完一般性競爭策略的決策表並把資訊系統方案歸到策略，評估優勢能否持續與網路效應的限度，再依策略對齊選出兩個方案。', 55),
+];
+
 /**
  * AIF-0 (2026-11-22): a Python-only program lesson of an AI island, written from its blueprint outline (slug, title,
  * objectives, concepts, difficulty, prerequisites). The blueprint's exercises there are code-python, so the lesson's
@@ -980,7 +988,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);
