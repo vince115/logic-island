@@ -101,8 +101,8 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
 
 describe('the systems-analysis island: prepared in SA-0a, published from SA-1', () => {
   it('is a curriculum island after networks with SA01–SA05 written in id order and in its units; the rest stay planned outlines without a page', () => {
-    // SA-1 moved it to ISLAND_IDS: nothing is prepared now.
-    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    // SA-1 moved it to ISLAND_IDS; MIS-0 prepared information-systems (tests/mis-capability.test.ts): it is the only prepared island.
+    expect(PREPARED_ISLAND_IDS).toEqual(['information-systems']);
     expect(ISLAND_IDS).toContain('systems-analysis');
     // The world's order in the cs region: PL, DB, CN, SA, MIS (still planned).
     expect(ISLAND_IDS.indexOf('systems-analysis')).toBe(ISLAND_IDS.indexOf('networks') + 1);

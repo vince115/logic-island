@@ -1,0 +1,588 @@
+# MIS-0：管理資訊系統島的教學方式（重用 `case-analysis`，設計）
+
+> **MIS-0 已實作**（登錄與 `MIS_SHAPES` 的 MIS01–MIS03，見文末 §13「MIS-0 實作紀錄」）；CA7–CA11、`kpi-dashboard` 與 §9.1 的決定仍未進行。以下 §0–§12 是原本的設計，未改寫。
+>
+> 2026-12-04。**設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標、3D 或 `mapState` 的改動，也沒有執行任何測試。依據是任務提供的檔案副本（目前分支的純檔案複本，沒有 `node_modules`），文中的路徑都是實際讀過的檔案。目標：讓管理資訊系統島（`information-systems`，前綴 MIS，20 堂）可以撰寫、驗證、發布，盡量重用系統分析與設計島（SA）剛建好的 `case-analysis`（引擎階段 CA1–CA3，[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §17），只補 MIS 真正需要、而且可以給其他島重用的最小擴充。之後的進度與下一批仍由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
+
+## 0. 摘要
+
+- **不新增課程能力**。MIS 20 堂裡 19 堂用 `case-analysis`（情境資料、分類、排序、矩陣、決策表、由資料算出的數值）；MIS11 用資料庫島已有的 `sql` 與 `er-diagram`（DB09 的組合），不和 `case-analysis` 同課。
+- 逐課對應 `MIS_SHAPES`（§3）：只靠已建的 CA1–CA3 就能教的有 8 堂（MIS01–MIS05、MIS08、MIS16、MIS18）；其餘要 §5 的新階段。**編號即位置**，所以 MIS08、MIS16、MIS18 仍要等前面的課。
+- 新的 `case-analysis` 階段（§5），都寫成 §17.3 資料形狀的擴充，名稱接在 SA 保留的 CA4–CA6 之後：
+  - **CA7 衍生欄與彙總**：表格的衍生欄（四則、百分比、與上一列的變化、累計、分級、決策表查表）、`ratio` 查詢、依群組排名、表格的合計限制、矩陣計數規則可數多個值。
+  - **CA8 圖表**：伺服器畫的長條圖與折線圖（等效表格就是情境的表格）、數值軸起點與「看起來的倍數」、兩個條件的決策表畫成格狀矩陣。登錄活動 `kpi-dashboard`。
+  - **CA9 資料品質規則**：規則是資料（必填、唯一、清單、範圍、三種簡化格式、參照、跨表一致、時效），`violations` 查詢與新練習 `rules`（選出規則，抓到的資料列要和參考規則完全相同）。
+  - **CA10 供應鏈週期模擬**：固定需求序列、逐週的訂貨規則、有無資訊分享；結果是引擎產生的表格，另有延後載入的逐週探索器。
+  - **CA11 投資組合**：一個情境多個現金流量、衍生欄取 NPV／ROI／回收期，新練習 `portfolio`（預算內、必選、相依、互斥，價值合計要最高；符合的組合都通過）。
+- 批次（§6）：MIS-0（登錄）→ MIS-1 MIS01–MIS05（不用新階段）→ MIS-2 MIS06–MIS09（CA7、CA9、CA8）→ MIS-3 MIS10–MIS14（CA10、SQL 資料集 `warehouse`）→ MIS-4 MIS15–MIS19（CA11）→ MIS-5 MIS20。
+- **現在就能寫的：5 堂（MIS01–MIS05）**，只差 MIS-0 的登錄（沒有引擎工作）；若負責人決定 MIS04 要等畫圖能力（§9.1 第 1 項），只剩 MIS01–MIS03 三堂。MIS06 起等 CA7、CA9，其後各課再等各自的階段。
+- 不新增執行期套件、沒有亂數；數字一律是 `src/lib/case/rational.ts` 的精確有理數。
+- 需要產品負責人決定的在 §9.1（四項，另有兩項只需知悉）；SA0 §14.1 的四項中，MIS 只透過畫圖能力（第 2、3 項）間接受影響。
+
+## 1. 目的與範圍
+
+### 1.1 學完這座島要能做到
+
+藍圖（`src/content/world/planning-data.json` 的 `plannedLessons`，`islandId: "information-systems"`）的島嶼說明是「以管理者視角學習資訊系統如何支援組織策略、業務流程與決策」，技術細節交給資料庫、系統分析與網路島。
+
+| 領域 | 能做到的事 | 課 |
+|---|---|---|
+| 組織與策略 | 區分資料、資訊與知識；說出資訊系統的組成與支援的組織層級；把系統歸類；以五力、價值鏈與一般性競爭策略分析一家公司 | MIS01–MIS03 |
+| 流程 | 以週期時間、等待、瓶頸比較現況與改善後的流程；判斷哪些工作適合 RPA；追蹤訂單到收款與採購到付款的單據 | MIS04、MIS08 |
+| 基礎建設與投資 | 共同責任的分界；三年 TCO；商業個案的 NPV、ROI、回收期；預算內的專案組合 | MIS05、MIS17 |
+| 資料 | 資料品質的維度與治理規則；星狀綱要與 OLAP 查詢；KPI 與儀表板，辨識誤導的圖 | MIS06、MIS11、MIS12 |
+| 企業系統 | 轉換漏斗與行銷指標；RFM 分群、CLV 與流失率；重現長鞭效應並以資訊分享降低它 | MIS07、MIS09、MIS10 |
+| 決策 | what-if 與敏感度分析、期望值比較方案、辨識決策偏誤 | MIS13 |
+| 治理、風險與法規 | RACI 與治理缺口；風險矩陣、ALE 與控制措施的成本效益；個資保護原則 | MIS14–MIS16 |
+| 轉型與評估 | 數位轉型的層次、利害關係人策略與路線圖；以成功模型與 TAM 分析導入個案 | MIS18、MIS19 |
+| 整合 | 從策略、流程、系統藍圖、投資、風險到 KPI 一致的規劃 | MIS20 |
+
+### 1.2 為什麼是 `case-analysis`
+
+- 藍圖 20 堂的題型：case-study 7、analysis 5、calculation 5、diagram 1、simulation 1、sql 1（同一份 `planning-data.json`）；沒有任何一堂是程式題。MIS 的產出是**歸類、排序、權責矩陣、決策規則與由資料算出的指標**，正是 `case-analysis` 的題型（SA0 §6.3、§17.4）。
+- `docs/curriculum/data/island-capabilities.json` 已宣告 MIS 需要「case-analysis (scenario data, decision tables, KPI calculations checked by value)」，狀態 `missing`。SA0 §6.6 已預告 MIS 可以直接重用的部分與要自己補的部分；本文件逐課確認，並修正其中幾項（§3.4）。
+- 本站不放假的互動、新學科要有自動驗證（[COURSE_CONTENT_SPECIFICATION](COURSE_CONTENT_SPECIFICATION.md) §1、§3、§4）。MIS 的「理由」「策略」「報告」是自由文字，照 SA0 §1.5 的一致政策改用卡片的分類與排序練習、參考答案寫在解說，不評分自由文字。
+
+### 1.3 其他既有能力為什麼不用（或只用在一堂）
+
+| 既有能力 | 位置 | MIS 怎麼處理 |
+|---|---|---|
+| `sql` | `src/lib/sql/engine.ts`（sql.js，即 SQLite）、`src/lib/sql/datasets.ts` | **MIS11 使用**：資料倉儲與 OLAP 的切片、切塊、上捲、下鑽就是 SQL。需要新的教學資料集 `warehouse`（與隱藏的 `warehouse-b`，同 `datasets.ts` 開頭說明的 `-b` 做法）。其他課是管理視角，藍圖只有 MIS11 以 DB03 為先修 |
+| `er-diagram` | `src/lib/er/model.ts`、`er-builder.tsx` | **MIS11 使用**：星狀綱要以 ER 建構表示（事實表與維度表都是實體，維度對事實一對多），同 DB09 的 `['sql', 'er-diagram']`（`src/content/curriculum/lessons.ts`） |
+| `devops-explorer` 的 D3 儀表板、D6 SLA | `src/lib/devops/types.ts` 的 `DashboardExplorer`、`dashboard-chart.tsx` 的 `SeriesChart` | 不用。D3 是逐分鐘的監控序列與告警規則，MIS 的 KPI 是月、週的商業期間；而且 `validateCurriculum` 規定 devops-explorer 只能配 terminal、visualization，case-analysis 只能配 visualization（`schema.ts` 的 `DEVOPS_COMPANIONS`、`CASE_COMPANIONS`）。CA8 借用它的**做法**（自己畫 SVG、不用圖表套件、旁邊是等效表格），不匯入 devops 的模組 |
+| `llm-explorer` | `src/lib/llm/lesson.ts` | 不相關（分詞、取樣、向量）；而且只能與 python-code 同課 |
+| `program-code`、`python-code` | `tests/curriculum-code.test.ts` | 藍圖沒有程式題；`program-code stands alone`（`schema.ts`）不影響 MIS |
+| `model-diagram`（UML、DFD、BPMN） | 未建（SA0 §5、§14.1） | MIS04、MIS08 的藍圖活動是 `process-model`。本文件讓它們先以表格與排序教（§3），BPMN 等 MD2 建好後以 1.1.0 補上（†）；這會改變學習成果的「畫」，所以列為負責人決定（§9.1 第 1 項） |
+| 共用視覺化 `challenge-stages` | `visualizations.tsx`、`schema.ts` | MIS20 使用（`case-analysis` ＋ `visualization`，`validateCurriculum` 已允許，SA0 §4.2） |
+
+### 1.4 先修與解鎖
+
+- 島外先修只有 F01（MIS01）、DB01（MIS06）、DB03（MIS11），基礎程式島與資料庫島都是 20／20（`docs/planning/AUTONOMOUS_CURRICULUM_PROGRESS.md` 的島嶼狀態）。島內每堂的先修編號都比自己小（§2），所以 `scripts/curriculum-queue.ts` 算出的「下一段可依序撰寫」是 MIS01–MIS20 全部 20 堂，**沒有任何一堂被未發布的先修擋住**；擋住的是能力。
+- 藍圖的 `recommended`（只是建議、不封鎖，`schema.ts` 的 `recommended` 註解）中尚未發布的：SA07（MIS04）、SA18（MIS08）、SA17（MIS17）。它們是大綱課，`validateCurriculum` 以 `outlinedLessonIds` 接受（`lessons.ts`）。
+- **沒有其他島以 MIS 為先修**；只有建議連結：AIF17 → MIS13、AIF19 → MIS16、OPS10 與 OPS13 → MIS12、LNX01 與 CLD01 → MIS05、CLD12 → MIS15（`planning-data.json`）。所以佇列算出 MIS 的「解鎖其他島」是 0。學習路線「企業資訊系統」（`D-enterprise-information-systems`）包含 MIS 全部 20 堂，目前 49／84、不能完整學完（進度檔的學習路線表）。
+- 進度檔目前把機器學習島排在能力缺口第一（可依序 25 堂、解鎖 39 堂），MIS 的 20 堂解鎖 0 堂。本文件依任務處理 MIS，先後不在本文件範圍；但 MIS-0 把狀態改為 `prepared` 之後，佇列的「下一批」會變成 MIS01–MIS05（`curriculum-queue.ts` 先排非 `missing` 的島），和 SA-0a 的效果相同（SA0 §17.8）。
+
+### 1.5 不在範圍
+
+- 自由文字評分、後端評閱；拖曳；學習者自己拼儀表板的版面。
+- 真實企業、產品或廠商的個案、價格、市占、版本、日期與法條編號：情境全部是**示意資料**的虛構組織（SA0 §6.2 的做法），例如一家連鎖飲料店（零售、CRM、BI、DSS）與一家中型製造商（ERP、SCM、轉型）；MIS02 依藍圖用醫院、MIS03 與 MIS07 用電商、MIS16 用一個 App。框架與模型只寫名稱（五力、價值鏈、COBIT、ITIL、ISO/IEC 27001、DeLone 與 McLean、TAM），不寫版本或年份。
+- 法律意見：MIS16 只教原則層級的比較，課文標明「教學用的簡化，不是法律意見」（§8）。
+- 有亂數的模擬：`docs/planning/INTERACTIVE_ACTIVITY_ARCHITECTURE.md` 對 MIS 寫的是「小型商業模擬（固定隨機種子）」；本文件更進一步，需求序列直接是課程資料，沒有亂數。
+- 統計預測（迴歸、分配）、二層以上的決策樹、z 值的安全庫存公式；SQLite 沒有的 `GROUP BY ROLLUP`（MIS11 以分組層級與 `UNION ALL` 教上捲，課文說明有些 DBMS 另有這個語法，不指名產品）。
+
+## 2. 先修依賴
+
+```mermaid
+graph LR
+  F01 --> MIS01
+  MIS01 --> MIS02
+  MIS01 --> MIS03
+  MIS01 --> MIS04
+  MIS02 --> MIS05
+  MIS02 --> MIS06
+  DB01 --> MIS06
+  MIS03 --> MIS07
+  MIS04 --> MIS08
+  MIS08 --> MIS09
+  MIS08 --> MIS10
+  MIS06 --> MIS11
+  DB03 --> MIS11
+  MIS11 --> MIS12 --> MIS13
+  MIS03 --> MIS14
+  MIS05 --> MIS14
+  MIS14 --> MIS15
+  MIS06 --> MIS16
+  MIS14 --> MIS17 --> MIS19
+  MIS03 --> MIS18
+  MIS04 --> MIS18
+  MIS18 --> MIS20
+  MIS19 --> MIS20
+  MIS13 -.-> AIF17
+  MIS16 -.-> AIF19
+  MIS12 -.-> OPS10
+  MIS05 -.-> CLD01
+  MIS15 -.-> CLD12
+```
+
+實線是先修（全部來自 `planning-data.json`），虛線是其他島的建議連結（節錄）。依編號就是拓樸順序。MIS13 在藍圖另有 `gaps: ["probability"]`（先修沒有涵蓋機率）：課文自己說明離散結果的期望值，只用整數百分比，並在正文提到已發布的 AIF13（§9.1 第 6 項）。
+
+## 3. 逐課對應（`MIS_SHAPES`）
+
+### 3.1 對應表
+
+和 SA、KUB、CICD 一樣用**逐課的表格**（`lessons.ts` 新增 `misFromBlueprint` 讀它，20 列，測試逐列斷言），因為同一個藍圖活動在不同課需要不同工具（`decision-simulation` 在 MIS03 是決策表、在 MIS10 是週期模擬、在 MIS13 是期望值）。標題、目標、概念、難度與先修取自藍圖。課需要的階段沒有全部在 `CASE_STAGES_BUILT` 時，`misFromBlueprint` 拋出哪個階段還沒做好（同 `saFromBlueprint`）。粗體是第一次用到、要在那一批先建的階段。† 是之後以 `withOptional` 加上的部分。
+
+| 課 | 藍圖活動（題型） | 課程活動 | 能力 | 重用的階段 | 新階段 | 先修（目前狀態） |
+|---|---|---|---|---|---|---|
+| MIS01 資訊系統與組織 | case-study-board（case-study） | `case-analysis` | case-analysis | CA1 | — | F01（已發布） |
+| MIS02 資訊系統的類型 | case-study-board（analysis） | `case-analysis` | case-analysis | CA1 | — | MIS01（同批在前） |
+| MIS03 資訊系統策略與競爭優勢 | decision-simulation（analysis） | `case-analysis` | case-analysis | CA1、CA2 | — | MIS01 |
+| MIS04 業務流程管理與改善 | process-model（diagram） | `case-analysis` | case-analysis（＋model-diagram†） | CA1、CA2 | —（†MD2） | MIS01 |
+| MIS05 IT 基礎建設與雲端服務 | cost-calculator（calculation） | `case-analysis` | case-analysis | CA1、CA2 | — | MIS02 |
+| MIS06 資料治理與資料品質 | data-explorer（analysis） | `case-analysis` | case-analysis | CA1 | **CA7、CA9** | MIS02、DB01（已發布） |
+| MIS07 電子商務與數位平台 | kpi-dashboard（analysis） | `kpi-dashboard` | case-analysis | CA1、CA7 | **CA8** | MIS03 |
+| MIS08 企業資源規劃 ERP | process-model（case-study） | `case-analysis` | case-analysis（＋model-diagram†） | CA1、CA2 | —（†MD2） | MIS04 |
+| MIS09 顧客關係管理 CRM | kpi-dashboard（calculation） | `kpi-dashboard` | case-analysis | CA1、CA2、CA7、CA8 | — | MIS08 |
+| MIS10 供應鏈管理 SCM | decision-simulation（simulation） | `case-analysis` | case-analysis | CA1、CA7、CA8 | **CA10** | MIS08 |
+| MIS11 資料倉儲與 OLAP | sql-playground（sql） | `sql-playground` | sql、er-diagram（＋case-analysis†，§9.1 第 2 項） | sql、er-diagram（資料庫島） | 資料集 `warehouse`（不是引擎階段） | MIS06、DB03（已發布） |
+| MIS12 商業智慧 | kpi-dashboard（analysis） | `kpi-dashboard` | case-analysis | CA1、CA7、CA8 | — | MIS11 |
+| MIS13 決策支援系統 | decision-simulation（calculation） | `case-analysis` | case-analysis | CA1、CA2、CA7 | — | MIS12 |
+| MIS14 IT 治理 | case-study-board（case-study） | `case-analysis` | case-analysis | CA1、CA7 | — | MIS03、MIS05 |
+| MIS15 資訊安全管理與風險 | decision-simulation（calculation） | `case-analysis` | case-analysis | CA1、CA2、CA7、CA8 | （CA11 可選） | MIS14 |
+| MIS16 資訊倫理、隱私與法規 | case-study-board（case-study） | `case-analysis` | case-analysis | CA1、CA2 | — | MIS06 |
+| MIS17 IT 專案組合與投資評估 | cost-calculator（calculation） | `case-analysis` | case-analysis | CA1、CA2、CA3、CA7 | **CA11** | MIS14 |
+| MIS18 數位轉型 | case-study-board（case-study） | `case-analysis` | case-analysis | CA1、CA2（CA8 的格狀檢視可選） | — | MIS03、MIS04 |
+| MIS19 資訊系統成敗個案分析 | case-study-board（case-study） | `case-analysis` | case-analysis | CA1、CA7 | — | MIS17 |
+| MIS20 綜合專題 | challenge-stages（case-study） | `challenge-stages` | case-analysis、visualization | CA1–CA3、CA7–CA11 | — | MIS18、MIS19 |
+
+示意（不是最終程式），形狀同 `SaShape`，多一個只在 `withOptional` 時檢查的 `optionalStages`：
+
+```ts
+type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[];
+  visualization: VisualizationType; stages: readonly string[]; optionalStages?: readonly string[] };
+const mis = (blueprint: string, stages: string[], activity = 'case-analysis'): MisShape =>
+  ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
+export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
+  MIS01: mis('case-study-board', ['CA1']),
+  MIS04: { ...mis('process-model', ['CA1', 'CA2']), optional: ['model-diagram'], optionalStages: ['MD2'] },
+  MIS07: mis('kpi-dashboard', ['CA1', 'CA7', 'CA8'], 'kpi-dashboard'),
+  MIS11: { blueprint: 'sql-playground', activity: 'sql-playground', capabilities: ['sql', 'er-diagram'], optional: ['case-analysis'], visualization: 'none', stages: [] },
+  MIS20: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['case-analysis', 'visualization'], visualization: 'challenge-stages',
+    stages: ['CA1', 'CA2', 'CA3', 'CA7', 'CA8', 'CA9', 'CA10', 'CA11'] },
+  // …其餘 15 列同 §3.1
+};
+```
+
+`optional: ['model-diagram']` 要等 MD1 把 model-diagram 加進 `CASE_COMPANIONS`（SA0 §4.2 已規劃為預設允許）；`optional: ['case-analysis']` 給 sql 課要等負責人同意配對（§9.1 第 2 項），在那之前 `withOptional` 會被 `validateCurriculum` 拒絕，和 SA 的 † 一樣。
+
+### 3.2 練習檢查什麼
+
+每個練習的答案由引擎從情境算出或依規則檢查，常見錯誤必須失敗在它宣告的規則上（SA0 §17.4、`src/lib/case/validate.ts`）。分類題的參考類別由課程寫（同 SA04），可接受的另一類寫在 `accept`。
+
+- **MIS01**：連鎖飲料店的紀錄歸到資料／資訊／知識；店裡的元素歸到人員、流程、資料、軟體、硬體、網路；POS、排班、補貨、展店分析歸到作業／管理／策略層級（`accept` 收下可爭議的）；導入問題歸到技術面／社會面（社會技術觀點）；以「每家店每天省下的對帳分鐘 × 門市數」算出一年省下的工時（`number`，`sum` 的 `by: { product }`）。藍圖成果的「畫出組成」以分類與文字版表格呈現（畫成方塊只是把分類排版，不需要畫圖能力）。
+- **MIS02**：醫院的十個系統歸到 TPS、管理報告、DSS、ESS、協作、知識管理（`accept`）；主要輸出與系統配對（`classify` 加 `distinct`）；功能別或跨功能的企業系統；主要使用者層級。
+- **MIS03**：電商的情況句歸到五力；依加權分數排出威脅最大的一力（`rank` 的 `weights`，`field`）；價值鏈活動歸到主要／支援；補完一般性競爭策略的決策表（競爭範圍 × 優勢來源 → 策略，`decision-table`）；以資訊系統支援的方案歸到策略。網路效應只在課文與測驗（可能連線數的算式要 CA7，1.1.0 再補）。
+- **MIS04**：流程歸到核心／支援；輸出與流程配對（`distinct`）；改善做法歸到持續改善／精實／BPR；採購流程的步驟表（步驟、泳道、處理分鐘、等待分鐘，分現況與改善後）算出兩個週期時間（`sum` 的 `weights` 加 `where`）、改善了幾分鐘（對照表以 `weights: { 現況: 1, 改善後: -1 }` 加總：CA1 的權重本來就可以是負整數，`query.ts` 的 `scoreOf` 只要求整數）、瓶頸步驟（`rank` 加 `where`）；排出改善後的步驟（`order` 的部分順序）；補完 RPA 適用性決策表（規則是否明確、量是否大、資料是否結構化 → RPA／工作流程系統／維持人工）。改善百分比在課文與測驗，CA7 之後可補。†MD2：現況與改善後的 BPMN（1.1.0）。
+- **MIS05**：基礎建設元素歸到運算、儲存、網路、平台、服務；**共同責任**以分類表示：七層（資料、應用程式、執行環境、作業系統、虛擬化、實體主機、機房）各歸到「從哪一種模式起由供應商負責」（地端都自己／IaaS 起／PaaS 起／SaaS 起／一律客戶）——不用矩陣，因為矩陣的 `cell` 規則會在檢查前列出、等於洩漏答案（`types.ts` 的 `MatrixRule` 註解）；三年 TCO：方案 × 成本項目（一次性、每年）的表格，以 `weights`（一次性 1、每年 3）加總各方案（`table`），最便宜的方案以 `rank` 查出（`choice`）；供應商鎖定、SLA、委外的風險分類；補完「地端或雲端」的建議決策表。SLA 換算可停機分鐘只在課文與測驗（要 CA7 的除法）。
+- **MIS06**：資料擁有者、管理員、使用者的職責分類；客戶資料表套上治理規則後，每個品質維度違規的資料列（`field`，CA9 的 `violations` 查詢）；完整率（CA7 的 `ratio`）；從規則庫選出規則，抓到的資料列要和參考規則完全相同（CA9 的 `rules` 練習）；CRM 與 ERP 兩份客戶主檔不一致的鍵（`same-as`），主資料管理的步驟排序；資料生命週期排序。
+- **MIS07**：企業歸到 B2C、B2B、C2C、O2O；平台功能歸到同邊／跨邊網路效應；轉換漏斗（各階段人數）由衍生欄算出逐步轉換率，流失最嚴重的階段（`rank` 依衍生欄由小到大）與整體轉換率（`ratio`）；各通路的 CTR、CPC、CPA、ROAS（衍生欄）與最佳通路；漏斗長條圖（CA8，範例）。
+- **MIS08**：訂單到收款與採購到付款排序（`order`）；單據歸到模組（銷售、庫存、財務、採購、人資）；步驟 × 模組的主要動作矩陣（新增／讀取／更新，依列與欄的數量規則，同 SA05 的追溯矩陣「符合規則的都通過」）；同一個訂單號在訂單、出貨、發票、收款、總帳分錄各表的值（`table`，`cell` 加 `where`），應收帳款餘額（`weights: { 借方: 1, 貸方: -1 }` 加 `where`）；客製化或配合套裝的決策表；導入風險依機率 × 影響排序（`rank` 的 `product`）。†MD2：跨模組泳道的 BPMN（1.1.0）。
+- **MIS09**：CRM 功能歸到作業型／分析型／協同型；顧客表以 CA7 的分級把 R、F、M 換成分數，再以決策表查表得到族群（衍生欄 `rule`），各族群人數、高價值族群的顧客（`count`、`select`）；CLV 以固定教學公式（§5.6）由衍生欄相乘，族群依 CLV 排序；月流失率（`ratio`）；補完保留方案的決策表；流失率折線圖（CA8，範例）。
+- **MIS10**：物流、資訊流、金流的分類；沒有資訊分享的模擬中，某週某一層的訂單、各層訂單的全距與放大倍數（`table`，CA10 產生的表格）、波動最大的一層（`field`）；開啟資訊分享後工廠的放大倍數（`number`）；推式／拉式、JIT／安全庫存的分類；安全庫存與再訂購點（CA7 衍生欄，§5.6 的固定規則）；EDI、條碼、RFID 的用途分類。逐週探索器只在範例，練習以引擎的值檢查。
+- **MIS11**：SQL 練習在 `warehouse` 資料集與隱藏的 `warehouse-b` 上檢查（`tests/curriculum-sql.test.ts` 已依能力涵蓋所有 sql 課）：切片（單一維度的 `WHERE`）、切塊（兩個維度）、上捲（較粗的 `GROUP BY`，小計以 `UNION ALL`）、下鑽（較細的分組）、事實表與維度表的 `JOIN`；ER 建構：銷售的星狀綱要（事實表的度量是屬性、日期／門市／商品維度對事實一對多）。OLTP 與 OLAP、ETL 與 ELT、倉儲／市集／資料湖放在課文表格與測驗（沒有 case-analysis 時不能出分類題，§9.1 第 2 項）。
+- **MIS12**：BI 架構排序；KPI 歸到領先／落後；目標 × KPI 的矩陣（每個目標至少一個 KPI、每個 KPI 至少支援一個目標）；KPI 歸到合適的圖表（趨勢、比較、組成，`accept`）；截斷數值軸的長條圖「看起來的倍數」與實際倍數（CA8 的 `chart` 查詢）；分析層次（描述、診斷、預測、處方）；門市月報的月增率最低的月份（CA7 的 `change`）、各地區營收排序（依群組排名）。
+- **MIS13**：DSS 的資料、模型、介面分類；what-if：悲觀、基本、樂觀三列假設，由衍生欄算出營收與利潤（`table`）；敏感度：每列只改一個輸入，依輸入分組的利潤全距最大者（依群組排名，`range`）；期望值：方案 × 情況 × 機率 × 報酬的表格，每個方案的期望值（`sum` 的 `product` 加 `where`，CA1 已可）與最佳方案（依群組排名），表格宣告每個方案的機率合計為 1（CA7 的 `totals`）；決策偏誤的分類。
+- **MIS14**：治理或管理的陳述分類；COBIT 與 ITIL 的定位分類（不寫版本）；RACI 矩陣：每列恰好一個 A、至少一個 R，A 兼 R 寫成「A／R」並同時算進兩條規則（CA7 對 CA1 的相容擴充）；現況權責表中沒有當責者的決策（`select` 加 `where` 空白）；服務的可用率與 SLA 內解決率（`ratio`）；指標歸到績效／合規。
+- **MIS15**：ISMS 的 PDCA 活動分類與排序；資產、威脅、弱點分類；風險登錄表以 5 × 5 風險矩陣（決策表，CA2；CA8 畫成格狀）查出每個風險的等級（衍生欄 `rule`），高風險的數量與項目；SLE、ALE（衍生欄）；控制措施的年度淨效益＝導入前 ALE − 導入後 ALE − 年成本，最划算的措施（`rank`）；可選：預算內選控制措施（CA11 的 `portfolio`，同一批先建）；備份間隔與 RPO、RTO 的決策表；BCP 步驟排序。
+- **MIS16**：App 的資料做法歸到違反的原則（告知、同意、目的限制、最小化）；欄位 × 用途矩陣（每個用途至少一個欄位）與沒有用途的欄位（`select`）；倫理分析的步驟排序；智慧財產、蒐集與監控議題分類；個資法與 GDPR 只比原則層級（§8）。
+- **MIS17**：商業個案的內容分類（成本、效益、風險、替代方案）；五個專案各自的現金流量（CA11 的 `cashFlows`），衍生欄取 NPV、ROI、回收期並依 NPV 排序；策略契合度與風險的加權評分（`rank` 的 `weights`）；預算內的專案組合，含一個必選的合規專案與一組相依（`portfolio`）；效益實現追蹤與停損條件的決策表。
+- **MIS18**：措施歸到數位化／數位優化／數位轉型；變革項目歸到商業模式／流程／組織文化；利害關係人以影響力 × 關注度的決策表查出管理策略（`decision-table`，可畫成 2 × 2 格狀）；轉型路線圖的部分順序（`order`）；KPI 歸到領先／落後與階段。
+- **MIS19**：指標歸到 DeLone 與 McLean 的六個面向；問卷平均分數依面向分組，最弱的面向（依群組排名的 `avg`）；失敗原因歸到技術／管理／組織；問卷題目歸到 TAM 的知覺有用性、知覺易用性、使用意圖；個案分析報告的段落排序。
+- **MIS20**：五關（`challenge-stages`），每關一個練習：策略與流程（分類＋週期時間）→ 系統藍圖（需求歸到 ERP／CRM／SCM／BI）→ 投資組合（`portfolio`＋NPV）→ 風險與治理（ALE＋風險等級＋RACI）→ 轉型 KPI（領先／落後＋比率）。後面的關卡把前面的參考成果當固定資料。
+
+每堂至少 3 個情境（範例，必須在段落中以 `{ type: 'example', id }` 顯示）、至少 1 個練習、4 題測驗（`schema.ts` 的 `validateDatabaseContent`、`MIN_EXAMPLES`；發布閘門 `src/lib/curriculum/publish-gate.ts` 不放寬）。
+
+### 3.3 只靠已建階段的課，與編號的限制
+
+| 條件 | 課 |
+|---|---|
+| 就能力而言只要 CA1–CA3 | MIS01、MIS02、MIS03、MIS04、MIS05、MIS08、MIS16、MIS18（8 堂） |
+| 依編號連續、**現在就能寫** | **MIS01–MIS05（5 堂）**；MIS04 的前提是 §9.1 第 1 項同意先不畫圖，否則只有 MIS01–MIS03 |
+| 卡在第一個缺階段的課 | MIS06 要 CA7、CA9 → MIS07–MIS20 全部跟著等，包括本身不需要新階段的 MIS08、MIS16、MIS18 |
+| 被未發布的先修擋住 | 沒有（§1.4） |
+| 另外的條件 | MIS11 要 `warehouse` 資料集（MIS-3 與課一起加入）；MIS04、MIS08 的 † 要 MD2（SA0 §14.1 第 2、3 項之後） |
+
+### 3.4 與 SA0 §6.6 預告不同的地方
+
+| SA0 §6.6 的預告 | 本文件 | 理由 |
+|---|---|---|
+| MIS04、MIS08 用 MD2 的 BPMN | 先以表格、排序與決策表發布，BPMN 為 † | MD2 要等 SA0 §14.1；MIS04 是第 4 個位置，等它會擋住 16 堂 |
+| 流程的週期時間是 MD2 的新查詢 | CA1 的 `sum`（`weights` 加 `where`） | 步驟表已足夠，不需要圖 |
+| MIS05、MIS17 的 `select` 練習 | MIS05 以 CA1 的權重算 TCO；MIS17 用新練習 **`portfolio`** | `select` 已在 SA-0a 成為查詢的名稱（§17.4），練習改名避免混淆；MIS05 沒有預算限制的取捨 |
+| MIS13 的期望值是新功能 | CA1 的 `sum`（`product`）＋ CA7 的群組排名 | 單層決策樹就是一張表；藍圖成果只要求以期望值比較三個方案 |
+| MIS15 的風險矩陣是門檻查表 | 決策表（CA2）＋衍生欄 `rule`；需要時也可用 CA7 的分級 | 決策表已有文字版、完整與矛盾的檢查，不需要第二種查表 |
+| MIS12 只用分類、排序、矩陣 | 加 CA8 的圖 | 「選擇合適的圖表」「避免誤導性視覺化」需要看得到圖 |
+| MIS11 的 sql 配對 | 不配對：sql ＋ er-diagram | 不改任何規則就能發布；配對留給負責人（§9.1 第 2 項） |
+
+## 4. 能力、活動與島嶼的登錄
+
+### 4.1 不變的原則
+
+同 SA0 §4.1：**課程只寫資料，引擎算出答案**；每個練習有常見錯誤，驗證器確認它失敗而且失敗在宣告的規則上。新階段全部放在 `src/lib/case/`，是沒有副作用的純函式（SA0 §17.6、§17.9：頂層的函式呼叫曾讓整個 case 引擎進入每堂課的初始檔案）。
+
+### 4.2 能力的配對：不改任何規則
+
+| 組合 | MIS 的用法 | 是否改規則 |
+|---|---|---|
+| case-analysis ＋ visualization | MIS20 | 否（`CASE_COMPANIONS` 已有） |
+| case-analysis ＋ model-diagram | MIS04、MIS08 的 †（MD2 之後） | 否：SA0 §4.2 已定為預設允許，MD1 時加進 `CASE_COMPANIONS` |
+| sql ＋ er-diagram | MIS11 | 否（DB09 已用） |
+| sql ＋ case-analysis | MIS11 的 † | **是**：`CASE_COMPANIONS` 與 `validateCurriculum` 的訊息 → §9.1 第 2 項 |
+| program-code、python-code、devops-explorer、llm-explorer、network-protocol、terminal、web-code | 不用 | — |
+
+### 4.3 活動
+
+| 藍圖活動 | MIS 的課 | 課程活動 | 理由 |
+|---|---|---|---|
+| `case-study-board` | MIS01、02、14、16、18、19 | `case-analysis` | 不登錄：藍圖有 55 堂分在多座島（SA0 §4.3） |
+| `decision-simulation` | MIS03、10、13、15 | `case-analysis` | 不登錄：15 堂分在 7 座島（SA0 §4.3） |
+| `process-model` | MIS04、08 | `case-analysis` | 這個活動要等 MD2 才登錄到 model-diagram（SA0 §4.3）；MIS 的逐課表格可以改對應（SA0 §6.6） |
+| `cost-calculator` | MIS05、17 | `case-analysis` | 不登錄：LLM06、LLM23、AG23、OPS16、CLD06、CLD13 也用這個名稱（`planning-data.json`），綁到 case-analysis 會讓它們拿到可能不對的能力；LLM0 文件也把它列為未建 |
+| `data-explorer` | MIS06 | `case-analysis` | 不登錄：ML02–ML04、ML15、ML18、UX05、UX11 也用它，`island-capabilities.json` 寫機器學習島需要 python-code ＋ data-explorer |
+| `kpi-dashboard` | MIS07、09、12 | **`kpi-dashboard`（新登錄，綁 case-analysis）** | 藍圖只有這三堂用它，不會撞名；和 SA 保留 `requirements-board` 同樣的做法。在 CA8（MIS-2）登錄，因為儀表板要有圖 |
+| `sql-playground` | MIS11 | `sql-playground` | 已登錄（綁 sql） |
+| `challenge-stages` | MIS20 | `challenge-stages` | 已登錄（綁 visualization） |
+
+`schema.ts` 的改動：`LESSON_ACTIVITIES` 加 `'kpi-dashboard'`、`CAPABILITY_ACTIVITY['kpi-dashboard'] = 'case-analysis'`、`CASE_ACTIVITIES` 加它；`src/content/world/activities.ts` 的 `PLANNED` 加 `'kpi-dashboard': ['T1', ['preset', 'parameters']]` 與 §7 的 `IMPLEMENTED_TEXT`（第一堂完整課發布時才採用，規劃中時用 `REQUIRED_TEXT`，同 CICD-0 的規則）。其他活動在 MIS 課寫好後島嶼清單少了 `information-systems`（同 SA0 §4.3 說明的效果）。
+
+### 4.4 島嶼的登錄（MIS-0）
+
+- `src/content/curriculum/schema.ts`：`PREPARED_ISLAND_IDS = ['information-systems']`、`LessonPrefixWritten` 加 `'MIS'`、`ISLAND_PREFIX['information-systems'] = 'MIS'`。能力不變。
+- `src/content/curriculum/units.ts`：`'information-systems': []`；單元隨課加入（建議：組織與策略 MIS01–03、流程與基礎建設 MIS04–06、企業系統 MIS07–10、資料與決策 MIS11–13、治理與風險 MIS14–17、轉型與整合 MIS18–20）。
+- `src/content/curriculum/lessons.ts`：`misFromBlueprint`、`MIS_SHAPES`（20 列）、`MIS_STAGE_FAMILIES`（`CA\d+` 對照 `CASE_STAGES_BUILT`，`MD\d` 的已建清單是空的）。注意 CA10、CA11 是兩位數，`SA_STAGE_FAMILIES` 的 `/^CA\d$/` 要改成 `/^CA\d+$/`（只是放寬到兩位數，SA 的行為不變）。
+- MIS-1 把島嶼移入 `ISLAND_IDS`，放在 `systems-analysis` 之後（`src/content/world/islands.ts` 的 cs 區順序：`fromPlan('systems-analysis', 'SA', 7, …)`、`fromPlan('information-systems', 'MIS', 8, …)`）。
+- `docs/curriculum/data/island-capabilities.json`：MIS 的 capability 改寫為實際內容，status 改為 `prepared`；以 `scripts/curriculum-queue.ts` 重新產生進度檔。MIS-1 發布 MIS01–MIS05 後，MIS06 起缺 CA7、CA9，status 改回 `missing` 並在 note 寫明（SA-1 之後 SA 的做法）。
+- 3D 地景、GLB、`mapState` 與旗標都不改（[COURSE_CONTENT_SPECIFICATION](COURSE_CONTENT_SPECIFICATION.md) §5）。
+
+### 4.5 階段的命名與共用
+
+`CASE_STAGES_BUILT`（`lessons.ts`）由 SA、MIS 與之後的 UX 共用。CA4（對比）、CA5（涵蓋）、CA6（時程）已由 SA0 §7 保留；MIS 用 CA7–CA11；UX-0 從 CA12 起。MIS 不需要 CA4–CA6。`src/lib/case/` 同一時間只由一個 Session 修改（SA-2 之後也會改它）。
+
+## 5. 新的 `case-analysis` 階段
+
+| 階段 | 範圍 | 用在 | 批次 | 模組（各不超過 300 行） | 之後可能重用 |
+|---|---|---|---|---|---|
+| **CA7** 衍生欄與彙總 | 衍生欄、`ratio`、群組排名、`totals`、矩陣計數的值清單 | MIS06、07、09、10、12–15、17、19、20 | MIS-2 | `derive.ts`；`query.ts`、`check.ts`、`validate.ts` 小改 | UX05、UX11 的問卷比率（SA0 §6.6）；藍圖寫 `cost-calculator` 的課若選 case-analysis |
+| **CA8** 圖表 | 長條圖與折線圖、數值軸起點、`chart` 查詢、決策表的格狀檢視；登錄 `kpi-dashboard` | MIS07、09、10、12、15、18、20 | MIS-2 | `chart.ts`（幾何，純函式）、`case-chart.tsx`（伺服器元件） | UX 的研究結果、其他島的成本比較 |
+| **CA9** 資料品質規則 | 規則、`violations` 查詢、`rules` 練習、日期 | MIS06、16（可選）、20 | MIS-2 | `quality.ts` | 資料治理類的課 |
+| **CA10** 供應鏈週期模擬 | 逐週的訂貨規則、資訊分享、產生的表格、逐週探索器 | MIS10、20 | MIS-3 | `supply.ts`、`supply-explorer.tsx`（延後載入） | — |
+| **CA11** 投資組合 | 多個現金流量、衍生欄 `finance`、`portfolio` 練習 | MIS15（可選）、17、20 | MIS-4 | `portfolio.ts`；`finance.ts` 小改 | 雲端成本、資源分配類的課 |
+
+### 5.1 CA7 衍生欄與彙總
+
+**資料形狀**（§17.3 的 `CaseTable` 與 `CaseQuery` 的擴充；示意）：
+
+```ts
+interface CaseTable {
+  // …§17.3 原有：id, title, head, rows, numeric
+  /** CA7：由引擎依序算出的欄；後面的欄可以用前面的。預設不顯示（練習要學習者自己算），show 只給範例。 */
+  derive?: DerivedColumn[];
+  /** CA7：驗證用的合計（例：每個方案的機率合計為 1、權重合計為 100）。 */
+  totals?: { column: string; group?: string; equals: string }[];
+}
+/** 數字欄（含前面的衍生欄）或常數（寫法同表格的數字："100"、"0.25"）。 */
+type Operand = { column: string } | { value: string };
+type DerivedColumn = { name: string; decimals: number; show?: boolean } & (
+  | { op: 'add' | 'sub' | 'mul'; a: Operand; b: Operand }
+  | { op: 'div'; a: Operand; b: Operand; percent?: boolean; round?: 'half-up' | 'up' }   // 'up'：無條件進位（保本量、需要的數量）
+  | { op: 'abs'; a: Operand }
+  | { op: 'change'; a: string; mode: 'diff' | 'growth' | 'ratio' }   // 與上一列比：diff 本列 − 上一列；growth（本列 − 上一列）÷ 上一列 × 100%；ratio 本列 ÷ 上一列 × 100%；第一列空白
+  | { op: 'cumulative'; a: string }                          // 由第一列累加到本列
+  | { op: 'bin'; a: string; bins: { min: string; label: string }[] }   // 由大到小，第一個 min ≤ 值 的標籤；標籤都是數字時這欄是數字欄
+  | { op: 'rule'; table: string; inputs: Record<string, string> }      // 以決策表查表：條件 id → 本表的欄；結果是動作的標籤（文字欄）
+);
+type CaseQuery = /* §17.4 原有 */
+  | { query: 'ratio'; of: CaseQuery; to: CaseQuery; percent?: boolean; decimals: number; unit?: string }   // of、to 是 cell、sum 或 count
+  | /* rank 多兩個欄位 */ { query: 'rank'; /* …原有… */ group?: string; agg?: 'sum' | 'avg' | 'min' | 'max' | 'count' | 'range' };
+// MatrixRule 的 count：value 可以是清單（任一個都算），例：每列恰好一個 ['A', 'A/R']、至少一個 ['R', 'A/R']。
+```
+
+**語意**
+
+- 衍生欄是表格的一欄，**算出時依宣告的小數位數進位一次**（`rational.ts` 的 `roundScaled`），之後的欄與查詢用進位後的值，等於學習者在工作表上看到、寫下的數字；一個欄內部的計算不進位。`ratio` 查詢是一個值，照 CA1–CA3 的規則只在最後進位一次。
+- 空白：只有 `change` 的第一列是空白，其他運算不產生空白（作者寫的數字欄本來就不能空白，§17.7）；空白的列不參與排名、加總與比較，`cell` 選到空白是驗證錯誤。
+- `rank` 有 `group` 時：以該欄的值分組，每組的分數是 `by` 在組內各列的 `agg`（`avg` 是精確的有理數，`range` 是最大減最小，`count` 不需要 `by`），`label` 必須等於 `group`，不能有 `tieBreak`；平手的規則不變（問某一名時那一名不能平手）。
+- 驗證（加進 `caseContentProblems`）：運算元存在而且是數字欄；除數在任何一列都不是 0；`bin` 的門檻由大到小、互不相同；`rule` 的決策表完整、沒有矛盾，每列的值都在條件的值域內；`totals` 成立；衍生欄最多 6 個；**練習不能查詢 `show` 的衍生欄**，也不能畫在圖上當題目（答案已在頁面上，同 `worked`、`expand` 的規則）。
+- 頁面：顯示的衍生欄標題加上「（算出）」，表格下方以文字寫出每個衍生欄的算式與小數位數（例：「轉換率（%）＝ 下一階段人數 ÷ 這一階段人數 × 100%，取一位小數」）；不顯示的衍生欄在練習題目中以同樣的文字說明規則。
+
+**手算的例子**（`tests/support/case-fixture.ts` 的新情境）：漏斗一欄「人數」依序是 造訪 20000、瀏覽商品 8000、加入購物車 1600、結帳 800、付款完成 600。衍生欄「逐步轉換率（%）」＝ `change` 的 `ratio`、一位小數：（空白）、40.0、20.0、50.0、75.0；流失最嚴重的階段是 `rank`（依這一欄由小到大、第 1 名）＝「加入購物車」（從瀏覽商品進來的只有 20.0%）；整體轉換率 `ratio`（付款完成的 `cell` ÷ 造訪的 `cell`）＝ 3.0%。期望值（CA1 已可）：方案甲 0.3 × 1,200,000 ＋ 0.5 × 400,000 ＋ 0.2 × (−300,000) ＝ 500,000 元。
+
+### 5.2 CA8 圖表與格狀檢視
+
+```ts
+interface CaseChart {
+  id: string; title: string; table: string;
+  kind: 'bar' | 'line';
+  x: string;                 // 文字欄：類別或期間（最多 24 個）
+  series: string[];          // 數字欄，1–4 條；只能是作者寫的欄或 show 的衍生欄
+  axisFrom?: string;         // 數值軸的起點，預設 "0"；不是 0 時圖上與文字版都寫「數值軸從 … 開始」
+  highlight?: string[];      // 標出的 x 值（以花紋與文字標出，不只靠顏色）
+}
+// CaseScenario 多一個 charts?: CaseChart[]；DecisionTable 多一個 grid?: true（恰好兩個條件時畫成格狀：列是第一個條件、欄是第二個）
+type CaseQuery = /* … */ | { query: 'chart'; chart: string; metric: 'visual-ratio' | 'actual-ratio'; a: string; b: string; series?: string; decimals: number };
+```
+
+- 幾何（`chart.ts`）是純函式：同一個輸入兩次輸出相同的 SVG 字串（測試逐字比對）；數值軸以「好讀的間距」產生刻度（1、2、5 × 10ⁿ）；長條從 `axisFrom` 起畫，所以截斷的軸會誇大差距。`visual-ratio` ＝（a − 起點）÷（b − 起點），`actual-ratio` ＝ a ÷ b。
+- 元件（`case-chart.tsx`）是伺服器元件，沒有用戶端程式；等效的文字版就是情境的資料表（已在頁面上），圖的 `figcaption` 另寫出種類、軸、起點與標出的項目。
+- 驗證：`x` 是文字欄、`series` 是數字欄且沒有空白、`axisFrom` 不大於最小值、個數上限、被練習出題的 `chart` 查詢的 `a`、`b` 存在且分母不為 0。
+- 格狀檢視只是決策表的另一種畫法；規則的文字版（`case-tables.tsx` 的 `decisionRuleText`）照樣在下方，練習留白的格子一樣顯示「？」。
+- 不做：圓餅圖、雙軸、堆疊、互動的篩選與縮放（SA-0a 對探索器的同一個取捨，§17.8）。
+
+### 5.3 CA9 資料品質規則
+
+```ts
+interface CaseTable { /* … */ key?: string }   // 列的識別欄（違規以它列出）
+type QualityRule = { id: string; label: string; dimension: string; table: string; column: string } & (
+  | { check: 'required' }                                   // 不是空白
+  | { check: 'unique'; normalize?: boolean }                 // 正規化（NFKC、去頭尾空白、連續空白變一個、不分大小寫）後不重複；重複的每一列都違反
+  | { check: 'one-of'; values: string[] }
+  | { check: 'range'; min?: string; max?: string }           // 數字
+  | { check: 'format'; format: 'email' | 'date' | 'digits'; length?: number }
+  | { check: 'in'; ref: { table: string; column: string } }  // 值出現在另一張表（參照、主資料）
+  | { check: 'same-as'; ref: { table: string; key: string; column: string } }   // 依鍵對到另一張表，值相同（找不到鍵不算違反，那是 in 的事）
+  | { check: 'not-older'; days: number; asOf: string }       // 日期距 asOf 不超過 days 天
+);
+// CaseScenario 多一個 rules?: QualityRule[]（規則庫）
+type CaseQuery = /* … */ | { query: 'violations'; table: string; rules: string[]; metric: 'rows' | 'count' | 'passing' };
+type CaseExercise = /* … */ | { kind: 'rules'; table: string; bank: string[]; reference: string[]; max?: number };   // 答案：規則 id → 'yes' | ''
+```
+
+- **空白只由 `required` 判斷**，其他規則跳過空白（所以完整性要另外選）。`format` 是本站的三種簡化規則，課文說明它們不是完整的標準：`email` 恰好一個 `@`、前後都不空、`@` 之後有 `.`、沒有空白；`date` 是 `YYYY-MM-DD` 而且是存在的日期；`digits` 只有 0–9（可指定長度）。日期以整數算出天數（不用 `Date`，沒有時區問題）；`not-older` 只判斷合法的日期。
+- `rules` 練習的檢查：學習者選的規則抓到的資料列，要和 `reference` 抓到的**完全相同**（寫法不同但結果相同也算對，同 CN-4 防火牆練習，`src/lib/network/firewall.ts`）。新規則 id：`rules.missed`（「「C017」有問題，但選的規則沒有抓到」）、`rules.extra`（「「C004」沒有問題，卻被「電話只有數字」抓到」）、`rules.too-many`。訊息只說資料列與規則，不說參考答案。
+- 驗證：規則的表與欄存在、`ref` 存在、`asOf` 是合法日期；參考規則抓到至少一列、不是全部；什麼都不選必須失敗；`bank` 至少比 `reference` 多一條干擾規則；表格有 `key`。上限：規則庫 12 條、表格沿用 50 列。
+
+### 5.4 CA10 供應鏈週期模擬
+
+```ts
+interface CaseSupply {
+  tiers: { id: string; label: string; leadTime: number; start: number }[];   // 由下游到上游（零售商在第一個），2–4 層；前置時間 0–4 週
+  demand: number[];                                                           // 終端顧客每週需求（整數，最多 26 週）
+  forecast: 'last' | { average: number };                                     // 上週的值，或最近 n 週（1–4）的平均
+  share: boolean;                                                             // true：每一層都以終端需求預測
+  worked?: boolean;                                                           // 範例才用：顯示產生的表格
+}
+// CaseScenario 多一個 supply?: CaseSupply；引擎產生虛擬表格：每一層一張「supply:<tier id>」（週、收到的需求、訂單、庫存）
+// 與一張「supply:summary」（每層一列：訂單最小、最大、全距、放大倍數），既有的 cell、select、rank 與 CA8 的圖直接用。
+```
+
+**固定的規則**（課文照同一套說明，是教學用的簡化）：
+
+1. 第 t 週，第 1 層收到的需求是終端需求 Dₜ，第 i 層收到的是第 i − 1 層同一週的訂單。
+2. 預測 Fₜ：`last` 是本週收到的需求（`share` 時是 Dₜ）；`average` 是最近 n 週的平均（不足 n 週時以第 1 週的值補齊），精確的有理數。開始前視為穩定狀態：F₀ ＝ 第 1 週的值。
+3. 訂單 Oₜ ＝ 本週收到的需求 ＋（前置時間 ＋ 1）×（Fₜ − Fₜ₋₁），四捨五入到整數（`roundScaled`），小於 0 時是 0（不退貨；被截掉的部分之後不補回）。
+4. 上游一律足量出貨；第 t 週到貨的是 t − 前置時間 週的訂單（之前視為穩定狀態，到貨量是第 1 週的值）；庫存 Iₜ ＝ Iₜ₋₁ ＋ 到貨 − 收到的需求，負數表示欠貨。
+5. 全距 ＝ 最大 − 最小；放大倍數 ＝ 該層訂單的全距 ÷ 終端需求的全距（兩位小數；終端需求全距為 0 是驗證錯誤）。不用變異數，因為全距可以手算。
+
+**手算的例子**（`tests/support/case-fixture.ts`）：D ＝ 10、10、14、10、10、10，兩層、前置時間都是 1 週、`last`。零售商：10、10、22、2、10、10（全距 20，放大 5.00 倍）。批發商不分享：10、10、46、0（−38 截成 0）、26、10（全距 46，11.50 倍）；分享（以 Dₜ 預測）：10、10、30、0（−6 截成 0）、10、10（全距 30，7.50 倍）。
+
+- **探索器**（`supply-explorer.tsx`，用戶端、延後載入，只在範例）：兩個原生控制項（資訊分享開或關、預測方式），沿用 `visualizations.tsx` 的 `Stepper` 逐週前進，`aria-live` 說明這一週每一層收到多少、訂多少；下方是全部週的等效表格。練習不依賴探索器，值由引擎算出。
+- 驗證：層數、週數、前置時間與平均週數在上限內；需求是 0–10000 的整數；練習查詢的虛擬表格在 `worked` 時不能出題（答案已顯示）。
+
+### 5.5 CA11 投資組合
+
+```ts
+// CaseScenario 多一個 cashFlows?: (CaseFinance & { id: string; label: string })[]（最多 12 個；CaseFinance 同 §17.3）
+// finance 查詢多一個 flow?: string（情境有多個現金流量時必填）
+// 衍生欄多一個 { op: 'finance'; flow: string /* 存放現金流量 id 的欄 */; metric: 'npv' | 'roi' | 'payback' | 'total-cost' | 'total-benefit' }
+//   （payback 只在每個現金流量都會回收時可用，否則欄位會混入文字；不回收的改用 field 題）
+type CaseExercise = /* … */ | {
+  kind: 'portfolio'; items: string[];           // 卡片 id，最多 12 個
+  table: string; match: string;                 // 每個項目恰好一列（同 classify 的 limits）
+  cost: string; value: CaseScore; budget: string;
+  mandatory?: string[]; requires?: [string, string][]; excludes?: [string, string][];
+};  // 答案：項目 id → 'yes' | ''
+```
+
+- 檢查依序：`portfolio.mandatory`、`portfolio.requires`（選了 a 就要選 b）、`portfolio.excludes`、`portfolio.budget`（「成本合計 1,100，超過預算 1,000」）、`portfolio.optimal`（「符合所有條件，價值合計 110；還有符合條件而價值更高的組合」，不說是哪一個）。引擎列舉所有子集（最多 2¹² ＝ 4096 個，遠低於 CI 每項 5 秒的上限），**價值合計等於最佳值的組合都通過**；參考答案是依項目順序的第一個最佳組合。
+- 驗證：至少一個可行組合；什麼都不選必須失敗；相依與互斥沒有矛盾（例如必選的兩項互斥）；`totals` 與數字欄規則同 CA7。
+- 手算的例子：預算 1,000；A 成本 400、價值 50，B 300、40，C 500、60，D 200、20，E 300、35 → 最佳是 A、B、E（成本 1,000，價值 125，唯一）；加上「D 必選」→ 最佳變成 B、C、D（成本 1,000，價值 120）。多個現金流量的 NPV、ROI、回收期必須和把每一個單獨放進 `finance` 的 CA3 結果逐一相同（測試交叉比對）。
+
+### 5.6 固定的算術與教學公式
+
+全部是精確的有理數，進位規則只有 `rational.ts` 的 `roundScaled`（一半往正無限大）；各書的定義不同，課文明說這是本課程為了能手算而固定的（同 SA0 §6.4）。
+
+| 項目 | 固定的定義 | 課 |
+|---|---|---|
+| 週期時間 | 處理時間 ＋ 等待時間，沿著流程的每一步加總；瓶頸是處理時間最長的步驟（每步一人） | MIS04 |
+| TCO | 一次性成本 ＋ 年數 × 每年成本，不折現；要考慮時間價值時改用 CA3 的 NPV | MIS05 |
+| 可停機時間 | （100% − 可用率）× 期間的分鐘數（CA7 的 `div`、`mul`） | MIS05（1.1.0）、MIS14 |
+| 轉換率 | 逐步：下一階段 ÷ 這一階段；整體：最後一階段 ÷ 第一階段；百分比一位小數 | MIS07 |
+| 行銷指標 | CTR ＝ 點擊 ÷ 曝光；CPC ＝ 花費 ÷ 點擊；CPA ＝ 花費 ÷ 轉換；ROAS ＝ 營收 ÷ 花費 | MIS07 |
+| RFM | 依課程寫的門檻分級（`bin`），族群由決策表查出；不用分位數 | MIS09 |
+| CLV | 平均客單價 × 每年購買次數 × 毛利率 × 預期往來年數，不折現；折現的版本以 CA3／CA11 的 NPV 表示 | MIS09 |
+| 流失率 | 期間內流失的顧客 ÷ 期初顧客 | MIS09 |
+| 安全庫存、再訂購點 | 安全庫存 ＝ 最大日用量 × 最長前置天數 − 平均日用量 × 平均前置天數；再訂購點 ＝ 平均日用量 × 平均前置天數 ＋ 安全庫存（不用 z 值） | MIS10 |
+| 長鞭效應 | §5.4 的訂貨規則；放大倍數以全距計算 | MIS10 |
+| 期望值 | Σ 機率 × 報酬，每個方案的機率合計為 1（`totals`） | MIS13 |
+| 敏感度 | 每次只改一個輸入，利潤的全距（`range`） | MIS13 |
+| SLE、ALE | SLE ＝ 資產價值 × 暴露因子；ALE ＝ SLE × 年發生率；控制措施的年淨效益 ＝ 導入前 ALE − 導入後 ALE − 年成本 | MIS15 |
+| 風險等級 | 可能性（1–5）× 衝擊（1–5）由決策表查出等級 | MIS15 |
+| 專案評估 | CA3 的回收期、ROI、NPV（§17.5），每個專案一個現金流量 | MIS17 |
+
+例：資產 2,000,000 元、暴露因子 25% → SLE 500,000 元；年發生率 0.2 → ALE 100,000 元；年成本 30,000 元的措施把發生率降到 0.05 → 導入後 ALE 25,000 元，年淨效益 45,000 元。
+
+### 5.7 新的規則 id 與上限
+
+- `CASE_RULES`（`types.ts`）多出：`rules.missed`「規則抓到每一筆有問題的資料」、`rules.extra`「規則不誤判沒有問題的資料」、`rules.too-many`「規則數不超過上限」、`portfolio.mandatory`「必選的項目都在組合裡」、`portfolio.requires`「相依的項目一起選」、`portfolio.excludes`「互斥的項目不同時選」、`portfolio.budget`「成本合計不超過預算」、`portfolio.optimal`「在所有條件下價值合計最高」。數值題、分類、排序、矩陣、決策表的規則不變。
+- `CASE_LIMITS` 多出：衍生欄 6、圖的類別 24、序列 4、規則庫 12、供應鏈層 4、週 26、組合項目 12、現金流量 12。
+- `CASE_UNIT`（`check.ts`）視需要加單位（例：箱、單、杯）；比對規則不變。
+
+## 6. 批次
+
+課程編號即位置：一座島已寫的課必須是 01..n 連續（`validateCurriculum`），所以批次只能是連續的編號；每一批先建好它的階段再寫課。
+
+| 批次 | 課 | 先建的階段與資料 | 先修是否在本批之前或之內 |
+|---|---|---|---|
+| MIS-0 | 無 | 登錄（§4.4）、`MIS_SHAPES`、本文件；`island-capabilities.json` 改為 `prepared` | — |
+| MIS-1 | MIS01–MIS05（5） | **無新階段**（CA1–CA3 已建）；島嶼移入 `ISLAND_IDS`（`systems-analysis` 之後），島嶼開放 | 是（F01 已發布） |
+| MIS-2 | MIS06–MIS09（4） | **CA7**、**CA9**、**CA8**（登錄 `kpi-dashboard`） | 是（DB01 已發布） |
+| MIS-3 | MIS10–MIS14（5） | **CA10**；SQL 資料集 `warehouse`／`warehouse-b`；把 ER 與 SQL 的課程測試、E2E 擴充到 MIS11（§10） | 是（DB03 已發布；MIS14 的 MIS03、MIS05 在前） |
+| MIS-4 | MIS15–MIS19（5） | **CA11** | 是（MIS19 的 MIS17 在同批、排在前面） |
+| MIS-5 | MIS20 | 無（綜合專題單獨一批，同 CN-5、SA-5、KUB-5） | 是 |
+
+- **現在就能寫的是 5 堂（MIS01–MIS05）**：能力已建、先修已發布，只差 MIS-0 的登錄（沒有引擎工作，可以單獨一個小 PR，或與 MIS-1 同一個 PR）。若負責人決定 MIS04 等 MD2（§9.1 第 1 項），只剩 MIS01–MIS03，而且 MIS04 之後的 17 堂全部等 MD2。
+- **等待中的 15 堂**：MIS06–MIS09 等 CA7、CA9、CA8；MIS10–MIS14 另等 CA10 與 `warehouse`；MIS15–MIS19 另等 CA11；MIS20 等全部。MIS08、MIS16、MIS18 本身不需要新階段，只因編號而等。沒有任何一堂在等其他島的先修。
+- MIS-2 太大時在階段的邊界拆成兩個 PR：MIS-2a（CA7、CA9：MIS06 需要）與 MIS-2b（CA8 與 `kpi-dashboard`：MIS07 需要），課在兩者都合併後一起發布（同 SA0 §8、[KUB0_KUBERNETES_CAPABILITY](KUB0_KUBERNETES_CAPABILITY.md) §4 的規則）。
+- † 的部分（MIS04、MIS08 的 BPMN；MIS11 的分類題）在條件成立後以 1.1.0 補上，不阻擋發布。
+
+## 7. 載入、無障礙與手機
+
+沿用 case-analysis 已驗證的做法（SA0 §9、§10、§17.6；`e2e/case-analysis.spec.ts`），新部分只補差異：
+
+- **伺服器**：情境（表格、顯示的衍生欄與算式、CA8 的圖、格狀決策表、CA10 在 `worked` 時產生的表格）都在伺服器畫（`case-lesson.tsx`、`case-tables.tsx` 加 `case-chart.tsx`），沒有用戶端程式。驗證器（`derive.ts`、`quality.ts`、`supply.ts`、`portfolio.ts`、`chart.ts` 的形狀檢查）由 `schema.ts` 經 `caseContentProblems` 匯入，所以必須**沒有任何頂層的函式呼叫**（§17.9 的教訓）。
+- **練習**：`rules` 與 `portfolio` 放進既有的 `case-board.tsx`，經 `case-lazy.tsx` 的 `next/dynamic` 只在有練習的頁面水合後下載。CA10 的探索器另有自己的延後載入（`supply-lazy.tsx`），只有 MIS10（與 MIS20，若用）下載。
+- **大小**：SA-0a 量到 case 練習的 chunk 是 26,755／9,560 位元組（原始／gzip，§17.9）。本文件設定的目標（不是量測值）：MIS-2 之後這個 chunk 的 gzip 增加不超過 8 KB；探索器自己的 chunk；每個既有頁面的初始 JavaScript 與修改前逐檔相同（§17.9 的量法：`next build` 預先產生的 HTML 裡 `<script src>` 的檔案合計）。
+- **其他頁面不載入新東西**：首頁、3D 地圖、區域頁、`/curriculum`、`/learn` 與其他島的課。`e2e/case-analysis.spec.ts` 已檢查首頁與課綱的 JS 不含練習的字串（「每一條規則都符合」）；加上 CA9、CA11 的規則名稱（例：「在所有條件下價值合計最高」）。
+- **文字版**：圖是 `role="img"`，名稱說明「數字見下方表格」；圖下方的說明寫出種類、軸、起點（截斷的軸一定以文字寫出）、標出的項目；序列以線型、花紋與圖例文字區分，不只靠顏色，顏色只用課程樣式的主題 token（淺色與深色）。格狀決策表下方仍有逐條規則的文字版。衍生欄與指標的算式一律以文字寫出。
+- **控制項**：`rules` 是一組有 `legend` 的原生核取方塊，每個的名稱是規則的 `label`；`portfolio` 是核取方塊加上一張隨選擇更新的合計表（成本合計／預算、價值合計，同 SA05 `limits` 的合計表：表格本身不放 `aria-live`，免得每次勾選都朗讀）；按「檢查」後摘要在 `role="status"` 宣告並說出第一條不符合的規則，所有失敗另列清單。探索器的設定是原生的選項按鈕與選單，逐週前進沿用 `Stepper` 的焦點處理（`tests/stepper-focus-dom.test.tsx`），沒有動畫。
+- **手機**：360、375、390 px 寬時頁面沒有水平捲動；SVG 以 `viewBox` 縮放，類別多時在自己的框裡捲動（`ScrollTable` 的做法：`role="region"`、可用鍵盤聚焦）；控制項至少 44 px 高、輸入字級 16 px；數值輸入用一般鍵盤（手機的數字鍵盤沒有負號，§17.6）。
+- `activities.ts` 的 `IMPLEMENTED_TEXT['kpi-dashboard']`：「每張圖都有等效的表格，圖的種類、數值軸的起點與標出的項目以文字寫出；KPI 與比率的算式以文字寫出；分類、矩陣、組合與數值題都是有標籤的表單控制項；檢查結果以 role="status" 宣告，並逐條說出違反的規則」。
+
+## 8. 風險
+
+- **編號即位置的連鎖等待**：MIS06 卡在 CA7、CA9，就擋住後面 14 堂。對策：MIS-2a 先做這兩個；CA7 的範圍刻意小（只有一組二元運算與四種列運算，沒有運算式解析器）。
+- **衍生欄的進位與 CA1–CA3 不同**：衍生欄算出時就進位，`ratio` 與財務只在最後進位。對策：衍生欄的小數位數寫在欄名或算式說明裡；手算的測試資料涵蓋「先進位與後進位結果不同」的例子，課文避開剛好一半的負數（§17.7 的提醒）。
+- **教學公式和課本不同**：TCO 不折現、CLV 的簡化版、安全庫存的經驗式、長鞭效應的訂貨規則、以全距衡量放大。對策：課文明說這是本課程固定的規則並列出常見的其他定義，不宣稱哪個是「標準」。
+- **分類答案是課程寫的**：策略、治理、成功模型的歸類常有爭議。對策：`accept`、刻意避開模稜兩可的卡片、逐題審稿；這是 SA04 已採用的做法。
+- **自由文字不評分**：策略規劃書、商業個案、個案報告只能以卡片、矩陣與數值練習，學習者可能覺得被簡化（SA0 §1.5 的一致政策）。
+- **法律與標準的正確性**（MIS15、MIS16）：個資法與 GDPR 的比較、ISO/IEC 27001 的架構容易寫錯或過時。對策：只教原則層級，不寫條號、罰則金額、施行或修正日期與版本；課文標明「教學用的簡化，不是法律意見」；是否需要具資格的審稿人在 §9.1 第 4 項。
+- **框架名稱**：COBIT、ITIL、ISO/IEC 27001、DeLone 與 McLean、TAM、五力只寫名稱與定位，不寫版本、年份或某一版的細節；不出現廠商、產品、價格、市占（[COURSE_CONTENT_SPECIFICATION](COURSE_CONTENT_SPECIFICATION.md) 與 SA0 §6.2 的示意資料政策）。§10 有一個機械的檢查。
+- **沒有畫圖**：MIS04、MIS08 的成果寫著「畫」，先以表格、泳道欄與排序代替；學習者看不到流程圖。對策：負責人決定（§9.1 第 1 項）；MD2 之後補。
+- **CA9 的格式規則是簡化的**：例如 `email` 只檢查結構。對策：課文說明它們是規則的例子，不是完整的標準。
+- **供應鏈模擬過度簡化**：足量出貨、沒有產能、截成 0 的訂單不補回。對策：課文說明限制；結論（資訊分享降低放大）在這個模型下仍成立，手算例子可驗證。
+- **共用引擎的衝突**：SA-2 之後也會修改 `src/lib/case/`；`CASE_STAGES_BUILT` 是共用清單。對策：單一寫入者、階段名稱分段（§4.5）、每次修改後重跑 SA01–SA05 的驗證並確認結果不變。
+- **以 `information-systems` 當「規劃中島嶼」範例的既有測試**：`tests/world-config.test.ts`、`tests/island-registry.test.ts`、`tests/network-capability.test.ts`、`tests/sa-capability.test.ts` 用它當範例，`tests/kube-capability.test.ts` 斷言 `PREPARED_ISLAND_IDS` 是 `[]`。對策：MIS-0 與 MIS-1 照實改成另一個規劃中的島（例：`ux-research`），一樣嚴格（`world-config.test.ts` 的註解已記錄 CN、SA 兩次同樣的換手）。
+- **MIS11 的驗證缺口**：`tests/curriculum-db.test.ts` 與 `e2e/sql.spec.ts` 只挑 `islandId === 'databases'` 的課，MIS11 的 ER 練習與 SQL 頁面不會被它們測到（`tests/curriculum-sql.test.ts` 依能力挑課，會涵蓋 SQL 部分）。對策：MIS-3 把這兩個檔案改成依能力挑課。
+- **CI 的時間上限**：組合的列舉最多 4096 個子集、模擬最多 26 週 × 4 層，都很便宜；仍在 §10 的測試記錄執行時間。
+
+## 9. 決定
+
+### 9.1 需要產品負責人決定
+
+1. **MIS04、MIS08 是否先不畫流程圖就發布**。建議：同意。先以步驟表（含泳道欄）、排序、週期時間與決策表發布，課文說明流程圖之後補；MD2 建好後以 1.1.0 加上 BPMN 範例與建圖練習。MD2 本身依賴 SA0 §14.1 第 2 項（結構化編輯器）與第 3 項（教學子集與較嚴格的規則）。不同意時，MIS04 之後的 17 堂都要等那兩項決定與 MD2。
+2. **`case-analysis` 能否與 `sql` 同課**（改 `CASE_COMPANIONS` 與 `validateCurriculum` 的規則，影響所有 case-analysis 課能宣告的組合）。建議：現在不需要。MIS11 以 sql ＋ er-diagram 發布，OLTP／OLAP、ETL 等概念放在課文與測驗；同意時 MIS11 以 1.1.0 加上分類與排序練習。
+3. **SA0 §14.1 第 1 項（program-code 與新能力同課）**：MIS 不需要，不論決定為何都不影響 MIS。只需知悉。
+4. **法規內容的範圍與審稿**（MIS15、MIS16）：同意「只教原則層級、不寫條號與金額、標明不是法律意見」，並決定 MIS16 發布前是否需要具資格的人審閱。
+5. **MIS 與機器學習島、SA06 之後的先後**：佇列依規則把 ML 排在能力缺口第一，MIS-0 之後 MIS 會成為「下一批」（§1.4）。先後不在本文件範圍，只需知悉。
+6. （可選）**MIS13 的機率缺口**：維持藍圖不變，課文自足地說明期望值並在正文提到 AIF13；或在藍圖把 AIF13 加為 MIS13 的建議課（改藍圖資料）。建議前者。
+
+### 9.2 本文件已做的工程決定
+
+- 不新增能力；MIS 的 19 堂用 case-analysis，MIS11 用 sql ＋ er-diagram。
+- 新階段 CA7–CA11 都是 §17.3 形狀的加法；舊的資料與答案形狀不變，SA01–SA05 不必修改。
+- 衍生欄是一組固定的二元與列運算，不做運算式語言；衍生欄算出時進位。
+- 只登錄 `kpi-dashboard`；`case-study-board`、`decision-simulation`、`process-model`、`cost-calculator`、`data-explorer` 不登錄（撞名的理由同 SA0 §4.3、KUB0 §2）。
+- 共同責任以分類、不以矩陣表示（矩陣的格子規則會在檢查前洩漏答案）。
+- 組合練習命名為 `portfolio`（`select` 已是查詢）。
+- 期望值、TCO、週期時間、應收帳款餘額用 CA1 既有的查詢表達，不另建功能。
+- 圖由本站自己畫，不加圖表套件；圖的等效文字版就是資料表。
+- 沒有亂數；需求序列、門檻、權重都是課程資料。
+- 練習不保存、不計入進度（同所有練習）。
+
+## 10. 驗證計畫
+
+依 [TESTING_STATUS](../handoff/TESTING_STATUS.md) 區分各層；本文件沒有執行任何測試。
+
+| 層級 | 測試 | 內容 |
+|---|---|---|
+| Vitest（Node） | `tests/case-derive.test.ts`（CA7） | 每種運算的手算值；算出時進位與後續的欄；`change` 的第一列空白；`bin` 剛好等於門檻；`rule` 查不到或矛盾是驗證錯誤；除以 0；群組排名的六種彙總與平手；`totals`；矩陣計數的值清單（A／R 同時算進兩條規則）；練習查詢 `show` 的衍生欄被拒絕 |
+| Vitest（Node） | `tests/case-chart.test.ts`（CA8） | 同一輸入兩次 SVG 逐字相同；刻度；`axisFrom` 與 `visual-ratio`；不能畫沒有顯示的衍生欄；格狀檢視與規則文字版一致 |
+| Vitest（Node） | `tests/case-quality.test.ts`（CA9） | 每種規則成立與不成立；正規化後的重複（全形、大小寫、空白）；閏年與不存在的日期；天數；空白只由 `required` 判斷；`rules` 練習：參考通過、寫法不同但結果相同的組合通過、漏抓與誤抓各指出資料列 |
+| Vitest（Node） | `tests/case-supply.test.ts`（CA10） | §5.4 的手算例子；分享降低放大倍數；截成 0；移動平均的進位；到貨與庫存；以另一份獨立寫法交叉比對多組資料 |
+| Vitest（Node） | `tests/case-portfolio.test.ts`（CA11） | §5.5 的手算例子；多個最佳組合都通過；必選、相依、互斥與預算的訊息；多個現金流量與單獨的 CA3 結果逐一相同；記錄最大列舉的執行時間 |
+| Vitest（Node） | `tests/mis-capability.test.ts` | `MIS_SHAPES` 20 列逐列斷言（活動、能力、階段、† 的 `withOptional`）；未建的階段讓 `misFromBlueprint` 拋出；其他島的課被拒絕、其他建構函式拒絕 MIS 課；預備島嶼與移入 `ISLAND_IDS` 的位置；`kpi-dashboard` 綁 case-analysis；配對規則不變（case-analysis ＋ sql 仍被拒絕）；`validateCurriculum(curriculum)` 是 `[]` |
+| Vitest（Node） | 既有的 `tests/case-analysis.test.ts`、`tests/sa-capability.test.ts`、`tests/devops-capability.test.ts` | 不修改、照樣通過（`sa-capability.test.ts` 中以 `information-systems` 當範例的地方照實改成另一個規劃中的島） |
+| Vitest（Node） | `tests/curriculum-sql.test.ts`、`tests/curriculum-db.test.ts` | 前者已依能力涵蓋 MIS11 的 SQL（範例結果、隱藏資料集上的練習）；後者改成依 er-diagram 能力挑課，涵蓋 MIS11 的星狀綱要 |
+| Vitest（Node） | 每堂已發布的 MIS 課 | 情境與練習通過 `caseContentProblems`；參考答案通過；起始狀態與每個常見錯誤失敗在宣告的規則上；發布閘門 |
+| Vitest（Node） | 內容政策的小檢查 | MIS 課的文字不含四位數年份與版本號樣式（例：「v2」「第 4 版」「:2022」）；廠商與產品名稱由人工審稿 |
+| Vitest（DOM） | `tests/case-board-dom.test.tsx` 擴充 | `rules` 的核取方塊名稱與結果清單；`portfolio` 的合計表隨勾選更新、檢查後的 `role="status"`；探索器的 `Stepper` 焦點與 `aria-live` |
+| E2E（桌機與手機） | `e2e/case-analysis.spec.ts` | 已依「有 `content.cases` 的課」自動涵蓋 MIS：起始狀態不通過、只用鍵盤填入參考答案後通過、375 px 不水平捲動、主控台乾淨；為 `rules`、`portfolio` 補上鍵盤操作的輔助函式；首頁與課綱不載入練習程式的字串檢查加上新的規則名稱 |
+| E2E | `e2e/sql.spec.ts`、`e2e/db-activities.spec.ts` | 改成依能力挑課，涵蓋 MIS11 的 SQL 練習場與 ER 建構 |
+| 建置 | `next build` | 每個既有頁面的初始 JavaScript 與修改前逐檔相同；記錄練習 chunk 與探索器 chunk 的大小（§7 的目標） |
+| 佇列 | `scripts/curriculum-queue.ts --check`、`scripts/course-progress.ts --check` | 每次改 `island-capabilities.json` 或發布後 |
+| 真機 | 手動 | 核取方塊清單、捲動的圖、探索器在實體手機上的操作；模擬手機的 E2E 不能取代 |
+
+撰寫單一課程時的自我檢查沿用既有流程：一個課程檔一個撰寫者，在私人副本以暫時測試（`LESSON=MISxx`）跑上述內容加發布閘門，不提交；整合者重跑全部驗證並逐題校對測驗（[COURSE_CONTENT_SPECIFICATION](COURSE_CONTENT_SPECIFICATION.md) §5）。
+
+## 11. 實作時會改動的既有規則與測試（預告）
+
+- `src/content/curriculum/schema.ts`：預備島嶼與 `MIS` 前綴（MIS-0）；`kpi-dashboard` 活動（MIS-2）；`caseContentProblems` 新的驗證（經 `validateContent`）。配對規則不變（除非 §9.1 第 2 項同意）。
+- `src/content/curriculum/lessons.ts`：`misFromBlueprint`、`MIS_SHAPES`、`MIS_STAGE_FAMILIES`；`CASE_STAGES_BUILT` 逐批加上 CA7–CA11；`SA_STAGE_FAMILIES` 的樣式放寬到兩位數。`units.ts`：`'information-systems'`。
+- `src/lib/case/`：`types.ts`（新形狀、規則 id、上限）、`query.ts`（`ratio`、群組排名、`violations`、`chart`、`finance` 的 `flow`）、`check.ts`（`rules`、`portfolio`、矩陣的值清單）、`validate.ts`；新檔 `derive.ts`、`chart.ts`、`quality.ts`、`supply.ts`、`portfolio.ts`。`finance.ts` 不改算法。
+- `src/components/curriculum/`：`case-lesson.tsx`、`case-tables.tsx`（顯示的衍生欄與算式、格狀決策表）、新檔 `case-chart.tsx`、`supply-explorer.tsx`、`supply-lazy.tsx`；`case-board.tsx` 的兩種新練習。
+- `src/lib/sql/datasets.ts`：`warehouse`、`warehouse-b`（MIS-3）。
+- `src/content/world/activities.ts`：`kpi-dashboard` 的 `PLANNED` 與 `IMPLEMENTED_TEXT`。
+- 測試：§10 的新檔；`tests/kube-capability.test.ts` 的 `PREPARED_ISLAND_IDS` 斷言（MIS-0 改為 `['information-systems']`，MIS-1 改回 `[]`）；以 `information-systems` 當範例的 `world-config`、`island-registry`、`network-capability`、`sa-capability` 改用另一個規劃中的島；`curriculum-db.test.ts`、`e2e/sql.spec.ts`、`e2e/db-activities.spec.ts` 改依能力挑課。
+- 文件：`docs/curriculum/data/island-capabilities.json`、`AUTONOMOUS_CURRICULUM_PROGRESS.md`（重新產生）、[COURSE_CONTENT_SPECIFICATION](COURSE_CONTENT_SPECIFICATION.md) §2 的學科表加一列 MIS、[LESSON_CONTENT_SCHEMA](LESSON_CONTENT_SCHEMA.md) 的新欄位、新的 `docs/curriculum/INFORMATION_SYSTEMS_ISLAND.md`（MIS-1，同 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)）、SA0 §6.6 加一行指向本文件。
+
+## 12. 沒有把握的地方
+
+- 衍生欄「算出時進位」與財務「最後才進位」並存，學習者是否會混淆；寫 MIS07、MIS09 時以課文例子確認，必要時改成一律最後進位（只影響 CA7，資料形狀不變）。
+- CA8 的圖在 360 px 寬時，24 個類別的標籤是否還讀得到；MIS-2 以實際頁面確認，可能把上限降到 12 或改成橫向長條。
+- `kpi-dashboard` 是否值得登錄成自己的活動，或直接用 `case-analysis`；登錄的好處是 `/learn` 的活動清單有對應的文字說明，代價是多一個名稱。
+- MIS11 以 ER 建構表示星狀綱要時，ER 的詞彙（實體、關係、多重性）能否說清楚事實表的粒度與代理鍵；可能需要在課文多一段對照，或之後替 ER 建構加一個「維度模型」的說法。
+- 長鞭效應以全距衡量是否足夠；若審稿認為需要變異數，CA10 可以多一個精確的變異數指標（資料形狀不變）。
+- MIS16 的法規比較在原則層級是否仍有足夠的教學價值；取決於 §9.1 第 4 項。
+
+## 13. MIS-0 實作紀錄
+
+> 2026-12-04。範圍依 MIS-0 的任務說明：§4.4 的登錄，與 `MIS_SHAPES` 中「階段已建、不需要負責人決定」的列。**沒有做**：任何引擎階段（CA7–CA11）、`kpi-dashboard` 活動（CA8 時登錄）、`MIS_SHAPES` 的 MIS04–MIS20、課程內容、`activities.ts`、3D、`mapState`、GLB、旗標與套件。島嶼**沒有**移入 `ISLAND_IDS`，沒有頁面，世界地圖上仍是規劃中。
+
+### 13.1 做了什麼
+
+| 檔案 | 內容 |
+|---|---|
+| `src/content/curriculum/schema.ts` | `PREPARED_ISLAND_IDS = ['information-systems']`、`LessonPrefixWritten` 加 `'MIS'`、`ISLAND_PREFIX['information-systems'] = 'MIS'`；能力、活動（`CASE_ACTIVITIES`、`CAPABILITY_ACTIVITY`）與配對規則都不變 |
+| `src/content/curriculum/units.ts` | `'information-systems': []`（單元隨 MIS-1 的課加入） |
+| `src/content/curriculum/lessons.ts` | `MIS_SHAPES`（MIS01–MIS03）、`misFromBlueprint`、`MIS_STAGE_FAMILIES`；`SA_STAGE_FAMILIES` 的 `/^CA\d$/` 放寬為 `/^CA\d+$/`（CA10、CA11 是兩位數，SA 的列不受影響）；`CASE_STAGES_BUILT` 仍是 CA1–CA3，註解註明 SA 與 MIS 共用 |
+| `docs/curriculum/data/island-capabilities.json` | `information-systems` 改為 `prepared`，capability 寫實際內容，note 寫明 MIS04 起等的東西 |
+| `docs/planning/AUTONOMOUS_CURRICULUM_PROGRESS.md`、`docs/curriculum/COURSE_PRODUCTION_PROGRESS.md` | 以 `scripts/curriculum-queue.ts`、`scripts/course-progress.ts` 重新產生 |
+| 測試 | 新增 `tests/mis-capability.test.ts`；`tests/devops-capability.test.ts`、`tests/kube-capability.test.ts`、`tests/llm-capability.test.ts`、`tests/sa-capability.test.ts` 的 `PREPARED_ISLAND_IDS` 由 `[]` 改為 `['information-systems']`（同樣嚴格） |
+
+### 13.2 `MIS_SHAPES` 與 `misFromBlueprint`
+
+| 課 | 藍圖活動 | 課程活動 | 能力 | 階段 |
+|---|---|---|---|---|
+| MIS01 資訊系統與組織 | case-study-board | `case-analysis` | case-analysis | CA1 |
+| MIS02 資訊系統的類型 | case-study-board | `case-analysis` | case-analysis | CA1 |
+| MIS03 資訊系統策略與競爭優勢 | decision-simulation | `case-analysis` | case-analysis | CA1、CA2 |
+
+- 寫法與 `saFromBlueprint` 相同：`misFromBlueprint('MIS01', 摘要, 分鐘)`。標題、目標、概念、難度、先修與建議課取自 `planning-data.json`；得到 `capabilities: ['case-analysis']`、`activity: 'case-analysis'`、`visualization: 'none'`、`apcs: ['none']`、`status: 'complete'`、`version: '1.0.0'`。
+- 拋出的情況（訊息與 SA 同一套）：不是 MIS 的課（「… is not a management information systems lesson of the blueprint」）；沒有列或藍圖活動不符（「MIS04: no information-systems lesson shape for the blueprint activity process-model」）；活動未登錄（例：之後的 `kpi-dashboard` 列在 CA8 之前）；階段未建（「MIS06: the case-analysis stage CA7 is not built yet (the lesson needs …)」，兩位數的 CA10 與 `model-diagram` 的 MD2 也一樣）；`withOptional` 但這一列沒有可選能力。
+- MIS04、MIS05 沒有列：MIS04 等 §9.1 第 1 項（先不畫流程圖就發布）的決定；MIS05 本身只要 CA1、CA2，但編號即位置，跟著 MIS04 等。MIS06 起另等 CA7–CA11（§6）。之後每一堂是 `MIS_SHAPES` 多一列。
+- 撰寫限制沿用 SA0 §17.7（純數字字串、`cell` 恰好一列、`rank` 不平手、常見錯誤要寫 `rule` 等）。
+
+### 13.3 與設計不同的地方
+
+- **只有三列**（設計 §3.1 是 20 列、§6 的 MIS-1 是 MIS01–MIS05）：依任務說明，只放階段已建而且不需要負責人決定的列。
+- **`MisShape` 沒有 `optionalStages`**（§3.1 的示意）：只有 MIS04、MIS08 的 † 需要，與那兩列一起加，現在加會是沒有測試的程式。
+- **`MIS_STAGE_FAMILIES` 就是 `SA_STAGE_FAMILIES`**（同樣兩族：`CA\d+` 對照 `CASE_STAGES_BUILT`，`MD\d` 的已建清單是空的），不另寫一份。
+- **以 `information-systems` 當「規劃中島嶼」範例的既有測試不必改**（§8、§11 預告要換成另一座島）：預備島嶼在世界地圖上仍是規劃中（`getIsland('information-systems')` 的 `status` 是 `planned`），`validateCurriculum` 也照樣以「is prepared for authoring, not a curriculum island yet」拒絕它的課，所以 `world-config`、`island-registry`、`network-capability`、`sa-capability`、`regional-world`、`world-paths` 的這些地方未修改且通過。MIS-1 把島嶼移入 `ISLAND_IDS` 時才需要換（例：`ui-design`）。
+- **佇列的「下一批」是 MIS01–MIS05**：`scripts/curriculum-queue.ts` 一批取 5 堂、不讀 `MIS_SHAPES`。現在能寫的只有 MIS01–MIS03，`island-capabilities.json` 的 note 寫明；不為此改佇列的規則。
+
+### 13.4 MIS-1 要做的
+
+把 `information-systems` 移入 `ISLAND_IDS`（`systems-analysis` 之後）並寫入 `lessons.ts` 的 `outlines`、加單元；`PREPARED_ISLAND_IDS` 改回 `[]`，上述五個測試跟著改；以 `information-systems` 當規劃中範例的測試改用另一座規劃中的島；`island-capabilities.json` 依 §4.4 改回 `missing` 並寫明缺的階段；新增 `docs/curriculum/INFORMATION_SYSTEMS_ISLAND.md`。
+
+### 13.5 驗證紀錄
+
+2026-12-04，在任務指定的副本上（不是 Git 工作目錄；沒有 Git 操作、沒有新增或升級套件）。沒有 `next build`、E2E 或真機：預備島嶼沒有頁面，使用者看得到的東西都沒有改。
+
+| 檢查 | 結果 |
+|---|---|
+| `tests/mis-capability.test.ts`（新） | 11 項（登錄與前綴、沒有新能力或活動、MIS 課可通過 `validateContent` 與發布閘門但 `validateCurriculum` 只以「預備中」拒絕它；`MIS_SHAPES` 逐列與藍圖的標題、目標、先修；MIS04、MIS05、MIS06、MIS20 沒有列；CA7、兩位數的 CA10、MD2、未登錄的 `kpi-dashboard` 與未知階段各自拋出；其他島的課被拒絕、其他建構函式拒絕 MIS 課；20 堂都是沒有頁面的大綱、島嶼在世界上仍是規劃中、`case-analysis` 仍只有 SA01–SA05、`validateCurriculum(curriculum)` 是 `[]`），另有共用的終端機課預先驗證 69 項 |
+| 完整 Vitest（JDK 在 PATH） | 180 個檔案全部通過：5,557 項通過、9 項跳過（既有的跳過） |
+| 路由快照 | `tests/route-contract.test.ts` 未修改且通過，`tests/__snapshots__/` 的兩個快照檔沒有被改寫（修改時間不變） |
+| `tsc --noEmit` | 通過 |
+| ESLint（整個副本） | 0 個錯誤；12 個警告都在這次沒有改動的檔案（既有），改動與新增的檔案 0 個警告 |
+| `curriculum-queue.ts --check`、`course-progress.ts --check` | 修改前都是最新；`island-capabilities.json` 改為 `prepared` 後重新產生，兩個 `--check` 都通過。佇列的「下一批」由「沒有能力已備妥的島嶼」變成管理資訊系統島 MIS01–MIS05（解鎖其他島 0 堂）；能力缺口第一仍是機器學習島 |

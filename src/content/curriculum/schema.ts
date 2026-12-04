@@ -94,19 +94,23 @@ export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programmi
 // written (saFromBlueprint, SA_SHAPES); the model-diagram capability for SA06 on is not built. SA-1 moves the island to
 // ISLAND_IDS after networks with SA01.
 // SA-1 (2026-12-04): the systems-analysis island joins ISLAND_IDS with SA01–SA05; nothing is prepared.
-export const PREPARED_ISLAND_IDS = [] as const;
+// MIS-0 (2026-12-04): the information-systems island (管理資訊系統島) is prepared for authoring on the existing
+// case-analysis capability (engine stages CA1–CA3, no new stage; docs/curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md).
+// MIS01–MIS03 can be written (misFromBlueprint, MIS_SHAPES); MIS04 on wait for the product owner's decision (§9.1, 1) and
+// for CA7–CA11. MIS-1 moves the island to ISLAND_IDS after systems-analysis with MIS01.
+export const PREPARED_ISLAND_IDS = ['information-systems'] as const;
 export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[number];
 /**
  * F = 基礎程式島, D = 資料結構島, A = 演算法島, then a two-digit position (F01..F20). Phase F.0: the number is two digits in
  * the type too (it was any string, so DB01 or AG01 type-checked as a D or A lesson); IDs of every island, planned ones
  * included, are AnyLessonId in src/content/world/lesson-id.ts and are always parsed with their whole prefix.
  */
-export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA';
+export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA' | 'MIS';
 export type LessonId = `${LessonPrefixWritten}${LessonNumber}`;
 /** 2026-11-20 (course production, batch 1): the programming-languages island (PL) joins with its first written lessons. */
 export const ISLAND_PREFIX: Record<IslandId, LessonPrefixWritten> = { foundations: 'F', structures: 'D', algorithms: 'A', databases: 'DB', 'programming-languages': 'PL', networks: 'CN', 'ai-foundations': 'AIF', 'linux-systems': 'LNX',
   'network-servers': 'SRV', 'large-language-models': 'LLM', 'generative-ai': 'GEN', 'web-foundations': 'WEB', frontend: 'FE', 'responsive-design': 'RWD', 'mobile-apps': 'MOB', 'docker-containers': 'DKR', 'devops-cicd': 'CICD',
-  'kubernetes-reliability': 'KUB', 'systems-analysis': 'SA' };
+  'kubernetes-reliability': 'KUB', 'systems-analysis': 'SA', 'information-systems': 'MIS' };
 
 /**
  * Phase F.1a: a lesson taught in a query language instead of the four programming languages. A SQL lesson has no program

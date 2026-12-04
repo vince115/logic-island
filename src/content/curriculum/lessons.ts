@@ -544,11 +544,15 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA04: caseLesson('requirements-board', 'requirements-board', ['CA1']),
   SA05: caseLesson('requirements-board', 'requirements-board', ['CA1']),
 };
-/** The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a. */
+/** The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a; shared by the SA and MIS islands (CA4–CA6 are SA's names, CA7–CA11 MIS's). */
 export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3'];
-/** The engine stages of each capability a systems-analysis lesson may need, and which of them are built (model-diagram: none yet). */
+/**
+ * The engine stages of each capability a systems-analysis lesson may need, and which of them are built (model-diagram:
+ * none yet). MIS-0: case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which
+ * the pattern accepts; SA's own rows are unchanged.
+ */
 const SA_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability | 'model-diagram'; built: readonly string[] }[] = [
-  { pattern: /^CA\d$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },
+  { pattern: /^CA\d+$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },
   { pattern: /^MD\d$/, capability: 'model-diagram', built: [] },
 ];
 export function saFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
@@ -559,6 +563,42 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
   if (!(LESSON_ACTIVITIES as readonly string[]).includes(s.activity)) throw new Error(`${lessonId}: the ${s.activity} activity is not registered yet`);
   for (const stage of s.stages) {
     const family = SA_STAGE_FAMILIES.find(f => f.pattern.test(stage));
+    if (!family) throw new Error(`${lessonId}: unknown engine stage ${stage}`);
+    if (!family.built.includes(stage)) throw new Error(`${lessonId}: the ${family.capability} stage ${stage} is not built yet (the lesson needs ${s.stages.join(', ')})`);
+  }
+  if (withOptional && !s.optional) throw new Error(`${lessonId} has no optional capability`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
+    status: 'complete', version: '1.0.0', activity: s.activity as LessonActivity,
+    capabilities: withOptional ? [...s.capabilities, ...s.optional!] : [...s.capabilities], blueprintId: lessonId };
+}
+/**
+ * MIS-0 (2026-12-04): a lesson of the information-systems island (管理資訊系統島) written from its blueprint outline
+ * (slug, title, objectives, concepts, difficulty, prerequisites), docs/curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md §3.
+ * The island reuses SA's case-analysis capability (no new capability or activity), and the shape is chosen per lesson as
+ * SA_SHAPES does, because one blueprint activity needs different tools in different lessons (decision-simulation is a
+ * decision table in MIS03, a supply-chain run in MIS10 and expected values in MIS13). MIS01–MIS03 are mapped: built
+ * stages only (CA1–CA3) and no product owner's decision. MIS04 and MIS05 wait for the decision on teaching MIS04's
+ * process models without drawings (§9.1, item 1), MIS06 on for CA7–CA11 as well (kpi-dashboard is registered with CA8):
+ * each is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram (none built), stops the builder.
+ */
+type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
+const misLesson = (blueprint: string, stages: string[]): MisShape => ({ blueprint, activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages });
+export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
+  MIS01: misLesson('case-study-board', ['CA1']),
+  MIS02: misLesson('case-study-board', ['CA1']),
+  MIS03: misLesson('decision-simulation', ['CA1', 'CA2']),
+};
+/** The stage families of an information-systems lesson: the same as SA's (case-analysis CA1–CA11, model-diagram MD2 for the † of MIS04 and MIS08). */
+const MIS_STAGE_FAMILIES = SA_STAGE_FAMILIES;
+export function misFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
+  if (!b || b.islandId !== 'information-systems') throw new Error(`${lessonId} is not a management information systems lesson of the blueprint`);
+  const s = MIS_SHAPES[lessonId];
+  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no information-systems lesson shape for the blueprint activity ${b.activity}`);
+  if (!(LESSON_ACTIVITIES as readonly string[]).includes(s.activity)) throw new Error(`${lessonId}: the ${s.activity} activity is not registered yet`);
+  for (const stage of s.stages) {
+    const family = MIS_STAGE_FAMILIES.find(f => f.pattern.test(stage));
     if (!family) throw new Error(`${lessonId}: unknown engine stage ${stage}`);
     if (!family.built.includes(stage)) throw new Error(`${lessonId}: the ${family.capability} stage ${stage} is not built yet (the lesson needs ${s.stages.join(', ')})`);
   }
