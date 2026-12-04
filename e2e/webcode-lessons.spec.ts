@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
-import { fileKinds, isWebCheck, WEB_FILE_LABELS, WEB_SANDBOX, type WebExercise } from '@/lib/webcode/lesson';
+import { fileKinds, isWebCheck, moduleNames, WEB_FILE_LABELS, WEB_SANDBOX, type WebExercise } from '@/lib/webcode/lesson';
 
 /*
  * WEB-1: the web-code lessons on their pages, desktop and phone. An example's page runs in a sandboxed frame beside the
@@ -116,6 +116,9 @@ for (const lesson of webLessons) {
       await expect(box.getByText(/還沒通過：\d+ 項未通過。/), `${exercise.id} starter`).toBeVisible();
       for (const kind of fileKinds(exercise.starter))
         await box.getByRole('textbox', { name: `${exercise.title}：${WEB_FILE_LABELS[kind]}` }).fill(exercise.solution[kind]!);
+      // W12: a module page's editable modules are editors of their own, named by file.
+      for (const name of moduleNames(exercise.starter))
+        await box.getByRole('textbox', { name: `${exercise.title}：${name}`, exact: true }).fill(exercise.solution.modules![name]);
       await box.getByRole('button', { name: '檢查' }).click();
       await expect(box.getByText('全部通過。'), `${exercise.id} solution`).toBeVisible();
       await expect(box.locator('li[data-ok="false"]'), `${exercise.id} solution`).toHaveCount(0);
@@ -123,6 +126,8 @@ for (const lesson of webLessons) {
       await box.getByRole('button', { name: '重設' }).click();
       for (const kind of fileKinds(exercise.starter))
         await expect(box.getByRole('textbox', { name: `${exercise.title}：${WEB_FILE_LABELS[kind]}` })).toHaveValue(exercise.starter[kind]!);
+      for (const name of moduleNames(exercise.starter))
+        await expect(box.getByRole('textbox', { name: `${exercise.title}：${name}`, exact: true })).toHaveValue(exercise.starter.modules![name]);
     }
     expect(await noOverflow(page), '沒有水平溢出').toBeLessThanOrEqual(0);
   });

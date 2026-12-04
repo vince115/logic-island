@@ -17,6 +17,10 @@
 | FE01 | 為什麼需要框架與元件<br>`why-frameworks-and-components` | 入門 | 45 分 | WEB09 | 5 段、5 個範例（移除之後數字對不上的命令式購物車、一個 state 一個 render 的宣告式購物車、整塊重畫弄丟焦點與沒存起來的文字、以回呼回報事件並用 textContent 防止注入的書評元件、判斷五個頁面需不需要框架的規則表）、4 個練習（讓購物車的每個數字對得上、把篩選頁面改寫成 render(state)、抽出 BookRow 元件用在兩份清單、把規則表寫成函式並說出理由）、8 題 | **完整 v1.0.0** |
 | FE02 | TypeScript 基礎型別<br>`typescript-basic-types` | 入門 | 55 分 | WEB08 | 6 段、6 個範例（同一個錯誤編譯器先說了、型別註記、型別推論、一次三個錯誤、找不到的書與 unknown、型別乾淨結果卻是 NaN）、4 個練習（加上型別抓出運費的錯、修好三種不同的型別錯誤、處理找不到書的 undefined、把 any 換成真正的型別）、8 題 | **完整 v1.0.0** |
 | FE03 | TypeScript 介面、聯集與泛型<br>`typescript-interfaces-unions-generics` | 中級 | 60 分 | FE02 | 5 段、5 個範例（替書的資料取名字、聯集與四種窄化、一袋可選屬性與判別聯集、泛型函式與約束、從 API 回應的型別到畫面）、4 個練習（用介面描述書的資料、把訂單查詢改成判別聯集、以 never 窮舉檢查補上新的狀態、泛型的 findById）、8 題 | **完整 v1.0.0** |
+| FE04 | 模組與建置工具<br>`modules-and-build-tools` | 中級 | 55 分 | FE02 | 6 段、6 個範例（把購物車拆成模組、匯入沒有匯出的名稱、預設／改名／`import * as`、模組只執行一次、版本號當文字比與一段一段比、內容雜湊讓只改過的檔案換名字）、4 個練習（把購物車拆成 cart.ts、修好三個匯入匯出的錯誤、`allowedBy` 判斷 `^`／`~` 範圍、`buildOrder` 算出打包順序與沒用到的模組）、8 題 | **完整 v1.0.0** |
+| FE05 | React 元件與 JSX<br>`react-components-and-jsx` | 入門 | 55 分 | FE01 | 6 段、6 個範例（createRoot 與第一個元件、JSX 的規則與文字跳脫、三個 JSX 錯誤、有型別 props 的書評元件、索引 key 與 id key 在重排時的差別、四種條件渲染與 `0 &&`）、4 個練習（把設計稿的 HTML 改成資料驅動的 BookCard、有穩定 key 與空清單訊息的清單、不漏出 0 的徽章、有型別的 BookList 與本數標題）、8 題 | **完整 v1.0.0** |
+| FE06 | Props 與 State<br>`props-and-state` | 中級 | 60 分 | FE05 | 5 段、5 個範例（有型別、預設值與 children 的 props、普通變數與 useState 及 state 的快照、兩次更新的值與更新函式、修改物件與展開新物件、提升到 App 的篩選狀態）、4 個練習（有型別與預設值的 Rating、有上下限的本數與更新函式、不可變的購物車更新、把購物車狀態提升到 App）、8 題 | **完整 v1.0.0** |
+| FE07 | 事件、表單與受控元件<br>`events-forms-and-controlled-components` | 中級 | 60 分 | FE06 | 5 段、5 個範例（交出函式與 `onClick={f()}`、事件型別與 preventDefault、五種受控欄位、送出時驗證與焦點、對模擬伺服器的送出流程）、4 個練習（受控的搜尋欄位、數字／下拉選單／核取方塊的訂單列、驗證與 aria 屬性的結帳表單、不重複送出並顯示伺服器錯誤的書評送出）、8 題 | **完整 v1.0.0** |
 
 ## 單元
 
@@ -24,6 +28,8 @@
 |---|---|
 | 為什麼需要框架與元件 | FE01 |
 | TypeScript | FE02–FE03 |
+| 模組與建置工具 | FE04 |
+| React 元件、狀態與表單 | FE05–FE07 |
 
 ## 預覽、檢查與真實專案的差異（課文已說明或避開）
 
@@ -36,6 +42,8 @@
 
 ## 批次
 
-FE-0＋FE-1（2026-11-23）帶入引擎階段 W11（TypeScript 頁面、`types` 檢查、Worker 裡的編譯器與診斷面板、TypeScript 語法上色），發布 FE01–FE03，前端開發島從規劃中變成部分開放。接下來依 [FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md) 的階段：FE-2（W12：React 執行環境、TSX、模組；FE04–FE07）、FE-3（W13：測試執行器；FE08、FE09、FE12、FE13）、FE-4（W14：以明說的模型教 Next.js；FE10、FE11、FE14、FE15）。
+FE-0＋FE-1（2026-11-23）帶入引擎階段 W11（TypeScript 頁面、`types` 檢查、Worker 裡的編譯器與診斷面板、TypeScript 語法上色），發布 FE01–FE03，前端開發島從規劃中變成部分開放。
+
+FE-2（2026-12-04）帶入引擎階段 W12（ES 模組、TSX 與 React：頁面的 `modules` 檔案與 HTML 的進入點、框架裡的模組登錄表、所有模組一起型別檢查、只在需要時載入的 React production 版），發布 FE04–FE07。這幾課的頁面是模組頁面；預覽用 React 的 production 版，所以 key 之類的開發版警告不會出現，課程以畫面的行為檢查。接下來依 [FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md) 的階段：FE-3（W13：測試執行器；FE08、FE09、FE12、FE13）、FE-4（W14：以明說的模型教 Next.js；FE10、FE11、FE14、FE15）。
 
 課程狀態與 3D 地景分離：前端開發島的 `mapState` 仍是 `'planned'`。

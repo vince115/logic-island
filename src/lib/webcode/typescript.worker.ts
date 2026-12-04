@@ -1,5 +1,6 @@
 import { checkTypeScript } from './typescript-check';
-import type { TsEnvironment } from './typescript';
+import type { TsEnvironment, TsModuleEnvironment } from './typescript';
+import type { checkModules as CheckModules } from './typescript-modules-check';
 import license from '../../../node_modules/typescript/LICENSE.txt?raw';
 import notices from '../../../node_modules/typescript/ThirdPartyNoticeText.txt?raw';
 
@@ -11,8 +12,13 @@ import notices from '../../../node_modules/typescript/ThirdPartyNoticeText.txt?r
  * Messages: it says `{ ready: true }` once the compiler is loaded or `{ initError }` when it cannot be; a question
  * `{ id, source, probes }` is answered with `{ id, outcome }` (diagnostics of a full type check, the probes', and the
  * transpiled JavaScript) or `{ id, error }`.
+ *
+ * W12 (FE-2): a question `{ id, modules, probes }` is a module page (module name → text). The module checker
+ * (typescript-modules-check.ts) and the DOM libraries and React's declarations it needs are modules of their own,
+ * imported the first time a module page is asked about (a script.ts page never loads them); it is answered with
+ * `{ id, outcome }` (checkModules) or, when they cannot be loaded, `{ id, error, unavailable: true }`.
  */
-interface WorkerScope { postMessage(message: unknown): void; onmessage: ((event: MessageEvent) => void) | null; TYPESCRIPT_LICENSE?: string }
+interface WorkerScope { postMessage(message: unknown): void; onmessage: ((event: MessageEvent) => void) | null; TYPESCRIPT_LICENSE?: string; DECLARATIONS_LICENSE?: string }
 const scope = self as unknown as WorkerScope;
 // The compiler is Microsoft's TypeScript (Apache-2.0): its license and third-party notices travel with the copy this
 // site serves (the minifier drops the compiler file's own banner), as the worker's TYPESCRIPT_LICENSE.
@@ -28,10 +34,34 @@ const loaded: Promise<{ ts: unknown; env: TsEnvironment }> = Promise.all([import
 });
 loaded.then(() => scope.postMessage({ ready: true }), (x: unknown) => scope.postMessage({ initError: String((x as Error)?.message ?? x) }));
 
+// W12: the module checker and the module pages' environment (the ES2020 one with the declarations), loaded on the first question.
+let moduleEnvironment: Promise<{ check: typeof CheckModules; env: TsModuleEnvironment }> | null = null;
+function forModules(env: TsEnvironment): Promise<{ check: typeof CheckModules; env: TsModuleEnvironment }> {
+  if (!moduleEnvironment) {
+    moduleEnvironment = Promise.all([import('./typescript-modules-libs'), import('./typescript-modules-check')]).then(([m, checker]) => {
+      const texts = [...Object.values(m.TS_DOM_LIBS), ...Object.values(m.TS_PACKAGES)];
+      if (!m.TS_DOM_LIBS['lib.dom.d.ts']?.includes('interface HTMLElement') || !m.TS_PACKAGES['/node_modules/@types/react/index.d.ts']?.includes('function useState') || texts.some(t => typeof t !== 'string' || t.length === 0)) throw new Error('module declarations missing');
+      scope.DECLARATIONS_LICENSE = m.TS_PACKAGE_LICENSES;
+      return { check: checker.checkModules, env: { libs: env.libs, dom: m.TS_DOM_LIBS, packages: m.TS_PACKAGES } };
+    });
+    // A failed load is not kept: the client ends this worker, and the next question starts another.
+    moduleEnvironment.catch(() => { moduleEnvironment = null; });
+  }
+  return moduleEnvironment;
+}
+
 scope.onmessage = event => {
-  const data = (event.data ?? {}) as { id?: number; source?: unknown; probes?: unknown };
+  const data = (event.data ?? {}) as { id?: number; source?: unknown; modules?: unknown; probes?: unknown };
+  const probes = Array.isArray(data.probes) ? data.probes.map(String) : [];
+  if (data.modules && typeof data.modules === 'object') {
+    const modules = Object.fromEntries(Object.entries(data.modules as Record<string, unknown>).map(([name, text]) => [name, String(text ?? '')]));
+    loaded.then(({ ts, env }) => forModules(env).then(
+      loadedModules => scope.postMessage({ id: data.id, outcome: loadedModules.check(ts, loadedModules.env, modules, probes) }),
+      (x: unknown) => scope.postMessage({ id: data.id, error: String((x as Error)?.message ?? x), unavailable: true }),
+    )).catch((x: unknown) => scope.postMessage({ id: data.id, error: String((x as Error)?.message ?? x) }));
+    return;
+  }
   loaded.then(({ ts, env }) => {
-    const probes = Array.isArray(data.probes) ? data.probes.map(String) : [];
     scope.postMessage({ id: data.id, outcome: checkTypeScript(ts, env, String(data.source ?? ''), probes) });
   }).catch((x: unknown) => scope.postMessage({ id: data.id, error: String((x as Error)?.message ?? x) }));
 };

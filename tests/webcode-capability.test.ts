@@ -86,6 +86,51 @@ describe('the web-code capability', () => {
   });
 });
 
+describe('pages with modules, TSX and React (FE-2: W12)', () => {
+  const html = '<div id="root"></div>\n<script type="module" src="main.tsx"></script>';
+  const main = "import { createRoot } from 'react-dom/client';\nimport App from './App';\n\ncreateRoot(document.getElementById('root')!).render(<App />);";
+  const withModules = (): LessonContent => {
+    const c = content();
+    const counter = c.webCode!.examples[2];
+    c.webCode!.examples[2] = { ...counter, files: { html, modules: { 'App.tsx': "import { useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}", 'main.tsx': main } },
+      observe: [{ check: 'text', selector: 'button', text: '0', label: '一開始是 0' }, { check: 'types', clean: true, label: '沒有型別錯誤' }] };
+    c.webCode!.exercises.push({ id: 'react-counter', title: '計數器元件', statement: '讓按鈕記住按了幾次。', hints: ['用 useState。'], explanation: '狀態改變時 React 重新呼叫元件。',
+      fixed: { html, modules: { 'main.tsx': main } }, starter: { modules: { 'App.tsx': 'export default function App() {\n  return <button>0</button>;\n}' } },
+      solution: { modules: { 'App.tsx': "import { useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}" } },
+      steps: [{ do: 'click', selector: 'button' }, { check: 'text', selector: 'button', text: '1', label: '按一次之後是 1' }, { check: 'types', clean: true, label: '沒有型別錯誤' }],
+      mistakes: [{ files: { modules: { 'App.tsx': 'export default function App() {\n  let n = 0;\n  return <button onClick={() => { n++; }}>{n}</button>;\n}' } }, why: '一般變數不是狀態。' }] });
+    return c;
+  };
+  it('a web lesson whose pages have modules validates and passes the publish gate', () => {
+    expect(validateContent(meta, withModules(), curriculum.visualizations)).toEqual([]);
+    expect(publishProblems(meta, withModules())).toEqual([]);
+  });
+  it('reports a module page\'s problems with the lesson id', () => {
+    const bad = withModules();
+    bad.webCode!.examples[2].files = { html: '<div></div>', js: 'x', modules: { 'App.tsx': '', 'main file.tsx': '' } };
+    bad.webCode!.exercises.at(-1)!.starter = { modules: { 'App.tsx': 'x', 'main.tsx': 'y' } };
+    const problems = validateContent(meta, bad, curriculum.visualizations);
+    expect(problems).toEqual(expect.arrayContaining([
+      'WEB02: example counter has a module named main file.tsx (a name like App.tsx: a letter, then letters, digits, _ or -, and .ts, .tsx, .js or .jsx)',
+      'WEB02: example counter has modules and a script (script.js or script.ts): a page has one or the other',
+      'WEB02: example counter: the HTML loads none of its modules (it needs <script type="module" src="main.tsx"></script> naming one)',
+      'WEB02: exercise react-counter: a module is either fixed or edited, not both (main.tsx)',
+    ]));
+  });
+  it('leaves every lesson written before W12 as it was: no page of theirs has modules, and the TypeScript lessons keep their script.ts', () => {
+    // FE-2: the frontend island's lessons from FE04 on are taught on module pages; every lesson before them has none.
+    const onModules = (id: string) => /^FE\d+$/.test(id) && Number(id.slice(2)) >= 4;
+    for (const l of lessons) {
+      const web = curriculum.contents[l.lessonId]?.webCode;
+      if (!web) continue;
+      const parts = [...web.examples.map(e => e.files), ...web.exercises.flatMap(x => [x.fixed ?? {}, x.starter, x.solution, ...x.mistakes.map(m => m.files), ...(x.variants ?? []).map(v => v.fixed ?? {})])];
+      if (onModules(l.lessonId)) expect(web.examples.every(e => e.files.modules !== undefined), l.lessonId).toBe(true);
+      else expect(parts.filter(p => p.modules !== undefined), l.lessonId).toEqual([]);
+    }
+    for (const id of ['FE02', 'FE03'] as const) expect(curriculum.contents[id]!.webCode!.examples.some(e => e.files.ts !== undefined), id).toBe(true);
+  });
+});
+
 describe('isolation from the other capabilities', () => {
   it('ties web-code content to the web-code capability, both ways', () => {
     const db16 = lessons.find(l => l.lessonId === 'DB16')!;

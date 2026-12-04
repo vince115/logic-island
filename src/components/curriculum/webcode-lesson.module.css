@@ -133,6 +133,7 @@
 /* FE-0 (W11): what the TypeScript compiler said about script.ts: its own messages, one per line, on the page's surface. */
 .diagnostics { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .diagnostics p { margin: 0; }
-.diagnostics ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.diagnostics li { color: var(--cur-bad); }
+/* One column as wide as the panel: a long compiler message (React's type names have no break) wraps instead of widening the page. */
+.diagnostics ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.diagnostics li { color: var(--cur-bad); min-width: 0; }
 .diagnostics code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }

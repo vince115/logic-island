@@ -804,6 +804,19 @@
       "commit": "TBD",
       "tests": "驗證器、發布閘門、TypeScript、ESLint、Vitest 175 檔 5195 passed／9 skipped（併入 main 7b068e4 之後；含編譯器的型別與語法錯誤、strict、interface／聯集／判別聯集／泛型、ES2020 標準函式庫、Worker 模組的就緒與回答協定與授權、匯入邊界；三堂課的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關 549 passed／4 failed／301 skipped（兩個失敗為 main 既有回歸 #36，另兩個是負載敏感的 D.3-5b，單獨重跑通過；新增：沒有 TypeScript 的頁面不載入編譯器與 Worker、FE02 的同源 Worker 與授權、診斷與語法錯誤、封鎖編譯器後的失敗與復原、Worker 被終止後重新啟動、嚴格 CSP 無違規、沒有第三方請求）、各頁初始 JavaScript 與 main 比較、測驗 24 題逐題複核、洩漏掃描（含 .next/static 與歷史）",
       "notes": "FE-0＋FE-1：前端開發島開放（第四座以 web-code 撰寫的島）：為什麼需要框架與元件（命令式與宣告式的購物車、render(state)、整塊重畫的代價、以回呼回報事件並以 textContent 防止注入的元件函式、何時值得用框架的規則表）、TypeScript 基礎型別（型別註記與推論、讀懂 TS2322／TS2345／TS2554／TS7006 等診斷、strict 模式下的 undefined 與 unknown、型別在執行時被拿掉）、TypeScript 介面、聯集與泛型（interface 與 type、結構型別與多餘屬性檢查、窄化、判別聯集與 never 窮舉檢查、帶約束的泛型與 RequestState<T>）。引擎階段 W11：script.ts 由專案安裝的 TypeScript 編譯器以 strict 檢查並轉譯，types 檢查（clean／error／accepts／rejects），Worker 裡只在需要時載入的編譯器（bundler 產生的同源 Worker chunk，dynamic import lockfile 鎖定的 typescript）、診斷面板、TypeScript 語法上色；mapState 維持 planned"
+    },
+    {
+      "id": 58,
+      "date": "2026-12-04",
+      "lessons": [
+        "FE04",
+        "FE05",
+        "FE06",
+        "FE07"
+      ],
+      "commit": "TBD",
+      "tests": "驗證器、發布閘門、TypeScript、ESLint、Vitest 175 檔 5243 passed／9 skipped（含 W12：模組檢查器、Worker 的模組問題與延遲載入的宣告、框架裡的模組登錄表與 React 的計數、14 個 Chromium 案例各跑三次以上；四堂課的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關：網頁課 122 passed（修正後：練習迴圈填入模組編輯器、診斷面板讓 React 的長型別名稱換行），全套其餘 551 passed／2 failed（main 既有回歸 #36）／301 skipped、沒有模組的頁面初始 JavaScript 只多 +1.8 KB（brotli +0.6 KB）且文件逐位元相同、測驗 32 題逐題複核、洩漏掃描（含 .next/static 與歷史）",
+      "notes": "FE-2：模組與建置工具（ES 模組的匯出與匯入、模組只執行一次、package.json、語意化版本與鎖定檔、打包的相依圖、搖樹、內容雜湊與建置流程；allowedBy 與 buildOrder 兩個可檢查的練習）、React 元件與 JSX（createRoot、JSX 規則與跳脫、有型別的 props、穩定的 key、條件渲染與 0 && 的陷阱）、Props 與 State（props 的型別與預設值、useState 的快照與更新函式、不可變更新、單向資料流與狀態提升）、事件／表單與受控元件（事件型別、五種受控欄位、送出前驗證與 aria-invalid／aria-describedby 與焦點、停用按鈕與不重複送出、伺服器錯誤）。引擎階段 W12：頁面的 modules 與 HTML 的進入點、所有模組一起型別檢查（strict、ES2020＋DOM、react-jsx、React 與 react-dom 的宣告）、框架裡的 CommonJS 模組登錄表、只在需要時載入的 React production 版與模組宣告、檢查前等 React 做完排定的工作；沒有模組的頁面文件逐位元相同；mapState 維持 planned"
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { HARNESS_LIVE, HARNESS_NONCE, HARNESS_SCRIPT_AT, HARNESS_SCRIPT_LINES, HARNESS_SETUP, HARNESS_SOURCE } from './harness';
 import { guardInlineScripts, guardLoops } from './loop-guard';
-import { diagnosticLine, type TsDiagnostic, type TsOutcome } from './typescript';
+import { moduleEntries } from './module-entries';
+import { diagnosticLine, type TsDiagnostic, type TsModuleOutput, type TsModulesOutcome, type TsOutcome } from './typescript';
 
 /*
  * WEB-0 (2026-11-22): the web-code lesson capability (docs/curriculum/WEB0_WEB_CODE_CAPABILITY.md). A lesson's examples
@@ -26,8 +27,18 @@ export const WEB_FILE_NAMES: Record<WebFileKind, string> = { html: 'index.html',
  * W11 (FE-0): `ts` is the page's script written in TypeScript, script.ts, instead of script.js. It is checked by the
  * TypeScript compiler and transpiled before the page is built (withTypeScript below): the frame only ever sees JavaScript.
  */
-export interface WebFiles { html: string; css?: string; js?: string; ts?: string; sw?: string }
+/**
+ * W12 (FE-2): `modules` are the page's module files by name (flat, no folders: main.tsx, App.tsx, cart.ts …), instead
+ * of a script.js or script.ts. The HTML names its entry as a Vite project's index.html does,
+ * `<script type="module" src="main.tsx"></script>`; the modules import each other (`./cart`, `./cart.ts`) and React,
+ * and are checked and transpiled together before the page is built: by the module support (WebModuleSupport,
+ * modules-frame.ts), which a page without modules never loads.
+ */
+export interface WebFiles { html: string; css?: string; js?: string; ts?: string; sw?: string; modules?: Record<string, string> }
 export type WebFilesPart = Partial<WebFiles>;
+/** W12: a module's name: a letter, then letters, digits, `_` or `-`, and the extension .ts, .tsx, .js or .jsx. */
+export const WEB_MODULE_NAME = /^[A-Za-z][\w-]*\.(ts|tsx|js|jsx)$/;
+
 
 /**
  * W3: one fixed answer of the page's pretend server. The frame has no network; `fetch` in the page is answered from the
@@ -119,8 +130,10 @@ export type WebCheck = { label: string } & (
    * W11: what the TypeScript compiler says, answered outside the frame. `clean`: script.ts has no diagnostic. `error`:
    * it has one with this code (on this line). `accepts`: this code, written after the file, has no diagnostic.
    * `rejects`: it has one (with this code). Exactly one of the four.
+   * W12: on a module page, `clean` is about every module, `error` may name the module it is in (`file: 'App.tsx'`), and
+   * the code of `accepts`/`rejects` is a module of its own beside the page's, so it may import from them.
    */
-  | { check: 'types'; clean?: true; error?: number; line?: number; accepts?: string; rejects?: string; code?: number }
+  | { check: 'types'; clean?: true; error?: number; line?: number; file?: string; accepts?: string; rejects?: string; code?: number }
   /** A localStorage (or sessionStorage) item (W4): present, equal to `value`, or absent. */
   | { check: 'storage'; key: string; value?: string; area?: 'local' | 'session'; match?: 'absent' }
   /** A cookie the page can read (W4): present, equal to `value`, or absent. */
@@ -178,7 +191,7 @@ export interface WebExercise {
 
 export interface WebLessonContent { examples: WebExample[]; exercises: WebExercise[] }
 
-export const WEB_LIMITS = { file: 20_000, steps: 60, waitStep: 10_000, waitTotal: 60_000, timeoutMs: 6000, minHeight: 80, maxHeight: 640 } as const;
+export const WEB_LIMITS = { file: 20_000, steps: 60, waitStep: 10_000, waitTotal: 60_000, timeoutMs: 6000, minHeight: 80, maxHeight: 640, modules: 8 } as const;
 
 // ---- the frame's document ---------------------------------------------------------------------------------------
 /** What the sandboxed frame may do: run scripts and submit forms (to be recorded); no same-origin access, no popups, no top navigation. */
@@ -198,9 +211,12 @@ const SCRIPT = /<script\b[^>]*\bsrc\s*=\s*(["'])(?:\.\/)?script\.js\1[^>]*>\s*<\
  * head or body tag) is wrapped in a document with a doctype; a whole document is kept as written, doctype or not (the
  * frame cannot show quirks mode: the HTML standard puts every srcdoc document in standards mode).
  * The frame starts each line of the script file one line down (the opening tag's line), which only shifts line numbers.
+ *
+ * W12 (FE-2): a page with modules comes with its build (WebModuleSupport.prepare): its frame part boots the entry where
+ * the HTML loads it, gives the registry's scripts for the end of the body and puts the module part into the harness.
  */
-export function webDocument(files: WebFiles, nonce: string, live = false, setup: WebSetup = {}): string {
-  const harness = HARNESS_SOURCE.replace(HARNESS_NONCE, nonce.replace(/[^\w-]/g, '')).replace(HARNESS_LIVE, live ? 'true' : 'false');
+export function webDocument(files: WebFiles, nonce: string, live = false, setup: WebSetup = {}, build?: WebBuild): string {
+  let harness = HARNESS_SOURCE.replace(HARNESS_NONCE, nonce.replace(/[^\w-]/g, '')).replace(HARNESS_LIVE, live ? 'true' : 'false');
   const style = files.css === undefined ? '' : `<style data-file="style.css">\n${files.css.replace(/<\/style/gi, '<\\/style')}\n</style>`;
   // Loops are guarded (./loop-guard.ts) in the script file and in the page's inline scripts, so an endless one stops with an error.
   const guarded = files.js === undefined ? '' : guardLoops(files.js).replace(/<\/script/gi, '<\\/script');
@@ -220,6 +236,7 @@ export function webDocument(files: WebFiles, nonce: string, live = false, setup:
     scripted = !deferred;
   }
   if (scripted) last = '';
+  if (build) [html, last, harness] = build.frame(html, harness);
   // W10: sw.js is not part of the document. The policy allows no eval, so its text travels as the body of a function
   // that the harness runs as the pretend service worker (and the older version a setup names, likewise); each in a script
   // of its own, so a mistake in one file is that file's error. They add no line: the page's own lines keep their numbers.
@@ -248,13 +265,21 @@ export function webDocument(files: WebFiles, nonce: string, live = false, setup:
   return doc.replace(HARNESS_SCRIPT_AT, String(scriptAt)).replace(HARNESS_SCRIPT_LINES, String(guarded.split('\n').length)).replace(HARNESS_SETUP, () => json);
 }
 
-/** The page an exercise shows: its fixed files with the edited ones on top. */
+/** The page an exercise shows: its fixed files with the edited ones on top. W12: modules merge one by one. */
 export function mergeFiles(fixed: WebFilesPart | undefined, edited: WebFilesPart): WebFiles {
   const merged = { ...fixed, ...edited };
-  return { html: merged.html ?? '', ...(merged.css !== undefined ? { css: merged.css } : {}), ...(merged.js !== undefined ? { js: merged.js } : {}), ...(merged.ts !== undefined ? { ts: merged.ts } : {}), ...(merged.sw !== undefined ? { sw: merged.sw } : {}) };
+  return { html: merged.html ?? '', ...(merged.css !== undefined ? { css: merged.css } : {}), ...(merged.js !== undefined ? { js: merged.js } : {}), ...(merged.ts !== undefined ? { ts: merged.ts } : {}), ...(merged.sw !== undefined ? { sw: merged.sw } : {}),
+    ...(merged.modules && { modules: { ...fixed?.modules, ...edited.modules } }) };
 }
 /** The files of a page that exist, in display order. */
 export const fileKinds = (files: WebFilesPart): WebFileKind[] => WEB_FILE_KINDS.filter(k => files[k] !== undefined);
+/** W12: the module files of a page (or of an exercise's part), in the order the lesson gives them. */
+export const moduleNames = (files: WebFilesPart): string[] => Object.keys(files.modules ?? {});
+/**
+ * W12: every file a part has, by name: its kinds (html, css …) in display order, then its modules. What an exercise's
+ * starter, solution and mistakes must agree on, and what an editor is shown for.
+ */
+export const editableFiles = (files: WebFilesPart): string[] => [...fileKinds(files), ...moduleNames(files)];
 
 // ---- what the frame reports ------------------------------------------------------------------------------------
 export interface WebRawResult { ok: boolean; actual?: string; missing?: boolean; absent?: boolean; from?: boolean; sent?: boolean; error?: string; detail?: string }
@@ -281,7 +306,7 @@ export interface WebWorkerState { active: string; waiting: boolean; installing: 
 /** A page loaded and its steps run: one raw result per step (actions included), and the page's final report. */
 export interface WebRun extends WebReport { results: WebRawResult[] }
 /** Loads a page at a viewport, runs the steps and resolves with what the frame reports (rejects on a timeout). */
-export type WebRunner = (page: { files: WebFiles; steps: WebStep[]; viewport: WebViewport; setup?: WebSetup }) => Promise<WebRun>;
+export type WebRunner = (page: { files: WebFiles; steps: WebStep[]; viewport: WebViewport; setup?: WebSetup; build?: WebBuild }) => Promise<WebRun>;
 
 /** The page's outline as indented text: `tag#id.class [attr="value"]  "text"`. */
 export function treeLines(tree: WebTreeRow[]): string[] {
@@ -349,8 +374,12 @@ function failure(step: WebCheck, raw: WebRawResult): string {
     case 'doctype': return raw.actual ? '頁面沒有以標準模式顯示。' : '頁面沒有 <!DOCTYPE html>。';
   }
 }
-/** W11: why a types check failed. The compiler's own messages are shown as they are (the lesson teaches reading them). */
+/**
+ * W11: why a types check failed. The compiler's own messages are shown as they are (the lesson teaches reading them).
+ * W12: a module page's result carries its own words (modules-frame.ts).
+ */
 function typesFailure(step: Extract<WebCheck, { check: 'types' }>, raw: WebRawResult): string {
+  if (raw.detail) return raw.detail;
   if (step.clean) return `編譯器在 script.ts 找到型別錯誤：${raw.actual}`;
   if (step.error !== undefined) return raw.actual ? `script.ts 目前的診斷：${raw.actual}` : 'script.ts 目前沒有任何型別錯誤。';
   if (step.accepts !== undefined) return `編譯器不接受這個用法：${raw.actual}`;
@@ -395,7 +424,7 @@ export async function checkWebExercise(exercise: WebExercise, edited: WebFilesPa
   const hidden: WebVerdict['hidden'] = [];
   for (const variant of exercise.variants ?? []) {
     try {
-      const r = await run({ files: mergeFiles({ ...exercise.fixed, ...variant.fixed }, edited), steps: variant.steps, viewport, setup: variant.setup ?? exercise.setup });
+      const r = await run({ files: mergeFiles(mergeFiles(exercise.fixed, variant.fixed ?? {}), edited), steps: variant.steps, viewport, setup: variant.setup ?? exercise.setup });
       hidden.push({ title: variant.title, ok: judge(variant.steps, r.results).every(c => c.ok) });
     } catch { hidden.push({ title: variant.title, ok: false }); }
   }
@@ -416,6 +445,32 @@ export function tsFailureMessage(x: unknown): string | undefined {
 
 /** W11: checks a script.ts and gives its JavaScript; each probe is checked as code written after the file. */
 export type TsCompiler = (source: string, probes: string[]) => Promise<TsOutcome>;
+/** W12: checks a page's modules together and gives each one's JavaScript; each probe is a module of its own beside them. */
+export type TsModuleCompiler = (modules: Record<string, string>, probes: string[]) => Promise<TsModulesOutcome>;
+/** W12: React's files for the frame, by module name; rejects with TS_UNAVAILABLE when they cannot be loaded. */
+export type WebRuntimeLoader = () => Promise<Record<string, string>>;
+/**
+ * W12: a module page's part of its document: from the page's HTML (loops guarded, style sheet in place) and the frame's
+ * harness, the HTML with its entry booted, the registry's scripts for the end of the body, and the harness with its
+ * module part (modules-frame.ts).
+ */
+export type WebModuleFrame = (html: string, harness: string) => [html: string, registry: string, harness: string];
+/**
+ * W12: what a module page needs in the frame besides its files: each module as the JavaScript the compiler made, with
+ * its line map, React's files when the modules use React, and the frame part that puts them in the document.
+ */
+export interface WebBuild { modules: Record<string, TsModuleOutput>; runtime?: Record<string, string>; frame: WebModuleFrame }
+/**
+ * W12: everything a page with modules needs beyond every other page, loaded the first time a page has modules
+ * (modules-frame.ts): `prepare` checks the modules and builds the page's frame part (the lesson page's preview), `run`
+ * runs a module page through a runner and answers its types checks (Check, the tests, the publish gate's browser).
+ */
+export interface WebModuleSupport {
+  prepare(modules: Record<string, string>, probes: string[]): Promise<{ diagnostics: TsDiagnostic[]; probes: TsDiagnostic[][]; build: WebBuild }>;
+  run(page: Parameters<WebRunner>[0], run: WebRunner): Promise<WebRun>;
+}
+/** W12: the module support, loaded when first needed; rejects with TS_UNAVAILABLE when it cannot be. */
+export type WebModulesLoader = () => Promise<WebModuleSupport>;
 const firstFew = (list: TsDiagnostic[]) => list.slice(0, 3).map(diagnosticLine).join('；') + (list.length > 3 ? `；還有 ${list.length - 3} 個` : '');
 /** The raw result of a types check, from what the compiler said (`probe`: the diagnostics of this check's own code). */
 function typesResult(step: Extract<WebCheck, { check: 'types' }>, outcome: TsOutcome, probe: TsDiagnostic[] | undefined): WebRawResult {
@@ -428,10 +483,11 @@ function typesResult(step: Extract<WebCheck, { check: 'types' }>, outcome: TsOut
 /**
  * W11: a runner for pages that may have a script.ts. The file is checked and transpiled first; the frame runs the page
  * with the resulting JavaScript, and every types check is answered from what the compiler said. A page without
- * script.ts goes to the frame as it is.
+ * script.ts goes to the frame as it is. W12: a page with modules goes to the module support (`modules`).
  */
-export function withTypeScript(run: WebRunner, compile: TsCompiler): WebRunner {
+export function withTypeScript(run: WebRunner, compile: TsCompiler, modules?: WebModulesLoader): WebRunner {
   return async page => {
+    if (page.files.modules !== undefined) { if (!modules) throw new Error(TS_UNAVAILABLE); return (await modules()).run(page, run); }
     const { ts, ...rest } = page.files;
     if (ts === undefined) return run(page);
     const asked = page.steps.map((s, i) => isWebCheck(s) && s.check === 'types' ? i : -1).filter(i => i >= 0);
@@ -468,6 +524,8 @@ function stepProblems(steps: WebStep[], where: string): string[] {
         if ([s.error, s.code].some(c => c !== undefined && !(Number.isInteger(c) && c >= 1000 && c <= 99999))) problems.push(`${at} names a TS code (a number like 2322)`);
         if (s.line !== undefined && !(s.error !== undefined && Number.isInteger(s.line) && s.line >= 1)) problems.push(`${at} gives a line only with an error, from 1`);
         if (s.code !== undefined && s.rejects === undefined) problems.push(`${at} gives a code only with rejects`);
+        // W12: which module the error is in (the page must have it: see webContentProblems).
+        if (s.file !== undefined && !(s.error !== undefined && typeof s.file === 'string' && WEB_MODULE_NAME.test(s.file))) problems.push(`${at} names a module (like App.tsx) only with an error`);
       }
       if (s.check === 'hit' && !s.top?.trim()) problems.push(`${at} needs the element expected on top`);
       if (s.check === 'style' && (!s.property.trim() || ![s.value].flat().every(v => v.trim()))) problems.push(`${at} needs a property and a value`);
@@ -491,10 +549,45 @@ function stepProblems(steps: WebStep[], where: string): string[] {
   if (waited > WEB_LIMITS.waitTotal) problems.push(`${where} waits more than ${WEB_LIMITS.waitTotal} ms in all`);
   return problems;
 }
+/** W12: a part's module files: names a module may have, text within the limits, not too many. */
+function moduleProblems(modules: unknown, where: string): string[] {
+  if (!modules || typeof modules !== 'object' || Array.isArray(modules)) return [`${where}: modules are a map from a module's name to its text`];
+  const problems: string[] = [], entries = Object.entries(modules);
+  if (entries.length > WEB_LIMITS.modules) problems.push(`${where} has more than ${WEB_LIMITS.modules} modules`);
+  for (const [name, text] of entries) {
+    if (!WEB_MODULE_NAME.test(name)) problems.push(`${where} has a module named ${name} (a name like App.tsx: a letter, then letters, digits, _ or -, and .ts, .tsx, .js or .jsx)`);
+    if (typeof text !== 'string') problems.push(`${where}: module ${name} is not text`);
+    else if (text.length > WEB_LIMITS.file) problems.push(`${where}: module ${name} is longer than ${WEB_LIMITS.file} characters`);
+  }
+  return problems;
+}
+/**
+ * W12: what a whole page with modules needs: no script besides them, and (`entry`) HTML that loads exactly one of them
+ * as its entry, `<script type="module" src="main.tsx"></script>`. Checked on the pages that must run: an example, an
+ * exercise's solved page and each variant's (a starter or a mistake may lack the entry on purpose).
+ */
+function pageProblems(files: WebFiles, where: string, entry: boolean): string[] {
+  if (files.modules === undefined) return [];
+  const problems: string[] = [];
+  if (files.js !== undefined || files.ts !== undefined) problems.push(`${where} has modules and a script (script.js or script.ts): a page has one or the other`);
+  if (!entry) return problems;
+  const entries = moduleEntries(files.html);
+  if (!entries.length) problems.push(`${where}: the HTML loads none of its modules (it needs <script type="module" src="main.tsx"></script> naming one)`);
+  else if (entries.length > 1) problems.push(`${where}: the HTML loads ${entries.length} module entries; a page has one`);
+  else if (files.modules[entries[0].name] === undefined) problems.push(`${where}: the HTML loads ${entries[0].name}, which is not one of its modules (${Object.keys(files.modules).join(', ')})`);
+  return problems;
+}
+/** W12: an error check that names a module names one the page has, and one the compiler checks (TypeScript, not JavaScript). */
+function typesFileProblems(steps: WebStep[], files: WebFiles, where: string): string[] {
+  if (!Array.isArray(steps)) return [];
+  return steps.flatMap((s, i) => isWebCheck(s) && s.check === 'types' && typeof s.file === 'string' && WEB_MODULE_NAME.test(s.file)
+    && (files.modules?.[s.file] === undefined || !/\.tsx?$/.test(s.file)) ? [`${where}: step ${i + 1} names ${s.file}, which is not a TypeScript module of the page`] : []);
+}
 function fileProblems(files: WebFilesPart, where: string): string[] {
   const problems: string[] = [];
   for (const [kind, text] of Object.entries(files)) {
-    if (!(WEB_FILE_KINDS as readonly string[]).includes(kind)) problems.push(`${where} has an unknown file ${kind}`);
+    if (kind === 'modules') problems.push(...moduleProblems(text, where));
+    else if (!(WEB_FILE_KINDS as readonly string[]).includes(kind)) problems.push(`${where} has an unknown file ${kind}`);
     else if (typeof text !== 'string') problems.push(`${where}: ${kind} is not text`);
     else if (text.length > WEB_LIMITS.file) problems.push(`${where}: ${kind} is longer than ${WEB_LIMITS.file} characters`);
   }
@@ -524,7 +617,11 @@ function setupProblems(setup: WebSetup | undefined, where: string): string[] {
 const widthProblems = (widths: number[] | undefined, where: string) =>
   widths && (!widths.length || widths.length > 5 || widths.some(w => !(Number.isInteger(w) && w >= 240 && w <= 1600))) ? [`${where} offers 1–5 preview widths of 240–1600`] : [];
 const asksCompiler = (steps: WebStep[]) => Array.isArray(steps) && steps.some(s => isWebCheck(s) && s.check === 'types');
-const sameKeys = (a: WebFilesPart, b: WebFilesPart) => fileKinds(a).join() === fileKinds(b).join();
+/** The same files (W12: and the same modules, in any order). */
+const sameKeys = (a: WebFilesPart, b: WebFilesPart) => fileKinds(a).join() === fileKinds(b).join() && moduleNames(a).sort().join() === moduleNames(b).sort().join();
+/** W12: the compiler answers a page that has a script.ts or modules. */
+const compiled = (files: WebFilesPart) => files.ts !== undefined || files.modules !== undefined;
+const isModulePart = (files: WebFilesPart | undefined) => files?.modules !== undefined;
 
 /**
  * What can be told about web-code content without a browser: every example is a page with at least one stated check;
@@ -540,21 +637,35 @@ export function webContentProblems(content: WebLessonContent): string[] {
     if (!e.files?.html?.trim()) problems.push(`${at} needs HTML`);
     problems.push(...fileProblems(e.files ?? {}, at), ...stepProblems(e.observe, at), ...viewportProblems(e.viewport, at), ...setupProblems(e.setup, at), ...widthProblems(e.widths, at));
     if (e.height !== undefined && !(e.height >= WEB_LIMITS.minHeight && e.height <= WEB_LIMITS.maxHeight)) problems.push(`${at} has a height outside ${WEB_LIMITS.minHeight}–${WEB_LIMITS.maxHeight}`);
-    if (asksCompiler(e.observe) && e.files?.ts === undefined) problems.push(`${at} asks the compiler about a page without script.ts`);
+    if (asksCompiler(e.observe) && !compiled(e.files ?? {})) problems.push(`${at} asks the compiler about a page without script.ts`);
+    // W12: a page with modules loads one of them as its entry, and an error check names one of its modules.
+    if (e.files?.html !== undefined && isModulePart(e.files)) problems.push(...pageProblems(e.files, at, true), ...typesFileProblems(e.observe, e.files, at));
   }
   for (const x of content.exercises) {
-    const at = `exercise ${x.id}`, editable = fileKinds(x.starter ?? {});
+    const at = `exercise ${x.id}`, kinds = fileKinds(x.starter ?? {}), editable = editableFiles(x.starter ?? {}), modules = moduleNames(x.starter ?? {});
     if (!x.explanation?.trim()) problems.push(`${at} needs an explanation`);
     if (!editable.length) problems.push(`${at} needs a file to edit`);
-    if (editable.some(k => x.fixed?.[k] !== undefined)) problems.push(`${at}: a file is either fixed or edited, not both`);
+    if (kinds.some(k => x.fixed?.[k] !== undefined)) problems.push(`${at}: a file is either fixed or edited, not both`);
+    // W12: likewise a module, by name.
+    if (modules.some(n => x.fixed?.modules?.[n] !== undefined)) problems.push(`${at}: a module is either fixed or edited, not both (${modules.filter(n => x.fixed?.modules?.[n] !== undefined).join(', ')})`);
     if (mergeFiles(x.fixed, x.starter ?? {}).html.trim() === '' && !editable.includes('html')) problems.push(`${at} needs HTML`);
     if (!sameKeys(x.starter ?? {}, x.solution ?? {})) problems.push(`${at}: the solution has the files the learner edits (${editable.join(', ')}), no others`);
-    else if (editable.every(k => x.starter[k] === x.solution[k])) problems.push(`${at}: the solution is the starter`);
+    else if (kinds.every(k => x.starter[k] === x.solution[k]) && modules.every(n => x.starter.modules?.[n] === x.solution.modules?.[n])) problems.push(`${at}: the solution is the starter`);
     if (!mergeFiles(x.fixed, x.solution ?? {}).html.trim()) problems.push(`${at}: the solved page has no HTML`);
     problems.push(...fileProblems(x.fixed ?? {}, at), ...fileProblems(x.starter ?? {}, at), ...fileProblems(x.solution ?? {}, at), ...stepProblems(x.steps, at), ...viewportProblems(x.viewport, at), ...setupProblems(x.setup, at), ...widthProblems(x.widths, at));
     if (x.height !== undefined && !(x.height >= WEB_LIMITS.minHeight && x.height <= WEB_LIMITS.maxHeight)) problems.push(`${at} has a height outside ${WEB_LIMITS.minHeight}–${WEB_LIMITS.maxHeight}`);
     problems.push(...fileProblems(mergeFiles(x.fixed, x.starter ?? {}), at).filter(p => p.endsWith('both script.js and script.ts')));
-    if ([x.steps, ...(x.variants ?? []).map(v => v.steps)].some(asksCompiler) && mergeFiles(x.fixed, x.starter ?? {}).ts === undefined) problems.push(`${at} asks the compiler about a page without script.ts`);
+    if ([x.steps, ...(x.variants ?? []).map(v => v.steps)].some(asksCompiler) && !compiled(mergeFiles(x.fixed, x.starter ?? {}))) problems.push(`${at} asks the compiler about a page without script.ts`);
+    // W12: the solved page (and each variant's) loads one of its modules as the entry; an error check names one of its modules.
+    if (isModulePart(x.fixed) || isModulePart(x.starter) || isModulePart(x.solution)) {
+      const solved = mergeFiles(x.fixed, x.solution ?? {});
+      problems.push(...pageProblems(mergeFiles(x.fixed, x.starter ?? {}), at, false), ...pageProblems(solved, `${at}: the solved page`, true), ...typesFileProblems(x.steps, solved, at));
+      if (moduleNames(solved).length > WEB_LIMITS.modules) problems.push(`${at}: the solved page has more than ${WEB_LIMITS.modules} modules`);
+      for (const v of x.variants ?? []) {
+        const page = mergeFiles(mergeFiles(x.fixed, v.fixed ?? {}), x.solution ?? {});
+        problems.push(...pageProblems(page, `${at}: variant ${v.title}`, true).filter(p => !p.endsWith('one or the other')), ...typesFileProblems(v.steps, page, `${at}: variant ${v.title}`));
+      }
+    }
     if (!x.mistakes?.length) problems.push(`${at} needs at least one typical mistake`);
     for (const [i, m] of (x.mistakes ?? []).entries()) {
       if (!m.why?.trim()) problems.push(`${at}: mistake ${i + 1} needs its explanation`);
@@ -563,7 +674,10 @@ export function webContentProblems(content: WebLessonContent): string[] {
     }
     for (const v of x.variants ?? []) {
       if (!v.title?.trim()) problems.push(`${at}: a variant needs a title`);
-      if ((!fileKinds(v.fixed ?? {}).length && !v.setup) || fileKinds(v.fixed ?? {}).some(k => editable.includes(k))) problems.push(`${at}: variant ${v.title} replaces fixed files (or the setup) only`);
+      if ((!editableFiles(v.fixed ?? {}).length && !v.setup) || editableFiles(v.fixed ?? {}).some(k => editable.includes(k))) problems.push(`${at}: variant ${v.title} replaces fixed files (or the setup) only`);
+      // W12: a variant replaces modules the exercise fixes (its page has the same modules), not new ones.
+      const added = moduleNames(v.fixed ?? {}).filter(n => x.fixed?.modules?.[n] === undefined && !editable.includes(n));
+      if (added.length) problems.push(`${at}: variant ${v.title} replaces only modules the exercise fixes (${added.join(', ')} is not one)`);
       problems.push(...setupProblems(v.setup, `${at}: variant ${v.title}`));
       problems.push(...fileProblems(v.fixed ?? {}, `${at}: variant ${v.title}`), ...stepProblems(v.steps, `${at}: variant ${v.title}`));
     }
@@ -585,7 +699,7 @@ export async function webBehaviourProblems(content: WebLessonContent, run: WebRu
       const errors = r.console.filter(l => l.kind === 'error');
       if (errors.length && !e.expectErrors) problems.push(`example ${e.id} logs an error: ${errors[0].text}`);
       // W11: a type error in an example is there on purpose, and then a check names it.
-      const unclaimed = (r.diagnostics ?? []).filter(d => !e.observe.some(s => isWebCheck(s) && s.check === 'types' && s.error === d.code && (s.line === undefined || s.line === d.line)));
+      const unclaimed = (r.diagnostics ?? []).filter(d => !e.observe.some(s => isWebCheck(s) && s.check === 'types' && s.error === d.code && (s.line === undefined || s.line === d.line) && (s.file === undefined || s.file === d.file)));
       if (unclaimed.length) problems.push(`example ${e.id} has a type error no check names: ${diagnosticLine(unclaimed[0])}`);
     } catch (x) { problems.push(`example ${e.id} did not run: ${(x as Error).message}`); }
   }

@@ -80,12 +80,12 @@ test('課綱目錄：十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂、
   // MOB-1 to MOB-3: 行動應用島 lists its 13 lessons, all written since MOB-3.
   await expect(page.getByRole('region', { name: /行動應用島/ }).getByRole('listitem')).toHaveCount(13);
   await expect(page.getByRole('region', { name: /行動應用島/ }).locator('ol a')).toHaveCount(13);
-  // FE-1: 前端開發島 lists its 15 lessons: FE01–FE03 are links, the other 12 are marked 規劃中 and not linked.
+  // FE-1, FE-2: 前端開發島 lists its 15 lessons: FE01–FE07 are links, the other 8 are marked 規劃中 and not linked.
   const fe = page.getByRole('region', { name: /前端開發島/ });
   await expect(fe.getByRole('listitem')).toHaveCount(15);
-  await expect(fe.locator('ol a')).toHaveCount(3);
+  await expect(fe.locator('ol a')).toHaveCount(7);
   for (const l of lessons.filter(l => l.islandId === 'frontend')) await expect(fe.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
-  await expect(fe.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(12);
+  await expect(fe.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(8);
   // WEB-1 to WEB-5: 網頁基礎島 lists its 15 lessons, all written since WEB-5.
   await expect(page.getByRole('region', { name: /網頁基礎島/ }).getByRole('listitem')).toHaveCount(15);
   const complete = lessons.filter(l => l.lessonStatus === 'complete').length;

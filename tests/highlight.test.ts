@@ -56,6 +56,8 @@ describe('syntax highlighting', () => {
       Python: 'def f(s):\n    return len(s) + 1  # note\nprint(f("hi"), True)',
       JavaScript: 'function f(s) {\n    return s.length + 1; // note\n}\nconsole.log(f("hi"), true);',
       TypeScript: 'interface Named { name: string }\nfunction f(s: Named): number {\n    return s.name.length + 1; // note\n}\nconsole.log(f({ name: "hi" }), true);',
+      // W12 (FE-2): the frontend island's .tsx modules.
+      TSX: 'interface Named { name: string }\nfunction f(s: Named): number {\n    return s.name.length + 1; // note\n}\nexport const A = () => <b className="x">{f({ name: "hi" })}</b>;',
       SQL: "SELECT name, COUNT(*) + 1 FROM students -- note\nWHERE grade >= 10 AND email = 'x'\nGROUP BY name;",
     };
     for (const [language, code] of Object.entries(samples) as [keyof typeof samples, string][]) {
@@ -66,6 +68,13 @@ describe('syntax highlighting', () => {
     expect(kinds(samples['C++'], 'C++')).toContain('type');
     expect(kinds(samples.Python, 'Python')).toContain('builtin');
     expect(kinds(samples.Python, 'Python')).toContain('constant');
+    // W12: in TSX a JSX tag is a tag (coloured as HTML's are), not a type or a function as the TypeScript grammar reads it.
+    const jsx = 'const x = <button onClick={() => go(n + 1)}>{n}</button>;';
+    const tags = highlight(jsx, 'TSX')[0].filter(p => p[0].includes('button'));
+    expect(tags.length).toBeGreaterThan(0);
+    expect(tags.every(p => TOKEN_KINDS[p[1]] === 'keyword')).toBe(true);
+    expect(highlight(jsx, 'TypeScript')[0].filter(p => p[0].includes('button')).every(p => TOKEN_KINDS[p[1]] === 'keyword')).toBe(false);
+    highlight(jsx, 'TSX').forEach((line, i) => expect(line.map(p => p[0]).join('')).toBe(jsx.split('\n')[i]));
     // Lower-case identifiers the SQL grammar lists as keywords (name) stay plain; upper-case keywords are coloured.
     expect(highlight('SELECT name FROM students;', 'SQL')[0]).toEqual([['SELECT ', 1], ['name ', 0], ['FROM', 1], [' students;', 0]]);
   });

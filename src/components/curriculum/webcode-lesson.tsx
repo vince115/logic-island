@@ -6,9 +6,9 @@ import { Highlighted } from '@/components/highlighted';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { runInFrame } from '@/lib/webcode/frame';
 import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT,
-  type TsCompiler, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebReport, type WebRunner, type WebSetup, type WebStored, type WebVerdict } from '@/lib/webcode/lesson';
-import type { TsOutcome } from '@/lib/webcode/typescript';
-import { compileLazily } from '@/lib/webcode/typescript-lazy';
+  type TsCompiler, type WebBuild, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebReport, type WebRunner, type WebSetup, type WebStored, type WebVerdict } from '@/lib/webcode/lesson';
+import type { TsDiagnostic } from '@/lib/webcode/typescript';
+import { compileLazily, loadModulesLazily } from '@/lib/webcode/typescript-lazy';
 import { shownText } from './pre-text';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
@@ -25,13 +25,14 @@ import styles from './webcode-lesson.module.css';
  * animates, so there is nothing to reduce for prefers-reduced-motion (a page's own CSS sees the reader's setting).
  */
 
-export type WebTokens = Partial<Record<WebFileKind, HlLines>>;
+/** W12: `modules` are the highlighted module files, by name. */
+export type WebTokens = Partial<Record<WebFileKind, HlLines>> & { modules?: Record<string, HlLines> };
 
 /** A file as code (highlighted on the server), named the way the lesson refers to it. */
-function FileCode({ kind, text, tokens, note }: { kind: WebFileKind; text: string; tokens?: HlLines; note?: string }) {
+function FileCode({ name, text, tokens, note }: { name: string; text: string; tokens?: HlLines; note?: string }) {
   const lines = text.split('\n');
   return <figure className={styles.file}>
-    <figcaption>{WEB_FILE_NAMES[kind]}{note ? `（${note}）` : ''}</figcaption>
+    <figcaption>{name}{note ? `（${note}）` : ''}</figcaption>
     <pre className={styles.code}><code>{lines.map((line, i) => <span key={i}>{i > 0 && '\n'}<Highlighted text={line} pieces={tokens?.[i]}/></span>)}</code></pre>
   </figure>;
 }
@@ -47,29 +48,31 @@ const useInBrowser = () => useSyncExternalStore(noSubscription, () => true, () =
  */
 const workerText = (w: WebReport['worker']) => !w.active && !w.waiting && !w.installing ? '尚未註冊'
   : `${w.active === 'activated' ? '已啟用' : w.active === 'activating' ? '啟用中' : w.installing ? '安裝中' : '已安裝'}${w.active && w.waiting ? '；有新版本已安裝、等待中' : w.active && w.installing ? '；新版本安裝中' : ''}${w.controlling ? '；這個頁面由它控制' : '；這個頁面還沒有被它控制'}`;
-function LivePage({ files, title, height, run, setup, widths, compile }: { files: WebFiles; title: string; height?: number; run: number; setup?: WebSetup; widths?: number[]; compile: TsCompiler }) {
+function LivePage({ files, title, height, run, setup, widths, compile, modules: load }: { files: WebFiles; title: string; height?: number; run: number; setup?: WebSetup; widths?: number[]; compile: TsCompiler; modules: WebModulesLoader }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const inBrowser = useInBrowser();
   // W11: a script.ts is checked and transpiled first (by the compiler in a worker, loaded the first time one is needed);
   // the frame gets the resulting JavaScript. The page runs even when the compiler found mistakes: they are listed, and
   // transpiling does not wait for them. Each run asks again, so an edited file is checked as edited.
-  const source = files.ts;
-  const [built, setBuilt] = useState<{ source: string; run: number; outcome?: TsOutcome; failed?: string }>();
+  // W12: a page's modules likewise, by the module support (loaded the first time a page has modules), which builds them.
+  const source = files.ts, modules = files.modules;
+  const [built, setBuilt] = useState<{ source?: string; modules?: Record<string, string>; run: number; outcome?: { diagnostics: TsDiagnostic[]; js?: string; build?: WebBuild }; failed?: string }>();
   useEffect(() => {
-    if (source === undefined) return;
+    if (source === undefined && modules === undefined) return;
     let current = true;
-    compile(source, []).then(outcome => { if (current) setBuilt({ source, run, outcome }); }, (x: unknown) => { if (current) setBuilt({ source, run, failed: tsFailureMessage(x) ?? TS_UNAVAILABLE_MESSAGE }); });
+    (modules !== undefined ? load().then(m => m.prepare(modules, [])) : compile(source!, [])).then(outcome => { if (current) setBuilt({ source, modules, run, outcome }); },
+      (x: unknown) => { if (current) setBuilt({ source, modules, run, failed: tsFailureMessage(x) ?? TS_UNAVAILABLE_MESSAGE }); });
     return () => { current = false; };
-  }, [source, run, compile]);
-  const answered = source !== undefined && built?.source === source && built.run === run;
-  const outcome = answered ? built.outcome : undefined;
+  }, [source, modules, run, compile, load]);
+  const answered = (source !== undefined || modules !== undefined) && !!built && built.source === source && built.modules === modules && built.run === run;
+  const outcome = answered ? built!.outcome : undefined;
   const pageFiles = useMemo(() => {
-    if (source === undefined) return files;
+    if (source === undefined) return modules === undefined || outcome ? files : null;
     if (!outcome) return null;
     const rest: WebFiles = { ...files, js: outcome.js };
     delete rest.ts;
     return rest;
-  }, [files, source, outcome]);
+  }, [files, source, modules, outcome]);
   // A frame is believed by being the frame (event.source); the nonce only tells this run's document from the last one's.
   const [reported, setReported] = useState<{ nonce: string; report: WebReport; sw?: string }>();
   // W4: what the page stored is still there when it is run again, as it would be after a reload; the lesson's setup is
@@ -84,8 +87,8 @@ function LivePage({ files, title, height, run, setup, widths, compile }: { files
       : carried.worker ?? (setup?.worker && typeof setup.worker === 'object' ? setup.worker.previous : undefined)) : carried.worker });
   const nonce = `${useId().replace(/[^a-zA-Z0-9]/g, '')}r${run}c${carried.cleared}`;
   const html = useMemo(() => !pageFiles ? '' : webDocument(pageFiles, nonce, true, { ...setup, ...(carried.stored ? { storage: carried.stored.local, cookies: carried.stored.cookies } : {}),
-    ...(carried.kept ? { caches: carried.kept } : {}), ...(carried.worker !== undefined && files.sw !== undefined ? { worker: carried.worker === files.sw ? true as const : { previous: carried.worker } } : {}) }),
-    [pageFiles, files.sw, nonce, setup, carried.stored, carried.kept, carried.worker]);
+    ...(carried.kept ? { caches: carried.kept } : {}), ...(carried.worker !== undefined && files.sw !== undefined ? { worker: carried.worker === files.sw ? true as const : { previous: carried.worker } } : {}) }, outcome?.build),
+    [pageFiles, outcome?.build, files.sw, nonce, setup, carried.stored, carried.kept, carried.worker]);
   useLayoutEffect(() => { lastWorker.current = files.sw; }, [files.sw, nonce]);
   // A layout effect: the listener is in place before the browser starts loading the frame.
   useLayoutEffect(() => {
@@ -132,13 +135,14 @@ function LivePage({ files, title, height, run, setup, widths, compile }: { files
           : <div className={styles.frame} style={{ height: shownHeight }} aria-hidden/>}
       </div>
     </figure>
-    {source !== undefined && <figure className={styles.file}>
-      <figcaption>TypeScript 編譯器的檢查（<code>script.ts</code>；頁面執行的是轉譯出來的 JavaScript）</figcaption>
+    {(source !== undefined || modules !== undefined) && <figure className={styles.file}>
+      {/* W12: on a module page each diagnostic names its module (file, line, column, code and the compiler's message). */}
+      <figcaption>TypeScript 編譯器的檢查（{modules ? '頁面的模組' : <code>script.ts</code>}；頁面執行的是轉譯出來的 JavaScript）</figcaption>
       <div className={styles.diagnostics} role="status" aria-label={`${title}：型別檢查`}>
         {answered && !outcome ? <p>{(built?.failed ?? TS_UNAVAILABLE_MESSAGE).replace('這次沒有檢查', '頁面沒有執行').replace('再試一次', '再按「執行」')}</p>
-          : !outcome ? <p>正在載入 TypeScript 編譯器並檢查 script.ts…</p>
+          : !outcome ? <p>正在載入 TypeScript 編譯器並檢查{modules ? '頁面的模組' : ' script.ts'}…</p>
           : outcome.diagnostics.length === 0 ? <p>沒有型別錯誤。</p>
-          : <ol>{outcome.diagnostics.map((d, i) => <li key={i}>{d.line > 0 ? `第 ${d.line} 行第 ${d.column} 個字：` : ''}<code>TS{d.code}</code> {d.message}</li>)}</ol>}
+          : <ol>{outcome.diagnostics.map((d, i) => <li key={i}>{d.file && <><code>{d.file}</code> </>}{d.line > 0 ? `第 ${d.line} 行第 ${d.column} 個字：` : ''}<code>TS{d.code}</code> {d.message}</li>)}</ol>}
       </div>
     </figure>}
     <div aria-live="polite">
@@ -189,29 +193,43 @@ function LivePage({ files, title, height, run, setup, widths, compile }: { files
   </div>;
 }
 
-/** A labelled editor for one file. The Tab key keeps moving focus (no keyboard trap); indentation is typed with spaces. */
-function Editor({ id, kind, label, value, onChange }: { id: string; kind: WebFileKind; label: string; value: string; onChange: (text: string) => void }) {
+/**
+ * A labelled editor for one file. The Tab key keeps moving focus (no keyboard trap); indentation is typed with spaces.
+ * W12: a module's editor is named by its file (App.tsx), what it is (TSX) beside it.
+ */
+function Editor({ id, name, kind, label, value, onChange }: { id: string; name: string; kind: string; label: string; value: string; onChange: (text: string) => void }) {
   return <div className={styles.editor}>
-    <label htmlFor={id}>{WEB_FILE_NAMES[kind]}<span className={styles.kind}>{WEB_FILE_LABELS[kind]}</span></label>
+    <label htmlFor={id}>{name}<span className={styles.kind}>{kind}</span></label>
     <textarea id={id} value={value} onChange={e => onChange(e.target.value)} rows={Math.min(22, Math.max(6, value.split('\n').length + 1))} maxLength={WEB_LIMITS.file}
       spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" wrap="off" aria-label={label}/>
   </div>;
 }
 
-export function WebExampleView({ example, tokens, compile = compileLazily }: { example: WebExample; tokens?: WebTokens; compile?: TsCompiler }) {
+/** W12: what a module is, by its extension (beside its editor's name). */
+const MODULE_KINDS: Record<string, string> = { ts: 'TypeScript', tsx: 'TSX', js: 'JavaScript', jsx: 'JSX' };
+/** W12: a part's modules as code, by name, in the order the lesson gives them (after the page's other files). */
+const moduleCode = (files: WebFilesPart, tokens?: WebTokens, note?: string) => Object.entries(files.modules ?? {}).map(([name, text]) =>
+  <FileCode key={name} name={name} text={text} tokens={tokens?.modules?.[name]} note={note}/>);
+/** W12: an editor per module, named by its file (`計數器：App.tsx`). */
+function ModuleEditors({ id, title, files, onChange }: { id: string; title: string; files: WebFilesPart; onChange: (name: string, text: string) => void }) {
+  return Object.entries(files.modules ?? {}).map(([name, text]) =>
+    <Editor key={name} id={`${id}-module-${name.replace(/[^\w-]/g, '_')}`} name={name} kind={MODULE_KINDS[name.slice(name.lastIndexOf('.') + 1)]} label={`${title}：${name}`} value={text} onChange={t => onChange(name, t)}/>);
+}
+
+export function WebExampleView({ example, tokens, compile = compileLazily, modules = loadModulesLazily }: { example: WebExample; tokens?: WebTokens; compile?: TsCompiler; modules?: WebModulesLoader }) {
   const id = useId();
   const kinds = fileKinds(example.files);
   const [edited, setEdited] = useState<WebFilesPart>(example.files);
   const [run, setRun] = useState(0);
   const [shown, setShown] = useState<WebFiles>(example.files);
-  const changed = kinds.some(k => edited[k] !== example.files[k]);
+  const changed = kinds.some(k => edited[k] !== example.files[k]) || edited.modules !== example.files.modules;
   const facts = example.observe.filter(isWebCheck);
   return <div className={base.example} data-web-example={example.id}>
     <h3>{example.title}</h3>
     <p className={base.muted}><Rich text={example.description}/></p>
     <div className={styles.split}>
-      <div className={styles.files}>{kinds.map(k => <FileCode key={k} kind={k} text={example.files[k]!} tokens={tokens?.[k]}/>)}</div>
-      <LivePage files={shown} title={example.title} height={example.height} run={run} setup={example.setup} widths={example.widths} compile={compile}/>
+      <div className={styles.files}>{kinds.map(k => <FileCode key={k} name={WEB_FILE_NAMES[k]} text={example.files[k]!} tokens={tokens?.[k]}/>)}{moduleCode(example.files, tokens)}</div>
+      <LivePage files={shown} title={example.title} height={example.height} run={run} setup={example.setup} widths={example.widths} compile={compile} modules={modules}/>
     </div>
     <details className={styles.facts}>
       <summary>這個頁面在瀏覽器裡的事實（{facts.length}）</summary>
@@ -220,7 +238,8 @@ export function WebExampleView({ example, tokens, compile = compileLazily }: { e
     </details>
     <details className={styles.tryIt}>
       <summary>動手改這個範例</summary>
-      {kinds.map(k => <Editor key={k} id={`${id}-${k}`} kind={k} label={`${example.title}：${WEB_FILE_LABELS[k]}`} value={edited[k] ?? ''} onChange={text => setEdited(f => ({ ...f, [k]: text }))}/>)}
+      {kinds.map(k => <Editor key={k} id={`${id}-${k}`} name={WEB_FILE_NAMES[k]} kind={WEB_FILE_LABELS[k]} label={`${example.title}：${WEB_FILE_LABELS[k]}`} value={edited[k] ?? ''} onChange={text => setEdited(f => ({ ...f, [k]: text }))}/>)}
+      <ModuleEditors id={id} title={example.title} files={edited} onChange={(name, text) => setEdited(f => ({ ...f, modules: { ...f.modules, [name]: text } }))}/>
       <div className={base.vizControls}>
         <button type="button" className={base.primaryButton} onClick={() => { setShown(mergeFiles(undefined, edited)); setRun(n => n + 1); }}><Play size={14} aria-hidden/>執行</button>
         <button type="button" disabled={!changed && shown === example.files} onClick={() => { setEdited(example.files); setShown(example.files); setRun(n => n + 1); }}><RotateCcw size={14} aria-hidden/>還原</button>
@@ -230,7 +249,7 @@ export function WebExampleView({ example, tokens, compile = compileLazily }: { e
   </div>;
 }
 
-export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = compileLazily }: { exercise: WebExercise; tokens?: WebTokens; run?: WebRunner; compile?: TsCompiler }) {
+export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = compileLazily, modules = loadModulesLazily }: { exercise: WebExercise; tokens?: WebTokens; run?: WebRunner; compile?: TsCompiler; modules?: WebModulesLoader }) {
   const id = useId();
   const editable = fileKinds(exercise.starter), fixed = fileKinds(exercise.fixed ?? {});
   const [edited, setEdited] = useState<WebFilesPart>(exercise.starter);
@@ -242,11 +261,15 @@ export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = c
   const latest = useRef(edited);
   const viewport = exercise.viewport ?? WEB_VIEWPORT;
 
-  function change(kind: WebFileKind, text: string) {
-    latest.current = { ...latest.current, [kind]: text };
+  function change(edit: WebFilesPart) {
+    latest.current = { ...latest.current, ...edit };
     setEdited(latest.current);
     setVerdict(undefined);
     setAnnounce('');
+  }
+  /** W12: one module edited (the others as they are). */
+  function changeModule(name: string, text: string) {
+    change({ modules: { ...latest.current.modules, [name]: text } });
   }
   function preview() {
     setShown(mergeFiles(exercise.fixed, latest.current));
@@ -271,15 +294,16 @@ export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = c
 
   let checkIndex = -1;
   return <div className={activities.builder} data-web-exercise={exercise.id}>
-    {fixed.length > 0 && <div className={styles.files}>{fixed.map(k => <FileCode key={k} kind={k} text={exercise.fixed![k]!} tokens={tokens?.[k]} note="固定，不能修改"/>)}</div>}
-    {editable.map(k => <Editor key={k} id={`${id}-${k}`} kind={k} label={`${exercise.title}：${WEB_FILE_LABELS[k]}`} value={edited[k] ?? ''} onChange={text => change(k, text)}/>)}
+    {(fixed.length > 0 || exercise.fixed?.modules) && <div className={styles.files}>{fixed.map(k => <FileCode key={k} name={WEB_FILE_NAMES[k]} text={exercise.fixed![k]!} tokens={tokens?.[k]} note="固定，不能修改"/>)}{moduleCode(exercise.fixed ?? {}, tokens, '固定，不能修改')}</div>}
+    {editable.map(k => <Editor key={k} id={`${id}-${k}`} name={WEB_FILE_NAMES[k]} kind={WEB_FILE_LABELS[k]} label={`${exercise.title}：${WEB_FILE_LABELS[k]}`} value={edited[k] ?? ''} onChange={text => change({ [k]: text })}/>)}
+    <ModuleEditors id={id} title={exercise.title} files={edited} onChange={changeModule}/>
     <div className={base.vizControls}>
       <button type="button" onClick={preview}><Play size={14} aria-hidden/>執行</button>
       {/* aria-disabled, not disabled: a disabled button would drop the keyboard focus to the page while the check runs. */}
       <button type="button" className={base.primaryButton} onClick={check} aria-disabled={busy || undefined}><Check size={14} aria-hidden/>{busy ? '檢查中…' : '檢查'}</button>
       <button type="button" onClick={reset}><RotateCcw size={14} aria-hidden/>重設</button>
     </div>
-    <LivePage files={shown} title={exercise.title} height={exercise.height} run={runs} setup={exercise.setup} widths={exercise.widths} compile={compile}/>
+    <LivePage files={shown} title={exercise.title} height={exercise.height} run={runs} setup={exercise.setup} widths={exercise.widths} compile={compile} modules={modules}/>
     <div className={styles.steps}>
       <h4 id={`${id}-steps`}>檢查的步驟</h4>
       <p className={styles.note}>「檢查」會把你目前的檔案載入一份全新的頁面（寬 {viewport.width}px、高 {viewport.height}px），依序做下面的事，只看結果，不看寫法。</p>
@@ -310,5 +334,5 @@ export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = c
 
 /** A reference solution's files, as code. */
 export function WebSolution({ exercise, tokens }: { exercise: WebExercise; tokens?: WebTokens }) {
-  return <div className={styles.files}>{fileKinds(exercise.solution).map(k => <FileCode key={k} kind={k} text={exercise.solution[k]!} tokens={tokens?.[k]}/>)}</div>;
+  return <div className={styles.files}>{fileKinds(exercise.solution).map(k => <FileCode key={k} name={WEB_FILE_NAMES[k]} text={exercise.solution[k]!} tokens={tokens?.[k]}/>)}{moduleCode(exercise.solution, tokens)}</div>;
 }

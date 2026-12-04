@@ -51,8 +51,8 @@ files: { html, css?, js?, sw?, ts? }   // ts：script.ts，和 js 二選一
 | 階段 | 內容 | 批次與課 |
 |---|---|---|
 | W11 | `ts` 檔案：型別檢查（Worker／Node 同一個函式）、轉譯、`types` 檢查、診斷面板、TypeScript 語法上色、bundler 產生的延遲載入 Worker | FE-1：FE01（以既有的 `web-code` 教：同一個互動頁面的命令式與宣告式寫法）、FE02、FE03 |
-| W12 | React 執行環境（框架裡的 React、`tsx` 檔案與 JSX 轉譯、`import` 由框架裡的模組登錄表回答）、多檔案的 ES 模組（FE04）、TSX 的型別檢查（需要 `@types/react` 的宣告，另行評估大小） | FE-2：FE04–FE07 |
-| W13 | 框架裡的小型測試執行器（`describe`／`it`／`expect` 與依角色、名稱查詢，沿用 W5 的規則）；非離散更新之後等 React 做完的規則 | FE-3：FE08、FE09、FE12、FE13 |
+| W12（**已完成**，2026-12-04，設計與限制見 §8） | React 執行環境（框架裡的 React、`tsx` 檔案與 JSX 轉譯、`import` 由框架裡的模組登錄表回答）、多檔案的 ES 模組（FE04）、TSX 的型別檢查（`@types/react` 的宣告延遲載入到 Worker）；React 的工作在每次檢查前做完（含 Effect、`fetch` 與虛擬時鐘上的計時器） | FE-2：FE04–FE07；FE08、FE09、FE13 也建立在它上面 |
+| W13 | 框架裡的小型測試執行器（`describe`／`it`／`expect` 與依角色、名稱查詢，沿用 W5 的規則） | FE-3：FE08、FE09、FE12、FE13 |
 | W14 | Next.js 的三堂課不可能在框架裡執行：以**明說的模型**教（由檔案樹推出路由與版面、Server／Client 邊界與送到瀏覽器的程式），模型的規則在動工前另寫設計；串流 UI 以模擬伺服器的分段回應示範 | FE-4：FE10、FE11、FE14、FE15 |
 
 每個階段先在 scratch 以探針確認，再進 repository；每批照既有流程（寫手一人一課、逐題校對、整批驗證、PR、Production 驗證）。
@@ -74,3 +74,32 @@ files: { html, css?, js?, sw?, ts? }   // ts：script.ts，和 js 二選一
 | 失敗與復原 | 封鎖編譯器的下載：範例顯示無法載入、練習以參考解答檢查也一項都不通過；恢復後再執行即由新的 Worker 回答。Worker 被終止：該次回報已重新啟動，下一次執行正常 |
 | CSP | 在 `worker-src 'self'; script-src 'self' 'unsafe-inline'`（不准 eval、不准 blob:）下編譯器正常，沒有違規事件 |
 | 手機與桌面 | 以上 E2E 在 desktop-chromium 與 mobile-chromium 都通過 |
+
+## 8. W12：ES 模組、TSX 與 React（2026-12-04 完成）
+
+### 設計
+
+- **資料**：`files.modules`（模組名稱 → 文字，平鋪、最多 8 個），和 `js`／`ts` 二選一；HTML 以 `<script type="module" src="main.tsx"></script>` 指定唯一的進入點（[WEB0](WEB0_WEB_CODE_CAPABILITY.md) §3）。練習的固定與可編輯檔案以模組名稱區分，變體逐一替換固定的模組。
+- **檢查與轉譯（`typescript-modules-check.ts` 的 `checkModules`，Worker／Node 同一個函式）**：所有模組在 `/src/` 成為一個程式，旁邊是檢查器自己的 `/node_modules/`：`@types/react`（index、global、jsx-runtime）、`@types/react-dom`（index、client）與它們需要的 `csstype`。每個套件的 `package.json` 由程式產生、只宣告課程可以匯入的進入點（`react`、`react/jsx-runtime`、`react-dom`、`react-dom/client`），所以其他子路徑（`react/jsx-dev-runtime`、`react-dom/server`）和其他套件一樣是 TS2307，和框架的行為一致。選項：`strict`、ES2020＋DOM＋DOM.Iterable、`module: ESNext`、`moduleResolution: Bundler`、`jsx: react-jsx`、`allowJs`＋`checkJs: false`、`isolatedModules`、`esModuleInterop`、`moduleDetection: force`（每個檔案都是模組）、`allowImportingTsExtensions`（`./cart.ts` 也可以，和 Vite 專案的 tsconfig 相同）、`noUncheckedSideEffectImports`（`import './App.css'` 也會被找不到）、`noEmit`、`skipLibCheck`。探針是模組旁邊的另一個 `.tsx` 模組（`/src/__probe-0.tsx`），可以匯入頁面的模組。每個模組另以 `transpileModule` 轉成 CommonJS，並從 source map 算出「JavaScript 的每一行來自原始檔的哪一行」，錯誤因此標在學習者的行。`script.ts` 頁面的 `checkTypeScript` 與它的選項、函式庫、解析後的快取都沒有改變（模組頁面的快取另外放在 `moduleCache`）。
+- **延遲載入**：模組的檢查器（`typescript-modules-check.ts`）與它需要的 DOM 宣告、React 的宣告（`typescript-modules-libs.ts`）是另外的模組，Worker 第一次被問到模組頁面時才以 dynamic import 載入；`script.ts` 頁面的 Worker 與其他頁面不會載入（`script.ts` 頁面的 Worker chunk 只多了把模組問題轉交出去的 0.9 KB）。課程頁上，模組頁面需要的其他程式都在 `modules-frame.ts`（模組的檢查與轉譯的流程、`types` 檢查的回答與訊息、框架的模組部分、文件裡的模組登錄），課程頁第一次遇到有模組的頁面時才以 dynamic import 載入；React 的五個 production 檔（`react-runtime.ts`，以 `?raw` 從 `node_modules` 讀成文字）由它在模組用到 React 時再載入。沒有模組的頁面一開始就載入的程式只多了接上這些的幾行（見驗證紀錄）。`scheduler` 與 `csstype` 不是本站的直接相依套件，從 pnpm 的 `node_modules/.pnpm/node_modules` 讀取；測試確認它們就是 `react-dom` 與 `@types/react` 自己解析到的那一份。宣告套件（MIT）的授權文字隨 Worker 帶上（`DECLARATIONS_LICENSE`），React 檔案的授權檔頭原樣保留在框架的文件裡。
+- **框架**：harness.ts 沒有改變；有模組的頁面由 `modules-frame.ts` 把模組部分插在 harness 自己的錯誤監聽器之前（沒有模組的頁面，文件與 W12 之前逐字相同，以雜湊比對確認）：CommonJS 模組登錄表、啟動進入點、錯誤的模組與行號、React 的工作計數。每個模組前面有一個一定能解析的小 script（`__liModuleAt`），以在那一行建立的 `Error` 的 stack 告訴登錄表它的程式從文件的哪一行開始，所以文件組好之後不需要再回填行號，語法錯誤也標得出模組與行。React 的 scheduler 在瀏覽器裡以 `MessageChannel`（真實時間）執行渲染與 Effect；登錄表在 `react-dom` 載入前包住 scheduler 的 `unstable_scheduleCallback`／`unstable_cancelCallback`，harness 的每次停頓（操作之後、虛擬時鐘的每個計時器之後、ready 之前、結果之前）都等到 React 沒有待做的工作（最多 1 秒）。只等「一個 macrotask 和一個畫格」不夠：Effect 依 state 重新排 `setTimeout` 的寫法，在虛擬時鐘往前走時 React 還沒渲染，下一個計時器就不存在（探針：未修改的 harness 五次都只走到 1，改後走到 3）。
+- **頁面**：每個模組以檔名顯示與編輯（頁面的其他檔案在前，模組依課程寫的順序在後），`.tsx` 以 TSX 文法上色；診斷面板列出檔名、行、欄、代碼與訊息。模組頁面需要的程式載不下來時，面板顯示 W11 的「無法載入 TypeScript 編譯器（第一次使用需要網路連線）」（模組頁面本來就需要編譯器，補救的方法相同；這樣不必在每一頁多帶一則訊息）。
+
+### 已知限制（課程作者要避開的事）
+
+- **只有這四個進入點**：`react`、`react/jsx-runtime`、`react-dom`、`react-dom/client`。其他 npm 套件（`react-router`、`zustand`、`axios`…）、`react-dom/server`、`react/jsx-dev-runtime` 都是 TS2307，框架裡是 `Cannot find module`。狀態管理那一課（FE09）要用 `useReducer`／Context 或自己寫的 store 教，不能 `import` 函式庫。
+- **不支援**：資料夾（`./components/Button`）、`../`、CSS 檔或 CSS Modules 的 `import`（樣式寫在 `style.css`）、JSON／圖片的 `import`、dynamic `import()`、top-level `await`、`import.meta`、行內 `<script type="module">` 裡的 `import`。模組之間是 CommonJS 的語意：匯入的綁定在轉譯後讀取的是 `exports` 的屬性（大多數情況和 ES 模組相同；循環匯入依 CommonJS 的規則，未初始化的值是 `undefined` 而不是 TDZ 錯誤）。
+- **JavaScript 模組不檢查型別**（`checkJs: false`）：`.js`／`.jsx` 模組裡匯入不存在的檔案，編譯器不會回報（只有執行時的錯誤），語法錯誤仍會回報。要讓 `types` 檢查有意義，模組要寫成 `.ts`／`.tsx`。
+- **React 是 production 版**：React 自己丟出的錯誤是縮短的訊息（`Minified React error #…`，附 react.dev 的網址）；沒有 StrictMode 的雙重呼叫、沒有開發版的警告（缺少 `key` 不會在主控台出現警告，要用檢查驗證畫面）。測試涵蓋的是 `useState`、`useEffect`、事件、受控元件、清單與條件渲染；`useId`、Suspense、`use()`、transition、portal 沒有驗證，課程要用之前先寫檢查確認。
+- **時間模型**：每次停頓最多等 React 1 秒（真實時間）。一直有新工作的頁面（例如沒有相依陣列又 `setState` 的 Effect）每個步驟都會等滿 1 秒，步驟多時整次檢查會逾時（6 秒）而全部不通過。`Date.now()` 與 `performance.now()` 不是虛擬的（和 W2 相同）。
+- **錯誤的行號**：取自錯誤的 stack 裡第一個在頁面模組中的位置；錯誤發生在 React 自己的程式裡（例如回傳了物件當子元素）時沒有行號。一個模組有語法錯誤時整頁的模組都不執行（和瀏覽器的模組圖相同），主控台只有那個 SyntaxError。
+- **大小**：第一個模組頁面的 Worker 多下載約 3.07 MB 的宣告（brotli 約 268 KB，DOM 宣告佔大多數）與 3.2 KB 的模組檢查器（brotli 1.4 KB），課程頁多下載模組支援 9.3 KB（brotli 3.5 KB），用到 React 時再多約 682 KB（brotli 約 96 KB）；之後的檢查重用解析過的宣告。
+
+### 驗證紀錄（2026-12-04）
+
+| 項目 | 結果 |
+|---|---|
+| 檢查器（Node） | `tests/webcode-typescript.test.ts`「checking a page's modules」與「the module pages' declarations and the worker」：選項、帶檔名的診斷、React 宣告、DOM 只在模組頁面（`script.ts` 頁面仍是 TS2584）、探針、轉譯與行號對照、快取分開且 `script.ts` 的答案不變、Worker 協定與第一次模組問題才載入宣告 |
+| Chromium | `tests/webcode-runner.test.ts`「modules, TSX and React (FE-2: W12)」14 項：多模組與各種匯出、找不到的模組（TS2307＋執行時錯誤）、錯誤行號、語法錯誤停止模組圖、計數器、受控輸入（原生 value setter）、有 key 的清單、條件渲染、表單驗證（submit／Enter／按鈕）、Effect 與 `fetch` 的載入／成功／失敗、虛擬時鐘上的 `setInterval` 與「Effect 重排計時器」、TSX 型別錯誤（TS2741、TS2322、事件處理函式）、渲染錯誤的行號、模組練習與變體、瀏覽器 Worker 與 Node 的答案相同。React 的案例每次測試各跑三次，整組連續跑五次都通過 |
+| 頁面元件 | `tests/webcode-lesson-dom.test.tsx`：每個模組的編輯區與檔名、只在用到 React 時載入 React、診斷面板的檔名、React 載入失敗的說明、練習送出編輯過的模組 |
+| 正式建置的載入範圍（Playwright，`next start`） | `/`、`/curriculum`、WEB01、RWD01：JavaScript 請求數與 W12 之前相同（25、18、18、18），沒有 Worker，沒有其他網站的請求，沒有 W12 新增的 chunk。模組支援移到延遲載入的 `modules-frame.ts` 之後，這些頁面的 JavaScript 合計多 1,784 bytes（brotli 587、gzip 844；移動之前是 8,780 bytes）：課程元件約 1.3 KB（模組的程式碼區塊與編輯區、預覽向模組支援要求建頁、診斷面板的檔名）、`lesson.ts` 約 0.4 KB（練習合併模組、`webDocument` 接上模組部分、`withTypeScript` 把模組頁面交給模組支援、模組頁面的檢查訊息、`diagnosticLine` 的檔名），dynamic import 的對照表約 0.1 KB（多一個延遲載入的 chunk）。FE02（`script.ts` 頁面）另外多 1.2 KB：Worker 轉交模組問題 0.9 KB、編譯器 client 0.1 KB、Worker 的 dynamic import 對照表 0.2 KB；模組檢查器、宣告與 React 都不下載。在暫時加上的模組範例頁面上：預覽裡 React 渲染、Effect 的 `fetch` 由模擬伺服器回答、點擊更新 state、診斷「沒有型別錯誤。」、練習的參考解答全部通過 |
