@@ -209,7 +209,7 @@ describe('checking a page\'s modules (FE-2: W12)', () => {
     expect(await codes({ 'a.ts': "import './missing';\nimport '../a';\nimport 'lodash';\nimport { renderToString } from 'react-dom/server';\nimport { jsxDEV } from 'react/jsx-dev-runtime';\nimport './App.css';\nimport { createRoot } from 'react-dom/client';\nimport { flushSync } from 'react-dom';\nimport { jsx } from 'react/jsx-runtime';\nexport { createRoot, flushSync, jsx, renderToString, jsxDEV };" }))
       .toEqual([1, 2, 3, 4, 5, 6].map(line => ['a.ts', line, 2307]));
     expect(TS_MODULE_PACKAGES).toEqual(['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client']);
-    expect(TS_MODULE_LIBS).toEqual(['lib.es2020.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts']);
+    expect(TS_MODULE_LIBS).toEqual(['lib.es2020.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts', 'lib.dom.asynciterable.d.ts']);
   });
   it('takes JavaScript modules into the program without checking them: their imports resolve, their types are not checked, their syntax is', async () => {
     const out = await checkModulesInNode({ 'util.jsx': "export const Badge = ({ text }) => <b>{text}</b>;\nexport const n = 'x' * 2;", 'main.tsx': "import { Badge } from './util';\nexport const el = <Badge text=\"hi\" />;" });
@@ -273,7 +273,7 @@ describe('the module pages\' declarations and the worker (W12)', () => {
   const real = (path: string) => readFileSync(path, 'utf8');
   it('are the installed packages\' own files, read as text: the DOM libraries, React\'s declarations, and the csstype that @types/react itself resolves', async () => {
     const { TS_DOM_LIBS, TS_PACKAGES, TS_PACKAGE_LICENSES } = await import('@/lib/webcode/typescript-modules-libs');
-    expect(TS_DOM_LIBS).toEqual({ 'lib.dom.d.ts': real(join(TS_LIB_DIR, 'lib.dom.d.ts')), 'lib.dom.iterable.d.ts': real(join(TS_LIB_DIR, 'lib.dom.iterable.d.ts')) });
+    expect(TS_DOM_LIBS).toEqual({ 'lib.dom.d.ts': real(join(TS_LIB_DIR, 'lib.dom.d.ts')), 'lib.dom.iterable.d.ts': real(join(TS_LIB_DIR, 'lib.dom.iterable.d.ts')), 'lib.dom.asynciterable.d.ts': real(join(TS_LIB_DIR, 'lib.dom.asynciterable.d.ts')) });
     const types = dirname(require.resolve('@types/react/package.json')), domTypes = dirname(require.resolve('@types/react-dom/package.json'));
     const csstype = dirname(createRequire(join(types, 'index.d.ts')).resolve('csstype/package.json'));
     expect(TS_PACKAGES['/node_modules/@types/react/index.d.ts']).toBe(real(join(types, 'index.d.ts')));

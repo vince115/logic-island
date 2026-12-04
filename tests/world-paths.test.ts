@@ -46,14 +46,16 @@ describe('learning paths (F.0)', () => {
     expect(g.requiredPrerequisites).toEqual(['F01', 'F02', 'F03', 'F04', 'F05', 'F07', 'F13']);
     expect(new Set(h.targets.map(prefix))).toEqual(new Set(['UI', 'UX', 'IXD', 'DSY']));
     expect(h).toMatchObject({ requiredPrerequisites: [], lessons: h.targets });
-    for (const p of [g, h]) expect(p.completion.learnable, p.id).toBe(false);
+    // FE-5 published FE15, the last web lesson: path G is learnable; the design islands are still planned.
+    expect(g.completion).toMatchObject({ plannedLessons: 0, learnable: true });
+    expect(h.completion.learnable).toBe(false);
   });
 
-  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, the others not yet', () => {
+  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), the others not yet', () => {
     expect(path('A-apcs-cs-foundations').completion).toEqual({ lessonCount: 60, completeLessons: 60, plannedLessons: 0, learnable: true, rule: 'all-lessons' });
     // CN20 completes the networks island, the last planned lesson on path C.
     expect(path('C-network-and-systems').completion).toMatchObject({ plannedLessons: 0, learnable: true });
-    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'C-network-and-systems']);
+    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'C-network-and-systems', 'G-frontend-engineering']);
   });
 
   it('counts the written database lessons as available on every path that has them, and the rest as planned (F.1a)', () => {

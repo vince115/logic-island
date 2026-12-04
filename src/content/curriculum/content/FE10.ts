@@ -41,7 +41,7 @@ ul {
 }`;
 
 /** The root layout: the document, the shop's name as the tab title, and the site's links. */
-const rootLayout = (links: [string, string][]) => [
+const rootLayout = (links: [string, string][], extra?: string) => [
   "import Link from 'next/link';",
   "import type { Metadata } from 'next';",
   '',
@@ -55,6 +55,7 @@ const rootLayout = (links: [string, string][]) => [
   '          <nav id="site">',
   '            ' + links.map(([href, text]) => `<Link href="${href}">${text}</Link>`).join('｜'),
   '          </nav>',
+  ...(extra ? ['          ' + extra] : []),
   '        </header>',
   '        <main>{children}</main>',
   '      </body>',
@@ -239,6 +240,17 @@ export default function BooksLayout({ children }: { children: React.ReactNode })
     </section>
   );
 }`;
+/** W14b: the books layout with a note field: what a client-side navigation keeps and a full page load loses. */
+const SHELF_NOTE_LAYOUT = code`
+export default function BooksLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <section>
+      <p id="shelf">島嶼書店的書架</p>
+      <input id="note" aria-label="購書筆記" />
+      {children}
+    </section>
+  );
+}`;
 const NOT_FOUND_PAGE = code`
 import { notFound } from 'next/navigation';
 import { getBook } from '@/lib/books';
@@ -387,7 +399,7 @@ const examples: WebExample[] = [
 // ---- exercises ------------------------------------------------------------------------------------------------------
 
 // Exercise 1: the file tree.
-const TREE_ROOT = rootLayout([['/', '首頁'], ['/about', '關於我們'], ['/books', '書目']]);
+const TREE_ROOT = rootLayout([['/', '首頁'], ['/about', '關於我們'], ['/books', '書目']], '<input id="search" type="search" aria-label="搜尋全站" />');
 const STUB = titlePage('Page', '新頁面');
 const STUB_LAYOUT = code`
 export default function BooksLayout({ children }: { children: React.ReactNode }) {
@@ -605,13 +617,13 @@ const nfFiles = (page: string, notFoundFile: string) => ({ modules: { 'app/books
 const exercises: WebExercise[] = [
   {
     id: 'fe10-x-tree', title: '依網址填好檔案樹',
-    statement: '`app/layout.tsx` 與 `app/page.tsx` 不能改。島嶼書店要有四個網址，每一頁唯一的 `h1` 是它的標題：`/` 是「島嶼書店」（已經完成）、`/about` 是「關於我們」、`/books` 是「全部的書」、`/books/new` 是「本週新書」。檔案樹已經建好，但三個頁面現在都只顯示「新頁面」：請找出每個 `page.tsx` 對應哪個網址，寫上正確的標題。另外，書目區的兩頁 `/books` 與 `/books/new` 的標題上方都要有書目區的導覽 `<nav id="shelf">`，裡面有兩個 `Link`：「全部」連到 `/books`，「新書」連到 `/books/new`。這個導覽是書目區兩頁共用的，想一想它該寫在哪個檔案。檢查會確認：`/books/new` 是一個路由、三個網址的標題，以及兩頁都有書目區的導覽（從 `/books` 點導覽的「新書」前往 `/books/new`）。',
+    statement: '`app/layout.tsx` 與 `app/page.tsx` 不能改。島嶼書店要有四個網址，每一頁唯一的 `h1` 是它的標題：`/` 是「島嶼書店」（已經完成）、`/about` 是「關於我們」、`/books` 是「全部的書」、`/books/new` 是「本週新書」。檔案樹已經建好，但三個頁面現在都只顯示「新頁面」：請找出每個 `page.tsx` 對應哪個網址，寫上正確的標題。另外，書目區的兩頁 `/books` 與 `/books/new` 的標題上方都要有書目區的導覽 `<nav id="shelf">`，裡面有兩個 `Link`：「全部」連到 `/books`，「新書」連到 `/books/new`。這個導覽是書目區兩頁共用的，想一想它該寫在哪個檔案。網站頂端有一個搜尋欄（在不能改的根 layout 裡）。檢查會確認：`/books/new` 是一個路由、三個網址的標題，以及兩頁都有書目區的導覽；它會在 `/books` 的搜尋欄打字，再點導覽的「新書」前往 `/books/new`，確認搜尋欄的字還在，所以導覽的連結要用 `Link`。',
     hints: [
       '網址的每一段是一個資料夾，`page.tsx` 是那個資料夾的頁面：`app/about/page.tsx` 對應 `/about`，`app/books/new/page.tsx` 對應 `/books/new`。',
       '兩頁共用的導覽放在它們共同的資料夾 `app/books` 的 `layout.tsx`：兩個頁面都會成為這個 layout 的 `children`。',
       '在 `app/books/layout.tsx` 加上 `import Link from \'next/link\';`，回傳 `<section><nav id="shelf"><Link href="/books">全部</Link>｜<Link href="/books/new">新書</Link></nav>{children}</section>`。',
     ],
-    explanation: '在 App Router 裡，資料夾對應網址的一段，資料夾裡的 `page.tsx` 讓那個網址公開：`app/about/page.tsx` 是 `/about`，`app/books/page.tsx` 是 `/books`，`app/books/new/page.tsx` 是 `/books/new`。`app/books/layout.tsx` 包住 `app/books` 這一段與它底下的每一個路由，所以導覽寫在這裡，`/books` 與 `/books/new` 都看得到，`/` 與 `/about` 則沒有。layout 一定要把 `{children}` 放進回傳的畫面，頁面才有地方出現。用 `<ul>` 排連結，或在 layout.tsx 裡把導覽寫成另一個小元件再放進 layout，都一樣正確。',
+    explanation: '在 App Router 裡，資料夾對應網址的一段，資料夾裡的 `page.tsx` 讓那個網址公開：`app/about/page.tsx` 是 `/about`，`app/books/page.tsx` 是 `/books`，`app/books/new/page.tsx` 是 `/books/new`。`app/books/layout.tsx` 包住 `app/books` 這一段與它底下的每一個路由，所以導覽寫在這裡，`/books` 與 `/books/new` 都看得到，`/` 與 `/about` 則沒有。layout 一定要把 `{children}` 放進回傳的畫面，頁面才有地方出現。導覽的連結用 `Link`，換頁時根 layout 不重新產生，搜尋欄的字留著；寫成普通的 `<a>` 會整頁重新載入，字就不見了。用 `<ul>` 排連結，或在 layout.tsx 裡把導覽寫成另一個小元件再放進 layout，都一樣正確。',
     fixed: { html: '', css: CSS, modules: { 'app/layout.tsx': TREE_ROOT, 'app/page.tsx': HOME } },
     starter: { modules: { 'app/about/page.tsx': STUB, 'app/books/layout.tsx': STUB_LAYOUT, 'app/books/page.tsx': STUB, 'app/books/new/page.tsx': STUB } },
     solution: treeFiles({}),
@@ -621,10 +633,11 @@ const exercises: WebExercise[] = [
       { check: 'text', selector: 'h1', text: '關於我們', label: '`/about` 的標題是「關於我們」' },
       { do: 'navigate', path: '/books' },
       { check: 'text', selector: 'h1', text: '全部的書', label: '`/books` 的標題是「全部的書」' },
-      { check: 'count', selector: '#shelf a', count: 2, label: '`/books` 有書目區的導覽，裡面有兩個連結' },
+      { do: 'input', selector: '#search', value: '海' },
       { do: 'click', selector: '#shelf a[href="/books/new"]' },
       { check: 'text', selector: 'h1', text: '本週新書', label: '點導覽的「新書」前往 `/books/new`，標題是「本週新書」' },
-      { check: 'count', selector: '#shelf', count: 1, label: '`/books/new` 也有書目區的導覽' },
+      { check: 'count', selector: '#shelf a', count: 2, label: '`/books/new` 也有書目區的導覽，裡面有兩個連結' },
+      { check: 'value', selector: '#search', value: '海', label: '換頁之後，網站頂端搜尋欄裡的「海」還在（導覽用的是 `Link`）' },
     ],
     mistakes: [
       {
@@ -705,7 +718,7 @@ export default function BooksLayout({ children }: { children: React.ReactNode })
       },
       {
         files: shopFiles(shopLayout(SHOP_ASIDE(ANCHOR), false), categoryPage(null)),
-        why: '搜尋欄和清單搬到 layout 了，連結卻還是普通的 `<a>`：在真正的網站上，點它是瀏覽器整頁重新載入，layout 也從頭產生，搜尋欄的字一樣會消失。（在這裡的預覽中，普通的 `<a>` 只被記錄、不會前往，所以標題沒有換。）換頁要用 `next/link` 的 `Link`。',
+        why: '搜尋欄和清單搬到 layout 了，連結卻還是普通的 `<a>`：在真正的網站上，點它是瀏覽器整頁重新載入，layout 也從頭產生，搜尋欄的字一樣會消失。（這裡的預覽也一樣：標題換了，搜尋欄的字卻不見了。）換頁要用 `next/link` 的 `Link`。',
       },
     ],
   },
@@ -754,18 +767,18 @@ export default function BooksLayout({ children }: { children: React.ReactNode })
   },
   {
     id: 'fe10-x-not-found', title: '找不到這本書：notFound() 與書目區的 not-found',
-    statement: '除了 `app/books/[id]/page.tsx` 與 `app/books/not-found.tsx`，其他檔案都不能改。書的資料來自模擬伺服器：`lib/books.ts` 的 `getBook(id)` 在伺服器沒有這本書（回應 404）時回傳 `undefined`。現在前往 `/books/9`，頁面顯示空的書名與「定價 NT$」，回應卻是 200。請在 `app/books/[id]/page.tsx` 查不到書時呼叫 `notFound()`，並完成書目區的 `app/books/not-found.tsx`：一個 `h2`「找不到這本書」，以及一個 `id` 是 `back`、文字是「回到書目」、連到 `/books` 的 `Link`。它要顯示在書目區的 layout 裡（書架的標題 `#shelf` 仍在），不是根目錄的 not-found。檢查會前往 `/books/9`、等伺服器回答，確認畫面、回應 404 與回到書目的連結，再確認伺服器有的書（`/books/2`）照常顯示。另一個頁面的伺服器有另一份書單。',
+    statement: '除了 `app/books/[id]/page.tsx` 與 `app/books/not-found.tsx`，其他檔案都不能改。書的資料來自模擬伺服器：`lib/books.ts` 的 `getBook(id)` 在伺服器沒有這本書（回應 404）時回傳 `undefined`。現在前往 `/books/9`，頁面顯示空的書名與「定價 NT$」，回應卻是 200。請在 `app/books/[id]/page.tsx` 查不到書時呼叫 `notFound()`，並完成書目區的 `app/books/not-found.tsx`：一個 `h2`「找不到這本書」，以及一個 `id` 是 `back`、文字是「回到書目」、連到 `/books` 的 `Link`。它要顯示在書目區的 layout 裡（書架的標題 `#shelf` 仍在），不是根目錄的 not-found。檢查會前往 `/books/9`、等伺服器回答，確認畫面、回應 404 與回到書目的連結（在書目區 layout 的「購書筆記」打字後點它，回到 `/books` 時字還在），再確認伺服器有的書（`/books/2`）照常顯示。另一個頁面的伺服器有另一份書單。',
     hints: [
       '從 `next/navigation` 匯入 `notFound`，在 `const book = await getBook(id);` 之後寫 `if (!book) notFound();`：它會結束這一段的渲染，不必 `return`。',
       '`notFound()` 之後，Next.js 從丟出的地方往上找最近的 `not-found.tsx`：`app/books/not-found.tsx` 在書目區的 layout 裡面，所以書架的標題會留著。',
       '`app/books/not-found.tsx` 回傳 `<><h2>找不到這本書</h2><Link href="/books" id="back">回到書目</Link></>`，記得 `import Link from \'next/link\';`。',
     ],
-    explanation: '`notFound()` 丟出一個特別的錯誤，結束這一段的渲染；Next.js 從丟出的地方往上找，最近的是書目區的 `app/books/not-found.tsx`，它在 `app/books/layout.tsx` 裡面，所以書架的標題還在，網站的 `app/not-found.tsx` 則用不到。回應還沒開始送出，所以狀態碼是 404，搜尋引擎不會把它當成一本書的頁面。`notFound()` 的回傳型別是 `never`，`if (!book) notFound();` 之後 `book` 就是 `Book`，`book.title` 不必再寫 `?.`。回到書目用 `Link`，書目區的 layout 不會重新產生。把 not-found 放在 `app/books/[id]/not-found.tsx` 也一樣在書目區的 layout 裡，同樣正確；但這個練習只能改 `app/books/not-found.tsx`。',
+    explanation: '`notFound()` 丟出一個特別的錯誤，結束這一段的渲染；Next.js 從丟出的地方往上找，最近的是書目區的 `app/books/not-found.tsx`，它在 `app/books/layout.tsx` 裡面，所以書架的標題還在，網站的 `app/not-found.tsx` 則用不到。回應還沒開始送出，所以狀態碼是 404，搜尋引擎不會把它當成一本書的頁面。`notFound()` 的回傳型別是 `never`，`if (!book) notFound();` 之後 `book` 就是 `Book`，`book.title` 不必再寫 `?.`。回到書目用 `Link`，書目區的 layout 不會重新產生，「購書筆記」的字也留著。把 not-found 放在 `app/books/[id]/not-found.tsx` 也一樣在書目區的 layout 裡，同樣正確；但這個練習只能改 `app/books/not-found.tsx`。',
     fixed: { html: '', css: CSS, modules: {
       'app/layout.tsx': BOOKS_ROOT,
       'app/page.tsx': HOME,
       'app/not-found.tsx': ROOT_NOT_FOUND,
-      'app/books/layout.tsx': SHELF_LAYOUT,
+      'app/books/layout.tsx': SHELF_NOTE_LAYOUT,
       'app/books/page.tsx': BOOK_LIST,
       'lib/books.ts': SERVER_BOOKS,
     } },
@@ -778,8 +791,10 @@ export default function BooksLayout({ children }: { children: React.ReactNode })
       { check: 'text', selector: 'h2', text: '找不到這本書', label: '`/books/9` 顯示「找不到這本書」' },
       { check: 'count', selector: '#shelf', count: 1, label: '它在書目區的 layout 裡：書架的標題還在' },
       { check: 'route', path: '/books/9', status: 404, label: '`/books/9` 的回應是 404' },
+      { do: 'input', selector: '#note', value: '小王子' },
       { do: 'click', selector: '#back' },
       { check: 'text', selector: 'h1', text: '全部的書', label: '點「回到書目」前往 `/books`' },
+      { check: 'value', selector: '#note', value: '小王子', label: '回到 `/books` 時書目區的 layout 留著：「購書筆記」的字還在' },
       { do: 'navigate', path: '/books/2' },
       { do: 'wait', ms: 100 },
       { check: 'text', selector: 'h1', text: '島嶼植物圖鑑', label: '伺服器有的 `/books/2` 照常顯示書名' },
@@ -804,7 +819,7 @@ export default function BooksLayout({ children }: { children: React.ReactNode })
       },
       {
         files: nfFiles(NF_PAGE, NF_ANCHOR),
-        why: '「回到書目」寫成普通的 `<a>`：在真正的網站上，點它是瀏覽器整頁重新載入，layout 也從頭產生。（在這裡的預覽中，普通的 `<a>` 只被記錄、不會前往，所以停在原地。）站內的連結用 `next/link` 的 `Link`。',
+        why: '「回到書目」寫成普通的 `<a>`：在真正的網站上，點它是瀏覽器整頁重新載入，layout 也從頭產生。這裡的預覽也一樣：回到 `/books` 時整頁重新產生，「購書筆記」的字不見了。站內的連結用 `next/link` 的 `Link`。',
       },
     ],
   },
@@ -867,7 +882,7 @@ export const FE10: LessonContent = {
           ['`/books/novels` → `/about`', '保留', '卸下', '換成新的'],
           ['`/about` → `/books`', '保留', '重新掛載（狀態從頭開始）', '換成新的'],
         ] },
-        { type: 'p', text: '這些都要靠 `next/link` 的 `Link`。`<Link href="/books/novels">` 畫出來是一個 `<a>`，但它攔下點擊，改成用戶端導覽（client-side navigation）：保留共用的版面，只換掉不同的部分。普通的 `<a href="/books/novels">` 則讓瀏覽器整頁重新載入，版面也從頭產生，筆記欄的字、捲動的位置都不見了。站內的連結用 `Link`，連到別的網站才用 `<a>`。在這一課的預覽裡，普通的 `<a>` 只會被記錄、不會真的前往（課程的預覽從來不載入別的文件），頁面會停在原地。' },
+        { type: 'p', text: '這些都要靠 `next/link` 的 `Link`。`<Link href="/books/novels">` 畫出來是一個 `<a>`，但它攔下點擊，改成用戶端導覽（client-side navigation）：保留共用的版面，只換掉不同的部分。普通的 `<a href="/books/novels">` 則讓瀏覽器整頁重新載入，版面也從頭產生，筆記欄的字、捲動的位置都不見了。站內的連結用 `Link`，連到別的網站才用 `<a>`。這一課的預覽照同樣的規則：站內的普通 `<a>` 讓模型整頁重新載入那個網址，所有的 layout 從頭產生、捲動回到頂端；連到別的網站的連結、有 `target` 的連結則只會被記錄，不會前往。打開「動手改這個範例」，把分類導覽的三個 `Link` 換成 `<a>`（結尾的 `</Link>` 也改成 `</a>`）再執行，在筆記欄打字後點「小說」：標題換了，筆記欄卻空了。' },
         { type: 'callout', tone: 'warning', title: '根 layout 少了 html 與 body', text: '習慣了 FE05 的 `createRoot` 的人，常把根 layout 寫成 `return <div>{children}</div>;`：在 Next.js 裡，文件就是根 layout 畫出來的，沒有 `<html>` 與 `<body>` 就不是一份完整的文件。這一課的模型這時會回報 root-layout 錯誤，整個網站什麼都不畫。另一個常見的錯是 layout 忘了把 `{children}` 放進回傳的畫面：導覽出現了，頁面卻沒有地方出現。' },
       ],
     },

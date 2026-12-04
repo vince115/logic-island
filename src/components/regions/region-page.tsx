@@ -43,7 +43,7 @@ export function RegionPage({ overview: o }: { overview: RegionOverview }) {
         <span><strong>{o.islandCount}</strong> 座主題島</span>
         <span><strong>{o.lessonCount}</strong> 堂課程{planned ? '大綱' : ''}</span>
         <span><strong>{o.published}</strong> 堂已開放</span>
-        <em className={styles.tag} data-status={planned ? 'planned' : 'partial'}>{planned ? '規劃中' : '部分開放'}</em>
+        <em className={styles.tag} data-status={planned ? 'planned' : o.status === 'complete' ? 'published' : 'partial'}>{planned ? '規劃中' : o.status === 'complete' ? '已開放' : '部分開放'}</em>
       </p>
       {planned && <p className={styles.notice} role="note">這個群島的課程還在規劃：下面是每座島的主題與課程大綱，教材尚未開放，所以沒有可以點進去的課。</p>}
       <RegionExams region={o.id}/>

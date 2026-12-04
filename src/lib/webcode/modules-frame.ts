@@ -254,7 +254,8 @@ export function moduleSupport(tools: { compile: TsModuleCompiler; runtime: WebRu
     const tests = Object.keys(modules).some(name => /\.test\.tsx?$/.test(name)) ? await (tools.tests ?? lazyTests)() : undefined;
     // W14: a Next app page always has React (the model renders with it); its plan and Next part come with the Next support.
     const nextApp = isNextModules(modules), next = nextApp ? await (tools.next ?? lazyNext)() : undefined;
-    const stream = setup?.api?.some(r => r.stream !== undefined) ? await (tools.stream ?? lazyStream)() : undefined;
+    // W14b: a route that answers each call differently (responses) is the stream part's too.
+    const stream = setup?.api?.some(r => r.stream !== undefined || r.responses !== undefined) ? await (tools.stream ?? lazyStream)() : undefined;
     const runtime = nextApp || usesReact(outcome.modules) ? await tools.runtime() : undefined;
     const plan = next ? next.plan(modules, outcome.modules, setup?.url ?? '/') : undefined;
     const w14 = stream || plan ? { ...(stream ? { stream } : {}), ...(plan && next ? { next: next.part(plan) } : {}) } : undefined;

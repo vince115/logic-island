@@ -48,8 +48,8 @@ export const TS_DEFAULT_LIB = 'lib.es2020.d.ts';
  * a lesson's TypeScript is logic that prints its results, so the console is declared here and nothing else.
  */
 export const TS_PAGE_DECLARATIONS = 'declare var console: { log(...data: unknown[]): void; info(...data: unknown[]): void; warn(...data: unknown[]): void; error(...data: unknown[]): void };\n';
-/** W12: the libraries a module page is checked against: ES2020 with the DOM (a module page's code works with the page). */
-export const TS_MODULE_LIBS = ['lib.es2020.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'] as const;
+/** W12: the libraries a module page is checked against: ES2020 with the DOM (a module page's code works with the page). W14b: and the DOM's async iterables. */
+export const TS_MODULE_LIBS = ['lib.es2020.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts', 'lib.dom.asynciterable.d.ts'] as const;
 /** W12: the packages a module may import by name; anything else is not found (TS2307), in the checker and in the frame. */
 export const TS_MODULE_PACKAGES = ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client'] as const;
 

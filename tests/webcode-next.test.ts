@@ -8,7 +8,7 @@ import { HARNESS_NEXT, nextPart } from '@/lib/webcode/next-frame';
 import { CLIENT_ONLY_REACT, clientResult, matchRoute, modelErrorResult, nextPageProblems, nextPlan, pathOf, requiresOf, resolveImport, routeResult, routesOf, splitUrl, statusOf, usesClientDirective, type NextReport } from '@/lib/webcode/next-model';
 import { HARNESS_STREAM } from '@/lib/webcode/stream-frame';
 import { TS_NEXT_PACKAGES } from '@/lib/webcode/typescript-next-libs';
-import { checkModulesInNode } from './support/webcode-typescript';
+import { checkInNode, checkModulesInNode } from './support/webcode-typescript';
 
 /*
  * W14 (FE-4): the Next.js model's pure parts (next-model.ts), its frame part's place in the document, the declarations
@@ -233,7 +233,7 @@ describe('Next app pages and streamed answers in the document and in validation 
       'example e: step 2 has a status: 200, 404 or 500',
       'example e: step 2 lists the prerendered paths (each starting with /)',
       'example e: step 3 names a module of the app (like components/AddToCart.tsx) and whether it is shipped',
-      'example e: step 5 names a rule of the model (hook-in-server, server-only-in-client, event-handler, function-prop, not-serializable, client-call-on-server, segment-config-in-client, root-layout, not-modelled, render-error)',
+      'example e: step 5 names a rule of the model (hook-in-server, server-only-in-client, event-handler, function-prop, not-serializable, client-call-on-server, segment-config-in-client, root-layout, async-client, not-modelled, render-error)',
       'example e: step 5 names a module of the app',
       "example e: step 5: match is 'absent' or not given",
       'example e: step 6 navigates to a path starting with /',
@@ -264,7 +264,7 @@ describe('Next app pages and streamed answers in the document and in validation 
       'example e: route /c: piece 4 has a delay outside 0–10000 ms',
     ]);
     expect(webContentProblems({ examples: [example({ html: '<p>x</p>' }, { observe: ok.observe, setup: ok.setup })], exercises: [] })).toEqual([
-      'example e streams an answer on a page without modules (streamed answers are read by module pages, React\'s or a Next app\'s)']);
+      'example e streams an answer, or answers a route\'s calls differently, on a page without modules (only module pages have them: React\'s or a Next app\'s)']);
   });
 });
 
@@ -325,5 +325,50 @@ describe('what loads W14, and when (FE-4: W14)', () => {
     expect(importers(/^import (?!type )[^\n]*from '[^']*next-model'/m)).toEqual(['src/components/curriculum/webcode-next.tsx', 'src/lib/webcode/lesson.ts', 'src/lib/webcode/next-frame.ts']);
     for (const name of ['next-model.ts', 'next-frame.ts', 'stream-frame.ts', 'typescript-next-libs.ts']) expect(read(`src/lib/webcode/${name}`)).not.toMatch(/https?:\/\/(?!library\.example)|importScripts\(|\beval\(|new Function|blob:/);
     expect(read('src/components/curriculum/webcode-next.tsx')).not.toMatch(/https?:\/\/|\beval\(|new Function/);
+  });
+});
+
+describe('W14b: answers that change per call, a request\'s stream state, async iterables on module pages (FE-4)', () => {
+  const page: WebFiles = { html: '<script type="module" src="main.ts"></script>', modules: { 'main.ts': 'x' } };
+  const example = (setup: object, observe: unknown[] = [{ check: 'count', selector: 'p', count: 0, label: 'l' }]): WebExample => ({ id: 'e', title: 't', description: 'd', files: page, observe: observe as WebExample['observe'], setup });
+  it('validates responses: 1–20, each a status, body, stream, delay or fail; the route gives none of those itself; a stream as one validates as one', () => {
+    expect(webContentProblems({ examples: [example({ api: [{ path: '/a', headers: { 'X-A': '1' }, responses: [{ status: 503, body: 'busy', delay: 10 }, { fail: true }, { stream: [{ text: '答' }, { error: true }] }, {}] }] })], exercises: [] })).toEqual([]);
+    const bad = example({ api: [
+      { path: '/a', responses: [] }, { path: '/b', body: 'x', status: 200, responses: [{ body: 'y' }] },
+      { path: '/c', responses: [{ status: 99, delay: -1, fail: 'yes', extra: 1 }, 'x', { stream: [{ error: true }, { text: 'after' }], body: 'b' }] },
+    ] });
+    expect(webContentProblems({ examples: [bad], exercises: [] })).toEqual([
+      'example e: route /a answers with 1–20 responses',
+      'example e: route /b answers with responses: it gives no status, body, stream, delay or fail of its own (each response does)',
+      'example e: route /c: response 1 has extra (a response gives status, body, stream, delay or fail)',
+      'example e: route /c: response 1 has a status outside 200–599',
+      'example e: route /c: response 1 has a delay outside 0–10000 ms',
+      'example e: route /c: response 1: fail is true or false',
+      'example e: route /c: response 2 is an object',
+      'example e: route /c: response 3 streams: it has no body, delay or fail (each piece has its own delay; a dropped connection is a piece { error: true })',
+      'example e: route /c: response 3: a dropped connection ({ error: true }) is the last piece',
+    ]);
+    expect(webContentProblems({ examples: [{ ...example({ api: [{ path: '/a', responses: [{ body: 'x' }] }] }), files: { html: '<p>x</p>' } }], exercises: [] })).toEqual([
+      'example e streams an answer, or answers a route\'s calls differently, on a page without modules (only module pages have them: React\'s or a Next app\'s)']);
+  });
+  it('validates a request check\'s state: one of open, done, error, cancelled, and only where the server streams', () => {
+    const steps = [{ check: 'request', path: '/a', state: 'finished', label: 'a' }];
+    expect(webContentProblems({ examples: [example({ api: [{ path: '/a', stream: [{ text: 'x' }] }] }, steps)], exercises: [] })).toEqual(['example e: step 1 asks for a stream\'s state: open, done, error or cancelled']);
+    const ok = [{ check: 'request', path: '/a', state: 'cancelled', label: 'a' }];
+    expect(webContentProblems({ examples: [example({ api: [{ path: '/a', responses: [{ body: 'x' }, { stream: [{ text: 'x' }] }] }] }, ok)], exercises: [] })).toEqual([]);
+    expect(webContentProblems({ examples: [example({ api: [{ path: '/a', responses: [{ body: 'x' }] }] }, ok)], exercises: [] })).toEqual(['example e asks how a request\'s stream went on a page whose server streams nothing']);
+  });
+  it('a module page has the DOM\'s async iterables (for await over response.body, no TS2504); a script.ts page has no DOM at all, as before', async () => {
+    const forAwait = "export async function read(url: string): Promise<string> {\n  const res = await fetch(url);\n  const decoder = new TextDecoder();\n  let text = '';\n  for await (const chunk of res.body!) text += decoder.decode(chunk, { stream: true });\n  for await (const v of new ReadableStream<number>().values()) void v;\n  return text;\n}";
+    expect((await checkModulesInNode({ 'read.ts': forAwait })).diagnostics).toEqual([]);
+    expect(checkInNode('const s: ReadableStream = null as never;').diagnostics.map(d => d.code)).toEqual([2304]);
+    const { TS_DOM_LIBS } = await import('@/lib/webcode/typescript-modules-libs');
+    expect(Object.keys(TS_DOM_LIBS)).toEqual(['lib.dom.d.ts', 'lib.dom.iterable.d.ts', 'lib.dom.asynciterable.d.ts']);
+    expect(TS_DOM_LIBS['lib.dom.asynciterable.d.ts']).toContain('interface ReadableStreamAsyncIterator<T>');
+  });
+  it('the async-client rule is the model\'s, with React\'s words in the frame part', () => {
+    expect(HARNESS_NEXT).toContain(" is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding ");
+    expect(HARNESS_NEXT).toContain("modelError('async-client'");
+    expect(HARNESS_STREAM).toContain('route.__liCalls');
   });
 });

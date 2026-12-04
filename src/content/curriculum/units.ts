@@ -115,7 +115,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   'generative-ai': [
     { title: '生成模型與自回歸生成', summary: '判別式與生成式模型、學習資料分布再取樣、似然、自回歸、VAE、GAN、流模型與擴散模型的家族地圖；機率連鎖律、生成迴圈、greedy 與取樣、log 機率與下溢、teacher forcing 與 exposure bias、圖像與音訊的離散化', lessonIds: range('GEN', 1, 2) },
   ],
-  // FE-1 (2026-11-23): the frontend island's first units; FE-2 (2026-12-04) adds modules and the React units.
+  // FE-1 (2026-11-23): the frontend island's first units; FE-2 (2026-12-04) adds modules and the React units; FE-5 the last unit.
   frontend: [
     { title: '為什麼需要框架與元件', summary: '命令式 DOM 更新與宣告式的 render(state)、狀態與畫面同步、整塊重畫的代價；以參數接收資料、以回呼回報事件的元件函式、textContent 防止注入，以及何時值得使用框架', lessonIds: range('FE', 1, 1) },
     { title: 'TypeScript', summary: '型別註記與型別推論、讀懂編譯器的型別錯誤、strict 模式下的 undefined 與 unknown、型別在執行時被拿掉；interface 與 type、聯集與窄化、判別聯集與窮舉檢查、泛型與約束', lessonIds: range('FE', 2, 3) },
@@ -124,6 +124,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '資料取得與狀態管理', summary: '副作用與 useEffect、依賴陣列與清除函式、載入／成功／空狀態／錯誤、競態與 AbortController、計時器；區域、共用、伺服器與 URL 狀態的位置、reducer 與判別聯集的動作、Context 與自訂 Hook、共用伺服器狀態', lessonIds: range('FE', 8, 9) },
     { title: 'Next.js：路由與渲染', summary: '檔案式路由、巢狀版面與 Link、動態路由與 await params、generateStaticParams 與 dynamicParams、notFound；Server 與 Client Components、use client 的邊界與可序列化的 props、靜態／SSG／動態渲染、Suspense 串流與送到瀏覽器的程式（以本站的 App Router 模型教）', lessonIds: range('FE', 10, 11) },
     { title: '測試與無障礙', summary: '單元測試與邊界情況、依角色與名稱的元件測試、user-event、vi.fn 與模擬伺服器當測試替身、決定值得測試的情境；ARIA 模式、對話框與分頁的焦點與鍵盤、移除項目後的焦點、自動與手動的無障礙測試', lessonIds: range('FE', 12, 13) },
+    { title: '串流介面與綜合專題', summary: '逐段讀取串流回應與 TextDecoder、逐步渲染與 aria-busy、停止與中斷後重試、AI 回答的標示、來源與回報；分五關把島嶼書店做成 Next.js 應用：路由與版面、Server／Client 的邊界與共用購物車、判別聯集的型別、可存取的表單與對話框、測試，再依建置報告選渲染策略並驗收', lessonIds: range('FE', 14, 15) },
   ],
   // MOB-1 (2026-11-23): the mobile apps island's first units; MOB-2 adds forms, screens, routes and installation; MOB-3 the last three.
   'mobile-apps': [

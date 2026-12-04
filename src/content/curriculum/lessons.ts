@@ -613,6 +613,9 @@ const frontend: Outline[] = [
   frontendFromBlueprint('FE11', '區分預設在伺服器執行、可直接 await 資料的 Server Components 與以 use client 標出的 Client Components，讀懂跨越邊界的錯誤並把 use client 推到葉子，依建置報告的 ○、●、ƒ 選擇靜態、SSG 或動態渲染，再用 Suspense 串流慢的資料。', 60),
   frontendFromBlueprint('FE12', '用 describe、it 與 expect 替純函式寫單元測試並挑出邊界情況，以 render、screen 與 user-event 依角色與名稱測試 React 元件，用 vi.fn 與模擬伺服器當測試替身，並依規則表判斷哪些情境值得測試。', 60),
   frontendFromBlueprint('FE13', '依 ARIA 模式先選原生元素，以 ref 與 Effect 開關 dialog、用 onClose 同步狀態並讓焦點回到開啟的按鈕，比較自製的 div 對話框，實作 roving tabindex 與方向鍵、Home、End 的分頁，安排移除項目後的焦點，再區分自動檢查與手動的無障礙測試。', 60),
+  // FE-5 (2026-12-04): streaming UI and AI interfaces (engine W14b: per-call answers and stream state), then the island's capstone.
+  frontendFromBlueprint('FE14', '用 getReader 與加上 stream: true 的 TextDecoder 逐段讀取串流回應，以函式更新逐步渲染書店助理的回答並標上 aria-busy 與 role="status"，用 AbortController 停止、在中斷後保留文字並重試，再於回答區域裡標示 AI 產生且可能有誤、列出來源並替回報按鈕命名。', 60),
+  frontendFromBlueprint('FE15', '分五關把島嶼書店做成 Next.js 應用：以靜態參數與 Link 建立書目、書頁與 404，把 use client 推到按鈕並用 Context 共用購物車，以判別聯集寫書評型別，為表單加上 aria-invalid、焦點與確認對話框，替 reducer 與表單寫測試，再依建置報告選渲染策略並驗收。', 120),
 ];
 /** Batches 1–5: the programming-languages island's written lessons, PL20 its capstone. */
 const programmingLanguages: Outline[] = [

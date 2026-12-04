@@ -5,7 +5,7 @@ import { Check, Play, RotateCcw, X } from 'lucide-react';
 import { Highlighted } from '@/components/highlighted';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { runInFrame } from '@/lib/webcode/frame';
-import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT,
+import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_TEST_NAME, WEB_VIEWPORT,
   type TsCompiler, type WebBuild, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebNextSupport, type WebReport, type WebRunner, type WebSetup, type WebStored, type WebTestSupport, type WebVerdict } from '@/lib/webcode/lesson';
 import type { TsDiagnostic } from '@/lib/webcode/typescript';
 import { compileLazily, loadModulesLazily } from '@/lib/webcode/typescript-lazy';
@@ -50,6 +50,31 @@ const useInBrowser = () => useSyncExternalStore(noSubscription, () => true, () =
 const STREAM = { open: '傳送中', done: '已完成', error: '中斷', cancelled: '已取消' };
 const workerText = (w: WebReport['worker']) => !w.active && !w.waiting && !w.installing ? '尚未註冊'
   : `${w.active === 'activated' ? '已啟用' : w.active === 'activating' ? '啟用中' : w.installing ? '安裝中' : '已安裝'}${w.active && w.waiting ? '；有新版本已安裝、等待中' : w.active && w.installing ? '；新版本安裝中' : ''}${w.controlling ? '；這個頁面由它控制' : '；這個頁面還沒有被它控制'}`;
+/*
+ * FE-5: a page with test files runs them in its frame, and its tests click and type there, which takes the keyboard focus
+ * into that frame. Two such frames at once (a check and a preview, or two previews made when the compiler arrives) take
+ * the focus from each other, and a test that types can lose its keys: a correct answer then fails. So on a lesson page
+ * one frame at a time runs tests (a turn); when a preview's turn ends, the focus goes back to the control the learner
+ * last used (a check's frame gives it back itself, see lib/webcode/frame.ts).
+ */
+const TEST_TURN_MS = 10_000;
+let testTurns: Promise<void> = Promise.resolve();
+function takeTestTurn(): Promise<() => void> {
+  let free!: () => void;
+  const mine = new Promise<void>(r => { free = r; }), before = testTurns;
+  testTurns = before.then(() => mine);
+  return before.then(() => { let done = false; return () => { if (!done) { done = true; free(); } }; });
+}
+let lastFocus: HTMLElement | null = null, trackingFocus = false;
+function trackFocus() {
+  if (trackingFocus || typeof document === 'undefined') return;
+  trackingFocus = true;
+  document.addEventListener('focusin', event => { const t = event.target; if (t instanceof HTMLElement && t.tagName !== 'IFRAME') lastFocus = t; }, true);
+}
+/** The focus is in `frame` (its tests took it): back to the control the learner last used. */
+function giveFocusBack(frame: HTMLIFrameElement | null) {
+  if (frame && document.activeElement === frame && lastFocus?.isConnected) lastFocus.focus({ preventScroll: true });
+}
 function LivePage({ files, title, height, run, setup, widths, compile, modules: load }: { files: WebFiles; title: string; height?: number; run: number; setup?: WebSetup; widths?: number[]; compile: TsCompiler; modules: WebModulesLoader }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const inBrowser = useInBrowser();
@@ -94,6 +119,23 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
     ...(carried.kept ? { caches: carried.kept } : {}), ...(carried.worker !== undefined && files.sw !== undefined ? { worker: carried.worker === files.sw ? true as const : { previous: carried.worker } } : {}) }, outcome?.build),
     [pageFiles, outcome?.build, files.sw, nonce, setup, carried.stored, carried.kept, carried.worker]);
   useLayoutEffect(() => { lastWorker.current = files.sw; }, [files.sw, nonce]);
+  // FE-5: a page that runs tests waits for its turn before its frame is made, and gives the turn up once they have run.
+  const testing = !!pageFiles && !!outcome?.tests;
+  const [turn, setTurn] = useState<string>();
+  const endTurn = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    trackFocus();
+    if (!testing) return;
+    let live = true, timer = 0, free: (() => void) | undefined;
+    takeTestTurn().then(release => {
+      free = release;
+      if (!live) { release(); return; }
+      endTurn.current = () => { window.clearTimeout(timer); endTurn.current = null; release(); giveFocusBack(frame.current); };
+      timer = window.setTimeout(() => endTurn.current?.(), TEST_TURN_MS);
+      setTurn(nonce);
+    });
+    return () => { live = false; window.clearTimeout(timer); endTurn.current = null; free?.(); };
+  }, [testing, nonce]);
   // A layout effect: the listener is in place before the browser starts loading the frame.
   useLayoutEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -102,6 +144,8 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
       setReported({ nonce, sw: lastWorker.current, report: { console: data.console, tree: data.tree, height: data.height, navigations: data.navigations, submissions: data.submissions, title: data.title, standards: data.standards,
         requests: data.requests ?? [], storage: data.storage ?? { local: {}, session: {}, cookies: {} },
         worker: data.worker ?? { active: '', waiting: false, installing: false, next: '', controlling: false, offline: false, version: '' }, caches: data.caches ?? {}, kept: data.kept, tests: data.tests, next: data.next } });
+      // FE-5: the page's tests have run (they run before its first report): its turn is over.
+      if (data.tests) endTurn.current?.();
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -135,7 +179,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
         {width !== undefined && <span className={styles.note}>頁面寬 {width}px{scale < 1 ? `，縮小成 ${Math.round(scale * 100)}% 顯示` : ''}</span>}
       </div>}
       <div ref={room} className={styles.room} style={width ? { height: shownHeight * scale } : undefined}>
-        {inBrowser && pageFiles ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
+        {inBrowser && pageFiles && (!testing || turn === nonce) ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
           style={width ? { boxSizing: 'content-box', height: shownHeight - 2, width, transform: `scale(${scale})`, transformOrigin: '0 0', transitionProperty: 'none' } : { height: shownHeight }}/>
           : <div className={styles.frame} style={{ height: shownHeight }} aria-hidden/>}
       </div>
@@ -285,12 +329,18 @@ export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = c
   async function check() {
     if (busy) return;
     setBusy(true); setAnnounce(''); setVerdict(undefined);
-    preview();
     const answer = latest.current;
-    const result = await checkWebExercise(exercise, answer, run);
+    // FE-5: on a page with test files the check takes the page's test turn (see takeTestTurn), and the preview runs
+    // the tests again once the check is done.
+    const tests = Object.keys(mergeFiles(exercise.fixed, answer).modules ?? {}).some(name => WEB_TEST_NAME.test(name));
+    if (!tests) preview();
+    const release = tests ? await takeTestTurn() : undefined;
+    let result: WebVerdict;
+    try { result = await checkWebExercise(exercise, answer, run); } finally { release?.(); }
     // An edit made while the check ran makes its result stale.
     if (latest.current === answer) setVerdict(result);
     setBusy(false);
+    if (tests) preview();
   }
   function reset() {
     latest.current = exercise.starter;

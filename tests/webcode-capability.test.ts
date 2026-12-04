@@ -157,7 +157,7 @@ describe('pages with test files (FE-3: W13)', () => {
       'WEB02: exercise sum-tests: step 1 asks for at least min tests (a positive integer) only with pass: true',
     ]));
   });
-  it('keeps test pages to the lessons taught on them: only FE12 (frontend testing) and the capstone FE15 have tests checks, and FE12 does', () => {
+  it('keeps test pages to the lessons taught on them: only FE12 (frontend testing) and the capstone FE15 have tests checks, and both do', () => {
     // FE-4: FE12 is the first lesson on W13's test pages; the island's capstone may use them too.
     const onTests = new Set(['FE12', 'FE15']);
     for (const l of lessons) {
@@ -165,7 +165,7 @@ describe('pages with test files (FE-3: W13)', () => {
       if (!web) continue;
       const steps = [...web.examples.flatMap(e => e.observe), ...web.exercises.flatMap(x => [...x.steps, ...(x.variants ?? []).flatMap(v => v.steps)])];
       const tests = steps.filter(s => 'check' in s && s.check === 'tests');
-      if (onTests.has(l.lessonId)) { if (l.lessonId === 'FE12') expect(tests.length, l.lessonId).toBeGreaterThan(0); }
+      if (onTests.has(l.lessonId)) expect(tests.length, l.lessonId).toBeGreaterThan(0); // FE-5: the capstone's tests stage uses them too
       else expect(tests, l.lessonId).toEqual([]);
     }
   });
@@ -197,14 +197,19 @@ describe('Next app pages and streamed answers (FE-4: W14)', () => {
   it('keeps Next app pages and streamed answers to the lessons taught on them: FE10, FE11 (and the capstone FE15) are Next app pages, FE14 streams; every other lesson has none of it', () => {
     // FE-4: FE10 and FE11 are taught on the App Router model; FE-5: FE14 on streamed answers, FE15 may combine them.
     const onNext = new Set(['FE10', 'FE11', 'FE15']), onStreams = new Set(['FE14', 'FE15']);
+    // W14b: a route streams through its own stream or through one of its per-call responses.
+    const streams = (r: { stream?: unknown; responses?: { stream?: unknown }[] }) => r.stream !== undefined || (r.responses ?? []).some(a => a.stream !== undefined);
     for (const l of lessons) {
       const web = curriculum.contents[l.lessonId]?.webCode;
       if (!web) continue;
       if (l.lessonId === 'FE10' || l.lessonId === 'FE11') expect(web.examples.every(e => Object.keys(e.files.modules ?? {}).some(n => n.startsWith('app/'))), l.lessonId).toBe(true);
+      // FE-5: FE14 is taught on streamed answers, so it has them; the capstone FE15 builds a Next app.
+      if (l.lessonId === 'FE14') expect([...web.examples.map(e => e.setup), ...web.exercises.map(x => x.setup)].flatMap(s => s?.api ?? []).some(streams), l.lessonId).toBe(true);
+      if (l.lessonId === 'FE15') expect(web.exercises.some(x => Object.keys(x.solution.modules ?? {}).some(n => n.startsWith('app/'))), l.lessonId).toBe(true);
       if (onNext.has(l.lessonId) && onStreams.has(l.lessonId)) continue;
       if (onNext.has(l.lessonId)) {
         const setups = [...web.examples.map(e => e.setup), ...web.exercises.flatMap(x => [x.setup, ...(x.variants ?? []).map(v => v.setup)])];
-        expect(setups.flatMap(s => s?.api ?? []).filter(r => r.stream !== undefined), l.lessonId).toEqual([]);
+        expect(setups.flatMap(s => s?.api ?? []).filter(streams), l.lessonId).toEqual([]);
         continue;
       }
       if (onStreams.has(l.lessonId)) continue;
@@ -213,7 +218,7 @@ describe('Next app pages and streamed answers (FE-4: W14)', () => {
       const steps = [...web.examples.flatMap(e => e.observe), ...web.exercises.flatMap(x => [...x.steps, ...(x.variants ?? []).flatMap(v => v.steps)])];
       expect(steps.filter(s => 'check' in s ? ['route', 'client', 'model-error'].includes(s.check) : s.do === 'navigate'), l.lessonId).toEqual([]);
       const setups = [...web.examples.map(e => e.setup), ...web.exercises.flatMap(x => [x.setup, ...(x.variants ?? []).map(v => v.setup)])];
-      expect(setups.flatMap(s => s?.api ?? []).filter(r => r.stream !== undefined), l.lessonId).toEqual([]);
+      expect(setups.flatMap(s => s?.api ?? []).filter(streams), l.lessonId).toEqual([]);
       expect(setups.filter(s => s?.url !== undefined), l.lessonId).toEqual([]);
     }
   });
@@ -241,8 +246,8 @@ describe('isolation from the other capabilities', () => {
     for (const l of lessons) {
       const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend';
       expect(l.capabilities.includes('web-code'), l.lessonId).toBe(web);
-      // WEB15 is the capstone: its activity is challenge-stages.
-      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && l.lessonId !== 'WEB15' && l.lessonId !== 'RWD12' && l.lessonId !== 'MOB13');
+      // The capstones (WEB15, RWD12, MOB13, FE15): their activity is challenge-stages.
+      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && !['WEB15', 'RWD12', 'MOB13', 'FE15'].includes(l.lessonId));
       expect(!!curriculum.contents[l.lessonId]?.webCode, l.lessonId).toBe(web);
     }
   });
