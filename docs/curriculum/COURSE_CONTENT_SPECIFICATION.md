@@ -119,6 +119,7 @@
 | FE-2 | FE04–07 | 模組與建置工具、React 元件與 JSX、Props 與 State、事件／表單與受控元件（引擎階段 W12：頁面的 ES 模組與進入點、所有模組一起型別檢查（DOM 與 React 的宣告）、框架裡的模組登錄表、只在需要時載入的 React production 版、檢查前等 React 做完工作） |
 | FE-3 | FE08–09 | Effect 與資料取得、狀態管理與資料流（引擎階段 W13：框架裡的測試執行器與 `tests` 檢查；可取消的 fetch、強制回應對話框的 Escape、無障礙名稱依瀏覽器的規則組合、對話框裡的 Tab）；FE12、FE13 已寫好，依編號與 FE10、FE11 一起發布 |
 | FE-4 | FE10–13 | Next.js App Router 的路由與版面、Server／Client Components 與渲染策略、前端測試（W13 的測試頁面）、可存取的元件實作（引擎階段 W14：以本站的模型明說 App Router 的規則並引用安裝版本的文件、建置報告與送到瀏覽器的模組、模擬伺服器的串流回應；user-event 改為非同步） |
+| FE-5 | FE14–15 | 串流 UI 與 AI 介面、前端開發島綜合專題：Next.js 應用（引擎階段 W14b：每次呼叫不同的回答 `responses`、`request` 檢查的串流狀態、站內普通 `<a>` 的整頁載入、async Client Component 的模型錯誤、模組頁面的 `for await`）；前端開發島完成 |
 | 之後 | 依 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 自動選擇 | 先修已滿足、能力已備妥、解鎖其他島最多的島優先；缺少的共用能力先做最小可用版本 |
 
 進度記錄在 [COURSE_PRODUCTION_PROGRESS](COURSE_PRODUCTION_PROGRESS.md)。

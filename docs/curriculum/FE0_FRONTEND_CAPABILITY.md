@@ -54,6 +54,7 @@ files: { html, css?, js?, sw?, ts? }   // ts：script.ts，和 js 二選一
 | W12（**已完成**，2026-12-04，設計與限制見 §8） | React 執行環境（框架裡的 React、`tsx` 檔案與 JSX 轉譯、`import` 由框架裡的模組登錄表回答）、多檔案的 ES 模組（FE04）、TSX 的型別檢查（`@types/react` 的宣告延遲載入到 Worker）；React 的工作在每次檢查前做完（含 Effect、`fetch` 與虛擬時鐘上的計時器） | FE-2：FE04–FE07；FE08、FE09、FE13 也建立在它上面 |
 | W13（**已完成**，2026-12-04，設計、子集與限制見 §9） | 框架裡的小型測試執行器：`*.test.ts(x)` 測試檔，以 `vitest`、`@testing-library/react`、`@testing-library/user-event` 的名稱匯入本站的教學子集（`describe`／`it`／`expect`／`vi`、`render`／`screen`／`within`／`waitFor`、依角色與名稱查詢沿用 W5 的規則、user-event），手寫的型別宣告、`tests` 檢查與預覽旁的測試結果面板 | FE-3：FE08、FE09、FE12、FE13；FE15 的綜合專題 |
 | W14（**已完成**，2026-12-04，設計、規則與限制見 §10） | Next.js 的三堂課不可能在框架裡執行：以**明說的模型**教（由檔案樹推出路由與版面、Server／Client 邊界、靜態／動態／串流的渲染、建置報告與送到瀏覽器的程式）；串流 UI 以模擬伺服器的分段回應示範（`setup.api` 的 `stream`） | FE-4：FE10、FE11、FE14、FE15 |
+| W14b（**已完成**，2026-12-04，見 §10 的 W14b） | async Client Component 的模型錯誤、站內普通 `<a>` 的整頁載入、每次呼叫不同的回答 `responses`、模組頁面的 `for await`、`request` 檢查的串流狀態 `state` | FE-5：FE14、FE15（FE10 的練習隨之調整）；前端開發島 15 堂全部完成 |
 
 每個階段先在 scratch 以探針確認，再進 repository；每批照既有流程（寫手一人一課、逐題校對、整批驗證、PR、Production 驗證）。
 
@@ -294,3 +295,10 @@ FE10「Next.js App Router：路由與版面」、FE11「Server／Client Componen
 | 課程 | `tests/curriculum-webcode.test.ts`：所有 web-code 課（含 FE10–FE13）在兩種捲軸下都通過 |
 | 完整測試（JDK 在 PATH）、tsc、ESLint、build | 176 個測試檔、5362 項：5353 通過、9 項略過（需要私有題庫），0 失敗。前一次完整測試在機器忙碌時有 11 項 5 秒逾時（KUB 的終端機課、AIF06 的 Python、world-review，都不是 web-code），單獨重跑與這一次都通過。tsc 0 個錯誤、ESLint 0 個錯誤（12 個既有的警告）、production build 成功（304 個靜態頁面） |
 | 大小（production build，和 W14b 開始前的 build 比） | `/`、`/curriculum`：+0（每個 chunk 相同）。課程頁（WEB01、FE02、FE05、FE10、FE12）：raw 與 gzip +0、brotli +16（只有一個 10,529 bytes 的 chunk 換了延遲載入的 chunk 編號；`lesson.ts` 多的只有型別與驗證，不在 bundle 裡）。延遲載入（raw／brotli）：Next 支援 62,555 → 66,180（17,013 → 17,956）、串流部分 6,380 → 9,143（2,038 → 2,775）、模組支援 11,395 → 11,417（4,143 → 4,146）、模組頁面的 DOM 宣告 3,074,063 → 3,076,026（267,687 → 267,773：`lib.dom.asynciterable.d.ts` 1,887 bytes）；Worker 進入點與 `next` 宣告不變 |
+
+### FE14、FE15 寫完後的紀錄（2026-12-04，FE-5）
+
+- **FE10 的審查**：W14b 之後，練習一（書目區導覽）的普通 `<a>` 也會通過，所以根 layout 多了一個搜尋欄，步驟在 `/books` 打字、點導覽的「新書」，再確認字還在；探針確認三個有連結的練習都是 `Link` 通過、`<a>` 不通過。
+- **FE14**：拿掉以 `?attempt=n` 區分重試的權宜做法，改用同一個網址的 `responses`；停止與重試的練習加上 `request` 的 `state` 檢查（停止是 `'cancelled'`，第一次 `'error'`、重試 `'done'`）。用旗標而不呼叫 `abort()` 的停止不通過；呼叫 `reader.cancel()` 也真的取消了串流，所以接受。
+- **還沒模擬（課程作者要避開或改用變體檢查）**：`click` 動作在關閉的 `<dialog>` 裡的按鈕上仍會觸發 React 的處理函式，真實的使用者點不到它。FE15 第四關「沒有接 `onClose`」的錯誤因此由變體的「Escape 後再開一次」檢查抓到。修正方向：`click` 對沒有被渲染的元素（關閉的 dialog、`display: none` 的祖先）回報「看不到這個元素」，需要先確認既有課程沒有依賴目前的行為。
+- **強制回應的對話框開著時**，頁面其他部分是 inert：在處理函式裡對背後的標題呼叫 `focus()` 不會成功（和 Chromium 相同），FE15 改由對話框自己的關閉 Effect 之後執行的父層 Effect 移動焦點。

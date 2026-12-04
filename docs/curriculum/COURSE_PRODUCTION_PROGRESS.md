@@ -6,12 +6,12 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 272 |
-| 規劃中課程 | 248 |
+| 已發布課程 | 274 |
+| 規劃中課程 | 246 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 52.3% |
-| 最近一批（第 61 批）完成 | 4 堂（FE10、FE11、FE12、FE13） |
-| 可完整學完的學習路線 | 2 條（APCS／資訊科學基礎、網路與系統）／12 條 |
+| 整體覆蓋率 | 52.7% |
+| 最近一批（第 62 批）完成 | 2 堂（FE14、FE15） |
+| 可完整學完的學習路線 | 3 條（APCS／資訊科學基礎、網路與系統、前端工程）／12 條 |
 
 ## 批次
 
@@ -76,7 +76,8 @@
 | 57 | 2026-11-23 | FE01、FE02、FE03 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint、Vitest 175 檔 5195 passed／9 skipped（併入 main 7b068e4 之後；含編譯器的型別與語法錯誤、strict、interface／聯集／判別聯集／泛型、ES2020 標準函式庫、Worker 模組的就緒與回答協定與授權、匯入邊界；三堂課的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關 549 passed／4 failed／301 skipped（兩個失敗為 main 既有回歸 #36，另兩個是負載敏感的 D.3-5b，單獨重跑通過；新增：沒有 TypeScript 的頁面不載入編譯器與 Worker、FE02 的同源 Worker 與授權、診斷與語法錯誤、封鎖編譯器後的失敗與復原、Worker 被終止後重新啟動、嚴格 CSP 無違規、沒有第三方請求）、各頁初始 JavaScript 與 main 比較、測驗 24 題逐題複核、洩漏掃描（含 .next/static 與歷史） |
 | 58 | 2026-12-04 | FE04、FE05、FE06、FE07 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint、Vitest 175 檔 5243 passed／9 skipped（含 W12：模組檢查器、Worker 的模組問題與延遲載入的宣告、框架裡的模組登錄表與 React 的計數、14 個 Chromium 案例各跑三次以上；四堂課的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關：網頁課 122 passed（修正後：練習迴圈填入模組編輯器、診斷面板讓 React 的長型別名稱換行），全套其餘 551 passed／2 failed（main 既有回歸 #36）／301 skipped、沒有模組的頁面初始 JavaScript 只多 +1.8 KB（brotli +0.6 KB）且文件逐位元相同、測驗 32 題逐題複核、洩漏掃描（含 .next/static 與歷史） |
 | 59 | 2026-12-04 | FE08、FE09 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint、Vitest 175 檔 5289 passed／9 skipped（含 W13：框架裡的測試執行器、tests 檢查、可取消的 fetch、強制回應對話框的 Escape、無障礙名稱與瀏覽器的無障礙樹比對、對話框裡的 Tab；兩堂課的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關 560 passed／5 failed／301 skipped（兩個是 main 既有回歸 #36，另三個是負載敏感的自動旋轉 D.3-5b，單獨重跑 4/4 通過）、另以自寫的 AbortController 解法與錯誤解法獨立驗證 FE08 的競態練習、以自寫的正確與錯誤實作驗證 W13 的結果來自真的執行、測驗 16 題逐題複核、洩漏掃描（含 .next/static 與歷史） |
-| 61 | 2026-12-04 | FE10、FE11、FE12、FE13 | `TBD` | — | 未合併 | __TESTS__ |
+| 61 | 2026-12-04 | FE10、FE11、FE12、FE13 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint、Vitest 176 檔 5344 passed／9 skipped（含 W14：App Router 模型的路由、版面、動態路由、靜態參數、not-found、Server／Client 邊界與錯誤、渲染分類、串流與建置報告，串流回應；四堂課的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關 562 passed／11 failed／301 skipped（3D 相機的時序測試在機器滿載時失敗，單獨以一個 worker 重跑 candidate-integration 與 hex-camera 只剩 main 既有回歸 #36 的兩個）、模型的關鍵規則（params 是 Promise、dynamicParams = false 的 404、force-static 讓 cookies() 回傳空值）與安裝版本的文件逐條核對、測驗 32 題逐題複核、洩漏掃描（含 .next/static 與歷史） |
+| 62 | 2026-12-04 | FE14、FE15 | `TBD` | — | 未合併 | __TESTS__ |
 
 ## 各區域與島嶼
 
@@ -102,7 +103,7 @@
 | 數位設計群島 | 互動設計島 | IXD | 0 | 14 | 0.0% |
 | 數位設計群島 | 設計系統島 | DSY | 0 | 12 | 0.0% |
 | 網頁與應用開發群島 | 網頁基礎島 | WEB | 15 | 0 | 100.0% |
-| 網頁與應用開發群島 | 前端開發島 | FE | 13 | 2 | 86.7% |
+| 網頁與應用開發群島 | 前端開發島 | FE | 15 | 0 | 100.0% |
 | 網頁與應用開發群島 | 響應式設計島 | RWD | 12 | 0 | 100.0% |
 | 網頁與應用開發群島 | 行動應用島 | MOB | 13 | 0 | 100.0% |
 | 系統與雲端工程群島 | Linux 系統島 | LNX | 15 | 0 | 100.0% |
@@ -383,8 +384,8 @@
 | FE11 | Server／Client Components 與渲染策略 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
 | FE12 | 前端測試：單元與元件測試 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
 | FE13 | 可存取的元件實作 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
-| FE14 | 串流 UI 與 AI 介面 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| FE15 | 前端開發島綜合專題：Next.js 應用 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| FE14 | 串流 UI 與 AI 介面 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
+| FE15 | 前端開發島綜合專題：Next.js 應用 | 完成 | 100% | 活動 challenge-stages | 通過 | `TBD` | 已完成（待合併） |
 
 ### 網頁與應用開發群島 · 響應式設計島（RWD）
 

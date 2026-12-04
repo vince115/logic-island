@@ -29,7 +29,7 @@ export function RegionStrip() {
         <small>{region.nameEn}</small>
         <strong>{region.name}</strong>
         <span>{list.length} 座主題島 · {status === 'planned' ? `${list.reduce((n, i) => n + i.lessonCount, 0)} 堂大綱` : `已開放 ${regionHint(region.id)}`}</span>
-        <em className={overview.regionStatus} data-status={status}>{status === 'planned' ? '規劃中' : '部分開放'}</em>
+        <em className={overview.regionStatus} data-status={status}>{status === 'planned' ? '規劃中' : status === 'complete' ? '已開放' : '部分開放'}</em>
       </a>;
     })}
   </nav>;
