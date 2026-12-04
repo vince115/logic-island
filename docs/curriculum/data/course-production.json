@@ -828,6 +828,19 @@
       "commit": "TBD",
       "tests": "驗證器、發布閘門、TypeScript、ESLint、Vitest 175 檔 5289 passed／9 skipped（含 W13：框架裡的測試執行器、tests 檢查、可取消的 fetch、強制回應對話框的 Escape、無障礙名稱與瀏覽器的無障礙樹比對、對話框裡的 Tab；兩堂課的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關 560 passed／5 failed／301 skipped（兩個是 main 既有回歸 #36，另三個是負載敏感的自動旋轉 D.3-5b，單獨重跑 4/4 通過）、另以自寫的 AbortController 解法與錯誤解法獨立驗證 FE08 的競態練習、以自寫的正確與錯誤實作驗證 W13 的結果來自真的執行、測驗 16 題逐題複核、洩漏掃描（含 .next/static 與歷史）",
       "notes": "FE-3：Effect 與資料取得（副作用與事件處理函式的分工、依賴陣列與清除函式、可以不用 Effect 的衍生值、以判別聯集表示四種畫面、ignore 旗標與 AbortController 處理競態、過時閉包與 clearInterval）、狀態管理與資料流（依規則表決定狀態的位置、判別聯集動作的純函式 reducer、Context 與會丟錯的自訂 Hook、共用伺服器狀態與 stale-while-revalidate、useSyncExternalStore 的小 store）。引擎階段 W13：框架裡的測試執行器（Vitest 與 Testing Library 的教學子集，手寫的型別宣告）、tests 檢查與測試結果面板，只在有測試檔的頁面載入；瀏覽器一致性的修正：./cart.js 解析到 cart.ts、模擬伺服器的 fetch 支援 AbortSignal、強制回應對話框的 Escape、無障礙名稱依瀏覽器的規則組合、對話框裡的 Tab、數字欄位逐字輸入、檢查的選擇器不得用 :focus。FE12、FE13 已寫好，依編號與 FE10、FE11 一起發布；mapState 維持 planned"
+    },
+    {
+      "id": 61,
+      "date": "2026-12-04",
+      "lessons": [
+        "FE10",
+        "FE11",
+        "FE12",
+        "FE13"
+      ],
+      "commit": "TBD",
+      "tests": "__TESTS__",
+      "notes": "FE-4（批次 60 保留給同時進行的 ML-0）：Next.js App Router 的路由與版面（page.tsx 與資料夾、路由群組、保留狀態的巢狀 layout 與 Link、await params、generateStaticParams 與 dynamicParams、notFound 與最近的 not-found）、Server／Client Components 與渲染策略（use client 的邊界、可序列化的 props、Next 與 React 的實際錯誤訊息、把 use client 推到葉子、○／●／ƒ 與 Suspense 串流）、前端測試（Vitest 與 Testing Library 的教學子集：單元與元件測試、依角色與名稱查詢、測試替身、換上有錯模組的變體）、可存取的元件實作（ARIA 模式、原生 dialog、分頁的 roving tabindex、焦點管理）。引擎階段 W14：Next.js App Router 的明說模型（每條規則引用安裝版本的文件，沒有啟用 Cache Components 的設定）、地址列、建置報告與送到瀏覽器的模組、navigate 動作與 route／client／model-error 檢查、模擬伺服器的串流回應；user-event 改為非同步；只在用到的頁面載入；mapState 維持 planned"
     }
   ]
 }

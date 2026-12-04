@@ -23,6 +23,10 @@
 | FE07 | 事件、表單與受控元件<br>`events-forms-and-controlled-components` | 中級 | 60 分 | FE06 | 5 段、5 個範例（交出函式與 `onClick={f()}`、事件型別與 preventDefault、五種受控欄位、送出時驗證與焦點、對模擬伺服器的送出流程）、4 個練習（受控的搜尋欄位、數字／下拉選單／核取方塊的訂單列、驗證與 aria 屬性的結帳表單、不重複送出並顯示伺服器錯誤的書評送出）、8 題 | **完整 v1.0.0** |
 | FE08 | Effect 與資料取得<br>`effects-and-data-fetching` | 中級 | 60 分 | FE07、WEB11 | 6 段、5 個範例（渲染、Effect 與清除的順序、可以不用 Effect 的衍生值、四種畫面的書單、沒有清除／忽略／取消三個書架的競態、過時閉包與沒有清除的計時器）、4 個練習（掛載時載入書單的四種狀態、依賴物件造成的重複請求、以 ignore 旗標或 AbortController 修正分類的競態、會停下來的限時優惠倒數）、8 題 | **完整 v1.0.0** |
 | FE09 | 狀態管理與資料流<br>`state-management-and-data-flow` | 進階 | 60 分 | FE08 | 6 段、5 個範例（區域與上層 state 的重新渲染、當成純函式呼叫的 reducer、Context 加 reducer 的購物車、共用伺服器狀態的 Provider、useSyncExternalStore 的小 store）、4 個練習（判別聯集動作的購物車 reducer、以 Context 與會丟錯的 useCart 取代逐層傳遞、依規則表的 placeState、一次請求共用的書單與更新）、8 題 | **完整 v1.0.0** |
+| FE10 | Next.js App Router：路由與版面<br>`nextjs-app-router-routing-and-layouts` | 中級 | 60 分 | FE06 | 6 段、5 個範例（檔案樹、路由群組與私有的同層檔案、保留狀態的巢狀 layout、await params 的動態路由、generateStaticParams 與 dynamicParams、最近的 not-found）、4 個練習（填好檔案樹與書架導覽、把搜尋欄移到 layout、靜態參數與 404、notFound 與書目區的 not-found）、8 題；以本站的 App Router 模型教 | **完整 v1.0.0** |
+| FE11 | Server／Client Components 與渲染策略<br>`server-and-client-components` | 進階 | 60 分 | FE10 | 6 段、5 個範例（只有加入購物車是 Client 的書頁、Server Component 用 useState 的建置錯誤、以 children 傳入的 Server 內容、○／●／ƒ 的建置報告、loading 與 Suspense 的串流）、4 個練習（把 use client 推到葉子、修正兩個跨越邊界的錯誤、為每條路由選渲染方式、串流慢的推薦）、8 題 | **完整 v1.0.0** |
+| FE12 | 前端測試：單元與元件測試<br>`frontend-testing` | 中級 | 60 分 | FE07 | 6 段、5 個範例（邊界上的運費錯誤、單元測試與 matcher、依角色與名稱的表單元件測試、依 class 與依角色的分頁測試、以 vi.fn 與模擬伺服器當替身）、4 個練習（cartTotal 的單元測試要抓到兩個錯誤版本、BookCard 的元件測試、改寫脆弱的測試、依規則表的 worthTesting）、8 題；以本站的 Vitest 與 Testing Library 教學子集執行 | **完整 v1.0.0** |
+| FE13 | 可存取的元件實作<br>`accessible-component-implementation` | 中級 | 60 分 | FE07、WEB13 | 6 段、5 個範例（由 state 算出的 aria 狀態、原生 dialog 與 onClose、自製的 div 對話框、roving tabindex 的分頁、移除項目後焦點遺失）、4 個練習（替圖示按鈕命名並換成真的按鈕、完成分頁模式、確認對話框與焦點回到開啟的按鈕、移除後的焦點）、8 題 | **完整 v1.0.0** |
 
 ## 單元
 
@@ -33,6 +37,8 @@
 | 模組與建置工具 | FE04 |
 | React 元件、狀態與表單 | FE05–FE07 |
 | 資料取得與狀態管理 | FE08–FE09 |
+| Next.js：路由與渲染 | FE10–FE11 |
+| 測試與無障礙 | FE12–FE13 |
 
 ## 預覽、檢查與真實專案的差異（課文已說明或避開）
 
@@ -49,6 +55,8 @@ FE-0＋FE-1（2026-11-23）帶入引擎階段 W11（TypeScript 頁面、`types` 
 
 FE-2（2026-12-04）帶入引擎階段 W12（ES 模組、TSX 與 React：頁面的 `modules` 檔案與 HTML 的進入點、框架裡的模組登錄表、所有模組一起型別檢查、只在需要時載入的 React production 版），發布 FE04–FE07。這幾課的頁面是模組頁面；預覽用 React 的 production 版，所以 key 之類的開發版警告不會出現，課程以畫面的行為檢查。
 
-FE-3（2026-12-04）帶入引擎階段 W13（框架裡的測試執行器：Vitest 與 Testing Library 的教學子集、`tests` 檢查與測試結果面板）與瀏覽器一致性的修正（可取消的 fetch、強制回應對話框的 Escape、無障礙名稱的組合、對話框裡的 Tab），發布 FE08–FE09。FE12（前端測試）與 FE13（可存取的元件實作）已寫好並驗證，課程編號依序登錄，所以和 FE10、FE11 一起發布。接下來依 [FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md) 的階段：FE-3（W13：測試執行器；FE08、FE09、FE12、FE13）、FE-4（W14：以明說的模型教 Next.js；FE10、FE11、FE14、FE15）。
+FE-3（2026-12-04）帶入引擎階段 W13（框架裡的測試執行器：Vitest 與 Testing Library 的教學子集、`tests` 檢查與測試結果面板）與瀏覽器一致性的修正（可取消的 fetch、強制回應對話框的 Escape、無障礙名稱的組合、對話框裡的 Tab），發布 FE08–FE09。FE12（前端測試）與 FE13（可存取的元件實作）已寫好並驗證，課程編號依序登錄，所以和 FE10、FE11 一起發布。
+
+FE-4（2026-12-04）帶入引擎階段 W14（以本站的模型明說 Next.js App Router 的規則：檔案式路由、版面、動態路由與靜態參數、not-found、Server／Client Components 的邊界、靜態／SSG／動態渲染與串流、建置報告與送到瀏覽器的模組；模擬伺服器的串流回應；user-event 改為非同步），發布 FE10–FE13。模型的每一條規則都引用安裝版本的 Next.js 文件，課程在一開始就說明頁面執行的是本站的模型、不是 Next.js；它依照本專案沒有啟用 Cache Components 的設定。接下來依 [FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md) 的階段：FE-3（W13：測試執行器；FE08、FE09、FE12、FE13）、FE-4（W14：以明說的模型教 Next.js；FE10、FE11、FE14、FE15）。
 
 課程狀態與 3D 地景分離：前端開發島的 `mapState` 仍是 `'planned'`。

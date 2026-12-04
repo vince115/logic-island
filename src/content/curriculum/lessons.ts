@@ -608,6 +608,11 @@ const frontend: Outline[] = [
   // FE-3 (2026-12-04): effects and data fetching, then state management (engine W13 ships with them; FE12 and FE13 follow FE10 and FE11).
   frontendFromBlueprint('FE08', '分辨副作用該放在事件處理函式還是 Effect，掌握 useEffect 的依賴陣列與清除函式，用判別聯集寫出載入中、成功、空狀態與錯誤四種畫面的資料取得元件，以 ignore 旗標或 AbortController 處理快速切換分類的競態，並用函式更新與 clearInterval 寫出關閉後會停下來的倒數計時器。', 60),
   frontendFromBlueprint('FE09', '依規則表判斷區域、共用、伺服器與 URL 狀態該放在哪裡，以判別聯集的動作與純函式 reducer 管理購物車，用 Context 與會丟出錯誤的自訂 Hook 取代逐層傳遞的 props，讓多個元件透過同一個 Provider 共用伺服器狀態，並認識 useSyncExternalStore 的小 store。', 60),
+  // FE-4 (2026-12-04): Next.js routes and layouts, Server and Client Components (engine W14's App Router model), then frontend testing (W13) and accessible components.
+  frontendFromBlueprint('FE10', '用 page.tsx 與資料夾建立檔案式路由，以巢狀 layout.tsx 共用導覽並在 Link 換頁時保留狀態，用 [id] 動態路由與 await params 顯示每本書，以 generateStaticParams 在建置時產生頁面，並用 notFound() 與 not-found.tsx 回應 404。', 60),
+  frontendFromBlueprint('FE11', '區分預設在伺服器執行、可直接 await 資料的 Server Components 與以 use client 標出的 Client Components，讀懂跨越邊界的錯誤並把 use client 推到葉子，依建置報告的 ○、●、ƒ 選擇靜態、SSG 或動態渲染，再用 Suspense 串流慢的資料。', 60),
+  frontendFromBlueprint('FE12', '用 describe、it 與 expect 替純函式寫單元測試並挑出邊界情況，以 render、screen 與 user-event 依角色與名稱測試 React 元件，用 vi.fn 與模擬伺服器當測試替身，並依規則表判斷哪些情境值得測試。', 60),
+  frontendFromBlueprint('FE13', '依 ARIA 模式先選原生元素，以 ref 與 Effect 開關 dialog、用 onClose 同步狀態並讓焦點回到開啟的按鈕，比較自製的 div 對話框，實作 roving tabindex 與方向鍵、Home、End 的分頁，安排移除項目後的焦點，再區分自動檢查與手動的無障礙測試。', 60),
 ];
 /** Batches 1–5: the programming-languages island's written lessons, PL20 its capstone. */
 const programmingLanguages: Outline[] = [

@@ -4,6 +4,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages in the
 {
   "[region]": [],
   "curriculum/[slug]": [
+    "accessible-component-implementation",
     "ai-foundations-capstone",
     "ai-history-and-approaches",
     "algorithm-analysis",
@@ -93,6 +94,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages in the
     "for-loops",
     "forms-and-native-validation",
     "foundations-challenge",
+    "frontend-testing",
     "functional-programming",
     "functions",
     "generative-models-overview",
@@ -166,6 +168,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages in the
     "network-servers-capstone",
     "network-troubleshooting-tools",
     "networks-capstone",
+    "nextjs-app-router-routing-and-layouts",
     "nginx-basics",
     "normalization",
     "nosql-data-models",
@@ -212,6 +215,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages in the
     "safe-areas-orientation-and-viewport-height",
     "secrets-management",
     "semantic-html-and-aria",
+    "server-and-client-components",
     "server-networking-essentials",
     "server-troubleshooting",
     "service-workers-and-offline",
@@ -309,6 +313,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages with b
 {
   "[region]": [],
   "curriculum/[slug]": [
+    "accessible-component-implementation",
     "ai-foundations-capstone",
     "ai-history-and-approaches",
     "algorithm-analysis",
@@ -398,6 +403,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages with b
     "for-loops",
     "forms-and-native-validation",
     "foundations-challenge",
+    "frontend-testing",
     "functional-programming",
     "functions",
     "generative-models-overview",
@@ -471,6 +477,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages with b
     "network-servers-capstone",
     "network-troubleshooting-tools",
     "networks-capstone",
+    "nextjs-app-router-routing-and-layouts",
     "nginx-basics",
     "normalization",
     "nosql-data-models",
@@ -517,6 +524,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages with b
     "safe-areas-orientation-and-viewport-height",
     "secrets-management",
     "semantic-html-and-aria",
+    "server-and-client-components",
     "server-networking-essentials",
     "server-troubleshooting",
     "service-workers-and-offline",

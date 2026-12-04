@@ -122,6 +122,8 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '模組與建置工具', summary: 'ES 模組的匯出與匯入、模組只執行一次、套件管理與語意化版本、鎖定檔、打包的相依圖、搖樹、內容雜湊與正式建置的步驟', lessonIds: range('FE', 4, 4) },
     { title: 'React 元件、狀態與表單', summary: '函式元件與 JSX、清單與 key、條件渲染；有型別的 props、useState 與不可變更新、單向資料流與狀態提升；事件處理、受控元件、送出前的驗證與送出流程', lessonIds: range('FE', 5, 7) },
     { title: '資料取得與狀態管理', summary: '副作用與 useEffect、依賴陣列與清除函式、載入／成功／空狀態／錯誤、競態與 AbortController、計時器；區域、共用、伺服器與 URL 狀態的位置、reducer 與判別聯集的動作、Context 與自訂 Hook、共用伺服器狀態', lessonIds: range('FE', 8, 9) },
+    { title: 'Next.js：路由與渲染', summary: '檔案式路由、巢狀版面與 Link、動態路由與 await params、generateStaticParams 與 dynamicParams、notFound；Server 與 Client Components、use client 的邊界與可序列化的 props、靜態／SSG／動態渲染、Suspense 串流與送到瀏覽器的程式（以本站的 App Router 模型教）', lessonIds: range('FE', 10, 11) },
+    { title: '測試與無障礙', summary: '單元測試與邊界情況、依角色與名稱的元件測試、user-event、vi.fn 與模擬伺服器當測試替身、決定值得測試的情境；ARIA 模式、對話框與分頁的焦點與鍵盤、移除項目後的焦點、自動與手動的無障礙測試', lessonIds: range('FE', 12, 13) },
   ],
   // MOB-1 (2026-11-23): the mobile apps island's first units; MOB-2 adds forms, screens, routes and installation; MOB-3 the last three.
   'mobile-apps': [
