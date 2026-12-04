@@ -82,6 +82,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MIS-0＋MIS-1（2026-12-04，`mis/1-batch-1`）
+
+- MIS-0：管理資訊系統島以 case-analysis（CA1–CA3）準備撰寫，`misFromBlueprint` 與 `MIS_SHAPES`（MIS01–MIS03）；`tests/mis-capability.test.ts`。沒有新的引擎階段或活動。
+- MIS-1：MIS01–MIS03 發布，島嶼加入 `ISLAND_IDS`（在 `systems-analysis` 之後）；程式與資訊群島八座島全部開放（沒有規劃中的島），各測試原本拿 `information-systems` 當規劃中範例的改為 `ui-design`／`cloud-infrastructure`，逐區的測試改為斷言 cs 區已沒有規劃中的島。
+- `e2e/case-analysis.spec.ts` 依資料涵蓋所有 case-analysis 課（SA 與 MIS），MIS 的 15 個練習在建置版課程頁上只用鍵盤驗證。
+- 佇列：`island-capabilities.json` 的 MIS 狀態設為 `missing`（MIS04 起等產品負責人對「不畫 BPMN 圖先教流程」的決定，MIS06 起還需要 CA7–CA11）。
+
+MIS-1 的結果（隔離副本，旗標關，基於 main `6100c43`）：TypeScript 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **180 檔、5557 passed／9 skipped**；Production build 通過（預設與兩種旗標開）；E2E 桌機＋手機 **597 passed／2 failed／303 skipped**（只剩 #36）；旗標開 REGIONAL_WORLD 50 passed、P9 49 passed；初始 JavaScript 不變；洩漏掃描乾淨。SA-1 合併後（main `6100c43`）在 Production 跑 case-analysis 與課綱目錄的 E2E：16 passed。
+
 ### SA-1（2026-12-04，`sa/1-batch-1`）
 
 - 新能力 case-analysis（SA-0a，CA1–CA3）：`tests/case-analysis.test.ts`（分類的 accept／distinct／limits、全序與部分順序、矩陣規則、表格查詢、決策表的完整與矛盾、回收期／ROI／NPV 的有理數算術與進位規則、每個常見錯誤違反的規則）、`tests/sa-capability.test.ts`（登錄、能力與內容雙向綁定、`SA_SHAPES`）、`tests/case-board-dom.test.tsx`（鍵盤、無障礙名稱、`role="status"` 宣告、發言者）。答案比對從 devops 移到 `src/lib/answers`，devops 的測試未改且通過。

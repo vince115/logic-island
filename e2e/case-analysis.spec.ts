@@ -1,12 +1,14 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
-import { curriculum, lessons } from '@/content/curriculum';
+import { curriculum, islands, lessons } from '@/content/curriculum';
 import { blanksOf, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
 import { caseQueryValue, decisionTableById } from '@/lib/case/query';
 import type { CaseExercise, CaseScenario } from '@/lib/case/types';
+import { lessonsOfIsland } from '@/content/world/catalog';
 
 /*
- * SA-1: the case-analysis lessons (系統分析與設計島 SA01–SA05) on their pages, desktop and phone. Every exercise of every
- * case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
+ * SA-1: the case-analysis lessons (系統分析與設計島 SA01–SA05) on their pages, desktop and phone. MIS-1: every published
+ * case-analysis lesson, whatever its island, is picked from the data (管理資訊系統島 MIS01–MIS03 too), never from a fixed
+ * list. Every exercise of every case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
  * reference answer is then entered the way a keyboard user would (typing an option's name into a focused select, the
  * 上移 button with Enter, a radio with Space, typing into a field) and passes. The board loads lazily, so each exercise
  * first waits for its 「檢查」 button. At 375 px the page does not scroll sideways; the console stays clean.
@@ -21,6 +23,9 @@ const test = base.extend<{ consoleGuard: void }>({
   }, { auto: true }],
 });
 const caseLessons = lessons.filter(l => curriculum.contents[l.lessonId]?.cases);
+/** MIS-1: the islands with published case-analysis lessons, in the curriculum's order, and each island's own lessons. */
+const caseIslands = [...new Set(caseLessons.map(l => l.islandId))];
+const caseLessonsOf = (islandId: string) => caseLessons.filter(l => l.islandId === islandId);
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 /** How the board shortens a card's text in a control's name (case-board.tsx). */
 const short = (t: string) => t.length > 24 ? `${t.slice(0, 24)}…` : t;
@@ -162,17 +167,34 @@ test('SA03：從頁面複製的負數（Unicode 減號 −）照樣是數字；S
   }
 });
 
-test('系統分析與設計島開放：課綱目錄列出 20 堂、SA01–SA05 可點；群島總覽標示部分開放並連到課綱；首頁與課綱不載入練習的程式', async ({ page }) => {
+test('系統分析與設計島與管理資訊系統島開放：課綱目錄各列出 20 堂、已發布的課可點；群島總覽標示部分開放並連到課綱；首頁與課綱不載入練習的程式', async ({ page }) => {
+  // SA-1 opened SA (SA01–SA05); MIS-1 opened MIS (MIS01–MIS03), on the same capability. Each island is checked with its
+  // own published lessons (SA-1 compared SA's links with every case-analysis lesson, all of them SA's then).
+  expect(caseIslands).toEqual(['systems-analysis', 'information-systems']);
+  expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05']);
+  expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03']);
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /系統分析與設計島/ });
   await expect(island.getByRole('listitem')).toHaveCount(20);
   await expect(island.getByRole('link', { name: /系統開發生命週期/ })).toHaveAttribute('href', '/curriculum/software-development-life-cycle');
-  await expect(island.getByRole('link')).toHaveCount(caseLessons.length);
+  await expect(island.getByRole('link')).toHaveCount(caseLessonsOf('systems-analysis').length);
+  const mis = page.getByRole('region', { name: /管理資訊系統島/ });
+  await expect(mis.getByRole('listitem')).toHaveCount(20);
+  await expect(mis.getByRole('link', { name: /資訊系統與組織/ })).toHaveAttribute('href', '/curriculum/information-systems-in-organizations');
+  await expect(mis.getByRole('link')).toHaveCount(caseLessonsOf('information-systems').length);
+  // Every island with case-analysis lessons: its listed lessons are its outline, its links are its published lessons.
+  for (const id of caseIslands) {
+    const name = islands.find(i => i.id === id)!.name, region = page.getByRole('region', { name: new RegExp(name) });
+    await expect(region.getByRole('listitem'), id).toHaveCount(lessonsOfIsland(id).length);
+    for (const l of caseLessonsOf(id)) await expect(region.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
+  }
   await page.goto('/regions/cs');
-  const card = page.getByRole('article', { name: /系統分析與設計島/ });
-  await expect(card).toContainText('部分開放');
-  await expect(card.getByRole('link')).toHaveAttribute('href', '/curriculum#island-systems-analysis');
-  await expect(card.getByRole('link')).toContainText(`${caseLessons.length} 堂已開放`);
+  for (const id of caseIslands) {
+    const name = islands.find(i => i.id === id)!.name, card = page.getByRole('article', { name: new RegExp(name) });
+    await expect(card, id).toContainText('部分開放');
+    await expect(card.getByRole('link'), id).toHaveAttribute('href', `/curriculum#island-${id}`);
+    await expect(card.getByRole('link'), id).toContainText(`${caseLessonsOf(id).length} 堂已開放`);
+  }
   // The exercise board (case-board.tsx) is a lazy chunk: the home page and /curriculum never request it, an SA lesson
   // page does once it has rendered an exercise.
   const board = (page: Page) => {
