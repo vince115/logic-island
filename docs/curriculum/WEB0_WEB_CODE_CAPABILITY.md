@@ -31,7 +31,7 @@
 
 ```ts
 webCode: {
-  examples: [{ id, title, description, files: { html, css?, js?, sw? }, observe: WebStep[], height?, expectErrors?, viewport?, widths? }],
+  examples: [{ id, title, description, files: { html, css?, js?, ts?, sw? }, observe: WebStep[], height?, expectErrors?, viewport?, widths? }],
   exercises: [{ id, title, statement, hints, explanation,
     fixed?: { html?, css?, js? },      // 學習者不能改的檔案
     starter: { html?, css?, js? },     // 學習者要完成的檔案（一開始看到的內容）
@@ -76,6 +76,7 @@ webCode: {
 | `name` | 元素的無障礙名稱（W5，規則的簡化版）：`aria-labelledby`、`aria-label`、元素自己提供的（圖片的 `alt`、控制項的 `<label>`、`legend`、`caption`、按鈕／連結／標題等的文字），最後是 `title` |
 | `role` | 元素的角色（W5）：`role` 屬性，或標籤隱含的角色（`button`、有 `href` 的 `link`、`heading`、`navigation`、`textbox`、`checkbox`…；沒有角色是 `generic`） |
 | `request` | 頁面用 `fetch` 送出的請求（W3）：對某個方法與路徑至少一次（或剛好 `count` 次）；`body` 比對最後一次送出的 JSON |
+| `types` | TypeScript 編譯器對 `script.ts` 的回答（W11，FE-0；在框架外回答）：`clean`（沒有任何診斷）、`error`（有這個代碼的診斷，可指定行）、`accepts`（把一段程式接在檔案後面檢查，沒有診斷）、`rejects`（那段程式有診斷，可指定代碼）。每項只問一件事；失敗時顯示編譯器的原文訊息 |
 | `storage`、`cookie` | localStorage／sessionStorage 的項目、頁面讀得到的 Cookie（W4）：存在、等於某值或不存在 |
 | `worker` | 模擬的 Service Worker 目前的狀態（W10）：`state` 是 `none`（沒有註冊）、`installing`、`waiting`（新版本已安裝、等舊版本放手）或 `active`；`controlling` 另外檢查頁面是否由某個 worker 控制（第一次造訪時 worker 已啟用但頁面還不歸它） |
 | `cache` | 快取裡有（或 `match: 'absent'`：沒有）某個路徑的回應（W10）；`name` 指定哪一個快取，不寫就是任何一個 |
@@ -96,6 +97,7 @@ webCode: {
 - `api`（W3）：頁面的模擬伺服器。框架沒有網路，`fetch` 由這些路由回答：`{ method?, path, status?, body?, delay?, fail?, headers? }`。沒有查詢字串的路徑符合任何查詢字串；沒有路由的位址回 404；`fail` 是網路錯誤（`fetch` 被拒絕）；`delay` 走頁面的時鐘（檢查裡是虛擬的）。回應是只有常用成員的物件（`status`、`ok`、`headers`、`json()`、`text()`），不是真的 `Response`：真的回應本文是串流，讀取需要真實時間，虛擬時鐘無法計入。GET／HEAD 帶本文會像瀏覽器一樣被拒絕。預覽下方列出每個請求與它得到的狀態碼。
 - `storage`、`cookies`（W4）：頁面有自己在記憶體裡的 `localStorage`、`sessionStorage` 與 `document.cookie`（不透明來源讀不到真的），開始時是 `setup` 所說「上次造訪留下的」內容。預覽重新執行時保留 localStorage 與 Cookie（像重新整理），可以按鈕清除；檢查每次都從 `setup` 開始。
 - `offline`、`caches`、`worker`（W10，MOB-3）：有第四個檔案 `sw.js` 的頁面得到一個**模擬的** Service Worker 與 Cache API（沙盒框架的來源不透明，註冊不了真的，也沒有 `caches`）。`navigator.serviceWorker.register('sw.js')` 由 harness 接手：`sw.js` 在自己的範圍執行（`self`、`caches`、`fetch`、`clients.claim()`、`skipWaiting()`），依規格的順序走 `install`（`waitUntil` 的 Promise 失敗就安裝失敗）→ 等待（有舊版本在啟用時）→ `activate` → 控制頁面；頁面的 `fetch` 先交給控制它的 worker 的 `fetch` 監聽器，`respondWith` 的回應就是頁面拿到的回應，沒有回答的請求照常送到模擬伺服器。`setup.offline: true` 是一開始就沒有網路；`setup.caches` 是上次造訪留下的快取內容（`{ 快取名: { 路徑: 內容 } }`）；`setup.worker: true` 是回訪（同一份 `sw.js` 已啟用並從一開始就控制頁面），`setup.worker: { previous: '舊的 sw.js' }` 是部署了新版本（舊版本在控制頁面，新的安裝後等待）。`sw.js` 的原始碼以函式的形式寫進文件（頁面的內容安全政策不允許 `eval`）。預覽多一個「Service Worker 與快取」面板：狀態、是否控制頁面、每個快取的路徑、「切斷網路連線」與「移除 Service Worker 與快取並重新載入」；重新執行等於再造訪一次（帶著上次的 worker 與快取；改過 `sw.js` 就是新版本）。
+- `script.ts`（W11，FE-0）：頁面的指令稿可以用 TypeScript 寫（`files.ts`，和 `js` 二選一）。建頁之前先由真正的 TypeScript 編譯器檢查（`strict`、目標 ES2020、只有 ES2020 的語言函式庫與 `console`，沒有 DOM 宣告）並轉譯成 JavaScript，框架執行的是轉譯結果，頁面照真實專案的寫法載入 `script.js`。有型別錯誤仍然會執行（轉譯不等型別檢查），預覽列出診斷。學習者的瀏覽器在第一次需要時才啟動編譯器的 Worker（本站 build 產生的同源 chunk，Worker 再以 dynamic import 載入 lockfile 鎖定的 `typescript` 與 ES2020 標準函式庫宣告）；測試與發布閘門在 Node 用同一個函式。設計與後續階段見 [FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md)。
 - 變體可以帶自己的 `setup`（另一份伺服器資料、壞掉的伺服器、回訪的使用者），不一定要換固定檔案。
 
 ### 檢查怎麼執行
@@ -181,6 +183,7 @@ Chromium 是 Playwright 的 headless Chromium，頁面的載入方式和課程�
 | W8（RWD-3 完成） | 檢查框架放在視窗內並做畫面更新：`picture` 的來源與 `sizes` 的顯示寬度在載入與 `resize` 之後都能以盒子量測 | RWD10 |
 | W9（MOB-1 完成） | `pointer` 操作與模擬的指標捕捉、`box` 的 `op: 'min' \| 'max'`（觸控目標）、按鍵的 `code`、對話框的 `close` 事件與 `method="dialog"` | MOB01– |
 | W10（MOB-3 完成） | 模擬的 Service Worker 與 Cache API：第四個檔案 `sw.js`、生命週期（install／waiting／activate／控制）、頁面的 `fetch` 經過 worker、`setup.offline`／`caches`／`worker`、`network` 操作、`worker` 與 `cache` 檢查、預覽的 Service Worker 面板 | MOB09、MOB13 |
+| W11（FE-0） | TypeScript 頁面：`script.ts` 由真正的編譯器檢查與轉譯（Worker／Node 同一個函式）、`types` 檢查、預覽的診斷面板、TypeScript 上色與測驗片段 | FE02– |
 | W6（未建立） | 載入時間軸與指標的模型（不是量測）。WEB14 改以頁面呈現順序與版面位移，量測交給真實的開發者工具；模型留在 [INTERACTIVE_LAB_ROADMAP](INTERACTIVE_LAB_ROADMAP.md) 的 `metric-explorer` | — |
 
 ## 10. 藍圖活動的對應（`webFromBlueprint`）

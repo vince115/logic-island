@@ -1,12 +1,14 @@
 'use client';
 
-import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Check, Play, RotateCcw, X } from 'lucide-react';
 import { Highlighted } from '@/components/highlighted';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { runInFrame } from '@/lib/webcode/frame';
-import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT,
-  type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebReport, type WebRunner, type WebSetup, type WebStored, type WebVerdict } from '@/lib/webcode/lesson';
+import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT,
+  type TsCompiler, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebReport, type WebRunner, type WebSetup, type WebStored, type WebVerdict } from '@/lib/webcode/lesson';
+import type { TsOutcome } from '@/lib/webcode/typescript';
+import { compileLazily } from '@/lib/webcode/typescript-lazy';
 import { shownText } from './pre-text';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
@@ -45,9 +47,29 @@ const useInBrowser = () => useSyncExternalStore(noSubscription, () => true, () =
  */
 const workerText = (w: WebReport['worker']) => !w.active && !w.waiting && !w.installing ? '尚未註冊'
   : `${w.active === 'activated' ? '已啟用' : w.active === 'activating' ? '啟用中' : w.installing ? '安裝中' : '已安裝'}${w.active && w.waiting ? '；有新版本已安裝、等待中' : w.active && w.installing ? '；新版本安裝中' : ''}${w.controlling ? '；這個頁面由它控制' : '；這個頁面還沒有被它控制'}`;
-function LivePage({ files, title, height, run, setup, widths }: { files: WebFiles; title: string; height?: number; run: number; setup?: WebSetup; widths?: number[] }) {
+function LivePage({ files, title, height, run, setup, widths, compile }: { files: WebFiles; title: string; height?: number; run: number; setup?: WebSetup; widths?: number[]; compile: TsCompiler }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const inBrowser = useInBrowser();
+  // W11: a script.ts is checked and transpiled first (by the compiler in a worker, loaded the first time one is needed);
+  // the frame gets the resulting JavaScript. The page runs even when the compiler found mistakes: they are listed, and
+  // transpiling does not wait for them. Each run asks again, so an edited file is checked as edited.
+  const source = files.ts;
+  const [built, setBuilt] = useState<{ source: string; run: number; outcome?: TsOutcome; failed?: string }>();
+  useEffect(() => {
+    if (source === undefined) return;
+    let current = true;
+    compile(source, []).then(outcome => { if (current) setBuilt({ source, run, outcome }); }, (x: unknown) => { if (current) setBuilt({ source, run, failed: tsFailureMessage(x) ?? TS_UNAVAILABLE_MESSAGE }); });
+    return () => { current = false; };
+  }, [source, run, compile]);
+  const answered = source !== undefined && built?.source === source && built.run === run;
+  const outcome = answered ? built.outcome : undefined;
+  const pageFiles = useMemo(() => {
+    if (source === undefined) return files;
+    if (!outcome) return null;
+    const rest: WebFiles = { ...files, js: outcome.js };
+    delete rest.ts;
+    return rest;
+  }, [files, source, outcome]);
   // A frame is believed by being the frame (event.source); the nonce only tells this run's document from the last one's.
   const [reported, setReported] = useState<{ nonce: string; report: WebReport; sw?: string }>();
   // W4: what the page stored is still there when it is run again, as it would be after a reload; the lesson's setup is
@@ -61,9 +83,9 @@ function LivePage({ files, title, height, run, setup, widths }: { files: WebFile
     worker: reported ? (reported.report.worker.active !== 'activated' ? undefined : reported.report.worker.version !== 'previous' ? reported.sw
       : carried.worker ?? (setup?.worker && typeof setup.worker === 'object' ? setup.worker.previous : undefined)) : carried.worker });
   const nonce = `${useId().replace(/[^a-zA-Z0-9]/g, '')}r${run}c${carried.cleared}`;
-  const html = useMemo(() => webDocument(files, nonce, true, { ...setup, ...(carried.stored ? { storage: carried.stored.local, cookies: carried.stored.cookies } : {}),
+  const html = useMemo(() => !pageFiles ? '' : webDocument(pageFiles, nonce, true, { ...setup, ...(carried.stored ? { storage: carried.stored.local, cookies: carried.stored.cookies } : {}),
     ...(carried.kept ? { caches: carried.kept } : {}), ...(carried.worker !== undefined && files.sw !== undefined ? { worker: carried.worker === files.sw ? true as const : { previous: carried.worker } } : {}) }),
-    [files, nonce, setup, carried.stored, carried.kept, carried.worker]);
+    [pageFiles, files.sw, nonce, setup, carried.stored, carried.kept, carried.worker]);
   useLayoutEffect(() => { lastWorker.current = files.sw; }, [files.sw, nonce]);
   // A layout effect: the listener is in place before the browser starts loading the frame.
   useLayoutEffect(() => {
@@ -105,11 +127,20 @@ function LivePage({ files, title, height, run, setup, widths }: { files: WebFile
         {width !== undefined && <span className={styles.note}>頁面寬 {width}px{scale < 1 ? `，縮小成 ${Math.round(scale * 100)}% 顯示` : ''}</span>}
       </div>}
       <div ref={room} className={styles.room} style={width ? { height: shownHeight * scale } : undefined}>
-        {inBrowser ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
+        {inBrowser && pageFiles ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
           style={width ? { boxSizing: 'content-box', height: shownHeight - 2, width, transform: `scale(${scale})`, transformOrigin: '0 0', transitionProperty: 'none' } : { height: shownHeight }}/>
           : <div className={styles.frame} style={{ height: shownHeight }} aria-hidden/>}
       </div>
     </figure>
+    {source !== undefined && <figure className={styles.file}>
+      <figcaption>TypeScript 編譯器的檢查（<code>script.ts</code>；頁面執行的是轉譯出來的 JavaScript）</figcaption>
+      <div className={styles.diagnostics} role="status" aria-label={`${title}：型別檢查`}>
+        {answered && !outcome ? <p>{(built?.failed ?? TS_UNAVAILABLE_MESSAGE).replace('這次沒有檢查', '頁面沒有執行').replace('再試一次', '再按「執行」')}</p>
+          : !outcome ? <p>正在載入 TypeScript 編譯器並檢查 script.ts…</p>
+          : outcome.diagnostics.length === 0 ? <p>沒有型別錯誤。</p>
+          : <ol>{outcome.diagnostics.map((d, i) => <li key={i}>{d.line > 0 ? `第 ${d.line} 行第 ${d.column} 個字：` : ''}<code>TS{d.code}</code> {d.message}</li>)}</ol>}
+      </div>
+    </figure>}
     <div aria-live="polite">
       {link && <p className={styles.note}>連結「{link.text || link.href}」會前往 <code>{link.href}</code>{link.target ? `（target="${link.target}"）` : ''}；預覽不會離開這一頁。</p>}
       {sent && <p className={styles.note}>表單送出了（{sent.method.toUpperCase()}{sent.action ? ` ${sent.action}` : ''}）：{sent.data.length ? sent.data.map(([k, v]) => `${k}=${v}`).join('、') : '沒有任何欄位資料'}；預覽不會真的送出。</p>}
@@ -167,7 +198,7 @@ function Editor({ id, kind, label, value, onChange }: { id: string; kind: WebFil
   </div>;
 }
 
-export function WebExampleView({ example, tokens }: { example: WebExample; tokens?: WebTokens }) {
+export function WebExampleView({ example, tokens, compile = compileLazily }: { example: WebExample; tokens?: WebTokens; compile?: TsCompiler }) {
   const id = useId();
   const kinds = fileKinds(example.files);
   const [edited, setEdited] = useState<WebFilesPart>(example.files);
@@ -180,7 +211,7 @@ export function WebExampleView({ example, tokens }: { example: WebExample; token
     <p className={base.muted}><Rich text={example.description}/></p>
     <div className={styles.split}>
       <div className={styles.files}>{kinds.map(k => <FileCode key={k} kind={k} text={example.files[k]!} tokens={tokens?.[k]}/>)}</div>
-      <LivePage files={shown} title={example.title} height={example.height} run={run} setup={example.setup} widths={example.widths}/>
+      <LivePage files={shown} title={example.title} height={example.height} run={run} setup={example.setup} widths={example.widths} compile={compile}/>
     </div>
     <details className={styles.facts}>
       <summary>這個頁面在瀏覽器裡的事實（{facts.length}）</summary>
@@ -199,7 +230,7 @@ export function WebExampleView({ example, tokens }: { example: WebExample; token
   </div>;
 }
 
-export function WebExerciseBox({ exercise, tokens, run = runInFrame }: { exercise: WebExercise; tokens?: WebTokens; run?: WebRunner }) {
+export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = compileLazily }: { exercise: WebExercise; tokens?: WebTokens; run?: WebRunner; compile?: TsCompiler }) {
   const id = useId();
   const editable = fileKinds(exercise.starter), fixed = fileKinds(exercise.fixed ?? {});
   const [edited, setEdited] = useState<WebFilesPart>(exercise.starter);
@@ -248,7 +279,7 @@ export function WebExerciseBox({ exercise, tokens, run = runInFrame }: { exercis
       <button type="button" className={base.primaryButton} onClick={check} aria-disabled={busy || undefined}><Check size={14} aria-hidden/>{busy ? '檢查中…' : '檢查'}</button>
       <button type="button" onClick={reset}><RotateCcw size={14} aria-hidden/>重設</button>
     </div>
-    <LivePage files={shown} title={exercise.title} height={exercise.height} run={runs} setup={exercise.setup} widths={exercise.widths}/>
+    <LivePage files={shown} title={exercise.title} height={exercise.height} run={runs} setup={exercise.setup} widths={exercise.widths} compile={compile}/>
     <div className={styles.steps}>
       <h4 id={`${id}-steps`}>檢查的步驟</h4>
       <p className={styles.note}>「檢查」會把你目前的檔案載入一份全新的頁面（寬 {viewport.width}px、高 {viewport.height}px），依序做下面的事，只看結果，不看寫法。</p>

@@ -61,14 +61,14 @@ describe('the web-code capability', () => {
     expect(problems).toMatch(/WEB02: exercise badge: the solution is the starter/);
     expect(problems).toMatch(/WEB02: example structure is never shown/);
   });
-  it('lets a web lesson\'s quiz show HTML, CSS and JavaScript snippets, and nothing else', () => {
-    for (const language of ['HTML', 'CSS', 'JavaScript'] as const) {
+  it('lets a web lesson\'s quiz show HTML, CSS, JavaScript and (FE-0) TypeScript snippets, and nothing else', () => {
+    for (const language of ['HTML', 'CSS', 'JavaScript', 'TypeScript'] as const) {
       const c = content(); c.quiz[0].code = { language, text: 'x' };
       expect(validateContent(meta, c, curriculum.visualizations), language).toEqual([]);
     }
     for (const language of ['SQL', 'Python'] as const) {
       const c = content(); c.quiz[0].code = { language, text: 'x' };
-      expect(validateContent(meta, c, curriculum.visualizations), language).toContain('WEB02: quiz q1: a web-code lesson shows HTML, CSS, JavaScript snippets only');
+      expect(validateContent(meta, c, curriculum.visualizations), language).toContain('WEB02: quiz q1: a web-code lesson shows HTML, CSS, JavaScript, TypeScript snippets only');
     }
     // Other lessons without program code keep showing SQL only.
     const db01 = lessons.find(l => l.lessonId === 'DB01')!, c = structuredClone(curriculum.contents.DB01!);
@@ -105,7 +105,7 @@ describe('isolation from the other capabilities', () => {
     expect(validateCurriculum(curriculum)).toEqual([]);
     // WEB-1: only the web foundations island's lessons use the web-code capability; RWD-1: and the responsive design island's.
     for (const l of lessons) {
-      const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps';
+      const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend';
       expect(l.capabilities.includes('web-code'), l.lessonId).toBe(web);
       // WEB15 is the capstone: its activity is challenge-stages.
       expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && l.lessonId !== 'WEB15' && l.lessonId !== 'RWD12' && l.lessonId !== 'MOB13');

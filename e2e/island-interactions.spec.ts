@@ -19,7 +19,8 @@ test('every published island\'s syllabus anchor exists on /curriculum and lands 
   // DKR-1 opened the Docker containers island, between the Linux systems and network servers islands (the world's order).
   // CICD-1 opened the DevOps and CI/CD island, after network servers (the cloud infrastructure island between them is planned).
   // KUB-1 opened the Kubernetes and reliability island, after DevOps and CI/CD.
-  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
+  // FE-1 opened the frontend island, after the web foundations island.
+  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
   for (const island of published) {
     await page.goto(`/curriculum#island-${island.id}`);
     const heading = page.locator(`#island-${island.id}`);

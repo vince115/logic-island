@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebExampleView, WebExerciseBox, WebSolution } from '@/components/curriculum/webcode-lesson';
-import { WEB_SANDBOX, type WebReport, type WebRun, type WebRunner } from '@/lib/webcode/lesson';
+import { TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebReport, type WebRun, type WebRunner } from '@/lib/webcode/lesson';
 import { counterExample, greetExercise, headingExercise, styledExample } from './support/webcode-fixture';
 
 /*
@@ -172,6 +172,42 @@ describe('WebExampleView', () => {
     const third = await waitFor(() => { const f = frameOf(container); expect(f).not.toBe(second); return f; });
     expect(third.getAttribute('srcdoc')).toContain('"worker":"previous"');
     expect(/__liWorker\('previous', function \([^)]*\) \{ "use strict"; ([^\n]*)/.exec(third.getAttribute('srcdoc')!)![1]).toBe('// v1');
+  });
+  it('checks and transpiles a script.ts before the page is built, lists what the compiler said, and runs the page all the same (W11)', async () => {
+    const asked: string[] = [];
+    let fail = false;
+    const compile: TsCompiler = async source => {
+      asked.push(source);
+      if (fail) throw new Error(TS_UNAVAILABLE);
+      return { diagnostics: source.includes("'x'") ? [{ line: 1, column: 7, code: 2322, message: "Type 'string' is not assignable to type 'number'." }] : [], probes: [], js: `/* compiled */ ${source.replace(': number', '')}` };
+    };
+    const base = counterExample();
+    const example = { ...base, files: { html: '<p id="out"></p>', ts: 'const n: number = 1;\nconsole.log(n);' } };
+    const { container } = render(<WebExampleView example={example} compile={compile}/>);
+    // The file is shown under its own name; until the compiler has answered there is no page, and a status says why.
+    expect([...container.querySelectorAll('figcaption')].map(f => f.textContent)).toContain('script.ts');
+    const status = () => screen.getByRole('status', { name: '按鈕與事件：型別檢查' }).textContent;
+    expect(frameOf(container)).toBeNull();
+    expect(status()).toBe('正在載入 TypeScript 編譯器並檢查 script.ts…');
+    const first = await waitFor(() => { const f = frameOf(container); expect(f).toBeTruthy(); return f; });
+    expect(asked).toEqual([example.files.ts]);
+    // The frame gets the JavaScript the compiler made, never the TypeScript.
+    expect(first.getAttribute('srcdoc')).toContain('/* compiled */ const n = 1;');
+    expect(first.getAttribute('srcdoc')).not.toContain('n: number');
+    expect(status()).toBe('沒有型別錯誤。');
+    // An edited file is checked as edited; a mistake is listed in the compiler's own words, and the page still runs.
+    fireEvent.click(screen.getByText('動手改這個範例'));
+    fireEvent.change(screen.getByRole('textbox', { name: '按鈕與事件：TypeScript' }), { target: { value: "const n: number = 'x';" } });
+    fireEvent.click(screen.getByRole('button', { name: '執行' }));
+    const second = await waitFor(() => { const f = frameOf(container); expect(f).toBeTruthy(); expect(f).not.toBe(first); return f; });
+    expect(asked[1]).toBe("const n: number = 'x';");
+    expect(second.getAttribute('srcdoc')).toContain("/* compiled */ const n = 'x';");
+    expect(within(screen.getByRole('status', { name: '按鈕與事件：型別檢查' })).getAllByRole('listitem').map(li => li.textContent)).toEqual(["第 1 行第 7 個字：TS2322 Type 'string' is not assignable to type 'number'."]);
+    // The compiler cannot be had (no connection the first time): no page, and the reason in words.
+    fail = true;
+    fireEvent.click(screen.getByRole('button', { name: '執行' }));
+    await waitFor(() => expect(status()).toBe('無法載入 TypeScript 編譯器（第一次使用需要網路連線）：頁面沒有執行。請確認連線後再按「執行」。'));
+    expect(frameOf(container)).toBeNull();
   });
   it('offers the preview at the example\'s widths: the frame is that wide, drawn smaller when its column is narrower (RWD-0)', async () => {
     // Without widths there is nothing to choose.

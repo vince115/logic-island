@@ -828,6 +828,8 @@ const SOURCE = String.raw`(function () {
       else ok = texts.length === want.length && texts.every(function (t, i) { return t === want[i]; });
       return { ok: ok, actual: texts.join('\n') };
     }
+    // W11: what the TypeScript compiler said is not the frame's to answer; the runner fills this result in.
+    if (s.check === 'types') return { ok: false, error: 'outside' };
     if (s.check === 'doctype') return { ok: !!document.doctype && document.doctype.name === 'html' && document.compatMode === 'CSS1Compat', actual: document.doctype ? document.doctype.name : '' };
     if (s.check === 'submitted') {
       var n = submissions.length, last = submissions[n - 1];

@@ -115,6 +115,7 @@
 | MOB-3 | MOB09–13 | Service Worker 與離線、行動效能與省電、行動無障礙、行動裝置測試、綜合專題（引擎階段 W10：模擬的 Service Worker 與 Cache API）；行動應用島完成 |
 | CICD-0（架構） | — | DevOps 與 CI/CD 島登錄為預備島嶼，逐課對應（`cicdFromBlueprint` 的 `CICD_SHAPES`）；新能力 `devops-explorer`：部署紀錄與 DORA 指標（D1）、逐分鐘的部署模擬（D2，`deployment-simulator`：重建、滾動、藍綠、金絲雀與閘門、擴充與收縮、功能旗標），答案由模擬器算出（[CICD0_DEVOPS_CAPABILITY](CICD0_DEVOPS_CAPABILITY.md)）；CICD-1 至 CICD-6 依終端機引擎階段 E25–E31 與 D3、D4 分批發布 |
 | KUB-0（架構） | — | Kubernetes 與可靠性工程島登錄為預備島嶼，逐課對應（`kubeFromBlueprint` 的 `KUB_SHAPES`），沿用 `terminal`（以 `kubectl` 操作模擬叢集，引擎階段 E32 `cluster` 起）、`network-protocol`（KUB02、KUB07）與 `devops-explorer`（KUB12–KUB14）（[KUB0_KUBERNETES_CAPABILITY](KUB0_KUBERNETES_CAPABILITY.md)）；KUB-1 為 KUB01–KUB04 |
+| FE-1（見 [FRONTEND_ISLAND](FRONTEND_ISLAND.md)） | FE01–03 | 為什麼需要框架與元件、TypeScript 基礎型別、TypeScript 介面／聯集與泛型（引擎階段 W11：script.ts 由 TypeScript 編譯器檢查並轉譯、`types` 檢查、診斷面板、Worker 裡只在需要時載入的編譯器）；前端開發島開放 |
 | 之後 | 依 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 自動選擇 | 先修已滿足、能力已備妥、解鎖其他島最多的島優先；缺少的共用能力先做最小可用版本 |
 
 進度記錄在 [COURSE_PRODUCTION_PROGRESS](COURSE_PRODUCTION_PROGRESS.md)。

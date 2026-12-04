@@ -1,4 +1,9 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import tsCompiler from 'typescript';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { checkTypeScript, libraryFileNames } from '@/lib/webcode/typescript-check';
 import { checkWebExercise, judge, treeLines, webBehaviourProblems, webDocument, WEB_SANDBOX, WEB_VIEWPORT, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
 import { CLASSIC_SCROLL_BARS, openWebBrowser, type WebBrowser } from './support/webcode-browser';
 import { badgeExercise, greetExercise, headingExercise, webContent } from './support/webcode-fixture';
@@ -632,6 +637,82 @@ self.addEventListener('fetch', event => { if (event.request.url.endsWith('/twice
     const broken = await run({ html, js, sw: worker('v1').replace("['/api/menu']", "['/api/menu', '/api/none']") }, [{ do: 'wait', ms: 500 }, { check: 'worker', state: 'none', controlling: false, label: 'discarded' }, { check: 'cache', path: '/api/menu', match: 'absent', label: 'nothing was cached' }], { api });
     expect(broken.results.slice(1).map(x => x.ok)).toEqual([true, true]);
     expect(broken.console.some(l => l.kind === 'error')).toBe(true);
+  });
+});
+
+describe('pages written in TypeScript (FE-0: W11)', () => {
+  // The page loads script.js, as a real project's page does: the browser never runs the .ts file, only what it compiles to.
+  const html = '<p id="out"></p><script src="script.js"></script>';
+  const ts = `interface Dish { name: string; price: number }
+function total(dishes: Dish[]): number {
+  return dishes.reduce((sum, dish) => sum + dish.price, 0);
+}
+const menu: Dish[] = [{ name: '滷肉飯', price: 45 }, { name: '青菜', price: 30 }];
+console.log('合計 ' + total(menu));`;
+  const run = (files: WebFiles, steps: WebStep[]) => browser!.run({ files, steps, viewport: WEB_VIEWPORT });
+  const shown = (steps: WebStep[], r: WebRun) => judge(steps, r.results).map(x => [x.label, x.ok, x.message]);
+  inBrowser('script.ts is checked by the compiler, then runs in the frame as JavaScript; types checks are answered from what the compiler said', async () => {
+    const steps: WebStep[] = [
+      { check: 'types', clean: true, label: 'no type errors' },
+      { check: 'console', lines: ['合計 75'], label: 'it ran' },
+      { check: 'types', accepts: "const n: number = total([{ name: '湯', price: 20 }]);", label: 'a right use is accepted' },
+      { check: 'types', rejects: "total([{ name: '湯', price: '20' }]);", label: 'a wrong use is rejected' },
+      { check: 'types', rejects: 'total();', code: 2554, label: 'a call without its argument is rejected for that reason' },
+    ];
+    const r = await run({ html, ts }, steps);
+    expect(shown(steps, r)).toEqual(steps.map(x => [(x as { label: string }).label, true, '']));
+    expect(r.diagnostics).toEqual([]);
+    // The frame never saw TypeScript: the document carries the transpiled script.
+    expect(r.tree.some(row => row.t === 'p' && row.i === 'out')).toBe(true);
+  });
+  inBrowser('each way a types check fails says what the compiler said, in its own words', async () => {
+    const loose = ts.replace('dishes: Dish[]', 'dishes: any').replace('dishes.reduce((sum, dish) => sum + dish.price, 0)', 'dishes.length').replace('price: 30 }', "price: '30' }");
+    const steps: WebStep[] = [
+      { check: 'types', clean: true, label: 'clean' },
+      { check: 'types', error: 2322, line: 5, label: 'the mistake on line 5' },
+      { check: 'types', error: 2322, line: 6, label: 'no such mistake on line 6' },
+      { check: 'types', accepts: 'const n: string = total(menu);', label: 'accepts' },
+      { check: 'types', rejects: "total('x');", label: 'rejects' },
+      { check: 'types', rejects: 'total();', code: 2345, label: 'rejects with another code' },
+      { check: 'console', lines: ['合計 2'], label: 'it still ran: transpiling does not wait for the types' },
+    ];
+    const r = await run({ html, ts: loose }, steps);
+    const said = "第 5 行第 65 個字：TS2322 Type 'string' is not assignable to type 'number'.";
+    expect(shown(steps, r)).toEqual([
+      ['clean', false, `編譯器在 script.ts 找到型別錯誤：${said}`],
+      ['the mistake on line 5', true, ''],
+      ['no such mistake on line 6', false, `script.ts 目前的診斷：${said}`],
+      ['accepts', false, "編譯器不接受這個用法：第 1 行第 7 個字：TS2322 Type 'number' is not assignable to type 'string'."],
+      ['rejects', false, '編譯器接受了這個用法：沒有回報任何型別錯誤。'],
+      ['rejects with another code', false, '編譯器回報的是另一種錯誤：第 1 行第 1 個字：TS2554 Expected 1 arguments, but got 0.'],
+      ['it still ran: transpiling does not wait for the types', true, ''],
+    ]);
+    expect(r.diagnostics).toEqual([{ line: 5, column: 65, code: 2322, message: "Type 'string' is not assignable to type 'number'." }]);
+  });
+  inBrowser('the compiler in a browser\'s worker gives the same answers as the installed compiler does here', async () => {
+    // The lesson pages' worker is a chunk of the site's build (e2e/webcode-lessons.spec.ts runs it on a lesson page); here
+    // the same compiler file and the same checker run in a plain worker, to show the browser changes nothing.
+    const lib = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'lib');
+    const libs = Object.fromEntries(libraryFileNames(readdirSync(lib)).map(name => [name, readFileSync(join(lib, name), 'utf8')]));
+    const worker = `${readFileSync(join(lib, 'typescript.js'), 'utf8')}
+;var env = { libs: ${JSON.stringify(libs)} }, check = ${checkTypeScript.toString()};
+self.onmessage = function (event) { var d = event.data; self.postMessage({ id: d.id, outcome: check(ts, env, d.source, d.probes) }); };`;
+    const cases: [string, string[]][] = [[ts, ['total(1);', 'const n: number = total(menu);']], [ts.replace('price: 30 }', "price: '30' }"), []], ['const x: number = ;', []], ['function double(n) { return n * 2; }\nconsole.log(double(2));', ['double("x");']]];
+    const answers = await browser!.evaluate<{ id: number; outcome: unknown }[]>(`(async () => {
+      const worker = new Worker(URL.createObjectURL(new Blob([${JSON.stringify(worker)}], { type: 'text/javascript' })));
+      const cases = ${JSON.stringify(cases)}, answers = [];
+      for (let i = 0; i < cases.length; i++) answers.push(await new Promise((resolve, reject) => { worker.onmessage = e => resolve(e.data); worker.onerror = e => reject(new Error(e.message)); worker.postMessage({ id: i, source: cases[i][0], probes: cases[i][1] }); }));
+      worker.terminate();
+      return answers;
+    })()`);
+    expect(answers).toEqual(cases.map(([source, probes], id) => ({ id, outcome: checkTypeScript(tsCompiler, { libs }, source, probes) })));
+    expect(answers.map(a => (a.outcome as { diagnostics: unknown[] }).diagnostics.length)).toEqual([0, 1, 1, 1]);
+  }, 60_000);
+  inBrowser('a page without script.ts is untouched, and a types check on it cannot be answered', async () => {
+    const steps: WebStep[] = [{ check: 'console', lines: ['js'], label: 'the script ran' }, { check: 'types', clean: true, label: 'nothing to ask the compiler about' }];
+    const r = await run({ html: '<script src="script.js"></script>', js: "console.log('js');" }, steps);
+    expect(shown(steps, r)).toEqual([['the script ran', true, ''], ['nothing to ask the compiler about', false, '這個檢查無法執行。']]);
+    expect(r.diagnostics).toBeUndefined();
   });
 });
 

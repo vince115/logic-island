@@ -40,6 +40,8 @@ const LLM_DONE = lessons.filter(l => l.islandId === 'large-language-models').len
 const GEN_DONE = lessons.filter(l => l.islandId === 'generative-ai').length;
 // WEB-1 (2026-11-23): the web foundations island is written in batches with the web-code capability; in the world's order it comes before the systems islands.
 const WEB_DONE = lessons.filter(l => l.islandId === 'web-foundations').length;
+// FE-1: the frontend island's written lessons (FE01–FE03 so far), taught on web-code pages.
+const FE_DONE = lessons.filter(l => l.islandId === 'frontend').length;
 // RWD-1 (2026-11-23): the responsive design island, the second one written with the web-code capability.
 const RWD_DONE = lessons.filter(l => l.islandId === 'responsive-design').length;
 // MOB-1 (2026-11-23): the mobile apps island, the third one written with the web-code capability.
@@ -48,7 +50,7 @@ const MOB_DONE = lessons.filter(l => l.islandId === 'mobile-apps').length;
 const CICD_DONE = lessons.filter(l => l.islandId === 'devops-cicd').length;
 // KUB-1 (2026-11-24): the kubernetes-reliability island is written in batches on the terminal with a simulated cluster (kubectl), after the DevOps island.
 const KUB_DONE = lessons.filter(l => l.islandId === 'kubernetes-reliability').length;
-const COMPLETE = [...ids('F', 20), ...ids('D', 20), ...ids('A', ALGORITHMS_DONE), ...ids('PL', PL_DONE), ...ids('DB', DATABASES_DONE), ...ids('CN', NETWORKS_DONE), ...ids('AIF', AIF_DONE), ...ids('LLM', LLM_DONE), ...ids('GEN', GEN_DONE), ...ids('WEB', WEB_DONE), ...ids('RWD', RWD_DONE), ...ids('MOB', MOB_DONE), ...ids('LNX', LNX_DONE), ...ids('DKR', DKR_DONE), ...ids('SRV', SRV_DONE), ...ids('CICD', CICD_DONE), ...ids('KUB', KUB_DONE)];
+const COMPLETE = [...ids('F', 20), ...ids('D', 20), ...ids('A', ALGORITHMS_DONE), ...ids('PL', PL_DONE), ...ids('DB', DATABASES_DONE), ...ids('CN', NETWORKS_DONE), ...ids('AIF', AIF_DONE), ...ids('LLM', LLM_DONE), ...ids('GEN', GEN_DONE), ...ids('WEB', WEB_DONE), ...ids('FE', FE_DONE), ...ids('RWD', RWD_DONE), ...ids('MOB', MOB_DONE), ...ids('LNX', LNX_DONE), ...ids('DKR', DKR_DONE), ...ids('SRV', SRV_DONE), ...ids('CICD', CICD_DONE), ...ids('KUB', KUB_DONE)];
 // F.1b: lessons are told apart by the capabilities they declare, never by a missing field.
 const programLessons = lessons.filter(l => hasCapability(l, 'program-code'));
 type TraceConfig = Extract<VisualizationConfig, { steps: unknown }>;
@@ -88,12 +90,14 @@ describe('curriculum (E.1)', () => {
     expect(RWD_DONE).toBeGreaterThanOrEqual(4);
     expect(lessons.filter(l => l.islandId === 'responsive-design').map(l => l.lessonId)).toEqual(ids('RWD', RWD_DONE));
     expect(MOB_DONE).toBeGreaterThanOrEqual(4);
+    expect(FE_DONE).toBeGreaterThanOrEqual(3);
+    expect(lessons.filter(l => l.islandId === 'frontend').map(l => l.lessonId)).toEqual(ids('FE', FE_DONE));
     expect(lessons.filter(l => l.islandId === 'mobile-apps').map(l => l.lessonId)).toEqual(ids('MOB', MOB_DONE));
     expect(CICD_DONE).toBeGreaterThanOrEqual(1);
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
     expect(KUB_DONE).toBe(15); // KUB-5: the capstone KUB15, the island complete
     expect(lessons.filter(l => l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(ids('KUB', KUB_DONE));
-    expect(lessons).toHaveLength(60 + PL_DONE + DATABASES_DONE + NETWORKS_DONE + AIF_DONE + LNX_DONE + DKR_DONE + SRV_DONE + CICD_DONE + KUB_DONE + LLM_DONE + GEN_DONE + WEB_DONE + RWD_DONE + MOB_DONE);
+    expect(lessons).toHaveLength(60 + PL_DONE + DATABASES_DONE + NETWORKS_DONE + AIF_DONE + LNX_DONE + DKR_DONE + SRV_DONE + CICD_DONE + KUB_DONE + LLM_DONE + GEN_DONE + WEB_DONE + FE_DONE + RWD_DONE + MOB_DONE);
     expect(new Set(lessons.map(l => l.lessonId)).size).toBe(lessons.length);
     expect(new Set(lessons.map(l => l.slug)).size).toBe(lessons.length);
   });
@@ -113,12 +117,13 @@ describe('curriculum (E.1)', () => {
 
   it('capabilities (F.1b): F, D and A are program-code; database lessons declare what they use; the blueprint\'s activity fits', () => {
     const blueprint = new Map(planning.plannedLessons.map(l => [l.lessonId, l.activity]));
-    expect(programLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId !== 'databases' && l.islandId !== 'ai-foundations' && l.islandId !== 'linux-systems' && l.islandId !== 'network-servers' && l.islandId !== 'docker-containers' && l.islandId !== 'large-language-models' && l.islandId !== 'generative-ai' && l.islandId !== 'web-foundations' && l.islandId !== 'responsive-design' && l.islandId !== 'mobile-apps' && l.islandId !== 'devops-cicd' && l.islandId !== 'kubernetes-reliability' && (l.islandId !== 'networks' || NETWORK_PROGRAMS.includes(l.lessonId))).map(l => l.lessonId));
+    expect(programLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId !== 'databases' && l.islandId !== 'ai-foundations' && l.islandId !== 'linux-systems' && l.islandId !== 'network-servers' && l.islandId !== 'docker-containers' && l.islandId !== 'large-language-models' && l.islandId !== 'generative-ai' && l.islandId !== 'web-foundations' && l.islandId !== 'responsive-design' && l.islandId !== 'mobile-apps' && l.islandId !== 'frontend' && l.islandId !== 'devops-cicd' && l.islandId !== 'kubernetes-reliability' && (l.islandId !== 'networks' || NETWORK_PROGRAMS.includes(l.lessonId))).map(l => l.lessonId));
     // AIF-1: the AI foundations lessons are Python-only program lessons (python-code), never four-language ones.
     for (const l of lessons.filter(l => l.islandId === 'ai-foundations')) expect([l.capabilities, l.supportedLanguages, l.activity], l.lessonId).toEqual([['python-code'], ['Python'], undefined]);
     // WEB-1: the web lessons are pages in a sandboxed frame (web-code); the blueprint's unbuilt activities use them too (dom-explorer).
     // RWD-1: so are the responsive design lessons (the blueprint's simulators and playgrounds are the standalone labs).
-    for (const l of lessons.filter(l => l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps')) {
+    // FE-1: and the frontend lessons (pages whose script may be TypeScript).
+    for (const l of lessons.filter(l => l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend')) {
       const kind = blueprint.get(l.lessonId);
       const expected = kind === 'challenge-stages' ? [['web-code', 'visualization'], 'challenge-stages', true] : [['web-code'], 'dom-explorer', true];
       expect([l.capabilities, l.activity, !!curriculum.contents[l.lessonId]?.webCode], l.lessonId).toEqual(expected);
