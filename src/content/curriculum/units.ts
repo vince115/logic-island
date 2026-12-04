@@ -72,6 +72,31 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: 'Dockerfile 與建置快取', summary: 'FROM 與基底 Image、RUN、COPY、WORKDIR、ENV、ARG、EXPOSE、USER、CMD 與 ENTRYPOINT 的 exec 與 shell 形式、.dockerignore；層與 docker history、快取鍵與失效、指令順序、Image 大小與清理', lessonIds: range('DKR', 5, 6) },
     { title: '資料與網路', summary: '可寫層與具名 Volume、copy-up、bind mount 與唯讀、tmpfs、--mount、匿名 Volume 與清理、以 tar 備份與還原、以 UID 判斷的權限；預設 bridge 與自訂網路、內建 DNS、網路隔離、容器埠與公開埠、network connect、host 與 none 網路', lessonIds: range('DKR', 7, 8) },
     { title: 'Compose 與 Image 發布', summary: 'compose.yaml 的服務、變數、Volume 與健康檢查、depends_on 的等待條件、docker compose 的日常操作；多階段建置、COPY --from、distroless 與 scratch、--target 與建置參數；Registry、tag 與 digest、login 與權限、push 與 pull、latest 的風險與不可變標籤', lessonIds: range('DKR', 9, 11) },
+    { title: '安全、除錯與上線準備', summary: '以資安審查找出 root、特權、socket 與留在層裡的機密，USER、能力、唯讀與 tmpfs、最小基底與弱點掃描；以狀態、日誌、inspect 與 events 除錯，結束碼、重啟迴圈與 OOMKilled；健康檢查、CPU 與記憶體上限、重新啟動策略、SIGTERM 與 PID 1 的優雅關閉', lessonIds: range('DKR', 12, 14) },
+    { title: '綜合專題', summary: '分六關把三層式的應用從筆電帶到可以上線：多階段、非 root 的 Image，Compose 開發環境與健康檢查，找出並移除留在舊 Image 的金鑰，版本標籤與私有 Registry，以 digest 與正式環境的設定上線，依檢查清單驗收並修好手動部署造成的故障', lessonIds: ['DKR15'] },
+  ],
+  // CICD-1 (2026-11-23): CICD01 on the devops-explorer's deployment histories (D1); CICD-2: CICD02 on E25 git and E26 forge; CICD-3: CICD03–CICD05 on E27 workflows and E28 actions; CICD-4: CICD06–CICD08 on E29 artifacts; CICD-5: CICD09 on E30–E31, CICD10 on D2, CICD11 on D3; CICD-6: CICD12–CICD14 on D4, D2, D3 and the terminal.
+  'devops-cicd': [
+    { title: 'DevOps 與交付的基本觀念', summary: '開發與維運的隔閡、共同責任與自動化，小批量與快速回饋，DORA 的四個指標與怎麼讀它們', lessonIds: ['CICD01'] },
+    { title: '團隊協作與 Git', summary: '分支與 Pull Request、同事審查與分支保護、Trunk-based 與 Git Flow、merge 與 rebase 的歷史、三種合併方式與解決衝突', lessonIds: ['CICD02'] },
+    { title: '持續整合與 GitHub Actions', summary: '頻繁整合、自動建置、快速回饋與綠燈主分支；workflow、job、step 與 action、runner、觸發事件與篩選、needs、matrix 與輸出、最小權限；測試金字塔、測試的順序與報告、平行執行與不穩定的測試', lessonIds: ['CICD03', 'CICD04', 'CICD05'] },
+    { title: '建置、設定與機密', summary: '可重現建置、產出物與快取、在管線裡建置並推送 Image、版本號；設定與程式碼分離、環境變數與各環境的值、預設值與設定驗證；機密與一般設定、secret 的存放與遮蔽、script injection、最小權限、輪替與外洩應變', lessonIds: ['CICD06', 'CICD07', 'CICD08'] },
+    { title: '部署與監控', summary: '持續交付與持續部署、從 staging 晉升到 production、人工核准、部署後的冒煙測試與部署紀錄；滾動、藍綠與金絲雀部署、流量切換與資料庫相容性；指標、四大黃金訊號、儀表板、告警門檻與告警疲勞', lessonIds: ['CICD09', 'CICD10', 'CICD11'] },
+    { title: '日誌、回滾與事故', summary: '結構化日誌、集中收集、關聯 ID、遮蔽敏感資料與保留期限；以 digest 回滾、功能旗標、向前修復、相容的資料庫遷移與發布檢查清單；嚴重等級、事故指揮與對外溝通、時間線與不究責的事後檢討', lessonIds: ['CICD12', 'CICD13', 'CICD14'] },
+    { title: '綜合專題', summary: '分六關把咖啡店的點餐服務從 commit 帶到上線：PR 與必要檢查、只建置一次的 Image 與快取、各環境的設定與機密、以同一個 digest 晉升、金絲雀計畫與症狀告警、回滾演練與事故時間', lessonIds: ['CICD15'] },
+  ],
+  // KUB-1 (2026-11-24): KUB01–KUB04 on the terminal with a simulated cluster (E32 cluster, E33 probes, E34 workloads),
+  // KUB02 beside a network-protocol scene; KUB-2: KUB05–KUB07 on E35 kube-net, E36 kube-config and E37 ingress, KUB07
+  // beside a network-protocol scene too; KUB-3: KUB08–KUB10 on E38 kube-storage, E39 helm and E40 autoscaling; KUB-4:
+  // KUB11 on the terminal (rollouts), KUB12–KUB14 on the devops-explorer's dashboards (KUB12 with the terminal), D5
+  // traces (KUB13) and D6 SLOs (KUB14); KUB-5: the capstone KUB15 (challenge-stages).
+  'kubernetes-reliability': [
+    { title: '編排的觀念與叢集架構', summary: '單機 Compose 的極限、宣告式的期望狀態與調和迴圈、排程、自我修復、排空節點與節點失聯，何時不需要編排；控制平面與工作節點的元件、kubeconfig 與 static pod，一次 kubectl apply 從 API server、etcd、scheduler 到 kubelet 的路徑', lessonIds: ['KUB01', 'KUB02'] },
+    { title: 'Pod 與工作負載', summary: '以 YAML manifest 描述 Pod、多容器 Pod、init container 與 sidecar，phase、重啟策略與 CrashLoopBackOff，存活、就緒與啟動探針與優雅終止；Deployment、ReplicaSet 與 Pod 三層物件、Label 與選擇器、調整副本數與自動補回的 Pod', lessonIds: ['KUB03', 'KUB04'] },
+    { title: '服務、設定與入口', summary: 'Service 的穩定名稱與 ClusterIP、ClusterIP／NodePort／LoadBalancer／headless，port、targetPort 與 nodePort，只收就緒 Pod 的 Endpoints 與 EndpointSlice，叢集 DNS 與 port-forward；設定與機密離開 Image，ConfigMap 與 Secret 以環境變數或掛載檔案交給 Pod、改了設定之後什麼會跟著變，Secret 只是編碼、imagePullSecrets 與 immutable；Ingress 與 Ingress Controller、主機與路徑路由、在入口終止 TLS、一個 HTTPS 請求從 DNS 到 Pod 的路徑，Gateway API 與加權的金絲雀分流', lessonIds: ['KUB05', 'KUB06', 'KUB07'] },
+    { title: '儲存、套件與擴展', summary: '資料為什麼要離開 Pod，PersistentVolume、PersistentVolumeClaim 與 StorageClass，靜態與動態佈建、綁定時機與卡在 Pending 的 PVC，存取模式、Delete 與 Retain，StatefulSet 的固定名稱與每個 Pod 一個 PVC，備份與還原、資料庫放在叢集內還是用託管服務；Helm chart 的 Chart.yaml、values 與樣板，helm template 與 lint、各環境的 values 檔，install、upgrade、history、rollback 與 --atomic；requests、limits 與 QoS class，metrics-server 與 kubectl top，HPA 的公式、容忍度與縮減的穩定視窗、指標來源，以及節點擴展與 VPA', lessonIds: ['KUB08', 'KUB09', 'KUB10'] },
+    { title: '發布、監控與可靠性', summary: '以 maxSurge、maxUnavailable 與就緒探針不中斷地滾動更新，progressDeadlineSeconds 與卡住的更新，rollout history、undo、pause 與 restart，Recreate、回滾回不去的設定與資料庫，金絲雀與藍綠部署；叢集的 USE 與 RED、metrics-server 與 Prometheus，重啟次數、OOMKilled 與 logs --previous，Warning 事件，requests 與實際用量的容量規劃與告警規則；監控與可觀測性，指標、日誌與追蹤，瀑布圖、自身時間與關鍵路徑，trace_id 的關聯，OpenTelemetry，頭部與尾端取樣、高基數標籤；從使用者角度定義的 SLI、SLO 與錯誤預算、錯誤預算政策，消耗率與多視窗的依 SLO 告警，SLA 與每多一個 9 的代價', lessonIds: ['KUB11', 'KUB12', 'KUB13', 'KUB14'] },
+    { title: '綜合專題', summary: '分六關把 shop 的 catalog 帶成可靠的服務：以 Helm chart 與 production 的 values 部署並從入口驗收、HPA 與不減少容量的滾動更新、以 --atomic 自動退回壞版本、錯誤預算與依 SLO 的消耗率告警、節點斷電的混沌演練與追蹤、不究責的事後檢討與消除 toil', lessonIds: ['KUB15'] },
   ],
   'network-servers': [
     { title: '位址、名稱與請求', summary: '公有與私有 IP、介面與路由、監聽埠與 socket、ss、lsof 與 nc；DNS 區域、A／CNAME／MX／TXT、TTL 與快取、dig；用 curl 讀懂 HTTP 請求、回應、狀態碼與重新導向', lessonIds: range('SRV', 1, 3) },

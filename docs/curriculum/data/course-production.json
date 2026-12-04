@@ -602,10 +602,199 @@
       ],
       "commit": "TBD",
       "tests": "TBD",
-      "notes": "DKR-4：引擎階段 E23（compose：docker compose 的 YAML 子集、config、up／ps／logs／exec／stop／start／restart／down、depends_on 的等待條件、Compose 與 Dockerfile 的健康檢查、pg_isready；多階段建置、COPY --from、scratch 與 distroless、--target、ARG；課程宣告的私有 Registry、tag、login、push、以 digest pull 與執行、不可變標籤；compose、registry、image digest／maxSize 與 container health 檢查）；Docker Compose 多容器應用、多階段建置、Container Registry 與版本標籤三課"
+      "notes": "DKR-4：引擎階段 E23（compose：docker compose 的 YAML 子集、config、up／ps／logs／exec／stop／start／restart／down、depends_on 的等待條件、Compose 與 Dockerfile 的健康檢查、pg_isready；多階段建置、COPY --from、scratch 與 distroless、--target、ARG；課程宣告的私有 Registry、tag、login、push、以 digest pull 與執行、不可變標籤；compose、registry、image digest／maxSize 與 container health 檢查）；Docker Compose 多容器應用、多階段建置、Container Registry 與版本標籤三課",
+      "pr": "#88",
+      "merged": "bad5bab"
     },
     {
       "id": 43,
+      "date": "2026-11-23",
+      "lessons": [
+        "DKR12",
+        "DKR13",
+        "DKR14"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "DKR-5：引擎階段 E24（runtime：完整的 docker inspect 與 Go template、課程宣告的主程式行為、--memory／--cpus 與 OOMKilled、docker stats／top／update／wait、重新啟動策略與退避、docker stop／kill 與停止訊號、sh -c 與 --init 的 PID 1、docker events、--read-only／--cap-drop／--security-opt／--privileged；E23 三個差異的修正；container 檢查的 restarting、oomKilled、restartCount、restartPolicy、memory、cpus、readOnly、user、capDrop、privileged、dockerSocket；E20 起 .sh 路徑的當機修正）；容器安全、容器除錯、健康檢查、資源限制與優雅關閉三課",
+      "pr": "#89",
+      "merged": "0e67748"
+    },
+    {
+      "id": 44,
+      "date": "2026-11-23",
+      "lessons": [
+        "DKR15"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "DKR-6：Docker 容器島綜合專題（challenge-stages 六關，用 E20–E24 已有的一切），全島 15／15 完成；image 檢查可以用完整的 Image ID（sha256:…）確認舊 Image 的層真的刪掉了",
+      "pr": "#90",
+      "merged": "c57ad6f"
+    },
+    {
+      "id": 45,
+      "date": "2026-11-23",
+      "lessons": [
+        "CICD01"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "CICD-1：DevOps 與 CI/CD 島開放（devops-explorer 能力，D1 部署紀錄與 DORA 指標；deployment-simulator 活動因第一堂完整課而改為已實作）；DevOps 概念與文化一課（一次上線與分開上線、兩個團隊同一季的四個 DORA 指標，示意資料）",
+      "pr": "#91",
+      "merged": "833e5cf"
+    },
+    {
+      "id": 46,
+      "date": "2026-11-23",
+      "lessons": [
+        "CICD02"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "CICD-2：終端機引擎階段 E25 git（真實的 blob、tree、commit 與 tag 物件、git 2.43 的常用指令、git 的 xdiff 三方合併）與 E26 forge（github.example 上的 Pull Request、審查者、分支保護與 GH006、merge／squash／rebase 的歷史、gh 與 gh api）；團隊 Git 工作流程一課",
+      "pr": "#92",
+      "merged": "0b1267e"
+    },
+    {
+      "id": 47,
+      "date": "2026-11-24",
+      "lessons": [
+        "CICD03",
+        "CICD04",
+        "CICD05"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "CICD-3：終端機引擎階段 E27 workflows（workflow 檔案的模型、GitHub 風格的驗證訊息、觸發與篩選、運算式、GITHUB_TOKEN 權限）與 E28 actions（push、PR、dispatch 與排程產生的 run 在全新的模擬 runner 上執行、依工作區檔案決定結果的 CI 工具與不穩定的測試、PR 的狀態檢查、gh run）；持續整合、GitHub Actions 入門、管線中的自動化測試三課",
+      "pr": "#93",
+      "merged": "c8d9b2a"
+    },
+    {
+      "id": 48,
+      "date": "2026-11-24",
+      "lessons": [
+        "CICD06",
+        "CICD07",
+        "CICD08"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "CICD-4：終端機引擎階段 E29 artifacts（actions/cache 與 restore-keys、upload／download-artifact 與 gh run download、runner 上的 Docker 建置與推送、儲存庫與 environment 層級的 secret 與 variable、日誌遮蔽、GITHUB_TOKEN 對 git push 與 gh 的影響、逐片的 rerun --failed）；建置管線與產出物、環境變數與設定管理、機密管理三課",
+      "pr": "#94",
+      "merged": "622ce41"
+    },
+    {
+      "id": 49,
+      "date": "2026-11-24",
+      "lessons": [
+        "CICD09",
+        "CICD10",
+        "CICD11"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "CICD-5：終端機引擎階段 E30 environments（必要審核者、等待計時、部署分支規則、concurrency、部署紀錄）與 E31 deploy-hosts（以 ssh 連到有 Docker 的主機部署、冒煙測試與以 digest 回滾），devops-explorer 的 D3（四大黃金訊號的儀表板、告警規則、偵測延遲、誤報與告警疲勞、事故時間線；monitoring-dashboard 改為已實作）與 D2 部署計畫的 gateFailed；部署管線、部署策略、監控與告警三課",
+      "pr": "#95",
+      "merged": "160e5e8"
+    },
+    {
+      "id": 50,
+      "date": "2026-11-24",
+      "lessons": [
+        "CICD12",
+        "CICD13",
+        "CICD14"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "CICD-6：devops-explorer 的 D4 集中式日誌（結構化與非結構化、篩選與分組、關聯 ID 追蹤、遮蔽規則與 redact 檢查、保留容量）；集中式日誌、回滾與發布安全、事故應變與事後檢討三課",
+      "pr": "#96",
+      "merged": "eff4366"
+    },
+    {
+      "id": 51,
+      "date": "2026-11-24",
+      "lessons": [
+        "CICD15"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "CICD-7：DevOps 與 CI/CD 島綜合專題（challenge-stages 六關，用 E25–E31 與 devops-explorer D1–D4 已有的一切），全島 15／15 完成",
+      "pr": "#97",
+      "merged": "5550c3e"
+    },
+    {
+      "id": 52,
+      "date": "2026-11-24",
+      "lessons": [
+        "KUB01",
+        "KUB02",
+        "KUB03",
+        "KUB04"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "KUB-1：Kubernetes 與可靠性工程島開放（terminal 能力的模擬叢集，終端機引擎階段 E33 probes 與 E34 workloads；KUB02 加上 network-protocol 情境）；容器編排概念、Kubernetes 架構、Pod、Deployment 與 ReplicaSet 四課",
+      "pr": "#98",
+      "merged": "c4a42e4"
+    },
+    {
+      "id": 53,
+      "date": "2026-11-24",
+      "lessons": [
+        "KUB05",
+        "KUB06",
+        "KUB07"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "KUB-2：終端機引擎階段 E35 kube-net（Service、Endpoints 與 EndpointSlice、叢集 DNS、NodePort、LoadBalancer 與位址池、port-forward）、E36 kube-config（ConfigMap、Secret、env／envFrom／Volume 與 subPath、imagePullSecrets、immutable）與 E37 ingress（ingress-nginx、Ingress TLS、Gateway API；KUB07 加上 network-protocol 情境）；Service 與服務發現、ConfigMap 與 Secret、Ingress 與 Gateway API 三課",
+      "pr": "#100",
+      "merged": "94ac2bf"
+    },
+    {
+      "id": 54,
+      "date": "2026-11-24",
+      "lessons": [
+        "KUB08",
+        "KUB09",
+        "KUB10"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "KUB-3：終端機引擎階段 E38 kube-storage（PersistentVolume、PersistentVolumeClaim、StorageClass 與 provisioner、存取模式與回收策略、StatefulSet、備份與還原）、E39 helm（Go 樣板引擎、chart 與 values、release、install／upgrade／rollback、--wait 與 --atomic、chart 儲存庫）與 E40 autoscaling（requests 與 limits、QoS、metrics-server 與 kubectl top、HorizontalPodAutoscaler）；Persistent Volume 與有狀態應用、Helm 套件管理、自動擴展三課",
+      "pr": "#101",
+      "merged": "d453dcf"
+    },
+    {
+      "id": 55,
+      "date": "2026-11-24",
+      "lessons": [
+        "KUB11",
+        "KUB12",
+        "KUB13",
+        "KUB14"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "KUB-4：devops-explorer 階段 D5 traces（分散式追蹤：span 的樹與產生器、自身時間、關鍵路徑與瓶頸、日誌與範例追蹤的連結、頭部與尾端取樣、基數）與 D6 slo（SLI、錯誤預算、消耗率、SLA 補償表、多視窗的消耗率告警）；滾動更新與回滾（terminal-sim）、叢集監控（monitoring-dashboard 加上終端機）、可觀測性：指標、日誌與追蹤、SLI、SLO 與 SLA（monitoring-dashboard）四課",
+      "pr": "#102",
+      "merged": "06b4225"
+    },
+    {
+      "id": 56,
+      "date": "2026-11-24",
+      "lessons": [
+        "KUB15"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "KUB-5：Kubernetes 與可靠性工程島綜合專題（challenge-stages 六關，用 E32–E40 與 devops-explorer D3、D5、D6 已有的一切），全島 15／15 完成",
+      "pr": null
+    },
+    {
+      "id": 57,
       "date": "2026-11-23",
       "lessons": [
         "FE01",

@@ -129,8 +129,9 @@ describe('activity registry (F.0)', () => {
     expect(of('lab').every(a => a.availability === 'implemented' && a.subjects[0] === 'labs')).toBe(true);
     // One entry per activity the lessons name that is not an existing visualization (61 for the CS and AI plan).
     // RWD-1: and one per activity of an implemented tool lab, which stays when its lessons are written with another
-    // activity (the Flexbox Playground, whose two lessons are web-code lessons).
-    const ofLabs = labRegistry.filter(l => l.kind === 'tool' && l.status === 'implemented').flatMap(l => l.activities);
+    // activity (the Flexbox Playground, whose two lessons are web-code lessons). DKR-5: a planned tool lab's activity stays
+    // too (the Docker Container Playground: DKR03–DKR14 were outlined with container-playground and written as terminal-sim).
+    const ofLabs = labRegistry.filter(l => l.kind === 'tool').flatMap(l => l.activities);
     const named = new Set([...catalogLessons.map(l => l.activity), ...ofLabs].filter(id => id !== 'none' && !(id in visualizations)));
     expect(of('activity').map(a => a.id).sort()).toEqual([...named].sort());
     // Phase F.1a: the SQL playground is implemented (the written database lessons use it); F.1b adds the ER builder and
@@ -140,8 +141,10 @@ describe('activity registry (F.0)', () => {
     // P7: terminal-sim likewise, by /learn/linux-terminal (R7: flexbox-playground by its own page).
     // R8.1: grid-playground by /learn/css-grid-playground.
     // LLM-1: the llm-explorer activities (token-explorer, sampling-explorer, embedding-space) by LLM01–LLM03.
+    // CICD-1: deployment-simulator by CICD01; CICD-5: monitoring-dashboard by CICD11 (both devops-explorer).
+    // CICD-1: the devops-explorer's deployment-simulator by CICD01 (its deployment histories, D1).
     const standalone = new Set(['color-contrast', 'flexbox-playground', 'grid-playground', 'responsive-sim', 'mobile-nav-sim', 'terminal-sim']);
-    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'color-contrast', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'grid-playground', 'mobile-nav-sim', 'network-sequence', 'normalization-steps', 'packet-journey', 'protocol-sequence', 'query-plan', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
+    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'color-contrast', 'deployment-simulator', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'grid-playground', 'mobile-nav-sim', 'monitoring-dashboard', 'network-sequence', 'normalization-steps', 'packet-journey', 'protocol-sequence', 'query-plan', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
     expect(getActivity('color-contrast')).toMatchObject({ lab: 'color-contrast', version: '1.0.0', subjects: ['labs', 'ui-design'] });
     // RWD-1: RWD03 and RWD04, the lessons the blueprint outlined with the Flexbox Playground, are written as web-code
     // lessons (dom-explorer). The lab's activity stays in the registry, still offered on the responsive design island.
@@ -149,9 +152,15 @@ describe('activity registry (F.0)', () => {
     expect(getActivity('flexbox-playground')).toMatchObject({ lab: 'flexbox-playground', availability: 'implemented', subjects: ['labs', 'responsive-design'] });
     expect(activitiesOfIsland('responsive-design').map(a => a.id)).toEqual(expect.arrayContaining(['dom-explorer', 'flexbox-playground', 'grid-playground', 'responsive-sim', 'mobile-nav-sim']));
     expect(getActivity('terminal-sim')).toMatchObject({ lab: 'linux-terminal', version: '1.0.0', availability: 'implemented' });
-    // DKR-1: the Docker island's container-playground lessons (DKR03, DKR04) are terminal-sim lessons too.
-    expect(getActivity('terminal-sim')!.subjects).toEqual(['labs', 'linux-systems', 'docker-containers', 'network-servers']);
-    for (const id of ['token-explorer', 'sampling-explorer', 'embedding-space']) expect(used.has(id as 'token-explorer'), id).toBe(true);
+    // DKR-1: the Docker island's container-playground lessons (DKR03, DKR04) are terminal-sim lessons too. CICD-2: so is CICD02 (decision-simulation in the blueprint).
+    // KUB-1: and the Kubernetes island's cluster-sim lessons (KUB01, KUB03, KUB04; KUB-2: KUB05, KUB06; KUB-3: KUB08–KUB10; KUB-4: KUB11).
+    expect(getActivity('terminal-sim')!.subjects).toEqual(['labs', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
+    // KUB-4: KUB11 was the last lesson outlined with cluster-sim and no lab offers it, so it leaves the registry; KUB13 and
+    // KUB14, outlined with metric-explorer, are monitoring-dashboard lessons, so metric-explorer stays planned for ML alone.
+    expect(getActivity('cluster-sim')).toBeUndefined();
+    expect(getActivity('metric-explorer')).toMatchObject({ availability: 'planned', subjects: ['machine-learning'] });
+    expect(getActivity('monitoring-dashboard')).toMatchObject({ availability: 'implemented', subjects: ['ai-engineering', 'devops-cicd', 'kubernetes-reliability'] });
+    for (const id of ['token-explorer', 'sampling-explorer', 'embedding-space', 'deployment-simulator']) expect(used.has(id as 'token-explorer'), id).toBe(true);
     expect(getActivity('token-explorer')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['large-language-models'] });
     expect(getActivity('sampling-explorer')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['large-language-models', 'generative-ai'] });
     expect(getActivity('embedding-space')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['large-language-models', 'generative-ai'] });

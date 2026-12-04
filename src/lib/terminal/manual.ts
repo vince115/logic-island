@@ -1,4 +1,5 @@
 import type { CommandName, FilesCommand, ShellFeature } from './shell';
+import { BASE64_MANUAL } from './base64';
 
 /*
  * Engine stage E1 (docs/curriculum/LNX0_TERMINAL_CAPABILITY.md §9): the short, fixed manual of every command, printed by
@@ -486,8 +487,23 @@ export const COMPOSE_MANUAL: ManualEntry = {
   options: [...STORAGE_NET_MANUAL.options, ['compose', 'Compose：up -d、down、ps、logs、exec、config'], ['--password-stdin', 'login：從標準輸入讀取密碼或 Token']],
 };
 
+/** E24: the Docker CLI of the runtime profile (DKR0_CONTAINER_CAPABILITY.md §14): limits, restart policies, signals and the runtime's views too. */
+export const RUNTIME_MANUAL: ManualEntry = {
+  ...COMPOSE_MANUAL,
+  usage: `docker run [-m 記憶體] [--memory-swap 記憶體] [--cpus N] [--cpu-shares N] [--restart no|always|unless-stopped|on-failure[:N]] [--init] [--stop-signal 訊號] [--stop-timeout 秒] [--read-only] [--cap-drop 能力] [--cap-add 能力] [--security-opt no-new-privileges] [--privileged] … | stop [-t 秒] [-s 訊號] | kill [-s 訊號] | stats [--no-stream] [-a] | top 容器 | update [-m …] [--cpus …] [--restart …] 容器 | wait 容器 | events --since 時間 [--until 時間] [--filter …] | logs [--since 時間] … | ${COMPOSE_MANUAL.usage}`,
+  description: [...COMPOSE_MANUAL.description.slice(0, -1),
+    '結束碼：docker ps -a 的 Exited (N)；程式自己結束是它的結束碼（1 等），被訊號 n 結束是 128+n（SIGKILL 是 137、SIGTERM 是 143）。docker inspect -f \'{{.State.ExitCode}}\'、{{.State.OOMKilled}}、{{.RestartCount}} 讀出原因；docker logs 看程式印了什麼。',
+    '-m（--memory）限制記憶體：程式用的記憶體超過限制時被核心的 OOM killer 結束（Exited (137)，OOMKilled 是 true）。--cpus 限制 CPU。docker stats --no-stream 列出各容器的 CPU %、記憶體用量與限制（模擬的數字由課程決定）。',
+    '--restart：no（預設）、on-failure[:N]（結束碼不是 0 才重新啟動，最多 N 次）、always、unless-stopped。一直當掉的容器在 docker ps 是 Restarting (1) …，每次等待的時間加倍（最多一分鐘）。docker stop 之後不會再被重新啟動。健康檢查不健康不會讓 Docker 重新啟動容器。',
+    'docker stop 送出 StopSignal（預設 SIGTERM），最多等 -t 秒（預設 10）再送 SIGKILL。PID 1 的程式要自己處理 SIGTERM；Shell 形式的 CMD 讓 /bin/sh 當 PID 1，它不會轉送 SIGTERM，程式要等到逾時被 SIGKILL（137）。用 exec 形式、在指令稿裡用 exec，或 --init。等待的時間會讓時鐘前進。',
+    '--read-only 讓容器的根檔案系統唯讀（要寫的路徑用 --tmpfs 或 Volume）；--cap-drop ALL 拿掉 Linux 能力；--security-opt no-new-privileges 禁止提升權限；--privileged 等於把主機交給容器。',
+    '模擬環境沒有鍵盤：互動式的 Shell（-it）會立刻結束，請用 docker exec 容器 指令；docker stats 與 docker events 不會持續更新，只印出一次。'],
+  options: [...COMPOSE_MANUAL.options, ['-m', 'run、update：記憶體上限（例如 256m）'], ['--restart', 'run、update：重新啟動策略'], ['-t', 'stop：等待幾秒再送 SIGKILL']],
+};
+
 /** The pages a feature changes: cat reads standard input and echo has -n with pipes; chmod has -R with accounts. */
 const FEATURE_MANUAL: [ShellFeature, CommandName, ManualEntry][] = [
+  ['runtime', 'docker', RUNTIME_MANUAL],
   ['compose', 'docker', COMPOSE_MANUAL],
   ['storage-net', 'docker', STORAGE_NET_MANUAL],
   ['images', 'docker', IMAGES_MANUAL],
@@ -527,13 +543,77 @@ const FEATURE_MANUAL: [ShellFeature, CommandName, ManualEntry][] = [
   ['scripting', 'date', { usage: 'date [-u] [+格式]', summary: '顯示機器的時間（固定不動）', description: ['+%F 是 2026-11-22、+%H:%M 是時與分、+%s 是 1970 年起的秒數；有時區的機器顯示當地時間，-u 顯示 UTC，TZ=時區 date 換時區顯示。'], options: [['-u', '顯示 UTC']] }],
 ];
 
+/** E25: git (docs/curriculum/CICD0_E25_GIT.md). */
+export const GIT_MANUAL: Record<'git', ManualEntry> = {
+  git: {
+    usage: 'git [-C 路徑] init|clone|config|status|add|restore|rm|mv|commit|log|show|diff|branch|switch|checkout|merge|rebase|revert|reset|tag|describe|remote|fetch|push|pull [選項] [參數…]',
+    summary: '分散式版本控制（git 2.43 的子集，遠端是模擬的 github.example）',
+    description: [
+      '工作目錄裡的檔案是 worktree，git add 把它們放進 index（暫存區），git commit 把 index 存成一個 commit；每個 commit 有真正的 SHA-1 ID，和真實的 Git 算出來的一樣。',
+      '分支是指向 commit 的名稱，HEAD 是目前所在的分支；git switch 切換分支，git merge 合併（快轉、三方合併或衝突），git rebase 把分支的 commit 重新接到另一個分支上。',
+      '遠端：git clone、git fetch、git pull、git push 連到 https://github.example/擁有者/儲存庫.git（模擬環境的 HTTPS 憑證已經設定好）；git push 被拒絕時要先整合遠端的變更。',
+      '模擬環境沒有文字編輯器與分頁器：git commit 要用 -m 寫訊息；合併、還原的訊息直接採用 Git 準備好的內容。沒有顏色，git log 在終端機上顯示分支與標籤的名稱。',
+      '提交前要設定身分：git config --global user.name "名字" 與 git config --global user.email "信箱"（寫在 ~/.gitconfig）。',
+    ],
+    options: [['-C 路徑', '在那個資料夾執行'], ['--version', '顯示版本'], ['-m 訊息', 'commit、merge、tag -a：訊息'], ['-u', 'push：同時設定上游分支'], ['--staged', 'diff、restore：看或改 index']],
+  },
+};
+
+/** E26: gh (docs/curriculum/CICD0_E26_FORGE.md). */
+export const GH_MANUAL: Record<'gh', ManualEntry> = {
+  gh: {
+    usage: 'gh auth status | repo view [擁有者/儲存庫] | pr create|list|view|diff|checkout|review|merge|checks|close [選項] | api 端點 [-X 方法] [--input 檔案]',
+    summary: 'GitHub CLI（gh 2.65 的子集，主機是模擬的 github.example，已經登入）',
+    description: [
+      'gh 依目前儲存庫的 git remote（origin）找到 github.example 上的儲存庫；-R 擁有者/儲存庫 可以指定別的。',
+      'Pull Request：先 git push 分支，再 gh pr create --title 標題 --body 內容（或 --fill）；gh pr list、gh pr view 編號 看狀態與審查，gh pr diff 看變更，gh pr checks 看檢查結果。',
+      '審查與合併：gh pr review 編號 --approve | --request-changes -b 意見（不能核准自己的 PR）；gh pr merge 編號 --merge | --squash | --rebase [--delete-branch]。受保護的分支要先有足夠的核准與通過的檢查，也不能直接 git push。',
+      'gh api repos/{owner}/{repo}/branches/main/protection 讀分支保護（JSON）；管理員可以用 -X PUT --input 檔案.json 修改。',
+      '模擬環境沒有互動式的提問、瀏覽器與顏色：需要的資訊都用選項給。',
+    ],
+    options: [['-R 擁有者/儲存庫', '指定儲存庫'], ['--title、--body、--fill', 'pr create：標題與內容'], ['--approve、--request-changes、--comment', 'pr review：審查'], ['--merge、--squash、--rebase', 'pr merge：合併方式'], ['-d, --delete-branch', 'pr merge、pr close：刪除分支'], ['-X 方法、--input 檔案、-F 欄位=值', 'api：HTTP 方法與內容']],
+  },
+};
+
+/** E32: kubectl (docs/curriculum/KUB0_E32_CLUSTER.md). */
+export const KUBE_MANUAL: Record<'kubectl', ManualEntry> = {
+  kubectl: {
+    usage: 'kubectl get|describe|apply|create|delete|label|annotate|taint|run|logs|exec|events|wait|config|version|cluster-info|api-resources [選項] [參數…]',
+    summary: '操作 Kubernetes 叢集（kubectl v1.32 的子集，叢集是模擬的 kubeadm 叢集）',
+    description: [
+      'kubectl 依 ~/.kube/config 的 current-context 連到叢集的 API server，命名空間預設是 context 的 namespace（沒有時是 default）；-n 指定命名空間，-A 是全部的命名空間。',
+      'kubectl get 類型 [名稱…] 列出物件（pods、nodes、namespaces、events…），-o wide|yaml|json|name|jsonpath=…|custom-columns=… 換輸出格式，-l 以標籤篩選，--show-labels 顯示標籤；kubectl describe 看細節與事件。',
+      'kubectl apply -f 檔案 建立或更新 YAML 描述的物件（可以有多份以 --- 分隔的文件），kubectl delete 刪除；kubectl run 名稱 --image=Image 建立一個 Pod。',
+      'kubectl logs Pod [-c 容器] [--previous] 看容器的輸出，kubectl exec Pod -- 指令 在容器裡執行指令。',
+      '模擬環境的時間只在 sleep 與 kubectl wait 時前進：拉取 Image、容器結束與重新啟動都依時間發生。沒有文字編輯器與鍵盤：kubectl edit 與互動的 -it shell 不能用，-w 與 -f 只印出目前的狀態。',
+    ],
+    options: [['-n 命名空間', '指定命名空間'], ['-A', '全部的命名空間'], ['-o 格式', '輸出格式'], ['-l 選擇器', '依標籤篩選'], ['-f 檔案', 'apply、create、delete：YAML 檔案（- 是標準輸入）'], ['-c 容器', 'logs、exec：指定容器']],
+  },
+};
+
+/** E39: helm (docs/curriculum/KUB0_E39_HELM.md). */
+export const HELM_MANUAL: Record<'helm', ManualEntry> = {
+  helm: {
+    usage: 'helm install|upgrade|list|status|history|rollback|uninstall|get|template|lint|show|repo|search|pull|create|package|version [選項] [參數…]',
+    summary: 'Kubernetes 的套件管理工具（Helm v3.16 的子集，叢集與 chart 儲存庫是模擬的）',
+    description: [
+      'chart 是一個資料夾：Chart.yaml、values.yaml 與 templates/（Go template 寫的 manifest、_helpers.tpl、NOTES.txt）；helm create 名稱 建立範本，helm lint、helm template 在本機檢查與算出 manifest。',
+      'helm install 名稱 chart [-n 命名空間] [-f 檔案] [--set 鍵=值] [--wait] [--atomic] 安裝一個 release；helm upgrade、rollback、uninstall 管理它，helm list、status、history、get values|manifest|notes 查看它。release 存成命名空間裡的 Secret（sh.helm.release.v1.名稱.v版本）。',
+      'values 的優先順序：chart 的 values.yaml < -f 檔案（依序）< --set／--set-string。',
+      'helm repo add 名稱 https://charts.example.test 加入模擬的儲存庫，helm repo update 更新索引，helm search repo、helm pull [--untar]、helm show values|chart 讀取它的 chart。',
+      '模擬環境的時間只在 sleep、kubectl wait 與 helm --wait 時前進；Helm 的 hook、測試、外掛、OCI 儲存庫與相依的 chart 只在課文說明。',
+    ],
+    options: [['-n 命名空間', '指定命名空間'], ['-f 檔案', 'values 檔案'], ['--set 鍵=值', '覆寫 values'], ['--wait、--timeout 時間', '等待物件就緒'], ['--atomic', '失敗時復原'], ['-A', 'list：全部的命名空間']],
+  },
+};
+
 /** The manual of a command in a profile with these features. */
 export function manualEntry(cmd: CommandName, features: Iterable<ShellFeature> = []): ManualEntry {
   const have = new Set(features);
   const special = FEATURE_MANUAL.find(([f, c]) => c === cmd && have.has(f));
   if (special) return special[2];
   return (MANUAL as Partial<Record<CommandName, ManualEntry>>)[cmd] ?? (STREAM_MANUAL as Partial<Record<CommandName, ManualEntry>>)[cmd] ?? (USER_MANUAL as Partial<Record<CommandName, ManualEntry>>)[cmd]
-    ?? (SYSTEM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (LATER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (SERVER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (DIAG_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (STORAGE_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (CONTAINER_MANUAL as Record<string, ManualEntry>)[cmd];
+    ?? (SYSTEM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (LATER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (SERVER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (DIAG_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (STORAGE_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (GIT_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (GH_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (KUBE_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (HELM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (BASE64_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (CONTAINER_MANUAL as Record<string, ManualEntry>)[cmd];
 }
 
 const optionLines = (options: [string, string][], indent: string, width: number) => options.map(([flag, text]) => `${indent}${flag.padEnd(width)}${text}`);

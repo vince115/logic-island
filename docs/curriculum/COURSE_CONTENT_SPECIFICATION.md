@@ -24,6 +24,8 @@
 | 資料庫 | SQL 範例與練習，在 SQL 練習場執行 | SQL 測試實際執行 |
 | 網路工程（CN、SRV） | 封包欄位、協定往返（`protocol-sequence`）、資料流圖；實際指令的輸出用固定的範例資料 | CN：`network-protocol` 能力（CN-0）；SRV：沿用 `terminal`（引擎階段 E10 起的 socket、DNS、HTTP）加上 `network-protocol` 的情境（SRV-0），不需要新的 capability |
 | Linux／Docker（LNX、DKR） | 命令、設定檔與執行結果；可用 Linux Terminal Simulator 的模擬檔案系統 | LNX：`terminal` 能力（LNX-0），範例重播到完全相同的輸出、練習以結果檢查；DKR：沿用 `terminal`（引擎階段 E20 起的 `docker`）加上 `network-protocol` 的情境（DKR-0），不需要新的 capability |
+| Kubernetes（KUB） | 以 `kubectl` 操作模擬叢集的指令與 YAML manifest；控制平面的路徑以網路情境呈現 | 沿用 `terminal`（引擎階段 E32 起的模擬 kubeadm 叢集），範例重播到完全相同的輸出、練習以叢集物件與 Pod 的狀態檢查；KUB02、KUB07 加上 `network-protocol` 的情境 |
+| DevOps（CICD） | 部署紀錄、部署策略的模擬，以及 git、Pull Request 與 workflow 的指令 | `devops-explorer` 能力（CICD-0）：DORA 指標與逐分鐘的部署模擬，答案由模擬器算出；git、gh 與 workflow 沿用 `terminal`（引擎階段 E25 起） |
 | AI | 資料、模型與推論流程；數值用預先計算的小資料，不呼叫真實模型 | AIF：`python-code`（AIF-0）；LLM 與 GEN 的分詞、取樣、向量課：`llm-explorer`（LLM-0，可再加 `python-code`），資料一律標示為示意資料；其他需要新增 capability（§4） |
 | 網頁（WEB，之後的 FE、RWD、MOB） | HTML、CSS、JavaScript 的小頁面，在瀏覽器的沙盒框架裡執行，旁邊是瀏覽器建立的 DOM 樹 | WEB：`web-code` 能力（WEB-0）：範例的陳述與練習的參考解答、常見錯誤都由測試在真實的 Chromium 裡執行 |
 | UI／UX | 設計案例與互動比較；CSS 範例可在 Flexbox、Grid、Responsive 實驗中重現 | 需要新增 capability（§4） |
@@ -82,6 +84,20 @@
 | DKR-2 | DKR05–06 | 引擎階段 E21（`images`：Dockerfile 建置、分層與建置快取）＋兩課 |
 | DKR-3 | DKR07–08 | 引擎階段 E22（`storage-net`：Volume、bind mount、tmpfs 與容器網路）＋兩課 |
 | DKR-4 | DKR09–11 | 引擎階段 E23（`compose`：Docker Compose、健康檢查、多階段建置與 Registry）＋三課 |
+| DKR-5 | DKR12–14 | 引擎階段 E24（`runtime`：inspect、結束碼、資源限制與 OOM、重新啟動策略、停止訊號與 PID 1、唯讀與能力）＋三課 |
+| DKR-6 | DKR15 | 綜合專題（challenge-stages 六關），全島完成 |
+| CICD-1（見 [DEVOPS_CICD_ISLAND](DEVOPS_CICD_ISLAND.md)） | CICD01 | 課程能力 CICD-0（`devops-explorer` 的 D1：部署紀錄與 DORA 指標）＋一課，島嶼開放；CICD02 需要終端機引擎階段 E25、E26，移到下一批 |
+| CICD-2 | CICD02 | 終端機引擎階段 E25（`git`）與 E26（`forge`：Pull Request、審查、分支保護與 `gh`）＋一課 |
+| CICD-3 | CICD03–05 | 終端機引擎階段 E27（`workflows`：workflow 模型、觸發、運算式與權限）與 E28（`actions`：run 在模擬的 runner 上執行、CI 工具、gh run）＋三課 |
+| CICD-4 | CICD06–08 | 終端機引擎階段 E29（`artifacts`：快取、產出物、runner 上的 Docker、secret 與 variable 與遮蔽、GITHUB_TOKEN 的影響）＋三課 |
+| CICD-5 | CICD09–11 | 終端機引擎階段 E30（`environments`：審核、等待計時、部署分支規則、concurrency 與部署紀錄）、E31（`deploy-hosts`：以 ssh 連到有 Docker 的主機部署與冒煙測試），devops-explorer 的 D3（儀表板與告警，`monitoring-dashboard`）＋三課 |
+| CICD-6 | CICD12–14 | devops-explorer 的 D4（集中式日誌：篩選、關聯 ID、遮蔽、保留容量）＋三課（日誌、回滾與發布安全、事故應變） |
+| CICD-7 | CICD15 | 綜合專題（challenge-stages 六關），全島完成 |
+| KUB-1（見 [KUBERNETES_RELIABILITY_ISLAND](KUBERNETES_RELIABILITY_ISLAND.md)） | KUB01–04 | 終端機引擎階段 E33（`probes`：存活、就緒與啟動探針、退避與優雅終止）與 E34（`workloads`：ReplicaSet、Deployment、擴縮、排空節點與節點故障）＋四課，島嶼開放；KUB02 加上 `network-protocol` 的情境 |
+| KUB-2 | KUB05–07 | 終端機引擎階段 E35（`kube-net`：Service、Endpoints 與 EndpointSlice、叢集 DNS、NodePort、LoadBalancer 與位址池、port-forward）、E36（`kube-config`：ConfigMap、Secret、環境變數與掛載檔案、imagePullSecrets、immutable）與 E37（`ingress`：ingress-nginx、Ingress 的 TLS、Gateway API）＋三課；KUB07 加上 `network-protocol` 的情境 |
+| KUB-3 | KUB08–10 | 終端機引擎階段 E38（`kube-storage`：PersistentVolume、PersistentVolumeClaim、StorageClass 與 provisioner、存取模式與回收策略、StatefulSet、備份與還原）、E39（`helm`：Go 樣板引擎、chart 與 values、release、install／upgrade／rollback、`--wait` 與 `--atomic`、chart 儲存庫）與 E40（`autoscaling`：requests 與 limits、QoS、metrics-server 與 `kubectl top`、HorizontalPodAutoscaler）＋三課 |
+| KUB-4 | KUB11–14 | `devops-explorer` 階段 D5（`traces`：span 的樹與產生器、自身時間、關鍵路徑與瓶頸、日誌與範例追蹤的連結、頭部與尾端取樣、基數）與 D6（`slo`：SLI、錯誤預算、消耗率、SLA 的補償表、多視窗的消耗率告警）＋四課；KUB11 是 `terminal-sim`（滾動更新與回滾），KUB12–KUB14 是 `monitoring-dashboard`（KUB12 加上終端機），`devops-cicd` 以外第一批使用 devops-explorer 的課 |
+| KUB-5 | KUB15 | 綜合專題（challenge-stages 六關，終端機的模擬叢集加上 devops-explorer 的 D3、D5、D6），全島完成 |
 | SRV-0（架構） | — | 網路與伺服器島登錄為預備島嶼，沿用 `terminal` 與 `network-protocol` 能力（`serverFromBlueprint`）；引擎階段 E10–E12（`sockets`、`dns`、`http`）先完成（[SRV0_SERVER_CAPABILITY](SRV0_SERVER_CAPABILITY.md)）；SRV-1 至 SRV-5 依引擎階段 E10–E19 依序發布 |
 | LLM-0（架構） | — | 大型語言模型島與生成式 AI 島登錄為預備島嶼；新能力 `llm-explorer`：位元組層級 BPE（`token-explorer`）、錄好的玩具模型與 temperature／top-k／top-p／種子取樣（`sampling-explorer`）、手寫向量與 PCA（`embedding-space`），練習以數值比對（`llmFromBlueprint`，[LLM0_LANGUAGE_MODEL_CAPABILITY](LLM0_LANGUAGE_MODEL_CAPABILITY.md)）；LLM-1 為 LLM01–LLM03，GEN-1 為 GEN01 |
 | WEB-0（架構） | — | `web-code` 能力（沙盒框架裡的 HTML、CSS、JavaScript 頁面，以瀏覽器建立的結果檢查的練習，迴圈保護）、網頁基礎島登錄為預備島嶼（[WEB0_WEB_CODE_CAPABILITY](WEB0_WEB_CODE_CAPABILITY.md)）；WEB-1 至 WEB-5 依引擎階段 W1–W6 依序發布 |
@@ -97,6 +113,8 @@
 | DKR-0（架構） | — | Docker 容器島登錄為預備島嶼，沿用 `terminal` 能力（`container-playground` 與 `case-study-board` 是終端機課）與 `network-protocol` 的情境（`architecture-diagram`、`pipeline-diagram`），由 `dockerFromBlueprint` 對應，不需要新的 capability 或活動；引擎階段 E20（`containers`：Image、Container 的生命週期、模擬的 Docker Hub、連接埠對應、`docker` 群組）先完成（[DKR0_CONTAINER_CAPABILITY](DKR0_CONTAINER_CAPABILITY.md)）；DKR-1（DKR01–DKR04）之後依 E21–E24 分批發布 |
 | MOB-2 | MOB05–08 | 行動表單與虛擬鍵盤、安全區域／方向／動態視窗高度、原生／跨平台／PWA 的選擇、Web App Manifest 與安裝（引擎：練習的預覽高度、`wait` 之後等一個畫格） |
 | MOB-3 | MOB09–13 | Service Worker 與離線、行動效能與省電、行動無障礙、行動裝置測試、綜合專題（引擎階段 W10：模擬的 Service Worker 與 Cache API）；行動應用島完成 |
+| CICD-0（架構） | — | DevOps 與 CI/CD 島登錄為預備島嶼，逐課對應（`cicdFromBlueprint` 的 `CICD_SHAPES`）；新能力 `devops-explorer`：部署紀錄與 DORA 指標（D1）、逐分鐘的部署模擬（D2，`deployment-simulator`：重建、滾動、藍綠、金絲雀與閘門、擴充與收縮、功能旗標），答案由模擬器算出（[CICD0_DEVOPS_CAPABILITY](CICD0_DEVOPS_CAPABILITY.md)）；CICD-1 至 CICD-6 依終端機引擎階段 E25–E31 與 D3、D4 分批發布 |
+| KUB-0（架構） | — | Kubernetes 與可靠性工程島登錄為預備島嶼，逐課對應（`kubeFromBlueprint` 的 `KUB_SHAPES`），沿用 `terminal`（以 `kubectl` 操作模擬叢集，引擎階段 E32 `cluster` 起）、`network-protocol`（KUB02、KUB07）與 `devops-explorer`（KUB12–KUB14）（[KUB0_KUBERNETES_CAPABILITY](KUB0_KUBERNETES_CAPABILITY.md)）；KUB-1 為 KUB01–KUB04 |
 | FE-1（見 [FRONTEND_ISLAND](FRONTEND_ISLAND.md)） | FE01–03 | 為什麼需要框架與元件、TypeScript 基礎型別、TypeScript 介面／聯集與泛型（引擎階段 W11：script.ts 由 TypeScript 編譯器檢查並轉譯、`types` 檢查、診斷面板、Worker 裡只在需要時載入的編譯器）；前端開發島開放 |
 | 之後 | 依 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 自動選擇 | 先修已滿足、能力已備妥、解鎖其他島最多的島優先；缺少的共用能力先做最小可用版本 |
 

@@ -427,6 +427,104 @@ export function llmFromBlueprint(lessonId: string, summary: string, minutes: num
     capabilities: withPython ? ['python-code', 'llm-explorer'] : ['llm-explorer'], blueprintId: lessonId };
 }
 /**
+ * CICD-0 (2026-11-23): a lesson of the devops-cicd island written from its blueprint outline (slug, title, objectives,
+ * concepts, difficulty, prerequisites), docs/curriculum/CICD0_DEVOPS_CAPABILITY.md §2. Unlike the other islands, the
+ * shape is chosen per lesson, because the blueprint's case-study-board needs different tools at CICD01 (DORA metrics from
+ * a deployment history), CICD08 (secrets in the terminal) and CICD14 (a mitigation drill with the incident's numbers).
+ * `stages` are the devops-explorer stages (D1–D4) and terminal engine stages (E25–E31) the lesson needs: a lesson can be
+ * mapped before they are built, but it cannot publish until its content exists. `optional` capabilities are added with
+ * `withOptional` (CICD10's terminal example, E15 nginx upstream weights in front of two E20 containers). An activity not
+ * registered yet cannot be built, nor can a lesson whose devops-explorer stages are not all built (DEVOPS_STAGES_BUILT;
+ * CICD12 waited for D4, the logs, which CICD-5 built): the builder says so. monitoring-dashboard is registered with D3
+ * (CICD-4); D4's logs are part of it. The blueprint
+ * names pipeline-sim, case-study-board and decision-simulation stay planned names; none of them is a lesson activity.
+ */
+type CicdShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
+const pipeline = (stages: string[]): CicdShape => ({ blueprint: 'pipeline-sim', activity: 'terminal-sim', capabilities: ['terminal'], visualization: 'none', stages });
+export const CICD_SHAPES: Readonly<Record<string, CicdShape>> = {
+  CICD01: { blueprint: 'case-study-board', activity: 'deployment-simulator', capabilities: ['devops-explorer'], visualization: 'none', stages: ['D1'] },
+  CICD02: { blueprint: 'decision-simulation', activity: 'terminal-sim', capabilities: ['terminal'], visualization: 'none', stages: ['E25', 'E26'] },
+  CICD03: pipeline(['E25', 'E26', 'E27', 'E28']),
+  CICD04: pipeline(['E25', 'E26', 'E27', 'E28']),
+  CICD05: pipeline(['E25', 'E26', 'E27', 'E28']),
+  CICD06: pipeline(['E25', 'E26', 'E27', 'E28', 'E29']),
+  CICD07: pipeline(['E25', 'E26', 'E27', 'E28', 'E29']),
+  CICD08: { blueprint: 'case-study-board', activity: 'terminal-sim', capabilities: ['terminal'], visualization: 'none', stages: ['E25', 'E26', 'E27', 'E28', 'E29'] },
+  CICD09: pipeline(['E25', 'E26', 'E27', 'E28', 'E29', 'E30', 'E31']),
+  CICD10: { blueprint: 'deployment-simulator', activity: 'deployment-simulator', capabilities: ['devops-explorer'], optional: ['terminal'], visualization: 'none', stages: ['D2'] },
+  CICD11: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none', stages: ['D3'] },
+  CICD12: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer', 'terminal'], visualization: 'none', stages: ['D3', 'D4'] },
+  CICD13: { blueprint: 'pipeline-sim', activity: 'terminal-sim', capabilities: ['terminal', 'devops-explorer'], visualization: 'none', stages: ['E25', 'E26', 'E27', 'E28', 'E29', 'E30', 'D2'] },
+  CICD14: { blueprint: 'case-study-board', activity: 'terminal-sim', capabilities: ['terminal', 'devops-explorer'], visualization: 'none', stages: ['E31', 'D3'] },
+  CICD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'devops-explorer', 'visualization'], visualization: 'challenge-stages', stages: ['E25', 'E26', 'E27', 'E28', 'E29', 'E30', 'E31', 'D2', 'D3'] },
+};
+/** The devops-explorer stages that exist (docs/curriculum/CICD0_DEVOPS_CAPABILITY.md §4): D1–D4, D5 (traces) and D6 (SLOs), KUB-4. */
+export const DEVOPS_STAGES_BUILT: readonly string[] = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'];
+export function cicdFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
+  if (!b || b.islandId !== 'devops-cicd') throw new Error(`${lessonId} is not a DevOps and CI/CD lesson of the blueprint`);
+  const s = CICD_SHAPES[lessonId];
+  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no devops-cicd lesson shape for the blueprint activity ${b.activity}`);
+  if (!(LESSON_ACTIVITIES as readonly string[]).includes(s.activity)) throw new Error(`${lessonId}: the ${s.activity} activity is not registered yet (it is built with ${s.stages.join(', ')})`);
+  const waiting = s.stages.filter(x => /^D\d$/.test(x) && !DEVOPS_STAGES_BUILT.includes(x));
+  if (waiting.length) throw new Error(`${lessonId}: the devops-explorer stage ${waiting.join(', ')} is not built yet (the ${s.activity} activity needs ${s.stages.filter(x => /^D\d$/.test(x)).join(' and ')})`);
+  if (withOptional && !s.optional) throw new Error(`${lessonId} has no optional capability`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
+    status: 'complete', version: '1.0.0', activity: s.activity as LessonActivity,
+    capabilities: withOptional ? [...s.capabilities, ...s.optional!] : [...s.capabilities], blueprintId: lessonId };
+}
+/**
+ * KUB-0 (2026-11-24): a lesson of the kubernetes-reliability island written from its blueprint outline (slug, title,
+ * objectives, concepts, difficulty, prerequisites), docs/curriculum/KUB0_KUBERNETES_CAPABILITY.md §2. The shape is chosen
+ * per lesson, as CICD_SHAPES does: the blueprint's cluster-sim is the terminal with a simulated cluster (kubectl, engine
+ * stages E32–E40), architecture-diagram (KUB02) and request-path (KUB07) pair the terminal with network-protocol scenes,
+ * KUB12–KUB14 are the devops-explorer's monitoring-dashboard (metric-explorer is not registered: ML19–ML22 keep that name
+ * for model metrics), and the capstone is challenge-stages. `stages` are the terminal engine stages (E32–E40, plus older
+ * ones a lesson leans on) and devops-explorer stages (D3–D6) it needs; a lesson whose KUB engine stages
+ * (KUBE_STAGES_BUILT) or devops-explorer stages (DEVOPS_STAGES_BUILT) are not all built cannot be built yet: the builder
+ * says so. KUB11's optional devops-explorer (a D2 rollout beside kubectl) is added with `withOptional`.
+ */
+type KubeShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
+const cluster = (stages: string[]): KubeShape => ({ blueprint: 'cluster-sim', activity: 'terminal-sim', capabilities: ['terminal'], visualization: 'none', stages });
+export const KUB_SHAPES: Readonly<Record<string, KubeShape>> = {
+  KUB01: cluster(['E32', 'E33', 'E34']),
+  KUB02: { blueprint: 'architecture-diagram', activity: 'network-sequence', capabilities: ['terminal', 'network-protocol'], visualization: 'none', stages: ['E32'] },
+  KUB03: cluster(['E32', 'E33']),
+  KUB04: cluster(['E32', 'E33', 'E34']),
+  KUB05: cluster(['E35']),
+  KUB06: cluster(['E36']),
+  KUB07: { blueprint: 'request-path', activity: 'network-sequence', capabilities: ['terminal', 'network-protocol'], visualization: 'none', stages: ['E35', 'E37', 'E13'] },
+  KUB08: cluster(['E38']),
+  KUB09: cluster(['E39']),
+  KUB10: cluster(['E40']),
+  KUB11: { ...cluster(['E34', 'E35']), optional: ['devops-explorer'] },
+  KUB12: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer', 'terminal'], visualization: 'none', stages: ['D3', 'D4', 'E40'] },
+  KUB13: { blueprint: 'metric-explorer', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none', stages: ['D3', 'D4', 'D5'] },
+  KUB14: { blueprint: 'metric-explorer', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none', stages: ['D6'] },
+  KUB15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'devops-explorer', 'visualization'], visualization: 'challenge-stages',
+    stages: ['E32', 'E33', 'E34', 'E35', 'E36', 'E37', 'E38', 'E39', 'E40', 'D3', 'D5', 'D6'] },
+};
+/** The terminal engine stages of the KUB range (E32–E40) that exist (KUB0_KUBERNETES_CAPABILITY.md §4): E32, built in KUB-0; E33 and E34 (KUB-1); E35, E36 and E37 (KUB-2); E38, E39 and E40 (KUB-3). */
+export const KUBE_STAGES_BUILT: readonly string[] = ['E32', 'E33', 'E34', 'E35', 'E36', 'E37', 'E38', 'E39', 'E40'];
+const KUBE_RANGE = /^E(3[2-9]|40)$/;
+export function kubeFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
+  if (!b || b.islandId !== 'kubernetes-reliability') throw new Error(`${lessonId} is not a Kubernetes and reliability lesson of the blueprint`);
+  const s = KUB_SHAPES[lessonId];
+  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no kubernetes-reliability lesson shape for the blueprint activity ${b.activity}`);
+  if (!(LESSON_ACTIVITIES as readonly string[]).includes(s.activity)) throw new Error(`${lessonId}: the ${s.activity} activity is not registered yet`);
+  const engine = s.stages.filter(x => KUBE_RANGE.test(x) && !KUBE_STAGES_BUILT.includes(x));
+  if (engine.length) throw new Error(`${lessonId}: the terminal engine stage ${engine.join(', ')} is not built yet (the lesson needs ${s.stages.filter(x => KUBE_RANGE.test(x)).join(', ')})`);
+  const devops = s.stages.filter(x => /^D\d$/.test(x) && !DEVOPS_STAGES_BUILT.includes(x));
+  if (devops.length) throw new Error(`${lessonId}: the devops-explorer stage ${devops.join(', ')} is not built yet (the lesson needs ${s.stages.filter(x => /^D\d$/.test(x)).join(', ')})`);
+  if (withOptional && !s.optional) throw new Error(`${lessonId} has no optional capability`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
+    status: 'complete', version: '1.0.0', activity: s.activity as LessonActivity,
+    capabilities: withOptional ? [...s.capabilities, ...s.optional!] : [...s.capabilities], blueprintId: lessonId };
+}
+/**
  * WEB-0 (2026-11-23): a web foundations lesson written from its blueprint outline (slug, title, objectives, concepts,
  * difficulty, prerequisites). Its body is the web-code capability: pages in a sandboxed frame beside the DOM the browser
  * built, and exercises checked on that page. dom-explorer is that activity. The island's other blueprint activities
@@ -666,7 +764,7 @@ const webFoundations: Outline[] = [
   webFromBlueprint('WEB15', '不用框架，分五關完成小島圖書館的四頁網站：以語意結構與全站共用的樣式表建立頁面，用表單的 submit 與事件委派做出願望清單，以 fetch 取得新書並交代載入中、沒有資料與失敗三種狀態，用 localStorage 記住分類，最後補上選單按鈕的無障礙名稱與狀態、defer 與預留位置，通過無障礙與效能的檢查。', 110),
 ];
 
-/** DKR-1 (2026-11-23): the docker-containers island's first lessons, on the terminal capability with engine stage E20 (DKR0_CONTAINER_CAPABILITY.md); DKR-2 adds DKR05–DKR06 on E21, DKR-3 DKR07–DKR08 on E22, DKR-4 DKR09–DKR11 on E23. */
+/** DKR-1 (2026-11-23): the docker-containers island's first lessons, on the terminal capability with engine stage E20 (DKR0_CONTAINER_CAPABILITY.md); DKR-2 adds DKR05–DKR06 on E21, DKR-3 DKR07–DKR08 on E22, DKR-4 DKR09–DKR11 on E23, DKR-5 DKR12–DKR14 on E24, DKR-6 the capstone DKR15. */
 const dockerContainers: Outline[] = [
   dockerFromBlueprint('DKR01', '說明容器解決的「在我電腦可以跑」問題與 Image 帶來的可重現環境（只固定使用者空間），比較 Hypervisor 與各自有客體核心的虛擬機和共用主機核心的容器在隔離方式、啟動時間、大小與安全界線上的取捨，以 docker version 分清 Client 與 daemon（containerd、runc），從 docker exec 的 ps（PID 1 是 uvicorn）與主機的 ps aux、hostname、/etc/os-release 與容器 IP 看出 pid、uts、mnt、net namespace 的效果並說明 ipc 與 user namespace（Docker 預設不重新對應 root），說明 cgroup 對記憶體、CPU、行程數與 I/O 的限制，用 uname -r 與 docker info 的 Kernel Version 證明所有容器共用一個核心，並依核心需求、對象是否可信與部署速度判斷該用容器還是虛擬機。', 45),
   dockerFromBlueprint('DKR02', '分辨 docker CLI（Client）與以 root 執行的 dockerd（Docker daemon），說明 Engine API 經由 /var/run/docker.sock 的權限與「docker 群組等於 root」，看懂 dockerd、containerd、shim 與 runc 的分工，依 registry/namespace/repository:tag 讀出 Image 的完整名稱並以 docker pull 從 Docker Hub 拉取，把 docker run nginx 從 Client 到核心畫成一條路徑，並說明 OCI 的 Image、runtime 與 distribution 規格的意義。', 45),
@@ -679,6 +777,48 @@ const dockerContainers: Outline[] = [
   dockerFromBlueprint('DKR09', '以 compose.yaml 描述由 Dockerfile 建置的 app、postgres 資料庫與 Docker Hub 上的 redis（services、image 與 build、ports、environment、${VAR} 與 .env、:- 預設值與 :? 必填變數、在最外層宣告的具名 Volume），用 docker compose config 在啟動前驗證並看出代換後的設定與打錯的鍵，看懂專案名稱決定的 shop-db-1、shop_default 與 shop_pgdata 以及以服務名稱互連（容器裡的 localhost 是自己），說明簡短的 depends_on 只等容器啟動、healthcheck（pg_isready）加上 condition: service_healthy 才等資料庫準備好，以 docker compose up -d 一個指令拉取、建置、建立網路與 Volume 並依序啟動整個應用，並用 ps、logs、exec、stop／start／restart、up -d --build 與 down 做日常操作，避開 down -v 刪掉資料庫 Volume 的陷阱。', 55),
   dockerFromBlueprint('DKR10', '說明單一階段的 Go Image 把編譯器、原始碼與模組快取一起帶上線，用 FROM … AS 命名建置階段與執行階段、以 COPY --from 只複製執行檔（也可以從階段編號或另一個 Image 複製，打錯階段名稱會被當成 Image 去拉取），比較多階段建置前後的 Image 大小（844MB 與 11.1MB）與 docker history，認識 alpine、distroless（沒有 Shell，docker exec sh 失敗）與 scratch 等精簡基底及靜態連結的需要，以 --target 建置除錯用的建置階段與 CI 的測試階段（BuildKit 略過目標用不到的階段），並用 ARG 與 --build-arg 選擇基底版本與寫入版本標籤（FROM 之前的 ARG 要在階段裡重新宣告），讓先複製 go.mod 的建置快取在多階段裡照樣生效。', 50),
   dockerFromBlueprint('DKR11', '分清 Registry 位址、儲存庫與標籤組成的 Image 名稱，以 docker tag 為同一個 Image 加上版本與 commit 標籤，用 --password-stdin 從 Token 檔 docker login 私有 Registry（-p 的警告、config.json 只以 base64 保存憑證）並分辨 unauthorized 與 denied（沒有 Registry 位址推到 Docker Hub、只能拉取的帳號），讀懂 docker push 的 Pushed、Layer already exists、Mounted from 與 digest，說明標籤可移動而 digest 是 manifest 內容的雜湊，以 docker images --digests、名稱@sha256: 拉取與執行鎖定部署的確切版本，說明 latest 會移動、重新建置得到新的 digest 而舊 Image 成為 <none> 的風險與不可變標籤的保護，並訂出 SemVer 加 commit 標籤、記錄 digest、不部署 latest 的可追溯標籤規則。', 50),
+  dockerFromBlueprint('DKR12', '以資安審查案件的方式檢查一個 Image 與它的執行方式：用 docker history --no-trunc、docker image inspect 與 docker inspect（User、Privileged、ReadonlyRootfs、CapAdd、CapDrop、SecurityOpt、Mounts）找出以 root 執行、完整的 node:22 基底、寫進 ENV 的金鑰、經由 ARG 留在 RUN 歷史裡的 Token 與後面的 RUN 才刪掉的 .env，說明機密一旦進入 Image 就要撤銷並改在執行時以唯讀掛載的檔案（或 BuildKit 與編排工具的 secret）提供，以 USER 讓容器以非 root 的 UID 執行，說明 --privileged 與掛載 docker.sock 等於交出主機的 root，以 --cap-drop ALL、no-new-privileges、--read-only 加 --tmpfs 縮小容器能做的事，並以最小基底與持續的弱點掃描減少要修補的套件。', 50),
+  dockerFromBlueprint('DKR13', '以 docker ps -a、docker logs（--tail、--since、-t）與 docker inspect（State、ExitCode、Error、OOMKilled、RestartCount、Config.Env、HostConfig 與 --format 的 Go template）組成狀態 → 日誌 → 設定 → 修正 → 驗證的除錯步驟，讀懂結束碼 0、1、125、126、127 與 128＋N（137 是 SIGKILL、143 是 SIGTERM），從日誌找出缺少的環境變數與寫錯的主程式路徑並以 rm 加 run 修正，辨認 Restarting (1) 的重啟迴圈、退避時間與 on-failure:N 放棄後的 Exited，用 OOMKilled 與 docker events --since／--until 分辨記憶體不足、docker kill 與 docker stop 逾時造成的 137，並以 docker stats --no-stream、docker top 觀察用量後用 docker update -m 提高上限修好 OOM 的重啟迴圈。', 55),
+  dockerFromBlueprint('DKR14', '以 Dockerfile 的 HEALTHCHECK 與 --health-* 為訂單 API 加上健康檢查並讀懂 (health: starting)、(healthy)、(unhealthy) 與 .State.Health（單獨的 Docker 不會重新啟動不健康的容器），用 docker stats --no-stream 量出穩定的用量後以 -m 與 --cpus 設定上限並以 docker update 調整（記憶體越過上限被 OOM 結束為 137 與 OOMKilled，CPU 超過只會被節流），比較 no、on-failure[:N]、always 與 unless-stopped 的重新啟動策略、Restarting (1) 與加倍的退避（always 在 daemon 重新啟動後連手動停止的容器也叫回來），並以 exec 形式讓 node 成為 PID 1 收到 SIGTERM、在 docker stop 的寬限期內做完手上的請求以 0 結束（Shell 形式的 sh 不轉送訊號而 10 秒後被 SIGKILL 為 137，--init 與 STOPSIGNAL 的作用），再對照十二要素應用的設定放環境變數、無狀態行程、可拋棄性與日誌寫到標準輸出。', 55),
+  dockerFromBlueprint('DKR15', '把三層式的拾光書屋從筆電上手打的 docker run 帶到可以上線：以兩個階段建置 distroless、nonroot、exec 形式的 API Image 並試跑優雅關閉，修好 Compose 開發環境的具名 Volume、pg_isready 健康檢查與 service_healthy，從 docker history 找出經由 ARG 與 ENV 包進舊 Image 的付款金鑰、撤銷後刪除舊 Image 並改以唯讀掛載的檔案提供，以 SemVer 與 commit 標籤從 --password-stdin 登入推送到私有 Registry、不推送 latest，以 deploy 帳號拉取並以 digest、--read-only 加 tmpfs、--cap-drop ALL、no-new-privileges、記憶體與 CPU 上限、unless-stopped 與只綁 127.0.0.1 上線，最後照上線檢查清單以 ps、logs、inspect、events、stats 與 curl 驗收第二台主機，找出手動部署造成的 OOM 重啟迴圈並以審查過的部署指令稿從根本修好。', 90),
+];
+
+/** CICD-1 (2026-11-23): the devops-cicd island's first lesson, on the devops-explorer capability (CICD0_DEVOPS_CAPABILITY.md); CICD-2 adds CICD02 on the terminal with engine stages E25 git and E26 forge, CICD-3 CICD03–CICD05 on E27 workflows and E28 actions, CICD-4 CICD06–CICD08 on E29 artifacts, CICD-5 CICD09 on E30 environments and E31 deploy hosts, CICD10 on the devops-explorer's rollouts (D2) and CICD11 on its dashboards (D3); CICD-6 CICD12 (D4 logs and the terminal), CICD13 (E30–E31 and D2) and CICD14 (E31 and D3); CICD-7 the capstone CICD15. */
+const devopsCicd: Outline[] = [
+  cicdFromBlueprint('CICD01', '從開發與維運的隔閡說明 DevOps 要解決的問題與共同責任、自動化的做法，用同一週八個變更的一次上線與分開上線比較小批量與快速回饋如何縮短前置時間、縮小故障範圍並加快復原，再以兩個團隊同一季的部署紀錄算出 deployment frequency、change lead time、change fail rate 與 failed deployment recovery time 四個 DORA 指標，並說明指標該怎麼讀、為什麼不能拿來排名。', 45),
+  cicdFromBlueprint('CICD02', '在一個小型圖書館團隊的模擬 GitHub 上實際開分支、推送、開 Pull Request、等同事審查再合併，說明分支保護的規則並用 gh api 讀取與設定，比較 Trunk-based development 與 Git Flow 的取捨，再以 merge 與 rebase 的歷史形狀、主機上的三種合併方式與衝突的解決，在落後且衝突的分支、凌亂的 PR 與共用分支三個情境中選擇並執行合適的做法。', 55),
+  cicdFromBlueprint('CICD03', '在一個渡輪時刻表團隊的模擬 GitHub 上，比較三週才整合一次的分支與每天小步整合的差別，跟著一次推送看 GitHub Actions 在全新的 runner 上自動執行 lint、建置與測試並回報成 Pull Request 的檢查，用 gh run list、watch 與 view --log-failed 讀出失敗的 step，說明快速回饋的做法與以要求的狀態檢查讓主分支保持綠燈，再在主分支紅燈時找出造成失敗的 commit、修好程式讓它重新變綠，讓紅燈的 Pull Request 修好後才合併，並替新的儲存庫要求 build 檢查。', 50),
+  cicdFromBlueprint('CICD04', '在一個渡輪團隊的模擬 GitHub 上撰寫並推送 workflow 檔案，看真實的 run 由 workflow、job 到 step 展開，分辨以 uses 引用的 action 與以 run 執行的指令，認識 GitHub-hosted runner 與 runs-on 的 label，設定 push、Pull Request 的分支與路徑篩選、帶輸入的 workflow_dispatch 與以 UTC 計時的 schedule，用 needs、matrix、step 與 job 的輸出串起多個 job，讀懂無效 workflow 的錯誤，並以 workflow 與 job 層級的 permissions 讓 GITHUB_TOKEN 只有需要的最小權限。', 60),
+  cicdFromBlueprint('CICD05', '在一個渡輪訂票團隊的模擬 GitHub Actions 上，依測試金字塔比較單元、整合與端對端測試的數量與速度，把 e2e 排在最前面的單一 job 改成以 needs 串起的三層 job，讓單元測試在 20 秒內失敗、後面的 job 略過，以 if: always() 印出 JUnit 風格的測試報告，用 matrix 把端對端測試分成 3 片平行執行縮短回饋時間並說明 fail-fast，再從 --log-failed 找出跨瀏覽器 Nightly 裡的不穩定測試，以 gh run rerun --failed 確認它是偶發的失敗，並說明記錄、隔離與修正原因為什麼比一直重新執行或刪掉測試重要。', 55),
+  cicdFromBlueprint('CICD06', '在一間連鎖餐廳團隊的模擬 GitHub Actions 上，以 lockfile 與 npm ci 說明可重現建置並看 npm ci 拒絕與 package.json 不一致的 lockfile，用 upload-artifact、download-artifact 與 gh run download 讓後面的 job 與本機取得同一份產出物並處理 matrix 裡同名 artifact 的 409 衝突，以 hashFiles(\'package-lock.json\') 作為 actions/cache 的 key 讓第二次的 npm ci 從 32 秒降到 6 秒，在 workflow 裡建置 Docker Image、以 secret 經 --password-stdin 登入私有 Registry 並推送 sha-<commit> 標籤，再推送 v 開頭的 Git 標籤檢查版本號、把測過的 Image 重新標記成 SemVer 版本發布，而不部署 latest。', 60),
+  cicdFromBlueprint('CICD07', '從寫死在程式裡、為了切換環境而反覆修改的設定出發，說明設定與程式碼分離與環境變數（export 與子行程、開發用的預設值、.env 不提交），在 GitHub Actions 以 workflow、job、step 三層的 env、Actions variable 與 GITHUB_ENV 提供設定，以 environment 的 variable 讓 staging 與 production 各用自己的值，最後在使用設定之前驗證必要的值，缺少時以清楚的訊息讓管線立刻失敗。', 50),
+  cicdFromBlueprint('CICD08', '以一次 Registry Token 外洩的事故檢討，分辨機密與一般設定，從 Git 歷史找出 Token 進入儲存庫的 commit，看懂 secret 的存放、遮蔽與它的極限，修正 PR 標題造成的 script injection，再以範圍更小的新 Token 完成輪替、把 GITHUB_TOKEN 收斂到最小權限，並整理外洩時撤銷、移除與檢查日誌的處理順序。', 55),
+  cicdFromBlueprint('CICD09', '用一個虛構圖書館的借書服務與兩台 Docker 主機區分持續交付與持續部署，設計從 staging 晉升到 production 的管線：build 只建置一次並輸出 digest，staging 以同一個 digest 部署並做冒煙測試，production 以 needs 接在後面、經環境的必要審核者、禁止自我審核與部署分支規則把關後才拿到部署金鑰，再以 concurrency 避免兩個部署重疊；用 curl 的冒煙測試擋下一個容器一啟動就結束的發布，最後從部署紀錄查出 production 上跑的是哪個 commit。', 60),
+  cicdFromBlueprint('CICD10', '在一個虛構的渡輪訂票服務上逐分鐘模擬 v1 換成 v2：比較重建的停機、滾動更新的 maxSurge 與 maxUnavailable 對容量與丟棄請求的影響、藍綠部署的兩倍資源與立即回滾、金絲雀發布的流量比例、觀察時間與錯誤率閘門如何在少數使用者受影響時中止並切回舊版本，說明流量切換是各種策略的共同點，再以擴充、部署、收縮的順序維持資料庫相容性，並用功能旗標把部署與發布分開。', 55),
+  cicdFromBlueprint('CICD11', '以外送訂單服務的值班團隊為例，說明指標是有單位、經過聚合的時間序列（計數、比例與 p95 百分位數），用三小時的儀表板讀延遲、流量、錯誤與飽和度四大黃金訊號並說明每個面板回答的問題，再以靜態告警門檻、持續時間（等待中）、視窗平均與嚴重度設定告警規則，算出偵測延遲、通知、誤報與漏掉的事故，說明對使用者症狀告警、附處理手冊的有行動意義告警與告警疲勞的危險，最後寫出一條在 2 分鐘內偵測每個事故且沒有誤報的規則。', 50),
+  cicdFromBlueprint('CICD12', '以一家虛構茶葉店的結帳事故為例，把閘道、訂單與付款三個服務的日誌改成 JSON Lines 結構化日誌並由收集器集中，用服務、等級、欄位條件與時間篩選、分組計數，在一千多筆中找出 status 5xx 與最慢的請求，以閘道產生並一路傳遞的關聯 ID 串起跨服務的請求、找出第一個出錯的服務並分辨紀錄時間差與 duration_ms，再以 ssh 登入日誌主機，用 grep、cut、sort、uniq 與 wc 查同樣的 JSON 行，讓退款指令稿帶上關聯 ID，最後以欄位與樣式規則遮蔽外洩的電子郵件、卡號與權杖並避免過度遮蔽，依每天筆數、平均大小與天數估算熱儲存與封存的保留容量。', 50),
+  cicdFromBlueprint('CICD13', '以一個虛構運動中心的球場預約服務重現一次壞掉的發布：2.4.0 的冒煙測試只看 /healthz 而讓空場地列表的 500 上了 production，依影響、相容性與修正的把握判斷先回滾再向前修復，從部署紀錄與 run 的日誌找出上一個 digest，以檢查輸入、經同一個環境審核、冒煙測試涵蓋關鍵路徑的 rollback workflow 把它部署回去，並看懂部署紀錄的 sha 不等於線上的程式；在部署模擬器比較關掉功能旗標與回滾的錯誤數、回滾時刪除欄位與破壞性改名的後果，以擴充優先的遷移讓回滾可行，再以撤銷程式、保留遷移的 commit 向前修復，最後整理以 digest 晉升、遷移先擴充、旗標預設關閉、冒煙與告警、演練過的回滾計畫與核准分工的發布檢查清單。', 60),
+  cicdFromBlueprint('CICD14', '以虛構社區單車共享一次設定變更造成的發布事故為案例，依受影響的使用者比例與影響時間的矩陣判定嚴重等級並及早宣告事故，說明事故指揮、溝通與操作的分工與單一頻道，先止血再找原因（回滾到上一個正常版本的 digest，而不是重新啟動或在壓力下往前修），寫出影響、處理與下次更新時間的狀態更新，從儀表板的事故時間線算出偵測、確認、止血與恢復時間，並在事故演練中以 ssh 查證主機上的容器、日誌與部署紀錄、經由 Deploy 回滾、更新狀態頁，最後寫一份聚焦系統與條件、每個行動項目都有負責人與期限的不究責事後檢討。', 55),
+  cicdFromBlueprint('CICD15', '為虛構咖啡店的點餐服務建立從 commit 到上線的完整流程：以分支保護要求 PR、核准與 lint、test 兩個必要檢查並讓 CI 在 PR 上執行，經由 PR 修好失敗的測試；main 的每個 commit 只建置一次 Image，以 env 與 --password-stdin 推送 sha-<commit> 並快取 npm 的下載；依環境設定 variable 與 secret、刪除人人讀得到的儲存庫層級金鑰、以審核者與受保護分支保護 production；修好部署管線的權限、digest 與 environment，以同一個 digest 從 staging 晉升到 production；在部署模擬器選一個閘門在足夠樣本上擋下壞版本的金絲雀計畫，在儀表板寫一條及時又沒有誤報的症狀告警；最後在演練中從部署紀錄找到上一個 digest、經由 rollback.yml 回滾並算出偵測、確認、止血與恢復時間。', 90),
+];
+
+/** KUB-1 (2026-11-24): the kubernetes-reliability island's first lessons, on the terminal with a simulated cluster (engine stages E32 cluster, E33 probes, E34 workloads; KUB0_KUBERNETES_CAPABILITY.md, KUBERNETES_RELIABILITY_ISLAND.md); KUB02 pairs the terminal with network-protocol scenes.; KUB-2 adds KUB05–KUB07 on E35 kube-net, E36 kube-config and E37 ingress, KUB07 beside a network-protocol scene too; KUB-3 adds KUB08–KUB10 on E38 kube-storage, E39 helm and E40 autoscaling; KUB-4 adds KUB11 (rolling updates and rollbacks on the terminal) and KUB12–KUB14, the island's first devops-explorer lessons (monitoring-dashboard: KUB12 with the terminal, KUB13 on D5 traces, KUB14 on D6 SLOs); KUB-5 the capstone KUB15. */
+const kubernetesReliability: Outline[] = [
+  kubeFromBlueprint('KUB01', '從單機 Compose 的極限（一台主機就是一個故障域、restart: always 只在同一台重新啟動、手動放置、--scale 與寫死的主機埠、只在一台主機有效的服務名稱）說明容器編排要解決的問題，比較命令式指令與宣告式的期望狀態（kubectl apply 的 unchanged 與 configured）並和 DKR09 的 Compose 對照，說明控制器的調和迴圈與排程，在模擬叢集上刪掉 Deployment 的 Pod 看 ReplicaSet 以新名稱、新節點與新 IP 補回而 bare pod 不會回來，以 drain --ignore-daemonsets 排空節點並看 uncordon 不會重新平衡，觀察節點失聯 50 秒後 NotReady、300 秒後驅逐並在其他節點重建，說明 Pod 會換所以需要服務發現，並以團隊、流量、服務數量與維運能力判斷何時不需要編排、改用一台 VM 加 Compose 或託管平台。', 30),
+  kubeFromBlueprint('KUB02', '分辨控制平面（kube-apiserver、etcd、kube-scheduler、kube-controller-manager）與工作節點（kubelet、kube-proxy、containerd）的職責，從 kubeconfig、節點與 kube-system 的 static pod 讀出一個 kubeadm 叢集的組成，把一次 kubectl apply 從 API server 的檢查與 etcd 的寫入、scheduler 的 binding、kubelet 的 watch 到 CRI 啟動容器逐步追蹤，以 kubectl wait 等到 Pod 就緒，並說明 watch 與調和迴圈、etcd 為什麼是唯一的真實來源、quorum 的容錯與備份。', 30),
+  kubeFromBlueprint('KUB03', '以 YAML manifest 描述 Pod（apiVersion、kind、metadata、spec、containers、ports 與 resources），理解同一個 Pod 的容器共用 IP 與 localhost、一起排程到同一個節點，用 init container 與 sidecar 組成多容器 Pod 並以 logs -c、exec -c 檢查各個容器，從 phase、STATUS、restartPolicy 與退避讀懂 Completed 與 CrashLoopBackOff，以存活、就緒與啟動探針判斷容器是否該重啟或接工作，修好探針寫錯與初始化失敗的 Pod，並說明不可變的 spec 與 SIGTERM、寬限期的優雅終止。', 35),
+  kubeFromBlueprint('KUB04', '以 Deployment 維持指定數量的 Pod，沿著 ownerReferences 與 pod-template-hash 看懂 Deployment、ReplicaSet 與 Pod 三層物件，用等號、集合與存在的 Label 選擇器篩選資源並以 kubectl label --overwrite 修改標籤，理解選擇器必須符合範本而且不可修改，以 kubectl scale 或修改 manifest 再 apply 調整副本數並避開命令式改動造成的漂移，知道縮減時先刪哪些 Pod，並觀察刪除 Pod、把 Pod 移出選擇器之後 ReplicaSet 如何自動補上。', 40),
+  kubeFromBlueprint('KUB05', '以 Service 給一直更換的 Pod 一個穩定的名稱與 ClusterIP，比較 ClusterIP、NodePort、LoadBalancer（有沒有位址池的提供者）與 headless，分清 port、targetPort（含具名的埠）與 nodePort，看懂只收就緒 Pod 的 Endpoints 與 EndpointSlice 並排查選擇器打錯字造成的零端點，用叢集 DNS 的短名、跨命名空間名稱與 ndots:5 的搜尋清單從 Pod 連線，以 kubectl expose 建立 Service，並用 port-forward 除錯。', 40),
+  kubeFromBlueprint('KUB06', '從 The Twelve-Factor App 的設定原則與「一個 Image 跑在每個環境」說明設定與機密為什麼要離開 Image 並和 CICD08 的 secret 對照，以 --from-literal、--from-file、--from-env-file 與 YAML 建立 ConfigMap，用 env 的 valueFrom、加上前綴的 envFrom、defaultMode 的 configMap Volume 與 subPath 把設定交給 Pod，看懂缺少來源時的 FailedMount 與 CreateContainerConfigError，分辨改了設定之後掛載的檔案約一分鐘後更新、環境變數與 subPath 永遠不變而要 kubectl rollout restart，認識 Secret 的類型、以 jsonpath 加 base64 -d 還原值、echo 與 echo -n 的差別和 stringData 留在 last-applied 註解的陷阱，說明 Secret 預設只是編碼而不是加密、誰能讀到它、etcd 靜態加密與外部機密管理，並以 docker-registry Secret 與 imagePullSecrets 修好私有 Registry 的拉取、以 immutable 防止設定被改動。', 40),
+  kubeFromBlueprint('KUB07', '讓多個 Service 共用一個對外入口：分清 Ingress 與 Ingress Controller（IngressClass、ingressClassName、沒有人服務的 Ingress），以 Exact、Prefix 與最長比對依網域與路徑分流，用 kubernetes.io/tls 的 Secret 在入口終止 TLS 並看懂 SNI、Fake Certificate 與 308 轉址，追蹤一個 HTTPS 請求從 DNS、LoadBalancer 位址到 Pod 的路徑，再以 Gateway API 的 GatewayClass、Gateway 與 HTTPRoute 分開平台與應用的責任，並用加權的 backendRefs 做金絲雀分流。', 45),
+  kubeFromBlueprint('KUB08', '從容器的可寫層與 emptyDir 隨 Pod 消失說明資料為什麼要離開 Pod 並和 DKR07 的 Volume 對照，分辨 PersistentVolume、PersistentVolumeClaim 與 StorageClass 的角色，以靜態與動態佈建、預設 class、Immediate 與 WaitForFirstConsumer 讀懂 PVC 的綁定，從事件診斷卡在 Pending 的 PVC 並以刪除重建修好不可修改的 spec，認識 RWO、RWX、RWOP 存取模式與網路磁碟的 Multi-Attach 陷阱、本機磁碟的 node affinity，以及 Delete 會刪掉資料而 Retain 留下 Released 的 PV，比較 StatefulSet 與 Deployment 的固定名稱、依序啟動、volumeClaimTemplates 的每個 Pod 一個 PVC 與 headless Service 的 DNS 並看縮減後 PVC 仍保留，以 kubectl exec 串流 tar 與 kubectl cp 把資料備份到叢集外、用 -i 還原到新的 PVC 並說明 PV 不是備份，最後以維運技能、備份與時間點還原、升級與故障轉移判斷資料庫該放在叢集內還是使用託管服務。', 45),
+  kubeFromBlueprint('KUB09', '用 Helm 把一個應用的所有 manifest 寫成帶參數的 chart：看懂 Chart.yaml、values 與樣板，以 helm template 與 lint 檢查，為每個環境準備 values 檔，install、upgrade、看 history，並用 helm rollback 與 --atomic 回到上一個好的版本。', 40),
+  kubeFromBlueprint('KUB10', '以 requests 決定排程、limits 決定執行時的節流與 OOMKilled 說明資源請求與上限和三種 QoS class，從 FailedScheduling 的 Insufficient cpu 看懂 requests 加總滿了的節點，以 metrics-server 與 kubectl top 讀出節點與 Pod 的實際用量，用 HPA 的公式 ⌈目前副本數 × 目前值 ÷ 目標值⌉、0.1 的容忍度、min 與 max、每 15 秒的同步與擴張速度限制預測 kubectl autoscale 建立的 HPA 會停在幾個副本，以 describe hpa 的 Conditions 與事件診斷缺少 CPU requests 的 <unknown>，比較 Resource、ContainerResource、Pods、Object 與 External 指標來源並說明自訂與外部指標要經由轉接器，以 300 秒的縮減穩定視窗與 behavior 的 stabilizationWindowSeconds 消除擴展抖動並提醒交給 HPA 的 Deployment 不要再寫 replicas，最後從 HPA 擴出的 Pending Pod 說明 Cluster Autoscaler 與 Karpenter 這類節點擴展以及 VPA 的角色。', 40),
+  kubeFromBlueprint('KUB11', '以 maxSurge 與 maxUnavailable 控制 Deployment 滾動更新的速度與可用性，逐步追蹤 4 個副本由新舊兩個 ReplicaSet 交接的過程，用檢查 /healthz 的就緒探針讓暖機中的 Pod 不進入 Endpoints、不推進更新，再以 minReadySeconds 觀察新版，讀懂 progressDeadlineSeconds 到期的 ProgressDeadlineExceeded 與 rollout status 的狀態碼，以 kubernetes.io/change-cause、rollout history、rollout undo 與 --to-revision 回到上一個好的版本並看懂 revision 的重新編號，用 pause／resume 合併多次修改、rollout restart 重新啟動，比較 Recreate 策略，說明回滾只恢復 Pod 範本而不會還原 ConfigMap 與資料庫遷移，並以兩個 Deployment、Service 選擇器與加權路由說明金絲雀與藍綠部署。', 40),
+  kubeFromBlueprint('KUB12', '以 shop 團隊的叢集為例，節點看 USE、服務看 RED，再加上重啟次數、Pending 的 Pod 與 Warning 事件，分清 metrics-server（kubectl top、HPA）與 Prometheus（抓取 /metrics 的文字格式、計數器與直方圖、kube-state-metrics 與 node-exporter），以 RESTARTS、Last State 的 OOMKilled 與 Error 及 logs --previous 找出容器反覆重啟的原因，用 kubectl events --types=Warning 讀懂 BackOff 與 FailedScheduling 並說明事件預設一小時就過期，比較 describe node 已分配的 requests 與 kubectl top 的實際用量、調降過度預留的 requests 讓 Pending 的 Pod 排程並判斷何時才需要加節點，最後在六小時的叢集儀表板上評估並調整節點 CPU 與重啟次數的告警規則。', 40),
+  kubeFromBlueprint('KUB13', '以商店團隊在 Kubernetes 上的結帳服務為例，分辨回答已知問題的監控與能回答新問題的可觀測性，說明指標、日誌與分散式追蹤三大支柱各自回答什麼，從儀表板上 p95 延遲的尖峰經由範例追蹤打開瀑布圖，以自身時間與關鍵路徑找出 N+1 查詢與缺索引的慢查詢等瓶頸，沿著日誌的 trace_id 把客訴的失敗訂單追到逾時的卡片服務，認識 OpenTelemetry 的 API、SDK、Collector、OTLP 與 traceparent 上下文傳遞，比較頭部與尾端取樣並設計保留全部錯誤與慢追蹤又不超過每天 span 上限的取樣，最後算出 user_id 這種高基數標籤讓指標序列數暴增的倍數並改用種類少的標籤。', 40),
+  kubeFromBlueprint('KUB14', '以一個虛構的市立圖書館線上借閱服務為例，從使用者的角度以好事件 ÷ 全部事件定義可用度與延遲門檻的 SLI（而不是 CPU），訂出 30 天 99.9% 的 SLO 並算出錯誤預算（14,400 個壞請求、約等於 43.2 分鐘的完全停擺），用兩次事故各用掉的預算與事先談好的錯誤預算政策決定繼續發布或先穩定，並和金絲雀閘門與 rollout undo 的發布安全連結，再以消耗率與還能撐幾小時說明為什麼錯誤率門檻不是太吵就是太晚，設計 1 小時／5 分鐘 14.4 倍等多視窗、多消耗率的依 SLO 告警，最後分清楚附補償的 SLA 與較嚴格的內部 SLO，並說明每多一個 9 的代價。', 40),
+  kubeFromBlueprint('KUB15', '以 shop 團隊的 catalog 綜合整座島的 SRE 實務：用 Helm chart 與 production 的 values 部署帶有 requests、記憶體上限、就緒探針與 Ingress 的服務並從入口驗收，開啟 HPA（3–10 個副本、CPU 60%）並以 maxSurge 1、maxUnavailable 0 讓更新期間容量不減少，以 --atomic 發布一個永遠不就緒的版本、讓使用者毫無感覺地自動退回，算出 30 天的錯誤預算與一次事故用掉的比例並依錯誤預算政策決定發布的節奏，把值班的呼叫改成依 SLO 的多視窗消耗率告警，再以穩態、假設、影響範圍與停止條件安排節點斷電的混沌演練，從儀表板與追蹤看出使用者遭遇的逾時，寫出不究責的事後檢討與可驗證的行動項目，最後把手動刪除 Pod 的 toil 換成 30 秒的容忍時間並再演練一次。', 90),
 ];
 
 /** RWD-1 (2026-11-23): the responsive design island's first lessons, on the web-code capability with the resize step and preview widths (WEB0_WEB_CODE_CAPABILITY.md, RESPONSIVE_DESIGN_ISLAND.md); RWD-2 adds RWD05–RWD08, RWD-3 RWD09–RWD12 (the capstone): the island is complete. */
@@ -730,7 +870,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

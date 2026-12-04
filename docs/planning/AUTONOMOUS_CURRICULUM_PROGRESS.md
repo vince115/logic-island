@@ -13,7 +13,7 @@
 
 ## 總覽
 
-已發布 **228／520**（43.8%）；規劃中 292。
+已發布 **262／520**（50.4%）；規劃中 258。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
@@ -21,7 +21,7 @@
 | AI 人工智慧群島 | 25 | 135 | 15.6% |
 | 數位設計群島 | 0 | 56 | 0.0% |
 | 網頁與應用開發群島 | 43 | 12 | 78.2% |
-| 系統與雲端工程群島 | 40 | 49 | 44.9% |
+| 系統與雲端工程群島 | 74 | 15 | 83.1% |
 
 ## 下一批（自動選擇）
 
@@ -59,11 +59,11 @@
 | 網頁與應用開發群島 | 響應式設計島（RWD） | 12／12 | web-code with preview widths and the resize step (one answer checked at several viewport widths); the standalone labs stay as further practice | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 行動應用島（MOB） | 13／13 | web-code at phone sizes: pointer steps with modelled capture, touch targets measured with at least and at most, dialogs; analysis lessons are cases a learner repairs on a page | 可用 | 全島完成 | — |
 | 系統與雲端工程群島 | Linux 系統島（LNX） | 15／15 | terminal (machines as data, transcripts replayed to their exact output, exercises checked by replaying the learner's commands in the simulated shell) | 可用 | 全島完成 | — |
-| 系統與雲端工程群島 | Docker 容器島（DKR） | 11／15 | terminal (engine stage E20 containers: images, the container lifecycle, a simulated Docker Hub, published ports, the docker group; then E21-E24) + network-protocol scenes; container-playground and case-study-board map to terminal-sim, architecture-diagram and pipeline-diagram to network-sequence | 已備妥（可開始撰寫） | DKR12–DKR15（4 堂） | — |
+| 系統與雲端工程群島 | Docker 容器島（DKR） | 15／15 | terminal (engine stage E20 containers: images, the container lifecycle, a simulated Docker Hub, published ports, the docker group; then E21-E24) + network-protocol scenes; container-playground and case-study-board map to terminal-sim, architecture-diagram and pipeline-diagram to network-sequence | 已備妥（可開始撰寫） | 全島完成 | — |
 | 系統與雲端工程群島 | 網路與伺服器島（SRV） | 14／14 | terminal (engine stages E10 sockets, E11 dns, E12 http, then E13-E19) + network-protocol scenes; request-path and architecture-diagram map to network-sequence | 可用 | 全島完成 | — |
 | 系統與雲端工程群島 | 雲端基礎設施島（CLD） | 0／15 | architecture simulation | 缺少 | CLD01–CLD15（15 堂） | 缺少課程能力 |
-| 系統與雲端工程群島 | DevOps 與 CI/CD 島（CICD） | 0／15 | pipeline simulation | 缺少 | CICD01–CICD15（15 堂） | 缺少課程能力 |
-| 系統與雲端工程群島 | Kubernetes 與可靠性工程島（KUB） | 0／15 | cluster simulation | 缺少 | KUB01–KUB05（5 堂） | 缺少課程能力；KUB06 需要尚未發布的 CICD08 |
+| 系統與雲端工程群島 | DevOps 與 CI/CD 島（CICD） | 15／15 | devops-explorer (D1 deployment histories and DORA metrics, D2 the deployment-simulator: rollouts, gates, migrations, feature flags; then D3 dashboards, D4 logs) + terminal (engine stages E25 git, E26 forge, E27 workflows, E28 actions, E29 artifacts, E30 environments, E31 deploy-hosts); a per-lesson mapping (CICD_SHAPES) | 已備妥（可開始撰寫） | 全島完成 | — |
+| 系統與雲端工程群島 | Kubernetes 與可靠性工程島（KUB） | 15／15 | terminal (engine stages E32 cluster, E33 probes, E34 workloads, E35 kube-net, E36 kube-config, E37 ingress, E38 kube-storage, E39 helm, E40 autoscaling: a simulated cluster driven with kubectl and helm) + network-protocol (KUB02, KUB07) + devops-explorer (monitoring-dashboard with D3-D6 for KUB12-KUB14); a per-lesson mapping (KUB_SHAPES) | 已備妥（可開始撰寫） | 全島完成 | — |
 
 ## 能力缺口
 
@@ -73,14 +73,12 @@
 |---|---|---|---|---|
 | 機器學習島（ML） | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 25 | 39 | — |
 | 系統分析與設計島（SA） | model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure) | 20 | 20 | — |
-| DevOps 與 CI/CD 島（CICD） | pipeline simulation | 15 | 7 | — |
 | 管理資訊系統島（MIS） | case-analysis (scenario data, decision tables, KPI calculations checked by value) | 20 | 0 | — |
 | UI 設計島（UI） | design-lab (color contrast exists as a standalone lab; visual hierarchy and grid) | 15 | 0 | — |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
 | 互動設計島（IXD） | case-analysis + a11y checks | 14 | 0 | — |
 | 設計系統島（DSY） | design-token board | 12 | 0 | — |
 | 雲端基礎設施島（CLD） | architecture simulation | 15 | 0 | — |
-| Kubernetes 與可靠性工程島（KUB） | cluster simulation | 5 | 0 | — |
 
 ## 學習路線
 
@@ -95,9 +93,9 @@
 | 前端工程 | 50／62 | 否 |
 | 產品設計 | 0／56 | 否 |
 | AI 架構 | 23／66 | 否 |
-| 全端部署 | 49／62 | 否 |
-| AI 基礎設施 | 36／60 | 否 |
-| 雲端與 DevOps 基礎 | 29／48 | 否 |
+| 全端部署 | 56／62 | 否 |
+| AI 基礎設施 | 52／60 | 否 |
+| 雲端與 DevOps 基礎 | 42／48 | 否 |
 
 ## 先修依賴檢查
 
@@ -688,10 +686,10 @@
 | DKR09 | Docker Compose 多容器應用 | 已發布（閘門通過） | DKR07、DKR08 | terminal-sim | — |
 | DKR10 | 多階段建置 | 已發布（閘門通過） | DKR06 | terminal-sim | — |
 | DKR11 | Container Registry 與版本標籤 | 已發布（閘門通過） | DKR05 | network-sequence | — |
-| DKR12 | 容器安全 | 大綱 | DKR10、LNX07 | case-study-board | — |
-| DKR13 | 容器除錯 | 大綱 | DKR09、LNX11 | container-playground | — |
-| DKR14 | 健康檢查、資源限制與優雅關閉 | 待先修 | DKR13 | container-playground | 先修 DKR13 |
-| DKR15 | Docker 容器島綜合專題：容器化並準備上線 | 待先修 | DKR11、DKR12、DKR14 | challenge-stages | 先修 DKR12、DKR14 |
+| DKR12 | 容器安全 | 已發布（閘門通過） | DKR10、LNX07 | terminal-sim | — |
+| DKR13 | 容器除錯 | 已發布（閘門通過） | DKR09、LNX11 | terminal-sim | — |
+| DKR14 | 健康檢查、資源限制與優雅關閉 | 已發布（閘門通過） | DKR13 | terminal-sim | — |
+| DKR15 | Docker 容器島綜合專題：容器化並準備上線 | 已發布（閘門通過） | DKR11、DKR12、DKR14 | challenge-stages | — |
 
 ### 系統與雲端工程群島 · 網路與伺服器島（SRV）
 
@@ -736,38 +734,38 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| CICD01 | DevOps 概念與文化 | 待能力 | — | case-study-board | 課程能力 |
-| CICD02 | 團隊 Git 工作流程 | 待能力 | CICD01 | decision-simulation | 課程能力、先修 CICD01 |
-| CICD03 | 持續整合 | 待能力 | CICD02 | pipeline-sim | 課程能力、先修 CICD02 |
-| CICD04 | GitHub Actions 入門 | 待能力 | CICD03、LNX13 | pipeline-sim | 課程能力、先修 CICD03 |
-| CICD05 | 管線中的自動化測試 | 待能力 | CICD04 | pipeline-sim | 課程能力、先修 CICD04 |
-| CICD06 | 建置管線與產出物 | 待能力 | CICD04、DKR11 | pipeline-sim | 課程能力、先修 CICD04 |
-| CICD07 | 環境變數與設定管理 | 待能力 | CICD04 | pipeline-sim | 課程能力、先修 CICD04 |
-| CICD08 | 機密管理 | 待能力 | CICD07 | case-study-board | 課程能力、先修 CICD07 |
-| CICD09 | 部署管線 | 待能力 | CICD06、CICD07 | pipeline-sim | 課程能力、先修 CICD06、CICD07 |
-| CICD10 | 部署策略：滾動、藍綠與金絲雀 | 待能力 | CICD09 | deployment-simulator | 課程能力、先修 CICD09 |
-| CICD11 | 監控與告警 | 待能力 | CICD09 | monitoring-dashboard | 課程能力、先修 CICD09 |
-| CICD12 | 集中式日誌 | 待能力 | CICD11 | monitoring-dashboard | 課程能力、先修 CICD11 |
-| CICD13 | 回滾與發布安全 | 待能力 | CICD10、CICD11 | pipeline-sim | 課程能力、先修 CICD10、CICD11 |
-| CICD14 | 事故應變與事後檢討 | 待能力 | CICD12、CICD13 | case-study-board | 課程能力、先修 CICD12、CICD13 |
-| CICD15 | DevOps 與 CI/CD 島綜合專題：從 commit 到上線 | 待能力 | CICD05、CICD08、CICD14 | challenge-stages | 課程能力、先修 CICD05、CICD08、CICD14 |
+| CICD01 | DevOps 概念與文化 | 已發布（閘門通過） | — | deployment-simulator | — |
+| CICD02 | 團隊 Git 工作流程 | 已發布（閘門通過） | CICD01 | terminal-sim | — |
+| CICD03 | 持續整合 | 已發布（閘門通過） | CICD02 | terminal-sim | — |
+| CICD04 | GitHub Actions 入門 | 已發布（閘門通過） | CICD03、LNX13 | terminal-sim | — |
+| CICD05 | 管線中的自動化測試 | 已發布（閘門通過） | CICD04 | terminal-sim | — |
+| CICD06 | 建置管線與產出物 | 已發布（閘門通過） | CICD04、DKR11 | terminal-sim | — |
+| CICD07 | 環境變數與設定管理 | 已發布（閘門通過） | CICD04 | terminal-sim | — |
+| CICD08 | 機密管理 | 已發布（閘門通過） | CICD07 | terminal-sim | — |
+| CICD09 | 部署管線 | 已發布（閘門通過） | CICD06、CICD07 | terminal-sim | — |
+| CICD10 | 部署策略：滾動、藍綠與金絲雀 | 已發布（閘門通過） | CICD09 | deployment-simulator | — |
+| CICD11 | 監控與告警 | 已發布（閘門通過） | CICD09 | monitoring-dashboard | — |
+| CICD12 | 集中式日誌 | 已發布（閘門通過） | CICD11 | monitoring-dashboard | — |
+| CICD13 | 回滾與發布安全 | 已發布（閘門通過） | CICD10、CICD11 | terminal-sim | — |
+| CICD14 | 事故應變與事後檢討 | 已發布（閘門通過） | CICD12、CICD13 | terminal-sim | — |
+| CICD15 | DevOps 與 CI/CD 島綜合專題：從 commit 到上線 | 已發布（閘門通過） | CICD05、CICD08、CICD14 | challenge-stages | — |
 
 ### 系統與雲端工程群島 · Kubernetes 與可靠性工程島（KUB）
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| KUB01 | 容器編排概念 | 待能力 | DKR09 | cluster-sim | 課程能力 |
-| KUB02 | Kubernetes 架構 | 待能力 | KUB01 | architecture-diagram | 課程能力、先修 KUB01 |
-| KUB03 | Pod | 待能力 | KUB02 | cluster-sim | 課程能力、先修 KUB02 |
-| KUB04 | Deployment 與 ReplicaSet | 待能力 | KUB03 | cluster-sim | 課程能力、先修 KUB03 |
-| KUB05 | Service 與服務發現 | 待能力 | KUB04 | cluster-sim | 課程能力、先修 KUB04 |
-| KUB06 | ConfigMap 與 Secret | 待能力 | KUB04、CICD08 | cluster-sim | 課程能力、先修 KUB04、CICD08 |
-| KUB07 | Ingress 與 Gateway API | 待能力 | KUB05、SRV07 | request-path | 課程能力、先修 KUB05 |
-| KUB08 | Persistent Volume 與有狀態應用 | 待能力 | KUB04、DKR07 | cluster-sim | 課程能力、先修 KUB04 |
-| KUB09 | Helm 套件管理 | 待能力 | KUB06 | cluster-sim | 課程能力、先修 KUB06 |
-| KUB10 | 自動擴展 | 待能力 | KUB04 | cluster-sim | 課程能力、先修 KUB04 |
-| KUB11 | 滾動更新與回滾 | 待能力 | KUB04、CICD10 | cluster-sim | 課程能力、先修 KUB04、CICD10 |
-| KUB12 | 叢集監控 | 待能力 | KUB05、CICD11 | monitoring-dashboard | 課程能力、先修 KUB05、CICD11 |
-| KUB13 | 可觀測性：指標、日誌與追蹤 | 待能力 | KUB12、CICD12 | metric-explorer | 課程能力、先修 KUB12、CICD12 |
-| KUB14 | SLI、SLO 與 SLA | 待能力 | KUB13 | metric-explorer | 課程能力、先修 KUB13 |
-| KUB15 | Kubernetes 與可靠性工程島綜合專題：SRE 實務演練 | 待能力 | KUB07、KUB08、KUB09、KUB10、KUB11、KUB14、CICD14 | challenge-stages | 課程能力、先修 KUB07、KUB08、KUB09、KUB10、KUB11、KUB14、CICD14 |
+| KUB01 | 容器編排概念 | 已發布（閘門通過） | DKR09 | terminal-sim | — |
+| KUB02 | Kubernetes 架構 | 已發布（閘門通過） | KUB01 | network-sequence | — |
+| KUB03 | Pod | 已發布（閘門通過） | KUB02 | terminal-sim | — |
+| KUB04 | Deployment 與 ReplicaSet | 已發布（閘門通過） | KUB03 | terminal-sim | — |
+| KUB05 | Service 與服務發現 | 已發布（閘門通過） | KUB04 | terminal-sim | — |
+| KUB06 | ConfigMap 與 Secret | 已發布（閘門通過） | KUB04、CICD08 | terminal-sim | — |
+| KUB07 | Ingress 與 Gateway API | 已發布（閘門通過） | KUB05、SRV07 | network-sequence | — |
+| KUB08 | Persistent Volume 與有狀態應用 | 已發布（閘門通過） | KUB04、DKR07 | terminal-sim | — |
+| KUB09 | Helm 套件管理 | 已發布（閘門通過） | KUB06 | terminal-sim | — |
+| KUB10 | 自動擴展 | 已發布（閘門通過） | KUB04 | terminal-sim | — |
+| KUB11 | 滾動更新與回滾 | 已發布（閘門通過） | KUB04、CICD10 | terminal-sim | — |
+| KUB12 | 叢集監控 | 已發布（閘門通過） | KUB05、CICD11 | monitoring-dashboard | — |
+| KUB13 | 可觀測性：指標、日誌與追蹤 | 已發布（閘門通過） | KUB12、CICD12 | monitoring-dashboard | — |
+| KUB14 | SLI、SLO 與 SLA | 已發布（閘門通過） | KUB13 | monitoring-dashboard | — |
+| KUB15 | Kubernetes 與可靠性工程島綜合專題：SRE 實務演練 | 已發布（閘門通過） | KUB07、KUB08、KUB09、KUB10、KUB11、KUB14、CICD14 | challenge-stages | — |

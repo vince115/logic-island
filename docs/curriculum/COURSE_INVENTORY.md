@@ -4,7 +4,35 @@
 
 > **第一批之後（2026-11-20）**：PL01–PL05 發布，已發布 **85**、規劃中 **435**（CS 85／160；PL 5/20，程式語言島從「規劃中」變成「部分開放」）。
 > **第二批之後（2026-11-20）**：PL06–PL10 發布，已發布 **90**、規劃中 **430**（CS 90／160；PL 10/20，地景仍為規劃中）。
-> **FE-1 之後（2026-11-23）**：前端開發島開放 FE01–FE03（為什麼需要框架與元件、TypeScript 基礎型別、TypeScript 介面／聯集與泛型；`web-code` 能力新增 TypeScript 頁面與由編譯器回答的 `types` 檢查）；已發布 **228**、規劃中 **292**。
+> **FE-1 之後（2026-11-23）**：前端開發島開放 FE01–FE03（為什麼需要框架與元件、TypeScript 基礎型別、TypeScript 介面／聯集與泛型；`web-code` 能力新增 TypeScript 頁面與由編譯器回答的 `types` 檢查）；已發布 **262**、規劃中 **258**。
+>
+> **KUB-5 之後（2026-11-24）**：Kubernetes 與可靠性工程島綜合專題 KUB15 發布，全島 15／15 完成；已發布 **259**、規劃中 **261**。
+>
+> **KUB-4 之後（2026-11-24）**：Kubernetes 與可靠性工程島 KUB11–KUB14 發布（KUB11 滾動更新與回滾在終端機的模擬叢集；KUB12 叢集監控、KUB13 可觀測性：指標、日誌與追蹤、KUB14 SLI、SLO 與 SLA 是 `devops-explorer` 的 `monitoring-dashboard`，新階段 D5 traces 與 D6 slo，KUB12 加上終端機）；已發布 **258**、規劃中 **262**。
+>
+> **KUB-3 之後（2026-11-24）**：Kubernetes 與可靠性工程島 KUB08–KUB10 發布（終端機引擎階段 E38 kube-storage、E39 helm 與 E40 autoscaling：Persistent Volume 與有狀態應用、Helm 套件管理、自動擴展）；已發布 **254**、規劃中 **266**。
+>
+> **KUB-2 之後（2026-11-24）**：Kubernetes 與可靠性工程島 KUB05–KUB07 發布（終端機引擎階段 E35 kube-net、E36 kube-config 與 E37 ingress：Service 與叢集 DNS、ConfigMap 與 Secret、Ingress 與 Gateway API；KUB07 加上 `network-protocol` 情境）；已發布 **251**、規劃中 **269**。
+>
+> **KUB-1 之後（2026-11-24）**：Kubernetes 與可靠性工程島開放 KUB01–KUB04（`terminal` 能力的模擬叢集，終端機引擎階段 E33 probes 與 E34 workloads；KUB02 加上 `network-protocol` 情境）；已發布 **248**、規劃中 **272**。
+>
+> **CICD-7 之後（2026-11-24）**：DevOps 與 CI/CD 島綜合專題 CICD15 發布，全島 15／15 完成；已發布 **244**、規劃中 **276**。
+>
+> **CICD-6 之後（2026-11-24）**：DevOps 與 CI/CD 島 CICD12–CICD14 發布（devops-explorer 的 D4 集中式日誌，加上終端機的回滾演練與事故演練）；已發布 **243**、規劃中 **277**。
+>
+> **CICD-5 之後（2026-11-24）**：DevOps 與 CI/CD 島 CICD09–CICD11 發布（E30 environments、E31 deploy-hosts，devops-explorer 的 D3 儀表板與告警；`monitoring-dashboard` 活動改為已實作）；已發布 **240**、規劃中 **280**。
+>
+> **CICD-4 之後（2026-11-24）**：DevOps 與 CI/CD 島 CICD06–CICD08 發布（終端機引擎階段 E29 artifacts：快取、產出物、runner 上的 Docker、secret 與 variable）；已發布 **237**、規劃中 **283**。
+>
+> **CICD-3 之後（2026-11-24）**：DevOps 與 CI/CD 島 CICD03–CICD05 發布（終端機引擎階段 E27 workflows 與 E28 actions：workflow 檔案與真的在模擬 runner 上執行的 run）；已發布 **234**、規劃中 **286**。
+>
+> **CICD-2 之後（2026-11-23）**：DevOps 與 CI/CD 島 CICD02 發布（終端機引擎階段 E25 git 與 E26 forge：真實的 git 物件與 gh、Pull Request、分支保護）；已發布 **231**、規劃中 **289**。
+>
+> **CICD-1 之後（2026-11-23）**：DevOps 與 CI/CD 島開放 CICD01（devops-explorer 能力，D1 部署紀錄與 DORA 指標；`deployment-simulator` 活動改為已實作）；已發布 **230**、規劃中 **290**。
+>
+> **DKR-6 之後（2026-11-23）**：Docker 容器島綜合專題 DKR15 發布，全島 15／15 完成；已發布 **229**、規劃中 **291**。
+>
+> **DKR-5 之後（2026-11-23）**：Docker 容器島 DKR12–DKR14 發布（引擎階段 E24 runtime：容器安全、除錯、健康檢查、資源限制與優雅關閉）；已發布 **228**、規劃中 **292**。
 >
 > **DKR-4 之後（2026-11-23）**：Docker 容器島 DKR09–DKR11 發布（引擎階段 E23 compose：Docker Compose、多階段建置與 Registry）；已發布 **225**、規劃中 **295**。
 >

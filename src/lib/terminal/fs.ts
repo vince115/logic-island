@@ -29,6 +29,7 @@
  * profiles' machines have them.
  */
 
+import type { CiState } from './actions-model';
 import type { Clock, Job, Proc } from './processes';
 import type { PackageDb } from './packages';
 import type { JournalEntry, ServiceDb } from './services';
@@ -42,6 +43,9 @@ import type { FirewallState } from './firewall';
 import type { EdgeState } from './cache';
 import type { LinkState } from './diag';
 import type { DockerState } from './docker';
+import type { GitState } from './git-state';
+import type { KubeState } from './kube-model';
+import type { KubeNetView } from './kube-net';
 
 export interface FsNode {
   /** E1: 'link' is a symbolic link (the lab never has one). */
@@ -170,6 +174,14 @@ export interface FsState {
   links?: LinkState;
   /** E20: the Docker daemon's images, containers and the simulated Docker Hub (only machines of the containers profile have one). */
   docker?: DockerState;
+  /** E25: Git's objects, the machine's repositories (their worktrees are its files) and the simulated forge's bare repositories. */
+  git?: GitState;
+  /** E28: the CI tools the lesson declares (npm test, pytest), and on the learner's machine the runner image and the run and job counters. */
+  ci?: CiState;
+  /** E32: the simulated Kubernetes cluster kubectl talks to (only the local machine of the cluster profile has one). */
+  kube?: KubeState;
+  /** E35: a view of the cluster's network (a pod's, or the learner's with NodePorts and LoadBalancers): kube-proxy's Service addresses, their turns, CoreDNS. */
+  kubeNet?: KubeNetView;
 }
 /** E13: what certbot keeps (the simulated CA's certificate lifetime in days, its order counter). */
 export interface TlsState { lifetime: number; orders: number }

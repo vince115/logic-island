@@ -159,6 +159,40 @@ import { DKR08 } from './content/DKR08';
 import { DKR09 } from './content/DKR09';
 import { DKR10 } from './content/DKR10';
 import { DKR11 } from './content/DKR11';
+import { DKR12 } from './content/DKR12';
+import { DKR13 } from './content/DKR13';
+import { DKR14 } from './content/DKR14';
+import { DKR15 } from './content/DKR15';
+import { CICD01 } from './content/CICD01';
+import { CICD02 } from './content/CICD02';
+import { CICD03 } from './content/CICD03';
+import { CICD04 } from './content/CICD04';
+import { CICD05 } from './content/CICD05';
+import { CICD06 } from './content/CICD06';
+import { CICD07 } from './content/CICD07';
+import { CICD08 } from './content/CICD08';
+import { CICD09 } from './content/CICD09';
+import { CICD10 } from './content/CICD10';
+import { CICD11 } from './content/CICD11';
+import { CICD12 } from './content/CICD12';
+import { CICD13 } from './content/CICD13';
+import { CICD14 } from './content/CICD14';
+import { CICD15 } from './content/CICD15';
+import { KUB01 } from './content/KUB01';
+import { KUB02 } from './content/KUB02';
+import { KUB03 } from './content/KUB03';
+import { KUB04 } from './content/KUB04';
+import { KUB05 } from './content/KUB05';
+import { KUB06 } from './content/KUB06';
+import { KUB07 } from './content/KUB07';
+import { KUB08 } from './content/KUB08';
+import { KUB09 } from './content/KUB09';
+import { KUB10 } from './content/KUB10';
+import { KUB11 } from './content/KUB11';
+import { KUB12 } from './content/KUB12';
+import { KUB13 } from './content/KUB13';
+import { KUB14 } from './content/KUB14';
+import { KUB15 } from './content/KUB15';
 import { LLM01 } from './content/LLM01';
 import { LLM02 } from './content/LLM02';
 import { LLM03 } from './content/LLM03';
@@ -251,7 +285,8 @@ export const curriculum: Curriculum = {
     AIF11, AIF12, AIF13, AIF14, AIF15, AIF16, AIF17, AIF18, AIF19, AIF20,
     LNX01, LNX02, LNX03, LNX04, LNX05, LNX06, LNX07,
     LNX08, LNX09, LNX10, LNX11, LNX12, LNX13, LNX14, LNX15,
-    SRV01, SRV02, SRV03, SRV04, SRV05, SRV06, SRV07, SRV08, SRV09, SRV10, SRV11, SRV12, SRV13, SRV14, DKR01, DKR02, DKR03, DKR04, DKR05, DKR06, DKR07, DKR08, DKR09, DKR10, DKR11,
+    SRV01, SRV02, SRV03, SRV04, SRV05, SRV06, SRV07, SRV08, SRV09, SRV10, SRV11, SRV12, SRV13, SRV14, DKR01, DKR02, DKR03, DKR04, DKR05, DKR06, DKR07, DKR08, DKR09, DKR10, DKR11, DKR12, DKR13, DKR14, DKR15, CICD01, CICD02, CICD03, CICD04, CICD05, CICD06, CICD07, CICD08, CICD09, CICD10, CICD11, CICD12, CICD13, CICD14, CICD15,
+    KUB01, KUB02, KUB03, KUB04, KUB05, KUB06, KUB07, KUB08, KUB09, KUB10, KUB11, KUB12, KUB13, KUB14, KUB15,
     LLM01, LLM02, LLM03, GEN01, GEN02, WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,
     WEB08, WEB09, WEB10, WEB11, WEB12, WEB13, WEB14, WEB15,
     FE01, FE02, FE03,

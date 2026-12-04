@@ -13,6 +13,30 @@ import { describeNetCheck, expandNet, netCheckProblems, netFailure, netProblems,
 import { machineState } from './lesson';
 import { describeEdgeCheck, edgeCheckProblems, edgeFailure, edgeProblems, edgeState, expandEdge, type EdgeCheck } from './edge-lesson';
 import { describeDockerCheck, dockerCheckProblems, dockerFailure, dockerProblems, dockerState, expandDocker, type DockerCheck } from './docker-lesson';
+import { expandGit, gitProblems, gitState } from './git-lesson';
+import { describeGitCheck, gitCheckProblems, gitFailure, type GitCheck } from './git-checks';
+import { forgeProblems, forgeState } from './forge-lesson';
+import { describeForgeCheck, forgeCheckProblems, forgeFailure, type ForgeCheck } from './forge-checks';
+import { workflowProblems, workflowState } from './workflow-lesson';
+import { describeWorkflowCheck, workflowCheckProblems, workflowFailure, type WorkflowCheck } from './workflow-checks';
+import { actionsProblems, actionsState } from './actions-lesson';
+import { describeRunCheck, runCheckProblems, runFailure, type RunCheck } from './actions-checks';
+import { artifactsProblems, artifactsState } from './artifacts-lesson';
+import { artifactsCheckProblems, artifactsFailure, commitProblem, commitTag, describeArtifactsCheck, describeCommit, type ArtifactsCheck } from './artifacts-checks';
+import { settleArt } from './artifacts-run';
+import { environmentsProblems, environmentsState } from './environments-lesson';
+import { describeEnvironmentsCheck, environmentsCheckProblems, environmentsFailure, type EnvironmentsCheck } from './environments-checks';
+import { deployProblems, deployState } from './deploy-lesson';
+import { deployCheckFailure, deployCheckProblems, describeDeployCheck, isDeployCheck } from './deploy-checks';
+import { expandKube, kubeProblems, kubeState } from './kube-lesson';
+import { describeKubeCheck, kubeCheckProblems, kubeFailure, type KubeCheck } from './kube-checks';
+import { describeWorkloadCheck, workloadCheckProblems, workloadFailure, type WorkloadCheck } from './kube-workload-checks';
+import { configCheckFailure, configCheckProblems, describeConfigCheck, type ConfigCheck } from './kube-config-checks';
+import { describeVolumeCheck, volumeCheckFailure, volumeCheckProblems, type VolumeCheck } from './kube-volume-checks';
+import { checkPlace, describeServiceCheck, kubeReachFailure, podCheckProblem, serviceCheckFailure, serviceCheckProblems, type ServiceCheck } from './kube-service-checks';
+import { kubeResolver } from './kube-dns';
+import { describeHelmCheck, helmCheckFailure, helmCheckProblems, type HelmCheck } from './helm-checks';
+import { describeHpaCheck, hpaCheckFailure, hpaCheckProblems, type HpaCheck } from './kube-hpa-checks';
 
 /*
  * Engine stages E10–E12 as lesson data (docs/curriculum/SRV0_SERVER_CAPABILITY.md §9). A machine of the sockets profile is
@@ -34,7 +58,7 @@ export interface TerminalZone { zone: string; text: string }
 export type TerminalListen = Listen;
 export type TerminalResponder = Responder;
 /** Which of the stages a machine's profile has. */
-export interface ServerLevels { sockets: boolean; dns: boolean; http: boolean; tls: boolean; nginx: boolean; proxy: boolean; firewall: boolean; tunnels: boolean; edge: boolean; diagnostics: boolean; containers: boolean; images: boolean; storageNet: boolean; compose?: boolean }
+export interface ServerLevels { sockets: boolean; dns: boolean; http: boolean; tls: boolean; nginx: boolean; proxy: boolean; firewall: boolean; tunnels: boolean; edge: boolean; diagnostics: boolean; containers: boolean; images: boolean; storageNet: boolean; compose?: boolean; runtime?: boolean; git?: boolean; forge?: boolean; workflows?: boolean; actions?: boolean; artifacts?: boolean; environments?: boolean; deployHosts?: boolean; cluster?: boolean; probes?: boolean; workloads?: boolean; kubeNet?: boolean; kubeConfig?: boolean; ingress?: boolean; kubeStorage?: boolean; helm?: boolean; autoscaling?: boolean }
 
 /** E10–E12 (lesson checks). */
 export type ServerCheck =
@@ -46,7 +70,7 @@ export type ServerCheck =
    * E12: a GET of the URL (no redirects followed) answers this status, header (name and value) and a body containing this text.
    * E18 (edge): more headers that must be there, and request headers to send (a conditional request: If-None-Match…).
    */
-  | { kind: 'http'; url: string; status?: number; header?: [string, string]; body?: string; host?: string; headers?: [string, string][]; requestHeaders?: [string, string][] }
+  | { kind: 'http'; url: string; status?: number; header?: [string, string]; body?: string; host?: string; headers?: [string, string][]; requestHeaders?: [string, string][]; /** E35: the request comes from inside this pod (ns/name or name). */ pod?: string }
   /** E13–E14: cert and nginx (web-lesson.ts). */
   | WebCheck
   /** E15–E17: reach, firewall and tunnel (net-lesson.ts). */
@@ -54,7 +78,25 @@ export type ServerCheck =
   /** E18: cache (edge-lesson.ts). */
   | EdgeCheck
   /** E20: container and image; E21: image's config and layers, build (docker-lesson.ts). */
-  | DockerCheck;
+  | DockerCheck
+  /** E25: branch, worktree and tag (git-checks.ts). */
+  | GitCheck
+  /** E26: pull-request and protection (forge-checks.ts). */
+  | ForgeCheck
+  /** E27: workflow (workflow-checks.ts). */
+  | WorkflowCheck
+  /** E28: run (actions-checks.ts). */
+  | RunCheck
+  /** E29: secret and variable (artifacts-checks.ts). */
+  | ArtifactsCheck
+  /** E30: environment and deployment (environments-checks.ts). */
+  | EnvironmentsCheck
+  /** E32: kube-object and kube-pod (kube-checks.ts). E34: kube-workload and kube-rollout (kube-workload-checks.ts). E35: kube-service (kube-service-checks.ts). E36: kube-config (kube-config-checks.ts). E38: kube-volume (kube-volume-checks.ts). */
+  | KubeCheck | WorkloadCheck | ServiceCheck | ConfigCheck | VolumeCheck
+  /** E39: helm-release (helm-checks.ts). */
+  | HelmCheck
+  /** E40: kube-hpa (kube-hpa-checks.ts). */
+  | HpaCheck;
 
 export const RESOLV_CONF = '# This is /run/systemd/resolve/stub-resolv.conf managed by man:systemd-resolved(8).\n# Do not edit.\n\nnameserver 127.0.0.53\noptions edns0 trust-ad\nsearch .\n';
 const NAMED_CONF = '// This is the primary configuration file for the BIND DNS server named.\n\ninclude "/etc/bind/named.conf.options";\ninclude "/etc/bind/named.conf.local";\n';
@@ -149,6 +191,10 @@ export function expandServer(m: TerminalMachine, lv: ServerLevels): TerminalMach
   expandEdge(m, lv, { file: add, dir });
   // E20: Docker CE (the docker group, the socket, docker.service and containerd.service).
   expandDocker(m, lv, { file: add, dir }, procs, programs, services, pidFrom, groups);
+  // E25: the repositories' worktrees and .git folders, ~/.gitconfig.
+  expandGit(m, !!lv.git, { file: add });
+  // E32: ~/.kube/config (the cluster's admin kubeconfig).
+  expandKube(m, !!lv.cluster, { file: add }, !!lv.helm);
   files.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
   return { ...m, files, processes: procs, programs, services, ...users.length || groups.length ? { accounts: { ...m.accounts, users, groups } } : {} };
 }
@@ -172,7 +218,7 @@ export function serverState(m: TerminalMachine, state: FsState, lv: ServerLevels
     if (m.named !== undefined) next = { ...next, dns: { ...next.dns!, named: loadNamed(next).zones } };
   }
   if (lv.http) next = { ...next, http: { responders: (m.responders ?? []).map(r => ({ ...r, routes: r.routes.map(x => ({ ...x })) })) } };
-  return dockerState(m, edgeState(m, netState(m, webState(m, next, lv), lv), lv), lv);
+  return kubeState(m, deployState(m, environmentsState(m, artifactsState(m, actionsState(m, workflowState(m, forgeState(m, gitState(m, dockerState(m, edgeState(m, netState(m, webState(m, next, lv), lv), lv), lv), !!lv.git), !!lv.forge), !!lv.workflows), !!lv.actions, !!lv.artifacts, !!lv.deployHosts), !!lv.artifacts), !!lv.environments), !!lv.deployHosts), !!lv.cluster, !!lv.probes, !!lv.workloads, !!lv.kubeNet, !!lv.kubeConfig, !!lv.ingress, !!lv.kubeStorage, !!lv.helm, !!lv.autoscaling);
 }
 
 const LINE = (max: number) => (t: unknown) => typeof t === 'string' && t.length >= 1 && t.length <= max && !t.includes('\n');
@@ -181,7 +227,7 @@ const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$/;
 
 /** E10–E12: the problems of a machine's (expanded) server data; `own` is whether listen addresses are checked against it. */
 export function serverProblems(m: TerminalMachine, lv: ServerLevels, names?: readonly string[]): string[] {
-  const problems: string[] = [...webProblems(m, lv), ...netProblems(m, lv, () => machineState(m)), ...edgeProblems(m, lv, names), ...dockerProblems(m, lv)], fail = (what: string) => problems.push(what);
+  const problems: string[] = [...webProblems(m, lv), ...netProblems(m, lv, () => machineState(m)), ...edgeProblems(m, lv, names), ...dockerProblems(m, lv), ...gitProblems(m, !!lv.git), ...forgeProblems(m, !!lv.forge), ...workflowProblems(m, !!lv.workflows), ...actionsProblems(m, !!lv.actions), ...artifactsProblems(m, !!lv.artifacts), ...environmentsProblems(m, !!lv.environments), ...deployProblems(m, !!lv.deployHosts), ...kubeProblems(m, !!lv.cluster, !!lv.probes, !!lv.workloads, !!lv.kubeNet, !!lv.kubeConfig, !!lv.ingress, !!lv.kubeStorage, !!lv.helm, !!lv.autoscaling)], fail = (what: string) => problems.push(what);
   const listens = [...(m.processes ?? []).flatMap(p => p.listen ?? []), ...(m.programs ?? []).flatMap(p => p.listen ?? [])];
   if (!lv.sockets && (m.interfaces !== undefined || m.gateway !== undefined || m.connections !== undefined || m.resolved !== undefined || listens.length))
     fail('interfaces, gateway, connections, resolved and listen need the sockets profile (engine stage E10)');
@@ -284,16 +330,36 @@ export function serverCheckProblems(c: ServerCheck, lv: ServerLevels, known: (ho
         return 'a dns check needs a dns machine (engine stage E11), a name, a type among A AAAA CNAME MX TXT NS SOA, a known server and not both absent and values';
       return null;
     case 'http':
+      if (c.pod !== undefined && (c.host !== undefined || podCheckProblem(c.pod, !!lv.kubeNet))) return c.host !== undefined ? 'an http check has a host or a pod, not both' : podCheckProblem(c.pod, !!lv.kubeNet);
       if (!lv.http || !(lv.tls ? /^https?:\/\/[^\s/]+/ : /^http:\/\/[^\s/]+/).test(c.url) || (c.status !== undefined && !whole(c.status, 100, 599)) || (c.host !== undefined && !known(c.host)))
         return 'an http check needs an http machine (engine stage E12), an http:// URL (https:// from the tls profile, E13), a status 100..599 and a known host';
       if ((c.headers !== undefined || c.requestHeaders !== undefined) && (!lv.edge || [...c.headers ?? [], ...c.requestHeaders ?? []].some(h => !Array.isArray(h) || h.length !== 2 || !HEADER_NAME.test(h[0]) || !LINE(500)(h[1]))))
         return 'headers and requestHeaders of an http check need an edge machine (engine stage E18) and [name, value] pairs';
       return null;
     case 'cache': return edgeCheckProblems(c, lv, known);
-    case 'container': case 'image': case 'build': case 'volume': case 'network': case 'compose': case 'registry': return dockerCheckProblems(c, lv);
+    case 'container': case 'image': case 'build': case 'volume': case 'network': case 'compose': case 'registry':
+      // E31: a container or image check on a host (or a container's image by digest).
+      if (isDeployCheck(c)) return deployCheckProblems(c, lv, known);
+      // E29: a registry check's tag may end with a branch's current commit.
+      if (c.kind === 'registry' && c.commit !== undefined) { const p = commitProblem(c.commit, !!lv.artifacts); if (p) return p; }
+      return dockerCheckProblems(c, lv);
     case 'cert': case 'nginx': return webCheckProblems(c, lv, known);
+    case 'branch': case 'worktree': case 'tag': return gitCheckProblems(c, !!lv.git);
+    case 'pull-request': case 'protection': return forgeCheckProblems(c, !!lv.forge);
+    case 'workflow': return workflowCheckProblems(c, !!lv.workflows);
+    case 'run': return runCheckProblems(c, !!lv.actions, !!lv.artifacts, !!lv.environments);
+    case 'environment': case 'deployment': return environmentsCheckProblems(c, !!lv.environments);
+    case 'kube-object': case 'kube-pod': return kubeCheckProblems(c, !!lv.cluster, !!lv.kubeConfig, !!lv.ingress);
+    case 'kube-workload': case 'kube-rollout': return workloadCheckProblems(c, !!lv.workloads, !!lv.kubeStorage);
+    case 'kube-volume': return volumeCheckProblems(c, !!lv.kubeStorage);
+    case 'helm-release': return helmCheckProblems(c, !!lv.helm);
+    case 'kube-hpa': return hpaCheckProblems(c, !!lv.autoscaling);
+    case 'kube-service': return serviceCheckProblems(c, !!lv.kubeNet);
+    case 'kube-config': return configCheckProblems(c, !!lv.kubeConfig);
+    case 'secret': case 'variable': return artifactsCheckProblems(c, !!lv.artifacts);
     // E22: a reach check from a container is the daemon's (docker-lesson.ts).
-    case 'reach': return 'container' in c ? dockerCheckProblems(c, lv) : netCheckProblems(c, lv, known);
+    // E35: a reach check from a pod names its target as the pod would (cluster DNS).
+    case 'reach': return 'container' in c ? dockerCheckProblems(c, lv) : c.pod !== undefined ? podCheckProblem(c.pod, !!lv.kubeNet) ?? (c.from !== undefined ? 'a reach check has a from or a pod, not both' : netCheckProblems({ ...c, to: '127.0.0.1' }, lv, known)) : netCheckProblems(c, lv, known);
     case 'firewall': case 'tunnel': return netCheckProblems(c, lv, known);
   }
 }
@@ -310,12 +376,27 @@ export function describeServerCheck(c: ServerCheck): string {
     case 'http': {
       const parts = [c.status !== undefined ? `狀態碼 ${c.status}` : '', c.header ? `標頭 ${c.header[0]}: ${c.header[1]}` : '', c.body !== undefined ? `內容包含「${c.body}」` : ''].filter(Boolean);
       const more = (c.headers ?? []).map(([k, v]) => `標頭 ${k}: ${v}`), sent = (c.requestHeaders ?? []).map(([k, v]) => `${k}: ${v}`);
-      return `${on(c.host)}GET ${c.url}${sent.length ? `（帶著 ${sent.join('、')}）` : ''} 應該回應${[...parts, ...more].join('、') || '成功'}`;
+      return `${c.pod !== undefined ? `從 Pod ${c.pod} ` : on(c.host)}GET ${c.url}${sent.length ? `（帶著 ${sent.join('、')}）` : ''} 應該回應${[...parts, ...more].join('、') || '成功'}`;
     }
     case 'cache': return describeEdgeCheck(c);
-    case 'container': case 'image': case 'build': case 'volume': case 'network': case 'compose': case 'registry': return describeDockerCheck(c);
+    case 'container': case 'image': case 'build': case 'volume': case 'network': case 'compose': case 'registry':
+      if (isDeployCheck(c)) return describeDeployCheck(c);
+      return describeDockerCheck(c.kind === 'registry' && c.commit ? { ...c, tag: `${c.tag}<${describeCommit(c.commit)}>` } : c);
     case 'cert': case 'nginx': return describeWebCheck(c);
-    case 'reach': return 'container' in c ? describeDockerCheck(c) : describeNetCheck(c);
+    case 'branch': case 'worktree': case 'tag': return describeGitCheck(c);
+    case 'pull-request': case 'protection': return describeForgeCheck(c);
+    case 'workflow': return describeWorkflowCheck(c);
+    case 'run': return describeRunCheck(c);
+    case 'secret': case 'variable': return describeArtifactsCheck(c);
+    case 'environment': case 'deployment': return describeEnvironmentsCheck(c);
+    case 'kube-object': case 'kube-pod': return describeKubeCheck(c);
+    case 'kube-workload': case 'kube-rollout': return describeWorkloadCheck(c);
+    case 'kube-volume': return describeVolumeCheck(c);
+    case 'helm-release': return describeHelmCheck(c);
+    case 'kube-hpa': return describeHpaCheck(c);
+    case 'kube-service': return describeServiceCheck(c);
+    case 'kube-config': return describeConfigCheck(c);
+    case 'reach': return 'container' in c ? describeDockerCheck(c) : c.pod !== undefined ? describeNetCheck({ ...c, from: `Pod ${c.pod}` }) : describeNetCheck(c);
     case 'firewall': case 'tunnel': return describeNetCheck(c);
   }
 }
@@ -340,9 +421,12 @@ export function serverFailure(c: ServerCheck, end: FsState, hostState: (host: st
     }
     case 'http': {
       // E16: from the firewall profile up, a request from another host goes through the network (firewalls, tunnels) as from there.
-      const s = c.host ? (end.firewall ? viewOfHost(end, c.host) : hostState(c.host)) : end;
+      // E35: on a kube-net machine, from a pod (cluster DNS) or from the learner's machine with the cluster's outside.
+      const place = end.kube?.net && !c.host ? checkPlace(end, c.pod) : undefined;
+      if (place && 'error' in place) return place.error;
+      const s = place ?? (c.host ? (end.firewall ? viewOfHost(end, c.host) : hostState(c.host)) : end);
       if (!s) return `沒有 ${c.host} 這台主機`;
-      const r = probe(s, c.url, resolve, true, c.requestHeaders ?? []);
+      const r = probe(s, c.url, c.pod !== undefined ? kubeResolver : resolve, true, c.requestHeaders ?? []);
       if ('error' in r) return r.error;
       if (c.status !== undefined && r.status !== c.status) return `狀態碼是 ${r.status}`;
       for (const h of [...c.header ? [c.header] : [], ...c.headers ?? []]) { const v = responseHeader(r.headers, h[0]); if (v !== h[1]) return v === undefined ? `沒有 ${h[0]} 標頭` : `${h[0]} 是 ${v}`; }
@@ -350,9 +434,28 @@ export function serverFailure(c: ServerCheck, end: FsState, hostState: (host: st
       return null;
     }
     case 'cert': case 'nginx': return webFailure(c, end, hostState);
-    case 'reach': return 'container' in c ? dockerFailure(c, end) : netFailure(c, end);
+    // E29: effects of runs whose time has come (pushes with the GITHUB_TOKEN, images pushed to registries) first.
+    case 'branch': case 'worktree': case 'tag': return gitFailure(c, settleArt(end));
+    case 'pull-request': case 'protection': return forgeFailure(c, settleArt(end));
+    case 'workflow': return workflowFailure(c, end);
+    case 'run': return runFailure(c, end);
+    case 'secret': case 'variable': return artifactsFailure(c, end);
+    case 'environment': case 'deployment': return environmentsFailure(c, end);
+    case 'kube-object': case 'kube-pod': return kubeFailure(c, end);
+    case 'kube-workload': case 'kube-rollout': return workloadFailure(c, end);
+    case 'kube-volume': return volumeCheckFailure(c, end);
+    case 'helm-release': return helmCheckFailure(c, end);
+    case 'kube-hpa': return hpaCheckFailure(c, end);
+    case 'kube-service': return serviceCheckFailure(c, end);
+    case 'kube-config': return configCheckFailure(c, end);
+    case 'reach': return 'container' in c ? dockerFailure(c, end) : end.kube?.net ? kubeReachFailure(c, end) : netFailure(c, end);
     case 'firewall': case 'tunnel': return netFailure(c, end);
     case 'cache': return edgeFailure(c, end, resolve, h => h === undefined ? end : end.firewall ? viewOfHost(end, h) : hostState(h));
-    case 'container': case 'image': case 'build': case 'volume': case 'network': case 'compose': case 'registry': return dockerFailure(c, end);
+    case 'container': case 'image': case 'build': case 'volume': case 'network': case 'compose': return isDeployCheck(c) ? deployCheckFailure(c, end, hostState) : dockerFailure(c, end);
+    case 'registry': {
+      if (!c.commit) return dockerFailure(c, settleArt(end));
+      const tag = commitTag(c.tag, c.commit, end);
+      return tag === undefined ? `${c.commit.repo} 沒有 ${c.commit.ref ?? '預設分支'}` : dockerFailure({ ...c, tag }, settleArt(end));
+    }
   }
 }

@@ -2,6 +2,9 @@ import {
   baseName, can, childrenOf, DEFAULT_HOST, DEFAULT_SYSTEM, depthOf, groupOf, groupsOf, humanSize, isInside, joinPath, LIMITS, linkTarget,
   MAX_LINK_HOPS, modeString, parentOf, physicalPath, resolvePath, subtreeOf, validName, type Access, type Accounts, type FsNode, type FsState, type Mount,
 } from './fs';
+import { actionsAfter, actionsTick } from './actions-events';
+import { findTool, runTool } from './ci-tools';
+import { settleArt } from './artifacts-run';
 import { ACCOUNT_NAME, accountsOf, findGroup, findUser, groupById, loginGroups, nextId, umaskSymbolic, writeAccountFiles } from './accounts';
 import { escapeGlob, expandGlob, hasMagic, type GlobIo } from './glob';
 import { helpPage, manualPage } from './manual';
@@ -25,6 +28,15 @@ import { mtr, ping, tcpdump, traceroute } from './diag';
 import { sed } from './sed';
 import { docker } from './docker';
 import { tar } from './tar';
+import { git } from './git-cli';
+import { gh } from './gh';
+import { kubectl } from './kubectl';
+import { afterCluster, clusterView, kubeConnect } from './kube-net';
+import { kubeResolver } from './kube-dns';
+import { settleKube } from './kube-settle';
+import { base64Command } from './base64';
+import { helm } from './helm';
+import { portForwardJob } from './kubectl-forward';
 
 /*
  * P7 Linux Terminal Simulator: the command interpreter. A fixed table of commands works on the virtual file system in
@@ -114,14 +126,24 @@ export const E19_COMMANDS = ['ping', 'traceroute', 'mtr', 'tcpdump', 'sed'] as c
 export const E20_COMMANDS = ['docker'] as const;
 /** E22: tar (create, list and extract, with gzip) for the volume backup pattern (STORAGE_NET_PROFILE and above only). */
 export const E22_COMMANDS = ['tar'] as const;
+/** E25: git (GIT_PROFILE only), so every lower profile's command list (and `git: command not found`) stays. */
+export const E25_COMMANDS = ['git'] as const;
+/** E26: gh, the GitHub CLI against github.example (FORGE_PROFILE only). */
+export const E26_COMMANDS = ['gh'] as const;
+/** E32: kubectl against the lesson's simulated cluster (CLUSTER_PROFILE only), so every lower profile's command list stays. */
+export const E32_COMMANDS = ['kubectl'] as const;
+/** E36: base64 (GNU coreutils) for Secrets' data (KUBE_CONFIG_PROFILE and above only), so every lower profile's command list stays. */
+export const E36_COMMANDS = ['base64'] as const;
+/** E39: helm against the lesson's cluster and the repository charts.example.test (HELM_PROFILE only), so every lower profile's command list stays. */
+export const E39_COMMANDS = ['helm'] as const;
 /** The commands of the files profile (the manual of E1 covers exactly these). */
 export type FilesCommand = typeof COMMANDS[number] | typeof E1_COMMANDS[number];
 export type CommandName = FilesCommand | typeof E2_COMMANDS[number] | typeof E3_COMMANDS[number] | typeof E4_COMMANDS[number] | typeof E5_COMMANDS[number] | typeof E6_COMMANDS[number]
   | typeof E7_COMMANDS[number] | typeof E8_COMMANDS[number] | typeof E9_COMMANDS[number] | typeof E10_COMMANDS[number] | typeof E11_COMMANDS[number]
-  | typeof E12_COMMANDS[number] | typeof E13_COMMANDS[number] | typeof E14_COMMANDS[number] | typeof E16_COMMANDS[number] | typeof E19_COMMANDS[number] | typeof E20_COMMANDS[number] | typeof E22_COMMANDS[number];
+  | typeof E12_COMMANDS[number] | typeof E13_COMMANDS[number] | typeof E14_COMMANDS[number] | typeof E16_COMMANDS[number] | typeof E19_COMMANDS[number] | typeof E20_COMMANDS[number] | typeof E22_COMMANDS[number] | typeof E25_COMMANDS[number] | typeof E26_COMMANDS[number] | typeof E32_COMMANDS[number] | typeof E36_COMMANDS[number] | typeof E39_COMMANDS[number];
 /** Every command any profile may list. */
 export const ALL_COMMANDS: readonly CommandName[] = [...COMMANDS, ...E1_COMMANDS, ...E2_COMMANDS, ...E3_COMMANDS, ...E4_COMMANDS, ...E5_COMMANDS, ...E6_COMMANDS,
-  ...E7_COMMANDS, ...E8_COMMANDS, ...E9_COMMANDS, ...E10_COMMANDS, ...E11_COMMANDS, ...E12_COMMANDS, ...E13_COMMANDS, ...E14_COMMANDS, ...E16_COMMANDS, ...E19_COMMANDS, ...E20_COMMANDS, ...E22_COMMANDS];
+  ...E7_COMMANDS, ...E8_COMMANDS, ...E9_COMMANDS, ...E10_COMMANDS, ...E11_COMMANDS, ...E12_COMMANDS, ...E13_COMMANDS, ...E14_COMMANDS, ...E16_COMMANDS, ...E19_COMMANDS, ...E20_COMMANDS, ...E22_COMMANDS, ...E25_COMMANDS, ...E26_COMMANDS, ...E32_COMMANDS, ...E36_COMMANDS, ...E39_COMMANDS];
 
 /**
  * Behaviour a profile switches on besides its commands. E1: glob (* ? [...] and ~), help-option (指令 --help, long
@@ -134,10 +156,31 @@ export const ALL_COMMANDS: readonly CommandName[] = [...COMMANDS, ...E1_COMMANDS
  * sleep, curl -w timings). E19: diagnostics (ping, traceroute, mtr, tcpdump -r and a sed subset). E20: containers (docker).
  * E21: images (docker build, layers and the build cache, docker history). E22: storage-net (volumes, bind mounts, tmpfs,
  * Docker networks and their DNS, tar). E23: compose (docker compose, health checks, multi-stage builds, registries: tag, login,
- * push and pull by digest).
+ * push and pull by digest). E24: runtime (docker inspect's runtime fields, exit codes, resource limits and OOM, restart policies,
+ * signals and docker stop's grace period, docker stats, top, kill, update, wait and events, security options). E25: git (Git's
+ * objects, refs, index and worktree, merges, rebases and the simulated forge github.example; git-cli.ts). E26: forge (gh, pull
+ * requests, reviews, branch protection and repository settings on github.example; gh.ts, forge.ts). E27: workflows (GitHub
+ * Actions workflow files: parsing, validation, triggers, expressions, token permissions, gh workflow list and view;
+ * workflow*.ts, expr*.ts). E28: actions (runs of the workflows on simulated GitHub-hosted runners, CI tools, gh run and gh
+ * workflow run; actions*.ts, runner.ts, ci-tools.ts, gh-run*.ts). E29: artifacts (caches, artifacts, Docker on runners, Actions
+ * secrets and variables with masking, the GITHUB_TOKEN's effects; artifacts*.ts, actions-cache.ts, gh-secret.ts …). E30: environments
+ * (deployment environments with protection rules, pending deployments, concurrency groups, deployment records;
+ * environments*.ts, gh-environments.ts). E31: deploy-hosts (remote machines with a Docker daemon, reachable with ssh from the learner's
+ * machine and from runners; run effects on those hosts; deploy-*.ts). E32: cluster (kubectl and a simulated Kubernetes
+ * cluster: nodes, the API store, the scheduler and the kubelet's pod lifecycle; kube-*.ts, kubectl*.ts). E33: probes (liveness,
+ * readiness and startup probes, preStop hooks and graceful termination of pods; kube-probe*.ts, kube-health.ts, kube-stop.ts). E34:
+ * workloads (ReplicaSet and Deployment controllers, rollouts, cordon and drain, node failures; kube-replicaset.ts,
+ * kube-deployment.ts, kube-controllers.ts, kubectl-workload.ts, kubectl-rollout.ts, kubectl-node.ts). E35: kube-net (Services,
+ * Endpoints, kube-proxy, CoreDNS, port-forward; kube-service-spec.ts, kube-endpoints.ts, kube-net.ts, kube-dns.ts, kubectl-service.ts).
+ * E36: kube-config (ConfigMaps, Secrets, env and volumes from them, imagePullSecrets, base64; kube-config-spec.ts, kube-env.ts,
+ * kube-volumes.ts, kubectl-create-config.ts, base64.ts). E37: ingress (Ingress, ingress-nginx, the Gateway API; kube-ingress*.ts,
+ * kube-gateway*.ts, kube-route*.ts, kubectl-ingress.ts). E38: kube-storage (StorageClasses, PVs, PVCs, StatefulSets, volume data,
+ * kubectl cp; kube-storage*.ts, kube-statefulset*.ts, kubectl-storage.ts). E39: helm (charts, a Go template engine, releases
+ * stored as Secrets, repositories; helm*.ts). E40: autoscaling (requests and limits, metrics-server and kubectl top, the
+ * lesson's load, the HorizontalPodAutoscaler; kube-metrics*.ts, kube-hpa*.ts, kubectl-top.ts, kubectl-autoscale.ts).
  */
 export type ShellFeature = 'glob' | 'help-option' | 'multi-source' | 'ls-extra' | 'pipes' | 'accounts' | 'processes' | 'packages' | 'services' | 'remote' | 'scripting' | 'scheduling'
-  | 'sockets' | 'dns' | 'http' | 'tls' | 'nginx' | 'proxy' | 'firewall' | 'tunnels' | 'edge' | 'diagnostics' | 'containers' | 'images' | 'storage-net' | 'compose';
+  | 'sockets' | 'dns' | 'http' | 'tls' | 'nginx' | 'proxy' | 'firewall' | 'tunnels' | 'edge' | 'diagnostics' | 'containers' | 'images' | 'storage-net' | 'compose' | 'runtime' | 'git' | 'forge' | 'workflows' | 'actions' | 'artifacts' | 'environments' | 'deploy-hosts' | 'cluster' | 'probes' | 'workloads' | 'kube-net' | 'kube-config' | 'ingress' | 'kube-storage' | 'helm' | 'autoscaling';
 
 /** LNX-0: the commands a session may run (E1: and the features it switches on; none by default). */
 export interface ShellProfile { readonly id: string; readonly commands: readonly CommandName[]; readonly features?: readonly ShellFeature[] }
@@ -206,12 +249,53 @@ export const IMAGES_PROFILE: ShellProfile = { id: 'images', commands: above(CONT
 export const STORAGE_NET_PROFILE: ShellProfile = { id: 'storage-net', commands: above(IMAGES_PROFILE, E22_COMMANDS), features: [...IMAGES_PROFILE.features!, 'storage-net'] };
 /** E23: the storage-net profile plus docker compose, health checks, multi-stage builds and registries (docker tag, login, push, pull by digest); no new commands. */
 export const COMPOSE_PROFILE: ShellProfile = { id: 'compose', commands: above(STORAGE_NET_PROFILE, []), features: [...STORAGE_NET_PROFILE.features!, 'compose'] };
+/** E24: the compose profile plus runtime inspection, exit codes, limits and OOM, restart policies, signals and graceful stops, stats, top, kill, events and security options; no new commands. */
+export const RUNTIME_PROFILE: ShellProfile = { id: 'runtime', commands: above(COMPOSE_PROFILE, []), features: [...COMPOSE_PROFILE.features!, 'runtime'] };
+/** E25 (docs/curriculum/CICD0_E25_GIT.md): the runtime profile plus git — repositories, commits, branches, merges, rebases and the forge github.example. */
+export const GIT_PROFILE: ShellProfile = { id: 'git', commands: above(RUNTIME_PROFILE, E25_COMMANDS), features: [...RUNTIME_PROFILE.features!, 'git'] };
+/** E26 (docs/curriculum/CICD0_E26_FORGE.md): the git profile plus gh — pull requests, reviews, branch protection and repository settings on github.example. */
+export const FORGE_PROFILE: ShellProfile = { id: 'forge', commands: above(GIT_PROFILE, E26_COMMANDS), features: [...GIT_PROFILE.features!, 'forge'] };
+/** E27 (docs/curriculum/CICD0_E27_WORKFLOWS.md): the forge profile plus GitHub Actions workflow files (validation, triggers, expressions, permissions) and gh workflow list and view; no new commands. */
+export const WORKFLOWS_PROFILE: ShellProfile = { id: 'workflows', commands: above(FORGE_PROFILE, []), features: [...FORGE_PROFILE.features!, 'workflows'] };
+/** E28 (docs/curriculum/CICD0_E28_ACTIONS.md): the workflows profile plus GitHub Actions runs (events, runners, logs, gh run, gh workflow run) and CI tools; no new commands. */
+export const ACTIONS_PROFILE: ShellProfile = { id: 'actions', commands: above(WORKFLOWS_PROFILE, []), features: [...WORKFLOWS_PROFILE.features!, 'actions'] };
+/** E28: what a run: step's shell on a GitHub-hosted runner has — the git profile's commands but docker (Docker on runners is E29); not a lesson profile. */
+export const RUNNER_PROFILE: ShellProfile = { id: 'runner', commands: GIT_PROFILE.commands.filter(c => c !== 'docker'), features: GIT_PROFILE.features };
+/** E29 (docs/curriculum/CICD0_E29_ARTIFACTS.md): the actions profile plus caches, artifacts, Docker on runners, secrets and variables; no new commands. */
+export const ARTIFACTS_PROFILE: ShellProfile = { id: 'artifacts', commands: above(ACTIONS_PROFILE, []), features: [...ACTIONS_PROFILE.features!, 'artifacts'] };
+/** E29: an artifacts machine's runner shell — the git profile's commands with docker, and gh (with the job's GITHUB_TOKEN); not a lesson profile. */
+export const RUNNER_ARTIFACTS_PROFILE: ShellProfile = { id: 'runner', commands: FORGE_PROFILE.commands, features: GIT_PROFILE.features };
+/** E30 (docs/curriculum/CICD0_E30_ENVIRONMENTS.md): the artifacts profile plus environments, approvals, concurrency and deployments; no new commands. */
+export const ENVIRONMENTS_PROFILE: ShellProfile = { id: 'environments', commands: above(ARTIFACTS_PROFILE, []), features: [...ARTIFACTS_PROFILE.features!, 'environments'] };
+/** E31 (docs/curriculum/CICD0_E31_DEPLOY_HOSTS.md): the environments profile plus remote Docker daemons reachable from the learner and the runners; no new commands. */
+export const DEPLOY_HOSTS_PROFILE: ShellProfile = { id: 'deploy-hosts', commands: above(ENVIRONMENTS_PROFILE, []), features: [...ENVIRONMENTS_PROFILE.features!, 'deploy-hosts'] };
+/** E31: a deploy-hosts machine's runner shell — the artifacts runner's commands, and ssh and curl reach the hosts the lesson lets runners reach; not a lesson profile. */
+/** E32 (docs/curriculum/KUB0_E32_CLUSTER.md): the deploy-hosts profile plus kubectl and the lesson's simulated Kubernetes cluster. */
+export const CLUSTER_PROFILE: ShellProfile = { id: 'cluster', commands: above(DEPLOY_HOSTS_PROFILE, E32_COMMANDS), features: [...DEPLOY_HOSTS_PROFILE.features!, 'cluster'] };
+/** E33 (docs/curriculum/KUB0_E33_PROBES.md): the cluster profile plus probes, lifecycle hooks and graceful termination; no new commands. */
+export const PROBES_PROFILE: ShellProfile = { id: 'probes', commands: above(CLUSTER_PROFILE, []), features: [...CLUSTER_PROFILE.features!, 'probes'] };
+/** E34 (docs/curriculum/KUB0_E34_WORKLOADS.md): the probes profile plus Deployments, ReplicaSets, rollouts and node drains; no new commands. */
+export const WORKLOADS_PROFILE: ShellProfile = { id: 'workloads', commands: above(PROBES_PROFILE, []), features: [...PROBES_PROFILE.features!, 'workloads'] };
+/** E35 (docs/curriculum/KUB0_E35_KUBE_NET.md): the workloads profile plus Services, Endpoints, kube-proxy, cluster DNS and port-forward; no new commands. */
+export const KUBE_NET_PROFILE: ShellProfile = { id: 'kube-net', commands: above(WORKLOADS_PROFILE, []), features: [...WORKLOADS_PROFILE.features!, 'kube-net'] };
+/** E36 (docs/curriculum/KUB0_E36_KUBE_CONFIG.md): the kube-net profile plus ConfigMaps, Secrets, their use in pods, imagePullSecrets and base64. */
+export const KUBE_CONFIG_PROFILE: ShellProfile = { id: 'kube-config', commands: above(KUBE_NET_PROFILE, E36_COMMANDS), features: [...KUBE_NET_PROFILE.features!, 'kube-config'] };
+/** E37 (docs/curriculum/KUB0_E37_INGRESS.md): the kube-config profile plus Ingress, the lesson's ingress-nginx and the Gateway API; no new commands. */
+export const INGRESS_PROFILE: ShellProfile = { id: 'ingress', commands: above(KUBE_CONFIG_PROFILE, []), features: [...KUBE_CONFIG_PROFILE.features!, 'ingress'] };
+/** E38 (docs/curriculum/KUB0_E38_KUBE_STORAGE.md): the ingress profile plus StorageClasses, PersistentVolumes and claims, StatefulSets and kubectl cp; no new commands. */
+export const KUBE_STORAGE_PROFILE: ShellProfile = { id: 'kube-storage', commands: above(INGRESS_PROFILE, []), features: [...INGRESS_PROFILE.features!, 'kube-storage'] };
+/** E39 (docs/curriculum/KUB0_E39_HELM.md): the kube-storage profile plus helm — charts, releases and the repository charts.example.test. */
+export const HELM_PROFILE: ShellProfile = { id: 'helm', commands: above(KUBE_STORAGE_PROFILE, E39_COMMANDS), features: [...KUBE_STORAGE_PROFILE.features!, 'helm'] };
+/** E40 (docs/curriculum/KUB0_E40_AUTOSCALING.md): the helm profile plus metrics-server, kubectl top, the lesson's load and the HorizontalPodAutoscaler; no new commands. */
+export const AUTOSCALING_PROFILE: ShellProfile = { id: 'autoscaling', commands: above(HELM_PROFILE, []), features: [...HELM_PROFILE.features!, 'autoscaling'] };
+export const RUNNER_DEPLOY_PROFILE: ShellProfile = { id: 'runner', commands: FORGE_PROFILE.commands, features: [...GIT_PROFILE.features!, 'deploy-hosts'] };
 /** The profiles a lesson machine may name (TerminalMachine.profile), from the narrowest. */
 export const PROFILES = {
   lab: LAB_PROFILE, files: FILES_PROFILE, streams: STREAMS_PROFILE, users: USERS_PROFILE, processes: PROCESSES_PROFILE, packages: PACKAGES_PROFILE, services: SERVICES_PROFILE,
   remote: REMOTE_PROFILE, scripting: SCRIPTING_PROFILE, scheduling: SCHEDULING_PROFILE, sockets: SOCKETS_PROFILE, dns: DNS_PROFILE, http: HTTP_PROFILE,
   tls: TLS_PROFILE, nginx: NGINX_PROFILE, proxy: PROXY_PROFILE, firewall: FIREWALL_PROFILE, tunnels: TUNNELS_PROFILE, edge: EDGE_PROFILE, diagnostics: DIAGNOSTICS_PROFILE,
-  containers: CONTAINERS_PROFILE, images: IMAGES_PROFILE, 'storage-net': STORAGE_NET_PROFILE, compose: COMPOSE_PROFILE,
+  containers: CONTAINERS_PROFILE, images: IMAGES_PROFILE, 'storage-net': STORAGE_NET_PROFILE, compose: COMPOSE_PROFILE, runtime: RUNTIME_PROFILE, git: GIT_PROFILE, forge: FORGE_PROFILE, workflows: WORKFLOWS_PROFILE, actions: ACTIONS_PROFILE, artifacts: ARTIFACTS_PROFILE,
+  environments: ENVIRONMENTS_PROFILE, 'deploy-hosts': DEPLOY_HOSTS_PROFILE, cluster: CLUSTER_PROFILE, probes: PROBES_PROFILE, workloads: WORKLOADS_PROFILE, 'kube-net': KUBE_NET_PROFILE, 'kube-config': KUBE_CONFIG_PROFILE, ingress: INGRESS_PROFILE, 'kube-storage': KUBE_STORAGE_PROFILE, helm: HELM_PROFILE, autoscaling: AUTOSCALING_PROFILE,
 } as const;
 export type ProfileId = keyof typeof PROFILES;
 
@@ -312,10 +396,16 @@ const HELP: [CommandName | null, string][] = [
   ['sed', '  sed [-n] [-i] [-E] \'Np\' | \'/樣式/p\' | \'s/舊/新/[g]\' [檔案…]  印出或取代行（模擬環境的子集）'],
   ['docker', '  docker run|ps|images|pull|logs|exec|stop|start|rm|rmi|port|inspect …  管理 Image 與 Container（需要 docker 群組或 sudo）'],
   ['tar', '  tar czf 封存檔 [-C 目錄] 路徑… | tzf 封存檔 | xzf 封存檔 [-C 目錄]  建立、列出與解開 tar（.tgz）封存檔'],
+  ['git', '  git init|clone|status|add|commit|log|diff|branch|switch|merge|rebase|push|pull …  版本控制（遠端是模擬的 github.example）'],
+  ['gh', '  gh auth status | repo view | pr create|list|view|diff|checkout|review|merge|checks|close | api …  GitHub CLI（github.example）'],
+  ['kubectl', '  kubectl get|describe|apply|create|delete|label|annotate|taint|run|logs|exec|events|wait|config …  操作模擬的 Kubernetes 叢集'],
+  ['base64', '  base64 [-d] [-w 欄數] [檔案]   以 base64 編碼或解碼（-d），預設每 76 個字元換行'],
+  ['helm', '  helm install|upgrade|list|status|history|rollback|uninstall|get|template|lint|show|repo|search|pull|create|package …  以 Helm 管理 chart 與 release'],
   ['man', '  man 指令                顯示指令的說明頁（也可以用 指令 --help）'],
 ];
 /** The lines that change when a profile has the feature (the lab keeps its own lines). */
 const HELP_FEATURE: [ShellFeature, CommandName, string][] = [
+  ['runtime', 'docker', '  docker stats|top|kill|update|wait|events|compose|tag|push|login|logout|volume|network|build|history|run|ps|images|pull|logs|exec|stop|start|rm|rmi|port|inspect …  資源限制、重新啟動、訊號與關閉、Compose、Registry、Volume、網路、Image 與 Container（需要 docker 群組或 sudo）'],
   ['compose', 'docker', '  docker compose|tag|push|login|logout|volume|network|build|history|run|ps|images|pull|logs|exec|stop|start|rm|rmi|port|inspect …  Compose、Registry、Volume、網路、Image 與 Container（需要 docker 群組或 sudo）'],
   ['storage-net', 'docker', '  docker volume|network|build|history|run|ps|images|pull|logs|exec|stop|start|rm|rmi|port|inspect …  Volume、網路、Image 與 Container（需要 docker 群組或 sudo）'],
   ['images', 'docker', '  docker build|history|run|ps|images|pull|logs|exec|stop|start|rm|rmi|port|inspect …  建置與管理 Image 與 Container（需要 docker 群組或 sudo）'],
@@ -804,6 +894,11 @@ function exec(state: FsState, words: readonly string[], ctx: Ctx): Exec {
   const notRoot = (file: string) => { fail(`${cmd}: Permission denied.`); fail(`${cmd}: cannot lock ${file}; try again later.`); };
   const saveAccounts = (next: Accounts): Exec => { writeAccountFiles(nodes, next); return done({ ...state, nodes, accounts: next }); };
 
+  // E28: a CI tool the lesson declares (npm test, pytest) on an actions machine or a runner, by its exact words.
+  if (state.ci) {
+    const tool = findTool(state, words);
+    if (tool) { const r = runTool(state, tool, ctx.env ?? {}); r.events.forEach(push); code = r.status; return done(r.state); }
+  }
   const known = (profile.commands as readonly string[]).includes(cmd);
   // E1: 指令 --help prints the command's short help (echo prints it as text, as in bash; sudo only before its command).
   if (known && features.has('help-option') && !['echo', 'test', '[', 'true', 'false'].includes(cmd)) {
@@ -1586,7 +1681,8 @@ function exec(state: FsState, words: readonly string[], ctx: Ctx): Exec {
 
     case 'ssh': case 'ssh-keygen': case 'ssh-copy-id': case 'ssh-keyscan': case 'scp': case 'sshd': {
       // E7: other machines, keys and known_hosts (ssh.ts); a remote command runs on the remote machine's own shell.
-      const r = remoteCommand(cmd, cur(), args, { out: write, err: fail, user: state.user, tty: ctx.tty, stdin: ctx.stdin, profile, alone: (ctx.peers?.length ?? 1) === 1 });
+      // E31: on a deploy-hosts machine, what runs did to the hosts by now (deployments from runners) first.
+      const r = remoteCommand(cmd, features.has('deploy-hosts') ? settleArt(cur()) : cur(), args, { out: write, err: fail, user: state.user, tty: ctx.tty, stdin: ctx.stdin, profile, alone: (ctx.peers?.length ?? 1) === 1 });
       code = r.status;
       return done(r.state);
     }
@@ -1625,21 +1721,67 @@ function exec(state: FsState, words: readonly string[], ctx: Ctx): Exec {
     case 'openssl': case 'nginx': case 'certbot': case 'ufw': case 'nft': case 'ping': case 'traceroute': case 'mtr': case 'tcpdump': {
       // E10–E14 (sockets.ts, dns.ts, http.ts, openssl.ts, certbot.ts, nginx.ts): names are looked up through /etc/hosts and, from the dns profile up, DNS.
       // E18: edge (curl -w's timers); E19: the diagnostics of diag.ts.
-      const io: NetIo = { out: write, err: fail, user: state.user, tty: ctx.tty, resolve: features.has('dns') ? dnsResolver : basicResolver, stdin: ctx.stdin, ...features.has('tls') ? { tls: true } : {}, ...features.has('edge') ? { edge: true } : {} };
+      // E35: a pod's commands look names up in cluster DNS; a new connection to a Service address takes kube-proxy's next endpoint.
+      const kubeNet = !!cur().kubeNet || features.has('kube-net');
+      const io: NetIo = { out: write, err: fail, user: state.user, tty: ctx.tty, resolve: cur().kubeNet?.dns ? kubeResolver : features.has('dns') ? dnsResolver : basicResolver, stdin: ctx.stdin, ...features.has('tls') ? { tls: true } : {}, ...features.has('edge') ? { edge: true } : {},
+        ...kubeNet ? { connect: (s: FsState, a: string, p: number) => kubeConnect(s, a, p, fail) } : {} };
+      // E31: on a deploy-hosts machine, what runs did to the hosts by now first (curl reaches what a runner deployed).
+      // E35: on a kube-net machine, with the cluster's NodePorts, LoadBalancers and port-forwards (afterCluster takes them away again).
+      const base0 = features.has('deploy-hosts') ? settleArt(cur()) : cur(), base = features.has('kube-net') ? clusterView(settleKube(base0)) : base0;
       // E13: certbot runs a deploy hook through the shell (as the user it runs as, root).
-      const r = cmd === 'certbot' ? certbot(cur(), args, { ...io, hook: (s, source) => { const x = runText(s, source, profile, { parent: ctx }); return { state: x.state, status: x.status }; } })
-        : NET_COMMANDS[cmd as keyof typeof NET_COMMANDS](cur(), args, io);
+      const r = cmd === 'certbot' ? certbot(base, args, { ...io, hook: (s, source) => { const x = runText(s, source, profile, { parent: ctx }); return { state: x.state, status: x.status }; } })
+        : NET_COMMANDS[cmd as keyof typeof NET_COMMANDS](base, args, io);
       code = r.status;
-      return done(r.state);
+      return done(features.has('kube-net') ? afterCluster(base0, r.state) : r.state);
     }
     case 'docker': {
       // E20 (docker.ts): the daemon's images and containers; the socket decides who may use it (root or the docker group).
       // E21: the images profile adds docker build and docker history.
       // E22: the storage-net profile adds volumes, bind mounts, tmpfs and networks.
       // E23: the compose profile adds docker compose, health checks, multi-stage builds and registries.
-      const r = docker(cur(), args, { out: write, err: fail, user: state.user, tty: ctx.tty, stdin: ctx.stdin, ...features.has('images') ? { images: true } : {}, ...features.has('storage-net') ? { storageNet: true } : {}, ...features.has('compose') ? { compose: true } : {} });
+      // E24: the runtime profile adds limits, restart policies, signals, stats, top, kill, events and the runtime fields of inspect.
+      // E29: on an artifacts machine, effects of runs whose time has come (images a runner pushed) first.
+      const r = docker(features.has('artifacts') ? settleArt(cur()) : cur(), args, { out: write, err: fail, user: state.user, tty: ctx.tty, stdin: ctx.stdin, ...features.has('images') ? { images: true } : {}, ...features.has('storage-net') ? { storageNet: true } : {}, ...features.has('compose') ? { compose: true } : {},
+        ...features.has('runtime') ? { runtime: true } : {} });
       code = r.status;
       return done(r.state);
+    }
+    case 'git': {
+      // E25 (git-cli.ts): repositories in the machine's folders, Git's objects and the simulated forge in state.git.
+      // E28: the actions profile catches up on schedule events first, then starts the runs the command's pushes trigger.
+      const before = features.has('actions') ? actionsTick(cur()) : cur();
+      const r = git(before, args, { out: print, err: fail, user: state.user, tty: ctx.tty });
+      code = r.status;
+      return done(features.has('actions') ? actionsAfter(before, r.state) : r.state);
+    }
+    case 'gh': {
+      // E26 (gh.ts): pull requests, reviews, protection and settings of the forge repositories in state.git.
+      // E27: the workflows profile adds gh workflow list and view.
+      // E28: the actions profile adds gh run, gh workflow run|enable|disable and real check results; pushes and pull requests start runs.
+      const before = features.has('actions') ? actionsTick(cur()) : cur();
+      // E29: the artifacts profile adds gh run download, gh secret, gh variable and gh cache (and standard input for gh secret set); on a runner gh uses GH_TOKEN.
+      const r = gh(before, args, { out: print, err: fail, user: state.user, tty: ctx.tty, ...features.has('workflows') ? { workflows: true } : {}, ...features.has('actions') ? { actions: true } : {},
+        ...features.has('artifacts') ? { artifacts: true } : {}, ...features.has('environments') ? { environments: true } : {}, ...features.has('artifacts') || cur().git?.token ? { stdin: ctx.stdin, env: ctx.env ?? {} } : {} });
+      code = r.status;
+      const after = features.has('actions') ? actionsAfter(before, r.state) : r.state;
+      return done(r.advance ? advanceClock(after, r.advance) : after);
+    }
+    case 'kubectl': {
+      // E32 (kubectl.ts): the cluster in state.kube, settled to the clock first; kubectl wait moves the clock like sleep.
+      const r = kubectl(cur(), args, { out: print, raw: write, err: fail, stdin: ctx.stdin, read: name => { const x = readPath(cur(), name); return 'error' in x ? { error: x.error } : { text: x.text }; } });
+      code = r.status;
+      return done(r.advance ? advanceClock(r.state, r.advance) : r.state);
+    }
+    case 'helm': {
+      // E39 (helm.ts): charts on the workstation and in the repository, releases as Secrets of the cluster in state.kube.
+      const r = helm(cur(), args, { out: print, err: fail });
+      code = r.status;
+      return done(r.state);
+    }
+    case 'base64': {
+      // E36 (base64.ts): GNU coreutils' base64 (encode wrapped at 76, -w, -d, -i), for Secrets' data.
+      code = base64Command(args, { out: write, err: fail, read: name => name === '-' ? ctx.stdin === null ? { error: 'NOINPUT' } : { text: ctx.stdin, regular: false } : readPath(cur(), name) });
+      return done();
     }
     case 'tar': {
       // E22 (tar.ts): GNU tar's create, list and extract with gzip, as the session's user.
@@ -1697,7 +1839,8 @@ function exec(state: FsState, words: readonly string[], ctx: Ctx): Exec {
         else { fail(`bash: ${cmd}: 模擬環境不執行程式檔（指令稿的直譯在之後的引擎階段）`); code = 126; }
         return done();
       }
-      fail(`bash: ${cmd}: command not found（模擬環境支援：${profile.commands.join('、')}）`);
+      // E28: a runner's log says only what bash says.
+      fail(profile.id === 'runner' ? `bash: ${cmd}: command not found` : `bash: ${cmd}: command not found（模擬環境支援：${profile.commands.join('、')}）`);
       code = 127;
       return done();
     }
@@ -1753,7 +1896,7 @@ export function runInput(state: FsState, input: string, profile: ShellProfile, s
   const features = new Set(profile.features ?? []);
   if (input.length > LIMITS.input) return { state, lines: [{ text: `輸入太長：一行最多 ${LIMITS.input} 個字元`, kind: 'err' }] };
   // E7: during an interactive ssh session the line runs on the remote machine (exit there ends the session).
-  if (state.session && features.has('remote')) return remoteRun(state, input, profile);
+  if (state.session && features.has('remote')) return remoteRun(features.has('deploy-hosts') ? settleArt(state) : state, input, profile);
   // E8: the scripting profile's prompt is the interpreter itself (variables, ; && ||, if, for, functions…).
   if (features.has('scripting')) return runInteractive(state, input, profile, stdin, tty);
   if (features.has('pipes')) return runLine(state, input, profile, features, stdin, tty);
@@ -1802,6 +1945,9 @@ function runLine(state: FsState, input: string, profile: ShellProfile, features:
 /** E4: a line ending in &: only sleep runs in the background (it is the one program that would keep running); bash prints [job] pid. */
 export function background(state: FsState, stages: readonly Stage[], features: ReadonlySet<ShellFeature>): { state: FsState; status: number; lines: Line[] } {
   const err = (...texts: string[]) => ({ state, status: 1, lines: texts.map(text => ({ text, kind: 'err' as const })) });
+  // E35: kubectl port-forward … & is a job holding the local listener (kubectl-forward.ts).
+  if (features.has('kube-net') && stages.length === 1 && !stages[0].redirects.length && stages[0].argv[0]?.text === 'kubectl' && stages[0].argv[1]?.text === 'port-forward')
+    return portForwardJob(state, expand(state, stages[0].argv, features, j => j === 0).slice(2));
   const only = stages.length === 1 && !stages[0].redirects.length && stages[0].argv[0]?.text === 'sleep';
   if (!only) return err('bash: 模擬環境的背景執行（&）只支援 sleep，例如 sleep 300 &');
   const argv = expand(state, stages[0].argv, features, j => j === 0), problem = proc.sleepProblem(argv.slice(1));

@@ -6,11 +6,11 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 228 |
-| 規劃中課程 | 292 |
+| 已發布課程 | 262 |
+| 規劃中課程 | 258 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 43.8% |
-| 最近一批（第 43 批）完成 | 3 堂（FE01、FE02、FE03） |
+| 整體覆蓋率 | 50.4% |
+| 最近一批（第 57 批）完成 | 3 堂（FE01、FE02、FE03） |
 | 可完整學完的學習路線 | 2 條（APCS／資訊科學基礎、網路與系統）／12 條 |
 
 ## 批次
@@ -58,8 +58,22 @@
 | 39 | 2026-11-23 | DKR05、DKR06 | `TBD` | #85 | `7d63b60` | TBD |
 | 40 | 2026-11-23 | MOB09、MOB10、MOB11、MOB12、MOB13 | `TBD` | #86 | `d64e91a` | 驗證器、發布閘門、TypeScript、ESLint、Vitest 138 檔 4056 passed／9 skipped（併入 main 7d63b60 之後；含 Chromium：44 堂網頁課的每個範例、參考解答、起始內容與常見錯誤，各在一般與傳統捲軸的瀏覽器跑一遍；模擬的 Service Worker：第一次造訪、回訪與等待中的新版本、離線、瀏覽器會強制的規則；預覽面板的 DOM 測試）、Production build、E2E 桌機＋手機旗標關 532 passed／3 failed／297 skipped（兩個失敗為 main 既有回歸 #36，另一個是負載敏感的 D.3-5b，單獨重跑通過；課程頁上每個練習各做一遍；MOB09 的 Service Worker 面板在真實課程頁上操作）、測驗 40 題逐題複核、洩漏掃描 |
 | 41 | 2026-11-23 | DKR07、DKR08 | `TBD` | #87 | `7df8a9f` | TBD |
-| 42 | 2026-11-23 | DKR09、DKR10、DKR11 | `TBD` | — | 未合併 | TBD |
-| 43 | 2026-11-23 | FE01、FE02、FE03 | `TBD` | — | 未合併 | __TESTS__ |
+| 42 | 2026-11-23 | DKR09、DKR10、DKR11 | `TBD` | #88 | `bad5bab` | TBD |
+| 43 | 2026-11-23 | DKR12、DKR13、DKR14 | `TBD` | #89 | `0e67748` | TBD |
+| 44 | 2026-11-23 | DKR15 | `TBD` | #90 | `c57ad6f` | TBD |
+| 45 | 2026-11-23 | CICD01 | `TBD` | #91 | `833e5cf` | TBD |
+| 46 | 2026-11-23 | CICD02 | `TBD` | #92 | `0b1267e` | TBD |
+| 47 | 2026-11-24 | CICD03、CICD04、CICD05 | `TBD` | #93 | `c8d9b2a` | TBD |
+| 48 | 2026-11-24 | CICD06、CICD07、CICD08 | `TBD` | #94 | `622ce41` | TBD |
+| 49 | 2026-11-24 | CICD09、CICD10、CICD11 | `TBD` | #95 | `160e5e8` | TBD |
+| 50 | 2026-11-24 | CICD12、CICD13、CICD14 | `TBD` | #96 | `eff4366` | TBD |
+| 51 | 2026-11-24 | CICD15 | `TBD` | #97 | `5550c3e` | TBD |
+| 52 | 2026-11-24 | KUB01、KUB02、KUB03、KUB04 | `TBD` | #98 | `c4a42e4` | TBD |
+| 53 | 2026-11-24 | KUB05、KUB06、KUB07 | `TBD` | #100 | `94ac2bf` | TBD |
+| 54 | 2026-11-24 | KUB08、KUB09、KUB10 | `TBD` | #101 | `d453dcf` | TBD |
+| 55 | 2026-11-24 | KUB11、KUB12、KUB13、KUB14 | `TBD` | #102 | `06b4225` | TBD |
+| 56 | 2026-11-24 | KUB15 | `TBD` | — | 未合併 | TBD |
+| 57 | 2026-11-23 | FE01、FE02、FE03 | `TBD` | — | 未合併 | __TESTS__ |
 
 ## 各區域與島嶼
 
@@ -89,11 +103,11 @@
 | 網頁與應用開發群島 | 響應式設計島 | RWD | 12 | 0 | 100.0% |
 | 網頁與應用開發群島 | 行動應用島 | MOB | 13 | 0 | 100.0% |
 | 系統與雲端工程群島 | Linux 系統島 | LNX | 15 | 0 | 100.0% |
-| 系統與雲端工程群島 | Docker 容器島 | DKR | 11 | 4 | 73.3% |
+| 系統與雲端工程群島 | Docker 容器島 | DKR | 15 | 0 | 100.0% |
 | 系統與雲端工程群島 | 網路與伺服器島 | SRV | 14 | 0 | 100.0% |
 | 系統與雲端工程群島 | 雲端基礎設施島 | CLD | 0 | 15 | 0.0% |
-| 系統與雲端工程群島 | DevOps 與 CI/CD 島 | CICD | 0 | 15 | 0.0% |
-| 系統與雲端工程群島 | Kubernetes 與可靠性工程島 | KUB | 0 | 15 | 0.0% |
+| 系統與雲端工程群島 | DevOps 與 CI/CD 島 | CICD | 15 | 0 | 100.0% |
+| 系統與雲端工程群島 | Kubernetes 與可靠性工程島 | KUB | 15 | 0 | 100.0% |
 
 ## 各課程
 
@@ -436,13 +450,13 @@
 | DKR06 | Image 分層與建置快取 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
 | DKR07 | Volume 與資料保存 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
 | DKR08 | 容器網路 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
-| DKR09 | Docker Compose 多容器應用 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已完成（待合併） |
-| DKR10 | 多階段建置 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已完成（待合併） |
-| DKR11 | Container Registry 與版本標籤 | 完成 | 100% | 活動 network-sequence | 通過 | `TBD` | 已完成（待合併） |
-| DKR12 | 容器安全 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| DKR13 | 容器除錯 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| DKR14 | 健康檢查、資源限制與優雅關閉 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| DKR15 | Docker 容器島綜合專題：容器化並準備上線 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| DKR09 | Docker Compose 多容器應用 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| DKR10 | 多階段建置 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| DKR11 | Container Registry 與版本標籤 | 完成 | 100% | 活動 network-sequence | 通過 | `TBD` | 已發布 |
+| DKR12 | 容器安全 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| DKR13 | 容器除錯 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| DKR14 | 健康檢查、資源限制與優雅關閉 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| DKR15 | Docker 容器島綜合專題：容器化並準備上線 | 完成 | 100% | 活動 challenge-stages | 通過 | `TBD` | 已發布 |
 
 ### 系統與雲端工程群島 · 網路與伺服器島（SRV）
 
@@ -462,3 +476,43 @@
 | SRV12 | 網路診斷工具 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
 | SRV13 | 伺服器故障排除方法 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
 | SRV14 | 網路與伺服器島綜合專題：架設 HTTPS 網站並追蹤請求 | 完成 | 100% | 活動 challenge-stages | 通過 | `TBD` | 已發布 |
+
+### 系統與雲端工程群島 · DevOps 與 CI/CD 島（CICD）
+
+| 課程 | 名稱 | 製作狀態 | 教材完成度 | 互動 | 測試（發布閘門） | Commit | 發布狀態 |
+|---|---|---|---|---|---|---|---|
+| CICD01 | DevOps 概念與文化 | 完成 | 100% | 活動 deployment-simulator | 通過 | `TBD` | 已發布 |
+| CICD02 | 團隊 Git 工作流程 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| CICD03 | 持續整合 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| CICD04 | GitHub Actions 入門 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| CICD05 | 管線中的自動化測試 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| CICD06 | 建置管線與產出物 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| CICD07 | 環境變數與設定管理 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| CICD08 | 機密管理 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| CICD09 | 部署管線 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| CICD10 | 部署策略：滾動、藍綠與金絲雀 | 完成 | 100% | 活動 deployment-simulator | 通過 | `TBD` | 已發布 |
+| CICD11 | 監控與告警 | 完成 | 100% | 活動 monitoring-dashboard | 通過 | `TBD` | 已發布 |
+| CICD12 | 集中式日誌 | 完成 | 100% | 活動 monitoring-dashboard | 通過 | `TBD` | 已發布 |
+| CICD13 | 回滾與發布安全 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| CICD14 | 事故應變與事後檢討 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| CICD15 | DevOps 與 CI/CD 島綜合專題：從 commit 到上線 | 完成 | 100% | 活動 challenge-stages | 通過 | `TBD` | 已發布 |
+
+### 系統與雲端工程群島 · Kubernetes 與可靠性工程島（KUB）
+
+| 課程 | 名稱 | 製作狀態 | 教材完成度 | 互動 | 測試（發布閘門） | Commit | 發布狀態 |
+|---|---|---|---|---|---|---|---|
+| KUB01 | 容器編排概念 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| KUB02 | Kubernetes 架構 | 完成 | 100% | 活動 network-sequence | 通過 | `TBD` | 已發布 |
+| KUB03 | Pod | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| KUB04 | Deployment 與 ReplicaSet | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| KUB05 | Service 與服務發現 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| KUB06 | ConfigMap 與 Secret | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| KUB07 | Ingress 與 Gateway API | 完成 | 100% | 活動 network-sequence | 通過 | `TBD` | 已發布 |
+| KUB08 | Persistent Volume 與有狀態應用 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| KUB09 | Helm 套件管理 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| KUB10 | 自動擴展 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| KUB11 | 滾動更新與回滾 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| KUB12 | 叢集監控 | 完成 | 100% | 活動 monitoring-dashboard | 通過 | `TBD` | 已發布 |
+| KUB13 | 可觀測性：指標、日誌與追蹤 | 完成 | 100% | 活動 monitoring-dashboard | 通過 | `TBD` | 已發布 |
+| KUB14 | SLI、SLO 與 SLA | 完成 | 100% | 活動 monitoring-dashboard | 通過 | `TBD` | 已發布 |
+| KUB15 | Kubernetes 與可靠性工程島綜合專題：SRE 實務演練 | 完成 | 100% | 活動 challenge-stages | 通過 | `TBD` | 已完成（待合併） |
