@@ -82,6 +82,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FE-5（2026-12-04，`fe/5-batch-1`）
+
+- 引擎階段 W14b：`tests/webcode-runner.test.ts` 在 Chromium 新增 5 項（各跑三次：async 的 Client Component、普通 `<a>` 與 `Link`、每次呼叫不同的回答、模組頁面的 `for await`、`request` 的串流狀態），`tests/webcode-next.test.ts` 新增 4 項；守門測試改為 FE14 一定有串流、FE15 一定有 `tests` 檢查與 Next app 頁面，`responses` 裡的串流也算串流。
+- FE14、FE15 的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過（`tests/curriculum-webcode.test.ts`）；FE10 依 W14b 修改的練習，以探針確認 `Link` 通過、普通的 `<a>` 不通過。
+- E2E 找到的錯誤：FE15 第五關的參考解答在建置版的「檢查」裡失敗（`user.type` 只打進兩個字）。同一頁有兩個框架同時執行會打字的測試（檢查的框架，與按下「檢查」才拿到編譯器的範例預覽），互相搶走鍵盤焦點。修正為課程頁上執行測試的框架輪流（`takeTestTurn`），預覽的測試跑完時把焦點還給學習者最後使用的控制項；`e2e/webcode-lessons.spec.ts` 新增「測試頁面（FE15 第五關）」，以修正前的元件重新建置時它與 FE15 的練習迴圈都失敗，修正後都通過。寫手的 Chromium 檢查沒有其他框架，所以抓不到這一類錯誤：測試頁面的課要以建置版的 E2E 驗收。
+- 網頁與應用開發群島全部開放：區域狀態變成 `complete`，群島總覽與課綱目錄的區域標籤改為「已開放」（E2E 斷言）；前端工程路線 62／62。
+
+FE-5 的結果（隔離副本，旗標關，基於 main `07122ad`）：TypeScript 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **176 檔、5357 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **577 passed／2 failed／301 skipped**（只剩 #36 的 D.3-5c、D.3-6d）；`/` 與 `/curriculum` 載入的 chunk 不含這次的程式；洩漏掃描（工作目錄與 `origin/main..fe/5-batch-1`）乾淨。FE-4 合併後在 Production 跑 FE01–FE13 的 E2E：40 passed。
+
 ### FE-4（2026-12-04，`fe/4-batch-1`）
 
 - 引擎階段 W14（Next.js App Router 的明說模型與串流回應）：`tests/webcode-next.test.ts`（21）測模型的純函式部分（由檔案樹產生路由、網址比對、use client、模組圖與送出的模組、建置錯誤、驗證）；`tests/webcode-runner.test.ts` 在 Chromium 跑 14 個模型案例（巢狀 layout 在 Link 導覽時保留狀態、Promise 的 params、notFound、generateStaticParams 與 dynamicParams、async Server Component、Server Component 用 hook 與傳函式的錯誤、loading 與 Suspense 的串流、建置報告、use client 推到葉子後送出的模組變少）與 5 個串流案例（逐段渲染、跨段的中文字解碼、AbortController 停止、中斷後重試），每個 React／Next 案例在測試裡跑三次；user-event 非同步（少了 await 會失敗）。

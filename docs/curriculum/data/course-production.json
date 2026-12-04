@@ -850,7 +850,7 @@
         "FE15"
       ],
       "commit": "TBD",
-      "tests": "__TESTS__",
+      "tests": "驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 176 檔 5357 passed／9 skipped（含 W14b：async Client Component、站內普通 <a> 的整頁載入、每次呼叫不同的回答、for await、串流狀態檢查；FE14、FE15 的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關 577 passed／2 failed／301 skipped（只剩 main 既有回歸 #36 的 D.3-5c、D.3-6d）；第一次 E2E 找到 FE15 第五關的參考解答在建置版失敗（兩個框架同時執行會打字的測試、互相搶走焦點），修正為課程頁上執行測試的框架輪流並還回焦點，新增的 E2E 在修正前失敗、修正後通過；洩漏掃描（工作目錄與 origin/main..fe/5-batch-1）乾淨",
       "notes": "FE-5：串流 UI 與 AI 介面（getReader 與 { stream: true } 的 TextDecoder 逐段讀取、函式更新逐步渲染、aria-busy 與 role=\"status\"、AbortController 停止、中斷後保留文字並在同一個網址重試、AI 回答的標示／來源與回報）、前端開發島綜合專題：Next.js 應用（五關：靜態參數與 Link 的書目與書頁、use client 推到按鈕並以 Context 共用購物車、判別聯集的書評型別、可存取的表單與確認對話框、替 reducer 與表單寫測試，再依建置報告選渲染策略並驗收）。引擎階段 W14b：async Client Component 的模型錯誤、Next 頁面裡站內普通 <a> 的整頁載入、每次呼叫不同的回答 responses、模組頁面的 for await、request 檢查的串流狀態；FE10 的練習改用版面裡的欄位分辨 Link 與 <a>。前端開發島 15 堂全部完成，網頁與應用開發群島 55 堂全部開放；mapState 仍是 planned。"
     }
   ]
