@@ -289,7 +289,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   // GEN-1: path E (AI 研究) leads through GEN01 and GEN02, so both count as open (60 → 62).
   await expect(paths.filter({ hasText: 'AI 研究' })).toContainText('路線共 142 堂 · 已開放 62 堂 · 其餘 80 堂規劃中');
   await page.goto('/regions/web');
-  await expect(page.locator('section[aria-labelledby="region-paths"] li')).toHaveText([/前端工程.*路線共 62 堂 · 已開放 50 堂 · 其餘 12 堂規劃中/]);
+  await expect(page.locator('section[aria-labelledby="region-paths"] li')).toHaveText([/前端工程.*路線共 62 堂 · 已開放 54 堂 · 其餘 8 堂規劃中/]); // FE-2: + FE04–FE07
   await page.goto('/regions/ai');
   await expect(page.getByRole('navigation', { name: '麵包屑' })).toHaveText(/探索群島.*五大群島.*AI 人工智慧群島/);
   const sidebar = page.locator('#site-sidebar');
@@ -340,7 +340,7 @@ test('系統與雲端工程群島：首頁「更多學習群島」已開放 74�
   // Paths K, L and M lead mostly through the region; CICD01 is on all three (K 48 → 49, L 36 → 37, M 29 → 30 open; CICD-2: CICD02 too, K 50, L 38, M 31; CICD-3: CICD03–CICD04, K 52, L 40, M 33; CICD-4: CICD06–CICD07, K 54, L 42, M 35; CICD-5: CICD09 on all three, CICD11 on L, CICD10 on M: K 55, L 44, M 37; CICD-6: CICD12 on L, L 45; KUB-1: KUB01–KUB04 on L and M, not K: K 55, L 49, M 41; KUB-2: KUB05 on L only: L 50; KUB-3: KUB08–KUB10 are on none of them; KUB-4: KUB11 on M, KUB12 and KUB13 on L, KUB14 on none: L 52, M 42; KUB-5: KUB15 is on none of them).
   const paths = main.locator('section[aria-labelledby="region-paths"] li');
   await expect(paths).toHaveCount(3);
-  await expect(paths.filter({ hasText: '全端部署' })).toContainText('路線共 62 堂 · 已開放 56 堂 · 其餘 6 堂規劃中'); // FE-1: + FE01
+  await expect(paths.filter({ hasText: '全端部署' })).toContainText('路線共 62 堂 · 已開放 58 堂 · 其餘 4 堂規劃中'); // FE-1: + FE01; FE-2: + FE05, FE06
   await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText('路線共 60 堂 · 已開放 52 堂 · 其餘 8 堂規劃中');
   await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText('路線共 48 堂 · 已開放 42 堂 · 其餘 6 堂規劃中');
   // The sidebar: the region says 74／89 堂 and Docker 容器島 15 堂; all fifteen lessons are links under 入門, 中級 and 進階, no disabled row.

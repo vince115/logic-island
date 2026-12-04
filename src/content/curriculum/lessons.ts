@@ -600,6 +600,11 @@ const frontend: Outline[] = [
   frontendFromBlueprint('FE01', '用島嶼書店的購物車比較命令式 DOM 更新與宣告式的 render(state)，看出狀態與畫面不同步的 bug 為什麼消失，認識整塊重畫會弄丟焦點與未存入狀態的輸入，把畫面拆成以參數接收資料、以回呼函式回報事件並用 textContent 防止注入的元件函式，再依規則表判斷一個頁面何時值得使用框架。', 45),
   frontendFromBlueprint('FE02', '用 string、number、陣列與物件型別替變數和函式寫型別註記，分辨何時交給型別推論，讀懂 TS2322、TS2345、TS2554、TS7006 等型別錯誤，在 strict 模式下以窄化處理 undefined 與 unknown，並認識型別在執行時已被拿掉。', 55),
   frontendFromBlueprint('FE03', '用 interface 與 type 描述島嶼書店的書（可選與唯讀成員、結構型別、多餘屬性檢查），以字面值聯集搭配 typeof、in、Array.isArray 窄化，用判別聯集表示請求的載入中、成功與失敗並以 never 做窮舉檢查，再寫出帶約束的泛型函式與 RequestState<T>。', 60),
+  // FE-2 (2026-12-04): ES modules and builds, then React components, props and state, events and controlled forms (engine W12).
+  frontendFromBlueprint('FE04', '把島嶼書店的購物車拆成 ES 模組，用具名、預設、改名與 import * as 匯入匯出並讀懂 TS2459、TS2613、TS2307，認識模組只執行一次，以 package.json、語意化版本的 ^ 與 ~ 及鎖定檔管理套件，再說明打包的相依圖、搖樹、壓縮、內容雜湊與正式建置的步驟。', 55),
+  frontendFromBlueprint('FE05', '用 createRoot 掛上元件，依 JSX 規則（單一根元素、className、文字跳脫）描述畫面並讀懂 TS2322、TS2657、TS17008，以有型別的 props 組合元件，用 id 而非索引當 key 避開重排 bug，並以 &&、三元運算子與提早 return 做條件渲染、避開 0 && 的陷阱。', 55),
+  frontendFromBlueprint('FE06', '用 interface 替 React 元件的 props 寫型別並以解構給預設值，讀懂少了或型別不符的 prop 錯誤，以 useState 保存會變動的資料並理解 state 的快照、函式更新與不可變更新，再依單向資料流把兄弟元件共用的購物車狀態提升到共同父元件、以回呼函式回報事件。', 60),
+  frontendFromBlueprint('FE07', '把函式交給 onClick、onChange、onSubmit 並標上事件型別，用受控元件管理文字、數字、下拉選單、核取方塊與多行文字欄位，送出前驗證並以 aria-invalid、aria-describedby 與焦點標出錯誤，再完成停用按鈕、不重複送出並顯示伺服器錯誤的送出流程。', 60),
 ];
 /** Batches 1–5: the programming-languages island's written lessons, PL20 its capstone. */
 const programmingLanguages: Outline[] = [

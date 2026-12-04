@@ -117,12 +117,15 @@ describe('pages with modules, TSX and React (FE-2: W12)', () => {
       'WEB02: exercise react-counter: a module is either fixed or edited, not both (main.tsx)',
     ]));
   });
-  it('leaves every existing lesson as it was: no page has modules, and the TypeScript lessons keep their script.ts', () => {
+  it('leaves every lesson written before W12 as it was: no page of theirs has modules, and the TypeScript lessons keep their script.ts', () => {
+    // FE-2: the frontend island's lessons from FE04 on are taught on module pages; every lesson before them has none.
+    const onModules = (id: string) => /^FE\d+$/.test(id) && Number(id.slice(2)) >= 4;
     for (const l of lessons) {
       const web = curriculum.contents[l.lessonId]?.webCode;
       if (!web) continue;
       const parts = [...web.examples.map(e => e.files), ...web.exercises.flatMap(x => [x.fixed ?? {}, x.starter, x.solution, ...x.mistakes.map(m => m.files), ...(x.variants ?? []).map(v => v.fixed ?? {})])];
-      expect(parts.filter(p => p.modules !== undefined), l.lessonId).toEqual([]);
+      if (onModules(l.lessonId)) expect(web.examples.every(e => e.files.modules !== undefined), l.lessonId).toBe(true);
+      else expect(parts.filter(p => p.modules !== undefined), l.lessonId).toEqual([]);
     }
     for (const id of ['FE02', 'FE03'] as const) expect(curriculum.contents[id]!.webCode!.examples.some(e => e.files.ts !== undefined), id).toBe(true);
   });

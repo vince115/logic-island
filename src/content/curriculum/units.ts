@@ -115,10 +115,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   'generative-ai': [
     { title: '生成模型與自回歸生成', summary: '判別式與生成式模型、學習資料分布再取樣、似然、自回歸、VAE、GAN、流模型與擴散模型的家族地圖；機率連鎖律、生成迴圈、greedy 與取樣、log 機率與下溢、teacher forcing 與 exposure bias、圖像與音訊的離散化', lessonIds: range('GEN', 1, 2) },
   ],
-  // FE-1 (2026-11-23): the frontend island's first units; FE-2 adds modules and React.
+  // FE-1 (2026-11-23): the frontend island's first units; FE-2 (2026-12-04) adds modules and the React units.
   frontend: [
     { title: '為什麼需要框架與元件', summary: '命令式 DOM 更新與宣告式的 render(state)、狀態與畫面同步、整塊重畫的代價；以參數接收資料、以回呼回報事件的元件函式、textContent 防止注入，以及何時值得使用框架', lessonIds: range('FE', 1, 1) },
     { title: 'TypeScript', summary: '型別註記與型別推論、讀懂編譯器的型別錯誤、strict 模式下的 undefined 與 unknown、型別在執行時被拿掉；interface 與 type、聯集與窄化、判別聯集與窮舉檢查、泛型與約束', lessonIds: range('FE', 2, 3) },
+    { title: '模組與建置工具', summary: 'ES 模組的匯出與匯入、模組只執行一次、套件管理與語意化版本、鎖定檔、打包的相依圖、搖樹、內容雜湊與正式建置的步驟', lessonIds: range('FE', 4, 4) },
+    { title: 'React 元件、狀態與表單', summary: '函式元件與 JSX、清單與 key、條件渲染；有型別的 props、useState 與不可變更新、單向資料流與狀態提升；事件處理、受控元件、送出前的驗證與送出流程', lessonIds: range('FE', 5, 7) },
   ],
   // MOB-1 (2026-11-23): the mobile apps island's first units; MOB-2 adds forms, screens, routes and installation; MOB-3 the last three.
   'mobile-apps': [

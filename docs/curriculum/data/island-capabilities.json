@@ -87,9 +87,9 @@
       "note": "WEB-1 published WEB01–WEB04, WEB-2 WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14–WEB15: the island is complete (15/15). WEB-0 built the capability (checks: count, text, attr, style, box, hit, value, label, headings, focus, console, submitted, navigated, doctype; loop guard); WEB-1 to WEB-5 add engine stages W1–W6 as lessons need them (WEB0_WEB_CODE_CAPABILITY.md)"
     },
     "frontend": {
-      "capability": "web-code with TypeScript pages: script.ts is checked by the TypeScript compiler (strict) and transpiled before it runs; types checks (clean, error, accepts, rejects) are answered by the compiler; React, modules, a test runner and Next.js come in later stages",
+      "capability": "web-code with TypeScript pages (W11: script.ts checked by the compiler and transpiled; types checks) and module pages (W12: ES modules with an entry in the HTML, TSX checked against React and DOM declarations, React running in the frame); a test runner and Next.js come in later stages",
       "status": "ready",
-      "note": "FE-1 published FE01–FE03 and added engine stage W11 (FE0_FRONTEND_CAPABILITY.md, FRONTEND_ISLAND.md, WEB0_WEB_CODE_CAPABILITY.md)"
+      "note": "FE-2 published FE04–FE07 and added engine stage W12 (ES modules, TSX and React in the frame); FE-1 published FE01–FE03 and added engine stage W11 (FE0_FRONTEND_CAPABILITY.md, FRONTEND_ISLAND.md, WEB0_WEB_CODE_CAPABILITY.md)"
     },
     "responsive-design": {
       "capability": "web-code with preview widths and the resize step (one answer checked at several viewport widths); the standalone labs stay as further practice",

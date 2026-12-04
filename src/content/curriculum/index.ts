@@ -228,6 +228,10 @@ import { RWD12 } from './content/RWD12';
 import { FE01 } from './content/FE01';
 import { FE02 } from './content/FE02';
 import { FE03 } from './content/FE03';
+import { FE04 } from './content/FE04';
+import { FE05 } from './content/FE05';
+import { FE06 } from './content/FE06';
+import { FE07 } from './content/FE07';
 import { MOB01 } from './content/MOB01';
 import { MOB02 } from './content/MOB02';
 import { MOB03 } from './content/MOB03';
@@ -289,7 +293,7 @@ export const curriculum: Curriculum = {
     KUB01, KUB02, KUB03, KUB04, KUB05, KUB06, KUB07, KUB08, KUB09, KUB10, KUB11, KUB12, KUB13, KUB14, KUB15,
     LLM01, LLM02, LLM03, GEN01, GEN02, WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,
     WEB08, WEB09, WEB10, WEB11, WEB12, WEB13, WEB14, WEB15,
-    FE01, FE02, FE03,
+    FE01, FE02, FE03, FE04, FE05, FE06, FE07,
     RWD01, RWD02, RWD03, RWD04, RWD05, RWD06, RWD07, RWD08,
     RWD09, RWD10, RWD11, RWD12,
     MOB01, MOB02, MOB03, MOB04, MOB05, MOB06, MOB07, MOB08,
