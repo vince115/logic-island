@@ -145,8 +145,9 @@ describe('activity registry (F.0)', () => {
     // LLM-1: the llm-explorer activities (token-explorer, sampling-explorer, embedding-space) by LLM01–LLM03.
     // CICD-1: deployment-simulator by CICD01; CICD-5: monitoring-dashboard by CICD11 (both devops-explorer).
     // CICD-1: the devops-explorer's deployment-simulator by CICD01 (its deployment histories, D1).
+    // SA-1: the case-analysis capability's two activities, case-analysis by SA01–SA03 and requirements-board by SA04–SA05.
     const standalone = new Set(['color-contrast', 'flexbox-playground', 'grid-playground', 'responsive-sim', 'mobile-nav-sim', 'terminal-sim']);
-    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'color-contrast', 'deployment-simulator', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'grid-playground', 'mobile-nav-sim', 'monitoring-dashboard', 'network-sequence', 'normalization-steps', 'packet-journey', 'protocol-sequence', 'query-plan', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
+    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'case-analysis', 'color-contrast', 'deployment-simulator', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'grid-playground', 'mobile-nav-sim', 'monitoring-dashboard', 'network-sequence', 'normalization-steps', 'packet-journey', 'protocol-sequence', 'query-plan', 'requirements-board', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
     expect(getActivity('color-contrast')).toMatchObject({ lab: 'color-contrast', version: '1.0.0', subjects: ['labs', 'ui-design'] });
     // RWD-1: RWD03 and RWD04, the lessons the blueprint outlined with the Flexbox Playground, are written as web-code
     // lessons (dom-explorer). The lab's activity stays in the registry, still offered on the responsive design island.
@@ -167,6 +168,11 @@ describe('activity registry (F.0)', () => {
     expect(getActivity('sampling-explorer')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['large-language-models', 'generative-ai'] });
     expect(getActivity('embedding-space')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['large-language-models', 'generative-ai'] });
     expect(used.has('sql-playground')).toBe(true);
+    // SA-1: implemented once SA01 and SA04 are complete, with the text equivalent written for them (no longer the requirement).
+    expect([used.has('case-analysis'), used.has('requirements-board')]).toEqual([true, true]);
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis'] });
+    expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'ux-research'] });
+    for (const id of ['case-analysis', 'requirements-board']) expect(getActivity(id)!.accessibility.textAlternative, id).toMatch(/role="status"/);
     expect(of('activity').every(a => a.subjects.length > 0)).toBe(true);
     // The existing visualization statuses are untouched.
     expect(Object.values(visualizations).filter(v => v.status === 'implemented')).toHaveLength(20);

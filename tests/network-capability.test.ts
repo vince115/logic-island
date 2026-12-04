@@ -106,9 +106,10 @@ describe('the networks island: prepared in CN-0, written in batches from CN-1', 
     expect(catalogLessons.filter(l => l.lessonStatus === 'complete')).toHaveLength(lessons.length);
   });
   it('rejects a lesson of an island that is not a curriculum island yet', () => {
-    const outside = { ...meta, lessonId: 'CN99', islandId: 'systems-analysis' } as unknown as LessonMeta;
+    // SA-1 moved systems-analysis, the last prepared island, to ISLAND_IDS; information-systems is not a curriculum island.
+    const outside = { ...meta, lessonId: 'CN99', islandId: 'information-systems' } as unknown as LessonMeta;
     const early = validateCurriculum({ ...curriculum, lessons: [...lessons, outside] }).join('\n');
-    expect(early).toMatch(/systems-analysis is prepared for authoring, not a curriculum island yet/);
+    expect(early).toMatch(/information-systems is prepared for authoring, not a curriculum island yet/);
   });
 });
 

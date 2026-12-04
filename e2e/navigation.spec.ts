@@ -285,7 +285,8 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   const paths = main.locator('section[aria-labelledby="region-paths"] li');
   await expect(paths).toHaveCount(3);
   // A path's length is lessons to take, never lessons written: the open and planned counts are spelled out (R7).
-  await expect(paths.filter({ hasText: 'AI 架構' })).toContainText('路線共 66 堂 · 已開放 23 堂 · 其餘 43 堂規劃中');
+  // SA-1: path J leads through SA01, SA04 and SA05 too (23 → 26 open).
+  await expect(paths.filter({ hasText: 'AI 架構' })).toContainText('路線共 66 堂 · 已開放 26 堂 · 其餘 40 堂規劃中');
   // GEN-1: path E (AI 研究) leads through GEN01 and GEN02, so both count as open (60 → 62).
   await expect(paths.filter({ hasText: 'AI 研究' })).toContainText('路線共 142 堂 · 已開放 62 堂 · 其餘 80 堂規劃中');
   await page.goto('/regions/web');
@@ -344,7 +345,7 @@ test('系統與雲端工程群島：首頁「更多學習群島」已開放 74�
   const paths = main.locator('section[aria-labelledby="region-paths"] li');
   await expect(paths).toHaveCount(3);
   await expect(paths.filter({ hasText: '全端部署' })).toContainText('路線共 62 堂 · 已開放 59 堂 · 其餘 3 堂規劃中'); // FE-1: + FE01; FE-2: + FE05, FE06; FE-4: + FE10
-  await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText('路線共 60 堂 · 已開放 52 堂 · 其餘 8 堂規劃中');
+  await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText('路線共 60 堂 · 已開放 53 堂 · 其餘 7 堂規劃中'); // SA-1: + SA01
   await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText('路線共 48 堂 · 已開放 42 堂 · 其餘 6 堂規劃中');
   // The sidebar: the region says 74／89 堂 and Docker 容器島 15 堂; all fifteen lessons are links under 入門, 中級 and 進階, no disabled row.
   const sidebar = page.locator('#site-sidebar');

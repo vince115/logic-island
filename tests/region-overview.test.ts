@@ -32,8 +32,9 @@ describe('region overview', () => {
     }
     const cs = regionOverview('cs');
     // 80 lessons, then PL01–PL20 (course production batches 1–5) and CN01–CN20 (CN-1 to CN-5): PL and CN link to their syllabus like the other open islands.
-    expect(cs).toMatchObject({ status: 'available', islandCount: 8, lessonCount: 160, published: 120 });
-    expect(cs.ungrouped.filter(i => i.href).map(i => i.code)).toEqual(['F', 'DS', 'AL', 'PL', 'DB', 'CN']);
+    // SA-1: + SA01–SA05 (120 → 125), and SA links to its syllabus too.
+    expect(cs).toMatchObject({ status: 'available', islandCount: 8, lessonCount: 160, published: 125 });
+    expect(cs.ungrouped.filter(i => i.href).map(i => i.code)).toEqual(['F', 'DS', 'AL', 'PL', 'DB', 'CN', 'SA']);
   });
 
   it('counts agree with the catalog for every region (520 lessons, 80 open; P6 adds sys)', () => {
@@ -48,7 +49,8 @@ describe('region overview', () => {
     const j = regionOverview('ai').paths.find(p => p.id === 'J-ai-architecture')!;
     // Its open lessons are its CS prerequisites (CN-1 to CN-4 opened CN01, CN05, CN09, CN12, CN13, CN14, CN18) and, since
     // AIF-1, AIF01 and AIF03, and since LLM-1, LLM01–LLM03; most of its AI lessons are still planned, so it is not learnable.
-    expect(j).toMatchObject({ title: 'AI 架構', lessonCount: 66, publishedLessons: 23, learnable: false });
+    // SA-1: it leads through SA01, SA04 and SA05 too (23 → 26).
+    expect(j).toMatchObject({ title: 'AI 架構', lessonCount: 66, publishedLessons: 26, learnable: false });
     // Path E is the one that leads through GEN01 and GEN02: GEN-1 adds both to its open lessons (60 → 62 of 142).
     expect(regionOverview('ai').paths.find(p => p.id === 'E-ai-research')).toMatchObject({ lessonCount: 142, publishedLessons: 62, learnable: false });
     expect(getLearningPath('J-ai-architecture')!.lessons.filter(l => getCatalogLesson(l)?.lessonStatus === 'complete').every(l => ['cs', 'ai'].includes(islandOfLesson(l)?.regionId ?? ''))).toBe(true);

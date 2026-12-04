@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { curriculum, lessons } from '../src/content/curriculum';
 import { UNITS } from '../src/content/curriculum/units';
-import { CICD_SHAPES, KUB_SHAPES } from '../src/content/curriculum/lessons';
+import { CICD_SHAPES, KUB_SHAPES, SA_SHAPES } from '../src/content/curriculum/lessons';
 import { DATABASE_VISUALIZATIONS, branchTaken, hasCapability, validateContent, validateCurriculum, type Curriculum, type LessonMeta, type VisualizationConfig } from '../src/content/curriculum/schema';
 import { validateTerminalLessonsFirst } from './support/terminal-replays';
 
@@ -50,7 +50,9 @@ const MOB_DONE = lessons.filter(l => l.islandId === 'mobile-apps').length;
 const CICD_DONE = lessons.filter(l => l.islandId === 'devops-cicd').length;
 // KUB-1 (2026-11-24): the kubernetes-reliability island is written in batches on the terminal with a simulated cluster (kubectl), after the DevOps island.
 const KUB_DONE = lessons.filter(l => l.islandId === 'kubernetes-reliability').length;
-const COMPLETE = [...ids('F', 20), ...ids('D', 20), ...ids('A', ALGORITHMS_DONE), ...ids('PL', PL_DONE), ...ids('DB', DATABASES_DONE), ...ids('CN', NETWORKS_DONE), ...ids('AIF', AIF_DONE), ...ids('LLM', LLM_DONE), ...ids('GEN', GEN_DONE), ...ids('WEB', WEB_DONE), ...ids('FE', FE_DONE), ...ids('RWD', RWD_DONE), ...ids('MOB', MOB_DONE), ...ids('LNX', LNX_DONE), ...ids('DKR', DKR_DONE), ...ids('SRV', SRV_DONE), ...ids('CICD', CICD_DONE), ...ids('KUB', KUB_DONE)];
+// SA-1 (2026-12-04): the systems-analysis island is written in batches with the case-analysis capability, after networks.
+const SA_DONE = lessons.filter(l => l.islandId === 'systems-analysis').length;
+const COMPLETE = [...ids('F', 20), ...ids('D', 20), ...ids('A', ALGORITHMS_DONE), ...ids('PL', PL_DONE), ...ids('DB', DATABASES_DONE), ...ids('CN', NETWORKS_DONE), ...ids('SA', SA_DONE), ...ids('AIF', AIF_DONE), ...ids('LLM', LLM_DONE), ...ids('GEN', GEN_DONE), ...ids('WEB', WEB_DONE), ...ids('FE', FE_DONE), ...ids('RWD', RWD_DONE), ...ids('MOB', MOB_DONE), ...ids('LNX', LNX_DONE), ...ids('DKR', DKR_DONE), ...ids('SRV', SRV_DONE), ...ids('CICD', CICD_DONE), ...ids('KUB', KUB_DONE)];
 // F.1b: lessons are told apart by the capabilities they declare, never by a missing field.
 const programLessons = lessons.filter(l => hasCapability(l, 'program-code'));
 type TraceConfig = Extract<VisualizationConfig, { steps: unknown }>;
@@ -73,6 +75,8 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'databases').map(l => l.lessonId)).toEqual(ids('DB', DATABASES_DONE));
     expect(NETWORKS_DONE).toBeGreaterThanOrEqual(5);
     expect(lessons.filter(l => l.islandId === 'networks').map(l => l.lessonId)).toEqual(ids('CN', NETWORKS_DONE));
+    expect(SA_DONE).toBeGreaterThanOrEqual(5); // SA-1: SA01–SA05
+    expect(lessons.filter(l => l.islandId === 'systems-analysis').map(l => l.lessonId)).toEqual(ids('SA', SA_DONE));
     expect(AIF_DONE).toBeGreaterThanOrEqual(5);
     expect(lessons.filter(l => l.islandId === 'ai-foundations').map(l => l.lessonId)).toEqual(ids('AIF', AIF_DONE));
     expect(LNX_DONE).toBeGreaterThanOrEqual(4);
@@ -97,7 +101,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
     expect(KUB_DONE).toBe(15); // KUB-5: the capstone KUB15, the island complete
     expect(lessons.filter(l => l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(ids('KUB', KUB_DONE));
-    expect(lessons).toHaveLength(60 + PL_DONE + DATABASES_DONE + NETWORKS_DONE + AIF_DONE + LNX_DONE + DKR_DONE + SRV_DONE + CICD_DONE + KUB_DONE + LLM_DONE + GEN_DONE + WEB_DONE + FE_DONE + RWD_DONE + MOB_DONE);
+    expect(lessons).toHaveLength(60 + PL_DONE + DATABASES_DONE + NETWORKS_DONE + SA_DONE + AIF_DONE + LNX_DONE + DKR_DONE + SRV_DONE + CICD_DONE + KUB_DONE + LLM_DONE + GEN_DONE + WEB_DONE + FE_DONE + RWD_DONE + MOB_DONE);
     expect(new Set(lessons.map(l => l.lessonId)).size).toBe(lessons.length);
     expect(new Set(lessons.map(l => l.slug)).size).toBe(lessons.length);
   });
@@ -117,7 +121,7 @@ describe('curriculum (E.1)', () => {
 
   it('capabilities (F.1b): F, D and A are program-code; database lessons declare what they use; the blueprint\'s activity fits', () => {
     const blueprint = new Map(planning.plannedLessons.map(l => [l.lessonId, l.activity]));
-    expect(programLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId !== 'databases' && l.islandId !== 'ai-foundations' && l.islandId !== 'linux-systems' && l.islandId !== 'network-servers' && l.islandId !== 'docker-containers' && l.islandId !== 'large-language-models' && l.islandId !== 'generative-ai' && l.islandId !== 'web-foundations' && l.islandId !== 'responsive-design' && l.islandId !== 'mobile-apps' && l.islandId !== 'frontend' && l.islandId !== 'devops-cicd' && l.islandId !== 'kubernetes-reliability' && (l.islandId !== 'networks' || NETWORK_PROGRAMS.includes(l.lessonId))).map(l => l.lessonId));
+    expect(programLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId !== 'databases' && l.islandId !== 'ai-foundations' && l.islandId !== 'linux-systems' && l.islandId !== 'network-servers' && l.islandId !== 'docker-containers' && l.islandId !== 'large-language-models' && l.islandId !== 'generative-ai' && l.islandId !== 'web-foundations' && l.islandId !== 'responsive-design' && l.islandId !== 'mobile-apps' && l.islandId !== 'frontend' && l.islandId !== 'devops-cicd' && l.islandId !== 'kubernetes-reliability' && l.islandId !== 'systems-analysis' && (l.islandId !== 'networks' || NETWORK_PROGRAMS.includes(l.lessonId))).map(l => l.lessonId));
     // AIF-1: the AI foundations lessons are Python-only program lessons (python-code), never four-language ones.
     for (const l of lessons.filter(l => l.islandId === 'ai-foundations')) expect([l.capabilities, l.supportedLanguages, l.activity], l.lessonId).toEqual([['python-code'], ['Python'], undefined]);
     // WEB-1: the web lessons are pages in a sandboxed frame (web-code); the blueprint's unbuilt activities use them too (dom-explorer).
@@ -165,6 +169,14 @@ describe('curriculum (E.1)', () => {
       expect([l.capabilities, l.activity, !!curriculum.contents[l.lessonId]?.terminal, !!curriculum.contents[l.lessonId]?.network, !!curriculum.contents[l.lessonId]?.devops], l.lessonId)
         .toEqual([shape.capabilities, shape.activity, shape.capabilities.includes('terminal'), shape.capabilities.includes('network-protocol'), shape.capabilities.includes('devops-explorer')]);
     }
+    // SA-1: the systems-analysis lessons follow saFromBlueprint's per-lesson table (SA_SHAPES): case-analysis scenarios and
+    // exercises, with no program code; SA01–SA03 are the case-analysis activity, SA04 and SA05 requirements-board. No other
+    // island declares case-analysis.
+    for (const l of lessons.filter(l => l.islandId === 'systems-analysis')) {
+      const shape = SA_SHAPES[l.lessonId];
+      expect([l.capabilities, l.activity, l.supportedLanguages, l.visualizationType, !!curriculum.contents[l.lessonId]?.cases], l.lessonId).toEqual([shape.capabilities, shape.activity, [], shape.visualization, true]);
+    }
+    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual(ids('SA', SA_DONE));
     // LLM-1: the language-model lessons are taught with the llm-explorer capability (its explorer is the blueprint's
     // activity), with Python beside it only where the blueprint's exercise is code-python; no other lesson declares it.
     // GEN-1: the generative-ai lessons follow the same mapping (GEN02's exercise is code-python).

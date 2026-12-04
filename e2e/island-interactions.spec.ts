@@ -20,7 +20,8 @@ test('every published island\'s syllabus anchor exists on /curriculum and lands 
   // CICD-1 opened the DevOps and CI/CD island, after network servers (the cloud infrastructure island between them is planned).
   // KUB-1 opened the Kubernetes and reliability island, after DevOps and CI/CD.
   // FE-1 opened the frontend island, after the web foundations island.
-  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
+  // SA-1 opened the systems analysis and design island, after the networks island (the cs region: PL, DB, CN, SA, MIS).
+  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
   for (const island of published) {
     await page.goto(`/curriculum#island-${island.id}`);
     const heading = page.locator(`#island-${island.id}`);
@@ -90,9 +91,13 @@ test.describe('region map (flag on)', () => {
     await expect(places(page, '基礎程式島').locator('button[data-route="labs"]')).toHaveCount(0);
   });
 
-  test('a planned island has no place list and no course entry, in any region', async ({ page }) => {
-    // DKR-1 opened docker-containers, so the systems region's example is cloud-infrastructure (still planned).
-    for (const [region, island] of [['cs', 'systems-analysis'], ['ai', 'machine-learning'], ['design', 'ui-design'], ['web', 'frontend'], ['sys', 'cloud-infrastructure']] as const) {
+  test('a planned island has no place list and no course entry, in every region that still has one', async ({ page }) => {
+    // DKR-1 opened docker-containers, so the systems region's example is cloud-infrastructure (still planned); SA-1 opened
+    // systems-analysis, so the CS region's example is information-systems. FE-5 completed the frontend island, the web
+    // region's last planned one: the web region has no planned island left, which this asserts instead.
+    expect(islandsInRegion('web').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
+    for (const [region, island] of [['cs', 'information-systems'], ['ai', 'machine-learning'], ['design', 'ui-design'], ['sys', 'cloud-infrastructure']] as const) {
+      expect(islandsInRegion(region).find(i => i.id === island)?.status, island).toBe('planned');
       await openRegion(page, `/world/${region}?island=${island}`);
       await expect(page.getByRole('region', { name: /地點$/ })).toHaveCount(0);
       await expect(page.locator('button[data-route]')).toHaveCount(0);

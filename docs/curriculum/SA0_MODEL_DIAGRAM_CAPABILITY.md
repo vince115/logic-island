@@ -1,0 +1,682 @@
+# SA-0：系統分析與設計島的 `model-diagram` 與 `case-analysis` 課程能力（設計）
+
+> **SA-0a 已實作**（登錄與 `case-analysis` 的 CA1–CA3，見文末 §17「SA-0a 實作紀錄」）；`model-diagram`（MD1–MD6）、CA4–CA6 與 §14.1 的四項決定仍未進行。**SA-1 已發布 SA01–SA05**（島嶼開放，見 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)；兩個引擎修正見 §17.10）。以下 §0–§16 是原本的設計，未改寫。
+>
+> 2026-12-04。**設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標或 3D 的改動。依據是 `nav/unified-sidebar`（HEAD `0849c3f`，含工作目錄的未提交修改）的檔案副本，文中的路徑都是實際讀過的檔案。目標：讓系統分析與設計島（`systems-analysis`，前綴 SA，20 堂）可以撰寫、驗證、發布，並讓管理資訊系統島（MIS）與 UX 研究島（UX）之後重用同一套能力。之後的進度與下一批由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
+
+## 0. 摘要
+
+- 新增兩個能力，可以同課宣告：
+  - **`model-diagram`**（`content.models`）：本站自己的 UML、DFD、BPMN 與架構圖**子集**（§5.2），以**有型別的圖**表示（節點、邊、群組）。學習者用**結構化編輯器**（原生表單控制項，不拖曳）從練習的詞庫組出圖；本站自己的 SVG 畫出，旁邊是看得見的文字版；依**結構**確定性地檢查（記法規則、練習的斷言、狀態機與訊息順序的執行），失敗時說出哪一條規則、哪些元素。
+  - **`case-analysis`**（`content.cases`）：情境資料（表格、卡片）、決策表與固定算術規則的計算（財務、要徑、速度、涵蓋率、對比）；練習是分類、排序、矩陣、決策表與數值，答案一律由資料算出。
+- **SA01–SA05 不需要畫圖**，需要的是 `case-analysis`；所以 SA-1 只用 CA 階段，圖的階段從 SA-2 才用到。
+- 逐課對應 `SA_SHAPES`（§3）：16 堂用新能力；SA11、SA13、SA16、SA19 的藍圖題型本來就是寫程式，沿用 `program-code`（同 PL 島）。標 † 的 6 堂在負責人同意「program-code 可以與新能力同課」（§4.2）時多出圖或個案練習，不同意也能發布。
+- 引擎階段 `MD1`–`MD6`（圖）、`CA1`–`CA6`（個案）；批次 SA-0（登錄、CA1、MD1）、SA-1（SA01–SA05）、SA-2（SA06–SA09）、SA-3（SA10–SA14）、SA-4（SA15–SA19）、SA-5（SA20）。
+- 不新增執行期套件；沒有亂數；數字一律是整數或精確有理數運算，規則寫在本文件。
+- 需要產品負責人決定的四件事在 §14.1。
+
+## 1. 目的與範圍
+
+### 1.1 學完這座島要能做到
+
+| 領域 | 能做到的事 | 課 |
+|---|---|---|
+| 需求 | 從訪談逐字稿整理需求候選並標出衝突；寫出可驗證、可排序、可追溯的需求與使用者故事 | SA04、SA05 |
+| 流程 | 畫出平衡的兩層 DFD；畫出有泳道、閘道成對的 BPMN | SA07 |
+| UML 結構 | 使用案例圖與使用案例描述；含多重性、聚合／組合、繼承的類別圖 | SA06、SA08 |
+| UML 行為 | 由使用案例推出循序圖並補齊類別的操作；活動圖；找出狀態機的不可達狀態與未處理事件，以事件序列模擬合法與非法的轉移 | SA09、SA10 |
+| 設計與架構 | 依品質屬性選架構風格並畫出元件與連接器；C4 脈絡圖與容器圖、ADR；設計原則與模式 | SA11–SA13、SA15 |
+| 品質 | 等價類別、邊界值、決策表與分支涵蓋 | SA16 |
+| 專案 | 回收期、ROI、NPV；WBS、要徑、浮時、速度與風險排序 | SA03、SA17 |
+| 上線與維護 | 轉換策略的風險、上線檢查清單、回復條件；影響分析與技術債排序 | SA18、SA19 |
+| 整合 | 從需求、模型、架構到測試與上線計畫保持一致 | SA20 |
+
+### 1.2 為什麼靜態頁面與選擇題不夠
+
+- 藍圖（`src/content/world/planning-data.json` 的 `plannedLessons`）的目標動詞是「繪製」「檢查」「推導」「找出」「模擬」「計算」；20 堂的題型是 diagram 5、design 5、case-study 4、code 4、calculation 2。建模是**建構**的技能：同一個情境有好幾種正確畫法，錯誤多半出在結構（方向反了、上下層不平衡、閘道沒有成對、回覆找不到呼叫）。選擇題只測「認得」，靜態圖給不了學習者自己那張圖的回饋。
+- 本站的規則是不放假的互動，新學科要有自己的能力與自動驗證（[COURSE_CONTENT_SPECIFICATION](COURSE_CONTENT_SPECIFICATION.md) §3、§4）。
+
+### 1.3 既有能力為什麼不夠
+
+| 既有 | 位置 | 可以沿用的 | 不夠的地方 |
+|---|---|---|---|
+| `er-diagram`（DB08、DB09、DB20） | `src/lib/er/model.ts`、`src/lib/er/layout.ts`、`src/components/curriculum/er-builder.tsx`、`er-diagram.tsx` | **結構化編輯的做法**（每個詞一組表單控制項、即時畫圖、依意義而非字面比對、`accept`、`termHints`、常見錯誤必須不通過）；伺服器端畫的 SVG 加上看得見的文字版；方塊的格子排版、`edgePoint`、`textWidth`、平行邊與自己連自己 | 模型只有實體、屬性、關係與四種多重性（`0..1`、`1..1`、`0..N`、`1..N`）；沒有操作、繼承、介面、聚合／組合、方向，也沒有行為圖；它是已發布 DB 課的能力，改它有風險 |
+| `network-protocol`（CN、SRV、DKR、KUB） | `src/lib/network/model.ts`、`src/components/curriculum/network-protocol.tsx` | 「欄＝節點、列＝訊息」的時序排版（手機改成文字，見 [CN0_NETWORK_CAPABILITY](CN0_NETWORK_CAPABILITY.md) §3）、共用的 `Stepper`（`visualizations.tsx`） | 每則訊息都要有依層排列的標頭（`networkSceneProblems`），節點是網路設備；沒有回覆、啟動條、組合片段，也不讓學習者自己畫 |
+| `architecture-diagram`（DB19） | `src/lib/ops/sim.ts`、`ops-explorer.tsx` | — | 固定拓撲的備份與複寫模擬（`content.ops`）；`src/content/world/activities.ts` 的註解明寫 drawing an architecture is not implemented |
+| `normalization`、`transaction-timeline`、`query-plan` | `src/lib/normalization/check.ts`、`src/lib/txn`、`src/lib/bplus` | 「答案由引擎算出、符合條件的答案都通過」的檢查方式 | 主題不同 |
+| `devops-explorer` | `src/lib/devops` | 數值與文字答案的比對（`check.ts` 的 `parseDevopsNumber`、`matchesDevopsValue`：全形數字、千分位、單位、在小數位數上恰好相等、別名、有序清單）；整數四捨五入與中位數（`history.ts` 的 `roundHalfUp`、`median`）；D6 以 BigInt 精確運算；D3 嚴重等級矩陣的門檻查表（`incident.ts`） | 部署與監控的模型 |
+| 共用視覺化 | `src/components/curriculum/visualizations.tsx`、`schema.ts` | `conditional-branch` 的設定與 `compare`、`branchTaken`；`challenge-stages`；樹與圖的 SVG 加文字大綱 | 只能看，不能建 |
+| `program-code` | `tests/curriculum-code.test.ts` | SA11、SA13、SA16、SA19 的四語程式 | 不能畫圖；而且 `validateCurriculum` 規定 program-code stands alone |
+
+沒有任何現有題型讓學習者建一張 UML、DFD 或 BPMN 圖，也沒有通用的分類、排序、矩陣或決策表練習：devops 與 llm 的練習是 `number`、`field`、`choice`、`table` 填答，加上 devops 的參數規劃題（`rollout-plan`、`alert-rule` 等，`src/lib/devops/types.ts`、`src/lib/llm/lesson.ts`），最接近分類的是 ER 建構的「替每個詞選角色」。
+
+### 1.4 為什麼是這座島
+
+- `docs/curriculum/data/island-capabilities.json`：SA 需要 model-diagram（missing）；MIS 需要 case-analysis；UX 需要 case-analysis + model-diagram。
+- 先修已滿足：島外只有 F13 函式基礎（SA01）、PL01 程式設計典範（SA08）、F17 基本除錯技巧（SA16），基礎程式島與程式語言島都是 20／20。島內每堂的先修編號都比自己小（§2）。
+- 解鎖：OPS01 的先修是 SA01 與 LLM01（已發布），OPS11 的先修有 SA16；照 `scripts/curriculum-queue.ts` 的 `reach`（間接相依也算），SA01–SA05 牽動 AI 工程與 MLOps 島全部 20 堂（OPS 自己仍缺能力）。建議而不封鎖的連結：MIS01、04、08、17、19；UX01、02、04、12；UI01；LLM24；AG04、11、14、16、20；OPS06；FE12；CLD09；CICD01、02、05。
+- 產生的 AUTONOMOUS_CURRICULUM_PROGRESS.md 目前在「能力缺口」把機器學習島排第一（可依序撰寫 25 堂、解鎖 39 堂），本島第二（20、20）。本文件依當前任務的指派處理 SA；兩者的先後不在本文件範圍。
+
+### 1.5 不在範圍
+
+- 自由畫布、拖曳與手動擺放；匯入或匯出工具檔（XMI、圖片）；由程式反推模型；多人協作；保存學習者的圖（和其他練習一樣不上傳、不儲存、不計入進度）。
+- 完整的 UML 或 BPMN 標準：本站只宣稱 §5.2 的子集，課文不寫標準的版本號。
+- 評閱自由文字（理由、ADR 內文、簡報）：改用卡片的選擇、分類與排序，參考答案寫在解說。後端評測（T4）不在範圍（`docs/planning/INTERACTIVE_ACTIVITY_ARCHITECTURE.md` §2）。
+- 線框圖與原型（SA14）：只在課文；畫面設計工具屬 UI 設計島的 design-lab。
+
+## 2. 先修依賴
+
+```mermaid
+graph LR
+  F13 --> SA01
+  SA01 --> SA02
+  SA01 --> SA03
+  SA01 --> SA04 --> SA05
+  SA05 --> SA06
+  SA05 --> SA07
+  SA05 --> SA08
+  PL01 --> SA08
+  SA08 --> SA09
+  SA06 --> SA10
+  SA08 --> SA11 --> SA13
+  SA05 --> SA12
+  SA08 --> SA12 --> SA15
+  SA06 --> SA14
+  SA05 --> SA16
+  F17 --> SA16
+  SA02 --> SA17
+  SA16 --> SA18
+  SA17 --> SA18 --> SA19
+  SA15 --> SA20
+  SA16 --> SA20
+  SA19 --> SA20
+  SA01 -.-> OPS01
+  SA16 -.-> OPS11
+```
+
+依編號就是拓樸順序（`scripts/curriculum-queue.ts` 對全部課程檢查沒有循環、沒有排在後面的同島先修）。虛線是其他島以 SA 為先修的課。
+
+## 3. 逐課對應（`SA_SHAPES`）
+
+和 CICD、KUB 一樣用**逐課的表格**（`lessons.ts` 的 `saFromBlueprint` 讀它，20 列，測試逐列斷言），因為藍圖的同一個活動在不同課需要不同工具（decision-simulation 在 SA02 是決策表、在 SA03 是財務計算、在 SA19 是程式課）。標題、目標、概念、難度與先修取自藍圖。課需要的階段沒有全部在 `MODEL_STAGES_BUILT`／`CASE_STAGES_BUILT` 時，`saFromBlueprint` 拋出哪個階段還沒做好（同 `kubeFromBlueprint`）。† 是 §4.2 的配對獲准後才以 `withOptional` 加上的能力（同 KUB11 可選的 devops-explorer）。
+
+| 課 | 藍圖活動（題型） | 課程活動 | 能力 | 階段 | 練習檢查什麼 |
+|---|---|---|---|---|---|
+| SA01 系統開發生命週期 | process-model（case-study） | `case-analysis` | case-analysis | CA1 | 校園專案的工作項目歸到七個階段（`classify`，`accept` 列出可接受的另一個階段）、階段排序（`order`）、交付物對應階段（`classify` 加 `distinct`）；示意資料表算出各階段發現的缺陷的修正成本合計（`number`，表格查詢）。process-model 在這堂是排序與歸類，畫成流程只是一條直線 |
+| SA02 開發方法論 | decision-simulation（case-study） | `case-analysis` | case-analysis | CA1、CA2 | 方法論決策表：三個情境各查出適用的方法（`choice`，由表算出）、補完缺的列使表完整且不矛盾（`decision-table`）；Scrum 的角色、事件、產出物分類；看板快照中超過 WIP 上限的欄（`field`）。取捨理由寫在解說，不評分 |
+| SA03 可行性分析 | decision-simulation（calculation） | `case-analysis` | case-analysis | CA1、CA3 | 由現金流量表算出回收期、ROI、NPV（`table`，§6.4 的規則）；陳述歸到技術、經濟、營運、時程；範圍蔓延的徵兆 |
+| SA04 需求擷取 | requirements-board（case-study） | `requirements-board` | case-analysis | CA1 | 訪談逐字稿是情境資料：問題分成開放、封閉、誘導；句子分成需求候選、不是需求、待確認；互相衝突的句子歸到同一個衝突組；情況對應擷取技術（皆 `classify`） |
+| SA05 需求規格與使用者故事 | requirements-board（design） | `requirements-board` | case-analysis | CA1 | 功能與非功能；故事違反 INVEST 的哪一項；子句歸到 Given／When／Then 並排序；MoSCoW 加上容量（`classify` 的 `limits`：Must 的估點合計不超過容量，符合條件的分法都通過）；追溯矩陣（`matrix`：每個需求至少一個設計與一個測試、沒有孤兒測試、參考的連結都在） |
+| SA06 使用案例建模 | uml-designer（diagram） | `uml-designer` | model-diagram、case-analysis | MD1、CA1 | 圖書借閱的使用案例圖（詞庫有干擾詞）：參與者在邊界外、include／extend 的種類與方向、沒有孤立的使用案例、需求對應的元素都在；使用案例描述：主要流程排序、替代與例外流程接到正確的步驟 |
+| SA07 流程建模：DFD 與 BPMN | process-model（diagram） | `process-model` | model-diagram | MD2 | 線上訂單的環境圖（一個處理、沒有資料儲存）與第 1 層 DFD：資料流至少一端是處理、沒有黑洞與奇蹟、資料儲存有讀有寫、與環境圖平衡（§5.6.4）；BPMN：每個元素在一條泳道、閘道成對、互斥分歧有條件、每個節點可到達也到得了結束 |
+| SA08 UML 類別圖 | uml-designer（diagram） | `uml-designer` | model-diagram（＋program-code†） | MD3 | 選課系統：名詞成為類別或屬性、動詞成為操作並放在對的類別；關聯兩端的多重性（不分方向比對）；組合的整體端最多 1；繼承沒有循環；類別到介面用實作。†四語類別骨架成為程式範例與練習（`tests/curriculum-code.test.ts` 編譯執行），沒有配對時以對照表說明 |
+| SA09 UML 循序圖 | uml-designer（diagram） | `uml-designer` | model-diagram | MD3、MD4 | 「借書」循序圖：同步呼叫由握有控制權的生命線送出、回覆回應最內層的呼叫、alt 至少兩個操作數；依情境（哪些守衛成立、迴圈幾次）展開後的訊息順序；固定的類別圖旁，學習者補上缺少的操作，直到每個呼叫都是接收者類別的操作 |
+| SA10 活動圖與狀態圖 | uml-designer（diagram） | `uml-designer` | model-diagram（＋program-code†） | MD2、MD5 | 活動圖的決策／合併、分叉／匯合成對與守衛；訂單狀態機：沒有不可達狀態、每個狀態對每個事件都有轉移或明列「忽略」、沒有同事件同守衛的兩條轉移；事件序列（看得到的與隱藏的）：合法的停在指定狀態、非法的在指定那一步被拒絕；狀態表由引擎產生。†switch 與狀態表的四語程式 |
+| SA11 物件導向設計原則 | uml-designer（code） | 無（程式課）；†`uml-designer` | program-code（＋model-diagram†） | —（†MD3） | 四語重構練習：測資（一般、邊界、錯誤）證明行為不變；†重構後的相依圖：高階類別只依賴介面（`no-edge` 到具體類別、`edge` 實作） |
+| SA12 軟體架構風格 | architecture-diagram（design） | `uml-designer` | model-diagram、case-analysis | MD6、CA1 | 元件與連接器圖在指定風格下成立（分層不向上呼叫、事件經由佇列、服務不共用資料庫、MVC 的模型不依賴畫面與控制器）；品質屬性加權矩陣的排序（`table`、`choice`） |
+| SA13 設計模式概覽 | uml-designer（code） | 無（程式課）；†`uml-designer` | program-code（＋model-diagram†） | —（†MD3） | 四語 Strategy、Observer、Factory Method、Adapter 與測資；†模式的結構斷言（Context 關聯到策略介面、具體策略實作它、Client 不依賴具體策略） |
+| SA14 使用者介面與體驗設計 | case-study-board（design） | `case-analysis` | case-analysis、model-diagram | CA1、CA4、MD5 | 報名表單的問題歸到可用性啟發法並排嚴重度；以 `src/lib/contrast.ts` 算出配色的對比與是否達 AA；鍵盤與替代文字的檢查項；使用者流程（活動記法）：每個錯誤狀態都有回到流程的路徑。線框圖只在課文 |
+| SA15 設計文件與設計審查 | architecture-diagram（design） | `uml-designer` | model-diagram、case-analysis | MD6、CA1 | C4 脈絡圖與容器圖，容器圖與脈絡圖一致（§5.6.4 的細化規則）；ADR 的句子歸到脈絡、決策、替代方案、後果並排序；審查清單分類；追溯矩陣 |
+| SA16 測試策略 | conditional-branch（code） | 無（程式課，視覺化 `conditional-branch`）；†`case-analysis` | program-code（＋case-analysis†） | —（†CA2、CA5） | 四語折扣函式與單元測試（測資）；`conditional-branch` 視覺化；†學習者列出測試輸入，引擎用**同一份** conditional-branch 設定算出每個輸入走哪個分支：分支涵蓋率 100%、每個邊界兩側都有值；由決策表推出最少的測試案例 |
+| SA17 專案規劃、估算與風險 | decision-simulation（calculation） | `case-analysis` | case-analysis | CA1、CA6 | WBS 工作包歸到交付物；要徑法的總工期、要徑與某工作的總浮時；甘特圖依最早開始畫出；由速度算出需要幾個 Sprint；風險登錄表依機率 × 影響排序 |
+| SA18 建置、版本管理與上線轉換 | deployment-simulator（case-study） | `case-analysis` | case-analysis | CA1、CA2 | 轉換情境表算出各策略在第 k 週出問題時受影響的使用者與平行運作的額外成本；上線檢查清單排序（部分順序）；回復觸發條件的決策表；版本控制與組態管理的角色分類（不用 D2 的理由在 §4.3） |
+| SA19 軟體維護與演進 | decision-simulation（code） | 無（程式課）；†`case-analysis` | program-code（＋model-diagram、case-analysis†） | —（†MD6、CA1） | 四語遺留程式的小步重構（測資證明行為不變）；†改動某個類別時受影響的元素（相依圖的反向可達，集合答案）、技術債依利息排序 |
+| SA20 綜合專題 | challenge-stages（design） | `challenge-stages` | model-diagram、case-analysis、visualization | 已建的全部 | 五關：需求與追溯 → 使用案例 → 類別與循序且一致 → 狀態與架構 → 測試與上線計畫；每關一個練習，後面的關把前面的參考成果當固定的圖 |
+
+- **主要是概念的課**：SA01、SA02、SA04、SA05、SA18 只用 CA1、CA2 的分類、排序、矩陣與決策表，沒有新的畫圖需求；SA11、SA13、SA16、SA19 沒有 † 時就是一般的四語程式課（同 PL 島），完全不需要新引擎。
+- 每堂至少 3 個範例（圖與情境都算，必須在段落中以 `{ type: 'example', id }` 顯示）、至少 1 個練習、4 題測驗；沒有程式的課沿用非程式課的檢查（`schema.ts` 的 `validateDatabaseContent`）。
+
+## 4. 能力、活動與島嶼的登錄
+
+### 4.1 一個不變的原則
+
+和 network、terminal、devops 相同：**課程只寫資料，引擎算出答案**。圖是資料，記法規則與斷言是純函式；情境是資料，數值由查詢算出、不在課程裡寫第二次。每個練習有常見錯誤，驗證器確認它真的不通過，而且說得出是哪一條規則（[CN0_NETWORK_CAPABILITY](CN0_NETWORK_CAPABILITY.md) §3、[CICD0_DEVOPS_CAPABILITY](CICD0_DEVOPS_CAPABILITY.md) §7 的做法）。
+
+### 4.2 能力的配對
+
+| 能力 | 可以同課的能力 | 說明 |
+|---|---|---|
+| model-diagram | case-analysis、visualization（`challenge-stages`、`ds-comparison`） | 預設 |
+| case-analysis | model-diagram、visualization | 預設 |
+| program-code ＋ model-diagram 或 case-analysis（†） | — | **需要負責人確認**（§14.1）。`validateCurriculum` 目前規定 program-code stands alone；LLM-0 已為 python-code ＋ llm-explorer 開了同樣的例外：探索器顯示在段落中、探索練習排在程式練習之後（`src/components/curriculum/lesson-page.tsx`）。這裡照同一個做法：程式課的版面不變，段落多了圖或情境，程式練習之後多一段「建模與分析練習」。program-code ＋ sql 等其他組合仍被拒絕（`tests/curriculum.test.ts` 與 `tests/llm-capability.test.ts` 的斷言不變） |
+| 其他（sql、terminal、web-code、devops-explorer、network-protocol、llm-explorer、python-code） | 不配對 | 由需要的島在自己的 X-0 決定（例如 MIS11 的 sql） |
+
+沒有程式的課，活動必須是 `uml-designer`、`process-model`、`requirements-board`、`case-analysis` 或 `challenge-stages` 之一，而且活動的能力要已宣告（既有的 `CAPABILITY_ACTIVITY` 規則）。
+
+### 4.3 活動
+
+| 活動 | 能力 | 登錄時機 | 理由 |
+|---|---|---|---|
+| `uml-designer` | model-diagram | SA-0（MD1） | 藍圖只有 SA 用它（SA06、SA08–SA11、SA13） |
+| `process-model` | model-diagram | SA-2（MD2） | SA01、SA07、MIS04、MIS08、UX02、UX09、UX10、UX12、DSY11 都是流程或結構圖；各島的逐課表格可以改對應（SA01 改為 `case-analysis`） |
+| `requirements-board` | case-analysis | SA-0（CA1） | SA04、SA05、UX03、UX08，意義一致 |
+| `case-analysis` | case-analysis | SA-0（CA1） | 新名稱，給藍圖寫 decision-simulation 或 case-study-board 的 SA 課；活動與能力同名有前例（`query-plan`、`transaction-timeline`、`architecture-diagram`） |
+| `decision-simulation`、`case-study-board` 不登錄 | — | — | 前者 15 堂分在 7 座島（含 OPS18 事故演練、CLD05 IAM、CLD14 災難復原、MIS10 供應鏈模擬），後者 55 堂；綁到 case-analysis 會讓之後的課拿到錯的能力（KUB-0 不登錄 metric-explorer 的同一個理由，[KUB0_KUBERNETES_CAPABILITY](KUB0_KUBERNETES_CAPABILITY.md) §2）。維持規劃中的名稱 |
+| `architecture-diagram` 不改 | architecture-diagram（DB19 的 `content.ops`） | — | 同 SRV、DKR、KUB 的做法（`lessons.ts` 的 `TERMINAL_SHAPES` 註解）；SA12、SA15 記為 `uml-designer`：元件圖是 UML 的記法，C4 的兩個視圖以元件記法加上種類畫出 |
+| SA18 不用 `deployment-simulator` | — | — | CICD0 §2 原本預期 SA18 沿用 D2。但 D2 的策略是執行個體層級（重建、滾動、藍綠、金絲雀），SA18 教的是組織層級的轉換（直接、平行、分階段、試點），畫在同一個模擬器會把兩組名詞混在一起；改以 case-analysis 的轉換情境。若負責人希望 SA18 也展示 D2，要讓 devops-explorer 與 case-analysis 同課（`DEVOPS_COMPANIONS` 多一項，§14.1） |
+
+**活動登錄的影響**（`src/content/world/activities.ts` 由目錄課程的活動產生規劃中項目）：`uml-designer`、`process-model`、`requirements-board` 已在 `PLANNED` 表裡（T1，輸入含 `diagram`），第一堂用它的完整課發布時變成已實作（SA06、SA07、SA04）；`case-analysis` 是新項目，SA01 發布時出現並已實作，`PLANNED` 加上 `['T1', ['preset', 'parameters']]`。`decision-simulation`、`case-study-board`、`architecture-diagram`、`deployment-simulator` 的島嶼清單在 SA 課寫好後少了本島（同 KUB-0 說明的 `cluster-sim`）。四個新活動的 `IMPLEMENTED_TEXT` 在 §10。
+
+### 4.4 島嶼的登錄（SA-0）
+
+- `src/content/curriculum/schema.ts`：`PREPARED_ISLAND_IDS = ['systems-analysis']`、`LessonPrefixWritten` 加上 `'SA'`、`ISLAND_PREFIX['systems-analysis'] = 'SA'`；`LESSON_CAPABILITIES` 加上 `model-diagram`、`case-analysis`；`LESSON_ACTIVITIES` 與 `CAPABILITY_ACTIVITY` 依 §4.3；`LessonContent.models`、`LessonContent.cases`；`validateContent` 的能力與內容雙向綁定；`validateDatabaseContent` 把圖與情境算進範例、把兩種練習算進練習。
+- `src/content/curriculum/units.ts`：`'systems-analysis': []`。
+- `src/content/curriculum/lessons.ts`：`saFromBlueprint`、`SA_SHAPES`、`MODEL_STAGES_BUILT = ['MD1']`、`CASE_STAGES_BUILT = ['CA1']`。
+- SA-1 把島嶼移入 `ISLAND_IDS`，放在 `networks` 之後（planning-data 的 cs 區順序：PL、DB、CN、SA、MIS）。在那之前 `validateCurriculum` 拒絕任何 SA 課，20 堂仍是規劃中、沒有頁面。
+- `docs/curriculum/data/island-capabilities.json`：SA 的 capability 改寫為 model-diagram 與 case-analysis 的實際內容與 SA_SHAPES，status 改為 `prepared`；以 `scripts/curriculum-queue.ts` 重新產生進度檔，`--check` 通過。MIS、UX 仍是 `missing`（它們需要自己的階段與逐課表格）。
+- 3D 地景、GLB、`mapState`（`src/content/world/islands.ts` 的 `fromPlan('systems-analysis', …)`）與旗標都不改。
+
+## 5. `model-diagram`
+
+### 5.1 資料模型：一種有型別的圖，八種記法設定
+
+所有記法共用一個資料形狀；記法設定（profile）宣告允許的節點種類、邊的種類與兩端的種類、群組種類與規則。這讓編輯器、排版框架、文字版與檢查框架只做一份，各記法只多一個規則模組（每個檔案不超過 300 行，同終端機階段的做法）。
+
+```ts
+// 示意，不是最終程式。邊的順序有意義：循序圖的訊息依時間排列。
+interface ModelDiagram {
+  notation: 'use-case' | 'class' | 'sequence' | 'activity' | 'state' | 'dfd' | 'bpmn' | 'component';
+  nodes: { id: string; kind: string; name: string;
+           in?: string;                       // 所在的群組：系統邊界、泳道、分層、C4 的焦點系統
+           type?: string;                     // 循序圖生命線的類別
+           members?: { kind: 'attribute' | 'operation'; name: string; type?: string; params?: string;
+                       visibility?: '+' | '-' | '#' | '~'; abstract?: boolean }[] }[];
+  edges: { id: string; kind: string; from: string; to: string;
+           label?: string;                    // 資料流的資料、訊息的操作、BPMN 的條件
+           event?: string; guard?: string; action?: string;   // 狀態機的轉移
+           ends?: { from?: string; to?: string } }[];         // 類別關聯兩端的多重性，例如 '1'、'0..*'
+  groups?: { id: string; kind: 'boundary' | 'lane' | 'pool' | 'layer' | 'alt' | 'opt' | 'loop'; name: string;
+             operands?: { guard: string; first: string; last: string }[] }[];   // 組合片段涵蓋的訊息範圍
+  refines?: { diagram: string; node: string };   // DFD 的分解圖、C4 的容器圖細化哪一個節點
+  view?: 'context' | 'container';
+}
+```
+
+上限（讓排版與檢查保持便宜，並符合 CI 每項測試 5 秒的限制，見 `docs/handoff/TESTING_STATUS.md`）：30 個節點、50 條邊、8 個群組、每個類別 10 個成員、循序圖 24 則訊息與 6 個片段（巢狀最多 3 層）、狀態機 12 個狀態與 8 個事件、DFD 兩層（必要時再分解一個處理）。
+
+### 5.2 本站子集
+
+每堂用到子集的課，課文說明它是「本站的教學子集」並列出不含的部分（§12），不寫標準的版本號。
+
+| 子集 | 節點 | 邊 | 群組與其他 | 刻意不含 |
+|---|---|---|---|---|
+| 島嶼 UML 使用案例 | actor（人或系統）、use-case | association、include、extend、generalization | 一個 boundary | 多個系統、關聯上的多重性 |
+| 島嶼 UML 類別 | class、abstract、interface、enumeration；成員是屬性（可見性、型別、多重性）與操作（可見性、參數文字、回傳型別、abstract） | association（兩端多重性、可選的方向）、aggregation、composition、generalization、realization、dependency | 多重性只有 `1`、`0..1`、`*`（同 `0..*`）、`1..*`、`n`、`n..m`、`n..*` | 關聯類別、限定詞、n 元關聯、範本 |
+| 島嶼 UML 循序 | actor、lifeline（`名稱:類別`） | sync、async、reply、create；自己呼叫自己 | alt、opt、loop | par、break、critical、ref、時間限制、銷毀 |
+| 島嶼 UML 活動 | initial、final、action、decision、merge、fork、join | 控制流（決策的流出有守衛，最多一條 `else`） | partition（泳道） | 物件流、可中斷區域、flow final、訊號 |
+| 島嶼 UML 狀態機 | initial、state、final | 轉移：`事件 [守衛] / 動作` | 宣告的事件清單、明列「忽略」的（狀態, 事件） | 複合與歷史狀態、正交區域、choice／junction、entry／exit／do |
+| 島嶼 DFD（Gane–Sarson 符號，課文對照 Yourdon／DeMarco） | process（編號由引擎依層產生）、store、external | flow（具名的資料） | 環境圖是第 0 層（依藍圖 SA07 的用語）、分解圖以 `refines` 指向上一層的處理 | 資料字典的拆分、實體 DFD、控制流 |
+| 島嶼 BPMN | start、end、task、xor、and | sequence（互斥分歧的流出有條件，最多一條預設）、message（跨池） | pool、lane | 包容與事件閘道、邊界事件、子流程、補償、資料物件 |
+| 島嶼架構圖（UML 元件圖的子集，含 C4 的脈絡與容器兩個視圖） | component、service、database、queue、person、system、external-system、container | call、read、write、publish、subscribe、pipe | layer（由上到下）、boundary（焦點系統）、`view` | 部署圖、埠與提供／需要介面的細節、C4 的元件與程式碼視圖 |
+
+**比標準嚴格的教學規則**（讓結構錯誤可以確定地指出；都需要負責人認可，§14.1）：循序圖的每個同步呼叫都畫出回覆；BPMN 與活動圖的工作或動作恰好一進一出，分歧與合併一律用閘道，而且**成對**（block-structured），迴圈只能從互斥分歧回到之前的互斥合併；平行分支要先合併才結束；DFD 平衡以資料名稱與對象比對（不做資料字典的拆分）。
+
+### 5.3 詞庫
+
+練習提供詞庫：每個詞可以當哪些種類的元素（`{ name, kinds }`），以及標籤庫（資料流的資料、守衛、事件、訊息、條件）與類別的成員庫。詞庫刻意包含**不該畫進去的詞**（同 ER 建構的「不需要建模」角色），參考答案沒有用到的詞自動成為 `no-node` 斷言。名稱以 NFKC、去頭尾空白、不分大小寫比對。
+
+理由：檢查比的是結構而不是拼字；手機上選擇比打字可靠；干擾詞讓詞庫不會直接洩漏答案。範例圖（課程寫好的）不需要詞庫。
+
+### 5.4 學習者怎麼編輯：決定是結構化編輯器
+
+| | 結構化編輯器 | 本站的小文字記法 | 兩者都做 |
+|---|---|---|---|
+| 鍵盤 | 原生的 `select`、`button`，Tab 順序自然 | 原生 `textarea`，打字快 | — |
+| 手機 | 選單與按鈕；不需要虛擬鍵盤上的 `-->`、`[ ]` 與中文輸入法切換 | 符號難打、輸入法常把 `-` `>` 變成全形 | — |
+| 螢幕閱讀器 | 每個元素一組 `fieldset`，標籤清楚 | 要逐行讀文字與錯誤行號 | — |
+| 錯誤種類 | 只會有建模錯誤（記法設定只提供合法的種類與兩端） | 先遇到語法錯誤，才輪到建模 | 兩套錯誤 |
+| 長的圖 | 循序圖的訊息要逐則加、用「上移／下移」排序，較慢 | 快 | — |
+| 實作與測試 | 一個通用的表單元件 | 多一個解析器與它的錯誤訊息 | 兩倍 |
+| 前例 | ER 建構已在 DB08、DB09 上線，`e2e/db-activities.spec.ts` 有「ER 建構可用鍵盤操作」 | 防火牆規則（CN-4，`src/lib/network/firewall.ts`）是小語言，但只有一種敘述 | — |
+
+**決定：只做結構化編輯器。** 文字記法不做；長圖的成本以起始圖（已畫好的部分）、固定不可改的部分、每題最多 15 則訊息來控制。若之後真的需要，文字輸入只能是另一種產生**同一個模型**的方式（命名為本站子集，不宣稱相容 PlantUML 或 Mermaid），檢查不變。這和 `docs/planning/INTERACTIVE_ACTIVITY_ARCHITECTURE.md` §3 規劃的「圖形編輯器」不同：沒有畫布與拖曳，排版由引擎決定（§14.1 第 2 項）。
+
+編輯器（`model-editor.tsx`，用戶端）：
+
+- **元素**：每個元素一列 `fieldset`（`legend` 是名稱與種類），欄位依種類而定：名稱（詞庫的選單）、所在的泳道或邊界、類別的成員（從成員庫加入，選可見性）；每列有具名的刪除按鈕（「刪除元素：借書」）。上方「新增元素」：種類選單＋名稱選單＋新增。
+- **關係**：每條一列：種類、從、到；依種類多出兩端多重性（子集的值）、標籤（標籤庫）、事件／守衛／動作。循序圖的訊息清單有「上移／下移」，移動後以 `aria-live` 說「「借書()」現在是第 3 則訊息」。
+- **組合片段**：一列一個片段：種類、每個操作數的守衛與它的第一則、最後一則訊息；沒有正確巢狀時就地說明（`seq.nesting`）。
+- **預覽**：SVG 與文字版隨編輯更新（ER 建構的做法）；文字版不放在 `aria-live`，免得每次修改都朗讀。
+- **按鈕**：「檢查」、「復原上一步」（一層，防手機誤觸）、「重設」（回到起始圖）。檢查結果是一份清單（每項：通過／未通過、規則或需求的名稱、說明），摘要以 `aria-live="polite"` 宣告。
+- 練習可以有**固定的圖**（唯讀顯示在旁邊，例如 SA09 的類別圖、SA07 的環境圖），跨圖的規則以它們為準。
+
+### 5.5 繪製：本站自己的 SVG
+
+同一個模型產生兩樣東西：SVG 與文字版。課文的範例圖在伺服器上畫（同 `er-diagram.tsx`：沒有狀態、不送用戶端程式）；編輯器的預覽在用戶端畫同一個元件。
+
+| 排版 | 記法 | 做法 |
+|---|---|---|
+| 格子 | 使用案例、類別、架構與 C4 | 同 ER：範例可用 `at` 指定格子，學習者的圖依加入順序每列最多三個；線從方塊邊緣出發（`edgePoint`）、同一對之間的多條線平行錯開、自己連自己畫成迴圈。這些幾何函式從 `src/lib/er/layout.ts` 抽成共用模組，ER 的輸出逐字不變（`tests/er.test.ts`、`e2e/db-activities.spec.ts` 證明）。使用案例：參與者在兩側欄、使用案例在邊界內 |
+| 分層 | BPMN、活動、DFD、狀態機 | 從開始節點深度優先找出回頭的邊並暫時拿掉 → 依最長路徑分層 → 每層內以相鄰節點的平均位置排兩輪（平手依模型順序，結果確定）→ 泳道是水平帶；回頭的邊繞外側畫 |
+| 時序 | 循序圖 | 沿用 network-protocol 的做法（欄＝生命線、列＝訊息，`network-protocol.module.css` 的格線）：片段是跨列的框與操作數分隔線、啟動條由呼叫與回覆算出；窄螢幕改成編號的文字列 |
+
+符號：BPMN 的開始（細圈）、結束（粗圈）、工作（圓角框）、互斥閘道（菱形加 ×）、平行閘道（菱形加 +）；活動圖的實心起點、靶心終點、分叉與匯合的粗線；DFD 的處理（上方有編號的圓角框）、資料儲存（開口的框與 D 編號）、外部實體；類別的三格方框、空心三角形（繼承、實作的虛線）、空心與實心菱形、虛線箭頭（相依）、兩端的多重性文字。意義不只靠顏色（虛線、端點符號、文字），顏色只用課程樣式的主題 token（淺色與深色）。違反規則的元素加虛線外框與文字「（違反：黑洞）」。
+
+**不加套件**：圖最多 30 個節點，確定的輸出比漂亮的排版重要（測試要逐字比對），而 dagre、ELK 之類的排版套件會增加 bundle 與鎖定版本的負擔；既有的 ER、樹與圖的 SVG 都是自己畫的（`visualizations.tsx` 的 `TreeView`、`GraphView`）。
+
+**文字版**：由同一個模組產生，一律顯示在圖的下方（`figcaption`，同 ER 圖的文字版），例如：
+
+- 使用案例：「參與者「讀者」與使用案例「借書」關聯；「借書」include「驗證身分」；「續借」extend「借書」（條件：未逾期）。」
+- 類別：「類別「學生」：屬性 −學號：String；操作 +選課(課程)。每個「學生」選修 0 到多門「課程」，每門「課程」有 0 到多位「學生」。」
+- 循序：「1. 讀者 → 櫃台:借閱服務：借書(書號)（同步）。[alt 有庫存] 2. …；[else] …」
+- DFD：「外部實體「顧客」送出「訂單」給處理 1「接收訂單」。」
+- 狀態機：一張狀態表（列是狀態、欄是事件，格子是下一個狀態、「忽略」或「—」）。
+
+### 5.6 檢查：依結構、確定
+
+三層，結果用同一種格式回報：`{ ok, rule 或 requirement, 說明 }`。說明指出學習者自己圖裡的元素與哪裡不對，**不直接給參考答案的值**（同 ER 的 `checkRoles` 訊息）。
+
+#### 5.6.1 記法規則
+
+每個記法有「一律檢查」的規則與「練習選用」的規則（練習的 `rules` 開啟，並在檢查前列出）。範例圖必須符合一律檢查的規則，刻意示範錯誤的範例以 `shows: [規則 id]` 標出，驗證器確認**恰好**是這些規則不成立（同 web-code 範例的 `expectErrors`），頁面顯示的違規由引擎算出、不寫在課文。
+
+| 記法 | 規則 | 條件 | 說明的例子 |
+|---|---|---|---|
+| 共通 | `model.ends`、`model.duplicate` | 邊的兩端存在且種類合法；沒有重複的元素或關係 | 「include 只能連接兩個使用案例：「館員」是參與者。」 |
+| 使用案例 | `uc.boundary`、`uc.include-cycle`、`uc.orphan`、`uc.idle-actor` | 使用案例在邊界內、參與者在外；include 不成環；每個使用案例都能從某個參與者經由關聯、include 或 extend 到達；每個參與者至少有一個使用案例 | 「沒有任何參與者能觸發「續借」（孤立的使用案例）。」 |
+| 類別 | `class.generalization-cycle`、`class.generalization-kinds`、`class.composite-end`、`class.multiplicity`、`class.abstract-operation` | 繼承不成環；類別繼承類別、介面繼承介面，類別到介面用實作；組合的整體端是 `1` 或 `0..1`；多重性在子集內且下限不大於上限；有抽象操作的是抽象類別或介面 | 「「課程」與「章節」是組合，但整體那一端寫成 `*`：一個部分同時只能屬於一個整體。」 |
+| 循序 | `seq.control`、`seq.reply`、`seq.unanswered`、`seq.operands`、`seq.nesting`；有類別圖時 `seq.unknown-type`、`seq.unknown-operation` | §5.6.4；alt 至少兩個操作數、opt 與 loop 一個、`else` 只在最後；片段正確巢狀，呼叫與它的回覆在同一個操作數裡；生命線的類別存在、訊息是接收者類別（含父類別）的操作 | 「第 4 則「檢查庫存()」由「讀者」送出，但這時控制權在「借閱服務」。」 |
+| 活動、BPMN | `flow.start-end`、`flow.unreachable`、`flow.dead-end`、`flow.degree`、`flow.conditions`、`flow.pairing`、`flow.loop`；BPMN 另有 `bpmn.lane`、`bpmn.message-flow` | 至少一個開始與結束；每個節點可從開始到達、也到得了結束；工作一進一出、閘道是一進多出或多進一出；互斥分歧的流出有條件（最多一條預設）、平行分歧沒有條件；分歧與合併成對（§5.6.4）；每個元素在一條泳道；訊息流只跨池 | 「平行分歧之後用互斥合併收回：「出貨」會因兩條分支各執行一次（缺少同步）。」 |
+| DFD | `dfd.process-end`、`dfd.black-hole`、`dfd.miracle`、`dfd.context`、`dfd.balance`、`dfd.new-external`；選用 `dfd.store-use` | 資料流至少一端是處理；處理有進有出；環境圖一個處理、沒有資料儲存；與上一層平衡；分解圖沒有新的外部實體；資料儲存有寫入也被讀取 | 「處理 2「付款」只有流入、沒有流出（黑洞）。」 |
+| 狀態機 | `state.initial`、`state.unreachable`、`state.final-out`、`state.nondeterministic`；選用 `state.unhandled`、`state.dead-end`；有類別圖時選用 `state.event-operation` | 恰好一個初始，它唯一的轉移沒有事件；每個狀態可到達；結束狀態沒有流出；同狀態、同事件不會有兩條守衛相同（或都沒有守衛）的轉移；每個（狀態, 事件）有轉移或明列忽略；非結束狀態有流出；事件是所屬類別的操作 | 「在「已出貨」收到「取消」沒有處理：加上轉移，或把它列為忽略。」 |
+| 架構 | `comp.ends`；選用 `style.layered`、`style.events-via-queue`、`style.own-database`、`style.mvc`、`style.pipeline`；C4 的 `c4.context`、`c4.refine` | 資料庫與佇列不主動呼叫；分層只呼叫同層或下層（可選嚴格：只到下一層）；服務之間只經由佇列傳事件；每個資料庫只屬於一個服務；模型不依賴畫面與控制器（本課程的教學規則）；管線的過濾器依序以 pipe 相接、不成環；脈絡圖只有一個焦點系統與人物、外部系統；容器圖與脈絡圖一致 | 「下層「資料存取」呼叫了上層「訂單服務」。」 |
+
+#### 5.6.2 練習的斷言
+
+斷言以**需求的話**寫成標籤（「需求 R3：借書時讀者可以順便續借」），在檢查之前就列在練習裡（同 web-code 的檢查標籤）；未通過時說哪一方面不對（種類、方向、兩端、多重性、所在泳道），並附上練習自己的提示。
+
+| 斷言 | 意義 |
+|---|---|
+| `node`、`no-node` | 有（或沒有）這個名稱的元素，可指定種類與群組 |
+| `edge`、`no-edge` | 有（或沒有）這種關係；關聯與多重性不分方向比對（同 ER 的 `aligned`），繼承、include、extend、資料流、呼叫有方向；可指定多重性與標籤 |
+| `member` | 類別有這個屬性或操作 |
+| `count` | 某種元素或關係的數量等於、至少、至多 |
+| `rule` | 某條選用的記法規則成立 |
+| `order` | 依情境展開後，訊息 A 在訊息 B 之前，或一段訊息完全依序 |
+| `run` | 狀態機的事件序列被接受並停在某狀態，或在第 n 個事件被拒絕；可以是 `hidden`（同 SQL 練習的隱藏資料：寫死答案不會通過） |
+| `path` | 從 A 到 B 有路徑（可要求經過或不經過 C），例如「每個錯誤畫面都能回到流程」 |
+| `refines` | 與另一張圖平衡或一致（DFD 的上一層、C4 的脈絡圖） |
+| `impact` | 改動某元素時受影響的集合等於參考 |
+
+`fromReference(參考圖)` 由參考圖產生 `node`、`edge`、`member` 與干擾詞的 `no-node`，所以「和參考模型相同」只要一行；需要容許多種畫法時改寫個別斷言，另外的正確畫法放在 `alternatives`（驗證器確認它們通過）。
+
+練習有兩種：`build`（編輯一張圖，以規則與斷言檢查）與 `query`（看一張圖回答引擎算得出的值：不可達狀態的集合、受影響的元件、某個處理的流入數），後者沿用 §6.3 的答案比對。
+
+#### 5.6.3 可以執行的部分
+
+- **循序圖展開**：情境給出成立的守衛與每個 `loop` 的次數；`alt` 取第一個守衛成立的操作數（`else` 最後），`opt` 守衛成立才包含，`loop` 重複指定次數，得到一串訊息，供 `order` 檢查，也可以用 `Stepper` 逐則播放（`aria-live` 說明每一則）。
+- **狀態機執行**：每一步 `{ event, facts? }`：找出目前狀態上這個事件、守衛不存在或在 `facts` 裡的轉移；沒有就是拒絕（「在「已出貨」收到「取消」」），到了結束狀態之後的事件也拒絕。狀態表與執行結果都由引擎產生；範例可以讓學習者自己選事件逐步執行。
+- **可達與影響**：流程與狀態的可達性、`path`；`impact(X)` 是沿「相依」方向的反向可達：類別圖的繼承、實作、相依、可導覽的關聯與聚合／組合（整體依賴部分），架構圖的 call、read、write 與經由佇列的 publish／subscribe。
+
+#### 5.6.4 幾個精確定義
+
+- **控制權（循序圖）**：互動由第一則訊息的送出者開始。維護一個尚未回覆的同步呼叫堆疊；目前握有控制權的是最上面那個呼叫的接收者（堆疊空時是開始者）。同步呼叫的送出者必須握有控制權，之後推入堆疊；回覆必須由最上面那個呼叫的接收者送給它的呼叫者，之後彈出；非同步訊息與 create 的送出者也必須握有控制權，但不轉移控制權。每個操作數結束時的堆疊必須和它開始時相同（`seq.nesting`），整個互動結束時堆疊為空（`seq.unanswered`）。
+- **閘道成對（活動、BPMN）**：拿掉回頭的邊（每條都必須從互斥分歧回到之前的互斥合併，否則 `flow.loop`），對剩下的無環圖加一個連到所有結束的虛擬出口，計算每個分歧的**直接後支配點**。它必須是同類的合併；平行分歧的直接後支配點必須是有相同分支數的平行合併。互斥分歧的分支可以各自結束（後支配點是虛擬出口），平行分支不行。這是本站的簡化，不是完整的 BPMN 語意（例如沒有包容閘道）。
+- **DFD 平衡**：設上一層的圖 P 中被分解的處理是 p，分解圖是 C（`refines: { diagram: P, node: p }`）。P 的邊界集合是 p 與其他元素之間每條資料流的（資料名稱、方向、對象）；C 的邊界集合是 C 中子處理與「非子處理而且也出現在 P 的元素」（外部實體或共用的資料儲存）之間每條資料流的同一組三元組。只出現在 C 的資料儲存是 p 內部的，不算。兩個集合以多重集合相等才算平衡；不平衡時分別列出「上一層有、這一層沒有」與「這一層多出來」的資料流。環境圖沒有資料儲存（`dfd.context`），所以第 0 層到第 1 層的邊界都是外部實體。
+- **C4 細化**：脈絡圖中焦點系統與某個人物或外部系統之間的每條關係，在容器圖中都要落在某個容器與同一個對象之間、方向相同；容器圖不能出現脈絡圖沒有的人物或外部系統。這和 DFD 平衡用同一個函式（以對象與方向比對，名稱不比對）。
+
+### 5.7 課程資料（`content.models`）與驗證（`modelContentProblems`）
+
+```ts
+models: {
+  diagrams: [{ id, title, description, diagram: ModelDiagram, at?, shows?: string[] }],   // 範例，在段落中以 id 顯示
+  exercises: [{ id, title, statement, kind: 'build' | 'query',
+    terms, labels?, members?,                 // 詞庫（build）
+    fixed?: ModelDiagram[],                   // 唯讀的其他圖（跨圖規則以它們為準）
+    starter, solution, alternatives?,         // 起始圖、參考答案、其他正確畫法
+    rules?: string[], checks: Assertion[],    // 選用規則與斷言（可有 hidden 的 run）
+    mistakes: [{ diagram, why }], hints, explanation }],
+}
+```
+
+驗證（由 `validateContent` 呼叫，同 `networkSceneProblems`）：記法與種類合法、id 不重複、邊與群組指向存在的元素、在上限內；範例符合一律檢查的規則，`shows` 恰好是不成立的那些；練習的詞都在詞庫、斷言提到的名稱都在詞庫；參考答案與每個 `alternatives` 通過全部規則與斷言（含隱藏的）；**起始圖不通過**；**每個常見錯誤都不通過**，並記下是哪一條（測試列出，方便審稿）；有題目、提示、解說、標籤。
+
+## 6. `case-analysis`
+
+### 6.1 SA 也需要它
+
+SA01–SA05 的產出是排序、歸類、優先順序與追溯；SA03、SA17 是計算；SA12 的取捨、SA14 的啟發式評估與對比、SA15 的 ADR、SA18 的轉換與回復條件都是個案分析。不建這個能力，這些課只剩選擇題。MIS 與 UX 的需求（§6.6）也大部分落在同一組題型。
+
+### 6.2 資料（`content.cases`）
+
+```ts
+cases: {
+  scenarios: [{ id, title, description,                        // 範例，在段落中以 id 顯示
+    tables?: { id, title, head: string[], rows: string[][], numeric?: string[] }[],
+    cards?: { id, text, source?: string }[],                    // 要分類或排序的項目：訪談句子、工作項目、故事
+    decisionTables?: DecisionTable[],                           // CA2
+    finance?: { rateBasisPoints: number; years: { cost: number; benefit: number }[] },   // CA3，金額是整數元
+    schedule?: { tasks: { id, name, days: number, after: string[] }[]; velocity?: number[]; remaining?: number },  // CA6
+  }],
+  exercises: CaseExercise[],
+}
+interface DecisionTable { id: string; title: string;
+  conditions: { id: string; label: string; values: string[] }[];   // 例：['是', '否']，或小的列舉
+  actions: { id: string; label: string }[];
+  rules: { id: string; when: Record<string, string /* 或 '-' 不在乎 */>; then: string[] }[] }
+```
+
+每個情境標示「示意資料」；數字是虛構的，不引用研究結果、市占、價格或版本（[MOBILE_APPS_ISLAND](MOBILE_APPS_ISLAND.md)、[FRONTEND_ISLAND](FRONTEND_ISLAND.md) 已採用的做法；SA01 的缺陷修正成本只用示意表，不寫任何「倍數」的出處）。上限：表格 50 列 × 10 欄、分類 20 項、排序 12 項、矩陣 12 × 8、決策表 6 個條件且組合數不超過 256、工作 30 個、財務 10 年。
+
+### 6.3 練習的種類
+
+| `kind` | 學習者做的 | 怎麼檢查 |
+|---|---|---|
+| `classify` | 每個項目選一個類別（選單或選項按鈕） | 與 `answer` 或 `accept` 的類別相同；`distinct` 時每個類別最多用一次（配對）；`limits` 時每個類別某欄的合計不超過上限，符合 `answer` 中固定項目與上限的分法都通過；逐項說明哪一項不對 |
+| `order` | 用「上移／下移」排出順序 | 只檢查課程寫的**先後關係**（`before: [a, b][]`），任何符合的排列都通過；說明違反的是哪一對（「「上線」排在「使用者訓練」之前」） |
+| `matrix` | 表格的每一格選一個值（✓，或 R／A／C／I） | 規則：每列（或欄）某個值至少、恰好、至多幾個；必有與不可有的格；說明哪一列或欄違反哪一條 |
+| `decision-table`（CA2） | 補完決策表缺的格（動作或條件） | 在所有條件組合上與參考表的動作相同，而且完整（每種組合都有規則）、沒有矛盾（同一組合的規則動作一致）；說明第一個不同的組合，不說它的答案 |
+| `number`、`field`、`choice`、`table` | 填數字或文字、選一項、填多格 | 值由查詢算出（§6.4）；數字在答案的小數位數上恰好相等，接受全形數字、千分位與單位；文字比對答案與別名；`choice` 的資料必須恰好讓一個選項正確 |
+| `coverage`（CA5，†） | 列出最多 n 個測試輸入 | 由同一份 `conditional-branch` 設定算出每個輸入走的分支：每個分支（含 `else`）都被走到；選用：每個邊界兩側都有值 |
+
+查詢（`CaseQuery`）：表格的 `cell`、`sum`、`count`、`rank`（依某欄、兩欄的乘積或加權和排序，平手依指定的欄，題目問「第一」時驗證器拒絕平手）；`rule`（決策表在某組條件下的動作）；`finance`；`schedule`；`contrast`；`coverage`。答案比對從 `src/lib/devops/check.ts` 抽出成共用模組（單位清單由各能力提供，devops 的行為與測試不變）。
+
+### 6.4 固定的算術規則
+
+教科書的定義各有不同，課文明說以下是本課程為了能手算而固定的規則（同 [CICD0_DEVOPS_CAPABILITY](CICD0_DEVOPS_CAPABILITY.md) §5.3）。全部是整數或以 BigInt 表示的精確有理數，只在顯示時四捨五入（`roundHalfUp` 的規則）。
+
+- **財務（CA3）**：第 0 年是初期投資。淨現金流量 Nₜ = 效益 − 成本。**回收期**：第一個累計值 ≥ 0 的年 t；若 t = 0 為 0，否則為 (t − 1) + (−累計ₜ₋₁) ÷ Nₜ，一位小數；期間內沒有回收時答「期間內無法回收」。**ROI** = (Σ效益 − Σ成本) ÷ Σ成本 × 100%，一位小數。**NPV** = Σ Nₜ × 10000ᵗ ÷ (10000 + r)ᵗ，r 是萬分比（500 = 5%），以分數精確相加，最後四捨五入到整數元。
+- **要徑（CA6）**：只有「完成才開始」的相依、沒有延遲；以第 0 天開始。ES = 前置工作 EF 的最大值，EF = ES + 天數；總工期 = EF 的最大值；LF = 後續工作 LS 的最小值（沒有後續時是總工期），LS = LF − 天數；總浮時 = LS − ES；要徑是浮時 0、前後相接（EF = 下一個的 ES）的路徑，可能不只一條（題目問「這條要徑」時驗證器要求唯一）。甘特圖以 ES 畫長條、浮時以另一種線型標出，旁邊是等效的表格。
+- **速度（CA6）**：最近 k 個 Sprint 完成點數的平均（顯示一位小數）；需要的 Sprint 數 = ⌈剩餘點數 × k ÷ 點數合計⌉，整數運算。
+- **風險（CA1 的 `rank`）**：曝險 = 機率（整數百分比）× 影響；風險矩陣的等級以 D3 嚴重等級矩陣相同的門檻查表規則（`src/lib/devops/incident.ts`：第一個門檻 ≤ 值的列與欄），在本能力自己的小函式實作。
+- **對比（CA4）**：直接呼叫 `src/lib/contrast.ts` 的 `contrastRatio`、`checkContrast`；顯示依它的 `formatRatio`（無條件捨去到兩位），是否達標依它的精確比較（4.499 不是 4.5）。
+- **分支涵蓋（CA5）**：條件鏈的語意是 `ConditionalBranch` 的語意（第一個成立的分支，`schema.ts` 的 `branchTaken`、`compare`）。分支數 = 分支 + `else`；邊界值：`>= v` 是 v − 1 與 v、`> v` 是 v 與 v + 1、`<= v` 是 v 與 v + 1、`< v` 是 v − 1 與 v、`== v` 是 v − 1、v、v + 1；有 `mod` 的比較不產生邊界值。等價類別是 min..max 中走同一個分支的最大連續區間（逐一計算，範圍上限 100000）。
+- **決策表（CA2）**：展開所有條件組合（各條件值域的乘積），`-` 符合任何值；完整＝每個組合至少一條規則；矛盾＝同一組合的規則動作不同；兩張表等價＝每個組合的動作集合相同；決策表測試的最少案例數＝規則數（每條規則取一個組合）。
+
+### 6.5 驗證（`caseContentProblems`）
+
+情境的表格不參差、數字欄真的是數字、id 不重複、在上限內；決策表的條件值合法、規則的鍵都是條件；要徑的工作沒有循環、前置工作存在；每個查詢都算得出值、題型與值的型別一致；`choice` 恰好一個正確；`order` 的先後關係沒有循環、參考排列符合；`classify` 的 `limits` 讓參考分法通過；參考答案通過自己的檢查；每個常見錯誤只回答練習有的欄位而且不通過；有題目、提示與解說。
+
+### 6.6 MIS 與 UX 怎麼重用
+
+| 島 | 直接用 SA 建好的 | 需要在自己的 X-0 加的 |
+|---|---|---|
+| MIS（20 堂） | MIS01、02、03、12、14、16、18、19 的分類、排序、矩陣（MIS14 的 RACI：每列恰好一個 A、至少一個 R，就是 `matrix` 的規則）；MIS15 的風險矩陣與 ALE（曝險乘積加門檻查表）；MIS17 的 NPV（CA3）；MIS04、MIS08 的 BPMN 與泳道（MD2）；MIS13 的決策表（CA2）；MIS20 的 challenge-stages | 漏斗與比率、RFM 與 CLV（MIS07、09）；週期模擬（MIS10 的長鞭效應）；TCO 與預算限制下挑專案組合（MIS05、MIS17 的 `select`）；期望值（MIS13）；流程的週期時間（MIS04：BPMN 的工作加上時間，沿某條路徑加總，MD2 的新查詢）；MIS11 的 sql 配對 |
+| UX（15 堂） | UX01、03、04、06、07、08、14 的分類與排序（UX07 親和圖是依主題分類）；UX02、UX12 的流程（MD5 的活動記法、`path` 斷言檢查錯誤與返回路徑，同 SA14）；UX15 的 challenge-stages | UX10 的資訊架構樹（新的記法設定：深度不超過 3、每頁只出現一次）；UX09 的旅程地圖（表格或新的記法，UX-0 決定）；UX05、UX11 的問卷、卡片分類與樹狀測試的比率計算；UX13 的線框圖（交給 UI／IXD 的 design-lab） |
+
+MIS、UX 的 `process-model` 課可以在自己的逐課表格改對應，所以登錄 `process-model → model-diagram` 不會強迫它們用圖（§4.3）。
+
+## 7. 引擎階段
+
+每個階段：`src/lib/model/`（圖）或 `src/lib/case/`（個案）裡的純函式模組，檔案都不到 300 行；自己的測試檔與手算的測試資料（`tests/support/model-fixture.ts`、`case-fixture.ts`，數字在註解裡手算，同 devops 的 fixture）；已發布的 SA 課逐一重新驗證、結果不變。
+
+| 階段 | 批次 | 範圍 | 測試 |
+|---|---|---|---|
+| **CA1** 核心 | SA-0 | 情境（表格、卡片）、`classify`（`accept`、`distinct`、`limits`）、`order`（部分順序）、`matrix`、`number`／`field`／`choice`／`table` 與表格查詢（`cell`、`sum`、`count`、`rank`）、共用的答案比對（自 devops 抽出）、`caseContentProblems`、`case-board.tsx` | `tests/case-analysis.test.ts`：每種題的參考答案、其他正確答案（部分順序的每一種拓樸排序都通過）、常見錯誤與訊息；`rank` 的平手；查詢的手算值；驗證器對每種錯誤資料都回報；devops 的比對測試不變。`tests/case-board-dom.test.tsx`：標籤、上移下移與宣告、逐項回饋、`aria-live`、重設 |
+| **MD1** 核心＋使用案例 | SA-0 | 圖的型別與記法設定、詞庫、結構化編輯器、格子排版（自 ER 抽出幾何）、SVG 與文字版、規則框架（一律與選用）、斷言（`node`、`no-node`、`edge`、`no-edge`、`count`、`rule`）、`fromReference`、`modelContentProblems`；使用案例的規則與符號 | `tests/model-diagram.test.ts`：每條使用案例規則的成立與不成立、斷言與方向、干擾詞、驗證器；排版確定（同一輸入兩次輸出相同）、方塊不重疊、線從方塊邊緣出發；ER 的輸出逐字不變。`tests/model-editor-dom.test.tsx`：新增、刪除、復原、重設、焦點、檢查結果與宣告、文字版與模型一致 |
+| **CA2** 決策表 | SA-1 | 展開、完整、矛盾、等價、查表、最少測試案例；`decision-table` 題；決策表的探索器（選條件看動作） | `tests/case-decision.test.ts`：不在乎的格、缺列、矛盾、等價但寫法不同的表、組合上限 |
+| **CA3** 財務 | SA-1 | 回收期、ROI、NPV 與累計表；可改利率的探索器 | `tests/case-finance.test.ts`：手算值、以獨立的 BigInt 計算交叉比對、四捨五入的邊界、無法回收、第 0 年即回收 |
+| **MD2** 流程核心＋BPMN＋DFD | SA-2 | 可達、回頭的邊、後支配點與成對、`path`；BPMN 子集與泳道；DFD 的分層、編號、平衡與 `refines`；分層排版；登錄 `process-model` | `tests/model-flow.test.ts`：每種不成對（互斥對平行、平行對互斥、沒有合併）與訊息；結構化迴圈與不合法的回頭；DFD 平衡的缺少、多出、改名、方向相反、局部資料儲存不算；黑洞、奇蹟 |
+| **MD3** 類別 | SA-2 | 類別子集、多重性解析與正規化、方向無關的關聯比對、`member`；類別的符號與排版 | `tests/model-class.test.ts`：每條規則、`*` 與 `0..*` 相同、反向畫的關聯相同、組合整體端 |
+| **MD4** 循序 | SA-2 | 生命線、四種訊息、片段、控制權、展開、`order`；與類別圖一致；時序排版與手機的文字列 | `tests/model-sequence.test.ts`：控制權與回覆的每種錯誤、片段巢狀、展開（守衛、`else`、迴圈次數）、未知的操作與繼承來的操作 |
+| **MD5** 狀態機＋活動 | SA-3 | 狀態機子集、執行、狀態表、未處理與不確定、`run`（含隱藏）；UML 活動記法（用 MD2 的流程核心）；執行的探索器（`Stepper`） | `tests/model-state.test.ts`：手算的事件序列、拒絕的那一步、忽略的事件、不可達；活動圖的成對與 `else` |
+| **MD6** 架構＋C4＋影響 | SA-3 | 元件子集、五種風格規則、C4 的兩個視圖與細化（共用 DFD 平衡的函式）、`impact` | `tests/model-component.test.ts`：每種風格的違規、細化的缺少與多出、影響集合（類別與架構） |
+| **CA4** 對比 | SA-3 | `contrast` 查詢，呼叫 `src/lib/contrast.ts` | 與 `tests/contrast.test.ts` 的值一致、4.5 的邊界 |
+| **CA5** 涵蓋（†） | SA-4 | `coverage` 題、邊界值、等價類別，讀課的 `conditional-branch` 設定 | `tests/case-coverage.test.ts`：每個分支、複合條件、`mod`、超出範圍的輸入 |
+| **CA6** 時程 | SA-4 | 要徑、甘特圖、速度與 Sprint 數；可改工期的探索器 | `tests/case-schedule.test.ts`：手算的 ES／EF／LS／LF、兩條要徑、循環、甘特圖的等效表格 |
+
+`MODEL_STAGES_BUILT` 與 `CASE_STAGES_BUILT` 在各自的批次加上階段；`tests/sa-capability.test.ts` 逐列斷言 `SA_SHAPES`，並確認還沒建好的階段讓 `saFromBlueprint` 拒絕。
+
+## 8. 批次
+
+課程編號即位置：一座島已寫的課必須是 01..n 連續（`validateCurriculum`），所以批次只能是連續的編號；每一批先建好它的階段再寫課。
+
+| 批次 | 課 | 先建的階段 | 先修是否在本批之前或之內 |
+|---|---|---|---|
+| SA-0 | 無 | 登錄（§4.4）、`SA_SHAPES`、本文件、**CA1**、**MD1** | — |
+| SA-1 | SA01–SA05 | **CA2**、**CA3**；島嶼移入 `ISLAND_IDS`（`networks` 之後），島嶼開放 | 是（F13 已發布；OPS01 的 SA01 先修就緒） |
+| SA-2 | SA06–SA09 | **MD2**、**MD3**、**MD4** | 是（PL01 已發布） |
+| SA-3 | SA10–SA14 | **MD5**、**MD6**、**CA4** | 是（SA13 的 SA11 在同一批、排在前面） |
+| SA-4 | SA15–SA19 | **CA6**；†**CA5** | 是（F17 已發布；SA18 的 SA16、SA17 與 SA19 的 SA18 在同一批、排在前面；OPS11 的 SA16 先修就緒） |
+| SA-5 | SA20 | 無（綜合專題單獨一批，同 CN-5、LNX-5、KUB-5、CICD-6） | 是 |
+
+- SA-0 太大時在能力的邊界拆成兩個 PR：SA-0a（登錄、CA1）與 SA-0b（MD1）；SA-1 只依賴 SA-0a。
+- SA-2、SA-3 各有三個階段（同 KUB-2、KUB-3）；太大時在階段的邊界分批（同 [KUB0_KUBERNETES_CAPABILITY](KUB0_KUBERNETES_CAPABILITY.md) §4 的規則）。
+- † 的課若配對未獲准，照沒有 † 的形狀發布（CA5 不建）；之後獲准時再為已發布的課補上練習（版本 1.1.0）。
+
+## 9. 載入
+
+- **伺服器**：課程資料與兩個驗證器（`modelContentProblems`、`caseContentProblems`）由 `schema.ts` 匯入，和既有的 `terminalContentProblems`、`webContentProblems`、`devopsContentProblems` 相同。它們必須是**沒有副作用的純函式**，不匯入 React、排版或繪圖：用戶端模組只從 `schema.ts` 取小函式（例如 `visualizations.tsx` 匯入 `compare`），tree shaking 才不會把它們帶進去。
+- **範例**：圖與情境的表格是伺服器元件（同 `er-diagram.tsx`），沒有用戶端程式。需要互動的範例（狀態機的逐步執行、循序圖的情境切換、決策表、財務與要徑的探索器）與所有練習，經由 `model-lazy.tsx`、`case-lazy.tsx` 以 `next/dynamic` 載入（同 `db-lazy.tsx`、`sql-lazy.tsx`），只有用到的課程頁才下載。
+- **其他頁面不載入任何新東西**：首頁（`src/app/page.tsx`，含 P9 與六角世界的元件）、3D 地圖、區域頁、`/curriculum`、`/learn` 與其他島的課。E2E 以 FE-0 檢查編譯器的方式驗證（`e2e/webcode-lessons.spec.ts` 的 `watchCompiler`）：記錄每個 JS 回應，編輯器 chunk 裡的規則 id 表（例如 `dfd.balance`）在那些頁面一次都不出現，只在有練習的 SA 課出現。
+- **大小**：SA-0 的 PR 記錄編輯器 chunk 的 gzip 大小；預設目標 50 KB 以內，超過時依記法家族拆成各自的 chunk（只下載這堂課用到的記法）。這是本文件設定的目標，不是量測值。
+
+## 10. 無障礙與手機
+
+- **文字版**：每張圖都有看得見的文字版（§5.5），SVG 是 `role="img"`，名稱指向文字版（「借書的循序圖（文字版在圖下方）」，同 ER 圖）。狀態機另有狀態表；甘特圖有等效的表格。
+- **不用滑鼠**：編輯器全部是原生控制項，沒有拖曳；排序用按鈕；新增後焦點移到新的那一列、刪除後移到下一列（沒有就回到「新增」）、移動後留在被移動的按鈕上（`Stepper` 保留焦點的同一種處理，`tests/stepper-focus-dom.test.tsx`）；沒有鍵盤陷阱。
+- **螢幕閱讀器**：每個元素一個 `fieldset`；按鈕有完整名稱（「刪除關係：讀者 → 借書」）；檢查結果是清單，摘要以 `aria-live="polite"` 宣告；違規不只靠顏色。
+- **手機**：360 與 390 px 寬時頁面沒有水平捲動；SVG 在自己的框裡捲動（同 ER 圖），循序圖在窄螢幕改成編號的文字列；編輯器與預覽在 760 px 以下上下排列（同 web-code）；控制項至少 44 px 高、輸入字級 16 px（iOS 不會放大）；長清單以 `details` 收合並在摘要寫出數量。
+- 沒有動畫，減少動態的設定不需要另外處理。
+- `activities.ts` 的 `IMPLEMENTED_TEXT`：`uml-designer`、`process-model`：「每張圖下方都有文字版（每個元素與關係、多重性、流程的每一步、狀態表），編輯器是有標籤的表單控制項，檢查結果逐項列出並以 aria-live 宣告」；`requirements-board`、`case-analysis`：「情境是表格與清單，分類、排序與矩陣都是有標籤的表單控制項，計算的規則與算式以文字寫出，甘特圖與探索器有等效的表格，檢查結果以 aria-live 宣告」。
+
+## 11. 驗證計畫
+
+依 [TESTING_STATUS](../handoff/TESTING_STATUS.md) 區分各層；本文件沒有執行任何測試。
+
+| 層級 | 測試 | 內容 |
+|---|---|---|
+| Vitest（Node） | §7 各階段的測試檔 | 規則、斷言、執行、計算、排版幾何、驗證器；手算的 fixture |
+| Vitest（Node） | `tests/sa-capability.test.ts` | `SA_SHAPES` 20 列逐列斷言（活動、能力、階段、† 的 `withOptional`）；預備島嶼（沒有單元與頁面、被 `validateCurriculum` 拒絕）；能力與內容雙向綁定；配對規則（允許與拒絕的組合）；其他島的課被 `saFromBlueprint` 拒絕；活動登錄的狀態；`validateCurriculum(curriculum)` 是 `[]` |
+| Vitest（Node） | `tests/curriculum-models.test.ts` | **每一堂**已發布的 model-diagram 與 case-analysis 課：範例符合規則（`shows` 恰好成立）、參考答案與其他正確答案通過、起始圖不通過、每個常見錯誤不通過、每個查詢算得出值（同 `tests/curriculum-db.test.ts` 對 ER 與正規化的做法） |
+| Vitest（DOM） | `tests/model-editor-dom.test.tsx`、`tests/case-board-dom.test.tsx`、各探索器 | 標籤、焦點、宣告、重設與復原、結果的文字、文字版與模型一致 |
+| Chromium | `tests/model-render.test.ts` | 只在畫面真的重要的地方：每一堂已發布課的每張圖，以 `getBBox` 確認文字在自己的形狀裡（`textWidth` 對中英混排的估算）、節點不重疊、循序圖在 390 px 改成文字列。和 web-code 的 Chromium 測試一樣在 CI 有自己的步驟（`--maxWorkers=1`），不擠進 5 秒上限的「Full Vitest」 |
+| E2E（桌機與手機） | `e2e/model-diagram.spec.ts` | 在 SA 的課程頁：範例圖與文字版；每個練習的起始圖不通過、只用鍵盤建出參考答案後通過、重設；手機沒有水平捲動；§9 的載入檢查；`e2e/curriculum.spec.ts` 的主控台守門 |
+| 發布閘門 | `src/lib/curriculum/publish-gate.ts` | 不修改、不放寬：目標、動機、沒有未完成文字、段落至少 80 字、測驗至少 4 題 3 個選項且解析至少 25 字、正文提到至少一半的概念 |
+| 佇列 | `scripts/curriculum-queue.ts --check`、`scripts/course-progress.ts --check` | 每次改 `island-capabilities.json` 或發布後 |
+| 真機 | 手動 | 編輯器在實體手機上的操作（選單、上移下移、捲動的圖）；模擬手機的 E2E 不能取代 |
+
+撰寫單一課程時的自我檢查沿用 web-code 的做法：私人副本裡的暫時測試（`LESSON=SAxx`），內容同上加上發布閘門與份量檢查，不提交。
+
+## 12. 只在課文說明的部分
+
+§5.2「刻意不含」的元素；標準的完整語意（BPMN 的權杖語意只以本站的成對規則近似）；建模工具與它們的選單（不寫產品名稱）；從模型產生程式與反向工程；線框圖、原型與可用性測試的實際進行（SA14 以檢查表與分類練習）；ADR、設計文件與審查會議的寫作品質；向利害關係人簡報（SA20）；版本控制的實際操作（SA18 連到 CICD 島以 E25 `git` 撰寫的課）；IDE 的自動重構；SA01 的缺陷修正成本沒有引用任何研究的倍數。
+
+## 13. 風險
+
+- **編輯器在手機上的負擔**：大圖要很多次點選。對策：上限、起始圖與固定部分、每題最多 15 則訊息、真機檢查；SA-0 先用使用案例驗證這個體驗。
+- **自動排版的品質**：線交叉、標籤擠在一起。對策：文字版是權威、範例可指定 `at`、Chromium 的外框測試；不追求美觀，追求確定。
+- **教學子集與課本不同**：學習者在別處看到回覆可省略、Yourdon 的圓形處理、第 0 層的不同用法。對策：每堂課開頭說明子集與差異；規則與訊息用一樣的名詞。
+- **有多種正確答案**：寫成全等的參考答案會拒絕正確的設計。對策：詞庫限定範圍、斷言只寫需求真正要求的、`alternatives`、逐題審稿時列出每個常見錯誤失敗的規則。
+- **自由文字不評分**：理由與 ADR 只能以卡片與解說處理，學習者可能覺得被簡化。這是一致的政策（§1.5）。
+- **範圍**：八種記法加六個計算器。對策：嚴格的階段邊界、每個模組 300 行以內、只做表格裡的規則。
+- **配對規則的改動**（若獲准）：程式課頁面多一段，影響所有程式課的版面程式；沿用 LLM-0 已測過的路徑。
+- **共用模組的抽出**（ER 的幾何、devops 的比對）：可能改到已發布課的輸出。對策：抽出前後以既有測試與 E2E 比對逐字相同。
+- **與 MIS、UX 的界線**：CA 做得太窄要重做、太寬會拖慢 SA。對策：只做 SA 需要的，§6.6 列出 MIS、UX 之後要加的。
+
+## 14. 決定
+
+### 14.1 需要產品負責人決定（架構或產品層級）
+
+1. **program-code 是否可以與 model-diagram、case-analysis 同課**（§4.2）。影響 SA08、SA10、SA11、SA13、SA16、SA19 六堂；改的是目前所有程式課都遵守的「program-code stands alone」。建議：同意，沿用 LLM-0 的做法。不同意時六堂照沒有 † 的形狀發布。
+2. **編輯方式**：只做結構化編輯器、排版由引擎決定、沒有畫布與拖曳（§5.4）。這和 `INTERACTIVE_ACTIVITY_ARCHITECTURE.md` §3 寫的「圖形編輯器」不同，也會成為 UX、UI、IXD 島日後的基礎。
+3. **教學子集與比標準嚴格的規則**（§5.2）：明畫回覆、閘道成對、平行分支先合併、工作一進一出、DFD 以名稱與對象平衡、Gane–Sarson 符號、環境圖稱第 0 層（依藍圖）。它們決定了網站教給學習者什麼是「對」。
+4. **SA18 不用 devops-explorer 的 D2**（§4.3），與 CICD0 §2 原本的預期不同；或者允許 devops-explorer 與 case-analysis 同課，讓 SA18 也展示 D2。
+
+另外：AUTONOMOUS_CURRICULUM_PROGRESS.md 依規則把 ML 排在 SA 之前（§1.4），先做 SA 的取捨不屬於本文件。
+
+### 14.2 本文件已做的工程決定
+
+- 兩個能力而不是一個，彼此可以同課；SA-1 只需要 case-analysis。
+- 所有記法共用一個有型別的圖與記法設定；循序圖的時間順序就是邊的順序，片段是群組。
+- 詞庫（含干擾詞）而不是自由命名；名稱正規化後比對。
+- 不做文字記法；不加任何執行期套件；自己的排版與 SVG；循序圖沿用 network-protocol 的格線排版。
+- 三層檢查（記法規則、斷言、執行），範例的錯誤示範以 `shows` 標出並由引擎驗證。
+- 活動：登錄 `uml-designer`、`process-model`、`requirements-board`、`case-analysis`；不登錄 `decision-simulation`、`case-study-board`；`architecture-diagram` 維持 DB19 的意義。
+- 數字一律整數或精確有理數，規則寫在 §6.4；沒有亂數。
+- 階段命名 MD1–MD6、CA1–CA6，以 `MODEL_STAGES_BUILT`、`CASE_STAGES_BUILT` 控制課能不能建立（同 `KUBE_STAGES_BUILT`）。
+- 抽出 ER 的幾何與 devops 的答案比對成共用模組，既有輸出逐字不變。
+- 練習不保存、不計入進度（同所有練習）。
+
+## 15. 沒有把握的地方
+
+- 閘道成對的後支配點規則對「結構不規則但正確」的真實流程是否太嚴；寫 SA07 時若常見的業務流程畫不出來，再考慮放寬（例如允許互斥分支各自結束之外的其他形式）。
+- 台灣課堂較常用 Gane–Sarson 或 Yourdon／DeMarco 的 DFD 符號，沒有查證；課文兩種都說明。
+- 學習者是否需要手動擺放元素才看得懂超過 15 個節點的圖；SA-2 寫課時以真機確認。
+- `textWidth` 對中英混排標籤的估算（ER 沿用至今）在類別成員這種長字串上是否夠準；Chromium 測試會抓出來，但修正的方式（加寬方塊或換行）未定。
+- 50 KB 的 chunk 目標是否合理；SA-0 量測後再定。
+- MIS10 的供應鏈模擬與 UX09 的旅程地圖該放進 case-analysis 還是另一種能力，留給 MIS-0、UX-0。
+
+## 16. 實作時會改動的既有規則與測試（預告）
+
+- `schema.ts`：新能力、新活動、預備島嶼與前綴、`content.models`、`content.cases`、配對規則（§4.2；program-code 的部分等 §14.1 第 1 項）、範例與練習的計數。
+- `lessons.ts`：`saFromBlueprint`、`SA_SHAPES`、兩個 `*_STAGES_BUILT`。`units.ts`：`'systems-analysis': []`。
+- `activities.ts`：`case-analysis` 的 `PLANNED` 項目與四個 `IMPLEMENTED_TEXT`（規劃中時不採用，同 CICD-0 的規則）。
+- `src/lib/er/layout.ts`：幾何函式移到共用模組（只搬移）。`src/lib/devops/check.ts`：通用的答案比對移到共用模組（只搬移，單位清單留在 devops）。
+- `database-lesson.tsx`：加入圖與情境的範例及兩種練習；`lesson-page.tsx`：程式課的建模與分析練習段（等 §14.1 第 1 項）。
+- 測試：`tests/devops-capability.test.ts`、`tests/kube-capability.test.ts`、`tests/llm-capability.test.ts` 的 `PREPARED_ISLAND_IDS` 斷言由 `[]` 改為 `['systems-analysis']`（同樣嚴格，KUB-0 的前例）；SA-1 移入 `ISLAND_IDS` 後改回。`tests/curriculum.test.ts` 的「program-code stands alone」斷言（program-code ＋ sql）不變。
+- `docs/curriculum/data/island-capabilities.json`、AUTONOMOUS_CURRICULUM_PROGRESS.md（重新產生）、[COURSE_CONTENT_SPECIFICATION](COURSE_CONTENT_SPECIFICATION.md) 的學科表與製作佇列、[LESSON_CONTENT_SCHEMA](LESSON_CONTENT_SCHEMA.md) 的新段落。
+
+## 17. SA-0a 實作紀錄
+
+> 2026-12-04。範圍依 SA-0a 的任務說明：§4.4 的登錄（只含 `case-analysis`）、CA1、CA2、CA3。**沒有做**：`model-diagram` 的任何部分（MD1–MD6、`uml-designer`、`process-model`）、program-code 與新能力的配對、CA4–CA6、`SA_SHAPES` 的 SA06–SA20。這些都等 §14.1 的決定。沒有課程內容、沒有新套件、沒有改 `mapState`、GLB、3D、旗標、考試引擎或題庫；島嶼**沒有**移入 `ISLAND_IDS`。
+
+### 17.1 做了什麼
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/answers/match.ts`（新） | 從 `src/lib/devops/check.ts` 搬出的答案比對：`AnswerValue`、`parseAnswerNumber`、`normWord`、`listWords`、`matchesAnswer`、`formatAnswer`。單位清單由呼叫者傳入；devops 的 `parseDevopsNumber`、`matchesDevopsValue`、`formatDevopsValue`、`DevopsValue` 改成薄包裝，行為逐字不變（`tests/devops-capability.test.ts`、`tests/devops-explorer-dom.test.tsx` 未修改且通過） |
+| `src/lib/case/types.ts`（新） | 資料形狀、`CaseQuery`、`CaseExercise`、`CASE_RULES`（每條規則的中文名稱）、`CASE_LIMITS` |
+| `src/lib/case/rational.ts`（新） | BigInt 有理數、`parseDecimal`、唯一的進位規則 `roundScaled`、`toDecimal` |
+| `src/lib/case/decision.ts`（新，CA2） | 決策表的展開、完整、矛盾、等價（`firstDifference`）、查表（`lookupActions`）、文字版與形狀檢查 |
+| `src/lib/case/finance.ts`（新，CA3） | 淨現金流量、累計、折現值、回收期、ROI、NPV（`analyzeFinance`）與形狀檢查 |
+| `src/lib/case/query.ts`（新） | `caseQueryValue`：表格查詢、決策表查詢、財務查詢 |
+| `src/lib/case/check.ts`（新） | `checkCaseAnswer`（每個失敗都帶規則 id）、`referenceCaseAnswer`、`referenceOrder`、比對 `matchesCaseValue` |
+| `src/lib/case/validate.ts`（新） | `caseContentProblems`（§6.5），由 `validateContent` 呼叫並加上課程編號 |
+| `src/components/curriculum/case-tables.tsx`（新，無狀態） | 資料表與決策表（含逐條規則的文字版、練習留白的「？」），伺服器與練習共用 |
+| `src/components/curriculum/case-lesson.tsx`（新，伺服器） | 情境的畫面（`CaseScenarioView`、`caseExamples`）、練習的外框與參考解答（`CaseExerciseView`）、`CASE_EXERCISE_NOTICE` |
+| `src/components/curriculum/case-lazy.tsx`、`case-board.tsx`、`case-board.module.css`（新，用戶端） | 以 `next/dynamic` 延後載入的練習：分類、排序、矩陣、決策表、數值題 |
+| `src/content/curriculum/schema.ts` | `PREPARED_ISLAND_IDS = ['systems-analysis']`、`'SA'` 前綴、`case-analysis` 能力、`case-analysis` 與 `requirements-board` 活動、`CASE_ACTIVITIES`、配對與活動規則、`LessonContent.cases`、雙向綁定、非程式課的範例與練習計數 |
+| `src/content/curriculum/lessons.ts` | `SA_SHAPES`（SA01–SA05）、`CASE_STAGES_BUILT = ['CA1', 'CA2', 'CA3']`、`saFromBlueprint` |
+| `src/content/curriculum/units.ts` | `'systems-analysis': []` |
+| `src/content/world/activities.ts` | `case-analysis` 的 `PLANNED` 項目；`case-analysis`、`requirements-board` 的 `IMPLEMENTED_TEXT`（規劃中時不採用，SA01、SA04 發布後才顯示） |
+| `src/components/curriculum/database-lesson.tsx` | 非程式課的頁面加上情境範例、練習與說明 |
+| `docs/curriculum/data/island-capabilities.json`、`docs/planning/AUTONOMOUS_CURRICULUM_PROGRESS.md` | SA 改為 `prepared`（見 17.8），並以 `scripts/curriculum-queue.ts` 重新產生 |
+| 測試 | `tests/case-analysis.test.ts`、`tests/sa-capability.test.ts`、`tests/case-board-dom.test.tsx`、`tests/support/case-fixture.ts`（新）；`tests/devops-capability.test.ts`、`tests/kube-capability.test.ts`、`tests/llm-capability.test.ts` 的 `PREPARED_ISLAND_IDS` 由 `[]` 改為 `['systems-analysis']`（同樣嚴格，§16 的預告） |
+
+### 17.2 登錄
+
+- `case-analysis` 只能與 `visualization` 同課（`model-diagram` 在 MD1 加入同一張表 `CASE_COMPANIONS`）；`program-code stands alone` 與 `python-code` 的規則不變，所以 program-code ＋ case-analysis 仍被拒絕（§14.1 第 1 項未決）。
+- 有 `case-analysis` 的課，活動必須是 `case-analysis`、`requirements-board` 或 `challenge-stages`（後者另需 `visualization`）；兩個活動都綁到 `case-analysis`（`CAPABILITY_ACTIVITY`）。
+- 雙向綁定：宣告能力就要有 `content.cases`，有 `content.cases` 就要宣告能力。情境算範例（每個都要在段落中以 `{ type: 'example', id }` 顯示），個案練習算練習。
+- `saFromBlueprint` 依 `SA_STAGE_FAMILIES` 檢查階段：`CA\d` 對照 `CASE_STAGES_BUILT`，`MD\d` 的已建清單是空的，所以任何要 MD 階段的列都會拋出「the model-diagram stage MD1 is not built yet」。之後加 SA06–SA20 是在 `SA_SHAPES` 多寫幾列、在 `SA_STAGE_FAMILIES` 換上 `MODEL_STAGES_BUILT`、在 `LESSON_ACTIVITIES` 加上 `uml-designer` 與 `process-model`，都是加法。
+
+### 17.3 資料形狀（實作）
+
+```ts
+cases: {
+  scenarios: [{ id, title, description,
+    tables?: [{ id, title, head: string[], rows: string[][], numeric?: string[] }],   // numeric 欄的格子寫 "1200"、"-3.5"
+    cards?: [{ id, text, source? }],
+    decisionTables?: [{ id, title, conditions: [{ id, label, values: string[] }], actions: [{ id, label }],
+      rules: [{ id, when: Record<條件 id, 值 | '-'>, then: 動作 id[] }],   // when 沒寫的條件等於 '-'
+      expand?: true }],                                                   // 範例才用：在表下列出每種組合
+    finance?: { rateBasisPoints, years: [{ cost, benefit }], worked?: true } }],   // 整數元；worked 只給範例
+  exercises: CaseExercise[],
+}
+// 每個練習都有：id, title, statement, hints, explanation, scenario（情境 id）, mistakes: [{ answer, rule, why }]
+```
+
+學習者的答案（也是 `mistakes[].answer` 的形狀）一律是 `Record<string, string>`：分類是「項目 id → 類別 id」、排序是 `order`（以逗號分隔的項目 id）、矩陣是 `'列|欄' → 值 id`、數值題是 `value`（表格題是各空格的 id）、選擇題是 `choice`（選項的索引）、決策表是 `'規則.條件或動作' → 值、'-'、'yes' 或 'no'`。
+
+### 17.4 練習種類與檢查
+
+| `kind` | 課程寫的 | 檢查與規則 id |
+|---|---|---|
+| `classify` | `items`（卡片 id）、`categories`、`answer`、選用 `accept`、`distinct`、`limits: { table, match, column, min?, max? }` | 類別是 `answer` 或 `accept` 之一（`classify.missing`、`classify.category`）；`distinct` 時每個類別最多一項（`classify.distinct`）；`limits` 時每個類別「`match` 欄等於項目 id 的那一列」的 `column` 合計在上下限內（`classify.limit`）。沒有 `accept` 的項目就是固定的項目，所以「符合固定項目與上限的分法都通過」 |
+| `order` | `items`（就是起始順序）、`before: [a, b][]` | 只檢查先後關係，任何拓樸排序都通過（`order.missing`、`order.before`）；參考順序由引擎從起始順序穩定地算出（`referenceOrder`），課程不寫 |
+| `matrix` | `rows`、`columns`、`values`、`rules`、`reference` | `count`：某一列（或欄）在 `of` 指定的格子裡，值為 `value` 的格數在 `min`／`max` 內，`lines` 可限定哪些列（欄）；`cell`：某格必須（`must: true`）或不可以是某值（`matrix.value`、`matrix.count`、`matrix.cell`）。規則的 `label` 在檢查前列出 |
+| `number`、`field`、`table` | `blank` 或 `blanks: [{ id, label, query }]` | 值由 `query` 算出；數字在值的小數位數上恰好相等，接受全形數字、千分位與單位（`value.missing`、`value.format`、`value.wrong`） |
+| `choice` | `query`、`options: [{ value, label }]` | 資料恰好讓一個選項正確（`choice.missing`、`choice.wrong`） |
+| `decision-table`（CA2） | `table`（情境裡的決策表就是政策）、`blanks: [{ rule, fields? }]`（`fields` 省略＝整條規則） | 學習者補完的表：完整（`decision.incomplete`）、沒有矛盾（`decision.contradiction`）、每種組合的動作與政策相同（`decision.differs`）；只說出組合，不說動作；空格沒填是 `decision.missing`。寫法不同但等價的表通過 |
+
+查詢（`CaseQuery`）：`cell`（`row` 從 1 起算，或 `where` 恰好選出一列）、`sum`（`column`，或 `by` 一個分數：兩欄的乘積或整數加權和）、`count`、`select`（`where` 選出的列的某欄，任何順序都可）、`rank`（依 `{ column }`、`{ product }` 或 `{ weights }` 排序，`order: 'desc' | 'asc'`，回傳 `label` 欄；有 `position` 時是那一名，沒有時是整個排序；`tieBreak` 是數字欄）、`rule`（決策表在 `when` 下的動作）、`decision`（`combinations`、`uncovered`、`contradictions`、`rules` 的個數）、`finance`（`net`、`cumulative`、`discounted` 要 `year`；`total-cost`、`total-benefit`、`payback`、`roi`、`npv`）。`where` 的條件是 `{ column, op, value }` 或與同列另一欄比較的 `{ column, op, other }`；文字欄只能用 `==`、`!=`。
+
+最小的例子（取自 `tests/support/case-fixture.ts`）：
+
+```ts
+{ kind: 'classify', scenario: 'stories', items: ['S1', 'S2', 'S3'], categories: [{ id: 'must', label: 'Must' }, { id: 'should', label: 'Should' }],
+  answer: { S1: 'must', S2: 'must', S3: 'should' }, accept: { S3: ['must'] },
+  limits: { table: 'estimates', match: '故事', column: '估點', max: { must: 8 } },
+  mistakes: [{ answer: { S1: 'must', S2: 'must', S3: 'must' }, rule: 'classify.limit', why: '超過容量。' }], … }
+{ kind: 'order', scenario: 'campus', items: ['g-switch', 'g-backup', 'g-migrate'], before: [['g-backup', 'g-migrate'], ['g-migrate', 'g-switch']], … }
+{ kind: 'matrix', rows: [{ id: 'R1', label: 'R1 登入' }], columns: [{ id: 'T1', label: 'T1 登入測試' }], values: [{ id: 'x', label: '✓' }],
+  rules: [{ rule: 'count', label: '每個需求至少有一個測試', per: 'row', value: 'x', min: 1 }], reference: { 'R1|T1': 'x' }, … }
+{ kind: 'number', blank: { id: 'value', label: '修正成本合計（元）', query: { query: 'sum', table: 'found', by: { product: ['缺陷數', '每個缺陷的修正成本（元）'] }, unit: '元' } }, … }
+{ kind: 'field', blank: { id: 'value', label: '超過 WIP 上限的欄', query: { query: 'select', table: 'kanban', column: '欄', where: [{ column: '卡片數', op: '>', other: 'WIP 上限' }] } }, … }
+{ kind: 'choice', query: { query: 'rule', table: 'choose', when: { req: '否', size: '小', reg: '否' } }, options: [{ value: 'scrum', label: 'Scrum' }, { value: 'v', label: 'V 模型' }], … }
+{ kind: 'table', blanks: [{ id: 'payback', label: '回收期（年）', query: { query: 'finance', metric: 'payback' } }, { id: 'npv', label: 'NPV（元）', query: { query: 'finance', metric: 'npv' } }], … }
+{ kind: 'decision-table', table: 'choose', blanks: [{ rule: 'R3' }, { rule: 'R4', fields: ['size'] }], … }
+```
+
+### 17.5 算術規則（實作）
+
+- **精確**：表格的數字以字串讀成 BigInt 有理數（`parseDecimal`），加總、乘積、加權和、比較都精確；`0.1 + 0.2` 就是 `0.3`。
+- **唯一的進位規則**（`rational.ts` 的 `roundScaled`，與 devops 的 `roundHalfUp` 相同）：值乘以 10 的小數位數次方，加 ½ 後無條件捨去。也就是「一半一律往正無限大進位」：2.45 → 2.5、−2.45 → −2.4（一位小數）；1234.5 → 1235、−1234.5 → −1234（整數）。只在顯示與比對時進位一次，中間不進位。
+- **小數位數**：表格的數字保留該欄寫出的最多小數位數（`1.25` 與 `2` 同欄 → 兩位）；乘積是兩欄位數相加；加權和取各欄最多的位數；`count` 與決策表的個數是整數。
+- **財務**（`finance.ts`）：第 0 年是期初投資，Nₜ ＝ 效益 − 成本，Cₜ 是累計。回收期：第一個 Cₜ ≥ 0 的年 t；t ＝ 0 時是 0，否則 (t − 1) ＋ (−Cₜ₋₁) ÷ Nₜ，一位小數；資料內沒有 Cₜ ≥ 0 時是文字「期間內無法回收」（之後再轉負不影響，只看第一次）。ROI ＝（Σ效益 − Σ成本）÷ Σ成本 × 100%，一位小數；Σ成本為 0 時無法計算（驗證錯誤）。NPV ＝ Σ Nₜ × 10000ᵗ ÷ (10000 ＋ r)ᵗ，r 是萬分比，精確相加後四捨五入到整數元；單一年的折現值也各自進位顯示，所以進位後的折現值相加可能和 NPV 差 1 元。範例：−100,000、40,000、40,000、40,000，5% → 回收期 2.5 年、ROI 15.4%、NPV 8,930 元（精確值 8,929.921175…）。
+- **決策表**（`decision.ts`）：組合依條件的順序展開，第一個條件變化最慢；`'-'` 符合任何值；完整、矛盾、等價、查表如 §6.4；最多 6 個條件、256 種組合。
+
+### 17.6 頁面與載入
+
+- 情境在伺服器上畫成表格與清單（它們本身就是文字版）：資料表有標題（`caption`），決策表另有逐條規則的文字版，練習要補的格子顯示「？」；`finance.worked` 與 `expand` 的範例把算式與所有組合寫成文字。寬表格在自己的框裡左右捲動（`role="region"`、可用鍵盤聚焦），頁面本身不水平捲動。每個情境都標示「示意資料」。
+- 練習由 `case-lazy.tsx` 以 `next/dynamic` 載入 `case-board.tsx`（與它的 CSS）：只有畫出練習的頁面在水合後下載。控制項都是原生的 `select`、`input`、`button`，都有名稱；分類與矩陣是選單、排序是「上移／下移」按鈕（移動後焦點留在同一項，以 `aria-live` 說出新位置，到頭時改到另一個按鈕）；按「檢查」後摘要在 `role="status"` 宣告並說出第一條不符合的規則，所有失敗另列成清單；控制項至少 44 px 高、輸入字級 16 px；數值的輸入框用一般鍵盤（手機的數字鍵盤沒有負號，而 NPV、ROI 與累計可能是負的）。
+- 引擎模組沒有任何頂層的函式呼叫（`ZERO` 直接寫成物件），因為 `schema.ts` 被用戶端模組匯入；有副作用的頂層呼叫會讓打包工具保留整個 case 引擎（第一次建置時就發生過，見 17.9）。
+
+### 17.7 給 SA01–SA05 作者的已知限制
+
+- 表格的數字只寫純數字字串：`'1200'`、`'-3.5'`，不寫千分位、單位或全形（`'1,200'` 是驗證錯誤）；單位寫在欄名（「金額（元）」）。最多 4 位小數、絕對值不超過 10¹⁰。
+- 財務金額是整數元、利率是 0–5000 的整數萬分比（`500` ＝ 5%）、第 0 年之後最多 10 年。從不回收的回收期是文字，題目要用 `field`（或 `table` 的空格），不能用 `number`。
+- 負數的一半往 0 的方向（−12.25% 顯示 −12.2%）：課文若說「四捨五入」，例子避開負數剛好一半的情況，或說明本課程的規則。
+- `cell` 必須恰好選出一列；`rank` 問某一名時那一名不能平手（加上數字欄的 `tieBreak`），問整個排序時任何兩名都不能平手；文字欄不能比大小。
+- `limits` 的表格要有一欄存放卡片 id（例：卡片 `S1` 的文字是「S1 讀者可以用學號登入」，表格的「故事」欄寫 `S1`），每個項目恰好一列。
+- 被 `decision-table` 練習使用的決策表必須完整、沒有矛盾、不能 `expand`；它出現在範例時要補的格子顯示「？」。對 `expand` 的表或 `worked` 的現金流量出題是驗證錯誤（範例已經寫出答案）。
+- 排序的起始順序（`items`）本身不能已經符合所有先後關係；矩陣全空時必須不通過；每個常見錯誤要寫 `rule`，驗證器確認它不通過**而且**失敗在這條規則上。
+- 同一張決策表若既被 `decision-table` 練習留白、又被 `rule` 查詢出題，學習者在範例裡看到的是「？」：查詢的組合最好落在沒有留白的規則上，或在題目說明「先補完上一題的表」。
+- 上限：分類 20 項、排序 12 項、矩陣 12 × 8、每個情境 30 張卡片、表格 50 列 × 10 欄。
+- **不支援**：自由文字評分、拖曳、矩陣一格多個值、一個項目同時放多個類別、部分給分、要徑與甘特圖、速度與 Sprint 數（CA6）、對比（CA4）、分支涵蓋（CA5）、風險矩陣的門檻查表等級、可調利率或可選條件的互動探索器（範例目前是靜態的 `worked`／`expand`）、任何圖（`model-diagram`）、與 program-code 同課。
+
+### 17.8 與設計不同的地方與理由
+
+- **CA2、CA3 在 SA-0a 完成**（設計排在 SA-1）、**MD1 沒做**：依任務說明；§8 的「SA-1 只依賴 SA-0a」因此成立。
+- **`classify` 的 `limits`**：設計說「符合 `answer` 中固定項目與上限的分法都通過」。實作把「固定」定義為沒有 `accept` 的項目：每個項目一律必須是 `answer` 或 `accept` 之一，再加上各類別合計的上下限。這樣分類只有一套語意，彈性完全由 `accept` 表達，驗證器也只需要確認參考分法通過。
+- **常見錯誤帶 `rule`**：設計說測試要列出每個常見錯誤失敗的規則；實作把它變成資料，驗證器確認失敗正好包含這條規則，頁面的「常見錯誤」也顯示「違反：…」。
+- **查詢多了**：`select`（看板超過 WIP 上限的欄這類「哪幾個」的答案，任何順序都可）、`sum` 的 `by`（缺陷數 × 每個的成本）、`where` 與同列另一欄比較、`decision` 的個數。這些是 SA01、SA02 的設計（§3）需要、而 `cell`、`sum`、`count`、`rank` 表達不了的。`schedule`、`contrast`、`coverage` 屬 CA4–CA6，沒有做。
+- **共用比對的 `unordered`**：放在 case 的 `matchesCaseValue`，共用的 `matchesAnswer` 與 devops 原本的比對完全相同，devops 的頁面不多帶任何程式。
+- **探索器**：§7 的 CA2「決策表的探索器」與 CA3「可改利率的探索器」沒有做（任務說明不含）；改以伺服器畫的 `expand`、`worked` 範例呈現同樣的資訊，不需要用戶端程式。
+- **測試檔**：決策表與財務的測試在 `tests/case-analysis.test.ts` 裡（設計原本分成 `case-decision`、`case-finance` 兩個檔），依任務說明集中在一個檔。
+- **`island-capabilities.json`**：SA 改為 `prepared`。SA-0a 之後 SA01–SA05 已經可以撰寫，不改的話佇列仍會說 SA 缺少能力、不會把 SA01–SA05 排進「下一批」。說明欄寫清楚 SA06–SA20 仍要 `model-diagram`、CA4–CA6 與 §14.1 的決定。重新產生的佇列把 SA01–SA05 列為下一批；要撤回只需改回這一項並重新產生。
+
+### 17.9 驗證紀錄
+
+2026-12-04，在任務指定的副本上（不是 Git 工作目錄；沒有 Git 操作、沒有新增或升級套件）。
+
+| 檢查 | 結果 |
+|---|---|
+| 新測試 | `tests/case-analysis.test.ts` 25 項（每種練習的參考答案、其他正確答案、常見錯誤與規則；部分順序的 120 種排列中恰好 12 種通過；表格查詢的手算值、小數位數與平手；決策表的展開、缺列、矛盾、等價與查表；財務的手算值、200 組以獨立 BigInt 算式交叉比對的 NPV、進位的邊界、無法回收與第 0 年回收；驗證訊息帶課程編號）、`tests/sa-capability.test.ts` 11 項（另有共用的終端機課預先驗證 69 項）、`tests/case-board-dom.test.tsx` 12 項（名稱、鍵盤、焦點、`role="status"`、檢查結果、伺服器畫的情境）；固定的測試課 `tests/support/case-fixture.ts`（SA03 的大綱，八種練習都有）通過 `validateContent` 與發布閘門，沒有登錄進課綱 |
+| 完整 Vitest（JDK 在 PATH） | 179 個檔案全部通過：5,474 項通過、9 項跳過（既有的跳過）。同一份程式稍早的一次完整執行在機器負載約 25 時，`tests/world-review.test.tsx` 的兩項（第一次載入世界頁面）超過每項 5 秒的上限；單獨重跑全部通過（1.9 秒），最後這次完整執行也通過 |
+| `tsc --noEmit` | 通過 |
+| ESLint（整個副本） | 0 個錯誤；12 個警告都在這次沒有改動的檔案（既有），改動與新增的檔案 0 個警告 |
+| `next build` | 通過 |
+| `curriculum-queue.ts --check`、`course-progress.ts --check` | 都是最新；佇列因 `island-capabilities.json` 的 SA 改為 `prepared` 而重新產生過一次（「下一批」變成 SA01–SA05） |
+| 375 px 手機寬度（暫時的本機預覽頁，檢查完已刪除，不在變更裡） | 七個情境與十四個練習全部畫出、延後載入的練習都出現；`scrollWidth` 375，沒有水平捲動；實際按 Enter 與空白鍵操作「下移」，焦點留在同一項、`aria-live` 說出「「測試」現在是第 3 項（共 6 項）。」；按 Enter 檢查後 `role="status"` 說出第一條不符合的規則；選單與按鈕至少 44 px，單選鈕的標籤 44–46 px |
+
+**初始 JavaScript**（`next build` 預先產生的 HTML 裡 `<script src>` 的檔案合計；與同一副本在任何修改之前的建置比較）：
+
+| 頁面 | 修改前（原始／gzip，位元組） | 修改後 | 差異 |
+|---|---|---|---|
+| `/` | 698,638／221,727 | 698,638／221,727 | 0（同一批檔案） |
+| `/curriculum` | 661,848／207,229 | 661,848／207,229 | 0 |
+| `/world`、`/regions/cs`、`/learn`、`/islands` | — | 沒有任何改動過的檔案、沒有 case 的程式 | 0 |
+| 每一堂課的頁面（程式 F05、資料庫 DB01 與 DB08、網路 CN01、終端機 LNX01、devops CICD01 與 KUB13：同一條路由，載入同樣的 15 個檔案） | 2,750,356／920,448 | 2,750,914／920,758 | ＋558／＋310 |
+
+課程頁多出的 310 位元組（gzip）是兩件事：`case-lazy.tsx` 的延後載入樁（只有載入 `case-board` 的那幾行，在每堂課都會載入的 `next/dynamic` 共用檔案裡），以及共用比對從 devops 的檔案搬到同一個共用檔案後的模組外殼（devops 的檔案因此少了 377／144 位元組）。case 的引擎與練習（`225l3hzh_9s7b.js` 26,755／9,560 位元組，加上 1,571／608 位元組的 CSS）只在畫出練習的頁面、水合之後才下載，任何既有頁面的初始檔案都沒有 case 的規則 id 或訊息。第一次建置時 `rational.ts` 的 `ZERO = rat(0)` 是頂層的函式呼叫，打包工具因此把整個 case 引擎（約 15 KB）留在每堂課的初始檔案裡；改成直接寫出物件後就消失了（17.6）。
+
+**沒有驗證的**：沒有任何 SA 課的頁面（島嶼仍是預備狀態），所以沒有 E2E、沒有 Chromium 的版面測試，也沒有真機；這些在 SA-1 發布 SA01 時做。
+
+### 17.10 SA-1 的兩個引擎修正
+
+SA-1（2026-12-04，批次 63）發布 SA01–SA05 時，課程作者找到兩個問題，修在引擎而不是課程：
+
+- **數值答案的減號**：情境的表格把負的金額印成 Unicode 減號 `−`（U+2212），共用的 `parseAnswerNumber`（`src/lib/answers/match.ts`）卻只認 `-`，學習者從頁面複製的值會被判為「填一個數字」。現在數字開頭的 `−` 與全形 `－`（U+FF0D，NFKC 本來就轉成 `-`）都當成負號；只在開頭，夾在數字之間或連續兩個仍不是數字。devops-explorer 共用同一個解析，所以它也接受這兩個符號，其餘行為不變（`tests/case-analysis.test.ts`、`tests/devops-capability.test.ts`、`tests/case-board-dom.test.tsx`）。
+- **練習裡的說話者**：練習的卡片只顯示 `text`，沒有顯示 `source`（訪談逐字稿裡說話的人），SA04 的學習者要回到上面的情境才查得到。現在 `case-board.tsx` 在分類與排序的每張卡片的文字後面，以和情境相同的樣式（`curriculum.module.css` 的 `muted`，括號）顯示 `source`；分類項目的群組名稱因此包含說話的人，選單與按鈕的名稱不變（`tests/case-board-dom.test.tsx`）。課程檔案沒有修改。

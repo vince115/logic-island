@@ -166,6 +166,13 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '網路安全與防護', summary: 'CIA、中間人、偽冒、DoS 與釣魚；封包過濾、狀態檢查、DMZ、VPN 與零信任', lessonIds: range('CN', 18, 19) },
     { title: '綜合挑戰', summary: '追蹤一個 HTTPS 請求的每一步，實作並保護一個 REST API 服務，診斷埋入的網路錯誤', lessonIds: ['CN20'] },
   ],
+  // SA-0a (2026-12-04): the systems-analysis island is prepared for authoring; its units come with its first lessons (SA-1).
+  // SA-1 (2026-12-04): the island's first units, SA01–SA05 on case-analysis; SA06 on wait for model-diagram.
+  'systems-analysis': [
+    { title: '開發生命週期與方法', summary: '規劃、分析、設計、實作、測試、部署與維護七個階段的目的、交付物與檢查點，利害關係人與系統分析師，缺陷越晚發現修正越貴；瀑布、V 模型、螺旋、迭代增量與敏捷，敏捷宣言、Scrum 的角色、事件與產出物、Kanban 的 WIP 限制，以決策表依專案條件選擇方法', lessonIds: range('SA', 1, 2) },
+    { title: '可行性與提案', summary: '技術、經濟、營運與時程可行性，以固定規則算出回收期、ROI 與 NPV 及各指標的限制，一頁提案的問題陳述、可量測目標與範圍，範圍蔓延的早期徵兆', lessonIds: range('SA', 3, 3) },
+    { title: '需求', summary: '利害關係人分析、訪談、問卷、觀察、工作坊與原型的選擇、不帶誘導的問題，從訪談逐字稿整理需求候選、衝突與待確認的問題；功能與非功能需求、可驗證的敘述、INVEST 的使用者故事、Given–When–Then 驗收條件、MoSCoW 與容量、需求追溯矩陣', lessonIds: range('SA', 4, 5) },
+  ],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },
     { title: '型別與多型', summary: '靜態與動態、強與弱型別、型別推論；多載、覆寫與泛型', lessonIds: range('PL', 4, 5) },

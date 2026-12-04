@@ -139,6 +139,8 @@ const PLANNED: Record<string, [ActivityTier, ActivityInput[]]> = {
   'cluster-sim': ['T1', ['preset', 'parameters']],
   'agent-workflow': ['T1', ['preset', 'parameters']], 'tool-call-trace': ['T1', ['preset', 'parameters']],
   'memory-inspector': ['T1', ['preset', 'parameters']], 'multi-agent-board': ['T1', ['preset', 'parameters']], 'guardrail-sim': ['T1', ['preset', 'parameters']],
+  // SA-0a: case-analysis (SA02, SA03 and SA01 when it is written): illustrative scenarios, all checked in the browser.
+  'case-analysis': ['T1', ['preset', 'parameters']],
 };
 const PLANNED_DEFAULT: [ActivityTier, ActivityInput[]] = ['T1', ['preset', 'parameters']];
 /** What stands in for the picture in implemented activities. */
@@ -164,6 +166,9 @@ const IMPLEMENTED_TEXT: Record<string, string> = {
   // Shown once a complete lesson uses the activity (until then it is planned and carries the requirement, like every planned one).
   // CICD-0 D3: the monitoring dashboard (src/components/curriculum/dashboard-view.tsx), implemented once a complete lesson uses it.
   'monitoring-dashboard': '每條時間序列的圖都有等效的表格（每列 10 分鐘），事故期間與告警門檻以文字寫出；告警規則的每段狀態（未觸發、等待中、觸發中、已恢復）、每個事故的偵測延遲與每次通知是否為誤報都以表格呈現，總計與目前這一分鐘的說明以 aria-live 宣告；事故時間線與嚴重等級矩陣是表格；日誌以分頁的表格列出（篩選是有標籤的表單控制項），分組計數、以關聯 ID 追蹤的請求（含相差的秒數）與遮蔽後的日誌都是文字；分散式追蹤的瀑布圖有等效的表格（每個 span 的服務、開始、持續、自身時間與是否在關鍵路徑上），所選 span 與關鍵路徑以 aria-live 說明，取樣的結果與基數的乘積都是表格；SLO 的每個時段的 SLI 與剩下的錯誤預算有等效的表格（事件、SLI、累計的壞事件與剩下的預算），錯誤預算與算式以文字寫出，各視窗的消耗率、消耗率告警的狀態與偵測、SLA 的補償表（標出落在的區間）都是表格，目前這個時段的說明以 aria-live 宣告',
+  // SA-0a: the case-analysis capability's two activities (case-lesson.tsx, case-board.tsx), described once a complete lesson uses them.
+  'case-analysis': '情境是表格與清單：決策表另有逐條規則的文字版，現金流量的回收期、ROI 與 NPV 以算式寫出；分類、排序、矩陣與決策表的空格都是有標籤的表單控制項，排序用上移與下移按鈕，移動後以 aria-live 說出新的位置；檢查結果以 role="status" 宣告，並逐條說出違反的規則',
+  'requirements-board': '訪談、需求與故事是清單，估點與容量是表格；分類、排序與追溯矩陣都是有標籤的表單控制項，排序用上移與下移按鈕，移動後以 aria-live 說出新的位置；各類別的合計以表格隨選擇更新；檢查結果以 role="status" 宣告，並逐條說出違反的規則',
   'deployment-simulator': '每張圖都有等效的表格：部署紀錄逐筆列出（變更數、前置時間、是否失敗、偵測與復原時間），DORA 指標與其算式以文字寫出；部署模擬逐分鐘列出各版本的執行個體、承接的請求、錯誤與丟棄，閘門的判定與總計以表格呈現，目前這一分鐘的說明以 aria-live 宣告',
 };
 /** The requirement a planned activity carries instead of a description of its text equivalent. */

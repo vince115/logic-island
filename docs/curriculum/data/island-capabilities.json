@@ -27,8 +27,9 @@
       "note": "CN-0 built the capability; CN-1 published CN01–CN05; later lessons publish in id order"
     },
     "systems-analysis": {
-      "capability": "model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure)",
-      "status": "missing"
+      "capability": "case-analysis for SA01–SA05 (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure) for SA06 on, not built",
+      "status": "missing",
+      "note": "SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md), so the capability is built for SA01–SA05 only and the status is missing for the next lessons: SA06–SA20 wait: they need model-diagram (MD1–MD6), CA4–CA6 and the product owner's decisions (§14.1), and have no SA_SHAPES row yet"
     },
     "information-systems": {
       "capability": "case-analysis (scenario data, decision tables, KPI calculations checked by value)",

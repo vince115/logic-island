@@ -103,7 +103,7 @@ describe('cicdFromBlueprint (CICD_SHAPES)', () => {
 
 describe('the devops-cicd island: prepared in CICD-0, published from CICD-1', () => {
   it('is a curriculum island after network-servers with its first lessons written in id order and in its unit; the rest stay planned outlines without a page', () => {
-    // KUB-0 prepared kubernetes-reliability and KUB-1 published it, so no island is prepared.
+    // KUB-0 prepared kubernetes-reliability and KUB-1 published it; SA-0a prepared systems-analysis and SA-1 published it: nothing is prepared now.
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('devops-cicd');
     // The world's order in the systems region: LNX, DKR, SRV, CLD (still planned), CICD, KUB.
@@ -374,6 +374,13 @@ describe('devops exercises: answers computed from the data', () => {
     expect(['2.46', '3', '2'].map(t => matchesDevopsValue(v, t))).toEqual([false, false, false]);
     const o = devopsQueryValue({ task: 'rollout', rollout: 'bad-canary', metric: 'outcome' }, content);
     expect(['回滾', 'Rolled Back', 'rolled-back', '完成'].map(t => matchesDevopsValue(o, t))).toEqual([true, true, true, false]);
+  });
+  it('reads the Unicode minus (U+2212) and the full-width minus (U+FF0D) as a minus sign, like the hyphen-minus (SA-1, shared parser)', () => {
+    expect([parseDevopsNumber('−30'), parseDevopsNumber('－30 分鐘'), parseDevopsNumber('-30'), parseDevopsNumber('−1,429 小時')]).toEqual([-30, -30, -30, -1429]);
+    const v = { type: 'number' as const, value: -2.5, decimals: 1, unit: '次／週' };
+    expect(['−2.5', '－2.5 次／週', '-2.50', '2.5'].map(t => matchesDevopsValue(v, t))).toEqual([true, true, true, false]);
+    // Everything else is as before: not a sign between digits, and a word is still not a number.
+    expect([parseDevopsNumber('5−3'), parseDevopsNumber('−'), parseDevopsNumber('abc')]).toEqual([undefined, undefined, undefined]);
   });
   it('accepts the right answers and rejects the wrong ones', () => {
     expect(checkDevopsAnswer(ex('x-per-week'), content, { value: '2.5' }).ok).toBe(true);

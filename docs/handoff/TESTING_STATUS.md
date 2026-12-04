@@ -82,6 +82,16 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### SA-1（2026-12-04，`sa/1-batch-1`）
+
+- 新能力 case-analysis（SA-0a，CA1–CA3）：`tests/case-analysis.test.ts`（分類的 accept／distinct／limits、全序與部分順序、矩陣規則、表格查詢、決策表的完整與矛盾、回收期／ROI／NPV 的有理數算術與進位規則、每個常見錯誤違反的規則）、`tests/sa-capability.test.ts`（登錄、能力與內容雙向綁定、`SA_SHAPES`）、`tests/case-board-dom.test.tsx`（鍵盤、無障礙名稱、`role="status"` 宣告、發言者）。答案比對從 devops 移到 `src/lib/answers`，devops 的測試未改且通過。
+- 寫手回報的兩個引擎問題在整合時修正：答案接受 U+2212 與全形負號（表格的負數用 U+2212 顯示，複製貼上原本會被當成格式錯誤）；練習板顯示卡片的發言者（`source`）。
+- E2E：新增 `e2e/case-analysis.spec.ts`，SA01–SA05 的 24 個練習在建置版的課程頁上只用鍵盤操作（選單以輸入選項名稱、上移以 Enter、單選以 Space）：起始狀態未通過、參考解答通過、焦點留在「檢查」；375px 沒有水平捲動、主控台沒有錯誤；`/` 與 `/curriculum` 不載入練習板的 chunk。
+- FE-5 留下的旗標開測試：`e2e/island-interactions.spec.ts` 的「規劃中的島沒有地點清單」仍拿 `frontend` 當網頁區的例子；FE-5 之後網頁區已沒有規劃中的島，改為斷言這件事，其餘區域斷言範例仍是規劃中。
+- 佇列：`island-capabilities.json` 的 SA 狀態設為 `missing`（case-analysis 只涵蓋 SA01–SA05，SA06 起需要 model-diagram 與產品負責人的決定），重新產生的佇列不會把 SA06–SA10 列為已備妥。
+
+SA-1 的結果（隔離副本，旗標關，基於 main `8af0c1c`）：TypeScript 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **179 檔、5477 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **591 passed／2 failed／301 skipped**（只剩 #36 的 D.3-5c、D.3-6d，單獨重跑仍是同樣的逐像素訊息）；旗標開 island-interactions 8 passed／2 skipped；初始 JavaScript：`/` 與 `/curriculum` +0，課程頁 +25／+14 bytes（負號的正規表示式）。
+
 ### FE-5（2026-12-04，`fe/5-batch-1`）
 
 - 引擎階段 W14b：`tests/webcode-runner.test.ts` 在 Chromium 新增 5 項（各跑三次：async 的 Client Component、普通 `<a>` 與 `Link`、每次呼叫不同的回答、模組頁面的 `for await`、`request` 的串流狀態），`tests/webcode-next.test.ts` 新增 4 項；守門測試改為 FE14 一定有串流、FE15 一定有 `tests` 檢查與 Next app 頁面，`responses` 裡的串流也算串流。
@@ -89,7 +99,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - E2E 找到的錯誤：FE15 第五關的參考解答在建置版的「檢查」裡失敗（`user.type` 只打進兩個字）。同一頁有兩個框架同時執行會打字的測試（檢查的框架，與按下「檢查」才拿到編譯器的範例預覽），互相搶走鍵盤焦點。修正為課程頁上執行測試的框架輪流（`takeTestTurn`），預覽的測試跑完時把焦點還給學習者最後使用的控制項；`e2e/webcode-lessons.spec.ts` 新增「測試頁面（FE15 第五關）」，以修正前的元件重新建置時它與 FE15 的練習迴圈都失敗，修正後都通過。寫手的 Chromium 檢查沒有其他框架，所以抓不到這一類錯誤：測試頁面的課要以建置版的 E2E 驗收。
 - 網頁與應用開發群島全部開放：區域狀態變成 `complete`，群島總覽與課綱目錄的區域標籤改為「已開放」（E2E 斷言）；前端工程路線 62／62。
 
-FE-5 的結果（隔離副本，旗標關，基於 main `07122ad`）：TypeScript 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **176 檔、5357 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **577 passed／2 failed／301 skipped**（只剩 #36 的 D.3-5c、D.3-6d）；`/` 與 `/curriculum` 載入的 chunk 不含這次的程式；洩漏掃描（工作目錄與 `origin/main..fe/5-batch-1`）乾淨。FE-4 合併後在 Production 跑 FE01–FE13 的 E2E：40 passed。
+FE-5 的結果（隔離副本，旗標關，基於 main `07122ad`）：TypeScript 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **176 檔、5357 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **577 passed／2 failed／301 skipped**（只剩 #36 的 D.3-5c、D.3-6d）；`/` 與 `/curriculum` 載入的 chunk 不含這次的程式；洩漏掃描（工作目錄與 `origin/main..fe/5-batch-1`）乾淨。FE-4 合併後在 Production 跑 FE01–FE13 的 E2E：40 passed。FE-5 合併後（main `8af0c1c`）在 Production 跑 FE01–FE15、測試頁面的焦點與網頁區「已開放」的 E2E：48 passed；main 的 CI 成功。
 
 ### FE-4（2026-12-04，`fe/4-batch-1`）
 

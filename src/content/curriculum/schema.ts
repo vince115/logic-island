@@ -19,6 +19,8 @@ import { llmContentProblems, llmExplorers, type LlmLessonContent } from '@/lib/l
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
 import { devopsContentProblems } from '@/lib/devops/check';
 import { devopsExplorers, type DevopsLessonContent } from '@/lib/devops/types';
+import { caseContentProblems } from '@/lib/case/validate';
+import type { CaseLessonContent } from '@/lib/case/types';
 
 /*
  * Phase E curriculum: the shape of the 60 lessons and of a lesson's full content, and the checks every lesson must
@@ -54,7 +56,9 @@ export const PYTHON_LANGUAGES = ['Python'] as const satisfies readonly Language[
 // LLM-1 (2026-11-22): the large-language-models island joins with LLM01–LLM03 (prepared in LLM-0), after AI foundations in the AI region.
 // RWD-1 (2026-11-23): the responsive design island joins with RWD01–RWD04, after web foundations in the web region.
 // MOB-1 (2026-11-23): the mobile apps island joins with MOB01–MOB04, after responsive design in the web region.
-export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability'] as const;
+// SA-1 (2026-12-04): the systems-analysis island (系統分析與設計島) joins with SA01–SA05 (prepared in SA-0a), after networks
+// in the world's order (the cs region: PL, DB, CN, SA, MIS).
+export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability'] as const;
 /**
  * CN-0 (2026-11-21): islands registered for authoring before their first lesson is written. Their prefix and lesson
  * capability are known (so their lessons can be written and validated), but they are not curriculum islands yet: no
@@ -85,6 +89,11 @@ export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programmi
 // ISLAND_IDS after devops-cicd.
 // KUB-1 (2026-11-24): the kubernetes-reliability island joins with KUB01–KUB04, after devops-cicd (the world's order);
 // nothing is prepared.
+// SA-0a (2026-12-04): the systems-analysis island (系統分析與設計島) is prepared for authoring, written with the new
+// case-analysis capability (engine stages CA1–CA3; docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md). SA01–SA05 can be
+// written (saFromBlueprint, SA_SHAPES); the model-diagram capability for SA06 on is not built. SA-1 moves the island to
+// ISLAND_IDS after networks with SA01.
+// SA-1 (2026-12-04): the systems-analysis island joins ISLAND_IDS with SA01–SA05; nothing is prepared.
 export const PREPARED_ISLAND_IDS = [] as const;
 export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[number];
 /**
@@ -92,12 +101,12 @@ export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[nu
  * the type too (it was any string, so DB01 or AG01 type-checked as a D or A lesson); IDs of every island, planned ones
  * included, are AnyLessonId in src/content/world/lesson-id.ts and are always parsed with their whole prefix.
  */
-export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE';
+export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA';
 export type LessonId = `${LessonPrefixWritten}${LessonNumber}`;
 /** 2026-11-20 (course production, batch 1): the programming-languages island (PL) joins with its first written lessons. */
 export const ISLAND_PREFIX: Record<IslandId, LessonPrefixWritten> = { foundations: 'F', structures: 'D', algorithms: 'A', databases: 'DB', 'programming-languages': 'PL', networks: 'CN', 'ai-foundations': 'AIF', 'linux-systems': 'LNX',
   'network-servers': 'SRV', 'large-language-models': 'LLM', 'generative-ai': 'GEN', 'web-foundations': 'WEB', frontend: 'FE', 'responsive-design': 'RWD', 'mobile-apps': 'MOB', 'docker-containers': 'DKR', 'devops-cicd': 'CICD',
-  'kubernetes-reliability': 'KUB' };
+  'kubernetes-reliability': 'KUB', 'systems-analysis': 'SA' };
 
 /**
  * Phase F.1a: a lesson taught in a query language instead of the four programming languages. A SQL lesson has no program
@@ -115,7 +124,9 @@ export type WebLanguage = typeof WEB_LANGUAGES[number];
  */
 export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalization-steps', 'query-plan', 'transaction-timeline',
   'protocol-sequence', 'architecture-diagram', 'ds-comparison', 'challenge-stages', 'packet-journey', 'network-sequence', 'terminal-sim',
-  'token-explorer', 'sampling-explorer', 'embedding-space', 'dom-explorer', 'deployment-simulator', 'monitoring-dashboard'] as const;
+  'token-explorer', 'sampling-explorer', 'embedding-space', 'dom-explorer', 'deployment-simulator', 'monitoring-dashboard',
+  // SA-0a: the case-analysis capability's two activities (uml-designer and process-model come with model-diagram).
+  'case-analysis', 'requirements-board'] as const;
 export type LessonActivity = typeof LESSON_ACTIVITIES[number];
 
 /**
@@ -148,10 +159,13 @@ export type LessonActivity = typeof LESSON_ACTIVITIES[number];
  * src/lib/devops). D3 adds monitoring dashboards (per-minute series, incidents, alert rules evaluated minute by minute)
  * for the monitoring-dashboard activity, D4 centralized logs (filters, group counts, correlation ids, masking, retention),
  * D5 distributed traces (sampling, cardinality) and D6 SLOs (error budgets, burn-rate alerts, SLA credits) as part of it. It may be combined with terminal and visualization only.
+ * SA-0a adds case-analysis: illustrative scenarios (tables, cards, decision tables, cash flows) and exercises that
+ * classify, order, fill a matrix, complete a decision table or answer values computed from the scenario with fixed
+ * arithmetic (`content.cases`, src/lib/case). It may be combined with visualization only (model-diagram comes later).
  */
 export const LESSON_CAPABILITIES = ['program-code', 'sql', 'er-diagram', 'normalization', 'query-plan', 'transaction-timeline',
   'driver-code', 'protocol-sequence', 'architecture-diagram', 'visualization', 'network-protocol', 'python-code', 'terminal', 'llm-explorer', 'web-code',
-  'devops-explorer'] as const;
+  'devops-explorer', 'case-analysis'] as const;
 export type LessonCapability = typeof LESSON_CAPABILITIES[number];
 export const hasCapability = (lesson: Pick<LessonMeta, 'capabilities'>, capability: LessonCapability) => lesson.capabilities.includes(capability);
 /**
@@ -172,13 +186,18 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   // WEB-0: a web lesson's pages run in a sandboxed frame, beside the DOM the browser built from them.
   'dom-explorer': 'web-code',
   // CICD-0: the devops-explorer's deployment histories and rollout simulator (D1, D2), and its dashboards and alert rules (D3).
-  'deployment-simulator': 'devops-explorer', 'monitoring-dashboard': 'devops-explorer' };
+  'deployment-simulator': 'devops-explorer', 'monitoring-dashboard': 'devops-explorer',
+  // SA-0a: case studies, decision tables and feasibility arithmetic (case-analysis), and requirements boards with the same tools.
+  'case-analysis': 'case-analysis', 'requirements-board': 'case-analysis' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
 export const DEVOPS_ACTIVITIES = ['deployment-simulator', 'monitoring-dashboard'] as const satisfies readonly LessonActivity[];
 const DEVOPS_COMPANIONS: readonly LessonCapability[] = ['devops-explorer', 'terminal', 'visualization'];
+/** SA-0a: the activities of the case-analysis capability, and the capabilities it may be combined with (model-diagram joins with MD1). */
+export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board'] as const satisfies readonly LessonActivity[];
+const CASE_COMPANIONS: readonly LessonCapability[] = ['case-analysis', 'visualization'];
 /** The shared visualizations a database lesson may show (with the visualization capability). */
 export const DATABASE_VISUALIZATIONS = ['ds-comparison', 'challenge-stages'] as const;
 
@@ -540,6 +559,8 @@ export interface LessonContent {
   webCode?: WebLessonContent;
   /** CICD-0: deployment histories and rollouts (shown in sections by id) and exercises whose answers are computed from them. */
   devops?: DevopsLessonContent;
+  /** SA-0a: case-analysis scenarios (shown in sections by id) and exercises checked by rule or by values computed from them. */
+  cases?: CaseLessonContent;
 }
 
 export interface IslandMeta { id: IslandId; name: string; englishName: string; summary: string }
@@ -618,6 +639,11 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     if (capabilities.includes('devops-explorer')) {
       if (capabilities.some(c => !DEVOPS_COMPANIONS.includes(c))) fail(at, `devops-explorer is combined with ${DEVOPS_COMPANIONS.slice(1).join(' and ')} only`);
       if (!capabilities.includes('terminal') && !(DEVOPS_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `a devops-explorer lesson without the terminal names ${DEVOPS_ACTIVITIES.join(' or ')} as its activity`);
+    }
+    // SA-0a: case-analysis pairs with visualization only; its activity is its own, or challenge-stages (a capstone).
+    if (capabilities.includes('case-analysis')) {
+      if (capabilities.some(c => !CASE_COMPANIONS.includes(c))) fail(at, `case-analysis is combined with ${CASE_COMPANIONS.slice(1).join(' and ')} only`);
+      if (!([...CASE_ACTIVITIES, 'challenge-stages'] as readonly string[]).includes(lesson.activity ?? '')) fail(at, `a case-analysis lesson names ${CASE_ACTIVITIES.join(', ')} or challenge-stages as its activity`);
     }
     if (program && LANGUAGES.some(l => !lesson.supportedLanguages.includes(l))) fail(at, `supportedLanguages must include ${LANGUAGES.join(', ')}`);
     if (python && lesson.supportedLanguages.join() !== PYTHON_LANGUAGES.join()) fail(at, 'a python-code lesson offers Python only');
@@ -711,13 +737,14 @@ export function validateDatabaseContent(lesson: LessonMeta, content: LessonConte
     if (!sql.presets.length) fail('the playground needs preset queries');
     for (const p of sql.presets) if (!p.label.trim() || !p.sql.trim()) fail('a preset needs a label and SQL');
   }
-  const { driverCode, sequences, ops, network, terminal, llm, webCode, devops } = content;
+  const { driverCode, sequences, ops, network, terminal, llm, webCode, devops, cases } = content;
   // LLM-0: an explorer counts as an example (its data is checked by llmContentProblems, in validateContent). CICD-0: so
-  // does a devops-explorer history, rollout or dashboard (devopsContentProblems).
+  // does a devops-explorer history, rollout or dashboard (devopsContentProblems). SA-0a: so does a case-analysis
+  // scenario, and its exercises count as exercises (caseContentProblems).
   const examples = [...sql?.examples ?? [], ...er?.diagrams ?? [], ...normalization?.examples ?? [],
     ...queryPlan?.trees ?? [], ...transactions?.timelines ?? [], ...transactions?.schedules ?? [],
     ...driverCode?.examples ?? [], ...sequences ?? [], ...ops?.replication ?? [], ...ops?.backups ?? [], ...network?.scenes ?? [], ...terminal?.examples ?? [],
-    ...llm ? llmExplorers(llm) : [], ...webCode?.examples ?? [], ...devops ? devopsExplorers(devops) : []];
+    ...llm ? llmExplorers(llm) : [], ...webCode?.examples ?? [], ...devops ? devopsExplorers(devops) : [], ...cases?.scenarios ?? []];
   for (const scene of network?.scenes ?? []) for (const p of networkSceneProblems(scene)) fail(p);
   if (terminal) for (const p of replayedTerminalProblems(terminal)) fail(p);
   if (webCode) for (const p of webContentProblems(webCode)) fail(p);
@@ -761,7 +788,7 @@ export function validateDatabaseContent(lesson: LessonMeta, content: LessonConte
     if (!question.explanation.trim()) fail(`quiz ${question.id} has no explanation`);
   }
   const exercises = [...sql?.exercises ?? [], ...er?.exercises ?? [], ...normalization?.exercises ?? [], ...transactions?.exercises ?? [], ...ops?.exercises ?? [], ...network?.exercises ?? [], ...terminal?.exercises ?? [],
-    ...llm?.exercises ?? [], ...webCode?.exercises ?? [], ...devops?.exercises ?? []];
+    ...llm?.exercises ?? [], ...webCode?.exercises ?? [], ...devops?.exercises ?? [], ...cases?.exercises ?? []];
   // CN-0: each network exercise's answer comes from the scenes (or is computed), and each typical mistake is rejected.
   for (const exercise of network?.exercises ?? []) {
     try {
@@ -821,7 +848,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   const parts: [LessonCapability, boolean][] = [['sql', !!content.sql], ['er-diagram', !!content.er], ['normalization', !!content.normalization],
     ['query-plan', !!content.queryPlan], ['transaction-timeline', !!content.transactions], ['driver-code', !!content.driverCode],
     ['protocol-sequence', !!content.sequences], ['architecture-diagram', !!content.ops], ['network-protocol', !!content.network], ['terminal', !!content.terminal],
-    ['llm-explorer', !!content.llm], ['web-code', !!content.webCode], ['devops-explorer', !!content.devops]];
+    ['llm-explorer', !!content.llm], ['web-code', !!content.webCode], ['devops-explorer', !!content.devops], ['case-analysis', !!content.cases]];
   // A database lesson shows a shared visualization only with the visualization capability (program lessons always may).
   if (!hasProgramCode(lesson) && hasCapability(lesson, 'visualization') !== !!content.visualization)
     fail(content.visualization ? 'has a visualization without the visualization capability' : 'the visualization capability needs a visualization');
@@ -841,6 +868,8 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
     if (lesson.activity === 'monitoring-dashboard' && !content.devops.dashboards?.length && !content.devops.logs?.length && !content.devops.traces?.length && !content.devops.slos?.length)
       fail('the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces or content.devops.slos');
   }
+  // SA-0a: the scenarios' data and the exercises' answers (references pass, typical mistakes fail on the rule they name).
+  if (content.cases) for (const p of caseContentProblems(content.cases)) fail(p);
   if (!hasProgramCode(lesson)) return [...problems, ...validateDatabaseContent(lesson, content)];
   // AIF-0: a trace shows a language the lesson teaches (PL15's JavaScript trace is one of its languages).
   if (content.visualization && 'language' in content.visualization && !(lesson.supportedLanguages as string[]).includes(content.visualization.language))

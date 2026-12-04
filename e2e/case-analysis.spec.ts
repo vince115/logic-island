@@ -1,0 +1,189 @@
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { curriculum, lessons } from '@/content/curriculum';
+import { blanksOf, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
+import { caseQueryValue, decisionTableById } from '@/lib/case/query';
+import type { CaseExercise, CaseScenario } from '@/lib/case/types';
+
+/*
+ * SA-1: the case-analysis lessons (系統分析與設計島 SA01–SA05) on their pages, desktop and phone. Every exercise of every
+ * case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
+ * reference answer is then entered the way a keyboard user would (typing an option's name into a focused select, the
+ * 上移 button with Enter, a radio with Space, typing into a field) and passes. The board loads lazily, so each exercise
+ * first waits for its 「檢查」 button. At 375 px the page does not scroll sideways; the console stays clean.
+ */
+const test = base.extend<{ consoleGuard: void }>({
+  consoleGuard: [async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('pageerror', error => errors.push(error.message));
+    await use();
+    expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
+  }, { auto: true }],
+});
+const caseLessons = lessons.filter(l => curriculum.contents[l.lessonId]?.cases);
+const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+/** How the board shortens a card's text in a control's name (case-board.tsx). */
+const short = (t: string) => t.length > 24 ? `${t.slice(0, 24)}…` : t;
+
+/**
+ * Types text as key presses into the focused element. A focused select picks the option whose name starts with what is
+ * typed (type-ahead), on every platform and without opening its menu; Playwright's own keyboard only knows the keys of a
+ * US layout, so each character is sent as a key event through the DevTools protocol (both projects run Chromium).
+ */
+async function typeKeys(page: Page, text: string) {
+  const cdp = await page.context().newCDPSession(page);
+  for (const ch of text) {
+    const space = ch === ' ' ? { code: 'Space', windowsVirtualKeyCode: 32 } : {};
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch, unmodifiedText: ch, ...space });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch, ...space });
+  }
+  await cdp.detach();
+}
+async function choose(page: Page, select: Locator, label: string, value: string) {
+  await select.focus();
+  await typeKeys(page, label);
+  await expect(select, label).toHaveValue(value);
+}
+async function press(control: Locator, key: string) {
+  await control.focus();
+  await control.page().keyboard.press(key);
+}
+
+/** Enters the exercise's reference answer through the board, by keyboard. */
+async function enterReference(page: Page, box: Locator, e: CaseExercise, s: CaseScenario) {
+  switch (e.kind) {
+    case 'classify':
+      for (const item of e.items) {
+        const category = e.answer[item];
+        await choose(page, box.getByRole('combobox', { name: `「${short(cardText(s, item))}」的類別`, exact: true }), e.categories.find(c => c.id === category)!.label, category);
+      }
+      return;
+    case 'order': {
+      // Bring each item of the reference order up to its place with its 上移 button (focus stays on the moved item).
+      const order = [...e.items], target = referenceOrder(e)!;
+      for (const [i, item] of target.entries()) {
+        const at = order.indexOf(item);
+        if (at === i) continue;
+        const up = box.getByRole('button', { name: `上移「${short(cardText(s, item))}」`, exact: true });
+        await up.focus();
+        for (let n = 0; n < at - i; n++) await page.keyboard.press('Enter');
+        order.splice(at, 1);
+        order.splice(i, 0, item);
+      }
+      const shown = box.getByRole('list', { name: '目前的順序' }).getByRole('listitem');
+      for (const [i, item] of target.entries()) await expect(shown.nth(i), item).toContainText(cardText(s, item));
+      return;
+    }
+    case 'matrix':
+      for (const [key, value] of Object.entries(e.reference)) {
+        const [row, column] = key.split('|');
+        const name = `${e.rows.find(r => r.id === row)!.label} × ${e.columns.find(c => c.id === column)!.label}`;
+        await choose(page, box.getByRole('combobox', { name, exact: true }), e.values.find(v => v.id === value)!.label, value);
+      }
+      return;
+    case 'decision-table': {
+      const reference = referenceCaseAnswer(e, s);
+      for (const b of decisionBlanks(e, decisionTableById(s, e.table))) {
+        const value = reference[b.key];
+        const name = `規則 ${b.rule} 的${b.condition ? `條件：${b.condition.label}` : `動作：${b.action!.label}`}`;
+        const label = b.condition ? (value === '-' ? '－（不論是什麼）' : value) : value === 'yes' ? '✓ 執行' : '不執行';
+        await choose(page, box.getByRole('combobox', { name, exact: true }), label, value);
+      }
+      return;
+    }
+    case 'choice': {
+      const radio = box.getByRole('radio').nth(correctOption(e, s));
+      await press(radio, 'Space');
+      await expect(radio).toBeChecked();
+      return;
+    }
+    default: {
+      // number, field and table: one field per blank, in order; the value as the reference answer shows it.
+      const fields = box.getByRole('textbox');
+      const blanks = blanksOf(e);
+      await expect(fields).toHaveCount(blanks.length);
+      for (const [i, b] of blanks.entries()) {
+        await fields.nth(i).focus();
+        await page.keyboard.type(formatCaseValue(caseQueryValue(b.query, s)));
+      }
+    }
+  }
+}
+
+for (const lesson of caseLessons) {
+  test(`${lesson.lessonId} ${lesson.title}：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto(`/curriculum/${lesson.slug}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(lesson.title);
+    const cases = curriculum.contents[lesson.lessonId]!.cases!;
+    // Every scenario is shown on the page (drawn on the server, marked as illustrative).
+    for (const s of cases.scenarios) await expect(page.locator('h3', { hasText: s.title }).first(), s.id).toBeVisible();
+    await expect(page.getByText(/示意資料/).first()).toBeVisible();
+    for (const e of cases.exercises) {
+      const box = page.getByRole('article', { name: e.title, exact: true });
+      const status = box.getByRole('status');
+      const check = box.getByRole('button', { name: '檢查' });
+      await expect(check, e.id).toBeVisible();
+      await press(check, 'Enter');
+      await expect(status, `${e.id} start`).toHaveText(/^還有 \d+ 個地方不符合規則，第一個是「.+」。$/);
+      await enterReference(page, box, e, scenarioOf(cases.scenarios, e));
+      await press(check, 'Enter');
+      await expect(status, `${e.id} reference`).toHaveText('全部通過：每一條規則都符合。');
+      await expect(check).toBeFocused();
+      await expect(box.getByRole('list', { name: '檢查結果' })).toHaveCount(0);
+    }
+    await page.setViewportSize({ width: 375, height: 812 });
+    expect(await noOverflow(page), '375 px 沒有水平溢出').toBeLessThanOrEqual(0);
+  });
+}
+
+test('SA03：從頁面複製的負數（Unicode 減號 −）照樣是數字；SA04：練習的卡片寫出說話的人', async ({ page }) => {
+  // SA-1 engine fixes. The cash-flow tables print a negative amount with U+2212; typed back into a value question, it reads.
+  await page.goto(`/curriculum/${lessons.find(l => l.lessonId === 'SA03')!.slug}`);
+  const table = page.getByRole('article', { name: '方案甲的回收期、ROI 與 NPV', exact: true });
+  await expect(table.getByRole('button', { name: '檢查' })).toBeVisible();
+  const first = table.getByRole('textbox').first();
+  await first.focus();
+  await page.keyboard.type('−76190 元');
+  await press(table.getByRole('button', { name: '檢查' }), 'Enter');
+  // A wrong value (the sign is wrong), not a format error: the minus sign was read as one.
+  const results = table.getByRole('list', { name: '檢查結果' });
+  await expect(results).toContainText('「第 1 年淨現金流量的折現值（元，整數）」不對');
+  await expect(results).not.toContainText('要填一個數字');
+  // The transcript's speaker follows each card in the exercise, as it does in the scenario.
+  await page.goto(`/curriculum/${lessons.find(l => l.lessonId === 'SA04')!.slug}`);
+  const sentences = page.getByRole('article', { name: '需求候選、待確認還是不是需求', exact: true });
+  await expect(sentences.getByRole('button', { name: '檢查' })).toBeVisible();
+  const s = curriculum.contents.SA04!.cases!.scenarios.find(x => x.id === 'sa04-transcript')!;
+  const exercise = curriculum.contents.SA04!.cases!.exercises.find(x => x.id === 'sa04-x-sentences')! as CaseExercise & { kind: 'classify' };
+  for (const item of exercise.items) {
+    const card = s.cards!.find(c => c.id === item)!;
+    await expect(sentences.getByRole('group', { name: `${card.text}（${card.source}）`, exact: true }), item).toBeVisible();
+  }
+});
+
+test('系統分析與設計島開放：課綱目錄列出 20 堂、SA01–SA05 可點；群島總覽標示部分開放並連到課綱；首頁與課綱不載入練習的程式', async ({ page }) => {
+  await page.goto('/curriculum');
+  const island = page.getByRole('region', { name: /系統分析與設計島/ });
+  await expect(island.getByRole('listitem')).toHaveCount(20);
+  await expect(island.getByRole('link', { name: /系統開發生命週期/ })).toHaveAttribute('href', '/curriculum/software-development-life-cycle');
+  await expect(island.getByRole('link')).toHaveCount(caseLessons.length);
+  await page.goto('/regions/cs');
+  const card = page.getByRole('article', { name: /系統分析與設計島/ });
+  await expect(card).toContainText('部分開放');
+  await expect(card.getByRole('link')).toHaveAttribute('href', '/curriculum#island-systems-analysis');
+  await expect(card.getByRole('link')).toContainText(`${caseLessons.length} 堂已開放`);
+  // The exercise board (case-board.tsx) is a lazy chunk: the home page and /curriculum never request it, an SA lesson
+  // page does once it has rendered an exercise.
+  const board = (page: Page) => {
+    const seen: string[] = [];
+    page.on('response', async r => { if (!/\.js(\?|$)/.test(r.url())) return; try { if ((await r.text()).includes('每一條規則都符合')) seen.push(r.url()); } catch { /* gone */ } });
+    return seen;
+  };
+  const seen = board(page);
+  for (const path of ['/', '/curriculum']) { await page.goto(path); await page.waitForLoadState('networkidle'); }
+  expect(seen, 'no board on / and /curriculum').toEqual([]);
+  await page.goto('/curriculum/software-development-life-cycle');
+  await expect(page.getByRole('button', { name: '檢查' }).first()).toBeVisible();
+  await expect.poll(() => seen.length).toBeGreaterThan(0);
+});
