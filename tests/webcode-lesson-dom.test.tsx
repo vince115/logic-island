@@ -6,6 +6,8 @@ import { TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebExercise, type We
 import { moduleSupport } from '@/lib/webcode/modules-frame';
 import { HARNESS_TESTS } from '@/lib/webcode/tests-frame';
 import { TEST_SUPPORT } from '@/components/curriculum/webcode-tests';
+import { NEXT_SUPPORT } from '@/components/curriculum/webcode-next';
+import type { NextReport } from '@/lib/webcode/next-model';
 import type { TsDiagnostic } from '@/lib/webcode/typescript';
 import { counterExample, greetExercise, headingExercise, styledExample } from './support/webcode-fixture';
 
@@ -512,5 +514,74 @@ describe('pages with test files (FE-3: W13)', () => {
     expect(screen.getByRole('status', { name: '寫測試：測試結果' }).textContent).toBe('正在執行測試…');
     post(second, { li: nonceOf(second), kind: 'ready', ...report(), tests: { files: [{ file: 'sum.test.ts', tests: [{ name: 'adds', state: 'fail', message: 'm' }] }] } });
     expect(screen.getByRole('status', { name: '寫測試：測試結果' }).textContent).toContain('1 個測試：0 個通過、1 個失敗');
+  });
+});
+
+describe('Next app pages and streamed answers (FE-4: W14)', () => {
+  const modules = { 'app/layout.tsx': 'export default function L({ children }: { children: React.ReactNode }) { return <html><body>{children}</body></html>; }', 'app/page.tsx': 'export default function P() { return <h1>首頁</h1>; }', 'components/Like.tsx': "'use client';\nexport default function Like() { return null; }" };
+  const example = { ...counterExample(), title: '書店', files: { html: '', modules } };
+  const next: NextReport = { url: '/books/1', building: false, visits: [{ url: '/', status: 200 }, { url: '/books/1', status: 404 }], shipped: [{ name: 'components/Like.tsx', bytes: 1536 }],
+    errors: [{ rule: 'event-handler', file: 'app/page.tsx', message: 'Event handlers cannot be passed to Client Component props.' }],
+    routes: [{ pattern: '/', kind: 'static', reasons: ['在建置時產生'], paths: [{ path: '/', status: 200 }], fetched: [] },
+      { pattern: '/books/[id]', kind: 'ssg', reasons: ['generateStaticParams 列出 2 組參數'], paths: [{ path: '/books/1', status: 200 }, { path: '/books/2', status: 404 }], fetched: ['GET /api/books'], dynamicParams: false },
+      { pattern: '/account', kind: 'dynamic', reasons: ['讀取了 cookies()'], paths: [], fetched: [], error: 'boom', logs: ['[x]'] }] };
+  /** The module support with a compiler that answers at once and the real Next support (the panel), counting the loads and what prepare was given. */
+  const fakeTools = () => {
+    const loads: string[] = [], setups: unknown[] = [];
+    const support = moduleSupport({ compile: async mods => ({ diagnostics: [], probes: [], modules: Object.fromEntries(Object.entries(mods).map(([n, t]) => [n, { js: t, lines: [1] }])) }),
+      runtime: async () => ({}), next: async () => { loads.push('next'); return NEXT_SUPPORT; }, stream: async () => { loads.push('stream'); return '/* stream */'; } });
+    const tools: WebModulesLoader = async () => ({ ...support, prepare: (m, p, s) => { setups.push(s); return support.prepare(m, p, s); } });
+    return { tools, loads, setups };
+  };
+  const neverTs: TsCompiler = async () => { throw new Error('a module page asks no script.ts question'); };
+  it('a Next app page: the model\'s panel beside the preview (address bar, build report, what is sent to the browser, the model\'s errors); the reload posts to its own frame', async () => {
+    const { tools, loads } = fakeTools();
+    const { container } = render(<WebExampleView example={{ ...example, setup: { url: '/books/1' } }} compile={neverTs} modules={tools}/>);
+    const panel = await screen.findByRole('status', { name: '書店：Next.js 模型' });
+    expect(loads).toEqual(['next']);
+    expect(panel.closest('figure')!.querySelector('figcaption')!.textContent).toBe('Next.js App Router 模型（本站依 Next.js 文件寫的教學模型，不是 Next.js 本身）');
+    expect(within(panel).getByText('正在建置…')).toBeTruthy();
+    const frame = await waitFor(() => { const f = frameOf(container); expect(f).toBeTruthy(); return f; });
+    expect(frame.getAttribute('srcdoc')).toContain('"url":"/books/1"');
+    post(frame, { li: nonceOf(frame), kind: 'ready', ...report(), next });
+    expect((within(panel).getByRole('textbox', { name: '網址' }) as HTMLInputElement).value).toBe('/books/1');
+    expect(within(panel).getByText('回應 404')).toBeTruthy();
+    const build = within(panel).getByRole('region', { name: '建置報告' });
+    expect([...build.querySelectorAll(':scope > ul > li')].map(li => li.textContent)).toEqual([
+      '○/　Static：建置時產生在建置時產生',
+      '●/books/[id]　SSG：由 generateStaticParams 在建置時產生generateStaticParams 列出 2 組參數├ /books/1├ /books/2（404）建置時的請求：GET /api/books ',
+      'ƒ/account　Dynamic：每次請求時產生讀取了 cookies()建置時伺服器的輸出：[x] 建置失敗：boom']);
+    // The symbols are decoration: the words say the kind.
+    expect(build.querySelector('li [aria-hidden]')!.textContent).toBe('○');
+    expect(within(panel).getByRole('region', { name: '送到瀏覽器的模組' }).querySelector('h5')!.textContent).toBe('送到瀏覽器的模組（1 個，1.5 KB）');
+    expect(within(panel).getByRole('region', { name: '模型找到的錯誤' }).textContent).toBe('模型找到的錯誤app/page.tsx：Event handlers cannot be passed to Client Component props.');
+    // The address bar reloads the preview's own frame at another URL (as typing it into a browser's address bar).
+    const sent: unknown[] = [];
+    Object.defineProperty(frame, 'contentWindow', { configurable: true, value: { postMessage: (m: unknown) => sent.push(m) } });
+    fireEvent.change(within(panel).getByRole('textbox', { name: '網址' }), { target: { value: '/books/2' } });
+    fireEvent.click(within(panel).getByRole('button', { name: '重新載入' }));
+    expect(sent).toEqual([{ kind: 'next-load', url: '/books/2', li: nonceOf(frame) }]);
+    fireEvent.change(within(panel).getByRole('textbox', { name: '網址' }), { target: { value: 'books' } });
+    fireEvent.click(within(panel).getByRole('button', { name: '重新載入' }));
+    expect(sent).toHaveLength(1);
+  });
+  it('a module page that is not a Next app page has no Next panel and never loads the Next support; a page whose server streams gets the stream part, and its requests say how each stream went', async () => {
+    const { tools, loads, setups } = fakeTools();
+    const setup = { api: [{ path: '/api/chat', stream: [{ text: '你' }] }] };
+    const { container } = render(<WebExampleView example={{ ...example, files: { html: '<script type="module" src="main.ts"></script>', modules: { 'main.ts': '' } }, setup }} compile={neverTs} modules={tools}/>);
+    await screen.findByRole('status', { name: '書店：型別檢查' });
+    const frame = await waitFor(() => { const f = frameOf(container); expect(f).toBeTruthy(); return f; });
+    expect(screen.queryByRole('status', { name: '書店：Next.js 模型' })).toBeNull();
+    expect([loads, setups]).toEqual([['stream'], [setup]]);
+    expect(frame.getAttribute('srcdoc')).toContain('/* stream */');
+    post(frame, { li: nonceOf(frame), kind: 'update', ...report({ requests: [{ method: 'POST', path: '/api/chat', body: '{}', status: 200, stream: { chunks: 2, state: 'open' } }, { method: 'GET', path: '/api/chat', body: '', status: 200, stream: { chunks: 3, state: 'done' } },
+      { method: 'GET', path: '/api/a', body: '', status: 200, stream: { chunks: 1, state: 'error' } }, { method: 'GET', path: '/api/b', body: '', status: -2, stream: { chunks: 0, state: 'cancelled' } }, { method: 'GET', path: '/api/books', body: '', status: 200, side: 'server' }] }) });
+    expect(within(screen.getByRole('list', { name: '書店：網路請求' })).getAllByRole('listitem').map(li => li.textContent)).toEqual([
+      'POST /api/chat → 200（串流 2 段，傳送中）', 'GET /api/chat → 200（串流 3 段，已完成）', 'GET /api/a → 200（串流 1 段，中斷）', 'GET /api/b → 已取消（串流 0 段，已取消）', '伺服器 GET /api/books → 200']);
+  });
+  it('an exercise lists the navigate action in words', () => {
+    const { container } = render(<WebExerciseBox exercise={{ ...headingExercise(), steps: [{ do: 'navigate', path: '/books/2' }, { check: 'route', path: '/books/2', status: 200, label: '找得到' }] }}/>);
+    expect(container.querySelector('li[data-step="action"]')!.textContent).toBe('操作：前往 /books/2（用戶端導覽，像 Link）');
+    expect(container.querySelector('li[data-step="action"] code')!.textContent).toBe('/books/2');
   });
 });

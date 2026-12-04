@@ -23,6 +23,11 @@ import type { TsDiagnostic, TsModuleEnvironment, TsModuleOutput, TsModulesOutcom
  * vitest, @testing-library/react, @testing-library/user-event, the teaching subset); any other page is not, so there
  * those imports are TS2307, as in the frame.
  *
+ * W14 (FE-4): a Next app page (modules under app/, components/ and lib/, in folders) is also given the `next` package's
+ * declarations (`env.next`: next, next/link, next/navigation, next/headers, the model's subset), the `@/` alias for the
+ * page's root (as `"paths": { "@/*": ["./*"] }` in a Next project's tsconfig), and the route props helpers Next.js
+ * generates for its routes (`PageProps<'/books/[id]'>`, `LayoutProps<'/books'>`, globals as in a Next project).
+ *
  * Self-contained on purpose (no reference to anything outside its body), like checkTypeScript.
  */
 export function checkModules(ts: any, env: TsModuleEnvironment, modules: Record<string, string>, probes: string[]): TsModulesOutcome { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -34,11 +39,29 @@ export function checkModules(ts: any, env: TsModuleEnvironment, modules: Record<
   for (i = 0; i < probes.length; i++) { files[PROBE + i + '.tsx'] = probes[i]; roots.push(PROBE + i + '.tsx'); }
   const cache = env.moduleCache || (env.moduleCache = {});
   const testing = env.tests && names.some(function (name) { return /\.test\.tsx?$/.test(name); });
-  const packages: Record<string, string> = testing ? Object.assign({}, env.packages, env.tests) : env.packages;
+  const nextApp = !!env.next && names.some(function (name) { return name.indexOf('app/') === 0; });
+  const packages: Record<string, string> = Object.assign({}, env.packages, testing ? env.tests : {}, nextApp ? env.next : {});
+  // W14: the route props helpers of a Next app page, from its page and layout files (route groups leave no segment).
+  if (nextApp) {
+    const pages: string[] = [], layouts: string[] = [];
+    for (i = 0; i < names.length; i++) {
+      const m = /^app\/(?:(.*)\/)?(page|layout)\.(?:tsx|ts|jsx|js)$/.exec(names[i]);
+      if (!m || (m[1] || '').split('/').some(function (p) { return p.charAt(0) === '_'; })) continue;
+      const parts = (m[1] || '').split('/').filter(function (p) { return p && !/^\(.*\)$/.test(p); });
+      const fields = parts.map(function (p) { const d = /^\[(\.\.\.)?(\w+)\]$/.exec(p); return d ? d[2] + ': ' + (d[1] ? 'string[]' : 'string') : ''; }).filter(Boolean);
+      (m[2] === 'page' ? pages : layouts).push(JSON.stringify('/' + parts.join('/')) + ': { ' + fields.join('; ') + ' }');
+    }
+    files['/src/__next-routes.d.ts'] = "import type { ReactNode } from 'react';\n"
+      + 'type PageParams = { ' + pages.join('; ') + ' };\ntype LayoutParams = { ' + layouts.join('; ') + ' };\n'
+      + 'declare global {\n  type PageProps<Route extends keyof PageParams> = { params: Promise<PageParams[Route]>; searchParams: Promise<Record<string, string | string[] | undefined>> };\n'
+      + '  type LayoutProps<Route extends keyof LayoutParams> = { params: Promise<LayoutParams[Route]>; children: ReactNode };\n}\nexport {};\n';
+    roots.push('/src/__next-routes.d.ts');
+  }
   const options = {
     strict: true, target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, jsx: ts.JsxEmit.ReactJSX,
     allowJs: true, checkJs: false, isolatedModules: true, esModuleInterop: true, moduleDetection: ts.ModuleDetectionKind.Force, allowImportingTsExtensions: true,
     noUncheckedSideEffectImports: true, noEmit: true, skipLibCheck: true, lib: ['lib.es2020.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'], types: [],
+    paths: nextApp ? { '@/*': ['/src/*'] } : undefined,
   };
   const textOf = function (name: string): string | undefined {
     return name in files ? files[name] : name in packages ? packages[name] : name in env.dom ? env.dom[name] : env.libs[name];

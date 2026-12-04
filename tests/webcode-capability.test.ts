@@ -166,6 +166,45 @@ describe('pages with test files (FE-3: W13)', () => {
     }
   });
 });
+describe('Next app pages and streamed answers (FE-4: W14)', () => {
+  const app = {
+    'app/layout.tsx': "export default function RootLayout({ children }: { children: React.ReactNode }) {\n  return <html lang=\"zh-Hant\"><body>{children}</body></html>;\n}",
+    'app/page.tsx': "import Like from '@/components/Like';\n\nexport default function Home() {\n  return <main><h1>島嶼書店</h1><Like /></main>;\n}",
+    'components/Like.tsx': "'use client';\nimport { useState } from 'react';\n\nexport default function Like() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}",
+  };
+  const withNext = (): LessonContent => {
+    const c = content();
+    c.webCode!.examples[2] = { ...c.webCode!.examples[2], files: { html: '', modules: app }, setup: { url: '/', api: [{ path: '/api/chat', stream: [{ text: '你' }, { bytes: [0xe5, 0xa5, 0xbd] }] }] },
+      observe: [{ check: 'route', path: '/', kind: 'static', label: '首頁在建置時產生' }, { check: 'client', module: 'components/Like.tsx', shipped: true, label: '按鈕送到瀏覽器' }, { do: 'navigate', path: '/' }, { check: 'model-error', match: 'absent', label: '沒有錯誤' }] };
+    return c;
+  };
+  it('a web lesson with a Next app page and a streamed answer validates and passes the publish gate', () => {
+    expect(validateContent(meta, withNext(), curriculum.visualizations)).toEqual([]);
+    expect(publishProblems(meta, withNext())).toEqual([]);
+  });
+  it('reports a Next app page\'s problems with the lesson id', () => {
+    const bad = withNext();
+    bad.webCode!.examples[2].files = { html: '<p>x</p>', modules: { ...app, 'app/error.tsx': '' } };
+    expect(validateContent(meta, bad, curriculum.visualizations)).toEqual(expect.arrayContaining([
+      'WEB02: example counter: app/error.tsx is a file convention the model does not run (it runs page, layout, loading and not-found)',
+      'WEB02: example counter is a Next app page: its HTML is empty (the root layout makes the document)',
+    ]));
+  });
+  it('leaves every existing lesson as it was: no Next app page, no Next check or navigate action, no streamed answer', () => {
+    for (const l of lessons) {
+      const web = curriculum.contents[l.lessonId]?.webCode;
+      if (!web) continue;
+      const pages = [...web.examples.map(e => e.files), ...web.exercises.flatMap(x => [x.fixed ?? {}, x.starter, x.solution, ...x.mistakes.map(m => m.files), ...(x.variants ?? []).map(v => v.fixed ?? {})])];
+      expect(pages.flatMap(f => Object.keys(f.modules ?? {})).filter(n => n.includes('/')), l.lessonId).toEqual([]);
+      const steps = [...web.examples.flatMap(e => e.observe), ...web.exercises.flatMap(x => [...x.steps, ...(x.variants ?? []).flatMap(v => v.steps)])];
+      expect(steps.filter(s => 'check' in s ? ['route', 'client', 'model-error'].includes(s.check) : s.do === 'navigate'), l.lessonId).toEqual([]);
+      const setups = [...web.examples.map(e => e.setup), ...web.exercises.flatMap(x => [x.setup, ...(x.variants ?? []).map(v => v.setup)])];
+      expect(setups.flatMap(s => s?.api ?? []).filter(r => r.stream !== undefined), l.lessonId).toEqual([]);
+      expect(setups.filter(s => s?.url !== undefined), l.lessonId).toEqual([]);
+    }
+  });
+});
+
 
 describe('isolation from the other capabilities', () => {
   it('ties web-code content to the web-code capability, both ways', () => {

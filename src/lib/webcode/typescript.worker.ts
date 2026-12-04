@@ -20,6 +20,9 @@ import notices from '../../../node_modules/typescript/ThirdPartyNoticeText.txt?r
  *
  * W13 (FE-3): a module page with test files (`*.test.ts`, `*.test.tsx`) also needs the test API's declarations
  * (typescript-tests-libs.ts, the teaching subset), another module imported the first time such a page is asked about.
+ *
+ * W14 (FE-4): a Next app page (modules under app/) needs the `next` package's declarations (typescript-next-libs.ts, the
+ * model's subset), likewise imported the first time such a page is asked about.
  */
 interface WorkerScope { postMessage(message: unknown): void; onmessage: ((event: MessageEvent) => void) | null; TYPESCRIPT_LICENSE?: string; DECLARATIONS_LICENSE?: string }
 const scope = self as unknown as WorkerScope;
@@ -66,13 +69,28 @@ function forTests(env: TsModuleEnvironment): Promise<TsModuleEnvironment> {
   return testDeclarations.then(tests => ({ ...env, tests, moduleCache: env.moduleCache ?? (env.moduleCache = {}) }));
 }
 
+// W14: the next package's declarations, loaded on the first question about a Next app page.
+let nextDeclarations: Promise<Record<string, string>> | null = null;
+function forNext(env: TsModuleEnvironment): Promise<TsModuleEnvironment> {
+  if (!nextDeclarations) {
+    nextDeclarations = import('./typescript-next-libs').then(n => {
+      if (!n.TS_NEXT_PACKAGES['/node_modules/next/link.d.ts']?.includes('interface LinkProps')) throw new Error('next declarations missing');
+      return n.TS_NEXT_PACKAGES;
+    });
+    nextDeclarations.catch(() => { nextDeclarations = null; });
+  }
+  return nextDeclarations.then(next => ({ ...env, next, moduleCache: env.moduleCache ?? (env.moduleCache = {}) }));
+}
+
 scope.onmessage = event => {
   const data = (event.data ?? {}) as { id?: number; source?: unknown; modules?: unknown; probes?: unknown };
   const probes = Array.isArray(data.probes) ? data.probes.map(String) : [];
   if (data.modules && typeof data.modules === 'object') {
     const modules = Object.fromEntries(Object.entries(data.modules as Record<string, unknown>).map(([name, text]) => [name, String(text ?? '')]));
     const tested = Object.keys(modules).some(name => /\.test\.tsx?$/.test(name));
-    loaded.then(({ ts, env }) => forModules(env).then(m => tested ? forTests(m.env).then(withTests => ({ check: m.check, env: withTests })) : m).then(
+    const nextApp = Object.keys(modules).some(name => name.startsWith('app/'));
+    loaded.then(({ ts, env }) => forModules(env).then(m => tested ? forTests(m.env).then(withTests => ({ check: m.check, env: withTests })) : m)
+      .then(m => nextApp ? forNext(m.env).then(withNext => ({ check: m.check, env: withNext })) : m).then(
       loadedModules => scope.postMessage({ id: data.id, outcome: loadedModules.check(ts, loadedModules.env, modules, probes) }),
       (x: unknown) => scope.postMessage({ id: data.id, error: String((x as Error)?.message ?? x), unavailable: true }),
     )).catch((x: unknown) => scope.postMessage({ id: data.id, error: String((x as Error)?.message ?? x) }));

@@ -611,11 +611,18 @@ const TESTS_SOURCE = String.raw`
   var TARGET = '\u0000li-user', target = null, plainOne = one;
   one = function (selector) { return selector === TARGET ? target : plainOne(selector); };
   function actOn(el, step) { target = el; step.selector = TARGET; try { return act(step); } finally { target = null; } }
+  // FE12 (W13 fix): as the real user-event, an action is asynchronous: none of it happens before the test's own
+  // synchronous code has finished (it starts in a microtask), so an assertion right after a call without await sees the
+  // page as it was, and the test fails as it would with the library. Awaited, it is as before. The clock waits for it
+  // from the call on (busy); an error it throws later is reported at the line where the test called it.
   function userAction(fn) {
     busy++;
-    var p;
-    try { p = Promise.resolve(fn()); } catch (x) { p = Promise.reject(x); }
-    return p.then(function () { return tick().then(function () { busy = Math.max(0, busy - 1); }); }, function (x) { busy = Math.max(0, busy - 1); throw x; });
+    var site = new Error('user-event');
+    return Promise.resolve().then(fn).then(function () { return tick().then(function () { busy = Math.max(0, busy - 1); }); }, function (x) {
+      busy = Math.max(0, busy - 1);
+      if (x && typeof x === 'object' && !x.__liSite) try { Object.defineProperty(x, '__liSite', { value: site }); } catch (e) { void e; }
+      throw x;
+    });
   }
   function needTarget(el, what) { if (!el || el.nodeType !== 1) throw new TypeError(what + ' needs an element, but got ' + fmt(el)); return el; }
   function editable(el) {

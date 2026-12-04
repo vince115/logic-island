@@ -27,11 +27,12 @@ let moduleEnvironment: TsModuleEnvironment | null = null;
 /**
  * W12: the module pages' environment: the ES2020 libraries, the DOM's, and the declarations from typescript-modules-libs.ts.
  * W13: and the test API's (typescript-tests-libs.ts), which the checker gives only to a page with test files.
+ * W14: and the next package's (typescript-next-libs.ts), which the checker gives only to a Next app page.
  */
 export async function tsModuleEnvironment(): Promise<TsModuleEnvironment> {
   if (!moduleEnvironment) {
-    const [m, t] = await Promise.all([import('@/lib/webcode/typescript-modules-libs'), import('@/lib/webcode/typescript-tests-libs')]);
-    moduleEnvironment = { libs: tsEnvironment().libs, dom: m.TS_DOM_LIBS, packages: m.TS_PACKAGES, tests: t.TS_TEST_PACKAGES };
+    const [m, t, n] = await Promise.all([import('@/lib/webcode/typescript-modules-libs'), import('@/lib/webcode/typescript-tests-libs'), import('@/lib/webcode/typescript-next-libs')]);
+    moduleEnvironment = { libs: tsEnvironment().libs, dom: m.TS_DOM_LIBS, packages: m.TS_PACKAGES, tests: t.TS_TEST_PACKAGES, next: n.TS_NEXT_PACKAGES };
   }
   return moduleEnvironment;
 }
