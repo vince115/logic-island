@@ -839,7 +839,7 @@
         "FE13"
       ],
       "commit": "TBD",
-      "tests": "__TESTS__",
+      "tests": "驗證器、發布閘門、TypeScript、ESLint、Vitest 176 檔 5344 passed／9 skipped（含 W14：App Router 模型的路由、版面、動態路由、靜態參數、not-found、Server／Client 邊界與錯誤、渲染分類、串流與建置報告，串流回應；四堂課的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關 562 passed／11 failed／301 skipped（3D 相機的時序測試在機器滿載時失敗，單獨以一個 worker 重跑 candidate-integration 與 hex-camera 只剩 main 既有回歸 #36 的兩個）、模型的關鍵規則（params 是 Promise、dynamicParams = false 的 404、force-static 讓 cookies() 回傳空值）與安裝版本的文件逐條核對、測驗 32 題逐題複核、洩漏掃描（含 .next/static 與歷史）",
       "notes": "FE-4（批次 60 保留給同時進行的 ML-0）：Next.js App Router 的路由與版面（page.tsx 與資料夾、路由群組、保留狀態的巢狀 layout 與 Link、await params、generateStaticParams 與 dynamicParams、notFound 與最近的 not-found）、Server／Client Components 與渲染策略（use client 的邊界、可序列化的 props、Next 與 React 的實際錯誤訊息、把 use client 推到葉子、○／●／ƒ 與 Suspense 串流）、前端測試（Vitest 與 Testing Library 的教學子集：單元與元件測試、依角色與名稱查詢、測試替身、換上有錯模組的變體）、可存取的元件實作（ARIA 模式、原生 dialog、分頁的 roving tabindex、焦點管理）。引擎階段 W14：Next.js App Router 的明說模型（每條規則引用安裝版本的文件，沒有啟用 Cache Components 的設定）、地址列、建置報告與送到瀏覽器的模組、navigate 動作與 route／client／model-error 檢查、模擬伺服器的串流回應；user-event 改為非同步；只在用到的頁面載入；mapState 維持 planned"
     }
   ]
