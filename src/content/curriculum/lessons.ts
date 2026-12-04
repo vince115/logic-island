@@ -605,6 +605,9 @@ const frontend: Outline[] = [
   frontendFromBlueprint('FE05', '用 createRoot 掛上元件，依 JSX 規則（單一根元素、className、文字跳脫）描述畫面並讀懂 TS2322、TS2657、TS17008，以有型別的 props 組合元件，用 id 而非索引當 key 避開重排 bug，並以 &&、三元運算子與提早 return 做條件渲染、避開 0 && 的陷阱。', 55),
   frontendFromBlueprint('FE06', '用 interface 替 React 元件的 props 寫型別並以解構給預設值，讀懂少了或型別不符的 prop 錯誤，以 useState 保存會變動的資料並理解 state 的快照、函式更新與不可變更新，再依單向資料流把兄弟元件共用的購物車狀態提升到共同父元件、以回呼函式回報事件。', 60),
   frontendFromBlueprint('FE07', '把函式交給 onClick、onChange、onSubmit 並標上事件型別，用受控元件管理文字、數字、下拉選單、核取方塊與多行文字欄位，送出前驗證並以 aria-invalid、aria-describedby 與焦點標出錯誤，再完成停用按鈕、不重複送出並顯示伺服器錯誤的送出流程。', 60),
+  // FE-3 (2026-12-04): effects and data fetching, then state management (engine W13 ships with them; FE12 and FE13 follow FE10 and FE11).
+  frontendFromBlueprint('FE08', '分辨副作用該放在事件處理函式還是 Effect，掌握 useEffect 的依賴陣列與清除函式，用判別聯集寫出載入中、成功、空狀態與錯誤四種畫面的資料取得元件，以 ignore 旗標或 AbortController 處理快速切換分類的競態，並用函式更新與 clearInterval 寫出關閉後會停下來的倒數計時器。', 60),
+  frontendFromBlueprint('FE09', '依規則表判斷區域、共用、伺服器與 URL 狀態該放在哪裡，以判別聯集的動作與純函式 reducer 管理購物車，用 Context 與會丟出錯誤的自訂 Hook 取代逐層傳遞的 props，讓多個元件透過同一個 Provider 共用伺服器狀態，並認識 useSyncExternalStore 的小 store。', 60),
 ];
 /** Batches 1–5: the programming-languages island's written lessons, PL20 its capstone. */
 const programmingLanguages: Outline[] = [

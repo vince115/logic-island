@@ -121,6 +121,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: 'TypeScript', summary: '型別註記與型別推論、讀懂編譯器的型別錯誤、strict 模式下的 undefined 與 unknown、型別在執行時被拿掉；interface 與 type、聯集與窄化、判別聯集與窮舉檢查、泛型與約束', lessonIds: range('FE', 2, 3) },
     { title: '模組與建置工具', summary: 'ES 模組的匯出與匯入、模組只執行一次、套件管理與語意化版本、鎖定檔、打包的相依圖、搖樹、內容雜湊與正式建置的步驟', lessonIds: range('FE', 4, 4) },
     { title: 'React 元件、狀態與表單', summary: '函式元件與 JSX、清單與 key、條件渲染；有型別的 props、useState 與不可變更新、單向資料流與狀態提升；事件處理、受控元件、送出前的驗證與送出流程', lessonIds: range('FE', 5, 7) },
+    { title: '資料取得與狀態管理', summary: '副作用與 useEffect、依賴陣列與清除函式、載入／成功／空狀態／錯誤、競態與 AbortController、計時器；區域、共用、伺服器與 URL 狀態的位置、reducer 與判別聯集的動作、Context 與自訂 Hook、共用伺服器狀態', lessonIds: range('FE', 8, 9) },
   ],
   // MOB-1 (2026-11-23): the mobile apps island's first units; MOB-2 adds forms, screens, routes and installation; MOB-3 the last three.
   'mobile-apps': [
