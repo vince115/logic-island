@@ -1,0 +1,17 @@
+/* W14 (FE-4): the Next.js model's panel beside a Next app page's preview (webcode-next.tsx), loaded with it. A route's
+   kind is said in words beside its symbol (○ ● ƒ); colours only repeat what the text says. Long paths and messages wrap
+   inside the panel, so a phone never scrolls sideways. Nothing animates. */
+.next { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: var(--text-sm); overflow-wrap: anywhere; display: grid; gap: 10px; min-width: 0; }
+.next p { margin: 0; }
+.next code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.next h5 { margin: 0 0 4px; font-size: var(--text-sm); font-weight: 650; }
+.address { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.address label { font-weight: 650; }
+.address input { flex: 1 1 12em; min-width: 0; font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: inherit; }
+.status { font-variant-numeric: tabular-nums; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.route { display: grid; gap: 2px; min-width: 0; }
+.symbol { display: inline-block; min-width: 1.4em; font-weight: 700; }
+.paths { margin: 0; padding: 0 0 0 1.6em; list-style: none; }
+.errors li { color: var(--cur-bad); }
+@media (max-width: 760px) { .address input { font-size: 16px; } }

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { HARNESS_LIVE, HARNESS_NONCE, HARNESS_SCRIPT_AT, HARNESS_SCRIPT_LINES, HARNESS_SETUP, HARNESS_SOURCE } from './harness';
 import { guardInlineScripts, guardLoops } from './loop-guard';
 import { moduleEntries } from './module-entries';
+import { isNextApp, nextNameProblems, nextPageProblems, NEXT_MODEL_RULES, NEXT_MODULE_NAME, type NextModelRule, type NextReport } from './next-model';
 import { diagnosticLine, type TsDiagnostic, type TsModuleOutput, type TsModulesOutcome, type TsOutcome } from './typescript';
 
 /*
@@ -51,7 +52,20 @@ export const WEB_TEST_NAME = /^[A-Za-z][\w-]*\.test\.tsx?$/;
  * routes after `delay` ms on the page's clock (100 by default). A path without a query matches any query; an address
  * with no route answers 404; `fail` is a network error (fetch rejects). A string body is text, anything else JSON.
  */
-export interface WebRoute { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; status?: number; body?: unknown; delay?: number; fail?: boolean; headers?: Record<string, string> }
+export interface WebRoute {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; status?: number; body?: unknown; delay?: number; fail?: boolean; headers?: Record<string, string>;
+  /**
+   * W14 (FE-4): the answer streams, piece by piece, instead of a `body` (stream-frame.ts): the response arrives with the
+   * first piece; `response.body.getReader()` reads each piece as a Uint8Array (UTF-8) at its time on the page's clock.
+   */
+  stream?: WebStreamPiece[];
+}
+/**
+ * W14: one piece of a streamed answer, `delay` ms (100 by default) after the piece before it (the first: after the
+ * request): text (sent as its UTF-8 bytes), raw bytes (0–255: how a lesson splits a character's bytes across two
+ * pieces, as a real connection may), or a dropped connection (`error: true`, the last piece: the reader rejects).
+ */
+export type WebStreamPiece = { text: string; delay?: number } | { bytes: number[]; delay?: number } | { error: true; delay?: number };
 /** What exists around a page before it loads: its server's routes (W3), and what an earlier visit left in localStorage and the cookies (W4). */
 export interface WebSetup {
   api?: WebRoute[]; storage?: Record<string, string>; cookies?: Record<string, string>;
@@ -64,6 +78,8 @@ export interface WebSetup {
    * older version (that text) is the active one, so registering sw.js finds a new version.
    */
   worker?: true | { previous: string };
+  /** W14: the address a Next app page is opened at (`/` by default), as typed into the address bar. */
+  url?: string;
 }
 
 /** What happens to the page before the next check. A script-made event: see the harness for what it does and does not emulate. */
@@ -94,7 +110,9 @@ export type WebAction =
    */
   | { do: 'pointer'; selector: string; type: 'down' | 'move' | 'up' | 'cancel'; x?: number; y?: number; pointerType?: 'mouse' | 'touch' | 'pen' }
   /** Lets the page's timers run for this long. In a check the clock is virtual: no real waiting, and timers fire in order. */
-  | { do: 'wait'; ms: number };
+  | { do: 'wait'; ms: number }
+  /** W14: on a Next app page, a client-side navigation to this path, as `router.push(path)` (and a `<Link>`) does. */
+  | { do: 'navigate'; path: string };
 
 /** One thing checked on the page; `label` says it in the learner's words and is always shown. */
 export type WebCheck = { label: string } & (
@@ -155,6 +173,15 @@ export type WebCheck = { label: string } & (
   | { check: 'navigated'; href: string }
   /** The page has <!DOCTYPE html>. (A srcdoc frame renders in standards mode with or without it, so the doctype itself is what is checked.) */
   | { check: 'doctype' }
+  /**
+   * W14 (FE-4): a Next app page's route, as the model built it (next-model.ts): its kind (○ static, ● SSG, ƒ dynamic),
+   * the paths prerendered for it (SSG), or a URL's response status. `path` is a route pattern (`/books/[id]`) or a URL.
+   */
+  | { check: 'route'; path: string; kind?: 'static' | 'ssg' | 'dynamic'; status?: 200 | 404 | 500; params?: string[] }
+  /** W14: a module of a Next app page is (or is not) sent to the browser: it is in the 'use client' module graph. */
+  | { check: 'client'; module: string; shipped: boolean }
+  /** W14: the model found a rule broken (of this kind, in this module), or with `match: 'absent'` found none. */
+  | { check: 'model-error'; rule?: NextModelRule; file?: string; match?: 'absent' }
 );
 export type WebStep = WebAction | WebCheck;
 export const isWebCheck = (step: WebStep): step is WebCheck => 'check' in step;
@@ -301,7 +328,13 @@ export interface WebConsoleLine { kind: 'log' | 'warn' | 'error'; text: string }
 export interface WebTreeRow { d: number; t: string; i: string; c: string[]; a: [string, string][]; x: string }
 export interface WebNavigation { href: string; target: string; text: string }
 export interface WebSubmission { form: string; handled: boolean; method: string; action: string; data: [string, string][] }
-export interface WebRequest { method: string; path: string; body: string; status: number }
+export interface WebRequest {
+  method: string; path: string; body: string; status: number;
+  /** W14: a streamed answer: the pieces delivered so far, and whether it is still open, done, failed or cancelled. */
+  stream?: { chunks: number; state: 'open' | 'done' | 'error' | 'cancelled' };
+  /** W14: a request the Next.js model's server made (a Server Component's fetch), not the browser. */
+  side?: 'server';
+}
 export interface WebStored { local: Record<string, string>; session: Record<string, string>; cookies: Record<string, string> }
 export interface WebReport {
   console: WebConsoleLine[]; tree: WebTreeRow[]; height: number; navigations: WebNavigation[]; submissions: WebSubmission[]; title: string; standards: boolean;
@@ -315,6 +348,8 @@ export interface WebReport {
   diagnostics?: TsDiagnostic[];
   /** W13: what the page's test files said (a page without test files has none). */
   tests?: WebTestReport | null;
+  /** W14: what the Next.js model built and did (a page that is not a Next app page has none). */
+  next?: NextReport | null;
 }
 /** W13: one test of a page: its name (its describes and its own, joined by ` > `), whether it passed, and why not. */
 export interface WebTestCase { name: string; state: 'pass' | 'fail' | 'skip'; message?: string }
@@ -361,6 +396,7 @@ const actionText = (a: WebAction) => a.do === 'click' ? `點擊 \`${a.selector}\
   : a.do === 'tab' ? `按下 ${a.shift ? 'Shift+Tab' : 'Tab'}`
   : a.do === 'pointer' ? `${a.pointerType === 'touch' ? '用手指' : a.pointerType === 'pen' ? '用觸控筆' : '用滑鼠'}在 \`${a.selector}\` ${POINTER_TEXT[a.type]}${a.x !== undefined || a.y !== undefined ? `（距離它的左上角 ${a.x ?? 0}、${a.y ?? 0}px）` : ''}`
   : a.do === 'dispatch' ? `在 \`${a.selector}\` 觸發 ${a.event} 事件`
+  : a.do === 'navigate' ? `前往 \`${a.path}\`（用戶端導覽，像 Link）`
   : a.do === 'key' ? `在 \`${a.selector}\` 按下 ${a.key === ' ' ? 'Space' : a.key}` : a.do === 'submit' ? `送出 \`${a.selector}\`` : `等待 ${a.ms} 毫秒`;
 /** What a list of steps does before its checks, for the exercise's "how it is checked" note. */
 export const describeAction = actionText;
@@ -391,7 +427,7 @@ function failure(step: WebCheck, raw: WebRawResult): string {
     case 'worker': return `Service Worker 目前的狀態：${WORKER_TEXT[(raw.actual ?? 'none').split('+')[0]] ?? raw.actual}${(raw.actual ?? '').includes('+controlling') ? '，頁面由它控制' : '，頁面沒有被任何 Service Worker 控制'}。`;
     case 'cache': return step.match === 'absent' ? `快取裡仍然有 ${step.path}（${raw.actual}）。` : raw.actual ? `快取目前的內容：${raw.actual}。` : '快取目前是空的（沒有任何快取）。';
     case 'types': return typesFailure(step, raw);
-    case 'tests': return '';
+    case 'tests': case 'route': case 'client': case 'model-error': return '';
     case 'storage': return step.match === 'absent' ? `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 仍然有 ${step.key}，值是${quote(raw.actual ?? '')}。` : raw.absent ? `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 裡沒有 ${step.key}。` : `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 的 ${step.key} 目前是${quote(raw.actual ?? '')}。`;
     case 'cookie': return step.match === 'absent' ? `Cookie ${step.name} 還在，值是${quote(raw.actual ?? '')}。` : raw.absent ? `沒有名為 ${step.name} 的 Cookie。` : `Cookie ${step.name} 目前是${quote(raw.actual ?? '')}。`;
     case 'navigated': return raw.actual ? `最後點擊的連結前往${quote(raw.actual)}。` : '還沒有點擊任何連結。';
@@ -489,7 +525,8 @@ export interface WebBuild { modules: Record<string, TsModuleOutput>; runtime?: R
  * runs a module page through a runner and answers its types checks (Check, the tests, the publish gate's browser).
  */
 export interface WebModuleSupport {
-  prepare(modules: Record<string, string>, probes: string[]): Promise<{ diagnostics: TsDiagnostic[]; probes: TsDiagnostic[][]; build: WebBuild; tests?: WebTestSupport }>;
+  /** W14: `setup` tells whether the page's server streams (the stream part goes into the frame) and a Next app page's address. */
+  prepare(modules: Record<string, string>, probes: string[], setup?: WebSetup): Promise<{ diagnostics: TsDiagnostic[]; probes: TsDiagnostic[][]; build: WebBuild; tests?: WebTestSupport; next?: WebNextSupport }>;
   run(page: Parameters<WebRunner>[0], run: WebRunner): Promise<WebRun>;
 }
 /**
@@ -502,6 +539,15 @@ export interface WebTestSupport {
   result(step: Extract<WebCheck, { check: 'tests' }>, report: WebTestReport | null | undefined): WebRawResult;
   /** `report`: the preview frame's last report (undefined until it reports); its `tests` are what the panel shows. */
   Panel: ComponentType<{ title: string; report?: Pick<WebReport, 'tests'> }>;
+}
+/**
+ * W14 (FE-4): what a Next app page needs beyond a module page, loaded the first time a page is one
+ * (components/curriculum/webcode-next.tsx with lib/webcode/next-frame.ts and next-model.ts): the lesson page's panel
+ * (the address bar, the build report, what is sent to the browser and the model's errors). `send` posts a message to
+ * the preview's frame (the address bar's reload).
+ */
+export interface WebNextSupport {
+  Panel: ComponentType<{ title: string; report?: Pick<WebReport, 'next'>; send?: (message: { kind: string; url?: string }) => void }>;
 }
 /** W12: the module support, loaded when first needed; rejects with TS_UNAVAILABLE when it cannot be. */
 export type WebModulesLoader = () => Promise<WebModuleSupport>;
@@ -535,8 +581,8 @@ export function withTypeScript(run: WebRunner, compile: TsCompiler, modules?: We
 }
 
 // ---- validation -------------------------------------------------------------------------------------------------
-const ACTIONS = ['click', 'input', 'select', 'check', 'key', 'submit', 'scroll', 'dispatch', 'pointer', 'tab', 'resize', 'network', 'wait'];
-const CHECKS = ['tests', 'types', 'worker', 'cache', 'name', 'role', 'request', 'storage', 'cookie', 'count', 'text', 'attr', 'style', 'box', 'hit', 'value', 'label', 'headings', 'focus', 'console', 'submitted', 'navigated', 'doctype'];
+const ACTIONS = ['click', 'input', 'select', 'check', 'key', 'submit', 'scroll', 'dispatch', 'pointer', 'tab', 'resize', 'network', 'wait', 'navigate'];
+const CHECKS = ['route', 'client', 'model-error', 'tests', 'types', 'worker', 'cache', 'name', 'role', 'request', 'storage', 'cookie', 'count', 'text', 'attr', 'style', 'box', 'hit', 'value', 'label', 'headings', 'focus', 'console', 'submitted', 'navigated', 'doctype'];
 
 function stepProblems(steps: WebStep[], where: string): string[] {
   const problems: string[] = [];
@@ -563,7 +609,22 @@ function stepProblems(steps: WebStep[], where: string): string[] {
         if (s.line !== undefined && !(s.error !== undefined && Number.isInteger(s.line) && s.line >= 1)) problems.push(`${at} gives a line only with an error, from 1`);
         if (s.code !== undefined && s.rejects === undefined) problems.push(`${at} gives a code only with rejects`);
         // W12: which module the error is in (the page must have it: see webContentProblems).
-        if (s.file !== undefined && !(s.error !== undefined && typeof s.file === 'string' && WEB_MODULE_NAME.test(s.file))) problems.push(`${at} names a module (like App.tsx) only with an error`);
+        // W14: or a Next app page's module (app/page.tsx).
+        if (s.file !== undefined && !(s.error !== undefined && typeof s.file === 'string' && (WEB_MODULE_NAME.test(s.file) || NEXT_MODULE_NAME.test(s.file)))) problems.push(`${at} names a module (like App.tsx) only with an error`);
+      }
+      // W14: what the Next.js model answers.
+      if (s.check === 'route') {
+        if (typeof s.path !== 'string' || !s.path.startsWith('/')) problems.push(`${at} needs a route pattern or URL starting with /`);
+        if (s.kind === undefined && s.status === undefined && s.params === undefined) problems.push(`${at} asks for a kind, a status or the prerendered params`);
+        if (s.kind !== undefined && !['static', 'ssg', 'dynamic'].includes(s.kind)) problems.push(`${at} has a kind: static, ssg or dynamic`);
+        if (s.status !== undefined && ![200, 404, 500].includes(s.status)) problems.push(`${at} has a status: 200, 404 or 500`);
+        if (s.params !== undefined && !(Array.isArray(s.params) && s.params.every(p => typeof p === 'string' && p.startsWith('/')))) problems.push(`${at} lists the prerendered paths (each starting with /)`);
+      }
+      if (s.check === 'client' && (typeof s.module !== 'string' || !NEXT_MODULE_NAME.test(s.module) || typeof s.shipped !== 'boolean')) problems.push(`${at} names a module of the app (like components/AddToCart.tsx) and whether it is shipped`);
+      if (s.check === 'model-error') {
+        if (s.rule !== undefined && !NEXT_MODEL_RULES.includes(s.rule)) problems.push(`${at} names a rule of the model (${NEXT_MODEL_RULES.join(', ')})`);
+        if (s.file !== undefined && !(typeof s.file === 'string' && NEXT_MODULE_NAME.test(s.file))) problems.push(`${at} names a module of the app`);
+        if (s.match !== undefined && s.match !== 'absent') problems.push(`${at}: match is 'absent' or not given`);
       }
       if (s.check === 'tests') {
         if (typeof s.pass !== 'boolean') problems.push(`${at} says whether the tests pass (pass: true) or fail (pass: false)`);
@@ -586,6 +647,7 @@ function stepProblems(steps: WebStep[], where: string): string[] {
       else if (s.do === 'pointer' && (!['down', 'move', 'up', 'cancel'].includes(s.type) || [s.x, s.y].some(v => v !== undefined && !Number.isFinite(v)))) problems.push(`${at} presses, moves, lifts or cancels a pointer, at numbers`);
       else if (s.do === 'resize') { if (!(Number.isInteger(s.width) && s.width >= 240 && s.width <= 1600) || (s.height !== undefined && !(Number.isInteger(s.height) && s.height >= 200 && s.height <= 1200))) problems.push(`${at} resizes to a width of 240–1600 (and a height of 200–1200)`); }
       else if (s.do === 'network') { if (typeof s.online !== 'boolean') problems.push(`${at} says whether the network is there`); }
+      else if (s.do === 'navigate') { if (typeof s.path !== 'string' || !s.path.startsWith('/')) problems.push(`${at} navigates to a path starting with /`); }
       else if (s.do !== 'tab' && !s.selector?.trim()) problems.push(`${at} needs a selector`);
     }
   });
@@ -596,14 +658,18 @@ function stepProblems(steps: WebStep[], where: string): string[] {
 const TEST_FILE_LIMIT = 4;
 /** W13: the page (or part) has test files. */
 const hasTestFiles = (files: WebFilesPart | undefined) => moduleNames(files ?? {}).some(n => WEB_TEST_NAME.test(n));
-/** W12: a part's module files: names a module may have, text within the limits, not too many. W13: test files count apart. */
-function moduleProblems(modules: unknown, where: string): string[] {
+/**
+ * W12: a part's module files: names a module may have, text within the limits, not too many. W13: test files count apart.
+ * W14: a Next app page's modules are named by their folders (app/page.tsx); their names, and how many there may be, are
+ * the Next app page's rules (nextPageProblems, on the whole page).
+ */
+function moduleProblems(modules: unknown, where: string, next = false): string[] {
   if (!modules || typeof modules !== 'object' || Array.isArray(modules)) return [`${where}: modules are a map from a module's name to its text`];
   const problems: string[] = [], entries = Object.entries(modules), tests = entries.filter(([name]) => WEB_TEST_NAME.test(name)).length;
-  if (entries.length - tests > WEB_LIMITS.modules) problems.push(`${where} has more than ${WEB_LIMITS.modules} modules`);
+  if (!next && entries.length - tests > WEB_LIMITS.modules) problems.push(`${where} has more than ${WEB_LIMITS.modules} modules`);
   if (tests > TEST_FILE_LIMIT) problems.push(`${where} has more than ${TEST_FILE_LIMIT} test files`);
   for (const [name, text] of entries) {
-    if (!WEB_MODULE_NAME.test(name) && !WEB_TEST_NAME.test(name)) problems.push(`${where} has a module named ${name} (a name like App.tsx: a letter, then letters, digits, _ or -, and .ts, .tsx, .js or .jsx)`);
+    if (!next && !WEB_MODULE_NAME.test(name) && !WEB_TEST_NAME.test(name)) problems.push(`${where} has a module named ${name} (a name like App.tsx: a letter, then letters, digits, _ or -, and .ts, .tsx, .js or .jsx)`);
     if (typeof text !== 'string') problems.push(`${where}: module ${name} is not text`);
     else if (text.length > WEB_LIMITS.file) problems.push(`${where}: module ${name} is longer than ${WEB_LIMITS.file} characters`);
   }
@@ -617,6 +683,8 @@ function moduleProblems(modules: unknown, where: string): string[] {
  */
 function pageProblems(files: WebFiles, where: string, entry: boolean): string[] {
   if (files.modules === undefined) return [];
+  // W14: a Next app page has no entry: the model renders its routes (next-model.ts has its rules).
+  if (isNextApp(files.modules)) return entry ? nextPageProblems(files, where) : [...nextNameProblems(Object.keys(files.modules), where), ...(files.js !== undefined || files.ts !== undefined ? [`${where} has modules and a script (script.js or script.ts): a page has one or the other`] : [])];
   const problems: string[] = [];
   if (files.js !== undefined || files.ts !== undefined) problems.push(`${where} has modules and a script (script.js or script.ts): a page has one or the other`);
   if (!entry) return problems;
@@ -635,10 +703,10 @@ function typesFileProblems(steps: WebStep[], files: WebFiles, where: string): st
   return steps.flatMap((s, i) => isWebCheck(s) && s.check === 'types' && typeof s.file === 'string' && WEB_MODULE_NAME.test(s.file)
     && (files.modules?.[s.file] === undefined || !/\.tsx?$/.test(s.file)) ? [`${where}: step ${i + 1} names ${s.file}, which is not a TypeScript module of the page`] : []);
 }
-function fileProblems(files: WebFilesPart, where: string): string[] {
+function fileProblems(files: WebFilesPart, where: string, next = false): string[] {
   const problems: string[] = [];
   for (const [kind, text] of Object.entries(files)) {
-    if (kind === 'modules') problems.push(...moduleProblems(text, where));
+    if (kind === 'modules') problems.push(...moduleProblems(text, where, next));
     else if (!(WEB_FILE_KINDS as readonly string[]).includes(kind)) problems.push(`${where} has an unknown file ${kind}`);
     else if (typeof text !== 'string') problems.push(`${where}: ${kind} is not text`);
     else if (text.length > WEB_LIMITS.file) problems.push(`${where}: ${kind} is longer than ${WEB_LIMITS.file} characters`);
@@ -664,6 +732,38 @@ function setupProblems(setup: WebSetup | undefined, where: string): string[] {
   }
   if (setup?.worker !== undefined && setup.worker !== true && typeof setup.worker?.previous !== 'string') problems.push(`${where}: an earlier worker is true (this page's sw.js) or its previous text`);
   if (setup?.worker && typeof setup.worker === 'object' && setup.worker.previous.length > WEB_LIMITS.file) problems.push(`${where}: the previous sw.js is longer than ${WEB_LIMITS.file} characters`);
+  // W14: a streamed answer: pieces of text or bytes with their delays, a dropped connection only last; no body beside it.
+  for (const r of setup?.api ?? []) {
+    if (r.stream === undefined) continue;
+    const at = `${where}: route ${r.path}`, pieces = r.stream;
+    if (!Array.isArray(pieces) || !pieces.length || pieces.length > 50) { problems.push(`${at} streams 1–50 pieces`); continue; }
+    if (r.body !== undefined || r.delay !== undefined || r.fail !== undefined) problems.push(`${at} streams: it has no body, delay or fail (each piece has its own delay; a dropped connection is a piece { error: true })`);
+    pieces.forEach((piece, i) => {
+      const kinds = ['text', 'bytes', 'error'].filter(k => k in piece);
+      if (kinds.length !== 1) problems.push(`${at}: piece ${i + 1} is text, bytes or error`);
+      if ('text' in piece && typeof piece.text !== 'string') problems.push(`${at}: piece ${i + 1}'s text is a string`);
+      if ('bytes' in piece && !(Array.isArray(piece.bytes) && piece.bytes.length > 0 && piece.bytes.length <= 4096 && piece.bytes.every(b => Number.isInteger(b) && b >= 0 && b <= 255))) problems.push(`${at}: piece ${i + 1}'s bytes are 1–4096 integers of 0–255`);
+      if ('error' in piece && (piece.error !== true || i !== pieces.length - 1)) problems.push(`${at}: a dropped connection ({ error: true }) is the last piece`);
+      if (piece.delay !== undefined && !(Number.isFinite(piece.delay) && piece.delay >= 0 && piece.delay <= WEB_LIMITS.waitStep)) problems.push(`${at}: piece ${i + 1} has a delay outside 0–${WEB_LIMITS.waitStep} ms`);
+    });
+  }
+  if (setup?.url !== undefined && !(typeof setup.url === 'string' && setup.url.startsWith('/'))) problems.push(`${where}: the address a Next app page opens at starts with /`);
+  return problems;
+}
+/** W14: the page's server streams some answers. */
+const streams = (setup: WebSetup | undefined) => !!setup?.api?.some(r => r.stream !== undefined);
+/** W14: steps that only a Next app page can answer. */
+const asksNext = (steps: WebStep[]) => Array.isArray(steps) && steps.some(s => isWebCheck(s) ? ['route', 'client', 'model-error'].includes(s.check) : s.do === 'navigate');
+/** W14: what a page must be for its steps and setup: a Next app page for the Next checks, a module page for streams, and the modules a check names. */
+function w14Problems(steps: WebStep[], files: WebFiles, setups: (WebSetup | undefined)[], where: string): string[] {
+  const problems: string[] = [], next = isNextApp(files.modules);
+  if (asksNext(steps) && !next) problems.push(`${where} asks the Next.js model about a page that is not a Next app page (it has no app/ modules)`);
+  if (setups.some(s => s?.url !== undefined) && !next) problems.push(`${where} opens an address (setup.url) on a page that is not a Next app page`);
+  if (setups.some(streams) && files.modules === undefined) problems.push(`${where} streams an answer on a page without modules (streamed answers are read by module pages, React's or a Next app's)`);
+  if (next && Array.isArray(steps)) steps.forEach((s, i) => {
+    const named = isWebCheck(s) && s.check === 'client' ? s.module : isWebCheck(s) && s.check === 'model-error' ? s.file : undefined;
+    if (named !== undefined && files.modules?.[named] === undefined) problems.push(`${where}: step ${i + 1} names ${named}, which is not a module of the app`);
+  });
   return problems;
 }
 const widthProblems = (widths: number[] | undefined, where: string) =>
@@ -687,35 +787,38 @@ export function webContentProblems(content: WebLessonContent): string[] {
     const at = `example ${e.id}`;
     if (!e.description?.trim()) problems.push(`${at} needs a description`);
     // W13: a page with test files may have no HTML of its own (the modules are the code under test and its tests).
-    if (!e.files?.html?.trim() && !hasTestFiles(e.files)) problems.push(`${at} needs HTML`);
-    problems.push(...fileProblems(e.files ?? {}, at), ...stepProblems(e.observe, at), ...viewportProblems(e.viewport, at), ...setupProblems(e.setup, at), ...widthProblems(e.widths, at));
+    if (!e.files?.html?.trim() && !hasTestFiles(e.files) && !isNextApp(e.files?.modules)) problems.push(`${at} needs HTML`);
+    problems.push(...fileProblems(e.files ?? {}, at, isNextApp(e.files?.modules)), ...stepProblems(e.observe, at), ...viewportProblems(e.viewport, at), ...setupProblems(e.setup, at), ...widthProblems(e.widths, at));
     if (e.height !== undefined && !(e.height >= WEB_LIMITS.minHeight && e.height <= WEB_LIMITS.maxHeight)) problems.push(`${at} has a height outside ${WEB_LIMITS.minHeight}–${WEB_LIMITS.maxHeight}`);
     if (asksCompiler(e.observe) && !compiled(e.files ?? {})) problems.push(`${at} asks the compiler about a page without script.ts`);
     if (asksTests(e.observe) && !hasTestFiles(e.files)) problems.push(`${at} checks tests on a page without test files (modules named like sum.test.ts)`);
     // W12: a page with modules loads one of them as its entry, and an error check names one of its modules.
     if (e.files?.html !== undefined && isModulePart(e.files)) problems.push(...pageProblems(e.files, at, true), ...typesFileProblems(e.observe, e.files, at));
+    if (e.files) problems.push(...w14Problems(e.observe, e.files, [e.setup], at));
   }
   for (const x of content.exercises) {
     const at = `exercise ${x.id}`, kinds = fileKinds(x.starter ?? {}), editable = editableFiles(x.starter ?? {}), modules = moduleNames(x.starter ?? {});
+    // W14: a Next app page's modules are named by their folders.
+    const next = isNextApp(mergeFiles(x.fixed, x.starter ?? {}).modules) || isNextApp(mergeFiles(x.fixed, x.solution ?? {}).modules);
     if (!x.explanation?.trim()) problems.push(`${at} needs an explanation`);
     if (!editable.length) problems.push(`${at} needs a file to edit`);
     if (kinds.some(k => x.fixed?.[k] !== undefined)) problems.push(`${at}: a file is either fixed or edited, not both`);
     // W12: likewise a module, by name.
     if (modules.some(n => x.fixed?.modules?.[n] !== undefined)) problems.push(`${at}: a module is either fixed or edited, not both (${modules.filter(n => x.fixed?.modules?.[n] !== undefined).join(', ')})`);
-    if (mergeFiles(x.fixed, x.starter ?? {}).html.trim() === '' && !editable.includes('html') && !hasTestFiles(mergeFiles(x.fixed, x.starter ?? {}))) problems.push(`${at} needs HTML`);
+    if (mergeFiles(x.fixed, x.starter ?? {}).html.trim() === '' && !editable.includes('html') && !hasTestFiles(mergeFiles(x.fixed, x.starter ?? {})) && !next) problems.push(`${at} needs HTML`);
     if (!sameKeys(x.starter ?? {}, x.solution ?? {})) problems.push(`${at}: the solution has the files the learner edits (${editable.join(', ')}), no others`);
     else if (kinds.every(k => x.starter[k] === x.solution[k]) && modules.every(n => x.starter.modules?.[n] === x.solution.modules?.[n])) problems.push(`${at}: the solution is the starter`);
-    if (!mergeFiles(x.fixed, x.solution ?? {}).html.trim() && !hasTestFiles(mergeFiles(x.fixed, x.solution ?? {}))) problems.push(`${at}: the solved page has no HTML`);
-    problems.push(...fileProblems(x.fixed ?? {}, at), ...fileProblems(x.starter ?? {}, at), ...fileProblems(x.solution ?? {}, at), ...stepProblems(x.steps, at), ...viewportProblems(x.viewport, at), ...setupProblems(x.setup, at), ...widthProblems(x.widths, at));
+    if (!mergeFiles(x.fixed, x.solution ?? {}).html.trim() && !hasTestFiles(mergeFiles(x.fixed, x.solution ?? {})) && !next) problems.push(`${at}: the solved page has no HTML`);
+    problems.push(...fileProblems(x.fixed ?? {}, at, next), ...fileProblems(x.starter ?? {}, at, next), ...fileProblems(x.solution ?? {}, at, next), ...stepProblems(x.steps, at), ...viewportProblems(x.viewport, at), ...setupProblems(x.setup, at), ...widthProblems(x.widths, at));
     if (x.height !== undefined && !(x.height >= WEB_LIMITS.minHeight && x.height <= WEB_LIMITS.maxHeight)) problems.push(`${at} has a height outside ${WEB_LIMITS.minHeight}–${WEB_LIMITS.maxHeight}`);
-    problems.push(...fileProblems(mergeFiles(x.fixed, x.starter ?? {}), at).filter(p => p.endsWith('both script.js and script.ts')));
+    problems.push(...fileProblems(mergeFiles(x.fixed, x.starter ?? {}), at, next).filter(p => p.endsWith('both script.js and script.ts')));
     if ([x.steps, ...(x.variants ?? []).map(v => v.steps)].some(asksCompiler) && !compiled(mergeFiles(x.fixed, x.starter ?? {}))) problems.push(`${at} asks the compiler about a page without script.ts`);
     if ([x.steps, ...(x.variants ?? []).map(v => v.steps)].some(asksTests) && !hasTestFiles(mergeFiles(x.fixed, x.starter ?? {}))) problems.push(`${at} checks tests on a page without test files (modules named like sum.test.ts)`);
     // W12: the solved page (and each variant's) loads one of its modules as the entry; an error check names one of its modules.
     if (isModulePart(x.fixed) || isModulePart(x.starter) || isModulePart(x.solution)) {
       const solved = mergeFiles(x.fixed, x.solution ?? {});
       problems.push(...pageProblems(mergeFiles(x.fixed, x.starter ?? {}), at, false), ...pageProblems(solved, `${at}: the solved page`, true), ...typesFileProblems(x.steps, solved, at));
-      if (moduleNames(solved).filter(n => !WEB_TEST_NAME.test(n)).length > WEB_LIMITS.modules) problems.push(`${at}: the solved page has more than ${WEB_LIMITS.modules} modules`);
+      if (!next && moduleNames(solved).filter(n => !WEB_TEST_NAME.test(n)).length > WEB_LIMITS.modules) problems.push(`${at}: the solved page has more than ${WEB_LIMITS.modules} modules`);
       if (moduleNames(solved).filter(n => WEB_TEST_NAME.test(n)).length > TEST_FILE_LIMIT) problems.push(`${at}: the solved page has more than ${TEST_FILE_LIMIT} test files`);
       for (const v of x.variants ?? []) {
         const page = mergeFiles(mergeFiles(x.fixed, v.fixed ?? {}), x.solution ?? {});
@@ -726,7 +829,7 @@ export function webContentProblems(content: WebLessonContent): string[] {
     for (const [i, m] of (x.mistakes ?? []).entries()) {
       if (!m.why?.trim()) problems.push(`${at}: mistake ${i + 1} needs its explanation`);
       if (!sameKeys(x.starter ?? {}, m.files ?? {})) problems.push(`${at}: mistake ${i + 1} has the files the learner edits (${editable.join(', ')}), no others`);
-      problems.push(...fileProblems(m.files ?? {}, `${at}: mistake ${i + 1}`));
+      problems.push(...fileProblems(m.files ?? {}, `${at}: mistake ${i + 1}`, next), ...(next ? nextNameProblems(moduleNames(m.files ?? {}), `${at}: mistake ${i + 1}`) : []));
     }
     for (const v of x.variants ?? []) {
       if (!v.title?.trim()) problems.push(`${at}: a variant needs a title`);
@@ -735,8 +838,10 @@ export function webContentProblems(content: WebLessonContent): string[] {
       const added = moduleNames(v.fixed ?? {}).filter(n => x.fixed?.modules?.[n] === undefined && !editable.includes(n));
       if (added.length) problems.push(`${at}: variant ${v.title} replaces only modules the exercise fixes (${added.join(', ')} is not one)`);
       problems.push(...setupProblems(v.setup, `${at}: variant ${v.title}`));
-      problems.push(...fileProblems(v.fixed ?? {}, `${at}: variant ${v.title}`), ...stepProblems(v.steps, `${at}: variant ${v.title}`));
+      problems.push(...fileProblems(v.fixed ?? {}, `${at}: variant ${v.title}`, next), ...stepProblems(v.steps, `${at}: variant ${v.title}`));
+      problems.push(...w14Problems(v.steps, mergeFiles(mergeFiles(x.fixed, v.fixed ?? {}), x.solution ?? {}), [v.setup ?? x.setup], `${at}: variant ${v.title}`));
     }
+    problems.push(...w14Problems(x.steps, mergeFiles(x.fixed, x.solution ?? {}), [x.setup], at));
   }
   return problems;
 }

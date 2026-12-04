@@ -53,7 +53,7 @@ files: { html, css?, js?, sw?, ts? }   // ts：script.ts，和 js 二選一
 | W11 | `ts` 檔案：型別檢查（Worker／Node 同一個函式）、轉譯、`types` 檢查、診斷面板、TypeScript 語法上色、bundler 產生的延遲載入 Worker | FE-1：FE01（以既有的 `web-code` 教：同一個互動頁面的命令式與宣告式寫法）、FE02、FE03 |
 | W12（**已完成**，2026-12-04，設計與限制見 §8） | React 執行環境（框架裡的 React、`tsx` 檔案與 JSX 轉譯、`import` 由框架裡的模組登錄表回答）、多檔案的 ES 模組（FE04）、TSX 的型別檢查（`@types/react` 的宣告延遲載入到 Worker）；React 的工作在每次檢查前做完（含 Effect、`fetch` 與虛擬時鐘上的計時器） | FE-2：FE04–FE07；FE08、FE09、FE13 也建立在它上面 |
 | W13（**已完成**，2026-12-04，設計、子集與限制見 §9） | 框架裡的小型測試執行器：`*.test.ts(x)` 測試檔，以 `vitest`、`@testing-library/react`、`@testing-library/user-event` 的名稱匯入本站的教學子集（`describe`／`it`／`expect`／`vi`、`render`／`screen`／`within`／`waitFor`、依角色與名稱查詢沿用 W5 的規則、user-event），手寫的型別宣告、`tests` 檢查與預覽旁的測試結果面板 | FE-3：FE08、FE09、FE12、FE13；FE15 的綜合專題 |
-| W14 | Next.js 的三堂課不可能在框架裡執行：以**明說的模型**教（由檔案樹推出路由與版面、Server／Client 邊界與送到瀏覽器的程式），模型的規則在動工前另寫設計；串流 UI 以模擬伺服器的分段回應示範 | FE-4：FE10、FE11、FE14、FE15 |
+| W14（**已完成**，2026-12-04，設計、規則與限制見 §10） | Next.js 的三堂課不可能在框架裡執行：以**明說的模型**教（由檔案樹推出路由與版面、Server／Client 邊界、靜態／動態／串流的渲染、建置報告與送到瀏覽器的程式）；串流 UI 以模擬伺服器的分段回應示範（`setup.api` 的 `stream`） | FE-4：FE10、FE11、FE14、FE15 |
 
 每個階段先在 scratch 以探針確認，再進 repository；每批照既有流程（寫手一人一課、逐題校對、整批驗證、PR、Production 驗證）。
 
@@ -118,6 +118,7 @@ FE12「前端測試：單元與元件測試」與之後的綜合專題（FE15）
 - **時間（不需要 `vi.useFakeTimers`）**：測試在頁面的虛擬時鐘上執行；預覽的頁面用真實時鐘，測試期間換成虛擬計時器，結束後還原。測試在等待、而且沒有其他事在進行（沒有進行中的 user-event 操作、React 沒有待做的工作）時，時鐘直接走到下一個計時器或下一次 `waitFor` 重試的時間：`await new Promise(r => setTimeout(r, 3000))`、模擬伺服器的延遲與 `findBy*` 都不用真實時間。所以不需要、也沒有 `vi.useFakeTimers`／`vi.advanceTimersByTime`。
 - **限制時間**：每個測試（含它的 `beforeEach`／`afterEach`）最多 5000 ms 虛擬時間（和 Vitest 預設的 testTimeout 相同）與 2000 ms 真實時間；時鐘上沒有任何可等的東西（沒有計時器、沒有 `waitFor`）時，再等 500 ms 真實時間就以「等不到的東西」逾時。全部測試共用 4000 ms 真實時間，之後還沒開始的測試以「沒有執行」失敗（檢查框架本身 6 秒逾時）。`waitFor`／`findBy*` 預設最多 1000 ms、每 50 ms 重試（虛擬時間，和 Testing Library 的預設相同）。不會結束的同步迴圈由迴圈保護（WEB0 §5）停止，那個測試失敗。
 - **React：act 的替代**：production 版 React 沒有 `act`。`render`、`rerender`、`unmount` 與每個測試後的清除，在呼叫期間攔下 React scheduler 的工作與 React 以 `queueMicrotask` 排的根排程（測試部分在 React 載入前包住這兩者），回傳前同步做完：Effect 與 Effect 造成的更新在 `render` 回傳時都已經在畫面上，和 Testing Library 的 `render` 一樣可以馬上斷言。元件丟出的錯誤（React 交給 `reportError` 的未捕捉錯誤）改由 `render` 丟出，`expect(() => render(<Boom />)).toThrow('boom')` 成立。user-event 的每個操作之後等 React 做完（W12 的 `reactDone`）。
+- **user-event 是非同步的**（FE12 回報後修正，2026-12-04）：每個操作（`click`、`type`、`clear`、`keyboard`、`selectOptions`、`tab`）被呼叫時不做任何事，等測試自己的同步程式結束（下一個 microtask）才開始，和真的 user-event 一樣要 `await`：忘了 `await` 就馬上斷言的測試看到的是操作之前的畫面而失敗；`await` 的寫法和之前完全相同。虛擬時鐘從呼叫的那一刻起等它做完；它之後丟出的錯誤標在測試呼叫它的那一行。
 - **user-event 重用 harness**：`click` 送出 pointerdown／mousedown、移動焦點、pointerup／mouseup 與 `click()`（停用的控制項什麼都不收到）；`type` 先點擊、把游標移到尾端，再逐字：keydown、keypress、以原生的 value setter 改值、`input` 事件（React 的 onChange）、keyup，遵守 `maxLength`、`readOnly`、`disabled`；`{Enter}`、`{Backspace}`、`{Delete}`、`{Tab}`、`{Escape}`、`{ArrowDown}`… 以 `{名稱}` 表示，`{{`、`[[` 是括號本身。`keyboard` 作用在目前有焦點的元素；Enter／Space 的預設動作（啟動按鈕、隱式送出表單、勾選核取方塊）、`clear`、`selectOptions`（單選）與 `tab` 由 harness 既有的 `key`、`input`、`select`、`tab`（W5）操作執行（測試部分把 harness 找元素的函式指向那個元素）。
 - **查詢**：角色與無障礙名稱就是 W5 的 `roleOf`／`accessibleName`（沒有第二份實作）；和 Testing Library 一樣略過 `hidden`、`aria-hidden="true"`、`display: none` 與 `visibility: hidden` 的元素。`getByText` 比對元素**自己的**文字節點（空白合併後完全相等，或 RegExp）；`getByLabelText` 看 `<label>`（`for` 或包住控制項）、`aria-labelledby` 與 `aria-label`；`getByPlaceholderText`、`getByTestId` 看屬性。`getBy*` 找不到時列出頁面上的角色與名稱（角色查詢）或 DOM 大綱，找到多個時建議 `getAllBy*`。
 - **失敗訊息**：英文，模仿 Vitest 與 Testing Library 的寫法（`expected 5 to be 4 // Object.is equality`、`expected "spy" to be called 1 times, but got 0 times`、`Unable to find an accessible element with the role "button" and name "送出"`），但不是它們的原文，課文不要說成「Vitest 會顯示」。每則訊息附上測試檔與行號（「（sum.test.ts 第 6 行）」，由 W12 的行號對照換算；`findBy*`／`waitFor` 逾時標在呼叫它的那一行）。
@@ -177,3 +178,99 @@ FE12「前端測試：單元與元件測試」與之後的綜合專題（FE15）
 | 既有課程 | 所有 WEB／RWD／MOB／FE 課在 Chromium（兩種捲軸）照常通過；32 個 `name` 檢查（WEB13、WEB15、RWD11、MOB02、MOB03、MOB11、MOB13）沒有一個依賴舊的空白 |
 | 完整測試（JDK 在 PATH） | 175 個測試檔、5286 項：5277 通過、9 項略過（需要私有題庫），0 失敗；tsc、ESLint 0 個錯誤；production build 成功 |
 | 大小 | harness 在每一頁的文件裡，課程頁的初始 JavaScript 多 2,187 bytes（brotli 668；harness 以文字帶著註解）；首頁與 `/curriculum` 不變（那裡的 web-code 介面本來就延遲載入）。測試 chunk 56,577 → 57,638 bytes（數字欄位） |
+
+### FE12 回報：沒有 await 的 user-event（2026-12-04）
+
+| 項目 | 做法與驗證 |
+|---|---|
+| 問題 | 之前的子集在呼叫 `user.click(el)` 時就把點擊做完，所以忘了 `await` 的測試也會通過，真實的 user-event 卻會失敗（它的操作是非同步的） |
+| 修正 | `tests-frame.ts` 的 `userAction`：操作從下一個 microtask 才開始；呼叫時就讓虛擬時鐘等它（`busy`），並記下呼叫的位置給之後的錯誤訊息。`await` 的操作行為不變 |
+| 驗證 | `tests/webcode-runner.test.ts`「user-event actions are asynchronous, as in the library (FE12)」（三次）：沒有 `await` 的 `click` 之後馬上斷言失敗（`Unable to find an element with the text: 目前是 1`，標在測試的行）、有 `await` 的通過、沒有 `await` 的 `type` 失敗（`expected <input value=""> to have value '小安'`）。W13 的 17 項與 W14 的 19 項連續跑三次都通過；所有 web-code 課與完整測試見報告。這份副本沒有 FE12；FE12 的草稿每個操作都有 `await`，行為不受影響 |
+
+## 10. W14：Next.js App Router 的明說模型與串流回應（2026-12-04 完成）
+
+FE10「Next.js App Router：路由與版面」、FE11「Server／Client Components 與渲染策略」、FE14「串流 UI 與 AI 介面」與綜合專題 FE15 要讓學習者在課程頁裡寫一個 Next.js 的 app 並看到結果。Next.js 需要 Node 伺服器與建置，不能在沙盒框架裡執行（§5 的決定）：框架執行的是**本站自己寫的模型**，依照專案安裝的 Next.js（16.4.5）附的文件 `node_modules/next/dist/docs` 的規則，用頁面自己的 React 畫出 Client Component 的部分。面板標題與課文都明說它是模型（「本站依 Next.js 文件寫的教學模型，不是 Next.js 本身」）。
+
+模型依「**沒有 Cache Components**」的規則：本專案的 `next.config.ts` 沒有開 `cacheComponents`，`dynamic`、`dynamicParams`、`revalidate` 這些區段設定也只在這個模式存在（`03-api-reference/03-file-conventions/02-route-segment-config/index.md` 的版本紀錄）。用 `create-next-app` 新建的專案預設會開 Cache Components（`01-getting-started/08-caching.md`），那時建置表多一個 ◐、`<Suspense>` 外讀取請求資料會是建置錯誤，模型不涵蓋；課文要說明這一點。
+
+### 設計
+
+- **Next app 頁面**：模組頁面（W12）的模組放在資料夾裡：`app/`（路由）、`components/`、`lib/`，例如 `app/layout.tsx`、`app/books/[id]/page.tsx`、`components/AddToCart.tsx`、`lib/books.ts`。**偵測**：有一個模組在 `app/` 底下就是 Next app 頁面（`isNextApp`；只有 Next app 頁面的模組名稱可以有資料夾，所以兩者一致）。**驗證**（`next-model.ts` 的 `nextPageProblems`、`nextNameProblems`，`webContentProblems` 呼叫）：每個模組都在這三個資料夾裡；資料夾名稱是一般名稱、`[id]`、`[...slug]`、`(group)` 或 `_private`；有根 layout `app/layout.(tsx|ts|jsx|js)` 與至少一個 page；兩個 page 不能是同一個路由；不能有模型不執行的檔案慣例（`error`、`template`、`route`、`default`、`global-error`、`middleware`／`proxy` 等）、測試檔、`script.js`／`script.ts`、進入點標籤；HTML 是空的（根 layout 決定文件）；最多 16 個模組（`NEXT_MODULE_LIMIT`；W12 頁面仍是 8 個）。W12／W13 的頁面名稱照舊平鋪，有資料夾的名稱在它們那裡仍是錯的。
+- **型別檢查**：檢查器（`checkModules`）對 Next app 頁面多給三樣東西：`next` 套件的手寫宣告（`typescript-next-libs.ts`：`next` 的 `Metadata`、`next/link`、`next/navigation`、`next/headers`，恰好是模型實作的子集），`@/` 別名（`paths: { '@/*': ['/src/*'] }`，等於 Next 專案 tsconfig 的 `"@/*": ["./*"]`），以及 Next.js 依路由產生的 `PageProps<'/books/[id]'>`、`LayoutProps<'/books'>`（依頁面的 page 與 layout 檔產生的全域型別，`params` 是 Promise）。Worker 第一次被問到 Next app 頁面時才以 dynamic import 載入這些宣告；其他頁面匯入 `next/link` 或 `@/x` 仍是 TS2307，和框架一致。
+- **框架裡的模型**（`next-frame.ts` 的 `HARNESS_NEXT`，插在 harness 的模組部分之後；寫法規則與 harness 相同）：
+  - **兩個模組圖**：每個模組最多載入兩次，一次給伺服器的模組圖、一次給瀏覽器的模組圖（Next.js 為每個用到它的模組圖各編譯一次）。伺服器的模組圖匯入 `'use client'` 模組時拿到的是 client reference：渲染它就是在瀏覽器畫那個 Client Component，在伺服器呼叫它是 React 的錯誤。伺服器端的 `react` 是 react-server 版的 API（只有 Client Component 能用的 API 會丟出 Next.js 的建置錯誤），模組的 `fetch` 是伺服器的（見下），`console` 在請求時寫到頁面的主控台、每一行前面標「[伺服器]」，在建置時則是建置的輸出（只列在建置報告裡）。瀏覽器的模組圖裡一切都是瀏覽器的。Next app 頁面的模組因此以 `require, module, exports, process, fetch, console` 為參數（`modules-frame.ts` 的 `NEXT_PARAMS`）。
+  - **伺服器端的渲染**：模型自己呼叫 Server Component（`async` 的就 await），Client Component 保留成 React 元素：它的 props 先依 React 的序列化規則檢查並複製（`Date`、`Map`、`Set`、陣列、一般物件、元素、Promise 可以；函式、class 的實例、不是 `Symbol.for` 的 symbol 是 React 的錯誤）；Server Component 畫出的元素若有函式 prop（`onClick`）是 React 的「Event handlers cannot be passed to Client Component props.」。之後由頁面的 React 把 Client 的部分畫進框架的 body：根 layout 的 `<html>` 與 `<body>` 的屬性（`lang`、`className`…）設到框架的文件上，`<body>` 的子元素（與 `<head>` 的，React 19 會把 `<title>` 等提升到 head）由 React 畫進 `document.body`。所以 DOM 樹是 app 自己的樣子：`body > nav, main…`。
+  - **版面與導覽**：layout 拿到的 `children` 是一個佔位元件（區段的 slot，相當於 Next.js 傳給 layout 的 layout router），slot 的內容由模型的路由器 store 提供。用戶端導覽（`<Link>`、`router.push`、`navigate` 操作）保留兩個路由共用的 layout：它們不再渲染，狀態保留；從第一個不同的區段往下，新路由的 slot 取代舊的。slot 的 key 是它底下各區段（含 params 的值）：`/books/1` 到 `/books/2` 時 `[id]` 那一段重新掛載（state 從頭開始），search params 不會。網址列的「重新載入」是瀏覽器網址列的重新載入：整個 app 重新掛載。
+  - **串流**：`loading.tsx` 包住它那一段的內容（在那一段的 layout 之下、not-found 之上），Server Component 裡的 `<Suspense>` 包住它的 children，各成一個區域。回應在「任何未完成區域之外的部分」都好了時提交，而且是在時鐘的這一輪結束時（只等 microtask 的內容那時已經好了，不會閃一下 fallback）：內容還沒好的區域先顯示 fallback，內容一好就換上（頁面的時鐘：檢查裡是 `wait` 讓伺服器的請求得到回應的時候）。這個替換由模型自己做；React 自己的 Suspense（會把顯示延後 300 ms，見限制）留給 Client Component。
+  - **not-found**：`notFound()` 丟出錯誤，最近的 `not-found.tsx`（丟出處以上；同一段的 layout 在它外面）取代那一段；都沒有時是 Next.js 預設的 404 畫面（`<h1>404</h1>` 與「This page could not be found.」，在根 layout 裡；文字取自安裝的 `next/dist/client/components/builtin/not-found.js`）。還沒串流時回應是 404；已經顯示過 fallback 之後維持 200。網址沒有符合的路由、或 `dynamicParams = false` 不接受的參數，是根 not-found（404）。
+  - **建置**（在頁面載入前做完，不佔頁面的時鐘）：讀每個路由各段的區段設定；動態路由向它的 page 要 `generateStaticParams`；每個靜態路由與每組列出的參數都完整渲染一次，伺服器的請求立刻得到回應（建置的請求列在報告裡，不算頁面的請求）。建置時讀取 `cookies()`、`headers()`、`searchParams`，或 `fetch` 帶 `{ cache: 'no-store' }`（或 `next: { revalidate: 0 }`），路由就是 ƒ；`dynamic = 'force-dynamic'` 與 `revalidate = 0` 也是；`dynamic = 'force-static'` 讓 `cookies()`、`headers()`、`searchParams` 在建置時是空的。動態區段沒有 `generateStaticParams` 的路由在請求時才產生。預先產生的路徑造訪時立刻顯示（不再發請求）。
+  - **伺服器的 `fetch`**：請求時是模擬伺服器的一個請求（請求清單標「伺服器」）；同一次渲染裡相同 URL 與選項的 GET（沒有 signal）只發一次，每個呼叫拿到一份 clone；相對網址會失敗（`TypeError: Failed to parse URL from /api/books`，Node 的行為：Server Component 在 Node 裡執行）。
+  - **報告**：建置報告、模型找到的錯誤、每次回應的網址與狀態、目前的網址、送到瀏覽器的模組，隨 harness 的每則訊息送出（`next`）；`route`、`client`、`model-error` 檢查的原始結果帶著那一步當下的報告副本，由 Next 支援在框架外回答（`next-model.ts` 的 `nextResult`）。
+- **純函式的部分**（`next-model.ts`，Node 測試直接呼叫）：`routesOf`（檔案樹 → 路由與各層的 layout、loading、not-found）、`matchRoute`、`pathOf`、`usesClientDirective`、`requiresOf`、`resolveImport`、`nextPlan`（伺服器與瀏覽器的模組圖、送到瀏覽器的模組與大小、只看模組就知道的建置錯誤）。模組圖由編譯器的輸出決定：轉譯成 CommonJS 後的 `require(…)` 就是有值的匯入（只當型別用的匯入被 TypeScript 拿掉，和 bundler 一樣）。
+- **操作與檢查**（[WEB0](WEB0_WEB_CODE_CAPABILITY.md) §3）：`{ do: 'navigate', path }`（用戶端導覽，同 `router.push`）；`{ check: 'route', path, kind?, status?, params? }`（`path` 是路由的樣式或網址；`params` 是 SSG 預先產生的路徑，順序不拘，問它也就是問 ● SSG）；`{ check: 'client', module, shipped }`；`{ check: 'model-error', rule?, file?, match?: 'absent' }`（規則：`hook-in-server`、`server-only-in-client`、`event-handler`、`function-prop`、`not-serializable`、`client-call-on-server`、`segment-config-in-client`、`root-layout`、`not-modelled`、`render-error`）。`setup.url` 是一開始的網址。狀態碼：模型回應過的網址看最後一次回應；沒去過的網址只有建置時就知道的（預先產生的路徑、沒有路由、`dynamicParams = false` 不接受的參數）才回答，其他要先 `navigate` 過去。
+- **面板**（`components/curriculum/webcode-next.tsx`，預覽旁的 `role="status"`，名稱「標題：Next.js 模型」）：網址列（目前的網址、最後一次回應的狀態碼、輸入網址後「重新載入」）、建置報告（像 `next build` 的路由表：○／●／ƒ 與文字、模型的理由、SSG 預先產生的路徑與各自的狀態、建置時的請求、建置時伺服器的輸出、建置失敗的原因）、送到瀏覽器的模組（每個模組的原始碼大小與合計；註明這是模型的量測）、模型找到的錯誤。符號只是裝飾，文字說明種類。
+- **串流回應**（`stream-frame.ts` 的 `HARNESS_STREAM`）：`setup.api` 的路由可以給 `stream: [{ text | bytes | error, delay? }, …]`（取代 `body`；`delay` 是和前一段之間的毫秒數，預設 100，第一段從請求開始算）。回應和第一段一起到；`response.body` 是框架自己真正的 `ReadableStream`，每一段以 UTF-8 位元組在它的時間點 enqueue（檢查裡是虛擬時鐘），所以 `getReader()`、`for await…of`、`pipeThrough(new TextDecoderStream())`、`tee()` 都是瀏覽器本身的。`bytes` 讓一個中文字的位元組分在兩段（`TextDecoder` 要 `{ stream: true }` 才不會變成 U+FFFD）。`{ error: true }`（最後一段）是連線中斷：等待中與之後的 `read()` 以 `TypeError: network error`（Chromium 的用語）拒絕；它是第一段時 `fetch` 本身失敗（`TypeError: Failed to fetch`，狀態 -1）。`AbortSignal`：回應之前中止，`fetch` 以 signal 的 reason 拒絕（W13 已是如此）；之後中止，等待中與之後的 `read()` 以 reason 拒絕、不再送出任何一段；`reader.cancel()` 同樣停止。`text()`、`json()` 讀到串流結束（中斷時拒絕）；和 `getReader()` 一樣只能取用一次。請求清單顯示每個串流已送出的段數與狀態（傳送中、已完成、中斷、已取消）。串流沒有排任何 React 的工作，所以 harness 的停頓（等 React 做完）不會等開著的串流；`wait` 之後的檢查看到的正好是那時已送出的段。只有模組頁面（React 或 Next app）能有串流的路由。
+- **延遲載入**：Next 支援（面板、`next-frame.ts`、`next-model.ts`）是一個 chunk，模組支援第一次遇到 Next app 頁面時才以 dynamic import 載入；串流部分是另一個 chunk，第一次遇到 setup 有串流路由的模組頁面時才載入；`next` 宣告只在 Worker 第一次被問到 Next app 頁面時載入。課程頁一開始就載入的程式只多了接上這些的幾行（見驗證紀錄）。驗證（`webContentProblems`）引用 `next-model.ts`，但它只在伺服器端執行，課程頁的 bundle 沒有它（以 build 的輸出確認）。
+
+### 模型的規則與依據的文件
+
+路徑都在 `node_modules/next/dist/docs/01-app/` 底下（專案安裝的 16.4.5）。
+
+| 規則 | 模型的做法 | 依據 |
+|---|---|---|
+| 路由來自檔案樹 | 有 `page` 檔的資料夾就是路由；巢狀資料夾是巢狀區段；資料夾裡的其他檔案可以放著（colocation），不會變成路由 | `01-getting-started/02-project-structure.md`（Routing Files、Nested routes、Colocation）、`01-getting-started/03-layouts-and-pages.md` |
+| 動態區段 | `[id]` 對一段、`[...slug]` 對一段以上（陣列），參數值已解碼；`params` 是 Promise，要 `await`，Client Component 的 page 用 `use()` | `03-api-reference/03-file-conventions/dynamic-routes.md`（Convention、Catch-all Segments、Behavior、In Client Components）、`page.md` |
+| route group 與 private folder | `(group)` 不出現在網址，裡面的 layout 照常作用；`_folder` 和它底下都不是路由 | `02-project-structure.md`（Route groups and private folders）、`03-file-conventions/route-groups.md` |
+| 多個路由都符合 | 逐段比較：靜態優先於動態、動態優先於 catch-all | App Router 的文件沒有明寫；`02-pages/.../07-api-routes.md` 寫了同一條規則（Caveats），App Router 的路由器也這樣排序 |
+| layout | `children` 是那一段與它底下的內容，由根往下巢狀；根 layout 必須有 `<html>` 與 `<body>`，否則是模型錯誤 `root-layout` | `03-layouts-and-pages.md`（Creating a layout、Nesting layouts）、`03-file-conventions/layout.md`（Root layout） |
+| 導覽時 layout 保留狀態 | 共用的 layout 不再渲染、Client Component 的 state 與 DOM 都保留，只換掉下面不同的區段 | `03-layouts-and-pages.md`（"On navigation, layouts preserve state, remain interactive, and do not rerender."）、`04-linking-and-navigating.md`（Client-side transitions） |
+| 區段改變時重新掛載 | 區段（含 params 的值）不同就是新的 key；search params 不算 | `03-file-conventions/template.md`（Behavior：區段的 key、search params 不會讓它重新掛載） |
+| 元件的層次 | layout ＞ loading（Suspense）＞ not-found ＞ page 或下一層 layout；`template`、`error` 不模擬 | `02-project-structure.md`（Component hierarchy）、`03-file-conventions/loading.md`、`not-found.md` |
+| `notFound()` | 最近的 `not-found.tsx` 取代丟出的那一段；沒有就是根的或預設的 404 畫面；只在 Server Component 有作用 | `04-functions/not-found.md`、`03-file-conventions/not-found.md`；預設畫面：安裝的 `next/dist/client/components/builtin/not-found.js` |
+| 沒有符合的網址 | 根 not-found（或預設 404），狀態 404 | `03-file-conventions/not-found.md`（"the root app/not-found.js … handle any unmatched URLs"） |
+| 404 或 200 | 串流開始（顯示過 fallback）之前呼叫 `notFound()` 是 404，之後維持 200 | `03-file-conventions/loading.md`（Status codes）、`not-found.md` |
+| `generateStaticParams` | 寫在動態路由的 page；回傳陣列的每一組參數在建置時產生（● SSG）；不是陣列就是動態路由 | `04-functions/generate-static-params.md`（"Otherwise, the route will be dynamically rendered."） |
+| `dynamicParams` | `true`（預設）：沒列出的參數在請求時產生；`false`：沒列出的參數是 404 | `02-route-segment-config/dynamicParams.md` |
+| Server／Client Component | layout、page 預設是 Server Component；`'use client'` 是模組的第一個敘述；它匯入的一切與它直接畫的元件都在瀏覽器的模組圖 | `01-getting-started/05-server-and-client-components.md`、`02-guides/server-and-client-boundary.md`、`03-api-reference/01-directives/use-client.md` |
+| 傳給 Client Component 的 props | 要能被 React 序列化：函式（`onX` 是 event handler 的訊息）、class 的實例、未註冊的 symbol 是錯誤；`Date`、`Map`、`Set`、`Error`、陣列、一般物件、元素、Promise 可以 | `server-and-client-boundary.md`（Crossing the boundary）、`use-client.md`；可以與不可以的型別與訊息原文取自安裝的 `next/dist/compiled/react-server-dom-turbopack`（production）的序列化程式 |
+| Server Component 不能用 hooks | 伺服器模組圖裡用到 react-server 版 React 沒有的 API（`useState`、`useEffect`、`createContext`…，清單由安裝的 React 比對而來）或 `useRouter`、`usePathname`、`useParams` 是建置錯誤 | `05-server-and-client-components.md`（When to use）、`server-and-client-boundary.md`（State and interactivity）；訊息原文取自安裝的 `@next/swc` |
+| `next/headers` 只在伺服器 | 瀏覽器模組圖裡匯入它是建置錯誤；區段設定（`dynamic`、`generateStaticParams`、`metadata`…）寫在 `'use client'` 的路由檔也是 | `04-functions/cookies.md`、`headers.md`；訊息原文取自安裝的 `@next/swc` |
+| 靜態與動態（沒有 Cache Components） | 見上方「建置」；建置表的符號 ○、●、ƒ | `02-guides/caching-without-cache-components.md`、`04-functions/fetch.md`（options.cache）、`04-glossary.md`（Request-time APIs、Dynamic rendering、Prerendering）、`03-layouts-and-pages.md`（searchParams）、`02-guides/building.md`（Without Cache Components） |
+| fetch 的 memoization | 同一次渲染裡相同 URL 與選項的 GET 只執行一次；帶 signal 的不 memoize | `04-functions/fetch.md`（Memoization） |
+| 串流 | `loading.tsx` 與 `<Suspense>` 先送 fallback，內容好了再換上 | `01-getting-started/06-fetching-data.md`（Streaming）、`03-file-conventions/loading.md` |
+| `React.cache`、`use` | 在 Server Component 裡，`cache` 在一次渲染裡依參數記住結果，`use(promise)` 等到 Promise 完成 | `06-fetching-data.md`（Reusing data with React.cache） |
+| metadata | `export const metadata = { title }`：最深一段有 title 的成為分頁標題 | `04-functions/generate-metadata.md` |
+| `@/` 別名 | `@/*` 對到頁面的根 | `01-getting-started/01-installation.md`（Set up Absolute Imports and Module Path Aliases） |
+| 路由的 props 型別 | `PageProps<'/books/[id]'>`、`LayoutProps<'/books'>`：全域、依路由產生 | `03-layouts-and-pages.md`（Route Props Helpers） |
+
+### 簡化與不模擬的部分（課程作者要避開的事）
+
+- **不是 Next.js**：沒有 HTML 的預先產生與 hydration（Client Component 只在瀏覽器渲染）、沒有 RSC payload、沒有預先載入（prefetch）、沒有 Proxy／middleware、Route Handler、Server Action（`'use server'`）、`redirect`、`useSearchParams`、`template`、`error`、`global-error`、平行與攔截路由、`[[...slug]]`、ISR 的重新產生（`revalidate` 的秒數只顯示、不執行）、`fetchCache`、`dynamic = 'error'`、第二個根 layout、Cache Components 與 `'use cache'`。寫了這些檔案慣例的頁面驗證不通過；子集以外的 API 是型別錯誤。
+- **伺服器在同一個框架裡**：Server Component 和頁面在同一個 `window` 執行，`window`、`document`、`localStorage` 在 Server Component 裡讀得到（真實的伺服器沒有）：課程不要依賴「讀不到」。`network` 操作也會讓伺服器的請求失敗。`cookies()` 讀的是框架的 Cookie（W4 的記憶體替代品），`headers()` 只有 `host`、`user-agent` 與 `cookie`。
+- **時間**：建置不推進時鐘，在建置時等計時器（`await new Promise(r => setTimeout(r, 1000))`）的 Server Component 會讓那個路由建置失敗；資料延遲請用 `setup.api` 的 `delay`。`dynamicParams = true` 時沒列出的參數每次造訪都重新產生（Next.js 第一次產生後會保存）。
+- **狀態碼要去過才知道**：`route` 檢查的 `status` 只回答模型回應過的網址與建置就知道的網址；動態路由的網址要先 `navigate` 過去（例：`{ do: 'navigate', path: '/books/9' }, { do: 'wait', ms: 100 }, { check: 'route', path: '/books/9', status: 404 }`）。有 `loading.tsx` 的路由，`notFound()` 之後狀態仍是 200（照文件）。
+- **Client Component 的 `<Suspense>` 與 `use()`**：那是 React 自己的行為：fallback 之後的內容 React 會延後約 300 ms 才顯示（在檢查的虛擬時鐘上也是：資料在 100 ms 到，內容在 400 ms 才出現，探針實測）。Server Component 的串流由模型處理，沒有這個延遲。
+- **序列化的細節**：伺服器傳給 Client Component 的 props 是複本；`'use client'` 模組匯出的常數在 Server Component 裡讀到的是值本身（Next.js 是 client reference）；`Error` 原樣傳過去（Next.js 的 production 版會隱藏訊息）。`'use client'` 的 page 的 `searchParams` 不影響靜態或動態的判斷。
+- **送到瀏覽器的模組**是整個 app 的 client 模組圖（不是每個路由各自的），大小是原始碼的 UTF-8 位元組，不含 React 與 Next.js 自己的程式。
+- **重新載入**：網址列的「重新載入」只在預覽裡；檢查用 `navigate`（用戶端導覽，layout 的狀態保留）。
+- **例子**：`fetch('/api/books')` 在 Server Component 裡失敗，要寫 `fetch('https://library.example/api/books')`（模擬伺服器依路徑回答，任何主機都一樣）；`'use client'` 的 page 不能匯出 `generateStaticParams`（建置錯誤 `segment-config-in-client`）；在 layout 寫 `generateStaticParams` 是 `not-modelled`；把 `onClick` 寫在 Server Component 的 `<button>` 上是 `event-handler`；`import { useRouter } from 'next/router'` 是 TS2307。
+
+### 動工前的三個探針（headless Chromium，丟棄式測試）
+
+| 探針 | 結果 |
+|---|---|
+| 先在 Server Component 那邊 await，再讓 React 畫 Client 的部分 | 自己 await 完 async 元件、再把結果放進 store 讓 React 畫：在虛擬時鐘上，資料到之前什麼都沒有、到了之後整頁出現，三次相同 |
+| layout 的狀態在導覽後保留 | 以有 key 的 slot（`useSyncExternalStore` 讀路由器 store）放頁面：layout 裡未受控的 `input` 的文字與 Client Component 的 state 都保留，換 key 的頁面 state 從頭開始，三次相同 |
+| 虛擬時鐘上的串流與 React 的停頓 | 由虛擬計時器 enqueue 的真正 `ReadableStream`：每次 `wait` 之後正好多一段，`TextDecoder` 的 `{ stream: true }`、`tee()`、`for await` 都正確，開著的串流不讓 harness 等待，三次相同。React 自己的 `<Suspense>`＋`use()` 則在資料到（100 ms）之後 300 ms 才顯示內容（400 ms，兩次相同），所以 Server Component 的串流由模型自己換上內容，不用 React 的 Suspense |
+
+### 驗證紀錄（2026-12-04）
+
+| 項目 | 結果 |
+|---|---|
+| Chromium（`tests/webcode-runner.test.ts`） | 「a Next.js App Router model (FE-4: W14)」14 項：檔案樹的路由（page、巢狀、`[id]`、`[...slug]`、route group、private folder、根 not-found 的 404、根 layout 的 `<html>`／`<body>` 屬性）、巢狀 layout 在 Link 導覽後保留狀態（根 layout 的 Client Component 與它自己的 `input`、書目 layout 的計數器；換 id 的頁面從頭開始）、Promise 的 `params`（`await` 與 Client page 的 `use()`；不 await 是 TS2339、`PageProps` 認得路由）、`notFound()` 與最近的 not-found（404；只有根的、沒有任何一個的預設 404 與它的 `<title>`；有 `loading.tsx` 時維持 200）、`generateStaticParams`＋`dynamicParams = false` 的 404 與 `true` 時請求時產生、async Server Component 的 fetch（靜態：建置時、頁面沒有請求；動態：100 ms 時整頁出現、兩個元件一個請求；相對網址的錯誤與行號；建置與請求時的 console）、Server Layout 下有 state 的 Client Component（`Date` 仍是 `Date`、Effect、事件）、Server Component 裡的 hooks（`useState`、`usePathname`）與 Client 模組的 `next/headers` 的建置錯誤（訊息原文、什麼都不畫、加上 `'use client'` 就好）、不能傳的 props（event handler、函式、class 的實例、Server 元素上的 `onClick`、含函式的 JSX、在伺服器呼叫 client 函式；可以傳的值與元素）、`loading.tsx` 與兩個 `<Suspense>` 的順序（0 ms loading、100 ms 頁面與書評的 fallback、只等 microtask 的內容沒有 fallback、399 ms 仍沒有、400 ms 書評）、建置報告（○、●、ƒ 的七種理由與 `force-static`；請求時 `cookies()` 與 `searchParams` 的值；錯的種類的失敗訊息）、送到瀏覽器的模組（`'use client'` 從 page 移到葉子：四個模組 → 一個，大小不到一半；失敗訊息）、`router.push`／`back`、`usePathname`、`useParams`、Next 練習（參考解答通過、起始內容與常見錯誤不通過）、預覽（真實計時器、隨每次更新的報告、網址列的重新載入）。「streamed answers from the pretend server (FE-4: W14)」5 項：逐段由 React 畫出（`wait` 之後正好是那時的段、差 1 ms 也看得出來、請求清單的段數與狀態）、拆開的中文字（`{ stream: true }`、不加時的五個 U+FFFD、`text()` 等到結束、`TextDecoderStream`、`for await`）、以 `AbortController` 中止（`AbortError`、之後不再有段、回應之前中止是 -2、`reader.cancel()`、鎖住的 body）、中斷與重試（`TypeError: network error`、保留已收到的文字、重試拿到完整回答、第一段就中斷時 `fetch` 失敗）、沒有串流的頁面文件不變。React 與 Next 的案例每次測試各跑三次；這 19 項單獨連續跑四次與完整測試一次，都通過 |
+| Node | `tests/webcode-next.test.ts` 21 項：檔案樹的路由與各層的檔案、網址的比對與優先順序、`pathOf`、`'use client'` 的判斷、匯入的解析（`../`、`@/`、資料夾的 index、`.js` → `.ts`）、兩個模組圖與送到瀏覽器的模組、只看模組就知道的建置錯誤、只有 Client Component 能用的 React API 清單與安裝的 React 一致、`route`／`client`／`model-error` 的判定與訊息、Next part 在文件的位置與一行的寫法、模組支援只在需要時載入 Next 支援與串流部分、Next app 頁面與串流路由與 Next 檢查的驗證、`next/*` 子集的宣告（子集裡的一切型別正確；子集以外是 TS2322、TS2339、TS2305、TS2307；只有 Next app 頁面拿到；宣告與框架實作的名稱一致）、延遲載入（沒有靜態匯入；`next-model.ts` 只被 Next 支援、`next-frame.ts` 與 `lesson.ts` 的驗證引用）。`tests/webcode-lesson-dom.test.tsx` 3 項：Next 面板（網址列、建置報告的每一列、送到瀏覽器的模組、錯誤；重新載入只送給自己的框架，不是 `/` 開頭的網址不送）、串流與伺服器請求在請求清單的寫法、`prepare` 拿到 setup、`navigate` 的說明。`tests/webcode-capability.test.ts` 3 項：有 Next app 頁面與串流路由的課通過驗證與發布閘門、問題帶課號、既有的課都沒有這些 |
+| 完整測試（JDK 在 PATH） | 176 個測試檔、5340 項：5331 通過、9 項略過（需要私有題庫的 trials 案例，這份副本沒有 `private/`），0 失敗。tsc 0 個錯誤；ESLint 0 個錯誤（12 個警告都在既有的檔案，W14 的檔案沒有）；production build 成功（298 個靜態頁面）。同一天較早的一次完整測試裡 `tests/world-review.test.tsx` 有一項在機器忙碌時逾時（5 秒），單獨重跑與最後這次完整測試都通過 |
+| 文件不變 | 所有既有課程的範例、練習、起始內容、常見錯誤與變體的文件（檢查與預覽兩種，共 2522 份，含 FE04–FE07 的模組頁面）：sha256 和 W13 完全相同。串流部分只在 setup 有串流路由的模組頁面、Next 部分只在 Next app 頁面 |
+| 初始 JavaScript（production build，頁面的 HTML 載入的 script，和 W13 的 build 比） | `/` 698,638 bytes 與 `/curriculum` 661,848 bytes：+0（每個 chunk 的名稱、大小與 sha256 都相同）。課程頁（WEB01、FE01、FE02、FE05、FE07，同一個路由，W12 的模組頁面與 W13 的測試頁面也是這個路由；這份副本沒有有測試檔的課）：+414 bytes（gzip +189、brotli +163），script 的數量不變（15）：課程元件 +298（`prepare` 帶 setup、接上 Next 面板與 `send`、請求清單的「伺服器」與串流的段數與狀態）、`lesson.ts` +116（`navigate` 的說明、新檢查的失敗訊息分支），另一個 10,529 bytes 的 chunk 大小不變、只是換了延遲載入的 chunk 編號。驗證的程式（含 `next-model.ts`）不在任何頁面的 bundle 裡 |
+| 新增的延遲載入 chunk（raw／brotli） | Next 支援（面板、`next-frame.ts`、`next-model.ts`）62,555／17,013 bytes 與它的 CSS 1,106／408：只有 Next app 頁面載入。串流部分 6,380／2,038：只有 setup 有串流路由的模組頁面載入。`next` 的宣告 3,500／1,153：Worker 第一次被問到 Next app 頁面時才載入 |
+| 既有延遲載入 chunk 的變化（raw／brotli） | 模組支援 10,196 → 11,395（3,768 → 4,136：Next 與串流的接點、兩個延遲載入的對照、Next 的參數）、模組檢查器 3,301 → 4,395（1,405 → 1,834：`@/` 與路由的 props 型別）、Worker 進入點 51,625 → 52,028（12,954 → 13,059：第一次 Next app 頁面才載入宣告）：W12／W13 的模組頁面多下載 2,293 bytes（模組支援＋模組檢查器；brotli 797），`script.ts` 頁面的 Worker 多 403 bytes（brotli 105） |

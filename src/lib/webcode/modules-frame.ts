@@ -1,5 +1,6 @@
 import { HARNESS_SOURCE } from './harness';
-import { isWebCheck, TS_UNAVAILABLE, type TsModuleCompiler, type WebBuild, type WebCheck, type WebModuleFrame, type WebModuleSupport, type WebRawResult, type WebRuntimeLoader, type WebStep, type WebTestReport, type WebTestSupport } from './lesson';
+import { isWebCheck, TS_UNAVAILABLE, type TsModuleCompiler, type WebBuild, type WebCheck, type WebModuleFrame, type WebModuleSupport, type WebRawResult, type WebRuntimeLoader, type WebSetup, type WebStep, type WebTestReport, type WebTestSupport } from './lesson';
+import type { NextPlan, NextReport, NextTools } from './next-model';
 import { guardLoops } from './loop-guard';
 import { MODULE_TAG, moduleEntries } from './module-entries';
 import { diagnosticLine, type TsDiagnostic, type TsModuleOutput } from './typescript';
@@ -154,14 +155,22 @@ const MODULES_SOURCE = String.raw`
 export const HARNESS_MODULES = MODULES_SOURCE.split('\n').filter(line => !/^\s*\/\//.test(line)).map(line => line.trim()).filter(Boolean).join(' ');
 /** Where the module part goes in the harness: just before the harness's own error listener (which the part's stands in for). */
 export const HARNESS_ANCHOR = "window.addEventListener('error', function (e) {";
-/** A harness (HARNESS_SOURCE, with its nonce and mode filled in) with the module part in it. W13: and a page's test part after it. */
-export const withModulePart = (harness: string, tests?: string): string => harness.replace(HARNESS_ANCHOR, () => `${HARNESS_MODULES} ${tests ? `${tests} ` : ''}${HARNESS_ANCHOR}`);
+/**
+ * A harness (HARNESS_SOURCE, with its nonce and mode filled in) with the module part in it. W13: and a page's test part
+ * after it. W14: and its stream part and Next part (in that order), when it has them.
+ */
+export const withModulePart = (harness: string, ...parts: (string | undefined)[]): string => harness.replace(HARNESS_ANCHOR, () => `${HARNESS_MODULES} ${parts.filter(Boolean).map(p => `${p} `).join('')}${HARNESS_ANCHOR}`);
 if (HARNESS_SOURCE.split(HARNESS_ANCHOR).length !== 2) throw new Error('the harness has no single place for the module part');
 
 /** React's files in the order the document registers them (as files the others require). */
 const RUNTIME_ORDER = ['scheduler', 'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client'];
 const escapeAttr = (s: string) => s.replace(/[&"<>]/g, c => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[c]!);
 const jsString = (s: string) => JSON.stringify(s).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
+/**
+ * W14: a Next app page's modules are run by the Next part's two graphs, which give each module the server's or the
+ * browser's fetch and console (next-frame.ts).
+ */
+const NEXT_PARAMS = 'require, module, exports, process, fetch, console';
 /** A module of the document's registry: its code as the body of a function (no eval), on lines of its own. */
 const registered = (name: string, params: string, code: string) =>
   `<script data-li-harness data-module="${escapeAttr(name)}">__liModule(${jsString(name)}, function (${params}) {\n${code.replace(/<\/script/gi, '<\\/script')}\n});</script>`;
@@ -172,7 +181,7 @@ const registered = (name: string, params: string, code: string) =>
  * own lines keep their numbers) React's files when the page has them, then each module, announced by its own script
  * and with its loops guarded; and the harness with its module part. A module without output runs as written.
  */
-export function moduleFrame(modules: Record<string, string>, outputs: Record<string, TsModuleOutput>, runtime?: Record<string, string>, tests?: string): WebModuleFrame {
+export function moduleFrame(modules: Record<string, string>, outputs: Record<string, TsModuleOutput>, runtime?: Record<string, string>, tests?: string, w14?: { stream?: string; next?: string }): WebModuleFrame {
   return (html, harness) => {
     const booted = html.replace(MODULE_TAG, tag => {
       const entry = moduleEntries(tag)[0];
@@ -181,9 +190,9 @@ export function moduleFrame(modules: Record<string, string>, outputs: Record<str
     const libraries = runtime ? RUNTIME_ORDER.filter(name => runtime[name] !== undefined).map(name => registered(name, 'require, module, exports, process', runtime[name])) : [];
     const own = Object.keys(modules).map(name => {
       const out = outputs[name] ?? { js: modules[name], lines: modules[name].split('\n').map((_, n) => n + 1) };
-      return `<script data-li-harness>__liModuleAt(${jsString(name)}, ${JSON.stringify(out.lines)}, new Error());</script>${registered(name, 'require, module, exports', guardLoops(out.js))}`;
+      return `<script data-li-harness>__liModuleAt(${jsString(name)}, ${JSON.stringify(out.lines)}, new Error());</script>${registered(name, w14?.next ? NEXT_PARAMS : 'require, module, exports', guardLoops(out.js))}`;
     });
-    return [booted, [...libraries, ...own].join(''), withModulePart(harness, tests)];
+    return [booted, [...libraries, ...own].join(''), withModulePart(harness, tests, w14?.stream, w14?.next)];
   };
 }
 
@@ -219,6 +228,18 @@ const lazyTests = (): Promise<WebTestSupport> => import('../../components/curric
 /** W13: the step a module page with test files is run with last: its raw result carries the test report (tests-frame.ts). */
 const REPORT_STEP = { check: 'tests', pass: true, label: '' } as WebStep;
 
+const lazyNext = (): Promise<NextTools> => import('../../components/curriculum/webcode-next').then(m => m.NEXT_SUPPORT, () => { throw new Error(TS_UNAVAILABLE); });
+/** W14: the stream part, for a module page whose server streams (stream-frame.ts), loaded the first time one does. */
+const lazyStream = (): Promise<string> => import('./stream-frame').then(m => m.HARNESS_STREAM, () => { throw new Error(TS_UNAVAILABLE); });
+/** W14: a Next app page: one of its modules is under app/ (the validation holds the rest: next-model.ts nextPageProblems). */
+const isNextModules = (modules: Record<string, string>) => Object.keys(modules).some(name => name.startsWith('app/'));
+/** W14: the last step of a Next app page's run: its raw result carries the model's report. */
+const NEXT_REPORT_STEP = { check: 'next-report', label: '' } as unknown as WebStep;
+const NEXT_CHECKS = ['route', 'client', 'model-error'];
+
+/** What preparing a module page gives the module support itself (the Next tools and plan stay inside it). */
+type Prepared = Awaited<ReturnType<WebModuleSupport['prepare']>> & { tools?: NextTools; plan?: NextPlan };
+
 /**
  * The module pages' support, from a module compiler and React's files: `prepare` checks a page's modules and builds
  * its frame part (loading React only when the modules use it); `run` runs a module page through a WebRunner and
@@ -227,30 +248,48 @@ const REPORT_STEP = { check: 'tests', pass: true, label: '' } as WebStep;
  * files); `prepare` gives the test support (the lesson page shows its panel), and `run` answers the tests checks from
  * the report the frame's runner made, which it also returns (`tests`).
  */
-export function moduleSupport(tools: { compile: TsModuleCompiler; runtime: WebRuntimeLoader; tests?: () => Promise<WebTestSupport> }): WebModuleSupport {
-  const prepare: WebModuleSupport['prepare'] = async (modules, probes) => {
+export function moduleSupport(tools: { compile: TsModuleCompiler; runtime: WebRuntimeLoader; tests?: () => Promise<WebTestSupport>; next?: () => Promise<NextTools>; stream?: () => Promise<string> }): WebModuleSupport & { prepared(modules: Record<string, string>, probes: string[], setup?: WebSetup): Promise<Prepared> } {
+  const prepared = async (modules: Record<string, string>, probes: string[], setup?: WebSetup): Promise<Prepared> => {
     const outcome = await tools.compile(modules, probes);
     const tests = Object.keys(modules).some(name => /\.test\.tsx?$/.test(name)) ? await (tools.tests ?? lazyTests)() : undefined;
-    const runtime = usesReact(outcome.modules) ? await tools.runtime() : undefined;
-    const build: WebBuild = { modules: outcome.modules, ...(runtime ? { runtime } : {}), frame: moduleFrame(modules, outcome.modules, runtime, tests?.part) };
-    return { diagnostics: outcome.diagnostics, probes: outcome.probes, build, ...(tests ? { tests } : {}) };
+    // W14: a Next app page always has React (the model renders with it); its plan and Next part come with the Next support.
+    const nextApp = isNextModules(modules), next = nextApp ? await (tools.next ?? lazyNext)() : undefined;
+    const stream = setup?.api?.some(r => r.stream !== undefined) ? await (tools.stream ?? lazyStream)() : undefined;
+    const runtime = nextApp || usesReact(outcome.modules) ? await tools.runtime() : undefined;
+    const plan = next ? next.plan(modules, outcome.modules, setup?.url ?? '/') : undefined;
+    const w14 = stream || plan ? { ...(stream ? { stream } : {}), ...(plan && next ? { next: next.part(plan) } : {}) } : undefined;
+    const build: WebBuild = { modules: outcome.modules, ...(runtime ? { runtime } : {}), frame: moduleFrame(modules, outcome.modules, runtime, tests?.part, w14) };
+    return { diagnostics: outcome.diagnostics, probes: outcome.probes, build, ...(tests ? { tests } : {}), ...(next && plan ? { next: { Panel: next.Panel }, tools: next, plan } : {}) };
+  };
+  const prepare: WebModuleSupport['prepare'] = async (modules, probes, setup) => {
+    const { tools: _tools, plan: _plan, ...shown } = await prepared(modules, probes, setup);
+    void _tools; void _plan;
+    return shown;
   };
   return {
     prepare,
+    prepared,
     run: async (page, run) => {
       const asked = page.steps.map((s, i) => isWebCheck(s) && s.check === 'types' ? i : -1).filter(i => i >= 0);
       const step = (i: number) => page.steps[i] as Extract<WebCheck, { check: 'types' }>;
       const withCode = asked.filter(i => step(i).accepts !== undefined || step(i).rejects !== undefined);
-      const prepared = await prepare(page.files.modules ?? {}, withCode.map(i => (step(i).accepts ?? step(i).rejects)!));
-      const tests = prepared.tests, steps = tests ? [...page.steps, REPORT_STEP] : page.steps;
-      const r = await run({ ...page, steps, build: prepared.build });
+      const built = await prepared(page.files.modules ?? {}, withCode.map(i => (step(i).accepts ?? step(i).rejects)!), page.setup);
+      const tests = built.tests, steps = tests ? [...page.steps, REPORT_STEP] : built.plan ? [...page.steps, NEXT_REPORT_STEP] : page.steps;
+      const r = await run({ ...page, steps, build: built.build });
       const results = r.results.slice(0, page.steps.length);
-      for (const i of asked) results[i] = moduleTypesResult(step(i), prepared.diagnostics, prepared.probes[withCode.indexOf(i)]);
-      if (!tests) return { ...r, results, diagnostics: prepared.diagnostics };
+      for (const i of asked) results[i] = moduleTypesResult(step(i), built.diagnostics, built.probes[withCode.indexOf(i)]);
+      // W14: each Next check is answered from the report as the frame had it at that step; the run carries the last one.
+      if (built.tools && built.plan) {
+        const { tools: next, plan } = built;
+        page.steps.forEach((s, i) => { if (isWebCheck(s) && NEXT_CHECKS.includes(s.check)) results[i] = next.result(s, (r.results[i] as { next?: NextReport } | undefined)?.next ?? null, plan); });
+        const report = (r.results[page.steps.length] as { next?: NextReport } | undefined)?.next ?? null;
+        return { ...r, results, diagnostics: built.diagnostics, next: report };
+      }
+      if (!tests) return { ...r, results, diagnostics: built.diagnostics };
       // W13: no report (a frame that did not run the tests) fails every tests check.
       const report = (r.results[page.steps.length] as { report?: WebTestReport | null } | undefined)?.report ?? null;
       page.steps.forEach((s, i) => { if (isWebCheck(s) && s.check === 'tests') results[i] = tests.result(s, report); });
-      return { ...r, results, diagnostics: prepared.diagnostics, tests: report };
+      return { ...r, results, diagnostics: built.diagnostics, tests: report };
     },
   };
 }

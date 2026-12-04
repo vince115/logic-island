@@ -7,7 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkTypeScript, libraryFileNames } from '@/lib/webcode/typescript-check';
 import { checkModules } from '@/lib/webcode/typescript-modules-check';
 import { checkWebExercise, judge, treeLines, webBehaviourProblems, webContentProblems, webDocument, WEB_SANDBOX, WEB_VIEWPORT, type WebExercise, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
-import { moduleSupport } from '@/lib/webcode/modules-frame';
+import { HARNESS_ANCHOR, HARNESS_MODULES, moduleSupport } from '@/lib/webcode/modules-frame';
+import { HARNESS_STREAM } from '@/lib/webcode/stream-frame';
 import { reactRuntime } from '@/lib/webcode/react-runtime';
 import { CLASSIC_SCROLL_BARS, openWebBrowser, type WebBrowser } from './support/webcode-browser';
 import { badgeExercise, greetExercise, headingExercise, webContent } from './support/webcode-fixture';
@@ -1275,6 +1276,44 @@ describe('a test runner in the frame (FE-3: W13)', () => {
       ['queries > a label without its control', 'fail', 'TestingLibraryElementError: Found a label with the text of: 孤單, however no form control was found associated to that label. Make sure you are using the "for" attribute or "aria-labelledby" attribute correctly.（queries.test.tsx 第 20 行）']]]]);
   }, 60_000);
 
+  inBrowser('user-event actions are asynchronous, as in the library (FE12): without await, an assertion right after a click or a type sees the page as it was, and the test fails; awaited, they pass', async () => {
+    const forgot = lines(
+      "import { expect, it } from 'vitest';",
+      "import { render, screen } from '@testing-library/react';",
+      "import userEvent from '@testing-library/user-event';",
+      "import { Counter } from './Counter';",
+      "import { Name } from './Name';",
+      '',
+      "it('click without await', () => {",
+      '  const user = userEvent.setup();',
+      '  render(<Counter />);',
+      "  user.click(screen.getByRole('button', { name: '加一' }));",
+      "  expect(screen.getByText('目前是 1')).toBeInTheDocument();",
+      '});',
+      "it('click with await', async () => {",
+      '  const user = userEvent.setup();',
+      '  render(<Counter />);',
+      "  await user.click(screen.getByRole('button', { name: '加一' }));",
+      "  expect(screen.getByText('目前是 1')).toBeInTheDocument();",
+      '});',
+      "it('type without await', () => {",
+      '  const user = userEvent.setup();',
+      '  render(<Name />);',
+      "  user.type(screen.getByRole('textbox', { name: '名字' }), '小安');",
+      "  expect(screen.getByRole('textbox', { name: '名字' })).toHaveValue('小安');",
+      '});');
+    const name = "import { useState } from 'react';\n\nexport function Name() {\n  const [v, setV] = useState('');\n  return <label>名字 <input value={v} onChange={e => setV(e.target.value)} /></label>;\n}";
+    const steps: WebStep[] = [{ check: 'tests', pass: true, name: 'with await', label: 'awaited: passes' }, { check: 'tests', pass: false, name: 'click without await', label: 'a click without await: fails' }, { check: 'tests', pass: false, name: 'type without await', label: 'a type without await: fails' }];
+    for (let i = 0; i < 3; i++) {
+      const r = await run({ 'Counter.tsx': COUNTER, 'Name.tsx': name, 'forgot.test.tsx': forgot }, steps);
+      expect(shown(steps, r).map(x => [x[0], x[1]])).toEqual([['awaited: passes', true], ['a click without await: fails', true], ['a type without await: fails', true]]);
+      expect(report(r)).toEqual([['forgot.test.tsx', '', [
+        ['click without await', 'fail', expect.stringMatching(/^TestingLibraryElementError: Unable to find an element with the text: 目前是 1\..*（forgot\.test\.tsx 第 11 行）/s)],
+        ['click with await', 'pass', ''],
+        ['type without await', 'fail', "AssertionError: expected <input value=\"\"> to have value '小安'（forgot.test.tsx 第 23 行）\nReceived: ''"],
+      ]]]);
+    }
+  }, 60_000);
   inBrowser('a controlled form: user.type goes key by key through React\'s onChange, then click, keyboard, selectOptions, clear and tab', async () => {
     const form = lines(
       "import { useState, type FormEvent } from 'react';",
@@ -1979,4 +2018,771 @@ describe('exercises', () => {
     expect(problems).toMatch(/exercise badge: the typical mistake "少了 `display: inline-block`，行內元素的 `width` 與 `height` 不會生效。" passes the check/);
     expect(problems).toMatch(/exercise greet: the starter already passes/);
   }, 60_000);
+});
+
+describe('streamed answers from the pretend server (FE-4: W14)', () => {
+  // A route may stream its answer piece by piece (FE14): the response comes with the first piece, response.body is the
+  // frame's own ReadableStream, and each piece arrives at its time on the check's virtual clock.
+  const run = (files: WebFiles, steps: WebStep[], setup?: WebSetup) => browser!.run({ files, steps, viewport: WEB_VIEWPORT, setup });
+  const shown = (steps: WebStep[], r: WebRun) => judge(steps, r.results).map(x => [x.label, x.ok, x.message]);
+  const allPass = (steps: WebStep[], r: WebRun) => expect(shown(steps, r)).toEqual(steps.filter(s => 'check' in s).map(x => [(x as { label: string }).label, true, '']));
+  const page = (app: string): WebFiles => ({ html: '<div id="root"></div><script type="module" src="main.tsx"></script>', modules: { 'App.tsx': app,
+    'main.tsx': "import { createRoot } from 'react-dom/client';\nimport App from './App';\n\ncreateRoot(document.getElementById('root')!).render(<App />);" } });
+  /** Each case runs three times: what a check sees may not depend on how fast the machine is. */
+  const thrice = async (files: WebFiles, steps: WebStep[], setup: WebSetup, also?: (r: WebRun) => void) => {
+    for (let i = 0; i < 3; i++) {
+      const r = await run(files, steps, setup);
+      allPass(steps, r);
+      expect(r.console.filter(l => l.kind === 'error')).toEqual([]);
+      also?.(r);
+    }
+  };
+  const chat = [
+    "import { useState } from 'react';",
+    '',
+    'export default function App() {',
+    "  const [text, setText] = useState('');",
+    "  const [state, setState] = useState('idle');",
+    '  async function ask() {',
+    "    setState('streaming');",
+    "    const response = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ q: '島上有什麼？' }) });",
+    '    const reader = response.body!.getReader();',
+    '    const decoder = new TextDecoder();',
+    '    for (;;) {',
+    '      const { done, value } = await reader.read();',
+    '      if (done) break;',
+    '      setText(t => t + decoder.decode(value, { stream: true }));',
+    '    }',
+    "    setState('done');",
+    '  }',
+    '  return <>',
+    '    <button onClick={ask}>問</button>',
+    '    <p id="answer">{text}</p>',
+    '    <p id="state">{state}</p>',
+    '  </>;',
+    '}'].join('\n');
+  inBrowser('pieces over time, rendered by a React component: a check after each wait sees exactly the pieces delivered so far', async () => {
+    const setup: WebSetup = { api: [{ method: 'POST', path: '/api/chat', stream: [{ text: '島上有' }, { text: '一座燈塔', delay: 200 }, { text: '和一間書店。', delay: 300 }] }] };
+    const steps: WebStep[] = [
+      { do: 'click', selector: 'button' },
+      { check: 'text', selector: '#answer', text: '', label: 'nothing before the first piece' },
+      { do: 'wait', ms: 100 },
+      { check: 'text', selector: '#answer', text: '島上有', label: 'the response came with the first piece' },
+      { check: 'text', selector: '#state', text: 'streaming', label: 'the stream is still open' },
+      { do: 'wait', ms: 199 },
+      { check: 'text', selector: '#answer', text: '島上有', label: 'one millisecond before the second piece' },
+      { do: 'wait', ms: 1 },
+      { check: 'text', selector: '#answer', text: '島上有一座燈塔', label: 'the second piece' },
+      { do: 'wait', ms: 300 },
+      { check: 'text', selector: '#answer', text: '島上有一座燈塔和一間書店。', label: 'the last piece' },
+      { check: 'text', selector: '#state', text: 'done', label: 'and then done' },
+      { check: 'request', method: 'POST', path: '/api/chat', count: 1, body: { q: '島上有什麼？' }, label: 'one request, with its body' },
+    ];
+    await thrice(page(chat), steps, setup, r => expect(r.requests).toEqual([{ method: 'POST', path: '/api/chat', body: '{"q":"島上有什麼？"}', status: 200, stream: { chunks: 3, state: 'done' } }]));
+    // The report while it streams: the pieces delivered so far, and the stream still open.
+    const open = await run(page(chat), [{ do: 'click', selector: 'button' }, { do: 'wait', ms: 100 }, { check: 'count', selector: 'p', count: 2, label: 'p' }], setup);
+    expect(open.requests).toEqual([{ method: 'POST', path: '/api/chat', body: '{"q":"島上有什麼？"}', status: 200, stream: { chunks: 1, state: 'open' } }]);
+  }, 60_000);
+  inBrowser('text decoding: a Chinese character split across pieces needs { stream: true }; text(), for await and TextDecoderStream read the same stream', async () => {
+    // 你 is E4 BD A0 and 好 is E5 A5 BD in UTF-8: the first piece ends in the middle of 你.
+    const setup: WebSetup = { api: [{ path: '/api/hello', stream: [{ bytes: [0xe4, 0xbd] }, { bytes: [0xa0, 0xe5] }, { bytes: [0xa5, 0xbd] }, { text: '，世界' }] }] };
+    const app = [
+      "import { useEffect, useState } from 'react';",
+      '',
+      'export default function App() {',
+      "  const [good, setGood] = useState('');",
+      "  const [bad, setBad] = useState('');",
+      "  const [all, setAll] = useState('');",
+      "  const [piped, setPiped] = useState('');",
+      '  const [pieces, setPieces] = useState(0);',
+      '  useEffect(() => {',
+      '    (async () => {',
+      "      const response = await fetch('/api/hello');",
+      '      const good = new TextDecoder(), bad = new TextDecoder();',
+      '      for await (const chunk of response.body!) {',
+      '        setPieces(n => n + 1);',
+      '        setGood(t => t + good.decode(chunk, { stream: true }));',
+      '        setBad(t => t + bad.decode(chunk));',
+      '      }',
+      '    })();',
+      "    fetch('/api/hello').then(r => r.text()).then(setAll);",
+      '    (async () => {',
+      "      const response = await fetch('/api/hello');",
+      '      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();',
+      '      for (;;) {',
+      '        const { done, value } = await reader.read();',
+      '        if (done) break;',
+      '        setPiped(t => t + value);',
+      '      }',
+      '    })();',
+      '  }, []);',
+      '  return <><p id="good">{good}</p><p id="bad">{bad}</p><p id="all">{all}</p><p id="piped">{piped}</p><p id="n">{pieces}</p></>;',
+      '}'].join('\n');
+    const steps: WebStep[] = [
+      { do: 'wait', ms: 100 },
+      { check: 'text', selector: '#n', text: '1', label: 'one piece' },
+      { check: 'text', selector: '#good', text: '', label: 'half a character decodes to nothing yet' },
+      { check: 'text', selector: '#bad', text: '�', label: 'without stream: true it becomes a replacement character' },
+      { do: 'wait', ms: 100 },
+      { check: 'text', selector: '#good', text: '你', label: 'the character, whole' },
+      { do: 'wait', ms: 200 },
+      { check: 'text', selector: '#good', text: '你好，世界', label: 'every piece decoded' },
+      { check: 'text', selector: '#bad', text: '\uFFFD'.repeat(5) + '，世界', label: 'the wrong way loses both split characters (five replacement characters)' },
+      { check: 'text', selector: '#all', text: '你好，世界', label: 'text() waits for the end of the stream' },
+      { check: 'text', selector: '#piped', text: '你好，世界', label: 'TextDecoderStream decodes as the stream goes' },
+      { check: 'text', selector: '#n', text: '4', label: 'four pieces' },
+    ];
+    await thrice(page(app), steps, setup, r => {
+      expect(r.requests.map(q => q.stream)).toEqual([{ chunks: 4, state: 'done' }, { chunks: 4, state: 'done' }, { chunks: 4, state: 'done' }]);
+      expect(judge(steps, r.results)[4].ok).toBe(true);
+    });
+    // text() before the end of the stream: still nothing, while the reader already has the first character.
+    const early: WebStep[] = [{ do: 'wait', ms: 200 }, { check: 'text', selector: '#all', text: '', label: 'text() still waiting' }, { check: 'text', selector: '#good', text: '你', label: 'the reader has 你' }];
+    allPass(early, await run(page(app), early, setup));
+  }, 60_000);
+  const stoppable = [
+    "import { useRef, useState } from 'react';",
+    '',
+    'export default function App() {',
+    "  const [text, setText] = useState('');",
+    "  const [state, setState] = useState('idle');",
+    '  const controller = useRef<AbortController | null>(null);',
+    '  async function ask() {',
+    '    const c = new AbortController();',
+    '    controller.current = c;',
+    "    setText(''); setState('streaming');",
+    '    try {',
+    "      const response = await fetch('/api/story', { signal: c.signal });",
+    '      const reader = response.body!.getReader();',
+    '      const decoder = new TextDecoder();',
+    '      for (;;) {',
+    '        const { done, value } = await reader.read();',
+    '        if (done) break;',
+    '        setText(t => t + decoder.decode(value, { stream: true }));',
+    '      }',
+    "      setState('done');",
+    '    } catch (e) {',
+    "      setState((e as Error).name === 'AbortError' ? 'stopped' : 'failed: ' + (e as Error).message);",
+    '    }',
+    '  }',
+    '  return <>',
+    '    <button id="ask" onClick={ask}>開始</button>',
+    '    <button id="stop" onClick={() => controller.current?.abort()}>停止</button>',
+    '    <p id="text">{text}</p>',
+    '    <p id="state">{state}</p>',
+    '  </>;',
+    '}'].join('\n');
+  inBrowser('stop with an AbortController mid-stream: the pending read rejects with an AbortError, no further piece comes, and the request shows as cancelled', async () => {
+    const setup: WebSetup = { api: [{ path: '/api/story', stream: [{ text: '從前' }, { text: '有一座島，' }, { text: '島上住著' }, { text: '一隻貓。' }] }] };
+    const steps: WebStep[] = [
+      { do: 'click', selector: '#ask' },
+      { do: 'wait', ms: 200 },
+      { check: 'text', selector: '#text', text: '從前有一座島，', label: 'two pieces' },
+      { do: 'click', selector: '#stop' },
+      { check: 'text', selector: '#state', text: 'stopped', label: 'the read rejected with an AbortError' },
+      { do: 'wait', ms: 1000 },
+      { check: 'text', selector: '#text', text: '從前有一座島，', label: 'nothing more arrived' },
+      { check: 'request', path: '/api/story', count: 1, label: 'one request' },
+    ];
+    await thrice(page(stoppable), steps, setup, r => expect(r.requests).toEqual([{ method: 'GET', path: '/api/story', body: '', status: 200, stream: { chunks: 2, state: 'cancelled' } }]));
+    // Stopped before the response: fetch itself rejects, as W13 made it, and the request shows as cancelled (-2).
+    const early = await run(page(stoppable), [{ do: 'click', selector: '#ask' }, { do: 'wait', ms: 50 }, { do: 'click', selector: '#stop' }, { do: 'wait', ms: 1000 },
+      { check: 'text', selector: '#state', text: 'stopped', label: 'stopped' }, { check: 'text', selector: '#text', text: '', label: 'nothing' }], setup);
+    expect(early.results.slice(4).map(x => x.ok)).toEqual([true, true]);
+    expect(early.requests).toEqual([{ method: 'GET', path: '/api/story', body: '', status: -2, stream: { chunks: 0, state: 'cancelled' } }]);
+    // reader.cancel() stops it too, and a second reader on a locked body is a TypeError, as in a browser.
+    const cancelled = await run(page("import { useEffect, useState } from 'react';\nexport default function App() {\n  const [log, setLog] = useState<string[]>([]);\n  useEffect(() => {\n    fetch('/api/story').then(async r => {\n      const reader = r.body!.getReader();\n      await reader.read();\n      try { r.body!.getReader(); } catch (e) { setLog(l => [...l, (e as Error).name]); }\n      try { await r.text(); } catch (e) { setLog(l => [...l, 'text: ' + (e as Error).name]); }\n      await reader.cancel();\n      setLog(l => [...l, 'cancelled']);\n    });\n  }, []);\n  return <p id=\"log\">{log.join(', ')}</p>;\n}"),
+      [{ do: 'wait', ms: 1000 }, { check: 'text', selector: '#log', text: 'TypeError, text: TypeError, cancelled', label: 'locked, then cancelled' }], setup);
+    expect(cancelled.results[1].ok).toBe(true);
+    expect(cancelled.requests[0].stream).toEqual({ chunks: 1, state: 'cancelled' });
+  }, 60_000);
+  inBrowser('a stream that breaks off: the read rejects as a dropped connection does; a retry gets a whole answer; an error as the first piece fails the fetch itself', async () => {
+    const app = [
+      "import { useState } from 'react';",
+      '',
+      'export default function App() {',
+      "  const [text, setText] = useState('');",
+      "  const [error, setError] = useState('');",
+      '  const [attempt, setAttempt] = useState(0);',
+      '  async function ask(n: number) {',
+      "    setAttempt(n); setText(''); setError('');",
+      '    try {',
+      "      const response = await fetch('/api/answer?attempt=' + n);",
+      '      const decoder = new TextDecoder();',
+      '      for await (const chunk of response.body!) setText(t => t + decoder.decode(chunk, { stream: true }));',
+      '    } catch (e) {',
+      "      setError((e as Error).name + ': ' + (e as Error).message);",
+      '    }',
+      '  }',
+      '  return <>',
+      '    <button id="ask" onClick={() => ask(1)}>問</button>',
+      '    {error && <button id="retry" onClick={() => ask(attempt + 1)}>重試</button>}',
+      '    <p id="text">{text}</p>',
+      '    <p id="error">{error}</p>',
+      '  </>;',
+      '}'].join('\n');
+    const setup: WebSetup = { api: [
+      { path: '/api/answer?attempt=1', stream: [{ text: '答案是' }, { error: true }] },
+      { path: '/api/answer?attempt=2', stream: [{ text: '答案是' }, { text: '四十二。' }] },
+    ] };
+    const steps: WebStep[] = [
+      { do: 'click', selector: '#ask' },
+      { do: 'wait', ms: 100 },
+      { check: 'text', selector: '#text', text: '答案是', label: 'the first piece came' },
+      { check: 'count', selector: '#retry', count: 0, label: 'no error yet' },
+      { do: 'wait', ms: 100 },
+      { check: 'text', selector: '#error', text: 'TypeError: network error', label: 'then the connection dropped' },
+      { check: 'text', selector: '#text', text: '答案是', label: 'what came before is kept' },
+      { do: 'click', selector: '#retry' },
+      { do: 'wait', ms: 200 },
+      { check: 'text', selector: '#text', text: '答案是四十二。', label: 'the retry got the whole answer' },
+      { check: 'text', selector: '#error', text: '', label: 'and no error' },
+      { check: 'request', path: '/api/answer', count: 2, label: 'two requests' },
+    ];
+    await thrice(page(app), steps, setup, r => expect(r.requests.map(q => [q.path, q.status, q.stream])).toEqual([
+      ['/api/answer?attempt=1', 200, { chunks: 1, state: 'error' }], ['/api/answer?attempt=2', 200, { chunks: 2, state: 'done' }]]));
+    const dropped = await run(page(app), [{ do: 'click', selector: '#ask' }, { do: 'wait', ms: 100 }, { check: 'text', selector: '#error', text: 'TypeError: Failed to fetch', label: 'before any piece' }],
+      { api: [{ path: '/api/answer?attempt=1', stream: [{ error: true }] }] });
+    expect(dropped.results[2].ok).toBe(true);
+    expect(dropped.requests).toEqual([{ method: 'GET', path: '/api/answer?attempt=1', body: '', status: -1, stream: { chunks: 0, state: 'error' } }]);
+  }, 60_000);
+  inBrowser('a page whose server does not stream is the same document as before; a streamed route is the only thing that brings the stream part', async () => {
+    const plain = page(chat), steps: WebStep[] = [{ check: 'count', selector: 'button', count: 1, label: 'b' }];
+    const r = await run(plain, steps, { api: [{ method: 'POST', path: '/api/chat', body: 'x' }] });
+    expect(r.results[0].ok).toBe(true);
+    const modules = moduleSupport({ compile: checkModulesInNode, runtime: async () => reactRuntime() });
+    const without = (await modules.prepare(plain.modules!, [], { api: [{ path: '/x', body: 'y' }] })).build.frame('', 'A ' + HARNESS_ANCHOR)[2];
+    const withStream = (await modules.prepare(plain.modules!, [], { api: [{ path: '/x', stream: [{ text: 'y' }] }] })).build.frame('', 'A ' + HARNESS_ANCHOR)[2];
+    expect(without).toBe(`A ${HARNESS_MODULES} ${HARNESS_ANCHOR}`);
+    expect(withStream).toBe(`A ${HARNESS_MODULES} ${HARNESS_STREAM} ${HARNESS_ANCHOR}`);
+  });
+});
+
+describe('a Next.js App Router model (FE-4: W14)', () => {
+  // A Next app page: modules under app/, components/ and lib/, no entry; the frame's model (next-frame.ts) builds the
+  // routes, renders the Server Components itself and lets the page's React render the client part.
+  const run = (modules: Record<string, string>, steps: WebStep[], setup?: WebSetup) => browser!.run({ files: { html: '', modules }, steps, viewport: WEB_VIEWPORT, setup });
+  const shown = (steps: WebStep[], r: WebRun) => judge(steps, r.results).map(x => [x.label, x.ok, x.message]);
+  const allPass = (steps: WebStep[], r: WebRun) => expect(shown(steps, r)).toEqual(steps.filter(s => 'check' in s).map(x => [(x as { label: string }).label, true, '']));
+  /** Each case runs three times: what a check sees may not depend on how fast the machine is. */
+  const thrice = async (modules: Record<string, string>, steps: WebStep[], setup?: WebSetup, also?: (r: WebRun) => void) => {
+    for (let i = 0; i < 3; i++) {
+      const r = await run(modules, steps, setup);
+      allPass(steps, r);
+      expect(r.console.filter(l => l.kind === 'error')).toEqual([]);
+      also?.(r);
+    }
+  };
+  const root = (nav = '') => [
+    "import Link from 'next/link';",
+    "import type { Metadata } from 'next';",
+    '',
+    "export const metadata: Metadata = { title: '島嶼書店' };",
+    '',
+    'export default function RootLayout({ children }: { children: React.ReactNode }) {',
+    '  return (',
+    '    <html lang="zh-Hant">',
+    '      <body className="shop">',
+    `        <nav><Link href="/" id="home">首頁</Link> <Link href="/books" id="books">書目</Link> <Link href="/about" id="about">關於</Link>${nav}</nav>`,
+    '        {children}',
+    '      </body>',
+    '    </html>',
+    '  );',
+    '}'].join('\n');
+  const books = { 'lib/books.ts': [
+    'export interface Book { id: string; title: string }',
+    'export async function getBooks(): Promise<Book[]> {',
+    "  const res = await fetch('https://library.example/api/books');",
+    '  return res.json();',
+    '}',
+    'export async function getBook(id: string): Promise<Book | undefined> {',
+    "  const res = await fetch('https://library.example/api/books/' + id);",
+    '  return res.ok ? res.json() : undefined;',
+    '}'].join('\n') };
+  const api: WebSetup = { api: [
+    { path: '/api/books', body: [{ id: '1', title: '小王子' }, { id: '2', title: '牧羊少年' }] },
+    { path: '/api/books/1', body: { id: '1', title: '小王子' } },
+    { path: '/api/books/2', body: { id: '2', title: '牧羊少年' }, delay: 300 },
+  ] };
+
+  inBrowser('routes come from the file tree: pages, nested folders, a dynamic segment, a catch-all, a route group and a private folder; an unknown URL is the root not-found (404)', async () => {
+    const modules = {
+      'app/layout.tsx': root(),
+      'app/page.tsx': 'export default function Home() {\n  return <h1>首頁</h1>;\n}',
+      'app/about/page.tsx': 'export default function About() {\n  return <h1>關於我們</h1>;\n}',
+      'app/books/page.tsx': 'export default function Books() {\n  return <h1>全部的書</h1>;\n}',
+      'app/books/[id]/page.tsx': 'export default async function Book({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  return <h1>第 {id} 本書</h1>;\n}',
+      'app/shop/[...slug]/page.tsx': "export default async function Shop({ params }: PageProps<'/shop/[...slug]'>) {\n  const { slug } = await params;\n  return <h1>{slug.join(' > ')}</h1>;\n}",
+      'app/(account)/cart/page.tsx': 'export default function Cart() {\n  return <h1>購物車</h1>;\n}',
+      'app/_parts/page.tsx': 'export default function NotARoute() {\n  return <h1>不是路由</h1>;\n}',
+      'app/not-found.tsx': "import Link from 'next/link';\nexport default function NotFound() {\n  return <><h1>找不到這一頁</h1><Link href=\"/\" id=\"back\">回首頁</Link></>;\n}",
+    };
+    const steps: WebStep[] = [
+      { check: 'text', selector: 'h1', text: '首頁', label: '/' },
+      { check: 'attr', selector: 'html', name: 'lang', value: 'zh-Hant', label: 'the root layout\'s <html> attributes are the document\'s' },
+      { check: 'attr', selector: 'body', name: 'class', value: 'shop', label: 'and <body>\'s too' },
+      { check: 'count', selector: 'body > nav', count: 1, label: '<body>\'s children are the body\'s' },
+      { do: 'click', selector: '#about' },
+      { check: 'text', selector: 'h1', text: '關於我們', label: '/about' },
+      { do: 'navigate', path: '/books/7' },
+      { check: 'text', selector: 'h1', text: '第 7 本書', label: '/books/[id] with { id: \'7\' }' },
+      { do: 'navigate', path: '/books' },
+      { check: 'text', selector: 'h1', text: '全部的書', label: '/books (a static segment before the dynamic one)' },
+      { do: 'navigate', path: '/shop/童書/繪本' },
+      { check: 'text', selector: 'h1', text: '童書 > 繪本', label: 'a catch-all gets every segment, decoded' },
+      { do: 'navigate', path: '/cart' },
+      { check: 'text', selector: 'h1', text: '購物車', label: 'a route group leaves no segment in the URL' },
+      { do: 'navigate', path: '/_parts' },
+      { check: 'text', selector: 'h1', text: '找不到這一頁', label: 'a private folder is not routed: the root not-found' },
+      { check: 'route', path: '/_parts', status: 404, label: 'and the status is 404' },
+      { check: 'route', path: '/nowhere', status: 404, label: 'a URL no route matches is a 404' },
+      { check: 'route', path: '/books/[id]', kind: 'dynamic', label: 'a dynamic segment without generateStaticParams is dynamic' },
+      { check: 'route', path: '/about', kind: 'static', status: 200, label: '/about is static, 200' },
+      { do: 'click', selector: '#back' },
+      { check: 'text', selector: 'h1', text: '首頁', label: 'a Link in the not-found page' },
+      { check: 'count', selector: 'nav', count: 1, label: 'the root layout is there all along' },
+      { check: 'model-error', match: 'absent', label: 'nothing broken' },
+    ];
+    await thrice(modules, steps, undefined, r => {
+      expect(r.next?.routes.map(x => [x.pattern, x.kind])).toEqual([['/', 'static'], ['/about', 'static'], ['/books', 'static'], ['/books/[id]', 'dynamic'], ['/cart', 'static'], ['/shop/[...slug]', 'dynamic']]);
+      expect(r.next?.visits.map(v => [v.url, v.status])).toEqual([['/', 200], ['/about', 200], ['/books/7', 200], ['/books', 200], ['/shop/童書/繪本', 200], ['/cart', 200], ['/_parts', 404], ['/', 200]]);
+      expect(r.title).toBe('島嶼書店');
+      expect(r.navigations.map(n => n.href)).toEqual(['/about', '/']);
+    });
+  }, 90_000);
+
+  inBrowser('nested layouts keep their state across Link navigation: only the segments below the shared layouts change, and a new id is a new page', async () => {
+    const modules = {
+      'app/layout.tsx': root('<input id="note" aria-label="筆記" /><Search />').replace("import type { Metadata } from 'next';", "import type { Metadata } from 'next';\nimport Search from '@/components/Search';"),
+      'app/page.tsx': 'export default function Home() {\n  return <h1>首頁</h1>;\n}',
+      'app/about/page.tsx': 'export default function About() {\n  return <h1>關於我們</h1>;\n}',
+      'app/books/layout.tsx': "import Link from 'next/link';\nimport Counter from '@/components/Counter';\n\nexport default function BooksLayout({ children }: { children: React.ReactNode }) {\n  return <section>\n    <Counter id=\"shelf\" />\n    <Link href=\"/books/1\" id=\"one\">小王子</Link> <Link href=\"/books/2\" id=\"two\">牧羊少年</Link>\n    {children}\n  </section>;\n}",
+      'app/books/page.tsx': 'export default function Books() {\n  return <h1>書目</h1>;\n}',
+      'app/books/[id]/page.tsx': "import Counter from '@/components/Counter';\n\nexport function generateStaticParams() {\n  return [{ id: '1' }, { id: '2' }];\n}\n\nexport default async function Book({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  return <article><h1>第 {id} 本</h1><Counter id=\"page\" /></article>;\n}",
+      'components/Search.tsx': "'use client';\nimport { useState } from 'react';\n\nexport default function Search() {\n  const [q, setQ] = useState('');\n  return <input id=\"search\" aria-label=\"搜尋\" value={q} onChange={e => setQ(e.target.value)} />;\n}",
+      'components/Counter.tsx': "'use client';\nimport { useState } from 'react';\n\nexport default function Counter({ id }: { id: string }) {\n  const [n, setN] = useState(0);\n  return <button id={id} onClick={() => setN(n + 1)}>{n}</button>;\n}",
+    };
+    const steps: WebStep[] = [
+      { do: 'input', selector: '#search', value: '王子' },
+      { do: 'input', selector: '#note', value: '要買' },
+      { do: 'click', selector: '#books' },
+      { check: 'text', selector: 'h1', text: '書目', label: '/books' },
+      { do: 'click', selector: '#shelf' }, { do: 'click', selector: '#shelf' },
+      { do: 'click', selector: '#one' },
+      { check: 'text', selector: 'h1', text: '第 1 本', label: '/books/1' },
+      { do: 'click', selector: '#page' },
+      { check: 'text', selector: '#page', text: '1', label: 'the page\'s counter' },
+      { do: 'click', selector: '#two' },
+      { check: 'text', selector: 'h1', text: '第 2 本', label: '/books/2' },
+      { check: 'value', selector: '#search', value: '王子', label: 'the root layout\'s client component kept its state' },
+      { check: 'value', selector: '#note', value: '要買', label: 'the root layout\'s own input kept its text (the layout did not render again)' },
+      { check: 'text', selector: '#shelf', text: '2', label: 'the books layout\'s counter kept its state' },
+      { check: 'text', selector: '#page', text: '0', label: 'another id is another page: its state starts over' },
+      { do: 'click', selector: '#about' },
+      { check: 'count', selector: '#shelf', count: 0, label: '/about has no books layout' },
+      { check: 'value', selector: '#search', value: '王子', label: 'the root layout is still the same' },
+      { do: 'click', selector: '#books' },
+      { check: 'text', selector: '#shelf', text: '0', label: 'the books layout, mounted again, starts over' },
+    ];
+    await thrice(modules, steps);
+  }, 90_000);
+
+  inBrowser('a dynamic route\'s params is a Promise (await it, or use() it in a Client Component page); reading params.id without awaiting is a type error', async () => {
+    const modules = {
+      'app/layout.tsx': root(),
+      'app/page.tsx': 'export default function Home() {\n  return <h1>首頁</h1>;\n}',
+      'app/books/[id]/page.tsx': "export default async function Book({ params }: PageProps<'/books/[id]'>) {\n  const p = params;\n  const { id } = await p;\n  return <h1>{p instanceof Promise ? 'Promise' : 'value'}：{id}</h1>;\n}",
+      'app/authors/[name]/page.tsx': "'use client';\nimport { use } from 'react';\n\nexport default function Author({ params }: { params: Promise<{ name: string }> }) {\n  const { name } = use(params);\n  return <h1>作者：{name}</h1>;\n}",
+    };
+    const steps: WebStep[] = [
+      { do: 'navigate', path: '/books/42' },
+      { check: 'text', selector: 'h1', text: 'Promise：42', label: 'params is a Promise; awaited it gives { id: \'42\' }' },
+      { do: 'navigate', path: '/authors/安徒生' },
+      { check: 'text', selector: 'h1', text: '作者：安徒生', label: 'a Client Component page reads it with use()' },
+      { check: 'types', clean: true, label: 'no type errors' },
+      { check: 'types', rejects: "export default async function Page({ params }: PageProps<'/books/[id]'>) {\n  return <h1>{params.id}</h1>;\n}", code: 2339, label: 'params.id without await: TS2339' },
+      { check: 'types', rejects: "export default function Page(props: PageProps<'/nowhere'>) { return null; }", code: 2344, label: 'PageProps knows the routes' },
+      { check: 'client', module: 'app/authors/[name]/page.tsx', shipped: true, label: 'a \'use client\' page is sent to the browser' },
+    ];
+    await thrice(modules, steps);
+  }, 90_000);
+
+  inBrowser('notFound() renders the nearest not-found.tsx (inside the layouts above it), else the root one; before anything streamed it is a 404, after a loading fallback it stays 200', async () => {
+    const page = "import { notFound } from 'next/navigation';\nimport { getBook } from '@/lib/books';\n\nexport default async function Book({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  const book = await getBook(id);\n  if (!book) notFound();\n  return <h1>{book.title}</h1>;\n}";
+    const modules = {
+      'app/layout.tsx': root(), ...books,
+      'app/page.tsx': 'export default function Home() {\n  return <h1>首頁</h1>;\n}',
+      'app/not-found.tsx': 'export default function NotFound() {\n  return <h2>這個網址沒有頁面</h2>;\n}',
+      'app/books/layout.tsx': 'export default function BooksLayout({ children }: { children: React.ReactNode }) {\n  return <section><p id="shelf">書架</p>{children}</section>;\n}',
+      'app/books/[id]/page.tsx': page,
+      'app/books/[id]/not-found.tsx': "import Link from 'next/link';\nexport default function BookNotFound() {\n  return <><h2>找不到這本書</h2><Link href=\"/books/1\">看看小王子</Link></>;\n}",
+    };
+    const steps: WebStep[] = [
+      { do: 'navigate', path: '/books/9' },
+      { do: 'wait', ms: 100 },
+      { check: 'text', selector: 'h2', text: '找不到這本書', label: 'the nearest not-found' },
+      { check: 'count', selector: '#shelf', count: 1, label: 'inside the books layout, which is above it' },
+      { check: 'route', path: '/books/9', status: 404, label: 'a 404' },
+      { check: 'request', path: '/api/books/9', label: 'the server asked for the book' },
+      { do: 'navigate', path: '/books/1' },
+      { do: 'wait', ms: 100 },
+      { check: 'text', selector: 'h1', text: '小王子', label: 'a book that is there' },
+      { check: 'route', path: '/books/1', status: 200, label: '200' },
+    ];
+    await thrice(modules, steps, api, r => expect(r.requests.map(q => [q.path, q.status, q.side])).toEqual([['/api/books/9', 404, 'server'], ['/api/books/1', 200, 'server']]));
+    // Without the segment's not-found.tsx, the root one: it replaces the books layout too.
+    const rootOnly = { ...modules } as Record<string, string>;
+    delete rootOnly['app/books/[id]/not-found.tsx'];
+    const steps2: WebStep[] = [{ do: 'navigate', path: '/books/9' }, { do: 'wait', ms: 100 },
+      { check: 'text', selector: 'h2', text: '這個網址沒有頁面', label: 'the root not-found' }, { check: 'count', selector: '#shelf', count: 0, label: 'above the books layout' }, { check: 'route', path: '/books/9', status: 404, label: '404' }];
+    allPass(steps2, await run(rootOnly, steps2, api));
+    // Without any not-found.tsx: Next.js's default 404 UI, inside the root layout.
+    const none = { ...rootOnly };
+    delete none['app/not-found.tsx'];
+    const steps3: WebStep[] = [{ do: 'navigate', path: '/books/9' }, { do: 'wait', ms: 100 },
+      { check: 'text', selector: 'h1', text: '404', label: 'the default 404' }, { check: 'text', selector: 'h2', text: 'This page could not be found.', label: 'with its message' }, { check: 'count', selector: 'nav', count: 1, label: 'in the root layout' }];
+    const r3 = await run(none, steps3, api);
+    allPass(steps3, r3);
+    expect(r3.title).toBe('404: This page could not be found.');
+    // With a loading.tsx the response streams first (its fallback): notFound() after that keeps the status 200.
+    const streamed = { ...modules, 'app/books/[id]/loading.tsx': 'export default function Loading() {\n  return <p id="loading">載入中</p>;\n}' };
+    const steps4: WebStep[] = [{ do: 'navigate', path: '/books/9' }, { check: 'text', selector: '#loading', text: '載入中', label: 'the fallback first' }, { do: 'wait', ms: 100 },
+      { check: 'text', selector: 'h2', text: '找不到這本書', label: 'then the not-found UI' }, { check: 'route', path: '/books/9', status: 200, label: 'the status stays 200' }];
+    allPass(steps4, await run(streamed, steps4, api));
+  }, 90_000);
+
+  inBrowser('generateStaticParams prerenders the listed params at build time (● SSG); with dynamicParams = false any other is a 404, with true it is rendered at request time', async () => {
+    const page = (dynamicParams: boolean) => [
+      "import { getBook, getBooks } from '@/lib/books';",
+      '',
+      `export const dynamicParams = ${dynamicParams};`,
+      '',
+      'export async function generateStaticParams() {',
+      '  const books = await getBooks();',
+      '  return books.map(b => ({ id: b.id }));',
+      '}',
+      '',
+      'export default async function Book({ params }: { params: Promise<{ id: string }> }) {',
+      '  const { id } = await params;',
+      '  const book = await getBook(id);',
+      "  return <h1>{book ? book.title : '（沒有這本書）'}</h1>;",
+      '}'].join('\n');
+    const modules = (dynamicParams: boolean) => ({ 'app/layout.tsx': root(), ...books, 'app/page.tsx': 'export default function Home() {\n  return <h1>首頁</h1>;\n}', 'app/books/[id]/page.tsx': page(dynamicParams) });
+    const steps: WebStep[] = [
+      { check: 'route', path: '/books/[id]', kind: 'ssg', params: ['/books/1', '/books/2'], label: '● SSG with the two listed books' },
+      { check: 'route', path: '/books/2', status: 200, label: 'a prerendered path: 200, known from the build' },
+      { check: 'route', path: '/books/3', status: 404, label: 'a param not listed: 404 (dynamicParams = false)' },
+      { do: 'navigate', path: '/books/2' },
+      { check: 'text', selector: 'h1', text: '牧羊少年', label: 'a prerendered page is there at once (its 300 ms answer came at build time)' },
+      { do: 'navigate', path: '/books/3' },
+      { check: 'text', selector: 'h1', text: '404', label: 'the default 404 at once' },
+      { check: 'route', path: '/books/3', status: 404, label: 'and the response was a 404' },
+    ];
+    await thrice(modules(false), steps, api, r => {
+      expect(r.requests).toEqual([]);
+      const route = r.next!.routes.find(x => x.pattern === '/books/[id]')!;
+      expect(route.fetched).toEqual(['GET /api/books', 'GET /api/books/1', 'GET /api/books/2']);
+      expect(route.reasons.join()).toMatch(/generateStaticParams 列出 2 組參數.*dynamicParams = false：其他參數是 404/);
+    });
+    const open: WebStep[] = [
+      { check: 'route', path: '/books/[id]', kind: 'ssg', params: ['/books/1', '/books/2'], label: 'still ● SSG' },
+      { do: 'navigate', path: '/books/3' },
+      { do: 'wait', ms: 100 },
+      { check: 'text', selector: 'h1', text: '（沒有這本書）', label: 'dynamicParams = true: rendered at request time' },
+      { check: 'request', path: '/api/books/3', count: 1, label: 'by the server, at request time' },
+      { check: 'route', path: '/books/3', status: 200, label: '200' },
+    ];
+    allPass(open, await run(modules(true), open, { api: [...api.api!, { path: '/api/books/3', status: 404, body: { error: 'none' } }] }));
+  }, 90_000);
+
+  inBrowser('an async Server Component fetches from the pretend server: at build time for a static route, at request time for a dynamic one; one fetch per render (memoized); a relative URL fails as in Node', async () => {
+    const list = "import { getBooks } from '@/lib/books';\n\nexport default async function BookList() {\n  const books = await getBooks();\n  return <ul>{books.map(b => <li key={b.id}>{b.title}</li>)}</ul>;\n}";
+    const count = "import { getBooks } from '@/lib/books';\n\nexport default async function Count() {\n  const books = await getBooks();\n  console.log('Count', books.length);\n  return <p id=\"count\">共 {books.length} 本</p>;\n}";
+    const modules = (extra: string) => ({ 'app/layout.tsx': root(), ...books, 'components/BookList.tsx': list, 'components/Count.tsx': count,
+      'app/page.tsx': `import BookList from '@/components/BookList';\nimport Count from '@/components/Count';\n${extra}\nexport default function Home() {\n  return <main><h1>書目</h1><Count /><BookList /></main>;\n}` });
+    const built: WebStep[] = [
+      { check: 'count', selector: 'li', count: 2, label: 'a static page: its data came at build time, it is there at once' },
+      { check: 'text', selector: '#count', text: '共 2 本', label: 'both components have the books' },
+      { check: 'route', path: '/', kind: 'static', label: '○ static' },
+    ];
+    await thrice(modules(''), built, api, r => {
+      expect(r.requests).toEqual([]);
+      expect(r.next!.routes[0].fetched).toEqual(['GET /api/books', 'GET /api/books']);
+      // A Server Component's console at build time is the build's output, not the page's console.
+      expect(r.next!.routes[0].logs).toEqual(['Count 2']);
+      expect(r.console).toEqual([]);
+    });
+    const dynamic: WebStep[] = [
+      { check: 'count', selector: 'h1', count: 0, label: 'a dynamic page: nothing until its data has come (no loading.tsx, no Suspense)' },
+      { do: 'wait', ms: 99 },
+      { check: 'count', selector: 'h1', count: 0, label: 'still nothing at 99 ms' },
+      { do: 'wait', ms: 1 },
+      { check: 'count', selector: 'li', count: 2, label: 'the whole page at 100 ms' },
+      { check: 'request', path: '/api/books', count: 1, label: 'two components, one request: identical GET fetches are memoized during a render' },
+      { check: 'route', path: '/', kind: 'dynamic', label: 'ƒ dynamic' },
+    ];
+    await thrice(modules("\nexport const dynamic = 'force-dynamic';\n"), dynamic, api, r => {
+      expect(r.requests).toEqual([{ method: 'GET', path: '/api/books', body: '', status: 200, side: 'server' }]);
+      // At request time it is marked as the server's.
+      expect(r.console).toEqual([{ kind: 'log', text: '[伺服器] Count 2' }]);
+    });
+    const relative = await run({ ...modules("\nexport const dynamic = 'force-dynamic';\n"), 'lib/books.ts': books['lib/books.ts'].replace('https://library.example/api/books', '/api/books') }, [{ do: 'wait', ms: 500 }, { check: 'model-error', rule: 'render-error', label: 'an error' }], api);
+    expect(relative.results[1].ok).toBe(true);
+    expect(relative.console).toEqual([{ kind: 'error', text: 'Uncaught TypeError: Failed to parse URL from /api/books（lib/books.ts 第 3 行）' }]);
+  }, 90_000);
+
+  inBrowser('a Client Component with state under Server Components: the server\'s data crosses as props (a Date stays a Date); its events, state and effects are React\'s in the browser', async () => {
+    const modules = {
+      'app/layout.tsx': root(), ...books,
+      'app/page.tsx': "import { getBook } from '@/lib/books';\nimport AddToCart from '@/components/AddToCart';\n\nexport default async function Home() {\n  const book = await getBook('1');\n  return <main><h1>{book!.title}</h1><AddToCart book={book!} since={new Date(Date.UTC(2026, 0, 2))} /></main>;\n}",
+      'components/AddToCart.tsx': "'use client';\nimport { useEffect, useState } from 'react';\nimport type { Book } from '@/lib/books';\n\nexport default function AddToCart({ book, since }: { book: Book; since: Date }) {\n  const [n, setN] = useState(0);\n  const [seen, setSeen] = useState(false);\n  useEffect(() => { setSeen(true); }, []);\n  return <div>\n    <button onClick={() => setN(n + 1)}>把《{book.title}》放進購物車</button>\n    <p id=\"n\">{n}</p><p id=\"since\">{since instanceof Date ? since.getUTCFullYear() : 'not a date'}</p><p id=\"seen\">{String(seen)}</p>\n  </div>;\n}",
+    };
+    const steps: WebStep[] = [
+      { check: 'text', selector: 'h1', text: '小王子', label: 'the server rendered the title' },
+      { check: 'text', selector: '#since', text: '2026', label: 'a Date crosses as a Date' },
+      { check: 'text', selector: '#seen', text: 'true', label: 'the effect ran in the browser' },
+      { do: 'click', selector: 'button' }, { do: 'click', selector: 'button' },
+      { check: 'text', selector: '#n', text: '2', label: 'state in the browser' },
+      { check: 'name', selector: 'button', text: '把《小王子》放進購物車', label: 'props from the server' },
+      { check: 'client', module: 'components/AddToCart.tsx', shipped: true, label: 'the client component is shipped' },
+      { check: 'client', module: 'app/page.tsx', shipped: false, label: 'the page is not' },
+      { check: 'client', module: 'lib/books.ts', shipped: false, label: 'nor the data module (only its type is imported by the client)' },
+    ];
+    await thrice(modules, steps, api);
+  }, 90_000);
+
+  inBrowser('hooks, or a client-only API, in a Server Component: the model\'s build error (as Next.js\'s), telling to add \'use client\'; nothing renders', async () => {
+    const modules = {
+      'app/layout.tsx': root(),
+      'app/page.tsx': "import { useState } from 'react';\n\nexport default function Home() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}",
+      'components/Nav.tsx': "import { usePathname } from 'next/navigation';\nexport function Where() { return <p>{usePathname()}</p>; }",
+      'app/about/page.tsx': "import { Where } from '@/components/Nav';\nexport default function About() { return <Where />; }",
+      'components/Theme.tsx': "'use client';\nimport { cookies } from 'next/headers';\nexport default function Theme() { void cookies; return null; }",
+      'app/theme/page.tsx': "import Theme from '@/components/Theme';\nexport default function T() { return <Theme />; }",
+    };
+    const steps: WebStep[] = [
+      { check: 'model-error', rule: 'hook-in-server', file: 'app/page.tsx', label: 'useState in a Server Component' },
+      { check: 'model-error', rule: 'hook-in-server', file: 'components/Nav.tsx', label: 'usePathname in a module the server graph imports' },
+      { check: 'model-error', rule: 'server-only-in-client', file: 'components/Theme.tsx', label: 'next/headers in a client module' },
+      { check: 'count', selector: 'body *', count: 0, label: 'a build that fails renders nothing' },
+      { check: 'types', clean: true, label: 'the compiler cannot know: no type error' },
+    ];
+    const r = await run(modules, steps);
+    allPass(steps, r);
+    expect(r.console.map(l => l.text)).toEqual([
+      "Uncaught Error: You're importing a module that depends on `useState` into a React Server Component module. This API is only available in Client Components. To fix, mark the file (or its parent) with the `\"use client\"` directive.（app/page.tsx）",
+      "Uncaught Error: You're importing a module that depends on `usePathname` into a React Server Component module. This API is only available in Client Components. To fix, mark the file (or its parent) with the `\"use client\"` directive.（components/Nav.tsx）",
+      'Uncaught Error: You\'re importing a module that depends on "next/headers" into a React Client Component module. This API is only available in Server Components but one of its parents is marked with "use client", so this module is also a Client Component.（components/Theme.tsx）',
+    ]);
+    // With 'use client' the same component works.
+    const fixed = { 'app/layout.tsx': root(), 'app/page.tsx': "'use client';\n" + modules['app/page.tsx'] };
+    const steps2: WebStep[] = [{ do: 'click', selector: 'button' }, { check: 'text', selector: 'button', text: '1', label: 'a client page' }, { check: 'model-error', match: 'absent', label: 'no error' }];
+    allPass(steps2, await run(fixed, steps2));
+  }, 90_000);
+
+  inBrowser('what crosses from a Server Component to a Client Component must be serializable: a function (an event handler or not) and a class instance are React\'s errors; a client function called on the server too', async () => {
+    const client = "'use client';\nexport default function Button({ label, onAdd, format, when }: { label: string; onAdd?: () => void; format?: (n: number) => string; when?: unknown }) {\n  return <button onClick={onAdd}>{label}{format ? format(1) : ''}{String(when)}</button>;\n}\nexport function helper() { return 1; }";
+    const pageWith = (jsx: string, before = '') => `import Button, { helper } from '@/components/Button';\n${before}\nexport default function Home() {\n  void helper;\n  return <main>${jsx}</main>;\n}`;
+    const cases: [string, string, string, string][] = [
+      ['an event handler', '<Button label="加入" onAdd={() => console.log(1)} />', 'event-handler', 'Event handlers cannot be passed to Client Component props.'],
+      ['a function', '<Button label="加入" format={n => String(n)} />', 'function-prop', 'Functions cannot be passed directly to Client Components unless you explicitly expose it by marking it with "use server". Or maybe you meant to call this function rather than return it.'],
+      ['a class instance', '<Button label="加入" when={new URL(\'https://library.example/\')} />', 'not-serializable', 'Only plain objects, and a few built-ins, can be passed to Client Components from Server Components. Classes or null prototypes are not supported.'],
+      ['onClick on an element of a Server Component', '<button onClick={() => console.log(1)}>按</button>', 'event-handler', 'Event handlers cannot be passed to Client Component props.'],
+      ['JSX with a function in it, as a prop', '<Button label="加入" when={<i onClick={() => 1}>新</i>} />', 'event-handler', 'Event handlers cannot be passed to Client Component props.'],
+      ['a client function called on the server', '<p>{String(helper())}</p>', 'client-call-on-server', "Attempted to call helper() from the server but helper is on the client. It's not possible to invoke a client function from the server, it can only be rendered as a Component or passed to props of a Client Component."],
+    ];
+    for (const [what, jsx, rule, message] of cases) {
+      const steps: WebStep[] = [{ check: 'model-error', rule: rule as 'event-handler', file: 'app/page.tsx', label: what }, { check: 'count', selector: 'main', count: 0, label: 'the route does not render' }, { check: 'route', path: '/', status: 500, label: '500' }];
+      const r = await run({ 'app/layout.tsx': root(), 'app/page.tsx': pageWith(jsx), 'components/Button.tsx': client }, steps);
+      expect(shown(steps, r), what).toEqual(steps.filter(s => 'check' in s).map(x => [(x as { label: string }).label, true, '']));
+      expect(r.next!.errors, what).toEqual([{ rule, file: 'app/page.tsx', message }]);
+      expect(r.console.map(l => l.text), what).toEqual([`Uncaught Error: ${message}（app/page.tsx）`]);
+    }
+    // What does cross: text, numbers, plain objects, arrays, a Date, a Map, and elements (rendered on the server).
+    const fine = { 'app/layout.tsx': root(), 'components/Button.tsx': client,
+      'app/page.tsx': pageWith('<Button label="加入" when={JSON.stringify([1, { a: true }])} /><Button label={String(new Map([[1, 2]]).size)} /><Button label="新" when={<i>書</i>} />') };
+    const ok: WebStep[] = [{ check: 'count', selector: 'button', count: 3, label: 'rendered' }, { check: 'text', selector: 'button:nth-of-type(3)', text: '新[object Object]', label: 'an element crosses (rendered on the server)' }, { check: 'model-error', match: 'absent', label: 'no error' }];
+    allPass(ok, await run(fine, ok));
+  }, 90_000);
+
+  inBrowser('streaming: loading.tsx shows first, then the page; a <Suspense> in the page streams its part later; content that only waits for microtasks never shows a fallback', async () => {
+    const modules = {
+      'app/layout.tsx': root(), ...books,
+      'app/page.tsx': 'export default function Home() {\n  return <h1>首頁</h1>;\n}',
+      'app/books/[id]/loading.tsx': 'export default function Loading() {\n  return <p id="loading">正在載入書…</p>;\n}',
+      'app/books/[id]/page.tsx': [
+        "import { Suspense } from 'react';",
+        "import { getBook } from '@/lib/books';",
+        '',
+        'async function Reviews({ id }: { id: string }) {',
+        "  const res = await fetch('https://library.example/api/reviews/' + id);",
+        '  const reviews: string[] = await res.json();',
+        '  return <ul id="reviews">{reviews.map(r => <li key={r}>{r}</li>)}</ul>;',
+        '}',
+        'async function Quick({ id }: { id: string }) {',
+        '  await Promise.resolve();',
+        '  return <p id="quick">#{id}</p>;',
+        '}',
+        '',
+        'export default async function Book({ params }: { params: Promise<{ id: string }> }) {',
+        '  const { id } = await params;',
+        '  const book = await getBook(id);',
+        '  return <article>',
+        '    <h1>{book?.title}</h1>',
+        '    <Suspense fallback={<p id="quick-fallback">…</p>}><Quick id={id} /></Suspense>',
+        '    <Suspense fallback={<p id="reviews-fallback">正在載入書評…</p>}><Reviews id={id} /></Suspense>',
+        '  </article>;',
+        '}'].join('\n'),
+    };
+    const setup: WebSetup = { api: [...api.api!, { path: '/api/reviews/1', body: ['好看', '感人'], delay: 300 }] };
+    const steps: WebStep[] = [
+      { do: 'navigate', path: '/books/1' },
+      { check: 'text', selector: '#loading', text: '正在載入書…', label: '1. loading.tsx at once' },
+      { check: 'count', selector: 'h1', count: 0, label: 'no page yet' },
+      { do: 'wait', ms: 100 },
+      { check: 'text', selector: 'h1', text: '小王子', label: '2. the page, when the book came' },
+      { check: 'count', selector: '#loading', count: 0, label: 'the loading UI is gone' },
+      { check: 'text', selector: '#reviews-fallback', text: '正在載入書評…', label: 'the reviews\' fallback' },
+      { check: 'text', selector: '#quick', text: '#1', label: 'content that only waited for microtasks is there' },
+      { check: 'count', selector: '#quick-fallback', count: 0, label: 'without its fallback' },
+      { do: 'wait', ms: 299 },
+      { check: 'count', selector: '#reviews', count: 0, label: 'still not at 399 ms' },
+      { do: 'wait', ms: 1 },
+      { check: 'count', selector: '#reviews li', count: 2, label: '3. the reviews at 400 ms' },
+      { check: 'count', selector: '#reviews-fallback', count: 0, label: 'their fallback gone' },
+    ];
+    await thrice(modules, steps, setup);
+  }, 90_000);
+
+  inBrowser('the build report: ○ static, ● SSG and ƒ dynamic, each with the reason the model decided it (segment configs, cookies(), searchParams, fetch no-store, generateStaticParams)', async () => {
+    const plain = (title: string, extra = '') => `${extra}\nexport default function P() {\n  return <h1>${title}</h1>;\n}`;
+    const modules = {
+      'app/layout.tsx': root(), ...books,
+      'app/page.tsx': plain('首頁'),
+      'app/books/[id]/page.tsx': "export function generateStaticParams() {\n  return [{ id: '1' }, { id: '2' }];\n}\nexport default async function B({ params }: { params: Promise<{ id: string }> }) {\n  return <h1>{(await params).id}</h1>;\n}",
+      'app/account/page.tsx': "import { cookies } from 'next/headers';\n\nexport default async function Account() {\n  const theme = (await cookies()).get('theme')?.value ?? 'light';\n  return <h1>主題：{theme}</h1>;\n}",
+      'app/search/page.tsx': "export default async function Search({ searchParams }: PageProps<'/search'>) {\n  const { q } = await searchParams;\n  return <h1>搜尋：{q}</h1>;\n}",
+      'app/live/page.tsx': "export default async function Live() {\n  const res = await fetch('https://library.example/api/books', { cache: 'no-store' });\n  return <h1>{(await res.json()).length} 本</h1>;\n}",
+      'app/admin/layout.tsx': "export const dynamic = 'force-dynamic';\nexport default function L({ children }: { children: React.ReactNode }) {\n  return <div>{children}</div>;\n}",
+      'app/admin/page.tsx': plain('管理'),
+      'app/reviews/[id]/page.tsx': plain('書評'),
+      'app/cached/page.tsx': "export const revalidate = 0;\n" + plain('不快取'),
+      'app/theme/page.tsx': "import { cookies } from 'next/headers';\n\nexport const dynamic = 'force-static';\n\nexport default async function Theme() {\n  const theme = (await cookies()).get('theme')?.value ?? 'light';\n  return <h1>主題：{theme}</h1>;\n}",
+    };
+    const steps: WebStep[] = [
+      { check: 'route', path: '/', kind: 'static', label: '○ /' },
+      { check: 'route', path: '/books/[id]', kind: 'ssg', params: ['/books/1', '/books/2'], label: '● /books/[id]' },
+      { check: 'route', path: '/account', kind: 'dynamic', label: 'ƒ /account (cookies)' },
+      { check: 'route', path: '/search', kind: 'dynamic', label: 'ƒ /search (searchParams)' },
+      { check: 'route', path: '/live', kind: 'dynamic', label: 'ƒ /live (no-store)' },
+      { check: 'route', path: '/admin', kind: 'dynamic', label: 'ƒ /admin (force-dynamic in its layout)' },
+      { check: 'route', path: '/reviews/[id]', kind: 'dynamic', label: 'ƒ /reviews/[id] (no generateStaticParams)' },
+      { check: 'route', path: '/cached', kind: 'dynamic', label: 'ƒ /cached (revalidate = 0)' },
+      { do: 'navigate', path: '/account' },
+      { check: 'text', selector: 'h1', text: '主題：dark', label: 'at request time cookies() reads the cookies the browser sends' },
+      { do: 'navigate', path: '/search?q=貓' },
+      { check: 'text', selector: 'h1', text: '搜尋：貓', label: 'and searchParams the query' },
+      { check: 'route', path: '/theme', kind: 'static', label: "○ /theme: dynamic = 'force-static'" },
+      { do: 'navigate', path: '/theme' },
+      { check: 'text', selector: 'h1', text: '主題：light', label: 'force-static: cookies() gave empty values at build time' },
+      { check: 'route', path: '/', kind: 'dynamic', label: 'a wrong kind fails' },
+    ];
+    const r = await run(modules, steps, { ...api, cookies: { theme: 'dark' } });
+    expect(shown(steps, r).map(x => x[1])).toEqual([true, true, true, true, true, true, true, true, true, true, true, true, false]);
+    expect(shown(steps, r).at(-1)![2]).toBe("模型把 / 判斷為 ○ Static（沒有讀取 cookies()、headers()、searchParams，fetch 也沒有 { cache: 'no-store' }：在建置時產生）。");
+    expect(Object.fromEntries(r.next!.routes.map(x => [x.pattern, x.reasons.join('；')]))).toEqual({
+      '/': "沒有讀取 cookies()、headers()、searchParams，fetch 也沒有 { cache: 'no-store' }：在建置時產生",
+      '/account': '讀取了 cookies()',
+      '/admin': "app/admin/layout.tsx 匯出 dynamic = 'force-dynamic'",
+      '/books/[id]': 'generateStaticParams 列出 2 組參數，在建置時產生；其他參數在請求時產生（dynamicParams = true）',
+      '/cached': 'app/cached/page.tsx 匯出 revalidate = 0',
+      '/live': "fetch(\"https://library.example/api/books\", { cache: 'no-store' })",
+      '/reviews/[id]': '動態區段 [id] 沒有 generateStaticParams：每次請求時才產生',
+      '/search': '讀取了 searchParams',
+      '/theme': "匯出 dynamic = 'force-static'：在建置時產生",
+    });
+    expect(r.console).toEqual([]);
+  }, 90_000);
+
+  inBrowser('what is sent to the browser: moving \'use client\' from the page down to the one interactive leaf shrinks the client module list', async () => {
+    const like = "import { useState } from 'react';\n\nexport default function LikeButton() {\n  const [liked, setLiked] = useState(false);\n  return <button onClick={() => setLiked(!liked)}>{liked ? '已收藏' : '收藏'}</button>;\n}";
+    const list = "import { format } from '@/lib/format';\nimport LikeButton from './LikeButton';\n\nexport default function BookList({ titles }: { titles: string[] }) {\n  return <ul>{titles.map(t => <li key={t}>{format(t)} <LikeButton /></li>)}</ul>;\n}";
+    const format = "export function format(title: string): string {\n  return '《' + title + '》';\n}";
+    const page = (client: boolean) => `${client ? "'use client';\n" : ''}import BookList from '@/components/BookList';\n\nexport default function Home() {\n  return <main><h1>書目</h1><BookList titles={['小王子', '牧羊少年']} /></main>;\n}`;
+    const app = (atPage: boolean) => ({ 'app/layout.tsx': root(), 'app/page.tsx': page(atPage), 'components/BookList.tsx': list, 'lib/format.ts': format,
+      'components/LikeButton.tsx': atPage ? like : "'use client';\n" + like });
+    const behaves: WebStep[] = [{ check: 'count', selector: 'li', count: 2, label: 'the list' }, { check: 'text', selector: 'li', text: '《小王子》 收藏', label: 'formatted' },
+      { do: 'click', selector: 'li button' }, { check: 'text', selector: 'li button', text: '已收藏', label: 'interactive' }];
+    const before: WebStep[] = [...behaves, { check: 'client', module: 'app/page.tsx', shipped: true, label: 'the page is shipped' }, { check: 'client', module: 'components/BookList.tsx', shipped: true, label: 'and everything it imports' }, { check: 'client', module: 'lib/format.ts', shipped: true, label: 'even the formatting' }];
+    const after: WebStep[] = [...behaves, { check: 'client', module: 'components/LikeButton.tsx', shipped: true, label: 'only the leaf' }, { check: 'client', module: 'components/BookList.tsx', shipped: false, label: 'the list stays on the server' }, { check: 'client', module: 'app/page.tsx', shipped: false, label: 'the page too' }];
+    let big = 0, small = 0;
+    await thrice(app(true), before, undefined, r => { expect(r.next!.shipped.map(s => s.name)).toEqual(['app/page.tsx', 'components/BookList.tsx', 'lib/format.ts', 'components/LikeButton.tsx']); big = r.next!.shipped.reduce((a, s) => a + s.bytes, 0); });
+    await thrice(app(false), after, undefined, r => { expect(r.next!.shipped.map(s => s.name)).toEqual(['components/LikeButton.tsx']); small = r.next!.shipped.reduce((a, s) => a + s.bytes, 0); });
+    expect(small).toBeLessThan(big / 2);
+    // The failure says what is shipped.
+    const wrong = await run(app(true), [{ check: 'client', module: 'components/BookList.tsx', shipped: false, label: 'x' }]);
+    expect(judge([{ check: 'client', module: 'components/BookList.tsx', shipped: false, label: 'x' }], wrong.results)[0].message).toBe("components/BookList.tsx 會送到瀏覽器（它在 'use client' 的模組圖裡）；送到瀏覽器的模組：app/page.tsx、components/BookList.tsx、lib/format.ts、components/LikeButton.tsx。");
+  }, 90_000);
+
+  inBrowser('router.push, router.back, usePathname and useParams in Client Components; a Next exercise is checked like any other', async () => {
+    const modules = {
+      'app/layout.tsx': root('<Where />').replace("import type { Metadata } from 'next';", "import type { Metadata } from 'next';\nimport Where from '@/components/Where';"),
+      'app/page.tsx': "import Go from '@/components/Go';\nexport default function Home() {\n  return <><h1>首頁</h1><Go /></>;\n}",
+      'app/books/[id]/page.tsx': "import Go from '@/components/Go';\nexport default async function B({ params }: { params: Promise<{ id: string }> }) {\n  return <><h1>書 {(await params).id}</h1><Go /></>;\n}",
+      'components/Where.tsx': "'use client';\nimport { usePathname, useParams } from 'next/navigation';\nexport default function Where() {\n  const params = useParams<{ id?: string }>();\n  return <p id=\"where\">{usePathname()}{params.id ? '（' + params.id + '）' : ''}</p>;\n}",
+      'components/Go.tsx': "'use client';\nimport { useRouter } from 'next/navigation';\nexport default function Go() {\n  const router = useRouter();\n  return <><button id=\"go\" onClick={() => router.push('/books/5')}>去 5</button><button id=\"back\" onClick={() => router.back()}>上一頁</button></>;\n}",
+    };
+    const steps: WebStep[] = [
+      { check: 'text', selector: '#where', text: '/', label: 'usePathname on /' },
+      { do: 'click', selector: '#go' },
+      { check: 'text', selector: 'h1', text: '書 5', label: 'router.push' },
+      { check: 'text', selector: '#where', text: '/books/5（5）', label: 'usePathname and useParams follow the route' },
+      { do: 'click', selector: '#back' },
+      { check: 'text', selector: 'h1', text: '首頁', label: 'router.back' },
+    ];
+    await thrice(modules, steps);
+    const exercise: WebExercise = {
+      id: 'leaf', title: '把 use client 移到葉子', statement: 's', hints: ['h'], explanation: 'e',
+      fixed: { html: '', modules: { 'app/layout.tsx': root(), 'components/LikeButton.tsx': "'use client';\nimport { useState } from 'react';\nexport default function LikeButton() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}" } },
+      starter: { modules: { 'app/page.tsx': "'use client';\nimport LikeButton from '@/components/LikeButton';\nexport default function Home() {\n  return <main><h1>首頁</h1><LikeButton /></main>;\n}" } },
+      solution: { modules: { 'app/page.tsx': "import LikeButton from '@/components/LikeButton';\nexport default function Home() {\n  return <main><h1>首頁</h1><LikeButton /></main>;\n}" } },
+      steps: [{ check: 'text', selector: 'h1', text: '首頁', label: '首頁' }, { do: 'click', selector: 'button' }, { check: 'text', selector: 'button', text: '1', label: '按鈕會動' },
+        { check: 'client', module: 'app/page.tsx', shipped: false, label: '頁面留在伺服器' }, { check: 'client', module: 'components/LikeButton.tsx', shipped: true, label: '只有按鈕送到瀏覽器' }, { check: 'model-error', match: 'absent', label: '模型沒有回報錯誤' }],
+      mistakes: [{ files: { modules: { 'app/page.tsx': "import { useState } from 'react';\nexport default function Home() {\n  const [n, setN] = useState(0);\n  return <main><h1>首頁</h1><button onClick={() => setN(n + 1)}>{n}</button></main>;\n}" } }, why: '在 Server Component 用 useState' }],
+    };
+    expect(webContentProblems({ examples: [], exercises: [exercise] })).toEqual([]);
+    const solved = await checkWebExercise(exercise, exercise.solution, browser!.run);
+    expect(solved.results.map(x => [x.label, x.ok, x.message])).toEqual(exercise.steps.filter(s => 'check' in s).map(x => [(x as { label: string }).label, true, '']));
+    expect((await checkWebExercise(exercise, exercise.starter, browser!.run)).results.filter(x => !x.ok).map(x => x.label)).toEqual(['頁面留在伺服器']);
+    // The mistake does not build (useState in a Server Component): nothing renders, and the button is not even used.
+    expect((await checkWebExercise(exercise, exercise.mistakes[0].files, browser!.run)).results.filter(x => !x.ok).map(x => x.label)).toEqual(['首頁', '按鈕會動', '只有按鈕送到瀏覽器', '模型沒有回報錯誤']);
+  }, 90_000);
+
+  inBrowser('in a live preview (real timers): the page streams in real time, the report goes with each update, and the address bar\'s reload starts the app over at another URL', async () => {
+    const modules = {
+      'app/layout.tsx': root('<input id="note" aria-label="筆記" />'), ...books,
+      'app/page.tsx': 'export default function Home() {\n  return <h1>首頁</h1>;\n}',
+      'app/books/[id]/page.tsx': "import { getBook } from '@/lib/books';\nexport default async function B({ params }: { params: Promise<{ id: string }> }) {\n  const book = await getBook((await params).id);\n  return <h1>{book?.title}</h1>;\n}",
+    };
+    const prepared = await moduleSupport({ compile: checkModulesInNode, runtime: async () => reactRuntime() }).prepare(modules, [], api);
+    const nonce = 'live' + Date.now();
+    const srcdoc = webDocument({ html: '', modules }, nonce, true, api, prepared.build);
+    const result = await browser!.evaluate<{ first: string; after: string; url: string; visits: [string, number][] }>(`new Promise((resolve, reject) => {
+      const frame = document.createElement('iframe');
+      frame.setAttribute('sandbox', ${JSON.stringify(WEB_SANDBOX)});
+      frame.style.cssText = 'width:600px;height:400px';
+      let step = 0, first = '';
+      const h1 = d => (d.tree.find(r => r.t === 'h1') || {}).x || '';
+      window.addEventListener('message', e => {
+        const d = e.data;
+        if (e.source !== frame.contentWindow || !d || d.li !== ${JSON.stringify(nonce)}) return;
+        if (step === 0 && d.kind === 'ready') { first = h1(d); step = 1; frame.contentWindow.postMessage({ li: ${JSON.stringify(nonce)}, kind: 'next-load', url: '/books/1' }, '*'); return; }
+        if (step === 1 && d.next && d.next.url === '/books/1' && h1(d) === '小王子') { step = 2; resolve({ first, after: h1(d), url: d.next.url, visits: d.next.visits.map(v => [v.url, v.status]) }); }
+      });
+      setTimeout(() => reject(new Error('no update')), 5000);
+      frame.srcdoc = ${JSON.stringify(srcdoc)};
+      document.body.appendChild(frame);
+    })`);
+    expect(result).toEqual({ first: '首頁', after: '小王子', url: '/books/1', visits: [['/', 200], ['/books/1', 200]] });
+  }, 30_000);
 });

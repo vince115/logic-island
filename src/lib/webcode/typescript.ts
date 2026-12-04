@@ -35,6 +35,8 @@ export interface TsModuleEnvironment extends TsEnvironment {
   dom: Record<string, string>; packages: Record<string, string>; moduleCache?: Record<string, unknown>;
   /** W13: the test API's declarations (typescript-tests-libs.ts), given only to a page with test files. */
   tests?: Record<string, string>;
+  /** W14: the `next` package's declarations (typescript-next-libs.ts), given only to a Next app page (app/ modules). */
+  next?: Record<string, string>;
 }
 
 /** The name the learner's file has in a lesson and in the checker. */

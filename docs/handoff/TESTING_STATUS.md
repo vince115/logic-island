@@ -82,6 +82,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FE-4（2026-12-04，`fe/4-batch-1`）
+
+- 引擎階段 W14（Next.js App Router 的明說模型與串流回應）：`tests/webcode-next.test.ts`（21）測模型的純函式部分（由檔案樹產生路由、網址比對、use client、模組圖與送出的模組、建置錯誤、驗證）；`tests/webcode-runner.test.ts` 在 Chromium 跑 14 個模型案例（巢狀 layout 在 Link 導覽時保留狀態、Promise 的 params、notFound、generateStaticParams 與 dynamicParams、async Server Component、Server Component 用 hook 與傳函式的錯誤、loading 與 Suspense 的串流、建置報告、use client 推到葉子後送出的模組變少）與 5 個串流案例（逐段渲染、跨段的中文字解碼、AbortController 停止、中斷後重試），每個 React／Next 案例在測試裡跑三次；user-event 非同步（少了 await 會失敗）。
+- 與文件核對：`params` 是 Promise（`page.md`）、`dynamicParams = false` 讓未列出的參數 404（`dynamicParams.md`）、沒有 Cache Components 時 `force-static` 讓 `cookies()` 回傳空值（`caching-without-cache-components.md`）。
+- E2E：FE10–FE13 的練習在課程頁上照樣各做一遍；3D 相機的時序測試在另一個 Agent 同時跑全套測試時失敗 9 個，單獨以一個 worker 重跑全部通過（只剩 #36）。
+
+FE-4 的結果（隔離副本，旗標關，基於 main `dcb54e7`）：TypeScript 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **176 檔、5344 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **562 passed／11 failed／301 skipped**（#36 的兩個，與負載下的 3D 相機時序測試九個，單獨重跑通過）；洩漏掃描（`src`、`docs`、`tests`、`e2e`、`.next/static` 與 `origin/main..fe/4-batch-1` 的歷史）clean。
+
 ### FE-3（2026-12-04，`fe/3-batch-1`）
 
 - 引擎階段 W13（框架裡的測試執行器）：`tests/webcode-runner.test.ts` 的「a test runner in the frame (FE-3: W13)」在 Chromium 跑純函式測試、每個 matcher、React 元件依角色與名稱查詢、user-event、`findBy` 加模擬伺服器、`vi.fn`、測試之間的清理、載入失敗的測試檔、不會結束的測試、換上有錯模組的變體使 `pass: false` 成立；「dialogs, names and focus as a browser has them」驗證強制回應對話框的 Escape、無障礙名稱（與 Chromium 的無障礙樹比對 38 例）與對話框裡的 Tab；可取消的 fetch 與 `./cart.js` 的解析各有測試。

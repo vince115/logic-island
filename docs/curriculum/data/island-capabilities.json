@@ -89,7 +89,7 @@
     "frontend": {
       "capability": "web-code with TypeScript pages (W11: script.ts checked by the compiler and transpiled; types checks) and module pages (W12: ES modules with an entry in the HTML, TSX checked against React and DOM declarations, React running in the frame); a test runner and Next.js come in later stages",
       "status": "ready",
-      "note": "FE-3 published FE08–FE09 and added engine stage W13 (a test runner in the frame); FE-2 published FE04–FE07 and added engine stage W12 (ES modules, TSX and React in the frame); FE-1 published FE01–FE03 and added engine stage W11 (FE0_FRONTEND_CAPABILITY.md, FRONTEND_ISLAND.md, WEB0_WEB_CODE_CAPABILITY.md)"
+      "note": "FE-4 published FE10–FE13 and added engine stage W14 (an explicit model of the Next.js App Router, streamed responses); FE-3 published FE08–FE09 and added engine stage W13 (a test runner in the frame); FE-2 published FE04–FE07 and added engine stage W12 (ES modules, TSX and React in the frame); FE-1 published FE01–FE03 and added engine stage W11 (FE0_FRONTEND_CAPABILITY.md, FRONTEND_ISLAND.md, WEB0_WEB_CODE_CAPABILITY.md)"
     },
     "responsive-design": {
       "capability": "web-code with preview widths and the resize step (one answer checked at several viewport widths); the standalone labs stay as further practice",
