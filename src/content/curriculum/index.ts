@@ -99,6 +99,11 @@ import { CN17 } from './content/CN17';
 import { CN18 } from './content/CN18';
 import { CN19 } from './content/CN19';
 import { CN20 } from './content/CN20';
+import { SA01 } from './content/SA01';
+import { SA02 } from './content/SA02';
+import { SA03 } from './content/SA03';
+import { SA04 } from './content/SA04';
+import { SA05 } from './content/SA05';
 import { AIF01 } from './content/AIF01';
 import { AIF02 } from './content/AIF02';
 import { AIF03 } from './content/AIF03';
@@ -293,6 +298,7 @@ export const curriculum: Curriculum = {
     DB11, DB12, DB13, DB14, DB15, DB16, DB17, DB18, DB19, DB20,
     CN01, CN02, CN03, CN04, CN05, CN06, CN07, CN08, CN09, CN10,
     CN11, CN12, CN13, CN14, CN15, CN16, CN17, CN18, CN19, CN20,
+    SA01, SA02, SA03, SA04, SA05,
     AIF01, AIF02, AIF03, AIF04, AIF05, AIF06, AIF07, AIF08, AIF09, AIF10,
     AIF11, AIF12, AIF13, AIF14, AIF15, AIF16, AIF17, AIF18, AIF19, AIF20,
     LNX01, LNX02, LNX03, LNX04, LNX05, LNX06, LNX07,

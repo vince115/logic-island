@@ -137,6 +137,16 @@ describe('CA1: value questions answered by queries over the tables', () => {
     const list = value({ query: 'select', table: 'found', column: '階段', where: [{ column: '每個缺陷的修正成本（元）', op: '>=', value: 1200 }] }, defects());
     expect(['實作、測試、上線後', '上線後, 實作, 測試', '測試 實作 上線後', '實作、測試'].map(t => matchesCaseValue(list, t))).toEqual([true, true, true, false]);
   });
+  it('reads the Unicode minus (U+2212) the tables print, and the full-width minus (U+FF0D), as a minus sign (SA-1)', () => {
+    expect([parseCaseNumber('−20000'), parseCaseNumber('－20,000 元'), parseCaseNumber('-20000'), parseCaseNumber('− 3.5 %')]).toEqual([-20000, -20000, -20000, -3.5]);
+    const v = { type: 'number' as const, value: -87.5, decimals: 1, unit: '元' };
+    expect(['−87.5', '－87.5', '-87.5 元', '−87.50', '−８７.５', '87.5', '−87.4'].map(t => matchesCaseValue(v, t))).toEqual([true, true, true, true, true, false, false]);
+    // Only as the sign: a minus between or after the digits, or two of them, is still not a number.
+    expect([parseCaseNumber('20−5'), parseCaseNumber('5−'), parseCaseNumber('−−5'), parseCaseNumber('−')]).toEqual([undefined, undefined, undefined, undefined]);
+    // Through the check: a cumulative cash flow typed with either minus passes, as the hyphen-minus does.
+    const e = exercises().find(x => x.id === 'x-feasibility')!;
+    for (const minus of ['−', '－', '-']) expect(checkCaseAnswer(e, finance(), { payback: '2.5', roi: '15.4', npv: '8930', cum2: `${minus}20,000 元` }).ok, minus).toBe(true);
+  });
   it('refuses a cell that is not exactly one row, a tie at the position asked and text compared by size', () => {
     expect(() => value({ query: 'cell', table: 'found', column: '缺陷數', where: [{ column: '缺陷數', op: '>', value: 4 }] }, d)).toThrow('selects 3 rows; it needs exactly one');
     const tied: CaseScenario = { ...d, tables: [{ ...d.tables![0], rows: [...d.tables![0].rows, ['驗收', '10', '100']] }] };

@@ -56,7 +56,9 @@ export const PYTHON_LANGUAGES = ['Python'] as const satisfies readonly Language[
 // LLM-1 (2026-11-22): the large-language-models island joins with LLM01–LLM03 (prepared in LLM-0), after AI foundations in the AI region.
 // RWD-1 (2026-11-23): the responsive design island joins with RWD01–RWD04, after web foundations in the web region.
 // MOB-1 (2026-11-23): the mobile apps island joins with MOB01–MOB04, after responsive design in the web region.
-export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability'] as const;
+// SA-1 (2026-12-04): the systems-analysis island (系統分析與設計島) joins with SA01–SA05 (prepared in SA-0a), after networks
+// in the world's order (the cs region: PL, DB, CN, SA, MIS).
+export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability'] as const;
 /**
  * CN-0 (2026-11-21): islands registered for authoring before their first lesson is written. Their prefix and lesson
  * capability are known (so their lessons can be written and validated), but they are not curriculum islands yet: no
@@ -91,7 +93,8 @@ export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programmi
 // case-analysis capability (engine stages CA1–CA3; docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md). SA01–SA05 can be
 // written (saFromBlueprint, SA_SHAPES); the model-diagram capability for SA06 on is not built. SA-1 moves the island to
 // ISLAND_IDS after networks with SA01.
-export const PREPARED_ISLAND_IDS = ['systems-analysis'] as const;
+// SA-1 (2026-12-04): the systems-analysis island joins ISLAND_IDS with SA01–SA05; nothing is prepared.
+export const PREPARED_ISLAND_IDS = [] as const;
 export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[number];
 /**
  * F = 基礎程式島, D = 資料結構島, A = 演算法島, then a two-digit position (F01..F20). Phase F.0: the number is two digits in

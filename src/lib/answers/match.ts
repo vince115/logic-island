@@ -13,9 +13,13 @@ export type AnswerValue =
   /** `list`: an ordered list (D4's services of a trace); typed as words separated by commas, spaces or arrows. */
   | { type: 'text'; value: string; shown: string; aliases: string[]; list?: string[]; unordered?: boolean };
 
-/** A number as the learner may type it: full-width digits, thousands commas, one of `unit`'s units after it. */
+/**
+ * A number as the learner may type it: full-width digits, thousands commas, one of `unit`'s units after it. SA-1: the
+ * minus sign may also be the Unicode minus `−` (U+2212, how case-analysis tables print a negative amount, so a value
+ * copied from the page reads) or the full-width `－` (U+FF0D; NFKC already folds it to `-`).
+ */
 export function parseAnswerNumber(text: string, unit: RegExp): number | undefined {
-  const t = text.normalize('NFKC').replace(/\s+/g, '').replace(/[,，]/g, '').replace(unit, '');
+  const t = text.normalize('NFKC').replace(/\s+/g, '').replace(/^[−－]/, '-').replace(/[,，]/g, '').replace(unit, '');
   return /^[+-]?\d+(?:\.\d+)?$/.test(t) ? Number(t) : undefined;
 }
 export const normWord = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();

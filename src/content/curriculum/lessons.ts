@@ -717,6 +717,16 @@ const networks: Outline[] = [
   programFromBlueprint('CN20', '把整座島接成一件作品：依時間順序追蹤筆電以 DHCP 取得位址、以 ARP 問出閘道的 MAC、以 DNS 解析 api.example.com，再經路由與 NAT、TCP 三向交握與 TLS 1.3 送出 HTTPS 請求，設計並實作一個在記憶體中處理原始 HTTP/1.1 請求的待辦事項 REST API 服務（以 FNV-1a 的 ETag 回應 304、以 Bearer token 區分 401 與 403、固定的檢查順序與 Cache-Control），用 dig、curl、ss、openssl 與 tcpdump 分層診斷錯誤的 DNS 紀錄、丟棄 443 的防火牆、只聽 127.0.0.1 的服務、過期的憑證與缺少的 Cache-Control，最後寫下 HTTPS、HSTS、快取、存取控制與防火牆規則的設定和設計取捨。', 120, 'challenge-stages'),
 ];
 
+/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md); SA06 on wait for model-diagram and the product owner's decisions (§14.1). */
+const systemsAnalysis: Outline[] = [
+  // SA-1 (2026-12-04): the life cycle and methods (CA1, SA02 with CA2 decision tables), feasibility (CA3 finance), requirements (requirements-board).
+  saFromBlueprint('SA01', '以校園圖書館系統走過規劃、分析、設計、實作、測試、部署與維護七個階段，認識各階段的目的、交付物與利害關係人，把工作清單歸到階段、排出檢查點的先後，並用示意數字比較缺陷越晚發現修正越貴的原因。', 45),
+  saFromBlueprint('SA02', '比較瀑布、V 模型、螺旋、迭代增量與敏捷方法，認識敏捷宣言、Scrum 的角色、事件與產出物和 Kanban 的 WIP 限制，並用決策表依需求穩定度、風險與團隊條件替校園專案選出合適的開發方法。', 55),
+  saFromBlueprint('SA03', '以校園圖書館系統為例，從技術、經濟、營運與時程評估可行性，依固定規則算出回收期、ROI 與 NPV 並說明各指標的限制，寫出含問題陳述、可量測目標與範圍的一頁提案，並辨識範圍蔓延的早期徵兆。', 55),
+  saFromBlueprint('SA04', '以校園圖書館系統為例，學會用利害關係人分析決定要問誰、依情況選擇訪談、問卷、觀察、工作坊與原型，寫出不帶誘導的問題，並把訪談逐字稿整理成需求候選清單，標出衝突與待確認的問題。', 55),
+  saFromBlueprint('SA05', '以校園圖書館系統為例，把需求候選寫成可驗證的功能與非功能需求、符合 INVEST 的使用者故事與 Given–When–Then 驗收條件，再用 MoSCoW 在容量之內排出第一版，並以追溯矩陣連結需求、設計與測試。', 60),
+];
+
 /**
  * AIF-0 (2026-11-22): a Python-only program lesson of an AI island, written from its blueprint outline (slug, title,
  * objectives, concepts, difficulty, prerequisites). The blueprint's exercises there are code-python, so the lesson's
@@ -930,7 +940,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

@@ -15,7 +15,8 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * SA-0a (docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md §3, §4): the systems-analysis island prepared for authoring with
  * the case-analysis capability, the two activities bound to it, the two-way binding of capability and content, and the
  * per-lesson mapping SA_SHAPES (SA01–SA05; SA06–SA20 wait for model-diagram and the product owner's decisions). The
- * engine stages CA1–CA3 are tests/case-analysis.test.ts; the exercise UI is tests/case-board-dom.test.tsx.
+ * engine stages CA1–CA3 are tests/case-analysis.test.ts; the exercise UI is tests/case-board-dom.test.tsx. SA-1 (2026-12-04)
+ * moved the island to ISLAND_IDS with SA01–SA05.
  */
 const meta = caseMeta();
 
@@ -98,35 +99,60 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
   });
 });
 
-describe('the systems-analysis island: prepared in SA-0a, not a curriculum island yet', () => {
-  it('is prepared with its prefix and no units, outside ISLAND_IDS, and has no written lesson or page', () => {
-    expect(PREPARED_ISLAND_IDS).toEqual(['systems-analysis']);
-    expect(ISLAND_IDS).not.toContain('systems-analysis');
+describe('the systems-analysis island: prepared in SA-0a, published from SA-1', () => {
+  it('is a curriculum island after networks with SA01–SA05 written in id order and in its units; the rest stay planned outlines without a page', () => {
+    // SA-1 moved it to ISLAND_IDS: nothing is prepared now.
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    expect(ISLAND_IDS).toContain('systems-analysis');
+    // The world's order in the cs region: PL, DB, CN, SA, MIS (still planned).
+    expect(ISLAND_IDS.indexOf('systems-analysis')).toBe(ISLAND_IDS.indexOf('networks') + 1);
     expect(ISLAND_PREFIX['systems-analysis']).toBe('SA');
-    expect(UNITS['systems-analysis']).toEqual([]);
-    expect(lessons.filter(l => l.islandId === 'systems-analysis')).toEqual([]);
-    expect(curriculum.islands.map(i => i.id)).not.toContain('systems-analysis');
+    expect(curriculum.islands.map(i => i.id)).toContain('systems-analysis');
+    const written = lessons.filter(l => l.islandId === 'systems-analysis');
+    // SA-1: SA01–SA05, every SA_SHAPES row.
+    expect(written.map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05']);
+    expect(written.map(l => l.lessonId)).toEqual(Object.keys(SA_SHAPES));
+    // SA-1: three units, SA01–SA02, SA03 and SA04–SA05.
+    expect(UNITS['systems-analysis']).toMatchObject([{ title: '開發生命週期與方法', lessonIds: ['SA01', 'SA02'] }, { title: '可行性與提案', lessonIds: ['SA03'] },
+      { title: '需求', lessonIds: ['SA04', 'SA05'] }]);
+    expect(UNITS['systems-analysis']).toHaveLength(3);
+    expect(UNITS['systems-analysis'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
+    // Every written lesson has its page, follows its SA_SHAPES row and is complete: case-analysis scenarios and exercises,
+    // no program tabs; SA01–SA03 are the case-analysis activity, SA04 and SA05 requirements-board.
+    for (const l of written) expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
+    expect(written.map(l => [l.lessonId, l.capabilities, l.activity, l.visualizationType, l.supportedLanguages, l.lessonStatus, l.version, !!curriculum.contents[l.lessonId]?.cases])).toEqual([
+      ['SA01', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', true],
+      ['SA02', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', true],
+      ['SA03', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', true],
+      ['SA04', ['case-analysis'], 'requirements-board', 'none', [], 'complete', '1.0.0', true],
+      ['SA05', ['case-analysis'], 'requirements-board', 'none', [], 'complete', '1.0.0', true],
+    ]);
     const outline = lessonsOfIsland('systems-analysis');
     expect(outline.map(l => l.lessonId)).toEqual(Array.from({ length: 20 }, (_, i) => `SA${String(i + 1).padStart(2, '0')}`));
-    for (const l of outline) {
+    expect(outline.slice(0, written.length).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
+    for (const l of outline.slice(written.length)) {
       expect([l.lessonStatus, l.href], l.lessonId).toEqual(['planned', undefined]);
       expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();
     }
-    // The world, its 3D landscape and the activity registry are untouched: no lesson of the island is complete.
-    expect(getIsland('systems-analysis')).toMatchObject({ status: 'planned', mapState: 'planned' });
-    expect(getActivity('case-analysis')).toBeUndefined();
-    expect(getActivity('requirements-board')).toMatchObject({ availability: 'planned' });
+    // The island is open (available) while its 3D landscape stays planned; the case-analysis activities are implemented.
+    expect(getIsland('systems-analysis')).toMatchObject({ status: 'available', mapState: 'planned' });
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis'] });
+    expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented' });
     expect(getActivity('requirements-board')!.subjects).toContain('systems-analysis');
   });
-  it('rejects a written SA lesson until the island moves to ISLAND_IDS (SA-1)', () => {
-    const problems = validateCurriculum({ ...curriculum, lessons: [meta], contents: { SA03: caseLesson() } });
-    expect(problems).toContain('SA03: systems-analysis is prepared for authoring, not a curriculum island yet: move it to ISLAND_IDS with its first written lesson');
+  it('accepts written SA lessons now, and still rejects a lesson of an island that is not a curriculum island', () => {
+    const prepared = 'is prepared for authoring, not a curriculum island yet';
+    expect(validateCurriculum({ ...curriculum, lessons: [meta], contents: { SA03: caseLesson() } }).filter(p => p.includes(prepared))).toEqual([]);
+    const elsewhere = { ...meta, islandId: 'information-systems' } as unknown as LessonMeta;
+    expect(validateCurriculum({ ...curriculum, lessons: [elsewhere], contents: { SA03: caseLesson() } }))
+      .toContain(`SA03: information-systems ${prepared}: move it to ISLAND_IDS with its first written lesson`);
   });
-  it('leaves every other lesson as it was: none uses case-analysis, and the curriculum is valid', () => {
+  it('keeps case-analysis to the SA lessons: every other lesson is as it was, and the curriculum is valid', () => {
     for (const l of curriculum.lessons) {
-      expect(l.capabilities, l.lessonId).not.toContain('case-analysis');
-      expect(CASE_ACTIVITIES as readonly string[], l.lessonId).not.toContain(l.activity ?? '');
-      expect(curriculum.contents[l.lessonId]?.cases, l.lessonId).toBeUndefined();
+      const sa = l.islandId === 'systems-analysis';
+      expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(sa);
+      expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(sa);
+      expect(curriculum.contents[l.lessonId]?.cases !== undefined, l.lessonId).toBe(sa);
     }
     expect(validateCurriculum(curriculum)).toEqual([]);
   });

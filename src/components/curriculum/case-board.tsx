@@ -27,6 +27,12 @@ function Feedback({ failures }: { failures: CaseFailure[] }) {
   return <>{failures.map(f => <p key={f.message} className={activities.feedback}>{f.message}</p>)}</>;
 }
 
+/** SA-1: a card's text with its source (the speaker of a transcript line) after it, as the scenario above shows it. */
+function CardText({ s, id }: { s: CaseScenario; id: string }) {
+  const source = s.cards?.find(c => c.id === id)?.source;
+  return <><Rich text={cardText(s, id)}/>{source && <span className={base.muted}>（{source}）</span>}</>;
+}
+
 function Classify({ e, s, answer, set, failures, id }: { e: Kind<'classify'>; s: CaseScenario; answer: CaseAnswer; set: (k: string, v: string) => void; failures?: CaseFailure[]; id: string }) {
   const totals = e.limits ? classifyTotals(e, s, answer) : undefined;
   return <>
@@ -34,7 +40,7 @@ function Classify({ e, s, answer, set, failures, id }: { e: Kind<'classify'>; s:
     <ul className={activities.terms} aria-label="要分類的項目">{e.items.map(item => {
       const mine = failures?.filter(f => f.key === item) ?? [], text = cardText(s, item);
       return <li key={item}><fieldset className={activities.term} data-ok={failures ? !mine.length : undefined}>
-        <legend><Rich text={text}/></legend>
+        <legend><CardText s={s} id={item}/></legend>
         <div className={activities.row}>
           <label htmlFor={`${id}-${item}`}>類別</label>
           <select id={`${id}-${item}`} className={styles.select} aria-label={`「${short(text)}」的類別`} value={answer[item] ?? ''} onChange={ev => set(item, ev.target.value)}>
@@ -71,7 +77,7 @@ function Order({ e, s, answer, setOrder, failures }: { e: Kind<'order'>; s: Case
     <ol className={styles.order} aria-label="目前的順序">{order.map((item, i) => {
       const text = cardText(s, item), mine = failures?.filter(f => f.key === item) ?? [];
       return <li key={item} className={styles.orderItem} data-ok={failures ? !mine.length : undefined}>
-        <span className={styles.orderText}><span className={styles.position} aria-hidden>{i + 1}</span><Rich text={text}/></span>
+        <span className={styles.orderText}><span className={styles.position} aria-hidden>{i + 1}</span><CardText s={s} id={item}/></span>
         <span className={styles.orderButtons}>
           <button type="button" ref={el => { buttons.current.set(`${item}:up`, el); }} aria-label={`上移「${short(text)}」`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={16} aria-hidden/>上移</button>
           <button type="button" ref={el => { buttons.current.set(`${item}:down`, el); }} aria-label={`下移「${short(text)}」`} disabled={i === order.length - 1} onClick={() => move(i, 1)}><ArrowDown size={16} aria-hidden/>下移</button>

@@ -81,8 +81,8 @@ describe('kubeFromBlueprint (KUB_SHAPES)', () => {
 
 describe('the kubernetes-reliability island: prepared in KUB-0, published from KUB-1', () => {
   it('is a curriculum island after devops-cicd with its first lessons written in id order and in its units; the rest stay planned outlines without a page', () => {
-    // KUB-1 moved it to ISLAND_IDS; SA-0a prepared systems-analysis, the only island prepared now.
-    expect(PREPARED_ISLAND_IDS).toEqual(['systems-analysis']);
+    // KUB-1 moved it to ISLAND_IDS; SA-0a prepared systems-analysis and SA-1 published it: nothing is prepared now.
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('kubernetes-reliability');
     // The world's order in the systems region: LNX, DKR, SRV, CLD (still planned), CICD, KUB.
     expect(ISLAND_IDS.indexOf('kubernetes-reliability')).toBe(ISLAND_IDS.indexOf('devops-cicd') + 1);

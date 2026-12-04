@@ -852,6 +852,20 @@
       "commit": "TBD",
       "tests": "驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 176 檔 5357 passed／9 skipped（含 W14b：async Client Component、站內普通 <a> 的整頁載入、每次呼叫不同的回答、for await、串流狀態檢查；FE14、FE15 的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關 577 passed／2 failed／301 skipped（只剩 main 既有回歸 #36 的 D.3-5c、D.3-6d）；第一次 E2E 找到 FE15 第五關的參考解答在建置版失敗（兩個框架同時執行會打字的測試、互相搶走焦點），修正為課程頁上執行測試的框架輪流並還回焦點，新增的 E2E 在修正前失敗、修正後通過；洩漏掃描（工作目錄與 origin/main..fe/5-batch-1）乾淨",
       "notes": "FE-5：串流 UI 與 AI 介面（getReader 與 { stream: true } 的 TextDecoder 逐段讀取、函式更新逐步渲染、aria-busy 與 role=\"status\"、AbortController 停止、中斷後保留文字並在同一個網址重試、AI 回答的標示／來源與回報）、前端開發島綜合專題：Next.js 應用（五關：靜態參數與 Link 的書目與書頁、use client 推到按鈕並以 Context 共用購物車、判別聯集的書評型別、可存取的表單與確認對話框、替 reducer 與表單寫測試，再依建置報告選渲染策略並驗收）。引擎階段 W14b：async Client Component 的模型錯誤、Next 頁面裡站內普通 <a> 的整頁載入、每次呼叫不同的回答 responses、模組頁面的 for await、request 檢查的串流狀態；FE10 的練習改用版面裡的欄位分辨 Link 與 <a>。前端開發島 15 堂全部完成，網頁與應用開發群島 55 堂全部開放；mapState 仍是 planned。"
+    },
+    {
+      "id": 63,
+      "date": "2026-12-04",
+      "lessons": [
+        "SA01",
+        "SA02",
+        "SA03",
+        "SA04",
+        "SA05"
+      ],
+      "commit": "TBD",
+      "tests": "驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 179 檔 5477 passed／9 skipped（含 case-analysis 的 CA1–CA3：分類、排序、矩陣、決策表、回收期／ROI／NPV 的固定算術與每個常見錯誤違反的規則；答案接受 U+2212 與全形負號；練習板顯示卡片的發言者）、Production build、E2E 桌機＋手機旗標關 591 passed／2 failed／301 skipped（只剩 main 既有回歸 #36 的 D.3-5c、D.3-6d）；新增 e2e/case-analysis.spec.ts：SA01–SA05 的 24 個練習在課程頁上只用鍵盤，起始狀態未通過、參考解答通過、焦點留在「檢查」，375px 沒有水平捲動、主控台沒有錯誤；旗標開（REGIONAL_WORLD）island-interactions 8 passed／2 skipped（修正 FE-5 之後網頁區已沒有規劃中的島）；`/` 與 `/curriculum` 的初始 JavaScript 不變；洩漏掃描乾淨",
+      "notes": "SA-1：系統分析與設計島開放（移入 ISLAND_IDS，在計算機網路島之後），發布系統開發生命週期（七個階段的目的、交付物與檢查點、利害關係人、缺陷越晚發現修正越貴的示意數字）、開發方法論（瀑布、V 模型、螺旋、迭代增量與敏捷、Scrum 與 Kanban 的 WIP 限制、方法論決策表）、可行性分析與系統提案（四個面向、依固定規則算出的回收期、ROI 與 NPV、一頁提案、範圍蔓延）、需求擷取（利害關係人分析、擷取技術、不帶誘導的問題、從訪談逐字稿整理需求候選與衝突）、需求規格與使用者故事（功能與非功能需求、INVEST、Given–When–Then、容量之內的 MoSCoW、追溯矩陣）。全部使用 SA-0a 的 case-analysis 能力（CA1–CA3），以校園圖書館系統為延續情境；case-analysis 與 requirements-board 活動改為已實作。引擎修正：數值答案接受 Unicode 減號 −（U+2212）與全形 －（U+FF0D），devops-explorer 共用同一個解析、其餘行為不變；練習的卡片顯示說話的人（source），與情境的樣式相同。SA06–SA20 等 model-diagram 與產品負責人對 SA0 §14.1 的決定；mapState 維持 planned"
     }
   ]
 }

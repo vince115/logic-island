@@ -13,11 +13,11 @@
 
 ## 總覽
 
-已發布 **274／520**（52.7%）；規劃中 246。
+已發布 **279／520**（53.7%）；規劃中 241。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
-| 程式與資訊群島 | 120 | 40 | 75.0% |
+| 程式與資訊群島 | 125 | 35 | 78.1% |
 | AI 人工智慧群島 | 25 | 135 | 15.6% |
 | 數位設計群島 | 0 | 56 | 0.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
@@ -25,7 +25,7 @@
 
 ## 下一批（自動選擇）
 
-**系統分析與設計島（SA）**：SA01 系統開發生命週期、SA02 開發方法論：瀑布、迭代與敏捷、SA03 可行性分析與系統提案、SA04 需求擷取、SA05 需求規格與使用者故事。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 20 堂。
+目前沒有能力已備妥、先修已滿足的島嶼；先處理「能力缺口」的第一項。
 
 能力缺口中最優先的是 **機器學習島（ML）**：需要 python-code + data-explorer (fixed datasets, metrics computed in the browser)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 39 堂。
 
@@ -41,7 +41,7 @@
 | 程式與資訊群島 | 程式語言島（PL） | 20／20 | program-code | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 資料庫應用島（DB） | 20／20 | sql, er-diagram, normalization, query-plan, transaction-timeline, driver-code, protocol-sequence, architecture-diagram | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 計算機網路島（CN） | 20／20 | network-protocol (packets through the layers, message sequences, node tables; field, layer, table, subnet and delay exercises) | 可用 | 全島完成 | — |
-| 程式與資訊群島 | 系統分析與設計島（SA） | 0／20 | case-analysis for SA01–SA05 (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure) for SA06 on, not built | 已備妥（可開始撰寫） | SA01–SA20（20 堂） | — |
+| 程式與資訊群島 | 系統分析與設計島（SA） | 5／20 | case-analysis for SA01–SA05 (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure) for SA06 on, not built | 缺少 | SA06–SA20（15 堂） | 缺少課程能力 |
 | 程式與資訊群島 | 管理資訊系統島（MIS） | 0／20 | case-analysis (scenario data, decision tables, KPI calculations checked by value) | 缺少 | MIS01–MIS20（20 堂） | 缺少課程能力 |
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 0／25 | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 缺少 | ML01–ML25（25 堂） | 缺少課程能力 |
@@ -49,7 +49,7 @@
 | AI 人工智慧群島 | 大型語言模型島（LLM） | 3／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code | 已備妥（可開始撰寫） | — | LLM04 需要尚未發布的 DL18 |
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 2／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN03 需要尚未發布的 DL01 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
-| AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 0／20 | pipeline and deployment simulation | 缺少 | — | 缺少課程能力；OPS01 需要尚未發布的 SA01 |
+| AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 0／20 | pipeline and deployment simulation | 缺少 | OPS01–OPS04（4 堂） | 缺少課程能力；OPS05 需要尚未發布的 DL08 |
 | 數位設計群島 | UI 設計島（UI） | 0／15 | design-lab (color contrast exists as a standalone lab; visual hierarchy and grid) | 缺少 | UI01–UI15（15 堂） | 缺少課程能力 |
 | 數位設計群島 | UX 研究島（UX） | 0／15 | case-analysis + model-diagram | 缺少 | UX01–UX15（15 堂） | 缺少課程能力 |
 | 數位設計群島 | 互動設計島（IXD） | 0／14 | case-analysis + a11y checks | 缺少 | IXD01–IXD14（14 堂） | 缺少課程能力 |
@@ -72,7 +72,9 @@
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
 | 機器學習島（ML） | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 25 | 39 | — |
+| 系統分析與設計島（SA） | case-analysis for SA01–SA05 (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure) for SA06 on, not built | 15 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md), so the capability is built for SA01–SA05 only and the status is missing for the next lessons: SA06–SA20 wait: they need model-diagram (MD1–MD6), CA4–CA6 and the product owner's decisions (§14.1), and have no SA_SHAPES row yet |
 | 管理資訊系統島（MIS） | case-analysis (scenario data, decision tables, KPI calculations checked by value) | 20 | 0 | — |
+| AI 工程與 MLOps 島（OPS） | pipeline and deployment simulation | 4 | 0 | — |
 | UI 設計島（UI） | design-lab (color contrast exists as a standalone lab; visual hierarchy and grid) | 15 | 0 | — |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
 | 互動設計島（IXD） | case-analysis + a11y checks | 14 | 0 | — |
@@ -84,16 +86,16 @@
 | 路線 | 已發布 | 可完整學完 |
 |---|---|---|
 | APCS／資訊科學基礎 | 60／60 | 是 |
-| 軟體工程 | 66／86 | 否 |
+| 軟體工程 | 71／86 | 否 |
 | 網路與系統 | 54／54 | 是 |
-| 企業資訊系統 | 44／84 | 否 |
+| 企業資訊系統 | 49／84 | 否 |
 | AI 研究 | 62／142 | 否 |
-| AI 應用工程 | 31／89 | 否 |
+| AI 應用工程 | 34／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 0／56 | 否 |
-| AI 架構 | 23／66 | 否 |
+| AI 架構 | 26／66 | 否 |
 | 全端部署 | 59／62 | 否 |
-| AI 基礎設施 | 52／60 | 否 |
+| AI 基礎設施 | 53／60 | 否 |
 | 雲端與 DevOps 基礎 | 42／48 | 否 |
 
 ## 先修依賴檢查
@@ -258,26 +260,26 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| SA01 | 系統開發生命週期 | 大綱 | F13 | process-model | — |
-| SA02 | 開發方法論：瀑布、迭代與敏捷 | 待先修 | SA01 | decision-simulation | 先修 SA01 |
-| SA03 | 可行性分析與系統提案 | 待先修 | SA01 | decision-simulation | 先修 SA01 |
-| SA04 | 需求擷取 | 待先修 | SA01 | requirements-board | 先修 SA01 |
-| SA05 | 需求規格與使用者故事 | 待先修 | SA04 | requirements-board | 先修 SA04 |
-| SA06 | 使用案例建模 | 待先修 | SA05 | uml-designer | 先修 SA05 |
-| SA07 | 流程建模：DFD 與 BPMN | 待先修 | SA05 | process-model | 先修 SA05 |
-| SA08 | UML 類別圖 | 待先修 | SA05、PL01 | uml-designer | 先修 SA05 |
-| SA09 | UML 循序圖 | 待先修 | SA08 | uml-designer | 先修 SA08 |
-| SA10 | UML 活動圖與狀態圖 | 待先修 | SA06 | uml-designer | 先修 SA06 |
-| SA11 | 物件導向設計原則 | 待先修 | SA08 | uml-designer | 先修 SA08 |
-| SA12 | 軟體架構風格 | 待先修 | SA05、SA08 | architecture-diagram | 先修 SA05、SA08 |
-| SA13 | 設計模式概覽 | 待先修 | SA11 | uml-designer | 先修 SA11 |
-| SA14 | 使用者介面與體驗設計 | 待先修 | SA06 | case-study-board | 先修 SA06 |
-| SA15 | 設計文件與設計審查 | 待先修 | SA12 | architecture-diagram | 先修 SA12 |
-| SA16 | 測試策略 | 待先修 | SA05、F17 | conditional-branch | 先修 SA05 |
-| SA17 | 專案規劃、估算與風險管理 | 待先修 | SA02 | decision-simulation | 先修 SA02 |
-| SA18 | 系統建置、版本管理與上線轉換 | 待先修 | SA16、SA17 | deployment-simulator | 先修 SA16、SA17 |
-| SA19 | 軟體維護與演進 | 待先修 | SA18 | decision-simulation | 先修 SA18 |
-| SA20 | 系統分析與設計島綜合專題 | 待先修 | SA15、SA16、SA19 | challenge-stages | 先修 SA15、SA16、SA19 |
+| SA01 | 系統開發生命週期 | 已發布（閘門通過） | F13 | case-analysis | — |
+| SA02 | 開發方法論：瀑布、迭代與敏捷 | 已發布（閘門通過） | SA01 | case-analysis | — |
+| SA03 | 可行性分析與系統提案 | 已發布（閘門通過） | SA01 | case-analysis | — |
+| SA04 | 需求擷取 | 已發布（閘門通過） | SA01 | requirements-board | — |
+| SA05 | 需求規格與使用者故事 | 已發布（閘門通過） | SA04 | requirements-board | — |
+| SA06 | 使用案例建模 | 待能力 | SA05 | uml-designer | 課程能力 |
+| SA07 | 流程建模：DFD 與 BPMN | 待能力 | SA05 | process-model | 課程能力 |
+| SA08 | UML 類別圖 | 待能力 | SA05、PL01 | uml-designer | 課程能力 |
+| SA09 | UML 循序圖 | 待能力 | SA08 | uml-designer | 課程能力、先修 SA08 |
+| SA10 | UML 活動圖與狀態圖 | 待能力 | SA06 | uml-designer | 課程能力、先修 SA06 |
+| SA11 | 物件導向設計原則 | 待能力 | SA08 | uml-designer | 課程能力、先修 SA08 |
+| SA12 | 軟體架構風格 | 待能力 | SA05、SA08 | architecture-diagram | 課程能力、先修 SA08 |
+| SA13 | 設計模式概覽 | 待能力 | SA11 | uml-designer | 課程能力、先修 SA11 |
+| SA14 | 使用者介面與體驗設計 | 待能力 | SA06 | case-study-board | 課程能力、先修 SA06 |
+| SA15 | 設計文件與設計審查 | 待能力 | SA12 | architecture-diagram | 課程能力、先修 SA12 |
+| SA16 | 測試策略 | 待能力 | SA05、F17 | conditional-branch | 課程能力 |
+| SA17 | 專案規劃、估算與風險管理 | 待能力 | SA02 | decision-simulation | 課程能力 |
+| SA18 | 系統建置、版本管理與上線轉換 | 待能力 | SA16、SA17 | deployment-simulator | 課程能力、先修 SA16、SA17 |
+| SA19 | 軟體維護與演進 | 待能力 | SA18 | decision-simulation | 課程能力、先修 SA18 |
+| SA20 | 系統分析與設計島綜合專題 | 待能力 | SA15、SA16、SA19 | challenge-stages | 課程能力、先修 SA15、SA16、SA19 |
 
 ### 程式與資訊群島 · 管理資訊系統島（MIS）
 
@@ -478,7 +480,7 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| OPS01 | AI 工程與 MLOps 概觀 | 待能力 | SA01、LLM01 | pipeline-diagram | 課程能力、先修 SA01 |
+| OPS01 | AI 工程與 MLOps 概觀 | 待能力 | SA01、LLM01 | pipeline-diagram | 課程能力 |
 | OPS02 | 以 API 提供 AI 服務 | 待能力 | OPS01、CN14 | protocol-sequence | 課程能力、先修 OPS01 |
 | OPS03 | 模型閘道與供應商整合 | 待能力 | OPS02 | deployment-simulator | 課程能力、先修 OPS02 |
 | OPS04 | 容器與 Docker | 待能力 | OPS02 | pipeline-diagram | 課程能力、先修 OPS02 |

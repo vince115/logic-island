@@ -68,6 +68,34 @@ describe('classify', () => {
   });
 });
 
+describe('a card\'s source (SA-1)', () => {
+  it('follows the card\'s text in classify and order, in the scenario\'s style, and nowhere else', () => {
+    // The scenario drawn on the server: the speaker in （） after the text, in a muted span.
+    const scenario = render(<CaseScenarioView scenario={campus()} hidden={new Map()}/>);
+    const shown = scenario.getByText('（館員訪談）');
+    const style = { tag: shown.tagName, className: shown.className };
+    expect(style.className).toMatch(/muted/);
+    expect(shown.previousSibling?.textContent).toBe('訪談館員，整理借還書流程的問題');
+    scenario.unmount();
+    // classify: in the item's legend, so its group is named with the speaker too; the select's name stays the text.
+    box(ex('x-phases'), campus());
+    const item = screen.getByRole('group', { name: '訪談館員，整理借還書流程的問題（館員訪談）' });
+    const source = within(item).getByText('（館員訪談）');
+    expect({ tag: source.tagName, className: source.className }).toEqual(style);
+    expect(screen.getByRole('combobox', { name: '「訪談館員，整理借還書流程的問題」的類別' })).toBeTruthy();
+    // A card without a source has no （）.
+    expect(screen.getByRole('group', { name: '估算專案的預算與時程' })).toBeTruthy();
+    cleanup();
+    // order: after the item's text; the buttons keep their names.
+    const said = { ...campus(), cards: campus().cards!.map(c => c.id === 'g-backup' ? { ...c, source: '資訊組' } : c) };
+    box(ex('x-golive'), said);
+    const row = within(screen.getByRole('list', { name: '目前的順序' })).getAllByRole('listitem')[2];
+    expect(row.textContent).toBe('3備份舊系統資料（資訊組）上移下移');
+    expect({ tag: within(row).getByText('（資訊組）').tagName, className: within(row).getByText('（資訊組）').className }).toEqual(style);
+    expect(screen.getByRole('button', { name: '上移「備份舊系統資料」' })).toBeTruthy();
+  });
+});
+
 describe('order', () => {
   it('moves items with named buttons, keeps focus on the moved item and announces its new place', () => {
     const e = ex('x-sdlc');
@@ -156,12 +184,18 @@ describe('value questions', () => {
     fireEvent.change(payback, { target: { value: '2.5 年' } });
     fireEvent.change(screen.getByLabelText('ROI（%，一位小數）'), { target: { value: '15.4%' } });
     fireEvent.change(screen.getByLabelText('NPV（元，整數）'), { target: { value: '8,930' } });
-    fireEvent.change(screen.getByLabelText('第 2 年底的累計現金流量（元）'), { target: { value: '−20000' } });
+    fireEvent.change(screen.getByLabelText('第 2 年底的累計現金流量（元）'), { target: { value: '負兩萬' } });
     fireEvent.click(checkButton());
     expect(status()).toBe('還有 1 個地方不符合規則，第一個是「填一個數字」。');
     fireEvent.change(screen.getByLabelText('第 2 年底的累計現金流量（元）'), { target: { value: '-20,000 元' } });
     fireEvent.click(checkButton());
     expect(status()).toBe('全部通過：每一條規則都符合。');
+    // SA-1: a value copied from the page, where tables print the Unicode minus (U+2212), and the full-width minus pass too.
+    for (const typed of ['−20000', '－20,000 元']) {
+      fireEvent.change(screen.getByLabelText('第 2 年底的累計現金流量（元）'), { target: { value: typed } });
+      fireEvent.click(checkButton());
+      expect(status(), typed).toBe('全部通過：每一條規則都符合。');
+    }
   });
   it('asks a number question with a plain keyboard (a number pad has no minus sign) and a choice with named radios', () => {
     box(ex('x-total-cost'), defects());

@@ -1,6 +1,6 @@
 # SA-0：系統分析與設計島的 `model-diagram` 與 `case-analysis` 課程能力（設計）
 
-> **SA-0a 已實作**（登錄與 `case-analysis` 的 CA1–CA3，見文末 §17「SA-0a 實作紀錄」）；`model-diagram`（MD1–MD6）、CA4–CA6 與 §14.1 的四項決定仍未進行。以下 §0–§16 是原本的設計，未改寫。
+> **SA-0a 已實作**（登錄與 `case-analysis` 的 CA1–CA3，見文末 §17「SA-0a 實作紀錄」）；`model-diagram`（MD1–MD6）、CA4–CA6 與 §14.1 的四項決定仍未進行。**SA-1 已發布 SA01–SA05**（島嶼開放，見 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)；兩個引擎修正見 §17.10）。以下 §0–§16 是原本的設計，未改寫。
 >
 > 2026-12-04。**設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標或 3D 的改動。依據是 `nav/unified-sidebar`（HEAD `0849c3f`，含工作目錄的未提交修改）的檔案副本，文中的路徑都是實際讀過的檔案。目標：讓系統分析與設計島（`systems-analysis`，前綴 SA，20 堂）可以撰寫、驗證、發布，並讓管理資訊系統島（MIS）與 UX 研究島（UX）之後重用同一套能力。之後的進度與下一批由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
 
@@ -673,3 +673,10 @@ cases: {
 課程頁多出的 310 位元組（gzip）是兩件事：`case-lazy.tsx` 的延後載入樁（只有載入 `case-board` 的那幾行，在每堂課都會載入的 `next/dynamic` 共用檔案裡），以及共用比對從 devops 的檔案搬到同一個共用檔案後的模組外殼（devops 的檔案因此少了 377／144 位元組）。case 的引擎與練習（`225l3hzh_9s7b.js` 26,755／9,560 位元組，加上 1,571／608 位元組的 CSS）只在畫出練習的頁面、水合之後才下載，任何既有頁面的初始檔案都沒有 case 的規則 id 或訊息。第一次建置時 `rational.ts` 的 `ZERO = rat(0)` 是頂層的函式呼叫，打包工具因此把整個 case 引擎（約 15 KB）留在每堂課的初始檔案裡；改成直接寫出物件後就消失了（17.6）。
 
 **沒有驗證的**：沒有任何 SA 課的頁面（島嶼仍是預備狀態），所以沒有 E2E、沒有 Chromium 的版面測試，也沒有真機；這些在 SA-1 發布 SA01 時做。
+
+### 17.10 SA-1 的兩個引擎修正
+
+SA-1（2026-12-04，批次 63）發布 SA01–SA05 時，課程作者找到兩個問題，修在引擎而不是課程：
+
+- **數值答案的減號**：情境的表格把負的金額印成 Unicode 減號 `−`（U+2212），共用的 `parseAnswerNumber`（`src/lib/answers/match.ts`）卻只認 `-`，學習者從頁面複製的值會被判為「填一個數字」。現在數字開頭的 `−` 與全形 `－`（U+FF0D，NFKC 本來就轉成 `-`）都當成負號；只在開頭，夾在數字之間或連續兩個仍不是數字。devops-explorer 共用同一個解析，所以它也接受這兩個符號，其餘行為不變（`tests/case-analysis.test.ts`、`tests/devops-capability.test.ts`、`tests/case-board-dom.test.tsx`）。
+- **練習裡的說話者**：練習的卡片只顯示 `text`，沒有顯示 `source`（訪談逐字稿裡說話的人），SA04 的學習者要回到上面的情境才查得到。現在 `case-board.tsx` 在分類與排序的每張卡片的文字後面，以和情境相同的樣式（`curriculum.module.css` 的 `muted`，括號）顯示 `source`；分類項目的群組名稱因此包含說話的人，選單與按鈕的名稱不變（`tests/case-board-dom.test.tsx`）。課程檔案沒有修改。
