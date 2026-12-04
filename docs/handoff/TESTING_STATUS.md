@@ -82,6 +82,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FE-0＋FE-1（2026-12-04，`fe/0-capability`）
+
+- 引擎階段 W11（TypeScript 頁面）：`tests/webcode-typescript.test.ts` 以安裝的編譯器測正確與錯誤的程式、型別與語法錯誤、strict、interface／聯集／判別聯集與 `never`／泛型、ES2020 標準函式庫（之後的 API 回報 TS2550），並直接載入真正的 Worker 模組與函式庫模組（Vite 與 Turbopack 都以 `?raw` 讀文字）測就緒與回答協定、授權文字與匯入邊界（頁面不靜態匯入檢查函式或用戶端）；`tests/webcode-runner.test.ts` 在 Chromium 的 Worker 裡跑同一個編譯器與檢查函式，答案和 Node 相同。
+- E2E（`e2e/webcode-lessons.spec.ts`）：沒有 TypeScript 的頁面（`/`、`/curriculum`、WEB01）沒有 Worker、不下載編譯器；FE02 啟動一個同源 Worker，編譯器來自 `/_next/static/`，Worker 帶著 TypeScript 的授權與第三方聲明；診斷（含語法錯誤 TS1109）；封鎖編譯器的下載（範例顯示無法載入、練習以參考解答檢查也一項都不通過，恢復後再執行即正常）；Worker 被終止（回報已重新啟動，下一次由新的 Worker 回答）；`worker-src 'self'; script-src 'self' 'unsafe-inline'` 之下沒有違規；沒有任何第三方請求。
+- 各頁初始 JavaScript 以 Playwright 實測和 main 的 build 比較：首頁等沒有 TypeScript 的頁面多 3.7 KB（gzip 1.7 KB，W11 的執行器與診斷面板，位在 main 本來就送到每一頁的 web-code 課程元件裡），編譯器、檢查函式、函式庫宣告與 Worker 為 0。
+
+FE-0＋FE-1 的結果（隔離副本，旗標關，併入 main `7b068e4`）：TypeScript 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **175 檔、5195 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **549 passed／4 failed／301 skipped**（#36 的兩個，與負載敏感的 D.3-5b 兩個，單獨重跑通過）；洩漏掃描（`src`、`docs`、`tests`、`e2e`、`.next/static` 與 `origin/main..fe/0-capability` 的歷史）clean。
+
 ## Private Vitest Runner（2026-11-22，分支 `trials/private-test-runner`）
 
 用法與選項：`docs/exam-system/34_T3J_PRIVATE_BANK_AND_CI_ACTIVATION.md` 第 2 節。**以下是本機隔離 checkout 的結果，不是 CI：公開 CI 沒有私有題庫，也不執行這個 Runner。**
