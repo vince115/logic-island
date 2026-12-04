@@ -19,10 +19,15 @@
  *     body once, as a browser does (a second reader is a TypeError: the stream is locked).
  *   - React waits for nothing here: a stream that is still open schedules no work, so the harness's settle step (which
  *     waits for React's tasks) does not wait on it; a check after a wait sees exactly the pieces delivered by then.
+ *
+ * W14b: a route may instead answer each call with the next of its `responses` (the last one repeats), each a body (as the
+ * harness answers one: status, delay, fail) or a stream; the count of calls is kept on the route itself, which the Next
+ * part's build reads too. A request check may ask how the last matching request's stream went (`state`): this part
+ * answers it (and wraps `check` for it).
  */
 const STREAM_SOURCE = String.raw`
 (function () {
-  var plainNet = netFetch, plainPost = post, STATES = { open: 1, done: 1, error: 1, cancelled: 1 };
+  var plainNet = netFetch, plainPost = post, plainCheck = check, STATES = { open: 1, done: 1, error: 1, cancelled: 1 }, SAID = { open: '傳送中', done: '已完成', error: '中斷', cancelled: '已取消' };
   function routeOf(method, path, pathname) {
     var routes = SETUP.api || [];
     for (var i = 0; i < routes.length; i++) {
@@ -71,9 +76,13 @@ const STREAM_SOURCE = String.raw`
     var route = routeOf(method, parsed.pathname + parsed.search, parsed.pathname);
     // Everything that is not a streamed answer (an unknown address, no network, a signal already aborted, a GET with a
     // body) is the harness's, as before.
-    if (!route || !route.stream || offline || (signal && signal.aborted) || ((method === 'GET' || method === 'HEAD') && init && init.body !== undefined && init.body !== null)) return plainNet(input, init);
+    if (!route || (!route.stream && !route.responses) || offline || (signal && signal.aborted) || ((method === 'GET' || method === 'HEAD') && init && init.body !== undefined && init.body !== null)) return plainNet(input, init);
+    // W14b: the call's own answer: the route's stream, or the next of its responses (the last one repeats).
+    var given = route;
+    if (route.responses) { var calls = route.__liCalls || 0; route.__liCalls = calls + 1; given = route.responses[Math.min(calls, route.responses.length - 1)]; }
     var entry = { method: method, path: parsed.pathname + parsed.search, body: init && init.body !== undefined && init.body !== null ? String(init.body) : '', status: 0 };
-    var info = { chunks: 0, state: 'open' }, pieces = route.stream, status = route.status || 200;
+    if (!given.stream) return answered(entry, given, route, parsed.href, signal);
+    var info = { chunks: 0, state: 'open' }, pieces = given.stream, status = given.status || 200;
     Object.defineProperty(entry, 'stream', { value: info, enumerable: false });
     requests.push(entry);
     touch();
@@ -113,6 +122,38 @@ const STREAM_SOURCE = String.raw`
       }
       next();
     });
+  };
+  // W14b: a response of the list that is a body: answered as the harness answers a route (its delay on the page's clock,
+  // fail as a network error, an abort while it waits).
+  function answered(entry, given, route, href, signal) {
+    requests.push(entry);
+    touch();
+    return new Promise(function (resolve, reject) {
+      function stop() { window.clearTimeout(timer); entry.status = -2; touch(); reject(stopped(signal)); }
+      if (signal && signal.addEventListener) signal.addEventListener('abort', stop);
+      var timer = window.setTimeout(function () {
+        if (signal && signal.removeEventListener) signal.removeEventListener('abort', stop);
+        if (offline || given.fail) { entry.status = -1; touch(); reject(new TypeError('Failed to fetch')); return; }
+        var status = given.status || 200, body = given.body, k;
+        var text = typeof body === 'string' ? body : body === undefined ? '' : JSON.stringify(body), headers = { 'Content-Type': typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json' };
+        if (route.headers) for (k in route.headers) headers[k] = route.headers[k];
+        entry.status = status;
+        touch();
+        resolve(answer(status, status === 204 || status === 304 ? '' : text, headers, href));
+      }, typeof given.delay === 'number' ? given.delay : 100);
+    });
+  }
+  // W14b: a request check with a state: the last matching request's stream, as it is now.
+  check = function (s) {
+    if (!s || s.check !== 'request' || s.state === undefined) return plainCheck(s);
+    var rest = {}, k;
+    for (k in s) if (k !== 'state') rest[k] = s[k];
+    var r = plainCheck(rest);
+    if (!r.ok) return r;
+    var m = String(s.method || 'GET').toUpperCase(), hits = requests.filter(function (q) { return q.method === m && (q.path === s.path || (s.path.indexOf('?') < 0 && q.path.split('?')[0] === s.path)); });
+    var last = hits[hits.length - 1], state = last && last.stream ? last.stream.state : '';
+    if (state === s.state) return { ok: true, actual: state };
+    return { ok: false, actual: state, detail: '最後一次 ' + m + ' ' + last.path + (state ? ' 的串流' + SAID[state] + '（已送出 ' + last.stream.chunks + ' 段）。' : ' 的回應不是串流。') };
   };
   // The requests in each report say how a stream went; W14's Next part adds the side, which this keeps.
   post = function (kind, extra) {

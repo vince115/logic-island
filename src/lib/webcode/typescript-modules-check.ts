@@ -60,7 +60,7 @@ export function checkModules(ts: any, env: TsModuleEnvironment, modules: Record<
   const options = {
     strict: true, target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, jsx: ts.JsxEmit.ReactJSX,
     allowJs: true, checkJs: false, isolatedModules: true, esModuleInterop: true, moduleDetection: ts.ModuleDetectionKind.Force, allowImportingTsExtensions: true,
-    noUncheckedSideEffectImports: true, noEmit: true, skipLibCheck: true, lib: ['lib.es2020.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'], types: [],
+    noUncheckedSideEffectImports: true, noEmit: true, skipLibCheck: true, lib: ['lib.es2020.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts', 'lib.dom.asynciterable.d.ts'], types: [],
     paths: nextApp ? { '@/*': ['/src/*'] } : undefined,
   };
   const textOf = function (name: string): string | undefined {

@@ -173,8 +173,8 @@ export function resolveImport(from: string, spec: string, names: string[]): stri
 }
 
 /** The rules the model can find broken. */
-export type NextModelRule = 'hook-in-server' | 'server-only-in-client' | 'event-handler' | 'function-prop' | 'not-serializable' | 'client-call-on-server' | 'segment-config-in-client' | 'root-layout' | 'not-modelled' | 'render-error';
-export const NEXT_MODEL_RULES: readonly NextModelRule[] = ['hook-in-server', 'server-only-in-client', 'event-handler', 'function-prop', 'not-serializable', 'client-call-on-server', 'segment-config-in-client', 'root-layout', 'not-modelled', 'render-error'];
+export type NextModelRule = 'hook-in-server' | 'server-only-in-client' | 'event-handler' | 'function-prop' | 'not-serializable' | 'client-call-on-server' | 'segment-config-in-client' | 'root-layout' | 'async-client' | 'not-modelled' | 'render-error';
+export const NEXT_MODEL_RULES: readonly NextModelRule[] = ['hook-in-server', 'server-only-in-client', 'event-handler', 'function-prop', 'not-serializable', 'client-call-on-server', 'segment-config-in-client', 'root-layout', 'async-client', 'not-modelled', 'render-error'];
 /** A rule the model found broken: where (the module), and what Next.js or React say, with the model's words around it. */
 export interface NextModelError { rule: NextModelRule; file?: string; message: string }
 

@@ -1,5 +1,7 @@
 import dom from '../../../node_modules/typescript/lib/lib.dom.d.ts?raw';
 import domIterable from '../../../node_modules/typescript/lib/lib.dom.iterable.d.ts?raw';
+// W14b: for await over a ReadableStream (response.body) on a module page.
+import domAsyncIterable from '../../../node_modules/typescript/lib/lib.dom.asynciterable.d.ts?raw';
 import react from '../../../node_modules/@types/react/index.d.ts?raw';
 import reactGlobal from '../../../node_modules/@types/react/global.d.ts?raw';
 import reactJsxRuntime from '../../../node_modules/@types/react/jsx-runtime.d.ts?raw';
@@ -26,8 +28,8 @@ import csstypeLicense from '../../../node_modules/.pnpm/node_modules/csstype/LIC
 const text = (m: unknown): string => typeof m === 'string' ? m : String((m as { default?: unknown } | null)?.default ?? '');
 const pkg = (name: string, exports: Record<string, string>) => JSON.stringify({ name, types: 'index.d.ts', exports: Object.fromEntries(Object.entries(exports).map(([path, file]) => [path, { types: file }])) });
 
-/** lib.dom.d.ts and lib.dom.iterable.d.ts, by name. */
-export const TS_DOM_LIBS: Record<string, string> = { 'lib.dom.d.ts': text(dom), 'lib.dom.iterable.d.ts': text(domIterable) };
+/** lib.dom.d.ts, lib.dom.iterable.d.ts and (W14b) lib.dom.asynciterable.d.ts, by name. */
+export const TS_DOM_LIBS: Record<string, string> = { 'lib.dom.d.ts': text(dom), 'lib.dom.iterable.d.ts': text(domIterable), 'lib.dom.asynciterable.d.ts': text(domAsyncIterable) };
 /** React's declarations and csstype (which they import), by their path in the checker's node_modules. */
 export const TS_PACKAGES: Record<string, string> = {
   '/node_modules/@types/react/package.json': pkg('@types/react', { '.': './index.d.ts', './jsx-runtime': './jsx-runtime.d.ts' }),

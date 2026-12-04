@@ -59,7 +59,15 @@ export interface WebRoute {
    * first piece; `response.body.getReader()` reads each piece as a Uint8Array (UTF-8) at its time on the page's clock.
    */
   stream?: WebStreamPiece[];
+  /**
+   * W14b: the route answers each call with the next of these (the first call the first, the n-th the n-th, the last one
+   * repeats), each a body or a stream of its own: how a lesson shows a first attempt that breaks and a retry that works
+   * at the same address. The route itself then gives no status, body, stream, delay or fail (headers apply to every one).
+   */
+  responses?: WebResponse[];
 }
+/** W14b: one answer of a route that answers each call differently (`responses`). */
+export interface WebResponse { status?: number; body?: unknown; stream?: WebStreamPiece[]; delay?: number; fail?: boolean }
 /**
  * W14: one piece of a streamed answer, `delay` ms (100 by default) after the piece before it (the first: after the
  * request): text (sent as its UTF-8 bytes), raw bytes (0–255: how a lesson splits a character's bytes across two
@@ -145,7 +153,9 @@ export type WebCheck = { label: string } & (
   /** Form submissions so far: how many, and/or the data of the last one. Without either: at least one. */
   | { check: 'submitted'; count?: number; data?: Record<string, string> }
   /** Requests the page made with fetch (W3): at least one to this method (GET by default) and path, or exactly `count`; `body` is the JSON the last one sent. */
-  | { check: 'request'; path: string; method?: WebRoute['method']; count?: number; body?: unknown }
+  | { check: 'request'; path: string; method?: WebRoute['method']; count?: number; body?: unknown;
+    /** W14b: the last such request was answered with a stream that is still open, done, broke off, or was cancelled. */
+    state?: 'open' | 'done' | 'error' | 'cancelled' }
   /** W10: the page's pretend service worker: none, installing, waiting (a new version beside the active one) or active; and whether one controls the page. */
   | { check: 'worker'; state: 'none' | 'installing' | 'waiting' | 'active'; controlling?: boolean }
   /** W10: a response for this path is in the Cache API (in the named cache, or in any), or in none. */
@@ -637,6 +647,7 @@ function stepProblems(steps: WebStep[], where: string): string[] {
       if (s.check === 'attr' && !s.name.trim()) problems.push(`${at} needs an attribute name`);
       if (s.check === 'role' && !s.role?.trim()) problems.push(`${at} needs a role`);
       if (s.check === 'request' && !s.path?.startsWith('/')) problems.push(`${at} needs a path starting with /`);
+      if (s.check === 'request' && s.state !== undefined && !['open', 'done', 'error', 'cancelled'].includes(s.state)) problems.push(`${at} asks for a stream's state: open, done, error or cancelled`);
       if (s.check === 'storage' && !s.key?.trim()) problems.push(`${at} needs a key`);
       if (s.check === 'cookie' && !s.name?.trim()) problems.push(`${at} needs a cookie name`);
     } else {
@@ -733,25 +744,53 @@ function setupProblems(setup: WebSetup | undefined, where: string): string[] {
   if (setup?.worker !== undefined && setup.worker !== true && typeof setup.worker?.previous !== 'string') problems.push(`${where}: an earlier worker is true (this page's sw.js) or its previous text`);
   if (setup?.worker && typeof setup.worker === 'object' && setup.worker.previous.length > WEB_LIMITS.file) problems.push(`${where}: the previous sw.js is longer than ${WEB_LIMITS.file} characters`);
   // W14: a streamed answer: pieces of text or bytes with their delays, a dropped connection only last; no body beside it.
+  // W14b: a route answering each call differently, and each of its answers likewise.
   for (const r of setup?.api ?? []) {
+    if (r.responses !== undefined) {
+      const at = `${where}: route ${r.path}`;
+      if (!Array.isArray(r.responses) || !r.responses.length || r.responses.length > 20) { problems.push(`${at} answers with 1–20 responses`); continue; }
+      if (r.status !== undefined || r.body !== undefined || r.stream !== undefined || r.delay !== undefined || r.fail !== undefined) problems.push(`${at} answers with responses: it gives no status, body, stream, delay or fail of its own (each response does)`);
+      r.responses.forEach((x, i) => {
+        const one = `${at}: response ${i + 1}`;
+        if (!x || typeof x !== 'object' || Array.isArray(x)) { problems.push(`${one} is an object`); return; }
+        const unknown = Object.keys(x).filter(k => !['status', 'body', 'stream', 'delay', 'fail'].includes(k));
+        if (unknown.length) problems.push(`${one} has ${unknown.join(', ')} (a response gives status, body, stream, delay or fail)`);
+        if (x.status !== undefined && !(Number.isInteger(x.status) && x.status >= 200 && x.status <= 599)) problems.push(`${one} has a status outside 200–599`);
+        if (x.delay !== undefined && !(Number.isFinite(x.delay) && x.delay >= 0 && x.delay <= WEB_LIMITS.waitStep)) problems.push(`${one} has a delay outside 0–${WEB_LIMITS.waitStep} ms`);
+        if (x.fail !== undefined && typeof x.fail !== 'boolean') problems.push(`${one}: fail is true or false`);
+        if (x.stream !== undefined) {
+          if (x.body !== undefined || x.delay !== undefined || x.fail !== undefined) problems.push(`${one} streams: it has no body, delay or fail (each piece has its own delay; a dropped connection is a piece { error: true })`);
+          problems.push(...pieceProblems(x.stream, one));
+        }
+      });
+      continue;
+    }
     if (r.stream === undefined) continue;
-    const at = `${where}: route ${r.path}`, pieces = r.stream;
-    if (!Array.isArray(pieces) || !pieces.length || pieces.length > 50) { problems.push(`${at} streams 1–50 pieces`); continue; }
+    const at = `${where}: route ${r.path}`;
     if (r.body !== undefined || r.delay !== undefined || r.fail !== undefined) problems.push(`${at} streams: it has no body, delay or fail (each piece has its own delay; a dropped connection is a piece { error: true })`);
-    pieces.forEach((piece, i) => {
-      const kinds = ['text', 'bytes', 'error'].filter(k => k in piece);
-      if (kinds.length !== 1) problems.push(`${at}: piece ${i + 1} is text, bytes or error`);
-      if ('text' in piece && typeof piece.text !== 'string') problems.push(`${at}: piece ${i + 1}'s text is a string`);
-      if ('bytes' in piece && !(Array.isArray(piece.bytes) && piece.bytes.length > 0 && piece.bytes.length <= 4096 && piece.bytes.every(b => Number.isInteger(b) && b >= 0 && b <= 255))) problems.push(`${at}: piece ${i + 1}'s bytes are 1–4096 integers of 0–255`);
-      if ('error' in piece && (piece.error !== true || i !== pieces.length - 1)) problems.push(`${at}: a dropped connection ({ error: true }) is the last piece`);
-      if (piece.delay !== undefined && !(Number.isFinite(piece.delay) && piece.delay >= 0 && piece.delay <= WEB_LIMITS.waitStep)) problems.push(`${at}: piece ${i + 1} has a delay outside 0–${WEB_LIMITS.waitStep} ms`);
-    });
+    problems.push(...pieceProblems(r.stream, at));
   }
   if (setup?.url !== undefined && !(typeof setup.url === 'string' && setup.url.startsWith('/'))) problems.push(`${where}: the address a Next app page opens at starts with /`);
   return problems;
 }
-/** W14: the page's server streams some answers. */
-const streams = (setup: WebSetup | undefined) => !!setup?.api?.some(r => r.stream !== undefined);
+/** W14: the pieces of a streamed answer: text, bytes or a dropped connection (only last), each with a bounded delay. */
+function pieceProblems(pieces: WebStreamPiece[], at: string): string[] {
+  const problems: string[] = [];
+  if (!Array.isArray(pieces) || !pieces.length || pieces.length > 50) return [`${at} streams 1–50 pieces`];
+  pieces.forEach((piece, i) => {
+    const kinds = ['text', 'bytes', 'error'].filter(k => k in piece);
+    if (kinds.length !== 1) problems.push(`${at}: piece ${i + 1} is text, bytes or error`);
+    if ('text' in piece && typeof piece.text !== 'string') problems.push(`${at}: piece ${i + 1}'s text is a string`);
+    if ('bytes' in piece && !(Array.isArray(piece.bytes) && piece.bytes.length > 0 && piece.bytes.length <= 4096 && piece.bytes.every(b => Number.isInteger(b) && b >= 0 && b <= 255))) problems.push(`${at}: piece ${i + 1}'s bytes are 1–4096 integers of 0–255`);
+    if ('error' in piece && (piece.error !== true || i !== pieces.length - 1)) problems.push(`${at}: a dropped connection ({ error: true }) is the last piece`);
+    if (piece.delay !== undefined && !(Number.isFinite(piece.delay) && piece.delay >= 0 && piece.delay <= WEB_LIMITS.waitStep)) problems.push(`${at}: piece ${i + 1} has a delay outside 0–${WEB_LIMITS.waitStep} ms`);
+  });
+  return problems;
+}
+/** W14: the page's server streams some answers. W14b: or answers a route's calls differently (both need the stream part). */
+const streams = (setup: WebSetup | undefined) => !!setup?.api?.some(r => r.stream !== undefined || r.responses !== undefined);
+/** W14b: some answer of the page's server is a stream (a request check may then ask how it went). */
+const streamed = (setup: WebSetup | undefined) => !!setup?.api?.some(r => r.stream !== undefined || (Array.isArray(r.responses) && r.responses.some(x => x?.stream !== undefined)));
 /** W14: steps that only a Next app page can answer. */
 const asksNext = (steps: WebStep[]) => Array.isArray(steps) && steps.some(s => isWebCheck(s) ? ['route', 'client', 'model-error'].includes(s.check) : s.do === 'navigate');
 /** W14: what a page must be for its steps and setup: a Next app page for the Next checks, a module page for streams, and the modules a check names. */
@@ -759,7 +798,9 @@ function w14Problems(steps: WebStep[], files: WebFiles, setups: (WebSetup | unde
   const problems: string[] = [], next = isNextApp(files.modules);
   if (asksNext(steps) && !next) problems.push(`${where} asks the Next.js model about a page that is not a Next app page (it has no app/ modules)`);
   if (setups.some(s => s?.url !== undefined) && !next) problems.push(`${where} opens an address (setup.url) on a page that is not a Next app page`);
-  if (setups.some(streams) && files.modules === undefined) problems.push(`${where} streams an answer on a page without modules (streamed answers are read by module pages, React's or a Next app's)`);
+  if (setups.some(streams) && files.modules === undefined) problems.push(`${where} streams an answer, or answers a route's calls differently, on a page without modules (only module pages have them: React's or a Next app's)`);
+  // W14b: a request check asks how a stream went only where the server streams.
+  if (Array.isArray(steps) && steps.some(s => isWebCheck(s) && s.check === 'request' && s.state !== undefined) && !setups.some(streamed)) problems.push(`${where} asks how a request's stream went on a page whose server streams nothing`);
   if (next && Array.isArray(steps)) steps.forEach((s, i) => {
     const named = isWebCheck(s) && s.check === 'client' ? s.module : isWebCheck(s) && s.check === 'model-error' ? s.file : undefined;
     if (named !== undefined && files.modules?.[named] === undefined) problems.push(`${where}: step ${i + 1} names ${named}, which is not a module of the app`);

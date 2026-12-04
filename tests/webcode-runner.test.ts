@@ -2246,6 +2246,87 @@ describe('streamed answers from the pretend server (FE-4: W14)', () => {
     expect(dropped.results[2].ok).toBe(true);
     expect(dropped.requests).toEqual([{ method: 'GET', path: '/api/answer?attempt=1', body: '', status: -1, stream: { chunks: 0, state: 'error' } }]);
   }, 60_000);
+  // W14b: the same retry page as above, at one address whose answers change per call.
+  const retry = [
+    "import { useState } from 'react';",
+    '',
+    'export default function App() {',
+    "  const [text, setText] = useState('');",
+    "  const [error, setError] = useState('');",
+    '  async function ask() {',
+    "    setText(''); setError('');",
+    '    try {',
+    "      const response = await fetch('/api/answer');",
+    "      if (!response.ok) throw new Error('HTTP ' + response.status);",
+    '      const decoder = new TextDecoder();',
+    '      for await (const chunk of response.body ?? []) setText(t => t + decoder.decode(chunk, { stream: true }));',
+    "      if (!response.body) setText(await response.text());",
+    '    } catch (e) {',
+    "      setError((e as Error).name + ': ' + (e as Error).message);",
+    '    }',
+    '  }',
+    '  return <>',
+    '    <button id="ask" onClick={ask}>問</button>',
+    '    <p id="text">{text}</p>',
+    '    <p id="error">{error}</p>',
+    '  </>;',
+    '}'].join('\n');
+  inBrowser('a route\'s responses answer each call in turn (W14b): a stream that breaks off, then a whole one at the same address; the last one repeats; bodies, statuses, delays and failures too', async () => {
+    const setup: WebSetup = { api: [{ path: '/api/answer', responses: [
+      { stream: [{ text: '答案是' }, { error: true }] },
+      { stream: [{ text: '答案是' }, { text: '四十二。', delay: 50 }] },
+    ] }] };
+    const steps: WebStep[] = [
+      { do: 'click', selector: '#ask' }, { do: 'wait', ms: 200 },
+      { check: 'text', selector: '#error', text: 'TypeError: network error', label: 'the first call breaks off' },
+      { check: 'request', path: '/api/answer', count: 1, state: 'error', label: 'and its stream is the one that failed' },
+      { do: 'click', selector: '#ask' }, { do: 'wait', ms: 100 },
+      { check: 'text', selector: '#text', text: '答案是', label: 'the second call: the first piece' },
+      { check: 'request', path: '/api/answer', state: 'open', label: 'its stream is still open' },
+      { do: 'wait', ms: 50 },
+      { check: 'text', selector: '#text', text: '答案是四十二。', label: 'the second call gets the whole answer' },
+      { check: 'request', path: '/api/answer', count: 2, state: 'done', label: 'the last request\'s stream is done' },
+      { do: 'click', selector: '#ask' }, { do: 'wait', ms: 200 },
+      { check: 'text', selector: '#text', text: '答案是四十二。', label: 'a third call gets the last answer again' },
+      { check: 'request', path: '/api/answer', count: 3, state: 'done', label: 'three requests' },
+      { check: 'types', clean: true, label: 'for await over response.body type-checks (the DOM\'s async iterables)' },
+    ];
+    await thrice(page(retry), steps, setup, r => expect(r.requests.map(q => [q.status, q.stream])).toEqual([[200, { chunks: 1, state: 'error' }], [200, { chunks: 2, state: 'done' }], [200, { chunks: 2, state: 'done' }]]));
+    // Bodies: a server error, a network failure, then a slow answer; each with its own status and delay.
+    const bodies: WebSetup = { api: [{ path: '/api/answer', headers: { 'X-Try': 'yes' }, responses: [{ status: 503, body: 'busy' }, { fail: true }, { body: '好了', delay: 300 }] }] };
+    const steps2: WebStep[] = [
+      { do: 'click', selector: '#ask' }, { do: 'wait', ms: 100 },
+      { check: 'text', selector: '#error', text: 'Error: HTTP 503', label: 'the first: 503' },
+      { do: 'click', selector: '#ask' }, { do: 'wait', ms: 100 },
+      { check: 'text', selector: '#error', text: 'TypeError: Failed to fetch', label: 'the second: a network error' },
+      { do: 'click', selector: '#ask' }, { do: 'wait', ms: 299 },
+      { check: 'text', selector: '#text', text: '', label: 'the third is slow' },
+      { do: 'wait', ms: 1 },
+      { check: 'text', selector: '#text', text: '好了', label: 'and comes at 300 ms' },
+      { check: 'request', path: '/api/answer', count: 3, label: 'three requests' },
+    ];
+    await thrice(page(retry), steps2, bodies, r => expect(r.requests.map(q => q.status)).toEqual([503, -1, 200]));
+  }, 60_000);
+  inBrowser('the request check asks how a stream went (W14b): done, error, cancelled or open, for the last matching request; a request that did not stream fails with that said', async () => {
+    const setup: WebSetup = { api: [{ path: '/api/story', stream: [{ text: '從前' }, { text: '有一座島，' }, { text: '島上住著' }, { text: '一隻貓。' }] }, { path: '/api/plain', body: 'x' }] };
+    const steps: WebStep[] = [
+      { do: 'click', selector: '#ask' }, { do: 'wait', ms: 200 },
+      { check: 'request', path: '/api/story', state: 'open', label: 'open' },
+      { do: 'click', selector: '#stop' },
+      { check: 'request', path: '/api/story', state: 'cancelled', label: 'really cancelled' },
+      { check: 'request', path: '/api/story', state: 'done', label: 'not done' },
+      { check: 'request', path: '/api/story', count: 2, state: 'cancelled', label: 'a wrong count fails first' },
+    ];
+    const r = await run(page(stoppable), steps, setup);
+    expect(shown(steps, r)).toEqual([
+      ['open', true, ''], ['really cancelled', true, ''],
+      ['not done', false, '最後一次 GET /api/story 的串流已取消（已送出 2 段）。'],
+      ['a wrong count fails first', false, '頁面目前送出的請求：GET /api/story。'],
+    ]);
+    const plain = await run(page("import { useEffect } from 'react';\nexport default function App() {\n  useEffect(() => { fetch('/api/plain'); }, []);\n  return <p>x</p>;\n}"),
+      [{ do: 'wait', ms: 200 }, { check: 'request', path: '/api/plain', state: 'done', label: 'x' }], setup);
+    expect(judge([{ do: 'wait', ms: 200 }, { check: 'request', path: '/api/plain', state: 'done', label: 'x' }], plain.results)[0].message).toBe('最後一次 GET /api/plain 的回應不是串流。');
+  }, 60_000);
   inBrowser('a page whose server does not stream is the same document as before; a streamed route is the only thing that brings the stream part', async () => {
     const plain = page(chat), steps: WebStep[] = [{ check: 'count', selector: 'button', count: 1, label: 'b' }];
     const r = await run(plain, steps, { api: [{ method: 'POST', path: '/api/chat', body: 'x' }] });
@@ -2756,6 +2837,77 @@ describe('a Next.js App Router model (FE-4: W14)', () => {
     expect((await checkWebExercise(exercise, exercise.starter, browser!.run)).results.filter(x => !x.ok).map(x => x.label)).toEqual(['頁面留在伺服器']);
     // The mistake does not build (useState in a Server Component): nothing renders, and the button is not even used.
     expect((await checkWebExercise(exercise, exercise.mistakes[0].files, browser!.run)).results.filter(x => !x.ok).map(x => x.label)).toEqual(['首頁', '按鈕會動', '只有按鈕送到瀏覽器', '模型沒有回報錯誤']);
+  }, 90_000);
+
+  inBrowser('an async Client Component is React\'s error (W14b): the model\'s rule async-client, with React\'s words, whether it crosses from a Server Component or a client module renders it', async () => {
+    const asyncClient = "'use client';\nexport default async function Price() {\n  const res = await fetch('https://library.example/api/books');\n  return <p id=\"price\">{(await res.json()).length}</p>;\n}";
+    const message = (name: string) => `${name} is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding \`'use client'\` to a module that was originally written for the server.`;
+    const crossing = { 'app/layout.tsx': root(), ...books, 'components/Price.tsx': asyncClient, 'app/page.tsx': "import Price from '@/components/Price';\nexport default function Home() {\n  return <main><h1>書</h1><Price /></main>;\n}" };
+    const steps: WebStep[] = [{ check: 'model-error', rule: 'async-client', file: 'components/Price.tsx', label: 'async-client' }, { check: 'count', selector: 'main', count: 0, label: 'the route does not render' }, { check: 'route', path: '/', status: 500, label: '500' }];
+    for (let i = 0; i < 3; i++) {
+      const r = await run(crossing, steps, api);
+      allPass(steps, r);
+      expect(r.next!.errors).toEqual([{ rule: 'async-client', file: 'components/Price.tsx', message: message('Price') }]);
+      expect(r.console.map(l => l.text)).toEqual([`Uncaught Error: ${message('Price')}（components/Price.tsx）`]);
+    }
+    // Made by a client module's JSX: the error is the model's, the async part renders nothing, the rest renders.
+    const inClient = { 'app/layout.tsx': root(), ...books,
+      'components/Shelf.tsx': "'use client';\nimport { useState } from 'react';\n\nasync function Count() {\n  return <b>3</b>;\n}\n\nexport default function Shelf() {\n  const [n, setN] = useState(0);\n  return <section><button onClick={() => setN(n + 1)}>{n}</button><Count /></section>;\n}",
+      'app/page.tsx': "import Shelf from '@/components/Shelf';\nexport default function Home() {\n  return <main><h1>書</h1><Shelf /></main>;\n}" };
+    const steps2: WebStep[] = [{ check: 'model-error', rule: 'async-client', file: 'components/Shelf.tsx', label: 'async-client in the client module' }, { check: 'count', selector: 'b', count: 0, label: 'the async component renders nothing' },
+      { do: 'click', selector: 'button' }, { check: 'text', selector: 'button', text: '1', label: 'the rest works' }, { check: 'types', clean: true, label: 'the compiler cannot know (no type error)' }];
+    for (let i = 0; i < 3; i++) {
+      const r = await run(inClient, steps2, api);
+      allPass(steps2, r);
+      expect(r.next!.errors).toEqual([{ rule: 'async-client', file: 'components/Shelf.tsx', message: message('Count') }]);
+    }
+  }, 90_000);
+
+  inBrowser('a plain <a> to a path of the app is a full page load (W14b): every layout starts over, the scroll goes to the top, the address bar follows; Link keeps the layouts; other links stay recorded only', async () => {
+    const modules = {
+      'app/layout.tsx': root('<input id="note" aria-label="筆記" /><Search /><a href="/about" id="plain-about">關於（a）</a><a href="/books" id="blank" target="_blank">新分頁</a><a href="https://example.org/x" id="away">外站</a><Guarded />')
+        .replace("import type { Metadata } from 'next';", "import type { Metadata } from 'next';\nimport Search from '@/components/Search';\nimport Guarded from '@/components/Guarded';"),
+      'app/page.tsx': 'export default function Home() {\n  return <><h1 id="top">首頁</h1><div style={{ height: 2000 }} /><a href="/books" id="bottom">書目（a）</a></>;\n}',
+      'app/about/page.tsx': 'export default function About() {\n  return <h1>關於我們</h1>;\n}',
+      'app/books/page.tsx': 'export default function Books() {\n  return <h1 id="top">全部的書</h1>;\n}',
+      'components/Search.tsx': "'use client';\nimport { useState } from 'react';\n\nexport default function Search() {\n  const [q, setQ] = useState('');\n  return <input id=\"search\" aria-label=\"搜尋\" value={q} onChange={e => setQ(e.target.value)} />;\n}",
+      'components/Guarded.tsx': "'use client';\nexport default function Guarded() {\n  return <a href=\"/books\" id=\"guarded\" onClick={e => e.preventDefault()}>不前往</a>;\n}",
+    };
+    const steps: WebStep[] = [
+      { do: 'input', selector: '#note', value: '要買' }, { do: 'input', selector: '#search', value: '王子' },
+      { do: 'click', selector: '#about' },
+      { check: 'text', selector: 'h1', text: '關於我們', label: 'Link: /about' },
+      { check: 'value', selector: '#note', value: '要買', label: 'Link keeps the root layout\'s input' },
+      { check: 'value', selector: '#search', value: '王子', label: 'and its client component\'s state' },
+      { do: 'click', selector: '#plain-about' },
+      { check: 'value', selector: '#note', value: '', label: '<a>: the same URL loaded again, the input is empty' },
+      { check: 'value', selector: '#search', value: '', label: 'and the client component starts over' },
+      { do: 'click', selector: '#home' },
+      { do: 'scroll', selector: ':page', top: 1500 },
+      { check: 'box', selector: '#top', measure: 'top', value: -1000, op: 'max', from: ':viewport', label: 'scrolled down (the heading is far above the viewport)' },
+      { do: 'click', selector: '#bottom' },
+      { check: 'text', selector: 'h1', text: '全部的書', label: '<a> to /books: a full page load of it' },
+      { check: 'box', selector: '#top', measure: 'top', value: 0, op: 'min', from: ':viewport', label: 'at the top of the page again (the heading is in the viewport)' },
+      { check: 'navigated', href: '/books', label: 'the link is recorded as before' },
+      { do: 'input', selector: '#note', value: '再一次' },
+      { do: 'click', selector: '#blank' }, { do: 'click', selector: '#away' }, { do: 'click', selector: '#guarded' },
+      { check: 'value', selector: '#note', value: '再一次', label: 'target, another site, and a link the page prevents: recorded only' },
+      { check: 'navigated', href: '/books', label: 'the last one recorded' },
+      { check: 'route', path: '/books', status: 200, label: '200' },
+    ];
+    await thrice(modules, steps, undefined, r => {
+      expect(r.next!.visits.map(v => v.url)).toEqual(['/', '/about', '/about', '/', '/books']);
+      expect(r.next!.url).toBe('/books');
+      expect(r.navigations.map(n => n.href)).toEqual(['/about', '/about', '/', '/books', '/books', 'https://example.org/x', '/books']);
+    });
+  }, 90_000);
+
+  inBrowser('a route with responses answers the build\'s call too (W14b): a static page has the first answer, a request at run time the next', async () => {
+    const modules = { 'app/layout.tsx': root(), 'app/page.tsx': "export default async function Home() {\n  const res = await fetch('https://library.example/api/news');\n  return <h1>{await res.text()}</h1>;\n}",
+      'app/live/page.tsx': "export const dynamic = 'force-dynamic';\nexport default async function Live() {\n  const res = await fetch('https://library.example/api/news');\n  return <h1>{await res.text()}</h1>;\n}" };
+    const steps: WebStep[] = [{ check: 'text', selector: 'h1', text: '建置時', label: 'built with the first answer' }, { do: 'navigate', path: '/live' }, { do: 'wait', ms: 100 }, { check: 'text', selector: 'h1', text: '請求時', label: 'the request got the second' },
+      { do: 'navigate', path: '/' }, { check: 'text', selector: 'h1', text: '建置時', label: 'the static page is as it was built' }];
+    await thrice(modules, steps, { api: [{ path: '/api/news', responses: [{ body: '建置時' }, { body: '請求時' }] }] }, r => expect(r.requests.map(q => [q.path, q.side])).toEqual([['/api/news', 'server']]));
   }, 90_000);
 
   inBrowser('in a live preview (real timers): the page streams in real time, the report goes with each update, and the address bar\'s reload starts the app over at another URL', async () => {

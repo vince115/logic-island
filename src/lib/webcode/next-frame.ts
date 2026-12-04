@@ -43,6 +43,11 @@ import { CLIENT_ONLY_NAVIGATION, CLIENT_ONLY_REACT, type NextPlan } from './next
  *     generateStaticParams is rendered at request time. A prerendered path is shown from the build at once.
  *   - The server's fetch: at request time a request of the pretend server (listed as the server's), memoized during one
  *     render (GET, same URL and options, no signal: one request, each caller a clone); a relative URL fails as in Node.
+ *   - W14b: an async function rendered as a Client Component (crossing from a Server Component, or made by a client
+ *     module's JSX) is React's error ("… is an async Client Component. …"), the model's rule async-client; it renders
+ *     nothing. A click on a plain <a href> to a path of the app (no target, no modifier key, not prevented by the page) is
+ *     what a browser does with it: a full page load of that URL (everything mounted anew, the scroll at the top); Link
+ *     keeps navigating on the client. A build-time fetch of a route with responses takes the next one, as a call.
  *   - The report (build, errors, responses, address, what is shipped) goes with every message the harness posts (`next`);
  *     a route, client or model-error check's raw result carries a copy as it is at that step.
  */
@@ -67,6 +72,9 @@ const NEXT_SOURCE = String.raw`
   }
   var HOOK = function (name) { return "You're importing a module that depends on " + String.fromCharCode(96) + name + String.fromCharCode(96) + ' into a React Server Component module. This API is only available in Client Components. To fix, mark the file (or its parent) with the ' + String.fromCharCode(96) + '"use client"' + String.fromCharCode(96) + ' directive.'; };
   var EVENT = 'Event handlers cannot be passed to Client Component props.';
+  // W14b: React's words (react-dom's client) for an async function rendered as a Client Component.
+  var ASYNC = function (fn) { var q = String.fromCharCode(96); return (fn.displayName || fn.name || 'An unknown Component') + " is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding " + q + "'use client'" + q + ' to a module that was originally written for the server.'; };
+  function isAsync(fn) { return typeof fn === 'function' && Object.prototype.toString.call(fn) === '[object AsyncFunction]'; }
   var FUNCTION = 'Functions cannot be passed directly to Client Components unless you explicitly expose it by marking it with "use server". Or maybe you meant to call this function rather than return it.';
   var PLAIN = 'Only plain objects, and a few built-ins, can be passed to Client Components from Server Components. Classes or null prototypes are not supported.';
   var HEADERS = 'You\'re importing a module that depends on "next/headers" into a React Client Component module. This API is only available in Server Components but one of its parents is marked with "use client", so this module is also a Client Component.';
@@ -92,6 +100,8 @@ const NEXT_SOURCE = String.raw`
     var rest = {}, k;
     for (k in props) if (k !== 'replace' && k !== 'scroll' && k !== 'prefetch' && k !== 'children') rest[k] = props[k];
     rest.onClick = function (e) {
+      // W14b: the click is Link's: the plain-anchor rule (a full page load) is not for it.
+      if (e.nativeEvent) e.nativeEvent.liLink = true;
       if (typeof props.onClick === 'function') props.onClick(e);
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (props.target && props.target !== '_self')) return;
       var href = String(props.href);
@@ -157,7 +167,28 @@ const NEXT_SOURCE = String.raw`
     return c;
   }
   var serverLog = null;
+  // W14b: what a client module's JSX (or createElement) makes, checked: an async function as a component is React's error.
+  var clientMade = {};
+  function guardFor(from) {
+    return function (make) {
+      return function (type) {
+        if (isAsync(type)) { noted(modelError('async-client', (fileOfFn && fileOfFn.get(type)) || from, ASYNC(type)), from); return null; }
+        return make.apply(this, arguments);
+      };
+    };
+  }
+  function clientPackage(name, from) {
+    var key = name + ' ' + from;
+    if (clientMade[key]) return clientMade[key];
+    var real = load(name), guard = guardFor(from), out = {}, k;
+    for (k in real) out[k] = real[k];
+    if (name === 'react') out.createElement = guard(real.createElement);
+    else { out.jsx = guard(real.jsx); out.jsxs = guard(real.jsxs); }
+    clientMade[key] = out;
+    return out;
+  }
   function packageOf(side, name, from) {
+    if (side === 'client' && (name === 'react' || name === 'react/jsx-runtime')) return clientPackage(name, from);
     if (name === 'react') return side === 'server' ? reactForServer() : React;
     if (name === 'next/link') return { __esModule: true, default: Link };
     if (name === 'next/navigation') {
@@ -191,7 +222,7 @@ const NEXT_SOURCE = String.raw`
     try {
       factories[name].call(undefined, requireFor(side, name), module, module.exports, PROCESS, side === 'server' ? serverFetch : function (a, b) { return window.fetch(a, b); }, side === 'server' ? serverLog : console);
     } catch (x) { delete cache[name]; throw x; }
-    if (side === 'server' && fileOfFn) for (var k in module.exports) { try { if (typeof module.exports[k] === 'function') fileOfFn.set(module.exports[k], name); } catch (x) { void x; } }
+    if (fileOfFn) for (var k in module.exports) { try { if (typeof module.exports[k] === 'function') fileOfFn.set(module.exports[k], name); } catch (x) { void x; } }
     return module.exports;
   }
   // What a Server Component module gets for a 'use client' module: references to its exports. Rendering one renders the
@@ -259,6 +290,8 @@ const NEXT_SOURCE = String.raw`
       if ((options.cache === 'no-store' || nx.revalidate === 0) && !ctx.forceStatic) { if (!ctx.dynamic) ctx.dynamic = 'fetch(' + JSON.stringify(url) + ', ' + (options.cache === 'no-store' ? "{ cache: 'no-store' }" : '{ next: { revalidate: 0 } }') + ')'; return Promise.reject(BAIL); }
       var parsed = new URL(url), route = routeOf(method, parsed.pathname + parsed.search, parsed.pathname);
       if (ctx.route) ctx.route.fetched.push(method + ' ' + parsed.pathname + parsed.search);
+      // W14b: a route with responses answers the build's call with the next one, as any call.
+      if (route && route.responses) { var calls = route.__liCalls || 0; route.__liCalls = calls + 1; var one = route.responses[Math.min(calls, route.responses.length - 1)]; route = { status: one.status, body: one.body, stream: one.stream, fail: one.fail, headers: route.headers }; }
       if (route && route.fail) return Promise.reject(new TypeError('fetch failed'));
       var body = route ? (route.stream ? route.stream.map(function (p) { return p.text !== undefined ? p.text : p.bytes ? new TextDecoder().decode(new Uint8Array(p.bytes)) : ''; }).join('') : route.body) : { error: 'Not Found' };
       var status = route ? route.status || 200 : 404, text = typeof body === 'string' ? body : body === undefined ? '' : JSON.stringify(body), heads = { 'Content-Type': typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json' };
@@ -316,7 +349,8 @@ const NEXT_SOURCE = String.raw`
     return Promise.all(keys.map(function (k) { return crossing(v[k], k, scope, file); })).then(function (vals) { var o = {}; keys.forEach(function (k, i) { o[k] = vals[i][0]; }); return [o]; });
   }
   function clientElement(node, scope) {
-    var props = node.props, keys = Object.keys(props), file = currentFile || scope.file;
+    var props = node.props, keys = Object.keys(props), file = currentFile || scope.file, impl = node.type.liClient;
+    if (isAsync(impl)) return Promise.reject(modelError('async-client', (fileOfFn && fileOfFn.get(impl)) || file, ASYNC(impl)));
     return Promise.all(keys.map(function (k) { return crossing(props[k], k, scope, file); })).then(function (vals) {
       var copy = {};
       keys.forEach(function (k, i) { copy[k] = vals[i][0]; });
@@ -711,6 +745,8 @@ const NEXT_SOURCE = String.raw`
     if (how === 'push' || how === 'load') { history = history.slice(0, at + 1); history.push(url); at = history.length - 1; }
     else if (how === 'replace') history[at] = url;
     publish(change);
+    // W14b: a full page load starts at the top of the page, as a browser's does.
+    if (how === 'load') window.scrollTo(0, 0);
     var title = titleOf(match && match.route);
     if (title !== null) document.title = title;
     report.url = url;
@@ -781,6 +817,24 @@ const NEXT_SOURCE = String.raw`
     });
     plainPost(kind, message);
   };
+  // W14b: a plain <a href> to a path of the app is a full page load of that URL, as in a browser. The harness takes every
+  // link's default action away (it records the link); whether the page itself prevented it is told by counting the calls
+  // of preventDefault after the harness's own (a listener on window runs before the harness's on document). Links with a
+  // target, a download attribute or a modifier key, links to another site and #fragments stay recorded only.
+  window.addEventListener('click', function (e) {
+    var calls = 0, plain = e.preventDefault;
+    e.preventDefault = function () { calls++; return plain.call(e); };
+    e.liPreventions = function () { return calls; };
+  }, true);
+  document.addEventListener('click', function (e) {
+    if (!mounted || e.liLink || typeof e.liPreventions !== 'function' || e.liPreventions() > 1) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a.hasAttribute('download') || (a.getAttribute('target') && a.getAttribute('target') !== '_self')) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var href = a.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#' || external(href)) return;
+    navigate(href, 'load');
+  });
   // The address bar of the lesson page's preview: a reload at a URL, as typing it in a browser's address bar.
   window.addEventListener('message', function (e) {
     var d = e.data;
