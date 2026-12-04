@@ -1,5 +1,5 @@
 import { WEB_LIMITS, WEB_SANDBOX, webDocument, withTypeScript, type WebRun, type WebRunner } from './lesson';
-import { compileLazily } from './typescript-lazy';
+import { compileLazily, loadModulesLazily } from './typescript-lazy';
 
 /*
  * WEB-0: runs a page's steps in a browser. The page is loaded into a fresh sandboxed frame of the check's viewport,
@@ -63,9 +63,9 @@ export function newNonce(): string {
 }
 
 /** The runner the lesson page uses: the learner's own browser. */
-const frameRunner: WebRunner = ({ files, steps, viewport, setup }) => {
+const frameRunner: WebRunner = ({ files, steps, viewport, setup, build }) => {
   const nonce = newNonce();
-  return runFrameJob({ sandbox: WEB_SANDBOX, srcdoc: webDocument(files, nonce, false, setup), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs });
+  return runFrameJob({ sandbox: WEB_SANDBOX, srcdoc: webDocument(files, nonce, false, setup, build), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs });
 };
-/** W11: a page with a script.ts is checked and transpiled first, by the compiler in this browser's worker. */
-export const runInFrame: WebRunner = withTypeScript(frameRunner, compileLazily);
+/** W11: a page with a script.ts is checked and transpiled first, by the compiler in this browser's worker. W12: and a page's modules. */
+export const runInFrame: WebRunner = withTypeScript(frameRunner, compileLazily, loadModulesLazily);

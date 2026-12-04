@@ -2,7 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebExampleView, WebExerciseBox, WebSolution } from '@/components/curriculum/webcode-lesson';
-import { TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebReport, type WebRun, type WebRunner } from '@/lib/webcode/lesson';
+import { TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebExercise, type WebModulesLoader, type WebReport, type WebRun, type WebRunner } from '@/lib/webcode/lesson';
+import { moduleSupport } from '@/lib/webcode/modules-frame';
+import type { TsDiagnostic } from '@/lib/webcode/typescript';
 import { counterExample, greetExercise, headingExercise, styledExample } from './support/webcode-fixture';
 
 /*
@@ -346,5 +348,86 @@ describe('WebSolution', () => {
     const { container } = render(<WebSolution exercise={greetExercise()}/>);
     expect(container.querySelector('figcaption')!.textContent).toBe('script.js');
     expect(container.querySelector('pre')!.textContent).toBe(greetExercise().solution.js);
+  });
+});
+
+describe('pages with modules (FE-2: W12)', () => {
+  const html = '<div id="root"></div>\n<script type="module" src="main.tsx"></script>';
+  const modules = { 'App.tsx': 'export default function App() {\n  return <p>hi</p>;\n}', 'main.tsx': "import { createRoot } from 'react-dom/client';\nimport App from './App';\ncreateRoot(document.getElementById('root')!).render(<App />);" };
+  const example = { ...counterExample(), title: '元件', files: { html, modules } };
+  /** A module compiler that says what it was asked and answers with each module "compiled". */
+  const fakeTools = (diagnostics: TsDiagnostic[] = [], runtime = async (): Promise<Record<string, string>> => ({ react: '/* react */' })) => {
+    const asked: Record<string, string>[] = [], loads: number[] = [];
+    // The module support the lesson page loads lazily, with a compiler and React's files that say what they were asked.
+    const support = moduleSupport({
+      compile: async mods => { asked.push(mods); return { diagnostics, probes: [], modules: Object.fromEntries(Object.entries(mods).map(([n, t]) => [n, { js: `/* ${n} compiled */ ${t.includes('<') ? 'require("react/jsx-runtime");' : ''}`, lines: [1] }])) }; },
+      runtime: async () => { loads.push(1); return runtime(); },
+    });
+    const tools: WebModulesLoader = async () => support;
+    return { tools, asked, loads };
+  };
+  const neverTs: TsCompiler = async () => { throw new Error('a module page asks no script.ts question'); };
+  it('shows each module under its name and gives each its own editor, labelled by the file, in the order the lesson gives them', async () => {
+    const { tools } = fakeTools();
+    const { container } = render(<WebExampleView example={example} compile={neverTs} modules={tools}/>);
+    expect([...container.querySelectorAll('figcaption')].map(f => f.textContent).slice(0, 3)).toEqual(['index.html', 'App.tsx', 'main.tsx']);
+    fireEvent.click(screen.getByText('動手改這個範例'));
+    expect(screen.getAllByRole('textbox').map(t => t.getAttribute('aria-label'))).toEqual(['元件：HTML', '元件：App.tsx', '元件：main.tsx']);
+    const app = screen.getByRole('textbox', { name: '元件：App.tsx' }) as HTMLTextAreaElement;
+    expect(app.value).toBe(modules['App.tsx']);
+    expect(screen.getByLabelText(/^App\.tsx/)).toBe(app);
+    expect(app.closest('div')!.querySelector('label')!.textContent).toBe('App.tsxTSX');
+    await waitFor(() => expect(frameOf(container)).toBeTruthy());
+  });
+  it('checks the modules, loads React only for modules that use it, and runs the page with the compiled modules; an edit is checked as edited', async () => {
+    const { tools, asked, loads } = fakeTools();
+    const { container } = render(<WebExampleView example={example} compile={neverTs} modules={tools}/>);
+    const status = () => screen.getByRole('status', { name: '元件：型別檢查' }).textContent;
+    const first = await waitFor(() => { const f = frameOf(container); expect(f).toBeTruthy(); return f; });
+    expect(asked).toEqual([modules]);
+    expect(loads).toEqual([1]);
+    const srcdoc = first.getAttribute('srcdoc')!;
+    expect(srcdoc).toContain('__liModule("App.tsx", function (require, module, exports) {\n/* App.tsx compiled */');
+    expect(srcdoc).toContain('__liModule("react", function (require, module, exports, process) {\n/* react */');
+    expect(srcdoc).toContain('<script type="module" data-file="main.tsx">__liBoot("main.tsx");</script>');
+    expect(srcdoc).not.toContain('<p>hi</p>');
+    expect(status()).toBe('沒有型別錯誤。');
+    expect(screen.getByText(/TypeScript 編譯器的檢查/).textContent).toBe('TypeScript 編譯器的檢查（頁面的模組；頁面執行的是轉譯出來的 JavaScript）');
+    fireEvent.click(screen.getByText('動手改這個範例'));
+    fireEvent.change(screen.getByRole('textbox', { name: '元件：App.tsx' }), { target: { value: 'export const x = 1;' } });
+    fireEvent.click(screen.getByRole('button', { name: '執行' }));
+    await waitFor(() => expect(asked).toHaveLength(2));
+    expect(asked[1]).toEqual({ ...modules, 'App.tsx': 'export const x = 1;' });
+    await waitFor(() => expect(frameOf(container).getAttribute('srcdoc')).toContain('/* App.tsx compiled */ \n'));
+  });
+  it('lists what the compiler found with the file, line, column, code and message; says so when what a module page needs cannot be loaded', async () => {
+    const { tools } = fakeTools([{ file: 'App.tsx', line: 6, column: 5, code: 2741, message: "Property 'name' is missing in type '{}' but required in type 'Props'." }, { line: 0, column: 0, code: 6053, message: 'lib.d.ts: x' }]);
+    render(<WebExampleView example={example} compile={neverTs} modules={tools}/>);
+    const panel = await screen.findByRole('status', { name: '元件：型別檢查' });
+    await waitFor(() => expect(within(panel).getAllByRole('listitem').map(li => li.textContent)).toEqual([
+      "App.tsx 第 6 行第 5 個字：TS2741 Property 'name' is missing in type '{}' but required in type 'Props'.", 'TS6053 lib.d.ts: x']));
+    cleanup();
+    const failing = fakeTools([], () => Promise.reject(new Error(TS_UNAVAILABLE)));
+    render(<WebExampleView example={example} compile={neverTs} modules={failing.tools}/>);
+    await waitFor(() => expect(screen.getByRole('status', { name: '元件：型別檢查' }).textContent).toBe('無法載入 TypeScript 編譯器（第一次使用需要網路連線）：頁面沒有執行。請確認連線後再按「執行」。'));
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+  it('an exercise shows its fixed modules as code and an editor for each module to complete, and checks the edited modules', async () => {
+    const pages: Parameters<WebRunner>[0][] = [];
+    const run: WebRunner = page => { pages.push(page); return Promise.resolve({ ...report(), results: [{ ok: true }] }); };
+    const exercise: WebExercise = { ...greetExercise(), title: '計數器', fixed: { html, modules: { 'main.tsx': modules['main.tsx'] } }, starter: { modules: { 'App.tsx': 'start' } }, solution: { modules: { 'App.tsx': 'done' } },
+      steps: [{ check: 'count', selector: 'p', count: 1, label: 'p' }], mistakes: [{ files: { modules: { 'App.tsx': 'x' } }, why: 'w' }], variants: [] };
+    const { tools } = fakeTools();
+    const { container } = render(<WebExerciseBox exercise={exercise} run={run} compile={neverTs} modules={tools}/>);
+    expect([...container.querySelectorAll('figcaption')].map(f => f.textContent).slice(0, 2)).toEqual(['index.html（固定，不能修改）', 'main.tsx（固定，不能修改）']);
+    expect(screen.getAllByRole('textbox').map(t => t.getAttribute('aria-label'))).toEqual(['計數器：App.tsx']);
+    fireEvent.change(screen.getByRole('textbox', { name: '計數器：App.tsx' }), { target: { value: 'mine' } });
+    fireEvent.click(screen.getByRole('button', { name: '檢查' }));
+    await screen.findByText('全部通過。');
+    expect(pages.map(p => p.files.modules)).toEqual([{ 'main.tsx': modules['main.tsx'], 'App.tsx': 'mine' }]);
+    cleanup();
+    const solution = render(<WebSolution exercise={exercise}/>);
+    expect([...solution.container.querySelectorAll('figcaption')].map(f => f.textContent)).toEqual(['App.tsx']);
+    expect(solution.container.querySelector('pre')!.textContent).toBe('done');
   });
 });

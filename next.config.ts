@@ -9,10 +9,14 @@ const nextConfig: NextConfig = {
   // FE-0 (W11, docs/curriculum/FE0_FRONTEND_CAPABILITY.md): the TypeScript library declarations the lesson pages' compiler
   // checks against, and the compiler's license and third-party notices, are imported as text with `?raw` (as Vite, which
   // runs the tests, reads it) straight from the installed `typescript` package: nothing is copied into the repository.
+  // W12 (FE-2): likewise React's production CommonJS files that the lesson frame runs (`.js?raw`), React's declarations
+  // and the DOM library the module pages are checked against, and the declaration packages' LICENSE files.
   turbopack: {
     rules: {
       '*.d.ts': { condition: { query: '?raw' }, type: 'text' },
       '*.txt': { condition: { query: '?raw' }, type: 'text' },
+      '*.js': { condition: { query: '?raw' }, type: 'text' },
+      'LICENSE': { condition: { query: '?raw' }, type: 'text' },
     },
   },
   // 2026-11-02 (Phase E.5): /visualize listed the same six labs as /learn, and /visualize/<slug> rendered the same page

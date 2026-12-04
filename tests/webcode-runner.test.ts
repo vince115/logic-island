@@ -4,9 +4,11 @@ import { dirname, join } from 'node:path';
 import tsCompiler from 'typescript';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkTypeScript, libraryFileNames } from '@/lib/webcode/typescript-check';
-import { checkWebExercise, judge, treeLines, webBehaviourProblems, webDocument, WEB_SANDBOX, WEB_VIEWPORT, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
+import { checkModules } from '@/lib/webcode/typescript-modules-check';
+import { checkWebExercise, judge, treeLines, webBehaviourProblems, webContentProblems, webDocument, WEB_SANDBOX, WEB_VIEWPORT, type WebExercise, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
 import { CLASSIC_SCROLL_BARS, openWebBrowser, type WebBrowser } from './support/webcode-browser';
 import { badgeExercise, greetExercise, headingExercise, webContent } from './support/webcode-fixture';
+import { checkModulesInNode, tsModuleEnvironment } from './support/webcode-typescript';
 
 /*
  * WEB-0: the web-code harness in a real browser (headless Chromium; skipped and reported as Not Executed where it is
@@ -714,6 +716,238 @@ self.onmessage = function (event) { var d = event.data; self.postMessage({ id: d
     expect(shown(steps, r)).toEqual([['the script ran', true, ''], ['nothing to ask the compiler about', false, '這個檢查無法執行。']]);
     expect(r.diagnostics).toBeUndefined();
   });
+});
+
+describe('modules, TSX and React (FE-2: W12)', () => {
+  // A page is laid out as a Vite project's: index.html names its entry module, and the modules import each other and React.
+  const entry = (name: string, before = '') => `${before}<script type="module" src="./${name}"></script>`;
+  const run = (files: WebFiles, steps: WebStep[], setup?: WebSetup) => browser!.run({ files, steps, viewport: WEB_VIEWPORT, setup });
+  const shown = (steps: WebStep[], r: WebRun) => judge(steps, r.results).map(x => [x.label, x.ok, x.message]);
+  const allPass = (steps: WebStep[], r: WebRun) => expect(shown(steps, r)).toEqual(steps.filter(s => 'check' in s).map(x => [(x as { label: string }).label, true, '']));
+  /** A React case runs three times: the checks may not depend on how fast the machine is. */
+  const thrice = async (files: WebFiles, steps: WebStep[], setup?: WebSetup) => {
+    for (let i = 0; i < 3; i++) {
+      const r = await run(files, steps, setup);
+      allPass(steps, r);
+      expect(r.console.filter(l => l.kind === 'error')).toEqual([]);
+    }
+  };
+  const react = (app: string, html = '<div id="root"></div>') => ({ html: entry('main.tsx', html),
+    modules: { 'App.tsx': app, 'main.tsx': "import { createRoot } from 'react-dom/client';\nimport App from './App';\n\ncreateRoot(document.getElementById('root')!).render(<App />);" } });
+
+  inBrowser('modules import each other: named and default exports, export *, re-exports and import * as; each runs once; no React is loaded', async () => {
+    const files: WebFiles = { html: entry('main.ts', '<p id="out"></p>\n'), modules: {
+      'cart.ts': "export interface Item { name: string; price: number }\nexport function total(items: Item[]): number {\n  return items.reduce((sum, item) => sum + item.price, 0);\n}\nexport const CURRENCY = 'NT$';\nconsole.log('cart.ts runs');",
+      'format.ts': "import { CURRENCY } from './cart';\nexport default function format(n: number): string {\n  return `${CURRENCY} ${n}`;\n}",
+      'shop.ts': "export * from './cart';\nexport { default as format } from './format.ts';",
+      'main.ts': "import format from './format';\nimport { total, type Item } from './shop';\nimport * as cart from './cart.ts';\n\nconst items: Item[] = [{ name: '筆', price: 30 }, { name: '本子', price: 45 }];\ndocument.querySelector('#out')!.textContent = format(total(items));\nconsole.log(Object.keys(cart).sort().join(','));",
+    } };
+    const steps: WebStep[] = [
+      { check: 'text', selector: '#out', text: 'NT$ 75', label: 'the entry used both modules' },
+      { check: 'console', lines: ['cart.ts runs', 'CURRENCY,total'], label: 'cart.ts ran once, whoever imported it' },
+      { check: 'types', clean: true, label: 'no type errors in any module' },
+      { check: 'types', accepts: "import { total } from './cart';\nconst n: number = total([]);", label: 'a probe imports from a module' },
+      { check: 'types', rejects: "import { total } from './cart';\ntotal([{ name: 'x' }]);", code: 2741, label: 'a wrong use of an import is rejected' },
+      { check: 'types', rejects: "import format from './format';\nconst s: number = format(1);", code: 2322, label: 'a default export is typed too' },
+    ];
+    const r = await run(files, steps);
+    allPass(steps, r);
+    expect(r.diagnostics).toEqual([]);
+    // The entry tag is now the boot (a module script, where the page put it); the registry left nothing in the tree.
+    expect(treeLines(r.tree).filter(l => /script/.test(l))).toEqual(['    script [type="module" data-file="main.ts"]']);
+  });
+  inBrowser('a module that is not there: TS2307 from the compiler, and in the frame an uncaught error naming it at its line', async () => {
+    const files: WebFiles = { html: entry('main.ts', '<p id="out">before</p>\n'), modules: {
+      'main.ts': "import { total } from './carts';\nimport chunk from 'lodash/chunk';\ndocument.querySelector('#out')!.textContent = String(total([]));",
+      'cart.ts': 'export const total = (xs: number[]) => xs.length;',
+    } };
+    const steps: WebStep[] = [
+      { check: 'types', error: 2307, file: 'main.ts', line: 1, label: 'the missing module' },
+      { check: 'types', error: 2307, file: 'main.ts', line: 2, label: 'a package the page cannot import' },
+      { check: 'types', error: 2307, file: 'cart.ts', label: 'not in cart.ts' },
+      { check: 'types', clean: true, label: 'clean' },
+      { check: 'text', selector: '#out', text: 'before', label: 'nothing ran after the error' },
+    ];
+    const r = await run(files, steps);
+    expect(r.diagnostics?.map(d => [d.file, d.line, d.code])).toEqual([['main.ts', 1, 2307], ['main.ts', 2, 2307]]);
+    expect(r.diagnostics?.[0].message).toBe("Cannot find module './carts' or its corresponding type declarations.");
+    const said = "main.ts 第 1 行第 23 個字：TS2307 Cannot find module './carts' or its corresponding type declarations.；main.ts 第 2 行第 19 個字：TS2307 Cannot find module 'lodash/chunk' or its corresponding type declarations.";
+    expect(shown(steps, r)).toEqual([
+      ['the missing module', true, ''], ['a package the page cannot import', true, ''],
+      ['not in cart.ts', false, 'cart.ts 目前沒有任何型別錯誤。'],
+      ['clean', false, `編譯器在頁面的模組裡找到型別錯誤：${said}`],
+      ['nothing ran after the error', true, ''],
+    ]);
+    expect(r.console).toEqual([{ kind: 'error', text: "Uncaught Error: Cannot find module './carts' from 'main.ts'（main.ts 第 1 行）" }]);
+    // A package: named the same way.
+    const pkg = await run({ ...files, modules: { ...files.modules, 'main.ts': "import chunk from 'lodash/chunk';\nconsole.log(chunk);" } }, [{ check: 'count', selector: 'p', count: 1, label: 'p' }]);
+    expect(pkg.console).toEqual([{ kind: 'error', text: "Uncaught Error: Cannot find module 'lodash/chunk' from 'main.ts'（main.ts 第 1 行）" }]);
+    // An entry the page does not have.
+    const lost = await run({ ...files, html: entry('index.ts') }, [{ check: 'count', selector: 'p', count: 0, label: 'no p' }]);
+    expect(lost.console).toEqual([{ kind: 'error', text: "Uncaught Error: Cannot find module 'index.ts' from 'index.html'" }]);
+  });
+  inBrowser('an error in a module is reported at its own line, not the compiled JavaScript\'s; a module that does not parse stops the whole page', async () => {
+    const files: WebFiles = { html: entry('main.ts'), modules: {
+      'main.ts': "import { risky } from './risky';\n\ninterface Box { value: number }\nconst box: Box = { value: 1 };\nconsole.log(risky(box.value));",
+      'risky.ts': "type N = number;\n\nexport function risky(n: N): N {\n  if (n > 0) throw new RangeError('too big: ' + n);\n  return n;\n}",
+    } };
+    const r = await run(files, []);
+    expect(r.console).toEqual([{ kind: 'error', text: 'Uncaught RangeError: too big: 1（risky.ts 第 4 行）' }]);
+    const broken = await run({ ...files, modules: { ...files.modules, 'risky.ts': files.modules!['risky.ts'] + '\nconst x = ;' }, html: entry('main.ts', '<script>console.log("inline");</script>') }, []);
+    expect(broken.diagnostics?.map(d => [d.file, d.line, d.code])).toEqual([['risky.ts', 7, 1109]]);
+    // Like a browser with a module graph: the SyntaxError is reported and no module runs (the page's other scripts do).
+    expect(broken.console.map(l => l.text)).toEqual(['inline', "Uncaught SyntaxError: Unexpected token ';'（risky.ts 第 7 行）"]);
+  });
+  inBrowser('a React counter: the first check sees the first render, a click updates the state; React\'s files leave nothing in the tree', async () => {
+    const app = "import { useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  return <button type=\"button\" onClick={() => setCount(count + 1)}>按了 {count} 次</button>;\n}";
+    await thrice(react(app), [
+      { check: 'text', selector: 'button', text: '按了 0 次', label: 'the first render' },
+      { do: 'click', selector: 'button' }, { check: 'text', selector: 'button', text: '按了 1 次', label: 'one click' },
+      { do: 'click', selector: 'button' }, { do: 'key', selector: 'button', key: 'Enter' }, { check: 'text', selector: 'button', text: '按了 3 次', label: 'a click and Enter' },
+      { check: 'role', selector: 'button', role: 'button', label: 'a button' },
+    ]);
+    // React's own files are modules of the registry (tests/webcode-lesson.test.ts: with their license headers), removed from the tree.
+    const r = await run(react(app), []);
+    expect(treeLines(r.tree)).toEqual(['html [lang="zh-Hant"]', '  head', '  body', '    div#root', '      button [type="button"]  "按了 0 次"', '    script [type="module" data-file="main.tsx"]']);
+  });
+  inBrowser('a controlled input: typing goes through React\'s onChange (the native value setter), and the state shows in the field and the output', async () => {
+    const app = "import { useState } from 'react';\n\nexport default function App() {\n  const [name, setName] = useState('');\n  return <>\n    <label htmlFor=\"n\">名字</label>\n    <input id=\"n\" value={name} onChange={e => setName(e.target.value.toUpperCase())} />\n    <p id=\"out\">{name ? `你好，${name}` : '請輸入名字'}</p>\n  </>;\n}";
+    await thrice(react(app), [
+      { check: 'text', selector: '#out', text: '請輸入名字', label: 'empty at first' },
+      { do: 'input', selector: '#n', value: 'ada' },
+      { check: 'value', selector: '#n', value: 'ADA', label: 'the field shows the state, not what was typed' },
+      { check: 'text', selector: '#out', text: '你好，ADA', label: 'the output follows' },
+      { do: 'input', selector: '#n', value: '' }, { check: 'text', selector: '#out', text: '請輸入名字', label: 'cleared' },
+      { check: 'label', selector: '#n', text: '名字', label: 'labelled' },
+    ]);
+  });
+  inBrowser('a list with keys: items are added, removed and kept in order', async () => {
+    const app = "import { useState } from 'react';\n\ntype Todo = { id: number; text: string };\nexport default function App() {\n  const [todos, setTodos] = useState<Todo[]>([{ id: 1, text: '買牛奶' }]);\n  const [text, setText] = useState('');\n  const [next, setNext] = useState(2);\n  return <>\n    <input id=\"t\" value={text} onChange={e => setText(e.target.value)} />\n    <button id=\"add\" onClick={() => { setTodos([...todos, { id: next, text }]); setNext(next + 1); setText(''); }}>新增</button>\n    <ul>{todos.map(t => <li key={t.id}>{t.text} <button onClick={() => setTodos(todos.filter(x => x.id !== t.id))}>刪除</button></li>)}</ul>\n  </>;\n}";
+    await thrice(react(app), [
+      { check: 'count', selector: 'li', count: 1, label: 'one item' },
+      { do: 'input', selector: '#t', value: '寫作業' }, { do: 'click', selector: '#add' },
+      { do: 'input', selector: '#t', value: '散步' }, { do: 'click', selector: '#add' },
+      { check: 'count', selector: 'li', count: 3, label: 'three items' },
+      { check: 'text', selector: 'li:nth-child(3)', text: '散步 刪除', label: 'in order' },
+      { check: 'value', selector: '#t', value: '', label: 'the field is cleared' },
+      { do: 'click', selector: 'li:first-child button' },
+      { check: 'count', selector: 'li', count: 2, label: 'one removed' },
+      { check: 'text', selector: 'li:first-child', text: '寫作業 刪除', label: 'the right one' },
+    ]);
+  });
+  inBrowser('conditional rendering: a panel shown and hidden by state, with aria-expanded following it', async () => {
+    const app = "import { useState } from 'react';\n\nexport default function App() {\n  const [open, setOpen] = useState(false);\n  return <section>\n    <button aria-expanded={open} aria-controls=\"more\" onClick={() => setOpen(!open)}>{open ? '收起' : '更多'}</button>\n    {open && <div id=\"more\">詳細說明</div>}\n  </section>;\n}";
+    await thrice(react(app), [
+      { check: 'count', selector: '#more', count: 0, label: 'hidden' }, { check: 'attr', selector: 'button', name: 'aria-expanded', value: 'false', label: 'collapsed' },
+      { do: 'click', selector: 'button' },
+      { check: 'text', selector: '#more', text: '詳細說明', label: 'shown' }, { check: 'attr', selector: 'button', name: 'aria-expanded', value: 'true', label: 'expanded' },
+      { check: 'text', selector: 'button', text: '收起', label: 'the label changed' },
+      { do: 'click', selector: 'button' }, { check: 'count', selector: '#more', count: 0, label: 'hidden again' },
+    ]);
+  });
+  inBrowser('a form with validation: submit, Enter and the button all go through onSubmit; an empty field shows an error, a filled one the result', async () => {
+    const app = "import { useState, type FormEvent } from 'react';\n\nexport default function App() {\n  const [email, setEmail] = useState('');\n  const [error, setError] = useState('');\n  const [sent, setSent] = useState('');\n  function submit(e: FormEvent<HTMLFormElement>) {\n    e.preventDefault();\n    if (!email.includes('@')) { setError('請輸入 email'); return; }\n    setError(''); setSent(email);\n  }\n  return <form onSubmit={submit} noValidate>\n    <input id=\"email\" name=\"email\" value={email} onChange={e => setEmail(e.target.value)} aria-invalid={!!error} />\n    <button>訂閱</button>\n    {error && <p role=\"alert\">{error}</p>}\n    {sent && <p id=\"ok\">已訂閱：{sent}</p>}\n  </form>;\n}";
+    await thrice(react(app), [
+      { do: 'submit', selector: 'form' },
+      { check: 'text', selector: '[role="alert"]', text: '請輸入 email', label: 'an error for an empty field' }, { check: 'attr', selector: '#email', name: 'aria-invalid', value: 'true', label: 'marked invalid' },
+      { do: 'input', selector: '#email', value: 'a@b.tw' }, { do: 'key', selector: '#email', key: 'Enter' },
+      { check: 'text', selector: '#ok', text: '已訂閱：a@b.tw', label: 'Enter submitted it' }, { check: 'count', selector: '[role="alert"]', count: 0, label: 'the error is gone' },
+      { do: 'input', selector: '#email', value: 'x' }, { do: 'click', selector: 'button' },
+      { check: 'count', selector: '[role="alert"]', count: 1, label: 'the button submits too' },
+      // React cancelled each submission itself: the page never left.
+      { check: 'submitted', count: 3, label: 'three submissions, all handled' },
+    ]);
+  });
+  inBrowser('useEffect with fetch through the pretend server: loading, then the data after a wait; an error state when the server fails', async () => {
+    const app = "import { useEffect, useState } from 'react';\n\ntype Book = { title: string };\nexport default function App() {\n  const [books, setBooks] = useState<Book[] | null>(null);\n  const [error, setError] = useState('');\n  useEffect(() => {\n    fetch('/api/books')\n      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })\n      .then((data: Book[]) => setBooks(data), (e: Error) => setError(e.message));\n  }, []);\n  if (error) return <p role=\"alert\">載入失敗：{error}</p>;\n  if (!books) return <p aria-busy=\"true\">載入中…</p>;\n  return <ul>{books.map(b => <li key={b.title}>{b.title}</li>)}</ul>;\n}";
+    const steps: WebStep[] = [
+      { check: 'text', selector: 'p', text: '載入中…', label: 'loading at first' },
+      { check: 'request', path: '/api/books', count: 1, label: 'the effect asked once' },
+      { do: 'wait', ms: 300 },
+      { check: 'count', selector: 'li', count: 2, label: 'the books after the answer' },
+      { check: 'request', path: '/api/books', count: 1, label: 'still once' },
+    ];
+    await thrice(react(app), steps, { api: [{ path: '/api/books', body: [{ title: '小王子' }, { title: '海底兩萬里' }], delay: 300 }] });
+    const failing: WebStep[] = [{ check: 'text', selector: 'p', text: '載入中…', label: 'loading' }, { do: 'wait', ms: 100 }, { check: 'text', selector: '[role="alert"]', text: '載入失敗：HTTP 500', label: 'the error state' }];
+    await thrice(react(app), failing, { api: [{ path: '/api/books', status: 500, body: { error: 'x' } }] });
+    await thrice(react(app), [{ do: 'wait', ms: 100 }, { check: 'text', selector: '[role="alert"]', text: '載入失敗：Failed to fetch', label: 'a network error' }], { api: [{ path: '/api/books', fail: true }] });
+  }, 60_000);
+  inBrowser('setInterval in an effect runs on the virtual clock; an effect a timer\'s update causes runs at that timer\'s time', async () => {
+    const clock = "import { useEffect, useState } from 'react';\n\nexport default function App() {\n  const [seconds, setSeconds] = useState(0);\n  useEffect(() => {\n    const id = setInterval(() => setSeconds(s => s + 1), 1000);\n    return () => clearInterval(id);\n  }, []);\n  return <p id=\"s\">{seconds}</p>;\n}";
+    await thrice(react(clock), [
+      { check: 'text', selector: '#s', text: '0', label: 'zero' }, { do: 'wait', ms: 999 }, { check: 'text', selector: '#s', text: '0', label: 'not yet' },
+      { do: 'wait', ms: 1 }, { check: 'text', selector: '#s', text: '1', label: 'one second' }, { do: 'wait', ms: 3000 }, { check: 'text', selector: '#s', text: '4', label: 'four seconds' },
+    ]);
+    // Each update renders, and its effect schedules the next timeout, before the clock moves on.
+    const chain = "import { useEffect, useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  useEffect(() => {\n    if (n >= 5) return;\n    const id = setTimeout(() => setN(n + 1), 1000);\n    return () => clearTimeout(id);\n  }, [n]);\n  return <p id=\"n\">{n}</p>;\n}";
+    await thrice(react(chain), [{ do: 'wait', ms: 3000 }, { check: 'text', selector: '#n', text: '3', label: 'three' }, { do: 'wait', ms: 10_000 }, { check: 'text', selector: '#n', text: '5', label: 'stops at five' }]);
+  }, 60_000);
+  inBrowser('TSX type errors: a missing prop, a wrong prop type and a wrongly typed handler, each named with its file and line; probes import the component', async () => {
+    const files: WebFiles = { html: entry('main.tsx', '<div id="root"></div>'), modules: {
+      'Greeting.tsx': "type Props = { name: string; times?: number };\n\nexport function Greeting({ name, times = 1 }: Props) {\n  return <p>{`你好，${name}`.repeat(times)}</p>;\n}",
+      'App.tsx': "import { Greeting } from './Greeting';\n\nexport default function App() {\n  const onKey = (e: KeyboardEvent) => console.log(e.key);\n  return <main>\n    <Greeting />\n    <Greeting name=\"小安\" times=\"2\" />\n    <button onClick={onKey}>x</button>\n  </main>;\n}",
+      'main.tsx': "import { createRoot } from 'react-dom/client';\nimport App from './App';\n\ncreateRoot(document.getElementById('root')!).render(<App />);",
+    } };
+    const steps: WebStep[] = [
+      { check: 'types', error: 2741, file: 'App.tsx', line: 6, label: 'a missing prop' },
+      { check: 'types', error: 2322, file: 'App.tsx', line: 7, label: 'a wrong prop type' },
+      { check: 'types', error: 2322, file: 'App.tsx', line: 8, label: 'a handler typed for the wrong event' },
+      { check: 'types', accepts: "import { Greeting } from './Greeting';\nconst ok = <Greeting name=\"x\" times={2} />;", label: 'a right use' },
+      { check: 'types', rejects: "import { Greeting } from './Greeting';\nconst bad = <Greeting name={1} />;", code: 2322, label: 'a wrong use' },
+      { check: 'types', rejects: "import App from './App';\nconst bad = <App title=\"x\" />;", code: 2322, label: 'App takes no props' },
+      // Transpiling does not wait for the types: the page runs, and React renders what it was given.
+      { check: 'count', selector: 'p', count: 2, label: 'it still ran' },
+    ];
+    const r = await run(files, steps);
+    allPass(steps, r);
+    expect(r.diagnostics?.map(d => [d.file, d.line, d.code])).toEqual([['App.tsx', 6, 2741], ['App.tsx', 7, 2322], ['App.tsx', 8, 2322]]);
+    expect(r.diagnostics?.[0].message).toBe("Property 'name' is missing in type '{}' but required in type 'Props'.");
+  });
+  inBrowser('a render error in a component is reported at the component\'s line', async () => {
+    const app = "type User = { name: string };\n\nexport default function App() {\n  const user = null as unknown as User;\n  return <p>{user.name}</p>;\n}";
+    const r = await run(react(app), [{ check: 'count', selector: '#root p', count: 0, label: 'nothing rendered' }]);
+    expect(r.results[0].ok).toBe(true);
+    expect(r.console).toEqual([{ kind: 'error', text: "Uncaught TypeError: Cannot read properties of null (reading 'name')（App.tsx 第 5 行）" }]);
+  });
+  inBrowser('an exercise with modules: the solution passes, its variant replaces a fixed module, the starter and the mistake fail', async () => {
+    const exercise: WebExercise = {
+      id: 'counter', title: '計數器', statement: 's', hints: ['h'], explanation: 'e',
+      fixed: { html: entry('main.tsx', '<div id="root"></div>'), modules: { 'main.tsx': "import { createRoot } from 'react-dom/client';\nimport App from './App';\nimport { START } from './start';\n\ncreateRoot(document.getElementById('root')!).render(<App start={START} />);", 'start.ts': 'export const START = 0;' } },
+      starter: { modules: { 'App.tsx': "export default function App({ start }: { start: number }) {\n  return <button>{start}</button>;\n}" } },
+      solution: { modules: { 'App.tsx': "import { useState } from 'react';\n\nexport default function App({ start }: { start: number }) {\n  const [n, setN] = useState(start);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}" } },
+      steps: [{ check: 'text', selector: 'button', text: '0', label: '0' }, { do: 'click', selector: 'button' }, { check: 'text', selector: 'button', text: '1', label: '1' }, { check: 'types', clean: true, label: 'clean' }],
+      mistakes: [{ files: { modules: { 'App.tsx': "import { useState } from 'react';\n\nexport default function App({ start }: { start: number }) {\n  let n = start;\n  return <button onClick={() => { n = n + 1; }}>{n}</button>;\n}" } }, why: 'a variable is not state' }],
+      variants: [{ title: '從 5 開始', fixed: { modules: { 'start.ts': 'export const START = 5;' } }, steps: [{ do: 'click', selector: 'button' }, { check: 'text', selector: 'button', text: '6', label: '6' }] }],
+    };
+    expect(webContentProblems({ examples: [], exercises: [exercise] })).toEqual([]);
+    const solved = await checkWebExercise(exercise, exercise.solution, browser!.run);
+    expect(solved).toMatchObject({ ok: true, hidden: [{ title: '從 5 開始', ok: true }] });
+    expect((await checkWebExercise(exercise, exercise.starter, browser!.run)).ok).toBe(false);
+    expect((await checkWebExercise(exercise, exercise.mistakes[0].files, browser!.run)).ok).toBe(false);
+    // An answer that ignores the fixed module passes the shown page and fails the variant.
+    const typed = await checkWebExercise(exercise, { modules: { 'App.tsx': exercise.solution.modules!['App.tsx'].replace('useState(start)', 'useState(0)') } }, browser!.run);
+    expect([typed.results.every(c => c.ok), typed.hidden]).toEqual([true, [{ title: '從 5 開始', ok: false }]]);
+  }, 60_000);
+  inBrowser('the module checker in a browser\'s worker gives the same answers as the installed compiler does here', async () => {
+    const lib = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'lib');
+    const env = await tsModuleEnvironment();
+    const worker = `${readFileSync(join(lib, 'typescript.js'), 'utf8')}
+;var env = ${JSON.stringify({ libs: env.libs, dom: env.dom, packages: env.packages })}, check = ${checkModules.toString()};
+self.onmessage = function (event) { var d = event.data; self.postMessage({ id: d.id, outcome: check(ts, env, d.modules, d.probes) }); };`;
+    const cases: [Record<string, string>, string[]][] = [
+      [react("import { useState } from 'react';\nexport default function App() { const [n, setN] = useState(0); return <b onClick={() => setN(n + 1)}>{n}</b>; }").modules, ["import App from './App';\nconst x = <App x={1} />;"]],
+      [{ 'a.ts': "import { b } from './b';\nexport const a: string = b;", 'b.ts': 'export const b = 1;' }, []],
+    ];
+    const answers = await browser!.evaluate<{ id: number; outcome: unknown }[]>(`(async () => {
+      const worker = new Worker(URL.createObjectURL(new Blob([${JSON.stringify(worker)}], { type: 'text/javascript' })));
+      const cases = ${JSON.stringify(cases)}, answers = [];
+      for (let i = 0; i < cases.length; i++) answers.push(await new Promise((resolve, reject) => { worker.onmessage = e => resolve(e.data); worker.onerror = e => reject(new Error(e.message)); worker.postMessage({ id: i, modules: cases[i][0], probes: cases[i][1] }); }));
+      worker.terminate();
+      return answers;
+    })()`);
+    expect(answers).toEqual(await Promise.all(cases.map(async ([modules, probes], id) => ({ id, outcome: await checkModulesInNode(modules, probes) }))));
+    expect(answers.map(a => (a.outcome as { probes: unknown[][] }).probes.flat().length + (a.outcome as { diagnostics: unknown[] }).diagnostics.length)).toEqual([1, 1]);
+  }, 90_000);
 });
 
 describe('images that depend on the viewport (RWD-3: W8)', () => {

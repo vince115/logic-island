@@ -57,10 +57,15 @@ export function databaseExamples(content: LessonContent): Map<string, React.Reac
   ]);
 }
 
-/** WEB-0: a page's files highlighted on the server (colours only), for the client components that show them. */
+/**
+ * WEB-0: a page's files highlighted on the server (colours only), for the client components that show them. W12: each
+ * module by its extension (TSX has a grammar of its own: the TypeScript one reads JSX tags as types; JavaScript's knows JSX).
+ */
 function webTokens(files: WebFilesPart): WebTokens {
   return { ...(files.html !== undefined ? { html: highlight(files.html, 'HTML') } : {}), ...(files.css !== undefined ? { css: highlight(files.css, 'CSS') } : {}),
-    ...(files.js !== undefined ? { js: highlight(files.js, 'JavaScript') } : {}), ...(files.ts !== undefined ? { ts: highlight(files.ts, 'TypeScript') } : {}), ...(files.sw !== undefined ? { sw: highlight(files.sw, 'JavaScript') } : {}) };
+    ...(files.js !== undefined ? { js: highlight(files.js, 'JavaScript') } : {}), ...(files.ts !== undefined ? { ts: highlight(files.ts, 'TypeScript') } : {}), ...(files.sw !== undefined ? { sw: highlight(files.sw, 'JavaScript') } : {}),
+    ...(files.modules !== undefined ? { modules: Object.fromEntries(Object.entries(files.modules).map(([name, text]) =>
+      [name, highlight(text, name.endsWith('.tsx') ? 'TSX' : name.endsWith('.ts') ? 'TypeScript' : 'JavaScript')])) } : {}) };
 }
 
 /**

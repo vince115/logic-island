@@ -1,7 +1,9 @@
 import { chromium, type Browser, type LaunchOptions, type Page } from '@playwright/test';
 import { runFrameJob, type FrameJob } from '@/lib/webcode/frame';
 import { WEB_LIMITS, WEB_SANDBOX, webDocument, withTypeScript, type WebRun, type WebRunner } from '@/lib/webcode/lesson';
-import { checkInNode } from './webcode-typescript';
+import { moduleSupport } from '@/lib/webcode/modules-frame';
+import { reactRuntime } from '@/lib/webcode/react-runtime';
+import { checkInNode, checkModulesInNode } from './webcode-typescript';
 
 /*
  * WEB-0: the browser the web-code tests run pages in: Playwright's headless Chromium, the way tests/curriculum-code.test.ts
@@ -60,14 +62,17 @@ export async function openWebBrowser(launch: LaunchOptions = {}): Promise<WebBro
       throw e;
     } finally { clearTimeout(timer); }
   };
-  const inFrame: WebRunner = ({ files, steps, viewport, setup }) => {
+  const inFrame: WebRunner = ({ files, steps, viewport, setup, build }) => {
     const nonce = `t${++serial}x${Math.random().toString(16).slice(2)}`;
-    return job({ sandbox: WEB_SANDBOX, srcdoc: webDocument(files, nonce, false, setup), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs });
+    return job({ sandbox: WEB_SANDBOX, srcdoc: webDocument(files, nonce, false, setup, build), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs });
   };
   // The host page is about:blank here (no storage of its own to count): what matters is that nothing was written to it.
   const hostStorage = () => page.evaluate(() => { try { return { local: localStorage.length, cookie: document.cookie }; } catch { return { local: 0, cookie: '' }; } });
   // W11: a page's script.ts is checked and transpiled by the installed compiler, with the function the learner's
   // browser runs in a worker (tests/webcode-runner.test.ts holds the two to the same answer).
-  const run = withTypeScript(inFrame, async (source, probes) => checkInNode(source, probes));
+  // W12: a page's modules likewise, through the module support the lesson page loads (modules-frame.ts), with React's
+  // files from the module the lesson page loads (Vite reads its `?raw` texts).
+  const modules = moduleSupport({ compile: checkModulesInNode, runtime: async () => reactRuntime() });
+  const run = withTypeScript(inFrame, async (source, probes) => checkInNode(source, probes), async () => modules);
   return { run, job, evaluate: <T>(code: string) => page.evaluate(code) as Promise<T>, hostErrors: () => [...hostErrors], hostStorage, close: () => browser.close() };
 }

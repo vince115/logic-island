@@ -1,6 +1,14 @@
+import { readFileSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fileKinds, isWebCheck, judge, mergeFiles, treeLines, webContentProblems, webDocument, WEB_LIMITS, WEB_SANDBOX, type WebStep } from '@/lib/webcode/lesson';
+import { HARNESS_SOURCE } from '@/lib/webcode/harness';
+import { checkWebExercise, editableFiles, fileKinds, isWebCheck, judge, mergeFiles, moduleNames, treeLines, webContentProblems, webDocument, withTypeScript,
+  TS_UNAVAILABLE, TS_UNAVAILABLE_MESSAGE, WEB_LIMITS, WEB_SANDBOX, type TsCompiler, type TsModuleCompiler, type WebBuild, type WebExercise, type WebFiles, type WebStep } from '@/lib/webcode/lesson';
 import { LOOP_GUARD } from '@/lib/webcode/loop-guard';
+import { moduleEntries } from '@/lib/webcode/module-entries';
+import { HARNESS_ANCHOR, HARNESS_MODULES, moduleFrame, moduleSupport, moduleTypesResult, usesReact } from '@/lib/webcode/modules-frame';
+import { REACT_FILES, reactRuntime } from '@/lib/webcode/react-runtime';
 import { webContent } from './support/webcode-fixture';
 
 /*
@@ -209,5 +217,156 @@ describe('webContentProblems', () => {
       { label: 'wide', ok: false, message: '無法把頁面的寬度改成 1024px、高度 700px：這個操作無法執行。' }, { label: 'narrow', ok: false, message: '目前有 2 個 `h1`。' }]);
     expect(judge(steps, [{ ok: true }, { ok: true, actual: '1' }, { ok: false }, { ok: true, actual: '1' }]).map(r => [r.ok, r.message])).toEqual([
       [true, ''], [false, '無法把頁面的寬度改成 360px：這個操作無法執行。']]);
+  });
+});
+
+describe('pages with modules (FE-2: W12)', () => {
+  const modules = { 'cart.ts': 'export const n = 1;', 'main.ts': "import { n } from './cart';\nwhile (n) { break; }\nconsole.log('</script>', n);" };
+  const outputs = {
+    'cart.ts': { js: '"use strict";\nexports.n = 1;\n', lines: [0, 1, 0] },
+    'main.ts': { js: '"use strict";\nconst cart_1 = require("./cart");\nwhile (cart_1.n) { break; }\nconsole.log(\'</script>\', cart_1.n);\n', lines: [0, 1, 2, 3, 0] },
+  };
+  const build: WebBuild = { modules: outputs, frame: moduleFrame(modules, outputs) };
+  it('a page without modules is the same document as before: no module part in the harness, no registry; the part has its one place in the harness', () => {
+    for (const doc of [webDocument({ html: '<p>x</p>', js: 'go()' }, 'n'), webDocument({ html: '<script type="module" src="main.ts"></script>' }, 'n', true)]) {
+      expect(doc).not.toMatch(/__liModule|__liBoot/);
+      expect(doc).toContain('}); window.addEventListener(\'error\'');
+    }
+    expect(HARNESS_SOURCE.split(HARNESS_ANCHOR)).toHaveLength(2);
+    expect(HARNESS_MODULES).not.toMatch(/\n|`|\$\{|<\/script/);
+    // The module part goes just before the harness's own error listener, whose place it takes on a module page.
+    expect(webDocument({ html: '<p>x</p>', modules }, 'n', false, {}, build)).toContain(`${HARNESS_MODULES} ${HARNESS_ANCHOR}`);
+  });
+  it('boots the entry where the page loads it and registers each module, compiled and guarded, at the end of the body; the page keeps its lines', () => {
+    const html = '<p id="a">a</p>\n<script type="module" src="./main.ts"></script>\n<p id="b">b</p>';
+    const doc = webDocument({ html, modules }, 'n', false, {}, build);
+    expect(doc).toContain('<p id="a">a</p>\n<script type="module" data-file="main.ts">__liBoot("main.ts");</script>\n<p id="b">b</p>');
+    expect(doc).toContain('__liModule("cart.ts", function (require, module, exports) {\n"use strict";\nexports.n = 1;\n\n});');
+    // The compiled code runs, with its loops guarded and its closing tags escaped; nothing of React without a runtime.
+    expect(doc).toContain(`while (${LOOP_GUARD}()&&(cart_1.n)) { break; }\nconsole.log('<\\/script>', cart_1.n);`);
+    expect(doc).not.toMatch(/data-module="react/);
+    expect(doc.indexOf('data-module="cart.ts"')).toBeGreaterThan(doc.indexOf('<p id="b">'));
+    expect(doc.split('\n').indexOf('<p id="a">a</p>')).toBe(4);
+    // Each module first says where it is: its name, its line map and an Error made on the line its code starts after.
+    const lines = doc.split('\n'), at = (name: string) => lines.findIndex(l => l.includes(`__liModuleAt(${JSON.stringify(name)}, `));
+    expect(lines[at('main.ts')]).toMatch(/<script data-li-harness>__liModuleAt\("main\.ts", \[0,1,2,3,0\], new Error\(\)\);<\/script><script data-li-harness data-module="main\.ts">__liModule\("main\.ts", function \(require, module, exports\) \{$/);
+    expect(lines[at('main.ts') + 1]).toBe('"use strict";');
+    expect(lines[at('cart.ts') + 2]).toBe('exports.n = 1;');
+    // A whole document: the registry goes before </body>.
+    const whole = webDocument({ html: `<!DOCTYPE html><html><head><title>t</title><script type=module src="/main.ts"></script></head><body><p>x</p></body></html>`, modules }, 'n', false, {}, build);
+    expect(whole).toMatch(/<title>t<\/title><script type="module" data-file="main.ts">__liBoot\("main.ts"\);<\/script><\/head><body><p>x<\/p><script data-li-harness>__liModuleAt\("cart.ts", [\s\S]*<\/script>\n<\/body><\/html>$/);
+  });
+  it('carries React\'s files, each with its license header as published, only when the build has them, before the page\'s modules', () => {
+    const runtime = reactRuntime();
+    const doc = webDocument({ html: '<div id="root"></div><script type="module" src="main.ts"></script>', modules }, 'n', false, {}, { modules: outputs, runtime, frame: moduleFrame(modules, outputs, runtime) });
+    const order = ['scheduler', 'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', 'cart.ts', 'main.ts'].map(name => doc.indexOf(`data-module="${name}"`));
+    expect(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1]))).toBe(true);
+    for (const [name, file] of [['scheduler', 'scheduler.production.js'], ['react', 'react.production.js'], ['react/jsx-runtime', 'react-jsx-runtime.production.js'], ['react-dom', 'react-dom.production.js'], ['react-dom/client', 'react-dom-client.production.js']]) {
+      expect(runtime[name].startsWith(`/**\n * @license React\n * ${file}\n *\n * Copyright (c) Meta Platforms, Inc. and affiliates.\n *\n * This source code is licensed under the MIT license`), name).toBe(true);
+      expect(doc).toContain(`__liModule(${JSON.stringify(name)}, function (require, module, exports, process) {\n${runtime[name].slice(0, 300)}`);
+    }
+    // React's own loops are React's: not guarded.
+    expect(doc.slice(doc.indexOf('data-module="scheduler"'), doc.indexOf('data-module="cart.ts"'))).not.toContain(LOOP_GUARD);
+  });
+  it('React\'s files are the installed packages\' production builds, and scheduler is the copy react-dom itself requires', () => {
+    const require = createRequire(import.meta.url);
+    const read = (pkg: string, file: string) => readFileSync(join(dirname(require.resolve(`${pkg}/package.json`)), 'cjs', file), 'utf8');
+    const domRequire = createRequire(require.resolve('react-dom/package.json'));
+    expect(REACT_FILES).toEqual({
+      scheduler: readFileSync(realpathSync(domRequire.resolve('scheduler/cjs/scheduler.production.js')), 'utf8'),
+      react: read('react', 'react.production.js'), 'react/jsx-runtime': read('react', 'react-jsx-runtime.production.js'),
+      'react-dom': read('react-dom', 'react-dom.production.js'), 'react-dom/client': read('react-dom', 'react-dom-client.production.js'),
+    });
+    // They require each other and nothing else.
+    const required = Object.values(REACT_FILES).flatMap(t => [...t.matchAll(/require\("([^"]+)"\)/g)].map(m => m[1]));
+    expect([...new Set(required)].sort()).toEqual(['react', 'react-dom', 'scheduler']);
+  });
+  it('merges modules one by one: an exercise\'s fixed modules with the edited ones, and a variant\'s with the exercise\'s', () => {
+    expect(mergeFiles({ html: 'h', modules: { 'main.ts': 'm' } }, { modules: { 'App.tsx': 'a' } })).toEqual({ html: 'h', modules: { 'main.ts': 'm', 'App.tsx': 'a' } });
+    // A variant's page: the exercise's fixed files with the variant's on top (its modules one by one), then the edited ones.
+    expect(mergeFiles(mergeFiles({ html: 'h', modules: { 'main.ts': 'm', 'data.ts': '1' } }, { modules: { 'data.ts': '2' } }), { modules: { 'App.tsx': 'a' } })).toEqual({ html: 'h', modules: { 'main.ts': 'm', 'data.ts': '2', 'App.tsx': 'a' } });
+    expect(mergeFiles(mergeFiles({ html: 'h', css: 'c' }, { css: 'd' }), { js: 'j' })).toEqual({ html: 'h', css: 'd', js: 'j' });
+    expect(mergeFiles({ html: 'h' }, { css: 'c' })).toEqual({ html: 'h', css: 'c' });
+    expect(moduleNames({ modules: { 'b.ts': '', 'a.tsx': '' } })).toEqual(['b.ts', 'a.tsx']);
+    expect(editableFiles({ css: '', html: '', modules: { 'App.tsx': '' } })).toEqual(['html', 'css', 'App.tsx']);
+    expect(fileKinds({ html: '', modules: { 'App.tsx': '' } })).toEqual(['html']);
+    expect(moduleEntries('<script src="x.js"></script><script type="module" src="./main.tsx"></script><script type=module src=/b.ts></script><script type="module">x</script>').map(e => e.name)).toEqual(['main.tsx', 'b.ts']);
+  });
+  it('prepares a module page once: checked together, React loaded only when a module uses it, and never answers when it cannot build', async () => {
+    const asked: string[] = [];
+    const compileModules: TsModuleCompiler = async (mods, probes) => ({ diagnostics: [{ file: 'main.ts', line: 2, column: 1, code: 2322, message: 'm' }], probes: probes.map(() => []),
+      modules: Object.fromEntries(Object.entries(mods).map(([n, t]) => [n, { js: t.includes('React') ? 'require("react/jsx-runtime");' : t, lines: [1] }])) });
+    const support = moduleSupport({ compile: compileModules, runtime: async () => { asked.push('runtime'); return { react: 'r' }; } });
+    const plain = await support.prepare(modules, []);
+    expect([plain.build.runtime, asked]).toEqual([undefined, []]);
+    expect(plain.diagnostics[0].file).toBe('main.ts');
+    const withReact = await support.prepare({ 'App.tsx': 'React' }, ['p']);
+    expect([withReact.build.runtime, asked, withReact.probes]).toEqual([{ react: 'r' }, ['runtime'], [[]]]);
+    expect(usesReact({ a: { js: 'const r = require("react-dom/client");', lines: [] } })).toBe(true);
+    expect(usesReact({ a: { js: 'const r = require("./reactive");', lines: [] } })).toBe(false);
+    await expect(moduleSupport({ compile: compileModules, runtime: () => Promise.reject(new Error(TS_UNAVAILABLE)) }).prepare({ 'App.tsx': 'React' }, [])).rejects.toThrow(TS_UNAVAILABLE);
+    // A runner never checks a page it could not build: without the module support, or when it cannot be loaded, every check fails with the reason.
+    const compile: TsCompiler = async () => { throw new Error('not a script.ts page'); };
+    const exercise: WebExercise = { id: 'x', title: 'x', statement: 's', hints: ['h'], explanation: 'e', fixed: { html: '<script type="module" src="main.ts"></script>' }, starter: { modules }, solution: { modules: { ...modules, 'cart.ts': 'export const n = 2;' } },
+      steps: [{ check: 'types', clean: true, label: 'clean' }, { check: 'count', selector: 'p', count: 0, label: 'p' }], mistakes: [{ files: { modules: { ...modules, 'cart.ts': 'x' } }, why: 'w' }] };
+    for (const run of [withTypeScript(async () => { throw new Error('frame'); }, compile), withTypeScript(async () => { throw new Error('frame'); }, compile, () => Promise.reject(new Error(TS_UNAVAILABLE)))])
+      expect((await checkWebExercise(exercise, exercise.solution, run)).results.map(r => [r.ok, r.message])).toEqual([[false, TS_UNAVAILABLE_MESSAGE], [false, TS_UNAVAILABLE_MESSAGE]]);
+  });
+  it('words a failed types check on a module page by its modules, or by the file an error check names', () => {
+    const d = (file: string, code: number) => ({ file, line: 1, column: 1, code, message: 'm' });
+    const steps: WebStep[] = [{ check: 'types', clean: true, label: 'a' }, { check: 'types', error: 2741, file: 'App.tsx', label: 'b' }, { check: 'types', error: 2741, label: 'c' }, { check: 'types', error: 2741, file: 'App.tsx', label: 'd' },
+      { check: 'types', accepts: 'x', label: 'e' }, { check: 'types', rejects: 'x', code: 2322, label: 'f' }, { check: 'types', error: 2322, file: 'App.tsx', line: 1, label: 'g' }];
+    const raw = [moduleTypesResult(steps[0] as never, [d('App.tsx', 2322)], undefined), moduleTypesResult(steps[1] as never, [d('main.tsx', 2741)], undefined), moduleTypesResult(steps[2] as never, [], undefined),
+      moduleTypesResult(steps[3] as never, [d('App.tsx', 2322)], undefined), moduleTypesResult(steps[4] as never, [], [{ line: 2, column: 3, code: 2322, message: 'm' }]), moduleTypesResult(steps[5] as never, [], []),
+      moduleTypesResult(steps[6] as never, [d('App.tsx', 2322)], undefined)];
+    expect(judge(steps, raw).map(r => r.message)).toEqual([
+      '編譯器在頁面的模組裡找到型別錯誤：App.tsx 第 1 行第 1 個字：TS2322 m', 'App.tsx 目前沒有任何型別錯誤。', '頁面的模組目前沒有任何型別錯誤。', 'App.tsx 目前的診斷：App.tsx 第 1 行第 1 個字：TS2322 m',
+      '編譯器不接受這個用法：第 2 行第 3 個字：TS2322 m', '編譯器接受了這個用法：沒有回報任何型別錯誤。', '']);
+    // A script.ts page's words are as before.
+    expect(judge(steps.slice(0, 1), [{ ok: false, actual: 'x' }])[0].message).toBe('編譯器在 script.ts 找到型別錯誤：x');
+  });
+  it('validates module pages: names, sizes, an entry that is one of the modules, no script beside them, a module fixed or edited, error checks that name a module', () => {
+    const html = '<div id="root"></div><script type="module" src="main.tsx"></script>';
+    const page = { html, modules: { 'main.tsx': 'x', 'App.tsx': 'y' } };
+    const c = webContent();
+    c.examples[0] = { ...c.examples[0], files: page, observe: [{ check: 'types', error: 2322, file: 'App.tsx', line: 2, label: 'e' }, { check: 'types', clean: true, label: 'c' }] };
+    expect(webContentProblems(c)).toEqual([]);
+    const at = (files: WebFiles, observe = c.examples[0].observe) => { const d = webContent(); d.examples[0] = { ...d.examples[0], files, observe }; return webContentProblems(d); };
+    expect(at({ ...page, modules: { ...page.modules, 'my file.ts': '', '1st.ts': '', 'x.mjs': '', 'y.ts': 1 as unknown as string, 'z.ts': 'z'.repeat(WEB_LIMITS.file + 1) } })).toEqual([
+      'example structure has a module named my file.ts (a name like App.tsx: a letter, then letters, digits, _ or -, and .ts, .tsx, .js or .jsx)',
+      'example structure has a module named 1st.ts (a name like App.tsx: a letter, then letters, digits, _ or -, and .ts, .tsx, .js or .jsx)',
+      'example structure has a module named x.mjs (a name like App.tsx: a letter, then letters, digits, _ or -, and .ts, .tsx, .js or .jsx)',
+      'example structure: module y.ts is not text', `example structure: module z.ts is longer than ${WEB_LIMITS.file} characters`]);
+    expect(at({ ...page, modules: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`m${i}.ts`, ''])) }, [{ check: 'count', selector: 'p', count: 0, label: 'p' }])).toEqual([
+      `example structure has more than ${WEB_LIMITS.modules} modules`, 'example structure: the HTML loads main.tsx, which is not one of its modules (m0.ts, m1.ts, m2.ts, m3.ts, m4.ts, m5.ts, m6.ts, m7.ts, m8.ts)']);
+    expect(at({ ...page, modules: [] as unknown as Record<string, string> })).toContain('example structure: modules are a map from a module\'s name to its text');
+    expect(at({ ...page, js: 'x' })).toEqual(['example structure has modules and a script (script.js or script.ts): a page has one or the other']);
+    expect(at({ ...page, html: '<div></div>' })).toEqual(['example structure: the HTML loads none of its modules (it needs <script type="module" src="main.tsx"></script> naming one)']);
+    expect(at({ ...page, html: html + html })).toEqual(['example structure: the HTML loads 2 module entries; a page has one']);
+    expect(at({ ...page, html: '<script type="module" src="index.tsx"></script>' })).toEqual(['example structure: the HTML loads index.tsx, which is not one of its modules (main.tsx, App.tsx)']);
+    expect(at(page, [{ check: 'types', error: 2322, file: 'Nope.tsx', label: 'x' }, { check: 'types', clean: true, file: 'App.tsx', label: 'y' } as WebStep, { check: 'types', error: 2322, file: 'app', label: 'z' }])).toEqual([
+      'example structure: step 2 names a module (like App.tsx) only with an error', 'example structure: step 3 names a module (like App.tsx) only with an error',
+      'example structure: step 1 names Nope.tsx, which is not a TypeScript module of the page']);
+    expect(at({ ...page, modules: { ...page.modules, 'util.js': '' } }, [{ check: 'types', error: 2322, file: 'util.js', label: 'x' }])).toEqual(['example structure: step 1 names util.js, which is not a TypeScript module of the page']);
+    // Exercises: a module is fixed or edited; the solution and the mistakes have the edited modules; the solved page and each variant's load their entry.
+    const x = (patch: Partial<WebExercise>): string[] => { const d = webContent(); d.exercises[0] = { ...d.exercises[0], fixed: { html, modules: { 'main.tsx': 'm' } }, starter: { modules: { 'App.tsx': 'a' } }, solution: { modules: { 'App.tsx': 'b' } }, mistakes: [{ files: { modules: { 'App.tsx': 'c' } }, why: 'w' }], ...patch }; return webContentProblems(d); };
+    expect(x({})).toEqual([]);
+    expect(x({ variants: [{ title: 'v', fixed: { modules: { 'main.tsx': 'n' } }, steps: [{ check: 'count', selector: 'p', count: 0, label: 'p' }] }] })).toEqual([]);
+    expect(x({ starter: { modules: { 'App.tsx': 'a', 'main.tsx': 'm' } }, solution: { modules: { 'App.tsx': 'b', 'main.tsx': 'm' } }, mistakes: [{ files: { modules: { 'App.tsx': 'c', 'main.tsx': 'm' } }, why: 'w' }] })).toContain('exercise heading: a module is either fixed or edited, not both (main.tsx)');
+    expect(x({ solution: { modules: { 'App.tsx': 'b', 'Other.tsx': '' } }, mistakes: [{ files: { modules: {} }, why: 'w' }] })).toEqual([
+      'exercise heading: the solution has the files the learner edits (App.tsx), no others', 'exercise heading: mistake 1 has the files the learner edits (App.tsx), no others']);
+    expect(x({ solution: { modules: { 'App.tsx': 'a' } } })).toEqual(['exercise heading: the solution is the starter']);
+    expect(x({ fixed: { html: '<div></div>', modules: { 'main.tsx': 'm' } } })).toEqual(['exercise heading: the solved page: the HTML loads none of its modules (it needs <script type="module" src="main.tsx"></script> naming one)']);
+    expect(x({ fixed: { html, js: 'x', modules: { 'main.tsx': 'm' } } })).toEqual(['exercise heading has modules and a script (script.js or script.ts): a page has one or the other', 'exercise heading: the solved page has modules and a script (script.js or script.ts): a page has one or the other']);
+    expect(x({ variants: [{ title: 'v', fixed: { modules: { 'App.tsx': 'n', 'data.ts': '' } }, steps: [{ check: 'count', selector: 'p', count: 0, label: 'p' }] }] })).toEqual([
+      'exercise heading: variant v replaces fixed files (or the setup) only', 'exercise heading: variant v replaces only modules the exercise fixes (data.ts is not one)']);
+    expect(x({ variants: [{ title: 'v', fixed: { html: '<p></p>' }, steps: [{ check: 'types', error: 1, file: 'Gone.tsx', label: 'p' } as WebStep] }] })).toEqual([
+      'exercise heading: variant v: the HTML loads none of its modules (it needs <script type="module" src="main.tsx"></script> naming one)',
+      'exercise heading: variant v: step 1 names Gone.tsx, which is not a TypeScript module of the page', 'exercise heading: variant v: step 1 names a TS code (a number like 2322)']);
+    expect(x({ fixed: { html, modules: Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`f${i}.ts`, ''])) }, starter: { modules: { 'App.tsx': 'a', 'main.tsx': 'm', 'b.ts': '' } }, solution: { modules: { 'App.tsx': 'b', 'main.tsx': 'm', 'b.ts': '' } },
+      mistakes: [{ files: { modules: { 'App.tsx': 'c', 'main.tsx': 'm', 'b.ts': '' } }, why: 'w' }] })).toEqual([`exercise heading: the solved page has more than ${WEB_LIMITS.modules} modules`]);
+    // A starter may lack the entry on purpose (the exercise is to load it), and the compiler may be asked about a module page.
+    expect(x({ fixed: { modules: { 'main.tsx': 'm' } }, starter: { html: '<div></div>', modules: { 'App.tsx': 'a' } }, solution: { html, modules: { 'App.tsx': 'a' } }, mistakes: [{ files: { html: '<div></div>', modules: { 'App.tsx': 'a' } }, why: 'w' }],
+      steps: [{ check: 'types', clean: true, label: 'clean' }] })).toEqual([]);
   });
 });
