@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import tsCompiler from 'typescript';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkTypeScript, libraryFileNames, typeScriptWorkerSource } from '@/lib/webcode/typescript';
+import { checkTypeScript, libraryFileNames } from '@/lib/webcode/typescript-check';
 import { checkWebExercise, judge, treeLines, webBehaviourProblems, webDocument, WEB_SANDBOX, WEB_VIEWPORT, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
 import { CLASSIC_SCROLL_BARS, openWebBrowser, type WebBrowser } from './support/webcode-browser';
 import { badgeExercise, greetExercise, headingExercise, webContent } from './support/webcode-fixture';
@@ -689,10 +689,14 @@ console.log('合計 ' + total(menu));`;
     ]);
     expect(r.diagnostics).toEqual([{ line: 5, column: 65, code: 2322, message: "Type 'string' is not assignable to type 'number'." }]);
   });
-  inBrowser('the worker the lesson pages load gives the same answers in the browser as the installed compiler does here', async () => {
+  inBrowser('the compiler in a browser\'s worker gives the same answers as the installed compiler does here', async () => {
+    // The lesson pages' worker is a chunk of the site's build (e2e/webcode-lessons.spec.ts runs it on a lesson page); here
+    // the same compiler file and the same checker run in a plain worker, to show the browser changes nothing.
     const lib = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'lib');
     const libs = Object.fromEntries(libraryFileNames(readdirSync(lib)).map(name => [name, readFileSync(join(lib, name), 'utf8')]));
-    const worker = typeScriptWorkerSource(readFileSync(join(lib, 'typescript.js'), 'utf8'), libs);
+    const worker = `${readFileSync(join(lib, 'typescript.js'), 'utf8')}
+;var env = { libs: ${JSON.stringify(libs)} }, check = ${checkTypeScript.toString()};
+self.onmessage = function (event) { var d = event.data; self.postMessage({ id: d.id, outcome: check(ts, env, d.source, d.probes) }); };`;
     const cases: [string, string[]][] = [[ts, ['total(1);', 'const n: number = total(menu);']], [ts.replace('price: 30 }', "price: '30' }"), []], ['const x: number = ;', []], ['function double(n) { return n * 2; }\nconsole.log(double(2));', ['double("x");']]];
     const answers = await browser!.evaluate<{ id: number; outcome: unknown }[]>(`(async () => {
       const worker = new Worker(URL.createObjectURL(new Blob([${JSON.stringify(worker)}], { type: 'text/javascript' })));

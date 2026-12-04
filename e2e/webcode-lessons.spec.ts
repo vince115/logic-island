@@ -195,31 +195,131 @@ test('前端開發島開放：課綱目錄列出 15 堂、已撰寫的可點；�
   await expect(page.locator('#open-frontend')).toContainText('前端開發島');
 });
 
-test('TypeScript 頁面（FE02）：編譯器只在這一頁、第一次執行時由 Worker 載入；診斷列出行與代碼，頁面照樣執行；改正後沒有型別錯誤', async ({ page }) => {
-  const lesson = webLessons.find(l => l.lessonId === 'FE02')!, example = curriculum.contents.FE02!.webCode!.examples[0];
-  const worker: string[] = [];
-  page.on('request', request => { if (request.url().includes('/webcode-runtime/typescript-worker.js')) worker.push(request.url()); });
-  // A lesson page without script.ts never loads the compiler.
-  await page.goto(`/curriculum/${webLessons.find(l => l.lessonId === 'WEB01')!.slug}`);
+/*
+ * FE-0 (W11): the TypeScript compiler is this site's own lazily loaded worker chunk. `watchCompiler` records what a page
+ * did about it: the workers it started, the responses that carried the compiler (its file defines versionMajorMinor),
+ * and any request to another origin.
+ */
+function watchCompiler(page: Page, baseURL: string) {
+  const seen = { workers: [] as string[], compiler: [] as string[], foreign: [] as string[] };
+  const origin = new URL(baseURL).origin;
+  page.on('worker', w => seen.workers.push(w.url()));
+  page.on('request', r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && u.origin !== origin) seen.foreign.push(r.url()); });
+  page.on('response', async r => { if (!/\.js(\?|#|$)/.test(r.url())) return; try { if ((await r.body()).includes('versionMajorMinor')) seen.compiler.push(r.url()); } catch { /* a body already gone */ } });
+  return seen;
+}
+const fe02 = () => ({ lesson: webLessons.find(l => l.lessonId === 'FE02')!, web: curriculum.contents.FE02!.webCode! });
+const typeStatus = (page: Page, title: string) => page.locator('[data-web-example]').getByRole('status', { name: `${title}：型別檢查` });
+
+test('TypeScript 編譯器只在 TypeScript 的課程頁載入：首頁、課綱與其他網頁課沒有 Worker、不下載編譯器；所有請求都是本站', async ({ page, baseURL }) => {
+  const seen = watchCompiler(page, baseURL!);
+  for (const path of ['/', '/curriculum', `/curriculum/${webLessons.find(l => l.lessonId === 'WEB01')!.slug}`]) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+  }
   await expect(page.locator('[data-web-example]').first().locator('iframe')).toBeVisible();
-  expect(worker).toEqual([]);
+  expect(seen.workers, '沒有 TypeScript 的頁面不啟動 Worker').toEqual([]);
+  expect(seen.compiler, '沒有 TypeScript 的頁面不下載編譯器').toEqual([]);
+  const { lesson, web } = fe02();
+  await page.goto(`/curriculum/${lesson.slug}`);
+  await expect(typeStatus(page, web.examples[0].title)).toContainText('TS', { timeout: 30_000 });
+  expect(seen.workers).toHaveLength(1);
+  expect(new URL(seen.workers[0]).origin).toBe(new URL(baseURL!).origin);
+  expect(seen.compiler.length).toBeGreaterThan(0);
+  for (const url of seen.compiler) expect(new URL(url).pathname).toMatch(/^\/_next\/static\//);
+  expect(seen.foreign, '不向其他網站請求編譯器或任何檔案').toEqual([]);
+  // The compiler's license and third-party notices travel with it.
+  const worker = page.workers()[0];
+  expect(await worker.evaluate(() => (self as unknown as { TYPESCRIPT_LICENSE?: string }).TYPESCRIPT_LICENSE ?? '')).toMatch(/Apache License[\s\S]*TypeScript ThirdPartyNotices/);
+});
+
+test('TypeScript 頁面（FE02）：診斷列出行與代碼，頁面照樣執行；改正後沒有型別錯誤；語法錯誤也列出', async ({ page }) => {
+  const { lesson, web } = fe02(), example = web.examples[0];
   await page.goto(`/curriculum/${lesson.slug}`);
   const view = page.locator(`[data-web-example="${example.id}"]`);
-  const checks = view.getByRole('status', { name: `${example.title}：型別檢查` });
+  const checks = typeStatus(page, example.title);
   const errors = example.observe.filter(s => isWebCheck(s) && s.check === 'types' && 'error' in s) as { error: number; line?: number }[];
   expect(errors.length).toBeGreaterThan(0);
   for (const e of errors) await expect(checks).toContainText(e.line ? `第 ${e.line} 行` : `TS${e.error}`, { timeout: 30_000 });
   for (const e of errors) await expect(checks).toContainText(`TS${e.error}`);
-  expect(worker.length).toBeGreaterThan(0);
-  // The page still runs with the type error: its frame is there and printed to the console.
+  // The page still runs with the type error: its frame is there.
   await expect(view.locator('iframe')).toHaveAttribute('sandbox', WEB_SANDBOX);
-  // Fix it in the editor: no type errors after 執行.
   await view.locator('summary', { hasText: '動手改這個範例' }).click();
   const ts = view.getByRole('textbox', { name: `${example.title}：${WEB_FILE_LABELS.ts}` });
   await ts.fill('const total: number = 320 + 130;\nconsole.log(total);\n');
   await view.getByRole('button', { name: '執行' }).click();
   await expect(checks).toContainText('沒有型別錯誤。');
+  await ts.fill('const total: number = ;\n');
+  await view.getByRole('button', { name: '執行' }).click();
+  await expect(checks).toContainText('第 1 行');
+  await expect(checks).toContainText('TS1109');
   expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+// Failing to load the compiler logs the failed downloads to the console (that is the point here), so this test uses the
+// plain fixture and asserts no uncaught page error instead.
+base('編譯器載入失敗：範例說無法載入、練習的檢查一項也不算通過；連線恢復後再執行就好了', async ({ page, context }) => {
+  base.setTimeout(90_000);
+  const uncaught: string[] = [];
+  page.on('pageerror', error => uncaught.push(error.message));
+  let blocked = true;
+  await context.route('**/_next/static/**/*.js', async route => {
+    const response = await route.fetch();
+    const body = await response.body();
+    if (blocked && body.includes('versionMajorMinor')) return route.abort('internetdisconnected');
+    return route.fulfill({ response, body });
+  });
+  const { lesson, web } = fe02(), example = web.examples[0], exercise = web.exercises[0];
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const checks = typeStatus(page, example.title);
+  await expect(checks).toContainText('無法載入 TypeScript 編譯器', { timeout: 60_000 });
+  // An exercise checked without a compiler passes nothing, even with the reference solution.
+  const box = exerciseBox(page, exercise);
+  for (const kind of fileKinds(exercise.starter)) await box.getByRole('textbox', { name: `${exercise.title}：${WEB_FILE_LABELS[kind]}` }).fill(exercise.solution[kind]!);
+  await box.getByRole('button', { name: '檢查' }).click();
+  await expect(box.getByText(/還沒通過：\d+ 項未通過。/)).toBeVisible({ timeout: 60_000 });
+  await expect(box.getByText('全部通過。')).toHaveCount(0);
+  // The connection is back: the next run starts a new worker and the compiler answers.
+  blocked = false;
+  const view = page.locator(`[data-web-example="${example.id}"]`);
+  await view.locator('summary', { hasText: '動手改這個範例' }).click();
+  await view.getByRole('button', { name: '執行' }).click();
+  await expect(checks).toContainText('TS', { timeout: 30_000 });
+  await expect(checks).not.toContainText('無法載入');
+  await box.getByRole('button', { name: '檢查' }).click();
+  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 30_000 });
+  expect(uncaught).toEqual([]);
+});
+
+test('編譯器的 Worker 被終止：這次的檢查回報已重新啟動，下一次執行由新的 Worker 回答', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { lesson, web } = fe02(), example = web.examples[0];
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const checks = typeStatus(page, example.title);
+  await expect(checks).toContainText('TS', { timeout: 30_000 });
+  // The worker ends itself without a word (as a crashed one would): the next question gets no answer.
+  await page.workers()[0].evaluate(() => (self as unknown as { close(): void }).close());
+  const view = page.locator(`[data-web-example="${example.id}"]`);
+  await view.locator('summary', { hasText: '動手改這個範例' }).click();
+  await view.getByRole('button', { name: '執行' }).click();
+  await expect(checks).toContainText('已經重新啟動', { timeout: 40_000 });
+  await view.getByRole('button', { name: '執行' }).click();
+  await expect(checks).toContainText('TS', { timeout: 30_000 });
+  await expect(checks).not.toContainText('已經重新啟動');
+});
+
+test('在嚴格的內容安全政策下（只准本站的 Worker 與指令稿、不准 eval）編譯器照樣運作，沒有違規', async ({ page, context }) => {
+  const { lesson, web } = fe02();
+  await context.route(`**/curriculum/${lesson.slug}`, async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': "worker-src 'self'; script-src 'self' 'unsafe-inline'" } });
+  });
+  const violations: string[] = [];
+  await page.exposeFunction('reportCspViolation', (v: string) => violations.push(v));
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', e => (window as unknown as { reportCspViolation(v: string): void }).reportCspViolation(`${e.violatedDirective} ${e.blockedURI}`)));
+  await page.goto(`/curriculum/${lesson.slug}`);
+  await expect(typeStatus(page, web.examples[0].title)).toContainText('TS', { timeout: 30_000 });
+  expect(violations).toEqual([]);
 });
 
 test('行動應用島開放：課綱目錄列出 13 堂、已撰寫的可點；群島總覽標示已開放', async ({ page }) => {

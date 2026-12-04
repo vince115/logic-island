@@ -389,7 +389,7 @@ export async function checkWebExercise(exercise: WebExercise, edited: WebFilesPa
     results = judge(exercise.steps, shown.results);
     lines = shown.console;
   } catch (x) {
-    const message = x instanceof Error && x.message === TS_UNAVAILABLE ? TS_UNAVAILABLE_MESSAGE : TIMEOUT_MESSAGE;
+    const message = tsFailureMessage(x) ?? TIMEOUT_MESSAGE;
     results = exercise.steps.filter(isWebCheck).map(s => ({ label: s.label, ok: false, message }));
   }
   const hidden: WebVerdict['hidden'] = [];
@@ -405,6 +405,14 @@ export const TIMEOUT_MESSAGE = '頁面沒有在時間內完成載入與檢查（
 /** W11: the compiler could not be loaded (no connection the first time it is needed). The error a TsCompiler rejects with carries this name. */
 export const TS_UNAVAILABLE = 'typescript-unavailable';
 export const TS_UNAVAILABLE_MESSAGE = '無法載入 TypeScript 編譯器（第一次使用需要網路連線）：這次沒有檢查。請確認連線後再試一次。';
+/** W11: the compiler stopped (a check not answered in time, or its worker ended); it is started again for the next question. */
+export const TS_STOPPED = 'typescript-stopped';
+export const TS_STOPPED_MESSAGE = 'TypeScript 編譯器沒有在時間內完成檢查，已經重新啟動：這次沒有檢查。請再試一次。';
+/** The message for a TsCompiler's rejection, or undefined when the error is not the compiler's. */
+export function tsFailureMessage(x: unknown): string | undefined {
+  if (!(x instanceof Error)) return undefined;
+  return x.message === TS_UNAVAILABLE ? TS_UNAVAILABLE_MESSAGE : x.message === TS_STOPPED ? TS_STOPPED_MESSAGE : undefined;
+}
 
 /** W11: checks a script.ts and gives its JavaScript; each probe is checked as code written after the file. */
 export type TsCompiler = (source: string, probes: string[]) => Promise<TsOutcome>;

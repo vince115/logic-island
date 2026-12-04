@@ -1,5 +1,5 @@
 import { WEB_LIMITS, WEB_SANDBOX, webDocument, withTypeScript, type WebRun, type WebRunner } from './lesson';
-import { compileInWorker } from './typescript-client';
+import { compileLazily } from './typescript-lazy';
 
 /*
  * WEB-0: runs a page's steps in a browser. The page is loaded into a fresh sandboxed frame of the check's viewport,
@@ -68,4 +68,4 @@ const frameRunner: WebRunner = ({ files, steps, viewport, setup }) => {
   return runFrameJob({ sandbox: WEB_SANDBOX, srcdoc: webDocument(files, nonce, false, setup), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs });
 };
 /** W11: a page with a script.ts is checked and transpiled first, by the compiler in this browser's worker. */
-export const runInFrame: WebRunner = withTypeScript(frameRunner, compileInWorker);
+export const runInFrame: WebRunner = withTypeScript(frameRunner, compileLazily);

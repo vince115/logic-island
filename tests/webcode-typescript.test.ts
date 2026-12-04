@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { GET } from '@/app/webcode-runtime/typescript-worker.js/route';
-import { TS_DEFAULT_LIB, TS_PAGE_DECLARATIONS, TS_WORKER_PATH, checkTypeScript, diagnosticLine, libraryFileNames, typeScriptWorkerSource } from '@/lib/webcode/typescript';
-import { TS_LIB_DIR, checkInNode, ts, tsEnvironment } from './support/webcode-typescript';
+import { TS_DEFAULT_LIB, TS_PAGE_DECLARATIONS, diagnosticLine } from '@/lib/webcode/typescript';
+import { checkTypeScript, libraryFileNames } from '@/lib/webcode/typescript-check';
+import { checkInNode, ts, tsEnvironment } from './support/webcode-typescript';
 
 /*
  * FE-0 (W11, docs/curriculum/FE0_FRONTEND_CAPABILITY.md): a lesson's script.ts is checked by the real compiler under
@@ -61,6 +61,35 @@ console.log(total(menu));
   });
 });
 
+describe('the language the frontend island teaches', () => {
+  const shapes = `interface Book { readonly isbn: string; title: string; subtitle?: string }
+type State = { status: 'loading' } | { status: 'done'; books: Book[] } | { status: 'error'; message: string };
+function first<T>(items: T[]): T | undefined { return items[0]; }
+function describe(s: State): string {
+  switch (s.status) {
+    case 'loading': return '…';
+    case 'done': return first(s.books)?.title ?? '';
+    case 'error': return s.message;
+    default: { const unexpected: never = s; return unexpected; }
+  }
+}
+function size(v: string | number[]): number { return typeof v === 'string' ? v.length : v.length; }
+console.log(describe({ status: 'done', books: [{ isbn: '1', title: 'A' }] }), size('ab'));`;
+  it('interfaces, unions with narrowing, discriminated unions with a never check and generics are checked, not just transpiled', () => {
+    const out = checkInNode(shapes, [
+      "const n: number = first(['a']);", "describe({ status: 'done' });", "const b: Book = { isbn: '1', title: 'A', year: 1 };",
+      "const b: Book = { isbn: '1', title: 'A' };\nb.isbn = '2';", 'size(true);',
+    ]);
+    expect(out.diagnostics).toEqual([]);
+    expect(out.probes.map(p => p.map(d => [d.line, d.code]))).toEqual([[[1, 2322]], [[1, 2345]], [[1, 2353]], [[2, 2540]], [[1, 2345]]]);
+  });
+  it('the standard library is ES2020: what came later is reported as missing from the library, not accepted', () => {
+    const out = checkInNode(shapes, ["'a-b'.replaceAll('-', '');", '[1, 2].at(-1);', 'Promise.allSettled([Promise.resolve(1)]);']);
+    expect(out.probes.map(p => p.map(d => d.code))).toEqual([[2550], [2550], []]);
+    expect(out.probes[0][0].message).toContain("Try changing the 'lib' compiler option to 'es2021' or later.");
+  });
+});
+
 describe('probes: is this use accepted, is that one rejected', () => {
   it('checks each probe after the learner\'s file, in a scope of its own', () => {
     const out = checkInNode(menu, ["const n: number = total([{ name: '湯', price: 20 }]);", "total([{ name: '湯', price: '20' }]);", 'const n: string = total([]);\nconst m: number = total(menu);', "total('x');\ntotal();"]);
@@ -103,23 +132,43 @@ describe('the library files and repeated checks', () => {
   });
 });
 
-describe('the worker script the lesson pages load', () => {
-  it('is served as one static JavaScript file: the installed compiler, the library files and the checker, nothing fetched later', async () => {
-    const response = GET();
-    expect(response.headers.get('Content-Type')).toBe('text/javascript; charset=utf-8');
-    const text = await response.text();
-    expect(text).toBe(typeScriptWorkerSource(readFileSync(join(TS_LIB_DIR, 'typescript.js'), 'utf8'), tsEnvironment().libs));
-    expect(text).toContain(`versionMajorMinor = "${ts.versionMajorMinor}"`);
-    expect(text).toContain('self.onmessage = function (event)');
-    expect(text).not.toMatch(/importScripts\(|\bfetch\(/);
-    expect(TS_WORKER_PATH).toBe('/webcode-runtime/typescript-worker.js');
+describe('the compiler worker the lesson pages start (typescript.worker.ts, a chunk of the site\'s own build)', () => {
+  const read = (name: string) => readFileSync(join(process.cwd(), 'src/lib/webcode', name), 'utf8');
+  it('reads exactly the ES2020 library declarations of the installed compiler, as text (no DOM, nothing copied into the repository)', async () => {
+    const { TS_LIBS } = await import('@/lib/webcode/typescript-libs');
+    expect(TS_LIBS).toEqual(tsEnvironment().libs);
+    expect(Object.keys(TS_LIBS)).toContain(TS_DEFAULT_LIB);
+    expect(readdirSync(join(process.cwd(), 'src/lib/webcode')).filter(n => n.endsWith('.d.ts'))).toEqual([]);
   });
-  it('answers a message the way the function does, when its text is run with a worker\'s globals', () => {
-    // No browser here (tests/webcode-runner.test.ts runs the real worker in Chromium): the same text, given `self`.
+  it('says it is ready once the compiler is imported, then answers each question as the function does', async () => {
     const posted: unknown[] = [];
-    const self = { postMessage: (m: unknown) => posted.push(m), onmessage: null as null | ((e: { data: unknown }) => void) };
-    new Function('self', typeScriptWorkerSource(readFileSync(join(TS_LIB_DIR, 'typescript.js'), 'utf8'), tsEnvironment().libs))(self);
-    self.onmessage!({ data: { id: 7, source: menu, probes: ['total(1);'] } });
-    expect(posted).toEqual([{ id: 7, outcome: checkInNode(menu, ['total(1);']) }]);
+    const scope = { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null as null | ((e: { data: unknown }) => void) };
+    vi.stubGlobal('self', scope);
+    vi.resetModules();
+    try {
+      await import('@/lib/webcode/typescript.worker');
+      await vi.waitFor(() => expect(posted).toEqual([{ ready: true }]), { timeout: 4000 });
+      // The compiler's license and third-party notices go with it.
+      expect((scope as { TYPESCRIPT_LICENSE?: string }).TYPESCRIPT_LICENSE).toMatch(/Apache License[\s\S]*TypeScript ThirdPartyNotices/);
+      scope.onmessage!({ data: { id: 7, source: menu, probes: ['total(1);'] } });
+      scope.onmessage!({ data: { id: 8, source: 'const x: number = ;', probes: [] } });
+      await vi.waitFor(() => expect(posted).toHaveLength(3), { timeout: 4000 });
+      expect(posted.slice(1)).toEqual([{ id: 7, outcome: checkInNode(menu, ['total(1);']) }, { id: 8, outcome: checkInNode('const x: number = ;') }]);
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('is loaded only by the client, which starts it with the bundler\'s worker syntax; nothing in the three files names another server', () => {
+    const client = read('typescript-client.ts'), worker = read('typescript.worker.ts'), libs = read('typescript-libs.ts');
+    expect(client).toContain("new Worker(new URL('./typescript.worker.ts', import.meta.url)");
+    // Pages reach the client only through a dynamic import, the first time a page has a script.ts; the checker itself is
+    // imported by the worker (and its library list) alone.
+    expect(read('typescript-lazy.ts')).toContain("import('./typescript-client')");
+    const sources = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? sources(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []);
+    const importers = (what: RegExp) => sources(join(process.cwd(), 'src')).filter(f => what.test(readFileSync(f, 'utf8'))).map(f => f.slice(f.indexOf('/src/') + 1)).sort();
+    expect(importers(/from '[^']*typescript-check'/)).toEqual(['src/lib/webcode/typescript-libs.ts', 'src/lib/webcode/typescript.worker.ts']);
+    expect(importers(/from '[^']*typescript-client'/)).toEqual([]);
+    expect(worker).toContain("import('typescript')");
+    for (const text of [client, worker, libs]) expect(text).not.toMatch(/https?:\/\/|importScripts\(|\bfetch\(|\beval\(|new Function/);
+    // No route serves the compiler (the site has no route handlers at all: tests/trials-exposure.test.ts).
+    expect(existsSync(join(process.cwd(), 'src/app/webcode-runtime'))).toBe(false);
   });
 });

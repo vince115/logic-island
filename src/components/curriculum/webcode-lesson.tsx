@@ -5,10 +5,10 @@ import { Check, Play, RotateCcw, X } from 'lucide-react';
 import { Highlighted } from '@/components/highlighted';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { runInFrame } from '@/lib/webcode/frame';
-import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT,
+import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT,
   type TsCompiler, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebReport, type WebRunner, type WebSetup, type WebStored, type WebVerdict } from '@/lib/webcode/lesson';
 import type { TsOutcome } from '@/lib/webcode/typescript';
-import { compileInWorker } from '@/lib/webcode/typescript-client';
+import { compileLazily } from '@/lib/webcode/typescript-lazy';
 import { shownText } from './pre-text';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
@@ -54,11 +54,11 @@ function LivePage({ files, title, height, run, setup, widths, compile }: { files
   // the frame gets the resulting JavaScript. The page runs even when the compiler found mistakes: they are listed, and
   // transpiling does not wait for them. Each run asks again, so an edited file is checked as edited.
   const source = files.ts;
-  const [built, setBuilt] = useState<{ source: string; run: number; outcome?: TsOutcome }>();
+  const [built, setBuilt] = useState<{ source: string; run: number; outcome?: TsOutcome; failed?: string }>();
   useEffect(() => {
     if (source === undefined) return;
     let current = true;
-    compile(source, []).then(outcome => { if (current) setBuilt({ source, run, outcome }); }, () => { if (current) setBuilt({ source, run }); });
+    compile(source, []).then(outcome => { if (current) setBuilt({ source, run, outcome }); }, (x: unknown) => { if (current) setBuilt({ source, run, failed: tsFailureMessage(x) ?? TS_UNAVAILABLE_MESSAGE }); });
     return () => { current = false; };
   }, [source, run, compile]);
   const answered = source !== undefined && built?.source === source && built.run === run;
@@ -135,7 +135,7 @@ function LivePage({ files, title, height, run, setup, widths, compile }: { files
     {source !== undefined && <figure className={styles.file}>
       <figcaption>TypeScript 編譯器的檢查（<code>script.ts</code>；頁面執行的是轉譯出來的 JavaScript）</figcaption>
       <div className={styles.diagnostics} role="status" aria-label={`${title}：型別檢查`}>
-        {answered && !outcome ? <p>{TS_UNAVAILABLE_MESSAGE.replace('這次沒有檢查', '頁面沒有執行').replace('再試一次', '再按「執行」')}</p>
+        {answered && !outcome ? <p>{(built?.failed ?? TS_UNAVAILABLE_MESSAGE).replace('這次沒有檢查', '頁面沒有執行').replace('再試一次', '再按「執行」')}</p>
           : !outcome ? <p>正在載入 TypeScript 編譯器並檢查 script.ts…</p>
           : outcome.diagnostics.length === 0 ? <p>沒有型別錯誤。</p>
           : <ol>{outcome.diagnostics.map((d, i) => <li key={i}>{d.line > 0 ? `第 ${d.line} 行第 ${d.column} 個字：` : ''}<code>TS{d.code}</code> {d.message}</li>)}</ol>}
@@ -198,7 +198,7 @@ function Editor({ id, kind, label, value, onChange }: { id: string; kind: WebFil
   </div>;
 }
 
-export function WebExampleView({ example, tokens, compile = compileInWorker }: { example: WebExample; tokens?: WebTokens; compile?: TsCompiler }) {
+export function WebExampleView({ example, tokens, compile = compileLazily }: { example: WebExample; tokens?: WebTokens; compile?: TsCompiler }) {
   const id = useId();
   const kinds = fileKinds(example.files);
   const [edited, setEdited] = useState<WebFilesPart>(example.files);
@@ -230,7 +230,7 @@ export function WebExampleView({ example, tokens, compile = compileInWorker }: {
   </div>;
 }
 
-export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = compileInWorker }: { exercise: WebExercise; tokens?: WebTokens; run?: WebRunner; compile?: TsCompiler }) {
+export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = compileLazily }: { exercise: WebExercise; tokens?: WebTokens; run?: WebRunner; compile?: TsCompiler }) {
   const id = useId();
   const editable = fileKinds(exercise.starter), fixed = fileKinds(exercise.fixed ?? {});
   const [edited, setEdited] = useState<WebFilesPart>(exercise.starter);

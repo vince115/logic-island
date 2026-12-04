@@ -6,6 +6,15 @@ const P9_REGIONS = 'cs|ai|design|web|sys';
 const nextConfig: NextConfig = {
   // T.3J (docs/exam-system/34): the private question bank is read from disk at build time, never shipped with a route.
   outputFileTracingExcludes: { '*': ['private/**'] },
+  // FE-0 (W11, docs/curriculum/FE0_FRONTEND_CAPABILITY.md): the TypeScript library declarations the lesson pages' compiler
+  // checks against, and the compiler's license and third-party notices, are imported as text with `?raw` (as Vite, which
+  // runs the tests, reads it) straight from the installed `typescript` package: nothing is copied into the repository.
+  turbopack: {
+    rules: {
+      '*.d.ts': { condition: { query: '?raw' }, type: 'text' },
+      '*.txt': { condition: { query: '?raw' }, type: 'text' },
+    },
+  },
   // 2026-11-02 (Phase E.5): /visualize listed the same six labs as /learn, and /visualize/<slug> rendered the same page
   // as /learn/<slug>. Both now live only under /learn (互動實驗島, Interactive Lab Island); the old addresses redirect
   // there permanently (308). Query strings carry over to the destination.

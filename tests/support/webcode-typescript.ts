@@ -2,7 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import ts from 'typescript';
-import { checkTypeScript, libraryFileNames, type TsEnvironment, type TsOutcome } from '@/lib/webcode/typescript';
+import { checkTypeScript, libraryFileNames } from '@/lib/webcode/typescript-check';
+import type { TsEnvironment, TsOutcome } from '@/lib/webcode/typescript';
 
 /*
  * FE-0 (W11): the TypeScript checker for the tests and the publish gate: the installed compiler and its own library
