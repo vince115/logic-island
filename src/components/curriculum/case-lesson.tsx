@@ -1,0 +1,127 @@
+import type { LessonContent } from '@/content/curriculum/schema';
+import { blanksOf, cardText, correctOption, decisionBlanks, formatCaseValue, matrixKey, referenceOrder, ruleLabel, scenarioOf } from '@/lib/case/check';
+import { analyzeDecisionTable, comboText, actionsText } from '@/lib/case/decision';
+import { analyzeFinance, rateText } from '@/lib/case/finance';
+import { caseQueryValue, decisionTableById, NEVER_PAYS_BACK } from '@/lib/case/query';
+import { toDecimal, type Rat } from '@/lib/case/rational';
+import type { CaseExercise, CaseFinance, CaseLessonContent, CaseScenario, DecisionTable } from '@/lib/case/types';
+import { CaseDataTable, DecisionTableGrid, ScrollTable } from './case-tables';
+import { CaseExerciseBox } from './case-lazy';
+import { Rich } from './rich';
+import styles from './curriculum.module.css';
+
+/*
+ * SA-0a: the case-analysis capability's part of a lesson page. Scenarios are drawn here on the server (tables, cards,
+ * decision tables and cash flows are all text, so they are their own text version) and shown in sections by id; the
+ * exercises' interactive part (case-board.tsx) loads lazily (case-lazy.tsx), only on the lessons that have one.
+ */
+
+/** The decision-table cells exercises leave blank, by scenario: a scenario's table shows them as ？. */
+export function hiddenCells(c: CaseLessonContent): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const e of c.exercises) if (e.kind === 'decision-table') {
+    const s = scenarioOf(c.scenarios, e), set = out.get(`${s.id}/${e.table}`) ?? new Set<string>();
+    for (const b of decisionBlanks(e, decisionTableById(s, e.table))) set.add(b.key);
+    out.set(`${s.id}/${e.table}`, set);
+  }
+  return out;
+}
+
+/** Whole 元 with thousands separators: "-1234567" → "−1,234,567". */
+const money = (s: string) => s.replace(/^-/, '−').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const whole = (r: Rat) => money(toDecimal(r, 0));
+
+function FinanceView({ finance }: { finance: CaseFinance }) {
+  const f = finance.worked ? analyzeFinance(finance) : undefined;
+  const t = f?.cumulative.findIndex(c => c.n >= 0n) ?? -1;
+  return <>
+    <ScrollTable label="現金流量表"><table className={styles.table}>
+      <caption>現金流量（單位：元；第 0 年是期初投資；折現率 {rateText(finance.rateBasisPoints)}）</caption>
+      <thead><tr><th scope="col">年</th><th scope="col">成本</th><th scope="col">效益</th>
+        {f && <><th scope="col">淨現金流量</th><th scope="col">累計</th><th scope="col">折現值</th></>}</tr></thead>
+      <tbody>{finance.years.map((y, i) => <tr key={i}><th scope="row">第 {i} 年</th><td>{money(String(y.cost))}</td><td>{money(String(y.benefit))}</td>
+        {f && <><td>{whole(f.net[i])}</td><td>{whole(f.cumulative[i])}</td><td>{whole(f.discounted[i])}</td></>}</tr>)}</tbody>
+    </table></ScrollTable>
+    {f && <ul className={styles.list}>
+      <li>回收期：{f.payback ? <>累計在第 {t} 年首次不小於 0，{t === 0 ? '第 0 年就已回收：0 年' : <>（{t} − 1）＋ {whole(f.cumulative[t - 1]).replace('−', '')} ÷ {whole(f.net[t])} ＝ {toDecimal(f.payback, 1)} 年（四捨五入到一位小數）</>}</> : `${NEVER_PAYS_BACK}（累計一直小於 0）`}。</li>
+      <li>ROI：{f.roi ? <>（效益合計 {whole(f.totalBenefit)} − 成本合計 {whole(f.totalCost)}）÷ {whole(f.totalCost)} × 100% ＝ {toDecimal(f.roi, 1)}%（四捨五入到一位小數）</> : '沒有成本，ROI 無法計算'}。</li>
+      <li>NPV：每年的淨現金流量 ÷（1 ＋ {rateText(finance.rateBasisPoints)}）的年數次方，再全部加總（以分數精確相加，最後才四捨五入到元）＝ {whole(f.npv)} 元。</li>
+    </ul>}
+  </>;
+}
+
+function Expanded({ table }: { table: DecisionTable }) {
+  const a = analyzeDecisionTable(table);
+  return <>
+    <p className={styles.muted}>展開所有條件組合：共 {a.combinations.length} 種；沒有規則涵蓋的 {a.uncovered.length} 種，規則互相矛盾的 {a.contradictions.length} 種。</p>
+    <ScrollTable label={`${table.title}：所有組合`}><table className={styles.table}>
+      <caption>{table.title}：所有條件組合</caption>
+      <thead><tr>{table.conditions.map(c => <th key={c.id} scope="col">{c.label}</th>)}<th scope="col">符合的規則</th><th scope="col">動作</th></tr></thead>
+      <tbody>{a.combinations.map((x, i) => <tr key={i}>{table.conditions.map(c => <td key={c.id}>{x.combo[c.id]}</td>)}
+        <td>{x.rules.join('、') || '（沒有）'}</td><td>{!x.rules.length ? '沒有規則：表不完整' : x.contradiction ? '矛盾：規則的動作不同' : actionsText(table, x.actions!)}</td></tr>)}</tbody>
+    </table></ScrollTable>
+  </>;
+}
+
+export function CaseScenarioView({ scenario, hidden }: { scenario: CaseScenario; hidden: Map<string, Set<string>> }) {
+  return <div className={styles.example}>
+    <h3>{scenario.title}</h3>
+    <p className={styles.muted}><Rich text={scenario.description}/>（示意資料：人物、數字與情境都是虛構的。）</p>
+    {scenario.cards?.length ? <ul className={styles.list} aria-label={`${scenario.title}的項目`}>{scenario.cards.map(c => <li key={c.id}><Rich text={c.text}/>{c.source && <span className={styles.muted}>（{c.source}）</span>}</li>)}</ul> : null}
+    {scenario.tables?.map(t => <CaseDataTable key={t.id} table={t}/>)}
+    {scenario.decisionTables?.map(t => <div key={t.id}>
+      <DecisionTableGrid table={t} hidden={hidden.get(`${scenario.id}/${t.id}`)}/>
+      {t.expand && <Expanded table={t}/>}
+    </div>)}
+    {scenario.finance && <FinanceView finance={scenario.finance}/>}
+  </div>;
+}
+
+export function caseExamples(content: LessonContent): [string, React.ReactNode][] {
+  const cases = content.cases;
+  if (!cases) return [];
+  const hidden = hiddenCells(cases);
+  return cases.scenarios.map(s => [s.id, <CaseScenarioView key={s.id} scenario={s} hidden={hidden}/>]);
+}
+
+/** What the exercises check, said once above them. */
+export const CASE_EXERCISE_NOTICE = '個案分析練習依規則檢查：分類看每個項目放的類別（有些項目可以放在不只一個類別，有限制時再看各類別的合計）；排序只檢查題目要求的先後關係，所以符合的排法都會通過；矩陣檢查題目列出的規則；數值題的答案由情境的資料算出，數字要完全相同（可以加上單位，例如 12.5 年、30%）；決策表題檢查你補完的表是否完整、沒有矛盾、而且每種條件組合的動作都和政策相同。不通過時會說出是哪一條規則、哪一個項目，但不會直接給答案。';
+
+function Reference({ exercise, scenario }: { exercise: CaseExercise; scenario: CaseScenario }) {
+  switch (exercise.kind) {
+    case 'classify': {
+      const label = (id: string) => exercise.categories.find(c => c.id === id)?.label ?? id;
+      return <ul className={styles.list}>{exercise.items.map(i => <li key={i}>「<Rich text={cardText(scenario, i)}/>」→ {label(exercise.answer[i])}
+        {exercise.accept?.[i]?.length ? `（也可以：${exercise.accept[i].map(label).join('、')}）` : ''}</li>)}</ul>;
+    }
+    case 'order': return <><ol className={styles.list}>{(referenceOrder(exercise) ?? []).map(i => <li key={i}><Rich text={cardText(scenario, i)}/></li>)}</ol>
+      <p className={styles.muted}>其他符合同樣先後關係的排法也正確。</p></>;
+    case 'matrix': return <ScrollTable label={`${exercise.title}：參考答案`}><table className={styles.table}>
+      <caption>參考答案（其他符合規則的填法也正確）</caption>
+      <thead><tr><th scope="col">列＼欄</th>{exercise.columns.map(c => <th key={c.id} scope="col">{c.label}</th>)}</tr></thead>
+      <tbody>{exercise.rows.map(r => <tr key={r.id}><th scope="row">{r.label}</th>{exercise.columns.map(c => <td key={c.id}>{exercise.values.find(v => v.id === exercise.reference[matrixKey(r.id, c.id)])?.label ?? ''}</td>)}</tr>)}</tbody>
+    </table></ScrollTable>;
+    case 'choice': return <p>答案：<Rich text={exercise.options[correctOption(exercise, scenario)].label}/></p>;
+    case 'decision-table': {
+      const t = decisionTableById(scenario, exercise.table), a = analyzeDecisionTable(t);
+      return <><DecisionTableGrid table={t}/><p className={styles.muted}>這張表涵蓋全部 {a.combinations.length} 種組合、沒有矛盾。{a.combinations[0] ? `例如 ${comboText(t, a.combinations[0].combo)} 時：${actionsText(t, a.combinations[0].actions ?? [])}。` : ''}</p></>;
+    }
+    default: return <ul className={styles.list}>{blanksOf(exercise).map(b => <li key={b.id}><Rich text={b.label}/>：<code>{formatCaseValue(caseQueryValue(b.query, scenario))}</code></li>)}</ul>;
+  }
+}
+
+export function CaseExerciseView({ exercise, content }: { exercise: CaseExercise; content: CaseLessonContent }) {
+  const scenario = scenarioOf(content.scenarios, exercise);
+  return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
+    <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
+    <p><Rich text={exercise.statement}/></p>
+    <p className={styles.muted}>情境：{scenario.title}（見上方的範例）。</p>
+    <CaseExerciseBox exercise={exercise} scenario={scenario}/>
+    <details className={styles.details}><summary>提示（{exercise.hints.length}）</summary><ul>{exercise.hints.map(h => <li key={h}><Rich text={h}/></li>)}</ul></details>
+    <details className={styles.details}><summary>常見錯誤（{exercise.mistakes.length}）</summary><ul>{exercise.mistakes.map(m => <li key={m.why}><Rich text={m.why}/>（違反：{ruleLabel(m.rule)}）</li>)}</ul></details>
+    <details className={styles.details}><summary>參考解答</summary>
+      <Reference exercise={exercise} scenario={scenario}/>
+      <p><Rich text={exercise.explanation}/></p>
+    </details>
+  </article>;
+}

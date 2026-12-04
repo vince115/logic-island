@@ -1,0 +1,106 @@
+/* SA-0a: the case-analysis exercise box (case-board.tsx), loaded with it. Controls are at least 44 px high and the
+   layout wraps at phone width, so nothing scrolls sideways. */
+.order {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.orderItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--soft);
+  min-width: 0;
+}
+.orderItem[data-ok='true'] {
+  border-color: var(--cur-ok);
+}
+.orderItem[data-ok='false'] {
+  border-color: var(--cur-bad);
+}
+.orderText {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1 1 14em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.position {
+  flex: none;
+  min-width: 1.6em;
+  font-weight: 700;
+  color: var(--cur-muted);
+}
+.orderButtons {
+  display: flex;
+  gap: 6px;
+}
+.orderButtons button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+.orderButtons button:disabled {
+  opacity: 0.45;
+}
+.matrixRow {
+  margin-top: 10px;
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9em), 1fr));
+  gap: 8px;
+}
+.cell {
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-sm);
+  min-width: 0;
+}
+.cell select,
+.select,
+.input {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+}
+.input {
+  width: min(100%, 16em);
+}
+.radios {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.radios label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.totals {
+  margin-top: 12px;
+}

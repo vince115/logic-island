@@ -25,7 +25,7 @@
 
 ## 下一批（自動選擇）
 
-目前沒有能力已備妥、先修已滿足的島嶼；先處理「能力缺口」的第一項。
+**系統分析與設計島（SA）**：SA01 系統開發生命週期、SA02 開發方法論：瀑布、迭代與敏捷、SA03 可行性分析與系統提案、SA04 需求擷取、SA05 需求規格與使用者故事。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 20 堂。
 
 能力缺口中最優先的是 **機器學習島（ML）**：需要 python-code + data-explorer (fixed datasets, metrics computed in the browser)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 39 堂。
 
@@ -41,7 +41,7 @@
 | 程式與資訊群島 | 程式語言島（PL） | 20／20 | program-code | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 資料庫應用島（DB） | 20／20 | sql, er-diagram, normalization, query-plan, transaction-timeline, driver-code, protocol-sequence, architecture-diagram | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 計算機網路島（CN） | 20／20 | network-protocol (packets through the layers, message sequences, node tables; field, layer, table, subnet and delay exercises) | 可用 | 全島完成 | — |
-| 程式與資訊群島 | 系統分析與設計島（SA） | 0／20 | model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure) | 缺少 | SA01–SA20（20 堂） | 缺少課程能力 |
+| 程式與資訊群島 | 系統分析與設計島（SA） | 0／20 | case-analysis for SA01–SA05 (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure) for SA06 on, not built | 已備妥（可開始撰寫） | SA01–SA20（20 堂） | — |
 | 程式與資訊群島 | 管理資訊系統島（MIS） | 0／20 | case-analysis (scenario data, decision tables, KPI calculations checked by value) | 缺少 | MIS01–MIS20（20 堂） | 缺少課程能力 |
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 0／25 | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 缺少 | ML01–ML25（25 堂） | 缺少課程能力 |
@@ -72,7 +72,6 @@
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
 | 機器學習島（ML） | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 25 | 39 | — |
-| 系統分析與設計島（SA） | model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure) | 20 | 20 | — |
 | 管理資訊系統島（MIS） | case-analysis (scenario data, decision tables, KPI calculations checked by value) | 20 | 0 | — |
 | UI 設計島（UI） | design-lab (color contrast exists as a standalone lab; visual hierarchy and grid) | 15 | 0 | — |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
@@ -259,26 +258,26 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| SA01 | 系統開發生命週期 | 待能力 | F13 | process-model | 課程能力 |
-| SA02 | 開發方法論：瀑布、迭代與敏捷 | 待能力 | SA01 | decision-simulation | 課程能力、先修 SA01 |
-| SA03 | 可行性分析與系統提案 | 待能力 | SA01 | decision-simulation | 課程能力、先修 SA01 |
-| SA04 | 需求擷取 | 待能力 | SA01 | requirements-board | 課程能力、先修 SA01 |
-| SA05 | 需求規格與使用者故事 | 待能力 | SA04 | requirements-board | 課程能力、先修 SA04 |
-| SA06 | 使用案例建模 | 待能力 | SA05 | uml-designer | 課程能力、先修 SA05 |
-| SA07 | 流程建模：DFD 與 BPMN | 待能力 | SA05 | process-model | 課程能力、先修 SA05 |
-| SA08 | UML 類別圖 | 待能力 | SA05、PL01 | uml-designer | 課程能力、先修 SA05 |
-| SA09 | UML 循序圖 | 待能力 | SA08 | uml-designer | 課程能力、先修 SA08 |
-| SA10 | UML 活動圖與狀態圖 | 待能力 | SA06 | uml-designer | 課程能力、先修 SA06 |
-| SA11 | 物件導向設計原則 | 待能力 | SA08 | uml-designer | 課程能力、先修 SA08 |
-| SA12 | 軟體架構風格 | 待能力 | SA05、SA08 | architecture-diagram | 課程能力、先修 SA05、SA08 |
-| SA13 | 設計模式概覽 | 待能力 | SA11 | uml-designer | 課程能力、先修 SA11 |
-| SA14 | 使用者介面與體驗設計 | 待能力 | SA06 | case-study-board | 課程能力、先修 SA06 |
-| SA15 | 設計文件與設計審查 | 待能力 | SA12 | architecture-diagram | 課程能力、先修 SA12 |
-| SA16 | 測試策略 | 待能力 | SA05、F17 | conditional-branch | 課程能力、先修 SA05 |
-| SA17 | 專案規劃、估算與風險管理 | 待能力 | SA02 | decision-simulation | 課程能力、先修 SA02 |
-| SA18 | 系統建置、版本管理與上線轉換 | 待能力 | SA16、SA17 | deployment-simulator | 課程能力、先修 SA16、SA17 |
-| SA19 | 軟體維護與演進 | 待能力 | SA18 | decision-simulation | 課程能力、先修 SA18 |
-| SA20 | 系統分析與設計島綜合專題 | 待能力 | SA15、SA16、SA19 | challenge-stages | 課程能力、先修 SA15、SA16、SA19 |
+| SA01 | 系統開發生命週期 | 大綱 | F13 | process-model | — |
+| SA02 | 開發方法論：瀑布、迭代與敏捷 | 待先修 | SA01 | decision-simulation | 先修 SA01 |
+| SA03 | 可行性分析與系統提案 | 待先修 | SA01 | decision-simulation | 先修 SA01 |
+| SA04 | 需求擷取 | 待先修 | SA01 | requirements-board | 先修 SA01 |
+| SA05 | 需求規格與使用者故事 | 待先修 | SA04 | requirements-board | 先修 SA04 |
+| SA06 | 使用案例建模 | 待先修 | SA05 | uml-designer | 先修 SA05 |
+| SA07 | 流程建模：DFD 與 BPMN | 待先修 | SA05 | process-model | 先修 SA05 |
+| SA08 | UML 類別圖 | 待先修 | SA05、PL01 | uml-designer | 先修 SA05 |
+| SA09 | UML 循序圖 | 待先修 | SA08 | uml-designer | 先修 SA08 |
+| SA10 | UML 活動圖與狀態圖 | 待先修 | SA06 | uml-designer | 先修 SA06 |
+| SA11 | 物件導向設計原則 | 待先修 | SA08 | uml-designer | 先修 SA08 |
+| SA12 | 軟體架構風格 | 待先修 | SA05、SA08 | architecture-diagram | 先修 SA05、SA08 |
+| SA13 | 設計模式概覽 | 待先修 | SA11 | uml-designer | 先修 SA11 |
+| SA14 | 使用者介面與體驗設計 | 待先修 | SA06 | case-study-board | 先修 SA06 |
+| SA15 | 設計文件與設計審查 | 待先修 | SA12 | architecture-diagram | 先修 SA12 |
+| SA16 | 測試策略 | 待先修 | SA05、F17 | conditional-branch | 先修 SA05 |
+| SA17 | 專案規劃、估算與風險管理 | 待先修 | SA02 | decision-simulation | 先修 SA02 |
+| SA18 | 系統建置、版本管理與上線轉換 | 待先修 | SA16、SA17 | deployment-simulator | 先修 SA16、SA17 |
+| SA19 | 軟體維護與演進 | 待先修 | SA18 | decision-simulation | 先修 SA18 |
+| SA20 | 系統分析與設計島綜合專題 | 待先修 | SA15、SA16、SA19 | challenge-stages | 先修 SA15、SA16、SA19 |
 
 ### 程式與資訊群島 · 管理資訊系統島（MIS）
 

@@ -525,6 +525,50 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
     capabilities: withOptional ? [...s.capabilities, ...s.optional!] : [...s.capabilities], blueprintId: lessonId };
 }
 /**
+ * SA-0a (2026-12-04): a lesson of the systems-analysis island (系統分析與設計島) written from its blueprint outline (slug,
+ * title, objectives, concepts, difficulty, prerequisites), docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md §3. The shape
+ * is chosen per lesson, as CICD_SHAPES and KUB_SHAPES do, because one blueprint activity needs different tools in
+ * different lessons (decision-simulation is a decision table in SA02 and feasibility arithmetic in SA03). SA01–SA05 are
+ * mapped, all on case-analysis: SA01's process-model is ordering and classifying (drawn, it would be a straight line),
+ * SA02 and SA03's decision-simulation is the case-analysis activity, SA04 and SA05 keep requirements-board. `stages` are
+ * the case-analysis engine stages (CA1–CA6) a lesson needs; a stage not in CASE_STAGES_BUILT, or of a capability not built
+ * at all (model-diagram's MD1–MD6), stops the builder. SA06–SA20 wait for the product owner's decisions (§14.1) and for
+ * model-diagram: each is one more row here, and `optional` (†) is added with `withOptional`.
+ */
+type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
+const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
+export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
+  SA01: caseLesson('process-model', 'case-analysis', ['CA1']),
+  SA02: caseLesson('decision-simulation', 'case-analysis', ['CA1', 'CA2']),
+  SA03: caseLesson('decision-simulation', 'case-analysis', ['CA1', 'CA3']),
+  SA04: caseLesson('requirements-board', 'requirements-board', ['CA1']),
+  SA05: caseLesson('requirements-board', 'requirements-board', ['CA1']),
+};
+/** The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a. */
+export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3'];
+/** The engine stages of each capability a systems-analysis lesson may need, and which of them are built (model-diagram: none yet). */
+const SA_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability | 'model-diagram'; built: readonly string[] }[] = [
+  { pattern: /^CA\d$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },
+  { pattern: /^MD\d$/, capability: 'model-diagram', built: [] },
+];
+export function saFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
+  if (!b || b.islandId !== 'systems-analysis') throw new Error(`${lessonId} is not a systems analysis and design lesson of the blueprint`);
+  const s = SA_SHAPES[lessonId];
+  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no systems-analysis lesson shape for the blueprint activity ${b.activity}`);
+  if (!(LESSON_ACTIVITIES as readonly string[]).includes(s.activity)) throw new Error(`${lessonId}: the ${s.activity} activity is not registered yet`);
+  for (const stage of s.stages) {
+    const family = SA_STAGE_FAMILIES.find(f => f.pattern.test(stage));
+    if (!family) throw new Error(`${lessonId}: unknown engine stage ${stage}`);
+    if (!family.built.includes(stage)) throw new Error(`${lessonId}: the ${family.capability} stage ${stage} is not built yet (the lesson needs ${s.stages.join(', ')})`);
+  }
+  if (withOptional && !s.optional) throw new Error(`${lessonId} has no optional capability`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
+    status: 'complete', version: '1.0.0', activity: s.activity as LessonActivity,
+    capabilities: withOptional ? [...s.capabilities, ...s.optional!] : [...s.capabilities], blueprintId: lessonId };
+}
+/**
  * WEB-0 (2026-11-23): a web foundations lesson written from its blueprint outline (slug, title, objectives, concepts,
  * difficulty, prerequisites). Its body is the web-code capability: pages in a sandboxed frame beside the DOM the browser
  * built, and exercises checked on that page. dom-explorer is that activity. The island's other blueprint activities

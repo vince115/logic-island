@@ -1,0 +1,189 @@
+import { checkCaseAnswer, answerKeys, blanksOf, decisionBlanks, formatCaseValue, matchesCaseValue, referenceCaseAnswer, referenceOrder } from './check';
+import { analyzeDecisionTable, decisionTableProblems } from './decision';
+import { financeProblems } from './finance';
+import { decimalsOf, parseDecimal } from './rational';
+import { caseQueryValue, columnIndex, decisionTableById, isNumeric, tableById } from './query';
+import { CASE_LIMITS, CASE_RULES, type CaseExercise, type CaseLessonContent, type CaseScenario } from './types';
+
+/*
+ * SA-0a: everything the validator checks in `content.cases` (§6.5; validateContent runs it and prefixes the lesson id).
+ * Scenarios: unique ids, tables that are not ragged with numbers in their numeric columns, decision tables and cash flows
+ * of the right shape, all within CASE_LIMITS. Exercises: a scenario that exists, items and fields that exist, every
+ * query computable with the type its kind asks for, exactly one right option, a starting point that does not already
+ * pass, a reference answer that passes its own check, and typical mistakes that answer only what is asked and fail on
+ * the rule they name.
+ */
+
+function scenarioProblems(s: CaseScenario): string[] {
+  const problems: string[] = [];
+  const fail = (what: string) => problems.push(`scenario ${s.id}: ${what}`);
+  if (!s.title?.trim() || !s.description?.trim()) fail('needs a title and a description');
+  if (!s.tables?.length && !s.cards?.length && !s.decisionTables?.length && !s.finance) fail('needs data: tables, cards, decision tables or cash flows');
+  const ids = [...(s.tables ?? []).map(t => t.id), ...(s.cards ?? []).map(c => c.id), ...(s.decisionTables ?? []).map(t => t.id)];
+  if (new Set(ids).size !== ids.length) fail('repeats an id among its tables, cards and decision tables');
+  for (const t of s.tables ?? []) {
+    if (!t.title?.trim() || !t.head.length || t.head.length > CASE_LIMITS.tableColumns || new Set(t.head).size !== t.head.length) fail(`table ${t.id} needs a title and 1–${CASE_LIMITS.tableColumns} distinct column names`);
+    if (!t.rows.length || t.rows.length > CASE_LIMITS.tableRows) fail(`table ${t.id} needs 1–${CASE_LIMITS.tableRows} rows`);
+    if (t.rows.some(r => r.length !== t.head.length)) fail(`table ${t.id} is ragged`);
+    for (const column of t.numeric ?? []) {
+      const i = t.head.indexOf(column);
+      if (i < 0) { fail(`table ${t.id} has no column ${column}`); continue; }
+      for (const r of t.rows) {
+        const v = parseDecimal(r[i] ?? '');
+        if (!v || decimalsOf(r[i]) > CASE_LIMITS.maxDecimals || Math.abs(Number(r[i])) > CASE_LIMITS.maxAmount) fail(`table ${t.id}: ${r[i]} in ${column} is not a number with at most ${CASE_LIMITS.maxDecimals} decimals and a magnitude up to ${CASE_LIMITS.maxAmount}`);
+      }
+    }
+  }
+  if ((s.cards?.length ?? 0) > CASE_LIMITS.cards) fail(`has more than ${CASE_LIMITS.cards} cards`);
+  for (const c of s.cards ?? []) if (!c.text?.trim()) fail(`card ${c.id} needs text`);
+  for (const t of s.decisionTables ?? []) problems.push(...decisionTableProblems(t).map(p => `scenario ${s.id}: ${p}`));
+  if (s.finance) problems.push(...financeProblems(s.finance).map(p => `scenario ${s.id}: ${p}`));
+  return problems;
+}
+
+/** The kind-specific checks of an exercise's data; `sound` is false when its answers cannot be computed. */
+function exerciseDataProblems(e: CaseExercise, s: CaseScenario, fail: (what: string) => void): boolean {
+  let sound = true;
+  const bad = (what: string) => { fail(what); sound = false; };
+  const cards = (items: string[], max: number) => {
+    if (items.length < 2 || items.length > max || new Set(items).size !== items.length) bad(`needs 2–${max} distinct items`);
+    for (const i of items) if (!s.cards?.some(c => c.id === i)) bad(`item ${i} is not a card of scenario ${s.id}`);
+  };
+  const options = (list: { id: string; label: string }[], what: string, min: number) => {
+    if (list.length < min || new Set(list.map(o => o.id)).size !== list.length || new Set(list.map(o => o.label.trim())).size !== list.length || list.some(o => !o.id || !o.label.trim()))
+      bad(`needs at least ${min} ${what} with distinct ids and labels`);
+  };
+  const value = (q: Parameters<typeof caseQueryValue>[0], what: string) => {
+    try { return caseQueryValue(q, s); } catch (err) { bad(`${what}: ${(err as Error).message}`); }
+  };
+  switch (e.kind) {
+    case 'classify': {
+      cards(e.items, CASE_LIMITS.classifyItems);
+      options(e.categories, 'categories', 2);
+      const known = (c: string) => e.categories.some(x => x.id === c);
+      for (const i of e.items) if (!known(e.answer[i] ?? '')) bad(`item ${i} needs a category in answer`);
+      for (const k of Object.keys(e.answer)) if (!e.items.includes(k)) bad(`answer names ${k}, which is not an item`);
+      for (const [i, list] of Object.entries(e.accept ?? {}))
+        if (!e.items.includes(i) || list.some(c => !known(c) || c === e.answer[i]) || new Set(list).size !== list.length) bad(`accept for ${i} lists unknown, repeated or reference categories`);
+      if (e.limits) {
+        const { table, match, column, min = {}, max = {} } = e.limits;
+        try {
+          const t = tableById(s, table), m = columnIndex(t, match);
+          columnIndex(t, column);
+          if (!isNumeric(t, column)) bad(`limits: column ${column} of table ${table} is not numeric`);
+          for (const i of e.items) if (t.rows.filter(r => r[m] === i).length !== 1) bad(`limits: item ${i} needs exactly one row of ${table} whose ${match} is ${i}`);
+        } catch (err) { bad(`limits: ${(err as Error).message}`); }
+        const limits = [...Object.entries(min), ...Object.entries(max)];
+        if (!limits.length) bad('limits need a min or max');
+        for (const [c, v] of limits) if (!known(c) || !Number.isFinite(v) || v < 0 || v > CASE_LIMITS.maxAmount) bad(`limits: ${c} ${v} is not a category with a limit from 0 to ${CASE_LIMITS.maxAmount}`);
+      }
+      break;
+    }
+    case 'order': {
+      cards(e.items, CASE_LIMITS.orderItems);
+      if (!e.before.length) bad('needs before pairs');
+      for (const [a, b] of e.before) if (!e.items.includes(a) || !e.items.includes(b) || a === b) bad(`the pair ${a} → ${b} names an unknown item or the same one twice`);
+      if (new Set(e.before.map(p => p.join('→'))).size !== e.before.length) bad('repeats a pair');
+      if (sound && !referenceOrder(e)) bad('the before pairs form a cycle');
+      if (sound && checkCaseAnswer(e, s, { order: e.items.join(',') }).ok) bad('the starting order already keeps every pair');
+      break;
+    }
+    case 'matrix': {
+      options(e.rows, 'rows', 1); options(e.columns, 'columns', 1); options(e.values, 'values', 1);
+      if (e.rows.length > CASE_LIMITS.matrixRows || e.columns.length > CASE_LIMITS.matrixColumns) bad(`is larger than ${CASE_LIMITS.matrixRows} × ${CASE_LIMITS.matrixColumns}`);
+      if (!e.rules.length) bad('needs rules');
+      const row = (id: string) => e.rows.some(r => r.id === id), col = (id: string) => e.columns.some(c => c.id === id), val = (id: string) => e.values.some(v => v.id === id);
+      for (const r of e.rules) {
+        if (!r.label?.trim()) bad('a rule needs a label');
+        if (!val(r.value)) bad(`rule "${r.label}" counts unknown value ${r.value}`);
+        if (r.rule === 'cell' && (!row(r.row) || !col(r.column))) bad(`rule "${r.label}" names an unknown cell`);
+        if (r.rule === 'count') {
+          const [lines, cells] = r.per === 'row' ? [row, col] : [col, row];
+          if ((r.lines ?? []).some(x => !lines(x)) || (r.of ?? []).some(x => !cells(x))) bad(`rule "${r.label}" names an unknown row or column`);
+          if (r.min === undefined && r.max === undefined) bad(`rule "${r.label}" needs a min or max`);
+        }
+      }
+      for (const [k, v] of Object.entries(e.reference)) { const [r, c] = k.split('|'); if (!row(r) || !col(c) || (v && !val(v))) bad(`the reference cell ${k} is not a cell with one of the values`); }
+      if (sound && checkCaseAnswer(e, s, {}).ok) bad('an empty matrix already keeps every rule');
+      break;
+    }
+    case 'choice': {
+      const v = value(e.query, 'the query');
+      if (e.options.length < 2 || new Set(e.options.map(o => o.value.trim())).size !== e.options.length || new Set(e.options.map(o => o.label.trim())).size !== e.options.length)
+        bad('needs at least two options with distinct values and labels');
+      if (v) {
+        const right = e.options.flatMap((o, i) => matchesCaseValue(v, o.value) ? [i] : []);
+        if (right.length !== 1) bad(`the data (${formatCaseValue(v)}) makes ${right.length ? right.map(i => `"${e.options[i].label}"`).join(', ') : 'no option'} right; exactly one option must be`);
+      }
+      break;
+    }
+    case 'decision-table': {
+      try {
+        const t = decisionTableById(s, e.table), a = analyzeDecisionTable(t);
+        if (a.uncovered.length || a.contradictions.length) bad(`the policy's table ${t.id} must be complete and without contradictions`);
+        if (t.expand) bad(`the table ${t.id} expands its combinations, which shows the blanks; an exercise's table does not`);
+        if (!e.blanks.length) bad('needs blanks');
+        for (const b of e.blanks) {
+          if (!t.rules.some(r => r.id === b.rule)) bad(`blank names unknown rule ${b.rule}`);
+          for (const f of b.fields ?? []) if (!t.conditions.some(c => c.id === f) && !t.actions.some(x => x.id === f)) bad(`blank of rule ${b.rule} names unknown field ${f}`);
+        }
+        const keys = decisionBlanks(e, t).map(b => b.key);
+        if (new Set(keys).size !== keys.length) bad('blanks a cell twice');
+      } catch (err) { bad((err as Error).message); }
+      break;
+    }
+    default: {
+      if (e.kind === 'table') {
+        const ids = e.blanks.map(b => b.id);
+        if (!ids.length || new Set(ids).size !== ids.length || ids.some(k => k === 'value' || k === 'choice' || k === 'order' || k.includes('|'))) bad('needs blanks with distinct ids (not value, choice or order)');
+      }
+      for (const b of blanksOf(e)) {
+        if (!b.label?.trim()) bad(`blank ${b.id} needs a label`);
+        const v = value(b.query, `blank ${b.id}`);
+        if (v && e.kind === 'number' && v.type !== 'number') bad(`blank ${b.id}: a number exercise asks for a number (this one is ${v.shown})`);
+        if (v && e.kind === 'field' && v.type !== 'text') bad(`blank ${b.id}: a numeric answer is a number exercise`);
+      }
+    }
+  }
+  return sound;
+}
+
+export function caseContentProblems(c: CaseLessonContent): string[] {
+  const problems: string[] = [];
+  const ids = new Set<string>();
+  const unique = (id: string) => { if (ids.has(id)) problems.push(`duplicate id ${id}`); ids.add(id); };
+  if (!c.scenarios.length) problems.push('a case-analysis lesson needs at least one scenario');
+  for (const s of c.scenarios) { unique(s.id); problems.push(...scenarioProblems(s)); }
+  if (problems.length) return problems;
+  const blanked = new Set(c.exercises.flatMap(e => e.kind === 'decision-table' ? [`${e.scenario}/${e.table}`] : []));
+  for (const s of c.scenarios) for (const t of s.decisionTables ?? []) if (t.expand && blanked.has(`${s.id}/${t.id}`)) problems.push(`scenario ${s.id}: decision table ${t.id} is an exercise's, so it cannot expand its combinations`);
+  for (const e of c.exercises) {
+    unique(e.id);
+    const fail = (what: string) => problems.push(`exercise ${e.id}: ${what}`);
+    if (!e.title?.trim() || !e.statement?.trim()) fail('needs a title and a statement');
+    if (!e.hints.length || e.hints.some(h => !h.trim())) fail('needs hints');
+    if (!e.explanation?.trim()) fail('needs an explanation');
+    if (!e.mistakes.length) fail('needs at least one typical mistake (it shows the check rejects it)');
+    const s = c.scenarios.find(x => x.id === e.scenario);
+    if (!s) { fail(`names unknown scenario ${e.scenario}`); continue; }
+    // Answers a worked example already shows are not exercises: worked cash flows, expanded decision tables.
+    const queries = [...blanksOf(e).map(b => b.query), ...e.kind === 'choice' ? [e.query] : []];
+    if (queries.some(q => q.query === 'finance') && s.finance?.worked) fail(`asks about the cash flows of scenario ${s.id}, whose worked example shows the answers`);
+    for (const q of queries) if ((q.query === 'rule' || q.query === 'decision') && s.decisionTables?.find(t => t.id === q.table)?.expand)
+      fail(`asks about decision table ${q.table}, whose expanded combinations show the answer`);
+    if (!exerciseDataProblems(e, s, fail)) continue;
+    const reference = checkCaseAnswer(e, s, referenceCaseAnswer(e, s));
+    if (!reference.ok) fail(`the reference answer fails its own check: ${reference.failures.map(f => `${f.rule} ${f.message}`).join(' ')}`);
+    const keys = answerKeys(e, s);
+    for (const m of e.mistakes) {
+      if (!m.why?.trim()) fail('a typical mistake needs its reason');
+      if (!(m.rule in CASE_RULES)) { fail(`the typical mistake "${m.why}" names unknown rule ${m.rule}`); continue; }
+      const unknown = Object.keys(m.answer).filter(k => !keys.includes(k));
+      if (unknown.length) { fail(`the typical mistake "${m.why}" answers ${unknown.join(', ')}, which the exercise does not ask`); continue; }
+      const result = checkCaseAnswer(e, s, m.answer);
+      if (result.ok) fail(`the typical mistake "${m.why}" passes the check`);
+      else if (!result.failures.some(f => f.rule === m.rule)) fail(`the typical mistake "${m.why}" fails on ${[...new Set(result.failures.map(f => f.rule))].join(', ')}, not on ${m.rule}`);
+    }
+  }
+  return problems;
+}

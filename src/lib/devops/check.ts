@@ -1,3 +1,4 @@
+import { formatAnswer, matchesAnswer, normWord, parseAnswerNumber, type AnswerValue } from '@/lib/answers/match';
 import { dashboardProblems } from './dashboard';
 import { ALERT_FIELDS, alertPlanAnswer, alertPlanProblems, checkAlertPlan, dashboardQueryValue } from './dashboard-check';
 import { checkRedact, logsExplorerProblems, logsQueryValue, REDACT_FIELD, redactAnswer, redactTaskProblems } from './logs-check';
@@ -20,10 +21,8 @@ import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RA
  * devopsContentProblems is what validateContent runs on `content.devops`.
  */
 
-export type DevopsValue =
-  | { type: 'number'; value: number; decimals: number; unit: string }
-  /** `list`: an ordered list (D4's services of a trace); typed as words separated by commas, spaces or arrows. */
-  | { type: 'text'; value: string; shown: string; aliases: string[]; list?: string[] };
+/** SA-0a: the value type and its matching moved to src/lib/answers/match.ts (shared with case-analysis), unchanged. */
+export type DevopsValue = AnswerValue;
 
 const num = (value: number, unit: string, decimals = 0): DevopsValue => ({ type: 'number', value, decimals, unit });
 const OUTCOME_TEXT = { completed: { shown: '完成', aliases: ['完成', '部署完成', '成功'] }, 'rolled-back': { shown: '回滾', aliases: ['回滾', '已回滾', 'rollback', 'rolled back'] },
@@ -146,24 +145,10 @@ export function devopsQueryValue(q: DevopsQuery, c: DevopsLessonContent): Devops
 // ---- checking -----------------------------------------------------------------------------------------------------
 const UNIT = /(執行個體分鐘|分鐘|小時|次／週|次\/週|次|個?事件|個|步|天|分|毫秒|ms|%|‰|秒|筆|位元組|bytes|MB|GB|條|個span|spans?|倍|×|x)$/i;
 /** A number as the learner may type it: full-width digits, thousands commas, a unit after it (分鐘, %, ‰…). */
-export function parseDevopsNumber(text: string): number | undefined {
-  const t = text.normalize('NFKC').replace(/\s+/g, '').replace(/[,，]/g, '').replace(UNIT, '');
-  return /^[+-]?\d+(?:\.\d+)?$/.test(t) ? Number(t) : undefined;
-}
-const normWord = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+export const parseDevopsNumber = (text: string): number | undefined => parseAnswerNumber(text, UNIT);
 /** Whether a typed answer is the value: a number exactly at the value's decimals, a word or one of its aliases. */
-export function matchesDevopsValue(value: DevopsValue, text: string): boolean {
-  if (value.type === 'text') {
-    if ([value.value, ...value.aliases].some(a => normWord(a) === normWord(text))) return true;
-    const typed = normWord(text).replace(/->|→|>/g, ' ').split(/[\s,，、]+/).filter(Boolean);
-    return !!value.list && typed.length === value.list.length && value.list.every((x, i) => normWord(x) === typed[i]);
-  }
-  const x = parseDevopsNumber(text);
-  if (x === undefined) return false;
-  const scale = 10 ** value.decimals, scaled = x * scale;
-  return Math.abs(scaled - Math.round(scaled)) < 1e-9 && Math.round(scaled) === Math.round(value.value * scale);
-}
-export const formatDevopsValue = (v: DevopsValue) => v.type === 'text' ? v.shown : `${v.value.toFixed(v.decimals)}${v.unit === '%' || v.unit === '‰' || !v.unit ? v.unit : ` ${v.unit}`}`;
+export const matchesDevopsValue = (value: DevopsValue, text: string): boolean => matchesAnswer(value, text, UNIT);
+export const formatDevopsValue = formatAnswer;
 
 export const blanksOf = (e: DevopsExercise): DevopsBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'number' || e.kind === 'field' ? [e.blank] : [];
 /** The fields a learner sets in a rollout-plan exercise, by strategy, with their labels. */
