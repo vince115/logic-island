@@ -2,8 +2,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebExampleView, WebExerciseBox, WebSolution } from '@/components/curriculum/webcode-lesson';
-import { TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebExercise, type WebModulesLoader, type WebReport, type WebRun, type WebRunner } from '@/lib/webcode/lesson';
+import { TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebExercise, type WebModulesLoader, type WebReport, type WebRun, type WebRunner, type WebTestReport } from '@/lib/webcode/lesson';
 import { moduleSupport } from '@/lib/webcode/modules-frame';
+import { HARNESS_TESTS } from '@/lib/webcode/tests-frame';
+import { TEST_SUPPORT } from '@/components/curriculum/webcode-tests';
 import type { TsDiagnostic } from '@/lib/webcode/typescript';
 import { counterExample, greetExercise, headingExercise, styledExample } from './support/webcode-fixture';
 
@@ -429,5 +431,86 @@ describe('pages with modules (FE-2: W12)', () => {
     const solution = render(<WebSolution exercise={exercise}/>);
     expect([...solution.container.querySelectorAll('figcaption')].map(f => f.textContent)).toEqual(['App.tsx']);
     expect(solution.container.querySelector('pre')!.textContent).toBe('done');
+  });
+});
+
+describe('a request canceled by an AbortSignal (FE-3)', () => {
+  it('is listed as canceled, not as a failed connection', async () => {
+    const { container } = render(<WebExampleView example={{ ...counterExample(), setup: { api: [{ path: '/api/items', body: [] }] } }}/>);
+    const frame = await waitFor(() => { const f = frameOf(container); expect(f).toBeTruthy(); return f; });
+    post(frame, { li: nonceOf(frame), kind: 'update', ...report({ requests: [{ method: 'GET', path: '/api/items?c=fruit', body: '', status: -2 }, { method: 'GET', path: '/api/items?c=veg', body: '', status: 200 }, { method: 'GET', path: '/api/down', body: '', status: -1 }] }) });
+    expect(within(screen.getByRole('list', { name: '按鈕與事件：網路請求' })).getAllByRole('listitem').map(li => li.textContent))
+      .toEqual(['GET /api/items?c=fruit → 已取消', 'GET /api/items?c=veg → 200', 'GET /api/down → 連線失敗']);
+  });
+});
+
+describe('pages with test files (FE-3: W13)', () => {
+  const modules = { 'sum.ts': 'export const sum = (a: number, b: number) => a + b;', 'sum.test.ts': "import { expect, it } from 'vitest';\nimport { sum } from './sum';\nit('adds', () => { expect(sum(1, 2)).toBe(3); });" };
+  const example = { ...counterExample(), title: '加法', files: { html: '', modules } };
+  const tests: WebTestReport = { files: [
+    { file: 'sum.test.ts', tests: [{ name: 'sum > adds', state: 'pass' }, { name: 'sum > subtracts', state: 'fail', message: 'AssertionError: expected 1 to be 2 // Object.is equality（sum.test.ts 第 6 行）\nmore' }, { name: 'sum > later', state: 'skip' }] },
+    { file: 'broken.test.ts', error: "SyntaxError: Unexpected token ';'", tests: [] }] };
+  /** The module support with a compiler that answers at once, and the real test support (the panel), counting its loads. */
+  const fakeTools = () => {
+    const loads: string[] = [];
+    const support = moduleSupport({ compile: async mods => ({ diagnostics: [], probes: [], modules: Object.fromEntries(Object.entries(mods).map(([n, t]) => [n, { js: t, lines: [1] }])) }),
+      runtime: async () => ({}), tests: async () => { loads.push('tests'); return TEST_SUPPORT; } });
+    return { tools: (async () => support) as WebModulesLoader, loads };
+  };
+  const neverTs: TsCompiler = async () => { throw new Error('a module page asks no script.ts question'); };
+  it('shows the test files as modules, and beside the preview a status region with each test passed, failed or skipped, its message and a summary', async () => {
+    const { tools, loads } = fakeTools();
+    const { container } = render(<WebExampleView example={example} compile={neverTs} modules={tools}/>);
+    // Test files are modules, shown under their names after the page's other files (an empty index.html too).
+    expect([...container.querySelectorAll('figcaption')].map(f => f.textContent).slice(0, 3)).toEqual(['index.html', 'sum.ts', 'sum.test.ts']);
+    const panel = await screen.findByRole('status', { name: '加法：測試結果' });
+    expect(loads).toEqual(['tests']);
+    expect(panel.textContent).toBe('正在執行測試…');
+    expect(panel.closest('figure')!.querySelector('figcaption')!.textContent).toBe('測試結果（Vitest 與 Testing Library 寫法的教學子集，由本站在預覽的框架裡執行）');
+    // The frame's test part is in the preview's document.
+    const frame = await waitFor(() => { const f = frameOf(container); expect(f).toBeTruthy(); return f; });
+    expect(frame.getAttribute('srcdoc')).toContain(HARNESS_TESTS);
+    post(frame, { li: nonceOf(frame), kind: 'ready', ...report(), tests });
+    expect(within(panel).getByText('3 個測試：1 個通過、1 個失敗、1 個略過；1 個測試檔無法執行')).toBeTruthy();
+    const items = within(panel).getAllByRole('listitem').filter(li => li.closest('ol')!.parentElement!.tagName === 'LI');
+    expect(items.map(li => [li.getAttribute('data-state'), li.textContent])).toEqual([
+      ['pass', '✓ 通過：sum > adds'], ['fail', '✗ 失敗：sum > subtracts' + 'AssertionError: expected 1 to be 2 // Object.is equality（sum.test.ts 第 6 行）\nmore'], ['skip', '○ 略過：sum > later']]);
+    // The marks are decoration: the words say it.
+    expect(items[1].querySelector('[aria-hidden]')!.textContent).toBe('✗');
+    expect(items[1].querySelector('pre')!.textContent).toBe('AssertionError: expected 1 to be 2 // Object.is equality（sum.test.ts 第 6 行）\nmore');
+    expect(within(panel).getByText('broken.test.ts').parentElement!.textContent).toBe("broken.test.ts✗ 無法執行SyntaxError: Unexpected token ';'");
+    // 執行 runs the page (and its tests) again: the panel waits for the new frame's report.
+    fireEvent.click(screen.getByText('動手改這個範例'));
+    fireEvent.change(screen.getByRole('textbox', { name: '加法：sum.ts' }), { target: { value: 'export const sum = (a: number, b: number) => a - b;' } });
+    fireEvent.click(screen.getByRole('button', { name: '執行' }));
+    const next = await waitFor(() => { const f = frameOf(container); expect(f).toBeTruthy(); expect(f).not.toBe(frame); return f; });
+    await waitFor(() => expect(screen.getByRole('status', { name: '加法：測試結果' }).textContent).toBe('正在執行測試…'));
+    post(next, { li: nonceOf(next), kind: 'ready', ...report(), tests: { files: [{ file: 'sum.test.ts', tests: [{ name: 'adds', state: 'fail', message: 'm' }] }] } });
+    expect(screen.getByRole('status', { name: '加法：測試結果' }).textContent).toBe('1 個測試：0 個通過、1 個失敗sum.test.ts✗ 失敗：addsm');
+  });
+  it('a module page without test files has no test panel and never loads the test support; an exercise\'s Check runs the preview again, so its panel follows', async () => {
+    const { tools, loads } = fakeTools();
+    render(<WebExampleView example={{ ...example, files: { html: '<script type="module" src="main.ts"></script>', modules: { 'sum.ts': modules['sum.ts'], 'main.ts': '' } } }} compile={neverTs} modules={tools}/>);
+    await screen.findByRole('status', { name: '加法：型別檢查' });
+    await waitFor(() => expect(document.querySelector('iframe')).toBeTruthy());
+    expect(screen.queryByRole('status', { name: '加法：測試結果' })).toBeNull();
+    expect(loads).toEqual([]);
+    cleanup();
+    const exercise: WebExercise = { ...greetExercise(), title: '寫測試', fixed: { html: '', modules: { 'sum.ts': modules['sum.ts'] } }, starter: { modules: { 'sum.test.ts': 'start' } }, solution: { modules: { 'sum.test.ts': modules['sum.test.ts'] } },
+      steps: [{ check: 'tests', pass: true, label: '測試通過' }], mistakes: [{ files: { modules: { 'sum.test.ts': 'x' } }, why: 'w' }], variants: [] };
+    const run: WebRunner = async () => ({ ...report(), results: [{ ok: false, detail: '1 個測試：0 個通過、1 個失敗。「adds」失敗：m' }] });
+    const { container } = render(<WebExerciseBox exercise={exercise} run={run} compile={neverTs} modules={tools}/>);
+    expect(screen.getAllByRole('textbox').map(t => t.getAttribute('aria-label'))).toEqual(['寫測試：sum.test.ts']);
+    expect(screen.getByLabelText(/^sum\.test\.ts/).closest('div')!.querySelector('label')!.textContent).toBe('sum.test.tsTypeScript');
+    const first = await waitFor(() => { const f = frameOf(container); expect(f).toBeTruthy(); return f; });
+    post(first, { li: nonceOf(first), kind: 'ready', ...report(), tests: { files: [{ file: 'sum.test.ts', tests: [] , error: 'Error: No test found in sum.test.ts' }] } });
+    expect(screen.getByRole('status', { name: '寫測試：測試結果' }).textContent).toContain('沒有任何測試；1 個測試檔無法執行');
+    fireEvent.click(screen.getByRole('button', { name: '檢查' }));
+    await screen.findByText(/還沒通過/);
+    expect(screen.getByText(/「adds」失敗：m/)).toBeTruthy();
+    const second = await waitFor(() => { const f = frameOf(container); expect(f).toBeTruthy(); expect(f).not.toBe(first); return f; });
+    expect(screen.getByRole('status', { name: '寫測試：測試結果' }).textContent).toBe('正在執行測試…');
+    post(second, { li: nonceOf(second), kind: 'ready', ...report(), tests: { files: [{ file: 'sum.test.ts', tests: [{ name: 'adds', state: 'fail', message: 'm' }] }] } });
+    expect(screen.getByRole('status', { name: '寫測試：測試結果' }).textContent).toContain('1 個測試：0 個通過、1 個失敗');
   });
 });

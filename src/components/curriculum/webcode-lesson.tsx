@@ -6,7 +6,7 @@ import { Highlighted } from '@/components/highlighted';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { runInFrame } from '@/lib/webcode/frame';
 import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT,
-  type TsCompiler, type WebBuild, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebReport, type WebRunner, type WebSetup, type WebStored, type WebVerdict } from '@/lib/webcode/lesson';
+  type TsCompiler, type WebBuild, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebReport, type WebRunner, type WebSetup, type WebStored, type WebTestSupport, type WebVerdict } from '@/lib/webcode/lesson';
 import type { TsDiagnostic } from '@/lib/webcode/typescript';
 import { compileLazily, loadModulesLazily } from '@/lib/webcode/typescript-lazy';
 import { shownText } from './pre-text';
@@ -55,8 +55,9 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
   // the frame gets the resulting JavaScript. The page runs even when the compiler found mistakes: they are listed, and
   // transpiling does not wait for them. Each run asks again, so an edited file is checked as edited.
   // W12: a page's modules likewise, by the module support (loaded the first time a page has modules), which builds them.
+  // W13: a page with test files also gets the test support from it (the frame runs the tests; its panel shows them).
   const source = files.ts, modules = files.modules;
-  const [built, setBuilt] = useState<{ source?: string; modules?: Record<string, string>; run: number; outcome?: { diagnostics: TsDiagnostic[]; js?: string; build?: WebBuild }; failed?: string }>();
+  const [built, setBuilt] = useState<{ source?: string; modules?: Record<string, string>; run: number; outcome?: { diagnostics: TsDiagnostic[]; js?: string; build?: WebBuild; tests?: WebTestSupport }; failed?: string }>();
   useEffect(() => {
     if (source === undefined && modules === undefined) return;
     let current = true;
@@ -97,12 +98,13 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
       if (event.source !== frame.current?.contentWindow || !data || data.li !== nonce) return;
       setReported({ nonce, sw: lastWorker.current, report: { console: data.console, tree: data.tree, height: data.height, navigations: data.navigations, submissions: data.submissions, title: data.title, standards: data.standards,
         requests: data.requests ?? [], storage: data.storage ?? { local: {}, session: {}, cookies: {} },
-        worker: data.worker ?? { active: '', waiting: false, installing: false, next: '', controlling: false, offline: false, version: '' }, caches: data.caches ?? {}, kept: data.kept } });
+        worker: data.worker ?? { active: '', waiting: false, installing: false, next: '', controlling: false, offline: false, version: '' }, caches: data.caches ?? {}, kept: data.kept, tests: data.tests } });
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [nonce]);
   const report = reported?.nonce === nonce ? reported.report : undefined;
+  const Tests = outcome?.tests?.Panel;
   // RWD-0: a preview at a chosen viewport width. The frame is that wide and drawn smaller when its column is narrower,
   // so the page inside really is laid out at the chosen width (its media queries see it).
   const [width, setWidth] = useState<number | undefined>(widths?.[0]);
@@ -145,6 +147,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
           : <ol>{outcome.diagnostics.map((d, i) => <li key={i}>{d.file && <><code>{d.file}</code> </>}{d.line > 0 ? `第 ${d.line} 行第 ${d.column} 個字：` : ''}<code>TS{d.code}</code> {d.message}</li>)}</ol>}
       </div>
     </figure>}
+    {Tests && <Tests title={title} report={report}/>}
     <div aria-live="polite">
       {link && <p className={styles.note}>連結「{link.text || link.href}」會前往 <code>{link.href}</code>{link.target ? `（target="${link.target}"）` : ''}；預覽不會離開這一頁。</p>}
       {sent && <p className={styles.note}>表單送出了（{sent.method.toUpperCase()}{sent.action ? ` ${sent.action}` : ''}）：{sent.data.length ? sent.data.map(([k, v]) => `${k}=${v}`).join('、') : '沒有任何欄位資料'}；預覽不會真的送出。</p>}
@@ -152,7 +155,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
     {report && report.requests.length > 0 && <figure className={styles.file}>
       <figcaption>網路請求（由課程模擬的伺服器回應，沒有真的連線）</figcaption>
       <ol className={styles.requests} aria-label={`${title}：網路請求`}>
-        {report.requests.map((r, i) => <li key={i} data-status={r.status}><code>{r.method} {r.path}</code> → {r.status === 0 ? '等待回應…' : r.status < 0 ? '連線失敗' : r.status}</li>)}
+        {report.requests.map((r, i) => <li key={i} data-status={r.status}><code>{r.method} {r.path}</code> → {r.status === 0 ? '等待回應…' : r.status === -2 ? '已取消' : r.status < 0 ? '連線失敗' : r.status}</li>)}
       </ol>
     </figure>}
     {stored.length > 0 && <figure className={styles.file}>

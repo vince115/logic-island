@@ -1,5 +1,5 @@
 import { HARNESS_SOURCE } from './harness';
-import { isWebCheck, TS_UNAVAILABLE, type TsModuleCompiler, type WebBuild, type WebCheck, type WebModuleFrame, type WebModuleSupport, type WebRawResult, type WebRuntimeLoader } from './lesson';
+import { isWebCheck, TS_UNAVAILABLE, type TsModuleCompiler, type WebBuild, type WebCheck, type WebModuleFrame, type WebModuleSupport, type WebRawResult, type WebRuntimeLoader, type WebStep, type WebTestReport, type WebTestSupport } from './lesson';
 import { guardLoops } from './loop-guard';
 import { MODULE_TAG, moduleEntries } from './module-entries';
 import { diagnosticLine, type TsDiagnostic, type TsModuleOutput } from './typescript';
@@ -64,6 +64,9 @@ const MODULES_SOURCE = String.raw`
     if (PACKAGES.indexOf(s) >= 0) return factories[s] ? s : null;
     if (s.indexOf('./') === 0) s = s.slice(2); else if (s.charAt(0) === '/') s = s.slice(1); else return null;
     var tries = [s, s + '.ts', s + '.tsx', s + '.js', s + '.jsx'];
+    // As TypeScript's bundler resolution and Vite do: ./cart.js names cart.ts when there is no cart.js (and .jsx, .tsx).
+    if (/\.js$/.test(s)) tries.push(s.slice(0, -3) + '.ts', s.slice(0, -3) + '.tsx');
+    if (/\.jsx$/.test(s)) tries.push(s.slice(0, -4) + '.tsx');
     for (i = 0; i < tries.length; i++) if (learner(tries[i])) return tries[i];
     return null;
   }
@@ -151,8 +154,8 @@ const MODULES_SOURCE = String.raw`
 export const HARNESS_MODULES = MODULES_SOURCE.split('\n').filter(line => !/^\s*\/\//.test(line)).map(line => line.trim()).filter(Boolean).join(' ');
 /** Where the module part goes in the harness: just before the harness's own error listener (which the part's stands in for). */
 export const HARNESS_ANCHOR = "window.addEventListener('error', function (e) {";
-/** A harness (HARNESS_SOURCE, with its nonce and mode filled in) with the module part in it. */
-export const withModulePart = (harness: string): string => harness.replace(HARNESS_ANCHOR, () => `${HARNESS_MODULES} ${HARNESS_ANCHOR}`);
+/** A harness (HARNESS_SOURCE, with its nonce and mode filled in) with the module part in it. W13: and a page's test part after it. */
+export const withModulePart = (harness: string, tests?: string): string => harness.replace(HARNESS_ANCHOR, () => `${HARNESS_MODULES} ${tests ? `${tests} ` : ''}${HARNESS_ANCHOR}`);
 if (HARNESS_SOURCE.split(HARNESS_ANCHOR).length !== 2) throw new Error('the harness has no single place for the module part');
 
 /** React's files in the order the document registers them (as files the others require). */
@@ -169,7 +172,7 @@ const registered = (name: string, params: string, code: string) =>
  * own lines keep their numbers) React's files when the page has them, then each module, announced by its own script
  * and with its loops guarded; and the harness with its module part. A module without output runs as written.
  */
-export function moduleFrame(modules: Record<string, string>, outputs: Record<string, TsModuleOutput>, runtime?: Record<string, string>): WebModuleFrame {
+export function moduleFrame(modules: Record<string, string>, outputs: Record<string, TsModuleOutput>, runtime?: Record<string, string>, tests?: string): WebModuleFrame {
   return (html, harness) => {
     const booted = html.replace(MODULE_TAG, tag => {
       const entry = moduleEntries(tag)[0];
@@ -180,12 +183,15 @@ export function moduleFrame(modules: Record<string, string>, outputs: Record<str
       const out = outputs[name] ?? { js: modules[name], lines: modules[name].split('\n').map((_, n) => n + 1) };
       return `<script data-li-harness>__liModuleAt(${jsString(name)}, ${JSON.stringify(out.lines)}, new Error());</script>${registered(name, 'require, module, exports', guardLoops(out.js))}`;
     });
-    return [booted, [...libraries, ...own].join(''), withModulePart(harness)];
+    return [booted, [...libraries, ...own].join(''), withModulePart(harness, tests)];
   };
 }
 
-/** The compiled modules use React: they import react or react-dom, or have JSX (which requires react/jsx-runtime). */
-export const usesReact = (modules: Record<string, TsModuleOutput>) => Object.values(modules).some(m => /\brequire\((["'])react(?:-dom)?(?:\/[\w-]+)?\1\)/.test(m.js));
+/**
+ * The compiled modules use React: they import react or react-dom, or have JSX (which requires react/jsx-runtime). W13: or
+ * Testing Library's render, which needs react-dom.
+ */
+export const usesReact = (modules: Record<string, TsModuleOutput>) => Object.values(modules).some(m => /\brequire\((["'])(?:react(?:-dom)?(?:\/[\w-]+)?|@testing-library\/react)\1\)/.test(m.js));
 
 const firstFew = (list: TsDiagnostic[]) => list.slice(0, 3).map(diagnosticLine).join('；') + (list.length > 3 ? `；還有 ${list.length - 3} 個` : '');
 /**
@@ -206,16 +212,28 @@ export function moduleTypesResult(step: Extract<WebCheck, { check: 'types' }>, d
 }
 
 /**
+ * W13: the support of a page with test files (`*.test.ts`, `*.test.tsx`), loaded the first time a page has them: the
+ * frame's test part and the answer to a tests check (tests-frame.ts), with the lesson page's results panel.
+ */
+const lazyTests = (): Promise<WebTestSupport> => import('../../components/curriculum/webcode-tests').then(m => m.TEST_SUPPORT, () => { throw new Error(TS_UNAVAILABLE); });
+/** W13: the step a module page with test files is run with last: its raw result carries the test report (tests-frame.ts). */
+const REPORT_STEP = { check: 'tests', pass: true, label: '' } as WebStep;
+
+/**
  * The module pages' support, from a module compiler and React's files: `prepare` checks a page's modules and builds
  * its frame part (loading React only when the modules use it); `run` runs a module page through a WebRunner and
  * answers its types checks. Rejects (never answers) when the page cannot be built.
+ * W13: a page with test files also gets the test part in its frame (`tests`, loaded the first time a page has test
+ * files); `prepare` gives the test support (the lesson page shows its panel), and `run` answers the tests checks from
+ * the report the frame's runner made, which it also returns (`tests`).
  */
-export function moduleSupport(tools: { compile: TsModuleCompiler; runtime: WebRuntimeLoader }): WebModuleSupport {
+export function moduleSupport(tools: { compile: TsModuleCompiler; runtime: WebRuntimeLoader; tests?: () => Promise<WebTestSupport> }): WebModuleSupport {
   const prepare: WebModuleSupport['prepare'] = async (modules, probes) => {
     const outcome = await tools.compile(modules, probes);
+    const tests = Object.keys(modules).some(name => /\.test\.tsx?$/.test(name)) ? await (tools.tests ?? lazyTests)() : undefined;
     const runtime = usesReact(outcome.modules) ? await tools.runtime() : undefined;
-    const build: WebBuild = { modules: outcome.modules, ...(runtime ? { runtime } : {}), frame: moduleFrame(modules, outcome.modules, runtime) };
-    return { diagnostics: outcome.diagnostics, probes: outcome.probes, build };
+    const build: WebBuild = { modules: outcome.modules, ...(runtime ? { runtime } : {}), frame: moduleFrame(modules, outcome.modules, runtime, tests?.part) };
+    return { diagnostics: outcome.diagnostics, probes: outcome.probes, build, ...(tests ? { tests } : {}) };
   };
   return {
     prepare,
@@ -224,10 +242,15 @@ export function moduleSupport(tools: { compile: TsModuleCompiler; runtime: WebRu
       const step = (i: number) => page.steps[i] as Extract<WebCheck, { check: 'types' }>;
       const withCode = asked.filter(i => step(i).accepts !== undefined || step(i).rejects !== undefined);
       const prepared = await prepare(page.files.modules ?? {}, withCode.map(i => (step(i).accepts ?? step(i).rejects)!));
-      const r = await run({ ...page, build: prepared.build });
-      const results = r.results.slice();
+      const tests = prepared.tests, steps = tests ? [...page.steps, REPORT_STEP] : page.steps;
+      const r = await run({ ...page, steps, build: prepared.build });
+      const results = r.results.slice(0, page.steps.length);
       for (const i of asked) results[i] = moduleTypesResult(step(i), prepared.diagnostics, prepared.probes[withCode.indexOf(i)]);
-      return { ...r, results, diagnostics: prepared.diagnostics };
+      if (!tests) return { ...r, results, diagnostics: prepared.diagnostics };
+      // W13: no report (a frame that did not run the tests) fails every tests check.
+      const report = (r.results[page.steps.length] as { report?: WebTestReport | null } | undefined)?.report ?? null;
+      page.steps.forEach((s, i) => { if (isWebCheck(s) && s.check === 'tests') results[i] = tests.result(s, report); });
+      return { ...r, results, diagnostics: prepared.diagnostics, tests: report };
     },
   };
 }

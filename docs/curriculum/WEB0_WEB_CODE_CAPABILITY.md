@@ -46,7 +46,8 @@ webCode: {
 - **檔案**：`html` 可以是完整文件（有 `<!DOCTYPE>`、`html`、`head` 或 `body` 任一標籤），也可以是 body 的片段（會包進標準模式的文件）。完整文件照原樣保留，沒有 doctype 就不會補上（`doctype` 檢查看的就是它）。注意 `srcdoc` 框架裡的文件依 HTML 標準一律是標準模式，所以預覽無法重現相容模式（quirks mode）：DOM 樹下方只會提示「直接開啟這樣的檔案時會以相容模式顯示」。`css` 與 `js` 是 `style.css` 與 `script.js`：HTML 裡有 `<link rel="stylesheet" href="style.css">`、`<script src="script.js"></script>` 時放在那個位置，否則樣式表放在 `head` 開頭、指令稿放在 `body` 結尾。
 - **範例的 `observe`**：這個頁面在瀏覽器裡成立的事實（至少一項檢查）。它們列在課程頁上，並由測試在 Chromium 裡逐項驗證，所以範例說的事不會和瀏覽器的行為脫節。範例若刻意示範錯誤，標 `expectErrors`；否則主控台出現未捕捉的錯誤就算失敗。
 - **練習**：`starter` 的檔案是可編輯的，`fixed` 是唯讀的；`solution` 與每個 `mistakes[].files` 取代 `starter`。答案只看結果：不同的正確寫法都會通過。
-- **模組檔案（W12，FE-2）**：`modules` 是頁面的 ES 模組，`{ 'main.tsx': …, 'App.tsx': …, 'cart.ts': … }`：檔名平鋪（沒有資料夾），符合 `/^[A-Za-z][\w-]*\.(ts|tsx|js|jsx)$/`，每頁最多 8 個，每個最多 20000 字。有 `modules` 的頁面不能再有 `js`／`ts`（`sw` 不受影響）。HTML 像 Vite 專案的 `index.html` 一樣指定進入點：`<script type="module" src="main.tsx"></script>`（`src` 可以以 `./` 或 `/` 開頭），恰好一個，而且是頁面的模組之一（範例、練習的參考解答頁面與每個變體都會檢查；起始內容與常見錯誤可以故意少了它）。模組之間以相對路徑匯入（`./cart`、`./cart.ts`、`./App`，副檔名可省略，依 `.ts .tsx .js .jsx` 的順序找）；套件只有 `react`、`react-dom`、`react-dom/client`、`react/jsx-runtime`。其他套件、`../`、子資料夾或不存在的檔案：編譯器回報 TS2307，框架裡是未捕捉的錯誤 `Cannot find module './x' from 'main.tsx'`。練習的 `fixed`、`starter`、`solution`、`mistakes[i].files` 都可以有 `modules`，同一個模組名稱只能是固定的或可編輯的其中之一；變體可以替換固定的模組（逐一替換，只能替換練習已固定的模組）與固定的 HTML。編輯器與檔案顯示的順序：頁面的其他檔案（HTML、CSS…）在前，然後依課程寫的順序列出模組。
+- **模組檔案（W12，FE-2）**：`modules` 是頁面的 ES 模組，`{ 'main.tsx': …, 'App.tsx': …, 'cart.ts': … }`：檔名平鋪（沒有資料夾），符合 `/^[A-Za-z][\w-]*\.(ts|tsx|js|jsx)$/`，每頁最多 8 個，每個最多 20000 字。有 `modules` 的頁面不能再有 `js`／`ts`（`sw` 不受影響）。HTML 像 Vite 專案的 `index.html` 一樣指定進入點：`<script type="module" src="main.tsx"></script>`（`src` 可以以 `./` 或 `/` 開頭），恰好一個，而且是頁面的模組之一（範例、練習的參考解答頁面與每個變體都會檢查；起始內容與常見錯誤可以故意少了它）。模組之間以相對路徑匯入（`./cart`、`./cart.ts`、`./App`，副檔名可省略，依 `.ts .tsx .js .jsx` 的順序找；`./cart.js` 在頁面沒有 `cart.js` 時找 `cart.ts`、`cart.tsx`，`./App.jsx` 找 `App.tsx`，和 TypeScript 的 bundler 解析與 Vite 相同（FE-3 修正：之前編譯器接受、框架卻找不到））；套件只有 `react`、`react-dom`、`react-dom/client`、`react/jsx-runtime`。其他套件、`../`、子資料夾或不存在的檔案：編譯器回報 TS2307，框架裡是未捕捉的錯誤 `Cannot find module './x' from 'main.tsx'`。練習的 `fixed`、`starter`、`solution`、`mistakes[i].files` 都可以有 `modules`，同一個模組名稱只能是固定的或可編輯的其中之一；變體可以替換固定的模組（逐一替換，只能替換練習已固定的模組）與固定的 HTML。編輯器與檔案顯示的順序：頁面的其他檔案（HTML、CSS…）在前，然後依課程寫的順序列出模組。
+- **測試檔（W13，FE-3）**：名稱是 `*.test.ts`／`*.test.tsx`（模組名稱的規則加上 `.test`：`sum.test.ts`、`Counter.test.tsx`）的模組是測試檔，頁面的進入點不匯入它們，由框架的測試執行器在頁面載入後執行（§3「測試怎麼執行」）。測試檔以 `vitest`、`@testing-library/react`、`@testing-library/user-event` 這三個名稱匯入測試 API（本站自己的教學子集，不是那些套件；子集與限制見 [FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md) §9），以相對路徑匯入要測試的模組。有測試檔的頁面可以沒有進入點，HTML 可以是空的或只有一個容器（範例與練習「需要 HTML」「需要進入點」的規則對它不適用）；有進入點時它不能是測試檔。每頁最多 8 個一般模組（W12 的上限不變），另外最多 4 個測試檔。練習的測試檔可以是可編輯的（學習者寫測試）或固定的（學習者修改被測試的程式）；變體照常替換固定的模組，例如換上一份有錯的實作。
 
 ### 步驟（`WebStep`）
 
@@ -55,9 +56,9 @@ webCode: {
 | `click` | 聚焦並點擊（連結、送出按鈕、核取方塊的預設行為都會發生） |
 | `input`、`select` | 設定欄位的值，觸發 `input` 與 `change` |
 | `check` | 讓核取方塊或選項按鈕成為指定狀態（需要時點擊） |
-| `key` | 在元素上觸發 `keydown`、`keyup`；指令稿產生的鍵盤事件沒有預設行為，所以模擬最常用的兩種：Enter／Space 啟動按鈕；欄位裡的 Enter 依瀏覽器的隱式送出規則送出表單（WEB-1：表單有送出按鈕時經由第一個送出按鈕，按鈕停用就不送出；沒有送出按鈕時，只有單一單行欄位的表單會送出） |
+| `key` | 在元素上觸發 `keydown`、`keyup`；指令稿產生的鍵盤事件沒有預設行為，所以模擬最常用的兩種：Enter／Space 啟動按鈕；欄位裡的 Enter 依瀏覽器的隱式送出規則送出表單（WEB-1：表單有送出按鈕時經由第一個送出按鈕，按鈕停用就不送出；沒有送出按鈕時，只有單一單行欄位的表單會送出）。FE-3（FE13）：Escape 在 `keydown` 沒有被取消時，請最上層的強制回應對話框（以 `showModal()` 開啟的 `dialog`）關閉：先對它送出可取消的 `cancel` 事件，沒有被取消就呼叫 `close()`（接著有 `close` 事件）；以 `open` 屬性開啟的對話框不受影響。「最上層」是包含焦點的那一個，沒有的話是文件裡最後一個開著的強制回應對話框 |
 | `submit` | 和送出按鈕相同的 `requestSubmit`（先原生驗證，再 `submit` 事件） |
-| `tab` | 按下 Tab（`shift: true` 是 Shift+Tab）（W5）：先把 `keydown` 送給目前有焦點的元素（頁面取消它就不移動，可用來做焦點陷阱），再把焦點移到 Tab 順序的下一個：正數 `tabindex` 在前，其餘依文件順序；停用、隱藏與 `tabindex="-1"` 的元素略過，一組選項按鈕只停一次 |
+| `tab` | 按下 Tab（`shift: true` 是 Shift+Tab）（W5）：先把 `keydown` 送給目前有焦點的元素（頁面取消它就不移動，可用來做焦點陷阱），再把焦點移到 Tab 順序的下一個：正數 `tabindex` 在前，其餘依文件順序；停用、隱藏與 `tabindex="-1"` 的元素略過，一組選項按鈕只停一次。FE-3（FE13）：有強制回應對話框開著時，對話框外的一切都是 inert，Tab 與 Shift+Tab 只在對話框裡移動，到頭就繞回另一頭（真的瀏覽器在對話框的最後一個元素之後會先到瀏覽器自己的網址列等介面，再回到對話框；這裡沒有那一站） |
 | `scroll` | 把頁面（`selector: ':page'`）或可捲動的元素捲到指定的垂直位置（WEB-2） |
 | `resize` | 把檢查頁面的視窗改成另一個寬度（240–1600，可同時指定高度 200–1200）（RWD-0）：同一份頁面在新的寬度重新排版，媒體查詢、百分比、`vw`、flex 換行、grid 的 `auto-fit` 與容器查詢都會跟著變，頁面自己的指令稿也看得到新的 `innerWidth` 與 `resize` 事件 |
 | `pointer` | 一支指標在元素上按下、移動、放開或被取消（`type: 'down' \| 'move' \| 'up' \| 'cancel'`，W9，MOB-1）：送出真正的 `PointerEvent`（`pointerId` 1、`isPrimary`、按著時 `buttons` 1），位置是元素的中心或距離左上角 `x`、`y`，`pointerType` 是 `mouse`（預設）、`touch` 或 `pen`。指標捕捉依規格模擬：按著時 `setPointerCapture` 之後的 `move`／`up`／`cancel` 都送到捕捉的元素，並觸發 `gotpointercapture`／`lostpointercapture`；手指或觸控筆已離開時呼叫會丟出 `NotFoundError`，滑鼠沒按著時呼叫沒有效果。不模擬瀏覽器接著做的事：沒有 `click`、相容用的滑鼠事件、捲動、`touch-action` 的效果，只有一支指標 |
@@ -74,8 +75,9 @@ webCode: {
 | `box` | `getBoundingClientRect` 的寬、高或邊的位置（CSS 像素，預設容許 1px；`op: 'min'` 是「至少」、`op: 'max'` 是「至多」，W9）：預設從頁面的角落量（捲動不影響），`from: ':viewport'` 從視窗的角落量（WEB-2，捲動後檢查 fixed 與 sticky），`from: '<選擇器>'` 從另一個元素的角落量 |
 | `hit` | 元素中心點上畫在最上面的是哪一個元素（WEB-2，`document.elementFromPoint`）：檢查重疊與 z-index |
 | `value` | 表單控制項的值，或是否勾選 |
-| `name` | 元素的無障礙名稱（W5，規則的簡化版）：`aria-labelledby`、`aria-label`、元素自己提供的（圖片的 `alt`、控制項的 `<label>`、`legend`、`caption`、按鈕／連結／標題等的文字），最後是 `title` |
+| `name` | 元素的無障礙名稱（W5，規則的簡化版）：`aria-labelledby`、`aria-label`、元素自己提供的（圖片的 `alt`、控制項的 `<label>`、`legend`、`caption`、按鈕／連結／標題等的文字），最後是 `title`。由內容組成名稱時照 Chromium 的做法接起來（FE-3，FE13；以 Chromium 自己的無障礙樹逐例比對）：文字節點與行內元素直接相連（React 把 `減少《{title}》` 畫成三個文字節點，名稱是「減少《潮汐的故事》」），區塊層級的部分（block、flex／grid 的項目、清單項目、表格儲存格…）、換行 `<br>`、以 `aria-label` 命名的部分前後各一個空白，有文字的 inline-block 與圖片（或其他替換元素）也是；沒有畫出來的（`display: none`、`visibility: hidden` 的文字）不算；最後合併空白並去掉頭尾 |
 | `role` | 元素的角色（W5）：`role` 屬性，或標籤隱含的角色（`button`、有 `href` 的 `link`、`heading`、`navigation`、`textbox`、`checkbox`…；沒有角色是 `generic`） |
+| `tests` | 頁面的測試檔在框架裡執行的結果（W13，FE-3；有測試檔的頁面才能用）：`pass: true` 是每個測試都執行並通過（被 `.skip`／`.only` 略過的也不算）、至少 `min` 個（預設 1）、沒有無法載入的測試檔；`pass: false` 是至少一個測試失敗或有測試檔無法載入（這次測試執行失敗）：練習在變體換上有錯的模組，以此確認學習者的測試抓得到錯誤（「你的測試抓得到「…」這個錯誤」）。`name` 只看名稱（`describe > it`）包含這段文字的測試。測試沒有執行或執行器出錯時兩種都不通過；失敗時顯示摘要與第一個失敗的測試和它的訊息 |
 | `request` | 頁面用 `fetch` 送出的請求（W3）：對某個方法與路徑至少一次（或剛好 `count` 次）；`body` 比對最後一次送出的 JSON |
 | `types` | TypeScript 編譯器對 `script.ts` 的回答（W11，FE-0；在框架外回答）：`clean`（沒有任何診斷）、`error`（有這個代碼的診斷，可指定行）、`accepts`（把一段程式接在檔案後面檢查，沒有診斷）、`rejects`（那段程式有診斷，可指定代碼）。每項只問一件事；失敗時顯示編譯器的原文訊息。W12：模組頁面的 `clean` 是所有模組都沒有診斷，`error` 可以用 `file: 'App.tsx'` 指定在哪個模組（必須是頁面的 TypeScript 模組），`accepts`／`rejects` 的程式是放在頁面模組旁邊的另一個模組，可以 `import { total } from './cart'` |
 | `storage`、`cookie` | localStorage／sessionStorage 的項目、頁面讀得到的 Cookie（W4）：存在、等於某值或不存在 |
@@ -83,7 +85,7 @@ webCode: {
 | `cache` | 快取裡有（或 `match: 'absent'`：沒有）某個路徑的回應（W10）；`name` 指定哪一個快取，不寫就是任何一個 |
 | `label` | 表單控制項的標籤文字，依輔助科技讀取的順序：`aria-labelledby`、`aria-label`、對應的 `<label>`（`for` 或包住控制項） |
 | `headings` | 標題形成大綱：只有一個 `h1` 且在最前面，之後每個標題最多比前一個深一層 |
-| `focus` | 目前取得焦點的元素 |
+| `focus` | 目前取得焦點的元素（`document.activeElement`）。要問「焦點在哪裡」一律用它：選擇器裡的 `:focus`、`:focus-visible`、`:focus-within` 只在學習者的瀏覽器視窗有系統焦點時成立（§8），驗證不接受步驟以它們選元素 |
 | `console` | 主控台輸出（完全相等，或依序包含） |
 | `submitted` | 表單送出的次數、最後一次送出的資料 |
 | `navigated` | 最後點擊的連結的 `href` |
@@ -95,7 +97,7 @@ webCode: {
 
 範例、練習與每個變體都可以帶 `setup: { api?, storage?, cookies? }`：
 
-- `api`（W3）：頁面的模擬伺服器。框架沒有網路，`fetch` 由這些路由回答：`{ method?, path, status?, body?, delay?, fail?, headers? }`。沒有查詢字串的路徑符合任何查詢字串；沒有路由的位址回 404；`fail` 是網路錯誤（`fetch` 被拒絕）；`delay` 走頁面的時鐘（檢查裡是虛擬的）。回應是只有常用成員的物件（`status`、`ok`、`headers`、`json()`、`text()`），不是真的 `Response`：真的回應本文是串流，讀取需要真實時間，虛擬時鐘無法計入。GET／HEAD 帶本文會像瀏覽器一樣被拒絕。預覽下方列出每個請求與它得到的狀態碼。
+- `api`（W3）：頁面的模擬伺服器。框架沒有網路，`fetch` 由這些路由回答：`{ method?, path, status?, body?, delay?, fail?, headers? }`。沒有查詢字串的路徑符合任何查詢字串；沒有路由的位址回 404；`fail` 是網路錯誤（`fetch` 被拒絕）；`delay` 走頁面的時鐘（檢查裡是虛擬的）。回應是只有常用成員的物件（`status`、`ok`、`headers`、`json()`、`text()`），不是真的 `Response`：真的回應本文是串流，讀取需要真實時間，虛擬時鐘無法計入。GET／HEAD 帶本文會像瀏覽器一樣被拒絕。`AbortSignal`（`fetch(url, { signal })`，FE-3 加入，給 FE08 以 `AbortController` 解決請求的競態）照瀏覽器的行為：已經中止的 signal 立刻以它的 `reason`（`controller.abort()` 是名為 `AbortError` 的 `DOMException`）拒絕，請求不送出；回應還在延遲中時中止，`fetch` 立刻以同樣的錯誤拒絕、回應永遠不會到，請求已經送出所以仍算在 `request` 檢查裡；回應到了之後才中止則沒有作用（讀取本文不受影響，這是簡化：真正的瀏覽器會讓還沒讀完的本文失敗）。`sw.js` 裡的 `fetch(event.request)` 與 `fetch(url, { signal })` 也一樣。沒有傳 signal 的頁面行為不變（文件除了這段程式逐字相同，以雜湊比對確認）。預覽下方列出每個請求與它得到的狀態碼（被中止的請求顯示「已取消」）。
 - `storage`、`cookies`（W4）：頁面有自己在記憶體裡的 `localStorage`、`sessionStorage` 與 `document.cookie`（不透明來源讀不到真的），開始時是 `setup` 所說「上次造訪留下的」內容。預覽重新執行時保留 localStorage 與 Cookie（像重新整理），可以按鈕清除；檢查每次都從 `setup` 開始。
 - `offline`、`caches`、`worker`（W10，MOB-3）：有第四個檔案 `sw.js` 的頁面得到一個**模擬的** Service Worker 與 Cache API（沙盒框架的來源不透明，註冊不了真的，也沒有 `caches`）。`navigator.serviceWorker.register('sw.js')` 由 harness 接手：`sw.js` 在自己的範圍執行（`self`、`caches`、`fetch`、`clients.claim()`、`skipWaiting()`），依規格的順序走 `install`（`waitUntil` 的 Promise 失敗就安裝失敗）→ 等待（有舊版本在啟用時）→ `activate` → 控制頁面；頁面的 `fetch` 先交給控制它的 worker 的 `fetch` 監聽器，`respondWith` 的回應就是頁面拿到的回應，沒有回答的請求照常送到模擬伺服器。`setup.offline: true` 是一開始就沒有網路；`setup.caches` 是上次造訪留下的快取內容（`{ 快取名: { 路徑: 內容 } }`）；`setup.worker: true` 是回訪（同一份 `sw.js` 已啟用並從一開始就控制頁面），`setup.worker: { previous: '舊的 sw.js' }` 是部署了新版本（舊版本在控制頁面，新的安裝後等待）。`sw.js` 的原始碼以函式的形式寫進文件（頁面的內容安全政策不允許 `eval`）。預覽多一個「Service Worker 與快取」面板：狀態、是否控制頁面、每個快取的路徑、「切斷網路連線」與「移除 Service Worker 與快取並重新載入」；重新執行等於再造訪一次（帶著上次的 worker 與快取；改過 `sw.js` 就是新版本）。
 - `script.ts`（W11，FE-0）：頁面的指令稿可以用 TypeScript 寫（`files.ts`，和 `js` 二選一）。建頁之前先由真正的 TypeScript 編譯器檢查（`strict`、目標 ES2020、只有 ES2020 的語言函式庫與 `console`，沒有 DOM 宣告）並轉譯成 JavaScript，框架執行的是轉譯結果，頁面照真實專案的寫法載入 `script.js`。有型別錯誤仍然會執行（轉譯不等型別檢查），預覽列出診斷。學習者的瀏覽器在第一次需要時才啟動編譯器的 Worker（本站 build 產生的同源 chunk，Worker 再以 dynamic import 載入 lockfile 鎖定的 `typescript` 與 ES2020 標準函式庫宣告）；測試與發布閘門在 Node 用同一個函式。設計與後續階段見 [FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md)。
@@ -114,9 +116,11 @@ webCode: {
 
 **會隨視窗改變的圖片（W8，RWD-3）。** 瀏覽器不替看不見的框架更新畫面，而 `<picture>` 的 `media`、`srcset` 與 `sizes` 選哪個來源是在畫面更新時才重新決定的；檢查框架放在畫面外的時候，這些圖片在載入與 `resize` 之後都停在舊的來源。所以檢查框架改放在視窗裡（`position: fixed; left: 0; top: 0; z-index: -1; opacity: 0; pointer-events: none`，仍然看不見、點不到），而且頁面有 `picture`、`img[srcset]` 或 `img[sizes]` 時，harness 在回報 ready 之前與每次 `resize` 之後等待「兩個 animation frame → 所有圖片載入 → 再兩個 animation frame」（每一段都有時限，分頁在背景時只是比較慢）。沒有這類圖片的頁面不等待。`srcset` 裡的 `data:` 網址不能有空白（空白會結束一個候選），要寫成 `%20`。
 
-**對話框與按鍵（W9，MOB-1）。** 頁面有 `<dialog>` 時，每個操作之後多等一個畫格：瀏覽器在下一個畫格才送出 `close` 事件，等過之後，`close` 監聽器寫下的結果下一項檢查就看得到。`method="dialog"` 的表單（或 `formmethod="dialog"` 的按鈕）不再被當成送出攔下，由瀏覽器關閉對話框並設定 `returnValue`。`key` 操作的事件除了 `key` 也帶 `code`（`ArrowRight`、`Enter`、`Space`、`KeyA`、`Digit7`…）。瀏覽器自己對 Escape 的處理（關閉強制回應的對話框）仍然需要真的按鍵，檢查做不到。
+**對話框與按鍵（W9，MOB-1）。** 頁面有 `<dialog>` 時，每個操作之後多等一個畫格：瀏覽器在下一個畫格才送出 `close` 事件，等過之後，`close` 監聽器寫下的結果下一項檢查就看得到。`method="dialog"` 的表單（或 `formmethod="dialog"` 的按鈕）不再被當成送出攔下，由瀏覽器關閉對話框並設定 `returnValue`。`key` 操作的事件除了 `key` 也帶 `code`（`ArrowRight`、`Enter`、`Space`、`KeyA`、`Digit7`…）。Escape 關閉強制回應的對話框由 `key` 操作模擬（FE-3，見上表）；不模擬的是瀏覽器以真的按鍵防止濫用的細節（例如沒有使用者啟用時 `cancel` 不能取消）。
 
 **React 與虛擬時鐘（W12）。** React 把渲染與 Effect 排成自己的 scheduler 的工作，在瀏覽器裡經由 `MessageChannel` 執行，用的是真實時間，不是檢查的虛擬時鐘。框架的模組登錄表在 `react-dom` 載入前包住 scheduler 的 `unstable_scheduleCallback`／`unstable_cancelCallback`，數著「已排定、還沒做完」的工作；harness 的每一次停頓（每個操作之後、虛擬時鐘每執行一個計時器之後、回報 ready 之前、送出結果之前）都多等到這個數字歸零（最多 1 秒）。所以：第一項檢查看得到 `createRoot().render()` 的第一次渲染；`click`、`input`、`key`、`submit` 之後的 state 下一項檢查就看得到；Effect 裡經過模擬伺服器的 `fetch` 由 `wait` 推進；Effect 裡的 `setInterval`／`setTimeout` 走虛擬時鐘，而且計時器造成的更新、渲染與新的 Effect 都在那個計時器的時間點完成，時鐘才往下走（「每次 state 改變就排下一個 `setTimeout`」的寫法因此正確）。沒有 React 的頁面不受影響。
+
+**測試怎麼執行（W13，FE-3）。** 有測試檔的頁面，框架在頁面載入後、回報 ready 之前執行全部測試：頁面自己的內容先移開（測試看到空的 body），依課程列出的順序載入每個測試檔（每個檔案拿到頁面模組的新實例），依宣告順序執行測試，每個測試之後卸載 `render` 的元件，最後把頁面放回；之後的步驟照常執行，`tests` 檢查由這份報告回答。測試在虛擬時鐘上執行：測試在等待而沒有其他事在進行時，時鐘直接走到下一個計時器或下一次 `waitFor` 的重試，所以 `findBy*`、模擬伺服器的延遲與計時器都不用真實時間。每個測試最多 5000 ms 虛擬時間、2000 ms 真實時間，時鐘上沒有任何可等的東西時 500 ms 就算不會結束；全部測試共用 4000 ms 真實時間。預覽也執行同一套測試（測試期間換成虛擬計時器，結束後還原真實的），結果顯示在「測試結果」面板。
 
 載入或檢查超過 6 秒視為逾時，所有檢查以「頁面沒有在時間內完成載入與檢查」不通過。
 
@@ -129,6 +133,7 @@ webCode: {
 - 回報 DOM 的大綱（標籤、id、class、其他屬性、自己的文字；最多 200 個元素），預覽中 DOM 或主控台改變時再回報一次。
 - 執行父頁面送來的步驟，回傳每一步的原始結果；訊息文字由 `judge()` 在父頁面產生。
 - W12：有模組的頁面才多一段模組部分（`modules-frame.ts` 的 `HARNESS_MODULES`，插在 harness 自己的錯誤監聽器之前；harness.ts 沒有改變，沒有模組的頁面文件和 W12 之前逐字相同）：模組登錄表（`__liModuleAt` 先說明每個模組在文件的哪一行與它的行號對照，`__liModule` 交出程式，`__liBoot` 啟動進入點）、計算 React scheduler 的工作、標出模組與行號的錯誤回報。
+- W13：有測試檔的頁面再多一段測試部分（`tests-frame.ts` 的 `HARNESS_TESTS`，緊接在模組部分之後，自己一個 IIFE。沒有測試檔的頁面，文件和 W13 之前的差別只有同一批的兩個修正：每一頁 harness 的 `fetch` 多了 `AbortSignal` 的處理，模組頁面的登錄表多了 `./cart.js` → `cart.ts` 的解析；把這兩段換回原本的程式，每一份文件都和 W12 逐字相同（以雜湊比對確認）：測試執行器、`expect` 與 `vi`、Testing Library 的 `render` 與查詢、user-event，以及 React 的 act 替代（攔下 scheduler 的工作與 React 的 microtask，在 `render` 回傳前做完）。它包住 harness 與模組部分的幾個函式：`start`（ready 之前先執行測試）、`post`（每則訊息附上報告 `tests`）、`check`（`tests` 檢查的原始結果帶著報告）、`load`（沒有解析成功的模組以它的 SyntaxError 回答）、`record`（測試執行中的未捕捉錯誤讓那個測試失敗）、`one`（user-event 以 harness 自己的操作作用在元素上）、`counted`（scheduler 的攔截）。
 
 父頁面與框架之間只用 `postMessage`，每個框架有自己的亂數 nonce：父頁面只相信來自那個框架、帶著那個 nonce 的訊息。
 
@@ -144,6 +149,7 @@ webCode: {
 
 - **範例**：檔案以程式碼顯示（伺服器端上色，新增 HTML 與 CSS 的語法上色），旁邊是在沙盒框架裡執行的頁面；下方是分頁標題、主控台輸出、連結與表單的去向，以及「瀏覽器建立的 DOM 樹」（瀏覽器補上的 `tbody`、自動結束的 `p` 都看得到）。「動手改這個範例」可以修改檔案並重新執行。
 - **練習**：固定的檔案唯讀顯示；可編輯的檔案各有一個有標籤的編輯區；「執行」更新預覽，「檢查」執行步驟，「重設」回到起始內容。步驟清單在檢查前就看得到，結果寫在同一份清單與 `aria-live="polite"` 的區域。
+- **測試結果（W13）**：有測試檔的頁面，預覽旁多一個「測試結果」面板（`role="status"`，無障礙名稱「標題：測試結果」）：每個測試檔、每個測試的 ✓／✗／○ 與「通過／失敗／略過」（符號只是裝飾，文字說明結果）、失敗訊息（保留換行、在面板裡換行，手機不會橫向捲動）與摘要（「3 個測試：2 個通過、1 個失敗」，另列略過的測試與無法執行的測試檔）。內容來自預覽框架自己執行的測試；按「執行」或「檢查」都會重新執行預覽，面板跟著更新（新的結果出來之前顯示「正在執行測試…」）。測試檔和其他模組一樣以檔名顯示與編輯。
 - **模組（W12）**：每個模組以檔名顯示（`.tsx` 用 TSX 的語法上色，TypeScript 的文法會把 JSX 標籤當成型別；`.jsx`／`.js` 用 JavaScript 的），每個可編輯的模組有自己的編輯區，標籤是檔名與種類（`App.tsx TSX`），無障礙名稱是「標題：App.tsx」。型別檢查面板列出每個診斷的檔名、行、欄、代碼與訊息（「App.tsx 第 6 行第 5 個字：TS2741 …」）；模組頁面需要的程式（編譯器、React 的檔案、模組部分）載入失敗時，面板顯示和 W11 相同的「無法載入 TypeScript 編譯器（第一次使用需要網路連線）」，頁面不執行。
 - **預覽寬度（RWD-0）**：範例或練習有 `widths`（1–5 個 240–1600 的整數）時，預覽上方有一組按鈕（`role="group"`，目前的選項以 `aria-pressed` 標示）：每個寬度一顆，加上「填滿欄位」。選了寬度，框架就真的是那麼寬（裡面的頁面依那個寬度排版，媒體查詢看得到），選定的寬度是頁面視窗的寬度（框線畫在外面），欄位比較窄時用 `transform: scale()` 縮小顯示，並寫出「頁面寬 1024px，縮小成 40% 顯示」；切換寬度不會重新載入頁面，頁面變高時框架跟著長高。一開始顯示第一個寬度。
 - **無障礙**：編輯區是原生 `textarea`，Tab 鍵照常移動焦點（沒有鍵盤陷阱）；檢查進行中按鈕用 `aria-disabled` 而不是 `disabled`，焦點留在按鈕上；框架有 `title`；通過與否除了顏色還有文字與圖示。沒有動畫，不需要為 `prefers-reduced-motion` 另外處理（頁面自己的 CSS 看得到讀者的設定）。
@@ -159,6 +165,7 @@ webCode: {
 | `tests/webcode-lesson-dom.test.tsx` | 範例與練習元件：沙盒屬性、只相信自己框架的訊息、編輯與重新執行、結果的宣告、焦點、重設 |
 | `tests/webcode-capability.test.ts` | 由藍圖建立的課通過驗證與發布閘門；`web-code` 內容與能力互相綁定；其他能力與已發布課程不變；網頁基礎島尚未發布 |
 | `tests/curriculum-webcode.test.ts`（Chromium） | **每一堂** `web-code` 課：範例的 `observe` 全部成立且沒有未捕捉的錯誤；參考解答通過所有檢查與變體；起始內容與每個常見錯誤不通過 |
+| `tests/webcode-runner.test.ts`「a test runner in the frame (FE-3: W13)」、`tests/webcode-typescript.test.ts`「test files and the test API's declarations (FE-3: W13)」、`tests/webcode-lesson.test.ts`、`tests/webcode-lesson-dom.test.tsx`、`tests/webcode-capability.test.ts` 的「(FE-3: W13)」 | W13：Chromium 裡的純函式測試（正確與有錯的實作）、每個 matcher 與它的失敗訊息、DOM matcher、依角色與名稱查詢、受控表單上的 user-event、`fetch` 之後的 `findBy`、`vi.fn`／`vi.spyOn`、render 的 act 替代、測試之間與檔案之間的隔離、無法載入的測試檔、逾時、`.skip`／`.only` 與 `name`／`min`、預覽裡的測試、兩種練習（替函式寫測試、替元件寫測試）的參考解答、起始內容、常見錯誤與有錯的變體；宣告與實作一致、子集以外是型別錯誤、只有測試頁面拿到宣告、Worker 延遲載入；驗證、判定、面板（React 的案例每次測試各跑三次） |
 | `tests/webcode-typescript.test.ts`、`tests/webcode-runner.test.ts`「modules, TSX and React (FE-2: W12)」 | W12：模組檢查器（選項、帶檔名的診斷、React 宣告、DOM 只在模組頁面、探針、轉譯與行號對照、Worker 協定與延遲載入）；Chromium 裡的多模組頁面、找不到的模組、React 的計數器、受控輸入、清單、條件渲染、表單驗證、Effect 與 `fetch`、虛擬時鐘上的 `setInterval`、TSX 型別錯誤、模組練習（React 的案例每次測試各跑三次） |
 
 Chromium 是 Playwright 的 headless Chromium，頁面的載入方式和課程頁完全相同：同一個 `webDocument`、同一個 sandbox 屬性、同一個父頁面函式（`runFrameJob`，以原始碼在瀏覽器裡執行）。CI（`trials-ci`）在 Vitest 之前安裝它，沒有瀏覽器就失敗；本機沒有安裝時這些測試略過並標示 Not Executed（和沒有 JDK 時的 Java 測試相同），安裝方式：`pnpm exec playwright install chromium`。
@@ -166,16 +173,19 @@ Chromium 是 Playwright 的 headless Chromium，頁面的載入方式和課程�
 ## 8. 已知限制
 
 - 自動測試只在 Chromium 驗證。課程只使用各瀏覽器行為一致的功能；`box` 檢查只量明確指定大小的盒子（不依賴字型的文字寬度），未捕捉錯誤的訊息文字各瀏覽器不同，檢查不比對錯誤訊息。
-- 圖片、字型與媒體只能用 `data:` URI；頁面不能載入外部資源。`fetch` 只會得到課程宣告的模擬回應（W3）：伺服器不解析查詢字串與請求本文，請求的標頭不記錄，沒有 CORS、快取與 `AbortController`。
+- 圖片、字型與媒體只能用 `data:` URI；頁面不能載入外部資源。`fetch` 只會得到課程宣告的模擬回應（W3）：伺服器不解析查詢字串與請求本文，請求的標頭不記錄，沒有 CORS 與快取；`AbortSignal` 只作用在等待回應的時候（回應到了之後中止，讀取本文不受影響），而且頁面由 Service Worker 以 `respondWith` 回答的請求（例如從快取回答），中止不會讓頁面的 `fetch` 失敗（worker 自己轉送到網路的 `fetch(event.request)` 則會）。
 - 儲存空間是記憶體中的替代品（W4）：只支援方法（不支援 `localStorage.name`），沒有 `storage` 事件與容量限制；Cookie 的 `path`、`Secure`、`SameSite` 不模擬，`HttpOnly` 的寫入會被忽略。
 - 無障礙的 `name` 與 `role` 是規則的簡化版（W5），不是完整的稽核；即時區域的朗讀、焦點外框與真正的螢幕閱讀器行為無法檢查。
 - 迴圈保護不涵蓋行內事件屬性、無窮遞迴的 Promise 與 `for…of` 無限的產生器；這些情況仍可能讓分頁沒有回應，重新整理即可。
-- 鍵盤操作是指令稿產生的事件，只模擬 §3 列出的預設行為；Tab 移動焦點不模擬。
+- 鍵盤操作是指令稿產生的事件，只模擬 §3 列出的預設行為（Enter／Space、隱式送出、Tab 的焦點順序、Escape 關閉強制回應的對話框）；方向鍵不移動游標或選項。
+- `:focus`、`:focus-visible`、`:focus-within`（FE-3，FE13 回報）：框架裡的元素取得焦點時，焦點真的移進檢查框架（`runFrameJob` 結束時還給課程頁原本的元素），所以學習者的瀏覽器視窗有系統焦點時，這些虛擬類別和 `document.activeElement` 一致，樣式也照著套用（headless 的測試瀏覽器一律算有焦點，所以測試看得到它們成立）。但視窗在背景時（學習者在檢查進行中切到別的視窗或分頁，或有畫面的 Chromium 不在最前面），框架的 `document.hasFocus()` 是 false，`:focus` 一律不成立，`activeElement` 卻照樣移動：在有畫面的 Chromium 上實測如此。頁面沒有辦法替自己的視窗取得系統焦點（框架或課程頁呼叫 `focus()` 都不行），所以這無法在檢查裡保證。因此驗證不接受步驟的選擇器用 `:focus*`，「焦點在哪裡」用 `focus` 檢查；依 `:focus-visible` 套用的樣式（焦點外框）不要用 `style` 檢查，課文請學習者在預覽裡按 Tab 自己看。
+- 無障礙名稱與 Chromium 的已知差異：W5 的規則對清單項目（`li`）也由內容組成名稱，Chromium 沒有；CSS 產生的內容（`::before`／`::after` 的 `content`）不算進名稱；`aria-labelledby` 指到的元素本身是 `hidden` 時，這裡得到空字串（瀏覽器會用它的文字）。
 - `input` 操作以程式設定欄位的值：瀏覽器只對使用者親手輸入的文字套用 `minlength`／`maxlength` 的驗證，所以這兩個屬性無法用檢查重現。
 - 響應式課程（RWD-0）：檢查與預覽改變的只有視窗的寬高。裝置像素比不由檢查控制（`srcset` 選了哪一個檔案取決於它，不檢查；`sizes` 的顯示寬度與 `picture` 的來源可以量測，W8）、使用者縮放、`prefers-color-scheme` 與 `prefers-reduced-motion` 不能在檢查裡切換、沒有觸控事件與螢幕方向；手機瀏覽器在沒有 viewport meta 時的虛擬視窗也無法重現（預覽一律是 `width=device-width` 的行為）。
 - Service Worker 與快取是模擬的（W10）：只攔截頁面的 `fetch()` 呼叫，不攔截頁面本身的載入（導覽）、圖片、樣式表與指令稿；沒有推播、背景同步與真正的持久化（只在預覽的「重新執行」之間保留）；`Cache` 的比對只看路徑與查詢字串（不看方法、`Vary` 與標頭），回應與 W3 一樣是只有常用成員的物件（有 `clone()`）；範圍只有一個（整個頁面），`registration.update()` 不做事，`unregister()` 回報 `false`；`sw.js` 和頁面在同一條執行緒上，事件之間不會被停止，沒有 `self.registration`、`clients.matchAll` 與 `importScripts`，`event.request` 不是真的 `Request`。課文在 MOB09 一開始就說明這些差別，並指向真實網站的開發者工具。
 - 瀏覽器會強制的規則，模擬的版本同樣強制（`tests/webcode-runner.test.ts`「what a browser enforces holds here too」）：回應的本文只能讀一次，`cache.put` 會取走本文，沒有 `clone()` 就存進快取再交給頁面，頁面的 `fetch` 會失敗；快取只收 GET 的回應；`respondWith` 只能在監聽器自己的那一輪呼叫一次（`await` 之後才呼叫會丟出錯誤，請求改走網路）；`fetch(event.request)` 帶著頁面的方法、標頭與本文；只有啟用中的 worker 能 `clients.claim()`；沒有網路時註冊不了新的 `sw.js`（已有 worker 的回訪維持原狀）；文字相同的 `sw.js` 不算新版本；`sw.js` 裡沒有 `window`、`document`、頁面的儲存空間、`parent`、`top` 與 `alert`，`globalThis` 與 `location` 是 worker 自己的；`new Response()`、`Response.json()` 與 `Response.error()` 可以在 `sw.js` 裡使用。
 - `navigated` 比對的是連結上寫的 `href`，不解析相對路徑；捲動位置沒有檢查。
+- 測試執行器（W13）是本站的教學子集，不是 Vitest 或 Testing Library：沒有的 API 是型別錯誤，執行環境與真實專案的差別（同一個 `window`、共用的儲存空間與請求紀錄、自動前進的虛擬時鐘）與課程作者要避開的寫法見 [FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md) §9。
 
 ## 9. 之後的引擎階段（依課程需要，向下相容）
 
@@ -192,6 +202,7 @@ Chromium 是 Playwright 的 headless Chromium，頁面的載入方式和課程�
 | W10（MOB-3 完成） | 模擬的 Service Worker 與 Cache API：第四個檔案 `sw.js`、生命週期（install／waiting／activate／控制）、頁面的 `fetch` 經過 worker、`setup.offline`／`caches`／`worker`、`network` 操作、`worker` 與 `cache` 檢查、預覽的 Service Worker 面板 | MOB09、MOB13 |
 | W11（FE-0） | TypeScript 頁面：`script.ts` 由真正的編譯器檢查與轉譯（Worker／Node 同一個函式）、`types` 檢查、預覽的診斷面板、TypeScript 上色與測驗片段 | FE02– |
 | W12（FE-2） | ES 模組與 React：`modules` 檔案與 HTML 的進入點、框架裡的 CommonJS 模組登錄表、所有模組一起型別檢查（React 的宣告在檢查器的 `node_modules`，與 DOM 宣告一起延遲載入到 Worker）、`types` 的 `file` 與模組旁的探針、React 的 production 檔延遲載入並放進框架、React 的工作在每次檢查前做完、錯誤標出模組與行、編輯器與診斷面板列出每個模組、TSX 上色 | FE04–FE09、FE13 |
+| W13（FE-3） | 框架裡的測試執行器：`*.test.ts(x)` 測試檔、`vitest`／`@testing-library/react`／`@testing-library/user-event` 名稱下的教學子集與它的手寫宣告（延遲載入到 Worker）、虛擬時鐘上的 `waitFor`／`findBy`、React 的 act 替代、`tests` 檢查、預覽旁的測試結果面板 | FE08、FE09、FE12、FE13、FE15 |
 | W6（未建立） | 載入時間軸與指標的模型（不是量測）。WEB14 改以頁面呈現順序與版面位移，量測交給真實的開發者工具；模型留在 [INTERACTIVE_LAB_ROADMAP](INTERACTIVE_LAB_ROADMAP.md) 的 `metric-explorer` | — |
 
 ## 10. 藍圖活動的對應（`webFromBlueprint`）

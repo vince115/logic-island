@@ -19,6 +19,10 @@ import type { TsDiagnostic, TsModuleEnvironment, TsModuleOutput, TsModulesOutcom
  * frame's registry runs; with it comes, for every line of the JavaScript, the line of the module it came from, read from
  * the compiler's source map.
  *
+ * W13 (FE-3): a page with test files (`*.test.ts`, `*.test.tsx`) is also given the test API's declarations (`env.tests`:
+ * vitest, @testing-library/react, @testing-library/user-event, the teaching subset); any other page is not, so there
+ * those imports are TS2307, as in the frame.
+ *
  * Self-contained on purpose (no reference to anything outside its body), like checkTypeScript.
  */
 export function checkModules(ts: any, env: TsModuleEnvironment, modules: Record<string, string>, probes: string[]): TsModulesOutcome { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -29,13 +33,15 @@ export function checkModules(ts: any, env: TsModuleEnvironment, modules: Record<
   // A probe's name starts with an underscore, which no module's name does.
   for (i = 0; i < probes.length; i++) { files[PROBE + i + '.tsx'] = probes[i]; roots.push(PROBE + i + '.tsx'); }
   const cache = env.moduleCache || (env.moduleCache = {});
+  const testing = env.tests && names.some(function (name) { return /\.test\.tsx?$/.test(name); });
+  const packages: Record<string, string> = testing ? Object.assign({}, env.packages, env.tests) : env.packages;
   const options = {
     strict: true, target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, jsx: ts.JsxEmit.ReactJSX,
     allowJs: true, checkJs: false, isolatedModules: true, esModuleInterop: true, moduleDetection: ts.ModuleDetectionKind.Force, allowImportingTsExtensions: true,
     noUncheckedSideEffectImports: true, noEmit: true, skipLibCheck: true, lib: ['lib.es2020.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'], types: [],
   };
   const textOf = function (name: string): string | undefined {
-    return name in files ? files[name] : name in env.packages ? env.packages[name] : name in env.dom ? env.dom[name] : env.libs[name];
+    return name in files ? files[name] : name in packages ? packages[name] : name in env.dom ? env.dom[name] : env.libs[name];
   };
   const host = {
     fileExists: function (name: string) { return textOf(name) !== undefined; },
@@ -59,7 +65,7 @@ export function checkModules(ts: any, env: TsModuleEnvironment, modules: Record<
       const d = dir.charAt(dir.length - 1) === '/' ? dir : dir + '/';
       if (d === '/') return true;
       for (const name in files) if (name.indexOf(d) === 0) return true;
-      for (const name in env.packages) if (name.indexOf(d) === 0) return true;
+      for (const name in packages) if (name.indexOf(d) === 0) return true;
       return false;
     },
     getDirectories: function () { return []; },

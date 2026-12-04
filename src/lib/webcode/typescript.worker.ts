@@ -17,6 +17,9 @@ import notices from '../../../node_modules/typescript/ThirdPartyNoticeText.txt?r
  * (typescript-modules-check.ts) and the DOM libraries and React's declarations it needs are modules of their own,
  * imported the first time a module page is asked about (a script.ts page never loads them); it is answered with
  * `{ id, outcome }` (checkModules) or, when they cannot be loaded, `{ id, error, unavailable: true }`.
+ *
+ * W13 (FE-3): a module page with test files (`*.test.ts`, `*.test.tsx`) also needs the test API's declarations
+ * (typescript-tests-libs.ts, the teaching subset), another module imported the first time such a page is asked about.
  */
 interface WorkerScope { postMessage(message: unknown): void; onmessage: ((event: MessageEvent) => void) | null; TYPESCRIPT_LICENSE?: string; DECLARATIONS_LICENSE?: string }
 const scope = self as unknown as WorkerScope;
@@ -50,12 +53,26 @@ function forModules(env: TsEnvironment): Promise<{ check: typeof CheckModules; e
   return moduleEnvironment;
 }
 
+// W13: the test API's declarations, loaded on the first question about a page with test files.
+let testDeclarations: Promise<Record<string, string>> | null = null;
+function forTests(env: TsModuleEnvironment): Promise<TsModuleEnvironment> {
+  if (!testDeclarations) {
+    testDeclarations = import('./typescript-tests-libs').then(t => {
+      if (!t.TS_TEST_PACKAGES['/node_modules/vitest/index.d.ts']?.includes('toHaveBeenCalledWith')) throw new Error('test declarations missing');
+      return t.TS_TEST_PACKAGES;
+    });
+    testDeclarations.catch(() => { testDeclarations = null; });
+  }
+  return testDeclarations.then(tests => ({ ...env, tests, moduleCache: env.moduleCache ?? (env.moduleCache = {}) }));
+}
+
 scope.onmessage = event => {
   const data = (event.data ?? {}) as { id?: number; source?: unknown; modules?: unknown; probes?: unknown };
   const probes = Array.isArray(data.probes) ? data.probes.map(String) : [];
   if (data.modules && typeof data.modules === 'object') {
     const modules = Object.fromEntries(Object.entries(data.modules as Record<string, unknown>).map(([name, text]) => [name, String(text ?? '')]));
-    loaded.then(({ ts, env }) => forModules(env).then(
+    const tested = Object.keys(modules).some(name => /\.test\.tsx?$/.test(name));
+    loaded.then(({ ts, env }) => forModules(env).then(m => tested ? forTests(m.env).then(withTests => ({ check: m.check, env: withTests })) : m).then(
       loadedModules => scope.postMessage({ id: data.id, outcome: loadedModules.check(ts, loadedModules.env, modules, probes) }),
       (x: unknown) => scope.postMessage({ id: data.id, error: String((x as Error)?.message ?? x), unavailable: true }),
     )).catch((x: unknown) => scope.postMessage({ id: data.id, error: String((x as Error)?.message ?? x) }));

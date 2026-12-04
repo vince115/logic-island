@@ -817,6 +817,17 @@
       "commit": "TBD",
       "tests": "驗證器、發布閘門、TypeScript、ESLint、Vitest 175 檔 5243 passed／9 skipped（含 W12：模組檢查器、Worker 的模組問題與延遲載入的宣告、框架裡的模組登錄表與 React 的計數、14 個 Chromium 案例各跑三次以上；四堂課的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關：網頁課 122 passed（修正後：練習迴圈填入模組編輯器、診斷面板讓 React 的長型別名稱換行），全套其餘 551 passed／2 failed（main 既有回歸 #36）／301 skipped、沒有模組的頁面初始 JavaScript 只多 +1.8 KB（brotli +0.6 KB）且文件逐位元相同、測驗 32 題逐題複核、洩漏掃描（含 .next/static 與歷史）",
       "notes": "FE-2：模組與建置工具（ES 模組的匯出與匯入、模組只執行一次、package.json、語意化版本與鎖定檔、打包的相依圖、搖樹、內容雜湊與建置流程；allowedBy 與 buildOrder 兩個可檢查的練習）、React 元件與 JSX（createRoot、JSX 規則與跳脫、有型別的 props、穩定的 key、條件渲染與 0 && 的陷阱）、Props 與 State（props 的型別與預設值、useState 的快照與更新函式、不可變更新、單向資料流與狀態提升）、事件／表單與受控元件（事件型別、五種受控欄位、送出前驗證與 aria-invalid／aria-describedby 與焦點、停用按鈕與不重複送出、伺服器錯誤）。引擎階段 W12：頁面的 modules 與 HTML 的進入點、所有模組一起型別檢查（strict、ES2020＋DOM、react-jsx、React 與 react-dom 的宣告）、框架裡的 CommonJS 模組登錄表、只在需要時載入的 React production 版與模組宣告、檢查前等 React 做完排定的工作；沒有模組的頁面文件逐位元相同；mapState 維持 planned"
+    },
+    {
+      "id": 59,
+      "date": "2026-12-04",
+      "lessons": [
+        "FE08",
+        "FE09"
+      ],
+      "commit": "TBD",
+      "tests": "驗證器、發布閘門、TypeScript、ESLint、Vitest 175 檔 5289 passed／9 skipped（含 W13：框架裡的測試執行器、tests 檢查、可取消的 fetch、強制回應對話框的 Escape、無障礙名稱與瀏覽器的無障礙樹比對、對話框裡的 Tab；兩堂課的每個範例、參考解答、起始內容與常見錯誤在 Chromium 跑過）、Production build、E2E 桌機＋手機旗標關 560 passed／5 failed／301 skipped（兩個是 main 既有回歸 #36，另三個是負載敏感的自動旋轉 D.3-5b，單獨重跑 4/4 通過）、另以自寫的 AbortController 解法與錯誤解法獨立驗證 FE08 的競態練習、以自寫的正確與錯誤實作驗證 W13 的結果來自真的執行、測驗 16 題逐題複核、洩漏掃描（含 .next/static 與歷史）",
+      "notes": "FE-3：Effect 與資料取得（副作用與事件處理函式的分工、依賴陣列與清除函式、可以不用 Effect 的衍生值、以判別聯集表示四種畫面、ignore 旗標與 AbortController 處理競態、過時閉包與 clearInterval）、狀態管理與資料流（依規則表決定狀態的位置、判別聯集動作的純函式 reducer、Context 與會丟錯的自訂 Hook、共用伺服器狀態與 stale-while-revalidate、useSyncExternalStore 的小 store）。引擎階段 W13：框架裡的測試執行器（Vitest 與 Testing Library 的教學子集，手寫的型別宣告）、tests 檢查與測試結果面板，只在有測試檔的頁面載入；瀏覽器一致性的修正：./cart.js 解析到 cart.ts、模擬伺服器的 fetch 支援 AbortSignal、強制回應對話框的 Escape、無障礙名稱依瀏覽器的規則組合、對話框裡的 Tab、數字欄位逐字輸入、檢查的選擇器不得用 :focus。FE12、FE13 已寫好，依編號與 FE10、FE11 一起發布；mapState 維持 planned"
     }
   ]
 }

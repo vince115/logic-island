@@ -82,6 +82,13 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FE-3（2026-12-04，`fe/3-batch-1`）
+
+- 引擎階段 W13（框架裡的測試執行器）：`tests/webcode-runner.test.ts` 的「a test runner in the frame (FE-3: W13)」在 Chromium 跑純函式測試、每個 matcher、React 元件依角色與名稱查詢、user-event、`findBy` 加模擬伺服器、`vi.fn`、測試之間的清理、載入失敗的測試檔、不會結束的測試、換上有錯模組的變體使 `pass: false` 成立；「dialogs, names and focus as a browser has them」驗證強制回應對話框的 Escape、無障礙名稱（與 Chromium 的無障礙樹比對 38 例）與對話框裡的 Tab；可取消的 fetch 與 `./cart.js` 的解析各有測試。
+- 獨立驗證（不用作者的答案）：FE08 競態練習以自寫的 AbortController 解法與 ignore 旗標都通過，未修正與把 AbortError 當成失敗的寫法都不通過；W13 以自寫的 `sum` 頁面確認正確實作使 `pass: true` 成立、錯誤實作使其不成立且使 `pass: false` 成立。
+
+FE-3 的結果（隔離副本，旗標關，基於 main `c8669c3`）：TypeScript 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **175 檔、5289 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **560 passed／5 failed／301 skipped**（#36 的兩個，與負載敏感的自動旋轉 D.3-5b 三個，單獨重跑 4/4 通過）；洩漏掃描（`src`、`docs`、`tests`、`e2e`、`.next/static` 與 `origin/main..fe/3-batch-1` 的歷史）clean。
+
 ### FE-2（2026-12-04，`fe/2-batch-1`）
 
 - 引擎階段 W12（ES 模組、TSX 與 React）：`tests/webcode-runner.test.ts` 的「modules, TSX and React (FE-2: W12)」在 Chromium 跑兩個模組、找不到的模組、計數器、受控欄位、清單與 key、條件渲染、表單、Effect 加上模擬伺服器的 fetch 與 `wait`、虛擬時鐘上的 `setInterval`、TSX 的型別錯誤與匯入模組的探針，React 的案例各跑三次以上；`tests/webcode-typescript.test.ts` 測模組檢查器（選項、帶檔名的診斷、React 與 DOM 的宣告只給模組頁面、`script.ts` 頁面不變）與 Worker 的延遲載入；沒有模組的頁面所建的文件和 W12 之前逐位元相同。

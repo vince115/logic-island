@@ -8,6 +8,8 @@ import { checkWebExercise, editableFiles, fileKinds, isWebCheck, judge, mergeFil
 import { LOOP_GUARD } from '@/lib/webcode/loop-guard';
 import { moduleEntries } from '@/lib/webcode/module-entries';
 import { HARNESS_ANCHOR, HARNESS_MODULES, moduleFrame, moduleSupport, moduleTypesResult, usesReact } from '@/lib/webcode/modules-frame';
+import { HARNESS_TESTS, testsResult, testsSummary } from '@/lib/webcode/tests-frame';
+import type { WebExample, WebRun, WebTestReport, WebTestSupport } from '@/lib/webcode/lesson';
 import { REACT_FILES, reactRuntime } from '@/lib/webcode/react-runtime';
 import { webContent } from './support/webcode-fixture';
 
@@ -368,5 +370,114 @@ describe('pages with modules (FE-2: W12)', () => {
     // A starter may lack the entry on purpose (the exercise is to load it), and the compiler may be asked about a module page.
     expect(x({ fixed: { modules: { 'main.tsx': 'm' } }, starter: { html: '<div></div>', modules: { 'App.tsx': 'a' } }, solution: { html, modules: { 'App.tsx': 'a' } }, mistakes: [{ files: { html: '<div></div>', modules: { 'App.tsx': 'a' } }, why: 'w' }],
       steps: [{ check: 'types', clean: true, label: 'clean' }] })).toEqual([]);
+  });
+});
+
+describe('test files (FE-3: W13)', () => {
+  const sum = 'export const sum = (a: number, b: number) => a + b;', sumTest = "import { expect, it } from 'vitest';\nimport { sum } from './sum';\nit('adds', () => { expect(sum(1, 2)).toBe(3); });";
+  const outputs = (mods: Record<string, string>) => Object.fromEntries(Object.entries(mods).map(([n, t]) => [n, { js: t, lines: [1] }]));
+  const report = (...tests: [string, 'pass' | 'fail' | 'skip', string?][]): WebTestReport => ({ files: [{ file: 'sum.test.ts', tests: tests.map(([name, state, message]) => ({ name, state, ...(message ? { message } : {}) })) }] });
+  it('puts the test part in the frame of a page with test files only, right after the module part; it is one line of plain script', () => {
+    const tested = { 'sum.ts': sum, 'sum.test.ts': sumTest };
+    const doc = webDocument({ html: '', modules: tested }, 'n', false, {}, { modules: outputs(tested), frame: moduleFrame(tested, outputs(tested), undefined, HARNESS_TESTS) });
+    expect(doc).toContain(`${HARNESS_MODULES} ${HARNESS_TESTS} ${HARNESS_ANCHOR}`);
+    expect(HARNESS_TESTS).not.toMatch(/\n|`|\$\{|<\/script/);
+    // A module page without test files: the same document as W12 built (no test part).
+    const plain = { 'sum.ts': sum, 'main.ts': "import { sum } from './sum';" };
+    const w12 = webDocument({ html: '<script type="module" src="main.ts"></script>', modules: plain }, 'n', false, {}, { modules: outputs(plain), frame: moduleFrame(plain, outputs(plain)) });
+    expect(w12).toContain(`${HARNESS_MODULES} ${HARNESS_ANCHOR}`);
+    expect(w12).not.toContain('TEST_FILE');
+    // The test part needs React only when Testing Library is imported (its render needs react-dom).
+    expect(usesReact({ a: { js: 'const react_1 = require("@testing-library/react");', lines: [] } })).toBe(true);
+    expect(usesReact({ a: { js: 'const vitest_1 = require("vitest");', lines: [] } })).toBe(false);
+  });
+  it('a module page with test files loads the test support, runs with a last step for the report, and answers each tests check from it', async () => {
+    const loaded: string[] = [], seen: WebStep[][] = [];
+    const support: WebTestSupport = { part: '/* tests */', result: testsResult, Panel: () => null };
+    const modules = moduleSupport({ compile: async mods => ({ diagnostics: [], probes: [], modules: outputs(mods) }), runtime: async () => ({}), tests: async () => { loaded.push('tests'); return support; } });
+    expect((await modules.prepare({ 'sum.ts': sum, 'main.ts': '' }, [])).tests).toBeUndefined();
+    expect(loaded).toEqual([]);
+    const prepared = await modules.prepare({ 'sum.ts': sum, 'sum.test.ts': sumTest }, []);
+    expect([prepared.tests, loaded]).toEqual([support, ['tests']]);
+    expect(prepared.build.frame('', 'A ' + HARNESS_ANCHOR)[2]).toBe(`A ${HARNESS_MODULES} /* tests */ ${HARNESS_ANCHOR}`);
+    const steps: WebStep[] = [{ check: 'count', selector: 'p', count: 0, label: 'p' }, { check: 'tests', pass: true, label: 'pass' }, { check: 'tests', pass: false, label: 'fail' }];
+    const frameRun = (answer: unknown) => async (page: { steps: WebStep[] }): Promise<WebRun> => {
+      seen.push(page.steps);
+      return { results: [...page.steps.map(() => ({ ok: true })).slice(0, -1), answer] as WebRun['results'], console: [], tree: [], height: 0, navigations: [], submissions: [], title: '', standards: true, requests: [], storage: { local: {}, session: {}, cookies: {} }, worker: { active: '', waiting: false, installing: false, next: '', controlling: false, offline: false, version: '' }, caches: {} };
+    };
+    const page = { files: { html: '', modules: { 'sum.ts': sum, 'sum.test.ts': sumTest } }, steps, viewport: { width: 600, height: 400 } };
+    const r = await modules.run(page, frameRun({ ok: false, error: 'outside', report: report(['adds', 'pass']) }));
+    expect(seen[0]).toEqual([...steps, { check: 'tests', pass: true, label: '' }]);
+    expect([r.results.length, r.tests]).toEqual([3, report(['adds', 'pass'])]);
+    expect(judge(steps, r.results).map(x => [x.ok, x.message])).toEqual([[true, ''], [true, ''], [false, '1 個測試：1 個通過、0 個失敗：沒有任何測試失敗，這些測試沒有抓到這個錯誤。']]);
+    // A frame that ran no tests (no report): every tests check fails, whichever way it asks.
+    const none = await modules.run(page, frameRun({ ok: false, error: 'outside', report: null }));
+    expect(judge(steps, none.results).map(x => x.ok)).toEqual([true, false, false]);
+  });
+  it('judges a tests check from the report: pass, fail, by name, with a minimum; skipped tests, files that cannot run and a crashed runner', () => {
+    const at = (step: Partial<Extract<WebStep, { check: 'tests' }>>, r: WebTestReport | null | undefined) => { const x = testsResult({ check: 'tests', pass: true, label: 'l', ...step }, r); return [x.ok, x.detail ?? '']; };
+    const mixed = report(['a > adds', 'pass'], ['a > later', 'skip'], ['b > subtracts', 'fail', 'AssertionError: expected 1 to be 2\nmore']);
+    expect(testsSummary(mixed)).toBe('3 個測試：1 個通過、1 個失敗、1 個略過');
+    expect(at({}, mixed)).toEqual([false, '3 個測試：1 個通過、1 個失敗、1 個略過。「b > subtracts」失敗：AssertionError: expected 1 to be 2']);
+    expect(at({ pass: false }, mixed)).toEqual([true, '']);
+    expect(at({ name: 'adds' }, mixed)).toEqual([true, '']);
+    expect(at({ name: 'later' }, mixed)).toEqual([false, '3 個測試：1 個通過、1 個失敗、1 個略過：「a > later」被略過（.skip 或 .only），檢查要每個測試都執行並通過。']);
+    expect(at({ name: 'a >', min: 2 }, mixed)).toEqual([false, '3 個測試：1 個通過、1 個失敗、1 個略過：「a > later」被略過（.skip 或 .only），檢查要每個測試都執行並通過。']);
+    expect(at({ name: 'adds', min: 2 }, mixed)).toEqual([false, '只有 1 個測試，至少要 2 個。']);
+    expect(at({ name: 'adds', pass: false }, mixed)).toEqual([false, '「a > adds」沒有失敗：它沒有抓到這個錯誤。']);
+    expect(at({ name: 'x' }, mixed)).toEqual([false, '找不到名稱包含「x」的測試（目前的測試：「a > adds」、「a > later」、「b > subtracts」）。']);
+    expect(at({}, report())).toEqual([false, '沒有任何測試。']);
+    expect(at({ pass: false }, report())).toEqual([false, '沒有任何測試：沒有任何測試失敗，這些測試沒有抓到這個錯誤。']);
+    // A file that cannot run fails the run (pass: false holds), and a check by name cannot find its tests.
+    const broken: WebTestReport = { files: [...report(['adds', 'pass']).files, { file: 'x.test.ts', error: 'SyntaxError: x\ny', tests: [] }] };
+    expect(testsSummary(broken)).toBe('1 個測試：1 個通過、0 個失敗；1 個測試檔無法執行');
+    expect(at({}, broken)).toEqual([false, '1 個測試：1 個通過、0 個失敗；1 個測試檔無法執行。x.test.ts 無法執行：SyntaxError: x']);
+    expect(at({ pass: false }, broken)).toEqual([true, '']);
+    expect(at({ name: 'adds' }, broken)).toEqual([true, '']);
+    // No report, or a runner that crashed: never passed, either way.
+    for (const pass of [true, false]) {
+      expect(at({ pass }, undefined)).toEqual([false, '測試沒有執行（頁面沒有測試檔，或測試沒有在時間內執行完）。']);
+      expect(at({ pass }, { files: [], crashed: 'TypeError: x' })).toEqual([false, '測試執行器出錯，這次沒有結果：TypeError: x']);
+    }
+  });
+  it('validates test files and tests checks', () => {
+    const tested = { 'sum.ts': sum, 'sum.test.ts': sumTest };
+    const example = (patch: Partial<WebExample>): string[] => { const d = webContent(); d.examples = [{ ...d.examples[0], files: { html: '', modules: tested }, observe: [{ check: 'tests', pass: true, label: 't' }], ...patch }]; d.exercises = []; return webContentProblems(d); };
+    // A page with test files needs no HTML and no entry; the modules are the code and its tests.
+    expect(example({})).toEqual([]);
+    expect(example({ files: { html: '<div id="root"></div>', modules: { ...tested, 'Counter.test.tsx': '' } } })).toEqual([]);
+    expect(example({ observe: [{ check: 'tests', pass: false, name: 'adds', label: 't' }, { check: 'tests', pass: true, min: 3, label: 'u' }] })).toEqual([]);
+    expect(example({ observe: [{ check: 'tests', pass: 'yes' as unknown as boolean, label: 't' }, { check: 'tests', pass: false, min: 2, label: 'u' }, { check: 'tests', pass: true, min: 0, label: 'v' }, { check: 'tests', pass: true, min: 1.5, label: 'w' }, { check: 'tests', pass: true, name: ' ', label: 'x' }] })).toEqual([
+      'example structure: step 1 says whether the tests pass (pass: true) or fail (pass: false)', 'example structure: step 2 asks for at least min tests (a positive integer) only with pass: true',
+      'example structure: step 3 asks for at least min tests (a positive integer) only with pass: true', 'example structure: step 4 asks for at least min tests (a positive integer) only with pass: true', 'example structure: step 5 names a test by a part of its name']);
+    // Test files are named like modules before .test.ts or .test.tsx; at most 4 of them, beside at most 8 modules.
+    expect(example({ files: { html: '', modules: { ...tested, 'sum.spec.ts': '', 'a.test.js': '', '.test.ts': '' } } })).toEqual(['sum.spec.ts', 'a.test.js', '.test.ts'].map(n => `example structure has a module named ${n} (a name like App.tsx: a letter, then letters, digits, _ or -, and .ts, .tsx, .js or .jsx)`));
+    const many = (n: number, test: boolean) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`m${i}${test ? '.test' : ''}.ts`, '']));
+    expect(example({ files: { html: '', modules: { ...many(8, false), ...many(4, true) } } })).toEqual([]);
+    expect(example({ files: { html: '', modules: { ...many(9, false), ...many(5, true) } } })).toEqual([`example structure has more than ${WEB_LIMITS.modules} modules`, 'example structure has more than 4 test files']);
+    // A tests check needs test files; a page without them still needs HTML and an entry; an entry is never a test file.
+    expect(example({ files: { html: '<script type="module" src="sum.ts"></script>', modules: { 'sum.ts': sum } } })).toEqual(['example structure checks tests on a page without test files (modules named like sum.test.ts)']);
+    expect(example({ files: { html: '', modules: { 'sum.ts': sum } }, observe: [{ check: 'count', selector: 'p', count: 0, label: 'p' }] })).toEqual(['example structure needs HTML', 'example structure: the HTML loads none of its modules (it needs <script type="module" src="main.tsx"></script> naming one)']);
+    expect(example({ files: { html: '<script type="module" src="sum.test.ts"></script>', modules: tested } })).toEqual(['example structure: the HTML loads the test file sum.test.ts as its entry (the test runner loads test files; the entry is the page\'s own code)']);
+    // Exercises: the learner writes the tests (or fixes the code under test); variants replace the code under test.
+    const exercise = (patch: Partial<WebExercise>): string[] => { const d = webContent(); d.examples = []; d.exercises = [{ ...d.exercises[0], fixed: { html: '', modules: { 'sum.ts': sum } }, starter: { modules: { 'sum.test.ts': 'x' } }, solution: { modules: { 'sum.test.ts': sumTest } },
+      steps: [{ check: 'tests', pass: true, min: 1, label: 't' }], mistakes: [{ files: { modules: { 'sum.test.ts': 'y' } }, why: 'w' }], variants: [{ title: 'bug', fixed: { modules: { 'sum.ts': 'z' } }, steps: [{ check: 'tests', pass: false, label: 'caught' }] }], ...patch }]; return webContentProblems(d); };
+    expect(exercise({})).toEqual([]);
+    expect(exercise({ fixed: { html: '', modules: { 'sum.ts': sum } }, starter: { modules: { 'other.ts': 'x' } }, solution: { modules: { 'other.ts': 'y' } }, mistakes: [{ files: { modules: { 'other.ts': 'z' } }, why: 'w' }] })).toEqual([
+      'exercise heading needs HTML', 'exercise heading: the solved page has no HTML', 'exercise heading checks tests on a page without test files (modules named like sum.test.ts)',
+      'exercise heading: the solved page: the HTML loads none of its modules (it needs <script type="module" src="main.tsx"></script> naming one)', 'exercise heading: variant bug: the HTML loads none of its modules (it needs <script type="module" src="main.tsx"></script> naming one)']);
+    expect(exercise({ fixed: { html: '', modules: { 'sum.ts': sum, ...many(4, true) } } })).toEqual(['exercise heading: the solved page has more than 4 test files']);
+  });
+});
+
+describe('steps that select by :focus (FE13)', () => {
+  it('are rejected: a check frame matches :focus only while the learner\'s window has focus; the focus check is the way', () => {
+    const d = webContent();
+    d.exercises = [];
+    d.examples = [{ ...d.examples[0], observe: [
+      { check: 'count', selector: 'input:focus', count: 1, label: 'a' }, { check: 'style', selector: 'button:focus-visible', property: 'outline-style', value: 'solid', label: 'b' },
+      { do: 'click', selector: 'form:focus-within button' }, { check: 'focus', selector: 'input', label: 'c' }, { check: 'count', selector: '.focused', count: 0, label: 'd' }] }];
+    const why = "selects with :focus, which a check sees only while the learner's window has focus: use { check: 'focus', selector } for where the focus is";
+    expect(webContentProblems(d)).toEqual([`example structure: step 1 ${why}`, `example structure: step 2 ${why}`, `example structure: step 3 ${why}`]);
   });
 });

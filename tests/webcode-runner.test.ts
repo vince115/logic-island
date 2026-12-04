@@ -2,10 +2,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import tsCompiler from 'typescript';
+import { chromium } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkTypeScript, libraryFileNames } from '@/lib/webcode/typescript-check';
 import { checkModules } from '@/lib/webcode/typescript-modules-check';
 import { checkWebExercise, judge, treeLines, webBehaviourProblems, webContentProblems, webDocument, WEB_SANDBOX, WEB_VIEWPORT, type WebExercise, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
+import { moduleSupport } from '@/lib/webcode/modules-frame';
+import { reactRuntime } from '@/lib/webcode/react-runtime';
 import { CLASSIC_SCROLL_BARS, openWebBrowser, type WebBrowser } from './support/webcode-browser';
 import { badgeExercise, greetExercise, headingExercise, webContent } from './support/webcode-fixture';
 import { checkModulesInNode, tsModuleEnvironment } from './support/webcode-typescript';
@@ -347,6 +350,94 @@ describe('the pretend server and storage (WEB-4: W3 and W4)', () => {
     // A first visit starts empty.
     expect((await page({ html: '<p id="out"></p>', js }, [{ check: 'storage', key: 'visits', value: '1', label: 'first visit' }])).results[0].ok).toBe(true);
   });
+});
+
+describe('an AbortSignal on the pretend server (FE-3)', () => {
+  // As in a browser: a signal already aborted rejects at once (nothing is sent); an abort while the answer is pending
+  // rejects with the signal's reason and the answer never comes, while the request, sent, still counts.
+  const run = (files: WebFiles, steps: WebStep[], setup?: WebSetup) => browser!.run({ files, steps, viewport: WEB_VIEWPORT, setup });
+  const shown = (steps: WebStep[], r: WebRun) => judge(steps, r.results).map(x => [x.label, x.ok, x.message]);
+  const allPass = (steps: WebStep[], r: WebRun) => expect(shown(steps, r)).toEqual(steps.filter(s => 'check' in s).map(x => [(x as { label: string }).label, true, '']));
+  const log = "const log = (what) => (x) => console.log(what + ': ' + (x && x.name ? x.name + ' ' + (x instanceof DOMException) : typeof x === 'string' ? x : x.status));\n";
+  inBrowser('a signal that is already aborted rejects at once with an AbortError (or the reason given), and nothing is sent', async () => {
+    const js = log + "const a = new AbortController();\na.abort();\nfetch('/api/x', { signal: a.signal }).then(log('a answered'), log('a'));\nconst b = new AbortController();\nb.abort('stop');\nfetch('/api/x', { signal: b.signal }).then(log('b answered'), log('b'));\nfetch('/api/x', { signal: new AbortController().signal }).then(log('c answered'), log('c'));\nfetch('/api/x').then(log('d answered'), log('d'));";
+    const steps: WebStep[] = [
+      { check: 'console', lines: ['a: AbortError true', 'b: stop'], label: 'both rejected before any wait' },
+      { do: 'wait', ms: 500 },
+      { check: 'console', lines: ['a: AbortError true', 'b: stop', 'c answered: 200', 'd answered: 200'], label: 'a signal not aborted, or none, changes nothing' },
+      { check: 'request', path: '/api/x', count: 2, label: 'only the two that were not aborted were sent' },
+    ];
+    allPass(steps, await run({ html: '<p>x</p>', js }, steps, { api: [{ path: '/api/x', body: { ok: true } }] }));
+  });
+  inBrowser('an abort while the answer is pending rejects at once; the answer never comes; the request, sent, still counts and shows as canceled', async () => {
+    const js = log + "const c = new AbortController();\nfetch('/api/slow', { signal: c.signal }).then(log('answered'), log('slow'));\nsetTimeout(() => c.abort(), 100);\nsetTimeout(() => c.abort(), 900);";
+    const steps: WebStep[] = [
+      { do: 'wait', ms: 100 },
+      { check: 'console', lines: ['slow: AbortError true'], label: 'rejected when aborted' },
+      { do: 'wait', ms: 2000 },
+      { check: 'console', lines: ['slow: AbortError true'], label: 'and never answered' },
+      { check: 'request', path: '/api/slow', count: 1, label: 'the request was sent' },
+    ];
+    const r = await run({ html: '<p>x</p>', js }, steps, { api: [{ path: '/api/slow', body: { ok: true }, delay: 500 }] });
+    allPass(steps, r);
+    expect(r.requests).toEqual([{ method: 'GET', path: '/api/slow', body: '', status: -2 }]);
+    // An abort after the answer came changes nothing (reading the body is not affected either).
+    const late = await run({ html: '<p>x</p>', js: log + "const c = new AbortController();\nfetch('/api/x', { signal: c.signal }).then(r => { c.abort(); return r.json(); }).then(log('body'), log('late'));" },
+      [{ do: 'wait', ms: 300 }, { check: 'console', lines: ['body: ok'], label: 'the body is read' }], { api: [{ path: '/api/x', body: { status: 'ok' } }] });
+    expect(late.results[1].ok).toBe(true);
+    expect(late.requests.map(q => q.status)).toEqual([200]);
+  });
+  inBrowser('sw.js passes the page\'s signal on: an abort reaches the request the worker sent', async () => {
+    const js = log + "const c = new AbortController();\nfetch('/api/slow', { signal: c.signal }).then(log('answered'), log('page'));\nsetTimeout(() => c.abort(), 100);";
+    const sw = "self.addEventListener('fetch', (event) => {\n  event.respondWith(fetch(event.request));\n});";
+    const steps: WebStep[] = [{ do: 'wait', ms: 2000 }, { check: 'console', lines: ['page: AbortError true'], label: 'the page sees the abort' }, { check: 'request', path: '/api/slow', count: 1, label: 'sent once, by the worker' }, { check: 'worker', state: 'active', controlling: true, label: 'through the worker' }];
+    const r = await run({ html: '<p>x</p>', js, sw }, steps, { worker: true, api: [{ path: '/api/slow', body: { ok: true }, delay: 500 }] });
+    allPass(steps, r);
+    expect(r.requests.map(q => q.status)).toEqual([-2]);
+  });
+  inBrowser('a race in a React effect, fixed with AbortController in the cleanup: the slow first answer is aborted, the fast second one is shown (and without the fix, the slow one wins)', async () => {
+    const app = (cleanup: boolean) => [
+      "import { useEffect, useState } from 'react';",
+      '',
+      'export default function App() {',
+      "  const [category, setCategory] = useState('fruit');",
+      '  const [items, setItems] = useState<string[] | null>(null);',
+      '  useEffect(() => {',
+      '    const controller = new AbortController();',
+      '    setItems(null);',
+      "    fetch('/api/items?c=' + category, { signal: controller.signal })",
+      '      .then(r => r.json())',
+      '      .then((data: string[]) => setItems(data))',
+      "      .catch((e: Error) => { if (e.name !== 'AbortError') throw e; });",
+      cleanup ? '    return () => controller.abort();' : '    return () => {};',
+      '  }, [category]);',
+      '  return <>',
+      "    <button onClick={() => setCategory('veg')}>蔬菜</button>",
+      '    <ul>{items ? items.map(i => <li key={i}>{i}</li>) : <li>載入中…</li>}</ul>',
+      '  </>;',
+      '}'].join('\n');
+    const files = (cleanup: boolean): WebFiles => ({ html: '<div id="root"></div><script type="module" src="main.tsx"></script>', modules: { 'App.tsx': app(cleanup),
+      'main.tsx': "import { createRoot } from 'react-dom/client';\nimport App from './App';\n\ncreateRoot(document.getElementById('root')!).render(<App />);" } });
+    const setup: WebSetup = { api: [{ path: '/api/items?c=fruit', body: ['蘋果', '香蕉'], delay: 1000 }, { path: '/api/items?c=veg', body: ['菠菜'], delay: 100 }] };
+    const steps: WebStep[] = [
+      { check: 'text', selector: 'ul', text: '載入中…', label: 'loading the fruit' },
+      { do: 'click', selector: 'button' }, { do: 'wait', ms: 200 },
+      { check: 'text', selector: 'ul', text: '菠菜', label: 'the vegetables came first' },
+      { do: 'wait', ms: 2000 },
+      { check: 'text', selector: 'ul', text: '菠菜', label: 'and the slow fruit answer never replaces them' },
+      { check: 'request', path: '/api/items', count: 2, label: 'both requests were sent' },
+    ];
+    for (let i = 0; i < 3; i++) {
+      const r = await run(files(true), steps, setup);
+      allPass(steps, r);
+      expect(r.requests.map(q => [q.path, q.status])).toEqual([['/api/items?c=fruit', -2], ['/api/items?c=veg', 200]]);
+      expect(r.console.filter(l => l.kind === 'error')).toEqual([]);
+      // Without the cleanup the race is lost: the slow answer arrives last and wins.
+      const raced = await run(files(false), steps, setup);
+      expect(shown(steps, raced).map(x => x[1])).toEqual([true, true, false, true]);
+      expect(raced.requests.map(q => q.status)).toEqual([200, 200]);
+    }
+  }, 60_000);
 });
 
 describe('accessibility checks (WEB-4: W5)', () => {
@@ -786,6 +877,22 @@ describe('modules, TSX and React (FE-2: W12)', () => {
     const lost = await run({ ...files, html: entry('index.ts') }, [{ check: 'count', selector: 'p', count: 0, label: 'no p' }]);
     expect(lost.console).toEqual([{ kind: 'error', text: "Uncaught Error: Cannot find module 'index.ts' from 'index.html'" }]);
   });
+  inBrowser('an import of ./cart.js finds cart.ts (and ./App.jsx App.tsx) when there is no such JavaScript file, as TypeScript and Vite resolve it', async () => {
+    const files: WebFiles = { html: entry('main.ts', '<div id="root"></div>'), modules: {
+      'cart.ts': 'export const total = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);',
+      'App.tsx': 'export default function App({ n }: { n: number }) {\n  return <p id="out">{n}</p>;\n}',
+      'main.ts': "import { createElement } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { total } from './cart.js';\nimport App from './App.jsx';\n\ncreateRoot(document.getElementById('root')!).render(createElement(App, { n: total([1, 2, 3]) }));",
+    } };
+    const steps: WebStep[] = [{ check: 'text', selector: '#out', text: '6', label: 'both found' }, { check: 'types', clean: true, label: 'the compiler resolves them the same way' }];
+    const r = await run(files, steps);
+    allPass(steps, r);
+    expect(r.console).toEqual([]);
+    // A real cart.js is taken first, as Vite does; a name with no file at all is still not found.
+    const both = await run({ ...files, modules: { ...files.modules, 'cart.js': 'export const total = () => -1;' } }, [{ check: 'text', selector: '#out', text: '-1', label: 'cart.js itself' }]);
+    expect(both.results[0].ok).toBe(true);
+    const none = await run({ ...files, modules: { ...files.modules, 'main.ts': "import { total } from './carts.js';\nconsole.log(total);" } }, [{ check: 'count', selector: 'p', count: 0, label: 'nothing ran' }]);
+    expect(none.console).toEqual([{ kind: 'error', text: "Uncaught Error: Cannot find module './carts.js' from 'main.ts'（main.ts 第 1 行）" }]);
+  });
   inBrowser('an error in a module is reported at its own line, not the compiled JavaScript\'s; a module that does not parse stops the whole page', async () => {
     const files: WebFiles = { html: entry('main.ts'), modules: {
       'main.ts': "import { risky } from './risky';\n\ninterface Box { value: number }\nconst box: Box = { value: 1 };\nconsole.log(risky(box.value));",
@@ -948,6 +1055,783 @@ self.onmessage = function (event) { var d = event.data; self.postMessage({ id: d
     expect(answers).toEqual(await Promise.all(cases.map(async ([modules, probes], id) => ({ id, outcome: await checkModulesInNode(modules, probes) }))));
     expect(answers.map(a => (a.outcome as { probes: unknown[][] }).probes.flat().length + (a.outcome as { diagnostics: unknown[] }).diagnostics.length)).toEqual([1, 1]);
   }, 90_000);
+});
+
+describe('a test runner in the frame (FE-3: W13)', () => {
+  // A page's test files (*.test.ts, *.test.tsx) run in the frame after the page has loaded (tests-frame.ts); a tests
+  // check is answered from the report, which the run also returns (r.tests).
+  const lines = (...text: string[]) => text.join('\n');
+  const PASS: WebStep[] = [{ check: 'tests', pass: true, label: 'the tests pass' }];
+  const CAUGHT: WebStep[] = [{ check: 'tests', pass: false, label: 'the tests catch it' }];
+  const run = (modules: Record<string, string>, steps: WebStep[] = PASS, setup?: WebSetup, html = '') => browser!.run({ files: { html, modules }, steps, viewport: WEB_VIEWPORT, setup });
+  const shown = (steps: WebStep[], r: WebRun) => judge(steps, r.results).map(x => [x.label, x.ok, x.message]);
+  /** Each file: its name, the error that kept it from running, and each test's name, state and message. */
+  const report = (r: WebRun) => r.tests!.files.map(f => [f.file, f.error ?? '', f.tests.map(t => [t.name, t.state, t.message ?? ''])]);
+  /** A React case runs three times: what a test sees may not depend on how fast the machine is. */
+  const thrice = async (modules: Record<string, string>, expected: unknown, setup?: WebSetup, html = '') => {
+    for (let i = 0; i < 3; i++) {
+      const r = await run(modules, PASS, setup, html);
+      expect(report(r)).toEqual(expected);
+      expect(r.console.filter(l => l.kind === 'error')).toEqual([]);
+    }
+  };
+  const SUM = 'export function sum(a: number, b: number): number {\n  return a + b;\n}';
+  const SUM_TEST = lines(
+    "import { describe, expect, it } from 'vitest';",
+    "import { sum } from './sum';",
+    '',
+    "describe('sum', () => {",
+    "  it('adds two numbers', () => {",
+    '    expect(sum(1, 2)).toBe(3);',
+    '  });',
+    "  it('adds negative numbers', () => {",
+    '    expect(sum(-1, -2)).toBe(-3);',
+    '  });',
+    '});');
+  const COUNTER = lines(
+    "import { useState } from 'react';",
+    '',
+    'export function Counter({ start = 0 }: { start?: number }) {',
+    '  const [n, setN] = useState(start);',
+    '  return <section aria-labelledby="t">',
+    '    <h2 id="t">計數器</h2>',
+    '    <p>目前是 {n}</p>',
+    '    <button type="button" onClick={() => setN(n + 1)}>加一</button>',
+    '    <button type="button" onClick={() => setN(0)} disabled={n === 0}>歸零</button>',
+    '  </section>;',
+    '}');
+  const COUNTER_TEST = lines(
+    "import { describe, expect, it } from 'vitest';",
+    "import { render, screen, within } from '@testing-library/react';",
+    "import userEvent from '@testing-library/user-event';",
+    "import { Counter } from './Counter';",
+    '',
+    "describe('Counter', () => {",
+    "  it('starts at zero, with reset disabled', () => {",
+    '    render(<Counter />);',
+    "    expect(screen.getByRole('heading', { name: '計數器' })).toBeInTheDocument();",
+    "    expect(screen.getByText('目前是 0')).toBeVisible();",
+    "    expect(screen.getByRole('button', { name: '歸零' })).toBeDisabled();",
+    '  });',
+    "  it('counts clicks', async () => {",
+    '    const user = userEvent.setup();',
+    '    render(<Counter />);',
+    "    await user.click(screen.getByRole('button', { name: '加一' }));",
+    "    await user.click(screen.getByRole('button', { name: '加一' }));",
+    "    expect(screen.getByText('目前是 2')).toBeInTheDocument();",
+    "    expect(screen.getByRole('button', { name: '歸零' })).toBeEnabled();",
+    "    expect(within(screen.getByRole('region', { name: '計數器' })).getAllByRole('button')).toHaveLength(2);",
+    '  });',
+    '});');
+
+  inBrowser('a pure function\'s tests pass on the right implementation and fail, at the learner\'s line, on a buggy one', async () => {
+    const steps: WebStep[] = [...PASS, ...CAUGHT];
+    const right = await run({ 'sum.ts': SUM, 'sum.test.ts': SUM_TEST }, steps);
+    expect(report(right)).toEqual([['sum.test.ts', '', [['sum > adds two numbers', 'pass', ''], ['sum > adds negative numbers', 'pass', '']]]]);
+    expect(shown(steps, right)).toEqual([['the tests pass', true, ''], ['the tests catch it', false, '2 個測試：2 個通過、0 個失敗：沒有任何測試失敗，這些測試沒有抓到這個錯誤。']]);
+    expect(right.diagnostics).toEqual([]);
+    const buggy = await run({ 'sum.ts': SUM.replace('a + b', 'a - b'), 'sum.test.ts': SUM_TEST }, steps);
+    expect(report(buggy)).toEqual([['sum.test.ts', '', [
+      ['sum > adds two numbers', 'fail', 'AssertionError: expected -1 to be 3 // Object.is equality（sum.test.ts 第 6 行）'],
+      ['sum > adds negative numbers', 'fail', 'AssertionError: expected 1 to be -3 // Object.is equality（sum.test.ts 第 9 行）']]]]);
+    expect(shown(steps, buggy)).toEqual([['the tests pass', false, '2 個測試：0 個通過、2 個失敗。「sum > adds two numbers」失敗：AssertionError: expected -1 to be 3 // Object.is equality（sum.test.ts 第 6 行）'], ['the tests catch it', true, '']]);
+    // The page has no entry: nothing but the test runner ran, and the page's tree is its own.
+    expect(treeLines(buggy.tree)).toEqual(['html [lang="zh-Hant"]', '  head', '  body']);
+  });
+
+  inBrowser('every matcher of the subset passes, with .not, .resolves and .rejects; an async test awaits a timer on the virtual clock', async () => {
+    const good = lines(
+      "import { expect, it } from 'vitest';",
+      "it('toBe', () => { expect(1).toBe(1); expect({ a: 1 }).not.toBe({ a: 1 }); expect(NaN).toBe(NaN); expect(0).not.toBe(-0); });",
+      "it('toEqual', () => { expect({ a: 1, b: undefined }).toEqual({ a: 1 }); expect([1, [2, { c: new Date(0) }]]).toEqual([1, [2, { c: new Date(0) }]]); expect(new Set([1, 2])).toEqual(new Set([2, 1])); expect(new Map([['k', [1]]])).toEqual(new Map([['k', [1]]])); expect({ a: 1 }).not.toEqual({ a: 2 }); expect([1]).not.toEqual([1, 2]); });",
+      "it('toStrictEqual', () => { expect({ a: [1] }).toStrictEqual({ a: [1] }); expect({ a: 1, b: undefined }).not.toStrictEqual({ a: 1 }); class P { x = 1; } expect(new P()).not.toStrictEqual({ x: 1 }); expect(new P()).toEqual({ x: 1 }); });",
+      "it('truthiness', () => { expect(1).toBeTruthy(); expect('').toBeFalsy(); expect(null).toBeNull(); expect(undefined).toBeUndefined(); expect(0).toBeDefined(); expect(0).not.toBeNull(); expect(null).not.toBeUndefined(); });",
+      "it('toContain and toHaveLength', () => { expect([1, 2]).toContain(2); expect(['a']).not.toContain('b'); expect('hello').toContain('ell'); expect([1, 2]).toHaveLength(2); expect('').toHaveLength(0); expect([]).not.toHaveLength(1); });",
+      "it('numbers', () => { expect(2).toBeGreaterThan(1); expect(1).toBeLessThan(2); expect(1).not.toBeGreaterThan(1); expect(10n).toBeGreaterThan(9n); });",
+      "it('toThrow', () => { const bad = () => { throw new RangeError('bad input'); }; expect(bad).toThrow(); expect(bad).toThrow('bad'); expect(bad).toThrow(/^bad/); expect(bad).not.toThrow('good'); expect(() => 1).not.toThrow(); });",
+      "it('toMatch', () => { expect('2024-01-02').toMatch(/^\\d{4}-/); expect('hello').toMatch('ell'); expect('hello').not.toMatch(/z/); });",
+      "it('resolves and rejects', async () => { await expect(Promise.resolve(2)).resolves.toBe(2); await expect(Promise.resolve([1])).resolves.toEqual([1]); await expect(Promise.reject(new Error('nope'))).rejects.toThrow('nope'); await expect(Promise.resolve(1)).resolves.not.toBe(2); await expect(Promise.reject(new Error('x'))).rejects.not.toThrow('y'); });",
+      "it('awaits a timer: the virtual clock moves, no real waiting', async () => { const t0 = Date.now(); await new Promise(r => setTimeout(r, 3000)); expect(Date.now() - t0).toBeLessThan(1000); });",
+    );
+    const r = await run({ 'matchers.test.ts': good });
+    expect(report(r)).toEqual([['matchers.test.ts', '', ['toBe', 'toEqual', 'toStrictEqual', 'truthiness', 'toContain and toHaveLength', 'numbers', 'toThrow', 'toMatch', 'resolves and rejects', 'awaits a timer: the virtual clock moves, no real waiting'].map(n => [n, 'pass', ''])]]);
+    expect(r.diagnostics).toEqual([]);
+  });
+
+  inBrowser('a failed matcher says what was expected and what was received, in the spirit of Vitest\'s messages, at the line of the expect', async () => {
+    const cases: [string, string][] = [
+      ['expect(5).toBe(4);', 'AssertionError: expected 5 to be 4 // Object.is equality'],
+      ["expect({ a: 1 }).toBe({ a: 1 });", 'AssertionError: expected { a: 1 } to be { a: 1 } // Object.is equality\n\nIf it should pass with deep equality, replace "toBe" with "toEqual"'],
+      ["expect({ a: 1, b: 'x' }).toEqual({ a: 2, b: 'x' });", "AssertionError: expected { a: 1, b: 'x' } to deeply equal { a: 2, b: 'x' }"],
+      ['expect({ a: undefined }).toStrictEqual({});', 'AssertionError: expected { a: undefined } to strictly equal {}'],
+      ['expect(null).toBeTruthy();', 'AssertionError: expected null to be truthy'],
+      ["expect('x').toBeFalsy();", "AssertionError: expected 'x' to be falsy"],
+      ['expect(0).toBeNull();', 'AssertionError: expected 0 to be null'],
+      ['expect(1).toBeUndefined();', 'AssertionError: expected 1 to be undefined'],
+      ['expect(undefined).toBeDefined();', 'AssertionError: expected undefined to be defined'],
+      ['expect([1, 2]).toContain(3);', 'AssertionError: expected [ 1, 2 ] to include 3'],
+      ['expect([1, 2]).toHaveLength(3);', 'AssertionError: expected [ 1, 2 ] to have a length of 3 but got 2'],
+      ['expect(1).toBeGreaterThan(2);', 'AssertionError: expected 1 to be greater than 2'],
+      ['expect(2).toBeLessThan(1);', 'AssertionError: expected 2 to be less than 1'],
+      ['expect(() => 1).toThrow();', 'AssertionError: expected [Function anonymous] to throw an error'],
+      ["expect(() => { throw new Error('a'); }).toThrow('b');", "AssertionError: expected [Function anonymous] to throw error including 'b' but got 'a'"],
+      ["expect(() => { throw new Error('a'); }).not.toThrow();", 'AssertionError: expected [Function anonymous] to not throw an error but [Error: a] was thrown'],
+      ["expect(async () => { throw new Error('a'); }).toThrow();", 'AssertionError: expected [Function anonymous] to throw an error (the function returned a promise: use await expect(promise).rejects.toThrow())'],
+      ["expect('abc').toMatch(/x/);", "AssertionError: expected 'abc' to match /x/"],
+      ['expect(1).not.toBe(1);', 'AssertionError: expected 1 not to be 1 // Object.is equality'],
+      ['await expect(Promise.resolve(1)).rejects.toThrow();', 'AssertionError: promise resolved 1 instead of rejecting'],
+      ["await expect(Promise.reject(new Error('x'))).resolves.toBe(1);", 'AssertionError: promise rejected [Error: x] instead of resolving'],
+      ["await expect(Promise.reject(new Error('x'))).rejects.toThrow('y');", "AssertionError: expected promise to throw error including 'y' but got 'x'"],
+      ['expect(1).resolves.toBe(1);', 'TypeError: expect(…).resolves needs a promise, but got 1'],
+      ["throw new Error('thrown by the test');", 'Error: thrown by the test'],
+      ["await Promise.reject(new TypeError('rejected'));", 'TypeError: rejected'],
+      ["Promise.reject(new Error('lost'));", 'Unhandled error during the test: (in promise) Error: lost'],
+    ];
+    const file = lines("import { expect, it } from 'vitest';", ...cases.map(([code], i) => `it('case ${i + 1}', async () => { ${code} });`));
+    const r = await run({ 'fail.test.ts': file }, [...PASS, ...CAUGHT]);
+    // Where it failed: the line of the test (an unhandled rejection has no line of its own), before any further lines.
+    const where = (i: number, message: string) => message.startsWith('Unhandled') ? message : message.replace(/\n|$/, m => `（fail.test.ts 第 ${i + 2} 行）${m}`);
+    expect(report(r)).toEqual([['fail.test.ts', '', cases.map(([, message], i) => [`case ${i + 1}`, 'fail', where(i, message)])]]);
+    expect(shown([...PASS, ...CAUGHT], r)).toEqual([['the tests pass', false, `26 個測試：0 個通過、26 個失敗。「case 1」失敗：AssertionError: expected 5 to be 4 // Object.is equality（fail.test.ts 第 2 行）`], ['the tests catch it', true, '']]);
+  });
+
+  inBrowser('DOM matchers: in the document, text, disabled and enabled, attributes, values, checked, focus and visibility', async () => {
+    const page = lines(
+      "export function Page() {",
+      '  return <form>',
+      '    <h1 title="主標題">  書店   </h1>',
+      '    <input aria-label="數量" type="number" defaultValue={3} />',
+      '    <input aria-label="備註" defaultValue="" />',
+      '    <select aria-label="顏色" multiple defaultValue={[\'red\', \'blue\']}><option value="red">紅</option><option value="blue">藍</option><option value="green">綠</option></select>',
+      '    <input type="checkbox" aria-label="同意" defaultChecked />',
+      '    <div role="switch" aria-checked="false" aria-label="通知" tabIndex={0}>關</div>',
+      '    <button disabled>送出</button>',
+      '    <fieldset disabled><button>裡面</button></fieldset>',
+      '    <p hidden>藏起來</p>',
+      '    <details><summary>更多</summary><p>細節</p></details>',
+      '    <p style={{ opacity: 0 }}>透明</p>',
+      '  </form>;',
+      '}');
+    const test = lines(
+      "import { expect, it } from 'vitest';",
+      "import { render, screen } from '@testing-library/react';",
+      "import { Page } from './Page';",
+      "it('passes', () => {",
+      '  render(<Page />);',
+      "  const h1 = screen.getByRole('heading');",
+      "  expect(h1).toBeInTheDocument(); expect(h1).toHaveTextContent('書店'); expect(h1).toHaveTextContent(/^書/); expect(h1).toHaveAttribute('title'); expect(h1).toHaveAttribute('title', '主標題'); expect(h1).not.toHaveAttribute('id');",
+      "  expect(screen.getByLabelText('數量')).toHaveValue(3); expect(screen.getByLabelText('備註')).not.toHaveValue(); expect(screen.getByLabelText('顏色')).toHaveValue(['red', 'blue']);",
+      "  expect(screen.getByLabelText('同意')).toBeChecked(); expect(screen.getByRole('switch')).not.toBeChecked();",
+      "  expect(screen.getByRole('button', { name: '送出' })).toBeDisabled(); expect(screen.getByText('裡面')).toBeDisabled(); expect(screen.getByLabelText('數量')).toBeEnabled();",
+      "  screen.getByRole('switch').focus(); expect(screen.getByRole('switch')).toHaveFocus(); expect(h1).not.toHaveFocus();",
+      "  expect(h1).toBeVisible(); expect(screen.getByText('藏起來')).not.toBeVisible(); expect(screen.getByText('細節')).not.toBeVisible(); expect(screen.getByText('更多')).toBeVisible(); expect(screen.getByText('透明')).not.toBeVisible();",
+      "  expect(screen.queryByText('沒有這個')).not.toBeInTheDocument(); const gone = screen.getByText('細節'); gone.remove(); expect(gone).not.toBeInTheDocument();",
+      '});',
+      "it('fails: text', () => { render(<Page />); expect(screen.getByRole('heading')).toHaveTextContent('咖啡'); });",
+      "it('fails: attribute', () => { render(<Page />); expect(screen.getByRole('heading')).toHaveAttribute('title', '副標題'); });",
+      "it('fails: value', () => { render(<Page />); expect(screen.getByLabelText('數量')).toHaveValue(4); });",
+      "it('fails: focus', () => { render(<Page />); expect(screen.getByRole('switch')).toHaveFocus(); });",
+      "it('fails: in the document', () => { render(<Page />); expect(screen.queryByText('沒有這個')).toBeInTheDocument(); });",
+      "it('fails: checked on a heading', () => { render(<Page />); expect(screen.getByRole('heading')).toBeChecked(); });");
+    const H1 = '<h1 title="主標題">  書店   </h1>';
+    await thrice({ 'Page.tsx': page, 'Page.test.tsx': test }, [['Page.test.tsx', '', [
+      ['passes', 'pass', ''],
+      ['fails: text', 'fail', `AssertionError: expected ${H1} to have text content '咖啡'（Page.test.tsx 第 15 行）\nReceived: '書店'`],
+      ['fails: attribute', 'fail', `AssertionError: expected ${H1} to have attribute title="副標題"（Page.test.tsx 第 16 行）\nReceived: title="主標題"`],
+      ['fails: value', 'fail', 'AssertionError: expected <input aria-label="數量" type="number" value="3"> to have value 4（Page.test.tsx 第 17 行）\nReceived: 3'],
+      ['fails: focus', 'fail', 'AssertionError: expected <div role="switch" aria-checked="false" aria-label="通知" tabindex="0">關</div> to have focus（Page.test.tsx 第 18 行）\nReceived focus on: <body>…</body>'],
+      ['fails: in the document', 'fail', 'AssertionError: expected an element to be in the document, but got null（Page.test.tsx 第 19 行）'],
+      ['fails: checked on a heading', 'fail', `TypeError: toBeChecked() works on inputs with type="checkbox" or type="radio" and on elements with role checkbox, radio or switch, not ${H1}（Page.test.tsx 第 20 行）`]]]]);
+  }, 60_000);
+
+  inBrowser('render, screen and within: queries by role and name, text, label, placeholder and test id; a missing or ambiguous element is a helpful error', async () => {
+    const test = lines(
+      "import { describe, expect, it } from 'vitest';",
+      "import { render, screen, within } from '@testing-library/react';",
+      "import { Counter } from './Counter';",
+      '',
+      "describe('queries', () => {",
+      "  it('find what the user sees', () => {",
+      "    const { container } = render(<><Counter /><input placeholder=\"搜尋\" data-testid=\"q\" /><label>名字 <input /></label><span aria-hidden=\"true\"><button>藏</button></span></>);",
+      "    expect(container.parentElement).toBe(document.body);",
+      "    expect(screen.getByRole('button', { name: /加/ })).toHaveTextContent('加一');",
+      "    expect(screen.getAllByRole('button')).toHaveLength(2);",
+      "    expect(screen.queryByRole('button', { name: '藏' })).toBeNull();",
+      "    expect(screen.getByPlaceholderText('搜尋')).toBe(screen.getByTestId('q'));",
+      "    expect(screen.getByLabelText('名字').tagName).toBe('INPUT');",
+      "    expect(within(screen.getByRole('region')).getByText('目前是 0')).toBeInTheDocument();",
+      "    expect(screen.queryAllByText('沒有')).toEqual([]);",
+      '  });',
+      "  it('nothing found by role', () => { render(<Counter />); screen.getByRole('button', { name: '減一' }); });",
+      "  it('more than one', () => { render(<Counter />); screen.getByRole('button'); });",
+      "  it('nothing found by text', () => { render(<Counter />); screen.getByText('目前是'); });",
+      "  it('a label without its control', () => { render(<label>孤單</label>); screen.getByLabelText('孤單'); });",
+      '});');
+    await thrice({ 'Counter.tsx': COUNTER, 'queries.test.tsx': test }, [['queries.test.tsx', '', [
+      ['queries > find what the user sees', 'pass', ''],
+      ['queries > nothing found by role', 'fail', 'TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "減一"（queries.test.tsx 第 17 行）\n\nHere are the accessible roles:\n\n  region: "計數器"\n  heading: "計數器"\n  paragraph: ""\n  button: "加一", "歸零"'],
+      ['queries > more than one', 'fail', 'TestingLibraryElementError: Found multiple elements with the role "button"（queries.test.tsx 第 18 行）\n\n(If this is intentional, use getAllByRole or queryAllByRole.)'],
+      ['queries > nothing found by text', 'fail', 'TestingLibraryElementError: Unable to find an element with the text: 目前是. The text may be split across several elements (a query reads each element\'s own text).（queries.test.tsx 第 19 行）\n\n<body>\n  <div>\n    <section aria-labelledby="t">\n      <h2 id="t">\n        計數器\n      </h2>\n      <p>\n        目前是\n        0\n      </p>\n      <button type="button">\n        加一\n      </button>\n      <button type="button" disabled="">\n        歸零\n      </button>\n    </section>\n  </div>\n</body>'],
+      ['queries > a label without its control', 'fail', 'TestingLibraryElementError: Found a label with the text of: 孤單, however no form control was found associated to that label. Make sure you are using the "for" attribute or "aria-labelledby" attribute correctly.（queries.test.tsx 第 20 行）']]]]);
+  }, 60_000);
+
+  inBrowser('a controlled form: user.type goes key by key through React\'s onChange, then click, keyboard, selectOptions, clear and tab', async () => {
+    const form = lines(
+      "import { useState, type FormEvent } from 'react';",
+      '',
+      'export function Signup({ onSave }: { onSave: (data: { name: string; plan: string; news: boolean }) => void }) {',
+      "  const [name, setName] = useState('');",
+      "  const [plan, setPlan] = useState('free');",
+      '  const [news, setNews] = useState(false);',
+      "  const [error, setError] = useState('');",
+      '  function submit(e: FormEvent<HTMLFormElement>) {',
+      '    e.preventDefault();',
+      "    if (!name.trim()) { setError('請輸入名字'); return; }",
+      "    setError('');",
+      '    onSave({ name, plan, news });',
+      '  }',
+      '  return <form onSubmit={submit} aria-label="註冊">',
+      '    <label htmlFor="name">名字</label>',
+      '    <input id="name" value={name} onChange={e => setName(e.target.value.toUpperCase())} placeholder="你的名字" maxLength={8} />',
+      '    <label><input type="checkbox" checked={news} onChange={e => setNews(e.target.checked)} />訂閱電子報</label>',
+      '    <label htmlFor="plan">方案</label>',
+      '    <select id="plan" value={plan} onChange={e => setPlan(e.target.value)}><option value="free">免費</option><option value="pro">專業</option></select>',
+      '    <textarea aria-label="留言" />',
+      '    <button type="submit">送出</button>',
+      '    {error && <p role="alert">{error}</p>}',
+      '  </form>;',
+      '}');
+    const test = lines(
+      "import { expect, it, vi } from 'vitest';",
+      "import { render, screen } from '@testing-library/react';",
+      "import userEvent from '@testing-library/user-event';",
+      "import { Signup } from './Signup';",
+      '',
+      "it('types, checks, selects and submits with Enter', async () => {",
+      '  const user = userEvent.setup();',
+      '  const onSave = vi.fn();',
+      '  render(<Signup onSave={onSave} />);',
+      "  await user.click(screen.getByRole('button', { name: '送出' }));",
+      "  expect(screen.getByRole('alert')).toHaveTextContent('請輸入名字');",
+      '  expect(onSave).not.toHaveBeenCalled();',
+      "  const name = screen.getByLabelText('名字');",
+      "  await user.type(name, 'ada lovelace');",
+      "  expect(name).toHaveValue('ADA LOVE');",
+      "  expect(screen.getByPlaceholderText('你的名字')).toBe(name);",
+      "  await user.type(name, '{Backspace}{Backspace}');",
+      "  expect(name).toHaveValue('ADA LO');",
+      "  await user.click(screen.getByLabelText('訂閱電子報'));",
+      "  expect(screen.getByRole('checkbox', { name: '訂閱電子報' })).toBeChecked();",
+      "  await user.selectOptions(screen.getByLabelText('方案'), '專業');",
+      "  expect(screen.getByLabelText('方案')).toHaveValue('pro');",
+      "  await user.type(screen.getByLabelText('留言'), 'a{Enter}b');",
+      "  expect(screen.getByLabelText('留言')).toHaveValue('a\\nb');",
+      '  await user.click(name);',
+      "  await user.keyboard('{Enter}');",
+      '  expect(onSave).toHaveBeenCalledTimes(1);',
+      "  expect(onSave).toHaveBeenCalledWith({ name: 'ADA LO', plan: 'pro', news: true });",
+      "  expect(screen.queryByRole('alert')).not.toBeInTheDocument();",
+      '});',
+      "it('clears, tabs, and presses Space on the checkbox', async () => {",
+      '  const user = userEvent.setup();',
+      '  render(<Signup onSave={vi.fn()} />);',
+      "  const name = screen.getByLabelText('名字');",
+      "  await user.type(name, 'x');",
+      '  await user.clear(name);',
+      "  expect(name).toHaveValue('');",
+      '  await user.tab();',
+      "  expect(screen.getByRole('checkbox')).toHaveFocus();",
+      "  await user.keyboard(' ');",
+      "  expect(screen.getByRole('checkbox')).toBeChecked();",
+      '  await user.tab({ shift: true });',
+      '  expect(name).toHaveFocus();',
+      "  await user.keyboard('hi{Tab}');",
+      "  expect(name).toHaveValue('HI');",
+      "  expect(screen.getByRole('checkbox')).toHaveFocus();",
+      '});',
+      "it('an unsupported key descriptor is an error', async () => {",
+      '  const user = userEvent.setup();',
+      '  render(<Signup onSave={vi.fn()} />);',
+      "  await user.keyboard('{Shift>}A{/Shift}');",
+      '});');
+    await thrice({ 'Signup.tsx': form, 'Signup.test.tsx': test }, [['Signup.test.tsx', '', [
+      ['types, checks, selects and submits with Enter', 'pass', ''],
+      ['clears, tabs, and presses Space on the checkbox', 'pass', ''],
+      ['an unsupported key descriptor is an error', 'fail', "Error: user.keyboard(): '{Shift>}' is not part of this teaching subset (a key name such as {Enter}, {Backspace} or {ArrowDown})（Signup.test.tsx 第 51 行）"]]]]);
+  }, 60_000);
+
+  inBrowser('typing into a number field keeps -5, 1.5 and 1e3 as a browser does, with the same value at each key; a controlled React field too', async () => {
+    const field = lines(
+      "import { useState } from 'react';",
+      'export function Amount({ onValues }: { onValues: (v: string) => void }) {',
+      "  const [n, setN] = useState(0);",
+      '  return <input aria-label="數量" type="number" value={Number.isNaN(n) ? \'\' : n} onChange={e => { onValues(e.target.value); setN(e.target.valueAsNumber); }} />;',
+      '}');
+    const test = lines(
+      "import { expect, it, vi } from 'vitest';",
+      "import { render, screen } from '@testing-library/react';",
+      "import userEvent from '@testing-library/user-event';",
+      "import { Amount } from './Amount';",
+      "it('types into a plain number field', async () => {",
+      "  const seen: string[] = [];",
+      "  render(<input aria-label=\"n\" type=\"number\" onInput={e => seen.push((e.target as HTMLInputElement).value)} />);",
+      "  const n = screen.getByLabelText('n'), user = userEvent.setup();",
+      "  await user.type(n, '-5'); expect(n).toHaveValue(-5);",
+      "  await user.clear(n); seen.length = 0;",
+      "  await user.type(n, '1.5'); expect(n).toHaveValue(1.5); expect(seen).toEqual(['1', '1', '1.5']);",
+      "  await user.clear(n); seen.length = 0;",
+      "  await user.type(n, '1e3'); expect(n).toHaveValue(1000); expect(seen).toEqual(['1', '', '1e3']);",
+      "  await user.type(n, '{Backspace}'); expect(n).not.toHaveValue();",
+      "  await user.type(n, '{Backspace}'); expect(n).toHaveValue(1);",
+      '});',
+      "it('a controlled React number field', async () => {",
+      '  const onValues = vi.fn();',
+      '  render(<Amount onValues={onValues} />);',
+      "  const n = screen.getByLabelText('數量');",
+      '  await userEvent.setup().clear(n);',
+      "  await userEvent.setup().type(n, '-2.5');",
+      '  expect(n).toHaveValue(-2.5);',
+      // React calls onChange only when the value read changes, as in a browser: not for - (still empty) or -2. (still -2).
+      "  expect(onValues.mock.calls.map(c => c[0])).toEqual(['', '-2', '-2.5']);",
+      '});');
+    await thrice({ 'Amount.tsx': field, 'Amount.test.tsx': test }, [['Amount.test.tsx', '', [['types into a plain number field', 'pass', ''], ['a controlled React number field', 'pass', '']]]]);
+  }, 60_000);
+  inBrowser('findBy and waitFor after a fetch through the pretend server, on the virtual clock; a server too slow for findBy fails it', async () => {
+    const books = lines(
+      "import { useEffect, useState } from 'react';",
+      '',
+      'type Book = { id: number; title: string };',
+      'export function Books() {',
+      '  const [books, setBooks] = useState<Book[] | null>(null);',
+      "  const [error, setError] = useState('');",
+      '  useEffect(() => {',
+      "    fetch('/api/books').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(setBooks, (e: Error) => setError(e.message));",
+      '  }, []);',
+      '  if (error) return <p role="alert">載入失敗：{error}</p>;',
+      '  if (!books) return <p>載入中…</p>;',
+      '  return <ul aria-label="書單">{books.map(b => <li key={b.id}>{b.title}</li>)}</ul>;',
+      '}');
+    const test = lines(
+      "import { expect, it } from 'vitest';",
+      "import { render, screen, waitFor } from '@testing-library/react';",
+      "import { Books } from './Books';",
+      '',
+      "it('shows loading, then the books from the server', async () => {",
+      '  render(<Books />);',
+      "  expect(screen.getByText('載入中…')).toBeInTheDocument();",
+      "  const list = await screen.findByRole('list', { name: '書單' });",
+      "  expect(list).toHaveTextContent('小王子');",
+      "  expect(screen.getAllByRole('listitem')).toHaveLength(2);",
+      "  expect(await screen.findAllByRole('listitem')).toHaveLength(2);",
+      "  expect(screen.queryByText('載入中…')).toBeNull();",
+      '});',
+      "it('waits with waitFor too', async () => {",
+      '  render(<Books />);',
+      "  await waitFor(() => expect(screen.getByText('海底兩萬里')).toBeInTheDocument());",
+      '});');
+    const api = (delay: number, status = 200) => ({ api: [{ path: '/api/books', status, delay, body: [{ id: 1, title: '小王子' }, { id: 2, title: '海底兩萬里' }] }] });
+    const ok = [['Books.test.tsx', '', [['shows loading, then the books from the server', 'pass', ''], ['waits with waitFor too', 'pass', '']]]];
+    const started = Date.now();
+    await thrice({ 'Books.tsx': books, 'Books.test.tsx': test }, ok, api(800));
+    // 2 × 800 ms on the server, three times over: on the virtual clock, not in real time.
+    expect(Date.now() - started).toBeLessThan(20_000);
+    const slow = await run({ 'Books.tsx': books, 'Books.test.tsx': test }, PASS, api(1500));
+    expect(report(slow)[0][2]).toEqual([
+      ['shows loading, then the books from the server', 'fail', 'TestingLibraryElementError: Unable to find an accessible element with the role "list" and name "書單"（Books.test.tsx 第 8 行）\n\nHere are the accessible roles:\n\n  paragraph: ""'],
+      ['waits with waitFor too', 'fail', "TestingLibraryElementError: Unable to find an element with the text: 海底兩萬里. The text may be split across several elements (a query reads each element's own text).（Books.test.tsx 第 16 行）\n\n<body>\n  <div>\n    <p>\n      載入中…\n    </p>\n  </div>\n</body>"]]);
+    const failing = await run({ 'Books.tsx': books, 'Books.test.tsx': "import { expect, it } from 'vitest';\nimport { render, screen } from '@testing-library/react';\nimport { Books } from './Books';\nit('shows the error', async () => {\n  render(<Books />);\n  expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 500');\n});" }, PASS, api(100, 500));
+    expect(report(failing)).toEqual([['Books.test.tsx', '', [['shows the error', 'pass', '']]]]);
+    expect(failing.requests.map(q => [q.path, q.status])).toEqual([['/api/books', 500]]);
+  }, 90_000);
+
+  inBrowser('vi.fn records its calls and answers as told; vi.spyOn calls through and is restored after its file; render does React\'s work at once and throws what a component throws', async () => {
+    const greeting = lines(
+      "import { useEffect, useState } from 'react';",
+      'export function Greeting({ load, onHello }: { load: (id: number) => Promise<string>; onHello?: (name: string) => void }) {',
+      "  const [name, setName] = useState('');",
+      '  useEffect(() => { load(7).then(setName); }, [load]);',
+      '  return <p onClick={() => onHello?.(name)}>{name ? `你好，${name}` : \'…\'}</p>;',
+      '}',
+      'export function Chain() {',
+      '  const [n, setN] = useState(0);',
+      '  useEffect(() => { if (n < 3) setN(n + 1); }, [n]);',
+      '  return <p>effect ran {n} times</p>;',
+      '}',
+      "export function Boom(): JSX.Element { throw new Error('boom'); }");
+    const first = lines(
+      "import { expect, it, vi } from 'vitest';",
+      "import { render, screen } from '@testing-library/react';",
+      "import userEvent from '@testing-library/user-event';",
+      "import { Boom, Chain, Greeting } from './Greeting';",
+      "it('a mock with a resolved value, and its calls', async () => {",
+      "  const load = vi.fn().mockResolvedValue('小安');",
+      '  const onHello = vi.fn();',
+      '  render(<Greeting load={load} onHello={onHello} />);',
+      "  expect(await screen.findByText('你好，小安')).toBeInTheDocument();",
+      '  expect(load).toHaveBeenCalledWith(7);',
+      '  expect(load.mock.calls).toEqual([[7]]);',
+      "  await userEvent.setup().click(screen.getByText('你好，小安'));",
+      "  expect(onHello).toHaveBeenCalledWith('小安');",
+      "  const twice = vi.fn((n: number) => n * 2).mockReturnValue(5);",
+      '  expect(twice(1)).toBe(5);',
+      '  twice.mockImplementation(n => n * 3);',
+      '  expect(twice(2)).toBe(6);',
+      '  expect(twice).toHaveBeenCalledTimes(2);',
+      '  twice.mockRestore();',
+      '  expect(twice(2)).toBe(4);',
+      '});',
+      "it('a spy', () => {",
+      "  const spy = vi.spyOn(Math, 'random').mockReturnValue(0.25);",
+      '  expect(Math.random()).toBe(0.25);',
+      '  expect(spy).toHaveBeenCalledTimes(1);',
+      "  const json = vi.spyOn(JSON, 'stringify');",
+      "  expect(JSON.stringify({ a: 1 })).toBe('{\"a\":1}');",
+      '  expect(json).toHaveBeenCalledWith({ a: 1 });',
+      '});',
+      "it('render does the effects and the updates they cause at once', () => {",
+      '  render(<Chain />);',
+      "  expect(screen.getByText('effect ran 3 times')).toBeInTheDocument();",
+      '});',
+      "it('render throws what the component throws', () => {",
+      "  expect(() => render(<Boom />)).toThrow('boom');",
+      '});',
+      "it('fails: called with other arguments', () => { const f = vi.fn(); f('a', 1); f('b'); expect(f).toHaveBeenCalledWith('a', 2); });",
+      "it('fails: not a mock', () => { expect(Math.max).toHaveBeenCalled(); });",
+      "it('fails: called', () => { const f = vi.fn(); expect(f).toHaveBeenCalledTimes(1); });");
+    const second = lines(
+      "import { expect, it } from 'vitest';",
+      "it('the spies of the other file are gone', () => {",
+      "  expect(Math.random()).not.toBe(0.25);",
+      "  expect(() => expect(JSON.stringify).toHaveBeenCalled()).toThrow('is not a spy');",
+      '});');
+    const expected = [['a.test.tsx', '', [
+      ['a mock with a resolved value, and its calls', 'pass', ''], ['a spy', 'pass', ''], ['render does the effects and the updates they cause at once', 'pass', ''], ['render throws what the component throws', 'pass', ''],
+      ['fails: called with other arguments', 'fail', "AssertionError: expected \"spy\" to be called with arguments: [ 'a', 2 ]（a.test.tsx 第 37 行）\n\nReceived calls:\n  1: [ 'a', 1 ]\n  2: [ 'b' ]"],
+      ['fails: not a mock', 'fail', 'TypeError: [Function max] is not a spy or a call to a spy (make one with vi.fn() or vi.spyOn())（a.test.tsx 第 38 行）'],
+      ['fails: called', 'fail', 'AssertionError: expected "spy" to be called 1 times, but got 0 times（a.test.tsx 第 39 行）']]],
+      ['b.test.ts', '', [['the spies of the other file are gone', 'pass', '']]]];
+    // The component's error was thrown by render, not left in the console.
+    await thrice({ 'Greeting.tsx': greeting, 'a.test.tsx': first, 'b.test.ts': second }, expected);
+  }, 60_000);
+
+  inBrowser('isolation: each test renders into a clean body, each file gets fresh modules, and the page\'s own content is set aside and back', async () => {
+    const modules = {
+      'Counter.tsx': COUNTER,
+      'store.ts': 'let count = 0;\nexport const next = (): number => ++count;',
+      'main.tsx': "import { createRoot } from 'react-dom/client';\nimport { Counter } from './Counter';\nimport { next } from './store';\n\nnext();\ncreateRoot(document.getElementById('root')!).render(<Counter start={5} />);",
+      'a.test.tsx': lines(
+        "import { expect, it } from 'vitest';",
+        "import { render, screen } from '@testing-library/react';",
+        "import userEvent from '@testing-library/user-event';",
+        "import { Counter } from './Counter';",
+        "import { next } from './store';",
+        "it('the page\\'s own counter is not there', async () => {",
+        "  expect(document.body.children).toHaveLength(0);",
+        "  expect(screen.queryByText('目前是 5')).toBeNull();",
+        '  render(<Counter />);',
+        "  await userEvent.setup().click(screen.getByRole('button', { name: '加一' }));",
+        "  expect(screen.getByText('目前是 1')).toBeInTheDocument();",
+        "  document.body.appendChild(document.createElement('aside'));",
+        '});',
+        "it('the last test\\'s component is gone', () => {",
+        "  expect(screen.queryByRole('region')).toBeNull();",
+        '  render(<Counter />);',
+        "  expect(screen.getByText('目前是 0')).toBeInTheDocument();",
+        '});',
+        "it('a module keeps its state within a file', () => { expect(next()).toBe(1); expect(next()).toBe(2); });"),
+      'b.test.ts': "import { expect, it } from 'vitest';\nimport { next } from './store';\nit('another file gets a fresh module', () => {\n  expect(document.querySelectorAll('aside')).toHaveLength(0);\n  expect(next()).toBe(1);\n});",
+    };
+    const steps: WebStep[] = [...PASS, { check: 'text', selector: '#root p', text: '目前是 5', label: 'the page is back' }, { do: 'click', selector: '#root button' },
+      { check: 'text', selector: '#root p', text: '目前是 6', label: 'and still works' }, { check: 'count', selector: 'aside', count: 0, label: 'nothing of the tests is left' }];
+    for (let i = 0; i < 3; i++) {
+      const r = await run(modules, steps, undefined, '<div id="root"></div>\n<script type="module" src="main.tsx"></script>');
+      expect(shown(steps, r)).toEqual(steps.filter(s => 'check' in s).map(s => [(s as { label: string }).label, true, '']));
+      expect(report(r)).toEqual([['a.test.tsx', '', [['the page\'s own counter is not there', 'pass', ''], ['the last test\'s component is gone', 'pass', ''], ['a module keeps its state within a file', 'pass', '']]], ['b.test.ts', '', [['another file gets a fresh module', 'pass', '']]]]);
+      expect(treeLines(r.tree).filter(l => /script|div#root/.test(l))).toEqual(['    div#root', '    script [type="module" data-file="main.tsx"]']);
+    }
+  }, 60_000);
+
+  inBrowser('a test file that cannot be loaded fails as a whole with its error (a missing module, a syntax error, an error in describe, no tests); the other files still run', async () => {
+    const r = await run({
+      'ok.test.ts': "import { expect, it } from 'vitest';\nit('runs', () => { expect(1).toBe(1); });",
+      'missing.test.ts': "import { expect, it } from 'vitest';\nimport { nope } from './nope';\nit('never runs', () => { expect(nope).toBe(1); });",
+      'broken.test.ts': "import { it } from 'vitest';\nit('x', () => {\n  const x = ;\n});",
+      'empty.test.ts': "import { describe, it } from 'vitest';\ndescribe('nothing yet', () => {\n  if (Math.random() > 2) it('never', () => {});\n});",
+    }, [...PASS, ...CAUGHT]);
+    expect(report(r)).toEqual([
+      ['ok.test.ts', '', [['runs', 'pass', '']]],
+      ['missing.test.ts', "Error: Cannot find module './nope' from 'missing.test.ts'（missing.test.ts 第 2 行）", []],
+      ['broken.test.ts', "SyntaxError: Unexpected token ';'（broken.test.ts 第 3 行）", []],
+      ['empty.test.ts', 'Error: No test found in empty.test.ts', []]]);
+    expect(shown([...PASS, ...CAUGHT], r)).toEqual([['the tests pass', false, "1 個測試：1 個通過、0 個失敗；3 個測試檔無法執行。missing.test.ts 無法執行：Error: Cannot find module './nope' from 'missing.test.ts'（missing.test.ts 第 2 行）"], ['the tests catch it', true, '']]);
+    expect(r.diagnostics?.map(d => [d.file, d.code]).sort()).toEqual([['broken.test.ts', 1109], ['missing.test.ts', 2307]]);
+    const thrown = await run({ 'sum.ts': SUM, 'sum.test.ts': "import { describe, it } from 'vitest';\nimport { sum } from './sum';\ndescribe('sum', () => {\n  throw new Error('set-up failed: ' + sum(1, 1));\n});", 'async.test.ts': "import { describe, it } from 'vitest';\ndescribe('later', async () => {\n  it('x', () => {});\n});" });
+    expect(report(thrown)).toEqual([['sum.test.ts', 'Error: set-up failed: 2（sum.test.ts 第 4 行）', []],
+      ['async.test.ts', 'Error: describe() runs its callback at once while the file loads: it cannot be async (await inside the tests instead)（async.test.ts 第 2 行）', []]]);
+  });
+
+  inBrowser('a test that never settles, or waits too long on the clock, times out; the next test still runs; it all takes little real time', async () => {
+    const test = lines(
+      "import { expect, it } from 'vitest';",
+      "it('never settles', () => new Promise<void>(() => {}));",
+      "it('waits too long on the clock', async () => { await new Promise(r => setTimeout(r, 6000)); });",
+      "it('an interval keeps the clock going, but not forever', async () => { setInterval(() => {}, 100); await new Promise(() => {}); });",
+      "it('runs after them', () => { expect(1).toBe(1); });");
+    const started = Date.now();
+    const r = await run({ 'slow.test.ts': test }, [...PASS, ...CAUGHT]);
+    expect(Date.now() - started).toBeLessThan(5000);
+    expect(report(r)).toEqual([['slow.test.ts', '', [
+      ['never settles', 'fail', 'Error: Test timed out: it waits for something that never happens (nothing is left on the clock: no timer, no waitFor)'],
+      ['waits too long on the clock', 'fail', 'Error: Test timed out in 5000ms (on the virtual clock)'],
+      ['an interval keeps the clock going, but not forever', 'fail', 'Error: Test timed out in 5000ms (on the virtual clock)'],
+      ['runs after them', 'pass', '']]]]);
+    // A test that loops forever is stopped by the loop guard, as the page's own code is.
+    const loop = await run({ 'loop.test.ts': "import { it } from 'vitest';\nit('loops', () => {\n  while (true) {}\n});\nit('next', () => {});" });
+    expect(report(loop)[0][2]).toEqual([['loops', 'fail', 'Error: 迴圈執行太久，已被停止（可能是不會結束的迴圈）（loop.test.ts 第 3 行）'], ['next', 'pass', '']]);
+  }, 60_000);
+
+  inBrowser('.skip and .only; a tests check by name and with a minimum', async () => {
+    const test = lines(
+      "import { describe, expect, it, test } from 'vitest';",
+      "describe('sum', () => {",
+      "  it('adds', () => { expect(1 + 1).toBe(2); });",
+      "  it.skip('later', () => { expect(1).toBe(2); });",
+      "  test('fails on purpose', () => { expect(1).toBe(2); });",
+      '});');
+    const steps: WebStep[] = [
+      { check: 'tests', pass: true, name: 'adds', label: 'by name' },
+      { check: 'tests', pass: false, name: 'on purpose', label: 'one that fails' },
+      { check: 'tests', pass: true, label: 'all' },
+      { check: 'tests', pass: true, name: 'later', label: 'a skipped one' },
+      { check: 'tests', pass: true, name: 'nothing', label: 'no such test' },
+      { check: 'tests', pass: true, name: 'adds', min: 2, label: 'too few' },
+      { check: 'tests', pass: false, name: 'adds', label: 'one that passes' },
+    ];
+    const r = await run({ 'sum.test.ts': test }, steps);
+    expect(report(r)).toEqual([['sum.test.ts', '', [['sum > adds', 'pass', ''], ['sum > later', 'skip', ''], ['sum > fails on purpose', 'fail', 'AssertionError: expected 1 to be 2 // Object.is equality（sum.test.ts 第 5 行）']]]]);
+    expect(shown(steps, r)).toEqual([
+      ['by name', true, ''], ['one that fails', true, ''],
+      ['all', false, '3 個測試：1 個通過、1 個失敗、1 個略過。「sum > fails on purpose」失敗：AssertionError: expected 1 to be 2 // Object.is equality（sum.test.ts 第 5 行）'],
+      ['a skipped one', false, '3 個測試：1 個通過、1 個失敗、1 個略過：「sum > later」被略過（.skip 或 .only），檢查要每個測試都執行並通過。'],
+      ['no such test', false, '找不到名稱包含「nothing」的測試（目前的測試：「sum > adds」、「sum > later」、「sum > fails on purpose」）。'],
+      ['too few', false, '只有 1 個測試，至少要 2 個。'],
+      ['one that passes', false, '「sum > adds」沒有失敗：它沒有抓到這個錯誤。']]);
+    const only = await run({ 'only.test.ts': "import { describe, expect, it } from 'vitest';\nit('a', () => {});\ndescribe.only('b', () => {\n  it('c', () => { expect(1).toBe(1); });\n});\nit.only('d', () => {});" });
+    expect(report(only)).toEqual([['only.test.ts', '', [['a', 'skip', ''], ['b > c', 'pass', ''], ['d', 'pass', '']]]]);
+  });
+
+  inBrowser('a live preview runs the tests too, on a virtual clock of their own, and gives the page its real timers back', async () => {
+    const support = moduleSupport({ compile: checkModulesInNode, runtime: async () => reactRuntime() });
+    const modules = {
+      'main.ts': "document.querySelector('button')!.addEventListener('click', () => { setTimeout(() => { document.querySelector('output')!.textContent = 'later'; }, 20); });",
+      'wait.test.ts': "import { expect, it } from 'vitest';\nit('waits 3 s on the clock', async () => {\n  const t0 = Date.now();\n  await new Promise(r => setTimeout(r, 3000));\n  const res = await fetch('/api/x');\n  expect(await res.json()).toEqual({ ok: true });\n  expect(Date.now() - t0).toBeLessThan(1000);\n});",
+    };
+    const prepared = await support.prepare(modules, []);
+    const steps: WebStep[] = [{ check: 'tests', pass: true, label: 'report' }, { do: 'click', selector: 'button' }, { do: 'wait', ms: 300 }, { check: 'text', selector: 'output', text: 'later', label: 'a real timer fired' }];
+    const r = await browser!.job({ sandbox: WEB_SANDBOX, srcdoc: webDocument({ html: '<button>go</button><output></output><script type="module" src="main.ts"></script>', modules }, 'live1', true, { api: [{ path: '/api/x', body: { ok: true }, delay: 500 }] }, prepared.build), nonce: 'live1', steps, width: 600, height: 400, timeoutMs: 10_000 });
+    expect((r.results[0] as { report?: unknown }).report).toEqual({ files: [{ file: 'wait.test.ts', tests: [{ name: 'waits 3 s on the clock', state: 'pass' }] }] });
+    expect(r.results[3].ok).toBe(true);
+  });
+
+  inBrowser('an exercise: tests for a function pass on it and catch each buggy variant; tests that miss a bug fail that variant', async () => {
+    const tested = (body: string) => ({ modules: { 'sum.test.ts': `import { expect, it } from 'vitest';\nimport { sum } from './sum';\n${body}` } });
+    const exercise: WebExercise = {
+      id: 'sum-tests', title: '替 sum 寫測試', statement: 's', hints: ['h'], explanation: 'e',
+      fixed: { html: '', modules: { 'sum.ts': SUM } },
+      starter: tested("it('adds', () => {\n  // 寫下你的 expect\n});"),
+      solution: tested("it('adds', () => {\n  expect(sum(2, 3)).toBe(5);\n});\nit('adds negatives', () => {\n  expect(sum(-2, -3)).toBe(-5);\n});"),
+      steps: [{ check: 'tests', pass: true, min: 2, label: '至少兩個測試，而且都通過' }],
+      mistakes: [{ files: tested("it('zero', () => {\n  expect(sum(0, 0)).toBe(0);\n});\nit('with zero', () => {\n  expect(sum(2, 0)).toBe(2);\n});"), why: '只用 0 測試，減法也會通過' }],
+      variants: [
+        { title: 'sum 用了減法', fixed: { modules: { 'sum.ts': SUM.replace('a + b', 'a - b') } }, steps: [{ check: 'tests', pass: false, label: '你的測試抓得到「用了減法」這個錯誤' }] },
+        { title: 'sum 忘了第二個數', fixed: { modules: { 'sum.ts': SUM.replace('a + b', 'a') } }, steps: [{ check: 'tests', pass: false, label: '你的測試抓得到「忘了第二個數」這個錯誤' }] },
+      ],
+    };
+    expect(webContentProblems({ examples: [], exercises: [exercise] })).toEqual([]);
+    const solved = await checkWebExercise(exercise, exercise.solution, browser!.run);
+    expect(solved).toMatchObject({ ok: true, results: [{ ok: true }], hidden: [{ title: 'sum 用了減法', ok: true }, { title: 'sum 忘了第二個數', ok: true }] });
+    // The starter has a test that asserts nothing: it "passes", but it is one test; and it catches no bug.
+    const starter = await checkWebExercise(exercise, exercise.starter, browser!.run);
+    expect(starter.results).toEqual([{ label: '至少兩個測試，而且都通過', ok: false, message: '只有 1 個測試，至少要 2 個。' }]);
+    expect(starter.hidden.map(h => h.ok)).toEqual([false, false]);
+    const missed = await checkWebExercise(exercise, exercise.mistakes[0].files, browser!.run);
+    expect([missed.ok, missed.results[0].ok, missed.hidden.map(h => h.ok)]).toEqual([false, true, [false, false]]);
+    expect(await webBehaviourProblems({ examples: [], exercises: [exercise] }, browser!.run)).toEqual([]);
+  }, 90_000);
+
+  inBrowser('an exercise: a component test by role and name passes, and fails on a button without a name and on a broken click handler', async () => {
+    const exercise: WebExercise = {
+      id: 'counter-test', title: '替計數器寫元件測試', statement: 's', hints: ['h'], explanation: 'e',
+      fixed: { html: '', modules: { 'Counter.tsx': COUNTER } },
+      starter: { modules: { 'Counter.test.tsx': "import { it } from 'vitest';\nimport { render } from '@testing-library/react';\nimport { Counter } from './Counter';\n\nit('counts clicks', () => {\n  render(<Counter />);\n});" } },
+      solution: { modules: { 'Counter.test.tsx': COUNTER_TEST } },
+      steps: [{ check: 'tests', pass: true, min: 2, label: '測試都通過' }],
+      // A test that queries by class: the variant whose class changed is the brittle case, but here the button has no class at all.
+      mistakes: [{ files: { modules: { 'Counter.test.tsx': COUNTER_TEST.replace("getByRole('button', { name: '加一' })", "getAllByRole('button')[0]").replaceAll("getByRole('button', { name: '加一' })", "getAllByRole('button')[0]") } }, why: '不看名稱，按到的按鈕換位置就錯了' }],
+      variants: [
+        { title: '按鈕沒有名稱', fixed: { modules: { 'Counter.tsx': COUNTER.replace('>加一</button>', '><span aria-hidden="true">＋</span></button>') } }, steps: [{ check: 'tests', pass: false, label: '抓得到沒有名稱的按鈕' }] },
+        { title: '點擊沒有作用', fixed: { modules: { 'Counter.tsx': COUNTER.replace('setN(n + 1)', 'setN(n)') } }, steps: [{ check: 'tests', pass: false, label: '抓得到壞掉的點擊' }] },
+        { title: '按鈕換了順序', fixed: { modules: { 'Counter.tsx': COUNTER.replace(/(\s*<button[^\n]*加一<\/button>)(\s*<button[^\n]*歸零<\/button>)/, '$2$1') } }, steps: [{ check: 'tests', pass: true, label: '換了順序、行為不變，測試仍然通過' }] },
+      ],
+    };
+    expect(webContentProblems({ examples: [], exercises: [exercise] })).toEqual([]);
+    for (let i = 0; i < 3; i++) {
+      const solved = await checkWebExercise(exercise, exercise.solution, browser!.run);
+      expect(solved).toMatchObject({ ok: true, hidden: [{ ok: true }, { ok: true }, { ok: true }] });
+    }
+    const brittle = await checkWebExercise(exercise, exercise.mistakes[0].files, browser!.run);
+    expect([brittle.ok, brittle.hidden.map(h => h.ok)]).toEqual([false, [false, true, false]]);
+    expect((await checkWebExercise(exercise, exercise.starter, browser!.run)).ok).toBe(false);
+  }, 120_000);
+});
+
+describe('dialogs, names and focus as a browser has them (FE-3, for FE13)', () => {
+  const run = (files: WebFiles, steps: WebStep[], setup?: WebSetup) => browser!.run({ files, steps, viewport: WEB_VIEWPORT, setup });
+  const shown = (steps: WebStep[], r: WebRun) => judge(steps, r.results).map(x => [x.label, x.ok, x.message]);
+  const allPass = (steps: WebStep[], r: WebRun) => expect(shown(steps, r)).toEqual(steps.filter(s => 'check' in s).map(x => [(x as { label: string }).label, true, '']));
+  inBrowser('Escape on a modal dialog fires a cancelable cancel, then closes it; a cancelled cancel keeps it open; a dialog opened with the attribute, and a cancelled keydown, do nothing', async () => {
+    const html = '<button id="open">開</button> <label><input type="checkbox" id="keep">攔下</label>\n<dialog id="d"><p>內容</p><input id="trap"><button id="in">裡面</button></dialog>\n<dialog id="plain" open><button id="pin">p</button></dialog>\n<p id="log"></p>';
+    const js = "const d = document.getElementById('d'), log = [];\nconst note = (s) => { log.push(s); document.getElementById('log').textContent = log.join(','); };\nd.addEventListener('cancel', (e) => { note('cancel'); if (document.getElementById('keep').checked) e.preventDefault(); });\nd.addEventListener('close', () => note('close'));\ndocument.getElementById('plain').addEventListener('cancel', () => note('plain cancel'));\ndocument.getElementById('trap').addEventListener('keydown', (e) => { if (e.key === 'Escape') e.preventDefault(); });\ndocument.getElementById('open').addEventListener('click', () => d.showModal());";
+    const steps: WebStep[] = [
+      { do: 'key', selector: '#pin', key: 'Escape' },
+      { check: 'text', selector: '#log', text: '', label: 'no modal dialog: nothing happens' },
+      { check: 'attr', selector: '#plain', name: 'open', label: 'the dialog opened with the attribute stays open' },
+      { do: 'click', selector: '#open' }, { check: 'focus', selector: '#trap', label: 'showModal focused the first control in it' },
+      { do: 'key', selector: '#trap', key: 'Escape' },
+      { check: 'text', selector: '#log', text: '', label: 'a cancelled keydown asks nothing' },
+      { do: 'key', selector: '#in', key: 'Escape' },
+      { check: 'text', selector: '#log', text: 'cancel,close', label: 'cancel, then close' },
+      { check: 'attr', selector: '#d', name: 'open', match: 'absent', label: 'closed' },
+      { check: 'focus', selector: '#open', label: 'the focus goes back to the button that opened it' },
+      { do: 'check', selector: '#keep', checked: true }, { do: 'click', selector: '#open' },
+      { do: 'key', selector: '#in', key: 'Escape' },
+      { check: 'text', selector: '#log', text: 'cancel,close,cancel', label: 'a cancelled cancel event' },
+      { check: 'attr', selector: '#d', name: 'open', label: 'keeps it open' },
+    ];
+    allPass(steps, await run({ html, js }, steps));
+  });
+  inBrowser('a React dialog: onCancel and onClose follow Escape, with and without preventDefault (three times)', async () => {
+    const app = ["import { useEffect, useRef, useState } from 'react';", '',
+      'export default function App() {',
+      '  const ref = useRef<HTMLDialogElement>(null);',
+      '  const [open, setOpen] = useState(false);',
+      '  const [locked, setLocked] = useState(false);',
+      '  const [log, setLog] = useState<string[]>([]);',
+      '  useEffect(() => { const d = ref.current!; if (open && !d.open) d.showModal(); if (!open && d.open) d.close(); }, [open]);',
+      '  return <>',
+      '    <button id="open" onClick={() => setOpen(true)}>開啟設定</button>',
+      '    <label><input id="lock" type="checkbox" checked={locked} onChange={e => setLocked(e.target.checked)} />鎖住</label>',
+      "    <dialog ref={ref} aria-labelledby=\"t\" onCancel={e => { setLog(l => [...l, 'cancel']); if (locked) e.preventDefault(); }} onClose={() => { setLog(l => [...l, 'close']); setOpen(false); }}>",
+      '      <h2 id="t">設定</h2>',
+      '      <button id="done" onClick={() => setOpen(false)}>完成</button>',
+      '    </dialog>',
+      "    <p id=\"log\">{log.join(',')}</p>",
+      '  </>;',
+      '}'].join('\n');
+    const files: WebFiles = { html: '<div id="root"></div><script type="module" src="main.tsx"></script>', modules: { 'App.tsx': app, 'main.tsx': "import { createRoot } from 'react-dom/client';\nimport App from './App';\n\ncreateRoot(document.getElementById('root')!).render(<App />);" } };
+    const steps: WebStep[] = [
+      { do: 'click', selector: '#open' }, { check: 'focus', selector: '#done', label: 'open, focus inside' },
+      { do: 'key', selector: '#done', key: 'Escape' },
+      { check: 'text', selector: '#log', text: 'cancel,close', label: 'onCancel, then onClose' },
+      { check: 'attr', selector: 'dialog', name: 'open', match: 'absent', label: 'closed' }, { check: 'focus', selector: '#open', label: 'focus back on the opener' },
+      { do: 'check', selector: '#lock', checked: true }, { do: 'click', selector: '#open' },
+      { do: 'key', selector: '#done', key: 'Escape' },
+      { check: 'text', selector: '#log', text: 'cancel,close,cancel', label: 'onCancel with preventDefault' },
+      { check: 'attr', selector: 'dialog', name: 'open', label: 'stays open' },
+      { check: 'name', selector: 'dialog', text: '設定', label: 'the dialog is named by its heading' },
+    ];
+    for (let i = 0; i < 3; i++) {
+      const r = await run(files, steps);
+      allPass(steps, r);
+      expect(r.console.filter(l => l.kind === 'error')).toEqual([]);
+    }
+  }, 60_000);
+  inBrowser('Tab and Shift+Tab stay inside an open modal dialog, wrapping around; after it closes Tab goes on in the page', async () => {
+    const html = '<a id="a" href="#x">前</a> <button id="open">開</button>\n<dialog id="d"><button id="first">一</button><input id="mid"><button id="off" tabindex="-1">略</button><button id="last" disabled>停用</button><a id="end" href="#y">三</a></dialog>\n<button id="after">後</button>';
+    const js = "document.getElementById('open').addEventListener('click', () => document.getElementById('d').showModal());";
+    const steps: WebStep[] = [
+      { do: 'click', selector: '#open' }, { check: 'focus', selector: '#first', label: 'showModal: the first control' },
+      { do: 'tab' }, { check: 'focus', selector: '#mid', label: 'Tab' },
+      { do: 'tab' }, { check: 'focus', selector: '#end', label: 'skips tabindex="-1" and the disabled button' },
+      { do: 'tab' }, { check: 'focus', selector: '#first', label: 'wraps to the first, never to the page behind' },
+      { do: 'tab', shift: true }, { check: 'focus', selector: '#end', label: 'Shift+Tab wraps to the last' },
+      { do: 'key', selector: '#end', key: 'Escape' }, { check: 'focus', selector: '#open', label: 'closed: focus back on the opener' },
+      { do: 'tab' }, { check: 'focus', selector: '#after', label: 'Tab goes on in the page again' },
+    ];
+    for (let i = 0; i < 2; i++) allPass(steps, await run({ html, js }, steps));
+  });
+  inBrowser('a name from content joins its parts as Chromium does: compared with Chromium\'s own accessibility tree', async () => {
+    const CASES: [string, string][] = [
+  ['react-text', '<button id="c">x</button><script>var b=document.getElementById("c");b.textContent="";["減少《","潮汐的故事","》"].forEach(function(t){b.appendChild(document.createTextNode(t));});</script>'],
+  ['inline-span', '<button id="c">Save<span>d</span></button>'],
+  ['div-child', '<button id="c">A<div>B</div>C</button>'],
+  ['span-block', '<button id="c">A<span style="display:block">B</span>C</button>'],
+  ['inline-block', '<button id="c">A<span style="display:inline-block">B</span>C</button>'],
+  ['inline-flex', '<button id="c">A<span style="display:inline-flex">B</span>C</button>'],
+  ['br', '<button id="c">A<br>B</button>'],
+  ['spaced-b', '<button id="c">A <b>B</b></button>'],
+  ['link-em', '<a id="c" href="#x">Read <em>more</em>now</a>'],
+  ['h2-small', '<h2 id="c">Title<small>sub</small></h2>'],
+  ['display-none', '<button id="c">X<span style="display:none">hidden</span></button>'],
+  ['visibility-hidden', '<button id="c">X<span style="visibility:hidden">hidden</span></button>'],
+  ['img-alt', '<button id="c"><img alt="cart" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">3</button>'],
+  ['label-star', '<label for="c">Name<span>*</span></label><input id="c">'],
+  ['label-block', '<label for="c"><span style="display:block">Name</span>required</label><input id="c">'],
+  ['p-child', '<button id="c">A<p>B</p></button>'],
+  ['whitespace', '<button id="c">  spaced \n  text </button>'],
+  ['flex-parent', '<button id="c" style="display:flex"><span>A</span><span>B</span></button>'],
+  ['grid-parent', '<div id="c" role="button" style="display:grid"><span>A</span><span>B</span></div>'],
+  ['flex-child', '<button id="c">A<span style="display:flex">B</span>C</button>'],
+  ['aria-label-inside', '<button id="c">Go<span aria-label="to page">→</span></button>'],
+  ['labelledby-two', '<span id="a">Hello</span><span id="b">world</span><button id="c" aria-labelledby="a b">x</button>'],
+  ['labelledby-inline-parts', '<p id="a">Hi<b>there</b></p><button id="c" aria-labelledby="a">x</button>'],
+  ['li-nested-text', '<ul><li id="c">One<strong>Two</strong></li></ul>'],
+  ['list-item-span', '<button id="c">A<span style="display:list-item">B</span>C</button>'],
+  ['table-cell-span', '<button id="c">A<span style="display:table-cell">B</span>C</button>'],
+  ['contents-span', '<button id="c">A<span style="display:contents">B</span>C</button>'],
+  ['hidden-attr', '<button id="c">X<span hidden>gone</span>Y</button>'],
+  ['summary', '<details><summary id="c">More<span>info</span></summary><p>x</p></details>'],
+  ['input-value-inside', '<label for="c">Pay<input type="button" value="now">later</label><input id="c">'],
+  ['empty-alt', '<button id="c">Hi<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">there</button>'],
+  ['svg-inline', '<button id="c">A<svg width="4" height="4"></svg>B</button>'],
+  ['aria-hidden-inline', '<button id="c">A<span aria-hidden="true">X</span>B</button>'],
+  ['nested-inline-deep', '<a id="c" href="#x">一<span>二<b>三</b></span>四</a>'],
+  ['hidden-visible-child', '<button id="c">A<span style="visibility:hidden">B<span style="visibility:visible">C</span></span>D</button>'],
+  ['empty-div', '<button id="c">A<div></div>B</button>'],
+  ['empty-inline-block', '<button id="c">A<span style="display:inline-block"></span>B</button>'],
+  ['heading-block-kids', '<h2 id="c"><span style="display:block">Line one</span><span style="display:block">Line two</span></h2>'],
+    ];
+    const raw = await chromium.launch();
+    try {
+      const host = await raw.newPage(), cdp = await host.context().newCDPSession(host);
+      await cdp.send('Accessibility.enable');
+      const differ: string[] = [];
+      for (const [name, html] of CASES) {
+        await host.setContent(`<!DOCTYPE html><html><body>${html}</body></html>`);
+        const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
+        const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#c' });
+        const { node } = await cdp.send('DOM.describeNode', { nodeId });
+        const ax = await cdp.send('Accessibility.getPartialAXTree', { backendNodeId: node.backendNodeId, fetchRelatives: false }) as { nodes: { name?: { value?: string } }[] };
+        const chromium = String(ax.nodes[0]?.name?.value ?? '');
+        const r = await run({ html }, [{ check: 'name', selector: '#c', text: '\u0001', label: 'n' }]);
+        if (r.results[0].actual !== chromium) differ.push(`${name}: Chromium ${JSON.stringify(chromium)}, check ${JSON.stringify(r.results[0].actual)}`);
+      }
+      // The one difference is W5's role rule, not the joining: the check names a list item from its content; Chromium does not.
+      expect(differ).toEqual(['li-nested-text: Chromium "", check "OneTwo"']);
+    } finally { await raw.close(); }
+  }, 120_000);
+  inBrowser(':focus and :focus-visible agree with the focus check while the window has focus (a headless test browser always has it)', async () => {
+    const steps: WebStep[] = [
+      { do: 'click', selector: '#i' }, { check: 'focus', selector: '#i', label: 'activeElement' },
+      { check: 'style', selector: '#i', property: 'background-color', value: 'yellow', label: 'the :focus rule applies' },
+      { check: 'text', selector: '#o', text: 'true', label: 'the frame has the focus' },
+      { do: 'tab' }, { check: 'focus', selector: '#b', label: 'Tab' },
+      { check: 'style', selector: '#b', property: 'outline-style', value: 'solid', label: 'the :focus-visible rule applies' },
+    ];
+    const r = await run({ html: '<input id="i"><button id="b">b</button><p id="o"></p>', css: '#i:focus { background-color: yellow; } #b:focus-visible { outline: 3px solid red; }',
+      js: "document.addEventListener('focusin', () => { document.getElementById('o').textContent = String(document.hasFocus()); });" }, steps);
+    allPass(steps, r);
+  });
 });
 
 describe('images that depend on the viewport (RWD-3: W8)', () => {

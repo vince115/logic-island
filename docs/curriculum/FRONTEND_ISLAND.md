@@ -21,6 +21,8 @@
 | FE05 | React 元件與 JSX<br>`react-components-and-jsx` | 入門 | 55 分 | FE01 | 6 段、6 個範例（createRoot 與第一個元件、JSX 的規則與文字跳脫、三個 JSX 錯誤、有型別 props 的書評元件、索引 key 與 id key 在重排時的差別、四種條件渲染與 `0 &&`）、4 個練習（把設計稿的 HTML 改成資料驅動的 BookCard、有穩定 key 與空清單訊息的清單、不漏出 0 的徽章、有型別的 BookList 與本數標題）、8 題 | **完整 v1.0.0** |
 | FE06 | Props 與 State<br>`props-and-state` | 中級 | 60 分 | FE05 | 5 段、5 個範例（有型別、預設值與 children 的 props、普通變數與 useState 及 state 的快照、兩次更新的值與更新函式、修改物件與展開新物件、提升到 App 的篩選狀態）、4 個練習（有型別與預設值的 Rating、有上下限的本數與更新函式、不可變的購物車更新、把購物車狀態提升到 App）、8 題 | **完整 v1.0.0** |
 | FE07 | 事件、表單與受控元件<br>`events-forms-and-controlled-components` | 中級 | 60 分 | FE06 | 5 段、5 個範例（交出函式與 `onClick={f()}`、事件型別與 preventDefault、五種受控欄位、送出時驗證與焦點、對模擬伺服器的送出流程）、4 個練習（受控的搜尋欄位、數字／下拉選單／核取方塊的訂單列、驗證與 aria 屬性的結帳表單、不重複送出並顯示伺服器錯誤的書評送出）、8 題 | **完整 v1.0.0** |
+| FE08 | Effect 與資料取得<br>`effects-and-data-fetching` | 中級 | 60 分 | FE07、WEB11 | 6 段、5 個範例（渲染、Effect 與清除的順序、可以不用 Effect 的衍生值、四種畫面的書單、沒有清除／忽略／取消三個書架的競態、過時閉包與沒有清除的計時器）、4 個練習（掛載時載入書單的四種狀態、依賴物件造成的重複請求、以 ignore 旗標或 AbortController 修正分類的競態、會停下來的限時優惠倒數）、8 題 | **完整 v1.0.0** |
+| FE09 | 狀態管理與資料流<br>`state-management-and-data-flow` | 進階 | 60 分 | FE08 | 6 段、5 個範例（區域與上層 state 的重新渲染、當成純函式呼叫的 reducer、Context 加 reducer 的購物車、共用伺服器狀態的 Provider、useSyncExternalStore 的小 store）、4 個練習（判別聯集動作的購物車 reducer、以 Context 與會丟錯的 useCart 取代逐層傳遞、依規則表的 placeState、一次請求共用的書單與更新）、8 題 | **完整 v1.0.0** |
 
 ## 單元
 
@@ -30,6 +32,7 @@
 | TypeScript | FE02–FE03 |
 | 模組與建置工具 | FE04 |
 | React 元件、狀態與表單 | FE05–FE07 |
+| 資料取得與狀態管理 | FE08–FE09 |
 
 ## 預覽、檢查與真實專案的差異（課文已說明或避開）
 
@@ -44,6 +47,8 @@
 
 FE-0＋FE-1（2026-11-23）帶入引擎階段 W11（TypeScript 頁面、`types` 檢查、Worker 裡的編譯器與診斷面板、TypeScript 語法上色），發布 FE01–FE03，前端開發島從規劃中變成部分開放。
 
-FE-2（2026-12-04）帶入引擎階段 W12（ES 模組、TSX 與 React：頁面的 `modules` 檔案與 HTML 的進入點、框架裡的模組登錄表、所有模組一起型別檢查、只在需要時載入的 React production 版），發布 FE04–FE07。這幾課的頁面是模組頁面；預覽用 React 的 production 版，所以 key 之類的開發版警告不會出現，課程以畫面的行為檢查。接下來依 [FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md) 的階段：FE-3（W13：測試執行器；FE08、FE09、FE12、FE13）、FE-4（W14：以明說的模型教 Next.js；FE10、FE11、FE14、FE15）。
+FE-2（2026-12-04）帶入引擎階段 W12（ES 模組、TSX 與 React：頁面的 `modules` 檔案與 HTML 的進入點、框架裡的模組登錄表、所有模組一起型別檢查、只在需要時載入的 React production 版），發布 FE04–FE07。這幾課的頁面是模組頁面；預覽用 React 的 production 版，所以 key 之類的開發版警告不會出現，課程以畫面的行為檢查。
+
+FE-3（2026-12-04）帶入引擎階段 W13（框架裡的測試執行器：Vitest 與 Testing Library 的教學子集、`tests` 檢查與測試結果面板）與瀏覽器一致性的修正（可取消的 fetch、強制回應對話框的 Escape、無障礙名稱的組合、對話框裡的 Tab），發布 FE08–FE09。FE12（前端測試）與 FE13（可存取的元件實作）已寫好並驗證，課程編號依序登錄，所以和 FE10、FE11 一起發布。接下來依 [FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md) 的階段：FE-3（W13：測試執行器；FE08、FE09、FE12、FE13）、FE-4（W14：以明說的模型教 Next.js；FE10、FE11、FE14、FE15）。
 
 課程狀態與 3D 地景分離：前端開發島的 `mapState` 仍是 `'planned'`。

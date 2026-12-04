@@ -31,7 +31,11 @@ export interface TsModulesOutcome { diagnostics: TsDiagnostic[]; probes: TsDiagn
  * and the declaration packages (React's) by their path in the checker's own node_modules (`/node_modules/@types/react/index.d.ts`).
  * Parsed files are kept in `moduleCache`, apart from a script.ts page's, which other options parse.
  */
-export interface TsModuleEnvironment extends TsEnvironment { dom: Record<string, string>; packages: Record<string, string>; moduleCache?: Record<string, unknown> }
+export interface TsModuleEnvironment extends TsEnvironment {
+  dom: Record<string, string>; packages: Record<string, string>; moduleCache?: Record<string, unknown>;
+  /** W13: the test API's declarations (typescript-tests-libs.ts), given only to a page with test files. */
+  tests?: Record<string, string>;
+}
 
 /** The name the learner's file has in a lesson and in the checker. */
 export const TS_FILE_NAME = 'script.ts';

@@ -65,11 +65,16 @@ const SOURCE = String.raw`(function () {
     Object.defineProperty(res, '__liTake', { value: function () { if (used) throw new TypeError('Response body is already used'); used = true; return text; } });
     return res;
   }
+  // FE-3: a signal works as in a browser: one already aborted rejects at once with its reason (nothing is sent); an abort
+  // while the answer is pending rejects with it, the answer never comes, and the request stays listed as canceled (-2).
+  function aborted(signal) { return signal.reason !== undefined ? signal.reason : new DOMException('signal is aborted without reason', 'AbortError'); }
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : input && input.url ? input.url : String(input), parsed;
     var method = String((init && init.method) || (input && typeof input === 'object' && input.method) || 'GET').toUpperCase();
     try { parsed = new URL(url, 'https://library.example/'); } catch (x) { return Promise.reject(new TypeError('Failed to fetch')); }
     if ((method === 'GET' || method === 'HEAD') && init && init.body !== undefined && init.body !== null) return Promise.reject(new TypeError('Request with GET/HEAD method cannot have body.'));
+    var signal = (init && init.signal) || (input && typeof input === 'object' && input.signal) || null;
+    if (signal && signal.aborted) return Promise.reject(aborted(signal));
     var path = parsed.pathname + parsed.search, routes = SETUP.api || [], route = null;
     for (var i = 0; i < routes.length && !route; i++) {
       var r = routes[i];
@@ -79,7 +84,10 @@ const SOURCE = String.raw`(function () {
     requests.push(entry);
     touch();
     return new Promise(function (resolve, reject) {
-      window.setTimeout(function () {
+      function stop() { window.clearTimeout(timer); entry.status = -2; touch(); reject(aborted(signal)); }
+      if (signal && signal.addEventListener) signal.addEventListener('abort', stop);
+      var timer = window.setTimeout(function () {
+        if (signal && signal.removeEventListener) signal.removeEventListener('abort', stop);
         if (offline || (route && route.fail)) { entry.status = -1; touch(); reject(new TypeError('Failed to fetch')); return; }
         var status = route ? route.status || 200 : 404, body = route ? route.body : { error: 'Not Found' };
         var text = typeof body === 'string' ? body : body === undefined ? '' : JSON.stringify(body), headers = { 'Content-Type': typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json' };
@@ -610,8 +618,23 @@ const SOURCE = String.raw`(function () {
     if (tag === 'IMG' || tag === 'AREA') return node.getAttribute('alt') || '';
     if (tag === 'INPUT') { var it = (node.getAttribute('type') || '').toLowerCase(); return it === 'button' || it === 'submit' || it === 'reset' ? node.value || '' : ''; }
     if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SELECT' || tag === 'TEXTAREA') return '';
+    return contentOf(node);
+  }
+  // FE13: a name from content joins its parts as Chromium does (checked against its accessibility tree): text and inline
+  // elements with nothing between them; a block-level part (block, flex or grid item, list item, table cell…), a line
+  // break, or a part named by aria-label, with spaces around it, and likewise an inline-block or an image (or other
+  // replaced element) that gives some text; what is not rendered (display: none, hidden text) is left out. The result
+  // is then collapsed and trimmed.
+  function contentOf(node) {
     var out = '';
-    for (var c = node.firstChild; c; c = c.nextSibling) out += ' ' + textOf(c);
+    for (var c = node.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3) { if (/^(visible|)$/.test(getComputedStyle(node).visibility)) out += c.nodeValue; continue; }
+      if (c.nodeType !== 1) continue;
+      var shown = getComputedStyle(c);
+      if (shown.display === 'none') continue;
+      var part = textOf(c);
+      out += c.tagName === 'BR' || c.getAttribute('aria-label') || !/^inline/.test(shown.display) || (part && (shown.display !== 'inline' || /^(IMG|svg|VIDEO|AUDIO|CANVAS|IFRAME|OBJECT|EMBED)$/.test(c.tagName))) ? ' ' + part + ' ' : part;
+    }
     return out;
   }
   function accessibleName(el) {
@@ -626,7 +649,7 @@ const SOURCE = String.raw`(function () {
     else if (tag === 'TABLE') { var cap = el.querySelector(':scope > caption'); name = cap ? textOf(cap) : ''; }
     else if (tag === 'FIGURE') { var fc = el.querySelector(':scope > figcaption'); name = fc ? textOf(fc) : ''; }
     else if (/^(BUTTON|A|H[1-6]|SUMMARY|LI|TH|TD|LABEL|LEGEND|OPTION|CAPTION)$/.test(tag) || /^(button|link|heading|tab|menuitem|checkbox|radio|switch|option|listitem|cell)$/.test(el.getAttribute('role') || '')) {
-      for (var c = el.firstChild; c; c = c.nextSibling) name += ' ' + textOf(c);
+      name = contentOf(el);
     }
     return norm(name) || norm(el.getAttribute('title') || '');
   }
@@ -647,6 +670,13 @@ const SOURCE = String.raw`(function () {
     return { BUTTON: 'button', TEXTAREA: 'textbox', H1: 'heading', H2: 'heading', H3: 'heading', H4: 'heading', H5: 'heading', H6: 'heading', NAV: 'navigation', MAIN: 'main',
       ASIDE: 'complementary', ARTICLE: 'article', UL: 'list', OL: 'list', LI: 'listitem', TABLE: 'table', TR: 'row', TH: 'columnheader', TD: 'cell', DIALOG: 'dialog', FIELDSET: 'group',
       P: 'paragraph', HR: 'separator', OPTION: 'option', PROGRESS: 'progressbar', METER: 'meter', FIGURE: 'figure', DETAILS: 'group', SUMMARY: 'button', OUTPUT: 'status' }[tag] || 'generic';
+  }
+  // FE13: the topmost modal dialog (showModal): the one that holds the focus, else the last open in the document. While
+  // one is open everything outside it is inert, and Escape asks it to close.
+  function topModal() {
+    var modal = Array.prototype.filter.call(document.querySelectorAll('dialog[open]'), function (d) { try { return d.matches(':modal'); } catch (x) { return false; } });
+    var holding = modal.filter(function (d) { return d.contains(document.activeElement); });
+    return holding.length ? holding[holding.length - 1] : modal.length ? modal[modal.length - 1] : null;
   }
   // The order the Tab key visits: elements with a positive tabindex first (ascending), then the rest in document order;
   // disabled, hidden and tabindex="-1" elements are skipped, and a radio group is one stop (its checked button).
@@ -757,7 +787,10 @@ const SOURCE = String.raw`(function () {
       var from = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body;
       var went = from.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab', shiftKey: !!s.shift, bubbles: true, cancelable: true }));
       if (went) {
-        var order = tabStops(), here = order.indexOf(document.activeElement), next = s.shift ? (here < 0 ? order.length - 1 : here - 1) : here + 1;
+        // FE13: with a modal dialog open, Tab stays in it, wrapping around (a browser would also visit its own toolbar).
+        var trap = topModal(), order = tabStops().filter(function (e) { return !trap || trap.contains(e); });
+        var here = order.indexOf(document.activeElement), next = s.shift ? (here < 0 ? order.length - 1 : here - 1) : here + 1;
+        if (trap && order.length) next = (next + order.length) % order.length;
         if (next >= 0 && next < order.length) order[next].focus(); else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       }
       from.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', code: 'Tab', shiftKey: !!s.shift, bubbles: true, cancelable: true }));
@@ -803,6 +836,9 @@ const SOURCE = String.raw`(function () {
           if (first ? !first.disabled : lines <= 1) { if (first) first.click(); else el.form.requestSubmit(); }
         }
         else if (tag === 'A' && s.key === 'Enter') el.click();
+        // FE13: Escape asks the topmost modal dialog to close: a cancelable cancel event, then close() unless cancelled.
+        var asked = s.key === 'Escape' ? topModal() : null;
+        if (asked && asked.dispatchEvent(new Event('cancel', { cancelable: true }))) asked.close();
       }
       el.dispatchEvent(new KeyboardEvent('keyup', { key: s.key, code: codeOf(s.key), bubbles: true, cancelable: true }));
     }
