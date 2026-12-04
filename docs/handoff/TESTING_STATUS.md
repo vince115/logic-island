@@ -82,6 +82,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FE-2（2026-12-04，`fe/2-batch-1`）
+
+- 引擎階段 W12（ES 模組、TSX 與 React）：`tests/webcode-runner.test.ts` 的「modules, TSX and React (FE-2: W12)」在 Chromium 跑兩個模組、找不到的模組、計數器、受控欄位、清單與 key、條件渲染、表單、Effect 加上模擬伺服器的 fetch 與 `wait`、虛擬時鐘上的 `setInterval`、TSX 的型別錯誤與匯入模組的探針，React 的案例各跑三次以上；`tests/webcode-typescript.test.ts` 測模組檢查器（選項、帶檔名的診斷、React 與 DOM 的宣告只給模組頁面、`script.ts` 頁面不變）與 Worker 的延遲載入；沒有模組的頁面所建的文件和 W12 之前逐位元相同。
+- E2E：網頁課的練習迴圈現在也填入與重設模組頁面的可編輯模組；FE05 在 390px 手機上，React 的長型別名稱讓診斷面板撐寬頁面，已改成面板寬度的一欄而換行。
+- 初始 JavaScript（Playwright 對照 W12 之前的 build）：沒有模組的頁面多 +1.8 KB（brotli +0.6 KB），沒有新的請求或 Worker；模組頁面另外下載模組支援 3.5 KB、React 96 KB 與 Worker 裡的宣告 268 KB（都是 brotli）。
+
+FE-2 的結果（隔離副本，旗標關，基於 main `6228719`）：TypeScript 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **175 檔、5243 passed／9 skipped**；Production build 通過；E2E 網頁課 **122 passed**，全套其餘 **551 passed／2 failed（#36）／301 skipped**；洩漏掃描（`src`、`docs`、`tests`、`e2e`、`.next/static` 與 `origin/main..fe/2-batch-1` 的歷史）clean。
+
 ### FE-0＋FE-1（2026-12-04，`fe/0-capability`）
 
 - 引擎階段 W11（TypeScript 頁面）：`tests/webcode-typescript.test.ts` 以安裝的編譯器測正確與錯誤的程式、型別與語法錯誤、strict、interface／聯集／判別聯集與 `never`／泛型、ES2020 標準函式庫（之後的 API 回報 TS2550），並直接載入真正的 Worker 模組與函式庫模組（Vite 與 Turbopack 都以 `?raw` 讀文字）測就緒與回答協定、授權文字與匯入邊界（頁面不靜態匯入檢查函式或用戶端）；`tests/webcode-runner.test.ts` 在 Chromium 的 Worker 裡跑同一個編譯器與檢查函式，答案和 Node 相同。
