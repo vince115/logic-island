@@ -65,6 +65,6 @@ FE-3（2026-12-04）帶入引擎階段 W13（框架裡的測試執行器：Vites
 
 FE-4（2026-12-04）帶入引擎階段 W14（以本站的模型明說 Next.js App Router 的規則：檔案式路由、版面、動態路由與靜態參數、not-found、Server／Client Components 的邊界、靜態／SSG／動態渲染與串流、建置報告與送到瀏覽器的模組；模擬伺服器的串流回應；user-event 改為非同步），發布 FE10–FE13。模型的每一條規則都引用安裝版本的 Next.js 文件，課程在一開始就說明頁面執行的是本站的模型、不是 Next.js；它依照本專案沒有啟用 Cache Components 的設定。
 
-FE-5（2026-12-04）帶入引擎階段 W14b（async Client Component 是模型錯誤、Next 頁面裡站內的普通 `<a>` 會整頁重新載入、模擬伺服器每一次呼叫給不同的回答 `responses`、模組頁面的 `for await` 讀取回應本文、`request` 檢查的串流狀態 `state`），發布 FE14（串流 UI 與 AI 介面）與 FE15（綜合專題），FE10 的練習改用版面裡的欄位分辨 `Link` 與普通的 `<a>`。**前端開發島 15 堂全部完成**，網頁與應用開發群島的四座島（WEB、RWD、MOB、FE）都已全部開放，前端工程路線（G）62 堂全部開放。
+FE-5（2026-12-04）帶入引擎階段 W14b（async Client Component 是模型錯誤、Next 頁面裡站內的普通 `<a>` 會整頁重新載入、模擬伺服器每一次呼叫給不同的回答 `responses`、模組頁面的 `for await` 讀取回應本文、`request` 檢查的串流狀態 `state`），發布 FE14（串流 UI 與 AI 介面）與 FE15（綜合專題），FE10 的練習改用版面裡的欄位分辨 `Link` 與普通的 `<a>`；課程頁上執行測試的框架改為輪流執行（兩個框架同時打字會互相搶走焦點，見 [FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md) §10 的 FE-5 紀錄）。**前端開發島 15 堂全部完成**，網頁與應用開發群島的四座島（WEB、RWD、MOB、FE）都已全部開放，前端工程路線（G）62 堂全部開放。
 
 課程狀態與 3D 地景分離：前端開發島的 `mapState` 仍是 `'planned'`。

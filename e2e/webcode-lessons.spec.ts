@@ -190,6 +190,32 @@ test('行動課的 Service Worker（MOB09）：預覽顯示模擬的 worker 與�
   expect(await noOverflow(page)).toBeLessThanOrEqual(0);
 });
 
+// FE-5: a test page's tests click and type in their frame. The check no longer runs while the preview runs the same tests
+// (the two frames took the keyboard focus from each other, and FE15's reference answer failed), and after either run
+// the focus is back on the button the learner pressed.
+test('測試頁面（FE15 第五關）：用鍵盤檢查參考解答全部通過，檢查與執行之後焦點留在按鈕上', async ({ page }) => {
+  test.setTimeout(120_000);
+  const lesson = webLessons.find(l => l.lessonId === 'FE15')!, exercise = curriculum.contents.FE15!.webCode!.exercises.find(x => x.id === 'fe15-x-tests')!;
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = exerciseBox(page, exercise);
+  for (const name of moduleNames(exercise.starter))
+    await box.getByRole('textbox', { name: `${exercise.title}：${name}`, exact: true }).fill(exercise.solution.modules![name]);
+  const check = box.getByRole('button', { name: '檢查' }), run = box.getByRole('button', { name: '執行' });
+  await check.focus();
+  await page.keyboard.press('Enter');
+  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 20_000 });
+  await expect(box.locator('li[data-ok="false"]')).toHaveCount(0);
+  const results = box.getByRole('status', { name: `${exercise.title}：測試結果` });
+  await expect(results).toContainText('5 個測試：5 個通過、0 個失敗', { timeout: 20_000 });
+  await expect(check).toBeFocused();
+  await run.focus();
+  await page.keyboard.press('Enter');
+  // The summary reads the same before and after this run: give the run the time to take the focus and give it back.
+  await page.waitForTimeout(2_000);
+  await expect(results).toContainText('5 個測試：5 個通過、0 個失敗', { timeout: 20_000 });
+  await expect(run).toBeFocused();
+});
+
 test('前端開發島開放：課綱目錄列出 15 堂、已撰寫的可點；群島總覽標示已開放', async ({ page }) => {
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /前端開發島/ });
