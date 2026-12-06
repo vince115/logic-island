@@ -82,6 +82,13 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### UI-0b：W18 設計控制面板（2026-12-06，`ui/0b-design-panel`）
+
+- 依產品負責人的漸進式模式：入門（只有視覺控制項）、中階（加上看得懂的產生出來的 CSS）、進階（可以直接改 CSS；手寫之後控制項鎖住並說明，不做反向解析）、挑戰（既有的編輯器加上設計檢查）。課程宣告自己用的模式。設計狀態是唯一的來源，產生的 CSS 看得到但可以收合，重設在每種模式都回到初始狀態；回饋顯示每個檢查的 A／B／C 標記。
+- 同一批修正：檢查用的框架在加入頁面時立刻排版（隱藏或背景分頁裡，載入後的第一次檢查原本可能找不到任何畫出來的元素）。
+- 測試：完整測試 183 檔、5647 passed／9 skipped；`tests/webcode-controls.test.ts`（17）、`tests/webcode-controls-dom.test.tsx`（13）、Chromium 4 項、能力測試 3 項；修正框架排版之後 web-code 測試 305 passed（含 55 堂課在 Chromium）；E2E `webcode-lessons` 與 `curriculum` 桌機＋手機 229 passed／1 skipped。
+- 初始 JavaScript：課程頁以外的頁面逐檔相同；課程頁 +974 raw／+376 gzip；面板的 chunk 6.2 KB gzip，只在有設計面板的課載入。
+
 ### MIS-2（2026-12-06，`mis/2-batch-1`）
 
 - MIS04（業務流程管理與改善）、MIS05（IT 基礎建設與雲端服務）發布；依產品負責人的決定，MIS04 先以有泳道欄的步驟表、排序與決策表教，BPMN 圖是追蹤中的後續工作（KNOWN_ISSUES）。SA0 §14.1a 與 MIS0 §9.1a 記錄 2026-12-06 的決定。
