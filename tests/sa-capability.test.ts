@@ -27,9 +27,10 @@ const meta = caseMeta();
 validateTerminalLessonsFirst();
 
 describe('registration: the case-analysis capability and its activities', () => {
-  it('registers case-analysis with case-analysis and requirements-board; model-diagram (MD1) brings uml-designer only', () => {
+  it('registers case-analysis with case-analysis and requirements-board (and, MIS-3a, kpi-dashboard); model-diagram (MD1) brings uml-designer only', () => {
     expect(LESSON_CAPABILITIES).toContain('case-analysis');
-    expect(CASE_ACTIVITIES).toEqual(['case-analysis', 'requirements-board']);
+    // MIS-3a (MIS0 §14): kpi-dashboard, the information-systems island's dashboards, joined with CA8.
+    expect(CASE_ACTIVITIES).toEqual(['case-analysis', 'requirements-board', 'kpi-dashboard']);
     for (const a of CASE_ACTIVITIES) expect(LESSON_ACTIVITIES).toContain(a);
     // MD1: model-diagram is registered with uml-designer; process-model comes with MD2; decision-simulation and
     // case-study-board stay blueprint names (§4.3).
@@ -56,7 +57,7 @@ describe('registration: the case-analysis capability and its activities', () => 
     // (tests/ui-capability.test.ts checks the new pair and the other rejected ones).
     expect(problems({ capabilities: ['sql', 'case-analysis'] })).toContain('DB01: case-analysis is combined with model-diagram and visualization and web-code only');
     expect(problems({ capabilities: ['case-analysis'], queryLanguage: undefined, activity: 'sql-playground' }))
-      .toEqual(expect.arrayContaining(['DB01: a case-analysis lesson names case-analysis, requirements-board or challenge-stages as its activity']));
+      .toEqual(expect.arrayContaining(['DB01: a case-analysis lesson names case-analysis, requirements-board, kpi-dashboard or challenge-stages as its activity']));
     expect(problems({ capabilities: ['case-analysis', 'visualization'], queryLanguage: undefined, activity: 'challenge-stages' }).filter(p => /combined with|as its activity|needs the case-analysis capability/.test(p))).toEqual([]);
     const f01 = one('F01', { capabilities: ['program-code', 'case-analysis'] });
     expect(f01).toEqual(expect.arrayContaining(['F01: program-code stands alone', 'F01: case-analysis is combined with model-diagram and visualization and web-code only']));
@@ -79,7 +80,8 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
     expect(row('SA06')).toEqual(['uml-designer', 'uml-designer', ['model-diagram', 'case-analysis'], [], 'none', 'MD1 CA1']);
   });
   it('builds SA01–SA06 from the blueprint: CA1, CA2, CA3 and MD1 are built', () => {
-    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3']);
+    // MIS-3a built CA7, CA8 and CA9 for the information-systems island; SA's rows use none of them.
+    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA7', 'CA8', 'CA9']);
     expect(MODEL_STAGES_BUILT).toEqual(['MD1']);
     for (const id of Object.keys(SA_SHAPES)) {
       const b = planning.plannedLessons.find(l => l.lessonId === id)!, o = saFromBlueprint(id, 's', 45);

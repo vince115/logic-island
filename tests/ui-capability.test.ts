@@ -91,7 +91,8 @@ describe('registration: the ui-design island on web-code, with case-analysis bes
     expect(LESSON_CAPABILITIES).not.toContain('design-lab');
     expect(WEB_STAGES_BUILT).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W18']);
     for (const stage of ['W6', 'W17']) expect(WEB_STAGES_BUILT).not.toContain(stage);
-    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3']);
+    // MIS-3a built CA7, CA8 and CA9 (MIS0 §14); UI's rows use CA1 only.
+    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA7', 'CA8', 'CA9']);
   });
   it('registers visual-hierarchy bound to web-code; case-study-board, grid-playground, color-contrast and design-token-board stay unregistered', () => {
     expect(LESSON_ACTIVITIES).toContain('visual-hierarchy');
@@ -121,10 +122,10 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
   });
   it('still keeps a case-analysis lesson without web-code to its own activities, and a paired lesson to the activities of its two capabilities', () => {
     for (const activity of WEB_CODE_ACTIVITIES) expect(pairing('DB01', { capabilities: ['case-analysis'], queryLanguage: undefined, activity }), activity).toEqual([
-      'DB01: a case-analysis lesson names case-analysis, requirements-board or challenge-stages as its activity',
+      'DB01: a case-analysis lesson names case-analysis, requirements-board, kpi-dashboard or challenge-stages as its activity',
       `DB01: activity ${activity} needs the web-code capability`,
     ]);
-    const paired = 'DB01: a case-analysis lesson with web-code names case-analysis, requirements-board, dom-explorer, visual-hierarchy or challenge-stages as its activity';
+    const paired = 'DB01: a case-analysis lesson with web-code names case-analysis, requirements-board, kpi-dashboard, dom-explorer, visual-hierarchy or challenge-stages as its activity';
     expect(pairing('DB01', { capabilities: ['web-code', 'case-analysis'], queryLanguage: undefined, activity: 'sql-playground' })).toEqual([paired, 'DB01: activity sql-playground needs the sql capability']);
     expect(pairing('DB01', { capabilities: ['web-code', 'case-analysis'], queryLanguage: undefined, activity: 'token-explorer' })).toEqual([paired, 'DB01: activity token-explorer needs the llm-explorer capability']);
     expect(pairing('DB01', { capabilities: ['web-code', 'case-analysis'], queryLanguage: undefined, activity: undefined })).toEqual([paired]);

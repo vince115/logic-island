@@ -1,6 +1,6 @@
 # MIS-0：管理資訊系統島的教學方式（重用 `case-analysis`，設計）
 
-> **MIS-0 已實作**（登錄與 `MIS_SHAPES` 的 MIS01–MIS03，見文末 §13「MIS-0 實作紀錄」）；**MIS-1 已發布 MIS01–MIS03**，島嶼開放（§13.6、[INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)）；CA7–CA11 與 `kpi-dashboard` 仍未進行；§9.1 的決定見 §9.1a（2026-12-06），MIS-2 據此發布 MIS04–MIS05。以下 §0–§12 是原本的設計，未改寫。
+> **MIS-0 已實作**（登錄與 `MIS_SHAPES` 的 MIS01–MIS03，見文末 §13「MIS-0 實作紀錄」）；**MIS-1 已發布 MIS01–MIS03**，島嶼開放（§13.6、[INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)）；**MIS-3a 已實作 CA7、CA9、CA8 並登錄 `kpi-dashboard`**（§14，2026-12-06），`MIS_SHAPES` 有 MIS06–MIS09 的列；CA10、CA11 仍未進行；§9.1 的決定見 §9.1a（2026-12-06），MIS-2 據此發布 MIS04–MIS05。以下 §0–§12 是原本的設計，未改寫。
 >
 > 2026-12-04。**設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標、3D 或 `mapState` 的改動，也沒有執行任何測試。依據是任務提供的檔案副本（目前分支的純檔案複本，沒有 `node_modules`），文中的路徑都是實際讀過的檔案。目標：讓管理資訊系統島（`information-systems`，前綴 MIS，20 堂）可以撰寫、驗證、發布，盡量重用系統分析與設計島（SA）剛建好的 `case-analysis`（引擎階段 CA1–CA3，[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §17），只補 MIS 真正需要、而且可以給其他島重用的最小擴充。之後的進度與下一批仍由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
 
@@ -609,3 +609,145 @@ type CaseExercise = /* … */ | {
 - 引擎、練習與活動都沒有修改：`CASE_STAGES_BUILT` 仍是 CA1–CA3，`case-analysis` 活動的課程是 SA01–SA05 與 MIS01–MIS05；`e2e/case-analysis.spec.ts` 依資料涵蓋 MIS04、MIS05 的每個練習。
 - `island-capabilities.json` 維持 `missing`：MIS06 起等 CA7–CA11，還沒有 `MIS_SHAPES` 的列。
 - `mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。
+
+## 14. CA7、CA9、CA8 實作紀錄（2026-12-06）
+
+> 2026-12-06，MIS-3a。範圍依任務說明：只做引擎，**沒有寫任何課**。建了 `case-analysis` 的三個階段 CA7（衍生欄與彙總）、CA9（資料品質規則）、CA8（圖表與格狀決策表），登錄 `kpi-dashboard` 活動，`MIS_SHAPES` 加上 MIS06–MIS09 四列，`CASE_STAGES_BUILT` 是 CA1、CA2、CA3、CA7、CA8、CA9。**沒有做**：CA10、CA11（MIS10 起仍無法建構）、課程內容、`units.ts`、`ISLAND_IDS`、3D、`mapState`、GLB、旗標與套件。`island-capabilities.json` 只改 note，`status` 維持 `missing`，由負責人決定。既有的課（SA01–SA06、MIS01–MIS05、UI01–UI03 的個案部分）畫出與檢查都和之前相同：每個新欄位都是可選的，沒有用到新部分的課文字也不變。
+
+### 14.1 做了什麼
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/case/types.ts` | `CaseTable` 加 `derive`、`totals`、`key`；`Operand`、`DerivedColumn`、`CaseTotal`、`QualityRule`、`CaseChart`；`DecisionTable.grid`；`CaseScenario.charts`、`rules`；`rank` 加 `group`、`agg`（`GROUP_AGGREGATES`），`by` 在 `count` 時可省略；新查詢 `ratio`、`violations`、`chart`；矩陣 `count` 的 `value` 可以是清單；新練習 `rules`；`CASE_RULES` 加 `rules.missed`、`rules.extra`、`rules.too-many`；`CASE_LIMITS` 加 `derivedColumns: 6`、`chartCategories: 24`、`chartSeries: 4`、`qualityRules: 12` |
+| `src/lib/case/derive.ts`（新，156 行） | CA7：依序算出衍生欄（`deriveTable`，冪等）、`resolveScenario`（整個情境的表格算好）、`derivedText`（算式的文字）。沒有頂層的函式呼叫（§7） |
+| `src/lib/case/quality.ts`（新，119 行） | CA9：每種規則抓到的資料列（`ruleViolations`、`caughtRows`）、`rowKeys`、整數天數的日期（`dayNumber`，不用 `Date`）、簡化的 Email 規則、規則的文字（`qualityRuleText`） |
+| `src/lib/case/chart.ts`（新，100 行） | CA8：圖的幾何（純函式 `chartGeometry`：好讀的刻度 `niceStep`、類別寬度、長條與折線的座標、數字標籤、截斷軸的註記）、`chartCaption`、`chartName` |
+| `src/lib/case/validate-stages.ts`（新，190 行） | 三個階段的形狀檢查：`stageScenarioProblems`（衍生欄、合計、鍵、規則庫、圖、格狀決策表）、`stageQueryProblems`（新查詢的小數位數與規則、不可問顯示的衍生欄）、`rulesExerciseProblems`、`queryColumns` |
+| `src/lib/case/query.ts`（233 行） | 未算的衍生欄表格會拋出（`tableById`）；空白的格子；`ratio`、`violations`、`chart` 查詢；群組排名；`count`、`sum` 以精確的值相加 |
+| `src/lib/case/check.ts`（241 行） | `rules` 練習的檢查（`checkRules`）、參考答案與答案鍵；矩陣計數的值清單；`CASE_UNIT` 加「位、家、單、杯、箱」 |
+| `src/lib/case/validate.ts`（205 行） | 先算好情境（`resolveScenario`）再驗證練習；接上三個階段的檢查；圖的 id 不重複；格狀決策表的限制（14.4） |
+| `src/components/curriculum/case-chart.tsx`（新，93 行）、`case-chart.module.css`（新） | 伺服器元件：`CaseChartView`（SVG，`role="img"`，`figcaption` 是文字版）、`DecisionGridView`（格狀決策表與逐條規則的文字版）、`QualityRulesView`（規則庫的表格） |
+| `src/components/curriculum/case-tables.tsx` | 不顯示的衍生欄不畫；顯示的衍生欄標題加「（算出）」（`COMPUTED`） |
+| `src/components/curriculum/case-lesson.tsx` | 情境先算好再畫：表格、算式與合計的文字（`TableNotes`）、圖、規則庫、格狀或一般的決策表；練習列出它用到、頁面沒有顯示的衍生欄與算式；`rules` 的參考解答；`caseExerciseNotice`（有 `rules` 練習的課才多一句 `RULES_EXERCISE_NOTICE`） |
+| `src/components/curriculum/case-board.tsx`、`case-board.module.css` | `rules` 練習：有 `legend` 的原生核取方塊，每個以規則的 `label` 命名、以 `aria-describedby` 連到「維度：檢查」，下方寫已選幾條；標籤至少 44 px 高 |
+| `src/components/curriculum/database-lesson.tsx` | 練習說明改用 `caseExerciseNotice(cases)`（沒有 `rules` 練習時就是原本的 `CASE_EXERCISE_NOTICE`） |
+| `src/content/curriculum/schema.ts` | `LESSON_ACTIVITIES` 在 `requirements-board` 之後加 `kpi-dashboard`；`CAPABILITY_ACTIVITY['kpi-dashboard'] = 'case-analysis'`；`CASE_ACTIVITIES` 三個 |
+| `src/content/world/activities.ts` | `PLANNED['kpi-dashboard'] = ['T1', ['preset', 'parameters']]`；`IMPLEMENTED_TEXT['kpi-dashboard']` 是 §7 的文字（第一堂完成的課用它時才生效，之前是規劃中、0.1.0） |
+| `src/content/curriculum/lessons.ts` | `CASE_STAGES_BUILT` 加 CA7、CA8、CA9；`misLesson` 可指定活動；`MIS_SHAPES` 的 MIS06–MIS09（14.3） |
+| `docs/curriculum/data/island-capabilities.json`、`docs/planning/AUTONOMOUS_CURRICULUM_PROGRESS.md` | `information-systems` 的 note；進度檔以 `scripts/curriculum-queue.ts` 重新產生（只有這段 note 不同） |
+| 測試 | 新增 `tests/case-derive.test.ts`、`tests/case-quality.test.ts`、`tests/case-chart.test.tsx`、`tests/case-mis-dom.test.tsx`、測試課 `tests/support/case-mis-fixture.ts`；修改 `tests/mis-capability.test.ts`、`tests/sa-capability.test.ts`、`tests/ui-capability.test.ts`、`tests/model-capability.test.ts`（14.7）；`e2e/case-analysis.spec.ts` 加 `rules` 練習的鍵盤輸入、以算好的情境算參考答案、首頁與課綱不載入的字串多兩個 |
+
+### 14.2 新的形狀（最小的例子）
+
+**CA7 衍生欄**（`derive`，依序算出，後面的欄可以用前面的；`show` 的欄畫在表上，標題加「（算出）」，算式寫在表格下方）：
+
+```ts
+{ id: 'monthly', title: '中山店月報', head: ['月份', '營收（萬元）', '成本（萬元）'], numeric: ['營收（萬元）', '成本（萬元）'], rows: [...],
+  derive: [
+    { name: '毛利（萬元）', op: 'sub', a: { column: '營收（萬元）' }, b: { column: '成本（萬元）' }, decimals: 0, show: true },
+    { name: '毛利率（%）', op: 'div', a: { column: '毛利（萬元）' }, b: { column: '營收（萬元）' }, percent: true, decimals: 1 },
+    { name: '月增率（%）', op: 'change', a: '營收（萬元）', mode: 'growth', decimals: 1 },      // 第一列空白
+    { name: '累計營收（萬元）', op: 'cumulative', a: '營收（萬元）', decimals: 0, show: true },
+  ] }
+{ name: '店員（人）', op: 'div', a: { column: '營收（萬元）' }, b: { value: '25' }, decimals: 0, round: 'up' }   // 無條件進位
+{ name: '差距（萬元）', op: 'abs', a: { column: '差額（萬元）' }, decimals: 0 }
+{ name: '等級', op: 'bin', a: '達成率（%）', bins: [{ min: '100', label: '3' }, { min: '90', label: '2' }, { min: '0', label: '1' }] }
+{ name: '族群', op: 'rule', table: 'segments', inputs: { r: 'R分', f: 'F分' } }   // 以決策表查出動作的標籤
+```
+
+**CA7 合計**：`totals: [{ column: '機率', group: '方案', equals: '1' }]`（驗證；頁面寫「每個「方案」的「機率」合計為 1。」）。**`ratio`**：`{ query: 'ratio', of: { query: 'cell', … '付款完成' }, to: { query: 'cell', … '造訪' }, percent: true, decimals: 1 }` → 3.0%。**群組排名**：`{ query: 'rank', table: 'branches', by: { column: '營收（萬元）' }, order: 'desc', label: '地區', group: '地區', agg: 'range', position: 1 }`；`agg: 'count'` 不需要 `by`。**矩陣的值清單**：`{ rule: 'count', label: '每項工作恰好一個 A（A／R 也算）', per: 'row', value: ['A', 'AR'], min: 1, max: 1 }`。
+
+**CA9 規則庫**（`rules`，情境層級；表格要有 `key` 才能逐列列出）：
+
+```ts
+{ id: 'phone-required', label: '電話必填', dimension: '完整性', table: 'crm', column: '電話', check: 'required' }
+{ id: 'email-unique', label: 'Email 不重複', dimension: '唯一性', table: 'crm', column: 'Email', check: 'unique', normalize: true }
+{ id: 'age', label: '年齡在 0 到 120 之間', dimension: '正確性', table: 'crm', column: '年齡', check: 'range', min: '0', max: '120' }
+{ id: 'phone-digits', label: '電話是十位數字', dimension: '有效性', table: 'crm', column: '電話', check: 'format', format: 'digits', length: 10 }
+{ id: 'shop', label: '門市代碼存在', dimension: '一致性', table: 'crm', column: '門市代碼', check: 'in', ref: { table: 'shops', column: '代碼' } }
+{ id: 'erp-phone', label: '電話與 ERP 相同', dimension: '一致性', table: 'crm', column: '電話', check: 'same-as', ref: { table: 'erp', key: '編號', column: '電話' } }
+{ id: 'fresh', label: '一年內更新過', dimension: '時效性', table: 'crm', column: '最後更新', check: 'not-older', days: 365, asOf: '2026-11-30' }
+// 另有 one-of（values）、format 的 email 與 date
+```
+
+**`violations`**：`{ query: 'violations', table: 'crm', rules: ['email-unique'], metric: 'rows' }` → 不分順序的清單（C001、C004）；`metric: 'count'` 是違反的列數、`'passing'` 是通過所有規則的列數（預設單位「筆」，可寫 `unit`）。**`rules` 練習**：`{ kind: 'rules', table: 'crm', bank: ['phone-required', 'phone-digits', 'age', 'city', 'shop'], reference: ['phone-required', 'phone-digits'], max: 3 }`，答案是規則 id → `'yes'`。
+
+**CA8 圖**（`charts`，情境層級）與 **`chart` 查詢**、**格狀決策表**：
+
+```ts
+{ id: 'cut', title: '營收（截斷的數值軸）', table: 'monthly', kind: 'bar', x: '月份', series: ['營收（萬元）'], axisFrom: '100', highlight: ['1月', '6月'] }
+{ id: 'trend', title: '營收與成本的走勢', table: 'monthly', kind: 'line', x: '月份', series: ['營收（萬元）', '成本（萬元）', '毛利（萬元）'] }
+{ query: 'chart', chart: 'cut', metric: 'visual-ratio', a: '6月', b: '1月', decimals: 2 }   // （160 − 100）÷（120 − 100）＝ 3.00倍；actual-ratio 是 1.33倍
+{ id: 'segments', title: 'RFM 族群（本課的教學模型）', grid: true, conditions: [r, f], actions: [...], rules: [...] }   // 列是第一個條件、欄是第二個
+```
+
+### 14.3 `MIS_SHAPES` 的 MIS06–MIS09
+
+| 課 | 藍圖活動 | 課程活動 | 能力 | 階段 |
+|---|---|---|---|---|
+| MIS06 資料治理與資料品質 | data-explorer | `case-analysis` | case-analysis | CA1、CA7、CA9 |
+| MIS07 電子商務與數位平台 | kpi-dashboard | `kpi-dashboard` | case-analysis | CA1、CA7、CA8 |
+| MIS08 企業資源規劃 ERP | process-model | `case-analysis` | case-analysis | CA1、CA2 |
+| MIS09 顧客關係管理 CRM | kpi-dashboard | `kpi-dashboard` | case-analysis | CA1、CA2、CA7、CA8 |
+
+- `data-explorer` 不登錄（§4.3：機器學習島也用這個名字），MIS06 用 `case-analysis` 活動。MIS08 和 MIS04 一樣以步驟表發布，†（MD2 的 BPMN）沒有 `optional`，`withOptional` 會拋出，等 MD2。
+- MIS10 起沒有列，`misFromBlueprint('MIS10')` 照舊拋出「no information-systems lesson shape」；`tests/mis-capability.test.ts` 逐一斷言 MIS10–MIS20。
+
+### 14.4 與 §5 不同的地方
+
+- **衍生欄在伺服器算好**：`case-lesson.tsx` 以 `resolveScenario` 算出每個衍生欄，再把算好的情境交給練習；`derive.ts` 因此不在練習的 chunk。查詢遇到沒算好的表格會拋出（「has derived columns to compute first」），驗證器也是先算好再檢查練習。
+- **`decimals` 只在算術的衍生欄**（`add`、`sub`、`mul`、`div`、`abs`、`change`、`cumulative`）；`bin` 與 `rule` 產生標籤，沒有小數位數（§5.1 的示意把它放在所有種類上）。
+- **空白會傳遞**（§5.1 說只有 `change` 的第一列是空白）：運算元空白時結果也是空白（例：以月增率再算的欄、`bin`、`rule` 的輸入）。空白不參與加總、排名、計數的數值條件（數值比較不成立），`cell` 選到空白是錯誤（「selects a blank cell」）；圖的序列不能有空白。
+- **`ratio` 的分子與分母**可以是 `cell`、`sum`、`count`，另外加上 `violations` 的 `count`、`passing`（完整率、通過率）；`violations` 多一個可選的 `unit`。
+- **`totals` 也寫在頁面上**（§5.1 只做驗證）：表格下方的算式清單多一行合計，學習者看得到限制。
+- **品質規則只檢查作者寫的欄**，不檢查衍生欄；`same-as` 要求被檢查的表有 `key`，參照表的鍵不重複；`unique` 的正規化就是 `src/lib/answers/match.ts` 的 `normWord`（NFKC、去頭尾空白、連續空白當一個、不分大小寫）。
+- **`rules` 練習的驗證**：規則庫 2–12 條、不重複；參考規則各一次而且在規則庫裡；至少一條干擾規則；參考規則抓到部分但不是全部的列（所以什麼都不選一定失敗）；`max` 是參考規則數到規則庫數之間的整數。檢查依序：`rules.too-many`（「選了 4 條規則，最多 3 條。」），每一筆漏抓的列 `rules.missed`（「「C002」有問題，但選的規則沒有抓到。」），每一筆誤判的列 `rules.extra`（「「C004」沒有問題，卻被「年齡在 0 到 120 之間」抓到。」，說出抓到它的規則）。
+- **格狀決策表不出題**（§5.2 說留白的格子顯示「？」）：格子由完整的表算出，留白會被格子洩漏，所以決策表練習不能用格狀的表（「is drawn as a grid, which shows the blanks」），`rule`、`decision` 查詢也不能問格狀的表（「whose grid shows the answer」）；顯示的 `rule` 衍生欄所查的決策表被練習留白時也拒絕（那一欄逐列洩漏動作）。格狀的表恰好兩個條件。
+- **`chart` 查詢在 `query.ts` 算**（不匯入 `chart.ts`）：起點是 `axisFrom`（預設 0）；圖有多個序列時必須寫 `series`；分母在起點（`visual-ratio`）或是 0 時是錯誤。單位固定「倍」。
+- **數字標籤**只畫在單一序列的長條圖上；折線與多個序列不標數字（避免重疊），數字見同一頁的表格。序列以實心、斜線、圓點、格紋（長條）或實線、虛線、點線、長短線（折線）與圓點、方塊、三角形、菱形區分；標出的類別是斜線底色加 ★，`figcaption` 以文字寫出每個序列的樣式（就是圖例）。
+- **練習說明**：只有含 `rules` 練習的課，練習區的說明多一句「選規則的練習比較你選的規則抓到的資料列和有問題的資料列…」；其他課的說明一字不變（`tests/paired-lesson-dom.test.tsx` 未修改且通過）。
+- **練習列出它用到的隱藏欄**：題目下方「這題用到「…」沒有列出的欄，依下面的規則自己算：」，連同它們所依賴的隱藏欄（例：問「等級」時也列出「達成率」）。
+
+### 14.5 給 MIS06–MIS09 作者的限制
+
+共通：每個衍生欄在算出時依自己的小數位數四捨五入一次（一半往正無限大，例：−4.545… 取一位是 −4.5），之後的欄與查詢用進位後的值；`ratio` 只在最後進位一次。每張表最多 6 個衍生欄、50 列；練習**只能問沒有顯示的衍生欄**（顯示的答案已在頁面上）；`mul`、`div` 只有兩個運算元，多個因子相乘要分成幾欄（會算進 6 欄的上限）；百分比欄是乘過 100 的數字，再拿來相乘要先除以 100（`div` 的 `{ value: '100' }`）。教學公式（§5.6）與門檻要在課文寫成本課固定的規則；數字都是示意數字。
+
+- **MIS06**（CA1、CA7、CA9）：可以出——職責分類（`classify`）；每個維度違反的列（`violations` 的 `rows`，不分順序）與筆數；完整率（`ratio`：`count` 有值的列 ÷ `count` 全部，或 `violations` 的 `passing`）；選規則（`rules`）；CRM 與 ERP 不一致的鍵（`same-as`）；主資料管理與資料生命週期的排序（`order`）。限制：規則庫最多 12 條；格式只有本站簡化的 Email、`YYYY-MM-DD` 日期與數字（課文要說明不是完整標準）；**空白只由必填判斷**，其他規則跳過空白；`not-older` 不判斷不存在的日期；`same-as` 對不到的鍵不算違反（那是 `in` 的事）。
+- **MIS07**（CA1、CA7、CA8，活動 `kpi-dashboard`）：可以出——模式與網路效應的分類；漏斗的逐步轉換率（`change` 的 `ratio`）、流失最嚴重的階段（`rank` 由小到大，第一列空白不參與）、整體轉換率（`ratio`）；CTR、CPC、CPA、ROAS（`div` 的衍生欄，共 4 欄）與最佳通路（`rank`）；漏斗長條圖（範例）與截斷數值軸的 `chart` 查詢。限制：圖只有長條與折線，最多 24 個類別、4 個序列，序列是作者寫的欄或顯示的衍生欄，沒有圓餅圖、堆疊、雙軸；圖的數字就是表格的數字。MIS07 完成並發布時 `kpi-dashboard` 自動變成已實作（1.0.0），文字版說明已寫好。
+- **MIS08**（CA1、CA2）：不需要新階段；排序、分類、矩陣（數量規則現在可以算一組值，例：新增或更新都算）、`table` 的 `cell` 加 `where`、應收帳款的 `weights`、決策表、`rank` 的 `product`。BPMN 等 MD2。
+- **MIS09**（CA1、CA2、CA7、CA8，活動 `kpi-dashboard`）：可以出——R、F、M 以 `bin` 分級，再以 `rule` 查決策表得到族群；各族群人數（`count`）、某族群的顧客（`select`）；族群依人數或平均金額排名（`rank` 的 `group`、`agg`）；CLV 以衍生欄相乘（四個因子要三欄）；月流失率（`ratio`）；保留方案的決策表練習；流失率折線圖（範例）。限制：族群的決策表若畫成格狀就不能出成決策表練習，也不能問它的 `rule` 查詢；決策表練習留白的表，不能被顯示的 `rule` 衍生欄使用。
+
+### 14.6 頁面與載入
+
+- 圖、格狀決策表、規則庫與算式都在伺服器畫，沒有用戶端程式；`chart.ts`、`derive.ts`、`validate-stages.ts` 不在任何用戶端 chunk（以各自獨有的訊息字串搜尋 `.next/static/chunks` 確認）。圖在 `ScrollTable`（`role="region"`、可用鍵盤聚焦）裡，以 `viewBox` 縮放到原寬的四分之三（至少 320 px）後在框內捲動。
+- `rules` 練習與新的查詢（`ratio`、`violations`、`chart`、群組排名）在練習的 chunk：數值題在瀏覽器裡以 `caseQueryValue` 算出答案再比對，所以用到的查詢都要在那裡；`quality.ts` 也在（`rules` 練習要它）。
+- 圖的 CSS（`case-chart.module.css`，15 條規則、932 位元組）是伺服器元件的 CSS module，Turbopack 把它併進每頁都載入的共用樣式表（和 `curriculum.module.css` 一樣）；這是 CSS，不是 JavaScript。
+
+**初始 JavaScript**（`next build` 預先產生的 HTML 裡 `<script src>` 的檔案合計，`tools/measure-js.mjs`；與同一副本在任何修改之前的建置比較；原始／gzip／brotli，位元組）：
+
+| 頁面 | 修改前 | 修改後 | 差異 |
+|---|---|---|---|
+| `/` | 698,638／221,254／191,825（12 個檔案） | 同一批檔案、sha256 相同 | 0 |
+| `/curriculum` | 661,848／206,773／179,376（11 個） | 同一批檔案、sha256 相同 | 0 |
+| `/world`、`/regions/design`、`/islands`、`/learn`、`/learn/color-contrast`、`/trials` | — | 同一批檔案、sha256 相同 | 0 |
+| 每一堂課的頁面（F01、WEB01、FE02、RWD01、FE10、SA01、MIS01、MIS05：同一條路由，15 個檔案） | 2,753,742／920,660／752,771 | 2,753,742／920,659／752,780 | 0／−1／＋9 |
+| 練習的 chunk（延後載入，只在有練習的頁面水合後下載） | 26,968／9,615／8,380 | 35,260／12,559／10,985 | ＋8,292／＋2,944／＋2,605 |
+
+課程頁 15 個檔案中只有一個（11,892 位元組的 `next/dynamic` 載入檔）換了檔名、大小相同：它寫著練習 chunk 的檔名（`22t9dhlk9k2sv.js` → `31t6z3h0wl6sm.js`），練習的 CSS 檔也因 `.rule` 換了檔名，所以內容的雜湊不同、壓縮後差幾個位元組；其他 14 個檔案相同。練習的 chunk 的 gzip 增加 2,944 位元組，低於 §7 的目標（8 KB）。
+
+### 14.7 驗證紀錄
+
+2026-12-06，在任務指定的副本上（不是 Git 工作目錄；沒有 Git 操作、沒有新增或升級套件）。
+
+| 檢查 | 結果 |
+|---|---|
+| 新測試 | `tests/case-derive.test.ts` 19 項（每種衍生欄與進位、空白、冪等、錯誤；空白不參與排名與加總；`ratio`；群組的 sum、avg、min、max、count、range 與平手；`totals`；矩陣的值清單；測試課的驗證與參考答案）、`tests/case-quality.test.ts` 22 項（Email 與日期；每種規則的通過與違反；規則的文字；`violations` 的三種 metric 與錯誤；`rules` 練習的通過、missed、extra、too-many；規則 id；驗證訊息；常見錯誤依所寫的規則失敗）、`tests/case-chart.test.tsx` 12 項（刻度；長條、截斷軸、折線的座標與標籤；文字版；同一張 SVG 兩次相同；`chart` 查詢；圖與格狀決策表的驗證訊息）、`tests/case-mis-dom.test.tsx` 10 項（每個控制項原生而且有名稱；`rules` 練習以鍵盤操作、`role="status"` 的結果與重設；參考解答；圖的名稱、可捲動的區域與等效表格；合計的文字；格狀決策表；規則庫；練習列出的隱藏欄）；測試課 `tests/support/case-mis-fixture.ts`（MIS07 的大綱，用到每個新部分）通過 `validateContent` 與發布閘門，沒有登錄進課綱 |
+| 修改的測試 | `tests/mis-capability.test.ts` 11 → 14 項（MIS06–MIS09 可建構、MIS10–MIS20 不行；`kpi-dashboard` 是規劃中、綁 case-analysis；測試課通過發布閘門；其餘斷言改為 CA4–CA6、CA10、CA11 未建）；`tests/sa-capability.test.ts`、`tests/ui-capability.test.ts`、`tests/model-capability.test.ts` 的 `CASE_ACTIVITIES`、`CASE_STAGES_BUILT` 與訊息加上 `kpi-dashboard`（同樣嚴格） |
+| 完整 Vitest（JDK 在 PATH） | 修改前（同一副本）：188 個檔案，5,860 項通過、12 項失敗、9 項跳過。修改後：192 個檔案，5,947 項，5,917 項通過、21 項失敗、9 項跳過（多出的 66 項是新的 63 項與 `mis-capability` 的 3 項）。兩次的失敗都是同一類：(1) 三項既有的斷言失敗，修改前就有，與這次無關——`tests/model-capability.test.ts` 的「registers model-diagram with uml-designer only」（`LESSON_ACTIVITIES` 的最後一個已是 UI-1 的 `visual-hierarchy`）、`tests/ui-capability.test.ts` 的「keeps every other pair rejected」（訊息已有 `model-diagram`）與「changes no other lesson」（多了 SA06）；(2) 機器負載下超過每項 5 秒上限的逾時（修改前 9 項、修改後 18 項：共用的終端機課預先驗證 CICD13、KUB09–KUB12、KUB15，與 AIF06 的兩項 Python）。修改後逾時的 7 個檔案單獨重跑：685 項中只有上述三項既有的失敗，逾時的 18 項全部通過 |
+| `tsc --noEmit` | 通過 |
+| ESLint（整個副本） | 0 個錯誤；12 個警告都在這次沒有改動的檔案（既有，與 MIS-0 記錄的相同），改動與新增的檔案 0 個警告 |
+| `next build` | 第一次就通過 |
+| `e2e/case-analysis.spec.ts`（Chromium，桌面 1440 px 與 iPhone 13） | 32 項全部通過：14 堂個案課的每個練習起始未通過、只用鍵盤填入參考答案後通過、375 px 不水平捲動；首頁與課綱不載入練習的程式（多檢查「規則抓到每一筆有問題的資料」與規則庫的文字） |
+| `curriculum-queue.ts --check`、`course-progress.ts --check` | 修改前都是最新；改 note 後重新產生進度檔，兩個 `--check` 都通過（「下一批」仍是「沒有」，因為 status 維持 `missing`） |
+
+**沒有驗證的**：沒有 MIS06–MIS09 的頁面（還沒有課），所以新部分的版面只在 jsdom 與伺服器的 HTML 測過，沒有在瀏覽器量 375 px 的圖、也沒有真機；第一堂用到圖的課（MIS07）發布時要做。

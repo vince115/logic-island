@@ -9,6 +9,7 @@ import { lessonsOfIsland } from '@/content/world/catalog';
 import planning from '@/content/world/planning-data.json';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { caseLesson } from './support/case-fixture';
+import { misLesson, misMeta as fixtureMeta } from './support/case-mis-fixture';
 import { validateTerminalLessonsFirst } from './support/terminal-replays';
 
 /*
@@ -18,7 +19,9 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * wait for the decision on teaching MIS04's process models without drawings (§9.1, item 1), MIS06 on for CA7–CA11 too.
  * The case-analysis engine is tests/case-analysis.test.ts; SA's use of it is tests/sa-capability.test.ts. MIS-1
  * (2026-12-04) moved the island to ISLAND_IDS (after systems-analysis) with MIS01–MIS03, every MIS_SHAPES row. MIS-2
- * (2026-12-06) mapped and published MIS04 (step tables, the product owner's decision, §9.1a) and MIS05.
+ * (2026-12-06) mapped and published MIS04 (step tables, the product owner's decision, §9.1a) and MIS05. MIS-3a
+ * (2026-12-06, §14) built the engine stages CA7, CA8 and CA9, registered kpi-dashboard on case-analysis and mapped
+ * MIS06–MIS09 (no lesson written: an engine-only batch); MIS10 on wait for CA10 and CA11.
  */
 const blueprint = (id: string) => planning.plannedLessons.find(l => l.lessonId === id)!;
 /** An MIS lesson as a writer would declare it, from misFromBlueprint. */
@@ -41,16 +44,20 @@ describe('registration: the information-systems island on the case-analysis capa
     expect(ISLAND_PREFIX['information-systems']).toBe('MIS');
     expect(curriculum.islands.map(i => i.id)).toContain('information-systems');
   });
-  it('adds no capability, activity or engine stage: kpi-dashboard comes with CA8, model-diagram is SA\'s (MD1) and no MIS lesson uses it', () => {
+  it('adds no capability and only the kpi-dashboard activity (with CA8, MIS-3a): model-diagram is SA\'s (MD1) and no MIS lesson uses it', () => {
     expect(LESSON_CAPABILITIES).toContain('case-analysis');
     // MD1 registered model-diagram for SA06 (the use-case notation); MIS's BPMN needs MD2, which is not built.
     expect(LESSON_CAPABILITIES).toContain('model-diagram');
     expect(MODEL_STAGES_BUILT).toEqual(['MD1']);
     for (const [id, shape] of Object.entries(MIS_SHAPES)) expect([...shape.capabilities, ...shape.stages], id).not.toEqual(expect.arrayContaining([expect.stringMatching(/^(model-diagram|MD\d)$/)]));
-    expect(CASE_ACTIVITIES).toEqual(['case-analysis', 'requirements-board']);
-    // The blueprint names of the MIS lessons stay unregistered (§4.3); kpi-dashboard is registered with CA8 (MIS-2).
-    for (const a of ['kpi-dashboard', 'case-study-board', 'decision-simulation', 'process-model', 'cost-calculator', 'data-explorer']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
-    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3']);
+    // MIS-3a: kpi-dashboard is registered with CA8 (§4.3), bound to case-analysis.
+    expect(CASE_ACTIVITIES).toEqual(['case-analysis', 'requirements-board', 'kpi-dashboard']);
+    expect(LESSON_ACTIVITIES).toContain('kpi-dashboard');
+    // The other blueprint names of the MIS lessons stay unregistered (§4.3).
+    for (const a of ['case-study-board', 'decision-simulation', 'process-model', 'cost-calculator', 'data-explorer']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
+    // MIS-3a: CA7, CA8 and CA9 are built; CA4–CA6 (SA's names) and CA10, CA11 are not.
+    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA7', 'CA8', 'CA9']);
+    for (const stage of ['CA4', 'CA5', 'CA6', 'CA10', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
   });
   it('lets an MIS lesson be written and validated, and accepts it in the curriculum now that the island is in ISLAND_IDS', () => {
     const meta = misMeta('MIS01'), content: LessonContent = { ...caseLesson(), lessonId: 'MIS01' };
@@ -66,8 +73,8 @@ describe('registration: the information-systems island on the case-analysis capa
 });
 
 describe('misFromBlueprint (MIS_SHAPES)', () => {
-  it('maps MIS01–MIS05 only (MIS-2 added MIS04 and MIS05), each matching the blueprint activity', () => {
-    expect(Object.keys(MIS_SHAPES)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
+  it('maps MIS01–MIS09 only (MIS-2 added MIS04 and MIS05, MIS-3a MIS06–MIS09), each matching the blueprint activity', () => {
+    expect(Object.keys(MIS_SHAPES)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09']);
     for (const [id, s] of Object.entries(MIS_SHAPES)) expect(s.blueprint, id).toBe(blueprint(id).activity);
   });
   it('maps every row as planned (asserted one by one)', () => {
@@ -78,6 +85,12 @@ describe('misFromBlueprint (MIS_SHAPES)', () => {
     // MIS-2: MIS04 is taught with step tables (the product owner's decision, MIS0 §9.1a); no model-diagram yet.
     expect(row('MIS04')).toEqual(['process-model', 'case-analysis', ['case-analysis'], [], 'none', 'CA1 CA2']);
     expect(row('MIS05')).toEqual(['cost-calculator', 'case-analysis', ['case-analysis'], [], 'none', 'CA1 CA2']);
+    // MIS-3a (§3.1): data quality on CA7 and CA9; the dashboards on kpi-dashboard with CA7 and CA8; MIS08's ERP processes
+    // as step tables like MIS04 (BPMN waits for MD2, no optional capability yet); MIS09's RFM segments add CA2.
+    expect(row('MIS06')).toEqual(['data-explorer', 'case-analysis', ['case-analysis'], [], 'none', 'CA1 CA7 CA9']);
+    expect(row('MIS07')).toEqual(['kpi-dashboard', 'kpi-dashboard', ['case-analysis'], [], 'none', 'CA1 CA7 CA8']);
+    expect(row('MIS08')).toEqual(['process-model', 'case-analysis', ['case-analysis'], [], 'none', 'CA1 CA2']);
+    expect(row('MIS09')).toEqual(['kpi-dashboard', 'kpi-dashboard', ['case-analysis'], [], 'none', 'CA1 CA2 CA7 CA8']);
   });
   it('builds MIS01–MIS03 from the blueprint: titles, objectives and prerequisites come from planning-data', () => {
     expect(['MIS01', 'MIS02', 'MIS03'].map(id => [id, misFromBlueprint(id, 's', 45).title, misFromBlueprint(id, 's', 45).prerequisites])).toEqual([
@@ -86,33 +99,63 @@ describe('misFromBlueprint (MIS_SHAPES)', () => {
       const b = blueprint(id), o = misFromBlueprint(id, 's', 45);
       expect(o.objectives.length, id).toBeGreaterThanOrEqual(3);
       expect(o, id).toMatchObject({ slug: b.slug, title: b.title, summary: 's', minutes: 45, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty,
-        prerequisites: b.prerequisites, recommended: b.recommended, apcs: ['none'], activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none',
+        prerequisites: b.prerequisites, recommended: b.recommended, apcs: ['none'], activity: MIS_SHAPES[id].activity, capabilities: ['case-analysis'], visualization: 'none',
         status: 'complete', version: '1.0.0', blueprintId: id });
     }
     expect(() => misFromBlueprint('MIS01', 's', 45, true)).toThrow('MIS01 has no optional capability');
   });
-  it('throws for a lesson that has no row yet: MIS06 on waits for CA7–CA11 (MIS04 and MIS05 have rows since MIS-2)', () => {
+  it('throws for a lesson that has no row yet: MIS10 on wait for CA10 and CA11 (MIS04 and MIS05 have rows since MIS-2, MIS06–MIS09 since MIS-3a)', () => {
     expect(misFromBlueprint('MIS04', 's', 45)).toMatchObject({ activity: 'case-analysis', capabilities: ['case-analysis'] });
     expect(misFromBlueprint('MIS05', 's', 45)).toMatchObject({ activity: 'case-analysis', capabilities: ['case-analysis'] });
-    expect(() => misFromBlueprint('MIS06', 's', 45)).toThrow('MIS06: no information-systems lesson shape for the blueprint activity data-explorer');
+    expect(() => misFromBlueprint('MIS10', 's', 45)).toThrow('MIS10: no information-systems lesson shape for the blueprint activity decision-simulation');
     expect(() => misFromBlueprint('MIS20', 's', 45)).toThrow('MIS20: no information-systems lesson shape for the blueprint activity challenge-stages');
+    for (let n = 10; n <= 20; n++) expect(() => misFromBlueprint(`MIS${n}`, 's', 45), `MIS${n}`).toThrow(`MIS${n}: no information-systems lesson shape for the blueprint activity`);
+  });
+  it('builds MIS06–MIS09 now that CA7, CA8 and CA9 are built (MIS-3a): titles and prerequisites from planning-data, kpi-dashboard for the dashboards', () => {
+    expect(['MIS06', 'MIS07', 'MIS08', 'MIS09'].map(id => { const o = misFromBlueprint(id, 's', 50); return [id, o.title, o.activity, o.capabilities, o.prerequisites]; })).toEqual([
+      ['MIS06', '資料治理與資料品質', 'case-analysis', ['case-analysis'], ['MIS02', 'DB01']],
+      ['MIS07', '電子商務與數位平台', 'kpi-dashboard', ['case-analysis'], ['MIS03']],
+      ['MIS08', '企業資源規劃 ERP', 'case-analysis', ['case-analysis'], ['MIS04']],
+      ['MIS09', '顧客關係管理 CRM', 'kpi-dashboard', ['case-analysis'], ['MIS08']],
+    ]);
+    for (const id of ['MIS06', 'MIS07', 'MIS08', 'MIS09']) expect(() => misFromBlueprint(id, 's', 50, true), id).toThrow(`${id} has no optional capability`);
+  });
+  it('registers kpi-dashboard on case-analysis, planned until a complete lesson names it', () => {
+    expect(getActivity('kpi-dashboard')).toMatchObject({ availability: 'planned', version: '0.1.0', subjects: ['information-systems'], tier: 'T1' });
+    expect(getActivity('kpi-dashboard')!.accessibility.textAlternative).toBe('必要：實作時提供與畫面等效的文字說明');
+    // A kpi-dashboard lesson needs case-analysis (one lesson at a time, its own content only, as sa-capability checks it).
+    expect(fixtureMeta().activity).toBe('kpi-dashboard');
+    const db01 = validateCurriculum({ ...curriculum, lessons: curriculum.lessons.filter(l => l.lessonId === 'DB01').map(l => ({ ...l, activity: 'kpi-dashboard' as const })),
+      contents: { DB01: curriculum.contents.DB01 } }).filter(p => p.startsWith('DB01'));
+    expect(db01).toContain('DB01: activity kpi-dashboard needs the case-analysis capability');
+  });
+  it('passes the CA7–CA9 fixture lesson (an MIS07-shaped kpi-dashboard lesson, never published) through validateContent and the publish gate', () => {
+    const meta = fixtureMeta(), content = misLesson();
+    expect(validateContent(meta, content, curriculum.visualizations)).toEqual([]);
+    expect(publishProblems(meta, content)).toEqual([]);
+    expect(new Set(content.cases!.exercises.map(e => e.kind))).toEqual(new Set(['field', 'number', 'table', 'matrix', 'rules']));
+    expect(curriculum.contents.MIS07).toBeUndefined();
   });
   it('throws for a stage that is not built, a two-digit one included, and for an activity that is not registered', () => {
     // Rows the design plans (§3.1), added for this test only.
-    const rows = MIS_SHAPES as Record<string, (typeof MIS_SHAPES)[string]>, mis02 = rows.MIS02;
+    const rows = MIS_SHAPES as Record<string, (typeof MIS_SHAPES)[string]>, saved = { ...rows };
     try {
-      rows.MIS06 = { blueprint: 'data-explorer', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA7', 'CA9'] };
-      expect(() => misFromBlueprint('MIS06', 's', 45)).toThrow('MIS06: the case-analysis stage CA7 is not built yet (the lesson needs CA1, CA7, CA9)');
+      // MIS-3a built CA7–CA9, so a row needing CA4 (SA's, not built) stands in for MIS-0's CA7 case.
+      rows.MIS06 = { blueprint: 'data-explorer', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA4', 'CA9'] };
+      expect(() => misFromBlueprint('MIS06', 's', 45)).toThrow('MIS06: the case-analysis stage CA4 is not built yet (the lesson needs CA1, CA4, CA9)');
       rows.MIS10 = { blueprint: 'decision-simulation', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA10'] };
       expect(() => misFromBlueprint('MIS10', 's', 45)).toThrow('MIS10: the case-analysis stage CA10 is not built yet (the lesson needs CA1, CA10)');
+      rows.MIS17 = { blueprint: 'cost-calculator', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA3', 'CA11'] };
+      expect(() => misFromBlueprint('MIS17', 's', 45)).toThrow('MIS17: the case-analysis stage CA11 is not built yet (the lesson needs CA1, CA3, CA11)');
       rows.MIS08 = { blueprint: 'process-model', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'MD2'] };
       expect(() => misFromBlueprint('MIS08', 's', 45)).toThrow('MIS08: the model-diagram stage MD2 is not built yet (the lesson needs CA1, MD2)');
-      rows.MIS07 = { blueprint: 'kpi-dashboard', activity: 'kpi-dashboard', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1'] };
-      expect(() => misFromBlueprint('MIS07', 's', 45)).toThrow('MIS07: the kpi-dashboard activity is not registered yet');
+      // kpi-dashboard is registered since MIS-3a; the blueprint's data-explorer is not (§4.3).
+      rows.MIS06 = { blueprint: 'data-explorer', activity: 'data-explorer', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1'] };
+      expect(() => misFromBlueprint('MIS06', 's', 45)).toThrow('MIS06: the data-explorer activity is not registered yet');
       rows.MIS02 = { ...rows.MIS02, stages: ['CA1', 'XY1'] };
       expect(() => misFromBlueprint('MIS02', 's', 45)).toThrow('MIS02: unknown engine stage XY1');
-    } finally { delete rows.MIS06; delete rows.MIS10; delete rows.MIS08; delete rows.MIS07; rows.MIS02 = mis02; }
-    expect(Object.keys(MIS_SHAPES)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
+    } finally { for (const id of Object.keys(rows)) delete rows[id]; Object.assign(rows, saved); }
+    expect(Object.keys(MIS_SHAPES)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09']);
   });
   it('refuses lessons of other islands; other builders refuse MIS lessons', () => {
     expect(() => misFromBlueprint('SA01', 's', 45)).toThrow('SA01 is not a management information systems lesson of the blueprint');
@@ -130,7 +173,9 @@ describe('the information-systems island: prepared in MIS-0, published from MIS-
     const written = lessons.filter(l => l.islandId === 'information-systems');
     // MIS-1: MIS01–MIS03, every MIS_SHAPES row. MIS-2: + MIS04–MIS05, every MIS_SHAPES row still.
     expect(written.map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
-    expect(written.map(l => l.lessonId)).toEqual(Object.keys(MIS_SHAPES));
+    // MIS-3a mapped MIS06–MIS09 without writing them (an engine-only batch): the written lessons are the first rows.
+    expect(written.map(l => l.lessonId)).toEqual(Object.keys(MIS_SHAPES).slice(0, written.length));
+    expect(Object.keys(MIS_SHAPES).slice(written.length)).toEqual(['MIS06', 'MIS07', 'MIS08', 'MIS09']);
     // MIS-1: two units, MIS01–MIS02 and MIS03. MIS-2: + 流程與 IT 基礎建設 (MIS04–MIS05).
     expect(UNITS['information-systems']).toMatchObject([{ title: '資訊系統與組織', lessonIds: ['MIS01', 'MIS02'] }, { title: '策略與競爭優勢', lessonIds: ['MIS03'] },
       { title: '流程與 IT 基礎建設', lessonIds: ['MIS04', 'MIS05'] }]);

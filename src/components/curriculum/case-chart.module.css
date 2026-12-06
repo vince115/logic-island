@@ -1,0 +1,72 @@
+/* MIS-2 CA8: the case-analysis charts (case-chart.tsx), drawn on the server. Colours are the theme's tokens only, so
+   light and dark both read; series and highlights also differ by pattern, line style and marker. The SVG scales with
+   its viewBox down to three quarters of its size and then scrolls inside its own region, never the page. */
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.axis {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+}
+.tick {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.label,
+.value {
+  fill: var(--text);
+  font-size: 12px;
+}
+.note {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.bar {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+.patternBack {
+  fill: var(--panel);
+}
+.patternInk {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.patternDot {
+  fill: var(--accent);
+}
+.band {
+  stroke: var(--muted);
+  stroke-dasharray: 4 3;
+  stroke-width: 1;
+}
+.bandInk {
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+.line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.marker {
+  fill: var(--panel);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.marker text {
+  stroke: none;
+  fill: var(--text);
+}

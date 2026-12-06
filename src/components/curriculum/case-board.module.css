@@ -104,6 +104,24 @@
 .totals {
   margin-top: 12px;
 }
+/* MIS-2 (CA9): a rule of the rules exercise: its checkbox and label, with its check in words below. */
+.rule {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rule label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.rule input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
 /* SA-2a: a select inside db-activities' .row (the classify items, the decision-table blanks) took the row's 13 px from
    `.row select { font: inherit }`, which outranks .select, and a text field took the site's 12 px from
    `input:not([type=range])`, which outranks .input. Under 16 px iOS zooms the page when the control gets focus, so on
