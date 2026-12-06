@@ -125,8 +125,13 @@ describe('regional world panel data and flag (M3.1)', () => {
       expect(island.outlineHref, island.id).toBe(`/regions/ai#island-${island.id}`);
     }
     const cs = regionIslands('cs');
-    // PL (batch 1), CN (CN-1) and SA (SA-1) opened their first lessons: their page data is a written island's (their maps stay planned).
-    expect(cs.filter(i => i.planned).map(i => i.id)).toEqual(['information-systems']);
+    // PL (batch 1), CN (CN-1), SA (SA-1) and MIS (MIS-1) opened their first lessons: their page data is a written island's
+    // (their maps stay planned). MIS was the region's last planned island: the cs region has none left.
+    expect(cs.filter(i => i.planned).map(i => i.id)).toEqual([]);
+    // Like SA's, MIS's page data is its units (MIS01–MIS03), with no planned count and no outline link.
+    const mis = cs.find(i => i.id === 'information-systems')!;
+    expect([mis.planned, mis.outlineHref]).toEqual([undefined, undefined]);
+    expect(mis.units?.map(u => [u.title, u.lessons.map(l => l.id)])).toEqual([['資訊系統與組織', ['MIS01', 'MIS02']], ['策略與競爭優勢', ['MIS03']]]);
     // The written islands get what the home page gives them: the database island's units and written-lesson count.
     const db = cs.find(i => i.id === 'databases')!;
     expect(db.published).toEqual({ open: 20, total: 20 });
@@ -189,11 +194,12 @@ describe('multi-region world data model (P8.2)', async () => {
     expect(JSON.stringify(WORLD_MAP)).not.toMatch(/lesson|堂|島/);
   });
 
-  it('CS: eight subject islands, seven with lessons and one planned, each with its registry record; the lab island is the shared hub', () => {
+  it('CS: eight subject islands, all with lessons since MIS-1 (seven and one planned before), each with its registry record; the lab island is the shared hub', () => {
     const cs = regionIslands('cs');
     expect(cs.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems']);
-    // SA-1: + systems-analysis (SA01–SA05).
-    expect(cs.filter(i => !i.planned).map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis']);
+    // SA-1: + systems-analysis (SA01–SA05). MIS-1: + information-systems (MIS01–MIS03); no planned island is left.
+    expect(cs.filter(i => !i.planned).map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems']);
+    expect(cs.filter(i => i.planned)).toEqual([]);
     for (const island of cs) expect(getIsland(island.id)!.regionId, island.id).toBe('cs');
     expect(labIslandConfig.kind).toBe('tool');
     expect(labIslandConfig.regionId).toBeUndefined();

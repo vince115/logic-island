@@ -169,8 +169,9 @@ describe('activity registry (F.0)', () => {
     expect(getActivity('embedding-space')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['large-language-models', 'generative-ai'] });
     expect(used.has('sql-playground')).toBe(true);
     // SA-1: implemented once SA01 and SA04 are complete, with the text equivalent written for them (no longer the requirement).
+    // MIS-1: MIS01–MIS03 are case-analysis lessons too, so the activity is the information-systems island's as well.
     expect([used.has('case-analysis'), used.has('requirements-board')]).toEqual([true, true]);
-    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis'] });
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'information-systems'] });
     expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'ux-research'] });
     for (const id of ['case-analysis', 'requirements-board']) expect(getActivity(id)!.accessibility.textAlternative, id).toMatch(/role="status"/);
     expect(of('activity').every(a => a.subjects.length > 0)).toBe(true);

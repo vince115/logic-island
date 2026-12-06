@@ -544,11 +544,15 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA04: caseLesson('requirements-board', 'requirements-board', ['CA1']),
   SA05: caseLesson('requirements-board', 'requirements-board', ['CA1']),
 };
-/** The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a. */
+/** The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a; shared by the SA and MIS islands (CA4–CA6 are SA's names, CA7–CA11 MIS's). */
 export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3'];
-/** The engine stages of each capability a systems-analysis lesson may need, and which of them are built (model-diagram: none yet). */
+/**
+ * The engine stages of each capability a systems-analysis lesson may need, and which of them are built (model-diagram:
+ * none yet). MIS-0: case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which
+ * the pattern accepts; SA's own rows are unchanged.
+ */
 const SA_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability | 'model-diagram'; built: readonly string[] }[] = [
-  { pattern: /^CA\d$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },
+  { pattern: /^CA\d+$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },
   { pattern: /^MD\d$/, capability: 'model-diagram', built: [] },
 ];
 export function saFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
@@ -559,6 +563,42 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
   if (!(LESSON_ACTIVITIES as readonly string[]).includes(s.activity)) throw new Error(`${lessonId}: the ${s.activity} activity is not registered yet`);
   for (const stage of s.stages) {
     const family = SA_STAGE_FAMILIES.find(f => f.pattern.test(stage));
+    if (!family) throw new Error(`${lessonId}: unknown engine stage ${stage}`);
+    if (!family.built.includes(stage)) throw new Error(`${lessonId}: the ${family.capability} stage ${stage} is not built yet (the lesson needs ${s.stages.join(', ')})`);
+  }
+  if (withOptional && !s.optional) throw new Error(`${lessonId} has no optional capability`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
+    status: 'complete', version: '1.0.0', activity: s.activity as LessonActivity,
+    capabilities: withOptional ? [...s.capabilities, ...s.optional!] : [...s.capabilities], blueprintId: lessonId };
+}
+/**
+ * MIS-0 (2026-12-04): a lesson of the information-systems island (管理資訊系統島) written from its blueprint outline
+ * (slug, title, objectives, concepts, difficulty, prerequisites), docs/curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md §3.
+ * The island reuses SA's case-analysis capability (no new capability or activity), and the shape is chosen per lesson as
+ * SA_SHAPES does, because one blueprint activity needs different tools in different lessons (decision-simulation is a
+ * decision table in MIS03, a supply-chain run in MIS10 and expected values in MIS13). MIS01–MIS03 are mapped: built
+ * stages only (CA1–CA3) and no product owner's decision. MIS04 and MIS05 wait for the decision on teaching MIS04's
+ * process models without drawings (§9.1, item 1), MIS06 on for CA7–CA11 as well (kpi-dashboard is registered with CA8):
+ * each is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram (none built), stops the builder.
+ */
+type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
+const misLesson = (blueprint: string, stages: string[]): MisShape => ({ blueprint, activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages });
+export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
+  MIS01: misLesson('case-study-board', ['CA1']),
+  MIS02: misLesson('case-study-board', ['CA1']),
+  MIS03: misLesson('decision-simulation', ['CA1', 'CA2']),
+};
+/** The stage families of an information-systems lesson: the same as SA's (case-analysis CA1–CA11, model-diagram MD2 for the † of MIS04 and MIS08). */
+const MIS_STAGE_FAMILIES = SA_STAGE_FAMILIES;
+export function misFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
+  if (!b || b.islandId !== 'information-systems') throw new Error(`${lessonId} is not a management information systems lesson of the blueprint`);
+  const s = MIS_SHAPES[lessonId];
+  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no information-systems lesson shape for the blueprint activity ${b.activity}`);
+  if (!(LESSON_ACTIVITIES as readonly string[]).includes(s.activity)) throw new Error(`${lessonId}: the ${s.activity} activity is not registered yet`);
+  for (const stage of s.stages) {
+    const family = MIS_STAGE_FAMILIES.find(f => f.pattern.test(stage));
     if (!family) throw new Error(`${lessonId}: unknown engine stage ${stage}`);
     if (!family.built.includes(stage)) throw new Error(`${lessonId}: the ${family.capability} stage ${stage} is not built yet (the lesson needs ${s.stages.join(', ')})`);
   }
@@ -725,6 +765,14 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA03', '以校園圖書館系統為例，從技術、經濟、營運與時程評估可行性，依固定規則算出回收期、ROI 與 NPV 並說明各指標的限制，寫出含問題陳述、可量測目標與範圍的一頁提案，並辨識範圍蔓延的早期徵兆。', 55),
   saFromBlueprint('SA04', '以校園圖書館系統為例，學會用利害關係人分析決定要問誰、依情況選擇訪談、問卷、觀察、工作坊與原型，寫出不帶誘導的問題，並把訪談逐字稿整理成需求候選清單，標出衝突與待確認的問題。', 55),
   saFromBlueprint('SA05', '以校園圖書館系統為例，把需求候選寫成可驗證的功能與非功能需求、符合 INVEST 的使用者故事與 Given–When–Then 驗收條件，再用 MoSCoW 在容量之內排出第一版，並以追溯矩陣連結需求、設計與測試。', 60),
+];
+
+/** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md); MIS04 on wait for the product owner's decision on process models without drawings (§9.1, item 1), MIS06 on for CA7–CA11 too. */
+const informationSystems: Outline[] = [
+  // MIS-1 (2026-12-04): information systems and the organization (CA1), the types of systems (CA1), strategy and competitive advantage (CA1, CA2 decision tables).
+  misFromBlueprint('MIS01', '以連鎖飲料店「海風茶飲」為例，區分資料、資訊與知識，說出資訊系統的五個組成與它支援的作業、管理、策略層級，從社會技術觀點看組織結構與文化如何影響導入，並以示意數字描述資訊系統帶來的價值。', 45),
+  misFromBlueprint('MIS02', '以一家區域醫院的十個系統，比較交易處理、管理報告、決策支援與高階主管資訊系統，認識協作與知識管理系統，區分功能別系統與 ERP、CRM、SCM 等企業系統，並說出每個系統的使用者、主要輸出與支援的決策類型。', 50),
+  misFromBlueprint('MIS03', '以虛構的網路書店「島嶼書店」為例，用五力模型判讀產業的壓力、把日常工作對應到價值鏈，補完一般性競爭策略的決策表並把資訊系統方案歸到策略，評估優勢能否持續與網路效應的限度，再依策略對齊選出兩個方案。', 55),
 ];
 
 /**
@@ -940,7 +988,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

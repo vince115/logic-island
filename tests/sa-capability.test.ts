@@ -16,7 +16,8 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * the case-analysis capability, the two activities bound to it, the two-way binding of capability and content, and the
  * per-lesson mapping SA_SHAPES (SA01–SA05; SA06–SA20 wait for model-diagram and the product owner's decisions). The
  * engine stages CA1–CA3 are tests/case-analysis.test.ts; the exercise UI is tests/case-board-dom.test.tsx. SA-1 (2026-12-04)
- * moved the island to ISLAND_IDS with SA01–SA05.
+ * moved the island to ISLAND_IDS with SA01–SA05. MIS-1 (2026-12-04) published the information-systems island on the same
+ * capability (tests/mis-capability.test.ts), so case-analysis is SA's and MIS's.
  */
 const meta = caseMeta();
 
@@ -101,11 +102,12 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
 
 describe('the systems-analysis island: prepared in SA-0a, published from SA-1', () => {
   it('is a curriculum island after networks with SA01–SA05 written in id order and in its units; the rest stay planned outlines without a page', () => {
-    // SA-1 moved it to ISLAND_IDS: nothing is prepared now.
+    // SA-1 moved it to ISLAND_IDS; MIS-0 prepared information-systems and MIS-1 published it (tests/mis-capability.test.ts): nothing is prepared.
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('systems-analysis');
-    // The world's order in the cs region: PL, DB, CN, SA, MIS (still planned).
+    // The world's order in the cs region: PL, DB, CN, SA, MIS (open since MIS-1, right after SA).
     expect(ISLAND_IDS.indexOf('systems-analysis')).toBe(ISLAND_IDS.indexOf('networks') + 1);
+    expect(ISLAND_IDS.indexOf('information-systems')).toBe(ISLAND_IDS.indexOf('systems-analysis') + 1);
     expect(ISLAND_PREFIX['systems-analysis']).toBe('SA');
     expect(curriculum.islands.map(i => i.id)).toContain('systems-analysis');
     const written = lessons.filter(l => l.islandId === 'systems-analysis');
@@ -135,25 +137,29 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
       expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();
     }
     // The island is open (available) while its 3D landscape stays planned; the case-analysis activities are implemented.
+    // MIS-1: the case-analysis activity is SA's and MIS's (MIS01–MIS03); requirements-board stays SA's among the written islands.
     expect(getIsland('systems-analysis')).toMatchObject({ status: 'available', mapState: 'planned' });
-    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis'] });
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems'] });
     expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented' });
     expect(getActivity('requirements-board')!.subjects).toContain('systems-analysis');
   });
   it('accepts written SA lessons now, and still rejects a lesson of an island that is not a curriculum island', () => {
     const prepared = 'is prepared for authoring, not a curriculum island yet';
     expect(validateCurriculum({ ...curriculum, lessons: [meta], contents: { SA03: caseLesson() } }).filter(p => p.includes(prepared))).toEqual([]);
-    const elsewhere = { ...meta, islandId: 'information-systems' } as unknown as LessonMeta;
+    // MIS-1 opened information-systems, the example before; ui-design is still an outline.
+    const elsewhere = { ...meta, islandId: 'ui-design' } as unknown as LessonMeta;
     expect(validateCurriculum({ ...curriculum, lessons: [elsewhere], contents: { SA03: caseLesson() } }))
-      .toContain(`SA03: information-systems ${prepared}: move it to ISLAND_IDS with its first written lesson`);
+      .toContain(`SA03: ui-design ${prepared}: move it to ISLAND_IDS with its first written lesson`);
   });
-  it('keeps case-analysis to the SA lessons: every other lesson is as it was, and the curriculum is valid', () => {
+  it('keeps case-analysis to the SA and MIS lessons: every other lesson is as it was, and the curriculum is valid', () => {
+    // MIS-1: the information-systems lessons are written on the same capability; no other island declares it.
     for (const l of curriculum.lessons) {
-      const sa = l.islandId === 'systems-analysis';
-      expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(sa);
-      expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(sa);
-      expect(curriculum.contents[l.lessonId]?.cases !== undefined, l.lessonId).toBe(sa);
+      const cases = l.islandId === 'systems-analysis' || l.islandId === 'information-systems';
+      expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases);
+      expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases);
+      expect(curriculum.contents[l.lessonId]?.cases !== undefined, l.lessonId).toBe(cases);
     }
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems']);
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

@@ -65,10 +65,11 @@ describe('island configuration (F.0)', () => {
   });
 
   it('catches a way into a planned island, a bridge to one, a missing page and a locked subject island', () => {
-    // information-systems is still an outline (CN, the example before, opened in CN-1; systems-analysis, the next one, in SA-1).
-    const entry = clone(); island(entry, 'information-systems').entryPoints = [{ id: 'syllabus', label: '課綱', target: '/curriculum#island-information-systems' }];
-    expect(validateIslandLinks(entry, worldPages()).join('\n')).toMatch(/information-systems: a planned island has no entry point/);
-    expect(validateIslandLinks(entry, worldPages()).join('\n')).toMatch(/leads to \/curriculum#island-information-systems, which does not exist/);
+    // ui-design is still an outline (CN, the example before, opened in CN-1; systems-analysis, the next one, in SA-1;
+    // information-systems, the next one, in MIS-1, which left the cs region without a planned island).
+    const entry = clone(); island(entry, 'ui-design').entryPoints = [{ id: 'syllabus', label: '課綱', target: '/curriculum#island-ui-design' }];
+    expect(validateIslandLinks(entry, worldPages()).join('\n')).toMatch(/ui-design: a planned island has no entry point/);
+    expect(validateIslandLinks(entry, worldPages()).join('\n')).toMatch(/leads to \/curriculum#island-ui-design, which does not exist/);
     const bridge = clone(); island(bridge, 'algorithms').links.push({ to: 'programming-languages', kind: 'bridge' });
     expect(validateIslandLinks(bridge, worldPages()).join('\n')).toMatch(/bridge to programming-languages: planned islands are not on the map/);
     // A planned lesson has no page (whichever lesson is still an outline, not one fixed future lesson).

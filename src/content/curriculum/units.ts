@@ -173,6 +173,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '可行性與提案', summary: '技術、經濟、營運與時程可行性，以固定規則算出回收期、ROI 與 NPV 及各指標的限制，一頁提案的問題陳述、可量測目標與範圍，範圍蔓延的早期徵兆', lessonIds: range('SA', 3, 3) },
     { title: '需求', summary: '利害關係人分析、訪談、問卷、觀察、工作坊與原型的選擇、不帶誘導的問題，從訪談逐字稿整理需求候選、衝突與待確認的問題；功能與非功能需求、可驗證的敘述、INVEST 的使用者故事、Given–When–Then 驗收條件、MoSCoW 與容量、需求追溯矩陣', lessonIds: range('SA', 4, 5) },
   ],
+  // MIS-0 (2026-12-04): the information-systems island is prepared for authoring; its units come with its first lessons (MIS-1).
+  // MIS-1 (2026-12-04): the island's first units, MIS01–MIS03 on case-analysis; MIS04 on wait for the owner decision and CA7–CA11.
+  'information-systems': [
+    { title: '資訊系統與組織', summary: '資料、資訊與知識，資訊系統的五個組成，作業、管理與策略三個組織層級，社會技術觀點下組織結構與文化對導入的影響，以示意數字描述資訊系統的價值；交易處理、管理報告、決策支援與高階主管資訊系統，協作與知識管理系統，功能別系統與 ERP、CRM、SCM 等企業系統', lessonIds: range('MIS', 1, 2) },
+    { title: '策略與競爭優勢', summary: '五力模型與產業的壓力，價值鏈的主要與支援活動，成本領導、差異化與聚焦的一般性競爭策略，以決策表把資訊系統方案歸到策略，優勢的持續性與網路效應的限度，策略對齊', lessonIds: range('MIS', 3, 3) },
+  ],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },
     { title: '型別與多型', summary: '靜態與動態、強與弱型別、型別推論；多載、覆寫與泛型', lessonIds: range('PL', 4, 5) },
