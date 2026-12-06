@@ -4,6 +4,7 @@ import { mobileFromBlueprint, responsiveFromBlueprint, webFromBlueprint } from '
 import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
+import { isDesignStep, type WebStep } from '@/lib/webcode/lesson';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
 import { validateTerminalLessonsFirst } from './support/terminal-replays';
@@ -224,6 +225,35 @@ describe('Next app pages and streamed answers (FE-4: W14)', () => {
   });
 });
 
+
+describe('design checks (UI-0: W15, W16)', () => {
+  const withDesign = (): LessonContent => {
+    const c = content();
+    c.webCode!.exercises.push({ id: 'contrast-fix', title: '提示文字的對比', statement: '把提示文字調到 AA。', hints: ['顏色再深一點。'], explanation: '一般文字需要 4.5:1。',
+      fixed: { html: '<p class="hint">請輸入電子郵件</p>' }, starter: { css: '.hint { color: #9e9e9e; }' }, solution: { css: '.hint { color: #595959; }' },
+      steps: [{ check: 'contrast', category: 'A', selector: '.hint', label: '提示文字達到 AA' }, { check: 'scale', category: 'B', selector: '.hint', properties: ['margin-bottom'], values: [8, 16], label: '間距在尺度上' }],
+      mistakes: [{ files: { css: '.hint { color: #777777; }' }, why: '4.48:1 還不到 4.5:1。' }] });
+    return c;
+  };
+  it('a web lesson with design checks validates and passes the publish gate', () => {
+    expect(validateContent(meta, withDesign(), curriculum.visualizations)).toEqual([]);
+    expect(publishProblems(meta, withDesign())).toEqual([]);
+  });
+  it('reports a design check\'s problems with the lesson id', () => {
+    const bad = withDesign();
+    bad.webCode!.exercises.at(-1)!.steps = [{ check: 'contrast', category: 'C', selector: '.hint', label: '對比' } as unknown as WebStep, { check: 'grouping', category: 'C', selector: 'p', groups: [2], factor: 0, label: '分組' }];
+    expect(validateContent(meta, bad, curriculum.visualizations)).toEqual(expect.arrayContaining([
+      'WEB02: exercise contrast-fix: step 1 states its category: A (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)',
+      'WEB02: exercise contrast-fix: step 2 needs two groups or more, of 1 element or more, one of them with two or more',
+      'WEB02: exercise contrast-fix: step 2 needs a factor of 1 or more (the course\'s rule: the gap between groups is at least factor × the gap within one)',
+    ]));
+  });
+  it('leaves every lesson written before W15 as it was: none of their steps is a design step', () => {
+    const steps = lessons.flatMap(l => { const w = curriculum.contents[l.lessonId]?.webCode; return w ? [...w.examples.flatMap(e => e.observe), ...w.exercises.flatMap(x => [...x.steps, ...(x.variants ?? []).flatMap(v => v.steps)])] : []; });
+    expect(steps.length).toBeGreaterThan(1000);
+    expect(steps.filter(isDesignStep)).toEqual([]);
+  });
+});
 
 describe('isolation from the other capabilities', () => {
   it('ties web-code content to the web-code capability, both ways', () => {

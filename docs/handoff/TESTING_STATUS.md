@@ -82,6 +82,13 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### UI-0a：W15／W16 設計檢查（2026-12-06，`ui/0-design-checks`）
+
+- `web-code` 新增設計檢查（沒有課程）：`every` 修飾、`style` 的 `match: 'includes'`、`contrast`、`color`、`scale`、`rank`、`grouping`、`align`、`same`、`distinct`。框架只量測，父頁面以純函式 `src/lib/webcode/design.ts` 判定；對比只用 `src/lib/contrast.ts`。
+- 依產品負責人的要求，每個檢查標上 A（客觀標準，訊息引用 WCAG）／B（本課的設計限制）／C（設計指引），結果與失敗訊息都顯示類別；B 與 C 的訊息說明不是業界一律的標準、不是唯一正確的設計。對比區分 AA／AAA、一般／大型文字與非文字；背景圖、漸層、透明度、濾鏡、sRGB 以外的色彩、重疊的元素等無法判定的情況一律「無法判定」，不會誤報通過。
+- 測試：`tests/webcode-design.test.ts`（38 項，手寫的量測值）、`tests/webcode-runner.test.ts` 的「design checks (UI-0: W15, W16)」（10 項 Chromium，版面類在 600px 與 360px 各跑三次）、驗證器與能力測試 5 項；完整測試 181 檔、5610 passed／9 skipped；55 堂既有的 web-code 課在 Chromium 全部通過；E2E `e2e/webcode-lessons.spec.ts` 140 passed。
+- 初始 JavaScript：`/`、`/curriculum`、`/world` 等 +0（每個 script 同名同大小）；課程頁 +575 raw／+228 gzip（延遲載入的掛鉤）；設計檢查的 chunk 12,864 bytes gzip，只在有設計檢查的「檢查」第一次執行時載入。
+
 ### MIS-0＋MIS-1（2026-12-04，`mis/1-batch-1`）
 
 - MIS-0：管理資訊系統島以 case-analysis（CA1–CA3）準備撰寫，`misFromBlueprint` 與 `MIS_SHAPES`（MIS01–MIS03）；`tests/mis-capability.test.ts`。沒有新的引擎階段或活動。
