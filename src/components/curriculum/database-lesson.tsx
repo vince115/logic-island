@@ -235,11 +235,16 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
   const models = hasCapability(lesson, 'model-diagram') ? content.models : undefined;
   const viz = hasCapability(lesson, 'visualization') ? content.visualization : undefined;
   const onlySql = !er?.exercises.length && !normalization?.exercises.length && !transactions?.exercises.length && !ops?.exercises.length && !network?.exercises.length && !terminal?.exercises.length && !llm?.exercises.length && !webCode?.exercises.length && !devops?.exercises.length && !cases?.exercises.length && !models?.exercises.length;
+  // UI-0c: a lesson pairing web-code with case-analysis (the UI island's † exercises, IXD's later) shows its page exercises
+  // first and its case exercises after them under their own heading, as a python-code lesson shows its explorer exercises
+  // after the program ones (LLM-0, lesson-page.tsx). Every other lesson keeps one exercise section.
+  const paired = !!webCode?.exercises.length && !!cases?.exercises.length;
+  const exercisesTitle = onlySql ? 'SQL 練習' : paired ? (webCode?.modes ? '設計練習' : '網頁練習') : '練習';
   return <>
     <nav className={styles.toc} aria-label="本課內容">
       <ol>{content.sections.map(s => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}
         {viz && <li><a href="#visualization">互動視覺化</a></li>}{sql && <li><a href="#playground">SQL 練習場</a></li>}{normalization && <li><a href="#workbench">正規化工作台</a></li>}
-        <li><a href="#quiz">觀念測驗</a></li><li><a href="#exercises">{onlySql ? 'SQL 練習' : '練習'}</a></li></ol>
+        <li><a href="#quiz">觀念測驗</a></li><li><a href="#exercises">{exercisesTitle}</a></li>{paired && <li><a href="#case-exercises">個案分析練習</a></li>}</ol>
     </nav>
     {content.sections.map(renderSection)}
     {viz && <section id="visualization" className={styles.block} aria-labelledby="visualization-heading">
@@ -263,7 +268,7 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
         tokens={Object.fromEntries(content.quiz.flatMap(q => q.code ? [[q.id, highlight(q.code.text, q.code.language)]] : []))}/>
     </section>
     <section id="exercises" className={styles.block} aria-labelledby="exercises-heading">
-      <h2 id="exercises-heading">{onlySql ? 'SQL 練習' : '練習'}</h2>
+      <h2 id="exercises-heading">{exercisesTitle}</h2>
       <p className={styles.judgeNotice} role="note">{[
         sql?.exercises.length ? '按「檢查答案」後，你的 SQL 和參考解答會在這個瀏覽器裡，各自用一份全新的資料執行，再比對結果（或比對之後每個檢查敘述的結果）：只看結果、不看寫法，所以不同的正確寫法都會通過；另外會用隱藏的資料或檢查敘述再檢查一次，只顯示通過與否。' : '',
         er?.exercises.length ? 'ER 模型依意義比對：關係畫成反方向、兩端數量對調，仍是同一個關係。' : '',
@@ -274,7 +279,7 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
         terminal?.exercises.length ? '終端機練習在這個瀏覽器裡的模擬環境執行，不是真實的 Shell：按「檢查」時，重設之後輸入的指令會在練習的機器上重新執行一次，只看結果（檔案、權限、擁有者、內容、目前位置與印出的輸出），不看寫法；有些練習還會換一台檔案內容不同的機器再執行一次，確認輸出不是直接打出來的。' : '',
         llm?.exercises.length ? LLM_EXERCISE_NOTICE : '',
         devops?.exercises.length ? devopsExerciseNotice(devops) : '',
-        cases?.exercises.length ? CASE_EXERCISE_NOTICE : '',
+        cases?.exercises.length && !paired ? CASE_EXERCISE_NOTICE : '',
         models?.exercises.length ? MODEL_EXERCISE_NOTICE : '',
         webCode?.exercises.length && webCode.modes ? WEB_DESIGN_NOTICE : '',
         webCode?.exercises.length && !webCode.modes ? '網頁練習在這個瀏覽器的沙盒框架裡執行你寫的 HTML、CSS 與 JavaScript：框架不能讀取這個網站的資料，也不能連線到網路。按「檢查」時，你目前的檔案會載入一份全新、固定大小的頁面，依序做練習列出的步驟，只看瀏覽器實際建立的結果（元素、文字、屬性、計算後的樣式、盒子大小、主控台輸出），不看寫法，所以不同的正確寫法都會通過；有些練習還會換一份頁面資料再做一次，確認答案不是直接寫死的。不會結束的迴圈會被停止並顯示錯誤。' : '',
@@ -292,8 +297,13 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
       {webCode?.exercises.map(e => <WebExerciseView key={e.id} exercise={e}/>)}
       {devops?.exercises.map(e => <DevopsExerciseView key={e.id} exercise={e} content={devops}/>)}
       {models?.exercises.map(e => <ModelExerciseView key={e.id} exercise={e}/>)}
-      {cases?.exercises.map(e => <CaseExerciseView key={e.id} exercise={e} content={cases}/>)}
+      {!paired && cases?.exercises.map(e => <CaseExerciseView key={e.id} exercise={e} content={cases}/>)}
     </section>
+    {paired && cases && <section id="case-exercises" className={styles.block} aria-labelledby="case-exercises-heading">
+      <h2 id="case-exercises-heading">個案分析練習</h2>
+      <p className={styles.judgeNotice} role="note">{CASE_EXERCISE_NOTICE}網站不會上傳或儲存你的答案；練習不計入學習進度。</p>
+      {cases.exercises.map(e => <CaseExerciseView key={e.id} exercise={e} content={cases}/>)}
+    </section>}
     <LessonCompletion lessonId={lesson.lessonId} quizTotal={content.quiz.length}
       island={{ name: island.name, lessonIds: lessons.filter(l => l.islandId === lesson.islandId && l.lessonStatus === 'complete').map(l => l.lessonId) }}/>
   </>;

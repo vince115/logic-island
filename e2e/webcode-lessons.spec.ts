@@ -1,6 +1,8 @@
-import { test as base, expect, type Page } from '@playwright/test';
-import { curriculum, lessons } from '@/content/curriculum';
-import { fileKinds, isWebCheck, moduleNames, WEB_FILE_LABELS, WEB_SANDBOX, type WebExercise } from '@/lib/webcode/lesson';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { curriculum, islands, lessons } from '@/content/curriculum';
+import { contrastRatio, type Rgb } from '@/lib/contrast';
+import { cssValue, designCss, formatValue, isPanel } from '@/lib/webcode/controls';
+import { fileKinds, isWebCheck, moduleNames, WEB_FILE_LABELS, WEB_SANDBOX, type WebControl, type WebDesignPanel, type WebDesignState, type WebDesignValue, type WebExercise } from '@/lib/webcode/lesson';
 
 /*
  * WEB-1: the web-code lessons on their pages, desktop and phone. An example's page runs in a sandboxed frame beside the
@@ -21,6 +23,117 @@ const test = base.extend<{ consoleGuard: void }>({
 const webLessons = lessons.filter(l => curriculum.contents[l.lessonId]?.webCode);
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const exerciseBox = (page: Page, exercise: WebExercise) => page.locator(`[data-web-exercise="${exercise.id}"]`);
+
+/*
+ * UI-1 (2026-12-06): the design control panel (W18) on its first published lessons, UI 設計島 UI01–UI04. A panel
+ * exercise has no editors: it is answered with its labelled controls, by keyboard only, by the names the panel gives
+ * them (webcode-controls.tsx): a colour's hex field (its name is the control's label; the picker beside it is
+ * 「…（色彩選擇器）」), a length's or number's slider 「…（滑桿）」 with its number field 「…（px）」, a scale's or a
+ * weight's select. The generated CSS is checked against the panel's one source of truth (controls.ts designCss).
+ */
+type Panel = WebDesignPanel & { solution: WebDesignState };
+/** A control's fields: `value` is the one that shows its value (hex field, number field or select). */
+function controlFields(box: Locator, c: WebControl) {
+  switch (c.input) {
+    case 'color': return { value: box.getByRole('textbox', { name: c.label, exact: true }) };
+    case 'length': case 'number':
+      return { value: box.getByRole('spinbutton', { name: c.input === 'length' ? `${c.label}（${c.unit}）` : c.label, exact: true }), slider: box.getByRole('slider', { name: `${c.label}（滑桿）`, exact: true }) };
+    default: return { value: box.getByRole('combobox', { name: c.label, exact: true }) };
+  }
+}
+/**
+ * Types text as key presses into the focused element (as e2e/case-analysis.spec.ts does): a focused select picks the
+ * option whose name starts with what is typed, without opening its menu, on both projects (Chromium).
+ */
+async function typeKeys(page: Page, text: string) {
+  const cdp = await page.context().newCDPSession(page);
+  for (const ch of text) {
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch, unmodifiedText: ch });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch });
+  }
+  await cdp.detach();
+}
+/** Sets one control from `from` to `to` with the keyboard only: hex typed, slider by arrow keys, select by typing. */
+async function setControl(page: Page, box: Locator, c: WebControl, from: WebDesignValue, to: WebDesignValue) {
+  const f = controlFields(box, c);
+  if (c.input === 'color') {
+    await f.value.focus();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type(String(to));
+  } else if (c.input === 'length' || c.input === 'number') {
+    const steps = Math.round((Number(to) - Number(from)) / c.step);
+    await f.slider!.focus();
+    for (let i = 0; i < Math.abs(steps); i++) await page.keyboard.press(steps > 0 ? 'ArrowRight' : 'ArrowLeft');
+    await expect(f.slider!, c.id).toHaveAttribute('aria-valuetext', formatValue(c, to));
+  } else {
+    await f.value.focus();
+    await typeKeys(page, cssValue(c, to)!);
+  }
+  await expect(f.value, c.id).toHaveValue(String(to));
+}
+/** One rule's declarations in the generated CSS (designCss writes `selector {` … `}`, the selector's spaces collapsed). */
+function ruleOf(css: string, c: WebControl) {
+  const selector = 'variable' in c.target ? ':root' : c.target.selector.trim().replace(/\s+/g, ' ');
+  const start = css.indexOf(`${selector} {\n`);
+  return start < 0 ? '' : css.slice(start, css.indexOf('\n}', start));
+}
+const declaration = (c: WebControl, v: WebDesignValue) => `  ${'variable' in c.target ? c.target.variable : c.target.property}: ${cssValue(c, v)};`;
+/**
+ * A beginner panel exercise through the real panel: no CSS is written by hand; 檢查 on the starting design does not pass;
+ * every control set to the reference solution by keyboard passes, with the focus left on 檢查; the generated CSS holds
+ * each control's declaration with its value, collapses and opens again; 重設 brings the controls and the CSS back.
+ */
+async function panelExercise(page: Page, box: Locator, exercise: WebExercise, design: Panel) {
+  const initial = design.initial, solution = { ...design.initial, ...design.solution };
+  const check = box.getByRole('button', { name: '檢查' }), reset = box.getByRole('button', { name: '重設' });
+  const css = box.getByLabel(`${exercise.title}：控制項產生的 CSS`, { exact: true });
+  const summary = box.locator('summary', { hasText: '控制項產生的 CSS' }), details = box.locator('details', { has: page.locator('summary', { hasText: '控制項產生的 CSS' }) });
+  // Beginner: nothing edits CSS. The only text fields are the colour controls' hex fields; the CSS is a read-only block.
+  await expect(box.locator('textarea, [contenteditable]:not([contenteditable="false"])'), exercise.id).toHaveCount(0);
+  await expect(box.getByRole('textbox', { name: /CSS/ }), exercise.id).toHaveCount(0);
+  // Playwright reads a colour picker (<input type="color">) as a textbox as well: each colour control has its picker and
+  // its hex field, and nothing else in the exercise takes text.
+  const colors = design.controls.filter(c => c.input === 'color');
+  await expect(box.getByRole('textbox'), exercise.id).toHaveCount(colors.length * 2);
+  await expect(box.locator('input[type="text"]'), exercise.id).toHaveCount(colors.length);
+  for (const c of colors) {
+    await expect(box.getByRole('textbox', { name: c.label, exact: true }), c.id).toHaveAttribute('type', 'text');
+    await expect(box.getByRole('textbox', { name: `${c.label}（色彩選擇器）`, exact: true }), c.id).toHaveAttribute('type', 'color');
+  }
+  await expect(css).toHaveJSProperty('tagName', 'PRE');
+  await expect.poll(() => css.textContent(), `${exercise.id} starting CSS`).toBe(designCss(design, initial));
+  // The starting design does not pass (the first press may come before the panel's chunk has hydrated: press again).
+  await expect(async () => {
+    await check.focus();
+    await page.keyboard.press('Enter');
+    await expect(box.getByText(/還沒通過：\d+ 項未通過。/)).toBeVisible({ timeout: 10_000 });
+  }, `${exercise.id} starter`).toPass({ timeout: 60_000 });
+  for (const c of design.controls) await setControl(page, box, c, initial[c.id], solution[c.id]);
+  await check.focus();
+  await page.keyboard.press('Enter');
+  await expect(box.getByText('全部通過。'), `${exercise.id} solution`).toBeVisible({ timeout: 30_000 });
+  await expect(box.locator('li[data-ok="false"]'), `${exercise.id} solution`).toHaveCount(0);
+  await expect(check).toBeFocused();
+  // The generated CSS is the solution's, and each control's declaration is in its own rule with the solution's value.
+  await expect.poll(() => css.textContent(), `${exercise.id} solution CSS`).toBe(designCss(design, solution));
+  const text = (await css.textContent())!;
+  for (const c of design.controls) expect(ruleOf(text, c), c.id).toContain(declaration(c, solution[c.id]));
+  // Shown but collapsible, by keyboard.
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(details).toHaveJSProperty('open', false);
+  await expect(css).toBeHidden();
+  await page.keyboard.press('Enter');
+  await expect(details).toHaveJSProperty('open', true);
+  await expect(css).toBeVisible();
+  // 重設: the controls and the CSS are the starting design again, and the result is gone.
+  await reset.focus();
+  await page.keyboard.press('Enter');
+  await expect(box.getByText('已重設：控制項回到練習開始時的值，頁面重新載入。')).toBeVisible();
+  for (const c of design.controls) await expect(controlFields(box, c).value, `${c.id} after 重設`).toHaveValue(String(initial[c.id]));
+  await expect.poll(() => css.textContent(), `${exercise.id} CSS after 重設`).toBe(designCss(design, initial));
+  await expect(box.getByText('全部通過。')).toHaveCount(0);
+}
 
 test('網頁課的範例（WEB01）：頁面在沙盒框架裡執行，點擊後 DOM 樹與主控台跟著更新；修改後重新執行、再還原', async ({ page }) => {
   const lesson = webLessons.find(l => l.lessonId === 'WEB01')!, web = curriculum.contents.WEB01!.webCode!;
@@ -112,6 +225,13 @@ for (const lesson of webLessons) {
     await page.goto(`/curriculum/${lesson.slug}`);
     for (const exercise of curriculum.contents[lesson.lessonId]!.webCode!.exercises) {
       const box = exerciseBox(page, exercise);
+      // UI-1: a design panel exercise (W18) has no editors; its controls are driven by keyboard (panelExercise). Only
+      // beginner panels are published so far: an intermediate or advanced one is noted and left to its first lesson.
+      if (isPanel(exercise.design)) {
+        if (exercise.design.mode === 'beginner') await panelExercise(page, box, exercise, exercise.design);
+        else test.info().annotations.push({ type: 'not driven', description: `${exercise.id}: a ${exercise.design.mode} panel (no published lesson uses one yet)` });
+        continue;
+      }
       await box.getByRole('button', { name: '檢查' }).click();
       await expect(box.getByText(/還沒通過：\d+ 項未通過。/), `${exercise.id} starter`).toBeVisible();
       for (const kind of fileKinds(exercise.starter))
@@ -371,4 +491,194 @@ test('響應式設計島開放：課綱目錄列出 12 堂、已撰寫的可點�
   await expect(island.getByRole('link')).toHaveCount(webLessons.filter(l => l.islandId === 'responsive-design').length);
   await page.goto('/regions/web');
   await expect(page.locator('#open-responsive-design')).toContainText('響應式設計島');
+});
+
+// ---- UI-1 (2026-12-06): UI 設計島, the design region's first open island, on the design control panel -------------------
+const uiLessons = webLessons.filter(l => l.islandId === 'ui-design');
+const uiIsland = islands.find(i => i.id === 'ui-design')!;
+/** Every panel page and exercise of a lesson, with the locator of its view. */
+function panelViews(page: Page, lessonId: (typeof uiLessons)[number]['lessonId']) {
+  const web = curriculum.contents[lessonId]!.webCode!;
+  return [...web.examples.filter(e => isPanel(e.design)).map(e => ({ id: e.id, view: page.locator(`[data-web-example="${e.id}"]`) })),
+    ...web.exercises.filter(x => isPanel(x.design)).map(x => ({ id: x.id, view: exerciseBox(page, x) }))];
+}
+
+test('UI 設計島開放（UI-1）：課綱目錄列出 15 堂、已撰寫的 4 堂可點；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04']);
+  await page.goto('/curriculum');
+  const island = page.getByRole('region', { name: /UI 設計島/ });
+  await expect(island.getByRole('listitem')).toHaveCount(15);
+  await expect(island.getByRole('link', { name: /介面設計是什麼/ })).toHaveAttribute('href', `/curriculum/${uiLessons[0].slug}`);
+  await expect(island.locator('ol a')).toHaveCount(uiLessons.length);
+  for (const l of uiLessons) await expect(island.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
+  await expect(island.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(15 - uiLessons.length);
+  await page.goto('/regions/design');
+  const card = page.getByRole('article', { name: new RegExp(uiIsland.name) });
+  await expect(card).toContainText('部分開放');
+  await expect(card.getByRole('link')).toHaveAttribute('href', '/curriculum#island-ui-design');
+  await expect(card.getByRole('link')).toContainText(`${uiLessons.length} 堂已開放`);
+});
+
+test('UI 課的面板在 375 px（UI01–UI04）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const lesson of uiLessons) {
+    await page.goto(`/curriculum/${lesson.slug}`);
+    const views = panelViews(page, lesson.lessonId);
+    expect(views.length, lesson.lessonId).toBeGreaterThan(0);
+    await expect(page.locator('[data-design-mode]'), lesson.lessonId).toHaveCount(views.length);
+    for (const { id, view } of views) {
+      const controls = view.getByRole('group', { name: '設計控制項' }), preview = view.locator('figure').filter({ has: page.locator('iframe') }).first();
+      const css = view.locator('details').filter({ has: page.locator('summary', { hasText: '控制項產生的 CSS' }) });
+      await controls.scrollIntoViewIfNeeded();
+      const [a, b, c] = await Promise.all([controls.boundingBox(), preview.boundingBox(), css.boundingBox()]);
+      expect(a && b && c, id).toBeTruthy();
+      // Stacked in this order (each one starts below the one before), none wider than the screen.
+      expect(a!.y + a!.height, `${id}: controls above the preview`).toBeLessThanOrEqual(b!.y + 1);
+      expect(b!.y + b!.height, `${id}: preview above the CSS`).toBeLessThanOrEqual(c!.y + 1);
+      for (const [name, r] of [['controls', a!], ['preview', b!], ['css', c!]] as const) {
+        expect(r.x, `${id} ${name} left`).toBeGreaterThanOrEqual(0);
+        expect(r.x + r.width, `${id} ${name} right`).toBeLessThanOrEqual(375 + 0.5);
+      }
+    }
+    expect(await noOverflow(page), `${lesson.lessonId} 375 px 沒有水平溢出`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('UI 課的預覽寬度（UI02 閱讀動線的範例）：用鍵盤切換寬度，框架裡的頁面就依那個寬度排版；頁面不水平捲動', async ({ page }) => {
+  const lesson = uiLessons.find(l => l.lessonId === 'UI02')!;
+  const example = curriculum.contents.UI02!.webCode!.examples.find(e => isPanel(e.design) && e.widths?.length)!;
+  expect([example.id, example.widths]).toEqual(['ui02-path', [600, 360]]);
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const view = page.locator(`[data-web-example="${example.id}"]`);
+  const group = view.getByRole('group', { name: `${example.title}：預覽寬度` });
+  await group.scrollIntoViewIfNeeded();
+  const inside = () => view.frameLocator('iframe').locator('body').evaluate(() => window.innerWidth);
+  const [wide, narrow] = example.widths!;
+  await expect(group.getByRole('button', { name: `${wide}px` })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(inside).toBe(wide);
+  await group.getByRole('button', { name: `${narrow}px` }).focus();
+  await page.keyboard.press('Enter');
+  await expect(group.getByRole('button', { name: `${narrow}px` })).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.getByRole('button', { name: `${wide}px` })).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(inside).toBe(narrow);
+  // The panel still drives the narrow page: its CSS reaches the frame without a reload.
+  const css = await view.getByLabel(`${example.title}：控制項產生的 CSS`, { exact: true }).textContent();
+  expect(css).toBe(designCss(example.design!, example.design!.initial));
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+test('UI 課的進度（UI01）：觀念測驗全對＋讀完才完成，重新整理後保留，課綱也標示已完成', async ({ page }) => {
+  const lesson = uiLessons[0], quiz = page.locator('#quiz');
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const questions = quiz.locator('fieldset');
+  await expect(questions).toHaveCount(curriculum.contents[lesson.lessonId]!.quiz.length);
+  const count = await questions.count();
+  // As e2e/curriculum.spec.ts does: answer, read which options were right from the feedback, then answer them all right.
+  for (let i = 0; i < count; i++) await questions.nth(i).getByRole('radio').first().check();
+  await quiz.getByRole('button', { name: '提交答案' }).click();
+  await expect(quiz.getByRole('status')).toContainText('答對');
+  const right = await questions.evaluateAll(sets => sets.map(set => [...set.querySelectorAll('label')].findIndex(l => l.getAttribute('data-correct') === 'true')));
+  expect(right.every(i => i >= 0)).toBe(true);
+  await quiz.getByRole('button', { name: '重新作答' }).click();
+  for (let i = 0; i < count; i++) await questions.nth(i).getByRole('radio').nth(right[i]).check();
+  await quiz.getByRole('button', { name: '提交答案' }).click();
+  await expect(quiz.getByRole('status')).toHaveText(`答對 ${count}／${count} 題，通過！`);
+  const progress = page.getByRole('region', { name: '學習進度' });
+  await expect(progress.getByText('進行中')).toBeVisible();
+  await progress.getByRole('button', { name: '我已讀完本課內容' }).click();
+  await expect(progress.getByText('已完成', { exact: true })).toBeVisible();
+  await page.reload();
+  const again = page.getByRole('region', { name: '學習進度' });
+  await expect(again.getByText('已完成', { exact: true })).toBeVisible();
+  await expect(again).toContainText(`${uiIsland.name}：已完成 1／${uiLessons.length} 堂`);
+  await page.goto('/curriculum');
+  const row = page.getByRole('region', { name: /UI 設計島/ }).getByRole('listitem').filter({ hasText: lesson.title });
+  await expect(row.getByText('已完成', { exact: true })).toBeVisible();
+});
+
+test('設計面板與設計檢查只在用到它們的課程頁載入：首頁、課綱與沒有面板的網頁課都不請求；UI 課的頁面載入面板，第一次檢查才載入設計檢查', async ({ page }) => {
+  test.setTimeout(90_000);
+  // Strings found only in each chunk: the panel's legend (webcode-controls.tsx) and a W16 grouping message (design.ts).
+  const seen = { panel: [] as string[], checks: [] as string[] };
+  page.on('response', async r => {
+    if (!/\.js(\?|#|$)/.test(r.url())) return;
+    try { const t = await r.text(); if (t.includes('設計控制項')) seen.panel.push(r.url()); if (t.includes('組間至少要是組內的')) seen.checks.push(r.url()); } catch { /* a body already gone */ }
+  });
+  for (const path of ['/', '/curriculum']) { await page.goto(path); await page.waitForLoadState('networkidle'); }
+  expect(seen, '/ and /curriculum').toEqual({ panel: [], checks: [] });
+  // A web-code lesson without a panel or a design check, checked once: still nothing new.
+  const web02 = curriculum.contents.WEB02!.webCode!.exercises[0];
+  await page.goto(`/curriculum/${webLessons.find(l => l.lessonId === 'WEB02')!.slug}`);
+  await exerciseBox(page, web02).getByRole('button', { name: '檢查' }).click();
+  await expect(exerciseBox(page, web02).getByText(/還沒通過：\d+ 項未通過。/)).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(seen, 'WEB02').toEqual({ panel: [], checks: [] });
+  // A UI lesson: the panel comes with its page; the design checks with the first check that measures.
+  const exercise = curriculum.contents.UI02!.webCode!.exercises[0];
+  await page.goto(`/curriculum/${uiLessons.find(l => l.lessonId === 'UI02')!.slug}`);
+  await expect.poll(() => seen.panel.length, 'panel chunk on a UI lesson page').toBeGreaterThan(0);
+  await page.waitForLoadState('networkidle');
+  expect(seen.checks, 'no design checks before a check').toEqual([]);
+  const box = exerciseBox(page, exercise);
+  await expect(async () => {
+    await box.getByRole('button', { name: '檢查' }).click();
+    await expect(box.getByText(/還沒通過：\d+ 項未通過。/)).toBeVisible({ timeout: 10_000 });
+  }).toPass({ timeout: 60_000 });
+  await expect.poll(() => seen.checks.length, 'design checks after a check').toBeGreaterThan(0);
+  for (const url of [...seen.panel, ...seen.checks]) expect(new URL(url).pathname).toMatch(/^\/_next\/static\//);
+});
+
+/** sRGB from a computed colour (rgb(), rgba(), or color(srgb …) as color-mix(in srgb, …) computes); alpha 0–1. */
+function parseColor(css: string): [number, number, number, number] {
+  let m = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(css);
+  if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
+  m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(css);
+  if (m) return [+m[1] * 255, +m[2] * 255, +m[3] * 255, m[4] === undefined ? 1 : +m[4]];
+  throw new Error(`not an sRGB colour: ${css}`);
+}
+const over = ([r, g, b, a]: [number, number, number, number], [R, G, B]: Rgb): Rgb => [r * a + R * (1 - a), g * a + G * (1 - a), b * a + B * (1 - a)];
+
+test.describe('深色主題', () => {
+  test.use({ colorScheme: 'dark' });
+  test('UI 課在深色主題（UI02）：設計面板、檢查清單與產生的 CSS 的文字對背景至少 4.5:1；主控台沒有錯誤', async ({ page }) => {
+    const lesson = uiLessons.find(l => l.lessonId === 'UI02')!, exercise = curriculum.contents.UI02!.webCode!.exercises[0];
+    await page.goto(`/curriculum/${lesson.slug}`);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    const box = exerciseBox(page, exercise);
+    await expect(box.getByRole('group', { name: '設計控制項' })).toBeVisible();
+    // A failed check first, so the list carries its results and the verdict is shown too.
+    await expect(async () => {
+      await box.getByRole('button', { name: '檢查' }).click();
+      await expect(box.getByText(/還沒通過：\d+ 項未通過。/)).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    // Every element of the panel that draws text (its own text, or a field's value): its colour and the backgrounds
+    // under it, from itself out to the first opaque one. The lesson page in the frame is the lesson's, not the panel's.
+    const samples = await box.evaluate(root => [...root.querySelectorAll('*')].filter(el => {
+      if (el.closest('iframe') || el.tagName === 'OPTION' || !el.getClientRects().length || getComputedStyle(el).visibility !== 'visible') return false;
+      return el.matches('input[type=text], input[type=number], select') || [...el.childNodes].some(n => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
+    }).map(el => {
+      const chain: string[] = [];
+      let opacity = 1;
+      for (let at: Element | null = el; at; at = at.parentElement) {
+        const s = getComputedStyle(at);
+        opacity *= Number(s.opacity);
+        chain.push(s.backgroundColor);
+        if (/^rgb\(|^color\(srgb [^/]+\)$/.test(s.backgroundColor)) break;
+      }
+      const field = el.matches('input, select');
+      return { text: field ? (el as HTMLInputElement).value : el.textContent!.trim().slice(0, 30), tag: el.tagName, color: getComputedStyle(el).color, chain, opacity };
+    }));
+    expect(samples.length).toBeGreaterThan(20);
+    const low: string[] = [];
+    for (const s of samples) {
+      const layers = s.chain.map(parseColor);
+      expect(layers.at(-1)![3], `${s.tag} 「${s.text}」 has an opaque background`).toBe(1);
+      let bg: Rgb = [layers.at(-1)![0], layers.at(-1)![1], layers.at(-1)![2]];
+      for (const layer of layers.slice(0, -1).reverse()) bg = over(layer, bg);
+      const ratio = contrastRatio(over(parseColor(s.color), bg), bg);
+      if (s.opacity < 1 || ratio < 4.5) low.push(`${s.tag} 「${s.text}」 ${s.color} on ${bg.map(Math.round).join(',')}: ${ratio.toFixed(2)}:1, opacity ${s.opacity}`);
+    }
+    expect(low).toEqual([]);
+  });
 });

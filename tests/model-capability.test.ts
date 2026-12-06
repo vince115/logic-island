@@ -27,7 +27,8 @@ describe('registration: the model-diagram capability and its activity', () => {
   it('registers model-diagram with uml-designer only (process-model comes with MD2)', () => {
     expect(LESSON_CAPABILITIES.at(-1)).toBe('model-diagram');
     expect(MODEL_ACTIVITIES).toEqual(['uml-designer']);
-    expect(LESSON_ACTIVITIES.at(-1)).toBe('uml-designer');
+    // UI-1 registered visual-hierarchy (web-code's, UI0 UI-0c record) after it.
+    expect(LESSON_ACTIVITIES.slice(-2)).toEqual(['uml-designer', 'visual-hierarchy']);
     expect(LESSON_ACTIVITIES).not.toContain('process-model');
     expect(MODEL_STAGES_BUILT).toEqual(['MD1']);
   });

@@ -249,10 +249,13 @@ describe('design checks (UI-0: W15, W16)', () => {
       'WEB02: exercise contrast-fix: step 2 needs a factor of 1 or more (the course\'s rule: the gap between groups is at least factor × the gap within one)',
     ]));
   });
-  it('leaves every lesson written before W15 as it was: none of their steps is a design step', () => {
-    const steps = lessons.flatMap(l => { const w = curriculum.contents[l.lessonId]?.webCode; return w ? [...w.examples.flatMap(e => e.observe), ...w.exercises.flatMap(x => [...x.steps, ...(x.variants ?? []).flatMap(v => v.steps)])] : []; });
+  it('leaves every lesson written before W15 as it was: none of their steps is a design step (UI-1: the UI design lessons are the first with them)', () => {
+    const stepsOf = (id: string) => { const w = curriculum.contents[id as keyof typeof curriculum.contents]?.webCode; return w ? [...w.examples.flatMap(e => e.observe), ...w.exercises.flatMap(x => [...x.steps, ...(x.variants ?? []).flatMap(v => v.steps)])] : []; };
+    const steps = lessons.filter(l => l.islandId !== 'ui-design').flatMap(l => stepsOf(l.lessonId));
     expect(steps.length).toBeGreaterThan(1000);
     expect(steps.filter(isDesignStep)).toEqual([]);
+    // UI-1: every lesson with a design step is a UI design lesson, and each of UI01–UI04 has some.
+    expect(lessons.filter(l => stepsOf(l.lessonId).some(isDesignStep)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04']);
   });
 });
 
@@ -279,10 +282,13 @@ describe('a design control panel (UI-0: W18)', () => {
       'WEB02: exercise card-hierarchy: mistake 1 fails "不存在的檢查", which is not the label of one of its checks',
     ]));
   });
-  it('leaves every lesson written before W18 as it was: none states modes or a design, and no mistake names a check or a state', () => {
-    const webs = lessons.flatMap(l => { const w = curriculum.contents[l.lessonId]?.webCode; return w ? [w] : []; });
-    expect(webs.length).toBeGreaterThan(50);
-    expect(webs.filter(w => w.modes !== undefined || w.examples.some(e => e.design) || w.exercises.some(x => x.design || x.mistakes.some(m => m.fails !== undefined || m.state !== undefined)))).toEqual([]);
+  it('leaves every lesson written before W18 as it was: none states modes or a design, and no mistake names a check or a state (UI-1: the UI design lessons are the first that do)', () => {
+    const usesW18 = (id: string) => { const w = curriculum.contents[id as keyof typeof curriculum.contents]?.webCode;
+      return !!w && (w.modes !== undefined || w.examples.some(e => e.design) || w.exercises.some(x => x.design || x.mistakes.some(m => m.fails !== undefined || m.state !== undefined))); };
+    const before = lessons.filter(l => l.islandId !== 'ui-design' && curriculum.contents[l.lessonId]?.webCode);
+    expect(before.length).toBeGreaterThan(50);
+    expect(before.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual([]);
+    expect(lessons.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04']);
   });
 });
 
@@ -304,11 +310,13 @@ describe('isolation from the other capabilities', () => {
   it('keeps every other lesson as it was and the curriculum valid', () => {
     expect(validateCurriculum(curriculum)).toEqual([]);
     // WEB-1: only the web foundations island's lessons use the web-code capability; RWD-1: and the responsive design island's.
+    // UI-1: and the UI design island's (UI02 and UI03 name visual-hierarchy, web-code's other activity).
     for (const l of lessons) {
-      const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend';
+      const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend' || l.islandId === 'ui-design';
       expect(l.capabilities.includes('web-code'), l.lessonId).toBe(web);
       // The capstones (WEB15, RWD12, MOB13, FE15): their activity is challenge-stages.
-      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && !['WEB15', 'RWD12', 'MOB13', 'FE15'].includes(l.lessonId));
+      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && !['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI02', 'UI03'].includes(l.lessonId));
+      expect(l.activity === 'visual-hierarchy', l.lessonId).toBe(['UI02', 'UI03'].includes(l.lessonId));
       expect(!!curriculum.contents[l.lessonId]?.webCode, l.lessonId).toBe(web);
     }
   });

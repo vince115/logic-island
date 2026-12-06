@@ -146,9 +146,9 @@ describe('activity registry (F.0)', () => {
     // CICD-1: deployment-simulator by CICD01; CICD-5: monitoring-dashboard by CICD11 (both devops-explorer).
     // CICD-1: the devops-explorer's deployment-simulator by CICD01 (its deployment histories, D1).
     // SA-1: the case-analysis capability's two activities, case-analysis by SA01–SA03 and requirements-board by SA04–SA05.
-    // SA-2a: the model-diagram capability's uml-designer by SA06.
+    // SA-2a: the model-diagram capability's uml-designer by SA06. UI-1: visual-hierarchy by UI02 and UI03 (web-code pages with the design panel).
     const standalone = new Set(['color-contrast', 'flexbox-playground', 'grid-playground', 'responsive-sim', 'mobile-nav-sim', 'terminal-sim']);
-    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'case-analysis', 'color-contrast', 'deployment-simulator', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'grid-playground', 'mobile-nav-sim', 'monitoring-dashboard', 'network-sequence', 'normalization-steps', 'packet-journey', 'protocol-sequence', 'query-plan', 'requirements-board', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline', 'uml-designer'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
+    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'case-analysis', 'color-contrast', 'deployment-simulator', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'grid-playground', 'mobile-nav-sim', 'monitoring-dashboard', 'network-sequence', 'normalization-steps', 'packet-journey', 'protocol-sequence', 'query-plan', 'requirements-board', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline', 'uml-designer', 'visual-hierarchy'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
     expect(getActivity('color-contrast')).toMatchObject({ lab: 'color-contrast', version: '1.0.0', subjects: ['labs', 'ui-design'] });
     // RWD-1: RWD03 and RWD04, the lessons the blueprint outlined with the Flexbox Playground, are written as web-code
     // lessons (dom-explorer). The lab's activity stays in the registry, still offered on the responsive design island.
@@ -180,6 +180,10 @@ describe('activity registry (F.0)', () => {
     expect(used.has('uml-designer')).toBe(true);
     expect(getActivity('uml-designer')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis'] });
     expect(getActivity('uml-designer')!.accessibility.textAlternative).toMatch(/^每張圖下方都有文字版.*role="status".*「本課的規則」$/);
+    // UI-1: implemented once UI02 and UI03 are complete, on the UI design island alone, with its text equivalent.
+    expect(used.has('visual-hierarchy')).toBe(true);
+    expect(getActivity('visual-hierarchy')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['ui-design'] });
+    expect(getActivity('visual-hierarchy')!.accessibility.textAlternative).toMatch(/aria-live/);
     expect(of('activity').every(a => a.subjects.length > 0)).toBe(true);
     // The existing visualization statuses are untouched.
     expect(Object.values(visualizations).filter(v => v.status === 'implemented')).toHaveLength(20);

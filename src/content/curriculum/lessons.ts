@@ -1,6 +1,7 @@
 import type { AlgorithmId } from '@/lib/engine';
 import planning from '@/content/world/planning-data.json';
 import type { AnyLessonId } from '@/content/world/lesson-id';
+import type { WebDesignMode } from '@/lib/webcode/lesson';
 import { DATABASE_VISUALIZATIONS, LANGUAGES, LESSON_ACTIVITIES, LLM_ACTIVITIES, OPTIONAL_LANGUAGES, ISLAND_PREFIX, ISLAND_IDS, PYTHON_LANGUAGES, type ApcsRelevance, type Difficulty, type LessonActivity, type LessonCapability, type LessonId, type LessonMeta, type LessonStatus, type VisualizationType } from './schema';
 
 /*
@@ -621,6 +622,65 @@ export function misFromBlueprint(lessonId: string, summary: string, minutes: num
     capabilities: withOptional ? [...s.capabilities, ...s.optional!] : [...s.capabilities], blueprintId: lessonId };
 }
 /**
+ * UI-0c (2026-12-06): a lesson of the ui-design island (UI 設計島) written from its blueprint outline (slug, title,
+ * objectives, concepts, difficulty, prerequisites), docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md §2. The island is taught
+ * on web-code pages whose design values the learner sets (W18's control panel) and whose rendering is measured (W15, W16),
+ * so the shape is chosen per lesson as SA_SHAPES and MIS_SHAPES do: the blueprint's case-study-board is a page to repair
+ * here (dom-explorer), visual-hierarchy is its own activity, grid-playground keeps the standalone lab. `stages` are the
+ * numbered web-code engine stages a lesson needs (older ones it leans on, such as W7's widths and resize, included);
+ * `optional` (the † of §2.1, approved by the product owner: §6.2a item 1) is case-analysis, added with `withOptional`, and
+ * `optionalStages` are the stages it needs. `modes` are the W18 design modes the lesson is meant to declare in its
+ * `content.webCode.modes` (§6.2a item 2: introductory lessons use the visual controls with the generated CSS shown and
+ * collapsible; the intermediate ones also read the annotated CSS). UI01–UI07 are mapped; UI08 on need CA4 or W17 (not
+ * built) and have no row yet: each is one more row here. A stage not built (W17, CA4, or W6, which was never built) stops
+ * the builder.
+ */
+type UiShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType;
+  stages: readonly string[]; optionalStages?: readonly string[]; modes: readonly WebDesignMode[] };
+const page = (blueprint: string, stages: string[], modes: WebDesignMode[], activity = 'dom-explorer'): UiShape =>
+  ({ blueprint, activity, capabilities: ['web-code'], visualization: 'none', stages, modes });
+/** † (§2.1): the lesson may add case-analysis exercises (CA1: classify, order) beside its pages. */
+const withCase = (s: UiShape): UiShape => ({ ...s, optional: ['case-analysis'], optionalStages: ['CA1'] });
+export const UI_SHAPES: Readonly<Record<string, UiShape>> = {
+  UI01: withCase(page('case-study-board', ['W16', 'W18'], ['beginner'])),
+  UI02: withCase(page('visual-hierarchy', ['W7', 'W15', 'W16', 'W18'], ['beginner'], 'visual-hierarchy')),
+  UI03: withCase(page('visual-hierarchy', ['W16', 'W18'], ['beginner'], 'visual-hierarchy')),
+  UI04: page('case-study-board', ['W16', 'W18'], ['beginner']),
+  UI05: page('grid-playground', ['W7', 'W16', 'W18'], ['beginner', 'intermediate']),
+  UI06: page('case-study-board', ['W16', 'W18'], ['beginner']),
+  UI07: page('case-study-board', ['W15', 'W18'], ['beginner', 'intermediate']),
+};
+/**
+ * The web-code engine stages that exist (WEB0_WEB_CODE_CAPABILITY.md §9): W1–W5 and W7–W14 (W6, a load timeline model,
+ * was never built), and UI-0's W15 (colour checks), W16 (layout checks) and W18 (the design control panel). W17 (forced
+ * states, UI12) is not built.
+ */
+export const WEB_STAGES_BUILT: readonly string[] = ['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W18'];
+/** The engine stages of each capability a UI design lesson may need: web-code's W stages, case-analysis's CA stages (CA4, contrast, not built). */
+const UI_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability; built: readonly string[] }[] = [
+  { pattern: /^W\d+$/, capability: 'web-code', built: WEB_STAGES_BUILT },
+  { pattern: /^CA\d+$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },
+];
+export function uiFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
+  if (!b || b.islandId !== 'ui-design') throw new Error(`${lessonId} is not a UI design lesson of the blueprint`);
+  const s = UI_SHAPES[lessonId];
+  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no ui-design lesson shape for the blueprint activity ${b.activity}`);
+  if (!(LESSON_ACTIVITIES as readonly string[]).includes(s.activity)) throw new Error(`${lessonId}: the ${s.activity} activity is not registered yet`);
+  if (withOptional && !s.optional) throw new Error(`${lessonId} has no optional capability`);
+  // The optional part's stages count only when it is added.
+  const needs = withOptional ? [...s.stages, ...s.optionalStages ?? []] : s.stages;
+  for (const stage of needs) {
+    const family = UI_STAGE_FAMILIES.find(f => f.pattern.test(stage));
+    if (!family) throw new Error(`${lessonId}: unknown engine stage ${stage}`);
+    if (!family.built.includes(stage)) throw new Error(`${lessonId}: the ${family.capability} stage ${stage} is not built yet (the lesson needs ${needs.join(', ')})`);
+  }
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
+    status: 'complete', version: '1.0.0', activity: s.activity as LessonActivity,
+    capabilities: withOptional ? [...s.capabilities, ...s.optional!] : [...s.capabilities], blueprintId: lessonId };
+}
+/**
  * WEB-0 (2026-11-23): a web foundations lesson written from its blueprint outline (slug, title, objectives, concepts,
  * difficulty, prerequisites). Its body is the web-code capability: pages in a sandboxed frame beside the DOM the browser
  * built, and exercises checked on that page. dom-explorer is that activity. The island's other blueprint activities
@@ -882,6 +942,19 @@ const generativeAi: Outline[] = [
   llmFromBlueprint('GEN02', '以機率連鎖律把整串 token 的機率拆成逐步的條件機率，用 Python 寫出字元級的自回歸取樣器，比較 greedy、temperature、top-k 與 top-p 並看 greedy 陷入重複的原因，以 log 機率替序列打分數並避開連乘的下溢，區分訓練時的 teacher forcing 與推論時的 exposure bias，再說明圖像與音訊如何先離散化成 token 再自回歸生成，以及一次一個 token 的生成延遲與品質取捨。', 55),
 ];
 
+/**
+ * UI-1 (2026-12-06): the ui-design island's (UI 設計島) first lessons, on web-code's beginner design panel (W18: visual
+ * controls, the generated CSS shown read-only and collapsible) with the W15, W16 design checks, each tagged A, B or C
+ * (UI0_DESIGN_LAB_CAPABILITY.md); UI01–UI03 add their † case-analysis exercises (CA1, the owner-approved pairing).
+ */
+const uiDesign: Outline[] = [
+  // UI-1 (2026-12-06): criteria and hierarchy (UI01, UI02), grouping and spacing (UI03, UI04); UI01–UI03 with their † case exercises.
+  uiFromBlueprint('UI01', '介面設計的目的是幫使用者完成工作；本課以島嶼書店的註冊表單、書單、結帳與購物車為例，建立清楚、一致、效率、回饋四個判準，用控制項修正不一致的按鈕與主次不明的動作，並用同一套詞彙描述與比較介面問題。', 45, true),
+  uiFromBlueprint('UI02', '用大小、粗細、對比與位置替島嶼書店的書卡、書頁與結帳頁排出主次，以眯眼測試與教學模型預測第一眼，讓主要行動最明顯，同時讓每段文字都達到 WCAG AA 的對比。', 50, true),
+  uiFromBlueprint('UI03', '用接近性、相似性、共同區域與連續性解釋畫面為什麼會自動分組，在島嶼書店的結帳表單、書單與購物車上只調整間距、外觀與對齊，讓看起來的分組與資訊的實際意義一致。', 50, true),
+  uiFromBlueprint('UI04', '以島嶼書店的表單、商品卡、訂單清單與書籍介紹為例，用控制項把零亂的間距整理到一組 4／8 pt 的間距尺度上，依關係遠近選擇間距，並讓行高與段距落在 4 的倍數，形成一致的節奏。', 50),
+];
+
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */
 const webFoundations: Outline[] = [
   webFromBlueprint('WEB01', '用同一個「小島圖書館」頁面依序加上 HTML、CSS 與 JavaScript，分清內容、外觀與行為的分工，走一遍瀏覽器從網址、解析 HTML 建立 DOM、計算樣式、版面配置到繪製的頁面載入流程，看懂原始碼與 DOM 為何不同，並用開發者工具的 Elements、Console 與 Network 面板檢查網頁。', 40),
@@ -1007,7 +1080,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ui-design': uiDesign, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

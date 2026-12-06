@@ -13,13 +13,13 @@
 
 ## 總覽
 
-已發布 **285／520**（54.8%）；規劃中 235。
+已發布 **289／520**（55.6%）；規劃中 231。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 131 | 29 | 81.9% |
 | AI 人工智慧群島 | 25 | 135 | 15.6% |
-| 數位設計群島 | 0 | 56 | 0.0% |
+| 數位設計群島 | 4 | 52 | 7.1% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 74 | 15 | 83.1% |
 
@@ -50,7 +50,7 @@
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 2／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN03 需要尚未發布的 DL01 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 0／20 | pipeline and deployment simulation | 缺少 | OPS01–OPS04（4 堂） | 缺少課程能力；OPS05 需要尚未發布的 DL08 |
-| 數位設計群島 | UI 設計島（UI） | 0／15 | design-lab (color contrast exists as a standalone lab; visual hierarchy and grid) | 缺少 | UI01–UI15（15 堂） | 缺少課程能力 |
+| 數位設計群島 | UI 設計島（UI） | 4／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner and intermediate modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; a per-lesson mapping (UI_SHAPES) | 缺少 | UI05–UI15（11 堂） | 缺少課程能力 |
 | 數位設計群島 | UX 研究島（UX） | 0／15 | case-analysis + model-diagram | 缺少 | UX01–UX15（15 堂） | 缺少課程能力 |
 | 數位設計群島 | 互動設計島（IXD） | 0／14 | case-analysis + a11y checks | 缺少 | IXD01–IXD14（14 堂） | 缺少課程能力 |
 | 數位設計群島 | 設計系統島（DSY） | 0／12 | design-token board | 缺少 | DSY01–DSY12（12 堂） | 缺少課程能力 |
@@ -75,7 +75,7 @@
 | 系統分析與設計島（SA） | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2–MD6 (DFD and BPMN, class, sequence, activity and state, component and C4) not built | 14 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md). SA-0b built model-diagram MD1 (the core and the use-case notation, SA0_MODEL_DIAGRAM_CAPABILITY.md §18; the product owner decided §14.1 on 2026-12-06), so SA06 is writable (SA_SHAPES row: uml-designer, model-diagram + case-analysis, MD1 + CA1); SA-2a published SA06 (use-case modeling: the structured editor without a canvas, 本課的規則 told apart from UML's own, the owner's decisions §14.1a; uml-designer implemented). The status stays missing: SA07–SA20 need MD2–MD6 and CA4–CA6 (SA07 on waits for MD2–MD4) and have no SA_SHAPES row yet, and program-code pairing (†) comes with MD3 |
 | 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 15 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), so the capability is built for MIS01–MIS05 only and the status is missing for the next lessons: MIS06 on waits for CA7–CA11 (next CA7, CA9, CA8 and kpi-dashboard; then CA10 and the warehouse dataset; then CA11) and has no MIS_SHAPES row yet |
 | AI 工程與 MLOps 島（OPS） | pipeline and deployment simulation | 4 | 0 | — |
-| UI 設計島（UI） | design-lab (color contrast exists as a standalone lab; visual hierarchy and grid) | 15 | 0 | — |
+| UI 設計島（UI） | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner and intermediate modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; a per-lesson mapping (UI_SHAPES) | 11 | 0 | UI-0 built W15, W16 and W18; UI-0c prepared the island (uiFromBlueprint, UI_SHAPES UI01–UI07, the visual-hierarchy activity, web-code paired with case-analysis; UI0_DESIGN_LAB_CAPABILITY.md); UI-1 published UI01–UI04 on the beginner panel, UI01–UI03 with their † case-analysis exercises (the island opens, after generative-ai in ISLAND_IDS: the design region's first open island; UI_DESIGN_ISLAND.md). The status is missing for the next lessons although UI05 and UI06 are writable on what is built: lesson numbers are positions and the next batch, UI-2, is UI05–UI07, whose UI07 (Chinese and multilingual typesetting) needs a W18 keyword control that is not built (font-family, white-space, overflow-wrap, word-break and line-break are keywords no control can set yet; UI0 §4.4), and the queue takes five lessons at a time, so it must not offer UI05–UI09 as ready: UI08 and later have no UI_SHAPES row yet (UI-3, UI08–UI11, first builds case-analysis CA4 for UI08's † and UI10; UI-4, UI12–UI14, W17 forced states) |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
 | 互動設計島（IXD） | case-analysis + a11y checks | 14 | 0 | — |
 | 設計系統島（DSY） | design-token board | 12 | 0 | — |
@@ -92,7 +92,7 @@
 | AI 研究 | 62／142 | 否 |
 | AI 應用工程 | 34／89 | 否 |
 | 前端工程 | 62／62 | 是 |
-| 產品設計 | 0／56 | 否 |
+| 產品設計 | 4／56 | 否 |
 | AI 架構 | 26／66 | 否 |
 | 全端部署 | 59／62 | 否 |
 | AI 基礎設施 | 53／60 | 否 |
@@ -505,17 +505,17 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| UI01 | 介面設計是什麼：好介面的判準 | 待能力 | — | case-study-board | 課程能力 |
-| UI02 | 視覺層級：大小、對比、位置 | 待能力 | UI01 | visual-hierarchy | 課程能力、先修 UI01 |
-| UI03 | 格式塔原則與分組 | 待能力 | UI02 | visual-hierarchy | 課程能力、先修 UI02 |
-| UI04 | 間距與節奏：4／8 pt 系統 | 待能力 | UI03 | case-study-board | 課程能力、先修 UI03 |
-| UI05 | 版面格線與對齊 | 待能力 | UI04 | grid-playground | 課程能力、先修 UI04 |
-| UI06 | 字體排印：字級、行高、行長 | 待能力 | UI02 | case-study-board | 課程能力、先修 UI02 |
+| UI01 | 介面設計是什麼：好介面的判準 | 已發布（閘門通過） | — | dom-explorer | — |
+| UI02 | 視覺層級：大小、對比、位置 | 已發布（閘門通過） | UI01 | visual-hierarchy | — |
+| UI03 | 格式塔原則與分組 | 已發布（閘門通過） | UI02 | visual-hierarchy | — |
+| UI04 | 間距與節奏：4／8 pt 系統 | 已發布（閘門通過） | UI03 | dom-explorer | — |
+| UI05 | 版面格線與對齊 | 待能力 | UI04 | grid-playground | 課程能力 |
+| UI06 | 字體排印：字級、行高、行長 | 待能力 | UI02 | case-study-board | 課程能力 |
 | UI07 | 中文與多語排版 | 待能力 | UI06 | case-study-board | 課程能力、先修 UI06 |
-| UI08 | 色彩基礎：色相、明度、彩度 | 待能力 | UI01 | color-contrast | 課程能力、先修 UI01 |
+| UI08 | 色彩基礎：色相、明度、彩度 | 待能力 | UI01 | color-contrast | 課程能力 |
 | UI09 | 色彩系統與語意色 | 待能力 | UI08 | color-contrast | 課程能力、先修 UI08 |
 | UI10 | 對比與可讀性：WCAG 對比 | 待能力 | UI08 | color-contrast | 課程能力、先修 UI08 |
-| UI11 | 圖示與圖像 | 待能力 | UI03 | case-study-board | 課程能力、先修 UI03 |
+| UI11 | 圖示與圖像 | 待能力 | UI03 | case-study-board | 課程能力 |
 | UI12 | 元件狀態：懸停、焦點、停用、錯誤 | 待能力 | UI09 | case-study-board | 課程能力、先修 UI09 |
 | UI13 | 深色模式與主題 | 待能力 | UI09、UI10 | color-contrast | 課程能力、先修 UI09、UI10 |
 | UI14 | 資料密集介面：表格與儀表板 | 待能力 | UI05、UI12 | case-study-board | 課程能力、先修 UI05、UI12 |

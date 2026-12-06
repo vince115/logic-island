@@ -46,18 +46,20 @@ describe('registration: the case-analysis capability and its activities', () => 
     const db01 = curriculum.lessons.find(l => l.lessonId === 'DB01')!;
     expect(validateContent(db01, { ...curriculum.contents.DB01!, cases: caseContent() }, curriculum.visualizations)).toContain('DB01: has case-analysis content without the case-analysis capability');
   });
-  it('binds each activity to the capability, pairs case-analysis with visualization only, and keeps program-code alone', () => {
+  it('binds each activity to the capability, pairs case-analysis with visualization and (UI-0c) web-code only, and keeps program-code alone', () => {
     // One lesson at a time (its own content only), so each check stays cheap.
     const one = (id: string, patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: curriculum.lessons.filter(l => l.lessonId === id).map(l => ({ ...l, ...patch })),
       contents: { [id]: curriculum.contents[id as LessonMeta['lessonId']] } }).filter(p => p.startsWith(id));
     const problems = (patch: Partial<LessonMeta>) => one('DB01', patch);
     expect(problems({ activity: 'requirements-board' })).toContain('DB01: activity requirements-board needs the case-analysis capability');
-    expect(problems({ capabilities: ['sql', 'case-analysis'] })).toContain('DB01: case-analysis is combined with model-diagram and visualization only');
+    // UI-0c: web-code joined the companions (the product owner's decision, UI0 §6.2a item 1); sql stays rejected
+    // (tests/ui-capability.test.ts checks the new pair and the other rejected ones).
+    expect(problems({ capabilities: ['sql', 'case-analysis'] })).toContain('DB01: case-analysis is combined with model-diagram and visualization and web-code only');
     expect(problems({ capabilities: ['case-analysis'], queryLanguage: undefined, activity: 'sql-playground' }))
       .toEqual(expect.arrayContaining(['DB01: a case-analysis lesson names case-analysis, requirements-board or challenge-stages as its activity']));
     expect(problems({ capabilities: ['case-analysis', 'visualization'], queryLanguage: undefined, activity: 'challenge-stages' }).filter(p => /combined with|as its activity|needs the case-analysis capability/.test(p))).toEqual([]);
     const f01 = one('F01', { capabilities: ['program-code', 'case-analysis'] });
-    expect(f01).toEqual(expect.arrayContaining(['F01: program-code stands alone', 'F01: case-analysis is combined with model-diagram and visualization only']));
+    expect(f01).toEqual(expect.arrayContaining(['F01: program-code stands alone', 'F01: case-analysis is combined with model-diagram and visualization and web-code only']));
   });
 });
 
@@ -117,7 +119,8 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
 
 describe('the systems-analysis island: prepared in SA-0a, published from SA-1', () => {
   it('is a curriculum island after networks with SA01–SA06 written in id order and in its units; the rest stay planned outlines without a page', () => {
-    // SA-1 moved it to ISLAND_IDS; MIS-0 prepared information-systems and MIS-1 published it (tests/mis-capability.test.ts): nothing is prepared.
+    // SA-1 moved it to ISLAND_IDS; MIS-0 prepared information-systems and MIS-1 published it (tests/mis-capability.test.ts);
+    // UI-0c prepared ui-design and UI-1 published it (tests/ui-capability.test.ts): nothing is prepared.
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('systems-analysis');
     // The world's order in the cs region: PL, DB, CN, SA, MIS (open since MIS-1, right after SA).
@@ -167,24 +170,27 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
   it('accepts written SA lessons now, and still rejects a lesson of an island that is not a curriculum island', () => {
     const prepared = 'is prepared for authoring, not a curriculum island yet';
     expect(validateCurriculum({ ...curriculum, lessons: [meta], contents: { SA03: caseLesson() } }).filter(p => p.includes(prepared))).toEqual([]);
-    // MIS-1 opened information-systems, the example before; ui-design is still an outline.
-    const elsewhere = { ...meta, islandId: 'ui-design' } as unknown as LessonMeta;
+    // MIS-1 opened information-systems and UI-1 ui-design, the examples before; ux-research is still an outline.
+    const elsewhere = { ...meta, islandId: 'ux-research' } as unknown as LessonMeta;
     expect(validateCurriculum({ ...curriculum, lessons: [elsewhere], contents: { SA03: caseLesson() } }))
-      .toContain(`SA03: ui-design ${prepared}: move it to ISLAND_IDS with its first written lesson`);
+      .toContain(`SA03: ux-research ${prepared}: move it to ISLAND_IDS with its first written lesson`);
   });
-  it('keeps case-analysis to the SA and MIS lessons: every other lesson is as it was, and the curriculum is valid', () => {
-    // MIS-1: the information-systems lessons are written on the same capability; no other island declares it.
-    // SA-2a: a lesson that also declares model-diagram (SA06) may name its activity instead (uml-designer), and only it.
+  it('keeps case-analysis to the SA and MIS lessons and the † exercises of UI01–UI03: every other lesson is as it was, and the curriculum is valid', () => {
+    // MIS-1: the information-systems lessons are written on the same capability. SA-2a: a lesson that also declares
+    // model-diagram (SA06) may name its activity instead (uml-designer), and only it. UI-1: UI01–UI03 add case exercises
+    // beside their web-code pages (the owner-approved pairing): they declare the capability and have cases, but their
+    // activity is web-code's (dom-explorer, visual-hierarchy). No other lesson declares it.
     for (const l of curriculum.lessons) {
-      const cases = l.islandId === 'systems-analysis' || l.islandId === 'information-systems';
+      const cases = l.islandId === 'systems-analysis' || l.islandId === 'information-systems', paired = ['UI01', 'UI02', 'UI03'].includes(l.lessonId);
       const model = l.capabilities.includes('model-diagram');
-      expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases);
+      expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases || paired);
       expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && !model);
       expect((MODEL_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && model);
-      expect(curriculum.contents[l.lessonId]?.cases !== undefined, l.lessonId).toBe(cases);
+      expect(curriculum.contents[l.lessonId]?.cases !== undefined, l.lessonId).toBe(cases || paired);
+      if (paired) expect(l.capabilities, l.lessonId).toEqual(['web-code', 'case-analysis']);
     }
     expect(curriculum.lessons.filter(l => l.capabilities.includes('model-diagram')).map(l => l.lessonId)).toEqual(['SA06']);
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems']);
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems', 'ui-design']);
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

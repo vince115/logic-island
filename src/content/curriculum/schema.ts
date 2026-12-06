@@ -62,7 +62,10 @@ export const PYTHON_LANGUAGES = ['Python'] as const satisfies readonly Language[
 // in the world's order (the cs region: PL, DB, CN, SA, MIS).
 // MIS-1 (2026-12-04): the information-systems island (管理資訊系統島) joins with MIS01–MIS03 (prepared in MIS-0), after
 // systems-analysis (the cs region's last island).
-export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability'] as const;
+// UI-1 (2026-12-06): the ui-design island (UI 設計島) joins with UI01–UI04 (prepared in UI-0c), after generative-ai: the
+// world's regions are cs, ai, design, web, sys (src/content/world/types.ts REGION_IDS), and UI is the design region's
+// first island (and its first open one), so it sits between the ai region's last island and the web region's first.
+export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'ui-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability'] as const;
 /**
  * CN-0 (2026-11-21): islands registered for authoring before their first lesson is written. Their prefix and lesson
  * capability are known (so their lessons can be written and validated), but they are not curriculum islands yet: no
@@ -103,6 +106,11 @@ export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programmi
 // MIS01–MIS03 can be written (misFromBlueprint, MIS_SHAPES); MIS04 on wait for the product owner's decision (§9.1, 1) and
 // for CA7–CA11. MIS-1 moves the island to ISLAND_IDS after systems-analysis with MIS01.
 // MIS-1 (2026-12-04): the information-systems island joins ISLAND_IDS with MIS01–MIS03; nothing is prepared.
+// UI-0c (2026-12-06): the UI design island (UI 設計島) is prepared for authoring on the web-code capability with its design
+// stages (W15, W16 checks and the W18 control panel), paired with case-analysis for the owner-approved † exercises
+// (docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md, §6.2a item 1). UI01–UI07 can be written (uiFromBlueprint, UI_SHAPES);
+// UI08 on wait for W17 and CA4 and have no row yet. UI-1 moves the island to ISLAND_IDS after generative-ai with UI01.
+// UI-1 (2026-12-06): the ui-design island joins ISLAND_IDS with UI01–UI04; nothing is prepared.
 export const PREPARED_ISLAND_IDS = [] as const;
 export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[number];
 /**
@@ -110,12 +118,12 @@ export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[nu
  * the type too (it was any string, so DB01 or AG01 type-checked as a D or A lesson); IDs of every island, planned ones
  * included, are AnyLessonId in src/content/world/lesson-id.ts and are always parsed with their whole prefix.
  */
-export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA' | 'MIS';
+export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA' | 'MIS' | 'UI';
 export type LessonId = `${LessonPrefixWritten}${LessonNumber}`;
 /** 2026-11-20 (course production, batch 1): the programming-languages island (PL) joins with its first written lessons. */
 export const ISLAND_PREFIX: Record<IslandId, LessonPrefixWritten> = { foundations: 'F', structures: 'D', algorithms: 'A', databases: 'DB', 'programming-languages': 'PL', networks: 'CN', 'ai-foundations': 'AIF', 'linux-systems': 'LNX',
   'network-servers': 'SRV', 'large-language-models': 'LLM', 'generative-ai': 'GEN', 'web-foundations': 'WEB', frontend: 'FE', 'responsive-design': 'RWD', 'mobile-apps': 'MOB', 'docker-containers': 'DKR', 'devops-cicd': 'CICD',
-  'kubernetes-reliability': 'KUB', 'systems-analysis': 'SA', 'information-systems': 'MIS' };
+  'kubernetes-reliability': 'KUB', 'systems-analysis': 'SA', 'information-systems': 'MIS', 'ui-design': 'UI' };
 
 /**
  * Phase F.1a: a lesson taught in a query language instead of the four programming languages. A SQL lesson has no program
@@ -137,7 +145,8 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   // SA-0a: the case-analysis capability's two activities (uml-designer and process-model come with model-diagram).
   'case-analysis', 'requirements-board',
   // MD1 (SA-0b): the model-diagram capability's first activity (process-model comes with MD2).
-  'uml-designer'] as const;
+  // UI-0c: the UI design island's hierarchy and grouping lessons (UI02, UI03): pages whose design values the learner sets.
+  'uml-designer', 'visual-hierarchy'] as const;
 export type LessonActivity = typeof LESSON_ACTIVITIES[number];
 
 /**
@@ -178,6 +187,7 @@ export type LessonActivity = typeof LESSON_ACTIVITIES[number];
  * canvas, no dragging), checked by structure: the notation's rules, each marked standard or lesson (this site's
  * stricter teaching rule, §14.1a), and the exercise's assertions (`content.models`, src/lib/model). It pairs with
  * case-analysis (and case-analysis with it) and visualization; program-code pairing waits for MD3 (§14.1a, 1).
+ * UI-0c: and with web-code (the product owner's decision for UI and IXD): the lesson's pages and its cases side by side.
  */
 export const LESSON_CAPABILITIES = ['program-code', 'sql', 'er-diagram', 'normalization', 'query-plan', 'transaction-timeline',
   'driver-code', 'protocol-sequence', 'architecture-diagram', 'visualization', 'network-protocol', 'python-code', 'terminal', 'llm-explorer', 'web-code',
@@ -206,7 +216,9 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   // SA-0a: case studies, decision tables and feasibility arithmetic (case-analysis), and requirements boards with the same tools.
   'case-analysis': 'case-analysis', 'requirements-board': 'case-analysis',
   // MD1: UML diagrams built with the structured editor (model-diagram).
-  'uml-designer': 'model-diagram' };
+  'uml-designer': 'model-diagram',
+  // UI-0c: a visual hierarchy is set on a page (W18's controls) and measured there (W15, W16 checks).
+  'visual-hierarchy': 'web-code' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
@@ -215,7 +227,16 @@ export const DEVOPS_ACTIVITIES = ['deployment-simulator', 'monitoring-dashboard'
 const DEVOPS_COMPANIONS: readonly LessonCapability[] = ['devops-explorer', 'terminal', 'visualization'];
 /** SA-0a: the activities of the case-analysis capability, and the capabilities it may be combined with (model-diagram joined with MD1). */
 export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board'] as const satisfies readonly LessonActivity[];
-const CASE_COMPANIONS: readonly LessonCapability[] = ['case-analysis', 'model-diagram', 'visualization'];
+/**
+ * UI-0c (owner decision, UI0_DESIGN_LAB_CAPABILITY.md §6.2a item 1): case-analysis may also be combined with web-code, the
+ * support UI's † exercises use and IXD's will (a page the learner sets or repairs, and a judgement classified beside it).
+ * MD1 (SA-0b): and with model-diagram. Every other pairing stays as it was: sql (the product owner kept case-analysis and
+ * sql apart, MIS0 §9.1a item 2), program-code (waits for MD3, SA0 §14.1a item 1), python-code, terminal, llm-explorer,
+ * devops-explorer and the rest are still rejected.
+ */
+const CASE_COMPANIONS: readonly LessonCapability[] = ['case-analysis', 'model-diagram', 'visualization', 'web-code'];
+/** UI-0c: the activities of the web-code capability, which a lesson pairing it with case-analysis may name too. */
+export const WEB_CODE_ACTIVITIES = ['dom-explorer', 'visual-hierarchy'] as const satisfies readonly LessonActivity[];
 /** MD1: the activities of the model-diagram capability, and the capabilities it may be combined with (program-code waits for MD3). */
 export const MODEL_ACTIVITIES = ['uml-designer'] as const satisfies readonly LessonActivity[];
 const MODEL_COMPANIONS: readonly LessonCapability[] = ['model-diagram', 'case-analysis', 'visualization'];
@@ -663,14 +684,14 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
       if (capabilities.some(c => !DEVOPS_COMPANIONS.includes(c))) fail(at, `devops-explorer is combined with ${DEVOPS_COMPANIONS.slice(1).join(' and ')} only`);
       if (!capabilities.includes('terminal') && !(DEVOPS_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `a devops-explorer lesson without the terminal names ${DEVOPS_ACTIVITIES.join(' or ')} as its activity`);
     }
-    // SA-0a: case-analysis pairs with model-diagram (MD1) and visualization only; its activity is its own, model-diagram's
-    // when the lesson has that capability too (SA06's uml-designer), or challenge-stages (a capstone). MD1: the same for
-    // model-diagram, the other way round.
-    const cases = capabilities.includes('case-analysis'), models = capabilities.includes('model-diagram');
-    const studio: readonly string[] = [...cases ? CASE_ACTIVITIES : [], ...models ? MODEL_ACTIVITIES : [], 'challenge-stages'];
+    // SA-0a: case-analysis pairs with model-diagram (MD1), visualization and web-code (UI-0c, owner decision) only; its
+    // activity is its own, model-diagram's when the lesson has that capability too (SA06's uml-designer), web-code's when it
+    // has web-code (UI02's visual-hierarchy), or challenge-stages (a capstone). MD1: the same for model-diagram, the other way round.
+    const cases = capabilities.includes('case-analysis'), models = capabilities.includes('model-diagram'), web = capabilities.includes('web-code');
+    const studio: readonly string[] = [...cases ? CASE_ACTIVITIES : [], ...models ? MODEL_ACTIVITIES : [], ...cases && web ? WEB_CODE_ACTIVITIES : [], 'challenge-stages'];
     if (cases) {
       if (capabilities.some(c => !CASE_COMPANIONS.includes(c))) fail(at, `case-analysis is combined with ${CASE_COMPANIONS.slice(1).join(' and ')} only`);
-      if (!studio.includes(lesson.activity ?? '')) fail(at, `a case-analysis lesson names ${studio.slice(0, -1).join(', ')} or challenge-stages as its activity`);
+      if (!studio.includes(lesson.activity ?? '')) fail(at, `a case-analysis lesson ${web ? 'with web-code ' : ''}names ${studio.slice(0, -1).join(', ')} or challenge-stages as its activity`);
     }
     if (models) {
       if (capabilities.some(c => !MODEL_COMPANIONS.includes(c))) fail(at, `model-diagram is combined with ${MODEL_COMPANIONS.slice(1).join(' and ')} only`);

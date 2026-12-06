@@ -28,7 +28,7 @@
 | DevOps（CICD） | 部署紀錄、部署策略的模擬，以及 git、Pull Request 與 workflow 的指令 | `devops-explorer` 能力（CICD-0）：DORA 指標與逐分鐘的部署模擬，答案由模擬器算出；git、gh 與 workflow 沿用 `terminal`（引擎階段 E25 起） |
 | AI | 資料、模型與推論流程；數值用預先計算的小資料，不呼叫真實模型 | AIF：`python-code`（AIF-0）；LLM 與 GEN 的分詞、取樣、向量課：`llm-explorer`（LLM-0，可再加 `python-code`），資料一律標示為示意資料；其他需要新增 capability（§4） |
 | 網頁（WEB，之後的 FE、RWD、MOB） | HTML、CSS、JavaScript 的小頁面，在瀏覽器的沙盒框架裡執行，旁邊是瀏覽器建立的 DOM 樹 | WEB：`web-code` 能力（WEB-0）：範例的陳述與練習的參考解答、常見錯誤都由測試在真實的 Chromium 裡執行 |
-| UI／UX | 設計案例與互動比較；CSS 範例可在 Flexbox、Grid、Responsive 實驗中重現 | 需要新增 capability（§4） |
+| UI／UX | UI：島嶼書店的示意介面，在沙盒框架裡以設計控制面板調整、即時預覽，產生的 CSS 唯讀顯示；UX：設計案例與互動比較 | UI：沿用 `web-code`（UI-0 的設計量測 W15、W16 與控制面板 W18，檢查分 A 標準、B 本課規範、C 設計指引），判斷類的練習配 `case-analysis`（[UI0_DESIGN_LAB_CAPABILITY](UI0_DESIGN_LAB_CAPABILITY.md)）；UX：需要新增 capability（§4） |
 
 ## 3. 互動：先重用
 
@@ -124,6 +124,7 @@
 | MIS-1（見 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)） | MIS01–03 | 沿用 `case-analysis`（MIS-0 登錄預備島嶼與 `MIS_SHAPES`，沒有新的能力、活動或引擎階段，[MIS0_CASE_ANALYSIS_CAPABILITY](MIS0_CASE_ANALYSIS_CAPABILITY.md)）＋資訊系統與組織、資訊系統的類型、資訊系統策略與競爭優勢（CA1 分類與數值題、CA2 決策表），島嶼開放。MIS04 起等 MIS0 §9.1 第 1 項（先不畫流程圖就發布）的決定，MIS06 起另等 CA7–CA11 |
 | MIS-2 | MIS04–05 | 業務流程管理與改善（CA1 有泳道欄的步驟表、排序與數值題，CA2 決策表；依產品負責人的決定 MIS0 §9.1a 以步驟表發布、沒有 BPMN 圖，補圖是追蹤中的後續工作）、IT 基礎建設與雲端服務（CA1 分類與數值題：三年 TCO、SLA 可停機的時間，CA2 決策表）；沒有新的能力、活動或引擎階段。MIS06 起等 CA7–CA11 |
 | SA-0b + SA-2a | SA06 | 課程能力 SA-0b（`model-diagram` 的引擎階段 MD1：有型別的圖與記法設定、詞庫與干擾詞、結構化編輯器、格子排版、伺服器畫的 SVG 與文字版、規則與斷言，使用案例記法，[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §18）＋使用案例建模（以結構化編輯器畫使用案例圖，CA1 排序與分類練習使用案例描述）；依產品負責人的決定 SA0 §14.1a 沒有畫布或拖曳，課文與規則訊息區分「UML 的規定」與「本課的規則」；`uml-designer` 活動改為已實作；練習板的選單與輸入框在窄螢幕至少 16 px。SA07 起等 MD2–MD4 |
+| UI-1（見 [UI_DESIGN_ISLAND](UI_DESIGN_ISLAND.md)） | UI01–04 | 沿用 `web-code`（UI-0 的設計量測 W15、W16 與設計控制面板 W18，UI-0c 登錄預備島嶼、`visual-hierarchy` 活動與 `UI_SHAPES`，[UI0_DESIGN_LAB_CAPABILITY](UI0_DESIGN_LAB_CAPABILITY.md)），沒有新的能力或引擎階段＋介面設計是什麼：好介面的判準、視覺層級：大小、對比、位置、格式塔原則與分組、間距與節奏：4／8 pt 系統；四堂都用入門面板（只用控制項，產生的 CSS 唯讀、可收合，不寫 CSS），每項檢查標出 A 標準、B 本課規範或 C 設計指引；UI01–UI03 依產品負責人的決定（UI0 §6.2a 第 1 項）加上 `case-analysis` 的個案分析練習（CA1）；UI 設計島開放，數位設計群島第一次有已開放的課 |
 | 之後 | 依 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 自動選擇 | 先修已滿足、能力已備妥、解鎖其他島最多的島優先；缺少的共用能力先做最小可用版本 |
 
 進度記錄在 [COURSE_PRODUCTION_PROGRESS](COURSE_PRODUCTION_PROGRESS.md)。
