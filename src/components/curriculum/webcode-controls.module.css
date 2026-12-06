@@ -1,0 +1,68 @@
+/* UI-0 (W18): the design control panel, loaded with its chunk (webcode-controls.tsx). Site tokens only, so it follows the
+   light and dark themes; text is --text or the lesson's muted text (at least 4.5:1 in both themes). The panel sits next
+   to the preview and stacks under 760px (panel, preview, CSS), with no horizontal scroll: every control shrinks to its
+   column, and the CSS scrolls inside its own box. Controls are at least 44px tall; on touch screens their text is 16px
+   (a smaller one makes the browser zoom on focus). Nothing animates. */
+.mode { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 4px 0 10px; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.modeName { flex: none; padding: 1px 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--soft); color: var(--text); font-size: var(--text-xs); font-weight: 700; }
+.challenge { min-width: 0; }
+
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'panel preview' 'css preview';
+  gap: 12px;
+  align-items: start;
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .workbench { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'panel' 'preview' 'css'; }
+}
+.panel { grid-area: panel; min-width: 0; display: grid; gap: 8px; }
+.preview { grid-area: preview; min-width: 0; }
+.css { grid-area: css; min-width: 0; font-size: var(--text-sm); }
+.css summary { cursor: pointer; font-weight: 650; min-height: 32px; }
+
+.controls { margin: 0; min-width: 0; padding: 8px 12px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); display: grid; gap: 12px; }
+.controls legend { padding: 0 4px; font-size: var(--text-sm); font-weight: 650; }
+.controls:disabled { border-style: dashed; border-color: var(--border-strong); }
+.field { display: grid; gap: 4px; min-width: 0; font-size: var(--text-sm); }
+.field > label { font-weight: 650; overflow-wrap: anywhere; }
+.row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.row input[type='range'] { flex: 1 1 auto; width: auto; min-width: 0; min-height: 44px; margin: 0; accent-color: var(--accent-ink, var(--accent)); }
+.row input[type='number'],
+.row input[type='text'],
+.field select {
+  min-width: 0; height: auto; min-height: 44px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px;
+  background: var(--panel); color: var(--text); font: var(--text-sm) ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.row input[type='number'] { flex: 0 1 7.5em; width: 7.5em; }
+.row input[type='text'] { flex: 1 1 auto; width: auto; }
+.field select { width: 100%; font-family: inherit; }
+.row input[type='color'] { flex: none; width: 52px; height: 44px; min-height: 44px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); cursor: pointer; }
+.field input:focus-visible,
+.field select:focus-visible { outline: 2px solid var(--accent-ink, var(--accent)); outline-offset: 2px; }
+.field input[aria-invalid='true'] { border-color: var(--cur-bad); border-width: 2px; }
+.help { font-size: var(--text-xs); color: var(--cur-muted, var(--muted)); overflow-wrap: anywhere; }
+.error { font-size: var(--text-xs); color: var(--cur-bad); font-weight: 650; overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .row input[type='number'],
+  .row input[type='text'],
+  .field select { font-size: 16px; }
+}
+
+.hand { padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--soft); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.hand p { margin: 0; }
+
+.cssHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin: 4px 0 6px; }
+.cssHead > p { flex: 1 1 14em; margin: 0; }
+.copy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.copy button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); color: var(--text); font-size: var(--text-sm); font-weight: 600; }
+.copy button:focus-visible { outline: 2px solid var(--accent-ink, var(--accent)); outline-offset: 2px; }
+.copyStatus { font-size: var(--text-xs); color: var(--cur-muted, var(--muted)); }
+.css pre:focus-visible { outline: 2px solid #8cb5f7; outline-offset: 2px; }
+
+/* A check's category: its letter and name in words, the same colours as the text (the border style tells them apart too). */
+.category { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--soft); color: var(--text); font-size: var(--text-xs); font-weight: 700; line-height: 1.6; white-space: nowrap; }
+.category[data-category='B'] { border-style: dashed; }
+.category[data-category='C'] { border-style: dotted; }

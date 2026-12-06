@@ -12,6 +12,8 @@ import { HARNESS_STREAM } from '@/lib/webcode/stream-frame';
 import { reactRuntime } from '@/lib/webcode/react-runtime';
 import { CLASSIC_SCROLL_BARS, openWebBrowser, type WebBrowser } from './support/webcode-browser';
 import { badgeExercise, greetExercise, headingExercise, webContent } from './support/webcode-fixture';
+import { designLessons, hierarchyExercise, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
+import { withLiveCss } from '@/lib/webcode/live-css';
 import { checkModulesInNode, tsModuleEnvironment } from './support/webcode-typescript';
 
 /*
@@ -3220,5 +3222,70 @@ describe('design checks (UI-0: W15, W16)', () => {
       ['states not only by color', false, '【標準】<input.f-default> 與 <input.f-error> 只有顏色不同（border-top-color、border-right-color、border-bottom-color、border-left-color）：要加上圖示、文字或線型這類不靠顏色的差別（WCAG 1.4.1：資訊不能只靠顏色傳達）。'],
       alike,
     ]);
+  });
+});
+
+describe('a design control panel (UI-0: W18)', () => {
+  // The panel's CSS is made from its state (controls.ts) and checked like any web-code exercise: the W15 and W16 checks
+  // measure the page the generated style.css lays out, and each typical mistake fails the check it names.
+  inBrowser('the fixture lessons, one per mode: examples hold, solutions pass, starters fail, each mistake fails the check it names, every control target matches', async () => {
+    for (const [mode, content] of Object.entries(designLessons())) expect(await webBehaviourProblems(content, browser!.run), mode).toEqual([]);
+  }, 60_000);
+  inBrowser('the W15 and W16 checks see the generated CSS: contrast of the colors, ranks of the sizes and weights, the scale, line height and grouping of the spacing, a token', async () => {
+    const hierarchy = hierarchyExercise();
+    const start = await checkWebExercise(hierarchy, hierarchy.starter, browser!.run);
+    expect(start.results.map(r => r.ok)).toEqual([false, false, false, false]);
+    expect(start.results[0].message).toMatch(/^【設計指引】.*16px/);
+    expect(start.results[2].message).toMatch(/^【標準】.*#9e9e9e.*#ffffff.*2\.67:1/);
+    expect(start.results[3].message).toMatch(/^【標準】.*#ffffff.*#9ec5ff/);
+    expect((await checkWebExercise(hierarchy, hierarchy.solution, browser!.run)).ok).toBe(true);
+    expect((await checkWebExercise(hierarchy, hierarchy.mistakes[2].files, browser!.run)).results.map(r => [r.label, r.ok, /#5c9dff/.test(r.message)])).toEqual([
+      ['標題、價格、說明依字級分出主次', true, false], ['標題的字重比價格重', true, false], ['說明文字達到 AA', true, false], ['按鈕文字達到 AA', false, true]]);
+    const spacing = spacingExercise();
+    const crowded = await checkWebExercise(spacing, spacing.mistakes[0].files, browser!.run);
+    expect(crowded.results.map(r => r.ok)).toEqual([true, false, true]);
+    expect(crowded.results[1].message).toMatch(/1\.2 倍/);
+    expect((await checkWebExercise(spacing, spacing.mistakes[2].files, browser!.run)).results.map(r => r.ok)).toEqual([true, true, false]);
+    const token = tokenExercise();
+    expect((await checkWebExercise(token, token.solution, browser!.run)).ok).toBe(true);
+    // A hand-written CSS (the advanced mode) is checked the same way.
+    expect((await checkWebExercise(token, { css: ':root { --accent: #1e5bb8; }\n.note { font-size: 16px; }' }, browser!.run)).ok).toBe(true);
+    expect((await checkWebExercise(token, { css: '.buy { background: #1e5bb8; }' }, browser!.run)).results.map(r => r.ok)).toEqual([true, false]);
+  }, 60_000);
+  inBrowser('reports a control whose selector matches nothing on the page, and a mistake that does not fail the check it names', async () => {
+    const x = hierarchyExercise();
+    const d = x.design as Extract<WebExercise['design'], { controls: unknown }>;
+    const nowhere: WebExercise = { ...x, design: { ...d, controls: [...d.controls, { id: 'ghost', label: '不存在', target: { selector: 'aside .ghost', property: 'color' }, input: 'color' }] },
+      mistakes: [{ ...x.mistakes[0], fails: '按鈕文字達到 AA' }] };
+    expect(await webBehaviourProblems({ examples: [], exercises: [nowhere] }, browser!.run)).toEqual([
+      'exercise card-hierarchy: the typical mistake "說明文字仍是淺灰色 #9e9e9e，在白色上只有 2.67:1。" does not fail "按鈕文字達到 AA" (it fails "說明文字達到 AA")',
+      'exercise card-hierarchy: the controls write a rule for aside .ghost, which matches nothing on the page',
+    ]);
+  }, 60_000);
+  inBrowser('the live style sheet part puts the posted CSS in place of style.css without reloading the preview; the same CSS again, or another nonce, changes nothing', async () => {
+    const files: WebFiles = { html: '<style>body { margin: 0; } .box { height: 500px; background: #eee; }</style>\n<link rel="stylesheet" href="style.css">\n<div class="box"></div>', css: '.box {\n  height: 600px;\n}' };
+    const nonce = 'live1', srcdoc = webDocument(files, nonce, true, {}, undefined, withLiveCss);
+    const code = `(async () => {
+      const frame = document.createElement('iframe'), reports = [];
+      let wake = () => {};
+      window.addEventListener('message', e => { if (e.source === frame.contentWindow && e.data && e.data.li === ${JSON.stringify(nonce)}) { reports.push({ kind: e.data.kind, height: e.data.height }); wake(); } });
+      const reach = (n, ms) => new Promise(r => { const t = setTimeout(() => r(false), ms); wake = () => { if (reports.length >= n) { clearTimeout(t); r(true); } }; wake(); });
+      frame.setAttribute('sandbox', ${JSON.stringify(WEB_SANDBOX)});
+      frame.style.cssText = 'width:600px;height:400px;border:0';
+      frame.srcdoc = ${JSON.stringify(srcdoc)};
+      document.body.appendChild(frame);
+      await reach(1, 5000);
+      frame.contentWindow.postMessage({ li: ${JSON.stringify(nonce)}, kind: 'css', css: '.box {\\n  height: 900px;\\n}' }, '*');
+      await reach(2, 5000);
+      frame.contentWindow.postMessage({ li: ${JSON.stringify(nonce)}, kind: 'css', css: '.box {\\n  height: 900px;\\n}' }, '*');
+      const again = await reach(3, 600);
+      frame.contentWindow.postMessage({ li: 'other', kind: 'css', css: '.box { height: 100px; }' }, '*');
+      const other = await reach(3, 600);
+      frame.remove();
+      return { reports, again, other };
+    })()`;
+    const r = await browser!.evaluate<{ reports: { kind: string; height: number }[]; again: boolean; other: boolean }>(code);
+    expect(r.reports).toEqual([{ kind: 'ready', height: 600 }, { kind: 'update', height: 900 }]);
+    expect([r.again, r.other]).toEqual([false, false]);
   });
 });

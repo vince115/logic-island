@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { HARNESS_LIVE, HARNESS_NONCE, HARNESS_SCRIPT_AT, HARNESS_SCRIPT_LINES, HARNESS_SETUP, HARNESS_SOURCE } from './harness';
+import { designContentProblems } from './controls';
 import { guardInlineScripts, guardLoops } from './loop-guard';
 import { moduleEntries } from './module-entries';
 import { isNextApp, nextNameProblems, nextPageProblems, NEXT_MODEL_RULES, NEXT_MODULE_NAME, type NextModelRule, type NextReport } from './next-model';
@@ -239,6 +240,46 @@ export interface WebViewport { width: number; height: number }
 /** The size a page is checked at, whatever the size of the preview on the learner's screen. */
 export const WEB_VIEWPORT: WebViewport = { width: 600, height: 400 };
 
+/*
+ * UI-0 (W18): the design control panel (docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md, W18 實作紀錄). A design lesson
+ * states the modes it teaches in (WebLessonContent.modes), and each of its examples and exercises its own (`design`):
+ *   beginner      labelled controls only; the CSS they make is shown read-only (and can be collapsed);
+ *   intermediate  the same, and that CSS is annotated: each declaration names the control it comes from;
+ *   advanced      the same controls, and the CSS may be edited by hand: from then on the controls are read-only (the
+ *                 CSS is never parsed back into them) until the learner returns to them;
+ *   challenge     no panel: the page's CSS is written in the editors, as in any web-code exercise, against design checks.
+ * The panel's state (control id → value) is the one source of truth: the page's style.css is made from it by a pure
+ * function (controls.ts designCss), and a panel exercise's starter, solution and mistakes are that CSS made from the
+ * initial, the solution's and each mistake's state (controls.ts designExercise). Checking is checking any web-code
+ * exercise: the CSS goes into a fresh check frame and the steps (W15, W16 included) run there.
+ */
+export type WebDesignMode = 'beginner' | 'intermediate' | 'advanced' | 'challenge';
+/** W18: a control's value: a color as #rrggbb, a length or number as a number, a weight or a scale's step as its number. */
+export type WebDesignValue = string | number;
+/** W18: the panel's state, each control's value by its id. */
+export type WebDesignState = Record<string, WebDesignValue>;
+/** W18: what a control sets: one declaration in a rule for `selector`, or a custom property (a design token) on :root. */
+export type WebControlTarget = { selector: string; property: string } | { variable: `--${string}` };
+/** W18: the units a length may have (a scale's steps may also have none: a line height as a multiple of the font size). */
+export type WebControlUnit = 'px' | 'rem' | 'em' | '%';
+/**
+ * W18: one labelled control of a panel and the CSS value it makes. The kinds built in W18 serve the first UI lessons:
+ * a color (color, background-color), a length with its unit and range (font size, line height, margins, paddings, gaps),
+ * a number with its range (a line height without a unit), a step of a scale (a spacing or type scale) and a font weight
+ * from a list. Further kinds (grid, alignment, flexbox, sizes, states) are added as kinds of this union.
+ */
+export type WebControl = { id: string; label: string; target: WebControlTarget } & (
+  | { input: 'color' }
+  | { input: 'length'; unit: WebControlUnit; min: number; max: number; step: number }
+  | { input: 'number'; min: number; max: number; step: number }
+  | { input: 'scale'; unit: WebControlUnit | ''; values: number[] }
+  | { input: 'weight'; values: number[] }
+);
+/** W18: a page shown with a design panel: its mode, its controls and their values when the page opens (and on reset). */
+export interface WebDesignPanel { mode: Exclude<WebDesignMode, 'challenge'>; controls: WebControl[]; initial: WebDesignState }
+/** W18: an exercise's design: a panel with the reference solution's state, or a challenge (the editors, no panel). */
+export type WebExerciseDesign = { mode: 'challenge' } | (WebDesignPanel & { solution: WebDesignState });
+
 /** A page shown in a section. `observe` states what is true of it in a browser; the tests hold the example to it. */
 export interface WebExample {
   id: string; title: string; description: string;
@@ -253,6 +294,8 @@ export interface WebExample {
   setup?: WebSetup;
   /** RWD-0: widths (CSS px) the learner can switch the preview to; the first is shown at the start. Without it the preview fills its column. */
   widths?: number[];
+  /** W18: the page is shown with a design panel; its style.css is the CSS the controls make from the initial state. */
+  design?: WebDesignPanel;
 }
 
 /**
@@ -265,8 +308,12 @@ export interface WebExercise {
   starter: WebFilesPart;
   solution: WebFilesPart;
   steps: WebStep[];
-  /** Typical wrong answers; each must fail a check (tested), and `why` explains it. */
-  mistakes: { files: WebFilesPart; why: string }[];
+  /**
+   * Typical wrong answers; each must fail a check (tested), and `why` explains it. W18: `fails` names the check (by its
+   * label) the mistake fails (tested too); a panel exercise's mistake is a state of its controls (`state`, required with
+   * `fails`) and its files are the CSS made from it.
+   */
+  mistakes: { files: WebFilesPart; why: string; fails?: string; state?: WebDesignState }[];
   /** The answer is also run with other fixed files (different data in the page), so it cannot be typed in by hand. Only pass or fail is shown. */
   variants?: { title: string; fixed?: WebFilesPart; steps: WebStep[]; setup?: WebSetup }[];
   viewport?: WebViewport;
@@ -276,9 +323,12 @@ export interface WebExercise {
   widths?: number[];
   /** MOB-2: the preview's height, for a page that is as tall as its viewport (it would report almost no height of its own). */
   height?: number;
+  /** W18: the exercise's design mode: a panel (built with controls.ts designExercise), or a challenge in the editors. */
+  design?: WebExerciseDesign;
 }
 
-export interface WebLessonContent { examples: WebExample[]; exercises: WebExercise[] }
+/** W18: `modes`: the design modes a design lesson teaches in (each example's or exercise's `design` states its own). */
+export interface WebLessonContent { examples: WebExample[]; exercises: WebExercise[]; modes?: WebDesignMode[] }
 
 export const WEB_LIMITS = { file: 20_000, steps: 60, waitStep: 10_000, waitTotal: 60_000, timeoutMs: 6000, minHeight: 80, maxHeight: 640, modules: 8 } as const;
 
@@ -303,7 +353,8 @@ const SCRIPT = /<script\b[^>]*\bsrc\s*=\s*(["'])(?:\.\/)?script\.js\1[^>]*>\s*<\
  *
  * W12 (FE-2): a page with modules comes with its build (WebModuleSupport.prepare): its frame part boots the entry where
  * the HTML loads it, gives the registry's scripts for the end of the body and puts the module part into the harness.
- * UI-0 (W15, W16): a check with design steps puts the design part into the harness (`design`, design-frame.ts).
+ * UI-0 (W15, W16): a check with design steps puts the design part into the harness (`design`, design-frame.ts). W18: a
+ * preview with a design panel puts the live style sheet part there instead (live-css.ts withLiveCss).
  */
 export function webDocument(files: WebFiles, nonce: string, live = false, setup: WebSetup = {}, build?: WebBuild, design?: (harness: string) => string): string {
   let harness = HARNESS_SOURCE.replace(HARNESS_NONCE, nonce.replace(/[^\w-]/g, '')).replace(HARNESS_LIVE, live ? 'true' : 'false');
@@ -1045,6 +1096,8 @@ export function webContentProblems(content: WebLessonContent): string[] {
     }
     problems.push(...w14Problems(x.steps, mergeFiles(x.fixed, x.solution ?? {}), [x.setup], at));
   }
+  // W18: the design modes, panels and their states (controls.ts).
+  problems.push(...designContentProblems(content));
   return problems;
 }
 
@@ -1072,7 +1125,23 @@ export async function webBehaviourProblems(content: WebLessonContent, run: WebRu
     for (const h of solved.hidden) if (!h.ok) problems.push(`exercise ${x.id}: the solution fails the variant ${h.title}`);
     if (solved.console.some(l => l.kind === 'error')) problems.push(`exercise ${x.id}: the solution logs an error: ${solved.console.find(l => l.kind === 'error')!.text}`);
     if ((await checkWebExercise(x, x.starter, run)).ok) problems.push(`exercise ${x.id}: the starter already passes`);
-    for (const m of x.mistakes) if ((await checkWebExercise(x, m.files, run)).ok) problems.push(`exercise ${x.id}: the typical mistake "${m.why}" passes the check`);
+    for (const m of x.mistakes) {
+      const r = await checkWebExercise(x, m.files, run);
+      if (r.ok) problems.push(`exercise ${x.id}: the typical mistake "${m.why}" passes the check`);
+      // W18: a mistake that names the check it fails, fails that one.
+      else if (m.fails !== undefined && !r.results.some(c => c.label === m.fails && !c.ok)) problems.push(`exercise ${x.id}: the typical mistake "${m.why}" does not fail "${m.fails}" (it fails ${r.results.filter(c => !c.ok).map(c => `"${c.label}"`).join(', ') || 'only a hidden check'})`);
+    }
+    if (x.design && x.design.mode !== 'challenge') problems.push(...await controlTargetProblems(x.design, mergeFiles(x.fixed, x.solution), `exercise ${x.id}`, x.viewport, x.setup, run));
   }
+  for (const e of content.examples) if (e.design) problems.push(...await controlTargetProblems(e.design, e.files, `example ${e.id}`, e.viewport, e.setup, run));
   return problems;
+}
+/** W18: each selector a panel's controls write a rule for matches an element of the page (the example's, an exercise's solved page). */
+async function controlTargetProblems(design: WebDesignPanel, files: WebFiles, at: string, viewport: WebViewport | undefined, setup: WebSetup | undefined, run: WebRunner): Promise<string[]> {
+  const selectors = [...new Set(design.controls.flatMap(c => 'selector' in c.target ? [c.target.selector] : []))];
+  if (!selectors.length) return [];
+  try {
+    const r = await run({ files, steps: selectors.map(selector => ({ check: 'count', selector, count: 1, op: 'min', label: selector })), viewport: viewport ?? WEB_VIEWPORT, setup });
+    return selectors.flatMap((selector, i) => r.results[i]?.ok ? [] : [`${at}: the controls write a rule for ${selector}, which matches nothing on the page`]);
+  } catch (x) { return [`${at}: the page did not run to find the controls' targets: ${(x as Error).message}`]; }
 }

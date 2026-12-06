@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { Check, Play, RotateCcw, X } from 'lucide-react';
 import { Highlighted } from '@/components/highlighted';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { runInFrame } from '@/lib/webcode/frame';
 import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_TEST_NAME, WEB_VIEWPORT,
-  type TsCompiler, type WebBuild, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebNextSupport, type WebReport, type WebRunner, type WebSetup, type WebStored, type WebTestSupport, type WebVerdict } from '@/lib/webcode/lesson';
+  type TsCompiler, type WebBuild, type WebCheck, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebNextSupport, type WebReport, type WebRunner, type WebSetup, type WebStored, type WebTestSupport, type WebVerdict, type WebViewport } from '@/lib/webcode/lesson';
 import type { TsDiagnostic } from '@/lib/webcode/typescript';
 import { compileLazily, loadModulesLazily } from '@/lib/webcode/typescript-lazy';
 import { shownText } from './pre-text';
@@ -75,7 +76,12 @@ function trackFocus() {
 function giveFocusBack(frame: HTMLIFrameElement | null) {
   if (frame && document.activeElement === frame && lastFocus?.isConnected) lastFocus.focus({ preventScroll: true });
 }
-function LivePage({ files, title, height, run, setup, widths, compile, modules: load }: { files: WebFiles; title: string; height?: number; run: number; setup?: WebSetup; widths?: number[]; compile: TsCompiler; modules: WebModulesLoader }) {
+/**
+ * W18: `live`: a page shown with a design panel. Its harness gets the live style sheet part (`part`), and each time the
+ * panel's CSS changes it is posted to the frame, which puts it in place of style.css: no reload (and once the frame has
+ * loaded, the CSS of that moment, should it have changed while the frame loaded).
+ */
+function LivePage({ files, title, height, run, setup, widths, compile, modules: load, live }: { files: WebFiles; title: string; height?: number; run: number; setup?: WebSetup; widths?: number[]; compile: TsCompiler; modules: WebModulesLoader; live?: { part: (harness: string) => string; css: string } }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const inBrowser = useInBrowser();
   // W11: a script.ts is checked and transpiled first (by the compiler in a worker, loaded the first time one is needed);
@@ -115,9 +121,10 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
     worker: reported ? (reported.report.worker.active !== 'activated' ? undefined : reported.report.worker.version !== 'previous' ? reported.sw
       : carried.worker ?? (setup?.worker && typeof setup.worker === 'object' ? setup.worker.previous : undefined)) : carried.worker });
   const nonce = `${useId().replace(/[^a-zA-Z0-9]/g, '')}r${run}c${carried.cleared}`;
+  const part = live?.part;
   const html = useMemo(() => !pageFiles ? '' : webDocument(pageFiles, nonce, true, { ...setup, ...(carried.stored ? { storage: carried.stored.local, cookies: carried.stored.cookies } : {}),
-    ...(carried.kept ? { caches: carried.kept } : {}), ...(carried.worker !== undefined && files.sw !== undefined ? { worker: carried.worker === files.sw ? true as const : { previous: carried.worker } } : {}) }, outcome?.build),
-    [pageFiles, outcome?.build, files.sw, nonce, setup, carried.stored, carried.kept, carried.worker]);
+    ...(carried.kept ? { caches: carried.kept } : {}), ...(carried.worker !== undefined && files.sw !== undefined ? { worker: carried.worker === files.sw ? true as const : { previous: carried.worker } } : {}) }, outcome?.build, part),
+    [pageFiles, outcome?.build, files.sw, nonce, setup, carried.stored, carried.kept, carried.worker, part]);
   useLayoutEffect(() => { lastWorker.current = files.sw; }, [files.sw, nonce]);
   // FE-5: a page that runs tests waits for its turn before its frame is made, and gives the turn up once they have run.
   const testing = !!pageFiles && !!outcome?.tests;
@@ -151,6 +158,9 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
     return () => window.removeEventListener('message', onMessage);
   }, [nonce]);
   const report = reported?.nonce === nonce ? reported.report : undefined;
+  // W18: the panel's CSS, posted once per change (and once when this frame first reports).
+  const css = live?.css, loaded = !!report;
+  useEffect(() => { if (loaded && css !== undefined) frame.current?.contentWindow?.postMessage({ li: nonce, kind: 'css', css }, '*'); }, [loaded, css, nonce]);
   const Tests = outcome?.tests?.Panel, Next = outcome?.next?.Panel;
   // RWD-0: a preview at a chosen viewport width. The frame is that wide and drawn smaller when its column is narrower,
   // so the page inside really is laid out at the chosen width (its media queries see it).
@@ -267,7 +277,19 @@ function ModuleEditors({ id, title, files, onChange }: { id: string; title: stri
     <Editor key={name} id={`${id}-module-${name.replace(/[^\w-]/g, '_')}`} name={name} kind={MODULE_KINDS[name.slice(name.lastIndexOf('.') + 1)]} label={`${title}：${name}`} value={text} onChange={t => onChange(name, t)}/>);
 }
 
-export function WebExampleView({ example, tokens, compile = compileLazily, modules = loadModulesLazily }: { example: WebExample; tokens?: WebTokens; compile?: TsCompiler; modules?: WebModulesLoader }) {
+/**
+ * UI-0 (W18): a page or exercise with a design (a panel, or a challenge) is shown by the design view, a chunk of its own
+ * (webcode-controls.tsx) that only the lessons with one load; every other page and exercise is shown as before. The view
+ * is handed what it shares with this module (the shell: the preview, the editors, the list of checks…) instead of
+ * importing it: a lazy chunk that imports a module of the lesson page makes the bundler move that module out of the
+ * page's chunks into one more, shared chunk.
+ */
+const WebDesignView = dynamic(() => import('./webcode-controls').then(m => m.WebDesignView));
+
+export function WebExampleView(props: { example: WebExample; tokens?: WebTokens; compile?: TsCompiler; modules?: WebModulesLoader }) {
+  return props.example.design ? <WebDesignView {...props} shell={WEB_DESIGN_SHELL}/> : <WebFilesExampleView {...props}/>;
+}
+function WebFilesExampleView({ example, tokens, compile = compileLazily, modules = loadModulesLazily }: { example: WebExample; tokens?: WebTokens; compile?: TsCompiler; modules?: WebModulesLoader }) {
   const id = useId();
   const kinds = fileKinds(example.files);
   const [edited, setEdited] = useState<WebFilesPart>(example.files);
@@ -300,7 +322,12 @@ export function WebExampleView({ example, tokens, compile = compileLazily, modul
   </div>;
 }
 
-export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = compileLazily, modules = loadModulesLazily }: { exercise: WebExercise; tokens?: WebTokens; run?: WebRunner; compile?: TsCompiler; modules?: WebModulesLoader }) {
+type ExerciseProps = { exercise: WebExercise; tokens?: WebTokens; run?: WebRunner; compile?: TsCompiler; modules?: WebModulesLoader };
+export function WebExerciseBox(props: ExerciseProps) {
+  return props.exercise.design ? <WebDesignView {...props} shell={WEB_DESIGN_SHELL}/> : <WebFilesExerciseBox {...props}/>;
+}
+/** An exercise answered in its files' editors. W18: `tag` marks each check (the design view's challenge: its category). */
+function WebFilesExerciseBox({ exercise, tokens, run = runInFrame, compile = compileLazily, modules = loadModulesLazily, tag }: ExerciseProps & { tag?: (step: WebCheck) => ReactNode }) {
   const id = useId();
   const editable = fileKinds(exercise.starter), fixed = fileKinds(exercise.fixed ?? {});
   const [edited, setEdited] = useState<WebFilesPart>(exercise.starter);
@@ -349,7 +376,6 @@ export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = c
     setAnnounce('已重設：檔案回到練習開始時的內容。');
   }
 
-  let checkIndex = -1;
   return <div className={activities.builder} data-web-exercise={exercise.id}>
     {(fixed.length > 0 || exercise.fixed?.modules) && <div className={styles.files}>{fixed.map(k => <FileCode key={k} name={WEB_FILE_NAMES[k]} text={exercise.fixed![k]!} tokens={tokens?.[k]} note="固定，不能修改"/>)}{moduleCode(exercise.fixed ?? {}, tokens, '固定，不能修改')}</div>}
     {editable.map(k => <Editor key={k} id={`${id}-${k}`} name={WEB_FILE_NAMES[k]} kind={WEB_FILE_LABELS[k]} label={`${exercise.title}：${WEB_FILE_LABELS[k]}`} value={edited[k] ?? ''} onChange={text => change({ [k]: text })}/>)}
@@ -361,31 +387,45 @@ export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = c
       <button type="button" onClick={reset}><RotateCcw size={14} aria-hidden/>重設</button>
     </div>
     <LivePage files={shown} title={exercise.title} height={exercise.height} run={runs} setup={exercise.setup} widths={exercise.widths} compile={compile} modules={modules}/>
-    <div className={styles.steps}>
-      <h4 id={`${id}-steps`}>檢查的步驟</h4>
-      <p className={styles.note}>「檢查」會把你目前的檔案載入一份全新的頁面（寬 {viewport.width}px、高 {viewport.height}px），依序做下面的事，只看結果，不看寫法。</p>
-      <ol aria-labelledby={`${id}-steps`}>{exercise.steps.map((step, i) => {
-        if (!isWebCheck(step)) return <li key={i} data-step="action"><span>操作：<Rich text={describeAction(step)}/></span></li>;
-        const result = verdict?.results[++checkIndex];
-        return <li key={i} data-step="check" data-ok={result ? result.ok : undefined}>
-          {result ? result.ok ? <Check size={14} aria-hidden/> : <X size={14} aria-hidden/> : null}
-          <span>{result ? `${result.ok ? '通過' : '未通過'}：` : '檢查：'}<Rich text={step.label}/>{result && !result.ok && result.message ? <span className={styles.found}>　<Rich text={result.message}/></span> : null}</span>
-        </li>;
-      })}</ol>
-      {(exercise.variants?.length ?? 0) > 0 && <ul className={styles.hidden}>{exercise.variants!.map((v, i) => {
-        const result = verdict?.hidden[i];
-        return <li key={v.title} data-ok={result ? result.ok : undefined}>
-          {result ? result.ok ? <Check size={14} aria-hidden/> : <X size={14} aria-hidden/> : null}
-          <span>{result ? `${result.ok ? '通過' : '未通過'}：` : ''}隱藏的檢查：換一份頁面資料（{v.title}）再做一次，只顯示通過與否。</span>
-        </li>;
-      })}</ul>}
-    </div>
-    <div aria-live="polite">
-      {announce && <p className={styles.note}>{announce}</p>}
-      {verdict && <p className={activities.verdict} data-ok={verdict.ok}>{verdict.ok ? <><Check size={16} aria-hidden/>全部通過。</>
-        : <><X size={16} aria-hidden/>還沒通過：{verdict.results.filter(r => !r.ok).length + verdict.hidden.filter(h => !h.ok).length} 項未通過。</>}</p>}
-      {verdict && verdict.console.some(l => l.kind === 'error') && <p className={styles.note}>檢查用的頁面在主控台有錯誤：<code>{verdict.console.find(l => l.kind === 'error')!.text}</code></p>}
-    </div>
+    <ExerciseSteps id={id} exercise={exercise} verdict={verdict} viewport={viewport} what="你目前的檔案" tag={tag}/>
+    <ExerciseVerdict announce={announce} verdict={verdict}/>
+  </div>;
+}
+
+/**
+ * The steps Check runs, listed before it is pressed, and each check's result beside it once it has run (the variants:
+ * pass or fail only). W18: `what` is what Check loads (the files, or the panel's CSS); `tag` marks each check.
+ */
+function ExerciseSteps({ id, exercise, verdict, viewport, what, tag, children }: { id: string; exercise: WebExercise; verdict?: WebVerdict; viewport: WebViewport; what: string; tag?: (step: WebCheck) => ReactNode; children?: ReactNode }) {
+  let checkIndex = -1;
+  return <div className={styles.steps}>
+    <h4 id={`${id}-steps`}>檢查的步驟</h4>
+    <p className={styles.note}>「檢查」會把{what}載入一份全新的頁面（寬 {viewport.width}px、高 {viewport.height}px），依序做下面的事，只看結果，不看寫法。</p>
+    {children}
+    <ol aria-labelledby={`${id}-steps`}>{exercise.steps.map((step, i) => {
+      if (!isWebCheck(step)) return <li key={i} data-step="action"><span>操作：<Rich text={describeAction(step)}/></span></li>;
+      const result = verdict?.results[++checkIndex];
+      return <li key={i} data-step="check" data-ok={result ? result.ok : undefined}>
+        {result ? result.ok ? <Check size={14} aria-hidden/> : <X size={14} aria-hidden/> : null}
+        <span>{result ? `${result.ok ? '通過' : '未通過'}：` : '檢查：'}{tag?.(step)}<Rich text={step.label}/>{result && !result.ok && result.message ? <span className={styles.found}>　<Rich text={result.message}/></span> : null}</span>
+      </li>;
+    })}</ol>
+    {(exercise.variants?.length ?? 0) > 0 && <ul className={styles.hidden}>{exercise.variants!.map((v, i) => {
+      const result = verdict?.hidden[i];
+      return <li key={v.title} data-ok={result ? result.ok : undefined}>
+        {result ? result.ok ? <Check size={14} aria-hidden/> : <X size={14} aria-hidden/> : null}
+        <span>{result ? `${result.ok ? '通過' : '未通過'}：` : ''}隱藏的檢查：換一份頁面資料（{v.title}）再做一次，只顯示通過與否。</span>
+      </li>;
+    })}</ul>}
+  </div>;
+}
+/** What Check and Reset said: a polite live region (the verdict, a reset, an error the check page logged). */
+function ExerciseVerdict({ announce, verdict }: { announce: string; verdict?: WebVerdict }) {
+  return <div aria-live="polite">
+    {announce && <p className={styles.note}>{announce}</p>}
+    {verdict && <p className={activities.verdict} data-ok={verdict.ok}>{verdict.ok ? <><Check size={16} aria-hidden/>全部通過。</>
+      : <><X size={16} aria-hidden/>還沒通過：{verdict.results.filter(r => !r.ok).length + verdict.hidden.filter(h => !h.ok).length} 項未通過。</>}</p>}
+    {verdict && verdict.console.some(l => l.kind === 'error') && <p className={styles.note}>檢查用的頁面在主控台有錯誤：<code>{verdict.console.find(l => l.kind === 'error')!.text}</code></p>}
   </div>;
 }
 
@@ -393,3 +433,7 @@ export function WebExerciseBox({ exercise, tokens, run = runInFrame, compile = c
 export function WebSolution({ exercise, tokens }: { exercise: WebExercise; tokens?: WebTokens }) {
   return <div className={styles.files}>{fileKinds(exercise.solution).map(k => <FileCode key={k} name={WEB_FILE_NAMES[k]} text={exercise.solution[k]!} tokens={tokens?.[k]}/>)}{moduleCode(exercise.solution, tokens)}</div>;
 }
+
+/** W18: what the design view shares with this module (see WebDesignView above), with the runners' defaults. */
+export const WEB_DESIGN_SHELL = { LivePage, Editor, FileCode, ExerciseSteps, ExerciseVerdict, WebFilesExerciseBox, styles, run: runInFrame, compile: compileLazily, modules: loadModulesLazily };
+export type WebDesignShell = typeof WEB_DESIGN_SHELL;

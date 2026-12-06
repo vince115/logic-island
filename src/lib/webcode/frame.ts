@@ -52,6 +52,9 @@ export function runFrameJob(job: FrameJob): Promise<WebRun> {
     timer = window.setTimeout(function () { done(); reject(new Error('timeout')); }, job.timeoutMs);
     frame.srcdoc = job.srcdoc;
     document.body.appendChild(frame);
+    // UI-0b: lay the frame out now. A page that is not rendering (a hidden or background tab) would otherwise leave the
+    // sandboxed frame without a size until later, and the first check after a load would find nothing drawn.
+    void frame.offsetWidth;
   });
 }
 

@@ -1,0 +1,313 @@
+import type { WebControl, WebDesignMode, WebDesignPanel, WebDesignState, WebDesignValue, WebExample, WebExercise, WebFiles, WebFilesPart, WebLessonContent, WebStep } from './lesson';
+
+/*
+ * UI-0 (W18): the design control panel's pure part (docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md, W18 實作紀錄). A
+ * panel's state (each control's value by its id) is the one source of truth; the page's style.css is made from it here,
+ * deterministically: custom properties first (on :root), then one rule per selector in the order the controls first name
+ * it, each declaration in the controls' order; from the intermediate mode on, each declaration is annotated with the
+ * label of the control it comes from. A value the control does not allow is never written (a color is #rrggbb, a number
+ * within its range and on its step, a scale's or weight's one of its values), so no text from a value reaches the CSS.
+ * Nothing here parses CSS back into a state: in the advanced mode, CSS edited by hand replaces the panel's CSS until the
+ * learner goes back to the controls (components/curriculum/webcode-controls.tsx).
+ *
+ * The lesson page's panel (a chunk of its own) and the validator (lesson.ts webContentProblems) use this module; so do the
+ * course files, which build a panel exercise or example from its states (designExercise, designExample). It declares
+ * and computes nothing at its top level (no call, no spread): lesson.ts is on every lesson page, and a bundler drops an
+ * import it can see has no side effects, so the validator's import brings none of this module to the pages.
+ */
+
+export const DESIGN_MODES: readonly WebDesignMode[] = ['beginner', 'intermediate', 'advanced', 'challenge'];
+const PANEL_MODES: readonly WebDesignMode[] = ['beginner', 'intermediate', 'advanced'];
+/** A design with a panel (beginner, intermediate or advanced), not a challenge. */
+export const isPanel = <T extends { mode: WebDesignMode }>(d: T | undefined): d is Exclude<T, { mode: 'challenge' }> => !!d && d.mode !== 'challenge';
+
+/** The lengths a length or a scale may set: font size, line height, margins, paddings and gaps. */
+const LENGTHS = ['font-size', 'line-height', 'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'margin-block', 'margin-inline',
+  'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'padding-block', 'padding-inline', 'gap', 'row-gap', 'column-gap'];
+/**
+ * The CSS properties each kind of control may set: the controls W18 builds for the first UI lessons (color and
+ * background, font size and weight, line height, spacing and padding). A custom property (a token) may hold any kind.
+ */
+export const CONTROL_PROPERTIES: Readonly<Record<WebControl['input'], readonly string[]>> = {
+  color: ['color', 'background-color'],
+  length: LENGTHS,
+  number: ['line-height'],
+  scale: LENGTHS,
+  weight: ['font-weight'],
+};
+const UNITS = ['px', 'rem', 'em', '%'];
+const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+/** What each font weight is called (the panel and the reference solution say both). */
+export const WEIGHT_NAMES: Readonly<Record<number, string>> = { 100: '極細', 200: '特細', 300: '細', 400: '一般', 500: '中等', 600: '半粗', 700: '粗', 800: '特粗', 900: '極粗' };
+const HEX = /^#[0-9a-f]{6}$/i;
+/** A custom property's name, as a control's target. */
+export const VARIABLE = /^--[a-zA-Z][\w-]*$/;
+/** A selector a control may write a rule for: no braces, semicolons, comments, angle brackets or escapes, quotes in pairs. */
+export const safeSelector = (s: unknown): s is string => typeof s === 'string' && s.trim() !== '' && s.length <= 200 && /^[\w\s.#:>+~*[\]=^$|"'(),-]+$/.test(s)
+  && (s.match(/"/g) ?? []).length % 2 === 0 && (s.match(/'/g) ?? []).length % 2 === 0;
+
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/** A number as CSS writes it: at most four decimals, no trailing zeros, no float noise (0.1 + 0.2 is 0.3). */
+const num = (n: number) => String(Math.round(n * 1e4) / 1e4);
+const onStep = (v: number, from: number, step: number) => { const k = (v - from) / step; return Math.abs(k - Math.round(k)) < 1e-6; };
+
+/** A control's value as CSS, or undefined when the control does not allow the value (then nothing is written for it). */
+export function cssValue(c: WebControl, v: WebDesignValue | undefined): string | undefined {
+  switch (c.input) {
+    case 'color': return typeof v === 'string' && HEX.test(v) ? v.toLowerCase() : undefined;
+    case 'length': case 'number':
+      return isNumber(v) && v >= c.min - 1e-9 && v <= c.max + 1e-9 && onStep(v, c.min, c.step) ? `${num(v)}${c.input === 'length' ? c.unit : ''}` : undefined;
+    case 'scale': return isNumber(v) && c.values.includes(v) ? `${num(v)}${c.unit}` : undefined;
+    case 'weight': return isNumber(v) && c.values.includes(v) ? String(v) : undefined;
+    default: return undefined;
+  }
+}
+/** A value as the learner reads it: the CSS value, and a weight's name (700（粗）). */
+export const formatValue = (c: WebControl, v: WebDesignValue | undefined): string => {
+  const css = cssValue(c, v);
+  return css === undefined ? String(v ?? '') : c.input === 'weight' ? `${css}（${WEIGHT_NAMES[v as number]}）` : css;
+};
+/** The values a control allows, in the learner's words (shown beside a field and when a typed value is outside them). */
+export function rangeText(c: WebControl): string {
+  switch (c.input) {
+    case 'color': return '#rrggbb 的顏色，例如 #1e3a5f';
+    case 'length': return `${num(c.min)}–${num(c.max)}${c.unit}，每次 ${num(c.step)}${c.unit}`;
+    case 'number': return `${num(c.min)}–${num(c.max)}，每次 ${num(c.step)}`;
+    case 'scale': return `尺度上的值：${c.values.map(v => num(v) + c.unit).join('、')}`;
+    case 'weight': return `字重：${c.values.join('、')}`;
+    default: return '';
+  }
+}
+/** The same for a course author (the validator's words). */
+function constraintText(c: WebControl): string {
+  switch (c.input) {
+    case 'color': return '#rrggbb';
+    case 'length': return `${num(c.min)}–${num(c.max)}${c.unit} in steps of ${num(c.step)}`;
+    case 'number': return `${num(c.min)}–${num(c.max)} in steps of ${num(c.step)}`;
+    case 'scale': case 'weight': return `one of ${c.values.join(', ')}`;
+    default: return '';
+  }
+}
+
+/** A control's label as a CSS comment: one line, never closing the comment early. */
+const comment = (label: string) => label.replace(/\s+/g, ' ').replace(/\*\//g, '* /').trim();
+const targetOk = (c: WebControl) => 'variable' in c.target ? VARIABLE.test(c.target.variable)
+  : safeSelector(c.target.selector) && (CONTROL_PROPERTIES[c.input] ?? []).includes(c.target.property);
+
+/**
+ * The page's style.css from a panel's state. Custom properties first, on :root; then a rule per selector (in the order
+ * the controls first name it, its whitespace collapsed), declarations in the controls' order. The beginner mode writes
+ * the declarations alone; the other modes put the control's label above each (`/* 標題的字級 *\/`).
+ */
+export function designCss(design: { mode: WebDesignMode; controls: readonly WebControl[] }, state: WebDesignState): string {
+  const notes = design.mode !== 'beginner', rules = new Map<string, string[]>();
+  const put = (selector: string, property: string, c: WebControl) => {
+    const value = cssValue(c, state[c.id]);
+    if (value === undefined) return;
+    const lines = rules.get(selector) ?? [];
+    if (notes) lines.push(`  /* ${comment(c.label)} */`);
+    lines.push(`  ${property}: ${value};`);
+    rules.set(selector, lines);
+  };
+  for (const c of design.controls) if ('variable' in c.target && targetOk(c)) put(':root', c.target.variable, c);
+  for (const c of design.controls) if ('selector' in c.target && targetOk(c)) put(c.target.selector.trim().replace(/\s+/g, ' '), c.target.property, c);
+  return [...rules].map(([selector, lines]) => `${selector} {\n${lines.join('\n')}\n}`).join('\n\n');
+}
+
+/** Two states with the same value for every control. */
+export const sameState = (a: WebDesignState, b: WebDesignState) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]);
+
+// ---- building a panel exercise or example from its states --------------------------------------------------------
+/** A panel exercise as a course writes it: states instead of files (each state lists only what it changes). */
+export interface DesignExerciseSource extends Omit<WebExercise, 'starter' | 'solution' | 'mistakes' | 'design'> {
+  design: WebDesignPanel;
+  /** The reference solution: the controls it changes from the initial state. */
+  solution: WebDesignState;
+  /** Each typical mistake: the controls it changes from the initial state, why it is wrong, and the label of the check it fails. */
+  mistakes: { state: WebDesignState; why: string; fails: string }[];
+}
+/**
+ * A panel exercise: its starter, solution and mistakes are the CSS the controls make from the initial state, the
+ * solution's and each mistake's (a state lists what it changes; the rest keep their initial values).
+ */
+export function designExercise(x: DesignExerciseSource): WebExercise {
+  const { design, solution, mistakes, ...rest } = x;
+  const full = (s: WebDesignState): WebDesignState => ({ ...design.initial, ...s });
+  const files = (s: WebDesignState): WebFilesPart => ({ css: designCss(design, s) });
+  const solved = full(solution);
+  return { ...rest, design: { ...design, solution: solved }, starter: files(design.initial), solution: files(solved),
+    mistakes: mistakes.map(m => ({ files: files(full(m.state)), why: m.why, fails: m.fails, state: full(m.state) })) };
+}
+/** A panel example as a course writes it: its page without style.css (made from the initial state). */
+export interface DesignExampleSource extends Omit<WebExample, 'files' | 'design'> { files: Omit<WebFiles, 'css'>; design: WebDesignPanel }
+export function designExample(e: DesignExampleSource): WebExample {
+  const { files, design, ...rest } = e;
+  return { ...rest, files: { ...files, css: designCss(design, design.initial) }, design };
+}
+
+// ---- validation (webContentProblems) -------------------------------------------------------------------------------
+const LINK = /<link\b[^>]*\bhref\s*=\s*(["'])(?:\.\/)?style\.css\1[^>]*>/i;
+/** The class names and ids the HTML writes (in its class and id attributes). */
+function namesIn(html: string): { classes: Set<string>; ids: Set<string> } {
+  const classes = new Set<string>(), ids = new Set<string>();
+  for (const m of html.matchAll(/\b(class|id)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)) {
+    const value = m[2] ?? m[3] ?? m[4] ?? '';
+    if (m[1].toLowerCase() === 'class') for (const name of value.split(/\s+/)) { if (name) classes.add(name); }
+    else ids.add(value);
+  }
+  return { classes, ids };
+}
+/**
+ * What a page shown with a panel needs: its HTML links style.css after its own styles (so the controls' values apply
+ * last), the classes and ids the controls' selectors name are in its HTML, and the tokens they set are used there.
+ */
+function panelPageProblems(html: string, design: WebDesignPanel, at: string): string[] {
+  const p: string[] = [], link = LINK.exec(html);
+  if (!link) p.push(`${at}: the page's HTML links style.css (<link rel="stylesheet" href="style.css">) after its own styles, so the controls' CSS applies last`);
+  else if (html.toLowerCase().lastIndexOf('<style') > link.index) p.push(`${at}: the page's HTML links style.css after its own <style>, so the controls' CSS applies last`);
+  const { classes, ids } = namesIn(html);
+  for (const c of Array.isArray(design.controls) ? design.controls : []) {
+    if (!c?.target) continue;
+    if ('variable' in c.target) {
+      if (typeof c.target.variable === 'string' && VARIABLE.test(c.target.variable) && !html.includes(`var(${c.target.variable}`)) p.push(`${at}: control ${c.id} sets ${c.target.variable}, which the page never uses (no var(${c.target.variable}) in its HTML)`);
+      continue;
+    }
+    if (!safeSelector(c.target.selector)) continue;
+    for (const m of c.target.selector.replace(/(["']).*?\1/g, '').matchAll(/([.#])(-?[_a-zA-Z][\w-]*)/g)) {
+      if (!(m[1] === '.' ? classes : ids).has(m[2])) p.push(`${at}: control ${c.id} targets ${c.target.selector}, and the page's HTML has no ${m[1] === '.' ? 'class' : 'id'} ${m[2]}`);
+    }
+  }
+  return p;
+}
+function controlProblems(c: WebControl, at: string): string[] {
+  const p: string[] = [];
+  if (!c || typeof c !== 'object') return [`${at} is an object`];
+  if (typeof c.label !== 'string' || !c.label.trim() || c.label.length > 40) p.push(`${at} needs a label (1–40 characters)`);
+  const kinds = Object.keys(CONTROL_PROPERTIES);
+  if (!kinds.includes(c.input)) return [...p, `${at} is a ${kinds.join(', ')} control`];
+  const range = (unit: boolean) => {
+    const r = c as { unit?: string; min: number; max: number; step: number };
+    if ((unit && !UNITS.includes(r.unit ?? '')) || !isNumber(r.min) || !isNumber(r.max) || !isNumber(r.step) || r.min < 0 || r.min >= r.max || r.step <= 0
+      || (r.max - r.min) / r.step > 1000 || !onStep(r.max, r.min, r.step)) p.push(`${at}: a ${c.input} has ${unit ? `a unit (${UNITS.join(', ')}), ` : ''}a min of 0 or more below its max, and a step above 0 that reaches the max from the min (at most 1000 steps)`);
+  };
+  if (c.input === 'length') range(true);
+  if (c.input === 'number') range(false);
+  if (c.input === 'scale') {
+    if (![...UNITS, ''].includes(c.unit)) p.push(`${at}: a scale's unit is ${UNITS.join(', ')} or '' (none)`);
+    if (!Array.isArray(c.values) || c.values.length < 2 || c.values.length > 20 || !c.values.every(v => isNumber(v) && v >= 0) || c.values.some((v, i) => i > 0 && v <= c.values[i - 1])) p.push(`${at}: a scale has 2–20 values of 0 or more, in increasing order`);
+  }
+  if (c.input === 'weight' && (!Array.isArray(c.values) || c.values.length < 2 || !c.values.every(v => WEIGHTS.includes(v)) || c.values.some((v, i) => i > 0 && v <= c.values[i - 1]))) p.push(`${at}: a weight control offers 2–9 font weights (100, 200 … 900), in increasing order`);
+  const t = c.target as Partial<{ selector: string; property: string; variable: string }> | undefined;
+  if (!t || typeof t !== 'object') p.push(`${at} needs a target: { selector, property } or { variable }`);
+  else if ('variable' in t) {
+    if (typeof t.variable !== 'string' || !VARIABLE.test(t.variable) || 'selector' in t || 'property' in t) p.push(`${at} sets a custom property (variable: '--name') and nothing else`);
+  } else {
+    if (!safeSelector(t.selector)) p.push(`${at} needs a selector without braces, semicolons, comments, angle brackets or escapes (quotes in pairs)`);
+    const allowed = CONTROL_PROPERTIES[c.input];
+    if (typeof t.property !== 'string' || !allowed.includes(t.property)) p.push(`${at} sets ${String(t.property)}, which a ${c.input} control does not set (it sets ${allowed.join(', ')}; or a custom property)`);
+    else if (c.input === 'scale' && c.unit === '' && t.property !== 'line-height') p.push(`${at}: a scale without a unit sets line-height (or a custom property)`);
+  }
+  return p;
+}
+/** A state of a panel: a valid value for each control, no others. */
+function stateProblems(design: WebDesignPanel, state: unknown, what: string): string[] {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return [`${what} is a value for each control by its id`];
+  const s = state as WebDesignState, controls = Array.isArray(design.controls) ? design.controls.filter(c => c && typeof c === 'object') : [];
+  const p: string[] = [];
+  for (const c of controls) {
+    if (!(c.id in s)) p.push(`${what} has no value for ${c.id}`);
+    else if (CONTROL_PROPERTIES[c.input] && cssValue(c, s[c.id]) === undefined) p.push(`${what}: ${c.id} is ${JSON.stringify(s[c.id])}, outside its constraints (${constraintText(c)})`);
+  }
+  for (const k of Object.keys(s)) if (!controls.some(c => c.id === k)) p.push(`${what} has a value for ${k}, which is not one of its controls`);
+  return p;
+}
+/** A panel: 1–24 controls with unique ids, labels and targets, each well formed, and a valid initial state. */
+function panelProblems(design: WebDesignPanel, at: string): string[] {
+  const p: string[] = [];
+  if (!Array.isArray(design.controls) || design.controls.length < 1 || design.controls.length > 24) return [`${at} has 1–24 controls`];
+  const ids = new Set<string>(), labels = new Set<string>(), targets = new Set<string>();
+  design.controls.forEach((c, i) => {
+    const id = typeof c?.id === 'string' && /^[a-z][a-z0-9-]*$/.test(c.id) ? c.id : undefined;
+    if (!id) p.push(`${at}: control ${i + 1} needs an id of lower-case letters, digits and -, starting with a letter`);
+    else if (ids.has(id)) p.push(`${at}: control id ${id} is used twice`);
+    if (id) ids.add(id);
+    p.push(...controlProblems(c, `${at}: control ${id ?? i + 1}`));
+    if (typeof c?.label === 'string') { if (labels.has(c.label)) p.push(`${at}: the label ${c.label} is used twice`); labels.add(c.label); }
+    const t = c?.target as Partial<{ selector: string; property: string; variable: string }> | undefined;
+    const key = !t ? '' : 'variable' in t ? String(t.variable) : `${String(t.selector).trim().replace(/\s+/g, ' ')} { ${String(t.property)}`;
+    if (key && targets.has(key)) p.push(`${at}: two controls set ${key.replace(' { ', ' ')}`);
+    targets.add(key);
+  });
+  return [...p, ...stateProblems(design, design.initial, `${at}: the initial state`)];
+}
+const checkLabels = (steps: WebStep[]) => Array.isArray(steps) ? steps.flatMap(s => 'check' in s ? [s.label] : []) : [];
+/** A part made of style.css alone. */
+const cssOnly = (files: WebFilesPart | undefined): files is { css: string } => !!files && Object.keys(files).length === 1 && typeof files.css === 'string';
+
+/**
+ * W18's rules for a web-code lesson (lesson.ts webContentProblems): the modes the lesson states and each design's; a
+ * panel's controls and states; a panel page's HTML; that a panel exercise's starter, solution and mistakes are the CSS
+ * the controls make from its states (the learner edits no file by hand in the beginner and intermediate modes); that a
+ * challenge has design checks; and that a mistake's `fails` names one of the exercise's checks. Whether each selector a
+ * control names matches an element, and each mistake fails the check it names, is checked in a browser
+ * (webBehaviourProblems).
+ */
+export function designContentProblems(content: WebLessonContent): string[] {
+  const p: string[] = [];
+  const designs = [...content.examples.map(e => ({ at: `example ${e.id}`, mode: e.design?.mode })), ...content.exercises.map(x => ({ at: `exercise ${x.id}`, mode: x.design?.mode }))]
+    .filter((d): d is { at: string; mode: WebDesignMode } => d.mode !== undefined);
+  const modes = content.modes;
+  if (modes !== undefined) {
+    if (!Array.isArray(modes) || !modes.length || modes.some(m => !DESIGN_MODES.includes(m)) || new Set(modes).size !== modes.length) p.push(`webCode.modes lists the lesson's design modes, each once: ${DESIGN_MODES.join(', ')}`);
+    else for (const m of modes) if (!designs.some(d => d.mode === m)) p.push(`webCode.modes lists ${m}, which no example or exercise uses`);
+    for (const x of content.exercises) if (!x.design) p.push(`exercise ${x.id} states its design mode (design) in a lesson with modes`);
+  } else if (designs.length) p.push('webCode.modes lists the lesson\'s design modes when an example or exercise has a design');
+  for (const d of designs) {
+    if (!DESIGN_MODES.includes(d.mode)) p.push(`${d.at}: its design mode is ${DESIGN_MODES.join(', ')}`);
+    else if (Array.isArray(modes) && !modes.includes(d.mode)) p.push(`${d.at}: its design mode ${d.mode} is not one of the lesson's (webCode.modes: ${modes.join(', ')})`);
+  }
+  for (const e of content.examples) {
+    if (!e.design || !DESIGN_MODES.includes(e.design.mode)) continue;
+    const at = `example ${e.id}`;
+    if (!PANEL_MODES.includes(e.design.mode)) { p.push(`${at}: an example's design is a panel (beginner, intermediate or advanced)`); continue; }
+    p.push(...panelProblems(e.design, at), ...panelPageProblems(e.files?.html ?? '', e.design, at));
+    if (e.files?.ts !== undefined || e.files?.modules !== undefined || e.files?.sw !== undefined) p.push(`${at}: a page with a design panel is HTML (and script.js): no script.ts, modules or sw.js`);
+    if (Array.isArray(e.design.controls) && e.files?.css !== designCss(e.design, e.design.initial)) p.push(`${at}: its style.css is not the CSS the controls make from the initial state (build the example with designExample)`);
+  }
+  for (const x of content.exercises) {
+    const at = `exercise ${x.id}`, labels = checkLabels(x.steps), d = x.design;
+    (x.mistakes ?? []).forEach((m, i) => { if (m?.fails !== undefined && !labels.includes(m.fails)) p.push(`${at}: mistake ${i + 1} fails "${m.fails}", which is not the label of one of its checks`); });
+    if (!d || !DESIGN_MODES.includes(d.mode)) {
+      if (x.mistakes?.some(m => m?.state !== undefined)) p.push(`${at}: a mistake is a state of the controls only in an exercise with a design panel`);
+      continue;
+    }
+    if (!isPanel(d)) {
+      if (['controls', 'initial', 'solution'].some(k => k in d)) p.push(`${at} is a challenge: it has no controls or states (the learner writes the CSS in the editors)`);
+      if (!Array.isArray(x.steps) || !x.steps.some(s => 'check' in s && 'category' in s)) p.push(`${at} is a challenge against design requirements: it has a design check (one with a category)`);
+      if (x.mistakes?.some(m => m?.state !== undefined)) p.push(`${at}: a mistake is a state of the controls only in an exercise with a design panel`);
+      continue;
+    }
+    p.push(...panelProblems(d, at));
+    const fixed = x.fixed ?? {};
+    if (fixed.css !== undefined) p.push(`${at}: style.css is the controls' CSS: the fixed files have none (the page's own styles go in a <style> in its HTML)`);
+    if (fixed.ts !== undefined || fixed.modules !== undefined || fixed.sw !== undefined) p.push(`${at}: a page with a design panel is HTML (and script.js): no script.ts, modules or sw.js`);
+    if (typeof fixed.html === 'string') p.push(...panelPageProblems(fixed.html, d, at));
+    if (!Array.isArray(d.controls)) continue;
+    if (!cssOnly(x.starter)) p.push(d.mode === 'advanced' ? `${at} (advanced): the starter is only the CSS the controls make (style.css); the learner may then edit it by hand`
+      : `${at} (${d.mode}): the learner edits no file by hand (no CSS, HTML or script): the starter is only the CSS the controls make (style.css)`);
+    else if (x.starter.css !== designCss(d, d.initial)) p.push(`${at}: the starter is not the CSS the controls make from the initial state (build the exercise with designExercise)`);
+    const solutionProblems = stateProblems(d, d.solution, `${at}: the solution state`);
+    p.push(...solutionProblems);
+    if (!solutionProblems.length && sameState(d.solution, d.initial)) p.push(`${at}: the solution state is the initial state`);
+    if (!cssOnly(x.solution) || x.solution.css !== designCss(d, d.solution ?? {})) p.push(`${at}: the solution is not the CSS the controls make from the solution state`);
+    (x.mistakes ?? []).forEach((m, i) => {
+      const one = `${at}: mistake ${i + 1}`;
+      if (!m || m.state === undefined || m.fails === undefined) { p.push(`${one} is a state of the controls (state) and names the check it fails (fails)`); return; }
+      const problems = stateProblems(d, m.state, `${one}'s state`);
+      p.push(...problems);
+      if (!problems.length && !stateProblems(d, d.solution, '').length && sameState(m.state, d.solution)) p.push(`${one}'s state is the solution`);
+      if (!cssOnly(m.files) || m.files.css !== designCss(d, m.state)) p.push(`${one}'s files are not the CSS the controls make from its state`);
+    });
+  }
+  return p;
+}

@@ -1,0 +1,150 @@
+import { designExample, designExercise } from '@/lib/webcode/controls';
+import type { WebControl, WebDesignMode, WebExample, WebExercise, WebLessonContent } from '@/lib/webcode/lesson';
+
+/*
+ * UI-0 (W18): fixture lessons for the design control panel's tests, one per mode (not registered; no course uses them).
+ * Each page is a product card whose own styles come first and link style.css after them, so the panel's CSS applies
+ * last. The beginner lesson fixes a hierarchy and two contrasts, the intermediate one a spacing scale, a line height and
+ * a grouping, the advanced one a design token (a custom property) and a small text size, and the challenge is written in
+ * the editors. Every check is a W15 or W16 design check with its category; each mistake names the check it fails.
+ */
+const card = (extra = '', token = false) => `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <title>島嶼帆布袋</title>
+  <style>
+    ${token ? ':root { --accent: #9ec5ff; }\n    ' : ''}body { margin: 0; font-family: sans-serif; color: #1d2b42; }
+    .card { width: 320px; margin: 16px; padding: 16px; background: #ffffff; border: 1px solid #c8d0dc; }
+    .title { margin: 0 0 8px; font-size: 16px; font-weight: 400; line-height: 24px; }
+    .price { margin: 0 0 8px; font-size: 16px; line-height: 24px; }
+    .desc { margin: 0; font-size: 14px; line-height: 20px; color: #9e9e9e; }
+    .buy { display: block; margin: 16px 0 0; padding: 8px 16px; border: 0; background: ${token ? 'var(--accent)' : '#9ec5ff'}; color: #ffffff; font-size: 16px; }${extra}
+  </style>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <article class="card">
+    <h2 class="title">島嶼帆布袋</h2>
+    <p class="price">NT$ 480</p>
+    <p class="desc">厚帆布，可以裝下一台筆電。</p>
+    <button class="buy" type="button">加入購物車</button>${token ? '\n    <p class="note">七天內可以退貨。</p>' : ''}
+  </article>
+</body>
+</html>`;
+const noteRule = '\n    .note { margin: 8px 0 0; font-size: 12px; line-height: 20px; }';
+
+const titleSize: WebControl = { id: 'title-size', label: '標題的字級', target: { selector: '.title', property: 'font-size' }, input: 'length', unit: 'px', min: 14, max: 40, step: 2 };
+const titleWeight: WebControl = { id: 'title-weight', label: '標題的字重', target: { selector: '.title', property: 'font-weight' }, input: 'weight', values: [400, 700] };
+const descColor: WebControl = { id: 'desc-color', label: '說明文字的顏色', target: { selector: '.desc', property: 'color' }, input: 'color' };
+const buyBackground: WebControl = { id: 'buy-bg', label: '按鈕的背景', target: { selector: '.buy', property: 'background-color' }, input: 'color' };
+const titleGap: WebControl = { id: 'title-gap', label: '標題下方的間距', target: { selector: '.title', property: 'margin-bottom' }, input: 'length', unit: 'px', min: 0, max: 32, step: 2 };
+const priceGap: WebControl = { id: 'price-gap', label: '價格下方的間距', target: { selector: '.price', property: 'margin-bottom' }, input: 'scale', unit: 'px', values: [0, 4, 8, 12, 16, 24, 32] };
+const descLine: WebControl = { id: 'desc-line', label: '說明的行高（字級的倍數）', target: { selector: '.desc', property: 'line-height' }, input: 'number', min: 1, max: 2.4, step: 0.1 };
+const cardPadding: WebControl = { id: 'card-padding', label: '卡片的內距', target: { selector: '.card', property: 'padding' }, input: 'scale', unit: 'px', values: [8, 12, 16, 24, 32] };
+const accent: WebControl = { id: 'accent', label: '主色（--accent）', target: { variable: '--accent' }, input: 'color' };
+const noteSize: WebControl = { id: 'note-size', label: '附註的字級', target: { selector: '.note', property: 'font-size' }, input: 'scale', unit: 'px', values: [12, 13, 14, 16] };
+
+/** Beginner: a hierarchy (C) and two contrasts (A), with the controls only. */
+export const hierarchyExercise = (): WebExercise => designExercise({
+  id: 'card-hierarchy', title: '商品卡的主次與可讀性', statement: '調整控制項：讓標題成為最先被看到的資訊，說明文字與按鈕文字都清楚可讀。',
+  hints: ['標題的字級要比價格大，字重也要比價格重。', '淺灰色的字在白色上不容易讀：說明文字要深一點。', '白色文字需要夠深的按鈕背景。'],
+  explanation: '標題用較大的字級與較重的字重建立主次；說明與按鈕文字的對比達到 WCAG AA（一般文字 4.5:1）。',
+  fixed: { html: card() },
+  design: { mode: 'beginner', controls: [titleSize, titleWeight, descColor, buyBackground], initial: { 'title-size': 16, 'title-weight': 400, 'desc-color': '#9e9e9e', 'buy-bg': '#9ec5ff' } },
+  solution: { 'title-size': 28, 'title-weight': 700, 'desc-color': '#4a5568', 'buy-bg': '#1e5bb8' },
+  steps: [
+    { check: 'rank', category: 'C', selectors: ['.title', '.price', '.desc'], by: 'font-size', label: '標題、價格、說明依字級分出主次' },
+    { check: 'rank', category: 'C', selectors: ['.title', '.price'], by: 'font-weight', label: '標題的字重比價格重' },
+    { check: 'contrast', category: 'A', selector: '.desc', label: '說明文字達到 AA' },
+    { check: 'contrast', category: 'A', selector: '.buy', label: '按鈕文字達到 AA' },
+  ],
+  mistakes: [
+    { state: { 'title-size': 28, 'title-weight': 700, 'buy-bg': '#1e5bb8' }, why: '說明文字仍是淺灰色 #9e9e9e，在白色上只有 2.67:1。', fails: '說明文字達到 AA' },
+    { state: { 'title-weight': 700, 'desc-color': '#4a5568', 'buy-bg': '#1e5bb8' }, why: '只加粗了標題：字級和價格一樣大，主次還不夠明顯。', fails: '標題、價格、說明依字級分出主次' },
+    { state: { 'title-size': 28, 'title-weight': 700, 'desc-color': '#4a5568', 'buy-bg': '#5c9dff' }, why: '按鈕的藍色還太淺，白色文字只有 2.72:1。', fails: '按鈕文字達到 AA' },
+  ],
+});
+export const hierarchyExample = (): WebExample => designExample({
+  id: 'card-sizes', title: '字級與顏色的控制項', description: '拉動控制項，看標題的字級與說明的顏色怎麼改變卡片的主次。',
+  files: { html: card() },
+  design: { mode: 'beginner', controls: [titleSize, descColor], initial: { 'title-size': 16, 'desc-color': '#9e9e9e' } },
+  observe: [
+    { check: 'style', selector: '.title', property: 'font-size', value: '16px', label: '標題一開始是 16px' },
+    { check: 'contrast', category: 'A', selector: '.title', label: '標題文字達到 AA' },
+  ],
+});
+
+/** Intermediate: a spacing scale (B), a line height (B) and a grouping (C); the CSS is annotated. */
+export const spacingExercise = (): WebExercise => designExercise({
+  id: 'card-spacing', title: '商品卡的間距與行高', statement: '調整間距與行高：間距只用尺度上的值，說明好讀，按鈕和上面的文字分成兩組。',
+  hints: ['本課的間距尺度：0、4、8、12、16、24、32。', '說明的行高是字級的 1.5–1.8 倍。', '文字之間的間距要明顯小於文字與按鈕之間（16px）。'],
+  explanation: '文字之間用 4 與 8，按鈕上方 16，組間是組內的 2 倍；說明的行高 1.6 倍。',
+  fixed: { html: card() },
+  design: { mode: 'intermediate', controls: [titleGap, priceGap, descLine, cardPadding], initial: { 'title-gap': 16, 'price-gap': 16, 'desc-line': 1.2, 'card-padding': 16 } },
+  solution: { 'title-gap': 4, 'price-gap': 8, 'desc-line': 1.6 },
+  steps: [
+    { check: 'scale', category: 'B', selector: '.card > *', properties: ['margin-bottom'], values: [0, 4, 8, 12, 16, 24, 32], label: '間距只用尺度上的值' },
+    { check: 'scale', category: 'B', selector: '.desc', properties: ['line-height'], per: 'em', min: 1.5, max: 1.8, label: '說明的行高是字級的 1.5–1.8 倍' },
+    { check: 'grouping', category: 'C', selector: '.card > *', groups: [3, 1], factor: 2, label: '文字與按鈕分成兩組' },
+  ],
+  mistakes: [
+    { state: { 'title-gap': 4, 'price-gap': 8 }, why: '行高 1.2 倍對說明文字太擠。', fails: '說明的行高是字級的 1.5–1.8 倍' },
+    { state: { 'title-gap': 10, 'price-gap': 8, 'desc-line': 1.6 }, why: '10px 不在本課的間距尺度上。', fails: '間距只用尺度上的值' },
+    { state: { 'desc-line': 1.6 }, why: '文字之間和按鈕上方都是 16px，看不出分組。', fails: '文字與按鈕分成兩組' },
+  ],
+});
+export const spacingExample = (): WebExample => designExample({
+  id: 'card-rhythm', title: '行高與間距的控制項', description: '調整說明的行高與標題下方的間距，讀讀右邊的 CSS：每一條宣告上面寫著它來自哪個控制項。',
+  files: { html: card() },
+  design: { mode: 'intermediate', controls: [descLine, titleGap], initial: { 'desc-line': 1.2, 'title-gap': 8 } },
+  observe: [{ check: 'scale', category: 'B', selector: '.desc', properties: ['line-height'], per: 'em', min: 1.15, max: 1.25, label: '說明的行高一開始是字級的 1.2 倍' }],
+});
+
+/** Advanced: a design token (a custom property) and a small text's size; the CSS may be edited by hand. */
+export const tokenExercise = (): WebExercise => designExercise({
+  id: 'card-token', title: '主色 token 與附註的字級', statement: '調整主色 token `--accent`，讓按鈕上的白字清楚可讀，並把附註放大到本課的最小字級。也可以直接修改 CSS。',
+  hints: ['按鈕的背景用的是 `var(--accent)`：改 token，用到它的地方都會跟著變。', '本課的附註至少 14px。'],
+  explanation: '`--accent: #1e5bb8` 讓白字達到 6.47:1；附註 14px。',
+  fixed: { html: card(noteRule, true) },
+  design: { mode: 'advanced', controls: [accent, noteSize], initial: { accent: '#9ec5ff', 'note-size': 12 } },
+  solution: { accent: '#1e5bb8', 'note-size': 14 },
+  steps: [
+    { check: 'contrast', category: 'A', selector: '.buy', label: '按鈕文字達到 AA' },
+    { check: 'scale', category: 'B', selector: '.note', properties: ['font-size'], min: 14, label: '附註至少 14px' },
+  ],
+  mistakes: [
+    { state: { accent: '#5c9dff', 'note-size': 14 }, why: '#5c9dff 還太淺，白字只有 2.72:1。', fails: '按鈕文字達到 AA' },
+    { state: { accent: '#1e5bb8', 'note-size': 13 }, why: '13px 小於本課的最小字級。', fails: '附註至少 14px' },
+  ],
+});
+export const tokenExample = (): WebExample => designExample({
+  id: 'card-accent', title: '主色 token', description: '改 `--accent`，按鈕跟著變；也可以直接改 CSS。',
+  files: { html: card(noteRule, true) },
+  design: { mode: 'advanced', controls: [accent], initial: { accent: '#9ec5ff' } },
+  observe: [{ check: 'style', selector: '.buy', property: 'background-color', value: '#9ec5ff', label: '按鈕的背景是 --accent 的值' }],
+});
+
+/** Challenge: the editors, against design checks. */
+export const challengeExercise = (): WebExercise => ({
+  id: 'hint-contrast', title: '提示文字的對比', statement: '寫出 `.hint` 的文字顏色：達到 AA，而且明度在 40% 以下（本課的規範）。',
+  hints: ['在白色上，一般文字需要 4.5:1。'], explanation: '`#595959` 是 7.0:1，明度 35%。',
+  fixed: { html: '<p class="hint">請輸入電子郵件</p>' },
+  starter: { css: '.hint {\n  color: #9e9e9e;\n}' }, solution: { css: '.hint {\n  color: #595959;\n}' },
+  steps: [
+    { check: 'contrast', category: 'A', selector: '.hint', label: '提示文字達到 AA' },
+    { check: 'color', category: 'B', selector: '.hint', lightness: [0, 40], label: '提示文字的明度在 40% 以下' },
+  ],
+  mistakes: [
+    { files: { css: '.hint {\n  color: #767676;\n}' }, why: '#767676 是 4.54:1，但明度 46%，超出本課的範圍。', fails: '提示文字的明度在 40% 以下' },
+    { files: { css: '.hint {\n  color: #8a8a8a;\n}' }, why: '#8a8a8a 只有 3.45:1。', fails: '提示文字達到 AA' },
+  ],
+  design: { mode: 'challenge' },
+});
+
+/** The four fixture lessons' web-code content, by mode. */
+export const designLessons = (): Record<WebDesignMode, WebLessonContent> => ({
+  beginner: { modes: ['beginner'], examples: [hierarchyExample()], exercises: [hierarchyExercise()] },
+  intermediate: { modes: ['intermediate'], examples: [spacingExample()], exercises: [spacingExercise()] },
+  advanced: { modes: ['advanced'], examples: [tokenExample()], exercises: [tokenExercise()] },
+  challenge: { modes: ['challenge'], examples: [], exercises: [challengeExercise()] },
+});
