@@ -1,6 +1,6 @@
 # MIS-0：管理資訊系統島的教學方式（重用 `case-analysis`，設計）
 
-> **MIS-0 已實作**（登錄與 `MIS_SHAPES` 的 MIS01–MIS03，見文末 §13「MIS-0 實作紀錄」）；**MIS-1 已發布 MIS01–MIS03**，島嶼開放（§13.6、[INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)）；CA7–CA11、`kpi-dashboard` 與 §9.1 的決定仍未進行。以下 §0–§12 是原本的設計，未改寫。
+> **MIS-0 已實作**（登錄與 `MIS_SHAPES` 的 MIS01–MIS03，見文末 §13「MIS-0 實作紀錄」）；**MIS-1 已發布 MIS01–MIS03**，島嶼開放（§13.6、[INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)）；CA7–CA11 與 `kpi-dashboard` 仍未進行；§9.1 的決定見 §9.1a（2026-12-06），MIS-2 據此發布 MIS04–MIS05。以下 §0–§12 是原本的設計，未改寫。
 >
 > 2026-12-04。**設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標、3D 或 `mapState` 的改動，也沒有執行任何測試。依據是任務提供的檔案副本（目前分支的純檔案複本，沒有 `node_modules`），文中的路徑都是實際讀過的檔案。目標：讓管理資訊系統島（`information-systems`，前綴 MIS，20 堂）可以撰寫、驗證、發布，盡量重用系統分析與設計島（SA）剛建好的 `case-analysis`（引擎階段 CA1–CA3，[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §17），只補 MIS 真正需要、而且可以給其他島重用的最小擴充。之後的進度與下一批仍由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
 
@@ -476,6 +476,13 @@ type CaseExercise = /* … */ | {
 5. **MIS 與機器學習島、SA06 之後的先後**：佇列依規則把 ML 排在能力缺口第一，MIS-0 之後 MIS 會成為「下一批」（§1.4）。先後不在本文件範圍，只需知悉。
 6. （可選）**MIS13 的機率缺口**：維持藍圖不變，課文自足地說明期望值並在正文提到 AIF13；或在藍圖把 AIF13 加為 MIS13 的建議課（改藍圖資料）。建議前者。
 
+### 9.1a 產品負責人的決定（2026-12-06）
+
+1. **同意** MIS04、MIS08 先以步驟表（泳道欄位）、排序與決策表發布，畫圖能力（MD2）建好後再補 BPMN 圖；補圖是追蹤中的後續工作（`docs/handoff/KNOWN_ISSUES.md`）。
+2. **同意** case-analysis 與 sql 暫時不同課；MIS11 以 sql ＋ er-diagram 發布。
+3. **同意** MIS15–MIS16 只教原則，**條件**：附上權威來源、適用的法域與範圍、內容的檢視日期與適當的免責聲明；MIS16 標記為需要合格的專業人士審閱，在審閱真的完成之前，任何地方都不得宣稱已經審閱。
+4. （知悉）MIS13 的機率缺口照本文件的建議處理：課文自己說明期望值並提到 AIF13，藍圖不改。
+
 ### 9.2 本文件已做的工程決定
 
 - 不新增能力；MIS 的 19 堂用 case-analysis，MIS11 用 sql ＋ er-diagram。
@@ -593,4 +600,12 @@ type CaseExercise = /* … */ | {
 - 引擎、練習與活動都沒有修改：`case-analysis` 活動的課程由 SA01–SA03 與 MIS01–MIS03 共用（`getActivity('case-analysis').subjects` 是 `systems-analysis`、`information-systems`），`CASE_STAGES_BUILT` 仍是 CA1–CA3，`kpi-dashboard` 仍等 CA8。
 - `island-capabilities.json` 依 §4.4 改回 `missing`（MIS04 起沒有 `MIS_SHAPES` 的列），重新產生的佇列不會把 MIS04 列為可撰寫。
 - 以 `information-systems` 當「規劃中島嶼」範例的測試改用其他規劃中的島（`ui-design`、`cloud-infrastructure`）；程式與資訊群島已沒有規劃中的島，按區域檢查的測試改為斷言這件事（同 FE-5 之後的網頁區）。`e2e/case-analysis.spec.ts` 依資料涵蓋所有已發布的 case-analysis 課（SA 與 MIS）。
+- `mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。
+
+### 13.7 MIS-2（2026-12-06，批次 65）
+
+- 依 §9.1a 第 1 項（產品負責人同意 MIS04、MIS08 先以步驟表發布）：`MIS_SHAPES` 加上 MIS04（`process-model`，CA1、CA2）與 MIS05（`cost-calculator`，CA1、CA2）兩列；`lessons.ts` 的 `informationSystems` 以 `misFromBlueprint` 寫入 MIS04、MIS05（55、60 分），`units.ts` 新增單元「流程與 IT 基礎建設」（MIS04–MIS05）。
+- **MIS04 以有泳道欄的步驟表、排序與決策表發布，沒有 BPMN 圖**；課文說明 BPMN 是業界常用的畫法、之後的版本會加上。MD2 建好後替 MIS04（與 MIS08）補上 BPMN 範例與建圖練習，是追蹤中的後續工作（`docs/handoff/KNOWN_ISSUES.md`）。
+- 引擎、練習與活動都沒有修改：`CASE_STAGES_BUILT` 仍是 CA1–CA3，`case-analysis` 活動的課程是 SA01–SA05 與 MIS01–MIS05；`e2e/case-analysis.spec.ts` 依資料涵蓋 MIS04、MIS05 的每個練習。
+- `island-capabilities.json` 維持 `missing`：MIS06 起等 CA7–CA11，還沒有 `MIS_SHAPES` 的列。
 - `mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。

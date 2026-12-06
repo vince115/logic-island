@@ -7,8 +7,8 @@ import { lessonsOfIsland } from '@/content/world/catalog';
 
 /*
  * SA-1: the case-analysis lessons (系統分析與設計島 SA01–SA05) on their pages, desktop and phone. MIS-1: every published
- * case-analysis lesson, whatever its island, is picked from the data (管理資訊系統島 MIS01–MIS03 too), never from a fixed
- * list. Every exercise of every case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
+ * case-analysis lesson, whatever its island, is picked from the data (管理資訊系統島 MIS01–MIS03 too, MIS04–MIS05 since
+ * MIS-2), never from a fixed list. Every exercise of every case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
  * reference answer is then entered the way a keyboard user would (typing an option's name into a focused select, the
  * 上移 button with Enter, a radio with Space, typing into a field) and passes. The board loads lazily, so each exercise
  * first waits for its 「檢查」 button. At 375 px the page does not scroll sideways; the console stays clean.
@@ -172,7 +172,8 @@ test('系統分析與設計島與管理資訊系統島開放：課綱目錄各�
   // own published lessons (SA-1 compared SA's links with every case-analysis lesson, all of them SA's then).
   expect(caseIslands).toEqual(['systems-analysis', 'information-systems']);
   expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05']);
-  expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03']);
+  // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
+  expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /系統分析與設計島/ });
   await expect(island.getByRole('listitem')).toHaveCount(20);

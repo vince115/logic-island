@@ -578,9 +578,9 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * The island reuses SA's case-analysis capability (no new capability or activity), and the shape is chosen per lesson as
  * SA_SHAPES does, because one blueprint activity needs different tools in different lessons (decision-simulation is a
  * decision table in MIS03, a supply-chain run in MIS10 and expected values in MIS13). MIS01–MIS03 are mapped: built
- * stages only (CA1–CA3) and no product owner's decision. MIS04 and MIS05 wait for the decision on teaching MIS04's
- * process models without drawings (§9.1, item 1), MIS06 on for CA7–CA11 as well (kpi-dashboard is registered with CA8):
- * each is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram (none built), stops the builder.
+ * stages only (CA1–CA3) and no product owner's decision. MIS04 and MIS05 were mapped in MIS-2, after the decision to
+ * teach MIS04's process models as step tables without drawings (§9.1a); MIS06 on waits for CA7–CA11 (kpi-dashboard is
+ * registered with CA8): each is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram (none built), stops the builder.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const misLesson = (blueprint: string, stages: string[]): MisShape => ({ blueprint, activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -588,6 +588,10 @@ export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
   MIS01: misLesson('case-study-board', ['CA1']),
   MIS02: misLesson('case-study-board', ['CA1']),
   MIS03: misLesson('decision-simulation', ['CA1', 'CA2']),
+  // MIS-2 (2026-12-06): the product owner approved publishing MIS04 with step tables (swimlane columns, ordering,
+  // decision tables) before the diagram capability exists; BPMN drawings are tracked follow-up work (MD2).
+  MIS04: misLesson('process-model', ['CA1', 'CA2']),
+  MIS05: misLesson('cost-calculator', ['CA1', 'CA2']),
 };
 /** The stage families of an information-systems lesson: the same as SA's (case-analysis CA1–CA11, model-diagram MD2 for the † of MIS04 and MIS08). */
 const MIS_STAGE_FAMILIES = SA_STAGE_FAMILIES;
@@ -767,12 +771,16 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA05', '以校園圖書館系統為例，把需求候選寫成可驗證的功能與非功能需求、符合 INVEST 的使用者故事與 Given–When–Then 驗收條件，再用 MoSCoW 在容量之內排出第一版，並以追溯矩陣連結需求、設計與測試。', 60),
 ];
 
-/** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md); MIS04 on wait for the product owner's decision on process models without drawings (§9.1, item 1), MIS06 on for CA7–CA11 too. */
+/** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS06 on waits for CA7–CA11. */
 const informationSystems: Outline[] = [
   // MIS-1 (2026-12-04): information systems and the organization (CA1), the types of systems (CA1), strategy and competitive advantage (CA1, CA2 decision tables).
   misFromBlueprint('MIS01', '以連鎖飲料店「海風茶飲」為例，區分資料、資訊與知識，說出資訊系統的五個組成與它支援的作業、管理、策略層級，從社會技術觀點看組織結構與文化如何影響導入，並以示意數字描述資訊系統帶來的價值。', 45),
   misFromBlueprint('MIS02', '以一家區域醫院的十個系統，比較交易處理、管理報告、決策支援與高階主管資訊系統，認識協作與知識管理系統，區分功能別系統與 ERP、CRM、SCM 等企業系統，並說出每個系統的使用者、主要輸出與支援的決策類型。', 50),
   misFromBlueprint('MIS03', '以虛構的網路書店「島嶼書店」為例，用五力模型判讀產業的壓力、把日常工作對應到價值鏈，補完一般性競爭策略的決策表並把資訊系統方案歸到策略，評估優勢能否持續與網路效應的限度，再依策略對齊選出兩個方案。', 55),
+  // MIS-2 (2026-12-06): business processes (CA1 step tables with a swimlane column, CA2 a decision table; published without
+  // BPMN drawings by the product owner's decision, MIS0 §9.1a), IT infrastructure and cloud services (CA1 TCO and SLA values, CA2 a decision table).
+  misFromBlueprint('MIS04', '以連鎖飲料店「海風茶飲」的採購流程為例，區分核心與支援流程，把現況與改善後的流程寫成有泳道欄的步驟表，以週期時間、每件成本與錯誤率找出瓶頸，比較持續改善、精實與流程再造（BPR），並判斷哪些工作適合 RPA 或工作流程系統。', 55),
+  misFromBlueprint('MIS05', '以虛構的「青石會計事務所」為例，盤點 IT 基礎建設的五個組成，比較地端、IaaS、PaaS 與 SaaS 的共同責任分工，算出兩個方案的三年總擁有成本（TCO），把 SLA 的可用率換成可停機的時間，評估委外與供應商鎖定的風險，再提出地端或雲端的建議。', 60),
 ];
 
 /**

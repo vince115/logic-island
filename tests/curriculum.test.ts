@@ -79,7 +79,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'networks').map(l => l.lessonId)).toEqual(ids('CN', NETWORKS_DONE));
     expect(SA_DONE).toBeGreaterThanOrEqual(5); // SA-1: SA01–SA05
     expect(lessons.filter(l => l.islandId === 'systems-analysis').map(l => l.lessonId)).toEqual(ids('SA', SA_DONE));
-    expect(MIS_DONE).toBeGreaterThanOrEqual(3); // MIS-1: MIS01–MIS03
+    expect(MIS_DONE).toBeGreaterThanOrEqual(5); // MIS-1: MIS01–MIS03; MIS-2: + MIS04–MIS05
     expect(lessons.filter(l => l.islandId === 'information-systems').map(l => l.lessonId)).toEqual(ids('MIS', MIS_DONE));
     expect(AIF_DONE).toBeGreaterThanOrEqual(5);
     expect(lessons.filter(l => l.islandId === 'ai-foundations').map(l => l.lessonId)).toEqual(ids('AIF', AIF_DONE));
