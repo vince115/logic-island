@@ -12,7 +12,10 @@ import { getIsland } from '@/content/world';
  * MIS-2), never from a fixed list. Every exercise of every case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
  * reference answer is then entered the way a keyboard user would (typing an option's name into a focused select, the
  * 上移 button with Enter, a radio with Space, typing into a field) and passes. The board loads lazily, so each exercise
- * first waits for its 「檢查」 button. At 375 px the page does not scroll sideways; the console stays clean.
+ * first waits for its 「檢查」 button. At 375 px the page does not scroll sideways; the console stays clean. SA-2a: SA06
+ * (使用案例建模) is picked up the same way for its use-case description's exercises (its diagram exercise is
+ * e2e/model-diagram.spec.ts), and at 375 px every select and text field of the board is at least 16 px (iOS zooms the
+ * page on smaller text; a select inside a row used to take the row's 13 px, a text field the site's 12 px).
  *
  * UI-1: a paired lesson (UI 設計島 UI01–UI03: web-code design exercises with † case-analysis exercises, UI0 §6.2a item 1)
  * shows its exercises in two sections, 設計練習 (#exercises) and then 個案分析練習 (#case-exercises): the case
@@ -160,6 +163,12 @@ for (const lesson of caseLessons) {
     }
     await page.setViewportSize({ width: 375, height: 812 });
     expect(await noOverflow(page), '375 px 沒有水平溢出').toBeLessThanOrEqual(0);
+    // SA-2a: no control of the board is under 16 px on a phone (radio buttons carry no text).
+    for (const e of cases.exercises) {
+      const sizes = await page.getByRole('article', { name: e.title, exact: true }).locator('select, input:not([type="radio"])')
+        .evaluateAll(all => all.map(c => parseFloat(getComputedStyle(c).fontSize)));
+      for (const size of sizes) expect(size, `${e.id}：375 px 時控制項的字級（iOS 在 16 px 以下會放大頁面）`).toBeGreaterThanOrEqual(16);
+    }
   });
 }
 
@@ -194,7 +203,8 @@ test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：�
   // UI-1: UI 設計島 (the design region's) pairs UI01–UI03 with case-analysis; UI04 has no case exercise.
   expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design']);
   expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03']);
-  expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05']);
+  // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
+  expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
   expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
   await page.goto('/curriculum');

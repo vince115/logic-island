@@ -14,6 +14,7 @@ import { TerminalCommands, TerminalExampleView, TerminalExerciseBox } from './te
 import { LLM_EXERCISE_NOTICE, LlmExerciseView, llmExamples } from './llm-lesson';
 import { devopsExerciseNotice, DevopsExerciseView, devopsExamples } from './devops-lesson';
 import { CASE_EXERCISE_NOTICE, CaseExerciseView, caseExamples } from './case-lesson';
+import { MODEL_EXERCISE_NOTICE, ModelExerciseView, modelExamples } from './model-lesson';
 import { WebExampleView, WebExerciseBox, WebSolution, type WebTokens } from './webcode-lesson';
 import { WebDesignSolution } from './webcode-design-solution';
 import { ChallengeStages, DsComparison } from './visualizations';
@@ -58,6 +59,8 @@ export function databaseExamples(content: LessonContent): Map<string, React.Reac
     ...devopsExamples(content),
     // SA-0a: case-analysis scenarios (tables, cards, decision tables, cash flows), drawn here on the server.
     ...caseExamples(content),
+    // MD1: model diagrams (SVG and text version), drawn here on the server.
+    ...modelExamples(content),
   ]);
 }
 
@@ -229,8 +232,9 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
   const webCode = hasCapability(lesson, 'web-code') ? content.webCode : undefined;
   const devops = hasCapability(lesson, 'devops-explorer') ? content.devops : undefined;
   const cases = hasCapability(lesson, 'case-analysis') ? content.cases : undefined;
+  const models = hasCapability(lesson, 'model-diagram') ? content.models : undefined;
   const viz = hasCapability(lesson, 'visualization') ? content.visualization : undefined;
-  const onlySql = !er?.exercises.length && !normalization?.exercises.length && !transactions?.exercises.length && !ops?.exercises.length && !network?.exercises.length && !terminal?.exercises.length && !llm?.exercises.length && !webCode?.exercises.length && !devops?.exercises.length && !cases?.exercises.length;
+  const onlySql = !er?.exercises.length && !normalization?.exercises.length && !transactions?.exercises.length && !ops?.exercises.length && !network?.exercises.length && !terminal?.exercises.length && !llm?.exercises.length && !webCode?.exercises.length && !devops?.exercises.length && !cases?.exercises.length && !models?.exercises.length;
   // UI-0c: a lesson pairing web-code with case-analysis (the UI island's † exercises, IXD's later) shows its page exercises
   // first and its case exercises after them under their own heading, as a python-code lesson shows its explorer exercises
   // after the program ones (LLM-0, lesson-page.tsx). Every other lesson keeps one exercise section.
@@ -276,6 +280,7 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
         llm?.exercises.length ? LLM_EXERCISE_NOTICE : '',
         devops?.exercises.length ? devopsExerciseNotice(devops) : '',
         cases?.exercises.length && !paired ? CASE_EXERCISE_NOTICE : '',
+        models?.exercises.length ? MODEL_EXERCISE_NOTICE : '',
         webCode?.exercises.length && webCode.modes ? WEB_DESIGN_NOTICE : '',
         webCode?.exercises.length && !webCode.modes ? '網頁練習在這個瀏覽器的沙盒框架裡執行你寫的 HTML、CSS 與 JavaScript：框架不能讀取這個網站的資料，也不能連線到網路。按「檢查」時，你目前的檔案會載入一份全新、固定大小的頁面，依序做練習列出的步驟，只看瀏覽器實際建立的結果（元素、文字、屬性、計算後的樣式、盒子大小、主控台輸出），不看寫法，所以不同的正確寫法都會通過；有些練習還會換一份頁面資料再做一次，確認答案不是直接寫死的。不會結束的迴圈會被停止並顯示錯誤。' : '',
         sql?.exercises.some(e => e.plan || e.probes?.some(p => p.plan)) ? '有些 SQL 練習還會檢查查詢計畫（EXPLAIN QUERY PLAN）：只看是否用上索引、是否還要額外排序，不看索引的名稱。' : '',
@@ -291,6 +296,7 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
       {llm?.exercises.map(e => <LlmExerciseView key={e.id} exercise={e}/>)}
       {webCode?.exercises.map(e => <WebExerciseView key={e.id} exercise={e}/>)}
       {devops?.exercises.map(e => <DevopsExerciseView key={e.id} exercise={e} content={devops}/>)}
+      {models?.exercises.map(e => <ModelExerciseView key={e.id} exercise={e}/>)}
       {!paired && cases?.exercises.map(e => <CaseExerciseView key={e.id} exercise={e} content={cases}/>)}
     </section>
     {paired && cases && <section id="case-exercises" className={styles.block} aria-labelledby="case-exercises-heading">

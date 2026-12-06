@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
-import { CASE_STAGES_BUILT, cicdFromBlueprint, kubeFromBlueprint, llmFromBlueprint, MIS_SHAPES, misFromBlueprint, saFromBlueprint } from '@/content/curriculum/lessons';
+import { CASE_STAGES_BUILT, cicdFromBlueprint, kubeFromBlueprint, llmFromBlueprint, MIS_SHAPES, misFromBlueprint, MODEL_STAGES_BUILT, saFromBlueprint } from '@/content/curriculum/lessons';
 import { CASE_ACTIVITIES, ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
@@ -41,9 +41,12 @@ describe('registration: the information-systems island on the case-analysis capa
     expect(ISLAND_PREFIX['information-systems']).toBe('MIS');
     expect(curriculum.islands.map(i => i.id)).toContain('information-systems');
   });
-  it('adds no capability, activity or engine stage: kpi-dashboard comes with CA8, model-diagram is not built', () => {
+  it('adds no capability, activity or engine stage: kpi-dashboard comes with CA8, model-diagram is SA\'s (MD1) and no MIS lesson uses it', () => {
     expect(LESSON_CAPABILITIES).toContain('case-analysis');
-    expect(LESSON_CAPABILITIES).not.toContain('model-diagram');
+    // MD1 registered model-diagram for SA06 (the use-case notation); MIS's BPMN needs MD2, which is not built.
+    expect(LESSON_CAPABILITIES).toContain('model-diagram');
+    expect(MODEL_STAGES_BUILT).toEqual(['MD1']);
+    for (const [id, shape] of Object.entries(MIS_SHAPES)) expect([...shape.capabilities, ...shape.stages], id).not.toEqual(expect.arrayContaining([expect.stringMatching(/^(model-diagram|MD\d)$/)]));
     expect(CASE_ACTIVITIES).toEqual(['case-analysis', 'requirements-board']);
     // The blueprint names of the MIS lessons stay unregistered (§4.3); kpi-dashboard is registered with CA8 (MIS-2).
     for (const a of ['kpi-dashboard', 'case-study-board', 'decision-simulation', 'process-model', 'cost-calculator', 'data-explorer']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
@@ -156,9 +159,10 @@ describe('the information-systems island: prepared in MIS-0, published from MIS-
     expect(getIsland('information-systems')).toMatchObject({ status: 'available', mapState: 'planned' });
     expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems'] });
   });
-  it('adds MIS01–MIS05 and changes no other lesson: case-analysis is SA01–SA05, MIS01–MIS05 and (UI-1) UI01–UI03\'s † exercises, every lesson is on a curriculum island, and the curriculum is valid', () => {
-    // MIS-2: + MIS04–MIS05. UI-1: + UI01–UI03, whose † case exercises sit beside their web-code pages (UI0 §6.2a item 1).
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03']);
+  it('adds MIS01–MIS05 and changes no other lesson: case-analysis is SA01–SA06, MIS01–MIS05 and (UI-1) UI01–UI03\'s † exercises, every lesson is on a curriculum island, and the curriculum is valid', () => {
+    // MIS-2: + MIS04–MIS05. SA-2a: + SA06 (its use-case description is case-analysis beside its model-diagram). UI-1: + UI01–UI03,
+    // whose † case exercises sit beside their web-code pages (UI0 §6.2a item 1).
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03']);
     for (const l of curriculum.lessons) expect((ISLAND_IDS as readonly string[]).includes(l.islandId), l.lessonId).toBe(true);
     expect(Object.keys(curriculum.contents).filter(id => id.startsWith('MIS'))).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
     expect(validateCurriculum(curriculum)).toEqual([]);

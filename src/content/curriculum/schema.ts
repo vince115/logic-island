@@ -21,6 +21,8 @@ import { devopsContentProblems } from '@/lib/devops/check';
 import { devopsExplorers, type DevopsLessonContent } from '@/lib/devops/types';
 import { caseContentProblems } from '@/lib/case/validate';
 import type { CaseLessonContent } from '@/lib/case/types';
+import { modelContentProblems } from '@/lib/model/validate';
+import type { ModelLessonContent } from '@/lib/model/types';
 
 /*
  * Phase E curriculum: the shape of the 60 lessons and of a lesson's full content, and the checks every lesson must
@@ -142,8 +144,9 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'token-explorer', 'sampling-explorer', 'embedding-space', 'dom-explorer', 'deployment-simulator', 'monitoring-dashboard',
   // SA-0a: the case-analysis capability's two activities (uml-designer and process-model come with model-diagram).
   'case-analysis', 'requirements-board',
+  // MD1 (SA-0b): the model-diagram capability's first activity (process-model comes with MD2).
   // UI-0c: the UI design island's hierarchy and grouping lessons (UI02, UI03): pages whose design values the learner sets.
-  'visual-hierarchy'] as const;
+  'uml-designer', 'visual-hierarchy'] as const;
 export type LessonActivity = typeof LESSON_ACTIVITIES[number];
 
 /**
@@ -179,11 +182,16 @@ export type LessonActivity = typeof LESSON_ACTIVITIES[number];
  * SA-0a adds case-analysis: illustrative scenarios (tables, cards, decision tables, cash flows) and exercises that
  * classify, order, fill a matrix, complete a decision table or answer values computed from the scenario with fixed
  * arithmetic (`content.cases`, src/lib/case). It may be combined with visualization only (model-diagram comes later).
+ * MD1 (SA-0b) adds model-diagram: typed diagrams in the site's own notation subsets (MD1: use-case), drawn as SVG on the
+ * server with a text version, and build exercises the learner composes from a term bank with a structured editor (no
+ * canvas, no dragging), checked by structure: the notation's rules, each marked standard or lesson (this site's
+ * stricter teaching rule, §14.1a), and the exercise's assertions (`content.models`, src/lib/model). It pairs with
+ * case-analysis (and case-analysis with it) and visualization; program-code pairing waits for MD3 (§14.1a, 1).
  * UI-0c: and with web-code (the product owner's decision for UI and IXD): the lesson's pages and its cases side by side.
  */
 export const LESSON_CAPABILITIES = ['program-code', 'sql', 'er-diagram', 'normalization', 'query-plan', 'transaction-timeline',
   'driver-code', 'protocol-sequence', 'architecture-diagram', 'visualization', 'network-protocol', 'python-code', 'terminal', 'llm-explorer', 'web-code',
-  'devops-explorer', 'case-analysis'] as const;
+  'devops-explorer', 'case-analysis', 'model-diagram'] as const;
 export type LessonCapability = typeof LESSON_CAPABILITIES[number];
 export const hasCapability = (lesson: Pick<LessonMeta, 'capabilities'>, capability: LessonCapability) => lesson.capabilities.includes(capability);
 /**
@@ -207,6 +215,8 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   'deployment-simulator': 'devops-explorer', 'monitoring-dashboard': 'devops-explorer',
   // SA-0a: case studies, decision tables and feasibility arithmetic (case-analysis), and requirements boards with the same tools.
   'case-analysis': 'case-analysis', 'requirements-board': 'case-analysis',
+  // MD1: UML diagrams built with the structured editor (model-diagram).
+  'uml-designer': 'model-diagram',
   // UI-0c: a visual hierarchy is set on a page (W18's controls) and measured there (W15, W16 checks).
   'visual-hierarchy': 'web-code' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
@@ -215,17 +225,21 @@ const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer':
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
 export const DEVOPS_ACTIVITIES = ['deployment-simulator', 'monitoring-dashboard'] as const satisfies readonly LessonActivity[];
 const DEVOPS_COMPANIONS: readonly LessonCapability[] = ['devops-explorer', 'terminal', 'visualization'];
-/** SA-0a: the activities of the case-analysis capability, and the capabilities it may be combined with (model-diagram joins with MD1). */
+/** SA-0a: the activities of the case-analysis capability, and the capabilities it may be combined with (model-diagram joined with MD1). */
 export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board'] as const satisfies readonly LessonActivity[];
 /**
  * UI-0c (owner decision, UI0_DESIGN_LAB_CAPABILITY.md §6.2a item 1): case-analysis may also be combined with web-code, the
  * support UI's † exercises use and IXD's will (a page the learner sets or repairs, and a judgement classified beside it).
- * Every other pairing stays as it was: sql (a product owner's decision not taken, MIS0 §9.1 item 2), program-code (SA0
- * §14.1 item 1), python-code, terminal, llm-explorer, devops-explorer and the rest are still rejected.
+ * MD1 (SA-0b): and with model-diagram. Every other pairing stays as it was: sql (the product owner kept case-analysis and
+ * sql apart, MIS0 §9.1a item 2), program-code (waits for MD3, SA0 §14.1a item 1), python-code, terminal, llm-explorer,
+ * devops-explorer and the rest are still rejected.
  */
-const CASE_COMPANIONS: readonly LessonCapability[] = ['case-analysis', 'visualization', 'web-code'];
+const CASE_COMPANIONS: readonly LessonCapability[] = ['case-analysis', 'model-diagram', 'visualization', 'web-code'];
 /** UI-0c: the activities of the web-code capability, which a lesson pairing it with case-analysis may name too. */
 export const WEB_CODE_ACTIVITIES = ['dom-explorer', 'visual-hierarchy'] as const satisfies readonly LessonActivity[];
+/** MD1: the activities of the model-diagram capability, and the capabilities it may be combined with (program-code waits for MD3). */
+export const MODEL_ACTIVITIES = ['uml-designer'] as const satisfies readonly LessonActivity[];
+const MODEL_COMPANIONS: readonly LessonCapability[] = ['model-diagram', 'case-analysis', 'visualization'];
 /** The shared visualizations a database lesson may show (with the visualization capability). */
 export const DATABASE_VISUALIZATIONS = ['ds-comparison', 'challenge-stages'] as const;
 
@@ -589,6 +603,8 @@ export interface LessonContent {
   devops?: DevopsLessonContent;
   /** SA-0a: case-analysis scenarios (shown in sections by id) and exercises checked by rule or by values computed from them. */
   cases?: CaseLessonContent;
+  /** MD1: example diagrams (shown in sections by id) and build exercises checked by the notation's rules and the exercise's assertions. */
+  models?: ModelLessonContent;
 }
 
 export interface IslandMeta { id: IslandId; name: string; englishName: string; summary: string }
@@ -668,12 +684,18 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
       if (capabilities.some(c => !DEVOPS_COMPANIONS.includes(c))) fail(at, `devops-explorer is combined with ${DEVOPS_COMPANIONS.slice(1).join(' and ')} only`);
       if (!capabilities.includes('terminal') && !(DEVOPS_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `a devops-explorer lesson without the terminal names ${DEVOPS_ACTIVITIES.join(' or ')} as its activity`);
     }
-    // SA-0a: case-analysis pairs with visualization only; its activity is its own, or challenge-stages (a capstone).
-    // UI-0c: and with web-code (owner decision); such a lesson may name a web-code activity too (UI02's visual-hierarchy).
-    if (capabilities.includes('case-analysis')) {
+    // SA-0a: case-analysis pairs with model-diagram (MD1), visualization and web-code (UI-0c, owner decision) only; its
+    // activity is its own, model-diagram's when the lesson has that capability too (SA06's uml-designer), web-code's when it
+    // has web-code (UI02's visual-hierarchy), or challenge-stages (a capstone). MD1: the same for model-diagram, the other way round.
+    const cases = capabilities.includes('case-analysis'), models = capabilities.includes('model-diagram'), web = capabilities.includes('web-code');
+    const studio: readonly string[] = [...cases ? CASE_ACTIVITIES : [], ...models ? MODEL_ACTIVITIES : [], ...cases && web ? WEB_CODE_ACTIVITIES : [], 'challenge-stages'];
+    if (cases) {
       if (capabilities.some(c => !CASE_COMPANIONS.includes(c))) fail(at, `case-analysis is combined with ${CASE_COMPANIONS.slice(1).join(' and ')} only`);
-      const web = capabilities.includes('web-code'), named: readonly string[] = [...CASE_ACTIVITIES, ...web ? WEB_CODE_ACTIVITIES : []];
-      if (![...named, 'challenge-stages'].includes(lesson.activity ?? '')) fail(at, `a case-analysis lesson ${web ? 'with web-code ' : ''}names ${named.join(', ')} or challenge-stages as its activity`);
+      if (!studio.includes(lesson.activity ?? '')) fail(at, `a case-analysis lesson ${web ? 'with web-code ' : ''}names ${studio.slice(0, -1).join(', ')} or challenge-stages as its activity`);
+    }
+    if (models) {
+      if (capabilities.some(c => !MODEL_COMPANIONS.includes(c))) fail(at, `model-diagram is combined with ${MODEL_COMPANIONS.slice(1).join(' and ')} only`);
+      if (!cases && !studio.includes(lesson.activity ?? '')) fail(at, `a model-diagram lesson names ${studio.slice(0, -1).join(', ')} or challenge-stages as its activity`);
     }
     if (program && LANGUAGES.some(l => !lesson.supportedLanguages.includes(l))) fail(at, `supportedLanguages must include ${LANGUAGES.join(', ')}`);
     if (python && lesson.supportedLanguages.join() !== PYTHON_LANGUAGES.join()) fail(at, 'a python-code lesson offers Python only');
@@ -767,14 +789,15 @@ export function validateDatabaseContent(lesson: LessonMeta, content: LessonConte
     if (!sql.presets.length) fail('the playground needs preset queries');
     for (const p of sql.presets) if (!p.label.trim() || !p.sql.trim()) fail('a preset needs a label and SQL');
   }
-  const { driverCode, sequences, ops, network, terminal, llm, webCode, devops, cases } = content;
+  const { driverCode, sequences, ops, network, terminal, llm, webCode, devops, cases, models } = content;
   // LLM-0: an explorer counts as an example (its data is checked by llmContentProblems, in validateContent). CICD-0: so
   // does a devops-explorer history, rollout or dashboard (devopsContentProblems). SA-0a: so does a case-analysis
-  // scenario, and its exercises count as exercises (caseContentProblems).
+  // scenario, and its exercises count as exercises (caseContentProblems). MD1: so does a model diagram, and its build
+  // exercises count as exercises (modelContentProblems).
   const examples = [...sql?.examples ?? [], ...er?.diagrams ?? [], ...normalization?.examples ?? [],
     ...queryPlan?.trees ?? [], ...transactions?.timelines ?? [], ...transactions?.schedules ?? [],
     ...driverCode?.examples ?? [], ...sequences ?? [], ...ops?.replication ?? [], ...ops?.backups ?? [], ...network?.scenes ?? [], ...terminal?.examples ?? [],
-    ...llm ? llmExplorers(llm) : [], ...webCode?.examples ?? [], ...devops ? devopsExplorers(devops) : [], ...cases?.scenarios ?? []];
+    ...llm ? llmExplorers(llm) : [], ...webCode?.examples ?? [], ...devops ? devopsExplorers(devops) : [], ...cases?.scenarios ?? [], ...models?.diagrams ?? []];
   for (const scene of network?.scenes ?? []) for (const p of networkSceneProblems(scene)) fail(p);
   if (terminal) for (const p of replayedTerminalProblems(terminal)) fail(p);
   if (webCode) for (const p of webContentProblems(webCode)) fail(p);
@@ -818,7 +841,7 @@ export function validateDatabaseContent(lesson: LessonMeta, content: LessonConte
     if (!question.explanation.trim()) fail(`quiz ${question.id} has no explanation`);
   }
   const exercises = [...sql?.exercises ?? [], ...er?.exercises ?? [], ...normalization?.exercises ?? [], ...transactions?.exercises ?? [], ...ops?.exercises ?? [], ...network?.exercises ?? [], ...terminal?.exercises ?? [],
-    ...llm?.exercises ?? [], ...webCode?.exercises ?? [], ...devops?.exercises ?? [], ...cases?.exercises ?? []];
+    ...llm?.exercises ?? [], ...webCode?.exercises ?? [], ...devops?.exercises ?? [], ...cases?.exercises ?? [], ...models?.exercises ?? []];
   // CN-0: each network exercise's answer comes from the scenes (or is computed), and each typical mistake is rejected.
   for (const exercise of network?.exercises ?? []) {
     try {
@@ -878,7 +901,8 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   const parts: [LessonCapability, boolean][] = [['sql', !!content.sql], ['er-diagram', !!content.er], ['normalization', !!content.normalization],
     ['query-plan', !!content.queryPlan], ['transaction-timeline', !!content.transactions], ['driver-code', !!content.driverCode],
     ['protocol-sequence', !!content.sequences], ['architecture-diagram', !!content.ops], ['network-protocol', !!content.network], ['terminal', !!content.terminal],
-    ['llm-explorer', !!content.llm], ['web-code', !!content.webCode], ['devops-explorer', !!content.devops], ['case-analysis', !!content.cases]];
+    ['llm-explorer', !!content.llm], ['web-code', !!content.webCode], ['devops-explorer', !!content.devops], ['case-analysis', !!content.cases],
+    ['model-diagram', !!content.models]];
   // A database lesson shows a shared visualization only with the visualization capability (program lessons always may).
   if (!hasProgramCode(lesson) && hasCapability(lesson, 'visualization') !== !!content.visualization)
     fail(content.visualization ? 'has a visualization without the visualization capability' : 'the visualization capability needs a visualization');
@@ -900,6 +924,8 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   }
   // SA-0a: the scenarios' data and the exercises' answers (references pass, typical mistakes fail on the rule they name).
   if (content.cases) for (const p of caseContentProblems(content.cases)) fail(p);
+  // MD1: the diagrams' shape, the examples' rules (`shows` exactly), the exercises' references, starters and mistakes.
+  if (content.models) for (const p of modelContentProblems(content.models)) fail(p);
   if (!hasProgramCode(lesson)) return [...problems, ...validateDatabaseContent(lesson, content)];
   // AIF-0: a trace shows a language the lesson teaches (PL15's JavaScript trace is one of its languages).
   if (content.visualization && 'language' in content.visualization && !(lesson.supportedLanguages as string[]).includes(content.visualization.language))

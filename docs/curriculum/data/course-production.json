@@ -891,6 +891,16 @@
       "notes": "MIS-2：管理資訊系統島再發布業務流程管理與改善（以連鎖飲料店「海風茶飲」的採購流程區分核心與支援流程、把現況與改善後的流程寫成有泳道欄的步驟表、以週期時間、每件成本與錯誤率找出瓶頸、比較持續改善、精實與流程再造 BPR、以決策表判斷 RPA 或工作流程系統）與 IT 基礎建設與雲端服務（以虛構的「青石會計事務所」盤點 IT 基礎建設的五個組成、比較地端、IaaS、PaaS 與 SaaS 的共同責任分工、算出兩個方案的三年 TCO、把 SLA 的可用率換成可停機的時間、評估委外與供應商鎖定的風險，再以決策表提出地端或雲端的建議），新增單元「流程與 IT 基礎建設」。產品負責人同意 MIS04、MIS08 先以步驟表（泳道欄位）、排序與決策表發布（MIS0 §9.1a、SA0 §14.1a）：MIS04 以步驟表發布、沒有 BPMN 圖，BPMN 圖等 MD2 建好後補上，是追蹤中的後續工作（KNOWN_ISSUES）；MIS_SHAPES 加上 MIS04（process-model）與 MIS05（cost-calculator）兩列。全部沿用 SA-0a 的 case-analysis 能力（CA1 分類、排序與數值題、CA2 決策表），沒有新的能力、活動或引擎階段；MIS06 起等 CA7–CA11，island-capabilities.json 維持 missing；mapState 維持 planned"
     },
     {
+      "id": 66,
+      "date": "2026-12-06",
+      "lessons": [
+        "SA06"
+      ],
+      "commit": "TBD",
+      "tests": "驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 186 檔 5771 passed／9 skipped（含 MD1：使用案例的規則與斷言、確定的排版、ER 的輸出逐位元不變、編輯器的鍵盤與無障礙名稱）、Production build（預設與 REGIONAL_WORLD 旗標開）、E2E 桌機＋手機旗標關 607 passed／2 failed／303 skipped（只剩 main 既有回歸 #36 的 D.3-5c、D.3-6d，單獨重跑仍失敗）；新增 e2e/model-diagram.spec.ts：每個建模練習只用鍵盤從起始圖建出參考圖、檢查通過、文字版與參考一致、頁面同時有「UML 的規定」與「本課的規則」、375px 沒有水平捲動且選單 16px、只有建模課載入編輯器；個案練習板在手機上的選單與輸入框改為 16px（e2e 斷言）；旗標開 50 passed；初始 JavaScript：`/`、`/curriculum`、`/regions/cs` 不變；洩漏掃描乾淨",
+      "notes": "SA-0b + SA-2a：建好 model-diagram 能力的引擎階段 MD1（有型別的圖與記法設定、詞庫與干擾詞、只用原生選單與按鈕的結構化編輯器、確定的格子排版、伺服器畫的 SVG 與文字版、每條規則標明「UML 的規定」或「本課的規則」的規則框架、以名稱寫的斷言與 fromReference、modelContentProblems；使用案例記法），系統分析與設計島再發布使用案例建模（以校園圖書館系統找出參與者、系統邊界與粒度合適的使用案例，以結構化編輯器畫出含 include 與 extend 的使用案例圖、分辨 UML 的規定與本課的規則，以 CA1 的排序與分類練習含主要、替代與例外流程及前後置條件的使用案例描述，再比較使用案例與使用者故事），新增單元「使用案例與建模」；uml-designer 活動改為已實作。依產品負責人的決定（SA0 §14.1a）：結構化的圖形編輯器、由引擎排版，沒有畫布或拖曳；課文與規則訊息明白區分本課的教學限制與 UML 的實際規定。修正：練習板的分類與決策表選單原本取到列的 13 px、數值題的輸入框取到全站的 12 px，iOS 會在聚焦時放大頁面；在窄螢幕或觸控螢幕上改為至少 16 px，寬螢幕的大小不變。SA07 起等 MD2–MD4，program-code 與新能力同課（†）隨 MD3 做；island-capabilities.json 維持 missing；mapState 維持 planned"
+    },
+    {
       "id": 67,
       "date": "2026-12-06",
       "lessons": [
@@ -900,7 +910,7 @@
         "UI04"
       ],
       "commit": "TBD",
-      "tests": "__TESTS__",
+      "tests": "驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 185 檔 5748 passed／9 skipped（每堂 UI 課的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build（預設與 REGIONAL_WORLD、P9 旗標開）、E2E 桌機＋手機旗標關 625 passed／4 failed／303 skipped（#36 的兩個，與負載敏感的 D.3-5b 桌機與手機，單獨重跑通過）；新增入門面板練習的鍵盤 E2E（起始不通過、解答通過、產生的 CSS、收合、重設）、375px 版面、深色主題對比、完成進度與載入檢查；初始 JavaScript 不變；合併 main 5fae047（SA-2a）後 Vitest 188 檔 5872 passed／9 skipped，相關 E2E 319 passed／9 skipped",
       "notes": "UI-1：UI 設計島開放（移入 ISLAND_IDS，在生成式 AI 島之後；數位設計群島第一座開放的島），發布介面設計是什麼：好介面的判準（以島嶼書店的註冊表單、書單、結帳與購物車建立清楚、一致、效率、回饋四個判準，用控制項修正不一致的按鈕與主次不明的動作）、視覺層級：大小、對比、位置（眯眼測試、層級數、WCAG AA 的對比與大型文字、閱讀動線與預測第一眼的教學模型）、格式塔原則與分組（接近性、相似性、共同區域、連續性與對齊，讓看起來的分組與資訊的意義一致）、間距與節奏：4／8 pt 系統（間距尺度與命名、依關係遠近選擇間距、行高與段距落在 4 的倍數）。依產品負責人的決定（UI0 §6.2a）：UI 屬於數位設計群島，不是另一座前端程式島；CSS 是輔助、不是先修，四堂都用入門的設計控制面板（W18：只用視覺控制項，產生的 CSS 唯讀、預設展開、可以收合），不寫 CSS；W15／W16 的每項檢查標出 A 標準、B 本課規範或 C 設計指引；UI01–UI03 加上 † 的個案分析練習（web-code 與 case-analysis 同課，CA1），在課程頁的「個案分析練習」一段。visual-hierarchy 活動改為已實作（UI02、UI03）。沒有新的能力、引擎階段或控制項；UI05、UI06 可以用已建的部分撰寫，但 UI-2 的 UI07 要先擴充 W18 的關鍵字控制項，UI08 起還沒有 UI_SHAPES 的列（UI-3 先建 CA4、UI-4 先建 W17），island-capabilities.json 因此改為 missing；mapState 維持 planned"
     }
   ]

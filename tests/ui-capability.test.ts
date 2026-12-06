@@ -132,7 +132,8 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
     expect(pairing('DB01', { capabilities: ['web-code', 'case-analysis'], queryLanguage: undefined, activity: 'challenge-stages' })).toEqual(['DB01: activity challenge-stages needs the visualization capability']);
   });
   it('keeps every other pair rejected: sql, program-code, python-code, terminal, llm-explorer, devops-explorer and the others with case-analysis; program-code with anything', () => {
-    const combined = 'case-analysis is combined with visualization and web-code only';
+    // SA-2a added model-diagram to the companions (SA06); the message lists every companion.
+    const combined = 'case-analysis is combined with model-diagram and visualization and web-code only';
     expect(pairing('DB01', { capabilities: ['sql', 'case-analysis'], activity: 'case-analysis' })).toEqual([`DB01: ${combined}`]);
     expect(pairing('DB01', { capabilities: ['sql', 'web-code', 'case-analysis'], activity: 'case-analysis' })).toEqual([`DB01: ${combined}`]);
     for (const other of ['er-diagram', 'normalization', 'query-plan', 'transaction-timeline', 'driver-code', 'protocol-sequence', 'architecture-diagram', 'network-protocol', 'terminal'] as const)
@@ -291,9 +292,10 @@ describe('the ui-design island: prepared in UI-0c, published from UI-1', () => {
   it('changes no other lesson: web-code pairs with case-analysis on UI01–UI03 only, visual-hierarchy is UI02 and UI03, the other case-analysis and web-code lessons are the same, and the curriculum is valid', () => {
     expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03']);
     expect(curriculum.lessons.filter(l => l.activity === 'visual-hierarchy').map(l => l.lessonId)).toEqual(['UI02', 'UI03']);
-    // MIS-2 published MIS04–MIS05 on case-analysis as well (the UI-0c list, written before it merged, stopped at MIS03).
+    // MIS-2 published MIS04–MIS05 on case-analysis as well (the UI-0c list, written before it merged, stopped at MIS03);
+    // SA-2a published SA06 (model-diagram with case-analysis).
     expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId))
-      .toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03']);
+      .toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03']);
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('web-code')).map(l => l.islandId))]).toEqual(['ui-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
     // W18's modes and designs are UI's only: every other web-code lesson is as it was.
     for (const l of curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.islandId !== 'ui-design')) {

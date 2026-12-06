@@ -1,0 +1,165 @@
+import { distractors, effectiveChecks, isGenerated } from './assert';
+import { activeRules, checkModel } from './check';
+import { normName, PROFILES } from './profiles';
+import { isRuleOf, optionalRules, ruleDef, ruleFailures } from './rules';
+import { MODEL_LIMITS, MODEL_NOTATIONS, type ModelAssertion, type ModelDiagram, type ModelDiagramExample, type ModelExercise, type ModelLessonContent, type ModelTerm } from './types';
+
+/*
+ * MD1: everything the validator checks in `content.models` (§5.7; validateContent runs it and prefixes the lesson id).
+ * Diagrams: a known notation, kinds of its profile, unique ids, ends and groups that exist, labels only where a kind has
+ * one, within MODEL_LIMITS (breaking a rule is not a shape problem: mistakes do it on purpose). Examples: they keep every
+ * always-checked rule, and `shows` lists exactly the rules they break. Exercises: a term bank with distractors, diagrams
+ * drawn from it, known optional rules, checks that name terms and kinds, a reference and alternatives that pass, a
+ * starting diagram that does not, and typical mistakes that fail on the rule or check they name.
+ */
+
+function diagramProblems(d: ModelDiagram, where: string): string[] {
+  const problems: string[] = [];
+  const fail = (what: string) => problems.push(`${where}: ${what}`);
+  if (!(MODEL_NOTATIONS as readonly string[]).includes(d.notation)) { fail(`unknown notation ${d.notation}`); return problems; }
+  const p = PROFILES[d.notation], groups = d.groups ?? [];
+  if (d.nodes.length > MODEL_LIMITS.nodes || d.edges.length > MODEL_LIMITS.edges || groups.length > MODEL_LIMITS.groups)
+    fail(`is larger than ${MODEL_LIMITS.nodes} elements, ${MODEL_LIMITS.edges} relationships and ${MODEL_LIMITS.groups} groups`);
+  const ids = [...d.nodes, ...d.edges, ...groups].map(x => x.id);
+  if (ids.some(id => !id?.trim()) || new Set(ids).size !== ids.length) fail('needs distinct ids for its elements, relationships and groups');
+  for (const x of [...d.nodes, ...groups]) if (!x.name?.trim() || [...x.name].length > MODEL_LIMITS.name) fail(`${x.id} needs a name of 1–${MODEL_LIMITS.name} characters`);
+  for (const n of d.nodes) {
+    if (!Object.hasOwn(p.nodes, n.kind)) fail(`${n.id}: ${n.kind} is not an element of the ${d.notation} notation`);
+    if (n.in !== undefined && !groups.some(g => g.id === n.in)) fail(`${n.id} is in unknown group ${n.in}`);
+  }
+  for (const g of groups) if (!Object.hasOwn(p.groups, g.kind)) fail(`${g.id}: ${g.kind} is not a group of the ${d.notation} notation`);
+  for (const [kind, { max }] of Object.entries(p.groups)) if (groups.filter(g => g.kind === kind).length > max) fail(`has more than ${max} ${kind}`);
+  for (const e of d.edges) {
+    const info = Object.hasOwn(p.edges, e.kind) ? p.edges[e.kind] : undefined;
+    if (!info) fail(`${e.id}: ${e.kind} is not a relationship of the ${d.notation} notation`);
+    if (!d.nodes.some(n => n.id === e.from) || !d.nodes.some(n => n.id === e.to)) fail(`${e.id} joins an unknown element`);
+    if (e.label !== undefined && (!info?.labelName || !e.label.trim())) fail(`${e.id}: ${e.kind} carries no label`);
+  }
+  return problems;
+}
+
+function exampleProblems(x: ModelDiagramExample): string[] {
+  const where = `diagram ${x.id}`, problems = diagramProblems(x.diagram, where);
+  const fail = (what: string) => problems.push(`${where}: ${what}`);
+  if (!x.title?.trim() || !x.description?.trim()) fail('needs a title and a description');
+  if (problems.length) return problems;
+  const n = x.diagram.notation, shows = x.shows ?? [];
+  for (const id of shows) if (!isRuleOf(n, id)) fail(`shows ${id}, which is not a rule of the ${n} notation`);
+  if (new Set(shows).size !== shows.length) fail('repeats a rule in shows');
+  for (const [id, cell] of Object.entries(x.at ?? {})) {
+    const node = x.diagram.nodes.find(m => m.id === id);
+    if (!node) fail(`at names unknown element ${id}`);
+    else if (cell.length !== 2 || cell.some(v => !Number.isInteger(v) || v < 0 || v > 20) || (node.kind === 'actor' && !node.in && cell[0] > 1)) fail(`at gives ${id} a cell that is not a grid cell`);
+  }
+  const region = (id: string) => { const m = x.diagram.nodes.find(y => y.id === id)!; return m.kind === 'actor' && !m.in ? 'side' : m.in ?? 'free'; };
+  const cells = Object.entries(x.at ?? {}).filter(([id]) => x.diagram.nodes.some(m => m.id === id)).map(([id, c]) => `${region(id)}:${c.join()}`);
+  if (new Set(cells).size !== cells.length) fail('at puts two elements in the same cell');
+  // The example keeps every always-checked rule, and breaks exactly the rules it says it shows.
+  const checked = [...new Set([...PROFILES[n].rules.filter(id => !ruleDef(id)?.optional), ...shows.filter(id => isRuleOf(n, id))])];
+  const broken = [...new Set(ruleFailures(x.diagram, checked).map(f => f.rule))];
+  const extra = broken.filter(id => !shows.includes(id)), unseen = shows.filter(id => !broken.includes(id));
+  if (extra.length) fail(`breaks ${extra.join(', ')}, which it does not say it shows`);
+  if (unseen.length) fail(`says it shows ${unseen.join(', ')}, which it does not break`);
+  return problems;
+}
+
+/** Each element and group is a term allowing its kind, and each label one of the exercise's labels. */
+function termProblems(d: ModelDiagram, terms: readonly ModelTerm[], labels: readonly string[], fail: (what: string) => void, what: string) {
+  for (const x of [...d.nodes, ...d.groups ?? []]) {
+    const term = terms.find(t => normName(t.name) === normName(x.name));
+    if (!term) fail(`${what}: ${x.name} is not a term`);
+    else if (!term.kinds.includes(x.kind)) fail(`${what}: the term ${x.name} is not offered as ${x.kind}`);
+  }
+  for (const e of d.edges) if (e.label !== undefined && !labels.some(l => normName(l) === normName(e.label!))) fail(`${what}: the label ${e.label} is not one of the labels`);
+}
+
+function assertionProblems(c: ModelAssertion, e: ModelExercise, fail: (what: string) => void) {
+  const p = PROFILES[e.solution.notation], at = `check ${c.id}`;
+  const term = (name: string) => { if (!e.terms.some(t => normName(t.name) === normName(name))) fail(`${at} names ${name}, which is not a term`); };
+  const kinds = { node: [...Object.keys(p.nodes), ...Object.keys(p.groups)], edge: Object.keys(p.edges), group: Object.keys(p.groups) };
+  if (!c.label?.trim()) fail(`${at} needs a label`);
+  switch (c.check) {
+    case 'node': case 'no-node':
+      term(c.name);
+      if (c.kind !== undefined && !kinds.node.includes(c.kind)) fail(`${at}: ${c.kind} is not an element of the notation`);
+      if (c.check === 'node' && c.in !== undefined) term(c.in);
+      break;
+    case 'edge': case 'no-edge':
+      term(c.from); term(c.to);
+      if (c.kind !== undefined && !kinds.edge.includes(c.kind)) fail(`${at}: ${c.kind} is not a relationship of the notation`);
+      if (c.check === 'edge' && c.edgeLabel !== undefined && !(e.labels ?? []).some(l => normName(l) === normName(c.edgeLabel!))) fail(`${at}: the label ${c.edgeLabel} is not one of the labels`);
+      break;
+    case 'count':
+      if (c.kind !== undefined && !kinds[c.of].includes(c.kind)) fail(`${at}: ${c.kind} is not a kind of ${c.of}`);
+      if ((c.min === undefined && c.max === undefined) || [c.min, c.max].some(v => v !== undefined && (!Number.isInteger(v) || v < 0)) || (c.min !== undefined && c.max !== undefined && c.min > c.max))
+        fail(`${at} needs a min or max: whole numbers, min not above max`);
+      break;
+    case 'rule':
+      if (!optionalRules(e.solution.notation).includes(c.rule)) fail(`${at} names ${c.rule}, which is not an optional rule of the notation (always-checked rules need no check)`);
+      break;
+    default: fail(`${at}: unknown check`);
+  }
+}
+
+function exerciseProblems(e: ModelExercise): string[] {
+  const problems: string[] = [];
+  const fail = (what: string) => problems.push(`exercise ${e.id}: ${what}`);
+  if (!e.title?.trim() || !e.statement?.trim()) fail('needs a title and a statement');
+  if (!e.hints?.length || e.hints.some(h => !h.trim())) fail('needs hints');
+  if (!e.explanation?.trim()) fail('needs an explanation');
+  if (e.kind !== 'build') fail(`kind ${e.kind} is not built yet (MD1 has build exercises)`);
+  const labels = e.labels ?? [];
+  if (e.terms.length < 2 || e.terms.length > MODEL_LIMITS.terms) fail(`needs 2–${MODEL_LIMITS.terms} terms`);
+  if (new Set(e.terms.map(t => normName(t.name))).size !== e.terms.length || e.terms.some(t => !t.name.trim() || [...t.name].length > MODEL_LIMITS.name)) fail('needs terms with distinct names');
+  if (labels.length > MODEL_LIMITS.labels || new Set(labels.map(normName)).size !== labels.length || labels.some(l => !l.trim())) fail('needs distinct labels');
+  const diagrams: [ModelDiagram, string][] = [[e.starter, 'the starting diagram'], [e.solution, 'the reference'],
+    ...(e.alternatives ?? []).map((d, i): [ModelDiagram, string] => [d, `alternative ${i + 1}`]), ...e.mistakes.map((m, i): [ModelDiagram, string] => [m.diagram, `mistake ${i + 1}`])];
+  for (const [d, what] of diagrams) problems.push(...diagramProblems(d, `exercise ${e.id}, ${what}`));
+  if (problems.length) return problems;
+  const notation = e.solution.notation, p = PROFILES[notation];
+  for (const [d, what] of diagrams) if (d.notation !== notation) fail(`${what} is a ${d.notation} diagram, not ${notation}`);
+  for (const t of e.terms) if (!t.kinds.length || new Set(t.kinds).size !== t.kinds.length || t.kinds.some(k => !Object.hasOwn(p.nodes, k) && !Object.hasOwn(p.groups, k)))
+    fail(`term ${t.name} needs distinct kinds of the ${notation} notation`);
+  for (const [d, what] of diagrams) termProblems(d, e.terms, labels, fail, what);
+  if ((e.alternatives?.length ?? 0) > MODEL_LIMITS.alternatives) fail(`has more than ${MODEL_LIMITS.alternatives} alternatives`);
+  const rules = e.rules ?? [];
+  for (const id of rules) if (!optionalRules(notation).includes(id)) fail(`turns on ${id}, which is not an optional rule of the ${notation} notation`);
+  if (new Set(rules).size !== rules.length) fail('turns a rule on twice');
+  const ids = e.checks.map(c => c.id);
+  if (e.checks.length > MODEL_LIMITS.checks) fail(`has more than ${MODEL_LIMITS.checks} checks`);
+  if (ids.some(id => !id?.trim() || isGenerated(id) || id === 'reference' || id === 'distractors') || new Set(ids).size !== ids.length) fail('needs checks with distinct ids (not reference, distractors or a generated prefix)');
+  if (ids.some(id => isRuleOf(notation, id))) fail('a check id is the id of a rule');
+  for (const c of e.checks) assertionProblems(c, e, fail);
+  if (!e.checks.length && !e.fromReference) fail('needs checks or fromReference (what the diagram must show)');
+  if (!distractors(e).length) fail('needs at least one distractor: a term no correct diagram uses');
+  if (problems.length) return problems;
+  for (const [d, what] of [[e.solution, 'the reference'], ...(e.alternatives ?? []).map((d, i) => [d, `alternative ${i + 1}`] as const)] as const) {
+    const r = checkModel(e, d);
+    if (!r.ok) fail(`${what} fails its own check: ${r.failures.map(f => `${f.rule} ${f.message}`).join(' ')}`);
+  }
+  if (checkModel(e, e.starter).ok) fail('the starting diagram already passes');
+  if (!e.mistakes.length) fail('needs at least one typical mistake (it shows the check rejects it)');
+  if (e.mistakes.length > MODEL_LIMITS.mistakes) fail(`has more than ${MODEL_LIMITS.mistakes} typical mistakes`);
+  const known = new Set([...activeRules(e), ...effectiveChecks(e).map(c => c.id)]);
+  for (const m of e.mistakes) {
+    if (!m.why?.trim()) fail('a typical mistake needs its reason');
+    if (!known.has(m.rule)) { fail(`the typical mistake "${m.why}" names ${m.rule}, which this exercise does not check`); continue; }
+    const r = checkModel(e, m.diagram);
+    if (r.ok) fail(`the typical mistake "${m.why}" passes the check`);
+    else if (!r.failures.some(f => f.rule === m.rule)) fail(`the typical mistake "${m.why}" fails on ${[...new Set(r.failures.map(f => f.rule))].join(', ')}, not on ${m.rule}`);
+  }
+  return problems;
+}
+
+export function modelContentProblems(c: ModelLessonContent): string[] {
+  const problems: string[] = [];
+  const ids = new Set<string>();
+  const unique = (id: string) => { if (ids.has(id)) problems.push(`duplicate id ${id}`); ids.add(id); };
+  if (!c.diagrams.length) problems.push('a model-diagram lesson needs at least one example diagram');
+  for (const x of c.diagrams) { unique(x.id); problems.push(...exampleProblems(x)); }
+  for (const e of c.exercises) { unique(e.id); problems.push(...exerciseProblems(e)); }
+  return problems;
+}
+
+/** The rules an example breaks, as shown on the page (computed, never written in the lesson). */
+export const exampleViolations = (x: ModelDiagramExample) => x.shows?.length ? ruleFailures(x.diagram, x.shows) : [];

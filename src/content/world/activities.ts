@@ -169,6 +169,8 @@ const IMPLEMENTED_TEXT: Record<string, string> = {
   // SA-0a: the case-analysis capability's two activities (case-lesson.tsx, case-board.tsx), described once a complete lesson uses them.
   'case-analysis': '情境是表格與清單：決策表另有逐條規則的文字版，現金流量的回收期、ROI 與 NPV 以算式寫出；分類、排序、矩陣與決策表的空格都是有標籤的表單控制項，排序用上移與下移按鈕，移動後以 aria-live 說出新的位置；檢查結果以 role="status" 宣告，並逐條說出違反的規則',
   'requirements-board': '訪談、需求與故事是清單，估點與容量是表格；分類、排序與追溯矩陣都是有標籤的表單控制項，排序用上移與下移按鈕，移動後以 aria-live 說出新的位置；各類別的合計以表格隨選擇更新；檢查結果以 role="status" 宣告，並逐條說出違反的規則',
+  // MD1 (SA-0b): the model-diagram capability's use-case diagrams and editor (model-diagram.tsx, model-editor.tsx), described once a complete lesson uses uml-designer.
+  'uml-designer': '每張圖下方都有文字版（每個參與者、使用案例與系統邊界，每條關係的種類、方向與條件）；編輯器是有標籤的表單控制項，從詞庫選詞新增元素、選兩端新增關係，不需要拖曳；檢查結果逐項列出並以 role="status" 宣告，比記法本身嚴格的規則都標明「本課的規則」',
   // UI-0c: the UI design island's pages with W18's control panel and W15/W16's checks (webcode-controls.tsx), described
   // once a complete lesson uses the activity (UI02, UI03); until then it stays planned, like every planned one.
   'visual-hierarchy': '頁面在沙盒框架裡；每個控制項是有標籤的原生表單欄位（數字欄與滑桿、選單、色彩選擇器配十六進位文字欄），產生的 CSS 以唯讀文字顯示；每項檢查以文字標出分類（A 標準、B 本課規範、C 設計指引），結果逐項寫出量到的值（字級、字重、對比率、間距、欄線的位置）並以 aria-live 宣告',
