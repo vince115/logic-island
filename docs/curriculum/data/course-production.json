@@ -887,7 +887,7 @@
         "MIS05"
       ],
       "commit": "TBD",
-      "tests": "__TESTS__",
+      "tests": "驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 180 檔 5557 passed／9 skipped、Production build（預設與 REGIONAL_WORLD 旗標開）、E2E 桌機＋手機旗標關 600 passed／3 failed／303 skipped（main 既有回歸 #36 的 D.3-5c、D.3-6d 單獨重跑仍失敗；D.3-5b 是負載下的失敗，單獨重跑通過）；e2e/case-analysis.spec.ts 涵蓋 MIS04、MIS05：只用鍵盤、起始狀態未通過、參考解答通過、375px 沒有水平捲動、主控台沒有錯誤；旗標開 REGIONAL_WORLD 50 passed；初始 JavaScript：`/`、`/curriculum`、`/regions/cs` 不變；與 main（UI-0a 的 W15／W16）合併後重跑目標測試；洩漏掃描乾淨",
       "notes": "MIS-2：管理資訊系統島再發布業務流程管理與改善（以連鎖飲料店「海風茶飲」的採購流程區分核心與支援流程、把現況與改善後的流程寫成有泳道欄的步驟表、以週期時間、每件成本與錯誤率找出瓶頸、比較持續改善、精實與流程再造 BPR、以決策表判斷 RPA 或工作流程系統）與 IT 基礎建設與雲端服務（以虛構的「青石會計事務所」盤點 IT 基礎建設的五個組成、比較地端、IaaS、PaaS 與 SaaS 的共同責任分工、算出兩個方案的三年 TCO、把 SLA 的可用率換成可停機的時間、評估委外與供應商鎖定的風險，再以決策表提出地端或雲端的建議），新增單元「流程與 IT 基礎建設」。產品負責人同意 MIS04、MIS08 先以步驟表（泳道欄位）、排序與決策表發布（MIS0 §9.1a、SA0 §14.1a）：MIS04 以步驟表發布、沒有 BPMN 圖，BPMN 圖等 MD2 建好後補上，是追蹤中的後續工作（KNOWN_ISSUES）；MIS_SHAPES 加上 MIS04（process-model）與 MIS05（cost-calculator）兩列。全部沿用 SA-0a 的 case-analysis 能力（CA1 分類、排序與數值題、CA2 決策表），沒有新的能力、活動或引擎階段；MIS06 起等 CA7–CA11，island-capabilities.json 維持 missing；mapState 維持 planned"
     }
   ]

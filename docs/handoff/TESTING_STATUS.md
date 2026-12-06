@@ -82,6 +82,11 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MIS-2（2026-12-06，`mis/2-batch-1`）
+
+- MIS04（業務流程管理與改善）、MIS05（IT 基礎建設與雲端服務）發布；依產品負責人的決定，MIS04 先以有泳道欄的步驟表、排序與決策表教，BPMN 圖是追蹤中的後續工作（KNOWN_ISSUES）。SA0 §14.1a 與 MIS0 §9.1a 記錄 2026-12-06 的決定。
+- 結果（隔離副本，基於 main `4381cc9`，之後合併 main `33af735`）：Vitest 180 檔、5557 passed／9 skipped；Production build 通過；E2E 桌機＋手機 600 passed／3 failed／303 skipped（#36 的兩個；D.3-5b 單獨重跑通過）；case-analysis 的 E2E 涵蓋 MIS04、MIS05；旗標開 REGIONAL_WORLD 50 passed；初始 JavaScript 不變。UI-0a 合併後在 Production 跑 web-code 課程的 E2E（見 UI-0a）。
+
 ### UI-0a：W15／W16 設計檢查（2026-12-06，`ui/0-design-checks`）
 
 - `web-code` 新增設計檢查（沒有課程）：`every` 修飾、`style` 的 `match: 'includes'`、`contrast`、`color`、`scale`、`rank`、`grouping`、`align`、`same`、`distinct`。框架只量測，父頁面以純函式 `src/lib/webcode/design.ts` 判定；對比只用 `src/lib/contrast.ts`。
