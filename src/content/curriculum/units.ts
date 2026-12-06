@@ -181,6 +181,8 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '策略與競爭優勢', summary: '五力模型與產業的壓力，價值鏈的主要與支援活動，成本領導、差異化與聚焦的一般性競爭策略，以決策表把資訊系統方案歸到策略，優勢的持續性與網路效應的限度，策略對齊', lessonIds: range('MIS', 3, 3) },
     { title: '流程與 IT 基礎建設', summary: '核心與支援流程的輸入、輸出與負責人，有泳道欄的現況與改善後步驟表，以週期時間、每件成本與錯誤率找出瓶頸，持續改善、精實與流程再造（BPR），以決策表判斷 RPA 或工作流程系統；IT 基礎建設的五個組成，地端、IaaS、PaaS 與 SaaS 的共同責任分工，三年總擁有成本（TCO），把 SLA 的可用率換成可停機的時間，委外與供應商鎖定的風險，地端或雲端的建議', lessonIds: range('MIS', 4, 5) },
   ],
+  // UI-0c (2026-12-06): the ui-design island is prepared for authoring; its units come with its first lessons (UI-1).
+  'ui-design': [],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },
     { title: '型別與多型', summary: '靜態與動態、強與弱型別、型別推論；多載、覆寫與泛型', lessonIds: range('PL', 4, 5) },

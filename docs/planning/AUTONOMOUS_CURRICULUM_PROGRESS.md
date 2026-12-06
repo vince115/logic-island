@@ -25,7 +25,7 @@
 
 ## 下一批（自動選擇）
 
-目前沒有能力已備妥、先修已滿足的島嶼；先處理「能力缺口」的第一項。
+**UI 設計島（UI）**：UI01 介面設計是什麼：好介面的判準、UI02 視覺層級：大小、對比、位置、UI03 格式塔原則與分組、UI04 間距與節奏：4／8 pt 系統、UI05 版面格線與對齊。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
 
 能力缺口中最優先的是 **機器學習島（ML）**：需要 python-code + data-explorer (fixed datasets, metrics computed in the browser)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 39 堂。
 
@@ -50,7 +50,7 @@
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 2／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN03 需要尚未發布的 DL01 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 0／20 | pipeline and deployment simulation | 缺少 | OPS01–OPS04（4 堂） | 缺少課程能力；OPS05 需要尚未發布的 DL08 |
-| 數位設計群島 | UI 設計島（UI） | 0／15 | design-lab (color contrast exists as a standalone lab; visual hierarchy and grid) | 缺少 | UI01–UI15（15 堂） | 缺少課程能力 |
+| 數位設計群島 | UI 設計島（UI） | 0／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner and intermediate modes), paired with case-analysis (CA1) for the owner-approved † exercises; then W17 forced states and case-analysis CA4 contrast; a per-lesson mapping (UI_SHAPES) | 已備妥（可開始撰寫） | UI01–UI15（15 堂） | — |
 | 數位設計群島 | UX 研究島（UX） | 0／15 | case-analysis + model-diagram | 缺少 | UX01–UX15（15 堂） | 缺少課程能力 |
 | 數位設計群島 | 互動設計島（IXD） | 0／14 | case-analysis + a11y checks | 缺少 | IXD01–IXD14（14 堂） | 缺少課程能力 |
 | 數位設計群島 | 設計系統島（DSY） | 0／12 | design-token board | 缺少 | DSY01–DSY12（12 堂） | 缺少課程能力 |
@@ -75,7 +75,6 @@
 | 系統分析與設計島（SA） | case-analysis for SA01–SA05 (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure) for SA06 on, not built | 15 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md), so the capability is built for SA01–SA05 only and the status is missing for the next lessons: SA06–SA20 wait: they need model-diagram (MD1–MD6), CA4–CA6 and the product owner's decisions (§14.1), and have no SA_SHAPES row yet |
 | 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 15 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), so the capability is built for MIS01–MIS05 only and the status is missing for the next lessons: MIS06 on waits for CA7–CA11 (next CA7, CA9, CA8 and kpi-dashboard; then CA10 and the warehouse dataset; then CA11) and has no MIS_SHAPES row yet |
 | AI 工程與 MLOps 島（OPS） | pipeline and deployment simulation | 4 | 0 | — |
-| UI 設計島（UI） | design-lab (color contrast exists as a standalone lab; visual hierarchy and grid) | 15 | 0 | — |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
 | 互動設計島（IXD） | case-analysis + a11y checks | 14 | 0 | — |
 | 設計系統島（DSY） | design-token board | 12 | 0 | — |
@@ -505,21 +504,21 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| UI01 | 介面設計是什麼：好介面的判準 | 待能力 | — | case-study-board | 課程能力 |
-| UI02 | 視覺層級：大小、對比、位置 | 待能力 | UI01 | visual-hierarchy | 課程能力、先修 UI01 |
-| UI03 | 格式塔原則與分組 | 待能力 | UI02 | visual-hierarchy | 課程能力、先修 UI02 |
-| UI04 | 間距與節奏：4／8 pt 系統 | 待能力 | UI03 | case-study-board | 課程能力、先修 UI03 |
-| UI05 | 版面格線與對齊 | 待能力 | UI04 | grid-playground | 課程能力、先修 UI04 |
-| UI06 | 字體排印：字級、行高、行長 | 待能力 | UI02 | case-study-board | 課程能力、先修 UI02 |
-| UI07 | 中文與多語排版 | 待能力 | UI06 | case-study-board | 課程能力、先修 UI06 |
-| UI08 | 色彩基礎：色相、明度、彩度 | 待能力 | UI01 | color-contrast | 課程能力、先修 UI01 |
-| UI09 | 色彩系統與語意色 | 待能力 | UI08 | color-contrast | 課程能力、先修 UI08 |
-| UI10 | 對比與可讀性：WCAG 對比 | 待能力 | UI08 | color-contrast | 課程能力、先修 UI08 |
-| UI11 | 圖示與圖像 | 待能力 | UI03 | case-study-board | 課程能力、先修 UI03 |
-| UI12 | 元件狀態：懸停、焦點、停用、錯誤 | 待能力 | UI09 | case-study-board | 課程能力、先修 UI09 |
-| UI13 | 深色模式與主題 | 待能力 | UI09、UI10 | color-contrast | 課程能力、先修 UI09、UI10 |
-| UI14 | 資料密集介面：表格與儀表板 | 待能力 | UI05、UI12 | case-study-board | 課程能力、先修 UI05、UI12 |
-| UI15 | UI 設計島綜合專題：重新設計一個畫面 | 待能力 | UI05、UI07、UI12 | challenge-stages | 課程能力、先修 UI05、UI07、UI12 |
+| UI01 | 介面設計是什麼：好介面的判準 | 大綱 | — | case-study-board | — |
+| UI02 | 視覺層級：大小、對比、位置 | 待先修 | UI01 | visual-hierarchy | 先修 UI01 |
+| UI03 | 格式塔原則與分組 | 待先修 | UI02 | visual-hierarchy | 先修 UI02 |
+| UI04 | 間距與節奏：4／8 pt 系統 | 待先修 | UI03 | case-study-board | 先修 UI03 |
+| UI05 | 版面格線與對齊 | 待先修 | UI04 | grid-playground | 先修 UI04 |
+| UI06 | 字體排印：字級、行高、行長 | 待先修 | UI02 | case-study-board | 先修 UI02 |
+| UI07 | 中文與多語排版 | 待先修 | UI06 | case-study-board | 先修 UI06 |
+| UI08 | 色彩基礎：色相、明度、彩度 | 待先修 | UI01 | color-contrast | 先修 UI01 |
+| UI09 | 色彩系統與語意色 | 待先修 | UI08 | color-contrast | 先修 UI08 |
+| UI10 | 對比與可讀性：WCAG 對比 | 待先修 | UI08 | color-contrast | 先修 UI08 |
+| UI11 | 圖示與圖像 | 待先修 | UI03 | case-study-board | 先修 UI03 |
+| UI12 | 元件狀態：懸停、焦點、停用、錯誤 | 待先修 | UI09 | case-study-board | 先修 UI09 |
+| UI13 | 深色模式與主題 | 待先修 | UI09、UI10 | color-contrast | 先修 UI09、UI10 |
+| UI14 | 資料密集介面：表格與儀表板 | 待先修 | UI05、UI12 | case-study-board | 先修 UI05、UI12 |
+| UI15 | UI 設計島綜合專題：重新設計一個畫面 | 待先修 | UI05、UI07、UI12 | challenge-stages | 先修 UI05、UI07、UI12 |
 
 ### 數位設計群島 · UX 研究島（UX）
 

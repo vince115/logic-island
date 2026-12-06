@@ -4,7 +4,9 @@
 >
 > **W15、W16 已實作（2026-12-06）**：見文末〈W15／W16 實作紀錄〉。實作依產品負責人核准的分類（A 標準、B 本課規範、C 設計指引）調整了用語與資料，並在幾處偏離本文件的原設計（判定改在 runner 的包裝層、框架端的量測改為延遲載入的 harness 部分、重疊元素判為無法判定）；以實作紀錄為準。
 >
-> **W18 已實作（2026-12-06）**：設計控制面板與漸進式的 CSS 學習模式（入門、中階、進階、挑戰，§6.2a 第 2 項），見文末〈W18 實作紀錄〉；資料形狀與 §3.5 的草案不同（以狀態取代檔案、課程宣告模式），以實作紀錄為準。W17、CA4、UI 課程與島嶼登錄尚未實作。
+> **W18 已實作（2026-12-06）**：設計控制面板與漸進式的 CSS 學習模式（入門、中階、進階、挑戰，§6.2a 第 2 項），見文末〈W18 實作紀錄〉；資料形狀與 §3.5 的草案不同（以狀態取代檔案、課程宣告模式），以實作紀錄為準。
+>
+> **UI-0c 已實作（2026-12-06）**：島嶼登錄為預備（`PREPARED_ISLAND_IDS`、前綴 UI）、`visual-hierarchy` 活動（綁 web-code）、`web-code` 與 `case-analysis` 的配對（§6.2a 第 1 項，UI 與 IXD 共用）、`UI_SHAPES` 的 UI01–UI07 與 `uiFromBlueprint`，見文末〈UI-0c 實作紀錄〉。W17、CA4 與 UI 課程尚未實作；島嶼還不在 `ISLAND_IDS`（UI-1）。
 
 ## 0. 摘要
 
@@ -864,3 +866,214 @@ const webCode: WebLessonContent = { modes: ['beginner', 'advanced', 'challenge']
 | 沒有執行 | E2E（`e2e/webcode-lessons.spec.ts`）、真機：還沒有課使用面板。第一堂 UI 課（UI-1）時以 E2E 確認設計檢視的 chunk 只在那些課程頁載入，並在真機看色彩選擇器與數字欄 |
 
 **看畫面時發現的既有問題（不是 W18 造成，沒有修改）**：在隱藏的瀏覽器面板（頁面不做畫面更新）裡，頁面載入後的**第一次**檢查，設計檢查都回報「沒有畫出來」；之後的檢查正常。W15／W16 的檔案練習（挑戰模式走的就是既有的 `WebFilesExerciseBox`）同樣如此。原因：`runFrameJob` 把檢查框架加進頁面後沒有讓父頁面排版，沙盒框架在畫面更新之前沒有尺寸，裡面的元素都沒有版面；在同一個情況下先讀一次框架的 `offsetWidth`，第一次檢查就量得正確（`resize` 的路徑本來就這樣做）。可見的分頁裡畫面每一格都會更新，Chromium 的測試也都通過；學習者在檢查進行中切到別的分頁時可能遇到。建議另案在 `src/lib/webcode/frame.ts` 的 `document.body.appendChild(frame)` 之後加上 `void frame.offsetWidth;`，並重跑所有 web-code 課。
+
+## UI-0c 實作紀錄（2026-12-06）
+
+本節記錄 UI-0c 實際做了什麼；與前面設計不同的地方以本節為準。範圍是**登錄**：島嶼預備撰寫、產品負責人核准的 `web-code` ＋ `case-analysis` 配對（§6.2a 第 1 項）、`visual-hierarchy` 活動、UI01–UI07 的逐課形狀。**沒有做**：任何課程或頁面、新的檢查引擎（W17、CA4）、W18 新的控制項種類、`ISLAND_IDS`（UI-1）、3D、`mapState`、GLB、旗標與套件。
+
+### 1. 做了什麼（檔案）
+
+| 檔案 | 內容 |
+|---|---|
+| `src/content/curriculum/schema.ts` | `PREPARED_ISLAND_IDS = ['ui-design']`；`LessonPrefixWritten` 加 `'UI'`、`ISLAND_PREFIX['ui-design'] = 'UI'`；`LESSON_ACTIVITIES` 加 `'visual-hierarchy'`、`CAPABILITY_ACTIVITY['visual-hierarchy'] = 'web-code'`；新匯出 `WEB_CODE_ACTIVITIES = ['dom-explorer', 'visual-hierarchy']`；`CASE_COMPANIONS` 加 `'web-code'`；`validateCurriculum` 的 case-analysis 活動規則放寬（§2）。能力清單不變 |
+| `src/content/curriculum/lessons.ts` | `UI_SHAPES`（UI01–UI07）、`uiFromBlueprint`、`WEB_STAGES_BUILT`、`UI_STAGE_FAMILIES`（§3） |
+| `src/content/curriculum/units.ts` | `'ui-design': []`（單元隨 UI-1 的課加入） |
+| `src/content/world/activities.ts` | `IMPLEMENTED_TEXT['visual-hierarchy']`（§5.2 的文字依 W18 的實作改寫）。只有在某一堂完整的課用到這個活動時才採用；現在仍是規劃中（`availability: 'planned'`、`0.1.0`、說明是「必要：實作時提供與畫面等效的文字說明」） |
+| `src/components/curriculum/database-lesson.tsx` | 配對的課的練習分成兩段（§2.3）；其他課不變 |
+| `docs/curriculum/data/island-capabilities.json` | `ui-design` 改為 `prepared`，capability 寫實際內容，note 寫明只有 UI01–UI07 可以撰寫 |
+| `docs/planning/AUTONOMOUS_CURRICULUM_PROGRESS.md`、`docs/curriculum/COURSE_PRODUCTION_PROGRESS.md` | 以 `scripts/curriculum-queue.ts`、`scripts/course-progress.ts` 重新產生 |
+| 測試 | 新增 `tests/ui-capability.test.ts`、`tests/paired-lesson-dom.test.tsx`；`tests/devops-capability.test.ts`、`tests/kube-capability.test.ts`、`tests/llm-capability.test.ts`、`tests/sa-capability.test.ts`、`tests/mis-capability.test.ts` 的 `PREPARED_ISLAND_IDS` 由 `[]` 改為 `['ui-design']`（同樣嚴格）；`tests/sa-capability.test.ts` 的配對訊息改為「visualization and web-code only」（拒絕 sql ＋ case-analysis、program-code ＋ case-analysis 的斷言不變） |
+
+以 `ui-design` 當「規劃中／不是課綱島嶼」範例的既有測試（`sa-capability`、`network-capability`、`world-config`、`island-registry`、`world-catalog`、`world`、`world-paths`、`regional-world`）**不必改、也沒有改**：預備島嶼仍不在 `ISLAND_IDS`，`validateCurriculum` 照樣以「is prepared for authoring, not a curriculum island yet」拒絕它的課，世界地圖上 `getIsland('ui-design')` 仍是 `status: 'planned'`、沒有入口。UI-1 把島嶼移入 `ISLAND_IDS` 時才要換成另一座規劃中的島（例如 `ux-research`）。
+
+### 2. 配對的規則（UI 與 IXD 共用）
+
+**2.1 規則**
+
+- `CASE_COMPANIONS = ['case-analysis', 'visualization', 'web-code']`：case-analysis 的課可以再宣告 visualization、web-code（或兩者）。訊息是「case-analysis is combined with visualization and web-code only」。
+- case-analysis 的課的活動：沒有 web-code 時照舊（`case-analysis`、`requirements-board`、`challenge-stages`）；**有 web-code 時**另外可以是 `WEB_CODE_ACTIVITIES` 的 `dom-explorer`、`visual-hierarchy`。訊息是「a case-analysis lesson with web-code names case-analysis, requirements-board, dom-explorer, visual-hierarchy or challenge-stages as its activity」。`challenge-stages` 仍要 visualization 能力（`CAPABILITY_ACTIVITY` 的既有規則），所以綜合專題是 `['web-code', 'case-analysis', 'visualization']`。
+- `web-code` 這一側**沒有**對應的規則可改：`validateCurriculum` 從來沒有 web-code 的配對清單（只有 program-code、python-code、devops-explorer、case-analysis 有），所以 web-code 的其他組合維持原狀，沒有新增限制。
+- **仍然拒絕**（`tests/ui-capability.test.ts` 逐一斷言）：case-analysis ＋ sql（MIS0 §9.1 第 2 項，負責人未決定）、＋ program-code（SA0 §14.1 第 1 項；program-code stands alone）、＋ python-code、terminal、llm-explorer、devops-explorer、er-diagram、normalization、query-plan、transaction-timeline、driver-code、protocol-sequence、architecture-diagram、network-protocol；program-code ＋ sql、program-code ＋ web-code。
+- 能力與內容雙向綁定不變：`content.webCode` ⇔ web-code、`content.cases` ⇔ case-analysis。頁面與情境**都算範例**（至少 3 個合計），網頁練習與個案練習**都算練習**；兩邊的驗證器各自執行（`webContentProblems`、`caseContentProblems`）。測驗的程式片段依 web-code 的規則（HTML、CSS、JavaScript、TypeScript）。
+
+**2.2 合法的組合**
+
+| 能力 | 活動 | 用在 |
+|---|---|---|
+| `['web-code']` | `dom-explorer` 或 `visual-hierarchy` | UI 的主要形狀 |
+| `['web-code', 'case-analysis']` | `dom-explorer`、`visual-hierarchy`、`case-analysis` 或 `requirements-board` | UI01–UI03 的 †（`withOptional`）；之後 UI08、UI11、UI14 的 †；IXD |
+| `['case-analysis', 'web-code']` | `case-analysis` | UI10（以 case-analysis 為主、† 是 web-code；CA4 之後） |
+| `['web-code', 'case-analysis', 'visualization']` | `challenge-stages` | UI15 的 † |
+
+**2.3 課程頁**（`DatabaseLessonBody`）
+
+- 範例：頁面（`WebExampleView`，有 `design` 的交給 W18 的設計檢視）與情境（`caseExamples`）都在 `databaseExamples` 裡，依段落的 `example` 區塊出現在作者放的位置。
+- 練習：**網頁與個案都有練習時**，先是網頁練習一段（`#exercises`，標題「設計練習」（課程有 `modes`）或「網頁練習」，說明只有網頁的那一段），接著另一段 `#case-exercises`「個案分析練習」，說明是 `CASE_EXERCISE_NOTICE`；目錄多一項。這是 LLM-0 的前例（`lesson-page.tsx`：程式練習之後另一段「探索練習」）。只有一邊有練習時（例如 † 的情境只當範例），照舊只有一段「練習」。
+- 所有既有的課都不是配對的課，頁面不變（`tests/paired-lesson-dom.test.tsx` 斷言 case-analysis 課與 web-code 課仍只有一段「練習」）。
+- E2E：`e2e/case-analysis.spec.ts` 列出有 `content.cases` 的課、`e2e/webcode-lessons.spec.ts` 列出有 `content.webCode` 的課，配對的課兩邊都會出現。第一堂配對的課發布時，確認兩個 spec 找練習的方式涵蓋第二段（`#case-exercises`）。
+
+**2.4 IXD 怎麼重用**
+
+IXD（14 堂）宣告的「case-analysis ＋ a11y checks」就是上面的第二或第三列：a11y checks 是 web-code 既有的 `name`、`role`、`label`、`focus`、`tab`（W5）、W15 的非文字對比、W16 `distinct` 的 `nonColor`、`scale` 的 `:width`／`:height`（目標尺寸），W17 之後加上強制狀態。IXD-0 不需要再改 `schema.ts` 的配對規則或課程頁；只要照 `uiFromBlueprint` 寫自己的 `IXD_SHAPES`（`optional`、`optionalStages`、`UI_STAGE_FAMILIES` 的同一組階段族）、登錄島嶼與自己的活動。
+
+### 3. `UI_SHAPES` 與 `uiFromBlueprint`
+
+| 課 | 藍圖活動 | 課程活動 | 能力 | †（`withOptional`） | 階段 | † 的階段 | 模式（`modes`） |
+|---|---|---|---|---|---|---|---|
+| UI01 判準 | case-study-board | `dom-explorer` | web-code | case-analysis | W16、W18 | CA1 | `beginner` |
+| UI02 視覺層級 | visual-hierarchy | `visual-hierarchy` | web-code | case-analysis | W7、W15、W16、W18 | CA1 | `beginner` |
+| UI03 格式塔與分組 | visual-hierarchy | `visual-hierarchy` | web-code | case-analysis | W16、W18 | CA1 | `beginner` |
+| UI04 間距與節奏 | case-study-board | `dom-explorer` | web-code | — | W16、W18 | — | `beginner` |
+| UI05 格線與對齊 | grid-playground | `dom-explorer` | web-code | — | W7、W16、W18 | — | `beginner`、`intermediate` |
+| UI06 字體排印 | case-study-board | `dom-explorer` | web-code | — | W16、W18 | — | `beginner` |
+| UI07 中文與多語排版 | case-study-board | `dom-explorer` | web-code | — | W15、W18 | — | `beginner`、`intermediate` |
+
+- 形狀：`{ blueprint, activity, capabilities, optional?, visualization, stages, optionalStages?, modes }`，`visualization` 全是 `'none'`。`page(...)` 建 web-code 的列，`withCase(...)` 加上 † 的 `optional: ['case-analysis']` 與 `optionalStages: ['CA1']`（同 SA、MIS、CICD10、KUB11 的 `optional`）。
+- `stages` 是這一課需要的 web-code 階段，**包含它依賴的舊階段**（W7 的 `widths`、`resize`）與 **W18**（每一堂 UI 課都以面板作答，§6.2a 第 2 項）。UI01 依 §2.1 的備註在 UI-1 用 W16 的 `same`。
+- `WEB_STAGES_BUILT = ['W1'…'W5', 'W7'…'W16', 'W18']`：W6（載入時間軸的模型）從未建，W17 未建；與 §2.1 草稿的「只閘控 W15 起」不同，明列全部已建的階段，W6 才不會被當成已建。`UI_STAGE_FAMILIES` 有兩族：`/^W\d+$/` 對 `WEB_STAGES_BUILT`、`/^CA\d+$/` 對 `CASE_STAGES_BUILT`（CA1–CA3）。
+- `modes` 是這一課要在 `content.webCode.modes` 宣告的模式（§6.2a 第 2 項）：藍圖難度 Beginner 的課是 `['beginner']`（只用控制項，產生的 CSS 唯讀、預設展開、可以收合）；Intermediate 的 UI05、UI07 是 `['beginner', 'intermediate']`（先用控制項，再讀帶控制項名稱註解的 CSS）。UI12 之前不用 `advanced`、`challenge`（§3.5：會 CSS 的學習者改寫 CSS 從 UI12 起）。`uiFromBlueprint` 的大綱沒有模式（模式屬於內容），這一欄是給撰寫者與 UI-1 的測試用的。
+- `uiFromBlueprint(lessonId, summary, minutes, withOptional = false)` 拋出的情況：不是 UI 的課（「UX01 is not a UI design lesson of the blueprint」）；沒有列或藍圖活動不符（「UI08: no ui-design lesson shape for the blueprint activity color-contrast」，UI08–UI15 都是）；活動未登錄；`withOptional` 但這一列沒有 †（「UI04 has no optional capability」）；階段未建（「UI12: the web-code stage W17 is not built yet (the lesson needs W15, W16, W17, W18)」）。**† 的階段只在 `withOptional` 時檢查**：之後 UI08 的列（† 要 CA4）不加 † 可以建出來，加了就拋出「UI08: the case-analysis stage CA4 is not built yet (the lesson needs W15, W16, W18, CA1, CA4)」。
+- 只有七列（設計 §2.1 是 15 列）：依任務只寫 UI01–UI07。UI08、UI09 的主要形狀其實只要 W15、W16，但依 §4 的批次在 UI-3 先建 CA4 再一起寫（UI08 的 †、UI10 要 CA4）。
+- 佇列：重新產生後「下一批」是 **UI 設計島 UI01–UI05**（島嶼能力「已備妥」，解鎖其他島 0 堂）；佇列一批取 5 堂、只看先修，不讀 `UI_SHAPES`。UI-1 依 §4 是 UI01–UI04（UI05 與 UI06、UI07 在 UI-2）。能力缺口第一仍是機器學習島。
+
+### 4. 給 UI01–UI07 的撰寫者
+
+**4.1 大綱（`lessons.ts`）**
+
+```ts
+// UI-1：UI01–UI04（† 的課第四個參數是 true；不寫 † 就照 false 發布）
+const uiDesign: Outline[] = [
+  uiFromBlueprint('UI01', '摘要…', 40, true),
+  uiFromBlueprint('UI02', '摘要…', 45, true),
+  uiFromBlueprint('UI03', '摘要…', 45, true),
+  uiFromBlueprint('UI04', '摘要…', 45),
+];
+// outlines 加 'ui-design': uiDesign；schema.ts 的 ISLAND_IDS 在 'generative-ai' 之後加 'ui-design'，
+// PREPARED_ISLAND_IDS 改回 []（五個測試跟著改回）；units.ts 加單元；content/UI01.ts… 在 index.ts 登錄。
+```
+
+**4.2 每一課得到的 meta**
+
+slug、標題、學習目標、概念、難度、先修與建議課取自 `planning-data.json`（不能漂移）；`apcs: ['none']`、`visualization: 'none'`、`status: 'complete'`、`version: '1.0.0'`、`blueprintId`；`supportedLanguages` 是 `[]`（不是程式課，頁面在 `DatabaseLessonBody`）。
+
+| 課 | 難度 | 先修 | 建議 | 活動 | 能力（不加 †／加 †） | `webCode.modes` |
+|---|---|---|---|---|---|---|
+| UI01 | Beginner | — | SA14（大綱課） | `dom-explorer` | `['web-code']`／`['web-code', 'case-analysis']` | `['beginner']` |
+| UI02 | Beginner | UI01 | — | `visual-hierarchy` | 同上 | `['beginner']` |
+| UI03 | Beginner | UI02 | — | `visual-hierarchy` | 同上 | `['beginner']` |
+| UI04 | Beginner | UI03 | — | `dom-explorer` | `['web-code']` | `['beginner']` |
+| UI05 | Intermediate | UI04 | — | `dom-explorer` | `['web-code']` | `['beginner', 'intermediate']` |
+| UI06 | Beginner | UI02 | — | `dom-explorer` | `['web-code']` | `['beginner']` |
+| UI07 | Intermediate | UI06 | — | `dom-explorer` | `['web-code']` | `['beginner', 'intermediate']` |
+
+**4.3 模式**
+
+- `content.webCode.modes` 寫那一列的 `modes`（UI-1 的測試逐課斷言兩者相同）。有 `modes` 的課，**每個練習**都要有 `design`；列出的每一種模式都要有範例或練習用到（UI05、UI07 兩種都要用）。
+- 入門（`beginner`）：只有控制項，頁面說明寫「不需要寫 CSS」，產生的 CSS 唯讀、預設展開、可以收合。中階（`intermediate`）：同樣只用控制項，CSS 的每條宣告上面有控制項名稱的註解，「讀懂 CSS」是那一題的內容。
+- 練習只能用面板寫（`designExercise`、`designExample`）：起始、解答與錯誤都寫成**狀態**，不手寫 CSS；每個錯誤寫 `fails`（它不通過的那一項檢查的 `label` 全文）。
+
+**4.4 控制項：有的與缺的**
+
+- 有的（W18）：`color`（`color`、`background-color`）、`length`／`scale`（`font-size`、`line-height`、`margin*`、`padding*`、`gap`、`row-gap`、`column-gap`）、`number`（`line-height` 的倍數）、`weight`（`font-weight`）。**任何種類都可以設自訂屬性**（`target: { variable: '--x' }`），固定 HTML 的樣式以 `var(--x)` 使用：這是表達其他屬性的方式。
+- 各課要注意的地方：
+  - UI01：按鈕文字與「送出只要一步」不是 CSS 的值，面板改不了：以範例的 `observe`（兩個版本的頁面）與測驗教，或放進 † 的分類；面板練習做「同一動作的按鈕一致」（`same` 量 `background-color`、`color`、`padding-*`、`font-size`；圓角不是控制項）。
+  - UI02：主要行動在動線前面（`rank` 依 `top`）可以用 token：固定樣式寫 `order: var(--buy-order)`，`number` 控制項設 `--buy-order`；面積（`area`）只量寬高明確的盒子（§6.1）。
+  - UI05：欄數與跨欄用 token（例如 `grid-template-columns: repeat(var(--cols), 1fr)`，`number` 控制項 1–12、步進 1）；三種寬度各一個 token，由頁面自己的媒體查詢使用；以 `resize`（W7）在 1280、768、360 各檢查一次 `align` 的欄線，預覽給 `widths`。
+  - UI06：行長用 token（`max-width: var(--measure)`，`length` 控制項、單位 `em`），檢查 `scale` 的 `:width`、`per: 'em'`（中文約 1.02 個字級一字，範圍留 10% 以上的餘裕，探針表）。
+  - **UI07：缺控制項**。字體堆疊（`font-family`）與 `white-space`、`overflow-wrap`、`word-break`、`line-break` 都是關鍵字，現有的控制項種類設不了；`lang` 是 HTML 屬性，沒有控制項能設。寫 UI07 之前要另案擴充 W18 一種「關鍵字」控制項（在 `WebControl` 的聯集加一種、`CONTROL_PROPERTIES` 列出它能設的屬性、`cssValue` 只寫出清單裡的值、面板以 `<select>` 呈現、驗證器規則；`src/lib/webcode/` 同一時間只由一個 Session 修改），或把這些內容改為範例的 `observe` 與測驗（`lang` 一律如此）。UI07 不能改用 `challenge` 來繞過：UI 的學習者不一定會 CSS（§1.5、§3.5）。
+- W18 的作者守則照舊（〈W18 實作紀錄〉§9）：控制項的選擇器要和頁面自己的規則一樣或更具體；選擇器用到的 class、id 要寫在固定 HTML 的屬性裡；顏色只收 `#rrggbb`；同一個選擇器的同一個屬性只能有一個控制項；`observe` 只對起始狀態成立。
+
+**4.5 最小的課程骨架**（UI02 加 †；面板練習與檢查取自在 Chromium 驗證過的 W18 fixture，見 §5）
+
+```ts
+// src/content/curriculum/content/UI02.ts
+import type { LessonContent } from '../schema';
+import type { CaseExercise, CaseScenario } from '@/lib/case/types';
+import { designExample, designExercise } from '@/lib/webcode/controls';
+import type { WebControl } from '@/lib/webcode/lesson';
+
+/** 商品卡：頁面自己的樣式在前，控制項產生的 style.css 在後（驗證器要求這個順序）。 */
+const card = `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <title>島嶼帆布袋</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; color: #1d2b42; }
+    .card { width: 320px; margin: 16px; padding: 16px; background: #ffffff; }
+    .title { margin: 0 0 8px; font-size: 16px; font-weight: 400; line-height: 24px; }
+    .price { margin: 0 0 8px; font-size: 16px; line-height: 24px; }
+    .desc { margin: 0; font-size: 14px; line-height: 20px; color: #9e9e9e; }
+  </style>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <article class="card">
+    <h2 class="title">島嶼帆布袋</h2>
+    <p class="price">NT$ 480</p>
+    <p class="desc">厚帆布，可以裝下一台筆電。</p>
+  </article>
+</body>
+</html>`;
+const titleSize: WebControl = { id: 'title-size', label: '標題的字級', target: { selector: '.title', property: 'font-size' }, input: 'length', unit: 'px', min: 14, max: 40, step: 2 };
+const descColor: WebControl = { id: 'desc-color', label: '說明文字的顏色', target: { selector: '.desc', property: 'color' }, input: 'color' };
+
+/** †（CA1）：依課文明說的教學模型排出第一眼的順序。 */
+const parts: CaseScenario = { id: 'ui02-parts', title: '商品卡上的三個元素', description: '依本課的教學模型（字級與對比的加權表，是模型不是定律）排出第一眼的順序。',
+  cards: [{ id: 'p-desc', text: '說明（14px、深灰）' }, { id: 'p-title', text: '標題（28px）' }, { id: 'p-price', text: '價格（16px）' }] };
+const firstLook: CaseExercise = { id: 'ui02-x-first-look', kind: 'order', scenario: 'ui02-parts', title: '第一眼的順序', statement: '依本課的教學模型，排出第一眼看到的順序。',
+  hints: ['模型裡字級越大，權重越高。'], explanation: '標題 28px 權重最高，其次是 16px 的價格，14px 的說明最低。',
+  items: ['p-desc', 'p-title', 'p-price'], before: [['p-title', 'p-price'], ['p-price', 'p-desc']],
+  mistakes: [{ answer: { order: 'p-price,p-title,p-desc' }, rule: 'order.before', why: '價格比標題小，模型的權重比較低。' }] };
+
+export const UI02: LessonContent = {
+  lessonId: 'UI02', motivation: '…',
+  sections: [
+    { id: 'ui02-size', title: '大小與粗細', blocks: [{ type: 'p', text: '…' }, { type: 'example', id: 'ui02-sizes' }] },
+    // …其他段落：每個範例（頁面與情境都算，合計至少 3 個）都要在某一段出現
+    { id: 'ui02-model', title: '第一眼的順序（教學模型）', blocks: [{ type: 'p', text: '…' }, { type: 'example', id: 'ui02-parts' }] },
+  ],
+  examples: [], exercises: [],
+  quiz: [/* 8 題（至少 4 題），每題至少 3 個選項，解說至少 25 字 */],
+  webCode: {
+    modes: ['beginner'],   // = UI_SHAPES.UI02.modes
+    examples: [designExample({ id: 'ui02-sizes', title: '標題的字級', description: '拉動控制項，看標題的字級怎麼改變卡片的主次。', files: { html: card },
+      design: { mode: 'beginner', controls: [titleSize], initial: { 'title-size': 16 } },
+      observe: [{ check: 'style', selector: '.title', property: 'font-size', value: '16px', label: '標題一開始是 16px' }] })],
+    exercises: [designExercise({ id: 'ui02-x-hierarchy', title: '商品卡的主次與可讀性', statement: '調整控制項：讓標題最先被看到，說明文字清楚可讀。',
+      hints: ['標題要比價格大。', '淺灰色的字在白色上不容易讀。'], explanation: '標題 28px 建立主次；說明 #4a5568 在白色上達到 AA。',
+      fixed: { html: card },
+      design: { mode: 'beginner', controls: [titleSize, descColor], initial: { 'title-size': 16, 'desc-color': '#9e9e9e' } },
+      solution: { 'title-size': 28, 'desc-color': '#4a5568' },
+      steps: [
+        { check: 'rank', category: 'C', selectors: ['.title', '.price', '.desc'], by: 'font-size', label: '標題、價格、說明依字級分出主次' },   // W16
+        { check: 'contrast', category: 'A', selector: '.desc', label: '說明文字達到 AA' },                                                     // W15
+      ],
+      mistakes: [
+        { state: { 'title-size': 28 }, why: '說明文字仍是 #9e9e9e，在白色上只有 2.67:1。', fails: '說明文字達到 AA' },
+        { state: { 'desc-color': '#4a5568' }, why: '標題和價格一樣是 16px，看不出主次。', fails: '標題、價格、說明依字級分出主次' },
+      ] })],
+  },
+  cases: { scenarios: [parts], exercises: [firstLook] },   // 只在 uiFromBlueprint('UI02', …, true) 時
+};
+```
+
+- 每個新檢查都寫 `category`（`contrast` 沒有 `min` 是 A；`rank` 是 C 或 B；`grouping` 是 C；`scale`、`align`、`same` 是 B；〈W15／W16 實作紀錄〉§1）；期望值只寫範圍、尺度與相對關係，常見錯誤逐一確認失敗在 `fails` 說的那一項。
+- 自我檢查：私人副本裡的暫時測試（`LESSON=UIxx`）跑 `validateContent`、發布閘門與 `tests/curriculum-webcode.test.ts`（Chromium 與傳統捲軸的 Chromium；§6.1 字型差異），† 的部分由 `caseContentProblems` 確認參考答案通過、常見錯誤失敗在宣告的規則。
+
+### 5. 驗證紀錄（2026-12-06，隔離副本）
+
+在任務指定的副本上（不是 Git 工作目錄；沒有 Git 操作、沒有新增或升級套件、沒有啟動伺服器）。紀錄檔在 scratchpad 的 `ui3/tools/`。
+
+| 項目 | 結果 |
+|---|---|
+| `tests/ui-capability.test.ts`（新） | 16 項（另有共用的終端機課預先驗證 70 項）：預備島嶼與前綴、不在 `ISLAND_IDS`、單元是空的；沒有新能力，已建與未建的階段（W6、W17、CA4）；`visual-hierarchy` 綁 web-code（DB16、LNX03 宣告它被拒絕，WEB05 可以），仍是規劃中的活動；配對：web-code ＋ case-analysis 以 `dom-explorer`、`visual-hierarchy`、`case-analysis`、`requirements-board` 都接受，加 visualization 以 `challenge-stages` 接受；沒有 web-code 時 case-analysis 課不能用 web-code 的活動，有 web-code 時其他活動被拒絕；仍拒絕的組合逐一斷言（sql、program-code、python-code、terminal、llm-explorer、devops-explorer 與其他 9 種）；以 `uiFromBlueprint('UI01', …, true)` 建的配對課（W18 面板練習、W15 與 W16 檢查、兩個個案練習）通過 `validateContent` 與發布閘門，`validateCurriculum` 只以「預備中」拒絕它，能力與內容雙向綁定；`UI_SHAPES` 逐列斷言、只用已建的階段、模式依藍圖難度、標題與先修取自藍圖、† 只在 UI01–UI03；UI08–UI15 沒有列；W17、CA4（主要與 † 兩種情況）、W6、未登錄的活動與未知階段各自拋出；其他島的課被拒絕、其他建構函式拒絕 UI 課；15 堂都是沒有頁面的大綱、島嶼在世界上仍是規劃中；沒有任何課是配對的或用 `visual-hierarchy`，case-analysis 課仍是 SA01–SA05 與 MIS01–MIS03，`validateCurriculum(curriculum)` 是 `[]` |
+| 突變檢查 | 暫時把 `CASE_COMPANIONS` 改回沒有 web-code：`tests/ui-capability.test.ts` 有 4 項失敗（接受配對、活動規則、仍拒絕的組合的訊息、配對課的驗證）；改回後通過 |
+| `tests/paired-lesson-dom.test.tsx`（新，jsdom） | 6 項：配對課的頁面與情境兩種範例出現在段落放的位置；標題依序是段落、觀念測驗、「設計練習」、「個案分析練習」，目錄同序；網頁練習在前、個案練習在後各有自己的說明；沒有 `modes` 時是「網頁練習」；只有一邊有練習時照舊一段「練習」；case-analysis 課（SA03 fixture）與 web-code 課（WEB02）仍只有一段「練習」、說明不變 |
+| 撰寫者骨架（§4.5，暫時測試，跑完刪除） | 3 項：骨架的 `webCode` 通過 `webContentProblems`、† 的 `cases` 通過 `caseContentProblems`；補上段落與測驗後以 `uiFromBlueprint('UI02', …, true)` 通過 `validateContent` 與發布閘門；Chromium 裡 `webBehaviourProblems` 是空的（範例成立、解答通過、起始內容不通過、兩個錯誤各在 `fails` 說的那一項不通過、控制項的選擇器找得到元素），起始內容的訊息是「【設計指引】…16px…」與「【標準】`.desc` 的文字 #9e9e9e 在背景 #ffffff…」。紀錄：`vitest-skeleton.log` |
+| 既有測試的修改 | `PREPARED_ISLAND_IDS` 的 5 處（devops、kube、llm、sa、mis）與 `sa-capability` 的 2 個配對訊息；修改前以 14 個相關檔案確認只有這 6 項失敗，以 `ui-design` 當範例的測試都沒有失敗 |
+| 完整 Vitest（JDK 在 PATH） | 185 個測試檔全部通過：5,739 項通過、9 項略過（需要私有題庫的 trials 案例，這份副本沒有 `private/`），0 失敗（W18 之後是 183 檔、5,656 項；多的 2 檔、92 項都是本批的新測試）。紀錄：`vitest-full.log` |
+| 路由快照 | `tests/route-contract.test.ts` 未修改且通過；`tests/__snapshots__/` 兩個檔案的 sha256 與修改時間都和開工前相同（沒有新增頁面） |
+| `tsc --noEmit` | 0 個錯誤 |
+| ESLint（整個副本） | 0 個錯誤；12 個警告與 W15／W16、W18 時相同，都在這次沒有改的檔案；改動與新增的檔案 0 個警告 |
+| `curriculum-queue.ts --check`、`course-progress.ts --check` | 修改前都是最新；`island-capabilities.json` 改為 `prepared` 後重新產生，兩個 `--check` 都通過。佇列的「下一批」由沒有可撰寫的島變成 UI 設計島 UI01–UI05（解鎖其他島 0 堂）；能力缺口第一仍是機器學習島（ML） |
+| 沒有執行 | `next build`、E2E、真機：沒有新增頁面，既有的課沒有一堂是配對的，所以使用者看得到的頁面都沒有改（`DatabaseLessonBody` 是伺服器元件，配對的分段只在配對的課出現）。第一堂配對的課（UI-1 的 UI01–UI03 加 †）發布時跑 E2E，並確認 §2.3 的兩個 spec |

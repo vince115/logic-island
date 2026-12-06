@@ -1,6 +1,7 @@
 import type { AlgorithmId } from '@/lib/engine';
 import planning from '@/content/world/planning-data.json';
 import type { AnyLessonId } from '@/content/world/lesson-id';
+import type { WebDesignMode } from '@/lib/webcode/lesson';
 import { DATABASE_VISUALIZATIONS, LANGUAGES, LESSON_ACTIVITIES, LLM_ACTIVITIES, OPTIONAL_LANGUAGES, ISLAND_PREFIX, ISLAND_IDS, PYTHON_LANGUAGES, type ApcsRelevance, type Difficulty, type LessonActivity, type LessonCapability, type LessonId, type LessonMeta, type LessonStatus, type VisualizationType } from './schema';
 
 /*
@@ -607,6 +608,65 @@ export function misFromBlueprint(lessonId: string, summary: string, minutes: num
     if (!family.built.includes(stage)) throw new Error(`${lessonId}: the ${family.capability} stage ${stage} is not built yet (the lesson needs ${s.stages.join(', ')})`);
   }
   if (withOptional && !s.optional) throw new Error(`${lessonId} has no optional capability`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
+    status: 'complete', version: '1.0.0', activity: s.activity as LessonActivity,
+    capabilities: withOptional ? [...s.capabilities, ...s.optional!] : [...s.capabilities], blueprintId: lessonId };
+}
+/**
+ * UI-0c (2026-12-06): a lesson of the ui-design island (UI 設計島) written from its blueprint outline (slug, title,
+ * objectives, concepts, difficulty, prerequisites), docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md §2. The island is taught
+ * on web-code pages whose design values the learner sets (W18's control panel) and whose rendering is measured (W15, W16),
+ * so the shape is chosen per lesson as SA_SHAPES and MIS_SHAPES do: the blueprint's case-study-board is a page to repair
+ * here (dom-explorer), visual-hierarchy is its own activity, grid-playground keeps the standalone lab. `stages` are the
+ * numbered web-code engine stages a lesson needs (older ones it leans on, such as W7's widths and resize, included);
+ * `optional` (the † of §2.1, approved by the product owner: §6.2a item 1) is case-analysis, added with `withOptional`, and
+ * `optionalStages` are the stages it needs. `modes` are the W18 design modes the lesson is meant to declare in its
+ * `content.webCode.modes` (§6.2a item 2: introductory lessons use the visual controls with the generated CSS shown and
+ * collapsible; the intermediate ones also read the annotated CSS). UI01–UI07 are mapped; UI08 on need CA4 or W17 (not
+ * built) and have no row yet: each is one more row here. A stage not built (W17, CA4, or W6, which was never built) stops
+ * the builder.
+ */
+type UiShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType;
+  stages: readonly string[]; optionalStages?: readonly string[]; modes: readonly WebDesignMode[] };
+const page = (blueprint: string, stages: string[], modes: WebDesignMode[], activity = 'dom-explorer'): UiShape =>
+  ({ blueprint, activity, capabilities: ['web-code'], visualization: 'none', stages, modes });
+/** † (§2.1): the lesson may add case-analysis exercises (CA1: classify, order) beside its pages. */
+const withCase = (s: UiShape): UiShape => ({ ...s, optional: ['case-analysis'], optionalStages: ['CA1'] });
+export const UI_SHAPES: Readonly<Record<string, UiShape>> = {
+  UI01: withCase(page('case-study-board', ['W16', 'W18'], ['beginner'])),
+  UI02: withCase(page('visual-hierarchy', ['W7', 'W15', 'W16', 'W18'], ['beginner'], 'visual-hierarchy')),
+  UI03: withCase(page('visual-hierarchy', ['W16', 'W18'], ['beginner'], 'visual-hierarchy')),
+  UI04: page('case-study-board', ['W16', 'W18'], ['beginner']),
+  UI05: page('grid-playground', ['W7', 'W16', 'W18'], ['beginner', 'intermediate']),
+  UI06: page('case-study-board', ['W16', 'W18'], ['beginner']),
+  UI07: page('case-study-board', ['W15', 'W18'], ['beginner', 'intermediate']),
+};
+/**
+ * The web-code engine stages that exist (WEB0_WEB_CODE_CAPABILITY.md §9): W1–W5 and W7–W14 (W6, a load timeline model,
+ * was never built), and UI-0's W15 (colour checks), W16 (layout checks) and W18 (the design control panel). W17 (forced
+ * states, UI12) is not built.
+ */
+export const WEB_STAGES_BUILT: readonly string[] = ['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W18'];
+/** The engine stages of each capability a UI design lesson may need: web-code's W stages, case-analysis's CA stages (CA4, contrast, not built). */
+const UI_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability; built: readonly string[] }[] = [
+  { pattern: /^W\d+$/, capability: 'web-code', built: WEB_STAGES_BUILT },
+  { pattern: /^CA\d+$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },
+];
+export function uiFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
+  if (!b || b.islandId !== 'ui-design') throw new Error(`${lessonId} is not a UI design lesson of the blueprint`);
+  const s = UI_SHAPES[lessonId];
+  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no ui-design lesson shape for the blueprint activity ${b.activity}`);
+  if (!(LESSON_ACTIVITIES as readonly string[]).includes(s.activity)) throw new Error(`${lessonId}: the ${s.activity} activity is not registered yet`);
+  if (withOptional && !s.optional) throw new Error(`${lessonId} has no optional capability`);
+  // The optional part's stages count only when it is added.
+  const needs = withOptional ? [...s.stages, ...s.optionalStages ?? []] : s.stages;
+  for (const stage of needs) {
+    const family = UI_STAGE_FAMILIES.find(f => f.pattern.test(stage));
+    if (!family) throw new Error(`${lessonId}: unknown engine stage ${stage}`);
+    if (!family.built.includes(stage)) throw new Error(`${lessonId}: the ${family.capability} stage ${stage} is not built yet (the lesson needs ${needs.join(', ')})`);
+  }
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
     status: 'complete', version: '1.0.0', activity: s.activity as LessonActivity,

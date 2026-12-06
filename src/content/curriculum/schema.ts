@@ -101,19 +101,23 @@ export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programmi
 // MIS01–MIS03 can be written (misFromBlueprint, MIS_SHAPES); MIS04 on wait for the product owner's decision (§9.1, 1) and
 // for CA7–CA11. MIS-1 moves the island to ISLAND_IDS after systems-analysis with MIS01.
 // MIS-1 (2026-12-04): the information-systems island joins ISLAND_IDS with MIS01–MIS03; nothing is prepared.
-export const PREPARED_ISLAND_IDS = [] as const;
+// UI-0c (2026-12-06): the UI design island (UI 設計島) is prepared for authoring on the web-code capability with its design
+// stages (W15, W16 checks and the W18 control panel), paired with case-analysis for the owner-approved † exercises
+// (docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md, §6.2a item 1). UI01–UI07 can be written (uiFromBlueprint, UI_SHAPES);
+// UI08 on wait for W17 and CA4 and have no row yet. UI-1 moves the island to ISLAND_IDS after generative-ai with UI01.
+export const PREPARED_ISLAND_IDS = ['ui-design'] as const;
 export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[number];
 /**
  * F = 基礎程式島, D = 資料結構島, A = 演算法島, then a two-digit position (F01..F20). Phase F.0: the number is two digits in
  * the type too (it was any string, so DB01 or AG01 type-checked as a D or A lesson); IDs of every island, planned ones
  * included, are AnyLessonId in src/content/world/lesson-id.ts and are always parsed with their whole prefix.
  */
-export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA' | 'MIS';
+export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA' | 'MIS' | 'UI';
 export type LessonId = `${LessonPrefixWritten}${LessonNumber}`;
 /** 2026-11-20 (course production, batch 1): the programming-languages island (PL) joins with its first written lessons. */
 export const ISLAND_PREFIX: Record<IslandId, LessonPrefixWritten> = { foundations: 'F', structures: 'D', algorithms: 'A', databases: 'DB', 'programming-languages': 'PL', networks: 'CN', 'ai-foundations': 'AIF', 'linux-systems': 'LNX',
   'network-servers': 'SRV', 'large-language-models': 'LLM', 'generative-ai': 'GEN', 'web-foundations': 'WEB', frontend: 'FE', 'responsive-design': 'RWD', 'mobile-apps': 'MOB', 'docker-containers': 'DKR', 'devops-cicd': 'CICD',
-  'kubernetes-reliability': 'KUB', 'systems-analysis': 'SA', 'information-systems': 'MIS' };
+  'kubernetes-reliability': 'KUB', 'systems-analysis': 'SA', 'information-systems': 'MIS', 'ui-design': 'UI' };
 
 /**
  * Phase F.1a: a lesson taught in a query language instead of the four programming languages. A SQL lesson has no program
@@ -133,7 +137,9 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'protocol-sequence', 'architecture-diagram', 'ds-comparison', 'challenge-stages', 'packet-journey', 'network-sequence', 'terminal-sim',
   'token-explorer', 'sampling-explorer', 'embedding-space', 'dom-explorer', 'deployment-simulator', 'monitoring-dashboard',
   // SA-0a: the case-analysis capability's two activities (uml-designer and process-model come with model-diagram).
-  'case-analysis', 'requirements-board'] as const;
+  'case-analysis', 'requirements-board',
+  // UI-0c: the UI design island's hierarchy and grouping lessons (UI02, UI03): pages whose design values the learner sets.
+  'visual-hierarchy'] as const;
 export type LessonActivity = typeof LESSON_ACTIVITIES[number];
 
 /**
@@ -169,6 +175,7 @@ export type LessonActivity = typeof LESSON_ACTIVITIES[number];
  * SA-0a adds case-analysis: illustrative scenarios (tables, cards, decision tables, cash flows) and exercises that
  * classify, order, fill a matrix, complete a decision table or answer values computed from the scenario with fixed
  * arithmetic (`content.cases`, src/lib/case). It may be combined with visualization only (model-diagram comes later).
+ * UI-0c: and with web-code (the product owner's decision for UI and IXD): the lesson's pages and its cases side by side.
  */
 export const LESSON_CAPABILITIES = ['program-code', 'sql', 'er-diagram', 'normalization', 'query-plan', 'transaction-timeline',
   'driver-code', 'protocol-sequence', 'architecture-diagram', 'visualization', 'network-protocol', 'python-code', 'terminal', 'llm-explorer', 'web-code',
@@ -195,7 +202,9 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   // CICD-0: the devops-explorer's deployment histories and rollout simulator (D1, D2), and its dashboards and alert rules (D3).
   'deployment-simulator': 'devops-explorer', 'monitoring-dashboard': 'devops-explorer',
   // SA-0a: case studies, decision tables and feasibility arithmetic (case-analysis), and requirements boards with the same tools.
-  'case-analysis': 'case-analysis', 'requirements-board': 'case-analysis' };
+  'case-analysis': 'case-analysis', 'requirements-board': 'case-analysis',
+  // UI-0c: a visual hierarchy is set on a page (W18's controls) and measured there (W15, W16 checks).
+  'visual-hierarchy': 'web-code' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
@@ -204,7 +213,15 @@ export const DEVOPS_ACTIVITIES = ['deployment-simulator', 'monitoring-dashboard'
 const DEVOPS_COMPANIONS: readonly LessonCapability[] = ['devops-explorer', 'terminal', 'visualization'];
 /** SA-0a: the activities of the case-analysis capability, and the capabilities it may be combined with (model-diagram joins with MD1). */
 export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board'] as const satisfies readonly LessonActivity[];
-const CASE_COMPANIONS: readonly LessonCapability[] = ['case-analysis', 'visualization'];
+/**
+ * UI-0c (owner decision, UI0_DESIGN_LAB_CAPABILITY.md §6.2a item 1): case-analysis may also be combined with web-code, the
+ * support UI's † exercises use and IXD's will (a page the learner sets or repairs, and a judgement classified beside it).
+ * Every other pairing stays as it was: sql (a product owner's decision not taken, MIS0 §9.1 item 2), program-code (SA0
+ * §14.1 item 1), python-code, terminal, llm-explorer, devops-explorer and the rest are still rejected.
+ */
+const CASE_COMPANIONS: readonly LessonCapability[] = ['case-analysis', 'visualization', 'web-code'];
+/** UI-0c: the activities of the web-code capability, which a lesson pairing it with case-analysis may name too. */
+export const WEB_CODE_ACTIVITIES = ['dom-explorer', 'visual-hierarchy'] as const satisfies readonly LessonActivity[];
 /** The shared visualizations a database lesson may show (with the visualization capability). */
 export const DATABASE_VISUALIZATIONS = ['ds-comparison', 'challenge-stages'] as const;
 
@@ -648,9 +665,11 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
       if (!capabilities.includes('terminal') && !(DEVOPS_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `a devops-explorer lesson without the terminal names ${DEVOPS_ACTIVITIES.join(' or ')} as its activity`);
     }
     // SA-0a: case-analysis pairs with visualization only; its activity is its own, or challenge-stages (a capstone).
+    // UI-0c: and with web-code (owner decision); such a lesson may name a web-code activity too (UI02's visual-hierarchy).
     if (capabilities.includes('case-analysis')) {
       if (capabilities.some(c => !CASE_COMPANIONS.includes(c))) fail(at, `case-analysis is combined with ${CASE_COMPANIONS.slice(1).join(' and ')} only`);
-      if (!([...CASE_ACTIVITIES, 'challenge-stages'] as readonly string[]).includes(lesson.activity ?? '')) fail(at, `a case-analysis lesson names ${CASE_ACTIVITIES.join(', ')} or challenge-stages as its activity`);
+      const web = capabilities.includes('web-code'), named: readonly string[] = [...CASE_ACTIVITIES, ...web ? WEB_CODE_ACTIVITIES : []];
+      if (![...named, 'challenge-stages'].includes(lesson.activity ?? '')) fail(at, `a case-analysis lesson ${web ? 'with web-code ' : ''}names ${named.join(', ')} or challenge-stages as its activity`);
     }
     if (program && LANGUAGES.some(l => !lesson.supportedLanguages.includes(l))) fail(at, `supportedLanguages must include ${LANGUAGES.join(', ')}`);
     if (python && lesson.supportedLanguages.join() !== PYTHON_LANGUAGES.join()) fail(at, 'a python-code lesson offers Python only');
