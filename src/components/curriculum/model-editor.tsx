@@ -1,0 +1,244 @@
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
+import { ArrowLeftRight, Check, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
+import { checkList, checkModel, type ModelCheck } from '@/lib/model/check';
+import { kindLabel, normName, PROFILES, quote, spaced } from '@/lib/model/profiles';
+import type { ModelDiagram, ModelEdge, ModelExercise } from '@/lib/model/types';
+import { ModelDiagramView, ModelLegend } from './model-diagram';
+import base from './curriculum.module.css';
+import activities from './db-activities.module.css';
+import styles from './model-editor.module.css';
+
+/*
+ * MD1: the structured diagram editor (§5.4, the product owner's decision §14.1a, 2: no canvas, no dragging, layout by
+ * the engine), loaded lazily through model-lazy.tsx. The learner picks a term from the exercise's term bank and the kind
+ * of element to draw it as, then connects two elements by choosing the kind of relationship and its two ends; the
+ * profile offers only legal kinds and ends. Every control is a native select or button with a name, so it works from the
+ * keyboard alone and at phone width; after adding, focus goes to the new row, after deleting to the next row (or back to
+ * 「新增元素」). The diagram and its text version follow every change. 「檢查」 runs the validator's own check
+ * (src/lib/model/check.ts): the summary is announced (role="status"), every rule and requirement is listed as passed or
+ * not, and a rule stricter than the notation says 「本課的規則」. One level of undo guards against a mistap; 「重設」 goes
+ * back to the starting diagram. Nothing is saved or sent.
+ */
+
+/** The exercise's diagrams are plain data: a copy, so editing never touches the lesson's own. */
+const copy = (d: ModelDiagram): ModelDiagram => JSON.parse(JSON.stringify(d));
+const nextId = (prefix: string, taken: readonly { id: string }[]) => {
+  let i = taken.length + 1;
+  while (taken.some(x => x.id === `${prefix}${i}`)) i++;
+  return `${prefix}${i}`;
+};
+
+export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
+  const id = useId();
+  const p = PROFILES[exercise.solution.notation];
+  const [diagram, setDiagram] = useState<ModelDiagram>(() => copy(exercise.starter));
+  const [previous, setPrevious] = useState<ModelDiagram>();
+  const [result, setResult] = useState<ModelCheck>();
+  const [said, setSaid] = useState('');
+  const [addKind, setAddKind] = useState(Object.keys(p.nodes)[0]);
+  const [addTerm, setAddTerm] = useState('');
+  const [relKind, setRelKind] = useState(Object.keys(p.edges)[0]);
+  const [relFrom, setRelFrom] = useState('');
+  const [relTo, setRelTo] = useState('');
+  const [relLabel, setRelLabel] = useState('');
+  // Focus after a change goes to the control marked with that key (data-focus may hold several keys).
+  const root = useRef<HTMLDivElement>(null), focusTarget = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const key = focusTarget.current;
+    if (!key) return;
+    focusTarget.current = undefined;
+    [...root.current?.querySelectorAll<HTMLElement>('[data-focus]') ?? []].find(el => el.dataset.focus!.split(' ').includes(key))?.focus();
+  });
+
+  const groups = diagram.groups ?? [];
+  const nodeName = (nodeId: string) => diagram.nodes.find(n => n.id === nodeId)?.name ?? nodeId;
+  const change = (next: ModelDiagram, message: string, focus?: string) => {
+    setPrevious(diagram); setDiagram(next); setResult(undefined); setSaid(spaced(message)); focusTarget.current = focus;
+  };
+
+  // ---- adding an element: a kind, then a term offered as that kind and not drawn yet -------------------------------
+  const elementKinds = [...Object.keys(p.nodes), ...Object.keys(p.groups)];
+  const full = (kind: string) => Object.hasOwn(p.groups, kind) && groups.filter(g => g.kind === kind).length >= p.groups[kind].max;
+  const drawn = new Set([...diagram.nodes, ...groups].map(x => normName(x.name)));
+  const offered = full(addKind) ? [] : exercise.terms.filter(t => t.kinds.includes(addKind) && !drawn.has(normName(t.name)));
+  const term = offered.find(t => t.name === addTerm) ?? offered[0];
+  function addElement() {
+    if (!term) return;
+    const kind = kindLabel(p, addKind);
+    if (Object.hasOwn(p.groups, addKind)) {
+      const g = { id: nextId('g', groups), kind: addKind, name: term.name };
+      change({ ...diagram, groups: [...groups, g] }, `已新增${kind}${quote(term.name)}。`, `row:${g.id}`);
+    } else {
+      const inside = p.insideByDefault.includes(addKind) && groups[0] ? { in: groups[0].id } : {};
+      const n = { id: nextId('n', diagram.nodes), kind: addKind, name: term.name, ...inside };
+      change({ ...diagram, nodes: [...diagram.nodes, n] }, `已新增${kind}${quote(term.name)}${inside.in ? `（在${quote(groups[0].name)}內）` : ''}。`, `row:${n.id}`);
+    }
+    setAddTerm('');
+  }
+
+  // ---- the element rows: groups first, then elements in the order they were added ---------------------------------
+  const rows = [...groups.map(g => ({ id: g.id, kind: g.kind, name: g.name, group: true })), ...diagram.nodes.map(n => ({ ...n, group: false }))];
+  function removeElement(rowId: string) {
+    const at = rows.findIndex(r => r.id === rowId), row = rows[at], after = rows[at + 1] ?? rows[at - 1];
+    const focus = after ? `row:${after.id}` : 'add-kind';
+    if (row.group) {
+      change({ ...diagram, groups: groups.filter(g => g.id !== rowId), nodes: diagram.nodes.map(n => n.in === rowId ? { id: n.id, kind: n.kind, name: n.name } : n) },
+        `已刪除${kindLabel(p, row.kind)}${quote(row.name)}，原本在裡面的元素移到外面。`, focus);
+    } else {
+      const lost = diagram.edges.filter(e => e.from === rowId || e.to === rowId).length;
+      change({ ...diagram, nodes: diagram.nodes.filter(n => n.id !== rowId), edges: diagram.edges.filter(e => e.from !== rowId && e.to !== rowId) },
+        `已刪除${kindLabel(p, row.kind)}${quote(row.name)}${lost ? `與它的 ${lost} 條關係` : ''}。`, focus);
+    }
+  }
+  function move(nodeId: string, groupId: string) {
+    const n = diagram.nodes.find(x => x.id === nodeId)!, g = groups.find(x => x.id === groupId);
+    change({ ...diagram, nodes: diagram.nodes.map(x => x.id !== nodeId ? x : g ? { ...x, in: g.id } : { id: x.id, kind: x.kind, name: x.name }) },
+      `${quote(n.name)}現在${g ? `在${quote(g.name)}內` : `在${groups.map(x => quote(x.name)).join('、')}外`}。`, `row:${nodeId}`);
+  }
+
+  // ---- adding a relationship: a kind, then two ends the profile allows for it -------------------------------------
+  const info = p.edges[relKind];
+  const fromOptions = diagram.nodes.filter(n => info.ends.some(([f]) => f === n.kind));
+  const from = fromOptions.find(n => n.id === relFrom) ?? fromOptions[0];
+  const toOptions = from ? diagram.nodes.filter(n => n.id !== from.id && info.ends.some(([f, t]) => f === from.kind && t === n.kind)) : [];
+  const to = toOptions.find(n => n.id === relTo) ?? toOptions[0];
+  const arrow = (e: Pick<ModelEdge, 'kind'>) => p.edges[e.kind]?.directed === false ? '—' : '→';
+  const edgeText = (e: ModelEdge) => `${quote(nodeName(e.from))} ${arrow(e)} ${quote(nodeName(e.to))}`;
+  function addEdge() {
+    if (!from || !to) return;
+    const label = info.labelName && relLabel ? { label: relLabel } : {};
+    const e: ModelEdge = { id: nextId('e', diagram.edges), kind: relKind, from: from.id, to: to.id, ...label };
+    change({ ...diagram, edges: [...diagram.edges, e] }, `已新增${info.label}：${edgeText(e)}${e.label ? `（${info.labelName}：${e.label}）` : ''}。`, `row:${e.id}`);
+  }
+  function removeEdge(edgeId: string) {
+    const at = diagram.edges.findIndex(e => e.id === edgeId), e = diagram.edges[at], after = diagram.edges[at + 1] ?? diagram.edges[at - 1];
+    change({ ...diagram, edges: diagram.edges.filter(x => x.id !== edgeId) }, `已刪除${kindLabel(p, e.kind)}：${edgeText(e)}。`, after ? `row:${after.id}` : 'rel-kind');
+  }
+  function reverse(edgeId: string) {
+    const e = diagram.edges.find(x => x.id === edgeId)!, flipped = { ...e, from: e.to, to: e.from };
+    change({ ...diagram, edges: diagram.edges.map(x => x.id === edgeId ? flipped : x) }, `已反轉方向：${edgeText(flipped)}。`, `rev:${edgeId}`);
+  }
+  function relabel(edgeId: string, label: string) {
+    const e = diagram.edges.find(x => x.id === edgeId)!;
+    const next: ModelEdge = { id: e.id, kind: e.kind, from: e.from, to: e.to, ...label ? { label } : {} };
+    change({ ...diagram, edges: diagram.edges.map(x => x.id === edgeId ? next : x) },
+      label ? `${edgeText(e)}的${p.edges[e.kind].labelName}：${label}。` : `${edgeText(e)}不寫${p.edges[e.kind].labelName}。`, `label:${edgeId}`);
+  }
+
+  const results = result?.results ?? [];
+  const failed = results.filter(r => !r.ok);
+  const violations = new Map<string, string[]>();
+  for (const r of failed) for (const f of r.failures) for (const el of f.elements ?? []) violations.set(el, [...violations.get(el) ?? [], r.label]);
+  const list = checkList(exercise), notes = list.filter(x => x.note);
+  return <div ref={root} className={`${activities.builder} ${styles.editor}`}>
+    <details className={base.details}>
+      <summary>檢查的項目（{list.length}）</summary>
+      <ul className={activities.results} aria-label="檢查的項目">{list.map(x => <li key={x.id}>{x.label}</li>)}</ul>
+      {notes.length > 0 && <>
+        <p className={base.muted}>標明「本課的規則」的，是本站為了教學與自動檢查而加上的限制，比 {p.standard} 本身的規定嚴格，不是所有場合都必須遵守：</p>
+        <ul className={activities.results}>{notes.map(x => <li key={x.id}>{x.label}：{x.note}</li>)}</ul>
+      </>}
+    </details>
+
+    <section className={styles.part} aria-labelledby={`${id}-elements`}>
+      <h4 id={`${id}-elements`}>元素（{rows.length}）</h4>
+      <fieldset className={styles.add}>
+        <legend>新增元素</legend>
+        <label className={styles.field}><span>種類</span>
+          <select data-focus="add-kind" aria-label="新增元素的種類" value={addKind} onChange={ev => { setAddKind(ev.target.value); setAddTerm(''); }}>
+            {elementKinds.map(k => <option key={k} value={k} disabled={full(k)}>{kindLabel(p, k)}{full(k) ? '（已畫出）' : ''}</option>)}
+          </select></label>
+        <label className={styles.field}><span>詞庫中的詞</span>
+          <select aria-label="新增元素：詞庫中的詞" value={term?.name ?? ''} onChange={ev => setAddTerm(ev.target.value)} disabled={!offered.length}>
+            {offered.length ? offered.map(t => <option key={t.name} value={t.name}>{t.name}</option>) : <option value="">（沒有可以畫成這個種類的詞）</option>}
+          </select></label>
+        <button type="button" className={styles.button} onClick={addElement} disabled={!term}><Plus size={16} aria-hidden/>新增元素</button>
+      </fieldset>
+      <ul className={styles.rows} aria-label="圖上的元素">{rows.map(r => {
+        const node = r.group ? undefined : diagram.nodes.find(n => n.id === r.id)!;
+        const where = `${id}-${r.id}-in`, bad = violations.has(r.id);
+        return <li key={r.id}><fieldset className={activities.term} data-ok={result ? !bad : undefined}>
+          <legend>{kindLabel(p, r.kind)}：{r.name}</legend>
+          <div className={styles.rowControls}>
+            {node && groups.length > 0 && <label className={styles.field} htmlFor={where}><span>位置</span>
+              <select id={where} data-focus={`row:${r.id}`} aria-label={`${quote(r.name)}的位置`} value={node.in ?? ''} onChange={ev => move(r.id, ev.target.value)}>
+                {groups.map(g => <option key={g.id} value={g.id}>在{kindLabel(p, g.kind)}{quote(g.name)}內</option>)}
+                <option value="">在{groups.map(g => kindLabel(p, g.kind)).filter((k, i, all) => all.indexOf(k) === i).join('、')}外</option>
+              </select></label>}
+            <button type="button" className={styles.button} data-focus={node && groups.length > 0 ? undefined : `row:${r.id}`} aria-label={`刪除元素：${r.name}`} onClick={() => removeElement(r.id)}>
+              <Trash2 size={16} aria-hidden/>刪除</button>
+          </div>
+          {bad && <p className={activities.feedback}>違反：{violations.get(r.id)!.join('；')}</p>}
+        </fieldset></li>;
+      })}</ul>
+    </section>
+
+    <section className={styles.part} aria-labelledby={`${id}-edges`}>
+      <h4 id={`${id}-edges`}>關係（{diagram.edges.length}）</h4>
+      <fieldset className={styles.add}>
+        <legend>新增關係</legend>
+        <label className={styles.field}><span>種類</span>
+          <select data-focus="rel-kind" aria-label="新增關係的種類" value={relKind} onChange={ev => { setRelKind(ev.target.value); setRelFrom(''); setRelTo(''); setRelLabel(''); }}>
+            {Object.entries(p.edges).map(([k, x]) => <option key={k} value={k}>{x.label}（{x.endsText}）</option>)}
+          </select></label>
+        <label className={styles.field}><span>{info.directed ? '從' : '一端'}</span>
+          <select aria-label={`新增關係：${info.directed ? '從' : '一端'}`} value={from?.id ?? ''} onChange={ev => { setRelFrom(ev.target.value); setRelTo(''); }} disabled={!fromOptions.length}>
+            {fromOptions.length ? fromOptions.map(n => <option key={n.id} value={n.id}>{kindLabel(p, n.kind)}：{n.name}</option>) : <option value="">（先新增可以連接的元素）</option>}
+          </select></label>
+        <label className={styles.field}><span>{info.directed ? '到' : '另一端'}</span>
+          <select aria-label={`新增關係：${info.directed ? '到' : '另一端'}`} value={to?.id ?? ''} onChange={ev => setRelTo(ev.target.value)} disabled={!toOptions.length}>
+            {toOptions.length ? toOptions.map(n => <option key={n.id} value={n.id}>{kindLabel(p, n.kind)}：{n.name}</option>) : <option value="">（沒有可以連接的另一端）</option>}
+          </select></label>
+        {info.labelName && <label className={styles.field}><span>{info.labelName}</span>
+          <select aria-label={`新增關係：${info.labelName}`} value={relLabel} onChange={ev => setRelLabel(ev.target.value)}>
+            <option value="">（不寫{info.labelName}）</option>
+            {(exercise.labels ?? []).map(l => <option key={l} value={l}>{l}</option>)}
+          </select></label>}
+        <button type="button" className={styles.button} onClick={addEdge} disabled={!from || !to}><Plus size={16} aria-hidden/>新增關係</button>
+      </fieldset>
+      <ul className={styles.rows} aria-label="圖上的關係">{diagram.edges.map(e => {
+        const x = p.edges[e.kind], text = edgeText(e), bad = violations.has(e.id), labelId = `${id}-${e.id}-label`;
+        // Reversing is offered only where the reversed ends are legal too (all of the use-case kinds).
+        const kindOf = (nodeId: string) => diagram.nodes.find(n => n.id === nodeId)?.kind;
+        const reversible = !!x?.directed && x.ends.some(([f, t]) => f === kindOf(e.to) && t === kindOf(e.from));
+        return <li key={e.id}><fieldset className={activities.term} data-ok={result ? !bad : undefined}>
+          <legend>{kindLabel(p, e.kind)}：{text}{e.label ? `（${x?.labelName}：${e.label}）` : ''}</legend>
+          <div className={styles.rowControls}>
+            {x?.labelName && <label className={styles.field} htmlFor={labelId}><span>{x.labelName}</span>
+              <select id={labelId} data-focus={`label:${e.id} row:${e.id}`} aria-label={`${text}的${x.labelName}`} value={e.label ?? ''} onChange={ev => relabel(e.id, ev.target.value)}>
+                <option value="">（不寫{x.labelName}）</option>
+                {(exercise.labels ?? []).map(l => <option key={l} value={l}>{l}</option>)}
+              </select></label>}
+            {reversible && <button type="button" className={styles.button} data-focus={x.labelName ? `rev:${e.id}` : `rev:${e.id} row:${e.id}`} aria-label={`反轉方向：${text}`} onClick={() => reverse(e.id)}>
+              <ArrowLeftRight size={16} aria-hidden/>反轉方向</button>}
+            <button type="button" className={styles.button} data-focus={reversible || x?.labelName ? undefined : `row:${e.id}`} aria-label={`刪除關係：${text}`} onClick={() => removeEdge(e.id)}>
+              <Trash2 size={16} aria-hidden/>刪除</button>
+          </div>
+          {bad && <p className={activities.feedback}>違反：{violations.get(e.id)!.join('；')}</p>}
+        </fieldset></li>;
+      })}</ul>
+    </section>
+
+    <p className="visually-hidden" aria-live="polite">{said}</p>
+    <ModelDiagramView diagram={diagram} title="你的使用案例圖" violations={violations}/>
+    <ModelLegend notation={diagram.notation}/>
+    <div className={base.vizControls}>
+      <button type="button" className={base.primaryButton} data-focus="check" onClick={() => setResult(checkModel(exercise, diagram))}><Check size={14} aria-hidden/>檢查</button>
+      <button type="button" disabled={!previous} onClick={() => { if (!previous) return; setDiagram(previous); setPrevious(undefined); setResult(undefined); setSaid('已復原上一步。'); focusTarget.current = 'check'; }}>
+        <Undo2 size={14} aria-hidden/>復原上一步</button>
+      <button type="button" onClick={() => change(copy(exercise.starter), '已重設為起始圖；按「復原上一步」可以回到重設之前。')}><RotateCcw size={14} aria-hidden/>重設</button>
+    </div>
+    <div role="status">
+      {result && <p className={activities.verdict} data-ok={result.ok}>{result.ok
+        ? <><Check size={16} aria-hidden/>全部通過：每一條規則與需求都符合。</>
+        : <><X size={16} aria-hidden/>還有 {failed.length} 項不符合，第一項是「{failed[0].label}」。</>}</p>}
+    </div>
+    {result && <ul className={styles.results} aria-label="檢查結果">{results.map(r => <li key={r.id} data-ok={r.ok}>
+      <strong>{r.ok ? '通過' : '未通過'}</strong>：{r.label}
+      {r.failures.map((f, i) => <p key={i} className={activities.feedback}>{f.message}</p>)}
+      {!r.ok && r.note && <p className={base.muted}>{r.note}</p>}
+    </li>)}</ul>}
+  </div>;
+}

@@ -169,6 +169,8 @@ const IMPLEMENTED_TEXT: Record<string, string> = {
   // SA-0a: the case-analysis capability's two activities (case-lesson.tsx, case-board.tsx), described once a complete lesson uses them.
   'case-analysis': '情境是表格與清單：決策表另有逐條規則的文字版，現金流量的回收期、ROI 與 NPV 以算式寫出；分類、排序、矩陣與決策表的空格都是有標籤的表單控制項，排序用上移與下移按鈕，移動後以 aria-live 說出新的位置；檢查結果以 role="status" 宣告，並逐條說出違反的規則',
   'requirements-board': '訪談、需求與故事是清單，估點與容量是表格；分類、排序與追溯矩陣都是有標籤的表單控制項，排序用上移與下移按鈕，移動後以 aria-live 說出新的位置；各類別的合計以表格隨選擇更新；檢查結果以 role="status" 宣告，並逐條說出違反的規則',
+  // MD1 (SA-0b): the model-diagram capability's use-case diagrams and editor (model-diagram.tsx, model-editor.tsx), described once a complete lesson uses uml-designer.
+  'uml-designer': '每張圖下方都有文字版（每個參與者、使用案例與系統邊界，每條關係的種類、方向與條件）；編輯器是有標籤的表單控制項，從詞庫選詞新增元素、選兩端新增關係，不需要拖曳；檢查結果逐項列出並以 role="status" 宣告，比記法本身嚴格的規則都標明「本課的規則」',
   'deployment-simulator': '每張圖都有等效的表格：部署紀錄逐筆列出（變更數、前置時間、是否失敗、偵測與復原時間），DORA 指標與其算式以文字寫出；部署模擬逐分鐘列出各版本的執行個體、承接的請求、錯誤與丟棄，閘門的判定與總計以表格呈現，目前這一分鐘的說明以 aria-live 宣告',
 };
 /** The requirement a planned activity carries instead of a description of its text equivalent. */

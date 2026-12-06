@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
-import { CASE_STAGES_BUILT, cicdFromBlueprint, kubeFromBlueprint, llmFromBlueprint, MIS_SHAPES, misFromBlueprint, saFromBlueprint } from '@/content/curriculum/lessons';
+import { CASE_STAGES_BUILT, cicdFromBlueprint, kubeFromBlueprint, llmFromBlueprint, MIS_SHAPES, misFromBlueprint, MODEL_STAGES_BUILT, saFromBlueprint } from '@/content/curriculum/lessons';
 import { CASE_ACTIVITIES, ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
@@ -41,9 +41,12 @@ describe('registration: the information-systems island on the case-analysis capa
     expect(ISLAND_PREFIX['information-systems']).toBe('MIS');
     expect(curriculum.islands.map(i => i.id)).toContain('information-systems');
   });
-  it('adds no capability, activity or engine stage: kpi-dashboard comes with CA8, model-diagram is not built', () => {
+  it('adds no capability, activity or engine stage: kpi-dashboard comes with CA8, model-diagram is SA\'s (MD1) and no MIS lesson uses it', () => {
     expect(LESSON_CAPABILITIES).toContain('case-analysis');
-    expect(LESSON_CAPABILITIES).not.toContain('model-diagram');
+    // MD1 registered model-diagram for SA06 (the use-case notation); MIS's BPMN needs MD2, which is not built.
+    expect(LESSON_CAPABILITIES).toContain('model-diagram');
+    expect(MODEL_STAGES_BUILT).toEqual(['MD1']);
+    for (const [id, shape] of Object.entries(MIS_SHAPES)) expect([...shape.capabilities, ...shape.stages], id).not.toEqual(expect.arrayContaining([expect.stringMatching(/^(model-diagram|MD\d)$/)]));
     expect(CASE_ACTIVITIES).toEqual(['case-analysis', 'requirements-board']);
     // The blueprint names of the MIS lessons stay unregistered (§4.3); kpi-dashboard is registered with CA8 (MIS-2).
     for (const a of ['kpi-dashboard', 'case-study-board', 'decision-simulation', 'process-model', 'cost-calculator', 'data-explorer']) expect(LESSON_ACTIVITIES, a).not.toContain(a);

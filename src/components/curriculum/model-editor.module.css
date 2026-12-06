@@ -1,0 +1,94 @@
+/* MD1: the structured diagram editor (model-editor.tsx), loaded with it. Controls are at least 44 px high with 16 px
+   text (iOS does not zoom), rows wrap at phone width, and only the diagram scrolls sideways inside its own box. */
+.editor {
+  display: grid;
+  gap: 14px;
+}
+.part {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.part h4 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  min-width: 0;
+}
+.add legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--text-sm);
+}
+.field select,
+.button {
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+}
+.field select {
+  height: auto;
+  padding: 4px 8px;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+}
+.button:disabled {
+  opacity: 0.45;
+}
+.rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rows legend {
+  overflow-wrap: anywhere;
+}
+.rowControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.results {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+.results li[data-ok='true'] strong {
+  color: var(--cur-ok);
+}
+.results li[data-ok='false'] strong {
+  color: var(--cur-bad);
+}
+.results p {
+  margin: 2px 0 0;
+}

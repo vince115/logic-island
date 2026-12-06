@@ -1,0 +1,65 @@
+import type { LessonContent } from '@/content/curriculum/schema';
+import { itemLabel } from '@/lib/model/check';
+import { ruleDef, ruleLabel } from '@/lib/model/rules';
+import type { ModelDiagramExample, ModelExercise, ModelFailure } from '@/lib/model/types';
+import { exampleViolations } from '@/lib/model/validate';
+import { ModelDiagramView, ModelLegend } from './model-diagram';
+import { ModelEditorBox } from './model-lazy';
+import { Rich } from './rich';
+import styles from './curriculum.module.css';
+
+/*
+ * MD1: the model-diagram capability's part of a lesson page. Example diagrams are drawn here on the server (SVG and text
+ * version, no client code) and shown in sections by id; an example that shows a mistake on purpose lists the rules it
+ * breaks, as the engine finds them (never written in the lesson). The exercises' editor loads lazily (model-lazy.tsx),
+ * only on the lessons that have one.
+ */
+
+/** Element id → the labels of the rules it breaks. */
+function violationMap(notation: ModelDiagramExample['diagram']['notation'], failures: readonly ModelFailure[]) {
+  const out = new Map<string, string[]>();
+  for (const f of failures) for (const el of f.elements ?? []) out.set(el, [...out.get(el) ?? [], ruleLabel(notation, f.rule)]);
+  return out;
+}
+
+export function ModelDiagramExampleView({ example }: { example: ModelDiagramExample }) {
+  const n = example.diagram.notation, failures = exampleViolations(example);
+  return <div className={styles.example}>
+    <h3>{example.title}</h3>
+    <p className={styles.muted}><Rich text={example.description}/></p>
+    {failures.length > 0 && <div role="note">
+      <p>這張圖刻意示範錯誤。網站檢查出的問題：</p>
+      <ul className={styles.list}>{[...new Set(failures.map(f => f.rule))].map(rule => <li key={rule}>
+        <strong>{ruleLabel(n, rule)}</strong>：{failures.filter(f => f.rule === rule).map(f => f.message).join('')}
+        {ruleDef(rule)?.note && <span className={styles.muted}>（{ruleDef(rule)!.note}）</span>}
+      </li>)}</ul>
+    </div>}
+    <ModelDiagramView diagram={example.diagram} title={example.title} at={example.at} violations={violationMap(n, failures)}/>
+    <ModelLegend notation={n}/>
+  </div>;
+}
+
+export function modelExamples(content: LessonContent): [string, React.ReactNode][] {
+  return (content.models?.diagrams ?? []).map(d => [d.id, <ModelDiagramExampleView key={d.id} example={d}/>]);
+}
+
+/** What the exercises check, said once above them. */
+export const MODEL_EXERCISE_NOTICE = '建模練習依圖的結構檢查：先看記法的規則，再看題目列出的需求。標明「本課的規則」的，是本站為了教學與自動檢查而比記法本身嚴格的限制，不是所有場合都必須遵守；其餘是記法本身的規定。元素依名稱比對（不分大小寫與全形半形），關聯不分方向，include、extend 與一般化要看方向。不通過時會說出是哪一條規則或需求、你的圖裡哪些元素不對，但不會直接給答案。';
+
+export function ModelExerciseView({ exercise }: { exercise: ModelExercise }) {
+  const others = exercise.alternatives?.length ?? 0;
+  return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
+    <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
+    <p><Rich text={exercise.statement}/></p>
+    <p className={styles.muted}>從詞庫選一個詞與它要畫成的種類新增元素，再選關係的種類與兩端把元素連起來；不需要拖曳，圖由網站自動排版，下方的文字版隨每次修改更新。詞庫裡有些詞不需要畫進圖裡。</p>
+    <ModelEditorBox exercise={exercise}/>
+    <details className={styles.details}><summary>提示（{exercise.hints.length}）</summary><ul>{exercise.hints.map(h => <li key={h}><Rich text={h}/></li>)}</ul></details>
+    <details className={styles.details}><summary>常見錯誤（{exercise.mistakes.length}）</summary><ul>{exercise.mistakes.map(m => <li key={m.why}>
+      <Rich text={m.why}/>（違反：{itemLabel(exercise, m.rule)}）</li>)}</ul></details>
+    <details className={styles.details}><summary>參考答案</summary>
+      <ModelDiagramView diagram={exercise.solution} title={`${exercise.title}：參考答案`}/>
+      {others > 0 && <p className={styles.muted}>另外還有 {others} 種畫法同樣正確；符合每一條規則與需求的圖都會通過。</p>}
+      <p><Rich text={exercise.explanation}/></p>
+    </details>
+  </article>;
+}

@@ -13,11 +13,11 @@
 
 ## 總覽
 
-已發布 **284／520**（54.6%）；規劃中 236。
+已發布 **282／520**（54.2%）；規劃中 238。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
-| 程式與資訊群島 | 130 | 30 | 81.3% |
+| 程式與資訊群島 | 128 | 32 | 80.0% |
 | AI 人工智慧群島 | 25 | 135 | 15.6% |
 | 數位設計群島 | 0 | 56 | 0.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
@@ -41,8 +41,8 @@
 | 程式與資訊群島 | 程式語言島（PL） | 20／20 | program-code | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 資料庫應用島（DB） | 20／20 | sql, er-diagram, normalization, query-plan, transaction-timeline, driver-code, protocol-sequence, architecture-diagram | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 計算機網路島（CN） | 20／20 | network-protocol (packets through the layers, message sequences, node tables; field, layer, table, subnet and delay exercises) | 可用 | 全島完成 | — |
-| 程式與資訊群島 | 系統分析與設計島（SA） | 5／20 | case-analysis for SA01–SA05 (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure) for SA06 on, not built | 缺少 | SA06–SA20（15 堂） | 缺少課程能力 |
-| 程式與資訊群島 | 管理資訊系統島（MIS） | 5／20 | case-analysis CA1–CA3 for MIS01–MIS05 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 缺少 | MIS06–MIS20（15 堂） | 缺少課程能力 |
+| 程式與資訊群島 | 系統分析與設計島（SA） | 5／20 | case-analysis for SA01–SA05 (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation), so SA06 is writable; MD2–MD6 (DFD and BPMN, class, sequence, activity and state, component and C4) not built | 缺少 | SA06–SA20（15 堂） | 缺少課程能力 |
+| 程式與資訊群島 | 管理資訊系統島（MIS） | 3／20 | case-analysis CA1–CA3 for MIS01–MIS03 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 缺少 | MIS04–MIS20（17 堂） | 缺少課程能力 |
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 0／25 | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 缺少 | ML01–ML25（25 堂） | 缺少課程能力 |
 | AI 人工智慧群島 | 深度學習島（DL） | 0／25 | python-code + precomputed training curves (T3) | 缺少 | — | 缺少課程能力；DL01 需要尚未發布的 ML09 |
@@ -72,8 +72,8 @@
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
 | 機器學習島（ML） | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 25 | 39 | — |
-| 系統分析與設計島（SA） | case-analysis for SA01–SA05 (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram (UML, DFD, BPMN, state and sequence models, checked by structure) for SA06 on, not built | 15 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md), so the capability is built for SA01–SA05 only and the status is missing for the next lessons: SA06–SA20 wait: they need model-diagram (MD1–MD6), CA4–CA6 and the product owner's decisions (§14.1), and have no SA_SHAPES row yet |
-| 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 15 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), so the capability is built for MIS01–MIS05 only and the status is missing for the next lessons: MIS06 on waits for CA7–CA11 (next CA7, CA9, CA8 and kpi-dashboard; then CA10 and the warehouse dataset; then CA11) and has no MIS_SHAPES row yet |
+| 系統分析與設計島（SA） | case-analysis for SA01–SA05 (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation), so SA06 is writable; MD2–MD6 (DFD and BPMN, class, sequence, activity and state, component and C4) not built | 15 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md). SA-0b built model-diagram MD1 (the core and the use-case notation, SA0_MODEL_DIAGRAM_CAPABILITY.md §18; the product owner decided §14.1 on 2026-12-06), so SA06 is writable (SA_SHAPES row: uml-designer, model-diagram + case-analysis, MD1 + CA1); the status stays missing until the integration decides it: SA07–SA20 need MD2–MD6 and CA4–CA6 and have no SA_SHAPES row yet, and program-code pairing (†) comes with MD3 |
+| 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS03 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 17 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md), so the capability is built for MIS01–MIS03 only and the status is missing for the next lessons: MIS04 and later wait for the product owner's decision on teaching MIS04's process models without drawings (§9.1, item 1; MIS05 needs only CA1–CA2 but follows MIS04, lesson numbers being positions) and, from MIS06 on, for CA7–CA11 (MIS-2 CA7, CA9, CA8 and kpi-dashboard; MIS-3 CA10 and the warehouse dataset; MIS-4 CA11); they have no MIS_SHAPES row yet |
 | AI 工程與 MLOps 島（OPS） | pipeline and deployment simulation | 4 | 0 | — |
 | UI 設計島（UI） | design-lab (color contrast exists as a standalone lab; visual hierarchy and grid) | 15 | 0 | — |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
@@ -88,7 +88,7 @@
 | APCS／資訊科學基礎 | 60／60 | 是 |
 | 軟體工程 | 71／86 | 否 |
 | 網路與系統 | 54／54 | 是 |
-| 企業資訊系統 | 54／84 | 否 |
+| 企業資訊系統 | 52／84 | 否 |
 | AI 研究 | 62／142 | 否 |
 | AI 應用工程 | 34／89 | 否 |
 | 前端工程 | 62／62 | 是 |
@@ -288,21 +288,21 @@
 | MIS01 | 資訊系統與組織 | 已發布（閘門通過） | F01 | case-analysis | — |
 | MIS02 | 資訊系統的類型 | 已發布（閘門通過） | MIS01 | case-analysis | — |
 | MIS03 | 資訊系統策略與競爭優勢 | 已發布（閘門通過） | MIS01 | case-analysis | — |
-| MIS04 | 業務流程管理與改善 | 已發布（閘門通過） | MIS01 | case-analysis | — |
-| MIS05 | IT 基礎建設與雲端服務 | 已發布（閘門通過） | MIS02 | case-analysis | — |
+| MIS04 | 業務流程管理與改善 | 待能力 | MIS01 | process-model | 課程能力 |
+| MIS05 | IT 基礎建設與雲端服務 | 待能力 | MIS02 | cost-calculator | 課程能力 |
 | MIS06 | 資料治理與資料品質 | 待能力 | MIS02、DB01 | data-explorer | 課程能力 |
 | MIS07 | 電子商務與數位平台 | 待能力 | MIS03 | kpi-dashboard | 課程能力 |
-| MIS08 | 企業資源規劃 ERP | 待能力 | MIS04 | process-model | 課程能力 |
+| MIS08 | 企業資源規劃 ERP | 待能力 | MIS04 | process-model | 課程能力、先修 MIS04 |
 | MIS09 | 顧客關係管理 CRM | 待能力 | MIS08 | kpi-dashboard | 課程能力、先修 MIS08 |
 | MIS10 | 供應鏈管理 SCM | 待能力 | MIS08 | decision-simulation | 課程能力、先修 MIS08 |
 | MIS11 | 資料倉儲與 OLAP | 待能力 | MIS06、DB03 | sql-playground | 課程能力、先修 MIS06 |
 | MIS12 | 商業智慧 | 待能力 | MIS11 | kpi-dashboard | 課程能力、先修 MIS11 |
 | MIS13 | 決策支援系統 | 待能力 | MIS12 | decision-simulation | 課程能力、先修 MIS12 |
-| MIS14 | IT 治理 | 待能力 | MIS03、MIS05 | case-study-board | 課程能力 |
+| MIS14 | IT 治理 | 待能力 | MIS03、MIS05 | case-study-board | 課程能力、先修 MIS05 |
 | MIS15 | 資訊安全管理與風險 | 待能力 | MIS14 | decision-simulation | 課程能力、先修 MIS14 |
 | MIS16 | 資訊倫理、隱私與法規 | 待能力 | MIS06 | case-study-board | 課程能力、先修 MIS06 |
 | MIS17 | IT 專案組合與投資評估 | 待能力 | MIS14 | cost-calculator | 課程能力、先修 MIS14 |
-| MIS18 | 數位轉型 | 待能力 | MIS03、MIS04 | case-study-board | 課程能力 |
+| MIS18 | 數位轉型 | 待能力 | MIS03、MIS04 | case-study-board | 課程能力、先修 MIS04 |
 | MIS19 | 資訊系統成敗個案分析 | 待能力 | MIS17 | case-study-board | 課程能力、先修 MIS17 |
 | MIS20 | 管理資訊系統島綜合專題 | 待能力 | MIS18、MIS19 | challenge-stages | 課程能力、先修 MIS18、MIS19 |
 

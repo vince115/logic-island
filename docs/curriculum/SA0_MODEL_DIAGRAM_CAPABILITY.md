@@ -2,6 +2,8 @@
 
 > **2026-12-06：產品負責人已決定 §14.1 的四項（見 §14.1a）**，SA06 起的 model-diagram 可以開始實作。
 
+> **SA-0b（MD1）已實作**（2026-12-06）：`model-diagram` 的核心與使用案例記法、`uml-designer` 活動、SA06 的 `SA_SHAPES` 列，見文末 §18「MD1 實作紀錄」。MD2–MD6、program-code 配對（§14.1a 第 1 項，留給 MD3）與任何 SA06 以後的課都還沒有做。
+>
 > **SA-0a 已實作**（登錄與 `case-analysis` 的 CA1–CA3，見文末 §17「SA-0a 實作紀錄」）；`model-diagram`（MD1–MD6）、CA4–CA6 與 §14.1 的四項決定仍未進行。**SA-1 已發布 SA01–SA05**（島嶼開放，見 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)；兩個引擎修正見 §17.10）。以下 §0–§16 是原本的設計，未改寫。
 >
 > 2026-12-04。**設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標或 3D 的改動。依據是 `nav/unified-sidebar`（HEAD `0849c3f`，含工作目錄的未提交修改）的檔案副本，文中的路徑都是實際讀過的檔案。目標：讓系統分析與設計島（`systems-analysis`，前綴 SA，20 堂）可以撰寫、驗證、發布，並讓管理資訊系統島（MIS）與 UX 研究島（UX）之後重用同一套能力。之後的進度與下一批由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
@@ -689,3 +691,180 @@ SA-1（2026-12-04，批次 63）發布 SA01–SA05 時，課程作者找到兩�
 
 - **數值答案的減號**：情境的表格把負的金額印成 Unicode 減號 `−`（U+2212），共用的 `parseAnswerNumber`（`src/lib/answers/match.ts`）卻只認 `-`，學習者從頁面複製的值會被判為「填一個數字」。現在數字開頭的 `−` 與全形 `－`（U+FF0D，NFKC 本來就轉成 `-`）都當成負號；只在開頭，夾在數字之間或連續兩個仍不是數字。devops-explorer 共用同一個解析，所以它也接受這兩個符號，其餘行為不變（`tests/case-analysis.test.ts`、`tests/devops-capability.test.ts`、`tests/case-board-dom.test.tsx`）。
 - **練習裡的說話者**：練習的卡片只顯示 `text`，沒有顯示 `source`（訪談逐字稿裡說話的人），SA04 的學習者要回到上面的情境才查得到。現在 `case-board.tsx` 在分類與排序的每張卡片的文字後面，以和情境相同的樣式（`curriculum.module.css` 的 `muted`，括號）顯示 `source`；分類項目的群組名稱因此包含說話的人，選單與按鈕的名稱不變（`tests/case-board-dom.test.tsx`）。課程檔案沒有修改。
+
+## 18. MD1 實作紀錄
+
+> 2026-12-06。範圍依 SA-0b（MD1）的任務說明：`model-diagram` 的核心（有型別的圖、記法設定、詞庫與干擾詞、結構化編輯器、格子排版、伺服器畫的 SVG 與文字版、規則框架、斷言、`fromReference`、`modelContentProblems`）與使用案例記法；§4 的登錄與 SA06 的 `SA_SHAPES` 列。§14.1a 的四項：第 1 項（program-code 配對）**沒有做**，留給 MD3（SA08 起）；第 2 項就是這次的編輯器（沒有畫布、沒有拖曳、由引擎排版）；第 3 項的條件落實為每條規則的 `standard`／`lesson` 旗標（18.4）；第 4 項與 MD1 無關。**沒有做**：MD2–MD6、`process-model` 活動、任何課程。沒有新增或升級套件；沒有改 `mapState`、GLB、3D、旗標；`island-capabilities.json` 的 SA 仍是 `missing`（只改能力與說明的文字，狀態由整合決定）。
+
+### 18.1 做了什麼
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/diagram/geometry.ts`（新） | 從 `src/lib/er/layout.ts` **只搬移**的平面幾何：`Point`、`BoxLayout`、`textWidth`、`centre`、`unit`、`edgePoint`。ER 的排版改為匯入它（`Point`、`BoxLayout`、`textWidth` 仍從 `er/layout.ts` 匯出，既有的匯入不變），ER 的輸出逐位元組不變（18.9） |
+| `src/lib/model/types.ts`（新） | 資料形狀：`ModelDiagram`（節點、邊、群組）、`ModelTerm`、`ModelAssertion`、`ModelDiagramExample`、`ModelExercise`、`ModelLessonContent`、`ModelFailure`、`MODEL_LIMITS`；`MODEL_NOTATIONS = ['use-case']` |
+| `src/lib/model/profiles.ts`（新） | 記法設定：使用案例圖的元素、群組、關係種類與兩端、規則清單、預設放進邊界的種類；名稱正規化 `normName`（NFKC、去頭尾空白、不分大小寫）；中英文之間補空格的 `spaced`（「」裡的名稱不動） |
+| `src/lib/model/rules.ts`（新） | 規則框架：每條規則有 `label`、`scope`（`standard`／`lesson`）、`optional`、`note`（本課的規則比記法嚴格在哪裡）與 `check`；共通規則 `model.ends`、`model.duplicate`、`model.duplicate-edge`；`ruleLabel`（範圍在前：「UML 的規定：…」「本課的規則：…」）、`alwaysRules`、`optionalRules`、`ruleFailures` |
+| `src/lib/model/use-case.ts`（新） | 使用案例記法的八條規則（18.4） |
+| `src/lib/model/graph.ts`（新） | 依 id、依名稱找元素，依模型順序找出某種關係的循環 |
+| `src/lib/model/assert.ts`（新） | 斷言 `node`、`no-node`、`edge`、`no-edge`、`count`、`rule` 的判定與訊息；`fromReference`；`distractors`；`effectiveChecks` |
+| `src/lib/model/check.ts`（新） | `checkModel`（規則再斷言，同一種格式回報）、`checkList`（檢查前列出的項目）、`activeRules`、`itemLabel` |
+| `src/lib/model/text.ts`（新） | 文字版 `describeModel`（可標出違規） |
+| `src/lib/model/layout.ts`（新） | 使用案例圖的確定性格子排版 `layoutModel`、線與形狀邊緣的交點 `outline` |
+| `src/lib/model/validate.ts`（新） | `modelContentProblems`（由 `validateContent` 呼叫並加上課程編號）、`exampleViolations` |
+| `src/components/curriculum/model-diagram.tsx`（新，無狀態） | SVG 與文字版、`ModelLegend`；伺服器畫範例、編輯器畫預覽 |
+| `src/components/curriculum/model-lesson.tsx`（新，伺服器） | 範例（刻意示範錯誤的範例列出引擎算出的違規）、練習的外框與參考答案、`MODEL_EXERCISE_NOTICE` |
+| `src/components/curriculum/model-lazy.tsx`、`model-editor.tsx`、`model-editor.module.css`（新，用戶端） | 以 `next/dynamic` 延後載入的結構化編輯器 |
+| `src/content/curriculum/schema.ts` | `model-diagram` 能力、`uml-designer` 活動、`MODEL_ACTIVITIES`、`MODEL_COMPANIONS`、`CASE_COMPANIONS` 加上 `model-diagram`、活動規則、`LessonContent.models`、雙向綁定、非程式課的範例與練習計數 |
+| `src/content/curriculum/lessons.ts` | `MODEL_STAGES_BUILT = ['MD1']`、`SA_STAGE_FAMILIES` 的 MD 家族改用它、`SA_SHAPES.SA06` |
+| `src/content/world/activities.ts` | `uml-designer` 的 `IMPLEMENTED_TEXT`（規劃中時不採用，SA06 發布後才顯示） |
+| `src/components/curriculum/database-lesson.tsx` | 非程式課的頁面加上模型範例、練習與說明 |
+| `docs/curriculum/data/island-capabilities.json`、`docs/planning/AUTONOMOUS_CURRICULUM_PROGRESS.md` | SA 的能力與說明文字（狀態不變），並以 `scripts/curriculum-queue.ts` 重新產生 |
+| 測試 | 新增 `tests/model-diagram.test.ts`、`tests/model-capability.test.ts`、`tests/model-editor-dom.test.tsx`、`tests/support/model-fixture.ts`；修改 `tests/sa-capability.test.ts`、`tests/mis-capability.test.ts`（18.2） |
+
+### 18.2 登錄
+
+- `LESSON_CAPABILITIES` 最後加上 `model-diagram`，`LESSON_ACTIVITIES` 最後加上 `uml-designer`（`CAPABILITY_ACTIVITY['uml-designer'] = 'model-diagram'`）。`process-model` 等 MD2 才登錄。
+- **配對**：`MODEL_COMPANIONS = ['model-diagram', 'case-analysis', 'visualization']`；`CASE_COMPANIONS` 加上 `model-diagram`（「case-analysis is combined with model-diagram and visualization only」）。`program-code stands alone` 不變，所以 program-code ＋ model-diagram 仍被拒絕（§14.1a 第 1 項在 MD3 才做）。
+- **活動**：宣告 `case-analysis` 或 `model-diagram` 的課，活動必須是它宣告的能力的活動之一或 `challenge-stages`；兩個都宣告時，任何一方的活動都可以（SA06 用 `uml-designer`，之後 SA14 可以用 `case-analysis`）。兩個都宣告而活動不對時只報一次（由 case-analysis 的訊息列出兩方的活動）。
+- **雙向綁定**：宣告 `model-diagram` 就要有 `content.models`，有 `content.models` 就要宣告它。範例圖算範例（每張都要在段落中以 `{ type: 'example', id }` 顯示），建構練習算練習。
+- **逐課表格**：`SA_SHAPES.SA06 = { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'CA1'] }`；`saFromBlueprint('SA06')` 現在建得出來。SA07 起仍沒有列（要 MD2–MD6）；任何需要 MD2–MD6 的列都拋出「the model-diagram stage MDn is not built yet」。MIS 與 SA 共用階段家族，MIS 的列都沒有用到 model-diagram。
+- **活動登錄**：`uml-designer` 在沒有完整的課用它之前仍是規劃中（版本 0.1.0、無障礙說明是「必要：…」），SA06 發布後才變成已實作並採用新的 `IMPLEMENTED_TEXT`。
+- **改到的既有測試**（同樣嚴格，KUB-0 的前例）：`tests/sa-capability.test.ts` 原本斷言 `model-diagram` 與 `uml-designer` 沒有登錄、`SA_SHAPES` 只有五列、SA06 沒有列、`CASE_COMPANIONS` 的舊訊息；現在逐項斷言新的狀態（登錄了、六列且 SA06 的列逐欄比對、SA07 與 SA08 沒有列、MD3 與 MD5 拋出、`process-model` 未登錄、`uml-designer` 仍是規劃中）。`tests/mis-capability.test.ts` 原本斷言 `model-diagram` 沒有登錄；現在斷言它已登錄、`MODEL_STAGES_BUILT` 只有 MD1，而且沒有任何 MIS 的列用到 `model-diagram` 或 MD 階段。
+
+### 18.3 資料形狀（實作）
+
+```ts
+// 圖：每個元素的名稱都是練習詞庫裡的詞；`in` 是所在的群組（系統邊界）。關聯不分方向，其他關係有方向。
+interface ModelDiagram { notation: 'use-case'; nodes: ModelNode[]; edges: ModelEdge[]; groups?: ModelGroup[] }
+interface ModelNode { id: string; kind: 'actor' | 'use-case'; name: string; in?: string }
+interface ModelEdge { id: string; kind: 'association' | 'include' | 'extend' | 'generalization'; from: string; to: string; label?: string }  // label：extend 的條件
+interface ModelGroup { id: string; kind: 'boundary'; name: string }
+
+models: {
+  diagrams: [{ id, title, description, diagram: ModelDiagram,
+    at?: Record<元素 id, [欄, 列]>,      // 邊界內的元素 [欄, 列]；邊界外的參與者 [邊（0 左、1 右）, 列]
+    shows?: string[] }],                  // 刻意示範的規則：恰好是這些規則不成立
+  exercises: [{ id, title, statement, hints, explanation, kind: 'build',
+    terms: { name: string; kinds: string[] }[],   // 詞庫：每個詞可以畫成哪些種類（含 'boundary'）；要有干擾詞
+    labels?: string[],                            // extend 條件的選項
+    starter: ModelDiagram, solution: ModelDiagram, alternatives?: ModelDiagram[],
+    rules?: string[],                             // 開啟的選用規則
+    fromReference?: boolean,                      // 也檢查參考圖的每個元素與關係、每種關係的數量
+    checks: ModelAssertion[],                     // 需求，以需求的話寫標籤
+    mistakes: { diagram: ModelDiagram; rule: string; why: string }[] }],  // rule：規則 id 或檢查 id
+}
+
+type ModelAssertion = { id: string; label: string; hint?: string } & (
+  | { check: 'node'; name: string; kind?: string; in?: string }      // in：群組的名稱
+  | { check: 'no-node'; name: string; kind?: string }
+  | { check: 'edge'; kind: string; from: string; to: string; edgeLabel?: string }
+  | { check: 'no-edge'; kind?: string; from: string; to: string }     // 不寫 kind：兩者之間不能有任何關係
+  | { check: 'count'; of: 'node' | 'edge' | 'group'; kind?: string; min?: number; max?: number }
+  | { check: 'rule'; rule: string });                                // 只能是選用規則
+```
+
+最小的練習（取自 `tests/support/model-fixture.ts`，縮短）：
+
+```ts
+const SYSTEM = '圖書借閱系統';
+{ id: 'x-library', kind: 'build', title: '自助借書的使用案例圖', statement: '依需求畫出…', hints: ['…'], explanation: '…',
+  terms: [{ name: SYSTEM, kinds: ['boundary'] }, { name: '讀者', kinds: ['actor', 'use-case'] }, { name: '借書', kinds: ['actor', 'use-case'] },
+    { name: '驗證身分', kinds: ['actor', 'use-case'] }, { name: '借閱紀錄', kinds: ['actor', 'use-case'] }],      // 借閱紀錄是干擾詞
+  starter: { notation: 'use-case', groups: [{ id: 'g1', kind: 'boundary', name: SYSTEM }],
+    nodes: [{ id: 'n1', kind: 'actor', name: '讀者' }], edges: [] },
+  solution: { notation: 'use-case', groups: [{ id: 'g1', kind: 'boundary', name: SYSTEM }],
+    nodes: [{ id: 'n1', kind: 'actor', name: '讀者' }, { id: 'n2', kind: 'use-case', name: '借書', in: 'g1' }, { id: 'n3', kind: 'use-case', name: '驗證身分', in: 'g1' }],
+    edges: [{ id: 'e1', kind: 'association', from: 'n1', to: 'n2' }, { id: 'e2', kind: 'include', from: 'n2', to: 'n3' }] },
+  fromReference: true,
+  checks: [{ id: 'R1', label: '需求 R1：每次借書都要先驗證身分', check: 'edge', kind: 'include', from: '借書', to: '驗證身分' }],
+  mistakes: [{ diagram: /* include 畫反：驗證身分 → 借書 */, rule: 'R1', why: 'include 的方向反了。' }] }
+```
+
+學習者畫的圖的 id 由編輯器產生（`n1…`、`e1…`、`g1…`），所以斷言一律以名稱寫；同一張圖裡同名的元素只能畫一次（`model.duplicate`）。
+
+### 18.4 使用案例子集與規則
+
+子集：參與者（人形）、使用案例（橢圓）、**一個**系統邊界（方框）；關聯（實線、不分方向、只連參與者與使用案例）、include 與 extend（虛線箭頭，只連兩個使用案例；extend 可以寫條件）、一般化（空心三角形，兩個參與者或兩個使用案例之間）。不含：多個系統、關聯的多重性與導覽方向、參與者之間的關聯、註解、extension point。
+
+| 規則 | 一律／選用 | 範圍 | 條件 | 訊息例 |
+|---|---|---|---|---|
+| `model.ends` | 一律 | **標準**（UML 的規定） | 關係連接的元素種類合乎記法；兩端存在而且是兩個不同的元素 | 「include 只能連接兩個使用案例：「館員」是參與者、「借書」是使用案例。」 |
+| `model.duplicate` | 一律 | **標準** | 同名（正規化後）的元素或群組只畫一次 | 「「借書」畫了 2 次：同一張圖裡同名的元素就是同一個元素，只畫一次。」 |
+| `model.duplicate-edge` | 一律 | **本課的規則** | 同一種關係在兩個元素之間只畫一次（關聯不分方向） | 「「讀者」與「借書」之間畫了 2 條關聯（本課的規則：同一種關係在兩個元素之間只畫一次）。」 |
+| `uc.actor-outside` | 一律 | **標準** | 參與者畫在系統邊界外 | 「參與者「館員」畫在系統邊界「圖書借閱系統」裡面：參與者代表系統外部的人或其他系統，要畫在邊界外。」 |
+| `uc.boundary` | 一律 | **本課的規則** | 有使用案例時畫出系統邊界，每個使用案例都在邊界內 | 「使用案例「繳交罰款」畫在系統邊界外（本課的規則：每個使用案例都畫在系統邊界內）。」 |
+| `uc.include-cycle` | 一律 | **標準** | include 不形成循環（自己連自己由 `model.ends` 回報） | 「include 形成循環：「驗證身分」 → 「續借」 → 「驗證身分」。一個使用案例不能直接或間接 include 自己。」 |
+| `uc.generalization-cycle` | 一律 | **標準** | 一般化不形成循環 | 「一般化形成循環：「使用者」 → 「學生」 → 「使用者」。…」 |
+| `uc.orphan` | 一律 | **本課的規則** | 每個使用案例都能從某個參與者，經由關聯、include（基礎 → 被包含）、extend（基礎 → 擴充）或一般化（兩個方向）到達 | 「沒有任何參與者能觸發使用案例「管理館藏」（本課的規則：…）。」 |
+| `uc.idle-actor` | 一律 | **本課的規則** | 每個參與者至少關聯一個使用案例（或經由一般化與父、子參與者共用） | 「參與者「訪客」沒有使用任何使用案例（本課的規則：每個參與者至少關聯一個使用案例）。」 |
+| `uc.extend-condition` | 選用 | **本課的規則** | 每個 extend 都寫出條件 | 「「繳交罰款」 extend 「還書」 沒有寫出條件（本課的規則：…）。」 |
+| `uc.include-shared` | 選用 | **本課的規則** | 被 include 的使用案例至少由兩個使用案例共用 | 「「驗證身分」只被 「借書」 include（本課的規則：…）。」 |
+
+依 §14.1a 第 3 項的條件：本課的規則的標籤一律以「本課的規則：」開頭、每則訊息都寫「本課的規則」，`note` 說明記法本身允許什麼（例如「UML 允許使用案例圖不畫系統邊界，也允許使用案例畫在邊界外；本課的使用案例圖都只描述一個系統，所以…」），編輯器在「檢查的項目」與未通過的結果下顯示它，並說明「標明『本課的規則』的，是本站為了教學與自動檢查而加上的限制，比 UML 本身的規定嚴格，不是所有場合都必須遵守」；標準的規則以「UML 的規定：」開頭、訊息不寫「本課的規則」。測試逐條斷言這兩件事（`tests/model-diagram.test.ts` 的「standard and lesson rules」）。
+
+### 18.5 斷言、fromReference 與干擾詞
+
+- **斷言**以名稱比對（`normName`）。`node` 可指定種類與所在群組的名稱，失敗時說「還沒有畫進圖裡」「畫成了參與者，種類不對」「不在「…」裡」；`no-node` 說「不需要畫進這張圖」或「不應該畫成…」。`edge`：include、extend、一般化看方向，關聯不看；失敗時依序說「要先畫出…」「方向相反」「關係種類不對（你畫的是 include）」「少了一條關係」或條件不對、沒寫條件；`no-edge` 不寫種類時禁止兩者之間任何關係。`count` 說「include 有 2 條，要求至多 1 條」。`rule` 只能指選用規則，訊息就是那條規則自己的訊息（所以會寫「本課的規則」）。斷言的 `hint` 接在訊息後面（「提示：…」）。
+- **`fromReference: true`**：由參考圖產生每個群組與元素的 `node`（種類、所在的邊界）、每條關係的 `edge`（種類、方向、條件），以及**每一種**關係的數量恰好等於參考圖（所以多畫一條也不通過）。產生的 id：`ref:node:<名稱>`、`ref:edge:<種類>:<從>><到>`（關聯的兩個名稱依字碼排序）、`ref:count:<種類>`。
+- **干擾詞**：詞庫中參考答案與所有 `alternatives` 都沒有用到的詞，一律產生 `no-node`（`distractor:<名稱>`），不論有沒有 `fromReference`；驗證器要求至少一個干擾詞。
+- **檢查前列出的項目**：一律與開啟的選用規則（範圍在前）、每個需求的標籤，以及兩行摘要「與參考模型一致…」「詞庫中不需要的詞沒有畫進圖裡」；產生的檢查不逐條列出，所以清單不會洩漏參考答案（測試確認清單裡沒有參考答案的元素名稱與干擾詞）。檢查後兩行摘要下列出各自未通過的訊息。
+
+### 18.6 編輯器、繪製、排版與載入
+
+- **編輯器**（`model-editor.tsx`）：「新增元素」是種類選單＋詞庫選單＋按鈕（已畫過的詞不再出現；系統邊界最多一個，畫了之後該選項停用並寫「已畫出」）；使用案例預設放進邊界、參與者在外，每列的「位置」選單可以改。「新增關係」是種類選單（「關聯（參與者與使用案例）」等，寫出可以連接什麼）＋兩端的選單（**只列出這種關係合法的兩端**，不列出自己）＋ extend 的條件選單＋按鈕。每個元素與關係一個 `fieldset`（`legend` 是種類與名稱），有具名的按鈕（「刪除元素：借書」「刪除關係：「讀者」 — 「借書」」「反轉方向：「借書」 → 「驗證身分」」）與條件選單。新增後焦點移到新的一列，刪除後移到下一列（沒有就到上一列，都沒有就回到「新增元素」或「新增關係」的種類選單），反轉後留在同一個按鈕；每次修改以 `aria-live="polite"` 說出（「已新增使用案例「還書」（在「圖書借閱系統」內）。」）。「復原上一步」一層（復原後焦點到「檢查」），「重設」回到起始圖（可以再復原）。「檢查」執行與驗證器相同的 `checkModel`：摘要在 `role="status"`（「還有 3 項不符合，第一項是「UML 的規定：參與者畫在系統邊界外」。」），下方逐項列出通過／未通過、名稱與訊息，未通過的元素在列上與文字版標出「（違反：…）」。控制項至少 44 px 高、選單字級 16 px，元素與關係的列在窄螢幕排成一欄。
+- **排版**（`layout.ts`）：邊界外的參與者分在左右兩欄（依模型順序，前一半（無條件進位）在左），每個群組裡的元素在最多兩欄的格子裡依模型順序排列，群組外的使用案例排在群組下方的同一種格子；範例可以用 `at` 指定格子（重疊由驗證器拒絕）。線從形狀的邊緣出發：使用案例是橢圓（射線與橢圓的交點），參與者是它的方框；同一對元素之間的多條線以固定的一側錯開（每條 12 px，最多讓起點留在橢圓裡），自己連自己畫成右側的迴圈。純函式、沒有亂數，同一個輸入兩次輸出逐字相同。
+- **繪製**（`model-diagram.tsx`）：人形、橢圓、方框；關聯是實線，include／extend 是虛線加開放箭頭與「«include»」「«extend»」（extend 的條件寫在下一行「條件：…」），一般化是空心三角形；意義不只靠顏色。違規的元素加紅色虛線外框，並在文字版寫「（違反：…）」。SVG 是 `role="img"`、名稱「<標題>（使用案例圖，文字版在圖下方）」，放在可用鍵盤聚焦的捲動框（`role="region"`「（可左右捲動）」），圖太寬時只在框裡捲動。文字版是 `figcaption` 的清單，與 SVG 由同一個模型產生。
+- **CSS**：伺服器畫的圖沿用 ER 圖的 class（`db-activities.module.css`，本來就在每一堂課的頁面上）並以 inline style 畫新的形狀，所以沒有模型的課不多載入任何 CSS；編輯器自己的 CSS（`model-editor.module.css`，1,321／545 位元組）跟著編輯器延後載入。
+- **載入**：`schema.ts` 只匯入 `modelContentProblems`（純函式、模組頂層沒有任何函式呼叫，與 SA-0a 的 `ZERO` 同一個教訓）；範例是伺服器元件；編輯器經由 `model-lazy.tsx` 的 `next/dynamic` 只在畫出練習的頁面、水合之後才下載（18.9 的量測）。
+
+### 18.7 給 SA06 作者的已知限制
+
+- 只有使用案例記法（`notation: 'use-case'`）、一個系統邊界、四種關係；extend 的條件只能從 `labels` 選。名稱最多 24 字，一張圖最多 30 個元素、50 條關係；詞庫最多 40 個詞、條件最多 20 個、需求最多 40 個、常見錯誤最多 12 個、`alternatives` 最多 4 個。
+- 詞庫的每個詞都要寫 `kinds`；人或動作的詞給 `['actor', 'use-case']` 讓學習者自己判斷種類。至少要有一個干擾詞。起始圖必須不通過，參考答案與每個 `alternatives` 必須通過全部規則與需求。
+- `fromReference: true` 時，正確的畫法只能在不檢查的地方不同（元素與關係的順序、id、關聯畫的方向、條件的全形半形與大小寫）；需求真的容許多種設計時，關掉 `fromReference`，改寫需要的 `node`／`edge`／`count`，並把其他正確畫法放進 `alternatives`。
+- 常見錯誤的 `rule` 必須是這個練習會檢查的：一律或開啟的規則 id、需求的 id，或 18.5 的產生 id；驗證器確認它不通過而且失敗在這一條上。編輯器只提供合法的兩端與還沒畫過的詞，所以 `model.ends` 與 `model.duplicate` 的錯誤學習者畫不出來，只能出現在「常見錯誤」的說明裡。
+- 範例圖必須符合一律檢查的規則；刻意示範錯誤時用 `shows` 寫出**恰好**不成立的規則（選用規則寫在 `shows` 裡也會被檢查），頁面列出的違規由引擎算出。
+- 自動排版只求確定、不保證線不交叉或標籤不重疊（例如左側參與者連到右欄的使用案例時線會穿過左欄的橢圓）；文字版是權威，範例可以用 `at` 調整位置。
+- 課文仍要依 §14.1a 第 3 項說明這是本站的教學子集、哪些是本課的規則、UML 本身允許什麼；規則訊息已經這樣寫，課文不能把它們寫成普遍的要求。
+- 使用案例描述（主要、替代、例外流程，前置與後置條件）用 `case-analysis` 的 CA1：`order` 排主要流程、`classify` 把句子歸到前置條件／替代流程／例外流程／後置條件（測試的 SA06 樣本就是這樣）；「替代流程接到主要流程的哪一步」可以用 `classify`，類別是主要流程的步驟。
+- **不支援**：MD2–MD6 的記法（DFD、BPMN、類別、循序、活動、狀態、元件與 C4）、`query` 練習、固定的唯讀圖（§5.4 的「固定的圖」）、`member`／`order`／`run`／`path`／`refines`／`impact` 斷言、關聯的多重性、自由文字評分、拖曳與手動擺放、保存學習者的圖、與 program-code 同課。
+
+### 18.8 與設計不同的地方與理由
+
+- **規則拆開，讓每條規則只有一個範圍**（§14.1a 第 3 項要求每條規則一個 `standard`／`lesson` 旗標）：§5.6.1 的 `uc.boundary`「使用案例在邊界內、參與者在外」拆成 `uc.actor-outside`（標準：參與者在系統外部）與 `uc.boundary`（本課的規則：要畫出邊界、使用案例都在裡面）；`model.duplicate`「沒有重複的元素或關係」拆成 `model.duplicate`（標準：同名元素就是同一個）與 `model.duplicate-edge`（本課的規則）。
+- **多了的規則**：`uc.generalization-cycle`（子集有一般化，循環是 UML 不允許的）；兩條選用規則 `uc.extend-condition`、`uc.include-shared`（設計的使用案例沒有選用規則，但規則框架要有選用規則，而這兩條是課本常見的教學要求，以本課的規則標示）。
+- **`edge` 斷言的標籤欄位叫 `edgeLabel`**：`label` 已經是需求的文字。
+- **`fromReference` 是資料旗標**（`fromReference: true`），不是在課程資料裡呼叫函式；它另外產生每種關係的數量，否則多畫的關係不會被抓到。干擾詞的 `no-node` 一律產生，不需要旗標。
+- **常見錯誤帶 `rule`**（同 SA-0a 的 17.8）：驗證器確認失敗正好包含這一條，頁面的「常見錯誤」顯示「違反：…」。
+- **檢查結果以 `role="status"` 宣告**（§5.4 寫 `aria-live="polite"`；`role="status"` 本身就是 polite 的 live region，與 case-analysis 相同）。增刪的說明另用 `aria-live="polite"`。
+- **排版**：使用案例在邊界內每列最多兩個（§5.5 的 ER 格子是三個），因為兩側還有參與者欄，三欄在手機上太寬；`at` 對參與者是［邊, 列］。線從橢圓的邊緣出發（ER 的方框邊緣函式只適用方框）；平行線以固定的一側錯開（ER 的錯開方向會隨線的方向翻轉，ER 不改）。
+- **沒有做的設計項目**：編輯器的「固定的圖」與跨圖規則、`query` 練習、組合片段（循序圖）、15 則訊息的上限等都屬 MD2–MD6；§9 的 E2E 載入檢查與 §11 的 Chromium 版面測試等到第一堂有模型的課（SA06）發布時再做。
+
+### 18.9 驗證紀錄
+
+（在任務指定的副本上；不是 Git 工作目錄，沒有 Git 操作、沒有新增或升級套件。）
+
+| 檢查 | 結果 |
+|---|---|
+| 新測試 | `tests/model-diagram.test.ts` 37 項（每條使用案例規則的成立與不成立與訊息；每條規則的 `standard`／`lesson` 範圍，本課的規則每則訊息都寫「本課的規則」、標準的都不寫；斷言與方向、名稱正規化；`fromReference` 與干擾詞；`checkModel` 與檢查前的清單不洩漏答案；驗證器對每種錯誤資料都回報，12 個常見錯誤各自失敗在寫的那一條並列出還違反了什麼；文字版；排版確定、形狀不重疊、群組的元素在框內、線從橢圓或方框的邊緣出發、平行線、迴圈、`at`；ER 輸出的摘要值）、`tests/model-capability.test.ts` 8 項（另有共用的終端機課預先驗證 69 項；登錄、雙向綁定、範例與練習計數、配對與活動規則、program-code 仍單獨、SA06 的列、MD2–MD6 拋出、測試課通過驗證器與發布閘門且未登錄、每一堂已發布的課不變）、`tests/model-editor-dom.test.tsx` 10 項（只有具名的原生選單與按鈕、沒有拖曳或畫布、新增後與刪除後的焦點、只列合法的兩端、反轉後焦點留在原按鈕、復原與重設、`role="status"` 的摘要與逐項結果、本課的規則與 UML 的規定的用語、只用控制項建出參考答案後通過、SVG 的名稱、可聚焦的捲動框、文字版與模型一致、刻意示範錯誤的範例）；測試課 `tests/support/model-fixture.ts`（SA06 的形狀：三張範例圖、一個使用案例練習、兩個使用案例描述的 case-analysis 練習）通過 `validateContent` 與發布閘門，沒有登錄進課綱 |
+| ER 輸出逐位元組不變 | 抽出幾何前後，以同一個暫時測試（不在變更裡）輸出課綱中每一張 ER 範例圖與每個 ER 練習參考答案的排版數字與伺服器畫出的 HTML（DB08、DB09、DB20 共 15 張圖，排版與 HTML 共 30 筆輸出），前後 `cmp` 相同（SHA-256 `bcc4d312…41d9`）；另以五組固定的 ER 模型（閱讀順序、指定格子、平行線、同一實體的兩個迴圈、寬與空的方框）的排版摘要 `3779bba8…5b64` 寫進 `tests/model-diagram.test.ts`，抽出前後相同。`tests/er.test.ts` 未修改且通過 |
+| 完整 Vitest（JDK 在 PATH） | 183 個檔案：5,680 項通過、9 項跳過（既有）、**1 項失敗**：`tests/mis-capability.test.ts` 的「has MIS01–MIS03 written…」斷言已寫的 MIS 課等於 `MIS_SHAPES` 的列，而 `MIS_SHAPES` 在這個分支已有 MIS04、MIS05 兩列（MIS-2 進行中），課只寫到 MIS03；這兩邊都不是本次改的，所以這項失敗在本次之前就存在（本次只改了同檔另一項 `model-diagram` 登錄的斷言）。第一次完整執行時（同時在跑其他測試）`tests/world-review.test.tsx` 的一項超過每項 5 秒的上限，單獨重跑通過，最後這次完整執行也通過 |
+| `tsc --noEmit` | 通過 |
+| ESLint（整個副本） | 0 個錯誤；12 個警告都在這次沒有改動的檔案（既有，與 SA-0a 記錄的相同），新增與改動的檔案 0 個警告 |
+| `next build` | 通過（修改前後各一次） |
+| `curriculum-queue.ts --check`、`course-progress.ts --check` | 都是最新；只因 `island-capabilities.json` 的 SA 文字改了而重新產生一次（進度檔只有 SA 那兩列的文字不同；用原本的文字時 `--check` 本來就通過，所以 SA06 的列本身不影響佇列） |
+| 375 px 手機寬度（暫時的本機預覽頁，以 3126 埠的開發伺服器顯示測試課，檢查完已刪除並以埠關閉伺服器，不在變更裡） | `scrollWidth` 375、沒有水平捲動，捲動框以外沒有元素超出畫面；編輯器的選單與按鈕都至少 44 px 高、字級 16 px；實際按鍵操作：在「新增元素的種類」按 ↓ 選使用案例、Tab 到詞庫選單按 ↓、Tab 到「新增元素」按 Enter，焦點移到新一列的「位置」選單，`aria-live` 說出「已新增使用案例「還書」（在「圖書借閱系統」內）。」；Tab 到「刪除元素：還書」按 Enter，焦點移到「「借書」的位置」；在「檢查」按 Enter，`role="status"` 說出「還有 5 項不符合，第一項是「需求 R2：每次借書都要先驗證身分」。」 |
+
+**初始 JavaScript**（`next build` 預先產生的 HTML 裡 `<script src>` 的檔案合計；與同一副本在任何修改之前的建置比較，量測程式在副本之外）：
+
+| 頁面 | 修改前（原始／gzip，位元組） | 修改後 | 差異 |
+|---|---|---|---|
+| `/` | 698,638／221,254 | 698,638／221,254 | 0（同一批檔案） |
+| `/curriculum` | 661,848／206,773 | 661,848／206,773 | 0（同一批檔案） |
+| `/world` | 557,283／171,978 | 557,283／171,978 | 0（同一批檔案） |
+| `/islands`、`/learn`、`/regions/cs` | 648,492／201,322；655,888／204,430；655,888／204,430 | 相同 | 0（同一批檔案） |
+| 每一堂課的頁面（F05、DB01、DB08、CN01、LNX01、CICD01、KUB13、LLM01、WEB01、SA01、SA04、SA05、MIS01：同一條路由，載入同樣的 15 個檔案） | 2,751,854／919,941 | 2,752,179／920,049 | ＋325／＋108 |
+
+課程頁多出的 108 位元組（gzip）是 `model-lazy.tsx` 的延後載入樁（`ModelEditorBox` 這個 `next/dynamic` 包裝，在每堂課都會載入的共用檔案裡）與共用檔案裡指向編輯器 chunk 的一筆載入清單；掃描所有頁面的初始檔案，沒有任何規則 id（`uc.*`、`model.duplicate`）、「本課的規則」或 `uml-designer`。CSS 沒有任何差異。編輯器與 model 引擎（36,606／12,380 位元組，加上 1,380／675 位元組的圖示 chunk 與 1,321／545 位元組的 CSS，合計約 13.6 KB gzip，在 §9 的 50 KB 目標內）只在畫出模型練習的頁面、水合之後才下載。
+
+**沒有驗證的**：沒有任何有模型的課（SA06 還沒寫），所以沒有 E2E（§11 的 `e2e/model-diagram.spec.ts` 與 §9 的載入檢查）、沒有 Chromium 的版面測試（文字是否在形狀裡），也沒有真機；這些在 SA06 發布時做。

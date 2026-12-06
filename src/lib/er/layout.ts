@@ -1,14 +1,16 @@
+import { centre, edgePoint, textWidth, unit, type BoxLayout, type Point } from '@/lib/diagram/geometry';
 import type { ErAttribute, ErModel, ErRelationship } from './model';
 
 /*
  * Phase F.1b: where an ER diagram's boxes and lines go (crow's foot / IE notation). Entities sit on a grid, either at
  * the cell a lesson gives them or in reading order (up to three per row); relationships are straight lines between box
  * edges, parallel lines when two entities share several relationships, and a loop for an entity related to itself.
- * Pure geometry: the drawing is src/components/curriculum/er-diagram.tsx.
+ * Pure geometry: the drawing is src/components/curriculum/er-diagram.tsx. MD1: the plane geometry (points, boxes, text
+ * width, where a line leaves a box) moved to src/lib/diagram/geometry.ts, shared with the model diagrams; unchanged.
  */
 
-export interface Point { x: number; y: number }
-export interface BoxLayout { id: string; x: number; y: number; width: number; height: number }
+export type { BoxLayout, Point };
+export { textWidth };
 export interface EdgeLayout {
   relationship: ErRelationship;
   /** Where the line meets A's and B's box, and the unit direction pointing away from each box along the line. */
@@ -20,8 +22,6 @@ export interface DiagramLayout { width: number; height: number; boxes: Map<strin
 
 export const HEADER = 30, LINE = 19, PAD = 10;
 const GAP_X = 150, GAP_Y = 96, MARGIN = 24;
-/** Rough text width at the diagram's 13px font: CJK characters are about square, Latin ones about half. */
-export const textWidth = (text: string) => [...text].reduce((w, c) => w + (c.charCodeAt(0) > 0x2e80 ? 13 : 7.4), 0);
 export const attributeText = (a: ErAttribute) => a.multivalued ? `{${a.name}}` : a.name;
 
 export function layoutDiagram(model: ErModel, at: Readonly<Record<string, readonly [number, number]>> = {}): DiagramLayout {
@@ -59,17 +59,6 @@ export function layoutDiagram(model: ErModel, at: Readonly<Record<string, readon
   const right = Math.max(...[...boxes.values()].map(b => b.x + b.width), 200) + MARGIN + 60;
   const bottom = Math.max(...[...boxes.values()].map(b => b.y + b.height), 80) + MARGIN + 20;
   return { width: Math.ceil(right), height: Math.ceil(bottom), boxes, edges };
-}
-
-const centre = (b: BoxLayout): Point => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
-const unit = (v: Point): Point => { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; };
-
-/** Where a ray from `from` (inside the box) in direction `u` leaves the box. */
-function edgePoint(box: BoxLayout, from: Point, u: Point): Point {
-  const tx = u.x > 0 ? (box.x + box.width - from.x) / u.x : u.x < 0 ? (box.x - from.x) / u.x : Infinity;
-  const ty = u.y > 0 ? (box.y + box.height - from.y) / u.y : u.y < 0 ? (box.y - from.y) / u.y : Infinity;
-  const t = Math.max(0, Math.min(tx, ty));
-  return { x: from.x + u.x * t, y: from.y + u.y * t };
 }
 
 /** A loop off the box's right side: out from the upper part, back into the lower part. */

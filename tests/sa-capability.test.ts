@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
-import { CASE_STAGES_BUILT, cicdFromBlueprint, kubeFromBlueprint, llmFromBlueprint, SA_SHAPES, saFromBlueprint } from '@/content/curriculum/lessons';
-import { CASE_ACTIVITIES, ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonMeta } from '@/content/curriculum/schema';
+import { CASE_STAGES_BUILT, cicdFromBlueprint, kubeFromBlueprint, llmFromBlueprint, MODEL_STAGES_BUILT, SA_SHAPES, saFromBlueprint } from '@/content/curriculum/lessons';
+import { CASE_ACTIVITIES, ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, MODEL_ACTIVITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
 import { getActivity } from '@/content/world/activities';
@@ -17,20 +17,25 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * per-lesson mapping SA_SHAPES (SA01–SA05; SA06–SA20 wait for model-diagram and the product owner's decisions). The
  * engine stages CA1–CA3 are tests/case-analysis.test.ts; the exercise UI is tests/case-board-dom.test.tsx. SA-1 (2026-12-04)
  * moved the island to ISLAND_IDS with SA01–SA05. MIS-1 (2026-12-04) published the information-systems island on the same
- * capability (tests/mis-capability.test.ts), so case-analysis is SA's and MIS's.
+ * capability (tests/mis-capability.test.ts), so case-analysis is SA's and MIS's. MD1 (SA-0b, 2026-12-06) registered
+ * model-diagram with uml-designer and the SA06 row (model-diagram + case-analysis, MD1 + CA1); its own registration and
+ * pairing are tests/model-capability.test.ts, its engine tests/model-diagram.test.ts.
  */
 const meta = caseMeta();
 
 validateTerminalLessonsFirst();
 
 describe('registration: the case-analysis capability and its activities', () => {
-  it('registers case-analysis with case-analysis and requirements-board, and nothing of model-diagram', () => {
+  it('registers case-analysis with case-analysis and requirements-board; model-diagram (MD1) brings uml-designer only', () => {
     expect(LESSON_CAPABILITIES).toContain('case-analysis');
     expect(CASE_ACTIVITIES).toEqual(['case-analysis', 'requirements-board']);
     for (const a of CASE_ACTIVITIES) expect(LESSON_ACTIVITIES).toContain(a);
-    expect(LESSON_CAPABILITIES).not.toContain('model-diagram');
-    // uml-designer and process-model come with model-diagram; decision-simulation and case-study-board stay blueprint names (§4.3).
-    for (const a of ['uml-designer', 'process-model', 'decision-simulation', 'case-study-board']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
+    // MD1: model-diagram is registered with uml-designer; process-model comes with MD2; decision-simulation and
+    // case-study-board stay blueprint names (§4.3).
+    expect(LESSON_CAPABILITIES).toContain('model-diagram');
+    expect(MODEL_ACTIVITIES).toEqual(['uml-designer']);
+    expect(LESSON_ACTIVITIES).toContain('uml-designer');
+    for (const a of ['process-model', 'decision-simulation', 'case-study-board']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
   });
   it('binds capability and content both ways', () => {
     expect(validateContent(meta, caseLesson(), curriculum.visualizations)).toEqual([]);
@@ -46,18 +51,18 @@ describe('registration: the case-analysis capability and its activities', () => 
       contents: { [id]: curriculum.contents[id as LessonMeta['lessonId']] } }).filter(p => p.startsWith(id));
     const problems = (patch: Partial<LessonMeta>) => one('DB01', patch);
     expect(problems({ activity: 'requirements-board' })).toContain('DB01: activity requirements-board needs the case-analysis capability');
-    expect(problems({ capabilities: ['sql', 'case-analysis'] })).toContain('DB01: case-analysis is combined with visualization only');
+    expect(problems({ capabilities: ['sql', 'case-analysis'] })).toContain('DB01: case-analysis is combined with model-diagram and visualization only');
     expect(problems({ capabilities: ['case-analysis'], queryLanguage: undefined, activity: 'sql-playground' }))
       .toEqual(expect.arrayContaining(['DB01: a case-analysis lesson names case-analysis, requirements-board or challenge-stages as its activity']));
     expect(problems({ capabilities: ['case-analysis', 'visualization'], queryLanguage: undefined, activity: 'challenge-stages' }).filter(p => /combined with|as its activity|needs the case-analysis capability/.test(p))).toEqual([]);
     const f01 = one('F01', { capabilities: ['program-code', 'case-analysis'] });
-    expect(f01).toEqual(expect.arrayContaining(['F01: program-code stands alone', 'F01: case-analysis is combined with visualization only']));
+    expect(f01).toEqual(expect.arrayContaining(['F01: program-code stands alone', 'F01: case-analysis is combined with model-diagram and visualization only']));
   });
 });
 
 describe('saFromBlueprint (SA_SHAPES)', () => {
-  it('maps SA01–SA05 only, each matching the blueprint activity', () => {
-    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05']);
+  it('maps SA01–SA06 only (MD1 added SA06), each matching the blueprint activity', () => {
+    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
     for (const [id, s] of Object.entries(SA_SHAPES)) expect(s.blueprint, id).toBe(planning.plannedLessons.find(l => l.lessonId === id)!.activity);
   });
   it('maps every row as planned (asserted one by one)', () => {
@@ -67,29 +72,38 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
     expect(row('SA03')).toEqual(['decision-simulation', 'case-analysis', ['case-analysis'], [], 'none', 'CA1 CA3']);
     expect(row('SA04')).toEqual(['requirements-board', 'requirements-board', ['case-analysis'], [], 'none', 'CA1']);
     expect(row('SA05')).toEqual(['requirements-board', 'requirements-board', ['case-analysis'], [], 'none', 'CA1']);
+    // MD1: the use-case diagram on model-diagram, the use-case description's flows on case-analysis (§3).
+    expect(row('SA06')).toEqual(['uml-designer', 'uml-designer', ['model-diagram', 'case-analysis'], [], 'none', 'MD1 CA1']);
   });
-  it('builds SA01–SA05 from the blueprint: CA1, CA2 and CA3 are built', () => {
+  it('builds SA01–SA06 from the blueprint: CA1, CA2, CA3 and MD1 are built', () => {
     expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3']);
+    expect(MODEL_STAGES_BUILT).toEqual(['MD1']);
     for (const id of Object.keys(SA_SHAPES)) {
       const b = planning.plannedLessons.find(l => l.lessonId === id)!, o = saFromBlueprint(id, 's', 45);
       expect(o, id).toMatchObject({ slug: b.slug, title: b.title, objectives: b.learningObjectives, concepts: b.concepts, prerequisites: b.prerequisites, difficulty: b.difficulty,
-        activity: SA_SHAPES[id].activity, capabilities: ['case-analysis'], visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: id });
+        activity: SA_SHAPES[id].activity, capabilities: id === 'SA06' ? ['model-diagram', 'case-analysis'] : ['case-analysis'], visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: id });
     }
     expect(() => saFromBlueprint('SA01', 's', 45, true)).toThrow('SA01 has no optional capability');
+    // MD1: program-code pairing (†) waits for MD3 (§14.1a, 1), so SA06 has no optional capability either.
+    expect(() => saFromBlueprint('SA06', 's', 45, true)).toThrow('SA06 has no optional capability');
   });
   it('throws for a lesson that is not mapped yet and for a stage that is not built', () => {
-    expect(() => saFromBlueprint('SA06', 's', 45)).toThrow('SA06: no systems-analysis lesson shape for the blueprint activity uml-designer');
-    // A row that needs model-diagram (MD1) or a later case stage (CA4) cannot be built: added for this test only.
+    // MD1: SA07 on stay without rows (they need MD2–MD6).
+    expect(() => saFromBlueprint('SA07', 's', 45)).toThrow('SA07: no systems-analysis lesson shape for the blueprint activity process-model');
+    expect(() => saFromBlueprint('SA08', 's', 45)).toThrow('SA08: no systems-analysis lesson shape for the blueprint activity uml-designer');
+    // A row that needs a model-diagram stage after MD1, or a later case stage (CA4), cannot be built: added for this test only.
     const rows = SA_SHAPES as Record<string, (typeof SA_SHAPES)[string]>;
     try {
       rows.SA14 = { blueprint: 'case-study-board', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA4'] };
       expect(() => saFromBlueprint('SA14', 's', 45)).toThrow('SA14: the case-analysis stage CA4 is not built yet (the lesson needs CA1, CA4)');
       rows.SA14 = { ...rows.SA14, stages: ['CA1', 'MD5'] };
       expect(() => saFromBlueprint('SA14', 's', 45)).toThrow('SA14: the model-diagram stage MD5 is not built yet (the lesson needs CA1, MD5)');
-      rows.SA06 = { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['case-analysis'], visualization: 'none', stages: ['MD1'] };
-      expect(() => saFromBlueprint('SA06', 's', 45)).toThrow('SA06: the uml-designer activity is not registered yet');
-    } finally { delete rows.SA14; delete rows.SA06; }
-    expect(Object.keys(SA_SHAPES)).toHaveLength(5);
+      rows.SA08 = { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD3'] };
+      expect(() => saFromBlueprint('SA08', 's', 45)).toThrow('SA08: the model-diagram stage MD3 is not built yet (the lesson needs MD1, MD3)');
+      rows.SA07 = { blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1'] };
+      expect(() => saFromBlueprint('SA07', 's', 45)).toThrow('SA07: the process-model activity is not registered yet');
+    } finally { delete rows.SA14; delete rows.SA08; delete rows.SA07; }
+    expect(Object.keys(SA_SHAPES)).toHaveLength(6);
   });
   it('refuses lessons of other islands; other builders refuse SA lessons', () => {
     expect(() => saFromBlueprint('MIS01', 's', 45)).toThrow('MIS01 is not a systems analysis and design lesson of the blueprint');
@@ -111,9 +125,9 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     expect(ISLAND_PREFIX['systems-analysis']).toBe('SA');
     expect(curriculum.islands.map(i => i.id)).toContain('systems-analysis');
     const written = lessons.filter(l => l.islandId === 'systems-analysis');
-    // SA-1: SA01–SA05, every SA_SHAPES row.
+    // SA-1: SA01–SA05, every SA_SHAPES row but SA06 (MD1 made it writable; it is not written yet).
     expect(written.map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05']);
-    expect(written.map(l => l.lessonId)).toEqual(Object.keys(SA_SHAPES));
+    expect(written.map(l => l.lessonId)).toEqual(Object.keys(SA_SHAPES).filter(id => id !== 'SA06'));
     // SA-1: three units, SA01–SA02, SA03 and SA04–SA05.
     expect(UNITS['systems-analysis']).toMatchObject([{ title: '開發生命週期與方法', lessonIds: ['SA01', 'SA02'] }, { title: '可行性與提案', lessonIds: ['SA03'] },
       { title: '需求', lessonIds: ['SA04', 'SA05'] }]);
@@ -142,6 +156,8 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems'] });
     expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented' });
     expect(getActivity('requirements-board')!.subjects).toContain('systems-analysis');
+    // MD1: uml-designer stays planned (with the planned requirement) until SA06 is written.
+    expect(getActivity('uml-designer')).toMatchObject({ availability: 'planned', version: '0.1.0', accessibility: { keyboard: true, textAlternative: '必要：實作時提供與畫面等效的文字說明' } });
   });
   it('accepts written SA lessons now, and still rejects a lesson of an island that is not a curriculum island', () => {
     const prepared = 'is prepared for authoring, not a curriculum island yet';
