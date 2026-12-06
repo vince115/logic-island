@@ -175,9 +175,11 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   ],
   // MIS-0 (2026-12-04): the information-systems island is prepared for authoring; its units come with its first lessons (MIS-1).
   // MIS-1 (2026-12-04): the island's first units, MIS01–MIS03 on case-analysis; MIS04 on wait for the owner decision and CA7–CA11.
+  // MIS-2 (2026-12-06): + 流程與 IT 基礎建設 (MIS04–MIS05; MIS04's processes are step tables, the owner's decision); MIS06 on waits for CA7–CA11.
   'information-systems': [
     { title: '資訊系統與組織', summary: '資料、資訊與知識，資訊系統的五個組成，作業、管理與策略三個組織層級，社會技術觀點下組織結構與文化對導入的影響，以示意數字描述資訊系統的價值；交易處理、管理報告、決策支援與高階主管資訊系統，協作與知識管理系統，功能別系統與 ERP、CRM、SCM 等企業系統', lessonIds: range('MIS', 1, 2) },
     { title: '策略與競爭優勢', summary: '五力模型與產業的壓力，價值鏈的主要與支援活動，成本領導、差異化與聚焦的一般性競爭策略，以決策表把資訊系統方案歸到策略，優勢的持續性與網路效應的限度，策略對齊', lessonIds: range('MIS', 3, 3) },
+    { title: '流程與 IT 基礎建設', summary: '核心與支援流程的輸入、輸出與負責人，有泳道欄的現況與改善後步驟表，以週期時間、每件成本與錯誤率找出瓶頸，持續改善、精實與流程再造（BPR），以決策表判斷 RPA 或工作流程系統；IT 基礎建設的五個組成，地端、IaaS、PaaS 與 SaaS 的共同責任分工，三年總擁有成本（TCO），把 SLA 的可用率換成可停機的時間，委外與供應商鎖定的風險，地端或雲端的建議', lessonIds: range('MIS', 4, 5) },
   ],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },
