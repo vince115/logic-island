@@ -141,6 +141,89 @@ export const challengeExercise = (): WebExercise => ({
   design: { mode: 'challenge' },
 });
 
+/*
+ * W18b: keyword controls (for UI07): a font stack and how text breaks into lines. The page's boxes fail and pass by
+ * construction, whatever the font: the price box is 3em wide and its text (NT$ 12,800, 10 characters, one space) cannot
+ * fit in it, so it wraps into two 20px lines unless white-space keeps it on one; the URL's last part (?ref= and 48
+ * letters and digits) has no break opportunity and is far wider than its 200px column unless overflow-wrap may break
+ * it anywhere. The font stack is checked on its computed value (style, includes), not on what a font looks like.
+ */
+const TOKEN = 'k7Q2mX9pL4vR8tB3nC6wZ1yH5gF0dS2aE7uJ4iO9qW3xV8bN';
+export const keywordPage = `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <title>島嶼帆布袋</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; color: #1d2b42; }
+    .card { width: 320px; margin: 16px; padding: 16px; background: #ffffff; }
+    .desc { margin: 0 0 8px; font-size: 16px; line-height: 24px; }
+    .price { width: 3em; margin: 0 0 8px; font-size: 16px; line-height: 20px; }
+    .col { width: 200px; }
+    .url { margin: 0; font-size: 16px; line-height: 24px; }
+  </style>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <article class="card">
+    <p class="desc">厚帆布，可以裝下一台筆電。</p>
+    <p class="price">NT$ 12,800</p>
+    <div class="col"><p class="url">商品頁：<a href="#">https://example.com/?ref=${TOKEN}</a></p></div>
+  </article>
+</body>
+</html>`;
+const CJK_STACK = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei"';
+export const fontControl: WebControl = { id: 'desc-font', label: '說明文字的字體', target: { selector: '.desc', property: 'font-family' }, input: 'keyword',
+  values: [CJK_STACK, `${CJK_STACK}, sans-serif`, `${CJK_STACK}, serif`, 'sans-serif'],
+  names: ['只有中文字體，沒有通用字族', '中文黑體，最後是無襯線字族', '中文黑體，最後是襯線字族', '只有通用字族'] };
+export const priceSpace: WebControl = { id: 'price-space', label: '價格的換行', target: { selector: '.price', property: 'white-space' }, input: 'keyword',
+  values: ['normal', 'nowrap'], names: ['在空白處換行', '不換行'] };
+export const urlWrap: WebControl = { id: 'url-wrap', label: '長網址的斷行', target: { selector: '.url', property: 'overflow-wrap' }, input: 'keyword',
+  values: ['normal', 'break-word', 'anywhere'], names: ['只在允許斷行的地方', '放不下時才在任何位置', '任何位置都可以斷行'] };
+
+/** Beginner: a font stack that names the Chinese fonts first and ends in the generic family. */
+export const fontExercise = (): WebExercise => designExercise({
+  id: 'desc-font-stack', title: '說明文字的字體堆疊', statement: '選一個字體堆疊：先列出中文字體，最後以通用字族 sans-serif 收尾。',
+  hints: ['裝置上可能一個指定的中文字體都沒有：堆疊最後要有通用字族。', '黑體配無襯線（sans-serif）。'],
+  explanation: '先列出常見的中文黑體，最後的 sans-serif 讓瀏覽器在都沒有時仍選一個無襯線字體。',
+  fixed: { html: keywordPage },
+  design: { mode: 'beginner', controls: [fontControl], initial: { 'desc-font': CJK_STACK } },
+  solution: { 'desc-font': `${CJK_STACK}, sans-serif` },
+  steps: [
+    { check: 'style', selector: '.desc', property: 'font-family', value: 'sans-serif', match: 'includes', label: '字體堆疊最後有通用字族 sans-serif' },
+    { check: 'style', selector: '.desc', property: 'font-family', value: 'Noto Sans TC', match: 'includes', label: '字體堆疊先列出中文字體' },
+  ],
+  mistakes: [
+    { state: { 'desc-font': `${CJK_STACK}, serif` }, why: '黑體的後備是襯線字族，字形風格不一致。', fails: '字體堆疊最後有通用字族 sans-serif' },
+    { state: { 'desc-font': 'sans-serif' }, why: '只有通用字族：瀏覽器自己挑字體，沒有優先使用指定的中文字體。', fails: '字體堆疊先列出中文字體' },
+  ],
+});
+/** Intermediate: a price kept on one line, and a long URL kept inside its column; the CSS names each control. */
+export const breakExercise = (): WebExercise => designExercise({
+  id: 'price-and-url', title: '價格與長網址的斷行', statement: '讓價格不要斷成兩行，長網址不要超出欄寬。',
+  hints: ['white-space: nowrap 讓一段文字不換行。', '網址沒有空白可以斷行：overflow-wrap 可以讓它在任何位置斷開。'],
+  explanation: '價格用 nowrap 保持在一行；網址用 overflow-wrap: anywhere 在欄寬內斷行。',
+  fixed: { html: keywordPage },
+  design: { mode: 'intermediate', controls: [priceSpace, urlWrap], initial: { 'price-space': 'normal', 'url-wrap': 'normal' } },
+  solution: { 'price-space': 'nowrap', 'url-wrap': 'anywhere' },
+  steps: [
+    { check: 'box', selector: '.price', measure: 'height', value: 30, op: 'max', label: '價格保持在一行' },
+    { check: 'box', selector: '.url a', measure: 'right', from: '.col', value: 200, op: 'max', label: '網址不超出欄寬' },
+  ],
+  mistakes: [
+    { state: { 'price-space': 'nowrap' }, why: '網址沒有可以斷行的地方，整段超出欄寬。', fails: '網址不超出欄寬' },
+    { state: { 'url-wrap': 'anywhere' }, why: '價格在空白處斷成兩行，NT$ 和金額分開了。', fails: '價格保持在一行' },
+  ],
+});
+/** A panel example with a keyword control: its claim holds for the initial stack. */
+export const fontExample = (): WebExample => designExample({
+  id: 'desc-fonts', title: '字體堆疊的控制項', description: '換一個字體堆疊，看說明文字的字體怎麼改變。',
+  files: { html: keywordPage },
+  design: { mode: 'beginner', controls: [fontControl], initial: { 'desc-font': `${CJK_STACK}, sans-serif` } },
+  observe: [{ check: 'style', selector: '.desc', property: 'font-family', value: 'sans-serif', match: 'includes', label: '一開始的堆疊以 sans-serif 收尾' }],
+});
+/** W18b's fixture lesson: a beginner font stack and an intermediate line-breaking exercise. */
+export const keywordLesson = (): WebLessonContent => ({ modes: ['beginner', 'intermediate'], examples: [fontExample()], exercises: [fontExercise(), breakExercise()] });
+
 /** The four fixture lessons' web-code content, by mode. */
 export const designLessons = (): Record<WebDesignMode, WebLessonContent> => ({
   beginner: { modes: ['beginner'], examples: [hierarchyExample()], exercises: [hierarchyExercise()] },
