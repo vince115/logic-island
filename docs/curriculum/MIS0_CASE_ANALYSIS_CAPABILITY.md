@@ -601,3 +601,11 @@ type CaseExercise = /* … */ | {
 - `island-capabilities.json` 依 §4.4 改回 `missing`（MIS04 起沒有 `MIS_SHAPES` 的列），重新產生的佇列不會把 MIS04 列為可撰寫。
 - 以 `information-systems` 當「規劃中島嶼」範例的測試改用其他規劃中的島（`ui-design`、`cloud-infrastructure`）；程式與資訊群島已沒有規劃中的島，按區域檢查的測試改為斷言這件事（同 FE-5 之後的網頁區）。`e2e/case-analysis.spec.ts` 依資料涵蓋所有已發布的 case-analysis 課（SA 與 MIS）。
 - `mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。
+
+### 13.7 MIS-2（2026-12-06，批次 65）
+
+- 依 §9.1a 第 1 項（產品負責人同意 MIS04、MIS08 先以步驟表發布）：`MIS_SHAPES` 加上 MIS04（`process-model`，CA1、CA2）與 MIS05（`cost-calculator`，CA1、CA2）兩列；`lessons.ts` 的 `informationSystems` 以 `misFromBlueprint` 寫入 MIS04、MIS05（55、60 分），`units.ts` 新增單元「流程與 IT 基礎建設」（MIS04–MIS05）。
+- **MIS04 以有泳道欄的步驟表、排序與決策表發布，沒有 BPMN 圖**；課文說明 BPMN 是業界常用的畫法、之後的版本會加上。MD2 建好後替 MIS04（與 MIS08）補上 BPMN 範例與建圖練習，是追蹤中的後續工作（`docs/handoff/KNOWN_ISSUES.md`）。
+- 引擎、練習與活動都沒有修改：`CASE_STAGES_BUILT` 仍是 CA1–CA3，`case-analysis` 活動的課程是 SA01–SA05 與 MIS01–MIS05；`e2e/case-analysis.spec.ts` 依資料涵蓋 MIS04、MIS05 的每個練習。
+- `island-capabilities.json` 維持 `missing`：MIS06 起等 CA7–CA11，還沒有 `MIS_SHAPES` 的列。
+- `mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。

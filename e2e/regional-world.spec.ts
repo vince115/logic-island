@@ -64,9 +64,10 @@ test.describe('regional world: flag on', () => {
     await expect(list.getByRole('button').nth(3)).toContainText('程式語言島20 堂課 · 6 個科目');
     // CN-1 to CN-5: 計算機網路島 is written to the end (20 lessons, nine units); SA-1: 系統分析與設計島 has SA01–SA05 in
     // three units; MIS-1: 管理資訊系統島 has MIS01–MIS03 in two units (it was an outline, 規劃中 預計 20 堂).
+    // MIS-2: + MIS04–MIS05 in a third unit (流程與 IT 基礎建設).
     await expect(list.getByRole('button').nth(5)).toContainText('計算機網路島20 堂課 · 9 個科目');
     await expect(list.getByRole('button').nth(6)).toContainText('系統分析與設計島5 堂課 · 3 個科目');
-    await expect(list.getByRole('button').nth(7)).toContainText('管理資訊系統島3 堂課 · 2 個科目');
+    await expect(list.getByRole('button').nth(7)).toContainText('管理資訊系統島5 堂課 · 3 個科目');
     await expect(list.getByRole('button').nth(7)).not.toContainText('規劃中');
     await expect(list.getByRole('button').nth(4)).toContainText('資料庫應用島20 堂課 · 6 個科目');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -124,14 +125,15 @@ test.describe('regional world: flag on', () => {
     await expect(subjects.locator('a[href^="/curriculum/"]')).toHaveCount(15);
   });
 
-  test('MIS-1: 管理資訊系統島 is open (MIS01–MIS03): its subjects panel lists its written lessons, no planned outline link', async ({ page }) => {
+  test('MIS-1: 管理資訊系統島 is open (MIS01–MIS03; MIS-2: MIS01–MIS05): its subjects panel lists its written lessons, no planned outline link', async ({ page }) => {
     await openRegion(page, '/world/cs?island=information-systems');
     await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).toBeAttached();
     await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' }).getByRole('link', { name: '查看課程大綱' })).toHaveCount(0);
     await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).not.toContainText('規劃中');
     const subjects = page.getByRole('complementary', { name: '管理資訊系統島科目清單' });
-    await expect(subjects.getByText('管理資訊系統島：已完成 0／3 堂')).toBeVisible();
-    await expect(subjects.locator('a[href^="/curriculum/"]')).toHaveCount(3);
+    // MIS-2: + MIS04–MIS05.
+    await expect(subjects.getByText('管理資訊系統島：已完成 0／5 堂')).toBeVisible();
+    await expect(subjects.locator('a[href^="/curriculum/"]')).toHaveCount(5);
   });
 
   test('KUB-1: Kubernetes 與可靠性工程島 is open (KUB-2: KUB01–KUB07; KUB-3: KUB01–KUB10; KUB-4: KUB01–KUB14); KUB-5: complete (KUB01–KUB15): its subjects panel lists its written lessons, no planned outline link', async ({ page }) => {

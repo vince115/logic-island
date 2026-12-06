@@ -17,7 +17,8 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * and the per-lesson mapping MIS_SHAPES (MIS01–MIS03: built stages only, no product owner's decision). MIS04 and MIS05
  * wait for the decision on teaching MIS04's process models without drawings (§9.1, item 1), MIS06 on for CA7–CA11 too.
  * The case-analysis engine is tests/case-analysis.test.ts; SA's use of it is tests/sa-capability.test.ts. MIS-1
- * (2026-12-04) moved the island to ISLAND_IDS (after systems-analysis) with MIS01–MIS03, every MIS_SHAPES row.
+ * (2026-12-04) moved the island to ISLAND_IDS (after systems-analysis) with MIS01–MIS03, every MIS_SHAPES row. MIS-2
+ * (2026-12-06) mapped and published MIS04 (step tables, the product owner's decision, §9.1a) and MIS05.
  */
 const blueprint = (id: string) => planning.plannedLessons.find(l => l.lessonId === id)!;
 /** An MIS lesson as a writer would declare it, from misFromBlueprint. */
@@ -122,22 +123,25 @@ describe('misFromBlueprint (MIS_SHAPES)', () => {
 });
 
 describe('the information-systems island: prepared in MIS-0, published from MIS-1', () => {
-  it('has MIS01–MIS03 written in id order and in its units, each with its page; the other 17 stay planned outlines and the island is open in the world', () => {
+  it('has MIS01–MIS05 written in id order and in its units, each with its page; the other 15 stay planned outlines and the island is open in the world', () => {
     const written = lessons.filter(l => l.islandId === 'information-systems');
-    // MIS-1: MIS01–MIS03, every MIS_SHAPES row.
-    expect(written.map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03']);
+    // MIS-1: MIS01–MIS03, every MIS_SHAPES row. MIS-2: + MIS04–MIS05, every MIS_SHAPES row still.
+    expect(written.map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
     expect(written.map(l => l.lessonId)).toEqual(Object.keys(MIS_SHAPES));
-    // MIS-1: two units, MIS01–MIS02 and MIS03.
-    expect(UNITS['information-systems']).toMatchObject([{ title: '資訊系統與組織', lessonIds: ['MIS01', 'MIS02'] }, { title: '策略與競爭優勢', lessonIds: ['MIS03'] }]);
-    expect(UNITS['information-systems']).toHaveLength(2);
+    // MIS-1: two units, MIS01–MIS02 and MIS03. MIS-2: + 流程與 IT 基礎建設 (MIS04–MIS05).
+    expect(UNITS['information-systems']).toMatchObject([{ title: '資訊系統與組織', lessonIds: ['MIS01', 'MIS02'] }, { title: '策略與競爭優勢', lessonIds: ['MIS03'] },
+      { title: '流程與 IT 基礎建設', lessonIds: ['MIS04', 'MIS05'] }]);
+    expect(UNITS['information-systems']).toHaveLength(3);
     expect(UNITS['information-systems'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its page, follows its MIS_SHAPES row and the blueprint, and is complete: case-analysis
-    // scenarios and exercises, no program tabs; the minutes are MIS-1's.
+    // scenarios and exercises, no program tabs; the minutes are MIS-1's and MIS-2's.
     for (const l of written) expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     expect(written.map(l => [l.lessonId, l.slug, l.title, l.capabilities, l.activity, l.visualizationType, l.supportedLanguages, l.lessonStatus, l.version, l.estimatedMinutes, l.prerequisites, !!curriculum.contents[l.lessonId]?.cases])).toEqual([
       ['MIS01', 'information-systems-in-organizations', '資訊系統與組織', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', 45, ['F01'], true],
       ['MIS02', 'types-of-information-systems', '資訊系統的類型', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', 50, ['MIS01'], true],
       ['MIS03', 'is-strategy-and-competitive-advantage', '資訊系統策略與競爭優勢', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', 55, ['MIS01'], true],
+      ['MIS04', 'business-process-management', '業務流程管理與改善', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', 55, ['MIS01'], true],
+      ['MIS05', 'it-infrastructure-and-cloud-services', 'IT 基礎建設與雲端服務', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', 60, ['MIS02'], true],
     ]);
     for (const l of written) expect([l.slug, l.learningObjectives, l.concepts, l.difficulty, l.recommended ?? []], l.lessonId)
       .toEqual([blueprint(l.lessonId).slug, blueprint(l.lessonId).learningObjectives, blueprint(l.lessonId).concepts, blueprint(l.lessonId).difficulty, blueprint(l.lessonId).recommended]);
@@ -152,10 +156,11 @@ describe('the information-systems island: prepared in MIS-0, published from MIS-
     expect(getIsland('information-systems')).toMatchObject({ status: 'available', mapState: 'planned' });
     expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems'] });
   });
-  it('adds MIS01–MIS03 and changes no other lesson: case-analysis is SA01–SA05 and MIS01–MIS03, every lesson is on a curriculum island, and the curriculum is valid', () => {
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'MIS01', 'MIS02', 'MIS03']);
+  it('adds MIS01–MIS05 and changes no other lesson: case-analysis is SA01–SA05 and MIS01–MIS05, every lesson is on a curriculum island, and the curriculum is valid', () => {
+    // MIS-2: + MIS04–MIS05.
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
     for (const l of curriculum.lessons) expect((ISLAND_IDS as readonly string[]).includes(l.islandId), l.lessonId).toBe(true);
-    expect(Object.keys(curriculum.contents).filter(id => id.startsWith('MIS'))).toEqual(['MIS01', 'MIS02', 'MIS03']);
+    expect(Object.keys(curriculum.contents).filter(id => id.startsWith('MIS'))).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

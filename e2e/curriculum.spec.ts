@@ -96,11 +96,12 @@ test('課綱目錄：二十座島，F／D／A／PL／DB／CN／AIF 各 20 堂、
   for (const l of lessons.filter(l => l.islandId === 'systems-analysis')) await expect(sa.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(sa.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(15);
   // MIS-1: 管理資訊系統島 lists its 20 lessons: MIS01–MIS03 are links, the other 17 are marked 規劃中 and not linked.
+  // MIS-2: + MIS04–MIS05: five links, the other 15 規劃中.
   const mis = page.getByRole('region', { name: /管理資訊系統島/ });
   await expect(mis.getByRole('listitem')).toHaveCount(20);
-  await expect(mis.locator('ol a')).toHaveCount(3);
+  await expect(mis.locator('ol a')).toHaveCount(5);
   for (const l of lessons.filter(l => l.islandId === 'information-systems')) await expect(mis.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
-  await expect(mis.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(17);
+  await expect(mis.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(15);
   const complete = lessons.filter(l => l.lessonStatus === 'complete').length;
   await expect(page.getByText('完整教材', { exact: true })).toHaveCount(complete);
   expect(lessons.length - complete + DB_PLANNED, 'every lesson of the four written islands has its page').toBe(0);

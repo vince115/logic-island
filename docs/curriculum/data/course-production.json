@@ -878,6 +878,17 @@
       "commit": "TBD",
       "tests": "驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 180 檔 5557 passed／9 skipped、Production build（預設與兩種旗標開）、E2E 桌機＋手機旗標關 597 passed／2 failed／303 skipped（只剩 main 既有回歸 #36 的 D.3-5c、D.3-6d，單獨重跑仍失敗）；e2e/case-analysis.spec.ts 依資料涵蓋 SA01–SA05 與 MIS01–MIS03，MIS 的 15 個練習在課程頁上只用鍵盤：起始狀態未通過、參考解答通過，375px 沒有水平捲動、主控台沒有錯誤；旗標開 REGIONAL_WORLD（regional-world、island-interactions）50 passed、P9 原型 49 passed；初始 JavaScript：`/`、`/curriculum`、`/regions/cs` 不變；洩漏掃描（工作目錄與 origin/main..mis/1-batch-1）乾淨",
       "notes": "MIS-1：管理資訊系統島開放（移入 ISLAND_IDS，在系統分析與設計島之後；程式與資訊群島八座島都已開放），發布資訊系統與組織（以連鎖飲料店「海風茶飲」區分資料、資訊與知識、資訊系統的五個組成、作業／管理／策略三個層級、社會技術觀點下結構與文化對導入的影響、以示意數字描述導入的價值）、資訊系統的類型（以「島嶼醫院」的十個系統比較 TPS、管理報告系統、DSS 與 ESS、協作與知識管理系統、功能別系統與 ERP／CRM／SCM 等企業系統、每個系統的使用者與輸出）、資訊系統策略與競爭優勢（以網路書店「島嶼書店」練習五力模型、價值鏈、一般性競爭策略的決策表、把方案歸到策略、優勢的持續性與網路效應的限度、以策略對齊的決策表查出方案）。全部沿用 SA-0a 的 case-analysis 能力（CA1 分類與數值題、CA2 決策表），沒有新的能力、活動或引擎階段；e2e/case-analysis.spec.ts 依資料涵蓋所有已發布的 case-analysis 課（SA 與 MIS）。MIS04 起等產品負責人對 MIS0 §9.1 第 1 項（先不畫流程圖就發布）的決定，MIS06 起另等 CA7–CA11；island-capabilities.json 改回 missing；mapState 維持 planned"
+    },
+    {
+      "id": 65,
+      "date": "2026-12-06",
+      "lessons": [
+        "MIS04",
+        "MIS05"
+      ],
+      "commit": "TBD",
+      "tests": "__TESTS__",
+      "notes": "MIS-2：管理資訊系統島再發布業務流程管理與改善（以連鎖飲料店「海風茶飲」的採購流程區分核心與支援流程、把現況與改善後的流程寫成有泳道欄的步驟表、以週期時間、每件成本與錯誤率找出瓶頸、比較持續改善、精實與流程再造 BPR、以決策表判斷 RPA 或工作流程系統）與 IT 基礎建設與雲端服務（以虛構的「青石會計事務所」盤點 IT 基礎建設的五個組成、比較地端、IaaS、PaaS 與 SaaS 的共同責任分工、算出兩個方案的三年 TCO、把 SLA 的可用率換成可停機的時間、評估委外與供應商鎖定的風險，再以決策表提出地端或雲端的建議），新增單元「流程與 IT 基礎建設」。產品負責人同意 MIS04、MIS08 先以步驟表（泳道欄位）、排序與決策表發布（MIS0 §9.1a、SA0 §14.1a）：MIS04 以步驟表發布、沒有 BPMN 圖，BPMN 圖等 MD2 建好後補上，是追蹤中的後續工作（KNOWN_ISSUES）；MIS_SHAPES 加上 MIS04（process-model）與 MIS05（cost-calculator）兩列。全部沿用 SA-0a 的 case-analysis 能力（CA1 分類、排序與數值題、CA2 決策表），沒有新的能力、活動或引擎階段；MIS06 起等 CA7–CA11，island-capabilities.json 維持 missing；mapState 維持 planned"
     }
   ]
 }

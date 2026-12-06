@@ -122,6 +122,7 @@
 | FE-5 | FE14–15 | 串流 UI 與 AI 介面、前端開發島綜合專題：Next.js 應用（引擎階段 W14b：每次呼叫不同的回答 `responses`、`request` 檢查的串流狀態、站內普通 `<a>` 的整頁載入、async Client Component 的模型錯誤、模組頁面的 `for await`）；前端開發島完成 |
 | SA-1（見 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)） | SA01–05 | 課程能力 SA-0a（`case-analysis`：情境的卡片、資料表、決策表與現金流量；分類、排序、矩陣、決策表與數值題，答案由資料算出，引擎階段 CA1–CA3，[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md)）＋系統開發生命週期、開發方法論、可行性分析與系統提案、需求擷取、需求規格與使用者故事，島嶼開放；數值答案接受 `−`（U+2212）與全形 `－`，練習的卡片顯示說話的人。SA06–SA20 等 `model-diagram` 與 SA0 §14.1 的決定 |
 | MIS-1（見 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)） | MIS01–03 | 沿用 `case-analysis`（MIS-0 登錄預備島嶼與 `MIS_SHAPES`，沒有新的能力、活動或引擎階段，[MIS0_CASE_ANALYSIS_CAPABILITY](MIS0_CASE_ANALYSIS_CAPABILITY.md)）＋資訊系統與組織、資訊系統的類型、資訊系統策略與競爭優勢（CA1 分類與數值題、CA2 決策表），島嶼開放。MIS04 起等 MIS0 §9.1 第 1 項（先不畫流程圖就發布）的決定，MIS06 起另等 CA7–CA11 |
+| MIS-2 | MIS04–05 | 業務流程管理與改善（CA1 有泳道欄的步驟表、排序與數值題，CA2 決策表；依產品負責人的決定 MIS0 §9.1a 以步驟表發布、沒有 BPMN 圖，補圖是追蹤中的後續工作）、IT 基礎建設與雲端服務（CA1 分類與數值題：三年 TCO、SLA 可停機的時間，CA2 決策表）；沒有新的能力、活動或引擎階段。MIS06 起等 CA7–CA11 |
 | 之後 | 依 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 自動選擇 | 先修已滿足、能力已備妥、解鎖其他島最多的島優先；缺少的共用能力先做最小可用版本 |
 
 進度記錄在 [COURSE_PRODUCTION_PROGRESS](COURSE_PRODUCTION_PROGRESS.md)。
