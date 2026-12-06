@@ -64,9 +64,9 @@ test.describe('regional world: flag on', () => {
     await expect(list.getByRole('button').nth(3)).toContainText('程式語言島20 堂課 · 6 個科目');
     // CN-1 to CN-5: 計算機網路島 is written to the end (20 lessons, nine units); SA-1: 系統分析與設計島 has SA01–SA05 in
     // three units; MIS-1: 管理資訊系統島 has MIS01–MIS03 in two units (it was an outline, 規劃中 預計 20 堂).
-    // MIS-2: + MIS04–MIS05 in a third unit (流程與 IT 基礎建設).
+    // MIS-2: + MIS04–MIS05 in a third unit (流程與 IT 基礎建設). SA-2a: + SA06 in a fourth unit (使用案例與建模).
     await expect(list.getByRole('button').nth(5)).toContainText('計算機網路島20 堂課 · 9 個科目');
-    await expect(list.getByRole('button').nth(6)).toContainText('系統分析與設計島5 堂課 · 3 個科目');
+    await expect(list.getByRole('button').nth(6)).toContainText('系統分析與設計島6 堂課 · 4 個科目');
     await expect(list.getByRole('button').nth(7)).toContainText('管理資訊系統島5 堂課 · 3 個科目');
     await expect(list.getByRole('button').nth(7)).not.toContainText('規劃中');
     await expect(list.getByRole('button').nth(4)).toContainText('資料庫應用島20 堂課 · 6 個科目');

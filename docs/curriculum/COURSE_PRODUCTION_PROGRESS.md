@@ -6,11 +6,11 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 284 |
-| 規劃中課程 | 236 |
+| 已發布課程 | 285 |
+| 規劃中課程 | 235 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 54.6% |
-| 最近一批（第 65 批）完成 | 2 堂（MIS04、MIS05） |
+| 整體覆蓋率 | 54.8% |
+| 最近一批（第 66 批）完成 | 1 堂（SA06） |
 | 可完整學完的學習路線 | 3 條（APCS／資訊科學基礎、網路與系統、前端工程）／12 條 |
 
 ## 批次
@@ -81,6 +81,7 @@
 | 63 | 2026-12-04 | SA01、SA02、SA03、SA04、SA05 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 179 檔 5477 passed／9 skipped（含 case-analysis 的 CA1–CA3：分類、排序、矩陣、決策表、回收期／ROI／NPV 的固定算術與每個常見錯誤違反的規則；答案接受 U+2212 與全形負號；練習板顯示卡片的發言者）、Production build、E2E 桌機＋手機旗標關 591 passed／2 failed／301 skipped（只剩 main 既有回歸 #36 的 D.3-5c、D.3-6d）；新增 e2e/case-analysis.spec.ts：SA01–SA05 的 24 個練習在課程頁上只用鍵盤，起始狀態未通過、參考解答通過、焦點留在「檢查」，375px 沒有水平捲動、主控台沒有錯誤；旗標開（REGIONAL_WORLD）island-interactions 8 passed／2 skipped（修正 FE-5 之後網頁區已沒有規劃中的島）；`/` 與 `/curriculum` 的初始 JavaScript 不變；洩漏掃描乾淨 |
 | 64 | 2026-12-04 | MIS01、MIS02、MIS03 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 180 檔 5557 passed／9 skipped、Production build（預設與兩種旗標開）、E2E 桌機＋手機旗標關 597 passed／2 failed／303 skipped（只剩 main 既有回歸 #36 的 D.3-5c、D.3-6d，單獨重跑仍失敗）；e2e/case-analysis.spec.ts 依資料涵蓋 SA01–SA05 與 MIS01–MIS03，MIS 的 15 個練習在課程頁上只用鍵盤：起始狀態未通過、參考解答通過，375px 沒有水平捲動、主控台沒有錯誤；旗標開 REGIONAL_WORLD（regional-world、island-interactions）50 passed、P9 原型 49 passed；初始 JavaScript：`/`、`/curriculum`、`/regions/cs` 不變；洩漏掃描（工作目錄與 origin/main..mis/1-batch-1）乾淨 |
 | 65 | 2026-12-06 | MIS04、MIS05 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 180 檔 5557 passed／9 skipped、Production build（預設與 REGIONAL_WORLD 旗標開）、E2E 桌機＋手機旗標關 600 passed／3 failed／303 skipped（main 既有回歸 #36 的 D.3-5c、D.3-6d 單獨重跑仍失敗；D.3-5b 是負載下的失敗，單獨重跑通過）；e2e/case-analysis.spec.ts 涵蓋 MIS04、MIS05：只用鍵盤、起始狀態未通過、參考解答通過、375px 沒有水平捲動、主控台沒有錯誤；旗標開 REGIONAL_WORLD 50 passed；初始 JavaScript：`/`、`/curriculum`、`/regions/cs` 不變；與 main（UI-0a 的 W15／W16）合併後重跑目標測試；洩漏掃描乾淨 |
+| 66 | 2026-12-06 | SA06 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 186 檔 5771 passed／9 skipped（含 MD1：使用案例的規則與斷言、確定的排版、ER 的輸出逐位元不變、編輯器的鍵盤與無障礙名稱）、Production build（預設與 REGIONAL_WORLD 旗標開）、E2E 桌機＋手機旗標關 607 passed／2 failed／303 skipped（只剩 main 既有回歸 #36 的 D.3-5c、D.3-6d，單獨重跑仍失敗）；新增 e2e/model-diagram.spec.ts：每個建模練習只用鍵盤從起始圖建出參考圖、檢查通過、文字版與參考一致、頁面同時有「UML 的規定」與「本課的規則」、375px 沒有水平捲動且選單 16px、只有建模課載入編輯器；個案練習板在手機上的選單與輸入框改為 16px（e2e 斷言）；旗標開 50 passed；初始 JavaScript：`/`、`/curriculum`、`/regions/cs` 不變；洩漏掃描乾淨 |
 
 ## 各區域與島嶼
 
@@ -92,7 +93,7 @@
 | 程式與資訊群島 | 程式語言島 | PL | 20 | 0 | 100.0% |
 | 程式與資訊群島 | 資料庫應用島 | DB | 20 | 0 | 100.0% |
 | 程式與資訊群島 | 計算機網路島 | CN | 20 | 0 | 100.0% |
-| 程式與資訊群島 | 系統分析與設計島 | SA | 5 | 15 | 25.0% |
+| 程式與資訊群島 | 系統分析與設計島 | SA | 6 | 14 | 30.0% |
 | 程式與資訊群島 | 管理資訊系統島 | MIS | 5 | 15 | 25.0% |
 | AI 人工智慧群島 | AI 基礎島 | AIF | 20 | 0 | 100.0% |
 | AI 人工智慧群島 | 機器學習島 | ML | 0 | 25 | 0.0% |
@@ -279,7 +280,7 @@
 | SA03 | 可行性分析與系統提案 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
 | SA04 | 需求擷取 | 完成 | 100% | 活動 requirements-board | 通過 | `TBD` | 已完成（待合併） |
 | SA05 | 需求規格與使用者故事 | 完成 | 100% | 活動 requirements-board | 通過 | `TBD` | 已完成（待合併） |
-| SA06 | 使用案例建模 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| SA06 | 使用案例建模 | 完成 | 100% | 活動 uml-designer | 通過 | `TBD` | 已完成（待合併） |
 | SA07 | 流程建模：DFD 與 BPMN | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | SA08 | UML 類別圖 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | SA09 | UML 循序圖 | 規劃中 | 大綱 | — | — | — | 規劃中 |

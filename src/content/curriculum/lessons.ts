@@ -534,6 +534,10 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * the case-analysis engine stages (CA1–CA6) a lesson needs; a stage not in CASE_STAGES_BUILT, or of a capability not built
  * at all (model-diagram's MD1–MD6), stops the builder. SA06–SA20 wait for the product owner's decisions (§14.1) and for
  * model-diagram: each is one more row here, and `optional` (†) is added with `withOptional`.
+ * MD1 (SA-0b, 2026-12-06): model-diagram's core and use-case notation are built (MODEL_STAGES_BUILT), so SA06 (use-case
+ * modeling) has its row: uml-designer on model-diagram for the use-case diagram and case-analysis (CA1) for the use-case
+ * description's flows. SA07 on need MD2–MD6 and stay without rows; program-code pairing (†) comes with MD3 (§14.1a, 1).
+ * SA-2a (2026-12-06) publishes SA06.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -543,17 +547,20 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA03: caseLesson('decision-simulation', 'case-analysis', ['CA1', 'CA3']),
   SA04: caseLesson('requirements-board', 'requirements-board', ['CA1']),
   SA05: caseLesson('requirements-board', 'requirements-board', ['CA1']),
+  SA06: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'CA1'] },
 };
 /** The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a; shared by the SA and MIS islands (CA4–CA6 are SA's names, CA7–CA11 MIS's). */
 export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3'];
+/** The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2–MD6 are not built. */
+export const MODEL_STAGES_BUILT: readonly string[] = ['MD1'];
 /**
- * The engine stages of each capability a systems-analysis lesson may need, and which of them are built (model-diagram:
- * none yet). MIS-0: case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which
- * the pattern accepts; SA's own rows are unchanged.
+ * The engine stages of each capability a systems-analysis lesson may need, and which of them are built. MIS-0:
+ * case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which the pattern accepts;
+ * SA's own rows are unchanged. MD1: model-diagram's built stages are MODEL_STAGES_BUILT.
  */
-const SA_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability | 'model-diagram'; built: readonly string[] }[] = [
+const SA_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability; built: readonly string[] }[] = [
   { pattern: /^CA\d+$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },
-  { pattern: /^MD\d$/, capability: 'model-diagram', built: [] },
+  { pattern: /^MD\d$/, capability: 'model-diagram', built: MODEL_STAGES_BUILT },
 ];
 export function saFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -580,7 +587,8 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * decision table in MIS03, a supply-chain run in MIS10 and expected values in MIS13). MIS01–MIS03 are mapped: built
  * stages only (CA1–CA3) and no product owner's decision. MIS04 and MIS05 were mapped in MIS-2, after the decision to
  * teach MIS04's process models as step tables without drawings (§9.1a); MIS06 on waits for CA7–CA11 (kpi-dashboard is
- * registered with CA8): each is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram (none built), stops the builder.
+ * registered with CA8): each is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in
+ * MODEL_STAGES_BUILT (MD1 only), stops the builder.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const misLesson = (blueprint: string, stages: string[]): MisShape => ({ blueprint, activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -761,7 +769,7 @@ const networks: Outline[] = [
   programFromBlueprint('CN20', '把整座島接成一件作品：依時間順序追蹤筆電以 DHCP 取得位址、以 ARP 問出閘道的 MAC、以 DNS 解析 api.example.com，再經路由與 NAT、TCP 三向交握與 TLS 1.3 送出 HTTPS 請求，設計並實作一個在記憶體中處理原始 HTTP/1.1 請求的待辦事項 REST API 服務（以 FNV-1a 的 ETag 回應 304、以 Bearer token 區分 401 與 403、固定的檢查順序與 Cache-Control），用 dig、curl、ss、openssl 與 tcpdump 分層診斷錯誤的 DNS 紀錄、丟棄 443 的防火牆、只聽 127.0.0.1 的服務、過期的憑證與缺少的 Cache-Control，最後寫下 HTTPS、HSTS、快取、存取控制與防火牆規則的設定和設計取捨。', 120, 'challenge-stages'),
 ];
 
-/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md); SA06 on wait for model-diagram and the product owner's decisions (§14.1). */
+/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA07 on wait for MD2–MD4. */
 const systemsAnalysis: Outline[] = [
   // SA-1 (2026-12-04): the life cycle and methods (CA1, SA02 with CA2 decision tables), feasibility (CA3 finance), requirements (requirements-board).
   saFromBlueprint('SA01', '以校園圖書館系統走過規劃、分析、設計、實作、測試、部署與維護七個階段，認識各階段的目的、交付物與利害關係人，把工作清單歸到階段、排出檢查點的先後，並用示意數字比較缺陷越晚發現修正越貴的原因。', 45),
@@ -769,6 +777,9 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA03', '以校園圖書館系統為例，從技術、經濟、營運與時程評估可行性，依固定規則算出回收期、ROI 與 NPV 並說明各指標的限制，寫出含問題陳述、可量測目標與範圍的一頁提案，並辨識範圍蔓延的早期徵兆。', 55),
   saFromBlueprint('SA04', '以校園圖書館系統為例，學會用利害關係人分析決定要問誰、依情況選擇訪談、問卷、觀察、工作坊與原型，寫出不帶誘導的問題，並把訪談逐字稿整理成需求候選清單，標出衝突與待確認的問題。', 55),
   saFromBlueprint('SA05', '以校園圖書館系統為例，把需求候選寫成可驗證的功能與非功能需求、符合 INVEST 的使用者故事與 Given–When–Then 驗收條件，再用 MoSCoW 在容量之內排出第一版，並以追溯矩陣連結需求、設計與測試。', 60),
+  // SA-2a (2026-12-06): use-case modeling, the first lesson on model-diagram (MD1: a use-case diagram built in the structured
+  // editor, the product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from UML's own) with case-analysis (CA1) for the use-case description.
+  saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60),
 ];
 
 /** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS06 on waits for CA7–CA11. */

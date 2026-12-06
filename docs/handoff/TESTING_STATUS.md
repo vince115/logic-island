@@ -82,6 +82,12 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### SA-0b＋SA-2a（2026-12-06，`sa/2a-model`）
+
+- model-diagram 能力的 MD1（核心與使用案例圖）與 SA06 使用案例建模。依產品負責人的決定：結構化編輯器、自動排版、沒有畫布與拖曳；每條規則在資料、標籤與訊息中標明「UML 的規定」或「本課的規則」，課文說明本課教的是 UML 的子集。ER 的排版幾何移到 `src/lib/diagram/geometry.ts`，ER 的輸出逐位元組不變（測試釘住摘要）。
+- 同一批修正：個案練習板的選單與文字輸入框在手機上原本只有 13px、12px（iOS 會因此放大頁面），改為 16px，桌機不變。
+- 結果（隔離副本，基於 W18 的分支，之後合併 main）：Vitest 186 檔、5771 passed／9 skipped；Production build 通過；E2E 桌機＋手機 607 passed／2 failed／303 skipped（只剩 #36）；新增 `e2e/model-diagram.spec.ts`（鍵盤建圖、文字版、兩種規則的標示、只有建模課載入編輯器）；旗標開 REGIONAL_WORLD 50 passed；初始 JavaScript 不變；編輯器與建模引擎的 chunk 12.1 KB gzip，只在有建模練習的課載入。W18 合併後在 Production 跑 web-code 與 case-analysis 的 E2E：164 passed。
+
 ### UI-0b：W18 設計控制面板（2026-12-06，`ui/0b-design-panel`）
 
 - 依產品負責人的漸進式模式：入門（只有視覺控制項）、中階（加上看得懂的產生出來的 CSS）、進階（可以直接改 CSS；手寫之後控制項鎖住並說明，不做反向解析）、挑戰（既有的編輯器加上設計檢查）。課程宣告自己用的模式。設計狀態是唯一的來源，產生的 CSS 看得到但可以收合，重設在每種模式都回到初始狀態；回饋顯示每個檢查的 A／B／C 標記。
