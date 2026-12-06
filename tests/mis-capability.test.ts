@@ -34,8 +34,8 @@ validateTerminalLessonsFirst();
 
 describe('registration: the information-systems island on the case-analysis capability', () => {
   it('is a curriculum island after systems-analysis with the MIS prefix (prepared in MIS-0, moved to ISLAND_IDS in MIS-1)', () => {
-    // MIS-1: the island is the last of the cs region (PL, DB, CN, SA, MIS); UI-0c then prepared ui-design (UI-1 publishes it).
-    expect(PREPARED_ISLAND_IDS).toEqual(['ui-design']);
+    // MIS-1: the island is the last of the cs region (PL, DB, CN, SA, MIS); UI-0c then prepared ui-design, which UI-1 published.
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('information-systems');
     expect(ISLAND_IDS.indexOf('information-systems')).toBe(ISLAND_IDS.indexOf('systems-analysis') + 1);
     expect(ISLAND_PREFIX['information-systems']).toBe('MIS');
@@ -156,9 +156,9 @@ describe('the information-systems island: prepared in MIS-0, published from MIS-
     expect(getIsland('information-systems')).toMatchObject({ status: 'available', mapState: 'planned' });
     expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems'] });
   });
-  it('adds MIS01–MIS05 and changes no other lesson: case-analysis is SA01–SA05 and MIS01–MIS05, every lesson is on a curriculum island, and the curriculum is valid', () => {
-    // MIS-2: + MIS04–MIS05.
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
+  it('adds MIS01–MIS05 and changes no other lesson: case-analysis is SA01–SA05, MIS01–MIS05 and (UI-1) UI01–UI03\'s † exercises, every lesson is on a curriculum island, and the curriculum is valid', () => {
+    // MIS-2: + MIS04–MIS05. UI-1: + UI01–UI03, whose † case exercises sit beside their web-code pages (UI0 §6.2a item 1).
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03']);
     for (const l of curriculum.lessons) expect((ISLAND_IDS as readonly string[]).includes(l.islandId), l.lessonId).toBe(true);
     expect(Object.keys(curriculum.contents).filter(id => id.startsWith('MIS'))).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
     expect(validateCurriculum(curriculum)).toEqual([]);

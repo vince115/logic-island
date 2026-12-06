@@ -931,6 +931,19 @@ const generativeAi: Outline[] = [
   llmFromBlueprint('GEN02', '以機率連鎖律把整串 token 的機率拆成逐步的條件機率，用 Python 寫出字元級的自回歸取樣器，比較 greedy、temperature、top-k 與 top-p 並看 greedy 陷入重複的原因，以 log 機率替序列打分數並避開連乘的下溢，區分訓練時的 teacher forcing 與推論時的 exposure bias，再說明圖像與音訊如何先離散化成 token 再自回歸生成，以及一次一個 token 的生成延遲與品質取捨。', 55),
 ];
 
+/**
+ * UI-1 (2026-12-06): the ui-design island's (UI 設計島) first lessons, on web-code's beginner design panel (W18: visual
+ * controls, the generated CSS shown read-only and collapsible) with the W15, W16 design checks, each tagged A, B or C
+ * (UI0_DESIGN_LAB_CAPABILITY.md); UI01–UI03 add their † case-analysis exercises (CA1, the owner-approved pairing).
+ */
+const uiDesign: Outline[] = [
+  // UI-1 (2026-12-06): criteria and hierarchy (UI01, UI02), grouping and spacing (UI03, UI04); UI01–UI03 with their † case exercises.
+  uiFromBlueprint('UI01', '介面設計的目的是幫使用者完成工作；本課以島嶼書店的註冊表單、書單、結帳與購物車為例，建立清楚、一致、效率、回饋四個判準，用控制項修正不一致的按鈕與主次不明的動作，並用同一套詞彙描述與比較介面問題。', 45, true),
+  uiFromBlueprint('UI02', '用大小、粗細、對比與位置替島嶼書店的書卡、書頁與結帳頁排出主次，以眯眼測試與教學模型預測第一眼，讓主要行動最明顯，同時讓每段文字都達到 WCAG AA 的對比。', 50, true),
+  uiFromBlueprint('UI03', '用接近性、相似性、共同區域與連續性解釋畫面為什麼會自動分組，在島嶼書店的結帳表單、書單與購物車上只調整間距、外觀與對齊，讓看起來的分組與資訊的實際意義一致。', 50, true),
+  uiFromBlueprint('UI04', '以島嶼書店的表單、商品卡、訂單清單與書籍介紹為例，用控制項把零亂的間距整理到一組 4／8 pt 的間距尺度上，依關係遠近選擇間距，並讓行高與段距落在 4 的倍數，形成一致的節奏。', 50),
+];
+
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */
 const webFoundations: Outline[] = [
   webFromBlueprint('WEB01', '用同一個「小島圖書館」頁面依序加上 HTML、CSS 與 JavaScript，分清內容、外觀與行為的分工，走一遍瀏覽器從網址、解析 HTML 建立 DOM、計算樣式、版面配置到繪製的頁面載入流程，看懂原始碼與 DOM 為何不同，並用開發者工具的 Elements、Console 與 Network 面板檢查網頁。', 40),
@@ -1056,7 +1069,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ui-design': uiDesign, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

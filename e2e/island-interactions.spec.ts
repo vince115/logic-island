@@ -22,7 +22,8 @@ test('every published island\'s syllabus anchor exists on /curriculum and lands 
   // FE-1 opened the frontend island, after the web foundations island.
   // SA-1 opened the systems analysis and design island, after the networks island (the cs region: PL, DB, CN, SA, MIS).
   // MIS-1 opened the information systems island, after the systems analysis and design island (the cs region's last).
-  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
+  // UI-1 opened the UI design island, the design region's first open island (between the ai and web regions).
+  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'ui-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
   for (const island of published) {
     await page.goto(`/curriculum#island-${island.id}`);
     const heading = page.locator(`#island-${island.id}`);
@@ -96,10 +97,11 @@ test.describe('region map (flag on)', () => {
     // DKR-1 opened docker-containers, so the systems region's example is cloud-infrastructure (still planned); SA-1 opened
     // systems-analysis, so the CS region's example was information-systems. FE-5 completed the frontend island, the web
     // region's last planned one, and MIS-1 opened information-systems, the CS region's last planned one: neither region
-    // has a planned island left, which this asserts instead.
+    // has a planned island left, which this asserts instead. UI-1 opened ui-design, the design region's example before:
+    // ux-research (still planned) stands in for it.
     expect(islandsInRegion('web').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
     expect(islandsInRegion('cs').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
-    for (const [region, island] of [['ai', 'machine-learning'], ['design', 'ui-design'], ['sys', 'cloud-infrastructure']] as const) {
+    for (const [region, island] of [['ai', 'machine-learning'], ['design', 'ux-research'], ['sys', 'cloud-infrastructure']] as const) {
       expect(islandsInRegion(region).find(i => i.id === island)?.status, island).toBe('planned');
       await openRegion(page, `/world/${region}?island=${island}`);
       await expect(page.getByRole('region', { name: /地點$/ })).toHaveCount(0);

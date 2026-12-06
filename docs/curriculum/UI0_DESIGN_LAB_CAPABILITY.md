@@ -7,6 +7,8 @@
 > **W18 已實作（2026-12-06）**：設計控制面板與漸進式的 CSS 學習模式（入門、中階、進階、挑戰，§6.2a 第 2 項），見文末〈W18 實作紀錄〉；資料形狀與 §3.5 的草案不同（以狀態取代檔案、課程宣告模式），以實作紀錄為準。
 >
 > **UI-0c 已實作（2026-12-06）**：島嶼登錄為預備（`PREPARED_ISLAND_IDS`、前綴 UI）、`visual-hierarchy` 活動（綁 web-code）、`web-code` 與 `case-analysis` 的配對（§6.2a 第 1 項，UI 與 IXD 共用）、`UI_SHAPES` 的 UI01–UI07 與 `uiFromBlueprint`，見文末〈UI-0c 實作紀錄〉。W17、CA4 與 UI 課程尚未實作；島嶼還不在 `ISLAND_IDS`（UI-1）。
+>
+> **UI-1 已發布（2026-12-06，批次 67）**：島嶼移入 `ISLAND_IDS`（在 `generative-ai` 之後），發布 UI01–UI04（UI01–UI03 加 †），見文末〈UI-1 紀錄〉與 [UI_DESIGN_ISLAND](UI_DESIGN_ISLAND.md)。
 
 ## 0. 摘要
 
@@ -1077,3 +1079,11 @@ export const UI02: LessonContent = {
 | ESLint（整個副本） | 0 個錯誤；12 個警告與 W15／W16、W18 時相同，都在這次沒有改的檔案；改動與新增的檔案 0 個警告 |
 | `curriculum-queue.ts --check`、`course-progress.ts --check` | 修改前都是最新；`island-capabilities.json` 改為 `prepared` 後重新產生，兩個 `--check` 都通過。佇列的「下一批」由沒有可撰寫的島變成 UI 設計島 UI01–UI05（解鎖其他島 0 堂）；能力缺口第一仍是機器學習島（ML） |
 | 沒有執行 | `next build`、E2E、真機：沒有新增頁面，既有的課沒有一堂是配對的，所以使用者看得到的頁面都沒有改（`DatabaseLessonBody` 是伺服器元件，配對的分段只在配對的課出現）。第一堂配對的課（UI-1 的 UI01–UI03 加 †）發布時跑 E2E，並確認 §2.3 的兩個 spec |
+
+## UI-1 紀錄（2026-12-06）
+
+UI-1 只做整合：島嶼移入 `ISLAND_IDS`（`generative-ai` 之後、`web-foundations` 之前，世界的區域順序 cs、ai、design、web、sys；`PREPARED_ISLAND_IDS` 改回 `[]`，五個測試的斷言跟著改回）、`lessons.ts` 的 `uiDesign`（`uiFromBlueprint`，UI01 45 分、UI02–UI04 各 50 分，UI01–UI03 `withOptional`）、`index.ts` 登錄 UI01–UI04、兩個單元（介面的判準與視覺層級 UI01–UI02、分組與間距 UI03–UI04）。**引擎、控制項、檢查與四份課程檔都沒有修改**。
+
+- 以 `ui-design` 當「規劃中」範例的測試（`world-config`、`island-registry`、`sa-capability`、`network-capability`）改用 `ux-research`；設計區域從規劃中變成部分開放（`regionStatus('design')`、區域總覽、首頁與 `/curriculum` 的區域入口），學習路線 H（產品設計）0 → 4／56；`visual-hierarchy` 由 UI02、UI03 實作。
+- E2E：`e2e/webcode-lessons.spec.ts` 依資料走過每個入門面板練習（只用鍵盤：十六進位欄、滑桿的方向鍵、選單的鍵入選取；起始不通過、解答通過且焦點留在「檢查」；產生的 CSS 等於 `designCss` 算出的、每條宣告在自己的規則裡；收合再展開；重設回到起始的控制項與 CSS；入門練習沒有可以編輯 CSS 的欄位），另有 375px 的上下排列、UI02 的預覽寬度、深色主題的對比、進度完成與載入檢查（面板與設計檢查的 chunk 只在 UI 課程頁載入）；`e2e/case-analysis.spec.ts` 在 `#case-exercises` 找配對課的個案練習，並確認「設計練習」與「個案分析練習」兩段的順序。
+- `island-capabilities.json` 的 `ui-design` 改為 `missing`：UI05、UI06 可以用已建的部分撰寫，但 UI-2 的 UI07 要先擴充 W18 的關鍵字控制項（§4.4），佇列一次取五堂，不能把 UI05–UI09 當成可以直接撰寫的一批；UI08 起等 CA4、W17。

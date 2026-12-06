@@ -68,9 +68,9 @@
       "status": "missing"
     },
     "ui-design": {
-      "capability": "web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner and intermediate modes), paired with case-analysis (CA1) for the owner-approved † exercises; then W17 forced states and case-analysis CA4 contrast; a per-lesson mapping (UI_SHAPES)",
-      "status": "prepared",
-      "note": "UI-0 built W15, W16 and W18; UI-0c prepared the island (uiFromBlueprint, UI_SHAPES UI01–UI07, the visual-hierarchy activity, web-code paired with case-analysis; UI0_DESIGN_LAB_CAPABILITY.md, UI-0c 實作紀錄): only UI01–UI07 can be written (UI-1 UI01–UI04, UI-2 UI05–UI07); UI08 and later have no UI_SHAPES row yet: UI-3 (UI08–UI11) first builds case-analysis CA4 (UI08's †, UI10), UI-4 (UI12–UI14) W17 forced states"
+      "capability": "web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner and intermediate modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; a per-lesson mapping (UI_SHAPES)",
+      "status": "missing",
+      "note": "UI-0 built W15, W16 and W18; UI-0c prepared the island (uiFromBlueprint, UI_SHAPES UI01–UI07, the visual-hierarchy activity, web-code paired with case-analysis; UI0_DESIGN_LAB_CAPABILITY.md); UI-1 published UI01–UI04 on the beginner panel, UI01–UI03 with their † case-analysis exercises (the island opens, after generative-ai in ISLAND_IDS: the design region's first open island; UI_DESIGN_ISLAND.md). The status is missing for the next lessons although UI05 and UI06 are writable on what is built: lesson numbers are positions and the next batch, UI-2, is UI05–UI07, whose UI07 (Chinese and multilingual typesetting) needs a W18 keyword control that is not built (font-family, white-space, overflow-wrap, word-break and line-break are keywords no control can set yet; UI0 §4.4), and the queue takes five lessons at a time, so it must not offer UI05–UI09 as ready: UI08 and later have no UI_SHAPES row yet (UI-3, UI08–UI11, first builds case-analysis CA4 for UI08's † and UI10; UI-4, UI12–UI14, W17 forced states)"
     },
     "ux-research": {
       "capability": "case-analysis + model-diagram",

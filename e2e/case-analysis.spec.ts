@@ -4,6 +4,7 @@ import { blanksOf, cardText, correctOption, decisionBlanks, formatCaseValue, ref
 import { caseQueryValue, decisionTableById } from '@/lib/case/query';
 import type { CaseExercise, CaseScenario } from '@/lib/case/types';
 import { lessonsOfIsland } from '@/content/world/catalog';
+import { getIsland } from '@/content/world';
 
 /*
  * SA-1: the case-analysis lessons (系統分析與設計島 SA01–SA05) on their pages, desktop and phone. MIS-1: every published
@@ -12,11 +13,17 @@ import { lessonsOfIsland } from '@/content/world/catalog';
  * reference answer is then entered the way a keyboard user would (typing an option's name into a focused select, the
  * 上移 button with Enter, a radio with Space, typing into a field) and passes. The board loads lazily, so each exercise
  * first waits for its 「檢查」 button. At 375 px the page does not scroll sideways; the console stays clean.
+ *
+ * UI-1: a paired lesson (UI 設計島 UI01–UI03: web-code design exercises with † case-analysis exercises, UI0 §6.2a item 1)
+ * shows its exercises in two sections, 設計練習 (#exercises) and then 個案分析練習 (#case-exercises): the case
+ * exercises are looked for in the second one, and the web exercises (e2e/webcode-lessons.spec.ts) stay in the first.
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
     const errors: string[] = [];
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    // UI-1: a paired lesson's pages run in sandboxed frames (about:srcdoc); what such a page logs is the page's, not the
+    // site's (as in e2e/webcode-lessons.spec.ts and e2e/curriculum.spec.ts). SA and MIS lessons have no frames.
+    page.on('console', message => { if (message.type() === 'error' && message.location().url !== 'about:srcdoc') errors.push(message.text()); });
     page.on('pageerror', error => errors.push(error.message));
     await use();
     expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
@@ -124,8 +131,22 @@ for (const lesson of caseLessons) {
     // Every scenario is shown on the page (drawn on the server, marked as illustrative).
     for (const s of cases.scenarios) await expect(page.locator('h3', { hasText: s.title }).first(), s.id).toBeVisible();
     await expect(page.getByText(/示意資料/).first()).toBeVisible();
+    // UI-1: a lesson with web exercises as well has two sections of exercises, in this order, each with its own.
+    const web = curriculum.contents[lesson.lessonId]!.webCode?.exercises ?? [];
+    const section = web.length ? page.locator('#case-exercises') : page.locator('main');
+    if (web.length) {
+      await expect(page.locator('#case-exercises').getByRole('heading', { level: 2 })).toHaveText('個案分析練習');
+      const headings = await page.locator('main h2').allTextContents();
+      const designAt = headings.indexOf(curriculum.contents[lesson.lessonId]!.webCode!.modes ? '設計練習' : '網頁練習');
+      expect(designAt, `${lesson.lessonId} h2: ${headings.join(' / ')}`).toBeGreaterThanOrEqual(0);
+      expect(headings.indexOf('個案分析練習'), `${lesson.lessonId} h2: ${headings.join(' / ')}`).toBe(designAt + 1);
+      expect(await page.evaluate(() => !!(document.querySelector('#exercises')!.compareDocumentPosition(document.querySelector('#case-exercises')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+      await expect(page.locator('#exercises [data-web-exercise]')).toHaveCount(web.length);
+      await expect(page.locator('#case-exercises [data-web-exercise]')).toHaveCount(0);
+      for (const e of cases.exercises) await expect(page.locator('#exercises').getByRole('article', { name: e.title, exact: true }), e.id).toHaveCount(0);
+    }
     for (const e of cases.exercises) {
-      const box = page.getByRole('article', { name: e.title, exact: true });
+      const box = section.getByRole('article', { name: e.title, exact: true });
       const status = box.getByRole('status');
       const check = box.getByRole('button', { name: '檢查' });
       await expect(check, e.id).toBeVisible();
@@ -167,10 +188,12 @@ test('SA03：從頁面複製的負數（Unicode 減號 −）照樣是數字；S
   }
 });
 
-test('系統分析與設計島與管理資訊系統島開放：課綱目錄各列出 20 堂、已發布的課可點；群島總覽標示部分開放並連到課綱；首頁與課綱不載入練習的程式', async ({ page }) => {
+test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：課綱目錄各列出全部的課、已發布的課可點；群島總覽標示部分開放並連到課綱；首頁與課綱不載入練習的程式', async ({ page }) => {
   // SA-1 opened SA (SA01–SA05); MIS-1 opened MIS (MIS01–MIS03), on the same capability. Each island is checked with its
   // own published lessons (SA-1 compared SA's links with every case-analysis lesson, all of them SA's then).
-  expect(caseIslands).toEqual(['systems-analysis', 'information-systems']);
+  // UI-1: UI 設計島 (the design region's) pairs UI01–UI03 with case-analysis; UI04 has no case exercise.
+  expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design']);
+  expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03']);
   expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
   expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
@@ -189,12 +212,14 @@ test('系統分析與設計島與管理資訊系統島開放：課綱目錄各�
     await expect(region.getByRole('listitem'), id).toHaveCount(lessonsOfIsland(id).length);
     for (const l of caseLessonsOf(id)) await expect(region.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   }
-  await page.goto('/regions/cs');
+  // Each island's card on its own region's overview (UI-1: the design region's, the others the cs region's).
   for (const id of caseIslands) {
+    await page.goto(`/regions/${getIsland(id)!.regionId}`);
     const name = islands.find(i => i.id === id)!.name, card = page.getByRole('article', { name: new RegExp(name) });
     await expect(card, id).toContainText('部分開放');
     await expect(card.getByRole('link'), id).toHaveAttribute('href', `/curriculum#island-${id}`);
-    await expect(card.getByRole('link'), id).toContainText(`${caseLessonsOf(id).length} 堂已開放`);
+    // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise; SA's and MIS's all do).
+    await expect(card.getByRole('link'), id).toContainText(`${lessons.filter(l => l.islandId === id).length} 堂已開放`);
   }
   // The exercise board (case-board.tsx) is a lazy chunk: the home page and /curriculum never request it, an SA lesson
   // page does once it has rendered an exercise.

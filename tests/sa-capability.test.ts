@@ -105,8 +105,8 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
 describe('the systems-analysis island: prepared in SA-0a, published from SA-1', () => {
   it('is a curriculum island after networks with SA01–SA05 written in id order and in its units; the rest stay planned outlines without a page', () => {
     // SA-1 moved it to ISLAND_IDS; MIS-0 prepared information-systems and MIS-1 published it (tests/mis-capability.test.ts);
-    // UI-0c prepared ui-design (tests/ui-capability.test.ts).
-    expect(PREPARED_ISLAND_IDS).toEqual(['ui-design']);
+    // UI-0c prepared ui-design and UI-1 published it (tests/ui-capability.test.ts).
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('systems-analysis');
     // The world's order in the cs region: PL, DB, CN, SA, MIS (open since MIS-1, right after SA).
     expect(ISLAND_IDS.indexOf('systems-analysis')).toBe(ISLAND_IDS.indexOf('networks') + 1);
@@ -149,20 +149,23 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
   it('accepts written SA lessons now, and still rejects a lesson of an island that is not a curriculum island', () => {
     const prepared = 'is prepared for authoring, not a curriculum island yet';
     expect(validateCurriculum({ ...curriculum, lessons: [meta], contents: { SA03: caseLesson() } }).filter(p => p.includes(prepared))).toEqual([]);
-    // MIS-1 opened information-systems, the example before; ui-design is still an outline.
-    const elsewhere = { ...meta, islandId: 'ui-design' } as unknown as LessonMeta;
+    // MIS-1 opened information-systems and UI-1 ui-design, the examples before; ux-research is still an outline.
+    const elsewhere = { ...meta, islandId: 'ux-research' } as unknown as LessonMeta;
     expect(validateCurriculum({ ...curriculum, lessons: [elsewhere], contents: { SA03: caseLesson() } }))
-      .toContain(`SA03: ui-design ${prepared}: move it to ISLAND_IDS with its first written lesson`);
+      .toContain(`SA03: ux-research ${prepared}: move it to ISLAND_IDS with its first written lesson`);
   });
-  it('keeps case-analysis to the SA and MIS lessons: every other lesson is as it was, and the curriculum is valid', () => {
-    // MIS-1: the information-systems lessons are written on the same capability; no other island declares it.
+  it('keeps case-analysis to the SA and MIS lessons and the † exercises of UI01–UI03: every other lesson is as it was, and the curriculum is valid', () => {
+    // MIS-1: the information-systems lessons are written on the same capability. UI-1: UI01–UI03 add case exercises beside
+    // their web-code pages (the owner-approved pairing): they declare the capability and have cases, but their activity is
+    // web-code's (dom-explorer, visual-hierarchy). No other lesson declares it.
     for (const l of curriculum.lessons) {
-      const cases = l.islandId === 'systems-analysis' || l.islandId === 'information-systems';
-      expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases);
+      const cases = l.islandId === 'systems-analysis' || l.islandId === 'information-systems', paired = ['UI01', 'UI02', 'UI03'].includes(l.lessonId);
+      expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases || paired);
       expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases);
-      expect(curriculum.contents[l.lessonId]?.cases !== undefined, l.lessonId).toBe(cases);
+      expect(curriculum.contents[l.lessonId]?.cases !== undefined, l.lessonId).toBe(cases || paired);
+      if (paired) expect(l.capabilities, l.lessonId).toEqual(['web-code', 'case-analysis']);
     }
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems']);
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems', 'ui-design']);
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

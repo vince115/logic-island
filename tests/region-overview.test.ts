@@ -19,10 +19,14 @@ describe('region overview', () => {
       else if (island.code === 'GEN') { expect(island).toMatchObject({ status: 'available', published: 2, href: '/curriculum#island-generative-ai' }); }
       else { expect(island.status, island.code).toBe('planned'); expect(island).not.toHaveProperty('href'); }
     }
-    // A region whose islands are all outlines (the design region) still reads as planned, with no links.
+    // The design region was all outlines (planned, no links) until UI-1 opened UI 設計島 with UI01–UI04: the region is
+    // available, UI links to its syllabus, and its three planned islands still read as planned, with no links.
     const design = regionOverview('design');
-    expect(design).toMatchObject({ status: 'planned', published: 0 });
-    for (const island of [...design.groups.flatMap(g => g.islands), ...design.ungrouped]) { expect(island.status).toBe('planned'); expect(island).not.toHaveProperty('href'); }
+    expect(design).toMatchObject({ status: 'available', islandCount: 4, lessonCount: 56, published: 4 });
+    const designIslands = [...design.groups.flatMap(g => g.islands), ...design.ungrouped];
+    expect(designIslands.map(i => [i.code, i.status, i.published])).toEqual([['UI', 'available', 4], ['UX', 'planned', 0], ['IXD', 'planned', 0], ['DSY', 'planned', 0]]);
+    expect(designIslands[0].href).toBe('/curriculum#island-ui-design');
+    for (const island of designIslands.slice(1)) { expect(island.status).toBe('planned'); expect(island).not.toHaveProperty('href'); }
   });
 
   it('links an island only when it has published lessons, and only to its syllabus', () => {
@@ -63,12 +67,15 @@ describe('region overview', () => {
     expect(pathRegion(['F01', 'DS01', 'LLM01'])).toBe('cs');
     // R7: the design and web regions each have their own path.
     expect(regionOverview('design').paths.map(p => p.id)).toEqual(['H-product-design']);
+    // UI-1: path H (產品設計) is the one path through UI01–UI04 (0 → 4 of 56).
+    expect(regionOverview('design').paths.map(p => [p.id, p.lessonCount, p.publishedLessons, p.learnable])).toEqual([['H-product-design', 56, 4, false]]);
+    expect(REGION_IDS.flatMap(r => regionOverview(r).paths).filter(p => getLearningPath(p.id)!.lessons.some(l => ['UI01', 'UI02', 'UI03', 'UI04'].includes(l))).map(p => p.id)).toEqual(['H-product-design']);
     expect(regionOverview('web').paths.map(p => [p.id, p.lessonCount, p.publishedLessons])).toEqual([['G-frontend-engineering', 62, 62]]); // WEB-1 to WEB-5: + WEB01–WEB15; RWD-1: + RWD01–RWD04; RWD-2: + RWD05–RWD08; RWD-3: + RWD09–RWD12; MOB-1: + MOB01–MOB04; MOB-2: + MOB05–MOB08; MOB-3: + MOB09–MOB13; FE-1: + FE01–FE03; FE-2: + FE04–FE07; FE-3: + FE08–FE09; FE-4: + FE10–FE13; FE-5: + FE14–FE15
     expect(pathRegion([])).toBeUndefined();
   });
 
   it('entries for the home page and /curriculum: every region in order, each to its own overview', () => {
-    expect(regionEntries().map(r => [r.id, r.href, r.status])).toEqual([['cs', '/regions/cs', 'available'], ['ai', '/regions/ai', 'available'], ['design', '/regions/design', 'planned'], ['web', '/regions/web', 'complete'], ['sys', '/regions/sys', 'available']]);
+    expect(regionEntries().map(r => [r.id, r.href, r.status])).toEqual([['cs', '/regions/cs', 'available'], ['ai', '/regions/ai', 'available'], ['design', '/regions/design', 'available'], ['web', '/regions/web', 'complete'], ['sys', '/regions/sys', 'available']]); // UI-1: design planned → available
     expect(regionHref('ai')).toBe('/regions/ai');
     expect(isRegionId('ai')).toBe(true);
     expect(isRegionId('labs')).toBe(false);
