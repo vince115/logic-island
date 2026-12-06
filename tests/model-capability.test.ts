@@ -5,6 +5,7 @@ import { CASE_ACTIVITIES, LESSON_ACTIVITIES, LESSON_CAPABILITIES, MODEL_ACTIVITI
 import { getActivity } from '@/content/world/activities';
 import planning from '@/content/world/planning-data.json';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
+import { SA06 } from '@/content/curriculum/content/SA06';
 import { modelContent, modelLesson, modelMeta } from './support/model-fixture';
 import { validateTerminalLessonsFirst } from './support/terminal-replays';
 
@@ -15,7 +16,8 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * its pairing waits for MD3), the SA06 row (uml-designer, model-diagram + case-analysis, MD1 + CA1), the stages that are
  * not built, and every published lesson exactly as before. A synthetic SA06 lesson (tests/support/model-fixture.ts) passes
  * the validator and the publish gate; it is not registered. The engine is tests/model-diagram.test.ts, the editor
- * tests/model-editor-dom.test.tsx.
+ * tests/model-editor-dom.test.tsx. SA-2a (2026-12-06) published the real SA06 (content/SA06.ts): it is the one lesson that
+ * declares model-diagram, uml-designer is implemented, and every other published lesson is as before.
  */
 const meta = modelMeta();
 
@@ -100,21 +102,28 @@ describe('the synthetic SA06 lesson (tests/support/model-fixture.ts)', () => {
   it('passes the validator and the publish gate, and is valid in a curriculum, but is not registered', () => {
     expect(validateContent(meta, modelLesson(), curriculum.visualizations)).toEqual([]);
     expect(publishProblems(meta, modelLesson())).toEqual([]);
-    // Published after SA05, the curriculum would have no problem at all.
-    expect(validateCurriculum({ ...curriculum, lessons: [...curriculum.lessons, meta], contents: { ...curriculum.contents, SA06: modelLesson() } })).toEqual([]);
-    expect(curriculum.lessons.some(l => l.lessonId === 'SA06')).toBe(false);
-    expect(curriculum.contents.SA06).toBeUndefined();
+    // SA-2a: in place of the published SA06, the curriculum would have no problem at all.
+    expect(validateCurriculum({ ...curriculum, lessons: curriculum.lessons.map(l => l.lessonId === 'SA06' ? meta : l), contents: { ...curriculum.contents, SA06: modelLesson() } })).toEqual([]);
+    // SA-2a: what is registered is the lesson's own content (content/SA06.ts), once, never the fixture.
+    expect(curriculum.lessons.filter(l => l.lessonId === 'SA06')).toHaveLength(1);
+    expect(curriculum.contents.SA06).toBe(SA06);
+    expect(curriculum.contents.SA06!.models!.exercises.map(e => e.id)).not.toEqual(modelContent().exercises.map(e => e.id));
   });
 });
 
-describe('every published lesson, as before', () => {
-  it('declares no model-diagram and has no models; uml-designer stays planned until a lesson uses it; the curriculum is valid', () => {
+describe('every published lesson: SA06 on model-diagram (SA-2a), every other as before', () => {
+  it('only SA06 declares model-diagram, names uml-designer and has models; uml-designer is implemented since SA06; the curriculum is valid', () => {
     for (const l of curriculum.lessons) {
-      expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(false);
-      expect(l.activity === 'uml-designer', l.lessonId).toBe(false);
-      expect(curriculum.contents[l.lessonId]?.models, l.lessonId).toBeUndefined();
+      const sa06 = l.lessonId === 'SA06';
+      expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(sa06);
+      expect(l.activity === 'uml-designer', l.lessonId).toBe(sa06);
+      expect(curriculum.contents[l.lessonId]?.models !== undefined, l.lessonId).toBe(sa06);
     }
-    expect(getActivity('uml-designer')).toMatchObject({ availability: 'planned', subjects: ['systems-analysis'] });
+    // SA-2a: SA06 has the content its shape asks for: model diagrams and exercises beside the use-case description's cases.
+    expect(curriculum.lessons.find(l => l.lessonId === 'SA06')).toMatchObject({ capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
+    expect([SA06.models!.diagrams.length > 0, SA06.models!.exercises.length > 0, !!SA06.cases]).toEqual([true, true, true]);
+    // MD1: uml-designer stayed planned until a lesson used it; SA-2a: SA06 is complete, so it is implemented.
+    expect(getActivity('uml-designer')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis'] });
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

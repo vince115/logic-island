@@ -2,7 +2,7 @@
 
 > **2026-12-06：產品負責人已決定 §14.1 的四項（見 §14.1a）**，SA06 起的 model-diagram 可以開始實作。
 
-> **SA-0b（MD1）已實作**（2026-12-06）：`model-diagram` 的核心與使用案例記法、`uml-designer` 活動、SA06 的 `SA_SHAPES` 列，見文末 §18「MD1 實作紀錄」。MD2–MD6、program-code 配對（§14.1a 第 1 項，留給 MD3）與任何 SA06 以後的課都還沒有做。
+> **SA-0b（MD1）已實作**（2026-12-06）：`model-diagram` 的核心與使用案例記法、`uml-designer` 活動、SA06 的 `SA_SHAPES` 列，見文末 §18「MD1 實作紀錄」。**SA-2a 已發布 SA06**（批次 66，§18.10）。MD2–MD6、program-code 配對（§14.1a 第 1 項，留給 MD3）與 SA07 以後的課都還沒有做。
 >
 > **SA-0a 已實作**（登錄與 `case-analysis` 的 CA1–CA3，見文末 §17「SA-0a 實作紀錄」）；`model-diagram`（MD1–MD6）、CA4–CA6 與 §14.1 的四項決定仍未進行。**SA-1 已發布 SA01–SA05**（島嶼開放，見 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)；兩個引擎修正見 §17.10）。以下 §0–§16 是原本的設計，未改寫。
 >
@@ -868,3 +868,11 @@ const SYSTEM = '圖書借閱系統';
 課程頁多出的 108 位元組（gzip）是 `model-lazy.tsx` 的延後載入樁（`ModelEditorBox` 這個 `next/dynamic` 包裝，在每堂課都會載入的共用檔案裡）與共用檔案裡指向編輯器 chunk 的一筆載入清單；掃描所有頁面的初始檔案，沒有任何規則 id（`uc.*`、`model.duplicate`）、「本課的規則」或 `uml-designer`。CSS 沒有任何差異。編輯器與 model 引擎（36,606／12,380 位元組，加上 1,380／675 位元組的圖示 chunk 與 1,321／545 位元組的 CSS，合計約 13.6 KB gzip，在 §9 的 50 KB 目標內）只在畫出模型練習的頁面、水合之後才下載。
 
 **沒有驗證的**：沒有任何有模型的課（SA06 還沒寫），所以沒有 E2E（§11 的 `e2e/model-diagram.spec.ts` 與 §9 的載入檢查）、沒有 Chromium 的版面測試（文字是否在形狀裡），也沒有真機；這些在 SA06 發布時做。
+
+### 18.10 SA-2a 的整合（2026-12-06，批次 66）
+
+- **發布**：SA06 使用案例建模（`lessons.ts` 的 `saFromBlueprint('SA06', …, 60)`、`index.ts`、單元「使用案例與建模」）；`uml-designer` 因為有完整的課使用而改為已實作，採用 §18.1 寫好的 `IMPLEMENTED_TEXT`。課程檔案（`SA06.ts`）沒有修改。島嶼的 `island-capabilities.json` 維持 `missing`（SA07 起要 MD2–MD4）。
+- **補上 §18.9「沒有驗證的」的 E2E**：新增 `e2e/model-diagram.spec.ts`，依資料挑出每一堂有建模練習的課（目前只有 SA06），桌機與手機：每張範例圖有 SVG 與逐行等於 `describeModel` 的文字版，刻意示範錯誤的範例列出的規則恰好是它的 `shows`；頁面同時寫出「UML 的規定」與「本課的規則」（§14.1a 第 3 項）；每個建模練習的起始圖不通過，只用鍵盤（在選單裡打出選項的文字、在按鈕上按 Enter）從起始圖建出參考圖，每次新增後焦點在新的一列，「檢查」通過且焦點留在「檢查」，編輯器的文字版逐行等於參考圖；375 px 沒有水平捲動、編輯器的每個選單至少 16 px；主控台沒有錯誤。§9 的載入檢查：`/`、`/curriculum` 與沒有建模練習的 SA01 的 JavaScript 回應裡沒有編輯器（以「新增元素的種類」與規則 id `uc.include-cycle` 辨識），SA06 在畫出練習後才下載。SA06 的三個使用案例描述練習由 `e2e/case-analysis.spec.ts` 依資料一併檢查。仍沒有做：§11 的 Chromium 版面測試（`tests/model-render.test.ts`）與真機。
+- **修正（§10 的 16 px）**：case-analysis 練習板的分類與決策表選單在 `db-activities.module.css` 的 `.row` 裡，`.row select { font: inherit }`（特異度較高）蓋過 `.select` 的 16 px，選單是列的 13 px；數值題的輸入框被全站的 `input:not([type=range])` 蓋過，是 12 px。iOS 在 16 px 以下聚焦時會放大頁面。`case-board.module.css` 在 `(max-width: 760px), (pointer: coarse)` 時以雙重 class 把兩者設為 16 px，寬螢幕、滑鼠的大小不變（修正前後在 1440 px 量到相同的 13／12 px）；`e2e/case-analysis.spec.ts` 在 375 px 斷言每個練習板的選單與輸入框至少 16 px。編輯器的選單本來就是 16 px（`.field select`），沒有受影響。
+- **初始 JavaScript**（同一副本、同一量測方法，與只少了本次 SA-2a 來源修改的建置比較）：`/` 698,638／221,254、`/curriculum` 661,848／206,773、`/regions/cs` 655,888／204,430（原始／gzip 位元組），三頁都不變；課程頁 2,753,742／920,661 → 2,753,742／920,660。編輯器與 model 引擎的 chunk 36,414／12,107 位元組，只在有建模練習的課下載。
+

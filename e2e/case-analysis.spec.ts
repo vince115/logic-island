@@ -11,7 +11,10 @@ import { lessonsOfIsland } from '@/content/world/catalog';
  * MIS-2), never from a fixed list. Every exercise of every case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
  * reference answer is then entered the way a keyboard user would (typing an option's name into a focused select, the
  * 上移 button with Enter, a radio with Space, typing into a field) and passes. The board loads lazily, so each exercise
- * first waits for its 「檢查」 button. At 375 px the page does not scroll sideways; the console stays clean.
+ * first waits for its 「檢查」 button. At 375 px the page does not scroll sideways; the console stays clean. SA-2a: SA06
+ * (使用案例建模) is picked up the same way for its use-case description's exercises (its diagram exercise is
+ * e2e/model-diagram.spec.ts), and at 375 px every select and text field of the board is at least 16 px (iOS zooms the
+ * page on smaller text; a select inside a row used to take the row's 13 px, a text field the site's 12 px).
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -139,6 +142,12 @@ for (const lesson of caseLessons) {
     }
     await page.setViewportSize({ width: 375, height: 812 });
     expect(await noOverflow(page), '375 px 沒有水平溢出').toBeLessThanOrEqual(0);
+    // SA-2a: no control of the board is under 16 px on a phone (radio buttons carry no text).
+    for (const e of cases.exercises) {
+      const sizes = await page.getByRole('article', { name: e.title, exact: true }).locator('select, input:not([type="radio"])')
+        .evaluateAll(all => all.map(c => parseFloat(getComputedStyle(c).fontSize)));
+      for (const size of sizes) expect(size, `${e.id}：375 px 時控制項的字級（iOS 在 16 px 以下會放大頁面）`).toBeGreaterThanOrEqual(16);
+    }
   });
 }
 
@@ -171,7 +180,8 @@ test('系統分析與設計島與管理資訊系統島開放：課綱目錄各�
   // SA-1 opened SA (SA01–SA05); MIS-1 opened MIS (MIS01–MIS03), on the same capability. Each island is checked with its
   // own published lessons (SA-1 compared SA's links with every case-analysis lesson, all of them SA's then).
   expect(caseIslands).toEqual(['systems-analysis', 'information-systems']);
-  expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05']);
+  // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
+  expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
   expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
   await page.goto('/curriculum');

@@ -123,6 +123,7 @@
 | SA-1（見 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)） | SA01–05 | 課程能力 SA-0a（`case-analysis`：情境的卡片、資料表、決策表與現金流量；分類、排序、矩陣、決策表與數值題，答案由資料算出，引擎階段 CA1–CA3，[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md)）＋系統開發生命週期、開發方法論、可行性分析與系統提案、需求擷取、需求規格與使用者故事，島嶼開放；數值答案接受 `−`（U+2212）與全形 `－`，練習的卡片顯示說話的人。SA06–SA20 等 `model-diagram` 與 SA0 §14.1 的決定 |
 | MIS-1（見 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)） | MIS01–03 | 沿用 `case-analysis`（MIS-0 登錄預備島嶼與 `MIS_SHAPES`，沒有新的能力、活動或引擎階段，[MIS0_CASE_ANALYSIS_CAPABILITY](MIS0_CASE_ANALYSIS_CAPABILITY.md)）＋資訊系統與組織、資訊系統的類型、資訊系統策略與競爭優勢（CA1 分類與數值題、CA2 決策表），島嶼開放。MIS04 起等 MIS0 §9.1 第 1 項（先不畫流程圖就發布）的決定，MIS06 起另等 CA7–CA11 |
 | MIS-2 | MIS04–05 | 業務流程管理與改善（CA1 有泳道欄的步驟表、排序與數值題，CA2 決策表；依產品負責人的決定 MIS0 §9.1a 以步驟表發布、沒有 BPMN 圖，補圖是追蹤中的後續工作）、IT 基礎建設與雲端服務（CA1 分類與數值題：三年 TCO、SLA 可停機的時間，CA2 決策表）；沒有新的能力、活動或引擎階段。MIS06 起等 CA7–CA11 |
+| SA-0b + SA-2a | SA06 | 課程能力 SA-0b（`model-diagram` 的引擎階段 MD1：有型別的圖與記法設定、詞庫與干擾詞、結構化編輯器、格子排版、伺服器畫的 SVG 與文字版、規則與斷言，使用案例記法，[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §18）＋使用案例建模（以結構化編輯器畫使用案例圖，CA1 排序與分類練習使用案例描述）；依產品負責人的決定 SA0 §14.1a 沒有畫布或拖曳，課文與規則訊息區分「UML 的規定」與「本課的規則」；`uml-designer` 活動改為已實作；練習板的選單與輸入框在窄螢幕至少 16 px。SA07 起等 MD2–MD4 |
 | 之後 | 依 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 自動選擇 | 先修已滿足、能力已備妥、解鎖其他島最多的島優先；缺少的共用能力先做最小可用版本 |
 
 進度記錄在 [COURSE_PRODUCTION_PROGRESS](COURSE_PRODUCTION_PROGRESS.md)。

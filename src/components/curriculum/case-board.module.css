@@ -104,3 +104,13 @@
 .totals {
   margin-top: 12px;
 }
+/* SA-2a: a select inside db-activities' .row (the classify items, the decision-table blanks) took the row's 13 px from
+   `.row select { font: inherit }`, which outranks .select, and a text field took the site's 12 px from
+   `input:not([type=range])`, which outranks .input. Under 16 px iOS zooms the page when the control gets focus, so on
+   narrow or touch screens the doubled class outranks both; wide screens with a mouse keep the sizes they had. */
+@media (max-width: 760px), (pointer: coarse) {
+  .select.select,
+  .input.input {
+    font-size: 16px;
+  }
+}
