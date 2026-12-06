@@ -1,0 +1,683 @@
+# UI-0：UI 設計島的教學方式（`web-code` 的設計量測與 `case-analysis`，設計）
+
+> **設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標、3D 或 `mapState` 的改動，也沒有執行任何測試。依據是任務提供的檔案副本（目前分支的純檔案複本，沒有 `node_modules`），文中的路徑都是實際讀過的檔案。目標：讓 UI 設計島（`ui-design`，前綴 UI，15 堂，數位設計群島）可以撰寫、驗證、發布，盡量重用已建好的 `web-code`（[WEB0_WEB_CODE_CAPABILITY](WEB0_WEB_CODE_CAPABILITY.md)）與 `case-analysis`（[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §17、[MIS0_CASE_ANALYSIS_CAPABILITY](MIS0_CASE_ANALYSIS_CAPABILITY.md)），只補 UI 真正需要、而且 UX、IXD、DSY 之後可以重用的最小擴充。之後的進度與下一批仍由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
+>
+> **W15、W16 已實作（2026-12-06）**：見文末〈W15／W16 實作紀錄〉。實作依產品負責人核准的分類（A 標準、B 本課規範、C 設計指引）調整了用語與資料，並在幾處偏離本文件的原設計（判定改在 runner 的包裝層、框架端的量測改為延遲載入的 harness 部分、重疊元素判為無法判定）；以實作紀錄為準。W17、W18、CA4 與島嶼登錄尚未實作。
+
+## 0. 摘要
+
+- **不新增課程能力**。`island-capabilities.json` 寫的「design-lab」就是 `web-code` 的頁面加上一組**設計量測**：學習者改一個真實頁面的 CSS 值，檢查量瀏覽器算出的結果（對比、尺度、層級、分組、對齊、一致與差異、互動狀態）。15 堂裡 14 堂以 `web-code` 為主；UI10（對比的計算）以 `case-analysis` 為主。理由同 FE-0 的「為什麼不另立能力」（[FE0_FRONTEND_CAPABILITY](FE0_FRONTEND_CAPABILITY.md) §1）。
+- 逐課對應 `UI_SHAPES`（§2），同 SA、MIS 的逐課表格：藍圖的 `case-study-board` 在 UI 有時是修頁面、有時是分類，同一個活動要不同工具。
+- 新的引擎階段（§3），全部是既有能力的向下相容擴充：
+  - **W15 顏色與逐一檢查**：既有檢查的 `every`（每一個符合的元素都要通過）、`style` 的 `match: 'includes'`、`contrast`（文字與非文字對比，公式用 `src/lib/contrast.ts`）、`color`（HSL 的範圍）。
+  - **W16 版面與層級**：`scale`（間距、字級、行高、行長、尺寸落在尺度上）、`rank`（主次的排序）、`grouping`（接近性）、`align`（彼此對齊或落在欄線上）、`same`（一致）、`distinct`（看得出差別，可要求不只靠顏色）。
+  - **W17 強制狀態**：`state` 操作讓元素進入滑過、鍵盤焦點或按下的狀態（樣式表裡的這些虛擬類別在檢查裡可以成立），預覽也能切換。
+  - **W18 設計控制面板**（建議）：練習可以用有標籤的欄位（數字、顏色、選項）作答，由純函式產生 `style.css`，CSS 以唯讀方式顯示；檢查完全相同。
+  - **CA4 對比**：SA0 §7 保留的 `case-analysis` 階段（`contrast` 查詢），UI10 先建，SA14 之後沿用。
+- 原則：**框架只量測，父頁面判定**。W15、W16 的檢查由 harness 回傳量到的數值與顏色，`judge()` 在父頁面用純函式判定（同 WEB0 §4「訊息文字由 `judge()` 在父頁面產生」），所以對比只有 `contrast.ts` 一份公式，判定規則可以在 Node 測試，不必開瀏覽器。
+- 批次（§4）：UI-0（登錄、W15、W16、W18）→ UI-1 UI01–UI04 → UI-2 UI05–UI07 → UI-3 UI08–UI11（CA4）→ UI-4 UI12–UI14（W17）→ UI-5 UI15。
+- **現在、不需任何新引擎就能寫的：1 堂（UI01）**；**不需要任何負責人決定的：全部 15 堂的主要形狀**（依批次先建 W15–W17 與 CA4）。等負責人決定的只有標 † 的部分（`web-code` 與 `case-analysis` 同課，8 堂）。
+- 不依賴 SA0 §14.1 第 2 項（畫圖的編輯方式）：UI 沒有一堂需要畫圖或畫布。
+- 不新增執行期套件；沒有亂數；需要產品負責人決定的在 §6.2（三項，另有一項只需知悉）。
+
+## 1. 目的與範圍
+
+### 1.1 學完這座島要能做到
+
+藍圖（`src/content/world/planning-data.json` 的 `plannedLessons`，`islandId: "ui-design"`）的島嶼說明：用視覺層級、間距、格線、字體與色彩做出清楚一致的介面，並以 WCAG 對比確認可讀性；涵蓋元件狀態、深色模式與資料密集介面；CSS 的實作交給網頁與應用開發群島。
+
+| 領域 | 能做到的事 | 課 |
+|---|---|---|
+| 判準 | 用清楚、一致、效率的詞彙說出一個畫面的問題，比較兩個介面 | UI01 |
+| 層級與分組 | 用大小、粗細、對比、位置建立主次；只靠間距與對齊讓欄位分組 | UI02、UI03 |
+| 間距與格線 | 定義並套用間距尺度；規劃 4／8／12 欄的格線，讓元素對齊欄線 | UI04、UI05 |
+| 字體 | 字級尺度、行高、行長；中文字體、後備字體、中英混排與換行 | UI06、UI07 |
+| 色彩 | 用 HSL 調色；主色、中性色、色階與語意色；計算對比率並修正到 AA | UI08–UI10 |
+| 元件 | 圖示的一致與替代文字；滑過、焦點、停用、唯讀、錯誤狀態 | UI11、UI12 |
+| 主題與密度 | 深色模式維持對比與層級；表格與儀表板的掃讀與比較 | UI13、UI14 |
+| 整合 | 評估並重新設計一個畫面，附上可檢查的設計說明 | UI15 |
+
+### 1.2 為什麼測驗不夠
+
+- 藍圖 15 堂的題型：design 11、analysis 2、calculation 2（同一份 `planning-data.json`）。目標動詞是「建立」「調整」「定義」「設計」「規劃」「修正」：這是**做**的技能，選擇題只測得到「認得」。
+- 很多視覺設計的要求可以在瀏覽器畫好的頁面上**確定地**量出來：兩色的對比率、所有間距是否落在尺度上、字級是否來自字級尺度、元素是否落在欄線上、觸控目標的大小、同一種元件是否用同一組值、主要元素的字級與對比是否高於次要元素、組內間距是否明顯小於組間。量到的是學習者自己那一頁的結果，不同的正確寫法都會通過。
+- 本站的規則是不放假的互動、新學科要有自動驗證（[COURSE_CONTENT_SPECIFICATION](COURSE_CONTENT_SPECIFICATION.md) §1、§3、§4）。
+
+### 1.3 能確定檢查的，與留在課文的
+
+| 可以確定檢查（本文件的檢查） | 留在課文、範例與解說（不評分） |
+|---|---|
+| 文字與背景、元件邊界與背景、焦點外框與相鄰背景的對比率（WCAG 的定義） | 配色好不好看、品牌個性、色彩和諧的取捨 |
+| 間距、字級、行高、行長、尺寸是否落在課程宣告的尺度或範圍上 | 留白「感覺」夠不夠、節奏是否舒服 |
+| 主次的順序（字級、字重、對比、面積、位置） | 一個綜合的「視覺權重」分數（沒有公認、確定的公式，見 §3.7） |
+| 組內與組間間距的比例、邊緣是否對齊或落在欄線上 | 版面的平衡、對稱或不對稱的美感 |
+| 同一種元件是否一致、不同狀態是否看得出差別、是否不只靠顏色 | 圖示的隱喻是否清楚（依文化與使用者而定）、圖像的調性 |
+| 無障礙名稱、`alt`、`lang`、換行相關的屬性 | 字型的選擇與搭配、中英混排的基線與字距（依作業系統的字型而定） |
+
+課文要明說：**通過檢查是好介面的必要條件，不是證明**。每堂課的解說附一份參考解答與設計理由；需要「判斷」的部分以 † 的分類練習（§2）或測驗處理，不評分自由文字（SA0 §1.5 的一致政策）。
+
+### 1.4 既有能力與為什麼不另立一個
+
+| 既有 | 位置 | UI 怎麼用 | 不夠的地方 |
+|---|---|---|---|
+| `web-code` | `src/lib/webcode/lesson.ts`、`harness.ts`、`frame.ts`；`src/components/curriculum/webcode-lesson.tsx` | 沙盒框架裡的真實頁面、預覽寬度（`widths`）與 `resize`（W7）、變體（換一份固定檔案再檢查）、`style`、`box`（含至少／至多，W9）、`hit`、`name`、`role`、`label`、`focus`、`tab`（W5）、每一堂課在 Chromium 驗證（`tests/curriculum-webcode.test.ts`） | 每個檢查只看**第一個**符合的元素（harness 的 `one()` 是 `document.querySelector`）；`style` 只比「等於」；沒有對比、尺度、排序、分組、對齊；`:hover`、`:focus-visible` 的樣式不能檢查（WEB0 §8）；`prefers-color-scheme` 不能切換（WEB0 §8） |
+| `case-analysis` | `src/lib/case/`（CA1–CA3） | 分類、排序、矩陣、由資料算出的數值 | 沒有對比的計算（CA4 只在 SA0 §7 保留，未建）；情境只有文字與表格，看不到頁面 |
+| 色彩與無障礙實驗室 | `/learn/color-contrast`（`src/content/world/labs.ts` 的 `color-contrast`，`src/components/labs/contrast-lab.tsx`）；公式在 `src/lib/contrast.ts`，測試 `tests/contrast.test.ts` | 公式與門檻是唯一來源：相對亮度、`contrastRatio`、`isLargeText`、`THRESHOLDS`（一般 4.5／7、大型 3／4.5、非文字 3）、`formatRatio`（無條件捨去兩位，未通過不會顯示成通過）；課文以「互動實驗島」連過去當延伸練習 | 只是兩個顏色，不在頁面上；不評分 |
+| CSS Grid Playground | `/learn/css-grid-playground`（`labs.ts`，`src/lib/grid.ts`） | UI05 的延伸練習 | 只設定預備的盒子，不檢查學習者的頁面 |
+| 規劃中的活動 | `src/content/world/activities.ts` 的 `PLANNED`：`visual-hierarchy`（T1，`parameters`）、`color-contrast`（T1，`custom-values`）、`design-token-board`（T1，`parameters`） | 輸入方式就是「調整參數」：W18 的面板正好對上 | — |
+
+**為什麼不另立 `design-lab` 能力**：設計練習的成品就是一個畫面，畫面在本站就是 `web-code` 的頁面。另立能力要重做沙盒、預覽寬度、變體、檢查清單的頁面、Chromium 驗證與 E2E；而 RWD（預覽寬度）、MOB（觸控目標）、FE（TypeScript 與 React）都是在同一個能力上加階段（W7–W14），UI 照同樣的做法加 W15–W18。`island-capabilities.json` 的 UI 一列改寫為實際內容（§2.4），[COURSE_CONTENT_SPECIFICATION](COURSE_CONTENT_SPECIFICATION.md) §2 表格中 UI／UX 一列的「需要新增 capability」也一併更新。
+
+`INTERACTIVE_ACTIVITY_ARCHITECTURE.md` §3 為 SA 規劃的「圖形編輯器」與 UI 無關：UI 沒有要畫的圖，版面由 CSS 算出，學習者不拖曳任何東西（§6.2 第 3 項）。
+
+### 1.5 先修與解鎖
+
+```mermaid
+graph LR
+  UI01 --> UI02 --> UI03 --> UI04 --> UI05
+  UI02 --> UI06 --> UI07
+  UI01 --> UI08 --> UI09 --> UI12
+  UI08 --> UI10
+  UI03 --> UI11
+  UI09 --> UI13
+  UI10 --> UI13
+  UI05 --> UI14
+  UI12 --> UI14
+  UI05 --> UI15
+  UI07 --> UI15
+  UI12 --> UI15
+  SA14 -.-> UI01
+  UI04 -.-> UX13
+  UI12 -.-> IXD04
+  UI10 -.-> IXD08
+  UI01 -.-> DSY01
+  UI09 -.-> DSY02
+  UI13 -.-> DSY04
+  UI12 -.-> DSY05
+  UI05 -.-> RWD05
+  UI06 -.-> RWD09
+  UI14 -.-> RWD11
+```
+
+- 實線是先修（全部來自 `planning-data.json`），每堂的先修編號都比自己小，依編號就是拓樸順序。**沒有島外的必要先修**；UI01 只有建議讀 SA14（大綱課，未發布；`validateCurriculum` 以 `outlinedLessonIds` 接受，`lessons.ts`）。所以佇列算出「可依序撰寫」是 UI01–UI15 全部 15 堂，擋住的是能力（AUTONOMOUS_CURRICULUM_PROGRESS 的能力缺口表：UI 可依序 15、解鎖其他島 0）。
+- 虛線是其他島以 UI 為**建議**的課（都不是必要先修）：UX13、IXD04、IXD08、DSY01、DSY02（UI04、UI09）、DSY04、DSY05，以及已發布的 RWD05、RWD09、RWD11（藍圖寫在它們的 `recommended`）。學習路線「產品設計」（`H-product-design`）包含 UI、UX、IXD、DSY 全部 56 堂，目前 0／56。
+- 跨島引用是單向的（`cs` → `ai` → `design` → `web`，`docs/planning/MULTI_ARCHIPELAGO_IA_V2.md` §9 第 1 項）：**UI 不能以任何 WEB、RWD、FE 課為先修或建議**。所以 UI 的學習者不一定會 CSS，練習不能假設會寫選擇器或版面系統（§3.5、§6.2 第 2 項）。
+- 佇列目前把機器學習島排在能力缺口第一；本文件依任務處理 UI，先後不在本文件範圍（同 MIS0 §1.4 的說法）。
+
+### 1.6 不在範圍
+
+- 畫布、拖曳與手動擺放；匯入或匯出設計工具的檔案；圖片的上傳與編輯。
+- 評分自由文字（設計說明、評論）：以分類與排序（†）或測驗處理，參考答案寫在解說。
+- 量測字形（字寬、基線、斷行的位置、字距）：依學習者作業系統的字型而定，WEB0 §8 也規定 `box` 只量明確指定大小的盒子。
+- `prefers-color-scheme`、`prefers-contrast`、裝置像素比與使用者縮放的切換（WEB0 §8 與 RESPONSIVE_DESIGN_ISLAND 已說明檢查裡不能切換）。
+- 真實產品、品牌或設計工具的個案、市占、版本與日期：頁面全部是虛構的示意介面，不以任何設計工具為必要條件。
+
+## 2. 逐課對應（`UI_SHAPES`）
+
+### 2.1 對應表
+
+和 SA、MIS、KUB 一樣用**逐課的表格**（`lessons.ts` 新增 `uiFromBlueprint` 讀它，15 列，測試逐列斷言）；標題、目標、概念、難度與先修取自藍圖。課需要的階段沒有全部建好時，`uiFromBlueprint` 拋出哪個階段還沒做好（同 `saFromBlueprint`）。粗體是第一次用到、要在那一批先建的階段。**†** 是負責人同意 `web-code` 與 `case-analysis` 同課（§6.2 第 1 項）後才以 `withOptional` 加上的部分；不同意時照沒有 † 的形狀發布。
+
+| 課 | 藍圖活動（題型） | 課程活動 | 能力（† 可選） | 重用 | 新階段 | 練習檢查什麼（詳見 §2.2） |
+|---|---|---|---|---|---|---|
+| UI01 判準 | case-study-board（analysis） | `dom-explorer` | web-code（†case-analysis） | `style`、`text`、`click`、`submitted`；†CA1 | —（UI-1 時改用 W16 的 `same`） | 同一動作的按鈕一致、按鈕文字說出結果、送出只要一步；†問題歸到判準 |
+| UI02 視覺層級 | visual-hierarchy（design） | `visual-hierarchy`（新登錄，綁 web-code） | web-code（†case-analysis） | `box`、`widths`；†CA1 | **W15** `contrast`、**W16** `rank` | 標題、價格、說明的主次；主要按鈕比次要明顯且在動線前面；按鈕文字達 AA；†第一眼的順序 |
+| UI03 格式塔與分組 | visual-hierarchy（design） | `visual-hierarchy` | web-code（†case-analysis） | †CA1 | W16 `grouping`、`align`、`same`、`distinct` | 只靠間距分成三組；標籤與欄位對齊；同功能同外觀、不同功能不同外觀；†辨認原則 |
+| UI04 間距與節奏 | case-study-board（design） | `dom-explorer` | web-code | — | W16 `scale`、`grouping` | 間距只用尺度的值；卡片內小於卡片間；行高與段距在 4 的倍數上 |
+| UI05 格線與對齊 | grid-playground（design） | `dom-explorer`（`/learn/css-grid-playground` 為延伸練習） | web-code | `resize`（W7）、`widths` | W16 `align` 的欄線 | 1280、768、360 寬時 12、8、4 欄，元素兩緣落在欄線；彼此對齊 |
+| UI06 字體排印 | case-study-board（design） | `dom-explorer` | web-code | — | W16 `scale`、`rank`、`same` | 字級來自尺度；行高與行長在範圍內；層級靠字級與字重、不靠顏色 |
+| UI07 中文與多語排版 | case-study-board（design） | `dom-explorer` | web-code | `attr`、`box` | W15 `style` 的 `includes`、`every` | 字體堆疊有泛用字族；`lang`；數字與單位不拆行；長網址不撐破欄；換行屬性 |
+| UI08 色彩基礎 | color-contrast（calculation） | `dom-explorer`（`/learn/color-contrast` 為延伸練習） | web-code（†case-analysis） | †CA1 | W15 `color`、`contrast`；†**CA4** | 用 HSL 調到指定的色相與明度範圍；以明度差而非色相分出前景與背景；†相對亮度與對比率 |
+| UI09 色彩系統與語意色 | color-contrast（design） | `dom-explorer` | web-code | 變體 | W15、W16 `rank`、`distinct` | 色階明度單調、色相一致；語意色達 AA；狀態不只靠顏色；元件用的是語意 token |
+| UI10 對比與可讀性 | color-contrast（calculation） | `case-analysis` | case-analysis（†web-code） | CA1 | **CA4**；†W15 | 對比率、相對亮度、一般與大型文字的 AA／AAA、改動最小的合格修正色；†把頁面修到 AA |
+| UI11 圖示與圖像 | case-study-board（analysis） | `dom-explorer` | web-code（†case-analysis） | `name`、`attr`、`text`；†CA1 | W15 `every`、W16 `scale`、`same` | 圖示大小與筆畫一致；只有圖示的按鈕有名稱；不常見的圖示有可見文字；`alt`；†需不需要文字 |
+| UI12 元件狀態 | case-study-board（design） | `dom-explorer` | web-code | `attr`、`text` | **W17** `state`；W16 `distinct`、`scale`；W15 `contrast` | 滑過與按下看得出差別；焦點外框夠粗且對比夠；停用、唯讀、錯誤三者不同且錯誤不只靠顏色 |
+| UI13 深色模式與主題 | color-contrast（design） | `dom-explorer` | web-code | `click`、變體 | W15 `contrast`、`color`；W16 `rank` | 切到深色主題每段文字達 AA；越高的表面越亮；兩個主題層級相同 |
+| UI14 資料密集介面 | case-study-board（design） | `dom-explorer` | web-code（†case-analysis） | †CA1 | W15 `every`；W16 `scale`、`rank`、`grouping` | 數字欄靠右、等寬數字；列高範圍；表頭可分；主要 KPI 最大最前；小字也達 AA；†問題對應表格或圖 |
+| UI15 綜合專題 | challenge-stages（design） | `challenge-stages` | web-code、visualization（†case-analysis） | 全部 | — | 五關：評估與修正 → 格線與間距 → 字體 → 色彩、對比與深色 → 狀態；†設計說明 |
+
+示意（不是最終程式），形狀同 `MisShape`：
+
+```ts
+type UiShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[];
+  visualization: VisualizationType; stages: readonly string[]; optionalStages?: readonly string[] };
+const page = (blueprint: string, stages: string[], activity = 'dom-explorer'): UiShape =>
+  ({ blueprint, activity, capabilities: ['web-code'], visualization: 'none', stages });
+const withCase = (s: UiShape): UiShape => ({ ...s, optional: ['case-analysis'], optionalStages: ['CA1'] });
+export const UI_SHAPES: Readonly<Record<string, UiShape>> = {
+  UI01: withCase(page('case-study-board', [])),
+  UI02: withCase(page('visual-hierarchy', ['W15', 'W16'], 'visual-hierarchy')),
+  UI08: { ...page('color-contrast', ['W15']), optional: ['case-analysis'], optionalStages: ['CA1', 'CA4'] },
+  UI10: { blueprint: 'color-contrast', activity: 'case-analysis', capabilities: ['case-analysis'], optional: ['web-code'],
+    visualization: 'none', stages: ['CA1', 'CA4'], optionalStages: ['W15'] },
+  UI12: page('case-study-board', ['W15', 'W16', 'W17']),
+  UI15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['web-code', 'visualization'],
+    visualization: 'challenge-stages', stages: ['W15', 'W16', 'W17'], optional: ['case-analysis'], optionalStages: ['CA1'] },
+  // …其餘 9 列同 §2.1
+};
+/** W1–W14 已建；UI 只閘控 W15 起的階段（同 KUBE_STAGES_BUILT）。 */
+export const WEB_STAGES_BUILT: readonly string[] = [];
+const UI_STAGE_FAMILIES = [
+  { pattern: /^W\d+$/, capability: 'web-code', built: ['W1', /* …W14 */ ...WEB_STAGES_BUILT] },
+  { pattern: /^CA\d+$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },
+];
+```
+
+每堂沿用 RWD、MOB 的份量（約 6 段、5 個範例、4 個練習、8 題測驗）；下限照 `validateDatabaseContent`（範例至少 3 個、練習至少 1 個、測驗至少 4 題）與發布閘門（`src/lib/curriculum/publish-gate.ts`，不放寬）。
+
+### 2.2 練習檢查什麼
+
+每個練習的參考解答必須通過、起始內容與每個常見錯誤必須不通過（`tests/curriculum-webcode.test.ts`、`tests/case-analysis.test.ts` 的既有規則）；檢查的期望值一律是**範圍、尺度或相對關係**，不寫死一個顏色或像素，所以不同的正確設計都會通過；需要防止寫死的地方用變體（換一份頁面資料再檢查一次）。
+
+- **UI01**：範例是同一份報名表單的兩個版本（按鈕三種樣式、含糊的「確定」、主要動作藏在最後；以及修好的版本）。練習：同一個動作的三個按鈕外觀一致（UI-1 用 `same`；只用已建檢查時是三個 `style`）；按鈕文字說出結果、錯誤訊息說出怎麼修（`text` 的 `includes`）；把要確認兩次才送出的流程改成一次（`click` 之後 `submitted` 的次數）。判準的詞彙在測驗。†：問題陳述歸到清楚、一致、效率（`classify`），兩個版本在三個判準上的比較陳述（`classify`）。
+- **UI02**：範例有「眯眼測試」（頁面自己的按鈕把整頁模糊，固定的指令稿，不需要引擎）。練習：商品卡的標題、價格、說明的主次（`rank` 依字級，另一項依字重）；主要按鈕比次要按鈕明顯（`rank` 依背景對比；面積只用在寬高不依文字而定的盒子，§6.1）；主要行動在閱讀動線的前面（`rank` 依 `top`）；主要按鈕的文字達 AA（`contrast`）。†：依課文明說的教學模型排出第一眼的順序（`order`，模型是加權的表格，標明是模型）；沒有 † 時以測驗處理。
+- **UI03**：範例分別示範接近性、相似性、共同區域、連續性。練習：只改間距把表單分成三組（`grouping`，組間至少是組內的 2 倍）；標籤與欄位左緣對齊（`align` 彼此對齊）；相同功能的連結外觀相同、不同功能不同（`same`、`distinct`）；讓刪除按鈕靠近它作用的那一列（`grouping`）。†：介面片段歸到四個原則（`classify`）。
+- **UI04**：練習：把零亂的間距改成只用尺度（4、8、12、16、24、32、48）的值（`scale`，`margin-*`、`padding-*`、`row-gap`、`column-gap`）；卡片內元素的間距小於卡片之間（`grouping`）；內文行高與段距在 4 的倍數上（`scale` 的 `step`）。失敗訊息列出不在尺度上的元素與值，「找出不一致的間距」就是讀這份清單。
+- **UI05**：頁面裡固定的「顯示格線」按鈕畫出欄線（頁面自己的 CSS，不需要引擎）。練習：卡片在 1280、768、360 寬時分別落在 12、8、4 欄的欄線上（`resize` 之後各一個 `align`，兩緣都要對齊）；標題、圖片、按鈕對齊同一條線（`align` 彼此對齊）；側欄佔 3 欄、內容佔 9 欄。RWD05 教 CSS Grid 的寫法，UI05 教版面的決定；`/learn/css-grid-playground` 是延伸練習。
+- **UI06**：練習：字級只用尺度（`scale` 的 `values`）；內文行高 1.5–1.8 倍、標題 1.2–1.4 倍（`scale`，`per: 'em'`，範圍是本課程的規則）；內文行長以字級為單位在範圍內（`scale` 的 `:width`，`per: 'em'`；中文一個字約一個字級寬，課文說明這是近似）；層級靠字級與字重（`rank`），標題與內文同一個顏色（`same`）。
+- **UI07**：練習：字體堆疊最後是泛用字族（`style` 的 `includes`，例如 `sans-serif`）、頁面宣告 `lang="zh-Hant"`（`attr`）；價格的數字與單位不拆成兩行（`box` 的高度至多一行；盒子刻意窄到任何字型都會斷行，起始內容才確定不通過）；長網址不撐破文章欄（`box` 的右緣以文章欄為準至多 0）；`line-break`、`word-break`、`overflow-wrap`、`white-space` 的計算值（`style`）。斷行結果、標點擠壓、中英間距與基線只在課文與範例（依字型而定，不檢查）。
+- **UI08**：練習：把按鈕調成品牌的色相範圍、明度範圍（`color`）；前景與背景同明度不同色相的提示改成以明度區分（`contrast` 不通過 → 通過）；同一個色相做出三個明度不同的層次（`rank` 依亮度）。色彩模型的差異在課文與測驗。†：給定兩色的相對亮度與對比率（CA4 的 `number`、`table`）。
+- **UI09**：練習：主色的色階（例如 100–900）明度單調遞減（`rank` 依亮度）、色相在範圍內（`color` 的 `every`）；成功、警告、錯誤的文字在各自底色上達 AA（`contrast` 的 `every`）；三種狀態不只靠顏色（`distinct` 的 `nonColor`：圖示、文字或線型）；元件用的是語意 token：變體把固定 HTML 裡 `--color-error` 的值換掉，檢查錯誤訊息的顏色跟著變（不需要新檢查，§3.7）。
+- **UI10**：情境是色彩組合的表格（前景、背景、字級、是否粗體；顏色欄旁有色塊與十六進位文字，CA4）。練習：對比率（`number`，兩位小數）、相對亮度（`table`）、一般或大型文字與 AA／AAA（`choice`，由資料算出）、哪個候選修正色達 AA 且明度改動最小（`choice`）。†：把頁面的配色修到 AA（`contrast` 的 `every`）。調色的手感由 `/learn/color-contrast` 補。
+- **UI11**：練習：工具列的圖示大小一致、筆畫一致（`scale` 的 `:width`、`:height`、`stroke-width`）；只有圖示的按鈕有無障礙名稱（`name`）；不常見的圖示加上可見文字（`text`）；裝飾圖 `alt=""`、資訊圖的名稱說出內容（`attr`、`name` 的 `includes`）。†：圖示歸到「通用，可只放圖示」與「需要文字」，圖片歸到替代文字的種類（`classify`）。
+- **UI12**：練習（W17）：按鈕滑過、按下與預設看得出差別（`state` 之後 `distinct`）；鍵盤焦點的外框至少 2px（`scale` 的 `outline-width`）、與相鄰背景至少 3:1（`contrast` 的 `part: 'outline'`）；停用、唯讀、錯誤三種輸入框彼此不同，錯誤不只靠紅色（`distinct` 的 `nonColor`）；錯誤訊息以 `aria-describedby` 與欄位關聯（`attr`、`text`）。停用元件不要求對比（課文說明）。
+- **UI13**：主題切換是頁面固定的按鈕，把 `<html>` 的 `data-theme` 設為 `dark`。練習：深色主題的每段文字達 AA（`click` 之後 `contrast` 的 `every`）；表面越高越亮（`rank` 依背景亮度：對話框、卡片、頁面，本課程的規則）；品牌色在深色主題降低彩度（`color`，本課程的規則）；兩個主題的文字層級相同（各一個 `rank` 依對比）。`prefers-color-scheme` 的寫法在課文，檢查走 `data-theme`（檢查裡不能切換偏好，WEB0 §8）。
+- **UI14**：練習：數字欄靠右、等寬數字（`style` 的 `every`：`text-align`、`font-variant-numeric`）；密集表格的列高在範圍內（`scale` 的 `:height`）；表頭與內容分得出（`rank` 依字重或 `distinct`）；主要 KPI 字級最大、位置最前（`rank`）；相關指標靠近（`grouping`）；灰色小字也達 AA（`contrast` 的 `every`）。†：問題歸到表格、圖或單一 KPI（`classify`）。
+- **UI15**：五關（`challenge-stages`），每關一個練習，後面的關卡把前面的參考成果當固定檔案（同 MOB13、MIS20 的做法）：評估與修正（沒有 † 時是「找出並修好五個問題」的頁面）→ 格線與間距 → 字體 → 色彩、對比與深色 → 狀態。†：評估的問題分類、「改動 × 原則」的矩陣（`matrix`，每個改動至少對應一個原則）就是「可檢查的設計說明」；沒有 † 時設計說明是解說裡的參考與測驗。
+
+### 2.3 活動與能力的配對
+
+| 藍圖活動 | UI 的課 | 課程活動 | 理由 |
+|---|---|---|---|
+| `case-study-board` | UI01、04、06、07、11、12、14 | `dom-explorer` | 同 MOB-1（`lessons.ts` 的 `WEB_SHAPES` 註解：分析課是學習者修的頁面）；不登錄 `case-study-board`（55 堂分在多座島，SA0 §4.3） |
+| `visual-hierarchy` | UI02、UI03 | **`visual-hierarchy`（新登錄，綁 web-code）** | 藍圖只有這兩堂用它（R7_DESIGN_WEB_PLAN §2.2：沒有獨立實驗、只在課內使用），意義一致，同 SA 保留 `requirements-board` 的做法。不登錄的話，這個活動在 UI02、UI03 寫好後從活動清單消失 |
+| `grid-playground` | UI05 | `dom-explorer` | 已有實作的獨立實驗，活動與島嶼清單由 `activities.ts` 的 `LAB_ACTIVITIES` 保留（RWD-1 的做法） |
+| `color-contrast` | UI08、09、13（`dom-explorer`）、UI10（`case-analysis`） | 同左 | 已有實作的獨立實驗，同上；不把課綁到這個 id，因為它的 `IMPLEMENTED_TEXT` 描述的是實驗室，不是課程頁 |
+| `challenge-stages` | UI15 | `challenge-stages` | `['web-code', 'visualization']`，同 WEB15、RWD12 |
+
+| 組合 | UI 的用法 | 是否改規則 |
+|---|---|---|
+| web-code | 14 堂的主要形狀 | 否 |
+| web-code ＋ visualization | UI15 | 否（WEB15 已用） |
+| case-analysis | UI10 的主要形狀 | 否 |
+| web-code ＋ case-analysis | † 的 8 堂 | **是**：`schema.ts` 的 `CASE_COMPANIONS` 加 `web-code`，「case-analysis 的課的活動」規則多接受 `dom-explorer` 與 `visual-hierarchy`（有 web-code 時）。課程頁不用改：`database-lesson.tsx` 的 `DatabaseLessonBody` 本來就分別讀 `content.webCode` 與 `content.cases`。→ §6.2 第 1 項 |
+
+### 2.4 島嶼的登錄（UI-0）
+
+- `src/content/curriculum/schema.ts`：`PREPARED_ISLAND_IDS = ['ui-design']`、`LessonPrefixWritten` 加 `'UI'`、`ISLAND_PREFIX['ui-design'] = 'UI'`；`LESSON_ACTIVITIES` 加 `'visual-hierarchy'`、`CAPABILITY_ACTIVITY['visual-hierarchy'] = 'web-code'`。能力不變。
+- `src/content/curriculum/units.ts`：`'ui-design': []`；單元隨課加入（建議：判準與層級 UI01–03、間距格線與字體 UI04–07、色彩與對比 UI08–10、圖示狀態與主題 UI11–13、資料密集與綜合 UI14–15）。
+- `src/content/curriculum/lessons.ts`：`uiFromBlueprint`、`UI_SHAPES`（15 列）、`WEB_STAGES_BUILT`、`UI_STAGE_FAMILIES`。
+- `src/content/world/activities.ts`：`visual-hierarchy` 的 `IMPLEMENTED_TEXT`（第一堂完整課發布時才採用，§5.2）。
+- UI-1 把島嶼移入 `ISLAND_IDS`，放在 `generative-ai` 之後、`web-foundations` 之前（`src/content/world/islands.ts` 的區域順序：ai、design、web）。
+- `docs/curriculum/data/island-capabilities.json`：UI 的 capability 改寫為「web-code with design measures (W15–W18) and case-analysis CA4; a per-lesson mapping (UI_SHAPES)」，status 改為 `prepared`；以 `scripts/curriculum-queue.ts` 重新產生進度檔。發布到某一批後，下一批缺的階段寫在 note，status 依 SA、MIS 的做法調整。
+- 3D 地景、GLB、`mapState` 與旗標都不改（[COURSE_CONTENT_SPECIFICATION](COURSE_CONTENT_SPECIFICATION.md) §5）。
+
+## 3. 新的檢查與階段
+
+### 3.1 一個原則：框架量測，父頁面判定
+
+| | 現在（W1–W14） | W15、W16 |
+|---|---|---|
+| harness（框架裡） | 執行步驟，回傳每步的原始結果與 `ok` | 執行步驟，回傳**量到的東西**（計算後的顏色、像素、盒子、元素的描述），`ok` 留給父頁面 |
+| `judge()`（父頁面，`lesson.ts`） | 依原始結果產生訊息 | 先以純函式 `designResult(step, measured)`（新模組 `src/lib/webcode/design.ts`）判定，再產生訊息 |
+
+- 對比只有一份公式：`design.ts` 匯入 `src/lib/contrast.ts`（`contrastRatio`、`isLargeText`、`THRESHOLDS`、`formatRatio`、`toHex`），和實驗室、CA4 相同。harness 是行內的字串（`HARNESS_SOURCE`），不能匯入模組；若在裡面再寫一份公式，兩份會漂移。
+- 判定規則可以在 Node 以手寫的量測資料測試（§7），Chromium 只需要驗證「量得對」。
+- 預覽、檢查、變體與發布閘門的瀏覽器都走 `judge()`，所以都一致。`WebRawResult` 多一個欄位 `measured?: unknown`。
+- 只量**畫出來的**元素（`getClientRects().length > 0`）；選擇器沒有符合或都沒畫出來時不通過並說明。
+
+### 3.2 W15 顏色與逐一檢查（UI-0）
+
+```ts
+// 既有檢查的修飾：text、attr、style、box、name、role 都可以加 every
+type Every = { every?: true };   // 每一個符合的元素都通過（至少一個）；失敗時說出第幾個、是誰
+| { check: 'style'; …; match?: 'equals' | 'includes'; every?: true }   // includes：計算值包含這段文字（font-family 的堆疊）
+| { check: 'contrast'; selector: string;
+    part?: 'text' | 'background' | 'border' | 'outline';               // 預設 text
+    pseudo?: '::before' | '::after' | '::placeholder';
+    level?: 'AA' | 'AAA'; min?: number;                                 // 預設 AA；min 直接給門檻（1–21）
+    against?: string;                                                   // 非文字：和這個元素的背景比，不和身後的背景比
+    every?: true }
+| { check: 'color'; selector: string; property?: string;               // 預設 color；也可以 background-color、border-top-color…
+    pseudo?: '::before' | '::after';
+    hue?: [number, number]; saturation?: [number, number]; lightness?: [number, number];   // 度、百分比；hue 可跨 0（[350, 10]）
+    every?: true }
+```
+
+**`contrast` 怎麼算（確定、不讀畫面的像素）**
+
+1. 前景：`part: 'text'` 是計算後的 `color`；`border` 是 `border-top-color`（`border-top-style` 不是 `none`、寬度大於 0）；`outline` 是 `outline-color`（`outline-style` 不是 `none`）；`background` 是元素自己的 `background-color`。
+2. 背景：從元素（`text` 包含元素自己；`background`、`border`、`outline` 從父元素開始；`outline-offset` 小於 0 時包含元素自己）沿 DOM 往上，收集每一層的 `background-color`，遇到第一個不透明的就停；都沒有時是白色（檢查框架的 `background:#fff;color-scheme:light`，`frame.ts`）。由外往內以 sRGB 的 alpha 合成，最後把前景合成上去。`against` 直接用那個元素的合成背景。
+3. 無法判定、不通過並說明原因：路上任何一層有 `background-image`（圖片或漸層）、`opacity` 小於 1、`filter`、`mix-blend-mode` 不是 `normal`、文字有 `-webkit-text-fill-color`；根元素宣告了深色的 `color-scheme` 卻沒有背景色；顏色的計算值不是 `rgb()`／`rgba()` 形式（十六進位、色名、`rgb()`、`hsl()`、`hwb()` 都會算成這種形式；其他色彩空間請課程避開）。
+4. 門檻：`min`，否則 `level` 與大小（`text` 依計算後的 `font-size` 與 `font-weight` ≥ 700，用 `isLargeText`）；`part` 不是 `text` 時預設是非文字的 3:1。比較用精確值（4.499 不是 4.5），顯示用 `formatRatio`。
+5. 已知的近似：背景取自 DOM 的祖先，不是實際畫在後面的東西（絕對定位疊在別的元素上、負的外距）。課程頁面避開這種結構；課文說明真實網站要用開發者工具或實驗室驗證。
+
+**`color`**：計算值轉成 HSL（`contrast.ts` 新增純函式 `rgbToHsl`，實驗室不受影響），色相以度、彩度與明度以百分比；範圍含端點、容許 0.5 的誤差（`hsl()` 寫的值經過 8 位元的 `rgb()` 會有小數誤差）；`hue` 的下限大於上限時跨過 0°。灰色（彩度 0）的色相不算數，指定了 `hue` 就不通過並說明。
+
+**失敗訊息**（範例；值都是瀏覽器量到的，不直接給答案）
+
+- 「`.hint` 的文字 #9e9e9e 在背景 #ffffff 上是 2.67:1；它是一般文字（14px、字重 400），AA 需要至少 4.5:1。」
+- 「12 個 `td` 裡有 3 個不到 4.5:1，第一個是第 4 個 <td.muted>：#9e9e9e 在 #fafafa 上是 2.56:1。」
+- 「無法計算 `.hero h1` 的對比：它後面的 <section.hero> 有背景圖片或漸層。這個檢查只計算純色背景。」
+- 「`.tag` 的 color 計算後是 oklch(…)：這個檢查只讀 rgb()／rgba() 的計算值，請用十六進位、rgb() 或 hsl() 寫顏色。」
+- 「`.btn-primary` 的 background-color 是 #1e88e5（色相 208°、彩度 79%、明度 51%）；明度要在 30%–40% 之間。」
+- `every` 的其他檢查：「6 個 `.toolbar svg` 裡第 3 個的寬度是 20px（要 24px）。」
+
+### 3.3 W16 版面與層級（UI-0）
+
+```ts
+| { check: 'scale'; selector: string; properties: string[];   // CSS 的長屬性，或量測的 ':width'、':height'（border box）
+    values?: number[]; step?: number; min?: number; max?: number;  // 至少一項
+    per?: 'px' | 'em' }                                          // em：除以元素自己的計算 font-size（行高倍數、以字計的行長）
+| { check: 'rank'; selectors: string[];                          // 2–6 組，由主到次
+    by: 'font-size' | 'font-weight' | 'area' | 'contrast' | 'luminance' | 'top' | 'left';
+    part?: 'text' | 'background';                                // contrast、luminance 量文字還是表面
+    ties?: true }                                                // 允許相等
+| { check: 'grouping'; selector: string; groups: number[];       // 依文件順序，每組幾個（合計等於符合的數量）
+    factor: number; axis?: 'y' | 'x' }                           // 組間最小的間距 ≥ factor × 組內最大的間距
+| { check: 'align'; selector: string; edge: 'left' | 'right' | 'center' | 'top' | 'bottom' | 'both';
+    grid?: { container: string; columns: number; gutter: number; margin?: number };  // 沒有 grid：彼此對齊（both 不可用）
+    tolerance?: number }                                         // 預設 1px
+| { check: 'same'; selector: string; properties: string[] }      // 每個符合的元素，這些屬性的計算值都相同
+| { check: 'distinct'; selectors: string[];                      // 2–6 個，各取第一個畫出來的元素，兩兩比較
+    properties?: string[]; nonColor?: true }
+```
+
+| 檢查 | 怎麼確定地判定 |
+|---|---|
+| `scale` | 每個元素、每個屬性：計算值必須是 `px` 的長度（`:width`、`:height` 量 `getBoundingClientRect`），否則不通過（例如 `line-height: normal`）；`per: 'em'` 除以字級。`values`：與某個值相差 ≤ 0.5px（em 為 0.02）；`step`：是它的整數倍（同樣容許）；`min`、`max` 含端點。0 一律算在尺度上 |
+| `rank` | 每組取所有畫出來的元素：`font-size`、`font-weight`、`area`（寬 × 高）、`contrast`、`luminance` 越大越主要，`top`、`left` 越小越主要。第 i 組的**每一個**都要嚴格勝過第 i + 1 組的**每一個**（`ties` 時可以相等）。`contrast`、`luminance` 用 §3.2 的合成 |
+| `grouping` | 相鄰兩個元素沿 `axis` 的間距＝後一個的上緣 − 前一個的下緣（x 軸：左緣 − 右緣，可以是負的）。分成組內與組間兩組間距；通過條件是 min(組間) ≥ `factor` × max(組內)。`factor` 必填（≥ 1），是課程的規則（例如 2），不給預設值 |
+| `align` | 彼此對齊：每個元素的那條邊與第一個相差 ≤ `tolerance`。欄線：在 `container` 的內容框裡，欄寬 = (寬 − 2 × margin − (columns − 1) × gutter) ÷ columns，第 k 欄的起點 = margin + k × (欄寬 + gutter)、終點 = 起點 + 欄寬；`left` 要落在某個起點、`right` 在某個終點、`both` 兩者都要。寬度在每次 `resize` 後重新量，所以一份答案可以在 4、8、12 欄各檢查一次 |
+| `same` | 每個屬性的計算值逐字相同（顏色以 `rgb()` 形式比） |
+| `distinct` | 預設比較一組固定的屬性：`color`、`background-color`、四邊的 `border-*-color`／`-width`／`-style`、`outline-color`／`-width`／`-style`、`box-shadow`、`text-decoration-line`、`font-weight`、`font-style`、`opacity`，以及三個量測：`:text`（合併空白後的文字）、`:before`／`:after`（`content`）、`:icons`（裡面的 `svg`、`img` 個數）。每一對至少差一項；`nonColor` 時至少差一項**不是顏色**的（寬度、線型、裝飾線、字重、字型樣式、文字、圖示；`opacity` 與 `box-shadow` 算顏色） |
+
+**失敗訊息**（範例）
+
+- 「有 3 處不在尺度上（4、8、12、16、24、32、48）：<p.note> 的 margin-bottom 10px、<h3> 的 margin-top 13px、<ul> 的 padding-left 20px。」
+- 「<p> 的 line-height 是字級的 1.25 倍（20px／16px），要在 1.5–1.8 倍之間。」／「<p> 的 line-height 計算後是 normal，不是長度：請寫出行高。」
+- 「依字級排，`.price` 裡最小的是 16px，沒有大於 `.desc` 裡最大的 16px：主次要分得出來。」
+- 「組內最大的間距是 24px（<label#l-phone> 與 <input#phone> 之間），組間最小的是 24px（<input#email> 與 <label#l-phone> 之間）；組間至少要是組內的 2 倍。」
+- 「`.form > *` 目前有 8 個，題目分成 2、3、2 個（共 7 個）。」
+- 「第 2 個 <div.card> 的左緣在 312px，最近的欄線是 304px（第 4 欄的起點），差 8px。」（位置從容器的內容框算）
+- 「`.btn-primary` 的 background-color 不一致：第 1 個是 #1e88e5，第 3 個是 #1976d2。」
+- 「<p.msg-error> 與 <p.msg-success> 只有顏色不同（color、border-left-color）：加上圖示、文字或線型這類不靠顏色的差別。」
+
+### 3.4 W17 強制狀態（UI-4）
+
+WEB0 §8 已說明：`:focus-visible` 只在學習者的視窗有系統焦點時成立，依它套用的樣式不能用 `style` 檢查；指令稿也做不出真的 `:hover`。所以 UI12 的核心（設計看得見的焦點樣式）在現有引擎裡檢查不到。W17 做的事和開發者工具的「強制元素狀態」相同：
+
+```ts
+| { do: 'state'; selector: string; state: 'hover' | 'focus-visible' | 'active'; on?: boolean }   // on 預設 true
+```
+
+- 第一次執行 `state` 時，harness 走過文件的每個樣式表（本站把 `style.css` 與頁面的 `<style>` 都放在文件裡，`webDocument`，所以都讀得到），遞迴進入 `@media`、`@supports`、`@layer`、`@container` 與巢狀規則；選擇器含 `:hover`、`:focus-visible`、`:focus`、`:active` 的規則，在**緊接著它的位置**插入一份複本，把這些虛擬類別換成屬性選擇器（`[data-li-state~="hover"]`…）。屬性選擇器與虛擬類別的特異性相同，複本緊跟在原規則後面，所以疊層的結果和真的狀態一樣。
+- `state` 把記號加在元素上：`hover`、`active` 也加在它的祖先（真的 `:hover` 對祖先也成立）；`focus-visible` 同時加 `focus`。`document.activeElement` 不變，`focus` 檢查不受影響。之後的 `style`、`contrast`、`distinct`、`scale` 都看得到這個狀態。
+- 只有步驟裡有 `state` 的檢查才改寫樣式表；沒有的頁面行為不變。harness 回報 DOM 大綱時略過 `data-li-state`。
+- 預覽：練習可以列出 `states: [{ selector, label }]`，預覽上方多一組選項按鈕（`role="radiogroup"`：預設、滑過、鍵盤焦點、按下），讓沒有滑鼠的手機也看得到每種狀態。
+- 驗證多一條規則：步驟的選擇器不能用 `:hover`、`:active`（同既有的 `:focus` 規則，`stepProblems`）；要用 `state`。
+- 已知的限制（課文與作者守則）：文字取代不處理寫在屬性值或字串裡的 `:hover`；`state` 之後才加入的樣式表不改寫；Shadow DOM 不處理。停用（`disabled`）、唯讀（`readonly`）與錯誤（`aria-invalid="true"`）是屬性，不需要強制。
+
+沒有 W17 時的退路（不建議）：把狀態畫成並排的規格板（`.btn.is-hover`），課程要學習者同時寫 `:hover` 與 `.is-hover`。這是假的狀態，只在 W17 不能如期建好時考慮。
+
+### 3.5 W18 設計控制面板（UI-0，建議）
+
+UI 的學習者不一定會 CSS（§1.5），島嶼說明也把 CSS 的實作交給網頁群島；但設計決定最後就是一組 CSS 值。W18 讓練習以欄位作答，CSS 由程式產生並顯示：
+
+```ts
+interface WebControl {
+  id: string; label: string;
+  target: { selector: string; property: string } | { variable: `--${string}` };   // 一條宣告，或 :root 上的一個自訂屬性（token）
+  input: 'length' | 'number' | 'color' | 'select';
+  unit?: 'px' | 'rem' | 'em' | '%' | ''; min?: number; max?: number; step?: number;
+  options?: { value: string; label: string }[];   // select：例如 var(--color-error)、var(--color-warning)
+}
+// 練習：controls?: WebControl[]。有 controls 時，starter、solution 與每個 mistakes 改寫成 values（id → 值），
+// style.css = controlsCss(controls, values)（純函式），之後的步驟、變體與驗證完全相同。
+```
+
+- 產生的 CSS 依控制項的順序分組（同一個選擇器合在一起、自訂屬性放在 `:root`），逐字確定；固定的 HTML 必須在自己的樣式之後有 `<link rel="stylesheet" href="style.css">`（驗證），所以學習者的值在最後套用。
+- 頁面：每個控制項是有標籤的原生欄位（`input type="number"` 加單位、`select`；顏色是色彩選擇器加十六進位文字欄，同 `contrast-lab.tsx` 的 `ColorField`）；超出範圍時 `aria-invalid` 並說明範圍，不執行；旁邊是唯讀的「產生的 CSS」；「執行」「檢查」「重設」照舊。版面沿用 `src/components/labs/playground.module.css` 的控制面板。
+- 一個練習可以只用面板、只用可編輯的 `style.css`（現有方式），不混用；UI12 以後的練習可以選後者給會 CSS 的學習者。
+- 面板與 token 是 DSY 的 `design-token-board` 需要的同一件事（§3.8）。
+
+不建 W18 時（§6.2 第 2 項的另一個選擇）：課照樣能寫，起始的 `style.css` 已寫好，只請學習者改標了註解的值；檢查不變。
+
+### 3.6 CA4 對比（UI-3）
+
+SA0 §7 保留的階段，範圍照原定：`contrast` 查詢呼叫 `src/lib/contrast.ts`，值與 `tests/contrast.test.ts` 一致。UI10 需要的細節：
+
+```ts
+| { query: 'contrast'; table: string; text: string; background: string;   // 兩個顏色欄（#rrggbb）
+    row?: number; where?: CaseFilter[];
+    measure: 'ratio' | 'luminance-text' | 'luminance-background' | 'level';
+    size?: string; bold?: string }                                        // level 用：字級（px）與是否粗體的欄
+// CaseTable 多一個 colors?: string[]：這些欄的格子在文字旁畫色塊（色塊 aria-hidden，十六進位文字照常）
+```
+
+- `ratio`：精確值；`number` 的空格接受兩位小數的**無條件捨去**（實驗室的顯示）或**四捨五入**（手算的習慣）兩種寫法，解說寫明兩者的差別與「未通過不會顯示成通過」。`luminance-*`：四位小數，同樣接受兩種捨入。`level`：`AAA`、`AA`、`未達 AA`（大型文字的門檻由 `isLargeText`），比較用精確值。
+- 驗證：顏色欄的每格是合法的 `#rrggbb`；`level` 的資料不能剛好落在門檻上（題目不靠捨入決定答案）。
+- `src/lib/case/` 同一時間只由一個 Session 修改（MIS0 §4.5）；UI-3 動手前先確認沒有 SA、MIS 的批次正在改它。CA4 建好後 SA14 直接沿用。
+
+### 3.7 刻意不做的
+
+- **「用了同一個 token」不另設檢查**：計算後的樣式看不到 `var(--x)`。改用既有的變體：固定 HTML 在 `<style>` 裡定義 token，變體換一組 token 值，檢查改用變體的期望值；寫死顏色的答案在變體不通過。面板的 `select` 可以直接提供 token 的選項。
+- **不做綜合的「視覺權重」分數**：大小、對比、位置、留白的加權沒有公認、確定的公式，算出一個數字等於把本站的假設當成事實。`rank` 只在一個課程明說的維度上排序；需要「第一眼的順序」時，† 的 `order` 用標明為教學模型的加權表格。
+- **不量字形**：基線、字寬、斷行位置、標點擠壓都依字型而定（WEB0 §8）。行長以字級為單位（`:width` 除以字級）量盒子，不數字數。
+- **不模擬 `prefers-color-scheme`**：UI13 走 `data-theme`。之後若 DSY04 或 IXD 需要，可以用同 W17 的手法改寫媒體查詢，另案評估。
+
+### 3.8 驗證器的新規則（`webContentProblems`）
+
+`contrast`：`min` 在 1–21、`level` 是 AA／AAA、`against` 只給非文字；`color`：至少一個範圍、色相 0–360、其他 0–100；`scale`：`properties` 不空、至少一個 `values`／`step`／`min`／`max`、`per` 合法；`rank`、`distinct`：2–6 個選擇器；`grouping`：至少兩組、至少一組有兩個以上、`factor` ≥ 1；`align`：`both` 只與 `grid`、`columns` 1–24、`gutter`、`margin` ≥ 0；`every` 只加在允許的檢查；`state` 的狀態合法、選擇器不用 `:hover`／`:active`／`:focus`；`controls`：id 不重複、範圍合法、`select` 的值在選項裡、`starter`／`solution`／`mistakes` 的值合法、固定 HTML 有 `style.css` 的連結。
+
+### 3.9 給 UX、IXD、DSY 的共用部分（不在本文件設計）
+
+| 島 | 宣告需要 | 可以直接用的 |
+|---|---|---|
+| IXD（14 堂） | case-analysis ＋ a11y checks | a11y checks 就是 `web-code` 的 `name`、`role`、`label`、`focus`、`tab`（W5）加上 W15 的非文字對比、W17 的焦點與錯誤狀態、`distinct` 的 `nonColor`（只靠顏色）、`scale` 的 `:width`／`:height`（目標尺寸）；與 case-analysis 同課要 §6.2 第 1 項 |
+| DSY（12 堂） | design-token board | W18 的 `variable` 控制項就是 token 面板；變體檢查「用了 token」；`scale`（間距與字級尺度）、`contrast`（token 組合）、`same`／`distinct`（元件變體）、W17（元件狀態）；DSY04 的主題沿用 UI13 的 `data-theme` |
+| UX（15 堂） | case-analysis ＋ model-diagram | UX13 的線框圖可以是 `web-code` 頁面，以 `grouping`、`align` 檢查結構；流程、旅程與資訊架構要 model-diagram（SA0 §14.1），與 UI 無關。case-analysis 的新階段從 CA12 起（MIS0 §4.5），UI 只用 SA 保留的 CA4 |
+
+## 4. 批次
+
+課程編號即位置：一座島已寫的課必須是 01..n 連續（`validateCurriculum`），所以批次只能是連續的編號；每一批先建好它的階段再寫課。
+
+| 批次 | 課 | 先建 | 先修是否在本批之前或之內 |
+|---|---|---|---|
+| UI-0 | 無 | 登錄（§2.4）、`UI_SHAPES`、**W15**、**W16**、**W18**（建議） | — |
+| UI-1 | UI01–UI04 | 島嶼移入 `ISLAND_IDS`（`generative-ai` 之後），島嶼開放 | 是（島內：UI02 要 UI01，UI03 要 UI02，UI04 要 UI03） |
+| UI-2 | UI05–UI07 | 無（`resize` 是 W7） | 是（UI05 要 UI04，UI06 要 UI02，UI07 要 UI06） |
+| UI-3 | UI08–UI11 | **CA4** | 是（UI08 要 UI01，UI09、UI10 要 UI08，UI11 要 UI03） |
+| UI-4 | UI12–UI14 | **W17** | 是（UI12 要 UI09；UI13 要 UI09、UI10；UI14 要 UI05、UI12，同批在前） |
+| UI-5 | UI15 | 無（綜合專題單獨一批，同 RWD12、MOB13、SA20） | 是（UI05、UI07、UI12） |
+
+- UI-0 太大時在階段的邊界拆成 UI-0a（登錄、W15、W16）與 UI-0b（W18）；W18 若要建，在 UI-1 之前完成，課才不必寫兩次。
+- † 的部分若配對獲准，在那一批一起寫；之後才獲准時，為已發布的課補上練習（版本 1.1.0，同 SA0 §8）。
+
+**現在能寫幾堂**
+
+| 條件 | 課 |
+|---|---|
+| 只用已建的檢查（只差 UI-0 的登錄，沒有引擎工作） | **UI01（1 堂）**；UI02 起要 W15、W16，而編號即位置 |
+| 不需要任何負責人決定 | **UI01–UI15 全部 15 堂**的主要形狀：依批次先建 W15–W17、CA4（W18 建議但不擋課） |
+| 等負責人決定（§6.2 第 1 項） | 只有 † 的部分：UI01、UI02、UI03、UI08、UI10、UI11、UI14、UI15（8 堂），不擋這些課發布 |
+| 被未發布的先修擋住 | 沒有（§1.5） |
+| 依賴 SA0 §14.1 | 沒有 |
+
+## 5. 載入、無障礙與手機
+
+### 5.1 載入
+
+- **框架裡**：W15–W17 的量測加在 `harness.ts` 的 `check`／`act`（每份文件都多這段程式，同 W5、W7、W9 的做法），以 `tests/curriculum-webcode.test.ts` 重跑所有既有 web-code 課，確認結果不變。W17 的樣式表改寫只在有 `state` 時執行。
+- **站台的 JavaScript**：`design.ts` 與 `contrast.ts` 是沒有副作用的純函式，只由 `lesson.ts` 的 `judge()` 匯入，進的是既有的 web-code 課程頁 chunk；W18 的面板（`webcode-controls.tsx`）以 `next/dynamic` 載入，只有有 `controls` 的練習才下載；CA4 在既有的 case chunk（`case-lazy.tsx`）。不新增執行期套件。
+- **其他頁面不載入任何新東西**：首頁、3D 地圖、區域頁、`/curriculum`、`/learn` 與其他島的課。E2E 以 FE-0 檢查編譯器的方式驗證（`e2e/webcode-lessons.spec.ts` 的 `watchCompiler`）：記錄每個 JS 回應，`design.ts` 裡獨有的訊息文字（例如「組間至少要是組內的」）只在 web-code 課程頁出現。
+
+### 5.2 無障礙
+
+- 檢查結果沿用既有的清單與 `aria-live="polite"`；失敗訊息一律寫出數值（十六進位、對比率、像素、色相），不只靠顏色或色塊。CA4 的色塊 `aria-hidden`，十六進位文字照常顯示。
+- 面板（W18）是有標籤的原生欄位，單位寫在標籤裡，色彩選擇器一定配十六進位文字欄；Tab 順序自然、沒有鍵盤陷阱；產生的 CSS 是唯讀的程式碼區塊，不放在 `aria-live`。
+- 強制狀態的預覽是有名稱的選項按鈕群組；選擇只改預覽，不移動焦點。
+- 課程頁自己的配色要通過它教的檢查（站台的設計 token）；E2E 在課程頁以既有的方式檢查沒有水平溢出與主控台錯誤。
+- `visual-hierarchy` 的 `IMPLEMENTED_TEXT`：「頁面在沙盒框架裡；每個控制項是有標籤的表單欄位，產生的 CSS 以文字顯示；檢查逐項寫出量到的值（字級、字重、對比率、間距、欄線的位置）並以 aria-live 宣告」。
+
+### 5.3 手機
+
+- 預覽與面板在 760px 以下上下排列（既有規則）；輸入欄位字級 16px；360 與 390px 寬時頁面沒有水平捲動。
+- 練習以 `widths`（例如 360、768、1280）讓學習者切換預覽寬度；檢查的視窗由練習指定，UI05 以 `resize` 在三個寬度各檢查一次。
+- 手機沒有滑過：W17 的狀態按鈕讓學習者看到每種狀態；檢查本來就不依賴學習者的裝置（MOB 的原則：沒有檢查依賴真的觸控或 `(hover: …)`）。
+- 原生色彩選擇器在各手機上長得不同，十六進位文字欄是可靠的輸入。
+
+## 6. 風險與決定
+
+### 6.1 風險
+
+- **字型造成的差異**：寬度依文字而定的盒子，在不同作業系統量到的面積不同（`rank` 的 `area`、`box`）。對策：作者守則只量寬高明確或填滿容器的盒子；「一定會斷行」的起始內容用刻意窄的盒子；每堂 UI 課在 CI 的 Chromium 與撰寫者本機的 Chromium（字型不同）都要通過，同 RWD 在傳統捲軸的 Chromium 再跑一遍的做法。
+- **把教學規則當成標準**：4／8 尺度、分組倍數、行高與行長範圍、深色表面越高越亮、深色主題降彩度都是常見做法，不是規範。對策：課文寫明「本課程的規則」；只有 WCAG 的對比門檻寫成標準（不寫版本）。
+- **多種正確設計**：寫死數值會拒絕正確的設計。對策：檢查只寫範圍、尺度與相對關係；常見錯誤逐一確認失敗在哪一項；變體防止寫死。
+- **品味**：頁面可以通過所有檢查仍然不好看。對策：§1.3 的分工寫在每一堂的開頭；參考解答附理由。
+- **對比的近似**：背景取自祖先而不是畫面（§3.2 第 5 點）；不支援的色彩空間與背景圖片會「無法計算」。對策：訊息說明原因；課程避開；課文教學習者在真實網站用工具驗證。
+- **W17 的改寫**：文字取代可能遇到少見的選擇器寫法。對策：只在有 `state` 時改寫；Chromium 測試涵蓋 `@media`、巢狀、`:not(:hover)`、`:has()`、`@layer`；作者守則。
+- **harness 變大、每份文件都改變**：對策：所有既有 web-code 課重跑，結果不變；新程式只在新的檢查與操作裡執行。
+- **配對不獲准**：† 的 8 堂少了分類與設計說明的練習，改由測驗承擔；UI10 少了「修頁面」，由實驗室補。
+- **共用模組**：`src/lib/case/`（CA4）與 `src/lib/webcode/`（W15–W18）各自同一時間只由一個 Session 修改；動手前確認。
+
+### 6.2 需要產品負責人決定
+
+1. **`web-code` 與 `case-analysis` 是否可以同課**（§2.3）。影響 UI01、UI02、UI03、UI08、UI10、UI11、UI14、UI15 的 †，也會是 IXD「case-analysis ＋ a11y checks」的基礎；改的是 `CASE_COMPANIONS` 與 case-analysis 課的活動規則（`tests/sa-capability.test.ts` 有「case-analysis is combined with visualization only」的斷言）。建議：同意。不同意時這些課照沒有 † 的形狀發布，判斷類的內容改在測驗。這和 MIS0 §9.1 第 2 項（sql 配對）、SA0 §14.1 第 1 項（program-code 配對）是同一類決定。
+2. **UI 島要不要讓學習者面對 CSS**。本文件的解讀：島嶼說明「CSS 的實作交給網頁與應用開發群島」指的是選擇器、版面系統、元件的實作；UI 的練習只改**值**（間距、字級、顏色、欄數），預設以 W18 的面板作答並顯示產生的 CSS，不要求寫選擇器，也不以任何網頁群島的課為先修（單向引用）。可選：(a) 照本文件；(b) 不建 W18，學習者直接改標了註解的 `style.css`；(c) 面板但不顯示 CSS。三者都不改檢查，課都能寫；只差在 UI-1 之前決定，課才不必寫兩次。
+3. **UI 不用畫布**。UI 沒有任何一堂依賴 SA0 §14.1 第 2 項（畫圖的編輯方式）；版面由 CSS 算出，學習者不拖曳。若負責人希望 UI02、UI03、UI05、UI15 有「拖曳排版」的設計畫布，那是另一個能力，屬同一類決定，本文件不建議。
+
+另外（只需知悉）：AUTONOMOUS_CURRICULUM_PROGRESS 依規則把機器學習島排在 UI 之前（§1.5），先做 UI 的取捨不屬於本文件。
+
+### 6.2a 產品負責人的決定（2026-12-06）
+
+1. **同意** web-code 與 case-analysis 同課（`CASE_COMPANIONS` 與 case-analysis 的活動規則放寬），並做成 UI 與 IXD 共用的支援。
+2. **同意** 設計控制面板（W18），採**漸進式的 CSS 學習模式**：
+   - 入門：只有視覺控制項，不需要寫 CSS；
+   - 中階：視覺控制項，加上看得懂的產生出來的 CSS；
+   - 進階：適合時直接編輯 CSS；
+   - 挑戰：依設計需求自己完成。
+
+   入門課的預設是視覺控制項優先，產生的 CSS 看得到但可以收合；每堂課宣告自己適用的模式，不要求每堂課支援四種。可編輯的設計狀態只有一個來源，避免同步迴圈、重複的 CSS 狀態與不一致的重設。控制項只做目前課程用得到的（顏色與背景、字體與字重、行高、間距與內距、圓角、格線與對齊、Flex 版面、元件尺寸、預覽寬度、元件狀態，依課程需要逐步加入）。
+3. **同意** 這個階段不做畫布式的版面編輯器。
+
+**學習定位**：UI 設計島屬於數位設計群島，不是另一座前端程式島；主要目標是視覺設計、介面設計、無障礙、設計系統與設計推理，CSS 是實作與學習的輔助，不是入門課的先修。
+
+**檢查的三種性質**（W15／W16 已實作，見文末「W15／W16 實作紀錄」）：A 客觀標準與可量測的要求（WCAG 對比、版面溢出、可量測的無障礙要求）；B 本課的設計限制（格線、間距尺度、字級尺度、token 一致、必要的元件狀態）；C 設計指引（層級、分組、平衡、強調）。指引的結果不得說成普遍正確的設計；8px 間距或某一種字級尺度都不是業界一律的強制標準。
+
+### 6.2b 課綱涵蓋對照（2026-12-06，依負責人要求先對照再決定是否補課）
+
+| 負責人列出的主題 | 既有課程（藍圖） | 判斷 |
+|---|---|---|
+| 視覺設計基礎 | UI01、UI02 | 已涵蓋 |
+| 色彩理論 | UI08、UI09 | 已涵蓋 |
+| 字體排印 | UI06、UI07 | 已涵蓋 |
+| 間距與版面 | UI04、UI05 | 已涵蓋 |
+| 對齊與視覺層級 | UI02、UI03、UI05 | 已涵蓋 |
+| 格線系統 | UI05 | 已涵蓋 |
+| 響應式介面設計 | UI05（三種寬度的格線）、UI14（資訊密度）；實作在網頁群島 RWD 島 | **部分**：UI 沒有專門一課；以 UI05 與 UI15 的手機版面處理，並交叉參照 RWD，不另加課 |
+| 行動介面設計 | IXD10（目標尺寸與手勢）；實作在網頁群島 MOB 島 | **部分**：同上，UI15 的綜合專題含一個手機寬度的關卡，並交叉參照 IXD10 與 MOB |
+| 無障礙 | UI10、UI12、IXD08、IXD09 | 已涵蓋 |
+| 元件狀態 | UI12、DSY05 | 已涵蓋 |
+| Design tokens | DSY02、DSY03；UI09（以變體檢查 token） | 已涵蓋（DSY 島） |
+| 設計系統 | DSY01–DSY12 | 已涵蓋（DSY 島） |
+| 實務介面設計挑戰 | UI14、UI15 | 已涵蓋 |
+
+結論：沒有需要新增的課；響應式與行動介面在 UI 島以 UI05、UI15 的手機寬度處理並交叉參照 RWD、MOB、IXD10，UI、UX、IXD 與前端工程的學習目標維持各自分明。
+
+### 6.3 本文件已做的工程決定
+
+- 不新增能力；`web-code` 加 W15–W18，`case-analysis` 建 SA 保留的 CA4。UI10 以 `case-analysis` 為主，其他 14 堂以 `web-code` 為主。
+- 框架量測、父頁面判定；對比只有 `contrast.ts` 一份公式；HSL 轉換放進 `contrast.ts`。
+- 檢查只寫範圍、尺度與相對關係；`grouping` 的倍數必填，不給預設值；不做綜合的視覺權重分數；不量字形；不模擬 `prefers-color-scheme`。
+- 「用了 token」用變體檢查，不另設檢查。
+- 登錄 `visual-hierarchy`（綁 web-code）；不登錄 `case-study-board`；`color-contrast`、`grid-playground` 維持實驗室的活動。
+- W17 用樣式表改寫模擬強制狀態，不用規格板的假狀態。
+- 數字一律確定；沒有亂數；練習不保存、不計入進度（同所有練習）。
+
+## 7. 驗證計畫
+
+依 [TESTING_STATUS](../handoff/TESTING_STATUS.md) 區分各層；本文件沒有執行任何測試。會寫入 cache 或 build 輸出的檢查在隔離副本執行，不在主要工作目錄。
+
+| 層級 | 測試 | 內容 |
+|---|---|---|
+| Vitest（Node） | `tests/webcode-design.test.ts`（新） | `designResult` 對手寫量測資料的判定：對比的門檻與 4.499 的邊界、大型文字的兩種條件、半透明多層合成、各種「無法計算」；HSL 轉換、跨 0° 的色相、灰色；`scale` 的 values／step／min／max 與 em 的容許；`rank` 的組與 `ties`；`grouping` 的倍數與數量不符；欄線公式（手算）；`same`、`distinct` 的 `nonColor`；`controlsCss` 的輸出逐字確定與值的驗證；每種失敗訊息 |
+| Vitest（Node） | `tests/contrast.test.ts`、`tests/case-analysis.test.ts`、`tests/case-contrast.test.ts`（新，CA4） | `rgbToHsl` 的參考值；CA4 與實驗室的值一致、兩種捨入都接受、門檻邊界被驗證器拒絕；既有測試不變 |
+| Vitest（Node） | `tests/ui-capability.test.ts`（新）、`tests/webcode-capability.test.ts` | `UI_SHAPES` 15 列逐列斷言（活動、能力、階段、† 的 `withOptional`）；未建的階段讓 `uiFromBlueprint` 拒絕；預備島嶼（沒有單元與頁面、被 `validateCurriculum` 拒絕）；`visual-hierarchy` 的登錄；驗證器的新規則（§3.8）；配對規則（獲准前拒絕、獲准後允許）；`validateCurriculum(curriculum)` 是 `[]` |
+| Vitest（DOM） | `tests/webcode-controls-dom.test.tsx`（新）、`tests/webcode-lesson-dom.test.tsx` | 面板的標籤、範圍錯誤與 `aria-invalid`、色彩欄的十六進位、產生的 CSS、重設；狀態按鈕群組；檢查結果的宣告 |
+| Chromium | `tests/webcode-runner.test.ts` 新的區段「design measures (UI-0: W15, W16)」與「forced states (UI-4: W17)」 | 真實頁面上每種量測：十六進位、色名、`hsl()` 的計算值、`oklch()` 的訊息、背景圖片與 `opacity`、巢狀的半透明背景、偽元素與 `::placeholder`、`every`、`resize` 之後的欄線；強制狀態與 `@media`、巢狀規則、`:not(:hover)`、`:has()`、`@layer`；沒有 `state` 的頁面樣式表不變 |
+| Chromium | `tests/curriculum-webcode.test.ts` | **每一堂** UI 課：範例的 `observe` 成立、參考解答與變體通過、起始內容與每個常見錯誤不通過；所有既有 web-code 課結果不變。CI 的「Web-code pages in Chromium」步驟照舊（`--maxWorkers=1`） |
+| Vitest（Node） | `validateCurriculum` 經由 `caseContentProblems`（`src/lib/case/validate.ts`）、`tests/ui-capability.test.ts` | UI10 與 † 的 case-analysis 練習：參考答案通過、常見錯誤失敗在宣告的規則上、每個查詢算得出值（SA、MIS 課的既有做法） |
+| E2E（桌機與模擬手機） | `e2e/webcode-lessons.spec.ts`、`e2e/case-analysis.spec.ts`、`e2e/curriculum.spec.ts` | 每個練習：起始內容不通過、以鍵盤填入參考解答（面板或文字）後通過、重設；狀態按鈕；360、390px 沒有水平捲動；§5.1 的載入檢查；主控台守門 |
+| 發布閘門 | `src/lib/curriculum/publish-gate.ts` | 不修改、不放寬 |
+| 佇列 | `scripts/curriculum-queue.ts --check`、`scripts/course-progress.ts --check` | 每次改 `island-capabilities.json` 或發布後 |
+| 真機 | 手動 | 面板的數字與色彩欄、狀態按鈕、預覽的寬度切換；預覽裡真的滑過與 Tab 的焦點樣式；深色主題的實際觀感。模擬手機的 E2E 不能取代 |
+
+撰寫單一課程時的自我檢查沿用 web-code 的做法：私人副本裡的暫時測試（`LESSON=UIxx`），內容同上加上發布閘門與份量檢查，不提交；整合者重跑全部驗證並逐題校對測驗。
+
+## 8. 沒有把握的地方
+
+- Chromium 對 `line-height` 的計算值：寫成無單位數字時是否回傳像素值、`normal` 是否回傳 `normal`；`scale` 的 `per: 'em'` 依賴它，UI-0 的 Chromium 測試要先確認。→ 已探針確認（〈W15／W16 實作紀錄〉的探針表）。
+- `color-mix()`、`currentColor` 與 `light-dark()` 的計算值是否都是 `rgb()` 形式；不是的話照「無法計算」處理，課程避開。→ 已探針確認：`color-mix(in srgb, …)` 是 `color(srgb …)`（實作接受），其他空間不是（無法判定）。
+- 以字級為單位的行長對中文是近似（全形字約一個字級寬），範圍的數字要在寫 UI06 時以真實頁面再看一次。→ 已探針：本機 headless Chromium 每個全形字約 1.02 個字級寬，35em 的段落每行 33–34 字（見探針表）。
+- W17 的文字取代在 CSS 巢狀規則上的行為（巢狀規則的 `selectorText` 與 `insertRule`）要以探針確認，同 FE-0 先做探針的做法。
+- 面板（W18）對進階的課是否太受限；UI12 以後允許改用 `style.css`，寫課時再看學習者需要哪一種。
+- `rank` 的 `area` 在實際課程裡能否完全避開文字寬度；若常常需要，改成只比較高度或要求固定寬度。
+
+## 9. 實作時會改動的既有規則與測試（預告）
+
+- `schema.ts`：預備島嶼與前綴、`visual-hierarchy` 活動；（§6.2 第 1 項獲准後）`CASE_COMPANIONS` 與 case-analysis 課的活動規則。
+- `lessons.ts`：`uiFromBlueprint`、`UI_SHAPES`、`WEB_STAGES_BUILT`；`CASE_STAGES_BUILT` 加 `CA4`（UI-3）。`units.ts`：`'ui-design': []`。
+- `src/lib/webcode/lesson.ts`：`WebCheck` 的新檢查與 `every`、`WebAction` 的 `state`、`WebRawResult.measured`、`judge()` 先呼叫 `designResult`、`stepProblems` 的新規則、練習的 `controls` 與 `states`；新模組 `design.ts`；`harness.ts` 的量測、`state` 與預覽的狀態訊息；`src/lib/contrast.ts` 的 `rgbToHsl`；`webcode-lesson.tsx` 接上面板與狀態按鈕，新元件 `webcode-controls.tsx`。
+- `src/lib/case/`：CA4 的 `contrast` 查詢與 `CaseTable.colors`；`case-tables.tsx` 畫色塊。
+- `activities.ts`：`visual-hierarchy` 的 `IMPLEMENTED_TEXT`（規劃中時不採用）。
+- 測試：`tests/devops-capability.test.ts`、`tests/kube-capability.test.ts`、`tests/llm-capability.test.ts`、`tests/sa-capability.test.ts`、`tests/mis-capability.test.ts` 的 `PREPARED_ISLAND_IDS` 斷言由 `[]` 改為 `['ui-design']`（同樣嚴格，KUB-0、SA-0 的前例），UI-1 移入 `ISLAND_IDS` 後改回；配對獲准時更新 `tests/sa-capability.test.ts` 的配對斷言（拒絕 sql ＋ case-analysis 的部分不變）。
+- 文件：`docs/curriculum/data/island-capabilities.json`、AUTONOMOUS_CURRICULUM_PROGRESS.md（重新產生）、[WEB0_WEB_CODE_CAPABILITY](WEB0_WEB_CODE_CAPABILITY.md) 的檢查表與 §9 階段表（W15–W18）、[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §7 註明 CA4 由 UI-3 建、[COURSE_CONTENT_SPECIFICATION](COURSE_CONTENT_SPECIFICATION.md) §2 的 UI／UX 一列、[LESSON_CONTENT_SCHEMA](LESSON_CONTENT_SCHEMA.md) 的 web-code 段落、新的島嶼文件 `UI_DESIGN_ISLAND.md`（UI-1 起，同 RESPONSIVE_DESIGN_ISLAND 的格式，含「預覽、檢查與真實裝置的差異」）。
+
+## W15／W16 實作紀錄（2026-12-06）
+
+本節記錄 UI-0 的 W15、W16 實際做了什麼；與前面設計不同的地方以本節為準。W17（強制狀態）、W18（設計控制面板，已核准、排在之後）、CA4、UI 島的登錄與 `UI_SHAPES`、任何課程都**沒有**在這一批做。W15、W16 不依賴 W18：W18 之後產生的 `style.css` 照樣用這些檢查。
+
+### 1. 檢查的三個分類（產品負責人 2026-12-06 核准）
+
+| 分類 | 意思 | 失敗訊息的開頭 | 失敗訊息的結尾（違反規則時） |
+|---|---|---|---|
+| A 標準 | 客觀標準與可量測的要求：WCAG 的對比、不只靠顏色（WCAG 1.4.1）、可量測的最小尺寸 | 【標準】 | 引用 WCAG 的門檻（例如「WCAG AA 需要至少 4.5:1」「依 WCAG 1.4.11 需要至少 3:1」），不加其他說明 |
+| B 本課規範 | 這一課設定的設計限制：格線、間距尺度、字級尺度、色彩範圍、token 與元件的一致、必要的元件狀態 | 【本課規範】 | 「這是本課設定的設計限制，不是業界一律的標準。」 |
+| C 設計指引 | 經驗法則：視覺層級、視覺分組（平衡、強調） | 【設計指引】 | 「這是設計指引，用來提醒常見的做法，不代表唯一正確的設計。」 |
+
+- **資料裡看得到**：每個新檢查在課程資料寫 `category`（必填，型別只允許該檢查可用的分類，驗證器再檢查一次）；`designResult` 回傳的原始結果也帶 `category`（`WebRawResult.category`）。
+- **訊息裡看得到**：失敗訊息一律以分類開頭；B、C 在「規則被違反」時加上結尾的說明；找不到元素、沒有畫出來、無法判定、選擇器無法使用只加開頭，不加結尾（那不是規則被違反）。
+- 間距 4／8、某一套字級尺度、分組倍數、行長範圍都只能是 B 或 C，不會寫成標準。`contrast` 加了 `min` 就是本課自己的門檻，分類必須是 B，訊息寫「本課要求至少 3:1」，不寫 WCAG。
+- `every` 與 `style` 的 `includes` 是既有檢查的修飾，沿用既有檢查的訊息，沒有分類。
+
+| 檢查 | 允許的分類 | 預設的理由 |
+|---|---|---|
+| `contrast` | 沒有 `min`：A；有 `min`：B | WCAG 1.4.3／1.4.6（文字）、1.4.11（非文字） |
+| `color` | B | 色相、彩度、明度範圍是本課的色彩規範 |
+| `scale` | B；只量 `:width`／`:height` 且只有 `min` 時也可 A | 間距與字級尺度是本課規範；最小目標尺寸可以是可量測的要求（例如 WCAG 2.5.8 的 24px） |
+| `rank` | C 或 B | 視覺層級是指引；把字級尺度的順序（h1 > h2 > h3）當本課規範時用 B |
+| `grouping` | C | 視覺分組是指引 |
+| `align` | B | 格線與對齊是本課規範 |
+| `same` | B | token 與元件的一致是本課規範 |
+| `distinct` | 有 `nonColor`：A 或 B；沒有：B 或 C | 不只靠顏色是 WCAG 1.4.1（A）；必要的狀態看得出差別是本課規範（B）；主次按鈕的強調是指引（C） |
+
+### 2. 做了什麼（檔案）
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/webcode/design.ts`（新） | 父頁面的純函式判定：`designResult`、`designResults`、`categoryOf`、分類的開頭與結尾、合成（`backdrop`）、對比（`contrastOf`、`contrastNeed`，公式只用 `src/lib/contrast.ts`）、`rgbToHsl` 與色相範圍、尺度（`onScale`、`scaleRule`）、排序、間距（`gaps`）、欄線（`gridLines`）、`same`、`distinct` 與所有失敗訊息 |
+| `src/lib/webcode/design-frame.ts`（新） | 框架端的量測（`HARNESS_DESIGN`，harness 的一個部分，寫法規則同 `harness.ts`）、`withDesignPart`（插在 harness 的錯誤監聽之前，同模組部分的位置）、`withDesign`（runner 的包裝：帶著量測部分執行，再以 `designResults` 判定） |
+| `src/lib/webcode/lesson.ts` | 型別：`every`、`style` 的 `match`、八個新檢查與 `category`、`WebRawResult.measured`／`category`、runner 的 `design`；`webDocument` 第 6 個參數（有設計步驟才插入量測部分）；`isDesignStep`、`withDesignChecks`；`DESIGN_UNAVAILABLE` 與它的訊息；`failure()` 的 `switch` 以 `default` 收尾（新檢查的訊息由 `design.ts` 給）；驗證器 `designProblems`（只在 `webContentProblems` 裡用，不進瀏覽器的 bundle） |
+| `src/lib/webcode/frame.ts` | `runInFrame = withDesignChecks(withTypeScript(…), loadDesignLazily)`；`loadDesignLazily` 以 dynamic import 載入 `design-frame.ts` |
+| `src/lib/contrast.ts` | **不變**（原設計要把 `rgbToHsl` 放這裡；實測會讓色彩實驗室多載入它，改放 `design.ts`） |
+| `tests/support/webcode-browser.ts` | 測試的 runner 走同一條路：`withDesignChecks(withTypeScript(inFrame, …), …)`，`inFrame` 把 `design` 交給 `webDocument` |
+
+**與原設計不同的三個決定**
+
+1. **判定在 runner 的包裝層，不在 `judge()` 裡**：`judge()` 是同步的，又在每個 web-code 課程頁的初始 bundle；改在 `withDesignChecks` 包裝 runner（與 W11–W13 在框架外回答 `types`、`tests` 的位置相同），設計步驟的原始結果先由 `designResult` 變成 `{ ok, category, detail }`，`judge()` 只是照常顯示 `detail`。預覽、檢查、變體與發布閘門的瀏覽器都走同一個 runner，所以一致。
+2. **量測是延遲載入的 harness 部分，不是每份文件都有**：只有檢查的步驟裡有設計步驟時，才載入 `design-frame.ts`（含 `design.ts`）並把量測部分插進那一份檢查文件。沒有設計步驟的文件與原來逐字相同（`tests/webcode-design.test.ts` 斷言 `webDocument` 不帶 `design` 時的輸出不含它、插入後移除它就回到原文件），所有既有課程的行為因此不可能改變；`tests/webcode-capability.test.ts` 也斷言既有課程沒有任何設計步驟。
+3. **重疊元素判為無法判定**（核准的要求）：背景從 DOM 祖先合成，所以另外找「畫了方框、和這個部分重疊、又不是它祖先」的元素；有就不通過並說明。
+
+### 3. 檢查的形狀與最小範例
+
+所有新檢查都有 `label` 與 `category`。只量**畫出來的**元素（`getClientRects()` 不是空的）；沒有符合或都沒畫出來時不通過並說明。
+
+```ts
+// W15：既有檢查的 every（text、attr、style、box、name、role；contrast、color 也可以）：每個畫出來的符合元素都要通過
+{ check: 'box', selector: '.toolbar svg', measure: 'width', value: 24, every: true, label: '工具列的圖示都是 24px 寬' }
+// W15：style 的 includes：計算值包含這段文字（不分大小寫、純子字串）
+{ check: 'style', selector: 'body', property: 'font-family', value: 'sans-serif', match: 'includes', label: '字體堆疊以泛用字族結尾' }
+// W15：contrast（A；有 min 時 B）。part: text（預設）| background | border（上邊框）| outline；pseudo: ::before | ::after | ::placeholder
+{ check: 'contrast', category: 'A', selector: '.hint', label: '提示文字達到 AA' }
+{ check: 'contrast', category: 'A', selector: 'td', level: 'AAA', every: true, label: '每一格都達到 AAA' }
+{ check: 'contrast', category: 'A', selector: '.field', part: 'border', label: '欄位邊框與背景至少 3:1' }
+{ check: 'contrast', category: 'A', selector: '.knob', part: 'border', against: '.track', label: '開關的圓鈕與軌道至少 3:1' }
+{ check: 'contrast', category: 'B', selector: '.caption', min: 3.5, label: '圖說至少 3.5:1（本課的要求）' }
+// W15：color（B）：HSL 範圍，色相可以跨過 0°
+{ check: 'color', category: 'B', selector: '.btn-primary', property: 'background-color', hue: [200, 215], lightness: [30, 45], label: '主要按鈕是品牌藍' }
+// W16：scale（B；只量 :width／:height 的 min 也可 A）
+{ check: 'scale', category: 'B', selector: '.card > *', properties: ['margin-top', 'margin-bottom'], values: [4, 8, 12, 16, 24, 32, 48], label: '間距只用尺度上的值' }
+{ check: 'scale', category: 'B', selector: 'p', properties: ['line-height'], per: 'em', min: 1.5, max: 1.8, label: '內文行高 1.5–1.8 倍' }
+{ check: 'scale', category: 'A', selector: '.toolbar button', properties: [':width', ':height'], min: 24, label: '按鈕至少 24×24' }
+// W16：rank（C 或 B）：由主到次 2–6 組；by: font-size | font-weight | area | contrast | luminance | top | left
+{ check: 'rank', category: 'C', selectors: ['.title', '.price', '.desc'], by: 'font-size', label: '標題、價格、說明的主次' }
+{ check: 'rank', category: 'C', selectors: ['.dialog', '.card', '.page'], by: 'luminance', part: 'background', label: '越高的表面越亮' }
+// W16：grouping（C）：依文件順序每組幾個；組間最小的間距至少 factor 倍的組內最大間距，而且明顯大於它
+{ check: 'grouping', category: 'C', selector: '.form > *', groups: [2, 2, 2], factor: 2, label: '只靠間距分成三組' }
+// W16：align（B）：彼此對齊（left | right | center | top | bottom），或落在欄線上（left | right | both）
+{ check: 'align', category: 'B', selector: 'label', edge: 'left', label: '標籤左緣對齊' }
+{ check: 'align', category: 'B', selector: '.card', edge: 'both', grid: { container: '.grid', columns: 12, gutter: 24 }, label: '卡片落在 12 欄的欄線上' }
+// W16：same（B）與 distinct（有 nonColor：A 或 B；沒有：B 或 C）
+{ check: 'same', category: 'B', selector: '.btn-primary', properties: ['background-color', 'border-radius'], label: '同一個動作的按鈕一致' }
+{ check: 'distinct', category: 'A', selectors: ['.msg-error', '.msg-success'], nonColor: true, label: '錯誤與成功不只靠顏色區分' }
+```
+
+**判定的細節**
+
+| 檢查 | 判定 |
+|---|---|
+| `every` | 每個畫出來的符合元素各跑一次原來的檢查（框架裡把該元素當成「第一個符合的」）；失敗訊息是「N 個 `選擇器` 裡有 k 個沒有通過，第一個是第 n 個：」加上原檢查對那個元素的訊息（以 `<tag#id.class>` 指名）。n 是在所有符合元素裡的位置 |
+| `contrast` | 前景：文字的 `color`、自己的 `background-color`、`border-top-color` 或 `outline-color`。背景：從元素（文字、向內畫的外框）或父元素（其他部分）沿 DOM 往上收集 `background-color` 到第一個不透明的為止，沒有就是檢查框架的白色；由外往內以 sRGB 的 alpha 合成，再把前景合成上去。門檻：`min`；或文字依計算後的字級與字重（`isLargeText`：24px 以上，或 18.66px 以上且字重 700 以上）取 AA 4.5／AAA 7、大型 AA 3／AAA 4.5；非文字一律 3（WCAG 1.4.11 沒有 AAA，所以非文字不接受 `level`）。比較用精確值，顯示用 `formatRatio`（無條件捨去兩位，4.478 顯示 4.47、不通過）。`against`：和那個元素自己的合成背景比，前景仍先合成在自己後面的顏色上 |
+| `contrast` 的無法判定 | 下列任一種都**不通過**，訊息是「【標準】無法判定 … 的對比：原因。無法判定時不算通過。」：路上（從元素到根）任何一層的 `opacity` 小於 1、`filter`、`backdrop-filter`、`mix-blend-mode` 不是 `normal`、`mask-image`；到不透明那一層為止有背景圖片或漸層；文字有不同的 `-webkit-text-fill-color`；顏色不是 sRGB 的計算值；邊框或外框沒有畫出來；外框是 `outline-style: auto`；`against` 找不到；根元素只宣告深色的 `color-scheme` 卻沒有不透明的背景；有其他元素和這個部分重疊（見下） |
+| 重疊的判定 | 框架列出每個畫出來、畫了自己的方框的元素（背景色、背景圖、邊框、陰影、外框，或 img、svg、video、canvas、iframe、表單控制項），不看 `pointer-events`。這個部分的範圍：文字是它自己的文字節點（沒有自己的文字時用全部文字）的每一行矩形，裁到它自己的 border box 裡（行高小於字形高度時不會誤判上下相鄰的區塊）；其他部分是 border box（外框再往外加 `outline-offset + outline-width`）。任何不是它自己、也不是它祖先的元素（文字時連它的子孫也算，例如疊在文字上的徽章）的矩形和範圍在兩個方向都重疊超過 0.5px，就無法判定。只看幾何、不看疊放順序，所以是保守的：疊在後面被蓋住的裝飾也會被當成重疊 |
+| `color` | 計算值轉成 HSL；範圍含端點，容許 0.5（度或百分點）；色相下限大於上限時跨過 0°；彩度小於 0.5% 是灰色，指定了色相就不通過 |
+| `scale` | 計算值必須是 px 長度（`:width`、`:height` 是 border box），否則不通過（例如 `line-height: normal`、簡寫的兩個值）；`per: 'em'` 除以元素自己的計算字級。`values` 與 `step`：容許 0.5px（em 為 0.02），0 一律算在尺度與倍數上；`min`、`max`：含端點，只容許計算的捨入（0.01px，em 為 0.001），0 不例外 |
+| `rank` | 每組取所有畫出來的元素；越大越主要（字級、字重、面積、對比、亮度），`top`、`left` 越小越主要。第 i 組最弱的必須勝過第 i+1 組最強的；容許的「相同」只有量測本身的捨入：字級 0.01px、字重 0、面積 1px²、對比 0.001、亮度 0.0001、位置 0.5px（排版以 1/64px 為單位）。`ties` 時可以相等 |
+| `grouping` | 相鄰兩個的間距（y：後者上緣 − 前者下緣；x：左緣 − 右緣，可以是負的）分成組內與組間；通過條件：組間最小 ≥ `factor` × max(組內最大, 0) − 0.5，**而且**組間最小 > 組內最大 + 0.5。第二個條件是實作時找到的漏洞：所有間距都是 0 時原設計的式子 0 ≥ 2 × 0 會通過，但頁面上看不出任何分組 |
+| `align` | 彼此對齊：每個元素的那條邊與第一個相差 ≤ `tolerance`（預設 1px），至少兩個元素。欄線：`container` 的內容框（border box 減去左右的邊框與內距），欄寬 = (寬 − 2 × margin − (columns − 1) × gutter) ÷ columns；左緣落在某欄的起點、右緣在某欄的終點；每次 `resize` 後重新量 |
+| `same` | 計算值逐字相同（顏色以 `rgb()` 形式比、訊息顯示成十六進位），至少兩個元素 |
+| `distinct` | 各取第一個畫出來的元素兩兩比較；預設比較的屬性同 §3.3。**邊或外框的 style 是 none 時，它的顏色與寬度視為沒有畫出來**（否則改一個看不見的 `border-color` 就算不同）。`nonColor`：至少差一項不是顏色的（名稱以 color 結尾、`box-shadow`、`opacity`、`fill`、`stroke` 算顏色） |
+
+### 4. 探針（動工前，headless Chromium 156.0.8078.4，與檢查框架相同的沙盒 srcdoc 框架）
+
+| 探針 | 結果 | 實作的處理 |
+|---|---|---|
+| 無單位的 `line-height` | `1.5` 在 16px 是 `24px`；`150%` 是 `24px`；`2em` 是 `32px`；`normal` 是 `normal`；13.3333px × 1.5 是 `20px`；15px × 1.5 是 `22.5px`；`0.8333em`（13.3328px）× 1.6 是 `21.3325px` | `scale` 的 `per: 'em'` 可用；`normal` 不通過並請學習者寫出值；min／max 只容許 0.001 的捨入（20／13.3333 = 1.500004） |
+| `color-mix()` | `in srgb` 是 `color(srgb 0.5 0 0.5)`（不是 `rgb()`）；`in oklch` 是 `oklch(…)` | 接受 `color(srgb …)`（同一個色彩空間，只是寫法不同；超出 0–1 的不接受），其他空間無法判定 |
+| `light-dark()`、`currentColor`、`hsl()`、`hwb()`、`#0000`、小數的 `rgb()` | 都是 `rgb()`／`rgba()`；`light-dark()` 依元素的 color-scheme（一般是 light，`color-scheme: dark` 的元素取深色值）；小數四捨五入成整數 | 直接讀 |
+| `oklch()`、`lab()`、`color(srgb …)` 的計算值 | 保持原本的空間 | 除 `color(srgb …)` 外無法判定 |
+| `outline: 3px none` | `outline-width` 仍是 `3px`（邊框的 `border: 2px none` 則是 `0px`） | `distinct` 與 `contrast` 都另外看 style |
+| `outline: 2px auto` | `outline-color` 是 currentColor 算出的顏色，不是瀏覽器實際畫的焦點顏色 | 無法判定 |
+| `-webkit-text-fill-color` | 沒設時等於 `color`；設了就不同 | 不同時無法判定 |
+| `::placeholder`、`::before` | 讀得到顏色；沒有 `content` 時是 `none` | 可用 |
+| 深色 `color-scheme` 沒有背景的畫布 | 框架元素是 light、文件只宣告 `dark`：畫布是不透明的 rgb(18, 18, 18)；`light dark` 與 `normal` 是白色 | 只宣告 dark 且沒有不透明背景時無法判定 |
+| `gap`、`padding` 簡寫 | `gap: 8px; row-gap: 12px` 的 `gap` 是 `12px 8px`；`padding` 是 `4px 8px` | 驗證器拒絕 `scale`、`same` 用常見的簡寫 |
+| 中文的行長 | 本機（macOS 的 sans-serif 後備字型）16px 時 10 個全形字寬 10.2em、30 個 30.6em（每字約 1.02em）；含標點的 15 字 15.3em；`width: 35em` 的段落三行分別 33、34、26 字（避頭尾讓每行少一兩字）；中英混排 `Hello 世界 abc 123` 約 8.9em | 以字級為單位的行長是近似：寫 UI06 時範圍留 10% 以上的餘裕，課文說明「約略的字數」；CI 的 Linux 字型不同，每堂課在兩種 Chromium 都要通過 |
+
+### 5. 給課程作者：已知的限制與例子
+
+- **背景只從 DOM 祖先算**：絕對定位疊在別的元素上、負外距、`z-index` 造成的疊放，只要有畫方框的元素和那個部分重疊，就是「無法判定」（不會誤判為通過）；疊在後面被不透明祖先蓋住的裝飾也會被當成重疊。**別的元素的 `::before`／`::after`** 畫出來的方框看不到（不是元素）；`against` 那個元素本身被別人疊到也不檢查。課程頁面避開這些結構。例：價格旁用 `position: absolute` 疊上「特價」徽章，價格的對比就是無法判定；把徽章放在價格旁邊（不重疊）即可。
+- **只計算純色**：背景圖片、漸層、半透明的祖先（`opacity`）、濾鏡、遮罩、混合模式都無法判定；請以純色示範，漸層與圖片上的文字在課文以開發者工具或 `/learn/color-contrast` 驗證。
+- **只讀 sRGB**：用十六進位、`rgb()`、`hsl()`、`hwb()`、`color-mix(in srgb, …)` 寫顏色；`oklch()`、`lab()`、`color-mix(in oklch, …)`、`display-p3` 都無法判定。
+- **文字對比量的是元素自己的 `color`**：子元素有自己的顏色或背景時，直接檢查子元素（`<p>價格 <strong class="sale">…</strong></p>` 檢查 `.sale`）。
+- **`every` 只看畫出來的**：`display: none`、`<head>` 裡的元素、收起來的 `<select>` 的 `<option>` 不算；全部都沒畫出來時不通過。
+- **SVG 的描述沒有 class**：harness 以 `className` 字串描述元素，SVG 元素的 `className` 不是字串，訊息裡只會寫 `<svg>`；需要區分時給 SVG 一個 `id`。
+- **`style` 的 `includes` 是子字串**：`'serif'` 也會符合 `sans-serif`；要確認泛用字族時寫完整的 `'sans-serif'`。
+- **`scale` 只量長度**：簡寫（`margin`、`gap`、`padding`…）請寫各邊的長屬性；百分比、`auto`、`normal` 不通過。
+- **`rank` 的 `area` 與字型**：寬度依文字而定的盒子在各作業系統面積不同，只用寬高明確的盒子。
+- **欄線從容器的內容框算**：`grid` 的 `margin` 是內容框裡兩側的邊距（不是容器的 `padding`）；改用 `padding` 做外側留白時，`margin` 寫 0。
+- **分類由檢查決定可用的範圍**：例如想把「間距用 8 的倍數」寫成 A 會被驗證器拒絕；`contrast` 加了 `min` 一定是 B。
+
+### 6. 載入（production build 的初始 JavaScript，與未修改副本的 build 比）
+
+| 頁面 | 結果 |
+|---|---|
+| `/`（698,638 bytes）、`/curriculum`（661,848）、`/world`、`/regions/design`、`/islands`、`/learn`、`/trials` | **+0**：每個 script 的名稱、大小與 sha256 都相同 |
+| 課程頁（F01、WEB01、FE02、RWD01、FE10，同一個路由） | +575 bytes（gzip +228、brotli +286），script 數量不變（15）：`lesson.ts` +394（`isDesignStep`、`withDesignChecks`、無法載入的訊息、`webDocument` 的參數）、`frame.ts` +80（`design` 傳給 `webDocument`、包裝 runner）、Turbopack 的延遲載入 stub +101（指向新 chunk 的路徑）。沒有設計步驟的頁面不會發出新的請求 |
+| 新的延遲載入 chunk | 設計支援（`design-frame.ts`、`design.ts` 與一份 `contrast.ts`）32,741 bytes（gzip 12,864、brotli 11,212）：只在第一次執行含設計步驟的檢查時載入。`design.ts` 獨有的訊息文字（「組間至少要是組內的」「【本課規範】」）只出現在這個 chunk |
+| `/learn/color-contrast`（色彩實驗室） | +353 bytes（gzip +91、brotli +172），script 數量不變（13），**程式相同**：`contrast.ts` 現在同時被設計 chunk 使用，Turbopack 不再把它併進實驗室的頁面模組，而是保留成一個有匯出表的獨立模組放進實驗室的一個小 chunk；函式逐字相同、沒有 `rgbToHsl`（`rgbToHsl` 因此放在 `design.ts`）。這是「對比只有一份公式」的代價 |
+
+### 7. 驗證紀錄（2026-12-06，隔離副本）
+
+| 項目 | 結果 |
+|---|---|
+| Node（`tests/webcode-design.test.ts`，新） | 38 項：sRGB 的解析（`rgb()`、`rgba()`、`color(srgb …)`，其他空間不接受）、由外往內的合成（90% 白卡片疊在 #1e3a5f 上是 #e9ebef、兩層半透明疊在白色上是 #bf4040，都是手算）、遇到第一個不透明就停、各種無法判定（背景圖片、透明度、濾鏡、backdrop-filter、混合模式、遮罩、重疊、非 sRGB、深色 color-scheme、text-fill、沒有畫出來的邊框與外框、`outline: auto`、`against` 找不到）；對比的精確比較（rgb(119,119,119) 在白色上 4.478 不通過、顯示 4.47；rgb(118,118,118) 4.542 通過；`min` 4.4781 與 4.478 的兩側）、大型文字的兩種條件與邊界（24px、23.9px、18.66px 的 700 與 600、18.5px 的 700）、AA／AAA、非文字 3:1、向內的外框、`against`、`every`；`rgbToHsl` 的參考值（#1e88e5 是 208.04°、79.28%、50.78%，手算）、跨 0° 的色相與 0.5 的容許、灰色；`scale` 的 values／step／min／max 與 em 的容許（含 Chromium 實際回傳的 20／13.3333 與 21.3325／13.3328）；`rank` 的組、`ties` 的相等與 0.5px 的位置容許；`grouping` 的間距、倍數、0.5px 容許、全為 0 不通過、數量不符；欄線公式（1200 寬 12 欄 gutter 24 的欄寬 78、328 寬 4 欄 margin 8 的欄寬 66，手算）；`same`、`distinct`（`nonColor`、看不見的邊框顏色不算不同）；分類（每種檢查的分類、開頭與結尾、A 與 B／B 與 C 同一份量測只差用語、缺東西不加結尾）；只有設計步驟才載入支援、量測部分只在要求時插入且文件行數不變、移除後回到原文件、能被解析 |
+| Chromium（`tests/webcode-runner.test.ts`「design checks (UI-0: W15, W16)」） | 10 項，全部通過：`every` 的六種既有檢查與沒有畫出來、沒有符合；`style` 的 `includes`；`contrast` 21 種情況（含 `color-mix(in srgb)`、漸層、透明度、oklch、邊框、placeholder、按鈕的文字／表面／外框、`::before`、`every`、不能用的選擇器）；重疊（疊在文字上的徽章、表面被疊、`pointer-events: none` 的裝飾）與不誤判（緊貼的上方色帶、浮動圖片旁的文字），跑三次；深色 color-scheme、`light-dark()`、`against`、模組頁面（設計部分與模組部分同在一個 harness）；`color`；`scale`、`rank`、`grouping`、`align` 各在 600 與 `resize` 後的 360 兩種寬度、正確與錯誤的頁面各跑三次，結果每次相同；`same` 與 `distinct`。測試記錄：`run-design-chromium-2.log` |
+| 驗證器（`tests/webcode-lesson.test.ts`、`tests/webcode-capability.test.ts`） | 驗證器 2 項（18 種正確的設計步驟沒有問題；24 個錯誤的步驟逐條列出 53 個問題，含分類）；能力 3 項（含設計檢查的課通過驗證與發布閘門、問題帶課程編號，例如「WEB02: exercise contrast-fix: step 1 states its category: A …」、既有課程沒有任何設計步驟） |
+| 既有課程（`tests/curriculum-webcode.test.ts`） | 55 堂 web-code 課在 Chromium 與傳統捲軸的 Chromium 各跑一次，111 項全部通過（FE15 單堂 11.8 秒，確認真的執行） |
+| 完整測試（JDK 在 PATH） | 181 個測試檔、5619 項：5610 通過、9 項略過（需要私有題庫的 trials 案例，這份副本沒有 `private/`），0 失敗 |
+| tsc／ESLint | tsc 0 個錯誤；ESLint 全專案 0 個錯誤、12 個警告，都在這次沒有改的檔案（CICD03、CICD14、KUB05、KUB15、SRV04 與 `src/lib/terminal/*`、`tests/terminal-e21`、`tests/terminal-e33`），新檔案與改動的檔案沒有警告 |
+| production build | 成功（第一次就成功，沒有出現一次性的提示）；初始 JavaScript 見上一小節 |
+| 文件不變 | `src/lib/webcode/harness.ts` 沒有修改（修改時間仍是複製副本的時間）；`webDocument` 不帶 `design` 時走原來的程式，Node 測試斷言它不含量測部分。沒有設計步驟的檢查不載入、不插入任何東西 |
+| 沒有執行 | E2E（`e2e/webcode-lessons.spec.ts`）、真機：這一批沒有課程頁的介面改動，也沒有使用設計檢查的課；第一堂 UI 課（UI-1）時以 E2E 確認設計 chunk 只在那些課程頁載入 |

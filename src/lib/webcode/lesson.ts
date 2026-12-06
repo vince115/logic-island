@@ -122,18 +122,57 @@ export type WebAction =
   /** W14: on a Next app page, a client-side navigation to this path, as `router.push(path)` (and a `<Link>`) does. */
   | { do: 'navigate'; path: string };
 
+/**
+ * UI-0 (W15): `every: true` on text, attr, style, box, name and role (and the contrast and color checks) asks it of every
+ * match that is drawn (at least one), not only the first; a failure says which one (design.ts).
+ */
+type Every = { every?: true };
+/**
+ * UI-0 (W15, W16): what kind of requirement a design check is, stated in the lesson and shown in its words (design.ts):
+ * A an objective standard or measurable requirement (WCAG), B this lesson's design constraint (a scale, grid, palette,
+ * consistency, required states), C heuristic design guidance (hierarchy, grouping). Each check allows only some.
+ */
+export type DesignCategory = 'A' | 'B' | 'C';
 /** One thing checked on the page; `label` says it in the learner's words and is always shown. */
 export type WebCheck = { label: string } & (
   /** How many elements match (op: eq by default, min = at least, max = at most). */
   | { check: 'count'; selector: string; count: number; op?: 'eq' | 'min' | 'max' }
   /** The first match's text, whitespace collapsed. */
-  | { check: 'text'; selector: string; text: string; match?: 'equals' | 'includes' }
+  | ({ check: 'text'; selector: string; text: string; match?: 'equals' | 'includes' } & Every)
   /** The first match's attribute: present (no value), equal, containing, or absent. */
-  | { check: 'attr'; selector: string; name: string; value?: string; match?: 'equals' | 'includes' | 'absent' }
-  /** The first match's computed style; the value may be written any way the browser resolves to the same thing (red, #f00). */
-  | { check: 'style'; selector: string; property: string; value: string | string[]; pseudo?: '::before' | '::after' }
+  | ({ check: 'attr'; selector: string; name: string; value?: string; match?: 'equals' | 'includes' | 'absent' } & Every)
+  /**
+   * The first match's computed style; the value may be written any way the browser resolves to the same thing (red, #f00).
+   * W15: `match: 'includes'`: the computed value contains the text (case aside), as a font stack contains sans-serif.
+   */
+  | ({ check: 'style'; selector: string; property: string; value: string | string[]; pseudo?: '::before' | '::after'; match?: 'equals' | 'includes' } & Every)
   /** A box measurement in CSS pixels at the exercise's viewport, from the page's top-left corner, from the viewport's (`from: ':viewport'`, after a scroll) or from another element's. */
-  | { check: 'box'; selector: string; measure: 'width' | 'height' | 'left' | 'top' | 'right' | 'bottom'; value: number; tolerance?: number; from?: string; op?: 'eq' | 'min' | 'max' }
+  | ({ check: 'box'; selector: string; measure: 'width' | 'height' | 'left' | 'top' | 'right' | 'bottom'; value: number; tolerance?: number; from?: string; op?: 'eq' | 'min' | 'max' } & Every)
+  /**
+   * W15: the WCAG contrast of the first drawn match (src/lib/contrast.ts): its text (`part`, by default), its own
+   * background, its top border or its outline, against the solid colors behind it in the DOM, composited (or against
+   * another element's background, `against`, for a part that is not text). The threshold is `min`, or `level` (AA by
+   * default) for the text's size, or 3:1 for a part that is not text. What cannot be computed (a background image, an
+   * opacity below 1, a color space other than sRGB…) fails and says why.
+   */
+  | ({ check: 'contrast'; category: 'A' | 'B'; selector: string; part?: 'text' | 'background' | 'border' | 'outline'; pseudo?: '::before' | '::after' | '::placeholder'; level?: 'AA' | 'AAA'; min?: number; against?: string } & Every)
+  /** W15: a computed color (`property`, color by default) in HSL ranges: hue in degrees (a range may cross 0: [350, 10]), saturation and lightness in percent. */
+  | ({ check: 'color'; category: 'B'; selector: string; property?: string; pseudo?: '::before' | '::after'; hue?: [number, number]; saturation?: [number, number]; lightness?: [number, number] } & Every)
+  /**
+   * W16: every drawn match's properties (longhands, or the border box's `:width`, `:height`) are lengths on a scale: one of
+   * `values`, a multiple of `step`, within `min`–`max`; `per: 'em'` divides by the element's own font size first.
+   */
+  | { check: 'scale'; category: 'A' | 'B'; selector: string; properties: string[]; values?: number[]; step?: number; min?: number; max?: number; per?: 'px' | 'em' }
+  /** W16: 2–6 groups, main first: each drawn element of a group beats each of the next group's (bigger, or for top and left smaller), or equals it with `ties`. */
+  | { check: 'rank'; category: 'B' | 'C'; selectors: string[]; by: 'font-size' | 'font-weight' | 'area' | 'contrast' | 'luminance' | 'top' | 'left'; part?: 'text' | 'background'; ties?: true }
+  /** W16: the drawn matches, in document order, form groups of these sizes: the smallest gap between groups is at least `factor` times the largest gap within one. */
+  | { check: 'grouping'; category: 'C'; selector: string; groups: number[]; factor: number; axis?: 'y' | 'x' }
+  /** W16: the drawn matches' edge lines up with the first one's, or (`grid`) falls on a column line of the container's content box. */
+  | { check: 'align'; category: 'B'; selector: string; edge: 'left' | 'right' | 'center' | 'top' | 'bottom' | 'both'; grid?: { container: string; columns: number; gutter: number; margin?: number }; tolerance?: number }
+  /** W16: every drawn match has the same computed value of each property. */
+  | { check: 'same'; category: 'B'; selector: string; properties: string[] }
+  /** W16: the first drawn match of each selector differs from the others in some property (`nonColor`: in one that is not a color). */
+  | { check: 'distinct'; category: DesignCategory; selectors: string[]; properties?: string[]; nonColor?: true }
   /** What is drawn on top at the centre of `selector`: the element `top` (or something inside it). For stacking order and overlap. */
   | { check: 'hit'; selector: string; top: string }
   /** A form control's value, or whether it is checked. */
@@ -141,9 +180,9 @@ export type WebCheck = { label: string } & (
   /** A form control's label as assistive technology reads it: aria-labelledby, then aria-label, then its `<label>` (for=, or wrapped around it). */
   | { check: 'label'; selector: string; text: string; match?: 'equals' | 'includes' }
   /** The element's accessible name (W5, a simplified reading of the rules): aria-labelledby, aria-label, then what the element provides itself (alt, label, legend, caption, its text), then title. */
-  | { check: 'name'; selector: string; text: string; match?: 'equals' | 'includes' }
+  | ({ check: 'name'; selector: string; text: string; match?: 'equals' | 'includes' } & Every)
   /** The element's role (W5): its `role` attribute, or the one its tag implies (button, link, heading, navigation, textbox, checkbox…; `generic` for none). */
-  | { check: 'role'; selector: string; role: string }
+  | ({ check: 'role'; selector: string; role: string } & Every)
   /** The page's headings form an outline: one h1, first, and no heading more than one level deeper than the one before it. */
   | { check: 'headings' }
   /** The element that has focus matches. */
@@ -264,9 +303,11 @@ const SCRIPT = /<script\b[^>]*\bsrc\s*=\s*(["'])(?:\.\/)?script\.js\1[^>]*>\s*<\
  *
  * W12 (FE-2): a page with modules comes with its build (WebModuleSupport.prepare): its frame part boots the entry where
  * the HTML loads it, gives the registry's scripts for the end of the body and puts the module part into the harness.
+ * UI-0 (W15, W16): a check with design steps puts the design part into the harness (`design`, design-frame.ts).
  */
-export function webDocument(files: WebFiles, nonce: string, live = false, setup: WebSetup = {}, build?: WebBuild): string {
+export function webDocument(files: WebFiles, nonce: string, live = false, setup: WebSetup = {}, build?: WebBuild, design?: (harness: string) => string): string {
   let harness = HARNESS_SOURCE.replace(HARNESS_NONCE, nonce.replace(/[^\w-]/g, '')).replace(HARNESS_LIVE, live ? 'true' : 'false');
+  if (design) harness = design(harness);
   const style = files.css === undefined ? '' : `<style data-file="style.css">\n${files.css.replace(/<\/style/gi, '<\\/style')}\n</style>`;
   // Loops are guarded (./loop-guard.ts) in the script file and in the page's inline scripts, so an endless one stops with an error.
   const guarded = files.js === undefined ? '' : guardLoops(files.js).replace(/<\/script/gi, '<\\/script');
@@ -332,7 +373,11 @@ export const moduleNames = (files: WebFilesPart): string[] => Object.keys(files.
 export const editableFiles = (files: WebFilesPart): string[] => [...fileKinds(files), ...moduleNames(files)];
 
 // ---- what the frame reports ------------------------------------------------------------------------------------
-export interface WebRawResult { ok: boolean; actual?: string; missing?: boolean; absent?: boolean; from?: boolean; sent?: boolean; error?: string; detail?: string }
+/**
+ * UI-0 (W15, W16): `measured` is what the frame's design part measured for a design step; design.ts judges it (ok,
+ * detail) and gives the step's `category` (A, B or C).
+ */
+export interface WebRawResult { ok: boolean; actual?: string; missing?: boolean; absent?: boolean; from?: boolean; sent?: boolean; error?: string; detail?: string; measured?: unknown; category?: DesignCategory }
 export interface WebConsoleLine { kind: 'log' | 'warn' | 'error'; text: string }
 /** One element of the page's outline: depth, tag, id, classes, other attributes and its own text. */
 export interface WebTreeRow { d: number; t: string; i: string; c: string[]; a: [string, string][]; x: string }
@@ -371,8 +416,11 @@ export interface WebTestReport { files: WebTestFile[]; crashed?: string }
 export interface WebWorkerState { active: string; waiting: boolean; installing: boolean; next: string; controlling: boolean; offline: boolean; version: string }
 /** A page loaded and its steps run: one raw result per step (actions included), and the page's final report. */
 export interface WebRun extends WebReport { results: WebRawResult[] }
-/** Loads a page at a viewport, runs the steps and resolves with what the frame reports (rejects on a timeout). */
-export type WebRunner = (page: { files: WebFiles; steps: WebStep[]; viewport: WebViewport; setup?: WebSetup; build?: WebBuild }) => Promise<WebRun>;
+/**
+ * Loads a page at a viewport, runs the steps and resolves with what the frame reports (rejects on a timeout).
+ * UI-0: `design` adds the design part to the frame's harness (webDocument), for a run with design steps (withDesignChecks).
+ */
+export type WebRunner = (page: { files: WebFiles; steps: WebStep[]; viewport: WebViewport; setup?: WebSetup; build?: WebBuild; design?: (harness: string) => string }) => Promise<WebRun>;
 
 /** The page's outline as indented text: `tag#id.class [attr="value"]  "text"`. */
 export function treeLines(tree: WebTreeRow[]): string[] {
@@ -437,11 +485,12 @@ function failure(step: WebCheck, raw: WebRawResult): string {
     case 'worker': return `Service Worker 目前的狀態：${WORKER_TEXT[(raw.actual ?? 'none').split('+')[0]] ?? raw.actual}${(raw.actual ?? '').includes('+controlling') ? '，頁面由它控制' : '，頁面沒有被任何 Service Worker 控制'}。`;
     case 'cache': return step.match === 'absent' ? `快取裡仍然有 ${step.path}（${raw.actual}）。` : raw.actual ? `快取目前的內容：${raw.actual}。` : '快取目前是空的（沒有任何快取）。';
     case 'types': return typesFailure(step, raw);
-    case 'tests': case 'route': case 'client': case 'model-error': return '';
     case 'storage': return step.match === 'absent' ? `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 仍然有 ${step.key}，值是${quote(raw.actual ?? '')}。` : raw.absent ? `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 裡沒有 ${step.key}。` : `${step.area === 'session' ? 'sessionStorage' : 'localStorage'} 的 ${step.key} 目前是${quote(raw.actual ?? '')}。`;
     case 'cookie': return step.match === 'absent' ? `Cookie ${step.name} 還在，值是${quote(raw.actual ?? '')}。` : raw.absent ? `沒有名為 ${step.name} 的 Cookie。` : `Cookie ${step.name} 目前是${quote(raw.actual ?? '')}。`;
     case 'navigated': return raw.actual ? `最後點擊的連結前往${quote(raw.actual)}。` : '還沒有點擊任何連結。';
     case 'doctype': return raw.actual ? '頁面沒有以標準模式顯示。' : '頁面沒有 <!DOCTYPE html>。';
+    // tests, route, client, model-error, and (UI-0) the design checks: answered outside the frame, with their own words.
+    default: return '';
   }
 }
 /**
@@ -506,11 +555,25 @@ export const TS_UNAVAILABLE_MESSAGE = '無法載入 TypeScript 編譯器（第�
 /** W11: the compiler stopped (a check not answered in time, or its worker ended); it is started again for the next question. */
 export const TS_STOPPED = 'typescript-stopped';
 export const TS_STOPPED_MESSAGE = 'TypeScript 編譯器沒有在時間內完成檢查，已經重新啟動：這次沒有檢查。請再試一次。';
-/** The message for a TsCompiler's rejection, or undefined when the error is not the compiler's. */
+/** UI-0: the design support could not be loaded (no connection the first time a page has design checks). */
+export const DESIGN_UNAVAILABLE = 'design-unavailable';
+export const DESIGN_UNAVAILABLE_MESSAGE = '無法載入設計檢查的程式（第一次使用需要網路連線）：這次沒有檢查。請確認連線後再試一次。';
+/** The message for a TsCompiler's rejection (UI-0: or the design support's), or undefined when the error is not theirs. */
 export function tsFailureMessage(x: unknown): string | undefined {
   if (!(x instanceof Error)) return undefined;
-  return x.message === TS_UNAVAILABLE ? TS_UNAVAILABLE_MESSAGE : x.message === TS_STOPPED ? TS_STOPPED_MESSAGE : undefined;
+  return x.message === TS_UNAVAILABLE ? TS_UNAVAILABLE_MESSAGE : x.message === TS_STOPPED ? TS_STOPPED_MESSAGE : x.message === DESIGN_UNAVAILABLE ? DESIGN_UNAVAILABLE_MESSAGE : undefined;
 }
+
+/**
+ * UI-0 (W15, W16): a design step: a check the frame measures and the parent page judges (design.ts), loaded the first
+ * time a page has one: contrast, color, scale, rank, grouping, align, same, distinct, an `every` on another check, and a
+ * style check that matches by `includes`. Every other step is answered as before, by the harness alone.
+ */
+export const isDesignStep = (s: WebStep) => isWebCheck(s) && (['contrast', 'color', 'scale', 'rank', 'grouping', 'align', 'same', 'distinct'].includes(s.check) || ('every' in s && s.every === true) || (s.check === 'style' && s.match === 'includes'));
+/** UI-0: wraps a runner so that it judges design steps (design-frame.ts withDesign); loaded the first time a page has them. */
+export type WebDesignLoader = () => Promise<(run: WebRunner) => WebRunner>;
+/** UI-0: a run with a design step goes through the design support; any other run is the runner's own, as before. */
+export const withDesignChecks = (run: WebRunner, design: WebDesignLoader): WebRunner => page => page.steps.some(isDesignStep) ? design().then(wrap => wrap(run)(page)) : run(page);
 
 /** W11: checks a script.ts and gives its JavaScript; each probe is checked as code written after the file. */
 export type TsCompiler = (source: string, probes: string[]) => Promise<TsOutcome>;
@@ -592,7 +655,104 @@ export function withTypeScript(run: WebRunner, compile: TsCompiler, modules?: We
 
 // ---- validation -------------------------------------------------------------------------------------------------
 const ACTIONS = ['click', 'input', 'select', 'check', 'key', 'submit', 'scroll', 'dispatch', 'pointer', 'tab', 'resize', 'network', 'wait', 'navigate'];
-const CHECKS = ['route', 'client', 'model-error', 'tests', 'types', 'worker', 'cache', 'name', 'role', 'request', 'storage', 'cookie', 'count', 'text', 'attr', 'style', 'box', 'hit', 'value', 'label', 'headings', 'focus', 'console', 'submitted', 'navigated', 'doctype'];
+const CHECKS = ['route', 'client', 'model-error', 'tests', 'types', 'worker', 'cache', 'name', 'role', 'request', 'storage', 'cookie', 'count', 'text', 'attr', 'style', 'box', 'hit', 'value', 'label', 'headings', 'focus', 'console', 'submitted', 'navigated', 'doctype',
+  'contrast', 'color', 'scale', 'rank', 'grouping', 'align', 'same', 'distinct'];
+
+/** UI-0 (W15): the checks that may ask `every` match to pass. */
+const EVERY_CHECKS = ['text', 'attr', 'style', 'box', 'name', 'role', 'contrast', 'color'];
+/** W16: shorthands compute to several values (gap: 12px 8px), so a scale or same step names their longhands (row-gap, column-gap). */
+const SHORTHANDS = ['margin', 'padding', 'gap', 'grid-gap', 'inset', 'inset-block', 'inset-inline', 'margin-block', 'margin-inline', 'padding-block', 'padding-inline', 'border', 'border-width', 'border-style', 'border-color',
+  'border-top', 'border-right', 'border-bottom', 'border-left', 'border-radius', 'outline', 'font', 'background', 'flex', 'grid', 'grid-template', 'columns', 'text-decoration', 'transition', 'animation', 'place-items', 'place-content', 'place-self', 'overflow', 'list-style'];
+/** W16: a computed property (a longhand, lower case) or one of the measures a step may name. */
+const propertyName = (p: unknown, measures: string[]) => typeof p === 'string' && (/^[a-z][a-z-]*$/.test(p) || measures.includes(p));
+const isRange = (r: unknown, low: number, high: number, ordered: boolean) => Array.isArray(r) && r.length === 2 && r.every(v => typeof v === 'number' && Number.isFinite(v) && v >= low && v <= high) && (!ordered || r[0] <= r[1]);
+const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0;
+const atLeastZero = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+/**
+ * UI-0 (W15, W16): the categories a design check may state. Contrast is WCAG's (A), or the lesson's own threshold with a
+ * min (B); a scale is the lesson's (B), or a minimum size of the box (`:width`, `:height`, only a min) as a measurable
+ * requirement (A); distinct asking for a difference that is not color is WCAG 1.4.1's (A) or the lesson's (B), otherwise
+ * the lesson's required states (B) or guidance on emphasis (C); rank is guidance on hierarchy (C) or the lesson's order of a
+ * type scale (B); grouping is guidance (C); color, align and same are the lesson's (B).
+ */
+function designCategories(s: WebCheck): DesignCategory[] | undefined {
+  switch (s.check) {
+    case 'contrast': return [s.min === undefined ? 'A' : 'B'];
+    case 'scale': return Array.isArray(s.properties) && s.properties.length > 0 && s.properties.every(x => x === ':width' || x === ':height') && s.min !== undefined && s.values === undefined && s.step === undefined && s.max === undefined ? ['B', 'A'] : ['B'];
+    case 'distinct': return s.nonColor ? ['A', 'B'] : ['B', 'C'];
+    case 'rank': return ['C', 'B'];
+    case 'grouping': return ['C'];
+    case 'color': case 'align': case 'same': return ['B'];
+    default: return undefined;
+  }
+}
+/** UI-0 (W15, W16): the shape of the design checks (UI0_DESIGN_LAB_CAPABILITY §3.8). */
+function designProblems(s: WebCheck, at: string): string[] {
+  const p: string[] = [];
+  const allowed = designCategories(s);
+  if (allowed && !allowed.includes((s as { category?: DesignCategory }).category as DesignCategory)) p.push(`${at} states its category: ${allowed.join(' or ')} (A: an objective standard; B: this lesson's design constraint; C: design guidance)`);
+  if ('every' in s && s.every !== undefined && (s.every !== true || !EVERY_CHECKS.includes(s.check))) p.push(`${at}: every is true, on a text, attr, style, box, name, role, contrast or color check`);
+  // FE13: :focus holds in a check frame only while the learner's window has focus, in these selectors too.
+  const more = s.check === 'rank' || s.check === 'distinct' ? s.selectors : s.check === 'contrast' ? [s.against] : s.check === 'align' ? [s.grid?.container] : [];
+  if (Array.isArray(more) && more.some(x => typeof x === 'string' && /:focus\b/.test(x))) p.push(`${at} selects with :focus, which a check sees only while the learner's window has focus: use { check: 'focus', selector } for where the focus is`);
+  if (s.check === 'style' && s.match !== undefined && s.match !== 'equals' && s.match !== 'includes') p.push(`${at}: match is equals or includes`);
+  if (s.check === 'contrast') {
+    const part = s.part ?? 'text';
+    if (!['text', 'background', 'border', 'outline'].includes(part)) p.push(`${at} measures the text, background, border or outline`);
+    if (s.pseudo !== undefined && !['::before', '::after', '::placeholder'].includes(s.pseudo)) p.push(`${at} reads ::before, ::after or ::placeholder`);
+    if (s.level !== undefined && s.level !== 'AA' && s.level !== 'AAA') p.push(`${at} asks for AA or AAA`);
+    if (s.min !== undefined && !(typeof s.min === 'number' && s.min >= 1 && s.min <= 21)) p.push(`${at} gives a minimum ratio of 1–21`);
+    if (s.min !== undefined && s.level !== undefined) p.push(`${at} gives a level or a min, not both`);
+    if (s.level !== undefined && part !== 'text') p.push(`${at} asks for a level of text only (a part that is not text needs 3:1, or a min)`);
+    if (s.against !== undefined && (part === 'text' || typeof s.against !== 'string' || !s.against.trim())) p.push(`${at} compares with another element's background (against) only for a part that is not text`);
+  }
+  if (s.check === 'color') {
+    if (s.hue === undefined && s.saturation === undefined && s.lightness === undefined) p.push(`${at} asks for a range of hue, saturation or lightness`);
+    if (s.hue !== undefined && !isRange(s.hue, 0, 360, false)) p.push(`${at} gives the hue as [from, to] in degrees, 0–360 (from above to crosses 0)`);
+    for (const k of ['saturation', 'lightness'] as const) if (s[k] !== undefined && !isRange(s[k], 0, 100, true)) p.push(`${at} gives the ${k} as [from, to] in percent, 0–100, from ≤ to`);
+    if (s.property !== undefined && !propertyName(s.property, [])) p.push(`${at} names a color property (like background-color)`);
+    if (s.pseudo !== undefined && !['::before', '::after'].includes(s.pseudo)) p.push(`${at} reads ::before or ::after`);
+  }
+  if (s.check === 'scale') {
+    if (!Array.isArray(s.properties) || !s.properties.length || !s.properties.every(x => propertyName(x, [':width', ':height']))) p.push(`${at} needs properties: longhand CSS properties, :width or :height`);
+    else for (const x of s.properties) if (SHORTHANDS.includes(x)) p.push(`${at}: ${x} is a shorthand (its computed value may be several lengths); name its longhands`);
+    if (s.values === undefined && s.step === undefined && s.min === undefined && s.max === undefined) p.push(`${at} asks for values, a step, a min or a max`);
+    if (s.values !== undefined && !(Array.isArray(s.values) && s.values.length > 0 && s.values.every(atLeastZero))) p.push(`${at} gives the scale's values as numbers of 0 or more`);
+    if (s.step !== undefined && !positive(s.step)) p.push(`${at} gives a step above 0`);
+    if ([s.min, s.max].some(v => v !== undefined && !(typeof v === 'number' && Number.isFinite(v))) || (s.min !== undefined && s.max !== undefined && s.min > s.max)) p.push(`${at} gives a min and a max as numbers, min ≤ max`);
+    if (s.per !== undefined && s.per !== 'px' && s.per !== 'em') p.push(`${at} measures per px or em`);
+  }
+  if (s.check === 'rank' || s.check === 'distinct') {
+    if (!Array.isArray(s.selectors) || s.selectors.length < 2 || s.selectors.length > 6 || !s.selectors.every(x => typeof x === 'string' && x.trim())) p.push(`${at} needs 2–6 selectors`);
+    else if (new Set(s.selectors).size !== s.selectors.length) p.push(`${at} names each selector once`);
+  }
+  if (s.check === 'rank') {
+    if (!['font-size', 'font-weight', 'area', 'contrast', 'luminance', 'top', 'left'].includes(s.by)) p.push(`${at} ranks by font-size, font-weight, area, contrast, luminance, top or left`);
+    if (s.part !== undefined && (!['text', 'background'].includes(s.part) || (s.by !== 'contrast' && s.by !== 'luminance'))) p.push(`${at} measures the text or the background, when it ranks by contrast or luminance`);
+    if (s.ties !== undefined && s.ties !== true) p.push(`${at}: ties is true or not given`);
+  }
+  if (s.check === 'grouping') {
+    if (!Array.isArray(s.groups) || s.groups.length < 2 || !s.groups.every(n => Number.isInteger(n) && n >= 1) || !s.groups.some(n => n >= 2)) p.push(`${at} needs two groups or more, of 1 element or more, one of them with two or more`);
+    if (!(typeof s.factor === 'number' && Number.isFinite(s.factor) && s.factor >= 1)) p.push(`${at} needs a factor of 1 or more (the course's rule: the gap between groups is at least factor × the gap within one)`);
+    if (s.axis !== undefined && s.axis !== 'x' && s.axis !== 'y') p.push(`${at} measures along y or x`);
+  }
+  if (s.check === 'align') {
+    if (!['left', 'right', 'center', 'top', 'bottom', 'both'].includes(s.edge)) p.push(`${at} aligns the left, right, center, top or bottom edge, or both on a grid`);
+    if (s.grid === undefined && s.edge === 'both') p.push(`${at} aligns both edges only on a grid's column lines`);
+    if (s.grid !== undefined) {
+      const g = s.grid;
+      if (!g || typeof g.container !== 'string' || !g.container.trim() || !(Number.isInteger(g.columns) && g.columns >= 1 && g.columns <= 24) || !atLeastZero(g.gutter) || (g.margin !== undefined && !atLeastZero(g.margin))) p.push(`${at} lays a grid in a container: 1–24 columns, a gutter and a margin of 0 or more`);
+      if (!['left', 'right', 'both'].includes(s.edge)) p.push(`${at} puts the left, the right or both edges on a grid's column lines`);
+    }
+    if (s.tolerance !== undefined && !(atLeastZero(s.tolerance) && s.tolerance <= 16)) p.push(`${at} gives a tolerance of 0–16 px`);
+  }
+  if (s.check === 'same' && (!Array.isArray(s.properties) || !s.properties.length || !s.properties.every(x => propertyName(x, [':width', ':height', ':text', ':before', ':after', ':icons'])))) p.push(`${at} needs properties to compare: CSS properties, or :width, :height, :text, :before, :after, :icons`);
+  if (s.check === 'distinct') {
+    if (s.properties !== undefined && (!Array.isArray(s.properties) || !s.properties.length || !s.properties.every(x => propertyName(x, [':width', ':height', ':text', ':before', ':after', ':icons'])))) p.push(`${at}: properties, when given, are CSS properties, or :width, :height, :text, :before, :after, :icons`);
+    if (s.nonColor !== undefined && s.nonColor !== true) p.push(`${at}: nonColor is true or not given`);
+  }
+  return p;
+}
 
 function stepProblems(steps: WebStep[], where: string): string[] {
   const problems: string[] = [];
@@ -650,6 +810,7 @@ function stepProblems(steps: WebStep[], where: string): string[] {
       if (s.check === 'request' && s.state !== undefined && !['open', 'done', 'error', 'cancelled'].includes(s.state)) problems.push(`${at} asks for a stream's state: open, done, error or cancelled`);
       if (s.check === 'storage' && !s.key?.trim()) problems.push(`${at} needs a key`);
       if (s.check === 'cookie' && !s.name?.trim()) problems.push(`${at} needs a cookie name`);
+      problems.push(...designProblems(s, at));
     } else {
       if (!ACTIONS.includes(s.do)) problems.push(`${at} is an unknown action ${(s as { do: string }).do}`);
       if (s.do === 'wait') { waited += s.ms; if (!(s.ms > 0 && s.ms <= WEB_LIMITS.waitStep)) problems.push(`${at} waits 1–${WEB_LIMITS.waitStep} ms`); }

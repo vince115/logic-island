@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkTypeScript, libraryFileNames } from '@/lib/webcode/typescript-check';
 import { checkModules } from '@/lib/webcode/typescript-modules-check';
-import { checkWebExercise, judge, treeLines, webBehaviourProblems, webContentProblems, webDocument, WEB_SANDBOX, WEB_VIEWPORT, type WebExercise, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
+import { checkWebExercise, judge, treeLines, webBehaviourProblems, webContentProblems, webDocument, WEB_SANDBOX, WEB_VIEWPORT, type WebCheck, type WebExercise, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
 import { HARNESS_ANCHOR, HARNESS_MODULES, moduleSupport } from '@/lib/webcode/modules-frame';
 import { HARNESS_STREAM } from '@/lib/webcode/stream-frame';
 import { reactRuntime } from '@/lib/webcode/react-runtime';
@@ -2937,4 +2937,288 @@ describe('a Next.js App Router model (FE-4: W14)', () => {
     })`);
     expect(result).toEqual({ first: '首頁', after: '小王子', url: '/books/1', visits: [['/', 200], ['/books/1', 200]] });
   }, 30_000);
+});
+
+
+describe('design checks (UI-0: W15, W16)', () => {
+  // The frame measures (design-frame.ts) and the parent judges (design.ts): each check passes on a page that meets it and
+  // fails with its words on one that does not. Expected numbers are worked out by hand (tests/webcode-design.test.ts has
+  // the arithmetic); the browser computes the styles and lays the page out. Every new check states its category (A a
+  // standard, B this lesson's constraint, C guidance) and its words begin with it.
+  const shown = async (files: WebFiles, steps: WebStep[], viewport = WEB_VIEWPORT) =>
+    judge(steps, (await browser!.run({ files, steps, viewport })).results).map(c => [c.label, c.ok, c.message] as const);
+  const passes = (steps: WebStep[]) => steps.filter(s => 'check' in s).map(s => [(s as { label: string }).label, true, ''] as const);
+  /** A layout case runs three times (its measures may not depend on the machine's timing); each run gives the same results. */
+  const thrice = async (files: WebFiles, steps: WebStep[]) => {
+    const first = await shown(files, steps);
+    for (let i = 0; i < 2; i++) expect(await shown(files, steps)).toEqual(first);
+    return first;
+  };
+  const NOTE_B = '這是本課設定的設計限制，不是業界一律的標準。', NOTE_C = '這是設計指引，用來提醒常見的做法，不代表唯一正確的設計。', UNDETERMINED = '無法判定時不算通過。';
+  const GIF = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+
+  inBrowser('W15 every: each drawn match passes (hidden ones do not count), the first that does not is named; style includes reads a font stack', async () => {
+    const html = '<nav class="toolbar"><button class="tool" aria-label="粗體"><svg class="icon" width="24" height="24"></svg></button><button class="tool" aria-label="斜體"><svg class="icon" width="24" height="24"></svg></button>'
+      + '<button class="tool"><svg class="icon small" width="20" height="20"></svg></button></nav>\n<table><tr><td class="num">12</td><td class="num">3</td></tr></table>\n'
+      + `<img alt="標誌" src="${GIF}"><img alt="" src="${GIF}"><p class="hidden"><img src="${GIF}"></p>`;
+    const css = 'body { font-family: "Noto Sans TC", sans-serif; } .tool { width: 44px; height: 44px; padding: 0; border: 0; } td.num { text-align: right; } .hidden { display: none; }';
+    const steps: WebStep[] = [
+      { check: 'box', selector: '.toolbar svg', measure: 'width', value: 24, every: true, label: 'icons 24 wide' },
+      { check: 'box', selector: '.toolbar svg', measure: 'width', value: 24, label: 'the first icon only (as before)' },
+      { check: 'box', selector: '.tool', measure: 'height', value: 44, op: 'min', every: true, label: 'touch targets' },
+      { check: 'attr', selector: '.tool', name: 'aria-label', every: true, label: 'every tool named' },
+      { check: 'role', selector: '.tool', role: 'button', every: true, label: 'buttons' },
+      { check: 'attr', selector: 'img', name: 'alt', every: true, label: 'drawn images have alt' },
+      { check: 'style', selector: 'td.num', property: 'text-align', value: 'right', every: true, label: 'numbers right' },
+      { check: 'text', selector: 'td', text: '1', match: 'includes', every: true, label: 'every cell has a 1' },
+      { check: 'name', selector: 'img', text: '標誌', every: true, label: 'every image named 標誌' },
+      { check: 'style', selector: 'body', property: 'font-family', value: 'sans-serif', match: 'includes', label: 'a generic family last' },
+      { check: 'style', selector: 'body', property: 'font-family', value: ['monospace', 'cursive'], match: 'includes', label: 'monospace' },
+      { check: 'style', selector: '.tool', property: 'font-family', value: 'sans-serif', match: 'includes', every: true, label: 'buttons do not inherit fonts' },
+      { check: 'attr', selector: '.hidden img', name: 'alt', every: true, label: 'nothing drawn' },
+      { check: 'text', selector: '.nope', text: 'x', every: true, label: 'no match' },
+      { check: 'count', selector: 'img', count: 3, label: 'a plain check in the same run' },
+    ];
+    expect(await shown({ html, css }, steps)).toEqual([
+      // The harness describes an element by its tag, id and class attribute string; an svg's className is not a string, so it is <svg>.
+      ['icons 24 wide', false, '3 個 `.toolbar svg` 裡有 1 個沒有通過，第一個是第 3 個：<svg> 的寬度目前是 20px。'],
+      ['the first icon only (as before)', true, ''],
+      ['touch targets', true, ''],
+      ['every tool named', false, '3 個 `.tool` 裡有 1 個沒有通過，第一個是第 3 個：<button.tool> 沒有 aria-label 屬性。'],
+      ['buttons', true, ''],
+      ['drawn images have alt', true, ''],
+      ['numbers right', true, ''],
+      ['every cell has a 1', false, '2 個 `td` 裡有 1 個沒有通過，第一個是第 2 個：<td.num> 目前的文字是「3」。'],
+      ['every image named 標誌', false, '2 個 `img` 裡有 1 個沒有通過，第一個是第 2 個：<img> 沒有無障礙名稱（螢幕閱讀器唸不出它是什麼）。'],
+      ['a generic family last', true, ''],
+      ['monospace', false, '`body` 的 font-family 計算後是 "noto sans tc", sans-serif。'],
+      // A button does not inherit the page's font: Chromium gives it the system's.
+      ['buttons do not inherit fonts', false, expect.stringMatching(/^3 個 `\.tool` 裡有 3 個沒有通過，第一個是第 1 個：<button\.tool> 的 font-family 計算後是 /)],
+      ['nothing drawn', false, '`.hidden img` 符合的 1 個元素都沒有畫出來（例如 display: none）：沒有可以量測的。'],
+      ['no match', false, '頁面上找不到 `.nope`。'],
+      ['a plain check in the same run', true, ''],
+    ]);
+  });
+
+  inBrowser('W15 contrast (A): AA and AAA, normal and large text, the alpha chain, color(srgb), non-text parts, pseudo-elements, every; what cannot be determined fails', async () => {
+    const html = '<main><p class="hint">提示</p><p class="ok">內文</p><h2 class="big">大標</h2><p class="bold">粗體</p>'
+      + '<section class="dark"><div class="card"><p class="on-card">卡片文字</p></div></section><p class="mix">混色</p>'
+      + '<section class="hero"><h1>標題</h1></section><div class="faded"><p class="in-faded">淡</p></div><p class="ok-l">oklch</p>'
+      + '<div class="pad"><input class="field" placeholder="電子郵件"></div><div class="pad"><button class="btn">送出</button></div><p class="star">星號</p></main>';
+    const css = 'body { margin: 0; font-size: 16px; } .hint { color: #9e9e9e; } .ok { color: #595959; }'
+      + ' .big { font-size: 24px; font-weight: 400; color: #949494; } .bold { font-size: 19px; font-weight: 700; color: #949494; }'
+      + ' .dark { background: #1e3a5f; padding: 8px; } .card { background: rgba(255, 255, 255, 0.9); } .on-card { color: rgba(0, 0, 0, 0.6); }'
+      + ' .mix { color: color-mix(in srgb, #1e88e5 80%, white); } .hero { background: linear-gradient(#000, #333); } .hero h1 { color: #fff; }'
+      + ' .faded { opacity: 0.8; } .in-faded { color: #000; } .ok-l { color: oklch(0.4 0.1 250); } .pad { padding: 8px; }'
+      + ' .field { border: 1px solid #cccccc; background: #fff; } .field::placeholder { color: #757575; }'
+      + ' .btn { background: #1e88e5; color: #fff; border: 0; font-size: 16px; outline: 2px solid #1565c0; outline-offset: 2px; } .star::before { content: "★"; color: #9e9e9e; }';
+    const a = (selector: string, label: string, more: object = {}) => ({ check: 'contrast', category: 'A', selector, label, ...more }) as WebStep;
+    const steps: WebStep[] = [
+      a('.hint', 'hint'), { check: 'contrast', category: 'B', selector: '.hint', min: 2.6, label: 'hint, the lesson\'s 2.6' }, { check: 'contrast', category: 'B', selector: '.hint', min: 3, label: 'hint, the lesson\'s 3' },
+      a('.ok', 'ok AAA', { level: 'AAA' }), a('.big', 'large AA'), a('.big', 'large AAA', { level: 'AAA' }), a('.bold', 'bold 19px is large'),
+      a('.on-card', 'alpha chain AA'), a('.on-card', 'alpha chain AAA', { level: 'AAA' }), a('.mix', 'color-mix'),
+      a('.hero h1', 'gradient'), a('.in-faded', 'opacity'), a('.ok-l', 'oklch'),
+      a('.field', 'border', { part: 'border' }), a('.field', 'placeholder', { pseudo: '::placeholder' }),
+      a('.btn', 'button text'), a('.btn', 'button surface', { part: 'background' }), a('.btn', 'focus ring', { part: 'outline' }), a('.btn', 'no border', { part: 'border' }),
+      a('.star', 'star', { pseudo: '::before' }), a('main p', 'every paragraph', { every: true }), a('p:::x', 'bad selector'),
+    ];
+    expect(await shown({ html, css }, steps)).toEqual([
+      ['hint', false, '【標準】`.hint` 的文字 #9e9e9e 在背景 #ffffff 上是 2.67:1；它是一般文字（16px、字重 400），WCAG AA 需要至少 4.5:1。'],
+      ['hint, the lesson\'s 2.6', true, ''],
+      ['hint, the lesson\'s 3', false, `【本課規範】\`.hint\` 的文字 #9e9e9e 在背景 #ffffff 上是 2.67:1；本課要求至少 3:1。${NOTE_B}`],
+      ['ok AAA', true, ''],
+      ['large AA', true, ''],
+      ['large AAA', false, '【標準】`.big` 的文字 #949494 在背景 #ffffff 上是 3.03:1；它是大型文字（24px、字重 400），WCAG AAA 需要至少 4.5:1。'],
+      ['bold 19px is large', true, ''],
+      ['alpha chain AA', true, ''],
+      ['alpha chain AAA', false, '【標準】`.on-card` 的文字 #5d5e60（半透明，與後面合成之後）在背景 #e9ebef 上是 5.43:1；它是一般文字（16px、字重 400），WCAG AAA 需要至少 7:1。'],
+      ['color-mix', false, '【標準】`.mix` 的文字 #4ba0ea 在背景 #ffffff 上是 2.79:1；它是一般文字（16px、字重 400），WCAG AA 需要至少 4.5:1。'],
+      ['gradient', false, `【標準】無法判定 \`.hero h1\` 的對比：它後面的 <section.hero> 有背景圖片或漸層。這個檢查只計算純色背景。${UNDETERMINED}`],
+      ['opacity', false, `【標準】無法判定 \`.in-faded\` 的對比：<div.faded> 的 opacity 是 0.8（小於 1），會和後面的東西混合。這個檢查只計算不透明的元素。${UNDETERMINED}`],
+      ['oklch', false, `【標準】無法判定 \`.ok-l\` 的對比：\`.ok-l\` 的 color 計算後是 oklch(0.4 0.1 250)：這個檢查只讀 sRGB 的計算值（rgb()、rgba()），請用十六進位、rgb() 或 hsl() 寫顏色。${UNDETERMINED}`],
+      ['border', false, '【標準】`.field` 的上邊框 #cccccc 在相鄰的顏色 #ffffff 上是 1.60:1；非文字的元件與圖形（邊框、外框、元件的表面）依 WCAG 1.4.11 需要至少 3:1。'],
+      ['placeholder', true, ''],
+      ['button text', false, '【標準】`.btn` 的文字 #ffffff 在背景 #1e88e5 上是 3.67:1；它是一般文字（16px、字重 400），WCAG AA 需要至少 4.5:1。'],
+      ['button surface', true, ''],
+      ['focus ring', true, ''],
+      ['no border', false, `【標準】無法判定 \`.btn\` 的對比：\`.btn\` 的上邊框沒有畫出來（border-top-style 是 none、寬度 0px）。${UNDETERMINED}`],
+      ['star', false, '【標準】`.star`::before 的文字 #9e9e9e 在背景 #ffffff 上是 2.67:1；它是一般文字（16px、字重 400），WCAG AA 需要至少 4.5:1。'],
+      ['every paragraph', false, '【標準】8 個 `main p` 裡有 4 個沒有通過，第一個是第 1 個：<p.hint> 的文字 #9e9e9e 在背景 #ffffff 上是 2.67:1；它是一般文字（16px、字重 400），WCAG AA 需要至少 4.5:1。'],
+      ['bad selector', false, '【標準】選擇器 `p:::x` 無法使用。'],
+    ]);
+  });
+
+  inBrowser('W15 contrast (A): another element overlapping the part cannot be determined; text beside a float or under a touching band can', async () => {
+    const html = '<div class="card"><p class="price">NT$ 590</p><span class="badge">特價</span></div><header class="band">標頭</header><p class="tight">緊接著標頭的文字</p>'
+      + `<div class="row"><img class="pic" alt="" src="${GIF}"><p class="beside">浮動圖片旁的文字</p></div><div class="wrap"><div class="decor"></div><p class="under">裝飾下的文字</p></div>`;
+    const css = 'body { margin: 0; font-size: 16px; } .card { position: relative; background: #fff; } .price { margin: 0; } .badge { position: absolute; left: 0; top: 0; background: #c62828; color: #fff; }'
+      + ' .band { background: #eeeeee; height: 40px; } .tight { margin: 0; line-height: 1; } .pic { float: left; width: 40px; height: 40px; background: #1e88e5; } .beside { margin: 0; }'
+      + ' .wrap { position: relative; } .decor { position: absolute; inset: 0; background: #ffeb3b; pointer-events: none; } .under { position: relative; margin: 0; }';
+    const steps: WebStep[] = [
+      { check: 'contrast', category: 'A', selector: '.price', label: 'under a badge' },
+      { check: 'contrast', category: 'A', selector: '.price', part: 'background', label: 'its surface under a badge' },
+      { check: 'contrast', category: 'A', selector: '.tight', label: 'right under a band' },
+      { check: 'contrast', category: 'A', selector: '.beside', label: 'beside a float' },
+      { check: 'contrast', category: 'A', selector: '.under', label: 'over a decoration that takes no pointer' },
+    ];
+    const why = (who: string, text = '的文字') => `【標準】無法判定 \`${who === '.under' ? '.under' : '.price'}\` 的對比：${who === '.under' ? '<div.decor>' : '<span.badge>'} 和它${text}重疊（不是它的祖先），畫在後面或上面的顏色無法只從 DOM 判定。${UNDETERMINED}`;
+    for (let i = 0; i < 3; i++) expect(await shown({ html, css }, steps)).toEqual([
+      ['under a badge', false, why('.price')], ['its surface under a badge', false, why('.price', '')],
+      ['right under a band', true, ''], ['beside a float', true, ''], ['over a decoration that takes no pointer', false, why('.under')]]);
+  });
+
+  inBrowser('W15 contrast (A): a dark color scheme needs a background of its own; against compares with another element; a module page measures too', async () => {
+    const steps: WebStep[] = [{ check: 'contrast', category: 'A', selector: 'p', label: 'p' }];
+    expect(await shown({ html: '<!DOCTYPE html><html style="color-scheme: dark"><body><p style="color: #eeeeee">x</p></body></html>' }, steps)).toEqual([
+      ['p', false, `【標準】無法判定 \`p\` 的對比：頁面的 color-scheme 是 dark（深色），卻沒有任何一層不透明的背景色，最後面的顏色由瀏覽器決定。請給 html 或 body 一個背景色。${UNDETERMINED}`]]);
+    expect(await shown({ html: '<!DOCTYPE html><html style="color-scheme: dark"><body style="background: #121212"><p style="color: #eeeeee">x</p></body></html>' }, steps)).toEqual(passes(steps));
+    // light-dark() resolves for the page's own scheme; the frame prefers light.
+    expect(await shown({ html: '<p>x</p>', css: 'p { color: light-dark(#9e9e9e, #ffffff); }' }, steps)).toEqual([
+      ['p', false, '【標準】`p` 的文字 #9e9e9e 在背景 #ffffff 上是 2.67:1；它是一般文字（16px、字重 400），WCAG AA 需要至少 4.5:1。']]);
+    const toggle = '<div class="panel"><span class="track"><span class="knob"></span></span></div>';
+    const knob = (border: string) => `.panel { background: #fff; padding: 8px; } .track { display: inline-block; width: 40px; height: 20px; background: #1e88e5; } .knob { display: block; width: 16px; height: 16px; border: 2px solid ${border}; }`;
+    const against: WebStep[] = [{ check: 'contrast', category: 'A', selector: '.knob', part: 'border', against: '.track', label: 'knob' }, { check: 'contrast', category: 'A', selector: '.knob', part: 'border', against: '.gone', label: 'gone' }];
+    expect(await shown({ html: toggle, css: knob('#cccccc') }, against)).toEqual([
+      ['knob', false, '【標準】`.knob` 的上邊框 #cccccc 在 <span.track> 的背景 #1e88e5 上是 2.29:1；非文字的元件與圖形（邊框、外框、元件的表面）依 WCAG 1.4.11 需要至少 3:1。'],
+      ['gone', false, `【標準】無法判定 \`.knob\` 的對比：頁面上找不到要比較的元素。${UNDETERMINED}`]]);
+    expect((await shown({ html: toggle, css: knob('#ffffff') }, against))[0]).toEqual(['knob', true, '']);
+    // The design part and the module part in one harness.
+    const modules: WebFiles = { html: '<p id="x">x</p><script type="module" src="main.ts"></script>', modules: { 'main.ts': "document.querySelector('#x')!.setAttribute('style', 'color: #9e9e9e');" } };
+    expect(await shown(modules, [{ check: 'contrast', category: 'A', selector: '#x', label: 'p' }, { check: 'types', clean: true, label: 'types' }])).toEqual([
+      ['p', false, '【標準】`#x` 的文字 #9e9e9e 在背景 #ffffff 上是 2.67:1；它是一般文字（16px、字重 400），WCAG AA 需要至少 4.5:1。'], ['types', true, '']]);
+  });
+
+  inBrowser('W15 color (B): HSL ranges on computed colors (hex, hsl(), a range across 0°, every match, a pseudo-element); a grey has no hue; other spaces cannot be read', async () => {
+    const html = '<button class="btn-primary">送出</button><span class="red">!</span><span class="grey">g</span><span class="t">t</span><span class="hs">h</span>'
+      + '<i class="swatch s1"></i><i class="swatch s2"></i><i class="swatch s3"></i><p class="mark">註</p>';
+    const css = '.btn-primary { background-color: #1e88e5; } .red { color: hsl(355 80% 50%); } .grey { color: #9e9e9e; } .t { color: oklch(0.6 0.1 200); } .hs { color: hsl(210 50% 40%); }'
+      + ' .swatch { display: inline-block; width: 20px; height: 20px; } .s1 { background: hsl(210 80% 90%); } .s2 { background: hsl(210 80% 60%); } .s3 { background: hsl(30 80% 30%); } .mark::before { content: "*"; color: #c62828; }';
+    const b = (selector: string, label: string, more: object) => ({ check: 'color', category: 'B', selector, label, ...more }) as WebStep;
+    const steps: WebStep[] = [
+      b('.btn-primary', 'brand blue', { property: 'background-color', hue: [200, 215], saturation: [70, 90], lightness: [45, 55] }),
+      b('.btn-primary', 'darker', { property: 'background-color', lightness: [30, 40] }),
+      b('.red', 'across 0°', { hue: [350, 10] }), b('.grey', 'grey', { hue: [0, 360] }), b('.t', 'oklch', { lightness: [0, 100] }),
+      b('.hs', 'hsl() through 8 bits', { hue: [210, 210], saturation: [50, 50], lightness: [40, 40] }),
+      b('.swatch', 'one hue', { property: 'background-color', hue: [205, 215], every: true }), b('.mark', 'a red mark', { pseudo: '::before', hue: [350, 10], saturation: [60, 80] }),
+    ];
+    expect(await shown({ html, css }, steps)).toEqual([
+      ['brand blue', true, ''],
+      ['darker', false, `【本課規範】\`.btn-primary\` 的 background-color 是 #1e88e5（色相 208°、彩度 79%、明度 51%）；明度要在 30%–40% 之間。${NOTE_B}`],
+      ['across 0°', true, ''],
+      ['grey', false, `【本課規範】\`.grey\` 的 color 是 #9e9e9e（色相 0°、彩度 0%、明度 62%）；它是灰色（彩度 0%），沒有色相；色相要在 0°–360° 之間。${NOTE_B}`],
+      ['oklch', false, '【本課規範】無法判定：`.t` 的 color 計算後是 oklch(0.6 0.1 200)：這個檢查只讀 sRGB 的計算值（rgb()、rgba()），請用十六進位、rgb() 或 hsl() 寫顏色。'],
+      ['hsl() through 8 bits', true, ''],
+      // hsl(30 80% 30%): C = 0.48, X = 0.24, m = 0.06, so (0.54, 0.30, 0.06) × 255 = rgb(138, 77, 15), #8a4d0f; back to HSL 30.2°, 80.4%, 30%.
+      ['one hue', false, `【本課規範】3 個 \`.swatch\` 裡有 1 個沒有通過，第一個是第 3 個：<i.swatch.s3> 的 background-color 是 #8a4d0f（色相 30°、彩度 80%、明度 30%）；色相要在 205°–215° 之間。${NOTE_B}`],
+      ['a red mark', true, ''],
+    ]);
+  });
+
+  inBrowser('W16 scale (B) at two widths, three times: lengths on the scale, line height per em, line length per em; what is not a length fails', async () => {
+    const html = '<article><h2>標題</h2><p>第一段文字。</p><p class="note">註記。</p><ul><li>一</li></ul></article>';
+    const good = 'body { margin: 0; font-size: 16px; } article > * { margin: 0 0 16px; } h2 { font-size: 24px; line-height: 1.25; } p { line-height: 1.6; max-width: 28em; } .note { margin-bottom: 24px; } ul { padding-left: 24px; }'
+      + ' @media (max-width: 500px) { article > * { margin-bottom: 12px; } p { line-height: 1.5; } }';
+    const bad = 'body { margin: 0; font-size: 16px; } article > * { margin: 0 0 10px; } h2 { font-size: 24px; line-height: 1.25; margin-top: 13px; } p { line-height: normal; } .note { margin-bottom: 24px; } ul { padding-left: 20px; }';
+    const checks = (at: number): WebStep[] => [
+      { check: 'scale', category: 'B', selector: 'article > *', properties: ['margin-top', 'margin-bottom', 'padding-left'], values: [4, 8, 12, 16, 24, 32, 48], label: `${at}: spacing on the scale` },
+      { check: 'scale', category: 'B', selector: 'article > *', properties: ['margin-bottom'], step: 4, label: `${at}: multiples of 4` },
+      { check: 'scale', category: 'B', selector: 'p', properties: ['line-height'], per: 'em', min: 1.5, max: 1.8, label: `${at}: line height` },
+      { check: 'scale', category: 'B', selector: 'p', properties: [':width'], per: 'em', max: 30, label: `${at}: line length` },
+    ];
+    const steps: WebStep[] = [...checks(600), { do: 'resize', width: 360 }, ...checks(360)];
+    expect(await thrice({ html, css: good }, steps)).toEqual(passes(steps));
+    const spacing = `【本課規範】有 5 處不符合（要在尺度上：4、8、12、16、24、32、48）：<h2> 的 margin-top 是 13px、<h2> 的 margin-bottom 是 10px、<p> 的 margin-bottom 是 10px、<ul> 的 margin-bottom 是 10px、<ul> 的 padding-left 是 20px。${NOTE_B}`;
+    const fours = `【本課規範】有 3 處不符合（要是 4px 的倍數）：<h2> 的 margin-bottom 是 10px、<p> 的 margin-bottom 是 10px、<ul> 的 margin-bottom 是 10px。${NOTE_B}`;
+    const normal = '【本課規範】<p> 的 line-height 計算後是 normal，不是一個長度：請寫出明確的值（例如 24px）。';
+    expect(await thrice({ html, css: bad }, steps)).toEqual([
+      ['600: spacing on the scale', false, spacing], ['600: multiples of 4', false, fours], ['600: line height', false, normal],
+      ['600: line length', false, `【本課規範】有 2 處不符合（要至多是字級的 30 倍）：<p> 的寬度是字級的 37.5 倍（600px／16px）、<p.note> 的寬度是字級的 37.5 倍（600px／16px）。${NOTE_B}`],
+      ['360: spacing on the scale', false, spacing], ['360: multiples of 4', false, fours], ['360: line height', false, normal], ['360: line length', true, ''],
+    ]);
+  });
+
+  inBrowser('W16 rank (C) at two widths, three times: size, weight, area, contrast, then left in a row and top in a column', async () => {
+    const html = '<article class="card"><h3 class="title">保溫杯</h3><p class="price">NT$ 590</p><p class="desc">雙層真空，保溫十二小時。</p><div class="actions"><a class="cta" href="#">加入購物車</a><a class="more" href="#">看詳情</a></div></article>';
+    const base = 'body { margin: 0; font-size: 16px; color: #212121; } .card { padding: 16px; } .title { font-size: 24px; font-weight: 700; margin: 0; } .price { font-size: 20px; font-weight: 700; margin: 8px 0; } .desc { font-size: 14px; color: #616161; margin: 0 0 16px; }'
+      + ' .title, .price, .desc { line-height: 1.25; } .actions { display: flex; gap: 12px; } .cta { display: block; width: 200px; height: 48px; background: #1565c0; color: #fff; } .more { display: block; width: 120px; height: 36px; color: #1565c0; }'
+      + ' @media (max-width: 500px) { .actions { flex-direction: column; } }';
+    const bad = `${base} .price { font-size: 14px; } .desc { color: #212121; } .cta { order: 2; }`;
+    const c = (selectors: string[], by: Extract<WebCheck, { check: 'rank' }>['by'], label: string): WebStep => ({ check: 'rank', category: 'C', selectors, by, label });
+    const steps: WebStep[] = [
+      c(['.title', '.price', '.desc'], 'font-size', 'sizes'), c(['.title', '.desc'], 'font-weight', 'weights'), c(['.cta', '.more'], 'area', 'areas'), c(['.price', '.desc'], 'contrast', 'contrast'),
+      c(['.cta', '.more'], 'left', '600: the main action first in the row'), { do: 'resize', width: 360 }, c(['.cta', '.more'], 'top', '360: the main action first in the column'), c(['.title', '.price', '.desc'], 'font-size', '360: sizes'),
+    ];
+    expect(await thrice({ html, css: base }, steps)).toEqual(passes(steps));
+    const sizes = `【設計指引】依字級排，\`.price\` 裡最小的是 14px（<p.price>），沒有大於 \`.desc\` 裡最大的 14px（<p.desc>）：主次不容易分辨。${NOTE_C}`;
+    expect(await thrice({ html, css: bad }, steps)).toEqual([
+      ['sizes', false, sizes], ['weights', true, ''], ['areas', true, ''],
+      ['contrast', false, `【設計指引】依對比排，\`.price\` 裡最小的是 16.10:1（<p.price>），沒有大於 \`.desc\` 裡最大的 16.10:1（<p.desc>）：主次不容易分辨。${NOTE_C}`],
+      ['600: the main action first in the row', false, `【設計指引】依左緣的位置排，\`.cta\` 裡最右邊的在 148px（<a.cta>），沒有在 \`.more\` 裡最左邊的 16px（<a.more>）的左邊：主要的內容通常放在閱讀動線的前面。${NOTE_C}`],
+      // 360: title 16–46, price 54–71.5, desc 79.5–97, then the column at 113: .more (36 high), a 12px gap, .cta at 161.
+      ['360: the main action first in the column', false, `【設計指引】依上緣的位置排，\`.cta\` 裡最下面的在 161px（<a.cta>），沒有在 \`.more\` 裡最上面的 113px（<a.more>）之上：主要的內容通常放在閱讀動線的前面。${NOTE_C}`],
+      ['360: sizes', false, sizes],
+    ]);
+  });
+
+  inBrowser('W16 grouping (C) at two widths, three times: fields grouped by space alone, and a toolbar along x', async () => {
+    const html = '<form class="form"><label for="n">姓名</label><input id="n"><label for="e">電子郵件</label><input id="e"><label for="t">電話</label><input id="t"></form>'
+      + '<div class="bar"><button>B</button><button>I</button><button>U</button><button>左</button><button>中</button></div>';
+    const base = 'body { margin: 0; } .form { padding: 16px; } .form > * { display: block; margin: 0; box-sizing: border-box; } label { line-height: 20px; } input { height: 32px; width: 100%; }'
+      + ' .bar { display: flex; padding: 0 16px; } .bar button { width: 32px; height: 32px; padding: 0; border: 0; margin-right: 4px; }';
+    // .form > label (0,1,1) outranks .form > * (0,1,0); .form > label:first-child (0,2,1) outranks the media rule.
+    const good = `${base} .form > label { margin-top: 24px; } .form > label:first-child { margin-top: 0; } .form > input { margin-top: 4px; } .bar button:nth-child(3) { margin-right: 16px; }`
+      + ' @media (max-width: 500px) { .form > label { margin-top: 16px; } }';
+    const bad = `${base} .form > label { margin-top: 12px; } .form > label:first-child { margin-top: 0; } .form > input { margin-top: 12px; }`;
+    const steps = (at: number): WebStep[] => [
+      { check: 'grouping', category: 'C', selector: '.form > *', groups: [2, 2, 2], factor: 2, label: `${at}: three fields` },
+      { check: 'grouping', category: 'C', selector: '.bar > button', groups: [3, 2], factor: 2, axis: 'x', label: `${at}: two groups of tools` },
+    ];
+    const all: WebStep[] = [...steps(600), { do: 'resize', width: 360 }, ...steps(360), { check: 'grouping', category: 'C', selector: '.form > *', groups: [2, 2], factor: 2, label: 'groups that do not add up' }];
+    const add = ['groups that do not add up', false, '【設計指引】`.form > *` 目前有 6 個，題目分成 2、2 個（共 4 個）。'] as const;
+    expect(await thrice({ html, css: good }, all)).toEqual([...passes(all.slice(0, -1)), add]);
+    const fields = `【設計指引】組內最大的間距是 12px（<label> 與 <input#n> 之間），組間最小的是 12px（<input#n> 與 <label> 之間）；這個練習以組間至少要是組內的 2 倍，讓分組看得出來。${NOTE_C}`;
+    const tools = `【設計指引】組內最大的水平間距是 4px（<button> 與 <button> 之間），組間最小的是 4px（<button> 與 <button> 之間）；這個練習以組間至少要是組內的 2 倍，讓分組看得出來。${NOTE_C}`;
+    expect(await thrice({ html, css: bad }, all)).toEqual([['600: three fields', false, fields], ['600: two groups of tools', false, tools], ['360: three fields', false, fields], ['360: two groups of tools', false, tools], add]);
+  });
+
+  inBrowser('W16 align (B) at two widths, three times: to each other, and to the column lines of a 12-column grid at 600 and a 4-column grid at 360', async () => {
+    const html = '<main class="grid"><div class="card a">A</div><div class="card b">B</div><div class="card c">C</div></main>';
+    const good = 'body { margin: 0; } .grid { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; padding: 0 16px; } .card { grid-column: span 4; height: 40px; }'
+      + ' @media (max-width: 500px) { .grid { grid-template-columns: repeat(4, 1fr); column-gap: 16px; } }';
+    const bad = 'body { margin: 0; } .grid { display: flex; gap: 24px; padding: 0 16px; } .card { flex: 0 0 180px; height: 40px; }';
+    const b = (label: string, more: object): WebStep => ({ check: 'align', category: 'B', selector: '.card', label, ...more }) as WebStep;
+    const steps: WebStep[] = [
+      b('600: tops line up', { edge: 'top' }), b('600: on the 12 columns', { edge: 'both', grid: { container: '.grid', columns: 12, gutter: 24 } }),
+      { do: 'resize', width: 360 }, b('360: left edges line up', { edge: 'left' }), b('360: on the 4 columns', { edge: 'both', grid: { container: '.grid', columns: 4, gutter: 16 } }),
+    ];
+    expect(await thrice({ html, css: good }, steps)).toEqual(passes(steps));
+    expect(await thrice({ html, css: bad }, steps)).toEqual([
+      ['600: tops line up', true, ''],
+      // 568px of content: 12 columns of 25.33px with 24px gutters; the first card's right edge at 180 is nearest the end of column 4 (173.33).
+      ['600: on the 12 columns', false, `【本課規範】有 5 處沒有落在欄線上，第一處是第 1 個 <div.card.a> 的右緣在 180px，最近的欄線是 173.33px（第 4 欄的終點），差 6.67px（位置從 <main.grid> 的內容框左緣算：12 欄、欄寬 25.33px、欄間距 24px；容許 1px）。${NOTE_B}`],
+      ['360: left edges line up', false, `【本課規範】\`.card\` 的左緣沒有對齊：第 1 個 <div.card.a> 在 16px，第 2 個 <div.card.b> 在 220px（差 204px）、第 3 個 <div.card.c> 在 424px（差 408px）（容許 1px）。${NOTE_B}`],
+      // 328px of content: 4 columns of 70px with 16px gutters; ends at 70, 156, 242, 328.
+      ['360: on the 4 columns', false, `【本課規範】有 5 處沒有落在欄線上，第一處是第 1 個 <div.card.a> 的右緣在 180px，最近的欄線是 156px（第 2 欄的終點），差 24px（位置從 <main.grid> 的內容框左緣算：4 欄、欄寬 70px、欄間距 16px；容許 1px）。${NOTE_B}`],
+    ]);
+  });
+
+  inBrowser('W16 same (B) and distinct (A, B): one action looks the same; states differ, and not only by color', async () => {
+    const html = '<a class="btn-primary" href="#">報名</a><button class="btn-primary">送出</button><button class="btn-primary alt">確定</button>'
+      + '<input class="f-default"><input class="f-error"><input class="f-disabled" disabled><p class="a1">一</p><p class="a2">一</p>';
+    const good = '.btn-primary { display: inline-block; background-color: #1e88e5; border-radius: 4px; color: #fff; border: 0; padding: 8px 16px; font: 16px sans-serif; }'
+      + ' .f-default { border: 1px solid #757575; } .f-error { border: 2px solid #c62828; } .f-disabled { border: 1px dashed #9e9e9e; }';
+    const bad = `${good} .alt { background-color: #1976d2; } .f-error { border: 1px solid #c62828; }`;
+    const steps: WebStep[] = [
+      { check: 'same', category: 'B', selector: '.btn-primary', properties: ['background-color', 'border-radius', 'color'], label: 'one look for one action' },
+      { check: 'distinct', category: 'A', selectors: ['.f-default', '.f-error', '.f-disabled'], nonColor: true, label: 'states not only by color' },
+      { check: 'distinct', category: 'B', selectors: ['.a1', '.a2'], label: 'two that look alike' },
+    ];
+    const alike = ['two that look alike', false, `【本課規範】<p.a1> 與 <p.a2> 在比較的屬性上完全相同：要看得出差別。${NOTE_B}`] as const;
+    expect(await shown({ html, css: good }, steps)).toEqual([...passes(steps.slice(0, 2)), alike]);
+    expect(await shown({ html, css: bad }, steps)).toEqual([
+      ['one look for one action', false, `【本課規範】\`.btn-primary\` 的 background-color 不一致：第 1 個 <a.btn-primary> 是 #1e88e5，第 3 個 <button.btn-primary.alt> 是 #1976d2。${NOTE_B}`],
+      ['states not only by color', false, '【標準】<input.f-default> 與 <input.f-error> 只有顏色不同（border-top-color、border-right-color、border-bottom-color、border-left-color）：要加上圖示、文字或線型這類不靠顏色的差別（WCAG 1.4.1：資訊不能只靠顏色傳達）。'],
+      alike,
+    ]);
+  });
 });
