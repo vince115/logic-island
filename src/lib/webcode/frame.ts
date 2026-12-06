@@ -1,4 +1,4 @@
-import { WEB_LIMITS, WEB_SANDBOX, webDocument, withTypeScript, type WebRun, type WebRunner } from './lesson';
+import { DESIGN_UNAVAILABLE, WEB_LIMITS, WEB_SANDBOX, webDocument, withDesignChecks, withTypeScript, type WebDesignLoader, type WebRun, type WebRunner } from './lesson';
 import { compileLazily, loadModulesLazily } from './typescript-lazy';
 
 /*
@@ -63,9 +63,14 @@ export function newNonce(): string {
 }
 
 /** The runner the lesson page uses: the learner's own browser. */
-const frameRunner: WebRunner = ({ files, steps, viewport, setup, build }) => {
+const frameRunner: WebRunner = ({ files, steps, viewport, setup, build, design }) => {
   const nonce = newNonce();
-  return runFrameJob({ sandbox: WEB_SANDBOX, srcdoc: webDocument(files, nonce, false, setup, build), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs });
+  return runFrameJob({ sandbox: WEB_SANDBOX, srcdoc: webDocument(files, nonce, false, setup, build, design), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs });
 };
-/** W11: a page with a script.ts is checked and transpiled first, by the compiler in this browser's worker. W12: and a page's modules. */
-export const runInFrame: WebRunner = withTypeScript(frameRunner, compileLazily, loadModulesLazily);
+/** UI-0 (W15, W16): the design support (design-frame.ts with design.ts), a chunk loaded the first time a page has design steps. */
+const loadDesignLazily: WebDesignLoader = () => import('./design-frame').then(m => m.withDesign, () => { throw new Error(DESIGN_UNAVAILABLE); });
+/**
+ * W11: a page with a script.ts is checked and transpiled first, by the compiler in this browser's worker. W12: and a page's modules.
+ * UI-0: a run with design steps measures in the frame and is judged here (design.ts).
+ */
+export const runInFrame: WebRunner = withDesignChecks(withTypeScript(frameRunner, compileLazily, loadModulesLazily), loadDesignLazily);

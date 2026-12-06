@@ -481,3 +481,71 @@ describe('steps that select by :focus (FE13)', () => {
     expect(webContentProblems(d)).toEqual([`example structure: step 1 ${why}`, `example structure: step 2 ${why}`, `example structure: step 3 ${why}`]);
   });
 });
+
+describe('design checks (UI-0: W15, W16)', () => {
+  const at = (observe: WebStep[]) => { const c = webContent(); c.exercises = []; c.examples = [{ ...c.examples[0], observe }]; return webContentProblems(c); };
+  it('accepts well-formed design checks, each with a category its check allows', () => {
+    expect(at([
+      { check: 'box', selector: 'svg', measure: 'width', value: 24, every: true, label: 'a' }, { check: 'style', selector: 'body', property: 'font-family', value: 'sans-serif', match: 'includes', label: 'b' },
+      { check: 'contrast', category: 'A', selector: 'p', level: 'AAA', every: true, label: 'c' }, { check: 'contrast', category: 'B', selector: 'p', min: 3.5, label: 'd' },
+      { check: 'contrast', category: 'A', selector: '.knob', part: 'border', against: '.track', label: 'e' }, { check: 'contrast', category: 'A', selector: 'input', pseudo: '::placeholder', label: 'f' },
+      { check: 'color', category: 'B', selector: '.btn', property: 'background-color', hue: [350, 10], saturation: [40, 90], lightness: [30, 50], every: true, label: 'g' },
+      { check: 'scale', category: 'B', selector: 'p', properties: ['margin-top', 'line-height'], values: [4, 8, 12], step: 4, label: 'h' },
+      { check: 'scale', category: 'B', selector: 'p', properties: ['line-height', ':width'], per: 'em', min: 1.5, max: 40, label: 'i' },
+      { check: 'scale', category: 'A', selector: 'button', properties: [':width', ':height'], min: 24, label: 'j' },
+      { check: 'rank', category: 'C', selectors: ['h1', 'h2', 'p'], by: 'font-size', ties: true, label: 'k' }, { check: 'rank', category: 'B', selectors: ['.a', '.b'], by: 'luminance', part: 'background', label: 'l' },
+      { check: 'grouping', category: 'C', selector: '.form > *', groups: [2, 2, 1], factor: 2, axis: 'y', label: 'm' },
+      { check: 'align', category: 'B', selector: '.card', edge: 'both', grid: { container: '.grid', columns: 12, gutter: 24, margin: 0 }, tolerance: 2, label: 'n' },
+      { check: 'align', category: 'B', selector: 'label', edge: 'center', label: 'o' }, { check: 'same', category: 'B', selector: '.btn', properties: ['color', ':width'], label: 'p' },
+      { check: 'distinct', category: 'A', selectors: ['.ok', '.error'], nonColor: true, label: 'q' }, { check: 'distinct', category: 'C', selectors: ['.primary', '.secondary'], properties: ['font-weight', ':text'], label: 'r' },
+    ])).toEqual([]);
+  });
+  it('names each malformed design check, with the lesson\'s place, as the other rules do', () => {
+    const bad = [
+      { check: 'count', selector: 'p', count: 1, every: true, label: 'a' }, { check: 'text', selector: 'p', text: 'x', every: false, label: 'b' }, { check: 'style', selector: 'p', property: 'color', value: 'red', match: 'starts', label: 'c' },
+      { check: 'contrast', selector: 'p', label: 'd' }, { check: 'contrast', category: 'A', selector: 'p', min: 3, label: 'e' }, { check: 'contrast', category: 'B', selector: 'p', min: 22, level: 'AA', label: 'f' },
+      { check: 'contrast', category: 'A', selector: 'p', part: 'shadow', pseudo: '::marker', level: 'A', label: 'g' }, { check: 'contrast', category: 'A', selector: 'p', part: 'border', level: 'AAA', label: 'h' },
+      { check: 'contrast', category: 'A', selector: 'p', against: '.x', label: 'i' }, { check: 'contrast', category: 'A', selector: 'p', part: 'outline', against: 'a:focus', label: 'j' },
+      { check: 'color', category: 'A', selector: 'p', label: 'k' }, { check: 'color', category: 'B', selector: 'p', hue: [0, 400], saturation: [60, 40], lightness: [0], property: 'Color', pseudo: '::placeholder', label: 'l' },
+      { check: 'scale', category: 'B', selector: 'p', properties: [], label: 'm' }, { check: 'scale', category: 'B', selector: 'p', properties: ['gap', 'margin'], values: [], step: 0, min: 5, max: 4, per: 'rem', label: 'n' },
+      { check: 'scale', category: 'A', selector: 'p', properties: ['margin-top'], min: 4, label: 'o' },
+      { check: 'rank', category: 'A', selectors: ['h1'], by: 'size', part: 'border', ties: false, label: 'p' }, { check: 'rank', category: 'C', selectors: ['h1', 'h1'], by: 'font-size', part: 'text', label: 'q' },
+      { check: 'grouping', category: 'B', selector: 'li', groups: [1, 1], factor: 0.5, axis: 'z', label: 'r' }, { check: 'grouping', category: 'C', selector: 'li', groups: [3], factor: 2, label: 's' },
+      { check: 'align', category: 'B', selector: 'li', edge: 'both', tolerance: 20, label: 't' }, { check: 'align', category: 'B', selector: 'li', edge: 'top', grid: { container: ' ', columns: 30, gutter: -1 }, label: 'u' },
+      { check: 'same', category: 'C', selector: 'a', properties: [':area'], label: 'v' }, { check: 'distinct', category: 'A', selectors: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], nonColor: false, properties: [], label: 'w' },
+      { check: 'distinct', category: 'B', selectors: ['button:focus-visible', 'button'], label: 'x' },
+    ] as unknown as WebStep[];
+    const problems = at(bad).map(p => p.replace('example structure: ', ''));
+    expect(problems).toEqual([
+      'step 1: every is true, on a text, attr, style, box, name, role, contrast or color check',
+      'step 2: every is true, on a text, attr, style, box, name, role, contrast or color check',
+      'step 3: match is equals or includes',
+      'step 4 states its category: A (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)',
+      'step 5 states its category: B (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)',
+      'step 6 gives a minimum ratio of 1–21', 'step 6 gives a level or a min, not both',
+      'step 7 measures the text, background, border or outline', 'step 7 reads ::before, ::after or ::placeholder', 'step 7 asks for AA or AAA', 'step 7 asks for a level of text only (a part that is not text needs 3:1, or a min)',
+      'step 8 asks for a level of text only (a part that is not text needs 3:1, or a min)',
+      'step 9 compares with another element\'s background (against) only for a part that is not text',
+      'step 10 selects with :focus, which a check sees only while the learner\'s window has focus: use { check: \'focus\', selector } for where the focus is',
+      'step 11 states its category: B (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)', 'step 11 asks for a range of hue, saturation or lightness',
+      'step 12 gives the hue as [from, to] in degrees, 0–360 (from above to crosses 0)', 'step 12 gives the saturation as [from, to] in percent, 0–100, from ≤ to', 'step 12 gives the lightness as [from, to] in percent, 0–100, from ≤ to',
+      'step 12 names a color property (like background-color)', 'step 12 reads ::before or ::after',
+      'step 13 needs properties: longhand CSS properties, :width or :height', 'step 13 asks for values, a step, a min or a max',
+      'step 14: gap is a shorthand (its computed value may be several lengths); name its longhands', 'step 14: margin is a shorthand (its computed value may be several lengths); name its longhands',
+      'step 14 gives the scale\'s values as numbers of 0 or more', 'step 14 gives a step above 0', 'step 14 gives a min and a max as numbers, min ≤ max', 'step 14 measures per px or em',
+      'step 15 states its category: B (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)',
+      'step 16 states its category: C or B (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)', 'step 16 needs 2–6 selectors',
+      'step 16 ranks by font-size, font-weight, area, contrast, luminance, top or left', 'step 16 measures the text or the background, when it ranks by contrast or luminance', 'step 16: ties is true or not given',
+      'step 17 names each selector once', 'step 17 measures the text or the background, when it ranks by contrast or luminance',
+      'step 18 states its category: C (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)',
+      'step 18 needs two groups or more, of 1 element or more, one of them with two or more', 'step 18 needs a factor of 1 or more (the course\'s rule: the gap between groups is at least factor × the gap within one)', 'step 18 measures along y or x',
+      'step 19 needs two groups or more, of 1 element or more, one of them with two or more',
+      'step 20 aligns both edges only on a grid\'s column lines', 'step 20 gives a tolerance of 0–16 px',
+      'step 21 lays a grid in a container: 1–24 columns, a gutter and a margin of 0 or more', 'step 21 puts the left, the right or both edges on a grid\'s column lines',
+      'step 22 states its category: B (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)', 'step 22 needs properties to compare: CSS properties, or :width, :height, :text, :before, :after, :icons',
+      'step 23 states its category: B or C (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)', 'step 23 needs 2–6 selectors',
+      'step 23: properties, when given, are CSS properties, or :width, :height, :text, :before, :after, :icons', 'step 23: nonColor is true or not given',
+      'step 24 selects with :focus, which a check sees only while the learner\'s window has focus: use { check: \'focus\', selector } for where the focus is',
+    ]);
+  });
+});
