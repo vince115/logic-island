@@ -1,6 +1,6 @@
 # MIS-0：管理資訊系統島的教學方式（重用 `case-analysis`，設計）
 
-> **MIS-0 已實作**（登錄與 `MIS_SHAPES` 的 MIS01–MIS03，見文末 §13「MIS-0 實作紀錄」）；**MIS-1 已發布 MIS01–MIS03**，島嶼開放（§13.6、[INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)）；CA7–CA11、`kpi-dashboard` 與 §9.1 的決定仍未進行。以下 §0–§12 是原本的設計，未改寫。
+> **MIS-0 已實作**（登錄與 `MIS_SHAPES` 的 MIS01–MIS03，見文末 §13「MIS-0 實作紀錄」）；**MIS-1 已發布 MIS01–MIS03**，島嶼開放（§13.6、[INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)）；CA7–CA11 與 `kpi-dashboard` 仍未進行；§9.1 的決定見 §9.1a（2026-12-06），MIS-2 據此發布 MIS04–MIS05。以下 §0–§12 是原本的設計，未改寫。
 >
 > 2026-12-04。**設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標、3D 或 `mapState` 的改動，也沒有執行任何測試。依據是任務提供的檔案副本（目前分支的純檔案複本，沒有 `node_modules`），文中的路徑都是實際讀過的檔案。目標：讓管理資訊系統島（`information-systems`，前綴 MIS，20 堂）可以撰寫、驗證、發布，盡量重用系統分析與設計島（SA）剛建好的 `case-analysis`（引擎階段 CA1–CA3，[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §17），只補 MIS 真正需要、而且可以給其他島重用的最小擴充。之後的進度與下一批仍由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
 
@@ -475,6 +475,13 @@ type CaseExercise = /* … */ | {
 4. **法規內容的範圍與審稿**（MIS15、MIS16）：同意「只教原則層級、不寫條號與金額、標明不是法律意見」，並決定 MIS16 發布前是否需要具資格的人審閱。
 5. **MIS 與機器學習島、SA06 之後的先後**：佇列依規則把 ML 排在能力缺口第一，MIS-0 之後 MIS 會成為「下一批」（§1.4）。先後不在本文件範圍，只需知悉。
 6. （可選）**MIS13 的機率缺口**：維持藍圖不變，課文自足地說明期望值並在正文提到 AIF13；或在藍圖把 AIF13 加為 MIS13 的建議課（改藍圖資料）。建議前者。
+
+### 9.1a 產品負責人的決定（2026-12-06）
+
+1. **同意** MIS04、MIS08 先以步驟表（泳道欄位）、排序與決策表發布，畫圖能力（MD2）建好後再補 BPMN 圖；補圖是追蹤中的後續工作（`docs/handoff/KNOWN_ISSUES.md`）。
+2. **同意** case-analysis 與 sql 暫時不同課；MIS11 以 sql ＋ er-diagram 發布。
+3. **同意** MIS15–MIS16 只教原則，**條件**：附上權威來源、適用的法域與範圍、內容的檢視日期與適當的免責聲明；MIS16 標記為需要合格的專業人士審閱，在審閱真的完成之前，任何地方都不得宣稱已經審閱。
+4. （知悉）MIS13 的機率缺口照本文件的建議處理：課文自己說明期望值並提到 AIF13，藍圖不改。
 
 ### 9.2 本文件已做的工程決定
 

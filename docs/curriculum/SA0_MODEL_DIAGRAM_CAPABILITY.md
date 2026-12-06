@@ -1,5 +1,7 @@
 # SA-0：系統分析與設計島的 `model-diagram` 與 `case-analysis` 課程能力（設計）
 
+> **2026-12-06：產品負責人已決定 §14.1 的四項（見 §14.1a）**，SA06 起的 model-diagram 可以開始實作。
+
 > **SA-0a 已實作**（登錄與 `case-analysis` 的 CA1–CA3，見文末 §17「SA-0a 實作紀錄」）；`model-diagram`（MD1–MD6）、CA4–CA6 與 §14.1 的四項決定仍未進行。**SA-1 已發布 SA01–SA05**（島嶼開放，見 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)；兩個引擎修正見 §17.10）。以下 §0–§16 是原本的設計，未改寫。
 >
 > 2026-12-04。**設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標或 3D 的改動。依據是 `nav/unified-sidebar`（HEAD `0849c3f`，含工作目錄的未提交修改）的檔案副本，文中的路徑都是實際讀過的檔案。目標：讓系統分析與設計島（`systems-analysis`，前綴 SA，20 堂）可以撰寫、驗證、發布，並讓管理資訊系統島（MIS）與 UX 研究島（UX）之後重用同一套能力。之後的進度與下一批由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
@@ -494,6 +496,13 @@ MIS、UX 的 `process-model` 課可以在自己的逐課表格改對應，所以
 4. **SA18 不用 devops-explorer 的 D2**（§4.3），與 CICD0 §2 原本的預期不同；或者允許 devops-explorer 與 case-analysis 同課，讓 SA18 也展示 D2。
 
 另外：AUTONOMOUS_CURRICULUM_PROGRESS.md 依規則把 ML 排在 SA 之前（§1.4），先做 SA 的取捨不屬於本文件。
+
+### 14.1a 產品負責人的決定（2026-12-06）
+
+1. **同意** program-code 可以與 model-diagram、case-analysis 同課（†的六堂照 LLM-0 的做法加上建模與分析練習）。
+2. **同意** 結構化的圖形編輯器、由引擎自動排版；這個階段不需要畫布或拖曳。
+3. **同意** 比標準嚴格的教學規則（§5.2），**條件**：課文必須明白區分「本課的教學限制」與「業界標準的實際規定」，不得把簡化過的 BPMN、UML 或 DFD 規則說成普遍的要求。驗證器的規則訊息與課文都要寫「本課的規則」。
+4. **同意** SA18 不使用 DevOps 的部署模擬器（D2），**條件**：保留指向系統與雲端工程群島（CICD 島的部署策略課）的適當交叉參照。
 
 ### 14.2 本文件已做的工程決定
 

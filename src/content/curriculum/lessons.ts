@@ -588,6 +588,10 @@ export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
   MIS01: misLesson('case-study-board', ['CA1']),
   MIS02: misLesson('case-study-board', ['CA1']),
   MIS03: misLesson('decision-simulation', ['CA1', 'CA2']),
+  // MIS-2 (2026-12-06): the product owner approved publishing MIS04 with step tables (swimlane columns, ordering,
+  // decision tables) before the diagram capability exists; BPMN drawings are tracked follow-up work (MD2).
+  MIS04: misLesson('process-model', ['CA1', 'CA2']),
+  MIS05: misLesson('cost-calculator', ['CA1', 'CA2']),
 };
 /** The stage families of an information-systems lesson: the same as SA's (case-analysis CA1–CA11, model-diagram MD2 for the † of MIS04 and MIS08). */
 const MIS_STAGE_FAMILIES = SA_STAGE_FAMILIES;
