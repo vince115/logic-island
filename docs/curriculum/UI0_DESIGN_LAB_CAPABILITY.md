@@ -2,7 +2,9 @@
 
 > **設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標、3D 或 `mapState` 的改動，也沒有執行任何測試。依據是任務提供的檔案副本（目前分支的純檔案複本，沒有 `node_modules`），文中的路徑都是實際讀過的檔案。目標：讓 UI 設計島（`ui-design`，前綴 UI，15 堂，數位設計群島）可以撰寫、驗證、發布，盡量重用已建好的 `web-code`（[WEB0_WEB_CODE_CAPABILITY](WEB0_WEB_CODE_CAPABILITY.md)）與 `case-analysis`（[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §17、[MIS0_CASE_ANALYSIS_CAPABILITY](MIS0_CASE_ANALYSIS_CAPABILITY.md)），只補 UI 真正需要、而且 UX、IXD、DSY 之後可以重用的最小擴充。之後的進度與下一批仍由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
 >
-> **W15、W16 已實作（2026-12-06）**：見文末〈W15／W16 實作紀錄〉。實作依產品負責人核准的分類（A 標準、B 本課規範、C 設計指引）調整了用語與資料，並在幾處偏離本文件的原設計（判定改在 runner 的包裝層、框架端的量測改為延遲載入的 harness 部分、重疊元素判為無法判定）；以實作紀錄為準。W17、W18、CA4 與島嶼登錄尚未實作。
+> **W15、W16 已實作（2026-12-06）**：見文末〈W15／W16 實作紀錄〉。實作依產品負責人核准的分類（A 標準、B 本課規範、C 設計指引）調整了用語與資料，並在幾處偏離本文件的原設計（判定改在 runner 的包裝層、框架端的量測改為延遲載入的 harness 部分、重疊元素判為無法判定）；以實作紀錄為準。
+>
+> **W18 已實作（2026-12-06）**：設計控制面板與漸進式的 CSS 學習模式（入門、中階、進階、挑戰，§6.2a 第 2 項），見文末〈W18 實作紀錄〉；資料形狀與 §3.5 的草案不同（以狀態取代檔案、課程宣告模式），以實作紀錄為準。W17、CA4、UI 課程與島嶼登錄尚未實作。
 
 ## 0. 摘要
 
@@ -343,6 +345,8 @@ interface WebControl {
 
 不建 W18 時（§6.2 第 2 項的另一個選擇）：課照樣能寫，起始的 `style.css` 已寫好，只請學習者改標了註解的值；檢查不變。
 
+> 實作（§6.2a 第 2 項核准漸進模式之後）與上面的草案不同：見〈W18 實作紀錄〉。
+
 ### 3.6 CA4 對比（UI-3）
 
 SA0 §7 保留的階段，範圍照原定：`contrast` 查詢呼叫 `src/lib/contrast.ts`，值與 `tests/contrast.test.ts` 一致。UI10 需要的細節：
@@ -681,3 +685,182 @@ SA0 §7 保留的階段，範圍照原定：`contrast` 查詢呼叫 `src/lib/con
 | production build | 成功（第一次就成功，沒有出現一次性的提示）；初始 JavaScript 見上一小節 |
 | 文件不變 | `src/lib/webcode/harness.ts` 沒有修改（修改時間仍是複製副本的時間）；`webDocument` 不帶 `design` 時走原來的程式，Node 測試斷言它不含量測部分。沒有設計步驟的檢查不載入、不插入任何東西 |
 | 沒有執行 | E2E（`e2e/webcode-lessons.spec.ts`）、真機：這一批沒有課程頁的介面改動，也沒有使用設計檢查的課；第一堂 UI 課（UI-1）時以 E2E 確認設計 chunk 只在那些課程頁載入 |
+
+## W18 實作紀錄（2026-12-06）
+
+本節記錄 W18（設計控制面板）實際做了什麼；與 §3.5 的草案不同的地方以本節為準。依據是產品負責人 2026-12-06 的決定（§6.2a 第 2 項：漸進式的 CSS 學習模式、單一的設計狀態來源、只做目前課程用得到的控制項）。這一批**只有引擎**：沒有 UI 課程、沒有島嶼登錄、沒有改 `island-capabilities.json`，W17、CA4 也沒有做。
+
+### 1. 四種模式與宣告的位置
+
+| 模式 | 學習者怎麼作答 | 產生的 CSS | 檢查 |
+|---|---|---|---|
+| `beginner` 入門 | 只用控制項（有標籤的原生欄位），不寫 CSS | 唯讀，預設展開、可以收合；只有宣告 | 控制項產生的 CSS |
+| `intermediate` 中階 | 只用控制項 | 唯讀，預設展開、可以收合；每條宣告上面以註解寫出它來自哪個控制項（`/* 標題的字級 */`） | 同上 |
+| `advanced` 進階 | 控制項，或直接修改產生的 CSS（編輯區） | 可編輯；一旦手寫，控制項停用（見 §3） | 控制項的 CSS，或手寫的 CSS |
+| `challenge` 挑戰 | 既有 web-code 的檔案編輯區，自己寫 CSS | 沒有面板 | 學習者的檔案（至少一個設計檢查） |
+
+- **課程宣告**：`webCode.modes` 列出這一課用到的模式（例如 `['beginner']`、`['beginner', 'intermediate']`），不要求四種都有；列出的每一種都要有範例或練習用到。有 `modes` 的課，**每個練習**都要有 `design`（說出自己的模式）；範例可以有面板，也可以是一般的頁面。
+- **範例或練習宣告**：`design.mode`，必須是課程 `modes` 之一。範例的 `design` 只能是面板（入門、中階、進階）；練習的 `design` 是面板或 `{ mode: 'challenge' }`。
+- 「看得到但可以收合」的做法：入門與中階都把產生的 CSS 放在**預設展開**的 `<details>` 裡（控制項在前、CSS 在後），學習者可以收合；兩者的差別是中階的 CSS 帶著控制項名稱的註解，讓「讀懂 CSS」成為那一課的學習內容。入門的頁面說明寫明「不需要寫 CSS」。
+- 沒有 `modes`、沒有 `design` 的課（所有既有的 web-code 課）行為完全不變。
+
+### 2. 資料形狀（`src/lib/webcode/lesson.ts` 的型別，`src/lib/webcode/controls.ts` 的建構函式）
+
+```ts
+type WebDesignMode = 'beginner' | 'intermediate' | 'advanced' | 'challenge';
+type WebDesignState = Record<string, string | number>;            // 控制項 id → 值
+type WebControlTarget = { selector: string; property: string } | { variable: `--${string}` };
+type WebControl = { id: string; label: string; target: WebControlTarget } & (
+  | { input: 'color' }                                                                   // #rrggbb
+  | { input: 'length'; unit: 'px' | 'rem' | 'em' | '%'; min: number; max: number; step: number }
+  | { input: 'number'; min: number; max: number; step: number }                        // 沒有單位：行高的倍數
+  | { input: 'scale'; unit: 'px' | 'rem' | 'em' | '%' | ''; values: number[] }         // 尺度上的一格
+  | { input: 'weight'; values: number[] });                                             // 字重清單（100–900）
+interface WebDesignPanel { mode: 'beginner' | 'intermediate' | 'advanced'; controls: WebControl[]; initial: WebDesignState }
+WebExample.design?: WebDesignPanel;
+WebExercise.design?: { mode: 'challenge' } | (WebDesignPanel & { solution: WebDesignState });
+WebExercise.mistakes[i]: { files; why; fails?: string; state?: WebDesignState };       // fails：它不通過的那一項檢查的 label
+WebLessonContent.modes?: WebDesignMode[];
+```
+
+- **狀態是唯一的來源**：面板練習的 `starter`、`solution`、每個 `mistakes[i].files` 都是 `{ css }`，內容是 `designCss(design, 狀態)` 由起始狀態、解答狀態、錯誤狀態算出的 CSS。課程檔不手寫這些 CSS，而是用 `designExercise(...)`（與 `designExample(...)`）從狀態建出練習；狀態只寫「和起始狀態不同的控制項」，其餘沿用起始值。驗證器（§5）逐字比對檔案與狀態算出的 CSS，所以兩者不會分歧。
+- 因為面板練習仍是一般的 `WebExercise`（檔案就是 `style.css`），**既有的 web-code 機制全部照用**：`checkWebExercise`、變體、`webBehaviourProblems`、`tests/curriculum-webcode.test.ts`、發布閘門的瀏覽器檢查、W15／W16 的檢查都不用改。
+
+**每種模式的最小例子**（完整的可執行例子在 `tests/support/webcode-design-fixture.ts`）：
+
+```ts
+import { designExample, designExercise } from '@/lib/webcode/controls';
+const size: WebControl = { id: 'title-size', label: '標題的字級', target: { selector: '.title', property: 'font-size' }, input: 'length', unit: 'px', min: 14, max: 40, step: 2 };
+const weight: WebControl = { id: 'title-weight', label: '標題的字重', target: { selector: '.title', property: 'font-weight' }, input: 'weight', values: [400, 700] };
+const page = '<style>.title { font-size: 16px; } .price { font-size: 16px; }</style>\n<link rel="stylesheet" href="style.css">\n<h2 class="title">帆布袋</h2><p class="price">NT$ 480</p>';
+
+// 入門（中階只差 mode: 'intermediate'，產生的 CSS 多了控制項名稱的註解）
+const hierarchy = designExercise({
+  id: 'hierarchy', title: '標題與價格的主次', statement: '用控制項讓標題成為最先被看到的資訊。', hints: ['…'], explanation: '…',
+  fixed: { html: page },
+  design: { mode: 'beginner', controls: [size, weight], initial: { 'title-size': 16, 'title-weight': 400 } },
+  solution: { 'title-size': 28, 'title-weight': 700 },
+  steps: [{ check: 'rank', category: 'C', selectors: ['.title', '.price'], by: 'font-size', label: '標題比價格大' }],
+  mistakes: [{ state: { 'title-weight': 700 }, why: '只加粗，字級和價格一樣。', fails: '標題比價格大' }],
+});
+// 範例：頁面加上面板（style.css 由起始狀態算出），observe 對起始狀態成立
+const sizes = designExample({ id: 'sizes', title: '字級的控制項', description: '…', files: { html: page },
+  design: { mode: 'beginner', controls: [size], initial: { 'title-size': 16 } },
+  observe: [{ check: 'style', selector: '.title', property: 'font-size', value: '16px', label: '標題一開始是 16px' }] });
+
+// 進階：控制項（這裡是 token）加上可以直接修改的 CSS
+const token = designExercise({ /* … */ fixed: { html: '<style>:root { --accent: #9ec5ff; } .buy { background: var(--accent); color: #fff; }</style>\n<link rel="stylesheet" href="style.css">\n<button class="buy">加入購物車</button>' },
+  design: { mode: 'advanced', controls: [{ id: 'accent', label: '主色（--accent）', target: { variable: '--accent' }, input: 'color' }], initial: { accent: '#9ec5ff' } },
+  solution: { accent: '#1e5bb8' }, steps: [{ check: 'contrast', category: 'A', selector: '.buy', label: '按鈕文字達到 AA' }],
+  mistakes: [{ state: { accent: '#5c9dff' }, why: '還太淺，2.72:1。', fails: '按鈕文字達到 AA' }] });
+
+// 挑戰：既有的檔案練習，加上 design: { mode: 'challenge' }；至少一個設計檢查
+const challenge: WebExercise = { id: 'hint', /* … */ fixed: { html: '<p class="hint">請輸入電子郵件</p>' },
+  starter: { css: '.hint {\n  color: #9e9e9e;\n}' }, solution: { css: '.hint {\n  color: #595959;\n}' },
+  steps: [{ check: 'contrast', category: 'A', selector: '.hint', label: '提示文字達到 AA' }],
+  mistakes: [{ files: { css: '.hint {\n  color: #8a8a8a;\n}' }, why: '3.45:1。', fails: '提示文字達到 AA' }], design: { mode: 'challenge' } };
+
+const webCode: WebLessonContent = { modes: ['beginner', 'advanced', 'challenge'], examples: [sizes], exercises: [hierarchy, token, challenge] };
+```
+
+上面的入門練習產生的 `style.css`（起始狀態）：
+
+```css
+.title {
+  font-size: 16px;
+  font-weight: 400;
+}
+```
+
+**CSS 怎麼產生（`designCss`，純函式）**：先把自訂屬性（token）放進 `:root`，再依控制項第一次提到選擇器的順序，每個選擇器一條規則（選擇器的空白收成一個），規則裡的宣告依控制項的順序；中階與進階在每條宣告上面加控制項名稱的註解（名稱裡的 `*/` 改成 `* /`，不會提早結束註解）。控制項不允許的值**一律不寫出**（顏色只收 `#rrggbb`、數字要在範圍內且落在步進上、尺度與字重只收清單裡的值），所以值的文字不可能跑進 CSS；選擇器有大括號、分號、註解、角括號、反斜線或不成對的引號時整個控制項不寫出（驗證器會報錯）。同一個狀態不論鍵的順序，產生的文字逐字相同。
+
+### 3. 單一來源、同步與進階模式的規則
+
+- 面板的狀態（`{ state, text? }`）只有一份，在 `useDesign`（`webcode-controls.tsx`）裡；CSS 一律由它算出（`text ?? designCss(design, state)`），不另外存一份 CSS，也從不由 CSS 反推回控制項。
+- **預覽不重新載入**：預覽的文件是頁面打開時的樣子（起始的 `style.css`），加上一段只有面板頁面才有的 harness 部分（`src/lib/webcode/live-css.ts`）。每次 CSS 改變，課程頁只送一則 `{ li, kind: 'css', css }` 給預覽的框架（`LivePage` 的 `live`），框架把它換進 `style.css` 原本的 `<style>`（就在 HTML 連結它的位置，所以仍在頁面自己的樣式之後）。相同的 CSS 不會改任何東西，框架也就不回報變化：不會形成迴圈。框架剛載入完成時，課程頁再送一次當下的 CSS（以防載入期間學習者動了控制項）。
+- **進階模式**：CSS 編輯區一開始顯示控制項產生的 CSS，控制項改變時跟著更新。學習者一旦直接修改，CSS 就是手寫的那一份：控制項的 `<fieldset>` 停用（保留修改前的值、仍讀得到），旁邊說明「不會從你寫的 CSS 反推回控制項」，預覽與「檢查」都用手寫的 CSS；按「回到控制項（放棄手寫的修改）」才再由控制項產生。不做雙向解析。
+- **重設**：每種模式都回到課程的起始狀態（進階模式也丟掉手寫的 CSS、控制項恢復可用），清掉正在輸入、還沒套用的欄位，並重新載入預覽頁面。
+- 「檢查」把當下的 CSS 交給 `checkWebExercise`；檢查進行中若學習者又改了控制項，那次的結果是舊的，不會顯示（同既有練習的做法）。
+
+### 4. 做了什麼（檔案）
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/webcode/lesson.ts` | 型別：`WebDesignMode`、`WebDesignState`、`WebControl`、`WebDesignPanel`、`WebExerciseDesign`、範例與練習的 `design`、錯誤的 `fails`／`state`、課程的 `modes`；`webContentProblems` 加上 W18 的規則（`controls.ts`）；`webBehaviourProblems` 多兩項瀏覽器檢查（錯誤要在它說的那一項不通過、控制項的選擇器在頁面上找得到元素） |
+| `src/lib/webcode/controls.ts`（新） | 純函式：`designCss`、`cssValue`、`formatValue`、`rangeText`、`CONTROL_PROPERTIES`、`safeSelector`、`designExercise`、`designExample`、`designContentProblems`。頂層只有宣告（沒有呼叫、沒有展開），打包器看得出它沒有副作用，所以 `lesson.ts` 對它的匯入不會把它帶進課程頁 |
+| `src/lib/webcode/live-css.ts`（新） | 預覽的即時樣式表：harness 的一段（`HARNESS_LIVE_CSS`、`withLiveCss`），只有面板的預覽用 |
+| `src/components/curriculum/webcode-controls.tsx`、`webcode-controls.module.css`（新） | 設計檢視（延遲載入的 chunk）：模式說明、控制項（色彩選擇器加十六進位欄、滑桿加數字欄、選單）、產生的 CSS（唯讀、可收合、可複製；進階是編輯區）、與預覽並排的版面、檢查與重設、每項檢查的分類標籤與說明、範例的事實清單；挑戰模式是既有的檔案編輯區加上分類標籤 |
+| `src/components/curriculum/webcode-lesson.tsx` | `WebExerciseBox`、`WebExampleView` 遇到有 `design` 的練習或範例，交給設計檢視（`next/dynamic`）；其餘照舊（原本的元件改名為 `WebFilesExerciseBox`、`WebFilesExampleView`，內容不變）；檢查清單抽成 `ExerciseSteps`／`ExerciseVerdict`（多了可選的分類標籤）；`LivePage` 多了可選的 `live`；`WEB_DESIGN_SHELL`（交給設計檢視的共用元件與預設 runner） |
+| `src/components/curriculum/webcode-design-solution.tsx`（新）、`database-lesson.tsx` | 面板練習的參考解答在伺服器上畫：每個控制項的值（顏色附色塊與十六進位、字重附名稱、和起始值的差別）與它產生的 `style.css`；有 `modes` 的課，練習區的說明改寫成設計練習的說法（控制項、A／B／C 分類）；常見錯誤有 `fails` 時寫出它會在哪一項不通過 |
+
+### 5. 驗證器的規則（`webContentProblems` → `designContentProblems`，訊息帶課程編號）
+
+- 模式：`modes` 是不重複、合法的模式；列出的每種都有人用；有 `modes` 的課每個練習都有 `design`；有 `design` 卻沒有 `modes`、或 `design.mode` 不在 `modes` 裡都報錯；範例不能是挑戰。
+- 面板：1–24 個控制項；id（小寫字母、數字、`-`）、名稱（1–40 字）、目標都不重複；每種控制項的參數（`length`／`number` 的範圍與步進要能從最小值走到最大值，最多 1000 步；`scale` 2–20 個遞增的非負值；`weight` 2–9 個 100–900 的字重）；目標的屬性必須是那種控制項能設的（`CONTROL_PROPERTIES`），沒有單位的尺度只能設 `line-height`；自訂屬性名稱合法；選擇器不含會跳出規則的字元。
+- 狀態：起始、解答與每個錯誤的狀態，每個控制項都有值、值在限制內、沒有多餘的鍵；解答不等於起始；錯誤不等於解答。
+- 檔案：入門與中階的練習**學習者不能手動編輯任何檔案**（起始內容只有控制項產生的 `style.css`）；進階也是如此（學習者之後才可以改那份 CSS）；起始、解答、錯誤的檔案逐字等於狀態算出的 CSS；固定檔案不能有 `css`（`style.css` 是面板的），面板頁面不能有 `script.ts`、模組或 `sw.js`。
+- 頁面：HTML 在自己的 `<style>` 之後有 `<link rel="stylesheet" href="style.css">`；控制項選擇器裡的每個 class 與 id 都寫在 HTML 的 `class`／`id` 屬性裡；設定的 token 在 HTML 裡有 `var(--名稱)`。
+- 錯誤：面板練習的每個錯誤都有 `state` 與 `fails`；任何練習的 `fails` 都必須是它某一項檢查的 `label`。挑戰練習沒有控制項與狀態，至少有一個設計檢查（有 `category`）。
+- 瀏覽器（`webBehaviourProblems`，`tests/curriculum-webcode.test.ts` 與發布閘門的瀏覽器都會跑）：每個有 `fails` 的錯誤確實在那一項不通過；控制項的每個選擇器在頁面上至少找到一個元素（範例用起始頁面、練習用解答頁面）。
+
+### 6. 建好的控制項
+
+| 種類 | 原生欄位 | 可以設定的屬性 | 值 |
+|---|---|---|---|
+| `color` 顏色與背景 | `<input type="color">` 加十六進位文字欄（手機上可靠的輸入；`#rgb` 會展開） | `color`、`background-color` | `#rrggbb` |
+| `length` 長度 | 滑桿加數字欄，單位寫在標籤裡（`標題的字級（px）`） | `font-size`、`line-height`、`margin`（與各邊、`-block`、`-inline`）、`padding`（同）、`gap`、`row-gap`、`column-gap` | 範圍內、在步進上的數字 |
+| `number` 沒有單位的數字 | 滑桿加數字欄 | `line-height`（字級的倍數） | 同上 |
+| `scale` 尺度上的一格 | `<select>`（`4px`、`8px`…） | 同 `length` | 清單裡的值 |
+| `weight` 字重 | `<select>`（`400（一般）`、`700（粗）`） | `font-weight` | 清單裡的字重 |
+
+任何種類都可以改設自訂屬性（`{ variable: '--accent' }`，放在 `:root`），頁面的樣式以 `var(--accent)` 使用：這就是 DSY 的 token 面板要的形狀。**沒有做的**：圓角（§2 的課沒有需要；之後只要在 `CONTROL_PROPERTIES` 加上 `border-radius`）、格線與對齊、Flex 版面、元件尺寸、元件狀態（W17）。之後加的方式是資料：在 `WebControl` 的聯集加一種、在 `CONTROL_PROPERTIES` 列出它能設的屬性、在 `cssValue` 寫出它的值，面板依 `input` 畫出原生欄位。
+
+### 7. 介面、無障礙與手機
+
+- 控制項是 `<fieldset>`（名稱「設計控制項」）裡有標籤的原生欄位：數字欄的名稱是「標題的字級（px）」，滑桿是「標題的字級（滑桿）」並以 `aria-valuetext` 念出「28px」，範圍（「14–40px，每次 2px」）以 `aria-describedby` 連到兩個欄位；色彩選擇器的名稱是「…（色彩選擇器）」，旁邊的十六進位欄以 `<label>` 命名。Tab 順序就是面板的順序，沒有鍵盤陷阱，沒有 `<form>`（Enter 不會送出任何東西）。
+- 超出範圍或不在步進上的數字、不是顏色的十六進位：欄位 `aria-invalid`，說明改成「不符合範圍：14–40px，每次 2px。這個值還沒有套用。」（十六進位欄是「請輸入 #rgb 或 #rrggbb…」），狀態不變、預覽不變；離開欄位後顯示目前的值；「重設」也清掉還沒套用的輸入。
+- 產生的 CSS 是唯讀的 `<pre>`（`tabIndex=0`，鍵盤可以捲動，不在 `aria-live` 裡），在可以收合的 `<details>` 裡；「複製 CSS」以文字說出已複製或瀏覽器拒絕存取剪貼簿。
+- 每項檢查前面有分類標籤（「A 標準」「B 本課規範」「C 設計指引」，文字而不是顏色；B、C 另以虛線、點線的框區分），清單上方有這一題用到的分類的說明；失敗訊息照 W15／W16 以【標準】等開頭。結果仍在原本的清單與 `aria-live="polite"` 區域。
+- 版面：控制項與預覽並排，產生的 CSS 在控制項下方；760px 以下依序是控制項、預覽、CSS 上下排列；每個欄位縮到欄寬，CSS 在自己的框裡捲動，頁面不會水平捲動；欄位至少 44px 高，觸控裝置的字級 16px。只用站台的 token（`--text`、`--border-strong`、`--soft`、`--panel`、`--cur-bad`…），淺色與深色主題都適用。
+- 預覽寬度：練習或範例有 `widths` 時沿用 RWD-0 的寬度按鈕。
+
+### 8. 載入（production build 的初始 JavaScript，與這一批開始前同一份副本的 build 比）
+
+| 頁面 | 結果 |
+|---|---|
+| `/`、`/curriculum`、`/world`、`/regions/design`、`/islands`、`/learn`、`/learn/color-contrast`、`/trials` | **+0**：每個 script 的名稱、大小與 sha256 都相同；初始 CSS 也相同 |
+| 課程頁（F01、WEB01、FE02、RWD01、FE10，同一個路由） | script 數量不變（15），+974 bytes（gzip +376、brotli +320）；模組只多一個：延遲載入的 stub（134 bytes），另外課程元件模組 +840（交給設計檢視的分支、`WEB_DESIGN_SHELL`、`LivePage` 的 `live`、抽出的檢查清單與可選的標籤）。其他 303 個模組：296 個逐位元相同，7 個只差壓縮器互換的兩個區域變數名（`z`↔`G`，長度相同；同一個 chunk 的內容變了，命名跟著變），52 個換到同一頁的另一個 chunk（以模組內容的雜湊比對，工具 `modhash.mjs`）。初始 CSS 相同 |
+| 設計檢視的 chunk | 15,718 bytes（gzip 6,177、brotli 5,367）加上 4,014 bytes 的 CSS（`webcode-controls.module.css`）：只有有 `design` 的範例或練習的課程頁才載入（伺服器先畫好，瀏覽器預先載入這個 chunk）。面板的字串（例如「設計控制項」）只出現在這個 chunk；W15／W16 的判定訊息仍只在它們自己的延遲 chunk |
+
+做法與找到的兩個打包細節：
+- `lesson.ts`（每個課程頁都有）匯入 `controls.ts` 的驗證規則；只有在 `controls.ts` 沒有任何頂層副作用時，Turbopack 才會丟掉這個沒用到的匯入（同 `module-entries.ts`）。第一版把 harness 字串的組合（`String.raw`、`split`／`join`）與陣列展開放在 `controls.ts` 頂層，整個模組因此進了課程頁（+2,961 bytes）；改成只有宣告，並把 harness 部分移到 `live-css.ts` 之後歸零。
+- 延遲載入的 chunk 若直接匯入課程頁原本獨有的模組（`webcode-lesson.tsx`、它的 CSS 對照表、圖示），Turbopack 會把那些模組移到一個新的共用 chunk（課程頁多一個 script，+4 KB）。所以設計檢視不匯入 `webcode-lesson.tsx`，而是由它交給一個 `shell`（預覽、編輯區、檢查清單、預設的 runner 與 CSS module），只匯入已在共用 chunk 的 `lesson.ts`、`rich.tsx` 與自己的模組。
+
+### 9. 給課程作者：已知的限制
+
+- **具體度**：面板寫出的規則就是控制項的選擇器，放在頁面自己的樣式之後。頁面自己的規則若更具體（例如 `.card .title`，而控制項是 `.title`），控制項的值會被蓋掉、看起來沒有作用；控制項的選擇器要和頁面的規則一樣或更具體（驗證器看不出這一點，參考解答在 Chromium 的檢查會）。
+- **目標要寫在 HTML 裡**：選擇器用到的 class、id 必須出現在固定 HTML 的屬性裡（由指令稿加上的不算），token 要在 HTML 裡以 `var(--名稱)` 使用。
+- **只有這些屬性與值**：顏色只收 `#rrggbb`（沒有透明度、色名、`hsl()` 的輸入）；簡寫（`padding`、`margin`、`gap`）只寫一個值，四邊相同；同一個選擇器加屬性只能有一個控制項。檢查要量各邊時，W16 的 `scale` 仍要寫長屬性（`padding-top`…）。
+- **錯誤的狀態是相對於起始狀態**寫的（不是相對於解答）；`fails` 寫那一項檢查的 `label` 全文。
+- **範例的 `observe` 只對起始狀態成立**：事實清單寫明「調整控制項之後不一定仍然成立」。
+- **預覽不重新載入**：頁面的指令稿若在載入時讀取樣式，不會因控制項改變而重跑；「重設」會重新載入。檢查一律是全新的頁面。
+- **進階模式**手寫的 CSS 不會儲存（同所有練習），也不會變回控制項的值；編輯區和既有的一樣最多 20,000 字（`WEB_LIMITS.file`）。
+- 分類標籤只在有 `design` 的練習與範例上顯示；沒有宣告模式的課（例如之後 RWD 用到設計檢查）仍以失敗訊息開頭的【標準】等標示分類。
+- 沒有做：圓角、格線與對齊、Flex、元件尺寸、元件狀態（W17）的控制項；拖曳或畫布（§6.2a 第 3 項）；面板狀態的儲存。
+
+### 10. 驗證紀錄（2026-12-06，隔離副本）
+
+| 項目 | 結果 |
+|---|---|
+| Node（`tests/webcode-controls.test.ts`，新） | 17 項：`designCss` 的分組、順序（`:root` 在前、依控制項第一次提到選擇器）、選擇器空白、中階與進階的註解、逐字確定（鍵的順序不影響）、不允許的值一律不寫出（含 `red; } body {…}`、步進外、`NaN`、不在清單的字重、壞的十六進位）、註解不會提早結束、會跳出規則的選擇器與屬性被略過；數字格式（0.1 + 0.2）、`formatValue`、`rangeText`；只建了需要的屬性；`designExercise`／`designExample` 由狀態建出檔案（重設的目標就是起始的 CSS）；四份範例課程（每種模式一份）通過驗證；驗證器的每一類規則與訊息（模式、入門與中階不能手動編輯檔案、控制項的形狀、狀態的限制、解答與錯誤的 CSS、頁面的連結順序與目標、挑戰、範例）；即時樣式表部分只插入一次、能解析、只在面板預覽的文件裡（其他文件逐字不變、行數不變） |
+| DOM（`tests/webcode-controls-dom.test.tsx`，新） | 13 項：入門面板的原生欄位與名稱（滑桿、數字欄、選單、色彩選擇器、十六進位欄）、沒有編輯區、產生的 CSS 唯讀展開可收合；鍵盤：每個欄位可聚焦、名稱、順序、輸入與選擇生效；每次改變只送一次 CSS 給預覽、不重新載入、框架回報時不回送（沒有迴圈）、相同的值不送；超出範圍與不是顏色時 `aria-invalid` 與說明、不套用；複製與拒絕；檢查用控制項的 CSS、每項結果帶分類標籤、說明分類、過時的結果不顯示；重設（含還沒套用的輸入）並重新載入；中階的註解；進階手寫後控制項停用、預覽與檢查用手寫的 CSS、回到控制項與重設；挑戰的編輯區與標籤；範例；`WebExerciseBox`／`WebExampleView` 只把有 `design` 的交給設計檢視（延遲載入），其他照舊；參考解答的值與 CSS |
+| Chromium（`tests/webcode-runner.test.ts`「a design control panel (UI-0: W18)」） | 4 項，全部通過：四份範例課程的 `webBehaviourProblems` 是空的（範例成立、解答通過、起始內容不通過、每個錯誤在它說的那一項不通過、每個控制項的選擇器找得到元素）；W15／W16 的檢查量到產生的 CSS（對比的顏色與 2.67:1、字級與字重的排序、行高 1.2 倍、分組、token、手寫的 CSS）；找不到元素的選擇器與沒有在說的那一項不通過的錯誤會被報出；即時樣式表在真的框架裡換掉 `style.css`（頁高 600 → 900，沒有第二次 `ready`，相同的 CSS 與別的 nonce 都不再回報）。紀錄：`run-w18-chromium-1.log` |
+| 能力（`tests/webcode-capability.test.ts`「(UI-0: W18)」） | 3 項：有面板範例與面板練習的課通過 `validateContent` 與發布閘門；問題帶課程編號（例如「WEB02: exercise card-hierarchy (beginner): the learner edits no file by hand …」）；所有既有的 web-code 課沒有 `modes`、`design`、`fails` 或 `state` |
+| 既有課程（`tests/curriculum-webcode.test.ts`） | 55 堂 web-code 課在 Chromium 與傳統捲軸的 Chromium 各跑一次，111 項全部通過（152.7 秒） |
+| 完整測試（JDK 在 PATH） | 183 個測試檔、5656 項：5647 通過、9 項略過（需要私有題庫的 trials 案例，這份副本沒有 `private/`），0 失敗（W15／W16 後是 181 檔、5619 項；多的 37 項都是本批的新測試）。之後只改了兩句說明文字，受影響的 3 個測試檔重跑 54 項通過 |
+| tsc／ESLint | tsc 0 個錯誤；ESLint 全專案 0 個錯誤、12 個警告，與 W15／W16 時相同，都在這次沒有改的檔案 |
+| production build | 成功；初始 JavaScript 見 §8（量測工具 `measure-js.mjs`、`compare-js.mjs`、`diffmods.mjs`，結果 `js-baseline.json`、`js-final.json`、`compare-final.log`，都在 scratchpad 的 `ui2/tools/`） |
+| 畫面（暫時的頁面，用完刪除） | 在副本裡加了一個只放四份範例課程的暫時路由，以 `next dev`（埠 3128）在瀏覽器面板裡看：鍵盤操作滑桿（Home、方向鍵）時預覽即時改變、沒有重新載入；375px 寬時面板、預覽、CSS 上下排列，`scrollWidth` 等於視窗寬（進階模式手寫之後也是）；深色與淺色主題。看完刪除路由、以埠號停止伺服器、刪除 `.next/dev`，最後的 build 在刪除之後 |
+| 沒有執行 | E2E（`e2e/webcode-lessons.spec.ts`）、真機：還沒有課使用面板。第一堂 UI 課（UI-1）時以 E2E 確認設計檢視的 chunk 只在那些課程頁載入，並在真機看色彩選擇器與數字欄 |
+
+**看畫面時發現的既有問題（不是 W18 造成，沒有修改）**：在隱藏的瀏覽器面板（頁面不做畫面更新）裡，頁面載入後的**第一次**檢查，設計檢查都回報「沒有畫出來」；之後的檢查正常。W15／W16 的檔案練習（挑戰模式走的就是既有的 `WebFilesExerciseBox`）同樣如此。原因：`runFrameJob` 把檢查框架加進頁面後沒有讓父頁面排版，沙盒框架在畫面更新之前沒有尺寸，裡面的元素都沒有版面；在同一個情況下先讀一次框架的 `offsetWidth`，第一次檢查就量得正確（`resize` 的路徑本來就這樣做）。可見的分頁裡畫面每一格都會更新，Chromium 的測試也都通過；學習者在檢查進行中切到別的分頁時可能遇到。建議另案在 `src/lib/webcode/frame.ts` 的 `document.body.appendChild(frame)` 之後加上 `void frame.offsetWidth;`，並重跑所有 web-code 課。

@@ -9,6 +9,7 @@ import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
 import { validateTerminalLessonsFirst } from './support/terminal-replays';
 import { webContent } from './support/webcode-fixture';
+import { designLessons } from './support/webcode-design-fixture';
 
 /*
  * WEB-0: the web-code capability and the web-foundations island (prepared for authoring in WEB-0, a curriculum island
@@ -252,6 +253,36 @@ describe('design checks (UI-0: W15, W16)', () => {
     const steps = lessons.flatMap(l => { const w = curriculum.contents[l.lessonId]?.webCode; return w ? [...w.examples.flatMap(e => e.observe), ...w.exercises.flatMap(x => [...x.steps, ...(x.variants ?? []).flatMap(v => v.steps)])] : []; });
     expect(steps.length).toBeGreaterThan(1000);
     expect(steps.filter(isDesignStep)).toEqual([]);
+  });
+});
+
+describe('a design control panel (UI-0: W18)', () => {
+  // A design lesson states its modes; its pages may have a panel, its exercises each a mode (a panel or a challenge).
+  const withPanel = (): LessonContent => {
+    const c = content(), { beginner } = designLessons();
+    c.webCode = { modes: ['beginner'], examples: [...c.webCode!.examples, ...beginner.examples], exercises: beginner.exercises };
+    c.sections = [...c.sections, section('s4', 'card-sizes')];
+    return c;
+  };
+  it('a web lesson with a panel page and a panel exercise validates and passes the publish gate', () => {
+    expect(validateContent(meta, withPanel(), curriculum.visualizations)).toEqual([]);
+    expect(publishProblems(meta, withPanel())).toEqual([]);
+  });
+  it('reports the panel\'s problems with the lesson id', () => {
+    const bad = withPanel();
+    const x = bad.webCode!.exercises[0];
+    bad.webCode!.exercises[0] = { ...x, starter: { ...x.starter, html: '<p>x</p>' }, mistakes: [{ ...x.mistakes[0], fails: '不存在的檢查' }] };
+    bad.webCode!.modes = ['beginner', 'challenge'];
+    expect(validateContent(meta, bad, curriculum.visualizations)).toEqual(expect.arrayContaining([
+      'WEB02: webCode.modes lists challenge, which no example or exercise uses',
+      'WEB02: exercise card-hierarchy (beginner): the learner edits no file by hand (no CSS, HTML or script): the starter is only the CSS the controls make (style.css)',
+      'WEB02: exercise card-hierarchy: mistake 1 fails "不存在的檢查", which is not the label of one of its checks',
+    ]));
+  });
+  it('leaves every lesson written before W18 as it was: none states modes or a design, and no mistake names a check or a state', () => {
+    const webs = lessons.flatMap(l => { const w = curriculum.contents[l.lessonId]?.webCode; return w ? [w] : []; });
+    expect(webs.length).toBeGreaterThan(50);
+    expect(webs.filter(w => w.modes !== undefined || w.examples.some(e => e.design) || w.exercises.some(x => x.design || x.mistakes.some(m => m.fails !== undefined || m.state !== undefined)))).toEqual([]);
   });
 });
 
