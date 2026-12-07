@@ -253,6 +253,10 @@ import { IXD10 } from './content/IXD10';
 import { IXD11 } from './content/IXD11';
 import { IXD12 } from './content/IXD12';
 import { IXD13 } from './content/IXD13';
+// IXD-4 (2026-12-08): + IXD14, the island's capstone (challenge-stages, as UI15): 「預約取書」 in five stages, an
+// intermediate panel, an advanced HTML fragment (W18c) and the island's first challenge exercise (D1: the learner's HTML
+// fragment and CSS against interaction requirements, the page's script fixed), beside a CA1 matrix and classify.
+import { IXD14 } from './content/IXD14';
 import { WEB01 } from './content/WEB01';
 import { WEB02 } from './content/WEB02';
 import { WEB03 } from './content/WEB03';
@@ -358,7 +362,7 @@ export const curriculum: Curriculum = {
     KUB01, KUB02, KUB03, KUB04, KUB05, KUB06, KUB07, KUB08, KUB09, KUB10, KUB11, KUB12, KUB13, KUB14, KUB15,
     LLM01, LLM02, LLM03, GEN01, GEN02,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
-    IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10, IXD11, IXD12, IXD13,
+    IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10, IXD11, IXD12, IXD13, IXD14,
     WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,
     WEB08, WEB09, WEB10, WEB11, WEB12, WEB13, WEB14, WEB15,
     FE01, FE02, FE03, FE04, FE05, FE06, FE07, FE08, FE09, FE10, FE11, FE12, FE13, FE14, FE15,

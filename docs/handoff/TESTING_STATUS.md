@@ -82,6 +82,46 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### IXD-4：IXD14（2026-12-08，批次 77，`ixd/4-batch-4`，疊在 main `aac0777` 之上；互動設計島 14／14）
+
+- 綜合專題 IXD14「互動設計島綜合專題：可存取的互動原型」（進階，90 分）：島嶼書店的「預約取書」分五關（互動視覺化 `challenge-stages`）：
+  - 第一關：互動規格的矩陣（五個部分 × 四種狀態）。
+  - 第二關：表單與錯誤（中階面板）。
+  - 第三關：鍵盤與焦點（W18c，只改 `index.html`）。
+  - 第四關：測試觀察的分類。
+  - 第五關：本島唯一的挑戰（D1：依互動需求獨立完成。起始的 HTML 片段與 CSS 都可以修改，`script.js` 固定；等待中連按兩次只送出一次 request，`wait` 之後焦點移到結果的標題）。
+  - 新單元「綜合專題」。`IXD_SHAPES` 列沒有改，沒有新的能力或控制項；「交付」一段寫明檢查通過不代表原型符合 WCAG，並列出還沒做的測試。
+- 主導者修正（引擎，W16 的 `scale`）：
+  - 問題：沒有外框的元素在 Chromium 回報 `outline-width` 的初始值 `medium`（3px），所以「外框至少 2px」在沒有畫出外框的元素上也會通過。整合時 IXD14 第三關的起始片段（時段是沒有外框的 `span`）通過了這一項。
+  - 修正：量 `outline-width` 或 `border-*-width` 時一併量對應的 `*-style`；樣式是 `none` 或 `hidden` 時，那個寬度記為「沒有畫出來」，不算在尺度上。
+  - 新的單元測試：`webcode-design`（純函式）與 `webcode-runner`（Chromium，`outline: none` 不通過、`2px solid` 通過、`1px` 不通過）。
+  - 用到它的 UI12、UI15、IXD04、IXD09、IXD14 的頁面測試都通過，只有 IXD14 第三關起始片段的第三項由通過變成不通過。已發布課程的參考解答都不受影響。
+- 測試的穩定性：`e2e/case-analysis.spec.ts` 的 375 px 字級檢查，先等頁面的寬度是 375 px 且窄螢幕的媒體查詢成立再量。IXD-3 在 Production 的 E2E 有一次在改寬度之後、規則套用之前讀到 12 px（同一項重跑 6／6 passed）。16 px 的下限不變；改過之後 `case-analysis` 的 E2E 在檢查副本桌機＋手機 70 passed。
+- 結果（檢查副本，IXD-3 的樹＋本批，與分支的樹逐檔相同）：
+  - tsc 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）。
+  - Vitest 199 檔 **6194 passed／0 failed／9 skipped**（含 `webcode-design`、`webcode-runner` 新增的 `scale` 測試）。
+  - Production build 346 頁（IXD-3 345）。`/`、`/curriculum`、`/regions/design` 的初始 JavaScript 與 IXD-3 相同；`.next/static/chunks` 只有兩個 JavaScript 檔不同，都來自 `scale` 的修正：延遲載入的設計檢查器，以及每個課程頁共用的一個載入 chunk（12 KB，只有其中寫的檢查器檔名不同）。
+  - UI 的建構器輸出與基準逐位元組相同。
+  - E2E（六個 spec，桌機＋手機）**445 passed／9 skipped／0 failed**。新增與修改的測試：
+    - 挑戰模式：IXD14 第五關。
+    - 綜合專題：五個關卡以鍵盤走過、沒有反引號；IXD14 是本島最後一堂；14 堂都完成後顯示「互動設計島全部完成！」。
+    - 課綱目錄 14 個連結、0 個規劃中。
+    - 320、375、390 px 與 375 px 面板的測試加上 IXD14。
+  - 洩題掃描：本批 35 個檔案乾淨（私有題庫只讀取）。
+- 沒有做：
+  - 真機、Firefox、WebKit。
+  - 螢幕閱讀器、使用者測試的人工檢查。課程本身也寫明這些檢查是必要條件，不是無障礙的證明。
+
+### IXD-3 的合併與 Production 驗證（#134，2026-12-08）
+
+- #134 的 CI 通過，合併為 main `aac0777`（合併後的樹與 PR head `ee9b431` 相同）。
+- Production 部署 `aac0777` 完成（commit status success）之後量（`aac0777` 的 spec，桌機＋手機，不啟動本機伺服器）：`/curriculum` 已發布 313 堂、互動設計島 13 堂（入門 3・中級 9・進階 1），`/regions/design` 28／56；IXD11–IXD13 三頁都是 200，下一課 `interaction-design-capstone` 仍是 404。三頁在 320、375、390 px 都不水平溢出，每頁 47–117 個控制項都在畫面之內，沒有 console 錯誤。
+- E2E：`webcode-lessons` 的互動設計島測試 **38 passed**。其中 IXD11 的 D2 測試在 Production 上以 `reducedMotion` 的兩種設定（沒有要求、要求減少）在桌機與手機各通過一次；系統沒有要求時，IXD11 的練習也通過。
+- E2E：`case-analysis`、`curriculum`、`navigation`、`island-interactions`、`case-board-hydration` **204 passed／1 failed／9 skipped**。
+  - 失敗的是 UI10 的 375 px 檢查：在桌機有一次讀到文字欄位 12 px（寬螢幕的字級），時間點在改成 375 px 之後、窄螢幕的規則套用之前。
+  - 同一項對 Production 重跑 3 次（桌機＋手機）6／6 passed。
+  - IXD-4 讓這個測試先等版面變成 375 px 再量；16 px 的下限不變。
+
 ### IXD-3：IXD11–IXD13（2026-12-08，批次 76，`ixd/3-batch-3`，疊在 main `583512c` 之上）
 
 - 三堂課：IXD11「動效：時間、緩動與減少動態」（中級）、IXD12「原型測試與迭代」（進階）、IXD13「介面文案與微文案」（中級）；新單元「動效、原型測試與介面文案」（IXD11–IXD13）。三堂的 `IXD_SHAPES` 列沒有改，沒有新的能力、引擎階段或控制項。

@@ -38,6 +38,10 @@ describe('lesson catalog (F.0)', () => {
     // no link).
     expect(getCatalogLesson('UI15')).toMatchObject({ islandId: 'ui-design', lessonStatus: 'complete', href: '/curriculum/ui-design-capstone', activity: 'challenge-stages' });
     expect(lessonsOfIsland('ui-design').filter(l => l.lessonStatus !== 'complete')).toEqual([]);
+    // IXD-4: IXD14, the interaction design island's capstone, is published too (challenge-stages, as the blueprint's): every
+    // IXD lesson is complete, so UX01 stays the design region's planned example.
+    expect(getCatalogLesson('IXD14')).toMatchObject({ islandId: 'interaction-design', lessonStatus: 'complete', href: '/curriculum/interaction-design-capstone', activity: 'challenge-stages' });
+    expect(lessonsOfIsland('interaction-design').filter(l => l.lessonStatus !== 'complete')).toEqual([]);
     expect(getCatalogLesson('UX01')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'planned', activity: 'case-study-board' });
     expect(getCatalogLesson('UX01')?.href).toBeUndefined();
     expect(lessonsOfIsland('machine-learning')).toHaveLength(25);
