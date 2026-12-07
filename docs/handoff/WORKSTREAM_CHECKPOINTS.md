@@ -2,7 +2,7 @@
 
 > 用途：多個 Agent 同時工作時，任何一個行程結束（例如 2026-12-06 下午主行程退出，兩個引擎 Agent 停了約四小時）都能從這裡接手，不重做已完成的部分。每完成一批或每個工作流有實質進度就更新本檔；以 Git 的實際狀態為準，本檔只是索引。
 >
-> 最後更新：2026-12-07 14:00（Asia/Taipei），由課程主 Session（e6aa096c）更新。W18b（#116）與 UI-2a（#117）已合併，main `b3bcb1f`；開啟中的 PR：#118 W17、#119 MIS-3a＋水合、#120 UI-2b；UI10 與 UI15 的撰寫 Agent 進行中。
+> 最後更新：2026-12-07 15:55（Asia/Taipei），由課程主 Session（e6aa096c）更新。W18b（#116）、UI-2a（#117）、W17（#118）、MIS-3a＋水合（#119）、UI-2b（#120）、CA4（#121）與 IXD 稽核（#122）已合併，main `2509c63`（已發布 294 課）；開啟中的 PR：#123 UI-3、#124 UI-4（疊在 #123 之上）；UI-5（UI15）的整合 Agent 進行中。
 
 ## 重新啟動時的步驟
 
@@ -22,29 +22,27 @@
 
 | 工作流 | 分支（最新推送） | 位置 | 基準 | 狀態 | 下一步 |
 |---|---|---|---|---|---|
-| W18b：關鍵字控制項 | `ui/w18b-keyword` | — | `e9fe5eb` | **已合併**（#116 → main `cfb2456`） | — |
-| UI-2a：UI05、UI06 | `ui/2-batch-2` | — | `cfb2456` | **已合併**（#117 → main `b3bcb1f`；291 課） | — |
-| W17：強制狀態 | `ui/w17-states`（`6f0d2cd`） | worktree `~/dev-hub/.worktrees/logic-island/web`；驗證副本 scratchpad `w18b-merge` | `b3bcb1f` | PR #118；併入 main（UI-2a）已解衝突，tsc 與受影響的 Vitest 11 檔 485 項通過；修正 fixture 文字的對比為無條件捨去（8.54、1.76） | CI → 合併 → main CI 與 Production |
-| MIS-3a：CA7、CA9、CA8＋練習板水合 | `mis/3a-engine`（`6cc914a`） | 驗證副本 scratchpad `ca7int` | `cfb2456` | PR #119；與 main `b3bcb1f` 在 `TESTING_STATUS.md` 衝突 | #118 合併後併入 main → CI → 合併 → Production E2E（SA06 應通過） |
-| UI-2b：UI07–UI09 | `ui/2b-batch-3`（本檔所在） | 整合副本 scratchpad `ui2b/int` | `b3bcb1f` | PR #120；整合副本的完整閘門通過（批次 69，294 課） | CI → 與 #118、#119 的文件衝突 → 合併 → Production |
-| CA4：對比查詢 | （尚無：堆疊在 `mis/3a-engine` `0044f50` 上） | scratchpad `ca4`；差異檔 `ca4.patch`（23 檔） | `0044f50` | **完成並驗證** | #119 合併後從 main 開分支、`git apply --3way` → 驗證 → PR |
-| UI10 撰寫 | （尚無） | scratchpad `ui6w-UI10`（CA4 的副本） | `0044f50`＋CA4 | 撰寫 Agent 進行中（case-analysis 為主，† 是 web-code 的頁面） | 校對 → UI-3（UI10、UI11）在 CA4 之後發布 |
-| UI15 撰寫 | （尚無） | scratchpad `ui6w-UI15`（W17＋UI12 的副本） | `4cf29f2`＋W17 | 撰寫 Agent 進行中（五關的綜合專題，† 是 `matrix` 的設計說明） | 校對 → UI-5 在 UI14 之後發布 |
-| UI11、UI12、UI13、UI14 撰寫 | （尚無） | scratchpad `ui3w-UI11`、`ui5w-UI12`、`ui4w-UI13`、`ui4w-UI14` | 各自的副本 | **已完成並校對**；UI12–UI14 用中階＋進階模式，`tests/ui-capability.test.ts` 的模式規則要在 UI-4 更新 | UI11 隨 UI-3；UI12–UI14 是 UI-4（W17 合併之後） |
-
+| W18b、UI-2a、W17、MIS-3a、UI-2b、CA4 | `ui/w18b-keyword`、`ui/2-batch-2`、`ui/w17-states`、`mis/3a-engine`、`ui/2b-batch-3`、`case/ca4-contrast` | — | — | **已合併**：#116 `cfb2456`、#117 `b3bcb1f`、#118 `4d5b314`、#119 `8f6f9d4`、#120 `0d5427e`、#121 `911914c`；每次合併後的樹與 PR head 相同；main CI `911914c` success；Production E2E（webcode-lessons、case-analysis、curriculum、練習板水合）在 `0d5427e` 303 passed／0 failed | — |
+| IXD 稽核 | `docs/ixd-readiness` | — | `8f6f9d4` | **已合併**（#122 → main `2509c63`；只有文件） | 負責人決定 D1、D2 之後才開 IXD-0 |
+| UI-3：UI10、UI11 | `ui/3-batch-4`（`e63b265`） | 整合副本 scratchpad `ui3/int`（凍結） | `911914c` | PR #123；副本的完整閘門通過（批次 70，296 課）；PR 的樹另以 tsc 與 9 個 Vitest 檔確認 | CI → 合併 → main CI 與 Production |
+| UI-4：UI12–UI14 | `ui/4-batch-5`（本檔所在） | 整合副本 scratchpad `ui4/int`（凍結） | `e63b265` | PR #124，疊在 #123 之上；副本的完整閘門與旗標開通過（批次 71，299 課）；PR 的樹與副本逐檔相同（TESTING_STATUS 除外） | #123 合併後 CI → 合併 → Production |
+| UI-5：UI15 | （尚無） | 整合副本 scratchpad `ui5/int`（由 `ui4/int` 複製）；課程檔在 scratchpad `ui5-stash` | UI-4 的樹 | UI15 已撰寫並校對（21 組對比率獨立重算相符、測驗答案 2／2／2／2）；整合 Agent 進行中 | 整合 → 從 `ui/4-batch-5` 開分支 → PR → 合併後 UI 設計島 15／15 |
 ## 相依（依技術相依，不是同時修改造成的暫時限制）
 
 | 課 | 需要 | 種類 |
 |---|---|---|
-| UI10 | CA4（對比的 `contrast` 查詢；在 #119 之後） | 技術相依 |
+| UI10 | CA4（對比的 `contrast` 查詢；#121 已合併） | 技術相依（已滿足） |
 | UI11 | W18b（已合併）；發布順序在 UI10 之後 | 編號順序 |
-| UI12 | W17（強制狀態 `state`；#118） | 技術相依 |
+| UI12 | W17（強制狀態 `state`；#118 已合併） | 技術相依（已滿足） |
 | UI13 | 先修 UI09、UI10；發布順序在 UI12 之後 | 先修與編號順序 |
 | UI14 | 先修 UI05、UI12 | 先修 |
-| UI15 | 先修 UI05、UI07、UI12（綜合專題） | 先修 |
+| UI15 | 先修 UI05、UI07、UI12（綜合專題）；發布在 UI-4 之後 | 先修與編號順序 |
 
 同一目錄同時只由一個寫入者修改（MIS0 §4.5、UI0 §3.6）：CA7 與 W18b 的程式已完成，所以 CA4（`src/lib/case/`）與 W17（`src/lib/webcode/`）已在各自的副本開始，以 CA7、W18b 的樹為基準（堆疊）；它們的 PR 等 CA7、W18b 合併後，從新的 `origin/main` 只放自己的改動。
 
 ## 已知、待處理
 
-- 個案練習板以 `next/dynamic` 載入並在伺服器先畫出，「檢查」在水合（hydration）完成前按下沒有反應：UI-1 合併後的 Production E2E 有一次 SA06 在桌機失敗（狀態為空），單獨重跑三次都通過。修正在 `mis/3a-engine`：水合前停用作答與按鈕並說明正在載入，載入失敗時顯示提示與重新整理的按鈕；回歸測試涵蓋慢速 CPU 與網路、載入中的快速操作、載入失敗與恢復、重新整理、站內導覽與上一頁。
+- 個案練習板以 `next/dynamic` 載入並在伺服器先畫出，「檢查」在水合（hydration）完成前按下沒有反應：UI-1 合併後的 Production E2E 有一次 SA06 在桌機失敗（狀態為空），單獨重跑三次都通過。修正在 `mis/3a-engine`：水合前停用作答與按鈕並說明正在載入，載入失敗時顯示提示與重新整理的按鈕；回歸測試涵蓋慢速 CPU 與網路、載入中的快速操作、載入失敗與恢復、重新整理、站內導覽與上一頁。**已隨 #119 合併**；Production（main `8f6f9d4` 與 `0d5427e`）的 E2E 桌機與手機，UI01、SA06 與 `case-board-hydration.spec.ts` 都通過。
+- `8f6f9d4` 的 Production E2E 有一項手機的 FE12 `fe12-x-cart-total` 參考解答 5 秒內沒有顯示「全部通過」，下一輪（`0d5427e`）通過；同一輪另外四項失敗是部署在執行途中換成 `0d5427e`（294 課）造成的版本落差。之後的 Production E2E 等 Vercel 狀態 success 再開始。
+- 已知 E2E 失敗：#36 的 D.3-5c、D.3-6d（候選頁的逐像素比較），與 main 相同。
+- IXD：只有準備度稽核（`docs/curriculum/IXD0_READINESS_AUDIT.md`）；D1（不讓學習者手寫 HTML／CSS，同 UI）與 D2（以 `data-motion` 代替 reduced motion）待負責人決定。
