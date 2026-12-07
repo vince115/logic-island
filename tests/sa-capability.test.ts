@@ -185,7 +185,7 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     expect(validateCurriculum({ ...curriculum, lessons: [elsewhere], contents: { SA03: caseLesson() } }))
       .toContain(`SA03: ux-research ${prepared}: move it to ISLAND_IDS with its first written lesson`);
   });
-  it('keeps case-analysis to the SA and MIS lessons, UI10, the † exercises of UI01–UI03, UI11, UI14 and UI15, and IXD01–IXD03: every other lesson is as it was, and the curriculum is valid', () => {
+  it('keeps case-analysis to the SA and MIS lessons, UI10, the † exercises of UI01–UI03, UI11, UI14 and UI15, and IXD01–IXD05: every other lesson is as it was, and the curriculum is valid', () => {
     // MIS-1: the information-systems lessons are written on the same capability. SA-2a: a lesson that also declares
     // model-diagram (SA06) may name its activity instead (uml-designer), and only it. UI-1: UI01–UI03 add case exercises
     // beside their web-code pages (the owner-approved pairing): they declare the capability and have cases, but their
@@ -196,8 +196,9 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     // IXD-1a: on the interaction design island case-analysis is each lesson's own capability (no †): IXD01 and IXD02 are
     // web-code first (dom-explorer) with case exercises beside their pages, as the paired UI lessons are; IXD03 is a
     // case-analysis lesson whose pages are web-code's fixed examples: it declares ['case-analysis', 'web-code'], as UI10 does.
+    // IXD-1b: IXD04 and IXD05 are web-code first with case exercises beside their pages, as IXD01 and IXD02.
     for (const l of curriculum.lessons) {
-      const cases = l.islandId === 'systems-analysis' || l.islandId === 'information-systems' || l.lessonId === 'UI10' || l.lessonId === 'IXD03', paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02'].includes(l.lessonId);
+      const cases = l.islandId === 'systems-analysis' || l.islandId === 'information-systems' || l.lessonId === 'UI10' || l.lessonId === 'IXD03', paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05'].includes(l.lessonId);
       const model = l.capabilities.includes('model-diagram');
       expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases || paired);
       expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && !model);

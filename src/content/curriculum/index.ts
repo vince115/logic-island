@@ -237,6 +237,9 @@ import { UI15 } from './content/UI15';
 import { IXD01 } from './content/IXD01';
 import { IXD02 } from './content/IXD02';
 import { IXD03 } from './content/IXD03';
+// IXD-1b (2026-12-08): + IXD04, IXD05 (the first Intermediate lessons: beginner and intermediate panels, and W18c's advanced HTML fragment).
+import { IXD04 } from './content/IXD04';
+import { IXD05 } from './content/IXD05';
 import { WEB01 } from './content/WEB01';
 import { WEB02 } from './content/WEB02';
 import { WEB03 } from './content/WEB03';
@@ -342,7 +345,7 @@ export const curriculum: Curriculum = {
     KUB01, KUB02, KUB03, KUB04, KUB05, KUB06, KUB07, KUB08, KUB09, KUB10, KUB11, KUB12, KUB13, KUB14, KUB15,
     LLM01, LLM02, LLM03, GEN01, GEN02,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
-    IXD01, IXD02, IXD03,
+    IXD01, IXD02, IXD03, IXD04, IXD05,
     WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,
     WEB08, WEB09, WEB10, WEB11, WEB12, WEB13, WEB14, WEB15,
     FE01, FE02, FE03, FE04, FE05, FE06, FE07, FE08, FE09, FE10, FE11, FE12, FE13, FE14, FE15,

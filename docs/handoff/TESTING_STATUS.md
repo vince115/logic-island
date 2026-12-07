@@ -82,6 +82,31 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### IXD-1b：IXD04、IXD05（2026-12-08，批次 74，`ixd/1b-batch-1`，疊在 IXD-1b 準備 #130 之上）
+
+- 負責人 2026-12-08 核准 D1（漸進的 HTML 修改）與 D2（IXD11 頁面層級的模擬加上真正的 `prefers-reduced-motion`）之後的第一批課。IXD04「錯誤預防與錯誤訊息」、IXD05「表單設計」各有入門面板、中階面板與一個進階的 HTML 片段練習（W18c），加上兩個個案分析練習；新單元「錯誤預防與表單」。
+- 撰寫：一課一個撰寫 Agent、各自的副本；私用的撰寫檢查（`tests/zz-ixd-lesson.test.ts`，不提交）多了 D1 的檢查（模式與 `IXD_SHAPES` 的列相同、入門與中階用面板、進階只改 HTML 片段、片段不是完整的文件且不超過 40 行、至少兩個檢查標記的行為、先操作再檢查）。IXD04、IXD05 各 8／8。主導者逐題校對測驗、個案與說明：重算每一個對比值、核對引用的 WCAG 準則與等級，沒有「符合 WCAG」或「讀者一定會注意到」的說法。課程檔是撰寫者的版本，整合沒有修改。
+- 結果（整合副本，main `141dd05` 的樹＋本批）：
+  - tsc 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）。
+  - Vitest 199 檔 **6166 passed／1 failed／9 skipped**：失敗的是 `tests/world-review.test.tsx` 的 P1-37 在 5 秒的限制上逾時（5005 ms，同一台機器同時有其他瀏覽器測試）；單獨重跑 9／9 passed（3.4 秒），本批沒有改它涵蓋的程式。
+  - Production build 337 頁（準備批次 335）；`.next/static/chunks` 108 個檔案與準備批次的建置逐檔相同；`/`、`/curriculum`、`/regions/design` 的初始 JavaScript 與基準相同。
+  - UI 的建構器輸出（每一列 `UI_SHAPES` 經 `uiFromBlueprint`）與基準逐位元組相同。
+  - E2E（自己的伺服器，`curriculum`、`webcode-lessons`、`case-analysis`、`navigation`、`island-interactions`、`case-board-hydration`，桌機＋手機）**397 passed／9 skipped／0 failed**。新增：W18c 的練習在真實的課程頁上（只有 `index.html` 可以編輯、`style.css` 與 `script.js` 標示固定、起始的片段只在它缺的檢查不通過、參考解答全部通過、重設回到起始），以及 IXD04、IXD05 在 320、375、390 px 不水平捲動、個案練習的選單與選項都在畫面之內。
+  - 洩題掃描：本批 28 個檔案乾淨（私有題庫只讀取）。
+- 改成新真值的斷言：已發布 303 → 305；設計區 18 → 20、路線 H 18 → 20；IXD available 3 → 5；各能力測試的課程清單加上 IXD04、IXD05；`webcode-states` 加上 IXD04 的「復原」；IXD 的 375 px 面板測試把 W18c 的練習分開計算（`[data-design-mode]:not([data-design-edit])` 與 `[data-design-edit="html"]` 都是精確相等）。逐項見 PR 說明。
+- 沒有做：真機、Firefox、WebKit；螢幕閱讀器的人工測試。
+
+### IXD-1b 準備（#130）與窄畫面修正（#131），2026-12-08
+
+- #130（`ixd/1b-setup`）：D1、D2 的核准紀錄、W18c、IXD04–IXD14 的 `IXD_SHAPES` 列、`interaction-design` 改為 `ready`。CI 通過，合併為 main `141dd05`（合併後的樹與 PR head `638415b` 相同）；Production 部署 `141dd05` 完成（commit status success），`/curriculum` 仍是 303 堂、設計區 18 堂，IXD01 的頁面 200，IXD04 的網址 404（還沒發布）。
+- #131（`fix/narrow-overflow`）：IXD-1a 的 Production 驗證發現 320 px 有五頁水平溢出：IXD01（373 px）與 SA 的 requirements-elicitation（373 px）是個案板的選單撐開格線（格線項目的最小寬度是最長的選項），CN 的 https-and-tls（385 px，375 px 也溢出）、ip-addressing-and-subnets（358 px）、network-security-basics（342 px）是測驗題目裡的長網址或 IPv6 位址沒有斷點。修正：`.term > .row { min-width: 0 }`，題目的 `legend` 加上 `overflow-wrap: anywhere`；E2E 加上這五頁在 320 px 不溢出、選單在畫面之內、選項文字不變。
+
+### IXD-1a 的 Production 驗證（main `b14d434`，2026-12-08）
+
+- 部署的 commit 是 `b14d434`；`/curriculum` 303／520、設計區 18／56；IXD01–IXD03 的頁面在桌機與手機、淺色與深色都是 200、沒有主控台錯誤、沒有 Markdown 殘留。
+- 對 Production 跑的 E2E：IXD 的 web-code 測試 10 passed；`case-analysis`、`curriculum`、`navigation` 180 passed／1 failed／9 skipped，失敗的是「所有完整教材：每頁都沒有水平溢出」在 180 秒內跑不完 303 頁（對遠端伺服器），延長時間單獨重跑 1 passed。
+- IXD01 的個案板在 375、390 px 不溢出、選單的名稱與選項不變；320 px 溢出，由 #131 修正（見上）。
+
 ### IXD-1a：互動設計島開放，IXD01–IXD03（2026-12-07，批次 73，`ixd/1a-batch-1`，疊在 IXD-0 與驗收文件之上）
 
 - 撰寫：一課一個撰寫 Agent、各自的副本；私用的撰寫檢查（`tests/zz-ixd-lesson.test.ts`，不提交）：驗證器、發布閘門、大小、個案的參考解答通過且每個常見錯誤失敗在它指名的規則、模式與 `IXD_SHAPES` 的列相同、至少一個練習先 `click`／強制狀態再檢查、文字規則，以及 Chromium 的 `webBehaviourProblems`。三課各 8／8；IXD02 的撰寫者故意弄壞一個解答確認 Chromium 真的在跑。主導者逐題校對三課的測驗與個案（答案、說明、沒有「符合 WCAG」或「讀者一定會注意到」的說法）。

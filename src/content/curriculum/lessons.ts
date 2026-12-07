@@ -752,6 +752,8 @@ export function uiFromBlueprint(lessonId: string, summary: string, minutes: numb
  * case-analysis first (IXD12's pages are fixed examples, no modes); the blueprint's mobile-nav-sim (IXD07) and
  * a11y-checker (IXD08, IXD09) map as the web islands map them, to dom-explorer (or case-analysis); the capstone IXD14 is
  * challenge-stages, as UI15. No activity is registered.
+ * IXD-1b (2026-12-08): IXD04 and IXD05 are written on their rows, unchanged: beginner and intermediate panels, the
+ * advanced HTML fragment (W18c) and case exercises (CA1, CA2). IXD06–IXD14 are not written yet.
  */
 type IxdShape = UiShape;
 /** A page to repair with case exercises beside it: both capabilities are the lesson's own (no †). */
@@ -1132,14 +1134,18 @@ const uiDesign: Outline[] = [
  * (IXD0_INTERACTION_DESIGN_CAPABILITY.md): IXD01 and IXD02 are pages repaired on the beginner design panel (W18) and
  * checked after a click or a forced state, with case exercises beside them; IXD03 is case-analysis first, its pages
  * fixed examples without a panel. Both capabilities are each lesson's own (no †). IXD-1b setup (2026-12-08): D1 and D2
- * are approved and every IXD lesson has its IXD_SHAPES row; IXD04 and IXD05 come next (IXD-1b), with the advanced HTML
- * fragment (W18c).
+ * are approved and every IXD lesson has its IXD_SHAPES row. IXD-1b (2026-12-08): IXD04 and IXD05, the first Intermediate
+ * lessons, are pages repaired on the beginner and intermediate panels with an advanced exercise on the page's HTML
+ * fragment (W18c), and case exercises (CA1, CA2) beside them. IXD06–IXD14 come next (IXD-2 to IXD-4).
  */
 const interactionDesign: Outline[] = [
   // IXD-1a (2026-12-07): signifiers and feedback (IXD01), mental models and consistency (IXD02), prototyping fidelity (IXD03).
   ixdFromBlueprint('IXD01', '辨認介面中的可供性與訊號，找出看起來不能點與點了沒反應的地方，用設計控制面板替真的操作補上訊號、讓狀態的改變看得見，並依回饋表選擇回饋的種類。', 50),
   ixdFromBlueprint('IXD02', '用島嶼書店的刪除、結帳與訂單狀態，分辨讀者以為會發生的事和系統真正做的事，找出產品裡的內部不一致、違反慣例的互動與心智模型落差，並決定該改系統還是改訊號。', 50),
   ixdFromBlueprint('IXD03', '依要驗證的問題選擇原型的擬真度，把島嶼書店的結帳流程寫成畫面、熱點與目標畫面的對應表，檢查沒有死路、每個畫面都到得了，並分清楚原型能驗證什麼、哪些要等正式產品。', 50),
+  // IXD-1b (2026-12-08): error prevention and messages (IXD04), form design (IXD05).
+  ixdFromBlueprint('IXD04', '用島嶼書店的結帳、購物車與取消訂單，練習以限制與預設值預防錯誤、依操作能不能挽回與做錯的代價選擇確認或復原，並把讓人困惑的錯誤訊息改寫成說出原因與解法、和欄位連起來的指引。', 60),
+  ixdFromBlueprint('IXD05', '以島嶼書店的讀書會報名表為例，讓每個欄位都有看得見的標籤、排成由上而下的一欄、不只靠顏色標出必填與選填，依欄位的規則與晚發現的代價決定什麼時候檢查、把訊息放在欄位旁，並拿掉報名用不到的欄位。', 55),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */
