@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROL_PROPERTIES, cssValue, designContentProblems, designCss, designExample, designExercise, formatValue, rangeText, safeSelector, sameState } from '@/lib/webcode/controls';
+import { CONTROL_PROPERTIES, cssValue, designContentProblems, designCss, designExample, designExercise, fontStack, formatValue, KEYWORD_VALUES, keywordAllowed, rangeText, safeSelector, sameState } from '@/lib/webcode/controls';
 import { HARNESS_LIVE_CSS, LIVE_ANCHOR, withLiveCss } from '@/lib/webcode/live-css';
 import { HARNESS_SOURCE } from '@/lib/webcode/harness';
-import { webContentProblems, webDocument, type WebControl, type WebDesignPanel, type WebExercise, type WebLessonContent } from '@/lib/webcode/lesson';
-import { challengeExercise, designLessons, hierarchyExample, hierarchyExercise, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
+import { webContentProblems, webDocument, type WebControl, type WebDesignPanel, type WebDesignValue, type WebExercise, type WebLessonContent } from '@/lib/webcode/lesson';
+import { breakExercise, challengeExercise, designLessons, fontExercise, hierarchyExample, hierarchyExercise, keywordLesson, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
 
 /*
  * UI-0 (W18): the design control panel's pure part (src/lib/webcode/controls.ts): the CSS a panel's state makes
@@ -65,7 +65,7 @@ describe('the CSS a panel state makes', () => {
     expect(sameState({ a: 1 }, { a: 2 })).toBe(false);
   });
   it('builds only the controls the first UI lessons need: color and background, font size and weight, line height, spacing', () => {
-    expect(Object.keys(CONTROL_PROPERTIES)).toEqual(['color', 'length', 'number', 'scale', 'weight']);
+    expect(Object.keys(CONTROL_PROPERTIES)).toEqual(['color', 'length', 'number', 'scale', 'weight', 'keyword']);
     expect(CONTROL_PROPERTIES.color).toEqual(['color', 'background-color']);
     expect(CONTROL_PROPERTIES.weight).toEqual(['font-weight']);
     expect(CONTROL_PROPERTIES.number).toEqual(['line-height']);
@@ -152,7 +152,7 @@ describe('validation of design modes, panels and states (webContentProblems)', (
       'exercise card-hierarchy: two controls set .title color',
       'exercise card-hierarchy: control l needs a selector without braces, semicolons, comments, angle brackets or escapes (quotes in pairs)',
       'exercise card-hierarchy: control m sets a custom property (variable: \'--name\') and nothing else',
-      'exercise card-hierarchy: control n is a color, length, number, scale, weight control',
+      'exercise card-hierarchy: control n is a color, length, number, scale, weight, keyword control',
       'exercise card-hierarchy: control id j is used twice',
       'exercise card-hierarchy: the initial state has no value for a',
     ]));
@@ -204,6 +204,128 @@ describe('validation of design modes, panels and states (webContentProblems)', (
     // Any exercise may name the check a mistake fails; it must be one of its checks.
     const plain: WebLessonContent = { examples: [], exercises: [{ ...c, design: undefined, mistakes: [{ ...c.mistakes[0], fails: '不存在' }] }] };
     expect(designContentProblems(plain)).toEqual(['exercise hint-contrast: mistake 1 fails "不存在", which is not the label of one of its checks']);
+  });
+});
+
+describe('keyword controls (W18b, for UI07)', () => {
+  const STACK = '"Noto Sans TC", "PingFang TC", sans-serif';
+  const controls: WebControl[] = [
+    { id: 'font', label: '說明的字體', target: { selector: '.desc', property: 'font-family' }, input: 'keyword', values: [STACK, 'serif'], names: ['中文黑體，最後是無襯線字族', '襯線字族'] },
+    { id: 'space', label: '價格的換行', target: { selector: '.price', property: 'white-space' }, input: 'keyword', values: ['normal', 'nowrap'] },
+    { id: 'wrap', label: '網址的斷行', target: { selector: '.url', property: 'overflow-wrap' }, input: 'keyword', values: ['normal', 'anywhere'], names: ['只在允許斷行的地方', '任何位置都可以斷行'] },
+    { id: 'break', label: '英數字的斷行', target: { selector: '.url', property: 'word-break' }, input: 'keyword', values: ['normal', 'break-all', 'keep-all'] },
+    { id: 'line', label: '標點的斷行規則', target: { selector: '.desc', property: 'line-break' }, input: 'keyword', values: ['auto', 'strict', 'anywhere'] },
+    { id: 'stack', label: '內文字體（--body-font）', target: { variable: '--body-font' }, input: 'keyword', values: [STACK, 'system-ui'] },
+  ];
+  const state = { font: STACK, space: 'nowrap', wrap: 'anywhere', break: 'keep-all', line: 'strict', stack: 'system-ui' };
+  const keyword = (patch: Partial<Extract<WebControl, { input: 'keyword' }>> = {}, target: WebControl['target'] = { selector: '.desc', property: 'font-family' }): WebControl =>
+    ({ id: 'k', label: '字體', target, input: 'keyword', values: [STACK, 'serif'], ...patch });
+  /** The validator's problems with one control (in the hierarchy exercise, its initial state the control's first value). */
+  const problemsOf = (c: WebControl, initial: WebDesignValue = Array.isArray((c as { values?: unknown }).values) ? (c as { values: WebDesignValue[] }).values[0] : '') => {
+    const x = hierarchyExercise();
+    return designContentProblems({ modes: ['beginner'], examples: [], exercises: [{ ...x, design: { mode: 'beginner', controls: [c], initial: { [c.id]: initial }, solution: { [c.id]: initial } } }] })
+      // The control's own problems and its initial state's (not the page's, the starter's or the solution's: the exercise is a stand-in).
+      .filter(m => (m.startsWith('exercise card-hierarchy: control ') && !/the page's HTML|the page never uses/.test(m)) || m.startsWith('exercise card-hierarchy: the initial state'));
+  };
+  const at = 'exercise card-hierarchy: control k';
+
+  it('sets exactly the font stack and the four line-breaking properties (or a token)', () => {
+    expect(CONTROL_PROPERTIES.keyword).toEqual(['font-family', 'white-space', 'overflow-wrap', 'word-break', 'line-break']);
+    expect(KEYWORD_VALUES).toEqual({
+      'white-space': ['normal', 'nowrap', 'pre', 'pre-wrap', 'pre-line', 'break-spaces'],
+      'overflow-wrap': ['normal', 'break-word', 'anywhere'],
+      'word-break': ['normal', 'break-all', 'keep-all'],
+      'line-break': ['auto', 'loose', 'normal', 'strict', 'anywhere'],
+    });
+    // No other kind sets them, and a keyword control sets nothing else.
+    for (const kind of ['color', 'length', 'number', 'scale', 'weight'] as const) expect(CONTROL_PROPERTIES[kind].filter(p => CONTROL_PROPERTIES.keyword.includes(p)), kind).toEqual([]);
+    expect(problemsOf(keyword({ values: ['block', 'none'] }, { selector: '.desc', property: 'display' }), 'block')).toEqual([
+      `${at} sets display, which a keyword control does not set (it sets font-family, white-space, overflow-wrap, word-break, line-break; or a custom property)`]);
+    expect(problemsOf({ id: 'k', label: '字體', target: { selector: '.desc', property: 'font-family' }, input: 'scale', unit: 'px', values: [12, 16] }, 12)).toEqual([
+      expect.stringMatching(/^exercise card-hierarchy: control k sets font-family, which a scale control does not set/)]);
+  });
+  it('writes each value as listed: a font stack with its quotes, each line-breaking keyword, a token on :root; the intermediate mode names the control', () => {
+    expect(designCss(panel('beginner', controls), state)).toBe(':root {\n  --body-font: system-ui;\n}\n\n.desc {\n  font-family: "Noto Sans TC", "PingFang TC", sans-serif;\n  line-break: strict;\n}\n\n'
+      + '.price {\n  white-space: nowrap;\n}\n\n.url {\n  overflow-wrap: anywhere;\n  word-break: keep-all;\n}');
+    expect(designCss(panel('intermediate', controls), { ...state, stack: STACK })).toBe(':root {\n  /* 內文字體（--body-font） */\n  --body-font: "Noto Sans TC", "PingFang TC", sans-serif;\n}\n\n'
+      + '.desc {\n  /* 說明的字體 */\n  font-family: "Noto Sans TC", "PingFang TC", sans-serif;\n  /* 標點的斷行規則 */\n  line-break: strict;\n}\n\n.price {\n  /* 價格的換行 */\n  white-space: nowrap;\n}\n\n'
+      + '.url {\n  /* 網址的斷行 */\n  overflow-wrap: anywhere;\n  /* 英數字的斷行 */\n  word-break: keep-all;\n}');
+    // Every keyword of each line-breaking property, one at a time.
+    for (const [property, values] of Object.entries(KEYWORD_VALUES)) {
+      const c = keyword({ values }, { selector: '.x', property });
+      for (const v of values) expect(designCss(panel('beginner', [c]), { k: v })).toBe(`.x {\n  ${property}: ${v};\n}`);
+      expect(problemsOf(c), property).toEqual([]);
+    }
+  });
+  it('writes only a listed value, exactly as listed, and never one that could end the declaration, even if a lesson lists it', () => {
+    const hostile = { ...state, font: '"Noto Sans TC",  "PingFang TC", sans-serif', space: 'pre', wrap: 'ANYWHERE', break: 'keep-all ', line: 1, stack: 'red; } body { display: none' };
+    expect(designCss(panel('beginner', controls), hostile)).toBe('');
+    expect(designCss(panel('beginner', controls), { ...hostile, space: 'normal' })).toBe('.price {\n  white-space: normal;\n}');
+    expect(cssValue(controls[0], 'serif')).toBe('serif');
+    expect(cssValue(controls[0], 'monospace')).toBeUndefined();
+    expect(cssValue(controls[1], 700 as unknown as string)).toBeUndefined();
+    // A list the validator rejects (below) still writes none of its unsafe values.
+    const listed = keyword({ values: ['x; } body { display: none', '"a" } body {', 'a /* b */', '"Sans</style><script>"', 'serif\n', 'serif'] });
+    for (const v of listed.input === 'keyword' ? listed.values.slice(0, 5) : []) {
+      expect(cssValue(listed, v), v).toBeUndefined();
+      expect(designCss(panel('beginner', [listed]), { k: v }), v).toBe('');
+    }
+    expect(designCss(panel('beginner', [listed]), { k: 'serif' })).toBe('.desc {\n  font-family: serif;\n}');
+  });
+  it('says each value with its name, if it has one, and lists the choices', () => {
+    expect(formatValue(controls[2], 'anywhere')).toBe('anywhere（任何位置都可以斷行）');
+    expect(formatValue(controls[0], STACK)).toBe('"Noto Sans TC", "PingFang TC", sans-serif（中文黑體，最後是無襯線字族）');
+    expect(formatValue(controls[1], 'nowrap')).toBe('nowrap');
+    expect(formatValue(controls[1], 'pre')).toBe('pre');
+    expect(rangeText(controls[1])).toBe('可以選的值：normal、nowrap');
+    expect(rangeText(controls[0])).toBe('可以選的值："Noto Sans TC", "PingFang TC", sans-serif、serif');
+    expect(problemsOf(controls[0], 'monospace')).toEqual(['exercise card-hierarchy: the initial state: font is "monospace", outside its constraints (one of "Noto Sans TC", "PingFang TC", sans-serif | serif)']);
+    expect(problemsOf(controls[1], 1)).toEqual(['exercise card-hierarchy: the initial state: space is 1, outside its constraints (one of normal | nowrap)']);
+  });
+  it('rejects a value its property cannot take: one that would break out of the declaration, a quote inside a name, a comment, a keyword outside the property\'s list, an angle bracket', () => {
+    const stack = (v: string) => `${at}: the value ${JSON.stringify(v)} is not a font stack: families separated by commas, each a "quoted name" (no quotes, backslashes or control characters inside) or a name of letters, digits, hyphens and spaces, its words not starting with a digit (a generic family such as sans-serif is one), none of them inherit, initial, unset, revert, revert-layer or default; no ; { } < > or comments; at most 200 characters`;
+    const unsafe = ['red; } body {', '"a\\"b"', '/* x */', '"Noto <Sans>", sans-serif', '"Noto Sans TC"; color: red', "'Noto Sans TC', sans-serif", '"Noto\nSans"', '2px Arial', 'inherit, sans-serif', '"Noto Sans TC",', 'a'.repeat(201)];
+    expect(problemsOf(keyword({ values: ['serif', ...unsafe] }), 'serif')).toEqual(unsafe.map(stack));
+    expect(problemsOf(keyword({ values: ['normal', 'wrap', 'break-word', 'Normal', 'normal !important'] }, { selector: '.x', property: 'white-space' }), 'normal')).toEqual(['wrap', 'break-word', 'Normal', 'normal !important'].map(v =>
+      `${at}: the value ${JSON.stringify(v)} is not one of the white-space keywords a control offers (normal, nowrap, pre, pre-wrap, pre-line, break-spaces)`));
+    // word-break's deprecated break-word is not offered: overflow-wrap: anywhere is the way.
+    expect(problemsOf(keyword({ values: ['normal', 'break-word'] }, { selector: '.x', property: 'word-break' }), 'normal')).toEqual([`${at}: the value "break-word" is not one of the word-break keywords a control offers (normal, break-all, keep-all)`]);
+    expect(problemsOf(keyword({ values: ['normal', 'break-all'] }, { selector: '.x', property: 'overflow-wrap' }), 'normal')).toEqual([`${at}: the value "break-all" is not one of the overflow-wrap keywords a control offers (normal, break-word, anywhere)`]);
+    expect(problemsOf(keyword({ values: ['auto', 'loose', 'normal', 'strict', 'anywhere', 'keep-all'] }, { selector: '.x', property: 'line-break' }), 'auto')).toEqual([`${at}: the value "keep-all" is not one of the line-break keywords a control offers (auto, loose, normal, strict, anywhere)`]);
+    // A token holds a font stack or one keyword (a–z and -), nothing else.
+    expect(problemsOf(keyword({ values: [STACK, 'system-ui', 'inherit', 'red; }', '1px', 'Serif!'] }, { variable: '--font' }), 'system-ui')).toEqual(['red; }', '1px', 'Serif!'].map(v =>
+      `${at}: the value ${JSON.stringify(v)} is not a font stack or a single keyword (a–z and -) for a custom property`));
+    // What a font stack may be: quoted names (CJK too), unquoted names of several words, generic families.
+    for (const ok of [STACK, '微軟正黑體, sans-serif', '"Microsoft JhengHei", Noto Sans TC, system-ui', 'ui-sans-serif', '"Source Han Sans 2", serif', '-apple-system, BlinkMacSystemFont, sans-serif']) {
+      expect(fontStack(ok), ok).toBe(true);
+      expect(keywordAllowed({ selector: '.x', property: 'font-family' }, ok), ok).toBe(true);
+    }
+    for (const bad of unsafe) expect(fontStack(bad), bad).toBe(false);
+    expect(keywordAllowed({ selector: '.x', property: 'constructor' }, 'normal')).toBe(false);
+  });
+  it('holds values to 2–12 different strings and names to one per value, 1–40 characters each', () => {
+    const values = ['normal', 'nowrap'], ws = { selector: '.x', property: 'white-space' };
+    const shape = `${at}: a keyword control offers 2–12 different values (CSS text, as strings)`, named = `${at}: a keyword control's names are one for each value, 1–40 characters each`;
+    expect(problemsOf(keyword({ values: ['normal'] }, ws))).toEqual([shape]);
+    expect(problemsOf(keyword({ values: ['normal', 'normal'] }, ws))).toEqual([shape]);
+    expect(problemsOf(keyword({ values: [...Array(13).keys()].map(i => `a${String.fromCharCode(97 + i)}`) }, { variable: '--x' }))).toEqual([shape]);
+    expect(problemsOf(keyword({ values: [...Array(12).keys()].map(i => `a${String.fromCharCode(97 + i)}`) }, { variable: '--x' }))).toEqual([]);
+    expect(problemsOf(keyword({ values: ['normal', 1] as unknown as string[] }, ws))).toEqual([shape]);
+    expect(problemsOf(keyword({ values, names: ['不換行'] }, ws))).toEqual([named]);
+    expect(problemsOf(keyword({ values, names: ['一般', ' '] }, ws))).toEqual([named]);
+    expect(problemsOf(keyword({ values, names: ['一般', '長'.repeat(41)] }, ws))).toEqual([named]);
+    expect(problemsOf(keyword({ values, names: '一般' as unknown as string[] }, ws))).toEqual([named]);
+    expect(problemsOf(keyword({ values, names: ['一般', '長'.repeat(40)] }, ws))).toEqual([]);
+    expect(problemsOf(keyword({ values }, ws))).toEqual([]);
+  });
+  it('builds the fixture lesson\'s exercises from their states, and the lesson validates', () => {
+    expect(webContentProblems(keywordLesson())).toEqual([]);
+    expect(fontExercise().starter).toEqual({ css: '.desc {\n  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei";\n}' });
+    expect(fontExercise().solution).toEqual({ css: '.desc {\n  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;\n}' });
+    expect(breakExercise().starter).toEqual({ css: '.price {\n  /* 價格的換行 */\n  white-space: normal;\n}\n\n.url {\n  /* 長網址的斷行 */\n  overflow-wrap: normal;\n}' });
+    expect(breakExercise().mistakes.map(m => m.files.css)).toEqual([
+      '.price {\n  /* 價格的換行 */\n  white-space: nowrap;\n}\n\n.url {\n  /* 長網址的斷行 */\n  overflow-wrap: normal;\n}',
+      '.price {\n  /* 價格的換行 */\n  white-space: normal;\n}\n\n.url {\n  /* 長網址的斷行 */\n  overflow-wrap: anywhere;\n}']);
   });
 });
 

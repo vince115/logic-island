@@ -6,7 +6,8 @@ import type { WebControl, WebDesignMode, WebDesignPanel, WebDesignState, WebDesi
  * deterministically: custom properties first (on :root), then one rule per selector in the order the controls first name
  * it, each declaration in the controls' order; from the intermediate mode on, each declaration is annotated with the
  * label of the control it comes from. A value the control does not allow is never written (a color is #rrggbb, a number
- * within its range and on its step, a scale's or weight's one of its values), so no text from a value reaches the CSS.
+ * within its range and on its step, a scale's or weight's one of its values, a keyword one of its values that cannot end
+ * the declaration: W18b), so no text from a value reaches the CSS but what the lesson lists.
  * Nothing here parses CSS back into a state: in the advanced mode, CSS edited by hand replaces the panel's CSS until the
  * learner goes back to the controls (components/curriculum/webcode-controls.tsx).
  *
@@ -26,7 +27,8 @@ const LENGTHS = ['font-size', 'line-height', 'margin', 'margin-top', 'margin-rig
   'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'padding-block', 'padding-inline', 'gap', 'row-gap', 'column-gap'];
 /**
  * The CSS properties each kind of control may set: the controls W18 builds for the first UI lessons (color and
- * background, font size and weight, line height, spacing and padding). A custom property (a token) may hold any kind.
+ * background, font size and weight, line height, spacing and padding), and W18b's keywords for UI07 (a font stack and
+ * how text breaks into lines). A custom property (a token) may hold any kind.
  */
 export const CONTROL_PROPERTIES: Readonly<Record<WebControl['input'], readonly string[]>> = {
   color: ['color', 'background-color'],
@@ -34,7 +36,39 @@ export const CONTROL_PROPERTIES: Readonly<Record<WebControl['input'], readonly s
   number: ['line-height'],
   scale: LENGTHS,
   weight: ['font-weight'],
+  keyword: ['font-family', 'white-space', 'overflow-wrap', 'word-break', 'line-break'],
 };
+/**
+ * W18b: the keywords a keyword control may set each line-breaking property to: CSS Text 3's (Candidate Recommendation
+ * Draft 2026-08-14), which CSS Text 4 keeps (white-space's six as values of the shorthand). Left out: word-break's
+ * deprecated break-word (it is overflow-wrap: anywhere), CSS Text 4's further values (white-space's longhand keywords
+ * such as wrap or collapse; word-break: auto-phrase, for Japanese), none of which UI07 needs.
+ */
+export const KEYWORD_VALUES: Readonly<Record<string, readonly string[]>> = {
+  'white-space': ['normal', 'nowrap', 'pre', 'pre-wrap', 'pre-line', 'break-spaces'],
+  'overflow-wrap': ['normal', 'break-word', 'anywhere'],
+  'word-break': ['normal', 'break-all', 'keep-all'],
+  'line-break': ['auto', 'loose', 'normal', 'strict', 'anywhere'],
+};
+/** One family of a font stack: a "quoted name" (no quote or backslash inside), or names of letters, digits and - (not starting with a digit), spaces between. */
+const FAMILY = /^ *(?:"[^"\\]+"|-?\p{L}[\p{L}\p{N}-]*(?: +-?\p{L}[\p{L}\p{N}-]*)*) *$/u;
+/**
+ * W18b: a keyword control's value nothing can break out of: the shape of a font stack (families separated by commas),
+ * at most 200 characters, no control characters, ; { } < > or comment marks. Every value a keyword control may list has
+ * this shape (a line-breaking keyword, a font stack, a single keyword for a token), so `cssValue` also asks it.
+ */
+const stackShape = (v: string) => v.length > 0 && v.length <= 200 && v === v.trim() && !/[\p{Cc};{}<>]|\/\*|\*\//u.test(v) && v.split(',').every(f => FAMILY.test(f));
+/** The CSS-wide keywords (and default), which no family name may contain: a stack with one is not a font-family value. */
+const CSS_WIDE = ['inherit', 'initial', 'unset', 'revert', 'revert-layer', 'default'];
+/** W18b: a font-family value: a font stack, its unquoted names none of the CSS-wide keywords. */
+export const fontStack = (v: unknown): v is string => typeof v === 'string' && stackShape(v)
+  && v.split(',').every(f => /^ *"/.test(f) || !f.trim().split(/ +/).some(w => CSS_WIDE.includes(w.toLowerCase())));
+/** W18b: whether a keyword control may list a value for its target: the property's keywords, a font stack, or for a token a font stack or a single keyword. */
+export function keywordAllowed(target: WebControl['target'], v: unknown): boolean {
+  if (typeof v !== 'string') return false;
+  if ('variable' in target) return fontStack(v) || /^[a-z][a-z-]*$/.test(v);
+  return target.property === 'font-family' ? fontStack(v) : Object.hasOwn(KEYWORD_VALUES, target.property) && KEYWORD_VALUES[target.property].includes(v);
+}
 const UNITS = ['px', 'rem', 'em', '%'];
 const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 /** What each font weight is called (the panel and the reference solution say both). */
@@ -59,13 +93,18 @@ export function cssValue(c: WebControl, v: WebDesignValue | undefined): string |
       return isNumber(v) && v >= c.min - 1e-9 && v <= c.max + 1e-9 && onStep(v, c.min, c.step) ? `${num(v)}${c.input === 'length' ? c.unit : ''}` : undefined;
     case 'scale': return isNumber(v) && c.values.includes(v) ? `${num(v)}${c.unit}` : undefined;
     case 'weight': return isNumber(v) && c.values.includes(v) ? String(v) : undefined;
+    // W18b: one of the listed values, as written; and never one that could end the declaration (the validator holds the list to its property).
+    case 'keyword': return typeof v === 'string' && Array.isArray(c.values) && c.values.includes(v) && stackShape(v) ? v : undefined;
     default: return undefined;
   }
 }
-/** A value as the learner reads it: the CSS value, and a weight's name (700（粗）). */
+/** A value as the learner reads it: the CSS value, and a weight's name (700（粗）) or a keyword's name if it has one (anywhere（任何位置都可以斷行）). */
 export const formatValue = (c: WebControl, v: WebDesignValue | undefined): string => {
   const css = cssValue(c, v);
-  return css === undefined ? String(v ?? '') : c.input === 'weight' ? `${css}（${WEIGHT_NAMES[v as number]}）` : css;
+  if (css === undefined) return String(v ?? '');
+  if (c.input === 'weight') return `${css}（${WEIGHT_NAMES[v as number]}）`;
+  const name = c.input === 'keyword' ? c.names?.[c.values.indexOf(css)] : undefined;
+  return name ? `${css}（${name}）` : css;
 };
 /** The values a control allows, in the learner's words (shown beside a field and when a typed value is outside them). */
 export function rangeText(c: WebControl): string {
@@ -75,6 +114,7 @@ export function rangeText(c: WebControl): string {
     case 'number': return `${num(c.min)}–${num(c.max)}，每次 ${num(c.step)}`;
     case 'scale': return `尺度上的值：${c.values.map(v => num(v) + c.unit).join('、')}`;
     case 'weight': return `字重：${c.values.join('、')}`;
+    case 'keyword': return `可以選的值：${c.values.join('、')}`;
     default: return '';
   }
 }
@@ -85,6 +125,8 @@ function constraintText(c: WebControl): string {
     case 'length': return `${num(c.min)}–${num(c.max)}${c.unit} in steps of ${num(c.step)}`;
     case 'number': return `${num(c.min)}–${num(c.max)} in steps of ${num(c.step)}`;
     case 'scale': case 'weight': return `one of ${c.values.join(', ')}`;
+    // A font stack has commas of its own: the choices are separated by |.
+    case 'keyword': return `one of ${Array.isArray(c.values) ? c.values.join(' | ') : ''}`;
     default: return '';
   }
 }
@@ -179,6 +221,24 @@ function panelPageProblems(html: string, design: WebDesignPanel, at: string): st
   }
   return p;
 }
+const FONT_STACK_TEXT = 'a font stack: families separated by commas, each a "quoted name" (no quotes, backslashes or control characters inside) or a name of letters, digits, hyphens and spaces, its words not starting with a digit (a generic family such as sans-serif is one), none of them inherit, initial, unset, revert, revert-layer or default; no ; { } < > or comments; at most 200 characters';
+/**
+ * W18b: a keyword control: 2–12 different values, each one its target may take (the property's keywords, a font stack,
+ * or for a token a font stack or a single keyword), and names (if any) one per value, 1–40 characters each. Whether the
+ * property is one a keyword control sets is controlProblems' rule, as for every kind.
+ */
+function keywordProblems(c: Extract<WebControl, { input: 'keyword' }>, at: string): string[] {
+  const values: unknown = c.values, names: unknown = c.names, p: string[] = [];
+  if (!Array.isArray(values) || values.length < 2 || values.length > 12 || !values.every(v => typeof v === 'string') || new Set(values).size !== values.length) p.push(`${at}: a keyword control offers 2–12 different values (CSS text, as strings)`);
+  if (names !== undefined && (!Array.isArray(names) || !Array.isArray(values) || names.length !== values.length || !names.every(n => typeof n === 'string' && n.trim() !== '' && n.length <= 40))) p.push(`${at}: a keyword control's names are one for each value, 1–40 characters each`);
+  const t = c.target as Partial<{ selector: string; property: string; variable: string }> | undefined;
+  if (!Array.isArray(values) || !t || typeof t !== 'object') return p;
+  const token = 'variable' in t, property = token ? '' : String(t.property);
+  if (!token && !CONTROL_PROPERTIES.keyword.includes(property)) return p;
+  const what = token ? `a font stack or a single keyword (a–z and -) for a custom property` : property === 'font-family' ? FONT_STACK_TEXT : `one of the ${property} keywords a control offers (${KEYWORD_VALUES[property].join(', ')})`;
+  for (const v of values) if (typeof v === 'string' && !keywordAllowed(c.target, v)) p.push(`${at}: the value ${JSON.stringify(v)} is not ${what}`);
+  return p;
+}
 function controlProblems(c: WebControl, at: string): string[] {
   const p: string[] = [];
   if (!c || typeof c !== 'object') return [`${at} is an object`];
@@ -197,6 +257,7 @@ function controlProblems(c: WebControl, at: string): string[] {
     if (!Array.isArray(c.values) || c.values.length < 2 || c.values.length > 20 || !c.values.every(v => isNumber(v) && v >= 0) || c.values.some((v, i) => i > 0 && v <= c.values[i - 1])) p.push(`${at}: a scale has 2–20 values of 0 or more, in increasing order`);
   }
   if (c.input === 'weight' && (!Array.isArray(c.values) || c.values.length < 2 || !c.values.every(v => WEIGHTS.includes(v)) || c.values.some((v, i) => i > 0 && v <= c.values[i - 1]))) p.push(`${at}: a weight control offers 2–9 font weights (100, 200 … 900), in increasing order`);
+  if (c.input === 'keyword') p.push(...keywordProblems(c, at));
   const t = c.target as Partial<{ selector: string; property: string; variable: string }> | undefined;
   if (!t || typeof t !== 'object') p.push(`${at} needs a target: { selector, property } or { variable }`);
   else if ('variable' in t) {
