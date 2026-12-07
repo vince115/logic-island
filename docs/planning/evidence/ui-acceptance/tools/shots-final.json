@@ -1,0 +1,14 @@
+[
+ {"name":"ui02-panel-checked","slug":"visual-hierarchy","selector":"[data-web-exercise]","nth":0,"check":true},
+ {"name":"ui10-case-contrast-checked","slug":"contrast-and-readability","selector":"#case-exercises article","nth":0,"check":true},
+ {"name":"ui05-grid-widths","slug":"layout-grids-and-alignment","selector":"[data-web-exercise]","nth":0},
+ {"name":"ui12-forced-hover","slug":"component-states","selector":"[data-web-example]","nth":0,"click":{"role":"radio","name":"滑過"}},
+ {"name":"ui12-focus-checked","slug":"component-states","selector":"[data-web-exercise]","nth":1,"check":true,"projects":["desktop"]},
+ {"name":"ui13-dark-checked","slug":"dark-mode-and-theming","selector":"[data-web-exercise]","nth":0,"check":true,"scheme":"dark"},
+ {"name":"ui09-panel-dark","slug":"color-systems-and-semantic-colors","selector":"[data-web-exercise]","nth":0,"scheme":"dark","projects":["desktop"]},
+ {"name":"ui15-stages","slug":"ui-design-capstone","selector":"ol[class*=\"stageList\"] >> xpath=..","nth":0},
+ {"name":"ui15-stage1-audit-checked","slug":"ui-design-capstone","selector":"[data-web-exercise]","nth":0,"check":true},
+ {"name":"ui15-stage2-grid-360","slug":"ui-design-capstone","selector":"[data-web-exercise]","nth":1,"click":{"role":"button","name":"^360"}},
+ {"name":"ui15-stage4-color-checked","slug":"ui-design-capstone","selector":"[data-web-exercise]","nth":3,"check":true,"projects":["desktop"]},
+ {"name":"ui15-matrix","slug":"ui-design-capstone","selector":"#case-exercises article","nth":1,"projects":["desktop"]}
+]

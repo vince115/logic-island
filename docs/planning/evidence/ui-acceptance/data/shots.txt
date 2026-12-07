@@ -1,0 +1,21 @@
+shots/ui02-panel-checked-desktop.png no-errors
+shots/ui02-panel-checked-mobile.png no-errors
+shots/ui10-case-contrast-checked-desktop.png no-errors
+shots/ui10-case-contrast-checked-mobile.png no-errors
+shots/ui05-grid-widths-desktop.png no-errors
+shots/ui05-grid-widths-mobile.png no-errors
+shots/ui12-forced-hover-desktop.png no-errors
+shots/ui12-forced-hover-mobile.png no-errors
+shots/ui12-focus-checked-desktop.png no-errors
+shots/ui13-dark-checked-desktop-dark.png no-errors
+shots/ui13-dark-checked-mobile-dark.png no-errors
+shots/ui09-panel-dark-desktop-dark.png no-errors
+shots/ui15-stages-desktop.png no-errors
+shots/ui15-stages-mobile.png no-errors
+shots/ui15-stage1-audit-checked-desktop.png no-errors
+shots/ui15-stage1-audit-checked-mobile.png no-errors
+shots/ui15-stage2-grid-360-desktop.png no-errors
+shots/ui15-stage2-grid-360-mobile.png no-errors
+shots/ui15-stage4-color-checked-desktop.png no-errors
+shots/ui15-matrix-desktop.png no-errors
+exit=0

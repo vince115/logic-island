@@ -1,6 +1,8 @@
 # IXD-0：互動設計島的準備（登錄與 IXD01–IXD05 的形狀）
 
 > 2026-12-07。**IXD-0 已實作**：互動設計島（`interaction-design`，前綴 IXD，14 堂）準備撰寫。沒有發布任何課，沒有新的能力、活動、配對規則、引擎階段、元件或頁面；世界地圖上仍是規劃中。**D1、D2 是尚未決定的產品負責人決定**（§2）：登錄是可以撤回的基礎設施；IXD01–IXD05 的列與撰寫工具以 D1 的建議預設為前提，在負責人決定之前都是暫定的，**D1 決定之前不寫任何 IXD 課**。依據是 [IXD0_READINESS_AUDIT](IXD0_READINESS_AUDIT.md)（以下稱「稽核」）與 UI-0c 建好的配對（[UI0_DESIGN_LAB_CAPABILITY](UI0_DESIGN_LAB_CAPABILITY.md)〈UI-0c 實作紀錄〉）。之後的進度仍由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
+>
+> 2026-12-07 更新（IXD-1 規劃）：IXD01–IXD03 不需要 HTML 層級的修改（稽核 G4 的受影響清單不含它們），在 D1 的兩個選項下內容都成立，所以改為不等 D1 先寫（IXD-1a）；IXD04、IXD05 仍等 D1（IXD-1b）。原本「D1 決定之前不寫任何 IXD 課」是本紀錄自己的保守排程，不是負責人的決定。D1、D2 仍未決定，取捨、影響、可逆性與成本見 [IXD1_LESSON_MATRIX](IXD1_LESSON_MATRIX.md) §1。
 
 ## 1. 目的
 
@@ -58,14 +60,15 @@ IXD06–IXD14 沒有列，`ixdFromBlueprint` 對它們丟出「no interaction-de
 
 | 批次 | 課 | 先建或先等 |
 |---|---|---|
-| IXD-1 | IXD01–IXD05 | 等 D1 的決定（不需要新引擎；選 B 要先建 W18 擴充並改列）。島嶼在 IXD01 時移到 `ISLAND_IDS`，加單元 |
+| IXD-1a | IXD01–IXD03 | 不等 D1（不需要 HTML 修改，兩個選項下都成立；2026-12-07 更新）。島嶼在 IXD01 時移到 `ISLAND_IDS`，加單元 |
+| IXD-1b | IXD04–IXD05 | 等 D1 的決定（不需要新引擎；選 B 要先建 W18 擴充並改列） |
 | IXD-2 | IXD06–IXD10 | 各課的列（W2、W3 與面板的 `setup` 已由 G4 確認；IXD09 的焦點外觀用 W17，已建） |
 | IXD-3 | IXD11–IXD13 | 等 D2 的決定（選 A：IXD11 以 `data-motion` 寫；選 B：先建新階段）；G2（時間值的檢查）若要做，在這批之前 |
 | IXD-4 | IXD14 | 綜合專題單獨一批 |
 
 ## 7. 給 IXD 撰寫者
 
-- **D1 決定之前不要開始寫。** 以下照 D1 的選項 A（建議預設）寫；負責人選 B 時，這一節與撰寫工具會改。
+- **IXD04 之後的課在 D1 決定之前不要開始寫**；IXD01–IXD03 不需要 HTML 修改，可以先寫（2026-12-07 更新）。以下照 D1 的選項 A（建議預設）寫；負責人選 B 時，這一節與撰寫工具會改，IXD01–IXD03 的內容仍成立（B 只會加上練習，不需要改寫）。
 - 大綱用 `ixdFromBlueprint('IXDnn', SUMMARY, MINUTES)`，不要傳 `withOptional`：兩種能力都是課自己的，`web-code` 與 `cases` 都要有內容。
 - 頁面練習一律是面板（`designExercise`），模式是該列的 `modes`；學習者改不到 HTML。標籤、名稱、`aria-*`、文案在固定頁上 `observe`，判斷放在個案。有 `webCode.modes` 的課，每個頁面練習都要有 `design`。
 - 沒有控制項的屬性（`cursor`、`text-decoration-line` 等）用 token：控制項設 `:root` 的自訂屬性，固定頁面的 `<style>` 寫 `屬性: var(--x)`，再連結 `style.css`。

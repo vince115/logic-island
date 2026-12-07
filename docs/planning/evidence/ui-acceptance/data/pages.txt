@@ -1,0 +1,11 @@
+shots/entry-regions-design-desktop.png
+shots/curriculum-ui-island-desktop.png
+shots/ui15-top-desktop.png
+shots/quiz-verdict-code-desktop.png
+shots/quiz-verdict-code-desktop-dark.png
+shots/entry-regions-design-mobile.png
+shots/curriculum-ui-island-mobile.png
+shots/ui15-top-mobile.png
+shots/quiz-verdict-code-mobile.png
+shots/quiz-verdict-code-mobile-dark.png
+exit=0
