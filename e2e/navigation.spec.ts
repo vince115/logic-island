@@ -194,13 +194,17 @@ test('色彩與無障礙實驗室：輸入顏色即時判定 AA／AAA，套用�
   // The lessons that will use it are listed as planned, never linked.
   // UI-2b: UI08 and UI09 (written on web-code pages) are published and linked; UI10 and UI13 stay planned, unlinked text.
   // UI-3: UI10 (a case-analysis lesson on the contrast query) is published and linked too; UI13 stays planned, unlinked.
+  // UI-4: UI13 (dark mode and theming) is published and linked too: all four lessons are links, none is planned.
   const lessons = page.getByRole('region', { name: '使用這個實驗的課程' });
   await expect(lessons.getByText('UI13')).toBeVisible();
   await expect(lessons.getByText('UI08')).toBeVisible();
   await expect(lessons.getByRole('link', { name: /色彩基礎/ })).toHaveAttribute('href', '/curriculum/color-fundamentals');
   await expect(lessons.getByRole('link', { name: /色彩系統與語意色/ })).toHaveAttribute('href', '/curriculum/color-systems-and-semantic-colors');
   await expect(lessons.getByRole('link', { name: /對比與可讀性/ })).toHaveAttribute('href', '/curriculum/contrast-and-readability');
-  await expect(lessons.getByRole('link')).toHaveCount(3);
+  await expect(lessons.getByRole('link', { name: /深色模式與主題/ })).toHaveAttribute('href', '/curriculum/dark-mode-and-theming');
+  await expect(lessons.getByRole('link')).toHaveCount(4);
+  await expect(lessons.locator('[data-status]')).toHaveCount(4);
+  await expect(lessons.locator('[data-status="planned"]')).toHaveCount(0);
 });
 
 // P7: Linux Terminal Simulator. Commands run on a virtual file system in the page; a task completes from the result,

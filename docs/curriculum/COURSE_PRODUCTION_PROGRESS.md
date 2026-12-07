@@ -6,11 +6,11 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 296 |
-| 規劃中課程 | 224 |
+| 已發布課程 | 299 |
+| 規劃中課程 | 221 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 56.9% |
-| 最近一批（第 70 批）完成 | 2 堂（UI10、UI11） |
+| 整體覆蓋率 | 57.5% |
+| 最近一批（第 71 批）完成 | 3 堂（UI12、UI13、UI14） |
 | 可完整學完的學習路線 | 3 條（APCS／資訊科學基礎、網路與系統、前端工程）／12 條 |
 
 ## 批次
@@ -86,6 +86,7 @@
 | 68 | 2026-12-06 | UI05、UI06 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 188 檔 5876 passed／9 skipped（UI05、UI06 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build、E2E 桌機＋手機 630 passed／11 failed／303 skipped（單獨重跑後只剩 #36 的 D.3-5c 兩項與 D.3-6d 一項；其餘是負載敏感的 3D 與計時測試，單獨重跑通過）、E2E 新增中階面板的鍵盤走查與 UI05 的預覽寬度，並以故意少設一個控制項證明會失敗、旗標開 REGIONAL_WORLD 50 passed、/、/curriculum、/regions/design 的初始 JavaScript 逐檔相同 |
 | 69 | 2026-12-07 | UI07、UI08、UI09 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 188 檔 5891 passed／1 failed／9 skipped（唯一的失敗是 KUB12 在高負載下超過 5 秒，單獨重跑通過；UI07–UI09 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build、E2E 桌機＋手機 645 passed／2 failed／303 skipped（兩項是 #36 的 D.3-5c 與 D.3-6d，單獨重跑仍失敗，與 main 相同）、E2E 的練習迴圈以鍵盤選關鍵字選單，並以故意少設 UI07 的一個關鍵字控制項證明會失敗、旗標開 REGIONAL_WORLD 50 passed／10 skipped、/、/curriculum、/regions/design 的初始 JavaScript 逐檔相同 |
 | 70 | 2026-12-07 | UI10、UI11 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，12 個警告都在沒有改的檔案，與動工前相同）、Vitest 197 檔 6041 passed／1 failed／9 skipped（唯一的失敗是 world-paths 的 case-analysis 科目還沒加上 ui-design，改正後與 sa-capability、mis-capability 一起重跑 178 項通過；UI10、UI11 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build（.next/static/chunks 的 96 個 chunk 與動工前逐檔相同）、E2E 指定的六個 spec 桌機＋手機 347 passed／9 skipped／0 failed、完整 E2E 665 passed／2 failed／303 skipped（兩項是 #36 的 D.3-5c 與 D.3-6d，單獨重跑仍失敗，與動工前相同）、個案 E2E 以鍵盤走過 UI10 的色塊表格與對比題（兩種捨入、「:1」、多一位與常見錯誤是「不對」、其他單位是格式錯誤），並以故意把 UI10 粗體註記的等級填成 AA、故意少設 UI11 的 added-stroke 證明兩個迴圈都會失敗、/、/curriculum、/regions/design 的初始 JavaScript 逐檔相同，UI10、UI11 的課程頁與 UI09 是同一組 script、洩題掃描 src 與 docs 乾淨 |
+| 71 | 2026-12-07 | UI12、UI13、UI14 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，12 個警告都在沒有改的檔案，與 UI-3 相同）、Vitest 197 檔 6048 passed／0 failed／9 skipped（UI12–UI14 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build（.next/static/chunks 的 96 個 chunk 與 UI-3 逐檔相同）、E2E 指定的六個 spec 桌機＋手機 361 passed／9 skipped／2 failed（兩項都是新寫的 UI14 寬度測試以為 600px 時表格仍是 520px；課程的表格 width: 100%、min-width: 520px，600px 時填滿；改正測試的期望後單獨重跑 2 passed）、完整 E2E 680 passed／3 failed／303 skipped（三項是 candidate-integration 的 D.3-5c、D.3-5b、D.3-6d；單獨重跑時 D.3-5b 通過，D.3-5c 與 D.3-6d 是 #36 已知的兩項，與動工前相同）、旗標開（LOGIC_ISLAND_REGIONAL_WORLD=1）的建置與 regional-world、island-interactions 50 passed／10 skipped／0 failed，之後以預設設定重新建置（與第一次的 UI-4 建置逐檔相同）、面板迴圈走過 UI12–UI14 每個中階與進階的練習，並以故意略過 UI12 結帳頁焦點外框的 focus-width 證明迴圈會失敗、UI14 以手寫 CSS 解題、UI12 以鍵盤操作狀態切換器、UI13 以鍵盤按頁面的「深色模式」、UI14 分店比較表的兩種寬度、375px 的 UI01–UI14、/、/curriculum、/regions/design、/learn/color-contrast 的初始 JavaScript 逐檔相同，UI12–UI14 的課程頁與 UI09 是同一組 script、洩題掃描 src 與 docs 乾淨 |
 
 ## 各區域與島嶼
 
@@ -106,7 +107,7 @@
 | AI 人工智慧群島 | 生成式 AI 島 | GEN | 2 | 18 | 10.0% |
 | AI 人工智慧群島 | AI 代理島 | AG | 0 | 25 | 0.0% |
 | AI 人工智慧群島 | AI 工程與 MLOps 島 | OPS | 0 | 20 | 0.0% |
-| 數位設計群島 | UI 設計島 | UI | 11 | 4 | 73.3% |
+| 數位設計群島 | UI 設計島 | UI | 14 | 1 | 93.3% |
 | 數位設計群島 | UX 研究島 | UX | 0 | 15 | 0.0% |
 | 數位設計群島 | 互動設計島 | IXD | 0 | 14 | 0.0% |
 | 數位設計群島 | 設計系統島 | DSY | 0 | 12 | 0.0% |
@@ -420,9 +421,9 @@
 | UI09 | 色彩系統與語意色 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
 | UI10 | 對比與可讀性：WCAG 對比 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
 | UI11 | 圖示與圖像 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
-| UI12 | 元件狀態：懸停、焦點、停用、錯誤 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| UI13 | 深色模式與主題 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| UI14 | 資料密集介面：表格與儀表板 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| UI12 | 元件狀態：懸停、焦點、停用、錯誤 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
+| UI13 | 深色模式與主題 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
+| UI14 | 資料密集介面：表格與儀表板 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
 | UI15 | UI 設計島綜合專題：重新設計一個畫面 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 
 ### 網頁與應用開發群島 · 網頁基礎島（WEB）
