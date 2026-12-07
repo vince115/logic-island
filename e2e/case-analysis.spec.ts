@@ -227,6 +227,10 @@ for (const lesson of caseLessons) {
       await expect(box.getByRole('list', { name: '檢查結果' })).toHaveCount(0);
     }
     await page.setViewportSize({ width: 375, height: 812 });
+    // IXD-4 (2026-12-08): measure only once the page is laid out at 375 px. On Production a desktop run once read a text
+    // field's 12 px (the wide-screen size) right after the resize, before the narrow-screen rule in case-board.module.css
+    // applied; a rerun passed 6/6. The 16 px floor is unchanged.
+    await page.waitForFunction(() => window.innerWidth === 375 && window.matchMedia('(max-width: 760px)').matches);
     expect(await noOverflow(page), '375 px 沒有水平溢出').toBeLessThanOrEqual(0);
     // SA-2a: no control of the board is under 16 px on a phone (radio buttons carry no text).
     for (const e of cases.exercises) {
