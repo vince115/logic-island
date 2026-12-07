@@ -255,8 +255,8 @@ describe('design checks (UI-0: W15, W16)', () => {
     expect(steps.length).toBeGreaterThan(1000);
     expect(steps.filter(isDesignStep)).toEqual([]);
     // UI-1: every lesson with a design step is a UI design lesson, and each of UI01–UI04 has some. UI-2a: + UI05–UI06.
-    // UI-2b: + UI07–UI09.
-    expect(lessons.filter(l => stepsOf(l.lessonId).some(isDesignStep)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09']);
+    // UI-2b: + UI07–UI09. UI-3: + UI10 (its † page) and UI11.
+    expect(lessons.filter(l => stepsOf(l.lessonId).some(isDesignStep)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11']);
   });
 });
 
@@ -289,8 +289,8 @@ describe('a design control panel (UI-0: W18)', () => {
     const before = lessons.filter(l => l.islandId !== 'ui-design' && curriculum.contents[l.lessonId]?.webCode);
     expect(before.length).toBeGreaterThan(50);
     expect(before.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual([]);
-    // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09.
-    expect(lessons.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09']);
+    // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09. UI-3: + UI10 (its † page) and UI11.
+    expect(lessons.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11']);
   });
 });
 
@@ -316,8 +316,9 @@ describe('isolation from the other capabilities', () => {
     for (const l of lessons) {
       const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend' || l.islandId === 'ui-design';
       expect(l.capabilities.includes('web-code'), l.lessonId).toBe(web);
-      // The capstones (WEB15, RWD12, MOB13, FE15): their activity is challenge-stages.
-      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && !['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI02', 'UI03'].includes(l.lessonId));
+      // The capstones (WEB15, RWD12, MOB13, FE15): their activity is challenge-stages. UI-3: UI10 is case-analysis first
+      // (its activity is case-analysis; web-code is its † page).
+      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && !['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI02', 'UI03', 'UI10'].includes(l.lessonId));
       expect(l.activity === 'visual-hierarchy', l.lessonId).toBe(['UI02', 'UI03'].includes(l.lessonId));
       expect(!!curriculum.contents[l.lessonId]?.webCode, l.lessonId).toBe(web);
     }

@@ -37,7 +37,9 @@ describe('lab registry', () => {
     expect(lessonsUsingLab(getLab('color-contrast')!).map(l => l.lessonId)).toEqual(['UI08', 'UI09', 'UI10', 'UI13']);
     // UI-2b: UI08 and UI09 are written on web-code pages (their activity is dom-explorer): the lab still lists the lessons
     // the blueprint outlined with it (color-contrast), UI08 and UI09 now as published links; UI10 and UI13 are planned.
-    expect(lessonsUsingLab(getLab('color-contrast')!).map(l => [l.lessonId, l.status])).toEqual([['UI08', 'published'], ['UI09', 'published'], ['UI10', 'planned'], ['UI13', 'planned']]);
+    // UI-3: UI10 (a case-analysis lesson on CA4's contrast query; its activity is case-analysis) is published too: the lab
+    // still lists it, now as a published link; UI13 is planned.
+    expect(lessonsUsingLab(getLab('color-contrast')!).map(l => [l.lessonId, l.status])).toEqual([['UI08', 'published'], ['UI09', 'published'], ['UI10', 'published'], ['UI13', 'planned']]);
     expect(lessonsUsingLab(getLab('array')!).map(l => l.lessonId)).toEqual(['F11', 'D02']);
     // One lab, several islands: the grid playground serves UI and RWD lessons, the responsive simulator RWD and MOB.
     const islandsOf = (id: string) => [...new Set(lessonsUsingLab(getLab(id)!).map(l => l.lessonId.replace(/\d+$/, '')))].sort();

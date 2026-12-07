@@ -165,8 +165,9 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     }
     // The island is open (available) while its 3D landscape stays planned; the case-analysis activities are implemented.
     // MIS-1: the case-analysis activity is SA's and MIS's (MIS01–MIS03); requirements-board stays SA's among the written islands.
+    // UI-3: and UI's (UI10 names it; the † case exercises of UI01–UI03 and UI11 sit under their web-code activity).
     expect(getIsland('systems-analysis')).toMatchObject({ status: 'available', mapState: 'planned' });
-    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems'] });
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'ui-design'] });
     expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented' });
     expect(getActivity('requirements-board')!.subjects).toContain('systems-analysis');
     // MD1: uml-designer stayed planned (with the planned requirement) until SA06 was written. SA-2a: SA06 is complete, so
@@ -182,19 +183,22 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     expect(validateCurriculum({ ...curriculum, lessons: [elsewhere], contents: { SA03: caseLesson() } }))
       .toContain(`SA03: ux-research ${prepared}: move it to ISLAND_IDS with its first written lesson`);
   });
-  it('keeps case-analysis to the SA and MIS lessons and the † exercises of UI01–UI03: every other lesson is as it was, and the curriculum is valid', () => {
+  it('keeps case-analysis to the SA and MIS lessons, UI10 and the † exercises of UI01–UI03 and UI11: every other lesson is as it was, and the curriculum is valid', () => {
     // MIS-1: the information-systems lessons are written on the same capability. SA-2a: a lesson that also declares
     // model-diagram (SA06) may name its activity instead (uml-designer), and only it. UI-1: UI01–UI03 add case exercises
     // beside their web-code pages (the owner-approved pairing): they declare the capability and have cases, but their
-    // activity is web-code's (dom-explorer, visual-hierarchy). No other lesson declares it.
+    // activity is web-code's (dom-explorer, visual-hierarchy). No other lesson declares it. UI-3: UI11 adds its † case
+    // exercises the same way; UI10 is a case-analysis lesson (CA4's contrast query, the case-analysis activity) whose †
+    // part is a web-code page: it declares ['case-analysis', 'web-code'].
     for (const l of curriculum.lessons) {
-      const cases = l.islandId === 'systems-analysis' || l.islandId === 'information-systems', paired = ['UI01', 'UI02', 'UI03'].includes(l.lessonId);
+      const cases = l.islandId === 'systems-analysis' || l.islandId === 'information-systems' || l.lessonId === 'UI10', paired = ['UI01', 'UI02', 'UI03', 'UI11'].includes(l.lessonId);
       const model = l.capabilities.includes('model-diagram');
       expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases || paired);
       expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && !model);
       expect((MODEL_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && model);
       expect(curriculum.contents[l.lessonId]?.cases !== undefined, l.lessonId).toBe(cases || paired);
       if (paired) expect(l.capabilities, l.lessonId).toEqual(['web-code', 'case-analysis']);
+      if (l.lessonId === 'UI10') expect(l.capabilities).toEqual(['case-analysis', 'web-code']);
     }
     expect(curriculum.lessons.filter(l => l.capabilities.includes('model-diagram')).map(l => l.lessonId)).toEqual(['SA06']);
     expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems', 'ui-design']);

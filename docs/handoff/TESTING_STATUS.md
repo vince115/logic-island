@@ -82,6 +82,16 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### UI-3（2026-12-07，`ui/3-batch-4`）
+
+- UI 設計島再發布 UI10 對比與可讀性：WCAG 對比（第一堂以 case-analysis 為主的 UI 課：CA1＋CA4 的對比查詢，† 是 W15＋W18 的 web-code 頁面）與 UI11 圖示與圖像（入門＋中階面板，† 是 CA1 的個案練習）。引擎、控制項與兩份課程檔都沒有修改（課程檔的 sha1 與撰寫時相同）。`UI_SHAPES` 新增 UI10、UI11 兩列，也放入隨課撰寫的 UI12–UI14 三列（它們的課程檔與發布在 UI-4）；UI10 的 W18 在 `optionalStages`，`modes` 是 † 頁面的。
+- `tests/ui-capability.test.ts` 的模式規則在 UI-3 改寫（原訂 UI-4）：UI12–UI14 的列已宣告 `advanced`，舊規則在起點就不成立，改為逐列寫出實際的模式。
+- 已發布 294 → 296；UI 設計島 9 → 11／15；設計區域與學習路線 H 9 → 11／56；`case-analysis` 也計入 `ui-design`；`/learn/color-contrast` 列出 UI08–UI10 已發布、UI13 規劃中；路由快照兩份各多 `contrast-and-readability`、`icons-and-imagery`。
+- 結果（整合副本，CA4 分支 `3970e3c` 的樹＋本批；PR 的樹另少三個尚未登記的 UI12–UI14 課程檔、多 CA4 的本檔紀錄）：tsc 通過；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest **197 檔、6041 passed／1 failed／9 skipped**（失敗的是 world-paths 的 case-analysis 科目還沒列 `ui-design`，改正後與 sa-capability、mis-capability 重跑 178 項通過）；Production build 通過，96 個 chunk 與動工前逐檔相同；E2E 指定的六個 spec 桌機＋手機 **347 passed／9 skipped／0 failed**；完整 E2E **665 passed／2 failed／303 skipped**（兩項是 #36 的 D.3-5c 與 D.3-6d，單獨重跑仍失敗，與動工前相同）；UI10、UI11 的課程頁載入與 UI09 相同的 15 個腳本；洩漏掃描（`src`、`docs`）clean。
+- 突變測試：把 UI10 `ui10-x-levels` 的註記填成 AA、略過 UI11 的 `added-stroke`，兩個 E2E 迴圈在桌機與手機都失敗，還原後逐位元相同。
+- 已知限制：同時有兩種練習的課，頁面先列「設計練習」再列「個案分析練習」，以個案為主的 UI10 也是；記在 UI0 的 UI-3 紀錄，沒有改渲染器。
+- 沒有做：旗標開的 E2E 留給 UI-4；真機、Firefox、WebKit 未檢查。
+
 ### CA4：個案分析的對比查詢（2026-12-07，`case/ca4-contrast`）
 
 - `case-analysis` 加上 `contrast` 查詢（對比率、文字或背景的相對亮度、一般與大型文字的 AA／AAA 等級，以及在候選色裡找出達 AA 且改動最小的修正 `fix`）與表格的色塊欄（`CaseTable.colors`）。數值都來自 `src/lib/contrast.ts`，顯示無條件捨去，捨入後的數字不會把不通過變成通過；數值空格接受題目位數的無條件捨去或四捨五入。驗證器只收 `#rrggbb`，擋下門檻附近（0.005 以內）與手算會跨過門檻的配色。`CASE_STAGES_BUILT` 加 CA4；`ui-capability`：UI10 規劃的列含與不含 † 都建得起來，UI08 的 † 也建得起來（沒有撰寫，UI08 照舊不含 † 發布）。紀錄在 `UI0_DESIGN_LAB_CAPABILITY.md`〈CA4 對比查詢〉。

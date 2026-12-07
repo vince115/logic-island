@@ -38,6 +38,13 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * UI-3 (2026-12-06, UI0 "CA4 對比查詢"): CA4, the contrast query, is built (tests/case-contrast*.test.ts*). UI10's row
  * needs only CA1 and CA4 now, but UI_SHAPES gets it from UI10's writer, so UI10 still has no row here. UI08's † part now
  * builds too, but it is not written: UI08 stays published without it.
+ *
+ * UI-3 (2026-12-07): + UI10 (contrast and readability: case-analysis first, CA4's contrast queries on three scenarios, with its †
+ * web-code page on the W18 panel, beginner and intermediate) in 色彩與對比, and UI11 (icons and imagery:
+ * beginner and intermediate panels, with its † case exercises) in a fifth unit 圖示、狀態與主題. UI_SHAPES maps UI01–UI14
+ * now: UI10's row came with its file, UI11–UI14's with their lessons (UI12–UI14 are published in UI-4); UI15 has no row
+ * yet. The rows of UI12–UI14 are the first to declare `advanced` (UI0 §3.5: learners who know CSS edit it from UI12 on),
+ * so the modes rule below says so; no published lesson declares it yet.
  */
 const blueprint = (id: string) => planning.plannedLessons.find(l => l.lessonId === id)!;
 /** A UI lesson as a writer would declare it, from uiFromBlueprint (withOptional: with its † case-analysis). */
@@ -98,15 +105,17 @@ describe('registration: the ui-design island on web-code, with case-analysis bes
     expect(ISLAND_PREFIX['ui-design']).toBe('UI');
     expect(curriculum.islands.map(i => i.id)).toEqual([...ISLAND_IDS]);
     // UI-2a: + 格線與字體排印 (UI05–UI06; UI07 joins it in UI-2b). UI-2b: + UI07, and 色彩與對比 (UI08–UI09; UI10 joins it in UI-3).
+    // UI-3: + UI10, and 圖示、狀態與主題 (UI11; UI12 and UI13 join it in UI-4).
     expect(UNITS['ui-design'].map(u => [u.title, u.lessonIds])).toEqual([['介面的判準與視覺層級', ['UI01', 'UI02']], ['分組與間距', ['UI03', 'UI04']],
-      ['格線與字體排印', ['UI05', 'UI06', 'UI07']], ['色彩與對比', ['UI08', 'UI09']]]);
+      ['格線與字體排印', ['UI05', 'UI06', 'UI07']], ['色彩與對比', ['UI08', 'UI09', 'UI10']], ['圖示、狀態與主題', ['UI11']]]);
   });
   it('adds no capability: web-code and case-analysis are reused; W15, W16, W17 and W18 are built, W6 is not; CA1–CA4 are, CA5 and CA6 are not', () => {
     for (const c of ['web-code', 'case-analysis'] as const) expect(LESSON_CAPABILITIES).toContain(c);
     expect(LESSON_CAPABILITIES).not.toContain('design-lab');
     expect(WEB_STAGES_BUILT).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18']);
     expect(WEB_STAGES_BUILT).not.toContain('W6');
-    // MIS-3a built CA7, CA8 and CA9 (MIS0 §14) and UI-3 built CA4 (UI10's contrast query); UI's rows use CA1 only.
+    // MIS-3a built CA7, CA8 and CA9 (MIS0 §14) and UI-3 built CA4 (UI10's contrast query); UI's rows use CA1, and CA4
+    // on UI10 (and on UI08's † part, which is not written).
     expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9']);
     for (const stage of ['CA5', 'CA6', 'CA10', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
   });
@@ -184,9 +193,10 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
 });
 
 describe('uiFromBlueprint (UI_SHAPES)', () => {
-  it('maps UI01–UI09 only, each matching the blueprint activity', () => {
-    // UI-2b: + UI08, UI09.
-    expect(Object.keys(UI_SHAPES)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09']);
+  it('maps UI01–UI14 (UI15 has no row yet), each matching the blueprint activity', () => {
+    // UI-2b: + UI08, UI09. UI-3: + UI10 (its writer's row) and UI11–UI14 (written with their lessons; UI12–UI14 are
+    // published in UI-4).
+    expect(Object.keys(UI_SHAPES)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14']);
     for (const [id, s] of Object.entries(UI_SHAPES)) expect(s.blueprint, id).toBe(blueprint(id).activity);
   });
   it('maps every row as planned in §2.1 (asserted one by one)', () => {
@@ -203,6 +213,16 @@ describe('uiFromBlueprint (UI_SHAPES)', () => {
     expect(row('UI07')).toEqual(['case-study-board', 'dom-explorer', ['web-code'], [], 'none', 'W9 W15 W18', '', ['beginner', 'intermediate']]);
     expect(row('UI08')).toEqual(['color-contrast', 'dom-explorer', ['web-code'], ['case-analysis'], 'none', 'W15 W16 W18', 'CA1 CA4', ['beginner']]);
     expect(row('UI09')).toEqual(['color-contrast', 'dom-explorer', ['web-code'], [], 'none', 'W15 W16 W18', '', ['beginner', 'intermediate']]);
+    // UI-3: UI10 is case-analysis first (§2.1: CA1 and CA4, the contrast query); its † is a web-code page on W15 and the
+    // W18 panel (the writer added W18 to §2.1's W15), and its modes are that page's.
+    expect(row('UI10')).toEqual(['color-contrast', 'case-analysis', ['case-analysis'], ['web-code'], 'none', 'CA1 CA4', 'W15 W18', ['beginner', 'intermediate']]);
+    // UI11: W5 for its `name` checks (icon-only buttons), W15 `contrast` and `style`, W16 `scale` and `same`; † CA1.
+    expect(row('UI11')).toEqual(['case-study-board', 'dom-explorer', ['web-code'], ['case-analysis'], 'none', 'W5 W15 W16 W18', 'CA1', ['beginner', 'intermediate']]);
+    // UI12–UI14 (published in UI-4) are the first rows with `advanced`; UI12 is the first lesson on W17's forced states,
+    // UI13 uses W4's storage (the remembered theme), UI14 W7's widths.
+    expect(row('UI12')).toEqual(['case-study-board', 'dom-explorer', ['web-code'], [], 'none', 'W5 W15 W16 W17 W18', '', ['intermediate', 'advanced']]);
+    expect(row('UI13')).toEqual(['color-contrast', 'dom-explorer', ['web-code'], [], 'none', 'W4 W15 W16 W18', '', ['intermediate', 'advanced']]);
+    expect(row('UI14')).toEqual(['case-study-board', 'dom-explorer', ['web-code'], ['case-analysis'], 'none', 'W5 W7 W15 W16 W18', 'CA1', ['intermediate', 'advanced']]);
   });
   it('uses built stages and panel modes only: introductory lessons are beginner (controls, CSS shown and collapsible); no CSS is edited before UI12', () => {
     const built = [...WEB_STAGES_BUILT, ...CASE_STAGES_BUILT];
@@ -210,67 +230,91 @@ describe('uiFromBlueprint (UI_SHAPES)', () => {
     // without its † part, which is not written.
     expect(Object.entries(UI_SHAPES).flatMap(([id, s]) => (s.optionalStages ?? []).filter(stage => !built.includes(stage)).map(stage => [id, stage]))).toEqual([]);
     expect(curriculum.lessons.find(l => l.lessonId === 'UI08')!.capabilities).toEqual(['web-code']);
+    // UI-3: each row's modes, one by one (UI12–UI14's are their lessons', published in UI-4).
+    expect(Object.entries(UI_SHAPES).map(([id, s]) => [id, s.modes])).toEqual([
+      ['UI01', ['beginner']], ['UI02', ['beginner']], ['UI03', ['beginner']], ['UI04', ['beginner']], ['UI05', ['beginner', 'intermediate']],
+      ['UI06', ['beginner']], ['UI07', ['beginner', 'intermediate']], ['UI08', ['beginner']], ['UI09', ['beginner', 'intermediate']],
+      ['UI10', ['beginner', 'intermediate']], ['UI11', ['beginner', 'intermediate']],
+      ['UI12', ['intermediate', 'advanced']], ['UI13', ['intermediate', 'advanced']], ['UI14', ['intermediate', 'advanced']]]);
     for (const [id, s] of Object.entries(UI_SHAPES)) {
       for (const stage of s.stages) expect(built, `${id} ${stage}`).toContain(stage);
       for (const stage of s.optionalStages ?? []) if (id !== 'UI08') expect(built, `${id} ${stage}`).toContain(stage);
-      expect(s.stages, id).toContain('W18');
+      // Every page is a W18 panel: a web-code-first row needs W18 in its stages; UI10, case-analysis first, needs it for its
+      // † page, in its optional stages (UI-3).
+      if (s.capabilities[0] === 'web-code') expect(s.stages, id).toContain('W18');
+      else expect([id, s.capabilities, s.optional, s.optionalStages]).toEqual(['UI10', ['case-analysis'], ['web-code'], ['W15', 'W18']]);
       for (const m of s.modes) expect(DESIGN_MODES, id).toContain(m);
-      expect(s.modes[0], id).toBe('beginner');
-      expect(s.modes.filter(m => m === 'advanced' || m === 'challenge'), id).toEqual([]);
-      // A Beginner lesson of the blueprint is beginner only; an Intermediate one also reads the annotated CSS.
-      expect(s.modes, id).toEqual(blueprint(id).difficulty === 'Beginner' ? ['beginner'] : ['beginner', 'intermediate']);
+      expect(s.modes, id).not.toContain('challenge');
+      // No CSS is edited before UI12: nothing before it declares advanced (or challenge).
+      if (id < 'UI12') expect(s.modes.filter(m => m === 'advanced' || m === 'challenge'), id).toEqual([]);
+      // The rule, as it is since UI-3. Before UI12, a Beginner lesson of the blueprint is beginner only (the controls, the
+      // generated CSS read-only) and an Intermediate one also reads the annotated CSS. From UI12 on, UI0 §3.5 and the
+      // UI-0c record (UI_SHAPES' `modes`: "UI12 之前不用 advanced、challenge"; learners who know CSS rewrite it from UI12
+      // on) let a lesson make the generated CSS editable: UI12–UI14 declare intermediate and advanced (the annotated CSS
+      // first, then the editable one; a hand edit locks the controls, W18 record §3), whatever their blueprint difficulty
+      // (UI12 is Intermediate, UI13 and UI14 Advanced). None of them starts on beginner: their learners have done UI01–UI11.
+      expect(s.modes, id).toEqual(id >= 'UI12' ? ['intermediate', 'advanced'] : blueprint(id).difficulty === 'Beginner' ? ['beginner'] : ['beginner', 'intermediate']);
     }
   });
-  it('builds UI01–UI09 from the blueprint: titles, objectives and prerequisites come from planning-data; the † adds case-analysis', () => {
+  it('builds UI01–UI14 from the blueprint: titles, objectives and prerequisites come from planning-data; the † adds case-analysis (UI10\'s adds web-code)', () => {
+    // UI-3: + UI10–UI14.
     expect(Object.keys(UI_SHAPES).map(id => [id, uiFromBlueprint(id, 's', 45).title, uiFromBlueprint(id, 's', 45).prerequisites])).toEqual([
       ['UI01', '介面設計是什麼：好介面的判準', []], ['UI02', '視覺層級：大小、對比、位置', ['UI01']], ['UI03', '格式塔原則與分組', ['UI02']],
       ['UI04', '間距與節奏：4／8 pt 系統', ['UI03']], ['UI05', '版面格線與對齊', ['UI04']], ['UI06', '字體排印：字級、行高、行長', ['UI02']],
-      ['UI07', '中文與多語排版', ['UI06']], ['UI08', '色彩基礎：色相、明度、彩度', ['UI01']], ['UI09', '色彩系統與語意色', ['UI08']]]);
+      ['UI07', '中文與多語排版', ['UI06']], ['UI08', '色彩基礎：色相、明度、彩度', ['UI01']], ['UI09', '色彩系統與語意色', ['UI08']],
+      ['UI10', '對比與可讀性：WCAG 對比', ['UI08']], ['UI11', '圖示與圖像', ['UI03']], ['UI12', '元件狀態：懸停、焦點、停用、錯誤', ['UI09']],
+      ['UI13', '深色模式與主題', ['UI09', 'UI10']], ['UI14', '資料密集介面：表格與儀表板', ['UI05', 'UI12']]]);
     for (const id of Object.keys(UI_SHAPES)) {
       const b = blueprint(id), o = uiFromBlueprint(id, 's', 45);
       expect(o.objectives.length, id).toBeGreaterThanOrEqual(3);
+      // UI-3: UI10 is case-analysis first; every other row is web-code first.
       expect(o, id).toMatchObject({ slug: b.slug, title: b.title, summary: 's', minutes: 45, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty,
-        prerequisites: b.prerequisites, recommended: b.recommended, apcs: ['none'], activity: UI_SHAPES[id].activity, capabilities: ['web-code'], visualization: 'none',
-        status: 'complete', version: '1.0.0', blueprintId: id });
+        prerequisites: b.prerequisites, recommended: b.recommended, apcs: ['none'], activity: UI_SHAPES[id].activity, capabilities: id === 'UI10' ? ['case-analysis'] : ['web-code'],
+        visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: id });
     }
     expect(uiFromBlueprint('UI01', 's', 45).recommended).toEqual(['SA14']);
-    for (const id of ['UI01', 'UI02', 'UI03']) expect(uiFromBlueprint(id, 's', 45, true).capabilities, id).toEqual(['web-code', 'case-analysis']);
-    for (const id of ['UI04', 'UI05', 'UI06', 'UI07', 'UI09']) expect(() => uiFromBlueprint(id, 's', 45, true), id).toThrow(`${id} has no optional capability`);
+    // UI-3: + UI11 and UI14 (withCase); UI10's † is the other way round, a web-code page beside its case exercises.
+    for (const id of ['UI01', 'UI02', 'UI03', 'UI11', 'UI14']) expect(uiFromBlueprint(id, 's', 45, true).capabilities, id).toEqual(['web-code', 'case-analysis']);
+    expect(uiFromBlueprint('UI10', 's', 45, true)).toMatchObject({ activity: 'case-analysis', capabilities: ['case-analysis', 'web-code'] });
+    for (const id of ['UI04', 'UI05', 'UI06', 'UI07', 'UI09', 'UI12', 'UI13']) expect(() => uiFromBlueprint(id, 's', 45, true), id).toThrow(`${id} has no optional capability`);
     // UI-2b: UI08 has a † part (case-analysis) that needs CA4; UI-3 built CA4, so the builder accepts it (the part is not written).
     expect(uiFromBlueprint('UI08', 's', 45, true).capabilities).toEqual(['web-code', 'case-analysis']);
   });
-  it('throws for a lesson that has no row yet: UI10 to UI15', () => {
-    // UI-2b: UI08 and UI09 have rows now.
-    expect(() => uiFromBlueprint('UI10', 's', 45)).toThrow('UI10: no ui-design lesson shape for the blueprint activity color-contrast');
-    expect(() => uiFromBlueprint('UI12', 's', 45)).toThrow('UI12: no ui-design lesson shape for the blueprint activity case-study-board');
+  it('throws for a lesson that has no row yet: UI15 only', () => {
+    // UI-2b: UI08 and UI09 have rows now. UI-3: UI10–UI14 too.
     expect(() => uiFromBlueprint('UI15', 's', 45)).toThrow('UI15: no ui-design lesson shape for the blueprint activity challenge-stages');
-    for (const id of ['UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15']) expect(() => uiFromBlueprint(id, 's', 45), id).toThrow(`${id}: no ui-design lesson shape for the blueprint activity ${blueprint(id).activity}`);
+    expect(planning.plannedLessons.filter(l => l.islandId === 'ui-design' && !(l.lessonId in UI_SHAPES)).map(l => l.lessonId)).toEqual(['UI15']);
   });
-  it('throws for a stage that is not built (CA5, the never-built W6), the optional part\'s only when it is added, and for an activity that is not registered; W17 and CA4 (built) no longer stop UI12, UI10 and UI08\'s †', () => {
-    // Rows the design plans (§2.1), added for this test only.
-    const rows = UI_SHAPES as Record<string, (typeof UI_SHAPES)[string]>, ui02 = rows.UI02, ui08 = rows.UI08;
+  it('throws for a stage that is not built (CA5, the never-built W6), the optional part\'s only when it is added, and for an activity that is not registered; W17 and CA4 (built) do not stop UI12, UI10 and UI08\'s †', () => {
+    // UI-3: the real rows of UI12 (W17) and UI10 (CA4, case-analysis first) build, UI10's with and without its † page.
+    expect(UI_SHAPES.UI12.stages).toContain('W17');
+    expect(uiFromBlueprint('UI12', 's', 45)).toMatchObject({ capabilities: ['web-code'], activity: 'dom-explorer' });
+    expect(UI_SHAPES.UI10.stages).toContain('CA4');
+    expect(uiFromBlueprint('UI10', 's', 45)).toMatchObject({ activity: 'case-analysis', capabilities: ['case-analysis'], blueprintId: 'UI10' });
+    expect(uiFromBlueprint('UI10', 's', 45, true).capabilities).toEqual(['case-analysis', 'web-code']);
+    // Rows the test needs, added for it only. UI-3: UI10–UI14 have real rows now, so the synthetic ones go on UI15, the one
+    // lesson without a row (its blueprint activity is challenge-stages); the real rows a case touches (UI02, UI08) are
+    // restored, and afterwards every row is exactly as it was.
+    const rows = UI_SHAPES as Record<string, (typeof UI_SHAPES)[string]>, before = Object.entries(UI_SHAPES), ui02 = rows.UI02, ui08 = rows.UI08;
+    expect('UI15' in rows).toBe(false);
     try {
-      rows.UI12 = { blueprint: 'case-study-board', activity: 'dom-explorer', capabilities: ['web-code'], visualization: 'none', stages: ['W15', 'W16', 'W17', 'W18'], modes: ['beginner'] };
-      expect(uiFromBlueprint('UI12', 's', 45)).toMatchObject({ capabilities: ['web-code'], activity: 'dom-explorer' });
-      // UI-3 built CA4: UI10's planned row (§2.1) builds, with and without its † web-code part; a row needing CA5 does not.
-      rows.UI10 = { blueprint: 'color-contrast', activity: 'case-analysis', capabilities: ['case-analysis'], optional: ['web-code'], visualization: 'none', stages: ['CA1', 'CA4'], optionalStages: ['W15'], modes: [] };
-      expect(uiFromBlueprint('UI10', 's', 45)).toMatchObject({ activity: 'case-analysis', capabilities: ['case-analysis'], blueprintId: 'UI10' });
-      expect(uiFromBlueprint('UI10', 's', 45, true).capabilities).toEqual(['case-analysis', 'web-code']);
-      rows.UI10 = { ...rows.UI10, stages: ['CA1', 'CA4', 'CA5'] };
-      expect(() => uiFromBlueprint('UI10', 's', 45)).toThrow('UI10: the case-analysis stage CA5 is not built yet (the lesson needs CA1, CA4, CA5)');
+      // A case-analysis row needing CA5 (not built) does not build.
+      rows.UI15 = { blueprint: 'challenge-stages', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA4', 'CA5'], modes: [] };
+      expect(() => uiFromBlueprint('UI15', 's', 45)).toThrow('UI15: the case-analysis stage CA5 is not built yet (the lesson needs CA1, CA4, CA5)');
       // UI08's real row (UI-2b): its † part builds now; one needing CA5 would not, and only when it is added.
       rows.UI08 = { ...ui08, optionalStages: ['CA1', 'CA4', 'CA5'] };
       expect(uiFromBlueprint('UI08', 's', 45).capabilities).toEqual(['web-code']);
       expect(() => uiFromBlueprint('UI08', 's', 45, true)).toThrow('UI08: the case-analysis stage CA5 is not built yet (the lesson needs W15, W16, W18, CA1, CA4, CA5)');
-      // The never-built W6, on a row for UI13 (another color-contrast lesson), since UI09 has a real row.
-      rows.UI13 = { blueprint: 'color-contrast', activity: 'dom-explorer', capabilities: ['web-code'], visualization: 'none', stages: ['W6'], modes: ['beginner'] };
-      expect(() => uiFromBlueprint('UI13', 's', 45)).toThrow('UI13: the web-code stage W6 is not built yet (the lesson needs W6)');
-      rows.UI11 = { blueprint: 'case-study-board', activity: 'case-study-board', capabilities: ['web-code'], visualization: 'none', stages: ['W15'], modes: ['beginner'] };
-      expect(() => uiFromBlueprint('UI11', 's', 45)).toThrow('UI11: the case-study-board activity is not registered yet');
+      // The never-built W6.
+      rows.UI15 = { blueprint: 'challenge-stages', activity: 'dom-explorer', capabilities: ['web-code'], visualization: 'none', stages: ['W6'], modes: ['beginner'] };
+      expect(() => uiFromBlueprint('UI15', 's', 45)).toThrow('UI15: the web-code stage W6 is not built yet (the lesson needs W6)');
+      rows.UI15 = { blueprint: 'challenge-stages', activity: 'case-study-board', capabilities: ['web-code'], visualization: 'none', stages: ['W15'], modes: ['beginner'] };
+      expect(() => uiFromBlueprint('UI15', 's', 45)).toThrow('UI15: the case-study-board activity is not registered yet');
       rows.UI02 = { ...ui02, stages: ['W15', 'XY1'] };
       expect(() => uiFromBlueprint('UI02', 's', 45)).toThrow('UI02: unknown engine stage XY1');
-    } finally { delete rows.UI10; delete rows.UI11; delete rows.UI12; delete rows.UI13; rows.UI02 = ui02; rows.UI08 = ui08; }
-    expect(Object.keys(UI_SHAPES)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09']);
+    } finally { delete rows.UI15; rows.UI02 = ui02; rows.UI08 = ui08; }
+    expect(Object.entries(UI_SHAPES)).toEqual(before);
+    expect(Object.keys(UI_SHAPES)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14']);
   });
   it('refuses lessons of other islands; other builders refuse UI lessons', () => {
     expect(() => uiFromBlueprint('UX01', 's', 45)).toThrow('UX01 is not a UI design lesson of the blueprint');
@@ -285,16 +329,18 @@ describe('uiFromBlueprint (UI_SHAPES)', () => {
 });
 
 describe('the ui-design island: prepared in UI-0c, published from UI-1', () => {
-  it('publishes UI01–UI09 in id order and in its units, as their UI_SHAPES rows say (UI01–UI03 with the †); UI10–UI15 stay planned outlines without a page; the island is open, its map planned', () => {
+  it('publishes UI01–UI11 in id order and in its units, as their UI_SHAPES rows say (UI01–UI03, UI10 and UI11 with the †); UI12–UI15 stay planned outlines without a page; the island is open, its map planned', () => {
     const written = lessons.filter(l => l.islandId === 'ui-design');
     // UI-1: UI01–UI04; the minutes and the † (withOptional) are the integration's. UI-2a: + UI05–UI06 (no †). UI-2b: +
-    // UI07–UI09 (no †: UI08's needed CA4, built in UI-3, and is not written).
+    // UI07–UI09 (no †: UI08's needed CA4, built in UI-3, and is not written). UI-3: + UI10 (case-analysis first, its †
+    // a web-code page) and UI11 (with its † case exercises).
     expect(written.map(l => [l.lessonId, l.estimatedMinutes, l.capabilities, l.activity])).toEqual([
       ['UI01', 45, ['web-code', 'case-analysis'], 'dom-explorer'], ['UI02', 50, ['web-code', 'case-analysis'], 'visual-hierarchy'],
       ['UI03', 50, ['web-code', 'case-analysis'], 'visual-hierarchy'], ['UI04', 50, ['web-code'], 'dom-explorer'],
       ['UI05', 55, ['web-code'], 'dom-explorer'], ['UI06', 50, ['web-code'], 'dom-explorer'],
-      ['UI07', 55, ['web-code'], 'dom-explorer'], ['UI08', 50, ['web-code'], 'dom-explorer'], ['UI09', 55, ['web-code'], 'dom-explorer']]);
-    expect(Object.keys(curriculum.contents).filter(id => id.startsWith('UI'))).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09']);
+      ['UI07', 55, ['web-code'], 'dom-explorer'], ['UI08', 50, ['web-code'], 'dom-explorer'], ['UI09', 55, ['web-code'], 'dom-explorer'],
+      ['UI10', 55, ['case-analysis', 'web-code'], 'case-analysis'], ['UI11', 50, ['web-code', 'case-analysis'], 'dom-explorer']]);
+    expect(Object.keys(curriculum.contents).filter(id => id.startsWith('UI'))).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11']);
     // Every unit lists only published lessons, in id order, and together they are the published lessons.
     expect(UNITS['ui-design'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     for (const l of written) {
@@ -317,14 +363,20 @@ describe('the ui-design island: prepared in UI-0c, published from UI-1', () => {
   it('teaches every lesson on the panel modes of its UI_SHAPES row: every exercise is a panel in one of them (controls only, no CSS written by hand), every check names its category', () => {
     // UI-2a: + UI05 (beginner and intermediate) and UI06 (beginner); no lesson declares advanced or challenge.
     // UI-2b: + UI07 (beginner and intermediate), UI08 (beginner) and UI09 (beginner and intermediate).
-    const ids = ['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09'] as const;
+    // UI-3: + UI10 (its † page; beginner and intermediate) and UI11 (beginner and intermediate). Still no published lesson
+    // declares advanced or challenge (UI12–UI14's rows do; they are published in UI-4).
+    const ids = ['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11'] as const;
     expect(ids.map(id => [id, curriculum.contents[id]!.webCode!.modes])).toEqual([
       ['UI01', ['beginner']], ['UI02', ['beginner']], ['UI03', ['beginner']], ['UI04', ['beginner']], ['UI05', ['beginner', 'intermediate']], ['UI06', ['beginner']],
-      ['UI07', ['beginner', 'intermediate']], ['UI08', ['beginner']], ['UI09', ['beginner', 'intermediate']]]);
+      ['UI07', ['beginner', 'intermediate']], ['UI08', ['beginner']], ['UI09', ['beginner', 'intermediate']], ['UI10', ['beginner', 'intermediate']],
+      ['UI11', ['beginner', 'intermediate']]]);
+    // Every published lesson has web-code pages (UI10's are its † part).
+    expect(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId)).toEqual([...ids]);
     // The intermediate panels (controls only; the generated CSS names each declaration's control): UI05's three widths;
-    // UI-2b: UI07's four line-breaking properties and its review column, UI09's scale exercise.
+    // UI-2b: UI07's four line-breaking properties and its review column, UI09's scale exercise. UI-3: UI10's two text
+    // sizes across the large-text line, UI11's icon set (its example and its exercise).
     const intermediate = ids.flatMap(id => { const web = curriculum.contents[id]!.webCode!; return [...web.examples, ...web.exercises].filter(v => v.design?.mode === 'intermediate').map(v => v.id); });
-    expect(intermediate).toEqual(['ui05-three-widths', 'ui05-x-tiles', 'ui07-breaks', 'ui07-x-column', 'ui09-x-scale']);
+    expect(intermediate).toEqual(['ui05-three-widths', 'ui05-x-tiles', 'ui07-breaks', 'ui07-x-column', 'ui09-x-scale', 'ui10-sizes', 'ui11-icon-set', 'ui11-x-icon-set']);
     for (const id of ids) {
       const web = curriculum.contents[id]!.webCode!;
       expect(web.modes, id).toEqual(UI_SHAPES[id].modes);
@@ -342,13 +394,14 @@ describe('the ui-design island: prepared in UI-0c, published from UI-1', () => {
       expect(!!curriculum.contents[id]!.cases?.exercises.length, id).toBe(curriculum.lessons.find(l => l.lessonId === id)!.capabilities.includes('case-analysis'));
     }
   });
-  it('changes no other lesson: web-code pairs with case-analysis on UI01–UI03 only, visual-hierarchy is UI02 and UI03, the other case-analysis and web-code lessons are the same, and the curriculum is valid', () => {
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03']);
+  it('changes no other lesson: web-code pairs with case-analysis on UI01–UI03, UI10 and UI11 only, visual-hierarchy is UI02 and UI03, the other case-analysis and web-code lessons are the same, and the curriculum is valid', () => {
+    // UI-3: + UI10 (case-analysis with its † web-code page) and UI11 (web-code with its † case exercises).
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11']);
     expect(curriculum.lessons.filter(l => l.activity === 'visual-hierarchy').map(l => l.lessonId)).toEqual(['UI02', 'UI03']);
     // MIS-2 published MIS04–MIS05 on case-analysis as well (the UI-0c list, written before it merged, stopped at MIS03);
     // SA-2a published SA06 (model-diagram with case-analysis).
     expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId))
-      .toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03']);
+      .toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11']);
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('web-code')).map(l => l.islandId))]).toEqual(['ui-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
     // W18's modes and designs are UI's only: every other web-code lesson is as it was.
     for (const l of curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.islandId !== 'ui-design')) {

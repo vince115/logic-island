@@ -645,10 +645,12 @@ export function misFromBlueprint(lessonId: string, summary: string, minutes: num
  * `optional` (the † of §2.1, approved by the product owner: §6.2a item 1) is case-analysis, added with `withOptional`, and
  * `optionalStages` are the stages it needs. `modes` are the W18 design modes the lesson is meant to declare in its
  * `content.webCode.modes` (§6.2a item 2: introductory lessons use the visual controls with the generated CSS shown and
- * collapsible; the intermediate ones also read the annotated CSS). UI01–UI09 are mapped (UI-2b: UI08's † part needed CA4,
- * built since UI-3, and is not written: `withOptional` is false); UI10 on have no row yet: each is one more row here
- * (UI10's is its writer's to add; UI12 uses W17, built 2026-12-06). A stage not built (W6, which was never built, or a
- * CA stage after CA4) stops the builder.
+ * collapsible; the intermediate ones also read the annotated CSS; from UI12 on, §3.5 and the UI-0c record let learners
+ * who know CSS edit the generated CSS: `advanced`). UI01–UI11 are mapped and published (UI-2b: UI08's † part needed CA4,
+ * built since UI-3, and is not written: `withOptional` is false; UI-3: UI10, case-analysis first on CA1 and CA4 with its
+ * † web-code page on W15 and W18, and UI11 with its † part). The rows of UI12–UI14 were written with their lessons, which
+ * are published in UI-4 (UI12 uses W17, built 2026-12-06); UI15 has no row yet. A stage not built (W6, which was never
+ * built, or a CA stage not in CASE_STAGES_BUILT) stops the builder.
  */
 type UiShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType;
   stages: readonly string[]; optionalStages?: readonly string[]; modes: readonly WebDesignMode[] };
@@ -670,9 +672,17 @@ export const UI_SHAPES: Readonly<Record<string, UiShape>> = {
   // W18 (W18b extended W18 and has no stage id of its own).
   UI07: page('case-study-board', ['W9', 'W15', 'W18'], ['beginner', 'intermediate']),
   // UI-2b: colour in HSL (W15 `color`, `contrast`; W16 `rank`, `distinct`). The † part (relative luminance and contrast
-  // ratios) needs CA4, which is not built, and is not written: UI08 is published without it (`withOptional` false).
+  // ratios) needs CA4, which was not built then (it is since UI-3), and is not written: UI08 is published without it
+  // (`withOptional` false); UI10 teaches them.
   UI08: { ...page('color-contrast', ['W15', 'W16', 'W18'], ['beginner']), optional: ['case-analysis'], optionalStages: ['CA1', 'CA4'] },
   UI09: page('color-contrast', ['W15', 'W16', 'W18'], ['beginner', 'intermediate']),
+  // UI-3: contrast and readability, case-analysis first (CA1 and CA4, the contrast query); the † is a web-code page on W15
+  // and the W18 panel, so W18 is in `optionalStages` and `modes` are the † page's.
+  UI10: { blueprint: 'color-contrast', activity: 'case-analysis', capabilities: ['case-analysis'], optional: ['web-code'], visualization: 'none', stages: ['CA1', 'CA4'], optionalStages: ['W15', 'W18'], modes: ['beginner', 'intermediate'] },
+  UI11: withCase(page('case-study-board', ['W5', 'W15', 'W16', 'W18'], ['beginner', 'intermediate'])),
+  UI12: page('case-study-board', ['W5', 'W15', 'W16', 'W17', 'W18'], ['intermediate', 'advanced']),
+  UI13: page('color-contrast', ['W4', 'W15', 'W16', 'W18'], ['intermediate', 'advanced'], 'dom-explorer'),
+  UI14: withCase(page('case-study-board', ['W5', 'W7', 'W15', 'W16', 'W18'], ['intermediate', 'advanced'])),
 };
 /**
  * The web-code engine stages that exist (WEB0_WEB_CODE_CAPABILITY.md §9): W1–W5 and W7–W14 (W6, a load timeline model,
@@ -987,6 +997,11 @@ const uiDesign: Outline[] = [
   uiFromBlueprint('UI07', '以島嶼書店的頁面練習中文介面的排版：寫出以通用字族收尾的中文字體堆疊、用 lang 標示頁面的語言、處理中英混排的間距與基線，並讓價格不被拆成兩行、長網址不撐破欄寬、標點保有避頭尾。', 55),
   uiFromBlueprint('UI08', '用 HSL 的色相、彩度、明度描述與調整介面顏色，分辨 HSL 明度與眼睛感受到的亮度，以明度差而不是色相分出前景與背景，並用一個品牌色相調出主要、次要與表面三個層次的配色。', 50),
   uiFromBlueprint('UI09', '為島嶼書店整理主色與中性色的色階、以用途命名的語意色 token，讓每一組文字與底色達到 WCAG 對比，並讓每一種狀態除了顏色還有圖示、文字或形狀的線索。', 55),
+  // UI-3 (2026-12-07): contrast and readability (UI10, case-analysis first: CA4's contrast queries on three scenarios, with
+  // its † web-code page, an intermediate example and a beginner panel exercise) and icons and imagery (UI11, beginner and
+  // intermediate panels, with its † case exercises: which icons need visible text, which kind of alternative text an image needs).
+  uiFromBlueprint('UI10', '依 WCAG 的公式從相對亮度算出對比率，判斷島嶼書店各處文字是一般還是大型文字、達到 AA、AAA 或未達 AA，在保留色相的候選中選出明度改動最小的合格修正色，最後用控制項把一頁書單的配色修到 AA。', 55, true),
+  uiFromBlueprint('UI11', '以島嶼書店的工具列與書頁為例，用控制項讓一組圖示共用一個尺寸與筆畫，替不常見的圖示加上看得見的文字，確認只有圖示的按鈕有無障礙名稱，並依裝飾、資訊與功能三種作用判斷圖片的替代文字。', 50, true),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */
