@@ -208,8 +208,8 @@ describe('the information-systems island: prepared in MIS-0, published from MIS-
   it('adds MIS01–MIS05 and changes no other lesson: case-analysis is SA01–SA06, MIS01–MIS05 and (UI-1) UI01–UI03\'s † exercises, every lesson is on a curriculum island, and the curriculum is valid', () => {
     // MIS-2: + MIS04–MIS05. SA-2a: + SA06 (its use-case description is case-analysis beside its model-diagram). UI-1: + UI01–UI03,
     // whose † case exercises sit beside their web-code pages (UI0 §6.2a item 1). UI-3: + UI10 (a case-analysis lesson on
-    // CA4's contrast query) and UI11 (its † case exercises).
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11']);
+    // CA4's contrast query) and UI11 (its † case exercises). UI-4: + UI14 (its † case exercise).
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14']);
     for (const l of curriculum.lessons) expect((ISLAND_IDS as readonly string[]).includes(l.islandId), l.lessonId).toBe(true);
     expect(Object.keys(curriculum.contents).filter(id => id.startsWith('MIS'))).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
     expect(validateCurriculum(curriculum)).toEqual([]);
