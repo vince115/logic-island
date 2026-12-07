@@ -6,11 +6,11 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 289 |
-| 規劃中課程 | 231 |
+| 已發布課程 | 291 |
+| 規劃中課程 | 229 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 55.6% |
-| 最近一批（第 67 批）完成 | 4 堂（UI01、UI02、UI03、UI04） |
+| 整體覆蓋率 | 56.0% |
+| 最近一批（第 68 批）完成 | 2 堂（UI05、UI06） |
 | 可完整學完的學習路線 | 3 條（APCS／資訊科學基礎、網路與系統、前端工程）／12 條 |
 
 ## 批次
@@ -83,6 +83,7 @@
 | 65 | 2026-12-06 | MIS04、MIS05 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 180 檔 5557 passed／9 skipped、Production build（預設與 REGIONAL_WORLD 旗標開）、E2E 桌機＋手機旗標關 600 passed／3 failed／303 skipped（main 既有回歸 #36 的 D.3-5c、D.3-6d 單獨重跑仍失敗；D.3-5b 是負載下的失敗，單獨重跑通過）；e2e/case-analysis.spec.ts 涵蓋 MIS04、MIS05：只用鍵盤、起始狀態未通過、參考解答通過、375px 沒有水平捲動、主控台沒有錯誤；旗標開 REGIONAL_WORLD 50 passed；初始 JavaScript：`/`、`/curriculum`、`/regions/cs` 不變；與 main（UI-0a 的 W15／W16）合併後重跑目標測試；洩漏掃描乾淨 |
 | 66 | 2026-12-06 | SA06 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 186 檔 5771 passed／9 skipped（含 MD1：使用案例的規則與斷言、確定的排版、ER 的輸出逐位元不變、編輯器的鍵盤與無障礙名稱）、Production build（預設與 REGIONAL_WORLD 旗標開）、E2E 桌機＋手機旗標關 607 passed／2 failed／303 skipped（只剩 main 既有回歸 #36 的 D.3-5c、D.3-6d，單獨重跑仍失敗）；新增 e2e/model-diagram.spec.ts：每個建模練習只用鍵盤從起始圖建出參考圖、檢查通過、文字版與參考一致、頁面同時有「UML 的規定」與「本課的規則」、375px 沒有水平捲動且選單 16px、只有建模課載入編輯器；個案練習板在手機上的選單與輸入框改為 16px（e2e 斷言）；旗標開 50 passed；初始 JavaScript：`/`、`/curriculum`、`/regions/cs` 不變；洩漏掃描乾淨 |
 | 67 | 2026-12-06 | UI01、UI02、UI03、UI04 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 185 檔 5748 passed／9 skipped（每堂 UI 課的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build（預設與 REGIONAL_WORLD、P9 旗標開）、E2E 桌機＋手機旗標關 625 passed／4 failed／303 skipped（#36 的兩個，與負載敏感的 D.3-5b 桌機與手機，單獨重跑通過）；新增入門面板練習的鍵盤 E2E（起始不通過、解答通過、產生的 CSS、收合、重設）、375px 版面、深色主題對比、完成進度與載入檢查；初始 JavaScript 不變；合併 main 5fae047（SA-2a）後 Vitest 188 檔 5872 passed／9 skipped，相關 E2E 319 passed／9 skipped |
+| 68 | 2026-12-06 | UI05、UI06 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 188 檔 5876 passed／9 skipped（UI05、UI06 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build、E2E 桌機＋手機 630 passed／11 failed／303 skipped（單獨重跑後只剩 #36 的 D.3-5c 兩項與 D.3-6d 一項；其餘是負載敏感的 3D 與計時測試，單獨重跑通過）、E2E 新增中階面板的鍵盤走查與 UI05 的預覽寬度，並以故意少設一個控制項證明會失敗、旗標開 REGIONAL_WORLD 50 passed、/、/curriculum、/regions/design 的初始 JavaScript 逐檔相同 |
 
 ## 各區域與島嶼
 
@@ -103,7 +104,7 @@
 | AI 人工智慧群島 | 生成式 AI 島 | GEN | 2 | 18 | 10.0% |
 | AI 人工智慧群島 | AI 代理島 | AG | 0 | 25 | 0.0% |
 | AI 人工智慧群島 | AI 工程與 MLOps 島 | OPS | 0 | 20 | 0.0% |
-| 數位設計群島 | UI 設計島 | UI | 4 | 11 | 26.7% |
+| 數位設計群島 | UI 設計島 | UI | 6 | 9 | 40.0% |
 | 數位設計群島 | UX 研究島 | UX | 0 | 15 | 0.0% |
 | 數位設計群島 | 互動設計島 | IXD | 0 | 14 | 0.0% |
 | 數位設計群島 | 設計系統島 | DSY | 0 | 12 | 0.0% |
@@ -410,8 +411,8 @@
 | UI02 | 視覺層級：大小、對比、位置 | 完成 | 100% | 活動 visual-hierarchy | 通過 | `TBD` | 已完成（待合併） |
 | UI03 | 格式塔原則與分組 | 完成 | 100% | 活動 visual-hierarchy | 通過 | `TBD` | 已完成（待合併） |
 | UI04 | 間距與節奏：4／8 pt 系統 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
-| UI05 | 版面格線與對齊 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| UI06 | 字體排印：字級、行高、行長 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| UI05 | 版面格線與對齊 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
+| UI06 | 字體排印：字級、行高、行長 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
 | UI07 | 中文與多語排版 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | UI08 | 色彩基礎：色相、明度、彩度 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | UI09 | 色彩系統與語意色 | 規劃中 | 大綱 | — | — | — | 規劃中 |
