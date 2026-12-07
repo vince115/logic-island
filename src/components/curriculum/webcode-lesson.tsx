@@ -7,7 +7,7 @@ import { Highlighted } from '@/components/highlighted';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { runInFrame } from '@/lib/webcode/frame';
 import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_TEST_NAME, WEB_VIEWPORT,
-  type TsCompiler, type WebBuild, type WebCheck, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebNextSupport, type WebReport, type WebRunner, type WebSetup, type WebStored, type WebTestSupport, type WebVerdict, type WebViewport } from '@/lib/webcode/lesson';
+  type TsCompiler, type WebBuild, type WebCheck, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebNextSupport, type WebReport, type WebRunner, type WebSetup, type WebStateTarget, type WebStored, type WebTestSupport, type WebVerdict, type WebViewport } from '@/lib/webcode/lesson';
 import type { TsDiagnostic } from '@/lib/webcode/typescript';
 import { compileLazily, loadModulesLazily } from '@/lib/webcode/typescript-lazy';
 import { shownText } from './pre-text';
@@ -76,12 +76,16 @@ function trackFocus() {
 function giveFocusBack(frame: HTMLIFrameElement | null) {
   if (frame && document.activeElement === frame && lastFocus?.isConnected) lastFocus.focus({ preventScroll: true });
 }
+/** W17: the preview's state switcher (webcode-states.tsx), a chunk of its own that only a page listing `states` loads. */
+const StateSwitcher = dynamic(() => import('./webcode-states').then(m => m.StateSwitcher));
 /**
  * W18: `live`: a page shown with a design panel. Its harness gets the live style sheet part (`part`), and each time the
  * panel's CSS changes it is posted to the frame, which puts it in place of style.css: no reload (and once the frame has
  * loaded, the CSS of that moment, should it have changed while the frame loaded).
+ * W17: `states`: the preview has a state switcher; its chunk hands over the frame's states part (after the live one), and
+ * the frame is made once it has.
  */
-function LivePage({ files, title, height, run, setup, widths, compile, modules: load, live }: { files: WebFiles; title: string; height?: number; run: number; setup?: WebSetup; widths?: number[]; compile: TsCompiler; modules: WebModulesLoader; live?: { part: (harness: string) => string; css: string } }) {
+function LivePage({ files, title, height, run, setup, widths, compile, modules: load, live, states }: { files: WebFiles; title: string; height?: number; run: number; setup?: WebSetup; widths?: number[]; compile: TsCompiler; modules: WebModulesLoader; live?: { part: (harness: string) => string; css: string }; states?: WebStateTarget[] }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const inBrowser = useInBrowser();
   // W11: a script.ts is checked and transpiled first (by the compiler in a worker, loaded the first time one is needed);
@@ -121,10 +125,12 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
     worker: reported ? (reported.report.worker.active !== 'activated' ? undefined : reported.report.worker.version !== 'previous' ? reported.sw
       : carried.worker ?? (setup?.worker && typeof setup.worker === 'object' ? setup.worker.previous : undefined)) : carried.worker });
   const nonce = `${useId().replace(/[^a-zA-Z0-9]/g, '')}r${run}c${carried.cleared}`;
-  const part = live?.part;
-  const html = useMemo(() => !pageFiles ? '' : webDocument(pageFiles, nonce, true, { ...setup, ...(carried.stored ? { storage: carried.stored.local, cookies: carried.stored.cookies } : {}),
+  const [forcing, setForcing] = useState<{ part: (harness: string) => string }>();
+  const livePart = live?.part, waiting = !!states && !forcing;
+  const part = useMemo(() => forcing && states ? (harness: string) => forcing.part(livePart ? livePart(harness) : harness) : livePart, [forcing, states, livePart]);
+  const html = useMemo(() => !pageFiles || waiting ? '' : webDocument(pageFiles, nonce, true, { ...setup, ...(carried.stored ? { storage: carried.stored.local, cookies: carried.stored.cookies } : {}),
     ...(carried.kept ? { caches: carried.kept } : {}), ...(carried.worker !== undefined && files.sw !== undefined ? { worker: carried.worker === files.sw ? true as const : { previous: carried.worker } } : {}) }, outcome?.build, part),
-    [pageFiles, outcome?.build, files.sw, nonce, setup, carried.stored, carried.kept, carried.worker, part]);
+    [pageFiles, waiting, outcome?.build, files.sw, nonce, setup, carried.stored, carried.kept, carried.worker, part]);
   useLayoutEffect(() => { lastWorker.current = files.sw; }, [files.sw, nonce]);
   // FE-5: a page that runs tests waits for its turn before its frame is made, and gives the turn up once they have run.
   const testing = !!pageFiles && !!outcome?.tests;
@@ -188,8 +194,9 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
         <button type="button" aria-pressed={width === undefined} onClick={() => setWidth(undefined)}>填滿欄位</button>
         {width !== undefined && <span className={styles.note}>頁面寬 {width}px{scale < 1 ? `，縮小成 ${Math.round(scale * 100)}% 顯示` : ''}</span>}
       </div>}
+      {states && <StateSwitcher targets={states} title={title} frame={frame} nonce={nonce} loaded={loaded} onPart={setForcing}/>}
       <div ref={room} className={styles.room} style={width ? { height: shownHeight * scale } : undefined}>
-        {inBrowser && pageFiles && (!testing || turn === nonce) ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
+        {inBrowser && pageFiles && !waiting && (!testing || turn === nonce) ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
           style={width ? { boxSizing: 'content-box', height: shownHeight - 2, width, transform: `scale(${scale})`, transformOrigin: '0 0', transitionProperty: 'none' } : { height: shownHeight }}/>
           : <div className={styles.frame} style={{ height: shownHeight }} aria-hidden/>}
       </div>
@@ -302,7 +309,7 @@ function WebFilesExampleView({ example, tokens, compile = compileLazily, modules
     <p className={base.muted}><Rich text={example.description}/></p>
     <div className={styles.split}>
       <div className={styles.files}>{kinds.map(k => <FileCode key={k} name={WEB_FILE_NAMES[k]} text={example.files[k]!} tokens={tokens?.[k]}/>)}{moduleCode(example.files, tokens)}</div>
-      <LivePage files={shown} title={example.title} height={example.height} run={run} setup={example.setup} widths={example.widths} compile={compile} modules={modules}/>
+      <LivePage files={shown} title={example.title} height={example.height} run={run} setup={example.setup} widths={example.widths} compile={compile} modules={modules} states={example.states}/>
     </div>
     <details className={styles.facts}>
       <summary>這個頁面在瀏覽器裡的事實（{facts.length}）</summary>
@@ -386,7 +393,7 @@ function WebFilesExerciseBox({ exercise, tokens, run = runInFrame, compile = com
       <button type="button" className={base.primaryButton} onClick={check} aria-disabled={busy || undefined}><Check size={14} aria-hidden/>{busy ? '檢查中…' : '檢查'}</button>
       <button type="button" onClick={reset}><RotateCcw size={14} aria-hidden/>重設</button>
     </div>
-    <LivePage files={shown} title={exercise.title} height={exercise.height} run={runs} setup={exercise.setup} widths={exercise.widths} compile={compile} modules={modules}/>
+    <LivePage files={shown} title={exercise.title} height={exercise.height} run={runs} setup={exercise.setup} widths={exercise.widths} compile={compile} modules={modules} states={exercise.states}/>
     <ExerciseSteps id={id} exercise={exercise} verdict={verdict} viewport={viewport} what="你目前的檔案" tag={tag}/>
     <ExerciseVerdict announce={announce} verdict={verdict}/>
   </div>;

@@ -9,6 +9,8 @@
 > **UI-0c 已實作（2026-12-06）**：島嶼登錄為預備（`PREPARED_ISLAND_IDS`、前綴 UI）、`visual-hierarchy` 活動（綁 web-code）、`web-code` 與 `case-analysis` 的配對（§6.2a 第 1 項，UI 與 IXD 共用）、`UI_SHAPES` 的 UI01–UI07 與 `uiFromBlueprint`，見文末〈UI-0c 實作紀錄〉。W17、CA4 與 UI 課程尚未實作；島嶼還不在 `ISLAND_IDS`（UI-1）。
 >
 > **UI-1 已發布（2026-12-06，批次 67）**：島嶼移入 `ISLAND_IDS`（在 `generative-ai` 之後），發布 UI01–UI04（UI01–UI03 加 †），見文末〈UI-1 紀錄〉與 [UI_DESIGN_ISLAND](UI_DESIGN_ISLAND.md)。
+>
+> **W17 已實作（2026-12-06）**：強制元素狀態（`state` 步驟）與預覽的狀態切換器（§3.4），見文末〈W17 強制狀態（2026-12-06）〉；改寫在原處放寬選擇器，不插入複本，以該節為準。UI12 的列（UI-4 才加）寫 W17 不再被擋；UI12 還沒有寫。
 
 ## 0. 摘要
 
@@ -309,7 +311,9 @@ type Every = { every?: true };   // 每一個符合的元素都通過（至少�
 - 「`.btn-primary` 的 background-color 不一致：第 1 個是 #1e88e5，第 3 個是 #1976d2。」
 - 「<p.msg-error> 與 <p.msg-success> 只有顏色不同（color、border-left-color）：加上圖示、文字或線型這類不靠顏色的差別。」
 
-### 3.4 W17 強制狀態（UI-4）
+### 3.4 W17 強制狀態（UI-4；已實作 2026-12-06）
+
+> **已實作（2026-12-06）**：見文末〈W17 強制狀態（2026-12-06）〉，與本節不同的地方以它為準。最大的差別：改寫是**在原處把虛擬類別放寬**成 `:is(:hover, [data-li-state~="hover"])`，不在規則後面插入複本（複本會讓 `:not(:hover)` 對強制的元素仍然成立）；檢查框架會讓強制引起的轉場立刻結束；驗證也擋設計檢查其他選擇器裡的 `:hover`、`:active`；`states` 有 1–4 個元素與 label 的規則。
 
 WEB0 §8 已說明：`:focus-visible` 只在學習者的視窗有系統焦點時成立，依它套用的樣式不能用 `style` 檢查；指令稿也做不出真的 `:hover`。所以 UI12 的核心（設計看得見的焦點樣式）在現有引擎裡檢查不到。W17 做的事和開發者工具的「強制元素狀態」相同：
 
@@ -1230,3 +1234,142 @@ designExercise({ /* id、title、statement、hints、explanation、fixed: { html
 | 畫面（暫時的頁面，用完刪除） | 加了一個只放 fixture 關鍵字課程的暫時路由，`next start`（埠 3131）後以 Playwright 的 Chromium 在桌面（1440px）與 iPhone 13 各操作一次：選項文字帶名稱；鍵入選取（`an` → `anywhere`、`now` → `nowrap`、`s` → `sans-serif`）；產生的 CSS 與框架裡的計算值跟著變、同一個框架（`.price` 40px → 20px）；三個選單都高 44px，觸控裝置 16px、桌面 13px；沒有水平捲動；重設回到起始值；主控台沒有錯誤。之後刪除路由、以埠號停止伺服器，最後的 build 在刪除之後 |
 | `--check` | `scripts/curriculum-queue.ts --check`、`scripts/course-progress.ts --check` 都通過 |
 | 沒有執行 | 真機；`word-break`、`line-break` 的效果沒有以檢查量過（§6） |
+
+## UI-2a 紀錄（2026-12-06）
+
+UI-2a 只做整合（批次 68）：`lessons.ts` 的 `uiDesign` 加上 UI05（55 分）與 UI06（50 分）兩列（`uiFromBlueprint`，都沒有 `withOptional`），`UI_SHAPES.UI06` 加上 W7（行長的範例與練習用視窗、預覽寬度與 `resize`，同 UI02、UI05），`index.ts` 登錄 UI05–UI06，第三個單元「格線與字體排印」（UI05–UI06，UI07 在 UI-2b 加入）。**引擎、控制項、檢查（`src/lib/webcode/`）與兩份課程檔都沒有修改**。
+
+- UI05 是第一堂宣告中階模式（`['beginner', 'intermediate']`）的課：「同一份書單，三種寬度」頁面與「分類方格在三種寬度落在欄線上」練習是中階面板，仍只用控制項作答、沒有可以編輯 CSS 的欄位，產生的 CSS 每條宣告上面以註解寫出它來自的控制項。UI06 只宣告入門模式。進階與挑戰模式仍沒有任何課使用。
+- 已發布 289 → 291；設計區域與學習路線 H（產品設計）4 → 6／56（H 是唯一經過 UI05、UI06 的路線）；`/learn/css-grid-playground` 依藍圖的 `grid-playground` 列出 UI05，現在是已發布的連結（`tests/labs.test.ts`、`e2e/navigation.spec.ts` 跟著改為 3 個連結）；路由快照兩份各多兩個 slug（`layout-grids-and-alignment`、`typography-basics`）。
+- E2E：`e2e/webcode-lessons.spec.ts` 的練習迴圈改為也以鍵盤走過中階面板（同一個 `panelExercise`：起始不通過、解答通過、焦點留在「檢查」；產生的 CSS 等於 `designCss` 依面板模式算出的、連註解都相同；每條宣告的上一行是它的控制項標籤的註解、註解數等於控制項數，入門面板沒有註解；收合、重設；沒有可以編輯 CSS 的欄位），進階面板仍標成「not driven」。新增 UI05「分類方格」練習的預覽寬度測試（只用鍵盤切換 360、768、1280px，框架的寬度與頁面的兩個媒體查詢跟著變，頁面不水平捲動）；375px 的上下排列測試涵蓋 UI01–UI06。
+- 突變檢查：暫時讓 `panelExercise` 在中階模式略過「寬版：一列幾格」控制項，UI05 的練習測試在桌機與手機都失敗於「ui05-x-tiles solution」（看不到「全部通過。」）；還原後通過（與還原前的備份逐位元相同）。
+- 下一步：依編號順序發布。UI07 等 W18b 的關鍵字控制項，UI10 等 CA4，UI12 等 W17；UI08、UI09 與 UI11 可以先撰寫（UI11 要等 W18b），但排在 UI07 之後，所以 `island-capabilities.json` 的 `ui-design` 維持 `missing`（佇列的「下一批」仍是沒有可撰寫的島）。
+
+## W17 強制狀態（2026-12-06）
+
+本節記錄 W17：讓檢查與預覽看得到元素的滑過（`:hover`）、鍵盤焦點（`:focus-visible`）與按下（`:active`）狀態，給 UI12（元件狀態）用。依據是產品負責人的規則：只做 `state` 步驟與預覽的狀態切換器（§3.4）；步驟沒有 `state` 的頁面走完全相同的程式路徑（不改寫樣式表、不加屬性）；沒有用到新程式的頁面不載入它；`/` 與 `/curriculum` 的初始 JavaScript 不能增加，沒有 `state` 的網頁課程頁盡量少增加（下面量過）；切換器是 `role="radiogroup"` 的原生選項按鈕（方向鍵）、繁體中文標籤、手機上至少 44px 高、觸控裝置 16px 字、支援深色主題。**只有引擎與測試 fixture**：沒有寫 UI12、沒有改 `UI_SHAPES`（UI08 起還沒有列；W17 加進 `WEB_STAGES_BUILT` 之後，UI-4 加上的 UI12 列寫 W17 不再被擋）、`island-capabilities.json` 只改 `ui-design` 的 note（`status` 留給負責人決定）。與 §3.4 不同的地方以本節為準，最大的一處是**改寫在原處放寬選擇器，不插入複本**（§2）。
+
+### 1. 形狀與最小例子
+
+```ts
+// src/lib/webcode/lesson.ts
+type WebForcedState = 'hover' | 'focus-visible' | 'active';
+// WebAction 聯集多一種：強制（on 省略或 true）或取消（on: false）一個元素的狀態
+| { do: 'state'; selector: string; state: WebForcedState; on?: boolean }
+// 範例與練習可以列出預覽上方的狀態切換器要控制的元素（1–4 個）
+interface WebStateTarget { selector: string; label: string }
+WebExample.states?: WebStateTarget[];   WebExercise.states?: WebStateTarget[];
+```
+
+最小例子（`tests/support/webcode-design-fixture.ts` 的 `buttonStatesExercise`，挑戰模式，學習者在 `style.css` 寫三種狀態；頁面自己的樣式在前、`<link href="style.css">` 在後）：
+
+```ts
+{
+  id: 'button-states', title: '按鈕的狀態',
+  fixed: { html: statePage },            // 四個同樣式的 .btn（#rest #hover #press #focus）與三個欄位
+  starter: { css: '.btn:hover {\n  background: #1e5bb8;\n}\n.btn:active {\n  background: #1e5bb8;\n}' },
+  solution: { css: '.btn:hover { background: #174a96; } .btn:active { background: #0f3570; transform: translateY(1px); } .btn:focus-visible { outline: 3px solid #174a96; }' },
+  steps: [
+    { do: 'state', selector: '#hover', state: 'hover' },
+    { do: 'state', selector: '#press', state: 'active' },
+    { check: 'distinct', category: 'B', selectors: ['#rest', '#hover', '#press'], label: '預設、滑過、按下三種狀態看得出差別' },
+    { do: 'state', selector: '#focus', state: 'focus-visible' },
+    { check: 'scale', category: 'B', selector: '#focus', properties: ['outline-width'], min: 2, label: '鍵盤焦點的外框至少 2px' },
+    { check: 'contrast', category: 'A', selector: '#focus', part: 'outline', label: '焦點外框與相鄰的背景至少 3:1' },
+  ],
+  states: [{ selector: '#rest', label: '送出按鈕' }],
+  design: { mode: 'challenge' },
+}
+```
+
+檢查清單把動作寫成「強制 `#hover` 進入滑過（:hover）狀態」，取消時「取消 `#hover` 強制的滑過（:hover）狀態」；元素不存在時，後面的檢查說「無法強制 `#nope` 進入滑過（:hover）狀態：頁面上找不到這個元素。」（同既有的動作）。fixture 另有一個範例（`stateExample`：強制、檢查、`on: false` 取消、再檢查回到預設，切換器控制按鈕與唯讀欄位）與一個入門面板練習（`focusPanelExercise`：控制項設 `.btn:focus-visible` 的 `outline-width` 與 `outline-color`，檢查先強制鍵盤焦點）。
+
+### 2. 改寫與強制的規則（`src/lib/webcode/states-frame.ts`）
+
+- **何時**：第一次執行 `state` 時，harness 走過文件的每個樣式表（頁面的 `<style>` 與 `style.css`，`webDocument` 把它寫進文件），遞迴進入 `@media`、`@supports`、`@layer`、`@container` 與巢狀規則；每個樣式表只改寫一次（`WeakSet` 記著），之後的每個 `state` 步驟也會改寫這段期間新加的樣式表。
+- **怎麼改**：選擇器裡的每個 `:hover`、`:focus-visible`、`:focus`、`:active`（不分大小寫）在原處換成 `:is(:hover, [data-li-state~="hover"])`（以此類推），經由 `rule.selectorText`。`:is()` 的特異性是它最特異的引數，兩個引數都是 (0,1,0)，所以規則的特異性與在疊層裡的位置都不變，真的狀態也照樣成立；規則的數量不變。**與 §3.4 不同**：§3.4 原本設計在規則後面插入一份把虛擬類別換成屬性的複本，實作改為原處放寬，因為複本會讓否定出錯：`.a:not(:hover)` 的原規則對強制滑過的元素仍然成立，原處放寬後 `:not(:is(:hover, [data-li-state~="hover"]))` 就不成立，和真的滑過一樣；而且不必在每條規則後插入新規則（`insertRule` 會改變規則的索引）。
+- **改寫的邊界**（`tests/webcode-states.test.ts` 逐一列出）：`:is()`、`:not()`、`:has()` 的引數裡的也放寬；選擇器清單只改有虛擬類別的那幾項；巢狀規則的 `&` 照 CSSOM 給的樣子改；虛擬元素前的狀態放寬（`.q:hover::before`），虛擬元素後的狀態到下一個組合子之前都不改（`::-webkit-scrollbar-thumb:hover`，`:is()` 不能代表它）；跳脫的字元照抄（`.a\:hover` 是類別名稱，不改）；`:focus-within`、`:hovered`、`:active-thing`、`:visited` 都不是這四個，不改。新選擇器不能解析時（見 §6 的限制），瀏覽器拒絕這次指定，規則保留原來的選擇器。
+- **強制**：記號寫在元素的 `data-li-state` 屬性（空白分隔）：`hover` 與 `active` 也寫在每個祖先直到 `<html>`（真的狀態對祖先也成立），`focus-visible` 同時加 `focus`，只在元素本身；記號依固定順序（hover、active、focus-visible、focus）。`on: false` 只拿掉那一個狀態，沒有任何強制的元素就移除屬性。**焦點不移動**：`document.activeElement` 不變，`focus` 檢查照舊回答焦點真正在哪裡，也不受學習者的視窗有沒有系統焦點影響（WEB0 §8）。
+- **轉場**：檢查框架在每次強制之後讓強制引起的 CSS 轉場立刻結束（`document.getAnimations()` 裡的 `CSSTransition.finish()`；檢查讀的是狀態，不是過程）；無限的 CSS 動畫不結束。預覽不結束轉場，學習者看得到過程。
+- **DOM 大綱**：harness 回報大綱時略過 `data-li-state`，所以大綱與 `attr` 以外的檢查看不到記號。
+- 每次執行都是新的文件，強制的狀態不會留到下一次。**沒有 `state` 步驟的執行完全不變**：這段程式不載入，文件、樣式表與 DOM 都和 W17 之前相同（Chromium 測試比對了規則數量、每個選擇器與屬性）。
+- **預覽**（`LIVE`）：框架接受課程頁送來的 `{ li, kind: 'state', states: { 選擇器: 狀態 } }`，每個選擇器強制它的第一個符合元素，沒列出的選擇器回到預設。第一次強制後，框架以 `MutationObserver` 看著文件：之後換上的樣式表（W18 面板的即時 CSS 會換掉 `style.css`）一到就改寫，強制的狀態保留。
+
+### 3. 預覽的狀態切換器（`src/components/curriculum/webcode-states.tsx`）
+
+- 只有列出 `states` 的範例或練習才有：預覽（`LivePage`）以 `next/dynamic` 載入切換器的 chunk，等它交出框架要的 states 部分之後才建立框架（在那之前是原本的預覽預留位置）。面板練習（`DesignExerciseBox`、`DesignExampleView`）一樣把 `states` 交給預覽，states 部分包在即時 CSS 部分外面，兩者都在框架裡。
+- 在預覽的 `<figure>` 裡、框架上方：一行說明「強制元素狀態（只改變預覽，像開發者工具的「強制狀態」；不影響檢查）」，每個元素一組 `role="radiogroup"`，名稱是「〈標題〉：〈label〉的狀態」（`aria-describedby` 指向說明），裡面是四個原生選項按鈕，同一組同一個 `name`：**預設、滑過、鍵盤焦點、按下**。瀏覽器的方向鍵在組內移動並選取（最後一個再往右回到第一個），Tab 離開這一組、到下一組被選的那一個。
+- 選擇只改變預覽：每次改變送一則訊息給目前的框架；框架還沒回報載入時，等它載入後再送；執行、重設之後的新框架會收到目前的選擇（選擇像預覽寬度一樣，是讀者的檢視，不隨執行重設）；什麼都沒選時，新框架不收任何訊息。焦點留在選項按鈕上。
+- 樣式（`webcode-states.module.css`）只用網站的 token，所以跟著淺色與深色主題：每個選項是 `<label>` 加原生選項按鈕，至少 44px 高，整組自動換行（手機不水平捲動）；文字桌面 13px（`--text-sm`），`(pointer: coarse)` 時 16px；被選的有強調色的邊框與 `--soft` 背景，鍵盤焦點在整個選項畫 2px 外框；沒有動畫。
+
+### 4. 驗證器的規則（`webContentProblems`，訊息由 `validateContent` 加上課程編號）
+
+| 規則 | 訊息（節錄） |
+|---|---|
+| 步驟（檢查與動作）的選擇器不能用 `:hover`、`:active`（`stepProblems`）；設計檢查的其他選擇器也不能（`rank`／`distinct` 的 `selectors`、`contrast` 的 `against`、`align` 的格線容器；`designProblems`，最多一則） | `… selects with :hover, which a check cannot make happen: force it with { do: 'state', selector, state: 'hover' } first, and select the element itself` |
+| 既有的 `:focus*` 規則不變（`:focus-visible` 一樣用 `state` 強制，但訊息照舊指向 `focus` 檢查） | 既有訊息 |
+| `state` 動作要有選擇器（非空字串）、狀態是三種之一、`on` 是 true 或 false | `needs a selector`、`forces hover, focus-visible or active`、`: on is true or false (true when not given)` |
+| `states`：1–4 個元素；頁面要有 HTML（預覽畫得出來，Next.js 的 App Router 頁面例外）；每個要有選擇器、選擇器不帶狀態（切換器負責強制）、label 1–20 個字（以字元計）、同一個選擇器不列兩次 | `lists 1–4 elements for the preview's states`、`lists states for a page the preview does not draw (it has no HTML)`、`states N needs a selector`、`selects with a state: name the element itself (the switcher forces its states)`、`needs a label of 1–20 characters`、`lists an element twice in the preview's states` |
+| 在 Chromium 執行頁面時（`webBehaviourProblems`；練習用參考解答的頁面），`states` 的每個選擇器要符合頁面上的元素 | `the preview forces states on #x, which matches nothing on the page` |
+| W18 的控制項可以設 `outline-width`（長度與尺度）與 `outline-color`（顏色）；目標規則帶狀態時（`.btn:focus-visible`），找目標元素前先去掉狀態（`.btn`），既有的兩個訊息不變 | 既有訊息 |
+
+### 5. 做了什麼（檔案）
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/webcode/states-frame.ts`（新） | 框架的 states 部分（ES2017 純文字，同 harness 的文字規則）：選擇器改寫 `stateSelector`／`stateWalk`、強制與記號、轉場、大綱、預覽的訊息與 `MutationObserver`；`HARNESS_STATE_REWRITE`、`HARNESS_STATES`、`withStatesPart`、`withStates`（執行器的包裝，接在設計檢查的部分之後）。只匯入型別，只有延遲載入會到達它 |
+| `src/lib/webcode/lesson.ts` | `WebAction` 的 `state`、`WebForcedState`、`WebStateTarget`、範例與練習的 `states`；動作的說明文字；`isStateStep`、`withStateSteps`（有 `state` 步驟才載入支援）；驗證器的規則（§4）；`controlTargetProblems` 改用共用的 `matchProblems`（訊息不變），也檢查 `states` |
+| `src/lib/webcode/frame.ts` | `loadStatesLazily`（失敗時以 `DESIGN_UNAVAILABLE` 回報，同設計檢查）；`runInFrame` 的組合改為 `withDesignChecks(withStateSteps(withTypeScript(…)))` |
+| `src/lib/webcode/controls.ts` | 長度與尺度可以設 `outline-width`，顏色可以設 `outline-color`（UI12 的焦點外框面板）；註解 |
+| `src/components/curriculum/webcode-states.tsx`、`webcode-states.module.css`（新） | 狀態切換器（§3），自己的延遲 chunk |
+| `src/components/curriculum/webcode-lesson.tsx` | `LivePage` 的 `states`：以 `next/dynamic` 載入切換器、等它交出部分才建立框架、組合即時 CSS 與 states 部分；`WebFilesExampleView`、`WebFilesExerciseBox` 傳入 `states` |
+| `src/components/curriculum/webcode-controls.tsx` | `Workbench`、`DesignExerciseBox`、`DesignExampleView` 傳入 `states` |
+| `src/content/curriculum/lessons.ts` | `WEB_STAGES_BUILT` 加 `W17`；註解 |
+| `tests/support/webcode-design-fixture.ts` | `statePage`、`buttonStatesExercise`、`stateExample`、`focusPanelExercise`、`stateLesson`（`modes: ['beginner', 'challenge']`）；既有的 fixture 沒有改 |
+| `tests/support/webcode-browser.ts` | 測試的執行器也有 `withStateSteps` |
+| `tests/webcode-states.test.ts`（新，Node） | 18 項：改寫的邊界、部分的文字規則與位置、沒有 `state` 時不載入也不改文件、說明文字、驗證器 |
+| `tests/webcode-states-dom.test.tsx`（新，jsdom） | 6 項：群組、名稱與標籤、每次改變一則訊息、等框架載入、執行與重設保留選擇、與設計面板共存 |
+| `tests/webcode-runner.test.ts` | 新區段「forced element states (UI-0: W17)」8 項（Chromium） |
+| `tests/ui-capability.test.ts` | 已建的階段多了 W17：未建的只剩 W6；測試暫時加上的 UI12 列（寫 W17）現在建得出來（`web-code`、`dom-explorer`），原本斷言它因 W17 未建而失敗；測試名稱跟著改，沒有放寬 |
+| `tests/webcode-controls.test.ts` | 顏色的屬性清單多 `outline-color`；新斷言：長度與尺度裡外框的屬性只有 `outline-width`；長度的訊息多列 `outline-width`（同樣嚴格） |
+| `docs/curriculum/WEB0_WEB_CODE_CAPABILITY.md` | §8 一段、§9 的階段表一列 |
+| `docs/curriculum/data/island-capabilities.json`、`docs/planning/AUTONOMOUS_CURRICULUM_PROGRESS.md` | `ui-design` 的 note 改為 W17 已建（`status` 不變）；以 `scripts/curriculum-queue.ts` 重新產生 |
+
+### 6. 給 UI12 撰寫者：例子與限制
+
+- **先強制，再量元素本身**：`{ do: 'state', selector: '#focus', state: 'focus-visible' }` 之後，`style`、`contrast`、`distinct`、`scale` 量 `#focus`（不是 `#focus:focus-visible`，驗證器會擋）。要比較幾種狀態，用同樣式的幾個元素各強制一種，再用 `distinct` 比（fixture 的四個按鈕）。
+- **外框的粗細不能單獨證明有外框**：`outline-style` 是 `none` 時，Chromium 的 `outline-width` 計算值仍是指定的寬度（沒有指定時是 `medium`，3px）。E2E 在一個沒有外框的按鈕上量到 `outline-width: 3px`。所以「焦點外框至少 2px」要和 `contrast` 的 `part: 'outline'` 一起用：外框沒有畫出來時它不通過（「外框沒有畫出來（outline-style 是 none…）」）。
+- `focus-visible` 不改變焦點：「按 Tab 之後焦點在哪裡」仍用 `tab` 與 `focus` 檢查；W17 只讓依 `:focus-visible` 套用的樣式成立。真的按下滑鼠時元素也會取得 `:focus`，強制的 `active` 不會（同開發者工具）；兩者比較時，只有 `:focus` 帶來的樣式不同（Chromium 測試逐項比對過）。
+- 停用、唯讀與錯誤（`disabled`、`readonly`、`aria-invalid="true"`）是屬性，不需要強制：fixture 的第三組 `distinct`（`nonColor`）直接比。
+- **已知的限制**：屬性值或字串裡的 `:hover` 也會被替換，新選擇器不能解析，瀏覽器保留原來的選擇器，所以 `[title=":hover"]:hover` 這種規則不會被強制；虛擬元素後的狀態（`::-webkit-scrollbar-thumb:hover`）不強制；檢查框架裡，最後一個 `state` 步驟之後才加入的樣式表不改寫（預覽會）；Shadow DOM 與 `adoptedStyleSheets` 不處理；`:focus-within` 不強制；瀏覽器預設的焦點外框（UA 樣式）不會因強制而出現，要強制的樣式必須寫在頁面的樣式裡；預覽只強制選擇器的第一個符合元素；無限的 CSS 動畫不結束。
+- 載入：states 的程式（檢查用）在第一次有 `state` 步驟的檢查時才載入；載入失敗時這次檢查回報和設計檢查相同的「無法載入設計檢查的程式」。切換器的 chunk 由列出 `states` 的頁面在預覽時載入。
+
+### 7. 載入（production build 的初始 JavaScript，與動工前同一份副本的 build 比）
+
+先以未修改的副本 build 一次存下數字（2026-12-06），最後的原始碼再 build 一次比較（工具沿用 W18 的 `measure-js.mjs`、`compare-js.mjs`、`panel-chunk.mjs`；另以 sha256 比對每個 chunk 與 CSS 檔）。
+
+| 頁面 | 結果 |
+|---|---|
+| `/`、`/curriculum`、`/world`、`/regions/design`、`/islands`、`/learn`、`/learn/color-contrast`、`/trials` | **+0**：每個初始 script 的名稱、大小與 sha256 都相同（`/` 12 個 698,638 bytes、gzip 221,254、brotli 191,825；`/curriculum` 11 個 661,848 bytes、gzip 206,773、brotli 179,376）。所有 CSS 檔（包括全站的 Tailwind 樣式表）也與動工前相同 |
+| 課程頁（F01、WEB01、FE02、RWD01、FE10、UI01、UI02，同一個路由；沒有 `state` 的網頁課也是這些 script） | script 數量不變（15）；2,753,742 → 2,754,707 bytes，**raw +965、gzip +360、brotli +255**。三個 chunk 改變：記著延遲 chunk 檔名的那個（+235，多了 states 程式與切換器兩個延遲載入的項目）、`lesson.ts` 與 `frame.ts` 的執行期部分（+330：動作的說明文字、`isStateStep`、`withStateSteps`、`loadStatesLazily`）、`webcode-lesson.tsx`（+400：`LivePage` 的 `states`、等切換器交出部分、組合即時 CSS 與 states 部分）。課程頁的初始 script 裡沒有驗證器的訊息、states 的框架程式（`STATE_PSEUDO`）、切換器的文字或 `data-li-state` |
+| states 的延遲 chunk（檢查用，第一次有 `state` 步驟的檢查才載入） | 新：7,321 bytes（gzip 2,804、brotli 2,408） |
+| 切換器的延遲 chunk（列出 `states` 的頁面才載入） | 新：8,785 bytes（gzip 3,613、brotli 3,092），加上 CSS 1,078 bytes（gzip 483、brotli 368）。它也含一份 states 框架部分的文字（`withStatesPart` 要放進預覽的文件），所以同一頁的第一次檢查再載入 states chunk 時，那段文字會下載兩次（約 2.4 KB brotli） |
+| 面板的延遲 chunk | 16,370 → 16,452 bytes（gzip 6,564 → 6,588、brotli 5,603 → 5,616），+82：`outline-width`、`outline-color` 兩個屬性。CSS `0vsv869gissk4.css` 不變 |
+
+量測時發現：副本裡存放動工前 chunk 的資料夾（`.w17/`，不屬於專案）會被 Tailwind 的自動來源偵測掃到，讓全站樣式表多出約 10 KB 的工具類別；把那些檔案壓縮之後重新 build，全站樣式表與動工前逐位元組相同。之後在副本裡比較 build 時，存放的 chunk 要壓縮或放在專案外。
+
+### 8. 驗證紀錄（2026-12-06～07，隔離副本）
+
+| 項目 | 結果 |
+|---|---|
+| Node（`tests/webcode-states.test.ts`，新） | 18 項全部通過：選擇器改寫（原處放寬、`&`、`:is`／`:not`／`:has`、選擇器清單、虛擬元素前後、不改的寫法、屬性值的已知限制、走過群組與巢狀規則並計數）；部分的文字規則（一行、沒有反引號、`${`、`</script>`）與位置（錯誤監聽之前、只放一次）；沒有 `state` 步驟時不載入、交出同一個頁面物件（文件相同），有時接在設計檢查的部分之後；說明文字與找不到元素的訊息；驗證器（fixture 通過、`:hover`／`:active` 的規則、`state` 動作、`states`、課程編號、面板的外框控制項、已發布的課都還沒有 `state` 或 `states`） |
+| DOM（`tests/webcode-states-dom.test.tsx`，新） | 6 項全部通過：每個元素一組 radiogroup 與名稱、四個原生選項按鈕與標籤、同組同名、框架文件有 states 部分（沒有 `states` 的頁面沒有切換器也沒有部分）；每次改變一則訊息；框架載入前的選擇在載入後送出；執行與重設保留選擇並送給新框架、什麼都沒選時不送；與設計面板共存（兩個部分的順序、各自一則訊息、同一個框架、重設後再送） |
+| Chromium（`tests/webcode-runner.test.ts`「forced element states (UI-0: W17)」，新） | 8 項全部通過：fixture 課程的 `webBehaviourProblems` 是空的、參考解答通過、起始內容不通過、每個錯誤只讓它指名的檢查不通過；強制的 `hover` 被 `style`、`distinct` 看見，`on: false` 拿掉，祖先的記號與順序，大綱略過屬性；找不到元素；轉場在檢查裡立刻結束；`focus` 檢查不受影響；沒有 `state` 步驟時規則照原樣（數量、選擇器、沒有屬性），有時原處放寬；**強制的狀態和真的狀態疊層相同**：真的滑鼠滑過、Tab 的鍵盤焦點、按下滑鼠，與強制的狀態逐項比對計算後的樣式（含 `@layer`、`@supports`／`@media`、巢狀、`::before`、`:not`、`:is`、祖先的狀態），唯一的差別是按下時真的元素也有 `:focus`；預覽：切換器的選擇、之後換上的即時 CSS 也被改寫、回到預設 |
+| 既有測試的更新 | `tests/ui-capability.test.ts`（已建的階段多 W17）、`tests/webcode-controls.test.ts`（顏色屬性多 `outline-color`，新增外框屬性的斷言，長度的訊息多列 `outline-width`）：同樣嚴格，沒有放寬 |
+| 完整測試（JDK 在 PATH） | 190 個測試檔全部通過；5923 項：5914 通過、9 略過（需要私有題庫的 trials 案例）、0 失敗，739 秒（機器負載約 20–25）。沒有逾時，沒有需要單獨重跑的項目 |
+| tsc／ESLint | tsc 0 個錯誤（在最後的 build 之後跑；暫時路由刪除後、重新 build 前，`.next/types` 還指向它，會報兩個錯）；ESLint 全專案 0 個錯誤、12 個警告，與動工前相同，都在這次沒有改的檔案（`.w17/` 不算，它不屬於專案） |
+| production build | 成功；初始 JavaScript 與 CSS 見 §7 |
+| E2E（暫時路由，用完刪除；副本自己的 build，埠 3145；桌面 1440×1000 與 iPhone 13） | 加了一個只放 fixture（範例、編輯器練習、面板練習）的暫時路由與暫時規格，10 項全部通過（桌面與手機各 5）：只用鍵盤（方向鍵在組內選取、最後一個往右回到第一個、往左回去、Tab 到下一組），框架裡 `#rest` 的背景依序是預設 rgb(30, 91, 184)、滑過 rgb(23, 74, 150)、按下 rgb(15, 53, 112) 加 `translateY(1px)`，鍵盤焦點的外框 solid 3px 深藍，其他按鈕不受影響，焦點一直留在選項按鈕上；編輯器練習的選擇在執行與重設後保留，含 `state` 步驟的檢查起始內容不通過、參考解答全部通過，檢查不改變預覽；面板練習選「鍵盤焦點」後改粗細（4px）與顏色，框架的外框立即改變而且沒有重新載入，參考值全部通過；每個選項至少 44px 高，手機 16px 字；沒有水平捲動；深色主題下切換器的每段文字對背景至少 4.5:1；載入：`/`、`/curriculum`、WEB02 與 UI02（各檢查一次）都不請求 states 或切換器的程式，有 `states` 的頁面載入切換器，第一次強制的檢查才載入 states 的 chunk；主控台沒有錯誤。第一次跑有 2 項不通過，是規格本身的斷言錯了（以 `outline-width` 不是 3px 判斷「沒有外框」，但沒有外框時它仍是 3px，見 §6），改成比 `outline-style` 之後全部通過。之後刪除路由與規格（保留在 `.w17/` 的壓縮檔），最後的 build 在刪除之後 |
+| E2E（`e2e/webcode-lessons.spec.ts -g "UI0\|只在用到它們的課程頁載入"`） | 18 項全部通過（桌面與手機各 9）：UI01–UI04 每個練習、375px 的面板排列、UI02 的預覽寬度、進度、面板與設計檢查只在 UI 課程頁載入、深色主題的對比。規格沒有改 |
+| `--check` | `scripts/curriculum-queue.ts` 重新產生 `AUTONOMOUS_CURRICULUM_PROGRESS.md`（只有 UI 島那一列的 note 改變；289/520，下一批 none），`--check` 與 `scripts/course-progress.ts --check` 都通過 |
+| 沒有執行 | 真機（iOS Safari、Android Chrome）；Chromium 以外的瀏覽器；切換器的 chunk 載入失敗時的畫面（沒有另外的退路，同其他 `next/dynamic` 的檢視）；長期的 E2E 規格（等 UI12 發布時加在 `e2e/webcode-lessons.spec.ts`） |

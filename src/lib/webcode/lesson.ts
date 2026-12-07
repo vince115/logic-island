@@ -121,7 +121,17 @@ export type WebAction =
   /** Lets the page's timers run for this long. In a check the clock is virtual: no real waiting, and timers fire in order. */
   | { do: 'wait'; ms: number }
   /** W14: on a Next app page, a client-side navigation to this path, as `router.push(path)` (and a `<Link>`) does. */
-  | { do: 'navigate'; path: string };
+  | { do: 'navigate'; path: string }
+  /**
+   * W17: forces a state on the first match, as the devtools' "force element state" does (states-frame.ts): the page's
+   * rules for :hover, :focus-visible (with :focus) or :active then hold for it (hover and active for its ancestors too),
+   * and the checks after it see them. The focus does not move. `on: false` takes the state away (on is true by default).
+   */
+  | { do: 'state'; selector: string; state: WebForcedState; on?: boolean };
+/** W17: the element states a `state` step (and the preview's state switcher) can force. */
+export type WebForcedState = 'hover' | 'focus-visible' | 'active';
+/** W17: an element the preview's state switcher forces states on (its first match), named for the learner (1–20 characters). */
+export interface WebStateTarget { selector: string; label: string }
 
 /**
  * UI-0 (W15): `every: true` on text, attr, style, box, name and role (and the contrast and color checks) asks it of every
@@ -299,6 +309,8 @@ export interface WebExample {
   widths?: number[];
   /** W18: the page is shown with a design panel; its style.css is the CSS the controls make from the initial state. */
   design?: WebDesignPanel;
+  /** W17: the preview has a state switcher for these elements (1–4): default, hover, keyboard focus, pressed. */
+  states?: WebStateTarget[];
 }
 
 /**
@@ -328,6 +340,8 @@ export interface WebExercise {
   height?: number;
   /** W18: the exercise's design mode: a panel (built with controls.ts designExercise), or a challenge in the editors. */
   design?: WebExerciseDesign;
+  /** W17: the preview has a state switcher for these elements (1–4): default, hover, keyboard focus, pressed. */
+  states?: WebStateTarget[];
 }
 
 /** W18: `modes`: the design modes a design lesson teaches in (each example's or exercise's `design` states its own). */
@@ -500,6 +514,7 @@ export interface WebVerdict {
 const quote = (s: string) => `「${s}」`;
 const WORKER_TEXT: Record<string, string> = { none: '沒有註冊', installing: '安裝中', waiting: '新版本已安裝、等待中', active: '已啟用' };
 const POINTER_TEXT = { down: '按下', move: '移動', up: '放開', cancel: '被系統取消（pointercancel）' } as const;
+const STATE_TEXT = { hover: '滑過（:hover）', 'focus-visible': '鍵盤焦點（:focus-visible）', active: '按下（:active）' } as const;
 const actionText = (a: WebAction) => a.do === 'click' ? `點擊 \`${a.selector}\`` : a.do === 'input' ? `在 \`${a.selector}\` 輸入${quote(a.value)}`
   : a.do === 'select' ? `在 \`${a.selector}\` 選擇${quote(a.value)}` : a.do === 'check' ? `${a.checked ? '勾選' : '取消勾選'} \`${a.selector}\``
   : a.do === 'scroll' ? `把${a.selector === ':page' ? '頁面' : ` \`${a.selector}\` `}往下捲到 ${a.top}px`
@@ -509,6 +524,7 @@ const actionText = (a: WebAction) => a.do === 'click' ? `點擊 \`${a.selector}\
   : a.do === 'pointer' ? `${a.pointerType === 'touch' ? '用手指' : a.pointerType === 'pen' ? '用觸控筆' : '用滑鼠'}在 \`${a.selector}\` ${POINTER_TEXT[a.type]}${a.x !== undefined || a.y !== undefined ? `（距離它的左上角 ${a.x ?? 0}、${a.y ?? 0}px）` : ''}`
   : a.do === 'dispatch' ? `在 \`${a.selector}\` 觸發 ${a.event} 事件`
   : a.do === 'navigate' ? `前往 \`${a.path}\`（用戶端導覽，像 Link）`
+  : a.do === 'state' ? (a.on === false ? `取消 \`${a.selector}\` 強制的${STATE_TEXT[a.state]}狀態` : `強制 \`${a.selector}\` 進入${STATE_TEXT[a.state]}狀態`)
   : a.do === 'key' ? `在 \`${a.selector}\` 按下 ${a.key === ' ' ? 'Space' : a.key}` : a.do === 'submit' ? `送出 \`${a.selector}\`` : `等待 ${a.ms} 毫秒`;
 /** What a list of steps does before its checks, for the exercise's "how it is checked" note. */
 export const describeAction = actionText;
@@ -628,6 +644,13 @@ export const isDesignStep = (s: WebStep) => isWebCheck(s) && (['contrast', 'colo
 export type WebDesignLoader = () => Promise<(run: WebRunner) => WebRunner>;
 /** UI-0: a run with a design step goes through the design support; any other run is the runner's own, as before. */
 export const withDesignChecks = (run: WebRunner, design: WebDesignLoader): WebRunner => page => page.steps.some(isDesignStep) ? design().then(wrap => wrap(run)(page)) : run(page);
+/** W17: a step that forces an element state, answered by the states part of the frame (states-frame.ts withStates). */
+export const isStateStep = (s: WebStep) => !isWebCheck(s) && s.do === 'state';
+/**
+ * W17: a run with a `state` step goes through the states support, loaded the first time a page has one (it rejects with
+ * DESIGN_UNAVAILABLE when it cannot be loaded); any other run is the runner's own, as before: no part, no rewriting.
+ */
+export const withStateSteps = (run: WebRunner, states: WebDesignLoader): WebRunner => page => page.steps.some(isStateStep) ? states().then(wrap => wrap(run)(page)) : run(page);
 
 /** W11: checks a script.ts and gives its JavaScript; each probe is checked as code written after the file. */
 export type TsCompiler = (source: string, probes: string[]) => Promise<TsOutcome>;
@@ -708,7 +731,17 @@ export function withTypeScript(run: WebRunner, compile: TsCompiler, modules?: We
 }
 
 // ---- validation -------------------------------------------------------------------------------------------------
-const ACTIONS = ['click', 'input', 'select', 'check', 'key', 'submit', 'scroll', 'dispatch', 'pointer', 'tab', 'resize', 'network', 'wait', 'navigate'];
+const ACTIONS = ['click', 'input', 'select', 'check', 'key', 'submit', 'scroll', 'dispatch', 'pointer', 'tab', 'resize', 'network', 'wait', 'navigate', 'state'];
+/** W17: the states a `state` step forces. */
+const FORCED_STATES: readonly string[] = ['hover', 'focus-visible', 'active'];
+/**
+ * W17: a selector that asks for :hover or :active: a script cannot make the real states happen in a check, so such a
+ * step would never match; the `state` step forces them on the element, and the step selects the element itself.
+ */
+function forcedStateProblem(selector: unknown, at: string): string[] {
+  const used = typeof selector === 'string' ? /:(hover|active)\b/.exec(selector) : null;
+  return used ? [`${at} selects with :${used[1]}, which a check cannot make happen: force it with { do: 'state', selector, state: '${used[1]}' } first, and select the element itself`] : [];
+}
 const CHECKS = ['route', 'client', 'model-error', 'tests', 'types', 'worker', 'cache', 'name', 'role', 'request', 'storage', 'cookie', 'count', 'text', 'attr', 'style', 'box', 'hit', 'value', 'label', 'headings', 'focus', 'console', 'submitted', 'navigated', 'doctype',
   'contrast', 'color', 'scale', 'rank', 'grouping', 'align', 'same', 'distinct'];
 
@@ -749,6 +782,8 @@ function designProblems(s: WebCheck, at: string): string[] {
   // FE13: :focus holds in a check frame only while the learner's window has focus, in these selectors too.
   const more = s.check === 'rank' || s.check === 'distinct' ? s.selectors : s.check === 'contrast' ? [s.against] : s.check === 'align' ? [s.grid?.container] : [];
   if (Array.isArray(more) && more.some(x => typeof x === 'string' && /:focus\b/.test(x))) p.push(`${at} selects with :focus, which a check sees only while the learner's window has focus: use { check: 'focus', selector } for where the focus is`);
+  // W17: nor :hover and :active, which no check can make happen.
+  if (Array.isArray(more)) p.push(...more.flatMap(x => forcedStateProblem(x, at)).slice(0, 1));
   if (s.check === 'style' && s.match !== undefined && s.match !== 'equals' && s.match !== 'includes') p.push(`${at}: match is equals or includes`);
   if (s.check === 'contrast') {
     const part = s.part ?? 'text';
@@ -819,6 +854,7 @@ function stepProblems(steps: WebStep[], where: string): string[] {
     // system focus (a background window does not), so a step that selects by them could pass for one learner and not
     // another; where the focus is, is the focus check's (document.activeElement), which does not depend on it.
     if ('selector' in s && typeof s.selector === 'string' && /:focus\b/.test(s.selector)) problems.push(`${at} selects with :focus, which a check sees only while the learner's window has focus: use { check: 'focus', selector } for where the focus is`);
+    if ('selector' in s) problems.push(...forcedStateProblem(s.selector, at));
     if (isWebCheck(s)) {
       if (!CHECKS.includes(s.check)) problems.push(`${at} is an unknown check ${s.check}`);
       if (!s.label?.trim()) problems.push(`${at} needs a label`);
@@ -874,6 +910,11 @@ function stepProblems(steps: WebStep[], where: string): string[] {
       else if (s.do === 'resize') { if (!(Number.isInteger(s.width) && s.width >= 240 && s.width <= 1600) || (s.height !== undefined && !(Number.isInteger(s.height) && s.height >= 200 && s.height <= 1200))) problems.push(`${at} resizes to a width of 240–1600 (and a height of 200–1200)`); }
       else if (s.do === 'network') { if (typeof s.online !== 'boolean') problems.push(`${at} says whether the network is there`); }
       else if (s.do === 'navigate') { if (typeof s.path !== 'string' || !s.path.startsWith('/')) problems.push(`${at} navigates to a path starting with /`); }
+      else if (s.do === 'state') {
+        if (typeof s.selector !== 'string' || !s.selector.trim()) problems.push(`${at} needs a selector`);
+        if (!FORCED_STATES.includes(s.state)) problems.push(`${at} forces hover, focus-visible or active`);
+        if (s.on !== undefined && typeof s.on !== 'boolean') problems.push(`${at}: on is true or false (true when not given)`);
+      }
       else if (s.do !== 'tab' && !s.selector?.trim()) problems.push(`${at} needs a selector`);
     }
   });
@@ -1024,6 +1065,24 @@ function w14Problems(steps: WebStep[], files: WebFiles, setups: (WebSetup | unde
 }
 const widthProblems = (widths: number[] | undefined, where: string) =>
   widths && (!widths.length || widths.length > 5 || widths.some(w => !(Number.isInteger(w) && w >= 240 && w <= 1600))) ? [`${where} offers 1–5 preview widths of 240–1600`] : [];
+/**
+ * W17: the preview's state switcher lists 1–4 elements, each once, by a selector without a state in it (the switcher
+ * forces the state) and a label of 1–20 characters, on a page the preview draws (with HTML, or a Next app's).
+ */
+function stateTargetProblems(states: WebStateTarget[] | undefined, files: WebFilesPart, at: string): string[] {
+  if (states === undefined) return [];
+  if (!Array.isArray(states) || !states.length || states.length > 4) return [`${at} lists 1–4 elements for the preview's states`];
+  const problems: string[] = [];
+  if (!files.html?.trim() && !isNextApp(files.modules)) problems.push(`${at} lists states for a page the preview does not draw (it has no HTML)`);
+  states.forEach((t, i) => {
+    const where = `${at}: states ${i + 1}`;
+    if (typeof t?.selector !== 'string' || !t.selector.trim()) problems.push(`${where} needs a selector`);
+    else if (/:(hover|active|focus)\b/.test(t.selector)) problems.push(`${where} selects with a state: name the element itself (the switcher forces its states)`);
+    if (typeof t?.label !== 'string' || !t.label.trim() || [...t.label].length > 20) problems.push(`${where} needs a label of 1–20 characters`);
+  });
+  if (new Set(states.map(t => t?.selector)).size !== states.length) problems.push(`${at} lists an element twice in the preview's states`);
+  return problems;
+}
 const asksCompiler = (steps: WebStep[]) => Array.isArray(steps) && steps.some(s => isWebCheck(s) && s.check === 'types');
 /** The same files (W12: and the same modules, in any order). */
 const sameKeys = (a: WebFilesPart, b: WebFilesPart) => fileKinds(a).join() === fileKinds(b).join() && moduleNames(a).sort().join() === moduleNames(b).sort().join();
@@ -1051,6 +1110,7 @@ export function webContentProblems(content: WebLessonContent): string[] {
     // W12: a page with modules loads one of them as its entry, and an error check names one of its modules.
     if (e.files?.html !== undefined && isModulePart(e.files)) problems.push(...pageProblems(e.files, at, true), ...typesFileProblems(e.observe, e.files, at));
     if (e.files) problems.push(...w14Problems(e.observe, e.files, [e.setup], at));
+    problems.push(...stateTargetProblems(e.states, e.files ?? {}, at));
   }
   for (const x of content.exercises) {
     const at = `exercise ${x.id}`, kinds = fileKinds(x.starter ?? {}), editable = editableFiles(x.starter ?? {}), modules = moduleNames(x.starter ?? {});
@@ -1098,6 +1158,7 @@ export function webContentProblems(content: WebLessonContent): string[] {
       problems.push(...w14Problems(v.steps, mergeFiles(mergeFiles(x.fixed, v.fixed ?? {}), x.solution ?? {}), [v.setup ?? x.setup], `${at}: variant ${v.title}`));
     }
     problems.push(...w14Problems(x.steps, mergeFiles(x.fixed, x.solution ?? {}), [x.setup], at));
+    problems.push(...stateTargetProblems(x.states, mergeFiles(x.fixed, x.starter ?? {}), at));
   }
   // W18: the design modes, panels and their states (controls.ts).
   problems.push(...designContentProblems(content));
@@ -1135,16 +1196,27 @@ export async function webBehaviourProblems(content: WebLessonContent, run: WebRu
       else if (m.fails !== undefined && !r.results.some(c => c.label === m.fails && !c.ok)) problems.push(`exercise ${x.id}: the typical mistake "${m.why}" does not fail "${m.fails}" (it fails ${r.results.filter(c => !c.ok).map(c => `"${c.label}"`).join(', ') || 'only a hidden check'})`);
     }
     if (x.design && x.design.mode !== 'challenge') problems.push(...await controlTargetProblems(x.design, mergeFiles(x.fixed, x.solution), `exercise ${x.id}`, x.viewport, x.setup, run));
+    if (x.states) problems.push(...await matchProblems(x.states.map(t => t.selector), mergeFiles(x.fixed, x.solution), `exercise ${x.id}`, x.viewport, x.setup, run, 'the preview forces states on', 'the elements of its states'));
   }
-  for (const e of content.examples) if (e.design) problems.push(...await controlTargetProblems(e.design, e.files, `example ${e.id}`, e.viewport, e.setup, run));
+  for (const e of content.examples) {
+    if (e.design) problems.push(...await controlTargetProblems(e.design, e.files, `example ${e.id}`, e.viewport, e.setup, run));
+    if (e.states) problems.push(...await matchProblems(e.states.map(t => t.selector), e.files, `example ${e.id}`, e.viewport, e.setup, run, 'the preview forces states on', 'the elements of its states'));
+  }
   return problems;
 }
-/** W18: each selector a panel's controls write a rule for matches an element of the page (the example's, an exercise's solved page). */
+/**
+ * W18: each selector a panel's controls write a rule for matches an element of the page (the example's, an exercise's
+ * solved page). W17: a rule for a state (.btn:focus-visible) is for the element that has it (.btn).
+ */
 async function controlTargetProblems(design: WebDesignPanel, files: WebFiles, at: string, viewport: WebViewport | undefined, setup: WebSetup | undefined, run: WebRunner): Promise<string[]> {
   const selectors = [...new Set(design.controls.flatMap(c => 'selector' in c.target ? [c.target.selector] : []))];
+  return matchProblems(selectors, files, at, viewport, setup, run, 'the controls write a rule for', 'the controls\' targets', selector => selector.replace(/:(hover|focus-visible|focus|active)\b/g, '') || '*');
+}
+/** Each selector matches an element of the page (W17: the switcher's elements too); `element` is the selector to count. */
+async function matchProblems(selectors: string[], files: WebFiles, at: string, viewport: WebViewport | undefined, setup: WebSetup | undefined, run: WebRunner, what: string, targets: string, element = (selector: string) => selector): Promise<string[]> {
   if (!selectors.length) return [];
   try {
-    const r = await run({ files, steps: selectors.map(selector => ({ check: 'count', selector, count: 1, op: 'min', label: selector })), viewport: viewport ?? WEB_VIEWPORT, setup });
-    return selectors.flatMap((selector, i) => r.results[i]?.ok ? [] : [`${at}: the controls write a rule for ${selector}, which matches nothing on the page`]);
-  } catch (x) { return [`${at}: the page did not run to find the controls' targets: ${(x as Error).message}`]; }
+    const r = await run({ files, steps: selectors.map(selector => ({ check: 'count', selector: element(selector), count: 1, op: 'min', label: selector })), viewport: viewport ?? WEB_VIEWPORT, setup });
+    return selectors.flatMap((selector, i) => r.results[i]?.ok ? [] : [`${at}: ${what} ${selector}, which matches nothing on the page`]);
+  } catch (x) { return [`${at}: the page did not run to find ${targets}: ${(x as Error).message}`]; }
 }

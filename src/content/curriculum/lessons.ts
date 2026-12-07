@@ -643,9 +643,9 @@ export function misFromBlueprint(lessonId: string, summary: string, minutes: num
  * `optional` (the † of §2.1, approved by the product owner: §6.2a item 1) is case-analysis, added with `withOptional`, and
  * `optionalStages` are the stages it needs. `modes` are the W18 design modes the lesson is meant to declare in its
  * `content.webCode.modes` (§6.2a item 2: introductory lessons use the visual controls with the generated CSS shown and
- * collapsible; the intermediate ones also read the annotated CSS). UI01–UI07 are mapped; UI08 on need CA4 or W17 (not
- * built) and have no row yet: each is one more row here. A stage not built (W17, CA4, or W6, which was never built) stops
- * the builder.
+ * collapsible; the intermediate ones also read the annotated CSS). UI01–UI07 are mapped; UI08 on have no row yet (UI10
+ * needs CA4, not built; UI12 W17, built 2026-12-06): each is one more row here. A stage not built (CA4, or W6, which was
+ * never built) stops the builder.
  */
 type UiShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType;
   stages: readonly string[]; optionalStages?: readonly string[]; modes: readonly WebDesignMode[] };
@@ -659,15 +659,16 @@ export const UI_SHAPES: Readonly<Record<string, UiShape>> = {
   UI03: withCase(page('visual-hierarchy', ['W16', 'W18'], ['beginner'], 'visual-hierarchy')),
   UI04: page('case-study-board', ['W16', 'W18'], ['beginner']),
   UI05: page('grid-playground', ['W7', 'W16', 'W18'], ['beginner', 'intermediate']),
-  UI06: page('case-study-board', ['W16', 'W18'], ['beginner']),
+  // UI-2a: + W7, as UI02 and UI05: UI06's measure example and exercise use a viewport, preview widths and `resize`.
+  UI06: page('case-study-board', ['W7', 'W16', 'W18'], ['beginner']),
   UI07: page('case-study-board', ['W15', 'W18'], ['beginner', 'intermediate']),
 };
 /**
  * The web-code engine stages that exist (WEB0_WEB_CODE_CAPABILITY.md §9): W1–W5 and W7–W14 (W6, a load timeline model,
- * was never built), and UI-0's W15 (colour checks), W16 (layout checks) and W18 (the design control panel). W17 (forced
- * states, UI12) is not built.
+ * was never built), and UI-0's W15 (colour checks), W16 (layout checks), W17 (forced element states, for UI12) and W18
+ * (the design control panel).
  */
-export const WEB_STAGES_BUILT: readonly string[] = ['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W18'];
+export const WEB_STAGES_BUILT: readonly string[] = ['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18'];
 /** The engine stages of each capability a UI design lesson may need: web-code's W stages, case-analysis's CA stages (CA4, contrast, not built). */
 const UI_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability; built: readonly string[] }[] = [
   { pattern: /^W\d+$/, capability: 'web-code', built: WEB_STAGES_BUILT },
@@ -965,6 +966,10 @@ const uiDesign: Outline[] = [
   uiFromBlueprint('UI02', '用大小、粗細、對比與位置替島嶼書店的書卡、書頁與結帳頁排出主次，以眯眼測試與教學模型預測第一眼，讓主要行動最明顯，同時讓每段文字都達到 WCAG AA 的對比。', 50, true),
   uiFromBlueprint('UI03', '用接近性、相似性、共同區域與連續性解釋畫面為什麼會自動分組，在島嶼書店的結帳表單、書單與購物車上只調整間距、外觀與對齊，讓看起來的分組與資訊的實際意義一致。', 50, true),
   uiFromBlueprint('UI04', '以島嶼書店的表單、商品卡、訂單清單與書籍介紹為例，用控制項把零亂的間距整理到一組 4／8 pt 的間距尺度上，依關係遠近選擇間距，並讓行高與段距落在 4 的倍數，形成一致的節奏。', 50),
+  // UI-2a (2026-12-06): layout grids (UI05, beginner and intermediate panels, three widths) and typography (UI06, beginner,
+  // its measure on preview widths: W7); no † case exercises. UI07 waits on W18b's keyword control (UI-2b).
+  uiFromBlueprint('UI05', '用 12、8、4 欄的版面格線安排島嶼書店的頁面：認識欄、欄距與邊界，決定內容跨幾欄，讓元素對齊格線也對齊彼此，並在 1280、768、360 三種寬度下調整欄數。', 55),
+  uiFromBlueprint('UI06', '以島嶼書店的專欄文章頁為例，用一個比例建立字級尺度並把字級分給每一種文字，依字級的倍數設定標題與內文的行高，以字級為單位訂出內文的行長，再用字級與字重而不只靠顏色建立層級，全程以控制項作答。', 50),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */

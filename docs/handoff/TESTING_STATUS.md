@@ -91,6 +91,21 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - W18b 合併後的 Production E2E（main `cfb2456`，2026-12-07，`webcode-lessons`、`case-analysis`、`curriculum`）：**280 passed／1 failed／1 skipped**。失敗的仍是 SA06 `sa06-x-main-flow` 在桌機第一次「檢查」狀態為空，就是本分支修正的水合前按壓；W18b 沒有造成新的失敗。
 - 沒有做：真機；Production 部署上的斷網測試；較慢或不穩定的網路下載入中的提示是否會被畫出來；螢幕閱讀器念提示與載入中說明的方式。
 
+### W17：強制元素狀態（2026-12-07，`ui/w17-states`）
+
+- 為 UI12（元件狀態）加上 `state` 步驟：檢查前把元素強制成 `:hover`、`:focus-visible` 或 `:active`（`on: false` 取消），之後的 `style`、`contrast`、`distinct`、`scale` 看到的是那個狀態；列出 `states` 的頁面在預覽上方多一組狀態切換（每個元素一個 `role="radiogroup"`：預設、滑過、鍵盤焦點、按下，方向鍵操作，手機 44px 高、16px 字），沒有滑鼠的學習者也看得到每一種狀態。面板可以設定 `outline-width`、`outline-color`。
+- 與 UI0 §3.4 的設計不同的一處：選擇器就地放寬成 `:is(:hover, [data-li-state~="hover"])`，不在規則後面複製一條。特異度、在串接中的位置、規則數都不變；`.a:not(:hover)` 在強制時也和真正的滑過一樣不成立（複製一條時原規則仍會成立）。Chromium 測試逐項比較強制狀態與真正的滑鼠滑過、Tab 焦點、滑鼠按下的計算樣式，唯一的差別是真正按下時元素也得到 `:focus`。沒有 `state` 步驟的頁面不載入、不改寫任何樣式表。
+- 結果（引擎 Agent 的隔離副本，main `e9fe5eb`＋W18b 引擎 `4cf29f2`＋W17；分支上的程式檔與副本逐檔相同）：tsc 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **190 檔、5914 passed／9 skipped**（新增 Node 18、DOM 6、Chromium 8 項）；Production build 通過；暫時路由的 E2E 桌機＋手機 10/10（切換器的鍵盤操作與框內計算顏色、練習的起始失敗與解答通過、面板即時改外框、44px 與 16px、不水平捲動、深色模式對比；`/`、`/curriculum`、WEB02、UI02 都不請求狀態的程式），之後刪除；`e2e/webcode-lessons.spec.ts -g "UI0\|只在用到它們的課程頁載入"` 18/18。
+- 初始 JavaScript：`/`、`/curriculum`、`/world`、`/regions/design`、`/learn`、`/learn/color-contrast`、`/trials` 逐位元組相同；課程頁 +965 raw／+360 gzip／+255 br（載入器表多兩個延遲載入的檔名、面板多兩個外框屬性）；新的延遲 chunk：強制狀態 7,321 raw／2,408 br（第一個有 `state` 步驟的檢查才載入），切換器 8,785／3,092 br＋1,078 bytes CSS（只在列出 `states` 的頁面）。
+- 沒有做：真機與 Chromium 以外的瀏覽器；切換器 chunk 載入失敗時沒有 `next/dynamic` 以外的備援；正式的 E2E 等 UI12 發布時加進 `e2e/webcode-lessons.spec.ts`。給 UI12 作者：Chromium 在沒有外框時仍回報 `outline-width` 為 3px（`medium`），「焦點外框至少 2px」要搭配 `contrast` 的 `part: 'outline'`（沒有畫外框時失敗）。
+
+### UI-2a（2026-12-07，`ui/2-batch-2`）
+
+- UI 設計島再發布 UI05 版面格線與對齊（第一堂宣告中階面板的課：仍只用控制項，產生的 CSS 每條宣告上面註明控制項）與 UI06 字體排印（入門面板），新增單元「格線與字體排印」。引擎沒有修改；UI06 的 `UI_SHAPES` 列加上 W7（預覽寬度與 resize）。`/learn/css-grid-playground` 依藍圖列出 UI05，現在是已發布的連結。
+- E2E：`e2e/webcode-lessons.spec.ts` 也以鍵盤走過中階面板的練習（`data-design-mode`、唯讀、沒有可編輯的 CSS、產生的 CSS 連註解都等於 `designCss`、註解數等於控制項數），以鍵盤切換 UI05 練習的 360／768／1280 預覽寬度；375px 不水平捲動擴及 UI01–UI06。故意略過一個控制項時 UI05 在桌機與手機都失敗，還原後通過。
+- 結果（隔離副本，main `e9fe5eb`＋UI-2a；2026-12-06 主行程退出時完整 E2E 中斷，12-07 重跑）：tsc 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **188 檔、5876 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **630 passed／11 failed／303 skipped**（負載平均 29–33；單獨重跑後只剩 #36 的 D.3-5c 兩項與 D.3-6d 一項，其餘 3D 鏡頭與計時測試單獨重跑通過）；旗標開 REGIONAL_WORLD 50 passed／10 skipped；`/`、`/curriculum`、`/regions/design` 的初始 JavaScript 逐檔相同。
+- UI-1 合併後的 Production E2E（main `e9fe5eb`，2026-12-06）：**284 passed／1 failed／1 skipped**。失敗的是 SA06 `sa06-x-main-flow` 在桌機的第一次「檢查」狀態為空，單獨重跑 3/3 通過：個案練習板在伺服器先畫出，水合完成前按下沒有反應。修正與回歸測試在 `mis/3a-engine`（MIS-3a）。
+
 ### W18b：設計控制面板的關鍵字控制項（2026-12-07，`ui/w18b-keyword`）
 
 - 為 UI07（中文與多語排版）加上第六種控制項 `keyword`：從一份安全的值清單設定 `font-family`、`white-space`、`overflow-wrap`、`word-break`、`line-break`（每個屬性的關鍵字白名單、字體堆疊的文法由驗證器檢查；`cssValue` 只寫清單裡且形狀安全的值），以有標籤的原生選單呈現。`lang` 是 HTML 屬性，沒有控制項，在課文以觀察與測驗教。紀錄在 `UI0_DESIGN_LAB_CAPABILITY.md` 的〈W18b 關鍵字控制項〉。
