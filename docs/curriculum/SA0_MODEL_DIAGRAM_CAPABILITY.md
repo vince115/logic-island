@@ -6,6 +6,8 @@
 >
 > **SA-0a 已實作**（登錄與 `case-analysis` 的 CA1–CA3，見文末 §17「SA-0a 實作紀錄」）；`model-diagram`（MD1–MD6）、CA4–CA6 與 §14.1 的四項決定仍未進行。**SA-1 已發布 SA01–SA05**（島嶼開放，見 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)；兩個引擎修正見 §17.10）。以下 §0–§16 是原本的設計，未改寫。
 >
+> **CA4（對比）已由 UI-3 實作（2026-12-06）**：`contrast` 查詢與 `CaseTable.colors`，見 [UI0_DESIGN_LAB_CAPABILITY](UI0_DESIGN_LAB_CAPABILITY.md)〈CA4 對比查詢（2026-12-06）〉；SA14 直接沿用（它另外還要 MD5）。
+>
 > 2026-12-04。**設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標或 3D 的改動。依據是 `nav/unified-sidebar`（HEAD `0849c3f`，含工作目錄的未提交修改）的檔案副本，文中的路徑都是實際讀過的檔案。目標：讓系統分析與設計島（`systems-analysis`，前綴 SA，20 堂）可以撰寫、驗證、發布，並讓管理資訊系統島（MIS）與 UX 研究島（UX）之後重用同一套能力。之後的進度與下一批由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
 
 ## 0. 摘要

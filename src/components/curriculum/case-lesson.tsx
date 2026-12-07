@@ -1,5 +1,5 @@
 import type { LessonContent } from '@/content/curriculum/schema';
-import { blanksOf, cardText, correctOption, decisionBlanks, formatCaseValue, matrixKey, referenceOrder, ruleLabel, scenarioOf } from '@/lib/case/check';
+import { blanksOf, cardText, caseValueText, correctOption, decisionBlanks, matrixKey, referenceOrder, ruleLabel, scenarioOf } from '@/lib/case/check';
 import { analyzeDecisionTable, comboText, actionsText } from '@/lib/case/decision';
 import { derivedText, resolveScenario } from '@/lib/case/derive';
 import { analyzeFinance, rateText } from '@/lib/case/finance';
@@ -21,6 +21,8 @@ import styles from './curriculum.module.css';
  * MIS-2: derived columns are computed here (derive.ts resolveScenario) and the board gets the computed scenario; a shown
  * derived column's formula is written under its table, a hidden one's with the exercises that use it. Charts, grids and
  * the rule library are drawn on the server too (case-chart.tsx).
+ * UI-3 (CA4): a colour table draws swatches (case-tables.tsx); a contrast answer's reference names both roundings, and a
+ * lesson with contrast queries says once, above its exercises, that levels compare the exact ratio.
  */
 
 /** The decision-table cells exercises leave blank, by scenario: a scenario's table shows them as ？. */
@@ -108,7 +110,11 @@ export function caseExamples(content: LessonContent): [string, React.ReactNode][
 export const CASE_EXERCISE_NOTICE = '個案分析練習依規則檢查：分類看每個項目放的類別（有些項目可以放在不只一個類別，有限制時再看各類別的合計）；排序只檢查題目要求的先後關係，所以符合的排法都會通過；矩陣檢查題目列出的規則；數值題的答案由情境的資料算出，數字要完全相同（可以加上單位，例如 12.5 年、30%）；決策表題檢查你補完的表是否完整、沒有矛盾、而且每種條件組合的動作都和政策相同。不通過時會說出是哪一條規則、哪一個項目，但不會直接給答案。';
 /** MIS-2 (CA9): what a rules exercise checks, added to the notice only on lessons that have one. */
 export const RULES_EXERCISE_NOTICE = '選規則的練習比較你選的規則抓到的資料列和有問題的資料列：完全相同就通過，所以抓到同樣資料列的不同選法都對。';
-export const caseExerciseNotice = (cases: CaseLessonContent) => CASE_EXERCISE_NOTICE + (cases.exercises.some(e => e.kind === 'rules') ? RULES_EXERCISE_NOTICE : '');
+/** UI-3 (CA4): what a contrast answer accepts, added to the notice only on lessons that ask one. */
+export const CONTRAST_EXERCISE_NOTICE = '對比率（兩位小數）與相對亮度（四位小數）填無條件捨去或四捨五入的值都可以，對比率可以寫成「4.47:1」；是否達到 AA、AAA 一律以未捨入的精確對比率判斷，所以 4.497 即使四捨五入寫成 4.50，仍然未達 4.5:1。';
+const asksContrast = (cases: CaseLessonContent) => cases.exercises.some(e => [...blanksOf(e).map(b => b.query), ...e.kind === 'choice' ? [e.query] : []].some(q => q.query === 'contrast'));
+export const caseExerciseNotice = (cases: CaseLessonContent) => CASE_EXERCISE_NOTICE + (cases.exercises.some(e => e.kind === 'rules') ? RULES_EXERCISE_NOTICE : '')
+  + (asksContrast(cases) ? CONTRAST_EXERCISE_NOTICE : '');
 
 /** The hidden derived columns an exercise's queries read, with the hidden ones they are computed from. */
 function hiddenFormulas(exercise: CaseExercise, s: CaseScenario): [CaseTable, DerivedColumn[]][] {
@@ -148,7 +154,7 @@ function Reference({ exercise, scenario }: { exercise: CaseExercise; scenario: C
       return <><ul className={styles.list}>{exercise.reference.map(id => { const r = qualityRuleById(scenario, id); return <li key={id}>「{r.label}」：{qualityRuleText(r, scenario)}</li>; })}</ul>
         <p className={styles.muted}>這些規則抓到 {rows.join('、')}；其他抓到同樣資料列的選法也正確。</p></>;
     }
-    default: return <ul className={styles.list}>{blanksOf(exercise).map(b => <li key={b.id}><Rich text={b.label}/>：<code>{formatCaseValue(caseQueryValue(b.query, scenario))}</code></li>)}</ul>;
+    default: return <ul className={styles.list}>{blanksOf(exercise).map(b => <li key={b.id}><Rich text={b.label}/>：<code>{caseValueText(caseQueryValue(b.query, scenario))}</code></li>)}</ul>;
   }
 }
 

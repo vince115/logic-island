@@ -82,6 +82,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### CA4：個案分析的對比查詢（2026-12-07，`case/ca4-contrast`）
+
+- `case-analysis` 加上 `contrast` 查詢（對比率、文字或背景的相對亮度、一般與大型文字的 AA／AAA 等級，以及在候選色裡找出達 AA 且改動最小的修正 `fix`）與表格的色塊欄（`CaseTable.colors`）。數值都來自 `src/lib/contrast.ts`，顯示無條件捨去，捨入後的數字不會把不通過變成通過；數值空格接受題目位數的無條件捨去或四捨五入。驗證器只收 `#rrggbb`，擋下門檻附近（0.005 以內）與手算會跨過門檻的配色。`CASE_STAGES_BUILT` 加 CA4；`ui-capability`：UI10 規劃的列含與不含 † 都建得起來，UI08 的 † 也建得起來（沒有撰寫，UI08 照舊不含 † 發布）。紀錄在 `UI0_DESIGN_LAB_CAPABILITY.md`〈CA4 對比查詢〉。
+- 引擎 Agent 的結果（隔離副本，main 加 MIS-3a `0044f50`）：Node 20 項、DOM 9 項；完整 Vitest 194 檔 5,963 passed／9 skipped（4 項是共用的終端機課預先驗證在負載下逾時，單獨重跑通過）；E2E `case-analysis`、`curriculum` 桌機＋手機 121 passed／1 skipped。
+- 整合（分支建在 #120 的 `2e45d98` 上，即 main `b3bcb1f`＋W17＋MIS-3a＋UI-2b，等三者合併後這個 PR 只剩 CA4 的改動；程式檔與引擎 Agent 的副本逐檔相同）：tsc 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **197 檔、6038 passed／9 skipped**；Production build 通過；E2E（`case-analysis`、`webcode-lessons`、`curriculum`、`case-board-hydration`、`navigation`，桌機＋手機）**333 passed／3 skipped**。
+- 初始 JavaScript（引擎 Agent 量測）：`/`、`/curriculum`、`/world`、`/trials`、`/regions/design` 逐 script 相同；課程頁 +33 raw（gzip +8）；延遲載入的個案看板 +4,173 raw（gzip +1,722），只在有個案練習的課第一次顯示練習時下載。
+- 沒有做：真機；Firefox、WebKit；還沒有 UI10 課，E2E 沒有走過色塊表格與對比題（DOM 測試代替，UI-3 發布 UI10 時加）。非文字對比（1.4.11）、半透明、漸層與圖片上的文字不在 CA4 的範圍。
+
 ### UI-2b（2026-12-07，`ui/2b-batch-3`）
 
 - UI 設計島再發布 UI07 中文與多語排版（第一堂用 W18b 關鍵字控制項的課，入門＋中階面板）、UI08 色彩基礎（入門面板）與 UI09 色彩系統與語意色（入門＋中階面板），UI07 加入「格線與字體排印」，新增單元「色彩與對比」。引擎、控制項與三份課程檔都沒有修改（課程檔的 sha1 與撰寫時相同）。`UI_SHAPES`：UI07 加上 W9，新增 UI08、UI09 兩列；UI02、UI05 各有一個 `box` 的 `op: 'max'` 練習，補上 W9（只是階段的紀錄）。UI08 的 † 要 CA4，沒有撰寫。

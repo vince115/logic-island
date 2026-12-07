@@ -1,4 +1,5 @@
 import type { AnswerValue } from '@/lib/answers/match';
+import { contrastValue } from './contrast-query';
 import { actionsText, analyzeDecisionTable, combinationCount, lookupActions } from './decision';
 import { analyzeFinance } from './finance';
 import { caughtRows, rowKeys } from './quality';
@@ -15,6 +16,7 @@ import type { CaseChart, CaseFilter, CaseQuery, CaseScenario, CaseScore, CaseTab
  * server), so this module, which the exercise board carries, never computes them; a blank cell ('', a derived column's
  * first change) takes no part in a sum, a ranking or a comparison. ratio (CA7) divides two exact values and rounds once;
  * a ranking may score groups (CA7); violations (CA9) and chart (CA8) read the rule library and the charts.
+ * UI-3: contrast (CA4) measures a row's colour pair with src/lib/contrast.ts (contrast-query.ts).
  */
 
 const byId = <T extends { id: string }>(list: readonly T[] | undefined, id: string, what: string): T => {
@@ -165,14 +167,18 @@ export function caseQueryValue(q: CaseQuery, s: CaseScenario): AnswerValue {
       if (!cmp(b, ZERO)) throw new Error(`the chart query on ${c.id} divides by zero: ${q.b} is ${q.metric === 'visual-ratio' ? 'at the axis start' : '0'}`);
       return num(div(at(q.a), b), q.decimals, '倍');
     }
+    case 'contrast': {
+      const t = tableById(s, q.table);
+      return contrastValue(q, t, q.measure === 'fix' ? rowsWhere(t, q.where) : [cellRow(t, q)]);
+    }
   }
 }
 
 /** Where a chart's value axis starts. */
 export const axisStart = (c: CaseChart) => parseDecimal(c.axisFrom ?? '0') ?? ZERO;
-function cellRow(t: CaseTable, q: CaseQuery & { query: 'cell' }): string[] {
+function cellRow(t: CaseTable, q: { query: string; row?: number; where?: CaseFilter[] }): string[] {
   const rows = q.row !== undefined ? (Number.isInteger(q.row) && t.rows[q.row - 1] ? [t.rows[q.row - 1]] : []) : rowsWhere(t, q.where);
-  if (rows.length !== 1) throw new Error(`the cell query on ${t.id} selects ${rows.length} rows; it needs exactly one`);
+  if (rows.length !== 1) throw new Error(`the ${q.query} query on ${t.id} selects ${rows.length} rows; it needs exactly one`);
   return rows[0];
 }
 /** A number query's exact value (a ratio's part): a numeric cell, a sum, a count, or a violations count. */

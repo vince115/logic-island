@@ -11,6 +11,8 @@
 > **UI-1 已發布（2026-12-06，批次 67）**：島嶼移入 `ISLAND_IDS`（在 `generative-ai` 之後），發布 UI01–UI04（UI01–UI03 加 †），見文末〈UI-1 紀錄〉與 [UI_DESIGN_ISLAND](UI_DESIGN_ISLAND.md)。
 >
 > **W17 已實作（2026-12-06）**：強制元素狀態（`state` 步驟）與預覽的狀態切換器（§3.4），見文末〈W17 強制狀態（2026-12-06）〉；改寫在原處放寬選擇器，不插入複本，以該節為準。UI12 的列（UI-4 才加）寫 W17 不再被擋；UI12 還沒有寫。
+>
+> **CA4 已實作（UI-3，2026-12-06）**：`case-analysis` 的 `contrast` 查詢（`ratio`、`luminance-text`、`luminance-background`、`level`、`fix`）與 `CaseTable.colors` 的色塊，見文末〈CA4 對比查詢（2026-12-06）〉。只有引擎與測試：UI08–UI11 的課與 `UI_SHAPES` 的列都還沒有。
 
 ## 0. 摘要
 
@@ -356,6 +358,8 @@ interface WebControl {
 > 實作（§6.2a 第 2 項核准漸進模式之後）與上面的草案不同：見〈W18 實作紀錄〉。
 
 ### 3.6 CA4 對比（UI-3）
+
+> **已實作（2026-12-06）**：見文末〈CA4 對比查詢（2026-12-06）〉。與本節的差別以該節為準：多了 `fix` 量測（候選修正題要先依算出的對比篩選，既有查詢表達不了）；驗證器除了門檻附近，也擋下「先把亮度捨入到四位再手算」會得到不同答案的配色；字級欄是數字欄（px），粗體欄寫 `是`／`否`；只量 `#rrggbb` 純色，非文字對比（1.4.11）不涵蓋。
 
 SA0 §7 保留的階段，範圍照原定：`contrast` 查詢呼叫 `src/lib/contrast.ts`，值與 `tests/contrast.test.ts` 一致。UI10 需要的細節：
 
@@ -1384,3 +1388,152 @@ UI-2b 只做整合（批次 69）：`lessons.ts` 的 `uiDesign` 加上 UI07（55
 - E2E：`e2e/webcode-lessons.spec.ts` 的練習迴圈本來就以鍵入選取操作選單（UI07 的三個練習照原本的寫法也通過）；`setControl` 對關鍵字控制項改為鍵入「選項文字中不與其他選項共用的最短開頭」，並先確認它是原生 `<select>`、選項依序是 `formatValue` 的「值（名稱）」。原因：Chromium 的鍵入選取從目前的選項往後找第一個文字以鍵入內容開頭的選項，而字體堆疊常是另一個堆疊的開頭（`"PingFang TC", …` 與 `"PingFang TC", …, sans-serif`），鍵入整個值可能停在較長的那個；UI07 的解答剛好不受影響。中階練習產生的 CSS 連註解都等於 `designCss`（既有的斷言）；UI07 沒有預覽寬度；375px 的測試涵蓋 UI01–UI09。
 - 突變檢查：暫時讓 `panelExercise` 略過 UI07「書評欄的換行設定」的 `article-wrap`（長網址的 `overflow-wrap`），UI07 的練習測試在桌機與手機都失敗於「ui07-x-column solution」（看不到「全部通過。」）；還原後與還原前的備份逐位元相同。
 - 下一步：依編號順序發布。UI10 等 CA4（發布時加入「色彩與對比」），UI11 已撰寫、排在 UI10 之後，UI12 用上一節的 W17、排在 UI11 之後；`island-capabilities.json` 的 `ui-design` 維持 `missing`。
+
+## CA4 對比查詢（2026-12-06）
+
+本節記錄 UI-3 的 CA4（`case-analysis` 的 `contrast` 查詢）實際做了什麼；與 §3.6 不同的地方以本節為準。這一批**只有引擎與測試**：沒有 UI 課程、沒有 `UI_SHAPES` 的列（UI10、UI08† 的列由撰寫者加）、`island-capabilities.json` 的 `status` 不變（只改 note）。依據是產品負責人的規則：只做目前課綱要用的；WCAG 1.4.3（AA：一般文字 4.5:1、大型文字 3:1）與 1.4.6（AAA：7:1、4.5:1）；大型文字只用 `src/lib/contrast.ts` 的 `isLargeText`；捨入後的數字不能把不通過顯示成通過。
+
+### 1. 做了什麼（檔案）
+
+| 檔案 | 改動 |
+|---|---|
+| `src/lib/case/contrast-query.ts`（新） | 查詢本身（看板也要用）：`contrastValue`、`levelOf`、`roundBoth`、`pairAt`／`colorAt`／`sizeAt`／`boldAt`、`COLOR_CELL`（`/^#[0-9a-fA-F]{6}$/`）、`BOLD_YES`／`BOLD_NO`（是／否）、`BELOW_AA`（`未達 AA`）、`ROUNDING_SNAP`、`CONTRAST_MEASURES`。公式全部呼叫 `src/lib/contrast.ts`（`luminance`、`contrastRatio`、`checkContrast`），沒有第二份 |
+| `src/lib/case/validate-contrast.ts`（新） | 只在伺服器的驗證器：`colorColumnProblems`（`colors` 欄）與 `contrastProblems`（查詢的欄、顏色、字級與粗體欄、`fix` 的候選、捨入規則），`NEAR_THRESHOLD = 0.005` |
+| `src/lib/case/types.ts` | `CaseTable.colors?: string[]`；`CaseQuery` 加兩種 `contrast`（四種量測與 `fix`） |
+| `src/lib/case/query.ts` | `caseQueryValue` 的 `contrast`（`fix` 讀 `where` 選出的列，其他讀一列）；`cellRow` 改收 `{ query, row?, where? }`，原本 `cell` 的訊息不變 |
+| `src/lib/case/check.ts` | 數值答案有 `roundings` 時，兩種捨入的值都接受；對比率可以帶「:1」（「4.47:1」「4.47：1」），相對亮度不帶單位，其他答案的 `CASE_UNIT` **不變**（既有的課不會因此多接受「30:1」）；新的 `caseValueText`（兩種捨入不同時寫「4.47（無條件捨去）或 4.48（四捨五入）」）；`formatCaseValue` 不變（E2E 用它輸入參考答案） |
+| `src/lib/case/validate-stages.ts` | 每張表先跑 `colorColumnProblems`；`queryColumns` 認得 `contrast` 的欄；`contrast` 查詢跑 `contrastProblems` |
+| `src/lib/answers/match.ts` | 只改型別：數值的 `AnswerValue` 可帶 `roundings?: { down; halfUp; ratio? }`（只有 CA4 用；devops 的比對不變） |
+| `src/lib/contrast.ts` | 抽出 `luminanceRatio(a, b)`（兩個相對亮度的比），`contrastRatio` 改呼叫它，數值完全相同；驗證器用它算「從四位小數的亮度手算」的比，避免第二份公式 |
+| `src/components/curriculum/case-tables.tsx` | 顏色欄的格子在十六進位文字前畫色塊（§5），行內樣式，伺服器畫 |
+| `src/components/curriculum/case-lesson.tsx` | 參考解答用 `caseValueText`（寫出兩種捨入）；有對比題的課，練習說明多一段 `CONTRAST_EXERCISE_NOTICE` |
+| `src/content/curriculum/lessons.ts` | `CASE_STAGES_BUILT` 加 `CA4`；UI 的註解 |
+| `tests/case-contrast.test.ts`（新）、`tests/case-contrast-dom.test.tsx`（新）、`tests/support/case-ui10-fixture.ts`（新） | §8 |
+| `tests/sa-capability.test.ts`、`tests/mis-capability.test.ts`、`tests/ui-capability.test.ts` | `CASE_STAGES_BUILT` 加 `CA4`；原本拿 CA4 當「未建」範例的斷言改用 CA5，並加上「需要 CA4 的列現在建得起來」（SA14、UI10、UI08†）；沒有放寬任何斷言 |
+| `e2e/case-analysis.spec.ts` | 「`/`、`/curriculum` 不載入看板」的字串加一個 CA4 才有的（`CA4 measures solid colours only`） |
+| 文件 | 本節、§3.6 與文首的標註；SA0、MIS0 各一行；`island-capabilities.json` 的 `ui-design` note；重新產生 AUTONOMOUS_CURRICULUM_PROGRESS.md |
+
+### 2. 形狀與最小範例
+
+```ts
+// CaseTable：顏色欄（每格 #rrggbb；文字欄，不可列在 numeric）
+colors?: string[];
+
+// CaseQuery：四種量測（讀一列：row 或 where 選出剛好一列）
+| { query: 'contrast'; table: string; text: string; background: string; row?: number; where?: CaseFilter[];
+    measure: 'ratio' | 'luminance-text' | 'luminance-background' | 'level'; size?: string; bold?: string }
+// 候選修正（讀 where 選出的列，至少兩列）
+| { query: 'contrast'; table: string; text: string; background: string; where?: CaseFilter[];
+    measure: 'fix'; size: string; bold?: string; label: string; change: string }
+```
+
+| `measure` | 答案 | 怎麼算 |
+|---|---|---|
+| `ratio` | 數字，兩位小數 | `contrastRatio(text, background)`；空格接受兩種捨入（§3） |
+| `luminance-text`、`luminance-background` | 數字，四位小數 | `luminance(…)`；空格接受兩種捨入 |
+| `level` | `AAA`、`AA` 或 `未達 AA`（也接受「未達AA」） | `checkContrast(text, background, px, bold)`：大型文字由 `isLargeText`，門檻是 `THRESHOLDS`，**比較精確的比值**。必須有 `size`（字級欄，px）；沒有 `bold` 欄視為不粗體 |
+| `fix` | 候選的標籤（`label` 欄） | 在 `where` 選出的列中，依各列自己的字級與粗體**達到 AA**、且 `change` 欄（數字欄，可以是 CA7 的隱藏衍生欄）最小的那一列；沒有任何一列達到 AA、或最小值並列時丟出錯誤（驗證器擋下）。`change` 用精確的有理數比較 |
+
+字級欄是**數字欄**（列在 `numeric`，值是大於 0 的 px，例如 `16`、`18.66`、`24`）；粗體欄寫 **`是`／`否`**，和既有情境的是否欄相同。
+
+```ts
+// 情境：顏色欄列在 colors；字級是數字欄（px）；粗體欄寫「是」或「否」
+const pairs: CaseScenario = { id: 'pairs', title: '介面的配色', description: '…',
+  tables: [{ id: 'combos', title: '文字與背景的組合', head: ['用途', '文字色', '背景色', '字級（px）', '粗體'],
+    numeric: ['字級（px）'], colors: ['文字色', '背景色'],
+    rows: [['提示', '#777777', '#ffffff', '16', '否'], ['粗體小標', '#949494', '#ffffff', '18.66', '是']] }] };
+const pair = (use: string) => ({ query: 'contrast' as const, table: 'combos', text: '文字色', background: '背景色',
+  where: [{ column: '用途', op: '==' as const, value: use }] });
+
+// 數值題：「提示」的對比率 4.478089… → 接受 4.47 與 4.48，也可以寫 4.47:1
+{ kind: 'number', blank: { id: 'value', label: '「提示」的對比率（兩位小數）', query: { ...pair('提示'), measure: 'ratio' } }, … }
+// 選擇題：18.66px 粗體是大型文字，3.03:1 → AA
+{ kind: 'choice', query: { ...pair('粗體小標'), measure: 'level', size: '字級（px）', bold: '粗體' },
+  options: [{ value: 'AAA', label: 'AAA' }, { value: 'AA', label: 'AA' }, { value: '未達 AA', label: '未達 AA' }], … }
+// 選擇題：達到 AA 而明度改動最小的候選（候選表另有「明度改動（%）」欄，可以是隱藏的衍生欄）
+{ kind: 'choice', query: { query: 'contrast', table: 'candidates', text: '文字色', background: '背景色', measure: 'fix',
+    size: '字級（px）', bold: '粗體', label: '候選', change: '明度改動（%）' }, options: [/* A、B、C、D */], … }
+```
+
+完整的例子（三個情境、五題、每種量測、`number`／`table`／`field`／`choice`）是 `tests/support/case-ui10-fixture.ts`，通過 `validateContent` 與發布閘門；手算的值寫在它的註解。
+
+**為什麼多了 `fix`**：§2.2 的 UI10 練習「哪個候選修正色達 AA 且明度改動最小」要先依**算出來的**對比篩選、再依改動排序。既有的查詢做不到：`rank`、`select` 只看表格裡寫好的欄，CA7 的衍生欄只有四則、百分比、分級與查表，算不出對比；若把「是否達 AA」寫成表格的一欄，答案就是作者手填、沒有經過 `contrast.ts` 的檢查，正是 CA4 要避免的。`fix` 是最小的補充：重用 `checkContrast`、既有的 `where` 與有理數比較，沒有新的公式；改動量由作者的欄（或衍生欄）提供，不由 CA4 定義「明度」。
+
+### 3. 捨入（不會把不通過顯示成通過）
+
+- **對比率**兩位小數、**相對亮度**四位小數；數值空格接受**無條件捨去**（`formatRatio`，色彩實驗室與 W15 訊息的顯示）或**四捨五入**（手算的習慣）的值，比較的是數值：`1` 等於 `1.0000`，`4.478`（多一位）、`4.46`、`4.49`、`4.50` 都不對。對比率可以寫成 `4.47:1` 或 `4.47：1`，不接受其他單位；相對亮度不接受任何單位（寫了會得到「要填一個數字」）。
+- **是否達標只看精確的比值**（`checkContrast`），從不看捨入後的數字：4.497 四捨五入寫成 4.50 仍是未達 AA。驗證器另外保證題目不會落在這種地方（§4），所以學習者照兩種捨入算都會得到同樣的等級。
+- **參考解答**寫出兩種捨入（「4.47（無條件捨去）或 4.48（四捨五入）」；兩者相同時只寫一個），有對比題的課在練習說明多一段 `CONTRAST_EXERCISE_NOTICE`，說明兩種捨入都可以、等級一律以精確值判斷。
+- **浮點誤差**：`roundBoth` 把距離捨入邊界不到 `ROUNDING_SNAP = 1e-9`（以最後一位小數為單位）的值當成在邊界上。例：`#00ff00` 的相對亮度是 0.7152，但 0.7152 × 10,000 在浮點數是 7151.999999999999，直接取 floor 會變成 0.7151。證據：對全部 16,777,216 種顏色，落在四位小數邊界（整數與 .5）上的值浮點誤差最大 9.1e-13（同一單位），而真的不在邊界上的值離邊界最近也有 1.44e-8，兩者相差四個數量級以上。無條件捨去的對比率和 `formatRatio` 一致（測試：256 種灰階對白與對黑、另外 3,000 組隨機色）。
+
+### 4. 驗證器的規則（`caseContentProblems`；訊息帶課程編號，如 `UI10: exercise c-ratio: the contrast query on combos: …`）
+
+- **顏色**：`colors` 列出的欄要存在、是文字欄、不重複；這些欄與 `contrast` 查詢的 `text`、`background` 欄的**每一格**都要符合 `#rrggbb`（六位十六進位，大小寫皆可，前後不能有空白）。`#fff`、`#rrggbbaa`、`rgba()`、`transparent`、漸層、`url()`、顏色名稱、空字串都被拒絕：「… is not a #rrggbb colour; CA4 measures solid colours only (no transparency, gradient, image or colour name)」。
+- **欄**：查詢讀的欄（`text`、`background`、`size`、`bold`、`label`、`change` 與 `where` 的欄）都要存在；`text` 與 `background` 不能是同一欄。
+- **字級與粗體**：`level`、`fix` 必須有 `size`；其他量測不能寫 `size`、`bold`。`size` 是數字欄、每格大於 0；`bold` 每格是 `是` 或 `否`。
+- **`fix`**：`label` 是文字欄、標籤不空白且不重複；`change` 是數字欄、比較的每一列都是 0 以上；至少兩個候選；查詢能算出唯一的答案（沒有任何候選達 AA、或並列時，參考答案的檢查會失敗）。
+- **門檻附近（`ratio`、`level`、`fix` 讀的每一列）**：精確比值距離 3、4.5 或 7 在 `NEAR_THRESHOLD = 0.005` 以內就拒絕（例：`#595959` 對白 7.0047、`#959595` 2.9953、`#306df8` 4.4981、`#208667` 4.4994）。相對亮度的題目沒有門檻，不套用這條。
+- **手算的路徑**：學習者可能先把兩個相對亮度捨入到四位（兩種捨入，四種組合）再算比值。`ratio`：這四個比值的兩種捨入都必須在接受的答案裡（例：`#848484` 對 `#172131` 精確 4.3247，從亮度手算可得 4.3251 → 4.33，拒絕）；`level`、`fix`：四個比值都要和精確值在決定答案的門檻（該字級的 AA 與 AAA；`fix` 是 AA）同一側（例：`#1a8700` 對 `#000008` 精確 4.4938，手算可到 4.5010，拒絕）。兩萬組隨機配色裡，`ratio` 題有 12.8% 被這條擋下、`level` 題 0 組（門檻附近的規則各擋 0.17%；以驗證器本身計算），被擋就換一組顏色。
+- 這些都是既有規則（參考答案通過、每個常見錯誤失敗在宣告的規則、選項剛好一個正確）之外另加的。
+
+### 5. 色塊
+
+- 顏色欄的格子是「色塊＋十六進位文字」：`<span aria-hidden="true" data-swatch="" style="…background:#777777">` 接著原本的文字。色塊只是裝飾，顏色的資訊一律在文字裡；表格的標題、欄標題、列標題與每格的文字和沒有 `colors` 時完全相同（DOM 測試比對過，拿掉色塊後 HTML 一模一樣）。
+- 行內樣式：1em 見方、`border: 1px solid currentColor`、`border-radius: 2px`、`forced-color-adjust: none`（Windows 高對比模式仍顯示真正的顏色）。框線用表格自己的文字色：淺色主題 `#1d2b42` 對面板 `#ffffff` 14.22:1，深色主題 `#e4ecf9` 對 `#172131` 13.60:1，都超過非文字的 3:1，所以白色、黑色或與背景同色的色塊在兩種主題都看得到邊。
+- 伺服器畫（`CaseDataTable` 在 `CaseScenarioView` 裡，和其他表格一樣）；沒有改 CSS module，不影響其他頁面。
+
+### 6. 範圍：只量純色；非文字對比不涵蓋
+
+- CA4 **只量兩個不透明的 `#rrggbb` 純色**，宣稱的也只有這兩色在 WCAG 2.x 公式下的相對亮度、對比率與 1.4.3／1.4.6 的等級。半透明、漸層、背景圖片、陰影、文字疊在圖片上，都寫不進顏色欄，驗證器拒絕；CA4 對它們不做任何判斷。要教這些情況時，先在課文說明「實際疊出的顏色」怎麼取得，再把那個純色寫進表格。
+- **非文字對比（1.4.11，3:1）不涵蓋**：UI10 §2.2 的練習只有對比率、相對亮度、一般與大型文字的 AA／AAA 與候選修正，沒有非文字的題目，所以沒有做 `non-text` 的量測（`THRESHOLDS.nonText` 只在色彩實驗室用）。頁面上的元件邊框、圖示、焦點框由 W15 的 `contrast`（`part: border`／`outline`）檢查。
+- 也不涵蓋 APCA／WCAG 3 草案、字型粗細的細分（只有是否粗體）與 pt 換算（字級一律寫 px）。
+
+### 7. 載入（production build 的初始 JavaScript，與同一份副本動工前的 build 比）
+
+以 MIS-3a 的量測工具（逐頁讀 HTML 裡的 script，算 raw／gzip／brotli 與 sha256）量兩次 `next build`：動工前一次、完成後一次。
+
+| 頁面 | 動工前 raw（gzip／brotli） | 完成後 | 差 |
+|---|---|---|---|
+| `/` | 698,638（221,254／191,825），12 個 script | 相同 | **0：每個 script 的檔名與 sha256 都相同** |
+| `/curriculum` | 661,848（206,773／179,376），11 個 | 相同 | **0：同上** |
+| `/world`、`/trials`、`/regions/design`、`/learn`、`/islands` | 557,283／655,888／648,492 | 相同 | 0（逐 script 相同） |
+| 課程頁（個案課 SA01、MIS01、MIS05；非個案課 F01、WEB01、FE02、RWD01、FE10），15 個 script | 2,753,742（920,660／752,785） | 2,753,775（920,668／752,772） | +33（gzip +8、brotli −13）：課程頁共用的載入表（11,892 → 11,925 bytes）多記一個延遲 chunk 的檔名 |
+| `/learn/color-contrast`（色彩實驗室），13 個 | 2,431,778（818,336／669,494） | 2,431,782（818,335／669,495） | +4（gzip −1、brotli +1）：`luminanceRatio` 抽出後，實驗室那份 `contrast.ts` 壓縮後多 4 bytes，程式行為相同 |
+
+**延遲載入的個案看板**（只在有個案練習的課、第一次顯示練習時下載）：
+
+| | 動工前 | 完成後 |
+|---|---|---|
+| 看板 chunk | 35,349（12,599／11,081） | 38,259（13,569／11,942） |
+| `contrast.ts`（新的獨立 chunk，與看板一起下載） | — | 1,263（752／672） |
+| 合計 | 35,349（12,599／11,081） | 39,522（14,321／12,614）：**+4,173（gzip +1,722、brotli +1,533）** |
+
+- 看板多的是 `contrast-query.ts`（查詢本身與它的錯誤訊息）與 `check.ts` 的兩種捨入、「:1」；公式來自 `contrast.ts` 那一份，沒有複製。Turbopack 把 `contrast.ts` 切成自己的 chunk（實驗室頁與 W15 的設計 chunk 各自內含一份，和動工前一樣）。
+- **不在任何瀏覽器 chunk 裡**的（逐一搜尋 `.next/static/chunks`）：驗證器（`validate-contrast.ts` 的訊息，如「choose another pair」「within 0.005」「colour columns (colors)」）、`caseValueText`（「無條件捨去」）、`CONTRAST_EXERCISE_NOTICE`、色塊（`data-swatch`）——這些都只在伺服器。`CA4 measures solid colours only` 只在看板 chunk，E2E 以它確認 `/`、`/curriculum` 不載入 CA4。
+- W15 的設計 chunk（只在 UI 課第一次執行設計檢查時載入）32,741 → 32,745（+4，同一個原因）。
+
+### 8. 驗證紀錄（2026-12-07，隔離副本）
+
+在任務指定的副本上（main 加 MIS-3a；不是 Git 工作目錄，沒有 Git 操作、沒有新增或升級套件）；伺服器只在 E2E 時由 Playwright 在 port 3147 啟動，跑完已關閉。
+
+| 項目 | 結果 |
+|---|---|
+| `tests/case-contrast.test.ts`（新，Node） | 20 項：每種量測對照 `tests/contrast.test.ts` 的值（`#767676` 4.54 通過 4.5、`#777777` 4.478 → 4.47／4.48 未通過、`#595959` 7.00、黑白 21.00、對調相同、同色 1.00；亮度 0.1844／0.1845、白 1、黑 0）；無條件捨去與 `formatRatio` 一致（512 組灰階與 3,000 組不重複的隨機色）；浮點邊界（`#00ff00`、0.12345、2.5、4.4999）；數值空格接受兩種捨入與「:1」、拒絕多一位（4.478、0.18447）、錯的位數、其他單位，其他答案仍不接受「30:1」；`level` 的一般、大型（24px、23.9px）、粗體大型（18.66px 是、18px 是、18.66px 否）與 AAA／AA／未達 AA（含 2.68 的大型文字），「未達AA」也接受，沒有粗體欄視為不粗體；`fix` 是 C、排除 C 後是 D、沒有候選達 AA 與並列都丟錯；驗證器：9 種不合格的顏色值、`colors` 的欄、缺欄、同一欄、字級與粗體的形狀、未知量測、門檻附近 4 組（含 4.498 → 4.50 的例子）、手算路徑 3 組（`ratio` 一組、`level` 一般與大型文字各一組）、`fix` 的候選數、重複標籤、負的改動、候選在門檻附近；UI10 的 fixture 通過 `validateContent` 與發布閘門、參考答案通過、每個常見錯誤失敗在宣告的規則、半透明的顏色與門檻附近的配色以「UI10: …」回報 |
+| `tests/case-contrast-dom.test.tsx`（新，jsdom） | 9 項：14 個色塊都 `aria-hidden`、填色正確、緊接十六進位文字，只有顏色欄有；伺服器的 HTML 有 14 個色塊、`border:1px solid currentColor`；三個情境的表格拿掉色塊後與沒有 `colors` 的 HTML 完全相同（標題、欄標題、列標題、每格）；`globals.css` 兩個主題的 `--text` 對 `--panel` 都至少 3:1；對比率以鍵盤輸入並按「檢查」（4.47、4.48、4.47:1 通過，4.478、4.50 不通過，狀態訊息不洩漏答案），等級的 radio 以鍵盤選擇並檢查，等級的填空，`fix` 題列出隱藏欄的公式並以鍵盤作答；參考解答寫出兩種捨入；說明段落只在有對比題的課出現 |
+| 修改的測試 | `sa-capability`、`mis-capability`、`ui-capability`：`CASE_STAGES_BUILT` 加 CA4、另斷言 CA5、CA6、CA10、CA11 仍未建；拿 CA4 當「未建」的例子改用 CA5（訊息逐字斷言）；新增「需要 CA4 的列建得起來」（SA14；UI10 含與不含 †；UI08 的 †）。三個檔案一起跑時，共用的終端機課預先驗證 KUB10–KUB12 在 5 秒逾時（共 9 項，機器負載約 21）；**各自單獨重跑**全部通過：80、83、87 項 |
+| 完整 Vitest（JDK 在 PATH） | 194 個測試檔、5,976 項：5,963 項通過、9 項略過（需要私有題庫的 trials 案例，這份副本沒有 `private/`）、4 項逾時——都是共用的「each terminal lesson, validated on its own first」在 5 秒逾時（`curriculum` 的 CICD15、`devops-capability` 的 KUB09、`ui-capability` 與 `webcode-capability` 的 CICD13；機器負載約 26）。**這 4 個檔案各自單獨重跑全部通過**（89、176、87、99 項），所以沒有失敗。新的 2 個檔、29 項都在其中 |
+| `tsc --noEmit` | 0 個錯誤 |
+| ESLint（整個副本，排除放證據的 `.ca4/`） | 0 個錯誤；12 個警告，都在這次沒有改的檔案（CICD03、CICD14、KUB05、KUB15、SRV04、`src/lib/terminal/` 的五個檔、兩個 terminal 測試）；改動與新增的檔案 0 個警告 |
+| `next build` 與載入 | 第一次就成功；`/`、`/curriculum` 逐 script 相同，其他見 §7 |
+| E2E（`e2e/case-analysis.spec.ts`、`e2e/curriculum.spec.ts`；桌機 Chromium 1440×1000 與 iPhone 13 的 Chromium） | 121 項通過、1 項略過（`curriculum.spec.ts` 的「程式碼複製」在手機設計上就略過：剪貼簿權限只在桌機測）；第一次就全部通過，沒有重跑。既有的 SA、MIS、UI 個案課都以鍵盤填入參考解答後通過；`/`、`/curriculum` 不載入看板（含新的 CA4 字串） |
+| `curriculum-queue.ts`、`--check`；`course-progress.ts --check` | 重新產生的 AUTONOMOUS_CURRICULUM_PROGRESS.md 只有 UI 設計島的說明欄不同（289／520，下一批仍是 none）；兩個 `--check` 都通過 |
+| 沒有執行 | 真機；有 CA4 題目的頁面（還沒有 UI10 課，所以 E2E 沒有走過色塊表格與對比題，DOM 測試代替）；Firefox、WebKit |
+
+### 9. 給 UI10、UI08† 與 SA14 的撰寫者
+
+- **`UI_SHAPES` 的列由你加**（§2.1 的規劃：UI10 `stages: ['CA1', 'CA4']`、`optionalStages: ['W15']`；UI08 的 †`optionalStages: ['CA1', 'CA4']`）。`ui-capability` 的測試已確認這兩列現在建得起來。
+- **選色**：先用 `tests/support/case-ui10-fixture.ts` 的方式寫，驗證器會擋下門檻附近與手算會跑掉的配色；被擋就換一組顏色，不要改題目的位數或捨入。`fix` 的候選最好同色相、只改明度，改動量用 CA7 的隱藏衍生欄（例：`sub` 原本的明度再 `abs`），練習會自動列出公式。
+- **題目與提示的寫法**：空格的標籤寫出位數，例如「對比率（兩位小數）」「相對亮度（四位小數）」；等級的填空標籤列出三個詞（「AAA、AA 或 未達 AA」），選擇題的選項值就用這三個詞。提示請學習者**中間值至少留六位小數**、最後才捨入，並說明線性化的 0.04045 與 12.92。
+- **用 `where` 而不是 `row`** 選列（以「用途」這類標籤欄），表格調整順序時題目不會指錯列。
+- 解說與常見錯誤可以示範「4.478 不是 4.5」「18px 粗體不是大型文字（要 18.66px）」「直接拿亮度相除少了 0.05」。調色的手感留給 `/learn/color-contrast`（它的顯示也是無條件捨去）。
+- **SA14**：同一個查詢與色塊表格直接沿用（報名表單的配色），但 SA14 還要 MD5，CA4 單獨不足以撰寫它。

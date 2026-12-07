@@ -23,10 +23,14 @@ const linear = (channel: number) => {
 };
 /** Relative luminance, 0 (black) to 1 (white). */
 export const luminance = ([r, g, b]: Rgb) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-/** (L1 + 0.05) / (L2 + 0.05) with L1 the lighter: 1 to 21, the same whichever color is the text. */
+/**
+ * (L1 + 0.05) / (L2 + 0.05) of two relative luminances with L1 the lighter. CA4 (src/lib/case) also applies it to
+ * luminances rounded as a learner would, to keep lessons from asking what rounding decides.
+ */
+export const luminanceRatio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+/** The contrast ratio of two colors: 1 to 21, the same whichever color is the text. */
 export function contrastRatio(a: Rgb, b: Rgb) {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
+  return luminanceRatio(luminance(a), luminance(b));
 }
 /** Two decimals, rounded down, so a ratio shown as 4.50 always passes 4.5. */
 export const formatRatio = (ratio: number) => (Math.floor(ratio * 100) / 100).toFixed(2);

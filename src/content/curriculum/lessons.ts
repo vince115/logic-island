@@ -553,9 +553,11 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
  * MIS-3a (2026-12-06, MIS0_CASE_ANALYSIS_CAPABILITY.md §14) adds CA7 (derived columns and aggregates), CA8 (charts) and CA9
- * (data-quality rules). Shared by the SA and MIS islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA10 and CA11 are not built).
+ * (data-quality rules); UI-3 (2026-12-06, UI0_DESIGN_LAB_CAPABILITY.md "CA4 對比查詢") adds CA4 (the contrast query and
+ * colour columns, for UI10 and later SA14). Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's;
+ * CA5, CA6, CA10 and CA11 are not built).
  */
-export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA7', 'CA8', 'CA9'];
+export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9'];
 /** The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2–MD6 are not built. */
 export const MODEL_STAGES_BUILT: readonly string[] = ['MD1'];
 /**
@@ -643,10 +645,10 @@ export function misFromBlueprint(lessonId: string, summary: string, minutes: num
  * `optional` (the † of §2.1, approved by the product owner: §6.2a item 1) is case-analysis, added with `withOptional`, and
  * `optionalStages` are the stages it needs. `modes` are the W18 design modes the lesson is meant to declare in its
  * `content.webCode.modes` (§6.2a item 2: introductory lessons use the visual controls with the generated CSS shown and
- * collapsible; the intermediate ones also read the annotated CSS). UI01–UI09 are mapped (UI-2b: UI08's † part needs CA4,
- * which is not built, so UI08 publishes without it: `withOptional` is false); UI10 on have no row yet (UI10 needs CA4, not
- * built; UI12 W17, built 2026-12-06): each is one more row here. A stage not built (CA4, or W6, which was never built)
- * stops the builder.
+ * collapsible; the intermediate ones also read the annotated CSS). UI01–UI09 are mapped (UI-2b: UI08's † part needed CA4,
+ * built since UI-3, and is not written: `withOptional` is false); UI10 on have no row yet: each is one more row here
+ * (UI10's is its writer's to add; UI12 uses W17, built 2026-12-06). A stage not built (W6, which was never built, or a
+ * CA stage after CA4) stops the builder.
  */
 type UiShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType;
   stages: readonly string[]; optionalStages?: readonly string[]; modes: readonly WebDesignMode[] };
@@ -678,7 +680,7 @@ export const UI_SHAPES: Readonly<Record<string, UiShape>> = {
  * (the design control panel).
  */
 export const WEB_STAGES_BUILT: readonly string[] = ['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18'];
-/** The engine stages of each capability a UI design lesson may need: web-code's W stages, case-analysis's CA stages (CA4, contrast, not built). */
+/** The engine stages of each capability a UI design lesson may need: web-code's W stages, case-analysis's CA stages (CA4, contrast, built in UI-3). */
 const UI_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability; built: readonly string[] }[] = [
   { pattern: /^W\d+$/, capability: 'web-code', built: WEB_STAGES_BUILT },
   { pattern: /^CA\d+$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },

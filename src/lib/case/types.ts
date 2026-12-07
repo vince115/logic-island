@@ -6,7 +6,9 @@
  * (payback, ROI, NPV). CA4–CA6 (contrast, coverage, schedules) are not built. MIS-2 (MIS0_CASE_ANALYSIS_CAPABILITY.md §14):
  * CA7 (derived columns, totals, ratio, rankings within groups, matrix counts over several values), CA8 (bar and line
  * charts, the chart query, decision tables drawn as a grid) and CA9 (data-quality rules, violations, the rules exercise).
- * Every new field is optional; CA10 and CA11 are not built.
+ * Every new field is optional; CA10 and CA11 are not built. UI-3 (docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md, "CA4
+ * 對比查詢"): CA4, the contrast query of a solid #rrggbb colour pair (src/lib/contrast.ts) and colour columns drawn with
+ * a swatch (`colors`). CA5 and CA6 are not built.
  */
 
 /** A table of illustrative data. Cells are text; the columns named in `numeric` hold decimal numbers ("1200", "-3.5"). */
@@ -18,6 +20,8 @@ export interface CaseTable {
   totals?: CaseTotal[];
   /** CA9: the column that names a row (distinct, never blank): violations and the rules exercise list rows by it. */
   key?: string;
+  /** CA4: text columns of #rrggbb colours; each cell is drawn with a swatch (aria-hidden) beside its hex text. */
+  colors?: string[];
 }
 /** CA7: a numeric column (written, or derived earlier) or a constant written like a table number ("100", "0.25"). */
 export type Operand = { column: string } | { value: string };
@@ -120,7 +124,8 @@ export type GroupAggregate = typeof GROUP_AGGREGATES[number];
  * sum, count or violations count), rounded once at the end; a ranking of groups (`group`, `agg`). CA9: the rows that
  * break any of the rules (a list in any order), how many do, or how many break none. CA8: how many times one category's
  * bar or point looks (from the axis start) or is (from 0) another's. Blank cells (a derived column's) take no part in
- * sums, rankings or comparisons; a cell query on one is an error.
+ * sums, rankings or comparisons; a cell query on one is an error. CA4: a contrast measure of a row's colour pair, or the
+ * candidate fix that reaches AA with the smallest change.
  */
 export type CaseQuery =
   | { query: 'cell'; table: string; column: string; row?: number; where?: CaseFilter[]; unit?: string }
@@ -137,7 +142,22 @@ export type CaseQuery =
   | { query: 'ratio'; of: CaseQuery; to: CaseQuery; percent?: boolean; decimals: number; unit?: string }
   | { query: 'violations'; table: string; rules: string[]; metric: 'rows' | 'count' | 'passing'; unit?: string }
   /** `series` is needed when the chart has more than one. */
-  | { query: 'chart'; chart: string; metric: 'visual-ratio' | 'actual-ratio'; a: string; b: string; series?: string; decimals: number };
+  | { query: 'chart'; chart: string; metric: 'visual-ratio' | 'actual-ratio'; a: string; b: string; series?: string; decimals: number }
+  /**
+   * CA4: WCAG 2.x on one solid colour pair of a row (`row` from 1, or the one row `where` selects), with
+   * src/lib/contrast.ts. `text` and `background` are #rrggbb columns. ratio: two decimals; luminance-text and
+   * luminance-background: four decimals; a number blank takes either the value rounded down or rounded half up.
+   * level: AAA, AA or 未達 AA, compared on the exact ratio, for the text size of `size` (px, a numeric column) and `bold`
+   * (是 or 否; not bold when left out), large text by isLargeText. Text contrast only (1.4.3, 1.4.6), not non-text (1.4.11).
+   */
+  | { query: 'contrast'; table: string; text: string; background: string; row?: number; where?: CaseFilter[];
+      measure: 'ratio' | 'luminance-text' | 'luminance-background' | 'level'; size?: string; bold?: string }
+  /**
+   * CA4: the candidate fix. Among the rows `where` selects (every row when left out), the `label` of the one whose pair
+   * reaches AA (for its `size` and `bold`) with the smallest `change`, a numeric column of 0 or more (the lesson's
+   * lightness change, written or derived): "which candidate reaches AA with the smallest change".
+   */
+  | { query: 'contrast'; table: string; text: string; background: string; where?: CaseFilter[]; measure: 'fix'; size: string; bold?: string; label: string; change: string };
 
 export interface CaseBlank { id: string; label: string; query: CaseQuery }
 export interface CaseOption { id: string; label: string }

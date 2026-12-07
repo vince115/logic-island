@@ -14,7 +14,9 @@ import { CASE_RULES, type CaseAnswer, type CaseBlank, type CaseExercise, type Ca
  * the answer matches the value computed from the scenario. decision-table: the learner's filled table is complete,
  * not contradictory and gives the policy's actions for every combination. CA7: a matrix count may count any of several
  * values. CA9 rules: the rows the chosen rules catch are exactly the rows the reference rules catch (any choice that
- * catches the same rows passes), within the number of rules allowed.
+ * catches the same rows passes), within the number of rules allowed. CA4: a contrast ratio or luminance matches rounded
+ * down or half up (AnswerValue's `roundings`), and a ratio may be typed with its 「:1」 (no other unit: CASE_UNIT is
+ * unchanged for every other value).
  */
 
 export interface CaseFailure { rule: CaseRule; message: string; key?: string }
@@ -22,9 +24,13 @@ export interface CaseCheck { ok: boolean; failures: CaseFailure[] }
 
 /** The units a typed case-analysis number may carry. */
 export const CASE_UNIT = /(萬元|元|%|個月|年|月|週|天|小時|分鐘|點|人|個|次|件|項|筆|條|種|倍|分|位|家|單|杯|箱)$/;
+/** CA4: a contrast ratio may carry its 「:1」 (4.47:1, 4.47：1); a relative luminance carries nothing. */
+const RATIO_UNIT = /:1$/, NO_UNIT = /(?!)/;
+const unitOf = (v: AnswerValue) => v.type === 'number' && v.roundings ? v.roundings.ratio ? RATIO_UNIT : NO_UNIT : CASE_UNIT;
 export const parseCaseNumber = (t: string) => parseAnswerNumber(t, CASE_UNIT);
 /** A case value matches as in the devops-explorer, and a list from `select` (unordered) matches in any order. */
 export function matchesCaseValue(v: AnswerValue, t: string): boolean {
+  if (v.type === 'number' && v.roundings) return [v.roundings.down, v.roundings.halfUp].some(x => matchesAnswer({ ...v, value: x }, t, unitOf(v)));
   if (v.type === 'text' && v.unordered && v.list) {
     const want = v.list.map(normWord).sort(), typed = listWords(t).sort();
     if (want.length === typed.length && want.every((x, i) => x === typed[i])) return true;
@@ -32,6 +38,9 @@ export function matchesCaseValue(v: AnswerValue, t: string): boolean {
   return matchesAnswer(v, t, CASE_UNIT);
 }
 export const formatCaseValue = formatAnswer;
+/** A value as the reference answer writes it: CA4's two roundings, each named, when they differ. */
+export const caseValueText = (v: AnswerValue) => v.type === 'number' && v.roundings && v.roundings.down !== v.roundings.halfUp
+  ? `${formatAnswer({ ...v, value: v.roundings.down })}（無條件捨去）或 ${formatAnswer({ ...v, value: v.roundings.halfUp })}（四捨五入）` : formatAnswer(v);
 
 export const scenarioOf = (scenarios: readonly CaseScenario[], e: Pick<CaseExercise, 'id' | 'scenario'>) => {
   const s = scenarios.find(x => x.id === e.scenario);
@@ -193,7 +202,7 @@ export function checkCaseAnswer(e: CaseExercise, s: CaseScenario, answer: CaseAn
         const key = e.kind === 'table' ? b.id : 'value', got = answer[key] ?? '', label = b.label.replace(/`/g, '');
         if (!got.trim()) return [{ rule: 'value.missing', key, message: `還沒有填「${label}」。` }];
         const want = caseQueryValue(b.query, s);
-        if (want.type === 'number' && parseCaseNumber(got) === undefined) return [{ rule: 'value.format', key, message: `「${label}」要填一個數字${want.decimals ? `（到小數點後 ${want.decimals} 位）` : '（整數）'}。` }];
+        if (want.type === 'number' && parseAnswerNumber(got, unitOf(want)) === undefined) return [{ rule: 'value.format', key, message: `「${label}」要填一個數字${want.decimals ? `（到小數點後 ${want.decimals} 位）` : '（整數）'}。` }];
         return matchesCaseValue(want, got) ? [] : [{ rule: 'value.wrong', key, message: `「${label}」不對：回到情境的資料，照題目的規則再算一次。` }];
       });
     }
