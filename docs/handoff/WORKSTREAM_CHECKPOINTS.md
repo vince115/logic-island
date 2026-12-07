@@ -2,7 +2,7 @@
 
 > 用途：多個 Agent 同時工作時，任何一個行程結束（例如 2026-12-06 下午主行程退出，兩個引擎 Agent 停了約四小時）都能從這裡接手，不重做已完成的部分。每完成一批或每個工作流有實質進度就更新本檔；以 Git 的實際狀態為準，本檔只是索引。
 >
-> 最後更新：2026-12-07 17:30（Asia/Taipei），由課程主 Session（e6aa096c）更新。W18b（#116）到 IXD 稽核（#122）、UI-3（#123）、UI-4（#124）與觀念測驗的正確答案顯示（#125）已合併，main `991a073`（已發布 299 課）；UI-5（UI15，第 300 課）的 PR 是 `ui/5-batch-6`；IXD-0 的登錄 Agent 進行中（D1、D2 仍待負責人決定）。
+> 最後更新：2026-12-07 19:35（Asia/Taipei），由課程主 Session（e6aa096c）更新。UI-5（#126，第 300 課）已合併，main `4907974`，Production 的 UI01–UI15 最終驗收通過（UI 設計島在已核准的範圍內完成）；IXD-0（#127）已併入 main 的最新版、CI 重跑中；本檔所在的 `docs/ui-acceptance-ixd1-plan` 是驗收證據與 IXD-1 規劃，等 #127 合併後開 PR；IXD-1a（IXD01–IXD03）的撰寫 Agent 進行中。D1、D2 仍待負責人決定。
 
 ## 重新啟動時的步驟
 
@@ -25,8 +25,10 @@
 | W18b、UI-2a、W17、MIS-3a、UI-2b、CA4 | `ui/w18b-keyword`、`ui/2-batch-2`、`ui/w17-states`、`mis/3a-engine`、`ui/2b-batch-3`、`case/ca4-contrast` | — | — | **已合併**：#116 `cfb2456`、#117 `b3bcb1f`、#118 `4d5b314`、#119 `8f6f9d4`、#120 `0d5427e`、#121 `911914c`；每次合併後的樹與 PR head 相同；main CI `911914c` success；Production E2E（webcode-lessons、case-analysis、curriculum、練習板水合）在 `0d5427e` 303 passed／0 failed | — |
 | IXD 稽核 | `docs/ixd-readiness` | — | `8f6f9d4` | **已合併**（#122 → main `2509c63`；只有文件） | — |
 | UI-3、UI-4、測驗修正 | `ui/3-batch-4`、`ui/4-batch-5`、`curriculum/quiz-answer-rich` | — | — | **已合併**：#123 `0cb10ad`、#124 `9d93b5d`、#125 `991a073`；每次合併後的樹與 PR head 相同；Production 在 `9d93b5d` 的 UI01–UI14 渲染（56 次）與完成流程通過 | — |
-| UI-5：UI15 | `ui/5-batch-6` | 整合副本 scratchpad `ui5c/int`（凍結） | `991a073` | PR；副本的完整閘門與旗標開通過（批次 72，300 課）；課程與測試檔與副本逐檔相同 | CI → 合併 → Production 的 UI01–UI15 完整驗收 |
-| IXD-0：互動設計島的登錄 | `ixd/0-registration`（本檔所在） | 副本 scratchpad `ixd0b/int`（UI-5＋#125 的樹；`ixd0/int` 是 `416beaf` 上的第一版） | `fda50c6`（UI-5） | 只登錄、不寫課；副本的完整閘門通過（Vitest 6145 passed、build、E2E 325 passed、UI 建構器逐位元相同）；PR 疊在 UI-5 之上 | UI-5 合併、Production 驗收之後合併；IXD-1 等 D1 |
+| UI-5：UI15 | `ui/5-batch-6` | — | — | **已合併**：#126 → main `4907974`（合併後的樹與 PR head `fda50c6` 相同）；Production 部署 `githubCommitSha` 等於 `4907974`；UI01–UI15 最終驗收通過（[ui-acceptance](../planning/evidence/ui-acceptance/README.md)） | — |
+| IXD-0：互動設計島的登錄 | `ixd/0-registration` | 副本 scratchpad `ixd0b/int`（UI-5＋#125 的樹） | main `4907974`（`a7ed49d` 以 merge 併入，樹與 `f8b8f67` 相同） | PR #127：對 main 只差 IXD-0 的 17 個檔案；第一次 CI 在舊的 main 上通過，併入新 main 後重跑 | CI 通過後合併；Production 確認 IXD 仍是規劃中、UI 不受影響 |
+| UI 最終驗收與 IXD-1 規劃 | `docs/ui-acceptance-ixd1-plan`（本檔所在） | 驗收的工具與原始輸出在 scratchpad `prod/`、`accept/final/` | `a7ed49d` | 只有文件：證據包、UI 完成報告、TESTING_STATUS、IXD1_LESSON_MATRIX（D1、D2 說明與 IXD01–IXD05 矩陣） | #127 合併後開 PR、CI、合併 |
+| IXD-1a：IXD01–IXD03 | （尚未建立分支） | 撰寫副本 scratchpad `ixd1w-IXD01`、`ixd1w-IXD02`、`ixd1w-IXD03`（一課一個撰寫 Agent） | `a7ed49d` 的樹 | 撰寫中；不需要 HTML 修改，不等 D1 | 主導者整合、校對測驗、完整閘門、PR；IXD04、IXD05（IXD-1b）等 D1 |
 ## 相依（依技術相依，不是同時修改造成的暫時限制）
 
 | 課 | 需要 | 種類 |

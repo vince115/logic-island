@@ -1,0 +1,17 @@
+what-is-ui-design	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 1／15 堂
+visual-hierarchy	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 2／15 堂
+gestalt-and-grouping	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 3／15 堂
+spacing-and-rhythm	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 4／15 堂
+layout-grids-and-alignment	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 5／15 堂
+typography-basics	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 6／15 堂
+cjk-and-multilingual-typography	quiz=8	wrong=6	verdictBackticks=0	verdictCode=3	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 7／15 堂
+color-fundamentals	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 8／15 堂
+color-systems-and-semantic-colors	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 9／15 堂
+contrast-and-readability	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 10／15 堂
+icons-and-imagery	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 11／15 堂
+component-states	quiz=8	wrong=6	verdictBackticks=0	verdictCode=2	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 12／15 堂
+dark-mode-and-theming	quiz=8	wrong=6	verdictBackticks=0	verdictCode=1	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 13／15 堂
+data-dense-interfaces	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 14／15 堂
+ui-design-capstone	quiz=8	wrong=6	verdictBackticks=0	verdictCode=1	答對 8／8 題，通過！	已完成 kept after reload	UI 設計島：已完成 15／15 堂
+curriculum marks 15/15 as 已完成; 全部完成 banner=2; errors=0
+exit=0

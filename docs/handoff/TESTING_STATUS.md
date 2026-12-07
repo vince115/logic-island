@@ -82,6 +82,23 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### UI 設計島的 Production 最終驗收（2026-12-07，main `4907974`）與 IXD-1 規劃（`docs/ui-acceptance-ixd1-plan`）
+
+- 對象：Production 部署 `dpl_4ZnBGc29b37kPgTufr4CfTxPw7mV`（Vercel MCP 的 `githubCommitSha` 等於 main `4907974`，UI-5 #126 合併，含 #125），commit status success 之後執行；headless Chromium 桌機 1440×1000 與 iPhone 13 模擬，不是真機。證據與可重做的工具在 [ui-acceptance](../planning/evidence/ui-acceptance/README.md)。
+- 結果（九個步驟的結束碼都是 0）：
+  - 渲染矩陣 UI01–UI15 × 桌機／手機 × 淺色／深色 60 次：都是 200，console 與 page error、字面 Markdown、水平溢出都是 0。
+  - UI15 五個關卡：桌機與手機 2 passed。內容包括起始內容不通過、24 個常見錯誤各自失敗在指定的檢查、參考解答通過、重設、階段前進與重來，以及完成狀態在重新整理後保留。之後只為通過 tsc 加了型別守衛，桌機與手機重跑仍 2 passed。
+  - 測驗結論列：8 堂跨群島課加 UI01–UI15，46 passed。
+  - repository 的 E2E 對 Production：`webcode-lessons -g "UI"` 58 passed；`case-analysis`、`curriculum`、`case-board-hydration`、`navigation` 171 passed／3 skipped（只在桌機跑的三項在手機略過）／0 failed。
+  - 同一個設定檔依序完成 15 堂（桌機、手機各一次）：15／15，答錯的結論列沒有反引號，通過與已完成在重新整理後保留，課綱 15／15 已完成並顯示「UI 設計島全部完成！」，錯誤 0。
+  - 30 張截圖時 console 都沒有錯誤。
+- 文件：
+  - [UI_DESIGN_ISLAND](../curriculum/UI_DESIGN_ISLAND.md) 新增〈完成報告與 Production 最終驗收〉，有 UI01–UI15 的矩陣（目標、引擎能力、實作、驗證、Production、已知限制）。UI 設計島在已核准的範圍內完成：已發布 300／520（57.7%），設計區域 15／56。
+  - 新的 [IXD1_LESSON_MATRIX](../curriculum/IXD1_LESSON_MATRIX.md)：D1、D2 的完整說明（仍待負責人決定，沒有當成已核准），以及 IXD01–IXD05 的課程實作矩陣。
+  - IXD-0 紀錄與稽核加註：IXD01–IXD03 不需要 HTML 修改、改為不等 D1 先寫（IXD-1a）；IXD04、IXD05 仍等 D1。
+- 提交的工具：`docs/planning/evidence/ui-acceptance/tools/` 的兩個 `.ts` spec 與設定檔在 `tsc --noEmit -p .`（全樹 0 個錯誤）與 ESLint（0）的範圍內；它們不在 `e2e/`，不會被 CI 的 Playwright 執行。
+- 沒有做：真機、Firefox、WebKit；螢幕閱讀器的人工測試；3D 地景（`mapState` 仍是 `'planned'`）。
+
 ### IXD-0：互動設計島的登錄（2026-12-07，`ixd/0-registration`，疊在 UI-5 之上）
 
 - 只登錄、不寫課：`PREPARED_ISLAND_IDS = ['interaction-design']`、`ISLAND_PREFIX` 加 `IXD`、`units.ts` 的空清單；`lessons.ts` 的 `designFromBlueprint` 由 UI 與 IXD 共用，`IXD_SHAPES` 有 IXD01–IXD05 的暫定列、`ixdFromBlueprint`；`island-capabilities.json` 的 `interaction-design` 改為 `prepared`。紀錄在 [IXD0_INTERACTION_DESIGN_CAPABILITY](../curriculum/IXD0_INTERACTION_DESIGN_CAPABILITY.md)。**D1（學習者是否親手修改 HTML）與 D2（IXD11 是否以 `data-motion` 代替 `prefers-reduced-motion`）仍待負責人決定**；IXD01–IXD05 的列以 D1 的建議預設為前提，是暫定的，D1 決定之前不寫課。登錄可以撤回（紀錄 §2）。

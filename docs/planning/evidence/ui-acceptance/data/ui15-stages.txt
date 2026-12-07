@@ -1,0 +1,25 @@
+
+Running 2 tests using 2 workers
+
+[1/2] [mobile-chromium] › e2e/zz-ui15-accept.spec.ts:89:1 › UI15 每一關：目標正確顯示、起始與每個常見錯誤未通過且指出對的檢查、參考解答通過、重設；階段前進與重來；完成並在重新整理後保留
+[2/2] [desktop-chromium] › e2e/zz-ui15-accept.spec.ts:89:1 › UI15 每一關：目標正確顯示、起始與每個常見錯誤未通過且指出對的檢查、參考解答通過、重設；階段前進與重來；完成並在重新整理後保留
+[desktop-chromium] › e2e/zz-ui15-accept.spec.ts:89:1 › UI15 每一關：目標正確顯示、起始與每個常見錯誤未通過且指出對的檢查、參考解答通過、重設；階段前進與重來；完成並在重新整理後保留
+stage 1 ui15-x-audit: starter failed (5 checks), 5 mistakes failed on their named check, solution passed, reset ok
+stage 2 ui15-x-grid: starter failed (3 checks), 4 mistakes failed on their named check, solution passed, reset ok
+stage 3 ui15-x-type: starter failed (4 checks), 5 mistakes failed on their named check, solution passed, reset ok
+stage 4 ui15-x-color: starter failed (4 checks), 5 mistakes failed on their named check, solution passed, reset ok
+stage 5 ui15-x-states: starter failed (3 checks), 5 mistakes failed on their named check, solution passed, reset ok
+stepper: last stage reached, 重來 returned to stage 1
+completion: quiz passed, 已完成 kept after reload; stepper and exercise results start over (not stored)
+
+[mobile-chromium] › e2e/zz-ui15-accept.spec.ts:89:1 › UI15 每一關：目標正確顯示、起始與每個常見錯誤未通過且指出對的檢查、參考解答通過、重設；階段前進與重來；完成並在重新整理後保留
+stage 1 ui15-x-audit: starter failed (5 checks), 5 mistakes failed on their named check, solution passed, reset ok
+stage 2 ui15-x-grid: starter failed (3 checks), 4 mistakes failed on their named check, solution passed, reset ok
+stage 3 ui15-x-type: starter failed (4 checks), 5 mistakes failed on their named check, solution passed, reset ok
+stage 4 ui15-x-color: starter failed (4 checks), 5 mistakes failed on their named check, solution passed, reset ok
+stage 5 ui15-x-states: starter failed (3 checks), 5 mistakes failed on their named check, solution passed, reset ok
+stepper: last stage reached, 重來 returned to stage 1
+completion: quiz passed, 已完成 kept after reload; stepper and exercise results start over (not stored)
+
+  2 passed (19.3s)
+exit=0

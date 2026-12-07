@@ -1,0 +1,189 @@
+
+Running 46 tests using 2 workers
+
+[1/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › A05: wrong-answer verdicts render the option as the list does; scoring unchanged
+[2/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › A05: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › A05: wrong-answer verdicts render the option as the list does; scoring unchanged
+A05	basic-sorting	questions=6	verdicts=option-html 6/6	with<code>=2	backticks=0	right=通過
+
+[3/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › D04: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › A05: wrong-answer verdicts render the option as the list does; scoring unchanged
+A05	basic-sorting	questions=6	verdicts=option-html 6/6	with<code>=2	backticks=0	right=通過
+
+[4/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › D04: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › D04: wrong-answer verdicts render the option as the list does; scoring unchanged
+D04	linked-lists	questions=5	verdicts=option-html 5/5	with<code>=2	backticks=0	right=通過
+
+[5/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › AIF01: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › D04: wrong-answer verdicts render the option as the list does; scoring unchanged
+D04	linked-lists	questions=5	verdicts=option-html 5/5	with<code>=2	backticks=0	right=通過
+
+[6/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › AIF01: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › AIF01: wrong-answer verdicts render the option as the list does; scoring unchanged
+AIF01	what-is-ai	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › AIF01: wrong-answer verdicts render the option as the list does; scoring unchanged
+AIF01	what-is-ai	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[7/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › LLM01: wrong-answer verdicts render the option as the list does; scoring unchanged
+[8/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › LLM01: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › LLM01: wrong-answer verdicts render the option as the list does; scoring unchanged
+LLM01	llm-overview	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › LLM01: wrong-answer verdicts render the option as the list does; scoring unchanged
+LLM01	llm-overview	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[9/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › WEB03: wrong-answer verdicts render the option as the list does; scoring unchanged
+[10/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › WEB03: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › WEB03: wrong-answer verdicts render the option as the list does; scoring unchanged
+WEB03	text-links-and-media	questions=8	verdicts=option-html 8/8	with<code>=5	backticks=0	right=通過
+
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › WEB03: wrong-answer verdicts render the option as the list does; scoring unchanged
+WEB03	text-links-and-media	questions=8	verdicts=option-html 8/8	with<code>=5	backticks=0	right=通過
+
+[11/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › FE03: wrong-answer verdicts render the option as the list does; scoring unchanged
+[12/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › FE03: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › FE03: wrong-answer verdicts render the option as the list does; scoring unchanged
+FE03	typescript-interfaces-unions-generics	questions=8	verdicts=option-html 8/8	with<code>=8	backticks=0	right=通過
+
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › FE03: wrong-answer verdicts render the option as the list does; scoring unchanged
+FE03	typescript-interfaces-unions-generics	questions=8	verdicts=option-html 8/8	with<code>=8	backticks=0	right=通過
+
+[13/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › LNX02: wrong-answer verdicts render the option as the list does; scoring unchanged
+[14/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › LNX02: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › LNX02: wrong-answer verdicts render the option as the list does; scoring unchanged
+LNX02	terminal-and-shell-basics	questions=8	verdicts=option-html 8/8	with<code>=6	backticks=0	right=通過
+
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › LNX02: wrong-answer verdicts render the option as the list does; scoring unchanged
+LNX02	terminal-and-shell-basics	questions=8	verdicts=option-html 8/8	with<code>=6	backticks=0	right=通過
+
+[15/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › KUB05: wrong-answer verdicts render the option as the list does; scoring unchanged
+[16/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › KUB05: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › KUB05: wrong-answer verdicts render the option as the list does; scoring unchanged
+KUB05	services-and-service-discovery	questions=8	verdicts=option-html 8/8	with<code>=2	backticks=0	right=通過
+
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › KUB05: wrong-answer verdicts render the option as the list does; scoring unchanged
+KUB05	services-and-service-discovery	questions=8	verdicts=option-html 8/8	with<code>=2	backticks=0	right=通過
+
+[17/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI01: wrong-answer verdicts render the option as the list does; scoring unchanged
+[18/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI01: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI01: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI01	what-is-ui-design	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI01: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI01	what-is-ui-design	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[19/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI02: wrong-answer verdicts render the option as the list does; scoring unchanged
+[20/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI02: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI02: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI02	visual-hierarchy	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI02: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI02	visual-hierarchy	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[21/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI03: wrong-answer verdicts render the option as the list does; scoring unchanged
+[22/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI03: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI03: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI03	gestalt-and-grouping	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI03: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI03	gestalt-and-grouping	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[23/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI04: wrong-answer verdicts render the option as the list does; scoring unchanged
+[24/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI04: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI04: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI04	spacing-and-rhythm	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[25/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI05: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI04: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI04	spacing-and-rhythm	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[26/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI05: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI05: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI05	layout-grids-and-alignment	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[27/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI06: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI05: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI05	layout-grids-and-alignment	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[28/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI06: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI06: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI06	typography-basics	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[29/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI07: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI06: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI06	typography-basics	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[30/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI07: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI07: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI07	cjk-and-multilingual-typography	questions=8	verdicts=option-html 8/8	with<code>=5	backticks=0	right=通過
+
+[31/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI08: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI07: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI07	cjk-and-multilingual-typography	questions=8	verdicts=option-html 8/8	with<code>=5	backticks=0	right=通過
+
+[32/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI08: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI08: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI08	color-fundamentals	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[33/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI09: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI08: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI08	color-fundamentals	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[34/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI09: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI09: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI09	color-systems-and-semantic-colors	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[35/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI10: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI09: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI09	color-systems-and-semantic-colors	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[36/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI10: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI10: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI10	contrast-and-readability	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[37/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI11: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI10: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI10	contrast-and-readability	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[38/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI11: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI11: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI11	icons-and-imagery	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[39/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI12: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI11: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI11	icons-and-imagery	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[40/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI12: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI12: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI12	component-states	questions=8	verdicts=option-html 8/8	with<code>=2	backticks=0	right=通過
+
+[41/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI13: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI12: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI12	component-states	questions=8	verdicts=option-html 8/8	with<code>=2	backticks=0	right=通過
+
+[42/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI13: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI13: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI13	dark-mode-and-theming	questions=8	verdicts=option-html 8/8	with<code>=1	backticks=0	right=通過
+
+[43/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI14: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI13: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI13	dark-mode-and-theming	questions=8	verdicts=option-html 8/8	with<code>=1	backticks=0	right=通過
+
+[44/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI14: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI14: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI14	data-dense-interfaces	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[45/46] [desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI15: wrong-answer verdicts render the option as the list does; scoring unchanged
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI14: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI14	data-dense-interfaces	questions=8	verdicts=option-html 8/8	with<code>=0	backticks=0	right=通過
+
+[46/46] [mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI15: wrong-answer verdicts render the option as the list does; scoring unchanged
+[desktop-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI15: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI15	ui-design-capstone	questions=8	verdicts=option-html 8/8	with<code>=2	backticks=0	right=通過
+
+[mobile-chromium] › e2e/zz-quiz-verdict.spec.ts:22:26 › UI15: wrong-answer verdicts render the option as the list does; scoring unchanged
+UI15	ui-design-capstone	questions=8	verdicts=option-html 8/8	with<code>=2	backticks=0	right=通過
+
+  46 passed (37.5s)
+exit=0
