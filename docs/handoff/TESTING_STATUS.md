@@ -88,6 +88,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 修正：`src/components/curriculum/quiz.tsx` 這一行改用既有的 `<Rich>`（與選項清單相同），不新增任何 Markdown 處理；Exam Engine（`src/components/trials/`）以字母標示答案，不受影響、沒有修改。
 - 測試：新增 `tests/quiz-dom.test.tsx`（jsdom）：答錯時正確答案以 `<code>` 呈現、沒有反引號；答對仍是「答對了」；所有已發布課程的正確選項反引號成對。把元件換回 main 的版本時第一項失敗（Received 含 `` `sans-serif` ``），換回修正後通過。tsc、ESLint 通過；CI 跑完整閘門。
 
+### UI-4（2026-12-07，`ui/4-batch-5`，疊在 UI-3 之上）
+
+- UI 設計島再發布 UI12 元件狀態（第一堂用 W17 強制狀態的已發布課：狀態切換器與 `state` 步驟）、UI13 深色模式與主題（`dom-explorer`，頁面自己的「深色模式」按鈕以 `click` 切換 `data-theme`）與 UI14 資料密集介面（† 是 CA1 的個案練習）。三堂都宣告中階＋進階面板，是第一批可以直接編輯產生的 CSS 的課（W18 `advanced`：手寫之後控制項停用，「回到控制項」放棄手寫）。引擎與三份課程檔都沒有修改（sha1 與撰寫時相同）。單元「圖示、狀態與主題」收 UI11–UI13，新增單元「資料密集介面與綜合專題」從 UI14 開始。
+- 已發布 296 → 299；UI 設計島 11 → 14／15；設計區域與學習路線 H 11 → 14／56；佇列標示 UI12–UI14 已發布，UI15 是「待能力」；路由快照兩份各多 `component-states`、`dark-mode-and-theming`、`data-dense-interfaces`。`island-capabilities.json` 的能力字串改寫成入門、中階與進階三種模式，狀態仍是 `missing`（UI15 之後才完整）。
+- 測試：`webcode-states` 的「沒有已發布的課強制狀態」改為「只有 UI12」，逐一列出四個部分、元素標籤與狀態步驟數 5、2、4、3；`ui-capability` 列出 UI12–UI14 的每個面板（13 個中階、9 個進階）。E2E 的面板迴圈也操作進階練習（可編輯的 CSS 起始未鎖、內容等於 `designCss`），新增 UI14 手寫 CSS 解題並以鍵盤回到控制項、UI12 以鍵盤操作狀態切換器、UI13 以鍵盤按頁面的深色模式、UI14 的 320 與 600px 寬度；375px 擴及 UI01–UI14。
+- 結果（整合副本，UI-3 整合副本＋本批）：tsc 通過；ESLint 0 個錯誤（12 個警告與 UI-3 相同）；Vitest **197 檔、6048 passed／0 failed／9 skipped**；三個 zz 試做各 6／6；Production build 通過，96 個 chunk 與 UI-3 逐檔相同；E2E 指定的六個 spec 桌機＋手機 **361 passed／9 skipped／2 failed**（兩項是新寫的 UI14 寬度測試誤以為 600px 時表格仍是 520px；課程的表格 `width: 100%; min-width: 520px`，600px 時填滿；改正期望為 `{width:600, page:0, table:600, scrolls:false}` 後單獨重跑 2 passed，沒有放寬斷言）；完整 E2E **680 passed／3 failed／303 skipped**（D.3-5c、D.3-5b、D.3-6d；`--workers=1` 單獨重跑 D.3-5b 通過，另兩項是 #36）；旗標開 REGIONAL_WORLD 的建置與 regional-world、island-interactions **50 passed／10 skipped／0 failed**，再以預設設定重建，與第一次逐檔相同；`/`、`/curriculum`、`/regions/design`、`/learn/color-contrast` 的初始 JavaScript 逐檔相同，UI12–UI14 的課程頁與 UI09 是同一組 15 個腳本；W17 的切換器與框架、W18 的面板三個 chunk 不在初始 JavaScript，大小不變；洩漏掃描（`src`、`docs`）clean。
+- 突變測試：面板迴圈略過 `ui12-x-focus` 的 `focus-width`（留在 1px，需要至少 2px）時桌機與手機都失敗，還原後逐位元相同。
+- 沒有做：真機、Firefox、WebKit 未檢查。
+
 ### UI-3（2026-12-07，`ui/3-batch-4`）
 
 - UI 設計島再發布 UI10 對比與可讀性：WCAG 對比（第一堂以 case-analysis 為主的 UI 課：CA1＋CA4 的對比查詢，† 是 W15＋W18 的 web-code 頁面）與 UI11 圖示與圖像（入門＋中階面板，† 是 CA1 的個案練習）。引擎、控制項與兩份課程檔都沒有修改（課程檔的 sha1 與撰寫時相同）。`UI_SHAPES` 新增 UI10、UI11 兩列，也放入隨課撰寫的 UI12–UI14 三列（它們的課程檔與發布在 UI-4）；UI10 的 W18 在 `optionalStages`，`modes` 是 † 頁面的。

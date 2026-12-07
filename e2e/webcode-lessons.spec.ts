@@ -1,6 +1,6 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { curriculum, islands, lessons } from '@/content/curriculum';
-import { contrastRatio, type Rgb } from '@/lib/contrast';
+import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
 import { cssValue, designCss, formatValue, isPanel } from '@/lib/webcode/controls';
 import { fileKinds, isWebCheck, moduleNames, WEB_FILE_LABELS, WEB_SANDBOX, type WebControl, type WebDesignPanel, type WebDesignState, type WebDesignValue, type WebExercise } from '@/lib/webcode/lesson';
 
@@ -44,6 +44,14 @@ const exerciseBox = (page: Page, exercise: WebExercise) => page.locator(`[data-w
  * UI-3 (2026-12-07): UI10 (case-analysis first, with a † web-code page: an intermediate example and a beginner panel
  * exercise) and UI11 (beginner and intermediate panels, two of its controls keyword selects) go through the same loops
  * and join the 375px test; their case exercises are e2e/case-analysis.spec.ts's.
+ *
+ * UI-4 (2026-12-07): UI12–UI14 publish the first advanced panels (the generated CSS is an editor; a hand edit locks the
+ * controls, W18 record §3). The loop drives them like the others, by controls and keyboard only, and reads the editor's
+ * value (designCss, with each declaration's control named above it, as in the intermediate mode). Tests of their own:
+ * a correct CSS typed by hand into one advanced exercise (UI14's orders table) locks the controls and passes, and 回到控制項
+ * gives them back; UI12's state switcher (W17) driven by the arrow keys forces each state on the preview; UI13's theme
+ * button is the page's own, pressed by keyboard in the preview while the panel's dark tokens apply live; UI14's 320px
+ * comparison table at its two preview widths. UI12–UI14 join the 375px test.
  */
 type Panel = WebDesignPanel & { solution: WebDesignState };
 /** A control's fields: `value` is the one that shows its value (hex field, number field or select). */
@@ -117,35 +125,46 @@ function ruleOf(css: string, c: WebControl) {
 const declaration = (c: WebControl, v: WebDesignValue) => `  ${'variable' in c.target ? c.target.variable : c.target.property}: ${cssValue(c, v)};`;
 /** UI-2a: the comment an intermediate panel writes above a control's declaration: its label on one line (controls.ts). */
 const labelComment = (c: WebControl) => `  /* ${c.label.replace(/\s+/g, ' ').replace(/\*\//g, '* /').trim()} */`;
+/** UI-4: the CSS of a panel, by its mode: a read-only block (beginner, intermediate) or, in the advanced mode, an editor. */
+function panelCss(page: Page, view: Locator, title: string, mode: WebDesignPanel['mode']) {
+  const advanced = mode === 'advanced';
+  const summaryText = advanced ? 'CSS（style.css，可以直接修改）' : '控制項產生的 CSS（style.css，唯讀）';
+  const css = advanced ? view.getByRole('textbox', { name: `${title}：CSS`, exact: true }) : view.getByLabel(`${title}：控制項產生的 CSS`, { exact: true });
+  return {
+    css, summaryText, summary: view.locator('summary', { hasText: summaryText }), details: view.locator('details', { has: page.locator('summary', { hasText: summaryText }) }),
+    text: () => advanced ? css.inputValue() : css.textContent(),
+  };
+}
 /**
- * A beginner or (UI-2a) intermediate panel exercise through the real panel: no CSS is written by hand; 檢查 on the
- * starting design does not pass; every control set to the reference solution by keyboard passes, with the focus left on
- * 檢查; the generated CSS is designCss's for the panel's mode (in the intermediate mode with each declaration's control
+ * A panel exercise through the real panel, driven by its controls and the keyboard only: 檢查 on the starting design does
+ * not pass; every control set to the reference solution by keyboard passes, with the focus left on 檢查; the generated
+ * CSS is designCss's for the panel's mode (in the intermediate and (UI-4) advanced modes with each declaration's control
  * named in a comment above it, in the beginner mode with no comment) and holds each control's declaration with its
- * value, collapses and opens again; 重設 brings the controls and the CSS back.
+ * value, collapses and opens again; 重設 brings the controls and the CSS back. Beginner and intermediate panels have no
+ * CSS to edit; an advanced one (UI-4) shows its CSS in an editor, which the controls keep writing as long as nothing is
+ * typed into it (the controls stay enabled; a hand edit is the test of its own below).
  */
 async function panelExercise(page: Page, box: Locator, exercise: WebExercise, design: Panel) {
-  const initial = design.initial, solution = { ...design.initial, ...design.solution };
+  const initial = design.initial, solution = { ...design.initial, ...design.solution }, advanced = design.mode === 'advanced';
   const check = box.getByRole('button', { name: '檢查' }), reset = box.getByRole('button', { name: '重設' });
-  const css = box.getByLabel(`${exercise.title}：控制項產生的 CSS`, { exact: true });
-  const summary = box.locator('summary', { hasText: '控制項產生的 CSS' }), details = box.locator('details', { has: page.locator('summary', { hasText: '控制項產生的 CSS' }) });
+  const { css, summary, summaryText, details, text: cssText } = panelCss(page, box, exercise.title, design.mode);
   await expect(box, exercise.id).toHaveAttribute('data-design-mode', design.mode);
-  // UI-2a: both modes show the CSS read-only (the advanced mode's summary and editor are different).
-  await expect(summary, exercise.id).toHaveText('控制項產生的 CSS（style.css，唯讀）');
-  // Beginner and intermediate: nothing edits CSS. The only text fields are the colour controls' hex fields; the CSS is a read-only block.
-  await expect(box.locator('textarea, [contenteditable]:not([contenteditable="false"])'), exercise.id).toHaveCount(0);
-  await expect(box.getByRole('textbox', { name: /CSS/ }), exercise.id).toHaveCount(0);
+  // UI-2a: the beginner and intermediate modes show the CSS read-only; UI-4: the advanced mode's summary and editor differ.
+  await expect(summary, exercise.id).toHaveText(summaryText);
+  // Beginner and intermediate: nothing edits CSS; the CSS is a read-only block. Advanced: the CSS is the one editor.
+  await expect(box.locator('textarea, [contenteditable]:not([contenteditable="false"])'), exercise.id).toHaveCount(advanced ? 1 : 0);
+  await expect(box.getByRole('textbox', { name: /CSS/ }), exercise.id).toHaveCount(advanced ? 1 : 0);
   // Playwright reads a colour picker (<input type="color">) as a textbox as well: each colour control has its picker and
-  // its hex field, and nothing else in the exercise takes text.
+  // its hex field, and nothing else in the exercise takes text (but the advanced mode's CSS editor).
   const colors = design.controls.filter(c => c.input === 'color');
-  await expect(box.getByRole('textbox'), exercise.id).toHaveCount(colors.length * 2);
+  await expect(box.getByRole('textbox'), exercise.id).toHaveCount(colors.length * 2 + (advanced ? 1 : 0));
   await expect(box.locator('input[type="text"]'), exercise.id).toHaveCount(colors.length);
   for (const c of colors) {
     await expect(box.getByRole('textbox', { name: c.label, exact: true }), c.id).toHaveAttribute('type', 'text');
     await expect(box.getByRole('textbox', { name: `${c.label}（色彩選擇器）`, exact: true }), c.id).toHaveAttribute('type', 'color');
   }
-  await expect(css).toHaveJSProperty('tagName', 'PRE');
-  await expect.poll(() => css.textContent(), `${exercise.id} starting CSS`).toBe(designCss(design, initial));
+  await expect(css).toHaveJSProperty('tagName', advanced ? 'TEXTAREA' : 'PRE');
+  await expect.poll(cssText, `${exercise.id} starting CSS`).toBe(designCss(design, initial));
   // The starting design does not pass (the first press may come before the panel's chunk has hydrated: press again).
   await expect(async () => {
     await check.focus();
@@ -159,16 +178,21 @@ async function panelExercise(page: Page, box: Locator, exercise: WebExercise, de
   await expect(box.locator('li[data-ok="false"]'), `${exercise.id} solution`).toHaveCount(0);
   await expect(check).toBeFocused();
   // The generated CSS is the solution's, and each control's declaration is in its own rule with the solution's value.
-  await expect.poll(() => css.textContent(), `${exercise.id} solution CSS`).toBe(designCss(design, solution));
-  const text = (await css.textContent())!;
+  await expect.poll(cssText, `${exercise.id} solution CSS`).toBe(designCss(design, solution));
+  const text = (await cssText())!;
   for (const c of design.controls) expect(ruleOf(text, c), c.id).toContain(declaration(c, solution[c.id]));
   // UI-2a: an intermediate panel names each declaration's control on the line above it, one comment per declaration;
-  // a beginner panel writes none.
-  if (design.mode === 'intermediate') {
-    await expect(box, exercise.id).toContainText('每一條宣告上面的註解，寫著它來自哪一個控制項');
+  // a beginner panel writes none. UI-4: so does an advanced one, whose note says the CSS may be edited instead.
+  if (design.mode !== 'beginner') {
+    await expect(box, exercise.id).toContainText(advanced ? '直接修改之後控制項會停用' : '每一條宣告上面的註解，寫著它來自哪一個控制項');
     for (const c of design.controls) expect(ruleOf(text, c), c.id).toContain(`${labelComment(c)}\n${declaration(c, solution[c.id])}`);
     expect(text.match(/\/\*/g)?.length, `${exercise.id} comments`).toBe(design.controls.length);
   } else expect(text, exercise.id).not.toContain('/*');
+  // UI-4: driven by the controls, an advanced panel never locked them (nothing was typed into its CSS).
+  if (advanced) {
+    await expect(box.locator('fieldset'), exercise.id).toHaveJSProperty('disabled', false);
+    await expect(box.getByText('你直接修改了 CSS'), exercise.id).toHaveCount(0);
+  }
   // Shown but collapsible, by keyboard.
   await summary.focus();
   await page.keyboard.press('Enter');
@@ -182,7 +206,7 @@ async function panelExercise(page: Page, box: Locator, exercise: WebExercise, de
   await page.keyboard.press('Enter');
   await expect(box.getByText('已重設：控制項回到練習開始時的值，頁面重新載入。')).toBeVisible();
   for (const c of design.controls) await expect(controlFields(box, c).value, `${c.id} after 重設`).toHaveValue(String(initial[c.id]));
-  await expect.poll(() => css.textContent(), `${exercise.id} CSS after 重設`).toBe(designCss(design, initial));
+  await expect.poll(cssText, `${exercise.id} CSS after 重設`).toBe(designCss(design, initial));
   await expect(box.getByText('全部通過。')).toHaveCount(0);
 }
 
@@ -277,11 +301,9 @@ for (const lesson of webLessons) {
     for (const exercise of curriculum.contents[lesson.lessonId]!.webCode!.exercises) {
       const box = exerciseBox(page, exercise);
       // UI-1: a design panel exercise (W18) has no editors; its controls are driven by keyboard (panelExercise). UI-2a:
-      // intermediate panels (UI05) are driven the same way. Only an advanced one (no published lesson uses one yet) is
-      // noted and left to its first lesson.
+      // intermediate panels (UI05) are driven the same way. UI-4: and advanced ones (UI12–UI14), by their controls too.
       if (isPanel(exercise.design)) {
-        if (exercise.design.mode === 'beginner' || exercise.design.mode === 'intermediate') await panelExercise(page, box, exercise, exercise.design);
-        else test.info().annotations.push({ type: 'not driven', description: `${exercise.id}: a ${exercise.design.mode} panel (no published lesson uses one yet)` });
+        await panelExercise(page, box, exercise, exercise.design);
         continue;
       }
       await box.getByRole('button', { name: '檢查' }).click();
@@ -555,9 +577,10 @@ function panelViews(page: Page, lessonId: (typeof uiLessons)[number]['lessonId']
     ...web.exercises.filter(x => isPanel(x.design)).map(x => ({ id: x.id, view: exerciseBox(page, x) }))];
 }
 
-test('UI 設計島開放（UI-1、UI-2a、UI-2b、UI-3）：課綱目錄列出 15 堂、已撰寫的 11 堂可點；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+test('UI 設計島開放（UI-1、UI-2a、UI-2b、UI-3、UI-4）：課綱目錄列出 15 堂、已撰寫的 14 堂可點；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
   // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09. UI-3: + UI10 (case-analysis first; its † web-code page puts it here too) and UI11.
-  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11']);
+  // UI-4: + UI12–UI14; only UI15 is planned.
+  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14']);
   expect(uiLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId));
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /UI 設計島/ });
@@ -573,12 +596,13 @@ test('UI 設計島開放（UI-1、UI-2a、UI-2b、UI-3）：課綱目錄列出 1
   await expect(card.getByRole('link')).toContainText(`${uiLessons.length} 堂已開放`);
 });
 
-test('UI 課的面板在 375 px（UI01–UI11）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+test('UI 課的面板在 375 px（UI01–UI14）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
   // UI-2a: + UI05 and UI06 (their 1280px and 1024px previews are drawn smaller and never widen the page).
   // UI-2b: + UI07 (its keyword menus, whose options carry long font stacks, stay inside the column), UI08 and UI09.
   // UI-3: + UI10 (its † page beside the case board's colour tables) and UI11; 30 s more for each of the two.
-  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11']);
-  test.setTimeout(330_000);
+  // UI-4: + UI12 (its state switchers above the preview), UI13 and UI14 (advanced panels: their CSS is an editor); 30 s more each.
+  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14']);
+  test.setTimeout(420_000);
   await page.setViewportSize({ width: 375, height: 812 });
   for (const lesson of uiLessons) {
     await page.goto(`/curriculum/${lesson.slug}`);
@@ -587,7 +611,8 @@ test('UI 課的面板在 375 px（UI01–UI11）：每個面板依序是控制�
     await expect(page.locator('[data-design-mode]'), lesson.lessonId).toHaveCount(views.length);
     for (const { id, view } of views) {
       const controls = view.getByRole('group', { name: '設計控制項' }), preview = view.locator('figure').filter({ has: page.locator('iframe') }).first();
-      const css = view.locator('details').filter({ has: page.locator('summary', { hasText: '控制項產生的 CSS' }) });
+      // UI-4: an advanced panel's CSS is under 「CSS（style.css，可以直接修改）」.
+      const css = view.locator('details').filter({ has: page.locator('summary', { hasText: /^(控制項產生的 CSS（style\.css，唯讀）|CSS（style\.css，可以直接修改）)$/ }) });
       await controls.scrollIntoViewIfNeeded();
       const [a, b, c] = await Promise.all([controls.boundingBox(), preview.boundingBox(), css.boundingBox()]);
       expect(a && b && c, id).toBeTruthy();
@@ -655,6 +680,199 @@ test('UI 課的預覽寬度（UI05 分類方格的練習）：用鍵盤切換 36
   }
   // The panel still drives the page at every width: its CSS (with the intermediate comments) is the starting design's.
   await expect.poll(() => box.getByLabel(`${exercise.title}：控制項產生的 CSS`, { exact: true }).textContent()).toBe(designCss(design, design.initial));
+});
+
+/** UI-4: a colour as getComputedStyle writes it. */
+const rgbOf = (hex: string) => `rgb(${parseHex(hex)!.join(', ')})`;
+
+// UI-4: the first advanced exercise typed by hand (W18 record §3): a correct CSS written into the editor locks the
+// controls (they keep the values they had) and passes; the starting values written by hand do not; 回到控制項 gives the
+// controls back and the CSS is theirs again.
+test('UI 課的進階面板（UI14 待出貨訂單）：直接在 CSS 寫入正確的解答，控制項停用、檢查通過；回到控制項之後 CSS 再由控制項產生', async ({ page }) => {
+  const lesson = uiLessons.find(l => l.lessonId === 'UI14')!;
+  const exercise = curriculum.contents.UI14!.webCode!.exercises.find(x => x.id === 'ui14-x-orders')!;
+  const design = exercise.design;
+  if (!isPanel(design)) throw new Error(`${exercise.id} is not a panel exercise`);
+  expect(design.mode).toBe('advanced');
+  const initial = design.initial, solution = { ...design.initial, ...(design as Panel).solution };
+  // The hand-written CSS: the solution's declarations, without the panel's comments (so it is not the generated text).
+  const byHand = (state: WebDesignState) => designCss({ ...design, mode: 'beginner' }, state);
+  expect(byHand(solution)).not.toBe(designCss(design, solution));
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = exerciseBox(page, exercise);
+  const { css, text: cssText } = panelCss(page, box, exercise.title, design.mode);
+  const check = box.getByRole('button', { name: '檢查' }), fieldset = box.locator('fieldset');
+  const back = box.getByRole('button', { name: '回到控制項（放棄手寫的修改）' });
+  // Hydrated: the starting design does not pass (the first press may come before the panel's chunk has hydrated).
+  await expect(async () => {
+    await check.focus();
+    await page.keyboard.press('Enter');
+    await expect(box.getByText(/還沒通過：\d+ 項未通過。/)).toBeVisible({ timeout: 10_000 });
+  }, `${exercise.id} starter`).toPass({ timeout: 60_000 });
+  await expect(fieldset).toHaveJSProperty('disabled', false);
+  await expect(back).toHaveCount(0);
+  const write = async (text: string) => {
+    await css.focus();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText(text);
+    await expect.poll(cssText).toBe(text);
+  };
+  // The starting values, typed by hand: the controls lock, and the check (on the CSS as typed) still fails.
+  await write(byHand(initial));
+  await expect(fieldset).toHaveJSProperty('disabled', true);
+  for (const c of design.controls) {
+    await expect(controlFields(box, c).value, `${c.id} locked`).toBeDisabled();
+    await expect(controlFields(box, c).value, `${c.id} keeps its value`).toHaveValue(String(initial[c.id]));
+  }
+  await expect(box.getByText(/你直接修改了 CSS：控制項已停用/)).toBeVisible();
+  await expect(back).toBeVisible();
+  await check.focus();
+  await page.keyboard.press('Enter');
+  await expect(box.getByText(/還沒通過：\d+ 項未通過。/), `${exercise.id} starting values by hand`).toBeVisible({ timeout: 30_000 });
+  // The solution, typed by hand: it passes, with the controls still locked at their starting values.
+  await write(byHand(solution));
+  await check.focus();
+  await page.keyboard.press('Enter');
+  await expect(box.getByText('全部通過。'), `${exercise.id} solution by hand`).toBeVisible({ timeout: 30_000 });
+  await expect(box.locator('li[data-ok="false"]')).toHaveCount(0);
+  await expect(check).toBeFocused();
+  await expect(fieldset).toHaveJSProperty('disabled', true);
+  for (const c of design.controls) await expect(controlFields(box, c).value, c.id).toHaveValue(String(initial[c.id]));
+  // 回到控制項, by keyboard: the hand-written CSS is dropped, the controls are enabled and write the CSS again.
+  await back.focus();
+  await page.keyboard.press('Enter');
+  await expect(box.getByText('已回到控制項：CSS 再由控制項產生，手寫的修改已放棄。')).toBeVisible();
+  await expect(fieldset).toHaveJSProperty('disabled', false);
+  await expect(back).toHaveCount(0);
+  await expect.poll(cssText).toBe(designCss(design, initial));
+  await expect(box.getByText('全部通過。')).toHaveCount(0);
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+// UI-4: W17's state switcher on its first lesson (UI12's 「一個按鈕的五種狀態」): one radiogroup per listed element; the
+// arrow keys move through 預設、滑過、鍵盤焦點、按下, and each forces that state on the element in the preview.
+test('UI 課的強制狀態（UI12 一個按鈕的五種狀態）：用方向鍵切換「加入購物車」的狀態，預覽裡的按鈕跟著改變；回到預設就恢復', async ({ page }) => {
+  const lesson = uiLessons.find(l => l.lessonId === 'UI12')!;
+  const example = curriculum.contents.UI12!.webCode!.examples.find(e => e.id === 'ui12-button-states')!;
+  const design = example.design!;
+  expect([example.states, design.mode]).toEqual([[{ selector: '#buy', label: '加入購物車' }, { selector: '#sold', label: '已售完' }], 'intermediate']);
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const view = page.locator(`[data-web-example="${example.id}"]`);
+  await expect(view.getByRole('radiogroup')).toHaveCount(example.states!.length);
+  for (const t of example.states!) await expect(view.getByRole('radiogroup', { name: `${example.title}：${t.label}的狀態` }), t.label).toBeVisible();
+  const group = view.getByRole('radiogroup', { name: `${example.title}：加入購物車的狀態` });
+  const radios = ['預設', '滑過', '鍵盤焦點', '按下'];
+  await expect(group.getByRole('radio')).toHaveCount(radios.length);
+  for (const [i, name] of radios.entries()) await expect(group.getByRole('radio', { name }), name).toBeChecked({ checked: i === 0 });
+  // The button in the preview: its background, its outline and the forced state's token (the frame's mechanism).
+  const look = () => view.frameLocator('iframe').locator('#buy').evaluate(el => {
+    const s = getComputedStyle(el);
+    return { background: s.backgroundColor, outline: s.outlineStyle, state: el.getAttribute('data-li-state') };
+  });
+  await group.scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await look()).state).toBeNull();
+  const start = await look();
+  expect(start.background).not.toBe(rgbOf(String(design.initial['buy-hover'])));
+  await group.getByRole('radio', { name: '預設' }).focus();
+  // The colours the panel gives each state (its starting values), and a solid outline for the keyboard focus.
+  const expected: Record<string, Partial<Awaited<ReturnType<typeof look>>>> = {
+    滑過: { background: rgbOf(String(design.initial['buy-hover'])), state: 'hover' },
+    鍵盤焦點: { outline: 'solid', state: 'focus-visible' },
+    按下: { background: rgbOf(String(design.initial['buy-press'])), state: 'active' },
+  };
+  for (const name of radios.slice(1)) {
+    await page.keyboard.press('ArrowRight');
+    await expect(group.getByRole('radio', { name }), name).toBeChecked();
+    await expect(group.getByRole('radio', { name }), name).toBeFocused();
+    const { state, ...rest } = expected[name];
+    await expect.poll(async () => { const now = await look(); return [now.state?.split(' ').includes(state!) ?? false, ...Object.keys(rest).map(k => now[k as keyof typeof now])]; }, name)
+      .toEqual([true, ...Object.values(rest)]);
+  }
+  // Past 按下 the arrow wraps to 預設: nothing is forced, and the button looks as it did.
+  await page.keyboard.press('ArrowRight');
+  await expect(group.getByRole('radio', { name: '預設' })).toBeChecked();
+  await expect.poll(look).toEqual(start);
+  // The other element's group was never touched.
+  await expect(view.getByRole('radiogroup', { name: `${example.title}：已售完的狀態` }).getByRole('radio', { name: '預設' })).toBeChecked();
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+// UI-4: UI13's theme switch is the page's own button (the checks click it: a `click` step), not the site's theme. In the
+// preview it is pressed by keyboard; the panel's dark tokens apply to the dark theme live, without reloading the page.
+test('UI 課的主題切換（UI13 本週新書的深色文字）：預覽裡的「深色模式」是頁面自己的按鈕，用鍵盤按下就切換 data-theme；面板的深色 token 即時套用', async ({ page }) => {
+  const lesson = uiLessons.find(l => l.lessonId === 'UI13')!;
+  const exercise = curriculum.contents.UI13!.webCode!.exercises.find(x => x.id === 'ui13-x-dark-text')!;
+  const design = exercise.design;
+  if (!isPanel(design)) throw new Error(`${exercise.id} is not a panel exercise`);
+  // Its checks press the page's button themselves before measuring the dark theme.
+  expect(exercise.steps[0]).toEqual({ do: 'click', selector: '#theme' });
+  const solution = { ...design.initial, ...(design as Panel).solution };
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = exerciseBox(page, exercise), frame = box.frameLocator('iframe');
+  const toggle = frame.getByRole('button', { name: '深色模式' });
+  await box.scrollIntoViewIfNeeded();
+  const look = () => frame.locator('.card').first().evaluate(card => ({
+    theme: document.documentElement.dataset.theme, card: getComputedStyle(card).backgroundColor,
+    title: getComputedStyle(card.querySelector('.book-title')!).color, meta: getComputedStyle(card.querySelector('.meta')!).color,
+  }));
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(async () => (await look()).theme).toBe('light');
+  // Pressed by keyboard (Enter): the page's dark theme, on the panel's starting dark tokens.
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(look).toEqual({ theme: 'dark', card: rgbOf(String(design.initial['dark-card'])), title: rgbOf(String(design.initial['dark-primary'])), meta: rgbOf(String(design.initial['dark-secondary'])) });
+  // The panel's controls set by keyboard: the dark theme takes them at once (the page is not reloaded: still dark).
+  for (const c of design.controls) await setControl(page, box, c, design.initial[c.id], solution[c.id]);
+  await expect.poll(look).toEqual({ theme: 'dark', card: rgbOf(String(solution['dark-card'])), title: rgbOf(String(solution['dark-primary'])), meta: rgbOf(String(solution['dark-secondary'])) });
+  // Pressed again (Space): back to the light theme.
+  await toggle.focus();
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(async () => (await look()).theme).toBe('light');
+  // The check does not depend on the preview's theme: it presses the button in its own frame, and the solution passes.
+  const check = box.getByRole('button', { name: '檢查' });
+  await check.focus();
+  await page.keyboard.press('Enter');
+  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 30_000 });
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+// UI-4: UI14's 「320px 寬的分店比較表」 (an advanced page) at its two preview widths, by keyboard: the table keeps its
+// 520px and scrolls inside its frame at 320px, and the page itself never scrolls sideways (WCAG 1.4.10, as the lesson
+// says); its one control, set to 「不處理」, makes the 320px page scroll sideways instead.
+test('UI 課的預覽寬度（UI14 320px 寬的分店比較表）：用鍵盤切換 320、600px；表格在自己的外框裡捲動，頁面不左右捲動；控制項改成不處理就撐寬頁面', async ({ page }) => {
+  const lesson = uiLessons.find(l => l.lessonId === 'UI14')!;
+  const example = curriculum.contents.UI14!.webCode!.examples.find(e => e.id === 'ui14-branches')!;
+  const design = example.design!;
+  expect([design.mode, example.widths, design.initial]).toEqual(['advanced', [320, 600], { 'wrap-overflow': 'auto' }]);
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const view = page.locator(`[data-web-example="${example.id}"]`);
+  const group = view.getByRole('group', { name: `${example.title}：預覽寬度` });
+  await group.scrollIntoViewIfNeeded();
+  const inside = () => view.frameLocator('iframe').locator('.table-wrap').evaluate(wrap => ({
+    width: window.innerWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    table: Math.round(document.getElementById('branch')!.getBoundingClientRect().width), scrolls: wrap.scrollWidth > wrap.clientWidth,
+  }));
+  await expect(group.getByRole('button', { name: '320px' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(inside).toEqual({ width: 320, page: 0, table: 520, scrolls: true });
+  await group.getByRole('button', { name: '600px' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(group.getByRole('button', { name: '600px' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.getByRole('button', { name: '320px' })).toHaveAttribute('aria-pressed', 'false');
+  // At 600px the table (width: 100%; min-width: 520px) fills the frame and nothing scrolls.
+  await expect.poll(inside).toEqual({ width: 600, page: 0, table: 600, scrolls: false });
+  await group.getByRole('button', { name: '320px' }).focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(inside).toEqual({ width: 320, page: 0, table: 520, scrolls: true });
+  // The advanced page's CSS is an editor; its keyword control, set by keyboard, writes the CSS and the page widens.
+  const { text: cssText } = panelCss(page, view, example.title, design.mode);
+  await expect.poll(cssText).toBe(designCss(design, design.initial));
+  const control = design.controls[0];
+  await setControl(page, view, control, 'auto', 'visible');
+  await expect.poll(cssText).toBe(designCss(design, { 'wrap-overflow': 'visible' }));
+  await expect.poll(async () => (await inside()).page).toBeGreaterThan(0);
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
 });
 
 test('UI 課的進度（UI01）：觀念測驗全對＋讀完才完成，重新整理後保留，課綱也標示已完成', async ({ page }) => {

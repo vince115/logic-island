@@ -646,10 +646,10 @@ export function misFromBlueprint(lessonId: string, summary: string, minutes: num
  * `optionalStages` are the stages it needs. `modes` are the W18 design modes the lesson is meant to declare in its
  * `content.webCode.modes` (§6.2a item 2: introductory lessons use the visual controls with the generated CSS shown and
  * collapsible; the intermediate ones also read the annotated CSS; from UI12 on, §3.5 and the UI-0c record let learners
- * who know CSS edit the generated CSS: `advanced`). UI01–UI11 are mapped and published (UI-2b: UI08's † part needed CA4,
+ * who know CSS edit the generated CSS: `advanced`). UI01–UI14 are mapped and published (UI-2b: UI08's † part needed CA4,
  * built since UI-3, and is not written: `withOptional` is false; UI-3: UI10, case-analysis first on CA1 and CA4 with its
- * † web-code page on W15 and W18, and UI11 with its † part). The rows of UI12–UI14 were written with their lessons, which
- * are published in UI-4 (UI12 uses W17, built 2026-12-06); UI15 has no row yet. A stage not built (W6, which was never
+ * † web-code page on W15 and W18, and UI11 with its † part; UI-4: UI12 on W17's forced states, UI13 and UI14 with its †
+ * part, the first lessons on `intermediate` and `advanced`). UI15 has no row yet. A stage not built (W6, which was never
  * built, or a CA stage not in CASE_STAGES_BUILT) stops the builder.
  */
 type UiShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType;
@@ -1002,6 +1002,13 @@ const uiDesign: Outline[] = [
   // intermediate panels, with its † case exercises: which icons need visible text, which kind of alternative text an image needs).
   uiFromBlueprint('UI10', '依 WCAG 的公式從相對亮度算出對比率，判斷島嶼書店各處文字是一般還是大型文字、達到 AA、AAA 或未達 AA，在保留色相的候選中選出明度改動最小的合格修正色，最後用控制項把一頁書單的配色修到 AA。', 55, true),
   uiFromBlueprint('UI11', '以島嶼書店的工具列與書頁為例，用控制項讓一組圖示共用一個尺寸與筆畫，替不常見的圖示加上看得見的文字，確認只有圖示的按鈕有無障礙名稱，並依裝飾、資訊與功能三種作用判斷圖片的替代文字。', 50, true),
+  // UI-4 (2026-12-07): component states (UI12, W17's forced states in the preview and the checks), dark mode and theming
+  // (UI13, a page button that switches the theme, clicked by its checks) and data-dense interfaces (UI14, tables and a
+  // dashboard at preview widths, with its † case exercise: table, chart or one number). The first lessons whose panels are
+  // `intermediate` and `advanced` (the generated CSS may be edited by hand); UI12 and UI13 have no †.
+  uiFromBlueprint('UI12', '以島嶼書店的按鈕與結帳表單，設計滑過、按下、鍵盤焦點、停用、唯讀與錯誤狀態：每種狀態看得出差別，焦點外框夠粗也夠清楚，錯誤不只靠紅色並以文字說明。', 55),
+  uiFromBlueprint('UI13', '用語意 token 替島嶼書店做出深色主題：越高的表面越亮、品牌色調亮並降低彩度，兩個主題的每一段文字都達到 WCAG AA 並維持同一個層級，再規劃尊重系統偏好、也記得讀者選擇的主題切換。', 55),
+  uiFromBlueprint('UI14', '以島嶼書店的後台報表與儀表板為例，讓數字欄靠右並使用等寬數字、文字欄靠左，依使用情境選擇密集或舒適的列高，讓灰色小字也達到 AA，排出主要指標最大最前、相關指標成組的儀表板，並判斷問題該用表格、圖還是單一數字回答。', 55, true),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */
