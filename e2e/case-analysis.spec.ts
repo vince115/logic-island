@@ -1,6 +1,8 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { blanksOf, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
+import { resolveScenario } from '@/lib/case/derive';
+import { qualityRuleById } from '@/lib/case/quality';
 import { caseQueryValue, decisionTableById } from '@/lib/case/query';
 import type { CaseExercise, CaseScenario } from '@/lib/case/types';
 import { lessonsOfIsland } from '@/content/world/catalog';
@@ -106,6 +108,14 @@ async function enterReference(page: Page, box: Locator, e: CaseExercise, s: Case
       }
       return;
     }
+    case 'rules':
+      // A native checkbox per rule, named by the rule's label: Space checks the focused one.
+      for (const id of e.reference) {
+        const rule = box.getByRole('checkbox', { name: qualityRuleById(s, id).label, exact: true });
+        await press(rule, 'Space');
+        await expect(rule, id).toBeChecked();
+      }
+      return;
     case 'choice': {
       const radio = box.getByRole('radio').nth(correctOption(e, s));
       await press(radio, 'Space');
@@ -153,9 +163,11 @@ for (const lesson of caseLessons) {
       const status = box.getByRole('status');
       const check = box.getByRole('button', { name: '檢查' });
       await expect(check, e.id).toBeVisible();
+      // The board is server-rendered: 「檢查」 is disabled until it hydrates (a press before that did nothing: UI-1's Production run).
+      await expect(check, `${e.id} hydrated`).toBeEnabled();
       await press(check, 'Enter');
       await expect(status, `${e.id} start`).toHaveText(/^還有 \d+ 個地方不符合規則，第一個是「.+」。$/);
-      await enterReference(page, box, e, scenarioOf(cases.scenarios, e));
+      await enterReference(page, box, e, resolveScenario(scenarioOf(cases.scenarios, e)));
       await press(check, 'Enter');
       await expect(status, `${e.id} reference`).toHaveText('全部通過：每一條規則都符合。');
       await expect(check).toBeFocused();
@@ -235,7 +247,9 @@ test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：�
   // page does once it has rendered an exercise.
   const board = (page: Page) => {
     const seen: string[] = [];
-    page.on('response', async r => { if (!/\.js(\?|$)/.test(r.url())) return; try { if ((await r.text()).includes('每一條規則都符合')) seen.push(r.url()); } catch { /* gone */ } });
+    // The board's verdict, and (MIS-2) the rules exercise's rule names and quality.ts's rule text.
+    const marks = ['每一條規則都符合', '規則抓到每一筆有問題的資料', '本站簡化的 Email 規則'];
+    page.on('response', async r => { if (!/\.js(\?|$)/.test(r.url())) return; try { const text = await r.text(); if (marks.some(m => text.includes(m))) seen.push(r.url()); } catch { /* gone */ } });
     return seen;
   };
   const seen = board(page);

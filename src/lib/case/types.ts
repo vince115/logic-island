@@ -3,11 +3,71 @@
  * A lesson writes scenarios (tables, cards, decision tables, cash flows) and exercises; every value a learner must find
  * is computed from the scenario by the engine (query.ts, decision.ts, finance.ts), never written in the lesson.
  * Stages built: CA1 (scenarios, classify, order, matrix, value questions over tables), CA2 (decision tables) and CA3
- * (payback, ROI, NPV). CA4–CA6 (contrast, coverage, schedules) are not built.
+ * (payback, ROI, NPV). CA4–CA6 (contrast, coverage, schedules) are not built. MIS-2 (MIS0_CASE_ANALYSIS_CAPABILITY.md §14):
+ * CA7 (derived columns, totals, ratio, rankings within groups, matrix counts over several values), CA8 (bar and line
+ * charts, the chart query, decision tables drawn as a grid) and CA9 (data-quality rules, violations, the rules exercise).
+ * Every new field is optional; CA10 and CA11 are not built.
  */
 
 /** A table of illustrative data. Cells are text; the columns named in `numeric` hold decimal numbers ("1200", "-3.5"). */
-export interface CaseTable { id: string; title: string; head: string[]; rows: string[][]; numeric?: string[] }
+export interface CaseTable {
+  id: string; title: string; head: string[]; rows: string[][]; numeric?: string[];
+  /** CA7: columns the engine computes (derive.ts), in order, after the written ones; shown only with `show`. */
+  derive?: DerivedColumn[];
+  /** CA7: sums the validator checks (each group's probabilities add up to 1, weights to 100). */
+  totals?: CaseTotal[];
+  /** CA9: the column that names a row (distinct, never blank): violations and the rules exercise list rows by it. */
+  key?: string;
+}
+/** CA7: a numeric column (written, or derived earlier) or a constant written like a table number ("100", "0.25"). */
+export type Operand = { column: string } | { value: string };
+/**
+ * CA7: a derived column. Arithmetic is exact and rounded once, to `decimals`, when the column is computed (a half toward
+ * +∞; `round: 'up'` rounds a division up, for the number of staff or boxes needed). `change` compares with the row before
+ * (its first row is blank); `cumulative` adds from the first row; `bin` gives the label of the first `min` at or below
+ * the value (thresholds from the largest down; numeric when every label is a number); `rule` looks the row up in one of
+ * the scenario's decision tables (condition id → column) and gives the action's label.
+ */
+export type DerivedColumn = { name: string; show?: boolean } & (
+  | { op: 'add' | 'sub' | 'mul'; a: Operand; b: Operand; decimals: number }
+  | { op: 'div'; a: Operand; b: Operand; decimals: number; percent?: boolean; round?: 'half-up' | 'up' }
+  | { op: 'abs'; a: Operand; decimals: number }
+  | { op: 'change'; a: string; mode: 'diff' | 'growth' | 'ratio'; decimals: number }
+  | { op: 'cumulative'; a: string; decimals: number }
+  | { op: 'bin'; a: string; bins: { min: string; label: string }[] }
+  | { op: 'rule'; table: string; inputs: Record<string, string> }
+);
+/** CA7: a column's total, or each group's (by the `group` column), must equal `equals`. */
+export interface CaseTotal { column: string; group?: string; equals: string }
+/** CA9: a data-quality rule on one written column of one table (quality.ts); blanks are judged by `required` only. */
+export type QualityRule = { id: string; label: string; dimension: string; table: string; column: string } & (
+  | { check: 'required' }
+  /** Every row whose value repeats; `normalize` compares NFKC, trimmed, single-spaced and lower-cased. */
+  | { check: 'unique'; normalize?: boolean }
+  | { check: 'one-of'; values: string[] }
+  /** A number from `min` to `max` (both included); a value that is not a number breaks it. */
+  | { check: 'range'; min?: string; max?: string }
+  /** The site's simplified formats (not full standards): email, a YYYY-MM-DD date that exists, digits (of a length). */
+  | { check: 'format'; format: 'email' | 'date' | 'digits'; length?: number }
+  /** The value appears in a column of another table (a reference, master data). */
+  | { check: 'in'; ref: { table: string; column: string } }
+  /** The value equals the other table's, on the row whose `key` is this row's key; a key it lacks is not judged. */
+  | { check: 'same-as'; ref: { table: string; key: string; column: string } }
+  /** A date at most `days` before `asOf` (YYYY-MM-DD); a date that does not exist is not judged. */
+  | { check: 'not-older'; days: number; asOf: string }
+);
+/** CA8: a bar or line chart of a table, drawn on the server (case-chart.tsx); its table is its text version. */
+export interface CaseChart {
+  id: string; title: string; table: string; kind: 'bar' | 'line';
+  /** A text column: the categories or periods (at most CASE_LIMITS.chartCategories). */
+  x: string;
+  /** 1–4 numeric columns, written or derived with `show`. */
+  series: string[];
+  /** Where the value axis starts ("0" when left out); not 0 is said on the chart and in its caption. */
+  axisFrom?: string;
+  /** Categories marked with a hatched band and ★, and named in the caption. */
+  highlight?: string[];
+}
 /** An item a learner classifies or orders: an interview sentence, a work item, a story. */
 export interface CaseCard { id: string; text: string; source?: string }
 
@@ -19,6 +79,8 @@ export interface DecisionTable {
   rules: { id: string; when: Record<string, string>; then: string[] }[];
   /** Show every combination of condition values with its rules and actions under the table (an example, never an exercise's table). */
   expand?: boolean;
+  /** CA8: also draw it as a grid (two conditions: rows the first, columns the second; an example, never an exercise's table). */
+  grid?: boolean;
 }
 
 /** CA3: year 0 is the initial investment; amounts are whole 元; the discount rate is in basis points (500 = 5%). */
@@ -32,6 +94,10 @@ export interface CaseFinance {
 export interface CaseScenario {
   id: string; title: string; description: string;
   tables?: CaseTable[]; cards?: CaseCard[]; decisionTables?: DecisionTable[]; finance?: CaseFinance;
+  /** CA8: charts of the scenario's tables. */
+  charts?: CaseChart[];
+  /** CA9: the scenario's rule library. */
+  rules?: QualityRule[];
 }
 
 /** A row filter: a column compared with a value, or with another column of the same row (`other`). */
@@ -42,12 +108,19 @@ export const FINANCE_METRICS = ['net', 'cumulative', 'discounted', 'total-cost',
 export type FinanceMetric = typeof FINANCE_METRICS[number];
 export const DECISION_METRICS = ['combinations', 'uncovered', 'contradictions', 'rules'] as const;
 export type DecisionMetric = typeof DECISION_METRICS[number];
+/** CA7: how a ranking within groups scores each group from its rows (`count` needs no score; `range` is max − min). */
+export const GROUP_AGGREGATES = ['sum', 'avg', 'min', 'max', 'count', 'range'] as const;
+export type GroupAggregate = typeof GROUP_AGGREGATES[number];
 
 /**
  * A value computed from the exercise's scenario (§6.3). Tables: one cell (by row number from 1, or the one row `where`
  * selects), a sum (of a column or of a score), a count, the values of the rows `where` selects (a list, any order), or a ranking (the row at
  * `position`, or the whole order when it is left out). CA2: the actions a decision table gives for `when`, or a count
- * about the table. CA3: a finance metric (net, cumulative and discounted need `year`).
+ * about the table. CA3: a finance metric (net, cumulative and discounted need `year`). CA7: a ratio of two values (a cell,
+ * sum, count or violations count), rounded once at the end; a ranking of groups (`group`, `agg`). CA9: the rows that
+ * break any of the rules (a list in any order), how many do, or how many break none. CA8: how many times one category's
+ * bar or point looks (from the axis start) or is (from 0) another's. Blank cells (a derived column's) take no part in
+ * sums, rankings or comparisons; a cell query on one is an error.
  */
 export type CaseQuery =
   | { query: 'cell'; table: string; column: string; row?: number; where?: CaseFilter[]; unit?: string }
@@ -55,10 +128,16 @@ export type CaseQuery =
   | { query: 'sum'; table: string; column?: string; by?: CaseScore; where?: CaseFilter[]; unit?: string }
   | { query: 'count'; table: string; where?: CaseFilter[]; unit?: string }
   | { query: 'select'; table: string; column: string; where: CaseFilter[] }
-  | { query: 'rank'; table: string; by: CaseScore; order: 'desc' | 'asc'; label: string; position?: number; tieBreak?: string[]; where?: CaseFilter[] }
+  /** `by` may be left out only for `agg: 'count'`; with `group`, `label` is the group and there is no `tieBreak`. */
+  | { query: 'rank'; table: string; by?: CaseScore; order: 'desc' | 'asc'; label: string; position?: number; tieBreak?: string[]; where?: CaseFilter[]; group?: string; agg?: GroupAggregate }
   | { query: 'rule'; table: string; when: Record<string, string> }
   | { query: 'decision'; table: string; metric: DecisionMetric }
-  | { query: 'finance'; metric: FinanceMetric; year?: number };
+  | { query: 'finance'; metric: FinanceMetric; year?: number }
+  /** `of` and `to` are cell, sum, count or violations (count, passing) queries; `unit` is % with `percent`. */
+  | { query: 'ratio'; of: CaseQuery; to: CaseQuery; percent?: boolean; decimals: number; unit?: string }
+  | { query: 'violations'; table: string; rules: string[]; metric: 'rows' | 'count' | 'passing'; unit?: string }
+  /** `series` is needed when the chart has more than one. */
+  | { query: 'chart'; chart: string; metric: 'visual-ratio' | 'actual-ratio'; a: string; b: string; series?: string; decimals: number };
 
 export interface CaseBlank { id: string; label: string; query: CaseQuery }
 export interface CaseOption { id: string; label: string }
@@ -67,9 +146,12 @@ export interface CaseOption { id: string; label: string }
  * row being the one whose `match` column holds the item's id (MoSCoW against a capacity).
  */
 export interface ClassifyLimits { table: string; match: string; column: string; min?: Record<string, number>; max?: Record<string, number> }
-/** A matrix rule, shown before the check: how many cells of a line hold a value, or one cell that must (not) hold it. */
+/**
+ * A matrix rule, shown before the check: how many cells of a line hold a value, or one cell that must (not) hold it.
+ * CA7: a count's `value` may list several values, any of which counts (exactly one A, where A／R is an A too).
+ */
 export type MatrixRule =
-  | { rule: 'count'; label: string; per: 'row' | 'column'; value: string; min?: number; max?: number; lines?: string[]; of?: string[] }
+  | { rule: 'count'; label: string; per: 'row' | 'column'; value: string | string[]; min?: number; max?: number; lines?: string[]; of?: string[] }
   | { rule: 'cell'; label: string; row: string; column: string; value: string; must: boolean };
 
 /** The rule a failed check names (each typical mistake says which one it breaks). */
@@ -92,10 +174,13 @@ export const CASE_RULES = {
   'decision.incomplete': '決策表完整：每種條件組合都有規則',
   'decision.contradiction': '決策表沒有矛盾：同一組合的規則動作一致',
   'decision.differs': '每種組合的動作與政策相同',
+  'rules.missed': '規則抓到每一筆有問題的資料',
+  'rules.extra': '規則不誤判沒有問題的資料',
+  'rules.too-many': '規則數不超過上限',
 } as const;
 export type CaseRule = keyof typeof CASE_RULES;
 
-/** A learner's answer, by key: an item's category, `order`, a matrix cell `row|column`, `value`, `choice`, a blank's id, or a decision-table cell `rule.field`. */
+/** A learner's answer, by key: an item's category, `order`, a matrix cell `row|column`, `value`, `choice`, a blank's id, a decision-table cell `rule.field`, or a rule id ('yes' when chosen). */
 export type CaseAnswer = Record<string, string>;
 
 export type CaseExercise = {
@@ -117,11 +202,14 @@ export type CaseExercise = {
   | { kind: 'table'; blanks: CaseBlank[] }
   /** CA2: the scenario's decision table with these cells left blank (`fields` left out: the whole rule). */
   | { kind: 'decision-table'; table: string; blanks: { rule: string; fields?: string[] }[] }
+  /** CA9: choose rules from `bank` (at most `max`) that catch exactly the rows of `table` the `reference` rules catch. */
+  | { kind: 'rules'; table: string; bank: string[]; reference: string[]; max?: number }
 );
 export type CaseExerciseKind = CaseExercise['kind'];
 
 export interface CaseLessonContent { scenarios: CaseScenario[]; exercises: CaseExercise[] }
 
-/** §6.2 limits, kept small so checks stay cheap and pages fit a phone. */
+/** §6.2 limits, kept small so checks stay cheap and pages fit a phone (MIS0 §5.7 adds CA7–CA9's). */
 export const CASE_LIMITS = { tableRows: 50, tableColumns: 10, cards: 30, classifyItems: 20, orderItems: 12, matrixRows: 12, matrixColumns: 8,
-  conditions: 6, combinations: 256, financeYears: 10, maxRateBasisPoints: 5000, maxAmount: 10_000_000_000, maxDecimals: 4 } as const;
+  conditions: 6, combinations: 256, financeYears: 10, maxRateBasisPoints: 5000, maxAmount: 10_000_000_000, maxDecimals: 4,
+  derivedColumns: 6, chartCategories: 24, chartSeries: 4, qualityRules: 12 } as const;

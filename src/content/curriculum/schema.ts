@@ -143,7 +143,8 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'protocol-sequence', 'architecture-diagram', 'ds-comparison', 'challenge-stages', 'packet-journey', 'network-sequence', 'terminal-sim',
   'token-explorer', 'sampling-explorer', 'embedding-space', 'dom-explorer', 'deployment-simulator', 'monitoring-dashboard',
   // SA-0a: the case-analysis capability's two activities (uml-designer and process-model come with model-diagram).
-  'case-analysis', 'requirements-board',
+  // MIS-3a (CA8): kpi-dashboard, the information-systems island's dashboards (MIS07, MIS09, MIS12), on case-analysis too.
+  'case-analysis', 'requirements-board', 'kpi-dashboard',
   // MD1 (SA-0b): the model-diagram capability's first activity (process-model comes with MD2).
   // UI-0c: the UI design island's hierarchy and grouping lessons (UI02, UI03): pages whose design values the learner sets.
   'uml-designer', 'visual-hierarchy'] as const;
@@ -215,6 +216,8 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   'deployment-simulator': 'devops-explorer', 'monitoring-dashboard': 'devops-explorer',
   // SA-0a: case studies, decision tables and feasibility arithmetic (case-analysis), and requirements boards with the same tools.
   'case-analysis': 'case-analysis', 'requirements-board': 'case-analysis',
+  // MIS-3a: KPI dashboards are case-analysis scenarios with derived columns and server-drawn charts (CA7, CA8).
+  'kpi-dashboard': 'case-analysis',
   // MD1: UML diagrams built with the structured editor (model-diagram).
   'uml-designer': 'model-diagram',
   // UI-0c: a visual hierarchy is set on a page (W18's controls) and measured there (W15, W16 checks).
@@ -225,8 +228,8 @@ const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer':
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
 export const DEVOPS_ACTIVITIES = ['deployment-simulator', 'monitoring-dashboard'] as const satisfies readonly LessonActivity[];
 const DEVOPS_COMPANIONS: readonly LessonCapability[] = ['devops-explorer', 'terminal', 'visualization'];
-/** SA-0a: the activities of the case-analysis capability, and the capabilities it may be combined with (model-diagram joined with MD1). */
-export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board'] as const satisfies readonly LessonActivity[];
+/** SA-0a: the activities of the case-analysis capability, and the capabilities it may be combined with (model-diagram joined with MD1; kpi-dashboard with CA8, MIS-3a). */
+export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board', 'kpi-dashboard'] as const satisfies readonly LessonActivity[];
 /**
  * UI-0c (owner decision, UI0_DESIGN_LAB_CAPABILITY.md §6.2a item 1): case-analysis may also be combined with web-code, the
  * support UI's † exercises use and IXD's will (a page the learner sets or repairs, and a judgement classified beside it).

@@ -1,10 +1,14 @@
 import type { LessonContent } from '@/content/curriculum/schema';
 import { blanksOf, cardText, correctOption, decisionBlanks, formatCaseValue, matrixKey, referenceOrder, ruleLabel, scenarioOf } from '@/lib/case/check';
 import { analyzeDecisionTable, comboText, actionsText } from '@/lib/case/decision';
+import { derivedText, resolveScenario } from '@/lib/case/derive';
 import { analyzeFinance, rateText } from '@/lib/case/finance';
+import { caughtRows, qualityRuleById, qualityRuleText, rowKeys } from '@/lib/case/quality';
 import { caseQueryValue, decisionTableById, NEVER_PAYS_BACK } from '@/lib/case/query';
 import { toDecimal, type Rat } from '@/lib/case/rational';
-import type { CaseExercise, CaseFinance, CaseLessonContent, CaseScenario, DecisionTable } from '@/lib/case/types';
+import type { CaseExercise, CaseFinance, CaseLessonContent, CaseScenario, CaseTable, DecisionTable, DerivedColumn } from '@/lib/case/types';
+import { queryColumns } from '@/lib/case/validate-stages';
+import { CaseChartView, DecisionGridView, QualityRulesView } from './case-chart';
 import { CaseDataTable, DecisionTableGrid, ScrollTable } from './case-tables';
 import { CaseExerciseBox } from './case-lazy';
 import { Rich } from './rich';
@@ -14,6 +18,9 @@ import styles from './curriculum.module.css';
  * SA-0a: the case-analysis capability's part of a lesson page. Scenarios are drawn here on the server (tables, cards,
  * decision tables and cash flows are all text, so they are their own text version) and shown in sections by id; the
  * exercises' interactive part (case-board.tsx) loads lazily (case-lazy.tsx), only on the lessons that have one.
+ * MIS-2: derived columns are computed here (derive.ts resolveScenario) and the board gets the computed scenario; a shown
+ * derived column's formula is written under its table, a hidden one's with the exercises that use it. Charts, grids and
+ * the rule library are drawn on the server too (case-chart.tsx).
  */
 
 /** The decision-table cells exercises leave blank, by scenario: a scenario's table shows them as ？. */
@@ -63,14 +70,27 @@ function Expanded({ table }: { table: DecisionTable }) {
   </>;
 }
 
-export function CaseScenarioView({ scenario, hidden }: { scenario: CaseScenario; hidden: Map<string, Set<string>> }) {
+/** A table's shown derived columns in words, and the totals it keeps. */
+function TableNotes({ table, scenario }: { table: CaseTable; scenario: CaseScenario }) {
+  const shown = (table.derive ?? []).filter(d => d.show);
+  if (!shown.length && !table.totals?.length) return null;
+  return <ul className={styles.list} aria-label={`${table.title}的算式`}>
+    {shown.map(d => <li key={d.name}>{derivedText(d, scenario)}</li>)}
+    {table.totals?.map(t => <li key={`${t.column}/${t.group ?? ''}`}>{t.group ? `每個「${t.group}」的` : ''}「{t.column}」合計為 {t.equals}。</li>)}
+  </ul>;
+}
+
+export function CaseScenarioView({ scenario: authored, hidden }: { scenario: CaseScenario; hidden: Map<string, Set<string>> }) {
+  const scenario = resolveScenario(authored);
   return <div className={styles.example}>
     <h3>{scenario.title}</h3>
     <p className={styles.muted}><Rich text={scenario.description}/>（示意資料：人物、數字與情境都是虛構的。）</p>
     {scenario.cards?.length ? <ul className={styles.list} aria-label={`${scenario.title}的項目`}>{scenario.cards.map(c => <li key={c.id}><Rich text={c.text}/>{c.source && <span className={styles.muted}>（{c.source}）</span>}</li>)}</ul> : null}
-    {scenario.tables?.map(t => <CaseDataTable key={t.id} table={t}/>)}
+    {scenario.tables?.map(t => <div key={t.id}><CaseDataTable table={t}/><TableNotes table={t} scenario={scenario}/></div>)}
+    {scenario.charts?.map(c => <CaseChartView key={c.id} chart={c} scenario={scenario}/>)}
+    {scenario.rules?.length ? <QualityRulesView scenario={scenario}/> : null}
     {scenario.decisionTables?.map(t => <div key={t.id}>
-      <DecisionTableGrid table={t} hidden={hidden.get(`${scenario.id}/${t.id}`)}/>
+      {t.grid ? <DecisionGridView table={t}/> : <DecisionTableGrid table={t} hidden={hidden.get(`${scenario.id}/${t.id}`)}/>}
       {t.expand && <Expanded table={t}/>}
     </div>)}
     {scenario.finance && <FinanceView finance={scenario.finance}/>}
@@ -86,6 +106,23 @@ export function caseExamples(content: LessonContent): [string, React.ReactNode][
 
 /** What the exercises check, said once above them. */
 export const CASE_EXERCISE_NOTICE = '個案分析練習依規則檢查：分類看每個項目放的類別（有些項目可以放在不只一個類別，有限制時再看各類別的合計）；排序只檢查題目要求的先後關係，所以符合的排法都會通過；矩陣檢查題目列出的規則；數值題的答案由情境的資料算出，數字要完全相同（可以加上單位，例如 12.5 年、30%）；決策表題檢查你補完的表是否完整、沒有矛盾、而且每種條件組合的動作都和政策相同。不通過時會說出是哪一條規則、哪一個項目，但不會直接給答案。';
+/** MIS-2 (CA9): what a rules exercise checks, added to the notice only on lessons that have one. */
+export const RULES_EXERCISE_NOTICE = '選規則的練習比較你選的規則抓到的資料列和有問題的資料列：完全相同就通過，所以抓到同樣資料列的不同選法都對。';
+export const caseExerciseNotice = (cases: CaseLessonContent) => CASE_EXERCISE_NOTICE + (cases.exercises.some(e => e.kind === 'rules') ? RULES_EXERCISE_NOTICE : '');
+
+/** The hidden derived columns an exercise's queries read, with the hidden ones they are computed from. */
+function hiddenFormulas(exercise: CaseExercise, s: CaseScenario): [CaseTable, DerivedColumn[]][] {
+  const queries = [...blanksOf(exercise).map(b => b.query), ...exercise.kind === 'choice' ? [exercise.query] : []];
+  return (s.tables ?? []).flatMap((t): [CaseTable, DerivedColumn[]][] => {
+    const hidden = new Map((t.derive ?? []).filter(d => !d.show).map(d => [d.name, d])), used = new Set<string>();
+    const reads = (d: DerivedColumn): string[] => d.op === 'rule' ? Object.values(d.inputs) : d.op === 'change' || d.op === 'cumulative' || d.op === 'bin' ? [d.a]
+      : [d.a, ...'b' in d ? [d.b] : []].flatMap(o => 'column' in o ? [o.column] : []);
+    const visit = (name: string) => { const d = hidden.get(name); if (d && !used.has(name)) { used.add(name); reads(d).forEach(visit); } };
+    queries.flatMap(queryColumns).filter(([table]) => table === t.id).forEach(([, columns]) => columns.forEach(visit));
+    const list = (t.derive ?? []).filter(d => used.has(d.name));
+    return list.length ? [[t, list]] : [];
+  });
+}
 
 function Reference({ exercise, scenario }: { exercise: CaseExercise; scenario: CaseScenario }) {
   switch (exercise.kind) {
@@ -106,16 +143,23 @@ function Reference({ exercise, scenario }: { exercise: CaseExercise; scenario: C
       const t = decisionTableById(scenario, exercise.table), a = analyzeDecisionTable(t);
       return <><DecisionTableGrid table={t}/><p className={styles.muted}>這張表涵蓋全部 {a.combinations.length} 種組合、沒有矛盾。{a.combinations[0] ? `例如 ${comboText(t, a.combinations[0].combo)} 時：${actionsText(t, a.combinations[0].actions ?? [])}。` : ''}</p></>;
     }
+    case 'rules': {
+      const keys = rowKeys(scenario, exercise.table), rows = caughtRows(scenario, exercise.table, exercise.reference).map(i => keys[i]);
+      return <><ul className={styles.list}>{exercise.reference.map(id => { const r = qualityRuleById(scenario, id); return <li key={id}>「{r.label}」：{qualityRuleText(r, scenario)}</li>; })}</ul>
+        <p className={styles.muted}>這些規則抓到 {rows.join('、')}；其他抓到同樣資料列的選法也正確。</p></>;
+    }
     default: return <ul className={styles.list}>{blanksOf(exercise).map(b => <li key={b.id}><Rich text={b.label}/>：<code>{formatCaseValue(caseQueryValue(b.query, scenario))}</code></li>)}</ul>;
   }
 }
 
 export function CaseExerciseView({ exercise, content }: { exercise: CaseExercise; content: CaseLessonContent }) {
-  const scenario = scenarioOf(content.scenarios, exercise);
+  const scenario = resolveScenario(scenarioOf(content.scenarios, exercise)), formulas = hiddenFormulas(exercise, scenario);
   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
     <p><Rich text={exercise.statement}/></p>
     <p className={styles.muted}>情境：{scenario.title}（見上方的範例）。</p>
+    {formulas.map(([t, list]) => <div key={t.id}><p className={styles.muted}>這題用到「{t.title}」沒有列出的欄，依下面的規則自己算：</p>
+      <ul className={styles.list}>{list.map(d => <li key={d.name}>{derivedText(d, scenario)}</li>)}</ul></div>)}
     <CaseExerciseBox exercise={exercise} scenario={scenario}/>
     <details className={styles.details}><summary>提示（{exercise.hints.length}）</summary><ul>{exercise.hints.map(h => <li key={h}><Rich text={h}/></li>)}</ul></details>
     <details className={styles.details}><summary>常見錯誤（{exercise.mistakes.length}）</summary><ul>{exercise.mistakes.map(m => <li key={m.why}><Rich text={m.why}/>（違反：{ruleLabel(m.rule)}）</li>)}</ul></details>

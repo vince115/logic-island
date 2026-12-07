@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowDown, ArrowUp, Check, RotateCcw, X } from 'lucide-react';
-import { cardText, checkCaseAnswer, classifyTotals, decisionBlanks, filledTable, matrixKey, parseOrder, ruleLabel, type CaseCheck, type CaseFailure } from '@/lib/case/check';
+import { cardText, checkCaseAnswer, chosenRules, classifyTotals, decisionBlanks, filledTable, matrixKey, parseOrder, ruleLabel, type CaseCheck, type CaseFailure } from '@/lib/case/check';
+import { qualityRuleById, qualityRuleText } from '@/lib/case/quality';
 import { decisionTableById } from '@/lib/case/query';
 import type { CaseAnswer, CaseExercise, CaseScenario } from '@/lib/case/types';
 import { DecisionTableGrid } from './case-tables';
@@ -17,6 +18,7 @@ import styles from './case-board.module.css';
  * item (no dragging), order moves an item with 上移／下移 buttons (focus stays on the moved item, its new place is
  * announced), a matrix is one labelled select per cell, row by row. 「檢查」 runs the same check as the validator
  * (src/lib/case/check.ts); the result is announced (role="status") and each failure names its rule. Nothing is saved.
+ * MIS-2 (CA9): rules is a fieldset of native checkboxes, each named by its rule's label and described by its check.
  */
 
 type Kind<K extends CaseExercise['kind']> = CaseExercise & { kind: K };
@@ -128,6 +130,23 @@ function Decision({ e, s, answer, set, failures, id }: { e: Kind<'decision-table
   </>;
 }
 
+function Rules({ e, s, answer, set, id }: { e: Kind<'rules'>; s: CaseScenario; answer: CaseAnswer; set: (k: string, v: string) => void; id: string }) {
+  const chosen = chosenRules(e, answer).length;
+  return <>
+    <fieldset className={styles.radios}>
+      <legend>從規則庫選出規則{e.max !== undefined ? `（最多 ${e.max} 條）` : ''}</legend>
+      {e.bank.map(ruleId => {
+        const r = qualityRuleById(s, ruleId);
+        return <div key={ruleId} className={styles.rule}>
+          <label><input type="checkbox" checked={answer[ruleId] === 'yes'} aria-describedby={`${id}-${ruleId}`} onChange={ev => set(ruleId, ev.target.checked ? 'yes' : '')}/>{r.label}</label>
+          <span id={`${id}-${ruleId}`} className={base.muted}>{r.dimension}：{qualityRuleText(r, s)}</span>
+        </div>;
+      })}
+    </fieldset>
+    <p className={base.muted}>已選 {chosen} 條{e.max !== undefined ? `（最多 ${e.max} 條）` : ''}。檢查會比較你選的規則抓到的資料列，和有問題的資料列是否完全相同。</p>
+  </>;
+}
+
 function Values({ e, answer, set, id }: { e: Kind<'number' | 'field' | 'table' | 'choice'>; answer: CaseAnswer; set: (k: string, v: string) => void; id: string }) {
   // A plain keyboard: a phone's number pad has no minus sign, and NPV, ROI and cumulative flows can be negative.
   const input = (key: string) => <input id={`${id}-${key}`} className={styles.input} value={answer[key] ?? ''} inputMode="text"
@@ -142,23 +161,35 @@ function Values({ e, answer, set, id }: { e: Kind<'number' | 'field' | 'table' |
   return <div className={activities.row}><label htmlFor={`${id}-value`}><Rich text={e.blank.label}/></label>{input('value')}</div>;
 }
 
+// The board is rendered on the server too (case-lazy.tsx). Until React hydrates it, a choice or a typed answer would be
+// shown but not be React's state (「檢查」 would grade the starting answer) and 「檢查」 and 「重設」 would do nothing, so every
+// control is in one disabled fieldset until then, with a note that says why (useHydrated: false on the server and during
+// hydration, true afterwards; a board mounted without hydration, after a client-side navigation, is enabled at once).
+const noSubscription = () => () => {};
+const useHydrated = () => useSyncExternalStore(noSubscription, () => true, () => false);
+
 export function CaseExerciseBox({ exercise: e, scenario: s }: { exercise: CaseExercise; scenario: CaseScenario }) {
   const id = useId();
+  const hydrated = useHydrated();
   const [answer, setAnswer] = useState<CaseAnswer>(() => startOf(e));
   const [result, setResult] = useState<CaseCheck>();
   const set = (k: string, v: string) => { setAnswer(a => ({ ...a, [k]: v })); setResult(undefined); };
   const failures = result?.failures;
   return <div className={activities.builder}>
-    {e.kind === 'classify' ? <Classify e={e} s={s} answer={answer} set={set} failures={failures} id={id}/>
-      : e.kind === 'order' ? <Order e={e} s={s} answer={answer} setOrder={ids => set('order', ids.join(','))} failures={failures}/>
-      : e.kind === 'matrix' ? <Matrix e={e} answer={answer} set={set} failures={failures}/>
-      : e.kind === 'decision-table' ? <Decision e={e} s={s} answer={answer} set={set} failures={failures} id={id}/>
-      : <Values e={e} answer={answer} set={set} id={id}/>}
-    {(e.kind === 'number' || e.kind === 'table') && <p className={base.muted}>數字可以加上單位（例如 2.5 年、30%、1,200 元），照題目要的小數位數填。</p>}
-    <div className={base.vizControls}>
-      <button type="button" className={base.primaryButton} onClick={() => setResult(checkCaseAnswer(e, s, answer))}><Check size={14} aria-hidden/>檢查</button>
-      <button type="button" onClick={() => { setAnswer(startOf(e)); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>重設</button>
-    </div>
+    <fieldset className={styles.controls} disabled={!hydrated} aria-describedby={hydrated ? undefined : `${id}-loading`}>
+      {e.kind === 'classify' ? <Classify e={e} s={s} answer={answer} set={set} failures={failures} id={id}/>
+        : e.kind === 'order' ? <Order e={e} s={s} answer={answer} setOrder={ids => set('order', ids.join(','))} failures={failures}/>
+        : e.kind === 'matrix' ? <Matrix e={e} answer={answer} set={set} failures={failures}/>
+        : e.kind === 'decision-table' ? <Decision e={e} s={s} answer={answer} set={set} failures={failures} id={id}/>
+        : e.kind === 'rules' ? <Rules e={e} s={s} answer={answer} set={set} id={id}/>
+        : <Values e={e} answer={answer} set={set} id={id}/>}
+      {(e.kind === 'number' || e.kind === 'table') && <p className={base.muted}>數字可以加上單位（例如 2.5 年、30%、1,200 元），照題目要的小數位數填。</p>}
+      <div className={base.vizControls}>
+        <button type="button" className={base.primaryButton} onClick={() => setResult(checkCaseAnswer(e, s, answer))}><Check size={14} aria-hidden/>檢查</button>
+        <button type="button" onClick={() => { setAnswer(startOf(e)); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>重設</button>
+      </div>
+    </fieldset>
+    {!hydrated && <p id={`${id}-loading`} className={base.muted}>練習正在載入：載入完成前不能作答，「檢查」與「重設」也還不能使用。如果一直停在這裡，請重新整理頁面。</p>}
     <div role="status">
       {result && <p className={activities.verdict} data-ok={result.ok}>{result.ok
         ? <><Check size={16} aria-hidden/>全部通過：每一條規則都符合。</>

@@ -82,6 +82,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MIS-3a：CA7、CA9、CA8 與個案練習板的載入（2026-12-07，`mis/3a-engine`）
+
+- 個案分析引擎加上 CA7（衍生欄與彙總）、CA9（資料品質規則與 `rules` 練習）、CA8（伺服器畫的圖與格狀決策表），登錄 `kpi-dashboard`，`MIS_SHAPES` 加上 MIS06–MIS09；沒有課程內容（MIS0 §14）。
+- 練習板的載入（MIS0 §14.8）：水合完成前作答控制項與「檢查」「重設」在一個停用的 `<fieldset>` 裡，下方說明正在載入；練習的 chunk 載入失敗時，那個練習板換成 `role="alert"` 與「重新整理頁面」按鈕；`next/dynamic` 的 `loading` 讓每個練習板有自己的 `<Suspense>` 邊界，失敗或不一致只重畫那個練習板（Production 的 Chromium 量過：`h1`、側欄、打開的提示是同一個節點，焦點不動）。首次載入時 React 把練習板的 HTML 移到頁面後方再以內嵌指令稿換入，畫面出現前就換好（桌機與手機的版面位移 0）。新增 `tests/case-board-hydration-dom.test.tsx`（19 項）與 `e2e/case-board-hydration.spec.ts`（慢速 CPU 與網路下的快速按壓、載入失敗與恢復、重新整理、站內導覽、上一頁與下一頁）。
+- 結果（隔離副本，main `cfb2456`（含 W18b）＋本分支 `857623a`）：tsc 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **193 檔、5967 passed／9 skipped，0 failed**；Production build 通過；E2E 桌機＋手機 **345 passed／3 skipped**（`case-analysis` 32、`case-board-hydration` 10、`curriculum` 89、`sql` 8、`model-diagram` 4、`db-activities` 12、`navigation` 30、`webcode-lessons` 160；跳過的三項是既有只在桌機執行的測試）。
+- 初始 JavaScript（Agent 量測，與修改前同一副本的 build 比）：`/`、`/curriculum` 與其他非課程頁逐位元組相同；課程頁 +460 raw／+174 gzip／+140 br；延後載入的練習 chunk 26,968 → 35,701 bytes（gzip 9,615 → 12,756）。
+- W18b 合併後的 Production E2E（main `cfb2456`，2026-12-07，`webcode-lessons`、`case-analysis`、`curriculum`）：**280 passed／1 failed／1 skipped**。失敗的仍是 SA06 `sa06-x-main-flow` 在桌機第一次「檢查」狀態為空，就是本分支修正的水合前按壓；W18b 沒有造成新的失敗。
+- 沒有做：真機；Production 部署上的斷網測試；較慢或不穩定的網路下載入中的提示是否會被畫出來；螢幕閱讀器念提示與載入中說明的方式。
+
 ### W17：強制元素狀態（2026-12-07，`ui/w17-states`）
 
 - 為 UI12（元件狀態）加上 `state` 步驟：檢查前把元素強制成 `:hover`、`:focus-visible` 或 `:active`（`on: false` 取消），之後的 `style`、`contrast`、`distinct`、`scale` 看到的是那個狀態；列出 `states` 的頁面在預覽上方多一組狀態切換（每個元素一個 `role="radiogroup"`：預設、滑過、鍵盤焦點、按下，方向鍵操作，手機 44px 高、16px 字），沒有滑鼠的學習者也看得到每一種狀態。面板可以設定 `outline-width`、`outline-color`。

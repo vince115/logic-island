@@ -1,9 +1,11 @@
 import { checkCaseAnswer, answerKeys, blanksOf, decisionBlanks, formatCaseValue, matchesCaseValue, referenceCaseAnswer, referenceOrder } from './check';
 import { analyzeDecisionTable, decisionTableProblems } from './decision';
+import { resolveScenario } from './derive';
 import { financeProblems } from './finance';
 import { decimalsOf, parseDecimal } from './rational';
 import { caseQueryValue, columnIndex, decisionTableById, isNumeric, tableById } from './query';
 import { CASE_LIMITS, CASE_RULES, type CaseExercise, type CaseLessonContent, type CaseScenario } from './types';
+import { rulesExerciseProblems, stageQueryProblems, stageScenarioProblems } from './validate-stages';
 
 /*
  * SA-0a: everything the validator checks in `content.cases` (§6.5; validateContent runs it and prefixes the lesson id).
@@ -11,7 +13,8 @@ import { CASE_LIMITS, CASE_RULES, type CaseExercise, type CaseLessonContent, typ
  * of the right shape, all within CASE_LIMITS. Exercises: a scenario that exists, items and fields that exist, every
  * query computable with the type its kind asks for, exactly one right option, a starting point that does not already
  * pass, a reference answer that passes its own check, and typical mistakes that answer only what is asked and fail on
- * the rule they name.
+ * the rule they name. MIS-2: the CA7–CA9 parts (validate-stages.ts); exercises are checked on the scenario with its
+ * derived columns computed (derive.ts resolveScenario), as the page and the board see it.
  */
 
 function scenarioProblems(s: CaseScenario): string[] {
@@ -21,6 +24,7 @@ function scenarioProblems(s: CaseScenario): string[] {
   if (!s.tables?.length && !s.cards?.length && !s.decisionTables?.length && !s.finance) fail('needs data: tables, cards, decision tables or cash flows');
   const ids = [...(s.tables ?? []).map(t => t.id), ...(s.cards ?? []).map(c => c.id), ...(s.decisionTables ?? []).map(t => t.id)];
   if (new Set(ids).size !== ids.length) fail('repeats an id among its tables, cards and decision tables');
+  if (new Set((s.charts ?? []).map(c => c.id)).size !== (s.charts ?? []).length || s.charts?.some(c => !c.id?.trim())) fail('needs charts with distinct ids');
   for (const t of s.tables ?? []) {
     if (!t.title?.trim() || !t.head.length || t.head.length > CASE_LIMITS.tableColumns || new Set(t.head).size !== t.head.length) fail(`table ${t.id} needs a title and 1–${CASE_LIMITS.tableColumns} distinct column names`);
     if (!t.rows.length || t.rows.length > CASE_LIMITS.tableRows) fail(`table ${t.id} needs 1–${CASE_LIMITS.tableRows} rows`);
@@ -38,6 +42,7 @@ function scenarioProblems(s: CaseScenario): string[] {
   for (const c of s.cards ?? []) if (!c.text?.trim()) fail(`card ${c.id} needs text`);
   for (const t of s.decisionTables ?? []) problems.push(...decisionTableProblems(t).map(p => `scenario ${s.id}: ${p}`));
   if (s.finance) problems.push(...financeProblems(s.finance).map(p => `scenario ${s.id}: ${p}`));
+  if (!problems.length) problems.push(...stageScenarioProblems(s).map(p => `scenario ${s.id}: ${p}`));
   return problems;
 }
 
@@ -95,7 +100,9 @@ function exerciseDataProblems(e: CaseExercise, s: CaseScenario, fail: (what: str
       const row = (id: string) => e.rows.some(r => r.id === id), col = (id: string) => e.columns.some(c => c.id === id), val = (id: string) => e.values.some(v => v.id === id);
       for (const r of e.rules) {
         if (!r.label?.trim()) bad('a rule needs a label');
-        if (!val(r.value)) bad(`rule "${r.label}" counts unknown value ${r.value}`);
+        const values = typeof r.value === 'string' ? [r.value] : r.value;
+        if (!Array.isArray(values) || !values.length || new Set(values).size !== values.length) bad(`rule "${r.label}" counts a value or a list of distinct values`);
+        else for (const v of values) if (!val(v)) bad(`rule "${r.label}" counts unknown value ${v}`);
         if (r.rule === 'cell' && (!row(r.row) || !col(r.column))) bad(`rule "${r.label}" names an unknown cell`);
         if (r.rule === 'count') {
           const [lines, cells] = r.per === 'row' ? [row, col] : [col, row];
@@ -122,6 +129,7 @@ function exerciseDataProblems(e: CaseExercise, s: CaseScenario, fail: (what: str
         const t = decisionTableById(s, e.table), a = analyzeDecisionTable(t);
         if (a.uncovered.length || a.contradictions.length) bad(`the policy's table ${t.id} must be complete and without contradictions`);
         if (t.expand) bad(`the table ${t.id} expands its combinations, which shows the blanks; an exercise's table does not`);
+        if (t.grid) bad(`the table ${t.id} is drawn as a grid, which shows the blanks; an exercise's table is not`);
         if (!e.blanks.length) bad('needs blanks');
         for (const b of e.blanks) {
           if (!t.rules.some(r => r.id === b.rule)) bad(`blank names unknown rule ${b.rule}`);
@@ -132,6 +140,7 @@ function exerciseDataProblems(e: CaseExercise, s: CaseScenario, fail: (what: str
       } catch (err) { bad((err as Error).message); }
       break;
     }
+    case 'rules': rulesExerciseProblems(e, s, bad); break;
     default: {
       if (e.kind === 'table') {
         const ids = e.blanks.map(b => b.id);
@@ -157,6 +166,10 @@ export function caseContentProblems(c: CaseLessonContent): string[] {
   if (problems.length) return problems;
   const blanked = new Set(c.exercises.flatMap(e => e.kind === 'decision-table' ? [`${e.scenario}/${e.table}`] : []));
   for (const s of c.scenarios) for (const t of s.decisionTables ?? []) if (t.expand && blanked.has(`${s.id}/${t.id}`)) problems.push(`scenario ${s.id}: decision table ${t.id} is an exercise's, so it cannot expand its combinations`);
+  // CA7: a shown rule column would give away a blanked decision table's actions row by row.
+  for (const s of c.scenarios) for (const t of s.tables ?? []) for (const d of t.derive ?? [])
+    if (d.op === 'rule' && d.show && blanked.has(`${s.id}/${d.table}`)) problems.push(`scenario ${s.id}: table ${t.id} shows ${d.name}, looked up in decision table ${d.table}, which an exercise blanks`);
+  const resolved = new Map(c.scenarios.map(s => [s.id, resolveScenario(s)]));
   for (const e of c.exercises) {
     unique(e.id);
     const fail = (what: string) => problems.push(`exercise ${e.id}: ${what}`);
@@ -164,13 +177,16 @@ export function caseContentProblems(c: CaseLessonContent): string[] {
     if (!e.hints.length || e.hints.some(h => !h.trim())) fail('needs hints');
     if (!e.explanation?.trim()) fail('needs an explanation');
     if (!e.mistakes.length) fail('needs at least one typical mistake (it shows the check rejects it)');
-    const s = c.scenarios.find(x => x.id === e.scenario);
+    const s = resolved.get(e.scenario);
     if (!s) { fail(`names unknown scenario ${e.scenario}`); continue; }
     // Answers a worked example already shows are not exercises: worked cash flows, expanded decision tables.
     const queries = [...blanksOf(e).map(b => b.query), ...e.kind === 'choice' ? [e.query] : []];
     if (queries.some(q => q.query === 'finance') && s.finance?.worked) fail(`asks about the cash flows of scenario ${s.id}, whose worked example shows the answers`);
     for (const q of queries) if ((q.query === 'rule' || q.query === 'decision') && s.decisionTables?.find(t => t.id === q.table)?.expand)
       fail(`asks about decision table ${q.table}, whose expanded combinations show the answer`);
+    for (const q of queries) if ((q.query === 'rule' || q.query === 'decision') && s.decisionTables?.find(t => t.id === q.table)?.grid)
+      fail(`asks about decision table ${q.table}, whose grid shows the answer`);
+    stageQueryProblems(queries, s).forEach(fail);
     if (!exerciseDataProblems(e, s, fail)) continue;
     const reference = checkCaseAnswer(e, s, referenceCaseAnswer(e, s));
     if (!reference.ok) fail(`the reference answer fails its own check: ${reference.failures.map(f => `${f.rule} ${f.message}`).join(' ')}`);
