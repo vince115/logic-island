@@ -915,6 +915,9 @@
   font-weight: 650;
   line-height: 1.7;
   padding: 0 4px;
+  /* A long address in a question (a URL, an IPv6 address) has no break opportunity; let it break at the edge rather
+     than widen the page on a narrow screen. Chinese text already breaks between characters. */
+  overflow-wrap: anywhere;
 }
 .questionNo {
   font: 600 var(--text-xs) ui-monospace, monospace;

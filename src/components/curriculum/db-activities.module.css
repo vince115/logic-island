@@ -145,6 +145,11 @@
   gap: 6px 10px;
   font-size: var(--text-sm);
 }
+/* A case board's row is a grid item of its term: without this, the grid's automatic minimum is the select's widest
+   option, and at 320 px the board grows past the screen. The select then shrinks to the row (max-width below). */
+.term > .row {
+  min-width: 0;
+}
 .row select {
   max-width: 100%;
   padding: 4px 6px;
