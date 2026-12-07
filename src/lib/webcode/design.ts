@@ -294,6 +294,10 @@ function scaleResult(step: Check<'scale'>, m: DesignItems<{ fs: number; v: Recor
   const em = step.per === 'em', off: string[] = [];
   for (const item of m.items) for (const p of step.properties) {
     const value = item.v[p], name = named(p), len = lengthOf(value ?? '');
+    // An outline's or a border side's width while its style is none or hidden is not drawn (the frame measures the style
+    // with it; Chromium computes outline-width as medium, 3px, even then): it is not on any scale, as drawnValue says for distinct.
+    const style = /^(outline|border-(top|right|bottom|left))-width$/.exec(p)?.[1], drawn = style ? String(item.v[`${style}-style`] ?? '') : '';
+    if (style && /^(none|hidden)$/.test(drawn)) { off.push(`${item.el} 的${name}沒有畫出來（${style}-style 是 ${drawn}）`); continue; }
     // Not a length (line-height: normal, a percentage, a shorthand's two values): nothing to put on a scale.
     if (len === undefined) return fail(`${item.el} 的${name}計算後是 ${value === undefined || value === '' ? '（空白）' : value}，不是一個長度：請寫出明確的值（例如 24px）。`);
     if (em && !(item.fs > 0)) return fail(`${item.el} 的字級是 0，無法換算成字級的倍數。`);

@@ -120,12 +120,13 @@ test('課綱目錄：二十二座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(ui.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(0);
   // IXD-1a: 互動設計島 lists its 14 lessons: IXD01–IXD03 are links, the other 11 are marked 規劃中 and not linked.
   // IXD-1b: + IXD04–IXD05: five links, the other 9 規劃中. IXD-2: + IXD06–IXD10: ten links, the other 4 規劃中.
-  // IXD-3: + IXD11–IXD13: thirteen links, IXD14 規劃中.
+  // IXD-3: + IXD11–IXD13: thirteen links, IXD14 規劃中. IXD-4: + IXD14 (the capstone): all fourteen are links and nothing
+  // is 規劃中.
   const ixd = page.getByRole('region', { name: /互動設計島/ });
   await expect(ixd.getByRole('listitem')).toHaveCount(14);
-  await expect(ixd.locator('ol a')).toHaveCount(13);
+  await expect(ixd.locator('ol a')).toHaveCount(14);
   for (const l of lessons.filter(l => l.islandId === 'interaction-design')) await expect(ixd.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
-  await expect(ixd.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(1);
+  await expect(ixd.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(0);
   const complete = lessons.filter(l => l.lessonStatus === 'complete').length;
   await expect(page.getByText('完整教材', { exact: true })).toHaveCount(complete);
   expect(lessons.length - complete + DB_PLANNED, 'every lesson of the four written islands has its page').toBe(0);
@@ -535,6 +536,9 @@ test('所有完整教材：每頁都沒有水平溢出，長程式碼、樹與�
 // #exercises (database-lesson.tsx pairs the two sections only when both have exercises); IXD11's and IXD13's are in
 // #case-exercises. IXD13 adds a matrix (a select per cell, row by row: 8 places in the draft × 7 candidate words),
 // counted and kept inside the screen too.
+// IXD-4 (2026-12-08): + IXD14, the capstone (its boards in #case-exercises after its three page exercises): a matrix (5
+// parts × 4 states, a select per cell) and a classify (9 findings, a select each), counted and kept inside the screen too;
+// 90 s more, as each lesson before it.
 /** The controls a case board draws for an exercise (case-board.tsx). */
 function boardControls(lessonId: string, e: CaseExercise) {
   if (e.kind === 'classify') return e.items.length;
@@ -547,9 +551,9 @@ function boardControls(lessonId: string, e: CaseExercise) {
   }
   return blanksOf(e).length;
 }
-test('互動設計島 IXD04–IXD13 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
+test('互動設計島 IXD04–IXD14 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
   const ixd = lessons.filter(l => l.islandId === 'interaction-design' && Number(l.lessonId.slice(3)) >= 4);
-  expect(ixd.map(l => l.lessonId)).toEqual(['IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13']);
+  expect(ixd.map(l => l.lessonId)).toEqual(['IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14']);
   test.setTimeout(90_000 * ixd.length);
   for (const [width, height] of [[320, 568], [375, 812], [390, 844]] as const) {
     await page.setViewportSize({ width, height });

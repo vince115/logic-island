@@ -760,7 +760,11 @@ export function uiFromBlueprint(lessonId: string, summary: string, minutes: numb
  * IXD-3 (2026-12-08): IXD11–IXD13 are written on their rows, unchanged: IXD11 on beginner and intermediate panels, its
  * moving pages on D2's model (the system's preference by default, the labelled page-level simulation, a reset that
  * follows the system again); IXD12 case-analysis first with two fixed pages and no modes; IXD13 case-analysis first
- * with an advanced HTML fragment (W18c) and a fixed page. IXD14 is not written yet.
+ * with an advanced HTML fragment (W18c) and a fixed page.
+ * IXD-4 (2026-12-08): IXD14, the capstone, is written on its row, unchanged: challenge-stages in five stages, an
+ * intermediate panel, an advanced HTML fragment (W18c) and a challenge (the learner's HTML fragment and CSS against
+ * interaction requirements, the page's script fixed), beside a CA1 matrix and a classify read with a CA2 decision table.
+ * Every IXD lesson is written: the island is complete.
  */
 type IxdShape = UiShape;
 /** A page to repair with case exercises beside it: both capabilities are the lesson's own (no †). */
@@ -1150,7 +1154,10 @@ const uiDesign: Outline[] = [
  * IXD11–IXD13: IXD11 (Intermediate) on beginner and intermediate panels whose pages follow the system's reduced-motion
  * preference and simulate it (D2), with case exercises (CA1, CA2); IXD12 (Advanced) case-analysis first (as IXD03) on
  * two fixed prototype pages, with CA1, CA7's tables and CA8's charts; IXD13 (Intermediate) case-analysis first with a
- * fixed page and an advanced HTML fragment (W18c) beside CA1 and CA2. IXD14 comes next (IXD-4).
+ * fixed page and an advanced HTML fragment (W18c) beside CA1 and CA2. IXD-4 (2026-12-08): the capstone IXD14
+ * (Advanced, challenge-stages as UI15): 「預約取書」 in five stages, an intermediate panel, an advanced HTML fragment
+ * (W18c) and a challenge exercise (D1), with case exercises (a CA1 matrix, a classify with a CA2 decision table). The
+ * island is complete: IXD01–IXD14.
  */
 const interactionDesign: Outline[] = [
   // IXD-1a (2026-12-07): signifiers and feedback (IXD01), mental models and consistency (IXD02), prototyping fidelity (IXD03).
@@ -1172,6 +1179,11 @@ const interactionDesign: Outline[] = [
   ixdFromBlueprint('IXD11', '分辨島嶼書店的動效是在指出方向、說明因果與連續，還是只是裝飾或可能造成不適，用設計控制面板替購物車抽屜與加入購物車的回饋設定時間與緩動，並在預設跟隨系統的頁面上模擬減少動態，改成淡入淡出、立即變化或拿掉，讓必要的回饋不只靠動畫。', 55),
   ixdFromBlueprint('IXD12', '以島嶼書店的結帳原型為例，把設計想法寫成可被推翻的假設與測試計畫，分類兩輪測試的觀察、算出成功率與任務時間的變化、判讀圖表能支持的結論，並在迭代紀錄寫下每次修改的理由與結果。', 60),
   ixdFromBlueprint('IXD13', '把按鈕與提示寫成說出動作與對象的行動文字，讓看得到的字就是按鈕的名稱；用一份用語表讓同一件事在每個畫面用同一個詞，並依情境與後果能否復原調整語氣，讓一個流程不必猜下一步。', 50),
+  // IXD-4 (2026-12-08): the capstone (IXD14): 島嶼書店's 「預約取書」 from the interaction spec to a prototype a keyboard can
+  // finish, in five stages (challenge-stages): the spec (CA1 matrix), the form's errors (intermediate panel), keyboard and
+  // focus (W18c), the first test round (classify with this lesson's decision table) and the confirmation step built against
+  // interaction requirements (challenge). The island is complete: IXD01–IXD14.
+  ixdFromBlueprint('IXD14', '把島嶼書店的「預約取書」從互動規格做到可用鍵盤走完的原型：寫出每個部分的狀態，處理表單錯誤、焦點與載入，依第一輪測試決定修改，最後依互動需求自己完成確認步驟。', 90),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */

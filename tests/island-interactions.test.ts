@@ -135,7 +135,7 @@ describe('island interaction specs (P9 S1)', () => {
 
   it('a planned island offers information only: routes are refused by validation and dropped by the page', () => {
     const planned = worldIslands.filter(i => i.status === 'planned');
-    // 29 subject islands: F, DS, AL, DB, PL, CN, AIF, LNX, SRV, WEB, RWD, MOB, DKR, CICD and KUB complete (KUB-5: KUB15, 15 of 15), LLM open since LLM-1, GEN open since GEN-1, FE open since FE-1, SA open since SA-1, MIS open since MIS-1, UI open since UI-1, IXD open since IXD-1a, the other 7 planned.
+    // 29 subject islands: F, DS, AL, DB, PL, CN, AIF, LNX, SRV, WEB, RWD, MOB, DKR, CICD and KUB complete (KUB-5: KUB15, 15 of 15), LLM open since LLM-1, GEN open since GEN-1, FE open since FE-1, SA open since SA-1, MIS open since MIS-1, UI open since UI-1, IXD open since IXD-1a (complete since IXD-4: IXD14, 14 of 14), the other 7 planned.
     expect(planned.length).toBe(7); // UI-1: − ui-design (9 → 8); IXD-1a: − interaction-design (8 → 7)
     for (const island of planned) {
       const routed: IslandInteractionSpec = { islandId: island.id, targets: [
