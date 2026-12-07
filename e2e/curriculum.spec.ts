@@ -551,6 +551,24 @@ test('互動設計島 IXD04、IXD05 在 320、375、390 px：頁面不水平捲�
   }
 });
 
+test('320 px：個案板的選單與測驗題目裡的長網址不讓頁面水平溢出；選單的名稱與選項不變', async ({ page }) => {
+  // The five lessons that overflowed at 320 px: case boards whose native select grew to its widest option, and quiz
+  // questions with a URL or an IPv6 address that could not wrap.
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const slug of ['affordances-signifiers-and-feedback', 'requirements-elicitation', 'https-and-tls', 'ip-addressing-and-subnets', 'network-security-basics']) {
+    await page.goto(`/curriculum/${slug}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await noOverflow(page), slug).toBeLessThanOrEqual(0);
+  }
+  await page.goto('/curriculum/affordances-signifiers-and-feedback');
+  const select = page.getByRole('combobox', { name: /的類別$/ }).first();
+  await expect(select).toBeVisible();
+  const box = await select.boundingBox();
+  expect(box!.x + box!.width, '選單在畫面之內').toBeLessThanOrEqual(320);
+  await expect(select.locator('option')).toContainText(['請選擇', '看起來可以，卻不能（假的可供性）', '看起來不行，卻可以（隱藏的可供性）']);
+});
+
 // ---- E.3 data-structure visualizations ---------------------------------------------------------------------------
 const viz = (page: Page) => page.locator('#visualization');
 const stepper = (page: Page) => viz(page).getByRole('group', { name: /步驟控制/ }).first();
