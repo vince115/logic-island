@@ -201,6 +201,7 @@ test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：�
   // SA-1 opened SA (SA01–SA05); MIS-1 opened MIS (MIS01–MIS03), on the same capability. Each island is checked with its
   // own published lessons (SA-1 compared SA's links with every case-analysis lesson, all of them SA's then).
   // UI-1: UI 設計島 (the design region's) pairs UI01–UI03 with case-analysis; UI04 has no case exercise. UI-2a: nor UI05, UI06.
+  // UI-2b: nor UI07–UI09 (UI08's † part needs CA4).
   expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design']);
   expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03']);
   // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
@@ -228,7 +229,7 @@ test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：�
     const name = islands.find(i => i.id === id)!.name, card = page.getByRole('article', { name: new RegExp(name) });
     await expect(card, id).toContainText('部分開放');
     await expect(card.getByRole('link'), id).toHaveAttribute('href', `/curriculum#island-${id}`);
-    // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise, UI-2a: nor UI05, UI06; SA's and MIS's all do).
+    // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise, UI-2a: nor UI05, UI06, UI-2b: nor UI07–UI09; SA's and MIS's all do).
     await expect(card.getByRole('link'), id).toContainText(`${lessons.filter(l => l.islandId === id).length} 堂已開放`);
   }
   // The exercise board (case-board.tsx) is a lazy chunk: the home page and /curriculum never request it, an SA lesson

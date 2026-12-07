@@ -1240,3 +1240,14 @@ UI-2a 只做整合（批次 68）：`lessons.ts` 的 `uiDesign` 加上 UI05（55
 - E2E：`e2e/webcode-lessons.spec.ts` 的練習迴圈改為也以鍵盤走過中階面板（同一個 `panelExercise`：起始不通過、解答通過、焦點留在「檢查」；產生的 CSS 等於 `designCss` 依面板模式算出的、連註解都相同；每條宣告的上一行是它的控制項標籤的註解、註解數等於控制項數，入門面板沒有註解；收合、重設；沒有可以編輯 CSS 的欄位），進階面板仍標成「not driven」。新增 UI05「分類方格」練習的預覽寬度測試（只用鍵盤切換 360、768、1280px，框架的寬度與頁面的兩個媒體查詢跟著變，頁面不水平捲動）；375px 的上下排列測試涵蓋 UI01–UI06。
 - 突變檢查：暫時讓 `panelExercise` 在中階模式略過「寬版：一列幾格」控制項，UI05 的練習測試在桌機與手機都失敗於「ui05-x-tiles solution」（看不到「全部通過。」）；還原後通過（與還原前的備份逐位元相同）。
 - 下一步：依編號順序發布。UI07 等 W18b 的關鍵字控制項，UI10 等 CA4，UI12 等 W17；UI08、UI09 與 UI11 可以先撰寫（UI11 要等 W18b），但排在 UI07 之後，所以 `island-capabilities.json` 的 `ui-design` 維持 `missing`（佇列的「下一批」仍是沒有可撰寫的島）。
+
+## UI-2b 紀錄（2026-12-07）
+
+UI-2b 只做整合（批次 69）：`lessons.ts` 的 `uiDesign` 加上 UI07（55 分）、UI08（50 分）與 UI09（55 分）三列（`uiFromBlueprint`，都沒有 `withOptional`），`index.ts` 登錄 UI07–UI09，UI07 加入「格線與字體排印」（UI05–UI07），第四個單元「色彩與對比」（UI08–UI09，UI10 在 UI-3 加入）。**引擎、控制項、檢查（`src/lib/webcode/`）與三份課程檔都沒有修改**。
+
+- `UI_SHAPES`：UI07 改為 `['W9', 'W15', 'W18']`（`box` 檢查的 `op` 是 W9；關鍵字控制項屬於 W18，W18b 沒有自己的階段編號）；新增 UI08（`color-contrast`，W15、W16、W18，`beginner`；† 的 `case-analysis` 要 CA1、CA4，CA4 沒有建，所以 UI08 不加 † 發布、† 沒有撰寫）與 UI09（`color-contrast`，W15、W16、W18，`beginner`、`intermediate`）。**W9 的階段紀錄**：UI02 的練習 `ui02-x-path`（`box` 的 `bottom`，`op: 'max'`）與 UI05 的練習 `ui05-x-sidebar`（`box` 的 `width`，`op: 'max'`）都用到 W9，兩列補上 W9；階段只是課程需要什麼的紀錄，課程與檢查都不變（`tests/ui-capability.test.ts` 逐列斷言）。`lessons.ts` 的說明改為 UI01–UI09 已對應、UI10 起等 CA4 或 W17。
+- 依課程實際用到的檢查核對各列（`op:` 是 W9，`widths`／`resize`／`viewport` 是 W7，`contrast`、`color`、`every`、`style` 的 `match: 'includes'` 是 W15，`scale`、`rank`、`grouping`、`align`、`same`、`distinct` 是 W16）：UI07–UI09 的列與實際用法一致。**沒有修改的既有落差**：UI01（`contrast`、`every`）、UI03（`contrast`、`every`）與 UI06（`style` 的 `every`）用到 W15，列裡沒有 W15；W15 已建，`uiFromBlueprint` 不受影響，留給之後決定是否補上。
+- 已發布 291 → 294；設計區域與學習路線 H（產品設計）6 → 9／56（H 是唯一經過 UI07–UI09 的路線）；`/learn/color-contrast` 依藍圖的 `color-contrast` 列出 UI08、UI09，現在是已發布的連結（`tests/labs.test.ts`、`e2e/navigation.spec.ts` 跟著改為 2 個連結，UI10、UI13 仍是規劃中）；路由快照兩份各多三個 slug（`cjk-and-multilingual-typography`、`color-fundamentals`、`color-systems-and-semantic-colors`）。
+- E2E：`e2e/webcode-lessons.spec.ts` 的練習迴圈本來就以鍵入選取操作選單（UI07 的三個練習照原本的寫法也通過）；`setControl` 對關鍵字控制項改為鍵入「選項文字中不與其他選項共用的最短開頭」，並先確認它是原生 `<select>`、選項依序是 `formatValue` 的「值（名稱）」。原因：Chromium 的鍵入選取從目前的選項往後找第一個文字以鍵入內容開頭的選項，而字體堆疊常是另一個堆疊的開頭（`"PingFang TC", …` 與 `"PingFang TC", …, sans-serif`），鍵入整個值可能停在較長的那個；UI07 的解答剛好不受影響。中階練習產生的 CSS 連註解都等於 `designCss`（既有的斷言）；UI07 沒有預覽寬度；375px 的測試涵蓋 UI01–UI09。
+- 突變檢查：暫時讓 `panelExercise` 略過 UI07「書評欄的換行設定」的 `article-wrap`（長網址的 `overflow-wrap`），UI07 的練習測試在桌機與手機都失敗於「ui07-x-column solution」（看不到「全部通過。」）；還原後與還原前的備份逐位元相同。
+- 下一步：依編號順序發布。UI10 等 CA4（發布時加入「色彩與對比」），UI11 已撰寫、排在 UI10 之後，UI12 等 W17；`island-capabilities.json` 的 `ui-design` 維持 `missing`。

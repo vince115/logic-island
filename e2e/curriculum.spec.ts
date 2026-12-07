@@ -105,12 +105,12 @@ test('課綱目錄：二十一座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   for (const l of lessons.filter(l => l.islandId === 'information-systems')) await expect(mis.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(mis.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(15);
   // UI-1: UI 設計島 lists its 15 lessons: UI01–UI04 are links, the other 11 are marked 規劃中 and not linked.
-  // UI-2a: + UI05–UI06: six links, the other 9 規劃中.
+  // UI-2a: + UI05–UI06: six links, the other 9 規劃中. UI-2b: + UI07–UI09: nine links, the other 6 規劃中.
   const ui = page.getByRole('region', { name: /UI 設計島/ });
   await expect(ui.getByRole('listitem')).toHaveCount(15);
-  await expect(ui.locator('ol a')).toHaveCount(6);
+  await expect(ui.locator('ol a')).toHaveCount(9);
   for (const l of lessons.filter(l => l.islandId === 'ui-design')) await expect(ui.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
-  await expect(ui.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(9);
+  await expect(ui.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(6);
   const complete = lessons.filter(l => l.lessonStatus === 'complete').length;
   await expect(page.getByText('完整教材', { exact: true })).toHaveCount(complete);
   expect(lessons.length - complete + DB_PLANNED, 'every lesson of the four written islands has its page').toBe(0);

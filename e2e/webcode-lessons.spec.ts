@@ -35,6 +35,11 @@ const exerciseBox = (page: Page, exercise: WebExercise) => page.locator(`[data-w
  * differs (each declaration has a comment naming its control above it), and it is still read-only (no CSS is edited by
  * hand before the advanced mode, which no lesson uses). UI05's and UI06's exercises with preview widths pass by keyboard
  * as well, and the width buttons of one UI05 exercise are pressed by keyboard.
+ *
+ * UI-2b (2026-12-07): UI07 publishes the first keyword controls (W18b): a native select whose options read
+ * 「value（name）」 (formatValue), driven by typing like the scale and weight selects, but with the shortest start of the
+ * option's text that no other option shares (setControl), since a font stack is often the start of another. UI07 has
+ * no preview widths; UI07–UI09 join the 375px test.
  */
 type Panel = WebDesignPanel & { solution: WebDesignState };
 /** A control's fields: `value` is the one that shows its value (hex field, number field or select). */
@@ -58,6 +63,22 @@ async function typeKeys(page: Page, text: string) {
   }
   await cdp.detach();
 }
+/**
+ * UI-2b: what to type into a focused select to pick `target` among `options` (their texts). Chromium's type-to-select
+ * moves to the first option, from the selected one on, whose text (leading spaces dropped, case folded) starts with the
+ * keys typed within a second; a second key equal to the first cycles through the options starting with that letter
+ * instead. So the shortest start of the target's text that no other option shares (never two equal letters only) picks
+ * it wherever the selection is: typing a whole font stack could stop on a longer stack that starts with it.
+ */
+function typeAhead(options: readonly string[], target: string) {
+  const fold = (t: string) => t.trimStart().toLowerCase(), text = target.trimStart(), others = options.filter(o => o !== target).map(fold);
+  for (let n = 1; n <= text.length; n++) {
+    const typed = fold(text.slice(0, n));
+    if (n === 2 && typed[0] === typed[1]) continue;
+    if (!others.some(o => o.startsWith(typed))) return text.slice(0, n);
+  }
+  throw new Error(`no start of 「${target}」 is unique among the options`);
+}
 /** Sets one control from `from` to `to` with the keyboard only: hex typed, slider by arrow keys, select by typing. */
 async function setControl(page: Page, box: Locator, c: WebControl, from: WebDesignValue, to: WebDesignValue) {
   const f = controlFields(box, c);
@@ -70,6 +91,13 @@ async function setControl(page: Page, box: Locator, c: WebControl, from: WebDesi
     await f.slider!.focus();
     for (let i = 0; i < Math.abs(steps); i++) await page.keyboard.press(steps > 0 ? 'ArrowRight' : 'ArrowLeft');
     await expect(f.slider!, c.id).toHaveAttribute('aria-valuetext', formatValue(c, to));
+  } else if (c.input === 'keyword') {
+    // UI-2b: a keyword control (W18b) is a native select listing each value with its name (formatValue), in order.
+    const options = c.values.map(v => formatValue(c, v));
+    await expect(f.value, c.id).toHaveJSProperty('tagName', 'SELECT');
+    await expect(f.value.locator('option'), c.id).toHaveText(options);
+    await f.value.focus();
+    await typeKeys(page, typeAhead(options, formatValue(c, to)));
   } else {
     await f.value.focus();
     await typeKeys(page, cssValue(c, to)!);
@@ -523,9 +551,9 @@ function panelViews(page: Page, lessonId: (typeof uiLessons)[number]['lessonId']
     ...web.exercises.filter(x => isPanel(x.design)).map(x => ({ id: x.id, view: exerciseBox(page, x) }))];
 }
 
-test('UI 設計島開放（UI-1、UI-2a）：課綱目錄列出 15 堂、已撰寫的 6 堂可點；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
-  // UI-2a: + UI05–UI06.
-  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06']);
+test('UI 設計島開放（UI-1、UI-2a、UI-2b）：課綱目錄列出 15 堂、已撰寫的 9 堂可點；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+  // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09.
+  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09']);
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /UI 設計島/ });
   await expect(island.getByRole('listitem')).toHaveCount(15);
@@ -540,10 +568,11 @@ test('UI 設計島開放（UI-1、UI-2a）：課綱目錄列出 15 堂、已撰�
   await expect(card.getByRole('link')).toContainText(`${uiLessons.length} 堂已開放`);
 });
 
-test('UI 課的面板在 375 px（UI01–UI06）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+test('UI 課的面板在 375 px（UI01–UI09）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
   // UI-2a: + UI05 and UI06 (their 1280px and 1024px previews are drawn smaller and never widen the page).
-  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06']);
-  test.setTimeout(180_000);
+  // UI-2b: + UI07 (its keyword menus, whose options carry long font stacks, stay inside the column), UI08 and UI09.
+  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09']);
+  test.setTimeout(270_000);
   await page.setViewportSize({ width: 375, height: 812 });
   for (const lesson of uiLessons) {
     await page.goto(`/curriculum/${lesson.slug}`);
