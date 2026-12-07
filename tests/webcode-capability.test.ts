@@ -256,8 +256,8 @@ describe('design checks (UI-0: W15, W16)', () => {
     expect(steps.filter(isDesignStep)).toEqual([]);
     // UI-1: every lesson with a design step is a UI design lesson, and each of UI01–UI04 has some. UI-2a: + UI05–UI06.
     // UI-2b: + UI07–UI09. UI-3: + UI10 (its † page) and UI11. UI-4: + UI12–UI14. UI-5: + UI15 (the capstone's five stages).
-    // IXD-1a: + IXD01 and IXD02 (their panel pages and exercises); IXD03's fixed pages have none.
-    expect(lessons.filter(l => stepsOf(l.lessonId).some(isDesignStep)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02']);
+    // IXD-1a: + IXD01 and IXD02 (their panel pages and exercises); IXD03's fixed pages have none. IXD-1b: + IXD04 and IXD05.
+    expect(lessons.filter(l => stepsOf(l.lessonId).some(isDesignStep)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05']);
   });
 });
 
@@ -292,7 +292,8 @@ describe('a design control panel (UI-0: W18)', () => {
     expect(before.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual([]);
     // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09. UI-3: + UI10 (its † page) and UI11. UI-4: + UI12–UI14. UI-5: + UI15.
     // IXD-1a: + IXD01 and IXD02 (beginner panels); IXD03 (case-analysis first, fixed pages only) states no modes or design.
-    expect(lessons.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02']);
+    // IXD-1b: + IXD04 and IXD05 (beginner and intermediate panels, and an advanced HTML fragment, W18c).
+    expect(lessons.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05']);
   });
 });
 

@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import { lessons } from '@/content/curriculum';
+import { curriculum, lessons } from '@/content/curriculum';
 import { catalogLessons, lessonsOfIsland } from '@/content/world/catalog';
 import { labRegistry } from '@/content/world/labs';
 
@@ -115,11 +115,12 @@ test('課綱目錄：二十二座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   for (const l of lessons.filter(l => l.islandId === 'ui-design')) await expect(ui.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(ui.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(0);
   // IXD-1a: 互動設計島 lists its 14 lessons: IXD01–IXD03 are links, the other 11 are marked 規劃中 and not linked.
+  // IXD-1b: + IXD04–IXD05: five links, the other 9 規劃中.
   const ixd = page.getByRole('region', { name: /互動設計島/ });
   await expect(ixd.getByRole('listitem')).toHaveCount(14);
-  await expect(ixd.locator('ol a')).toHaveCount(3);
+  await expect(ixd.locator('ol a')).toHaveCount(5);
   for (const l of lessons.filter(l => l.islandId === 'interaction-design')) await expect(ixd.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
-  await expect(ixd.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(11);
+  await expect(ixd.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(9);
   const complete = lessons.filter(l => l.lessonStatus === 'complete').length;
   await expect(page.getByText('完整教材', { exact: true })).toHaveCount(complete);
   expect(lessons.length - complete + DB_PLANNED, 'every lesson of the four written islands has its page').toBe(0);
@@ -515,6 +516,38 @@ test('所有完整教材：每頁都沒有水平溢出，長程式碼、樹與�
     // Code blocks that are wider than the screen scroll inside themselves.
     const wide = await page.locator('pre, [class*="dsScroll"], figure[class*="cells"]').evaluateAll(els => els.filter(p => p.scrollWidth > p.clientWidth + 1).map(p => getComputedStyle(p).overflowX));
     for (const overflow of wide) expect(['auto', 'scroll'], lesson.lessonId).toContain(overflow);
+  }
+});
+
+// IXD-1b (2026-12-08): IXD04 and IXD05 on a phone's widths. Each page holds design panels, an HTML editor with fixed code
+// beside it (W18c) and two case boards; at 320, 375 and 390 px the page does not scroll sideways, and every select and
+// radio button of the case boards (a select per classified item, a radio per option of a choice) is inside the screen.
+test('互動設計島 IXD04、IXD05 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單與選項都在畫面寬度之內', async ({ page }) => {
+  test.setTimeout(180_000);
+  const ixd = lessons.filter(l => l.lessonId === 'IXD04' || l.lessonId === 'IXD05');
+  expect(ixd.map(l => l.lessonId)).toEqual(['IXD04', 'IXD05']);
+  for (const [width, height] of [[320, 568], [375, 812], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const lesson of ixd) {
+      const at = `${lesson.lessonId} ${width} px`, exercises = curriculum.contents[lesson.lessonId]!.cases!.exercises;
+      await page.goto(`/curriculum/${lesson.slug}`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(lesson.title);
+      // The boards are a lazy chunk: each case exercise is drawn once its 檢查 button is there.
+      const boards = exercises.map(e => page.locator('#case-exercises').getByRole('article', { name: e.title, exact: true }));
+      for (const board of boards) await expect(board.getByRole('button', { name: '檢查' }), at).toBeVisible();
+      await expect.poll(() => noOverflow(page), `${at} 沒有水平溢出`).toBeLessThanOrEqual(0);
+      // A classify has one select per item, a choice one radio button per option.
+      const expected = exercises.reduce((n, e) => n + (e.kind === 'classify' ? e.items.length : e.kind === 'choice' ? e.options.length : 0), 0);
+      const boxes = (await Promise.all(boards.map(b => b.locator('select, input[type="radio"]').evaluateAll(all => all.map(c => {
+        const r = c.getBoundingClientRect();
+        return { left: r.left, right: r.right, screen: document.documentElement.clientWidth };
+      }))))).flat();
+      expect(boxes, at).toHaveLength(expected);
+      for (const [i, b] of boxes.entries()) {
+        expect(b.left, `${at}: control ${i + 1} left`).toBeGreaterThanOrEqual(0);
+        expect(b.right, `${at}: control ${i + 1} right`).toBeLessThanOrEqual(b.screen + 0.5);
+      }
+    }
   }
 });
 

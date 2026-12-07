@@ -200,8 +200,10 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   ],
   // IXD-0 (2026-12-07): the interaction-design island is prepared for authoring; its units come with its first lessons (IXD-1).
   // IXD-1a (2026-12-07): the island's first unit, its three Beginner lessons IXD01–IXD03 (IXD04 on, Intermediate, start the next units).
+  // IXD-1b (2026-12-08): + 錯誤預防與表單 (IXD04–IXD05, the first Intermediate lessons); the units of IXD06 on come with their lessons.
   'interaction-design': [
     { title: '可供性、心智模型與原型', summary: '可供性與訊號，假的與隱藏的可供性，替真的操作補上不只靠顏色的訊號，控制項的排列對上它的效果，按下的瞬間與之後的狀態，依回饋表（經驗法則）選擇回饋的種類；讀者心裡的心智模型與系統真正的運作，從別處帶來的慣例與外部一致性，同一個產品裡同一個動作同一個樣子，一致是手段不是目的，決定一個落差該改系統還是改訊號；原型是為了回答一個問題，視覺、內容、互動與資料四個維度的擬真度，能回答問題的最低擬真度，畫面、熱點與目標畫面的對應表，沒有死路、每個畫面都到得了，原型能驗證的與要等正式產品才知道的', lessonIds: range('IXD', 1, 3) },
+    { title: '錯誤預防與表單', summary: '操作失誤與理解錯誤，以限制與預設值預防錯誤，好的預設值與不該替讀者先選好的選項；送出之後讓有錯的欄位不只靠顏色被看見、焦點回到欄位，錯誤訊息說出原因也說出解法並和欄位連起來，依做錯了能不能挽回與做錯的代價選擇預設值、限制、確認或復原（本課的決策表），讓復原看得見、按得到；表單排成由上而下的一欄、標籤在欄位上方，看得見的標籤而不是提示文字，必填與選填不只靠顏色，依流程決定每個欄位必要、選填或拿掉，依欄位的規則與晚發現的代價決定第一次檢查的時機，訊息緊貼欄位、修改時邊打邊重新檢查，以標籤、欄位群組與欄位種類寫出表單的標記', lessonIds: range('IXD', 4, 5) },
   ],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },

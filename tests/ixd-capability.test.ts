@@ -8,7 +8,7 @@ import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
 import planning from '@/content/world/planning-data.json';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
-import { DESIGN_MODES, isPanel } from '@/lib/webcode/controls';
+import { DESIGN_MODES, isHtmlFragment, isPanel } from '@/lib/webcode/controls';
 import type { WebExample } from '@/lib/webcode/lesson';
 import { campus, defects, exercises as caseExercises, methods } from './support/case-fixture';
 import { hierarchyExample, hierarchyExercise } from './support/webcode-design-fixture';
@@ -35,6 +35,11 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * and D2 (IXD11 follows the system's reduced-motion preference and offers a labelled page-level simulation). Every IXD
  * lesson now has its IXD_SHAPES row on built stages (W18c, the advanced HTML fragment, extends W18 and has no stage id),
  * and the island is recorded as ready.
+ *
+ * IXD-1b (2026-12-08): IXD04 and IXD05, the island's first Intermediate lessons, are published on their rows (unchanged)
+ * in a second unit: each has a beginner and an intermediate panel exercise and an advanced exercise on the page's HTML
+ * fragment (W18c), with case exercises (CA1, CA2) beside them. The pages are e2e/webcode-lessons.spec.ts and
+ * e2e/case-analysis.spec.ts.
  */
 const blueprint = (id: string) => planning.plannedLessons.find(l => l.lessonId === id)!;
 /** An IXD lesson as a writer would declare it, from ixdFromBlueprint. */
@@ -109,13 +114,14 @@ const ixd03 = (): LessonContent => ({
 validateTerminalLessonsFirst();
 
 describe('registration: the interaction-design island on the UI pairing (prepared in IXD-0, open since IXD-1a)', () => {
-  it('is a curriculum island right after ui-design with the IXD prefix and its first unit; nothing is prepared; its world island is open, its map planned', () => {
+  it('is a curriculum island right after ui-design with the IXD prefix and its units; nothing is prepared; its world island is open, its map planned', () => {
     // IXD-0 prepared it (PREPARED_ISLAND_IDS was ['interaction-design'], no unit, nothing published, the world island
     // planned); IXD-1a moved it to ISLAND_IDS right after ui-design: the design region's order is UI, UX, IXD, DSY, and UX is not open.
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.indexOf('interaction-design')).toBe(ISLAND_IDS.indexOf('ui-design') + 1);
     expect(ISLAND_PREFIX['interaction-design']).toBe('IXD');
-    expect(UNITS['interaction-design'].map(u => [u.title, u.lessonIds])).toEqual([['可供性、心智模型與原型', ['IXD01', 'IXD02', 'IXD03']]]);
+    // IXD-1b: + 錯誤預防與表單 (IXD04–IXD05).
+    expect(UNITS['interaction-design'].map(u => [u.title, u.lessonIds])).toEqual([['可供性、心智模型與原型', ['IXD01', 'IXD02', 'IXD03']], ['錯誤預防與表單', ['IXD04', 'IXD05']]]);
     expect(curriculum.islands.map(i => i.id)).toEqual([...ISLAND_IDS]);
     // The world shows it as open (a catalog anchor and its first lesson); its place on the map stays planned.
     expect(getIsland('interaction-design')).toMatchObject({ regionId: 'design', order: 3, status: 'available', mapState: 'planned', entryPoints: [
@@ -266,13 +272,15 @@ describe('IXD lessons as a writer would write them (synthetic, never registered)
 });
 
 describe('the interaction-design island: prepared in IXD-0, published from IXD-1a', () => {
-  it('publishes IXD01–IXD03 in id order and in its unit, as their IXD_SHAPES rows say; IXD04–IXD14 stay planned outlines without a page', () => {
+  it('publishes IXD01–IXD05 in id order and in its units, as their IXD_SHAPES rows say; IXD06–IXD14 stay planned outlines without a page', () => {
     const written = lessons.filter(l => l.islandId === 'interaction-design');
     // IXD-1a: the minutes are the writers'; no row has an optional part (both capabilities are each lesson's own).
     expect(written.map(l => [l.lessonId, l.estimatedMinutes, l.capabilities, l.activity])).toEqual([
       ['IXD01', 50, ['web-code', 'case-analysis'], 'dom-explorer'], ['IXD02', 50, ['web-code', 'case-analysis'], 'dom-explorer'],
-      ['IXD03', 50, ['case-analysis', 'web-code'], 'case-analysis']]);
-    expect(Object.keys(curriculum.contents).filter(id => id.startsWith('IXD'))).toEqual(['IXD01', 'IXD02', 'IXD03']);
+      ['IXD03', 50, ['case-analysis', 'web-code'], 'case-analysis'],
+      // IXD-1b: + IXD04 and IXD05, web-code first.
+      ['IXD04', 60, ['web-code', 'case-analysis'], 'dom-explorer'], ['IXD05', 55, ['web-code', 'case-analysis'], 'dom-explorer']]);
+    expect(Object.keys(curriculum.contents).filter(id => id.startsWith('IXD'))).toEqual(['IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05']);
     for (const l of written) {
       const s = IXD_SHAPES[l.lessonId], b = blueprint(l.lessonId);
       expect(l, l.lessonId).toMatchObject({ slug: b.slug, title: b.title, learningObjectives: b.learningObjectives, difficulty: b.difficulty, prerequisites: b.prerequisites,
@@ -310,10 +318,28 @@ describe('the interaction-design island: prepared in IXD-0, published from IXD-1
     expect(ixd03.webCode!.examples.map(e => [e.id, !!e.design])).toEqual([['ixd03-two-fidelities', false], ['ixd03-prototype', false]]);
     expect(ixd03.cases!.exercises.length).toBeGreaterThanOrEqual(3);
   });
-  it('changes no other lesson: the published case and web-code lessons are the same plus IXD01–IXD03, and the curriculum is valid', () => {
+  it('IXD-1b: IXD04 and IXD05 edit HTML progressively (D1): a beginner panel, an intermediate panel and an advanced exercise on the page\'s HTML fragment (W18c), with case exercises beside them', () => {
+    for (const id of ['IXD04', 'IXD05'] as const) {
+      const c = curriculum.contents[id]!, web = c.webCode!;
+      expect(web.modes, id).toEqual(IXD_SHAPES[id].modes);
+      expect(web.modes, id).toEqual(['beginner', 'intermediate', 'advanced']);
+      // The panels' learner file is style.css only; the advanced exercise edits index.html only, its styles and script fixed.
+      expect(web.exercises.map(x => [x.design?.mode, isPanel(x.design), isHtmlFragment(x.design), Object.keys(x.starter), Object.keys(x.fixed ?? {})]), id).toEqual([
+        ['beginner', true, false, ['css'], ['html']], ['intermediate', true, false, ['css'], ['html']], ['advanced', false, true, ['html'], ['css', 'js']]]);
+      for (const x of web.exercises) for (const step of x.steps) if ('check' in step && ['contrast', 'color', 'scale', 'rank', 'grouping', 'align', 'same', 'distinct'].includes(step.check))
+        expect(['A', 'B', 'C'], `${id} ${x.id} ${step.label}`).toContain((step as { category?: string }).category);
+      for (const e of web.examples) expect(e.design, `${id} ${e.id}`).toBeUndefined();
+    }
+    expect(curriculum.contents.IXD04!.webCode!.exercises.map(x => x.id)).toEqual(['ixd04-x-error-state', 'ixd04-x-undo', 'ixd04-x-message-markup']);
+    expect(curriculum.contents.IXD05!.webCode!.exercises.map(x => x.id)).toEqual(['ixd05-x-layout', 'ixd05-x-feedback', 'ixd05-x-markup']);
+    expect(curriculum.contents.IXD04!.cases!.exercises.map(x => [x.id, x.kind])).toEqual([['ixd04-x-safeguard', 'choice'], ['ixd04-x-messages', 'classify']]);
+    expect(curriculum.contents.IXD05!.cases!.exercises.map(x => [x.id, x.kind])).toEqual([['ixd05-x-fields', 'classify'], ['ixd05-x-timing', 'choice']]);
+  });
+  it('changes no other lesson: the published case and web-code lessons are the same plus IXD01–IXD05, and the curriculum is valid', () => {
     // IXD-0: UI01–UI03, UI10, UI11, UI14, UI15; the web-code islands ui-design and the web region's; the case-analysis islands SA, MIS, UI.
+    // IXD-1b: + IXD04 and IXD05.
     expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.capabilities.includes('case-analysis')).map(l => l.lessonId))
-      .toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03']);
+      .toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05']);
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('web-code')).map(l => l.islandId))])
       .toEqual(['ui-design', 'interaction-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId))])

@@ -1,7 +1,7 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
-import { cssValue, designCss, formatValue, isPanel } from '@/lib/webcode/controls';
+import { cssValue, designCss, formatValue, isHtmlFragment, isPanel } from '@/lib/webcode/controls';
 import { fileKinds, isWebCheck, moduleNames, WEB_FILE_LABELS, WEB_SANDBOX, type WebControl, type WebDesignPanel, type WebDesignState, type WebDesignValue, type WebExercise } from '@/lib/webcode/lesson';
 
 /*
@@ -57,6 +57,13 @@ const exerciseBox = (page: Page, exercise: WebExercise) => page.locator(`[data-w
  * forces its second button pressed in a check, W17) go through the same loop, and their panels get a 375px test of their
  * own, the same check as UI's; IXD03 is case-analysis first with two fixed pages and no exercise here. Their case
  * exercises are e2e/case-analysis.spec.ts's.
+ *
+ * IXD-1b (2026-12-08): + IXD04 and IXD05, the first Intermediate lessons and the first published advanced exercises on
+ * the page's HTML fragment (W18c). Their beginner and intermediate panels (IXD04's undo exercise forces 「復原」's keyboard
+ * focus, W17; IXD05's layout exercise has two preview widths) go through the same loop and join the IXD 375px test (the
+ * W18c box carries a design mode but no panel, so it is counted apart there). The loop answers each W18c exercise in its
+ * HTML editor; a test of its own checks what the learner sees there: index.html is the only editor, style.css and
+ * script.js are shown as fixed, the starter fails exactly the checks it lacks and the reference fragment passes them all.
  */
 type Panel = WebDesignPanel & { solution: WebDesignState };
 /** A control's fields: `value` is the one that shows its value (hex field, number field or select). */
@@ -592,7 +599,11 @@ async function panelsAt375(page: Page, list: typeof webLessons) {
     await page.goto(`/curriculum/${lesson.slug}`);
     const views = panelViews(page, lesson.lessonId);
     expect(views.length, lesson.lessonId).toBeGreaterThan(0);
-    await expect(page.locator('[data-design-mode]'), lesson.lessonId).toHaveCount(views.length);
+    // IXD-1b: an advanced exercise on the page's HTML fragment (W18c) carries a design mode as well, but no panel: every
+    // other element with a design mode is one of the panels below, and the W18c boxes are the lesson's own (none on UI's).
+    const fragments = curriculum.contents[lesson.lessonId]!.webCode!.exercises.filter(x => isHtmlFragment(x.design));
+    await expect(page.locator('[data-design-mode]:not([data-design-edit])'), lesson.lessonId).toHaveCount(views.length);
+    await expect(page.locator('[data-design-edit="html"]'), lesson.lessonId).toHaveCount(fragments.length);
     for (const { id, view } of views) {
       const controls = view.getByRole('group', { name: '設計控制項' }), preview = view.locator('figure').filter({ has: page.locator('iframe') }).first();
       // UI-4: an advanced panel's CSS is under 「CSS（style.css，可以直接修改）」.
@@ -648,9 +659,9 @@ test('UI 課的面板在 375 px（UI01–UI15）：每個面板依序是控制�
 const ixdLessons = webLessons.filter(l => l.islandId === 'interaction-design');
 const ixdIsland = islands.find(i => i.id === 'interaction-design')!;
 
-test('互動設計島開放（IXD-1a）：課綱目錄列出 14 堂、IXD01–IXD03 可點、其餘規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
-  // IXD03 is case-analysis first; its two fixed web-code pages put it among the web-code lessons too.
-  expect(ixdLessons.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD03']);
+test('互動設計島開放（IXD-1a、IXD-1b）：課綱目錄列出 14 堂、IXD01–IXD05 可點、其餘規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+  // IXD03 is case-analysis first; its two fixed web-code pages put it among the web-code lessons too. IXD-1b: + IXD04–IXD05.
+  expect(ixdLessons.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05']);
   expect(ixdLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'interaction-design').map(l => l.lessonId));
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /互動設計島/ });
@@ -665,13 +676,67 @@ test('互動設計島開放（IXD-1a）：課綱目錄列出 14 堂、IXD01–IX
   await expect(card.getByRole('link')).toContainText(`${ixdLessons.length} 堂已開放`);
 });
 
-test('IXD 課的面板在 375 px（IXD01–IXD02）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04、IXD05）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
   // IXD01: three beginner panels (one example, two exercises; the feedback exercise has a state switcher above its preview).
   // IXD02: three beginner panels beside its two fixed pages. IXD03 has fixed pages only (no panel), so it is not here.
+  // IXD-1b: IXD04 and IXD05, a beginner and an intermediate panel exercise each (IXD04's undo exercise has a state
+  // switcher, IXD05's layout exercise two preview widths) beside an advanced exercise on the page's HTML (W18c, no panel).
   const withPanels = ixdLessons.filter(l => l.lessonId !== 'IXD03');
-  expect(withPanels.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02']);
-  test.setTimeout(120_000);
+  expect(withPanels.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD04', 'IXD05']);
+  test.setTimeout(240_000);
   await panelsAt375(page, withPanels);
+});
+
+/**
+ * IXD-1b (2026-12-08): the advanced exercise on the page's HTML fragment (W18c) of IXD04 and IXD05, and which of its checks
+ * the starter passes (in order; probed with checkWebExercise in Chromium): IXD04's starter has no aria-describedby and a
+ * message with neither cause nor fix, but its script already marks the field aria-invalid; IXD05's lacks every change.
+ */
+const HTML_FRAGMENTS = [
+  ['IXD04', 'ixd04-x-message-markup', [true, false, true, false, false]],
+  ['IXD05', 'ixd05-x-markup', [false, false, false, false, false, false]],
+] as const;
+
+test('IXD 的進階 HTML 片段（IXD04、IXD05，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段', async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const [lessonId, id, starter] of HTML_FRAGMENTS) {
+    const lesson = ixdLessons.find(l => l.lessonId === lessonId)!, exercise = curriculum.contents[lessonId]!.webCode!.exercises.find(x => isHtmlFragment(x.design))!;
+    // The learner's one file is index.html; the page's styles and script are fixed files.
+    expect([exercise.id, Object.keys(exercise.starter), Object.keys(exercise.fixed ?? {})], lessonId).toEqual([id, ['html'], ['css', 'js']]);
+    expect(exercise.steps.filter(isWebCheck), id).toHaveLength(starter.length);
+    await page.goto(`/curriculum/${lesson.slug}`);
+    const box = exerciseBox(page, exercise), mode = page.locator('[data-design-edit="html"]').filter({ has: box });
+    // The advanced mode on the markup, said in words, with no panel.
+    await expect(mode, id).toHaveAttribute('data-design-mode', 'advanced');
+    await expect(mode.getByText(/修改頁面的 HTML 片段/), id).toContainText('頁面的樣式與指令稿固定');
+    await expect(mode.getByRole('group', { name: '設計控制項' }), id).toHaveCount(0);
+    // One editor, index.html, as the exercise starts; style.css and script.js shown as code that cannot be edited.
+    await expect(box.getByRole('textbox'), id).toHaveCount(1);
+    const html = box.getByRole('textbox', { name: `${exercise.title}：HTML`, exact: true });
+    await expect(html, id).toHaveValue(exercise.starter.html!);
+    await expect(box.locator('figcaption').filter({ hasText: '固定' }), id).toHaveText(['style.css（固定，不能修改）', 'script.js（固定，不能修改）']);
+    // The starter fails exactly the checks it lacks (the first press may come before the box has hydrated: press again).
+    const check = box.getByRole('button', { name: '檢查' }), checks = box.locator('li[data-step="check"]');
+    await expect(async () => {
+      await check.focus();
+      await page.keyboard.press('Enter');
+      await expect(box.getByText(`還沒通過：${starter.filter(ok => !ok).length} 項未通過。`)).toBeVisible({ timeout: 10_000 });
+    }, `${id} starter`).toPass({ timeout: 60_000 });
+    await expect(checks, id).toHaveCount(starter.length);
+    for (const [i, ok] of starter.entries()) await expect(checks.nth(i), `${id} check ${i + 1}`).toHaveAttribute('data-ok', String(ok));
+    // The reference fragment in index.html: every check passes, and the focus stays on 檢查.
+    await html.fill(exercise.solution.html!);
+    await check.focus();
+    await page.keyboard.press('Enter');
+    await expect(box.getByText('全部通過。'), `${id} solution`).toBeVisible({ timeout: 30_000 });
+    await expect(box.locator('li[data-ok="false"]'), `${id} solution`).toHaveCount(0);
+    await expect(box.locator('li[data-step="check"][data-ok="true"]'), `${id} solution`).toHaveCount(starter.length);
+    await expect(check).toBeFocused();
+    // 重設 brings the starter back.
+    await box.getByRole('button', { name: '重設' }).click();
+    await expect(html, `${id} after 重設`).toHaveValue(exercise.starter.html!);
+    expect(await noOverflow(page), `${lessonId} 沒有水平溢出`).toBeLessThanOrEqual(0);
+  }
 });
 
 // UI-5 (2026-12-07): UI15 is the island's capstone, on the shared challenge stepper (as PL20 and WEB15). Its five stages are
