@@ -82,6 +82,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### UI-2b（2026-12-07，`ui/2b-batch-3`）
+
+- UI 設計島再發布 UI07 中文與多語排版（第一堂用 W18b 關鍵字控制項的課，入門＋中階面板）、UI08 色彩基礎（入門面板）與 UI09 色彩系統與語意色（入門＋中階面板），UI07 加入「格線與字體排印」，新增單元「色彩與對比」。引擎、控制項與三份課程檔都沒有修改（課程檔的 sha1 與撰寫時相同）。`UI_SHAPES`：UI07 加上 W9，新增 UI08、UI09 兩列；UI02、UI05 各有一個 `box` 的 `op: 'max'` 練習，補上 W9（只是階段的紀錄）。UI08 的 † 要 CA4，沒有撰寫。
+- 已發布 291 → 294；設計區域與學習路線 H 6 → 9／56；`/learn/color-contrast` 列出 UI08、UI09 兩個已發布的連結；路由快照兩份各多三個 slug。
+- E2E：`setControl` 對關鍵字選單改為鍵入「選項文字中不與其他選項共用的最短開頭」，並確認是原生 `<select>`、選項依序是「值（名稱）」（Chromium 的鍵入選取從目前的選項往後找，字體堆疊常是另一個堆疊的開頭）；故意略過 UI07 練習的 `article-wrap` 時桌機與手機都失敗，還原後逐位元相同。375px 不水平捲動擴及 UI01–UI09。
+- 結果（整合副本，main `cfb2456`＋UI-2a，內容與 `b3bcb1f` 相同）：tsc 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **188 檔、5891 passed／1 failed／9 skipped**（失敗的是 KUB12 在負載平均 14–16 下超過 5 秒，`-t KUB12` 單獨重跑通過）；Production build 通過；E2E 受影響的五個檔案桌機＋手機 **327 passed／9 skipped**；完整 E2E **645 passed／2 failed／303 skipped**（兩項是 #36 的 D.3-5c 與 D.3-6d，`--workers=1` 單獨重跑仍失敗，與 main 相同）；旗標開 REGIONAL_WORLD 50 passed／10 skipped；`/`、`/curriculum`、`/regions/design` 等的初始 JavaScript 逐檔相同（名稱、大小與 sha256），新的三個課程頁載入與其他課程頁相同的 15 個腳本；洩漏掃描（`src`、`docs`）clean。
+- 沒有做：UI01、UI03、UI06 的列沒有 W15 但用到 W15 的檢查（W15 已建，不影響發布），留待之後決定是否補上；真機未檢查。
+
 ### MIS-3a：CA7、CA9、CA8 與個案練習板的載入（2026-12-07，`mis/3a-engine`）
 
 - 個案分析引擎加上 CA7（衍生欄與彙總）、CA9（資料品質規則與 `rules` 練習）、CA8（伺服器畫的圖與格狀決策表），登錄 `kpi-dashboard`，`MIS_SHAPES` 加上 MIS06–MIS09；沒有課程內容（MIS0 §14）。

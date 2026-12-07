@@ -643,9 +643,10 @@ export function misFromBlueprint(lessonId: string, summary: string, minutes: num
  * `optional` (the † of §2.1, approved by the product owner: §6.2a item 1) is case-analysis, added with `withOptional`, and
  * `optionalStages` are the stages it needs. `modes` are the W18 design modes the lesson is meant to declare in its
  * `content.webCode.modes` (§6.2a item 2: introductory lessons use the visual controls with the generated CSS shown and
- * collapsible; the intermediate ones also read the annotated CSS). UI01–UI07 are mapped; UI08 on have no row yet (UI10
- * needs CA4, not built; UI12 W17, built 2026-12-06): each is one more row here. A stage not built (CA4, or W6, which was
- * never built) stops the builder.
+ * collapsible; the intermediate ones also read the annotated CSS). UI01–UI09 are mapped (UI-2b: UI08's † part needs CA4,
+ * which is not built, so UI08 publishes without it: `withOptional` is false); UI10 on have no row yet (UI10 needs CA4, not
+ * built; UI12 W17, built 2026-12-06): each is one more row here. A stage not built (CA4, or W6, which was never built)
+ * stops the builder.
  */
 type UiShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType;
   stages: readonly string[]; optionalStages?: readonly string[]; modes: readonly WebDesignMode[] };
@@ -655,13 +656,21 @@ const page = (blueprint: string, stages: string[], modes: WebDesignMode[], activ
 const withCase = (s: UiShape): UiShape => ({ ...s, optional: ['case-analysis'], optionalStages: ['CA1'] });
 export const UI_SHAPES: Readonly<Record<string, UiShape>> = {
   UI01: withCase(page('case-study-board', ['W16', 'W18'], ['beginner'])),
-  UI02: withCase(page('visual-hierarchy', ['W7', 'W15', 'W16', 'W18'], ['beginner'], 'visual-hierarchy')),
+  // UI-2b: + W9, as UI05: its exercise ui02-x-path has a `box` check with `op: 'max'` (W9; stages are what a lesson needs).
+  UI02: withCase(page('visual-hierarchy', ['W7', 'W9', 'W15', 'W16', 'W18'], ['beginner'], 'visual-hierarchy')),
   UI03: withCase(page('visual-hierarchy', ['W16', 'W18'], ['beginner'], 'visual-hierarchy')),
   UI04: page('case-study-board', ['W16', 'W18'], ['beginner']),
-  UI05: page('grid-playground', ['W7', 'W16', 'W18'], ['beginner', 'intermediate']),
+  // UI-2b: + W9, as UI02: its exercise ui05-x-sidebar has a `box` check with `op: 'max'` (W9).
+  UI05: page('grid-playground', ['W7', 'W9', 'W16', 'W18'], ['beginner', 'intermediate']),
   // UI-2a: + W7, as UI02 and UI05: UI06's measure example and exercise use a viewport, preview widths and `resize`.
   UI06: page('case-study-board', ['W7', 'W16', 'W18'], ['beginner']),
-  UI07: page('case-study-board', ['W15', 'W18'], ['beginner', 'intermediate']),
+  // UI-2b: + W9 for its `box` checks with `op` (a price on one line, a URL inside its column); its keyword controls are
+  // W18 (W18b extended W18 and has no stage id of its own).
+  UI07: page('case-study-board', ['W9', 'W15', 'W18'], ['beginner', 'intermediate']),
+  // UI-2b: colour in HSL (W15 `color`, `contrast`; W16 `rank`, `distinct`). The † part (relative luminance and contrast
+  // ratios) needs CA4, which is not built, and is not written: UI08 is published without it (`withOptional` false).
+  UI08: { ...page('color-contrast', ['W15', 'W16', 'W18'], ['beginner']), optional: ['case-analysis'], optionalStages: ['CA1', 'CA4'] },
+  UI09: page('color-contrast', ['W15', 'W16', 'W18'], ['beginner', 'intermediate']),
 };
 /**
  * The web-code engine stages that exist (WEB0_WEB_CODE_CAPABILITY.md §9): W1–W5 and W7–W14 (W6, a load timeline model,
@@ -970,6 +979,12 @@ const uiDesign: Outline[] = [
   // its measure on preview widths: W7); no † case exercises. UI07 waits on W18b's keyword control (UI-2b).
   uiFromBlueprint('UI05', '用 12、8、4 欄的版面格線安排島嶼書店的頁面：認識欄、欄距與邊界，決定內容跨幾欄，讓元素對齊格線也對齊彼此，並在 1280、768、360 三種寬度下調整欄數。', 55),
   uiFromBlueprint('UI06', '以島嶼書店的專欄文章頁為例，用一個比例建立字級尺度並把字級分給每一種文字，依字級的倍數設定標題與內文的行高，以字級為單位訂出內文的行長，再用字級與字重而不只靠顏色建立層級，全程以控制項作答。', 50),
+  // UI-2b (2026-12-07): Chinese and multilingual typesetting (UI07, beginner and intermediate panels with W18b's keyword
+  // controls), colour in HSL (UI08, beginner; its † part needs CA4 and is not written) and colour systems with semantic
+  // colours (UI09, beginner and intermediate); no † case exercises. UI10 waits on CA4, UI12 on W17.
+  uiFromBlueprint('UI07', '以島嶼書店的頁面練習中文介面的排版：寫出以通用字族收尾的中文字體堆疊、用 lang 標示頁面的語言、處理中英混排的間距與基線，並讓價格不被拆成兩行、長網址不撐破欄寬、標點保有避頭尾。', 55),
+  uiFromBlueprint('UI08', '用 HSL 的色相、彩度、明度描述與調整介面顏色，分辨 HSL 明度與眼睛感受到的亮度，以明度差而不是色相分出前景與背景，並用一個品牌色相調出主要、次要與表面三個層次的配色。', 50),
+  uiFromBlueprint('UI09', '為島嶼書店整理主色與中性色的色階、以用途命名的語意色 token，讓每一組文字與底色達到 WCAG 對比，並讓每一種狀態除了顏色還有圖示、文字或形狀的線索。', 55),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */

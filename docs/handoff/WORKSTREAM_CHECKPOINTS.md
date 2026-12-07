@@ -2,7 +2,7 @@
 
 > 用途：多個 Agent 同時工作時，任何一個行程結束（例如 2026-12-06 下午主行程退出，兩個引擎 Agent 停了約四小時）都能從這裡接手，不重做已完成的部分。每完成一批或每個工作流有實質進度就更新本檔；以 Git 的實際狀態為準，本檔只是索引。
 >
-> 最後更新：2026-12-07 13:00（Asia/Taipei），由課程主 Session（e6aa096c）更新。W18b 已合併（#116，main `cfb2456`）；2026-12-06 約 19:20 主行程退出時中斷的 Agent 已在 12-07 以 SendMessage 接續並完成。
+> 最後更新：2026-12-07 14:00（Asia/Taipei），由課程主 Session（e6aa096c）更新。W18b（#116）與 UI-2a（#117）已合併，main `b3bcb1f`；開啟中的 PR：#118 W17、#119 MIS-3a＋水合、#120 UI-2b；UI10 與 UI15 的撰寫 Agent 進行中。
 
 ## 重新啟動時的步驟
 
@@ -22,22 +22,23 @@
 
 | 工作流 | 分支（最新推送） | 位置 | 基準 | 狀態 | 下一步 |
 |---|---|---|---|---|---|
-| W18b：關鍵字控制項 | `ui/w18b-keyword`（`5fa0e3a`） | — | `e9fe5eb` | **已合併**（#116 → main `cfb2456`，CI gates 通過） | main CI 與 Production 驗證 |
-| UI-2a：UI05、UI06 | `ui/2-batch-2`（本檔所在；併入 main `cfb2456`） | worktree `~/dev-hub/.worktrees/logic-island/web`；驗證副本 scratchpad `ui2a/int` | `cfb2456` | PR #117；與 W18b 的四個文件衝突已解（W18b 一節在前、UI-2a 紀錄在後；測試狀態 UI-2a 在 W18b 之上；`ui-design` 的說明合併；進度表重新產生） | 合併後的樹跑受影響的 E2E → CI → 合併 → Production |
-| MIS-3a：CA7、CA9、CA8＋練習板水合 | `mis/3a-engine`（`0044f50`） | 副本 scratchpad `ca7int` | `e9fe5eb` | 水合強化完成並驗證（fieldset、載入說明、載入失敗的提示；DOM 19 項、E2E 10 項）；載入失敗時整頁在用戶端重畫，決定每個練習板各包一個 `<Suspense>`，Agent 在 `ca7int` 實作中 | 取回改動 → 併入 main → 完整閘門 → PR → 合併 |
-| CA4：對比查詢 | （尚無：堆疊在 `mis/3a-engine` 上） | scratchpad `ca4` | `0044f50` | **完成並驗證**（Node 20、DOM 9 項；新增 `fix` 量測；`/`、`/curriculum` 逐位元組相同；練習板 +1.7 KB gzip） | MIS-3a 合併後從 main 開分支、只放 CA4 → PR；之後 UI10 |
-| W17：強制狀態 | （尚無：堆疊在 W18b 上） | scratchpad `w17` | `4cf29f2` | 引擎 Agent 進行中（E2E 階段） | 從 main 開分支、只放 W17 → PR；之後 UI12 |
-| UI-2b：UI07–UI09 | （尚無） | 整合副本 scratchpad `ui2b/int`（main＋W18b＋UI-2a＋三課） | `cfb2456`＋UI-2a | 整合 Agent 進行中 | UI-2a 合併後從 main 開分支 → PR |
-| UI11、UI13、UI14 撰寫 | （尚無） | scratchpad `ui3w-UI11`、`ui4w-UI13`、`ui4w-UI14` | `e9fe5eb`＋各自的 `UI_SHAPES` 列 | **已完成並校對**（對比數字獨立重算、測驗、WCAG 準則與等級、A／B／C）；UI13、UI14 第一次用進階模式，`tests/ui-capability.test.ts` 要在整合時更新 | UI11 在 UI10 之後；UI13、UI14 在 UI12 之後 |
+| W18b：關鍵字控制項 | `ui/w18b-keyword` | — | `e9fe5eb` | **已合併**（#116 → main `cfb2456`） | — |
+| UI-2a：UI05、UI06 | `ui/2-batch-2` | — | `cfb2456` | **已合併**（#117 → main `b3bcb1f`；291 課） | — |
+| W17：強制狀態 | `ui/w17-states`（`6f0d2cd`） | worktree `~/dev-hub/.worktrees/logic-island/web`；驗證副本 scratchpad `w18b-merge` | `b3bcb1f` | PR #118；併入 main（UI-2a）已解衝突，tsc 與受影響的 Vitest 11 檔 485 項通過；修正 fixture 文字的對比為無條件捨去（8.54、1.76） | CI → 合併 → main CI 與 Production |
+| MIS-3a：CA7、CA9、CA8＋練習板水合 | `mis/3a-engine`（`6cc914a`） | 驗證副本 scratchpad `ca7int` | `cfb2456` | PR #119；與 main `b3bcb1f` 在 `TESTING_STATUS.md` 衝突 | #118 合併後併入 main → CI → 合併 → Production E2E（SA06 應通過） |
+| UI-2b：UI07–UI09 | `ui/2b-batch-3`（本檔所在） | 整合副本 scratchpad `ui2b/int` | `b3bcb1f` | PR #120；整合副本的完整閘門通過（批次 69，294 課） | CI → 與 #118、#119 的文件衝突 → 合併 → Production |
+| CA4：對比查詢 | （尚無：堆疊在 `mis/3a-engine` `0044f50` 上） | scratchpad `ca4`；差異檔 `ca4.patch`（23 檔） | `0044f50` | **完成並驗證** | #119 合併後從 main 開分支、`git apply --3way` → 驗證 → PR |
+| UI10 撰寫 | （尚無） | scratchpad `ui6w-UI10`（CA4 的副本） | `0044f50`＋CA4 | 撰寫 Agent 進行中（case-analysis 為主，† 是 web-code 的頁面） | 校對 → UI-3（UI10、UI11）在 CA4 之後發布 |
+| UI15 撰寫 | （尚無） | scratchpad `ui6w-UI15`（W17＋UI12 的副本） | `4cf29f2`＋W17 | 撰寫 Agent 進行中（五關的綜合專題，† 是 `matrix` 的設計說明） | 校對 → UI-5 在 UI14 之後發布 |
+| UI11、UI12、UI13、UI14 撰寫 | （尚無） | scratchpad `ui3w-UI11`、`ui5w-UI12`、`ui4w-UI13`、`ui4w-UI14` | 各自的副本 | **已完成並校對**；UI12–UI14 用中階＋進階模式，`tests/ui-capability.test.ts` 的模式規則要在 UI-4 更新 | UI11 隨 UI-3；UI12–UI14 是 UI-4（W17 合併之後） |
 
 ## 相依（依技術相依，不是同時修改造成的暫時限制）
 
 | 課 | 需要 | 種類 |
 |---|---|---|
-| UI07 | W18b（已合併，#116） | 技術相依（已滿足） |
-| UI10 | CA4（對比的 `contrast` 查詢） | 技術相依 |
+| UI10 | CA4（對比的 `contrast` 查詢；在 #119 之後） | 技術相依 |
 | UI11 | W18b（已合併）；發布順序在 UI10 之後 | 編號順序 |
-| UI12 | W17（強制狀態 `state`） | 技術相依 |
+| UI12 | W17（強制狀態 `state`；#118） | 技術相依 |
 | UI13 | 先修 UI09、UI10；發布順序在 UI12 之後 | 先修與編號順序 |
 | UI14 | 先修 UI05、UI12 | 先修 |
 | UI15 | 先修 UI05、UI07、UI12（綜合專題） | 先修 |

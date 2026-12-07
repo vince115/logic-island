@@ -923,6 +923,18 @@
       "commit": "TBD",
       "tests": "驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 188 檔 5876 passed／9 skipped（UI05、UI06 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build、E2E 桌機＋手機 630 passed／11 failed／303 skipped（單獨重跑後只剩 #36 的 D.3-5c 兩項與 D.3-6d 一項；其餘是負載敏感的 3D 與計時測試，單獨重跑通過）、E2E 新增中階面板的鍵盤走查與 UI05 的預覽寬度，並以故意少設一個控制項證明會失敗、旗標開 REGIONAL_WORLD 50 passed、/、/curriculum、/regions/design 的初始 JavaScript 逐檔相同",
       "notes": "UI-2a：UI 設計島再發布版面格線與對齊（以島嶼書店的頁面認識欄、欄距與邊界，用本課在 1280、768、360px 的 12、8、4 欄格線決定內容跨幾欄，讓元素對齊格線也對齊彼此，換寬度時改欄數而不是擠扁內容；第一堂宣告中階面板的課：「同一份書單，三種寬度」與「分類方格在三種寬度落在欄線上」仍只用控制項作答，產生的 CSS 每條宣告上面註明來自哪個控制項，學習者要讀懂哪一組 token 生效）與字體排印：字級、行高、行長（以專欄文章頁由基準字級與比例建立字級尺度 14、16、20、24、32 並分給每一種文字，標題與內文以字級的倍數設定行高，以 em 訂出內文的行長，用字級與字重而不只靠顏色建立層級；入門面板），新增單元「格線與字體排印」（UI07 在 UI-2b 加入）。檢查都是 W16 的 B 本課規範或 C 設計指引，沒有 A；UI05 的格線與 UI06 的行長在多種預覽寬度上看（W7 的 widths 與 resize，UI06 的 UI_SHAPES 列因此加上 W7）。兩堂都沒有 † 的個案分析練習；沒有新的能力、活動、引擎階段或控制項。e2e/webcode-lessons.spec.ts 改為也以鍵盤走過中階面板練習（產生的 CSS 連註解都等於 designCss，沒有可以編輯 CSS 的欄位）並以鍵盤切換 UI05 練習的預覽寬度。/learn/css-grid-playground 依藍圖仍列出 UI05，現在是已發布的連結。依編號順序發布：UI07 等 W18b 的關鍵字控制項，UI10 等 CA4，UI12 等 W17；UI08、UI09 與 UI11 可以先撰寫（UI11 要等 W18b），但排在 UI07 之後，island-capabilities.json 維持 missing；mapState 維持 planned"
+    },
+    {
+      "id": 69,
+      "date": "2026-12-07",
+      "lessons": [
+        "UI07",
+        "UI08",
+        "UI09"
+      ],
+      "commit": "TBD",
+      "tests": "驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 188 檔 5891 passed／1 failed／9 skipped（唯一的失敗是 KUB12 在高負載下超過 5 秒，單獨重跑通過；UI07–UI09 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build、E2E 桌機＋手機 645 passed／2 failed／303 skipped（兩項是 #36 的 D.3-5c 與 D.3-6d，單獨重跑仍失敗，與 main 相同）、E2E 的練習迴圈以鍵盤選關鍵字選單，並以故意少設 UI07 的一個關鍵字控制項證明會失敗、旗標開 REGIONAL_WORLD 50 passed／10 skipped、/、/curriculum、/regions/design 的初始 JavaScript 逐檔相同",
+      "notes": "UI-2b：UI 設計島再發布中文與多語排版（以島嶼書店的書籍介紹、課程公告、結帳摘要與書評欄練習中文介面的排版：以通用字族收尾的中文字體堆疊、用 lang 標示頁面的語言（HTML 屬性，以兩個固定頁面與測驗教）、中英混排的間距與基線、讓價格不被拆成兩行、長網址不撐破欄寬、標點保有避頭尾；第一堂用 W18b 關鍵字控制項的課，入門＋中階面板：「換行的四個屬性」頁面與「書評欄的換行設定」練習產生的 CSS 每條宣告上面註明來自哪個控制項）、色彩基礎：色相、明度、彩度（入門面板以色相、彩度、明度的控制項調 HSL，分辨 HSL 明度與眼睛感受到的亮度，以明度差而不是色相分出前景與背景，從一個品牌色相調出主要、次要與表面三個層次）與色彩系統與語意色（入門＋中階面板：主色與中性色的色階、以用途命名的語意色 token，每一組文字與底色達到 WCAG 對比，狀態除了顏色還有圖示、文字或形狀的線索）。UI07 加入單元「格線與字體排印」，新增單元「色彩與對比」（UI10 在 UI-3 加入）。檢查：字體堆疊以 W15 style 的 includes 讀計算後的 font-family（B），金額、英文單字與中文長句以 W9 box 的 op 量（B），內容不超出摘要與文章欄（A，WCAG 1.4.10 失敗的常見原因之一，不等於 1.4.10）；UI08、UI09 的 W15 contrast（A，WCAG 1.4.3、1.4.11）與 distinct 的 nonColor（A，1.4.1），color 的範圍與色階的順序（B），表面與強調的順序（C）。UI_SHAPES：UI07 加上 W9，新增 UI08、UI09 兩列；UI02、UI05 各有一個 box 的 op: 'max' 練習，補上 W9（只是階段的紀錄）。三堂都沒有 † 的個案分析練習：UI08 的 † 要 CA4，沒有撰寫，withOptional 為 false；沒有新的能力、活動、引擎階段或控制項，引擎與三份課程檔都沒有修改。/learn/color-contrast 依藍圖列出 UI08、UI09，現在是已發布的連結。e2e/webcode-lessons.spec.ts 的練習迴圈以鍵盤選關鍵字選單（鍵入選項文字中不與其他選項共用的最短開頭，並確認是值加名稱的原生選單），並以故意少設 UI07 的一個關鍵字控制項證明會失敗。依編號順序發布：UI10 等 CA4，UI11 已撰寫、排在 UI10 之後，UI12 等 W17；island-capabilities.json 維持 missing；mapState 維持 planned"
     }
   ]
 }

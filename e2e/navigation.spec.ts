@@ -192,9 +192,13 @@ test('色彩與無障礙實驗室：輸入顏色即時判定 AA／AAA，套用�
   await expect(verdict).toContainText('大型文字');
   await expect(verdict).toContainText('AA 通過');
   // The lessons that will use it are listed as planned, never linked.
+  // UI-2b: UI08 and UI09 (written on web-code pages) are published and linked; UI10 and UI13 stay planned, unlinked text.
   const lessons = page.getByRole('region', { name: '使用這個實驗的課程' });
   await expect(lessons.getByText('UI10')).toBeVisible();
-  await expect(lessons.getByRole('link')).toHaveCount(0);
+  await expect(lessons.getByText('UI08')).toBeVisible();
+  await expect(lessons.getByRole('link', { name: /色彩基礎/ })).toHaveAttribute('href', '/curriculum/color-fundamentals');
+  await expect(lessons.getByRole('link', { name: /色彩系統與語意色/ })).toHaveAttribute('href', '/curriculum/color-systems-and-semantic-colors');
+  await expect(lessons.getByRole('link')).toHaveCount(2);
 });
 
 // P7: Linux Terminal Simulator. Commands run on a virtual file system in the page; a task completes from the result,

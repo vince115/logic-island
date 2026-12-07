@@ -96,7 +96,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'large-language-models').map(l => l.lessonId)).toEqual(ids('LLM', LLM_DONE));
     expect(GEN_DONE).toBeGreaterThanOrEqual(2);
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
-    expect(UI_DONE).toBeGreaterThanOrEqual(6); // UI-1: UI01–UI04; UI-2a: + UI05–UI06
+    expect(UI_DONE).toBeGreaterThanOrEqual(9); // UI-1: UI01–UI04; UI-2a: + UI05–UI06; UI-2b: + UI07–UI09
     expect(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(ids('UI', UI_DONE));
     expect(WEB_DONE).toBeGreaterThanOrEqual(4);
     expect(lessons.filter(l => l.islandId === 'web-foundations').map(l => l.lessonId)).toEqual(ids('WEB', WEB_DONE));

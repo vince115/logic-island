@@ -217,6 +217,11 @@ import { UI04 } from './content/UI04';
 // UI-2a (2026-12-06): + UI05 (layout grids, beginner and intermediate panels) and UI06 (typography, beginner).
 import { UI05 } from './content/UI05';
 import { UI06 } from './content/UI06';
+// UI-2b (2026-12-07): + UI07 (Chinese and multilingual typesetting: keyword controls, beginner and intermediate), UI08
+// (colour in HSL, beginner) and UI09 (colour systems and semantic colours, beginner and intermediate).
+import { UI07 } from './content/UI07';
+import { UI08 } from './content/UI08';
+import { UI09 } from './content/UI09';
 import { WEB01 } from './content/WEB01';
 import { WEB02 } from './content/WEB02';
 import { WEB03 } from './content/WEB03';
@@ -321,7 +326,7 @@ export const curriculum: Curriculum = {
     SRV01, SRV02, SRV03, SRV04, SRV05, SRV06, SRV07, SRV08, SRV09, SRV10, SRV11, SRV12, SRV13, SRV14, DKR01, DKR02, DKR03, DKR04, DKR05, DKR06, DKR07, DKR08, DKR09, DKR10, DKR11, DKR12, DKR13, DKR14, DKR15, CICD01, CICD02, CICD03, CICD04, CICD05, CICD06, CICD07, CICD08, CICD09, CICD10, CICD11, CICD12, CICD13, CICD14, CICD15,
     KUB01, KUB02, KUB03, KUB04, KUB05, KUB06, KUB07, KUB08, KUB09, KUB10, KUB11, KUB12, KUB13, KUB14, KUB15,
     LLM01, LLM02, LLM03, GEN01, GEN02,
-    UI01, UI02, UI03, UI04, UI05, UI06,
+    UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09,
     WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,
     WEB08, WEB09, WEB10, WEB11, WEB12, WEB13, WEB14, WEB15,
     FE01, FE02, FE03, FE04, FE05, FE06, FE07, FE08, FE09, FE10, FE11, FE12, FE13, FE14, FE15,
