@@ -7,7 +7,7 @@ import { WEB_DESIGN_SHELL, WebExampleView, WebExerciseBox } from '@/components/c
 import { designCss } from '@/lib/webcode/controls';
 import { HARNESS_LIVE_CSS } from '@/lib/webcode/live-css';
 import type { WebDesignPanel, WebExercise, WebReport, WebRun, WebRunner } from '@/lib/webcode/lesson';
-import { breakExercise, challengeExercise, fontExercise, hierarchyExample, hierarchyExercise, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
+import { breakExercise, challengeExercise, fontExercise, hierarchyExample, hierarchyExercise, htmlFragmentExercise, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
 import { headingExercise, styledExample } from './support/webcode-fixture';
 
 /*
@@ -246,10 +246,38 @@ describe('the other modes', () => {
     const x = challengeExercise();
     const { container } = render(<View exercise={x}/>);
     expect(screen.getByText('挑戰')).toBeTruthy();
+    expect(screen.getByText(/依設計需求自己寫出頁面的 CSS/)).toBeTruthy();
     expect(screen.queryByRole('group', { name: '設計控制項' })).toBeNull();
     expect((screen.getByRole('textbox', { name: `${x.title}：CSS` }) as HTMLTextAreaElement).value).toBe(x.starter.css);
     expect(within(container.querySelector('ol[aria-labelledby]') as HTMLElement).getAllByRole('listitem').map(li => li.textContent)).toEqual(['檢查：A 標準提示文字達到 AA', '檢查：B 本課規範提示文字的明度在 40% 以下']);
     expect(screen.getByText(/每一項設計檢查都標出它的性質/).textContent).toContain('B 本課規範：這一課設定的設計限制，不是業界一律的標準');
+  });
+  it('challenge on the page\'s markup (W18c, D1): the mode says the learner completes the page, the HTML and CSS in their editors', () => {
+    const c = challengeExercise(), x = { ...c, fixed: {}, starter: { html: c.fixed!.html!, css: c.starter.css! } };
+    render(<View exercise={x}/>);
+    expect(screen.getByText(/依互動需求自己完成頁面/)).toBeTruthy();
+    expect(screen.queryByText(/依設計需求自己寫出頁面的 CSS/)).toBeNull();
+    expect((screen.getByRole('textbox', { name: `${x.title}：HTML` }) as HTMLTextAreaElement).value).toBe(x.starter.html);
+    expect((screen.getByRole('textbox', { name: `${x.title}：CSS` }) as HTMLTextAreaElement).value).toBe(x.starter.css);
+  });
+  it('advanced on the page\'s markup (W18c, D1): the HTML fragment in an editor, the page\'s styles and script shown fixed, the mode said in words, no panel', () => {
+    const x = htmlFragmentExercise();
+    const { container } = render(<View exercise={x}/>);
+    const box = container.querySelector('[data-design-mode]')!;
+    expect(box.getAttribute('data-design-mode')).toBe('advanced');
+    expect(box.getAttribute('data-design-edit')).toBe('html');
+    expect(screen.getByText('進階')).toBeTruthy();
+    expect(screen.getByText(/修改頁面的 HTML 片段/).textContent).toContain('頁面的樣式與指令稿固定，不需要寫完整的文件');
+    expect(screen.queryByRole('group', { name: '設計控制項' })).toBeNull();
+    // One editor, the page's HTML, as the exercise starts; no CSS or script to edit.
+    expect((screen.getByRole('textbox', { name: `${x.title}：HTML` }) as HTMLTextAreaElement).value).toBe(x.starter.html);
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect([...container.querySelectorAll('figcaption')].map(f => f.textContent).filter(t => t?.includes('固定'))).toEqual(['style.css（固定，不能修改）', 'script.js（固定，不能修改）']);
+    // W5 checks have no category: no tag and no legend.
+    expect(within(container.querySelector('ol[aria-labelledby]') as HTMLElement).getAllByRole('listitem').map(li => li.textContent)).toEqual([
+      '檢查：欄位的標籤是「電子郵件」（本站簡化的規則）', '檢查：欄位以 aria-describedby 指向錯誤訊息', '操作：送出 #signup', '檢查：送出空白之後，欄位標成 aria-invalid="true"']);
+    expect(container.querySelector('[data-category]')).toBeNull();
+    expect(screen.queryByText(/每一項設計檢查都標出它的性質/)).toBeNull();
   });
 });
 
@@ -336,6 +364,12 @@ describe('a panel example, and the lesson page\'s components', () => {
     render(<WebExampleView example={styledExample()}/>);
     expect(screen.getByText('動手改這個範例')).toBeTruthy();
     expect(screen.queryByRole('group', { name: '設計控制項' })).toBeNull();
+  });
+  it('hands an advanced exercise on the page\'s markup (W18c) to the design view, and shows its reference solution as its HTML', async () => {
+    const x = htmlFragmentExercise();
+    render(<WebExerciseBox exercise={x}/>);
+    expect(await screen.findByText(/修改頁面的 HTML 片段/)).toBeTruthy();
+    expect(document.querySelector('[data-design-edit="html"]')).toBeTruthy();
   });
   it('shows a panel exercise\'s reference solution as its controls\' values and the CSS they make', () => {
     const x = hierarchyExercise();

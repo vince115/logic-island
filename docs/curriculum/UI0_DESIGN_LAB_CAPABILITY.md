@@ -1581,3 +1581,8 @@ UI-5 只做整合（批次 72）：`lessons.ts` 的 `UI_SHAPES` 加上撰寫者�
 - **驗證**：在任務指定的隔離副本上（不是 Git 工作目錄，沒有 Git 操作、沒有新增或升級套件；伺服器只在 E2E 時由 Playwright 在 port 3154 啟動，跑完已關閉）：`tsc --noEmit` 0 個錯誤；ESLint 0 個錯誤、12 個警告，都在這次沒有改的檔案（與 UI-4 相同的檔）；完整 Vitest（排除撰寫時的檢查 `tests/zz-*`）197 個測試檔、6,059 項：6,050 項通過、9 項略過（需要私有題庫）、0 項失敗；UI15 撰寫時的檢查 6 項通過（修正後的課程檔重跑）；`next build` 第一次就成功；E2E 先跑六個指定的 spec（桌機與手機）378 項：369 項通過、9 項略過、0 項失敗；再跑完整的 E2E 一次 992 項：687 項通過、303 項略過、2 項失敗，都是 `candidate-integration` 的 3D 測試（D.3-5c、D.3-6d，桌機），單獨重跑（`--workers=1`）仍然失敗，是 #36 已知、與 UI-4 和動工前相同的兩項。旗標開（`LOGIC_ISLAND_REGIONAL_WORLD=1`）的建置成功，`e2e/regional-world.spec.ts` 與 `e2e/island-interactions.spec.ts` 60 項：50 項通過、10 項略過、0 項失敗；之後重新以預設設定建置，初始 JavaScript 與第一次的 UI-5 建置逐檔相同。洩題掃描 `src`、`docs` 都沒有私有題目的內容；兩份進度文件重新產生並通過 `--check`。沒有執行：真機、Firefox、WebKit。
 - **已知限制**：同 UI-3：有兩種練習的課程頁一律先列「設計練習」再列「個案分析練習」。
 - **之後**：UI 設計島完成（15／15）。數位設計群島其他三座島（UX、IXD、DSY，共 41 堂）仍是規劃中，`island-capabilities.json` 都標為 `missing`。
+
+## W18c 進階模式的 HTML 片段（2026-12-08）
+
+- 為互動設計島的 D1（負責人 2026-12-08 核准：IXD 的學習者可以在漸進的模式下修改 HTML）加上的第三種練習設計 `{ mode: 'advanced', edit: 'html' }`：學習者在編輯器裡修改一個小頁面的 `index.html`，頁面的 `style.css`、`script.js` 是固定檔案；沒有面板與狀態，常見錯誤是檔案。和 W18b 一樣擴充 W18，沒有自己的階段編號。挑戰的起始檔案有 HTML 時，模式說明改為「依互動需求自己完成頁面」。
+- 面板（W18、W18b）、W17、設計檢查與 UI 的課都沒有改；沙箱與內容安全政策不變。規則、介面、測試與限制見 [IXD2_CURRICULUM_AUDIT](IXD2_CURRICULUM_AUDIT.md) §2。

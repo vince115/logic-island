@@ -209,7 +209,7 @@ function WebExerciseView({ exercise }: { exercise: WebExercise }) {
     <details className={styles.details}><summary>常見錯誤（{exercise.mistakes.length}）</summary><ul>{exercise.mistakes.map(m => <li key={m.why}><Rich text={m.why}/>{m.fails !== undefined && <>（這樣做，「<Rich text={m.fails}/>」這一項不會通過。）</>}</li>)}</ul></details>
     <details className={styles.details}><summary>參考解答</summary>
       {/* W18: a panel exercise's reference solution is the values of its controls, and the CSS they make. */}
-      {exercise.design && exercise.design.mode !== 'challenge' ? <WebDesignSolution exercise={exercise} tokens={webTokens(mergeFiles(undefined, exercise.solution))}/>
+      {exercise.design && exercise.design.mode !== 'challenge' && !('edit' in exercise.design) ? <WebDesignSolution exercise={exercise} tokens={webTokens(mergeFiles(undefined, exercise.solution))}/>
         : <WebSolution exercise={exercise} tokens={webTokens(mergeFiles(undefined, exercise.solution))}/>}
       <p><Rich text={exercise.explanation}/></p>
     </details>

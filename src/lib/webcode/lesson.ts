@@ -290,8 +290,16 @@ export type WebControl = { id: string; label: string; target: WebControlTarget }
 );
 /** W18: a page shown with a design panel: its mode, its controls and their values when the page opens (and on reset). */
 export interface WebDesignPanel { mode: Exclude<WebDesignMode, 'challenge'>; controls: WebControl[]; initial: WebDesignState }
-/** W18: an exercise's design: a panel with the reference solution's state, or a challenge (the editors, no panel). */
-export type WebExerciseDesign = { mode: 'challenge' } | (WebDesignPanel & { solution: WebDesignState });
+/**
+ * W18c (IXD-1b, 2026-12-08; the product owner's decision D1): an advanced exercise on a page's markup. The learner edits
+ * the relevant HTML fragment of a small page (the starter: index.html only) in the exercise's editor; the page's styles
+ * and its own script are fixed (style.css, script.js), so the exercise is about labels, names, states, order and wording,
+ * not about writing a document, CSS or a script. It runs in the same sandboxed frame as every other web-code page (no new
+ * permission). Its mistakes are files, like any web-code exercise's; there is no panel and no state.
+ */
+export type WebHtmlFragmentDesign = { mode: 'advanced'; edit: 'html' };
+/** W18: an exercise's design: a panel with the reference solution's state, or a challenge (the editors, no panel). W18c: or an advanced HTML fragment. */
+export type WebExerciseDesign = { mode: 'challenge' } | WebHtmlFragmentDesign | (WebDesignPanel & { solution: WebDesignState });
 
 /** A page shown in a section. `observe` states what is true of it in a browser; the tests hold the example to it. */
 export interface WebExample {
@@ -1195,7 +1203,7 @@ export async function webBehaviourProblems(content: WebLessonContent, run: WebRu
       // W18: a mistake that names the check it fails, fails that one.
       else if (m.fails !== undefined && !r.results.some(c => c.label === m.fails && !c.ok)) problems.push(`exercise ${x.id}: the typical mistake "${m.why}" does not fail "${m.fails}" (it fails ${r.results.filter(c => !c.ok).map(c => `"${c.label}"`).join(', ') || 'only a hidden check'})`);
     }
-    if (x.design && x.design.mode !== 'challenge') problems.push(...await controlTargetProblems(x.design, mergeFiles(x.fixed, x.solution), `exercise ${x.id}`, x.viewport, x.setup, run));
+    if (x.design && x.design.mode !== 'challenge' && !('edit' in x.design)) problems.push(...await controlTargetProblems(x.design, mergeFiles(x.fixed, x.solution), `exercise ${x.id}`, x.viewport, x.setup, run));
     if (x.states) problems.push(...await matchProblems(x.states.map(t => t.selector), mergeFiles(x.fixed, x.solution), `exercise ${x.id}`, x.viewport, x.setup, run, 'the preview forces states on', 'the elements of its states'));
   }
   for (const e of content.examples) {

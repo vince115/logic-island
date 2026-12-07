@@ -110,7 +110,7 @@ test('UI15 每一關：目標正確顯示、起始與每個常見錯誤未通過
 
     // The stage's exercise.
     const ex = exercises[i], design = ex.design;
-    if (!design || design.mode === 'challenge') throw new Error(`${ex.id}: a panel exercise in a control mode`);
+    if (!design || design.mode === 'challenge' || 'edit' in design) throw new Error(`${ex.id}: a panel exercise in a control mode`);
     expect(isPanel(design), ex.id).toBe(true);
     const ebox = page.locator(`[data-web-exercise="${ex.id}"]`), check = ebox.getByRole('button', { name: '檢查' });
     const failing = ebox.locator('li[data-ok="false"]');

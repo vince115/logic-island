@@ -738,15 +738,20 @@ export function uiFromBlueprint(lessonId: string, summary: string, minutes: numb
  * CA2) beside it. Unlike UI's † rows, case-analysis is a main capability here (IXD0_READINESS_AUDIT.md §2), so no row has
  * an `optional` part. The shape, the stage families and the builder are UI's (designFromBlueprint, UI_STAGE_FAMILIES);
  * `modes` follow the same rule: a Beginner lesson ['beginner'], an Intermediate one ['beginner', 'intermediate'].
- * These rows assume the audit's recommended default for D1, an open product owner's decision (§2 of the record; the audit's §3):
- * learners answer with the controls and never write HTML or CSS; the HTML is observed on fixed pages. They are
- * provisional until the owner decides, and no IXD lesson is written before then. IXD03 is case-analysis first (like UI10) and its pages are fixed examples without a panel (no W18), so its `modes`
- * are empty: it declares no webCode.modes (the audit's rule, §2: such a lesson declares modes only when an example
- * uses the panel; webContentProblems rejects declared modes no example or exercise uses). IXD01–IXD05 (batch IXD-1) are mapped, on
- * built stages only; IXD06–IXD14 have no row yet. The blueprint's case-study-board is dom-explorer (a page to repair)
- * or case-analysis, as for UI and MIS; no activity is registered.
- * IXD-1a (2026-12-07): IXD01–IXD03 are written; they need no HTML-level change and hold under either option of D1
- * (IXD1_LESSON_MATRIX.md §3), so they do not wait for it. IXD04 and IXD05 still do (IXD-1b).
+ * IXD-1a (2026-12-07): IXD01–IXD03 are written on the beginner panel and case-analysis, with no HTML-level change.
+ * IXD-1b setup (2026-12-08): the product owner approved D1 and D2 (docs/curriculum/IXD2_CURRICULUM_AUDIT.md §1). D1: IXD
+ * learners may edit HTML in a progressive model: beginner, the visual controls with no HTML to edit; intermediate, the
+ * controls with the page's HTML readable; advanced, the relevant HTML fragment edited in the editor (W18c, a design
+ * `{ mode: 'advanced', edit: 'html' }`: index.html only, the page's styles and script fixed, the same sandboxed frame);
+ * challenge, an independent implementation against interaction requirements (the capstone). HTML editing serves
+ * semantics, native controls, names and labels, keyboard and focus, states, ARIA and form feedback; native HTML before
+ * ARIA; never a whole document from scratch. So a row's `modes` now add `advanced` where the lesson edits markup. D2:
+ * IXD11 follows the system's prefers-reduced-motion by default and offers a clearly labelled page-level simulation
+ * (`data-motion`) that changes no system setting and that reset returns to following the system; it needs no new
+ * stage. Every IXD lesson has its row (IXD06–IXD14 added here, on built stages); IXD08, IXD12 and IXD13 are
+ * case-analysis first (IXD12's pages are fixed examples, no modes); the blueprint's mobile-nav-sim (IXD07) and
+ * a11y-checker (IXD08, IXD09) map as the web islands map them, to dom-explorer (or case-analysis); the capstone IXD14 is
+ * challenge-stages, as UI15. No activity is registered.
  */
 type IxdShape = UiShape;
 /** A page to repair with case exercises beside it: both capabilities are the lesson's own (no †). */
@@ -766,13 +771,57 @@ export const IXD_SHAPES: Readonly<Record<string, IxdShape>> = {
   // no panel: no modes.
   IXD03: { blueprint: 'case-study-board', activity: 'case-analysis', capabilities: ['case-analysis', 'web-code'], visualization: 'none', stages: ['CA1', 'CA2', 'W1'], modes: [] },
   // Error prevention and messages: the error state not by colour alone, its text and the field's border contrast (W15,
-  // W16), aria-invalid and aria-describedby observed on fixed pages (W5), the focused field in error (W17); confirm or
-  // undo by reversibility × cost (CA2), messages that say the cause and the fix (CA1).
-  IXD04: ixdPage(['W1', 'W5', 'W15', 'W16', 'W17', 'W18', 'CA1', 'CA2'], ['beginner', 'intermediate']),
-  // Form design: labels observed (W5 label), preview widths (W7), an error message's distance from its field (W9 box
-  // from, op), placeholder contrast and required not by colour alone (W15, W16), label alignment and one column (W16
-  // align, rank); fields kept or cut and when to validate (CA1, CA2).
-  IXD05: ixdPage(['W5', 'W7', 'W9', 'W15', 'W16', 'W18', 'CA1', 'CA2'], ['beginner', 'intermediate']),
+  // W16), the focused field in error (W17); confirm or undo by reversibility × cost (CA2), messages that say the cause
+  // and the fix (CA1). IXD-1b (D1): an advanced exercise ties the message to its field in the markup (aria-describedby,
+  // aria-invalid after a submit, W1 and W5).
+  IXD04: ixdPage(['W1', 'W5', 'W15', 'W16', 'W17', 'W18', 'CA1', 'CA2'], ['beginner', 'intermediate', 'advanced']),
+  // Form design: labels (W5 label), preview widths (W7), an error message's distance from its field (W9 box from, op),
+  // placeholder contrast and required not by colour alone (W15, W16), label alignment and one column (W16 align, rank);
+  // fields kept or cut and when to validate (CA1, CA2). IXD-1b (D1): an advanced exercise on the form's markup (labels,
+  // a fieldset's legend, native input types; W1 for a submit).
+  IXD05: ixdPage(['W1', 'W5', 'W7', 'W9', 'W15', 'W16', 'W18', 'CA1', 'CA2'], ['beginner', 'intermediate', 'advanced']),
+  // Loading, empty and progress states: the page's own states after a click, a wait on the virtual clock and a fetch
+  // that is slow, fails or returns nothing (W1–W3); a progress bar against its track and the states told apart (W15,
+  // W16), skeleton rows as tall as the loaded ones (W9 box); the indicator by wait × known progress (CA2). Advanced
+  // (D1): the status region's markup (role="status", aria-busy; W5 attr, role).
+  IXD06: ixdPage(['W1', 'W2', 'W3', 'W5', 'W9', 'W15', 'W16', 'W18', 'CA1', 'CA2'], ['beginner', 'intermediate', 'advanced']),
+  // Navigation patterns (the blueprint's mobile-nav-sim, a page here, as RWD11 and MOB02): two widths (W7), the current
+  // place not by colour alone and target sizes (W16), the pattern by destinations × frequency × device (CA2). Advanced
+  // (D1): a menu button's markup (a native button, aria-expanded, aria-current; W1, W5).
+  IXD07: { ...ixdPage(['W1', 'W5', 'W7', 'W9', 'W15', 'W16', 'W18', 'CA1', 'CA2'], ['beginner', 'intermediate', 'advanced']), blueprint: 'mobile-nav-sim' },
+  // Accessibility principles, case-analysis first (as UI10): problems classified by POUR (CA1, a problem may belong to two
+  // principles), criteria levels from a table (CA2); its pages observe names, roles and headings (W5) and measure what
+  // can be measured (W15, W16): a beginner panel fix of "colour alone", and (D1) an advanced exercise giving controls
+  // and images their names in the markup.
+  IXD08: { blueprint: 'a11y-checker', activity: 'case-analysis', capabilities: ['case-analysis', 'web-code'], visualization: 'none', stages: ['CA1', 'CA2', 'W1', 'W5', 'W15', 'W16', 'W18'], modes: ['beginner', 'advanced'] },
+  // Keyboard and screen reader use (a11y-checker, a page here as WEB13, FE13 and MOB11): the focus outline in its forced
+  // state (W17, its contrast and width), the visual order following the focus order (W16 rank, W5 tab, focus), names
+  // and roles (W5); a focus order planned (CA1 order). Advanced (D1): native buttons for clickable divs, a skip link,
+  // the DOM order (W5 tab, focus, name, role).
+  IXD09: { ...ixdPage(['W1', 'W5', 'W15', 'W16', 'W17', 'W18', 'CA1'], ['beginner', 'intermediate', 'advanced']), blueprint: 'a11y-checker' },
+  // Target size, Fitts's law and gestures: target sizes and spacing (W16 scale, W9 box), widths (W7), an alternative to
+  // a drag that works (W9 pointer, W1 click, W5); difficulty ranked by D/W (CA7's derived column; Fitts's ID itself is
+  // taught in text and the quiz: no logarithm, the audit's G5).
+  IXD10: ixdPage(['W1', 'W5', 'W7', 'W9', 'W16', 'W18', 'CA1', 'CA7'], ['beginner', 'intermediate']),
+  // Motion, easing and reduced motion (D2): the page follows prefers-reduced-motion by default; a labelled page-level
+  // control simulates the reduced version (data-motion, as UI13's data-theme) and its reset follows the system again
+  // (W1 click, W16 style, W17 for a transition's forced state); motion's purpose and durations as guidance (CA1, CA2).
+  // The real preference is tested with the browser's reduced-motion emulation (e2e).
+  IXD11: ixdPage(['W1', 'W16', 'W17', 'W18', 'CA1', 'CA2'], ['beginner', 'intermediate']),
+  // Prototype testing and iteration, case-analysis first: a test plan whose hypotheses each have a task and a measure
+  // (CA1 matrix), completion and error counts and rates from a fictional log (CA7), a chart (CA8), the iterations in
+  // order; two versions of a prototype as fixed example pages (W1), no panel: no modes.
+  IXD12: { blueprint: 'case-study-board', activity: 'case-analysis', capabilities: ['case-analysis', 'web-code'], visualization: 'none', stages: ['CA1', 'CA7', 'CA8', 'W1'], modes: [] },
+  // UX writing and microcopy, case-analysis first: a terminology table kept consistent (CA1), button text that says the
+  // action (classify, this lesson's rule), tone as guidance; (D1) an advanced exercise on the markup where a control's
+  // name contains its visible text (W5 name, text; WCAG 2.5.3 observed, W5 has no category).
+  IXD13: { blueprint: 'case-study-board', activity: 'case-analysis', capabilities: ['case-analysis', 'web-code'], visualization: 'none', stages: ['CA1', 'CA2', 'W5', 'W18'], modes: ['advanced'] },
+  // The capstone, an accessible interactive prototype (challenge-stages, as UI15): task flow and states (CA1 matrix),
+  // a form and its errors, keyboard and focus (W5, W17), loading and empty states (W2, W3), test data and an iteration;
+  // the panel's intermediate and advanced modes, and (D1) a challenge: an independent implementation of a small
+  // component against interaction requirements.
+  IXD14: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['web-code', 'case-analysis', 'visualization'], visualization: 'challenge-stages',
+    stages: ['W1', 'W2', 'W3', 'W5', 'W7', 'W9', 'W15', 'W16', 'W17', 'W18', 'CA1', 'CA2'], modes: ['intermediate', 'advanced', 'challenge'] },
 };
 export function ixdFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
   return designFromBlueprint('interaction-design', 'an interaction design', IXD_SHAPES, lessonId, summary, minutes, withOptional);
@@ -1082,7 +1131,9 @@ const uiDesign: Outline[] = [
  * IXD-1a (2026-12-07): the interaction-design island's (互動設計島) first lessons, on the pairing UI-0c built for it
  * (IXD0_INTERACTION_DESIGN_CAPABILITY.md): IXD01 and IXD02 are pages repaired on the beginner design panel (W18) and
  * checked after a click or a forced state, with case exercises beside them; IXD03 is case-analysis first, its pages
- * fixed examples without a panel. Both capabilities are each lesson's own (no †). IXD04 and IXD05 wait for D1 (IXD-1b).
+ * fixed examples without a panel. Both capabilities are each lesson's own (no †). IXD-1b setup (2026-12-08): D1 and D2
+ * are approved and every IXD lesson has its IXD_SHAPES row; IXD04 and IXD05 come next (IXD-1b), with the advanced HTML
+ * fragment (W18c).
  */
 const interactionDesign: Outline[] = [
   // IXD-1a (2026-12-07): signifiers and feedback (IXD01), mental models and consistency (IXD02), prototyping fidelity (IXD03).

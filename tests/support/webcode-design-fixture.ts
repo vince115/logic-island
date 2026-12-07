@@ -328,6 +328,46 @@ export const focusPanelExercise = (): WebExercise => designExercise({
 /** W17's fixture lesson: the states example, the editors' exercise (a challenge) and the panel's (beginner) exercise. */
 export const stateLesson = (): WebLessonContent => ({ modes: ['beginner', 'challenge'], examples: [stateExample()], exercises: [buttonStatesExercise(), focusPanelExercise()] });
 
+/*
+ * W18c (IXD-1b; the owner's decision D1): an advanced exercise on the page's markup. The learner edits the sign-up form's
+ * HTML fragment: the field gets its visible label (for=) and the error message is tied to it (aria-describedby). The
+ * page's styles and its script (which marks an empty field aria-invalid and shows the message) are fixed files.
+ */
+const SIGNUP_JS = `const form = document.querySelector('#signup');
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const email = document.querySelector('#email');
+  const empty = email.value.trim() === '';
+  email.setAttribute('aria-invalid', String(empty));
+  document.querySelector('#email-error').hidden = !empty;
+});`;
+const signup = (label: string, input: string) => `<form id="signup" novalidate>
+  ${label}
+  ${input}
+  <p id="email-error" class="error" hidden>請輸入電子郵件，例如 reader@example.com。</p>
+  <button type="submit">建立帳號</button>
+</form>`;
+export const htmlFragmentExercise = (): WebExercise => ({
+  id: 'signup-markup', title: '註冊表單的標記', statement: '替電子郵件欄位加上看得見的標籤，並讓錯誤訊息和欄位關聯起來。',
+  hints: ['`<label for="…">` 的 `for` 寫欄位的 `id`。', '`aria-describedby` 寫錯誤訊息那一段的 `id`。'], explanation: '標籤給欄位名稱，`aria-describedby` 讓輔助科技在欄位上讀到錯誤訊息。',
+  fixed: { css: '.error {\n  color: #b3261e;\n}', js: SIGNUP_JS },
+  starter: { html: signup('<p>電子郵件</p>', '<input id="email" type="email">') },
+  solution: { html: signup('<label for="email">電子郵件</label>', '<input id="email" type="email" aria-describedby="email-error">') },
+  steps: [
+    { check: 'label', selector: '#email', text: '電子郵件', label: '欄位的標籤是「電子郵件」（本站簡化的規則）' },
+    { check: 'attr', selector: '#email', name: 'aria-describedby', value: 'email-error', label: '欄位以 aria-describedby 指向錯誤訊息' },
+    { do: 'submit', selector: '#signup' },
+    { check: 'attr', selector: '#email', name: 'aria-invalid', value: 'true', label: '送出空白之後，欄位標成 aria-invalid="true"' },
+  ],
+  mistakes: [
+    { files: { html: signup('<label>電子郵件</label>', '<input id="email" type="email" aria-describedby="email-error">') }, why: '`<label>` 沒有 `for`，也沒有包住欄位：它和欄位沒有關聯。', fails: '欄位的標籤是「電子郵件」（本站簡化的規則）' },
+    { files: { html: signup('<label for="email">電子郵件</label>', '<input id="email" type="email" aria-describedby="error">') }, why: '`aria-describedby` 要寫錯誤訊息的 `id`（`email-error`）。', fails: '欄位以 aria-describedby 指向錯誤訊息' },
+  ],
+  design: { mode: 'advanced', edit: 'html' },
+});
+/** W18c's fixture lesson: a beginner panel exercise and an advanced exercise on the page's markup. */
+export const htmlFragmentLesson = (): WebLessonContent => ({ modes: ['beginner', 'advanced'], examples: [hierarchyExample()], exercises: [hierarchyExercise(), htmlFragmentExercise()] });
+
 /** The four fixture lessons' web-code content, by mode. */
 export const designLessons = (): Record<WebDesignMode, WebLessonContent> => ({
   beginner: { modes: ['beginner'], examples: [hierarchyExample()], exercises: [hierarchyExercise()] },

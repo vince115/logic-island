@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROL_PROPERTIES, cssValue, designContentProblems, designCss, designExample, designExercise, fontStack, formatValue, KEYWORD_VALUES, keywordAllowed, rangeText, safeSelector, sameState } from '@/lib/webcode/controls';
+import { CONTROL_PROPERTIES, cssValue, designContentProblems, designCss, designExample, designExercise, fontStack, formatValue, isHtmlFragment, isPanel, KEYWORD_VALUES, keywordAllowed, rangeText, safeSelector, sameState } from '@/lib/webcode/controls';
 import { HARNESS_LIVE_CSS, LIVE_ANCHOR, withLiveCss } from '@/lib/webcode/live-css';
 import { HARNESS_SOURCE } from '@/lib/webcode/harness';
 import { webContentProblems, webDocument, type WebControl, type WebDesignPanel, type WebDesignValue, type WebExercise, type WebLessonContent } from '@/lib/webcode/lesson';
-import { breakExercise, challengeExercise, designLessons, fontExercise, hierarchyExample, hierarchyExercise, keywordLesson, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
+import { breakExercise, challengeExercise, designLessons, fontExercise, hierarchyExample, hierarchyExercise, htmlFragmentExercise, htmlFragmentLesson, keywordLesson, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
 
 /*
  * UI-0 (W18): the design control panel's pure part (src/lib/webcode/controls.ts): the CSS a panel's state makes
@@ -205,6 +205,54 @@ describe('validation of design modes, panels and states (webContentProblems)', (
     // Any exercise may name the check a mistake fails; it must be one of its checks.
     const plain: WebLessonContent = { examples: [], exercises: [{ ...c, design: undefined, mistakes: [{ ...c.mistakes[0], fails: '不存在' }] }] };
     expect(designContentProblems(plain)).toEqual(['exercise hint-contrast: mistake 1 fails "不存在", which is not the label of one of its checks']);
+  });
+});
+
+describe('an advanced exercise on the page\'s markup (W18c, IXD-1b; D1)', () => {
+  const x = htmlFragmentExercise();
+  const only = (ex: WebExercise) => designContentProblems({ modes: ['advanced'], examples: [], exercises: [ex] });
+  it('is neither a panel nor a challenge: the learner edits the HTML fragment in the editor, beside panel exercises of other modes', () => {
+    expect(isHtmlFragment(x.design)).toBe(true);
+    expect(isPanel(x.design)).toBe(false);
+    expect(isPanel(hierarchyExercise().design)).toBe(true);
+    expect(isHtmlFragment(hierarchyExercise().design)).toBe(false);
+    expect(isHtmlFragment(challengeExercise().design)).toBe(false);
+    expect(webContentProblems(htmlFragmentLesson())).toEqual([]);
+    expect(only(x)).toEqual([]);
+    // The lesson states the mode, like any other design mode.
+    expect(webContentProblems({ ...htmlFragmentLesson(), modes: ['beginner'] })).toEqual(expect.arrayContaining(['exercise signup-markup: its design mode advanced is not one of the lesson\'s (webCode.modes: beginner)']));
+  });
+  it('is { mode: advanced, edit: html } with no controls or states', () => {
+    expect(designContentProblems({ modes: ['beginner'], examples: [], exercises: [{ ...x, design: { mode: 'beginner', edit: 'html' } as unknown as WebExercise['design'] }] }))
+      .toEqual(['exercise signup-markup: an exercise on the page\'s markup is { mode: \'advanced\', edit: \'html\' }']);
+    expect(only({ ...x, design: { mode: 'advanced', edit: 'css' } as unknown as WebExercise['design'] })).toEqual(['exercise signup-markup: an exercise on the page\'s markup is { mode: \'advanced\', edit: \'html\' }']);
+    expect(only({ ...x, design: { mode: 'advanced', edit: 'html', controls: [] } as unknown as WebExercise['design'] })).toEqual(['exercise signup-markup edits the page\'s HTML: it has no controls or states (no panel)']);
+  });
+  it('lets the learner edit the page\'s HTML only: its styles and script are fixed, never its HTML', () => {
+    expect(only({ ...x, starter: { html: x.starter.html, css: '' } })).toEqual(['exercise signup-markup (advanced, HTML): the starter is only the page\'s HTML (index.html), the fragment the learner edits; its styles and script are fixed']);
+    expect(only({ ...x, solution: { html: x.solution.html, js: '' } })).toEqual(['exercise signup-markup (advanced, HTML): the solution is only the page\'s HTML (index.html)']);
+    expect(only({ ...x, fixed: { ...x.fixed, html: '<p></p>' } })).toEqual(['exercise signup-markup (advanced, HTML): the page\'s HTML is the starter the learner edits, not a fixed file']);
+    expect(only({ ...x, fixed: { ...x.fixed, ts: 'let a = 1;' } })).toEqual(['exercise signup-markup (advanced, HTML): the fixed files are the page\'s style.css and script.js only (no script.ts, modules or sw.js)']);
+    expect(only({ ...x, solution: { ...x.starter } })).toEqual(['exercise signup-markup: the solution is the starter']);
+  });
+  it('keeps the fragments the lesson writes to markup: no script, style, link, inline style or event handler', () => {
+    const withIn = (extra: string) => ({ ...x, solution: { html: x.solution.html!.replace('</form>', `${extra}\n</form>`) } });
+    expect(only(withIn('<script>alert(1)</script>'))).toEqual(['exercise signup-markup: the solution\'s HTML has a script; the fragment is markup only (the page\'s script and styles are fixed)']);
+    expect(only(withIn('<style>p { color: red; }</style>'))).toEqual(['exercise signup-markup: the solution\'s HTML has a style element; the fragment is markup only (the page\'s script and styles are fixed)']);
+    expect(only(withIn('<link rel="stylesheet" href="x.css">'))).toEqual(['exercise signup-markup: the solution\'s HTML has a link element; the fragment is markup only (the page\'s script and styles are fixed)']);
+    expect(only(withIn('<p style="color: red">提示</p>'))).toEqual(['exercise signup-markup: the solution\'s HTML has an inline style; the fragment is markup only (the page\'s script and styles are fixed)']);
+    expect(only(withIn('<button type="button" onclick="go()">再試一次</button>'))).toEqual(['exercise signup-markup: the solution\'s HTML has an event handler attribute; the fragment is markup only (the page\'s script and styles are fixed)']);
+    expect(only({ ...x, starter: { html: `${x.starter.html}<script>1</script>` } })).toEqual(['exercise signup-markup: the starter\'s HTML has a script; the fragment is markup only (the page\'s script and styles are fixed)']);
+    // Words that only look like attributes are text, not markup.
+    expect(only(withIn('<p>按下 onclick= 或 style= 都不是屬性</p>'))).toEqual([]);
+  });
+  it('holds each mistake to a fragment of HTML that names the check it fails, with no state, and is not the solution', () => {
+    const m = x.mistakes[0];
+    expect(only({ ...x, mistakes: [{ ...m, fails: undefined }, x.mistakes[1]] })).toEqual(['exercise signup-markup: mistake 1 names the check it fails (fails)']);
+    expect(only({ ...x, mistakes: [{ ...m, state: {} }, x.mistakes[1]] })).toEqual(['exercise signup-markup: mistake 1 is a state of the controls only in an exercise with a design panel']);
+    expect(only({ ...x, mistakes: [{ ...m, files: { html: m.files.html, css: '' } }, x.mistakes[1]] })).toEqual(['exercise signup-markup: mistake 1\'s files are only the page\'s HTML (index.html)']);
+    expect(only({ ...x, mistakes: [{ ...m, files: { ...x.solution } }, x.mistakes[1]] })).toEqual(['exercise signup-markup: mistake 1 is the solution']);
+    expect(only({ ...x, mistakes: [{ ...m, fails: '不存在的檢查' }, x.mistakes[1]] })).toEqual(['exercise signup-markup: mistake 1 fails "不存在的檢查", which is not the label of one of its checks']);
   });
 });
 
