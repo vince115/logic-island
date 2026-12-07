@@ -199,7 +199,10 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '資料密集介面與綜合專題', summary: '表格文字靠左、數字靠右並使用等寬數字，依情境選擇密集或舒適的列高，表頭和資料分得出來，灰色小字也達到 AA；儀表板讓主要指標最大最前、相關指標成組，判斷問題該用表格、圖還是單一數字回答，窄螢幕上的表格在自己的區域裡捲動或重排，頁面本身不左右捲動；綜合專題把一個畫面從評估到改版走完：先把問題分成標準、本課規範與設計指引，再分五關修正層級與分組、格線與間距、字體、語意 token 與深色主題、元件狀態，最後寫成可以檢查的設計說明', lessonIds: range('UI', 14, 15) },
   ],
   // IXD-0 (2026-12-07): the interaction-design island is prepared for authoring; its units come with its first lessons (IXD-1).
-  'interaction-design': [],
+  // IXD-1a (2026-12-07): the island's first unit, its three Beginner lessons IXD01–IXD03 (IXD04 on, Intermediate, start the next units).
+  'interaction-design': [
+    { title: '可供性、心智模型與原型', summary: '可供性與訊號，假的與隱藏的可供性，替真的操作補上不只靠顏色的訊號，控制項的排列對上它的效果，按下的瞬間與之後的狀態，依回饋表（經驗法則）選擇回饋的種類；讀者心裡的心智模型與系統真正的運作，從別處帶來的慣例與外部一致性，同一個產品裡同一個動作同一個樣子，一致是手段不是目的，決定一個落差該改系統還是改訊號；原型是為了回答一個問題，視覺、內容、互動與資料四個維度的擬真度，能回答問題的最低擬真度，畫面、熱點與目標畫面的對應表，沒有死路、每個畫面都到得了，原型能驗證的與要等正式產品才知道的', lessonIds: range('IXD', 1, 3) },
+  ],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },
     { title: '型別與多型', summary: '靜態與動態、強與弱型別、型別推論；多載、覆寫與泛型', lessonIds: range('PL', 4, 5) },

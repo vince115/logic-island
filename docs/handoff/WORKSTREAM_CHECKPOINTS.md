@@ -2,7 +2,7 @@
 
 > 用途：多個 Agent 同時工作時，任何一個行程結束（例如 2026-12-06 下午主行程退出，兩個引擎 Agent 停了約四小時）都能從這裡接手，不重做已完成的部分。每完成一批或每個工作流有實質進度就更新本檔；以 Git 的實際狀態為準，本檔只是索引。
 >
-> 最後更新：2026-12-07 19:35（Asia/Taipei），由課程主 Session（e6aa096c）更新。UI-5（#126，第 300 課）已合併，main `4907974`，Production 的 UI01–UI15 最終驗收通過（UI 設計島在已核准的範圍內完成）；IXD-0（#127）已併入 main 的最新版、CI 重跑中；本檔所在的 `docs/ui-acceptance-ixd1-plan` 是驗收證據與 IXD-1 規劃，等 #127 合併後開 PR；IXD-1a（IXD01–IXD03）的撰寫 Agent 進行中。D1、D2 仍待負責人決定。
+> 最後更新：2026-12-07 20:45（Asia/Taipei），由課程主 Session（e6aa096c）更新。UI-5（#126，第 300 課）已合併，Production 的 UI01–UI15 最終驗收通過（UI 設計島在已核准的範圍內完成）；IXD-0（#127）已合併，main `dd38cc2`；驗收文件 #128 已合併，main `e57de1d`；IXD-1a（IXD01–IXD03）在本檔所在的 `ixd/1a-batch-1`，完整閘門通過，開 PR。D1、D2 仍待負責人決定。
 
 ## 重新啟動時的步驟
 
@@ -26,9 +26,9 @@
 | IXD 稽核 | `docs/ixd-readiness` | — | `8f6f9d4` | **已合併**（#122 → main `2509c63`；只有文件） | — |
 | UI-3、UI-4、測驗修正 | `ui/3-batch-4`、`ui/4-batch-5`、`curriculum/quiz-answer-rich` | — | — | **已合併**：#123 `0cb10ad`、#124 `9d93b5d`、#125 `991a073`；每次合併後的樹與 PR head 相同；Production 在 `9d93b5d` 的 UI01–UI14 渲染（56 次）與完成流程通過 | — |
 | UI-5：UI15 | `ui/5-batch-6` | — | — | **已合併**：#126 → main `4907974`（合併後的樹與 PR head `fda50c6` 相同）；Production 部署 `githubCommitSha` 等於 `4907974`；UI01–UI15 最終驗收通過（[ui-acceptance](../planning/evidence/ui-acceptance/README.md)） | — |
-| IXD-0：互動設計島的登錄 | `ixd/0-registration` | 副本 scratchpad `ixd0b/int`（UI-5＋#125 的樹） | main `4907974`（`a7ed49d` 以 merge 併入，樹與 `f8b8f67` 相同） | PR #127：對 main 只差 IXD-0 的 17 個檔案；第一次 CI 在舊的 main 上通過，併入新 main 後重跑 | CI 通過後合併；Production 確認 IXD 仍是規劃中、UI 不受影響 |
-| UI 最終驗收與 IXD-1 規劃 | `docs/ui-acceptance-ixd1-plan`（本檔所在） | 驗收的工具與原始輸出在 scratchpad `prod/`、`accept/final/` | `a7ed49d` | 只有文件：證據包、UI 完成報告、TESTING_STATUS、IXD1_LESSON_MATRIX（D1、D2 說明與 IXD01–IXD05 矩陣） | #127 合併後開 PR、CI、合併 |
-| IXD-1a：IXD01–IXD03 | （尚未建立分支） | 撰寫副本 scratchpad `ixd1w-IXD01`、`ixd1w-IXD02`、`ixd1w-IXD03`（一課一個撰寫 Agent） | `a7ed49d` 的樹 | 撰寫中；不需要 HTML 修改，不等 D1 | 主導者整合、校對測驗、完整閘門、PR；IXD04、IXD05（IXD-1b）等 D1 |
+| IXD-0：互動設計島的登錄 | `ixd/0-registration` | 副本 scratchpad `ixd0b/int`（UI-5＋#125 的樹） | main `4907974`（`a7ed49d` 以 merge 併入，樹與 `f8b8f67` 相同） | **已合併**：#127 → main `dd38cc2`（合併後的樹與 PR head `a7ed49d` 相同；CI 在 main `4907974` 上重跑通過）；Production 部署 `githubCommitSha` 等於 `dd38cc2`（commit status success），`/curriculum`、`/regions/design` 與 UI15 的頁面和合併前逐字相同：IXD 仍是規劃中、300 堂、IXD01 的網址 404 | — |
+| UI 最終驗收與 IXD-1 規劃 | `docs/ui-acceptance-ixd1-plan` | 驗收的工具與原始輸出在 scratchpad `prod/`、`accept/final/` | `a7ed49d`（樹與 main `dd38cc2` 相同） | **已合併**：#128 → main `e57de1d`（只有文件，58 個檔案；合併後的樹與 PR head `6276d3b` 相同；CI 通過）：證據包、UI 完成報告、TESTING_STATUS、IXD1_LESSON_MATRIX（D1、D2 說明與 IXD01–IXD05 矩陣） | — |
+| IXD-1a：IXD01–IXD03 | `ixd/1a-batch-1`（本檔所在） | 撰寫副本 scratchpad `ixd1w-IXD01`、`ixd1w-IXD02`、`ixd1w-IXD03`；整合副本 scratchpad `ixd1int` | main `e57de1d`（樹與 `6276d3b` 相同） | 三課已撰寫、校對、整合；完整閘門通過（Vitest 6153 passed、E2E 385 passed／0 failed、build 335 頁、初始 JavaScript 不變、洩漏掃描乾淨）；IXD01 兩個類別名稱縮短（375px 溢出）；`interaction-design` 的能力狀態是 `missing`（等 D1 與 IXD-2） | PR、CI、合併、Production 確認 IXD01–IXD03；之後 IXD-1b 等 D1 |
 ## 相依（依技術相依，不是同時修改造成的暫時限制）
 
 | 課 | 需要 | 種類 |
@@ -47,4 +47,4 @@
 - 個案練習板以 `next/dynamic` 載入並在伺服器先畫出，「檢查」在水合（hydration）完成前按下沒有反應：UI-1 合併後的 Production E2E 有一次 SA06 在桌機失敗（狀態為空），單獨重跑三次都通過。修正在 `mis/3a-engine`：水合前停用作答與按鈕並說明正在載入，載入失敗時顯示提示與重新整理的按鈕；回歸測試涵蓋慢速 CPU 與網路、載入中的快速操作、載入失敗與恢復、重新整理、站內導覽與上一頁。**已隨 #119 合併**；Production（main `8f6f9d4` 與 `0d5427e`）的 E2E 桌機與手機，UI01、SA06 與 `case-board-hydration.spec.ts` 都通過。
 - `8f6f9d4` 的 Production E2E 有一項手機的 FE12 `fe12-x-cart-total` 參考解答 5 秒內沒有顯示「全部通過」，下一輪（`0d5427e`）通過；同一輪另外四項失敗是部署在執行途中換成 `0d5427e`（294 課）造成的版本落差。之後的 Production E2E 等 Vercel 狀態 success 再開始。
 - 已知 E2E 失敗：#36 的 D.3-5c、D.3-6d（候選頁的逐像素比較），與 main 相同。
-- IXD：D1（學習者是否親手修改 HTML；建議預設 A＝沿用 UI，只用控制項）與 D2（IXD11 以 `data-motion` 代替 `prefers-reduced-motion`；建議預設 A＝接受代替）**仍待負責人決定**，建議預設不是核准。IXD-1（IXD01–IXD05）等 D1；IXD-3 的 IXD11 等 D2。
+- IXD：D1（學習者是否親手修改 HTML；建議預設 A＝沿用 UI，只用控制項）與 D2（IXD11 以 `data-motion` 代替 `prefers-reduced-motion`；建議預設 A＝接受代替）**仍待負責人決定**，建議預設不是核准。IXD01–IXD03（IXD-1a）不需要 HTML 修改，不等 D1；IXD04、IXD05（IXD-1b）等 D1；IXD-3 的 IXD11 等 D2。

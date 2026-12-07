@@ -82,6 +82,24 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### IXD-1a：互動設計島開放，IXD01–IXD03（2026-12-07，批次 73，`ixd/1a-batch-1`，疊在 IXD-0 與驗收文件之上）
+
+- 撰寫：一課一個撰寫 Agent、各自的副本；私用的撰寫檢查（`tests/zz-ixd-lesson.test.ts`，不提交）：驗證器、發布閘門、大小、個案的參考解答通過且每個常見錯誤失敗在它指名的規則、模式與 `IXD_SHAPES` 的列相同、至少一個練習先 `click`／強制狀態再檢查、文字規則，以及 Chromium 的 `webBehaviourProblems`。三課各 8／8；IXD02 的撰寫者故意弄壞一個解答確認 Chromium 真的在跑。主導者逐題校對三課的測驗與個案（答案、說明、沒有「符合 WCAG」或「讀者一定會注意到」的說法）。
+- 整合（scratchpad 副本，驗收文件 `6276d3b` 的樹＋本批）：
+  - 第一次 E2E 有 4 項失敗，都是 IXD01 的個案練習在 375px 讓頁面多出 14px（原生選單依最長的選項變寬）；把兩個類別名稱縮短一個字（「其實不能」→「卻不能」、「其實可以」→「卻可以」），最長的選項與 SA04 一樣長，不改共用元件。
+  - `island-capabilities.json` 的 `interaction-design` 由 `prepared` 改為 `missing`（不是 `ready`）：IXD04、IXD05 等 D1，IXD06 之後還沒有 `IXD_SHAPES` 的列；用 `ready` 或 `prepared`，產生的進度佇列會把 IXD04 列成下一批。UI 設計島在 UI-1 到 UI-4 也是 `missing`。佇列現在是「目前沒有能力已備妥、先修已滿足的島嶼」。
+- 結果：
+  - tsc 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）。
+  - 完整 Vitest **199 檔、6153 passed／9 skipped**（類別名稱修改前後相同）；改了能力狀態之後重跑受影響的 5 檔 280 passed。
+  - 撰寫檢查 IXD01、IXD02、IXD03 在整合後各 8／8。
+  - Production build 通過，335 頁（基準 332）。
+  - E2E（自己的伺服器，`curriculum`、`webcode-lessons`、`case-analysis`、`navigation`、`island-interactions`、`case-board-hydration`，桌機＋手機）**385 passed／9 skipped／0 failed**；新增「互動設計島開放」與「IXD01–IXD02 的面板在 375px」兩項，面板迴圈與個案的鍵盤迴圈自動涵蓋 IXD01–IXD03。
+  - 首頁、`/curriculum`、`/regions/design` 的初始 JavaScript 與基準逐位元相同，`.next/static/chunks` 的 108 個檔案相同；IXD 課程頁載入的腳本與 UI09 相同。
+  - UI 的建構器輸出（每一列的 `uiFromBlueprint` 與 UI 課）與基準逐位元相同。
+  - 洩漏掃描（唯讀讀取私有題庫）：`src` 961 段、`docs` 260 段文字都乾淨。
+- 改成新真值的斷言：`PREPARED_ISLAND_IDS` `['interaction-design']` → `[]`（7 個能力測試）；已發布 300 → 303；設計區 15 → 18、路線 H 15 → 18；IXD 由 planned 0 堂 → available 3 堂；IXD02 的列 `W16 W18 CA1` → `W1 W5 W15 W16 W18 CA1`；E2E 的「二十一座島」→「二十二座島」。逐項見 PR 說明。
+- 沒有做：真機、Firefox、WebKit；螢幕閱讀器的人工測試；3D 地景（`mapState` 仍是 `'planned'`）。
+
 ### UI 設計島的 Production 最終驗收（2026-12-07，main `4907974`）與 IXD-1 規劃（`docs/ui-acceptance-ixd1-plan`）
 
 - 對象：Production 部署 `dpl_4ZnBGc29b37kPgTufr4CfTxPw7mV`（Vercel MCP 的 `githubCommitSha` 等於 main `4907974`，UI-5 #126 合併，含 #125），commit status success 之後執行；headless Chromium 桌機 1440×1000 與 iPhone 13 模擬，不是真機。證據與可重做的工具在 [ui-acceptance](../planning/evidence/ui-acceptance/README.md)。

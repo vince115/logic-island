@@ -65,7 +65,9 @@ export const PYTHON_LANGUAGES = ['Python'] as const satisfies readonly Language[
 // UI-1 (2026-12-06): the ui-design island (UI 設計島) joins with UI01–UI04 (prepared in UI-0c), after generative-ai: the
 // world's regions are cs, ai, design, web, sys (src/content/world/types.ts REGION_IDS), and UI is the design region's
 // first island (and its first open one), so it sits between the ai region's last island and the web region's first.
-export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'ui-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability'] as const;
+// IXD-1a (2026-12-07): the interaction-design island (互動設計島) joins with IXD01–IXD03 (prepared in IXD-0), right after
+// ui-design: the design region's order is UI, UX, IXD, DSY (UX is not open), so it is the design region's second open island.
+export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'ui-design', 'interaction-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability'] as const;
 /**
  * CN-0 (2026-11-21): islands registered for authoring before their first lesson is written. Their prefix and lesson
  * capability are known (so their lessons can be written and validated), but they are not curriculum islands yet: no
@@ -116,7 +118,9 @@ export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programmi
 // activity, pairing rule or engine stage (docs/curriculum/IXD0_INTERACTION_DESIGN_CAPABILITY.md); reversible. IXD01–IXD05
 // have provisional rows (ixdFromBlueprint, IXD_SHAPES) that assume the recommended default of D1, an open product owner's
 // decision: no IXD lesson is written before it is decided. IXD06 on have no row yet. IXD-1 moves the island to ISLAND_IDS with IXD01.
-export const PREPARED_ISLAND_IDS = ['interaction-design'] as const;
+// IXD-1a (2026-12-07): the interaction-design island joins ISLAND_IDS with IXD01–IXD03 (they hold under either option of
+// D1); nothing is prepared.
+export const PREPARED_ISLAND_IDS = [] as const;
 export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[number];
 /**
  * F = 基礎程式島, D = 資料結構島, A = 演算法島, then a two-digit position (F01..F20). Phase F.0: the number is two digits in

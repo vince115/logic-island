@@ -52,6 +52,11 @@ const exerciseBox = (page: Page, exercise: WebExercise) => page.locator(`[data-w
  * gives them back; UI12's state switcher (W17) driven by the arrow keys forces each state on the preview; UI13's theme
  * button is the page's own, pressed by keyboard in the preview while the panel's dark tokens apply live; UI14's 320px
  * comparison table at its two preview widths. UI12–UI14 join the 375px test.
+ *
+ * IXD-1a (2026-12-07): 互動設計島 opens with IXD01–IXD03. IXD01's and IXD02's beginner panels (IXD01's feedback exercise
+ * forces its second button pressed in a check, W17) go through the same loop, and their panels get a 375px test of their
+ * own, the same check as UI's; IXD03 is case-analysis first with two fixed pages and no exercise here. Their case
+ * exercises are e2e/case-analysis.spec.ts's.
  */
 type Panel = WebDesignPanel & { solution: WebDesignState };
 /** A control's fields: `value` is the one that shows its value (hex field, number field or select). */
@@ -577,6 +582,36 @@ function panelViews(page: Page, lessonId: (typeof uiLessons)[number]['lessonId']
     ...web.exercises.filter(x => isPanel(x.design)).map(x => ({ id: x.id, view: exerciseBox(page, x) }))];
 }
 
+/**
+ * At 375px, every panel page and exercise of each lesson stacks its controls, preview and CSS in that order, all inside the
+ * screen, and the page does not scroll sideways (the UI 375px test's check; IXD-1a: shared with IXD's).
+ */
+async function panelsAt375(page: Page, list: typeof webLessons) {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const lesson of list) {
+    await page.goto(`/curriculum/${lesson.slug}`);
+    const views = panelViews(page, lesson.lessonId);
+    expect(views.length, lesson.lessonId).toBeGreaterThan(0);
+    await expect(page.locator('[data-design-mode]'), lesson.lessonId).toHaveCount(views.length);
+    for (const { id, view } of views) {
+      const controls = view.getByRole('group', { name: '設計控制項' }), preview = view.locator('figure').filter({ has: page.locator('iframe') }).first();
+      // UI-4: an advanced panel's CSS is under 「CSS（style.css，可以直接修改）」.
+      const css = view.locator('details').filter({ has: page.locator('summary', { hasText: /^(控制項產生的 CSS（style\.css，唯讀）|CSS（style\.css，可以直接修改）)$/ }) });
+      await controls.scrollIntoViewIfNeeded();
+      const [a, b, c] = await Promise.all([controls.boundingBox(), preview.boundingBox(), css.boundingBox()]);
+      expect(a && b && c, id).toBeTruthy();
+      // Stacked in this order (each one starts below the one before), none wider than the screen.
+      expect(a!.y + a!.height, `${id}: controls above the preview`).toBeLessThanOrEqual(b!.y + 1);
+      expect(b!.y + b!.height, `${id}: preview above the CSS`).toBeLessThanOrEqual(c!.y + 1);
+      for (const [name, r] of [['controls', a!], ['preview', b!], ['css', c!]] as const) {
+        expect(r.x, `${id} ${name} left`).toBeGreaterThanOrEqual(0);
+        expect(r.x + r.width, `${id} ${name} right`).toBeLessThanOrEqual(375 + 0.5);
+      }
+    }
+    expect(await noOverflow(page), `${lesson.lessonId} 375 px 沒有水平溢出`).toBeLessThanOrEqual(0);
+  }
+}
+
 test('UI 設計島開放（UI-1、UI-2a、UI-2b、UI-3、UI-4、UI-5）：課綱目錄列出 15 堂、15 堂全部可點；數位設計群島總覽標示已開放並連到課綱', async ({ page }) => {
   // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09. UI-3: + UI10 (case-analysis first; its † web-code page puts it here too) and UI11.
   // UI-4: + UI12–UI14. UI-5: + UI15 (the capstone); nothing on the island is planned any more, so the island's card on the
@@ -606,29 +641,37 @@ test('UI 課的面板在 375 px（UI01–UI15）：每個面板依序是控制�
   // UI-5: + UI15 (ten panels, intermediate and advanced, two with state switchers, beside its challenge stages); 30 s more.
   expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15']);
   test.setTimeout(450_000);
-  await page.setViewportSize({ width: 375, height: 812 });
-  for (const lesson of uiLessons) {
-    await page.goto(`/curriculum/${lesson.slug}`);
-    const views = panelViews(page, lesson.lessonId);
-    expect(views.length, lesson.lessonId).toBeGreaterThan(0);
-    await expect(page.locator('[data-design-mode]'), lesson.lessonId).toHaveCount(views.length);
-    for (const { id, view } of views) {
-      const controls = view.getByRole('group', { name: '設計控制項' }), preview = view.locator('figure').filter({ has: page.locator('iframe') }).first();
-      // UI-4: an advanced panel's CSS is under 「CSS（style.css，可以直接修改）」.
-      const css = view.locator('details').filter({ has: page.locator('summary', { hasText: /^(控制項產生的 CSS（style\.css，唯讀）|CSS（style\.css，可以直接修改）)$/ }) });
-      await controls.scrollIntoViewIfNeeded();
-      const [a, b, c] = await Promise.all([controls.boundingBox(), preview.boundingBox(), css.boundingBox()]);
-      expect(a && b && c, id).toBeTruthy();
-      // Stacked in this order (each one starts below the one before), none wider than the screen.
-      expect(a!.y + a!.height, `${id}: controls above the preview`).toBeLessThanOrEqual(b!.y + 1);
-      expect(b!.y + b!.height, `${id}: preview above the CSS`).toBeLessThanOrEqual(c!.y + 1);
-      for (const [name, r] of [['controls', a!], ['preview', b!], ['css', c!]] as const) {
-        expect(r.x, `${id} ${name} left`).toBeGreaterThanOrEqual(0);
-        expect(r.x + r.width, `${id} ${name} right`).toBeLessThanOrEqual(375 + 0.5);
-      }
-    }
-    expect(await noOverflow(page), `${lesson.lessonId} 375 px 沒有水平溢出`).toBeLessThanOrEqual(0);
-  }
+  await panelsAt375(page, uiLessons);
+});
+
+// ---- IXD-1a (2026-12-07): 互動設計島, the design region's second open island, on the same panels --------------------
+const ixdLessons = webLessons.filter(l => l.islandId === 'interaction-design');
+const ixdIsland = islands.find(i => i.id === 'interaction-design')!;
+
+test('互動設計島開放（IXD-1a）：課綱目錄列出 14 堂、IXD01–IXD03 可點、其餘規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+  // IXD03 is case-analysis first; its two fixed web-code pages put it among the web-code lessons too.
+  expect(ixdLessons.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD03']);
+  expect(ixdLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'interaction-design').map(l => l.lessonId));
+  await page.goto('/curriculum');
+  const island = page.getByRole('region', { name: /互動設計島/ });
+  await expect(island.getByRole('listitem')).toHaveCount(14);
+  await expect(island.locator('ol a')).toHaveCount(ixdLessons.length);
+  for (const l of ixdLessons) await expect(island.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
+  await expect(island.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(14 - ixdLessons.length);
+  await page.goto('/regions/design');
+  const card = page.getByRole('article', { name: new RegExp(ixdIsland.name) });
+  await expect(card).toContainText('部分開放');
+  await expect(card.getByRole('link')).toHaveAttribute('href', '/curriculum#island-interaction-design');
+  await expect(card.getByRole('link')).toContainText(`${ixdLessons.length} 堂已開放`);
+});
+
+test('IXD 課的面板在 375 px（IXD01–IXD02）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+  // IXD01: three beginner panels (one example, two exercises; the feedback exercise has a state switcher above its preview).
+  // IXD02: three beginner panels beside its two fixed pages. IXD03 has fixed pages only (no panel), so it is not here.
+  const withPanels = ixdLessons.filter(l => l.lessonId !== 'IXD03');
+  expect(withPanels.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02']);
+  test.setTimeout(120_000);
+  await panelsAt375(page, withPanels);
 });
 
 // UI-5 (2026-12-07): UI15 is the island's capstone, on the shared challenge stepper (as PL20 and WEB15). Its five stages are

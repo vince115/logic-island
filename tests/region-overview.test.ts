@@ -23,13 +23,15 @@ describe('region overview', () => {
     // available, UI links to its syllabus, and its three planned islands still read as planned, with no links.
     // UI-2a: + UI05–UI06 (4 → 6 of 56). UI-2b: + UI07–UI09 (6 → 9 of 56). UI-3: + UI10–UI11 (9 → 11 of 56).
     // UI-4: + UI12–UI14 (11 → 14 of 56). UI-5: + UI15 (14 → 15 of 56): UI 設計島 is complete, the region stays available
-    // (its three other islands are planned).
+    // (its three other islands are planned). IXD-1a: 互動設計島 opens with IXD01–IXD03 (15 → 18 of 56) and links to its
+    // syllabus; UX and DSY stay planned, with no links.
     const design = regionOverview('design');
-    expect(design).toMatchObject({ status: 'available', islandCount: 4, lessonCount: 56, published: 15 });
+    expect(design).toMatchObject({ status: 'available', islandCount: 4, lessonCount: 56, published: 18 });
     const designIslands = [...design.groups.flatMap(g => g.islands), ...design.ungrouped];
-    expect(designIslands.map(i => [i.code, i.status, i.published])).toEqual([['UI', 'complete', 15], ['UX', 'planned', 0], ['IXD', 'planned', 0], ['DSY', 'planned', 0]]);
+    expect(designIslands.map(i => [i.code, i.status, i.published])).toEqual([['UI', 'complete', 15], ['UX', 'planned', 0], ['IXD', 'available', 3], ['DSY', 'planned', 0]]);
     expect(designIslands[0].href).toBe('/curriculum#island-ui-design');
-    for (const island of designIslands.slice(1)) { expect(island.status).toBe('planned'); expect(island).not.toHaveProperty('href'); }
+    expect(designIslands[2].href).toBe('/curriculum#island-interaction-design');
+    for (const island of [designIslands[1], designIslands[3]]) { expect(island.status).toBe('planned'); expect(island).not.toHaveProperty('href'); }
   });
 
   it('links an island only when it has published lessons, and only to its syllabus', () => {
@@ -76,13 +78,15 @@ describe('region overview', () => {
     // UI-1: path H (產品設計) is the one path through UI01–UI04 (0 → 4 of 56). UI-2a: + UI05–UI06, on path H alone too (4 → 6 of 56).
     // UI-2b: + UI07–UI09, on path H alone too (6 → 9 of 56). UI-3: + UI10–UI11, on path H alone too (9 → 11 of 56).
     // UI-4: + UI12–UI14, on path H alone too (11 → 14 of 56). UI-5: + UI15, on path H alone too (14 → 15 of 56).
-    expect(regionOverview('design').paths.map(p => [p.id, p.lessonCount, p.publishedLessons, p.learnable])).toEqual([['H-product-design', 56, 15, false]]);
+    // IXD-1a: + IXD01–IXD03, on path H alone too (15 → 18 of 56).
+    expect(regionOverview('design').paths.map(p => [p.id, p.lessonCount, p.publishedLessons, p.learnable])).toEqual([['H-product-design', 56, 18, false]]);
     expect(REGION_IDS.flatMap(r => regionOverview(r).paths).filter(p => getLearningPath(p.id)!.lessons.some(l => ['UI01', 'UI02', 'UI03', 'UI04'].includes(l))).map(p => p.id)).toEqual(['H-product-design']);
     expect(REGION_IDS.flatMap(r => regionOverview(r).paths).filter(p => getLearningPath(p.id)!.lessons.some(l => ['UI05', 'UI06'].includes(l))).map(p => p.id)).toEqual(['H-product-design']);
     expect(REGION_IDS.flatMap(r => regionOverview(r).paths).filter(p => getLearningPath(p.id)!.lessons.some(l => ['UI07', 'UI08', 'UI09'].includes(l))).map(p => p.id)).toEqual(['H-product-design']);
     expect(REGION_IDS.flatMap(r => regionOverview(r).paths).filter(p => getLearningPath(p.id)!.lessons.some(l => ['UI10', 'UI11'].includes(l))).map(p => p.id)).toEqual(['H-product-design']);
     expect(REGION_IDS.flatMap(r => regionOverview(r).paths).filter(p => getLearningPath(p.id)!.lessons.some(l => ['UI12', 'UI13', 'UI14'].includes(l))).map(p => p.id)).toEqual(['H-product-design']);
     expect(REGION_IDS.flatMap(r => regionOverview(r).paths).filter(p => getLearningPath(p.id)!.lessons.includes('UI15')).map(p => p.id)).toEqual(['H-product-design']);
+    expect(REGION_IDS.flatMap(r => regionOverview(r).paths).filter(p => getLearningPath(p.id)!.lessons.some(l => ['IXD01', 'IXD02', 'IXD03'].includes(l))).map(p => p.id)).toEqual(['H-product-design']);
     expect(regionOverview('web').paths.map(p => [p.id, p.lessonCount, p.publishedLessons])).toEqual([['G-frontend-engineering', 62, 62]]); // WEB-1 to WEB-5: + WEB01–WEB15; RWD-1: + RWD01–RWD04; RWD-2: + RWD05–RWD08; RWD-3: + RWD09–RWD12; MOB-1: + MOB01–MOB04; MOB-2: + MOB05–MOB08; MOB-3: + MOB09–MOB13; FE-1: + FE01–FE03; FE-2: + FE04–FE07; FE-3: + FE08–FE09; FE-4: + FE10–FE13; FE-5: + FE14–FE15
     expect(pathRegion([])).toBeUndefined();
   });

@@ -249,14 +249,15 @@ describe('design checks (UI-0: W15, W16)', () => {
       'WEB02: exercise contrast-fix: step 2 needs a factor of 1 or more (the course\'s rule: the gap between groups is at least factor × the gap within one)',
     ]));
   });
-  it('leaves every lesson written before W15 as it was: none of their steps is a design step (UI-1: the UI design lessons are the first with them)', () => {
+  it('leaves every lesson written before W15 as it was: none of their steps is a design step (UI-1: the UI design lessons are the first with them; IXD-1a: then the interaction design lessons)', () => {
     const stepsOf = (id: string) => { const w = curriculum.contents[id as keyof typeof curriculum.contents]?.webCode; return w ? [...w.examples.flatMap(e => e.observe), ...w.exercises.flatMap(x => [...x.steps, ...(x.variants ?? []).flatMap(v => v.steps)])] : []; };
-    const steps = lessons.filter(l => l.islandId !== 'ui-design').flatMap(l => stepsOf(l.lessonId));
+    const steps = lessons.filter(l => l.islandId !== 'ui-design' && l.islandId !== 'interaction-design').flatMap(l => stepsOf(l.lessonId));
     expect(steps.length).toBeGreaterThan(1000);
     expect(steps.filter(isDesignStep)).toEqual([]);
     // UI-1: every lesson with a design step is a UI design lesson, and each of UI01–UI04 has some. UI-2a: + UI05–UI06.
     // UI-2b: + UI07–UI09. UI-3: + UI10 (its † page) and UI11. UI-4: + UI12–UI14. UI-5: + UI15 (the capstone's five stages).
-    expect(lessons.filter(l => stepsOf(l.lessonId).some(isDesignStep)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15']);
+    // IXD-1a: + IXD01 and IXD02 (their panel pages and exercises); IXD03's fixed pages have none.
+    expect(lessons.filter(l => stepsOf(l.lessonId).some(isDesignStep)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02']);
   });
 });
 
@@ -283,14 +284,15 @@ describe('a design control panel (UI-0: W18)', () => {
       'WEB02: exercise card-hierarchy: mistake 1 fails "不存在的檢查", which is not the label of one of its checks',
     ]));
   });
-  it('leaves every lesson written before W18 as it was: none states modes or a design, and no mistake names a check or a state (UI-1: the UI design lessons are the first that do)', () => {
+  it('leaves every lesson written before W18 as it was: none states modes or a design, and no mistake names a check or a state (UI-1: the UI design lessons are the first that do; IXD-1a: then the interaction design lessons)', () => {
     const usesW18 = (id: string) => { const w = curriculum.contents[id as keyof typeof curriculum.contents]?.webCode;
       return !!w && (w.modes !== undefined || w.examples.some(e => e.design) || w.exercises.some(x => x.design || x.mistakes.some(m => m.fails !== undefined || m.state !== undefined))); };
-    const before = lessons.filter(l => l.islandId !== 'ui-design' && curriculum.contents[l.lessonId]?.webCode);
+    const before = lessons.filter(l => l.islandId !== 'ui-design' && l.islandId !== 'interaction-design' && curriculum.contents[l.lessonId]?.webCode);
     expect(before.length).toBeGreaterThan(50);
     expect(before.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual([]);
     // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09. UI-3: + UI10 (its † page) and UI11. UI-4: + UI12–UI14. UI-5: + UI15.
-    expect(lessons.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15']);
+    // IXD-1a: + IXD01 and IXD02 (beginner panels); IXD03 (case-analysis first, fixed pages only) states no modes or design.
+    expect(lessons.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02']);
   });
 });
 
@@ -312,13 +314,14 @@ describe('isolation from the other capabilities', () => {
   it('keeps every other lesson as it was and the curriculum valid', () => {
     expect(validateCurriculum(curriculum)).toEqual([]);
     // WEB-1: only the web foundations island's lessons use the web-code capability; RWD-1: and the responsive design island's.
-    // UI-1: and the UI design island's (UI02 and UI03 name visual-hierarchy, web-code's other activity).
+    // UI-1: and the UI design island's (UI02 and UI03 name visual-hierarchy, web-code's other activity). IXD-1a: and the
+    // interaction design island's (IXD03 is case-analysis first: its activity is case-analysis, its pages fixed examples).
     for (const l of lessons) {
-      const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend' || l.islandId === 'ui-design';
+      const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend' || l.islandId === 'ui-design' || l.islandId === 'interaction-design';
       expect(l.capabilities.includes('web-code'), l.lessonId).toBe(web);
       // The capstones (WEB15, RWD12, MOB13, FE15; UI-5: UI15): their activity is challenge-stages. UI-3: UI10 is case-analysis
       // first (its activity is case-analysis; web-code is its † page).
-      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && !['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI15', 'UI02', 'UI03', 'UI10'].includes(l.lessonId));
+      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && !['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI15', 'UI02', 'UI03', 'UI10', 'IXD03'].includes(l.lessonId));
       expect(l.activity === 'challenge-stages' && web, l.lessonId).toBe(['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI15'].includes(l.lessonId));
       expect(l.activity === 'visual-hierarchy', l.lessonId).toBe(['UI02', 'UI03'].includes(l.lessonId));
       expect(!!curriculum.contents[l.lessonId]?.webCode, l.lessonId).toBe(web);

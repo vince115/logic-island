@@ -107,13 +107,14 @@ const PAIRING = /stands alone|combined with|as its activity|^[A-Z]+\d+: activity
 const pairing = (id: string, patch: Partial<LessonMeta>) => one(id, patch).filter(p => PAIRING.test(p));
 
 describe('registration: the ui-design island on web-code, with case-analysis beside it', () => {
-  it('is a curriculum island after generative-ai with the UI prefix (prepared in UI-0c, moved to ISLAND_IDS in UI-1); interaction-design is prepared (IXD-0)', () => {
+  it('is a curriculum island after generative-ai with the UI prefix (prepared in UI-0c, moved to ISLAND_IDS in UI-1); nothing is prepared (IXD-1a published interaction-design)', () => {
     // UI-1: the world's regions are cs, ai, design, web, sys; UI is the design region's first island, so it sits between
     // the ai region's last curriculum island (generative-ai) and the web region's first (web-foundations). IXD-0 prepared
-    // interaction-design on the same panel and pairing (tests/ixd-capability.test.ts).
-    expect(PREPARED_ISLAND_IDS).toEqual(['interaction-design']);
+    // interaction-design on the same panel and pairing (tests/ixd-capability.test.ts); IXD-1a moved it to ISLAND_IDS right
+    // after ui-design (the design region's order is UI, UX, IXD, DSY; UX is not open).
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(REGION_IDS).toEqual(['cs', 'ai', 'design', 'web', 'sys']);
-    expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('generative-ai'), ISLAND_IDS.indexOf('generative-ai') + 3)).toEqual(['generative-ai', 'ui-design', 'web-foundations']);
+    expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('generative-ai'), ISLAND_IDS.indexOf('generative-ai') + 4)).toEqual(['generative-ai', 'ui-design', 'interaction-design', 'web-foundations']);
     expect(getIsland('ui-design')).toMatchObject({ regionId: 'design', order: 1 });
     expect(ISLAND_PREFIX['ui-design']).toBe('UI');
     expect(curriculum.islands.map(i => i.id)).toEqual([...ISLAND_IDS]);
@@ -446,18 +447,19 @@ describe('the ui-design island: prepared in UI-0c, published from UI-1', () => {
       expect(!!curriculum.contents[id]!.cases?.exercises.length, id).toBe(curriculum.lessons.find(l => l.lessonId === id)!.capabilities.includes('case-analysis'));
     }
   });
-  it('changes no other lesson: web-code pairs with case-analysis on UI01–UI03, UI10, UI11, UI14 and UI15 only, visual-hierarchy is UI02 and UI03, the other case-analysis and web-code lessons are the same, and the curriculum is valid', () => {
+  it('changes no other lesson: web-code pairs with case-analysis on UI01–UI03, UI10, UI11, UI14 and UI15 (and, since IXD-1a, IXD01–IXD03) only, visual-hierarchy is UI02 and UI03, the other case-analysis and web-code lessons are the same, and the curriculum is valid', () => {
     // UI-3: + UI10 (case-analysis with its † web-code page) and UI11 (web-code with its † case exercises). UI-4: + UI14 (its † case exercise).
-    // UI-5: + UI15 (the capstone's † case exercises).
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
+    // UI-5: + UI15 (the capstone's † case exercises). IXD-1a: + IXD01–IXD03 on the interaction-design island, the same
+    // pairing with both capabilities each lesson's own (tests/ixd-capability.test.ts).
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03']);
     expect(curriculum.lessons.filter(l => l.activity === 'visual-hierarchy').map(l => l.lessonId)).toEqual(['UI02', 'UI03']);
     // MIS-2 published MIS04–MIS05 on case-analysis as well (the UI-0c list, written before it merged, stopped at MIS03);
     // SA-2a published SA06 (model-diagram with case-analysis).
     expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId))
-      .toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
-    expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('web-code')).map(l => l.islandId))]).toEqual(['ui-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
-    // W18's modes and designs are UI's only: every other web-code lesson is as it was.
-    for (const l of curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.islandId !== 'ui-design')) {
+      .toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03']);
+    expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('web-code')).map(l => l.islandId))]).toEqual(['ui-design', 'interaction-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
+    // W18's modes and designs are UI's only (IXD-1a: and IXD's, tests/ixd-capability.test.ts): every other web-code lesson is as it was.
+    for (const l of curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.islandId !== 'ui-design' && l.islandId !== 'interaction-design')) {
       const web = curriculum.contents[l.lessonId]!.webCode!;
       expect([web.modes, web.exercises.some(x => x.design), web.examples.some(e => e.design)], l.lessonId).toEqual([undefined, false, false]);
     }

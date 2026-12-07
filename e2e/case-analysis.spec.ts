@@ -37,6 +37,12 @@ import { getIsland } from '@/content/world';
  * UI-5 (2026-12-07): UI15, the island's capstone (web-code and challenge-stages first), adds two † case exercises: a
  * classify (13 findings into 設計指引、本課規範與標準) and a matrix 「改動 × 原則」 (12 rows × 7 columns). The loop below
  * enters both by keyboard (a select per finding, a select per cell). UI 設計島 is now complete, so its card says 已開放.
+ *
+ * IXD-1a (2026-12-07): 互動設計島 opens with IXD01–IXD03 (no †: both capabilities are each lesson's own). IXD01 and
+ * IXD02 are web-code first with case exercises in their second section (IXD01 two classifies; IXD02 a classify and a
+ * matrix), as UI11's; IXD03 is case-analysis first with five exercises (a choice, a decision table, an order, a matrix
+ * and a classify) and two fixed web-code pages, no web exercise. The loop below walks all of them by keyboard; the
+ * island's card says 部分開放.
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -281,14 +287,15 @@ test('SA03：從頁面複製的負數（Unicode 減號 −）照樣是數字；S
   }
 });
 
-test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：課綱目錄各列出全部的課、已發布的課可點；群島總覽標示部分開放（全部發布的島標示已開放）並連到課綱；首頁與課綱不載入練習的程式', async ({ page }) => {
+test('系統分析與設計島、管理資訊系統島、UI 設計島與互動設計島開放：課綱目錄各列出全部的課、已發布的課可點；群島總覽標示部分開放（全部發布的島標示已開放）並連到課綱；首頁與課綱不載入練習的程式', async ({ page }) => {
   // SA-1 opened SA (SA01–SA05); MIS-1 opened MIS (MIS01–MIS03), on the same capability. Each island is checked with its
   // own published lessons (SA-1 compared SA's links with every case-analysis lesson, all of them SA's then).
   // UI-1: UI 設計島 (the design region's) pairs UI01–UI03 with case-analysis; UI04 has no case exercise. UI-2a: nor UI05, UI06.
   // UI-2b: nor UI07–UI09 (UI08's † part is not written). UI-3: + UI10, case-analysis first (its † is a web-code page),
   // and UI11, web-code first with † case exercises like UI01–UI03. UI-4: + UI14, like UI11 (UI12 and UI13 have none).
   // UI-5: + UI15, web-code and visualization (its challenge stages) first, with a † classify and a † matrix.
-  expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design']);
+  // IXD-1a: + 互動設計島: IXD01 and IXD02 web-code first with case exercises, IXD03 case-analysis first.
+  expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design']);
   expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
   expect(caseLessonsOf('ui-design').map(l => [l.lessonId, l.capabilities, l.activity])).toEqual([
     ['UI01', ['web-code', 'case-analysis'], 'dom-explorer'], ['UI02', ['web-code', 'case-analysis'], 'visual-hierarchy'], ['UI03', ['web-code', 'case-analysis'], 'visual-hierarchy'],
@@ -300,6 +307,12 @@ test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：�
     .toEqual([['ui15-x-kinds', 'classify', [13, 3]], ['ui15-x-principles', 'matrix', [12, 7]]]);
   // SA's and MIS's lessons are case-analysis first; among the UI lessons only UI10 is.
   expect(caseLessons.filter(l => l.capabilities[0] === 'case-analysis' && l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(['UI10']);
+  // IXD-1a: IXD01–IXD03, all with case exercises; among them only IXD03 is case-analysis first.
+  expect(caseLessonsOf('interaction-design').map(l => [l.lessonId, l.capabilities, l.activity])).toEqual([
+    ['IXD01', ['web-code', 'case-analysis'], 'dom-explorer'], ['IXD02', ['web-code', 'case-analysis'], 'dom-explorer'],
+    ['IXD03', ['case-analysis', 'web-code'], 'case-analysis']]);
+  expect(caseLessonsOf('interaction-design').map(l => [l.lessonId, curriculum.contents[l.lessonId]!.cases!.exercises.map(e => e.kind)])).toEqual([
+    ['IXD01', ['classify', 'classify']], ['IXD02', ['classify', 'matrix']], ['IXD03', ['choice', 'decision-table', 'order', 'matrix', 'classify']]]);
   // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
   expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
@@ -324,6 +337,7 @@ test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：�
     await page.goto(`/regions/${getIsland(id)!.regionId}`);
     const name = islands.find(i => i.id === id)!.name, card = page.getByRole('article', { name: new RegExp(name) });
     // UI-5: an island with every lesson published (UI 設計島 since UI15) says 已開放, the others 部分開放 (region-page.tsx).
+    // IXD-1a: 互動設計島 (3 of 14) says 部分開放.
     const all = lessons.filter(l => l.islandId === id).length === lessonsOfIsland(id).length;
     await expect(card, id).toContainText(all ? '已開放' : '部分開放');
     if (all) await expect(card, id).not.toContainText('部分開放');

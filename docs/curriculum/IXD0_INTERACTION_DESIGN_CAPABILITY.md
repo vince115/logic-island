@@ -35,7 +35,7 @@
 | 課 | 難度 | 能力、活動 | 階段 | `modes` | 為什麼 |
 |---|---|---|---|---|---|
 | IXD01 可供性、訊號與回饋 | Beginner | `['web-code', 'case-analysis']`，`dom-explorer` | W1 W5 W15 W16 W17 W18 CA1 | `beginner` | `click` 後頁面自己的回饋（W1）、`role`（W5）、連結不只靠顏色與對比（W15、W16 `distinct`）、訊號以 token 設定（W18，§4 G8）、按下狀態（W17）；「看起來可操作 × 實際可操作」（CA1） |
-| IXD02 心智模型與一致性 | Beginner | 同上 | W16 W18 CA1 | `beginner` | 同一動作的元件一致（W16 `same`）；內部／外部一致性的分類（CA1） |
+| IXD02 心智模型與一致性 | Beginner | 同上 | W1 W5 W15 W16 W18 CA1 | `beginner` | 同一動作的元件一致（W16 `same`）；內部／外部一致性的分類（CA1）。撰寫時加上 W1、W5、W15：`click` 之後頁面自己的指令稿（W1）、觀察連結與按鈕的 `role`（W5）、文字對比（W15） |
 | IXD03 原型：低擬真與高擬真 | Beginner | `['case-analysis', 'web-code']`，`case-analysis` | CA1 CA2 W1 | 無 | 以個案為主：依要驗證的問題選擬真度（CA2 決策表）、熱點 × 目標畫面與畫面順序（CA1）；可點擊原型是固定的範例頁（W1），沒有面板，所以不宣告 `webCode.modes`（稽核 §2：只有範例用到面板才宣告；`webContentProblems` 拒絕沒有範例或練習用到的模式） |
 | IXD04 錯誤預防與錯誤訊息 | Intermediate | `['web-code', 'case-analysis']`，`dom-explorer` | W1 W5 W15 W16 W17 W18 CA1 CA2 | `beginner`、`intermediate` | 錯誤狀態不只靠顏色、文字與邊框對比（W15、W16）；`aria-invalid`、`aria-describedby` 在固定頁 `observe`（W5）；錯誤欄位的焦點（W17）；確認或復原依可逆性 × 代價（CA2），訊息說出原因與解法（CA1） |
 | IXD05 表單設計 | Intermediate | 同上 | W5 W7 W9 W15 W16 W18 CA1 CA2 | `beginner`、`intermediate` | 標籤（W5 `label`）、預覽寬度（W7）、錯誤訊息與欄位的距離（W9 `box` 的 `from`、`op`）、`::placeholder` 對比與必填不只靠顏色（W15、W16）、標籤對齊與單欄（W16）；欄位取捨與驗證時機（CA1、CA2） |
@@ -60,7 +60,7 @@ IXD06–IXD14 沒有列，`ixdFromBlueprint` 對它們丟出「no interaction-de
 
 | 批次 | 課 | 先建或先等 |
 |---|---|---|
-| IXD-1a | IXD01–IXD03 | 不等 D1（不需要 HTML 修改，兩個選項下都成立；2026-12-07 更新）。島嶼在 IXD01 時移到 `ISLAND_IDS`，加單元 |
+| IXD-1a | IXD01–IXD03 | **已撰寫並整合（2026-12-07，批次 73）**：島嶼移到 `ISLAND_IDS`（`ui-design` 之後），`PREPARED_ISLAND_IDS` 改回 `[]`，加單元「可供性、心智模型與原型」（IXD01–IXD03）；IXD02 的列撰寫時加上 W1、W5、W15（§3），IXD01、IXD03 的列沒有改。不等 D1（不需要 HTML 修改，兩個選項下都成立；2026-12-07 更新） |
 | IXD-1b | IXD04–IXD05 | 等 D1 的決定（不需要新引擎；選 B 要先建 W18 擴充並改列） |
 | IXD-2 | IXD06–IXD10 | 各課的列（W2、W3 與面板的 `setup` 已由 G4 確認；IXD09 的焦點外觀用 W17，已建） |
 | IXD-3 | IXD11–IXD13 | 等 D2 的決定（選 A：IXD11 以 `data-motion` 寫；選 B：先建新階段）；G2（時間值的檢查）若要做，在這批之前 |

@@ -128,8 +128,8 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
   it('is a curriculum island after networks with SA01–SA06 written in id order and in its units; the rest stay planned outlines without a page', () => {
     // SA-1 moved it to ISLAND_IDS; MIS-0 prepared information-systems and MIS-1 published it (tests/mis-capability.test.ts);
     // UI-0c prepared ui-design and UI-1 published it (tests/ui-capability.test.ts); IXD-0 prepared interaction-design
-    // (tests/ixd-capability.test.ts; IXD-1 publishes it).
-    expect(PREPARED_ISLAND_IDS).toEqual(['interaction-design']);
+    // and IXD-1a published it (tests/ixd-capability.test.ts): nothing is prepared.
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('systems-analysis');
     // The world's order in the cs region: PL, DB, CN, SA, MIS (open since MIS-1, right after SA).
     expect(ISLAND_IDS.indexOf('systems-analysis')).toBe(ISLAND_IDS.indexOf('networks') + 1);
@@ -167,9 +167,9 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     // The island is open (available) while its 3D landscape stays planned; the case-analysis activities are implemented.
     // MIS-1: the case-analysis activity is SA's and MIS's (MIS01–MIS03); requirements-board stays SA's among the written islands.
     // UI-3: and UI's (UI10 names it; the † case exercises of UI01–UI03 and UI11, and UI-4's UI14, sit under their web-code activity;
-    // UI-5's UI15 under challenge-stages).
+    // UI-5's UI15 under challenge-stages). IXD-1a: and IXD's (IXD01–IXD03's case exercises).
     expect(getIsland('systems-analysis')).toMatchObject({ status: 'available', mapState: 'planned' });
-    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'ui-design'] });
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'interaction-design'] });
     expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented' });
     expect(getActivity('requirements-board')!.subjects).toContain('systems-analysis');
     // MD1: uml-designer stayed planned (with the planned requirement) until SA06 was written. SA-2a: SA06 is complete, so
@@ -185,7 +185,7 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     expect(validateCurriculum({ ...curriculum, lessons: [elsewhere], contents: { SA03: caseLesson() } }))
       .toContain(`SA03: ux-research ${prepared}: move it to ISLAND_IDS with its first written lesson`);
   });
-  it('keeps case-analysis to the SA and MIS lessons, UI10 and the † exercises of UI01–UI03, UI11, UI14 and UI15: every other lesson is as it was, and the curriculum is valid', () => {
+  it('keeps case-analysis to the SA and MIS lessons, UI10, the † exercises of UI01–UI03, UI11, UI14 and UI15, and IXD01–IXD03: every other lesson is as it was, and the curriculum is valid', () => {
     // MIS-1: the information-systems lessons are written on the same capability. SA-2a: a lesson that also declares
     // model-diagram (SA06) may name its activity instead (uml-designer), and only it. UI-1: UI01–UI03 add case exercises
     // beside their web-code pages (the owner-approved pairing): they declare the capability and have cases, but their
@@ -193,18 +193,21 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     // exercises the same way; UI10 is a case-analysis lesson (CA4's contrast query, the case-analysis activity) whose †
     // part is a web-code page: it declares ['case-analysis', 'web-code']. UI-4: UI14 adds its † case exercise as UI11 does.
     // UI-5: UI15, the capstone, adds its † case exercises to a challenge-stages lesson (web-code with visualization).
+    // IXD-1a: on the interaction design island case-analysis is each lesson's own capability (no †): IXD01 and IXD02 are
+    // web-code first (dom-explorer) with case exercises beside their pages, as the paired UI lessons are; IXD03 is a
+    // case-analysis lesson whose pages are web-code's fixed examples: it declares ['case-analysis', 'web-code'], as UI10 does.
     for (const l of curriculum.lessons) {
-      const cases = l.islandId === 'systems-analysis' || l.islandId === 'information-systems' || l.lessonId === 'UI10', paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15'].includes(l.lessonId);
+      const cases = l.islandId === 'systems-analysis' || l.islandId === 'information-systems' || l.lessonId === 'UI10' || l.lessonId === 'IXD03', paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02'].includes(l.lessonId);
       const model = l.capabilities.includes('model-diagram');
       expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases || paired);
       expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && !model);
       expect((MODEL_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && model);
       expect(curriculum.contents[l.lessonId]?.cases !== undefined, l.lessonId).toBe(cases || paired);
       if (paired) expect([l.capabilities, l.activity], l.lessonId).toEqual(l.lessonId === 'UI15' ? [['web-code', 'visualization', 'case-analysis'], 'challenge-stages'] : [['web-code', 'case-analysis'], l.activity]);
-      if (l.lessonId === 'UI10') expect(l.capabilities).toEqual(['case-analysis', 'web-code']);
+      if (l.lessonId === 'UI10' || l.lessonId === 'IXD03') expect(l.capabilities, l.lessonId).toEqual(['case-analysis', 'web-code']);
     }
     expect(curriculum.lessons.filter(l => l.capabilities.includes('model-diagram')).map(l => l.lessonId)).toEqual(['SA06']);
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems', 'ui-design']);
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design']);
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

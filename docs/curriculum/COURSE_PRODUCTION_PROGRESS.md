@@ -6,11 +6,11 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 300 |
-| 規劃中課程 | 220 |
+| 已發布課程 | 303 |
+| 規劃中課程 | 217 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 57.7% |
-| 最近一批（第 72 批）完成 | 1 堂（UI15） |
+| 整體覆蓋率 | 58.3% |
+| 最近一批（第 73 批）完成 | 3 堂（IXD01、IXD02、IXD03） |
 | 可完整學完的學習路線 | 3 條（APCS／資訊科學基礎、網路與系統、前端工程）／12 條 |
 
 ## 批次
@@ -88,6 +88,7 @@
 | 70 | 2026-12-07 | UI10、UI11 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，12 個警告都在沒有改的檔案，與動工前相同）、Vitest 197 檔 6041 passed／1 failed／9 skipped（唯一的失敗是 world-paths 的 case-analysis 科目還沒加上 ui-design，改正後與 sa-capability、mis-capability 一起重跑 178 項通過；UI10、UI11 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build（.next/static/chunks 的 96 個 chunk 與動工前逐檔相同）、E2E 指定的六個 spec 桌機＋手機 347 passed／9 skipped／0 failed、完整 E2E 665 passed／2 failed／303 skipped（兩項是 #36 的 D.3-5c 與 D.3-6d，單獨重跑仍失敗，與動工前相同）、個案 E2E 以鍵盤走過 UI10 的色塊表格與對比題（兩種捨入、「:1」、多一位與常見錯誤是「不對」、其他單位是格式錯誤），並以故意把 UI10 粗體註記的等級填成 AA、故意少設 UI11 的 added-stroke 證明兩個迴圈都會失敗、/、/curriculum、/regions/design 的初始 JavaScript 逐檔相同，UI10、UI11 的課程頁與 UI09 是同一組 script、洩題掃描 src 與 docs 乾淨 |
 | 71 | 2026-12-07 | UI12、UI13、UI14 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，12 個警告都在沒有改的檔案，與 UI-3 相同）、Vitest 197 檔 6048 passed／0 failed／9 skipped（UI12–UI14 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build（.next/static/chunks 的 96 個 chunk 與 UI-3 逐檔相同）、E2E 指定的六個 spec 桌機＋手機 361 passed／9 skipped／2 failed（兩項都是新寫的 UI14 寬度測試以為 600px 時表格仍是 520px；課程的表格 width: 100%、min-width: 520px，600px 時填滿；改正測試的期望後單獨重跑 2 passed）、完整 E2E 680 passed／3 failed／303 skipped（三項是 candidate-integration 的 D.3-5c、D.3-5b、D.3-6d；單獨重跑時 D.3-5b 通過，D.3-5c 與 D.3-6d 是 #36 已知的兩項，與動工前相同）、旗標開（LOGIC_ISLAND_REGIONAL_WORLD=1）的建置與 regional-world、island-interactions 50 passed／10 skipped／0 failed，之後以預設設定重新建置（與第一次的 UI-4 建置逐檔相同）、面板迴圈走過 UI12–UI14 每個中階與進階的練習，並以故意略過 UI12 結帳頁焦點外框的 focus-width 證明迴圈會失敗、UI14 以手寫 CSS 解題、UI12 以鍵盤操作狀態切換器、UI13 以鍵盤按頁面的「深色模式」、UI14 分店比較表的兩種寬度、375px 的 UI01–UI14、/、/curriculum、/regions/design、/learn/color-contrast 的初始 JavaScript 逐檔相同，UI12–UI14 的課程頁與 UI09 是同一組 script、洩題掃描 src 與 docs 乾淨 |
 | 72 | 2026-12-07 | UI15 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，12 個警告都在沒有改的檔案，與 UI-4 相同）、Vitest 197 檔 6050 passed／0 failed／9 skipped（UI15 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build（.next/static/chunks 的 96 個 chunk 與 UI-4 逐檔相同）、E2E 指定的六個 spec 桌機＋手機 369 passed／9 skipped／0 failed、完整 E2E 687 passed／2 failed／303 skipped（兩項是 candidate-integration 的 D.3-5c、D.3-6d，單獨重跑仍然失敗，是 #36 已知、與動工前相同的兩項）、旗標開（LOGIC_ISLAND_REGIONAL_WORLD=1）的建置與 regional-world、island-interactions 50 passed／10 skipped／0 failed，之後以預設設定重新建置（與第一次的 UI-5 建置逐檔相同）、面板迴圈走過 UI15 的五個頁面與五關，並以故意略過第二關的寬版邊界（margin）證明迴圈會失敗、UI15 的五個關卡以鍵盤走過（目標與說明沒有反引號）、UI15 的分類與矩陣以鍵盤走過、375px 的 UI01–UI15、/、/curriculum、/regions/design、/learn/color-contrast 與 UI01–UI14 的初始 JavaScript 逐檔相同，UI15 的課程頁與 UI09 是同一組 script、洩題掃描 src 與 docs 乾淨 |
+| 73 | 2026-12-07 | IXD01、IXD02、IXD03 | `TBD` | — | 未合併 | 驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，12 個警告都在沒有改的檔案，與 UI-5 相同）、Vitest 199 檔 6153 passed／0 failed／9 skipped、撰寫者的檢查 IXD01、IXD02、IXD03 各 8/8（IXD01 改類別名稱後重跑仍是 8/8）、UI 的建構器（uiFromBlueprint 的每一列與 ui-design 的課）輸出與整合前逐位元組相同、Production build 335 頁（整合前 332），.next/static/chunks 的 108 個 chunk 與整合前逐檔相同、E2E 指定的六個 spec 桌機＋手機第一次 381 passed／9 skipped／4 failed（IXD01 在 375px 水平溢出 14px：個案練習與 IXD 的 375px 測試，兩種專案各一項；改短 IXD01 的兩個類別名稱、重新建置之後）385 passed／9 skipped／0 failed、面板迴圈走過 IXD01、IXD02 的面板練習（IXD01 的加入書單以 W17 強制按下）、375px 的 IXD01–IXD02、個案迴圈以鍵盤走過 IXD01–IXD03 的九個個案練習、/、/curriculum、/regions/design 的初始 JavaScript 逐檔相同，IXD01–IXD03 的課程頁與 UI09 是同一組 script、洩題掃描 src 與 docs 乾淨 |
 
 ## 各區域與島嶼
 
@@ -110,7 +111,7 @@
 | AI 人工智慧群島 | AI 工程與 MLOps 島 | OPS | 0 | 20 | 0.0% |
 | 數位設計群島 | UI 設計島 | UI | 15 | 0 | 100.0% |
 | 數位設計群島 | UX 研究島 | UX | 0 | 15 | 0.0% |
-| 數位設計群島 | 互動設計島 | IXD | 0 | 14 | 0.0% |
+| 數位設計群島 | 互動設計島 | IXD | 3 | 11 | 21.4% |
 | 數位設計群島 | 設計系統島 | DSY | 0 | 12 | 0.0% |
 | 網頁與應用開發群島 | 網頁基礎島 | WEB | 15 | 0 | 100.0% |
 | 網頁與應用開發群島 | 前端開發島 | FE | 15 | 0 | 100.0% |
@@ -426,6 +427,25 @@
 | UI13 | 深色模式與主題 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
 | UI14 | 資料密集介面：表格與儀表板 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
 | UI15 | UI 設計島綜合專題：重新設計一個畫面 | 完成 | 100% | 活動 challenge-stages | 通過 | `TBD` | 已完成（待合併） |
+
+### 數位設計群島 · 互動設計島（IXD）
+
+| 課程 | 名稱 | 製作狀態 | 教材完成度 | 互動 | 測試（發布閘門） | Commit | 發布狀態 |
+|---|---|---|---|---|---|---|---|
+| IXD01 | 可供性、訊號與回饋 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
+| IXD02 | 心智模型與一致性 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
+| IXD03 | 原型：低擬真與高擬真 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
+| IXD04 | 錯誤預防與錯誤訊息 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| IXD05 | 表單設計 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| IXD06 | 載入、空狀態與進度 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| IXD07 | 導覽模式 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| IXD08 | 無障礙原則：POUR 與 WCAG | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| IXD09 | 鍵盤與螢幕閱讀器的使用情境 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| IXD10 | 目標尺寸、Fitts 定律與手勢設計 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| IXD11 | 動效：時間、緩動與減少動態 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| IXD12 | 原型測試與迭代 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| IXD13 | 介面文案與微文案 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| IXD14 | 互動設計島綜合專題：可存取的互動原型 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 
 ### 網頁與應用開發群島 · 網頁基礎島（WEB）
 

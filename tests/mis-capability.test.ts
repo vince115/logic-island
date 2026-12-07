@@ -38,8 +38,8 @@ validateTerminalLessonsFirst();
 describe('registration: the information-systems island on the case-analysis capability', () => {
   it('is a curriculum island after systems-analysis with the MIS prefix (prepared in MIS-0, moved to ISLAND_IDS in MIS-1)', () => {
     // MIS-1: the island is the last of the cs region (PL, DB, CN, SA, MIS); UI-0c then prepared ui-design, which UI-1 published;
-    // IXD-0 prepared interaction-design (IXD-1 publishes it).
-    expect(PREPARED_ISLAND_IDS).toEqual(['interaction-design']);
+    // IXD-0 prepared interaction-design, which IXD-1a published.
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('information-systems');
     expect(ISLAND_IDS.indexOf('information-systems')).toBe(ISLAND_IDS.indexOf('systems-analysis') + 1);
     expect(ISLAND_PREFIX['information-systems']).toBe('MIS');
@@ -202,15 +202,16 @@ describe('the information-systems island: prepared in MIS-0, published from MIS-
       expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();
     }
     // The island is open (available) while its 3D landscape stays planned; the case-analysis activity is SA's and MIS's now
-    // (UI-3: and UI's, whose UI10 names it).
+    // (UI-3: and UI's, whose UI10 names it; IXD-1a: and IXD's, whose IXD03 names it).
     expect(getIsland('information-systems')).toMatchObject({ status: 'available', mapState: 'planned' });
-    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'ui-design'] });
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'interaction-design'] });
   });
-  it('adds MIS01–MIS05 and changes no other lesson: case-analysis is SA01–SA06, MIS01–MIS05 and (UI-1) UI01–UI03\'s † exercises, every lesson is on a curriculum island, and the curriculum is valid', () => {
+  it('adds MIS01–MIS05 and changes no other lesson: case-analysis is SA01–SA06, MIS01–MIS05, (UI-1) UI01–UI03\'s † exercises and (IXD-1a) IXD01–IXD03, every lesson is on a curriculum island, and the curriculum is valid', () => {
     // MIS-2: + MIS04–MIS05. SA-2a: + SA06 (its use-case description is case-analysis beside its model-diagram). UI-1: + UI01–UI03,
     // whose † case exercises sit beside their web-code pages (UI0 §6.2a item 1). UI-3: + UI10 (a case-analysis lesson on
     // CA4's contrast query) and UI11 (its † case exercises). UI-4: + UI14 (its † case exercise). UI-5: + UI15 (the capstone's † case exercises).
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
+    // IXD-1a: + IXD01–IXD03 (case-analysis is each lesson's own capability there, beside web-code).
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03']);
     for (const l of curriculum.lessons) expect((ISLAND_IDS as readonly string[]).includes(l.islandId), l.lessonId).toBe(true);
     expect(Object.keys(curriculum.contents).filter(id => id.startsWith('MIS'))).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
     expect(validateCurriculum(curriculum)).toEqual([]);

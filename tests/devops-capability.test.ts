@@ -105,8 +105,8 @@ describe('the devops-cicd island: prepared in CICD-0, published from CICD-1', ()
   it('is a curriculum island after network-servers with its first lessons written in id order and in its unit; the rest stay planned outlines without a page', () => {
     // KUB-0 prepared kubernetes-reliability and KUB-1 published it; SA-0a prepared systems-analysis and SA-1 published it;
     // MIS-0 prepared information-systems and MIS-1 published it; UI-0c prepared ui-design and UI-1 published it; IXD-0
-    // prepared interaction-design (IXD-1 publishes it).
-    expect(PREPARED_ISLAND_IDS).toEqual(['interaction-design']);
+    // prepared interaction-design and IXD-1a published it: nothing is prepared.
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('devops-cicd');
     // The world's order in the systems region: LNX, DKR, SRV, CLD (still planned), CICD, KUB.
     expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('network-servers') + 1);
