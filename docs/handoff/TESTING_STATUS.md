@@ -82,6 +82,16 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### UI-5（2026-12-07，`ui/5-batch-6`）
+
+- UI 設計島發布最後一堂 UI15 UI 設計綜合專題（`challenge-stages` 視覺化的六個階段，五個 web-code 頁面、五個練習頁面宣告中階＋進階面板；† 是 CA1 的個案練習：分類 13 項、矩陣 12×7）。引擎、控制項、`ChallengeStages` 元件都沒有修改。課程檔的 sha1 是 `fef8b258…`：撰寫時第 845 行的階段目標寫了 `` `data-theme` ``，`ChallengeStages` 以純文字顯示目標與說明，會留下字面的反引號；依擁有者核可的做法 (a)，只把這一處改成純文字 `data-theme`，沒有修改共用元件、也沒有加入 Markdown 渲染。第 825 行起（階段資料）沒有任何反引號。
+- 已發布 299 → 300；UI 設計島 14 → 15／15，島嶼狀態 `complete`；設計區域與學習路線 H 15／56（UX、IXD、DSY 仍規劃中）；`island-capabilities.json` 的 `ui-design` 從 `missing` 改為 `ready`（欄位只允許 `ready`／`prepared`／`missing`，唯一的讀者是 `scripts/curriculum-queue.ts`，完整的島不再是候選，只影響佇列表的能力標籤）；world-catalog 的規劃範例改為 UX01；路由快照兩份各多 `ui-design-capstone`。
+- 測試：`ui-capability` 列出 UI15 的面板與六個階段；`curriculum.spec` 的 UI 島 15 個連結、0 個規劃中；`case-analysis.spec` 以鍵盤操作 UI15 的分類與矩陣，`/regions/design` 的 UI 卡片在全部發布時是「已開放」（`region-page.tsx` 的規則；原本的「部分開放」斷言隨之改寫，沒有放寬）；`webcode-lessons.spec` 的面板迴圈涵蓋 UI15 的五頁，375px 擴及 UI01–UI15（逾時 +30 秒為 450 秒，與先前相同的做法），新增 UI15 的挑戰階段測試：以鍵盤（End、Home、Enter、ArrowLeft、Shift+Tab）走過每個階段、檢查每一階段的標題、目標、說明與課程標籤、✓ 完成／▶ 目前／待做的數量、資料與頁面上的標題、目標、說明都沒有反引號、重來，UI14 的下一課連到 UI15，全部 15 堂完成時課程頁顯示「UI 設計島全部完成！」。
+- 結果（整合副本，UI-4 整合副本＋本批）：tsc 通過；ESLint 0 個錯誤（12 個警告與 UI-4 相同）；Vitest **197 檔、6059 項：6050 passed／9 skipped**；UI15 的 zz 試做 6／6；Production build 通過；E2E 指定的六個 spec 桌機＋手機 **378 項：369 passed／9 skipped／0 failed**；完整 E2E **992 項：687 passed／2 failed／303 skipped**（D.3-5c、D.3-6d，#36，`--workers=1` 單獨重跑仍失敗，與先前相同）；旗標開 REGIONAL_WORLD 的建置與 regional-world、island-interactions **60 項：50 passed／10 skipped**，再以預設設定重建，初始 JavaScript 與第一次相同；`/`、`/curriculum`、`/regions/design`、`/learn/color-contrast` 與 UI01–UI14 的初始 JavaScript 逐檔相同（96 個 chunk 沒有新增、刪除或改變），UI15 的課程頁與 UI09 是同一組 15 個腳本（2,755,200 raw／921,204 gzip／753,175 brotli）；洩漏掃描（`src`、`docs`）clean；進度文件 `--check` 為最新（300／520）。
+- 突變測試：面板迴圈略過 `ui15-x-grid` 的 `margin`（留在 32px，解答是 40px）時桌機與手機都在「ui15-x-grid solution」失敗，還原後逐位元相同。
+- 這個分支建在 #125（觀念測驗的正確答案顯示）之上；課程、測試與 E2E 檔與整合副本逐檔相同。合在一起的樹（整合副本＋#125 的兩個檔案）另外確認：tsc 通過；`quiz-dom` 13／13；完整 Vitest **198 檔、6063 passed／9 skipped**（第一次有 4 項是 KUB12 的終端機課預先驗證超過 5 秒，當時另一個副本同時在跑 Vitest、負載 9.7；四個檔案單獨重跑 312 項全部通過）；Production build 通過；`curriculum.spec` 桌機＋手機 **89 passed／1 skipped**；`webcode-lessons` 與 `case-analysis` 的 UI 與個案測驗（`-g "UI|個案|case"`）**100 passed**；scratch 的驗收 spec（UI15 五個關卡的起始、24 個常見錯誤、參考解答與重設；跨群島 8 堂與 UI01–UI15 的測驗結論列）**48 passed**。
+- 沒有做：真機、Firefox、WebKit 未檢查。
+
 ### 觀念測驗答錯時的正確答案（2026-12-07，`curriculum/quiz-answer-rich`）
 
 - 問題：提交後答錯的題目顯示「答錯了，正確答案是：…」，這一行把正確選項當純文字寫出；選項清單本身經過 `<Rich>`，所以選項裡的 `` `code` `` 在這一行會露出反引號。全站有 581 個正確選項含反引號（299 課），UI 設計島 10 個（UI07 五題、UI12 兩題、UI13 一題、UI15 兩題）。由 UI15 綜合專題的格式稽核發現（`ChallengeStages` 的 goal 是純文字，UI15 已改內容；這裡是共用測驗元件的錯誤，不是單一課程的內容）。

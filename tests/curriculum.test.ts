@@ -96,7 +96,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'large-language-models').map(l => l.lessonId)).toEqual(ids('LLM', LLM_DONE));
     expect(GEN_DONE).toBeGreaterThanOrEqual(2);
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
-    expect(UI_DONE).toBeGreaterThanOrEqual(14); // UI-1: UI01–UI04; UI-2a: + UI05–UI06; UI-2b: + UI07–UI09; UI-3: + UI10–UI11; UI-4: + UI12–UI14
+    expect(UI_DONE).toBe(15); // UI-1: UI01–UI04; UI-2a: + UI05–UI06; UI-2b: + UI07–UI09; UI-3: + UI10–UI11; UI-4: + UI12–UI14; UI-5: + UI15 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(ids('UI', UI_DONE));
     expect(WEB_DONE).toBeGreaterThanOrEqual(4);
     expect(lessons.filter(l => l.islandId === 'web-foundations').map(l => l.lessonId)).toEqual(ids('WEB', WEB_DONE));
@@ -198,7 +198,7 @@ describe('curriculum (E.1)', () => {
     // UI-1: the UI design lessons follow uiFromBlueprint's per-lesson table (UI_SHAPES): web-code design pages, with no program
     // code; UI01–UI03 add their † case-analysis exercises (the owner-approved pairing), so case-analysis is SA's, MIS's and
     // those three. UI-3: + UI11's † case exercises; UI10 is the other way round, a case-analysis lesson (CA4's contrast
-    // query) with a † web-code page, so it is paired too. UI-4: + UI14's † case exercises (UI12 and UI13 have none). A lesson declares its row's capabilities, then its † ones when it has
+    // query) with a † web-code page, so it is paired too. UI-4: + UI14's † case exercises (UI12 and UI13 have none). UI-5: + UI15's (the capstone: challenge-stages, web-code with visualization, then its † case-analysis). A lesson declares its row's capabilities, then its † ones when it has
     // them; it has web-code content exactly when it declares web-code, and case content exactly when it declares case-analysis.
     for (const l of lessons.filter(l => l.islandId === 'ui-design')) {
       const shape = UI_SHAPES[l.lessonId], paired = l.capabilities.length > shape.capabilities.length;
@@ -206,9 +206,9 @@ describe('curriculum (E.1)', () => {
         .toEqual([paired ? [...shape.capabilities, ...shape.optional!] : shape.capabilities, shape.activity, [], shape.visualization, hasCapability(l, 'web-code'), hasCapability(l, 'case-analysis')]);
     }
     // The paired UI lessons, and the one that is case-analysis first.
-    expect(lessons.filter(l => l.islandId === 'ui-design' && l.capabilities.length > UI_SHAPES[l.lessonId].capabilities.length).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14']);
+    expect(lessons.filter(l => l.islandId === 'ui-design' && l.capabilities.length > UI_SHAPES[l.lessonId].capabilities.length).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
     expect(lessons.filter(l => l.islandId === 'ui-design' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['UI10', 'case-analysis', 'case-analysis']]);
-    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE), ...ids('MIS', MIS_DONE), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14']);
+    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE), ...ids('MIS', MIS_DONE), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
     // LLM-1: the language-model lessons are taught with the llm-explorer capability (its explorer is the blueprint's
     // activity), with Python beside it only where the blueprint's exercise is code-python; no other lesson declares it.
     // GEN-1: the generative-ai lessons follow the same mapping (GEN02's exercise is code-python).
