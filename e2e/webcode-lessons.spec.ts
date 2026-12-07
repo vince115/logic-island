@@ -577,10 +577,11 @@ function panelViews(page: Page, lessonId: (typeof uiLessons)[number]['lessonId']
     ...web.exercises.filter(x => isPanel(x.design)).map(x => ({ id: x.id, view: exerciseBox(page, x) }))];
 }
 
-test('UI 設計島開放（UI-1、UI-2a、UI-2b、UI-3、UI-4）：課綱目錄列出 15 堂、已撰寫的 14 堂可點；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+test('UI 設計島開放（UI-1、UI-2a、UI-2b、UI-3、UI-4、UI-5）：課綱目錄列出 15 堂、15 堂全部可點；數位設計群島總覽標示已開放並連到課綱', async ({ page }) => {
   // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09. UI-3: + UI10 (case-analysis first; its † web-code page puts it here too) and UI11.
-  // UI-4: + UI12–UI14; only UI15 is planned.
-  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14']);
+  // UI-4: + UI12–UI14. UI-5: + UI15 (the capstone); nothing on the island is planned any more, so the island's card on the
+  // region page says 已開放 (published === lessonCount, region-page.tsx), not 部分開放.
+  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15']);
   expect(uiLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId));
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /UI 設計島/ });
@@ -591,18 +592,20 @@ test('UI 設計島開放（UI-1、UI-2a、UI-2b、UI-3、UI-4）：課綱目錄�
   await expect(island.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(15 - uiLessons.length);
   await page.goto('/regions/design');
   const card = page.getByRole('article', { name: new RegExp(uiIsland.name) });
-  await expect(card).toContainText('部分開放');
+  await expect(card).toContainText('已開放');
+  await expect(card).not.toContainText('部分開放');
   await expect(card.getByRole('link')).toHaveAttribute('href', '/curriculum#island-ui-design');
   await expect(card.getByRole('link')).toContainText(`${uiLessons.length} 堂已開放`);
 });
 
-test('UI 課的面板在 375 px（UI01–UI14）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+test('UI 課的面板在 375 px（UI01–UI15）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
   // UI-2a: + UI05 and UI06 (their 1280px and 1024px previews are drawn smaller and never widen the page).
   // UI-2b: + UI07 (its keyword menus, whose options carry long font stacks, stay inside the column), UI08 and UI09.
   // UI-3: + UI10 (its † page beside the case board's colour tables) and UI11; 30 s more for each of the two.
   // UI-4: + UI12 (its state switchers above the preview), UI13 and UI14 (advanced panels: their CSS is an editor); 30 s more each.
-  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14']);
-  test.setTimeout(420_000);
+  // UI-5: + UI15 (ten panels, intermediate and advanced, two with state switchers, beside its challenge stages); 30 s more.
+  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15']);
+  test.setTimeout(450_000);
   await page.setViewportSize({ width: 375, height: 812 });
   for (const lesson of uiLessons) {
     await page.goto(`/curriculum/${lesson.slug}`);
@@ -626,6 +629,86 @@ test('UI 課的面板在 375 px（UI01–UI14）：每個面板依序是控制�
     }
     expect(await noOverflow(page), `${lesson.lessonId} 375 px 沒有水平溢出`).toBeLessThanOrEqual(0);
   }
+});
+
+// UI-5 (2026-12-07): UI15 is the island's capstone, on the shared challenge stepper (as PL20 and WEB15). Its five stages are
+// drawn on the server and stepped by keyboard: End and Home (which move to a stage, so pressing them again before the page
+// has hydrated changes nothing), Enter on 下一步, the arrow keys and 重來. ChallengeStages prints a stage's title, goal
+// and detail as plain text, so a `code` mark would show its backticks (UI15's draft had one in a goal, fixed before UI-5):
+// none is in the data or on the page. The island ends with UI15, and its completion shows once all 15 are done.
+test('UI 設計島綜合專題（UI15）：五個關卡用鍵盤依序前進並列出用到的課程，目標與說明不出現反引號；UI15 是本島最後一堂；15 堂都完成後顯示 UI 設計島全部完成', async ({ page }) => {
+  const lesson = uiLessons.find(l => l.lessonId === 'UI15')!, title = (id: string) => lessons.find(l => l.lessonId === id)!.title;
+  const viz = curriculum.contents.UI15!.visualization!;
+  if (viz.kind !== 'challenge-stages') throw new Error(`UI15's visualization is ${viz.kind}`);
+  const stages = [['評估與修正', ['UI01', 'UI02', 'UI03', 'UI04', 'UI10', 'UI12']], ['格線與間距', ['UI04', 'UI05']], ['字體', ['UI06', 'UI07']],
+    ['色彩、對比與深色', ['UI08', 'UI09', 'UI10', 'UI13']], ['狀態', ['UI09', 'UI12']]] as const;
+  expect(viz.stages.map(s => [s.title, s.concepts])).toEqual(stages.map(([name, used]) => [name, [...used]]));
+  for (const s of viz.stages) for (const text of [s.title, s.goal, s.detail]) expect(text, `${s.title}: no backtick`).not.toContain('`');
+  await page.goto(`/curriculum/${lesson.slug}`);
+  await expect(page.getByRole('navigation', { name: '本課內容' }).getByRole('link', { name: '互動視覺化' })).toHaveAttribute('href', '#visualization');
+  const box = page.locator('#visualization'), body = box.locator('[aria-live="polite"]');
+  await expect(box.getByRole('heading', { level: 2 })).toHaveText(`互動視覺化：${viz.title}`);
+  const heading = (i: number) => box.getByRole('heading', { level: 4, name: `階段 ${i + 1}：${stages[i][0]}`, exact: true });
+  const [reset, prev, next] = ['重來', '上一步', '下一步'].map(name => box.getByRole('button', { name, exact: true }));
+  await expect(box.getByRole('group', { name: '階段控制（方向鍵也可以切換）' })).toBeVisible();
+  // Hydrated: End on 下一步 jumps to the last stage (pressed again if it came too early); Home goes back to the first.
+  await expect(async () => {
+    await next.focus();
+    await page.keyboard.press('End');
+    await expect(heading(4)).toBeVisible({ timeout: 5_000 });
+  }, 'stepper hydrated').toPass({ timeout: 60_000 });
+  // 下一步 is disabled on the last stage, so focus moves to 上一步 and stays in the group.
+  await expect(prev).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(heading(0)).toBeVisible();
+  await expect(next).toBeFocused();
+  for (const [i, [, used]] of stages.entries()) {
+    const s = viz.stages[i];
+    await expect(heading(i)).toBeVisible();
+    await expect(body).toContainText(`目標：${s.goal}`);
+    await expect(body).toContainText(s.detail);
+    await expect(body).not.toContainText('`');
+    for (const id of used) await expect(body.getByText(`${id} ${title(id)}`, { exact: true }), `${s.title}: ${id}`).toBeVisible();
+    await expect(box.getByText('✓ 完成', { exact: true })).toHaveCount(i);
+    await expect(box.getByText('▶ 目前', { exact: true })).toHaveCount(1);
+    await expect(box.getByText('待做', { exact: true })).toHaveCount(stages.length - 1 - i);
+    await expect(box.getByText(`階段 ${i + 1}／${stages.length}`, { exact: true })).toBeVisible();
+    await expect(next).toBeEnabled({ enabled: i < stages.length - 1 });
+    if (i < stages.length - 1) {
+      await expect(next).toBeFocused();
+      await page.keyboard.press('Enter');
+    }
+  }
+  await expect(prev).toBeFocused();
+  await expect(box.locator('ol li').filter({ hasText: '待做' })).toHaveCount(0);
+  await page.keyboard.press('ArrowLeft');
+  await expect(heading(3)).toBeVisible();
+  // 重來 by keyboard: it is before 上一步 in the group; afterwards it is disabled and focus moves to 下一步.
+  await page.keyboard.press('Shift+Tab');
+  await expect(reset).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(heading(0)).toBeVisible();
+  await expect(box.getByText('✓ 完成', { exact: true })).toHaveCount(0);
+  await expect(reset).toBeDisabled();
+  await expect(next).toBeFocused();
+  // UI15 ends the island: no next lesson, nothing planned after it; UI14 now leads to it.
+  await expect(page.locator('a[rel="next"]')).toHaveCount(0);
+  await expect(page.getByText('規劃中，尚未開放')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /本島課程已到最後一堂.*返回UI 設計島課綱/ })).toHaveAttribute('href', '/curriculum#island-ui-design');
+  await expect(page.getByRole('region', { name: '本島課程已到最後一堂' })).toContainText(`這是${uiIsland.name}的最後一堂。`);
+  await expect(page.locator('a[rel="prev"]')).toHaveAttribute('href', `/curriculum/${uiLessons.find(l => l.lessonId === 'UI14')!.slug}`);
+  await page.evaluate(ids => {
+    const at = '2026-12-07T10:00:00.000Z', done: Record<string, unknown> = {};
+    for (const id of ids) done[id] = { startedAt: at, readAt: at, quiz: { correct: 8, total: 8, at }, completedAt: at };
+    localStorage.setItem('logic-island.progress', JSON.stringify({ version: 1, lessons: done }));
+  }, uiLessons.map(l => l.lessonId));
+  await page.goto(`/curriculum/${uiLessons.find(l => l.lessonId === 'UI14')!.slug}`);
+  await expect(page.locator('a[rel="next"]')).toHaveAttribute('href', `/curriculum/${lesson.slug}`);
+  await page.goto('/curriculum');
+  const island = page.getByRole('region', { name: /UI 設計島/ });
+  await expect(island).toContainText(`${uiIsland.name}：已完成 15／15 堂`);
+  await expect(island.getByText(`${uiIsland.name}全部完成！`)).toBeVisible();
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
 });
 
 test('UI 課的預覽寬度（UI02 閱讀動線的範例）：用鍵盤切換寬度，框架裡的頁面就依那個寬度排版；頁面不水平捲動', async ({ page }) => {

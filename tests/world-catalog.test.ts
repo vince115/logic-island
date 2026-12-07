@@ -33,8 +33,13 @@ describe('lesson catalog (F.0)', () => {
     // UI-4: UI13 is published as well (a web-code lesson: its activity is dom-explorer now); UI15, the island's capstone, is
     // the example of a planned one (the blueprint's activity, no link).
     expect(getCatalogLesson('UI13')).toMatchObject({ islandId: 'ui-design', lessonStatus: 'complete', href: '/curriculum/dark-mode-and-theming', activity: 'dom-explorer' });
-    expect(getCatalogLesson('UI15')).toMatchObject({ islandId: 'ui-design', lessonStatus: 'planned', activity: 'challenge-stages' });
-    expect(getCatalogLesson('UI15')?.href).toBeUndefined();
+    // UI-5: UI15, the capstone, is published too (its activity is challenge-stages, as the blueprint's): every UI lesson is
+    // complete, so the planned example is UX01, the first lesson of the design region's next island (its blueprint activity,
+    // no link).
+    expect(getCatalogLesson('UI15')).toMatchObject({ islandId: 'ui-design', lessonStatus: 'complete', href: '/curriculum/ui-design-capstone', activity: 'challenge-stages' });
+    expect(lessonsOfIsland('ui-design').filter(l => l.lessonStatus !== 'complete')).toEqual([]);
+    expect(getCatalogLesson('UX01')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'planned', activity: 'case-study-board' });
+    expect(getCatalogLesson('UX01')?.href).toBeUndefined();
     expect(lessonsOfIsland('machine-learning')).toHaveLength(25);
     expect(getCatalogLesson('DB01')).toMatchObject({ islandId: 'databases', lessonStatus: 'complete', href: '/curriculum/database-concepts', activity: 'sql-playground' });
     // F.1d: the database island is written to the end; DB19 keeps its blueprint gap (cloud platforms) once written.

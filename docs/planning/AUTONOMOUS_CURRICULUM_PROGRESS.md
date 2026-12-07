@@ -13,13 +13,13 @@
 
 ## 總覽
 
-已發布 **299／520**（57.5%）；規劃中 221。
+已發布 **300／520**（57.7%）；規劃中 220。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 131 | 29 | 81.9% |
 | AI 人工智慧群島 | 25 | 135 | 15.6% |
-| 數位設計群島 | 14 | 42 | 25.0% |
+| 數位設計群島 | 15 | 41 | 26.8% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 74 | 15 | 83.1% |
 
@@ -50,7 +50,7 @@
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 2／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN03 需要尚未發布的 DL01 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 0／20 | pipeline and deployment simulation | 缺少 | OPS01–OPS04（4 堂） | 缺少課程能力；OPS05 需要尚未發布的 DL08 |
-| 數位設計群島 | UI 設計島（UI） | 14／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; a per-lesson mapping (UI_SHAPES) | 缺少 | UI15–UI15（1 堂） | 缺少課程能力 |
+| 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
 | 數位設計群島 | UX 研究島（UX） | 0／15 | case-analysis + model-diagram | 缺少 | UX01–UX15（15 堂） | 缺少課程能力 |
 | 數位設計群島 | 互動設計島（IXD） | 0／14 | case-analysis + a11y checks | 缺少 | IXD01–IXD14（14 堂） | 缺少課程能力 |
 | 數位設計群島 | 設計系統島（DSY） | 0／12 | design-token board | 缺少 | DSY01–DSY12（12 堂） | 缺少課程能力 |
@@ -75,7 +75,6 @@
 | 系統分析與設計島（SA） | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2–MD6 (DFD and BPMN, class, sequence, activity and state, component and C4) not built | 14 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md). SA-0b built model-diagram MD1 (the core and the use-case notation, SA0_MODEL_DIAGRAM_CAPABILITY.md §18; the product owner decided §14.1 on 2026-12-06), so SA06 is writable (SA_SHAPES row: uml-designer, model-diagram + case-analysis, MD1 + CA1); SA-2a published SA06 (use-case modeling: the structured editor without a canvas, 本課的規則 told apart from UML's own, the owner's decisions §14.1a; uml-designer implemented). The status stays missing: SA07–SA20 need MD2–MD6 and CA4–CA6 (SA07 on waits for MD2–MD4) and have no SA_SHAPES row yet, and program-code pairing (†) comes with MD3 |
 | 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 15 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), MIS-3a (2026-12-06, MIS0 §14) built the case-analysis stages CA7 (derived columns, ratio, group ranks, totals), CA9 (data quality rules, the violations query, the rules exercise) and CA8 (server-drawn bar and line charts, the chart query, grid decision tables) and registered kpi-dashboard on case-analysis (planned until a complete lesson uses it), so MIS_SHAPES has rows MIS06–MIS09 and they can be written (misFromBlueprint builds them); MIS10 on still waits (CA10 and the warehouse dataset for MIS10–MIS11, then CA11) and misFromBlueprint refuses them; the status is the lead's to set |
 | AI 工程與 MLOps 島（OPS） | pipeline and deployment simulation | 4 | 0 | — |
-| UI 設計島（UI） | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; a per-lesson mapping (UI_SHAPES) | 1 | 0 | UI-0 built W15, W16 and W18; UI-0c prepared the island (uiFromBlueprint, UI_SHAPES UI01–UI07, the visual-hierarchy activity, web-code paired with case-analysis; UI0_DESIGN_LAB_CAPABILITY.md); UI-1 published UI01–UI04 on the beginner panel, UI01–UI03 with their † case-analysis exercises (the island opens, after generative-ai in ISLAND_IDS: the design region's first open island; UI_DESIGN_ISLAND.md); UI-2a published UI05 (layout grids, the first lesson with intermediate panels) and UI06 (typography, beginner; its UI_SHAPES row lists W7 for its preview widths and resize), without † parts. W18b built the W18 keyword control that UI07 (Chinese and multilingual typesetting) needed (the keyword kind sets font-family, white-space, overflow-wrap, word-break and line-break from a list of safe values; lang stays an observe and quiz topic; UI0 §4.4 and the W18b record). W17 (2026-12-06) added what UI12 needed: the state step, which forces :hover, :focus-visible or :active on an element for the checks after it, and a state switcher above the preview of a page that lists states (UI0 W17 record). UI-2b published UI07 (Chinese and multilingual typesetting, the first lesson with keyword controls, beginner and intermediate; its UI_SHAPES row lists W9 for its box checks with op), UI08 (colour in HSL, beginner; its † part needs CA4 and is not written, so it is published without it) and UI09 (colour systems and semantic colours, beginner and intermediate), without † parts; the rows of UI02 and UI05 list W9 too (each has a box check with op max). UI-3 built case-analysis CA4, the contrast query with colour tables (ratio, relative luminance, AA/AAA level and the smallest fix; floored so a fail never shows as a pass), for UI10 and UI08's † (UI0_DESIGN_LAB_CAPABILITY.md, CA4 對比查詢), then published UI10 (contrast and readability: the first UI lesson that is case-analysis first, on CA4's contrast queries, with a † web-code page and a beginner panel exercise) and UI11 (icons and imagery, beginner and intermediate panels, with its † case-analysis exercises); UI10 joins 色彩與對比 and UI11 starts 圖示、狀態與主題. UI_SHAPES maps UI01–UI14 (the rows of UI11–UI14 came with their lessons; UI12–UI14 declare intermediate and advanced, the first rows with advanced). UI-4 published UI12 (component states, the first published lesson on W17: state switchers on two pages and two exercises, and checks that force hover, active and focus-visible with state steps), UI13 (dark mode and theming, a page button that switches the theme, clicked by every exercise's checks) and UI14 (data-dense interfaces, with its † case-analysis exercise, CA1), the first lessons whose panels are advanced (the generated CSS may be edited by hand; the controls are then disabled); UI12 and UI13 join 圖示、狀態與主題 and UI14 starts 資料密集介面與綜合專題. The status stays missing until UI15 is published: UI15 (UI-5, challenge-stages) comes next and has no UI_SHAPES row yet; the queue takes five lessons at a time, so it must not offer UI15 as ready |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
 | 互動設計島（IXD） | case-analysis + a11y checks | 14 | 0 | — |
 | 設計系統島（DSY） | design-token board | 12 | 0 | — |
@@ -92,7 +91,7 @@
 | AI 研究 | 62／142 | 否 |
 | AI 應用工程 | 34／89 | 否 |
 | 前端工程 | 62／62 | 是 |
-| 產品設計 | 14／56 | 否 |
+| 產品設計 | 15／56 | 否 |
 | AI 架構 | 26／66 | 否 |
 | 全端部署 | 59／62 | 否 |
 | AI 基礎設施 | 53／60 | 否 |
@@ -519,7 +518,7 @@
 | UI12 | 元件狀態：懸停、焦點、停用、錯誤 | 已發布（閘門通過） | UI09 | dom-explorer | — |
 | UI13 | 深色模式與主題 | 已發布（閘門通過） | UI09、UI10 | dom-explorer | — |
 | UI14 | 資料密集介面：表格與儀表板 | 已發布（閘門通過） | UI05、UI12 | dom-explorer | — |
-| UI15 | UI 設計島綜合專題：重新設計一個畫面 | 待能力 | UI05、UI07、UI12 | challenge-stages | 課程能力 |
+| UI15 | UI 設計島綜合專題：重新設計一個畫面 | 已發布（閘門通過） | UI05、UI07、UI12 | challenge-stages | — |
 
 ### 數位設計群島 · UX 研究島（UX）
 
