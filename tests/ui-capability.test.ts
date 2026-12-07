@@ -107,10 +107,11 @@ const PAIRING = /stands alone|combined with|as its activity|^[A-Z]+\d+: activity
 const pairing = (id: string, patch: Partial<LessonMeta>) => one(id, patch).filter(p => PAIRING.test(p));
 
 describe('registration: the ui-design island on web-code, with case-analysis beside it', () => {
-  it('is a curriculum island after generative-ai with the UI prefix (prepared in UI-0c, moved to ISLAND_IDS in UI-1); nothing is prepared', () => {
+  it('is a curriculum island after generative-ai with the UI prefix (prepared in UI-0c, moved to ISLAND_IDS in UI-1); interaction-design is prepared (IXD-0)', () => {
     // UI-1: the world's regions are cs, ai, design, web, sys; UI is the design region's first island, so it sits between
-    // the ai region's last curriculum island (generative-ai) and the web region's first (web-foundations).
-    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    // the ai region's last curriculum island (generative-ai) and the web region's first (web-foundations). IXD-0 prepared
+    // interaction-design on the same panel and pairing (tests/ixd-capability.test.ts).
+    expect(PREPARED_ISLAND_IDS).toEqual(['interaction-design']);
     expect(REGION_IDS).toEqual(['cs', 'ai', 'design', 'web', 'sys']);
     expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('generative-ai'), ISLAND_IDS.indexOf('generative-ai') + 3)).toEqual(['generative-ai', 'ui-design', 'web-foundations']);
     expect(getIsland('ui-design')).toMatchObject({ regionId: 'design', order: 1 });

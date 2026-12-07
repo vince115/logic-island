@@ -198,6 +198,8 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '圖示、狀態與主題', summary: '圖示是符號、圖像是內容，一組圖示共用一個尺寸與筆畫，只有圖示的按鈕要有無障礙名稱，不常見的圖示加上看得見的文字，依裝飾、資訊與功能三種作用決定圖片的替代文字；元件的預設、滑過、按下、鍵盤焦點、停用、唯讀與錯誤狀態，看得見的焦點外框，錯誤不只靠紅色並以文字說明怎麼改；深色主題不是把顏色反過來，以語意 token 切換兩組值，尊重系統偏好也記得讀者的選擇，越高的表面越亮、品牌色調亮並降低彩度，兩個主題都達到 AA 並維持同一個層級', lessonIds: range('UI', 11, 13) },
     { title: '資料密集介面與綜合專題', summary: '表格文字靠左、數字靠右並使用等寬數字，依情境選擇密集或舒適的列高，表頭和資料分得出來，灰色小字也達到 AA；儀表板讓主要指標最大最前、相關指標成組，判斷問題該用表格、圖還是單一數字回答，窄螢幕上的表格在自己的區域裡捲動或重排，頁面本身不左右捲動；綜合專題把一個畫面從評估到改版走完：先把問題分成標準、本課規範與設計指引，再分五關修正層級與分組、格線與間距、字體、語意 token 與深色主題、元件狀態，最後寫成可以檢查的設計說明', lessonIds: range('UI', 14, 15) },
   ],
+  // IXD-0 (2026-12-07): the interaction-design island is prepared for authoring; its units come with its first lessons (IXD-1).
+  'interaction-design': [],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },
     { title: '型別與多型', summary: '靜態與動態、強與弱型別、型別推論；多載、覆寫與泛型', lessonIds: range('PL', 4, 5) },

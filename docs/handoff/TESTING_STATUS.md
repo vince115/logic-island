@@ -82,6 +82,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### IXD-0：互動設計島的登錄（2026-12-07，`ixd/0-registration`，疊在 UI-5 之上）
+
+- 只登錄、不寫課：`PREPARED_ISLAND_IDS = ['interaction-design']`、`ISLAND_PREFIX` 加 `IXD`、`units.ts` 的空清單；`lessons.ts` 的 `designFromBlueprint` 由 UI 與 IXD 共用，`IXD_SHAPES` 有 IXD01–IXD05 的暫定列、`ixdFromBlueprint`；`island-capabilities.json` 的 `interaction-design` 改為 `prepared`。紀錄在 [IXD0_INTERACTION_DESIGN_CAPABILITY](../curriculum/IXD0_INTERACTION_DESIGN_CAPABILITY.md)。**D1（學習者是否親手修改 HTML）與 D2（IXD11 是否以 `data-motion` 代替 `prefers-reduced-motion`）仍待負責人決定**；IXD01–IXD05 的列以 D1 的建議預設為前提，是暫定的，D1 決定之前不寫課。登錄可以撤回（紀錄 §2）。
+- UI 建構器的相容：`uiFromBlueprint` 的輸出與訊息逐位元相同（938 行，含 UI15 有無 † 與五個暫時替換的合成列；sha256 `76ccdd95…`），`tests/ui-capability.test.ts` 逐字斷言錯誤訊息。
+- 探針（Chromium，暫時的測試檔，跑完刪除）：G8 關鍵字控制項設在 token 上（`text-decoration-line`、`cursor`）可行、直接設 `cursor` 被拒；G4 面板練習的 `setup` 保留在練習上，W2 的 `wait` 與 W3 的 `request` 可用。
+- 測試：新的 `tests/ixd-capability.test.ts`（登錄、每一列、建構器的錯誤、合成的 IXD01 與 IXD03 通過驗證與發布閘門、prepared 島嶼的課被拒、其他課不變）；六個列出 prepared 島嶼的測試改為 `['interaction-design']`。私有的撰寫工具 `zz-ixd-lesson.test.ts` 在拋棄式的 IXD01、IXD03 上 7／7，不提交。
+- 結果（整合副本，UI-5＋#125 的樹＋本批）：tsc 通過；ESLint 0 個錯誤；完整 Vitest 第二次 **199 檔、6145 passed／9 skipped**（第一次有 1 項 `world-review.test.tsx` 的 P1-37 在滿載下冷啟動動態匯入超過 5 秒，單獨重跑三次都通過，該測試讀的預先渲染頁面與本批前相同）；Production build 通過（332 頁）；E2E `webcode-lessons`、`case-analysis`、`curriculum` 桌機＋手機 **325 passed／1 skipped**；`/`、`/curriculum`、`/regions/design` 的初始 JavaScript 逐檔相同，108 個靜態 chunk 與 UI-5 的建置相同（稽核文件的文字讓 Tailwind 多產生 `.ease-out`，共用 CSS +180 B，這是 main 自 #122 起就有的檔案，不是本批）；`/curriculum` 與 `/regions/design` 的 IXD 仍是規劃中、沒有課程連結；進度文件 `--check` 為最新。
+- 沒有做：沒有 IXD 課；真機、Firefox、WebKit 未檢查。
+
 ### UI-5（2026-12-07，`ui/5-batch-6`）
 
 - UI 設計島發布最後一堂 UI15 UI 設計綜合專題（`challenge-stages` 視覺化的六個階段，五個 web-code 頁面、五個練習頁面宣告中階＋進階面板；† 是 CA1 的個案練習：分類 13 項、矩陣 12×7）。引擎、控制項、`ChallengeStages` 元件都沒有修改。課程檔的 sha1 是 `fef8b258…`：撰寫時第 845 行的階段目標寫了 `` `data-theme` ``，`ChallengeStages` 以純文字顯示目標與說明，會留下字面的反引號；依擁有者核可的做法 (a)，只把這一處改成純文字 `data-theme`，沒有修改共用元件、也沒有加入 Markdown 渲染。第 825 行起（階段資料）沒有任何反引號。

@@ -25,7 +25,7 @@
 
 ## 下一批（自動選擇）
 
-目前沒有能力已備妥、先修已滿足的島嶼；先處理「能力缺口」的第一項。
+**互動設計島（IXD）**：IXD01 可供性、訊號與回饋、IXD02 心智模型與一致性、IXD03 原型：低擬真與高擬真、IXD04 錯誤預防與錯誤訊息、IXD05 表單設計。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
 
 能力缺口中最優先的是 **機器學習島（ML）**：需要 python-code + data-explorer (fixed datasets, metrics computed in the browser)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 39 堂。
 
@@ -52,7 +52,7 @@
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 0／20 | pipeline and deployment simulation | 缺少 | OPS01–OPS04（4 堂） | 缺少課程能力；OPS05 需要尚未發布的 DL08 |
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
 | 數位設計群島 | UX 研究島（UX） | 0／15 | case-analysis + model-diagram | 缺少 | UX01–UX15（15 堂） | 缺少課程能力 |
-| 數位設計群島 | 互動設計島（IXD） | 0／14 | case-analysis + a11y checks | 缺少 | IXD01–IXD14（14 堂） | 缺少課程能力 |
+| 數位設計群島 | 互動設計島（IXD） | 0／14 | web-code pages repaired with the W18 design panel (beginner and intermediate modes: controls only, no HTML or CSS written by hand, if the owner takes the audit's recommended D1 default), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes), paired with case-analysis (CA1, CA2) for the judgements a page cannot check; the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES) | 已備妥（可開始撰寫） | IXD01–IXD14（14 堂） | — |
 | 數位設計群島 | 設計系統島（DSY） | 0／12 | design-token board | 缺少 | DSY01–DSY12（12 堂） | 缺少課程能力 |
 | 網頁與應用開發群島 | 網頁基礎島（WEB） | 15／15 | web-code (HTML, CSS and JavaScript pages in a sandboxed frame beside the DOM the browser built; exercises checked by steps on that page, verified in Chromium) | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 前端開發島（FE） | 15／15 | web-code with TypeScript pages (W11: script.ts checked by the compiler and transpiled; types checks), module pages (W12: ES modules with an entry in the HTML, TSX checked against React and DOM declarations, React running in the frame), test pages (W13: the site's teaching subset of Vitest and Testing Library, tests checks) and an explicit model of the Next.js App Router with streamed responses (W14, W14b) | 可用 | 全島完成 | — |
@@ -76,7 +76,6 @@
 | 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 15 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), MIS-3a (2026-12-06, MIS0 §14) built the case-analysis stages CA7 (derived columns, ratio, group ranks, totals), CA9 (data quality rules, the violations query, the rules exercise) and CA8 (server-drawn bar and line charts, the chart query, grid decision tables) and registered kpi-dashboard on case-analysis (planned until a complete lesson uses it), so MIS_SHAPES has rows MIS06–MIS09 and they can be written (misFromBlueprint builds them); MIS10 on still waits (CA10 and the warehouse dataset for MIS10–MIS11, then CA11) and misFromBlueprint refuses them; the status is the lead's to set |
 | AI 工程與 MLOps 島（OPS） | pipeline and deployment simulation | 4 | 0 | — |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
-| 互動設計島（IXD） | case-analysis + a11y checks | 14 | 0 | — |
 | 設計系統島（DSY） | design-token board | 12 | 0 | — |
 | 雲端基礎設施島（CLD） | architecture simulation | 15 | 0 | — |
 
@@ -544,20 +543,20 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| IXD01 | 可供性、訊號與回饋 | 待能力 | — | case-study-board | 課程能力 |
-| IXD02 | 心智模型與一致性 | 待能力 | IXD01 | case-study-board | 課程能力、先修 IXD01 |
-| IXD03 | 原型：低擬真與高擬真 | 待能力 | IXD01 | case-study-board | 課程能力、先修 IXD01 |
-| IXD04 | 錯誤預防與錯誤訊息 | 待能力 | IXD02 | case-study-board | 課程能力、先修 IXD02 |
-| IXD05 | 表單設計 | 待能力 | IXD04 | case-study-board | 課程能力、先修 IXD04 |
-| IXD06 | 載入、空狀態與進度 | 待能力 | IXD01 | case-study-board | 課程能力、先修 IXD01 |
-| IXD07 | 導覽模式 | 待能力 | IXD02 | mobile-nav-sim | 課程能力、先修 IXD02 |
-| IXD08 | 無障礙原則：POUR 與 WCAG | 待能力 | IXD01 | a11y-checker | 課程能力、先修 IXD01 |
-| IXD09 | 鍵盤與螢幕閱讀器的使用情境 | 待能力 | IXD08 | a11y-checker | 課程能力、先修 IXD08 |
-| IXD10 | 目標尺寸、Fitts 定律與手勢設計 | 待能力 | IXD01 | case-study-board | 課程能力、先修 IXD01 |
-| IXD11 | 動效：時間、緩動與減少動態 | 待能力 | IXD06 | case-study-board | 課程能力、先修 IXD06 |
-| IXD12 | 原型測試與迭代 | 待能力 | IXD03 | case-study-board | 課程能力、先修 IXD03 |
-| IXD13 | 介面文案與微文案 | 待能力 | IXD04 | case-study-board | 課程能力、先修 IXD04 |
-| IXD14 | 互動設計島綜合專題：可存取的互動原型 | 待能力 | IXD05、IXD09、IXD12 | challenge-stages | 課程能力、先修 IXD05、IXD09、IXD12 |
+| IXD01 | 可供性、訊號與回饋 | 大綱 | — | case-study-board | — |
+| IXD02 | 心智模型與一致性 | 待先修 | IXD01 | case-study-board | 先修 IXD01 |
+| IXD03 | 原型：低擬真與高擬真 | 待先修 | IXD01 | case-study-board | 先修 IXD01 |
+| IXD04 | 錯誤預防與錯誤訊息 | 待先修 | IXD02 | case-study-board | 先修 IXD02 |
+| IXD05 | 表單設計 | 待先修 | IXD04 | case-study-board | 先修 IXD04 |
+| IXD06 | 載入、空狀態與進度 | 待先修 | IXD01 | case-study-board | 先修 IXD01 |
+| IXD07 | 導覽模式 | 待先修 | IXD02 | mobile-nav-sim | 先修 IXD02 |
+| IXD08 | 無障礙原則：POUR 與 WCAG | 待先修 | IXD01 | a11y-checker | 先修 IXD01 |
+| IXD09 | 鍵盤與螢幕閱讀器的使用情境 | 待先修 | IXD08 | a11y-checker | 先修 IXD08 |
+| IXD10 | 目標尺寸、Fitts 定律與手勢設計 | 待先修 | IXD01 | case-study-board | 先修 IXD01 |
+| IXD11 | 動效：時間、緩動與減少動態 | 待先修 | IXD06 | case-study-board | 先修 IXD06 |
+| IXD12 | 原型測試與迭代 | 待先修 | IXD03 | case-study-board | 先修 IXD03 |
+| IXD13 | 介面文案與微文案 | 待先修 | IXD04 | case-study-board | 先修 IXD04 |
+| IXD14 | 互動設計島綜合專題：可存取的互動原型 | 待先修 | IXD05、IXD09、IXD12 | challenge-stages | 先修 IXD05、IXD09、IXD12 |
 
 ### 數位設計群島 · 設計系統島（DSY）
 

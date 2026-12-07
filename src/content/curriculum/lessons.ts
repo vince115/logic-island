@@ -695,16 +695,24 @@ export const UI_SHAPES: Readonly<Record<string, UiShape>> = {
  * (the design control panel).
  */
 export const WEB_STAGES_BUILT: readonly string[] = ['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18'];
-/** The engine stages of each capability a UI design lesson may need: web-code's W stages, case-analysis's CA stages (CA4, contrast, built in UI-3). */
+/** The engine stages of each capability a UI design lesson may need: web-code's W stages, case-analysis's CA stages (CA4, contrast, built in UI-3). IXD-0: an interaction design lesson's too. */
 const UI_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability; built: readonly string[] }[] = [
   { pattern: /^W\d+$/, capability: 'web-code', built: WEB_STAGES_BUILT },
   { pattern: /^CA\d+$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },
 ];
-export function uiFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
+/**
+ * UI-0c's builder, shared since IXD-0 (2026-12-07) by the two islands taught on the design panel with case-analysis
+ * beside it (ui-design and interaction-design): the lesson's row in `shapes` matches its blueprint activity, names a
+ * registered activity and needs only built stages of UI_STAGE_FAMILIES (the optional part's only when it is added).
+ * `what` names the island's lessons in the messages ("a UI design"). uiFromBlueprint's answers and messages are the
+ * ones it gave before (tests/ui-capability.test.ts asserts them word for word).
+ */
+function designFromBlueprint(island: 'ui-design' | 'interaction-design', what: string, shapes: Readonly<Record<string, UiShape>>,
+  lessonId: string, summary: string, minutes: number, withOptional: boolean): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
-  if (!b || b.islandId !== 'ui-design') throw new Error(`${lessonId} is not a UI design lesson of the blueprint`);
-  const s = UI_SHAPES[lessonId];
-  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no ui-design lesson shape for the blueprint activity ${b.activity}`);
+  if (!b || b.islandId !== island) throw new Error(`${lessonId} is not ${what} lesson of the blueprint`);
+  const s = shapes[lessonId];
+  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no ${island} lesson shape for the blueprint activity ${b.activity}`);
   if (!(LESSON_ACTIVITIES as readonly string[]).includes(s.activity)) throw new Error(`${lessonId}: the ${s.activity} activity is not registered yet`);
   if (withOptional && !s.optional) throw new Error(`${lessonId} has no optional capability`);
   // The optional part's stages count only when it is added.
@@ -718,6 +726,53 @@ export function uiFromBlueprint(lessonId: string, summary: string, minutes: numb
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
     status: 'complete', version: '1.0.0', activity: s.activity as LessonActivity,
     capabilities: withOptional ? [...s.capabilities, ...s.optional!] : [...s.capabilities], blueprintId: lessonId };
+}
+export function uiFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
+  return designFromBlueprint('ui-design', 'a UI design', UI_SHAPES, lessonId, summary, minutes, withOptional);
+}
+/**
+ * IXD-0 (2026-12-07): a lesson of the interaction-design island (互動設計島) written from its blueprint outline,
+ * docs/curriculum/IXD0_INTERACTION_DESIGN_CAPABILITY.md. The island's declared capability ("case-analysis + a11y
+ * checks") is the pairing UI-0c built for it (UI0_DESIGN_LAB_CAPABILITY.md, UI-0c 實作紀錄 §2.4): a page the learner
+ * repairs with the W18 panel, checked by W5's accessibility checks and W15/W16's design checks, and case exercises (CA1,
+ * CA2) beside it. Unlike UI's † rows, case-analysis is a main capability here (IXD0_READINESS_AUDIT.md §2), so no row has
+ * an `optional` part. The shape, the stage families and the builder are UI's (designFromBlueprint, UI_STAGE_FAMILIES);
+ * `modes` follow the same rule: a Beginner lesson ['beginner'], an Intermediate one ['beginner', 'intermediate'].
+ * These rows assume the audit's recommended default for D1, an open product owner's decision (§2 of the record; the audit's §3):
+ * learners answer with the controls and never write HTML or CSS; the HTML is observed on fixed pages. They are
+ * provisional until the owner decides, and no IXD lesson is written before then. IXD03 is case-analysis first (like UI10) and its pages are fixed examples without a panel (no W18), so its `modes`
+ * are empty: it declares no webCode.modes (the audit's rule, §2: such a lesson declares modes only when an example
+ * uses the panel; webContentProblems rejects declared modes no example or exercise uses). IXD01–IXD05 (batch IXD-1) are mapped, on
+ * built stages only; IXD06–IXD14 have no row yet. The blueprint's case-study-board is dom-explorer (a page to repair)
+ * or case-analysis, as for UI and MIS; no activity is registered.
+ */
+type IxdShape = UiShape;
+/** A page to repair with case exercises beside it: both capabilities are the lesson's own (no †). */
+const ixdPage = (stages: string[], modes: WebDesignMode[]): IxdShape =>
+  ({ blueprint: 'case-study-board', activity: 'dom-explorer', capabilities: ['web-code', 'case-analysis'], visualization: 'none', stages, modes });
+export const IXD_SHAPES: Readonly<Record<string, IxdShape>> = {
+  // Affordances, signifiers and feedback: the page's own feedback after a click (W1), roles (W5), links not by colour
+  // alone and contrast (W15, W16 distinct), consistent signifiers through tokens (W18), the pressed state (W17, built
+  // since UI-4); a matrix "looks operable × is operable" (CA1).
+  IXD01: ixdPage(['W1', 'W5', 'W15', 'W16', 'W17', 'W18', 'CA1'], ['beginner']),
+  // Mental models and consistency: the same action looks the same (W16 same) through the panel; internal and external
+  // consistency classified (CA1).
+  IXD02: ixdPage(['W16', 'W18', 'CA1'], ['beginner']),
+  // Prototyping fidelity, case-analysis first: fidelity chosen from the question to answer (CA2's decision table), hotspot
+  // × target screen with no dead end and the screens' order (CA1); a clickable prototype as a fixed example page (W1),
+  // no panel: no modes.
+  IXD03: { blueprint: 'case-study-board', activity: 'case-analysis', capabilities: ['case-analysis', 'web-code'], visualization: 'none', stages: ['CA1', 'CA2', 'W1'], modes: [] },
+  // Error prevention and messages: the error state not by colour alone, its text and the field's border contrast (W15,
+  // W16), aria-invalid and aria-describedby observed on fixed pages (W5), the focused field in error (W17); confirm or
+  // undo by reversibility × cost (CA2), messages that say the cause and the fix (CA1).
+  IXD04: ixdPage(['W1', 'W5', 'W15', 'W16', 'W17', 'W18', 'CA1', 'CA2'], ['beginner', 'intermediate']),
+  // Form design: labels observed (W5 label), preview widths (W7), an error message's distance from its field (W9 box
+  // from, op), placeholder contrast and required not by colour alone (W15, W16), label alignment and one column (W16
+  // align, rank); fields kept or cut and when to validate (CA1, CA2).
+  IXD05: ixdPage(['W5', 'W7', 'W9', 'W15', 'W16', 'W18', 'CA1', 'CA2'], ['beginner', 'intermediate']),
+};
+export function ixdFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
+  return designFromBlueprint('interaction-design', 'an interaction design', IXD_SHAPES, lessonId, summary, minutes, withOptional);
 }
 /**
  * WEB-0 (2026-11-23): a web foundations lesson written from its blueprint outline (slug, title, objectives, concepts,
