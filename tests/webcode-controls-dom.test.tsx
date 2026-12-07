@@ -7,7 +7,7 @@ import { WEB_DESIGN_SHELL, WebExampleView, WebExerciseBox } from '@/components/c
 import { designCss } from '@/lib/webcode/controls';
 import { HARNESS_LIVE_CSS } from '@/lib/webcode/live-css';
 import type { WebDesignPanel, WebExercise, WebReport, WebRun, WebRunner } from '@/lib/webcode/lesson';
-import { challengeExercise, hierarchyExample, hierarchyExercise, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
+import { breakExercise, challengeExercise, fontExercise, hierarchyExample, hierarchyExercise, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
 import { headingExercise, styledExample } from './support/webcode-fixture';
 
 /*
@@ -250,6 +250,57 @@ describe('the other modes', () => {
     expect((screen.getByRole('textbox', { name: `${x.title}：CSS` }) as HTMLTextAreaElement).value).toBe(x.starter.css);
     expect(within(container.querySelector('ol[aria-labelledby]') as HTMLElement).getAllByRole('listitem').map(li => li.textContent)).toEqual(['檢查：A 標準提示文字達到 AA', '檢查：B 本課規範提示文字的明度在 40% 以下']);
     expect(screen.getByText(/每一項設計檢查都標出它的性質/).textContent).toContain('B 本課規範：這一課設定的設計限制，不是業界一律的標準');
+  });
+});
+
+describe('keyword controls (W18b)', () => {
+  const CJK = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei"';
+  it('are labelled native selects: each option the value and its name; the generated CSS follows, one post per change to the same preview; reset brings the initial values back', async () => {
+    const x = breakExercise(), d = panelOf(x);
+    const { container } = render(<View exercise={x}/>);
+    const { frame, css } = await loadedFrame(container);
+    const fields = [...screen.getByRole('group', { name: '設計控制項' }).querySelectorAll<HTMLElement>('input, select')];
+    expect(fields.map(f => [f.tagName, f.tabIndex, container.querySelector(`label[for="${f.id}"]`)?.textContent])).toEqual([['SELECT', 0, '價格的換行'], ['SELECT', 0, '長網址的斷行']]);
+    const options = (name: string) => [...(screen.getByRole('combobox', { name }) as HTMLSelectElement).options].map(o => [o.value, o.textContent]);
+    expect(options('價格的換行')).toEqual([['normal', 'normal（在空白處換行）'], ['nowrap', 'nowrap（不換行）']]);
+    expect(options('長網址的斷行')).toEqual([['normal', 'normal（只在允許斷行的地方）'], ['break-word', 'break-word（放不下時才在任何位置）'], ['anywhere', 'anywhere（任何位置都可以斷行）']]);
+    expect(shownCss(container)).toBe(x.starter.css);
+    expect(css()).toEqual([x.starter.css]);
+    // From the keyboard: the select takes the focus, and choosing an option (as typing its first letters does) applies it.
+    const wrap = screen.getByRole('combobox', { name: '長網址的斷行' }) as HTMLSelectElement;
+    wrap.focus();
+    expect(document.activeElement).toBe(wrap);
+    fireEvent.change(wrap, { target: { value: 'anywhere' } });
+    expect(wrap.value).toBe('anywhere');
+    expect(shownCss(container)).toBe(designCss(d, { ...d.initial, 'url-wrap': 'anywhere' }));
+    expect(shownCss(container)).toContain('.url {\n  /* 長網址的斷行 */\n  overflow-wrap: anywhere;\n}');
+    // Exactly one more post, of that CSS, to the same frame (not reloaded).
+    expect(css()).toEqual([x.starter.css, shownCss(container)]);
+    expect(frameOf(container)).toBe(frame);
+    fireEvent.change(screen.getByRole('combobox', { name: '價格的換行' }), { target: { value: 'nowrap' } });
+    expect(shownCss(container)).toBe(x.solution.css);
+    expect(css()).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: '重設' }));
+    expect(['價格的換行', '長網址的斷行'].map(name => (screen.getByRole('combobox', { name }) as HTMLSelectElement).value)).toEqual(['normal', 'normal']);
+    expect(shownCss(container)).toBe(x.starter.css);
+    await waitFor(() => expect(frameOf(container)).not.toBe(frame));
+  });
+  it('takes a font stack with its quotes as one option, checks the CSS it makes, and shows the reference solution\'s stack with its name and the start', async () => {
+    const x = fontExercise();
+    const pages: Parameters<WebRunner>[0][] = [];
+    render(<View exercise={x} run={async page => { pages.push(page); return { ...report(), results: [{ ok: true }, { ok: true }] }; }}/>);
+    const font = screen.getByRole('combobox', { name: '說明文字的字體' }) as HTMLSelectElement;
+    expect([...font.options].map(o => o.textContent)).toEqual([`${CJK}（只有中文字體，沒有通用字族）`, `${CJK}, sans-serif（中文黑體，最後是無襯線字族）`, `${CJK}, serif（中文黑體，最後是襯線字族）`, 'sans-serif（只有通用字族）']);
+    expect(font.value).toBe(CJK);
+    fireEvent.change(font, { target: { value: `${CJK}, sans-serif` } });
+    fireEvent.click(screen.getByRole('button', { name: '檢查' }));
+    await screen.findByText('全部通過。');
+    expect(pages[0].files).toEqual({ html: x.fixed!.html, css: x.solution.css });
+    cleanup();
+    render(<WebDesignSolution exercise={x}/>);
+    expect(within(screen.getByRole('list', { name: `${x.title}：參考解答的控制項設定` })).getAllByRole('listitem').map(li => li.textContent)).toEqual([
+      `說明文字的字體：${CJK}, sans-serif（中文黑體，最後是無襯線字族）（一開始是 ${CJK}（只有中文字體，沒有通用字族））`]);
+    expect(document.querySelector('pre')!.textContent!.replace(/^ $/gm, '')).toBe(x.solution.css);
   });
 });
 

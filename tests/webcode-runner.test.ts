@@ -12,7 +12,8 @@ import { HARNESS_STREAM } from '@/lib/webcode/stream-frame';
 import { reactRuntime } from '@/lib/webcode/react-runtime';
 import { CLASSIC_SCROLL_BARS, openWebBrowser, type WebBrowser } from './support/webcode-browser';
 import { badgeExercise, greetExercise, headingExercise, webContent } from './support/webcode-fixture';
-import { designLessons, hierarchyExercise, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
+import { breakExercise, designLessons, fontExercise, hierarchyExercise, keywordLesson, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
+import { designCss, KEYWORD_VALUES } from '@/lib/webcode/controls';
 import { withLiveCss } from '@/lib/webcode/live-css';
 import { checkModulesInNode, tsModuleEnvironment } from './support/webcode-typescript';
 
@@ -3261,6 +3262,38 @@ describe('a design control panel (UI-0: W18)', () => {
       'exercise card-hierarchy: the typical mistake "說明文字仍是淺灰色 #9e9e9e，在白色上只有 2.67:1。" does not fail "按鈕文字達到 AA" (it fails "說明文字達到 AA")',
       'exercise card-hierarchy: the controls write a rule for aside .ghost, which matches nothing on the page',
     ]);
+  }, 60_000);
+  inBrowser('W18b keyword controls: the fixture lesson holds; a font stack is checked on its computed value; nowrap keeps the price on one line and anywhere keeps the URL in its column, in any font', async () => {
+    expect(await webBehaviourProblems(keywordLesson(), browser!.run)).toEqual([]);
+    // Every keyword the panel may write is one Chromium takes for its property.
+    const supported = await browser!.evaluate<Record<string, boolean>>(`(() => { const out = {}; for (const [p, vs] of Object.entries(${JSON.stringify(KEYWORD_VALUES)})) for (const v of vs) out[p + ': ' + v] = CSS.supports(p, v); return out; })()`);
+    expect(Object.entries(supported).filter(([, ok]) => !ok)).toEqual([]);
+    expect(Object.keys(supported)).toHaveLength(17);
+    // The font stack: style includes reads the computed value (whitespace collapsed, case aside), whatever fonts the machine has.
+    const font = fontExercise(), fd = font.design as Extract<WebExercise['design'], { controls: unknown }>;
+    const fontRun = async (v: string) => (await checkWebExercise(font, { css: designCss(fd, { 'desc-font': v }) }, browser!.run)).results.map(r => [r.ok, r.message]);
+    const CJK = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei"';
+    expect(await fontRun(`${CJK}, sans-serif`)).toEqual([[true, ''], [true, '']]);
+    expect(await fontRun(CJK)).toEqual([[false, '`.desc` 的 font-family 計算後是 "noto sans tc", "pingfang tc", "microsoft jhenghei"。'], [true, '']]);
+    expect(await fontRun(`${CJK}, serif`)).toEqual([[false, '`.desc` 的 font-family 計算後是 "noto sans tc", "pingfang tc", "microsoft jhenghei", serif。'], [true, '']]);
+    expect(await fontRun('sans-serif')).toEqual([[true, ''], [false, '`.desc` 的 font-family 計算後是 sans-serif。']]);
+    // As Chromium serializes it (the check compares it lower-cased): the names keep their quotes, the generic family has none.
+    expect(await browser!.evaluate<string>(`(() => { const p = document.createElement('p'); p.style.fontFamily = ${JSON.stringify(`${CJK}, sans-serif`)}; document.body.append(p); const v = getComputedStyle(p).fontFamily; p.remove(); return v; })()`))
+      .toBe('"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif');
+    // Line breaking, by construction: the same results in a sans-serif, a serif and a monospace font.
+    const lines = breakExercise(), ld = lines.design as Extract<WebExercise['design'], { controls: unknown }>;
+    for (const family of ['sans-serif', 'serif', 'monospace']) {
+      const run = async (space: string, wrap: string) => (await checkWebExercise(lines, { css: `${designCss(ld, { 'price-space': space, 'url-wrap': wrap })}\n\n.card {\n  font-family: ${family};\n}` }, browser!.run)).results;
+      const solved = await run('nowrap', 'anywhere'), start = await run('normal', 'normal');
+      expect([solved.map(r => r.ok), start.map(r => r.ok)], family).toEqual([[true, true], [false, false]]);
+      // Two lines of 20px for the price; the URL's right edge well past its 200px column.
+      expect(start[0].message, family).toBe('`.price` 的高度目前是 40px，最多只能 30px。');
+      expect(Number(/右邊位置目前是 ([\d.]+)px/.exec(start[1].message)![1]), family).toBeGreaterThan(260);
+      expect((await run('nowrap', 'normal')).map(r => r.ok), family).toEqual([true, false]);
+      expect((await run('normal', 'anywhere')).map(r => r.ok), family).toEqual([false, true]);
+      // break-word also keeps the URL in its column here (a block of a set width); it differs from anywhere in min-content sizes.
+      expect((await run('nowrap', 'break-word')).map(r => r.ok), family).toEqual([true, true]);
+    }
   }, 60_000);
   inBrowser('the live style sheet part puts the posted CSS in place of style.css without reloading the preview; the same CSS again, or another nonce, changes nothing', async () => {
     const files: WebFiles = { html: '<style>body { margin: 0; } .box { height: 500px; background: #eee; }</style>\n<link rel="stylesheet" href="style.css">\n<div class="box"></div>', css: '.box {\n  height: 600px;\n}' };

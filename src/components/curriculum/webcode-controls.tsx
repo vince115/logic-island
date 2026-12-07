@@ -131,12 +131,13 @@ function RangeField({ id, control: c, value, onChange }: { id: string; control: 
     <small id={`${id}-range`} className={invalid ? styles.error : styles.help}>{invalid ? `不符合範圍：${rangeText(c)}。這個值還沒有套用。` : `範圍：${rangeText(c)}`}</small>
   </div>;
 }
-/** A step of a scale, or a font weight from a list. */
-function ChoiceField({ id, control: c, value, onChange }: { id: string; control: Extract<WebControl, { input: 'scale' | 'weight' }>; value: WebDesignValue; onChange: (v: WebDesignValue) => void }) {
+/** A step of a scale, a font weight from a list, or a CSS keyword (W18b: a font stack, a way to break lines) with its name. */
+function ChoiceField({ id, control: c, value, onChange }: { id: string; control: Extract<WebControl, { input: 'scale' | 'weight' | 'keyword' }>; value: WebDesignValue; onChange: (v: WebDesignValue) => void }) {
+  const values: readonly WebDesignValue[] = c.values;
   return <div className={styles.field}>
     <label htmlFor={`${id}-choice`}>{c.label}</label>
-    <select id={`${id}-choice`} value={String(value)} onChange={e => onChange(Number(e.target.value))}>
-      {c.values.map(v => <option key={v} value={String(v)}>{formatValue(c, v)}</option>)}
+    <select id={`${id}-choice`} value={String(value)} onChange={e => onChange(c.input === 'keyword' ? e.target.value : Number(e.target.value))}>
+      {values.map(v => <option key={v} value={String(v)}>{formatValue(c, v)}</option>)}
     </select>
   </div>;
 }
