@@ -86,11 +86,11 @@ describe('registration: the ui-design island on web-code, with case-analysis bes
     expect(curriculum.islands.map(i => i.id)).toEqual([...ISLAND_IDS]);
     expect(UNITS['ui-design'].map(u => [u.title, u.lessonIds])).toEqual([['介面的判準與視覺層級', ['UI01', 'UI02']], ['分組與間距', ['UI03', 'UI04']]]);
   });
-  it('adds no capability: web-code and case-analysis are reused; W15, W16 and W18 are built, W17 and W6 are not; CA1–CA3 are, CA4 is not', () => {
+  it('adds no capability: web-code and case-analysis are reused; W15, W16, W17 and W18 are built, W6 is not; CA1–CA3 are, CA4 is not', () => {
     for (const c of ['web-code', 'case-analysis'] as const) expect(LESSON_CAPABILITIES).toContain(c);
     expect(LESSON_CAPABILITIES).not.toContain('design-lab');
-    expect(WEB_STAGES_BUILT).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W18']);
-    for (const stage of ['W6', 'W17']) expect(WEB_STAGES_BUILT).not.toContain(stage);
+    expect(WEB_STAGES_BUILT).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18']);
+    expect(WEB_STAGES_BUILT).not.toContain('W6');
     expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3']);
   });
   it('registers visual-hierarchy bound to web-code; case-study-board, grid-playground, color-contrast and design-token-board stay unregistered', () => {
@@ -214,12 +214,12 @@ describe('uiFromBlueprint (UI_SHAPES)', () => {
     expect(() => uiFromBlueprint('UI12', 's', 45)).toThrow('UI12: no ui-design lesson shape for the blueprint activity case-study-board');
     expect(() => uiFromBlueprint('UI15', 's', 45)).toThrow('UI15: no ui-design lesson shape for the blueprint activity challenge-stages');
   });
-  it('throws for a stage that is not built (W17, CA4, the never-built W6), the optional part\'s only when it is added, and for an activity that is not registered', () => {
+  it('throws for a stage that is not built (CA4, the never-built W6), the optional part\'s only when it is added, and for an activity that is not registered; W17 (built) no longer stops UI12', () => {
     // Rows the design plans (§2.1), added for this test only.
     const rows = UI_SHAPES as Record<string, (typeof UI_SHAPES)[string]>, ui02 = rows.UI02;
     try {
       rows.UI12 = { blueprint: 'case-study-board', activity: 'dom-explorer', capabilities: ['web-code'], visualization: 'none', stages: ['W15', 'W16', 'W17', 'W18'], modes: ['beginner'] };
-      expect(() => uiFromBlueprint('UI12', 's', 45)).toThrow('UI12: the web-code stage W17 is not built yet (the lesson needs W15, W16, W17, W18)');
+      expect(uiFromBlueprint('UI12', 's', 45)).toMatchObject({ capabilities: ['web-code'], activity: 'dom-explorer' });
       rows.UI10 = { blueprint: 'color-contrast', activity: 'case-analysis', capabilities: ['case-analysis'], optional: ['web-code'], visualization: 'none', stages: ['CA1', 'CA4'], optionalStages: ['W15'], modes: [] };
       expect(() => uiFromBlueprint('UI10', 's', 45)).toThrow('UI10: the case-analysis stage CA4 is not built yet (the lesson needs CA1, CA4)');
       rows.UI08 = { blueprint: 'color-contrast', activity: 'dom-explorer', capabilities: ['web-code'], optional: ['case-analysis'], visualization: 'none', stages: ['W15', 'W16', 'W18'], optionalStages: ['CA1', 'CA4'], modes: ['beginner'] };

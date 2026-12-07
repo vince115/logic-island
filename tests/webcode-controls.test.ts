@@ -64,9 +64,10 @@ describe('the CSS a panel state makes', () => {
     expect(sameState({ a: 1, b: '#000000' }, { b: '#000000', a: 1 })).toBe(true);
     expect(sameState({ a: 1 }, { a: 2 })).toBe(false);
   });
-  it('builds only the controls the first UI lessons need: color and background, font size and weight, line height, spacing', () => {
+  it('builds only the controls the first UI lessons need: color and background, font size and weight, line height, spacing; W17: the focus outline\'s width and color', () => {
     expect(Object.keys(CONTROL_PROPERTIES)).toEqual(['color', 'length', 'number', 'scale', 'weight', 'keyword']);
-    expect(CONTROL_PROPERTIES.color).toEqual(['color', 'background-color']);
+    expect(CONTROL_PROPERTIES.color).toEqual(['color', 'background-color', 'outline-color']);
+    expect([CONTROL_PROPERTIES.length, CONTROL_PROPERTIES.scale].map(l => l.filter(p => p.startsWith('outline')))).toEqual([['outline-width'], ['outline-width']]);
     expect(CONTROL_PROPERTIES.weight).toEqual(['font-weight']);
     expect(CONTROL_PROPERTIES.number).toEqual(['line-height']);
     expect(CONTROL_PROPERTIES.length).toEqual(expect.arrayContaining(['font-size', 'line-height', 'margin-bottom', 'padding', 'padding-inline', 'gap', 'row-gap']));
@@ -148,7 +149,7 @@ describe('validation of design modes, panels and states (webContentProblems)', (
       'exercise card-hierarchy: control f: a scale has 2–20 values of 0 or more, in increasing order',
       'exercise card-hierarchy: control g: a scale without a unit sets line-height (or a custom property)',
       'exercise card-hierarchy: control h: a weight control offers 2–9 font weights (100, 200 … 900), in increasing order',
-      'exercise card-hierarchy: control i sets border-radius, which a length control does not set (it sets font-size, line-height, margin, margin-top, margin-right, margin-bottom, margin-left, margin-block, margin-inline, padding, padding-top, padding-right, padding-bottom, padding-left, padding-block, padding-inline, gap, row-gap, column-gap; or a custom property)',
+      'exercise card-hierarchy: control i sets border-radius, which a length control does not set (it sets font-size, line-height, margin, margin-top, margin-right, margin-bottom, margin-left, margin-block, margin-inline, padding, padding-top, padding-right, padding-bottom, padding-left, padding-block, padding-inline, gap, row-gap, column-gap, outline-width; or a custom property)',
       'exercise card-hierarchy: two controls set .title color',
       'exercise card-hierarchy: control l needs a selector without braces, semicolons, comments, angle brackets or escapes (quotes in pairs)',
       'exercise card-hierarchy: control m sets a custom property (variable: \'--name\') and nothing else',

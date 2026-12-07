@@ -631,9 +631,9 @@ export function misFromBlueprint(lessonId: string, summary: string, minutes: num
  * `optional` (the † of §2.1, approved by the product owner: §6.2a item 1) is case-analysis, added with `withOptional`, and
  * `optionalStages` are the stages it needs. `modes` are the W18 design modes the lesson is meant to declare in its
  * `content.webCode.modes` (§6.2a item 2: introductory lessons use the visual controls with the generated CSS shown and
- * collapsible; the intermediate ones also read the annotated CSS). UI01–UI07 are mapped; UI08 on need CA4 or W17 (not
- * built) and have no row yet: each is one more row here. A stage not built (W17, CA4, or W6, which was never built) stops
- * the builder.
+ * collapsible; the intermediate ones also read the annotated CSS). UI01–UI07 are mapped; UI08 on have no row yet (UI10
+ * needs CA4, not built; UI12 W17, built 2026-12-06): each is one more row here. A stage not built (CA4, or W6, which was
+ * never built) stops the builder.
  */
 type UiShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType;
   stages: readonly string[]; optionalStages?: readonly string[]; modes: readonly WebDesignMode[] };
@@ -652,10 +652,10 @@ export const UI_SHAPES: Readonly<Record<string, UiShape>> = {
 };
 /**
  * The web-code engine stages that exist (WEB0_WEB_CODE_CAPABILITY.md §9): W1–W5 and W7–W14 (W6, a load timeline model,
- * was never built), and UI-0's W15 (colour checks), W16 (layout checks) and W18 (the design control panel). W17 (forced
- * states, UI12) is not built.
+ * was never built), and UI-0's W15 (colour checks), W16 (layout checks), W17 (forced element states, for UI12) and W18
+ * (the design control panel).
  */
-export const WEB_STAGES_BUILT: readonly string[] = ['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W18'];
+export const WEB_STAGES_BUILT: readonly string[] = ['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18'];
 /** The engine stages of each capability a UI design lesson may need: web-code's W stages, case-analysis's CA stages (CA4, contrast, not built). */
 const UI_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability; built: readonly string[] }[] = [
   { pattern: /^W\d+$/, capability: 'web-code', built: WEB_STAGES_BUILT },

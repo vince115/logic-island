@@ -1,0 +1,201 @@
+import { describe, expect, it, vi } from 'vitest';
+import { curriculum, lessons } from '@/content/curriculum';
+import { validateContent } from '@/content/curriculum/schema';
+import { HARNESS_SOURCE } from '@/lib/webcode/harness';
+import { describeAction, isStateStep, judge, webContentProblems, webDocument, withStateSteps, type WebExercise, type WebRun, type WebRunner, type WebStep } from '@/lib/webcode/lesson';
+import { withDesignPart } from '@/lib/webcode/design-frame';
+import { HARNESS_STATE_REWRITE, HARNESS_STATES, STATES_ANCHOR, withStates, withStatesPart } from '@/lib/webcode/states-frame';
+import { webContent } from './support/webcode-fixture';
+import { buttonStatesExercise, focusPanelExercise, stateExample, stateLesson } from './support/webcode-design-fixture';
+
+/*
+ * UI-0 (W17): forced element states, in Node. The rewrite is the frame's own text (HARNESS_STATE_REWRITE), run here as
+ * the frame runs it: a selector's :hover, :focus-visible, :focus and :active are widened in place, and a rule list is
+ * walked into its grouping and nested rules. The runner loads the states support only for a run with a `state` step,
+ * and hands any other run on as it was. The validator's rules. In Chromium: tests/webcode-runner.test.ts (forced element
+ * states); the switcher: tests/webcode-states-dom.test.tsx.
+ */
+const rewrite = new Function(`${HARNESS_STATE_REWRITE} return { stateSelector: stateSelector, stateWalk: stateWalk };`)() as {
+  stateSelector: (text: string) => string | null; stateWalk: (rules: unknown[]) => number;
+};
+const { stateSelector, stateWalk } = rewrite;
+type WebPage = Parameters<WebRunner>[0];
+const is = (name: string) => `:is(:${name}, [data-li-state~="${name}"])`;
+
+describe('the selector rewrite (pure, the frame\'s own text)', () => {
+  it('widens each state pseudo-class in place, keeping the rest of the selector as written', () => {
+    expect(stateSelector('.btn:hover')).toBe(`.btn${is('hover')}`);
+    expect(stateSelector('a:active')).toBe(`a${is('active')}`);
+    expect(stateSelector('.btn:focus-visible')).toBe(`.btn${is('focus-visible')}`);
+    expect(stateSelector('input:focus')).toBe(`input${is('focus')}`);
+    expect(stateSelector('.card:hover .title')).toBe(`.card${is('hover')} .title`);
+    // Case aside (a style sheet may write it so; the CSSOM writes it in lower case).
+    expect(stateSelector('A:HOVER')).toBe(`A${is('hover')}`);
+  });
+  it('a nested rule\'s relative selector (&), as the CSSOM gives it', () => {
+    expect(stateSelector('&:hover')).toBe(`&${is('hover')}`);
+    expect(stateSelector('& .c:focus-visible')).toBe(`& .c${is('focus-visible')}`);
+  });
+  it(':is(:hover, :focus-visible) and :not(:hover): each argument widened, so a negation stays right', () => {
+    expect(stateSelector('.b:is(:hover, :focus-visible)')).toBe(`.b:is(${is('hover')}, ${is('focus-visible')})`);
+    expect(stateSelector('.n:not(:hover)')).toBe(`.n:not(${is('hover')})`);
+    expect(stateSelector('.card:has(.btn:active)')).toBe(`.card:has(.btn${is('active')})`);
+  });
+  it('a selector list where only one part has the pseudo-class: the other parts as they were', () => {
+    expect(stateSelector('.x, .b:hover, .y > p')).toBe(`.x, .b${is('hover')}, .y > p`);
+  });
+  it('a pseudo-element after the state is kept after it; a state after a pseudo-element is left alone (to the next combinator)', () => {
+    expect(stateSelector('.q:hover::before')).toBe(`.q${is('hover')}::before`);
+    expect(stateSelector('::-webkit-scrollbar-thumb:hover')).toBeNull();
+    expect(stateSelector('.a::before:hover, .b:hover')).toBe(`.a::before:hover, .b${is('hover')}`);
+  });
+  it('leaves what is not one of the four: other pseudo-classes, escaped colons, names that only start like one', () => {
+    for (const s of ['.w:focus-within', '.a:first-child', '.a\\:hover', '.b:hovered', 'p::first-line', 'a:visited', '.x:active-thing']) expect(stateSelector(s), s).toBeNull();
+  });
+  it('a known limit: a state inside an attribute value is rewritten too, which the browser then rejects (the rule keeps its selector)', () => {
+    expect(stateSelector('[title=":hover"]')).toBe(`[title="${is('hover')}"]`);
+  });
+  it('walks a rule list into grouping rules (@media, @supports, @layer, @container) and nested rules; counts the selectors it widened', () => {
+    type Rule = { selectorText?: string; cssRules?: Rule[]; keyText?: string };
+    const rule = (selectorText?: string, cssRules?: Rule[]): Rule => ({ selectorText, cssRules });
+    const media = rule(undefined, [rule('.m:active'), rule(undefined, [rule('.q:hover::before'), rule('.plain')])]);
+    const nested = rule('.p', [rule('&:hover'), rule('& .c:focus-visible', [rule('&:active')])]);
+    const rules: Rule[] = [rule('.a:hover'), media, nested, rule('.n'), { keyText: '50%' }];
+    expect(stateWalk(rules)).toBe(6);
+    const all: (string | undefined)[] = [];
+    (function walk(list: Rule[]) { for (const r of list) { all.push(r.selectorText); if (r.cssRules) walk(r.cssRules); } })(rules);
+    expect(all).toEqual([`.a${is('hover')}`, undefined, `.m${is('active')}`, undefined, `.q${is('hover')}::before`, '.plain', '.p', `&${is('hover')}`, `& .c${is('focus-visible')}`, `&${is('active')}`, '.n', undefined]);
+    // A rule whose new selector does not parse keeps its own (the browser ignores the assignment): not counted.
+    const stubborn = { get selectorText() { return '.s:hover'; }, set selectorText(_: string) { /* rejected */ } };
+    expect(stateWalk([stubborn])).toBe(0);
+  });
+});
+
+describe('the states part in the frame\'s document', () => {
+  it('follows the harness\'s text rules: one line, no backtick, dollar-brace or closing script tag; it goes in once, before the harness\'s error listener', () => {
+    for (const text of [HARNESS_STATES, HARNESS_STATE_REWRITE]) {
+      expect(text).not.toMatch(/`|\$\{|<\/script/i);
+      expect(text.split('\n')).toHaveLength(1);
+    }
+    expect(HARNESS_SOURCE.split(STATES_ANCHOR)).toHaveLength(2);
+    const doc = withStatesPart(HARNESS_SOURCE);
+    expect(doc.split(HARNESS_STATES)).toHaveLength(2);
+    expect(doc.indexOf(HARNESS_STATES)).toBeLessThan(doc.indexOf(STATES_ANCHOR));
+    // The harness's own text has none of it.
+    expect(HARNESS_SOURCE).not.toContain('data-li-state');
+  });
+  it('a run with a state step loads the support once and adds the part after the design checks\' part; a run without one is handed on as it was (no loading, no part)', async () => {
+    const pages: WebPage[] = [];
+    const inner: WebRunner = async page => { pages.push(page); return { results: [], console: [], tree: [], standards: true } as unknown as WebRun; };
+    const load = vi.fn(async () => withStates);
+    const run = withStateSteps(inner, load);
+    const plain: WebPage = { files: { html: '<p>x</p>' }, steps: [{ check: 'count', selector: 'p', count: 1, label: 'p' }], viewport: { width: 400, height: 300 } };
+    await run(plain);
+    expect(load).not.toHaveBeenCalled();
+    expect(pages[0]).toBe(plain);
+    expect(webDocument(plain.files, 'n', false, {}, undefined, pages[0].design)).toBe(webDocument(plain.files, 'n', false));
+    const forced: WebPage = { ...plain, steps: [{ do: 'state', selector: 'p', state: 'hover' }, ...plain.steps] };
+    await run(forced);
+    expect(load).toHaveBeenCalledTimes(1);
+    const doc = webDocument(forced.files, 'n', false, {}, undefined, pages[1].design);
+    expect(doc.split(HARNESS_STATES)).toHaveLength(2);
+    // With the design part (design-frame.ts withDesign sets it first): both parts, the states part after it.
+    await run({ ...forced, design: withDesignPart });
+    const both = webDocument(forced.files, 'n', false, {}, undefined, pages[2].design);
+    expect(both.indexOf('designPlainCheck')).toBeGreaterThan(0);
+    expect(both.indexOf('designPlainCheck')).toBeLessThan(both.indexOf('statePlainAct'));
+    expect([isStateStep({ do: 'state', selector: 'p', state: 'active' }), isStateStep({ do: 'click', selector: 'p' }), isStateStep({ check: 'focus', selector: 'p', label: 'f' })]).toEqual([true, false, false]);
+  });
+  it('says the step in words, on and off, and a step whose element is missing in the checks after it', () => {
+    expect(describeAction({ do: 'state', selector: '.btn', state: 'hover' })).toBe('強制 `.btn` 進入滑過（:hover）狀態');
+    expect(describeAction({ do: 'state', selector: '#f', state: 'focus-visible' })).toBe('強制 `#f` 進入鍵盤焦點（:focus-visible）狀態');
+    expect(describeAction({ do: 'state', selector: 'a', state: 'active', on: false })).toBe('取消 `a` 強制的按下（:active）狀態');
+    const steps: WebStep[] = [{ do: 'state', selector: '#x', state: 'hover' }, { check: 'style', selector: 'p', property: 'color', value: 'red', label: 'c' }];
+    expect(judge(steps, [{ ok: false, missing: true }, { ok: false, actual: 'rgb(0, 0, 0)' }])).toEqual([{ label: 'c', ok: false, message: '無法強制 `#x` 進入滑過（:hover）狀態：頁面上找不到這個元素。' }]);
+  });
+});
+
+describe('validation (webContentProblems, validateContent)', () => {
+  const observe = (steps: WebStep[]) => { const c = webContent(); c.exercises = []; c.examples = [{ ...c.examples[0], observe: steps }]; return webContentProblems(c).map(p => p.replace('example structure: ', '')); };
+  it('accepts the fixture lesson: the state steps, the states lists, a panel control for a :focus-visible rule', () => {
+    expect(webContentProblems(stateLesson())).toEqual([]);
+  });
+  it('a step may not select by :hover or :active (a check cannot make them happen): it forces the state first', () => {
+    expect(observe([
+      { check: 'style', selector: '.btn:hover', property: 'color', value: 'red', label: 'a' },
+      { do: 'click', selector: 'nav a:active' },
+      { check: 'distinct', category: 'B', selectors: ['.btn', '.btn:hover'], label: 'b' },
+      { check: 'contrast', category: 'A', selector: '.btn', part: 'outline', against: '.bar:active', label: 'c' },
+      { do: 'state', selector: '.btn:hover', state: 'hover' },
+      { check: 'count', selector: '.hovered, .activeness', count: 0, label: 'd' },
+    ])).toEqual([
+      'step 1 selects with :hover, which a check cannot make happen: force it with { do: \'state\', selector, state: \'hover\' } first, and select the element itself',
+      'step 2 selects with :active, which a check cannot make happen: force it with { do: \'state\', selector, state: \'active\' } first, and select the element itself',
+      'step 3 selects with :hover, which a check cannot make happen: force it with { do: \'state\', selector, state: \'hover\' } first, and select the element itself',
+      'step 4 selects with :active, which a check cannot make happen: force it with { do: \'state\', selector, state: \'active\' } first, and select the element itself',
+      'step 5 selects with :hover, which a check cannot make happen: force it with { do: \'state\', selector, state: \'hover\' } first, and select the element itself',
+    ]);
+  });
+  it('a state step forces one of the three states, on a selector (a non-empty string), on: true or false', () => {
+    expect(observe([
+      { do: 'state', selector: '.btn', state: 'hover' }, { do: 'state', selector: '#f', state: 'focus-visible', on: false }, { do: 'state', selector: 'a', state: 'active', on: true },
+      { check: 'count', selector: 'p', count: 1, label: 'ok' },
+    ])).toEqual([]);
+    expect(observe([
+      { do: 'state', selector: ' ', state: 'hover' },
+      { do: 'state', selector: '.btn', state: 'focus' },
+      { do: 'state', selector: 3, state: 'visited', on: 'yes' },
+      { do: 'state', selector: 'input:focus', state: 'focus-visible' },
+      { check: 'count', selector: 'p', count: 1, label: 'ok' },
+    ] as unknown as WebStep[])).toEqual([
+      'step 1 needs a selector',
+      'step 2 forces hover, focus-visible or active',
+      'step 3 needs a selector', 'step 3 forces hover, focus-visible or active', 'step 3: on is true or false (true when not given)',
+      'step 4 selects with :focus, which a check sees only while the learner\'s window has focus: use { check: \'focus\', selector } for where the focus is',
+    ]);
+  });
+  it('states: 1–4 elements, each once, a selector without a state and a label of 1–20 characters, on a page the preview draws', () => {
+    const lesson = stateLesson(), [x] = lesson.exercises;
+    const listed = (states: unknown, patch: Partial<WebExercise> = {}) => webContentProblems({ ...lesson, examples: [], exercises: [{ ...x, ...patch, states } as WebExercise, lesson.exercises[1]] });
+    expect(listed([{ selector: '#rest', label: '一二三四五六七八九十一二三四五六七八九十' }])).toEqual([]);
+    expect(listed([])).toEqual(['exercise button-states lists 1–4 elements for the preview\'s states']);
+    expect(listed(['#a', '#b', '#c', '#d', '#e'].map(selector => ({ selector, label: 'x' })))).toEqual(['exercise button-states lists 1–4 elements for the preview\'s states']);
+    expect(listed({ selector: '#rest', label: 'x' })).toEqual(['exercise button-states lists 1–4 elements for the preview\'s states']);
+    expect(listed([{ selector: '', label: '按鈕' }, { selector: '.btn:hover', label: '按鈕' }, { selector: '#ro', label: '' }, { selector: '#ro', label: '一二三四五六七八九十一二三四五六七八九十一' }])).toEqual([
+      'exercise button-states: states 1 needs a selector',
+      'exercise button-states: states 2 selects with a state: name the element itself (the switcher forces its states)',
+      'exercise button-states: states 3 needs a label of 1–20 characters',
+      'exercise button-states: states 4 needs a label of 1–20 characters',
+      'exercise button-states lists an element twice in the preview\'s states',
+    ]);
+    // A page the preview does not draw: test files and no HTML (W13).
+    const sum = 'export const sum = (a: number, b: number) => a + b;', test = "import { expect, it } from 'vitest';\nimport { sum } from './sum';\nit('adds', () => { expect(sum(1, 2)).toBe(3); });";
+    const tests = webContentProblems({ examples: [{ id: 'sums', title: 't', description: 'd', files: { html: '', modules: { 'sum.ts': sum, 'sum.test.ts': test } }, observe: [{ check: 'tests', pass: true, label: 'pass' }], states: [{ selector: 'p', label: '段落' }] }], exercises: [] });
+    expect(tests).toContain('example sums lists states for a page the preview does not draw (it has no HTML)');
+  });
+  it('carries the lesson id (validateContent)', () => {
+    const ui01 = lessons.find(l => l.lessonId === 'UI01')!, c = structuredClone(curriculum.contents.UI01!);
+    const x = c.webCode!.exercises[0];
+    x.steps = [{ do: 'state', selector: '', state: 'press' } as unknown as WebStep, { check: 'style', selector: 'a:hover', property: 'color', value: 'red', label: 'a' }, ...x.steps];
+    x.states = [{ selector: '.x', label: '' }];
+    const problems = validateContent(ui01, c, curriculum.visualizations);
+    expect(problems).toEqual(expect.arrayContaining([
+      `UI01: exercise ${x.id}: step 1 needs a selector`, `UI01: exercise ${x.id}: step 1 forces hover, focus-visible or active`,
+      `UI01: exercise ${x.id}: step 2 selects with :hover, which a check cannot make happen: force it with { do: 'state', selector, state: 'hover' } first, and select the element itself`,
+      `UI01: exercise ${x.id}: states 1 needs a label of 1–20 characters`,
+    ]));
+  });
+  it('a panel control may set the keyboard focus\'s outline (width and color), in a rule for the state; the fixture\'s claims are about the forced state', () => {
+    const panel = focusPanelExercise();
+    expect(panel.starter.css).toBe('.btn:focus-visible {\n  outline-width: 1px;\n  outline-color: #9ec5ff;\n}');
+    expect(buttonStatesExercise().steps.filter(isStateStep)).toHaveLength(3);
+    expect(stateExample().states!.map(t => t.label)).toEqual(['送出按鈕', '唯讀欄位']);
+  });
+  it('no published lesson forces a state or lists states yet (UI12 will be the first)', () => {
+    const parts = lessons.flatMap(l => { const w = curriculum.contents[l.lessonId as keyof typeof curriculum.contents]?.webCode; return w ? [...w.examples, ...w.exercises] : []; });
+    expect(parts.length).toBeGreaterThan(100);
+    expect(parts.filter(p => p.states !== undefined)).toEqual([]);
+    const steps = parts.flatMap(p => 'observe' in p ? p.observe : [...p.steps, ...(p.variants ?? []).flatMap(v => v.steps)]);
+    expect(steps.filter(isStateStep)).toEqual([]);
+  });
+});

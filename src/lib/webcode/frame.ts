@@ -1,4 +1,4 @@
-import { DESIGN_UNAVAILABLE, WEB_LIMITS, WEB_SANDBOX, webDocument, withDesignChecks, withTypeScript, type WebDesignLoader, type WebRun, type WebRunner } from './lesson';
+import { DESIGN_UNAVAILABLE, WEB_LIMITS, WEB_SANDBOX, webDocument, withDesignChecks, withStateSteps, withTypeScript, type WebDesignLoader, type WebRun, type WebRunner } from './lesson';
 import { compileLazily, loadModulesLazily } from './typescript-lazy';
 
 /*
@@ -72,8 +72,11 @@ const frameRunner: WebRunner = ({ files, steps, viewport, setup, build, design }
 };
 /** UI-0 (W15, W16): the design support (design-frame.ts with design.ts), a chunk loaded the first time a page has design steps. */
 const loadDesignLazily: WebDesignLoader = () => import('./design-frame').then(m => m.withDesign, () => { throw new Error(DESIGN_UNAVAILABLE); });
+/** UI-0 (W17): the states support (states-frame.ts), a chunk loaded the first time a page has a `state` step. */
+const loadStatesLazily: WebDesignLoader = () => import('./states-frame').then(m => m.withStates, () => { throw new Error(DESIGN_UNAVAILABLE); });
 /**
  * W11: a page with a script.ts is checked and transpiled first, by the compiler in this browser's worker. W12: and a page's modules.
- * UI-0: a run with design steps measures in the frame and is judged here (design.ts).
+ * UI-0: a run with design steps measures in the frame and is judged here (design.ts). W17: a run with a `state` step
+ * forces the states in the frame (inside the design wrapper, so that its part goes in after the design checks' part).
  */
-export const runInFrame: WebRunner = withDesignChecks(withTypeScript(frameRunner, compileLazily, loadModulesLazily), loadDesignLazily);
+export const runInFrame: WebRunner = withDesignChecks(withStateSteps(withTypeScript(frameRunner, compileLazily, loadModulesLazily), loadStatesLazily), loadDesignLazily);

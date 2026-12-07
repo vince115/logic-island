@@ -224,6 +224,110 @@ export const fontExample = (): WebExample => designExample({
 /** W18b's fixture lesson: a beginner font stack and an intermediate line-breaking exercise. */
 export const keywordLesson = (): WebLessonContent => ({ modes: ['beginner', 'intermediate'], examples: [fontExample()], exercises: [fontExercise(), breakExercise()] });
 
+/*
+ * W17: forced element states (for UI12). Four buttons of one style, so that a check can compare the states side by
+ * side: #rest stays as it is, #hover and #press are forced into :hover and :active, #focus into :focus-visible (the
+ * keyboard focus's outline). The three inputs are disabled, read-only and invalid (aria-invalid): attributes, which need
+ * no forcing. The page's own styles come first and link style.css after them, so the learner's (or the panel's) rules
+ * for the states apply last.
+ */
+export const statePage = `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <title>報名表</title>
+  <style>
+    body { margin: 0; padding: 16px; font-family: sans-serif; background: #ffffff; color: #1d2b42; }
+    .row { display: flex; gap: 12px; margin-bottom: 16px; }
+    .btn { padding: 8px 16px; border: 1px solid #1e5bb8; border-radius: 6px; background: #1e5bb8; color: #ffffff; font-size: 16px; }
+    .btn:focus-visible { outline: 1px solid #9ec5ff; outline-offset: 2px; }
+    .field { display: block; width: 240px; margin: 0 0 12px; padding: 8px; border: 1px solid #6b7280; border-radius: 6px; background: #ffffff; color: #1d2b42; font-size: 16px; }
+    .field:focus-visible { outline: 2px solid #1e5bb8; outline-offset: 1px; }
+    .field:disabled { border-style: dashed; background: #f1f3f5; color: #6b7280; }
+    .field[readonly] { border-color: #c8d0dc; background: #f8fafc; }
+    .field[aria-invalid="true"] { border-width: 2px; border-color: #b3261e; }
+    .msg { margin: -4px 0 12px; color: #b3261e; font-size: 14px; }
+  </style>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="row">
+    <button class="btn" id="rest" type="button">送出</button>
+    <button class="btn" id="hover" type="button">送出</button>
+    <button class="btn" id="press" type="button">送出</button>
+    <button class="btn" id="focus" type="button">送出</button>
+  </div>
+  <input class="field" id="off" disabled value="停用的欄位">
+  <input class="field" id="ro" readonly value="唯讀的欄位">
+  <input class="field" id="bad" aria-invalid="true" aria-describedby="bad-msg" value="island@">
+  <p class="msg" id="bad-msg">⚠ 電子郵件的格式不正確</p>
+</body>
+</html>`;
+const STATE_CSS = '.btn:hover {\n  background: #174a96;\n}\n.btn:active {\n  background: #0f3570;\n  transform: translateY(1px);\n}\n.btn:focus-visible {\n  outline: 3px solid #174a96;\n}';
+/** The states compared side by side, then the keyboard focus's outline (state, then distinct, scale and contrast). */
+const stateSteps: WebExercise['steps'] = [
+  { do: 'state', selector: '#hover', state: 'hover' },
+  { do: 'state', selector: '#press', state: 'active' },
+  { check: 'distinct', category: 'B', selectors: ['#rest', '#hover', '#press'], label: '預設、滑過、按下三種狀態看得出差別' },
+  { do: 'state', selector: '#focus', state: 'focus-visible' },
+  { check: 'scale', category: 'B', selector: '#focus', properties: ['outline-width'], min: 2, label: '鍵盤焦點的外框至少 2px' },
+  { check: 'contrast', category: 'A', selector: '#focus', part: 'outline', label: '焦點外框與相鄰的背景至少 3:1' },
+  { check: 'distinct', category: 'A', selectors: ['#off', '#ro', '#bad'], nonColor: true, label: '停用、唯讀、錯誤三種欄位不只靠顏色區分' },
+];
+/** In the editors (a challenge): the button's states, written in style.css. */
+export const buttonStatesExercise = (): WebExercise => ({
+  id: 'button-states', title: '按鈕的狀態', statement: '在 style.css 寫出按鈕的滑過、按下與鍵盤焦點的樣式：三種狀態看得出差別，焦點外框夠粗、夠清楚。',
+  hints: ['滑過與按下可以一個比一個深。', '焦點外框至少 2px，和白色背景至少 3:1。'],
+  explanation: '滑過時背景變深，按下時更深並下移 1px；鍵盤焦點用 3px 的深藍外框，和白色背景是 8.55:1。',
+  fixed: { html: statePage },
+  starter: { css: '.btn:hover {\n  background: #1e5bb8;\n}\n.btn:active {\n  background: #1e5bb8;\n}' },
+  solution: { css: STATE_CSS },
+  steps: stateSteps,
+  mistakes: [
+    { files: { css: '.btn:hover {\n  background: #174a96;\n}\n.btn:focus-visible {\n  outline: 3px solid #174a96;\n}' }, why: '按下時和預設一樣：按鈕沒有回應。', fails: '預設、滑過、按下三種狀態看得出差別' },
+    { files: { css: '.btn:hover {\n  background: #174a96;\n}\n.btn:active {\n  background: #0f3570;\n}' }, why: '焦點外框還是頁面原本的 1px：鍵盤使用者不容易看到。', fails: '鍵盤焦點的外框至少 2px' },
+    { files: { css: '.btn:hover {\n  background: #174a96;\n}\n.btn:active {\n  background: #0f3570;\n}\n.btn:focus-visible {\n  outline: 3px solid #c9dcf7;\n}' }, why: '淺藍色的外框在白色上不到 3:1。', fails: '焦點外框與相鄰的背景至少 3:1' },
+  ],
+  states: [{ selector: '#rest', label: '送出按鈕' }],
+  design: { mode: 'challenge' },
+});
+/** An example whose preview switches the states of a button and a field; its claims hold with the state forced, and after. */
+export const stateExample = (): WebExample => ({
+  id: 'state-switcher', title: '強制元素狀態', description: '在預覽上方選「滑過」「鍵盤焦點」「按下」，看按鈕與欄位在每種狀態下的樣子。',
+  files: { html: statePage, css: STATE_CSS },
+  observe: [
+    { do: 'state', selector: '#rest', state: 'hover' },
+    { check: 'style', selector: '#rest', property: 'background-color', value: '#174a96', label: '滑過時，按鈕的背景變深' },
+    { do: 'state', selector: '#rest', state: 'hover', on: false },
+    { check: 'style', selector: '#rest', property: 'background-color', value: '#1e5bb8', label: '離開之後，回到預設的背景' },
+    { do: 'state', selector: '#ro', state: 'focus-visible' },
+    { check: 'style', selector: '#ro', property: 'outline-width', value: '2px', label: '唯讀欄位有鍵盤焦點時，外框是 2px' },
+  ],
+  states: [{ selector: '#rest', label: '送出按鈕' }, { selector: '#ro', label: '唯讀欄位' }],
+});
+const focusWidth: WebControl = { id: 'focus-width', label: '焦點外框的粗細', target: { selector: '.btn:focus-visible', property: 'outline-width' }, input: 'scale', unit: 'px', values: [1, 2, 3, 4] };
+const focusColor: WebControl = { id: 'focus-color', label: '焦點外框的顏色', target: { selector: '.btn:focus-visible', property: 'outline-color' }, input: 'color' };
+/** W17 with W18: a panel sets the focus outline's width and color, and the check forces the keyboard focus to read them. */
+export const focusPanelExercise = (): WebExercise => designExercise({
+  id: 'focus-outline', title: '焦點外框的粗細與顏色', statement: '調整控制項：鍵盤焦點的外框至少 2px，而且和白色背景至少 3:1。在預覽上方選「鍵盤焦點」，可以一邊調整一邊看。',
+  hints: ['外框至少 2px。', '淺藍色在白色上不夠清楚：選深一點的藍。'],
+  explanation: '3px、#174a96 的外框和白色背景是 8.55:1。',
+  fixed: { html: statePage },
+  design: { mode: 'beginner', controls: [focusWidth, focusColor], initial: { 'focus-width': 1, 'focus-color': '#9ec5ff' } },
+  solution: { 'focus-width': 3, 'focus-color': '#174a96' },
+  steps: [
+    { do: 'state', selector: '#focus', state: 'focus-visible' },
+    { check: 'scale', category: 'B', selector: '#focus', properties: ['outline-width'], min: 2, label: '鍵盤焦點的外框至少 2px' },
+    { check: 'contrast', category: 'A', selector: '#focus', part: 'outline', label: '焦點外框與相鄰的背景至少 3:1' },
+  ],
+  mistakes: [
+    { state: { 'focus-width': 3 }, why: '外框夠粗了，但淺藍色 #9ec5ff 在白色上只有 1.77:1。', fails: '焦點外框與相鄰的背景至少 3:1' },
+    { state: { 'focus-color': '#174a96' }, why: '顏色夠深，但 1px 的外框太細。', fails: '鍵盤焦點的外框至少 2px' },
+  ],
+  states: [{ selector: '#focus', label: '第四個按鈕' }],
+});
+/** W17's fixture lesson: the states example, the editors' exercise (a challenge) and the panel's (beginner) exercise. */
+export const stateLesson = (): WebLessonContent => ({ modes: ['beginner', 'challenge'], examples: [stateExample()], exercises: [buttonStatesExercise(), focusPanelExercise()] });
+
 /** The four fixture lessons' web-code content, by mode. */
 export const designLessons = (): Record<WebDesignMode, WebLessonContent> => ({
   beginner: { modes: ['beginner'], examples: [hierarchyExample()], exercises: [hierarchyExercise()] },
