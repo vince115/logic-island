@@ -82,6 +82,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### W18b：設計控制面板的關鍵字控制項（2026-12-07，`ui/w18b-keyword`）
+
+- 為 UI07（中文與多語排版）加上第六種控制項 `keyword`：從一份安全的值清單設定 `font-family`、`white-space`、`overflow-wrap`、`word-break`、`line-break`（每個屬性的關鍵字白名單、字體堆疊的文法由驗證器檢查；`cssValue` 只寫清單裡且形狀安全的值），以有標籤的原生選單呈現。`lang` 是 HTML 屬性，沒有控制項，在課文以觀察與測驗教。紀錄在 `UI0_DESIGN_LAB_CAPABILITY.md` 的〈W18b 關鍵字控制項〉。
+- 整合：引擎 Agent 的副本早於 SA-2a 合併後的測試修正，只取引擎、測試與文件的改動到由 `origin/main`（`e9fe5eb`）建立的分支；它回報的三項「既有失敗」就是那些過時的測試，main 上已修好。
+- 結果（隔離副本，main `e9fe5eb`＋W18b）：tsc 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest **188 檔、5882 passed／9 skipped**（新增 Node 7 項、DOM 2 項、Chromium 1 項）；Production build 通過；E2E（`webcode-lessons`、`curriculum`，桌機＋手機）**249 passed／1 skipped**，UI01–UI04 的面板不變。
+- 初始 JavaScript（引擎 Agent 量測）：`/`、`/curriculum`、`/world`、`/regions/design` 等逐位元組相同；課程頁的腳本數與大小不變（只有一個載入器 chunk 因為含面板 chunk 的檔名而改名）；面板的延遲 chunk +235 B gzip。
+- 沒有做：`word-break`、`line-break` 的視覺效果沒有檢查直接量測（UI07 以版面構造讓它們的效果變成可量的高度與位置）；真機未檢查。
+
 ### UI-1（2026-12-06，`ui/1-batch-1`）
 
 - UI 設計島開放 UI01–UI04（數位設計群島第一座開放的島），沿用 web-code 的 W15／W16 設計檢查與 W18 設計控制面板（入門模式：只有控制項，產生的 CSS 看得到、可以收合），UI01–UI03 另有 † 的個案分析練習（產品負責人核准的 web-code ＋ case-analysis 配對）。引擎沒有修改。

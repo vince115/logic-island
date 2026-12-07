@@ -5,7 +5,8 @@ import lesson from './webcode-lesson.module.css';
 
 /*
  * UI-0 (W18): a panel exercise's reference solution, drawn on the server (no script of its own): the value of each
- * control, said as the panel says it (28px, 700（粗）, #1e3a5f with a swatch beside it), whether it differs from the
+ * control, said as the panel says it (28px, 700（粗）, #1e3a5f with a swatch beside it, a keyword with its name:
+ * anywhere（任何位置都可以斷行）, W18b), whether it differs from the
  * exercise's start, and the CSS the controls make from it (style.css, as the other web-code solutions show their files).
  */
 export function WebDesignSolution({ exercise, tokens }: { exercise: WebExercise; tokens?: WebTokens }) {

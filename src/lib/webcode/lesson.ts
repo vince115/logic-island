@@ -254,7 +254,7 @@ export const WEB_VIEWPORT: WebViewport = { width: 600, height: 400 };
  * exercise: the CSS goes into a fresh check frame and the steps (W15, W16 included) run there.
  */
 export type WebDesignMode = 'beginner' | 'intermediate' | 'advanced' | 'challenge';
-/** W18: a control's value: a color as #rrggbb, a length or number as a number, a weight or a scale's step as its number. */
+/** W18: a control's value: a color as #rrggbb, a length or number as a number, a weight or a scale's step as its number, a keyword as its CSS text (W18b). */
 export type WebDesignValue = string | number;
 /** W18: the panel's state, each control's value by its id. */
 export type WebDesignState = Record<string, WebDesignValue>;
@@ -266,7 +266,9 @@ export type WebControlUnit = 'px' | 'rem' | 'em' | '%';
  * W18: one labelled control of a panel and the CSS value it makes. The kinds built in W18 serve the first UI lessons:
  * a color (color, background-color), a length with its unit and range (font size, line height, margins, paddings, gaps),
  * a number with its range (a line height without a unit), a step of a scale (a spacing or type scale) and a font weight
- * from a list. Further kinds (grid, alignment, flexbox, sizes, states) are added as kinds of this union.
+ * from a list. W18b (for UI07): a CSS keyword from a list (a font stack, or how text breaks into lines: white-space,
+ * overflow-wrap, word-break, line-break), each value with an optional name in the learner's words. Further kinds (grid,
+ * alignment, flexbox, sizes, states) are added as kinds of this union.
  */
 export type WebControl = { id: string; label: string; target: WebControlTarget } & (
   | { input: 'color' }
@@ -274,6 +276,7 @@ export type WebControl = { id: string; label: string; target: WebControlTarget }
   | { input: 'number'; min: number; max: number; step: number }
   | { input: 'scale'; unit: WebControlUnit | ''; values: number[] }
   | { input: 'weight'; values: number[] }
+  | { input: 'keyword'; values: readonly string[]; names?: readonly string[] }
 );
 /** W18: a page shown with a design panel: its mode, its controls and their values when the page opens (and on reset). */
 export interface WebDesignPanel { mode: Exclude<WebDesignMode, 'challenge'>; controls: WebControl[]; initial: WebDesignState }

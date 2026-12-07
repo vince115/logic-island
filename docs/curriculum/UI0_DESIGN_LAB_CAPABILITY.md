@@ -816,8 +816,9 @@ const webCode: WebLessonContent = { modes: ['beginner', 'advanced', 'challenge']
 | `number` 沒有單位的數字 | 滑桿加數字欄 | `line-height`（字級的倍數） | 同上 |
 | `scale` 尺度上的一格 | `<select>`（`4px`、`8px`…） | 同 `length` | 清單裡的值 |
 | `weight` 字重 | `<select>`（`400（一般）`、`700（粗）`） | `font-weight` | 清單裡的字重 |
+| `keyword` 關鍵字（W18b，2026-12-06） | `<select>`（值，有名稱時加全形括號：`anywhere（任何位置都可以斷行）`） | `font-family`、`white-space`、`overflow-wrap`、`word-break`、`line-break` | 清單裡的值（逐字相同），且是那個屬性能接受、不會跳出宣告的值（〈W18b 關鍵字控制項〉） |
 
-任何種類都可以改設自訂屬性（`{ variable: '--accent' }`，放在 `:root`），頁面的樣式以 `var(--accent)` 使用：這就是 DSY 的 token 面板要的形狀。**沒有做的**：圓角（§2 的課沒有需要；之後只要在 `CONTROL_PROPERTIES` 加上 `border-radius`）、格線與對齊、Flex 版面、元件尺寸、元件狀態（W17）。之後加的方式是資料：在 `WebControl` 的聯集加一種、在 `CONTROL_PROPERTIES` 列出它能設的屬性、在 `cssValue` 寫出它的值，面板依 `input` 畫出原生欄位。
+任何種類都可以改設自訂屬性（`{ variable: '--accent' }`，放在 `:root`），頁面的樣式以 `var(--accent)` 使用：這就是 DSY 的 token 面板要的形狀。**沒有做的**：圓角（§2 的課沒有需要；之後只要在 `CONTROL_PROPERTIES` 加上 `border-radius`）、格線與對齊、Flex 版面、元件尺寸、元件狀態（W17）。字體堆疊與斷行的關鍵字由 W18b 以這個方式加上（`keyword`）。之後加的方式是資料：在 `WebControl` 的聯集加一種、在 `CONTROL_PROPERTIES` 列出它能設的屬性、在 `cssValue` 寫出它的值，面板依 `input` 畫出原生欄位。
 
 ### 7. 介面、無障礙與手機
 
@@ -844,13 +845,13 @@ const webCode: WebLessonContent = { modes: ['beginner', 'advanced', 'challenge']
 
 - **具體度**：面板寫出的規則就是控制項的選擇器，放在頁面自己的樣式之後。頁面自己的規則若更具體（例如 `.card .title`，而控制項是 `.title`），控制項的值會被蓋掉、看起來沒有作用；控制項的選擇器要和頁面的規則一樣或更具體（驗證器看不出這一點，參考解答在 Chromium 的檢查會）。
 - **目標要寫在 HTML 裡**：選擇器用到的 class、id 必須出現在固定 HTML 的屬性裡（由指令稿加上的不算），token 要在 HTML 裡以 `var(--名稱)` 使用。
-- **只有這些屬性與值**：顏色只收 `#rrggbb`（沒有透明度、色名、`hsl()` 的輸入）；簡寫（`padding`、`margin`、`gap`）只寫一個值，四邊相同；同一個選擇器加屬性只能有一個控制項。檢查要量各邊時，W16 的 `scale` 仍要寫長屬性（`padding-top`…）。
+- **只有這些屬性與值**：顏色只收 `#rrggbb`（沒有透明度、色名、`hsl()` 的輸入）；關鍵字（W18b）只收課程列出的值，`font-family` 是安全的字體堆疊、四個斷行屬性是各自白名單裡的關鍵字（〈W18b 關鍵字控制項〉§2）；簡寫（`padding`、`margin`、`gap`）只寫一個值，四邊相同；同一個選擇器加屬性只能有一個控制項。檢查要量各邊時，W16 的 `scale` 仍要寫長屬性（`padding-top`…）。
 - **錯誤的狀態是相對於起始狀態**寫的（不是相對於解答）；`fails` 寫那一項檢查的 `label` 全文。
 - **範例的 `observe` 只對起始狀態成立**：事實清單寫明「調整控制項之後不一定仍然成立」。
 - **預覽不重新載入**：頁面的指令稿若在載入時讀取樣式，不會因控制項改變而重跑；「重設」會重新載入。檢查一律是全新的頁面。
 - **進階模式**手寫的 CSS 不會儲存（同所有練習），也不會變回控制項的值；編輯區和既有的一樣最多 20,000 字（`WEB_LIMITS.file`）。
 - 分類標籤只在有 `design` 的練習與範例上顯示；沒有宣告模式的課（例如之後 RWD 用到設計檢查）仍以失敗訊息開頭的【標準】等標示分類。
-- 沒有做：圓角、格線與對齊、Flex、元件尺寸、元件狀態（W17）的控制項；拖曳或畫布（§6.2a 第 3 項）；面板狀態的儲存。
+- 沒有做：圓角、格線與對齊、Flex、元件尺寸、元件狀態（W17）的控制項；拖曳或畫布（§6.2a 第 3 項）；面板狀態的儲存。字體堆疊與斷行的關鍵字控制項已由 W18b 補上（`keyword`）；`lang` 等 HTML 屬性仍沒有控制項。
 
 ### 10. 驗證紀錄（2026-12-06，隔離副本）
 
@@ -976,13 +977,13 @@ slug、標題、學習目標、概念、難度、先修與建議課取自 `plann
 
 **4.4 控制項：有的與缺的**
 
-- 有的（W18）：`color`（`color`、`background-color`）、`length`／`scale`（`font-size`、`line-height`、`margin*`、`padding*`、`gap`、`row-gap`、`column-gap`）、`number`（`line-height` 的倍數）、`weight`（`font-weight`）。**任何種類都可以設自訂屬性**（`target: { variable: '--x' }`），固定 HTML 的樣式以 `var(--x)` 使用：這是表達其他屬性的方式。
+- 有的（W18）：`color`（`color`、`background-color`）、`length`／`scale`（`font-size`、`line-height`、`margin*`、`padding*`、`gap`、`row-gap`、`column-gap`）、`number`（`line-height` 的倍數）、`weight`（`font-weight`）；W18b 加上 `keyword`（`font-family`、`white-space`、`overflow-wrap`、`word-break`、`line-break`）。**任何種類都可以設自訂屬性**（`target: { variable: '--x' }`），固定 HTML 的樣式以 `var(--x)` 使用：這是表達其他屬性的方式。
 - 各課要注意的地方：
   - UI01：按鈕文字與「送出只要一步」不是 CSS 的值，面板改不了：以範例的 `observe`（兩個版本的頁面）與測驗教，或放進 † 的分類；面板練習做「同一動作的按鈕一致」（`same` 量 `background-color`、`color`、`padding-*`、`font-size`；圓角不是控制項）。
   - UI02：主要行動在動線前面（`rank` 依 `top`）可以用 token：固定樣式寫 `order: var(--buy-order)`，`number` 控制項設 `--buy-order`；面積（`area`）只量寬高明確的盒子（§6.1）。
   - UI05：欄數與跨欄用 token（例如 `grid-template-columns: repeat(var(--cols), 1fr)`，`number` 控制項 1–12、步進 1）；三種寬度各一個 token，由頁面自己的媒體查詢使用；以 `resize`（W7）在 1280、768、360 各檢查一次 `align` 的欄線，預覽給 `widths`。
   - UI06：行長用 token（`max-width: var(--measure)`，`length` 控制項、單位 `em`），檢查 `scale` 的 `:width`、`per: 'em'`（中文約 1.02 個字級一字，範圍留 10% 以上的餘裕，探針表）。
-  - **UI07：缺控制項**。字體堆疊（`font-family`）與 `white-space`、`overflow-wrap`、`word-break`、`line-break` 都是關鍵字，現有的控制項種類設不了；`lang` 是 HTML 屬性，沒有控制項能設。寫 UI07 之前要另案擴充 W18 一種「關鍵字」控制項（在 `WebControl` 的聯集加一種、`CONTROL_PROPERTIES` 列出它能設的屬性、`cssValue` 只寫出清單裡的值、面板以 `<select>` 呈現、驗證器規則；`src/lib/webcode/` 同一時間只由一個 Session 修改），或把這些內容改為範例的 `observe` 與測驗（`lang` 一律如此）。UI07 不能改用 `challenge` 來繞過：UI 的學習者不一定會 CSS（§1.5、§3.5）。
+  - **UI07：控制項已有（W18b，2026-12-06）**。字體堆疊（`font-family`）與 `white-space`、`overflow-wrap`、`word-break`、`line-break` 用 `keyword` 控制項（`values` 列出可以選的值，`names` 是給學習者看的說明；形狀、白名單與作者限制見〈W18b 關鍵字控制項〉）。字體堆疊以 `style` 檢查的 `match: 'includes'` 量計算後的 `font-family`（例如是否以 `sans-serif` 收尾），斷行以 `box` 量高度或右緣，盒子要窄到任何字體都會換行或超出（〈W18b〉§6 的例子）。`lang` 是 HTML 屬性，**仍然沒有控制項**：一律以範例的 `observe`（兩個版本的頁面）與測驗教。UI07 不能改用 `challenge` 來繞過：UI 的學習者不一定會 CSS（§1.5、§3.5）。
 - W18 的作者守則照舊（〈W18 實作紀錄〉§9）：控制項的選擇器要和頁面自己的規則一樣或更具體；選擇器用到的 class、id 要寫在固定 HTML 的屬性裡；顏色只收 `#rrggbb`；同一個選擇器的同一個屬性只能有一個控制項；`observe` 只對起始狀態成立。
 
 **4.5 最小的課程骨架**（UI02 加 †；面板練習與檢查取自在 Chromium 驗證過的 W18 fixture，見 §5）
@@ -1087,3 +1088,145 @@ UI-1 只做整合：島嶼移入 `ISLAND_IDS`（`generative-ai` 之後、`web-fo
 - 以 `ui-design` 當「規劃中」範例的測試（`world-config`、`island-registry`、`sa-capability`、`network-capability`）改用 `ux-research`；設計區域從規劃中變成部分開放（`regionStatus('design')`、區域總覽、首頁與 `/curriculum` 的區域入口），學習路線 H（產品設計）0 → 4／56；`visual-hierarchy` 由 UI02、UI03 實作。
 - E2E：`e2e/webcode-lessons.spec.ts` 依資料走過每個入門面板練習（只用鍵盤：十六進位欄、滑桿的方向鍵、選單的鍵入選取；起始不通過、解答通過且焦點留在「檢查」；產生的 CSS 等於 `designCss` 算出的、每條宣告在自己的規則裡；收合再展開；重設回到起始的控制項與 CSS；入門練習沒有可以編輯 CSS 的欄位），另有 375px 的上下排列、UI02 的預覽寬度、深色主題的對比、進度完成與載入檢查（面板與設計檢查的 chunk 只在 UI 課程頁載入）；`e2e/case-analysis.spec.ts` 在 `#case-exercises` 找配對課的個案練習，並確認「設計練習」與「個案分析練習」兩段的順序。
 - `island-capabilities.json` 的 `ui-design` 改為 `missing`：UI05、UI06 可以用已建的部分撰寫，但 UI-2 的 UI07 要先擴充 W18 的關鍵字控制項（§4.4），佇列一次取五堂，不能把 UI05–UI09 當成可以直接撰寫的一批；UI08 起等 CA4、W17。
+
+## W18b 關鍵字控制項（2026-12-06）
+
+本節記錄 W18b：為 UI07（中文與多語排版）在 W18 的設計控制面板加上第六種控制項 `keyword`（〈UI-0c 實作紀錄〉§4.4 的缺口）。依據是產品負責人的規則：設計狀態是唯一的來源（CSS 一律由 `designCss` 從狀態算出，不另存 CSS、不由 CSS 反推、重設回到起始狀態）、只做目前課程需要的（只有下面五個屬性，加上每種控制項本來就能設的自訂屬性）、既有的課行為不變、沒有用面板的頁面不載入它的程式。**只有引擎與測試 fixture**：沒有寫 UI07、沒有改 `UI_SHAPES`、`island-capabilities.json` 只改 `ui-design` 的 note（`status` 留給負責人決定），E2E 規格沒有改。
+
+### 1. 形狀與最小例子
+
+```ts
+// src/lib/webcode/lesson.ts 的 WebControl 聯集多一種
+| { input: 'keyword'; values: readonly string[]; names?: readonly string[] }
+```
+
+- `values`：學習者可以選的 CSS 值，2–12 個、不重複的字串，**逐字**寫進 CSS（`cssValue` 只寫出清單裡、逐字相同的值）。`names`：可以不寫；寫了就和 `values` 一樣長、每個 1–40 字，顯示在選項裡值的後面（`anywhere（任何位置都可以斷行）`），參考解答也這樣寫。
+- `CONTROL_PROPERTIES.keyword = ['font-family', 'white-space', 'overflow-wrap', 'word-break', 'line-break']`；其他種類都不能設這五個屬性，`keyword` 也不能設其他屬性（自訂屬性除外）。
+- 形狀沿用任務給的平行陣列，沒有改成 `options: { value, name }[]`：和 `scale`／`weight` 同樣叫 `values`，面板的 `<select>`、`rangeText`、`constraintText`、E2E 的 `controlFields`／`setControl`（以鍵入選取）都不必分支；兩個陣列長度不一致由驗證器報出，所以物件陣列沒有明顯的好處。
+
+```ts
+import { designExercise } from '@/lib/webcode/controls';
+import type { WebControl } from '@/lib/webcode/lesson';
+const CJK = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei"';
+const font: WebControl = { id: 'desc-font', label: '說明文字的字體', target: { selector: '.desc', property: 'font-family' }, input: 'keyword',
+  values: [CJK, `${CJK}, sans-serif`, `${CJK}, serif`, 'sans-serif'],
+  names: ['只有中文字體，沒有通用字族', '中文黑體，最後是無襯線字族', '中文黑體，最後是襯線字族', '只有通用字族'] };
+const space: WebControl = { id: 'price-space', label: '價格的換行', target: { selector: '.price', property: 'white-space' }, input: 'keyword', values: ['normal', 'nowrap'], names: ['在空白處換行', '不換行'] };
+const wrap: WebControl = { id: 'url-wrap', label: '長網址的斷行', target: { selector: '.url', property: 'overflow-wrap' }, input: 'keyword',
+  values: ['normal', 'break-word', 'anywhere'], names: ['只在允許斷行的地方', '放不下時才在任何位置', '任何位置都可以斷行'] };
+// 中階：控制項加上 CSS 的註解（完整的練習在 tests/support/webcode-design-fixture.ts 的 fontExercise、breakExercise）
+designExercise({ /* id、title、statement、hints、explanation、fixed: { html } … */
+  design: { mode: 'intermediate', controls: [space, wrap], initial: { 'price-space': 'normal', 'url-wrap': 'normal' } },
+  solution: { 'price-space': 'nowrap', 'url-wrap': 'anywhere' },
+  steps: [
+    { check: 'box', selector: '.price', measure: 'height', value: 30, op: 'max', label: '價格保持在一行' },
+    { check: 'box', selector: '.url a', measure: 'right', from: '.col', value: 200, op: 'max', label: '網址不超出欄寬' },
+  ],
+  mistakes: [{ state: { 'price-space': 'nowrap' }, why: '…', fails: '網址不超出欄寬' }, { state: { 'url-wrap': 'anywhere' }, why: '…', fails: '價格保持在一行' }] });
+```
+
+解答狀態產生的 `style.css`：
+
+```css
+.price {
+  /* 價格的換行 */
+  white-space: nowrap;
+}
+
+.url {
+  /* 長網址的斷行 */
+  overflow-wrap: anywhere;
+}
+```
+
+### 2. 白名單與安全文法（`src/lib/webcode/controls.ts`）
+
+**四個斷行屬性**（`KEYWORD_VALUES`）：以 CSS Text Module Level 3（W3C Candidate Recommendation Draft，2026-08-14）各屬性的 Value 行核對；CSS Text 4（Editor's Draft 2026-11-17）把 `white-space` 改成簡寫，原本的六個值仍是它的值。表中每個值在 headless Chromium 156.0.8078.4 的 `CSS.supports(屬性, 值)` 都是 true（Chromium 測試斷言）。
+
+| 屬性 | 可以列的值 | 刻意不收 |
+|---|---|---|
+| `white-space` | `normal`、`nowrap`、`pre`、`pre-wrap`、`pre-line`、`break-spaces` | CSS Text 4 簡寫的長屬性值（`wrap`、`collapse`、`preserve nowrap`…；Chromium 156 已支援）：UI07 用不到，教的是經典的六個 |
+| `overflow-wrap` | `normal`、`break-word`、`anywhere` | — |
+| `word-break` | `normal`、`break-all`、`keep-all` | `break-word`（CSS Text 3 標為 deprecated，等於 `overflow-wrap: anywhere`）；CSS Text 4 的 `auto-phrase`（日文的片語斷行；Chromium 156 支援）、`manual`（Chromium 156 不支援） |
+| `line-break` | `auto`、`loose`、`normal`、`strict`、`anywhere` | — |
+
+**`font-family`**（`fontStack`）：以逗號分開的字族，每一個是
+- 雙引號括起的名稱，裡面沒有引號、反斜線、控制字元（`"Noto Sans TC"`）；或
+- 不加引號的名稱：一個或多個以空白分開的詞，每個詞由字母（任何文字，含中文）、數字、`-` 組成，不以數字（或 `-` 加數字）開頭（`Noto Sans TC`、`微軟正黑體`、`-apple-system`）；通用字族（`sans-serif`、`serif`、`system-ui`、`ui-sans-serif`…）是這一類；
+- 不加引號的詞不能是 CSS 全域關鍵字或 `default`（`inherit`、`initial`、`unset`、`revert`、`revert-layer`、`default`：含有它們的堆疊不是合法的 `font-family`）；
+- 整個值 1–200 字、前後沒有空白，任何地方都沒有 `;`、`{`、`}`、`<`、`>`、`/*`、`*/`、控制字元（含換行）。單引號、跳脫字元、名稱裡的逗號都不收（比 CSS 嚴格，但不會跳出宣告）。
+
+**自訂屬性**（`{ variable: '--x' }`）：值是合法的字體堆疊，或一個關鍵字（`a–z` 與 `-`，以字母開頭，例如 `system-ui`、`inherit`）；`1px`、`red; }` 之類都不收（長度用 `length`／`scale`）。
+
+**兩道防線**：驗證器（`keywordAllowed`）要求每個列出的值合乎目標屬性的規則；`cssValue` 另外只寫出「清單裡、而且形狀是字體堆疊（上面的字元規則，不含全域關鍵字的檢查）」的值，所以就算課程繞過驗證器列了 `x; } body { display: none`，它也不會寫進 CSS（Node 測試斷言）。每個合法的白名單關鍵字、字體堆疊與 token 關鍵字都合乎這個形狀，兩者不會互相矛盾。
+
+### 3. 介面與參考解答
+
+- 面板：和 `scale`／`weight` 同一個 `ChoiceField`，有 `<label>` 的原生 `<select>`；選項文字是值，有名稱時加全形括號的名稱；選擇時把選項的值（字串）原樣交給狀態。沒有其他介面改動：44px 高、觸控裝置 16px 字、窄螢幕縮到欄寬，都沿用 `webcode-controls.module.css` 的 `.field select`。
+- 鍵盤：原生 select 的鍵入選取（type-to-select）。在真的 Chromium 裡確認（暫時路由，§8）：聚焦「長網址的斷行」鍵入 `an` 選到 `anywhere`、Shift+Tab 到「價格的換行」鍵入 `now` 選到 `nowrap`、字體選單鍵入 `s` 選到 `sans-serif`；產生的 CSS 跟著變，預覽是同一個框架（沒有重新載入），框架裡 `.url` 的 `overflow-wrap` 變成 `anywhere`、`.price` 高 40px → 20px；重設回到 `normal`、`normal`。
+- 參考解答（`webcode-design-solution.tsx`，伺服器元件）：每個控制項的值經 `formatValue`，關鍵字有名稱時寫出名稱，並寫出和起始值的差別（「說明文字的字體："Noto Sans TC", …, sans-serif（中文黑體，最後是無襯線字族）（一開始是 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei"（只有中文字體，沒有通用字族））」）。程式碼沒有改，只更新了說明的註解。
+- 中階的註解照舊是控制項的名稱（`/* 價格的換行 */`）；值不會進註解。
+
+### 4. 驗證器的規則（`designContentProblems` 的 `controlProblems` → `keywordProblems`，訊息由 `validateContent` 加上課程編號）
+
+| 規則 | 訊息（`at` 是「exercise 某練習: control 某控制項」） |
+|---|---|
+| 值：2–12 個不重複的字串 | `{at}: a keyword control offers 2–12 different values (CSS text, as strings)` |
+| 名稱：可省略；有就和值一樣多、每個 1–40 字（不能只有空白） | `{at}: a keyword control's names are one for each value, 1–40 characters each` |
+| 斷行屬性的值在白名單裡 | `{at}: the value "wrap" is not one of the white-space keywords a control offers (normal, nowrap, pre, pre-wrap, pre-line, break-spaces)` |
+| `font-family` 的值是安全的字體堆疊 | `{at}: the value "red; } body {" is not a font stack: families separated by commas, each a "quoted name" (…) …; at most 200 characters` |
+| 自訂屬性的值 | `{at}: the value "1px" is not a font stack or a single keyword (a–z and -) for a custom property` |
+| 目標屬性是 `keyword` 能設的（既有的通用規則） | `{at} sets display, which a keyword control does not set (it sets font-family, white-space, overflow-wrap, word-break, line-break; or a custom property)` |
+| 起始、解答、錯誤的狀態值在 `values` 裡（既有的 `stateProblems`，選項以 `\|` 分開，因為字體堆疊本身有逗號） | `exercise …: the initial state: font is "monospace", outside its constraints (one of "Noto Sans TC", "PingFang TC", sans-serif \| serif)` |
+
+控制項種類的訊息跟著多一種：`… is a color, length, number, scale, weight, keyword control`。
+
+### 5. 做了什麼（檔案）
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/webcode/lesson.ts` | `WebControl` 聯集加 `{ input: 'keyword'; values: readonly string[]; names?: readonly string[] }`；`WebDesignValue` 與 `WebControl` 的說明（只有型別與註解，課程頁的輸出不變） |
+| `src/lib/webcode/controls.ts` | `CONTROL_PROPERTIES.keyword`；`KEYWORD_VALUES`（四個白名單）；字體堆疊的形狀（`FAMILY`、`stackShape`）、`fontStack`、`keywordAllowed`；`cssValue`、`formatValue`（名稱）、`rangeText`（「可以選的值：…」）、`constraintText`（`one of a \| b`）的 `keyword`；驗證器 `keywordProblems`。頂層仍然只有宣告（字面值、正規表示式、函式），沒有呼叫或展開 |
+| `src/components/curriculum/webcode-controls.tsx` | `ChoiceField` 也畫 `keyword`：選項文字用 `formatValue`，選擇時關鍵字保持字串（尺度與字重照舊轉成數字） |
+| `src/components/curriculum/webcode-design-solution.tsx` | 只有註解（關鍵字的值與名稱經既有的 `formatValue` 顯示） |
+| `tests/support/webcode-design-fixture.ts` | `keywordPage`、`fontControl`、`priceSpace`、`urlWrap`、`fontExercise`（入門，字體堆疊）、`breakExercise`（中階，價格與網址的斷行）、`fontExample`、`keywordLesson`（`modes: ['beginner', 'intermediate']`）；既有的四份 fixture 課程沒有改 |
+| `tests/webcode-controls.test.ts` | 新增 7 項（`keyword controls (W18b, for UI07)`）；既有兩個斷言跟著多一種：`Object.keys(CONTROL_PROPERTIES)` 加 `keyword`、種類的訊息加 `keyword`（同樣嚴格） |
+| `tests/webcode-controls-dom.test.tsx` | 新增 2 項（`keyword controls (W18b)`） |
+| `tests/webcode-runner.test.ts` | W18 區塊新增 1 項 |
+| `docs/curriculum/data/island-capabilities.json`、`docs/planning/AUTONOMOUS_CURRICULUM_PROGRESS.md` | `ui-design` 的 note 改為 UI07 的控制項已建（`status` 不變）；以 `scripts/curriculum-queue.ts` 重新產生（只有那一列的 note 改變），兩個 `--check` 都通過 |
+
+### 6. 給 UI07 撰寫者：例子與限制
+
+- **字體堆疊用 `style` 的 `match: 'includes'` 檢查**：比的是計算後的值（空白收成一個、不分大小寫）。Chromium 156 把 `"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif` 原樣傳回（名稱保留雙引號，通用字族沒有引號）；檢查的失敗訊息把它轉成小寫：「`.desc` 的 font-family 計算後是 "noto sans tc", "pingfang tc", "microsoft jhenghei"。」。`includes` 是子字串：`sans-serif` 不會因為 `"Noto Sans TC"` 而成立；但寫成 `"sans-serif"`（加了引號）時會成立，雖然那是一個叫 sans-serif 的字體名稱、不是通用字族，所以別把加引號的通用字族列成選項。這類檢查與機器上有沒有那些字體無關。
+- **斷行要「構造上」成立，不靠字體**：fixture 的價格盒寬 `3em`、行高 20px，文字 `NT$ 12,800`（10 個字元、只有一個空白）放不進去：`normal` 一定在空白處斷成兩行（40px），`nowrap` 一行（20px），檢查寫「高度最多 30px」。網址的最後一段（`?ref=` 加 48 個英數字）沒有斷行機會，比 200px 的欄寬寬得多：`normal` 的右緣在 444–510px（serif、monospace、sans-serif 三種字體，Chromium 測試逐一確認結果相同），`anywhere` 在欄內。`box` 量行內的 `<a>` 時是它所有行片段的外框，所以右緣反映文字有沒有超出。
+- `overflow-wrap: break-word` 在這種寬度固定的區塊裡和 `anywhere` 的結果一樣（都通過）；兩者只差在 min-content（彈性盒、格線、表格的欄寬會不會跟著縮）。要以檢查區分它們，頁面要讓容器依內容決定寬度。
+- `word-break: keep-all`、`line-break` 的差別取決於文字（中日韓標點、小假名）與字體的換行規則，這一批沒有以檢查量過它們的效果，只確認 CSS 寫得出來、Chromium 接受；UI07 要檢查它們之前先在 Chromium 與傳統捲軸的 Chromium 各跑一次（同 §4.5 的自我檢查）。
+- 值是**逐字**的：CSS 關鍵字不分大小寫，但控制項只寫出、狀態也只接受清單裡完全相同的字串（`Normal` 不是 `normal`）。
+- `lang` 仍然沒有控制項（HTML 屬性）：以範例的 `observe` 與測驗教。
+- W18 的其他守則照舊（〈W18 實作紀錄〉§9）。
+
+### 7. 載入（production build 的初始 JavaScript，與動工前同一份副本的 build 比）
+
+先以未修改的副本 build 一次存下數字，最後的原始碼再 build 一次比較（工具沿用 W18 的 `measure-js.mjs`、`compare-js.mjs`，加上找面板 chunk 的 `panel-chunk.mjs`）。
+
+| 頁面 | 結果 |
+|---|---|
+| `/`、`/curriculum`、`/world`、`/regions/design`、`/islands`、`/learn`、`/learn/color-contrast`、`/trials` | **+0**：每個初始 script 的名稱、大小與 sha256 都相同（`/` 12 個 698,638 bytes、`/curriculum` 11 個 661,848 bytes） |
+| 課程頁（F01、WEB01、FE02、RWD01、FE10、UI01、UI02，同一個路由） | script 數量不變（15），raw +0、gzip +0、brotli −4。唯一的差別是一個 11,892 bytes 的 chunk 改名（`025mbjhapldvy.js` → `2psitt6ipi-um.js`）：它記著延遲載入的面板 chunk 的檔名，面板 chunk 改名它就跟著改；把新檔名換回舊檔名後，sha256 與動工前相同（`9d728c92ec59a670`）。課程頁仍然沒有驗證器的程式（`lesson.ts` 對 `controls.ts` 的匯入照舊被丟掉） |
+| 面板的延遲 chunk | `04fpmr0c3pz6p.js` 15,799 bytes（gzip 6,329、brotli 5,418）→ `0je3rdiwbe_9l.js` 16,370 bytes（gzip 6,564、brotli 5,603），**+571**（gzip +235、brotli +185）：`ChoiceField` 的字串分支，以及面板執行時要用的 `keyword` 分支（`cssValue` 與字體堆疊的形狀檢查、`formatValue` 的名稱、`rangeText`、`constraintText`）。驗證器（`keywordProblems`、`KEYWORD_VALUES`、`keywordAllowed`、說明字體堆疊的訊息）沒有進這個 chunk（`break-spaces`、`keep-all`、`a font stack`、`keyword control offers` 都找不到）。CSS `0vsv869gissk4.css` 4,014 bytes 不變。只有 UI01–UI04 的課程頁預先載入它（`what-is-ui-design`、`visual-hierarchy`、`gestalt-and-grouping`、`spacing-and-rhythm`），E2E 的載入檢查也通過 |
+
+### 8. 驗證紀錄（2026-12-06，隔離副本）
+
+| 項目 | 結果 |
+|---|---|
+| Node（`tests/webcode-controls.test.ts`） | 24 項全部通過；新增 7 項（`keyword controls (W18b, for UI07)`）：只設五個屬性（`KEYWORD_VALUES`、和其他種類沒有重疊、`display` 與 `scale` 設 `font-family` 都被拒）；`designCss` 的輸出（帶引號的字體堆疊、四個斷行屬性的每個值、`:root` 的 token、中階的註解）；只寫出清單裡逐字相同的值，課程繞過驗證器列出的危險值也不寫；`formatValue` 的名稱、`rangeText`、狀態的限制訊息；拒絕不安全的值（`red; } body {`、`"a\"b"`、`/* x */`、`"Noto <Sans>"`、單引號、換行、`2px Arial`、`inherit`、結尾的逗號、201 字；`white-space: wrap`、`Normal`、`!important`；`word-break: break-word`；`overflow-wrap: break-all`；`line-break: keep-all`；token 的 `red; }`、`1px`、`Serif!`）與接受的堆疊；值 2–12 個不重複的字串、名稱一對一且 1–40 字；fixture 課程通過驗證，起始、解答與錯誤的 CSS。既有兩個斷言跟著多一種（`Object.keys(CONTROL_PROPERTIES)`、種類的訊息），沒有放寬 |
+| DOM（`tests/webcode-controls-dom.test.tsx`） | 15 項全部通過；新增 2 項（`keyword controls (W18b)`）：斷行練習的兩個選單有名稱、可聚焦、選項文字帶名稱，改變時產生的 CSS 跟著變、每次只送一次 CSS 給同一個預覽框架，兩個都改成解答就是解答的 CSS，重設回到 `normal`／`normal` 並重新載入框架；字體練習的選項文字、檢查送出解答的 CSS、參考解答寫出值、名稱與起始值 |
+| Chromium（`tests/webcode-runner.test.ts`「a design control panel (UI-0: W18)」） | 5 項全部通過；新增 1 項：fixture 課程的 `webBehaviourProblems` 是空的；白名單的 17 個值 `CSS.supports` 都是 true；字體堆疊的 `style` 檢查（`includes`）在解答通過、起始與錯誤狀態不通過，訊息是計算後的小寫值；Chromium 回傳的 `font-family` 是 `"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif`；body 換成 `sans-serif`、`serif`、`monospace` 各跑一次：`normal`／`normal` 兩項都不通過（價格 40px；網址右緣 509.83／444.39／499.28px），解答兩項都通過，只改一個時只有另一項不通過，`break-word` 也通過 |
+| 受影響的測試檔一起重跑 | `webcode-controls`、`webcode-controls-dom`、`webcode-runner`、`webcode-capability`（既有的斷言「已發布的 web-code 課只有 UI 課用 `design`」照舊成立，沒有加課數的斷言）、`paired-lesson-dom`：5 檔 271 項全部通過 |
+| 完整測試（JDK 在 PATH） | 188 個測試檔、5891 項。最後的原始碼跑一次：5859 通過、23 失敗、9 略過（需要私有題庫的 trials 案例，這份副本沒有 `private/`）。23 項失敗中 20 項是 5 秒逾時（`each terminal lesson, validated on its own first` 的 CICD13、KUB09–KUB12、KUB15，在 `model-capability`、`python-capability`、`sa-capability`、`terminal-capability`、`ui-capability`；`python-capability` 的兩個 AIF06 決定性測試）：跑的時候機器的負載約 20–23（其他工作的瀏覽器與伺服器），這 5 檔用 `-t` 單獨重跑那幾課，36 項全部通過。另外 3 項與 W18b 無關、沒有修改：這份副本既有的課程內容和 UI 測試不一致（`model-capability`「registers model-diagram with uml-designer only」：`LESSON_ACTIVITIES` 最後一個是 `visual-hierarchy`；`ui-capability`「keeps every other pair rejected」：`case-analysis` 的配對訊息多了 `model-diagram`；「changes no other lesson」：`case-analysis` 課多了 SA06），在 W18b 改動進行中跑的第一次完整測試就有（5879 通過、3 失敗、9 略過） |
+| tsc／ESLint | tsc 0 個錯誤；ESLint 全專案 0 個錯誤、12 個警告，與動工前相同，都在這次沒有改的檔案（量測工具的資料夾 `.w18b/` 不算，它不屬於專案） |
+| production build | 成功；初始 JavaScript 見 §7 |
+| E2E（`e2e/webcode-lessons.spec.ts -g "UI0\|只在用到它們的課程頁載入"`，副本自己的 build，埠 3131） | 18 項全部通過（桌面與手機各 9）：UI01–UI04 每個入門面板練習、375px 的上下排列、UI02 的預覽寬度、進度、面板與設計檢查只在 UI 課程頁載入、深色主題的對比。規格沒有改（還沒有課使用 `keyword`） |
+| 畫面（暫時的頁面，用完刪除） | 加了一個只放 fixture 關鍵字課程的暫時路由，`next start`（埠 3131）後以 Playwright 的 Chromium 在桌面（1440px）與 iPhone 13 各操作一次：選項文字帶名稱；鍵入選取（`an` → `anywhere`、`now` → `nowrap`、`s` → `sans-serif`）；產生的 CSS 與框架裡的計算值跟著變、同一個框架（`.price` 40px → 20px）；三個選單都高 44px，觸控裝置 16px、桌面 13px；沒有水平捲動；重設回到起始值；主控台沒有錯誤。之後刪除路由、以埠號停止伺服器，最後的 build 在刪除之後 |
+| `--check` | `scripts/curriculum-queue.ts --check`、`scripts/course-progress.ts --check` 都通過 |
+| 沒有執行 | 真機；`word-break`、`line-break` 的效果沒有以檢查量過（§6） |
