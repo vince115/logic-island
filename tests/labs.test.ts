@@ -51,7 +51,10 @@ describe('lab registry', () => {
     expect(lessonsUsingLab(getLab('responsive-layout')!).map(l => [l.lessonId, l.status])).toEqual([...['RWD01', 'RWD02', 'RWD07', 'RWD08', 'RWD09', 'RWD10'].map(id => [id, 'published']), ['MOB06', 'published']]); // MOB-2: MOB06 too
     expect(lessonsUsingLab(getLab('mobile-ux')!).filter(l => l.status === 'published').map(l => l.lessonId)).toEqual(['RWD11', 'MOB02', 'MOB03']); // MOB-1
     // RWD-2: the grid playground's two RWD lessons are published; its UI lesson is still planned.
-    expect(lessonsUsingLab(getLab('css-grid-playground')!).filter(l => l.status === 'published').map(l => l.lessonId)).toEqual(['RWD05', 'RWD06']);
+    // UI-2a: + UI05, written on web-code pages (its activity is dom-explorer): the lab still lists the lesson the blueprint
+    // outlined with it (grid-playground), now as a published link; it uses no other UI lesson.
+    expect(lessonsUsingLab(getLab('css-grid-playground')!).filter(l => l.status === 'published').map(l => l.lessonId)).toEqual(['UI05', 'RWD05', 'RWD06']);
+    expect(lessonsUsingLab(getLab('css-grid-playground')!).map(l => [l.lessonId, l.status])).toEqual([['UI05', 'published'], ['RWD05', 'published'], ['RWD06', 'published']]);
   });
 
   it('catches a bad entry', () => {

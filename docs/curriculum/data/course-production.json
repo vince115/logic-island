@@ -912,6 +912,17 @@
       "commit": "TBD",
       "tests": "驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 185 檔 5748 passed／9 skipped（每堂 UI 課的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build（預設與 REGIONAL_WORLD、P9 旗標開）、E2E 桌機＋手機旗標關 625 passed／4 failed／303 skipped（#36 的兩個，與負載敏感的 D.3-5b 桌機與手機，單獨重跑通過）；新增入門面板練習的鍵盤 E2E（起始不通過、解答通過、產生的 CSS、收合、重設）、375px 版面、深色主題對比、完成進度與載入檢查；初始 JavaScript 不變；合併 main 5fae047（SA-2a）後 Vitest 188 檔 5872 passed／9 skipped，相關 E2E 319 passed／9 skipped",
       "notes": "UI-1：UI 設計島開放（移入 ISLAND_IDS，在生成式 AI 島之後；數位設計群島第一座開放的島），發布介面設計是什麼：好介面的判準（以島嶼書店的註冊表單、書單、結帳與購物車建立清楚、一致、效率、回饋四個判準，用控制項修正不一致的按鈕與主次不明的動作）、視覺層級：大小、對比、位置（眯眼測試、層級數、WCAG AA 的對比與大型文字、閱讀動線與預測第一眼的教學模型）、格式塔原則與分組（接近性、相似性、共同區域、連續性與對齊，讓看起來的分組與資訊的意義一致）、間距與節奏：4／8 pt 系統（間距尺度與命名、依關係遠近選擇間距、行高與段距落在 4 的倍數）。依產品負責人的決定（UI0 §6.2a）：UI 屬於數位設計群島，不是另一座前端程式島；CSS 是輔助、不是先修，四堂都用入門的設計控制面板（W18：只用視覺控制項，產生的 CSS 唯讀、預設展開、可以收合），不寫 CSS；W15／W16 的每項檢查標出 A 標準、B 本課規範或 C 設計指引；UI01–UI03 加上 † 的個案分析練習（web-code 與 case-analysis 同課，CA1），在課程頁的「個案分析練習」一段。visual-hierarchy 活動改為已實作（UI02、UI03）。沒有新的能力、引擎階段或控制項；UI05、UI06 可以用已建的部分撰寫，但 UI-2 的 UI07 要先擴充 W18 的關鍵字控制項，UI08 起還沒有 UI_SHAPES 的列（UI-3 先建 CA4、UI-4 先建 W17），island-capabilities.json 因此改為 missing；mapState 維持 planned"
+    },
+    {
+      "id": 68,
+      "date": "2026-12-06",
+      "lessons": [
+        "UI05",
+        "UI06"
+      ],
+      "commit": "TBD",
+      "tests": "驗證器、發布閘門、TypeScript、ESLint（0 個錯誤，警告與 main 相同）、Vitest 188 檔 5876 passed／9 skipped（UI05、UI06 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過，都在 Chromium）、Production build、E2E 桌機＋手機 630 passed／11 failed／303 skipped（單獨重跑後只剩 #36 的 D.3-5c 兩項與 D.3-6d 一項；其餘是負載敏感的 3D 與計時測試，單獨重跑通過）、E2E 新增中階面板的鍵盤走查與 UI05 的預覽寬度，並以故意少設一個控制項證明會失敗、旗標開 REGIONAL_WORLD 50 passed、/、/curriculum、/regions/design 的初始 JavaScript 逐檔相同",
+      "notes": "UI-2a：UI 設計島再發布版面格線與對齊（以島嶼書店的頁面認識欄、欄距與邊界，用本課在 1280、768、360px 的 12、8、4 欄格線決定內容跨幾欄，讓元素對齊格線也對齊彼此，換寬度時改欄數而不是擠扁內容；第一堂宣告中階面板的課：「同一份書單，三種寬度」與「分類方格在三種寬度落在欄線上」仍只用控制項作答，產生的 CSS 每條宣告上面註明來自哪個控制項，學習者要讀懂哪一組 token 生效）與字體排印：字級、行高、行長（以專欄文章頁由基準字級與比例建立字級尺度 14、16、20、24、32 並分給每一種文字，標題與內文以字級的倍數設定行高，以 em 訂出內文的行長，用字級與字重而不只靠顏色建立層級；入門面板），新增單元「格線與字體排印」（UI07 在 UI-2b 加入）。檢查都是 W16 的 B 本課規範或 C 設計指引，沒有 A；UI05 的格線與 UI06 的行長在多種預覽寬度上看（W7 的 widths 與 resize，UI06 的 UI_SHAPES 列因此加上 W7）。兩堂都沒有 † 的個案分析練習；沒有新的能力、活動、引擎階段或控制項。e2e/webcode-lessons.spec.ts 改為也以鍵盤走過中階面板練習（產生的 CSS 連註解都等於 designCss，沒有可以編輯 CSS 的欄位）並以鍵盤切換 UI05 練習的預覽寬度。/learn/css-grid-playground 依藍圖仍列出 UI05，現在是已發布的連結。依編號順序發布：UI07 等 W18b 的關鍵字控制項，UI10 等 CA4，UI12 等 W17；UI08、UI09 與 UI11 可以先撰寫（UI11 要等 W18b），但排在 UI07 之後，island-capabilities.json 維持 missing；mapState 維持 planned"
     }
   ]
 }

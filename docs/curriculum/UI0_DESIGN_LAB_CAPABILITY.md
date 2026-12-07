@@ -1087,3 +1087,13 @@ UI-1 只做整合：島嶼移入 `ISLAND_IDS`（`generative-ai` 之後、`web-fo
 - 以 `ui-design` 當「規劃中」範例的測試（`world-config`、`island-registry`、`sa-capability`、`network-capability`）改用 `ux-research`；設計區域從規劃中變成部分開放（`regionStatus('design')`、區域總覽、首頁與 `/curriculum` 的區域入口），學習路線 H（產品設計）0 → 4／56；`visual-hierarchy` 由 UI02、UI03 實作。
 - E2E：`e2e/webcode-lessons.spec.ts` 依資料走過每個入門面板練習（只用鍵盤：十六進位欄、滑桿的方向鍵、選單的鍵入選取；起始不通過、解答通過且焦點留在「檢查」；產生的 CSS 等於 `designCss` 算出的、每條宣告在自己的規則裡；收合再展開；重設回到起始的控制項與 CSS；入門練習沒有可以編輯 CSS 的欄位），另有 375px 的上下排列、UI02 的預覽寬度、深色主題的對比、進度完成與載入檢查（面板與設計檢查的 chunk 只在 UI 課程頁載入）；`e2e/case-analysis.spec.ts` 在 `#case-exercises` 找配對課的個案練習，並確認「設計練習」與「個案分析練習」兩段的順序。
 - `island-capabilities.json` 的 `ui-design` 改為 `missing`：UI05、UI06 可以用已建的部分撰寫，但 UI-2 的 UI07 要先擴充 W18 的關鍵字控制項（§4.4），佇列一次取五堂，不能把 UI05–UI09 當成可以直接撰寫的一批；UI08 起等 CA4、W17。
+
+## UI-2a 紀錄（2026-12-06）
+
+UI-2a 只做整合（批次 68）：`lessons.ts` 的 `uiDesign` 加上 UI05（55 分）與 UI06（50 分）兩列（`uiFromBlueprint`，都沒有 `withOptional`），`UI_SHAPES.UI06` 加上 W7（行長的範例與練習用視窗、預覽寬度與 `resize`，同 UI02、UI05），`index.ts` 登錄 UI05–UI06，第三個單元「格線與字體排印」（UI05–UI06，UI07 在 UI-2b 加入）。**引擎、控制項、檢查（`src/lib/webcode/`）與兩份課程檔都沒有修改**。
+
+- UI05 是第一堂宣告中階模式（`['beginner', 'intermediate']`）的課：「同一份書單，三種寬度」頁面與「分類方格在三種寬度落在欄線上」練習是中階面板，仍只用控制項作答、沒有可以編輯 CSS 的欄位，產生的 CSS 每條宣告上面以註解寫出它來自的控制項。UI06 只宣告入門模式。進階與挑戰模式仍沒有任何課使用。
+- 已發布 289 → 291；設計區域與學習路線 H（產品設計）4 → 6／56（H 是唯一經過 UI05、UI06 的路線）；`/learn/css-grid-playground` 依藍圖的 `grid-playground` 列出 UI05，現在是已發布的連結（`tests/labs.test.ts`、`e2e/navigation.spec.ts` 跟著改為 3 個連結）；路由快照兩份各多兩個 slug（`layout-grids-and-alignment`、`typography-basics`）。
+- E2E：`e2e/webcode-lessons.spec.ts` 的練習迴圈改為也以鍵盤走過中階面板（同一個 `panelExercise`：起始不通過、解答通過、焦點留在「檢查」；產生的 CSS 等於 `designCss` 依面板模式算出的、連註解都相同；每條宣告的上一行是它的控制項標籤的註解、註解數等於控制項數，入門面板沒有註解；收合、重設；沒有可以編輯 CSS 的欄位），進階面板仍標成「not driven」。新增 UI05「分類方格」練習的預覽寬度測試（只用鍵盤切換 360、768、1280px，框架的寬度與頁面的兩個媒體查詢跟著變，頁面不水平捲動）；375px 的上下排列測試涵蓋 UI01–UI06。
+- 突變檢查：暫時讓 `panelExercise` 在中階模式略過「寬版：一列幾格」控制項，UI05 的練習測試在桌機與手機都失敗於「ui05-x-tiles solution」（看不到「全部通過。」）；還原後通過（與還原前的備份逐位元相同）。
+- 下一步：依編號順序發布。UI07 等 W18b 的關鍵字控制項，UI10 等 CA4，UI12 等 W17；UI08、UI09 與 UI11 可以先撰寫（UI11 要等 W18b），但排在 UI07 之後，所以 `island-capabilities.json` 的 `ui-design` 維持 `missing`（佇列的「下一批」仍是沒有可撰寫的島）。

@@ -82,6 +82,13 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### UI-2a（2026-12-07，`ui/2-batch-2`）
+
+- UI 設計島再發布 UI05 版面格線與對齊（第一堂宣告中階面板的課：仍只用控制項，產生的 CSS 每條宣告上面註明控制項）與 UI06 字體排印（入門面板），新增單元「格線與字體排印」。引擎沒有修改；UI06 的 `UI_SHAPES` 列加上 W7（預覽寬度與 resize）。`/learn/css-grid-playground` 依藍圖列出 UI05，現在是已發布的連結。
+- E2E：`e2e/webcode-lessons.spec.ts` 也以鍵盤走過中階面板的練習（`data-design-mode`、唯讀、沒有可編輯的 CSS、產生的 CSS 連註解都等於 `designCss`、註解數等於控制項數），以鍵盤切換 UI05 練習的 360／768／1280 預覽寬度；375px 不水平捲動擴及 UI01–UI06。故意略過一個控制項時 UI05 在桌機與手機都失敗，還原後通過。
+- 結果（隔離副本，main `e9fe5eb`＋UI-2a；2026-12-06 主行程退出時完整 E2E 中斷，12-07 重跑）：tsc 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **188 檔、5876 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **630 passed／11 failed／303 skipped**（負載平均 29–33；單獨重跑後只剩 #36 的 D.3-5c 兩項與 D.3-6d 一項，其餘 3D 鏡頭與計時測試單獨重跑通過）；旗標開 REGIONAL_WORLD 50 passed／10 skipped；`/`、`/curriculum`、`/regions/design` 的初始 JavaScript 逐檔相同。
+- UI-1 合併後的 Production E2E（main `e9fe5eb`，2026-12-06）：**284 passed／1 failed／1 skipped**。失敗的是 SA06 `sa06-x-main-flow` 在桌機的第一次「檢查」狀態為空，單獨重跑 3/3 通過：個案練習板在伺服器先畫出，水合完成前按下沒有反應。修正與回歸測試在 `mis/3a-engine`（MIS-3a）。
+
 ### UI-1（2026-12-06，`ui/1-batch-1`）
 
 - UI 設計島開放 UI01–UI04（數位設計群島第一座開放的島），沿用 web-code 的 W15／W16 設計檢查與 W18 設計控制面板（入門模式：只有控制項，產生的 CSS 看得到、可以收合），UI01–UI03 另有 † 的個案分析練習（產品負責人核准的 web-code ＋ case-analysis 配對）。引擎沒有修改。
