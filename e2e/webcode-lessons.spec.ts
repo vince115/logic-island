@@ -69,6 +69,12 @@ const exerciseBox = (page: Page, exercise: WebExercise) => page.locator(`[data-w
  * exercise each (IXD09's two panel exercises force a keyboard focus, W17); IXD08, case-analysis first, a beginner panel
  * exercise and a W18c exercise; IXD10 a beginner panel page and two panel exercises (beginner and intermediate) at 360 px,
  * no W18c. All go through the same loop and join the IXD 375px test; their four W18c exercises join the W18c test.
+ *
+ * IXD-3 (2026-12-08): + IXD11–IXD13. IXD11 has a beginner and an intermediate panel exercise beside its fixed page, every
+ * page of it under D2's reduced-motion model: tests of their own below check the page's simulation under each of the two
+ * real system preferences, and its exercises under 'no-preference' (this file's default is 'reduce'). IXD12, case-analysis
+ * first, has two fixed prototype pages and no exercise here (as IXD03); IXD13, case-analysis first, a fixed page and a W18c
+ * exercise, which joins the W18c test. IXD11 joins the IXD 375px test; IXD12 and IXD13 have no panel.
  */
 type Panel = WebDesignPanel & { solution: WebDesignState };
 /** A control's fields: `value` is the one that shows its value (hex field, number field or select). */
@@ -664,10 +670,11 @@ test('UI 課的面板在 375 px（UI01–UI15）：每個面板依序是控制�
 const ixdLessons = webLessons.filter(l => l.islandId === 'interaction-design');
 const ixdIsland = islands.find(i => i.id === 'interaction-design')!;
 
-test('互動設計島開放（IXD-1a、IXD-1b、IXD-2）：課綱目錄列出 14 堂、IXD01–IXD10 可點、其餘規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+test('互動設計島開放（IXD-1a、IXD-1b、IXD-2、IXD-3）：課綱目錄列出 14 堂、IXD01–IXD13 可點、其餘規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
   // IXD03 is case-analysis first; its two fixed web-code pages put it among the web-code lessons too. IXD-1b: + IXD04–IXD05.
   // IXD-2: + IXD06–IXD10 (IXD08 case-analysis first, its panel and HTML exercises putting it here too).
-  expect(ixdLessons.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10']);
+  // IXD-3: + IXD11–IXD13 (IXD12's fixed pages and IXD13's page and W18c exercise put those two, case-analysis first, here too).
+  expect(ixdLessons.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13']);
   expect(ixdLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'interaction-design').map(l => l.lessonId));
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /互動設計島/ });
@@ -682,7 +689,7 @@ test('互動設計島開放（IXD-1a、IXD-1b、IXD-2）：課綱目錄列出 14
   await expect(card.getByRole('link')).toContainText(`${ixdLessons.length} 堂已開放`);
 });
 
-test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04–IXD10）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04–IXD11）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
   // IXD01: three beginner panels (one example, two exercises; the feedback exercise has a state switcher above its preview).
   // IXD02: three beginner panels beside its two fixed pages. IXD03 has fixed pages only (no panel), so it is not here.
   // IXD-1b: IXD04 and IXD05, a beginner and an intermediate panel exercise each (IXD04's undo exercise has a state
@@ -690,8 +697,10 @@ test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04–IXD10）：每個面�
   // IXD-2: IXD06, IXD07 and IXD09 like IXD04 (IXD09's two panel exercises have state switchers); IXD08 one beginner panel
   // exercise beside its W18c exercise; IXD10 three panels (a beginner page and two exercises at 360 px), no W18c. 60 s a
   // lesson, as IXD-1b's four lessons had (240 s).
-  const withPanels = ixdLessons.filter(l => l.lessonId !== 'IXD03');
-  expect(withPanels.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10']);
+  // IXD-3: IXD11 two panel exercises (beginner and intermediate) beside its fixed page, each with the page's motion bar.
+  // IXD12 (fixed pages only) and IXD13 (a fixed page and a W18c exercise) have no panel, so they are not here (as IXD03).
+  const withPanels = ixdLessons.filter(l => !['IXD03', 'IXD12', 'IXD13'].includes(l.lessonId));
+  expect(withPanels.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11']);
   test.setTimeout(60_000 * withPanels.length);
   await panelsAt375(page, withPanels);
 });
@@ -704,6 +713,9 @@ test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04–IXD10）：每個面�
  * draws the bar and 取消匯出 with divs and the message as a plain paragraph, so none of its five checks passes; IXD07's
  * 選單 is a div with no aria-expanded at first, which the page's script opens on a click (aria-expanded="true", the one
  * check it passes) but Enter cannot reach; IXD08's cart and IXD09's cart lack every change.
+ * IXD-3 (2026-12-08): + IXD13's (IXD10–IXD12 have none), probed the same way. Its cancel-order starter names the button
+ * 取消 and the dialog 確定嗎？, draws 確定 as a div (no role, no name, so Enter does nothing and the result stays empty) and
+ * names 取消 in the dialog 關閉對話框, so none of its six checks passes.
  */
 const HTML_FRAGMENTS = [
   ['IXD04', 'ixd04-x-message-markup', [true, false, true, false, false]],
@@ -712,13 +724,14 @@ const HTML_FRAGMENTS = [
   ['IXD07', 'ixd07-x-menu-markup', [false, false, true, false, false, false]],
   ['IXD08', 'ixd08-x-markup', [false, false, false, false, false]],
   ['IXD09', 'ixd09-x-cart', [false, false, false, false, false]],
+  ['IXD13', 'ixd13-x-cancel-order', [false, false, false, false, false, false]],
 ] as const;
 
-test('IXD 的進階 HTML 片段（IXD04–IXD09，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段', async ({ page }) => {
-  // Every published W18c exercise of the island is in the table, in order (IXD10 has none).
+test('IXD 的進階 HTML 片段（IXD04–IXD09、IXD13，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段', async ({ page }) => {
+  // Every published W18c exercise of the island is in the table, in order (IXD10–IXD12 have none).
   expect(HTML_FRAGMENTS.map(([lessonId, id]) => [lessonId, id])).toEqual(ixdLessons.flatMap(l => curriculum.contents[l.lessonId]!.webCode!.exercises
     .filter(x => isHtmlFragment(x.design)).map(x => [l.lessonId, x.id])));
-  // 60 s a fragment, as IXD-1b's two had (120 s).
+  // 60 s a fragment, as IXD-1b's two had (120 s); IXD-3: seven fragments (420 s).
   test.setTimeout(60_000 * HTML_FRAGMENTS.length);
   for (const [lessonId, id, starter] of HTML_FRAGMENTS) {
     const lesson = ixdLessons.find(l => l.lessonId === lessonId)!, exercise = curriculum.contents[lessonId]!.webCode!.exercises.find(x => isHtmlFragment(x.design))!;
@@ -758,6 +771,82 @@ test('IXD 的進階 HTML 片段（IXD04–IXD09，W18c）：只改 index.html，
     await expect(html, `${id} after 重設`).toHaveValue(exercise.starter.html!);
     expect(await noOverflow(page), `${lessonId} 沒有水平溢出`).toBeLessThanOrEqual(0);
   }
+});
+
+/*
+ * IXD-3 (2026-12-08, D2 approved): IXD11's page-level reduced-motion simulation, on the real lesson page, under each of the
+ * two real system preferences (Playwright's reducedMotion; this file's default is 'reduce', playwright.config.ts). The
+ * simulation is the page's own labelled native select (跟隨系統（預設）／模擬減少動態) with a reset button and a note that it
+ * changes no system setting. It defaults to the system: nothing is marked, and the page moves or not as the browser asks.
+ * Choosing 模擬減少動態 marks <html data-motion="reduce"> and the page reduces; 重設為跟隨系統 removes the mark and the select
+ * reads 跟隨系統 again. Under a system that asks for reduced motion the page starts reduced, and the simulation cannot bring
+ * motion back (it can only add reduction). The page watched is the example ixd11-shelf: its 「新書」 badge (.new-badge)
+ * floats (animation-name: float) and its reduced version stops it (animation-name: none), the same rule under the media
+ * query and under the mark. The essential feedback of 「加入購物車」 (a role="status" message, not only the pulse) is in the
+ * data (tests/ixd-capability.test.ts) and in its exercise's checks. And every check of IXD11 holds under either preference:
+ * its exercises pass under 'no-preference' as well as under this file's 'reduce' (the loop above).
+ */
+for (const pref of ['no-preference', 'reduce'] as const) test.describe(`系統的減少動態設定：${pref === 'reduce' ? '要求減少' : '沒有要求'}`, () => {
+  test.use({ reducedMotion: pref });
+
+  test(`IXD11 減少動態的模擬（D2，系統${pref === 'reduce' ? '要求減少' : '沒有要求'}）：預設跟隨系統、有標籤、說明不改系統設定；選「模擬減少動態」才標上 data-motion 並減少，重設回到跟隨系統`, async ({ page }) => {
+    // Room for the hydration retry below (60 s) on top of the page's own steps.
+    test.setTimeout(90_000);
+    const lesson = ixdLessons.find(l => l.lessonId === 'IXD11')!, web = curriculum.contents.IXD11!.webCode!;
+    const example = web.examples.find(e => e.id === 'ixd11-shelf')!;
+    await page.goto(`/curriculum/${lesson.slug}`);
+    const view = page.locator(`[data-web-example="${example.id}"]`), frame = view.frameLocator('iframe');
+    await view.scrollIntoViewIfNeeded();
+    // The page's own control: a native select named by its visible label, two options, the system first and selected.
+    const select = frame.getByRole('combobox', { name: '動態', exact: true });
+    await expect(select).toHaveValue('system');
+    await expect(select.locator('option')).toHaveText(['跟隨系統（預設）', '模擬減少動態']);
+    await expect(frame.locator('.motion-note')).toHaveText('模擬只影響這個預覽，不會改變作業系統的設定。');
+    const reset = frame.getByRole('button', { name: '重設為跟隨系統', exact: true });
+    await expect(reset).toBeVisible();
+    // What the frame sees: the real preference (the emulated media reaches the sandboxed frame), the mark, the badge.
+    const look = () => frame.locator('html').evaluate(el => ({
+      system: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      mark: el.getAttribute('data-motion'),
+      badge: getComputedStyle(el.querySelector('.new-badge')!).animationName,
+    }));
+    const start = { system: pref === 'reduce', mark: null, badge: pref === 'reduce' ? 'none' : 'float' };
+    await expect.poll(look, 'by default the page follows the system').toEqual(start);
+    // 模擬減少動態, chosen on the focused select: the page is marked and reduced, whatever the system asks. (If the preview
+    // is drawn again after the first choice, as the frame may be while the page hydrates, the choice is made again.)
+    await expect(async () => {
+      await select.focus();
+      await select.selectOption('reduce');
+      await expect(select).toHaveValue('reduce');
+      await expect.poll(look, { message: 'simulated', timeout: 5_000 }).toEqual({ ...start, mark: 'reduce', badge: 'none' });
+    }, 'simulated').toPass({ timeout: 60_000 });
+    // 跟隨系統 again: the mark is removed.
+    await select.selectOption('system');
+    await expect.poll(look, 'back to the system by the select').toEqual(start);
+    // And 重設為跟隨系統 (pressed with Enter) from the simulation: the select reads the system again and the mark is gone.
+    await select.selectOption('reduce');
+    await expect.poll(look).toEqual({ ...start, mark: 'reduce', badge: 'none' });
+    await reset.focus();
+    await page.keyboard.press('Enter');
+    await expect(select).toHaveValue('system');
+    await expect.poll(look, 'after 重設為跟隨系統').toEqual(start);
+    expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('系統沒有要求減少動態', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test('IXD11 的練習在系統沒有要求減少動態時：起始的設計未通過，參考解答全部通過（檢查不依賴系統的設定）', async ({ page }) => {
+    test.setTimeout(120_000);
+    const lesson = ixdLessons.find(l => l.lessonId === 'IXD11')!;
+    await page.goto(`/curriculum/${lesson.slug}`);
+    expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false);
+    for (const exercise of curriculum.contents.IXD11!.webCode!.exercises) {
+      const design = exercise.design;
+      if (!isPanel(design)) throw new Error(`${exercise.id} is not a panel exercise`);
+      await panelExercise(page, exerciseBox(page, exercise), exercise, design);
+    }
+  });
 });
 
 // UI-5 (2026-12-07): UI15 is the island's capstone, on the shared challenge stepper (as PL20 and WEB15). Its five stages are

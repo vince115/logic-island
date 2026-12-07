@@ -82,6 +82,26 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### IXD-3：IXD11–IXD13（2026-12-08，批次 76，`ixd/3-batch-3`，疊在 main `583512c` 之上）
+
+- 三堂課：IXD11「動效：時間、緩動與減少動態」（中級）、IXD12「原型測試與迭代」（進階）、IXD13「介面文案與微文案」（中級）；新單元「動效、原型測試與介面文案」（IXD11–IXD13）。三堂的 `IXD_SHAPES` 列沒有改，沒有新的能力、引擎階段或控制項。
+- IXD11 是第一堂照 D2（負責人 2026-12-08 核准）寫的課：每個會動的預覽預設跟隨系統的 `prefers-reduced-motion`；預覽裡有一個有標籤的原生選單「動態」（「跟隨系統（預設）」／「模擬減少動態」）、重設按鈕與說明「模擬只影響這個預覽，不會改變作業系統的設定。」。模擬只能加上減少，不會關掉系統的減少動態；同一組減少的規則同時寫在媒體查詢與 `:root[data-motion="reduce"]` 底下；必要的回饋（加入書單之後 `role="status"` 的文字）不只靠動畫。IXD12 以個案為主（兩個固定的結帳原型頁面）；IXD13 以個案為主，另有一個進階的 HTML 片段練習（W18c，`ixd13-x-cancel-order`，起始片段六項檢查都不通過，參考解答全部通過）。
+- 撰寫：一課一個撰寫 Agent，私用的撰寫檢查全部通過；主導者校對測驗、個案與說明。整合由另一個 Agent 在檢查副本完成，主導者再把 IXD-2 的修正（`cardName`）與 IXD-2 的紀錄併入，沒有衝突以外的修改。
+- 結果（檢查副本，IXD-2 的樹＋本批）：
+  - tsc 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）。
+  - Vitest 199 檔 **6186 passed／1 failed／9 skipped**：失敗的是 `tests/world-review.test.tsx` 的 P1-37 在 5 秒的限制上逾時（同一台機器同時有另一組 E2E）；單獨重跑 9／9 passed（2.0 秒）。本批沒有改它涵蓋的程式。
+  - Production build 345 頁（IXD-2 342）。`/`、`/curriculum`、`/regions/design` 的初始 JavaScript 與 IXD-2 相同；`.next/static/chunks` 的 JavaScript 全部相同，只有一個全站 CSS 檔不同：Tailwind 會自動掃描原始碼，IXD11 課文裡的 `ease-in`、`ease-in-out` 被當成 class，多產生兩條沒有用到的 utility（+241 位元組）。不影響畫面；記在已知的副作用。
+  - UI 的建構器輸出（每一列 `UI_SHAPES` 經 `uiFromBlueprint`）與基準逐位元組相同。
+  - E2E（自己的伺服器，`curriculum`、`webcode-lessons`、`case-analysis`、`navigation`、`island-interactions`、`case-board-hydration`，桌機＋手機）**437 passed／9 skipped／0 failed**。D2 的測試在 Playwright 的 `reducedMotion: 'no-preference'` 與 `'reduce'` 兩種設定下各跑一次（桌機、手機）：選單起始是「跟隨系統」、說明文字存在；`matchMedia('(prefers-reduced-motion: reduce)')` 與設定一致，系統要求減少時一開始徽章就沒有動畫；選「模擬減少動態」之後才標上 `data-motion="reduce"`、徽章的動畫變成 `none`；選回「跟隨系統」與按重設都回到起始狀態。系統沒有要求時再跑一次 IXD11 的練習：起始的設計不通過、參考解答全部通過，檢查不依賴系統設定。W18c 的測試加上 IXD13；320、375、390 px 的測試加上 IXD11–IXD13。
+  - 洩題掃描：本批 29 個檔案乾淨（私有題庫只讀取）。
+- 沒有做：真機、Firefox、WebKit；螢幕閱讀器的人工測試；作業系統「減少動態」設定的人工測試（自動測試用的是瀏覽器模擬的媒體查詢）。
+
+### IXD-2 的合併與 Production 驗證（#133，2026-12-08）
+
+- #133 的 CI 通過，合併為 main `583512c`（合併後的樹與 PR head `13b897c` 相同）。
+- Production 部署 `583512c` 完成（commit status success）之後量（`583512c` 的 spec，桌機＋手機，不啟動本機伺服器）：`/curriculum` 已發布 310 堂、互動設計島 10 堂（入門 3・中級 7），`/regions/design` 25／56；IXD06–IXD10 五頁都是 200，下一課 `motion-and-reduced-motion` 仍是 404。五頁在 320、375、390 px 都不水平溢出，每頁 47–55 個控制項都在畫面之內，沒有 console 錯誤。E2E：`webcode-lessons` 的互動設計島測試 **26 passed**；`case-analysis`、`curriculum`、`navigation`、`island-interactions`、`case-board-hydration` **199 passed／9 skipped／0 failed**。
+- IXD-1b（main `c224d1e`）的 E2E 對 Production 執行（`c224d1e` 的 spec，桌機＋手機，不啟動本機伺服器）：`webcode-lessons` 的互動設計島測試 **16 passed**；`case-analysis`、`curriculum`、`navigation`、`island-interactions`、`case-board-hydration` **189 passed／9 skipped／0 failed**。
+
 ### IXD-2：IXD06–IXD10（2026-12-08，批次 75，`ixd/2-batch-2`，疊在 main `c224d1e` 之上）
 
 - 五堂中級課：IXD06「載入、空狀態與進度」、IXD07「導覽模式」、IXD08「無障礙原則：POUR 與 WCAG」、IXD09「鍵盤與螢幕閱讀器的使用情境」、IXD10「目標尺寸、Fitts 定律與手勢設計」；新單元「載入、空狀態與導覽」（IXD06–IXD07）與「無障礙、鍵盤與觸控」（IXD08–IXD10）。IXD06、IXD07、IXD09 有入門面板、中階面板與一個進階的 HTML 片段練習（W18c）；IXD08 以個案為主，另有入門面板與一個 W18c 練習；IXD10 只有入門與中階面板。五堂的 `IXD_SHAPES` 列沒有改，沒有新的能力、引擎階段或控制項。

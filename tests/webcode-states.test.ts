@@ -191,7 +191,7 @@ describe('validation (webContentProblems, validateContent)', () => {
     expect(buttonStatesExercise().steps.filter(isStateStep)).toHaveLength(3);
     expect(stateExample().states!.map(t => t.label)).toEqual(['送出按鈕', '唯讀欄位']);
   });
-  it('UI12, UI15, IXD01, IXD04 and IXD09 are the only published lessons that force a state or list states (UI-4: UI12, the first; UI-5: UI15, the capstone; IXD-1a: IXD01; IXD-1b: IXD04; IXD-2: IXD09; every other lesson is as it was)', () => {
+  it('UI12, UI15, IXD01, IXD04, IXD09 and IXD11 are the only published lessons that force a state or list states (UI-4: UI12, the first; UI-5: UI15, the capstone; IXD-1a: IXD01; IXD-1b: IXD04; IXD-2: IXD09; IXD-3: IXD11; every other lesson is as it was)', () => {
     const parts = lessons.flatMap(l => { const w = curriculum.contents[l.lessonId as keyof typeof curriculum.contents]?.webCode; return w ? [...w.examples, ...w.exercises].map(p => ({ lessonId: l.lessonId, p })) : []; });
     expect(parts.length).toBeGreaterThan(100);
     // UI-4 (2026-12-07): UI12 (component states) lists states on two pages and two exercises, and forces them in their checks.
@@ -200,18 +200,20 @@ describe('validation (webContentProblems, validateContent)', () => {
     // it pressed in one check. IXD-1b (2026-12-08): IXD04 (error prevention) lists the cart's 「復原」 in its undo exercise
     // and forces its keyboard focus in one check. IXD-2 (2026-12-08): IXD09 (keyboard and screen reader use) lists the first
     // book's 加入書單 in its focus exercise and 「跳至主要內容」 in its skip-link exercise, and forces each one's keyboard focus
-    // in one check; IXD06, IXD07, IXD08 and IXD10 list or force no state.
+    // in one check; IXD06, IXD07, IXD08 and IXD10 list or force no state. IXD-3 (2026-12-08): IXD11 (motion) lists the first
+    // book card on its page 新書到貨 and forces the second card's hover there once, to show that a reduced hover still
+    // differs by its outline; IXD12 and IXD13 list or force no state.
     expect(parts.filter(({ p }) => p.states !== undefined).map(({ lessonId, p }) => [lessonId, p.id, p.states!.map(t => t.label)])).toEqual([
       ['UI12', 'ui12-button-states', ['加入購物車', '已售完']], ['UI12', 'ui12-focus-compare', ['左邊的按鈕', '右邊的按鈕']],
       ['UI12', 'ui12-x-press', ['滑過列的加入購物車', '按下列的加入購物車', '滑過列的加入收藏', '按下列的加入收藏']], ['UI12', 'ui12-x-focus', ['優惠碼欄位', '前往付款', '訂閱電子報']],
       ['UI15', 'ui15-cart-states', ['前往付款']], ['UI15', 'ui15-x-audit', ['紙本書的加入購物車']],
       ['UI15', 'ui15-x-states', ['紙本書的加入購物車', '電子書的加入購物車', '有聲書的加入購物車', '加入收藏']],
       ['IXD01', 'ixd01-x-saved', ['第二本書的按鈕']], ['IXD04', 'ixd04-x-undo', ['「復原」按鈕']],
-      ['IXD09', 'ixd09-x-focus', ['第一本書的加入書單']], ['IXD09', 'ixd09-x-skip', ['跳至主要內容']]]);
+      ['IXD09', 'ixd09-x-focus', ['第一本書的加入書單']], ['IXD09', 'ixd09-x-skip', ['跳至主要內容']], ['IXD11', 'ixd11-shelf', ['第一張書卡']]]);
     const steps = ({ p }: (typeof parts)[number]) => 'observe' in p ? p.observe : [...p.steps, ...(p.variants ?? []).flatMap(v => v.steps)];
     expect(parts.map(part => [part.lessonId, part.p.id, steps(part).filter(isStateStep).length]).filter(([, , n]) => n)).toEqual([
       ['UI12', 'ui12-button-states', 5], ['UI12', 'ui12-focus-compare', 2], ['UI12', 'ui12-x-press', 4], ['UI12', 'ui12-x-focus', 3],
       ['UI15', 'ui15-cart-states', 3], ['UI15', 'ui15-x-audit', 1], ['UI15', 'ui15-x-states', 3], ['IXD01', 'ixd01-x-saved', 1], ['IXD04', 'ixd04-x-undo', 1],
-      ['IXD09', 'ixd09-x-focus', 1], ['IXD09', 'ixd09-x-skip', 1]]);
+      ['IXD09', 'ixd09-x-focus', 1], ['IXD09', 'ixd09-x-skip', 1], ['IXD11', 'ixd11-shelf', 1]]);
   });
 });

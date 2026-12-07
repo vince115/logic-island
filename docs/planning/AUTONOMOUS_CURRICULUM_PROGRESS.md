@@ -13,19 +13,19 @@
 
 ## 總覽
 
-已發布 **310／520**（59.6%）；規劃中 210。
+已發布 **313／520**（60.2%）；規劃中 207。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 131 | 29 | 81.9% |
 | AI 人工智慧群島 | 25 | 135 | 15.6% |
-| 數位設計群島 | 25 | 31 | 44.6% |
+| 數位設計群島 | 28 | 28 | 50.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 74 | 15 | 83.1% |
 
 ## 下一批（自動選擇）
 
-**互動設計島（IXD）**：IXD11 動效：時間、緩動與減少動態、IXD12 原型測試與迭代、IXD13 介面文案與微文案、IXD14 互動設計島綜合專題：可存取的互動原型。島嶼能力：可用；這幾堂解鎖其他島的 0 堂。
+**互動設計島（IXD）**：IXD14 互動設計島綜合專題：可存取的互動原型。島嶼能力：可用；這幾堂解鎖其他島的 0 堂。
 
 能力缺口中最優先的是 **機器學習島（ML）**：需要 python-code + data-explorer (fixed datasets, metrics computed in the browser)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 39 堂。
 
@@ -52,7 +52,7 @@
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 0／20 | pipeline and deployment simulation | 缺少 | OPS01–OPS04（4 堂） | 缺少課程能力；OPS05 需要尚未發布的 DL08 |
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
 | 數位設計群島 | UX 研究島（UX） | 0／15 | case-analysis + model-diagram | 缺少 | UX01–UX15（15 堂） | 缺少課程能力 |
-| 數位設計群島 | 互動設計島（IXD） | 10／14 | web-code pages with the W18 design panel in the progressive model the owner approved for D1 (beginner: the controls, no HTML to edit; intermediate: the controls with the page's HTML readable; advanced: the relevant HTML fragment edited in the editor, W18c; challenge: an independent implementation in the capstone), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes) and W17's forced states, paired with case-analysis (CA1, CA2, CA7, CA8) for the judgements a page cannot check; IXD11's reduced motion as approved for D2 (the system preference by default, a labelled page-level simulation); the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES) | 可用 | IXD11–IXD14（4 堂） | — |
+| 數位設計群島 | 互動設計島（IXD） | 13／14 | web-code pages with the W18 design panel in the progressive model the owner approved for D1 (beginner: the controls, no HTML to edit; intermediate: the controls with the page's HTML readable; advanced: the relevant HTML fragment edited in the editor, W18c; challenge: an independent implementation in the capstone), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes) and W17's forced states, paired with case-analysis (CA1, CA2, CA7, CA8) for the judgements a page cannot check; IXD11's reduced motion as approved for D2 (the system preference by default, a labelled page-level simulation); the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES) | 可用 | IXD14–IXD14（1 堂） | — |
 | 數位設計群島 | 設計系統島（DSY） | 0／12 | design-token board | 缺少 | DSY01–DSY12（12 堂） | 缺少課程能力 |
 | 網頁與應用開發群島 | 網頁基礎島（WEB） | 15／15 | web-code (HTML, CSS and JavaScript pages in a sandboxed frame beside the DOM the browser built; exercises checked by steps on that page, verified in Chromium) | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 前端開發島（FE） | 15／15 | web-code with TypeScript pages (W11: script.ts checked by the compiler and transpiled; types checks), module pages (W12: ES modules with an entry in the HTML, TSX checked against React and DOM declarations, React running in the frame), test pages (W13: the site's teaching subset of Vitest and Testing Library, tests checks) and an explicit model of the Next.js App Router with streamed responses (W14, W14b) | 可用 | 全島完成 | — |
@@ -90,7 +90,7 @@
 | AI 研究 | 62／142 | 否 |
 | AI 應用工程 | 34／89 | 否 |
 | 前端工程 | 62／62 | 是 |
-| 產品設計 | 25／56 | 否 |
+| 產品設計 | 28／56 | 否 |
 | AI 架構 | 26／66 | 否 |
 | 全端部署 | 59／62 | 否 |
 | AI 基礎設施 | 53／60 | 否 |
@@ -553,10 +553,10 @@
 | IXD08 | 無障礙原則：POUR 與 WCAG | 已發布（閘門通過） | IXD01 | case-analysis | — |
 | IXD09 | 鍵盤與螢幕閱讀器的使用情境 | 已發布（閘門通過） | IXD08 | dom-explorer | — |
 | IXD10 | 目標尺寸、Fitts 定律與手勢設計 | 已發布（閘門通過） | IXD01 | dom-explorer | — |
-| IXD11 | 動效：時間、緩動與減少動態 | 大綱 | IXD06 | case-study-board | — |
-| IXD12 | 原型測試與迭代 | 大綱 | IXD03 | case-study-board | — |
-| IXD13 | 介面文案與微文案 | 大綱 | IXD04 | case-study-board | — |
-| IXD14 | 互動設計島綜合專題：可存取的互動原型 | 待先修 | IXD05、IXD09、IXD12 | challenge-stages | 先修 IXD12 |
+| IXD11 | 動效：時間、緩動與減少動態 | 已發布（閘門通過） | IXD06 | dom-explorer | — |
+| IXD12 | 原型測試與迭代 | 已發布（閘門通過） | IXD03 | case-analysis | — |
+| IXD13 | 介面文案與微文案 | 已發布（閘門通過） | IXD04 | case-analysis | — |
+| IXD14 | 互動設計島綜合專題：可存取的互動原型 | 大綱 | IXD05、IXD09、IXD12 | challenge-stages | — |
 
 ### 數位設計群島 · 設計系統島（DSY）
 
