@@ -745,6 +745,8 @@ export function uiFromBlueprint(lessonId: string, summary: string, minutes: numb
  * uses the panel; webContentProblems rejects declared modes no example or exercise uses). IXD01–IXD05 (batch IXD-1) are mapped, on
  * built stages only; IXD06–IXD14 have no row yet. The blueprint's case-study-board is dom-explorer (a page to repair)
  * or case-analysis, as for UI and MIS; no activity is registered.
+ * IXD-1a (2026-12-07): IXD01–IXD03 are written; they need no HTML-level change and hold under either option of D1
+ * (IXD1_LESSON_MATRIX.md §3), so they do not wait for it. IXD04 and IXD05 still do (IXD-1b).
  */
 type IxdShape = UiShape;
 /** A page to repair with case exercises beside it: both capabilities are the lesson's own (no †). */
@@ -756,8 +758,9 @@ export const IXD_SHAPES: Readonly<Record<string, IxdShape>> = {
   // since UI-4); a matrix "looks operable × is operable" (CA1).
   IXD01: ixdPage(['W1', 'W5', 'W15', 'W16', 'W17', 'W18', 'CA1'], ['beginner']),
   // Mental models and consistency: the same action looks the same (W16 same) through the panel; internal and external
-  // consistency classified (CA1).
-  IXD02: ixdPage(['W16', 'W18', 'CA1'], ['beginner']),
+  // consistency classified (CA1). IXD-1a (2026-12-07): written with W1 (the page's script after a click), W5 (link and
+  // button roles observed) and W15 (contrast) as well.
+  IXD02: ixdPage(['W1', 'W5', 'W15', 'W16', 'W18', 'CA1'], ['beginner']),
   // Prototyping fidelity, case-analysis first: fidelity chosen from the question to answer (CA2's decision table), hotspot
   // × target screen with no dead end and the screens' order (CA1); a clickable prototype as a fixed example page (W1),
   // no panel: no modes.
@@ -1075,6 +1078,19 @@ const uiDesign: Outline[] = [
   uiFromBlueprint('UI15', '替島嶼書店的書籍頁做一次完整的改版：先做設計評估並把問題分成標準、本課規範與設計指引，再分五關修正層級與分組、放上格線與間距尺度、整理字級與字體堆疊、以語意 token 做出達到對比的淺色與深色主題、補齊按鈕與欄位的狀態，最後寫成可以檢查的設計說明。', 110, true),
 ];
 
+/**
+ * IXD-1a (2026-12-07): the interaction-design island's (互動設計島) first lessons, on the pairing UI-0c built for it
+ * (IXD0_INTERACTION_DESIGN_CAPABILITY.md): IXD01 and IXD02 are pages repaired on the beginner design panel (W18) and
+ * checked after a click or a forced state, with case exercises beside them; IXD03 is case-analysis first, its pages
+ * fixed examples without a panel. Both capabilities are each lesson's own (no †). IXD04 and IXD05 wait for D1 (IXD-1b).
+ */
+const interactionDesign: Outline[] = [
+  // IXD-1a (2026-12-07): signifiers and feedback (IXD01), mental models and consistency (IXD02), prototyping fidelity (IXD03).
+  ixdFromBlueprint('IXD01', '辨認介面中的可供性與訊號，找出看起來不能點與點了沒反應的地方，用設計控制面板替真的操作補上訊號、讓狀態的改變看得見，並依回饋表選擇回饋的種類。', 50),
+  ixdFromBlueprint('IXD02', '用島嶼書店的刪除、結帳與訂單狀態，分辨讀者以為會發生的事和系統真正做的事，找出產品裡的內部不一致、違反慣例的互動與心智模型落差，並決定該改系統還是改訊號。', 50),
+  ixdFromBlueprint('IXD03', '依要驗證的問題選擇原型的擬真度，把島嶼書店的結帳流程寫成畫面、熱點與目標畫面的對應表，檢查沒有死路、每個畫面都到得了，並分清楚原型能驗證什麼、哪些要等正式產品。', 50),
+];
+
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */
 const webFoundations: Outline[] = [
   webFromBlueprint('WEB01', '用同一個「小島圖書館」頁面依序加上 HTML、CSS 與 JavaScript，分清內容、外觀與行為的分工，走一遍瀏覽器從網址、解析 HTML 建立 DOM、計算樣式、版面配置到繪製的頁面載入流程，看懂原始碼與 DOM 為何不同，並用開發者工具的 Elements、Console 與 Network 面板檢查網頁。', 40),
@@ -1200,7 +1216,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ui-design': uiDesign, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ui-design': uiDesign, 'interaction-design': interactionDesign, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

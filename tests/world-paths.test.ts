@@ -171,9 +171,9 @@ describe('activity registry (F.0)', () => {
     expect(used.has('sql-playground')).toBe(true);
     // SA-1: implemented once SA01 and SA04 are complete, with the text equivalent written for them (no longer the requirement).
     // MIS-1: MIS01–MIS03 are case-analysis lessons too, so the activity is the information-systems island's as well.
-    // UI-3: and the ui-design island's (UI10 is case-analysis first).
+    // UI-3: and the ui-design island's (UI10 is case-analysis first). IXD-1a: and the interaction-design island's (IXD03 is case-analysis first).
     expect([used.has('case-analysis'), used.has('requirements-board')]).toEqual([true, true]);
-    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'information-systems', 'ui-design'] });
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'interaction-design'] });
     expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'ux-research'] });
     for (const id of ['case-analysis', 'requirements-board']) expect(getActivity(id)!.accessibility.textAlternative, id).toMatch(/role="status"/);
     // SA-2a: uml-designer is implemented once SA06 is complete, for the systems-analysis island alone, with its text

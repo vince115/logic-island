@@ -191,19 +191,22 @@ describe('validation (webContentProblems, validateContent)', () => {
     expect(buttonStatesExercise().steps.filter(isStateStep)).toHaveLength(3);
     expect(stateExample().states!.map(t => t.label)).toEqual(['送出按鈕', '唯讀欄位']);
   });
-  it('UI12 and UI15 are the only published lessons that force a state or list states (UI-4: UI12, the first; UI-5: UI15, the capstone; every other lesson is as it was)', () => {
+  it('UI12, UI15 and IXD01 are the only published lessons that force a state or list states (UI-4: UI12, the first; UI-5: UI15, the capstone; IXD-1a: IXD01; every other lesson is as it was)', () => {
     const parts = lessons.flatMap(l => { const w = curriculum.contents[l.lessonId as keyof typeof curriculum.contents]?.webCode; return w ? [...w.examples, ...w.exercises].map(p => ({ lessonId: l.lessonId, p })) : []; });
     expect(parts.length).toBeGreaterThan(100);
     // UI-4 (2026-12-07): UI12 (component states) lists states on two pages and two exercises, and forces them in their checks.
     // UI-5 (2026-12-07): UI15 (the capstone) lists them on one page (結帳頁) and in stages 1 and 5, and forces them there too.
+    // IXD-1a (2026-12-07): IXD01 (signifiers and feedback) lists the second book's button in its feedback exercise and forces
+    // it pressed in one check.
     expect(parts.filter(({ p }) => p.states !== undefined).map(({ lessonId, p }) => [lessonId, p.id, p.states!.map(t => t.label)])).toEqual([
       ['UI12', 'ui12-button-states', ['加入購物車', '已售完']], ['UI12', 'ui12-focus-compare', ['左邊的按鈕', '右邊的按鈕']],
       ['UI12', 'ui12-x-press', ['滑過列的加入購物車', '按下列的加入購物車', '滑過列的加入收藏', '按下列的加入收藏']], ['UI12', 'ui12-x-focus', ['優惠碼欄位', '前往付款', '訂閱電子報']],
       ['UI15', 'ui15-cart-states', ['前往付款']], ['UI15', 'ui15-x-audit', ['紙本書的加入購物車']],
-      ['UI15', 'ui15-x-states', ['紙本書的加入購物車', '電子書的加入購物車', '有聲書的加入購物車', '加入收藏']]]);
+      ['UI15', 'ui15-x-states', ['紙本書的加入購物車', '電子書的加入購物車', '有聲書的加入購物車', '加入收藏']],
+      ['IXD01', 'ixd01-x-saved', ['第二本書的按鈕']]]);
     const steps = ({ p }: (typeof parts)[number]) => 'observe' in p ? p.observe : [...p.steps, ...(p.variants ?? []).flatMap(v => v.steps)];
     expect(parts.map(part => [part.lessonId, part.p.id, steps(part).filter(isStateStep).length]).filter(([, , n]) => n)).toEqual([
       ['UI12', 'ui12-button-states', 5], ['UI12', 'ui12-focus-compare', 2], ['UI12', 'ui12-x-press', 4], ['UI12', 'ui12-x-focus', 3],
-      ['UI15', 'ui15-cart-states', 3], ['UI15', 'ui15-x-audit', 1], ['UI15', 'ui15-x-states', 3]]);
+      ['UI15', 'ui15-cart-states', 3], ['UI15', 'ui15-x-audit', 1], ['UI15', 'ui15-x-states', 3], ['IXD01', 'ixd01-x-saved', 1]]);
   });
 });
