@@ -277,7 +277,7 @@ const stateSteps: WebExercise['steps'] = [
 export const buttonStatesExercise = (): WebExercise => ({
   id: 'button-states', title: '按鈕的狀態', statement: '在 style.css 寫出按鈕的滑過、按下與鍵盤焦點的樣式：三種狀態看得出差別，焦點外框夠粗、夠清楚。',
   hints: ['滑過與按下可以一個比一個深。', '焦點外框至少 2px，和白色背景至少 3:1。'],
-  explanation: '滑過時背景變深，按下時更深並下移 1px；鍵盤焦點用 3px 的深藍外框，和白色背景是 8.55:1。',
+  explanation: '滑過時背景變深，按下時更深並下移 1px；鍵盤焦點用 3px 的深藍外框，和白色背景是 8.54:1。',
   fixed: { html: statePage },
   starter: { css: '.btn:hover {\n  background: #1e5bb8;\n}\n.btn:active {\n  background: #1e5bb8;\n}' },
   solution: { css: STATE_CSS },
@@ -310,7 +310,7 @@ const focusColor: WebControl = { id: 'focus-color', label: '焦點外框的顏�
 export const focusPanelExercise = (): WebExercise => designExercise({
   id: 'focus-outline', title: '焦點外框的粗細與顏色', statement: '調整控制項：鍵盤焦點的外框至少 2px，而且和白色背景至少 3:1。在預覽上方選「鍵盤焦點」，可以一邊調整一邊看。',
   hints: ['外框至少 2px。', '淺藍色在白色上不夠清楚：選深一點的藍。'],
-  explanation: '3px、#174a96 的外框和白色背景是 8.55:1。',
+  explanation: '3px、#174a96 的外框和白色背景是 8.54:1。',
   fixed: { html: statePage },
   design: { mode: 'beginner', controls: [focusWidth, focusColor], initial: { 'focus-width': 1, 'focus-color': '#9ec5ff' } },
   solution: { 'focus-width': 3, 'focus-color': '#174a96' },
@@ -320,7 +320,7 @@ export const focusPanelExercise = (): WebExercise => designExercise({
     { check: 'contrast', category: 'A', selector: '#focus', part: 'outline', label: '焦點外框與相鄰的背景至少 3:1' },
   ],
   mistakes: [
-    { state: { 'focus-width': 3 }, why: '外框夠粗了，但淺藍色 #9ec5ff 在白色上只有 1.77:1。', fails: '焦點外框與相鄰的背景至少 3:1' },
+    { state: { 'focus-width': 3 }, why: '外框夠粗了，但淺藍色 #9ec5ff 在白色上只有 1.76:1。', fails: '焦點外框與相鄰的背景至少 3:1' },
     { state: { 'focus-color': '#174a96' }, why: '顏色夠深，但 1px 的外框太細。', fails: '鍵盤焦點的外框至少 2px' },
   ],
   states: [{ selector: '#focus', label: '第四個按鈕' }],

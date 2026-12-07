@@ -30,6 +30,11 @@ const exerciseBox = (page: Page, exercise: WebExercise) => page.locator(`[data-w
  * them (webcode-controls.tsx): a colour's hex field (its name is the control's label; the picker beside it is
  * 「…（色彩選擇器）」), a length's or number's slider 「…（滑桿）」 with its number field 「…（px）」, a scale's or a
  * weight's select. The generated CSS is checked against the panel's one source of truth (controls.ts designCss).
+ *
+ * UI-2a (2026-12-06): UI05 publishes the first intermediate panels. They are driven the same way: only the generated CSS
+ * differs (each declaration has a comment naming its control above it), and it is still read-only (no CSS is edited by
+ * hand before the advanced mode, which no lesson uses). UI05's and UI06's exercises with preview widths pass by keyboard
+ * as well, and the width buttons of one UI05 exercise are pressed by keyboard.
  */
 type Panel = WebDesignPanel & { solution: WebDesignState };
 /** A control's fields: `value` is the one that shows its value (hex field, number field or select). */
@@ -78,17 +83,24 @@ function ruleOf(css: string, c: WebControl) {
   return start < 0 ? '' : css.slice(start, css.indexOf('\n}', start));
 }
 const declaration = (c: WebControl, v: WebDesignValue) => `  ${'variable' in c.target ? c.target.variable : c.target.property}: ${cssValue(c, v)};`;
+/** UI-2a: the comment an intermediate panel writes above a control's declaration: its label on one line (controls.ts). */
+const labelComment = (c: WebControl) => `  /* ${c.label.replace(/\s+/g, ' ').replace(/\*\//g, '* /').trim()} */`;
 /**
- * A beginner panel exercise through the real panel: no CSS is written by hand; 檢查 on the starting design does not pass;
- * every control set to the reference solution by keyboard passes, with the focus left on 檢查; the generated CSS holds
- * each control's declaration with its value, collapses and opens again; 重設 brings the controls and the CSS back.
+ * A beginner or (UI-2a) intermediate panel exercise through the real panel: no CSS is written by hand; 檢查 on the
+ * starting design does not pass; every control set to the reference solution by keyboard passes, with the focus left on
+ * 檢查; the generated CSS is designCss's for the panel's mode (in the intermediate mode with each declaration's control
+ * named in a comment above it, in the beginner mode with no comment) and holds each control's declaration with its
+ * value, collapses and opens again; 重設 brings the controls and the CSS back.
  */
 async function panelExercise(page: Page, box: Locator, exercise: WebExercise, design: Panel) {
   const initial = design.initial, solution = { ...design.initial, ...design.solution };
   const check = box.getByRole('button', { name: '檢查' }), reset = box.getByRole('button', { name: '重設' });
   const css = box.getByLabel(`${exercise.title}：控制項產生的 CSS`, { exact: true });
   const summary = box.locator('summary', { hasText: '控制項產生的 CSS' }), details = box.locator('details', { has: page.locator('summary', { hasText: '控制項產生的 CSS' }) });
-  // Beginner: nothing edits CSS. The only text fields are the colour controls' hex fields; the CSS is a read-only block.
+  await expect(box, exercise.id).toHaveAttribute('data-design-mode', design.mode);
+  // UI-2a: both modes show the CSS read-only (the advanced mode's summary and editor are different).
+  await expect(summary, exercise.id).toHaveText('控制項產生的 CSS（style.css，唯讀）');
+  // Beginner and intermediate: nothing edits CSS. The only text fields are the colour controls' hex fields; the CSS is a read-only block.
   await expect(box.locator('textarea, [contenteditable]:not([contenteditable="false"])'), exercise.id).toHaveCount(0);
   await expect(box.getByRole('textbox', { name: /CSS/ }), exercise.id).toHaveCount(0);
   // Playwright reads a colour picker (<input type="color">) as a textbox as well: each colour control has its picker and
@@ -118,6 +130,13 @@ async function panelExercise(page: Page, box: Locator, exercise: WebExercise, de
   await expect.poll(() => css.textContent(), `${exercise.id} solution CSS`).toBe(designCss(design, solution));
   const text = (await css.textContent())!;
   for (const c of design.controls) expect(ruleOf(text, c), c.id).toContain(declaration(c, solution[c.id]));
+  // UI-2a: an intermediate panel names each declaration's control on the line above it, one comment per declaration;
+  // a beginner panel writes none.
+  if (design.mode === 'intermediate') {
+    await expect(box, exercise.id).toContainText('每一條宣告上面的註解，寫著它來自哪一個控制項');
+    for (const c of design.controls) expect(ruleOf(text, c), c.id).toContain(`${labelComment(c)}\n${declaration(c, solution[c.id])}`);
+    expect(text.match(/\/\*/g)?.length, `${exercise.id} comments`).toBe(design.controls.length);
+  } else expect(text, exercise.id).not.toContain('/*');
   // Shown but collapsible, by keyboard.
   await summary.focus();
   await page.keyboard.press('Enter');
@@ -225,10 +244,11 @@ for (const lesson of webLessons) {
     await page.goto(`/curriculum/${lesson.slug}`);
     for (const exercise of curriculum.contents[lesson.lessonId]!.webCode!.exercises) {
       const box = exerciseBox(page, exercise);
-      // UI-1: a design panel exercise (W18) has no editors; its controls are driven by keyboard (panelExercise). Only
-      // beginner panels are published so far: an intermediate or advanced one is noted and left to its first lesson.
+      // UI-1: a design panel exercise (W18) has no editors; its controls are driven by keyboard (panelExercise). UI-2a:
+      // intermediate panels (UI05) are driven the same way. Only an advanced one (no published lesson uses one yet) is
+      // noted and left to its first lesson.
       if (isPanel(exercise.design)) {
-        if (exercise.design.mode === 'beginner') await panelExercise(page, box, exercise, exercise.design);
+        if (exercise.design.mode === 'beginner' || exercise.design.mode === 'intermediate') await panelExercise(page, box, exercise, exercise.design);
         else test.info().annotations.push({ type: 'not driven', description: `${exercise.id}: a ${exercise.design.mode} panel (no published lesson uses one yet)` });
         continue;
       }
@@ -503,8 +523,9 @@ function panelViews(page: Page, lessonId: (typeof uiLessons)[number]['lessonId']
     ...web.exercises.filter(x => isPanel(x.design)).map(x => ({ id: x.id, view: exerciseBox(page, x) }))];
 }
 
-test('UI 設計島開放（UI-1）：課綱目錄列出 15 堂、已撰寫的 4 堂可點；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
-  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04']);
+test('UI 設計島開放（UI-1、UI-2a）：課綱目錄列出 15 堂、已撰寫的 6 堂可點；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+  // UI-2a: + UI05–UI06.
+  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06']);
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /UI 設計島/ });
   await expect(island.getByRole('listitem')).toHaveCount(15);
@@ -519,8 +540,10 @@ test('UI 設計島開放（UI-1）：課綱目錄列出 15 堂、已撰寫的 4 
   await expect(card.getByRole('link')).toContainText(`${uiLessons.length} 堂已開放`);
 });
 
-test('UI 課的面板在 375 px（UI01–UI04）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
-  test.setTimeout(120_000);
+test('UI 課的面板在 375 px（UI01–UI06）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+  // UI-2a: + UI05 and UI06 (their 1280px and 1024px previews are drawn smaller and never widen the page).
+  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06']);
+  test.setTimeout(180_000);
   await page.setViewportSize({ width: 375, height: 812 });
   for (const lesson of uiLessons) {
     await page.goto(`/curriculum/${lesson.slug}`);
@@ -566,6 +589,37 @@ test('UI 課的預覽寬度（UI02 閱讀動線的範例）：用鍵盤切換寬
   const css = await view.getByLabel(`${example.title}：控制項產生的 CSS`, { exact: true }).textContent();
   expect(css).toBe(designCss(example.design!, example.design!.initial));
   expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+// UI-2a: a UI05 exercise with three preview widths (its checks resize the page to each): the width buttons by keyboard.
+test('UI 課的預覽寬度（UI05 分類方格的練習）：用鍵盤切換 360、768、1280px，框架裡的頁面就依那個寬度排版、媒體查詢跟著生效；頁面不水平捲動', async ({ page }) => {
+  const lesson = uiLessons.find(l => l.lessonId === 'UI05')!;
+  const exercise = curriculum.contents.UI05!.webCode!.exercises.find(x => x.id === 'ui05-x-tiles')!;
+  const design = exercise.design;
+  if (!isPanel(design)) throw new Error(`${exercise.id} is not a panel exercise`);
+  expect([design.mode, exercise.widths, exercise.viewport]).toEqual(['intermediate', [360, 768, 1280], undefined]);
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = exerciseBox(page, exercise);
+  const group = box.getByRole('group', { name: `${exercise.title}：預覽寬度` });
+  await group.scrollIntoViewIfNeeded();
+  // The frame's width, and which of the page's two media queries (600px and 1024px, its mid and wide tokens) apply.
+  const inside = () => box.frameLocator('iframe').locator('body').evaluate(() => [window.innerWidth, matchMedia('(min-width: 600px)').matches, matchMedia('(min-width: 1024px)').matches]);
+  const widths = exercise.widths!;
+  // The first width is shown at the start.
+  await expect(group.getByRole('button', { name: `${widths[0]}px` })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(inside).toEqual([360, false, false]);
+  for (const [width, mid, wide] of [[768, true, false], [1280, true, true], [360, false, false]] as const) {
+    await group.getByRole('button', { name: `${width}px` }).focus();
+    await page.keyboard.press('Enter');
+    for (const w of widths) await expect(group.getByRole('button', { name: `${w}px` }), `${width}: ${w}px`).toHaveAttribute('aria-pressed', String(w === width));
+    await expect.poll(inside, `${width}px`).toEqual([width, mid, wide]);
+    // A frame wider than its column is drawn smaller, and says so; the lesson page never scrolls sideways.
+    const room = await box.locator('iframe').locator('..').boundingBox();
+    if (room!.width < width) await expect(group).toContainText(new RegExp(`頁面寬 ${width}px，縮小成 \\d+% 顯示`));
+    expect(await noOverflow(page), `${width}px`).toBeLessThanOrEqual(0);
+  }
+  // The panel still drives the page at every width: its CSS (with the intermediate comments) is the starting design's.
+  await expect.poll(() => box.getByLabel(`${exercise.title}：控制項產生的 CSS`, { exact: true }).textContent()).toBe(designCss(design, design.initial));
 });
 
 test('UI 課的進度（UI01）：觀念測驗全對＋讀完才完成，重新整理後保留，課綱也標示已完成', async ({ page }) => {

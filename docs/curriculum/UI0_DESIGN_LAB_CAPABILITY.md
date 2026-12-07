@@ -1235,6 +1235,16 @@ designExercise({ /* id、title、statement、hints、explanation、fixed: { html
 | `--check` | `scripts/curriculum-queue.ts --check`、`scripts/course-progress.ts --check` 都通過 |
 | 沒有執行 | 真機；`word-break`、`line-break` 的效果沒有以檢查量過（§6） |
 
+## UI-2a 紀錄（2026-12-06）
+
+UI-2a 只做整合（批次 68）：`lessons.ts` 的 `uiDesign` 加上 UI05（55 分）與 UI06（50 分）兩列（`uiFromBlueprint`，都沒有 `withOptional`），`UI_SHAPES.UI06` 加上 W7（行長的範例與練習用視窗、預覽寬度與 `resize`，同 UI02、UI05），`index.ts` 登錄 UI05–UI06，第三個單元「格線與字體排印」（UI05–UI06，UI07 在 UI-2b 加入）。**引擎、控制項、檢查（`src/lib/webcode/`）與兩份課程檔都沒有修改**。
+
+- UI05 是第一堂宣告中階模式（`['beginner', 'intermediate']`）的課：「同一份書單，三種寬度」頁面與「分類方格在三種寬度落在欄線上」練習是中階面板，仍只用控制項作答、沒有可以編輯 CSS 的欄位，產生的 CSS 每條宣告上面以註解寫出它來自的控制項。UI06 只宣告入門模式。進階與挑戰模式仍沒有任何課使用。
+- 已發布 289 → 291；設計區域與學習路線 H（產品設計）4 → 6／56（H 是唯一經過 UI05、UI06 的路線）；`/learn/css-grid-playground` 依藍圖的 `grid-playground` 列出 UI05，現在是已發布的連結（`tests/labs.test.ts`、`e2e/navigation.spec.ts` 跟著改為 3 個連結）；路由快照兩份各多兩個 slug（`layout-grids-and-alignment`、`typography-basics`）。
+- E2E：`e2e/webcode-lessons.spec.ts` 的練習迴圈改為也以鍵盤走過中階面板（同一個 `panelExercise`：起始不通過、解答通過、焦點留在「檢查」；產生的 CSS 等於 `designCss` 依面板模式算出的、連註解都相同；每條宣告的上一行是它的控制項標籤的註解、註解數等於控制項數，入門面板沒有註解；收合、重設；沒有可以編輯 CSS 的欄位），進階面板仍標成「not driven」。新增 UI05「分類方格」練習的預覽寬度測試（只用鍵盤切換 360、768、1280px，框架的寬度與頁面的兩個媒體查詢跟著變，頁面不水平捲動）；375px 的上下排列測試涵蓋 UI01–UI06。
+- 突變檢查：暫時讓 `panelExercise` 在中階模式略過「寬版：一列幾格」控制項，UI05 的練習測試在桌機與手機都失敗於「ui05-x-tiles solution」（看不到「全部通過。」）；還原後通過（與還原前的備份逐位元相同）。
+- 下一步：依編號順序發布。UI07 等 W18b 的關鍵字控制項，UI10 等 CA4，UI12 等 W17；UI08、UI09 與 UI11 可以先撰寫（UI11 要等 W18b），但排在 UI07 之後，所以 `island-capabilities.json` 的 `ui-design` 維持 `missing`（佇列的「下一批」仍是沒有可撰寫的島）。
+
 ## W17 強制狀態（2026-12-06）
 
 本節記錄 W17：讓檢查與預覽看得到元素的滑過（`:hover`）、鍵盤焦點（`:focus-visible`）與按下（`:active`）狀態，給 UI12（元件狀態）用。依據是產品負責人的規則：只做 `state` 步驟與預覽的狀態切換器（§3.4）；步驟沒有 `state` 的頁面走完全相同的程式路徑（不改寫樣式表、不加屬性）；沒有用到新程式的頁面不載入它；`/` 與 `/curriculum` 的初始 JavaScript 不能增加，沒有 `state` 的網頁課程頁盡量少增加（下面量過）；切換器是 `role="radiogroup"` 的原生選項按鈕（方向鍵）、繁體中文標籤、手機上至少 44px 高、觸控裝置 16px 字、支援深色主題。**只有引擎與測試 fixture**：沒有寫 UI12、沒有改 `UI_SHAPES`（UI08 起還沒有列；W17 加進 `WEB_STAGES_BUILT` 之後，UI-4 加上的 UI12 列寫 W17 不再被擋）、`island-capabilities.json` 只改 `ui-design` 的 note（`status` 留給負責人決定）。與 §3.4 不同的地方以本節為準，最大的一處是**改寫在原處放寬選擇器，不插入複本**（§2）。

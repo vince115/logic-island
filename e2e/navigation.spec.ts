@@ -455,9 +455,12 @@ test('CSS Grid Playground：輸入軌道與位置即時套用到真實格線，�
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await css.textContent());
   const lessons = page.getByRole('region', { name: '使用這個實驗的課程' });
   // RWD-2: RWD05 and RWD06 are published and linked; the planned UI lesson stays unlinked text.
+  // UI-2a: that UI lesson, UI05 (版面格線與對齊), is published too: the lab's three lessons are all links.
   await expect(lessons.getByText('RWD05')).toBeVisible();
   await expect(lessons.getByRole('link', { name: /CSS Grid 基礎/ })).toHaveAttribute('href', '/curriculum/css-grid-basics');
-  await expect(lessons.locator('a')).toHaveCount(2);
+  await expect(lessons.getByText('UI05')).toBeVisible();
+  await expect(lessons.getByRole('link', { name: /版面格線與對齊/ })).toHaveAttribute('href', '/curriculum/layout-grids-and-alignment');
+  await expect(lessons.locator('a')).toHaveCount(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
