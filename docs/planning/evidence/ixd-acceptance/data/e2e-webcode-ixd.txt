@@ -1,0 +1,49 @@
+
+Running 44 tests using 2 workers
+
+[1/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD01 可供性、訊號與回饋：每個練習的起始內容未通過，填入參考解答後全部通過
+[2/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD01 可供性、訊號與回饋：每個練習的起始內容未通過，填入參考解答後全部通過
+[3/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD02 心智模型與一致性：每個練習的起始內容未通過，填入參考解答後全部通過
+[4/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD02 心智模型與一致性：每個練習的起始內容未通過，填入參考解答後全部通過
+[5/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD03 原型：低擬真與高擬真：每個練習的起始內容未通過，填入參考解答後全部通過
+[6/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD03 原型：低擬真與高擬真：每個練習的起始內容未通過，填入參考解答後全部通過
+[7/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD04 錯誤預防與錯誤訊息：每個練習的起始內容未通過，填入參考解答後全部通過
+[8/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD04 錯誤預防與錯誤訊息：每個練習的起始內容未通過，填入參考解答後全部通過
+[9/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD05 表單設計：每個練習的起始內容未通過，填入參考解答後全部通過
+[10/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD05 表單設計：每個練習的起始內容未通過，填入參考解答後全部通過
+[11/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD06 載入、空狀態與進度：每個練習的起始內容未通過，填入參考解答後全部通過
+[12/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD06 載入、空狀態與進度：每個練習的起始內容未通過，填入參考解答後全部通過
+[13/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD07 導覽模式：每個練習的起始內容未通過，填入參考解答後全部通過
+[14/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD07 導覽模式：每個練習的起始內容未通過，填入參考解答後全部通過
+[15/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD08 無障礙原則：POUR 與 WCAG：每個練習的起始內容未通過，填入參考解答後全部通過
+[16/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD08 無障礙原則：POUR 與 WCAG：每個練習的起始內容未通過，填入參考解答後全部通過
+[17/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD09 鍵盤與螢幕閱讀器的使用情境：每個練習的起始內容未通過，填入參考解答後全部通過
+[18/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD09 鍵盤與螢幕閱讀器的使用情境：每個練習的起始內容未通過，填入參考解答後全部通過
+[19/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD10 目標尺寸、Fitts 定律與手勢設計：每個練習的起始內容未通過，填入參考解答後全部通過
+[20/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD10 目標尺寸、Fitts 定律與手勢設計：每個練習的起始內容未通過，填入參考解答後全部通過
+[21/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD11 動效：時間、緩動與減少動態：每個練習的起始內容未通過，填入參考解答後全部通過
+[22/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD11 動效：時間、緩動與減少動態：每個練習的起始內容未通過，填入參考解答後全部通過
+[23/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD12 原型測試與迭代：每個練習的起始內容未通過，填入參考解答後全部通過
+[24/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD13 介面文案與微文案：每個練習的起始內容未通過，填入參考解答後全部通過
+[25/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD12 原型測試與迭代：每個練習的起始內容未通過，填入參考解答後全部通過
+[26/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD14 互動設計島綜合專題：可存取的互動原型：每個練習的起始內容未通過，填入參考解答後全部通過
+[27/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD13 介面文案與微文案：每個練習的起始內容未通過，填入參考解答後全部通過
+[28/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:329:3 › IXD14 互動設計島綜合專題：可存取的互動原型：每個練習的起始內容未通過，填入參考解答後全部通過
+[29/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:684:1 › 互動設計島開放（IXD-1a、IXD-1b、IXD-2、IXD-3、IXD-4）：課綱目錄列出 14 堂、14 堂全部可點；數位設計群島總覽標示已開放並連到課綱
+[30/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:706:1 › IXD 課的面板在 375 px（IXD01、IXD02、IXD04–IXD11、IXD14）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動
+[31/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:684:1 › 互動設計島開放（IXD-1a、IXD-1b、IXD-2、IXD-3、IXD-4）：課綱目錄列出 14 堂、14 堂全部可點；數位設計群島總覽標示已開放並連到課綱
+[32/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:706:1 › IXD 課的面板在 375 px（IXD01、IXD02、IXD04–IXD11、IXD14）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動
+[33/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:752:1 › IXD 的進階 HTML 片段（IXD04–IXD09、IXD13、IXD14，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段
+[34/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:752:1 › IXD 的進階 HTML 片段（IXD04–IXD09、IXD13、IXD14，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段
+[35/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:806:1 › IXD 的挑戰（IXD14 第五關，D1）：用文字標示挑戰模式、沒有控制項；只有 index.html 與 style.css 可以修改，script.js 標示為固定；起始內容六項都未通過，填入參考解答後全部通過，重設回到起始內容
+[36/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:861:1 › 互動設計島綜合專題（IXD14）：五個關卡用鍵盤依序前進並列出用到的課程，目標與說明不出現反引號；IXD14 是本島最後一堂；14 堂都完成後顯示互動設計島全部完成
+[37/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:806:1 › IXD 的挑戰（IXD14 第五關，D1）：用文字標示挑戰模式、沒有控制項；只有 index.html 與 style.css 可以修改，script.js 標示為固定；起始內容六項都未通過，填入參考解答後全部通過，重設回到起始內容
+[38/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:861:1 › 互動設計島綜合專題（IXD14）：五個關卡用鍵盤依序前進並列出用到的課程，目標與說明不出現反引號；IXD14 是本島最後一堂；14 堂都完成後顯示互動設計島全部完成
+[39/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:953:3 › 系統的減少動態設定：沒有要求 › IXD11 減少動態的模擬（D2，系統沒有要求）：預設跟隨系統、有標籤、說明不改系統設定；選「模擬減少動態」才標上 data-motion 並減少，重設回到跟隨系統
+[40/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:953:3 › 系統的減少動態設定：要求減少 › IXD11 減少動態的模擬（D2，系統要求減少）：預設跟隨系統、有標籤、說明不改系統設定；選「模擬減少動態」才標上 data-motion 並減少，重設回到跟隨系統
+[41/44] [desktop-chromium] › e2e/webcode-lessons.spec.ts:1000:3 › 系統沒有要求減少動態 › IXD11 的練習在系統沒有要求減少動態時：起始的設計未通過，參考解答全部通過（檢查不依賴系統的設定）
+[42/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:953:3 › 系統的減少動態設定：沒有要求 › IXD11 減少動態的模擬（D2，系統沒有要求）：預設跟隨系統、有標籤、說明不改系統設定；選「模擬減少動態」才標上 data-motion 並減少，重設回到跟隨系統
+[43/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:953:3 › 系統的減少動態設定：要求減少 › IXD11 減少動態的模擬（D2，系統要求減少）：預設跟隨系統、有標籤、說明不改系統設定；選「模擬減少動態」才標上 data-motion 並減少，重設回到跟隨系統
+[44/44] [mobile-chromium] › e2e/webcode-lessons.spec.ts:1000:3 › 系統沒有要求減少動態 › IXD11 的練習在系統沒有要求減少動態時：起始的設計未通過，參考解答全部通過（檢查不依賴系統的設定）
+  44 passed (38.0s)
+exit=0

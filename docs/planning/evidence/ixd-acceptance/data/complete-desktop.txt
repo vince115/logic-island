@@ -1,0 +1,16 @@
+affordances-signifiers-and-feedback	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 1／14 堂
+mental-models-and-consistency	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 2／14 堂
+prototyping-fidelity	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 3／14 堂
+error-prevention-and-messages	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 4／14 堂
+form-design	quiz=8	wrong=6	verdictBackticks=0	verdictCode=1	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 5／14 堂
+loading-empty-and-progress-states	quiz=8	wrong=6	verdictBackticks=0	verdictCode=1	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 6／14 堂
+navigation-patterns	quiz=8	wrong=6	verdictBackticks=0	verdictCode=1	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 7／14 堂
+accessibility-principles	quiz=8	wrong=6	verdictBackticks=0	verdictCode=1	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 8／14 堂
+keyboard-and-screen-reader-use	quiz=8	wrong=6	verdictBackticks=0	verdictCode=2	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 9／14 堂
+target-size-and-gestures	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 10／14 堂
+motion-and-reduced-motion	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 11／14 堂
+prototype-testing-and-iteration	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 12／14 堂
+ux-writing-and-microcopy	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 13／14 堂
+interaction-design-capstone	quiz=8	wrong=6	verdictBackticks=0	verdictCode=0	答對 8／8 題，通過！	已完成 kept after reload	互動設計島：已完成 14／14 堂
+curriculum marks 14/14 as 已完成; 全部完成 banner=2; errors=0; preview-frame messages=2 Blocked autofocusing on a <button> element in a cross-origin subframe.
+exit=0

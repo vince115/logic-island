@@ -1,0 +1,21 @@
+shots/ixd01-panel-checked-desktop.png no-errors 
+shots/ixd01-panel-checked-mobile.png no-errors 
+shots/ixd04-html-checked-desktop.png ERRORS Failed to load resource: net::ERR_TIMED_OUT | Failed to load resource: net::ERR_TIMED_OUT | Failed to load resource: net::ERR_TIMED_OUT | Failed to load resource: net::ERR_TIMED_OUT preview-frame: Blocked autofocusing on a <button> element in a cross-origin subframe.
+shots/ixd04-html-checked-mobile.png no-errors preview-frame: Blocked autofocusing on a <button> element in a cross-origin subframe.
+shots/ixd06-html-checked-desktop.png no-errors 
+shots/ixd08-case-pour-checked-desktop.png no-errors 
+shots/ixd08-case-pour-checked-mobile.png no-errors 
+shots/ixd09-focus-checked-desktop.png no-errors 
+shots/ixd10-target-checked-desktop.png no-errors 
+shots/ixd10-target-checked-mobile.png no-errors 
+shots/ixd11-motion-example-desktop.png no-errors 
+shots/ixd11-motion-example-mobile.png no-errors 
+shots/ixd12-charts-desktop.png no-errors 
+shots/ixd13-matrix-desktop.png no-errors 
+shots/ixd14-stages-desktop.png no-errors 
+shots/ixd14-stages-mobile.png no-errors 
+shots/ixd14-stage3-html-checked-desktop.png no-errors 
+shots/ixd14-stage3-html-checked-mobile.png no-errors 
+shots/ixd14-challenge-checked-desktop.png no-errors 
+shots/ixd14-challenge-checked-mobile.png no-errors 
+exit=0

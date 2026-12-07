@@ -1,0 +1,222 @@
+
+Running 216 tests using 2 workers
+
+[1/216] [desktop-chromium] › e2e/case-board-hydration.spec.ts:52:5 › 載入很慢（CPU ×4、練習的程式晚約 2 秒）：載入前每個控制項都停用並說明原因，按「檢查」沒有作用；載入後鍵盤操作正常
+[2/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › SA01 系統開發生命週期：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[3/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › SA02 開發方法論：瀑布、迭代與敏捷：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[4/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › SA03 可行性分析與系統提案：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[5/216] [desktop-chromium] › e2e/case-board-hydration.spec.ts:103:5 › 練習的程式載入失敗：每個練習的位置顯示提醒與「重新整理頁面」，只重畫練習板（標題、側欄、打開的提示與焦點不變），頁面其他部分正常；恢復後重新整理，練習可以用
+[6/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › SA04 需求擷取：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[7/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › SA05 需求規格與使用者故事：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[8/216] [desktop-chromium] › e2e/case-board-hydration.spec.ts:185:5 › 重新整理頁面後練習可以用
+[9/216] [desktop-chromium] › e2e/case-board-hydration.spec.ts:194:5 › 站內連結（用戶端導覽）進入課程：練習一開始就能用
+[10/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › SA06 使用案例建模：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[11/216] [desktop-chromium] › e2e/case-board-hydration.spec.ts:227:5 › 用連結離開課程再按上一頁：Next.js 還原頁面，練習可以用
+[12/216] [desktop-chromium] › e2e/curriculum.spec.ts:39:1 › 課綱目錄：二十二座島，F／D／A／PL／DB／CN／AIF 各 20 堂、Linux 系統島 15 堂、網路與伺服器島 14 堂、網頁基礎島 15 堂、響應式設計島 12 堂、行動應用島 13 堂、Docker 容器島 15 堂、DevOps 與 CI/CD 島 15 堂、Kubernetes 與可靠性工程島 15 堂全部可點，大型語言模型島 25 堂、生成式 AI 島 20 堂、前端開發島 15 堂、系統分析與設計島 20 堂、管理資訊系統島 20 堂、UI 設計島 15 堂與互動設計島 14 堂中已開放的可點、其餘標示規劃中
+[13/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › MIS01 資訊系統與組織：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[14/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › MIS02 資訊系統的類型：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[15/216] [desktop-chromium] › e2e/curriculum.spec.ts:143:1 › 完整教材 F01：目標、三語範例切換（全頁同步、鍵盤）、變數追蹤逐步執行
+[16/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › MIS03 資訊系統策略與競爭優勢：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[17/216] [desktop-chromium] › e2e/curriculum.spec.ts:185:1 › 程式碼複製：複製目前選的語言
+[18/216] [desktop-chromium] › e2e/curriculum.spec.ts:196:1 › 觀念測驗與進度：未答完不送出；答錯顯示解析與差幾題；全對＋讀完才完成，重新整理後保留
+[19/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › MIS04 業務流程管理與改善：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[20/216] [desktop-chromium] › e2e/curriculum.spec.ts:233:1 › 條件分支視覺化：邊界值走進正確的分支
+[21/216] [desktop-chromium] › e2e/curriculum.spec.ts:246:1 › 規劃中課程只有大綱（全部完成後目錄不再有規劃中）；有互動實驗的課程連到實驗
+[22/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › MIS05 IT 基礎建設與雲端服務：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[23/216] [desktop-chromium] › e2e/curriculum.spec.ts:271:1 › 上一堂／下一堂只在同一座島內（F.1b）；先修只提示不封鎖
+[24/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › UI01 介面設計是什麼：好介面的判準：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[25/216] [desktop-chromium] › e2e/curriculum.spec.ts:296:1 › 進度資料：無法讀取的舊資料先備份；較新版本的資料不被覆寫
+[26/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › UI02 視覺層級：大小、對比、位置：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[27/216] [desktop-chromium] › e2e/curriculum.spec.ts:311:1 › 無障礙：每個按鈕、連結與輸入都有名稱；標題只有一個 h1；練習標明沒有線上評測
+[28/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › UI03 格式塔原則與分組：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[29/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › UI10 對比與可讀性：WCAG 對比：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[30/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › UI11 圖示與圖像：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[31/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › UI14 資料密集介面：表格與儀表板：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[32/216] [desktop-chromium] › e2e/curriculum.spec.ts:325:1 › 既有教材不變：/learn（互動實驗島）仍是六份互動教材，並連到課綱
+[33/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › UI15 UI 設計島綜合專題：重新設計一個畫面：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[34/216] [desktop-chromium] › e2e/curriculum.spec.ts:345:1 › 迴圈視覺化（F07）：每一輪的條件與次數，條件不成立時說明迴圈結束
+[35/216] [desktop-chromium] › e2e/curriculum.spec.ts:359:1 › 巢狀迴圈視覺化（F09）：同時顯示外層與內層的輪次
+[36/216] [desktop-chromium] › e2e/curriculum.spec.ts:367:1 › 陣列與字串視覺化（F10）：讀取的格子以文字標示，越界時說明範圍
+[37/216] [desktop-chromium] › e2e/curriculum.spec.ts:378:1 › 複合條件（F06）：短路略過的比較以文字標示
+[38/216] [desktop-chromium] › e2e/curriculum.spec.ts:390:1 › 函式呼叫視覺化（F13）：呼叫時堆疊多一層並標示執行中與等待中，return 後消失
+[39/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD01 可供性、訊號與回饋：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[40/216] [desktop-chromium] › e2e/curriculum.spec.ts:404:1 › 二維陣列視覺化（F12）：列與行的索引，以及越界的鄰居以文字說明
+[41/216] [desktop-chromium] › e2e/curriculum.spec.ts:414:1 › 遞迴視覺化（F18）：堆疊長到終止條件，再一層層回傳
+[42/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD02 心智模型與一致性：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[43/216] [desktop-chromium] › e2e/curriculum.spec.ts:425:1 › 複雜度示意模型（F19）：標明是公式計算的次數，不是實測時間
+[44/216] [desktop-chromium] › e2e/curriculum.spec.ts:435:1 › 綜合挑戰（F20）：逐階段前進，每階段列出用到的課程
+[45/216] [desktop-chromium] › e2e/curriculum.spec.ts:447:1 › 綜合挑戰（PL20）：五個關卡依序前進並列出用到的課程；20 堂都完成後顯示程式語言島全部完成
+[46/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD03 原型：低擬真與高擬真：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[47/216] [desktop-chromium] › e2e/curriculum.spec.ts:478:1 › 新教材的進度（F13）：全對＋讀完才完成，重新整理後保留
+[48/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD04 錯誤預防與錯誤訊息：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[49/216] [desktop-chromium] › e2e/curriculum.spec.ts:496:1 › 基礎程式島整體完成：20 堂都完成後，目錄與 F20 都顯示全部完成；既有進度不被覆寫
+[50/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD05 表單設計：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[51/216] [desktop-chromium] › e2e/curriculum.spec.ts:516:1 › 所有完整教材：每頁都沒有水平溢出，長程式碼、樹與圖只在自己的區塊內捲動
+[52/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD06 載入、空狀態與進度：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[53/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD07 導覽模式：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[54/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD08 無障礙原則：POUR 與 WCAG：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[55/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD09 鍵盤與螢幕閱讀器的使用情境：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[56/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD10 目標尺寸、Fitts 定律與手勢設計：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[57/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD11 動效：時間、緩動與減少動態：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[58/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD12 原型測試與迭代：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[59/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD13 介面文案與微文案：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[60/216] [desktop-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD14 互動設計島綜合專題：可存取的互動原型：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[61/216] [desktop-chromium] › e2e/case-analysis.spec.ts:245:1 › UI10：顏色欄的每一格有裝飾用的色塊、顏色與十六進位相同；對比率接受兩種捨入與「:1」，多一位與常見錯誤都是「不對」；說明與參考解答寫出兩種捨入
+[62/216] [desktop-chromium] › e2e/case-analysis.spec.ts:301:1 › SA03：從頁面複製的負數（Unicode 減號 −）照樣是數字；SA04：練習的卡片寫出說話的人
+[63/216] [desktop-chromium] › e2e/case-analysis.spec.ts:326:1 › 系統分析與設計島、管理資訊系統島、UI 設計島與互動設計島開放：課綱目錄各列出全部的課、已發布的課可點；群島總覽標示部分開放（全部發布的島標示已開放）並連到課綱；首頁與課綱不載入練習的程式
+[64/216] [desktop-chromium] › e2e/island-interactions.spec.ts:14:5 › every published island's syllabus anchor exists on /curriculum and lands on its heading
+[65/216] [desktop-chromium] › e2e/island-interactions.spec.ts:45:5 › home map (unchanged): the foundations workshop is named 學習路線 and leads to /learn
+[66/216] [desktop-chromium] › e2e/island-interactions.spec.ts:57:5 › P9 build: the CS region page's foundations workshop leads to the island's own syllabus
+[67/216] [desktop-chromium] › e2e/island-interactions.spec.ts:74:7 › region map (flag on) › the foundations workshop leads to the island's own syllabus; lighthouse and dock give information
+[68/216] [desktop-chromium] › e2e/island-interactions.spec.ts:97:7 › region map (flag on) › a planned island has no place list and no course entry, in every region that still has one
+[69/216] [desktop-chromium] › e2e/navigation.spec.ts:16:5 › /visualize 與 /visualize/<slug> 永久轉址到 /learn，保留 slug 與查詢參數
+[70/216] [desktop-chromium] › e2e/navigation.spec.ts:28:5 › 主選單：探索群島／完整課綱／互動實驗島，目前頁面標示；開始學習開啟 F01
+[71/216] [desktop-chromium] › e2e/navigation.spec.ts:44:5 › 互動實驗島列出六個實驗；實驗頁沒有模式切換，麵包屑回到互動實驗島
+[72/216] [desktop-chromium] › e2e/navigation.spec.ts:63:5 › 完整課綱開頭的簡介：Think · Visualize · Code，從 F01 開始或先到互動實驗島
+[73/216] [desktop-chromium] › e2e/navigation.spec.ts:75:5 › 404 頁指向完整課綱與互動實驗島
+[74/216] [desktop-chromium] › e2e/navigation.spec.ts:82:5 › 六個實驗與所有課綱頁（含資料庫應用島已開放的課）都能開啟，頁面內的站內連結沒有失效
+[75/216] [desktop-chromium] › e2e/curriculum.spec.ts:554:1 › 互動設計島 IXD04–IXD14 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內
+[76/216] [desktop-chromium] › e2e/curriculum.spec.ts:587:1 › 320 px：個案板的選單與測驗題目裡的長網址不讓頁面水平溢出；選單的名稱與選項不變
+[77/216] [desktop-chromium] › e2e/curriculum.spec.ts:609:1 › 堆疊視覺化（D05）：逐步 push／pop，頂端以文字標示；方向鍵可切換步驟；自己試試會限制輸入範圍並說明 underflow
+[78/216] [desktop-chromium] › e2e/curriculum.spec.ts:635:1 › 鏈結串列視覺化（D04）：節點、next 與 null 結尾以文字呈現；搜尋沿著節點逐一前進
+[79/216] [desktop-chromium] › e2e/curriculum.spec.ts:649:1 › 動態陣列視覺化（D02）：容量已滿時擴容並說明複製成本；自己試試最多 10 個元素
+[80/216] [desktop-chromium] › e2e/curriculum.spec.ts:663:1 › 資料結構比較（D01）：勾選需要的操作，表格以文字標示適合／較慢並列出都適合的結構
+[81/216] [desktop-chromium] › e2e/curriculum.spec.ts:677:1 › 佇列與雙端佇列（D06、D07）：先進先出，兩端都能操作，空的時候以文字說明
+[82/216] [desktop-chromium] › e2e/curriculum.spec.ts:695:1 › 雜湊視覺化（D08、D10）：鍵依 hash mod m 放進桶，碰撞與重複以文字說明，只比對同一個桶
+[83/216] [desktop-chromium] › e2e/curriculum.spec.ts:714:1 › 樹與 BST 視覺化（D13、D14）：走訪到最後輸出完整順序；BST 的插入、搜尋與刪除有文字版結構
+[84/216] [desktop-chromium] › e2e/curriculum.spec.ts:741:1 › 堆積視覺化（D15）：push 逐步上浮、pop 逐步下沉，陣列與樹同時顯示
+[85/216] [desktop-chromium] › e2e/curriculum.spec.ts:754:1 › 圖與並查集視覺化（D17、D18）：鄰接串列與矩陣是圖的文字版；並查集合併、路徑壓縮與集合清單
+[86/216] [desktop-chromium] › e2e/curriculum.spec.ts:776:1 › 資料結構島的進度（D05）：全對＋讀完才完成，重新整理後保留，不改動基礎程式島的進度
+[87/216] [desktop-chromium] › e2e/curriculum.spec.ts:805:1 › 資料結構島整體完成：20 堂都完成後，目錄與 D20 都顯示全部完成；目錄的完整教材數與資料一致
+[88/216] [desktop-chromium] › e2e/curriculum.spec.ts:831:1 › 搜尋（A03、A04）：範圍、指標與迴圈不變量；自己試試檢查輸入並要求排序
+[89/216] [desktop-chromium] › e2e/curriculum.spec.ts:855:1 › 排序（A05）：逐步比較與交換、最後輸出排好的陣列；自己試試使用 Bubble Sort 實驗的引擎
+[90/216] [desktop-chromium] › e2e/curriculum.spec.ts:873:1 › 進階排序（A06、A07）：逐步執行到最後陣列已排好；自己試試排出正確結果（含重複與負數）
+[91/216] [desktop-chromium] › e2e/curriculum.spec.ts:889:1 › 雙指標、滑動視窗、前綴和（A08～A10）：指標與範圍以文字標示；視窗拒絕負數
+[92/216] [desktop-chromium] › e2e/curriculum.spec.ts:911:1 › 遞迴樹與回溯（A11、A12）：呼叫樹有文字大綱，呼叫堆疊同步顯示
+[93/216] [desktop-chromium] › e2e/curriculum.spec.ts:924:1 › 貪心（A13）：候選逐一標示選取或捨棄與原因
+[94/216] [desktop-chromium] › e2e/curriculum.spec.ts:935:1 › BFS 與 DFS（A14、A15）：佇列／堆疊、距離與父節點表；自己試試選起點，到不了的節點以文字說明
+[95/216] [desktop-chromium] › e2e/navigation.spec.ts:108:5 › 側欄：目前課程所在的島與難度自動展開並標示，島嶼卡片回到 3D 島嶼；手機版是可用 Escape 關閉的抽屜
+[96/216] [desktop-chromium] › e2e/curriculum.spec.ts:953:1 › 最短路徑（A16）：距離表、鬆弛與路徑還原；Dijkstra 要求非負權重
+[97/216] [desktop-chromium] › e2e/navigation.spec.ts:142:5 › 規劃中的群島與課程看得到但不能點：側欄停用列與完整課綱的大綱都沒有連結
+[98/216] [desktop-chromium] › e2e/curriculum.spec.ts:966:1 › 動態規劃與背包（A17、A18）：表格的列與行有標籤，讀取與寫入的格子以文字標示；容量輸入受限
+[99/216] [desktop-chromium] › e2e/navigation.spec.ts:176:5 › 色彩與無障礙實驗室：輸入顏色即時判定 AA／AAA，套用建議色後通過
+[100/216] [desktop-chromium] › e2e/curriculum.spec.ts:983:1 › 課綱全部完成：A20 是演算法島最後一堂，不接到 DB01（F.1b）；所有開放的課都完成時顯示全部完成
+[101/216] [desktop-chromium] › e2e/navigation.spec.ts:212:5 › Linux Terminal Simulator：指令改變虛擬檔案系統、任務依結果完成、權限有效、可重設
+[102/216] [desktop-chromium] › e2e/curriculum.spec.ts:1023:1 › JavaScript（F05 試點起，全部課程）：四個語言分頁、輸出與解答，選擇跨課程保留
+[103/216] [desktop-chromium] › e2e/navigation.spec.ts:252:5 › AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，AI 基礎島全部開放、大型語言模型島與生成式 AI 島部分開放、其餘四座規劃中；側欄標示目前群島
+[104/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › SA01 系統開發生命週期：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[105/216] [desktop-chromium] › e2e/navigation.spec.ts:326:5 › 系統與雲端工程群島：首頁「更多學習群島」已開放 74／89 堂，群島總覽六座島，Linux 系統島、網路與伺服器島、Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島全部開放、雲端基礎設施島規劃中；側欄 Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島各 15 堂可點
+[106/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › SA02 開發方法論：瀑布、迭代與敏捷：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[107/216] [desktop-chromium] › e2e/navigation.spec.ts:405:5 › Flexbox Playground：調整屬性後預覽與 CSS 同步，預設版面可一鍵套用，已發布的課程是連結
+[108/216] [desktop-chromium] › e2e/navigation.spec.ts:436:5 › CSS Grid Playground：輸入軌道與位置即時套用到真實格線，錯誤值標示且不套用，預設版面與 CSS 同步
+[109/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › SA03 可行性分析與系統提案：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[110/216] [desktop-chromium] › e2e/navigation.spec.ts:478:5 › Responsive Layout Simulator：預覽框以真實寬度套用媒體查詢，斷點可調，頁面不水平溢出
+[111/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › SA04 需求擷取：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[112/216] [desktop-chromium] › e2e/navigation.spec.ts:520:5 › Mobile Navigation Simulator：四種模式可切換操作，鍵盤、焦點與 ARIA 正確，觸控目標實測至少 48px
+[113/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › SA05 需求規格與使用者故事：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[114/216] [mobile-chromium] › e2e/case-board-hydration.spec.ts:52:5 › 載入很慢（CPU ×4、練習的程式晚約 2 秒）：載入前每個控制項都停用並說明原因，按「檢查」沒有作用；載入後鍵盤操作正常
+[115/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › SA06 使用案例建模：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[116/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › MIS01 資訊系統與組織：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[117/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › MIS02 資訊系統的類型：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[118/216] [mobile-chromium] › e2e/case-board-hydration.spec.ts:103:5 › 練習的程式載入失敗：每個練習的位置顯示提醒與「重新整理頁面」，只重畫練習板（標題、側欄、打開的提示與焦點不變），頁面其他部分正常；恢復後重新整理，練習可以用
+[119/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › MIS03 資訊系統策略與競爭優勢：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[120/216] [mobile-chromium] › e2e/case-board-hydration.spec.ts:185:5 › 重新整理頁面後練習可以用
+[121/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › MIS04 業務流程管理與改善：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[122/216] [mobile-chromium] › e2e/case-board-hydration.spec.ts:194:5 › 站內連結（用戶端導覽）進入課程：練習一開始就能用
+[123/216] [mobile-chromium] › e2e/case-board-hydration.spec.ts:227:5 › 用連結離開課程再按上一頁：Next.js 還原頁面，練習可以用
+[124/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › MIS05 IT 基礎建設與雲端服務：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[125/216] [mobile-chromium] › e2e/curriculum.spec.ts:39:1 › 課綱目錄：二十二座島，F／D／A／PL／DB／CN／AIF 各 20 堂、Linux 系統島 15 堂、網路與伺服器島 14 堂、網頁基礎島 15 堂、響應式設計島 12 堂、行動應用島 13 堂、Docker 容器島 15 堂、DevOps 與 CI/CD 島 15 堂、Kubernetes 與可靠性工程島 15 堂全部可點，大型語言模型島 25 堂、生成式 AI 島 20 堂、前端開發島 15 堂、系統分析與設計島 20 堂、管理資訊系統島 20 堂、UI 設計島 15 堂與互動設計島 14 堂中已開放的可點、其餘標示規劃中
+[126/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › UI01 介面設計是什麼：好介面的判準：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[127/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › UI02 視覺層級：大小、對比、位置：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[128/216] [mobile-chromium] › e2e/curriculum.spec.ts:143:1 › 完整教材 F01：目標、三語範例切換（全頁同步、鍵盤）、變數追蹤逐步執行
+[129/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › UI03 格式塔原則與分組：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[130/216] [mobile-chromium] › e2e/curriculum.spec.ts:185:1 › 程式碼複製：複製目前選的語言
+[131/216] [mobile-chromium] › e2e/curriculum.spec.ts:196:1 › 觀念測驗與進度：未答完不送出；答錯顯示解析與差幾題；全對＋讀完才完成，重新整理後保留
+[132/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › UI10 對比與可讀性：WCAG 對比：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[133/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › UI11 圖示與圖像：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[134/216] [mobile-chromium] › e2e/curriculum.spec.ts:233:1 › 條件分支視覺化：邊界值走進正確的分支
+[135/216] [mobile-chromium] › e2e/curriculum.spec.ts:246:1 › 規劃中課程只有大綱（全部完成後目錄不再有規劃中）；有互動實驗的課程連到實驗
+[136/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › UI14 資料密集介面：表格與儀表板：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[137/216] [mobile-chromium] › e2e/curriculum.spec.ts:271:1 › 上一堂／下一堂只在同一座島內（F.1b）；先修只提示不封鎖
+[138/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › UI15 UI 設計島綜合專題：重新設計一個畫面：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[139/216] [mobile-chromium] › e2e/curriculum.spec.ts:296:1 › 進度資料：無法讀取的舊資料先備份；較新版本的資料不被覆寫
+[140/216] [mobile-chromium] › e2e/curriculum.spec.ts:311:1 › 無障礙：每個按鈕、連結與輸入都有名稱；標題只有一個 h1；練習標明沒有線上評測
+[141/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD01 可供性、訊號與回饋：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[142/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD02 心智模型與一致性：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[143/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD03 原型：低擬真與高擬真：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[144/216] [mobile-chromium] › e2e/curriculum.spec.ts:325:1 › 既有教材不變：/learn（互動實驗島）仍是六份互動教材，並連到課綱
+[145/216] [mobile-chromium] › e2e/curriculum.spec.ts:345:1 › 迴圈視覺化（F07）：每一輪的條件與次數，條件不成立時說明迴圈結束
+[146/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD04 錯誤預防與錯誤訊息：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[147/216] [mobile-chromium] › e2e/curriculum.spec.ts:359:1 › 巢狀迴圈視覺化（F09）：同時顯示外層與內層的輪次
+[148/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD05 表單設計：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[149/216] [mobile-chromium] › e2e/curriculum.spec.ts:367:1 › 陣列與字串視覺化（F10）：讀取的格子以文字標示，越界時說明範圍
+[150/216] [mobile-chromium] › e2e/curriculum.spec.ts:378:1 › 複合條件（F06）：短路略過的比較以文字標示
+[151/216] [mobile-chromium] › e2e/curriculum.spec.ts:390:1 › 函式呼叫視覺化（F13）：呼叫時堆疊多一層並標示執行中與等待中，return 後消失
+[152/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD06 載入、空狀態與進度：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[153/216] [mobile-chromium] › e2e/curriculum.spec.ts:404:1 › 二維陣列視覺化（F12）：列與行的索引，以及越界的鄰居以文字說明
+[154/216] [mobile-chromium] › e2e/curriculum.spec.ts:414:1 › 遞迴視覺化（F18）：堆疊長到終止條件，再一層層回傳
+[155/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD07 導覽模式：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[156/216] [mobile-chromium] › e2e/curriculum.spec.ts:425:1 › 複雜度示意模型（F19）：標明是公式計算的次數，不是實測時間
+[157/216] [mobile-chromium] › e2e/curriculum.spec.ts:435:1 › 綜合挑戰（F20）：逐階段前進，每階段列出用到的課程
+[158/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD08 無障礙原則：POUR 與 WCAG：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[159/216] [mobile-chromium] › e2e/curriculum.spec.ts:447:1 › 綜合挑戰（PL20）：五個關卡依序前進並列出用到的課程；20 堂都完成後顯示程式語言島全部完成
+[160/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD09 鍵盤與螢幕閱讀器的使用情境：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[161/216] [mobile-chromium] › e2e/curriculum.spec.ts:478:1 › 新教材的進度（F13）：全對＋讀完才完成，重新整理後保留
+[162/216] [mobile-chromium] › e2e/curriculum.spec.ts:496:1 › 基礎程式島整體完成：20 堂都完成後，目錄與 F20 都顯示全部完成；既有進度不被覆寫
+[163/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD10 目標尺寸、Fitts 定律與手勢設計：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[164/216] [mobile-chromium] › e2e/curriculum.spec.ts:516:1 › 所有完整教材：每頁都沒有水平溢出，長程式碼、樹與圖只在自己的區塊內捲動
+[165/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD11 動效：時間、緩動與減少動態：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[166/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD12 原型測試與迭代：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[167/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD13 介面文案與微文案：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[168/216] [mobile-chromium] › e2e/case-analysis.spec.ts:192:3 › IXD14 互動設計島綜合專題：可存取的互動原型：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動
+[169/216] [mobile-chromium] › e2e/case-analysis.spec.ts:245:1 › UI10：顏色欄的每一格有裝飾用的色塊、顏色與十六進位相同；對比率接受兩種捨入與「:1」，多一位與常見錯誤都是「不對」；說明與參考解答寫出兩種捨入
+[170/216] [mobile-chromium] › e2e/case-analysis.spec.ts:301:1 › SA03：從頁面複製的負數（Unicode 減號 −）照樣是數字；SA04：練習的卡片寫出說話的人
+[171/216] [mobile-chromium] › e2e/case-analysis.spec.ts:326:1 › 系統分析與設計島、管理資訊系統島、UI 設計島與互動設計島開放：課綱目錄各列出全部的課、已發布的課可點；群島總覽標示部分開放（全部發布的島標示已開放）並連到課綱；首頁與課綱不載入練習的程式
+[172/216] [mobile-chromium] › e2e/island-interactions.spec.ts:14:5 › every published island's syllabus anchor exists on /curriculum and lands on its heading
+[173/216] [mobile-chromium] › e2e/island-interactions.spec.ts:45:5 › home map (unchanged): the foundations workshop is named 學習路線 and leads to /learn
+[174/216] [mobile-chromium] › e2e/island-interactions.spec.ts:57:5 › P9 build: the CS region page's foundations workshop leads to the island's own syllabus
+[175/216] [mobile-chromium] › e2e/island-interactions.spec.ts:74:7 › region map (flag on) › the foundations workshop leads to the island's own syllabus; lighthouse and dock give information
+[176/216] [mobile-chromium] › e2e/island-interactions.spec.ts:97:7 › region map (flag on) › a planned island has no place list and no course entry, in every region that still has one
+[177/216] [mobile-chromium] › e2e/navigation.spec.ts:16:5 › /visualize 與 /visualize/<slug> 永久轉址到 /learn，保留 slug 與查詢參數
+[178/216] [mobile-chromium] › e2e/navigation.spec.ts:28:5 › 主選單：探索群島／完整課綱／互動實驗島，目前頁面標示；開始學習開啟 F01
+[179/216] [mobile-chromium] › e2e/navigation.spec.ts:44:5 › 互動實驗島列出六個實驗；實驗頁沒有模式切換，麵包屑回到互動實驗島
+[180/216] [mobile-chromium] › e2e/navigation.spec.ts:63:5 › 完整課綱開頭的簡介：Think · Visualize · Code，從 F01 開始或先到互動實驗島
+[181/216] [mobile-chromium] › e2e/navigation.spec.ts:75:5 › 404 頁指向完整課綱與互動實驗島
+[182/216] [mobile-chromium] › e2e/navigation.spec.ts:82:5 › 六個實驗與所有課綱頁（含資料庫應用島已開放的課）都能開啟，頁面內的站內連結沒有失效
+[183/216] [mobile-chromium] › e2e/navigation.spec.ts:108:5 › 側欄：目前課程所在的島與難度自動展開並標示，島嶼卡片回到 3D 島嶼；手機版是可用 Escape 關閉的抽屜
+[184/216] [mobile-chromium] › e2e/navigation.spec.ts:142:5 › 規劃中的群島與課程看得到但不能點：側欄停用列與完整課綱的大綱都沒有連結
+[185/216] [mobile-chromium] › e2e/navigation.spec.ts:176:5 › 色彩與無障礙實驗室：輸入顏色即時判定 AA／AAA，套用建議色後通過
+[186/216] [mobile-chromium] › e2e/navigation.spec.ts:212:5 › Linux Terminal Simulator：指令改變虛擬檔案系統、任務依結果完成、權限有效、可重設
+[187/216] [mobile-chromium] › e2e/navigation.spec.ts:252:5 › AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，AI 基礎島全部開放、大型語言模型島與生成式 AI 島部分開放、其餘四座規劃中；側欄標示目前群島
+[188/216] [mobile-chromium] › e2e/navigation.spec.ts:326:5 › 系統與雲端工程群島：首頁「更多學習群島」已開放 74／89 堂，群島總覽六座島，Linux 系統島、網路與伺服器島、Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島全部開放、雲端基礎設施島規劃中；側欄 Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島各 15 堂可點
+[189/216] [mobile-chromium] › e2e/navigation.spec.ts:405:5 › Flexbox Playground：調整屬性後預覽與 CSS 同步，預設版面可一鍵套用，已發布的課程是連結
+[190/216] [mobile-chromium] › e2e/navigation.spec.ts:436:5 › CSS Grid Playground：輸入軌道與位置即時套用到真實格線，錯誤值標示且不套用，預設版面與 CSS 同步
+[191/216] [mobile-chromium] › e2e/navigation.spec.ts:478:5 › Responsive Layout Simulator：預覽框以真實寬度套用媒體查詢，斷點可調，頁面不水平溢出
+[192/216] [mobile-chromium] › e2e/navigation.spec.ts:520:5 › Mobile Navigation Simulator：四種模式可切換操作，鍵盤、焦點與 ARIA 正確，觸控目標實測至少 48px
+[193/216] [mobile-chromium] › e2e/curriculum.spec.ts:554:1 › 互動設計島 IXD04–IXD14 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內
+[194/216] [mobile-chromium] › e2e/curriculum.spec.ts:587:1 › 320 px：個案板的選單與測驗題目裡的長網址不讓頁面水平溢出；選單的名稱與選項不變
+[195/216] [mobile-chromium] › e2e/curriculum.spec.ts:609:1 › 堆疊視覺化（D05）：逐步 push／pop，頂端以文字標示；方向鍵可切換步驟；自己試試會限制輸入範圍並說明 underflow
+[196/216] [mobile-chromium] › e2e/curriculum.spec.ts:635:1 › 鏈結串列視覺化（D04）：節點、next 與 null 結尾以文字呈現；搜尋沿著節點逐一前進
+[197/216] [mobile-chromium] › e2e/curriculum.spec.ts:649:1 › 動態陣列視覺化（D02）：容量已滿時擴容並說明複製成本；自己試試最多 10 個元素
+[198/216] [mobile-chromium] › e2e/curriculum.spec.ts:663:1 › 資料結構比較（D01）：勾選需要的操作，表格以文字標示適合／較慢並列出都適合的結構
+[199/216] [mobile-chromium] › e2e/curriculum.spec.ts:677:1 › 佇列與雙端佇列（D06、D07）：先進先出，兩端都能操作，空的時候以文字說明
+[200/216] [mobile-chromium] › e2e/curriculum.spec.ts:695:1 › 雜湊視覺化（D08、D10）：鍵依 hash mod m 放進桶，碰撞與重複以文字說明，只比對同一個桶
+[201/216] [mobile-chromium] › e2e/curriculum.spec.ts:714:1 › 樹與 BST 視覺化（D13、D14）：走訪到最後輸出完整順序；BST 的插入、搜尋與刪除有文字版結構
+[202/216] [mobile-chromium] › e2e/curriculum.spec.ts:741:1 › 堆積視覺化（D15）：push 逐步上浮、pop 逐步下沉，陣列與樹同時顯示
+[203/216] [mobile-chromium] › e2e/curriculum.spec.ts:754:1 › 圖與並查集視覺化（D17、D18）：鄰接串列與矩陣是圖的文字版；並查集合併、路徑壓縮與集合清單
+[204/216] [mobile-chromium] › e2e/curriculum.spec.ts:776:1 › 資料結構島的進度（D05）：全對＋讀完才完成，重新整理後保留，不改動基礎程式島的進度
+[205/216] [mobile-chromium] › e2e/curriculum.spec.ts:805:1 › 資料結構島整體完成：20 堂都完成後，目錄與 D20 都顯示全部完成；目錄的完整教材數與資料一致
+[206/216] [mobile-chromium] › e2e/curriculum.spec.ts:831:1 › 搜尋（A03、A04）：範圍、指標與迴圈不變量；自己試試檢查輸入並要求排序
+[207/216] [mobile-chromium] › e2e/curriculum.spec.ts:855:1 › 排序（A05）：逐步比較與交換、最後輸出排好的陣列；自己試試使用 Bubble Sort 實驗的引擎
+[208/216] [mobile-chromium] › e2e/curriculum.spec.ts:873:1 › 進階排序（A06、A07）：逐步執行到最後陣列已排好；自己試試排出正確結果（含重複與負數）
+[209/216] [mobile-chromium] › e2e/curriculum.spec.ts:889:1 › 雙指標、滑動視窗、前綴和（A08～A10）：指標與範圍以文字標示；視窗拒絕負數
+[210/216] [mobile-chromium] › e2e/curriculum.spec.ts:911:1 › 遞迴樹與回溯（A11、A12）：呼叫樹有文字大綱，呼叫堆疊同步顯示
+[211/216] [mobile-chromium] › e2e/curriculum.spec.ts:924:1 › 貪心（A13）：候選逐一標示選取或捨棄與原因
+[212/216] [mobile-chromium] › e2e/curriculum.spec.ts:935:1 › BFS 與 DFS（A14、A15）：佇列／堆疊、距離與父節點表；自己試試選起點，到不了的節點以文字說明
+[213/216] [mobile-chromium] › e2e/curriculum.spec.ts:953:1 › 最短路徑（A16）：距離表、鬆弛與路徑還原；Dijkstra 要求非負權重
+[214/216] [mobile-chromium] › e2e/curriculum.spec.ts:966:1 › 動態規劃與背包（A17、A18）：表格的列與行有標籤，讀取與寫入的格子以文字標示；容量輸入受限
+[215/216] [mobile-chromium] › e2e/curriculum.spec.ts:983:1 › 課綱全部完成：A20 是演算法島最後一堂，不接到 DB01（F.1b）；所有開放的課都完成時顯示全部完成
+[216/216] [mobile-chromium] › e2e/curriculum.spec.ts:1023:1 › JavaScript（F05 試點起，全部課程）：四個語言分頁、輸出與解答，選擇跨課程保留
+  9 skipped
+  207 passed (3.7m)
+exit=0

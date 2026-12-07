@@ -82,6 +82,32 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### IXD-4 的合併、Production 驗證與互動設計島的 Production 最終驗收（#135，2026-12-08，main `486d3a7`，`docs/ixd-acceptance`）
+
+- 合併：
+  - #135 的 CI（trials-ci）通過之後，以 `--match-head-commit` 合併：#135 → main `486d3a7`，合併的樹與 PR head `5628060` 相同。
+  - Vercel 部署 `dpl_D3SusqowYTWnB7JUwAKLShXr8VSz` 的 `githubCommitSha` 等於 `486d3a7`，commit status success。
+- IXD-4 的 Production 驗證：
+  - 已發布 314／520（規劃中 206）；設計區 29／56；互動設計島 14 堂（入門 3 · 中級 9 · 進階 2），`/regions/design` 標成「已開放」。
+  - `interaction-design-capstone` 回應 200；在 320、375、390 px 不溢出，73 個控制項都在畫面內，沒有錯誤。
+  - repository 的 E2E 對 Production：IXD 的 web-code 44 passed；個案、課綱、導覽、島嶼互動 207 passed／9 skipped／0 failed。
+- 互動設計島的 Production 最終驗收（同一個部署；證據在 [ixd-acceptance](../planning/evidence/ixd-acceptance/README.md)）：
+  - 渲染矩陣 IXD01–IXD14 × 桌機／手機 × 淺色／深色 56 次：都是 200，網站的 console 與 page error、字面 Markdown、水平溢出都是 0。IXD04 的 4 次各有 1 則預覽框架（`about:srcdoc`）的 autofocus 訊息，另外記錄。
+  - repository 的 E2E 對 Production：IXD 的 web-code 44 passed；個案、課綱、導覽、島嶼互動 207 passed／9 skipped／0 failed。
+  - 同一個設定檔依序完成 14 堂（桌機、手機各一次）：14／14；答錯的結論列沒有反引號；已完成在重新整理後保留；課綱 14 堂都標「已完成」，顯示「互動設計島全部完成！」；網站錯誤 0。
+  - 截圖：20 張元素截圖、6 張手機的視窗截圖、12 張頁面截圖。IXD04 HTML 片段的桌機截圖那一次記到 4 則 `net::ERR_TIMED_OUT`（工具沒有記網址）；第一次執行時同一張沒有錯誤，之後以同樣的步驟另跑 6 次，0 個失敗的請求。
+  - 第一次執行：工具資料夾少了 `tsconfig.json`，兩個 E2E 步驟找不到測試；補上之後整個重跑，提交的是第二次的結果。
+  - 手機的元素截圖比視窗高時，Chromium 不畫視窗外的預覽框架，有 6 張的預覽是空白的，所以另外提交那 6 張的視窗截圖。
+- 文件：
+  - [INTERACTION_DESIGN_ISLAND](../curriculum/INTERACTION_DESIGN_ISLAND.md) 新增〈完成報告與 Production 最終驗收〉，有 IXD01–IXD14 的矩陣（練習方式、引擎能力、批次與 PR、驗證、Production、課文說明的限制）。
+  - [IXD2_CURRICULUM_AUDIT](../curriculum/IXD2_CURRICULUM_AUDIT.md)：IXD14 改為已發布，小計是 14 堂都已發布。
+  - [KNOWN_ISSUES](KNOWN_ISSUES.md) P2：只開放一部分的島，學完已發布的課就顯示「〇〇島全部完成！」（既有行為，沒有修改）。
+- 提交的工具（`docs/planning/evidence/ixd-acceptance/tools/`）：在檢查副本（樹與 main `486d3a7` 相同）跑 `tsc --noEmit -p .` 是 0 個錯誤，ESLint 0；它們不在 `e2e/`，不會被 CI 的 Playwright 執行。
+- 沒有做：
+  - 真機、Firefox、WebKit。
+  - 螢幕閱讀器與作業系統「減少動態」設定的人工測試；D2 的系統設定只用 Playwright 的 `reducedMotion` 模擬。
+  - 3D 地景：互動設計島的 `mapState` 仍是 `'planned'`。
+
 ### IXD-4：IXD14（2026-12-08，批次 77，`ixd/4-batch-4`，疊在 main `aac0777` 之上；互動設計島 14／14）
 
 - 綜合專題 IXD14「互動設計島綜合專題：可存取的互動原型」（進階，90 分）：島嶼書店的「預約取書」分五關（互動視覺化 `challenge-stages`）：
