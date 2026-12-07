@@ -167,9 +167,9 @@ function CopyText({ text, label }: { text: string; label: string }) {
  * The panel next to the live preview, and the CSS (read-only; in the advanced mode an editor). The controls are a
  * fieldset, disabled while the CSS is hand-written, with a note and the way back to the controls beside it.
  */
-function Workbench({ id, title, design, d, files, reloads, height, setup, widths, shell, compile, modules, onBack }: {
+function Workbench({ id, title, design, d, files, reloads, height, setup, widths, states, shell, compile, modules, onBack }: {
   id: string; title: string; design: WebDesignPanel; d: Design; files: ReturnType<typeof mergeFiles>; reloads: number;
-  height?: number; setup?: WebExample['setup']; widths?: number[]; shell: WebDesignShell; compile: TsCompiler; modules: WebModulesLoader; onBack: () => void;
+  height?: number; setup?: WebExample['setup']; widths?: number[]; states?: WebExample['states']; shell: WebDesignShell; compile: TsCompiler; modules: WebModulesLoader; onBack: () => void;
 }) {
   const hand = d.text !== undefined, { LivePage, Editor, styles: lesson } = shell;
   return <div className={styles.workbench}>
@@ -187,7 +187,7 @@ function Workbench({ id, title, design, d, files, reloads, height, setup, widths
       </div>
     </div>
     <div className={styles.preview}>
-      <LivePage files={files} title={title} height={height} run={reloads} setup={setup} widths={widths} compile={compile} modules={modules} live={{ part: withLiveCss, css: d.css }}/>
+      <LivePage files={files} title={title} height={height} run={reloads} setup={setup} widths={widths} compile={compile} modules={modules} live={{ part: withLiveCss, css: d.css }} states={states}/>
     </div>
     <details className={styles.css} open>
       <summary>{design.mode === 'advanced' ? 'CSS（style.css，可以直接修改）' : '控制項產生的 CSS（style.css，唯讀）'}</summary>
@@ -243,7 +243,7 @@ function DesignExerciseBox({ exercise, design, tokens, shell, run, compile, modu
   }
   return <div className={activities.builder} data-web-exercise={exercise.id} data-design-mode={design.mode}>
     <ModeNote mode={design.mode}/>
-    <Workbench id={id} title={exercise.title} design={design} d={d} files={files} reloads={reloads} height={exercise.height} setup={exercise.setup} widths={exercise.widths} shell={shell} compile={compile} modules={modules}
+    <Workbench id={id} title={exercise.title} design={design} d={d} files={files} reloads={reloads} height={exercise.height} setup={exercise.setup} widths={exercise.widths} states={exercise.states} shell={shell} compile={compile} modules={modules}
       onBack={() => { d.back(); setAnnounce('已回到控制項：CSS 再由控制項產生，手寫的修改已放棄。'); }}/>
     <div className={base.vizControls}>
       {/* aria-disabled, not disabled: a disabled button would drop the keyboard focus to the page while the check runs. */}
@@ -268,7 +268,7 @@ function DesignExampleView({ example, design, tokens, shell, compile, modules }:
     <h3>{example.title}</h3>
     <p className={base.muted}><Rich text={example.description}/></p>
     <ModeNote mode={design.mode}/>
-    <Workbench id={id} title={example.title} design={design} d={d} files={example.files} reloads={reloads} height={example.height} setup={example.setup} widths={example.widths} shell={shell} compile={compile} modules={modules}
+    <Workbench id={id} title={example.title} design={design} d={d} files={example.files} reloads={reloads} height={example.height} setup={example.setup} widths={example.widths} states={example.states} shell={shell} compile={compile} modules={modules}
       onBack={() => { d.back(); setAnnounce('已回到控制項：CSS 再由控制項產生，手寫的修改已放棄。'); }}/>
     <div className={base.vizControls}>
       <button type="button" onClick={() => { d.reset(); setReloads(n => n + 1); setAnnounce('已重設：控制項回到範例一開始的值，頁面重新載入。'); }}><RotateCcw size={14} aria-hidden/>重設</button>

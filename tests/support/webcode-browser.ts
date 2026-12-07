@@ -1,7 +1,8 @@
 import { chromium, type Browser, type LaunchOptions, type Page } from '@playwright/test';
 import { runFrameJob, type FrameJob } from '@/lib/webcode/frame';
 import { withDesign } from '@/lib/webcode/design-frame';
-import { WEB_LIMITS, WEB_SANDBOX, webDocument, withDesignChecks, withTypeScript, type WebRun, type WebRunner } from '@/lib/webcode/lesson';
+import { withStates } from '@/lib/webcode/states-frame';
+import { WEB_LIMITS, WEB_SANDBOX, webDocument, withDesignChecks, withStateSteps, withTypeScript, type WebRun, type WebRunner } from '@/lib/webcode/lesson';
 import { moduleSupport } from '@/lib/webcode/modules-frame';
 import { reactRuntime } from '@/lib/webcode/react-runtime';
 import { checkInNode, checkModulesInNode } from './webcode-typescript';
@@ -74,7 +75,8 @@ export async function openWebBrowser(launch: LaunchOptions = {}): Promise<WebBro
   // W12: a page's modules likewise, through the module support the lesson page loads (modules-frame.ts), with React's
   // files from the module the lesson page loads (Vite reads its `?raw` texts).
   const modules = moduleSupport({ compile: checkModulesInNode, runtime: async () => reactRuntime() });
-  // UI-0 (W15, W16): a run with design steps goes through the design support, as on the lesson page (frame.ts runInFrame).
-  const run = withDesignChecks(withTypeScript(inFrame, async (source, probes) => checkInNode(source, probes), async () => modules), async () => withDesign);
+  // UI-0 (W15, W16): a run with design steps goes through the design support, as on the lesson page (frame.ts runInFrame);
+  // W17: and a run with a state step through the states support.
+  const run = withDesignChecks(withStateSteps(withTypeScript(inFrame, async (source, probes) => checkInNode(source, probes), async () => modules), async () => withStates), async () => withDesign);
   return { run, job, evaluate: <T>(code: string) => page.evaluate(code) as Promise<T>, hostErrors: () => [...hostErrors], hostStorage, close: () => browser.close() };
 }

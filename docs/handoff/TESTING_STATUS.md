@@ -82,6 +82,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### W17：強制元素狀態（2026-12-07，`ui/w17-states`）
+
+- 為 UI12（元件狀態）加上 `state` 步驟：檢查前把元素強制成 `:hover`、`:focus-visible` 或 `:active`（`on: false` 取消），之後的 `style`、`contrast`、`distinct`、`scale` 看到的是那個狀態；列出 `states` 的頁面在預覽上方多一組狀態切換（每個元素一個 `role="radiogroup"`：預設、滑過、鍵盤焦點、按下，方向鍵操作，手機 44px 高、16px 字），沒有滑鼠的學習者也看得到每一種狀態。面板可以設定 `outline-width`、`outline-color`。
+- 與 UI0 §3.4 的設計不同的一處：選擇器就地放寬成 `:is(:hover, [data-li-state~="hover"])`，不在規則後面複製一條。特異度、在串接中的位置、規則數都不變；`.a:not(:hover)` 在強制時也和真正的滑過一樣不成立（複製一條時原規則仍會成立）。Chromium 測試逐項比較強制狀態與真正的滑鼠滑過、Tab 焦點、滑鼠按下的計算樣式，唯一的差別是真正按下時元素也得到 `:focus`。沒有 `state` 步驟的頁面不載入、不改寫任何樣式表。
+- 結果（引擎 Agent 的隔離副本，main `e9fe5eb`＋W18b 引擎 `4cf29f2`＋W17；分支上的程式檔與副本逐檔相同）：tsc 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **190 檔、5914 passed／9 skipped**（新增 Node 18、DOM 6、Chromium 8 項）；Production build 通過；暫時路由的 E2E 桌機＋手機 10/10（切換器的鍵盤操作與框內計算顏色、練習的起始失敗與解答通過、面板即時改外框、44px 與 16px、不水平捲動、深色模式對比；`/`、`/curriculum`、WEB02、UI02 都不請求狀態的程式），之後刪除；`e2e/webcode-lessons.spec.ts -g "UI0\|只在用到它們的課程頁載入"` 18/18。
+- 初始 JavaScript：`/`、`/curriculum`、`/world`、`/regions/design`、`/learn`、`/learn/color-contrast`、`/trials` 逐位元組相同；課程頁 +965 raw／+360 gzip／+255 br（載入器表多兩個延遲載入的檔名、面板多兩個外框屬性）；新的延遲 chunk：強制狀態 7,321 raw／2,408 br（第一個有 `state` 步驟的檢查才載入），切換器 8,785／3,092 br＋1,078 bytes CSS（只在列出 `states` 的頁面）。
+- 沒有做：真機與 Chromium 以外的瀏覽器；切換器 chunk 載入失敗時沒有 `next/dynamic` 以外的備援；正式的 E2E 等 UI12 發布時加進 `e2e/webcode-lessons.spec.ts`。給 UI12 作者：Chromium 在沒有外框時仍回報 `outline-width` 為 3px（`medium`），「焦點外框至少 2px」要搭配 `contrast` 的 `part: 'outline'`（沒有畫外框時失敗）。
+
 ### UI-2a（2026-12-07，`ui/2-batch-2`）
 
 - UI 設計島再發布 UI05 版面格線與對齊（第一堂宣告中階面板的課：仍只用控制項，產生的 CSS 每條宣告上面註明控制項）與 UI06 字體排印（入門面板），新增單元「格線與字體排印」。引擎沒有修改；UI06 的 `UI_SHAPES` 列加上 W7（預覽寬度與 resize）。`/learn/css-grid-playground` 依藍圖列出 UI05，現在是已發布的連結。
