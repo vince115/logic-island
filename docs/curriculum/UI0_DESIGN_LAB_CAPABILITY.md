@@ -293,6 +293,8 @@ type Every = { every?: true };   // 每一個符合的元素都通過（至少�
     properties?: string[]; nonColor?: true }
 ```
 
+> 2026-12-08（IXD-4）：`scale` 量外框（`outline-width`）或邊框一側（`border-*-width`）的寬度時，框架同時量它的樣式；樣式是 `none` 或 `hidden` 時，這個寬度「沒有畫出來」，不在任何尺度上（訊息寫出樣式）。原本只讀寬度的計算值，而沒有外框時 Chromium 的 `outline-width` 仍是 `medium`（3px），所以「外框至少 2px」在沒有外框的元素上也通過；旁邊的 `contrast`（`part: 'outline'`）一直會說外框沒有畫出來，所以沒有錯誤的解答曾經通過整個練習。這和 `distinct` 已有的「畫出來的值」（`drawnValue`）一致。測試：`tests/webcode-design.test.ts`、`tests/webcode-runner.test.ts`（Chromium）。
+
 | 檢查 | 怎麼確定地判定 |
 |---|---|
 | `scale` | 每個元素、每個屬性：計算值必須是 `px` 的長度（`:width`、`:height` 量 `getBoundingClientRect`），否則不通過（例如 `line-height: normal`）；`per: 'em'` 除以字級。`values`：與某個值相差 ≤ 0.5px（em 為 0.02）；`step`：是它的整數倍（同樣容許）；`min`、`max` 含端點。0 一律算在尺度上 |

@@ -447,6 +447,15 @@ describe('categories: A standards, B this lesson\'s constraints, C guidance (app
     // A minimum target size as a measurable requirement (A): no lesson note.
     expect(designResult({ check: 'scale', category: 'A', selector: 'button', properties: [':width'], min: 24, label: 'x' }, { ok: false, measured: items([{ fs: 16, v: { ':width': 20 } }]) }))
       .toEqual({ ok: false, category: 'A', detail: '【標準】<i#1> 的寬度是 20px，要至少 24px。' });
+    // IXD-4: an outline's or a border side's width whose style is none or hidden is not drawn, so it is on no scale, though
+    // Chromium computes outline-width as medium (3px) even then; a drawn width is judged as before.
+    const width = (v: Record<string, string>, properties = ['outline-width']) => designResult({ check: 'scale', category: 'B', selector: '#f', properties, min: 2, label: 'x' }, { ok: false, measured: items([{ fs: 16, v }]) });
+    expect(width({ 'outline-width': '3px', 'outline-style': 'none' })).toEqual({ ok: false, category: 'B', detail: '【本課規範】<i#1> 的 outline-width 沒有畫出來（outline-style 是 none），要至少 2px。這是本課設定的設計限制，不是業界一律的標準。' });
+    expect(width({ 'outline-width': '2px', 'outline-style': 'solid' })).toEqual({ ok: true, category: 'B' });
+    expect(width({ 'outline-width': '1px', 'outline-style': 'solid' }).ok).toBe(false);
+    expect(width({ 'border-top-width': '4px', 'border-top-style': 'hidden' }, ['border-top-width']).detail).toContain('沒有畫出來（border-top-style 是 hidden）');
+    // Other lengths are measured without a style, as before.
+    expect(width({ 'margin-top': '8px' }, ['margin-top'])).toEqual({ ok: true, category: 'B' });
     // Something missing is not a rule broken: the tag, without the note.
     expect(designResult({ check: 'grouping', category: 'C', selector: 'li', groups: [1, 2], factor: 2, label: 'x' }, { ok: false, measured: { total: 0, drawn: 0, items: [] } }))
       .toEqual({ ok: false, category: 'C', detail: '【設計指引】`li` 目前有 0 個，題目分成 1、2 個（共 3 個）。' });

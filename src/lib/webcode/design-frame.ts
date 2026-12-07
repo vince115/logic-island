@@ -191,11 +191,18 @@ const DESIGN_SOURCE = String.raw`
     }
     return { items: items };
   }
+  function widthStyles(properties) {
+    var out = [];
+    for (var i = 0; i < properties.length; i++) { var m = /^(outline|border-(top|right|bottom|left))-width$/.exec(properties[i]); if (m) out.push(m[1] + '-style'); }
+    return out;
+  }
   function designMeasure(s) {
     var c = s.check;
     if (c === 'contrast') return designItems(s.selector, !s.every, function (el) { return designContrast(s, el); });
     if (c === 'color') return designItems(s.selector, !s.every, function (el) { return { el: describe(el) + (s.pseudo || ''), value: norm(getComputedStyle(el, s.pseudo || null).getPropertyValue(s.property || 'color')) }; });
-    if (c === 'scale') return designItems(s.selector, false, function (el) { return { fs: designNumber(getComputedStyle(el).fontSize), v: designValues(el, s.properties) }; });
+    // A width that has a style (an outline's, a border side's) is measured with that style, so the result can tell a
+    // width that is not drawn (style none or hidden; Chromium still computes outline-width as medium, 3px) from one that is.
+    if (c === 'scale') return designItems(s.selector, false, function (el) { return { fs: designNumber(getComputedStyle(el).fontSize), v: designValues(el, s.properties.concat(widthStyles(s.properties))) }; });
     if (c === 'same') return designItems(s.selector, false, function (el) { return { v: designValues(el, s.properties) }; });
     if (c === 'grouping') return designItems(s.selector, false, designBox);
     if (c === 'align') return designAlign(s);

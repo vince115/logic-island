@@ -3141,6 +3141,20 @@ describe('design checks (UI-0: W15, W16)', () => {
     ]);
   });
 
+  inBrowser('W16 scale (B) on an outline width (IXD-4): an outline that is not drawn is on no scale, though Chromium computes its width as medium', async () => {
+    const html = '<button id="a">一</button><button id="b">二</button><button id="c">三</button>';
+    const css = '#a { outline: none; } #b { outline: 2px solid #1565c0; } #c { outline: 1px solid #1565c0; }';
+    const step = (selector: string, label: string): WebStep => ({ check: 'scale', category: 'B', selector, properties: ['outline-width'], min: 2, label });
+    const steps: WebStep[] = [step('#a', 'none'), step('#b', 'drawn'), step('#c', 'too thin'),
+      { check: 'style', selector: '#a', property: 'outline-width', value: '3px', label: 'the computed width of an outline that is not drawn' }];
+    expect(await thrice({ html, css }, steps)).toEqual([
+      ['none', false, `【本課規範】<button#a> 的 outline-width 沒有畫出來（outline-style 是 none），要至少 2px。${NOTE_B}`],
+      ['drawn', true, ''],
+      ['too thin', false, `【本課規範】<button#c> 的 outline-width 是 1px，要至少 2px。${NOTE_B}`],
+      ['the computed width of an outline that is not drawn', true, ''],
+    ]);
+  });
+
   inBrowser('W16 rank (C) at two widths, three times: size, weight, area, contrast, then left in a row and top in a column', async () => {
     const html = '<article class="card"><h3 class="title">保溫杯</h3><p class="price">NT$ 590</p><p class="desc">雙層真空，保溫十二小時。</p><div class="actions"><a class="cta" href="#">加入購物車</a><a class="more" href="#">看詳情</a></div></article>';
     const base = 'body { margin: 0; font-size: 16px; color: #212121; } .card { padding: 16px; } .title { font-size: 24px; font-weight: 700; margin: 0; } .price { font-size: 20px; font-weight: 700; margin: 8px 0; } .desc { font-size: 14px; color: #616161; margin: 0 0 16px; }'
