@@ -8,6 +8,8 @@
 >
 > 2026-12-07 IXD-1 規劃：IXD01–IXD03 不需要 HTML 修改，改為不等 D1 先寫；IXD04、IXD05 仍等 D1。課程實作矩陣與 D1、D2 的決定說明見 [IXD1_LESSON_MATRIX](IXD1_LESSON_MATRIX.md)。
 
+> 2026-12-08 IXD-1b 準備：**負責人已核准 D1 與 D2**。D1 是漸進的 HTML 修改（進階模式修改 HTML 片段，以既有的編輯器實作 W18c，沒有建 G4 的選項控制項）；D2 是頁面層級的模擬加上真正的 `prefers-reduced-motion`（G3 不建新階段；G2 不做）。IXD04–IXD14 都有了 `IXD_SHAPES` 的列；本稽核 §2「今天能寫嗎」與 §3「需要負責人決定的」以 [IXD2_CURRICULUM_AUDIT](IXD2_CURRICULUM_AUDIT.md) §3 為準。
+
 ## 1. 目的與狀態
 
 目的：逐課回答「互動設計島（`interaction-design`，前綴 IXD，14 堂）能不能用現在已建、或即將合併的引擎撰寫與發布；不能的話缺什麼」。
