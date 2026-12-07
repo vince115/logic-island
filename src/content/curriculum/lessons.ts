@@ -550,8 +550,12 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA05: caseLesson('requirements-board', 'requirements-board', ['CA1']),
   SA06: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'CA1'] },
 };
-/** The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a; shared by the SA and MIS islands (CA4–CA6 are SA's names, CA7–CA11 MIS's). */
-export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3'];
+/**
+ * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
+ * MIS-3a (2026-12-06, MIS0_CASE_ANALYSIS_CAPABILITY.md §14) adds CA7 (derived columns and aggregates), CA8 (charts) and CA9
+ * (data-quality rules). Shared by the SA and MIS islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA10 and CA11 are not built).
+ */
+export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA7', 'CA8', 'CA9'];
 /** The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2–MD6 are not built. */
 export const MODEL_STAGES_BUILT: readonly string[] = ['MD1'];
 /**
@@ -587,12 +591,14 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * SA_SHAPES does, because one blueprint activity needs different tools in different lessons (decision-simulation is a
  * decision table in MIS03, a supply-chain run in MIS10 and expected values in MIS13). MIS01–MIS03 are mapped: built
  * stages only (CA1–CA3) and no product owner's decision. MIS04 and MIS05 were mapped in MIS-2, after the decision to
- * teach MIS04's process models as step tables without drawings (§9.1a); MIS06 on waits for CA7–CA11 (kpi-dashboard is
- * registered with CA8): each is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in
- * MODEL_STAGES_BUILT (MD1 only), stops the builder.
+ * teach MIS04's process models as step tables without drawings (§9.1a). MIS-3a (2026-12-06, §14) built CA7, CA8 and
+ * CA9 and registered kpi-dashboard (on case-analysis), so MIS06–MIS09 have rows: MIS06's data-explorer is the
+ * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
+ * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS10 and later wait for CA10 and CA11; each lesson
+ * is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1 only), stops the builder.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
-const misLesson = (blueprint: string, stages: string[]): MisShape => ({ blueprint, activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages });
+const misLesson = (blueprint: string, stages: string[], activity = 'case-analysis'): MisShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
 export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
   MIS01: misLesson('case-study-board', ['CA1']),
   MIS02: misLesson('case-study-board', ['CA1']),
@@ -601,6 +607,12 @@ export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
   // decision tables) before the diagram capability exists; BPMN drawings are tracked follow-up work (MD2).
   MIS04: misLesson('process-model', ['CA1', 'CA2']),
   MIS05: misLesson('cost-calculator', ['CA1', 'CA2']),
+  // MIS-3a (2026-12-06): data quality (CA7 derived columns, CA9 rules), e-commerce dashboards (CA7, CA8 charts), ERP's
+  // processes as step tables (as MIS04; BPMN waits for MD2) and CRM's RFM segments (CA2 decision tables, CA7, CA8).
+  MIS06: misLesson('data-explorer', ['CA1', 'CA7', 'CA9']),
+  MIS07: misLesson('kpi-dashboard', ['CA1', 'CA7', 'CA8'], 'kpi-dashboard'),
+  MIS08: misLesson('process-model', ['CA1', 'CA2']),
+  MIS09: misLesson('kpi-dashboard', ['CA1', 'CA2', 'CA7', 'CA8'], 'kpi-dashboard'),
 };
 /** The stage families of an information-systems lesson: the same as SA's (case-analysis CA1–CA11, model-diagram MD2 for the † of MIS04 and MIS08). */
 const MIS_STAGE_FAMILIES = SA_STAGE_FAMILIES;
@@ -632,8 +644,9 @@ export function misFromBlueprint(lessonId: string, summary: string, minutes: num
  * `optionalStages` are the stages it needs. `modes` are the W18 design modes the lesson is meant to declare in its
  * `content.webCode.modes` (§6.2a item 2: introductory lessons use the visual controls with the generated CSS shown and
  * collapsible; the intermediate ones also read the annotated CSS). UI01–UI09 are mapped (UI-2b: UI08's † part needs CA4,
- * which is not built, so UI08 publishes without it: `withOptional` is false); UI10 on wait for CA4 or W17 (not built) and
- * have no row yet: each is one more row here. A stage not built (W17, CA4, or W6, which was never built) stops the builder.
+ * which is not built, so UI08 publishes without it: `withOptional` is false); UI10 on have no row yet (UI10 needs CA4, not
+ * built; UI12 W17, built 2026-12-06): each is one more row here. A stage not built (CA4, or W6, which was never built)
+ * stops the builder.
  */
 type UiShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType;
   stages: readonly string[]; optionalStages?: readonly string[]; modes: readonly WebDesignMode[] };
@@ -661,10 +674,10 @@ export const UI_SHAPES: Readonly<Record<string, UiShape>> = {
 };
 /**
  * The web-code engine stages that exist (WEB0_WEB_CODE_CAPABILITY.md §9): W1–W5 and W7–W14 (W6, a load timeline model,
- * was never built), and UI-0's W15 (colour checks), W16 (layout checks) and W18 (the design control panel). W17 (forced
- * states, UI12) is not built.
+ * was never built), and UI-0's W15 (colour checks), W16 (layout checks), W17 (forced element states, for UI12) and W18
+ * (the design control panel).
  */
-export const WEB_STAGES_BUILT: readonly string[] = ['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W18'];
+export const WEB_STAGES_BUILT: readonly string[] = ['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18'];
 /** The engine stages of each capability a UI design lesson may need: web-code's W stages, case-analysis's CA stages (CA4, contrast, not built). */
 const UI_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapability; built: readonly string[] }[] = [
   { pattern: /^W\d+$/, capability: 'web-code', built: WEB_STAGES_BUILT },

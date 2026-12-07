@@ -1,5 +1,6 @@
 import { formatAnswer, listWords, matchesAnswer, normWord, parseAnswerNumber, type AnswerValue } from '@/lib/answers/match';
 import { analyzeDecisionTable, ANY, comboText, firstDifference, ruleValue } from './decision';
+import { caughtRows, qualityRuleById, rowKeys } from './quality';
 import { add, cmp, parseDecimal, toDecimal, ZERO, type Rat } from './rational';
 import { caseQueryValue, columnIndex, decisionTableById, tableById } from './query';
 import { CASE_RULES, type CaseAnswer, type CaseBlank, type CaseExercise, type CaseRule, type CaseScenario, type DecisionTable } from './types';
@@ -11,14 +12,16 @@ import { CASE_RULES, type CaseAnswer, type CaseBlank, type CaseExercise, type Ca
  * column stays within its limits, so every split that keeps them and the fixed items passes. order: only the `before`
  * pairs are checked, so every order that keeps them passes. matrix: the rules listed with the exercise. Value questions:
  * the answer matches the value computed from the scenario. decision-table: the learner's filled table is complete,
- * not contradictory and gives the policy's actions for every combination.
+ * not contradictory and gives the policy's actions for every combination. CA7: a matrix count may count any of several
+ * values. CA9 rules: the rows the chosen rules catch are exactly the rows the reference rules catch (any choice that
+ * catches the same rows passes), within the number of rules allowed.
  */
 
 export interface CaseFailure { rule: CaseRule; message: string; key?: string }
 export interface CaseCheck { ok: boolean; failures: CaseFailure[] }
 
 /** The units a typed case-analysis number may carry. */
-export const CASE_UNIT = /(萬元|元|%|個月|年|月|週|天|小時|分鐘|點|人|個|次|件|項|筆|條|種|倍|分)$/;
+export const CASE_UNIT = /(萬元|元|%|個月|年|月|週|天|小時|分鐘|點|人|個|次|件|項|筆|條|種|倍|分|位|家|單|杯|箱)$/;
 export const parseCaseNumber = (t: string) => parseAnswerNumber(t, CASE_UNIT);
 /** A case value matches as in the devops-explorer, and a list from `select` (unordered) matches in any order. */
 export function matchesCaseValue(v: AnswerValue, t: string): boolean {
@@ -55,6 +58,7 @@ export function answerKeys(e: CaseExercise, s: CaseScenario): string[] {
     case 'choice': return ['choice'];
     case 'table': return e.blanks.map(b => b.id);
     case 'decision-table': return decisionBlanks(e, decisionTableById(s, e.table)).map(b => b.key);
+    case 'rules': return [...e.bank];
     default: return ['value'];
   }
 }
@@ -121,8 +125,9 @@ function checkMatrix(e: CaseExercise & { kind: 'matrix' }, answer: CaseAnswer): 
     }
     const lines = rule.lines ?? (rule.per === 'row' ? e.rows : e.columns).map(x => x.id);
     const cells = rule.of ?? (rule.per === 'row' ? e.columns : e.rows).map(x => x.id);
+    const values: readonly string[] = typeof rule.value === 'string' ? [rule.value] : rule.value;
     for (const line of lines) {
-      const n = cells.filter(x => answer[rule.per === 'row' ? matrixKey(line, x) : matrixKey(x, line)] === rule.value).length;
+      const n = cells.filter(x => values.includes(answer[rule.per === 'row' ? matrixKey(line, x) : matrixKey(x, line)])).length;
       if ((rule.min !== undefined && n < rule.min) || (rule.max !== undefined && n > rule.max))
         out.push({ rule: 'matrix.count', key: line, message: `「${rule.per === 'row' ? rowLabel(line) : colLabel(line)}」不符合「${rule.label}」：目前 ${n} 個。` });
     }
@@ -154,6 +159,22 @@ function checkDecision(e: CaseExercise & { kind: 'decision-table' }, s: CaseScen
   return out;
 }
 
+/** The rules a learner chose (in the bank's order). */
+export const chosenRules = (e: CaseExercise & { kind: 'rules' }, answer: CaseAnswer) => e.bank.filter(id => answer[id] === 'yes');
+function checkRules(e: CaseExercise & { kind: 'rules' }, s: CaseScenario, answer: CaseAnswer): CaseFailure[] {
+  const out: CaseFailure[] = [], chosen = chosenRules(e, answer), keys = rowKeys(s, e.table);
+  if (e.max !== undefined && chosen.length > e.max) out.push({ rule: 'rules.too-many', message: `選了 ${chosen.length} 條規則，最多 ${e.max} 條。` });
+  const want = new Set(caughtRows(s, e.table, e.reference)), got = new Set(caughtRows(s, e.table, chosen));
+  keys.forEach((key, i) => { if (want.has(i) && !got.has(i)) out.push({ rule: 'rules.missed', key, message: `「${key}」有問題，但選的規則沒有抓到。` }); });
+  keys.forEach((key, i) => {
+    if (got.has(i) && !want.has(i)) {
+      const by = chosen.filter(id => caughtRows(s, e.table, [id]).includes(i)).map(id => `「${qualityRuleById(s, id).label}」`);
+      out.push({ rule: 'rules.extra', key, message: `「${key}」沒有問題，卻被${by.join('、')}抓到。` });
+    }
+  });
+  return out;
+}
+
 /** Checks a learner's answer; every failure names its rule. */
 export function checkCaseAnswer(e: CaseExercise, s: CaseScenario, answer: CaseAnswer): CaseCheck {
   const failures = ((): CaseFailure[] => {
@@ -162,6 +183,7 @@ export function checkCaseAnswer(e: CaseExercise, s: CaseScenario, answer: CaseAn
       case 'order': return checkOrder(e, s, answer);
       case 'matrix': return checkMatrix(e, answer);
       case 'decision-table': return checkDecision(e, s, answer);
+      case 'rules': return checkRules(e, s, answer);
       case 'choice': {
         const chosen = answer.choice?.trim();
         if (!chosen) return [{ rule: 'choice.missing', message: '還沒有選擇答案。' }];
@@ -208,6 +230,7 @@ export function referenceCaseAnswer(e: CaseExercise, s: CaseScenario): CaseAnswe
         return [b.key, b.condition ? ruleValue(r, b.field) : r.then.includes(b.field) ? 'yes' : 'no'];
       }));
     }
+    case 'rules': return Object.fromEntries(e.reference.map(id => [id, 'yes']));
     default: {
       const shown = (b: CaseBlank) => { const v = caseQueryValue(b.query, s); return v.type === 'text' ? v.shown : v.value.toFixed(v.decimals); };
       return e.kind === 'table' ? Object.fromEntries(e.blanks.map(b => [b.id, shown(b)])) : { value: shown(e.blank) };

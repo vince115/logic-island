@@ -90,6 +90,23 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 結果（整合副本，main `cfb2456`＋UI-2a，內容與 `b3bcb1f` 相同）：tsc 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **188 檔、5891 passed／1 failed／9 skipped**（失敗的是 KUB12 在負載平均 14–16 下超過 5 秒，`-t KUB12` 單獨重跑通過）；Production build 通過；E2E 受影響的五個檔案桌機＋手機 **327 passed／9 skipped**；完整 E2E **645 passed／2 failed／303 skipped**（兩項是 #36 的 D.3-5c 與 D.3-6d，`--workers=1` 單獨重跑仍失敗，與 main 相同）；旗標開 REGIONAL_WORLD 50 passed／10 skipped；`/`、`/curriculum`、`/regions/design` 等的初始 JavaScript 逐檔相同（名稱、大小與 sha256），新的三個課程頁載入與其他課程頁相同的 15 個腳本；洩漏掃描（`src`、`docs`）clean。
 - 沒有做：UI01、UI03、UI06 的列沒有 W15 但用到 W15 的檢查（W15 已建，不影響發布），留待之後決定是否補上；真機未檢查。
 
+### MIS-3a：CA7、CA9、CA8 與個案練習板的載入（2026-12-07，`mis/3a-engine`）
+
+- 個案分析引擎加上 CA7（衍生欄與彙總）、CA9（資料品質規則與 `rules` 練習）、CA8（伺服器畫的圖與格狀決策表），登錄 `kpi-dashboard`，`MIS_SHAPES` 加上 MIS06–MIS09；沒有課程內容（MIS0 §14）。
+- 練習板的載入（MIS0 §14.8）：水合完成前作答控制項與「檢查」「重設」在一個停用的 `<fieldset>` 裡，下方說明正在載入；練習的 chunk 載入失敗時，那個練習板換成 `role="alert"` 與「重新整理頁面」按鈕；`next/dynamic` 的 `loading` 讓每個練習板有自己的 `<Suspense>` 邊界，失敗或不一致只重畫那個練習板（Production 的 Chromium 量過：`h1`、側欄、打開的提示是同一個節點，焦點不動）。首次載入時 React 把練習板的 HTML 移到頁面後方再以內嵌指令稿換入，畫面出現前就換好（桌機與手機的版面位移 0）。新增 `tests/case-board-hydration-dom.test.tsx`（19 項）與 `e2e/case-board-hydration.spec.ts`（慢速 CPU 與網路下的快速按壓、載入失敗與恢復、重新整理、站內導覽、上一頁與下一頁）。
+- 結果（隔離副本，main `cfb2456`（含 W18b）＋本分支 `857623a`）：tsc 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **193 檔、5967 passed／9 skipped，0 failed**；Production build 通過；E2E 桌機＋手機 **345 passed／3 skipped**（`case-analysis` 32、`case-board-hydration` 10、`curriculum` 89、`sql` 8、`model-diagram` 4、`db-activities` 12、`navigation` 30、`webcode-lessons` 160；跳過的三項是既有只在桌機執行的測試）。
+- 初始 JavaScript（Agent 量測，與修改前同一副本的 build 比）：`/`、`/curriculum` 與其他非課程頁逐位元組相同；課程頁 +460 raw／+174 gzip／+140 br；延後載入的練習 chunk 26,968 → 35,701 bytes（gzip 9,615 → 12,756）。
+- W18b 合併後的 Production E2E（main `cfb2456`，2026-12-07，`webcode-lessons`、`case-analysis`、`curriculum`）：**280 passed／1 failed／1 skipped**。失敗的仍是 SA06 `sa06-x-main-flow` 在桌機第一次「檢查」狀態為空，就是本分支修正的水合前按壓；W18b 沒有造成新的失敗。
+- 沒有做：真機；Production 部署上的斷網測試；較慢或不穩定的網路下載入中的提示是否會被畫出來；螢幕閱讀器念提示與載入中說明的方式。
+
+### W17：強制元素狀態（2026-12-07，`ui/w17-states`）
+
+- 為 UI12（元件狀態）加上 `state` 步驟：檢查前把元素強制成 `:hover`、`:focus-visible` 或 `:active`（`on: false` 取消），之後的 `style`、`contrast`、`distinct`、`scale` 看到的是那個狀態；列出 `states` 的頁面在預覽上方多一組狀態切換（每個元素一個 `role="radiogroup"`：預設、滑過、鍵盤焦點、按下，方向鍵操作，手機 44px 高、16px 字），沒有滑鼠的學習者也看得到每一種狀態。面板可以設定 `outline-width`、`outline-color`。
+- 與 UI0 §3.4 的設計不同的一處：選擇器就地放寬成 `:is(:hover, [data-li-state~="hover"])`，不在規則後面複製一條。特異度、在串接中的位置、規則數都不變；`.a:not(:hover)` 在強制時也和真正的滑過一樣不成立（複製一條時原規則仍會成立）。Chromium 測試逐項比較強制狀態與真正的滑鼠滑過、Tab 焦點、滑鼠按下的計算樣式，唯一的差別是真正按下時元素也得到 `:focus`。沒有 `state` 步驟的頁面不載入、不改寫任何樣式表。
+- 結果（引擎 Agent 的隔離副本，main `e9fe5eb`＋W18b 引擎 `4cf29f2`＋W17；分支上的程式檔與副本逐檔相同）：tsc 通過；ESLint 0 個錯誤（12 個警告與 main 相同）；Vitest **190 檔、5914 passed／9 skipped**（新增 Node 18、DOM 6、Chromium 8 項）；Production build 通過；暫時路由的 E2E 桌機＋手機 10/10（切換器的鍵盤操作與框內計算顏色、練習的起始失敗與解答通過、面板即時改外框、44px 與 16px、不水平捲動、深色模式對比；`/`、`/curriculum`、WEB02、UI02 都不請求狀態的程式），之後刪除；`e2e/webcode-lessons.spec.ts -g "UI0\|只在用到它們的課程頁載入"` 18/18。
+- 初始 JavaScript：`/`、`/curriculum`、`/world`、`/regions/design`、`/learn`、`/learn/color-contrast`、`/trials` 逐位元組相同；課程頁 +965 raw／+360 gzip／+255 br（載入器表多兩個延遲載入的檔名、面板多兩個外框屬性）；新的延遲 chunk：強制狀態 7,321 raw／2,408 br（第一個有 `state` 步驟的檢查才載入），切換器 8,785／3,092 br＋1,078 bytes CSS（只在列出 `states` 的頁面）。
+- 沒有做：真機與 Chromium 以外的瀏覽器；切換器 chunk 載入失敗時沒有 `next/dynamic` 以外的備援；正式的 E2E 等 UI12 發布時加進 `e2e/webcode-lessons.spec.ts`。給 UI12 作者：Chromium 在沒有外框時仍回報 `outline-width` 為 3px（`medium`），「焦點外框至少 2px」要搭配 `contrast` 的 `part: 'outline'`（沒有畫外框時失敗）。
+
 ### UI-2a（2026-12-07，`ui/2-batch-2`）
 
 - UI 設計島再發布 UI05 版面格線與對齊（第一堂宣告中階面板的課：仍只用控制項，產生的 CSS 每條宣告上面註明控制項）與 UI06 字體排印（入門面板），新增單元「格線與字體排印」。引擎沒有修改；UI06 的 `UI_SHAPES` 列加上 W7（預覽寬度與 resize）。`/learn/css-grid-playground` 依藍圖列出 UI05，現在是已發布的連結。

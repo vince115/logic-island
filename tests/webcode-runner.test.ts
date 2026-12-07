@@ -12,9 +12,10 @@ import { HARNESS_STREAM } from '@/lib/webcode/stream-frame';
 import { reactRuntime } from '@/lib/webcode/react-runtime';
 import { CLASSIC_SCROLL_BARS, openWebBrowser, type WebBrowser } from './support/webcode-browser';
 import { badgeExercise, greetExercise, headingExercise, webContent } from './support/webcode-fixture';
-import { breakExercise, designLessons, fontExercise, hierarchyExercise, keywordLesson, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
+import { breakExercise, buttonStatesExercise, designLessons, focusPanelExercise, fontExercise, hierarchyExercise, keywordLesson, spacingExercise, stateLesson, tokenExercise } from './support/webcode-design-fixture';
 import { designCss, KEYWORD_VALUES } from '@/lib/webcode/controls';
 import { withLiveCss } from '@/lib/webcode/live-css';
+import { withStatesPart } from '@/lib/webcode/states-frame';
 import { checkModulesInNode, tsModuleEnvironment } from './support/webcode-typescript';
 
 /*
@@ -3320,5 +3321,177 @@ describe('a design control panel (UI-0: W18)', () => {
     const r = await browser!.evaluate<{ reports: { kind: string; height: number }[]; again: boolean; other: boolean }>(code);
     expect(r.reports).toEqual([{ kind: 'ready', height: 600 }, { kind: 'update', height: 900 }]);
     expect([r.again, r.other]).toEqual([false, false]);
+  });
+});
+
+describe('forced element states (UI-0: W17)', () => {
+  const run = (files: WebFiles, steps: WebStep[]) => browser!.run({ files, steps, viewport: WEB_VIEWPORT });
+  const shown = (steps: WebStep[], r: WebRun) => judge(steps, r.results).map(x => [x.label, x.ok, x.message]);
+  inBrowser('the fixture lesson: the example holds (with on: false), the solutions pass, the starters fail, each mistake fails the check it names, the controls\' and the switcher\'s elements match', async () => {
+    expect(await webBehaviourProblems(stateLesson(), browser!.run)).toEqual([]);
+    const x = buttonStatesExercise();
+    const start = await checkWebExercise(x, x.starter, browser!.run);
+    expect(start.results.map(r => [r.label, r.ok])).toEqual([
+      ['預設、滑過、按下三種狀態看得出差別', false], ['鍵盤焦點的外框至少 2px', false], ['焦點外框與相鄰的背景至少 3:1', false], ['停用、唯讀、錯誤三種欄位不只靠顏色區分', true]]);
+    expect((await checkWebExercise(x, x.solution, browser!.run)).ok).toBe(true);
+    // The panel's CSS (.btn:focus-visible { outline-width; outline-color }) is rewritten like the page's own.
+    const panel = focusPanelExercise();
+    expect((await checkWebExercise(panel, panel.starter, browser!.run)).results.map(r => r.ok)).toEqual([false, false]);
+    expect((await checkWebExercise(panel, panel.solution, browser!.run)).ok).toBe(true);
+  }, 90_000);
+  inBrowser('a forced hover is seen by style and distinct; on: false takes it away; hover and active go on the ancestors, focus-visible with focus on the element only; the outline leaves data-li-state out', async () => {
+    const html = '<div class="wrap" id="w"><button class="b" id="b" data-x="1">b</button><button class="b" id="c">c</button></div>';
+    const css = '.b { background-color: rgb(200, 200, 200); }\n.b:hover { background-color: rgb(0, 0, 255); }\n.b:active { background-color: rgb(255, 0, 0); }';
+    const steps: WebStep[] = [
+      { do: 'state', selector: '#b', state: 'hover' },
+      { check: 'style', selector: '#b', property: 'background-color', value: 'rgb(0, 0, 255)', label: 'forced hover' },
+      { check: 'style', selector: '#c', property: 'background-color', value: 'rgb(200, 200, 200)', label: 'the other button is not hovered' },
+      { check: 'distinct', category: 'B', selectors: ['#b', '#c'], label: 'distinct sees it' },
+      { check: 'attr', selector: '#w', name: 'data-li-state', value: 'hover', label: 'its parent is hovered too' },
+      { check: 'attr', selector: 'html', name: 'data-li-state', value: 'hover', label: 'and the root' },
+      { do: 'state', selector: '#c', state: 'focus-visible' },
+      { check: 'attr', selector: '#c', name: 'data-li-state', value: 'focus-visible focus', label: 'focus-visible comes with focus' },
+      { check: 'attr', selector: '#w', name: 'data-li-state', value: 'hover', label: 'not on the ancestors' },
+      { do: 'state', selector: '#b', state: 'active' },
+      { check: 'attr', selector: '#b', name: 'data-li-state', value: 'hover active', label: 'two states on one element, in a fixed order' },
+      { check: 'style', selector: '#b', property: 'background-color', value: 'rgb(255, 0, 0)', label: 'the later rule wins, as for the real states' },
+      { do: 'state', selector: '#b', state: 'hover', on: false },
+      { do: 'state', selector: '#b', state: 'active', on: false },
+      { check: 'style', selector: '#b', property: 'background-color', value: 'rgb(200, 200, 200)', label: 'on: false takes them away' },
+      { check: 'attr', selector: '#w', name: 'data-li-state', match: 'absent', label: 'from the ancestors too' },
+      { check: 'attr', selector: '#b', name: 'data-li-state', match: 'absent', label: 'no attribute is left' },
+      { do: 'state', selector: '#b', state: 'hover' },
+    ];
+    const r = await run({ html, css }, steps);
+    expect(shown(steps, r).filter(x => !x[1])).toEqual([]);
+    // The outline: #b has data-li-state (hover, forced last) but lists only its own attributes.
+    expect(treeLines(r.tree).filter(l => /button|div/.test(l))).toEqual(['    div#w.wrap', '      button#b.b [data-x="1"]  "b"', '      button#c.b  "c"']);
+  });
+  inBrowser('a state step on an element that is not there: a check after it that fails says so, with the action in words', async () => {
+    const steps: WebStep[] = [{ do: 'state', selector: '#nope', state: 'hover' }, { check: 'style', selector: 'p', property: 'color', value: 'red', label: 'p' }];
+    expect(shown(steps, await run({ html: '<p>x</p>', css: 'p:hover { color: red; }' }, steps))).toEqual([['p', false, '無法強制 `#nope` 進入滑過（:hover）狀態：頁面上找不到這個元素。']]);
+  });
+  inBrowser('a transition the forced state starts ends at once in a check (it reads the state, not the way to it)', async () => {
+    const steps: WebStep[] = [
+      { do: 'state', selector: '#b', state: 'hover' },
+      { check: 'style', selector: '#b', property: 'background-color', value: 'rgb(0, 0, 255)', label: 'the end of a 2s transition' },
+      { do: 'state', selector: '#b', state: 'hover', on: false },
+      { check: 'style', selector: '#b', property: 'background-color', value: 'rgb(255, 255, 255)', label: 'and back' },
+    ];
+    const r = await run({ html: '<button id="b">b</button>', css: '#b { background-color: #fff; transition: background-color 2s linear; }\n#b:hover { background-color: rgb(0, 0, 255); }' }, steps);
+    expect(shown(steps, r).filter(x => !x[1])).toEqual([]);
+  });
+  inBrowser('the focus check is unaffected: the focus stays where it was, and the forced :focus-visible rule applies to another element', async () => {
+    const steps: WebStep[] = [
+      { do: 'click', selector: '#i' },
+      { do: 'state', selector: '#b', state: 'focus-visible' },
+      { check: 'focus', selector: '#i', label: 'the focus is still in the field' },
+      { check: 'style', selector: '#b', property: 'outline-style', value: 'solid', label: 'the button shows the focus style' },
+      { check: 'style', selector: '#i', property: 'background-color', value: 'yellow', label: 'the field keeps its real :focus' },
+    ];
+    const r = await run({ html: '<input id="i"><button id="b">b</button>', css: '#i:focus { background-color: yellow; }\n#b:focus-visible { outline: 3px solid red; }' }, steps);
+    expect(shown(steps, r).filter(x => !x[1])).toEqual([]);
+    const wrong: WebStep[] = [{ do: 'state', selector: '#b', state: 'focus-visible' }, { check: 'focus', selector: '#b', label: 'the button has no focus' }];
+    expect(shown(wrong, await run({ html: '<input id="i"><button id="b">b</button>' }, wrong))[0][1]).toBe(false);
+  });
+  inBrowser('a page without a state step is untouched: its rules as written (same count, same selectors) and no data-li-state; with one, the same rules widened in place', async () => {
+    const html = '<style>.a:hover { color: red; } @media (min-width: 1px) { .m:active { color: blue; } }</style>\n<p class="a" id="p">x</p><button id="probe">probe</button>';
+    const css = '.p { color: black; & .c:focus-visible { color: green; } }\n.n:not(:hover) { color: gray; }';
+    const js = "document.getElementById('probe').addEventListener('click', () => { const out = []; const walk = (rules) => { for (const r of rules) { if (r.selectorText) out.push(r.selectorText); if (r.cssRules) walk(r.cssRules); } };\nfor (const s of document.styleSheets) walk(s.cssRules); console.log(out.length + ': ' + out.join(' | ')); });";
+    const look: WebStep[] = [{ do: 'click', selector: '#probe' }, { check: 'count', selector: '[data-li-state]', count: 0, label: 'no attribute' }];
+    const plain = await run({ html, css, js }, look);
+    expect(plain.results[1].ok).toBe(true);
+    // style.css comes first (in the head), the fragment's own <style> after it (in the body).
+    expect(plain.console).toEqual([{ kind: 'log', text: '5: .p | & .c:focus-visible | .n:not(:hover) | .a:hover | .m:active' }]);
+    const forced = await run({ html, css, js }, [{ do: 'state', selector: '#p', state: 'hover' }, ...look]);
+    expect(forced.results[2].ok).toBe(false);
+    expect(forced.console).toEqual([{ kind: 'log', text: '5: .p | & .c:is(:focus-visible, [data-li-state~="focus-visible"]) | .n:not(:is(:hover, [data-li-state~="hover"])) | .a:is(:hover, [data-li-state~="hover"]) | .m:is(:active, [data-li-state~="active"])' }]);
+  });
+  inBrowser('the forced states cascade as the real ones: hover by the mouse, active by a press, focus-visible by Tab (computed styles compared, property by property)', async () => {
+    // Rules of each kind: specificity against a later rule, a selector list, :not(), :is(), an ancestor's state, nesting,
+    // @media inside @supports, cascade layers (the later layer wins over specificity; the base rule sets none of their
+    // properties, as an unlayered rule would win over both), a pseudo-element, both style sheets.
+    const html = `<style>
+      .b { color: rgb(9, 9, 9); background-color: rgb(9, 9, 9); border: 2px solid rgb(9, 9, 9); outline-style: solid; outline-width: 0; letter-spacing: 1px; }
+      .b:hover { color: rgb(1, 0, 0); }
+      .wrap .b { color: rgb(2, 0, 0); }
+      button.b:hover { background-color: rgb(3, 0, 0); }
+      .wrap .b { background-color: rgb(4, 0, 0); }
+      .b:not(:hover) { text-decoration-line: underline; }
+      .wrap:hover .b { border-left-color: rgb(5, 0, 0); }
+      .x, .b:hover { border-top-color: rgb(6, 0, 0); }
+    </style>
+    <link rel="stylesheet" href="style.css">
+    <div class="wrap"><div class="p"><button class="b" id="b" type="button">按鈕</button></div></div>`;
+    const css = `@layer one, two;
+@layer two { .b:hover { word-spacing: 3px; } .b:focus-visible { outline-color: rgb(0, 0, 7); } }
+@layer one { .b.b.b:hover { word-spacing: 9px; } .b.b.b:focus-visible { outline-color: rgb(0, 0, 9); } }
+@supports (display: grid) { @media (min-width: 1px) { .b:hover { border-right-color: rgb(7, 0, 0); } } }
+.p { & .b:hover { font-weight: 700; } }
+.b:hover::before { content: "h"; }
+.b:is(:hover, :focus-visible) { border-bottom-color: rgb(8, 0, 0); }
+.b:active { letter-spacing: 2px; }
+.b:active:hover { background-color: rgb(0, 9, 0); }
+.b:focus-visible { outline-width: 3px; outline-offset: 4px; }
+.b:focus { outline-style: dashed; }
+.b:not(:focus-visible) { box-shadow: 0 0 0 1px rgb(1, 1, 1); }`;
+    const props = ['color', 'background-color', 'text-decoration-line', 'border-left-color', 'border-top-color', 'border-right-color', 'border-bottom-color', 'word-spacing', 'font-weight', 'letter-spacing', 'outline-color', 'outline-width', 'outline-style', 'outline-offset', 'box-shadow'];
+    const raw = await chromium.launch();
+    try {
+      const host = await raw.newPage();
+      const real = async (how: (page: typeof host) => Promise<unknown>) => {
+        await host.setContent(`<!DOCTYPE html><html><head></head><body>${html.replace('<link rel="stylesheet" href="style.css">', `<style>${css}</style>`)}</body></html>`);
+        await host.mouse.move(0, 400);
+        await how(host);
+        return host.evaluate((names: string[]) => { const el = document.getElementById('b')!, cs = getComputedStyle(el); return [...names.map(n => cs.getPropertyValue(n)), getComputedStyle(el, '::before').content].map(v => v.replace(/\s+/g, ' ').trim().toLowerCase()); }, props);
+      };
+      const forced = async (states: ('hover' | 'focus-visible' | 'active')[]) => {
+        const steps: WebStep[] = [...states.map((state): WebStep => ({ do: 'state', selector: '#b', state })),
+          ...props.map((property): WebStep => ({ check: 'style', selector: '#b', property, value: '?', label: property })), { check: 'style', selector: '#b', property: 'content', pseudo: '::before', value: '?', label: 'content' }];
+        const r = await run({ html, css }, steps);
+        return r.results.slice(states.length).map(x => x.actual);
+      };
+      const hovered = await real(page => page.hover('#b'));
+      expect(hovered.slice(0, 3)).toEqual(['rgb(2, 0, 0)', 'rgb(3, 0, 0)', 'none']);
+      expect(await forced(['hover'])).toEqual(hovered);
+      // Tab: the keyboard's focus (:focus-visible and :focus).
+      const tabbed = await real(page => page.keyboard.press('Tab'));
+      expect(tabbed.slice(10, 15)).toEqual(['rgb(0, 0, 7)', '3px', 'dashed', '4px', 'none']);
+      expect(await forced(['focus-visible'])).toEqual(tabbed);
+      // A press: the mouse is over the button and down (Chromium also focuses a button pressed by the mouse, without :focus-visible).
+      const pressed = await real(async page => { await page.hover('#b'); await page.mouse.down(); });
+      await host.mouse.up();
+      expect(pressed[1]).toBe('rgb(0, 9, 0)');
+      const outline = props.indexOf('outline-style');
+      expect(await forced(['hover', 'active'])).toEqual(pressed.map((v, i) => i === outline ? 'solid' : v));
+      expect(pressed[outline]).toBe('dashed');
+    } finally { await raw.close(); }
+  }, 60_000);
+  inBrowser('a preview: the switcher\'s choice forces the state, the live CSS that replaces style.css is rewritten as it arrives (the state stays), default takes it away; the outline leaves data-li-state out', async () => {
+    const files: WebFiles = { html: '<style>body { margin: 0; } .box { height: 500px; } .box:hover { height: 700px; }</style>\n<link rel="stylesheet" href="style.css">\n<div class="box" id="b"></div>', css: '' };
+    const nonce = 'states1', srcdoc = webDocument(files, nonce, true, {}, undefined, h => withStatesPart(withLiveCss(h)));
+    const code = `(async () => {
+      const frame = document.createElement('iframe'), reports = [];
+      let wake = () => {};
+      window.addEventListener('message', e => { if (e.source === frame.contentWindow && e.data && e.data.li === ${JSON.stringify(nonce)}) { const row = e.data.tree.find(r => r.i === 'b'); reports.push({ kind: e.data.kind, height: e.data.height, attrs: row.a.length }); wake(); } });
+      const reach = (n, ms) => new Promise(r => { const t = setTimeout(() => r(false), ms); wake = () => { if (reports.length >= n && (n < 2 || reports[n - 1].height !== reports[n - 2].height)) { clearTimeout(t); r(true); } }; wake(); });
+      const send = (m) => frame.contentWindow.postMessage({ li: ${JSON.stringify(nonce)}, ...m }, '*');
+      frame.setAttribute('sandbox', ${JSON.stringify(WEB_SANDBOX)});
+      frame.style.cssText = 'width:600px;height:400px;border:0';
+      frame.srcdoc = ${JSON.stringify(srcdoc)};
+      document.body.appendChild(frame);
+      await reach(1, 5000);
+      send({ kind: 'state', states: { '#b': 'hover' } });
+      await reach(2, 5000);
+      send({ kind: 'css', css: '.box:hover {\\n  height: 900px;\\n}' });
+      await reach(3, 5000);
+      send({ kind: 'state', states: {} });
+      await reach(4, 5000);
+      send({ kind: 'state', states: { '#b': 'hover' } });
+      await reach(5, 5000);
+      frame.remove();
+      return reports.map(r => [r.kind, r.height, r.attrs]);
+    })()`;
+    expect(await browser!.evaluate<[string, number, number][]>(code)).toEqual([['ready', 500, 0], ['update', 700, 0], ['update', 900, 0], ['update', 500, 0], ['update', 900, 0]]);
   });
 });

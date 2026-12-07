@@ -68,7 +68,7 @@ describe('registration: the model-diagram capability and its activity', () => {
     expect(db01({ capabilities: ['model-diagram', 'case-analysis', 'visualization'], queryLanguage: undefined, activity: 'challenge-stages' }).filter(p => studio.test(p))).toEqual([]);
     // Said once, by case-analysis (the list names both capabilities' activities).
     expect(db01({ capabilities: ['model-diagram', 'case-analysis'], queryLanguage: undefined, activity: 'sql-playground' }).filter(p => studio.test(p)))
-      .toEqual(['DB01: a case-analysis lesson names case-analysis, requirements-board, uml-designer or challenge-stages as its activity']);
+      .toEqual(['DB01: a case-analysis lesson names case-analysis, requirements-board, kpi-dashboard, uml-designer or challenge-stages as its activity']);
     // program-code with model-diagram waits for MD3 (§14.1a, 1): still rejected, as program-code with sql is.
     expect(one('F01', { capabilities: ['program-code', 'model-diagram'] })).toEqual(expect.arrayContaining(['F01: program-code stands alone', 'F01: model-diagram is combined with case-analysis and visualization only']));
     expect(one('F01', { capabilities: ['program-code', 'sql'] })).toContain('F01: program-code stands alone');

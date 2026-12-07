@@ -13,7 +13,7 @@ import { NetworkExerciseBox, NetworkSceneView } from './network-protocol';
 import { TerminalCommands, TerminalExampleView, TerminalExerciseBox } from './terminal-lesson';
 import { LLM_EXERCISE_NOTICE, LlmExerciseView, llmExamples } from './llm-lesson';
 import { devopsExerciseNotice, DevopsExerciseView, devopsExamples } from './devops-lesson';
-import { CASE_EXERCISE_NOTICE, CaseExerciseView, caseExamples } from './case-lesson';
+import { CaseExerciseView, caseExamples, caseExerciseNotice } from './case-lesson';
 import { MODEL_EXERCISE_NOTICE, ModelExerciseView, modelExamples } from './model-lesson';
 import { WebExampleView, WebExerciseBox, WebSolution, type WebTokens } from './webcode-lesson';
 import { WebDesignSolution } from './webcode-design-solution';
@@ -279,7 +279,7 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
         terminal?.exercises.length ? '終端機練習在這個瀏覽器裡的模擬環境執行，不是真實的 Shell：按「檢查」時，重設之後輸入的指令會在練習的機器上重新執行一次，只看結果（檔案、權限、擁有者、內容、目前位置與印出的輸出），不看寫法；有些練習還會換一台檔案內容不同的機器再執行一次，確認輸出不是直接打出來的。' : '',
         llm?.exercises.length ? LLM_EXERCISE_NOTICE : '',
         devops?.exercises.length ? devopsExerciseNotice(devops) : '',
-        cases?.exercises.length && !paired ? CASE_EXERCISE_NOTICE : '',
+        cases?.exercises.length && !paired ? caseExerciseNotice(cases) : '',
         models?.exercises.length ? MODEL_EXERCISE_NOTICE : '',
         webCode?.exercises.length && webCode.modes ? WEB_DESIGN_NOTICE : '',
         webCode?.exercises.length && !webCode.modes ? '網頁練習在這個瀏覽器的沙盒框架裡執行你寫的 HTML、CSS 與 JavaScript：框架不能讀取這個網站的資料，也不能連線到網路。按「檢查」時，你目前的檔案會載入一份全新、固定大小的頁面，依序做練習列出的步驟，只看瀏覽器實際建立的結果（元素、文字、屬性、計算後的樣式、盒子大小、主控台輸出），不看寫法，所以不同的正確寫法都會通過；有些練習還會換一份頁面資料再做一次，確認答案不是直接寫死的。不會結束的迴圈會被停止並顯示錯誤。' : '',
@@ -301,7 +301,7 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
     </section>
     {paired && cases && <section id="case-exercises" className={styles.block} aria-labelledby="case-exercises-heading">
       <h2 id="case-exercises-heading">個案分析練習</h2>
-      <p className={styles.judgeNotice} role="note">{CASE_EXERCISE_NOTICE}網站不會上傳或儲存你的答案；練習不計入學習進度。</p>
+      <p className={styles.judgeNotice} role="note">{caseExerciseNotice(cases)}網站不會上傳或儲存你的答案；練習不計入學習進度。</p>
       {cases.exercises.map(e => <CaseExerciseView key={e.id} exercise={e} content={cases}/>)}
     </section>}
     <LessonCompletion lessonId={lesson.lessonId} quizTotal={content.quiz.length}

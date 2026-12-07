@@ -22,16 +22,17 @@ const PANEL_MODES: readonly WebDesignMode[] = ['beginner', 'intermediate', 'adva
 /** A design with a panel (beginner, intermediate or advanced), not a challenge. */
 export const isPanel = <T extends { mode: WebDesignMode }>(d: T | undefined): d is Exclude<T, { mode: 'challenge' }> => !!d && d.mode !== 'challenge';
 
-/** The lengths a length or a scale may set: font size, line height, margins, paddings and gaps. */
+/** The lengths a length or a scale may set: font size, line height, margins, paddings and gaps; W17: an outline's width. */
 const LENGTHS = ['font-size', 'line-height', 'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'margin-block', 'margin-inline',
-  'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'padding-block', 'padding-inline', 'gap', 'row-gap', 'column-gap'];
+  'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'padding-block', 'padding-inline', 'gap', 'row-gap', 'column-gap', 'outline-width'];
 /**
  * The CSS properties each kind of control may set: the controls W18 builds for the first UI lessons (color and
  * background, font size and weight, line height, spacing and padding), and W18b's keywords for UI07 (a font stack and
- * how text breaks into lines). A custom property (a token) may hold any kind.
+ * how text breaks into lines). W17: the keyboard focus's outline (its width and color, for UI12; the rule's selector
+ * names the state, `.btn:focus-visible`). A custom property (a token) may hold any kind.
  */
 export const CONTROL_PROPERTIES: Readonly<Record<WebControl['input'], readonly string[]>> = {
-  color: ['color', 'background-color'],
+  color: ['color', 'background-color', 'outline-color'],
   length: LENGTHS,
   number: ['line-height'],
   scale: LENGTHS,
