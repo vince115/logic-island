@@ -1537,3 +1537,19 @@ const pair = (use: string) => ({ query: 'contrast' as const, table: 'combos', te
 - **用 `where` 而不是 `row`** 選列（以「用途」這類標籤欄），表格調整順序時題目不會指錯列。
 - 解說與常見錯誤可以示範「4.478 不是 4.5」「18px 粗體不是大型文字（要 18.66px）」「直接拿亮度相除少了 0.05」。調色的手感留給 `/learn/color-contrast`（它的顯示也是無條件捨去）。
 - **SA14**：同一個查詢與色塊表格直接沿用（報名表單的配色），但 SA14 還要 MD5，CA4 單獨不足以撰寫它。
+
+## UI-3 紀錄（2026-12-07）
+
+UI-3 只做整合（批次 70）：`lessons.ts` 的 `uiDesign` 加上 UI10（55 分）與 UI11（50 分）兩列（`uiFromBlueprint`，兩列的 `withOptional` 都是 true，摘要與分鐘數取自各課撰寫時的檢查），`index.ts` 登錄 UI10、UI11，UI10 加入「色彩與對比」（UI08–UI10），第五個單元「圖示、狀態與主題」（UI11；UI12、UI13 在 UI-4 加入）。**引擎（`src/lib/`）與課程檔都沒有修改**：UI10–UI14 五份課程檔的 sha1 與動工時相同。
+
+- `UI_SHAPES`：UI10 的列由撰寫者加入（`color-contrast`，活動 `case-analysis`，能力 `case-analysis`、† `web-code`，`stages` 是 CA1、CA4，† 的頁面用 W15 與 W18 的面板，所以 `optionalStages` 是 W15、W18；模式是 † 頁面的 `beginner`、`intermediate`）。UI11–UI14 的列隨課撰寫，這一批逐列核對。`tests/ui-capability.test.ts` 的規則改為照實寫出：
+  - **W18**：以 `web-code` 為主的列，`stages` 含 W18；UI10 是唯一的例外，W18 在 `optionalStages`（逐項斷言 UI10 的能力、† 與 `optionalStages`）。
+  - **模式**：UI12–UI14 的列宣告 `intermediate`、`advanced`（§3.5 與 UI-0c 紀錄：從 UI12 起，讓會 CSS 的學習者直接修改產生的 CSS），UI12 之前沒有一列宣告 `advanced` 或 `challenge`，也沒有一列宣告 `challenge`；UI01–UI14 的模式逐列斷言。原本「沒有一列宣告 `advanced`」的規則在動工前的副本上就不成立（UI11–UI14 的列已經寫好），所以在 UI-3 就改，沒有等到 UI-4。
+  - **「階段沒建就丟錯」**：合成的列只放在還沒有列的 UI15（CA5、W6 與還沒登錄的活動，訊息逐字斷言）；UI08 的 † 與 UI02 的 XY1 用真的列、測完還原，最後斷言整個 `UI_SHAPES` 與測試前相同。真的 UI10（CA4）與 UI12（W17）兩列建得起來。
+- **數字（都由資料算出）**：已發布 294 → 296，未發布 226 → 224（登錄表的 520 堂減已發布）；設計區域與學習路線 H（產品設計）9 → 11／56。`case-analysis` 活動的島嶼多了 `ui-design`：活動的科目由用它的課推出，UI10 用它。`sa-capability`、`mis-capability`、`world-paths` 的期望跟著改。`/learn/color-contrast` 依藍圖列出 UI08–UI10 三個已發布的連結，UI13 仍是規劃中（`tests/labs.test.ts`、`e2e/navigation.spec.ts`）。`world-catalog` 的規劃中例子改為 UI13，`site-nav` 的改為 UX01。路由快照兩份各多兩個 slug：`contrast-and-readability`、`icons-and-imagery`。
+- **E2E**（第一次走過色塊表格與對比題）：`e2e/case-analysis.spec.ts` 的個案迴圈以鍵盤走過 UI10 的四個與 UI11 的兩個個案練習（起始狀態未通過、參考解答通過、375px 不水平捲動、控制項至少 16px），桌機與手機都通過；新的一項 UI10 測試：色塊的數目等於資料裡顏色格的數目（32 格），每個色塊 `aria-hidden`、填色等於它後面的十六進位；對比率填無條件捨去、四捨五入、「…:1」與「…：1」都通過，多一位小數與每個常見錯誤（4.50、5.41、4.57）都是「不對」而不是格式錯誤，「… 倍」是「要填一個數字」；說明段落只出現一次；以鍵盤打開參考解答，寫出兩種捨入。`e2e/webcode-lessons.spec.ts` 的練習迴圈走過 UI10 † 的入門面板練習與 UI11 的兩個面板練習（中階的產生的 CSS 連註解都等於 `designCss`），375px 的測試涵蓋 UI01–UI11 的每個面板。
+- **突變檢查**：暫時讓個案的 E2E 在 UI10「一般文字、大型文字與等級」的「粗體註記」填 AA（參考解答是「未達 AA」；這是把 18px 粗體當成大型文字的常見錯誤），桌機與手機都失敗於「ui10-x-levels reference」（狀態是「還有 1 個地方不符合規則，第一個是「值與資料算出的相同」。」）；暫時讓面板迴圈略過 UI11「書頁工具列：一個尺寸、一個筆畫」的 `added-stroke`（筆畫留在 1.5px），桌機與手機都失敗於「ui11-x-icon-set solution」（看不到「全部通過。」）。兩個 spec 還原後與突變前的備份逐位元相同（`cmp`）。
+- **載入**：`next build` 後，`.next/static/chunks` 的 96 個 chunk 與動工前逐檔相同（檔名與 sha256）。`/`、`/curriculum`、`/regions/design` 與其他量測的頁面都 +0。UI10、UI11 的課程頁與 UI09 是同一組 15 個 script：2,755,200 raw（gzip 921,204／brotli 753,175）。延遲載入的個案看板（38,611）與 `contrast.ts`（1,263）兩個 chunk 不變，只在 UI10 第一次顯示個案練習時下載。
+- **驗證**：在任務指定的隔離副本上（不是 Git 工作目錄，沒有 Git 操作、沒有新增或升級套件；伺服器只在 E2E 時由 Playwright 在 port 3153 啟動，跑完已關閉）：`tsc --noEmit` 0 個錯誤；ESLint 0 個錯誤、12 個警告，都在這次沒有改的檔案（與動工前相同）；完整 Vitest（排除撰寫時的檢查 `tests/zz-*`）197 個測試檔、6,051 項：6,041 項通過、9 項略過（需要私有題庫）、1 項失敗——`world-paths` 的 `case-analysis` 科目還沒加上 `ui-design`，改正後與 `sa-capability`、`mis-capability` 一起重跑 3 個檔、178 項全部通過；`next build` 第一次就成功；E2E 先跑六個指定的 spec（桌機與手機）356 項：347 項通過、9 項略過、0 項失敗，沒有重跑；再跑完整的 E2E 一次 970 項：665 項通過、303 項略過、2 項失敗，都是 #36 已知的 `candidate-integration` D.3-5c 與 D.3-6d，單獨重跑（`--workers=1`）仍然失敗，與動工前相同；洩題掃描 `src`、`docs` 都沒有私有題目的內容；兩份進度文件重新產生並通過 `--check`。沒有執行：真機、Firefox、WebKit。
+- **已知限制**：有兩種練習的課程頁，一律先列「設計練習」再列「個案分析練習」，以個案分析為主的 UI10 也一樣；這一批沒有調整頁面的順序。
+- **下一步**：UI-4 發布 UI12–UI14（第一批 `advanced` 的面板，以及 W17 的強制狀態），UI15 在 UI-5。`island-capabilities.json` 的 `ui-design` 維持 `missing`。

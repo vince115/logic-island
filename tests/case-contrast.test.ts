@@ -220,7 +220,9 @@ describe('the UI10 fixture lesson (a UI10-shaped case-analysis lesson, never pub
     expect(new Set(lesson.cases!.exercises.map(e => e.kind))).toEqual(new Set(['number', 'table', 'choice', 'field']));
     expect(lesson.cases!.scenarios.every(s => s.tables!.every(t => t.colors?.length === 2))).toBe(true);
     expect(lesson.sections.length).toBe(3);
-    expect(curriculum.contents.UI10).toBeUndefined();
+    // UI-3 published the real UI10 (its own scenarios and exercises); the fixture is still not registered.
+    expect(curriculum.contents.UI10).toBeDefined();
+    expect(curriculum.contents.UI10!.cases!.scenarios.map(s => s.id)).not.toEqual(lesson.cases!.scenarios.map(s => s.id));
   });
   it('computes every answer from the data: references pass, each typical mistake fails on its rule', () => {
     const c = ui10Content();

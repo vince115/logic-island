@@ -3,7 +3,8 @@ import { curriculum, islands, lessons } from '@/content/curriculum';
 import { blanksOf, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
 import { qualityRuleById } from '@/lib/case/quality';
-import { caseQueryValue, decisionTableById } from '@/lib/case/query';
+import { caseQueryValue, decisionTableById, rowsWhere } from '@/lib/case/query';
+import { contrastRatio, parseHex } from '@/lib/contrast';
 import type { CaseExercise, CaseScenario } from '@/lib/case/types';
 import { lessonsOfIsland } from '@/content/world/catalog';
 import { getIsland } from '@/content/world';
@@ -22,6 +23,13 @@ import { getIsland } from '@/content/world';
  * UI-1: a paired lesson (UI 設計島 UI01–UI03: web-code design exercises with † case-analysis exercises, UI0 §6.2a item 1)
  * shows its exercises in two sections, 設計練習 (#exercises) and then 個案分析練習 (#case-exercises): the case
  * exercises are looked for in the second one, and the web exercises (e2e/webcode-lessons.spec.ts) stay in the first.
+ *
+ * UI-3 (2026-12-07): UI10 is the first UI lesson that is case-analysis first (CA4's contrast queries: relative
+ * luminance and ratio as numbers with digits, levels typed into a table, and the candidate fix as a choice), with a †
+ * web-code page; UI11 adds † case exercises like UI01–UI03. Both are picked up by the loop below. A paired lesson's
+ * page shows 設計練習 before 個案分析練習, UI10's too (a known limitation of the page, not changed here). A test of its
+ * own drives what the loop does not: the colour tables' swatches, both roundings and 「:1」 accepted, a digit more and
+ * the lesson's common mistakes rejected as wrong values, the notice and the reference answer with both roundings.
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -184,6 +192,63 @@ for (const lesson of caseLessons) {
   });
 }
 
+// UI-3: CA4's contrast questions on their first lesson, by keyboard.
+test('UI10：顏色欄的每一格有裝飾用的色塊、顏色與十六進位相同；對比率接受兩種捨入與「:1」，多一位與常見錯誤都是「不對」；說明與參考解答寫出兩種捨入', async ({ page }) => {
+  const lesson = lessons.find(l => l.lessonId === 'UI10')!, cases = curriculum.contents.UI10!.cases!;
+  await page.goto(`/curriculum/${lesson.slug}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(lesson.title);
+  // Every colour cell of every scenario's tables (its `colors` columns), drawn once, each after a swatch of its colour
+  // that assistive technology skips.
+  const cells = cases.scenarios.flatMap(s => (s.tables ?? []).flatMap(t => t.rows.flatMap(r => (t.colors ?? []).map(c => r[t.head.indexOf(c)]))));
+  expect(cells.length, 'colour cells').toBeGreaterThan(0);
+  const swatches = page.locator('main [data-swatch]');
+  await expect(swatches).toHaveCount(cells.length);
+  const drawn = await swatches.evaluateAll(all => all.map(s => [s.getAttribute('aria-hidden'), s.parentElement!.textContent!.trim(), getComputedStyle(s).backgroundColor]));
+  const rgb = (hex: string) => `rgb(${parseHex(hex)!.join(', ')})`;
+  expect(drawn.map(([hidden]) => hidden)).toEqual(cells.map(() => 'true'));
+  expect(drawn.map(([, text, bg]) => `${text} ${bg}`).sort()).toEqual(cells.map(c => `${c} ${rgb(c)}`).sort());
+  // The notice above the exercises says what a contrast answer accepts, once.
+  await expect(page.getByText('是否達到 AA、AAA 一律以未捨入的精確對比率判斷')).toHaveCount(1);
+  // The ratio question whose two roundings differ.
+  const e = cases.exercises.find(x => x.kind === 'number' && x.blank.query.query === 'contrast' && x.blank.query.measure === 'ratio') as CaseExercise & { kind: 'number' };
+  const q = e.blank.query, s = resolveScenario(scenarioOf(cases.scenarios, e)), v = caseQueryValue(q, s);
+  if (q.query !== 'contrast' || v.type !== 'number' || !v.roundings) throw new Error(`${e.id}: not a contrast ratio`);
+  const down = formatCaseValue({ ...v, value: v.roundings.down }), halfUp = formatCaseValue({ ...v, value: v.roundings.halfUp });
+  expect(down, e.id).not.toBe(halfUp);
+  const t = s.tables!.find(x => x.id === q.table)!, [row] = rowsWhere(t, q.where);
+  const exact = contrastRatio(parseHex(row[t.head.indexOf(q.text)])!, parseHex(row[t.head.indexOf(q.background)])!);
+  const longer = (Math.floor(exact * 1000) / 1000).toFixed(3);
+  expect([Number(down), Number(halfUp)], e.id).not.toContain(Number(longer));
+  const box = page.locator('#case-exercises').getByRole('article', { name: e.title, exact: true });
+  const field = box.getByRole('textbox'), check = box.getByRole('button', { name: '檢查' }), status = box.getByRole('status'), results = box.getByRole('list', { name: '檢查結果' });
+  await expect(field).toHaveCount(1);
+  await expect(check).toBeEnabled();
+  const answer = async (text: string) => {
+    await field.focus();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type(text);
+    await press(check, 'Enter');
+  };
+  for (const ok of [down, halfUp, `${down}:1`, `${halfUp}：1`]) {
+    await answer(ok);
+    await expect(status, ok).toHaveText('全部通過：每一條規則都符合。');
+  }
+  // A digit more, and each of the lesson's common mistakes (4.50 among them): a wrong value, not a format error.
+  for (const wrong of [longer, ...e.mistakes.map(m => m.answer[e.blank.id])]) {
+    await answer(wrong);
+    await expect(status, wrong).toHaveText(/^還有 1 個地方不符合規則，第一個是「.+」。$/);
+    await expect(results, wrong).toContainText(`「${e.blank.label}」不對`);
+    await expect(results, wrong).not.toContainText('要填一個數字');
+  }
+  // Any other unit is a format error (the ratio takes 「:1」 only).
+  await answer(`${down} 倍`);
+  await expect(results).toContainText(`「${e.blank.label}」要填一個數字`);
+  // The reference answer writes both roundings.
+  await press(box.locator('summary', { hasText: '參考解答' }), 'Enter');
+  await expect(box.locator('details', { has: page.locator('summary', { hasText: '參考解答' }) })).toContainText(`${down}（無條件捨去）或 ${halfUp}（四捨五入）`);
+});
+
 test('SA03：從頁面複製的負數（Unicode 減號 −）照樣是數字；SA04：練習的卡片寫出說話的人', async ({ page }) => {
   // SA-1 engine fixes. The cash-flow tables print a negative amount with U+2212; typed back into a value question, it reads.
   await page.goto(`/curriculum/${lessons.find(l => l.lessonId === 'SA03')!.slug}`);
@@ -213,9 +278,15 @@ test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：�
   // SA-1 opened SA (SA01–SA05); MIS-1 opened MIS (MIS01–MIS03), on the same capability. Each island is checked with its
   // own published lessons (SA-1 compared SA's links with every case-analysis lesson, all of them SA's then).
   // UI-1: UI 設計島 (the design region's) pairs UI01–UI03 with case-analysis; UI04 has no case exercise. UI-2a: nor UI05, UI06.
-  // UI-2b: nor UI07–UI09 (UI08's † part is not written).
+  // UI-2b: nor UI07–UI09 (UI08's † part is not written). UI-3: + UI10, case-analysis first (its † is a web-code page),
+  // and UI11, web-code first with † case exercises like UI01–UI03.
   expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design']);
-  expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03']);
+  expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11']);
+  expect(caseLessonsOf('ui-design').map(l => [l.lessonId, l.capabilities, l.activity])).toEqual([
+    ['UI01', ['web-code', 'case-analysis'], 'dom-explorer'], ['UI02', ['web-code', 'case-analysis'], 'visual-hierarchy'], ['UI03', ['web-code', 'case-analysis'], 'visual-hierarchy'],
+    ['UI10', ['case-analysis', 'web-code'], 'case-analysis'], ['UI11', ['web-code', 'case-analysis'], 'dom-explorer']]);
+  // SA's and MIS's lessons are case-analysis first; among the UI lessons only UI10 is.
+  expect(caseLessons.filter(l => l.capabilities[0] === 'case-analysis' && l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(['UI10']);
   // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
   expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
@@ -242,6 +313,7 @@ test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：�
     await expect(card, id).toContainText('部分開放');
     await expect(card.getByRole('link'), id).toHaveAttribute('href', `/curriculum#island-${id}`);
     // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise, UI-2a: nor UI05, UI06, UI-2b: nor UI07–UI09; SA's and MIS's all do).
+    // UI-3: UI 設計島 shows 11, of which UI01–UI03, UI10 and UI11 have case exercises.
     await expect(card.getByRole('link'), id).toContainText(`${lessons.filter(l => l.islandId === id).length} 堂已開放`);
   }
   // The exercise board (case-board.tsx) is a lazy chunk: the home page and /curriculum never request it, an SA lesson

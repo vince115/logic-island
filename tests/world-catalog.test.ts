@@ -28,8 +28,10 @@ describe('lesson catalog (F.0)', () => {
     expect(catalogLessons.at(-1)?.lessonId).toBe('KUB15');
     expect(catalogLessons.findIndex(l => l.lessonId === 'OPS20')).toBeLessThan(catalogLessons.findIndex(l => l.lessonId === 'UI01'));
     expect(lessonsOfIsland('interaction-design')).toHaveLength(14);
-    expect(getCatalogLesson('UI10')).toMatchObject({ islandId: 'ui-design', lessonStatus: 'planned', activity: 'color-contrast' });
-    expect(getCatalogLesson('UI10')?.href).toBeUndefined();
+    // UI-3: UI10 is published (its activity is the curriculum's now); UI13, the blueprint's other planned color-contrast lesson, is the example of a planned one.
+    expect(getCatalogLesson('UI10')).toMatchObject({ islandId: 'ui-design', lessonStatus: 'complete', href: '/curriculum/contrast-and-readability', activity: 'case-analysis' });
+    expect(getCatalogLesson('UI13')).toMatchObject({ islandId: 'ui-design', lessonStatus: 'planned', activity: 'color-contrast' });
+    expect(getCatalogLesson('UI13')?.href).toBeUndefined();
     expect(lessonsOfIsland('machine-learning')).toHaveLength(25);
     expect(getCatalogLesson('DB01')).toMatchObject({ islandId: 'databases', lessonStatus: 'complete', href: '/curriculum/database-concepts', activity: 'sql-playground' });
     // F.1d: the database island is written to the end; DB19 keeps its blueprint gap (cloud platforms) once written.

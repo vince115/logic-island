@@ -40,6 +40,10 @@ const exerciseBox = (page: Page, exercise: WebExercise) => page.locator(`[data-w
  * 「value（name）」 (formatValue), driven by typing like the scale and weight selects, but with the shortest start of the
  * option's text that no other option shares (setControl), since a font stack is often the start of another. UI07 has
  * no preview widths; UI07–UI09 join the 375px test.
+ *
+ * UI-3 (2026-12-07): UI10 (case-analysis first, with a † web-code page: an intermediate example and a beginner panel
+ * exercise) and UI11 (beginner and intermediate panels, two of its controls keyword selects) go through the same loops
+ * and join the 375px test; their case exercises are e2e/case-analysis.spec.ts's.
  */
 type Panel = WebDesignPanel & { solution: WebDesignState };
 /** A control's fields: `value` is the one that shows its value (hex field, number field or select). */
@@ -551,9 +555,10 @@ function panelViews(page: Page, lessonId: (typeof uiLessons)[number]['lessonId']
     ...web.exercises.filter(x => isPanel(x.design)).map(x => ({ id: x.id, view: exerciseBox(page, x) }))];
 }
 
-test('UI 設計島開放（UI-1、UI-2a、UI-2b）：課綱目錄列出 15 堂、已撰寫的 9 堂可點；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
-  // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09.
-  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09']);
+test('UI 設計島開放（UI-1、UI-2a、UI-2b、UI-3）：課綱目錄列出 15 堂、已撰寫的 11 堂可點；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+  // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09. UI-3: + UI10 (case-analysis first; its † web-code page puts it here too) and UI11.
+  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11']);
+  expect(uiLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId));
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /UI 設計島/ });
   await expect(island.getByRole('listitem')).toHaveCount(15);
@@ -568,11 +573,12 @@ test('UI 設計島開放（UI-1、UI-2a、UI-2b）：課綱目錄列出 15 堂�
   await expect(card.getByRole('link')).toContainText(`${uiLessons.length} 堂已開放`);
 });
 
-test('UI 課的面板在 375 px（UI01–UI09）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+test('UI 課的面板在 375 px（UI01–UI11）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
   // UI-2a: + UI05 and UI06 (their 1280px and 1024px previews are drawn smaller and never widen the page).
   // UI-2b: + UI07 (its keyword menus, whose options carry long font stacks, stay inside the column), UI08 and UI09.
-  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09']);
-  test.setTimeout(270_000);
+  // UI-3: + UI10 (its † page beside the case board's colour tables) and UI11; 30 s more for each of the two.
+  expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11']);
+  test.setTimeout(330_000);
   await page.setViewportSize({ width: 375, height: 812 });
   for (const lesson of uiLessons) {
     await page.goto(`/curriculum/${lesson.slug}`);
