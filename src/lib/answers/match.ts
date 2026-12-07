@@ -9,7 +9,13 @@
  */
 
 export type AnswerValue =
-  | { type: 'number'; value: number; decimals: number; unit: string }
+  /**
+   * `roundings` is case-analysis's (CA4: a contrast ratio or a relative luminance rounded down, as the colour lab shows
+   * a ratio, or half up, as by hand); src/lib/case/check.ts matchesCaseValue accepts either before it calls this, so the
+   * devops-explorer's pages carry exactly CICD-0's matching. `value` is then the rounded-down one; `ratio`: it may be
+   * typed with its 「:1」.
+   */
+  | { type: 'number'; value: number; decimals: number; unit: string; roundings?: { down: number; halfUp: number; ratio?: boolean } }
   /** `list`: an ordered list (D4's services of a trace); typed as words separated by commas, spaces or arrows. */
   | { type: 'text'; value: string; shown: string; aliases: string[]; list?: string[]; unordered?: boolean };
 

@@ -248,6 +248,8 @@ export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
 
 `CASE_STAGES_BUILT`（`lessons.ts`）由 SA、MIS 與之後的 UX 共用。CA4（對比）、CA5（涵蓋）、CA6（時程）已由 SA0 §7 保留；MIS 用 CA7–CA11；UX-0 從 CA12 起。MIS 不需要 CA4–CA6。`src/lib/case/` 同一時間只由一個 Session 修改（SA-2 之後也會改它）。
 
+CA4（對比）已由 UI-3 實作（2026-12-06），見 [UI0_DESIGN_LAB_CAPABILITY](UI0_DESIGN_LAB_CAPABILITY.md)〈CA4 對比查詢（2026-12-06）〉；MIS 的課仍不使用它。
+
 ## 5. 新的 `case-analysis` 階段
 
 | 階段 | 範圍 | 用在 | 批次 | 模組（各不超過 300 行） | 之後可能重用 |

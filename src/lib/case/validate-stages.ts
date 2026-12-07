@@ -4,6 +4,7 @@ import { caughtRows, dayNumber, isBlank, rowKeys, ruleViolations } from './quali
 import { scoreColumns } from './query';
 import { add, cmp, parseDecimal, toDecimal, ZERO, type Rat } from './rational';
 import { CASE_LIMITS, type CaseExercise, type CaseFilter, type CaseQuery, type CaseScenario, type CaseTable } from './types';
+import { colorColumnProblems, contrastProblems } from './validate-contrast';
 
 /*
  * MIS-2: what caseContentProblems (validate.ts) checks in the CA7–CA9 parts (docs/curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md
@@ -12,6 +13,8 @@ import { CASE_LIMITS, type CaseExercise, type CaseFilter, type CaseQuery, type C
  * a key column with distinct names, rules of a known shape on columns that exist, at most twelve a scenario. CA8: charts
  * of a text column against 1–4 numeric series without blanks, at most 24 categories, an axis start no larger than the
  * smallest value; a grid table has exactly two conditions. Exercises may not ask about a derived column the page shows.
+ * UI-3 CA4: colour columns and a contrast query's colour columns hold #rrggbb only; size and bold columns are numbers of
+ * px and 是／否; and no answer depends on rounding (validate-contrast.ts).
  */
 
 const decimalsOk = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= CASE_LIMITS.maxDecimals;
@@ -48,6 +51,7 @@ function derivedShapeProblems(t: CaseTable, s: CaseScenario, report: (what: stri
 }
 
 function tableProblems(t: CaseTable, s: CaseScenario, fail: (what: string) => void) {
+  colorColumnProblems(t, fail);
   if (t.key !== undefined) {
     const i = t.head.indexOf(t.key);
     if (i < 0) fail(`table ${t.id} has no key column ${t.key}`);
@@ -156,6 +160,8 @@ export function queryColumns(q: CaseQuery): [string, string[]][] {
     case 'select': return [[q.table, [q.column, ...filterColumns(q.where)]]];
     case 'rank': return [[q.table, [q.label, ...q.group ? [q.group] : [], ...scoreColumns(q.by), ...q.tieBreak ?? [], ...filterColumns(q.where)]]];
     case 'ratio': return [...queryColumns(q.of), ...queryColumns(q.to)];
+    case 'contrast': return [[q.table, [q.text, q.background, ...q.size !== undefined ? [q.size] : [], ...q.bold !== undefined ? [q.bold] : [],
+      ...q.measure === 'fix' ? [q.label, q.change] : [], ...filterColumns(q.where)]]];
     default: return [];
   }
 }
@@ -166,6 +172,7 @@ export function stageQueryProblems(queries: readonly CaseQuery[], s: CaseScenari
   for (const q of queries.flatMap(parts)) {
     if ((q.query === 'ratio' || q.query === 'chart') && !decimalsOk(q.decimals)) problems.push(`a ${q.query} query needs 0–${CASE_LIMITS.maxDecimals} decimals`);
     if (q.query === 'violations' && (!q.rules?.length || new Set(q.rules).size !== q.rules.length)) problems.push('a violations query names its rules, each once');
+    if (q.query === 'contrast') problems.push(...contrastProblems(q, s));
     if (q.query !== 'ratio') for (const [table, columns] of queryColumns(q)) {
       const t = s.tables?.find(x => x.id === table), shown = t ? shownDerived(t) : new Set<string>();
       for (const c of new Set(columns)) if (shown.has(c)) problems.push(`asks about the derived column ${c} of table ${table}, which the page shows (only hidden derived columns are asked)`);

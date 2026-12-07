@@ -80,8 +80,10 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
     expect(row('SA06')).toEqual(['uml-designer', 'uml-designer', ['model-diagram', 'case-analysis'], [], 'none', 'MD1 CA1']);
   });
   it('builds SA01–SA06 from the blueprint: CA1, CA2, CA3 and MD1 are built', () => {
-    // MIS-3a built CA7, CA8 and CA9 for the information-systems island; SA's rows use none of them.
-    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA7', 'CA8', 'CA9']);
+    // MIS-3a built CA7, CA8 and CA9 for the information-systems island; UI-3 built CA4 (UI10's contrast query, which SA14
+    // also plans). SA's rows use none of them yet.
+    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9']);
+    for (const stage of ['CA5', 'CA6', 'CA10', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
     expect(MODEL_STAGES_BUILT).toEqual(['MD1']);
     for (const id of Object.keys(SA_SHAPES)) {
       const b = planning.plannedLessons.find(l => l.lessonId === id)!, o = saFromBlueprint(id, 's', 45);
@@ -96,11 +98,14 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
     // MD1: SA07 on stay without rows (they need MD2–MD6).
     expect(() => saFromBlueprint('SA07', 's', 45)).toThrow('SA07: no systems-analysis lesson shape for the blueprint activity process-model');
     expect(() => saFromBlueprint('SA08', 's', 45)).toThrow('SA08: no systems-analysis lesson shape for the blueprint activity uml-designer');
-    // A row that needs a model-diagram stage after MD1, or a later case stage (CA4), cannot be built: added for this test only.
+    // A row that needs a model-diagram stage after MD1, or a case stage that is not built (CA5), cannot be built; one that
+    // needs CA4 (built in UI-3) can. Added for this test only.
     const rows = SA_SHAPES as Record<string, (typeof SA_SHAPES)[string]>;
     try {
       rows.SA14 = { blueprint: 'case-study-board', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA4'] };
-      expect(() => saFromBlueprint('SA14', 's', 45)).toThrow('SA14: the case-analysis stage CA4 is not built yet (the lesson needs CA1, CA4)');
+      expect(saFromBlueprint('SA14', 's', 45)).toMatchObject({ activity: 'case-analysis', capabilities: ['case-analysis'], blueprintId: 'SA14' });
+      rows.SA14 = { ...rows.SA14, stages: ['CA1', 'CA4', 'CA5'] };
+      expect(() => saFromBlueprint('SA14', 's', 45)).toThrow('SA14: the case-analysis stage CA5 is not built yet (the lesson needs CA1, CA4, CA5)');
       rows.SA14 = { ...rows.SA14, stages: ['CA1', 'MD5'] };
       expect(() => saFromBlueprint('SA14', 's', 45)).toThrow('SA14: the model-diagram stage MD5 is not built yet (the lesson needs CA1, MD5)');
       rows.SA08 = { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD3'] };

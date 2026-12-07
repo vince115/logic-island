@@ -213,7 +213,7 @@ test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：�
   // SA-1 opened SA (SA01–SA05); MIS-1 opened MIS (MIS01–MIS03), on the same capability. Each island is checked with its
   // own published lessons (SA-1 compared SA's links with every case-analysis lesson, all of them SA's then).
   // UI-1: UI 設計島 (the design region's) pairs UI01–UI03 with case-analysis; UI04 has no case exercise. UI-2a: nor UI05, UI06.
-  // UI-2b: nor UI07–UI09 (UI08's † part needs CA4).
+  // UI-2b: nor UI07–UI09 (UI08's † part is not written).
   expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design']);
   expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03']);
   // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
@@ -248,8 +248,8 @@ test('系統分析與設計島、管理資訊系統島與 UI 設計島開放：�
   // page does once it has rendered an exercise.
   const board = (page: Page) => {
     const seen: string[] = [];
-    // The board's verdict, and (MIS-2) the rules exercise's rule names and quality.ts's rule text.
-    const marks = ['每一條規則都符合', '規則抓到每一筆有問題的資料', '本站簡化的 Email 規則'];
+    // The board's verdict, (MIS-2) the rules exercise's rule names and quality.ts's rule text, and (UI-3) CA4's contrast query.
+    const marks = ['每一條規則都符合', '規則抓到每一筆有問題的資料', '本站簡化的 Email 規則', 'CA4 measures solid colours only'];
     page.on('response', async r => { if (!/\.js(\?|$)/.test(r.url())) return; try { const text = await r.text(); if (marks.some(m => text.includes(m))) seen.push(r.url()); } catch { /* gone */ } });
     return seen;
   };

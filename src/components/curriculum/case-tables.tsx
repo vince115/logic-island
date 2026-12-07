@@ -1,3 +1,4 @@
+import { COLOR_CELL } from '@/lib/case/contrast-query';
 import { ANY, ruleValue } from '@/lib/case/decision';
 import type { CaseTable, DecisionTable } from '@/lib/case/types';
 import { Rich } from './rich';
@@ -9,6 +10,10 @@ import styles from './curriculum.module.css';
  * rules as columns) and written out rule by rule below it; cells an exercise leaves blank show 「？」 in both.
  * MIS-2 (CA7): a table's derived columns (computed by derive.ts before it gets here) are shown only with `show`, their
  * heads marked 「（算出）」; the others stay hidden, for exercises to ask.
+ * UI-3 (CA4): a colour column's cells (`colors`) draw a swatch before the hex text. The swatch is decorative (aria-hidden:
+ * the hex text is what is read and what the exercises use), bordered in the cell's text colour so it shows against the
+ * table in the light and the dark theme alike, and keeps its colour in forced-colours mode. Inline styles: no CSS module
+ * changes, so no other page's stylesheet or JavaScript does.
  */
 
 /** A wide table scrolls inside its own frame (never the page), and the frame can be scrolled from the keyboard. */
@@ -18,15 +23,22 @@ export function ScrollTable({ label, children }: { label: string; children: Reac
 
 /** A shown derived column's head ends with this. */
 export const COMPUTED = '（算出）';
+const SWATCH: React.CSSProperties = { display: 'inline-block', width: '1em', height: '1em', marginInlineEnd: '0.4em', verticalAlign: '-0.15em',
+  border: '1px solid currentColor', borderRadius: '2px', forcedColorAdjust: 'none' };
+/** CA4: a colour cell, its swatch (decorative) before its hex text. */
+function ColorCell({ text }: { text: string }) {
+  return <>{COLOR_CELL.test(text) && <span aria-hidden="true" data-swatch="" style={{ ...SWATCH, background: text }}/>}<Rich text={text}/></>;
+}
 export function CaseDataTable({ table }: { table: CaseTable }) {
-  const numeric = new Set(table.numeric ?? []), derived = new Map((table.derive ?? []).map(d => [d.name, !!d.show]));
+  const numeric = new Set(table.numeric ?? []), derived = new Map((table.derive ?? []).map(d => [d.name, !!d.show])), colors = new Set(table.colors ?? []);
   const columns = table.head.flatMap((h, i) => derived.get(h) === false ? [] : [i]);
+  const cell = (c: number, text: string) => colors.has(table.head[c]) ? <ColorCell text={text}/> : <Rich text={text}/>;
   return <ScrollTable label={table.title}><table className={styles.table}>
     <caption>{table.title}</caption>
     <thead><tr>{columns.map(c => <th key={c} scope="col">{table.head[c]}{derived.has(table.head[c]) ? COMPUTED : ''}</th>)}</tr></thead>
     <tbody>{table.rows.map((row, r) => <tr key={r}>{columns.map((c, k) => k === 0
-      ? <th key={c} scope="row"><Rich text={row[c]}/></th>
-      : <td key={c} style={numeric.has(table.head[c]) ? { textAlign: 'right' } : undefined}><Rich text={row[c]}/></td>)}</tr>)}</tbody>
+      ? <th key={c} scope="row">{cell(c, row[c])}</th>
+      : <td key={c} style={numeric.has(table.head[c]) ? { textAlign: 'right' } : undefined}>{cell(c, row[c])}</td>)}</tr>)}</tbody>
   </table></ScrollTable>;
 }
 
