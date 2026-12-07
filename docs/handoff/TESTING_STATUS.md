@@ -82,6 +82,12 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### 觀念測驗答錯時的正確答案（2026-12-07，`curriculum/quiz-answer-rich`）
+
+- 問題：提交後答錯的題目顯示「答錯了，正確答案是：…」，這一行把正確選項當純文字寫出；選項清單本身經過 `<Rich>`，所以選項裡的 `` `code` `` 在這一行會露出反引號。全站有 581 個正確選項含反引號（299 課），UI 設計島 10 個（UI07 五題、UI12 兩題、UI13 一題、UI15 兩題）。由 UI15 綜合專題的格式稽核發現（`ChallengeStages` 的 goal 是純文字，UI15 已改內容；這裡是共用測驗元件的錯誤，不是單一課程的內容）。
+- 修正：`src/components/curriculum/quiz.tsx` 這一行改用既有的 `<Rich>`（與選項清單相同），不新增任何 Markdown 處理；Exam Engine（`src/components/trials/`）以字母標示答案，不受影響、沒有修改。
+- 測試：新增 `tests/quiz-dom.test.tsx`（jsdom）：答錯時正確答案以 `<code>` 呈現、沒有反引號；答對仍是「答對了」；所有已發布課程的正確選項反引號成對。把元件換回 main 的版本時第一項失敗（Received 含 `` `sans-serif` ``），換回修正後通過。tsc、ESLint 通過；CI 跑完整閘門。
+
 ### UI-3（2026-12-07，`ui/3-batch-4`）
 
 - UI 設計島再發布 UI10 對比與可讀性：WCAG 對比（第一堂以 case-analysis 為主的 UI 課：CA1＋CA4 的對比查詢，† 是 W15＋W18 的 web-code 頁面）與 UI11 圖示與圖像（入門＋中階面板，† 是 CA1 的個案練習）。引擎、控制項與兩份課程檔都沒有修改（課程檔的 sha1 與撰寫時相同）。`UI_SHAPES` 新增 UI10、UI11 兩列，也放入隨課撰寫的 UI12–UI14 三列（它們的課程檔與發布在 UI-4）；UI10 的 W18 在 `optionalStages`，`modes` 是 † 頁面的。
