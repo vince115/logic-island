@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useRef, useState } from 'react';
 import { Check, ClipboardCopy, RotateCcw, Undo2 } from 'lucide-react';
-import { cssValue, designCss, formatValue, isPanel, rangeText } from '@/lib/webcode/controls';
+import { cssValue, designCss, formatValue, isHtmlFragment, isPanel, rangeText } from '@/lib/webcode/controls';
 import { withLiveCss } from '@/lib/webcode/live-css';
 import { checkWebExercise, isWebCheck, mergeFiles, WEB_VIEWPORT, type DesignCategory, type TsCompiler, type WebCheck, type WebControl, type WebDesignMode, type WebDesignPanel, type WebDesignState, type WebDesignValue,
   type WebExample, type WebExercise, type WebFilesPart, type WebModulesLoader, type WebRunner, type WebStep, type WebVerdict } from '@/lib/webcode/lesson';
@@ -36,8 +36,10 @@ export function WebDesignView({ example, exercise, tokens, shell, ...given }: Vi
   if (exercise) {
     const design = exercise.design;
     if (isPanel(design)) return <DesignExerciseBox exercise={exercise} design={design} tokens={tokens} shell={shell} {...runners}/>;
-    return <div className={styles.challenge} data-design-mode="challenge">
-      <ModeNote mode="challenge"/>
+    // W18c: an advanced exercise on the page's HTML fragment is answered in the same editors as a challenge.
+    const html = isHtmlFragment(design);
+    return <div className={styles.challenge} data-design-mode={html ? 'advanced' : 'challenge'} data-design-edit={html ? 'html' : undefined}>
+      <ModeNote mode={html ? 'advanced' : 'challenge'} html={html} markup={!html && exercise.starter.html !== undefined}/>
       <CategoryLegend steps={exercise.steps} shell={shell}/>
       <shell.WebFilesExerciseBox exercise={exercise} tokens={tokens} {...runners} tag={tagOf}/>
     </div>;
@@ -52,8 +54,12 @@ const MODES: Record<WebDesignMode, [name: string, text: string]> = {
   advanced: ['進階', '可以用控制項，也可以直接修改產生的 CSS。直接修改之後控制項會停用（不會從你寫的 CSS 反推回控制項）；按「回到控制項」或「重設」，CSS 才再由控制項產生。'],
   challenge: ['挑戰', '依設計需求自己寫出頁面的 CSS；檢查和其他練習相同，每一項檢查都標出它的性質。'],
 };
-function ModeNote({ mode }: { mode: WebDesignMode }) {
-  const [name, text] = MODES[mode];
+/** W18c: the advanced mode on the page's markup (D1): the learner edits an HTML fragment, not the CSS. */
+const HTML_FRAGMENT: [name: string, text: string] = ['進階', '修改頁面的 HTML 片段：只改和這個互動有關的標記，例如標籤、名稱、狀態、順序與文字。頁面的樣式與指令稿固定，不需要寫完整的文件；「檢查」只看結果，不看寫法。'];
+/** W18c: a challenge whose starter has the page's HTML (D1: an independent implementation against interaction requirements). */
+const MARKUP_CHALLENGE: [name: string, text: string] = ['挑戰', '依互動需求自己完成頁面：下面的編輯器是可以修改的檔案（HTML，也可能有 CSS），其餘固定；檢查和其他練習相同，每一項設計檢查都標出它的性質。'];
+function ModeNote({ mode, html = false, markup = false }: { mode: WebDesignMode; html?: boolean; markup?: boolean }) {
+  const [name, text] = html ? HTML_FRAGMENT : markup ? MARKUP_CHALLENGE : MODES[mode];
   return <p className={styles.mode}><span className={styles.modeName}>{name}</span><span>{text}</span></p>;
 }
 const CATEGORIES: Record<DesignCategory, [name: string, text: string]> = {

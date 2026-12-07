@@ -4,11 +4,13 @@
 >
 > 2026-12-07 更新（IXD-1 規劃）：IXD01–IXD03 不需要 HTML 層級的修改（稽核 G4 的受影響清單不含它們），在 D1 的兩個選項下內容都成立，所以改為不等 D1 先寫（IXD-1a）；IXD04、IXD05 仍等 D1（IXD-1b）。原本「D1 決定之前不寫任何 IXD 課」是本紀錄自己的保守排程，不是負責人的決定。D1、D2 仍未決定，取捨、影響、可逆性與成本見 [IXD1_LESSON_MATRIX](IXD1_LESSON_MATRIX.md) §1。
 
+> 2026-12-08 更新（IXD-1b 準備）：**負責人已核准 D1 與 D2**（[IXD2_CURRICULUM_AUDIT](IXD2_CURRICULUM_AUDIT.md) §1）。D1：IXD 的學習者可以在漸進的模式下修改 HTML，進階模式修改 HTML 片段（W18c）；D2：IXD11 跟隨系統偏好並提供頁面層級的模擬。IXD04–IXD14 都有了 `IXD_SHAPES` 的列，`island-capabilities.json` 改為 `ready`。下面 §2 是核准之前的紀錄；§6、§7 以 IXD2 §4、§6 為準。
+
 ## 1. 目的
 
 讓 IXD-1（IXD01–IXD05）在 D1 決定之後可以直接撰寫：島嶼登錄為 prepared、逐課的 `IXD_SHAPES` 與 `ixdFromBlueprint`，以及稽核 §5 要求的兩個 Chromium 探針（G8、G4）。島嶼宣告的能力是「case-analysis ＋ a11y checks」，也就是 UI-0c 為 IXD 建好的組合：學習者用 W18 面板修頁面，W5 的無障礙檢查與 W15／W16 的設計檢查判斷，旁邊配 `case-analysis`（CA1、CA2）的個案練習，判斷頁面檢查不到的部分。
 
-## 2. 待負責人決定（D1、D2）
+## 2. 負責人決定（D1、D2；2026-12-08 已核准，以下是核准之前的紀錄）
 
 兩項都**還沒有決定**，本文件與程式裡都不把它們當成已決定或已核准。IXD-0 的登錄（`PREPARED_ISLAND_IDS`、`ISLAND_PREFIX`、`units.ts` 的空清單、`IXD_SHAPES`、`island-capabilities.json`）是可以撤回的基礎設施：沒有發布任何課，撤回只要刪掉這幾處與 `tests/ixd-capability.test.ts`，並把六個測試的 `PREPARED_ISLAND_IDS` 斷言改回 `[]`（共用的 `designFromBlueprint` 不改變 UI 的輸出，可以留著）。
 
@@ -61,16 +63,16 @@ IXD06–IXD14 沒有列，`ixdFromBlueprint` 對它們丟出「no interaction-de
 | 批次 | 課 | 先建或先等 |
 |---|---|---|
 | IXD-1a | IXD01–IXD03 | **已撰寫並整合（2026-12-07，批次 73）**：島嶼移到 `ISLAND_IDS`（`ui-design` 之後），`PREPARED_ISLAND_IDS` 改回 `[]`，加單元「可供性、心智模型與原型」（IXD01–IXD03）；IXD02 的列撰寫時加上 W1、W5、W15（§3），IXD01、IXD03 的列沒有改。不等 D1（不需要 HTML 修改，兩個選項下都成立；2026-12-07 更新） |
-| IXD-1b | IXD04–IXD05 | 等 D1 的決定（不需要新引擎；選 B 要先建 W18 擴充並改列） |
+| IXD-1b | IXD04–IXD05 | D1 已核准（2026-12-08）：W18c（進階的 HTML 片段）與列的 `advanced` 在 IXD-1b 準備完成 |
 | IXD-2 | IXD06–IXD10 | 各課的列（W2、W3 與面板的 `setup` 已由 G4 確認；IXD09 的焦點外觀用 W17，已建） |
-| IXD-3 | IXD11–IXD13 | 等 D2 的決定（選 A：IXD11 以 `data-motion` 寫；選 B：先建新階段）；G2（時間值的檢查）若要做，在這批之前 |
+| IXD-3 | IXD11–IXD13 | D2 已核准（2026-12-08）：IXD11 跟隨系統偏好，加上頁面層級的 `data-motion` 模擬，不需要新階段；G2 不做 |
 | IXD-4 | IXD14 | 綜合專題單獨一批 |
 
 ## 7. 給 IXD 撰寫者
 
-- **IXD04 之後的課在 D1 決定之前不要開始寫**；IXD01–IXD03 不需要 HTML 修改，可以先寫（2026-12-07 更新）。以下照 D1 的選項 A（建議預設）寫；負責人選 B 時，這一節與撰寫工具會改，IXD01–IXD03 的內容仍成立（B 只會加上練習，不需要改寫）。
+- 2026-12-08：D1、D2 已核准。進階的 HTML 片段練習（W18c）與 IXD11 的寫法見 [IXD2_CURRICULUM_AUDIT](IXD2_CURRICULUM_AUDIT.md) §6；以下各點對入門與中階的面板練習仍然適用。
 - 大綱用 `ixdFromBlueprint('IXDnn', SUMMARY, MINUTES)`，不要傳 `withOptional`：兩種能力都是課自己的，`web-code` 與 `cases` 都要有內容。
-- 頁面練習一律是面板（`designExercise`），模式是該列的 `modes`；學習者改不到 HTML。標籤、名稱、`aria-*`、文案在固定頁上 `observe`，判斷放在個案。有 `webCode.modes` 的課，每個頁面練習都要有 `design`。
+- 面板練習用 `designExercise`，模式是該列的 `modes`；列有 `advanced` 的課另有一個進階的 HTML 片段練習（W18c，IXD2 §6）。標籤、名稱、`aria-*`、文案在固定頁上 `observe`，判斷放在個案。有 `webCode.modes` 的課，每個頁面練習都要有 `design`。
 - 沒有控制項的屬性（`cursor`、`text-decoration-line` 等）用 token：控制項設 `:root` 的自訂屬性，固定頁面的 `<style>` 寫 `屬性: var(--x)`，再連結 `style.css`。
 - 檢查的分類照 UI：A 標準（只寫檢查到的成功準則，例如「WCAG 1.4.3 的 AA」）、B 本課規範、C 設計指引。不要說一頁或一個產品「符合 WCAG」：檢查只量這幾頁的特定項目。W5 的檢查沒有分類（稽核 G7），在 `label` 與解說寫清楚它是本站簡化的規則。
 - IXD03 以個案為主：至少三個個案練習，頁面只是一到兩個固定範例，不宣告 `webCode.modes`、沒有頁面練習。

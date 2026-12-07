@@ -19,8 +19,10 @@ import type { WebControl, WebDesignMode, WebDesignPanel, WebDesignState, WebDesi
 
 export const DESIGN_MODES: readonly WebDesignMode[] = ['beginner', 'intermediate', 'advanced', 'challenge'];
 const PANEL_MODES: readonly WebDesignMode[] = ['beginner', 'intermediate', 'advanced'];
-/** A design with a panel (beginner, intermediate or advanced), not a challenge. */
-export const isPanel = <T extends { mode: WebDesignMode }>(d: T | undefined): d is Exclude<T, { mode: 'challenge' }> => !!d && d.mode !== 'challenge';
+/** A design with a panel (beginner, intermediate or advanced), not a challenge. W18c: nor an advanced HTML fragment (`edit`). */
+export const isPanel = <T extends { mode: WebDesignMode }>(d: T | undefined): d is Exclude<T, { mode: 'challenge' } | { edit: 'html' }> => !!d && d.mode !== 'challenge' && !('edit' in d);
+/** W18c: an advanced exercise on the page's HTML fragment (lesson.ts WebHtmlFragmentDesign): the editor, no panel. */
+export const isHtmlFragment = (d: { mode: WebDesignMode } | undefined): boolean => !!d && 'edit' in d;
 
 /** The lengths a length or a scale may set: font size, line height, margins, paddings and gaps; W17: an outline's width. */
 const LENGTHS = ['font-size', 'line-height', 'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'margin-block', 'margin-inline',
@@ -305,6 +307,49 @@ function panelProblems(design: WebDesignPanel, at: string): string[] {
 const checkLabels = (steps: WebStep[]) => Array.isArray(steps) ? steps.flatMap(s => 'check' in s ? [s.label] : []) : [];
 /** A part made of style.css alone. */
 const cssOnly = (files: WebFilesPart | undefined): files is { css: string } => !!files && Object.keys(files).length === 1 && typeof files.css === 'string';
+/** W18c: a part made of index.html alone. */
+const htmlOnly = (files: WebFilesPart | undefined): files is { html: string } => !!files && Object.keys(files).length === 1 && typeof files.html === 'string';
+/**
+ * W18c: what the markup of an HTML fragment exercise may not hold, as the lesson writes it (starter, solution, mistakes):
+ * the page's script and styles are its fixed files, so the fragment has no script, style sheet, link, inline style or
+ * event handler attribute. The learner's own edits run in the same sandboxed frame as every web-code page.
+ */
+const NOT_MARKUP: readonly [RegExp, string][] = [[/<script\b/i, 'a script'], [/<style\b/i, 'a style element'], [/<link\b/i, 'a link element'],
+  [/<[^>]*\sstyle\s*=/i, 'an inline style'], [/<[^>]*\son[a-z]+\s*=/i, 'an event handler attribute']];
+
+/**
+ * W18c (IXD-1b; D1): an advanced exercise on the page's markup. The learner edits the relevant HTML fragment (the
+ * starter is index.html alone); the page's styles and script are fixed (style.css, script.js), never its HTML. The
+ * solution and each mistake are that fragment too; a mistake names the check it fails and has no state (there is no
+ * panel). Nothing in the fragments the lesson writes is a script, a style or an event handler.
+ */
+function htmlFragmentProblems(x: WebExercise, d: object, at: string): string[] {
+  const p: string[] = [];
+  const design = d as { mode?: unknown; edit?: unknown };
+  if (design.mode !== 'advanced' || design.edit !== 'html') p.push(`${at}: an exercise on the page's markup is { mode: 'advanced', edit: 'html' }`);
+  if (['controls', 'initial', 'solution'].some(k => k in d)) p.push(`${at} edits the page's HTML: it has no controls or states (no panel)`);
+  const fixed = x.fixed ?? {};
+  if (fixed.html !== undefined) p.push(`${at} (advanced, HTML): the page's HTML is the starter the learner edits, not a fixed file`);
+  if (fixed.ts !== undefined || fixed.modules !== undefined || fixed.sw !== undefined) p.push(`${at} (advanced, HTML): the fixed files are the page's style.css and script.js only (no script.ts, modules or sw.js)`);
+  if (!htmlOnly(x.starter)) p.push(`${at} (advanced, HTML): the starter is only the page's HTML (index.html), the fragment the learner edits; its styles and script are fixed`);
+  if (!htmlOnly(x.solution)) p.push(`${at} (advanced, HTML): the solution is only the page's HTML (index.html)`);
+  const parts: [string, WebFilesPart | undefined][] = [['the starter', x.starter], ['the solution', x.solution], ...(x.mistakes ?? []).map((m, i): [string, WebFilesPart | undefined] => [`mistake ${i + 1}`, m?.files])];
+  for (const [what, files] of parts) {
+    const html = files?.html;
+    if (typeof html !== 'string') continue;
+    for (const [re, name] of NOT_MARKUP) if (re.test(html)) p.push(`${at}: ${what}'s HTML has ${name}; the fragment is markup only (the page's script and styles are fixed)`);
+  }
+  if (typeof x.starter?.html === 'string' && x.starter.html === x.solution?.html) p.push(`${at}: the solution is the starter`);
+  (x.mistakes ?? []).forEach((m, i) => {
+    const one = `${at}: mistake ${i + 1}`;
+    if (!m) return;
+    if (m.state !== undefined) p.push(`${one} is a state of the controls only in an exercise with a design panel`);
+    if (m.fails === undefined) p.push(`${one} names the check it fails (fails)`);
+    if (!htmlOnly(m.files)) p.push(`${one}'s files are only the page's HTML (index.html)`);
+    else if (m.files.html === x.solution?.html) p.push(`${one} is the solution`);
+  });
+  return p;
+}
 
 /**
  * W18's rules for a web-code lesson (lesson.ts webContentProblems): the modes the lesson states and each design's; a
@@ -343,6 +388,7 @@ export function designContentProblems(content: WebLessonContent): string[] {
       if (x.mistakes?.some(m => m?.state !== undefined)) p.push(`${at}: a mistake is a state of the controls only in an exercise with a design panel`);
       continue;
     }
+    if (isHtmlFragment(d)) { p.push(...htmlFragmentProblems(x, d, at)); continue; }
     if (!isPanel(d)) {
       if (['controls', 'initial', 'solution'].some(k => k in d)) p.push(`${at} is a challenge: it has no controls or states (the learner writes the CSS in the editors)`);
       if (!Array.isArray(x.steps) || !x.steps.some(s => 'check' in s && 'category' in s)) p.push(`${at} is a challenge against design requirements: it has a design check (one with a category)`);

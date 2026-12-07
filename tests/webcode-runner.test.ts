@@ -12,7 +12,7 @@ import { HARNESS_STREAM } from '@/lib/webcode/stream-frame';
 import { reactRuntime } from '@/lib/webcode/react-runtime';
 import { CLASSIC_SCROLL_BARS, openWebBrowser, type WebBrowser } from './support/webcode-browser';
 import { badgeExercise, greetExercise, headingExercise, webContent } from './support/webcode-fixture';
-import { breakExercise, buttonStatesExercise, designLessons, focusPanelExercise, fontExercise, hierarchyExercise, keywordLesson, spacingExercise, stateLesson, tokenExercise } from './support/webcode-design-fixture';
+import { breakExercise, buttonStatesExercise, designLessons, focusPanelExercise, fontExercise, hierarchyExercise, htmlFragmentExercise, htmlFragmentLesson, keywordLesson, spacingExercise, stateLesson, tokenExercise } from './support/webcode-design-fixture';
 import { designCss, KEYWORD_VALUES } from '@/lib/webcode/controls';
 import { withLiveCss } from '@/lib/webcode/live-css';
 import { withStatesPart } from '@/lib/webcode/states-frame';
@@ -3232,6 +3232,14 @@ describe('a design control panel (UI-0: W18)', () => {
   // measure the page the generated style.css lays out, and each typical mistake fails the check it names.
   inBrowser('the fixture lessons, one per mode: examples hold, solutions pass, starters fail, each mistake fails the check it names, every control target matches', async () => {
     for (const [mode, content] of Object.entries(designLessons())) expect(await webBehaviourProblems(content, browser!.run), mode).toEqual([]);
+  }, 60_000);
+  inBrowser('W18c (D1): an advanced exercise on the page\'s markup: the solution\'s fragment passes with the fixed styles and script, the starter and each mistake fail the check it names', async () => {
+    expect(await webBehaviourProblems(htmlFragmentLesson(), browser!.run)).toEqual([]);
+    const x = htmlFragmentExercise();
+    const start = await checkWebExercise(x, x.starter, browser!.run);
+    expect(start.results.map(r => r.ok)).toEqual([false, false, true]);
+    const solved = await checkWebExercise(x, x.solution, browser!.run);
+    expect(solved.results.map(r => r.ok)).toEqual([true, true, true]);
   }, 60_000);
   inBrowser('the W15 and W16 checks see the generated CSS: contrast of the colors, ranks of the sizes and weights, the scale, line height and grouping of the spacing, a token', async () => {
     const hierarchy = hierarchyExercise();

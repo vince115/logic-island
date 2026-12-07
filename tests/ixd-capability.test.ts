@@ -29,6 +29,12 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * (docs/curriculum/IXD1_LESSON_MATRIX.md §3): IXD01 and IXD02 on the beginner panel with case exercises beside them,
  * IXD03 case-analysis first with fixed pages. IXD02's row gains W1, W5 and W15, which its writer used. Nothing is
  * prepared. The pages are e2e/webcode-lessons.spec.ts and e2e/case-analysis.spec.ts.
+ *
+ * IXD-1b setup (2026-12-08; docs/curriculum/IXD2_CURRICULUM_AUDIT.md): the product owner approved D1 (IXD learners may
+ * edit HTML, progressively: beginner and intermediate panels, an advanced HTML fragment, a challenge in the capstone)
+ * and D2 (IXD11 follows the system's reduced-motion preference and offers a labelled page-level simulation). Every IXD
+ * lesson now has its IXD_SHAPES row on built stages (W18c, the advanced HTML fragment, extends W18 and has no stage id),
+ * and the island is recorded as ready.
  */
 const blueprint = (id: string) => planning.plannedLessons.find(l => l.lessonId === id)!;
 /** An IXD lesson as a writer would declare it, from ixdFromBlueprint. */
@@ -124,10 +130,11 @@ describe('registration: the interaction-design island on the UI pairing (prepare
     expect(WEB_STAGES_BUILT).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18']);
     expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9']);
   });
-  it('is recorded as missing in island-capabilities.json until D1 and IXD-2 (prepared in IXD-0; as ui-design until UI-5)', () => {
+  it('is recorded as ready in island-capabilities.json once D1 and D2 are approved and every lesson has its row (missing from IXD-0 to IXD-1a)', () => {
     const data = JSON.parse(readFileSync('docs/curriculum/data/island-capabilities.json', 'utf8')) as { islands: Record<string, { status: string; note?: string }> };
-    expect(data.islands['interaction-design'].status).toBe('missing');
-    expect(data.islands['interaction-design'].note).toMatch(/IXD04 and IXD05 \(IXD-1b\) still wait for D1/);
+    expect(data.islands['interaction-design'].status).toBe('ready');
+    expect(data.islands['interaction-design'].note).toMatch(/approved D1 and D2/);
+    expect(data.islands['interaction-design'].note).not.toMatch(/wait for D1|waits for D2|still wait/);
     expect(data.islands['interaction-design'].note).toMatch(/IXD-0/);
     expect(data.islands['interaction-design'].note).toMatch(/IXD-1a/);
     expect(data.islands['ui-design'].status).not.toBe('prepared');
@@ -135,8 +142,9 @@ describe('registration: the interaction-design island on the UI pairing (prepare
 });
 
 describe('ixdFromBlueprint (IXD_SHAPES)', () => {
-  it('maps IXD01–IXD05 only, each matching the blueprint activity', () => {
-    expect(Object.keys(IXD_SHAPES)).toEqual(['IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05']);
+  it('maps every IXD lesson of the blueprint (IXD01–IXD14), each matching the blueprint activity', () => {
+    expect(Object.keys(IXD_SHAPES)).toEqual(planning.plannedLessons.filter(l => l.islandId === 'interaction-design').map(l => l.lessonId));
+    expect(Object.keys(IXD_SHAPES)).toHaveLength(14);
     for (const [id, s] of Object.entries(IXD_SHAPES)) expect(s.blueprint, id).toBe(blueprint(id).activity);
   });
   it('maps every row as planned (asserted one by one)', () => {
@@ -146,45 +154,69 @@ describe('ixdFromBlueprint (IXD_SHAPES)', () => {
     expect(row('IXD02')).toEqual(['case-study-board', 'dom-explorer', ['web-code', 'case-analysis'], [], 'none', 'W1 W5 W15 W16 W18 CA1', '', ['beginner']]);
     // Case-analysis first; its page is a fixed example without a panel (no W18), so no modes.
     expect(row('IXD03')).toEqual(['case-study-board', 'case-analysis', ['case-analysis', 'web-code'], [], 'none', 'CA1 CA2 W1', '', []]);
-    expect(row('IXD04')).toEqual(['case-study-board', 'dom-explorer', ['web-code', 'case-analysis'], [], 'none', 'W1 W5 W15 W16 W17 W18 CA1 CA2', '', ['beginner', 'intermediate']]);
-    expect(row('IXD05')).toEqual(['case-study-board', 'dom-explorer', ['web-code', 'case-analysis'], [], 'none', 'W5 W7 W9 W15 W16 W18 CA1 CA2', '', ['beginner', 'intermediate']]);
+    // IXD-1b setup (D1): an advanced exercise on the page's markup where the lesson edits HTML.
+    const page = ['web-code', 'case-analysis'], caseFirst = ['case-analysis', 'web-code'], panels = ['beginner', 'intermediate'], html = [...panels, 'advanced'];
+    expect(row('IXD04')).toEqual(['case-study-board', 'dom-explorer', page, [], 'none', 'W1 W5 W15 W16 W17 W18 CA1 CA2', '', html]);
+    expect(row('IXD05')).toEqual(['case-study-board', 'dom-explorer', page, [], 'none', 'W1 W5 W7 W9 W15 W16 W18 CA1 CA2', '', html]);
+    expect(row('IXD06')).toEqual(['case-study-board', 'dom-explorer', page, [], 'none', 'W1 W2 W3 W5 W9 W15 W16 W18 CA1 CA2', '', html]);
+    expect(row('IXD07')).toEqual(['mobile-nav-sim', 'dom-explorer', page, [], 'none', 'W1 W5 W7 W9 W15 W16 W18 CA1 CA2', '', html]);
+    expect(row('IXD08')).toEqual(['a11y-checker', 'case-analysis', caseFirst, [], 'none', 'CA1 CA2 W1 W5 W15 W16 W18', '', ['beginner', 'advanced']]);
+    expect(row('IXD09')).toEqual(['a11y-checker', 'dom-explorer', page, [], 'none', 'W1 W5 W15 W16 W17 W18 CA1', '', html]);
+    expect(row('IXD10')).toEqual(['case-study-board', 'dom-explorer', page, [], 'none', 'W1 W5 W7 W9 W16 W18 CA1 CA7', '', panels]);
+    // D2: the page follows the system's preference and simulates the reduced version with a page-level control.
+    expect(row('IXD11')).toEqual(['case-study-board', 'dom-explorer', page, [], 'none', 'W1 W16 W17 W18 CA1 CA2', '', panels]);
+    expect(row('IXD12')).toEqual(['case-study-board', 'case-analysis', caseFirst, [], 'none', 'CA1 CA7 CA8 W1', '', []]);
+    expect(row('IXD13')).toEqual(['case-study-board', 'case-analysis', caseFirst, [], 'none', 'CA1 CA2 W5 W18', '', ['advanced']]);
+    expect(row('IXD14')).toEqual(['challenge-stages', 'challenge-stages', ['web-code', 'case-analysis', 'visualization'], [], 'challenge-stages', 'W1 W2 W3 W5 W7 W9 W15 W16 W17 W18 CA1 CA2', '', ['intermediate', 'advanced', 'challenge']]);
   });
-  it('uses built stages only, and panel modes by difficulty (the recommended D1 default, pending: controls only, no advanced or challenge)', () => {
+  it('uses built stages only; panel modes by difficulty, advanced where the lesson edits markup (D1), a challenge in the capstone only', () => {
     const built = [...WEB_STAGES_BUILT, ...CASE_STAGES_BUILT];
     for (const [id, s] of Object.entries(IXD_SHAPES)) {
       for (const stage of s.stages) expect(built, `${id} ${stage}`).toContain(stage);
       expect(s.optional, id).toBeUndefined();
       for (const m of s.modes) expect(DESIGN_MODES, id).toContain(m);
-      expect(s.modes.filter(m => m === 'advanced' || m === 'challenge'), id).toEqual([]);
-      // A page to repair is a W18 panel; the case-analysis-first row has fixed pages only.
+      // Any mode needs the W18 design modes (W18c's advanced HTML fragment extends W18); a lesson without modes has fixed pages only.
+      expect(s.stages.includes('W18'), id).toBe(s.modes.length > 0);
       if (s.activity === 'dom-explorer') {
-        expect(s.stages, id).toContain('W18');
-        expect(s.modes, id).toEqual(blueprint(id).difficulty === 'Beginner' ? ['beginner'] : ['beginner', 'intermediate']);
-      } else expect([id, s.stages.includes('W18'), s.modes]).toEqual(['IXD03', false, []]);
+        // A page to repair starts on the panel modes of its difficulty, then may add the advanced HTML fragment.
+        const panels = blueprint(id).difficulty === 'Beginner' ? ['beginner'] : ['beginner', 'intermediate'];
+        expect(s.modes.filter(m => m !== 'advanced'), id).toEqual(panels);
+      }
+      expect(s.modes.includes('challenge'), id).toBe(id === 'IXD14');
     }
+    // Lessons whose fixed pages need no panel: IXD03 and IXD12 (case-analysis first).
+    expect(Object.entries(IXD_SHAPES).filter(([, s]) => !s.modes.length).map(([id]) => id)).toEqual(['IXD03', 'IXD12']);
   });
-  it('builds IXD01–IXD05 from the blueprint: titles, objectives, concepts and prerequisites come from planning-data; no row has an optional part', () => {
+  it('builds IXD01–IXD14 from the blueprint: titles, objectives, concepts and prerequisites come from planning-data; no row has an optional part', () => {
     expect(Object.keys(IXD_SHAPES).map(id => { const o = ixdFromBlueprint(id, 's', 45); return [id, o.title, o.difficulty, o.prerequisites, o.recommended]; })).toEqual([
       ['IXD01', '可供性、訊號與回饋', 'Beginner', [], ['UX01']], ['IXD02', '心智模型與一致性', 'Beginner', ['IXD01'], []],
       ['IXD03', '原型：低擬真與高擬真', 'Beginner', ['IXD01'], ['UX13']], ['IXD04', '錯誤預防與錯誤訊息', 'Intermediate', ['IXD02'], ['UI12']],
-      ['IXD05', '表單設計', 'Intermediate', ['IXD04'], []]]);
+      ['IXD05', '表單設計', 'Intermediate', ['IXD04'], []], ['IXD06', '載入、空狀態與進度', 'Intermediate', ['IXD01'], []],
+      ['IXD07', '導覽模式', 'Intermediate', ['IXD02'], ['UX10']], ['IXD08', '無障礙原則：POUR 與 WCAG', 'Intermediate', ['IXD01'], ['UI10']],
+      ['IXD09', '鍵盤與螢幕閱讀器的使用情境', 'Intermediate', ['IXD08'], []], ['IXD10', '目標尺寸、Fitts 定律與手勢設計', 'Intermediate', ['IXD01'], []],
+      ['IXD11', '動效：時間、緩動與減少動態', 'Intermediate', ['IXD06'], []], ['IXD12', '原型測試與迭代', 'Advanced', ['IXD03'], ['UX14']],
+      ['IXD13', '介面文案與微文案', 'Intermediate', ['IXD04'], []], ['IXD14', '互動設計島綜合專題：可存取的互動原型', 'Advanced', ['IXD05', 'IXD09', 'IXD12'], []]]);
     for (const id of Object.keys(IXD_SHAPES)) {
       const b = blueprint(id), o = ixdFromBlueprint(id, 's', 45);
       expect(o, id).toMatchObject({ slug: b.slug, title: b.title, summary: 's', minutes: 45, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty,
         prerequisites: b.prerequisites, recommended: b.recommended, apcs: ['none'], activity: IXD_SHAPES[id].activity, capabilities: IXD_SHAPES[id].capabilities,
-        visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: id });
+        visualization: IXD_SHAPES[id].visualization, status: 'complete', version: '1.0.0', blueprintId: id });
       expect(() => ixdFromBlueprint(id, 's', 45, true), id).toThrow(`${id} has no optional capability`);
     }
     expect(ixdFromBlueprint('IXD03', 's', 45)).toMatchObject({ activity: 'case-analysis', capabilities: ['case-analysis', 'web-code'] });
   });
-  it('throws for IXD06–IXD14, which have no row yet', () => {
-    const missing = planning.plannedLessons.filter(l => l.islandId === 'interaction-design' && !(l.lessonId in IXD_SHAPES));
-    expect(missing.map(l => l.lessonId)).toEqual(['IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14']);
-    for (const l of missing) expect(() => ixdFromBlueprint(l.lessonId, 's', 45), l.lessonId).toThrow(`${l.lessonId}: no interaction-design lesson shape for the blueprint activity ${l.activity}`);
+  it('throws for a lesson without a row, and for a row whose blueprint activity is not the lesson\'s', () => {
+    const rows = IXD_SHAPES as Record<string, (typeof IXD_SHAPES)[string]>, ixd07 = rows.IXD07;
+    try {
+      delete rows.IXD07;
+      expect(() => ixdFromBlueprint('IXD07', 's', 45)).toThrow('IXD07: no interaction-design lesson shape for the blueprint activity mobile-nav-sim');
+      rows.IXD07 = { ...ixd07, blueprint: 'case-study-board' };
+      expect(() => ixdFromBlueprint('IXD07', 's', 45)).toThrow('IXD07: no interaction-design lesson shape for the blueprint activity mobile-nav-sim');
+    } finally { rows.IXD07 = ixd07; }
+    expect(Object.keys(IXD_SHAPES)).toContain('IXD07');
   });
   it('throws for a stage that is not built (W6, CA5), an unknown stage and an activity that is not registered; every row is restored', () => {
-    const rows = IXD_SHAPES as Record<string, (typeof IXD_SHAPES)[string]>, before = Object.entries(IXD_SHAPES), ixd02 = rows.IXD02;
-    expect('IXD06' in rows).toBe(false);
+    const rows = IXD_SHAPES as Record<string, (typeof IXD_SHAPES)[string]>, before = Object.entries(IXD_SHAPES), ixd02 = rows.IXD02, ixd06 = rows.IXD06;
     try {
       rows.IXD06 = { blueprint: blueprint('IXD06').activity, activity: 'dom-explorer', capabilities: ['web-code', 'case-analysis'], visualization: 'none', stages: ['W2', 'W6', 'W18'], modes: ['beginner'] };
       expect(() => ixdFromBlueprint('IXD06', 's', 45)).toThrow('IXD06: the web-code stage W6 is not built yet (the lesson needs W2, W6, W18)');
@@ -194,7 +226,7 @@ describe('ixdFromBlueprint (IXD_SHAPES)', () => {
       expect(() => ixdFromBlueprint('IXD06', 's', 45)).toThrow('IXD06: the case-study-board activity is not registered yet');
       rows.IXD02 = { ...ixd02, stages: ['W16', 'XY1'] };
       expect(() => ixdFromBlueprint('IXD02', 's', 45)).toThrow('IXD02: unknown engine stage XY1');
-    } finally { delete rows.IXD06; rows.IXD02 = ixd02; }
+    } finally { rows.IXD06 = ixd06; rows.IXD02 = ixd02; }
     expect(Object.entries(IXD_SHAPES)).toEqual(before);
   });
   it('refuses lessons of other islands; other builders refuse IXD lessons; UI and IXD keep their own rows', () => {
