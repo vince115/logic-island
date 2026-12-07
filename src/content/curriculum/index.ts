@@ -247,6 +247,12 @@ import { IXD07 } from './content/IXD07';
 import { IXD08 } from './content/IXD08';
 import { IXD09 } from './content/IXD09';
 import { IXD10 } from './content/IXD10';
+// IXD-3 (2026-12-08): + IXD11–IXD13 (motion and reduced motion on beginner and intermediate panels, D2's page-level
+// simulation; prototype testing and iteration, case-analysis first with fixed pages; UX writing and microcopy,
+// case-analysis first with an advanced HTML fragment, W18c).
+import { IXD11 } from './content/IXD11';
+import { IXD12 } from './content/IXD12';
+import { IXD13 } from './content/IXD13';
 import { WEB01 } from './content/WEB01';
 import { WEB02 } from './content/WEB02';
 import { WEB03 } from './content/WEB03';
@@ -352,7 +358,7 @@ export const curriculum: Curriculum = {
     KUB01, KUB02, KUB03, KUB04, KUB05, KUB06, KUB07, KUB08, KUB09, KUB10, KUB11, KUB12, KUB13, KUB14, KUB15,
     LLM01, LLM02, LLM03, GEN01, GEN02,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
-    IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10,
+    IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10, IXD11, IXD12, IXD13,
     WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,
     WEB08, WEB09, WEB10, WEB11, WEB12, WEB13, WEB14, WEB15,
     FE01, FE02, FE03, FE04, FE05, FE06, FE07, FE08, FE09, FE10, FE11, FE12, FE13, FE14, FE15,

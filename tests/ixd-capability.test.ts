@@ -47,6 +47,13 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * case-analysis first (as IXD03) with a beginner panel exercise and an advanced HTML fragment beside its case exercises;
  * IXD10 has a beginner and an intermediate panel exercise only (its row has no advanced mode). The pages are
  * e2e/webcode-lessons.spec.ts and e2e/case-analysis.spec.ts.
+ *
+ * IXD-3 (2026-12-08): IXD11–IXD13 are published on their rows (unchanged) in a fifth unit, 動效、原型測試與介面文案.
+ * IXD11 (Intermediate) has a beginner and an intermediate panel exercise beside a fixed page; every page of it that moves
+ * follows D2's model (asserted below from the data; the real preference under Playwright's reducedMotion is
+ * e2e/webcode-lessons.spec.ts). IXD12 (Advanced) is case-analysis first with two fixed prototype pages and no modes, as
+ * IXD03. IXD13 (Intermediate) is case-analysis first with a fixed page and an advanced exercise on the page's HTML
+ * fragment (W18c), its row's one mode. The case pages are e2e/case-analysis.spec.ts.
  */
 const blueprint = (id: string) => planning.plannedLessons.find(l => l.lessonId === id)!;
 /** An IXD lesson as a writer would declare it, from ixdFromBlueprint. */
@@ -128,8 +135,9 @@ describe('registration: the interaction-design island on the UI pairing (prepare
     expect(ISLAND_IDS.indexOf('interaction-design')).toBe(ISLAND_IDS.indexOf('ui-design') + 1);
     expect(ISLAND_PREFIX['interaction-design']).toBe('IXD');
     // IXD-1b: + 錯誤預防與表單 (IXD04–IXD05). IXD-2: + 載入、空狀態與導覽 (IXD06–IXD07) and 無障礙、鍵盤與觸控 (IXD08–IXD10).
+    // IXD-3: + 動效、原型測試與介面文案 (IXD11–IXD13).
     expect(UNITS['interaction-design'].map(u => [u.title, u.lessonIds])).toEqual([['可供性、心智模型與原型', ['IXD01', 'IXD02', 'IXD03']], ['錯誤預防與表單', ['IXD04', 'IXD05']],
-      ['載入、空狀態與導覽', ['IXD06', 'IXD07']], ['無障礙、鍵盤與觸控', ['IXD08', 'IXD09', 'IXD10']]]);
+      ['載入、空狀態與導覽', ['IXD06', 'IXD07']], ['無障礙、鍵盤與觸控', ['IXD08', 'IXD09', 'IXD10']], ['動效、原型測試與介面文案', ['IXD11', 'IXD12', 'IXD13']]]);
     expect(curriculum.islands.map(i => i.id)).toEqual([...ISLAND_IDS]);
     // The world shows it as open (a catalog anchor and its first lesson); its place on the map stays planned.
     expect(getIsland('interaction-design')).toMatchObject({ regionId: 'design', order: 3, status: 'available', mapState: 'planned', entryPoints: [
@@ -280,7 +288,7 @@ describe('IXD lessons as a writer would write them (synthetic, never registered)
 });
 
 describe('the interaction-design island: prepared in IXD-0, published from IXD-1a', () => {
-  it('publishes IXD01–IXD10 in id order and in its units, as their IXD_SHAPES rows say; IXD11–IXD14 stay planned outlines without a page', () => {
+  it('publishes IXD01–IXD13 in id order and in its units, as their IXD_SHAPES rows say; IXD14 stays a planned outline without a page', () => {
     const written = lessons.filter(l => l.islandId === 'interaction-design');
     // IXD-1a: the minutes are the writers'; no row has an optional part (both capabilities are each lesson's own).
     expect(written.map(l => [l.lessonId, l.estimatedMinutes, l.capabilities, l.activity])).toEqual([
@@ -291,8 +299,11 @@ describe('the interaction-design island: prepared in IXD-0, published from IXD-1
       // IXD-2: + IXD06–IXD10; IXD08 is case-analysis first.
       ['IXD06', 50, ['web-code', 'case-analysis'], 'dom-explorer'], ['IXD07', 50, ['web-code', 'case-analysis'], 'dom-explorer'],
       ['IXD08', 55, ['case-analysis', 'web-code'], 'case-analysis'], ['IXD09', 60, ['web-code', 'case-analysis'], 'dom-explorer'],
-      ['IXD10', 50, ['web-code', 'case-analysis'], 'dom-explorer']]);
-    expect(Object.keys(curriculum.contents).filter(id => id.startsWith('IXD'))).toEqual(['IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10']);
+      ['IXD10', 50, ['web-code', 'case-analysis'], 'dom-explorer'],
+      // IXD-3: + IXD11 (web-code first), IXD12 and IXD13 (case-analysis first).
+      ['IXD11', 55, ['web-code', 'case-analysis'], 'dom-explorer'], ['IXD12', 60, ['case-analysis', 'web-code'], 'case-analysis'],
+      ['IXD13', 50, ['case-analysis', 'web-code'], 'case-analysis']]);
+    expect(Object.keys(curriculum.contents).filter(id => id.startsWith('IXD'))).toEqual(['IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13']);
     for (const l of written) {
       const s = IXD_SHAPES[l.lessonId], b = blueprint(l.lessonId);
       expect(l, l.lessonId).toMatchObject({ slug: b.slug, title: b.title, learningObjectives: b.learningObjectives, difficulty: b.difficulty, prerequisites: b.prerequisites,
@@ -371,11 +382,75 @@ describe('the interaction-design island: prepared in IXD-0, published from IXD-1
       ['IXD08', [['ixd08-x-pour', 'classify'], ['ixd08-x-levels', 'decision-table'], ['ixd08-x-priority', 'order']]],
       ['IXD09', [['ixd09-x-order', 'order'], ['ixd09-x-log', 'classify']]], ['IXD10', [['ixd10-x-difficulty', 'table'], ['ixd10-x-gestures', 'classify']]]]);
   });
-  it('changes no other lesson: the published case and web-code lessons are the same plus IXD01–IXD10, and the curriculum is valid', () => {
+  it('IXD-3: IXD11–IXD13 follow their rows\' modes: IXD11 a beginner and an intermediate panel beside a fixed page; IXD12 (case-analysis first) fixed pages only, no modes and no page exercise; IXD13 (case-analysis first) an advanced HTML fragment (W18c) beside a fixed page', () => {
+    const panel = (mode: string) => [mode, true, false, ['css'], ['html']], fragment = ['advanced', false, true, ['html'], ['css', 'js']];
+    const expected = { IXD11: [panel('beginner'), panel('intermediate')], IXD12: [], IXD13: [fragment] } as const;
+    for (const id of ['IXD11', 'IXD12', 'IXD13'] as const) {
+      const web = curriculum.contents[id]!.webCode!;
+      // IXD12's row has no modes, so the lesson declares none (as IXD03); the others declare their row's.
+      if (id === 'IXD12') expect(web.modes, id).toBeUndefined();
+      else expect(web.modes, id).toEqual(IXD_SHAPES[id].modes);
+      // The panels' learner file is style.css only; the advanced exercise edits index.html only, its styles and script fixed.
+      expect(web.exercises.map(x => [x.design?.mode, isPanel(x.design), isHtmlFragment(x.design), Object.keys(x.starter), Object.keys(x.fixed ?? {})]), id).toEqual(expected[id]);
+      // Every design check, on a page or in an exercise, states its category (IXD11's page has a distinct, B).
+      for (const step of [...web.examples.flatMap(e => e.observe), ...web.exercises.flatMap(x => x.steps)])
+        if ('check' in step && ['contrast', 'color', 'scale', 'rank', 'grouping', 'align', 'same', 'distinct'].includes(step.check))
+          expect(['A', 'B', 'C'], `${id} ${step.label}`).toContain((step as { category?: string }).category);
+      // Their pages are fixed: no panel example.
+      for (const e of web.examples) expect(e.design, `${id} ${e.id}`).toBeUndefined();
+    }
+    expect(['IXD11', 'IXD12', 'IXD13'].map(id => [id, curriculum.contents[id as 'IXD11']!.webCode!.examples.map(e => e.id), curriculum.contents[id as 'IXD11']!.webCode!.exercises.map(x => x.id)])).toEqual([
+      ['IXD11', ['ixd11-shelf'], ['ixd11-x-drawer', 'ixd11-x-added']], ['IXD12', ['ixd12-proto-r1', 'ixd12-proto-r2'], []], ['IXD13', ['ixd13-delete-dialog'], ['ixd13-x-cancel-order']]]);
+    // Case-analysis first: at least three case exercises (IXD12 five, IXD13 four); IXD11, web-code first, has three as well.
+    expect(['IXD11', 'IXD12', 'IXD13'].map(id => [id, curriculum.contents[id as 'IXD11']!.cases!.exercises.map(x => [x.id, x.kind])])).toEqual([
+      ['IXD11', [['ixd11-x-purpose', 'classify'], ['ixd11-x-fly', 'choice'], ['ixd11-x-policy', 'decision-table']]],
+      ['IXD12', [['ixd12-x-findings', 'classify'], ['ixd12-x-record', 'order'], ['ixd12-x-metrics', 'table'], ['ixd12-x-charts', 'table'], ['ixd12-x-claims', 'classify']]],
+      ['IXD13', [['ixd13-x-buttons', 'classify'], ['ixd13-x-terms', 'matrix'], ['ixd13-x-points', 'choice'], ['ixd13-x-tone', 'decision-table']]]]);
+    // IXD12's charts (CA8) are a scenario's: the two bar charts its table exercise reads.
+    expect(curriculum.contents.IXD12!.cases!.scenarios.flatMap(s => (s.charts ?? []).map(c => [s.id, c.id, c.kind]))).toEqual([['ixd12-results', 'by-task', 'bar'], ['ixd12-results', 'report', 'bar']]);
+  });
+  it('IXD-3 (D2): every IXD11 page that moves has the approved reduced-motion model: the labelled native select 動態 (跟隨系統（預設）, then 模擬減少動態), the reset to the system, the note that the simulation changes no system setting, and the same reduced rules under the real preference and under the simulation only', () => {
+    const web = curriculum.contents.IXD11!.webCode!;
+    // The page's own HTML: the example's file, each panel exercise's fixed page (its style.css only sets the tokens).
+    const pages = [...web.examples.map(e => [e.id, e.files.html ?? ''] as const), ...web.exercises.map(x => [x.id, x.fixed?.html ?? ''] as const)];
+    expect(pages.map(([id]) => id)).toEqual(['ixd11-shelf', 'ixd11-x-drawer', 'ixd11-x-added']);
+    /** A block's rules, `selector { declarations }`, each as [selector, its declarations trimmed and joined]. */
+    const rules = (css: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => [m[1].trim(), m[2].split(';').map(d => d.trim()).filter(Boolean).join('; ')]);
+    for (const [id, html] of pages) {
+      // The control: a native select named by its visible label 動態, the system first and selected (nothing preselected),
+      // the simulation second; a reset button; the visible note.
+      expect(html, id).toContain('<label for="motion">動態</label>');
+      const select = html.match(/<select id="motion">([\s\S]*?)<\/select>/)?.[1] ?? '';
+      expect([...select.matchAll(/<option value="([^"]*)">([^<]*)<\/option>/g)].map(m => [m[1], m[2]]), id).toEqual([['system', '跟隨系統（預設）'], ['reduce', '模擬減少動態']]);
+      expect(select, id).not.toMatch(/selected/);
+      expect(html, id).toContain('<button type="button" id="motion-reset">重設為跟隨系統</button>');
+      expect(html, id).toContain('<p class="motion-note">模擬只影響這個預覽，不會改變作業系統的設定。</p>');
+      // The fixed script marks <html data-motion="reduce"> for the simulation only, and removes the mark on 跟隨系統 and on the reset.
+      expect(html, id).toContain("if (motion.value === 'reduce') document.documentElement.dataset.motion = 'reduce';");
+      expect(html.match(/delete document\.documentElement\.dataset\.motion;/g), id).toHaveLength(2);
+      expect(html, id).toContain("motion.value = 'system';");
+      // The reduced rules: under the real preference, and the same rules again under the simulation's mark, nothing else
+      // marked (the simulation only adds the reduced version; no rule asks for motion, no no-preference query).
+      const style = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '';
+      const at = style.indexOf('@media (prefers-reduced-motion: reduce) {');
+      expect(at, id).toBeGreaterThan(0);
+      let depth = 0, end = style.indexOf('{', at);
+      for (let i = end; i < style.length; i++) { if (style[i] === '{') depth++; else if (style[i] === '}' && --depth === 0) { end = i; break; } }
+      const media = rules(style.slice(style.indexOf('{', at) + 1, end));
+      const simulated = [...style.matchAll(/:root\[data-motion="reduce"\]\s+([^{]+)\{([^}]*)\}/g)].map(m => [m[1].trim(), m[2].split(';').map(d => d.trim()).filter(Boolean).join('; ')]);
+      expect(media.length, id).toBeGreaterThan(0);
+      expect(simulated, id).toEqual(media);
+      expect(style.match(/data-motion/g), id).toHaveLength(simulated.length);
+      expect(style, id).not.toMatch(/no-preference/);
+    }
+    // The essential feedback of 加入購物車 is a status message with the result in words, not only the number's pulse.
+    expect(web.exercises.find(x => x.id === 'ixd11-x-added')!.fixed!.html).toContain('<p id="cart-message" class="message" role="status"></p>');
+  });
+  it('changes no other lesson: the published case and web-code lessons are the same plus IXD01–IXD13, and the curriculum is valid', () => {
     // IXD-0: UI01–UI03, UI10, UI11, UI14, UI15; the web-code islands ui-design and the web region's; the case-analysis islands SA, MIS, UI.
-    // IXD-1b: + IXD04 and IXD05. IXD-2: + IXD06–IXD10.
+    // IXD-1b: + IXD04 and IXD05. IXD-2: + IXD06–IXD10. IXD-3: + IXD11–IXD13.
     expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.capabilities.includes('case-analysis')).map(l => l.lessonId))
-      .toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10']);
+      .toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13']);
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('web-code')).map(l => l.islandId))])
       .toEqual(['ui-design', 'interaction-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId))])

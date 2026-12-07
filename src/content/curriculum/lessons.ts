@@ -756,7 +756,11 @@ export function uiFromBlueprint(lessonId: string, summary: string, minutes: numb
  * advanced HTML fragment (W18c) and case exercises (CA1, CA2).
  * IXD-2 (2026-12-08): IXD06–IXD10 are written on their rows, unchanged: IXD06, IXD07 and IXD09 on beginner and
  * intermediate panels with an advanced HTML fragment (W18c); IXD08 case-analysis first with a beginner panel and an
- * advanced HTML fragment; IXD10 on beginner and intermediate panels only. IXD11–IXD14 are not written yet.
+ * advanced HTML fragment; IXD10 on beginner and intermediate panels only.
+ * IXD-3 (2026-12-08): IXD11–IXD13 are written on their rows, unchanged: IXD11 on beginner and intermediate panels, its
+ * moving pages on D2's model (the system's preference by default, the labelled page-level simulation, a reset that
+ * follows the system again); IXD12 case-analysis first with two fixed pages and no modes; IXD13 case-analysis first
+ * with an advanced HTML fragment (W18c) and a fixed page. IXD14 is not written yet.
  */
 type IxdShape = UiShape;
 /** A page to repair with case exercises beside it: both capabilities are the lesson's own (no †). */
@@ -1142,8 +1146,11 @@ const uiDesign: Outline[] = [
  * fragment (W18c), and case exercises (CA1, CA2) beside them. IXD-2 (2026-12-08): IXD06–IXD10, Intermediate as well:
  * IXD06, IXD07 and IXD09 like IXD04 and IXD05 (beginner and intermediate panels, an advanced HTML fragment); IXD08
  * case-analysis first (as IXD03 and UI10) with a beginner panel and an advanced HTML fragment beside its case
- * exercises; IXD10 on beginner and intermediate panels with case exercises (CA1, CA7's table). IXD11–IXD14 come next
- * (IXD-3, IXD-4).
+ * exercises; IXD10 on beginner and intermediate panels with case exercises (CA1, CA7's table). IXD-3 (2026-12-08):
+ * IXD11–IXD13: IXD11 (Intermediate) on beginner and intermediate panels whose pages follow the system's reduced-motion
+ * preference and simulate it (D2), with case exercises (CA1, CA2); IXD12 (Advanced) case-analysis first (as IXD03) on
+ * two fixed prototype pages, with CA1, CA7's tables and CA8's charts; IXD13 (Intermediate) case-analysis first with a
+ * fixed page and an advanced HTML fragment (W18c) beside CA1 and CA2. IXD14 comes next (IXD-4).
  */
 const interactionDesign: Outline[] = [
   // IXD-1a (2026-12-07): signifiers and feedback (IXD01), mental models and consistency (IXD02), prototyping fidelity (IXD03).
@@ -1160,6 +1167,11 @@ const interactionDesign: Outline[] = [
   ixdFromBlueprint('IXD08', '用 POUR 四個原則把島嶼書店結帳畫面的問題分類，讀懂 WCAG 的 A、AA、AAA 與常見準則，找出只靠顏色、滑鼠或聲音才能用的地方並排出修正順序，再動手修好訂單狀態與購物車的標記。', 55),
   ixdFromBlueprint('IXD09', '把只用鍵盤與使用螢幕閱讀器當成使用情境：規劃跟著閱讀順序的焦點順序、讓焦點與「跳至主要內容」看得見，替元件給出清楚的名稱、角色與狀態，並把走查紀錄整理成必須修正的問題清單。', 60),
   ixdFromBlueprint('IXD10', '用 Fitts 定律比較目標的距離與大小，依 WCAG 2.5.8 與本課的 44px 規則找出太小、太近的觸控目標，並替向左滑刪除這類隱藏手勢補上看得見、點一下就能完成的替代操作。', 50),
+  // IXD-3 (2026-12-08): motion, easing and reduced motion (IXD11, D2), prototype testing and iteration (IXD12), UX writing
+  // and microcopy (IXD13).
+  ixdFromBlueprint('IXD11', '分辨島嶼書店的動效是在指出方向、說明因果與連續，還是只是裝飾或可能造成不適，用設計控制面板替購物車抽屜與加入購物車的回饋設定時間與緩動，並在預設跟隨系統的頁面上模擬減少動態，改成淡入淡出、立即變化或拿掉，讓必要的回饋不只靠動畫。', 55),
+  ixdFromBlueprint('IXD12', '以島嶼書店的結帳原型為例，把設計想法寫成可被推翻的假設與測試計畫，分類兩輪測試的觀察、算出成功率與任務時間的變化、判讀圖表能支持的結論，並在迭代紀錄寫下每次修改的理由與結果。', 60),
+  ixdFromBlueprint('IXD13', '把按鈕與提示寫成說出動作與對象的行動文字，讓看得到的字就是按鈕的名稱；用一份用語表讓同一件事在每個畫面用同一個詞，並依情境與後果能否復原調整語氣，讓一個流程不必猜下一步。', 50),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */
