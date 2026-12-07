@@ -1,0 +1,13 @@
+shots/entry-regions-design-desktop.png
+shots/curriculum-ixd-island-desktop.png
+shots/ixd14-top-desktop.png
+shots/entry-regions-design-desktop-dark.png
+shots/curriculum-ixd-island-desktop-dark.png
+shots/ixd14-top-desktop-dark.png
+shots/entry-regions-design-mobile.png
+shots/curriculum-ixd-island-mobile.png
+shots/ixd14-top-mobile.png
+shots/entry-regions-design-mobile-dark.png
+shots/curriculum-ixd-island-mobile-dark.png
+shots/ixd14-top-mobile-dark.png
+exit=0

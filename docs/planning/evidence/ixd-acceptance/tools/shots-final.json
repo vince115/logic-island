@@ -1,0 +1,14 @@
+[
+ {"name":"ixd01-panel-checked","slug":"affordances-signifiers-and-feedback","selector":"[data-web-exercise]","nth":0,"check":true},
+ {"name":"ixd04-html-checked","slug":"error-prevention-and-messages","selector":"[data-web-exercise=\"ixd04-x-message-markup\"]","check":true},
+ {"name":"ixd06-html-checked","slug":"loading-empty-and-progress-states","selector":"[data-web-exercise=\"ixd06-x-export\"]","check":true,"projects":["desktop"]},
+ {"name":"ixd08-case-pour-checked","slug":"accessibility-principles","selector":"#case-exercises article","nth":0,"check":true},
+ {"name":"ixd09-focus-checked","slug":"keyboard-and-screen-reader-use","selector":"[data-web-exercise=\"ixd09-x-focus\"]","check":true,"projects":["desktop"]},
+ {"name":"ixd10-target-checked","slug":"target-size-and-gestures","selector":"[data-web-exercise]","nth":0,"check":true},
+ {"name":"ixd11-motion-example","slug":"motion-and-reduced-motion","selector":"[data-web-example=\"ixd11-shelf\"]"},
+ {"name":"ixd12-charts","slug":"prototype-testing-and-iteration","selector":"#exercises article","nth":3,"projects":["desktop"]},
+ {"name":"ixd13-matrix","slug":"ux-writing-and-microcopy","selector":"#case-exercises article","nth":1,"projects":["desktop"]},
+ {"name":"ixd14-stages","slug":"interaction-design-capstone","selector":"ol[class*=\"stageList\"] >> xpath=..","nth":0},
+ {"name":"ixd14-stage3-html-checked","slug":"interaction-design-capstone","selector":"[data-web-exercise=\"ixd14-x-keyboard\"]","check":true},
+ {"name":"ixd14-challenge-checked","slug":"interaction-design-capstone","selector":"[data-web-exercise=\"ixd14-x-confirm\"]","check":true}
+]

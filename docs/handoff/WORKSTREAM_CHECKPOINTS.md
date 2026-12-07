@@ -2,7 +2,7 @@
 
 > 用途：多個 Agent 同時工作時，任何一個行程結束（例如 2026-12-06 下午主行程退出，兩個引擎 Agent 停了約四小時）都能從這裡接手，不重做已完成的部分。每完成一批或每個工作流有實質進度就更新本檔；以 Git 的實際狀態為準，本檔只是索引。
 >
-> 最後更新：2026-12-08（Asia/Taipei），由課程主 Session（e6aa096c）更新。負責人 2026-12-08 核准 D1、D2；IXD-1a 到 IXD-3（#129–#134）都已合併並在 Production 驗證，main `aac0777`，313／520；IXD-4（IXD14，互動設計島 14／14）在本檔所在的 `ixd/4-batch-4`，完整閘門通過。
+> 最後更新：2026-12-08（Asia/Taipei），由課程主 Session（e6aa096c）更新。負責人 2026-12-08 核准 D1、D2；IXD-1a 到 IXD-4（#129–#135）都已合併並在 Production 驗證，main `486d3a7`，314／520，互動設計島 14／14 全部發布；本島的 Production 最終驗收在本檔所在的 `docs/ixd-acceptance`。
 
 ## 重新啟動時的步驟
 
@@ -34,7 +34,8 @@
 | IXD-1b：IXD04、IXD05 | `ixd/1b-batch-1` | — | main `141dd05`，以 merge 併入 `918586f` | **已合併**：#132 → main `c224d1e`（樹與 PR head `cf8128b` 相同；併入 main 之後重新驗證 E2E 399 passed／0 failed）；Production 305／520、設計區 20／56、IXD04、IXD05 在 320、375、390 px 不溢出 | — （對 Production 跑的 E2E：互動設計島 16 passed；個案、目錄、導覽等 189 passed／0 failed） |
 | IXD-2：IXD06–IXD10 | `ixd/2-batch-2` | — | main `c224d1e` | **已合併**：#133 → main `583512c`；Production 310／520、設計區 25／56、IXD06–IXD10 在 320、375、390 px 不溢出 | — |
 | IXD-3：IXD11–IXD13 | `ixd/3-batch-3` | — | main `583512c` | **已合併**：#134 → main `aac0777`；Production 313／520、設計區 28／56、IXD11–IXD13 在 320、375、390 px 不溢出，D2 的模擬在 Production 通過 | — |
-| IXD-4：IXD14 | `ixd/4-batch-4`（本檔所在） | 整合副本 scratchpad `ixd4-int` | main `aac0777` | 撰寫、校對、整合；主導者修正 W16 的 `scale`（沒有畫出的外框不算寬度）；完整閘門通過 | PR、CI、合併、Production 確認 314／520 與本島全部完成；之後做本島的 Production 最終驗收 |
+| IXD-4：IXD14 | `ixd/4-batch-4` | — | main `aac0777` | **已合併**：#135 → main `486d3a7`（樹與 PR head `5628060` 相同）；Production 部署 `githubCommitSha` 等於 `486d3a7`，314／520、設計區 29／56、互動設計島 14 堂（入門 3 · 中級 9 · 進階 2），IXD14 在 320、375、390 px 不溢出 | — |
+| 互動設計島的 Production 最終驗收 | `docs/ixd-acceptance`（本檔所在） | 驗收的工具與原始輸出在 scratchpad `ixdaccept/`、`prodixd/out-4` | main `486d3a7` | 最終驗收完成；證據與完成報告、已知問題（只開放一部分的島的「全部完成」訊息） | PR、CI、合併 |
 ## 相依（依技術相依，不是同時修改造成的暫時限制）
 
 | 課 | 需要 | 種類 |
