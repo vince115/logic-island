@@ -1,5 +1,9 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
+import { blanksOf, decisionBlanks, scenarioOf } from '@/lib/case/check';
+import { resolveScenario } from '@/lib/case/derive';
+import { decisionTableById } from '@/lib/case/query';
+import type { CaseExercise } from '@/lib/case/types';
 import { catalogLessons, lessonsOfIsland } from '@/content/world/catalog';
 import { labRegistry } from '@/content/world/labs';
 
@@ -115,12 +119,12 @@ test('課綱目錄：二十二座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   for (const l of lessons.filter(l => l.islandId === 'ui-design')) await expect(ui.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(ui.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(0);
   // IXD-1a: 互動設計島 lists its 14 lessons: IXD01–IXD03 are links, the other 11 are marked 規劃中 and not linked.
-  // IXD-1b: + IXD04–IXD05: five links, the other 9 規劃中.
+  // IXD-1b: + IXD04–IXD05: five links, the other 9 規劃中. IXD-2: + IXD06–IXD10: ten links, the other 4 規劃中.
   const ixd = page.getByRole('region', { name: /互動設計島/ });
   await expect(ixd.getByRole('listitem')).toHaveCount(14);
-  await expect(ixd.locator('ol a')).toHaveCount(5);
+  await expect(ixd.locator('ol a')).toHaveCount(10);
   for (const l of lessons.filter(l => l.islandId === 'interaction-design')) await expect(ixd.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
-  await expect(ixd.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(9);
+  await expect(ixd.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(4);
   const complete = lessons.filter(l => l.lessonStatus === 'complete').length;
   await expect(page.getByText('完整教材', { exact: true })).toHaveCount(complete);
   expect(lessons.length - complete + DB_PLANNED, 'every lesson of the four written islands has its page').toBe(0);
@@ -522,10 +526,25 @@ test('所有完整教材：每頁都沒有水平溢出，長程式碼、樹與�
 // IXD-1b (2026-12-08): IXD04 and IXD05 on a phone's widths. Each page holds design panels, an HTML editor with fixed code
 // beside it (W18c) and two case boards; at 320, 375 and 390 px the page does not scroll sideways, and every select and
 // radio button of the case boards (a select per classified item, a radio per option of a choice) is inside the screen.
-test('互動設計島 IXD04、IXD05 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單與選項都在畫面寬度之內', async ({ page }) => {
-  test.setTimeout(180_000);
-  const ixd = lessons.filter(l => l.lessonId === 'IXD04' || l.lessonId === 'IXD05');
-  expect(ixd.map(l => l.lessonId)).toEqual(['IXD04', 'IXD05']);
+// IXD-2 (2026-12-08): + IXD06–IXD10 (IXD08 case-analysis first, its boards still in #case-exercises after its design
+// exercises). Their boards add an order (上移 and 下移 per item), a decision table (a select per blanked condition and
+// action) and a table (a text field per blank): those controls are counted and kept inside the screen too. 90 s a
+// lesson, as IXD-1b's two had (180 s).
+/** The controls a case board draws for an exercise (case-board.tsx). */
+function boardControls(lessonId: string, e: CaseExercise) {
+  if (e.kind === 'classify') return e.items.length;
+  if (e.kind === 'choice') return e.options.length;
+  if (e.kind === 'order') return 2 * e.items.length;
+  if (e.kind === 'decision-table') {
+    const cases = curriculum.contents[lessonId as 'IXD04']!.cases!;
+    return decisionBlanks(e, decisionTableById(resolveScenario(scenarioOf(cases.scenarios, e)), e.table)).length;
+  }
+  return blanksOf(e).length;
+}
+test('互動設計島 IXD04–IXD10 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
+  const ixd = lessons.filter(l => l.islandId === 'interaction-design' && Number(l.lessonId.slice(3)) >= 4);
+  expect(ixd.map(l => l.lessonId)).toEqual(['IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10']);
+  test.setTimeout(90_000 * ixd.length);
   for (const [width, height] of [[320, 568], [375, 812], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
     for (const lesson of ixd) {
@@ -536,9 +555,11 @@ test('互動設計島 IXD04、IXD05 在 320、375、390 px：頁面不水平捲�
       const boards = exercises.map(e => page.locator('#case-exercises').getByRole('article', { name: e.title, exact: true }));
       for (const board of boards) await expect(board.getByRole('button', { name: '檢查' }), at).toBeVisible();
       await expect.poll(() => noOverflow(page), `${at} 沒有水平溢出`).toBeLessThanOrEqual(0);
-      // A classify has one select per item, a choice one radio button per option.
-      const expected = exercises.reduce((n, e) => n + (e.kind === 'classify' ? e.items.length : e.kind === 'choice' ? e.options.length : 0), 0);
-      const boxes = (await Promise.all(boards.map(b => b.locator('select, input[type="radio"]').evaluateAll(all => all.map(c => {
+      // A classify has one select per item, a choice one radio button per option; IXD-2: an order two move buttons per item,
+      // a decision table one select per blank, a table one text field per blank.
+      const expected = exercises.reduce((n, e) => n + boardControls(lesson.lessonId, e), 0);
+      const controls = 'select, input[type="radio"], input:not([type]), button[aria-label^="上移「"], button[aria-label^="下移「"]';
+      const boxes = (await Promise.all(boards.map(b => b.locator(controls).evaluateAll(all => all.map(c => {
         const r = c.getBoundingClientRect();
         return { left: r.left, right: r.right, screen: document.documentElement.clientWidth };
       }))))).flat();

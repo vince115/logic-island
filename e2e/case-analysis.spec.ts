@@ -1,6 +1,6 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { curriculum, islands, lessons } from '@/content/curriculum';
-import { blanksOf, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
+import { blanksOf, cardName, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
 import { qualityRuleById } from '@/lib/case/quality';
 import { caseQueryValue, decisionTableById, rowsWhere } from '@/lib/case/query';
@@ -50,6 +50,14 @@ import { getIsland } from '@/content/world';
  * category) and a choice (the first check's timing, from its decision table). The loop below walks them by keyboard. A
  * test of their own checks both pages at 320, 375 and 390 px: no sideways scroll, every select and radio of the case
  * boards inside the screen.
+ *
+ * IXD-2 (2026-12-08): + IXD06–IXD10, picked up by the loop below. IXD06 a choice (the search's wait, from its decision
+ * table) and a classify (eight empty screens into four kinds); IXD07 a classify (ten cues into 在哪裡、去哪裡、怎麼回去)
+ * and a choice (a navigation pattern from its decision table); IXD08, case-analysis first (as IXD03), a classify (ten
+ * problems into POUR), a decision table (WCAG levels, R1 and R6 blanked) and an order (six problems' fixing order);
+ * IXD09 an order (收件資料's ten elements in focus order) and a classify (ten walkthrough notes into five kinds); IXD10 a
+ * table (D/W, three blanks) and a classify (eight gestures into three kinds). Their pages at 320, 375 and 390 px join
+ * IXD04's and IXD05's test in e2e/curriculum.spec.ts.
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -67,8 +75,8 @@ const caseLessons = lessons.filter(l => curriculum.contents[l.lessonId]?.cases);
 const caseIslands = [...new Set(caseLessons.map(l => l.islandId))];
 const caseLessonsOf = (islandId: string) => caseLessons.filter(l => l.islandId === islandId);
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-/** How the board shortens a card's text in a control's name (case-board.tsx). */
-const short = (t: string) => t.length > 24 ? `${t.slice(0, 24)}…` : t;
+// A control names its card as the board does (check.ts cardName: the text without its `code` marks, shortened to 24
+// characters); the card itself is drawn with the marks as code (Rich), so its visible text has no backticks.
 
 /**
  * Types text as key presses into the focused element. A focused select picks the option whose name starts with what is
@@ -100,7 +108,7 @@ async function enterReference(page: Page, box: Locator, e: CaseExercise, s: Case
     case 'classify':
       for (const item of e.items) {
         const category = e.answer[item];
-        await choose(page, box.getByRole('combobox', { name: `「${short(cardText(s, item))}」的類別`, exact: true }), e.categories.find(c => c.id === category)!.label, category);
+        await choose(page, box.getByRole('combobox', { name: `「${cardName(s, item)}」的類別`, exact: true }), e.categories.find(c => c.id === category)!.label, category);
       }
       return;
     case 'order': {
@@ -109,14 +117,14 @@ async function enterReference(page: Page, box: Locator, e: CaseExercise, s: Case
       for (const [i, item] of target.entries()) {
         const at = order.indexOf(item);
         if (at === i) continue;
-        const up = box.getByRole('button', { name: `上移「${short(cardText(s, item))}」`, exact: true });
+        const up = box.getByRole('button', { name: `上移「${cardName(s, item)}」`, exact: true });
         await up.focus();
         for (let n = 0; n < at - i; n++) await page.keyboard.press('Enter');
         order.splice(at, 1);
         order.splice(i, 0, item);
       }
       const shown = box.getByRole('list', { name: '目前的順序' }).getByRole('listitem');
-      for (const [i, item] of target.entries()) await expect(shown.nth(i), item).toContainText(cardText(s, item));
+      for (const [i, item] of target.entries()) await expect(shown.nth(i), item).toContainText(cardText(s, item).replace(/`/g, ''));
       return;
     }
     case 'matrix':
@@ -302,7 +310,8 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   // and UI11, web-code first with † case exercises like UI01–UI03. UI-4: + UI14, like UI11 (UI12 and UI13 have none).
   // UI-5: + UI15, web-code and visualization (its challenge stages) first, with a † classify and a † matrix.
   // IXD-1a: + 互動設計島: IXD01 and IXD02 web-code first with case exercises, IXD03 case-analysis first. IXD-1b: + IXD04
-  // and IXD05, web-code first with case exercises.
+  // and IXD05, web-code first with case exercises. IXD-2: + IXD06, IXD07, IXD09 and IXD10 (web-code first) and IXD08
+  // (case-analysis first).
   expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design']);
   expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
   expect(caseLessonsOf('ui-design').map(l => [l.lessonId, l.capabilities, l.activity])).toEqual([
@@ -316,17 +325,38 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   // SA's and MIS's lessons are case-analysis first; among the UI lessons only UI10 is.
   expect(caseLessons.filter(l => l.capabilities[0] === 'case-analysis' && l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(['UI10']);
   // IXD-1a: IXD01–IXD03, all with case exercises; among them only IXD03 is case-analysis first. IXD-1b: + IXD04–IXD05.
+  // IXD-2: + IXD06–IXD10, all with case exercises; IXD08 is case-analysis first too.
   expect(caseLessonsOf('interaction-design').map(l => [l.lessonId, l.capabilities, l.activity])).toEqual([
     ['IXD01', ['web-code', 'case-analysis'], 'dom-explorer'], ['IXD02', ['web-code', 'case-analysis'], 'dom-explorer'],
     ['IXD03', ['case-analysis', 'web-code'], 'case-analysis'],
-    ['IXD04', ['web-code', 'case-analysis'], 'dom-explorer'], ['IXD05', ['web-code', 'case-analysis'], 'dom-explorer']]);
+    ['IXD04', ['web-code', 'case-analysis'], 'dom-explorer'], ['IXD05', ['web-code', 'case-analysis'], 'dom-explorer'],
+    ['IXD06', ['web-code', 'case-analysis'], 'dom-explorer'], ['IXD07', ['web-code', 'case-analysis'], 'dom-explorer'],
+    ['IXD08', ['case-analysis', 'web-code'], 'case-analysis'], ['IXD09', ['web-code', 'case-analysis'], 'dom-explorer'],
+    ['IXD10', ['web-code', 'case-analysis'], 'dom-explorer']]);
   expect(caseLessonsOf('interaction-design').map(l => [l.lessonId, curriculum.contents[l.lessonId]!.cases!.exercises.map(e => e.kind)])).toEqual([
     ['IXD01', ['classify', 'classify']], ['IXD02', ['classify', 'matrix']], ['IXD03', ['choice', 'decision-table', 'order', 'matrix', 'classify']],
-    ['IXD04', ['choice', 'classify']], ['IXD05', ['classify', 'choice']]]);
+    ['IXD04', ['choice', 'classify']], ['IXD05', ['classify', 'choice']],
+    ['IXD06', ['choice', 'classify']], ['IXD07', ['classify', 'choice']], ['IXD08', ['classify', 'decision-table', 'order']],
+    ['IXD09', ['order', 'classify']], ['IXD10', ['table', 'classify']]]);
   // IXD-1b: the two classifies' sizes (items × categories) and the two choices' options, which the loop above enters by keyboard.
   expect(['IXD04', 'IXD05'].flatMap(id => curriculum.contents[id as 'IXD04']!.cases!.exercises.map(e => [e.id, e.kind,
     e.kind === 'classify' ? [e.items.length, e.categories.length] : e.kind === 'choice' ? [e.options.length] : []]))).toEqual([
     ['ixd04-x-safeguard', 'choice', [5]], ['ixd04-x-messages', 'classify', [8, 4]], ['ixd05-x-fields', 'classify', [11, 3]], ['ixd05-x-timing', 'choice', [3]]]);
+  // IXD-2: the same for IXD06–IXD10, with each order's items, each decision table's blanked selects (rules × conditions
+  // and actions) and each table's text fields, which the loop above enters by keyboard.
+  const sizeOf = (lessonId: string, e: CaseExercise) => {
+    if (e.kind === 'classify') return [e.items.length, e.categories.length];
+    if (e.kind === 'choice' || e.kind === 'order') return [e.kind === 'choice' ? e.options.length : e.items.length];
+    const cases = curriculum.contents[lessonId as 'IXD06']!.cases!;
+    if (e.kind === 'decision-table') return [decisionBlanks(e, decisionTableById(resolveScenario(scenarioOf(cases.scenarios, e)), e.table)).length];
+    return e.kind === 'table' ? [blanksOf(e).length] : [];
+  };
+  expect(['IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10'].flatMap(id => curriculum.contents[id as 'IXD06']!.cases!.exercises.map(e => [e.id, e.kind, sizeOf(id, e)]))).toEqual([
+    ['ixd06-x-search-wait', 'choice', [4]], ['ixd06-x-empties', 'classify', [8, 4]],
+    ['ixd07-x-cues', 'classify', [10, 3]], ['ixd07-x-pattern', 'choice', [4]],
+    ['ixd08-x-pour', 'classify', [10, 4]], ['ixd08-x-levels', 'decision-table', [8]], ['ixd08-x-priority', 'order', [6]],
+    ['ixd09-x-order', 'order', [10]], ['ixd09-x-log', 'classify', [10, 5]],
+    ['ixd10-x-difficulty', 'table', [3]], ['ixd10-x-gestures', 'classify', [8, 3]]]);
   // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
   expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
@@ -351,7 +381,7 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     await page.goto(`/regions/${getIsland(id)!.regionId}`);
     const name = islands.find(i => i.id === id)!.name, card = page.getByRole('article', { name: new RegExp(name) });
     // UI-5: an island with every lesson published (UI 設計島 since UI15) says 已開放, the others 部分開放 (region-page.tsx).
-    // IXD-1a: 互動設計島 (3 of 14) says 部分開放. IXD-1b: 5 of 14, still 部分開放.
+    // IXD-1a: 互動設計島 (3 of 14) says 部分開放. IXD-1b: 5 of 14, still 部分開放. IXD-2: 10 of 14, still 部分開放.
     const all = lessons.filter(l => l.islandId === id).length === lessonsOfIsland(id).length;
     await expect(card, id).toContainText(all ? '已開放' : '部分開放');
     if (all) await expect(card, id).not.toContainText('部分開放');

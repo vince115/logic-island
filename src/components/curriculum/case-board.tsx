@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowDown, ArrowUp, Check, RotateCcw, X } from 'lucide-react';
-import { cardText, checkCaseAnswer, chosenRules, classifyTotals, decisionBlanks, filledTable, matrixKey, parseOrder, ruleLabel, type CaseCheck, type CaseFailure } from '@/lib/case/check';
+import { cardName, cardText, checkCaseAnswer, chosenRules, classifyTotals, decisionBlanks, filledTable, matrixKey, parseOrder, ruleLabel, type CaseCheck, type CaseFailure } from '@/lib/case/check';
 import { qualityRuleById, qualityRuleText } from '@/lib/case/quality';
 import { decisionTableById } from '@/lib/case/query';
 import type { CaseAnswer, CaseExercise, CaseScenario } from '@/lib/case/types';
@@ -22,7 +22,6 @@ import styles from './case-board.module.css';
  */
 
 type Kind<K extends CaseExercise['kind']> = CaseExercise & { kind: K };
-const short = (t: string) => t.length > 24 ? `${t.slice(0, 24)}…` : t;
 const startOf = (e: CaseExercise): CaseAnswer => e.kind === 'order' ? { order: e.items.join(',') } : {};
 
 function Feedback({ failures }: { failures: CaseFailure[] }) {
@@ -40,12 +39,12 @@ function Classify({ e, s, answer, set, failures, id }: { e: Kind<'classify'>; s:
   return <>
     {e.distinct && <p className={base.muted}>每個類別最多放一個項目。</p>}
     <ul className={activities.terms} aria-label="要分類的項目">{e.items.map(item => {
-      const mine = failures?.filter(f => f.key === item) ?? [], text = cardText(s, item);
+      const mine = failures?.filter(f => f.key === item) ?? [], name = cardName(s, item);
       return <li key={item}><fieldset className={activities.term} data-ok={failures ? !mine.length : undefined}>
         <legend><CardText s={s} id={item}/></legend>
         <div className={activities.row}>
           <label htmlFor={`${id}-${item}`}>類別</label>
-          <select id={`${id}-${item}`} className={styles.select} aria-label={`「${short(text)}」的類別`} value={answer[item] ?? ''} onChange={ev => set(item, ev.target.value)}>
+          <select id={`${id}-${item}`} className={styles.select} aria-label={`「${name}」的類別`} value={answer[item] ?? ''} onChange={ev => set(item, ev.target.value)}>
             <option value="">請選擇</option>
             {e.categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
@@ -73,16 +72,16 @@ function Order({ e, s, answer, setOrder, failures }: { e: Kind<'order'>; s: Case
     setOrder(next);
     // Focus stays on the moved item: on the same button, or the other one when this one is now disabled at an end.
     pending.current = `${order[i]}:${d < 0 ? (at === 0 ? 'down' : 'up') : (at === order.length - 1 ? 'up' : 'down')}`;
-    setSaid(`「${short(cardText(s, order[i]))}」現在是第 ${at + 1} 項（共 ${order.length} 項）。`);
+    setSaid(`「${cardName(s, order[i])}」現在是第 ${at + 1} 項（共 ${order.length} 項）。`);
   };
   return <>
     <ol className={styles.order} aria-label="目前的順序">{order.map((item, i) => {
-      const text = cardText(s, item), mine = failures?.filter(f => f.key === item) ?? [];
+      const name = cardName(s, item), mine = failures?.filter(f => f.key === item) ?? [];
       return <li key={item} className={styles.orderItem} data-ok={failures ? !mine.length : undefined}>
         <span className={styles.orderText}><span className={styles.position} aria-hidden>{i + 1}</span><CardText s={s} id={item}/></span>
         <span className={styles.orderButtons}>
-          <button type="button" ref={el => { buttons.current.set(`${item}:up`, el); }} aria-label={`上移「${short(text)}」`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={16} aria-hidden/>上移</button>
-          <button type="button" ref={el => { buttons.current.set(`${item}:down`, el); }} aria-label={`下移「${short(text)}」`} disabled={i === order.length - 1} onClick={() => move(i, 1)}><ArrowDown size={16} aria-hidden/>下移</button>
+          <button type="button" ref={el => { buttons.current.set(`${item}:up`, el); }} aria-label={`上移「${name}」`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={16} aria-hidden/>上移</button>
+          <button type="button" ref={el => { buttons.current.set(`${item}:down`, el); }} aria-label={`下移「${name}」`} disabled={i === order.length - 1} onClick={() => move(i, 1)}><ArrowDown size={16} aria-hidden/>下移</button>
         </span>
         <Feedback failures={mine}/>
       </li>;

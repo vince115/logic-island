@@ -101,7 +101,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
     expect(UI_DONE).toBe(15); // UI-1: UI01–UI04; UI-2a: + UI05–UI06; UI-2b: + UI07–UI09; UI-3: + UI10–UI11; UI-4: + UI12–UI14; UI-5: + UI15 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(ids('UI', UI_DONE));
-    expect(IXD_DONE).toBe(5); // IXD-1a: IXD01–IXD03; IXD-1b: + IXD04–IXD05
+    expect(IXD_DONE).toBe(10); // IXD-1a: IXD01–IXD03; IXD-1b: + IXD04–IXD05; IXD-2: + IXD06–IXD10
     expect(lessons.filter(l => l.islandId === 'interaction-design').map(l => l.lessonId)).toEqual(ids('IXD', IXD_DONE));
     expect(WEB_DONE).toBeGreaterThanOrEqual(4);
     expect(lessons.filter(l => l.islandId === 'web-foundations').map(l => l.lessonId)).toEqual(ids('WEB', WEB_DONE));
@@ -215,13 +215,13 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'ui-design' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['UI10', 'case-analysis', 'case-analysis']]);
     // IXD-1a: the interaction design lessons follow ixdFromBlueprint's per-lesson table (IXD_SHAPES): both capabilities are
     // each lesson's own (no †), so a lesson declares its row's capabilities and has the content of both; IXD03 is
-    // case-analysis first, the others web-code first.
+    // case-analysis first, the others web-code first. IXD-2: IXD08 (POUR and WCAG) is case-analysis first too, as its row says.
     for (const l of lessons.filter(l => l.islandId === 'interaction-design')) {
       const shape = IXD_SHAPES[l.lessonId];
       expect([l.capabilities, l.activity, l.supportedLanguages, l.visualizationType, !!curriculum.contents[l.lessonId]?.webCode, !!curriculum.contents[l.lessonId]?.cases], l.lessonId)
         .toEqual([shape.capabilities, shape.activity, [], shape.visualization, true, true]);
     }
-    expect(lessons.filter(l => l.islandId === 'interaction-design' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['IXD03', 'case-analysis', 'case-analysis']]);
+    expect(lessons.filter(l => l.islandId === 'interaction-design' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['IXD03', 'case-analysis', 'case-analysis'], ['IXD08', 'case-analysis', 'case-analysis']]);
     expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE), ...ids('MIS', MIS_DONE), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('IXD', IXD_DONE)]);
     // LLM-1: the language-model lessons are taught with the llm-explorer capability (its explorer is the blueprint's
     // activity), with Python beside it only where the blueprint's exercise is code-python; no other lesson declares it.

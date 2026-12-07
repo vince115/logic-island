@@ -578,5 +578,7 @@ test('Mobile Navigation Simulator：四種模式可切換操作，鍵盤、焦�
   await expect(lessons.getByRole('link', { name: /響應式導覽與表格/ })).toHaveAttribute('href', '/curriculum/responsive-navigation-and-tables');
   // MOB-1: MOB02 and MOB03 are published and linked too.
   await expect(lessons.getByRole('link', { name: /行動 UI 模式/ })).toHaveAttribute('href', '/curriculum/mobile-ui-patterns');
-  await expect(lessons.locator('a')).toHaveCount(3);
+  // IXD-2 (2026-12-08): IXD07 (導覽模式), outlined with this simulator, is published and linked too.
+  await expect(lessons.getByRole('link', { name: '導覽模式', exact: true })).toHaveAttribute('href', '/curriculum/navigation-patterns');
+  await expect(lessons.locator('a')).toHaveCount(4);
 });

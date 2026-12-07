@@ -257,7 +257,8 @@ describe('design checks (UI-0: W15, W16)', () => {
     // UI-1: every lesson with a design step is a UI design lesson, and each of UI01–UI04 has some. UI-2a: + UI05–UI06.
     // UI-2b: + UI07–UI09. UI-3: + UI10 (its † page) and UI11. UI-4: + UI12–UI14. UI-5: + UI15 (the capstone's five stages).
     // IXD-1a: + IXD01 and IXD02 (their panel pages and exercises); IXD03's fixed pages have none. IXD-1b: + IXD04 and IXD05.
-    expect(lessons.filter(l => stepsOf(l.lessonId).some(isDesignStep)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05']);
+    // IXD-2: + IXD06–IXD10 (IXD08, case-analysis first, through its beginner panel exercise).
+    expect(lessons.filter(l => stepsOf(l.lessonId).some(isDesignStep)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10']);
   });
 });
 
@@ -293,7 +294,8 @@ describe('a design control panel (UI-0: W18)', () => {
     // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09. UI-3: + UI10 (its † page) and UI11. UI-4: + UI12–UI14. UI-5: + UI15.
     // IXD-1a: + IXD01 and IXD02 (beginner panels); IXD03 (case-analysis first, fixed pages only) states no modes or design.
     // IXD-1b: + IXD04 and IXD05 (beginner and intermediate panels, and an advanced HTML fragment, W18c).
-    expect(lessons.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05']);
+    // IXD-2: + IXD06–IXD10 (IXD08 a beginner panel and an HTML fragment, IXD10 two panels and no fragment).
+    expect(lessons.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10']);
   });
 });
 
@@ -317,12 +319,13 @@ describe('isolation from the other capabilities', () => {
     // WEB-1: only the web foundations island's lessons use the web-code capability; RWD-1: and the responsive design island's.
     // UI-1: and the UI design island's (UI02 and UI03 name visual-hierarchy, web-code's other activity). IXD-1a: and the
     // interaction design island's (IXD03 is case-analysis first: its activity is case-analysis, its pages fixed examples).
+    // IXD-2: IXD08 too (case-analysis first, with a panel exercise and an HTML fragment beside its case exercises).
     for (const l of lessons) {
       const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend' || l.islandId === 'ui-design' || l.islandId === 'interaction-design';
       expect(l.capabilities.includes('web-code'), l.lessonId).toBe(web);
       // The capstones (WEB15, RWD12, MOB13, FE15; UI-5: UI15): their activity is challenge-stages. UI-3: UI10 is case-analysis
       // first (its activity is case-analysis; web-code is its † page).
-      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && !['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI15', 'UI02', 'UI03', 'UI10', 'IXD03'].includes(l.lessonId));
+      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && !['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI15', 'UI02', 'UI03', 'UI10', 'IXD03', 'IXD08'].includes(l.lessonId));
       expect(l.activity === 'challenge-stages' && web, l.lessonId).toBe(['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI15'].includes(l.lessonId));
       expect(l.activity === 'visual-hierarchy', l.lessonId).toBe(['UI02', 'UI03'].includes(l.lessonId));
       expect(!!curriculum.contents[l.lessonId]?.webCode, l.lessonId).toBe(web);

@@ -82,6 +82,28 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### IXD-2：IXD06–IXD10（2026-12-08，批次 75，`ixd/2-batch-2`，疊在 main `c224d1e` 之上）
+
+- 五堂中級課：IXD06「載入、空狀態與進度」、IXD07「導覽模式」、IXD08「無障礙原則：POUR 與 WCAG」、IXD09「鍵盤與螢幕閱讀器的使用情境」、IXD10「目標尺寸、Fitts 定律與手勢設計」；新單元「載入、空狀態與導覽」（IXD06–IXD07）與「無障礙、鍵盤與觸控」（IXD08–IXD10）。IXD06、IXD07、IXD09 有入門面板、中階面板與一個進階的 HTML 片段練習（W18c）；IXD08 以個案為主，另有入門面板與一個 W18c 練習；IXD10 只有入門與中階面板。五堂的 `IXD_SHAPES` 列沒有改，沒有新的能力、引擎階段或控制項。
+- 撰寫：一課一個撰寫 Agent、各自的副本，私用的撰寫檢查（D1 的模式規則、Chromium 的 `webBehaviourProblems`）全部通過；主導者校對每一題測驗、個案與說明（WCAG 準則與等級、對比值重算；IXD08 的一處「（4.5:1，A）」改為「（4.5:1）」，避免在教 WCAG 等級的課裡把 AA 的門檻寫成 A）。整合由另一個 Agent 在檢查副本完成，主導者刪除兩個新課程檔的未使用識別字（IXD06 的 `WebControl` 匯入、IXD10 的 `RIGHT_ORDER`），教學內容不變。
+- 主導者修正（個案板）：第一次 E2E 時 IXD08 的排序題在桌機與手機都失敗。卡片文字有 `div` 的程式碼標記，個案板以 Rich 把它畫成程式碼，但分類選單、上移與下移按鈕的名稱、移動之後的宣告與檢查器的訊息都直接用原始文字，名稱會帶著反引號。`src/lib/case/check.ts` 新增 `cardName`（去掉反引號再縮短到 24 字），個案板與檢查器都改用它；E2E 以 `cardName` 找控制項、以去掉反引號的文字比對卡片；`tests/case-board-dom.test.tsx` 新增一項。已發布的卡片中只有 SA05 的一張有標記，且在第 24 字之後，名稱不變。
+- 結果（檢查副本，main `c224d1e` 的樹＋本批，與分支的樹逐檔相同）：
+  - tsc 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）。
+  - Vitest 199 檔 **6179 passed／0 failed／9 skipped**（第一次完整執行時 `tests/world-review.test.tsx` 的 P1-37 在 5 秒的限制上逾時，同一台機器同時有另一組 E2E；修正後的完整執行沒有失敗）。
+  - Production build 342 頁（IXD-1b 337）；`/`、`/curriculum`、`/regions/design` 的初始 JavaScript 與 IXD-1b 相同；`.next/static/chunks` 只有個案課延遲載入的兩個 chunk 不同（個案板與檢查器）。
+  - UI 的建構器輸出（每一列 `UI_SHAPES` 經 `uiFromBlueprint`）與基準逐位元組相同。
+  - E2E（自己的伺服器，`curriculum`、`webcode-lessons`、`case-analysis`、`navigation`、`island-interactions`、`case-board-hydration`，桌機＋手機）**419 passed／9 skipped／0 failed**。W18c 的測試涵蓋七個片段練習（IXD04–IXD09），起始片段只在它缺的檢查不通過（在 Chromium 量過）；320、375、390 px 的測試涵蓋 IXD04–IXD10，個案練習的每個選單、選項、欄位與移動按鈕都在畫面之內。
+  - 洩題掃描：本批 36 個檔案乾淨（私有題庫只讀取）。
+- 其他：規劃中的 accessibility-checker 實驗室不再列出 IXD08、IXD09（它們的列以 case-analysis 與 dom-explorer 教，實驗室的課程是由活動推得的），只剩 DSY07；實作的 mobile-ux 實驗室多連到 IXD07。佇列的下一批是 IXD11–IXD14（IXD14 的先修 IXD12 在同一批較前面）；本島依計畫分成 IXD-3（IXD11–IXD13）與 IXD-4（IXD14），順序相同。
+- 沒有做：真機、Firefox、WebKit；螢幕閱讀器的人工測試（IXD09 的課文寫明檢查只是必要條件）。
+
+### IXD-1b 的合併與 Production 驗證（#131、#132，2026-12-08）
+
+- #131 合併為 main `918586f`；Production 部署 `918586f` 完成（commit status success）。在 Production 量：affordances-signifiers-and-feedback（320、375、390 px）、requirements-elicitation、https-and-tls（320、375 px）、ip-addressing-and-subnets、network-security-basics 在 320 px 都不水平溢出；IXD01 的個案板 16 個選單，第一個的右緣在 259 px。
+- IXD-1b 的分支以 merge 併入 main `918586f`：`e2e/curriculum.spec.ts` 衝突（兩邊各加了一個測試），兩個測試都保留。合併後在檢查副本重新驗證（樹與分支 `cf8128b` 相同）：build 337 頁，E2E 六個 spec 桌機＋手機 **399 passed／9 skipped／0 failed**（多出的兩項是 #131 的 320 px 測試），初始 JavaScript 相同，JavaScript chunk 全部相同、只有 #131 改的一個 CSS 檔不同。
+- #132 的第一次 CI 在 GitHub Actions 的服務中斷（githubstatus.com 2026-12-07 19:29Z 起的「Disruption with GitHub Actions」）時 startup_failure、沒有任何工作；恢復之後 `cf8128b` 的 CI 通過。#132 合併為 main `c224d1e`（合併後的樹與 PR head `cf8128b` 相同）。
+- Production 部署 `c224d1e` 完成（commit status success，2026-12-07 20:31Z）。以訪客的瀏覽器讀：`/curriculum` 寫著 305 堂課、規劃課程 520 堂、互動設計島「入門 3 · 中級 2 堂」；`/regions/design` 是 56 堂課程、20 堂已開放、互動設計島部分開放。IXD04（error-prevention-and-messages）、IXD05（form-design）的頁面 200，IXD06 的網址 404（還沒發布）。兩頁在 320、375、390 px 都不水平溢出，頁面上的 55 與 51 個選單、選項與欄位都在畫面之內，沒有主控台錯誤。對 Production 跑的 E2E（`c224d1e` 的 spec）結果記在 IXD-3 的紀錄。
+
 ### IXD-1b：IXD04、IXD05（2026-12-08，批次 74，`ixd/1b-batch-1`，疊在 IXD-1b 準備 #130 之上）
 
 - 負責人 2026-12-08 核准 D1（漸進的 HTML 修改）與 D2（IXD11 頁面層級的模擬加上真正的 `prefers-reduced-motion`）之後的第一批課。IXD04「錯誤預防與錯誤訊息」、IXD05「表單設計」各有入門面板、中階面板與一個進階的 HTML 片段練習（W18c），加上兩個個案分析練習；新單元「錯誤預防與表單」。

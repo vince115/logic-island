@@ -2,7 +2,7 @@
 
 > 用途：多個 Agent 同時工作時，任何一個行程結束（例如 2026-12-06 下午主行程退出，兩個引擎 Agent 停了約四小時）都能從這裡接手，不重做已完成的部分。每完成一批或每個工作流有實質進度就更新本檔；以 Git 的實際狀態為準，本檔只是索引。
 >
-> 最後更新：2026-12-08（Asia/Taipei），由課程主 Session（e6aa096c）更新。負責人 2026-12-08 核准 D1、D2；IXD-1a（#129）已合併並在 Production 驗證（main `b14d434`）；IXD-1b 準備（#130）已合併，main `141dd05`，Production 已驗證；窄畫面修正 #131 在 CI；IXD-1b（IXD04、IXD05）在本檔所在的 `ixd/1b-batch-1`，完整閘門通過。IXD06–IXD14 已撰寫並校對，在 scratchpad 的撰寫副本，等依序發布（IXD-2、IXD-3、IXD-4）。
+> 最後更新：2026-12-08（Asia/Taipei），由課程主 Session（e6aa096c）更新。負責人 2026-12-08 核准 D1、D2；IXD-1a（#129）、IXD-1b 準備（#130）、窄畫面修正（#131）、IXD-1b（#132）都已合併並在 Production 驗證，main `c224d1e`，305／520；IXD-2（IXD06–IXD10）在本檔所在的 `ixd/2-batch-2`，完整閘門通過；IXD-3（IXD11–IXD13）在檢查副本完整閘門通過，IXD-4（IXD14）整合中，依序發布。
 
 ## 重新啟動時的步驟
 
@@ -30,9 +30,10 @@
 | UI 最終驗收與 IXD-1 規劃 | `docs/ui-acceptance-ixd1-plan` | 驗收的工具與原始輸出在 scratchpad `prod/`、`accept/final/` | `a7ed49d`（樹與 main `dd38cc2` 相同） | **已合併**：#128 → main `e57de1d`（只有文件，58 個檔案；合併後的樹與 PR head `6276d3b` 相同；CI 通過）：證據包、UI 完成報告、TESTING_STATUS、IXD1_LESSON_MATRIX（D1、D2 說明與 IXD01–IXD05 矩陣） | — |
 | IXD-1a：IXD01–IXD03 | `ixd/1a-batch-1` | — | — | **已合併**：#129 → main `b14d434`；Production 驗證：部署 `b14d434`、303／520、設計區 18／56、IXD01–IXD03 的頁面與 E2E 通過；320 px 的溢出由 #131 修正 | — |
 | IXD-1b 準備：D1、D2、W18c、IXD04–IXD14 的列 | `ixd/1b-setup` | — | main `b14d434` | **已合併**：#130 → main `141dd05`（樹與 PR head `638415b` 相同）；Production 部署 `141dd05` 完成，課數不變 | — |
-| 窄畫面修正（320 px） | `fix/narrow-overflow` | worktree `web` | main `141dd05`（以 merge 併入） | PR #131，CI 重跑中 | CI 通過後合併，Production 在 320 px 確認五頁 |
-| IXD-1b：IXD04、IXD05 | `ixd/1b-batch-1`（本檔所在） | 撰寫副本 scratchpad `ixd1b-w-IXD04`、`ixd1b-w-IXD05`；整合副本 `ixd1b-int` | main `141dd05` | 撰寫、校對、整合；完整閘門通過（Vitest 6166 passed＋P1-37 負載逾時單獨通過、E2E 397 passed／0 failed、build 337 頁、chunk 與初始 JavaScript 不變、洩題掃描乾淨） | PR、CI、合併、Production 確認 305／520 |
-| IXD-2／3／4：IXD06–IXD14 | （未推送） | 撰寫副本 scratchpad `ixd1b-w-IXD06` … `ixd1b-w-IXD14`；IXD-2 的整合副本 `ixd2-int`（疊在 IXD-1b 之上） | — | 九課已撰寫、通過撰寫檢查、校對完成（IXD11 依 D2 的模型；IXD14 有挑戰模式的練習） | 依序整合與發布：IXD-2（06–10）、IXD-3（11–13）、IXD-4（14） |
+| 窄畫面修正（320 px） | `fix/narrow-overflow` | — | main `141dd05`（以 merge 併入） | **已合併**：#131 → main `918586f`；Production 在 320 px 確認五頁不溢出 | — |
+| IXD-1b：IXD04、IXD05 | `ixd/1b-batch-1` | — | main `141dd05`，以 merge 併入 `918586f` | **已合併**：#132 → main `c224d1e`（樹與 PR head `cf8128b` 相同；併入 main 之後重新驗證 E2E 399 passed／0 failed）；Production 305／520、設計區 20／56、IXD04、IXD05 在 320、375、390 px 不溢出 | 對 Production 跑的 E2E 結果記在 IXD-3 |
+| IXD-2：IXD06–IXD10 | `ixd/2-batch-2`（本檔所在） | 整合副本 scratchpad `ixd2-int` | main `c224d1e` | 撰寫、校對、整合；完整閘門通過（Vitest 6179 passed／0 failed、E2E 419 passed／0 failed、build 342 頁、初始 JavaScript 不變、UI 建構器不變、洩題掃描乾淨）；個案板改用 `cardName` | PR、CI、合併、Production 確認 310／520 |
+| IXD-3／4：IXD11–IXD14 | （未推送） | 撰寫副本 scratchpad `ixd1b-w-IXD11` … `ixd1b-w-IXD14`；整合副本 `ixd3-int`（IXD11–IXD13，疊在 IXD-2 之上）、`ixd4-int`（IXD14，疊在 IXD-3 之上） | — | IXD-3 已整合，完整閘門通過（E2E 437 passed／0 failed，含 D2 的模擬在系統要求與沒有要求減少動態兩種設定下）；IXD-4 整合中 | 依序發布：IXD-3（11–13）、IXD-4（14） |
 ## 相依（依技術相依，不是同時修改造成的暫時限制）
 
 | 課 | 需要 | 種類 |
