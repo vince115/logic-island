@@ -4,6 +4,7 @@
 > 本文件不核准任何課程、引擎階段或決定。文中的「建議」只是稽核的意見，要由負責人與之後的設計文件決定。
 >
 > 2026-12-07 14:20 更新（主 Session）：稽核寫成之後，#118（W17，main `4d5b314`）與 #119（CA7、CA8、CA9 與練習板的載入，main `8f6f9d4`）已合併。所以下文標「在 PR」的 W17、CA7、CA8、CA9 現在是已建；CA4 在 PR #121，UI07–UI09 在 PR #120。影響：IXD09 的焦點外觀與 IXD14 的鍵盤關卡不再等 W17，IXD-2 不必再等 #118；其餘結論不變。D1、D2 仍待負責人決定。
+> 2026-12-07 IXD-0：島嶼已登錄為 prepared（可撤回），IXD01–IXD05 有以 D1 建議預設為前提的暫定 `IXD_SHAPES` 列，G8、G4 的探針都通過；D1、D2 仍待負責人決定，D1 決定之前不寫課；見 [IXD0_INTERACTION_DESIGN_CAPABILITY](IXD0_INTERACTION_DESIGN_CAPABILITY.md)。
 
 ## 1. 目的與狀態
 

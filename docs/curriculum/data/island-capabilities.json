@@ -77,8 +77,9 @@
       "status": "missing"
     },
     "interaction-design": {
-      "capability": "case-analysis + a11y checks",
-      "status": "missing"
+      "capability": "web-code pages repaired with the W18 design panel (beginner and intermediate modes: controls only, no HTML or CSS written by hand, if the owner takes the audit's recommended D1 default), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes), paired with case-analysis (CA1, CA2) for the judgements a page cannot check; the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES)",
+      "status": "prepared",
+      "note": "IXD-0 prepared the island on what UI-0c built for it, with no new capability, activity, pairing rule or engine stage (ixdFromBlueprint, IXD_SHAPES IXD01–IXD05; IXD0_INTERACTION_DESIGN_CAPABILITY.md; the readiness audit is IXD0_READINESS_AUDIT.md): only IXD01–IXD05 can be written (batch IXD-1). IXD06 and later have no IXD_SHAPES row yet: IXD-2 (IXD06–IXD10) adds them on built stages (W2, W3 and the setup a panel exercise passes on, probed in IXD-0, for IXD06; W17's focus outline for IXD09), IXD-3 (IXD11–IXD13) waits for D2 (whether a page-level data-motion switch may stand in for prefers-reduced-motion in IXD11), IXD-4 is the capstone IXD14. The rows assume the audit's recommended default for D1 (controls only, the HTML observed on fixed pages), an open product owner's decision: they are provisional, and no IXD lesson is written before D1 is decided. The registration is reversible"
     },
     "design-systems": {
       "capability": "design-token board",

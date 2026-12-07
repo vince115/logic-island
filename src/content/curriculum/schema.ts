@@ -111,19 +111,25 @@ export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programmi
 // (docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md, §6.2a item 1). UI01–UI07 can be written (uiFromBlueprint, UI_SHAPES);
 // UI08 on wait for W17 and CA4 and have no row yet. UI-1 moves the island to ISLAND_IDS after generative-ai with UI01.
 // UI-1 (2026-12-06): the ui-design island joins ISLAND_IDS with UI01–UI04; nothing is prepared.
-export const PREPARED_ISLAND_IDS = [] as const;
+// IXD-0 (2026-12-07): the interaction-design island (互動設計島) is prepared for authoring on the pairing UI-0c built for
+// it: web-code (W5's accessibility checks, W15, W16 and the W18 panel) with case-analysis (CA1, CA2), no new capability,
+// activity, pairing rule or engine stage (docs/curriculum/IXD0_INTERACTION_DESIGN_CAPABILITY.md); reversible. IXD01–IXD05
+// have provisional rows (ixdFromBlueprint, IXD_SHAPES) that assume the recommended default of D1, an open product owner's
+// decision: no IXD lesson is written before it is decided. IXD06 on have no row yet. IXD-1 moves the island to ISLAND_IDS with IXD01.
+export const PREPARED_ISLAND_IDS = ['interaction-design'] as const;
 export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[number];
 /**
  * F = 基礎程式島, D = 資料結構島, A = 演算法島, then a two-digit position (F01..F20). Phase F.0: the number is two digits in
  * the type too (it was any string, so DB01 or AG01 type-checked as a D or A lesson); IDs of every island, planned ones
  * included, are AnyLessonId in src/content/world/lesson-id.ts and are always parsed with their whole prefix.
  */
-export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA' | 'MIS' | 'UI';
+export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA' | 'MIS' | 'UI' | 'IXD';
 export type LessonId = `${LessonPrefixWritten}${LessonNumber}`;
 /** 2026-11-20 (course production, batch 1): the programming-languages island (PL) joins with its first written lessons. */
 export const ISLAND_PREFIX: Record<IslandId, LessonPrefixWritten> = { foundations: 'F', structures: 'D', algorithms: 'A', databases: 'DB', 'programming-languages': 'PL', networks: 'CN', 'ai-foundations': 'AIF', 'linux-systems': 'LNX',
   'network-servers': 'SRV', 'large-language-models': 'LLM', 'generative-ai': 'GEN', 'web-foundations': 'WEB', frontend: 'FE', 'responsive-design': 'RWD', 'mobile-apps': 'MOB', 'docker-containers': 'DKR', 'devops-cicd': 'CICD',
-  'kubernetes-reliability': 'KUB', 'systems-analysis': 'SA', 'information-systems': 'MIS', 'ui-design': 'UI' };
+  'kubernetes-reliability': 'KUB', 'systems-analysis': 'SA', 'information-systems': 'MIS', 'ui-design': 'UI',
+  'interaction-design': 'IXD' };
 
 /**
  * Phase F.1a: a lesson taught in a query language instead of the four programming languages. A SQL lesson has no program

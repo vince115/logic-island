@@ -37,8 +37,9 @@ validateTerminalLessonsFirst();
 
 describe('registration: the information-systems island on the case-analysis capability', () => {
   it('is a curriculum island after systems-analysis with the MIS prefix (prepared in MIS-0, moved to ISLAND_IDS in MIS-1)', () => {
-    // MIS-1: the island is the last of the cs region (PL, DB, CN, SA, MIS); UI-0c then prepared ui-design, which UI-1 published.
-    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    // MIS-1: the island is the last of the cs region (PL, DB, CN, SA, MIS); UI-0c then prepared ui-design, which UI-1 published;
+    // IXD-0 prepared interaction-design (IXD-1 publishes it).
+    expect(PREPARED_ISLAND_IDS).toEqual(['interaction-design']);
     expect(ISLAND_IDS).toContain('information-systems');
     expect(ISLAND_IDS.indexOf('information-systems')).toBe(ISLAND_IDS.indexOf('systems-analysis') + 1);
     expect(ISLAND_PREFIX['information-systems']).toBe('MIS');

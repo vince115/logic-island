@@ -25,8 +25,8 @@
 | W18b、UI-2a、W17、MIS-3a、UI-2b、CA4 | `ui/w18b-keyword`、`ui/2-batch-2`、`ui/w17-states`、`mis/3a-engine`、`ui/2b-batch-3`、`case/ca4-contrast` | — | — | **已合併**：#116 `cfb2456`、#117 `b3bcb1f`、#118 `4d5b314`、#119 `8f6f9d4`、#120 `0d5427e`、#121 `911914c`；每次合併後的樹與 PR head 相同；main CI `911914c` success；Production E2E（webcode-lessons、case-analysis、curriculum、練習板水合）在 `0d5427e` 303 passed／0 failed | — |
 | IXD 稽核 | `docs/ixd-readiness` | — | `8f6f9d4` | **已合併**（#122 → main `2509c63`；只有文件） | — |
 | UI-3、UI-4、測驗修正 | `ui/3-batch-4`、`ui/4-batch-5`、`curriculum/quiz-answer-rich` | — | — | **已合併**：#123 `0cb10ad`、#124 `9d93b5d`、#125 `991a073`；每次合併後的樹與 PR head 相同；Production 在 `9d93b5d` 的 UI01–UI14 渲染（56 次）與完成流程通過 | — |
-| UI-5：UI15 | `ui/5-batch-6`（本檔所在） | 整合副本 scratchpad `ui5c/int`（凍結） | `991a073` | PR；副本的完整閘門與旗標開通過（批次 72，300 課）；課程與測試檔與副本逐檔相同 | CI → 合併 → Production 的 UI01–UI15 完整驗收 |
-| IXD-0：互動設計島的登錄 | （尚無） | 副本 scratchpad `ixd0/int`（UI-4 的樹） | `416beaf` 的樹 | 只登錄、不寫課：`PREPARED_ISLAND_IDS`、`IXD_SHAPES` IXD01–05（暫定，以 D1 的選項 A 為前提）、共用的 `designFromBlueprint`（UI 的輸出逐位元相同）；Agent 進行最後的閘門 | 從 main 開分支 → PR → 合併；IXD-1 等 D1 |
+| UI-5：UI15 | `ui/5-batch-6` | 整合副本 scratchpad `ui5c/int`（凍結） | `991a073` | PR；副本的完整閘門與旗標開通過（批次 72，300 課）；課程與測試檔與副本逐檔相同 | CI → 合併 → Production 的 UI01–UI15 完整驗收 |
+| IXD-0：互動設計島的登錄 | `ixd/0-registration`（本檔所在） | 副本 scratchpad `ixd0b/int`（UI-5＋#125 的樹；`ixd0/int` 是 `416beaf` 上的第一版） | `fda50c6`（UI-5） | 只登錄、不寫課；副本的完整閘門通過（Vitest 6145 passed、build、E2E 325 passed、UI 建構器逐位元相同）；PR 疊在 UI-5 之上 | UI-5 合併、Production 驗收之後合併；IXD-1 等 D1 |
 ## 相依（依技術相依，不是同時修改造成的暫時限制）
 
 | 課 | 需要 | 種類 |

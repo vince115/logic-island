@@ -393,8 +393,8 @@ describe('the generative-ai island: prepared in LLM-0, published from GEN-1', ()
     // GEN-1 moved generative-ai (prepared in LLM-0) to ISLAND_IDS; DKR-0 then prepared docker-containers and DKR-1 published it;
     // CICD-0 prepared devops-cicd and CICD-1 published it; KUB-0 prepared kubernetes-reliability and KUB-1 published it;
     // SA-0a prepared systems-analysis and SA-1 published it; MIS-0 prepared information-systems and MIS-1 published it;
-    // UI-0c prepared ui-design and UI-1 published it.
-    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    // UI-0c prepared ui-design and UI-1 published it; IXD-0 prepared interaction-design (IXD-1 publishes it).
+    expect(PREPARED_ISLAND_IDS).toEqual(['interaction-design']);
     expect(ISLAND_IDS).toContain('generative-ai');
     expect(ISLAND_IDS.indexOf('generative-ai')).toBe(ISLAND_IDS.indexOf('large-language-models') + 1);
     expect(ISLAND_PREFIX['generative-ai']).toBe('GEN');

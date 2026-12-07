@@ -127,8 +127,9 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
 describe('the systems-analysis island: prepared in SA-0a, published from SA-1', () => {
   it('is a curriculum island after networks with SA01–SA06 written in id order and in its units; the rest stay planned outlines without a page', () => {
     // SA-1 moved it to ISLAND_IDS; MIS-0 prepared information-systems and MIS-1 published it (tests/mis-capability.test.ts);
-    // UI-0c prepared ui-design and UI-1 published it (tests/ui-capability.test.ts): nothing is prepared.
-    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    // UI-0c prepared ui-design and UI-1 published it (tests/ui-capability.test.ts); IXD-0 prepared interaction-design
+    // (tests/ixd-capability.test.ts; IXD-1 publishes it).
+    expect(PREPARED_ISLAND_IDS).toEqual(['interaction-design']);
     expect(ISLAND_IDS).toContain('systems-analysis');
     // The world's order in the cs region: PL, DB, CN, SA, MIS (open since MIS-1, right after SA).
     expect(ISLAND_IDS.indexOf('systems-analysis')).toBe(ISLAND_IDS.indexOf('networks') + 1);
