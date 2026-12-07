@@ -64,6 +64,11 @@ const exerciseBox = (page: Page, exercise: WebExercise) => page.locator(`[data-w
  * W18c box carries a design mode but no panel, so it is counted apart there). The loop answers each W18c exercise in its
  * HTML editor; a test of its own checks what the learner sees there: index.html is the only editor, style.css and
  * script.js are shown as fixed, the starter fails exactly the checks it lacks and the reference fragment passes them all.
+ *
+ * IXD-2 (2026-12-08): + IXD06–IXD10. IXD06, IXD07 and IXD09 have a beginner and an intermediate panel exercise and a W18c
+ * exercise each (IXD09's two panel exercises force a keyboard focus, W17); IXD08, case-analysis first, a beginner panel
+ * exercise and a W18c exercise; IXD10 a beginner panel page and two panel exercises (beginner and intermediate) at 360 px,
+ * no W18c. All go through the same loop and join the IXD 375px test; their four W18c exercises join the W18c test.
  */
 type Panel = WebDesignPanel & { solution: WebDesignState };
 /** A control's fields: `value` is the one that shows its value (hex field, number field or select). */
@@ -659,9 +664,10 @@ test('UI 課的面板在 375 px（UI01–UI15）：每個面板依序是控制�
 const ixdLessons = webLessons.filter(l => l.islandId === 'interaction-design');
 const ixdIsland = islands.find(i => i.id === 'interaction-design')!;
 
-test('互動設計島開放（IXD-1a、IXD-1b）：課綱目錄列出 14 堂、IXD01–IXD05 可點、其餘規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+test('互動設計島開放（IXD-1a、IXD-1b、IXD-2）：課綱目錄列出 14 堂、IXD01–IXD10 可點、其餘規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
   // IXD03 is case-analysis first; its two fixed web-code pages put it among the web-code lessons too. IXD-1b: + IXD04–IXD05.
-  expect(ixdLessons.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05']);
+  // IXD-2: + IXD06–IXD10 (IXD08 case-analysis first, its panel and HTML exercises putting it here too).
+  expect(ixdLessons.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10']);
   expect(ixdLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'interaction-design').map(l => l.lessonId));
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /互動設計島/ });
@@ -676,14 +682,17 @@ test('互動設計島開放（IXD-1a、IXD-1b）：課綱目錄列出 14 堂、I
   await expect(card.getByRole('link')).toContainText(`${ixdLessons.length} 堂已開放`);
 });
 
-test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04、IXD05）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04–IXD10）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
   // IXD01: three beginner panels (one example, two exercises; the feedback exercise has a state switcher above its preview).
   // IXD02: three beginner panels beside its two fixed pages. IXD03 has fixed pages only (no panel), so it is not here.
   // IXD-1b: IXD04 and IXD05, a beginner and an intermediate panel exercise each (IXD04's undo exercise has a state
   // switcher, IXD05's layout exercise two preview widths) beside an advanced exercise on the page's HTML (W18c, no panel).
+  // IXD-2: IXD06, IXD07 and IXD09 like IXD04 (IXD09's two panel exercises have state switchers); IXD08 one beginner panel
+  // exercise beside its W18c exercise; IXD10 three panels (a beginner page and two exercises at 360 px), no W18c. 60 s a
+  // lesson, as IXD-1b's four lessons had (240 s).
   const withPanels = ixdLessons.filter(l => l.lessonId !== 'IXD03');
-  expect(withPanels.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD04', 'IXD05']);
-  test.setTimeout(240_000);
+  expect(withPanels.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10']);
+  test.setTimeout(60_000 * withPanels.length);
   await panelsAt375(page, withPanels);
 });
 
@@ -691,14 +700,26 @@ test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04、IXD05）：每個面�
  * IXD-1b (2026-12-08): the advanced exercise on the page's HTML fragment (W18c) of IXD04 and IXD05, and which of its checks
  * the starter passes (in order; probed with checkWebExercise in Chromium): IXD04's starter has no aria-describedby and a
  * message with neither cause nor fix, but its script already marks the field aria-invalid; IXD05's lacks every change.
+ * IXD-2 (2026-12-08): + the W18c exercises of IXD06–IXD09 (IXD10 has none), probed the same way. IXD06's export starter
+ * draws the bar and 取消匯出 with divs and the message as a plain paragraph, so none of its five checks passes; IXD07's
+ * 選單 is a div with no aria-expanded at first, which the page's script opens on a click (aria-expanded="true", the one
+ * check it passes) but Enter cannot reach; IXD08's cart and IXD09's cart lack every change.
  */
 const HTML_FRAGMENTS = [
   ['IXD04', 'ixd04-x-message-markup', [true, false, true, false, false]],
   ['IXD05', 'ixd05-x-markup', [false, false, false, false, false, false]],
+  ['IXD06', 'ixd06-x-export', [false, false, false, false, false]],
+  ['IXD07', 'ixd07-x-menu-markup', [false, false, true, false, false, false]],
+  ['IXD08', 'ixd08-x-markup', [false, false, false, false, false]],
+  ['IXD09', 'ixd09-x-cart', [false, false, false, false, false]],
 ] as const;
 
-test('IXD 的進階 HTML 片段（IXD04、IXD05，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段', async ({ page }) => {
-  test.setTimeout(120_000);
+test('IXD 的進階 HTML 片段（IXD04–IXD09，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段', async ({ page }) => {
+  // Every published W18c exercise of the island is in the table, in order (IXD10 has none).
+  expect(HTML_FRAGMENTS.map(([lessonId, id]) => [lessonId, id])).toEqual(ixdLessons.flatMap(l => curriculum.contents[l.lessonId]!.webCode!.exercises
+    .filter(x => isHtmlFragment(x.design)).map(x => [l.lessonId, x.id])));
+  // 60 s a fragment, as IXD-1b's two had (120 s).
+  test.setTimeout(60_000 * HTML_FRAGMENTS.length);
   for (const [lessonId, id, starter] of HTML_FRAGMENTS) {
     const lesson = ixdLessons.find(l => l.lessonId === lessonId)!, exercise = curriculum.contents[lessonId]!.webCode!.exercises.find(x => isHtmlFragment(x.design))!;
     // The learner's one file is index.html; the page's styles and script are fixed files.

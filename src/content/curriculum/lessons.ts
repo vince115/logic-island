@@ -753,7 +753,10 @@ export function uiFromBlueprint(lessonId: string, summary: string, minutes: numb
  * a11y-checker (IXD08, IXD09) map as the web islands map them, to dom-explorer (or case-analysis); the capstone IXD14 is
  * challenge-stages, as UI15. No activity is registered.
  * IXD-1b (2026-12-08): IXD04 and IXD05 are written on their rows, unchanged: beginner and intermediate panels, the
- * advanced HTML fragment (W18c) and case exercises (CA1, CA2). IXD06–IXD14 are not written yet.
+ * advanced HTML fragment (W18c) and case exercises (CA1, CA2).
+ * IXD-2 (2026-12-08): IXD06–IXD10 are written on their rows, unchanged: IXD06, IXD07 and IXD09 on beginner and
+ * intermediate panels with an advanced HTML fragment (W18c); IXD08 case-analysis first with a beginner panel and an
+ * advanced HTML fragment; IXD10 on beginner and intermediate panels only. IXD11–IXD14 are not written yet.
  */
 type IxdShape = UiShape;
 /** A page to repair with case exercises beside it: both capabilities are the lesson's own (no †). */
@@ -1136,7 +1139,11 @@ const uiDesign: Outline[] = [
  * fixed examples without a panel. Both capabilities are each lesson's own (no †). IXD-1b setup (2026-12-08): D1 and D2
  * are approved and every IXD lesson has its IXD_SHAPES row. IXD-1b (2026-12-08): IXD04 and IXD05, the first Intermediate
  * lessons, are pages repaired on the beginner and intermediate panels with an advanced exercise on the page's HTML
- * fragment (W18c), and case exercises (CA1, CA2) beside them. IXD06–IXD14 come next (IXD-2 to IXD-4).
+ * fragment (W18c), and case exercises (CA1, CA2) beside them. IXD-2 (2026-12-08): IXD06–IXD10, Intermediate as well:
+ * IXD06, IXD07 and IXD09 like IXD04 and IXD05 (beginner and intermediate panels, an advanced HTML fragment); IXD08
+ * case-analysis first (as IXD03 and UI10) with a beginner panel and an advanced HTML fragment beside its case
+ * exercises; IXD10 on beginner and intermediate panels with case exercises (CA1, CA7's table). IXD11–IXD14 come next
+ * (IXD-3, IXD-4).
  */
 const interactionDesign: Outline[] = [
   // IXD-1a (2026-12-07): signifiers and feedback (IXD01), mental models and consistency (IXD02), prototyping fidelity (IXD03).
@@ -1146,6 +1153,13 @@ const interactionDesign: Outline[] = [
   // IXD-1b (2026-12-08): error prevention and messages (IXD04), form design (IXD05).
   ixdFromBlueprint('IXD04', '用島嶼書店的結帳、購物車與取消訂單，練習以限制與預設值預防錯誤、依操作能不能挽回與做錯的代價選擇確認或復原，並把讓人困惑的錯誤訊息改寫成說出原因與解法、和欄位連起來的指引。', 60),
   ixdFromBlueprint('IXD05', '以島嶼書店的讀書會報名表為例，讓每個欄位都有看得見的標籤、排成由上而下的一欄、不只靠顏色標出必填與選填，依欄位的規則與晚發現的代價決定什麼時候檢查、把訊息放在欄位旁，並拿掉報名用不到的欄位。', 55),
+  // IXD-2 (2026-12-08): loading, empty and progress states (IXD06), navigation patterns (IXD07), POUR and WCAG (IXD08),
+  // keyboard and screen reader use (IXD09), target size, Fitts's law and gestures (IXD10).
+  ixdFromBlueprint('IXD06', '等待、空無一物與失敗也是互動的狀態：依等待長短選擇骨架畫面、轉圈或進度條，讓空狀態說明原因並引導下一步，為載入失敗與長時間的任務提供重試、進度與取消。', 50),
+  ixdFromBlueprint('IXD07', '比較全域導覽、區域導覽、麵包屑、分頁與手機的選單按鈕各適合的情境，用不只靠顏色的標記與 aria-current 讓讀者知道自己在哪裡，修好選單按鈕的標記，再依本課的決策表為網站選擇導覽模式。', 50),
+  ixdFromBlueprint('IXD08', '用 POUR 四個原則把島嶼書店結帳畫面的問題分類，讀懂 WCAG 的 A、AA、AAA 與常見準則，找出只靠顏色、滑鼠或聲音才能用的地方並排出修正順序，再動手修好訂單狀態與購物車的標記。', 55),
+  ixdFromBlueprint('IXD09', '把只用鍵盤與使用螢幕閱讀器當成使用情境：規劃跟著閱讀順序的焦點順序、讓焦點與「跳至主要內容」看得見，替元件給出清楚的名稱、角色與狀態，並把走查紀錄整理成必須修正的問題清單。', 60),
+  ixdFromBlueprint('IXD10', '用 Fitts 定律比較目標的距離與大小，依 WCAG 2.5.8 與本課的 44px 規則找出太小、太近的觸控目標，並替向左滑刪除這類隱藏手勢補上看得見、點一下就能完成的替代操作。', 50),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */

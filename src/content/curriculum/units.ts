@@ -201,9 +201,14 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // IXD-0 (2026-12-07): the interaction-design island is prepared for authoring; its units come with its first lessons (IXD-1).
   // IXD-1a (2026-12-07): the island's first unit, its three Beginner lessons IXD01–IXD03 (IXD04 on, Intermediate, start the next units).
   // IXD-1b (2026-12-08): + 錯誤預防與表單 (IXD04–IXD05, the first Intermediate lessons); the units of IXD06 on come with their lessons.
+  // IXD-2 (2026-12-08): + 載入、空狀態與導覽 (IXD06–IXD07: what a page says while it waits, is empty or fails, and where the
+  // reader is) and 無障礙、鍵盤與觸控 (IXD08–IXD10: POUR and WCAG, then the keyboard and screen reader, then pointer and
+  // touch targets and gestures); the units of IXD11 on come with their lessons.
   'interaction-design': [
     { title: '可供性、心智模型與原型', summary: '可供性與訊號，假的與隱藏的可供性，替真的操作補上不只靠顏色的訊號，控制項的排列對上它的效果，按下的瞬間與之後的狀態，依回饋表（經驗法則）選擇回饋的種類；讀者心裡的心智模型與系統真正的運作，從別處帶來的慣例與外部一致性，同一個產品裡同一個動作同一個樣子，一致是手段不是目的，決定一個落差該改系統還是改訊號；原型是為了回答一個問題，視覺、內容、互動與資料四個維度的擬真度，能回答問題的最低擬真度，畫面、熱點與目標畫面的對應表，沒有死路、每個畫面都到得了，原型能驗證的與要等正式產品才知道的', lessonIds: range('IXD', 1, 3) },
     { title: '錯誤預防與表單', summary: '操作失誤與理解錯誤，以限制與預設值預防錯誤，好的預設值與不該替讀者先選好的選項；送出之後讓有錯的欄位不只靠顏色被看見、焦點回到欄位，錯誤訊息說出原因也說出解法並和欄位連起來，依做錯了能不能挽回與做錯的代價選擇預設值、限制、確認或復原（本課的決策表），讓復原看得見、按得到；表單排成由上而下的一欄、標籤在欄位上方，看得見的標籤而不是提示文字，必填與選填不只靠顏色，依流程決定每個欄位必要、選填或拿掉，依欄位的規則與晚發現的代價決定第一次檢查的時機，訊息緊貼欄位、修改時邊打邊重新檢查，以標籤、欄位群組與欄位種類寫出表單的標記', lessonIds: range('IXD', 4, 5) },
+    { title: '載入、空狀態與導覽', summary: '等待、空與失敗也是互動的狀態，不確定與確定的進度，和內容一樣大的骨架畫面、轉圈與狀態文字，依等多久、等的是什麼、算不算得出進度選擇指示（本課的決策表），說出為什麼空並指出下一步的空狀態，說出發生什麼並讓人重試的載入失敗，長時間任務的進度條、只在重要時刻說話的狀態訊息與取消；導覽回答我在哪裡、還能去哪裡、怎麼回去，全域導覽、區域導覽、麵包屑與分頁各自的用途，以不只靠顏色的標記與 aria-current 標出目前的位置，麵包屑排的是層級不是歷程，小螢幕把導覽收進選單按鈕的代價與它的標記，依裝置、頂層項目數與內容規模選擇導覽模式（本課的決策表）', lessonIds: range('IXD', 6, 7) },
+    { title: '無障礙、鍵盤與觸控', summary: '無障礙是互動的一部分，永久、暫時與情境中的限制，POUR 四個原則，WCAG 的原則、指引與成功準則，A、AA、AAA 是累加的等級，找出只靠顏色、只靠滑鼠、只靠聲音的地方，名稱、角色與原生元素，等級不是修正的順序，依對任務的影響排出先修哪一個；只用鍵盤與使用螢幕閱讀器兩種使用情境，跟著畫面與閱讀順序的焦點順序，看得見的焦點，「跳至主要內容」與區域標記，螢幕閱讀器讀出的名稱、角色與狀態，鍵盤走查的紀錄與必須修正的問題清單；Fitts 定律的距離與大小，觸控目標的尺寸（WCAG 2.5.8 與本課的 44px 規則）與相鄰目標的間距，手勢的可發現性，替只能用手勢完成的操作補上看得見、點一下就能完成的替代操作，不和系統的邊緣手勢搶同一個動作', lessonIds: range('IXD', 8, 10) },
   ],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },

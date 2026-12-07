@@ -49,6 +49,12 @@ export const scenarioOf = (scenarios: readonly CaseScenario[], e: Pick<CaseExerc
 };
 const short = (text: string) => text.length > 24 ? `${text.slice(0, 24)}…` : text;
 export const cardText = (s: CaseScenario, id: string) => s.cards?.find(c => c.id === id)?.text ?? id;
+/**
+ * A card named in plain words: its text without the `code` marks (Rich draws them as code; a name, a message or an
+ * announcement must not carry the backticks), shortened to 24 characters. Every select, button, message and announcement
+ * that names a card uses this (IXD-2: IXD08's cards are the first whose marks fall in the first 24 characters).
+ */
+export const cardName = (s: CaseScenario, id: string) => short(cardText(s, id).replace(/`/g, ''));
 export const matrixKey = (row: string, column: string) => `${row}|${column}`;
 export const decisionKey = (rule: string, field: string) => `${rule}.${field}`;
 export const blanksOf = (e: CaseExercise): CaseBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'number' || e.kind === 'field' ? [e.blank] : [];
@@ -93,13 +99,13 @@ export function classifyTotals(e: CaseExercise & { kind: 'classify' }, s: CaseSc
 function checkClassify(e: CaseExercise & { kind: 'classify' }, s: CaseScenario, answer: CaseAnswer): CaseFailure[] {
   const out: CaseFailure[] = [], label = (id: string) => e.categories.find(c => c.id === id)?.label ?? id;
   for (const item of e.items) {
-    const chosen = answer[item], text = short(cardText(s, item));
+    const chosen = answer[item], text = cardName(s, item);
     if (!chosen || !e.categories.some(c => c.id === chosen)) out.push({ rule: 'classify.missing', key: item, message: `「${text}」還沒有分類。` });
     else if (chosen !== e.answer[item] && !e.accept?.[item]?.includes(chosen)) out.push({ rule: 'classify.category', key: item, message: `「${text}」不屬於「${label(chosen)}」。` });
   }
   if (e.distinct) for (const c of e.categories) {
     const placed = e.items.filter(i => answer[i] === c.id);
-    if (placed.length > 1) out.push({ rule: 'classify.distinct', key: c.id, message: `「${c.label}」放了 ${placed.length} 個項目（${placed.map(i => `「${short(cardText(s, i))}」`).join('、')}）；每個類別最多一個。` });
+    if (placed.length > 1) out.push({ rule: 'classify.distinct', key: c.id, message: `「${c.label}」放了 ${placed.length} 個項目（${placed.map(i => `「${cardName(s, i)}」`).join('、')}）；每個類別最多一個。` });
   }
   if (e.limits) {
     const totals = itemTotals(e, s, answer), shown = (r: Rat) => toDecimal(r, 4).replace(/\.?0+$/, '') || '0';
@@ -117,7 +123,7 @@ function checkOrder(e: CaseExercise & { kind: 'order' }, s: CaseScenario, answer
   if (order.length !== e.items.length || new Set(order).size !== order.length || order.some(i => !e.items.includes(i)))
     return [{ rule: 'order.missing', message: '排序要包含每個項目，而且每個只出現一次。' }];
   return e.before.filter(([a, b]) => order.indexOf(a) > order.indexOf(b)).map(([a, b]) => ({ rule: 'order.before' as const, key: b,
-    message: `「${short(cardText(s, b))}」排在「${short(cardText(s, a))}」之前；「${short(cardText(s, a))}」要先於「${short(cardText(s, b))}」。` }));
+    message: `「${cardName(s, b)}」排在「${cardName(s, a)}」之前；「${cardName(s, a)}」要先於「${cardName(s, b)}」。` }));
 }
 
 function checkMatrix(e: CaseExercise & { kind: 'matrix' }, answer: CaseAnswer): CaseFailure[] {

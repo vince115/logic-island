@@ -54,7 +54,9 @@ describe('lab registry', () => {
     // RWD-3: every RWD lesson is published: the responsive simulator links six of them (its MOB lesson is planned), the
     // mobile navigation simulator links RWD11.
     expect(lessonsUsingLab(getLab('responsive-layout')!).map(l => [l.lessonId, l.status])).toEqual([...['RWD01', 'RWD02', 'RWD07', 'RWD08', 'RWD09', 'RWD10'].map(id => [id, 'published']), ['MOB06', 'published']]); // MOB-2: MOB06 too
-    expect(lessonsUsingLab(getLab('mobile-ux')!).filter(l => l.status === 'published').map(l => l.lessonId)).toEqual(['RWD11', 'MOB02', 'MOB03']); // MOB-1
+    // IXD-2 (2026-12-08): IXD07 (navigation patterns), outlined with mobile-nav-sim and written on web-code pages (its activity
+    // is dom-explorer), is published: the mobile navigation simulator still lists it, now as a link (the design region comes first in the catalog).
+    expect(lessonsUsingLab(getLab('mobile-ux')!).filter(l => l.status === 'published').map(l => l.lessonId)).toEqual(['IXD07', 'RWD11', 'MOB02', 'MOB03']); // MOB-1
     // RWD-2: the grid playground's two RWD lessons are published; its UI lesson is still planned.
     // UI-2a: + UI05, written on web-code pages (its activity is dom-explorer): the lab still lists the lesson the blueprint
     // outlined with it (grid-playground), now as a published link; it uses no other UI lesson.

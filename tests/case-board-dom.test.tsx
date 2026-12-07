@@ -118,6 +118,24 @@ describe('order', () => {
     expect(status()).toBe('還有 2 個地方不符合規則，第一個是「先後關係」。');
     expect(screen.getByRole('list', { name: '檢查結果' }).textContent).toBe('先後關係：「設計」排在「分析」之前；「分析」要先於「設計」。先後關係：「上線」排在「測試」之前；「測試」要先於「上線」。');
   });
+  it('names a card in plain words: its `code` marks are drawn as code but never spoken (IXD-2)', () => {
+    // IXD08's cards are the first whose marks fall in the first 24 characters: the buttons' names, the announcement and the
+    // checker's messages read the text without backticks, while the card itself shows the marked part as code.
+    const marked = { ...campus(), cards: campus().cards!.map(c => c.id === 'p-test' ? { ...c, text: '跑 `npm test` 的測試' } : c) };
+    box(ex('x-sdlc'), marked);
+    const row = within(screen.getByRole('list', { name: '目前的順序' })).getAllByRole('listitem')[0];
+    expect(row.textContent).toBe('1跑 npm test 的測試上移下移');
+    expect(within(row).getByText('npm test').tagName).toBe('CODE');
+    const down = screen.getByRole('button', { name: '下移「跑 npm test 的測試」' });
+    expect(screen.getByRole('button', { name: '上移「跑 npm test 的測試」' })).toBeTruthy();
+    fireEvent.click(down);
+    expect(screen.getByText('「跑 npm test 的測試」現在是第 2 項（共 6 項）。')).toBeTruthy();
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: '下移「跑 npm test 的測試」' }));
+    fireEvent.click(checkButton());
+    expect(screen.getByRole('list', { name: '檢查結果' }).textContent).toContain('「上線」排在「跑 npm test 的測試」之前；「跑 npm test 的測試」要先於「上線」。');
+    for (const el of document.querySelectorAll('[aria-label]')) expect(el.getAttribute('aria-label'), el.outerHTML.slice(0, 60)).not.toContain('`');
+    expect(document.body.textContent).not.toContain('`');
+  });
   it('passes once the order keeps every pair, and 重設 restores the starting order', () => {
     const e = ex('x-golive');
     box(e, campus());
