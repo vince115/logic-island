@@ -161,8 +161,10 @@ function Values({ e, answer, set, id }: { e: Kind<'number' | 'field' | 'table' |
   return <div className={activities.row}><label htmlFor={`${id}-value`}><Rich text={e.blank.label}/></label>{input('value')}</div>;
 }
 
-// The board is rendered on the server too (case-lazy.tsx): until React hydrates it, 「檢查」 and 「重設」 would do nothing
-// when pressed, so they stay disabled until then (false on the server and during hydration, true afterwards).
+// The board is rendered on the server too (case-lazy.tsx). Until React hydrates it, a choice or a typed answer would be
+// shown but not be React's state (「檢查」 would grade the starting answer) and 「檢查」 and 「重設」 would do nothing, so every
+// control is in one disabled fieldset until then, with a note that says why (useHydrated: false on the server and during
+// hydration, true afterwards; a board mounted without hydration, after a client-side navigation, is enabled at once).
 const noSubscription = () => () => {};
 const useHydrated = () => useSyncExternalStore(noSubscription, () => true, () => false);
 
@@ -174,17 +176,20 @@ export function CaseExerciseBox({ exercise: e, scenario: s }: { exercise: CaseEx
   const set = (k: string, v: string) => { setAnswer(a => ({ ...a, [k]: v })); setResult(undefined); };
   const failures = result?.failures;
   return <div className={activities.builder}>
-    {e.kind === 'classify' ? <Classify e={e} s={s} answer={answer} set={set} failures={failures} id={id}/>
-      : e.kind === 'order' ? <Order e={e} s={s} answer={answer} setOrder={ids => set('order', ids.join(','))} failures={failures}/>
-      : e.kind === 'matrix' ? <Matrix e={e} answer={answer} set={set} failures={failures}/>
-      : e.kind === 'decision-table' ? <Decision e={e} s={s} answer={answer} set={set} failures={failures} id={id}/>
-      : e.kind === 'rules' ? <Rules e={e} s={s} answer={answer} set={set} id={id}/>
-      : <Values e={e} answer={answer} set={set} id={id}/>}
-    {(e.kind === 'number' || e.kind === 'table') && <p className={base.muted}>數字可以加上單位（例如 2.5 年、30%、1,200 元），照題目要的小數位數填。</p>}
-    <div className={base.vizControls}>
-      <button type="button" className={base.primaryButton} disabled={!hydrated} onClick={() => setResult(checkCaseAnswer(e, s, answer))}><Check size={14} aria-hidden/>檢查</button>
-      <button type="button" disabled={!hydrated} onClick={() => { setAnswer(startOf(e)); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>重設</button>
-    </div>
+    <fieldset className={styles.controls} disabled={!hydrated} aria-describedby={hydrated ? undefined : `${id}-loading`}>
+      {e.kind === 'classify' ? <Classify e={e} s={s} answer={answer} set={set} failures={failures} id={id}/>
+        : e.kind === 'order' ? <Order e={e} s={s} answer={answer} setOrder={ids => set('order', ids.join(','))} failures={failures}/>
+        : e.kind === 'matrix' ? <Matrix e={e} answer={answer} set={set} failures={failures}/>
+        : e.kind === 'decision-table' ? <Decision e={e} s={s} answer={answer} set={set} failures={failures} id={id}/>
+        : e.kind === 'rules' ? <Rules e={e} s={s} answer={answer} set={set} id={id}/>
+        : <Values e={e} answer={answer} set={set} id={id}/>}
+      {(e.kind === 'number' || e.kind === 'table') && <p className={base.muted}>數字可以加上單位（例如 2.5 年、30%、1,200 元），照題目要的小數位數填。</p>}
+      <div className={base.vizControls}>
+        <button type="button" className={base.primaryButton} onClick={() => setResult(checkCaseAnswer(e, s, answer))}><Check size={14} aria-hidden/>檢查</button>
+        <button type="button" onClick={() => { setAnswer(startOf(e)); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>重設</button>
+      </div>
+    </fieldset>
+    {!hydrated && <p id={`${id}-loading`} className={base.muted}>練習正在載入：載入完成前不能作答，「檢查」與「重設」也還不能使用。如果一直停在這裡，請重新整理頁面。</p>}
     <div role="status">
       {result && <p className={activities.verdict} data-ok={result.ok}>{result.ok
         ? <><Check size={16} aria-hidden/>全部通過：每一條規則都符合。</>

@@ -1,5 +1,12 @@
 /* SA-0a: the case-analysis exercise box (case-board.tsx), loaded with it. Controls are at least 44 px high and the
    layout wraps at phone width, so nothing scrolls sideways. */
+/* The fieldset that disables every control until the board is hydrated: no chrome, so the layout is as without it. */
+.controls {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
 .order {
   display: grid;
   gap: 8px;

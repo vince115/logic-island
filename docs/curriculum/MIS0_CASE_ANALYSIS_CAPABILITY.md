@@ -751,3 +751,56 @@ type CaseExercise = /* … */ | {
 | `curriculum-queue.ts --check`、`course-progress.ts --check` | 修改前都是最新；改 note 後重新產生進度檔，兩個 `--check` 都通過（「下一批」仍是「沒有」，因為 status 維持 `missing`） |
 
 **沒有驗證的**：沒有 MIS06–MIS09 的頁面（還沒有課），所以新部分的版面只在 jsdom 與伺服器的 HTML 測過，沒有在瀏覽器量 375 px 的圖、也沒有真機；第一堂用到圖的課（MIS07）發布時要做。
+
+### 14.8 練習板的載入（水合）
+
+> 2026-12-07，在任務指定的副本上（沒有 Git 操作、沒有新增或升級套件）。
+
+**問題**：練習板（`CaseExerciseBox`，`case-board.tsx`）由 `case-lazy.tsx` 的 `next/dynamic` 載入，也在伺服器畫出，所以 React 水合（hydrate）之前，學習者就看得到控制項。UI-1 的 Production E2E 發現水合前按「檢查」沒有反應；第一次修正以 `useHydrated()`（`useSyncExternalStore`：在伺服器與水合時是 false，之後是 true）停用「檢查」與「重設」。還剩兩個問題：(1) 水合前仍能選選項、打字或勾選，畫面顯示學習者的選擇，React 卻保留自己的起始狀態，「檢查」檢查的不是畫面上的答案；(2) 載入很慢或練習的 chunk 下載失敗時，學習者只看到不能用的控制項，沒有任何說明。
+
+**fieldset**：所有作答控制項、數字單位的說明與按鈕列包在同一個 `<fieldset disabled={!hydrated}>` 裡。停用的 fieldset 會停用裡面每一個控制項（選單、輸入框、核取方塊、選項按鈕、上移／下移、「檢查」與「重設」，巢狀的 fieldset 也一樣），所以水合前不能作答；兩個按鈕不再各自寫 `disabled`。`role="status"` 與「檢查結果」清單在 fieldset 外面。fieldset 的樣式是 `case-board.module.css` 的 `.controls`（`border: 0; margin: 0; padding: 0; min-inline-size: 0;`），版面不變：在 Production 建置的瀏覽器裡，14 堂個案課的 57 個練習板在 1440 px 與 375 px 下，把 fieldset 拆掉（子節點移回原處）前後，板子裡每個元素的位置與大小都相同（最大差 0 px）。
+
+**說明**：還沒水合時，fieldset 下方有一行淡色（`.muted`）的說明「練習正在載入：載入完成前不能作答，「檢查」與「重設」也還不能使用。如果一直停在這裡，請重新整理頁面。」，fieldset 以 `aria-describedby` 指到它；水合後說明與 `aria-describedby` 都移除。伺服器的 HTML 與用戶端第一次畫的相同：說明的 id 來自 `useId`，`useHydrated` 在水合時取伺服器的值（false），水合完成後才變成 true，所以沒有水合不一致（jsdom 的 `hydrateRoot` 沒有可恢復的錯誤、保留伺服器的節點；瀏覽器裡正常載入沒有 #418）。用戶端導覽（不經水合直接掛上）時 `useHydrated` 一開始就是 true，說明不會出現。
+
+**載入失敗**：`case-lazy.tsx` 的 loader 接住失敗的 `import()`，改成回傳 `CaseBoardFailed`（與練習板相同的 props 型別）：`<div role="alert">` 寫「這個練習沒有載入成功（可能是網路中斷）。」，加一個原生按鈕「重新整理頁面」（`window.location.reload()`）。它在每堂課都載入的共用 chunk 裡，所以只有幾行；樣式用同一個 chunk 本來就有的 `curriculum.module.css`（`vizControls` 排成一列、`secondaryButton` 至少 44 px 高）。`React.lazy` 會記住結果，同一頁之後的練習板也都是提醒，直到重新整理。
+
+**每個練習板一個 Suspense 邊界（負責人的決定）**：第一版沒有邊界，失敗時伺服器的練習板 HTML 與提醒不一致，最近的 Suspense 邊界是根，React 在用戶端**重畫整個頁面**（`h1` 與側欄換成新的節點；失敗得晚時，打開的 `<details>` 被關上、焦點回到 `body`）。改用 `next/dynamic` 的 `loading` 選項：`dynamic()` 傳回的元件每畫一次就包一層自己的 `<Suspense fallback={loading}>`，所以每個練習板各有一個邊界，只在 `case-lazy.tsx` 多一個選項，所有用到 `CaseExerciseBox` 的地方都有（在 `CaseExerciseView` 自己包 `<Suspense>` 效果相同，但要多改一個伺服器元件）。fallback 是一行淡色的「練習正在載入…」，`min-height: 155px`：14 堂課 57 個練習板在 1440 px 與 375 px 最矮都是 155 px（中位數 621／1,192 px），所以 fallback 不會比換上的練習板高。
+
+**現在的行為**（Production 建置、Chromium，桌面 1440 px 與 iPhone 13）：
+
+- **練習的 chunk 失敗**：每個練習板各自回報一次水合不一致（#418，共 5 次），經 Next.js 的 `onRecoverableError` 以 `reportError` 回報成未捕捉的錯誤（Playwright 的 `pageerror`，不是 `console.error`）；Console 另有兩次 `Failed to load resource: net::ERR_FAILED`。React 只在用戶端重畫那幾個邊界：5 個提醒都在練習裡，`h1`、側欄（`#site-sidebar`）與打開的提示的 `summary` 都是同一個節點，打開的 `<details>` 保持打開，焦點留在原來的 `summary`。捲動位置的變化不超過上方練習板縮短的高度：手機上 `scrollY` 少了 3,676 px、正好是上方三個練習板縮短的高度，提示在畫面上的位置不變（Chrome 的捲動錨定）；桌面上要看錨定的節點：探測時 `scrollY` 少 2,209 px、提示不動；E2E 時 `scrollY` 少 606 px、提示在畫面上往上 1,603 px，合計同樣是上方練習板縮短的 2,209 px（錨定的節點在被換掉的練習板裡時，錨定只做了一部分）。
+- **頁面其他部分先水合**：練習的 chunk 還沒到時，練習板留在伺服器的 HTML（停用、有說明），頁面其他部分已經水合（React 已接管側欄），不再等練習的 chunk。
+- **伺服器的 HTML 把練習板「外移」**：React 的串流渲染會把超過 500 位元組、而且累計超過 12,800 位元組之後才輪到的已完成邊界移到頁面後面（`react-dom/server` 的 `isEligibleForOutlining` 與 `progressiveChunkSize`），任何包住伺服器畫的練習板的 Suspense 邊界都一樣。所以預先產生的 HTML 裡，練習的位置先是 fallback，練習板的 HTML 在後面的 `<div hidden id="S:n">`，由 React 的行內程式（`$RC`）換上，不需要 JavaScript 的 chunk 或水合。實測（本機；網路降速到 400 ms、50 KB/s；有快取）：5 個練習板都在同一批、在第一次繪製（FCP）之前就換上，版面位移（CLS）是 0，從頁首或 `#exercises` 打開都一樣；但不能保證每種網路下都看不到 fallback。SA01 的 HTML（301,744 位元組）裡這部分約 1.7 KB。
+- **用戶端導覽**：從 `/curriculum` 點進課程時，練習的 chunk 還沒載入，每個練習的位置先顯示 fallback，chunk 到了換成練習板，一出現就能用（不經水合，沒有「練習正在載入：…」的說明）。上一頁／下一頁也正常。
+- 網路恢復後按「重新整理頁面」，練習板正常。
+
+**測試**：
+
+- `tests/case-board-hydration-dom.test.tsx`（jsdom，19 項；SA01 的 5 個練習——排序、兩個分類、數值、選擇——與 MIS 測試課的 `rules` 練習）：`renderToString` 的 HTML 裡 fieldset 停用、每個控制項都是 `:disabled`、「檢查」與「重設」沒有自己的 `disabled`、說明由 `aria-describedby` 指到、狀態區在 fieldset 外而且是空的；`hydrateRoot` 沒有可恢復的錯誤、沒有 `console.error`、保留伺服器的 fieldset 節點，水合後啟用、說明消失，按「檢查」宣告起始狀態未通過；`rules` 練習在水合後勾的規則就是被檢查的（全部通過）；`createRoot`（用戶端導覽）第一次畫就啟用，說明從未出現（MutationObserver）。
+- `e2e/case-board-hydration.spec.ts`（Chromium，桌面 1440 px 與 iPhone 13，5 項 × 2），SA01 的課程頁：
+  - **載入很慢**：CPU 降速 4 倍（`Emulation.setCPUThrottlingRate`），練習的 chunk（內容有「每一條規則都符合」）至少晚 2 秒、而且等下面的檢查做完才送出——fieldset 與「檢查」停用、說明看得到也是 fieldset 的無障礙描述、強制的點擊與在頁面裡送出的 click 事件都不改變狀態區、第一個作答的選單與每個練習板的每個控制項都停用；載入後啟用、說明消失、早先的點擊沒有被重播，用鍵盤按「檢查」宣告起始狀態未通過、焦點留在「檢查」；Console 沒有錯誤。
+  - **載入失敗（晚）**：先正常載入記下 chunk 的網址；重新整理時把它攔住，等頁面其他部分水合、學習者打開第三題的提示（焦點在它的 `summary`）、版面穩定後才中止。每個練習都是提醒與按鈕、提醒都在練習裡；同一個 `h1` 與側欄節點；提示仍打開、焦點仍在 `summary`；捲動位置與提示在畫面上的移動都不超過上方練習板縮短的高度；標題、情境與「下一堂」都在；錯誤只有 `ERR_FAILED` 與每個練習板一次的 #418（`pageerror`）；移除攔截、按「重新整理頁面」後練習板正常。
+  - **重新整理**；**站內連結的用戶端導覽**（點擊前設 `window.__nav = 1`，之後仍在，證明沒有整頁載入；fallback 出現過、之後消失；練習板一出現就啟用，「練習正在載入：…」的說明從未出現）；**用連結離開再上一頁／下一頁**（同一份文件還原，練習板正常）。
+- `e2e/case-analysis.spec.ts` 沒有修改（仍先等「檢查」可用，Console 沒有錯誤——14 堂個案課正常載入都沒有水合錯誤）；`e2e/curriculum.spec.ts` 沒有修改。
+
+**驗證紀錄**（加上 Suspense 邊界之後）：
+
+| 檢查 | 結果 |
+|---|---|
+| `tsc --noEmit` | 通過（最後只改了 `case-lazy.tsx` 的註解，之後重跑 tsc 與 ESLint，結果相同） |
+| ESLint（整個副本） | 0 個錯誤；12 個警告都是既有的（與第一版、14.7 相同），改動與新增的檔案 0 個警告 |
+| Vitest：個案相關的 11 個檔案（`case-analysis`、`case-board-dom`、`case-board-hydration-dom`、`case-chart`、`case-derive`、`case-mis-dom`、`case-quality`、`mis-capability`、`paired-lesson-dom`、`sa-capability`、`ui-capability`） | 377 項全部通過。加邊界之前的完整 Vitest：193 個檔案、5,966 項，5,949 項通過、8 項失敗、9 項跳過（既有的 trials 項目）；8 項失敗都是機器負載下超過每項 5 秒上限的逾時（`highlight` 的 C++ 301–450，三個能力測試預先驗證的 KUB09–KUB12，AIF06 的 Python），單獨重跑都通過；14.7 記錄的三項既有斷言失敗這次沒有出現 |
+| `next build` | 通過 |
+| `e2e/case-board-hydration.spec.ts`、`e2e/case-analysis.spec.ts`、`e2e/curriculum.spec.ts`（桌面與 iPhone 13） | 131 項通過、1 項跳過（既有的：程式碼複製只在桌機測）：新的 5 + 5、個案 16 + 16、課程 45 + 44；只有「載入失敗（晚）」允許 `ERR_FAILED` 與每個練習板一次的 #418，新測試的其他項目與個案的 E2E 都要求沒有錯誤 |
+
+**初始 JavaScript**（`tools/measure-js.mjs`，與同一副本任何修改之前的建置比較；原始／gzip／brotli，位元組）：
+
+| 頁面或檔案 | 修改前 | 修改後 | 差異 |
+|---|---|---|---|
+| `/`、`/curriculum`（與 `/world`、`/regions/design`、`/islands`、`/learn`、`/learn/color-contrast`、`/trials`） | 698,638／221,254／191,825（`/`，12 個檔案）；661,848／206,773／179,376（`/curriculum`，11 個） | 同一批檔案、sha256 相同 | 0 |
+| 每一堂課的頁面（同一條路由，15 個檔案） | 2,753,742／920,660／752,785 | 2,754,202／920,834／752,925 | ＋460／＋174／＋140（其中 Suspense 邊界與 fallback ＋110／＋50／＋25） |
+| 其中：共用的課程 chunk（`case-lazy.tsx`、提醒與 fallback 在這裡） | 214,590／65,267／52,771 | 215,050／65,441／52,923 | ＋460／＋174／＋152 |
+| 其中：`next/dynamic` 的載入檔（寫著練習 chunk 的檔名） | 11,892／4,482／3,800 | 11,892／4,482／3,788 | 0／0／−12（只換了檔名） |
+| 練習的 chunk（延後載入） | 35,349／12,599／11,081 | 35,701／12,756／11,161 | ＋352／＋157／＋80 |
+
+**沒有驗證的**：真機（iOS Safari、Android）；Production 部署上的網路中斷；更慢或不穩定的網路下 fallback 是否會在練習板換上前被畫出來；提醒（`role="alert"`）與 fallback 對螢幕閱讀器的實際效果。
