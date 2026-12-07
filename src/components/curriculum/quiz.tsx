@@ -44,7 +44,7 @@ export function Quiz({ lessonId, questions, tokens }: { lessonId: string; questi
           </label>)}
         </div>
         {submitted && <div className={styles.feedback} data-result={right ? 'right' : 'wrong'}>
-          <p className={styles.verdict}>{right ? <CheckCircle2 size={16} aria-hidden/> : <XCircle size={16} aria-hidden/>}{right ? '答對了' : `答錯了，正確答案是：${q.options[q.answer]}`}</p>
+          <p className={styles.verdict}>{right ? <CheckCircle2 size={16} aria-hidden/> : <XCircle size={16} aria-hidden/>}{right ? '答對了' : <>答錯了，正確答案是：<Rich text={q.options[q.answer]}/></>}</p>
           <p><Rich text={q.explanation}/></p>
         </div>}
       </fieldset>;
