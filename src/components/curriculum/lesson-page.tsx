@@ -5,7 +5,7 @@ import { getCourse } from '@/content/courses';
 import { getContent, islands, lessons, visualizations } from '@/content/curriculum';
 import { APCS_LABELS, DIFFICULTY_LABELS } from '@/content/curriculum/registry';
 import { hasProgramCode, hasCapability, type Block, type CodeExample, type Exercise, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
-import { getCatalogLesson } from '@/content/world/catalog';
+import { catalogCounts, getCatalogLesson, unopenedCount } from '@/content/world/catalog';
 import { lessonNavigation, type LessonNavigation } from '@/content/world/navigation';
 import { lessonPlace } from '@/lib/nav/site-nav';
 import { CodeTabs, LessonLanguages } from './code';
@@ -69,7 +69,7 @@ export function LessonPage({ lesson }: { lesson: LessonMeta }) {
         : <Link href={`/curriculum#island-${island.id}`}><span><small>本島課程已到最後一堂</small>返回{island.name}課綱</span><ArrowRight size={16} aria-hidden/></Link>}
     </nav>
     {nav.islandEnd && <IslandEnd lesson={lesson} islandName={island.name} nav={nav}/>}
-    {nav.islandEnd && <IslandProgress name="全部課程" lessonIds={lessons.filter(l => l.lessonStatus === 'complete').map(l => l.lessonId)} completeText={`${lessons.length} 堂課全部完成！`}/>}
+    {nav.islandEnd && <IslandProgress name="全部課程" lessonIds={lessons.filter(l => l.lessonStatus === 'complete').map(l => l.lessonId)} unopened={unopenedCount()} completeText={`${catalogCounts().total} 堂課全部完成！`}/>}
   </main>;
 }
 
@@ -160,7 +160,7 @@ function Complete({ lesson, content }: { lesson: LessonMeta; content: LessonCont
       {llm.exercises.map(e => <LlmExerciseView key={e.id} exercise={e}/>)}
     </section> : null}
     <LessonCompletion lessonId={lesson.lessonId} quizTotal={content.quiz.length}
-      island={{ name: islands.find(i => i.id === lesson.islandId)!.name, lessonIds: lessons.filter(l => l.islandId === lesson.islandId && l.lessonStatus === 'complete').map(l => l.lessonId) }}/>
+      island={{ name: islands.find(i => i.id === lesson.islandId)!.name, lessonIds: lessons.filter(l => l.islandId === lesson.islandId && l.lessonStatus === 'complete').map(l => l.lessonId), unopened: unopenedCount(lesson.islandId) }}/>
   </LessonLanguages>;
 }
 

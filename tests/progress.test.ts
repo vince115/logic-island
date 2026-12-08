@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROGRESS_VERSION, empty, markRead, parse, quizPassed, recordQuiz, start, statusOf } from '../src/lib/progress';
+import { PROGRESS_VERSION, empty, islandProgressState, markRead, parse, quizPassed, recordQuiz, start, statusOf } from '../src/lib/progress';
 
 // Phase E.1: learning progress in localStorage (src/lib/progress.ts).
 const T = (n: number) => new Date(Date.UTC(2026, 10, 1, 10, n)).toISOString();
@@ -56,5 +56,32 @@ describe('progress storage and migration (E.1)', () => {
 
   it('never overwrites data from a newer version', () => {
     expect(parse(JSON.stringify({ version: 2, lessons: { F01: { done: true } } }))).toEqual({ progress: empty(), writable: false });
+  });
+});
+
+/*
+ * 2026-12-08 (KNOWN_ISSUES P2, the 「全部完成」 banner of partly open islands): an island's standing keeps three counts
+ * apart. Learning progress is done of open; the unopened (approved, not published) lessons decide only whether finishing
+ * the open ones finishes the island.
+ */
+describe('island progress state', () => {
+  it('nothing open: none, whatever is planned or recorded', () => {
+    expect(islandProgressState(0, 0, 0)).toBe('none');
+    expect(islandProgressState(0, 0, 25)).toBe('none');
+    expect(islandProgressState(3, 0, 25)).toBe('none');
+  });
+
+  it('an open lesson not completed: learning, with or without planned lessons', () => {
+    expect(islandProgressState(0, 6, 14)).toBe('learning');
+    expect(islandProgressState(5, 6, 14)).toBe('learning');
+    expect(islandProgressState(0, 14, 0)).toBe('learning');
+    expect(islandProgressState(13, 14, 0)).toBe('learning');
+  });
+
+  it('every open lesson completed: open-complete while any lesson is planned, complete only when none is', () => {
+    expect(islandProgressState(6, 6, 14)).toBe('open-complete');
+    expect(islandProgressState(1, 1, 1)).toBe('open-complete');
+    expect(islandProgressState(14, 14, 0)).toBe('complete');
+    expect(islandProgressState(1, 1, 0)).toBe('complete');
   });
 });

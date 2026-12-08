@@ -1,4 +1,5 @@
 import { islands, lessons } from '@/content/curriculum';
+import { unopenedCount } from '@/content/world/catalog';
 import { hasCapability, type DriverExample, type ErDiagramExample, type LessonCode, type ErExercise, type LessonContent, type LessonMeta, type NetworkExercise, type NfExercise, type OpsExercise, type TxExercise } from '@/content/curriculum/schema';
 import type { NetworkScene } from '@/lib/network/model';
 import type { TerminalExercise, TerminalMachine } from '@/lib/terminal/lesson';
@@ -305,6 +306,6 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
       {cases.exercises.map(e => <CaseExerciseView key={e.id} exercise={e} content={cases}/>)}
     </section>}
     <LessonCompletion lessonId={lesson.lessonId} quizTotal={content.quiz.length}
-      island={{ name: island.name, lessonIds: lessons.filter(l => l.islandId === lesson.islandId && l.lessonStatus === 'complete').map(l => l.lessonId) }}/>
+      island={{ name: island.name, lessonIds: lessons.filter(l => l.islandId === lesson.islandId && l.lessonStatus === 'complete').map(l => l.lessonId), unopened: unopenedCount(lesson.islandId) }}/>
   </>;
 }

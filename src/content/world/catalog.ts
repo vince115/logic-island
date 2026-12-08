@@ -80,6 +80,13 @@ export const contentStatusOf = (lesson: Pick<CatalogLesson, 'lessonId' | 'lesson
 /** Whether a lesson can be opened and learned: only lessons whose content is complete. */
 export const isLearnable = (id: string) => byId.get(id)?.lessonStatus === 'complete';
 export const lessonHref = (id: string) => byId.get(id)?.href;
+/**
+ * How many lessons the plan approves for an island, or for the whole catalog without an id, that cannot be opened yet
+ * (planned, or in development): the gap between the published curriculum and the approved one. It is publication
+ * progress, never a learner's (see islandProgressState in src/lib/progress.ts).
+ */
+export const unopenedCount = (islandId?: string) =>
+  catalogLessons.filter(l => (islandId === undefined || l.islandId === islandId) && l.lessonStatus !== 'complete').length;
 export const catalogCounts = () => ({
   total: catalogLessons.length,
   complete: catalogLessons.filter(l => l.lessonStatus === 'complete').length,

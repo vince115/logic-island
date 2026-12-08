@@ -7,7 +7,7 @@ import { islandPreviews } from '@/lib/nav/site-nav';
 import { islands, lessons } from '@/content/curriculum';
 import { APCS_LABELS, DIFFICULTY_LABELS } from '@/content/curriculum/registry';
 import { DIFFICULTIES } from '@/content/curriculum/schema';
-import { catalogCounts, lessonsOfIsland } from '@/content/world/catalog';
+import { catalogCounts, lessonsOfIsland, unopenedCount } from '@/content/world/catalog';
 import { getIsland, orderedRegions, regionCountZh } from '@/content/world';
 import { PlannedIslandsOf, PlannedRegion, REGION_ACCENT, RegionExams, RegionStrip } from './region-overview';
 import { IslandProgress, ProgressBadge } from './progress';
@@ -59,7 +59,7 @@ export function CurriculumCatalog() {
       <div><dt>規劃中（大綱）</dt><dd>{counts.planned} 堂</dd></div>
       {DIFFICULTIES.map(d => <div key={d}><dt>{DIFFICULTY_LABELS[d]}</dt><dd>{lessons.filter(l => l.difficulty === d).length} 堂</dd></div>)}
     </dl>
-    <IslandProgress name="全部課程" lessonIds={lessons.filter(l => l.lessonStatus === 'complete').map(l => l.lessonId)} completeText={`${lessons.length} 堂課全部完成！`}/>
+    <IslandProgress name="全部課程" lessonIds={lessons.filter(l => l.lessonStatus === 'complete').map(l => l.lessonId)} unopened={unopenedCount()} completeText={`${counts.total} 堂課全部完成！`}/>
     {/* AIF-1 (2026-11-22): the open islands are listed under their own region (程式與資訊群島, then AI 人工智慧群島), each
         region followed by its planned islands; a region with no open island is all outline. */}
     {openRegions.map((region, n) => { const open = islands.filter(i => getIsland(i.id)?.regionId === region.id);
@@ -76,7 +76,7 @@ export function CurriculumCatalog() {
             <small>{island.englishName}</small>
             <h3 id={`card-${island.id}`}>{island.name}</h3>
             <p className={overview.levels}>{DIFFICULTIES.map(d => ({ d, n: own.filter(l => l.difficulty === d).length })).filter(x => x.n).map(x => `${DIFFICULTY_LABELS[x.d]} ${x.n}`).join(' · ')} 堂</p>
-            <IslandProgress name="我的進度" lessonIds={own.filter(l => l.lessonStatus === 'complete').map(l => l.lessonId)} completeText={`${island.name}全部完成！`}/>
+            <IslandProgress name="我的進度" lessonIds={own.filter(l => l.lessonStatus === 'complete').map(l => l.lessonId)} unopened={unopenedCount(island.id)} completeText={`${island.name}全部完成！`}/>
             <div className={overview.actions}>
               <a href={`#island-${island.id}`}>查看課程<ArrowRight size={14} aria-hidden/></a>
               {card && <Link href={card.mapHref}><MapIcon size={14} aria-hidden/>3D 島嶼</Link>}
@@ -90,7 +90,7 @@ export function CurriculumCatalog() {
         {lessonsOfIsland(island.id).some(l => l.lessonStatus === 'planned') && <p className={styles.islandOpen}>
           已開放 {lessons.filter(l => l.islandId === island.id).length}／{lessonsOfIsland(island.id).length} 堂，{lessonsOfIsland(island.id).filter(l => l.lessonStatus === 'planned').length} 堂規劃中（尚未開放，不能點選）。</p>}
         {lessons.some(l => l.islandId === island.id && l.lessonStatus === 'complete') &&
-          <IslandProgress name={island.name} lessonIds={lessons.filter(l => l.islandId === island.id && l.lessonStatus === 'complete').map(l => l.lessonId)}/>}
+          <IslandProgress name={island.name} lessonIds={lessons.filter(l => l.islandId === island.id && l.lessonStatus === 'complete').map(l => l.lessonId)} unopened={unopenedCount(island.id)}/>}
         {DIFFICULTIES.map(level => ({ level, own: lessons.filter(l => l.islandId === island.id && l.difficulty === level) })).filter(g => g.own.length).map(({ level, own }) => <div key={level} className={overview.level}>
         <h3 id={`island-${island.id}-${level.toLowerCase()}`}>{DIFFICULTY_LABELS[level]}<span>{own.length} 堂</span></h3>
         <ol className={styles.lessonList}>

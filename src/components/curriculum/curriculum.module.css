@@ -890,6 +890,14 @@
 .islandProgress strong {
   color: var(--cur-ok);
 }
+/* The approved lessons that are not open yet: publication progress, beside (never inside) the learner's own. The map's
+   subjects panel sits outside .catalog and .lesson, so the site's --muted stands in there. */
+.islandPlanned {
+  flex-basis: 100%;
+  color: var(--cur-muted, var(--muted));
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
 
 /* quiz */
 .quiz {

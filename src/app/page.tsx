@@ -4,7 +4,7 @@ import type { IslandId } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { databaseIsland, islands, labIsland } from '@/lib/islands/data';
 import { getIsland } from '@/content/world';
-import { lessonsOfIsland } from '@/content/world/catalog';
+import { lessonsOfIsland, unopenedCount } from '@/content/world/catalog';
 import { IslandsWorldExplorer } from '@/components/islands/hex-world/islands-world-explorer';
 import { MoreRegions } from '@/components/regions/more-regions';
 import { P9Home } from '@/components/p9/p9-home';
@@ -21,7 +21,7 @@ const fromPlan=(id:string)=>{
   return record&&anchor?{published:{open:lessonsOfIsland(id).filter(l=>l.lessonStatus==='complete').length,total:record.lessonCount},
     curriculumHref:anchor as `/curriculum#${string}`}:{};
 };
-const learningIslands=[...islands,labIsland,databaseIsland].map(island=>({...island,...(island.id===databaseIsland.id?fromPlan(island.id):{}),lessons:island.courseSlugs.map(slug=>{
+const learningIslands=[...islands,labIsland,databaseIsland].map(island=>({...island,...(island.id===databaseIsland.id?fromPlan(island.id):{}),unopened:unopenedCount(island.id),lessons:island.courseSlugs.map(slug=>{
   const course=getCourse(slug);
   if(!course) throw new Error(`Unknown island course: ${slug}`);
   return {slug:course.slug,title:course.title,subtitle:course.subtitle};

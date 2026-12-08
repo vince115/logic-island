@@ -28,6 +28,20 @@ export function statusOf(entry: LessonProgress | undefined): LessonStatus {
   return entry.completedAt ? 'completed' : 'in-progress';
 }
 
+/**
+ * A learner's standing on an island (or the whole curriculum), from three counts kept apart: `done` of the `open`
+ * (published) lessons are completed, and `unopened` more are approved in the plan but have no page yet. Learning
+ * progress is measured against the open lessons only; the unopened ones are publication progress, never a learner's.
+ * none: nothing is open yet. learning: an open lesson is not completed. open-complete: every open lesson is completed
+ * but more are planned. complete: the whole approved curriculum is open and completed.
+ */
+export type IslandProgressState = 'none' | 'learning' | 'open-complete' | 'complete';
+export function islandProgressState(done: number, open: number, unopened: number): IslandProgressState {
+  if (open <= 0) return 'none';
+  if (done < open) return 'learning';
+  return unopened > 0 ? 'open-complete' : 'complete';
+}
+
 const isTime = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v));
 /** Keeps only well-formed entries of a version-1 record. */
 function clean(lessons: unknown): Record<string, LessonProgress> {

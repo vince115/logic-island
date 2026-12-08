@@ -80,6 +80,11 @@ export interface LearningIsland extends IslandDefinition {
    * learner's own progress; and where its full syllabus is. Islands without them keep「查看完整課綱」→ /curriculum.
    */
   published?: { open: number; total: number }; curriculumHref?: `/curriculum#${string}`;
+  /**
+   * How many of the island's approved lessons cannot be opened yet (unopenedCount), so the learner's progress over the
+   * open lessons never reads as the whole island finished while more are planned. Absent or 0: nothing more is planned.
+   */
+  unopened?: number;
   /** P8.2 (D4): a planned island's outline on its region's 2D overview (topics only; no lesson page exists yet). */
   outlineHref?: `/regions/${string}`;
 }
