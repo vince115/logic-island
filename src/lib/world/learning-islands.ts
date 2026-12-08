@@ -3,7 +3,7 @@ import { getLessonById } from '@/content/curriculum';
 import type { IslandId } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland, islandsInRegion, labIslandConfig, orderedRegions } from '@/content/world';
-import { lessonsOfIsland } from '@/content/world/catalog';
+import { lessonsOfIsland, unopenedCount } from '@/content/world/catalog';
 import { openLabCounts } from '@/content/world/labs';
 import type { RegionId } from '@/content/world/types';
 import { isMappedRegion } from '@/lib/islands/regions/region-layouts';
@@ -42,6 +42,8 @@ function written(home: IslandDefinition): LearningIsland {
     ...definition,
     // P9 S1: on a region map an island's targets follow the island registry (the workshop leads to its own syllabus).
     ...(interactions ? { interactions } : {}),
+    // A partly published island's progress panel names the lessons still planned (IslandProgress).
+    unopened: unopenedCount(definition.id),
     // As on the home page, only the database island shows how many of its lessons are written.
     ...(definition.id === databaseIsland.id && record && anchor ? {
       published: { open: lessonsOfIsland(definition.id).filter(l => l.lessonStatus === 'complete').length, total: record.lessonCount },

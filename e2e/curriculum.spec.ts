@@ -4,7 +4,7 @@ import { blanksOf, decisionBlanks, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
 import { decisionTableById } from '@/lib/case/query';
 import type { CaseExercise } from '@/lib/case/types';
-import { catalogLessons, lessonsOfIsland } from '@/content/world/catalog';
+import { catalogCounts, catalogLessons, lessonsOfIsland, unopenedCount } from '@/content/world/catalog';
 import { labRegistry } from '@/content/world/labs';
 
 /*
@@ -980,8 +980,16 @@ test('動態規劃與背包（A17、A18）：表格的列與行有標籤，讀�
   expect(await noOverflow(page)).toBeLessThanOrEqual(0);
 });
 
-test('課綱全部完成：A20 是演算法島最後一堂，不接到 DB01（F.1b）；所有開放的課都完成時顯示全部完成', async ({ page }) => {
-  const db = lessons.filter(l => l.islandId === 'databases'), all = lessons.length;
+test('課綱全部完成：A20 是演算法島最後一堂，不接到 DB01（F.1b）；所有開放的課都完成時，有課程規劃中就顯示已完成所有目前開放的課程', async ({ page }) => {
+  const db = lessons.filter(l => l.islandId === 'databases'), all = lessons.length, unopened = unopenedCount(), total = catalogCounts().total;
+  // 2026-12-08 (KNOWN_ISSUES P2): 「N 堂課全部完成！」 only once nothing is planned; until then the open lessons are finished.
+  const overall = async () => {
+    if (unopened > 0) {
+      await expect(page.getByText('已完成所有目前開放的課程').first()).toBeVisible();
+      await expect(page.getByText(`還有 ${unopened} 堂規劃中`).first()).toBeVisible();
+      await expect(page.getByText(/堂課全部完成！/)).toHaveCount(0);
+    } else await expect(page.getByText(`${total} 堂課全部完成！`).first()).toBeVisible();
+  };
   await page.goto('/curriculum/algorithms-challenge');
   await expect(page.locator('a[rel="next"]')).toHaveCount(0);
   await expect(page.locator(`a[href="/curriculum/${db[0].slug}"]`)).toHaveCount(0);
@@ -1003,17 +1011,77 @@ test('課綱全部完成：A20 是演算法島最後一堂，不接到 DB01（F.
   await page.goto('/curriculum');
   await expect(page.getByText('完整教材', { exact: true })).toHaveCount(all);
   await expect(page.getByText(`全部課程：已完成 ${all}／${all} 堂`)).toBeVisible();
-  await expect(page.getByText(`${all} 堂課全部完成！`).first()).toBeVisible();
+  await overall();
   await expect(page.getByRole('region', { name: /演算法島/ })).toContainText('演算法島全部完成！');
   await page.goto('/curriculum/algorithms-challenge');
   await expect(page.getByRole('region', { name: '學習進度' }).getByText('演算法島全部完成！')).toBeVisible();
-  await expect(page.getByText(`${all} 堂課全部完成！`)).toBeVisible();
+  await overall();
   // DB20 ends the database island (written to the end in F.1d): no next lesson, the island's end, the overall completion.
   await page.goto(`/curriculum/${db.at(-1)!.slug}`);
   await expect(page.locator('a[rel="next"]')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '本島課程已到最後一堂' })).toBeVisible();
   await expect(page.getByRole('region', { name: '學習進度' }).getByText('資料庫應用島全部完成！')).toBeVisible();
-  await expect(page.getByText(`${all} 堂課全部完成！`)).toBeVisible();
+  await overall();
+});
+
+/*
+ * 2026-12-08 (KNOWN_ISSUES P2): a partly open island (SA, MIS, LLM, GEN when this was written) said 「〇〇島全部完成！」
+ * once its open lessons were completed. Learning progress (completed of the open lessons) and publication progress (the
+ * approved lessons not open yet) are now apart: 「已完成所有目前開放的課程」 with the planned count, and 「全部完成！」 only
+ * for a fully open island (UI, IXD). Which is which is read from the registry, never written here.
+ */
+const ISSUE_ISLANDS = ['systems-analysis', 'information-systems', 'large-language-models', 'generative-ai', 'ui-design', 'interaction-design'];
+test('島嶼進度：部分開放的島完成開放的課後顯示已完成所有目前開放的課程與規劃中的堂數，全部開放的島才顯示全部完成', async ({ page }) => {
+  test.setTimeout(90_000);
+  const open = (id: string) => lessons.filter(l => l.islandId === id && l.lessonStatus === 'complete');
+  const store = (ids: string[]) => page.evaluate(list => {
+    const at = '2026-12-08T10:00:00.000Z', entries: Record<string, unknown> = {};
+    for (const id of list) entries[id] = { startedAt: at, readAt: at, quiz: { correct: 5, total: 5, at }, completedAt: at };
+    localStorage.setItem('logic-island.progress', JSON.stringify({ version: 1, lessons: entries }));
+  }, ids);
+  await page.goto('/curriculum');
+  // Learning: one open lesson of each island short of the end.
+  await store(ISSUE_ISLANDS.flatMap(id => open(id).slice(1).map(l => l.lessonId)));
+  await page.reload();
+  for (const id of ISSUE_ISLANDS) {
+    const name = curriculum.islands.find(i => i.id === id)!.name, list = open(id), unopened = unopenedCount(id);
+    const progress = page.locator(`#island-${id}`).locator('..').locator('p[data-state]').first();
+    await expect(progress, id).toContainText(`${name}：已完成 ${list.length - 1}／${list.length} 堂`);
+    await expect(progress, id).toHaveAttribute('data-state', 'learning');
+    if (unopened > 0) await expect(progress, id).toContainText(`目前開放 ${list.length} 堂，另有 ${unopened} 堂規劃中`);
+    await expect(progress.locator('strong'), id).toHaveCount(0);
+  }
+  // Every open lesson of these islands completed.
+  await store(ISSUE_ISLANDS.flatMap(id => open(id).map(l => l.lessonId)));
+  await page.reload();
+  for (const id of ISSUE_ISLANDS) {
+    const name = curriculum.islands.find(i => i.id === id)!.name, unopened = unopenedCount(id);
+    const section = page.locator(`#island-${id}`).locator('..'), card = page.getByRole('article', { name, exact: true });
+    for (const where of [section.locator('p[data-state]').first(), card.locator('p[data-state]')]) {
+      if (unopened > 0) {
+        await expect(where, id).toHaveAttribute('data-state', 'open-complete');
+        await expect(where.locator('strong'), id).toHaveText('已完成所有目前開放的課程');
+        await expect(where, id).toContainText(`還有 ${unopened} 堂規劃中`);
+        await expect(where, id).not.toContainText('全部完成');
+      } else {
+        await expect(where, id).toHaveAttribute('data-state', 'complete');
+        await expect(where.locator('strong'), id).toHaveText(`${name}全部完成！`);
+        await expect(where, id).not.toContainText('規劃中');
+      }
+    }
+  }
+  // The lesson page's progress panel says the same, on each island's last open lesson.
+  for (const id of ISSUE_ISLANDS) {
+    const name = curriculum.islands.find(i => i.id === id)!.name, unopened = unopenedCount(id);
+    await page.goto(`/curriculum/${open(id).at(-1)!.slug}`);
+    const panel = page.getByRole('region', { name: '學習進度' }).locator('p[data-state]');
+    await expect(panel, id).toContainText(`${name}：已完成 ${open(id).length}／${open(id).length} 堂`);
+    if (unopened > 0) {
+      await expect(panel.locator('strong'), id).toHaveText('已完成所有目前開放的課程');
+      await expect(panel, id).toContainText(`還有 ${unopened} 堂規劃中`);
+    } else await expect(panel.locator('strong'), id).toHaveText(`${name}全部完成！`);
+  }
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
 });
 
 /*

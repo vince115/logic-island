@@ -53,7 +53,7 @@ export function IslandSubjects({island,units}:{island:LearningIsland;units:Learn
   return <div className={styles.subjects}>
     {/* Phase F.2: what is written (content) stays apart from what this learner finished (the progress line below). */}
     {island.published&&<p className={status.published}>教材：已開放 {island.published.open}／{island.published.total} 堂</p>}
-    <IslandProgress name={island.name} lessonIds={units.flatMap(u=>u.lessons.map(l=>l.id))}/>
+    <IslandProgress name={island.name} lessonIds={units.flatMap(u=>u.lessons.map(l=>l.id))} unopened={island.unopened}/>
     <ol className={styles.unitList} aria-label={`${island.name}的科目`}>{units.map((unit,i)=>{
       const done=unit.lessons.filter(l=>statusOf(progress.lessons[l.id])==='completed').length;
       return <li key={unit.title}><details open={i===0}>

@@ -134,6 +134,21 @@ test.describe('regional world: flag on', () => {
     // MIS-2: + MIS04–MIS05.
     await expect(subjects.getByText('管理資訊系統島：已完成 0／5 堂')).toBeVisible();
     await expect(subjects.locator('a[href^="/curriculum/"]')).toHaveCount(5);
+    // 2026-12-08 (KNOWN_ISSUES P2): with every open lesson completed, the panel names the planned ones and never says 全部完成.
+    const mis = catalogLessons.filter(l => l.islandId === 'information-systems'), open = mis.filter(l => l.lessonStatus === 'complete').map(l => l.lessonId);
+    const unopened = mis.length - open.length;
+    await page.evaluate(ids => {
+      const at = '2026-12-08T10:00:00.000Z', lessons: Record<string, unknown> = {};
+      for (const id of ids) lessons[id] = { startedAt: at, readAt: at, quiz: { correct: 5, total: 5, at }, completedAt: at };
+      localStorage.setItem('logic-island.progress', JSON.stringify({ version: 1, lessons }));
+      dispatchEvent(new StorageEvent('storage', { key: 'logic-island.progress' }));
+    }, open);
+    await expect(subjects).toContainText(`管理資訊系統島：已完成 ${open.length}／${open.length} 堂`);
+    if (unopened > 0) {
+      await expect(subjects.getByText('已完成所有目前開放的課程')).toBeVisible();
+      await expect(subjects).toContainText(`還有 ${unopened} 堂規劃中`);
+      await expect(subjects).not.toContainText('全部完成');
+    } else await expect(subjects.getByText('管理資訊系統島全部完成！')).toBeVisible();
   });
 
   test('KUB-1: Kubernetes 與可靠性工程島 is open (KUB-2: KUB01–KUB07; KUB-3: KUB01–KUB10; KUB-4: KUB01–KUB14); KUB-5: complete (KUB01–KUB15): its subjects panel lists its written lessons, no planned outline link', async ({ page }) => {

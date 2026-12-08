@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { CheckCircle2, Circle, CircleDot } from 'lucide-react';
-import { PASS_RATIO, markRead, start, statusOf } from '@/lib/progress';
+import { PASS_RATIO, islandProgressState, markRead, start, statusOf } from '@/lib/progress';
 import { useProgress } from './use-progress';
 import styles from './curriculum.module.css';
 
@@ -21,7 +21,7 @@ export function ProgressBadge({ lessonId }: { lessonId: string }) {
  * The completion panel of a complete lesson: opening the lesson starts it; it is completed once the learner confirms
  * reading it and passes the quiz. The rule is stated next to the button.
  */
-export function LessonCompletion({ lessonId, quizTotal, island }: { lessonId: string; quizTotal: number; island: { name: string; lessonIds: string[] } }) {
+export function LessonCompletion({ lessonId, quizTotal, island }: { lessonId: string; quizTotal: number; island: { name: string; lessonIds: string[]; unopened: number } }) {
   const { progress, writable, update } = useProgress();
   const entry = progress.lessons[lessonId];
   useEffect(() => { update(p => start(p, lessonId, new Date().toISOString())); }, [lessonId, update]);
@@ -36,19 +36,31 @@ export function LessonCompletion({ lessonId, quizTotal, island }: { lessonId: st
     </ul>
     {!entry?.readAt && <button type="button" className={styles.primaryButton} onClick={() => update(p => markRead(p, lessonId, new Date().toISOString()))}>我已讀完本課內容</button>}
     {!writable && <p className={styles.muted}>此瀏覽器的進度由較新版本的網站儲存，這個頁面不會覆寫它。</p>}
-    <IslandProgress name={island.name} lessonIds={island.lessonIds}/>
+    <IslandProgress name={island.name} lessonIds={island.lessonIds} unopened={island.unopened}/>
     <p className={styles.muted}>進度只存在這個瀏覽器（localStorage），換裝置或清除網站資料後不會保留。程式練習目前沒有線上評測，不列入完成條件。</p>
   </section>;
 }
 
-/** How many of an island's complete lessons this learner has completed, and a note once all of them are. */
-export function IslandProgress({ name, lessonIds, completeText }: { name: string; lessonIds: string[]; completeText?: string }) {
+/**
+ * How many of an island's open lessons (`lessonIds`) this learner has completed. `unopened`: how many more the plan
+ * approves that cannot be opened yet (unopenedCount in src/content/world/catalog.ts). Learning progress counts the open
+ * lessons only, and the unopened ones are named beside it, so finishing what is open reads 「已完成所有目前開放的課程」
+ * with the planned count; 「全部完成！」 (or `completeText`) only once nothing more is planned.
+ */
+export function IslandProgress({ name, lessonIds, unopened = 0, completeText }: { name: string; lessonIds: string[]; unopened?: number; completeText?: string }) {
   const { progress } = useProgress();
-  const done = lessonIds.filter(id => statusOf(progress.lessons[id]) === 'completed').length;
-  const all = done === lessonIds.length && lessonIds.length > 0;
-  return <p className={styles.islandProgress} data-complete={all ? 'true' : undefined}>
-    <span>{name}：已完成 {done}／{lessonIds.length} 堂</span>
-    <span className={styles.islandBar} aria-hidden><span style={{ width: `${lessonIds.length ? done / lessonIds.length * 100 : 0}%` }}/></span>
-    {all && <strong>{completeText ?? `${name}全部完成！`}</strong>}
+  const open = lessonIds.length, done = lessonIds.filter(id => statusOf(progress.lessons[id]) === 'completed').length;
+  const state = islandProgressState(done, open, unopened);
+  if (state === 'none') return <p className={styles.islandProgress} data-state={state}>
+    <span>{name}：尚未開放課程</span>
+    {unopened > 0 && <span className={styles.islandPlanned}>{unopened} 堂規劃中</span>}
+  </p>;
+  return <p className={styles.islandProgress} data-state={state} data-complete={state === 'complete' ? 'true' : undefined}>
+    <span>{name}：已完成 {done}／{open} 堂</span>
+    <span className={styles.islandBar} aria-hidden><span style={{ width: `${done / open * 100}%` }}/></span>
+    {state === 'complete' && <strong>{completeText ?? `${name}全部完成！`}</strong>}
+    {state === 'open-complete' && <strong>已完成所有目前開放的課程</strong>}
+    {state === 'open-complete' && <span className={styles.islandPlanned}>還有 {unopened} 堂規劃中，開放後再繼續</span>}
+    {state === 'learning' && unopened > 0 && <span className={styles.islandPlanned}>目前開放 {open} 堂，另有 {unopened} 堂規劃中</span>}
   </p>;
 }
