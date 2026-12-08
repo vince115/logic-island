@@ -178,10 +178,13 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // MIS-0 (2026-12-04): the information-systems island is prepared for authoring; its units come with its first lessons (MIS-1).
   // MIS-1 (2026-12-04): the island's first units, MIS01–MIS03 on case-analysis; MIS04 on wait for the owner decision and CA7–CA11.
   // MIS-2 (2026-12-06): + 流程與 IT 基礎建設 (MIS04–MIS05; MIS04's processes are step tables, the owner's decision); MIS06 on waits for CA7–CA11.
+  // MIS-3 (2026-12-08): + 資料治理與資料品質 (MIS06) and 企業系統 (MIS07–MIS09; MIS10 供應鏈管理 joins it after CA10), on CA7–CA9.
   'information-systems': [
     { title: '資訊系統與組織', summary: '資料、資訊與知識，資訊系統的五個組成，作業、管理與策略三個組織層級，社會技術觀點下組織結構與文化對導入的影響，以示意數字描述資訊系統的價值；交易處理、管理報告、決策支援與高階主管資訊系統，協作與知識管理系統，功能別系統與 ERP、CRM、SCM 等企業系統', lessonIds: range('MIS', 1, 2) },
     { title: '策略與競爭優勢', summary: '五力模型與產業的壓力，價值鏈的主要與支援活動，成本領導、差異化與聚焦的一般性競爭策略，以決策表把資訊系統方案歸到策略，優勢的持續性與網路效應的限度，策略對齊', lessonIds: range('MIS', 3, 3) },
     { title: '流程與 IT 基礎建設', summary: '核心與支援流程的輸入、輸出與負責人，有泳道欄的現況與改善後步驟表，以週期時間、每件成本與錯誤率找出瓶頸，持續改善、精實與流程再造（BPR），以決策表判斷 RPA 或工作流程系統；IT 基礎建設的五個組成，地端、IaaS、PaaS 與 SaaS 的共同責任分工，三年總擁有成本（TCO），把 SLA 的可用率換成可停機的時間，委外與供應商鎖定的風險，地端或雲端的建議', lessonIds: range('MIS', 4, 5) },
+    { title: '資料治理與資料品質', summary: '資料是組織的資產，資料擁有者、管理員、保管者與使用者的分工，完整性、有效性、一致性、即時性與唯一性的品質規則與完整率，主資料管理（MDM）把分散在兩個系統的會員資料整合成一份主檔，資料的生命週期', lessonIds: range('MIS', 6, 6) },
+    { title: '企業系統', summary: 'B2C、B2B、C2C 與 O2O，雙邊市場與同邊、跨邊網路效應，以轉換漏斗與 CTR、CPC、CPA、ROAS 找出流失最嚴重的階段；ERP 以單一資料庫整合各模組，訂單到收款與採購到付款留下的單據與分錄，客製化與配合套裝流程的取捨；作業型、分析型與協同型 CRM，RFM 分群、顧客終身價值（CLV）與流失率', lessonIds: range('MIS', 7, 9) },
   ],
   // UI-0c (2026-12-06): the ui-design island is prepared for authoring; its units come with its first lessons (UI-1).
   // UI-1 (2026-12-06): the island's first units, UI01–UI04 on web-code design panels (UI01–UI03 with † case exercises).

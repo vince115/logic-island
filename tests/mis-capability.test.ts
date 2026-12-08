@@ -121,21 +121,26 @@ describe('misFromBlueprint (MIS_SHAPES)', () => {
     ]);
     for (const id of ['MIS06', 'MIS07', 'MIS08', 'MIS09']) expect(() => misFromBlueprint(id, 's', 50, true), id).toThrow(`${id} has no optional capability`);
   });
-  it('registers kpi-dashboard on case-analysis, planned until a complete lesson names it', () => {
-    expect(getActivity('kpi-dashboard')).toMatchObject({ availability: 'planned', version: '0.1.0', subjects: ['information-systems'], tier: 'T1' });
-    expect(getActivity('kpi-dashboard')!.accessibility.textAlternative).toBe('必要：實作時提供與畫面等效的文字說明');
+  it('registers kpi-dashboard on case-analysis, implemented since MIS-3 (MIS07 and MIS09, complete lessons, name it)', () => {
+    // MIS-3a registered it planned; MIS-3 published MIS07 and MIS09, so it is implemented with its text equivalent.
+    expect(getActivity('kpi-dashboard')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['information-systems'], tier: 'T1' });
+    expect(lessons.filter(l => l.activity === 'kpi-dashboard').map(l => [l.lessonId, l.lessonStatus])).toEqual([['MIS07', 'complete'], ['MIS09', 'complete']]);
+    expect(getActivity('kpi-dashboard')!.accessibility.textAlternative).toMatch(/^每張圖都有等效的表格/);
     // A kpi-dashboard lesson needs case-analysis (one lesson at a time, its own content only, as sa-capability checks it).
     expect(fixtureMeta().activity).toBe('kpi-dashboard');
     const db01 = validateCurriculum({ ...curriculum, lessons: curriculum.lessons.filter(l => l.lessonId === 'DB01').map(l => ({ ...l, activity: 'kpi-dashboard' as const })),
       contents: { DB01: curriculum.contents.DB01 } }).filter(p => p.startsWith('DB01'));
     expect(db01).toContain('DB01: activity kpi-dashboard needs the case-analysis capability');
   });
-  it('passes the CA7–CA9 fixture lesson (an MIS07-shaped kpi-dashboard lesson, never published) through validateContent and the publish gate', () => {
+  it('passes the CA7–CA9 fixture lesson (an MIS07-shaped kpi-dashboard lesson, never published: MIS07 is its own lesson since MIS-3) through validateContent and the publish gate', () => {
     const meta = fixtureMeta(), content = misLesson();
     expect(validateContent(meta, content, curriculum.visualizations)).toEqual([]);
     expect(publishProblems(meta, content)).toEqual([]);
     expect(new Set(content.cases!.exercises.map(e => e.kind))).toEqual(new Set(['field', 'number', 'table', 'matrix', 'rules']));
-    expect(curriculum.contents.MIS07).toBeUndefined();
+    // MIS-3 published MIS07 with its own scenarios; none of the fixture's is in the curriculum.
+    const fixtureIds = new Set(content.cases!.scenarios.map(s => s.id));
+    expect(curriculum.contents.MIS07!.cases!.scenarios.map(s => s.id).every(id => id.startsWith('mis07-'))).toBe(true);
+    expect(Object.values(curriculum.contents).flatMap(c => c?.cases?.scenarios ?? []).filter(s => fixtureIds.has(s.id))).toEqual([]);
   });
   it('throws for a stage that is not built, a two-digit one included, and for an activity that is not registered', () => {
     // Rows the design plans (§3.1), added for this test only.
@@ -170,20 +175,21 @@ describe('misFromBlueprint (MIS_SHAPES)', () => {
 });
 
 describe('the information-systems island: prepared in MIS-0, published from MIS-1', () => {
-  it('has MIS01–MIS05 written in id order and in its units, each with its page; the other 15 stay planned outlines and the island is open in the world', () => {
+  it('has MIS01–MIS09 written in id order and in its units, each with its page; the other 11 stay planned outlines and the island is open in the world', () => {
     const written = lessons.filter(l => l.islandId === 'information-systems');
-    // MIS-1: MIS01–MIS03, every MIS_SHAPES row. MIS-2: + MIS04–MIS05, every MIS_SHAPES row still.
-    expect(written.map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
-    // MIS-3a mapped MIS06–MIS09 without writing them (an engine-only batch): the written lessons are the first rows.
-    expect(written.map(l => l.lessonId)).toEqual(Object.keys(MIS_SHAPES).slice(0, written.length));
-    expect(Object.keys(MIS_SHAPES).slice(written.length)).toEqual(['MIS06', 'MIS07', 'MIS08', 'MIS09']);
-    // MIS-1: two units, MIS01–MIS02 and MIS03. MIS-2: + 流程與 IT 基礎建設 (MIS04–MIS05).
+    // MIS-1: MIS01–MIS03, every MIS_SHAPES row. MIS-2: + MIS04–MIS05, every MIS_SHAPES row still. MIS-3a mapped MIS06–MIS09
+    // without writing them (an engine-only batch); MIS-3 wrote them: every MIS_SHAPES row is a written lesson again.
+    expect(written.map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09']);
+    expect(written.map(l => l.lessonId)).toEqual(Object.keys(MIS_SHAPES));
+    // MIS-1: two units, MIS01–MIS02 and MIS03. MIS-2: + 流程與 IT 基礎建設 (MIS04–MIS05). MIS-3: + 資料治理與資料品質 (MIS06)
+    // and 企業系統 (MIS07–MIS09; MIS10 joins it after CA10).
     expect(UNITS['information-systems']).toMatchObject([{ title: '資訊系統與組織', lessonIds: ['MIS01', 'MIS02'] }, { title: '策略與競爭優勢', lessonIds: ['MIS03'] },
-      { title: '流程與 IT 基礎建設', lessonIds: ['MIS04', 'MIS05'] }]);
-    expect(UNITS['information-systems']).toHaveLength(3);
+      { title: '流程與 IT 基礎建設', lessonIds: ['MIS04', 'MIS05'] }, { title: '資料治理與資料品質', lessonIds: ['MIS06'] },
+      { title: '企業系統', lessonIds: ['MIS07', 'MIS08', 'MIS09'] }]);
+    expect(UNITS['information-systems']).toHaveLength(5);
     expect(UNITS['information-systems'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its page, follows its MIS_SHAPES row and the blueprint, and is complete: case-analysis
-    // scenarios and exercises, no program tabs; the minutes are MIS-1's and MIS-2's.
+    // scenarios and exercises, no program tabs; the minutes are MIS-1's, MIS-2's and MIS-3's. MIS07 and MIS09 are kpi-dashboard.
     for (const l of written) expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     expect(written.map(l => [l.lessonId, l.slug, l.title, l.capabilities, l.activity, l.visualizationType, l.supportedLanguages, l.lessonStatus, l.version, l.estimatedMinutes, l.prerequisites, !!curriculum.contents[l.lessonId]?.cases])).toEqual([
       ['MIS01', 'information-systems-in-organizations', '資訊系統與組織', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', 45, ['F01'], true],
@@ -191,6 +197,10 @@ describe('the information-systems island: prepared in MIS-0, published from MIS-
       ['MIS03', 'is-strategy-and-competitive-advantage', '資訊系統策略與競爭優勢', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', 55, ['MIS01'], true],
       ['MIS04', 'business-process-management', '業務流程管理與改善', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', 55, ['MIS01'], true],
       ['MIS05', 'it-infrastructure-and-cloud-services', 'IT 基礎建設與雲端服務', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', 60, ['MIS02'], true],
+      ['MIS06', 'data-governance-and-quality', '資料治理與資料品質', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', 55, ['MIS02', 'DB01'], true],
+      ['MIS07', 'e-commerce-and-digital-platforms', '電子商務與數位平台', ['case-analysis'], 'kpi-dashboard', 'none', [], 'complete', '1.0.0', 55, ['MIS03'], true],
+      ['MIS08', 'erp-systems', '企業資源規劃 ERP', ['case-analysis'], 'case-analysis', 'none', [], 'complete', '1.0.0', 55, ['MIS04'], true],
+      ['MIS09', 'crm-systems', '顧客關係管理 CRM', ['case-analysis'], 'kpi-dashboard', 'none', [], 'complete', '1.0.0', 55, ['MIS08'], true],
     ]);
     for (const l of written) expect([l.slug, l.learningObjectives, l.concepts, l.difficulty, l.recommended ?? []], l.lessonId)
       .toEqual([blueprint(l.lessonId).slug, blueprint(l.lessonId).learningObjectives, blueprint(l.lessonId).concepts, blueprint(l.lessonId).difficulty, blueprint(l.lessonId).recommended]);
@@ -206,14 +216,14 @@ describe('the information-systems island: prepared in MIS-0, published from MIS-
     expect(getIsland('information-systems')).toMatchObject({ status: 'available', mapState: 'planned' });
     expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'interaction-design'] });
   });
-  it('adds MIS01–MIS05 and changes no other lesson: case-analysis is SA01–SA06, MIS01–MIS05, (UI-1) UI01–UI03\'s † exercises and (IXD-1a, IXD-1b, IXD-2, IXD-3, IXD-4) IXD01–IXD14, every lesson is on a curriculum island, and the curriculum is valid', () => {
-    // MIS-2: + MIS04–MIS05. SA-2a: + SA06 (its use-case description is case-analysis beside its model-diagram). UI-1: + UI01–UI03,
+  it('adds MIS01–MIS09 and changes no other lesson: case-analysis is SA01–SA06, MIS01–MIS09, (UI-1) UI01–UI03\'s † exercises and (IXD-1a, IXD-1b, IXD-2, IXD-3, IXD-4) IXD01–IXD14, every lesson is on a curriculum island, and the curriculum is valid', () => {
+    // MIS-2: + MIS04–MIS05. MIS-3: + MIS06–MIS09 (MIS07 and MIS09 are kpi-dashboard, on case-analysis). SA-2a: + SA06 (its use-case description is case-analysis beside its model-diagram). UI-1: + UI01–UI03,
     // whose † case exercises sit beside their web-code pages (UI0 §6.2a item 1). UI-3: + UI10 (a case-analysis lesson on
     // CA4's contrast query) and UI11 (its † case exercises). UI-4: + UI14 (its † case exercise). UI-5: + UI15 (the capstone's † case exercises).
     // IXD-1a: + IXD01–IXD03 (case-analysis is each lesson's own capability there, beside web-code). IXD-1b: + IXD04–IXD05. IXD-2: + IXD06–IXD10. IXD-3: + IXD11–IXD13. IXD-4: + IXD14 (the capstone).
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14']);
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14']);
     for (const l of curriculum.lessons) expect((ISLAND_IDS as readonly string[]).includes(l.islandId), l.lessonId).toBe(true);
-    expect(Object.keys(curriculum.contents).filter(id => id.startsWith('MIS'))).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
+    expect(Object.keys(curriculum.contents).filter(id => id.startsWith('MIS'))).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09']);
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });
