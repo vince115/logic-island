@@ -92,7 +92,7 @@
 | IXD11 動效：時間、緩動與減少動態 | W1、W16、W17、W18（入門、中階）、CA1、CA2；D2 的頁面模型 | 已建（不需要新階段；G2 不做） | 本批新增 | 已發布（IXD-3，批次 76，#134 → main `aac0777`） | 無（D2 已核准） |
 | IXD12 原型測試與迭代 | CA1、CA7、CA8（以個案為主）、W1（固定頁面） | 已建 | 本批新增 | 已發布（IXD-3，批次 76，#134 → main `aac0777`） | 無 |
 | IXD13 介面文案與微文案 | CA1、CA2（以個案為主）、W5、W18（進階 HTML） | 已建；W18c 在本批 | 本批新增 | 已發布（IXD-3，批次 76，#134 → main `aac0777`） | 無 |
-| IXD14 綜合專題：可存取的互動原型 | W1、W2、W3、W5、W7、W9、W15、W16、W17、W18（中階、進階、挑戰）、CA1、CA2、challenge-stages | 已建；挑戰的說明在本批 | 本批新增 | 已發布（IXD-4，批次 77，#135 → main `486d3a7`） | 無 |
+| IXD14 綜合專題：可存取的互動原型 | W1、W2、W3、W5、W9、W15、W16、W17、W18（中階、進階、挑戰）、CA1、CA2、challenge-stages | 已建；挑戰的說明在本批 | 本批新增 | 已發布（IXD-4，批次 77，#135 → main `486d3a7`） | 無 |
 
 小計：14 堂都已發布（IXD01–IXD14，IXD-1a 到 IXD-4，#129–#135；最後是 main `486d3a7`），互動設計島 14／14。Production 最終驗收見 [ixd-acceptance](../planning/evidence/ixd-acceptance/README.md)。
 

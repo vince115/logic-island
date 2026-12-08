@@ -199,7 +199,7 @@ describe('ixdFromBlueprint (IXD_SHAPES)', () => {
     expect(row('IXD11')).toEqual(['case-study-board', 'dom-explorer', page, [], 'none', 'W1 W16 W17 W18 CA1 CA2', '', panels]);
     expect(row('IXD12')).toEqual(['case-study-board', 'case-analysis', caseFirst, [], 'none', 'CA1 CA7 CA8 W1', '', []]);
     expect(row('IXD13')).toEqual(['case-study-board', 'case-analysis', caseFirst, [], 'none', 'CA1 CA2 W5 W18', '', ['advanced']]);
-    expect(row('IXD14')).toEqual(['challenge-stages', 'challenge-stages', ['web-code', 'case-analysis', 'visualization'], [], 'challenge-stages', 'W1 W2 W3 W5 W7 W9 W15 W16 W17 W18 CA1 CA2', '', ['intermediate', 'advanced', 'challenge']]);
+    expect(row('IXD14')).toEqual(['challenge-stages', 'challenge-stages', ['web-code', 'case-analysis', 'visualization'], [], 'challenge-stages', 'W1 W2 W3 W5 W9 W15 W16 W17 W18 CA1 CA2', '', ['intermediate', 'advanced', 'challenge']]);
   });
   it('uses built stages only; panel modes by difficulty, advanced where the lesson edits markup (D1), a challenge in the capstone only', () => {
     const built = [...WEB_STAGES_BUILT, ...CASE_STAGES_BUILT];

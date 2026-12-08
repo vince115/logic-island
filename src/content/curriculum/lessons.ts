@@ -834,7 +834,7 @@ export const IXD_SHAPES: Readonly<Record<string, IxdShape>> = {
   // the panel's intermediate and advanced modes, and (D1) a challenge: an independent implementation of a small
   // component against interaction requirements.
   IXD14: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['web-code', 'case-analysis', 'visualization'], visualization: 'challenge-stages',
-    stages: ['W1', 'W2', 'W3', 'W5', 'W7', 'W9', 'W15', 'W16', 'W17', 'W18', 'CA1', 'CA2'], modes: ['intermediate', 'advanced', 'challenge'] },
+    stages: ['W1', 'W2', 'W3', 'W5', 'W9', 'W15', 'W16', 'W17', 'W18', 'CA1', 'CA2'], modes: ['intermediate', 'advanced', 'challenge'] },
 };
 export function ixdFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
   return designFromBlueprint('interaction-design', 'an interaction design', IXD_SHAPES, lessonId, summary, minutes, withOptional);
