@@ -82,6 +82,22 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### 島嶼進度：學完已開放的課不等於全島完成（2026-12-08，`progress/island-open-lessons`，疊在 main `b9aeed6` 之上）
+
+修正 [KNOWN_ISSUES](KNOWN_ISSUES.md) P2：只開放一部分的島，學完已發布的課會顯示「〇〇島全部完成！」。三個數字分開：已發布的堂數（進度的分母，不變）、規劃中的堂數（`unopenedCount()`，由課程登錄表算出）、讀者完成的堂數；狀態由 `islandProgressState()` 決定（`none`、`learning`、`open-complete`、`complete`）。學習紀錄的格式沒有改。
+
+- 新的測試：
+  - `tests/progress.test.ts`：`islandProgressState` 的邊界（沒有開放的課、0 堂、差一堂、全部完成而有或沒有規劃中的課）。
+  - `tests/island-progress-dom.test.tsx`（jsdom）：四種狀態的確切文字；元件不改寫學習紀錄；`unopenedCount(id)` 等於藍圖堂數減已發布堂數，全站的等於總數減已發布；SA、MIS、LLM、GEN、UI、IXD 與每一座已開放的島，學完已開放的課時「有規劃中的課 → `open-complete`，沒有 → `complete`」。在修改前的元件上執行是 26 個失敗。
+  - `e2e/curriculum.spec.ts`：全站進度在還有規劃中的課時顯示「已完成所有目前開放的課程」與規劃中的堂數，沒有「堂課全部完成！」；SA、MIS、LLM、GEN、UI、IXD 在課綱的段落、卡片與每堂課的「學習進度」顯示 `learning`、`open-complete` 或 `complete`，堂數都由登錄算出；不水平溢出。
+  - `e2e/regional-world.spec.ts`（旗標建置）：管理資訊系統島的科目面板在學完已開放的課之後顯示 `open-complete` 的文字。
+- 檢查副本的結果（預設建置，旗標關）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）。
+  - Vitest 200 檔 6225 passed／9 skipped／0 failed。
+  - Production build 346 頁。
+  - E2E 桌機＋手機 764 passed／303 skipped／3 failed。三個失敗都在 `candidate-integration.spec.ts`（3D 候選頁，本次沒有改）：D.3-5c、D.3-6d 的像素比對是 main 既有的回歸 #36；D.3-5b 的自動旋轉在負載約 22 時 30 秒逾時，是 P1-32。
+- 旗標建置（`LOGIC_ISLAND_REGIONAL_WORLD=1`）的 `regional-world.spec.ts`：桌機＋手機 42 passed／8 skipped／0 failed（另一份檢查副本，旗標建置與伺服器都帶著這個變數）；同一次執行另外截了設計區域地圖上互動設計島的科目面板（14 堂、「已完成 0／14 堂」、沒有規劃中的大綱連結、網站錯誤 0），截圖收在之後的稽核文件（`docs/planning/POST_IXD_CONSISTENCY_AUDIT.md`，另一個 PR）。
+
 ### IXD-4 的合併、Production 驗證與互動設計島的 Production 最終驗收（#135，2026-12-08，main `486d3a7`，`docs/ixd-acceptance`）
 
 - 合併：
@@ -101,7 +117,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 文件：
   - [INTERACTION_DESIGN_ISLAND](../curriculum/INTERACTION_DESIGN_ISLAND.md) 新增〈完成報告與 Production 最終驗收〉，有 IXD01–IXD14 的矩陣（練習方式、引擎能力、批次與 PR、驗證、Production、課文說明的限制）。
   - [IXD2_CURRICULUM_AUDIT](../curriculum/IXD2_CURRICULUM_AUDIT.md)：IXD14 改為已發布，小計是 14 堂都已發布。
-  - [KNOWN_ISSUES](KNOWN_ISSUES.md) P2：只開放一部分的島，學完已發布的課就顯示「〇〇島全部完成！」（既有行為，沒有修改）。
+  - [KNOWN_ISSUES](KNOWN_ISSUES.md) P2：只開放一部分的島，學完已發布的課就顯示「〇〇島全部完成！」（既有行為，沒有修改；之後由 `progress/island-open-lessons` 修正，見本檔上方）。
 - 提交的工具（`docs/planning/evidence/ixd-acceptance/tools/`）：在檢查副本（樹與 main `486d3a7` 相同）跑 `tsc --noEmit -p .` 是 0 個錯誤，ESLint 0；它們不在 `e2e/`，不會被 CI 的 Playwright 執行。
 - 沒有做：
   - 真機、Firefox、WebKit。
