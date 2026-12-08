@@ -214,7 +214,7 @@ for (const lesson of caseLessons) {
     for (const e of cases.exercises) {
       const box = section.getByRole('article', { name: e.title, exact: true });
       const status = box.getByRole('status');
-      const check = box.getByRole('button', { name: '檢查' });
+      const check = box.getByRole('button', { name: '檢查', exact: true }); // exact: a step's own text can say 檢查 (MIS06), and its 上移／下移 buttons carry that text
       await expect(check, e.id).toBeVisible();
       // The board is server-rendered: 「檢查」 is disabled until it hydrates (a press before that did nothing: UI-1's Production run).
       await expect(check, `${e.id} hydrated`).toBeEnabled();
@@ -232,9 +232,10 @@ for (const lesson of caseLessons) {
     // applied; a rerun passed 6/6. The 16 px floor is unchanged.
     await page.waitForFunction(() => window.innerWidth === 375 && window.matchMedia('(max-width: 760px)').matches);
     expect(await noOverflow(page), '375 px 沒有水平溢出').toBeLessThanOrEqual(0);
-    // SA-2a: no control of the board is under 16 px on a phone (radio buttons carry no text).
+    // SA-2a: no control of the board is under 16 px on a phone. iOS zooms only for a control you type or pick text in, so
+    // radio buttons and (MIS-3, CA9's rule bank) checkboxes are left out: they carry no text. The floor itself is unchanged.
     for (const e of cases.exercises) {
-      const sizes = await page.getByRole('article', { name: e.title, exact: true }).locator('select, input:not([type="radio"])')
+      const sizes = await page.getByRole('article', { name: e.title, exact: true }).locator('select, input:not([type="radio"]):not([type="checkbox"])')
         .evaluateAll(all => all.map(c => parseFloat(getComputedStyle(c).fontSize)));
       for (const size of sizes) expect(size, `${e.id}：375 px 時控制項的字級（iOS 在 16 px 以下會放大頁面）`).toBeGreaterThanOrEqual(16);
     }

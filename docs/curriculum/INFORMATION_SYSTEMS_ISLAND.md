@@ -57,6 +57,6 @@
 - MIS-2 當時，**MIS06 起**等 CA7–CA11（MIS0 §6 的下一批：CA7、CA9、CA8 與 `kpi-dashboard`；之後 CA10 與 SQL 資料集 `warehouse`；再來 CA11）。
 - **MIS-3a**（2026-12-06，引擎批次，沒有課）：建好 CA7（衍生欄、比率、組內排名、合計）、CA9（資料品質規則、`violations` 查詢、`rules` 練習）與 CA8（伺服器畫的長條圖與折線圖、`chart` 查詢、格子決策表），登錄 `kpi-dashboard`（規劃中，直到有完整的課使用），`MIS_SHAPES` 加上 MIS06–MIS09 四列（MIS0 §14）。
 - **MIS-3**（2026-12-08，批次 78）：發布 MIS06 資料治理與資料品質（以「海風茶飲」POS 與 CRM 的會員資料分辨擁有者、管理員、保管者與使用者，以品質規則找出完整性、有效性、一致性、即時性與唯一性的問題並算出完整率，再以主資料管理整合會員主檔）、MIS07 電子商務與數位平台（B2C、B2B、C2C、O2O，同邊與跨邊網路效應，支付、物流與信任，轉換漏斗與 CTR、CPC、CPA、ROAS，誤導的截斷數值軸）、MIS08 企業資源規劃 ERP（單一資料庫整合五個模組，訂單到收款與採購到付款留下的單據與分錄，客製化與配合套裝的取捨，風險登錄表）與 MIS09 顧客關係管理 CRM（作業型、分析型與協同型 CRM，RFM 分群，CLV 與月流失率，尊重會員同意的保留方案），新增單元「資料治理與資料品質」與「企業系統」。`kpi-dashboard` 由 MIS07、MIS09 實作（已實作 1.0.0）；MIS08 同 MIS04 以步驟表發布、沒有 BPMN 圖（補圖是追蹤中的後續工作）。引擎與練習沒有修改（`CASE_STAGES_BUILT` 仍是 CA1–CA4 與 MIS-3a 的 CA7–CA9）。
-- **MIS10 起**等 CA10 與 SQL 資料集 `warehouse`（MIS10–MIS11），再來 CA11（MIS12 起），MIS20 等全部；`misFromBlueprint` 拒絕這些課，`island-capabilities.json` 仍是 `missing`。
+- **MIS10 起**等 CA10 與 SQL 資料集 `warehouse`（MIS0 §6 的下一批是 MIS10–MIS14），MIS17 另需 CA11（投資組合），MIS20 等全部；`misFromBlueprint` 拒絕這些課，`island-capabilities.json` 仍是 `missing`。
 
 課程狀態與 3D 地景分離：管理資訊系統島的 `mapState` 仍是 `'planned'`。
