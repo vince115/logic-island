@@ -96,6 +96,18 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 洩題掃描：分支追蹤的 1647 個文字檔乾淨，推送前另掃 origin/main..mis/3-batch-78 的歷史（私有題庫只讀取）。
 - 沒有做：真機、Firefox、WebKit（見跨瀏覽器驗收；MIS 的練習沒有焦點檢查，不受 P1-40 影響）、螢幕閱讀器。
 
+### 跨瀏覽器驗收的第一次執行（2026-12-08，對 Production `b9aeed6`，`docs/cross-browser-acceptance`）
+
+- 計畫與結果寫在 [CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md)：矩陣（引擎、鍵盤、焦點、可及名稱、減少動態、響應式、深色主題，自動化與人工分開）、隔離副本裡的 Firefox／WebKit 設定、判讀失敗的方法。
+- Firefox：在本機的沙箱裡啟動失敗（`Could not find profile folder`），**沒有結果**。
+- WebKit（Playwright 1.64.1 自帶的建置，`desktop-webkit` 1440×1000 與 `mobile-webkit` iPhone 13）：
+  - E2E 五個 spec（`webcode-lessons`、`case-analysis`、`curriculum`、`navigation`、`case-board-hydration`）**379 passed／61 failed／2 skipped**。
+  - 分類：產品缺陷（web-code 的焦點檢查）40、WebKit 的行為不同（RWD10）2、macOS 的鍵盤慣例 12、引擎雜訊 2、測試工具 3、沒有分類 2。
+  - 引擎層級（`tests/curriculum-webcode.test.ts` 改用 WebKit，只在副本）**147 passed／22 failed**：20 項是焦點問題，UI07 與 WEB13 各一個常見錯誤在 WebKit 抓不到。
+  - 焦點問題的原因以最小頁面確認（WebKit 不讓不透明來源的沙箱 iframe 在沒有使用者手勢時 `focus()`）；父頁面先 `frame.focus()` 的修法沒有效果，沒有進 repository。列為 [KNOWN_ISSUES](KNOWN_ISSUES.md) P1-40。
+- 副本的測試調整（沒有提交）：只對 WebKit 略過三種引擎的 console 訊息並記下則數、WebKit 的選單改用 `selectOption`、CDP 與剪貼簿權限略過、全課程溢出檢查的時限 900 秒。
+- 沒有做：真機、品牌的 Safari 與 Firefox、輔助科技（VoiceOver、NVDA、TalkBack）、作業系統的減少動態與強制色彩。**沒有**宣稱符合 WCAG。
+
 ### 島嶼進度：學完已開放的課不等於全島完成（2026-12-08，`progress/island-open-lessons`，疊在 main `b9aeed6` 之上）
 
 修正 [KNOWN_ISSUES](KNOWN_ISSUES.md) P2：只開放一部分的島，學完已發布的課會顯示「〇〇島全部完成！」。三個數字分開：已發布的堂數（進度的分母，不變）、規劃中的堂數（`unopenedCount()`，由課程登錄表算出）、讀者完成的堂數；狀態由 `islandProgressState()` 決定（`none`、`learning`、`open-complete`、`complete`）。學習紀錄的格式沒有改。
