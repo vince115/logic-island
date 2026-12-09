@@ -44,7 +44,7 @@
 
 1. **公告可以合併**：`gates` 通過後，用訊息告訴課程主 Session 與其他進行中的 Session：分支、head commit、課數變化、共用檔案。
 2. **同一時間只合併一個 PR。** 合併前再 `git fetch origin`，確認 `origin/main` 沒有在公告之後改變；改變了就照第 3 點做。
-3. **比別人晚合併的 PR 要先同步**：
+3. **比別人晚合併的 PR 要先同步**（需要同步的情況：main 在這個 PR 的基準之後改了它也改的檔案，或這個 PR 改了課數、登錄表、共用的測試或產生的文件。以 `git diff --name-only <基準> origin/main` 與這個 PR 的檔案取交集確認；沒有重疊、也不屬於上述情況的文件或測試 PR，可以直接合併，合併後 main 的 CI 仍會在合併 commit 上跑）：
    - 把最新的 `origin/main` 以一般的 merge 併入分支，不 rebase 已推送的分支、不強制推送。
    - 衝突要看**意思**，不只看文字：兩邊對同一份測試的改動都要保留各自的目的。
    - 在合併後的樹上重跑受影響的 spec 與 `gates`，然後以 `gh pr merge --merge --match-head-commit <剛測過的 head>` 合併。
@@ -109,7 +109,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 ## 進行中的工作流（2026-12-09）
 
-課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。
+課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
 ### 整合（課程主 Session）
 
@@ -135,8 +135,9 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`schema.ts`（`ISLAND_IDS` 加入 `ai-engineering`、前綴 OPS）、`lessons.ts`、`units.ts`、`index.ts`、`course-production.json`、`island-capabilities.json`、進度文件、COURSE_INVENTORY／SPEC、課數與順序的測試（curriculum、world*、island-registry、region-overview、regional-world、各能力測試）、`e2e/curriculum.spec.ts`、`e2e/navigation.spec.ts`、`e2e/island-interactions.spec.ts`。
 - 新發布的課：OPS01、OPS02、OPS03、OPS04；加強：無；課數 **＋4**（318 → 322；AI 群島 29／160）。
 - 能力相依：只用既有的能力，沒有改引擎；OPS05 之後等 DL08。
-- CI 與部署：`5bc5e20` 的 `gates` 通過；併入 main 之後要重跑。
-- 下一步整合動作：併入 `ee3d935` → 重跑受影響的 spec 與 `gates` → 合併 → 公告新的 main 與 ＋4。
+- CI 與部署：併入 `ee3d935` 之後的 `a03ccdb`，`gates` 與 Vercel 通過。
+- **已合併**：#145 → main `8278a5b`（2026-12-09）；322／520，AI 群島 29／160，規劃中的島 7 → 6。Production 驗證由 AI 工作流進行。
+- 下一步整合動作：#143、#144 併入 `8278a5b` 後依序合併。
 
 ### MIS-4a：CA10 供應鏈模擬與倉儲 SQL 資料集
 
