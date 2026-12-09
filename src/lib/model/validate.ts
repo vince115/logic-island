@@ -1,8 +1,8 @@
 import { distractors, effectiveChecks, isGenerated } from './assert';
-import { activeRules, checkModel } from './check';
+import { activeRules, checkModel, fixedContext } from './check';
 import { normName, PROFILES } from './profiles';
-import { isRuleOf, optionalRules, ruleDef, ruleFailures } from './rules';
-import { MODEL_LIMITS, MODEL_NOTATIONS, type ModelAssertion, type ModelDiagram, type ModelDiagramExample, type ModelExercise, type ModelLessonContent, type ModelTerm } from './types';
+import { alwaysRules, isRuleOf, optionalRules, ruleDef, ruleFailures } from './rules';
+import { MODEL_LIMITS, MODEL_NOTATIONS, type ModelAssertion, type ModelContext, type ModelDiagram, type ModelDiagramExample, type ModelExercise, type ModelLessonContent, type ModelTerm } from './types';
 
 /*
  * MD1: everything the validator checks in `content.models` (§5.7; validateContent runs it and prefixes the lesson id).
@@ -11,6 +11,10 @@ import { MODEL_LIMITS, MODEL_NOTATIONS, type ModelAssertion, type ModelDiagram, 
  * always-checked rule, and `shows` lists exactly the rules they break. Exercises: a term bank with distractors, diagrams
  * drawn from it, known optional rules, checks that name terms and kinds, a reference and alternatives that pass, a
  * starting diagram that does not, and typical mistakes that fail on the rule or check they name.
+ * MD2: a lane may be `in` a pool (a group kind with `within`); `view` and `refines` are DFD only, and `refines` names a
+ * process of another diagram of the lesson (an example, or one of the exercise's fixed diagrams), never itself or a
+ * loop. Examples are checked with the lesson's examples as context; an exercise's diagrams with its fixed diagrams, and
+ * every diagram of an exercise refines what its reference refines. path / no-path checks need a notation with flows.
  */
 
 function diagramProblems(d: ModelDiagram, where: string): string[] {
@@ -27,7 +31,19 @@ function diagramProblems(d: ModelDiagram, where: string): string[] {
     if (!Object.hasOwn(p.nodes, n.kind)) fail(`${n.id}: ${n.kind} is not an element of the ${d.notation} notation`);
     if (n.in !== undefined && !groups.some(g => g.id === n.in)) fail(`${n.id} is in unknown group ${n.in}`);
   }
-  for (const g of groups) if (!Object.hasOwn(p.groups, g.kind)) fail(`${g.id}: ${g.kind} is not a group of the ${d.notation} notation`);
+  for (const g of groups) {
+    if (!Object.hasOwn(p.groups, g.kind)) { fail(`${g.id}: ${g.kind} is not a group of the ${d.notation} notation`); continue; }
+    if (g.in === undefined) continue;
+    const within = p.groups[g.kind].within;
+    if (!within) fail(`${g.id}: a ${g.kind} is not drawn inside another group`);
+    else if (!groups.some(x => x.id === g.in && x.kind === within && x.id !== g.id)) fail(`${g.id} is in ${g.in}, which is not a ${within} of the diagram`);
+  }
+  if (d.view !== undefined && (d.notation !== 'dfd' || d.view !== 'context')) fail('only a DFD can be a context view');
+  if (d.refines !== undefined) {
+    if (d.notation !== 'dfd') fail('only a DFD refines a process of another diagram');
+    else if (!d.refines.diagram?.trim() || !d.refines.node?.trim()) fail('refines needs a diagram and a process');
+    if (d.view === 'context') fail('a context diagram is the top level and refines nothing');
+  }
   for (const [kind, { max }] of Object.entries(p.groups)) if (groups.filter(g => g.kind === kind).length > max) fail(`has more than ${max} ${kind}`);
   for (const e of d.edges) {
     const info = Object.hasOwn(p.edges, e.kind) ? p.edges[e.kind] : undefined;
@@ -38,10 +54,32 @@ function diagramProblems(d: ModelDiagram, where: string): string[] {
   return problems;
 }
 
-function exampleProblems(x: ModelDiagramExample): string[] {
+/** MD2: `refines` names a process of a DFD in the context, never the diagram itself, and the chain above has no loop. */
+function refinesProblems(d: ModelDiagram, self: string, ctx: ModelContext, fail: (what: string) => void) {
+  const seen = new Set([self]);
+  let at = d, id = self;
+  while (at.refines) {
+    const { diagram, node } = at.refines, up = ctx[diagram], who = at === d ? 'refines' : `${id} refines`;
+    if (seen.has(diagram)) {
+      const first = d.refines!.diagram;
+      fail(at === d ? 'refines itself' : diagram === self ? `refines ${first}, which leads back to it` : `refines ${first}, whose levels above refine each other in a loop`);
+      return;
+    }
+    if (!up) { fail(`${who} ${diagram}, which is not a diagram it can refer to`); return; }
+    if (up.notation !== 'dfd' || up.nodes.find(n => n.id === node)?.kind !== 'process') { fail(`${who} ${diagram}:${node}, which is not a process of a DFD`); return; }
+    seen.add(diagram);
+    if (seen.size > 4) { fail('refines more than three levels'); return; }
+    at = up; id = diagram;
+  }
+}
+
+function exampleProblems(x: ModelDiagramExample, ctx: ModelContext): string[] {
   const where = `diagram ${x.id}`, problems = diagramProblems(x.diagram, where);
   const fail = (what: string) => problems.push(`${where}: ${what}`);
   if (!x.title?.trim() || !x.description?.trim()) fail('needs a title and a description');
+  if (problems.length) return problems;
+  refinesProblems(x.diagram, x.id, ctx, fail);
+  if (x.at !== undefined && x.diagram.notation !== 'use-case') fail('at gives grid cells, which only use-case diagrams have (MD2 diagrams are laid out by the engine)');
   if (problems.length) return problems;
   const n = x.diagram.notation, shows = x.shows ?? [];
   for (const id of shows) if (!isRuleOf(n, id)) fail(`shows ${id}, which is not a rule of the ${n} notation`);
@@ -56,7 +94,7 @@ function exampleProblems(x: ModelDiagramExample): string[] {
   if (new Set(cells).size !== cells.length) fail('at puts two elements in the same cell');
   // The example keeps every always-checked rule, and breaks exactly the rules it says it shows.
   const checked = [...new Set([...PROFILES[n].rules.filter(id => !ruleDef(id)?.optional), ...shows.filter(id => isRuleOf(n, id))])];
-  const broken = [...new Set(ruleFailures(x.diagram, checked).map(f => f.rule))];
+  const broken = [...new Set(ruleFailures(x.diagram, checked, ctx).map(f => f.rule))];
   const extra = broken.filter(id => !shows.includes(id)), unseen = shows.filter(id => !broken.includes(id));
   if (extra.length) fail(`breaks ${extra.join(', ')}, which it does not say it shows`);
   if (unseen.length) fail(`says it shows ${unseen.join(', ')}, which it does not break`);
@@ -97,6 +135,13 @@ function assertionProblems(c: ModelAssertion, e: ModelExercise, fail: (what: str
     case 'rule':
       if (!optionalRules(e.solution.notation).includes(c.rule)) fail(`${at} names ${c.rule}, which is not an optional rule of the notation (always-checked rules need no check)`);
       break;
+    case 'path': case 'no-path':
+      if (!p.pathEdges?.length) { fail(`${at}: the ${e.solution.notation} notation has no flows to follow`); break; }
+      term(c.from); term(c.to);
+      if (c.avoid !== undefined) term(c.avoid);
+      if (c.check === 'path' && c.via !== undefined) term(c.via);
+      if ([c.check === 'path' ? c.via : undefined, c.avoid].some(v => v !== undefined && [c.from, c.to].some(x => normName(x) === normName(v)))) fail(`${at}: via and avoid name an element other than both ends`);
+      break;
     default: fail(`${at}: unknown check`);
   }
 }
@@ -114,10 +159,25 @@ function exerciseProblems(e: ModelExercise): string[] {
   if (labels.length > MODEL_LIMITS.labels || new Set(labels.map(normName)).size !== labels.length || labels.some(l => !l.trim())) fail('needs distinct labels');
   const diagrams: [ModelDiagram, string][] = [[e.starter, 'the starting diagram'], [e.solution, 'the reference'],
     ...(e.alternatives ?? []).map((d, i): [ModelDiagram, string] => [d, `alternative ${i + 1}`]), ...e.mistakes.map((m, i): [ModelDiagram, string] => [m.diagram, `mistake ${i + 1}`])];
+  const fixed = e.fixed ?? [];
+  if (fixed.length > MODEL_LIMITS.fixed) fail(`shows more than ${MODEL_LIMITS.fixed} fixed diagrams`);
+  if (fixed.some(f => !f.id?.trim() || !f.title?.trim()) || new Set(fixed.map(f => f.id)).size !== fixed.length) fail('needs fixed diagrams with distinct ids and titles');
+  for (const f of fixed) problems.push(...diagramProblems(f.diagram, `exercise ${e.id}, fixed diagram ${f.id}`));
   for (const [d, what] of diagrams) problems.push(...diagramProblems(d, `exercise ${e.id}, ${what}`));
   if (problems.length) return problems;
-  const notation = e.solution.notation, p = PROFILES[notation];
+  const notation = e.solution.notation, p = PROFILES[notation], ctx = fixedContext(e);
   for (const [d, what] of diagrams) if (d.notation !== notation) fail(`${what} is a ${d.notation} diagram, not ${notation}`);
+  // MD2: the fixed diagrams are read, never edited: each keeps the notation's always-checked rules; every diagram of the
+  // exercise is the same view and refines the same process as the reference (the editor keeps both as they are).
+  for (const f of fixed) {
+    if (f.diagram.notation !== notation) fail(`fixed diagram ${f.id} is a ${f.diagram.notation} diagram, not ${notation}`);
+    refinesProblems(f.diagram, f.id, ctx, what => fail(`fixed diagram ${f.id} ${what}`));
+    const broken = [...new Set(ruleFailures(f.diagram, alwaysRules(f.diagram.notation), ctx).map(x => x.rule))];
+    if (broken.length) fail(`fixed diagram ${f.id} breaks ${broken.join(', ')}`);
+  }
+  const frame = (d: ModelDiagram) => JSON.stringify([d.view ?? null, d.refines?.diagram ?? null, d.refines?.node ?? null]);
+  for (const [d, what] of diagrams) if (frame(d) !== frame(e.solution)) fail(`${what} does not refine the same diagram (or show the same view) as the reference`);
+  refinesProblems(e.solution, e.id, ctx, what => fail(`the reference ${what}`));
   for (const t of e.terms) if (!t.kinds.length || new Set(t.kinds).size !== t.kinds.length || t.kinds.some(k => !Object.hasOwn(p.nodes, k) && !Object.hasOwn(p.groups, k)))
     fail(`term ${t.name} needs distinct kinds of the ${notation} notation`);
   for (const [d, what] of diagrams) termProblems(d, e.terms, labels, fail, what);
@@ -156,10 +216,14 @@ export function modelContentProblems(c: ModelLessonContent): string[] {
   const ids = new Set<string>();
   const unique = (id: string) => { if (ids.has(id)) problems.push(`duplicate id ${id}`); ids.add(id); };
   if (!c.diagrams.length) problems.push('a model-diagram lesson needs at least one example diagram');
-  for (const x of c.diagrams) { unique(x.id); problems.push(...exampleProblems(x)); }
-  for (const e of c.exercises) { unique(e.id); problems.push(...exerciseProblems(e)); }
+  const ctx = exampleContext(c.diagrams);
+  for (const x of c.diagrams) { unique(x.id); problems.push(...exampleProblems(x, ctx)); }
+  for (const e of c.exercises) { unique(e.id); for (const f of e.fixed ?? []) unique(f.id); problems.push(...exerciseProblems(e)); }
   return problems;
 }
 
+/** MD2: the diagrams an example may refer to (the lesson's examples, by id). */
+export const exampleContext = (examples: readonly ModelDiagramExample[]): ModelContext => Object.fromEntries(examples.map(x => [x.id, x.diagram]));
+
 /** The rules an example breaks, as shown on the page (computed, never written in the lesson). */
-export const exampleViolations = (x: ModelDiagramExample) => x.shows?.length ? ruleFailures(x.diagram, x.shows) : [];
+export const exampleViolations = (x: ModelDiagramExample, ctx: ModelContext = {}) => x.shows?.length ? ruleFailures(x.diagram, x.shows, ctx) : [];

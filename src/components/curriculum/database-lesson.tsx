@@ -15,7 +15,7 @@ import { TerminalCommands, TerminalExampleView, TerminalExerciseBox } from './te
 import { LLM_EXERCISE_NOTICE, LlmExerciseView, llmExamples } from './llm-lesson';
 import { devopsExerciseNotice, DevopsExerciseView, devopsExamples } from './devops-lesson';
 import { CaseExerciseView, caseExamples, caseExerciseNotice } from './case-lesson';
-import { MODEL_EXERCISE_NOTICE, ModelExerciseView, modelExamples } from './model-lesson';
+import { modelExerciseNotice, ModelExerciseView, modelExamples } from './model-lesson';
 import { WebExampleView, WebExerciseBox, WebSolution, type WebTokens } from './webcode-lesson';
 import { WebDesignSolution } from './webcode-design-solution';
 import { ChallengeStages, DsComparison } from './visualizations';
@@ -281,7 +281,7 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
         llm?.exercises.length ? LLM_EXERCISE_NOTICE : '',
         devops?.exercises.length ? devopsExerciseNotice(devops) : '',
         cases?.exercises.length && !paired ? caseExerciseNotice(cases) : '',
-        models?.exercises.length ? MODEL_EXERCISE_NOTICE : '',
+        modelExerciseNotice(models),
         webCode?.exercises.length && webCode.modes ? WEB_DESIGN_NOTICE : '',
         webCode?.exercises.length && !webCode.modes ? '網頁練習在這個瀏覽器的沙盒框架裡執行你寫的 HTML、CSS 與 JavaScript：框架不能讀取這個網站的資料，也不能連線到網路。按「檢查」時，你目前的檔案會載入一份全新、固定大小的頁面，依序做練習列出的步驟，只看瀏覽器實際建立的結果（元素、文字、屬性、計算後的樣式、盒子大小、主控台輸出），不看寫法，所以不同的正確寫法都會通過；有些練習還會換一份頁面資料再做一次，確認答案不是直接寫死的。不會結束的迴圈會被停止並顯示錯誤。' : '',
         sql?.exercises.some(e => e.plan || e.probes?.some(p => p.plan)) ? '有些 SQL 練習還會檢查查詢計畫（EXPLAIN QUERY PLAN）：只看是否用上索引、是否還要額外排序，不看索引的名稱。' : '',
