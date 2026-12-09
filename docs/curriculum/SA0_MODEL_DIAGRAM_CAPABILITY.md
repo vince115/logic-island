@@ -1028,6 +1028,11 @@ BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多
 **量測時找到並修正的兩件事**：
 
 1. **每堂課多一個 40 KB 的 chunk**：第一次建置時，318 個課程頁都多載入一個 40,262／13,101 位元組的檔案，裡面是記法設定與全部的規則。原因是 `schema.ts` 的驗證器匯入 `modelContentProblems`，而 `flow-rules.ts` 的 `onFlow` 在模組載入時就被呼叫（回傳包裝的函式），打包工具不能確定它沒有副作用，所以留下整個 model 引擎。改成每條規則的 `check` 都是普通函式、`onFlow` 在檢查時才呼叫之後，課程頁回到同樣 15 個檔案（19.7）。
-2. **CSS 多了一條 `.fixed!` 規則**：Tailwind 也掃描 `tests/`，新測試裡練習的 `fixed` 屬性後面接非 null 斷言的寫法被當成 important 的 `fixed` class，產生 `position: fixed !important`，加到 325 頁共用的 CSS。測試改用不帶驚嘆號的寫法之後 CSS 與基準相同。
+2. **CSS 多了一條 `fixed` 的 important 規則**（本文件不寫出 class 名稱的原樣：Tailwind 也掃描 `docs/`，寫出來就會再產生那條規則）：Tailwind 也掃描 `tests/`，新測試裡練習的 `fixed` 屬性後面接非 null 斷言的寫法被當成 important 的 `fixed` class，產生 `position: fixed !important`，加到 325 頁共用的 CSS。測試改用不帶驚嘆號的寫法之後 CSS 與基準相同。
+
+**合併 main `8278a5b` 之後**（2026-12-09）：
+- 另修一條規則：`bpmn.lane` 對沒有畫泳道的池不再要求泳道（MIS04 的供應商；§19.4 的表）。
+- 在合併後的樹重跑 tsc、ESLint、完整 Vitest、建置、初始 JavaScript 與 E2E（結果見 TESTING_STATUS 的 MD2）。完整 Vitest 有 12 項逾時，同樣的 8 個檔案在基準與分支依序重跑，兩邊都全部通過。
+- 初始 JavaScript 與 CSS 與基準相同。量測時發現上面第 2 項的規則又出現了，這次來自本文件：它把 class 名稱寫成原樣。改寫之後就消失了。
 
 **沒有驗證的**：沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個批次），所以流程圖的 E2E、Chromium 的版面（文字是否在形狀裡）與真機在 SA07 發布時做；這個 PR 的 E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機，177 項通過、1 項既有的跳過）只確認已發布的課不變、編輯器仍延後載入。沒有 Firefox、WebKit 或螢幕閱讀器。

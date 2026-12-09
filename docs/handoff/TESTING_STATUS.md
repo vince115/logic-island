@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### MD2：model-diagram 的流程核心、BPMN 與 DFD（2026-12-09，`md2/flow-engine`，疊在 main `0765e42` 之上；只有引擎，沒有新課）
+### MD2：model-diagram 的流程核心、BPMN 與 DFD（2026-12-09，`md2/flow-engine`，最後合併 main `8278a5b`；只有引擎，沒有新課）
 
 - 建好 `model-diagram` 的引擎階段 MD2（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19）：
   - 流程核心：可達、回頭的邊、支配點與後支配點、閘道成對、`path`／`no-path`；
@@ -91,7 +91,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 練習的固定圖、分層排版；
   - 登錄 `process-model`（SA07 發布前仍是規劃中）。
 
-  已發布的課數不變（318）。
+  已發布的課數不變（合併 OPS-1 之後的 main 是 322）。
 - **新的測試：**
   - `tests/model-flow.test.ts`（51 項）；
   - `tests/model-flow-dom.test.tsx`（15 項，jsdom，用鍵盤與選單操作 BPMN 與 DFD 的編輯器）；
@@ -112,10 +112,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
     量測時找到兩個問題，提交前已修正（SA0 §19.10）：
     - 每堂課多載入一個 40 KB 的 chunk：規則的包裝函式在模組載入時就被呼叫；
-    - Tailwind 從測試裡的非 null 斷言產生了一條 `.fixed!` CSS 規則。
+    - Tailwind 從測試裡的非 null 斷言產生了一條多餘的 CSS 規則（`fixed` 加上 important 標記；寫法見 SA0 §19.10，這裡不寫出那個 class 名稱，因為 Tailwind 也掃描文件）。
   - **E2E：** `model-diagram`、`case-analysis`、`curriculum` 三份，桌機與手機 Chromium，2 個 worker，正式建置的 `next start`（3247 埠）：177 項通過、1 項跳過（既有：剪貼簿的測試只在桌機跑），5.6 分鐘。SA06 只用鍵盤建出參考圖並通過檢查、文字版與 `describeModel` 相同、375 px 沒有水平捲動；`/`、`/curriculum` 與 SA01 的 JavaScript 回應裡沒有編輯器。
   - **洩題掃描：** src、tests、e2e、docs 乾淨；推送前另掃 `origin/main..md2/flow-engine` 的歷史（私有題庫只讀取）。
   - **進度文件：** 兩個進度文件以 `--check` 確認是最新的；合併 main 之後也再確認一次。
+- **合併 main `8278a5b`（OPS-1 #145、#146）之後重跑**（`8df3f69` 之後的樹，隔離副本）：
+  - 另修一條規則：`bpmn.lane` 對沒有畫泳道的池（另一家公司）不再要求泳道（`e86a36d`，SA0 §19.4 的表；`tests/model-flow.test.ts` 多兩項）。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，同上）。
+  - **Vitest 完整執行**（6 個 worker，694 秒，開始時負載約 10）：203 個檔案，6,324 項通過、9 項跳過、12 項失敗。12 項都是 5 秒的逾時，落在終端機課（KUB11、KUB12、CICD13）與一個 Python 程式（AIF06），沒有一項是這個分支改到的程式。同樣的 8 個檔案、同樣 6 個 worker，依序在基準 `8278a5b` 與這個分支重跑：兩邊都是 946 項全部通過（30 秒、27 秒，負載約 5–6）。第一次的紀錄保留在隔離副本。
+  - **Production build**：基準與分支都通過。
+  - **初始 JavaScript**：`/`、`/curriculum`、`/world`、`/learn`、`/regions/cs` 與基準完全相同；322 個課程頁原始大小相同（2,756,035 位元組），gzip 多 1 位元組（同一個檔案裡寫的編輯器 chunk 名稱不同）。CSS 與基準逐位元組相同。
+    這次量測又找到一條多餘的 CSS 規則：MD2 的驗證紀錄在文件裡寫出那個 class 名稱的原樣，Tailwind 也掃描 `docs/`，就又產生了它。文件改寫成不出現那個名稱之後，CSS 與基準相同。
+  - **E2E**（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機 Chromium，2 個 worker，合併後建置的 `next start`）：177 項通過、1 項跳過（既有：剪貼簿只在桌機測）。
+  - **洩題掃描**（`origin/main..HEAD`，私有題庫只讀取）：乾淨。
+  - **進度文件**：`curriculum-queue.ts --check` 通過。`course-progress.ts --check` 在 main `8278a5b` 本身就不通過：#145 更新了批次 79 的 `tests`，沒有重新產生文件。這個分支只用腳本重新產生 `COURSE_PRODUCTION_PROGRESS.md`（批次 79 那一列），沒有改 json；之後兩個都通過。
 - **沒有做：**
   - 沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個 PR），所以流程圖的 E2E、版面與真機都在 SA07 時做；
   - Firefox、WebKit、螢幕閱讀器。
