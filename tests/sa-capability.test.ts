@@ -83,9 +83,9 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
   });
   it('builds SA01–SA07 from the blueprint: CA1, CA2, CA3, MD1 and MD2 are built', () => {
     // MIS-3a built CA7, CA8 and CA9 for the information-systems island; UI-3 built CA4 (UI10's contrast query, which SA14
-    // also plans). SA's rows use none of them yet.
-    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9']);
-    for (const stage of ['CA5', 'CA6', 'CA10', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
+    // also plans); MIS-4a built CA10 (MIS10's supply-chain run). SA's rows use none of them yet.
+    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9', 'CA10']);
+    for (const stage of ['CA5', 'CA6', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
     expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2']);
     for (const id of Object.keys(SA_SHAPES)) {
       const b = planning.plannedLessons.find(l => l.lessonId === id)!, o = saFromBlueprint(id, 's', 45);

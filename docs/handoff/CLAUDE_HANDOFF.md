@@ -1,5 +1,7 @@
 # Claude Code 接手入口
 
+> **2026-12-09 起的現況入口是 [docs/governance/PROJECT-STATUS.md](../governance/PROJECT-STATUS.md)。** 本檔以下內容寫於 2026-10-29（當時沒有 Git），保留為歷史與檔案地圖，不代表目前狀態。
+
 > 盤點日期：2026-10-29，Asia/Taipei。以當日檔案與隔離檢查為準；本輪僅新增交接文件，未修復功能、變更資產或部署。
 
 ## 先記住五件事
