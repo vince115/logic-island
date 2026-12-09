@@ -170,14 +170,15 @@ export function poolOf(d: ModelDiagram): (id: string | undefined) => string {
 export const BPMN_RULES: Readonly<Record<string, ModelRuleDef>> = {
   'bpmn.lane': {
     label: '有泳道時，每個元素都在一條泳道裡', scope: 'lesson',
-    note: 'BPMN 允許流程不畫泳道；本課畫了泳道的流程圖要求每個流程元素都放在一條泳道裡（池裡畫了泳道時，元素不直接放在池裡），每條泳道都畫在一個池裡（圖上有池時），看得出每一步由誰負責。',
+    note: 'BPMN 允許流程不畫泳道；本課畫了泳道的流程圖要求每個流程元素都放在一條泳道裡（池裡畫了泳道時，元素不直接放在池裡），每條泳道都畫在一個池裡（圖上有池時），看得出每一步由誰負責。沒有畫泳道的池（例如另一家公司）整個由一個參與者負責，裡面的元素不必在泳道裡。',
     check: (d, p) => {
       const groups = d.groups ?? [], lanes = groups.filter(g => g.kind === 'lane'), byId = groupMap(d), out: ModelFailure[] = [];
       if (!lanes.length) return [];
       const pooled = new Set(lanes.flatMap(l => l.in ? [l.in] : []));
       for (const n of d.nodes) {
         const g = n.in ? byId.get(n.in) : undefined;
-        if (g?.kind === 'lane') continue;
+        // A pool without lanes is one participant's whole process (another company, MIS04's supplier): no lane is needed.
+        if (g?.kind === 'lane' || (g?.kind === 'pool' && !pooled.has(g.id))) continue;
         out.push({ rule: 'bpmn.lane', elements: [n.id], message: g && pooled.has(g.id)
           ? `${kindLabel(p, n.kind)}${quote(n.name)}直接放在池${quote(g.name)}裡，但這個池畫了泳道（本課的規則：有泳道時，每個元素都在一條泳道裡）。`
           : `${kindLabel(p, n.kind)}${quote(n.name)}不在任何泳道裡（本課的規則：有泳道時，每個元素都在一條泳道裡）。` });

@@ -214,6 +214,13 @@ describe('BPMN pools, lanes, sequence and message flows', () => {
     // Lanes without any pool are fine (BPMN draws them in an implicit pool); no lanes at all, nothing to check.
     expect(messages(bpmn({ lanes: ['客服'], nodes: [['start', '始', '客服']] }), 'bpmn.lane')).toEqual([]);
     expect(messages(purchase().diagram, 'bpmn.lane')).toEqual([]);
+    // A pool without lanes beside one with lanes (another company): its elements need no lane; an element outside every
+    // pool still does.
+    const partner = bpmn({ pools: [['網路商店', ['客服']], ['物流公司']], nodes: [['start', '始', '客服'], ['end', '完', '客服'], ['start', '收件', '物流公司'], ['end', '送達', '物流公司']],
+      links: [['sequence', '始', '完'], ['sequence', '收件', '送達']] });
+    expect(messages(partner, 'bpmn.lane')).toEqual([]);
+    const outside = { ...partner, nodes: partner.nodes.map(n => n.name === '送達' ? { id: n.id, kind: n.kind, name: n.name } : n) };
+    expect(messages(outside, 'bpmn.lane')).toEqual(['結束事件「送達」不在任何泳道裡（本課的規則：有泳道時，每個元素都在一條泳道裡）。']);
   });
   it('keeps sequence flows inside a pool and message flows between pools (BPMN\'s own rules)', () => {
     const d = purchase().diagram;
