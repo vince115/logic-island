@@ -91,6 +91,22 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 觀念測驗 40 題逐題核對答案與解說的算式；MIS11 的數字以 sql.js 在 `warehouse` 上重算（MIS0 §17）。
 - 沒有做：真機；Firefox 與 WebKit 的練習板。
 
+### W18d：token 參照與選擇器範圍的 token（2026-12-09，`dsy/w18d-token-controls`，疊在 main `8278a5b` 之上）
+
+設計系統島（DSY-0 稽核 G1、G2）需要的面板控制項；規則見 [UI0_DESIGN_LAB_CAPABILITY](../curriculum/UI0_DESIGN_LAB_CAPABILITY.md) 的 W18d 紀錄。隔離副本 `w18d`（node_modules 連到同一份安裝），旗標關。
+
+- TypeScript、ESLint 通過。
+- Vitest：`webcode-controls`、`webcode-controls-dom`、`ui-capability`、`ixd-capability`、`curriculum`、`webcode-capability` 共 6 檔 **425 passed**。新增：控制項驗證 6 個（形狀、自我參照、循環、未宣告、未使用、選擇器範圍）、DOM 1 個（下拉選單、送出、參考解答、重設）。
+- Chromium：`webcode-runner` 的 W17／W18／設計檢查 **26 passed**，其中新增的 W18d 測試以 verbose 確認實際執行（✓，不是略過）。它驗證：
+  - 範例 lesson 的行為檢查沒有問題；
+  - 解答四步全過；
+  - 把別名換成寫死的色碼，在「換品牌藍」那一步失敗；
+  - 拿掉深色規則，在主題那一步失敗；
+  - Chromium 會解析自訂屬性裡的 `var()`。
+- `curriculum-webcode`：所有已發布的 web-code 課 **169 passed**。
+- 迴歸：UI01–UI15、IXD01–IXD14 的 130 份面板 CSS（27 堂課的範例、起始、解答與每個錯誤答案），改動前（`8278a5b`）後逐字相同。
+- 未執行：E2E（沒有課程用到新種類；DSY-1 的課程 E2E 會在桌機與手機上操作它）。
+
 ### MIS-4a：CA10 供應鏈週期模擬與 SQL 資料集 `warehouse`（2026-12-09，`mis/4a-ca10`，疊在 main `c077683` 之上；引擎批次，沒有課）
 
 - 個案分析引擎加上 CA10（`src/lib/case/supply.ts`：固定的五條訂貨規則、每一層的逐週紀錄與各層訂單波動的虛擬表格、驗證與上限；範例另有延後載入的逐週探索器 `supply-explorer.tsx`），SQL 資料集 `warehouse`／`warehouse-b`（星狀綱要：一張事實表、三張維度表），`MIS_SHAPES` 加上 MIS10–MIS14（MIS11 是 `sql` ＋ `er-diagram`），`CASE_STAGES_BUILT` 是 CA1–CA4、CA7–CA10（MIS0 §16）。已發布仍是 318。

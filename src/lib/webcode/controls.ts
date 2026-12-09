@@ -7,7 +7,9 @@ import type { WebControl, WebDesignMode, WebDesignPanel, WebDesignState, WebDesi
  * it, each declaration in the controls' order; from the intermediate mode on, each declaration is annotated with the
  * label of the control it comes from. A value the control does not allow is never written (a color is #rrggbb, a number
  * within its range and on its step, a scale's or weight's one of its values, a keyword one of its values that cannot end
- * the declaration: W18b), so no text from a value reaches the CSS but what the lesson lists.
+ * the declaration: W18b), so no text from a value reaches the CSS but what the lesson lists. W18d (DSY-0): a token
+ * reference is one of the token names its control lists, written as var(--name); and a rule's declaration may set a
+ * custom property (a token scoped to a selector: a theme's or a brand's override).
  * Nothing here parses CSS back into a state: in the advanced mode, CSS edited by hand replaces the panel's CSS until the
  * learner goes back to the controls (components/curriculum/webcode-controls.tsx).
  *
@@ -31,7 +33,8 @@ const LENGTHS = ['font-size', 'line-height', 'margin', 'margin-top', 'margin-rig
  * The CSS properties each kind of control may set: the controls W18 builds for the first UI lessons (color and
  * background, font size and weight, line height, spacing and padding), and W18b's keywords for UI07 (a font stack and
  * how text breaks into lines). W17: the keyboard focus's outline (its width and color, for UI12; the rule's selector
- * names the state, `.btn:focus-visible`). A custom property (a token) may hold any kind.
+ * names the state, `.btn:focus-visible`). W18d: a reference to a token (var(--name)) for the colors, lengths, weight and
+ * font. A custom property (a token, on :root or W18d in a rule) may hold any kind.
  */
 export const CONTROL_PROPERTIES: Readonly<Record<WebControl['input'], readonly string[]>> = {
   color: ['color', 'background-color', 'outline-color'],
@@ -40,6 +43,8 @@ export const CONTROL_PROPERTIES: Readonly<Record<WebControl['input'], readonly s
   scale: LENGTHS,
   weight: ['font-weight'],
   keyword: ['font-family', 'white-space', 'overflow-wrap', 'word-break', 'line-break'],
+  // W18d: a component's property may follow a token: its colors, lengths, weight and font.
+  token: ['color', 'background-color', 'outline-color', ...LENGTHS, 'font-weight', 'font-family'],
 };
 /**
  * W18b: the keywords a keyword control may set each line-breaking property to: CSS Text 3's (Candidate Recommendation
@@ -69,7 +74,7 @@ export const fontStack = (v: unknown): v is string => typeof v === 'string' && s
 /** W18b: whether a keyword control may list a value for its target: the property's keywords, a font stack, or for a token a font stack or a single keyword. */
 export function keywordAllowed(target: WebControl['target'], v: unknown): boolean {
   if (typeof v !== 'string') return false;
-  if ('variable' in target) return fontStack(v) || /^[a-z][a-z-]*$/.test(v);
+  if ('variable' in target || isToken(target.property)) return fontStack(v) || /^[a-z][a-z-]*$/.test(v);
   return target.property === 'font-family' ? fontStack(v) : Object.hasOwn(KEYWORD_VALUES, target.property) && KEYWORD_VALUES[target.property].includes(v);
 }
 const UNITS = ['px', 'rem', 'em', '%'];
@@ -79,6 +84,8 @@ export const WEIGHT_NAMES: Readonly<Record<number, string>> = { 100: '極細', 2
 const HEX = /^#[0-9a-f]{6}$/i;
 /** A custom property's name, as a control's target. */
 export const VARIABLE = /^--[a-zA-Z][\w-]*$/;
+/** W18d: whether a rule's property is a custom property (a token scoped to the rule's selector). */
+const isToken = (property: unknown): property is `--${string}` => typeof property === 'string' && VARIABLE.test(property);
 /** A selector a control may write a rule for: no braces, semicolons, comments, angle brackets or escapes, quotes in pairs. */
 export const safeSelector = (s: unknown): s is string => typeof s === 'string' && s.trim() !== '' && s.length <= 200 && /^[\w\s.#:>+~*[\]=^$|"'(),-]+$/.test(s)
   && (s.match(/"/g) ?? []).length % 2 === 0 && (s.match(/'/g) ?? []).length % 2 === 0;
@@ -98,6 +105,8 @@ export function cssValue(c: WebControl, v: WebDesignValue | undefined): string |
     case 'weight': return isNumber(v) && c.values.includes(v) ? String(v) : undefined;
     // W18b: one of the listed values, as written; and never one that could end the declaration (the validator holds the list to its property).
     case 'keyword': return typeof v === 'string' && Array.isArray(c.values) && c.values.includes(v) && stackShape(v) ? v : undefined;
+    // W18d: one of the listed token names, written as a reference (a name is letters, digits, _ and -: nothing breaks out).
+    case 'token': return typeof v === 'string' && Array.isArray(c.values) && (c.values as readonly string[]).includes(v) && VARIABLE.test(v) ? `var(${v})` : undefined;
     default: return undefined;
   }
 }
@@ -106,7 +115,7 @@ export const formatValue = (c: WebControl, v: WebDesignValue | undefined): strin
   const css = cssValue(c, v);
   if (css === undefined) return String(v ?? '');
   if (c.input === 'weight') return `${css}（${WEIGHT_NAMES[v as number]}）`;
-  const name = c.input === 'keyword' ? c.names?.[c.values.indexOf(css)] : undefined;
+  const name = c.input === 'keyword' ? c.names?.[c.values.indexOf(css)] : c.input === 'token' ? c.names?.[(c.values as readonly string[]).indexOf(v as string)] : undefined;
   return name ? `${css}（${name}）` : css;
 };
 /** The values a control allows, in the learner's words (shown beside a field and when a typed value is outside them). */
@@ -118,6 +127,7 @@ export function rangeText(c: WebControl): string {
     case 'scale': return `尺度上的值：${c.values.map(v => num(v) + c.unit).join('、')}`;
     case 'weight': return `字重：${c.values.join('、')}`;
     case 'keyword': return `可以選的值：${c.values.join('、')}`;
+    case 'token': return `可以選的 token：${c.values.join('、')}`;
     default: return '';
   }
 }
@@ -130,6 +140,7 @@ function constraintText(c: WebControl): string {
     case 'scale': case 'weight': return `one of ${c.values.join(', ')}`;
     // A font stack has commas of its own: the choices are separated by |.
     case 'keyword': return `one of ${Array.isArray(c.values) ? c.values.join(' | ') : ''}`;
+    case 'token': return `one of the tokens ${Array.isArray(c.values) ? c.values.join(', ') : ''}`;
     default: return '';
   }
 }
@@ -137,7 +148,7 @@ function constraintText(c: WebControl): string {
 /** A control's label as a CSS comment: one line, never closing the comment early. */
 const comment = (label: string) => label.replace(/\s+/g, ' ').replace(/\*\//g, '* /').trim();
 const targetOk = (c: WebControl) => 'variable' in c.target ? VARIABLE.test(c.target.variable)
-  : safeSelector(c.target.selector) && (CONTROL_PROPERTIES[c.input] ?? []).includes(c.target.property);
+  : safeSelector(c.target.selector) && ((CONTROL_PROPERTIES[c.input] ?? []).includes(c.target.property) || isToken(c.target.property));
 
 /**
  * The page's style.css from a panel's state. Custom properties first, on :root; then a rule per selector (in the order
@@ -211,12 +222,17 @@ function panelPageProblems(html: string, design: WebDesignPanel, at: string): st
   if (!link) p.push(`${at}: the page's HTML links style.css (<link rel="stylesheet" href="style.css">) after its own styles, so the controls' CSS applies last`);
   else if (html.toLowerCase().lastIndexOf('<style') > link.index) p.push(`${at}: the page's HTML links style.css after its own <style>, so the controls' CSS applies last`);
   const { classes, ids } = namesIn(html);
-  for (const c of Array.isArray(design.controls) ? design.controls : []) {
+  const controls = Array.isArray(design.controls) ? design.controls : [];
+  // W18d: a token is used when the page references it, or when a token control may point at it.
+  const listed = new Set(controls.flatMap(c => c?.input === 'token' && Array.isArray(c.values) ? c.values : []));
+  const set = new Set(controls.map(c => tokenSet(c?.target)).filter((v): v is string => !!v));
+  for (const c of controls) {
     if (!c?.target) continue;
-    if ('variable' in c.target) {
-      if (typeof c.target.variable === 'string' && VARIABLE.test(c.target.variable) && !html.includes(`var(${c.target.variable}`)) p.push(`${at}: control ${c.id} sets ${c.target.variable}, which the page never uses (no var(${c.target.variable}) in its HTML)`);
-      continue;
-    }
+    const token = tokenSet(c.target);
+    if (token && VARIABLE.test(token) && !html.includes(`var(${token}`) && !listed.has(token)) p.push(`${at}: control ${c.id} sets ${token}, which the page never uses (no var(${token}) in its HTML)`);
+    // W18d: every token a reference may name exists: the page declares it (--name: in its HTML) or a control sets it.
+    if (c.input === 'token' && Array.isArray(c.values)) for (const v of c.values) if (typeof v === 'string' && !set.has(v) && !html.includes(`${v}:`)) p.push(`${at}: control ${c.id} may point at ${v}, which neither the page (no ${v}: in its HTML) nor a control sets`);
+    if ('variable' in c.target) continue;
     if (!safeSelector(c.target.selector)) continue;
     for (const m of c.target.selector.replace(/(["']).*?\1/g, '').matchAll(/([.#])(-?[_a-zA-Z][\w-]*)/g)) {
       if (!(m[1] === '.' ? classes : ids).has(m[2])) p.push(`${at}: control ${c.id} targets ${c.target.selector}, and the page's HTML has no ${m[1] === '.' ? 'class' : 'id'} ${m[2]}`);
@@ -236,10 +252,25 @@ function keywordProblems(c: Extract<WebControl, { input: 'keyword' }>, at: strin
   if (names !== undefined && (!Array.isArray(names) || !Array.isArray(values) || names.length !== values.length || !names.every(n => typeof n === 'string' && n.trim() !== '' && n.length <= 40))) p.push(`${at}: a keyword control's names are one for each value, 1–40 characters each`);
   const t = c.target as Partial<{ selector: string; property: string; variable: string }> | undefined;
   if (!Array.isArray(values) || !t || typeof t !== 'object') return p;
-  const token = 'variable' in t, property = token ? '' : String(t.property);
+  const token = 'variable' in t || isToken(t.property), property = token ? '' : String(t.property);
   if (!token && !CONTROL_PROPERTIES.keyword.includes(property)) return p;
   const what = token ? `a font stack or a single keyword (a–z and -) for a custom property` : property === 'font-family' ? FONT_STACK_TEXT : `one of the ${property} keywords a control offers (${KEYWORD_VALUES[property].join(', ')})`;
   for (const v of values) if (typeof v === 'string' && !keywordAllowed(c.target, v)) p.push(`${at}: the value ${JSON.stringify(v)} is not ${what}`);
+  return p;
+}
+/** The custom property a control sets, on :root or (W18d) in a rule; undefined for a declaration of a CSS property. */
+const tokenSet = (t: Partial<{ selector: string; property: string; variable: string }> | undefined): string | undefined =>
+  !t || typeof t !== 'object' ? undefined : 'variable' in t ? (typeof t.variable === 'string' ? t.variable : undefined) : isToken(t.property) ? t.property : undefined;
+/**
+ * W18d: a token reference: 2–12 different token names (--name: a letter, then letters, digits, _ and -), names (if any)
+ * one per value, 1–40 characters each, and never the token the control itself sets (a token cannot point at itself).
+ */
+function tokenProblems(c: Extract<WebControl, { input: 'token' }>, at: string): string[] {
+  const values: unknown = c.values, names: unknown = c.names, p: string[] = [];
+  if (!Array.isArray(values) || values.length < 2 || values.length > 12 || !values.every(v => typeof v === 'string' && VARIABLE.test(v)) || new Set(values).size !== values.length) p.push(`${at}: a token control offers 2–12 different token names (--name: a letter, then letters, digits, _ and -)`);
+  if (names !== undefined && (!Array.isArray(names) || !Array.isArray(values) || names.length !== values.length || !names.every(n => typeof n === 'string' && n.trim() !== '' && n.length <= 40))) p.push(`${at}: a token control's names are one for each value, 1–40 characters each`);
+  const self = tokenSet(c.target as Partial<{ selector: string; property: string; variable: string }>);
+  if (self && Array.isArray(values) && values.includes(self)) p.push(`${at} sets ${self} and lists it among its values: a token cannot point at itself`);
   return p;
 }
 function controlProblems(c: WebControl, at: string): string[] {
@@ -261,6 +292,7 @@ function controlProblems(c: WebControl, at: string): string[] {
   }
   if (c.input === 'weight' && (!Array.isArray(c.values) || c.values.length < 2 || !c.values.every(v => WEIGHTS.includes(v)) || c.values.some((v, i) => i > 0 && v <= c.values[i - 1]))) p.push(`${at}: a weight control offers 2–9 font weights (100, 200 … 900), in increasing order`);
   if (c.input === 'keyword') p.push(...keywordProblems(c, at));
+  if (c.input === 'token') p.push(...tokenProblems(c, at));
   const t = c.target as Partial<{ selector: string; property: string; variable: string }> | undefined;
   if (!t || typeof t !== 'object') p.push(`${at} needs a target: { selector, property } or { variable }`);
   else if ('variable' in t) {
@@ -268,8 +300,9 @@ function controlProblems(c: WebControl, at: string): string[] {
   } else {
     if (!safeSelector(t.selector)) p.push(`${at} needs a selector without braces, semicolons, comments, angle brackets or escapes (quotes in pairs)`);
     const allowed = CONTROL_PROPERTIES[c.input];
-    if (typeof t.property !== 'string' || !allowed.includes(t.property)) p.push(`${at} sets ${String(t.property)}, which a ${c.input} control does not set (it sets ${allowed.join(', ')}; or a custom property)`);
-    else if (c.input === 'scale' && c.unit === '' && t.property !== 'line-height') p.push(`${at}: a scale without a unit sets line-height (or a custom property)`);
+    // W18d: a rule's declaration may set a custom property (a token scoped to the selector) with any kind of control.
+    if (typeof t.property !== 'string' || (!allowed.includes(t.property) && !isToken(t.property))) p.push(`${at} sets ${String(t.property)}, which a ${c.input} control does not set (it sets ${allowed.join(', ')}; or a custom property)`);
+    else if (c.input === 'scale' && c.unit === '' && t.property !== 'line-height' && !isToken(t.property)) p.push(`${at}: a scale without a unit sets line-height (or a custom property)`);
   }
   return p;
 }
@@ -302,6 +335,20 @@ function panelProblems(design: WebDesignPanel, at: string): string[] {
     if (key && targets.has(key)) p.push(`${at}: two controls set ${key.replace(' { ', ' ')}`);
     targets.add(key);
   });
+  // W18d: no choice of the token controls makes a cycle (a token that, through references, points at itself).
+  const edges = new Map<string, string[]>();
+  for (const c of design.controls) {
+    const from = tokenSet(c?.target as Partial<{ selector: string; property: string; variable: string }>);
+    // (A token that lists itself is the control's own problem: tokenProblems.)
+    if (from && c?.input === 'token' && Array.isArray(c.values)) edges.set(from, [...(edges.get(from) ?? []), ...c.values.filter(v => v !== from)]);
+  }
+  const reaches = (from: string, to: string, seen: Set<string>): boolean => (edges.get(from) ?? []).some(n => {
+    if (n === to) return true;
+    if (seen.has(n)) return false;
+    seen.add(n);
+    return reaches(n, to, seen);
+  });
+  for (const from of edges.keys()) if (reaches(from, from, new Set())) { p.push(`${at}: the token controls can make ${from} point at itself through other tokens (a cycle)`); break; }
   return [...p, ...stateProblems(design, design.initial, `${at}: the initial state`)];
 }
 const checkLabels = (steps: WebStep[]) => Array.isArray(steps) ? steps.flatMap(s => 'check' in s ? [s.label] : []) : [];
