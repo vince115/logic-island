@@ -1111,6 +1111,20 @@
       "notes": "CLD-0 + CLD-1：雲端基礎設施島（cloud-infrastructure，系統與雲端工程群島的第六座，在 network-servers 與 devops-cicd 之間，前綴 CLD）開放 CLD01–CLD02。lessons.ts 加上逐課的 CLD_SHAPES（十五堂都有列：個案分析 CLD01、CLD02、CLD05、CLD06、CLD08、CLD12、CLD13，network-protocol CLD04，architecture-diagram CLD07、CLD14，終端機 CLD03、CLD09–CLD11，綜合專題 CLD15）與 cloudFromBlueprint（大綱取自藍圖；用到還沒建的終端機引擎階段 E41 cloud、E42 terraform、E43 tf-state 或 RTO 欄位的課一律拒絕），計畫寫在 CLD0_CLOUD_CAPABILITY.md。CLD01 雲端運算概論與服務模型（45 分，入門：五個特性、自建與 IaaS／PaaS／SaaS、共同責任模型的 8 × 4 矩陣、公有／私有／混合雲、12 個月的費用表與損益兩平點，CA1、CA7，8 題）；CLD02 區域、可用區與帳號結構（45 分，入門：可用區故障後的容量、加權延遲、資料落地與服務可用性的篩選決策表、5 個角色 × 4 個帳號的權限矩陣，CA1、CA2、CA7，9 題）。兩堂只用已經建好的 case-analysis 引擎階段，沒有新的能力、活動、控制項或引擎階段，引擎沒有修改。情境是虛構的網路書店「燈塔書房」與雲端業者「白鷺雲」，不提真實的雲端業者，價格與延遲是教學用的虛構數字。新增單元「雲端的基本概念」。系統與雲端工程群島的六座島全部開放（76／89）。CLD03 起等 E41–E43，island-capabilities 維持 missing；CLD08 的標題（AWS 與 GCP 服務對照）待負責人決定。已發布 322 → 324。mapState 維持 planned。",
       "pr": "TBD",
       "merged": "TBD"
+    },
+    {
+      "id": 87,
+      "date": "2026-12-09",
+      "lessons": [
+        "CLD03",
+        "CLD04",
+        "CLD05"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "CLD-2：建好終端機引擎階段 E41 cloud（CLD0_E41_CLOUD.md）：CLOUD_PROFILE = above(AUTOSCALING_PROFILE, ['egret'])，虛構供應商「白鷺雲」的 CLI egret（account、vm images／types／create／list／show／stop／start／terminate／resize／console、keypair、disk、ip、billing，每個指令都有說明頁），模擬帳號的機型與映像（教學用的虛構價格）、金鑰對（E7 的公鑰）、虛擬機（E7 的遠端主機，user data 由 E8 以 root 在第一次開機執行一次）、根磁碟（--keep-disk）與固定 IP；停止再啟動換公有 IP，終止刪除根磁碟。檢查 cloud-vm、cloud-disk、cloud-key，E7 的 ssh 檢查可以用 VM 的名稱（整合時修正 terminalContentProblems 原本拒絕的問題並加上測試）。既有檔案只多了 cloud 才走到的分支；RemoteHost.subnetOnly 只有 VM 會設。CLOUD_STAGES_BUILT = ['E41']。CLD03 雲端虛擬機（terminal／terminal-sim，50 分，入門：機型與映像、金鑰對與主機金鑰指紋、user data 安裝 nginx、主控台找出失敗的腳本、停止與終止對資料、IP 與費用的影響；3 個終端機練習，8 題）；CLD04 VPC 與雲端網路（network-protocol／packet-journey，50 分，中級：不重疊的 CIDR、兩個可用區的公有與私有子網路、路由表、網際網路閘道與 NAT、安全群組；subnet、table、firewall 練習，8 題）；CLD05 IAM 身分與權限（case-analysis，50 分，中級：使用者、群組與角色、JSON 政策以表格說明、明確拒絕 > 允許 > 預設拒絕與 MFA 條件、最小權限矩陣、存取金鑰的輪替與停用，CA1、CA2、CA9，9 題）。新增單元「運算、網路與身分」。系統與雲端工程群島 79／89；路線 K 全端部署 62 堂全部開放。island-capabilities 維持 missing（E42、E43、RTO）。不提真實的雲端業者，公有位址只用文件用的範圍。已發布 324 → 327。mapState 維持 planned。",
+      "pr": "TBD",
+      "merged": "TBD"
     }
   ]
 }

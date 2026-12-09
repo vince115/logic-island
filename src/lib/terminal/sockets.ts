@@ -174,7 +174,9 @@ const accepts = (s: Socket, address: string) => s.local.address === '0.0.0.0' ||
 export function machineAt(state: FsState, address: string): { at: 'self' | number; state: FsState } | undefined {
   if (ownsAddress(state, address)) return { at: 'self', state };
   const hosts = state.net?.hosts ?? [];
-  const i = hosts.findIndex(h => h.address === address || interfacesOf(h.state).some(x => x.address === address));
+  // E41: a cloud VM's interface (private) addresses only from a machine with an interface on their subnet.
+  const near = () => interfacesOf(state).some(o => o.name !== 'lo' && inSubnet(address, o.address, o.prefix));
+  const i = hosts.findIndex(h => h.address === address || (interfacesOf(h.state).some(x => x.address === address) && (!h.subnetOnly || near())));
   return i < 0 ? undefined : { at: i, state: hosts[i].state };
 }
 /** channel (E17): the tunnel accepted the connection but could not open it at the other end (ssh prints `channel N: open failed: …`). */

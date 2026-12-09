@@ -43,6 +43,7 @@ const GEN_DONE = lessons.filter(l => l.islandId === 'generative-ai').length;
 // OPS-1 (2026-12-09): the ai-engineering island opens with OPS01–OPS04 (OPS05 waits on the deep learning island).
 const OPS_DONE = lessons.filter(l => l.islandId === 'ai-engineering').length;
 // CLD-1 (2026-12-09): the cloud-infrastructure island opens with CLD01–CLD02 (case-analysis), between network-servers and devops-cicd.
+// CLD-2: CLD03 (terminal on E41), CLD04 (network-protocol) and CLD05 (case-analysis).
 const CLD_DONE = lessons.filter(l => l.islandId === 'cloud-infrastructure').length;
 const UI_DONE = lessons.filter(l => l.islandId === 'ui-design').length;
 // IXD-1a (2026-12-07): the interaction-design island (互動設計島) is written in batches on the same panel with case-analysis
@@ -119,7 +120,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
     expect(OPS_DONE).toBe(4); // OPS-1: OPS01–OPS04
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
-    expect(CLD_DONE).toBe(2); // CLD-1: CLD01–CLD02
+    expect(CLD_DONE).toBe(5); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05
     expect(lessons.filter(l => l.islandId === 'cloud-infrastructure').map(l => l.lessonId)).toEqual(ids('CLD', CLD_DONE));
     expect(KUB_DONE).toBe(15); // KUB-5: the capstone KUB15, the island complete
     expect(lessons.filter(l => l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(ids('KUB', KUB_DONE));
@@ -234,7 +235,7 @@ describe('curriculum (E.1)', () => {
     }
     expect(lessons.filter(l => l.islandId === 'interaction-design' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['IXD03', 'case-analysis', 'case-analysis'], ['IXD08', 'case-analysis', 'case-analysis'],
       ['IXD12', 'case-analysis', 'case-analysis'], ['IXD13', 'case-analysis', 'case-analysis']]);
-    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE), ...ids('MIS', MIS_DONE), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('IXD', IXD_DONE), ...ids('CLD', CLD_DONE)]); // CLD-1: CLD01–CLD02
+    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE), ...ids('MIS', MIS_DONE), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('IXD', IXD_DONE), 'CLD01', 'CLD02', 'CLD05']); // CLD-1: CLD01–CLD02
     // LLM-1: the language-model lessons are taught with the llm-explorer capability (its explorer is the blueprint's
     // activity), with Python beside it only where the blueprint's exercise is code-python; no other lesson declares it.
     // GEN-1: the generative-ai lessons follow the same mapping (GEN02's exercise is code-python).
