@@ -557,7 +557,7 @@ describe('the interaction-design island: prepared in IXD-0, published from IXD-1
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('web-code')).map(l => l.islandId))])
       .toEqual(['ui-design', 'interaction-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId))])
-      .toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design']);
+      .toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'cloud-infrastructure']); // CLD-1
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

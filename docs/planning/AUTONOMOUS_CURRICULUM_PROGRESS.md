@@ -13,7 +13,7 @@
 
 ## 總覽
 
-已發布 **322／520**（61.9%）；規劃中 198。
+已發布 **324／520**（62.3%）；規劃中 196。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
@@ -21,7 +21,7 @@
 | AI 人工智慧群島 | 29 | 131 | 18.1% |
 | 數位設計群島 | 29 | 27 | 51.8% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
-| 系統與雲端工程群島 | 74 | 15 | 83.1% |
+| 系統與雲端工程群島 | 76 | 13 | 85.4% |
 
 ## 下一批（自動選擇）
 
@@ -61,7 +61,7 @@
 | 系統與雲端工程群島 | Linux 系統島（LNX） | 15／15 | terminal (machines as data, transcripts replayed to their exact output, exercises checked by replaying the learner's commands in the simulated shell) | 可用 | 全島完成 | — |
 | 系統與雲端工程群島 | Docker 容器島（DKR） | 15／15 | terminal (engine stage E20 containers: images, the container lifecycle, a simulated Docker Hub, published ports, the docker group; then E21-E24) + network-protocol scenes; container-playground and case-study-board map to terminal-sim, architecture-diagram and pipeline-diagram to network-sequence | 已備妥（可開始撰寫） | 全島完成 | — |
 | 系統與雲端工程群島 | 網路與伺服器島（SRV） | 14／14 | terminal (engine stages E10 sockets, E11 dns, E12 http, then E13-E19) + network-protocol scenes; request-path and architecture-diagram map to network-sequence | 可用 | 全島完成 | — |
-| 系統與雲端工程群島 | 雲端基礎設施島（CLD） | 0／15 | architecture simulation | 缺少 | CLD01–CLD15（15 堂） | 缺少課程能力 |
+| 系統與雲端工程群島 | 雲端基礎設施島（CLD） | 2／15 | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 缺少 | CLD03–CLD15（13 堂） | 缺少課程能力 |
 | 系統與雲端工程群島 | DevOps 與 CI/CD 島（CICD） | 15／15 | devops-explorer (D1 deployment histories and DORA metrics, D2 the deployment-simulator: rollouts, gates, migrations, feature flags; then D3 dashboards, D4 logs) + terminal (engine stages E25 git, E26 forge, E27 workflows, E28 actions, E29 artifacts, E30 environments, E31 deploy-hosts); a per-lesson mapping (CICD_SHAPES) | 已備妥（可開始撰寫） | 全島完成 | — |
 | 系統與雲端工程群島 | Kubernetes 與可靠性工程島（KUB） | 15／15 | terminal (engine stages E32 cluster, E33 probes, E34 workloads, E35 kube-net, E36 kube-config, E37 ingress, E38 kube-storage, E39 helm, E40 autoscaling: a simulated cluster driven with kubectl and helm) + network-protocol (KUB02, KUB07) + devops-explorer (monitoring-dashboard with D3-D6 for KUB12-KUB14); a per-lesson mapping (KUB_SHAPES) | 已備妥（可開始撰寫） | 全島完成 | — |
 
@@ -76,7 +76,7 @@
 | 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05 and CA7–CA9 for MIS06–MIS09 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 11 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), MIS-3a (2026-12-06, MIS0 §14) built the case-analysis stages CA7 (derived columns, ratio, group ranks, totals), CA9 (data quality rules, the violations query, the rules exercise) and CA8 (server-drawn bar and line charts, the chart query, grid decision tables) and registered kpi-dashboard on case-analysis (planned until a complete lesson uses it), so MIS_SHAPES has rows MIS06–MIS09; MIS-3 (2026-12-08, batch 78) published MIS06–MIS09 on them (kpi-dashboard implemented by MIS07 and MIS09; MIS08 as step tables like MIS04, no BPMN drawings); MIS-4a (2026-12-09, MIS0 §16) built the case-analysis stage CA10 (supply-chain runs: virtual tables per tier and a summary, a lazily loaded week-by-week explorer on worked examples) and the SQL datasets warehouse and warehouse-b (a star schema), so MIS_SHAPES has rows MIS10–MIS14 (MIS11 on sql + er-diagram), none written yet; MIS15 on still waits for CA11 and misFromBlueprint refuses them; the status is the lead's to set |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
 | 設計系統島（DSY） | design-token board | 12 | 0 | — |
-| 雲端基礎設施島（CLD） | architecture simulation | 15 | 0 | — |
+| 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 13 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); the terminal stages E41-E43 and the RTO field are not built yet, so the status stays missing until they are |
 
 ## 學習路線
 
@@ -91,9 +91,9 @@
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 29／56 | 否 |
 | AI 架構 | 30／66 | 否 |
-| 全端部署 | 59／62 | 否 |
-| AI 基礎設施 | 55／60 | 否 |
-| 雲端與 DevOps 基礎 | 42／48 | 否 |
+| 全端部署 | 61／62 | 否 |
+| AI 基礎設施 | 57／60 | 否 |
+| 雲端與 DevOps 基礎 | 44／48 | 否 |
 
 ## 先修依賴檢查
 
@@ -712,11 +712,11 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| CLD01 | 雲端運算概論與服務模型 | 待能力 | — | case-study-board | 課程能力 |
-| CLD02 | 區域、可用區與帳號結構 | 待能力 | CLD01 | architecture-diagram | 課程能力、先修 CLD01 |
-| CLD03 | 雲端虛擬機 | 待能力 | CLD02、LNX12 | deployment-simulator | 課程能力、先修 CLD02 |
-| CLD04 | VPC 與雲端網路 | 待能力 | CLD02、SRV01 | architecture-diagram | 課程能力、先修 CLD02 |
-| CLD05 | IAM 身分與權限 | 待能力 | CLD02 | decision-simulation | 課程能力、先修 CLD02 |
+| CLD01 | 雲端運算概論與服務模型 | 已發布（閘門通過） | — | case-analysis | — |
+| CLD02 | 區域、可用區與帳號結構 | 已發布（閘門通過） | CLD01 | case-analysis | — |
+| CLD03 | 雲端虛擬機 | 待能力 | CLD02、LNX12 | deployment-simulator | 課程能力 |
+| CLD04 | VPC 與雲端網路 | 待能力 | CLD02、SRV01 | architecture-diagram | 課程能力 |
+| CLD05 | IAM 身分與權限 | 待能力 | CLD02 | decision-simulation | 課程能力 |
 | CLD06 | 物件儲存 | 待能力 | CLD05 | cost-calculator | 課程能力、先修 CLD05 |
 | CLD07 | 託管資料庫 | 待能力 | CLD04 | architecture-diagram | 課程能力、先修 CLD04 |
 | CLD08 | AWS 與 GCP 服務對照 | 待能力 | CLD03、CLD06、CLD07 | case-study-board | 課程能力、先修 CLD03、CLD06、CLD07 |
