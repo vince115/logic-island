@@ -343,7 +343,8 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
 // SRV-5 網路與伺服器島 (14 of 14), DKR-1 to DKR-6 Docker 容器島 (15 of 15) and CICD-1 DevOps 與 CI/CD 島 (CICD01 of 15):
 // 59 of the region's 89 lessons (CICD-2: CICD02 too; CICD-3: CICD03–CICD05; CICD-4: CICD06–CICD08; CICD-5: CICD09–CICD11; CICD-6: CICD12–CICD14; CICD-7: CICD15, the island complete).
 // KUB-1 opened Kubernetes 與可靠性工程島 with KUB01–KUB04: 63 of 89 (KUB-2: KUB05–KUB07, 66 of 89; KUB-3: KUB08–KUB10, 69 of 89; KUB-4: KUB11–KUB14, 73 of 89; KUB-5: KUB15, 74 of 89, the island complete).
-test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${openInRegion('sys')}／89 堂，群島總覽六座島，Linux 系統島、網路與伺服器島、Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島全部開放、雲端基礎設施島規劃中；側欄 Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島各 15 堂可點`, async ({ page }, info) => {
+// CLD-1 opened 雲端基礎設施島 with CLD01–CLD02: every island of the region open.
+test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${openInRegion('sys')}／89 堂，群島總覽六座島，Linux 系統島、網路與伺服器島、Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島全部開放、雲端基礎設施島部分開放；側欄 Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島各 15 堂可點`, async ({ page }, info) => {
   const phone = info.project.name.startsWith('mobile');
   if (!P9) {
     await page.goto('/');
@@ -367,16 +368,20 @@ test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${op
   await expect(main.getByRole('article', { name: /Docker 容器島/ }).locator('details')).toHaveCount(0);
   await expect(main.getByRole('article', { name: /DevOps 與 CI\/CD 島/ }).locator('details')).toHaveCount(0);
   await expect(main.getByRole('article', { name: /Kubernetes 與可靠性工程島/ }).locator('details')).toHaveCount(0);
-  // CLD stays planned: its card's tag says 規劃中, and so does every lesson of its folded outline (15).
-  await expect(main.locator('article > div:first-child').getByText('規劃中', { exact: true })).toHaveCount(1);
-  await expect(main.locator('article details').getByText('規劃中', { exact: true })).toHaveCount(15);
+  // CLD-1: 雲端基礎設施島 is open with 2 of its 15 lessons: its card says 部分開放 and leads to its syllabus, with no folded
+  // outline; no island of the region is planned any more.
+  await expect(main.getByRole('article', { name: /雲端基礎設施島/ })).toContainText('部分開放');
+  await expect(main.getByRole('article', { name: /雲端基礎設施島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-cloud-infrastructure');
+  await expect(main.getByRole('article', { name: /雲端基礎設施島/ }).getByRole('link')).toContainText('2 堂已開放');
+  await expect(main.locator('article > div:first-child').getByText('規劃中', { exact: true })).toHaveCount(0);
+  await expect(main.locator('article details')).toHaveCount(0);
   await expect(main.locator('a[href^="/curriculum/"]')).toHaveCount(0);
   // Paths K, L and M lead mostly through the region; CICD01 is on all three (K 48 → 49, L 36 → 37, M 29 → 30 open; CICD-2: CICD02 too, K 50, L 38, M 31; CICD-3: CICD03–CICD04, K 52, L 40, M 33; CICD-4: CICD06–CICD07, K 54, L 42, M 35; CICD-5: CICD09 on all three, CICD11 on L, CICD10 on M: K 55, L 44, M 37; CICD-6: CICD12 on L, L 45; KUB-1: KUB01–KUB04 on L and M, not K: K 55, L 49, M 41; KUB-2: KUB05 on L only: L 50; KUB-3: KUB08–KUB10 are on none of them; KUB-4: KUB11 on M, KUB12 and KUB13 on L, KUB14 on none: L 52, M 42; KUB-5: KUB15 is on none of them).
   const paths = main.locator('section[aria-labelledby="region-paths"] li');
   await expect(paths).toHaveCount(3);
-  await expect(paths.filter({ hasText: '全端部署' })).toContainText(pathLine('K-fullstack-deployment', 62)); // FE-1: + FE01; FE-2: + FE05, FE06; FE-4: + FE10
-  await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText(pathLine('L-ai-infrastructure', 60)); // SA-1: + SA01; OPS-1: + OPS01, OPS02
-  await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText(pathLine('M-cloud-devops-foundations', 48));
+  await expect(paths.filter({ hasText: '全端部署' })).toContainText(pathLine('K-fullstack-deployment', 62)); // FE-1: + FE01; FE-2: + FE05, FE06; FE-4: + FE10; CLD-1: + CLD01, CLD02
+  await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText(pathLine('L-ai-infrastructure', 60)); // SA-1: + SA01; OPS-1: + OPS01, OPS02; CLD-1: + CLD01, CLD02
+  await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText(pathLine('M-cloud-devops-foundations', 48)); // CLD-1: + CLD01, CLD02
   // The sidebar: the region says its open count of 89 堂 and Docker 容器島 15 堂; all fifteen lessons are links under 入門, 中級 and 進階, no disabled row.
   const sidebar = page.locator('#site-sidebar');
   if (phone) { await page.getByRole('button', { name: '選單' }).click(); await expect(sidebar).toBeVisible(); }

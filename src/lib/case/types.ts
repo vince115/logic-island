@@ -6,7 +6,8 @@
  * (payback, ROI, NPV). CA4–CA6 (contrast, coverage, schedules) are not built. MIS-2 (MIS0_CASE_ANALYSIS_CAPABILITY.md §14):
  * CA7 (derived columns, totals, ratio, rankings within groups, matrix counts over several values), CA8 (bar and line
  * charts, the chart query, decision tables drawn as a grid) and CA9 (data-quality rules, violations, the rules exercise).
- * Every new field is optional; CA10 and CA11 are not built. UI-3 (docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md, "CA4
+ * Every new field is optional. MIS-4a (§16): CA10 (the supply-chain cycle simulation: `supply`, whose run supply.ts gives
+ * as virtual tables). CA11 is not built. UI-3 (docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md, "CA4
  * 對比查詢"): CA4, the contrast query of a solid #rrggbb colour pair (src/lib/contrast.ts) and colour columns drawn with
  * a swatch (`colors`). CA5 and CA6 are not built.
  */
@@ -72,6 +73,23 @@ export interface CaseChart {
   /** Categories marked with a hatched band and ★, and named in the caption. */
   highlight?: string[];
 }
+/**
+ * CA10: a supply chain of 2–4 tiers run week by week on the lesson's fixed ordering rule (supply.ts, MIS0 §5.4). The
+ * engine adds virtual tables to the scenario: one per tier, `supply:<tier id>` (週, 收到的需求, 到貨, 訂單, 庫存), and
+ * `supply:summary` (one row per tier: 層, 訂單最小, 訂單最大, 訂單全距, 放大倍數), which the usual queries and charts read.
+ */
+export interface CaseSupply {
+  /** From downstream to upstream (the retailer first): lead time 0–4 weeks, starting inventory a whole number. */
+  tiers: { id: string; label: string; leadTime: number; start: number }[];
+  /** The end customers' demand each week: whole numbers 0–10000, 2–26 weeks. */
+  demand: number[];
+  /** The forecast: this week's demand received (`last`), or the average of the last 1–4 weeks. */
+  forecast: 'last' | { average: number };
+  /** Every tier forecasts from the end customers' demand (information sharing) instead of the orders it receives. */
+  share: boolean;
+  /** An example only: show the generated tables and the week-by-week explorer (an exercise never asks about them). */
+  worked?: boolean;
+}
 /** An item a learner classifies or orders: an interview sentence, a work item, a story. */
 export interface CaseCard { id: string; text: string; source?: string }
 
@@ -102,6 +120,8 @@ export interface CaseScenario {
   charts?: CaseChart[];
   /** CA9: the scenario's rule library. */
   rules?: QualityRule[];
+  /** CA10: a supply chain the engine runs (its tables are `supply:<tier id>` and `supply:summary`). */
+  supply?: CaseSupply;
 }
 
 /** A row filter: a column compared with a value, or with another column of the same row (`other`). */
@@ -232,4 +252,5 @@ export interface CaseLessonContent { scenarios: CaseScenario[]; exercises: CaseE
 /** §6.2 limits, kept small so checks stay cheap and pages fit a phone (MIS0 §5.7 adds CA7–CA9's). */
 export const CASE_LIMITS = { tableRows: 50, tableColumns: 10, cards: 30, classifyItems: 20, orderItems: 12, matrixRows: 12, matrixColumns: 8,
   conditions: 6, combinations: 256, financeYears: 10, maxRateBasisPoints: 5000, maxAmount: 10_000_000_000, maxDecimals: 4,
-  derivedColumns: 6, chartCategories: 24, chartSeries: 4, qualityRules: 12 } as const;
+  derivedColumns: 6, chartCategories: 24, chartSeries: 4, qualityRules: 12, supplyTiers: 4, supplyWeeks: 26, supplyLeadTime: 4,
+  supplyAverage: 4, supplyDemand: 10_000, supplyStart: 100_000 } as const;

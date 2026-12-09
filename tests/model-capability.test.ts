@@ -24,13 +24,12 @@ const meta = modelMeta();
 validateTerminalLessonsFirst();
 
 describe('registration: the model-diagram capability and its activity', () => {
-  it('registers model-diagram with uml-designer only (process-model comes with MD2)', () => {
+  it('registers model-diagram with uml-designer (MD1) and process-model (MD2)', () => {
     expect(LESSON_CAPABILITIES.at(-1)).toBe('model-diagram');
-    expect(MODEL_ACTIVITIES).toEqual(['uml-designer']);
-    // UI-1 registered visual-hierarchy (web-code's, UI0 UI-0c record) after it.
-    expect(LESSON_ACTIVITIES.slice(-2)).toEqual(['uml-designer', 'visual-hierarchy']);
-    expect(LESSON_ACTIVITIES).not.toContain('process-model');
-    expect(MODEL_STAGES_BUILT).toEqual(['MD1']);
+    expect(MODEL_ACTIVITIES).toEqual(['uml-designer', 'process-model']);
+    // UI-1 registered visual-hierarchy (web-code's, UI0 UI-0c record) after uml-designer; MD2 appends process-model.
+    expect(LESSON_ACTIVITIES.slice(-3)).toEqual(['uml-designer', 'visual-hierarchy', 'process-model']);
+    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2']);
   });
   it('binds capability and content both ways', () => {
     expect(validateContent(meta, modelLesson(), curriculum.visualizations)).toEqual([]);
@@ -58,17 +57,18 @@ describe('registration: the model-diagram capability and its activity', () => {
       contents: { [id]: curriculum.contents[id as LessonMeta['lessonId']] } }).filter(p => p.startsWith(id));
     const db01 = (patch: Partial<LessonMeta>) => one('DB01', patch);
     expect(db01({ activity: 'uml-designer' })).toContain('DB01: activity uml-designer needs the model-diagram capability');
+    expect(db01({ activity: 'process-model' })).toContain('DB01: activity process-model needs the model-diagram capability');
     expect(db01({ capabilities: ['sql', 'model-diagram'] })).toContain('DB01: model-diagram is combined with case-analysis and visualization only');
     expect(db01({ capabilities: ['model-diagram'], queryLanguage: undefined, activity: 'sql-playground' }))
-      .toEqual(expect.arrayContaining(['DB01: a model-diagram lesson names uml-designer or challenge-stages as its activity']));
+      .toEqual(expect.arrayContaining(['DB01: a model-diagram lesson names uml-designer, process-model or challenge-stages as its activity']));
     // With case-analysis, either capability's activity will do (SA06: uml-designer; SA14 will be case-analysis), or a capstone.
     const studio = /combined with|as its activity|needs the (model-diagram|case-analysis) capability/;
-    for (const activity of ['uml-designer', ...CASE_ACTIVITIES] as const)
+    for (const activity of ['uml-designer', 'process-model', ...CASE_ACTIVITIES] as const)
       expect(db01({ capabilities: ['model-diagram', 'case-analysis'], queryLanguage: undefined, activity }).filter(p => studio.test(p)), activity).toEqual([]);
     expect(db01({ capabilities: ['model-diagram', 'case-analysis', 'visualization'], queryLanguage: undefined, activity: 'challenge-stages' }).filter(p => studio.test(p))).toEqual([]);
     // Said once, by case-analysis (the list names both capabilities' activities).
     expect(db01({ capabilities: ['model-diagram', 'case-analysis'], queryLanguage: undefined, activity: 'sql-playground' }).filter(p => studio.test(p)))
-      .toEqual(['DB01: a case-analysis lesson names case-analysis, requirements-board, kpi-dashboard, uml-designer or challenge-stages as its activity']);
+      .toEqual(['DB01: a case-analysis lesson names case-analysis, requirements-board, kpi-dashboard, uml-designer, process-model or challenge-stages as its activity']);
     // program-code with model-diagram waits for MD3 (§14.1a, 1): still rejected, as program-code with sql is.
     expect(one('F01', { capabilities: ['program-code', 'model-diagram'] })).toEqual(expect.arrayContaining(['F01: program-code stands alone', 'F01: model-diagram is combined with case-analysis and visualization only']));
     expect(one('F01', { capabilities: ['program-code', 'sql'] })).toContain('F01: program-code stands alone');
@@ -83,18 +83,19 @@ describe('the SA06 row and the stages that are not built', () => {
       prerequisites: ['SA05'], activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: 'SA06' });
     expect(meta).toMatchObject({ lessonId: 'SA06', capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', supportedLanguages: [] });
   });
-  it('maps nothing after SA06, and throws for every model-diagram stage after MD1', () => {
-    expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA06');
-    for (const id of ['SA07', 'SA08', 'SA09', 'SA10', 'SA12', 'SA14', 'SA15', 'SA20']) expect(() => saFromBlueprint(id, 's', 45), id).toThrow(/no systems-analysis lesson shape/);
+  it('maps SA07 (MD2) and nothing after it, and throws for every model-diagram stage after MD2', () => {
+    expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA07');
+    expect(SA_SHAPES.SA07).toEqual({ blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] });
+    for (const id of ['SA08', 'SA09', 'SA10', 'SA12', 'SA14', 'SA15', 'SA20']) expect(() => saFromBlueprint(id, 's', 45), id).toThrow(/no systems-analysis lesson shape/);
     const rows = SA_SHAPES as Record<string, (typeof SA_SHAPES)[string]>;
     try {
-      for (const stage of ['MD2', 'MD3', 'MD4', 'MD5', 'MD6']) {
+      for (const stage of ['MD3', 'MD4', 'MD5', 'MD6']) {
         rows.SA09 = { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', stage] };
         expect(() => saFromBlueprint('SA09', 's', 45), stage).toThrow(`SA09: the model-diagram stage ${stage} is not built yet (the lesson needs MD1, ${stage})`);
       }
     } finally { delete rows.SA09; }
-    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
-    // MIS shares the stage families: no MIS row uses model-diagram yet.
+    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07']);
+    // MIS shares the stage families: no MIS row uses model-diagram yet (MIS04 and MIS08's BPMN † come in their own version).
     for (const s of Object.values(MIS_SHAPES)) expect(s.capabilities).not.toContain('model-diagram');
   });
 });

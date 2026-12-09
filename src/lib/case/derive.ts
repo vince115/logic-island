@@ -1,6 +1,7 @@
 import { lookupActions } from './decision';
 import { isDerived } from './query';
 import { add, cmp, div, mul, parseDecimal, rat, sub, toDecimal, ZERO, type Rat } from './rational';
+import { withSupplyTables } from './supply';
 import { CASE_LIMITS, type CaseScenario, type CaseTable, type DerivedColumn, type Operand } from './types';
 
 /*
@@ -125,9 +126,13 @@ export function deriveTable(t: CaseTable, s: CaseScenario): CaseTable {
   }
   return { ...t, head: w.head, rows: w.rows, numeric: w.numeric };
 }
-/** The scenario with every table's derived columns computed (the scenario itself when there is nothing to compute). */
+/**
+ * The scenario with every table's derived columns computed and (MIS-4a CA10) its supply chain's run appended as virtual
+ * tables (supply.ts); the scenario itself when there is nothing to compute.
+ */
 export function resolveScenario(s: CaseScenario): CaseScenario {
-  return (s.tables?.every(isDerived) ?? true) ? s : { ...s, tables: s.tables!.map(t => deriveTable(t, s)) };
+  const derived = (s.tables?.every(isDerived) ?? true) ? s : { ...s, tables: s.tables!.map(t => deriveTable(t, s)) };
+  return withSupplyTables(derived);
 }
 
 const DECIMALS = ['整數', '一位小數', '兩位小數', '三位小數', '四位小數'];
