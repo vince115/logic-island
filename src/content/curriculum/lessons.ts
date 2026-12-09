@@ -566,7 +566,8 @@ export function opsFromBlueprint(lessonId: string, summary: string, minutes: num
  * MD1 (SA-0b, 2026-12-06): model-diagram's core and use-case notation are built (MODEL_STAGES_BUILT), so SA06 (use-case
  * modeling) has its row: uml-designer on model-diagram for the use-case diagram and case-analysis (CA1) for the use-case
  * description's flows. SA07 on need MD2–MD6 and stay without rows; program-code pairing (†) comes with MD3 (§14.1a, 1).
- * SA-2a (2026-12-06) publishes SA06.
+ * SA-2a (2026-12-06) publishes SA06. MD2 (2026-12-09) builds the process notations, so SA07 (process modeling) has its
+ * row: process-model on model-diagram alone; SA08 on wait for MD3–MD6.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -577,6 +578,8 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA04: caseLesson('requirements-board', 'requirements-board', ['CA1']),
   SA05: caseLesson('requirements-board', 'requirements-board', ['CA1']),
   SA06: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'CA1'] },
+  // MD2 (2026-12-09): process modeling, a BPMN diagram with lanes and a DFD context diagram with its level-1 decomposition.
+  SA07: { blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] },
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
@@ -586,8 +589,12 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
  * Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA5, CA6 and CA11 are not built).
  */
 export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9', 'CA10'];
-/** The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2–MD6 are not built. */
-export const MODEL_STAGES_BUILT: readonly string[] = ['MD1'];
+/**
+ * The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2 (the
+ * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3–MD6 are
+ * not built.
+ */
+export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2'];
 /**
  * The engine stages of each capability a systems-analysis lesson may need, and which of them are built. MIS-0:
  * case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which the pattern accepts;
@@ -626,7 +633,7 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
  * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
  * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS15 and later wait for
- * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1 only), stops the builder.
+ * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1 and MD2), stops the builder.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const misLesson = (blueprint: string, stages: string[], activity = 'case-analysis'): MisShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });

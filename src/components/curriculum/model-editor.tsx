@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Check, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
-import { checkList, checkModel, type ModelCheck } from '@/lib/model/check';
+import { checkList, checkModel, fixedContext, type ModelCheck } from '@/lib/model/check';
 import { kindLabel, normName, PROFILES, quote, spaced } from '@/lib/model/profiles';
-import type { ModelDiagram, ModelEdge, ModelExercise } from '@/lib/model/types';
+import type { ModelDiagram, ModelEdge, ModelExercise, ModelGroup } from '@/lib/model/types';
 import { ModelDiagramView, ModelLegend } from './model-diagram';
 import base from './curriculum.module.css';
 import activities from './db-activities.module.css';
@@ -20,6 +20,9 @@ import styles from './model-editor.module.css';
  * (src/lib/model/check.ts): the summary is announced (role="status"), every rule and requirement is listed as passed or
  * not, and a rule stricter than the notation says 「本課的規則」. One level of undo guards against a mistap; 「重設」 goes
  * back to the starting diagram. Nothing is saved or sent.
+ * MD2 (BPMN, DFD): where a new element goes is chosen when adding it (「新增元素的位置」: a lane, a pool without lanes, or
+ * outside), a lane row says which pool it is in, and the preview reads the exercise's fixed diagrams (a DFD's level and
+ * numbers). The diagram's `view` and `refines` come from the starting diagram and are never edited.
  */
 
 /** The exercise's diagrams are plain data: a copy, so editing never touches the lesson's own. */
@@ -39,6 +42,7 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
   const [said, setSaid] = useState('');
   const [addKind, setAddKind] = useState(Object.keys(p.nodes)[0]);
   const [addTerm, setAddTerm] = useState('');
+  const [addWhere, setAddWhere] = useState<string>();
   const [relKind, setRelKind] = useState(Object.keys(p.edges)[0]);
   const [relFrom, setRelFrom] = useState('');
   const [relTo, setRelTo] = useState('');
@@ -52,7 +56,7 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
     [...root.current?.querySelectorAll<HTMLElement>('[data-focus]') ?? []].find(el => el.dataset.focus!.split(' ').includes(key))?.focus();
   });
 
-  const groups = diagram.groups ?? [];
+  const groups = diagram.groups ?? [], context = useMemo(() => fixedContext(exercise), [exercise]);
   const nodeName = (nodeId: string) => diagram.nodes.find(n => n.id === nodeId)?.name ?? nodeId;
   const change = (next: ModelDiagram, message: string, focus?: string) => {
     setPrevious(diagram); setDiagram(next); setResult(undefined); setSaid(spaced(message)); focusTarget.current = focus;
@@ -64,16 +68,25 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
   const drawn = new Set([...diagram.nodes, ...groups].map(x => normName(x.name)));
   const offered = full(addKind) ? [] : exercise.terms.filter(t => t.kinds.includes(addKind) && !drawn.has(normName(t.name)));
   const term = offered.find(t => t.name === addTerm) ?? offered[0];
+  // MD2: where a new element can go. A lane goes in a pool; another element in a lane, or in a pool that has no lanes.
+  const within = (kind: string) => p.groups[kind]?.within;
+  const holders = (kind: string): ModelGroup[] => Object.hasOwn(p.groups, kind)
+    ? groups.filter(g => g.kind === within(kind))
+    : groups.filter(g => !Object.values(p.groups).some(x => x.within === g.kind) || !groups.some(l => l.in === g.id));
+  const groupText = (g: ModelGroup) => `在${kindLabel(p, g.kind)}${quote(g.name)}內`;
+  const outsideText = (kind: string) => `不在任何${[...new Set((within(kind) ? [within(kind)!] : Object.keys(p.groups)).map(k => kindLabel(p, k)))].join('或')}裡`;
+  const places = p.placeOnAdd ? holders(addKind) : [];
+  const place = addWhere === '' ? undefined : places.find(g => g.id === addWhere) ?? places[0];
   function addElement() {
     if (!term) return;
     const kind = kindLabel(p, addKind);
     if (Object.hasOwn(p.groups, addKind)) {
-      const g = { id: nextId('g', groups), kind: addKind, name: term.name };
-      change({ ...diagram, groups: [...groups, g] }, `已新增${kind}${quote(term.name)}。`, `row:${g.id}`);
+      const g: ModelGroup = { id: nextId('g', groups), kind: addKind, name: term.name, ...place ? { in: place.id } : {} };
+      change({ ...diagram, groups: [...groups, g] }, `已新增${kind}${quote(term.name)}${place ? `（${groupText(place)}）` : ''}。`, `row:${g.id}`);
     } else {
-      const inside = p.insideByDefault.includes(addKind) && groups[0] ? { in: groups[0].id } : {};
-      const n = { id: nextId('n', diagram.nodes), kind: addKind, name: term.name, ...inside };
-      change({ ...diagram, nodes: [...diagram.nodes, n] }, `已新增${kind}${quote(term.name)}${inside.in ? `（在${quote(groups[0].name)}內）` : ''}。`, `row:${n.id}`);
+      const holder = p.placeOnAdd ? place : p.insideByDefault.includes(addKind) ? groups[0] : undefined;
+      const n = { id: nextId('n', diagram.nodes), kind: addKind, name: term.name, ...holder ? { in: holder.id } : {} };
+      change({ ...diagram, nodes: [...diagram.nodes, n] }, `已新增${kind}${quote(term.name)}${holder ? `（在${quote(holder.name)}內）` : ''}。`, `row:${n.id}`);
     }
     setAddTerm('');
   }
@@ -84,13 +97,18 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
     const at = rows.findIndex(r => r.id === rowId), row = rows[at], after = rows[at + 1] ?? rows[at - 1];
     const focus = after ? `row:${after.id}` : 'add-kind';
     if (row.group) {
-      change({ ...diagram, groups: groups.filter(g => g.id !== rowId), nodes: diagram.nodes.map(n => n.in === rowId ? { id: n.id, kind: n.kind, name: n.name } : n) },
+      change({ ...diagram, groups: groups.filter(g => g.id !== rowId).map(g => g.in === rowId ? { id: g.id, kind: g.kind, name: g.name } : g), nodes: diagram.nodes.map(n => n.in === rowId ? { id: n.id, kind: n.kind, name: n.name } : n) },
         `已刪除${kindLabel(p, row.kind)}${quote(row.name)}，原本在裡面的元素移到外面。`, focus);
     } else {
       const lost = diagram.edges.filter(e => e.from === rowId || e.to === rowId).length;
       change({ ...diagram, nodes: diagram.nodes.filter(n => n.id !== rowId), edges: diagram.edges.filter(e => e.from !== rowId && e.to !== rowId) },
         `已刪除${kindLabel(p, row.kind)}${quote(row.name)}${lost ? `與它的 ${lost} 條關係` : ''}。`, focus);
     }
+  }
+  function moveGroup(groupId: string, holderId: string) {
+    const g = groups.find(x => x.id === groupId)!, h = groups.find(x => x.id === holderId);
+    change({ ...diagram, groups: groups.map(x => x.id !== groupId ? x : h ? { ...x, in: h.id } : { id: x.id, kind: x.kind, name: x.name }) },
+      `${quote(g.name)}現在${h ? groupText(h) : outsideText(g.kind)}。`, `row:${groupId}`);
   }
   function move(nodeId: string, groupId: string) {
     const n = diagram.nodes.find(x => x.id === nodeId)!, g = groups.find(x => x.id === groupId);
@@ -129,8 +147,13 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
 
   const results = result?.results ?? [];
   const failed = results.filter(r => !r.ok);
-  const violations = new Map<string, string[]>();
-  for (const r of failed) for (const f of r.failures) for (const el of f.elements ?? []) violations.set(el, [...violations.get(el) ?? [], r.label]);
+  const violations = useMemo(() => {
+    const marks = new Map<string, string[]>();
+    for (const r of result?.results ?? []) if (!r.ok) for (const f of r.failures) for (const el of f.elements ?? []) marks.set(el, [...marks.get(el) ?? [], r.label]);
+    return marks;
+  }, [result]);
+  // The drawing and its text version change only with the diagram or a check, not while the add forms are being filled in.
+  const preview = useMemo(() => <ModelDiagramView diagram={diagram} title={`你的${p.name}`} violations={violations} context={context}/>, [diagram, p.name, violations, context]);
   const list = checkList(exercise), notes = list.filter(x => x.note);
   return <div ref={root} className={`${activities.builder} ${styles.editor}`}>
     <details className={base.details}>
@@ -147,27 +170,41 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
       <fieldset className={styles.add}>
         <legend>新增元素</legend>
         <label className={styles.field}><span>種類</span>
-          <select data-focus="add-kind" aria-label="新增元素的種類" value={addKind} onChange={ev => { setAddKind(ev.target.value); setAddTerm(''); }}>
-            {elementKinds.map(k => <option key={k} value={k} disabled={full(k)}>{kindLabel(p, k)}{full(k) ? '（已畫出）' : ''}</option>)}
+          <select data-focus="add-kind" aria-label="新增元素的種類" value={addKind} onChange={ev => { setAddKind(ev.target.value); setAddTerm(''); setAddWhere(undefined); }}>
+            {elementKinds.map(k => <option key={k} value={k} disabled={full(k)}>{kindLabel(p, k)}{full(k) ? p.groups[k].max === 1 ? '（已畫出）' : '（已達上限）' : ''}</option>)}
           </select></label>
         <label className={styles.field}><span>詞庫中的詞</span>
           <select aria-label="新增元素：詞庫中的詞" value={term?.name ?? ''} onChange={ev => setAddTerm(ev.target.value)} disabled={!offered.length}>
             {offered.length ? offered.map(t => <option key={t.name} value={t.name}>{t.name}</option>) : <option value="">（沒有可以畫成這個種類的詞）</option>}
           </select></label>
+        {places.length > 0 && <label className={styles.field}><span>位置</span>
+          <select aria-label="新增元素的位置" value={place?.id ?? ''} onChange={ev => setAddWhere(ev.target.value)}>
+            {places.map(g => <option key={g.id} value={g.id}>{groupText(g)}</option>)}
+            <option value="">{outsideText(addKind)}</option>
+          </select></label>}
         <button type="button" className={styles.button} onClick={addElement} disabled={!term}><Plus size={16} aria-hidden/>新增元素</button>
       </fieldset>
       <ul className={styles.rows} aria-label="圖上的元素">{rows.map(r => {
         const node = r.group ? undefined : diagram.nodes.find(n => n.id === r.id)!;
         const where = `${id}-${r.id}-in`, bad = violations.has(r.id);
+        const group = r.group ? groups.find(g => g.id === r.id) : undefined, pools = group && within(group.kind) ? holders(group.kind) : [];
+        // An element's places: its notation's holders (and wherever it already is).
+        const nodePlaces = node ? groups.filter(g => holders(node.kind).includes(g) || g.id === node.in) : [];
+        const placed = nodePlaces.length > 0 || pools.length > 0;
         return <li key={r.id}><fieldset className={activities.term} data-ok={result ? !bad : undefined}>
           <legend>{kindLabel(p, r.kind)}：{r.name}</legend>
           <div className={styles.rowControls}>
-            {node && groups.length > 0 && <label className={styles.field} htmlFor={where}><span>位置</span>
+            {node && nodePlaces.length > 0 && <label className={styles.field} htmlFor={where}><span>位置</span>
               <select id={where} data-focus={`row:${r.id}`} aria-label={`${quote(r.name)}的位置`} value={node.in ?? ''} onChange={ev => move(r.id, ev.target.value)}>
-                {groups.map(g => <option key={g.id} value={g.id}>在{kindLabel(p, g.kind)}{quote(g.name)}內</option>)}
+                {nodePlaces.map(g => <option key={g.id} value={g.id}>{groupText(g)}</option>)}
                 <option value="">在{groups.map(g => kindLabel(p, g.kind)).filter((k, i, all) => all.indexOf(k) === i).join('、')}外</option>
               </select></label>}
-            <button type="button" className={styles.button} data-focus={node && groups.length > 0 ? undefined : `row:${r.id}`} aria-label={`刪除元素：${r.name}`} onClick={() => removeElement(r.id)}>
+            {group && pools.length > 0 && <label className={styles.field} htmlFor={where}><span>所屬的{kindLabel(p, within(group.kind)!)}</span>
+              <select id={where} data-focus={`row:${r.id}`} aria-label={`${quote(r.name)}所屬的${kindLabel(p, within(group.kind)!)}`} value={group.in ?? ''} onChange={ev => moveGroup(r.id, ev.target.value)}>
+                {pools.map(g => <option key={g.id} value={g.id}>{groupText(g)}</option>)}
+                <option value="">{outsideText(group.kind)}</option>
+              </select></label>}
+            <button type="button" className={styles.button} data-focus={placed ? undefined : `row:${r.id}`} aria-label={`刪除元素：${r.name}`} onClick={() => removeElement(r.id)}>
               <Trash2 size={16} aria-hidden/>刪除</button>
           </div>
           {bad && <p className={activities.feedback}>違反：{violations.get(r.id)!.join('；')}</p>}
@@ -181,7 +218,7 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
         <legend>新增關係</legend>
         <label className={styles.field}><span>種類</span>
           <select data-focus="rel-kind" aria-label="新增關係的種類" value={relKind} onChange={ev => { setRelKind(ev.target.value); setRelFrom(''); setRelTo(''); setRelLabel(''); }}>
-            {Object.entries(p.edges).map(([k, x]) => <option key={k} value={k}>{x.label}（{x.endsText}）</option>)}
+            {Object.entries(p.edges).map(([k, x]) => <option key={k} value={k}>{x.label}（{x.option ?? x.endsText}）</option>)}
           </select></label>
         <label className={styles.field}><span>{info.directed ? '從' : '一端'}</span>
           <select aria-label={`新增關係：${info.directed ? '從' : '一端'}`} value={from?.id ?? ''} onChange={ev => { setRelFrom(ev.target.value); setRelTo(''); }} disabled={!fromOptions.length}>
@@ -222,7 +259,7 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
     </section>
 
     <p className="visually-hidden" aria-live="polite">{said}</p>
-    <ModelDiagramView diagram={diagram} title="你的使用案例圖" violations={violations}/>
+    {preview}
     <ModelLegend notation={diagram.notation}/>
     <div className={base.vizControls}>
       <button type="button" className={base.primaryButton} data-focus="check" onClick={() => setResult(checkModel(exercise, diagram))}><Check size={14} aria-hidden/>檢查</button>
