@@ -39,7 +39,7 @@ const DB_PLANNED = lessonsOfIsland('databases').filter(l => l.lessonStatus === '
 const PLANNED = catalogLessons.filter(l => l.lessonStatus === 'planned').length;
 const plannedEntries = (page: Page) => page.locator('main ol').getByText('規劃中', { exact: true });
 
-test('課綱目錄：二十三座島，F／D／A／PL／DB／CN／AIF 各 20 堂、Linux 系統島 15 堂、網路與伺服器島 14 堂、網頁基礎島 15 堂、響應式設計島 12 堂、行動應用島 13 堂、Docker 容器島 15 堂、DevOps 與 CI/CD 島 15 堂、Kubernetes 與可靠性工程島 15 堂全部可點，大型語言模型島 25 堂、生成式 AI 島 20 堂、前端開發島 15 堂、系統分析與設計島 20 堂、管理資訊系統島 20 堂、UI 設計島 15 堂與互動設計島 14 堂中已開放的可點、其餘標示規劃中', async ({ page }) => {
+test('課綱目錄：二十四座島，F／D／A／PL／DB／CN／AIF 各 20 堂、Linux 系統島 15 堂、網路與伺服器島 14 堂、網頁基礎島 15 堂、響應式設計島 12 堂、行動應用島 13 堂、Docker 容器島 15 堂、DevOps 與 CI/CD 島 15 堂、Kubernetes 與可靠性工程島 15 堂全部可點，大型語言模型島 25 堂、生成式 AI 島 20 堂、前端開發島 15 堂、系統分析與設計島 20 堂、管理資訊系統島 20 堂、UI 設計島 15 堂與互動設計島 14 堂中已開放的可點、其餘標示規劃中', async ({ page }) => {
   await page.goto('/curriculum');
   // Course production added 程式語言島 in five batches (PL01–PL20, all written by batch 5), 計算機網路島 from CN-1 and
   // AI 基礎島 from AIF-1, Linux 系統島 from LNX-1, 網路與伺服器島 from SRV-1, 大型語言模型島 from LLM-1, 生成式 AI 島 from
@@ -49,7 +49,8 @@ test('課綱目錄：二十三座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   // UI-1: UI 設計島 joins with UI01–UI04, the twenty-first (the design region's first).
   // IXD-1a: 互動設計島 joins with IXD01–IXD03, the twenty-second (the design region's second).
   // OPS-1: AI 工程與 MLOps 島 joins with OPS01–OPS04, the twenty-third (the ai region's fourth open island).
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${lessons.length} 堂課，二十三座島。`);
+  // DSY-1: 設計系統島 joins with DSY01–DSY03, the twenty-fourth (the design region's third open island).
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${lessons.length} 堂課，二十四座島。`);
   for (const island of ['基礎程式島', '資料結構島', '演算法島', '程式語言島', '資料庫應用島', '計算機網路島', 'AI 基礎島']) {
     const list = page.getByRole('region', { name: new RegExp(island) }).getByRole('listitem');
     await expect(list, island).toHaveCount(20);
@@ -1046,7 +1047,7 @@ test('課綱全部完成：A20 是演算法島最後一堂，不接到 DB01（F.
  * approved lessons not open yet) are now apart: 「已完成所有目前開放的課程」 with the planned count, and 「全部完成！」 only
  * for a fully open island (UI, IXD). Which is which is read from the registry, never written here.
  */
-const ISSUE_ISLANDS = ['systems-analysis', 'information-systems', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design'];
+const ISSUE_ISLANDS = ['systems-analysis', 'information-systems', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'design-systems'];
 test('島嶼進度：部分開放的島完成開放的課後顯示已完成所有目前開放的課程與規劃中的堂數，全部開放的島才顯示全部完成', async ({ page }) => {
   test.setTimeout(90_000);
   const open = (id: string) => lessons.filter(l => l.islandId === id && l.lessonStatus === 'complete');
