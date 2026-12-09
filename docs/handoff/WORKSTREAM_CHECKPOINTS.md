@@ -53,16 +53,28 @@
 
 ### 課數與批次編號（每一批最後整合之前）
 
-1. `git fetch origin`。
-2. 把最新的 `origin/main` 併入分支（上一節第 3 點）。
-3. 讀**實際的**課程登錄表（`src/content/curriculum/`），不要用記憶或舊報告裡的數字。
-4. 列出這個分支相對 `origin/main` 新發布的課號：`lessonStatus` 是 `complete` 而 main 上不是的課。
-5. 算出實際的課數變化。加強既有的課、改 metadata、只有引擎的改動都**不加**課數。
-6. 批次編號取 main 的 `docs/curriculum/data/course-production.json` 裡最大的編號加 1；被別人先用了就重新編號，並同步改 PR 說明與文件裡的編號。
-7. 重新產生進度文件：`scripts/course-progress.ts` 與 `scripts/curriculum-queue.ts`（之後以 `--check` 確認）。
-8. 跑登錄表與課程契約的測試（`tests/curriculum.test.ts`、`tests/world*.test.ts`、`tests/island-registry.test.ts`、`tests/region-overview.test.ts`、`tests/regional-world.test.ts` 與各能力的課數測試），以及課程相關的 E2E。
+不要假設原本的基準課數還成立：別的工作流可能已經先合併。以下每一步都在**併入最新 `origin/main` 之後的樹**上做（上一節第 3 點）。
 
-不要假設原本的基準課數還成立：別的工作流可能已經先合併。
+**列出已發布的課**（在有 `node_modules` 的副本執行；只讀檔，不寫 cache）：
+
+```bash
+node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs --input-type=module -e "import { lessons } from './src/content/curriculum/index.ts'; for (const l of lessons) if (l.lessonStatus === 'complete') console.log(l.lessonId)" | sort > published-branch.txt
+```
+
+在 `origin/main` 的副本跑同一行得到 `published-main.txt`，`comm -13 published-main.txt published-branch.txt` 就是新發布的課。
+
+| 規則 | 內容 |
+|---|---|
+| 新發布的課 | 在合併後的樹上 `lessonStatus` 是 `complete`、在 `origin/main` 上不是（或還沒有這一課）的課號，以上面的指令比較得出，不用記憶或 PR 草稿裡的清單。PR 說明、`course-production.json` 新批次的 `lessons`、COURSE_CONTENT_SPECIFICATION 的批次列，三處的課號必須與它相同。 |
+| 加強既有的課 | 原本就已發布的課改內容、加練習或改版號（例如 MIS04、MIS08 加上 BPMN 圖，1.0.0 → 1.1.0）：課數 **＋0**。課號**不放進**新批次的 `lessons`（`course-progress.ts` 以 `lessons` 決定每一課屬於哪一批，放進去會改掉它原本的批次）；記在 PR 說明與本檔該工作流的「加強的既有課」。 |
+| 只有引擎或資料 | 引擎、資料集、metadata、測試或文件的改動：課數 **＋0**，**不取**批次編號，不在 `course-production.json` 新增批次（到 batch 78 為止的 77 個批次都有課）。 |
+| 課數變化 | ＝ 新發布的課的數目。合併後的樹的已發布數必須等於 `origin/main` 的已發布數加上它；不相等就停下來找原因（多發布或漏發布），不改測試去配合。 |
+| 批次編號 | 在最後整合時取 `origin/main` 的 `course-production.json` 裡最大的 `id` 加 1。草稿用的編號被別人先用了，就改成下一個，並同步改 PR 說明、`course-production.json`、COURSE_CONTENT_SPECIFICATION 與 COURSE_INVENTORY 裡的編號。一個批次只放一個 PR 的課。 |
+| 產生的文件 | `COURSE_PRODUCTION_PROGRESS.md` 與 `AUTONOMOUS_CURRICULUM_PROGRESS.md` 是產生的：衝突時**不手動合併**，取任一邊之後重新執行 `scripts/course-progress.ts` 與 `scripts/curriculum-queue.ts`，再以 `--check` 確認（兩者都還沒有接進 CI，見〈寫死課數的稽核〉）。 |
+| 共用登錄的調和 | `lessons.ts`、`units.ts`、`index.ts`、`schema.ts`（`ISLAND_IDS`）、`island-capabilities.json`：兩邊的項目都保留，順序依既有規則（島嶼順序、編號順序）。之後的路由快照（`tests/__snapshots__/route-contract.test.ts.snap`）只能多出新發布的課的頁面（預設建置與旗標開各一次），其他差異都要先找原因。 |
+| 最後合併 | 每個 PR 由負責它的工作流合併；後合併的那一個負責同步與重跑。課程主 Session 協調順序、確認 main 的 CI 與部署，不代替別的工作流合併。合併前公告、合併後公告新的 main 與課數變化。 |
+
+接著跑登錄表與課程契約的測試：`tests/curriculum.test.ts`、`tests/world*.test.ts`、`tests/island-registry.test.ts`、`tests/region-overview.test.ts`、`tests/regional-world.test.ts`、`tests/route-contract.test.ts` 與各能力的測試，以及課程相關的 E2E。
 
 ### 共用的測試檔
 
@@ -72,6 +84,16 @@
   - 它失敗時，保留原始證據：trace 與截圖，每次執行用自己的 `--output`（[CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md) §3）。
   - 在同一個 main 基準上以同樣的設定重跑同一份 spec 來比較。
   - 只有證據相符才歸到這個已知問題：網址停在 `/`、`/regions/ai` 的請求很快完成、首頁的 chunk 還在載入。其他的慢導覽是新的失敗，另外分析。
+
+### 寫死課數的稽核（2026-12-09）
+
+詳細的表在 [CURRICULUM_COUNT_AUDIT](../planning/CURRICULUM_COUNT_AUDIT.md)。
+
+- 驗證器與兩支產生文件的指令稿都從登錄表計算，沒有寫死課數。
+- 已發布的課是哪些，由路由快照與各島的課號清單固定（獨立的契約，保留）。
+- 重複的手動數字有四類：島嶼登錄的總數、區域概覽、`/curriculum` 部分開放的島、AI 與系統群島的導覽數字。它們每批都要改，也是合併衝突的來源。
+- 處理：在 #145 合併之後，由課程主 Session 開一個只改測試的小 PR，改成以獨立篩選從登錄表算出的值。合併之後，批次不必再改這些數字。
+- `--check` 還沒有接進 CI：在那之前，第 7 步由每個批次自己執行。
 
 ### 共用檔案的熱點（2026-12-09 開啟中的 PR）
 
@@ -94,7 +116,7 @@
 - 負責 Session：課程主 Session（e6aa096c）。
 - 分支與 worktree：`docs/integration-protocol`（本節）；worktree `web`。
 - 基準與 HEAD：main `ee3d935`。
-- 工作：本協定；寫死課數的稽核（〈已知、待處理〉之後補結論）；每次合併後確認 main 的 CI 與部署。
+- 工作：本協定；寫死課數的稽核（〈寫死課數的稽核〉）與之後只改測試的 PR；每次合併後確認 main 的 CI 與部署；E2E 的可靠性（`case-board-hydration` 的路由處理在 teardown 時的競爭，2026-12-09 發現，另開 PR 修正）。
 - 下一步整合動作：等 #145 合併後，請 #143、#144 依序同步。
 
 ### 跨瀏覽器的輸入轉接（已合併）
@@ -106,7 +128,7 @@
 
 ### OPS-1：AI 工程與 MLOps 島 OPS01–OPS04（批次 79）
 
-- 負責 Session：AI 工作流（「Logic Island 多群島學習架構 v2 規劃」的 fork）。
+- 負責 Session：AI 工作流（「Logic Island 多群島學習架構 v2 規劃」的 fork）。它之後接著做雲端基礎設施島（CLD-0，再分批發布 CLD01–CLD15）；2026-12-09 與課程主 Session 確認由它負責，避免兩個 Session 改同一組終端機與 devops-explorer 引擎。
 - 分支與 worktree：`ops/1-batch-1`；舊位置的 `logic-island-cn0`（WORKTREE_LIFECYCLE 的 Pending Migration）。
 - 基準與 HEAD：main `0765e42`；推送的 `5bc5e20`（正在併入 `ee3d935`）。
 - PR：#145。
