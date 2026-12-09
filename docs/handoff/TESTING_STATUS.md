@@ -143,6 +143,11 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **再合併 main `36a9c6a`**（#148：只改 `e2e/case-board-hydration.spec.ts`、`e2e/webcode-lessons.spec.ts` 與本文件，這個分支都沒有改）：只有本文件衝突，兩個項目都保留，新的在前；TypeScript、ESLint 與兩個 `--check` 在合併後的樹重跑都通過。其他結果沿用上面合併 `8278a5b` 之後的那一輪。
   - **再合併 main `50d75f0`**（#147：只改 `docs/handoff/WORKSTREAM_CHECKPOINTS.md` 並新增 `docs/planning/CURRICULUM_COUNT_AUDIT.md`）：沒有衝突；兩個 `--check` 與洩題掃描重跑都通過。
   - **再合併 main `a1fd65e`**（#149：OPS-1 的驗收紀錄、批次 79 的 PR 與合併欄）：`COURSE_PRODUCTION_PROGRESS.md` 衝突，以腳本重新產生（結果與 main 相同），沒有手動合併；兩個 `--check` 都通過。
+- **合併與 Production 驗證**（2026-12-09）：#144 以 merge commit 合併為 main `8d5e695`（合併時的 head 是測過的 `b091b7a`；`gates` 通過）。Vercel 對 `8d5e695` 的 commit status 是 `success`。以 Chromium（桌機與 iPhone 13）對 Production 檢查，29 項全部通過：
+  - 首頁與 `/curriculum` 是 200，也不下載編輯器。
+  - SA06 的編輯器在頁面上延後載入，它的 chunk 帶著 MD2 的規則（`flow.pairing`、`bpmn.lane`、`dfd.balance`），證明部署的是這一版；範例圖有文字版；檢查起始狀態不通過（「還有 6 項不符合」）；手機不水平捲動。
+  - SA07 還沒有發布（404）；MIS04、MIS08 沒有建模編輯器（仍是 1.0.0）。
+  - 第一次執行時，檢查腳本只認「未通過／不通過」的字樣，兩項記成失敗；頁面實際顯示的是「還有 6 項不符合」，起始狀態確實沒有通過。補上這個字樣後重跑，全部通過。兩次的輸出都保留在隔離副本。
 - **沒有做：**
   - 沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個 PR），所以流程圖的 E2E、版面與真機都在 SA07 時做；
   - Firefox、WebKit、螢幕閱讀器。
