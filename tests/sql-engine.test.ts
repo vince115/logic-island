@@ -251,3 +251,38 @@ describe('auth and documents datasets (F.1d)', () => {
     expect(rows('documents-b', 'SELECT COUNT(*) FROM orders_doc')).toEqual([[5]]);
   });
 });
+
+describe('warehouse datasets (MIS-4a, MIS11 資料倉儲與 OLAP)', () => {
+  const rows = (dataset: 'warehouse' | 'warehouse-b', sql: string) => { const db = openDataset(SQL, dataset); try { return lastTable(runSql(db, sql))!.rows; } finally { db.close(); } };
+  const both = ['warehouse', 'warehouse-b'] as const;
+  it('a star schema: one fact table whose every row finds its three dimensions, revenue = quantity × unit price', () => {
+    expect(DATASETS['warehouse-b'].tables).toBe(DATASETS.warehouse.tables);
+    expect(DATASETS.warehouse.tables.map(t => t.name)).toEqual(['fact_sales', 'dim_date', 'dim_store', 'dim_product']);
+    expect(DATASETS['warehouse-b'].hidden).toBe(true);
+    for (const id of both) {
+      expect(['dim_date', 'dim_store', 'dim_product', 'fact_sales'].map(t => rows(id, `SELECT COUNT(*) FROM ${t}`)[0][0]), id).toEqual([6, 6, 5, 90]);
+      expect(rows(id, `SELECT COUNT(*) FROM fact_sales f LEFT JOIN dim_date d ON d.date_key = f.date_key LEFT JOIN dim_store s ON s.store_key = f.store_key
+        LEFT JOIN dim_product p ON p.product_key = f.product_key WHERE d.date_key IS NULL OR s.store_key IS NULL OR p.product_key IS NULL`), id).toEqual([[0]]);
+      expect(rows(id, 'SELECT COUNT(*) FROM fact_sales f JOIN dim_product p ON p.product_key = f.product_key WHERE f.revenue <> f.quantity * p.unit_price'), id).toEqual([[0]]);
+      // The same quarters and regions in both, so a roll-up's groups are the same and only the totals differ.
+      expect(rows(id, 'SELECT DISTINCT quarter FROM dim_date ORDER BY quarter'), id).toEqual([['Q1'], ['Q2']]);
+      expect(rows(id, 'SELECT DISTINCT region FROM dim_store ORDER BY region'), id).toEqual([['中區'], ['北區'], ['南區']]);
+    }
+  });
+  it('the totals a roll-up shows, with a store that sold nothing and a product never sold (for outer joins)', () => {
+    const region = 'SELECT s.region, SUM(f.revenue) FROM fact_sales f JOIN dim_store s ON s.store_key = f.store_key GROUP BY s.region ORDER BY s.region';
+    const quarter = 'SELECT d.quarter, SUM(f.revenue) FROM fact_sales f JOIN dim_date d ON d.date_key = f.date_key GROUP BY d.quarter ORDER BY d.quarter';
+    const idle = 'SELECT s.store FROM dim_store s LEFT JOIN fact_sales f ON f.store_key = s.store_key WHERE f.sale_id IS NULL';
+    const unsold = 'SELECT p.product FROM dim_product p LEFT JOIN fact_sales f ON f.product_key = p.product_key WHERE f.sale_id IS NULL';
+    const top = 'SELECT s.store FROM fact_sales f JOIN dim_store s ON s.store_key = f.store_key GROUP BY s.store ORDER BY SUM(f.revenue) DESC LIMIT 1';
+    expect(rows('warehouse', 'SELECT SUM(revenue), SUM(quantity) FROM fact_sales')).toEqual([[281285, 5622]]);
+    expect(rows('warehouse', region)).toEqual([['中區', 55550], ['北區', 180820], ['南區', 44915]]);
+    expect(rows('warehouse', quarter)).toEqual([['Q1', 140620], ['Q2', 140665]]);
+    expect([rows('warehouse', idle), rows('warehouse', unsold), rows('warehouse', top)]).toEqual([[['安平店']], [['冬瓜檸檬']], [['中山店']]]);
+    // The hidden data changes every answer above (the larger quarter flips), so copying the visible rows fails.
+    expect(rows('warehouse-b', 'SELECT SUM(revenue), SUM(quantity) FROM fact_sales')).toEqual([[271390, 5180]]);
+    expect(rows('warehouse-b', region)).toEqual([['中區', 97410], ['北區', 117185], ['南區', 56795]]);
+    expect(rows('warehouse-b', quarter)).toEqual([['Q1', 137070], ['Q2', 134320]]);
+    expect([rows('warehouse-b', idle), rows('warehouse-b', unsold), rows('warehouse-b', top)]).toEqual([[['東區店']], [['蜂蜜檸檬']], [['大安店']]]);
+  });
+});

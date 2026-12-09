@@ -131,9 +131,9 @@ describe('registration: the ui-design island on web-code, with case-analysis bes
     expect(WEB_STAGES_BUILT).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18']);
     expect(WEB_STAGES_BUILT).not.toContain('W6');
     // MIS-3a built CA7, CA8 and CA9 (MIS0 §14) and UI-3 built CA4 (UI10's contrast query); UI's rows use CA1, and CA4
-    // on UI10 (and on UI08's † part, which is not written).
-    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9']);
-    for (const stage of ['CA5', 'CA6', 'CA10', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
+    // on UI10 (and on UI08's † part, which is not written). MIS-4a built CA10 (MIS10's supply-chain run).
+    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9', 'CA10']);
+    for (const stage of ['CA5', 'CA6', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
   });
   it('registers visual-hierarchy bound to web-code; case-study-board, grid-playground, color-contrast and design-token-board stay unregistered', () => {
     expect(LESSON_ACTIVITIES).toContain('visual-hierarchy');
