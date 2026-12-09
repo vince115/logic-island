@@ -70,37 +70,47 @@ test('載入很慢（CPU ×4、練習的程式晚約 2 秒）：載入前每個�
     }
     await route.fulfill({ response });
   });
-  // Waiting for `load` would wait for the held chunk (it is preloaded).
-  await page.goto(path, { waitUntil: 'domcontentloaded' });
-  const b = board(page);
-  await expect(b.check).toBeVisible();
-  await expect.poll(() => held, { message: 'the board chunk is being held' }).toBeGreaterThan(0);
-  await expect(b.fieldset).toHaveAttribute('disabled', '');
-  await expect(b.check).toBeDisabled();
-  await expect(b.box.getByText(LOADING)).toBeVisible();
-  await expect(b.fieldset).toHaveAccessibleDescription(LOADING);
-  await expect(page.getByText(LOADING)).toHaveCount(cases.exercises.length);
-  // Neither a click forced past Playwright's checks nor a click event dispatched in the page does anything.
-  await b.check.click({ force: true });
-  await b.check.dispatchEvent('click');
-  await expect(b.status).toHaveText('');
-  // No answer can be given: the first answer control on the page (a select of SA01's first classify exercise) is
-  // disabled, and so is every control of every board.
-  const first = page.locator('main article fieldset').getByRole('combobox').first();
-  await expect(first).toBeDisabled();
-  for (const e of cases.exercises) {
-    const controls = page.locator('main').getByRole('article', { name: e.title, exact: true }).locator('fieldset').first().locator('select, input, button');
-    expect(await controls.count(), e.id).toBeGreaterThan(0);
-    await expect(controls.and(page.locator(':enabled')), e.id).toHaveCount(0);
+  try {
+    // Waiting for `load` would wait for the held chunk (it is preloaded).
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    const b = board(page);
+    await expect(b.check).toBeVisible();
+    await expect.poll(() => held, { message: 'the board chunk is being held' }).toBeGreaterThan(0);
+    await expect(b.fieldset).toHaveAttribute('disabled', '');
+    await expect(b.check).toBeDisabled();
+    await expect(b.box.getByText(LOADING)).toBeVisible();
+    await expect(b.fieldset).toHaveAccessibleDescription(LOADING);
+    await expect(page.getByText(LOADING)).toHaveCount(cases.exercises.length);
+    // Neither a click forced past Playwright's checks nor a click event dispatched in the page does anything.
+    await b.check.click({ force: true });
+    await b.check.dispatchEvent('click');
+    await expect(b.status).toHaveText('');
+    // No answer can be given: the first answer control on the page (a select of SA01's first classify exercise) is
+    // disabled, and so is every control of every board.
+    const first = page.locator('main article fieldset').getByRole('combobox').first();
+    await expect(first).toBeDisabled();
+    for (const e of cases.exercises) {
+      const controls = page.locator('main').getByRole('article', { name: e.title, exact: true }).locator('fieldset').first().locator('select, input, button');
+      expect(await controls.count(), e.id).toBeGreaterThan(0);
+      await expect(controls.and(page.locator(':enabled')), e.id).toHaveCount(0);
+    }
+    expect(delivered, 'still held after the checks').toBe(false);
+    release();
+    // Loaded and hydrated: enabled, the note gone, the early clicks not replayed; 「檢查」 works from the keyboard.
+    await expect(b.check).toBeEnabled({ timeout: 60_000 });
+    expect(delivered).toBe(true);
+    await expect(first).toBeEnabled();
+    await works(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  } finally {
+    // Chunks the page loads after hydration still pass through the handler above: let those calls finish while the page
+    // is open (2026-12-09, a run on Production: teardown closed the context during one handler's route.fetch, and the
+    // disposed response failed the test after all of its checks had passed). 'wait' does not swallow a handler's error,
+    // and the console output they cause is still checked below. On a failed check, release() first, so the held chunk's
+    // handler can finish instead of waiting for the checks forever.
+    release();
+    await page.unrouteAll({ behavior: 'wait' });
   }
-  expect(delivered, 'still held after the checks').toBe(false);
-  release();
-  // Loaded and hydrated: enabled, the note gone, the early clicks not replayed; 「檢查」 works from the keyboard.
-  await expect(b.check).toBeEnabled({ timeout: 60_000 });
-  expect(delivered).toBe(true);
-  await expect(first).toBeEnabled();
-  await works(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
 });
 
