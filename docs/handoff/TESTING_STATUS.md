@@ -91,6 +91,52 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 合併 main `ee3d935`（#146：只改 e2e 的輸入轉接與文件，沒有 `src/`）之後的樹，同一個副本、同樣的建置：tsc 0 個錯誤；ESLint 0 個錯誤（同樣 12 個警告）；Vitest 202 檔 6251 passed／1 failed／9 skipped，唯一的失敗是 AIF06 的 Python 測試 5,502 ms 超過 5 秒上限（與本批無關，`python-capability` 單獨重跑 203 passed）；release build 355 頁，課程頁、`/`、`/curriculum`、`/world`、`/learn`、`/trials`、`/islands` 的初始檔案與上一次量的建置逐檔 sha256 相同（§16.6 的數字不變）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities` 以 4 個 worker：205 passed／1 skipped／0 failed；`regional-world` 以 2 個 worker（測試程序帶旗標）：42 passed／8 skipped／0 failed。
 - 沒有做：沒有 MIS10–MIS14 的頁面，探索器只在 jsdom 測過，沒有在瀏覽器量 375 px 與鍵盤操作（MIS10 發布時做）；ER 與 SQL 的課程測試、E2E 擴充到 MIS11 隨 MIS11 的課一起做；真機。
 
+### #146 合併後的確認與路由處理的 teardown 競爭（2026-12-09，`test/route-teardown`，對 Production）
+
+**合併後的確認。** #146 合併成 main `ee3d935`。
+- 從 `c077683` 到 `ee3d935` 只改了 docs 與 e2e，沒有改程式。合併進 main 的六個 e2e 檔案，和跑 A–D 四輪時用的副本逐位元組相同，所以那四輪仍然是合併後狀態的證據。
+- 在同一個副本對 Production 重跑 `case-analysis.spec.ts` 與 `case-board-hydration.spec.ts`：四個專案（Chromium、WebKit 的桌機與手機），2 個 worker，獨立的 `--output`。
+- 結果：**171 passed、4 skipped、1 failed**。
+  - skipped 是兩個只在 Chromium 跑的測試在 WebKit 的兩個專案，以 `chromiumOnly` 標註（`notCovered`）。
+  - 個案練習板的下拉選單、鍵盤輸入與 `pickByTyping` 在四個專案都通過。
+- Firefox：在 sandbox 裡仍然無法啟動（`browserType.launch: Failed to launch the browser process`），沒有關掉 sandbox 去跑，仍然未涵蓋。
+
+**失敗的分析（不是因為重跑通過而歸類）。**
+- 失敗的是 `case-board-hydration.spec.ts`「載入很慢」在 desktop-chromium，錯誤是 `apiResponse.text: Response has been disposed`，堆疊指向測試自己的 `page.route('**/*.js')` 處理。
+- trace 顯示事件的順序：
+  1. 測試本身的每一步都已完成，包括最後的「Console 與未捕捉錯誤」等於 `[]`。
+  2. 水合之後頁面另外載入了三個 chunk，它們的處理還在 `route.fetch()` 之後讀 `response.text()`。
+  3. teardown 在這時關閉 context，回應被釋放，處理裡丟出的錯誤算到這個測試上。
+- 所以這是測試工具的競爭，產品依規格運作。`webcode-lessons.spec.ts` 的兩個 `context.route` 測試（編譯器載入失敗、嚴格的 CSP）是同一種寫法。
+
+**修正（只改測試，斷言不變）。**
+- 三個測試把路由存在的這一段包在 `try`／`finally`。`finally` 以 `unrouteAll({ behavior: 'wait' })` 等還在進行的處理完成，而且是在頁面開著的時候。
+- 最後的 console、頁面錯誤或 CSP 違規的檢查放在 `finally` 之後，所以這些處理造成的錯誤仍然計入。
+- 「載入很慢」的 `finally` 先 `release()`：檢查在放行之前失敗時，被扣住的 chunk 的處理仍然會在約 2 秒內結束，不會等到逾時。
+- 需要攔截的檢查都在 `try` 裡，攔截不會比它們先移除。
+- 不用 `ignoreErrors`，不刪也不放寬任何斷言，不改逾時。
+
+**`'wait'` 的行為（Playwright 1.64.1，讀安裝的 `playwright-core` 原始碼與型別說明）。**
+- `unrouteAll` 先移除路由，再對每個處理呼叫 `stop('wait')`：等每一個還在進行的呼叫完成（或丟出錯誤）。
+- 只有 `ignoreErrors` 會讓處理的錯誤被吞掉；`'wait'` 不會，錯誤照樣報告。
+
+**失敗路徑的探測。** 在副本裡把一個故意失敗的檢查放在放行之前（暫時的 spec 檔，跑完已刪除），desktop-chromium 執行一次：
+- 只報告那一個檢查的錯誤：沒有 `Response has been disposed`，也沒有 teardown 逾時。
+- 9 秒結束。
+
+**修正後重跑（對 Production）。**
+- 第一版（只在最後 `unrouteAll`）：「載入很慢」10 passed；編譯器載入失敗與 CSP 8 passed。
+- `try`／`finally` 版：
+  - 「載入很慢」：desktop-chromium、mobile-chromium 各 5 次，10 passed。
+  - 編譯器與 CSP：desktop-chromium、desktop-webkit 各 2 次，8 passed。
+  - 整份 `case-board-hydration.spec.ts` 在四個專案：16 passed、4 skipped（WebKit 的兩個專案跳過只在 Chromium 跑的測試）。
+- 重跑只表示沒有退步；修正的依據是 trace 顯示的順序。
+
+**證據。** 都在 scratchpad：
+- 失敗那一輪的 log 與 trace：`acc-out/post-merge`。
+- 兩版修正後的重跑：`acc-out/route-fix`、`acc-out/route-fix-2`。
+- 失敗路徑的探測：`acc-out/route-fix-failpath`。
+
 ### 跨瀏覽器的輸入轉接（2026-12-09，`test/browser-neutral-input`，對 Production）
 
 - 內容：`e2e/browser-input.ts` 讓五個課程 spec 在各引擎有同一個意思（`docs/planning/CROSS_BROWSER_ACCEPTANCE.md` §6）。
