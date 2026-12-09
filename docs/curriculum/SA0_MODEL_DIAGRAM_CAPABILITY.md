@@ -2,6 +2,8 @@
 
 > **2026-12-06：產品負責人已決定 §14.1 的四項（見 §14.1a）**，SA06 起的 model-diagram 可以開始實作。
 
+> **MD2 已實作**（2026-12-09）：流程核心、BPMN（池與泳道）、DFD（層級、編號、平衡與 `refines`）、分層排版、`process-model` 活動與 SA07 的 `SA_SHAPES` 列，見文末 §19「MD2 實作紀錄」。SA07 這堂課、MIS04／MIS08 的 BPMN 增補（1.1.0）與 MD3–MD6 都還沒有做。
+
 > **SA-0b（MD1）已實作**（2026-12-06）：`model-diagram` 的核心與使用案例記法、`uml-designer` 活動、SA06 的 `SA_SHAPES` 列，見文末 §18「MD1 實作紀錄」。**SA-2a 已發布 SA06**（批次 66，§18.10）。MD2–MD6、program-code 配對（§14.1a 第 1 項，留給 MD3）與 SA07 以後的課都還沒有做。
 >
 > **SA-0a 已實作**（登錄與 `case-analysis` 的 CA1–CA3，見文末 §17「SA-0a 實作紀錄」）；`model-diagram`（MD1–MD6）、CA4–CA6 與 §14.1 的四項決定仍未進行。**SA-1 已發布 SA01–SA05**（島嶼開放，見 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)；兩個引擎修正見 §17.10）。以下 §0–§16 是原本的設計，未改寫。
@@ -878,3 +880,159 @@ const SYSTEM = '圖書借閱系統';
 - **修正（§10 的 16 px）**：case-analysis 練習板的分類與決策表選單在 `db-activities.module.css` 的 `.row` 裡，`.row select { font: inherit }`（特異度較高）蓋過 `.select` 的 16 px，選單是列的 13 px；數值題的輸入框被全站的 `input:not([type=range])` 蓋過，是 12 px。iOS 在 16 px 以下聚焦時會放大頁面。`case-board.module.css` 在 `(max-width: 760px), (pointer: coarse)` 時以雙重 class 把兩者設為 16 px，寬螢幕、滑鼠的大小不變（修正前後在 1440 px 量到相同的 13／12 px）；`e2e/case-analysis.spec.ts` 在 375 px 斷言每個練習板的選單與輸入框至少 16 px。編輯器的選單本來就是 16 px（`.field select`），沒有受影響。
 - **初始 JavaScript**（同一副本、同一量測方法，與只少了本次 SA-2a 來源修改的建置比較）：`/` 698,638／221,254、`/curriculum` 661,848／206,773、`/regions/cs` 655,888／204,430（原始／gzip 位元組），三頁都不變；課程頁 2,753,742／920,661 → 2,753,742／920,660。編輯器與 model 引擎的 chunk 36,414／12,107 位元組，只在有建模練習的課下載。
 
+## 19. MD2 實作紀錄
+
+> 2026-12-09。範圍依 MD2 的任務說明（§5 與 §7 的 MD2 列）：流程核心（可達、回頭的邊、支配點與後支配點、閘道成對、`path`）、BPMN 子集與泳道、DFD 的分層、編號、平衡與 `refines`、分層排版、登錄 `process-model`；SA07 的 `SA_SHAPES` 列。§14.1a：第 2 項沿用 MD1 的結構化編輯器（沒有畫布、沒有拖曳、由引擎排版）；第 3 項的條件同 §18.4，每條規則一個 `standard`／`lesson` 旗標，本課的規則的 `note` 寫出 BPMN 或 DFD 本身允許什麼。**沒有做**：任何課程（SA07 是下一個批次）、MIS04／MIS08 的 BPMN 增補（版本 1.1.0，另一個批次，見 [MIS0_CASE_ANALYSIS_CAPABILITY](MIS0_CASE_ANALYSIS_CAPABILITY.md) §9.1a）、MD3–MD6、program-code 配對。沒有新增或升級套件；沒有改 `mapState`、GLB、3D、旗標、考試引擎或題庫；`island-capabilities.json` 的 SA 仍是 `missing`（只改能力與說明的文字）。
+
+### 19.1 做了什麼
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/model/flow.ts`（新） | 流程核心：依記法設定的角色建出流程圖（`flowGraph`）、可達（`reach`）、依模型順序深度優先找出回頭的邊（`backEdges`）、支配點（`dominators`）、虛擬入口與出口（`ENTRY`、`EXIT`）、`flowStructure`（回頭的邊、無環圖的流入與流出、分歧、合併、每個分歧的直接後支配點 `ipdom`）、`hasPath`（至少走一步；可要求經過 `via`、不經過 `avoid`） |
+| `src/lib/model/flow-rules.ts`（新） | `flow.*` 八條與 `bpmn.*` 三條規則（19.4） |
+| `src/lib/model/dfd.ts`（新） | DFD 的編號 `dfdNumbers`、層級 `dfdLevel`、平衡 `dfdBalance` 與 `dfd.*` 八條規則（19.5） |
+| `src/lib/model/flow-layout.ts`（新） | 分層排版 `layoutFlow`（19.7） |
+| `src/lib/model/profiles.ts` | BPMN 與 DFD 的記法設定；設定多了群組的上限與所屬（泳道畫在池裡）、`placeOnAdd`、`flow`（流程的角色）、`pathEdges`、`layout`、`layoutRoots`、`reference`，關係的 `option`（種類選單的簡短說明）與 `byLabel`（標籤不同就是不同的關係：兩條資料流、兩則訊息） |
+| `src/lib/model/types.ts` | `MODEL_NOTATIONS` 加上 `bpmn`、`dfd`；群組的 `in`；圖的 `refines` 與 `view`；`ModelContext`；`path`／`no-path` 斷言；練習的 `fixed`（固定的圖，最多 3 張） |
+| `rules.ts`、`check.ts`、`assert.ts`、`text.ts`、`validate.ts` | 規則可以讀其他的圖（`ModelContext`）；`checkModel` 以練習的固定圖為脈絡（`fixedContext`）；`path` 斷言；文字版的池、泳道、層級、編號與預設流（`isDefaultFlow`）；驗證器的 MD2 檢查（19.6） |
+| `src/components/curriculum/model-flow-view.tsx`、`model-style.ts`（新） | BPMN 與 DFD 的 SVG；使用案例與流程圖共用的筆觸 |
+| `model-diagram.tsx` | 依記法的排版分派、`context`、BPMN 與 DFD 的符號說明 |
+| `model-editor.tsx` | 「新增元素的位置」、泳道「所屬的池」、群組的上限（「已達上限」）、關係種類的簡短說明、讀固定的圖；預覽只在圖或檢查結果改變時重畫（19.7） |
+| `model-lesson.tsx`、`database-lesson.tsx` | 範例以同一堂課的其他範例為脈絡、練習上方唯讀顯示固定的圖、`modelExerciseNotice`（依課裡用到的記法說明比對方式；只有使用案例時與原本的 `MODEL_EXERCISE_NOTICE` 逐字相同） |
+| `schema.ts`、`lessons.ts`、`activities.ts` | `process-model` 活動、`MODEL_ACTIVITIES`、`MODEL_STAGES_BUILT = ['MD1', 'MD2']`、`SA_SHAPES.SA07`、`process-model` 的 `IMPLEMENTED_TEXT` |
+| `island-capabilities.json`、`AUTONOMOUS_CURRICULUM_PROGRESS.md` | SA 的能力與說明文字（狀態不變），後者以 `scripts/curriculum-queue.ts` 重新產生 |
+| 測試 | 新增 `tests/model-flow.test.ts`、`tests/model-flow-dom.test.tsx`、`tests/support/model-flow-fixture.ts`；修改 `tests/model-capability.test.ts`、`tests/sa-capability.test.ts`、`tests/mis-capability.test.ts`（19.2） |
+
+### 19.2 登錄
+
+- `LESSON_ACTIVITIES` 最後加上 `process-model`（`CAPABILITY_ACTIVITY['process-model'] = 'model-diagram'`），`MODEL_ACTIVITIES = ['uml-designer', 'process-model']`；配對規則不變（program-code 仍單獨，§14.1a 第 1 項在 MD3）。
+- `MODEL_STAGES_BUILT = ['MD1', 'MD2']`；`SA_SHAPES.SA07 = { blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] }`，`saFromBlueprint('SA07')` 建得出來。SA08 起仍沒有列；需要 MD3–MD6 的列拋出「the model-diagram stage MDn is not built yet」。MIS 的列都沒有用到 model-diagram：MIS04、MIS08 的 BPMN 是它們之後的 1.1.0 版本。
+- `process-model` 在沒有完整的課用它之前仍是規劃中，SA07 發布後採用新的 `IMPLEMENTED_TEXT`。
+- **改到的既有測試**（同樣嚴格）：`tests/model-capability.test.ts` 原本斷言只有 `uml-designer`、`process-model` 沒有登錄、`MODEL_STAGES_BUILT` 只有 MD1；現在逐項斷言兩個活動、`LESSON_ACTIVITIES` 最後三項、`process-model` 需要 model-diagram 的訊息、活動規則的訊息多了 `process-model`。`tests/sa-capability.test.ts` 原本斷言 SA06 之後沒有列、MD2 拋出、SA07 的活動未登錄；現在斷言 SA07 的列逐欄相同、SA08 起沒有列、MD3–MD6 拋出、未登錄的活動以 SA02 暫改成 `decision-simulation` 測試（測試後還原），已寫的 SA 課是 `SA_SHAPES` 除了 SA07（另一個批次寫）。`tests/mis-capability.test.ts` 原本以 MD2 測「階段還沒建」；改用 MD3，並斷言 MIS04、MIS08 的活動仍是 `case-analysis`。
+
+### 19.3 資料形狀（新增的部分）
+
+```ts
+interface ModelGroup { id: string; kind: string; name: string; in?: string }   // BPMN：泳道的 in 是所屬的池
+interface ModelDiagram { notation: 'use-case' | 'bpmn' | 'dfd'; nodes; edges; groups?;
+  refines?: { diagram: string; node: string };   // DFD：分解哪一張圖（範例或固定圖的 id）的哪一個處理（id）
+  view?: 'context' }                              // DFD：環境圖（第 0 層）
+// 邊的 label：BPMN 順序流的條件、訊息流的訊息、DFD 資料流的資料。
+
+type ModelAssertion = … | { check: 'path'; from; to; via?; avoid? }   // 沿記法的有向關係有一條路徑（經過 via、不經過 avoid）
+                        | { check: 'no-path'; from; to; avoid? };     // 沒有路徑（有 avoid 時：每條路徑都經過 avoid）
+exercise.fixed?: { id; title; diagram }[]   // 練習上方唯讀顯示的圖（SA07 的環境圖），跨圖的規則以它們為準；最多 3 張
+```
+
+BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多 3）、`lane`（最多 6，`within: 'pool'`），關係 `sequence`（可寫條件）與 `message`（可寫訊息）。DFD 的元素 `process`、`store`、`external`，關係 `flow`（資料名稱）。範例的 `refines` 指向同一堂課的另一張範例，練習的 `refines` 指向它的固定圖；兩者共用課程的 id 空間。
+
+### 19.4 BPMN 子集與規則
+
+子集：開始事件（細圈）、結束事件（粗圈）、工作（圓角框）、互斥閘道（菱形加 ×）、平行閘道（菱形加 ＋）、池與泳道（泳道畫在池裡，池可以沒有泳道）；順序流（實線箭頭，互斥分歧的流出寫條件，沒寫條件的一條是預設流，畫斜線）、訊息流（虛線、起點空心圓、開放箭頭，只在池之間）。不含：包容與事件閘道、中間與邊界事件、子流程、補償、資料物件。
+
+| 規則 | 範圍 | 條件 | 訊息例 |
+|---|---|---|---|
+| `flow.start-end` | 本課的規則 | 至少一個開始事件與一個結束事件 | 「流程還沒有結束事件（本課的規則：流程至少有一個開始事件與一個結束事件）。」 |
+| `flow.unreachable` | 本課的規則 | 每個元素都能從開始事件沿順序流到達 | 「從開始事件走不到工作「孤」（本課的規則：…）。」 |
+| `flow.dead-end` | 本課的規則 | 每個元素都走得到結束事件 | 「從工作「b」走不到任何結束事件（本課的規則：…）。」 |
+| `flow.degree` | 本課的規則 | 工作與事件一進一出；閘道只做分歧或只做合併 | 「平行閘道「雙」有 3 條流入、2 條流出，同時是合併與分歧（本課的規則：一個閘道只做分歧或只做合併，請拆成兩個閘道）。」 |
+| `flow.conditions` | **標準**（BPMN 的規定） | 互斥分歧除了一條預設流，每條流出都寫條件 | 「互斥閘道「判」有 2 條流出沒有寫條件：…只有一條可以不寫（沒有寫條件的那一條是預設流）。」 |
+| `flow.condition-use` | 本課的規則 | 條件只寫在互斥分歧上，同一個分歧的條件互不相同 | 「平行閘道「分」的流出寫了條件「甲」：平行分歧的每條分支都會執行，不評估條件（本課的規則：…）。」 |
+| `flow.loop` | 本課的規則 | 回頭的順序流只從互斥分歧回到之前的互斥合併，迴圈只有一個入口 | 「互斥閘道「判」回到互斥閘道「入」，但不經過互斥閘道「入」也走得到互斥閘道「判」：這個迴圈有不只一個入口（本課的規則：…）。」 |
+| `flow.pairing` | 本課的規則 | 分歧與合併成對（§5.6.4） | 「平行閘道「分」的分支由互斥閘道「合」收回：互斥合併不等待，工作「寄」會因每條分支各執行一次（缺少同步）（本課的規則：分歧與合併成對）。」 |
+| `bpmn.lane` | 本課的規則 | 有泳道時每個元素都在一條泳道裡（沒有畫泳道的池，例如另一家公司，裡面的元素除外）；圖上有池時每條泳道都在一個池裡 | 「工作「包裝」直接放在池「網路商店」裡，但這個池畫了泳道（本課的規則：…）。」 |
+| `bpmn.sequence-pool` | **標準** | 順序流不跨池 | 「順序流「下訂單」 → 「收到訂單」跨了池：…不同參與者之間用訊息流。」 |
+| `bpmn.message-flow` | **標準** | 訊息流連接不同池的元素 | 「訊息流「下訂單」 → 「收貨」在同一個池「顧客」裡：同一個參與者內部用順序流，訊息流只畫在不同的池之間。」 |
+
+另外沿用 MD1 的共通規則 `model.ends`（標準）、`model.duplicate`（標準）、`model.duplicate-edge`（本課的規則；訊息流以訊息區分，兩個工作之間可以有兩則不同的訊息）。
+
+**閘道成對**（`flow.pairing`，依 §5.6.4）：拿掉回頭的邊，加上虛擬出口，對每個分歧算直接後支配點。報錯的情形各有自己的訊息：互斥分歧由平行合併收回（「流程會卡住」）；互斥分歧的分支在工作會合、前面沒有互斥合併；平行分支沒有收回就各自結束；平行分支由互斥合併收回（「缺少同步」）；平行分支在工作會合；平行合併收回的分支數與分歧不同；合併的分支不是來自同一個分歧的全部分支（沒有分歧的合併，或只收回一部分）；一個合併同時收回兩個巢狀分歧的分支。互斥分支各自走到結束事件是允許的（後支配點是虛擬出口）。**迴圈**（`flow.loop`）：回頭的邊必須從互斥分歧出發、回到互斥合併，而且迴圈裡的每個元素都要經過那個合併才走得到（只有一個入口），否則回報。
+
+### 19.5 DFD 子集、編號、平衡與規則
+
+子集依 §5.2：處理（Gane–Sarson 的圓角框，上方是編號）、資料儲存（左邊一格寫 D1、D2…）、外部實體（粗框方框）、資料流（具名的資料）。環境圖（`view: 'context'`）是第 0 層，唯一的處理編號 0；分解圖以 `refines` 指向上一層的處理，處理編號是「上一層的編號.序號」（第 1 層是 1、2、3，分解處理 2 的第 2 層是 2.1、2.2），資料儲存依名稱沿用上一層的編號、新的接著編。`refines` 的鏈最多往上三層（最深是第 3 層），由驗證器檢查。編號依模型順序，由引擎產生，課程資料不寫編號。
+
+| 規則 | 一律／選用 | 範圍 | 條件 | 訊息例 |
+|---|---|---|---|---|
+| `dfd.process-end` | 一律 | **標準**（DFD 的規定） | 資料流至少有一端是處理 | 「資料流「訂單」從外部實體「顧客」直接到資料儲存 D1「訂單檔」：資料流至少有一端是處理（…）。」 |
+| `dfd.flow-name` | 一律 | 本課的規則 | 每條資料流都寫出資料名稱 | 「處理 1「接收訂單」 → 資料儲存 D1「訂單檔」的資料流沒有寫出資料名稱（本課的規則：…）。」 |
+| `dfd.black-hole` | 一律 | **標準** | 每個處理都有流出 | 「處理 3「安排出貨」只有流入、沒有流出（黑洞）：處理一定會產生輸出。」 |
+| `dfd.miracle` | 一律 | **標準** | 每個處理都有流入 | 「處理 3「安排出貨」只有流出、沒有流入（奇蹟）：處理的輸出要由輸入算出來。」 |
+| `dfd.context` | 一律 | **標準** | 環境圖只有一個處理、沒有資料儲存 | 「環境圖（第 0 層）不畫資料儲存：資料儲存 D1「訂單檔」屬於系統內部，在第 1 層才畫。」 |
+| `dfd.new-external` | 一律 | **標準** | 分解圖不新增外部實體 | 「外部實體「銀行」沒有出現在上一層的圖：…」 |
+| `dfd.balance` | 一律 | 本課的規則 | 與上一層平衡（§5.6.4） | 「資料流「付款結果」的方向與上一層相反：…（本課的規則：分解圖邊界上的資料流與上一層逐條相同）。」 |
+| `dfd.store-use` | 選用 | 本課的規則 | 每個資料儲存都有處理寫入、也有處理讀取 | 「資料儲存 D1「訂單檔」有寫入、沒有被讀取（本課的規則：…）。」 |
+
+**平衡**（`dfd.balance`）依 §5.6.4 的定義以多重集合比對（資料名稱、方向、對象）；只出現在分解圖的資料儲存是內部的，不算。訊息分成四種：上一層有、這一層沒有（並標出應該相連的元素）；這一層多出；同一對之間資料名稱不同（改名）；方向相反。`refines` 指向找不到的圖時這條規則不回報（由驗證器擋下）。
+
+### 19.6 驗證器（`modelContentProblems`）的 MD2 檢查
+
+- `refines` 必須指向同一堂課的另一張範例或練習的固定圖裡的 DFD 處理，不能指向自己、不能形成循環（「refines … which leads back to it」；循環在更上層時說「whose levels above refine each other in a loop」），往上最多三層；只有 DFD 有 `refines` 與 `view`，環境圖不 refines 任何圖。
+- 群組的 `in` 只能是同一張圖的池，池不畫在其他群組裡；`at`（格子）只給使用案例圖。
+- 範例圖以同一堂課的其他範例為脈絡檢查（所以刻意示範不平衡的範例要在 `shows` 寫 `dfd.balance`）。
+- 固定的圖：最多 3 張、id 與標題不重複、id 與課程其他 id 不重複、記法與練習相同、通過一律檢查的規則；起始圖、參考答案、`alternatives` 與常見錯誤的 `refines` 與 `view` 要與參考答案相同。
+- `path`／`no-path`：兩端與 `via`／`avoid` 都是詞庫的詞，`via`／`avoid` 不能是兩端之一，記法要有 `pathEdges`（使用案例圖沒有）。
+
+### 19.7 排版、繪製、編輯器與載入
+
+- **排版**（`flow-layout.ts`，§5.5 的分層）：從開始事件（DFD 從沒有流入的元素，再依序從外部實體）依模型順序深度優先找出回頭的邊；最長路徑分層；跨好幾欄的線在中間每一欄佔一個空位，不會穿過元素；泳道與沒有泳道的池是水平帶，同一欄同一帶的元素依模型順序，再依前後相鄰元素的平均位置排兩輪（平手依模型順序）；只有一個元素的格子讓形狀的中心落在帶的中線（事件與閘道的名稱寫在形狀下方，不影響對齊）。線從右側出發、從左側進入，方框每一側的多條線錯開；每一段垂直線在進入的那一欄前面的間隔有自己的軌道，間隔寬度容得下進入下一欄的標籤。**回頭的邊**（§5.5「繞外側畫」）：BPMN 的迴圈從右側出去、在上方那條帶頂端的通道往左、從左側進入合併；DFD 的回頭資料流（例如外部實體與處理之間的一來一回）畫成由右往左的線，與同一對元素間的另一條線平行。標籤在每一條線都畫好之後才放，可放的位置最少的先放（平手依模型順序）：預設寫在進入終點的那一段水平線上；會蓋到形狀、名稱、已放的標籤或泳道與池的邊線時，改放在同一條線其他水平段的中間或兩端、線的上方或下方（同一個間隔裡一條往前、一條回頭的線各有標籤時，先放的不會佔掉另一條唯一的位置；迴圈的標籤不會壓在泳道的上緣）。純函式、沒有亂數。
+- **繪製**（`model-flow-view.tsx`）：同 §18.6 的做法（伺服器畫範例、編輯器畫預覽，SVG 是 `role="img"`、放在可聚焦的捲動框，文字版由同一個模型產生）；池有名稱列、泳道左側寫名稱；違規的元素加紅色虛線外框；意義不只靠顏色（訊息流是虛線與空心圓、預設流有斜線、條件與資料寫在線上）。符號說明 `ModelLegend` 依記法列出。
+- **文字版**：先寫池與泳道（「泳道「業務」（在池「網路商店」內）：裡面有…」）、DFD 的層級（「這張是處理 0「線上訂單系統」的分解圖（第 1 層）。」），元素帶編號，順序流寫條件或「（預設流）」，資料流依兩端說「送出」「寫入」「讀取」。
+- **編輯器**：BPMN 新增元素時先選位置（「新增元素的位置」：泳道、沒有泳道的池，或不在任何池或泳道裡），泳道的列有「「業務」所屬的池」，刪除池時它的泳道一起移出；群組到上限時選項停用並寫「（已達上限）」；關係的種類選單寫簡短說明（「順序流（同一個池裡的下一步）」「訊息流（不同的池之間）」「資料流（處理、資料儲存與外部實體之間）」），兩端仍只列合法的元素；DFD 的資料流都可以反轉（`dfd.process-end` 回報不合法的方向）。練習有固定的圖時唯讀顯示在編輯器上方，預覽與檢查以它為脈絡（編號、層級、平衡）。預覽以 `useMemo` 保留，只在圖或檢查結果改變時重畫：在「新增元素」「新增關係」的選單上選擇不再重畫 SVG 與文字版（量測見 19.10 的 DOM 測試）。
+- **載入**：同 MD1；流程的引擎與畫法只在有 BPMN 或 DFD 的頁面由伺服器使用，編輯器仍經由 `model-lazy.tsx` 延後載入（初始 JavaScript 見 19.10）。`schema.ts` 的驗證器匯入 `modelContentProblems`，所以用戶端的共用檔案也會「經過」model 引擎；打包工具能把它整個移除，前提是這些模組載入時不呼叫任何函式。每條規則的 `check` 因此都是普通的函式：`flow-rules.ts` 的 `onFlow` 是規則在檢查時呼叫的輔助函式，不是在模組載入時產生包裝函式的工廠（第一版是工廠，使每堂課多載入一個 40 KB 的 chunk，見 19.10）。
+
+### 19.8 給 SA07 與 MIS04／MIS08 作者的已知限制
+
+- 同名的元素只能畫一次（`model.duplicate`），所以一張 BPMN 圖的兩個結束事件或兩個閘道要用不同的名字（例如「訂單完成」與「訂單取消」，「庫存足夠？」與「處理完畢」）；詞庫也就要列出每個名字。
+- 條件、訊息與資料名稱只能從練習的 `labels` 選；比對依正規化後的名稱。
+- `fromReference: true` 也比對元素所在的泳道與池、順序流的條件與訊息（BPMN）或資料名稱（DFD）。BPMN 的互斥分歧常有兩種正確寫法（兩條都寫條件，或其中一條是預設流）：這時不用 `fromReference`，改寫 `node`／`edge`／`path`／`no-path` 需求，另一種寫法放進 `alternatives`（測試的 SA07 樣本的 BPMN 練習就是這樣；它的 DFD 練習用 `fromReference`）。
+- 練習的所有圖（起始圖、參考答案、`alternatives`、常見錯誤）都 `refines` 同一個處理；固定的圖最多 3 張。範例之間的 `refines` 只能指向同一堂課的範例。
+- 排版只求確定、不保證線不交叉；文字版是權威。大型的圖（超過約 15 個元素）在手機上會在捲動框裡橫向捲動。
+- 課文仍要依 §14.1a 第 3 項說明哪些是本課的規則（BPMN 的閘道成對、一進一出、結構化迴圈、泳道；DFD 的資料名稱與平衡的比對方式）、BPMN 與 DFD 本身允許什麼；規則的 `note` 已經這樣寫。
+- **不支援**：包容與事件閘道、中間與邊界事件、子流程、資料物件、資料字典的拆分（上一層的一條資料流在下一層拆成幾條）、實體 DFD、控制流。
+
+### 19.9 與設計不同的地方與理由
+
+- **規則拆開，讓每條規則只有一個範圍**：§5.6.1 的「互斥分歧的流出有條件、平行分歧沒有條件」拆成 `flow.conditions`（標準：互斥分歧除了預設流都寫條件）與 `flow.condition-use`（本課的規則：條件只寫在互斥分歧、互不相同）。多了 `bpmn.sequence-pool`（標準：順序流不跨池，與訊息流只跨池是一體兩面）與 `dfd.flow-name`（本課的規則：資料流都寫名稱，平衡才能逐條比對）。
+- **平衡是規則，不是斷言**：§5.6.2 的 `refines` 斷言沒有做成斷言；圖的 `refines` 一寫就由一律檢查的 `dfd.balance` 比對，練習不需要再寫一條斷言。§5.4 的「固定的圖」做成練習的 `fixed`。
+- **`no-path`**：§5.6.2 只列 `path`；「不應該有這條路徑」（例如缺貨不會寄出商品）是 BPMN 練習最常見的需求，所以加上 `no-path`。
+- **回頭的邊的畫法**（§5.5「繞外側畫」）：BPMN 的迴圈畫在上方的通道；DFD 沒有「迴圈」的意思，一來一回的資料流畫成兩條平行線比繞外側好讀，所以畫成由右往左。
+- **`flow.loop` 多檢查迴圈的入口**：只檢查「從互斥分歧回到互斥合併」時，第二個入口（不經過迴圈的合併就跳進迴圈）仍是結構不清的迴圈，所以以支配點檢查只有一個入口。
+
+### 19.10 驗證紀錄
+
+（在 Git 工作目錄之外的隔離副本上：以 rsync 從 worktree 複製、沿用既有的 `node_modules`；基準是同樣方式由 `git archive c077683` 建立的副本。沒有新增或升級套件。）
+
+| 檢查 | 結果 |
+|---|---|
+| 新測試 | `tests/model-flow.test.ts` 51 項（流程核心：可達、回頭的邊、支配點、`ipdom`、`hasPath` 的 `via`／`avoid`；每條 `flow.*`、`bpmn.*`、`dfd.*` 規則的成立、不成立與訊息，每種閘道不成對的情形各自的訊息；每條規則的範圍，本課的規則的訊息都寫「本課的規則」、標準的寫「BPMN 的規定」或「DFD 的規定」而不寫本課；DFD 的編號、層級與平衡的四種訊息；`path`／`no-path` 斷言；驗證器對每種錯誤資料都回報；文字版；排版確定、形狀不重疊、元素在自己的泳道與池裡、線不穿過元素、迴圈與回頭的資料流、標籤不蓋到其他標籤、形狀或泳道與池的邊線）、`tests/model-flow-dom.test.tsx` 15 項（jsdom；BPMN 的「新增元素的位置」與焦點、泳道所屬的池、群組上限、只列合法的兩端與該練習的條件、只用控制項放好每個元素並通過檢查、本課的規則與 BPMN 的規定的用語；DFD 依固定的環境圖編號、只用控制項通過、反轉的資料流由平衡回報；SVG、固定的圖、刻意示範不平衡的範例、兩種記法的符號說明）；測試課 `tests/support/model-flow-fixture.ts`（SA07 的形狀：BPMN 與 DFD 的範例、固定環境圖的 DFD 練習與 BPMN 練習）通過 `validateContent` 與發布閘門，沒有登錄進課綱 |
+| 編輯器的預覽 | 同樣的機器負載下，BPMN 參考答案的 DOM 測試（每選一次選單整個編輯器重畫）原本 11.6 秒（MD1 的同類測試 1.7–2.4 秒），預覽改以 `useMemo` 保留後 6.6 秒；之後把這項測試拆成三項，每項都在 CI 每項 5 秒的上限內 |
+| 完整 Vitest（JDK 在 PATH） | 202 個檔案：6,290 項通過、9 項跳過（既有）、0 項失敗（1,205 秒，機器負載約 22）。這次執行之後改過的檔案（`flow-layout.ts` 的標籤、`flow-rules.ts` 的 `onFlow`、`model-flow.test.ts`、`sa-capability.test.ts`）在合併 main `0765e42` 之後重跑相關的 12 個測試檔（`curriculum`、`course-publish-gate`、`model-*`、`sa-`／`mis-`／`ui-capability`、`world-paths`、`paired-lesson-dom`）：557 項全部通過 |
+| `tsc --noEmit` | 0 個錯誤（最後的程式碼） |
+| ESLint（整個副本） | 0 個錯誤；12 個警告都在這次沒有改動的檔案（與 MIS-3 相同） |
+| `next build`（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`） | 基準 `c077683` 與這個分支都通過，都是 355 頁；分支在下面兩項修正之後重建兩次，都通過 |
+| 預先產生的 HTML | 355 頁裡 354 頁在去掉 React 的 `<!-- -->` 文字分隔與 `useId` 的值之後逐位元組相同；SA06（`use-case-modeling`）只有 RSC 資料多了一個 `$undefined` 子元素（練習沒有固定的圖時 `exercise.fixed?.map(…)` 的結果），去掉 `<script>` 之後的畫面標記逐位元組相同 |
+
+**初始 JavaScript**（`next build` 預先產生的 HTML 裡 `<script src>` 的檔案合計，原始／gzip 位元組；基準是同一台機器上 `c077683` 的建置，量測程式在副本之外）：
+
+| 頁面 | 基準 | 這個分支 | 差異 |
+|---|---|---|---|
+| `/` | 699,437／221,440 | 699,437／221,440 | 0（同一批檔案） |
+| `/curriculum` | 662,627／206,980 | 662,627／206,980 | 0 |
+| `/world` | 715,464／226,264 | 715,464／226,264 | 0 |
+| `/learn`、`/regions/cs` | 655,976／204,470 | 655,976／204,470 | 0 |
+| 每一堂課的頁面（318 頁，同一條路由、同樣 15 個檔案） | 2,756,035／921,420 | 2,756,035／921,419 | 0／−1 |
+
+課程頁唯一不同的檔案（12,851 位元組）只差在裡面寫的編輯器 chunk 名稱；其他 37 頁的檔案完全相同。CSS 與基準逐位元組相同。編輯器與 model 引擎的 chunk 從 36,414／12,263 變成 78,973／25,412 位元組（多了流程核心、BPMN 與 DFD 的規則、分層排版與畫法），只在畫出模型練習的頁面、水合之後才下載；加上不變的圖示 chunk 與 CSS，合計約 26.6 KB gzip，在 §9 的 50 KB 目標內。
+
+**量測時找到並修正的兩件事**：
+
+1. **每堂課多一個 40 KB 的 chunk**：第一次建置時，318 個課程頁都多載入一個 40,262／13,101 位元組的檔案，裡面是記法設定與全部的規則。原因是 `schema.ts` 的驗證器匯入 `modelContentProblems`，而 `flow-rules.ts` 的 `onFlow` 在模組載入時就被呼叫（回傳包裝的函式），打包工具不能確定它沒有副作用，所以留下整個 model 引擎。改成每條規則的 `check` 都是普通函式、`onFlow` 在檢查時才呼叫之後，課程頁回到同樣 15 個檔案（19.7）。
+2. **CSS 多了一條 `fixed` 的 important 規則**（本文件不寫出 class 名稱的原樣：Tailwind 也掃描 `docs/`，寫出來就會再產生那條規則）：Tailwind 也掃描 `tests/`，新測試裡練習的 `fixed` 屬性後面接非 null 斷言的寫法被當成 important 的 `fixed` class，產生 `position: fixed !important`，加到 325 頁共用的 CSS。測試改用不帶驚嘆號的寫法之後 CSS 與基準相同。
+
+**合併 main `8278a5b` 之後**（2026-12-09）：
+- 另修一條規則：`bpmn.lane` 對沒有畫泳道的池不再要求泳道（MIS04 的供應商；§19.4 的表）。
+- 在合併後的樹重跑 tsc、ESLint、完整 Vitest、建置、初始 JavaScript 與 E2E（結果見 TESTING_STATUS 的 MD2）。完整 Vitest 有 12 項逾時，同樣的 8 個檔案在基準與分支依序重跑，兩邊都全部通過。
+- 初始 JavaScript 與 CSS 與基準相同。量測時發現上面第 2 項的規則又出現了，這次來自本文件：它把 class 名稱寫成原樣。改寫之後就消失了。
+
+**沒有驗證的**：沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個批次），所以流程圖的 E2E、Chromium 的版面（文字是否在形狀裡）與真機在 SA07 發布時做；這個 PR 的 E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機，177 項通過、1 項既有的跳過）只確認已發布的課不變、編輯器仍延後載入。沒有 Firefox、WebKit 或螢幕閱讀器。
