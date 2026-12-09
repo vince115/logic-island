@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### MIS-4b：MIS10–MIS14（2026-12-09，批次 81，`mis/4b-batch`，疊在 MIS-4a 合併後的 main `MAIN_SHA` 之上）
+### MIS-4b：MIS10–MIS14（2026-12-09，批次 81，`mis/4b-batch`，疊在 MIS-4a 合併後的 main `5215c20` 之上）
 
 - 發布 MIS10 供應鏈管理 SCM（CA10 的範例與逐週探索器）、MIS11 資料倉儲與 OLAP（`sql-playground`，資料集 `warehouse`，SQL 與 ER）、MIS12 商業智慧（`kpi-dashboard`）、MIS13 決策支援系統、MIS14 IT 治理；已發布 322 → 327，管理資訊系統島 9 → 14／20，8 個單元。
 - 測試的改動（門檻都沒有降低）：數量與形狀的斷言改成 14 堂與 327 堂；`tests/curriculum-db.test.ts` 的 ER 檢查涵蓋每一堂宣告 `er-diagram` 的完成課（MIS11），內容大小的規則仍只限資料庫島；`e2e/sql.spec.ts`、`e2e/db-activities.spec.ts` 依能力選課（涵蓋 MIS11 的 SQL、ER 練習）；`e2e/case-analysis.spec.ts` 新增探索器的鍵盤與 375 px 測試，數字與伺服器的 `explorerRuns` 比對；`route-contract` 的快照多五個網址。
