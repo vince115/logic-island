@@ -101,6 +101,10 @@ test('載入很慢（CPU ×4、練習的程式晚約 2 秒）：載入前每個�
   await expect(first).toBeEnabled();
   await works(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  // Chunks the page loads after hydration still pass through the handler above: let those calls finish while the page
+  // is open (2026-12-09, a run on Production: teardown closed the context during one handler's route.fetch, and the
+  // disposed response failed the test after all of its checks had passed). Their console output is still checked below.
+  await page.unrouteAll({ behavior: 'wait' });
   expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
 });
 

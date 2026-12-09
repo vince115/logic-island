@@ -537,6 +537,9 @@ base('編譯器載入失敗：範例說無法載入、練習的檢查一項也�
   await expect(checks).not.toContainText('無法載入');
   await box.getByRole('button', { name: '檢查' }).click();
   await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 30_000 });
+  // As in case-board-hydration.spec.ts: handler calls still in flight finish before teardown closes the context, and
+  // anything they cause is still counted below.
+  await context.unrouteAll({ behavior: 'wait' });
   expect(uncaught).toEqual([]);
 });
 
@@ -568,6 +571,7 @@ test('在嚴格的內容安全政策下（只准本站的 Worker 與指令稿、
   await page.addInitScript(() => document.addEventListener('securitypolicyviolation', e => (window as unknown as { reportCspViolation(v: string): void }).reportCspViolation(`${e.violatedDirective} ${e.blockedURI}`)));
   await page.goto(`/curriculum/${lesson.slug}`);
   await expect(typeStatus(page, web.examples[0].title)).toContainText('TS', { timeout: 30_000 });
+  await context.unrouteAll({ behavior: 'wait' });
   expect(violations).toEqual([]);
 });
 
