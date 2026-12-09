@@ -110,6 +110,8 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 完整 Vitest 在機器負載 15–25（其他 Session 的 build）時：204 檔、5996 passed／14 failed／430 skipped。14 項都是逾時（5 秒或 30 秒），沒有斷言失敗：終端機重播 KUB09–KUB12、CICD13、CICD15，AIF06 的 Python，`curriculum-sql` 的 DB11、DB12，`world-review` 的發布建置那一項。
   - 那 6 檔單獨重跑：530 passed，只有 `world-review` 那一項又逾時。
   - 它單獨跑 3 次：本批的樹 3.1–3.6 秒通過；沒有本批的 main `8d5e695` 2.5–5.0 秒，其中一次 5017 毫秒逾時。是既有的負載逾時，不是本批造成的；時限沒有改。
+- 合併 main `fe632d1`（CLD-1，#156）之後的樹：兩批各加一座島，22 個檔案衝突，每一份清單兩座都保留（`design-systems` 在 `interaction-design` 之後、`cloud-infrastructure` 在 `network-servers` 與 `devops-cicd` 之間）；規劃中的學科島 6 → 4，課綱目錄改為二十五座島，已發布 324 → 327。TypeScript 通過；完整 Vitest（機器負載 1.5–6）**207 檔、6045 passed／430 skipped／0 failed**。
+- W18d（#152）合併為 `a3ce571` 之後的 Production 檢查：Vercel 部署成功；UI13 深色模式與主題的頁面沒有 console error，四個練習、18 個面板控制項都在，第一個練習的起始內容按「檢查」得到量測後的未通過（例如對比 1.12:1，需要 3:1）。W18d 的 token 控制項在 main 上還沒有課使用，由本批第一次用到。
 - 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了文字與 DSY02 搜尋框的邊框。
 
 ### W18d：token 參照與選擇器範圍的 token（2026-12-09，`dsy/w18d-token-controls`，疊在 main `8278a5b` 之上）
