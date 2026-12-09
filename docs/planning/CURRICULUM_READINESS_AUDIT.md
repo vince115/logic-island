@@ -33,6 +33,8 @@
 | 設計系統島 DSY | 12 | **S**＋**E** | DSY02–DSY04 是新的 design-token board 能力（不存在）；DSY07 可用 W5 的無障礙檢查；DSY10 pipeline-diagram；DSY11 `process-model`（MD2）。需要 DSY-0 的能力設計 | 網頁／設計工作線 |
 | 雲端基礎設施島 CLD | 15 | **S**＋**E** | 島外先修 LNX12、SRV01 已發布。活動是 architecture-diagram（DB 島已有）、deployment-simulator（devops-explorer D2 已有）、case-study-board、decision-simulation、cost-calculator、pipeline-diagram；需要 CLD-0 的對應表，可能只要少量新階段 | 系統與雲端工作線（AI 課程 Session 先前負責 DKR、CICD、KUB） |
 
+> 2026-12-09 DSY-0：逐課稽核見 [DSY0_DESIGN_SYSTEMS_CAPABILITY](../curriculum/DSY0_DESIGN_SYSTEMS_CAPABILITY.md)。今天的引擎可寫 DSY01、DSY02、DSY05–DSY09（DSY10 待探針）；DSY03、DSY04 等 W18d（token 參照控制項與選擇器範圍的自訂屬性，不是新的 board 能力）；DSY11 等 MD2；依 01..n 規則，DSY12 的發布也等 DSY11。
+
 ### 1.1 網頁／設計／SA／MIS 工作線的順序（完成既有課程優先）
 
 1. **MIS06–MIS09**（R，4 堂）：不需要新引擎，照 MIS0 §14.5 的限制寫。
