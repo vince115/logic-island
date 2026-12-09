@@ -175,6 +175,8 @@ const IMPLEMENTED_TEXT: Record<string, string> = {
   'kpi-dashboard': '每張圖都有等效的表格，圖的種類、數值軸的起點與標出的項目以文字寫出；KPI 與比率的算式以文字寫出；分類、矩陣、組合與數值題都是有標籤的表單控制項；檢查結果以 role="status" 宣告，並逐條說出違反的規則',
   // MD1 (SA-0b): the model-diagram capability's use-case diagrams and editor (model-diagram.tsx, model-editor.tsx), described once a complete lesson uses uml-designer.
   'uml-designer': '每張圖下方都有文字版（每個參與者、使用案例與系統邊界，每條關係的種類、方向與條件）；編輯器是有標籤的表單控制項，從詞庫選詞新增元素、選兩端新增關係，不需要拖曳；檢查結果逐項列出並以 role="status" 宣告，比記法本身嚴格的規則都標明「本課的規則」',
+  // MD2: BPMN and DFD (model-flow-view.tsx, the same editor), described once a complete lesson (SA07) uses process-model.
+  'process-model': '每張圖下方都有文字版（BPMN 的池、泳道、事件、工作與閘道，每條順序流的條件與訊息流的訊息；DFD 的層級、處理與資料儲存的編號、每條資料流的方向與資料）；編輯器是有標籤的表單控制項，從詞庫選詞並選位置新增元素、選兩端新增流，不需要拖曳，圖由網站自動排版；檢查結果逐項列出並以 role="status" 宣告，比記法本身嚴格的規則都標明「本課的規則」',
   // UI-0c: the UI design island's pages with W18's control panel and W15/W16's checks (webcode-controls.tsx), described
   // once a complete lesson uses the activity (UI02, UI03); until then it stays planned, like every planned one.
   'visual-hierarchy': '頁面在沙盒框架裡；每個控制項是有標籤的原生表單欄位（數字欄與滑桿、選單、色彩選擇器配十六進位文字欄），產生的 CSS 以唯讀文字顯示；每項檢查以文字標出分類（A 標準、B 本課規範、C 設計指引），結果逐項寫出量到的值（字級、字重、對比率、間距、欄線的位置）並以 aria-live 宣告',

@@ -46,17 +46,21 @@ describe('registration: the information-systems island on the case-analysis capa
     expect(ISLAND_PREFIX['information-systems']).toBe('MIS');
     expect(curriculum.islands.map(i => i.id)).toContain('information-systems');
   });
-  it('adds no capability and only the kpi-dashboard activity (with CA8, MIS-3a): model-diagram is SA\'s (MD1) and no MIS lesson uses it', () => {
+  it('adds no capability and only the kpi-dashboard activity (with CA8, MIS-3a): model-diagram is SA\'s (MD1, MD2) and no MIS lesson uses it yet', () => {
     expect(LESSON_CAPABILITIES).toContain('case-analysis');
-    // MD1 registered model-diagram for SA06 (the use-case notation); MIS's BPMN needs MD2, which is not built.
+    // MD1 registered model-diagram for SA06 (the use-case notation); MD2 built BPMN, which MIS04 and MIS08 take as a
+    // later version of their rows (†, §9.1a): until then no MIS row names model-diagram or an MD stage.
     expect(LESSON_CAPABILITIES).toContain('model-diagram');
-    expect(MODEL_STAGES_BUILT).toEqual(['MD1']);
+    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2']);
     for (const [id, shape] of Object.entries(MIS_SHAPES)) expect([...shape.capabilities, ...shape.stages], id).not.toEqual(expect.arrayContaining([expect.stringMatching(/^(model-diagram|MD\d)$/)]));
     // MIS-3a: kpi-dashboard is registered with CA8 (§4.3), bound to case-analysis.
     expect(CASE_ACTIVITIES).toEqual(['case-analysis', 'requirements-board', 'kpi-dashboard']);
     expect(LESSON_ACTIVITIES).toContain('kpi-dashboard');
     // The other blueprint names of the MIS lessons stay unregistered (§4.3).
-    for (const a of ['case-study-board', 'decision-simulation', 'process-model', 'cost-calculator', 'data-explorer']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
+    for (const a of ['case-study-board', 'decision-simulation', 'cost-calculator', 'data-explorer']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
+    // MD2 registered process-model on model-diagram (SA07's); MIS04 and MIS08 keep the case-analysis activity.
+    expect(LESSON_ACTIVITIES).toContain('process-model');
+    for (const id of ['MIS04', 'MIS08']) expect(MIS_SHAPES[id].activity, id).toBe('case-analysis');
     // MIS-3a: CA7, CA8 and CA9 are built, and UI-3 built CA4 (the contrast query); MIS-4a: CA10 (the supply-chain run).
     // CA5, CA6 (SA's names) and CA11 are not.
     expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9', 'CA10']);
@@ -174,8 +178,9 @@ describe('misFromBlueprint (MIS_SHAPES)', () => {
       expect(() => misFromBlueprint('MIS15', 's', 45)).toThrow('MIS15: the case-analysis stage CA11 is not built yet (the lesson needs CA1, CA2, CA11)');
       rows.MIS17 = { blueprint: 'cost-calculator', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA3', 'CA11'] };
       expect(() => misFromBlueprint('MIS17', 's', 45)).toThrow('MIS17: the case-analysis stage CA11 is not built yet (the lesson needs CA1, CA3, CA11)');
-      rows.MIS08 = { blueprint: 'process-model', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'MD2'] };
-      expect(() => misFromBlueprint('MIS08', 's', 45)).toThrow('MIS08: the model-diagram stage MD2 is not built yet (the lesson needs CA1, MD2)');
+      // MD2 is built (2026-12-09); a model-diagram stage after it is not.
+      rows.MIS08 = { blueprint: 'process-model', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'MD3'] };
+      expect(() => misFromBlueprint('MIS08', 's', 45)).toThrow('MIS08: the model-diagram stage MD3 is not built yet (the lesson needs CA1, MD3)');
       // kpi-dashboard is registered since MIS-3a; the blueprint's data-explorer is not (§4.3).
       rows.MIS06 = { blueprint: 'data-explorer', activity: 'data-explorer', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1'] };
       expect(() => misFromBlueprint('MIS06', 's', 45)).toThrow('MIS06: the data-explorer activity is not registered yet');

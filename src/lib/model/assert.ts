@@ -1,14 +1,16 @@
+import { hasPath } from './flow';
 import { groupMap, named, nodesNamed } from './graph';
 import { kindLabel, normName, profileOf, quote, spaced } from './profiles';
 import { ruleFailures } from './rules';
-import type { ModelAssertion, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelNode, ModelTerm } from './types';
+import type { ModelAssertion, ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelNode, ModelTerm } from './types';
 
 /*
  * MD1: the exercise's assertions (§5.6.2) and fromReference. Assertions name elements by their names (terms), so any
  * ids the learner's diagram has will do. A failure says which aspect is wrong (missing, kind, group, direction, kind of
  * relationship, label) in the learner's own terms, never the reference answer. fromReference turns a reference diagram
  * into node and edge checks and an exact count per kind of relationship; the term bank's distractors (terms that no
- * correct diagram uses) always become no-node checks.
+ * correct diagram uses) always become no-node checks. MD2: path and no-path along the notation's directed flows (a lane
+ * is `in` its pool like an element is in its group; relationships told apart by label get the label in their id).
  */
 
 const unit = (of: 'node' | 'edge' | 'group') => of === 'edge' ? '條' : '個';
@@ -25,11 +27,11 @@ function between(d: ModelDiagram, a: string, b: string): { edges: ModelEdge[]; f
 }
 
 /** What is wrong, or undefined when the assertion holds. */
-export function assertionMessage(a: ModelAssertion, d: ModelDiagram): string | undefined {
-  const message = rawMessage(a, d);
+export function assertionMessage(a: ModelAssertion, d: ModelDiagram, ctx: ModelContext = {}): string | undefined {
+  const message = rawMessage(a, d, ctx);
   return message === undefined ? undefined : spaced(message);
 }
-function rawMessage(a: ModelAssertion, d: ModelDiagram): string | undefined {
+function rawMessage(a: ModelAssertion, d: ModelDiagram, ctx: ModelContext): string | undefined {
   const p = profileOf(d);
   switch (a.check) {
     case 'node': {
@@ -39,8 +41,8 @@ function rawMessage(a: ModelAssertion, d: ModelDiagram): string | undefined {
       if (!ofKind.length) return `${quote(a.name)}畫成了${kindLabel(p, hits[0].kind)}，種類不對。`;
       if (a.in !== undefined) {
         const groups = groupMap(d);
-        // A group is never inside another group: only an element's `in` counts.
-        const inside = (x: ModelNode | ModelGroup) => { const g = (x as ModelNode).in; return !!g && normName(groups.get(g)?.name ?? '') === normName(a.in!); };
+        // MD2: a lane is in its pool as an element is in its group.
+        const inside = (x: ModelNode | ModelGroup) => !!x.in && normName(groups.get(x.in)?.name ?? '') === normName(a.in!);
         if (!ofKind.some(inside)) return `${quote(a.name)}不在${quote(a.in)}裡。`;
       }
       return undefined;
@@ -79,8 +81,21 @@ function rawMessage(a: ModelAssertion, d: ModelDiagram): string | undefined {
       return `${what}有 ${n} ${unit(a.of)}，要求${range(a.min, a.max, unit(a.of))}。`;
     }
     case 'rule': {
-      const failures = ruleFailures(d, [a.rule]);
+      const failures = ruleFailures(d, [a.rule], ctx);
       return failures.length ? failures.map(f => f.message).join('') : undefined;
+    }
+    case 'path': case 'no-path': {
+      const names = [a.from, a.to, ...a.check === 'path' && a.via !== undefined ? [a.via] : [], ...a.avoid !== undefined ? [a.avoid] : []];
+      const missing = [...new Set(names.filter(n => !nodesNamed(d, n).length))];
+      if (missing.length) return `要先畫出${missing.map(quote).join('與')}，才能檢查從${quote(a.from)}到${quote(a.to)}的路徑。`;
+      const found = hasPath(d, p, a.from, a.to, { via: a.check === 'path' ? a.via : undefined, avoid: a.avoid });
+      if (a.check === 'path') {
+        if (found) return undefined;
+        if (a.via !== undefined) return `從${quote(a.from)}到${quote(a.to)}沒有經過${quote(a.via)}的路徑。`;
+        return a.avoid !== undefined ? `從${quote(a.from)}到${quote(a.to)}的每條路徑都經過${quote(a.avoid)}。` : `從${quote(a.from)}走不到${quote(a.to)}。`;
+      }
+      if (!found) return undefined;
+      return a.avoid !== undefined ? `從${quote(a.from)}不經過${quote(a.avoid)}也走得到${quote(a.to)}。` : `從${quote(a.from)}走得到${quote(a.to)}，這張圖不應該有這條路徑。`;
     }
   }
 }
@@ -96,13 +111,15 @@ export const isGenerated = (id: string) => GENERATED_PREFIXES.some(prefix => id.
 export function fromReference(reference: ModelDiagram): ModelAssertion[] {
   const p = profileOf(reference), nodes = new Map(reference.nodes.map(n => [n.id, n])), groups = groupMap(reference);
   const out: ModelAssertion[] = [];
-  for (const g of reference.groups ?? []) out.push({ id: `ref:node:${g.name}`, label: spaced(`參考模型的${kindLabel(p, g.kind)}`), check: 'node', name: g.name, kind: g.kind });
+  for (const g of reference.groups ?? []) out.push({ id: `ref:node:${g.name}`, label: spaced(`參考模型的${kindLabel(p, g.kind)}`), check: 'node', name: g.name, kind: g.kind,
+    ...g.in && groups.has(g.in) ? { in: groups.get(g.in)!.name } : {} });
   for (const n of reference.nodes) out.push({ id: `ref:node:${n.name}`, label: spaced(`參考模型的${kindLabel(p, n.kind)}`), check: 'node', name: n.name, kind: n.kind,
     ...n.in && groups.has(n.in) ? { in: groups.get(n.in)!.name } : {} });
   for (const e of reference.edges) {
     const a = nodes.get(e.from)?.name ?? e.from, b = nodes.get(e.to)?.name ?? e.to;
     const [from, to] = p.edges[e.kind]?.directed === false ? [a, b].sort() : [a, b];
-    out.push({ id: `ref:edge:${e.kind}:${from}>${to}`, label: spaced(`參考模型的${kindLabel(p, e.kind)}`), check: 'edge', kind: e.kind, from, to, ...e.label ? { edgeLabel: e.label } : {} });
+    const by = p.edges[e.kind]?.byLabel && e.label ? `:${e.label}` : '';
+    out.push({ id: `ref:edge:${e.kind}:${from}>${to}${by}`, label: spaced(`參考模型的${kindLabel(p, e.kind)}`), check: 'edge', kind: e.kind, from, to, ...e.label ? { edgeLabel: e.label } : {} });
   }
   for (const kind of Object.keys(p.edges)) {
     const n = reference.edges.filter(e => e.kind === kind).length;

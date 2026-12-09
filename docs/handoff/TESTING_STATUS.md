@@ -91,6 +91,57 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 合併 main `ee3d935`（#146：只改 e2e 的輸入轉接與文件，沒有 `src/`）之後的樹，同一個副本、同樣的建置：tsc 0 個錯誤；ESLint 0 個錯誤（同樣 12 個警告）；Vitest 202 檔 6251 passed／1 failed／9 skipped，唯一的失敗是 AIF06 的 Python 測試 5,502 ms 超過 5 秒上限（與本批無關，`python-capability` 單獨重跑 203 passed）；release build 355 頁，課程頁、`/`、`/curriculum`、`/world`、`/learn`、`/trials`、`/islands` 的初始檔案與上一次量的建置逐檔 sha256 相同（§16.6 的數字不變）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities` 以 4 個 worker：205 passed／1 skipped／0 failed；`regional-world` 以 2 個 worker（測試程序帶旗標）：42 passed／8 skipped／0 failed。
 - 沒有做：沒有 MIS10–MIS14 的頁面，探索器只在 jsdom 測過，沒有在瀏覽器量 375 px 與鍵盤操作（MIS10 發布時做）；ER 與 SQL 的課程測試、E2E 擴充到 MIS11 隨 MIS11 的課一起做；真機。
 
+### MD2：model-diagram 的流程核心、BPMN 與 DFD（2026-12-09，`md2/flow-engine`，最後合併 main `a1fd65e`；只有引擎，沒有新課）
+
+- 建好 `model-diagram` 的引擎階段 MD2（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19）：
+  - 流程核心：可達、回頭的邊、支配點與後支配點、閘道成對、`path`／`no-path`；
+  - BPMN 子集，含池、泳道與訊息流；
+  - DFD 的環境圖、分層、編號、平衡與 `refines`；
+  - 練習的固定圖、分層排版；
+  - 登錄 `process-model`（SA07 發布前仍是規劃中）。
+
+  已發布的課數不變（合併 OPS-1 之後的 main 是 322）。
+- **新的測試：**
+  - `tests/model-flow.test.ts`（51 項）；
+  - `tests/model-flow-dom.test.tsx`（15 項，jsdom，用鍵盤與選單操作 BPMN 與 DFD 的編輯器）；
+  - `tests/support/model-flow-fixture.ts`（手算的 BPMN 與 DFD 資料，與一堂沒有登錄、SA07 形狀的課）。
+- **改到的既有測試**（同樣嚴格）：
+  - `model-capability`；
+  - `sa-capability`：SA07 的列建得出來，SA08 起仍拋出；測試結束時把 SA02 的列還原；
+  - `mis-capability`。
+- **結果**（隔離副本，旗標關）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 MIS-3 相同）。
+  - **Vitest：**
+    - 完整執行（MD2 的程式碼，在標籤排版與下面兩項載入修正之前）：202 個檔案，6,290 項通過、9 項跳過、0 項失敗。`maxWorkers: '50%'`，也就是 6 個 worker，1,205 秒，機器負載約 22。
+    - 之後改過的檔案相關的 12 個測試檔，在合併 main `0765e42` 之後重跑：557 項全部通過（6 個 worker，31 秒，負載約 25）。
+    - 另有一次因為檔案清單是空的、意外跑成完整執行，沒有跑完就停止，紀錄保留在隔離副本。當時負載約 31，另外三個 Session 的 Vitest 與 Playwright 同時在跑。terminal、python、llm、devops、ixd 這五份 capability 測試裡有 12 項超過每項 5 秒的上限，這五份都沒有用到 model 引擎。之後以同樣 6 個 worker 先跑基準 `c077683`、再跑這個分支，只跑這五份：基準有 14 項超過 5 秒（CICD13、KUB09、KUB11、KUB12，負載約 29→23，先跑的轉譯快取是冷的）；分支 659 項全部通過（負載約 23→20）。所以這是負載造成的逾時，main 也有，不是回歸；沒有放寬上限。
+  - **Production build**（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）：基準 `c077683` 與這個分支都通過，355 頁。
+  - **預先產生的 HTML：** 354／355 頁在去掉 React 的 `<!-- -->` 與 `useId` 之後相同。SA06 只差在 RSC 資料多了一個 `$undefined`，畫面標記相同。
+  - **初始 JavaScript：** `/`、`/curriculum`、`/world`、`/learn` 與每一堂課的頁面都和基準相同（課程頁 2,756,035／921,420 → 2,756,035／921,419 位元組，原始／gzip）；CSS 逐位元組相同。延後載入的編輯器與引擎從 12,263 增加到 25,412 位元組（gzip）。
+
+    量測時找到兩個問題，提交前已修正（SA0 §19.10）：
+    - 每堂課多載入一個 40 KB 的 chunk：規則的包裝函式在模組載入時就被呼叫；
+    - Tailwind 從測試裡的非 null 斷言產生了一條多餘的 CSS 規則（`fixed` 加上 important 標記；寫法見 SA0 §19.10，這裡不寫出那個 class 名稱，因為 Tailwind 也掃描文件）。
+  - **E2E：** `model-diagram`、`case-analysis`、`curriculum` 三份，桌機與手機 Chromium，2 個 worker，正式建置的 `next start`（3247 埠）：177 項通過、1 項跳過（既有：剪貼簿的測試只在桌機跑），5.6 分鐘。SA06 只用鍵盤建出參考圖並通過檢查、文字版與 `describeModel` 相同、375 px 沒有水平捲動；`/`、`/curriculum` 與 SA01 的 JavaScript 回應裡沒有編輯器。
+  - **洩題掃描：** src、tests、e2e、docs 乾淨；推送前另掃 `origin/main..md2/flow-engine` 的歷史（私有題庫只讀取）。
+  - **進度文件：** 兩個進度文件以 `--check` 確認是最新的；合併 main 之後也再確認一次。
+- **合併 main `8278a5b`（OPS-1 #145、#146）之後重跑**（`8df3f69` 之後的樹，隔離副本）：
+  - 另修一條規則：`bpmn.lane` 對沒有畫泳道的池（另一家公司）不再要求泳道（`e86a36d`，SA0 §19.4 的表；`tests/model-flow.test.ts` 多兩項）。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，同上）。
+  - **Vitest 完整執行**（6 個 worker，694 秒，開始時負載約 10）：203 個檔案，6,324 項通過、9 項跳過、12 項失敗。12 項都是 5 秒的逾時，落在終端機課（KUB11、KUB12、CICD13）與一個 Python 程式（AIF06），沒有一項是這個分支改到的程式。同樣的 8 個檔案、同樣 6 個 worker，依序在基準 `8278a5b` 與這個分支重跑：兩邊都是 946 項全部通過（30 秒、27 秒，負載約 5–6）。第一次的紀錄保留在隔離副本。
+  - **Production build**：基準與分支都通過。
+  - **初始 JavaScript**：`/`、`/curriculum`、`/world`、`/learn`、`/regions/cs` 與基準完全相同；322 個課程頁原始大小相同（2,756,035 位元組），gzip 多 1 位元組（同一個檔案裡寫的編輯器 chunk 名稱不同）。CSS 與基準逐位元組相同。
+    這次量測又找到一條多餘的 CSS 規則：MD2 的驗證紀錄在文件裡寫出那個 class 名稱的原樣，Tailwind 也掃描 `docs/`，就又產生了它。文件改寫成不出現那個名稱之後，CSS 與基準相同。
+  - **E2E**（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機 Chromium，2 個 worker，合併後建置的 `next start`）：177 項通過、1 項跳過（既有：剪貼簿只在桌機測）。
+  - **洩題掃描**（`origin/main..HEAD`，私有題庫只讀取）：乾淨。
+  - **進度文件**：`curriculum-queue.ts --check` 通過。`course-progress.ts --check` 在 main `8278a5b` 本身就不通過：#145 更新了批次 79 的 `tests`，沒有重新產生文件。這個分支只用腳本重新產生 `COURSE_PRODUCTION_PROGRESS.md`（批次 79 那一列），沒有改 json；之後兩個都通過。
+  - **再合併 main `36a9c6a`**（#148：只改 `e2e/case-board-hydration.spec.ts`、`e2e/webcode-lessons.spec.ts` 與本文件，這個分支都沒有改）：只有本文件衝突，兩個項目都保留，新的在前；TypeScript、ESLint 與兩個 `--check` 在合併後的樹重跑都通過。其他結果沿用上面合併 `8278a5b` 之後的那一輪。
+  - **再合併 main `50d75f0`**（#147：只改 `docs/handoff/WORKSTREAM_CHECKPOINTS.md` 並新增 `docs/planning/CURRICULUM_COUNT_AUDIT.md`）：沒有衝突；兩個 `--check` 與洩題掃描重跑都通過。
+  - **再合併 main `a1fd65e`**（#149：OPS-1 的驗收紀錄、批次 79 的 PR 與合併欄）：`COURSE_PRODUCTION_PROGRESS.md` 衝突，以腳本重新產生（結果與 main 相同），沒有手動合併；兩個 `--check` 都通過。
+- **沒有做：**
+  - 沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個 PR），所以流程圖的 E2E、版面與真機都在 SA07 時做；
+  - Firefox、WebKit、螢幕閱讀器。
+
 ### #146 合併後的確認與路由處理的 teardown 競爭（2026-12-09，`test/route-teardown`，對 Production）
 
 **合併後的確認。** #146 合併成 main `ee3d935`。
