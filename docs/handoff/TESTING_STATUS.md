@@ -82,6 +82,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MIS-4b：MIS10–MIS14（2026-12-09，批次 81，`mis/4b-batch`，疊在 MIS-4a 合併後的 main `MAIN_SHA` 之上）
+
+- 發布 MIS10 供應鏈管理 SCM（CA10 的範例與逐週探索器）、MIS11 資料倉儲與 OLAP（`sql-playground`，資料集 `warehouse`，SQL 與 ER）、MIS12 商業智慧（`kpi-dashboard`）、MIS13 決策支援系統、MIS14 IT 治理；已發布 322 → 327，管理資訊系統島 9 → 14／20，8 個單元。
+- 測試的改動（門檻都沒有降低）：數量與形狀的斷言改成 14 堂與 327 堂；`tests/curriculum-db.test.ts` 的 ER 檢查涵蓋每一堂宣告 `er-diagram` 的完成課（MIS11），內容大小的規則仍只限資料庫島；`e2e/sql.spec.ts`、`e2e/db-activities.spec.ts` 依能力選課（涵蓋 MIS11 的 SQL、ER 練習）；`e2e/case-analysis.spec.ts` 新增探索器的鍵盤與 375 px 測試，數字與伺服器的 `explorerRuns` 比對；`route-contract` 的快照多五個網址。
+- 頁面與載入：沒有新增用戶端程式碼；課程頁、`/`、`/curriculum`、`/world` 的初始檔案與 MIS-4a 的建置逐檔 sha256 相同，MIS10 與其他課程頁是同一組 15 個；探索器的資料只在 MIS10 的 HTML（18,588 個位元組，gzip 後整頁多 1,392）。
+- 結果：主導者在檢查副本（MIS-4a 合併 main `36a9c6a` 後的樹＋本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 完整 203 檔 6303 passed／0 failed／9 skipped（第一次執行，負載 10–13）；release build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）364 頁（MIS-4a 合併 OPS-1 後 359）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`、`navigation`、`island-interactions` 桌機＋手機（4 個 worker）249 passed／9 skipped／0 failed；`regional-world`（2 個 worker，旗標）38 passed／8 skipped／4 failed，4 項是 main 自 #145 起的 AI 區斷言（「3 座已開放 · 4 座規劃中」與 AI 工程與 MLOps 島「規劃中」，#150 修正），MIS-4a 的樹上同樣 4 項，管理資訊系統島的斷言都通過。較早在 #146 合併前的樹上第一次 E2E 246 passed／9 skipped／3 failed：MIS12 兩項是真的錯（兩張卡片前 24 個字相同，選單的無障礙名稱重複），改了內容並在 `mis-capability` 加上每個情境的卡片名稱互不相同的檢查（舊內容會失敗）；`island-interactions` 一項是負載下的逾時，本分支與基準各重跑 12 次都通過。洩題掃描：本批的檔案與建置的課程頁都乾淨。
+- 觀念測驗 40 題逐題核對答案與解說的算式；MIS11 的數字以 sql.js 在 `warehouse` 上重算（MIS0 §17）。
+- 沒有做：真機；Firefox 與 WebKit 的練習板。
+
 ### MIS-4a：CA10 供應鏈週期模擬與 SQL 資料集 `warehouse`（2026-12-09，`mis/4a-ca10`，疊在 main `c077683` 之上；引擎批次，沒有課）
 
 - 個案分析引擎加上 CA10（`src/lib/case/supply.ts`：固定的五條訂貨規則、每一層的逐週紀錄與各層訂單波動的虛擬表格、驗證與上限；範例另有延後載入的逐週探索器 `supply-explorer.tsx`），SQL 資料集 `warehouse`／`warehouse-b`（星狀綱要：一張事實表、三張維度表），`MIS_SHAPES` 加上 MIS10–MIS14（MIS11 是 `sql` ＋ `er-diagram`），`CASE_STAGES_BUILT` 是 CA1–CA4、CA7–CA10（MIS0 §16）。已發布仍是 318。

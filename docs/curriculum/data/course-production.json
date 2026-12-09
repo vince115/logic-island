@@ -1096,6 +1096,20 @@
       "commit": "TBD",
       "tests": "整合者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 201 檔 6251 passed／19 failed／9 skipped，19 項都是逾時（機器負載平均 20–28，其他 Session 的 Playwright 在跑），涉及的 6 檔（curriculum-sql、devops／docker／kube／model-capability 的終端機課重播、trials-ci-bootstrap）單獨重跑：curriculum-sql、model-capability、trials-ci-bootstrap 通過，KUB09–KUB15、CICD13 的重播在負載下仍逾時、以單一 worker 執行 KUB12、KUB15、OPS04 都通過；本批沒有改引擎與終端機模擬器。新增 ops-capability（OPS_SHAPES 與藍圖相符、OPS05／OPS13 等未對應的課一律拒絕、島嶼順序與單元、四堂的能力與活動），更新 curriculum、world、world-catalog、world-paths、island-registry、island-interactions、region-overview、regional-world、ui／python／terminal-capability 的堂數與島嶼順序；route-contract 的快照只多出 ai-engineering-overview、serving-ai-over-http、llm-gateway-and-provider-routing、containers-for-ai-services（預設建置與旗標開各一次）。Production build 354 頁（MIS-3 350）。E2E curriculum、navigation、island-interactions、regional-world 桌機＋手機 131 passed／57 skipped／0 failed（AI 群島的堂數 29／160、AI 工程與 MLOps 島的卡片與 4 堂連結、路線 J 30／66 與 L 55／60）。瀏覽器（next start，port 3125）：OPS04 第三個終端機練習逐行輸入參考解答，「檢查」三項全部通過；OPS01、OPS02、OPS03 在 375px 寬沒有水平捲動、主控台沒有錯誤。洩題掃描：本批 33 個檔案與 .next 5774 段文字都乾淨。兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認。",
       "notes": "OPS-0 + OPS-1：AI 工程與 MLOps 島（ai-engineering，AI 群島「AI 應用與系統工程」的第二座）開放 OPS01–OPS04，四堂都沿用已經存在的能力，沒有新的能力、活動、控制項或引擎階段，也沒有改任何引擎與共用元件：OPS01 AI 工程與 MLOps 概觀（40 分，入門，network-protocol，活動 network-sequence：虛構的「海鷗書店」問書助理五個網路情境，四個網路練習算延遲、成本與備援比例）；OPS02 以 API 提供 AI 服務（55 分，入門，python-code：wsgiref 介面的推論服務，400／413／422 的驗證、text/event-stream 串流、假時鐘的 504、/healthz 與 /readyz）；OPS03 模型閘道與供應商整合（55 分，中級，python-code：三家虛構供應商的轉接器、團隊配額、依序備援與重試上限、託管與自架的損益平衡點）；OPS04 容器與 Docker（45 分，入門，terminal，活動 terminal-sim，Docker 島的 runtime 設定檔 E20–E24：多階段建置 295MB → 144MB、-e 設定、掛載模型檔、埠對應與 healthcheck）。schema 加上島嶼 ai-engineering（放在 generative-ai 之後、ui-design 之前，前綴 OPS），lessons.ts 加上逐課的 OPS_SHAPES 與 opsFromBlueprint（大綱取自藍圖，沒有列在 OPS_SHAPES 的課一律拒絕），新增單元「從原型到上線」與「服務、閘道與容器」。課程裡的模型與供應商都是決定性的教學替身，課文標示為教學模擬，不需要 API Key；名稱虛構、金鑰一看就是假的。OPS05 起要等深度學習島（DL08），island-capabilities 維持 missing。已發布 318 → 322（AI 群島 25 → 29／160）。"
+    },
+    {
+      "id": 81,
+      "date": "2026-12-09",
+      "lessons": [
+        "MIS10",
+        "MIS11",
+        "MIS12",
+        "MIS13",
+        "MIS14"
+      ],
+      "commit": "TBD",
+      "tests": "主導者在檢查副本（MIS-4a 合併 main `36a9c6a` 後的樹＋本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 完整 203 檔 6303 passed／0 failed／9 skipped（第一次執行，負載 10–13）；release build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）364 頁（MIS-4a 合併 OPS-1 後 359）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`、`navigation`、`island-interactions` 桌機＋手機（4 個 worker）249 passed／9 skipped／0 failed；`regional-world`（2 個 worker，旗標）38 passed／8 skipped／4 failed，4 項是 main 自 #145 起的 AI 區斷言（「3 座已開放 · 4 座規劃中」與 AI 工程與 MLOps 島「規劃中」，#150 修正），MIS-4a 的樹上同樣 4 項，管理資訊系統島的斷言都通過。較早在 #146 合併前的樹上第一次 E2E 246 passed／9 skipped／3 failed：MIS12 兩項是真的錯（兩張卡片前 24 個字相同，選單的無障礙名稱重複），改了內容並在 `mis-capability` 加上每個情境的卡片名稱互不相同的檢查（舊內容會失敗）；`island-interactions` 一項是負載下的逾時，本分支與基準各重跑 12 次都通過。洩題掃描：本批的檔案與建置的課程頁都乾淨。",
+      "notes": "MIS-4b：管理資訊系統島再發布供應鏈管理 SCM（以「海風茶飲」的紙杯供應鏈區分物流、資訊流與金流，以本課固定的訂貨規則逐週模擬，重現長鞭效應並比較資訊分享前後各層的放大倍數，比較推式與拉式、JIT 與安全庫存，以教學公式算出安全庫存與再訂購點，說明 SCM 系統、EDI、條碼與 RFID；範例有延後載入的逐週探索器）、資料倉儲與 OLAP（以「海風茶飲」上半年的銷售倉儲區分 OLTP 與 OLAP、ETL 與 ELT、資料倉儲、資料市集與資料湖，設計事實表與維度表的星狀綱要，用 SQL 做切片、切塊、上捲（以 UNION ALL 加上小計）與下鑽；`sql-playground`，資料集 warehouse，島上唯一不用 case-analysis 的課）、商業智慧（BI 架構、從目標設計 KPI、領先與落後指標、依問題選圖、看穿截斷軸與只看合計的誤導、描述到處方四個分析層次；kpi-dashboard）、決策支援系統（以展店決策做假設分析、目標搜尋與敏感度分析，以整數百分比算期望值，以決策樹與風險政策比較三個方案，辨識決策偏誤與 GDSS 的對策）與 IT 治理（以「青石會計事務所」區分治理與管理、業務與 IT 對齊、COBIT 與 ITIL，以 RACI 找出治理缺口，設計績效與合規的指標）；MIS10–MIS13 各 60 分、MIS14 55 分，用 MIS-4a 建好的 CA10 與資料集 warehouse。MIS10 加入單元「企業系統」，新增「資料倉儲與商業智慧」「決策支援」「治理、風險與法規」；已發布 322 → 327。MIS15 起等 CA11，island-capabilities 維持 missing。"
     }
   ]
 }
