@@ -122,8 +122,9 @@
       "note": "SRV-0 prepared the island on the existing terminal and network-protocol capabilities (serverFromBlueprint) and built engine stages E10-E12 for SRV-1 (SRV01-SRV03); SRV-2 needs E13-E14, SRV-3 E15-E17, SRV-4 E18-E19, SRV-5 is the capstone (SRV0_SERVER_CAPABILITY.md); SRV-1 published SRV01–SRV03 on engine stages E10–E12; SRV-2 published SRV04–SRV06 on E13–E14; SRV-3 published SRV07–SRV10 on E15–E17; SRV-4 published SRV11–SRV13 on E18–E19; SRV-5 published the capstone SRV14: the island is complete"
     },
     "cloud-infrastructure": {
-      "capability": "architecture simulation",
-      "status": "missing"
+      "capability": "case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES)",
+      "status": "missing",
+      "note": "CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); the terminal stages E41-E43 and the RTO field are not built yet, so the status stays missing until they are"
     },
     "devops-cicd": {
       "capability": "devops-explorer (D1 deployment histories and DORA metrics, D2 the deployment-simulator: rollouts, gates, migrations, feature flags; then D3 dashboards, D4 logs) + terminal (engine stages E25 git, E26 forge, E27 workflows, E28 actions, E29 artifacts, E30 environments, E31 deploy-hosts); a per-lesson mapping (CICD_SHAPES)",

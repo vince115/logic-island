@@ -332,7 +332,8 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   // and IXD05, web-code first with case exercises. IXD-2: + IXD06, IXD07, IXD09 and IXD10 (web-code first) and IXD08
   // (case-analysis first). IXD-3: + IXD11 (web-code first), IXD12 and IXD13 (case-analysis first). IXD-4: + IXD14 (web-code
   // first, its challenge stages last), the island's last.
-  expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design']);
+  // CLD-1: + cloud-infrastructure (CLD01, CLD02, case-analysis first; their boards are in the per-lesson test above).
+  expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'cloud-infrastructure']);
   expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
   expect(caseLessonsOf('ui-design').map(l => [l.lessonId, l.capabilities, l.activity])).toEqual([
     ['UI01', ['web-code', 'case-analysis'], 'dom-explorer'], ['UI02', ['web-code', 'case-analysis'], 'visual-hierarchy'], ['UI03', ['web-code', 'case-analysis'], 'visual-hierarchy'],
@@ -394,6 +395,10 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   // IXD-4: the same for IXD14, the capstone: its matrix (five parts × four states) and its classify (nine findings into three).
   expect(curriculum.contents.IXD14!.cases!.exercises.map(e => [e.id, e.kind, sizeOf('IXD14', e)])).toEqual([
     ['ixd14-x-spec', 'matrix', [5, 4]], ['ixd14-x-triage', 'classify', [9, 3]]]);
+  // CLD-1: 雲端基礎設施島 (the systems region's), CLD01–CLD02, case-analysis only (CA1, CA2, CA7; their boards are entered by keyboard above).
+  expect(caseLessonsOf('cloud-infrastructure').map(l => [l.lessonId, l.capabilities, l.activity, curriculum.contents[l.lessonId]!.cases!.exercises.map(e => e.kind)])).toEqual([
+    ['CLD01', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'matrix', 'classify', 'table']],
+    ['CLD02', ['case-analysis'], 'case-analysis', ['table', 'table', 'choice', 'decision-table', 'matrix']]]);
   // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
   expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
