@@ -6,11 +6,11 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 318 |
-| 規劃中課程 | 202 |
+| 已發布課程 | 322 |
+| 規劃中課程 | 198 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 61.2% |
-| 最近一批（第 78 批）完成 | 4 堂（MIS06、MIS07、MIS08、MIS09） |
+| 整體覆蓋率 | 61.9% |
+| 最近一批（第 79 批）完成 | 4 堂（OPS01、OPS02、OPS03、OPS04） |
 | 可完整學完的學習路線 | 3 條（APCS／資訊科學基礎、網路與系統、前端工程）／12 條 |
 
 ## 批次
@@ -94,6 +94,7 @@
 | 76 | 2026-12-08 | IXD11、IXD12、IXD13 | `TBD` | #134 | `aac0777` | 整合者在檢查副本執行：TypeScript（0 個錯誤，含 e2e 的 spec）、ESLint（0 個錯誤，12 個警告都在沒有改的檔案）、Vitest 指定的 19 檔 995 passed／0 failed（ixd-capability（加上 IXD-3 的形狀與 IXD11 的 D2 資料契約兩項）、curriculum（驗證器、發布閘門）、route-contract（路由快照只多出 motion-and-reduced-motion、prototype-testing-and-iteration、ux-writing-and-microcopy，預設建置與旗標開各一次）、island-registry、region-overview、ui／sa／mis-capability、webcode-capability、webcode-states、world、world-catalog、world-paths、island-interactions、devops／kube／llm-capability、labs、site-nav）、IXD11–IXD13 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過（curriculum-webcode -t IXD1[123]，Chromium，6 passed）、IXD13 的 W18c 練習在 Chromium 的起始片段六項都不通過，參考解答全部通過；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認。主導者在檢查副本（IXD-2 的樹＋本批）執行完整閘門：Vitest 199 檔 6186 passed／1 failed／9 skipped（失敗的是 world-review 的 P1-37 在 5 秒限制上逾時，同時有另一組 E2E；單獨重跑 9／9 passed，本批沒有改它涵蓋的程式）、Production build 345 頁（IXD-2 342）、/、/curriculum、/regions/design 的初始 JavaScript 與 IXD-2 相同、.next/static/chunks 的 JavaScript 全部相同，只有一個全站 CSS 檔不同（Tailwind 自動掃描原始碼，把 IXD11 課文裡的 ease-in、ease-in-out 當成 class，多產生兩條沒有用到的 utility，+241 位元組）、UI 的建構器輸出與基準逐位元組相同、E2E 六個 spec 桌機＋手機 437 passed／9 skipped／0 failed（D2 的測試在 reducedMotion no-preference 與 reduce 兩種設定下各一次）、洩題掃描本批 29 個檔案乾淨 |
 | 77 | 2026-12-08 | IXD14 | `TBD` | #135 | `486d3a7` | 整合者在檢查副本執行：TypeScript（0 個錯誤，含 e2e 的 spec）、ESLint（0 個錯誤，12 個警告都在沒有改的檔案，與 IXD-3 相同）、Vitest 指定的 20 檔 1013 passed／0 failed（ixd-capability（92 項，加上 IXD-4 的四項：IXD14 的三種模式與練習、D1 挑戰的資料契約、五個關卡只引用已發布的 IXD 課且沒有反引號、個案的部分；全島 14 堂、沒有規劃中的大綱）、curriculum（驗證器、發布閘門）、route-contract（路由快照只多出 interaction-design-capstone，預設建置與旗標開各一次）、island-registry、region-overview、ui／sa／mis-capability、webcode-capability、webcode-states、world、world-catalog、world-paths、island-interactions、devops／kube／llm-capability、labs、site-nav、case-board-dom）、IXD14 的範例成立、參考解答通過、起始狀態與常見錯誤在它說的那一項不通過（curriculum-webcode -t IXD14，Chromium，一般與佔位的捲軸各一次，2 passed）、三個頁面練習在 Chromium 的起始狀態（以 checkWebExercise 探測，暫時的探測檔已刪除）：ixd14-x-form 六項中前兩項（頁面的指令稿標上 aria-invalid、焦點移到手機）通過、ixd14-x-keyboard（W18c）五項都不通過（整合時探測第三項「外框至少 2px」通過：沒有外框時 Chromium 的 outline-width 計算值仍是 3px；主導者修正 scale 檢查之後不通過）、ixd14-x-confirm（挑戰）六項都不通過，參考解答全部通過；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認。主導者在檢查副本（IXD-3 的樹＋本批＋主導者的 scale 修正）執行完整閘門：TypeScript 0 個錯誤、ESLint 0 個錯誤（12 個警告都在沒有改的檔案）、Vitest 199 檔 6194 passed／0 failed／9 skipped（含 webcode-design 與 webcode-runner 新增的 scale 測試）、Production build 346 頁（IXD-3 345）、/、/curriculum、/regions/design 的初始 JavaScript 與 IXD-3 相同、.next/static/chunks 只有兩個 JavaScript 檔不同（延遲載入的設計檢查器，以及每個課程頁共用、只有其中的檢查器檔名不同的載入 chunk）、UI 的建構器輸出與基準逐位元組相同、E2E 六個 spec（curriculum、webcode-lessons、case-analysis、navigation、island-interactions、case-board-hydration）桌機＋手機 445 passed／9 skipped／0 failed（含 IXD14 的挑戰、綜合專題與 14 堂完成的測試）、洩題掃描本批 35 個檔案乾淨 |
 | 78 | 2026-12-08 | MIS06、MIS07、MIS08、MIS09 | `TBD` | #140 | `c077683` | 主導者在整合副本（main `8eccf5c` 的樹＋本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 IXD-4 相同）、Vitest 199 檔 6194 passed／0 failed／9 skipped、Production build（世界旗標建置，與 Production 相同）355 頁、E2E 七個 spec（curriculum、webcode-lessons、case-analysis、navigation、island-interactions、case-board-hydration、regional-world）桌機＋手機第一次 494 passed／13 skipped／5 failed：MIS06 的兩個（桌機、手機）是測試的定位方式（「檢查」按鈕的部分符合，以及量了 checkbox 的字級），修正後 case-analysis 整份重跑 78 passed；regional-world 的三個是六個 worker 同時跑時 3D 場景超過 30 秒才就緒而逾時（本批沒有改 3D；在沒有本批的 main 上同樣重現，見合併 #137 之後的那一輪），整份以 2 個 worker 重跑 42 passed／8 skipped（MIS06–MIS09 的每個練習起始狀態不通過、只用鍵盤填入參考解答後通過、375 px 不水平捲動，含 MIS07、MIS09 的圖）；合併 #137 之後的樹（main 1b5cd51＋本批）另跑 tsc 0 個錯誤、Vitest 200 檔：與七個 spec 的 E2E 同時跑時 14 項逾時（終端機、Python、CLI 與讀取建置的重測試，都是 5 秒或 30 秒上限，沒有斷言失敗），這 7 個檔單獨重跑 564 passed，合計 6225 passed／9 skipped、世界旗標建置 355 頁、E2E（curriculum、case-analysis、regional-world）213 passed／9 skipped／2 failed，兩項都是 regional-world 的「/world/cs?stress=glb」（桌機、手機，3D 場景 30 秒內沒有穩定）；沒有本批的 main `1b5cd51` 以同一組三個 spec、同樣的 worker 數也是這兩項失敗（205 passed／9 skipped／2 failed），這個測試單獨以 6 個 worker 各重複 6 次兩邊都 12 passed，regional-world 以 2 個 worker 整份重跑 42 passed／8 skipped：是既有的負載逾時，不是本批造成的；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描：分支追蹤的 1647 個文字檔乾淨，推送前另掃 origin/main..mis/3-batch-78 的歷史（私有題庫只讀取）。四堂的 32 題觀念測驗逐題核對答案與解說的算式（漏斗、ROAS、加權完整率、CLV、年流失率） |
+| 79 | 2026-12-09 | OPS01、OPS02、OPS03、OPS04 | `TBD` | — | 未合併 | TBD（整合者在 PR 前填入） |
 
 ## 各區域與島嶼
 
@@ -113,7 +114,7 @@
 | AI 人工智慧群島 | 大型語言模型島 | LLM | 3 | 22 | 12.0% |
 | AI 人工智慧群島 | 生成式 AI 島 | GEN | 2 | 18 | 10.0% |
 | AI 人工智慧群島 | AI 代理島 | AG | 0 | 25 | 0.0% |
-| AI 人工智慧群島 | AI 工程與 MLOps 島 | OPS | 0 | 20 | 0.0% |
+| AI 人工智慧群島 | AI 工程與 MLOps 島 | OPS | 4 | 16 | 20.0% |
 | 數位設計群島 | UI 設計島 | UI | 15 | 0 | 100.0% |
 | 數位設計群島 | UX 研究島 | UX | 0 | 15 | 0.0% |
 | 數位設計群島 | 互動設計島 | IXD | 14 | 0 | 100.0% |
@@ -412,6 +413,31 @@
 | GEN18 | 生成式創作工作流程 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | GEN19 | 著作權、倫理與浮水印 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | GEN20 | 生成式 AI 島綜合專題 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+
+### AI 人工智慧群島 · AI 工程與 MLOps 島（OPS）
+
+| 課程 | 名稱 | 製作狀態 | 教材完成度 | 互動 | 測試（發布閘門） | Commit | 發布狀態 |
+|---|---|---|---|---|---|---|---|
+| OPS01 | AI 工程與 MLOps 概觀 | 完成 | 100% | 活動 network-sequence | 通過 | `TBD` | 已完成（待合併） |
+| OPS02 | 以 API 提供 AI 服務 | 完成 | 100% | 無（表格與逐步說明） | 通過 | `TBD` | 已完成（待合併） |
+| OPS03 | 模型閘道與供應商整合 | 完成 | 100% | 無（表格與逐步說明） | 通過 | `TBD` | 已完成（待合併） |
+| OPS04 | 容器與 Docker | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已完成（待合併） |
+| OPS05 | 模型產出物打包 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS06 | 部署模式 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS07 | GPU 推論與批次處理 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS08 | 自動擴展與負載管理 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS09 | 模型註冊與版本管理 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS10 | 資料與特徵管線 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS11 | AI 系統的 CI／CD | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS12 | 持續訓練與再訓練 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS13 | AI 系統可觀測性 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS14 | 資料漂移與品質監控 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS15 | 上線後評估管線 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS16 | AI 成本最佳化 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS17 | AI 系統安全與法規遵循 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS18 | AI 系統事故應變 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS19 | SLO 與容量規劃 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| OPS20 | AI 工程島綜合專題：上線一個 AI 系統 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 
 ### 數位設計群島 · UI 設計島（UI）
 

@@ -213,6 +213,10 @@ import { LLM02 } from './content/LLM02';
 import { LLM03 } from './content/LLM03';
 import { GEN01 } from './content/GEN01';
 import { GEN02 } from './content/GEN02';
+import { OPS01 } from './content/OPS01';
+import { OPS02 } from './content/OPS02';
+import { OPS03 } from './content/OPS03';
+import { OPS04 } from './content/OPS04';
 // UI-1 (2026-12-06): UI 設計島's first lessons (web-code design panels, UI01–UI03 with their † case-analysis exercises).
 import { UI01 } from './content/UI01';
 import { UI02 } from './content/UI02';
@@ -364,7 +368,7 @@ export const curriculum: Curriculum = {
     LNX08, LNX09, LNX10, LNX11, LNX12, LNX13, LNX14, LNX15,
     SRV01, SRV02, SRV03, SRV04, SRV05, SRV06, SRV07, SRV08, SRV09, SRV10, SRV11, SRV12, SRV13, SRV14, DKR01, DKR02, DKR03, DKR04, DKR05, DKR06, DKR07, DKR08, DKR09, DKR10, DKR11, DKR12, DKR13, DKR14, DKR15, CICD01, CICD02, CICD03, CICD04, CICD05, CICD06, CICD07, CICD08, CICD09, CICD10, CICD11, CICD12, CICD13, CICD14, CICD15,
     KUB01, KUB02, KUB03, KUB04, KUB05, KUB06, KUB07, KUB08, KUB09, KUB10, KUB11, KUB12, KUB13, KUB14, KUB15,
-    LLM01, LLM02, LLM03, GEN01, GEN02,
+    LLM01, LLM02, LLM03, GEN01, GEN02, OPS01, OPS02, OPS03, OPS04,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
     IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10, IXD11, IXD12, IXD13, IXD14,
     WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,

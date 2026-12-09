@@ -1083,6 +1083,19 @@
       "notes": "MIS-3：管理資訊系統島再發布資料治理與資料品質（以連鎖飲料店「海風茶飲」分在 POS 與 CRM 的會員資料分辨資料擁有者、管理員、保管者與使用者，以品質規則找出完整性、有效性、一致性、即時性與唯一性的問題並算出完整率，再以主資料管理整合會員主檔）、電子商務與數位平台（以「島嶼書店」與虛構的二手書平台「潮間帶市集」比較 B2C、B2B、C2C 與 O2O，分辨同邊與跨邊網路效應，以轉換漏斗的長條圖與 CTR、CPC、CPA、ROAS 找出流失最嚴重的階段與划算的通路，並辨認數值軸被截斷的誤導圖）、企業資源規劃 ERP（以「海風茶飲」的企業禮盒訂單追蹤訂單到收款與採購到付款在各模組留下的單據，比較客製化與配合套裝，以風險登錄表排出導入風險；同 MIS04 以步驟表發布、沒有 BPMN 圖）與顧客關係管理 CRM（區分作業型、分析型與協同型 CRM，以 RFM 分群，以固定的教學公式算出 CLV 與月流失率，以決策表設計尊重會員同意的保留方案），四堂各 55 分、中級，用 MIS-3a 建好的引擎階段 CA7、CA8、CA9；MIS07、MIS09 使 kpi-dashboard 由規劃中變成已實作。新增單元「資料治理與資料品質」與「企業系統」；已發布 314 → 318。MIS10 起等 CA10 與資料集 warehouse，island-capabilities 維持 missing。",
       "pr": "#140",
       "merged": "c077683"
+    },
+    {
+      "id": 79,
+      "date": "2026-12-09",
+      "lessons": [
+        "OPS01",
+        "OPS02",
+        "OPS03",
+        "OPS04"
+      ],
+      "commit": "TBD",
+      "tests": "TBD（整合者在 PR 前填入）",
+      "notes": "OPS-0 + OPS-1：AI 工程與 MLOps 島（ai-engineering，AI 群島「AI 應用與系統工程」的第二座）開放 OPS01–OPS04，四堂都沿用已經存在的能力，沒有新的能力、活動、控制項或引擎階段，也沒有改任何引擎與共用元件：OPS01 AI 工程與 MLOps 概觀（40 分，入門，network-protocol，活動 network-sequence：虛構的「海鷗書店」問書助理五個網路情境，四個網路練習算延遲、成本與備援比例）；OPS02 以 API 提供 AI 服務（55 分，入門，python-code：wsgiref 介面的推論服務，400／413／422 的驗證、text/event-stream 串流、假時鐘的 504、/healthz 與 /readyz）；OPS03 模型閘道與供應商整合（55 分，中級，python-code：三家虛構供應商的轉接器、團隊配額、依序備援與重試上限、託管與自架的損益平衡點）；OPS04 容器與 Docker（45 分，入門，terminal，活動 terminal-sim，Docker 島的 runtime 設定檔 E20–E24：多階段建置 295MB → 144MB、-e 設定、掛載模型檔、埠對應與 healthcheck）。schema 加上島嶼 ai-engineering（放在 generative-ai 之後、ui-design 之前，前綴 OPS），lessons.ts 加上逐課的 OPS_SHAPES 與 opsFromBlueprint（大綱取自藍圖，沒有列在 OPS_SHAPES 的課一律拒絕），新增單元「從原型到上線」與「服務、閘道與容器」。課程裡的模型與供應商都是決定性的教學替身，課文標示為教學模擬，不需要 API Key；名稱虛構、金鑰一看就是假的。OPS05 起要等深度學習島（DL08），island-capabilities 維持 missing。已發布 318 → 322（AI 群島 25 → 29／160）。"
     }
   ]
 }

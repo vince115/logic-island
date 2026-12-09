@@ -296,7 +296,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(paths).toHaveCount(3);
   // A path's length is lessons to take, never lessons written: the open and planned counts are spelled out (R7).
   // SA-1: path J leads through SA01, SA04 and SA05 too (23 → 26 open).
-  await expect(paths.filter({ hasText: 'AI 架構' })).toContainText('路線共 66 堂 · 已開放 26 堂 · 其餘 40 堂規劃中');
+  await expect(paths.filter({ hasText: 'AI 架構' })).toContainText('路線共 66 堂 · 已開放 30 堂 · 其餘 36 堂規劃中');
   // GEN-1: path E (AI 研究) leads through GEN01 and GEN02, so both count as open (60 → 62).
   await expect(paths.filter({ hasText: 'AI 研究' })).toContainText('路線共 142 堂 · 已開放 62 堂 · 其餘 80 堂規劃中');
   await page.goto('/regions/web');
