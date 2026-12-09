@@ -566,7 +566,8 @@ export function opsFromBlueprint(lessonId: string, summary: string, minutes: num
  * MD1 (SA-0b, 2026-12-06): model-diagram's core and use-case notation are built (MODEL_STAGES_BUILT), so SA06 (use-case
  * modeling) has its row: uml-designer on model-diagram for the use-case diagram and case-analysis (CA1) for the use-case
  * description's flows. SA07 on need MD2–MD6 and stay without rows; program-code pairing (†) comes with MD3 (§14.1a, 1).
- * SA-2a (2026-12-06) publishes SA06.
+ * SA-2a (2026-12-06) publishes SA06. MD2 (2026-12-09) builds the process notations, so SA07 (process modeling) has its
+ * row: process-model on model-diagram alone; SA08 on wait for MD3–MD6.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -577,17 +578,23 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA04: caseLesson('requirements-board', 'requirements-board', ['CA1']),
   SA05: caseLesson('requirements-board', 'requirements-board', ['CA1']),
   SA06: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'CA1'] },
+  // MD2 (2026-12-09): process modeling, a BPMN diagram with lanes and a DFD context diagram with its level-1 decomposition.
+  SA07: { blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] },
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
  * MIS-3a (2026-12-06, MIS0_CASE_ANALYSIS_CAPABILITY.md §14) adds CA7 (derived columns and aggregates), CA8 (charts) and CA9
  * (data-quality rules); UI-3 (2026-12-06, UI0_DESIGN_LAB_CAPABILITY.md "CA4 對比查詢") adds CA4 (the contrast query and
- * colour columns, for UI10 and later SA14). Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's;
- * CA5, CA6, CA10 and CA11 are not built).
+ * colour columns, for UI10 and later SA14); MIS-4a (2026-12-09, MIS0 §16) adds CA10 (the supply-chain cycle simulation).
+ * Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA5, CA6 and CA11 are not built).
  */
-export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9'];
-/** The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2–MD6 are not built. */
-export const MODEL_STAGES_BUILT: readonly string[] = ['MD1'];
+export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9', 'CA10'];
+/**
+ * The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2 (the
+ * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3–MD6 are
+ * not built.
+ */
+export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2'];
 /**
  * The engine stages of each capability a systems-analysis lesson may need, and which of them are built. MIS-0:
  * case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which the pattern accepts;
@@ -624,8 +631,9 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * teach MIS04's process models as step tables without drawings (§9.1a). MIS-3a (2026-12-06, §14) built CA7, CA8 and
  * CA9 and registered kpi-dashboard (on case-analysis), so MIS06–MIS09 have rows: MIS06's data-explorer is the
  * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
- * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS10 and later wait for CA10 and CA11; each lesson
- * is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1 only), stops the builder.
+ * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
+ * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS15 and later wait for
+ * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1 and MD2), stops the builder.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const misLesson = (blueprint: string, stages: string[], activity = 'case-analysis'): MisShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -643,6 +651,16 @@ export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
   MIS07: misLesson('kpi-dashboard', ['CA1', 'CA7', 'CA8'], 'kpi-dashboard'),
   MIS08: misLesson('process-model', ['CA1', 'CA2']),
   MIS09: misLesson('kpi-dashboard', ['CA1', 'CA2', 'CA7', 'CA8'], 'kpi-dashboard'),
+  // MIS-4a (2026-12-09, MIS0 §16): CA10 is built and the SQL dataset warehouse (with the hidden warehouse-b) exists, so
+  // MIS10–MIS14 have rows (§3.1): the supply-chain run (CA10, its summary charted with CA8, safety stock with CA7);
+  // MIS11 on the database island's sql and er-diagram (a star schema, OLAP queries on warehouse; case-analysis is not
+  // paired with sql, the product owner's decision §9.1a, 2); BI dashboards; DSS what-if, sensitivity and expected values
+  // (CA2, CA7); IT governance's RACI matrix and service ratios (CA7).
+  MIS10: misLesson('decision-simulation', ['CA1', 'CA7', 'CA8', 'CA10']),
+  MIS11: { blueprint: 'sql-playground', activity: 'sql-playground', capabilities: ['sql', 'er-diagram'], visualization: 'none', stages: [] },
+  MIS12: misLesson('kpi-dashboard', ['CA1', 'CA7', 'CA8'], 'kpi-dashboard'),
+  MIS13: misLesson('decision-simulation', ['CA1', 'CA2', 'CA7']),
+  MIS14: misLesson('case-study-board', ['CA1', 'CA7']),
 };
 /** The stage families of an information-systems lesson: the same as SA's (case-analysis CA1–CA11, model-diagram MD2 for the † of MIS04 and MIS08). */
 const MIS_STAGE_FAMILIES = SA_STAGE_FAMILIES;

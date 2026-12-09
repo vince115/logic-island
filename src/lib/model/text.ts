@@ -1,21 +1,42 @@
+import { dfdLevel, dfdNumbers, dfdWho } from './dfd';
 import { groupMap, nodeMap } from './graph';
 import { kindLabel, profileOf, quote, spaced } from './profiles';
-import type { ModelDiagram, ModelNode } from './types';
+import type { ModelContext, ModelDiagram, ModelEdge, ModelNode } from './types';
 
 /*
  * MD1: a diagram's text version (§5.5), from the same model the SVG is drawn from: one line per group (what it holds),
  * per element (where it is) and per relationship (one sentence of the notation's profile). It is the accessible version
  * of the drawing and the authority when lines cross. `violations` (element id → the rules it breaks) adds 「（違反：…）」.
+ * MD2: a DFD starts with its level (環境圖, or the process it decomposes) and numbers its processes and stores; a lane
+ * says which pool it is in; an exclusive gateway's branch without a condition is read as its default flow. `ctx`: the
+ * other diagrams a DFD's level and numbers come from.
  */
 
-export function describeModel(d: ModelDiagram, violations: ReadonlyMap<string, readonly string[]> = new Map()): string[] {
-  const p = profileOf(d), nodes = nodeMap(d), groups = groupMap(d);
+/** MD2: an exclusive split's branch without a condition (its default flow). */
+export function isDefaultFlow(d: ModelDiagram, e: ModelEdge): boolean {
+  const flow = profileOf(d).flow, from = d.nodes.find(n => n.id === e.from);
+  if (!flow || e.kind !== flow.edge || e.label?.trim() || !from || !flow.xor.includes(from.kind)) return false;
+  return d.edges.filter(x => x.kind === e.kind && x.from === e.from && x.to !== x.from).length >= 2;
+}
+
+/** MD2: a DFD's first line: its level. */
+function dfdHeading(d: ModelDiagram, ctx: ModelContext): string[] {
+  if (d.notation !== 'dfd') return [];
+  if (d.view === 'context') return ['這張是環境圖（第 0 層）：整個系統畫成一個處理，只畫它與外部實體之間的資料流。'];
+  const up = d.refines && ctx[d.refines.diagram];
+  if (!up || !up.nodes.some(n => n.id === d.refines!.node)) return [];
+  return [`這張是${dfdWho(up, profileOf(up), ctx)(d.refines!.node)}的分解圖（第 ${dfdLevel(d, ctx)} 層）。`];
+}
+
+export function describeModel(d: ModelDiagram, violations: ReadonlyMap<string, readonly string[]> = new Map(), ctx: ModelContext = {}): string[] {
+  const p = profileOf(d), nodes = nodeMap(d), groups = groupMap(d), numbers = dfdNumbers(d, ctx);
   const mark = (id: string) => violations.get(id)?.length ? `（違反：${violations.get(id)!.join('；')}）` : '';
-  const who = (n: ModelNode | undefined, id: string) => n ? `${kindLabel(p, n.kind)}${quote(n.name)}` : quote(id);
-  const lines: string[] = [];
+  const who = (n: ModelNode | undefined, id: string) => n ? `${kindLabel(p, n.kind)}${numbers.has(n.id) ? ` ${numbers.get(n.id)}` : ''}${quote(n.name)}` : quote(id);
+  const lines: string[] = [...dfdHeading(d, ctx)];
   for (const g of d.groups ?? []) {
-    const inside = d.nodes.filter(n => n.in === g.id);
-    lines.push(`${kindLabel(p, g.kind)}${quote(g.name)}：${inside.length ? `裡面有${inside.map(n => who(n, n.id)).join('、')}` : '裡面還沒有元素'}。${mark(g.id)}`);
+    const inside = [...(d.groups ?? []).filter(x => x.in === g.id).map(x => `${kindLabel(p, x.kind)}${quote(x.name)}`), ...d.nodes.filter(n => n.in === g.id).map(n => who(n, n.id))];
+    const pool = g.in && groups.get(g.in);
+    lines.push(`${kindLabel(p, g.kind)}${quote(g.name)}${pool ? `（在${kindLabel(p, pool.kind)}${quote(pool.name)}內）` : ''}：${inside.length ? `裡面有${inside.join('、')}` : '裡面還沒有元素'}。${mark(g.id)}`);
   }
   const outside = [...new Set([...groups.values()].map(g => kindLabel(p, g.kind)))].join('、');
   for (const n of d.nodes) {
@@ -29,7 +50,8 @@ export function describeModel(d: ModelDiagram, violations: ReadonlyMap<string, r
     const [x, y] = !info.directed && a?.kind !== 'actor' && b?.kind === 'actor' ? [b, a] : [a, b];
     const [xid, yid] = x === a ? [e.from, e.to] : [e.to, e.from];
     const name = (n: ModelNode | undefined, id: string) => info.kinded ? who(n, id) : quote(n?.name ?? id);
-    lines.push(`${info.sentence(name(x, xid), name(y, yid), e.label?.trim() || undefined)}${mark(e.id)}`);
+    const extra = { kinds: [x?.kind, y?.kind] as const, defaultFlow: isDefaultFlow(d, e) };
+    lines.push(`${info.sentence(name(x, xid), name(y, yid), e.label?.trim() || undefined, extra)}${mark(e.id)}`);
   }
   return lines.map(spaced);
 }
