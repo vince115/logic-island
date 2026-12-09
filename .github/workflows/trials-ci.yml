@@ -81,6 +81,12 @@ jobs:
         run: pnpm exec tsc --noEmit
       - name: ESLint
         run: pnpm lint
+      # The two course progress reports are generated from the registry and the batch records (2026-12-09,
+      # CURRICULUM_COUNT_AUDIT): a batch that changes either must commit the regenerated files.
+      - name: Course progress reports are current
+        run: |
+          node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/course-progress.ts --check
+          node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/curriculum-queue.ts --check
 
       - name: Ledger integrity, published hash regression and unpublished exposure (tests)
         # T.3J: the tests whose subjects are unpublished questions (lifecycle, ledger order, release gate and preflight

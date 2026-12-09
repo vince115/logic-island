@@ -2,7 +2,7 @@
 
 > 用途：多個 Agent 同時工作時，任何一個行程結束（例如 2026-12-06 下午主行程退出，兩個引擎 Agent 停了約四小時）都能從這裡接手，不重做已完成的部分。每完成一批或每個工作流有實質進度就更新本檔；以 Git 的實際狀態為準，本檔只是索引。
 >
-> 最後更新：2026-12-08（Asia/Taipei），由課程主 Session（e6aa096c）更新。負責人 2026-12-08 核准 D1、D2；IXD-1a 到 IXD-4（#129–#135）都已合併並在 Production 驗證，main `486d3a7`，314／520，互動設計島 14／14 全部發布；本島的 Production 最終驗收在本檔所在的 `docs/ixd-acceptance`。
+> 最後更新：2026-12-09（Asia/Taipei），由課程主 Session（e6aa096c）更新：加入〈並行工作流的整合協定〉與〈進行中的工作流〉。main `ee3d935`，318／520。2026-12-08 以前的紀錄在〈已完成的工作流〉。
 
 ## 重新啟動時的步驟
 
@@ -18,7 +18,152 @@
 - WIP 分支不開 PR、不合併；整合時從副本或 WIP 分支取檔案，在由 `origin/main` 建立的分支上提交。
 - 工作流完成合併後，WIP 分支保留到下一次清理（不刪除別人的分支）。
 
-## 工作流
+## 並行工作流的整合協定（2026-12-09 起）
+
+多個 Session 同時做不同的課程批次與引擎時，用這一節的規則整合。每個工作流仍自己負責實作、測試、提交與 PR；這一節只規定**整合**怎麼做。協調的管道是既有的 Session 之間的訊息（Claude 的 SendMessage），紀錄的地方是本檔的〈進行中的工作流〉；不另外建立排程或協調平台。
+
+### 每個工作流記錄的欄位
+
+在〈進行中的工作流〉裡，每個工作流一個區塊，**只改自己的區塊**（區塊之間隔著標題，各自修改不會在 Git 上衝突）。欄位：
+
+| 欄位 | 寫什麼 |
+|---|---|
+| 負責 Session | Session 的名稱（不寫個人資料） |
+| 分支與 worktree | 分支名稱；worktree 的資料夾名稱（`git wt list` 看得到的） |
+| 基準與 HEAD | 分支與 main 的 merge-base、最新推送的 commit |
+| PR | 編號 |
+| 共用檔案 | 會和其他工作流一起改的檔案（見下面的熱點） |
+| 新發布的課 | 這個 PR 讓 `lessonStatus` 變成 `complete` 的課號 |
+| 加強的既有課 | 改版號、加練習或改內容、但原本就已發布的課號 |
+| 預期的課數變化 | 只算新發布的課；加強、metadata、只有引擎的改動都是 +0 |
+| 能力相依 | 需要的引擎或資料集，以及它們的 PR 與狀態 |
+| CI 與部署 | `gates` 的結果與對應的 commit；合併後 main 的 CI 與 Vercel commit status |
+| 下一步整合動作 | 例如「等 #145 合併後併入 main」 |
+
+### 合併：一次一個，第二個同步
+
+1. **公告可以合併**：`gates` 通過後，用訊息告訴課程主 Session 與其他進行中的 Session：分支、head commit、課數變化、共用檔案。
+2. **同一時間只合併一個 PR。** 合併前再 `git fetch origin`，確認 `origin/main` 沒有在公告之後改變；改變了就照第 3 點做。
+3. **比別人晚合併的 PR 要先同步**（需要同步的情況：main 在這個 PR 的基準之後改了它也改的檔案，或這個 PR 改了課數、登錄表、共用的測試或產生的文件。以 `git diff --name-only <基準> origin/main` 與這個 PR 的檔案取交集確認；沒有重疊、也不屬於上述情況的文件或測試 PR，可以直接合併，合併後 main 的 CI 仍會在合併 commit 上跑）：
+   - 把最新的 `origin/main` 以一般的 merge 併入分支，不 rebase 已推送的分支、不強制推送。
+   - 衝突要看**意思**，不只看文字：兩邊對同一份測試的改動都要保留各自的目的。
+   - 在合併後的樹上重跑受影響的 spec 與 `gates`，然後以 `gh pr merge --merge --match-head-commit <剛測過的 head>` 合併。
+4. **公告合併完成**：新的 main commit、課數變化、改了哪些共用檔案、其他工作流要做的同步。
+5. **合併後驗證**：main 的 CI（`gates`）與 Vercel 對新 main commit 的 commit status；有發布新課的批次，再對 Production 驗證那幾堂課（TESTING_STATUS 的做法）。
+
+### 課數與批次編號（每一批最後整合之前）
+
+不要假設原本的基準課數還成立：別的工作流可能已經先合併。以下每一步都在**併入最新 `origin/main` 之後的樹**上做（上一節第 3 點）。
+
+**列出已發布的課**（在有 `node_modules` 的副本執行；只讀檔，不寫 cache）：
+
+```bash
+node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs --input-type=module -e "import { lessons } from './src/content/curriculum/index.ts'; for (const l of lessons) if (l.lessonStatus === 'complete') console.log(l.lessonId)" | sort > published-branch.txt
+```
+
+在 `origin/main` 的副本跑同一行得到 `published-main.txt`，`comm -13 published-main.txt published-branch.txt` 就是新發布的課。
+
+| 規則 | 內容 |
+|---|---|
+| 新發布的課 | 在合併後的樹上 `lessonStatus` 是 `complete`、在 `origin/main` 上不是（或還沒有這一課）的課號，以上面的指令比較得出，不用記憶或 PR 草稿裡的清單。PR 說明、`course-production.json` 新批次的 `lessons`、COURSE_CONTENT_SPECIFICATION 的批次列，三處的課號必須與它相同。 |
+| 加強既有的課 | 原本就已發布的課改內容、加練習或改版號（例如 MIS04、MIS08 加上 BPMN 圖，1.0.0 → 1.1.0）：課數 **＋0**。課號**不放進**新批次的 `lessons`（`course-progress.ts` 以 `lessons` 決定每一課屬於哪一批，放進去會改掉它原本的批次）；記在 PR 說明與本檔該工作流的「加強的既有課」。 |
+| 只有引擎或資料 | 引擎、資料集、metadata、測試或文件的改動：課數 **＋0**，**不取**批次編號，不在 `course-production.json` 新增批次（到 batch 78 為止的 77 個批次都有課）。 |
+| 課數變化 | ＝ 新發布的課的數目。合併後的樹的已發布數必須等於 `origin/main` 的已發布數加上它；不相等就停下來找原因（多發布或漏發布），不改測試去配合。 |
+| 批次編號 | 在最後整合時取 `origin/main` 的 `course-production.json` 裡最大的 `id` 加 1。草稿用的編號被別人先用了，就改成下一個，並同步改 PR 說明、`course-production.json`、COURSE_CONTENT_SPECIFICATION 與 COURSE_INVENTORY 裡的編號。一個批次只放一個 PR 的課。 |
+| 產生的文件 | `COURSE_PRODUCTION_PROGRESS.md` 與 `AUTONOMOUS_CURRICULUM_PROGRESS.md` 是產生的：衝突時**不手動合併**，取任一邊之後重新執行 `scripts/course-progress.ts` 與 `scripts/curriculum-queue.ts`，再以 `--check` 確認（兩者都還沒有接進 CI，見〈寫死課數的稽核〉）。 |
+| 共用登錄的調和 | `lessons.ts`、`units.ts`、`index.ts`、`schema.ts`（`ISLAND_IDS`）、`island-capabilities.json`：兩邊的項目都保留，順序依既有規則（島嶼順序、編號順序）。之後的路由快照（`tests/__snapshots__/route-contract.test.ts.snap`）只能多出新發布的課的頁面（預設建置與旗標開各一次），其他差異都要先找原因。 |
+| 最後合併 | 每個 PR 由負責它的工作流合併；後合併的那一個負責同步與重跑。課程主 Session 協調順序、確認 main 的 CI 與部署，不代替別的工作流合併。合併前公告、合併後公告新的 main 與課數變化。 |
+
+接著跑登錄表與課程契約的測試：`tests/curriculum.test.ts`、`tests/world*.test.ts`、`tests/island-registry.test.ts`、`tests/region-overview.test.ts`、`tests/regional-world.test.ts`、`tests/route-contract.test.ts` 與各能力的測試，以及課程相關的 E2E。
+
+### 共用的測試檔
+
+- 多個 Session 改同一份 E2E 時，保留每一邊的目的；合併後重跑受影響的 spec，並在最後的合併基準上重跑 `gates`。
+- 「AI 群島入口」（`e2e/navigation.spec.ts`）有已知的導覽延遲（[KNOWN_ISSUES](KNOWN_ISSUES.md) P2：首頁到 `/regions/ai` 偶爾要 3.7–4.5 秒）。
+  - **不**為了它加長等待時間。
+  - 它失敗時，保留原始證據：trace 與截圖，每次執行用自己的 `--output`（[CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md) §3）。
+  - 在同一個 main 基準上以同樣的設定重跑同一份 spec 來比較。
+  - 只有證據相符才歸到這個已知問題：網址停在 `/`、`/regions/ai` 的請求很快完成、首頁的 chunk 還在載入。其他的慢導覽是新的失敗，另外分析。
+
+### 寫死課數的稽核（2026-12-09）
+
+詳細的表在 [CURRICULUM_COUNT_AUDIT](../planning/CURRICULUM_COUNT_AUDIT.md)。
+
+- 驗證器與兩支產生文件的指令稿都從登錄表計算，沒有寫死課數。
+- 已發布的課是哪些，由路由快照與各島的課號清單固定（獨立的契約，保留）。
+- 重複的手動數字有四類：島嶼登錄的總數、區域概覽、`/curriculum` 部分開放的島、AI 與系統群島的導覽數字。它們每批都要改，也是合併衝突的來源。
+- 處理：在 #145 合併之後，由課程主 Session 開一個只改測試的小 PR，改成以獨立篩選從登錄表算出的值。合併之後，批次不必再改這些數字。
+- `--check` 還沒有接進 CI：在那之前，第 7 步由每個批次自己執行。
+
+### 共用檔案的熱點（2026-12-09 開啟中的 PR）
+
+| 檔案 | 一起改的 PR |
+|---|---|
+| `src/content/curriculum/lessons.ts` | #143、#144、#145 |
+| `docs/curriculum/data/island-capabilities.json` | #143、#144、#145 |
+| `src/content/curriculum/schema.ts` | #144、#145 |
+| `docs/handoff/TESTING_STATUS.md` | #143、#144（新的段落都加在最上面，晚合併的保留兩段） |
+| `docs/curriculum/data/course-production.json`、`COURSE_PRODUCTION_PROGRESS.md`、`COURSE_INVENTORY.md`、`COURSE_CONTENT_SPECIFICATION.md` | #145；之後的 MIS-4b 到 MIS-4f、SA07 |
+| `e2e/curriculum.spec.ts`、`e2e/navigation.spec.ts` | #145（課數）；#146 已合併（轉接） |
+| `e2e/case-analysis.spec.ts` | #143；#146 已合併（轉接） |
+
+## 進行中的工作流（2026-12-09）
+
+課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
+
+### 整合（課程主 Session）
+
+- 負責 Session：課程主 Session（e6aa096c）。
+- 分支與 worktree：`docs/integration-protocol`（本節）；worktree `web`。
+- 基準與 HEAD：main `ee3d935`。
+- 工作：本協定；寫死課數的稽核（〈寫死課數的稽核〉）與之後只改測試的 PR；每次合併後確認 main 的 CI 與部署；E2E 的可靠性（`case-board-hydration` 的路由處理在 teardown 時的競爭，2026-12-09 發現，另開 PR 修正）。
+- 下一步整合動作：等 #145 合併後，請 #143、#144 依序同步。
+
+### 跨瀏覽器的輸入轉接（已合併）
+
+- 分支：`test/browser-neutral-input`；PR #146 → main `ee3d935`（合併前 main 是 `1da26be`；合併時在公告之後確認 main 沒有改變）。
+- 新發布的課：無；加強的既有課：無；課數 ＋0。
+- 共用檔案：`e2e/curriculum.spec.ts`、`e2e/navigation.spec.ts`、`e2e/case-analysis.spec.ts`、`e2e/webcode-lessons.spec.ts`、`e2e/case-board-hydration.spec.ts`，新增 `e2e/browser-input.ts`；TESTING_STATUS、KNOWN_ISSUES、CROSS_BROWSER_ACCEPTANCE。
+- 後續（另開任務，等負責人開始）：P1-40 的焦點修正、水合之前的操作遺失、首頁到 `/regions/ai` 的延遲。
+
+### OPS-1：AI 工程與 MLOps 島 OPS01–OPS04（批次 79）
+
+- 負責 Session：AI 工作流（「Logic Island 多群島學習架構 v2 規劃」的 fork）。它之後接著做雲端基礎設施島（CLD-0，再分批發布 CLD01–CLD15）；2026-12-09 與課程主 Session 確認由它負責，避免兩個 Session 改同一組終端機與 devops-explorer 引擎。
+- 分支與 worktree：`ops/1-batch-1`；舊位置的 `logic-island-cn0`（WORKTREE_LIFECYCLE 的 Pending Migration）。
+- 基準與 HEAD：main `0765e42`；推送的 `5bc5e20`（正在併入 `ee3d935`）。
+- PR：#145。
+- 共用檔案：`schema.ts`（`ISLAND_IDS` 加入 `ai-engineering`、前綴 OPS）、`lessons.ts`、`units.ts`、`index.ts`、`course-production.json`、`island-capabilities.json`、進度文件、COURSE_INVENTORY／SPEC、課數與順序的測試（curriculum、world*、island-registry、region-overview、regional-world、各能力測試）、`e2e/curriculum.spec.ts`、`e2e/navigation.spec.ts`、`e2e/island-interactions.spec.ts`。
+- 新發布的課：OPS01、OPS02、OPS03、OPS04；加強：無；課數 **＋4**（318 → 322；AI 群島 29／160）。
+- 能力相依：只用既有的能力，沒有改引擎；OPS05 之後等 DL08。
+- CI 與部署：併入 `ee3d935` 之後的 `a03ccdb`，`gates` 與 Vercel 通過。
+- **已合併**：#145 → main `8278a5b`（2026-12-09）；322／520，AI 群島 29／160，規劃中的島 7 → 6。Production 驗證由 AI 工作流進行。
+- 下一步整合動作：#143、#144 併入 `8278a5b` 後依序合併。
+
+### MIS-4a：CA10 供應鏈模擬與倉儲 SQL 資料集
+
+- 負責 Session：ca10-mis4。
+- 分支與 worktree：`mis/4a-ca10`；worktree `mis4`。
+- 基準與 HEAD：main `0765e42`；`7d41f2e`。
+- PR：#143。
+- 共用檔案：`lessons.ts`、`island-capabilities.json`、TESTING_STATUS、`e2e/case-analysis.spec.ts`。
+- 新發布的課：無（引擎與資料集）；加強：無；課數 **＋0**（`lessonStatus` 與版號都沒有改，2026-12-09 以 diff 確認）。
+- 能力相依：CA10 本身；MIS10–MIS14 要用它。課程頁的初始 JavaScript 多 261 bytes（gzip 290），只有延遲載入的 loader；整合負責人依 MIS0 §7 接受，不是負責人的決定。
+- CI 與部署：`7d41f2e` 的 `gates` 通過。
+- 下一步整合動作：等 #145 合併 → 併入 main、重跑 → 合併 → 公告。之後是 MIS10–MIS14 的批次（預計 ＋5；批次編號以當時 main 的最大編號加 1，草稿暫用 80）。
+
+### MD2：流程圖引擎（BPMN 的 pool 與 lane、DFD 的層級與平衡）
+
+- 負責 Session：md2-engine。
+- 分支與 worktree：`md2/flow-engine`；worktree `md2`。
+- 基準與 HEAD：main `0765e42`；`79f37ec`。
+- PR：#144。
+- 共用檔案：`lessons.ts`、`schema.ts`、`src/content/world/activities.ts`、`island-capabilities.json`、TESTING_STATUS、KNOWN_ISSUES。
+- 新發布的課：無；加強：無；課數 **＋0**（2026-12-09 以 diff 確認）。
+- 能力相依：MD2 本身；SA07（＋1）、MIS04 與 MIS08 的 BPMN 加強（＋0，升為 1.1.0）要用它。
+- CI 與部署：`79f37ec` 的 `gates` 通過。
+- 下一步整合動作：等 #145 合併（#143 若先準備好就排在 #143 之後）→ 併入 main、重跑 → 合併 → 公告。之後 SA07 與 MIS04、MIS08 的加強。
+
+## 已完成的工作流（2026-12-08 以前）
 
 | 工作流 | 分支（最新推送） | 位置 | 基準 | 狀態 | 下一步 |
 |---|---|---|---|---|---|

@@ -161,6 +161,18 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - Firefox 仍無法在本機沙箱啟動；真機、輔助科技沒有測。
   - 不宣稱 WebKit 相容。
 
+### OPS-1 的合併與 Production 驗證（2026-12-09，main `8278a5b`，`docs/ops1-acceptance`）
+
+- #145 以 merge commit 合併為 main `8278a5b`。合併時的 head 是 `a03ccdb`，也就是測過的分支併入 main `ee3d935`（#146）之後的結果。
+- 併入之後重跑：TypeScript、ESLint 都是 0 個錯誤；E2E curriculum 與 navigation 在桌機與手機 125 passed／3 skipped／0 failed。#146 只改 e2e 的輔助檔與文件，沒有改 `src`，所以沿用先前 354 頁的 build。
+- `a03ccdb` 的 trials-ci（run 48303719726）是 `success`，Vercel 也是 `success`；main `8278a5b` 的 Vercel commit status 是 `success`。
+- Production（https://logic-island-psi.vercel.app）用 curl 確認：
+  - `/curriculum` 的 h1 是「322 堂課，二十三座島。」。
+  - OPS01–OPS04 四個頁面都回 200，h1 是課名。
+  - 首頁「更多學習群島」的 AI 人工智慧群島是「已開放 29／160 堂」，`/regions/ai` 連到 `#island-ai-engineering`。
+- 合併前在檢查副本的驗證，見 `course-production.json` 第 79 批的 `tests`。
+- 發布紀錄：`course-production.json` 第 79 批補上 `pr`（#145）與 `merged`（`8278a5b`），進度文件重新產生。
+
 ### MIS-3 的合併與 Production 驗證（2026-12-09，main `c077683`，`docs/mis3-acceptance`）
 
 - #140 以 merge commit 合併為 main `c077683`（合併時的 head 是測過的 `a1b6659`）。Vercel 對 `c077683` 的 commit status 是 `success`；main 的 CI（`gates`，run 48256276474）：`success`。
