@@ -69,5 +69,6 @@ UI 已經教過的（UI09 的色階、UI13 的深色主題）只用一句話引�
   - DSY11 等 MD2 的 process-model 整合並驗證後才寫。DSY12 在 DSY11 之後發布，因為一座島的課要是前 n 堂。
   - 所以 `island-capabilities.json` 記為 `prepared`，不是 `ready`。
   - W18d 沒有自己的階段 id（`WEB_STAGES_BUILT` 到 W18 為止），所以 DSY02、DSY03 的 `DSY_SHAPES` 列寫 W18；DSY-0 稽核表裡寫的「W18d」指的是同一組控制項。
+  - DSY01 的列加上 W15：它的固定頁面以 W15 的 `every` 逐一檢查三個按鈕。稽核表只寫了 W16。
 
 課程狀態與 3D 地景分離：設計系統島的 `mapState` 是 `'planned'`。

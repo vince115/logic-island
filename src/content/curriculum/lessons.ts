@@ -896,8 +896,9 @@ const dsyCase = (blueprint: string, stages: string[], pages = true): DsyShape =>
   ({ blueprint, activity: 'case-analysis', capabilities: pages ? ['case-analysis', 'web-code'] : ['case-analysis'], visualization: 'none', stages, modes: [] });
 export const DSY_SHAPES: Readonly<Record<string, DsyShape>> = {
   // What a design system is: team artefacts sorted into style guide, component library and design system (CA1), whether
-  // a team needs one from a decision table (CA2); one button made three times on three pages, observed (W16 same).
-  DSY01: dsyCase('case-study-board', ['CA1', 'CA2', 'W16']),
+  // a team needs one from a decision table (CA2); one button made three times on three pages, observed (W16 same; W15's
+  // `every` reads each of the three buttons).
+  DSY01: dsyCase('case-study-board', ['CA1', 'CA2', 'W15', 'W16']),
   // Design tokens: colour, type and spacing tokens set with the panel's token controls (W18), components that use them
   // measured (W15 contrast, W16 scale and same); names and hard-coded values read in a case (CA1).
   DSY02: dsyPage('design-token-board', ['W15', 'W16', 'W18', 'CA1'], ['beginner']),
