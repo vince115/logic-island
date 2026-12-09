@@ -43,7 +43,7 @@ describe('registration: the design-systems island (DSY-1)', () => {
   });
   it('adds no capability, activity or stage: W18d extends W18 without a stage id', () => {
     expect(WEB_STAGES_BUILT).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18']);
-    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9']);
+    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9', 'CA10']); // MIS-4a (#143) built CA10
     for (const a of ['design-token-board', 'case-study-board', 'a11y-checker', 'pipeline-diagram']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
   });
   it('is recorded in island-capabilities.json as prepared, not ready: DSY01–DSY10 have rows, DSY11 waits for MD2 and DSY12 for DSY11', () => {

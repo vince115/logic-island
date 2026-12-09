@@ -462,3 +462,25 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   await expect(page.getByRole('button', { name: '檢查' }).first()).toBeVisible();
   await expect.poll(() => seen.length).toBeGreaterThan(0);
 });
+
+// MIS-4a (CA10): the week-by-week supply explorer (supply-explorer.tsx) is its own lazy chunk. The home page, /curriculum
+// and case lessons without a worked supply chain (an SA lesson, an MIS kpi-dashboard lesson) never request it; a lesson
+// with a worked supply example does (none until MIS10 is published).
+test('供應鏈的逐週探索器只在有供應鏈範例的課程頁載入', async ({ page }) => {
+  const seen: string[] = [];
+  // Strings only the explorer's own chunk has: the shared lesson chunk holds its loader's loading and failure lines
+  // (「逐週探索器正在載入…」「逐週探索器沒有載入成功」), which is why these are not just「逐週探索器」.
+  const marks = ['逐週探索器：', '這組設定的逐週結果'];
+  page.on('response', async r => { if (!/\.js(\?|$)/.test(r.url())) return; try { const text = await r.text(); if (marks.some(m => text.includes(m))) seen.push(r.url()); } catch { /* gone */ } });
+  for (const path of ['/', '/curriculum', '/curriculum/software-development-life-cycle', '/curriculum/crm-systems']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+  }
+  expect(seen, 'no explorer before a lesson with a worked supply chain').toEqual([]);
+  const worked = lessons.filter(l => curriculum.contents[l.lessonId]?.cases?.scenarios.some(s => s.supply?.worked));
+  for (const l of worked) {
+    await page.goto(`/curriculum/${l.slug}`);
+    await expect(page.getByRole('heading', { name: /^逐週探索器：/ }).first(), l.lessonId).toBeVisible();
+    await expect.poll(() => seen.length, l.lessonId).toBeGreaterThan(0);
+  }
+});
