@@ -1,6 +1,8 @@
+import { DFD_RULES } from './dfd';
+import { BPMN_RULES, FLOW_RULES } from './flow-rules';
 import { nodeMap } from './graph';
 import { kindLabel, normName, PROFILES, profileOf, quote, spaced, type NotationProfile } from './profiles';
-import type { ModelDiagram, ModelFailure, ModelNotation, ModelRuleScope } from './types';
+import type { ModelContext, ModelDiagram, ModelFailure, ModelNotation, ModelRuleScope } from './types';
 import { USE_CASE_RULES } from './use-case';
 
 /*
@@ -9,7 +11,9 @@ import { USE_CASE_RULES } from './use-case';
  * 3): `standard`, the notation's own rule, or `lesson`, a teaching constraint of this site stricter than the notation.
  * A lesson rule's label starts with 「本課的規則」, every one of its messages says 「本課的規則」, and its note says what
  * the notation itself allows, so a simplification is never presented as a universal requirement. The common rules are
- * here; each notation's own are in its module (use-case.ts).
+ * here; each notation's own are in its module (use-case.ts; MD2: flow-rules.ts for BPMN, dfd.ts for DFD). MD2: a rule
+ * may read other diagrams (`ctx`, DFD balancing reads the level above), and two relationships of a kind that tells its
+ * relationships apart by label (`byLabel`: data flows, messages) are different relationships when their labels differ.
  */
 
 export interface ModelRuleDef {
@@ -19,7 +23,7 @@ export interface ModelRuleDef {
   optional?: boolean;
   /** A lesson rule: what the notation itself allows, and why this site asks for more. */
   note?: string;
-  check: (d: ModelDiagram, p: NotationProfile) => ModelFailure[];
+  check: (d: ModelDiagram, p: NotationProfile, ctx: ModelContext) => ModelFailure[];
 }
 
 const COMMON_RULES: Readonly<Record<string, ModelRuleDef>> = {
@@ -57,14 +61,15 @@ const COMMON_RULES: Readonly<Record<string, ModelRuleDef>> = {
     check: (d, p) => {
       const nodes = nodeMap(d), by = new Map<string, string[]>();
       for (const e of d.edges) {
-        const directed = p.edges[e.kind]?.directed ?? true;
-        const k = `${e.kind}|${directed ? `${e.from}>${e.to}` : [e.from, e.to].sort().join('|')}`;
+        const info = p.edges[e.kind], directed = info?.directed ?? true;
+        const k = `${e.kind}|${directed ? `${e.from}>${e.to}` : [e.from, e.to].sort().join('|')}|${info?.byLabel ? normName(e.label ?? '') : ''}`;
         by.set(k, [...by.get(k) ?? [], e.id]);
       }
       const name = (id: string) => quote(nodes.get(id)?.name ?? id);
       return [...by.values()].filter(ids => ids.length > 1).map(ids => {
-        const e = d.edges.find(x => x.id === ids[0])!, label = kindLabel(p, e.kind);
-        const what = p.edges[e.kind]?.directed === false ? `${name(e.from)}與${name(e.to)}之間畫了 ${ids.length} 條${label}` : `${name(e.from)} ${label} ${name(e.to)} 畫了 ${ids.length} 條`;
+        const e = d.edges.find(x => x.id === ids[0])!, info = p.edges[e.kind], label = kindLabel(p, e.kind);
+        const data = info?.byLabel && e.label?.trim() ? `（${info.labelName}：${e.label}）` : '';
+        const what = info?.directed === false ? `${name(e.from)}與${name(e.to)}之間畫了 ${ids.length} 條${label}` : `${name(e.from)} ${label} ${name(e.to)}${data} 畫了 ${ids.length} 條`;
         return { rule: 'model.duplicate-edge', message: `${what}（本課的規則：同一種關係在兩個元素之間只畫一次）。`, elements: ids };
       });
     },
@@ -73,7 +78,8 @@ const COMMON_RULES: Readonly<Record<string, ModelRuleDef>> = {
 
 /** The rules of every notation (common first), looked up without building a table at import time. */
 export function ruleDef(id: string): ModelRuleDef | undefined {
-  return Object.hasOwn(COMMON_RULES, id) ? COMMON_RULES[id] : Object.hasOwn(USE_CASE_RULES, id) ? USE_CASE_RULES[id] : undefined;
+  for (const table of [COMMON_RULES, USE_CASE_RULES, FLOW_RULES, BPMN_RULES, DFD_RULES]) if (Object.hasOwn(table, id)) return table[id];
+  return undefined;
 }
 /** Whether `id` is one of the rules of the notation (optional ones included). */
 export const isRuleOf = (notation: ModelNotation, id: string) => PROFILES[notation].rules.includes(id) && !!ruleDef(id);
@@ -88,8 +94,8 @@ export function ruleLabel(notation: ModelNotation, id: string): string {
   return r ? spaced(`${scopeLabel(notation, r.scope)}：${r.label}`) : id;
 }
 
-/** The failures of the given rules on a diagram, rule by rule in the order given. */
-export function ruleFailures(d: ModelDiagram, ids: readonly string[]): ModelFailure[] {
+/** The failures of the given rules on a diagram, rule by rule in the order given (`ctx`: the other diagrams it may refer to). */
+export function ruleFailures(d: ModelDiagram, ids: readonly string[], ctx: ModelContext = {}): ModelFailure[] {
   const p = profileOf(d);
-  return ids.flatMap(id => ruleDef(id)?.check(d, p) ?? []).map(f => ({ ...f, message: spaced(f.message) }));
+  return ids.flatMap(id => ruleDef(id)?.check(d, p, ctx) ?? []).map(f => ({ ...f, message: spaced(f.message) }));
 }

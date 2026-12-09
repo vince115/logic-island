@@ -68,7 +68,8 @@
     - 沒有已發布課程的島顯示「尚未開放課程」與規劃中的堂數。
     - 規劃中的堂數由 `unopenedCount()`（`src/content/world/catalog.ts`）從課程登錄表算出，沒有寫死；狀態由 `islandProgressState()`（`src/lib/progress.ts`）決定。學習紀錄的格式與儲存沒有改。
     - 涵蓋的地方：課綱目錄的全站進度、每座島的卡片與段落、每堂課的「學習進度」、首頁與區域地圖的島嶼科目面板。測試：`tests/progress.test.ts`、`tests/island-progress-dom.test.tsx`、`e2e/curriculum.spec.ts`、`e2e/regional-world.spec.ts`（旗標建置）。
-- （2026-12-06，**追蹤中的後續工作**，產品負責人決定）MIS04、MIS08 先以步驟表（泳道欄位）、排序與決策表發布，課文說明 BPMN 圖之後補上。待 model-diagram 的 MD2（BPMN 子集）完成後，替兩堂課加上 BPMN 練習並升為 1.1.0；見 `docs/curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md` §9.1a。
+- （2026-12-06，**追蹤中的後續工作**，產品負責人決定）MIS04、MIS08 先以步驟表（泳道欄位）、排序與決策表發布，課文說明 BPMN 圖之後補上。待 model-diagram 的 MD2（BPMN 子集）完成後，替兩堂課加上 BPMN 練習並升為 1.1.0；見 `docs/curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md` §9.1a。**2026-12-09**：MD2 已建好（`md2/flow-engine`，SA0 §19）；兩堂課的 BPMN 練習與 1.1.0 還沒有做，是 SA07 之後的另一個批次。
+- （2026-12-09，MD2 的已知限制，**不是錯誤**，見 `docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md` §19.8）同一張 BPMN 圖裡同名的元素只能畫一次（`model.duplicate`），兩個結束事件或兩個閘道要取不同的名字；分層排版只求確定，不保證線不交叉，文字版是權威；包容與事件閘道、子流程、資料字典的拆分都不在子集裡。
 - （2026-12-08，跨瀏覽器驗收，**未修正**）WebKit 的其他差異（`docs/planning/CROSS_BROWSER_ACCEPTANCE.md` §4.2、§4.3）：
   - RWD10 的 `sizes` 練習在改變寬度之後，WebKit 選到的圖片和 Chromium 不同，參考解答不通過；要以最小頁面重現後再決定改練習或改檢查。
   - UI07 的常見錯誤（`keep-all`）與 WEB13 的常見錯誤（`keydown` 沒有檢查 `event.key`）在 WebKit 會通過，也就是這兩個錯誤在 WebKit 抓不到。
