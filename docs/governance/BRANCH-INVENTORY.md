@@ -1,6 +1,6 @@
 # 分支、PR 與 Worktree 盤點（BRANCH-INVENTORY）
 
-> 更新日期：2026-12-09（Asia/Taipei）｜驗證基準：`origin/main` `aea99f0`｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 `headRefOid`、檔案內容比對、`gh pr view`（mergeable、checks）、`git wt list`。
+> 更新日期：2026-12-09（Asia/Taipei）｜驗證基準：`origin/main` `8d5e695`（Merge PR #144；盤點從 `aea99f0` 開始，期間 #144 由負責的 Session 合併）｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 `headRefOid`、檔案內容比對、`gh pr view`（mergeable、checks）、`git wt list`。
 >
 > 判定規則：落後 main **不等於**無效。分支只有在下列任一成立時才算已整合：(1) 是 `origin/main` 的祖先；(2) `git cherry` 沒有 `+`（每個 commit 都有等價 patch 在 main）；(3) 對應的 PR 已合併且分支 HEAD 是 PR head 的祖先；(4) 由已合併 PR 的標題與檔案內容逐一確認被取代。其餘一律保留。
 
@@ -33,7 +33,6 @@
 | 分支 | PR | 狀態 | 負責 |
 |---|---|---|---|
 | `mis/4a-ca10` | #143 | MERGEABLE／UNSTABLE（gates 執行中） | `ca10-mis4` Session |
-| `md2/flow-engine` | #144 | MERGEABLE／UNSTABLE（gates 執行中），worktree `md2` IN USE | `md2-engine` Session |
 | `dsy/w18d-token-controls` | #152 | MERGEABLE／UNSTABLE（gates 執行中） | 「多群島學習架構 v2」Session（執行中） |
 | `p6/release-record` | #7 | CONFLICTING（文件 3 檔） | 「五區域架構擴展」Session |
 | `p9/phone-layout-fix` | #35 | CONFLICTING（17 檔，含程式） | 「Fix P9 phone layout」Session（app worktree，IN USE） |
@@ -70,13 +69,12 @@
 - **T.3J 公開快照之前的舊歷史分支（僅本機，不得推送）**：`nav/unified-sidebar`、`trials/mvp`（本機版本，`f241639`，與 `origin/trials/mvp` 不同）、`t3j/private-split`、`backup/trials-mvp-0b01365`、`m3/regional-layout-ring`、`m3/glb-preproduction`、`m3/llm-glb-prototype`、`m3/mobile-contextual-labels`、`m3/runtime-integration-preflight`、`m3/db-llm-runtime-integration`、`m3/mobile-marker-occlusion-fix`、`phase-d/basics-glb`（本機領先遠端 57）。它們和 main 只共用 2026-10-29 的前三個 commit；`nav/unified-sidebar`、`trials/mvp`、`backup/*` 有 17 個試題批次檔（main 只有 2 個），推定含**未發布試題**。repository 是 PUBLIC：任何推送都是洩漏。M3 的 GLB 原型是否保留為參考屬 D-08。
 - `origin/phase-d/basics-glb`（遠端，舊歷史，41 個 commit）：樹中沒有試題檔；M3.1 原型，D-08。
 
-## 3. Open PR（9）
+## 3. Open PR（8；#144 已於 2026-12-09 合併為 `8d5e695`）
 
 | PR | 分支 | 狀態 | 建議 |
 |---|---|---|---|
 | #152 | `dsy/w18d-token-controls` | gates 執行中 | 負責 Session 合併 |
 | #150 | `test/derived-counts` | CLEAN ✓ | 負責 Session 先合併（`dsy/1-batch` 依賴它） |
-| #144 | `md2/flow-engine` | gates 執行中 | 依整合協定，#150 之後同步再合併 |
 | #143 | `mis/4a-ca10` | gates 執行中 | 同上；之後 `mis/4b-batch` 推送開 PR |
 | #44（Draft） | `presence/visitor-population` | 衝突 | 等 D-06 |
 | #35 | `p9/phone-layout-fix` | 衝突 | D-07：重做或關閉 |
@@ -90,7 +88,7 @@
 | `logic-island`（主） | `nav/unified-sidebar` | 12 未提交 | 主目錄，不清理 |
 | `.worktrees/logic-island/dsy` | `dsy/1-batch` | 3 未提交、未推送 | 不符（2、3、4） |
 | `.worktrees/logic-island/m3-ring` | `m3/mobile-marker-occlusion-fix` | 乾淨、未推送、舊歷史 | 不符（2、4） |
-| `.worktrees/logic-island/md2` | `md2/flow-engine` | IN USE | 不符（2、6） |
+| `.worktrees/logic-island/md2` | `md2/flow-engine` | PR #144 已合併；IN USE | 第 2 項已成立，第 6 項不符：由 `md2-engine` Session 自行清理 |
 | `.worktrees/logic-island/mis4` | `mis/4b-batch` | 未推送 | 不符（2、4） |
 | `.worktrees/logic-island/p9-s0` | `p9/s0-island-visual-standard` | 乾淨，PR #19 未合併 | 不符（2） |
 | `.worktrees/logic-island/web` | `test/derived-counts` | 乾淨，PR #150 未合併 | 不符（2） |

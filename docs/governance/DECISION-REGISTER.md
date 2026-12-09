@@ -1,6 +1,6 @@
 # 待決策登記（DECISION-REGISTER）
 
-> 更新日期：2026-12-09（Asia/Taipei）｜驗證基準：`origin/main` `aea99f0`｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、Session 記憶中的使用者決策紀錄。
+> 更新日期：2026-12-09（Asia/Taipei）｜驗證基準：`origin/main` `8d5e695`（Merge PR #144；盤點從 `aea99f0` 開始，期間 #144 由負責的 Session 合併）｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、Session 記憶中的使用者決策紀錄。
 >
 > 只列需要使用者（產品負責人）決定的事。Agent 不代為決定；決定後在「決定」欄記錄日期與內容，並把後續動作移到 DEVELOPMENT-QUEUE。
 

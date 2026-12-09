@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-09（Asia/Taipei）｜驗證基準：`origin/main` `aea99f0`（Merge PR #151）｜更新者：Project Coordinator Session（全域盤點）
+> 更新日期：2026-12-09（Asia/Taipei）｜驗證基準：`origin/main` `8d5e695`（Merge PR #144；盤點從 `aea99f0` 開始，期間 #144 由負責的 Session 合併）｜更新者：Project Coordinator Session（全域盤點）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`（149 個 PR）、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（皆 up to date）、`src/content/curriculum` 與 `src/content/trials` 的登錄表。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令，不沿用本檔。
 
@@ -20,13 +20,13 @@
 
 [CLAUDE_HANDOFF](../handoff/CLAUDE_HANDOFF.md) 與 [IMPLEMENTATION_STATUS](../handoff/IMPLEMENTATION_STATUS.md) 的開頭寫於 2026-10-29（當時「沒有 .git」），已不反映現況：保留為歷史，現況以本檔為準。
 
-## 2. 五大區域的真實課程完成度（main `aea99f0`）
+## 2. 五大區域的真實課程完成度（main `8d5e695`，322 堂已於合併後重算）
 
 計算依據：`src/content/curriculum/index.ts` 的 `lessons` 中 `lessonStatus === 'complete'` 的課（322 堂，全部 `complete`；驗證器要求每堂已發布的課都有程式碼或互動活動，所以「已發布」＝「可完整操作的互動課」）。分母是目錄（catalog）規劃的 520 堂。標題、Coming Soon 與規劃中的課不計入完成。
 
 | 區域 | 島嶼數 | 規劃課數 | 已發布（可操作互動） | 規劃中 | 規劃中且缺互動引擎 | 已完成未發布（分支上） | 完成比例 |
 |---|---|---|---|---|---|---|---|
-| CS 程式與資訊 | 8 | 160 | 135 | 25 | 25（SA 14、MIS 11；引擎在 #144、#143） | MIS10–MIS14（`mis/4b-batch`，僅本機） | 84.4% |
+| CS 程式與資訊 | 8 | 160 | 135 | 25 | 25（SA 14：MD2 已由 #144 合併，MD3–MD6 未做；MIS 11：CA10 在 #143） | MIS10–MIS14（`mis/4b-batch`，僅本機） | 84.4% |
 | AI 人工智慧 | 7 | 160 | 29 | 131 | 91（ML 25、DL 25、AG 25、OPS 16）；另 40 堂（LLM 22、GEN 18）能力已備妥、被 ML／DL 的先修擋住 | — | 18.1% |
 | Design 數位設計 | 4 | 56 | 29 | 27 | 27（UX 15、DSY 12） | DSY01–DSY03（`dsy/1-batch`，僅本機，進行中） | 51.8% |
 | Web 網頁與應用 | 4 | 55 | 55 | 0 | 0 | — | 100% |
@@ -51,7 +51,7 @@
 |---|---|---|
 | 3D 世界與區域地圖 | 合併、部署（首頁世界、`/regions/*`）；多區域世界（P8）與 P9.3–P9.8c 視覺升級**合併但旗標關閉** | P9.8c #38；啟用依 `P9_8C_RELEASE_GATE.md`，屬使用者決策（D-03）。P8 A1-P Preview 驗收被 Vercel SSO 擋住（D-04） |
 | 課程導覽與 Sidebar | 合併、部署 | `a8f5917` nav: unified sidebar（2026-11-12），R6 區域概覽 |
-| 互動實驗引擎 | 合併、部署：program-code、python-code、sql 系列、network-protocol、terminal（E1–E40）、web-code（W1–W18b）、devops-explorer（D1–D6）、llm-explorer、case-analysis（CA1–CA9）、model-diagram MD1 | 進行中：CA10（#143）、MD2（#144）、W18d（#152）。缺：ML 的 data-explorer、DL 的訓練曲線、AG 的 agent trace、UX、DSY 的 design-token board、CLD 的架構模擬 |
+| 互動實驗引擎 | 合併、部署：program-code、python-code、sql 系列、network-protocol、terminal（E1–E40）、web-code（W1–W18b）、devops-explorer（D1–D6）、llm-explorer、case-analysis（CA1–CA9）、model-diagram MD1 | MD2（BPMN、DFD）於 #144 合併。進行中：CA10（#143）、W18d（#152）。缺：ML 的 data-explorer、DL 的訓練曲線、AG 的 agent trace、UX、DSY 的 design-token board、CLD 的架構模擬 |
 | 學習進度與解鎖 | 互動、合併（先修＝編號順序，`curriculum-queue.ts` 的規則） | — |
 | 試煉與 Exam Engine | 骨架＋互動，**Production 未啟用**（`LOGIC_ISLAND_TRIALS=1` 才建置） | main 上 53 題可作答；5 個考試（APCS、MOEX、銀行 IT、iPAS AIAP、CCAR-F）狀態皆 `planned` |
 | 題庫發布與模擬考 | 部分在分支上 | 結構檢查、免費練習與自動發布工具在 `origin/trials/mvp`（`8c36677`，2 個 commit，**未合併**，D-05）。私有題庫只在 `../logic-island-private/question-bank` |
@@ -60,9 +60,9 @@
 | 無障礙、效能與安全性 | 部分：web-code 的無障礙檢查、P8.5 效能熱修、試題洩漏掃描（`trials:leak-scan`） | 無全站無障礙稽核報告 |
 | CI/CD 與正式部署 | 合併、部署：GitHub Actions `trials-ci`（`gates`）、Vercel main 自動部署 | `aea99f0`：Vercel success；`gates` 執行中（本盤點時）。前四次 main 的 run 為 `cancelled`（新 push 取消舊 run 的併發設定） |
 
-## 4. Production 與 main（2026-12-09 22:30）
+## 4. Production 與 main（2026-12-09 22:45）
 
-- `origin/main` = `aea99f0`；GitHub combined status `success`（Vercel：Deployment has completed）；`gates` check run 執行中。
+- `origin/main` = `8d5e695`（#144 合併）；盤點開始時的 `aea99f0` combined status `success`（Vercel）。`8d5e695` 的 status 在本檔提交時為 `pending`，最終結果見 PR 說明。
 - Production 只部署 main；旗標（`LOGIC_ISLAND_TRIALS`、`LOGIC_ISLAND_REGIONAL_WORLD`、P9 相關）在 Production 未設定。
 - 本機主工作目錄停在 2026-11-12 的舊分支 `nav/unified-sidebar` 且有 12 個未提交檔案（見 BRANCH-INVENTORY §4、D-01）；新工作不要在主目錄進行。
 
@@ -73,6 +73,6 @@
 | 本機分支 | 176 | 176 | WORKTREE_LIFECYCLE 規定「不刪除已合併的 branch」；140 個可清理，待 D-02 |
 | 遠端分支 | 159（不含 main） | 159 | 139 個已合併；刪除同屬 D-02 |
 | Worktree | 10（主目錄＋9） | 10 | 沒有一個符合七項清理條件（全部都有未併入 main 的 commit） |
-| Open PR | 9（1 Draft） | 9 | 4 個由正在執行的 Session 負責；5 個停滯（D-07） |
+| Open PR | 9（1 Draft） | 8 | #144 於盤點期間由負責的 Session 合併；3 個由執行中的 Session 負責；5 個停滯（D-06、D-07） |
 | 未推送的本機分支 | 21 | 21（已備份） | Git bundle 在 `~/dev-hub/backups/logic-island/20261209-223150-main-checkout-dirty/` |
 | 有未提交變更的工作目錄 | 3（主目錄 12、`dsy` 3、`logic-island-cn0` 1） | 3 | 主目錄的變更另存 patch 於同一備份目錄 |
