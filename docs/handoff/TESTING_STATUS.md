@@ -90,6 +90,23 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 結果（暫存的檢查副本，main `c077683`＋本批）：tsc 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 202 檔：第一次完整執行（探索器改成由伺服器先算之前）6250 passed／0 failed／9 skipped；改完之後再跑一次是 6248 passed／4 failed／9 skipped。4 個失敗都是 5 秒上限的逾時（5,015–5,303 ms）：KUB11、KUB12 的終端機課，以及讀取 release build 的 world-review，都與本批無關。當時其他 session 的跨瀏覽器測試讓負載到 20–36；只重跑這四個檔案時，main `c077683` 在同樣負載下失敗 29 項。本批改動的測試（`case-supply` 兩個檔）24／24 通過；乾淨的完整執行以 CI 的 `gates` 為準；release build 通過（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）。E2E 桌機＋手機：`case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`（4 個 worker）206 項 203 passed／1 skipped／2 failed，兩個失敗是新測試把共用 chunk 裡探索器的載入字樣誤認成探索器（改成只認探索器 chunk 的字串後 2／2 passed）；`regional-world`（旗標，2 個 worker）39 passed／8 skipped／3 failed：`stress=glb` 兩項在 main `c077683` 同樣條件下也失敗（已知），手機的「焦點跟著網址」重複 3 次本分支 3／3、main 2／3，都是負載下的 3D 不穩定（`/world*` 的初始 JavaScript 與 main 逐位元組相同）。詳細見 MIS0 §16.7。
 - 沒有做：沒有 MIS10–MIS14 的頁面，探索器只在 jsdom 測過，沒有在瀏覽器量 375 px 與鍵盤操作（MIS10 發布時做）；ER 與 SQL 的課程測試、E2E 擴充到 MIS11 隨 MIS11 的課一起做；真機。
 
+### 跨瀏覽器的輸入轉接（2026-12-09，`test/browser-neutral-input`，對 Production）
+
+- 內容：`e2e/browser-input.ts` 讓五個課程 spec 在各引擎有同一個意思（`docs/planning/CROSS_BROWSER_ACCEPTANCE.md` §6）。
+  - Chromium 不變：同樣的按鍵事件、沒有過濾、沒有略過。
+  - 其他引擎：鍵盤做不到的步驟記 `keyboard-not-covered`；只有 Chromium 的測試工具以理由略過；WebKit 的五種引擎訊息逐字比對並記 `engine-noise`，其中三種只在導覽中才不算。
+  - SA03 改成先等欄位啟用再輸入（測試的時序問題，沒有刪斷言）。
+  - 「所有完整教材不水平溢出」在 Chromium 以外的時限是 600 秒（Chromium 仍 180 秒）。
+- 執行方式：隔離副本（`c077683` 加上這個分支的 e2e），Playwright 1.64.1，對 Production，4 個 worker，世界旗標不設，一次只跑一組。另外以 1 個 worker 走兩次全部 318 堂（WebKit 桌機與 iPhone 13）量引擎訊息與時間。
+- 結果（454 項）：
+  - Chromium：第一版 451／0／3；最終版 449／2／3。兩項失敗是首頁到 `/regions/ai` 偶爾要 3.7–4.5 秒，Production 既有的延遲，見 KNOWN_ISSUES。
+  - WebKit：第一版 388／59／7；最終版 **390／57／7**。
+  - 最終版 WebKit 的 57 項：P1-40 40、RWD10 2、macOS 鍵盤慣例 12、MOB09 1、水合之前的操作遺失 1、一次網路傳輸停頓 1。分類與證據在 §6.4。
+- 沒有做到的：
+  - 執行 C 的 trace 被接著開始的執行 D 清掉（Playwright 每次執行會先清空輸出目錄），只能事後以探測重現；之後每次執行用自己的 `--output`（§3）。
+  - Firefox 仍無法在本機沙箱啟動；真機、輔助科技沒有測。
+  - 不宣稱 WebKit 相容。
+
 ### MIS-3 的合併與 Production 驗證（2026-12-09，main `c077683`，`docs/mis3-acceptance`）
 
 - #140 以 merge commit 合併為 main `c077683`（合併時的 head 是測過的 `a1b6659`）。Vercel 對 `c077683` 的 commit status 是 `success`；main 的 CI（`gates`，run 48256276474）：`success`。
