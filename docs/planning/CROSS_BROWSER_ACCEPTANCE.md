@@ -43,6 +43,8 @@ export default defineConfig({
 - 瀏覽器：`node node_modules/@playwright/test/cli.js install firefox webkit`（版本跟著 lockfile 的 Playwright）。
 - 選擇的 spec：`e2e/webcode-lessons.spec.ts`、`e2e/case-analysis.spec.ts`、`e2e/curriculum.spec.ts`、`e2e/navigation.spec.ts`、`e2e/case-board-hydration.spec.ts`（課程頁、練習、課綱、側欄與導覽；3D 的 spec 依賴 Chromium 的 WebGL 與像素比對，不在這個矩陣）。
 - 引擎層級：web-code 的範例與練習可以在 Firefox、WebKit 重跑 `tests/curriculum-webcode.test.ts`，做法是讓 `tests/support/webcode-browser.ts` 以環境變數選引擎（只在副本修改；傳統捲軸的那一組只對 Chromium 有意義）。
+- 2026-12-09 起，跨引擎的輸入、WebKit 的引擎訊息與只有 Chromium 才有的測試工具都在 `e2e/browser-input.ts`（§6），**不必再修改 spec**；副本只需要上面的設定檔。
+- 每一次執行用自己的輸出目錄（`--output <資料夾>`）：Playwright 每次執行會先清空輸出目錄，接著跑的第二次會刪掉第一次失敗的 trace 與截圖（§6.4 的執行 C 就因此遺失了 trace）。重的 spec 一次只跑一組，並記錄 worker 數。
 
 ### 3.1 判讀失敗
 
@@ -113,3 +115,109 @@ web-code 的檢查在一個看不見的沙箱 iframe 裡執行（`src/lib/webcod
 - 作業系統設定：減少動態、強制色彩、文字放大只以 Playwright 模擬或完全沒有測。
 - 品牌瀏覽器：Playwright 的 Firefox、WebKit 是它自己的建置，不等於使用者安裝的 Firefox、Safari。
 - WCAG：以上任何結果都**不構成** WCAG 2.x 符合性的聲明；需要人工稽核（含輔助科技）才能做這種聲明。
+
+## 6. 跨瀏覽器的輸入轉接與第二次執行（2026-12-09，`test/browser-neutral-input`）
+
+§4.2 在副本裡做的測試調整，現在改成提交的程式 `e2e/browser-input.ts`，五個 spec（`webcode-lessons`、`case-analysis`、`curriculum`、`navigation`、`case-board-hydration`）都用它。**Chromium 的行為不變**：同樣的按鍵事件（DevTools protocol）、沒有任何過濾、沒有略過（§6.4 的執行 A、C 都沒有任何轉接的附註）。`playwright.config.ts` 仍只有 Chromium 的兩個專案，CI 不跑 E2E。
+
+和 §4.2 的副本調整不同的地方：
+
+- `select` 的逐字選取：美式鍵盤上的字元在 WebKit 也送真的按鍵；只有中文、全形括號這類字元才改用 `selectOption`，並在測試上記 `keyboard-not-covered`（§4.2 是 WebKit 一律 `selectOption`、沒有記錄）。
+- 導覽中止的三種訊息只在頁面**正在導覽**時才不算（§6.2）；§4.2 是不論何時都略過。
+- 「所有完整教材不水平溢出」在 Chromium 以外給 600 秒（§4.2 給 900 秒）；依據是 §6.4 的量測。
+
+### 6.1 每個工具在各引擎做什麼
+
+| 工具 | Chromium | WebKit、Firefox | 測試報告 |
+|---|---|---|---|
+| `typeKeys(page, text)`：對取得焦點的元素逐字送出按鍵 | 每個字元一個 DevTools protocol 的按鍵事件（任何字元，含中文） | Playwright 自己的鍵盤：只有美式鍵盤上的字元會送出真的按鍵事件（keydown、keypress、input）；其他字元 Playwright 只會插入文字、沒有按鍵事件，`select` 不理會。所以文字裡有這種字元時**什麼都不送**並回傳 `false`，由呼叫的地方決定 | — |
+| `pickByTyping(page, select, typed, value)`：以逐字輸入（type-ahead）選選項 | 同上，必定是鍵盤 | 美式鍵盤的字元：真的鍵盤輸入；其他（中文選項名稱、全形括號）：改用 `selectOption`，並在測試上記一筆 `keyboard-not-covered` | 附註 `keyboard-not-covered` |
+| `notKeyboard`、`notCovered` | 不會用到 | 記錄沒有用鍵盤做的步驟、沒有檢查的項目與原因 | 附註 `keyboard-not-covered`、`not-covered` |
+| `chromiumOnly(page, tool)`：測試需要只有 Chromium 才有的工具 | 照常執行 | 以理由略過整個測試：CPU 節流（`Emulation.setCPUThrottlingRate`）、`page.route` 攔下已預先載入的 chunk（WebKit 攔不到，§4.2） | 略過，理由寫在報告 |
+| `trackNavigation(page)`：記錄頁面是否正在導覽 | 照常呼叫，沒有作用（Chromium 沒有引擎訊息規則） | 從主框架的導覽請求到新頁面的 `load` 事件之間算「正在導覽」；沒有呼叫它的頁面，§6.2 第 1–3 條永遠不適用 | — |
+| `isSiteConsoleError`、`isSitePageError`：console 守門 | 與之前相同（只排除 `about:srcdoc`） | 另外排除 §6.2 列出的 WebKit 訊息，每一則都記在測試上 | 附註 `engine-noise` |
+
+**`selectOption` 不是鍵盤覆蓋。** 標了 `keyboard-not-covered` 的步驟，在那個引擎只驗證了「選到這個值之後」的行為；逐字選取在那個引擎沒有驗證。鍵盤的覆蓋仍以 Chromium 為準。
+
+### 6.2 WebKit 的引擎訊息（逐字比對）
+
+以 Playwright 1.64.1 的 WebKit 對 Production 量到的五種訊息，比對文字、種類（console 或未捕捉的錯誤）與來源網址；其他訊息仍然讓測試失敗：
+
+1. **導覽中止的 RSC 預先載入**（未捕捉的錯誤）：`Fetch API cannot load https://<同一個網域>/…?_rsc=… due to access control checks.`。WebKit 把被中止的同網域 fetch 回報成存取控制失敗。Playwright 的 WebKit 在 `https:` 的冒號切開這則訊息（`name` 是前半），所以比對 `name: message`。**只在正在導覽時**。
+2. **導覽中止的 script chunk**（console，沒有來源網址）：`Cannot load https://<同一個網域>/_next/static/immutable/chunks/<名稱>.js due to access control checks.`。**只在正在導覽時**。
+3. **導覽中止的 worker script**（未捕捉的錯誤）：`Cannot load https://<同一個網域>/_next/static/immutable/chunks/turbopack-worker-<名稱>.js due to access control checks.`。**只在正在導覽時**。
+4. **web-code 預覽自己的 CSP 擋下範例圖片與媒體**（console，沒有來源網址）：`Refused to load https://<同一個網域>/… because it does not appear in the img-src|media-src directive of the Content Security Policy.`。Chromium 記成來自 `about:srcdoc`，本來就不算。
+5. **WebKit 自己的媒體控制圖示**（console，沒有來源網址）：`Button failed to load, iconName = <名稱>-placard, … src = blob:null/…`，出現在沙箱預覽的 `<video>`。
+
+第 1–3 條限定在導覽中的依據（2026-12-09，桌機 1440×1000 與 iPhone 13 各走一次全部 318 堂完整教材，一個 worker、沒有其他測試在跑）：
+
+- 5,996 則 RSC 中止、14 則 chunk 中止、3 則 worker 中止，**全部**出現在下一個 `page.goto` 開始後 1–692 ms、`goto` 回傳之前。
+- 同一段時間所有失敗的 `_next/static` 請求（桌機 21、手機 27）錯誤都是 `cancelled`，沒有其他原因。
+- 第 4、5 條的訊息全部出現在頁面停住之後（來自沙箱預覽），所以不限定。
+
+同樣的文字如果出現在頁面停住的時候（例如練習的程式真的載入失敗，MIS-3a 處理的情況），守門照樣失敗。
+
+### 6.3 沒有辦法、所以記為不支援的互動
+
+- WebKit、Firefox 對 `select` 以中文逐字選取：Playwright 的公開 API 送不出這種按鍵事件（只有 Chromium 的 DevTools protocol 可以）。真正的 Safari 使用者以輸入法在 `select` 上逐字選取的行為**沒有**驗證。
+- macOS 上對收合的 `select` 按方向鍵：三種引擎都不改變選項（macOS 的慣例是打開選單），所以不能拿方向鍵代替逐字選取。
+- 剪貼簿讀回：Playwright 只在 Chromium 給剪貼簿權限；WebKit 仍按「複製」並檢查狀態訊息，讀回內容記為 `not-covered`。
+- 練習的程式載入很慢或失敗時的行為：故障注入需要 Chromium（CPU 節流、`page.route`），在 WebKit 略過，**沒有**驗證。
+- Firefox：本機沙箱裡無法啟動（§4.1），沒有資料。
+
+### 6.4 第二次執行的結果
+
+五個 spec 共 454 項（比 §4.2 多 12 項，是之後發布的課），Playwright 1.64.1，4 個 worker，世界旗標的環境變數不設（Production 是旗標關的建置），一次只跑一組。Production 是 main `c077683`；執行 C、D 時已部署只改文件的 `0765e42`。
+
+| 執行 | 引擎 | 轉接的版本 | passed／failed／skipped | 附註 |
+|---|---|---|---|---|
+| A | Chromium（桌機＋手機） | 第一版 | 451／0／3 | 沒有轉接的附註 |
+| B | WebKit（桌機＋手機） | 第一版（不限定導覽、沒有 chunk 規則、溢出檢查 180 秒） | 388／59／7 | `keyboard-not-covered` 1,366 則（70 個測試）、`engine-noise` 6,037 則、`not-covered` 3 則 |
+| C | Chromium | 最終版 | 449／2／3 | 沒有轉接的附註 |
+| D | WebKit | 最終版 | **390／57／7** | `keyboard-not-covered` 1,366 則（70 個測試）、`engine-noise` 4,708 則（RSC 4,645、chunk 9、CSP 30、圖示 24；worker 0）、`not-covered` 3 則 |
+
+「所有完整教材不水平溢出」的時限：這個測試逐頁走完 318 堂，時限是整個迴圈的時間，不是速度檢查（沒有任何斷言量頁面多快）。
+- 執行 A：Chromium 75–80 秒。
+- 執行 B：WebKit 在 180 秒時桌機剛走完（之後被 chunk 中止的訊息擋下）、手機還差幾堂就逾時。
+- §6.2 的單獨走一次（1 個 worker）：WebKit 桌機 80 秒（每頁中位數 229 ms）、iPhone 13 300 秒（每頁中位數 989 ms）。
+- 所以 Chromium 維持 180 秒，其他引擎給 600 秒（最慢一次的兩倍）。這是 Playwright 的 WebKit 在 macOS 上模擬 iPhone 的速度，**不代表** iOS Safari 的速度。
+
+執行 D 的 57 項失敗，對照 §4.2 的 61 項：
+
+| 類別 | §4.2 | D | 說明 |
+|---|---|---|---|
+| 產品缺陷 P1-40：web-code 的焦點檢查在 WebKit 一律失敗 | 40 | 40 | 同樣的 20 個測試 × 2。其中 WEB15、FE01 在手機這次停在更前面一步（起始內容的「檢查」沒有結果），原因是下面「水合之前的操作」；之後的步驟仍會遇到 P1-40 |
+| 產品在 WebKit 的行為不同：RWD10 | 2 | 2 | 不變 |
+| macOS 的鍵盤慣例 | 12 | 12 | 不變（WEB02、D05、A11／A12、UI12、兩個綜合專題的「重來」） |
+| 引擎的雜訊 | 2 | 0 | 改由 §6.2 的規則記錄，不再讓測試失敗 |
+| 測試工具 | 3 | 0 | SA03：測試在練習板的控制項啟用之前輸入（探測：檢查鈕出現時欄位停用 16／16；不等待時輸入遺失 8／8，等待啟用後保留 8／8），改成先等欄位啟用，沒有刪掉斷言。練習載入失敗的模擬：改成明確略過（`chromiumOnly`，2 項） |
+| 沒有分類 | 2 | 1 | MOB09（手機逾時）。MOB04 這次通過，但 §4.2 與執行 B 都失敗，仍記為**沒有分類**，不算修好 |
+| **新的**：水合之前的操作遺失（產品缺口） | — | 1 | A08–A10（手機）：測試在水合之前填入「資料」，水合之後欄位回到預設值，只有後填的「目標」留下（預設資料加上目標 11 正好得到失敗訊息裡的「1 4」）。見 §6.5 |
+| **新的**：一次網路傳輸停頓（不是產品程式） | — | 1 | 「無障礙」測試（桌機）超過 30 秒 0.2 秒：其中 `/curriculum/recursion-basics` 一頁的 HTML 第一個位元組 31 ms 就到，內容卻花了 12.3 秒才收完（CDN `HIT`、壓縮後 40 KB）；同一個測試的其他 28 頁中位數 37 ms、最長 139 ms，事後單獨取這一頁 0.16 秒。測試的時限沒有改 |
+
+（合計 40 ＋ 2 ＋ 12 ＋ 1 ＋ 1 ＋ 1 ＝ 57。）
+
+執行 C 的 2 項失敗（Chromium，桌機與手機各 1）：`navigation.spec` 的「AI 群島入口」，在首頁按「AI 人工智慧群島」之後 5 秒內網址沒有變成 `/regions/ai`。執行 A 通過，這段的程式在兩次執行之間沒有改（轉接只動了同一個檔案裡的剪貼簿步驟）。執行 C 的 trace 被接著開始的執行 D 清掉（§3），所以另外以 Chromium 探測：
+
+- 桌機 34 次中有 5 次，從按下到網址改變花了 3.7–4.5 秒；手機 6 次都在 0.2 秒內。
+- 慢的那幾次，`/regions/ai` 的請求都在按下後約 90 ms 內送出並收到回應（第一個位元組 ≤ 48 ms，CDN `HIT`）；主執行緒沒有忙（按下後一個 0 ms 計時器只晚 1–4 ms）。
+- 慢的那兩次（有記錄的）按下時，首頁自己的 7 個 script chunk 還在載入。推測導覽在等其中某個 chunk，**還沒有確認**是哪一個。
+
+這是 Production 既有的延遲，不是這次的改動造成的；測試的等待時間沒有加長（加長就看不到它了）。見 §6.5。
+
+### 6.5 要另外處理的發現（這次沒有修）
+
+1. **水合之前的操作會遺失**（產品缺口，[KNOWN_ISSUES](../handoff/KNOWN_ISSUES.md) P2）。視覺化的「自己試試」欄位與 web-code 練習的「檢查」鈕在水合之前就可以操作：
+   - A08 在水合之前填入的資料被預設值蓋掉。
+   - FE01 在手機 WebKit 的 5 次探測（每次全新的 context）中，有 2 次載入後立刻按「檢查」，15 秒內沒有結果。
+   - 個案練習板已經用 MIS-3a 的做法處理（載入前停用並說明原因），這兩種元件還沒有。
+   - 測試沒有改成等待水合，否則會蓋住這個缺口。
+2. **首頁到 `/regions/ai` 的導覽偶爾要 3.7–4.5 秒**（Chromium 桌機 5／34，KNOWN_ISSUES P2）。要找出導覽在等哪個 chunk。
+3. MOB09（手機逾時）、MOB04（時好時壞）仍待重現與分類。
+4. P1-40（焦點）與 RWD10 不變，仍在 KNOWN_ISSUES。
+
+### 6.6 不能宣稱的事
+
+- 這次的結果**不代表** WebKit 相容：57 項失敗中 40 項是學習者會遇到的產品缺陷（P1-40）。
+- 標了 `keyboard-not-covered` 的 1,366 個步驟只驗證了選到值之後的行為，不算鍵盤覆蓋。
+- §5 的項目（真機、輔助科技、作業系統設定、品牌瀏覽器、WCAG）仍然沒有執行。

@@ -1,4 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { isSiteConsoleError, isSitePageError, notKeyboard, pickByTyping, trackNavigation, typeKeys } from './browser-input';
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
 import { cssValue, designCss, formatValue, isHtmlFragment, isPanel } from '@/lib/webcode/controls';
@@ -14,8 +15,9 @@ import { fileKinds, isWebCheck, moduleNames, WEB_FILE_LABELS, WEB_SANDBOX, type 
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
     const errors: string[] = [];
-    page.on('console', message => { if (message.type() === 'error' && message.location().url !== 'about:srcdoc') errors.push(message.text()); });
-    page.on('pageerror', error => errors.push(error.message));
+    trackNavigation(page);
+    page.on('console', message => { if (isSiteConsoleError(page, message)) errors.push(message.text()); });
+    page.on('pageerror', error => { if (isSitePageError(page, error)) errors.push(error.message); });
     await use();
     expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
   }, { auto: true }],
@@ -95,18 +97,6 @@ function controlFields(box: Locator, c: WebControl) {
   }
 }
 /**
- * Types text as key presses into the focused element (as e2e/case-analysis.spec.ts does): a focused select picks the
- * option whose name starts with what is typed, without opening its menu, on both projects (Chromium).
- */
-async function typeKeys(page: Page, text: string) {
-  const cdp = await page.context().newCDPSession(page);
-  for (const ch of text) {
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch, unmodifiedText: ch });
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch });
-  }
-  await cdp.detach();
-}
-/**
  * UI-2b: what to type into a focused select to pick `target` among `options` (their texts). Chromium's type-to-select
  * moves to the first option, from the selected one on, whose text (leading spaces dropped, case folded) starts with the
  * keys typed within a second; a second key equal to the first cycles through the options starting with that letter
@@ -139,11 +129,14 @@ async function setControl(page: Page, box: Locator, c: WebControl, from: WebDesi
     const options = c.values.map(v => formatValue(c, v));
     await expect(f.value, c.id).toHaveJSProperty('tagName', 'SELECT');
     await expect(f.value.locator('option'), c.id).toHaveText(options);
-    await f.value.focus();
-    await typeKeys(page, typeAhead(options, formatValue(c, to)));
+    await pickByTyping(page, f.value, typeAhead(options, formatValue(c, to)), String(to));
   } else {
     await f.value.focus();
-    await typeKeys(page, cssValue(c, to)!);
+    const text = cssValue(c, to)!;
+    if (!(await typeKeys(page, text))) {
+      notKeyboard(page, `typing 「${text}」 into ${c.id} (no key events for these characters), inserted as text`);
+      await page.keyboard.insertText(text);
+    }
   }
   await expect(f.value, c.id).toHaveValue(String(to));
 }
