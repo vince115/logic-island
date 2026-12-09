@@ -56,6 +56,11 @@
 
 ## P2：可延後但需有記錄
 
+- （2026-12-08，MIS-3 的完整 E2E 發現，**既有行為，未修正**）`e2e/regional-world.spec.ts` 的「`/world/cs?stress=glb`」（每座島放替身模型的效能測試，桌機與手機）在六個 worker 同時跑七個 spec 時，3D 場景 30 秒內沒有就緒而逾時。
+  - 不是 MIS-3 造成的：沒有該批的 main `1b5cd51` 以同一組 spec、同樣的 worker 數也是這兩項失敗；這個測試單獨以 6 個 worker 各重複 6 次，兩邊都 12 passed；regional-world 整份以 2 個 worker 重跑 42 passed／8 skipped（見 [TESTING_STATUS](TESTING_STATUS.md) 的 MIS-3）。
+  - 學習者不受影響：區域 3D 世界只在旗標建置（`LOGIC_ISLAND_REGIONAL_WORLD=1`），Production 沒有這個頁面；`?stress=glb` 是審查用的參數（P1-37）。
+  - 處理：不放寬 30 秒的上限、不略過；3D 與 GLB 的壓力測試和其他重的 spec 分開跑，並記錄 worker 數。若在獨立一組裡也逾時，就是真的回歸，算發布的阻擋項。另外追蹤的 #36（D.3-5c、D.3-6d）是不同的問題，不要合在一起。
+
 - （2026-12-08，IXD 最終驗收時發現，**既有行為，未修正**）島嶼的完成訊息只看已發布的課。`IslandProgress`（`src/components/curriculum/progress.tsx`）收到的課程清單只有已發布的課，所以只開放一部分的島，讀者學完已發布的課就會看到「〇〇島全部完成！」，其實還有規劃中的課沒有開放。
   - 出現的地方：課綱目錄每座島的卡片「我的進度」，以及每堂課的「學習進度」。
   - 目前受影響的島（已發布／藍圖）：系統分析島 6／20、資訊管理島 5／20、大型語言模型島 3／25、生成式 AI 島 2／20。互動設計島在 IXD-1a 到 IXD-3 期間（13／14）也是這樣，IXD-4 之後 14／14，不再受影響。
