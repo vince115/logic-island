@@ -572,13 +572,15 @@ function boardControls(lessonId: string, e: CaseExercise) {
   }
   return blanksOf(e).length;
 }
-test('互動設計島 IXD04–IXD14 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
-  const ixd = lessons.filter(l => l.islandId === 'interaction-design' && Number(l.lessonId.slice(3)) >= 4);
-  expect(ixd.map(l => l.lessonId)).toEqual(['IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14']);
-  test.setTimeout(90_000 * ixd.length);
+/**
+ * IXD-1b to IXD-4: a case lesson's boards at 320, 375 and 390 px: no horizontal scroll, every select, radio button, text
+ * field and move button inside the screen. DSY-1 (2026-12-09): the same for the design systems lessons (the body moved
+ * here unchanged so both islands' tests run it).
+ */
+async function boardsFitPhones(page: Page, list: typeof lessons) {
   for (const [width, height] of [[320, 568], [375, 812], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
-    for (const lesson of ixd) {
+    for (const lesson of list) {
       const at = `${lesson.lessonId} ${width} px`, content = curriculum.contents[lesson.lessonId]!, exercises = content.cases!.exercises;
       await page.goto(`/curriculum/${lesson.slug}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(lesson.title);
@@ -603,6 +605,20 @@ test('互動設計島 IXD04–IXD14 在 320、375、390 px：頁面不水平捲�
       }
     }
   }
+}
+
+test('互動設計島 IXD04–IXD14 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
+  const ixd = lessons.filter(l => l.islandId === 'interaction-design' && Number(l.lessonId.slice(3)) >= 4);
+  expect(ixd.map(l => l.lessonId)).toEqual(['IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14']);
+  test.setTimeout(90_000 * ixd.length);
+  await boardsFitPhones(page, ixd);
+});
+
+test('設計系統島 DSY01–DSY03 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
+  const dsy = lessons.filter(l => l.islandId === 'design-systems');
+  expect(dsy.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03']);
+  test.setTimeout(90_000 * dsy.length);
+  await boardsFitPhones(page, dsy);
 });
 
 test('320 px：個案板的選單與測驗題目裡的長網址不讓頁面水平溢出；選單的名稱與選項不變', async ({ page }) => {

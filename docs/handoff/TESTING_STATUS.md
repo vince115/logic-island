@@ -82,6 +82,31 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### DSY-1：設計系統島 DSY01–DSY03（2026-12-09，`dsy/1-batch`，疊在 #152 與 #150 之上）
+
+批次 80。隔離副本的樹與分支相同（旗標關，node_modules 以 clone 複製；build 不能用連結的 node_modules）。
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 main 相同）。
+- Vitest 完整：**202 檔、5944 passed／430 skipped／0 failed**。
+  - 略過的是 Java 與私有題庫的測試：這台機器沒有 JDK，副本旁也沒有題庫。CI 的 gates 有 JDK。
+  - 第一次執行有 27 個失敗。原因有兩類：島嶼順序、島數與課數的契約清單還沒加上新島；`dsy-capability` 驗證整份課綱時超過 5 秒。
+  - 清單逐一補上（每一份都列出 DSY01–DSY03）；`dsy-capability` 先跑 `validateTerminalLessonsFirst()`（同 SRV-5）。沒有放寬斷言或時限。
+- 路由快照（`route-contract`）只多了 `what-is-a-design-system`、`design-tokens`、`token-tiers`，每個 build 各一次。
+- Production build 通過，預先產生的 HTML 由 354 增為 357（三堂課的頁面）。
+- 初始 JavaScript（預先產生的 HTML 引用的 script）與基準 `6bd5710` 逐位元組相同：
+  - `/` gzip 221,913 B；`/curriculum` 207,436 B；`/regions/design` 204,927 B。
+  - `static/chunks` 的 JS 內容集合相同（0 個不同）。DSY 三頁與 IXD 的課程頁載入同樣的 15 個 script。
+- E2E（副本的 production build；Chromium 桌機 1440 與手機 iPhone 13；2 個 worker；預設 30 秒時限）：
+  - `curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`：**461 passed／9 skipped／0 failed**。
+  - 每堂課的每個練習：起始內容不通過；以鍵盤填入參考解答後通過；重設回到起始。DSY03 的 token 控制項是原生 select，以輸入選項開頭的文字選取。
+    以 JSON reporter 確認：DSY 的 10 項（桌機、手機）沒有任何 `keyboard-not-covered` 標註，Chromium 裡每個控制項都是以鍵盤設定的。Firefox、WebKit 沒有跑。
+  - 新增的 320、375、390 px 測試（與 IXD04–IXD14 共用同一段檢查）：DSY01–DSY03 桌機與手機都通過，IXD 那一項也重跑通過。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：DSY01–DSY03 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 24 次。每次都是 200；網站的 console 與 page error 0、字面 Markdown 0、水平溢出 0。深色以頁首的「時間：」按鈕切到 `data-theme="dark"`。
+  - 完成流程（桌機）：三堂依序全對、讀完，重新整理後保留「已完成」。島的進度依序是 1／3、2／3、3／3，最後顯示「已完成所有目前開放的課程」，另有 9 堂規劃中。
+- 洩題掃描：`origin/main..HEAD` 62 段文字、`.next` 4345 段文字，都沒有私有題目的內容。私有題庫只讀取。
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了文字與 DSY02 搜尋框的邊框。
+
 ### W18d：token 參照與選擇器範圍的 token（2026-12-09，`dsy/w18d-token-controls`，疊在 main `8278a5b` 之上）
 
 設計系統島（DSY-0 稽核 G1、G2）需要的面板控制項；規則見 [UI0_DESIGN_LAB_CAPABILITY](../curriculum/UI0_DESIGN_LAB_CAPABILITY.md) 的 W18d 紀錄。隔離副本 `w18d`（node_modules 連到同一份安裝），旗標關。
