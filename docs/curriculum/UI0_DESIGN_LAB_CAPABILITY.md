@@ -1588,3 +1588,43 @@ UI-5 只做整合（批次 72）：`lessons.ts` 的 `UI_SHAPES` 加上撰寫者�
 
 - 為互動設計島的 D1（負責人 2026-12-08 核准：IXD 的學習者可以在漸進的模式下修改 HTML）加上的第三種練習設計 `{ mode: 'advanced', edit: 'html' }`：學習者在編輯器裡修改一個小頁面的 `index.html`，頁面的 `style.css`、`script.js` 是固定檔案；沒有面板與狀態，常見錯誤是檔案。和 W18b 一樣擴充 W18，沒有自己的階段編號。挑戰的起始檔案有 HTML 時，模式說明改為「依互動需求自己完成頁面」。
 - 面板（W18、W18b）、W17、設計檢查與 UI 的課都沒有改；沙箱與內容安全政策不變。規則、介面、測試與限制見 [IXD2_CURRICULUM_AUDIT](IXD2_CURRICULUM_AUDIT.md) §2。
+
+## W18d token 參照與選擇器範圍的 token（2026-12-09）
+
+為設計系統島加的控制項，詳見 DSY-0 稽核（`docs/curriculum/DSY0_DESIGN_SYSTEMS_CAPABILITY.md`，PR #151）的 G1 與 G2。DSY03 的別名與 DSY04 的主題、品牌覆寫需要它。
+
+**token 參照（`input: 'token'`）**
+
+- 形狀：`{ input: 'token', values: ['--blue-300', '--blue-700'], names?: [...] }`。
+- 值是列出的 token 名稱之一，寫出的 CSS 是 `var(--名稱)`；不在清單裡的值不寫。
+- 名稱只能是 `--` 加字母、數字、`_`、`-`，所以值不能跳出宣告。
+- 目標：
+  - 一個 token（`:root` 或選擇器裡的自訂屬性），也就是語意 token 指向基礎 token；
+  - 或一條規則的顏色、長度、`font-weight`、`font-family`，也就是元件跟著 token。
+- 面板沿用 `ChoiceField` 的原生下拉選單，選項顯示 `var(--blue-700)（品牌藍）`；參考解答一樣顯示名稱。
+
+**選擇器範圍的 token**
+
+- `{ selector, property: '--名稱' }`：一條規則裡的自訂屬性，例如 `[data-theme="dark"] { --color-surface: …; }`。任何種類的控制項都可以。
+- `designCss` 照常先寫 `:root`，再依控制項順序寫各條規則。所以面板裡的主題規則在 `:root` 之後；兩者特異度相同，後寫的勝。
+
+**驗證器**（`controls.ts`）
+
+- 2–12 個不同的名稱，名稱可附中文名。
+- 一個 token 不能列出自己。
+- 所有 token 控制項不論怎麼選都不能形成循環。
+- 每個可選的 token 都由頁面宣告（HTML 裡有 `--名稱:`）或由控制項設定。
+- 一個被設定的 token 要有人用：頁面寫了 `var(--名稱)`，或有 token 控制項可以指向它。訊息沿用 W18 原本的文字。
+- 瀏覽器裡的「選擇器有對到元素」：只對設定 token 的規則，帶值的屬性選擇器（`[data-theme="dark"]`）改成找有這個屬性的元素（`[data-theme]`），因為頁面切換主題之前規則本來就對不到東西（`lesson.ts` `controlTargetProblems`）。
+
+**檢查不需要新的階段**
+
+- 別名和寫死的同一個色碼，計算後的外觀相同。
+- 練習的步驟是：先 `click` 頁面自己的按鈕，它的 `script.js` 以行內樣式改一個基礎 token；再以 `style` 讀元件。
+- 寫死的答案在這一步失敗。Chromium 測試對同一份解答做了「別名換成色碼」的對照。
+
+**範圍**
+
+- 既有種類的寫出方式完全不變。
+- UI01–UI15、IXD01–IXD14 的 130 份面板 CSS（範例、起始、解答、每個錯誤答案）在改動前後逐字相同（隔離副本比對）。
+- 沙箱、內容安全政策與檢查框架都沒有改。
