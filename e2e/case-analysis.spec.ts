@@ -76,6 +76,13 @@ import { getIsland } from '@/content/world';
  * as UI15's) and a classify (round one's nine findings into 這一輪就修, 列入下一輪 and 記下來，下一輪再看, from its decision
  * table). The island is complete (14 of 14), so its card on the design region's overview says 已開放. Its page at 320,
  * 375 and 390 px joins the IXD test in e2e/curriculum.spec.ts.
+ *
+ * DSY-1 (2026-12-09): 設計系統島 opens with DSY01–DSY03, picked up by the loop below (both capabilities each lesson's own,
+ * as IXD's). DSY01 is case-analysis first with two fixed pages and no web exercise (as IXD03): two classifies (13 team
+ * artefacts into three kinds; a year's 11 events into benefits and costs), two choices from its decision table and the
+ * table itself (R3 and R5 blanked). DSY02 and DSY03 are web-code first with two classifies each beside their panels
+ * (DSY02: token names, hard-coded declarations; DSY03: tokens into tiers, new requests into tiers). Their panel pages at
+ * 375 px are in e2e/webcode-lessons.spec.ts.
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -330,8 +337,9 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   // IXD-1a: + 互動設計島: IXD01 and IXD02 web-code first with case exercises, IXD03 case-analysis first. IXD-1b: + IXD04
   // and IXD05, web-code first with case exercises. IXD-2: + IXD06, IXD07, IXD09 and IXD10 (web-code first) and IXD08
   // (case-analysis first). IXD-3: + IXD11 (web-code first), IXD12 and IXD13 (case-analysis first). IXD-4: + IXD14 (web-code
-  // first, its challenge stages last), the island's last.
-  expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design']);
+  // first, its challenge stages last), the island's last. DSY-1: + 設計系統島: DSY01 case-analysis first, DSY02 and DSY03
+  // web-code first with case exercises.
+  expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'design-systems']);
   expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
   expect(caseLessonsOf('ui-design').map(l => [l.lessonId, l.capabilities, l.activity])).toEqual([
     ['UI01', ['web-code', 'case-analysis'], 'dom-explorer'], ['UI02', ['web-code', 'case-analysis'], 'visual-hierarchy'], ['UI03', ['web-code', 'case-analysis'], 'visual-hierarchy'],
@@ -363,6 +371,11 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     ['IXD09', ['order', 'classify']], ['IXD10', ['table', 'classify']],
     ['IXD11', ['classify', 'choice', 'decision-table']], ['IXD12', ['classify', 'order', 'table', 'table', 'classify']],
     ['IXD13', ['classify', 'matrix', 'choice', 'decision-table']], ['IXD14', ['matrix', 'classify']]]);
+  // DSY-1: DSY01–DSY03, all with case exercises; only DSY01 is case-analysis first.
+  expect(caseLessonsOf('design-systems').map(l => [l.lessonId, l.capabilities, l.activity, curriculum.contents[l.lessonId]!.cases!.exercises.map(e => e.kind)])).toEqual([
+    ['DSY01', ['case-analysis', 'web-code'], 'case-analysis', ['classify', 'classify', 'choice', 'choice', 'decision-table']],
+    ['DSY02', ['web-code', 'case-analysis'], 'dom-explorer', ['classify', 'classify']],
+    ['DSY03', ['web-code', 'case-analysis'], 'dom-explorer', ['classify', 'classify']]]);
   // IXD-1b: the two classifies' sizes (items × categories) and the two choices' options, which the loop above enters by keyboard.
   expect(['IXD04', 'IXD05'].flatMap(id => curriculum.contents[id as 'IXD04']!.cases!.exercises.map(e => [e.id, e.kind,
     e.kind === 'classify' ? [e.items.length, e.categories.length] : e.kind === 'choice' ? [e.options.length] : []]))).toEqual([

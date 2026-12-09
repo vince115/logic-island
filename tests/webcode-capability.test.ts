@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
-import { mobileFromBlueprint, responsiveFromBlueprint, webFromBlueprint } from '@/content/curriculum/lessons';
+import { DSY_SHAPES, mobileFromBlueprint, responsiveFromBlueprint, webFromBlueprint } from '@/content/curriculum/lessons';
 import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
@@ -249,9 +249,9 @@ describe('design checks (UI-0: W15, W16)', () => {
       'WEB02: exercise contrast-fix: step 2 needs a factor of 1 or more (the course\'s rule: the gap between groups is at least factor × the gap within one)',
     ]));
   });
-  it('leaves every lesson written before W15 as it was: none of their steps is a design step (UI-1: the UI design lessons are the first with them; IXD-1a: then the interaction design lessons)', () => {
+  it('leaves every lesson written before W15 as it was: none of their steps is a design step (UI-1: the UI design lessons are the first with them; IXD-1a: then the interaction design lessons; DSY-1: then the design systems lessons)', () => {
     const stepsOf = (id: string) => { const w = curriculum.contents[id as keyof typeof curriculum.contents]?.webCode; return w ? [...w.examples.flatMap(e => e.observe), ...w.exercises.flatMap(x => [...x.steps, ...(x.variants ?? []).flatMap(v => v.steps)])] : []; };
-    const steps = lessons.filter(l => l.islandId !== 'ui-design' && l.islandId !== 'interaction-design').flatMap(l => stepsOf(l.lessonId));
+    const steps = lessons.filter(l => l.islandId !== 'ui-design' && l.islandId !== 'interaction-design' && l.islandId !== 'design-systems').flatMap(l => stepsOf(l.lessonId));
     expect(steps.length).toBeGreaterThan(1000);
     expect(steps.filter(isDesignStep)).toEqual([]);
     // UI-1: every lesson with a design step is a UI design lesson, and each of UI01–UI04 has some. UI-2a: + UI05–UI06.
@@ -260,7 +260,8 @@ describe('design checks (UI-0: W15, W16)', () => {
     // IXD-2: + IXD06–IXD10 (IXD08, case-analysis first, through its beginner panel exercise). IXD-3: + IXD11 (its page's
     // distinct, B); IXD12's fixed pages and IXD13's page and HTML fragment (W5 and text checks only) have none. IXD-4: + IXD14
     // (the capstone: its panel, its HTML fragment's forced focus and its challenge each have categorized design checks).
-    expect(lessons.filter(l => stepsOf(l.lessonId).some(isDesignStep)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD14']);
+    // DSY-1: + DSY01 (its two fixed pages compare the three buttons, W16 same and distinct), DSY02 and DSY03 (their panels).
+    expect(lessons.filter(l => stepsOf(l.lessonId).some(isDesignStep)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD14', 'DSY01', 'DSY02', 'DSY03']);
   });
 });
 
@@ -287,10 +288,10 @@ describe('a design control panel (UI-0: W18)', () => {
       'WEB02: exercise card-hierarchy: mistake 1 fails "不存在的檢查", which is not the label of one of its checks',
     ]));
   });
-  it('leaves every lesson written before W18 as it was: none states modes or a design, and no mistake names a check or a state (UI-1: the UI design lessons are the first that do; IXD-1a: then the interaction design lessons)', () => {
+  it('leaves every lesson written before W18 as it was: none states modes or a design, and no mistake names a check or a state (UI-1: the UI design lessons are the first that do; IXD-1a: then the interaction design lessons; DSY-1: then the design systems lessons)', () => {
     const usesW18 = (id: string) => { const w = curriculum.contents[id as keyof typeof curriculum.contents]?.webCode;
       return !!w && (w.modes !== undefined || w.examples.some(e => e.design) || w.exercises.some(x => x.design || x.mistakes.some(m => m.fails !== undefined || m.state !== undefined))); };
-    const before = lessons.filter(l => l.islandId !== 'ui-design' && l.islandId !== 'interaction-design' && curriculum.contents[l.lessonId]?.webCode);
+    const before = lessons.filter(l => l.islandId !== 'ui-design' && l.islandId !== 'interaction-design' && l.islandId !== 'design-systems' && curriculum.contents[l.lessonId]?.webCode);
     expect(before.length).toBeGreaterThan(50);
     expect(before.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual([]);
     // UI-2a: + UI05–UI06. UI-2b: + UI07–UI09. UI-3: + UI10 (its † page) and UI11. UI-4: + UI12–UI14. UI-5: + UI15.
@@ -299,8 +300,9 @@ describe('a design control panel (UI-0: W18)', () => {
     // IXD-2: + IXD06–IXD10 (IXD08 a beginner panel and an HTML fragment, IXD10 two panels and no fragment).
     // IXD-3: + IXD11 (beginner and intermediate panels) and IXD13 (an HTML fragment only); IXD12 (case-analysis first,
     // fixed pages only) states no modes or design, as IXD03. IXD-4: + IXD14 (an intermediate panel, an HTML fragment and the
-    // island's first challenge exercise).
-    expect(lessons.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD13', 'IXD14']);
+    // island's first challenge exercise). DSY-1: + DSY02 (a beginner panel) and DSY03 (beginner and intermediate panels,
+    // W18d token references); DSY01 (case-analysis first, fixed pages only) states no modes or design, as IXD03.
+    expect(lessons.filter(l => usesW18(l.lessonId)).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD13', 'IXD14', 'DSY02', 'DSY03']);
   });
 });
 
@@ -326,13 +328,15 @@ describe('isolation from the other capabilities', () => {
     // interaction design island's (IXD03 is case-analysis first: its activity is case-analysis, its pages fixed examples).
     // IXD-2: IXD08 too (case-analysis first, with a panel exercise and an HTML fragment beside its case exercises). IXD-3:
     // and IXD12 (fixed pages only, as IXD03) and IXD13 (a fixed page and an HTML fragment). IXD-4: the capstone IXD14 is
-    // challenge-stages, as UI15.
+    // challenge-stages, as UI15. DSY-1: and the design systems island's where its row (DSY_SHAPES) names web-code: DSY01 is
+    // case-analysis first with two fixed pages, as IXD03; DSY09's row has no pages.
     for (const l of lessons) {
-      const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend' || l.islandId === 'ui-design' || l.islandId === 'interaction-design';
+      const web = l.islandId === 'web-foundations' || l.islandId === 'responsive-design' || l.islandId === 'mobile-apps' || l.islandId === 'frontend' || l.islandId === 'ui-design' || l.islandId === 'interaction-design'
+        || (l.islandId === 'design-systems' && DSY_SHAPES[l.lessonId as keyof typeof DSY_SHAPES].capabilities.includes('web-code'));
       expect(l.capabilities.includes('web-code'), l.lessonId).toBe(web);
       // The capstones (WEB15, RWD12, MOB13, FE15; UI-5: UI15; IXD-4: IXD14): their activity is challenge-stages. UI-3: UI10 is case-analysis
       // first (its activity is case-analysis; web-code is its † page).
-      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && !['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI15', 'UI02', 'UI03', 'UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13', 'IXD14'].includes(l.lessonId));
+      expect(l.activity === 'dom-explorer', l.lessonId).toBe(web && !['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI15', 'UI02', 'UI03', 'UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13', 'IXD14', 'DSY01'].includes(l.lessonId));
       expect(l.activity === 'challenge-stages' && web, l.lessonId).toBe(['WEB15', 'RWD12', 'MOB13', 'FE15', 'UI15', 'IXD14'].includes(l.lessonId));
       expect(l.activity === 'visual-hierarchy', l.lessonId).toBe(['UI02', 'UI03'].includes(l.lessonId));
       expect(!!curriculum.contents[l.lessonId]?.webCode, l.lessonId).toBe(web);
