@@ -1,4 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } from './browser-input';
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { blanksOf, cardName, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
@@ -80,9 +81,11 @@ const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
     const errors: string[] = [];
     // UI-1: a paired lesson's pages run in sandboxed frames (about:srcdoc); what such a page logs is the page's, not the
-    // site's (as in e2e/webcode-lessons.spec.ts and e2e/curriculum.spec.ts). SA and MIS lessons have no frames.
-    page.on('console', message => { if (message.type() === 'error' && message.location().url !== 'about:srcdoc') errors.push(message.text()); });
-    page.on('pageerror', error => errors.push(error.message));
+    // site's (as in e2e/webcode-lessons.spec.ts and e2e/curriculum.spec.ts). SA and MIS lessons have no frames. Outside
+    // Chromium, the engine's own messages listed in e2e/browser-input.ts are recorded on the test, not counted.
+    trackNavigation(page);
+    page.on('console', message => { if (isSiteConsoleError(page, message)) errors.push(message.text()); });
+    page.on('pageerror', error => { if (isSitePageError(page, error)) errors.push(error.message); });
     await use();
     expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
   }, { auto: true }],
@@ -96,22 +99,12 @@ const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.
 // characters); the card itself is drawn with the marks as code (Rich), so its visible text has no backticks.
 
 /**
- * Types text as key presses into the focused element. A focused select picks the option whose name starts with what is
- * typed (type-ahead), on every platform and without opening its menu; Playwright's own keyboard only knows the keys of a
- * US layout, so each character is sent as a key event through the DevTools protocol (both projects run Chromium).
+ * Picks a select's option by typing its name into the focused select (type-ahead), without opening its menu: key events
+ * for every character (e2e/browser-input.ts; Chromium, the DevTools protocol). An engine with no key events for the
+ * name's characters sets it with selectOption and the test records `keyboard-not-covered`.
  */
-async function typeKeys(page: Page, text: string) {
-  const cdp = await page.context().newCDPSession(page);
-  for (const ch of text) {
-    const space = ch === ' ' ? { code: 'Space', windowsVirtualKeyCode: 32 } : {};
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch, unmodifiedText: ch, ...space });
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch, ...space });
-  }
-  await cdp.detach();
-}
 async function choose(page: Page, select: Locator, label: string, value: string) {
-  await select.focus();
-  await typeKeys(page, label);
+  await pickByTyping(page, select, label, value);
   await expect(select, label).toHaveValue(value);
 }
 async function press(control: Locator, key: string) {
@@ -305,6 +298,9 @@ test('SA03：從頁面複製的負數（Unicode 減號 −）照樣是數字；S
   const table = page.getByRole('article', { name: '方案甲的回收期、ROI 與 NPV', exact: true });
   await expect(table.getByRole('button', { name: '檢查' })).toBeVisible();
   const first = table.getByRole('textbox').first();
+  // The board's controls stay disabled until its code has loaded (MIS-3a); the 檢查 button is drawn before that, so
+  // typing as soon as it is visible lands nowhere. Wait for the field, as a learner has to.
+  await expect(first).toBeEnabled();
   await first.focus();
   await page.keyboard.type('−76190 元');
   await press(table.getByRole('button', { name: '檢查' }), 'Enter');

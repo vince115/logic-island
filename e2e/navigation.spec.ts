@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { engineOf, notCovered } from './browser-input';
 import { courses } from '../src/content/courses';
 import { lessons } from '../src/content/curriculum/lessons';
 
@@ -464,10 +465,13 @@ test('CSS Grid Playground：輸入軌道與位置即時套用到真實格線，�
   await page.getByRole('slider').nth(1).fill('24');
   await expect(css).toContainText('column-gap: 24px;');
   // 複製 CSS puts exactly the shown code on the clipboard, and says so.
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Reading it back needs Playwright's clipboard permissions, which only Chromium has (e2e/browser-input.ts).
+  const readBack = engineOf(page) === 'chromium';
+  if (readBack) await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: '複製 CSS' }).click();
   await expect(page.getByRole('status')).toHaveText('已複製到剪貼簿。');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await css.textContent());
+  if (readBack) expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await css.textContent());
+  else notCovered(page, 'reading the copied CSS back from the clipboard (clipboard permissions are Chromium-only in Playwright)');
   const lessons = page.getByRole('region', { name: '使用這個實驗的課程' });
   // RWD-2: RWD05 and RWD06 are published and linked; the planned UI lesson stays unlinked text.
   // UI-2a: that UI lesson, UI05 (版面格線與對齊), is published too: the lab's three lessons are all links.
