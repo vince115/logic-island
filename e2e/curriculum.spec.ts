@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import { engineOf, isSiteConsoleError, isSitePageError, notCovered } from './browser-input';
+import { engineOf, isSiteConsoleError, isSitePageError, notCovered, trackNavigation } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
 import { blanksOf, decisionBlanks, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
@@ -18,6 +18,7 @@ const test = base.extend<{ consoleGuard: void }>({
     // WEB-1: a web-code lesson's pages run the learner's code in sandboxed frames (about:srcdoc); what such a page logs
     // (its own console.error, a blocked network resource) is the page's, not the site's. Outside Chromium, the engine's
     // own messages listed in e2e/browser-input.ts are recorded on the test, not counted.
+    trackNavigation(page);
     page.on('console', message => { if (isSiteConsoleError(page, message)) errors.push(message.text()); });
     page.on('pageerror', error => { if (isSitePageError(page, error)) errors.push(error.message); });
     await use();
@@ -519,7 +520,10 @@ test('基礎程式島整體完成：20 堂都完成後，目錄與 F20 都顯示
 
 
 test('所有完整教材：每頁都沒有水平溢出，長程式碼、樹與圖只在自己的區塊內捲動', async ({ page }) => {
-  test.setTimeout(180_000);
+  // Time for the whole sweep, not a speed check: nothing here measures how fast a page is. On Production, Playwright's
+  // WebKit took up to 300 s for the 318 lessons with one worker and nothing else running (iPhone 13; 80 s on desktop),
+  // Chromium about 80 s (CROSS_BROWSER_ACCEPTANCE §6.4). Chromium keeps 180 s; other engines get twice the slowest run.
+  test.setTimeout(engineOf(page) === 'chromium' ? 180_000 : 600_000);
   for (const lesson of lessons.filter(l => l.lessonStatus === 'complete')) {
     await page.goto(`/curriculum/${lesson.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(lesson.title);

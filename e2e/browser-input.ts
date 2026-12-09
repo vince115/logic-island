@@ -66,14 +66,16 @@ export function chromiumOnly(page: Page, tool: string) {
   test.skip(engineOf(page) !== 'chromium', `測試工具只支援 Chromium：${tool}`);
 }
 
-type Noise = { why: string; kind: 'console' | 'pageerror'; text: (host: string) => RegExp; from?: string };
+type Noise = { why: string; kind: 'console' | 'pageerror'; text: (host: string) => RegExp; from?: string; navigating?: true };
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /**
  * Errors an engine reports about itself rather than about the site, per engine: the exact messages measured on Production
  * with Playwright 1.64.1's WebKit (CROSS_BROWSER_ACCEPTANCE §6.2). Each rule names the kind (console message or uncaught
  * error), the text and, for console messages, the URL it is logged from ('' = no URL: WebKit logs what a sandboxed preview
- * frame does without one, where Chromium says about:srcdoc). Chromium has none. Anything else stays an error the guard
- * fails on; what a rule drops is recorded as `engine-noise` on the test, so the report shows every message that was let by.
+ * frame does without one, where Chromium says about:srcdoc). A rule marked `navigating` holds only while the page is
+ * leaving for another document (trackNavigation): the same text on a settled page, such as a chunk that really failed to
+ * load, still fails. Chromium has none. Anything else stays an error the guard fails on; what a rule drops is recorded as
+ * `engine-noise` on the test, so the report shows every message that was let by.
  */
 const ENGINE_NOISE: Partial<Record<string, readonly Noise[]>> = {
   webkit: [
@@ -81,6 +83,20 @@ const ENGINE_NOISE: Partial<Record<string, readonly Noise[]>> = {
       why: 'a navigation cuts off a same-origin RSC prefetch still in flight; WebKit rejects the fetch as an access-control failure',
       kind: 'pageerror',
       text: host => new RegExp(`^Fetch API cannot load https?:\\s?/{1,2}${escape(host)}/\\S*[?&]_rsc=\\S+ due to access control checks\\.$`),
+      navigating: true,
+    },
+    {
+      why: "a navigation cuts off the old page's script chunk while it loads; WebKit reports the cancelled load as an access-control failure",
+      kind: 'console',
+      text: host => new RegExp(`^Cannot load https?://${escape(host)}/_next/static/immutable/chunks/[\\w.-]+\\.js due to access control checks\\.$`),
+      from: '',
+      navigating: true,
+    },
+    {
+      why: "a navigation cuts off the old page's worker script while it loads (uncaught, from new Worker); same report as a chunk",
+      kind: 'pageerror',
+      text: host => new RegExp(`^Cannot load https?:\\s?/{1,2}${escape(host)}/_next/static/immutable/chunks/turbopack-worker-[\\w.-]+\\.js due to access control checks\\.$`),
+      navigating: true,
     },
     {
       why: "a sandboxed web-code preview's own Content Security Policy blocks its example image or media (Chromium: about:srcdoc)",
@@ -97,13 +113,31 @@ const ENGINE_NOISE: Partial<Record<string, readonly Noise[]>> = {
   ],
 };
 
+const navigating = new WeakMap<Page, boolean>();
+
+/**
+ * Follows the page's own navigations for the ENGINE_NOISE rules that hold only during one: from a main-frame navigation
+ * request until the new document's load event (Production, 2 × 318 lessons in WebKit: every such message came 1–692 ms
+ * after the next page.goto started and before it returned). Call it where the console guard is set up, before the test
+ * navigates; on a page it was not called for, those rules never apply, so their messages fail the guard.
+ */
+export function trackNavigation(page: Page) {
+  if (navigating.has(page)) return;
+  navigating.set(page, false);
+  page.on('request', request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) navigating.set(page, true);
+  });
+  page.on('load', () => navigating.set(page, false));
+}
+
 /**
  * True when an error is a known engine message in this page's engine (see ENGINE_NOISE); records it on the test.
  * `from` is the URL a console message was logged from (ConsoleMessage.location().url); leave it out for uncaught errors.
  */
 export function isEngineNoise(page: Page, kind: Noise['kind'], text: string, from?: string) {
   const engine = engineOf(page), host = new URL(page.url()).host;
-  const rule = ENGINE_NOISE[engine]?.find(r => r.kind === kind && r.text(host).test(text) && (r.from === undefined || r.from === from));
+  const rule = ENGINE_NOISE[engine]?.find(r => r.kind === kind && r.text(host).test(text) && (r.from === undefined || r.from === from)
+    && (!r.navigating || navigating.get(page) === true));
   if (rule) test.info().annotations.push({ type: 'engine-noise', description: `${engine} (${rule.why}): ${text.slice(0, 200)}` });
   return Boolean(rule);
 }

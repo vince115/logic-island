@@ -1,5 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
-import { isSiteConsoleError, isSitePageError, pickByTyping } from './browser-input';
+import { isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } from './browser-input';
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { blanksOf, cardName, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
@@ -83,6 +83,7 @@ const test = base.extend<{ consoleGuard: void }>({
     // UI-1: a paired lesson's pages run in sandboxed frames (about:srcdoc); what such a page logs is the page's, not the
     // site's (as in e2e/webcode-lessons.spec.ts and e2e/curriculum.spec.ts). SA and MIS lessons have no frames. Outside
     // Chromium, the engine's own messages listed in e2e/browser-input.ts are recorded on the test, not counted.
+    trackNavigation(page);
     page.on('console', message => { if (isSiteConsoleError(page, message)) errors.push(message.text()); });
     page.on('pageerror', error => { if (isSitePageError(page, error)) errors.push(error.message); });
     await use();

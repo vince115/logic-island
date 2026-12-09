@@ -1,5 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
-import { isSiteConsoleError, isSitePageError, notKeyboard, pickByTyping, typeKeys } from './browser-input';
+import { isSiteConsoleError, isSitePageError, notKeyboard, pickByTyping, trackNavigation, typeKeys } from './browser-input';
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
 import { cssValue, designCss, formatValue, isHtmlFragment, isPanel } from '@/lib/webcode/controls';
@@ -15,6 +15,7 @@ import { fileKinds, isWebCheck, moduleNames, WEB_FILE_LABELS, WEB_SANDBOX, type 
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
     const errors: string[] = [];
+    trackNavigation(page);
     page.on('console', message => { if (isSiteConsoleError(page, message)) errors.push(message.text()); });
     page.on('pageerror', error => { if (isSitePageError(page, error)) errors.push(error.message); });
     await use();

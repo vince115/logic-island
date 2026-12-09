@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { chromiumOnly, isEngineNoise, isSitePageError } from './browser-input';
+import { chromiumOnly, isEngineNoise, isSitePageError, trackNavigation } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
 
 /*
@@ -29,6 +29,7 @@ const MARK = '每一條規則都符合';
 function watch(page: Page) {
   const errors: string[] = [];
   // Outside Chromium, the engine's own messages listed in e2e/browser-input.ts are recorded on the test, not counted.
+  trackNavigation(page);
   page.on('console', m => { if (m.type() === 'error' && !isEngineNoise(page, 'console', m.text(), m.location().url)) errors.push(`console: ${m.text()}`); });
   page.on('pageerror', e => { if (isSitePageError(page, e)) errors.push(`pageerror: ${e.message}`); });
   return errors;
