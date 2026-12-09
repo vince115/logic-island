@@ -104,7 +104,9 @@ test.describe('region map (flag on)', () => {
     // ux-research (still planned) stands in for it (IXD-1a opened interaction-design; ux-research is still planned).
     expect(islandsInRegion('web').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
     expect(islandsInRegion('cs').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
-    for (const [region, island] of [['ai', 'machine-learning'], ['design', 'ux-research'], ['sys', 'cloud-infrastructure']] as const) {
+    // CLD-1 opened cloud-infrastructure, the systems region's last planned island.
+    expect(islandsInRegion('sys').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
+    for (const [region, island] of [['ai', 'machine-learning'], ['design', 'ux-research']] as const) {
       expect(islandsInRegion(region).find(i => i.id === island)?.status, island).toBe('planned');
       await openRegion(page, `/world/${region}?island=${island}`);
       await expect(page.getByRole('region', { name: /地點$/ })).toHaveCount(0);
