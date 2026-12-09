@@ -135,8 +135,8 @@ describe('island interaction specs (P9 S1)', () => {
 
   it('a planned island offers information only: routes are refused by validation and dropped by the page', () => {
     const planned = worldIslands.filter(i => i.status === 'planned');
-    // 29 subject islands: F, DS, AL, DB, PL, CN, AIF, LNX, SRV, WEB, RWD, MOB, DKR, CICD and KUB complete (KUB-5: KUB15, 15 of 15), LLM open since LLM-1, GEN open since GEN-1, FE open since FE-1, SA open since SA-1, MIS open since MIS-1, UI open since UI-1, IXD open since IXD-1a (complete since IXD-4: IXD14, 14 of 14), OPS open since OPS-1, DSY open since DSY-1, the other 5 planned.
-    expect(planned.length).toBe(5); // UI-1: − ui-design (9 → 8); IXD-1a: − interaction-design (8 → 7); OPS-1: − ai-engineering (7 → 6); DSY-1: − design-systems (6 → 5)
+    // 29 subject islands: F, DS, AL, DB, PL, CN, AIF, LNX, SRV, WEB, RWD, MOB, DKR, CICD and KUB complete (KUB-5: KUB15, 15 of 15), LLM open since LLM-1, GEN open since GEN-1, FE open since FE-1, SA open since SA-1, MIS open since MIS-1, UI open since UI-1, IXD open since IXD-1a (complete since IXD-4: IXD14, 14 of 14), OPS open since OPS-1, DSY open since DSY-1, CLD open since CLD-1, the other 4 planned.
+    expect(planned.length).toBe(4); // UI-1: − ui-design (9 → 8); IXD-1a: − interaction-design (8 → 7); OPS-1: − ai-engineering (7 → 6); DSY-1: − design-systems (6 → 5); CLD-1: − cloud-infrastructure (5 → 4)
     for (const island of planned) {
       const routed: IslandInteractionSpec = { islandId: island.id, targets: [
         { interactionId: 'gate', label: '入口', action: { type: 'route', to: { kind: 'syllabus', islandId: island.id } } },

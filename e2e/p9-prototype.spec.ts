@@ -13,8 +13,9 @@ const REGIONS = ['cs', 'ai', 'design', 'web', 'sys'] as const;
 // CN-1 opened the networks island (its map stays planned): the CS islands still planned were SA and MIS; SA-1 opened SA,
 // so MIS was the only one; MIS-1 opened MIS (its map stays planned too): the CS region has no planned island left.
 const PLANNED: readonly string[] = [];
-/** MIS-1: what a planned island shows is checked on another region's map, the systems region's 雲端基礎設施島 (still an outline). */
-const ELSEWHERE_PLANNED = [['sys', 'cloud-infrastructure', '雲端基礎設施島']] as const;
+/** MIS-1: what a planned island shows is checked on another region's map: the systems region's 雲端基礎設施島 until CLD-1 opened it
+ * (the systems region has no planned island left), now the AI region's AI 代理島 (still an outline; it waits on the ML and LLM islands). */
+const ELSEWHERE_PLANNED = [['ai', 'ai-agents', 'AI 代理島']] as const;
 const drawn = (page: Page) => page.locator('[data-p9-world]').getAttribute('data-p9-world').then(text => JSON.parse(text!) as {
   time: string; regions: { id: string; source: string; scale: number; islands: string[]; bridges: string[]; landmarks: string[]; trees: number }[]; links: { id: string; kind: string }[] });
 const CS_ISLANDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', ...PLANNED].sort();

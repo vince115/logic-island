@@ -230,12 +230,12 @@ test.describe('regional world: flag on', () => {
     await expect(page).toHaveURL(/island=information-systems$/);
     await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).toBeAttached();
     await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).not.toContainText('規劃中');
-    // A planned island, in the systems region (雲端基礎設施島, still an outline).
-    await openRegion(page, '/world/sys');
-    await page.getByRole('button', { name: '聚焦雲端基礎設施島（規劃中）', exact: true }).focus();
+    // A planned island, in the AI region (AI 代理島, still an outline; CLD-1 opened 雲端基礎設施島, the systems region's last).
+    await openRegion(page, '/world/ai');
+    await page.getByRole('button', { name: '聚焦AI 代理島（規劃中）', exact: true }).focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/island=cloud-infrastructure$/);
-    await expect(page.getByRole('region', { name: '雲端基礎設施島教材入口' })).toContainText('規劃中');
+    await expect(page).toHaveURL(/island=ai-agents$/);
+    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' })).toContainText('規劃中');
   });
 
   test('mouse hover over an island lights its label', async ({ page }) => {
@@ -415,14 +415,14 @@ test.describe('regional world: flag on', () => {
     await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/\/world\/cs$/);
     await expect(chooseIsland(page, '資料庫應用島')).toBeFocused();
-    // A planned island (MIS-1 left the CS region without one): 雲端基礎設施島 in the systems region says so, and its one
-    // link is its outline, never a lesson page.
-    await page.goto('/world/sys');
+    // A planned island (MIS-1 left the CS region without one, CLD-1 the systems region): AI 代理島 in the AI region says so,
+    // and its one link is its outline, never a lesson page.
+    await page.goto('/world/ai');
     await expect(page.getByRole('status').filter({ hasText: '此裝置的 3D 場景無法使用' })).toBeVisible({ timeout: 20_000 });
-    await chooseIsland(page, '雲端基礎設施島').click();
-    await expect(page.getByRole('region', { name: '雲端基礎設施島教材入口' })).toContainText('規劃中');
-    await expect(page.getByRole('region', { name: '雲端基礎設施島教材入口' }).getByRole('link')).toHaveCount(1);
-    await expect(page.getByRole('region', { name: '雲端基礎設施島教材入口' }).locator('a[href^="/curriculum/"]')).toHaveCount(0);
+    await chooseIsland(page, 'AI 代理島').click();
+    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' })).toContainText('規劃中');
+    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' }).getByRole('link')).toHaveCount(1);
+    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' }).locator('a[href^="/curriculum/"]')).toHaveCount(0);
   });
 
   // P1-38: the central hub stands for all of /learn, so the number it states is the number of labs /learn offers.
