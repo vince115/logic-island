@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### SA-2b：SA07 流程建模：DFD 與 BPMN（2026-12-09，批次 80，`sa/2b-sa07`，疊在 main `8d5e695` 之上；系統分析與設計島 7／20）
+### SA-2b：SA07 流程建模：DFD 與 BPMN（2026-12-09，批次 83，`sa/2b-sa07`，疊在 main `8d5e695` 之上；系統分析與設計島 7／20）
 
 - 發布 SA07（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19.11）：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN）、9 題測驗。`process-model` 改為已實作。課程內容的建構函式搬到 `src/lib/model/build.ts`（搬移前後 SA07 的內容以 JSON 比對相同）；編輯器標題在英文記法名稱前加一個空格。
 - **改到的既有測試**（同樣嚴格）：`curriculum`、`model-capability`、`sa-capability`、`island-registry`、`region-overview`、`world-paths`、`model-flow-dom`、`route-contract` 的快照（多一條 `process-modeling-dfd-bpmn`）。E2E：`model-diagram`（SA07 每個練習只用鍵盤建出參考圖）、`case-analysis`（島嶼連結數改為已發布的課數）、`curriculum`、`regional-world`。
