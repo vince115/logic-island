@@ -114,11 +114,12 @@ test('課綱目錄：二十三座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(sa.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(14);
   // MIS-1: 管理資訊系統島 lists its 20 lessons: MIS01–MIS03 are links, the other 17 are marked 規劃中 and not linked.
   // MIS-2: + MIS04–MIS05: five links, the other 15 規劃中. MIS-3: + MIS06–MIS09: nine links, the other 11 規劃中.
+  // MIS-4b: + MIS10–MIS14: fourteen links, the other 6 規劃中.
   const mis = page.getByRole('region', { name: /管理資訊系統島/ });
   await expect(mis.getByRole('listitem')).toHaveCount(20);
-  await expect(mis.locator('ol a')).toHaveCount(9);
+  await expect(mis.locator('ol a')).toHaveCount(14);
   for (const l of lessons.filter(l => l.islandId === 'information-systems')) await expect(mis.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
-  await expect(mis.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(11);
+  await expect(mis.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(6);
   // UI-1: UI 設計島 lists its 15 lessons: UI01–UI04 are links, the other 11 are marked 規劃中 and not linked.
   // UI-2a: + UI05–UI06: six links, the other 9 規劃中. UI-2b: + UI07–UI09: nine links, the other 6 規劃中.
   // UI-3: + UI10–UI11: eleven links, the other 4 規劃中. UI-4: + UI12–UI14: fourteen links, only UI15 規劃中.

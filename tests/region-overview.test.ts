@@ -46,16 +46,17 @@ describe('region overview', () => {
     const cs = regionOverview('cs');
     // 80 lessons, then PL01–PL20 (course production batches 1–5) and CN01–CN20 (CN-1 to CN-5): PL and CN link to their syllabus like the other open islands.
     // SA-1: + SA01–SA05 (120 → 125), and SA links to its syllabus too. MIS-1: + MIS01–MIS03 (125 → 128), and MIS links
-    // to its syllabus too: every island of the region does. MIS-2: + MIS04–MIS05 (128 → 130). SA-2a: + SA06 (130 → 131). MIS-3: + MIS06–MIS09 (131 → 135).
-    expect(cs).toMatchObject({ status: 'available', islandCount: 8, lessonCount: 160, published: 135 });
+    // to its syllabus too: every island of the region does. MIS-2: + MIS04–MIS05 (128 → 130). SA-2a: + SA06 (130 → 131). MIS-3: + MIS06–MIS09 (131 → 135). MIS-4b: + MIS10–MIS14 (135 → 140).
+    expect(cs).toMatchObject({ status: 'available', islandCount: 8, lessonCount: 160, published: 140 });
     expect(cs.ungrouped.filter(i => i.href).map(i => i.code)).toEqual(['F', 'DS', 'AL', 'PL', 'DB', 'CN', 'SA', 'MIS']);
     // MIS-1: path D (企業資訊系統) is the one path through MIS01–MIS03, so they count as open there (49 → 52 of 84).
     // MIS-2: + MIS04–MIS05, on path D alone too (52 → 54 of 84). SA-2a: + SA06, on paths B and D (D: 54 → 55 of 84).
-    // MIS-3: + MIS06–MIS09, on path D alone (55 → 59 of 84).
-    expect(cs.paths.find(p => p.id === 'D-enterprise-information-systems')).toMatchObject({ lessonCount: 84, publishedLessons: 59, learnable: false });
+    // MIS-3: + MIS06–MIS09, on path D alone (55 → 59 of 84). MIS-4b: + MIS10–MIS14, on path D alone (59 → 64 of 84).
+    expect(cs.paths.find(p => p.id === 'D-enterprise-information-systems')).toMatchObject({ lessonCount: 84, publishedLessons: 64, learnable: false });
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS01', 'MIS02', 'MIS03'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS04', 'MIS05'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS06', 'MIS07', 'MIS08', 'MIS09'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
+    expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS10', 'MIS11', 'MIS12', 'MIS13', 'MIS14'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     // SA-2a: SA06 is on paths B (軟體工程, 71 → 72 of 86) and D, both in this region.
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.includes('SA06')).map(p => p.id)).toEqual(['B-software-engineering', 'D-enterprise-information-systems']);
     expect(cs.paths.find(p => p.id === 'B-software-engineering')).toMatchObject({ lessonCount: 86, publishedLessons: 72, learnable: false });
