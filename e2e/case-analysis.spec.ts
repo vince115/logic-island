@@ -297,6 +297,9 @@ test('SA03：從頁面複製的負數（Unicode 減號 −）照樣是數字；S
   const table = page.getByRole('article', { name: '方案甲的回收期、ROI 與 NPV', exact: true });
   await expect(table.getByRole('button', { name: '檢查' })).toBeVisible();
   const first = table.getByRole('textbox').first();
+  // The board's controls stay disabled until its code has loaded (MIS-3a); the 檢查 button is drawn before that, so
+  // typing as soon as it is visible lands nowhere. Wait for the field, as a learner has to.
+  await expect(first).toBeEnabled();
   await first.focus();
   await page.keyboard.type('−76190 元');
   await press(table.getByRole('button', { name: '檢查' }), 'Enter');
