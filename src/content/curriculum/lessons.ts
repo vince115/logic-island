@@ -1001,7 +1001,7 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60),
 ];
 
-/** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS06 on waits for CA7–CA11. */
+/** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS-3 (2026-12-08) adds MIS06–MIS09 on CA7–CA9 (built in MIS-3a); MIS10 on waits for CA10–CA11. */
 const informationSystems: Outline[] = [
   // MIS-1 (2026-12-04): information systems and the organization (CA1), the types of systems (CA1), strategy and competitive advantage (CA1, CA2 decision tables).
   misFromBlueprint('MIS01', '以連鎖飲料店「海風茶飲」為例，區分資料、資訊與知識，說出資訊系統的五個組成與它支援的作業、管理、策略層級，從社會技術觀點看組織結構與文化如何影響導入，並以示意數字描述資訊系統帶來的價值。', 45),
@@ -1011,6 +1011,14 @@ const informationSystems: Outline[] = [
   // BPMN drawings by the product owner's decision, MIS0 §9.1a), IT infrastructure and cloud services (CA1 TCO and SLA values, CA2 a decision table).
   misFromBlueprint('MIS04', '以連鎖飲料店「海風茶飲」的採購流程為例，區分核心與支援流程，把現況與改善後的流程寫成有泳道欄的步驟表，以週期時間、每件成本與錯誤率找出瓶頸，比較持續改善、精實與流程再造（BPR），並判斷哪些工作適合 RPA 或工作流程系統。', 55),
   misFromBlueprint('MIS05', '以虛構的「青石會計事務所」為例，盤點 IT 基礎建設的五個組成，比較地端、IaaS、PaaS 與 SaaS 的共同責任分工，算出兩個方案的三年總擁有成本（TCO），把 SLA 的可用率換成可停機的時間，評估委外與供應商鎖定的風險，再提出地端或雲端的建議。', 60),
+  // MIS-3 (2026-12-08, batch 78): data governance and quality (CA7 a hidden completeness column, CA9 quality rules, the
+  // rules exercise), e-commerce and digital platforms (CA7 funnel and channel metrics, CA8 charts, activity kpi-dashboard),
+  // ERP (step tables with a swimlane column and no BPMN drawing, the product owner's decision, MIS0 §9.1a), CRM (CA7 RFM
+  // bands and a segment lookup, CLV, monthly churn, CA8 a line chart, activity kpi-dashboard).
+  misFromBlueprint('MIS06', '以連鎖飲料店「海風茶飲」分在 POS 與 CRM 兩個系統的會員資料為例，說明資料治理中擁有者、管理員、保管者與使用者的分工，以品質規則找出完整性、有效性、一致性、即時性與唯一性的問題並算出完整率，再以主資料管理（MDM）整合成一份可信的會員主檔。', 55),
+  misFromBlueprint('MIS07', '以網路書店「島嶼書店」與虛構的二手書平台「潮間帶市集」為例，比較 B2C、B2B、C2C 與 O2O，分辨同邊與跨邊網路效應，說明支付、物流與信任機制，以轉換漏斗與 CTR、CPC、CPA、ROAS 找出流失最嚴重的階段與划算的通路，並把問題寫成可以檢驗的改善假設。', 55),
+  misFromBlueprint('MIS08', '以連鎖飲料店「海風茶飲」的企業禮盒訂單為例，說明 ERP 如何以單一資料庫整合銷售、採購、庫存、財務與人資，追蹤訂單到收款與採購到付款在各模組留下的單據與分錄，比較客製化與配合套裝流程的取捨，並以風險登錄表評估導入的成功因素與風險。', 55),
+  misFromBlueprint('MIS09', '以連鎖飲料店「海風茶飲」的會員計畫為例，區分作業型、分析型與協同型 CRM，用 RFM 分數與族群決策表替會員分群，以固定的教學公式算出顧客終身價值（CLV）與月流失率，再以決策表設計尊重會員同意的保留方案。', 55),
 ];
 
 /**

@@ -82,6 +82,21 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MIS-3：MIS06–MIS09（2026-12-08，批次 78，`mis/3-batch-78`，疊在 main `1b5cd51` 之上；管理資訊系統島 9／20）
+
+- 四堂課用 MIS-3a 建好的引擎階段 CA7、CA8、CA9：MIS06 資料治理與資料品質、MIS07 電子商務與數位平台（`kpi-dashboard`）、MIS08 企業資源規劃 ERP（步驟表，沒有 BPMN 圖）、MIS09 顧客關係管理 CRM（`kpi-dashboard`）。已發布 314 → 318。
+- 修改的測試多半只改數字與「仍是規劃中」的斷言（kpi-dashboard 已實作、MIS01–MIS09、五個單元、cs 區 135、路線 D 59／84、課綱 9 個連結與 11 個規劃中、科目面板 9 堂 · 5 個科目）；`e2e/case-analysis.spec.ts` 另改兩處定位，門檻都沒有降低：「檢查」按鈕改成完全符合（MIS06 的步驟文字含「檢查」，它的上移／下移按鈕名稱帶著這段文字，原本的部分符合會同時找到三個按鈕）；375 px 時控制項至少 16 px 的檢查，和 radio 一樣不量 checkbox（CA9 規則庫的核取方塊不輸入文字，iOS 只在輸入文字或下拉選單取得焦點時放大頁面；方塊 20 px、整列至少 44 px 高），16 px 的下限不變。`e2e/regional-world.spec.ts` 與 #137 的進度測試合併，兩者都保留。
+- 結果：
+  - TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 IXD-4 相同）。
+  - Vitest 199 檔 6194 passed／0 failed／9 skipped。
+  - Production build（世界旗標建置，與 Production 相同）355 頁。
+  - E2E 七個 spec（curriculum、webcode-lessons、case-analysis、navigation、island-interactions、case-board-hydration、regional-world）桌機＋手機第一次 494 passed／13 skipped／5 failed：MIS06 的兩個（桌機、手機）是測試的定位方式（「檢查」按鈕的部分符合，以及量了 checkbox 的字級），修正後 case-analysis 整份重跑 78 passed；regional-world 的三個是六個 worker 同時跑時 3D 場景超過 30 秒才就緒而逾時（本批沒有改 3D；在沒有本批的 main 上同樣重現，見合併 #137 之後的那一輪），整份以 2 個 worker 重跑 42 passed／8 skipped。
+  - 合併 #137 之後的樹（main 1b5cd51＋本批）另跑 tsc 0 個錯誤、Vitest 200 檔：與七個 spec 的 E2E 同時跑時 14 項逾時（終端機、Python、CLI 與讀取建置的重測試，都是 5 秒或 30 秒上限，沒有斷言失敗），這 7 個檔單獨重跑 564 passed，合計 6225 passed／9 skipped、世界旗標建置 355 頁、E2E（curriculum、case-analysis、regional-world）213 passed／9 skipped／2 failed，兩項都是 regional-world 的「/world/cs?stress=glb」（桌機、手機，3D 場景 30 秒內沒有穩定）；沒有本批的 main `1b5cd51` 以同一組三個 spec、同樣的 worker 數也是這兩項失敗（205 passed／9 skipped／2 failed），這個測試單獨以 6 個 worker 各重複 6 次兩邊都 12 passed，regional-world 以 2 個 worker 整份重跑 42 passed／8 skipped：是既有的負載逾時，不是本批造成的。
+  - 同一棵樹（main 1b5cd51＋本批）的完整 E2E 桌機＋手機 842 passed／233 skipped／3 failed：都是 candidate-integration 的 3D 測試，D.3-5c 與 D.3-6d 是 #36（以 1 個 worker 單獨重跑仍失敗，與之前的批次相同），D.3-5b 以 1 個 worker 重跑通過（負載敏感，同之前的紀錄）；這一輪的 regional-world 全部通過。
+  - 兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認。
+  - 洩題掃描：分支追蹤的 1647 個文字檔乾淨，推送前另掃 origin/main..mis/3-batch-78 的歷史（私有題庫只讀取）。
+- 沒有做：真機、Firefox、WebKit（見跨瀏覽器驗收；MIS 的練習沒有焦點檢查，不受 P1-40 影響）、螢幕閱讀器。
+
 ### 跨瀏覽器驗收的第一次執行（2026-12-08，對 Production `b9aeed6`，`docs/cross-browser-acceptance`）
 
 - 計畫與結果寫在 [CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md)：矩陣（引擎、鍵盤、焦點、可及名稱、減少動態、響應式、深色主題，自動化與人工分開）、隔離副本裡的 Firefox／WebKit 設定、判讀失敗的方法。

@@ -12,7 +12,7 @@ import { getIsland } from '@/content/world';
 /*
  * SA-1: the case-analysis lessons (系統分析與設計島 SA01–SA05) on their pages, desktop and phone. MIS-1: every published
  * case-analysis lesson, whatever its island, is picked from the data (管理資訊系統島 MIS01–MIS03 too, MIS04–MIS05 since
- * MIS-2), never from a fixed list. Every exercise of every case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
+ * MIS-2, MIS06–MIS09 since MIS-3), never from a fixed list. Every exercise of every case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
  * reference answer is then entered the way a keyboard user would (typing an option's name into a focused select, the
  * 上移 button with Enter, a radio with Space, typing into a field) and passes. The board loads lazily, so each exercise
  * first waits for its 「檢查」 button. At 375 px the page does not scroll sideways; the console stays clean. SA-2a: SA06
@@ -214,7 +214,7 @@ for (const lesson of caseLessons) {
     for (const e of cases.exercises) {
       const box = section.getByRole('article', { name: e.title, exact: true });
       const status = box.getByRole('status');
-      const check = box.getByRole('button', { name: '檢查' });
+      const check = box.getByRole('button', { name: '檢查', exact: true }); // exact: a step's own text can say 檢查 (MIS06), and its 上移／下移 buttons carry that text
       await expect(check, e.id).toBeVisible();
       // The board is server-rendered: 「檢查」 is disabled until it hydrates (a press before that did nothing: UI-1's Production run).
       await expect(check, `${e.id} hydrated`).toBeEnabled();
@@ -232,9 +232,10 @@ for (const lesson of caseLessons) {
     // applied; a rerun passed 6/6. The 16 px floor is unchanged.
     await page.waitForFunction(() => window.innerWidth === 375 && window.matchMedia('(max-width: 760px)').matches);
     expect(await noOverflow(page), '375 px 沒有水平溢出').toBeLessThanOrEqual(0);
-    // SA-2a: no control of the board is under 16 px on a phone (radio buttons carry no text).
+    // SA-2a: no control of the board is under 16 px on a phone. iOS zooms only for a control you type or pick text in, so
+    // radio buttons and (MIS-3, CA9's rule bank) checkboxes are left out: they carry no text. The floor itself is unchanged.
     for (const e of cases.exercises) {
-      const sizes = await page.getByRole('article', { name: e.title, exact: true }).locator('select, input:not([type="radio"])')
+      const sizes = await page.getByRole('article', { name: e.title, exact: true }).locator('select, input:not([type="radio"]):not([type="checkbox"])')
         .evaluateAll(all => all.map(c => parseFloat(getComputedStyle(c).fontSize)));
       for (const size of sizes) expect(size, `${e.id}：375 px 時控制項的字級（iOS 在 16 px 以下會放大頁面）`).toBeGreaterThanOrEqual(16);
     }
@@ -399,7 +400,8 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
   expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
-  expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05']);
+  // MIS-3: + MIS06–MIS09 (MIS07 and MIS09 are kpi-dashboard lessons on the same board, with their charts, CA8).
+  expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09']);
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /系統分析與設計島/ });
   await expect(island.getByRole('listitem')).toHaveCount(20);
