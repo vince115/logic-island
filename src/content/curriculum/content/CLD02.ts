@@ -338,7 +338,7 @@ export const CLD02: LessonContent = {
         id: 'cld02-x-zones', kind: 'table', scenario: 'cld02-zones', title: '一個可用區故障之後',
         statement: '依「主機要怎麼分散到可用區」的五種方案，用本課固定的算法：總主機 ＝ 可用區數 × 每個可用區的主機台數；一區故障後剩下 ＝ 總主機 − 每個可用區的主機台數；一區故障後可處理 ＝ 剩下的主機 × 250 次/秒。算出方案乙在一個可用區故障後每秒可處理幾次請求；列出一個可用區故障後仍然撐得住每秒 1000 次尖峰的方案（大於或等於 1000 就算撐得住；用頓號分隔，順序不拘）；再從這些方案中，找出總主機台數最少的方案。',
         blanks: [
-          { id: 'b', label: '方案乙一區故障後可處理（次/秒）', query: { query: 'cell', table: 'plans', column: '一區故障後可處理（次/秒）', where: [{ column: '方案', op: '==', value: '乙' }], unit: '次/秒' } },
+          { id: 'b', label: '方案乙一區故障後可處理（次/秒）', query: { query: 'cell', table: 'plans', column: '一區故障後可處理（次/秒）', where: [{ column: '方案', op: '==', value: '乙' }] } },
           { id: 'ok', label: '一區故障後仍撐得住尖峰的方案', query: { query: 'select', table: 'plans', column: '方案', where: [{ column: '一區故障後可處理（次/秒）', op: '>=', value: 1000 }] } },
           { id: 'fewest', label: '撐得住的方案中，總主機最少的方案', query: { query: 'rank', table: 'plans', by: { column: '總主機（台）' }, order: 'asc', label: '方案', position: 1, where: [{ column: '一區故障後可處理（次/秒）', op: '>=', value: 1000 }] } },
         ],
@@ -359,7 +359,7 @@ export const CLD02: LessonContent = {
         id: 'cld02-x-regions', kind: 'table', scenario: 'cld02-regions', title: '延遲、費用與主要區域',
         statement: '依「燈塔書房的候選區域」，用本課固定的算法：平均延遲 ＝ 北部延遲 × 0.6 ＋ 南部延遲 × 0.4（兩項各取一位小數再相加，單位 ms）；四台每月 ＝ 主機每小時價格 × 730 × 4（元，取整數）。算出 `egret-isle-1` 的平均延遲，找出六個區域中平均延遲最低的區域；再依區域篩選原則，找出訂單與會員資料庫可以當主要區域的區域（境內、需要的服務齊全、平均延遲未滿 50 ms）中，四台主機每月費用最低的區域。',
         blanks: [
-          { id: 'isle', label: '`egret-isle-1` 的平均延遲（ms，一位小數）', query: { query: 'cell', table: 'regions', column: '平均延遲（ms）', where: [{ column: '區域', op: '==', value: 'egret-isle-1' }], unit: 'ms' } },
+          { id: 'isle', label: '`egret-isle-1` 的平均延遲（ms，一位小數）', query: { query: 'cell', table: 'regions', column: '平均延遲（ms）', where: [{ column: '區域', op: '==', value: 'egret-isle-1' }] } },
           { id: 'lowest', label: '平均延遲最低的區域', query: { query: 'rank', table: 'regions', by: { column: '平均延遲（ms）' }, order: 'asc', label: '區域', position: 1 } },
           { id: 'main', label: '會員資料庫的主要區域（可當主要區域的區域中，四台每月費用最低）', query: { query: 'rank', table: 'regions', by: { column: '四台每月（元）' }, order: 'asc', label: '區域', position: 1, where: CANDIDATE } },
         ],

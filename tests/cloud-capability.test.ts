@@ -3,6 +3,7 @@ import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
 import { CASE_STAGES_BUILT, CLD_SHAPES, CLOUD_STAGES_BUILT, cloudFromBlueprint, kubeFromBlueprint, opsFromBlueprint } from '@/content/curriculum/lessons';
 import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, PREPARED_ISLAND_IDS } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
+import { CASE_UNIT } from '@/lib/case/check';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
 import planning from '@/content/world/planning-data.json';
@@ -85,5 +86,14 @@ describe('the cloud-infrastructure island: published from CLD-1', () => {
     }
     // Its lessons open on their own; its 3D landscape stays the planned one (IslandConfig.mapState, set by hand).
     expect(getIsland('cloud-infrastructure')).toMatchObject({ status: 'available', mapState: 'planned' });
+  });
+
+  it('gives a number blank only a unit the learner may type after the number (CASE_UNIT): the reference answer is written with it', () => {
+    // CLD-1 integration: 次/秒 and ms are not in CASE_UNIT, so 「500 次/秒」 was refused as 「填一個數字」; those blanks name
+    // the unit in their label and carry none.
+    const units = lessons.filter(l => l.islandId === 'cloud-infrastructure').flatMap(l => curriculum.contents[l.lessonId]!.cases!.exercises)
+      .flatMap(e => e.kind === 'table' ? e.blanks.flatMap(b => 'query' in b ? [[e.id, b.id, 'unit' in b.query ? b.query.unit : undefined] as const] : []) : []);
+    expect(units.length).toBeGreaterThan(0);
+    for (const [exercise, blank, unit] of units) if (unit) expect(CASE_UNIT.test(unit), `${exercise} ${blank}: ${unit}`).toBe(true);
   });
 });
