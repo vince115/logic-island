@@ -101,15 +101,32 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 所以這是測試工具的競爭，產品依規格運作。`webcode-lessons.spec.ts` 的兩個 `context.route` 測試（編譯器載入失敗、嚴格的 CSP）是同一種寫法。
 
 **修正（只改測試，斷言不變）。**
-- 三個測試在最後的檢查之前加上 `unrouteAll({ behavior: 'wait' })`：讓還在進行的處理在頁面開著時完成，之後的 console 與頁面錯誤仍然計入檢查。
-- 不用 `ignoreErrors`，不刪也不放寬任何斷言。
+- 三個測試把路由存在的這一段包在 `try`／`finally`。`finally` 以 `unrouteAll({ behavior: 'wait' })` 等還在進行的處理完成，而且是在頁面開著的時候。
+- 最後的 console、頁面錯誤或 CSP 違規的檢查放在 `finally` 之後，所以這些處理造成的錯誤仍然計入。
+- 「載入很慢」的 `finally` 先 `release()`：檢查在放行之前失敗時，被扣住的 chunk 的處理仍然會在約 2 秒內結束，不會等到逾時。
+- 需要攔截的檢查都在 `try` 裡，攔截不會比它們先移除。
+- 不用 `ignoreErrors`，不刪也不放寬任何斷言，不改逾時。
 
-**修正後重跑。**
-- 「載入很慢」：desktop-chromium、mobile-chromium 各 5 次，10 passed。
-- 編譯器載入失敗與 CSP：desktop-chromium、desktop-webkit 各 2 次，8 passed。
+**`'wait'` 的行為（Playwright 1.64.1，讀安裝的 `playwright-core` 原始碼與型別說明）。**
+- `unrouteAll` 先移除路由，再對每個處理呼叫 `stop('wait')`：等每一個還在進行的呼叫完成（或丟出錯誤）。
+- 只有 `ignoreErrors` 會讓處理的錯誤被吞掉；`'wait'` 不會，錯誤照樣報告。
+
+**失敗路徑的探測。** 在副本裡把一個故意失敗的檢查放在放行之前（暫時的 spec 檔，跑完已刪除），desktop-chromium 執行一次：
+- 只報告那一個檢查的錯誤：沒有 `Response has been disposed`，也沒有 teardown 逾時。
+- 9 秒結束。
+
+**修正後重跑（對 Production）。**
+- 第一版（只在最後 `unrouteAll`）：「載入很慢」10 passed；編譯器載入失敗與 CSP 8 passed。
+- `try`／`finally` 版：
+  - 「載入很慢」：desktop-chromium、mobile-chromium 各 5 次，10 passed。
+  - 編譯器與 CSP：desktop-chromium、desktop-webkit 各 2 次，8 passed。
+  - 整份 `case-board-hydration.spec.ts` 在四個專案：16 passed、4 skipped（WebKit 的兩個專案跳過只在 Chromium 跑的測試）。
 - 重跑只表示沒有退步；修正的依據是 trace 顯示的順序。
 
-**證據。** 失敗那一輪的 log 與 trace 保留在 scratchpad 的 `acc-out/post-merge`，修正後的在 `acc-out/route-fix`。
+**證據。** 都在 scratchpad：
+- 失敗那一輪的 log 與 trace：`acc-out/post-merge`。
+- 兩版修正後的重跑：`acc-out/route-fix`、`acc-out/route-fix-2`。
+- 失敗路徑的探測：`acc-out/route-fix-failpath`。
 
 ### 跨瀏覽器的輸入轉接（2026-12-09，`test/browser-neutral-input`，對 Production）
 

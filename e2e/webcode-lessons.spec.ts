@@ -518,28 +518,31 @@ base('編譯器載入失敗：範例說無法載入、練習的檢查一項也�
     if (blocked && body.includes('versionMajorMinor')) return route.abort('internetdisconnected');
     return route.fulfill({ response, body });
   });
-  const { lesson, web } = fe02(), example = web.examples[0], exercise = web.exercises[0];
-  await page.goto(`/curriculum/${lesson.slug}`);
-  const checks = typeStatus(page, example.title);
-  await expect(checks).toContainText('無法載入 TypeScript 編譯器', { timeout: 60_000 });
-  // An exercise checked without a compiler passes nothing, even with the reference solution.
-  const box = exerciseBox(page, exercise);
-  for (const kind of fileKinds(exercise.starter)) await box.getByRole('textbox', { name: `${exercise.title}：${WEB_FILE_LABELS[kind]}` }).fill(exercise.solution[kind]!);
-  await box.getByRole('button', { name: '檢查' }).click();
-  await expect(box.getByText(/還沒通過：\d+ 項未通過。/)).toBeVisible({ timeout: 60_000 });
-  await expect(box.getByText('全部通過。')).toHaveCount(0);
-  // The connection is back: the next run starts a new worker and the compiler answers.
-  blocked = false;
-  const view = page.locator(`[data-web-example="${example.id}"]`);
-  await view.locator('summary', { hasText: '動手改這個範例' }).click();
-  await view.getByRole('button', { name: '執行' }).click();
-  await expect(checks).toContainText('TS', { timeout: 30_000 });
-  await expect(checks).not.toContainText('無法載入');
-  await box.getByRole('button', { name: '檢查' }).click();
-  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 30_000 });
-  // As in case-board-hydration.spec.ts: handler calls still in flight finish before teardown closes the context, and
-  // anything they cause is still counted below.
-  await context.unrouteAll({ behavior: 'wait' });
+  try {
+    const { lesson, web } = fe02(), example = web.examples[0], exercise = web.exercises[0];
+    await page.goto(`/curriculum/${lesson.slug}`);
+    const checks = typeStatus(page, example.title);
+    await expect(checks).toContainText('無法載入 TypeScript 編譯器', { timeout: 60_000 });
+    // An exercise checked without a compiler passes nothing, even with the reference solution.
+    const box = exerciseBox(page, exercise);
+    for (const kind of fileKinds(exercise.starter)) await box.getByRole('textbox', { name: `${exercise.title}：${WEB_FILE_LABELS[kind]}` }).fill(exercise.solution[kind]!);
+    await box.getByRole('button', { name: '檢查' }).click();
+    await expect(box.getByText(/還沒通過：\d+ 項未通過。/)).toBeVisible({ timeout: 60_000 });
+    await expect(box.getByText('全部通過。')).toHaveCount(0);
+    // The connection is back: the next run starts a new worker and the compiler answers.
+    blocked = false;
+    const view = page.locator(`[data-web-example="${example.id}"]`);
+    await view.locator('summary', { hasText: '動手改這個範例' }).click();
+    await view.getByRole('button', { name: '執行' }).click();
+    await expect(checks).toContainText('TS', { timeout: 30_000 });
+    await expect(checks).not.toContainText('無法載入');
+    await box.getByRole('button', { name: '檢查' }).click();
+    await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 30_000 });
+  } finally {
+    // As in case-board-hydration.spec.ts: handler calls still in flight finish before teardown closes the context, also
+    // when a check fails; 'wait' does not swallow their errors, and what they cause is still counted below.
+    await context.unrouteAll({ behavior: 'wait' });
+  }
   expect(uncaught).toEqual([]);
 });
 
@@ -569,9 +572,12 @@ test('在嚴格的內容安全政策下（只准本站的 Worker 與指令稿、
   const violations: string[] = [];
   await page.exposeFunction('reportCspViolation', (v: string) => violations.push(v));
   await page.addInitScript(() => document.addEventListener('securitypolicyviolation', e => (window as unknown as { reportCspViolation(v: string): void }).reportCspViolation(`${e.violatedDirective} ${e.blockedURI}`)));
-  await page.goto(`/curriculum/${lesson.slug}`);
-  await expect(typeStatus(page, web.examples[0].title)).toContainText('TS', { timeout: 30_000 });
-  await context.unrouteAll({ behavior: 'wait' });
+  try {
+    await page.goto(`/curriculum/${lesson.slug}`);
+    await expect(typeStatus(page, web.examples[0].title)).toContainText('TS', { timeout: 30_000 });
+  } finally {
+    await context.unrouteAll({ behavior: 'wait' });
+  }
   expect(violations).toEqual([]);
 });
 
