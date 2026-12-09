@@ -4,7 +4,13 @@ import { getIsland, islandsInRegion, orderedRegions } from '../src/content/world
 import { MAPPED_REGION_IDS, regionLayout } from '../src/lib/islands/regions/region-layouts';
 import { chooseIsland, withoutWebGL } from './fallbacks';
 import { catalogLessons } from '../src/content/world/catalog';
+import { UNITS } from '../src/content/curriculum/units';
 import { ON, REVIEW, expectLabelsClear, islandWidths, openRegion, phone, test, type Probe } from './world-helpers';
+
+// A partly open island's lesson and subject counts come from the catalog and its units (2026-12-09, CURRICULUM_COUNT_AUDIT): which
+// lessons are published is pinned by the route snapshot and each island's own lesson-id tests.
+const openOn = (islandId: string) => catalogLessons.filter(l => l.islandId === islandId && l.lessonStatus === 'complete').length;
+const listed = (islandId: 'systems-analysis' | 'information-systems', name: string) => `${name}${openOn(islandId)} 堂課 · ${UNITS[islandId].length} 個科目`;
 
 /*
  * M3.1 regional world prototype (/world, /world/cs, /world/ai). The pages exist only in a build made with
@@ -67,8 +73,8 @@ test.describe('regional world: flag on', () => {
     // MIS-2: + MIS04–MIS05 in a third unit (流程與 IT 基礎建設). SA-2a: + SA06 in a fourth unit (使用案例與建模).
     // MIS-3: + MIS06–MIS09 in two more units (資料治理與資料品質, 企業系統).
     await expect(list.getByRole('button').nth(5)).toContainText('計算機網路島20 堂課 · 9 個科目');
-    await expect(list.getByRole('button').nth(6)).toContainText('系統分析與設計島6 堂課 · 4 個科目');
-    await expect(list.getByRole('button').nth(7)).toContainText('管理資訊系統島9 堂課 · 5 個科目');
+    await expect(list.getByRole('button').nth(6)).toContainText(listed('systems-analysis', '系統分析與設計島'));
+    await expect(list.getByRole('button').nth(7)).toContainText(listed('information-systems', '管理資訊系統島'));
     await expect(list.getByRole('button').nth(7)).not.toContainText('規劃中');
     await expect(list.getByRole('button').nth(4)).toContainText('資料庫應用島20 堂課 · 6 個科目');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -133,8 +139,8 @@ test.describe('regional world: flag on', () => {
     await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).not.toContainText('規劃中');
     const subjects = page.getByRole('complementary', { name: '管理資訊系統島科目清單' });
     // MIS-2: + MIS04–MIS05. MIS-3: + MIS06–MIS09.
-    await expect(subjects.getByText('管理資訊系統島：已完成 0／9 堂')).toBeVisible();
-    await expect(subjects.locator('a[href^="/curriculum/"]')).toHaveCount(9);
+    await expect(subjects.getByText(`管理資訊系統島：已完成 0／${openOn('information-systems')} 堂`)).toBeVisible();
+    await expect(subjects.locator('a[href^="/curriculum/"]')).toHaveCount(openOn('information-systems'));
     // 2026-12-08 (KNOWN_ISSUES P2): with every open lesson completed, the panel names the planned ones and never says 全部完成.
     const mis = catalogLessons.filter(l => l.islandId === 'information-systems'), open = mis.filter(l => l.lessonStatus === 'complete').map(l => l.lessonId);
     const unopened = mis.length - open.length;
