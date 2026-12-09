@@ -159,7 +159,9 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'case-analysis', 'requirements-board', 'kpi-dashboard',
   // MD1 (SA-0b): the model-diagram capability's first activity (process-model comes with MD2).
   // UI-0c: the UI design island's hierarchy and grouping lessons (UI02, UI03): pages whose design values the learner sets.
-  'uml-designer', 'visual-hierarchy'] as const;
+  'uml-designer', 'visual-hierarchy',
+  // MD2: process models (BPMN with pools and lanes, DFD with levels) built with the same structured editor (model-diagram).
+  'process-model'] as const;
 export type LessonActivity = typeof LESSON_ACTIVITIES[number];
 
 /**
@@ -233,7 +235,9 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   // MD1: UML diagrams built with the structured editor (model-diagram).
   'uml-designer': 'model-diagram',
   // UI-0c: a visual hierarchy is set on a page (W18's controls) and measured there (W15, W16 checks).
-  'visual-hierarchy': 'web-code' };
+  'visual-hierarchy': 'web-code',
+  // MD2: BPMN and DFD built with the structured editor (model-diagram).
+  'process-model': 'model-diagram' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
@@ -252,8 +256,8 @@ export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board', 'kpi-dash
 const CASE_COMPANIONS: readonly LessonCapability[] = ['case-analysis', 'model-diagram', 'visualization', 'web-code'];
 /** UI-0c: the activities of the web-code capability, which a lesson pairing it with case-analysis may name too. */
 export const WEB_CODE_ACTIVITIES = ['dom-explorer', 'visual-hierarchy'] as const satisfies readonly LessonActivity[];
-/** MD1: the activities of the model-diagram capability, and the capabilities it may be combined with (program-code waits for MD3). */
-export const MODEL_ACTIVITIES = ['uml-designer'] as const satisfies readonly LessonActivity[];
+/** MD1: the activities of the model-diagram capability (MD2 adds process-model), and the capabilities it may be combined with (program-code waits for MD3). */
+export const MODEL_ACTIVITIES = ['uml-designer', 'process-model'] as const satisfies readonly LessonActivity[];
 const MODEL_COMPANIONS: readonly LessonCapability[] = ['model-diagram', 'case-analysis', 'visualization'];
 /** The shared visualizations a database lesson may show (with the visualization capability). */
 export const DATABASE_VISUALIZATIONS = ['ds-comparison', 'challenge-stages'] as const;
