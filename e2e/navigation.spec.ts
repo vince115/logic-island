@@ -249,7 +249,7 @@ test('Linux Terminal Simulator：指令改變虛擬檔案系統、任務依結�
 
 // R6: AI 人工智慧群島 has a way in from the home map, /curriculum and the sidebar; its overview shows the seven islands
 // under their three groups, every one 規劃中, and links to no lesson.
-test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，AI 基礎島全部開放、大型語言模型島與生成式 AI 島部分開放、其餘四座規劃中；側欄標示目前群島', async ({ page }, info) => {
+test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，AI 基礎島全部開放、大型語言模型島、生成式 AI 島與 AI 工程與 MLOps 島部分開放、其餘三座規劃中；側欄標示目前群島', async ({ page }, info) => {
   const phone = info.project.name.startsWith('mobile');
   await page.goto('/');
   if (P9) {
@@ -264,8 +264,8 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
     if (!await more.isVisible()) await page.getByRole('button', { name: /清單/ }).first().click();
     await expect(more.getByRole('link')).toHaveCount(4); // ai, design, web and (P6) sys
     // AIF-1 (2026-11-22): the AI foundations island opened its first five lessons; AIF-2 to AIF-5 the other fifteen.
-    // LLM-1 opened LLM01–LLM03, GEN-1 GEN01–GEN02.
-    await expect(more.getByRole('link', { name: /AI 人工智慧群島/ })).toContainText('已開放 25／160 堂');
+    // LLM-1 opened LLM01–LLM03, GEN-1 GEN01–GEN02, OPS-1 OPS01–OPS04.
+    await expect(more.getByRole('link', { name: /AI 人工智慧群島/ })).toContainText('已開放 29／160 堂');
     await more.getByRole('link', { name: /AI 人工智慧群島/ }).click();
   }
   await expect(page).toHaveURL('/regions/ai');
@@ -288,8 +288,13 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-generative-ai');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toContainText('2 堂已開放');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).locator('details')).toHaveCount(0);
-  await expect(main.locator('article > div:first-child').getByText('規劃中', { exact: true })).toHaveCount(4);
-  await expect(main.locator('article details').getByText('規劃中', { exact: true })).toHaveCount(95);
+  // OPS-1: AI 工程與 MLOps 島 is open with 4 of its 20 lessons, the same way; ML, DL and AG stay planned (95 − 20 = 75 folded).
+  await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ })).toContainText('部分開放');
+  await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-ai-engineering');
+  await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toContainText('4 堂已開放');
+  await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).locator('details')).toHaveCount(0);
+  await expect(main.locator('article > div:first-child').getByText('規劃中', { exact: true })).toHaveCount(3);
+  await expect(main.locator('article details').getByText('規劃中', { exact: true })).toHaveCount(75);
   await expect(main.locator('a[href^="/curriculum/"]')).toHaveCount(0);
   // The learning paths through the region, path J (AI 架構) among them, still 規劃中.
   const paths = main.locator('section[aria-labelledby="region-paths"] li');
@@ -355,7 +360,7 @@ test('系統與雲端工程群島：首頁「更多學習群島」已開放 74�
   const paths = main.locator('section[aria-labelledby="region-paths"] li');
   await expect(paths).toHaveCount(3);
   await expect(paths.filter({ hasText: '全端部署' })).toContainText('路線共 62 堂 · 已開放 59 堂 · 其餘 3 堂規劃中'); // FE-1: + FE01; FE-2: + FE05, FE06; FE-4: + FE10
-  await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText('路線共 60 堂 · 已開放 53 堂 · 其餘 7 堂規劃中'); // SA-1: + SA01
+  await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText('路線共 60 堂 · 已開放 55 堂 · 其餘 5 堂規劃中'); // SA-1: + SA01; OPS-1: + OPS01, OPS02
   await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText('路線共 48 堂 · 已開放 42 堂 · 其餘 6 堂規劃中');
   // The sidebar: the region says 74／89 堂 and Docker 容器島 15 堂; all fifteen lessons are links under 入門, 中級 and 進階, no disabled row.
   const sidebar = page.locator('#site-sidebar');
