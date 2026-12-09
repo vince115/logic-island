@@ -82,6 +82,21 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MIS-3 的合併與 Production 驗證（2026-12-09，main `c077683`，`docs/mis3-acceptance`）
+
+- #140 以 merge commit 合併為 main `c077683`（合併時的 head 是測過的 `a1b6659`）。Vercel 對 `c077683` 的 commit status 是 `success`；main 的 CI（`gates`，run 48256276474）：`success`。
+- 驗收在合併後的樹的隔離副本執行（`git archive c077683`，依 lockfile 離線安裝；Next.js 16.4.5、Playwright 1.64.1），以 Chromium 對 Production（`https://logic-island-psi.vercel.app`）：桌機 1440×1000 與 iPhone 13，2 個 worker，同時沒有其他 E2E 在跑；世界旗標的環境變數依 Production 的建置不設（第一次設錯，見下面）。
+- MIS06–MIS09 的驗收 spec（只在副本，不提交；數字都由合併後的課綱內容算出，沒有寫死）：**10 passed**。
+  - 課綱目錄：登錄表已發布 318 堂，`/curriculum` 的標題是「318 堂課，…」；管理資訊系統島的段落有 9 個連結，依序是 MIS01–MIS09 的網址。
+  - 每堂課：HTTP 200、標題與登錄表相同；練習板的數量等於內容的練習數；圖的數量等於情境的圖數，每個 `svg[role="img"]` 都有可及名稱（MIS07、MIS09）；在第一個練習板的「檢查」按 Enter，起始答案不通過，訊息是「還有 N 個地方不符合規則，第一個是「…」。」，按「重設」清掉結果；觀念測驗全對、按「我已讀完本課內容」之後顯示「已完成」，重新整理後仍是「已完成」（學習紀錄在 `localStorage`）；375 px 不水平捲動；console 與未捕捉錯誤都是 0。
+- repository 的 spec 對 Production（同一個副本）：`case-analysis`、`curriculum`、`navigation` 桌機＋手機 **206 項：203 passed／3 skipped／0 failed**（略過的 3 項都是 spec 只在桌機跑的測試：剪貼簿，以及兩項「兩個專案相同，跑一次就夠」）。
+  - `island-interactions` 第一次 **4 failed**：我在執行時設了 `LOGIC_ISLAND_REGIONAL_WORLD=1`，spec 因此跑「region map (flag on)」那一組，而 Production 是旗標關閉的建置（`/world/cs` 回 404、沒有 3D canvas）。這是驗收的設定與部署不符，不是產品的失敗；第一次的紀錄保留在副本。依 Production 的設定（不設旗標）重跑整份 **4 passed／6 skipped**（旗標開的兩項與 P9 建置的一項，桌機與手機各略過）。
+- 截圖（Production）：MIS07 的圖（[桌機](../planning/evidence/mis3-production/mis07-chart-desktop.png)、[手機](../planning/evidence/mis3-production/mis07-chart-mobile.png)），MIS06 第一個練習板按「檢查」之後（[桌機](../planning/evidence/mis3-production/mis06-board-checked-desktop.png)、[手機](../planning/evidence/mis3-production/mis06-board-checked-mobile.png)）。
+- 發布紀錄：`docs/curriculum/data/course-production.json` 第 78 批補上 `pr`（#140）與 `merged`（`c077683`），以 `scripts/course-progress.ts` 重新產生進度文件，MIS06–MIS09 從「已完成（待合併）」變成「已發布」。
+  - 同時發現第 56–59、61–77 批（KUB15、FE01–FE15、SA01–SA06、MIS01–MIS05、UI01–UI15、IXD01–IXD14，共 56 堂）也一直沒有記錄合併：這些課早已在 Production，進度文件卻寫「已完成（待合併）」。逐批以 main 的 first-parent 歷史找出加入該批紀錄的 merge commit，再以 `gh pr view` 確認是該 PR 的 merge commit 後補上（第 60 批保留給 ML，還沒有這一批）。重新產生之後沒有任何一堂寫「待合併」；兩個進度文件以 `--check` 確認，總數不變。
+- 總數：已發布 **318／520**，管理資訊系統島 **9／20**。
+- 沒有做：Firefox（本機的沙箱裡啟動失敗，沒有資料）；WebKit 的 MIS 練習板（之前在副本裡以 `selectOption` 代替逐字輸入得到 18／18，那**不算**鍵盤覆蓋，也不能當成 WebKit 相容的結論；改由跨瀏覽器輸入的 PR 重跑）；真機；螢幕閱讀器。
+
 ### MIS-3：MIS06–MIS09（2026-12-08，批次 78，`mis/3-batch-78`，疊在 main `1b5cd51` 之上；管理資訊系統島 9／20）
 
 - 四堂課用 MIS-3a 建好的引擎階段 CA7、CA8、CA9：MIS06 資料治理與資料品質、MIS07 電子商務與數位平台（`kpi-dashboard`）、MIS08 企業資源規劃 ERP（步驟表，沒有 BPMN 圖）、MIS09 顧客關係管理 CRM（`kpi-dashboard`）。已發布 314 → 318。
