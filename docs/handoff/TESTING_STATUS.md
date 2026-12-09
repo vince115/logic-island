@@ -82,6 +82,30 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### DSY-2：設計系統島 DSY04–DSY06（2026-12-09，`dsy/2-batch`，疊在 DSY-1 之上；DSY-1 分支已合併 main `5215c20`）
+
+批次 85。隔離副本的樹與分支相同（旗標關）。
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告在 12 個沒有改的檔案，與 DSY-1 相同）。
+- Vitest 完整（機器負載 3–12）：**204 檔、6017 passed／1 failed／430 skipped**。
+  - 略過的同 DSY-1（Java 與私有題庫）。
+  - 唯一的失敗是 `webcode-states` 的清單：列出每一堂列出或強制元素狀態的課，DSY05 用到了 W17 而清單沒有它。補上 DSY05 的四個頁面與練習及狀態步驟數之後，該檔 18 個測試通過。沒有放寬斷言。
+  - Chromium 逐課檢查（`curriculum-webcode`）跑了 DSY04–DSY06：範例的敘述、參考解答、起始內容與常見錯誤都通過。
+  - 之後 IXD12 改了一處島名（只改文字），`ixd-capability`、`curriculum`、`webcode-states`、`dsy-capability`、`route-contract` 重跑 287 passed。
+- 契約清單逐一加上 DSY04–DSY06：curriculum、dsy、mis、sa、ui、ixd、webcode-capability；路由快照只多了 `theming-and-multi-brand`、`component-anatomy`、`component-api-specs`。
+- Production build 通過，預先產生的 HTML 由 357 增為 360。
+- 初始 JavaScript 與 DSY-1 的 head（`3ae3e7c`）逐位元組相同：`/` gzip 221,913 B；`/curriculum` 207,436 B；`/regions/design` 204,927 B；`static/chunks` 的 JS 內容集合 0 個不同。DSY04–DSY06 三頁與其他課程頁載入同樣的 15 個 script。
+- E2E（副本的 production build；Chromium 桌機 1440 與手機 iPhone 13；2 個 worker）：
+  - `curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`：**477 passed／9 skipped／0 failed**（9 個略過與 DSY-1 相同）。
+  - 每個練習：起始內容不通過；填入參考解答後通過。個案練習只用鍵盤填入。以 JSON reporter 確認 DSY 的 30 項（桌機、手機）都通過，沒有任何 `keyboard-not-covered` 標註。Firefox、WebKit 沒有跑。
+  - 320、375、390 px 的測試涵蓋 DSY01–DSY06，375 px 面板版面涵蓋 DSY02–DSY05。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：DSY01–DSY06 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 48 次，每次都是 200；console 與 page error 0、字面 Markdown 0、水平溢出 0。
+  - 完成流程（桌機）：六堂依序全對、讀完，重新整理後保留「已完成」；島的進度依序是 1／6 到 6／6。
+- 測驗逐題校對：DSY04、DSY05、DSY06 各 8 題，答案與解說和課文一致。
+- 洩題掃描：`origin/main..dsy/2-batch`（19 個 commit）136 段文字、`.next` 6647 段文字，都沒有私有題目的內容。私有題庫只讀取。
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了面板檢查所列的文字與外框。
+
 ### DSY-1：設計系統島 DSY01–DSY03（2026-12-09，`dsy/1-batch`，疊在 #152 與 #150 之上）
 
 批次 80。隔離副本的樹與分支相同（旗標關，node_modules 以 clone 複製；build 不能用連結的 node_modules）。
