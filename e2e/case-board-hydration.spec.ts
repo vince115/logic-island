@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { chromiumOnly, isEngineNoise, isSitePageError } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
 
 /*
@@ -27,8 +28,9 @@ const MARK = '每一條規則都符合';
 /** Console errors and uncaught errors on the page. */
 function watch(page: Page) {
   const errors: string[] = [];
-  page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
-  page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+  // Outside Chromium, the engine's own messages listed in e2e/browser-input.ts are recorded on the test, not counted.
+  page.on('console', m => { if (m.type() === 'error' && !isEngineNoise(page, 'console', m.text(), m.location().url)) errors.push(`console: ${m.text()}`); });
+  page.on('pageerror', e => { if (isSitePageError(page, e)) errors.push(`pageerror: ${e.message}`); });
   return errors;
 }
 /** The first exercise's board on SA01's page (an order exercise) and its parts. */
@@ -50,6 +52,7 @@ async function works(page: Page) {
 }
 
 test('載入很慢（CPU ×4、練習的程式晚約 2 秒）：載入前每個控制項都停用並說明原因，按「檢查」沒有作用；載入後鍵盤操作正常', async ({ page }) => {
+  chromiumOnly(page, 'CPU 節流（DevTools protocol 的 Emulation.setCPUThrottlingRate）');
   test.setTimeout(120_000);
   const errors = watch(page);
   const cdp = await page.context().newCDPSession(page);
@@ -101,6 +104,9 @@ test('載入很慢（CPU ×4、練習的程式晚約 2 秒）：載入前每個�
 });
 
 test('練習的程式載入失敗：每個練習的位置顯示提醒與「重新整理頁面」，只重畫練習板（標題、側欄、打開的提示與焦點不變），頁面其他部分正常；恢復後重新整理，練習可以用', async ({ page }) => {
+  // In Playwright's WebKit, page.route does not stop a chunk the page has already preloaded, so the failure cannot be made
+  // to happen there (CROSS_BROWSER_ACCEPTANCE §4.2): what WebKit shows when the chunk fails is not verified.
+  chromiumOnly(page, 'page.route 攔下已預先載入的 chunk');
   test.setTimeout(90_000);
   const errors = watch(page);
   // A normal load first, to learn the board chunk's address.

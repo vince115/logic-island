@@ -1,0 +1,126 @@
+import { test, type ConsoleMessage, type Locator, type Page } from '@playwright/test';
+
+/*
+ * Cross-browser input for the E2E specs (docs/planning/CROSS_BROWSER_ACCEPTANCE.md §6). playwright.config.ts runs every
+ * spec on Chromium; the acceptance matrix (§3) runs the course specs on WebKit and Firefox in an isolated copy. Each
+ * helper keeps one meaning in every engine. When an engine has no way to do what a test means (a key event for a Chinese
+ * character, a DevTools-protocol call), the helper says so instead of quietly doing something weaker: the caller either
+ * records the gap as an annotation (`keyboard-not-covered`, `engine-noise`), which the report lists for each test, or
+ * skips the test with the reason (`chromiumOnly`). On Chromium nothing changes: the same key events as before, no filter.
+ */
+
+/** The engine a page runs in: 'chromium', 'webkit' or 'firefox'. */
+export const engineOf = (page: Page) => page.context().browser()?.browserType().name() ?? 'unknown';
+
+/** Printable characters of the US layout: Playwright's own keyboard sends these as real key events in every engine. */
+const US_PRINTABLE = /^[\x20-\x7e]$/;
+
+/**
+ * Types text as key presses into the focused element. A focused select picks the option whose name starts with what is
+ * typed (type-ahead) without opening its menu. Chromium: every character as a key event through the DevTools protocol, so
+ * Chinese option names work too. WebKit and Firefox: Playwright's keyboard, which sends key events (keydown, keypress,
+ * input) only for the US layout and inserts any other character as text without a key event, which a select ignores.
+ * So for text with such a character it sends nothing and returns false: the caller decides what that step becomes and
+ * records that it was not keyboard input (`notKeyboard`). Returns true when every character went in as a key event.
+ */
+export async function typeKeys(page: Page, text: string): Promise<boolean> {
+  if (engineOf(page) === 'chromium') {
+    const cdp = await page.context().newCDPSession(page);
+    for (const ch of text) {
+      const space = ch === ' ' ? { code: 'Space', windowsVirtualKeyCode: 32 } : {};
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch, unmodifiedText: ch, ...space });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch, ...space });
+    }
+    await cdp.detach();
+    return true;
+  }
+  if (![...text].every(ch => US_PRINTABLE.test(ch))) return false;
+  for (const ch of text) await page.keyboard.press(ch === ' ' ? 'Space' : ch);
+  return true;
+}
+
+/** Records, on the running test, a step that was not done with the keyboard in this engine, and why. */
+export function notKeyboard(page: Page, step: string) {
+  test.info().annotations.push({ type: 'keyboard-not-covered', description: `${engineOf(page)}: ${step}` });
+}
+
+/** Records, on the running test, a check that was not made in this engine because the tool for it is missing, and why. */
+export function notCovered(page: Page, check: string) {
+  test.info().annotations.push({ type: 'not-covered', description: `${engineOf(page)}: ${check}` });
+}
+
+/**
+ * Picks `value` in a focused select by typing `typed` (type-ahead). Where the engine has no key events for those
+ * characters (see typeKeys), it sets the value with selectOption instead and records `keyboard-not-covered`, so the
+ * rest of the test still runs and the report shows that this pick was not keyboard input.
+ */
+export async function pickByTyping(page: Page, select: Locator, typed: string, value: string) {
+  await select.focus();
+  if (await typeKeys(page, typed)) return;
+  notKeyboard(page, `type-ahead 「${typed}」 in a select (no key events for these characters), set with selectOption`);
+  await select.selectOption(value);
+}
+
+/** Skips the test outside Chromium when what it checks needs a Chromium-only tool, and says which tool. */
+export function chromiumOnly(page: Page, tool: string) {
+  test.skip(engineOf(page) !== 'chromium', `測試工具只支援 Chromium：${tool}`);
+}
+
+type Noise = { why: string; kind: 'console' | 'pageerror'; text: (host: string) => RegExp; from?: string };
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * Errors an engine reports about itself rather than about the site, per engine: the exact messages measured on Production
+ * with Playwright 1.64.1's WebKit (CROSS_BROWSER_ACCEPTANCE §6.2). Each rule names the kind (console message or uncaught
+ * error), the text and, for console messages, the URL it is logged from ('' = no URL: WebKit logs what a sandboxed preview
+ * frame does without one, where Chromium says about:srcdoc). Chromium has none. Anything else stays an error the guard
+ * fails on; what a rule drops is recorded as `engine-noise` on the test, so the report shows every message that was let by.
+ */
+const ENGINE_NOISE: Partial<Record<string, readonly Noise[]>> = {
+  webkit: [
+    {
+      why: 'a navigation cuts off a same-origin RSC prefetch still in flight; WebKit rejects the fetch as an access-control failure',
+      kind: 'pageerror',
+      text: host => new RegExp(`^Fetch API cannot load https?:\\s?/{1,2}${escape(host)}/\\S*[?&]_rsc=\\S+ due to access control checks\\.$`),
+    },
+    {
+      why: "a sandboxed web-code preview's own Content Security Policy blocks its example image or media (Chromium: about:srcdoc)",
+      kind: 'console',
+      text: host => new RegExp(`^Refused to load https?://${escape(host)}/\\S+ because it does not appear in the (img|media)-src directive of the Content Security Policy\\.$`),
+      from: '',
+    },
+    {
+      why: "WebKit's own media-control icon in a sandboxed preview (an opaque origin, blob:null)",
+      kind: 'console',
+      text: () => /^Button failed to load, iconName = [a-z-]+-placard, layoutTraits = \[[^\]]*\], src = blob:null\/[0-9a-f-]+$/,
+      from: '',
+    },
+  ],
+};
+
+/**
+ * True when an error is a known engine message in this page's engine (see ENGINE_NOISE); records it on the test.
+ * `from` is the URL a console message was logged from (ConsoleMessage.location().url); leave it out for uncaught errors.
+ */
+export function isEngineNoise(page: Page, kind: Noise['kind'], text: string, from?: string) {
+  const engine = engineOf(page), host = new URL(page.url()).host;
+  const rule = ENGINE_NOISE[engine]?.find(r => r.kind === kind && r.text(host).test(text) && (r.from === undefined || r.from === from));
+  if (rule) test.info().annotations.push({ type: 'engine-noise', description: `${engine} (${rule.why}): ${text.slice(0, 200)}` });
+  return Boolean(rule);
+}
+
+/**
+ * The console guard's test for one uncaught error: not engine noise. Matched as `name: message`, because Playwright's
+ * WebKit splits a message that has no error name at its first ': ' (a URL's 'https://'), so the name holds the start.
+ */
+export function isSitePageError(page: Page, error: Error) {
+  return !isEngineNoise(page, 'pageerror', `${error.name}: ${error.message}`);
+}
+
+/** The console guard's test for one console message: an error, not from a sandboxed preview frame, not engine noise. */
+export function isSiteConsoleError(page: Page, message: ConsoleMessage) {
+  if (message.type() !== 'error') return false;
+  const from = message.location().url;
+  // WEB-1: a web-code lesson's pages run the learner's code in sandboxed frames (about:srcdoc); what such a page logs (its
+  // own console.error, a blocked network resource) is the page's, not the site's.
+  return from !== 'about:srcdoc' && !isEngineNoise(page, 'console', message.text(), from);
+}

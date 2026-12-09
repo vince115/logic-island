@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { engineOf, isSiteConsoleError, isSitePageError, notCovered } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
 import { blanksOf, decisionBlanks, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
@@ -15,9 +16,10 @@ const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
     const errors: string[] = [];
     // WEB-1: a web-code lesson's pages run the learner's code in sandboxed frames (about:srcdoc); what such a page logs
-    // (its own console.error, a blocked network resource) is the page's, not the site's.
-    page.on('console', message => { if (message.type() === 'error' && message.location().url !== 'about:srcdoc') errors.push(message.text()); });
-    page.on('pageerror', error => errors.push(error.message));
+    // (its own console.error, a blocked network resource) is the page's, not the site's. Outside Chromium, the engine's
+    // own messages listed in e2e/browser-input.ts are recorded on the test, not counted.
+    page.on('console', message => { if (isSiteConsoleError(page, message)) errors.push(message.text()); });
+    page.on('pageerror', error => { if (isSitePageError(page, error)) errors.push(error.message); });
     await use();
     expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
   }, { auto: true }],
@@ -184,13 +186,16 @@ test('完整教材 F01：目標、三語範例切換（全頁同步、鍵盤）�
 
 test('程式碼複製：複製目前選的語言', async ({ page, context }) => {
   test.skip(phone(), '剪貼簿權限在桌機 Chromium 測試');
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Reading the clipboard back needs Playwright's clipboard permissions, which only Chromium has (e2e/browser-input.ts).
+  const readBack = engineOf(page) === 'chromium';
+  if (readBack) await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/curriculum/input-and-output');
   const first = page.locator('figure').first();
   await first.getByRole('tab', { name: 'C++' }).click();
   await first.getByRole('button', { name: '複製 C++ 程式碼' }).click();
   await expect(first.getByRole('status')).toHaveText('已複製到剪貼簿');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('std::cin >> a >> b;');
+  if (readBack) expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('std::cin >> a >> b;');
+  else notCovered(page, 'reading the copied code back from the clipboard (clipboard permissions are Chromium-only in Playwright)');
 });
 
 test('觀念測驗與進度：未答完不送出；答錯顯示解析與差幾題；全對＋讀完才完成，重新整理後保留', async ({ page }) => {
