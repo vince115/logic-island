@@ -1098,6 +1098,19 @@
       "notes": "OPS-0 + OPS-1：AI 工程與 MLOps 島（ai-engineering，AI 群島「AI 應用與系統工程」的第二座）開放 OPS01–OPS04，四堂都沿用已經存在的能力，沒有新的能力、活動、控制項或引擎階段，也沒有改任何引擎與共用元件：OPS01 AI 工程與 MLOps 概觀（40 分，入門，network-protocol，活動 network-sequence：虛構的「海鷗書店」問書助理五個網路情境，四個網路練習算延遲、成本與備援比例）；OPS02 以 API 提供 AI 服務（55 分，入門，python-code：wsgiref 介面的推論服務，400／413／422 的驗證、text/event-stream 串流、假時鐘的 504、/healthz 與 /readyz）；OPS03 模型閘道與供應商整合（55 分，中級，python-code：三家虛構供應商的轉接器、團隊配額、依序備援與重試上限、託管與自架的損益平衡點）；OPS04 容器與 Docker（45 分，入門，terminal，活動 terminal-sim，Docker 島的 runtime 設定檔 E20–E24：多階段建置 295MB → 144MB、-e 設定、掛載模型檔、埠對應與 healthcheck）。schema 加上島嶼 ai-engineering（放在 generative-ai 之後、ui-design 之前，前綴 OPS），lessons.ts 加上逐課的 OPS_SHAPES 與 opsFromBlueprint（大綱取自藍圖，沒有列在 OPS_SHAPES 的課一律拒絕），新增單元「從原型到上線」與「服務、閘道與容器」。課程裡的模型與供應商都是決定性的教學替身，課文標示為教學模擬，不需要 API Key；名稱虛構、金鑰一看就是假的。OPS05 起要等深度學習島（DL08），island-capabilities 維持 missing。已發布 318 → 322（AI 群島 25 → 29／160）。",
       "pr": "#145",
       "merged": "8278a5b"
+    },
+    {
+      "id": 82,
+      "date": "2026-12-09",
+      "lessons": [
+        "CLD01",
+        "CLD02"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "CLD-0 + CLD-1：雲端基礎設施島（cloud-infrastructure，系統與雲端工程群島的第六座，在 network-servers 與 devops-cicd 之間，前綴 CLD）開放 CLD01–CLD02。lessons.ts 加上逐課的 CLD_SHAPES（十五堂都有列：個案分析 CLD01、CLD02、CLD05、CLD06、CLD08、CLD12、CLD13，network-protocol CLD04，architecture-diagram CLD07、CLD14，終端機 CLD03、CLD09–CLD11，綜合專題 CLD15）與 cloudFromBlueprint（大綱取自藍圖；用到還沒建的終端機引擎階段 E41 cloud、E42 terraform、E43 tf-state 或 RTO 欄位的課一律拒絕），計畫寫在 CLD0_CLOUD_CAPABILITY.md。CLD01 雲端運算概論與服務模型（45 分，入門：五個特性、自建與 IaaS／PaaS／SaaS、共同責任模型的 8 × 4 矩陣、公有／私有／混合雲、12 個月的費用表與損益兩平點，CA1、CA7，8 題）；CLD02 區域、可用區與帳號結構（45 分，入門：可用區故障後的容量、加權延遲、資料落地與服務可用性的篩選決策表、5 個角色 × 4 個帳號的權限矩陣，CA1、CA2、CA7，9 題）。兩堂只用已經建好的 case-analysis 引擎階段，沒有新的能力、活動、控制項或引擎階段，引擎沒有修改。情境是虛構的網路書店「燈塔書房」與雲端業者「白鷺雲」，不提真實的雲端業者，價格與延遲是教學用的虛構數字。新增單元「雲端的基本概念」。系統與雲端工程群島的六座島全部開放（76／89）。CLD03 起等 E41–E43，island-capabilities 維持 missing；CLD08 的標題（AWS 與 GCP 服務對照）待負責人決定。已發布 322 → 324。mapState 維持 planned。",
+      "pr": "TBD",
+      "merged": "TBD"
     }
   ]
 }

@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
+import { CASE_STAGES_BUILT, CLD_SHAPES, CLOUD_STAGES_BUILT, cloudFromBlueprint, kubeFromBlueprint, opsFromBlueprint } from '@/content/curriculum/lessons';
+import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, PREPARED_ISLAND_IDS } from '@/content/curriculum/schema';
+import { UNITS } from '@/content/curriculum/units';
+import { getIsland } from '@/content/world';
+import { lessonsOfIsland } from '@/content/world/catalog';
+import planning from '@/content/world/planning-data.json';
+
+/*
+ * CLD-0 (docs/curriculum/CLD0_CLOUD_CAPABILITY.md): the cloud-infrastructure island's per-lesson mapping (cloudFromBlueprint,
+ * CLD_SHAPES) onto capabilities that exist (case-analysis, network-protocol, the database island's architecture-diagram,
+ * the terminal) and the engine stages it still needs (E41 cloud, E42 terraform, E43 tf-state, the restore simulation's RTO
+ * field), which CLOUD_STAGES_BUILT guards. CLD-1 publishes CLD01–CLD02; the island joins ISLAND_IDS after network-servers.
+ */
+const outline = (id: string) => cloudFromBlueprint(id, 's', 45);
+const ids = Array.from({ length: 15 }, (_, i) => `CLD${String(i + 1).padStart(2, '0')}`);
+
+describe('cloudFromBlueprint (CLD_SHAPES)', () => {
+  it('maps all fifteen lessons, each row matching the blueprint activity, with a registered activity its capabilities own', () => {
+    expect(Object.keys(CLD_SHAPES)).toEqual(ids);
+    for (const id of ids) {
+      const s = CLD_SHAPES[id];
+      expect(s.blueprint, id).toBe(planning.plannedLessons.find(l => l.lessonId === id)!.activity);
+      expect(LESSON_ACTIVITIES, id).toContain(s.activity);
+    }
+    const row = (id: string) => { const s = CLD_SHAPES[id]; return [s.activity, s.capabilities, s.stages]; };
+    expect(row('CLD01')).toEqual(['case-analysis', ['case-analysis'], ['CA1', 'CA7']]);
+    expect(row('CLD02')).toEqual(['case-analysis', ['case-analysis'], ['CA1', 'CA2', 'CA7']]);
+    expect(row('CLD03')).toEqual(['terminal-sim', ['terminal'], ['E7', 'E8', 'E41']]);
+    expect(row('CLD04')).toEqual(['packet-journey', ['network-protocol'], []]);
+    expect(row('CLD07')).toEqual(['architecture-diagram', ['architecture-diagram', 'network-protocol'], []]);
+    expect(row('CLD13')).toEqual(['kpi-dashboard', ['case-analysis'], ['CA7', 'CA8', 'CA9']]);
+    expect(row('CLD14')).toEqual(['architecture-diagram', ['architecture-diagram'], ['RTO']]);
+    expect(row('CLD15')).toEqual(['challenge-stages', ['terminal', 'visualization'], ['E41', 'E42', 'E43']]);
+    // Every case-analysis stage a row names is built (CA5, CA6 and CA10 are not used).
+    for (const id of ids) for (const st of CLD_SHAPES[id].stages.filter(x => x.startsWith('CA'))) expect(CASE_STAGES_BUILT, `${id} ${st}`).toContain(st);
+  });
+  it('builds the blueprint outline: slug, title, objectives, concepts and prerequisites are the blueprint\'s', () => {
+    for (const id of ['CLD01', 'CLD02', 'CLD04', 'CLD05']) {
+      const b = planning.plannedLessons.find(l => l.lessonId === id)!;
+      expect(outline(id)).toMatchObject({ slug: b.slug, title: b.title, objectives: b.learningObjectives, concepts: b.concepts, prerequisites: b.prerequisites, blueprintId: id, activity: CLD_SHAPES[id].activity });
+    }
+    expect(outline('CLD04').prerequisites).toEqual(['CLD02', 'SRV01']);
+  });
+  it('refuses a lesson whose cloud stage is not built, and lessons of other islands', () => {
+    expect(CLOUD_STAGES_BUILT).toEqual([]);
+    expect(() => outline('CLD03')).toThrow('CLD03: the cloud stage E41 is not built yet');
+    expect(() => outline('CLD10')).toThrow('CLD10: the cloud stage E41, E42 is not built yet');
+    expect(() => outline('CLD11')).toThrow(/E42, E43 is not built yet/);
+    expect(() => outline('CLD14')).toThrow('CLD14: the cloud stage RTO is not built yet');
+    expect(() => outline('KUB12')).toThrow(/not a cloud infrastructure lesson/);
+    expect(() => outline('OPS01')).toThrow(/not a cloud infrastructure lesson/);
+    expect(() => kubeFromBlueprint('CLD03', 's', 40)).toThrow(/not a Kubernetes and reliability lesson/);
+    expect(() => opsFromBlueprint('CLD01', 's', 40)).toThrow(/not an AI engineering lesson/);
+  });
+  it('registers no new activity: the blueprint\'s case-study-board, decision-simulation, cost-calculator and pipeline-diagram stay planned names, and no lesson uses the devops-explorer\'s rollout simulator', () => {
+    for (const a of ['case-study-board', 'decision-simulation', 'cost-calculator', 'pipeline-diagram']) expect(LESSON_ACTIVITIES).not.toContain(a);
+    for (const id of ids) expect(CLD_SHAPES[id].capabilities, id).not.toContain('devops-explorer');
+  });
+});
+
+describe('the cloud-infrastructure island: published from CLD-1', () => {
+  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD02 written in id order and in its unit; the rest stay planned outlines without a page', () => {
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    expect(ISLAND_IDS.indexOf('cloud-infrastructure')).toBe(ISLAND_IDS.indexOf('network-servers') + 1);
+    expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('cloud-infrastructure') + 1);
+    expect(ISLAND_PREFIX['cloud-infrastructure']).toBe('CLD');
+    const written = lessons.filter(l => l.islandId === 'cloud-infrastructure');
+    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02']);
+    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }]);
+    expect(UNITS['cloud-infrastructure'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
+    for (const l of written) {
+      expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
+      expect([l.capabilities, l.activity, l.supportedLanguages], l.lessonId).toEqual([['case-analysis'], 'case-analysis', []]);
+      expect(curriculum.contents[l.lessonId]?.cases, l.lessonId).toBeTruthy();
+    }
+    const planned = lessonsOfIsland('cloud-infrastructure');
+    expect(planned.map(l => l.lessonId)).toEqual(ids);
+    expect(planned.slice(0, 2).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
+    for (const l of planned.slice(2)) {
+      expect(l.lessonStatus, l.lessonId).toBe('planned');
+      expect(l.href, l.lessonId).toBeUndefined();
+      expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();
+    }
+    // Its lessons open on their own; its 3D landscape stays the planned one (IslandConfig.mapState, set by hand).
+    expect(getIsland('cloud-infrastructure')).toMatchObject({ status: 'available', mapState: 'planned' });
+  });
+});
