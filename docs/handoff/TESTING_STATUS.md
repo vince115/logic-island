@@ -120,6 +120,23 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個 PR），所以流程圖的 E2E、版面與真機都在 SA07 時做；
   - Firefox、WebKit、螢幕閱讀器。
 
+### 跨瀏覽器的輸入轉接（2026-12-09，`test/browser-neutral-input`，對 Production）
+
+- 內容：`e2e/browser-input.ts` 讓五個課程 spec 在各引擎有同一個意思（`docs/planning/CROSS_BROWSER_ACCEPTANCE.md` §6）。
+  - Chromium 不變：同樣的按鍵事件、沒有過濾、沒有略過。
+  - 其他引擎：鍵盤做不到的步驟記 `keyboard-not-covered`；只有 Chromium 的測試工具以理由略過；WebKit 的五種引擎訊息逐字比對並記 `engine-noise`，其中三種只在導覽中才不算。
+  - SA03 改成先等欄位啟用再輸入（測試的時序問題，沒有刪斷言）。
+  - 「所有完整教材不水平溢出」在 Chromium 以外的時限是 600 秒（Chromium 仍 180 秒）。
+- 執行方式：隔離副本（`c077683` 加上這個分支的 e2e），Playwright 1.64.1，對 Production，4 個 worker，世界旗標不設，一次只跑一組。另外以 1 個 worker 走兩次全部 318 堂（WebKit 桌機與 iPhone 13）量引擎訊息與時間。
+- 結果（454 項）：
+  - Chromium：第一版 451／0／3；最終版 449／2／3。兩項失敗是首頁到 `/regions/ai` 偶爾要 3.7–4.5 秒，Production 既有的延遲，見 KNOWN_ISSUES。
+  - WebKit：第一版 388／59／7；最終版 **390／57／7**。
+  - 最終版 WebKit 的 57 項：P1-40 40、RWD10 2、macOS 鍵盤慣例 12、MOB09 1、水合之前的操作遺失 1、一次網路傳輸停頓 1。分類與證據在 §6.4。
+- 沒有做到的：
+  - 執行 C 的 trace 被接著開始的執行 D 清掉（Playwright 每次執行會先清空輸出目錄），只能事後以探測重現；之後每次執行用自己的 `--output`（§3）。
+  - Firefox 仍無法在本機沙箱啟動；真機、輔助科技沒有測。
+  - 不宣稱 WebKit 相容。
+
 ### MIS-3 的合併與 Production 驗證（2026-12-09，main `c077683`，`docs/mis3-acceptance`）
 
 - #140 以 merge commit 合併為 main `c077683`（合併時的 head 是測過的 `a1b6659`）。Vercel 對 `c077683` 的 commit status 是 `success`；main 的 CI（`gates`，run 48256276474）：`success`。

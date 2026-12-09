@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { engineOf, isSiteConsoleError, isSitePageError, notCovered, trackNavigation } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
 import { blanksOf, decisionBlanks, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
@@ -15,9 +16,11 @@ const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
     const errors: string[] = [];
     // WEB-1: a web-code lesson's pages run the learner's code in sandboxed frames (about:srcdoc); what such a page logs
-    // (its own console.error, a blocked network resource) is the page's, not the site's.
-    page.on('console', message => { if (message.type() === 'error' && message.location().url !== 'about:srcdoc') errors.push(message.text()); });
-    page.on('pageerror', error => errors.push(error.message));
+    // (its own console.error, a blocked network resource) is the page's, not the site's. Outside Chromium, the engine's
+    // own messages listed in e2e/browser-input.ts are recorded on the test, not counted.
+    trackNavigation(page);
+    page.on('console', message => { if (isSiteConsoleError(page, message)) errors.push(message.text()); });
+    page.on('pageerror', error => { if (isSitePageError(page, error)) errors.push(error.message); });
     await use();
     expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
   }, { auto: true }],
@@ -36,7 +39,7 @@ const DB_PLANNED = lessonsOfIsland('databases').filter(l => l.lessonStatus === '
 const PLANNED = catalogLessons.filter(l => l.lessonStatus === 'planned').length;
 const plannedEntries = (page: Page) => page.locator('main ol').getByText('規劃中', { exact: true });
 
-test('課綱目錄：二十二座島，F／D／A／PL／DB／CN／AIF 各 20 堂、Linux 系統島 15 堂、網路與伺服器島 14 堂、網頁基礎島 15 堂、響應式設計島 12 堂、行動應用島 13 堂、Docker 容器島 15 堂、DevOps 與 CI/CD 島 15 堂、Kubernetes 與可靠性工程島 15 堂全部可點，大型語言模型島 25 堂、生成式 AI 島 20 堂、前端開發島 15 堂、系統分析與設計島 20 堂、管理資訊系統島 20 堂、UI 設計島 15 堂與互動設計島 14 堂中已開放的可點、其餘標示規劃中', async ({ page }) => {
+test('課綱目錄：二十三座島，F／D／A／PL／DB／CN／AIF 各 20 堂、Linux 系統島 15 堂、網路與伺服器島 14 堂、網頁基礎島 15 堂、響應式設計島 12 堂、行動應用島 13 堂、Docker 容器島 15 堂、DevOps 與 CI/CD 島 15 堂、Kubernetes 與可靠性工程島 15 堂全部可點，大型語言模型島 25 堂、生成式 AI 島 20 堂、前端開發島 15 堂、系統分析與設計島 20 堂、管理資訊系統島 20 堂、UI 設計島 15 堂與互動設計島 14 堂中已開放的可點、其餘標示規劃中', async ({ page }) => {
   await page.goto('/curriculum');
   // Course production added 程式語言島 in five batches (PL01–PL20, all written by batch 5), 計算機網路島 from CN-1 and
   // AI 基礎島 from AIF-1, Linux 系統島 from LNX-1, 網路與伺服器島 from SRV-1, 大型語言模型島 from LLM-1, 生成式 AI 島 from
@@ -45,7 +48,8 @@ test('課綱目錄：二十二座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   // SA-1: 系統分析與設計島 joins with SA01–SA05, the nineteenth island. MIS-1: 管理資訊系統島 joins with MIS01–MIS03, the twentieth.
   // UI-1: UI 設計島 joins with UI01–UI04, the twenty-first (the design region's first).
   // IXD-1a: 互動設計島 joins with IXD01–IXD03, the twenty-second (the design region's second).
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${lessons.length} 堂課，二十二座島。`);
+  // OPS-1: AI 工程與 MLOps 島 joins with OPS01–OPS04, the twenty-third (the ai region's fourth open island).
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${lessons.length} 堂課，二十三座島。`);
   for (const island of ['基礎程式島', '資料結構島', '演算法島', '程式語言島', '資料庫應用島', '計算機網路島', 'AI 基礎島']) {
     const list = page.getByRole('region', { name: new RegExp(island) }).getByRole('listitem');
     await expect(list, island).toHaveCount(20);
@@ -66,6 +70,12 @@ test('課綱目錄：二十二座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(gen.locator('ol a')).toHaveCount(2);
   for (const l of lessons.filter(l => l.islandId === 'generative-ai')) await expect(gen.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(gen.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(18);
+  // OPS-1: AI 工程與 MLOps 島 lists its 20 lessons: OPS01–OPS04 are links, the other 16 are marked 規劃中 and not linked.
+  const ops = page.getByRole('region', { name: /AI 工程與 MLOps 島/ });
+  await expect(ops.getByRole('listitem')).toHaveCount(20);
+  await expect(ops.locator('ol a')).toHaveCount(4);
+  for (const l of lessons.filter(l => l.islandId === 'ai-engineering')) await expect(ops.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
+  await expect(ops.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(16);
   // DKR-1 to DKR-6: Docker 容器島 lists its 15 lessons, all written since DKR-6.
   const dkr = page.getByRole('region', { name: /Docker 容器島/ });
   await expect(dkr.getByRole('listitem')).toHaveCount(15);
@@ -184,13 +194,16 @@ test('完整教材 F01：目標、三語範例切換（全頁同步、鍵盤）�
 
 test('程式碼複製：複製目前選的語言', async ({ page, context }) => {
   test.skip(phone(), '剪貼簿權限在桌機 Chromium 測試');
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Reading the clipboard back needs Playwright's clipboard permissions, which only Chromium has (e2e/browser-input.ts).
+  const readBack = engineOf(page) === 'chromium';
+  if (readBack) await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/curriculum/input-and-output');
   const first = page.locator('figure').first();
   await first.getByRole('tab', { name: 'C++' }).click();
   await first.getByRole('button', { name: '複製 C++ 程式碼' }).click();
   await expect(first.getByRole('status')).toHaveText('已複製到剪貼簿');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('std::cin >> a >> b;');
+  if (readBack) expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('std::cin >> a >> b;');
+  else notCovered(page, 'reading the copied code back from the clipboard (clipboard permissions are Chromium-only in Playwright)');
 });
 
 test('觀念測驗與進度：未答完不送出；答錯顯示解析與差幾題；全對＋讀完才完成，重新整理後保留', async ({ page }) => {
@@ -514,7 +527,10 @@ test('基礎程式島整體完成：20 堂都完成後，目錄與 F20 都顯示
 
 
 test('所有完整教材：每頁都沒有水平溢出，長程式碼、樹與圖只在自己的區塊內捲動', async ({ page }) => {
-  test.setTimeout(180_000);
+  // Time for the whole sweep, not a speed check: nothing here measures how fast a page is. On Production, Playwright's
+  // WebKit took up to 300 s for the 318 lessons with one worker and nothing else running (iPhone 13; 80 s on desktop),
+  // Chromium about 80 s (CROSS_BROWSER_ACCEPTANCE §6.4). Chromium keeps 180 s; other engines get twice the slowest run.
+  test.setTimeout(engineOf(page) === 'chromium' ? 180_000 : 600_000);
   for (const lesson of lessons.filter(l => l.lessonStatus === 'complete')) {
     await page.goto(`/curriculum/${lesson.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(lesson.title);
@@ -1030,7 +1046,7 @@ test('課綱全部完成：A20 是演算法島最後一堂，不接到 DB01（F.
  * approved lessons not open yet) are now apart: 「已完成所有目前開放的課程」 with the planned count, and 「全部完成！」 only
  * for a fully open island (UI, IXD). Which is which is read from the registry, never written here.
  */
-const ISSUE_ISLANDS = ['systems-analysis', 'information-systems', 'large-language-models', 'generative-ai', 'ui-design', 'interaction-design'];
+const ISSUE_ISLANDS = ['systems-analysis', 'information-systems', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design'];
 test('島嶼進度：部分開放的島完成開放的課後顯示已完成所有目前開放的課程與規劃中的堂數，全部開放的島才顯示全部完成', async ({ page }) => {
   test.setTimeout(90_000);
   const open = (id: string) => lessons.filter(l => l.islandId === id && l.lessonStatus === 'complete');

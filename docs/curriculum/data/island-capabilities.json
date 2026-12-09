@@ -64,8 +64,9 @@
       "status": "missing"
     },
     "ai-engineering": {
-      "capability": "pipeline and deployment simulation",
-      "status": "missing"
+      "capability": "network-protocol (OPS01) + python-code (OPS02, OPS03: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island",
+      "status": "missing",
+      "note": "OPS-0 + OPS-1 mapped and published OPS01-OPS04 on existing capabilities (OPS0_AI_ENGINEERING_CAPABILITY.md); OPS05 needs DL08 and the later lessons come after it in island order, so the island waits on the deep learning island; the status stays missing until OPS05 onwards have rows"
     },
     "ui-design": {
       "capability": "web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES)",
