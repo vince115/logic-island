@@ -6,9 +6,11 @@ import { analyzeFinance, rateText } from '@/lib/case/finance';
 import { caughtRows, qualityRuleById, qualityRuleText, rowKeys } from '@/lib/case/quality';
 import { caseQueryValue, decisionTableById, NEVER_PAYS_BACK } from '@/lib/case/query';
 import { toDecimal, type Rat } from '@/lib/case/rational';
+import { isSupplyTable } from '@/lib/case/supply';
 import type { CaseExercise, CaseFinance, CaseLessonContent, CaseScenario, CaseTable, DecisionTable, DerivedColumn } from '@/lib/case/types';
 import { queryColumns } from '@/lib/case/validate-stages';
 import { CaseChartView, DecisionGridView, QualityRulesView } from './case-chart';
+import { SupplyInputs, SupplyWorked } from './case-supply';
 import { CaseDataTable, DecisionTableGrid, ScrollTable } from './case-tables';
 import { CaseExerciseBox } from './case-lazy';
 import { Rich } from './rich';
@@ -23,6 +25,9 @@ import styles from './curriculum.module.css';
  * the rule library are drawn on the server too (case-chart.tsx).
  * UI-3 (CA4): a colour table draws swatches (case-tables.tsx); a contrast answer's reference names both roundings, and a
  * lesson with contrast queries says once, above its exercises, that levels compare the exact ratio.
+ * MIS-4a (CA10): a supply chain's inputs and rules are drawn with its scenario (case-supply.tsx); its run (the virtual
+ * supply tables resolveScenario appends) is drawn only by a worked example, with the lazily loaded explorer, and an
+ * exercise that asks about the run says the numbers come from the rules, not from a table on the page.
  */
 
 /** The decision-table cells exercises leave blank, by scenario: a scenario's table shows them as ？. */
@@ -88,7 +93,8 @@ export function CaseScenarioView({ scenario: authored, hidden }: { scenario: Cas
     <h3>{scenario.title}</h3>
     <p className={styles.muted}><Rich text={scenario.description}/>（示意資料：人物、數字與情境都是虛構的。）</p>
     {scenario.cards?.length ? <ul className={styles.list} aria-label={`${scenario.title}的項目`}>{scenario.cards.map(c => <li key={c.id}><Rich text={c.text}/>{c.source && <span className={styles.muted}>（{c.source}）</span>}</li>)}</ul> : null}
-    {scenario.tables?.map(t => <div key={t.id}><CaseDataTable table={t}/><TableNotes table={t} scenario={scenario}/></div>)}
+    {scenario.supply && <SupplyInputs supply={scenario.supply} title={scenario.title}/>}
+    {scenario.tables?.filter(t => !isSupplyTable(t.id) || scenario.supply?.worked).map(t => <div key={t.id}><CaseDataTable table={t}/><TableNotes table={t} scenario={scenario}/></div>)}
     {scenario.charts?.map(c => <CaseChartView key={c.id} chart={c} scenario={scenario}/>)}
     {scenario.rules?.length ? <QualityRulesView scenario={scenario}/> : null}
     {scenario.decisionTables?.map(t => <div key={t.id}>
@@ -96,6 +102,7 @@ export function CaseScenarioView({ scenario: authored, hidden }: { scenario: Cas
       {t.expand && <Expanded table={t}/>}
     </div>)}
     {scenario.finance && <FinanceView finance={scenario.finance}/>}
+    {scenario.supply && <SupplyWorked supply={scenario.supply} title={scenario.title}/>}
   </div>;
 }
 
@@ -129,6 +136,10 @@ function hiddenFormulas(exercise: CaseExercise, s: CaseScenario): [CaseTable, De
     return list.length ? [[t, list]] : [];
   });
 }
+
+/** CA10: whether an exercise asks about a supply chain's run (its virtual tables). */
+const asksSupply = (exercise: CaseExercise) => [...blanksOf(exercise).map(b => b.query), ...exercise.kind === 'choice' ? [exercise.query] : []]
+  .some(q => queryColumns(q).some(([t]) => isSupplyTable(t)));
 
 function Reference({ exercise, scenario }: { exercise: CaseExercise; scenario: CaseScenario }) {
   switch (exercise.kind) {
@@ -164,6 +175,7 @@ export function CaseExerciseView({ exercise, content }: { exercise: CaseExercise
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
     <p><Rich text={exercise.statement}/></p>
     <p className={styles.muted}>情境：{scenario.title}（見上方的範例）。</p>
+    {asksSupply(exercise) && <p className={styles.muted}>這題的數字來自「{scenario.title}」的供應鏈模擬：頁面沒有列出模擬的結果，依情境下方的訂貨規則逐週推算。</p>}
     {formulas.map(([t, list]) => <div key={t.id}><p className={styles.muted}>這題用到「{t.title}」沒有列出的欄，依下面的規則自己算：</p>
       <ul className={styles.list}>{list.map(d => <li key={d.name}>{derivedText(d, scenario)}</li>)}</ul></div>)}
     <CaseExerciseBox exercise={exercise} scenario={scenario}/>

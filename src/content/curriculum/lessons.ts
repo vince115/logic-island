@@ -554,6 +554,56 @@ export function opsFromBlueprint(lessonId: string, summary: string, minutes: num
     status: 'complete', version: '1.0.0', ...(s.activity ? { activity: s.activity } : {}), capabilities: [...s.capabilities], blueprintId: lessonId };
 }
 /**
+ * CLD-0 (2026-12-09): a lesson of the cloud-infrastructure island (雲端基礎設施島) written from its blueprint outline,
+ * docs/curriculum/CLD0_CLOUD_CAPABILITY.md §2. The shape is chosen per lesson, as CICD_SHAPES, KUB_SHAPES and OPS_SHAPES do,
+ * from capabilities that exist; the blueprint's case-study-board, decision-simulation, cost-calculator and pipeline-diagram
+ * stay planned names. Case studies, IAM decisions, storage and cost tables are case-analysis scenarios (CA1, CA2, CA7–CA9;
+ * CASE_STAGES_BUILT); the VPC is a network-protocol packet journey (subnet, route table and firewall tasks); the managed
+ * database and disaster recovery lessons are the database island's architecture-diagram (DB19's backup, replication and
+ * failover simulations). The virtual machine and Terraform lessons need terminal engine stages that do not exist yet:
+ * E41 cloud (a made-up provider's CLI over a simulated account), E42 terraform (an HCL subset with init, plan, apply and
+ * destroy against it) and E43 tf-state (remote state, locking, modules, import); CLD14 needs the restore simulation's
+ * recovery-time field (RTO). A lesson whose stages are not in CLOUD_STAGES_BUILT, or a lesson without a row, is refused.
+ */
+type CloudShape = { blueprint: string; activity: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
+const board = (blueprint: string, stages: string[], activity: LessonActivity = 'case-analysis'): CloudShape =>
+  ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
+const cloudTerminal = (blueprint: string, stages: string[]): CloudShape =>
+  ({ blueprint, activity: 'terminal-sim', capabilities: ['terminal'], visualization: 'none', stages });
+export const CLD_SHAPES: Readonly<Record<string, CloudShape>> = {
+  CLD01: board('case-study-board', ['CA1', 'CA7']),
+  CLD02: board('architecture-diagram', ['CA1', 'CA2', 'CA7']),
+  CLD03: cloudTerminal('deployment-simulator', ['E7', 'E8', 'E41']),
+  CLD04: { blueprint: 'architecture-diagram', activity: 'packet-journey', capabilities: ['network-protocol'], visualization: 'none', stages: [] },
+  CLD05: board('decision-simulation', ['CA1', 'CA2', 'CA9']),
+  CLD06: board('cost-calculator', ['CA2', 'CA7', 'CA8']),
+  CLD07: { blueprint: 'architecture-diagram', activity: 'architecture-diagram', capabilities: ['architecture-diagram', 'network-protocol'], visualization: 'none', stages: [] },
+  CLD08: board('case-study-board', ['CA1', 'CA2']),
+  CLD09: cloudTerminal('pipeline-diagram', ['E41', 'E42']),
+  CLD10: cloudTerminal('deployment-simulator', ['E41', 'E42']),
+  CLD11: cloudTerminal('deployment-simulator', ['E42', 'E43']),
+  CLD12: board('case-study-board', ['CA1', 'CA9']),
+  CLD13: board('cost-calculator', ['CA7', 'CA8', 'CA9'], 'kpi-dashboard'),
+  CLD14: { blueprint: 'decision-simulation', activity: 'architecture-diagram', capabilities: ['architecture-diagram'], visualization: 'none', stages: ['RTO'] },
+  CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43'] },
+};
+/** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: none yet (E41–E43 and the restore simulation's RTO field come with CLD-2, CLD-4, CLD-5 and CLD-6). */
+export const CLOUD_STAGES_BUILT: readonly string[] = [];
+const CLOUD_STAGE = /^(E4[1-3]|RTO)$/;
+export function cloudFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
+  if (!b || b.islandId !== 'cloud-infrastructure') throw new Error(`${lessonId} is not a cloud infrastructure lesson of the blueprint`);
+  const s = CLD_SHAPES[lessonId];
+  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no cloud-infrastructure lesson shape for the blueprint activity ${b.activity}`);
+  const engine = s.stages.filter(x => CLOUD_STAGE.test(x) && !CLOUD_STAGES_BUILT.includes(x));
+  if (engine.length) throw new Error(`${lessonId}: the cloud stage ${engine.join(', ')} is not built yet`);
+  const caseStages = s.stages.filter(x => /^CA\d+$/.test(x) && !CASE_STAGES_BUILT.includes(x));
+  if (caseStages.length) throw new Error(`${lessonId}: the case-analysis stage ${caseStages.join(', ')} is not built yet`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
+    status: 'complete', version: '1.0.0', activity: s.activity, capabilities: [...s.capabilities], blueprintId: lessonId };
+}
+/**
  * SA-0a (2026-12-04): a lesson of the systems-analysis island (系統分析與設計島) written from its blueprint outline (slug,
  * title, objectives, concepts, difficulty, prerequisites), docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md §3. The shape
  * is chosen per lesson, as CICD_SHAPES and KUB_SHAPES do, because one blueprint activity needs different tools in
@@ -585,10 +635,10 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
  * MIS-3a (2026-12-06, MIS0_CASE_ANALYSIS_CAPABILITY.md §14) adds CA7 (derived columns and aggregates), CA8 (charts) and CA9
  * (data-quality rules); UI-3 (2026-12-06, UI0_DESIGN_LAB_CAPABILITY.md "CA4 對比查詢") adds CA4 (the contrast query and
- * colour columns, for UI10 and later SA14). Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's;
- * CA5, CA6, CA10 and CA11 are not built).
+ * colour columns, for UI10 and later SA14); MIS-4a (2026-12-09, MIS0 §16) adds CA10 (the supply-chain cycle simulation).
+ * Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA5, CA6 and CA11 are not built).
  */
-export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9'];
+export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9', 'CA10'];
 /**
  * The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2 (the
  * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3–MD6 are
@@ -631,8 +681,9 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * teach MIS04's process models as step tables without drawings (§9.1a). MIS-3a (2026-12-06, §14) built CA7, CA8 and
  * CA9 and registered kpi-dashboard (on case-analysis), so MIS06–MIS09 have rows: MIS06's data-explorer is the
  * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
- * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS10 and later wait for CA10 and CA11; each lesson
- * is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1 only), stops the builder.
+ * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
+ * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS15 and later wait for
+ * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1 and MD2), stops the builder.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const misLesson = (blueprint: string, stages: string[], activity = 'case-analysis'): MisShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -650,6 +701,16 @@ export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
   MIS07: misLesson('kpi-dashboard', ['CA1', 'CA7', 'CA8'], 'kpi-dashboard'),
   MIS08: misLesson('process-model', ['CA1', 'CA2']),
   MIS09: misLesson('kpi-dashboard', ['CA1', 'CA2', 'CA7', 'CA8'], 'kpi-dashboard'),
+  // MIS-4a (2026-12-09, MIS0 §16): CA10 is built and the SQL dataset warehouse (with the hidden warehouse-b) exists, so
+  // MIS10–MIS14 have rows (§3.1): the supply-chain run (CA10, its summary charted with CA8, safety stock with CA7);
+  // MIS11 on the database island's sql and er-diagram (a star schema, OLAP queries on warehouse; case-analysis is not
+  // paired with sql, the product owner's decision §9.1a, 2); BI dashboards; DSS what-if, sensitivity and expected values
+  // (CA2, CA7); IT governance's RACI matrix and service ratios (CA7).
+  MIS10: misLesson('decision-simulation', ['CA1', 'CA7', 'CA8', 'CA10']),
+  MIS11: { blueprint: 'sql-playground', activity: 'sql-playground', capabilities: ['sql', 'er-diagram'], visualization: 'none', stages: [] },
+  MIS12: misLesson('kpi-dashboard', ['CA1', 'CA7', 'CA8'], 'kpi-dashboard'),
+  MIS13: misLesson('decision-simulation', ['CA1', 'CA2', 'CA7']),
+  MIS14: misLesson('case-study-board', ['CA1', 'CA7']),
 };
 /** The stage families of an information-systems lesson: the same as SA's (case-analysis CA1–CA11, model-diagram MD2 for the † of MIS04 and MIS08). */
 const MIS_STAGE_FAMILIES = SA_STAGE_FAMILIES;
@@ -1279,6 +1340,11 @@ const dockerContainers: Outline[] = [
 ];
 
 /** CICD-1 (2026-11-23): the devops-cicd island's first lesson, on the devops-explorer capability (CICD0_DEVOPS_CAPABILITY.md); CICD-2 adds CICD02 on the terminal with engine stages E25 git and E26 forge, CICD-3 CICD03–CICD05 on E27 workflows and E28 actions, CICD-4 CICD06–CICD08 on E29 artifacts, CICD-5 CICD09 on E30 environments and E31 deploy hosts, CICD10 on the devops-explorer's rollouts (D2) and CICD11 on its dashboards (D3); CICD-6 CICD12 (D4 logs and the terminal), CICD13 (E30–E31 and D2) and CICD14 (E31 and D3); CICD-7 the capstone CICD15. */
+// CLD-1 (2026-12-09): the cloud infrastructure island's first lessons, from the blueprint (cloudFromBlueprint, CLD_SHAPES).
+const cloudInfrastructure: Outline[] = [
+  cloudFromBlueprint('CLD01', '以虛構的「燈塔書房」把網路書店搬上雲為情境：分辨 IaaS、PaaS 與 SaaS（和自建機房比較），以共同責任模型的矩陣標出每一層由誰負責，比較公有、私有與混合雲，並以按用量計費與固定成本的試算表找出在哪種流量下雲端比較划算（價格都是教學用的虛構數字）。', 45),
+  cloudFromBlueprint('CLD02', '為「燈塔書房」選擇雲端區域：依延遲、資料落地的法規與可用的服務比較候選區域，以決策表選出區域，理解可用區與一個可用區故障時的影響，並以帳號（專案）× 環境的矩陣規劃開發、測試與正式環境的隔離與權限邊界。', 45),
+];
 const devopsCicd: Outline[] = [
   cicdFromBlueprint('CICD01', '從開發與維運的隔閡說明 DevOps 要解決的問題與共同責任、自動化的做法，用同一週八個變更的一次上線與分開上線比較小批量與快速回饋如何縮短前置時間、縮小故障範圍並加快復原，再以兩個團隊同一季的部署紀錄算出 deployment frequency、change lead time、change fail rate 與 failed deployment recovery time 四個 DORA 指標，並說明指標該怎麼讀、為什麼不能拿來排名。', 45),
   cicdFromBlueprint('CICD02', '在一個小型圖書館團隊的模擬 GitHub 上實際開分支、推送、開 Pull Request、等同事審查再合併，說明分支保護的規則並用 gh api 讀取與設定，比較 Trunk-based development 與 Git Flow 的取捨，再以 merge 與 rebase 的歷史形狀、主機上的三種合併方式與衝突的解決，在落後且衝突的分支、凌亂的 PR 與共用分支三個情境中選擇並執行合適的做法。', 55),
@@ -1365,7 +1431,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'interaction-design': interactionDesign, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'interaction-design': interactionDesign, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

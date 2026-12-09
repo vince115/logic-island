@@ -17,7 +17,8 @@ test('every published island\'s syllabus anchor exists on /curriculum and lands 
   // CN-1 (2026-11-22): the computer-networks island opened with CN01–CN05; AIF-1 opened the AI foundations island; LNX-1 the Linux systems island.
   // SRV-1 opened the network and servers island; LLM-1 the large-language-models island, GEN-1 the generative-ai island, WEB-1 the web foundations island, RWD-1 the responsive design island and MOB-1 the mobile apps island (in region order: ai, web, sys).
   // DKR-1 opened the Docker containers island, between the Linux systems and network servers islands (the world's order).
-  // CICD-1 opened the DevOps and CI/CD island, after network servers (the cloud infrastructure island between them is planned).
+  // CICD-1 opened the DevOps and CI/CD island, after network servers (the cloud infrastructure island between them was planned;
+  // CLD-1 opened it).
   // KUB-1 opened the Kubernetes and reliability island, after DevOps and CI/CD.
   // FE-1 opened the frontend island, after the web foundations island.
   // SA-1 opened the systems analysis and design island, after the networks island (the cs region: PL, DB, CN, SA, MIS).
@@ -25,7 +26,7 @@ test('every published island\'s syllabus anchor exists on /curriculum and lands 
   // UI-1 opened the UI design island, the design region's first open island (between the ai and web regions).
   // IXD-1a opened the interaction design island, the design region's second (after UI; UX between them is planned).
   // OPS-1 opened the AI engineering island, the ai region's last open island (after GEN; AG between them is planned).
-  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
+  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
   for (const island of published) {
     await page.goto(`/curriculum#island-${island.id}`);
     const heading = page.locator(`#island-${island.id}`);
@@ -103,7 +104,9 @@ test.describe('region map (flag on)', () => {
     // ux-research (still planned) stands in for it (IXD-1a opened interaction-design; ux-research is still planned).
     expect(islandsInRegion('web').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
     expect(islandsInRegion('cs').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
-    for (const [region, island] of [['ai', 'machine-learning'], ['design', 'ux-research'], ['sys', 'cloud-infrastructure']] as const) {
+    // CLD-1 opened cloud-infrastructure, the systems region's last planned island.
+    expect(islandsInRegion('sys').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
+    for (const [region, island] of [['ai', 'machine-learning'], ['design', 'ux-research']] as const) {
       expect(islandsInRegion(region).find(i => i.id === island)?.status, island).toBe('planned');
       await openRegion(page, `/world/${region}?island=${island}`);
       await expect(page.getByRole('region', { name: /地點$/ })).toHaveCount(0);
