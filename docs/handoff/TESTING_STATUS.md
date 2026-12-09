@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### MD2：model-diagram 的流程核心、BPMN 與 DFD（2026-12-09，`md2/flow-engine`，最後合併 main `50d75f0`；只有引擎，沒有新課）
+### MD2：model-diagram 的流程核心、BPMN 與 DFD（2026-12-09，`md2/flow-engine`，最後合併 main `a1fd65e`；只有引擎，沒有新課）
 
 - 建好 `model-diagram` 的引擎階段 MD2（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19）：
   - 流程核心：可達、回頭的邊、支配點與後支配點、閘道成對、`path`／`no-path`；
@@ -128,6 +128,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **進度文件**：`curriculum-queue.ts --check` 通過。`course-progress.ts --check` 在 main `8278a5b` 本身就不通過：#145 更新了批次 79 的 `tests`，沒有重新產生文件。這個分支只用腳本重新產生 `COURSE_PRODUCTION_PROGRESS.md`（批次 79 那一列），沒有改 json；之後兩個都通過。
   - **再合併 main `36a9c6a`**（#148：只改 `e2e/case-board-hydration.spec.ts`、`e2e/webcode-lessons.spec.ts` 與本文件，這個分支都沒有改）：只有本文件衝突，兩個項目都保留，新的在前；TypeScript、ESLint 與兩個 `--check` 在合併後的樹重跑都通過。其他結果沿用上面合併 `8278a5b` 之後的那一輪。
   - **再合併 main `50d75f0`**（#147：只改 `docs/handoff/WORKSTREAM_CHECKPOINTS.md` 並新增 `docs/planning/CURRICULUM_COUNT_AUDIT.md`）：沒有衝突；兩個 `--check` 與洩題掃描重跑都通過。
+  - **再合併 main `a1fd65e`**（#149：OPS-1 的驗收紀錄、批次 79 的 PR 與合併欄）：`COURSE_PRODUCTION_PROGRESS.md` 衝突，以腳本重新產生（結果與 main 相同），沒有手動合併；兩個 `--check` 都通過。
 - **沒有做：**
   - 沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個 PR），所以流程圖的 E2E、版面與真機都在 SA07 時做；
   - Firefox、WebKit、螢幕閱讀器。
@@ -194,6 +195,18 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 執行 C 的 trace 被接著開始的執行 D 清掉（Playwright 每次執行會先清空輸出目錄），只能事後以探測重現；之後每次執行用自己的 `--output`（§3）。
   - Firefox 仍無法在本機沙箱啟動；真機、輔助科技沒有測。
   - 不宣稱 WebKit 相容。
+
+### OPS-1 的合併與 Production 驗證（2026-12-09，main `8278a5b`，`docs/ops1-acceptance`）
+
+- #145 以 merge commit 合併為 main `8278a5b`。合併時的 head 是 `a03ccdb`，也就是測過的分支併入 main `ee3d935`（#146）之後的結果。
+- 併入之後重跑：TypeScript、ESLint 都是 0 個錯誤；E2E curriculum 與 navigation 在桌機與手機 125 passed／3 skipped／0 failed。#146 只改 e2e 的輔助檔與文件，沒有改 `src`，所以沿用先前 354 頁的 build。
+- `a03ccdb` 的 trials-ci（run 48303719726）是 `success`，Vercel 也是 `success`；main `8278a5b` 的 Vercel commit status 是 `success`。
+- Production（https://logic-island-psi.vercel.app）用 curl 確認：
+  - `/curriculum` 的 h1 是「322 堂課，二十三座島。」。
+  - OPS01–OPS04 四個頁面都回 200，h1 是課名。
+  - 首頁「更多學習群島」的 AI 人工智慧群島是「已開放 29／160 堂」，`/regions/ai` 連到 `#island-ai-engineering`。
+- 合併前在檢查副本的驗證，見 `course-production.json` 第 79 批的 `tests`。
+- 發布紀錄：`course-production.json` 第 79 批補上 `pr`（#145）與 `merged`（`8278a5b`），進度文件重新產生。
 
 ### MIS-3 的合併與 Production 驗證（2026-12-09，main `c077683`，`docs/mis3-acceptance`）
 
