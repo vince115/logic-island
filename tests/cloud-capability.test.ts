@@ -3,7 +3,9 @@ import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
 import { CASE_STAGES_BUILT, CLD_SHAPES, CLOUD_STAGES_BUILT, cloudFromBlueprint, kubeFromBlueprint, opsFromBlueprint } from '@/content/curriculum/lessons';
 import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, PREPARED_ISLAND_IDS } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
-import { CASE_UNIT } from '@/lib/case/check';
+import { CASE_UNIT, checkCaseAnswer, referenceCaseAnswer, scenarioOf } from '@/lib/case/check';
+import { resolveScenario } from '@/lib/case/derive';
+import { caseQueryValue } from '@/lib/case/query';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
 import planning from '@/content/world/planning-data.json';
@@ -95,5 +97,29 @@ describe('the cloud-infrastructure island: published from CLD-1', () => {
       .flatMap(e => e.kind === 'table' ? e.blanks.flatMap(b => 'query' in b ? [[e.id, b.id, 'unit' in b.query ? b.query.unit : undefined] as const] : []) : []);
     expect(units.length).toBeGreaterThan(0);
     for (const [exercise, blank, unit] of units) if (unit) expect(CASE_UNIT.test(unit), `${exercise} ${blank}: ${unit}`).toBe(true);
+  });
+
+  it('scores every number blank as typed: the bare number passes, a wrong number is value.wrong, an unsupported unit is value.format', () => {
+    let checked = 0;
+    for (const l of lessons.filter(x => x.islandId === 'cloud-infrastructure')) {
+      const cases = curriculum.contents[l.lessonId]!.cases!;
+      for (const e of cases.exercises) {
+        if (e.kind !== 'table') continue;
+        const s = resolveScenario(scenarioOf(cases.scenarios, e)), reference = referenceCaseAnswer(e, s);
+        expect(checkCaseAnswer(e, s, reference).ok, e.id).toBe(true);
+        for (const b of e.blanks) {
+          if (!('query' in b)) continue;
+          const want = caseQueryValue(b.query, s);
+          if (want.type !== 'number') continue;
+          const id = `${e.id} ${b.id}`, with_ = (text: string) => checkCaseAnswer(e, s, { ...reference, [b.id]: text });
+          expect(with_(String(want.value)).ok, `${id}: the bare number`).toBe(true);
+          expect(with_(String(want.value + 1)).failures.map(f => f.rule), `${id}: a wrong number`).toContain('value.wrong');
+          // Units the case checker does not read (CASE_UNIT): the statement tells the learner to leave them out.
+          for (const suffix of [' 次/秒', ' ms', ' rps', ' Mbps', ' GB', ' IOPS', ' 機器小時']) expect(with_(`${want.value}${suffix}`).failures.map(f => f.rule), `${id}:${suffix}`).toContain('value.format');
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBe(7); // CLD01: sep, total, saved, months, even; CLD02: b, isle.
   });
 });
