@@ -1007,7 +1007,7 @@ BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多
 |---|---|
 | 新測試 | `tests/model-flow.test.ts` 51 項（流程核心：可達、回頭的邊、支配點、`ipdom`、`hasPath` 的 `via`／`avoid`；每條 `flow.*`、`bpmn.*`、`dfd.*` 規則的成立、不成立與訊息，每種閘道不成對的情形各自的訊息；每條規則的範圍，本課的規則的訊息都寫「本課的規則」、標準的寫「BPMN 的規定」或「DFD 的規定」而不寫本課；DFD 的編號、層級與平衡的四種訊息；`path`／`no-path` 斷言；驗證器對每種錯誤資料都回報；文字版；排版確定、形狀不重疊、元素在自己的泳道與池裡、線不穿過元素、迴圈與回頭的資料流、標籤不蓋到其他標籤、形狀或泳道與池的邊線）、`tests/model-flow-dom.test.tsx` 15 項（jsdom；BPMN 的「新增元素的位置」與焦點、泳道所屬的池、群組上限、只列合法的兩端與該練習的條件、只用控制項放好每個元素並通過檢查、本課的規則與 BPMN 的規定的用語；DFD 依固定的環境圖編號、只用控制項通過、反轉的資料流由平衡回報；SVG、固定的圖、刻意示範不平衡的範例、兩種記法的符號說明）；測試課 `tests/support/model-flow-fixture.ts`（SA07 的形狀：BPMN 與 DFD 的範例、固定環境圖的 DFD 練習與 BPMN 練習）通過 `validateContent` 與發布閘門，沒有登錄進課綱 |
 | 編輯器的預覽 | 同樣的機器負載下，BPMN 參考答案的 DOM 測試（每選一次選單整個編輯器重畫）原本 11.6 秒（MD1 的同類測試 1.7–2.4 秒），預覽改以 `useMemo` 保留後 6.6 秒；之後把這項測試拆成三項，每項都在 CI 每項 5 秒的上限內 |
-| 完整 Vitest（JDK 在 PATH） | 202 個檔案：6,290 項通過、9 項跳過（既有）、0 項失敗（1,205 秒，機器負載約 22）。這次執行之後改過的檔案（`flow-layout.ts` 的標籤、`flow-rules.ts` 的 `onFlow`、`model-flow.test.ts`、`sa-capability.test.ts`）另外重跑相關的測試檔（見下方） |
+| 完整 Vitest（JDK 在 PATH） | 202 個檔案：6,290 項通過、9 項跳過（既有）、0 項失敗（1,205 秒，機器負載約 22）。這次執行之後改過的檔案（`flow-layout.ts` 的標籤、`flow-rules.ts` 的 `onFlow`、`model-flow.test.ts`、`sa-capability.test.ts`）在合併 main `0765e42` 之後重跑相關的 12 個測試檔（`curriculum`、`course-publish-gate`、`model-*`、`sa-`／`mis-`／`ui-capability`、`world-paths`、`paired-lesson-dom`）：557 項全部通過 |
 | `tsc --noEmit` | 0 個錯誤（最後的程式碼） |
 | ESLint（整個副本） | 0 個錯誤；12 個警告都在這次沒有改動的檔案（與 MIS-3 相同） |
 | `next build`（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`） | 基準 `c077683` 與這個分支都通過，都是 355 頁；分支在下面兩項修正之後重建兩次，都通過 |
@@ -1030,4 +1030,4 @@ BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多
 1. **每堂課多一個 40 KB 的 chunk**：第一次建置時，318 個課程頁都多載入一個 40,262／13,101 位元組的檔案，裡面是記法設定與全部的規則。原因是 `schema.ts` 的驗證器匯入 `modelContentProblems`，而 `flow-rules.ts` 的 `onFlow` 在模組載入時就被呼叫（回傳包裝的函式），打包工具不能確定它沒有副作用，所以留下整個 model 引擎。改成每條規則的 `check` 都是普通函式、`onFlow` 在檢查時才呼叫之後，課程頁回到同樣 15 個檔案（19.7）。
 2. **CSS 多了一條 `.fixed!` 規則**：Tailwind 也掃描 `tests/`，新測試裡練習的 `fixed` 屬性後面接非 null 斷言的寫法被當成 important 的 `fixed` class，產生 `position: fixed !important`，加到 325 頁共用的 CSS。測試改用不帶驚嘆號的寫法之後 CSS 與基準相同。
 
-**沒有驗證的**：沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個批次），所以流程圖的 E2E、Chromium 的版面（文字是否在形狀裡）與真機在 SA07 發布時做；這個 PR 的 E2E 只確認已發布的課不變（見 TESTING_STATUS）。沒有 Firefox、WebKit 或螢幕閱讀器。
+**沒有驗證的**：沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個批次），所以流程圖的 E2E、Chromium 的版面（文字是否在形狀裡）與真機在 SA07 發布時做；這個 PR 的 E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機，177 項通過、1 項既有的跳過）只確認已發布的課不變、編輯器仍延後載入。沒有 Firefox、WebKit 或螢幕閱讀器。

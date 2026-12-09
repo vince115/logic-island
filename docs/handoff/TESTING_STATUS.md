@@ -82,6 +82,44 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MD2：model-diagram 的流程核心、BPMN 與 DFD（2026-12-09，`md2/flow-engine`，疊在 main `0765e42` 之上；只有引擎，沒有新課）
+
+- 建好 `model-diagram` 的引擎階段 MD2（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19）：
+  - 流程核心：可達、回頭的邊、支配點與後支配點、閘道成對、`path`／`no-path`；
+  - BPMN 子集，含池、泳道與訊息流；
+  - DFD 的環境圖、分層、編號、平衡與 `refines`；
+  - 練習的固定圖、分層排版；
+  - 登錄 `process-model`（SA07 發布前仍是規劃中）。
+
+  已發布的課數不變（318）。
+- **新的測試：**
+  - `tests/model-flow.test.ts`（51 項）；
+  - `tests/model-flow-dom.test.tsx`（15 項，jsdom，用鍵盤與選單操作 BPMN 與 DFD 的編輯器）；
+  - `tests/support/model-flow-fixture.ts`（手算的 BPMN 與 DFD 資料，與一堂沒有登錄、SA07 形狀的課）。
+- **改到的既有測試**（同樣嚴格）：
+  - `model-capability`；
+  - `sa-capability`：SA07 的列建得出來，SA08 起仍拋出；測試結束時把 SA02 的列還原；
+  - `mis-capability`。
+- **結果**（隔離副本，旗標關）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 MIS-3 相同）。
+  - **Vitest：**
+    - 完整執行（MD2 的程式碼，在標籤排版與下面兩項載入修正之前）：202 個檔案，6,290 項通過、9 項跳過、0 項失敗。`maxWorkers: '50%'`，也就是 6 個 worker，1,205 秒，機器負載約 22。
+    - 之後改過的檔案相關的 12 個測試檔，在合併 main `0765e42` 之後重跑：557 項全部通過（6 個 worker，31 秒，負載約 25）。
+    - 另有一次因為檔案清單是空的、意外跑成完整執行，沒有跑完就停止，紀錄保留在隔離副本。當時負載約 31，另外三個 Session 的 Vitest 與 Playwright 同時在跑。terminal、python、llm、devops、ixd 這五份 capability 測試裡有 12 項超過每項 5 秒的上限，這五份都沒有用到 model 引擎。之後以同樣 6 個 worker 先跑基準 `c077683`、再跑這個分支，只跑這五份：基準有 14 項超過 5 秒（CICD13、KUB09、KUB11、KUB12，負載約 29→23，先跑的轉譯快取是冷的）；分支 659 項全部通過（負載約 23→20）。所以這是負載造成的逾時，main 也有，不是回歸；沒有放寬上限。
+  - **Production build**（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）：基準 `c077683` 與這個分支都通過，355 頁。
+  - **預先產生的 HTML：** 354／355 頁在去掉 React 的 `<!-- -->` 與 `useId` 之後相同。SA06 只差在 RSC 資料多了一個 `$undefined`，畫面標記相同。
+  - **初始 JavaScript：** `/`、`/curriculum`、`/world`、`/learn` 與每一堂課的頁面都和基準相同（課程頁 2,756,035／921,420 → 2,756,035／921,419 位元組，原始／gzip）；CSS 逐位元組相同。延後載入的編輯器與引擎從 12,263 增加到 25,412 位元組（gzip）。
+
+    量測時找到兩個問題，提交前已修正（SA0 §19.10）：
+    - 每堂課多載入一個 40 KB 的 chunk：規則的包裝函式在模組載入時就被呼叫；
+    - Tailwind 從測試裡的非 null 斷言產生了一條 `.fixed!` CSS 規則。
+  - **E2E：** `model-diagram`、`case-analysis`、`curriculum` 三份，桌機與手機 Chromium，2 個 worker，正式建置的 `next start`（3247 埠）：177 項通過、1 項跳過（既有：剪貼簿的測試只在桌機跑），5.6 分鐘。SA06 只用鍵盤建出參考圖並通過檢查、文字版與 `describeModel` 相同、375 px 沒有水平捲動；`/`、`/curriculum` 與 SA01 的 JavaScript 回應裡沒有編輯器。
+  - **洩題掃描：** src、tests、e2e、docs 乾淨；推送前另掃 `origin/main..md2/flow-engine` 的歷史（私有題庫只讀取）。
+  - **進度文件：** 兩個進度文件以 `--check` 確認是最新的；合併 main 之後也再確認一次。
+- **沒有做：**
+  - 沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個 PR），所以流程圖的 E2E、版面與真機都在 SA07 時做；
+  - Firefox、WebKit、螢幕閱讀器。
+
 ### MIS-3 的合併與 Production 驗證（2026-12-09，main `c077683`，`docs/mis3-acceptance`）
 
 - #140 以 merge commit 合併為 main `c077683`（合併時的 head 是測過的 `a1b6659`）。Vercel 對 `c077683` 的 commit status 是 `success`；main 的 CI（`gates`，run 48256276474）：`success`。
