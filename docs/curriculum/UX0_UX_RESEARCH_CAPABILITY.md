@@ -45,11 +45,11 @@
 | UX10 資訊架構：分類、標籤、導覽 | process-model | 為內容分類與命名（分類）；**畫出網站地圖**：每頁只出現一次、只有一個上層、深度不超過 3 | case-analysis CA1、CA2＋model-diagram 新階段 **MD7 資訊架構樹**（§4 D3） | **等 MD7** |
 | UX11 卡片分類與樹狀測試 | data-explorer | 以固定的卡片分類結果算同組比率；樹狀測試的成功率、直接成功率與第一步點擊；依結果選出要改的導覽 | case-analysis CA1、CA7、CA8 | 能力已有，**因 01..n 等 UX10** |
 | UX12 User Flow 與任務流程 | process-model | 畫出註冊流程：決策點、錯誤與返回路徑；`path`／`no-path` 檢查錯誤之後能回到表單、成功之後不會再回到驗證 | model-diagram MD2（BPMN 子集，沒有池；§4 D1）＋case-analysis CA1 | 能力已有，**因 01..n 等 UX10** |
-| UX13 Wireframe | case-study-board | 低擬真到中擬真的線框：標註行為與內容 | 二擇一（§4 D4）：web-code 的設計實驗室（整合 Session），或 case-analysis 的標註分類 | **等協調** |
+| UX13 Wireframe | case-study-board | 低擬真到中擬真的線框：每個練習一張固定的線框頁，以面板調整頁面宣告的屬性，行為檢查；面板表達不了的決定改在 case 板上分類或標註固定的線框 | web-code 的設計實驗室（W18，只用既有的控制項種類，§4 D4）＋case-analysis CA1、CA2 | 能力已有，**因 01..n 等 UX12** |
 | UX14 可用性測試與嚴重度評估 | case-study-board | 測試任務的好壞；把問題歸到啟發法並排嚴重度（決策表）；五人測試的發現次數 | case-analysis CA1、CA2、CA7 | 能力已有，**因 01..n 等 UX13** |
 | UX15 綜合專題 | challenge-stages | 分關：研究計畫 → 親和圖 → 旅程 → 資訊架構 → 測試發現 → 建議 | case-analysis＋model-diagram（MD2、MD7） | 等 UX14 |
 
-**現在就能連續發布的是 UX01–UX09（9 堂）**；UX10 等 MD7，UX11、UX12 因編號跟著等；UX13 等 §4 D4 的協調，UX14、UX15 跟著等。
+**現在就能連續發布的是 UX01–UX09（9 堂）**；UX10 等 MD7，UX11、UX12 因編號跟著等；UX13–UX15 的能力已有（§4 D4），因編號跟著等 UX12。
 
 ## 4. 能力的決定
 
@@ -82,11 +82,15 @@
 - 預估規模：約 MD1 的一半（不需要新的排版與編輯器元件，只有記法設定、規則與編輯器的元素清單）。編輯器沿用結構化表單（SA0 §14.1a：不用畫布、不用拖放、可用鍵盤）。
 - 命名：MD3–MD6 已預留給 SA（類別、循序、狀態與活動、架構），所以用 MD7。
 
-### D4. UX13 的線框
+### D4. UX13 的線框（2026-12-09 與整合 Session 確定）
 
-- 選項 A：web-code 的設計實驗室（UI、IXD 的做法），線框以 HTML 片段表示，檢查標註與區塊。實作在 `src/lib/webcode/`，屬於整合 Session。
-- 選項 B：case-analysis：以固定的線框圖（伺服器畫的灰階方塊與標籤）做標註分類與排序，不讓學習者自己畫。
-- 建議 A（學習目標是「把流程轉成線框」）。需要整合 Session 判斷 W 階段的現況與排程；在那之前 UX13 停在大綱。這是兩個 Session 之間的協調，不是負責人的決定。
+- **用 web-code 的設計實驗室**（UI、IXD 的做法），條件如下：
+  - 每個練習一張固定的線框頁。
+  - 面板只用既有的 W18 控制項種類（`WebControl` 的 `input`：main 上是 `keyword`、`length`、`number`、`color`、`scale`、`weight`，W18d 合併後加上 `token`）；每個控制項改這張固定頁面上一個宣告的屬性。
+  - 檢查是行為的檢查，同 UI、IXD。
+  - 不能自由畫圖、不能拖曳方塊，也不為這堂課新增控制項種類。負責人的指示排除了通用的設計編輯器與類似 Figma 的畫布。
+- **規則**：某個線框的決定若不能用上面的控制項表達，那個練習改用 case-analysis：在 case 板上分類或標註一張固定的線框（伺服器畫的灰階方塊與標籤），學習者不自己畫。
+- 實作在 `src/lib/webcode/` 的部分屬於整合 Session；UX13 只使用既有的種類，不改那裡的程式。
 
 ## 5. 批次（建議）
 
@@ -96,7 +100,7 @@
 | UX-2 | UX05–UX09 | UX-1 |
 | MD7 | 資訊架構樹的引擎階段（只有引擎，0 堂） | 可與 UX-1、UX-2 平行 |
 | UX-3 | UX10–UX12 | MD7、UX-2 |
-| UX-4 | UX13–UX15 | §4 D4 的協調、UX-3 |
+| UX-4 | UX13–UX15 | UX-3；UX13 依 §4 D4 的條件 |
 
 每批照 SA、MIS 的做法驗證：
 - 在隔離副本跑 tsc、ESLint、完整 Vitest、只設世界旗標的建置與初始 JavaScript 比較；
@@ -115,13 +119,13 @@
   - 只用描述統計與比率；
   - 樣本數小時的限制以文字說明，不計算信賴區間；
   - 「五人測試找到大部分問題」寫明是經驗法則與它的前提。
-- **R4 01..n 的連鎖**：UX10（MD7）與 UX13（協調）各擋住後面的課。MD7 可以先做，讓 UX-3 不必等。
-- **R5 共用的登錄檔**：UX-1 與 DSY-1 都會在 `schema.ts` 的 `ISLAND_IDS` 加島，也都改 `lessons.ts`、`units.ts`、`island-capabilities.json` 與 `course-production.json`。依合併順序，後合併的一方同步；島在世界上的位置由 `islands.ts` 的 `fromPlan` 決定（`ux-research` 是設計區的第 2 座，已存在），不因登錄順序改變。
+- **R4 01..n 的連鎖**：UX10（MD7）擋住後面所有的課。MD7 可以先做，讓 UX-3 不必等。
+- **R5 共用的登錄檔**：UX-1 與 DSY-1 都會在 `schema.ts` 的 `ISLAND_IDS` 加島，也都改 `lessons.ts`、`units.ts`、`island-capabilities.json` 與 `course-production.json`。依合併順序，後合併的一方同步。`ISLAND_IDS` 依群島的順序排列（UI、UX、IXD、DSY；IXD-1a 的紀錄），所以 `ux-research` 插在 `ui-design` 與 `interaction-design` 之間，`design-systems` 在 `interaction-design` 之後，兩邊改的是不同位置；島在世界上的位置由 `islands.ts` 的 `fromPlan` 決定（`ux-research` 是設計區的第 2 座，已存在），不因登錄順序改變。
 
 ## 7. 需要決定的事
 
 - **不需要負責人決定**：D1–D3 都是工程決定，沿用既有的能力與 SA0 §14.1a 的原則，可逆。
-- **兩個 Session 的協調**：D4（UX13 用 web-code 還是 case-analysis），以及 UX-1 與 DSY-1 在 `ISLAND_IDS` 的合併順序。
+- **兩個 Session 的協調**（已確定，2026-12-09）：D4 用設計實驗室，條件與例外見 §4 D4；UX-1 與 DSY-1 誰後合併誰同步。
 - **負責人可以推翻的教學取捨**（列出供知悉，不擋工作）：
   - UX12 的 User Flow 用 BPMN 的子集，不用業界常見的流程圖符號；
   - UX09 的旅程地圖以表格與折線圖呈現，學習者不自己畫。
