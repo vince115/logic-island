@@ -371,11 +371,15 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     ['IXD09', ['order', 'classify']], ['IXD10', ['table', 'classify']],
     ['IXD11', ['classify', 'choice', 'decision-table']], ['IXD12', ['classify', 'order', 'table', 'table', 'classify']],
     ['IXD13', ['classify', 'matrix', 'choice', 'decision-table']], ['IXD14', ['matrix', 'classify']]]);
-  // DSY-1: DSY01–DSY03, all with case exercises; only DSY01 is case-analysis first.
+  // DSY-1: DSY01–DSY03, all with case exercises; only DSY01 is case-analysis first. DSY-2: + DSY04 and DSY05 (web-code
+  // first, a classify and a matrix beside their panels; DSY05 also a choice on the count) and DSY06 (case-analysis first).
   expect(caseLessonsOf('design-systems').map(l => [l.lessonId, l.capabilities, l.activity, curriculum.contents[l.lessonId]!.cases!.exercises.map(e => e.kind)])).toEqual([
     ['DSY01', ['case-analysis', 'web-code'], 'case-analysis', ['classify', 'classify', 'choice', 'choice', 'decision-table']],
     ['DSY02', ['web-code', 'case-analysis'], 'dom-explorer', ['classify', 'classify']],
-    ['DSY03', ['web-code', 'case-analysis'], 'dom-explorer', ['classify', 'classify']]]);
+    ['DSY03', ['web-code', 'case-analysis'], 'dom-explorer', ['classify', 'classify']],
+    ['DSY04', ['web-code', 'case-analysis'], 'dom-explorer', ['classify', 'matrix']],
+    ['DSY05', ['web-code', 'case-analysis'], 'dom-explorer', ['classify', 'classify', 'choice', 'matrix']],
+    ['DSY06', ['case-analysis', 'web-code'], 'case-analysis', ['classify', 'matrix', 'choice', 'decision-table']]]);
   // IXD-1b: the two classifies' sizes (items × categories) and the two choices' options, which the loop above enters by keyboard.
   expect(['IXD04', 'IXD05'].flatMap(id => curriculum.contents[id as 'IXD04']!.cases!.exercises.map(e => [e.id, e.kind,
     e.kind === 'classify' ? [e.items.length, e.categories.length] : e.kind === 'choice' ? [e.options.length] : []]))).toEqual([

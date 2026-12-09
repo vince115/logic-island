@@ -71,7 +71,7 @@ describe('dsyFromBlueprint (DSY_SHAPES)', () => {
     expect(row('DSY03')).toEqual(['design-token-board', 'dom-explorer', page, [], 'none', 'W1 W15 W16 W18 CA1', panels]);
     expect(row('DSY04')).toEqual(['design-token-board', 'dom-explorer', page, [], 'none', 'W1 W15 W16 W18 CA1', panels]);
     expect(row('DSY05')).toEqual(['case-study-board', 'dom-explorer', page, [], 'none', 'W15 W16 W17 W18 CA1 CA7', panels]);
-    expect(row('DSY06')).toEqual(['case-study-board', 'case-analysis', caseFirst, [], 'none', 'CA1 CA2 W5', []]);
+    expect(row('DSY06')).toEqual(['case-study-board', 'case-analysis', caseFirst, [], 'none', 'CA1 CA2 W5 W15', []]);
     expect(row('DSY07')).toEqual(['a11y-checker', 'dom-explorer', page, [], 'none', 'W1 W5 W15 W17 W18 CA1', [...panels, 'advanced']]);
     expect(row('DSY08')).toEqual(['case-study-board', 'case-analysis', caseFirst, [], 'none', 'CA1 W5', []]);
     expect(row('DSY09')).toEqual(['case-study-board', 'case-analysis', ['case-analysis'], [], 'none', 'CA1 CA2', []]);

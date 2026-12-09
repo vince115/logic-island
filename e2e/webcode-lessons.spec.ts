@@ -729,10 +729,11 @@ test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04–IXD11、IXD14）：�
 const dsyLessons = webLessons.filter(l => l.islandId === 'design-systems');
 const dsyIsland = { ...islands.find(i => i.id === 'design-systems')!, lessonCount: getIsland('design-systems')!.lessonCount };
 
-test('設計系統島開放（DSY-1）：課綱目錄列出 12 堂、DSY01–DSY03 可點、其餘 9 堂規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+test('設計系統島開放（DSY-1、DSY-2）：課綱目錄列出 12 堂、DSY01–DSY06 可點、其餘 6 堂規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
   // DSY-1 (2026-12-09): the island opens with DSY01 (case-analysis first; its fixed web-code page puts it among the web-code
-  // lessons too), DSY02 and DSY03. DSY04–DSY12 are planned: the island's card says 部分開放 (published < lessonCount).
-  expect(dsyLessons.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03']);
+  // lessons too), DSY02 and DSY03; DSY-2 adds DSY04–DSY06. DSY07–DSY12 are planned: the island's card says 部分開放
+  // (published < lessonCount).
+  expect(dsyLessons.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06']);
   expect(dsyLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'design-systems').map(l => l.lessonId));
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /設計系統島/ });
@@ -747,10 +748,11 @@ test('設計系統島開放（DSY-1）：課綱目錄列出 12 堂、DSY01–DSY
   await expect(card.getByRole('link')).toContainText(`${dsyLessons.length} 堂已開放`);
 });
 
-test('DSY 課的面板在 375 px（DSY02、DSY03）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
-  // DSY01's page is a fixed example (no panel), so it is not here. DSY03's token controls (W18d) are native selects.
+test('DSY 課的面板在 375 px（DSY02–DSY05）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+  // DSY01's and DSY06's pages are fixed examples (no panel), so they are not here. DSY03's and DSY04's token controls
+  // (W18d) are native selects.
   const withPanels = dsyLessons.filter(l => (curriculum.contents[l.lessonId]!.webCode!.modes ?? []).length > 0);
-  expect(withPanels.map(l => l.lessonId)).toEqual(['DSY02', 'DSY03']);
+  expect(withPanels.map(l => l.lessonId)).toEqual(['DSY02', 'DSY03', 'DSY04', 'DSY05']);
   test.setTimeout(60_000 * withPanels.length);
   await panelsAt375(page, withPanels);
 });

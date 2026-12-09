@@ -13,19 +13,19 @@
 
 ## 總覽
 
-已發布 **325／520**（62.5%）；規劃中 195。
+已發布 **328／520**（63.1%）；規劃中 192。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 135 | 25 | 84.4% |
 | AI 人工智慧群島 | 29 | 131 | 18.1% |
-| 數位設計群島 | 32 | 24 | 57.1% |
+| 數位設計群島 | 35 | 21 | 62.5% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 74 | 15 | 83.1% |
 
 ## 下一批（自動選擇）
 
-**設計系統島（DSY）**：DSY04 主題與多品牌、DSY05 元件解剖：結構、變體、狀態、DSY06 元件 API 規格：屬性與組合、DSY07 把無障礙內建到元件、DSY08 設計系統文件。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
+**設計系統島（DSY）**：DSY07 把無障礙內建到元件、DSY08 設計系統文件、DSY09 版本、變更紀錄與廢棄、DSY10 設計到程式：Token 輸出管線、DSY11 治理與貢獻流程。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
 
 能力缺口中最優先的是 **機器學習島（ML）**：需要 python-code + data-explorer (fixed datasets, metrics computed in the browser)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 39 堂。
 
@@ -53,7 +53,7 @@
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
 | 數位設計群島 | UX 研究島（UX） | 0／15 | case-analysis + model-diagram | 缺少 | UX01–UX15（15 堂） | 缺少課程能力 |
 | 數位設計群島 | 互動設計島（IXD） | 14／14 | web-code pages with the W18 design panel in the progressive model the owner approved for D1 (beginner: the controls, no HTML to edit; intermediate: the controls with the page's HTML readable; advanced: the relevant HTML fragment edited in the editor, W18c; challenge: an independent implementation in the capstone), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes) and W17's forced states, paired with case-analysis (CA1, CA2, CA7, CA8) for the judgements a page cannot check; IXD11's reduced motion as approved for D2 (the system preference by default, a labelled page-level simulation); the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES) | 可用 | 全島完成 | — |
-| 數位設計群島 | 設計系統島（DSY） | 3／12 | web-code pages set with the W18 design panel (W18d, #152: token references written as var(--name) and tokens scoped to a selector, for aliases, themes and brands) beside case-analysis (CA1, CA2, CA3), or case-analysis first with fixed pages; DSY11 also needs model-diagram's process-model (MD2) | 已備妥（可開始撰寫） | DSY04–DSY12（9 堂） | — |
+| 數位設計群島 | 設計系統島（DSY） | 6／12 | web-code pages set with the W18 design panel (W18d, #152: token references written as var(--name) and tokens scoped to a selector, for aliases, themes and brands) beside case-analysis (CA1, CA2, CA7), or case-analysis first with fixed pages; DSY11 also needs model-diagram's process-model (MD2) | 已備妥（可開始撰寫） | DSY07–DSY12（6 堂） | — |
 | 網頁與應用開發群島 | 網頁基礎島（WEB） | 15／15 | web-code (HTML, CSS and JavaScript pages in a sandboxed frame beside the DOM the browser built; exercises checked by steps on that page, verified in Chromium) | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 前端開發島（FE） | 15／15 | web-code with TypeScript pages (W11: script.ts checked by the compiler and transpiled; types checks), module pages (W12: ES modules with an entry in the HTML, TSX checked against React and DOM declarations, React running in the frame), test pages (W13: the site's teaching subset of Vitest and Testing Library, tests checks) and an explicit model of the Next.js App Router with streamed responses (W14, W14b) | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 響應式設計島（RWD） | 12／12 | web-code with preview widths and the resize step (one answer checked at several viewport widths); the standalone labs stay as further practice | 可用 | 全島完成 | — |
@@ -88,7 +88,7 @@
 | AI 研究 | 62／142 | 否 |
 | AI 應用工程 | 38／89 | 否 |
 | 前端工程 | 62／62 | 是 |
-| 產品設計 | 32／56 | 否 |
+| 產品設計 | 35／56 | 否 |
 | AI 架構 | 30／66 | 否 |
 | 全端部署 | 59／62 | 否 |
 | AI 基礎設施 | 55／60 | 否 |
@@ -563,15 +563,15 @@
 | DSY01 | 什麼是設計系統 | 已發布（閘門通過） | — | case-analysis | — |
 | DSY02 | Design Tokens：色彩、字體、間距 | 已發布（閘門通過） | DSY01 | dom-explorer | — |
 | DSY03 | Token 分層：基礎、語意、元件 | 已發布（閘門通過） | DSY02 | dom-explorer | — |
-| DSY04 | 主題與多品牌 | 大綱 | DSY03 | design-token-board | — |
-| DSY05 | 元件解剖：結構、變體、狀態 | 大綱 | DSY02 | case-study-board | — |
-| DSY06 | 元件 API 規格：屬性與組合 | 待先修 | DSY05 | case-study-board | 先修 DSY05 |
-| DSY07 | 把無障礙內建到元件 | 待先修 | DSY05 | a11y-checker | 先修 DSY05 |
-| DSY08 | 設計系統文件 | 待先修 | DSY05 | case-study-board | 先修 DSY05 |
+| DSY04 | 主題與多品牌 | 已發布（閘門通過） | DSY03 | dom-explorer | — |
+| DSY05 | 元件解剖：結構、變體、狀態 | 已發布（閘門通過） | DSY02 | dom-explorer | — |
+| DSY06 | 元件 API 規格：屬性與組合 | 已發布（閘門通過） | DSY05 | case-analysis | — |
+| DSY07 | 把無障礙內建到元件 | 大綱 | DSY05 | a11y-checker | — |
+| DSY08 | 設計系統文件 | 大綱 | DSY05 | case-study-board | — |
 | DSY09 | 版本、變更紀錄與廢棄 | 待先修 | DSY08 | case-study-board | 先修 DSY08 |
 | DSY10 | 設計到程式：Token 輸出管線 | 大綱 | DSY03 | pipeline-diagram | — |
 | DSY11 | 治理與貢獻流程 | 待先修 | DSY09 | process-model | 先修 DSY09 |
-| DSY12 | 設計系統島綜合專題：一個迷你設計系統 | 待先修 | DSY04、DSY07、DSY10 | challenge-stages | 先修 DSY04、DSY07、DSY10 |
+| DSY12 | 設計系統島綜合專題：一個迷你設計系統 | 待先修 | DSY04、DSY07、DSY10 | challenge-stages | 先修 DSY07、DSY10 |
 
 ### 網頁與應用開發群島 · 網頁基礎島（WEB）
 

@@ -914,8 +914,9 @@ export const DSY_SHAPES: Readonly<Record<string, DsyShape>> = {
   // CA7; DSY-2: CA7 replaces the CA3 the audit row named, which is finance).
   DSY05: dsyPage('case-study-board', ['W15', 'W16', 'W17', 'W18', 'CA1', 'CA7'], ['beginner', 'intermediate']),
   // Component API specs, case-analysis first: a dialog's props, types and defaults (CA1 matrix), booleans replaced by
-  // composition (classify), defaults from a decision table (CA2); a dialog built from slots, observed (W5).
-  DSY06: dsyCase('case-study-board', ['CA1', 'CA2', 'W5']),
+  // composition (classify), defaults from a decision table (CA2); a dialog built from slots, observed (W5; W15's `every`
+  // reads each button in the actions slot).
+  DSY06: dsyCase('case-study-board', ['CA1', 'CA2', 'W5', 'W15']),
   // Accessibility built into components (a11y-checker, a page here as IXD09): focus outline and contrast in the panel
   // (W15, W17, W18), names, roles and Tab order (W5), a toggle's state after a click (W1); advanced (W18c): the markup's
   // aria-pressed and aria-expanded; an acceptance checklist (CA1).
