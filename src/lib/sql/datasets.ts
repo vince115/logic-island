@@ -14,9 +14,15 @@
  * `auth` (F.1d, DB16–DB17): user accounts with password hashes (made-up values, never real ones), roles and an inactive
  * account, for parameterized and injected login queries. `documents` (DB18): order documents as JSON text (queried
  * with SQLite's JSON functions), a key-value table and a follower graph, so the NoSQL models can be tried in SQL.
+ * `warehouse` (MIS-4a, MIS11 資料倉儲與 OLAP): a star schema of the fictional drink chain 海風茶飲's sales, one fact table
+ * (quantity and revenue; revenue = quantity × the product's unit price) and three dimensions with hierarchies for
+ * roll-up and drill-down: month → quarter, store → city → region, product → category. The date dimension's grain is the
+ * month. One store (安平店, opened after the period) and one product (冬瓜檸檬, new) have no sales, for outer joins.
+ * `warehouse-b` has the same tables and dimension values (the same quarters and regions) with other keys (date keys
+ * 201–206, store keys 11–16), stores, products and amounts, so a query that hard-codes a key or a total fails there.
  */
 
-export const DATASET_IDS = ['school', 'school-b', 'shop', 'shop-b', 'company', 'company-b', 'empty', 'registrar', 'registrar-b', 'sales', 'sales-b', 'auth', 'auth-b', 'documents', 'documents-b'] as const;
+export const DATASET_IDS = ['school', 'school-b', 'shop', 'shop-b', 'company', 'company-b', 'empty', 'registrar', 'registrar-b', 'sales', 'sales-b', 'auth', 'auth-b', 'documents', 'documents-b', 'warehouse', 'warehouse-b'] as const;
 export type DatasetId = typeof DATASET_IDS[number];
 
 export interface DatasetTable { name: string; label: string; columns: { name: string; type: string; note?: string }[] }
@@ -240,6 +246,46 @@ function docRows(rows: DocRow[]): string {
   return `INSERT INTO orders_doc VALUES\n${rows.map(([id, customer, items, status, on]) =>
     `  (${id}, '${JSON.stringify({ customer: { id: customer[0], name: customer[1], city: customer[2] }, items: items.map(([product, qty, price]) => ({ product, qty, price })), status, ordered_on: on })}')`).join(',\n')};`;
 }
+
+const WAREHOUSE_SCHEMA = `
+CREATE TABLE dim_date (
+  date_key INTEGER PRIMARY KEY,
+  month INTEGER NOT NULL,
+  month_name TEXT NOT NULL,
+  quarter TEXT NOT NULL
+);
+CREATE TABLE dim_store (
+  store_key INTEGER PRIMARY KEY,
+  store TEXT NOT NULL,
+  city TEXT NOT NULL,
+  region TEXT NOT NULL
+);
+CREATE TABLE dim_product (
+  product_key INTEGER PRIMARY KEY,
+  product TEXT NOT NULL,
+  category TEXT NOT NULL,
+  unit_price INTEGER NOT NULL
+);
+CREATE TABLE fact_sales (
+  sale_id INTEGER PRIMARY KEY,
+  date_key INTEGER NOT NULL REFERENCES dim_date(date_key),
+  store_key INTEGER NOT NULL REFERENCES dim_store(store_key),
+  product_key INTEGER NOT NULL REFERENCES dim_product(product_key),
+  quantity INTEGER NOT NULL,
+  revenue INTEGER NOT NULL
+);`;
+const WAREHOUSE_TABLES: DatasetTable[] = [
+  { name: 'fact_sales', label: '銷售事實表（每一列：某月、某門市、某商品的銷售）', columns: [{ name: 'sale_id', type: 'INTEGER', note: '主鍵' },
+    { name: 'date_key', type: 'INTEGER', note: '→ dim_date' }, { name: 'store_key', type: 'INTEGER', note: '→ dim_store' },
+    { name: 'product_key', type: 'INTEGER', note: '→ dim_product' }, { name: 'quantity', type: 'INTEGER', note: '杯數（度量）' },
+    { name: 'revenue', type: 'INTEGER', note: '營收，元（度量）' }] },
+  { name: 'dim_date', label: '日期維度（粒度：月）', columns: [{ name: 'date_key', type: 'INTEGER', note: '主鍵（代理鍵）' },
+    { name: 'month', type: 'INTEGER', note: '1–6' }, { name: 'month_name', type: 'TEXT' }, { name: 'quarter', type: 'TEXT', note: 'Q1、Q2' }] },
+  { name: 'dim_store', label: '門市維度', columns: [{ name: 'store_key', type: 'INTEGER', note: '主鍵（代理鍵）' },
+    { name: 'store', type: 'TEXT' }, { name: 'city', type: 'TEXT' }, { name: 'region', type: 'TEXT', note: '北區、中區、南區' }] },
+  { name: 'dim_product', label: '商品維度', columns: [{ name: 'product_key', type: 'INTEGER', note: '主鍵（代理鍵）' },
+    { name: 'product', type: 'TEXT' }, { name: 'category', type: 'TEXT', note: '奶茶、純茶、果茶' }, { name: 'unit_price', type: 'INTEGER', note: '元' }] },
+];
 
 export const DATASETS: Record<DatasetId, Dataset> = {
   school: {
@@ -484,5 +530,235 @@ INSERT INTO sessions_kv VALUES
   ('cart:frank', '{"items":[]}');
 INSERT INTO follows VALUES
   ('frank', 'heidi'), ('heidi', 'ivan'), ('ivan', 'judy'), ('frank', 'judy'), ('judy', 'kim');`,
+  },
+  warehouse: {
+    id: 'warehouse', title: '飲料店銷售倉儲（星狀綱要）', description: '1 張事實表（90 筆：6 個月 × 5 家有營業的門市 × 4 項商品，部分組合沒有銷售）與 3 張維度表（6 個月、6 家門市、5 項商品；安平店與冬瓜檸檬沒有任何銷售）。示意資料。', tables: WAREHOUSE_TABLES,
+    setup: WAREHOUSE_SCHEMA + `
+INSERT INTO dim_date VALUES
+  (1, 1, '1 月', 'Q1'),
+  (2, 2, '2 月', 'Q1'),
+  (3, 3, '3 月', 'Q1'),
+  (4, 4, '4 月', 'Q2'),
+  (5, 5, '5 月', 'Q2'),
+  (6, 6, '6 月', 'Q2');
+INSERT INTO dim_store VALUES
+  (1, '中山店', '台北市', '北區'),
+  (2, '信義店', '台北市', '北區'),
+  (3, '板橋店', '新北市', '北區'),
+  (4, '西屯店', '台中市', '中區'),
+  (5, '鳳山店', '高雄市', '南區'),
+  (6, '安平店', '台南市', '南區');
+INSERT INTO dim_product VALUES
+  (1, '珍珠奶茶', '奶茶', 55),
+  (2, '鮮奶綠', '奶茶', 60),
+  (3, '四季春', '純茶', 35),
+  (4, '百香綠', '果茶', 50),
+  (5, '冬瓜檸檬', '果茶', 45);
+INSERT INTO fact_sales VALUES
+  (1001, 1, 1, 2, 78, 4680),
+  (1002, 1, 1, 3, 100, 3500),
+  (1003, 1, 1, 4, 47, 2350),
+  (1004, 1, 2, 1, 95, 5225),
+  (1005, 1, 2, 3, 60, 2100),
+  (1006, 1, 2, 4, 55, 2750),
+  (1007, 1, 3, 1, 53, 2915),
+  (1008, 1, 3, 2, 47, 2820),
+  (1009, 1, 3, 4, 63, 3150),
+  (1010, 1, 4, 1, 74, 4070),
+  (1011, 1, 4, 2, 66, 3960),
+  (1012, 1, 4, 3, 85, 2975),
+  (1013, 1, 5, 2, 28, 1680),
+  (1014, 1, 5, 3, 45, 1575),
+  (1015, 1, 5, 4, 44, 2200),
+  (1016, 2, 1, 1, 82, 4510),
+  (1017, 2, 1, 2, 68, 4080),
+  (1018, 2, 1, 3, 90, 3150),
+  (1019, 2, 2, 2, 75, 4500),
+  (1020, 2, 2, 3, 50, 1750),
+  (1021, 2, 2, 4, 45, 2250),
+  (1022, 2, 3, 1, 88, 4840),
+  (1023, 2, 3, 3, 55, 1925),
+  (1024, 2, 3, 4, 53, 2650),
+  (1025, 2, 4, 1, 64, 3520),
+  (1026, 2, 4, 2, 56, 3360),
+  (1027, 2, 4, 4, 71, 3550),
+  (1028, 2, 5, 1, 67, 3685),
+  (1029, 2, 5, 2, 63, 3780),
+  (1030, 2, 5, 3, 35, 1225),
+  (1031, 3, 1, 1, 72, 3960),
+  (1032, 3, 1, 2, 58, 3480),
+  (1033, 3, 1, 4, 72, 3600),
+  (1034, 3, 2, 1, 75, 4125),
+  (1035, 3, 2, 2, 65, 3900),
+  (1036, 3, 2, 3, 85, 2975),
+  (1037, 3, 3, 2, 72, 4320),
+  (1038, 3, 3, 3, 45, 1575),
+  (1039, 3, 3, 4, 43, 2150),
+  (1040, 3, 4, 1, 54, 2970),
+  (1041, 3, 4, 3, 65, 2275),
+  (1042, 3, 4, 4, 61, 3050),
+  (1043, 3, 5, 1, 57, 3135),
+  (1044, 3, 5, 2, 53, 3180),
+  (1045, 3, 5, 4, 24, 1200),
+  (1046, 4, 1, 1, 107, 5885),
+  (1047, 4, 1, 3, 70, 2450),
+  (1048, 4, 1, 4, 62, 3100),
+  (1049, 4, 2, 1, 65, 3575),
+  (1050, 4, 2, 2, 55, 3300),
+  (1051, 4, 2, 4, 70, 3500),
+  (1052, 4, 3, 1, 68, 3740),
+  (1053, 4, 3, 2, 62, 3720),
+  (1054, 4, 3, 3, 80, 2800),
+  (1055, 4, 4, 2, 36, 2160),
+  (1056, 4, 4, 3, 55, 1925),
+  (1057, 4, 4, 4, 51, 2550),
+  (1058, 4, 5, 1, 47, 2585),
+  (1059, 4, 5, 3, 60, 2100),
+  (1060, 4, 5, 4, 59, 2950),
+  (1061, 5, 1, 2, 83, 4980),
+  (1062, 5, 1, 3, 60, 2100),
+  (1063, 5, 1, 4, 52, 2600),
+  (1064, 5, 2, 1, 100, 5500),
+  (1065, 5, 2, 3, 65, 2275),
+  (1066, 5, 2, 4, 60, 3000),
+  (1067, 5, 3, 1, 58, 3190),
+  (1068, 5, 3, 2, 52, 3120),
+  (1069, 5, 3, 4, 68, 3400),
+  (1070, 5, 4, 1, 79, 4345),
+  (1071, 5, 4, 2, 71, 4260),
+  (1072, 5, 4, 3, 45, 1575),
+  (1073, 5, 5, 2, 33, 1980),
+  (1074, 5, 5, 3, 50, 1750),
+  (1075, 5, 5, 4, 49, 2450),
+  (1076, 6, 1, 1, 87, 4785),
+  (1077, 6, 1, 2, 73, 4380),
+  (1078, 6, 1, 3, 95, 3325),
+  (1079, 6, 2, 2, 80, 4800),
+  (1080, 6, 2, 3, 55, 1925),
+  (1081, 6, 2, 4, 50, 2500),
+  (1082, 6, 3, 1, 48, 2640),
+  (1083, 6, 3, 3, 60, 2100),
+  (1084, 6, 3, 4, 58, 2900),
+  (1085, 6, 4, 1, 69, 3795),
+  (1086, 6, 4, 2, 61, 3660),
+  (1087, 6, 4, 4, 31, 1550),
+  (1088, 6, 5, 1, 72, 3960),
+  (1089, 6, 5, 2, 68, 4080),
+  (1090, 6, 5, 3, 40, 1400);`,
+  },
+  'warehouse-b': {
+    id: 'warehouse-b', title: '飲料店銷售倉儲（另一組資料）', description: '同樣的四張表、不同的資料列，用來檢查練習。', tables: WAREHOUSE_TABLES, hidden: true,
+    setup: WAREHOUSE_SCHEMA + `
+INSERT INTO dim_date VALUES
+  (201, 1, '1 月', 'Q1'),
+  (202, 2, '2 月', 'Q1'),
+  (203, 3, '3 月', 'Q1'),
+  (204, 4, '4 月', 'Q2'),
+  (205, 5, '5 月', 'Q2'),
+  (206, 6, '6 月', 'Q2');
+INSERT INTO dim_store VALUES
+  (11, '大安店', '台北市', '北區'),
+  (12, '中壢店', '桃園市', '北區'),
+  (13, '北屯店', '台中市', '中區'),
+  (14, '員林店', '彰化縣', '中區'),
+  (15, '左營店', '高雄市', '南區'),
+  (16, '東區店', '台南市', '南區');
+INSERT INTO dim_product VALUES
+  (21, '珍珠奶茶', '奶茶', 55),
+  (22, '烏龍拿鐵', '奶茶', 65),
+  (23, '四季春', '純茶', 35),
+  (24, '柳橙綠', '果茶', 55),
+  (25, '蜂蜜檸檬', '果茶', 50);
+INSERT INTO fact_sales VALUES
+  (2001, 201, 11, 21, 75, 4125),
+  (2002, 201, 11, 22, 58, 3770),
+  (2003, 201, 11, 23, 84, 2940),
+  (2004, 201, 12, 22, 64, 4160),
+  (2005, 201, 12, 23, 41, 1435),
+  (2006, 201, 12, 24, 47, 2585),
+  (2007, 201, 13, 21, 55, 3025),
+  (2008, 201, 13, 23, 65, 2275),
+  (2009, 201, 13, 24, 70, 3850),
+  (2010, 201, 14, 21, 48, 2640),
+  (2011, 201, 14, 22, 43, 2795),
+  (2012, 201, 14, 24, 24, 1320),
+  (2013, 201, 15, 21, 79, 4345),
+  (2014, 201, 15, 22, 67, 4355),
+  (2015, 201, 15, 23, 45, 1575),
+  (2016, 202, 11, 21, 65, 3575),
+  (2017, 202, 11, 22, 48, 3120),
+  (2018, 202, 11, 24, 79, 4345),
+  (2019, 202, 12, 21, 64, 3520),
+  (2020, 202, 12, 22, 54, 3510),
+  (2021, 202, 12, 23, 76, 2660),
+  (2022, 202, 13, 22, 30, 1950),
+  (2023, 202, 13, 23, 55, 1925),
+  (2024, 202, 13, 24, 60, 3300),
+  (2025, 202, 14, 21, 38, 2090),
+  (2026, 202, 14, 23, 52, 1820),
+  (2027, 202, 14, 24, 59, 3245),
+  (2028, 202, 15, 21, 69, 3795),
+  (2029, 202, 15, 22, 57, 3705),
+  (2030, 202, 15, 24, 41, 2255),
+  (2031, 203, 11, 21, 100, 5500),
+  (2032, 203, 11, 23, 64, 2240),
+  (2033, 203, 11, 24, 69, 3795),
+  (2034, 203, 12, 21, 54, 2970),
+  (2035, 203, 12, 22, 44, 2860),
+  (2036, 203, 12, 24, 72, 3960),
+  (2037, 203, 13, 21, 80, 4400),
+  (2038, 203, 13, 22, 65, 4225),
+  (2039, 203, 13, 23, 45, 1575),
+  (2040, 203, 14, 22, 23, 1495),
+  (2041, 203, 14, 23, 42, 1470),
+  (2042, 203, 14, 24, 49, 2695),
+  (2043, 203, 15, 21, 59, 3245),
+  (2044, 203, 15, 23, 70, 2450),
+  (2045, 203, 15, 24, 76, 4180),
+  (2046, 204, 11, 22, 73, 4745),
+  (2047, 204, 11, 23, 54, 1890),
+  (2048, 204, 11, 24, 59, 3245),
+  (2049, 204, 12, 21, 44, 2420),
+  (2050, 204, 12, 23, 56, 1960),
+  (2051, 204, 12, 24, 62, 3410),
+  (2052, 204, 13, 21, 70, 3850),
+  (2053, 204, 13, 22, 55, 3575),
+  (2054, 204, 13, 24, 40, 2200),
+  (2055, 204, 14, 21, 63, 3465),
+  (2056, 204, 14, 22, 58, 3770),
+  (2057, 204, 14, 23, 32, 1120),
+  (2058, 204, 15, 22, 37, 2405),
+  (2059, 204, 15, 23, 60, 2100),
+  (2060, 204, 15, 24, 66, 3630),
+  (2061, 205, 11, 21, 80, 4400),
+  (2062, 205, 11, 22, 63, 4095),
+  (2063, 205, 11, 23, 89, 3115),
+  (2064, 205, 12, 22, 24, 1560),
+  (2065, 205, 12, 23, 46, 1610),
+  (2066, 205, 12, 24, 52, 2860),
+  (2067, 205, 13, 21, 60, 3300),
+  (2068, 205, 13, 23, 70, 2450),
+  (2069, 205, 13, 24, 75, 4125),
+  (2070, 205, 14, 21, 53, 2915),
+  (2071, 205, 14, 22, 48, 3120),
+  (2072, 205, 14, 24, 29, 1595),
+  (2073, 205, 15, 21, 84, 4620),
+  (2074, 205, 15, 22, 27, 1755),
+  (2075, 205, 15, 23, 50, 1750),
+  (2076, 206, 11, 21, 70, 3850),
+  (2077, 206, 11, 22, 53, 3445),
+  (2078, 206, 11, 24, 84, 4620),
+  (2079, 206, 12, 21, 69, 3795),
+  (2080, 206, 12, 22, 59, 3835),
+  (2081, 206, 12, 23, 36, 1260),
+  (2082, 206, 13, 22, 35, 2275),
+  (2083, 206, 13, 23, 60, 2100),
+  (2084, 206, 13, 24, 65, 3575),
+  (2085, 206, 14, 21, 43, 2365),
+  (2086, 206, 14, 23, 57, 1995),
+  (2087, 206, 14, 24, 64, 3520),
+  (2088, 206, 15, 21, 74, 4070),
+  (2089, 206, 15, 22, 62, 4030),
+  (2090, 206, 15, 24, 46, 2530);`,
   },
 };
