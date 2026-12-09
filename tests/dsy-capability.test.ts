@@ -66,7 +66,7 @@ describe('dsyFromBlueprint (DSY_SHAPES)', () => {
   it('maps every row as planned (asserted one by one)', () => {
     const row = (id: string) => { const s = DSY_SHAPES[id]; return [s.blueprint, s.activity, s.capabilities, s.optional ?? [], s.visualization, s.stages.join(' '), s.modes]; };
     const page = ['web-code', 'case-analysis'], caseFirst = ['case-analysis', 'web-code'], panels = ['beginner', 'intermediate'];
-    expect(row('DSY01')).toEqual(['case-study-board', 'case-analysis', caseFirst, [], 'none', 'CA1 CA2 W16', []]);
+    expect(row('DSY01')).toEqual(['case-study-board', 'case-analysis', caseFirst, [], 'none', 'CA1 CA2 W15 W16', []]);
     expect(row('DSY02')).toEqual(['design-token-board', 'dom-explorer', page, [], 'none', 'W15 W16 W18 CA1', ['beginner']]);
     expect(row('DSY03')).toEqual(['design-token-board', 'dom-explorer', page, [], 'none', 'W1 W15 W16 W18 CA1', panels]);
     expect(row('DSY04')).toEqual(['design-token-board', 'dom-explorer', page, [], 'none', 'W1 W15 W16 W18 CA1', panels]);
