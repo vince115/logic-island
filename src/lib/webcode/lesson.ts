@@ -268,7 +268,11 @@ export type WebDesignMode = 'beginner' | 'intermediate' | 'advanced' | 'challeng
 export type WebDesignValue = string | number;
 /** W18: the panel's state, each control's value by its id. */
 export type WebDesignState = Record<string, WebDesignValue>;
-/** W18: what a control sets: one declaration in a rule for `selector`, or a custom property (a design token) on :root. */
+/**
+ * W18: what a control sets: one declaration in a rule for `selector`, or a custom property (a design token) on :root.
+ * W18d (DSY-0, 2026-12-09): the declaration in a rule may also set a custom property (`property: '--name'`): a token
+ * scoped to the selector, such as a theme's or a brand's override (`[data-theme="dark"]`).
+ */
 export type WebControlTarget = { selector: string; property: string } | { variable: `--${string}` };
 /** W18: the units a length may have (a scale's steps may also have none: a line height as a multiple of the font size). */
 export type WebControlUnit = 'px' | 'rem' | 'em' | '%';
@@ -287,6 +291,13 @@ export type WebControl = { id: string; label: string; target: WebControlTarget }
   | { input: 'scale'; unit: WebControlUnit | ''; values: number[] }
   | { input: 'weight'; values: number[] }
   | { input: 'keyword'; values: readonly string[]; names?: readonly string[] }
+  /**
+   * W18d (DSY-0): a reference to a token from a list: the value is the token's name and the CSS is `var(--name)`, so a
+   * semantic token can point at a base token (an alias) and a component's property at a semantic token. Each value may
+   * have a name in the learner's words. What a reference is checked by is the page following a change to the token it
+   * names (the page's own script changes the base token; a check reads the result), not the text of the CSS.
+   */
+  | { input: 'token'; values: readonly `--${string}`[]; names?: readonly string[] }
 );
 /** W18: a page shown with a design panel: its mode, its controls and their values when the page opens (and on reset). */
 export interface WebDesignPanel { mode: Exclude<WebDesignMode, 'challenge'>; controls: WebControl[]; initial: WebDesignState }
@@ -1212,13 +1223,21 @@ export async function webBehaviourProblems(content: WebLessonContent, run: WebRu
   }
   return problems;
 }
+/** W18d: an attribute selector with a value ([data-theme="dark"]), and the attribute's name. */
+const ATTRIBUTE_VALUE = /\[\s*([\w-]+)\s*[~|^$*]?=\s*(?:"[^"]*"|'[^']*'|[^\]\s]+)\s*(?:[is]\s*)?\]/g;
 /**
  * W18: each selector a panel's controls write a rule for matches an element of the page (the example's, an exercise's
- * solved page). W17: a rule for a state (.btn:focus-visible) is for the element that has it (.btn).
+ * solved page). W17: a rule for a state (.btn:focus-visible) is for the element that has it (.btn). W18d: a rule that
+ * sets a token for a theme or a brand ([data-theme="dark"] { --color-surface: … }) is for the element that has the
+ * attribute ([data-theme]): the page switches its value, so the rule may match nothing until it does.
  */
 async function controlTargetProblems(design: WebDesignPanel, files: WebFiles, at: string, viewport: WebViewport | undefined, setup: WebSetup | undefined, run: WebRunner): Promise<string[]> {
   const selectors = [...new Set(design.controls.flatMap(c => 'selector' in c.target ? [c.target.selector] : []))];
-  return matchProblems(selectors, files, at, viewport, setup, run, 'the controls write a rule for', 'the controls\' targets', selector => selector.replace(/:(hover|focus-visible|focus|active)\b/g, '') || '*');
+  const scoped = new Set(design.controls.flatMap(c => 'selector' in c.target && c.target.property.startsWith('--') ? [c.target.selector] : []));
+  return matchProblems(selectors, files, at, viewport, setup, run, 'the controls write a rule for', 'the controls\' targets', selector => {
+    const element = selector.replace(/:(hover|focus-visible|focus|active)\b/g, '');
+    return (scoped.has(selector) ? element.replace(ATTRIBUTE_VALUE, '[$1]') : element) || '*';
+  });
 }
 /** Each selector matches an element of the page (W17: the switcher's elements too); `element` is the selector to count. */
 async function matchProblems(selectors: string[], files: WebFiles, at: string, viewport: WebViewport | undefined, setup: WebSetup | undefined, run: WebRunner, what: string, targets: string, element = (selector: string) => selector): Promise<string[]> {

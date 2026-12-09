@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### CLD-2：E41 `cloud` 與 CLD03–CLD05（2026-12-10，批次 87，`cld/2-batch`，疊在 main `fe632d1` 之上；雲端基礎設施島 5／15）
+### CLD-2：E41 `cloud` 與 CLD03–CLD05（2026-12-10，批次 87，`cld/2-batch`，疊在 main `a3ce571` 之上；雲端基礎設施島 5／15）
 
 - 終端機引擎階段 E41 `cloud`（[CLD0_E41_CLOUD](../curriculum/CLD0_E41_CLOUD.md)）與三堂課。整合時修正：`terminalContentProblems` 原本拒絕以 VM 名稱寫的 E7 `ssh` 檢查（文件說可以用），改為只在有 `cloud` 的機器上接受合法的 VM 名稱，並在 `tests/terminal-e41-checks.test.ts` 加上測試；文件 §9 的 `nproc`／`free`（profile 沒有）改為 `egret vm show`／`top -bn1`。
 - TypeScript、ESLint（src、tests、e2e）0 個錯誤；Vitest 完整 209 檔 6423 passed／9 skipped／0 failed（`--maxWorkers=3`，410 秒）：每一堂已發布的終端機課重播結果不變，E41 新增 37 項＋1 項 ssh 檢查的驗證。
@@ -98,6 +98,22 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - Production：`/curriculum/cloud-computing-fundamentals`、`/curriculum/regions-zones-and-accounts`、`/curriculum`、`/regions/sys` 都是 200；CLD03 的網址 404（未發布）。CLD02 可用區練習：「500 次/秒」→「填一個數字」（另一處方案不完整，共 2 處）；改成 500 與完整方案 → 全部通過；重設清空三個欄位與回饋。測驗 9／9、「我已讀完本課內容」→ 已完成，重新載入後仍是已完成。375 px：不水平捲動、34 個控制項都是 16 px、主控台沒有錯誤。`/regions/sys`：89 堂課程、76 堂已開放，雲端基礎設施島「部分開放」「2 堂已開放 · 前往課綱」連到 `/curriculum#island-cloud-infrastructure`；課綱目錄本島 15 堂、2 個連結。實際增量 322 → 324。
 - 島嶼卡片的說明（既有的島嶼設定）仍寫著「AWS／GCP 服務對照」，和 CLD08 的命名一起等負責人決定。
 - case-analysis 375 px 16 px 的偶發失敗：DIAG 顯示兩個 animation frame 後就是 16 px（重繪時機，不是 CSS）；測試修正由 FE 負責（#157，只改測試，16 px 門檻不變）。
+
+### W18d：token 參照與選擇器範圍的 token（2026-12-09，`dsy/w18d-token-controls`，疊在 main `8278a5b` 之上）
+
+設計系統島（DSY-0 稽核 G1、G2）需要的面板控制項；規則見 [UI0_DESIGN_LAB_CAPABILITY](../curriculum/UI0_DESIGN_LAB_CAPABILITY.md) 的 W18d 紀錄。隔離副本 `w18d`（node_modules 連到同一份安裝），旗標關。
+
+- TypeScript、ESLint 通過。
+- Vitest：`webcode-controls`、`webcode-controls-dom`、`ui-capability`、`ixd-capability`、`curriculum`、`webcode-capability` 共 6 檔 **425 passed**。新增：控制項驗證 6 個（形狀、自我參照、循環、未宣告、未使用、選擇器範圍）、DOM 1 個（下拉選單、送出、參考解答、重設）。
+- Chromium：`webcode-runner` 的 W17／W18／設計檢查 **26 passed**，其中新增的 W18d 測試以 verbose 確認實際執行（✓，不是略過）。它驗證：
+  - 範例 lesson 的行為檢查沒有問題；
+  - 解答四步全過；
+  - 把別名換成寫死的色碼，在「換品牌藍」那一步失敗；
+  - 拿掉深色規則，在主題那一步失敗；
+  - Chromium 會解析自訂屬性裡的 `var()`。
+- `curriculum-webcode`：所有已發布的 web-code 課 **169 passed**。
+- 迴歸：UI01–UI15、IXD01–IXD14 的 130 份面板 CSS（27 堂課的範例、起始、解答與每個錯誤答案），改動前（`8278a5b`）後逐字相同。
+- 未執行：E2E（沒有課程用到新種類；DSY-1 的課程 E2E 會在桌機與手機上操作它）。
 
 ### MIS-4a：CA10 供應鏈週期模擬與 SQL 資料集 `warehouse`（2026-12-09，`mis/4a-ca10`，疊在 main `c077683` 之上；引擎批次，沒有課）
 

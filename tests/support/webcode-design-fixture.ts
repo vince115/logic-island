@@ -375,3 +375,80 @@ export const designLessons = (): Record<WebDesignMode, WebLessonContent> => ({
   advanced: { modes: ['advanced'], examples: [tokenExample()], exercises: [tokenExercise()] },
   challenge: { modes: ['challenge'], examples: [], exercises: [challengeExercise()] },
 });
+
+/*
+ * W18d (DSY-0, 2026-12-09): token references and tokens scoped to a selector. A shop card whose own styles declare a
+ * base palette and the light theme's semantic tokens; its components use the semantic tokens. One page button changes
+ * a base token (the brand's blue, as an inline style on <html>, which wins over every :root rule), another switches
+ * <html data-theme> to dark. The panel points the action token at a base token, the buy button at a token, and the dark
+ * theme's surface and text at base tokens. A reference follows a change of the token it names; a hard-coded value does not.
+ */
+const aliasPage = `<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <title>島嶼帆布袋</title>
+  <style>
+    :root { --blue-300: #9dbff0; --blue-700: #1e5bb8; --red-700: #b3261e; --gray-50: #ffffff; --gray-800: #2b3442; --gray-900: #1d2b42;
+      --color-surface: var(--gray-50); --color-text: var(--gray-900); }
+    body { margin: 0; font-family: sans-serif; }
+    .card { width: 320px; margin: 16px; padding: 16px; background-color: var(--color-surface); color: var(--color-text); }
+    .title { margin: 0; font-size: 16px; line-height: 24px; }
+    .buy { display: block; margin: 16px 0 0; padding: 8px 16px; border: 0; background-color: var(--blue-300); color: #ffffff; font-size: 16px; }
+  </style>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <article class="card">
+    <h2 class="title">島嶼帆布袋</h2>
+    <button class="buy" type="button">加入購物車</button>
+  </article>
+  <button id="rebrand" type="button">換品牌藍</button>
+  <button id="theme" type="button">深色主題</button>
+  <script>
+    document.getElementById('rebrand').addEventListener('click', () => document.documentElement.style.setProperty('--blue-700', '#0b3d7a'));
+    document.getElementById('theme').addEventListener('click', () => { document.documentElement.dataset.theme = 'dark'; });
+  </script>
+</body>
+</html>`;
+export const actionToken: WebControl = { id: 'action', label: '主要動作色（--color-action）', target: { variable: '--color-action' }, input: 'token',
+  values: ['--blue-300', '--blue-700', '--red-700'], names: ['品牌淺藍', '品牌藍', '危險紅'] };
+export const buyToken: WebControl = { id: 'buy-bg', label: '購物車按鈕的背景', target: { selector: '.buy', property: 'background-color' }, input: 'token',
+  values: ['--blue-300', '--color-action'], names: ['直接用品牌淺藍', '主要動作色'] };
+export const darkSurface: WebControl = { id: 'dark-surface', label: '深色主題的表面（--color-surface）', target: { selector: '[data-theme="dark"]', property: '--color-surface' },
+  input: 'token', values: ['--gray-50', '--gray-800'] };
+export const darkText: WebControl = { id: 'dark-text', label: '深色主題的文字（--color-text）', target: { selector: '[data-theme="dark"]', property: '--color-text' },
+  input: 'token', values: ['--gray-900', '--gray-50'] };
+const aliasControls = [actionToken, buyToken, darkSurface, darkText];
+const aliasInitial = { action: '--blue-300', 'buy-bg': '--blue-300', 'dark-surface': '--gray-50', 'dark-text': '--gray-900' };
+export const ALIAS_FOLLOWS = '換品牌藍之後，按鈕跟著變';
+/** Intermediate: an alias, a component that follows it, and the dark theme's overrides. */
+export const aliasExercise = (): WebExercise => designExercise({
+  id: 'buy-alias', title: '主要動作色與深色主題', statement: '讓主要動作色指向品牌藍、購物車按鈕跟著主要動作色，並在深色主題把表面與文字對調。',
+  hints: ['按鈕直接用基礎 token 時，換品牌色不會影響「主要動作色」。', '深色主題只覆寫語意 token，元件不用改。'],
+  explanation: '`--color-action: var(--blue-700)`，按鈕的背景是 `var(--color-action)`；深色主題的表面指向 `--gray-800`、文字指向 `--gray-50`。',
+  fixed: { html: aliasPage },
+  design: { mode: 'intermediate', controls: aliasControls, initial: aliasInitial },
+  solution: { action: '--blue-700', 'buy-bg': '--color-action', 'dark-surface': '--gray-800', 'dark-text': '--gray-50' },
+  steps: [
+    { check: 'contrast', category: 'A', selector: '.buy', label: '按鈕文字達到 AA' },
+    { do: 'click', selector: '#rebrand' },
+    { check: 'style', selector: '.buy', property: 'background-color', value: '#0b3d7a', label: ALIAS_FOLLOWS },
+    { do: 'click', selector: '#theme' },
+    { check: 'style', selector: '.card', property: 'background-color', value: '#2b3442', label: '深色主題的表面是 --gray-800' },
+    { check: 'contrast', category: 'A', selector: '.title', label: '深色主題的書名達到 AA' },
+  ],
+  mistakes: [
+    { state: { action: '--blue-700', 'dark-surface': '--gray-800', 'dark-text': '--gray-50' }, why: '按鈕直接用品牌淺藍，白字不夠清楚，也不跟著主要動作色。', fails: '按鈕文字達到 AA' },
+    { state: { action: '--red-700', 'buy-bg': '--color-action', 'dark-surface': '--gray-800', 'dark-text': '--gray-50' }, why: '主要動作色指向危險紅：換品牌藍時按鈕不會跟著變。', fails: ALIAS_FOLLOWS },
+    { state: { action: '--blue-700', 'buy-bg': '--color-action', 'dark-text': '--gray-50' }, why: '深色主題的表面還是白色。', fails: '深色主題的表面是 --gray-800' },
+  ],
+});
+/** A panel example with a token reference: the button follows the token it names. */
+export const aliasExample = (): WebExample => designExample({
+  id: 'buy-follows', title: '主要動作色', description: '選主要動作色指向哪一個基礎 token，按鈕跟著變。',
+  files: { html: aliasPage },
+  design: { mode: 'intermediate', controls: [actionToken, buyToken], initial: { action: '--blue-700', 'buy-bg': '--color-action' } },
+  observe: [{ check: 'style', selector: '.buy', property: 'background-color', value: '#1e5bb8', label: '按鈕的背景是品牌藍' }],
+});
+/** W18d's fixture lesson. */
+export const aliasLesson = (): WebLessonContent => ({ modes: ['intermediate'], examples: [aliasExample()], exercises: [aliasExercise()] });
