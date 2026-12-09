@@ -106,12 +106,12 @@ test('課綱目錄：二十三座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   // WEB-1 to WEB-5: 網頁基礎島 lists its 15 lessons, all written since WEB-5.
   await expect(page.getByRole('region', { name: /網頁基礎島/ }).getByRole('listitem')).toHaveCount(15);
   // SA-1: 系統分析與設計島 lists its 20 lessons: SA01–SA05 are links, the other 15 are marked 規劃中 and not linked.
-  // SA-2a: + SA06: six links, the other 14 規劃中.
+  // SA-2a: + SA06: six links, the other 14 規劃中. SA-2b: + SA07: seven links, the other 13 規劃中.
   const sa = page.getByRole('region', { name: /系統分析與設計島/ });
   await expect(sa.getByRole('listitem')).toHaveCount(20);
-  await expect(sa.locator('ol a')).toHaveCount(6);
+  await expect(sa.locator('ol a')).toHaveCount(7);
   for (const l of lessons.filter(l => l.islandId === 'systems-analysis')) await expect(sa.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
-  await expect(sa.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(14);
+  await expect(sa.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(13);
   // MIS-1: 管理資訊系統島 lists its 20 lessons: MIS01–MIS03 are links, the other 17 are marked 規劃中 and not linked.
   // MIS-2: + MIS04–MIS05: five links, the other 15 規劃中. MIS-3: + MIS06–MIS09: nine links, the other 11 規劃中.
   const mis = page.getByRole('region', { name: /管理資訊系統島/ });

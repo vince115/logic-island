@@ -67,7 +67,8 @@ test.describe('regional world: flag on', () => {
     // MIS-2: + MIS04–MIS05 in a third unit (流程與 IT 基礎建設). SA-2a: + SA06 in a fourth unit (使用案例與建模).
     // MIS-3: + MIS06–MIS09 in two more units (資料治理與資料品質, 企業系統).
     await expect(list.getByRole('button').nth(5)).toContainText('計算機網路島20 堂課 · 9 個科目');
-    await expect(list.getByRole('button').nth(6)).toContainText('系統分析與設計島6 堂課 · 4 個科目');
+    // SA-2b: + SA07 in the same unit (使用案例與建模).
+    await expect(list.getByRole('button').nth(6)).toContainText('系統分析與設計島7 堂課 · 4 個科目');
     await expect(list.getByRole('button').nth(7)).toContainText('管理資訊系統島9 堂課 · 5 個科目');
     await expect(list.getByRole('button').nth(7)).not.toContainText('規劃中');
     await expect(list.getByRole('button').nth(4)).toContainText('資料庫應用島20 堂課 · 6 個科目');

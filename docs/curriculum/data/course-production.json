@@ -1098,6 +1098,16 @@
       "notes": "OPS-0 + OPS-1：AI 工程與 MLOps 島（ai-engineering，AI 群島「AI 應用與系統工程」的第二座）開放 OPS01–OPS04，四堂都沿用已經存在的能力，沒有新的能力、活動、控制項或引擎階段，也沒有改任何引擎與共用元件：OPS01 AI 工程與 MLOps 概觀（40 分，入門，network-protocol，活動 network-sequence：虛構的「海鷗書店」問書助理五個網路情境，四個網路練習算延遲、成本與備援比例）；OPS02 以 API 提供 AI 服務（55 分，入門，python-code：wsgiref 介面的推論服務，400／413／422 的驗證、text/event-stream 串流、假時鐘的 504、/healthz 與 /readyz）；OPS03 模型閘道與供應商整合（55 分，中級，python-code：三家虛構供應商的轉接器、團隊配額、依序備援與重試上限、託管與自架的損益平衡點）；OPS04 容器與 Docker（45 分，入門，terminal，活動 terminal-sim，Docker 島的 runtime 設定檔 E20–E24：多階段建置 295MB → 144MB、-e 設定、掛載模型檔、埠對應與 healthcheck）。schema 加上島嶼 ai-engineering（放在 generative-ai 之後、ui-design 之前，前綴 OPS），lessons.ts 加上逐課的 OPS_SHAPES 與 opsFromBlueprint（大綱取自藍圖，沒有列在 OPS_SHAPES 的課一律拒絕），新增單元「從原型到上線」與「服務、閘道與容器」。課程裡的模型與供應商都是決定性的教學替身，課文標示為教學模擬，不需要 API Key；名稱虛構、金鑰一看就是假的。OPS05 起要等深度學習島（DL08），island-capabilities 維持 missing。已發布 318 → 322（AI 群島 25 → 29／160）。",
       "pr": "#145",
       "merged": "8278a5b"
+    },
+    {
+      "id": 80,
+      "date": "2026-12-09",
+      "lessons": [
+        "SA07"
+      ],
+      "commit": "TBD",
+      "tests": "在隔離副本（main `8d5e695` 的樹＋本批，與合併 MD2 之後的樹相同）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 MD2 相同）；Vitest 完整 203 檔，6 個 worker，第一次 6335 passed／1 failed／9 skipped（tests/world-review.test.tsx 的 release build 測試 5 秒逾時；單獨執行 MD2 的樹 1448 ms、本批 1422 ms，同樣 6 個 worker 的完整執行 MD2 的樹 6336 passed），第二次 6336 passed／9 skipped；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁；初始 JavaScript 與 MD2 的建置相同（SA07 的頁面同樣 15 個檔案，延後載入的編輯器 chunk 多 34 位元組），CSS 相同；SA07 的 16 張圖在 Chromium 桌機與 375 px 都沒有超出形狀與容器，手機 scrollWidth 375；E2E（model-diagram、case-analysis、curriculum）桌機＋手機 179 passed／1 skipped（既有：剪貼簿只在桌機測），regional-world 的 CS region 4 passed（第一次 Playwright 的環境沒有設世界旗標，四項被略過，補上後重跑）；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描乾淨（私有題庫只讀取）。9 題觀念測驗逐題核對答案與解說。",
+      "notes": "SA-2b：系統分析與設計島發布流程建模：DFD 與 BPMN（SA07），用 MD2（#144）建好的流程核心：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN 訂單處理）、9 題測驗；process-model 改為已實作；課程內容的建構函式搬到 src/lib/model/build.ts；編輯器標題在英文記法名稱前加空格。見 SA0_MODEL_DIAGRAM_CAPABILITY.md §19.11。"
     }
   ]
 }

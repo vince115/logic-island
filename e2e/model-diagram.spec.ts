@@ -1,9 +1,11 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { kindLabel, normName, PROFILES, quote } from '@/lib/model/profiles';
-import { ruleLabel } from '@/lib/model/rules';
+import { ruleLabel, scopeLabel } from '@/lib/model/rules';
 import { describeModel } from '@/lib/model/text';
-import type { ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelNode } from '@/lib/model/types';
+import { fixedContext } from '@/lib/model/check';
+import { exampleContext } from '@/lib/model/validate';
+import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelNode } from '@/lib/model/types';
 
 /*
  * SA-2a: the model-diagram capability (MD1, SA0_MODEL_DIAGRAM_CAPABILITY.md §9–§11 and §18) on its lesson pages, desktop
@@ -76,8 +78,11 @@ function steps(e: ModelExercise) {
   const keptNodes = s.nodes.filter(n => rNodes.has(nodeKey(n)));
   const keptEdges = s.edges.filter(x => rEdges.has(ends(s, x)) && keptNodes.some(n => n.id === x.from) && keptNodes.some(n => n.id === x.to));
   const ordered = <T, K>(kept: T[], all: T[], key: (x: T) => K, has: (k: K) => boolean) => [...kept, ...all.filter(x => !has(key(x)))];
+  // The editor keeps the starting diagram's level (a DFD's `view` and `refines`, MD2); the learner edits only its elements.
   const built: ModelDiagram = {
     notation: r.notation,
+    ...s.view ? { view: s.view } : {},
+    ...s.refines ? { refines: s.refines } : {},
     groups: ordered((s.groups ?? []).filter(g => rGroups.has(groupKey(g))).map(g => rGroups.get(groupKey(g))!), r.groups ?? [], groupKey, k => sGroups.has(k)),
     nodes: ordered(keptNodes.map(n => rNodes.get(nodeKey(n))!), r.nodes, nodeKey, k => keptNodes.some(n => nodeKey(n) === k)),
     edges: ordered(keptEdges.map(x => rEdges.get(ends(s, x))!), r.edges, x => ends(r, x), k => keptEdges.some(x => ends(s, x) === k)),
@@ -132,7 +137,7 @@ async function buildReference(page: Page, box: Locator, e: ModelExercise) {
     let [from, to] = [rNode(x.from), rNode(x.to)];
     // The editor offers an end only where the profile allows it; an association reads either way.
     if (!info.ends.some(([f, t]) => f === from.kind && t === to.kind)) [from, to] = [to, from];
-    await choose(page, box.getByRole('combobox', { name: '新增關係的種類', exact: true }), `${info.label}（${info.endsText}）`);
+    await choose(page, box.getByRole('combobox', { name: '新增關係的種類', exact: true }), `${info.label}（${info.option ?? info.endsText}）`);
     await choose(page, box.getByRole('combobox', { name: `新增關係：${info.directed ? '從' : '一端'}`, exact: true }), `${kindLabel(p, from.kind)}：${term(from)}`);
     await choose(page, box.getByRole('combobox', { name: `新增關係：${info.directed ? '到' : '另一端'}`, exact: true }), `${kindLabel(p, to.kind)}：${term(to)}`);
     if (info.labelName) await choose(page, box.getByRole('combobox', { name: `新增關係：${info.labelName}`, exact: true }), x.label ?? `（不寫${info.labelName}）`);
@@ -149,23 +154,34 @@ for (const lesson of modelLessons) {
     await page.goto(`/curriculum/${lesson.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(lesson.title);
     const models = curriculum.contents[lesson.lessonId]!.models!;
-    // Every example diagram is drawn on the server with its text version; a deliberate mistake lists the engine's rules.
-    for (const d of models.diagrams) {
+    // Every example diagram, and every fixed diagram an exercise shows beside its editor (MD2), is drawn on the server
+    // with its text version, described with the diagrams it can refer to (a level-1 DFD opens with the process it
+    // decomposes): the lesson's examples for an example, the exercise's fixed diagrams for an exercise. A deliberate
+    // mistake lists the engine's rules.
+    const drawn = async (d: { id: string; title: string; diagram: ModelDiagram }, ctx: ModelContext) => {
       const p = PROFILES[d.diagram.notation];
       await expect(page.getByRole('img', { name: `${d.title}（${p.name}，文字版在圖下方）`, exact: true }), d.id).toBeVisible();
       const lines = page.locator('figcaption', { has: page.getByText(`${d.title}（文字版）`, { exact: true }) }).locator('li');
-      const expected = describeModel(d.diagram);
+      const expected = describeModel(d.diagram, new Map(), ctx);
       await expect(lines, d.id).toHaveCount(expected.length);
       const shown = await lines.allTextContents();
       for (const [i, line] of expected.entries()) expect(shown[i].startsWith(line), `${d.id}: ${line}`).toBe(true);
+    };
+    for (const e of models.exercises) for (const f of e.fixed ?? []) await drawn(f, fixedContext(e));
+    const examples = exampleContext(models.diagrams);
+    for (const d of models.diagrams) {
+      const p = PROFILES[d.diagram.notation];
+      await drawn(d, examples);
       // The note right after the example's heading lists exactly the rules the example says it shows (in the notation's order).
       const note = page.locator(`xpath=//h3[normalize-space()="${d.title}"]/following-sibling::div[@role="note"]`);
       const shows = [...d.shows ?? []].sort((a, b) => p.rules.indexOf(a) - p.rules.indexOf(b));
       if (!shows.length) await expect(note, d.id).toHaveCount(0);
       else await expect(note.locator('li > strong'), d.id).toHaveText(shows.map(rule => ruleLabel(d.diagram.notation, rule)));
     }
-    // The product owner's condition (§14.1a, 3): UML's own rules and the lesson's stricter ones are told apart in words.
-    await expect(page.locator('main')).toContainText('UML 的規定');
+    // The product owner's condition (§14.1a, 3): each notation's own rules (UML, BPMN, DFD) and the lesson's stricter ones
+    // are told apart in words.
+    for (const notation of new Set([...models.diagrams.map(d => d.diagram.notation), ...models.exercises.map(e => e.solution.notation)]))
+      await expect(page.locator('main')).toContainText(scopeLabel(notation, 'standard'));
     await expect(page.locator('main')).toContainText('本課的規則');
     for (const e of models.exercises) {
       const box = page.getByRole('article', { name: e.title, exact: true });
@@ -179,10 +195,11 @@ for (const lesson of modelLessons) {
       await expect(status, `${e.id} reference`).toHaveText('全部通過：每一條規則與需求都符合。');
       await expect(check).toBeFocused();
       await expect(box.getByRole('list', { name: '檢查結果' }).getByText('未通過', { exact: true })).toHaveCount(0);
-      // The editor's drawing has its text version, the same model line by line.
-      const p = PROFILES[e.solution.notation];
-      await expect(box.getByRole('img', { name: `你的${p.name}（${p.name}，文字版在圖下方）`, exact: true })).toBeVisible();
-      await expect(box.locator('figcaption', { has: page.getByText(`你的${p.name}（文字版）`, { exact: true }) }).locator('li')).toHaveText(describeModel(built));
+      // The editor's drawing has its text version, the same model line by line (with the exercise's fixed diagrams it
+      // refers to). Its name has a space before a notation named in Latin letters: 「你的 BPMN 流程圖」, 「你的資料流程圖」.
+      const p = PROFILES[e.solution.notation], yours = `你的${/^[A-Za-z]/.test(p.name) ? ' ' : ''}${p.name}`;
+      await expect(box.getByRole('img', { name: `${yours}（${p.name}，文字版在圖下方）`, exact: true })).toBeVisible();
+      await expect(box.locator('figcaption', { has: page.getByText(`${yours}（文字版）`, { exact: true }) }).locator('li')).toHaveText(describeModel(built, new Map(), fixedContext(e)));
     }
     await page.setViewportSize({ width: 375, height: 812 });
     expect(await noOverflow(page), '375 px 沒有水平溢出').toBeLessThanOrEqual(0);
@@ -195,8 +212,8 @@ for (const lesson of modelLessons) {
 }
 
 test('建模練習的編輯器延後載入：首頁、課綱與沒有建模練習的課不下載它，有建模練習的課在畫出練習後才下載', async ({ page }) => {
-  // SA-2a: SA06 is the first (and so far only) lesson with a model exercise.
-  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06']);
+  // SA-2a: SA06 is the first lesson with a model exercise; SA-2b adds SA07 (BPMN and DFD, MD2).
+  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07']);
   // The editor chunk carries its own labels and the use-case rules' ids; no other page's script does.
   const seen: string[] = [];
   page.on('response', async r => {

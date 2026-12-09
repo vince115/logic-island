@@ -85,7 +85,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'databases').map(l => l.lessonId)).toEqual(ids('DB', DATABASES_DONE));
     expect(NETWORKS_DONE).toBeGreaterThanOrEqual(5);
     expect(lessons.filter(l => l.islandId === 'networks').map(l => l.lessonId)).toEqual(ids('CN', NETWORKS_DONE));
-    expect(SA_DONE).toBeGreaterThanOrEqual(6); // SA-1: SA01–SA05; SA-2a: + SA06
+    expect(SA_DONE).toBeGreaterThanOrEqual(7); // SA-1: SA01–SA05; SA-2a: + SA06; SA-2b: + SA07
     expect(lessons.filter(l => l.islandId === 'systems-analysis').map(l => l.lessonId)).toEqual(ids('SA', SA_DONE));
     expect(MIS_DONE).toBeGreaterThanOrEqual(5); // MIS-1: MIS01–MIS03; MIS-2: + MIS04–MIS05
     expect(lessons.filter(l => l.islandId === 'information-systems').map(l => l.lessonId)).toEqual(ids('MIS', MIS_DONE));
@@ -190,13 +190,15 @@ describe('curriculum (E.1)', () => {
     // SA-1: the systems-analysis lessons follow saFromBlueprint's per-lesson table (SA_SHAPES): case-analysis scenarios and
     // exercises, with no program code; SA01–SA03 are the case-analysis activity, SA04 and SA05 requirements-board. No other
     // island declares case-analysis. SA-2a: SA06 is uml-designer, with model-diagram's diagrams and exercises beside its
-    // cases; it is the only lesson that declares model-diagram.
+    // cases; it is the only lesson that declares model-diagram. SA-2b: SA07 is process-model, model-diagram alone (BPMN and
+    // DFD, no case-analysis part); SA06 and SA07 are the lessons that declare model-diagram.
     for (const l of lessons.filter(l => l.islandId === 'systems-analysis')) {
       const shape = SA_SHAPES[l.lessonId];
       expect([l.capabilities, l.activity, l.supportedLanguages, l.visualizationType, !!curriculum.contents[l.lessonId]?.cases, !!curriculum.contents[l.lessonId]?.models], l.lessonId)
-        .toEqual([shape.capabilities, shape.activity, [], shape.visualization, true, shape.capabilities.includes('model-diagram')]);
+        .toEqual([shape.capabilities, shape.activity, [], shape.visualization, shape.capabilities.includes('case-analysis'), shape.capabilities.includes('model-diagram')]);
     }
-    expect(lessons.filter(l => hasCapability(l, 'model-diagram')).map(l => l.lessonId)).toEqual(['SA06']);
+    expect(lessons.filter(l => l.islandId === 'systems-analysis' && !hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual(['SA07']);
+    expect(lessons.filter(l => hasCapability(l, 'model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07']);
     // MIS-1: the information-systems lessons follow misFromBlueprint's per-lesson table (MIS_SHAPES) the same way, all the
     // case-analysis activity; SA and MIS are the only islands that declare case-analysis.
     for (const l of lessons.filter(l => l.islandId === 'information-systems')) {
@@ -230,7 +232,8 @@ describe('curriculum (E.1)', () => {
     }
     expect(lessons.filter(l => l.islandId === 'interaction-design' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['IXD03', 'case-analysis', 'case-analysis'], ['IXD08', 'case-analysis', 'case-analysis'],
       ['IXD12', 'case-analysis', 'case-analysis'], ['IXD13', 'case-analysis', 'case-analysis']]);
-    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE), ...ids('MIS', MIS_DONE), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('IXD', IXD_DONE)]);
+    // SA-2b: SA07 (model-diagram alone) is the one written SA lesson without case-analysis.
+    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE).filter(id => id !== 'SA07'), ...ids('MIS', MIS_DONE), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('IXD', IXD_DONE)]);
     // LLM-1: the language-model lessons are taught with the llm-explorer capability (its explorer is the blueprint's
     // activity), with Python beside it only where the blueprint's exercise is code-python; no other lesson declares it.
     // GEN-1: the generative-ai lessons follow the same mapping (GEN02's exercise is code-python).

@@ -1036,3 +1036,37 @@ BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多
 - 初始 JavaScript 與 CSS 與基準相同。量測時發現上面第 2 項的規則又出現了，這次來自本文件：它把 class 名稱寫成原樣。改寫之後就消失了。
 
 **沒有驗證的**：沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個批次），所以流程圖的 E2E、Chromium 的版面（文字是否在形狀裡）與真機在 SA07 發布時做；這個 PR 的 E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機，177 項通過、1 項既有的跳過）只確認已發布的課不變、編輯器仍延後載入。沒有 Firefox、WebKit 或螢幕閱讀器。
+
+### 19.11 SA-2b 的整合（2026-12-09，批次 80）
+
+- **發布**：SA07 流程建模：DFD 與 BPMN（`lessons.ts` 的 `saFromBlueprint('SA07', …, 60)`、`index.ts`；單元「使用案例與建模」改為 SA06–SA07）。`process-model` 因為有完整的課使用，改為已實作，採用 19.2 寫好的 `IMPLEMENTED_TEXT`。引擎（vince115/logic-island#144）沒有修改。`island-capabilities.json` 的 SA 維持 `missing`（SA08 起要 MD3–MD4）。
+- **課程內容**（`content/SA07.ts`）：
+  - 8 段：兩種流程模型、環境圖、第 1 層分解與編號、上下層平衡、BPMN 的事件、工作、泳道與訊息、閘道與成對、本課的子集（BPMN 與 DFD 的規定和本課的規則）、怎麼選 DFD 或 BPMN。
+  - 8 張範例圖：圖書館借閱系統的環境圖與第 1 層；刻意示範的黑洞與奇蹟（`shows` 寫 `dfd.black-hole`、`dfd.miracle`）；少了一條資料流的不平衡分解（`dfd.balance`）；一個池兩條泳道；兩個池之間的訊息流；互斥分歧由平行合併收回（`flow.pairing`）；結構化的迴圈。
+  - 3 個練習：
+    - 線上訂書系統的環境圖（`fromReference`）；
+    - 以固定的環境圖為上一層分解成第 1 層 DFD（`fixed` 一張，`fromReference`，開啟本課的規則 `dfd.store-use`）；
+    - 書店訂單處理的 BPMN 圖（不用 `fromReference`：互斥分歧有兩種正確寫法，所以寫 12 條 `node`／`edge`／`path`／`no-path` 需求，另一種寫法放在 `alternatives`，見 19.8）。
+  - 9 題測驗。
+  - 範例用校園圖書館、練習用校園書店，範例不會給出練習的答案。
+- **課程內容的建構函式**（`src/lib/model/build.ts`，新檔）：`bpmn`、`dfd` 與 `links` 從 SA07 搬出，讓之後的課（MIS04、MIS08 的 BPMN）共用；引擎、繪圖與編輯器都不匯入它，只有 `content/*.ts` 用。搬移前後 SA07 的內容以 JSON 比對完全相同。
+- **編輯器標題**：「你的」與英文開頭的記法名稱之間加一個空格（「你的 BPMN 流程圖」；中文開頭的「你的資料流程圖」不變），`tests/model-flow-dom.test.tsx` 兩種都斷言。
+- **改到的既有測試**（同樣嚴格）：
+  - `curriculum`：SA 課的 `cases` 依 `SA_SHAPES` 的能力判斷；SA07 是唯一沒有 case-analysis 的 SA 課；宣告 model-diagram 的課是 SA06、SA07。
+  - `model-capability`：SA07 的列與內容（BPMN 與 DFD 的範例與練習、沒有 `cases`）；`process-model` 已實作，科目是藍圖的三座島。
+  - `sa-capability`：已寫的 SA 課等於 `SA_SHAPES`，單元與逐課的表多了 SA07。
+  - `island-registry`：已發布 323 堂（合併 OPS-1 之後的 main 是 322）。
+  - `region-overview`：cs 區 136 堂，路線 B 73 堂、D 60 堂。
+  - `world-paths`：已實作的活動多了 `process-model`。
+  - `route-contract` 的快照：預設與兩個旗標都開的建置各多了一條 `process-modeling-dfd-bpmn`，沒有其他差異。
+- **E2E**：
+  - `e2e/model-diagram.spec.ts` 依資料挑出 SA06、SA07，SA07 的每個練習也只用鍵盤從起始圖建出參考圖並通過檢查。同時檢查：
+    - 練習上方固定的圖也由伺服器畫出，文字版逐行等於 `describeModel`；
+    - 頁面寫出課裡每種記法的「…的規定」（`scopeLabel`）與「本課的規則」；
+    - 關係種類選單的文字用 `option`（例如「順序流（同一個池裡的下一步）」）。
+    - 起始圖帶著上一層的資訊（`view`、`refines`）：鍵盤建出的圖保留起始圖的層級，第 1 層 DFD 的處理編號與標題才會等於頁面；
+    - 範例圖與固定的圖以頁面相同的情境（`exampleContext`、`fixedContext`）產生文字版。
+  - `e2e/case-analysis.spec.ts`：系統分析與設計島的連結數改為已發布的課數（SA07 沒有 case 練習但有自己的頁面），並明列沒有 `cases` 的 SA 課只有 SA07。
+  - `e2e/curriculum.spec.ts`：系統分析與設計島有 7 個連結、13 個規劃中。
+  - `e2e/regional-world.spec.ts`：「系統分析與設計島7 堂課 · 4 個科目」。
+- **驗證**：見 [TESTING_STATUS](../handoff/TESTING_STATUS.md) 的 SA-2b。

@@ -113,19 +113,29 @@ describe('the synthetic SA06 lesson (tests/support/model-fixture.ts)', () => {
   });
 });
 
-describe('every published lesson: SA06 on model-diagram (SA-2a), every other as before', () => {
-  it('only SA06 declares model-diagram, names uml-designer and has models; uml-designer is implemented since SA06; the curriculum is valid', () => {
+describe('every published lesson: SA06 (SA-2a) and SA07 (SA-2b) on model-diagram, every other as before', () => {
+  it('only SA06 and SA07 declare model-diagram and have models; SA06 names uml-designer, SA07 process-model; both activities are implemented; the curriculum is valid', () => {
     for (const l of curriculum.lessons) {
-      const sa06 = l.lessonId === 'SA06';
-      expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(sa06);
+      const sa06 = l.lessonId === 'SA06', sa07 = l.lessonId === 'SA07';
+      expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(sa06 || sa07);
       expect(l.activity === 'uml-designer', l.lessonId).toBe(sa06);
-      expect(curriculum.contents[l.lessonId]?.models !== undefined, l.lessonId).toBe(sa06);
+      expect(l.activity === 'process-model', l.lessonId).toBe(sa07);
+      expect(curriculum.contents[l.lessonId]?.models !== undefined, l.lessonId).toBe(sa06 || sa07);
     }
     // SA-2a: SA06 has the content its shape asks for: model diagrams and exercises beside the use-case description's cases.
     expect(curriculum.lessons.find(l => l.lessonId === 'SA06')).toMatchObject({ capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
     expect([SA06.models!.diagrams.length > 0, SA06.models!.exercises.length > 0, !!SA06.cases]).toEqual([true, true, true]);
     // MD1: uml-designer stayed planned until a lesson used it; SA-2a: SA06 is complete, so it is implemented.
     expect(getActivity('uml-designer')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis'] });
+    // SA-2b: SA07 is model-diagram alone, BPMN and DFD diagrams and exercises (no use-case description); MD2's process-model
+    // stayed planned until SA07 used it, so it is implemented now, described by its own text equivalent.
+    expect(curriculum.lessons.find(l => l.lessonId === 'SA07')).toMatchObject({ capabilities: ['model-diagram'], activity: 'process-model', lessonStatus: 'complete', version: '1.0.0' });
+    const sa07 = curriculum.contents.SA07!;
+    expect([[...new Set(sa07.models!.diagrams.map(d => d.diagram.notation))].sort(), [...new Set(sa07.models!.exercises.map(e => e.solution.notation))].sort(), !!sa07.cases])
+      .toEqual([['bpmn', 'dfd'], ['bpmn', 'dfd'], false]);
+    // The blueprint also plans process-model on the UX research and design systems islands (still outlines).
+    expect(getActivity('process-model')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'ux-research', 'design-systems'] });
+    expect(getActivity('process-model')?.accessibility.textAlternative).toContain('BPMN 的池、泳道');
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

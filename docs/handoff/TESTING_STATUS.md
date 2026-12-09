@@ -82,6 +82,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### SA-2b：SA07 流程建模：DFD 與 BPMN（2026-12-09，批次 80，`sa/2b-sa07`，疊在 main `8d5e695` 之上；系統分析與設計島 7／20）
+
+- 發布 SA07（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19.11）：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN）、9 題測驗。`process-model` 改為已實作。課程內容的建構函式搬到 `src/lib/model/build.ts`（搬移前後 SA07 的內容以 JSON 比對相同）；編輯器標題在英文記法名稱前加一個空格。
+- **改到的既有測試**（同樣嚴格）：`curriculum`、`model-capability`、`sa-capability`、`island-registry`、`region-overview`、`world-paths`、`model-flow-dom`、`route-contract` 的快照（多一條 `process-modeling-dfd-bpmn`）。E2E：`model-diagram`（SA07 每個練習只用鍵盤建出參考圖）、`case-analysis`（島嶼連結數改為已發布的課數）、`curriculum`、`regional-world`。
+- **結果**（隔離副本：main 的樹＋本批，旗標關，JDK 在 PATH）：
+  - TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告，與 MD2 相同）。
+  - **Vitest 完整執行**（6 個 worker）：第一次 6,335 項通過、1 項逾時（`tests/world-review.test.tsx` 的 release build 測試，5 秒）、9 項跳過；這一項單獨執行在 MD2 的樹與這個分支都是約 1.4 秒（1,448／1,422 ms）。同樣 6 個 worker 的完整執行，MD2 的樹 6,336 項全部通過，這個分支的第二次也 6,336 項全部通過（203 個檔案，468 秒）：是負載下的偶發逾時，不是這一批造成的。第一次的紀錄保留在隔離副本。
+  - **Production build**（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）：通過，360 頁（多一頁 `/curriculum/process-modeling-dfd-bpmn`）。
+  - **初始 JavaScript**（對 MD2 的建置）：`/`、`/curriculum`、`/world`、`/learn`、`/regions/cs` 相同；每個課程頁 2,756,035 位元組（原始）不變，SA07 的頁面也是同樣 15 個檔案。延後載入的編輯器 chunk 多 34 位元組（標題的空格）。CSS 相同。
+  - **版面**（Chromium，桌機與 375 px）：SA07 的 16 張圖（範例、練習上方固定的圖、參考答案與編輯器的預覽）文字都在形狀裡、沒有超出容器；手機的 `document.scrollWidth` 是 375。截圖保留在隔離副本。
+  - **E2E**（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機 Chromium，2 個 worker，正式建置的 `next start`）：179 項通過、1 項跳過（既有：剪貼簿只在桌機測）。`regional-world` 的「CS region」兩項（桌機與手機）：4 項通過。第一次執行時 Playwright 的環境沒有設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，四項都被略過；補上之後重跑。
+  - **洩題掃描**：乾淨。**進度文件**：以腳本重新產生，兩個 `--check` 都通過。
+- **沒有做**：Firefox、WebKit、螢幕閱讀器與真機；SA08 起要 MD3–MD4。
+
 ### MD2：model-diagram 的流程核心、BPMN 與 DFD（2026-12-09，`md2/flow-engine`，最後合併 main `a1fd65e`；只有引擎，沒有新課）
 
 - 建好 `model-diagram` 的引擎階段 MD2（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19）：
