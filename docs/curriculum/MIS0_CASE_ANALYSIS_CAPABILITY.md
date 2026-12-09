@@ -480,7 +480,7 @@ type CaseExercise = /* … */ | {
 
 ### 9.1a 產品負責人的決定（2026-12-06）
 
-1. **同意** MIS04、MIS08 先以步驟表（泳道欄位）、排序與決策表發布，畫圖能力（MD2）建好後再補 BPMN 圖；補圖是追蹤中的後續工作（`docs/handoff/KNOWN_ISSUES.md`）。
+1. **同意** MIS04、MIS08 先以步驟表（泳道欄位）、排序與決策表發布，畫圖能力（MD2）建好後再補 BPMN 圖；補圖是追蹤中的後續工作（`docs/handoff/KNOWN_ISSUES.md`）。**2026-12-09 已補上**：MIS-BPMN 批次把兩堂課升為 1.1.0，各加一張 BPMN 範例圖與一個 BPMN 建圖練習（§16）。
 2. **同意** case-analysis 與 sql 暫時不同課；MIS11 以 sql ＋ er-diagram 發布。
 3. **同意** MIS15–MIS16 只教原則，**條件**：附上權威來源、適用的法域與範圍、內容的檢視日期與適當的免責聲明；MIS16 標記為需要合格的專業人士審閱，在審閱真的完成之前，任何地方都不得宣稱已經審閱。
 4. （知悉）MIS13 的機率缺口照本文件的建議處理：課文自己說明期望值並提到 AIF13，藍圖不改。
@@ -819,3 +819,27 @@ type CaseExercise = /* … */ | {
 - 驗證：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 IXD-4 相同）；Vitest 199 檔 6194 passed／0 failed／9 skipped；Production build（世界旗標建置，與 Production 相同）355 頁；E2E 七個 spec（curriculum、webcode-lessons、case-analysis、navigation、island-interactions、case-board-hydration、regional-world）桌機＋手機第一次 494 passed／13 skipped／5 failed：MIS06 的兩個（桌機、手機）是測試的定位方式（「檢查」按鈕的部分符合，以及量了 checkbox 的字級），修正後 case-analysis 整份重跑 78 passed；regional-world 的三個是六個 worker 同時跑時 3D 場景超過 30 秒才就緒而逾時（本批沒有改 3D；在沒有本批的 main 上同樣重現，見合併 #137 之後的那一輪），整份以 2 個 worker 重跑 42 passed／8 skipped；合併 #137 之後的樹（main 1b5cd51＋本批）另跑 tsc 0 個錯誤、Vitest 200 檔：與七個 spec 的 E2E 同時跑時 14 項逾時（終端機、Python、CLI 與讀取建置的重測試，都是 5 秒或 30 秒上限，沒有斷言失敗），這 7 個檔單獨重跑 564 passed，合計 6225 passed／9 skipped、世界旗標建置 355 頁、E2E（curriculum、case-analysis、regional-world）213 passed／9 skipped／2 failed，兩項都是 regional-world 的「/world/cs?stress=glb」（桌機、手機，3D 場景 30 秒內沒有穩定）；沒有本批的 main `1b5cd51` 以同一組三個 spec、同樣的 worker 數也是這兩項失敗（205 passed／9 skipped／2 failed），這個測試單獨以 6 個 worker 各重複 6 次兩邊都 12 passed，regional-world 以 2 個 worker 整份重跑 42 passed／8 skipped：是既有的負載逾時，不是本批造成的；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描：分支追蹤的 1647 個文字檔乾淨，推送前另掃 origin/main..mis/3-batch-78 的歷史（私有題庫只讀取）。
 - `mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。
 - 2026-12-09：#140 合併為 main `c077683`，Vercel 部署成功；在 Production 以 Chromium（桌機與 iPhone 13）驗收 MIS06–MIS09：頁面、練習板、圖、檢查與重設、學習紀錄重新整理後保留、375 px、課綱目錄的 318 堂與本島 9 堂（[TESTING_STATUS](../handoff/TESTING_STATUS.md) 的「MIS-3 的合併與 Production 驗證」）。管理資訊系統島 9／20。
+
+## 16. MIS-BPMN 實作紀錄（2026-12-09，批次 __BATCH_MIS__）
+
+依 §9.1a 第 1 項的追蹤工作，在 model-diagram 的 MD2（BPMN 子集，`SA0_MODEL_DIAGRAM_CAPABILITY.md` §19）建好、SA07 發布之後，替 MIS04 與 MIS08 補上 BPMN 圖。這是**既有課程的升版（1.0.0 → 1.1.0），不是新課**：已發布課程數不變（+0），課程編號、網址、單元、先修與建議課、測驗題目與 case-analysis 練習都沒有改。批次名稱不用 MIS-4，因為 §6 的 MIS-4 是 MIS15–MIS19。
+
+### 16.1 做了什麼
+
+- **`MIS_SHAPES`**：MIS04、MIS08 兩列加上 `model-diagram` 與 MD1、MD2（`capabilities: ['case-analysis', 'model-diagram']`，階段 CA1、CA2、MD1、MD2）；活動仍是 `case-analysis`（case 練習在前，課在路線上的位置與活動頁不變）。其他 MIS 列不變。
+- **`lessons.ts`**：兩堂課的大綱以 `{ ...misFromBlueprint(...), version: '1.1.0' }` 升版，摘要加上「畫成 BPMN 圖」；分鐘數不變（55 分）。
+- **MIS04**（1.1.0）：第 2 段改為「本課先用步驟表記錄流程，下一節再把同一個流程畫成 BPMN 圖」；新增一段「把步驟表畫成 BPMN 圖」（在「量測流程」之前）：BPMN 元素表、步驟表與 BPMN 的對應、範例圖 `mis04-d-asis`（現況的請購流程：海風茶飲的池有門市、總部採購、主管、倉庫與會計五條泳道，供應商是另一個池，以「訂單」「貨品」兩條訊息流往來）、五次換手的說明、規則範圍表（兩列「BPMN 的規定」、三列「本課的規則」）與警告「把另一家公司畫成一條泳道」；「改善流程」一段在比較改善前後的提示之前加一段 BPMN 說明。練習 `mis04-x-bpmn`「畫出改善後採購流程的 BPMN 圖」：一個池五條泳道（門市、主管、系統、倉庫、會計）＋供應商的池，金額的互斥閘道「超過 5,000 元？」與「已核准」合併、三條訊息流（訂單、電子發票、貨品）；15 個需求檢查（R1 供應商是池、R7 備貨並送貨在供應商的池裡等）、7 個常見錯誤（訊息流畫成順序流、順序流跨池、閘道沒有成對、條件沒寫等）、1 個可接受的另一個答案（「5,000 元以下」的條件不寫）。
+- **MIS08**（1.1.0）：第 2 段改為「本課先用步驟表列出流程，再把它們畫成 BPMN 圖（BPMN 的元素見 MIS04）」；在兩張步驟表之後加範例圖 `mis08-d-o2c`（訂單到收款：海風茶飲的池有業務、倉庫與會計三條泳道，客戶北港科技是另一個池，以訂單、禮盒、發票與貨款四條訊息流往來）與說明（步驟表的模組欄不畫成泳道：泳道表示誰負責）；在企業禮盒訂單的卡片之後加一段平行閘道與規則範圍的說明。練習 `mis08-x-bpmn`「畫出企業禮盒訂單的 BPMN 圖」（`fromReference`）：只畫海風茶飲的池、五條泳道（業務、採購、倉庫、會計、系統），入庫之後以平行閘道分成往客戶（出貨、開立發票、登錄收款）與往供應商（登錄應付帳款、三單比對、付款給供應商）兩條路，再以平行閘道「收付款完成」合併；6 個需求檢查、6 個常見錯誤（以互斥閘道合併、兩條路排成一條、先付款再比對、先開發票再出貨、三單比對放在會計、元素直接放在池裡）。干擾用語有北港科技、財務模組與「直接修改總帳」。
+- **規則範圍**（SA0 §14.1a 的產品負責人條件）：課文分開「BPMN 的規定」（順序流不跨池、訊息流只畫在池之間）與「本課的規則」（有泳道時每個元素都在泳道裡、分歧與合併成對等）；MIS04 的表是兩堂課共用的說明，MIS08 引用它。
+- **引擎的一處修正**（MD2，與 #144 一起合併）：`bpmn.lane` 原本要求有泳道時每個元素都在泳道裡，連沒有畫泳道的池（另一家公司，例如 MIS04 的供應商）也算違規；改為沒有泳道的池整個由一個參與者負責，裡面的元素不必在泳道裡（`src/lib/model/flow-rules.ts`、`tests/model-flow.test.ts`、SA0 規則表）。
+- **`scripts/course-progress.ts`**：批次可以有 `upgrades`（升版的已發布課程），批次表的課程欄寫「升版：MIS04、MIS08」；`lessons` 是空的，所以每課表的 Commit 欄仍指向發布它們的批次 65、78。既有批次的列輸出不變。
+
+### 16.2 測試（門檻都沒有降低）
+
+- 以前寫死「只有 SA06、SA07 用 model-diagram」「MIS 沒有一列用 model-diagram」的斷言，改成逐一列出 SA06、SA07、MIS04、MIS08（`tests/curriculum.test.ts`、`tests/sa-capability.test.ts`、`tests/model-capability.test.ts`、`tests/mis-capability.test.ts`），MIS04、MIS08 的整列（能力、活動、版本 1.1.0、有 `cases` 也有 `models`）逐欄比對；其他 MIS 課逐列確認沒有 `models`。
+- `tests/sa-capability.test.ts`：同時有 case-analysis 與 model-diagram 的課，原本規定活動必須是 model 活動（SA06 的 `uml-designer`）；MIS04、MIS08 明列為例外並斷言它們的能力與活動。
+- 內容檢查：`modelContentProblems` 沒有問題；兩個練習的參考答案通過、起始圖不通過，每個常見錯誤都以它標的規則或需求不通過。
+
+### 16.3 沒有改的
+
+- 測驗、case-analysis 的情境與練習、課程編號與網址、單元、先修、學習紀錄格式；`mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。

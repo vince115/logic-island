@@ -1,12 +1,18 @@
 import type { LessonContent } from '../schema';
 import type { CaseOption, CaseScenario } from '@/lib/case/types';
+import { bpmn, type Link } from '@/lib/model/build';
+import type { ModelExercise } from '@/lib/model/types';
 
 /**
  * MIS04 業務流程管理與改善. A case-analysis lesson (CA1 classification, ordering and values over step tables; CA2 a
  * decision table) on 「海風茶飲」, MIS01's drink-shop chain, and its purchasing process for store parts and supplies (a
  * store requests, head-office purchasing quotes, a manager approves, a supplier delivers, the warehouse receives,
- * accounting matches and pays). Published without BPMN drawings (MIS0_CASE_ANALYSIS_CAPABILITY.md §9.1a): processes are
- * step tables with a swimlane column, and the text says once that BPMN is common practice and a later version adds it.
+ * accounting matches and pays). 1.0.0 was published without BPMN drawings (MIS0_CASE_ANALYSIS_CAPABILITY.md §9.1a):
+ * processes are step tables with a swimlane column. 1.1.0 (model-diagram MD2, SA0_MODEL_DIAGRAM_CAPABILITY.md §19) draws
+ * the current process in BPMN beside its step table (the supplier as its own pool, two message flows) in a new section,
+ * mis04-bpmn, with the rules told apart as BPMN 的規定 and 本課的規則 (the product owner's condition, SA0 §14.1a), and adds
+ * an exercise that draws the improved process's main path (an exclusive gateway on the amount, the supplier's pool and
+ * three message flows). The case exercises and the quiz are unchanged.
  * Scenarios: ten processes (core or support), the current step table and a month's errors, the improved process (nine
  * cards in no order and the measured times of its main path, by lane), and the site's automation decision table.
  * Every value is computed by src/lib/case; the explanations quote only what the engine computes (current: processing
@@ -142,6 +148,96 @@ const TOBE = { cycle: '34', cost: '600', bottleneck: '備貨並送貨' };
 /** The reference R2 of the automation table, as the learner fills it, with R3's rules field. */
 const R2 = { 'R2.lean': '是', 'R2.rules': '否', 'R2.data': '是', 'R2.volume': '-', 'R2.redesign': 'no', 'R2.workflow': 'yes', 'R2.rpa': 'no', 'R2.manual': 'no', 'R3.rules': '-' };
 
+// ---- 1.1.0 (MD2): the purchasing process in BPMN ---------------------------------------------------------------------
+const HQ = '海風茶飲', SUPPLIER = '供應商';
+/** The current process (asis-steps) drawn in BPMN: each row a task in its lane; the supplier, a lane of the table, is a pool. */
+const ASIS_LANES = ['門市', '總部採購', '主管', '倉庫', '會計'];
+const ASIS_NODES: [string, string, string][] = [
+  ['start', '需要零件與耗材', '門市'], ['task', '填寫紙本請購單', '門市'], ['task', '重新輸入試算表', '總部採購'], ['task', '寄出詢價單', '總部採購'],
+  ['task', '比價並選定供應商', '總部採購'], ['task', '主管紙本簽核', '主管'], ['task', '寄出訂單', '總部採購'], ['task', '點收並寫驗收單', '倉庫'],
+  ['task', '核對三單', '會計'], ['task', '付款', '會計'], ['end', '付款完成', '會計'],
+  ['start', '收到訂單', SUPPLIER], ['task', '備貨並送貨', SUPPLIER], ['end', '貨已送達', SUPPLIER],
+];
+const ASIS_LINKS: Link[] = [
+  ['sequence', '需要零件與耗材', '填寫紙本請購單'], ['sequence', '填寫紙本請購單', '重新輸入試算表'], ['sequence', '重新輸入試算表', '寄出詢價單'],
+  ['sequence', '寄出詢價單', '比價並選定供應商'], ['sequence', '比價並選定供應商', '主管紙本簽核'], ['sequence', '主管紙本簽核', '寄出訂單'],
+  ['sequence', '寄出訂單', '點收並寫驗收單'], ['sequence', '點收並寫驗收單', '核對三單'], ['sequence', '核對三單', '付款'], ['sequence', '付款', '付款完成'],
+  ['sequence', '收到訂單', '備貨並送貨'], ['sequence', '備貨並送貨', '貨已送達'],
+  ['message', '寄出訂單', '收到訂單', '訂單'], ['message', '備貨並送貨', '點收並寫驗收單', '貨品'],
+];
+
+/** The improved process's main path (tobe-steps; the store notice is left out): the exercise's reference. */
+const TOBE_LANES = ['門市', '主管', '系統', '倉庫', '會計'];
+const OVER = '超過 5,000 元', UNDER = '5,000 元以下';
+const TOBE_NODES: [string, string, string][] = [
+  ['start', '需要零件與耗材', '門市'], ['task', '線上請購', '門市'], ['xor', '超過 5,000 元？', '系統'], ['task', '主管手機簽核', '主管'],
+  ['task', '自動核准', '系統'], ['xor', '已核准', '系統'], ['task', '產生並寄出訂單', '系統'], ['task', '掃描條碼點收', '倉庫'],
+  ['task', '比對三單', '系統'], ['task', '確認並付款', '會計'], ['end', '付款完成', '會計'],
+  ['start', '收到訂單', SUPPLIER], ['task', '上傳電子發票', SUPPLIER], ['task', '備貨並送貨', SUPPLIER], ['end', '貨已送達', SUPPLIER],
+];
+const TOBE_LINKS: Link[] = [
+  ['sequence', '需要零件與耗材', '線上請購'], ['sequence', '線上請購', '超過 5,000 元？'], ['sequence', '超過 5,000 元？', '主管手機簽核', OVER],
+  ['sequence', '超過 5,000 元？', '自動核准', UNDER], ['sequence', '主管手機簽核', '已核准'], ['sequence', '自動核准', '已核准'],
+  ['sequence', '已核准', '產生並寄出訂單'], ['sequence', '產生並寄出訂單', '掃描條碼點收'], ['sequence', '掃描條碼點收', '比對三單'],
+  ['sequence', '比對三單', '確認並付款'], ['sequence', '確認並付款', '付款完成'],
+  ['sequence', '收到訂單', '上傳電子發票'], ['sequence', '上傳電子發票', '備貨並送貨'], ['sequence', '備貨並送貨', '貨已送達'],
+  ['message', '產生並寄出訂單', '收到訂單', '訂單'], ['message', '上傳電子發票', '比對三單', '電子發票'], ['message', '備貨並送貨', '掃描條碼點收', '貨品'],
+];
+const tobeFlow = (links: Link[] = TOBE_LINKS, nodes: [string, string, string][] = TOBE_NODES, lanes = TOBE_LANES) =>
+  bpmn({ pools: [[HQ, lanes], [SUPPLIER]], nodes, links });
+/** The flow with the link from → to replaced (or removed). */
+const tobeWith = (from: string, to: string, replacement?: Link) =>
+  tobeFlow(TOBE_LINKS.flatMap(l => l[1] === from && l[2] === to ? replacement ? [replacement] : [] : [l]));
+const task = (name: string) => ({ name, kinds: ['task'] });
+
+const bpmnExercise: ModelExercise = {
+  id: 'mis04-x-bpmn', kind: 'build', title: '畫出改善後採購流程的 BPMN 圖',
+  statement: '依「改善後的採購流程」畫出主要路徑的 BPMN 圖（系統通知門市那一步省略）。「海風茶飲」池裡有門市、主管、系統、倉庫與會計五條泳道。門市有需要時線上請購；系統依金額判斷：超過 5,000 元的由主管手機簽核，其他的由系統自動核准，兩條路合併之後，系統產生並寄出訂單。供應商是另一家公司：收到訂單之後先上傳電子發票，再備貨並送貨。貨送到之後，倉庫掃描條碼點收，系統比對三單，會計確認並付款。兩家公司之間傳遞的是訂單、電子發票與貨品。主管簽核那條路寫上條件「超過 5,000 元」；另一條寫「5,000 元以下」，或不寫條件、當作預設流。',
+  hints: [
+    '先決定供應商要畫成泳道還是池：它是另一家公司，有自己的流程，海風茶飲管不到它的先後。',
+    '依金額只走一條路，用互斥閘道分歧；兩條路要用另一個互斥閘道合併，之後才產生訂單。',
+    '訊息流從送出的那一步畫到接收的那一步：訂單送到供應商的開始事件，電子發票送到比對三單，貨品送到點收。',
+  ],
+  explanation: '供應商畫成自己的池，海風茶飲和它之間只有訊息流：訂單讓供應商的流程開始，電子發票與貨品各自送到比對三單與點收。金額的判斷是互斥分歧，以互斥合併「已核准」收回，所以只有超過 5,000 元的請購單會經過主管。比對三單同時接到點收之後的順序流與供應商的電子發票，對應步驟卡上的「驗收紀錄與發票都到了才能比對」。和現況的圖比起來，主管只出現在一條分支上，總部採購的泳道也不見了。',
+  terms: [
+    { name: HQ, kinds: ['pool'] }, { name: SUPPLIER, kinds: ['pool', 'lane'] },
+    ...['門市', '主管', '系統', '倉庫', '會計', '總部採購'].map(name => ({ name, kinds: ['lane'] })),
+    ...['需要零件與耗材', '付款完成', '收到訂單', '貨已送達'].map(name => ({ name, kinds: ['start', 'end'] })),
+    ...['線上請購', '主管手機簽核', '自動核准', '產生並寄出訂單', '掃描條碼點收', '比對三單', '確認並付款', '上傳電子發票', '備貨並送貨', '寄出詢價單', '主管紙本簽核'].map(task),
+    ...['超過 5,000 元？', '已核准'].map(name => ({ name, kinds: ['xor', 'and'] })),
+  ],
+  labels: [OVER, UNDER, '訂單', '電子發票', '貨品', '貨款'],
+  starter: bpmn({ pools: [[HQ, TOBE_LANES]], nodes: [['start', '需要零件與耗材', '門市']] }),
+  solution: tobeFlow(),
+  alternatives: [tobeWith('超過 5,000 元？', '自動核准', ['sequence', '超過 5,000 元？', '自動核准'])],
+  checks: [
+    { id: 'R1', label: '需求 R1：供應商畫成自己的池', check: 'node', name: SUPPLIER, kind: 'pool' },
+    { id: 'R2', label: '需求 R2：主管手機簽核由主管負責', check: 'node', name: '主管手機簽核', kind: 'task', in: '主管' },
+    { id: 'R3', label: '需求 R3：產生並寄出訂單由系統負責', check: 'node', name: '產生並寄出訂單', kind: 'task', in: '系統' },
+    { id: 'R4', label: '需求 R4：比對三單由系統負責', check: 'node', name: '比對三單', kind: 'task', in: '系統' },
+    { id: 'R5', label: '需求 R5：掃描條碼點收由倉庫負責', check: 'node', name: '掃描條碼點收', kind: 'task', in: '倉庫' },
+    { id: 'R6', label: '需求 R6：確認並付款由會計負責', check: 'node', name: '確認並付款', kind: 'task', in: '會計' },
+    { id: 'R7', label: '需求 R7：上傳電子發票與備貨並送貨是供應商的工作', check: 'node', name: '備貨並送貨', kind: 'task', in: SUPPLIER },
+    { id: 'R8', label: '需求 R8：依金額選一條路走', check: 'node', name: '超過 5,000 元？', kind: 'xor' },
+    { id: 'R9', label: '需求 R9：超過 5,000 元時從「超過 5,000 元？」走到「主管手機簽核」', check: 'edge', kind: 'sequence', from: '超過 5,000 元？', to: '主管手機簽核', edgeLabel: OVER },
+    { id: 'R10', label: '需求 R10：海風茶飲把訂單傳給供應商', check: 'edge', kind: 'message', from: '產生並寄出訂單', to: '收到訂單', edgeLabel: '訂單' },
+    { id: 'R11', label: '需求 R11：供應商把電子發票傳給比對三單', check: 'edge', kind: 'message', from: '上傳電子發票', to: '比對三單', edgeLabel: '電子發票' },
+    { id: 'R12', label: '需求 R12：供應商把貨品送到點收', check: 'edge', kind: 'message', from: '備貨並送貨', to: '掃描條碼點收', edgeLabel: '貨品' },
+    { id: 'R13', label: '需求 R13：自動核准的請購單也走得到付款完成', check: 'path', from: '需要零件與耗材', to: '付款完成', via: '自動核准' },
+    { id: 'R14', label: '需求 R14：自動核准之後不再經過主管手機簽核', check: 'no-path', from: '自動核准', to: '主管手機簽核' },
+    { id: 'R15', label: '需求 R15：兩條路都在「已核准」合併之後才產生訂單', check: 'no-path', from: '線上請購', to: '產生並寄出訂單', avoid: '已核准' },
+  ],
+  mistakes: [
+    { diagram: bpmn({ pools: [[HQ, [...TOBE_LANES, SUPPLIER]]], nodes: TOBE_NODES, links: TOBE_LINKS }), rule: 'bpmn.message-flow', why: '照步驟表把供應商畫成海風茶飲池裡的一條泳道；供應商是另一家公司，要畫成自己的池，同一個池裡也不能畫訊息流。' },
+    { diagram: tobeWith('產生並寄出訂單', '收到訂單', ['sequence', '產生並寄出訂單', '收到訂單']), rule: 'bpmn.sequence-pool', why: '用順序流把訂單接到供應商；兩個池之間只能畫訊息流，海風茶飲決定不了供應商的下一步。' },
+    { diagram: tobeFlow(TOBE_LINKS.map(l => l[3] === OVER ? [l[0], l[1], l[2], UNDER] : l[3] === UNDER ? [l[0], l[1], l[2], OVER] : l)), rule: 'R9', why: '兩條分支的條件寫反了：5,000 元以下的請購單反而要主管簽核。' },
+    { diagram: tobeWith('自動核准', '已核准', ['sequence', '自動核准', '主管手機簽核']), rule: 'R14', why: '自動核准之後又送主管簽核，自動核准就沒有意義了。' },
+    { diagram: tobeFlow(TOBE_LINKS, TOBE_NODES.map(n => n[1] === '已核准' ? ['and', n[1], n[2]] : n)), rule: 'flow.pairing', why: '用平行閘道合併互斥的兩條路：平行合併要等兩條都到，可是每張請購單只會走其中一條，流程會停在這裡。' },
+    { diagram: tobeFlow(TOBE_LINKS, TOBE_NODES.map(n => n[1] === '比對三單' ? [n[0], n[1], '會計'] : n)), rule: 'R4', why: '把比對三單放在會計的泳道；改善後由系統自動比對，只有對不起來的才交給會計。' },
+    { diagram: tobeFlow(TOBE_LINKS.map(l => l[1] === '超過 5,000 元？' ? [l[0], l[1], l[2]] : l)), rule: 'flow.conditions', why: '互斥分歧的兩條流出都沒有寫條件，看不出各在什麼情況走。' },
+  ],
+};
+
 export const MIS04: LessonContent = {
   lessonId: 'MIS04',
   motivation: '海風茶飲的一家門市要換一個封口機零件，從填單到零件入庫、供應商收到貨款，前後要兩個多星期；可是問每個部門，大家都說單子到手上，一個小時內就處理完了。時間到底去了哪裡？這一課把採購流程從門市、總部採購、主管、供應商、倉庫到會計，一步一步寫成有泳道欄的步驟表，用週期時間、每件成本與錯誤率量出問題、找出瓶頸；再比較兩種改善的方式：一點一點消除浪費的持續改善與精實，以及從頭重新設計的流程再造（BPR）；最後判斷哪些工作適合交給軟體機器人（RPA）或工作流程系統，哪些應該先把流程改好再談自動化。',
@@ -177,11 +273,38 @@ export const MIS04: LessonContent = {
           '執行改變，包括系統、規定與訓練。',
           '持續監控指標，回到量測，開始下一輪。',
         ] },
-        { type: 'p', text: '寫下流程的方法很多。業界常把流程畫成流程圖，常用的標準標記法是 BPMN（Business Process Model and Notation），以泳道（swimlane）區分每一步由誰負責；本課這一版先用步驟表表示流程，之後的版本會加上 BPMN 圖。步驟表（step table）是記錄流程的一種有效方式，但不是標準的標記法：每一列是一個步驟，依發生的先後排列；泳道欄寫出這一步由誰做；處理時間（processing time，也常稱 touch time）是有人真正在做這件事的時間；等待時間（waiting time）是單子在這一步開始之前停在那裡、沒有人處理的時間。' },
+        { type: 'p', text: '寫下流程的方法很多。業界常把流程畫成流程圖，常用的標準標記法是 BPMN（Business Process Model and Notation），以泳道（swimlane）區分每一步由誰負責。本課先用步驟表記錄流程，下一節再把同一個流程畫成 BPMN 圖。步驟表（step table）是記錄流程的一種有效方式，但不是標準的標記法：每一列是一個步驟，依發生的先後排列；泳道欄寫出這一步由誰做；處理時間（processing time，也常稱 touch time）是有人真正在做這件事的時間；等待時間（waiting time）是單子在這一步開始之前停在那裡、沒有人處理的時間。' },
         { type: 'p', text: '讀步驟表時，先看泳道欄：上下兩列的泳道不同，就是一次交接。交接時單子要從一個人手上傳到另一個人手上，常常就是等待開始的地方，也是資料被抄錯、漏掉的地方。下面是改善小組跟著一張請購單走完全程記下的現況，以及這個流程一個月的錯誤與例外。' },
         { type: 'example', id: 'mis04-asis' },
         { type: 'p', text: '寫現況時有兩個原則。第一，照實際的做法寫，不是照規定寫：規定說採購收到請購單就輸入，實際上店長是拍照傳過去、再由採購重打一次，步驟表就要寫出重打這一步。第二，跟著一張單子走，而不是請每個部門各自描述自己的工作；否則部門之間的等待，不會出現在任何一個人的描述裡。' },
         { type: 'callout', tone: 'tip', title: '步驟要寫到多細', text: '每一步寫成「誰＋做什麼」，例如「採購寄出詢價單」，細到看得出交接與等待即可。太粗（「採購處理請購單」）會把詢價、比價與等報價的時間混在一起，看不出問題在哪；太細（「採購打開信箱」「採購點開附件」）則讓表格長到沒有人想讀。不確定時，用「這一步之後，單子會不會停下來或換人」來決定要不要切成兩步。' },
+      ],
+    },
+    {
+      id: 'mis04-bpmn', title: '把步驟表畫成 BPMN 圖',
+      blocks: [
+        { type: 'p', text: '步驟表適合記下時間與成本；要和別人討論流程怎麼走、哪裡交接，常把它畫成 BPMN 圖。BPMN 的元素很多，本課只用下面幾種，系統分析與設計島的 SA07 有完整的介紹：' },
+        { type: 'table', head: ['元素', '畫法', '採購流程的例子'], rows: [
+          ['開始事件、結束事件（event）', '細線的圓表示流程從這裡開始，粗線的圓表示到這裡結束', '「需要零件與耗材」開始，「付款完成」結束'],
+          ['工作（task）', '圓角矩形，寫出做什麼', '「主管紙本簽核」'],
+          ['順序流（sequence flow）', '實線箭頭，指向同一個池裡的下一步', '「填寫紙本請購單」之後是「重新輸入試算表」'],
+          ['池（pool）', '一個參與者，例如一家公司', '海風茶飲、供應商'],
+          ['泳道（lane）', '池裡的一條橫帶，表示由誰負責', '門市、總部採購、主管、倉庫、會計'],
+          ['訊息流（message flow）', '虛線箭頭，畫在不同的池之間，表示傳遞的訊息或物品', '海風茶飲寄給供應商的訂單'],
+          ['互斥閘道（exclusive gateway）', '菱形裡一個 ×，依條件只走其中一條路', '改善後的流程依金額決定要不要主管簽核'],
+        ] },
+        { type: 'p', text: '從步驟表畫 BPMN 時，每一列是一個工作，放進它的泳道；上下兩列的先後，就是一條順序流。只有一個地方要改寫：步驟表把供應商寫成一個泳道，但供應商是另一家公司，有自己的流程，海風茶飲管不到它的先後，所以在 BPMN 裡畫成另一個池。兩個池之間不畫順序流，只畫訊息流：海風茶飲寄出訂單，供應商收到訂單才開始備貨；供應商送來的貨，倉庫才能點收。' },
+        { type: 'example', id: 'mis04-d-asis' },
+        { type: 'p', text: '和步驟表比起來，圖讓交接一眼就看得出來：順序流每跨過一條泳道，就是一次交接。現況的主要流程跨了五次泳道，其中兩次是單子從總部採購送到主管、簽完再送回總部採購。圖上沒有時間，量測時仍要回到步驟表；兩者常常一起用。' },
+        { type: 'p', text: '網站檢查你畫的 BPMN 圖時，每一條規則都標出它屬於哪一種：BPMN 的規定，或是本課為了教學與自動檢查而加上、比 BPMN 嚴格的本課的規則。違反本課的規則的圖，不一定違反 BPMN。' },
+        { type: 'table', head: ['檢查的項目', '屬於', '說明'], rows: [
+          ['順序流不跨池；訊息流只畫在池之間', 'BPMN 的規定', '不同的參與者之間只能傳遞訊息'],
+          ['互斥分歧的流出寫條件（最多一條預設流）', 'BPMN 的規定', '沒有條件就無法決定要走哪一條'],
+          ['至少一個開始事件與一個結束事件；每一步走得到、也走得完', '本課的規則', 'BPMN 允許不畫開始與結束事件'],
+          ['工作與事件一進一出；分歧與合併成對', '本課的規則', 'BPMN 允許工作有多條流入或流出，也不要求閘道成對'],
+          ['有泳道時每個元素都在一條泳道裡', '本課的規則', 'BPMN 允許不畫泳道'],
+        ] },
+        { type: 'callout', tone: 'warning', title: '把另一家公司畫成一條泳道', text: '步驟表的泳道欄只寫誰做這一步，把供應商寫進去沒有問題；BPMN 的泳道卻是同一個參與者內部的分工。把供應商畫成海風茶飲池裡的泳道，圖就在說海風茶飲可以決定供應商什麼時候做什麼，交接用的訊息也被畫成了順序流。判斷的方法是問：這一步是不是由別的公司依它自己的流程決定？是的話，畫成另一個池。' },
       ],
     },
     {
@@ -256,6 +379,7 @@ export const MIS04: LessonContent = {
         { type: 'example', id: 'mis04-tobe' },
         { type: 'p', text: '讀時間表時注意兩件事。第一，變少的主要是等待，處理時間沒有少多少：供應商備貨與送貨的時間沒有變，改變的是單子不再停在桌上。第二，瓶頸會移動：現況的瓶頸處理掉之後，就會有另一步成為最慢的一步，而它不一定在本公司的控制之下。你會在練習中算出改善後的週期時間與新的瓶頸，再想想下一輪改善該和誰談。' },
         { type: 'p', text: '新流程沒有拿掉控制，而是換了做法：核准仍依金額由主管負責，三單比對仍在付款之前，只是先由系統做。自動化的流程也要注意新的漏洞，例如 5,000 元的門檻可能讓人把一張 8,000 元的請購拆成兩張 4,000 元，避開主管簽核（拆單）；系統可以設定規則，標出同一家門市在短時間內向同一家供應商提出的多張請購，交給主管檢視。' },
+        { type: 'p', text: '改善後的流程也可以畫成 BPMN。依金額送簽是一個判斷：用互斥閘道分成兩條路，超過 5,000 元的由主管在手機上簽核，其他的由系統自動核准；兩條路再由另一個互斥閘道合併，之後系統才產生訂單。你會在練習中畫出改善後的主要路徑，和上一節現況的圖比一比，看主管與總部採購的角色怎麼改變。' },
         { type: 'callout', tone: 'tip', title: '把改善前後放在一起比', text: '比較改善前後時，要用同樣的單位、同樣的算法與同一類單子：本課的兩張時間表都以工作小時計，都跟著一張 6,000 元的常用品項請購單。改善報告寫出週期時間、每件成本與錯誤率三個指標的前後對照，也寫出新增的成本（例如請購系統的費用、管理合約的工作），以及新流程不適用的情況，例如沒有合約的新品項仍要詢價。' },
       ],
     },
@@ -460,5 +584,15 @@ export const MIS04: LessonContent = {
         ],
       },
     ],
+  },
+  models: {
+    diagrams: [
+      {
+        id: 'mis04-d-asis', title: '現況的請購流程（BPMN）',
+        description: '把「現況：一張請購單的步驟」畫成 BPMN：每一列是一個工作，放在它的泳道裡；供應商是另一家公司，畫成自己的池，和海風茶飲之間只畫訊息流。圖上只畫訂單與貨品兩條訊息流，詢價、報價、發票與貨款的往來省略。',
+        diagram: bpmn({ pools: [[HQ, ASIS_LANES], [SUPPLIER]], nodes: ASIS_NODES, links: ASIS_LINKS }),
+      },
+    ],
+    exercises: [bpmnExercise],
   },
 };
