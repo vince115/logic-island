@@ -13,12 +13,12 @@
 
 ## 總覽
 
-已發布 **318／520**（61.2%）；規劃中 202。
+已發布 **322／520**（61.9%）；規劃中 198。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 135 | 25 | 84.4% |
-| AI 人工智慧群島 | 25 | 135 | 15.6% |
+| AI 人工智慧群島 | 29 | 131 | 18.1% |
 | 數位設計群島 | 29 | 27 | 51.8% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 74 | 15 | 83.1% |
@@ -49,7 +49,7 @@
 | AI 人工智慧群島 | 大型語言模型島（LLM） | 3／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code | 已備妥（可開始撰寫） | — | LLM04 需要尚未發布的 DL18 |
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 2／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN03 需要尚未發布的 DL01 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
-| AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 0／20 | pipeline and deployment simulation | 缺少 | OPS01–OPS04（4 堂） | 缺少課程能力；OPS05 需要尚未發布的 DL08 |
+| AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 4／20 | network-protocol (OPS01) + python-code (OPS02, OPS03: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | — | 缺少課程能力；OPS05 需要尚未發布的 DL08 |
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
 | 數位設計群島 | UX 研究島（UX） | 0／15 | case-analysis + model-diagram | 缺少 | UX01–UX15（15 堂） | 缺少課程能力 |
 | 數位設計群島 | 互動設計島（IXD） | 14／14 | web-code pages with the W18 design panel in the progressive model the owner approved for D1 (beginner: the controls, no HTML to edit; intermediate: the controls with the page's HTML readable; advanced: the relevant HTML fragment edited in the editor, W18c; challenge: an independent implementation in the capstone), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes) and W17's forced states, paired with case-analysis (CA1, CA2, CA7, CA8) for the judgements a page cannot check; IXD11's reduced motion as approved for D2 (the system preference by default, a labelled page-level simulation); the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES) | 可用 | 全島完成 | — |
@@ -74,7 +74,6 @@
 | 機器學習島（ML） | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 25 | 39 | — |
 | 系統分析與設計島（SA） | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2–MD6 (DFD and BPMN, class, sequence, activity and state, component and C4) not built | 14 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md). SA-0b built model-diagram MD1 (the core and the use-case notation, SA0_MODEL_DIAGRAM_CAPABILITY.md §18; the product owner decided §14.1 on 2026-12-06), so SA06 is writable (SA_SHAPES row: uml-designer, model-diagram + case-analysis, MD1 + CA1); SA-2a published SA06 (use-case modeling: the structured editor without a canvas, 本課的規則 told apart from UML's own, the owner's decisions §14.1a; uml-designer implemented). The status stays missing: SA07–SA20 need MD2–MD6 and CA4–CA6 (SA07 on waits for MD2–MD4) and have no SA_SHAPES row yet, and program-code pairing (†) comes with MD3 |
 | 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05 and CA7–CA9 for MIS06–MIS09 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 11 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), MIS-3a (2026-12-06, MIS0 §14) built the case-analysis stages CA7 (derived columns, ratio, group ranks, totals), CA9 (data quality rules, the violations query, the rules exercise) and CA8 (server-drawn bar and line charts, the chart query, grid decision tables) and registered kpi-dashboard on case-analysis (planned until a complete lesson uses it), so MIS_SHAPES has rows MIS06–MIS09; MIS-3 (2026-12-08, batch 78) published MIS06–MIS09 on them (kpi-dashboard implemented by MIS07 and MIS09; MIS08 as step tables like MIS04, no BPMN drawings); MIS-4a (2026-12-09, MIS0 §16) built the case-analysis stage CA10 (supply-chain runs: virtual tables per tier and a summary, a lazily loaded week-by-week explorer on worked examples) and the SQL datasets warehouse and warehouse-b (a star schema), so MIS_SHAPES has rows MIS10–MIS14 (MIS11 on sql + er-diagram), none written yet; MIS15 on still waits for CA11 and misFromBlueprint refuses them; the status is the lead's to set |
-| AI 工程與 MLOps 島（OPS） | pipeline and deployment simulation | 4 | 0 | — |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
 | 設計系統島（DSY） | design-token board | 12 | 0 | — |
 | 雲端基礎設施島（CLD） | architecture simulation | 15 | 0 | — |
@@ -88,12 +87,12 @@
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 59／84 | 否 |
 | AI 研究 | 62／142 | 否 |
-| AI 應用工程 | 34／89 | 否 |
+| AI 應用工程 | 38／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 29／56 | 否 |
-| AI 架構 | 26／66 | 否 |
+| AI 架構 | 30／66 | 否 |
 | 全端部署 | 59／62 | 否 |
-| AI 基礎設施 | 53／60 | 否 |
+| AI 基礎設施 | 55／60 | 否 |
 | 雲端與 DevOps 基礎 | 42／48 | 否 |
 
 ## 先修依賴檢查
@@ -478,22 +477,22 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| OPS01 | AI 工程與 MLOps 概觀 | 待能力 | SA01、LLM01 | pipeline-diagram | 課程能力 |
-| OPS02 | 以 API 提供 AI 服務 | 待能力 | OPS01、CN14 | protocol-sequence | 課程能力、先修 OPS01 |
-| OPS03 | 模型閘道與供應商整合 | 待能力 | OPS02 | deployment-simulator | 課程能力、先修 OPS02 |
-| OPS04 | 容器與 Docker | 待能力 | OPS02 | pipeline-diagram | 課程能力、先修 OPS02 |
-| OPS05 | 模型產出物打包 | 待能力 | OPS04、DL08 | pipeline-diagram | 課程能力、先修 OPS04、DL08 |
-| OPS06 | 部署模式 | 待能力 | OPS04 | deployment-simulator | 課程能力、先修 OPS04 |
-| OPS07 | GPU 推論與批次處理 | 待能力 | OPS02 | deployment-simulator | 課程能力、先修 OPS02 |
+| OPS01 | AI 工程與 MLOps 概觀 | 已發布（閘門通過） | SA01、LLM01 | network-sequence | — |
+| OPS02 | 以 API 提供 AI 服務 | 已發布（閘門通過） | OPS01、CN14 | none | — |
+| OPS03 | 模型閘道與供應商整合 | 已發布（閘門通過） | OPS02 | none | — |
+| OPS04 | 容器與 Docker | 已發布（閘門通過） | OPS02 | terminal-sim | — |
+| OPS05 | 模型產出物打包 | 待能力 | OPS04、DL08 | pipeline-diagram | 課程能力、先修 DL08 |
+| OPS06 | 部署模式 | 待能力 | OPS04 | deployment-simulator | 課程能力 |
+| OPS07 | GPU 推論與批次處理 | 待能力 | OPS02 | deployment-simulator | 課程能力 |
 | OPS08 | 自動擴展與負載管理 | 待能力 | OPS06 | deployment-simulator | 課程能力、先修 OPS06 |
 | OPS09 | 模型註冊與版本管理 | 待能力 | OPS05、ML20 | pipeline-diagram | 課程能力、先修 OPS05、ML20 |
-| OPS10 | 資料與特徵管線 | 待能力 | OPS01、ML02 | pipeline-diagram | 課程能力、先修 OPS01、ML02 |
+| OPS10 | 資料與特徵管線 | 待能力 | OPS01、ML02 | pipeline-diagram | 課程能力、先修 ML02 |
 | OPS11 | AI 系統的 CI／CD | 待能力 | OPS06、SA16 | pipeline-diagram | 課程能力、先修 OPS06、SA16 |
 | OPS12 | 持續訓練與再訓練 | 待能力 | OPS09、OPS10、OPS11 | pipeline-diagram | 課程能力、先修 OPS09、OPS10、OPS11 |
-| OPS13 | AI 系統可觀測性 | 待能力 | OPS02 | monitoring-dashboard | 課程能力、先修 OPS02 |
+| OPS13 | AI 系統可觀測性 | 待能力 | OPS02 | monitoring-dashboard | 課程能力 |
 | OPS14 | 資料漂移與品質監控 | 待能力 | OPS13 | monitoring-dashboard | 課程能力、先修 OPS13 |
 | OPS15 | 上線後評估管線 | 待能力 | OPS13、LLM20 | eval-dashboard | 課程能力、先修 OPS13、LLM20 |
-| OPS16 | AI 成本最佳化 | 待能力 | OPS03 | cost-calculator | 課程能力、先修 OPS03 |
+| OPS16 | AI 成本最佳化 | 待能力 | OPS03 | cost-calculator | 課程能力 |
 | OPS17 | AI 系統安全與法規遵循 | 待能力 | OPS11、CN18 | case-study-board | 課程能力、先修 OPS11 |
 | OPS18 | AI 系統事故應變 | 待能力 | OPS06、OPS13 | decision-simulation | 課程能力、先修 OPS06、OPS13 |
 | OPS19 | SLO 與容量規劃 | 待能力 | OPS08、OPS13 | monitoring-dashboard | 課程能力、先修 OPS08、OPS13 |

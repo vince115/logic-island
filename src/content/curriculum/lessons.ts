@@ -526,6 +526,34 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
     capabilities: withOptional ? [...s.capabilities, ...s.optional!] : [...s.capabilities], blueprintId: lessonId };
 }
 /**
+ * OPS-0 (2026-12-09): a lesson of the ai-engineering island (AI 工程與 MLOps 島) written from its blueprint outline (slug,
+ * title, objectives, concepts, difficulty, prerequisites), docs/curriculum/OPS0_AI_ENGINEERING_CAPABILITY.md §2. The shape is
+ * chosen per lesson, as CICD_SHAPES and KUB_SHAPES do, from capabilities that already exist: no new engine stage. The
+ * overview's pipeline-diagram (OPS01) is a network-protocol scene of one request through an AI product's components; the
+ * serving API (OPS02, protocol-sequence) and the model gateway (OPS03, deployment-simulator) are python-code lessons whose
+ * standard-library programs (a WSGI app called in-process, a gateway over fake providers) CI runs and compares, so the HTTP
+ * exchange, the streamed frames and the fallback route are printed by real code, not written down; the containers lesson
+ * (OPS04, pipeline-diagram) is the terminal on the runtime profile (E20–E24, the DKR island's simulated Docker). The
+ * blueprint's activities stay planned names (INTERACTIVE_LAB_ROADMAP). OPS05 onwards need the ML and DL islands or stages not
+ * mapped here: the builder refuses a lesson without a row.
+ */
+type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
+export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
+  OPS01: { blueprint: 'pipeline-diagram', activity: 'network-sequence', capabilities: ['network-protocol'], visualization: 'none' },
+  OPS02: { blueprint: 'protocol-sequence', capabilities: ['python-code'], visualization: 'none' },
+  OPS03: { blueprint: 'deployment-simulator', capabilities: ['python-code'], visualization: 'none' },
+  OPS04: { blueprint: 'pipeline-diagram', activity: 'terminal-sim', capabilities: ['terminal'], visualization: 'none' },
+};
+export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
+  if (!b || b.islandId !== 'ai-engineering') throw new Error(`${lessonId} is not an AI engineering lesson of the blueprint`);
+  const s = OPS_SHAPES[lessonId];
+  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no ai-engineering lesson shape for the blueprint activity ${b.activity}`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
+    status: 'complete', version: '1.0.0', ...(s.activity ? { activity: s.activity } : {}), capabilities: [...s.capabilities], blueprintId: lessonId };
+}
+/**
  * SA-0a (2026-12-04): a lesson of the systems-analysis island (系統分析與設計島) written from its blueprint outline (slug,
  * title, objectives, concepts, difficulty, prerequisites), docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md §3. The shape
  * is chosen per lesson, as CICD_SHAPES and KUB_SHAPES do, because one blueprint activity needs different tools in
@@ -1120,6 +1148,14 @@ const generativeAi: Outline[] = [
   llmFromBlueprint('GEN02', '以機率連鎖律把整串 token 的機率拆成逐步的條件機率，用 Python 寫出字元級的自回歸取樣器，比較 greedy、temperature、top-k 與 top-p 並看 greedy 陷入重複的原因，以 log 機率替序列打分數並避開連乘的下溢，區分訓練時的 teacher forcing 與推論時的 exposure bias，再說明圖像與音訊如何先離散化成 token 再自回歸生成，以及一次一個 token 的生成延遲與品質取捨。', 55),
 ];
 
+/** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */
+const aiEngineering: Outline[] = [
+  opsFromBlueprint('OPS01', '從一支能跑的筆記本原型出發，畫出 AI 產品上線需要的元件（API、模型閘道、模型供應商或模型伺服器、檢索資料庫、快取、紀錄與監控）並追蹤一次請求經過它們的路徑，比較傳統軟體維運、以訓練與資料為中心的 MLOps 與以提示、評估和供應商為中心的 LLMOps，列出資料、模型、平台、產品與維運各自的角色，並以延遲、成本、失敗處理、評估與可觀測性檢查「原型能跑」與「可以上線」之間的差距。', 40),
+  opsFromBlueprint('OPS02', '以 Python 標準函式庫的 WSGI 把一個（虛構、決定性的）文字生成模型包成 HTTP 端點：定義 JSON 請求與回應的欄位並驗證輸入（缺欄位、型別錯誤、超長內容回 400 或 422），以 text/event-stream 的 data: 行逐段串流生成結果，設定逾時（504）與錯誤碼的格式，加上 /healthz 與 /readyz 健康檢查，並在同一支程式中直接呼叫應用程式、印出狀態列、標頭與內容，看懂一次推論請求的完整往返。', 55),
+  opsFromBlueprint('OPS03', '在服務與多家（虛構的）模型供應商之間加一層閘道：把各家不同的請求格式、限流回應與錯誤統一成一種介面，集中保管金鑰並記錄每個團隊的請求與 token 用量、依配額拒絕超量請求，設計主要模型逾時、限流或故障時依序改走備援模型的路由與重試上限，以 Python 標準函式庫寫出這個閘道並在固定的故障情境下印出每個請求走過的路線，再比較託管 API 與自架開源模型在成本、延遲、資料控管與維運負擔上的取捨。', 55),
+  opsFromBlueprint('OPS04', '在模擬的 Docker 終端機中把 OPS02 的 AI 服務打包成映像：撰寫以 python slim 為基礎的 Dockerfile、先複製 requirements.txt 再安裝套件以利用層快取，以多階段建置把建置工具留在第一階段並比較映像大小，以環境變數傳入設定、以掛載提供模型檔與機密而不寫進映像，用 docker run 的埠對應與 healthcheck 在本機啟動服務並以 curl 驗證，說明容器如何讓本機與正式環境執行相同的環境。', 45),
+];
+
 /**
  * UI-1 (2026-12-06): the ui-design island's (UI 設計島) first lessons, on web-code's beginner design panel (W18: visual
  * controls, the generated CSS shown read-only and collapsible) with the W15, W16 design checks, each tagged A, B or C
@@ -1330,7 +1366,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ui-design': uiDesign, 'interaction-design': interactionDesign, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'interaction-design': interactionDesign, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);
