@@ -115,6 +115,11 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   'generative-ai': [
     { title: '生成模型與自回歸生成', summary: '判別式與生成式模型、學習資料分布再取樣、似然、自回歸、VAE、GAN、流模型與擴散模型的家族地圖；機率連鎖律、生成迴圈、greedy 與取樣、log 機率與下溢、teacher forcing 與 exposure bias、圖像與音訊的離散化', lessonIds: range('GEN', 1, 2) },
   ],
+  // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background; OPS05 waits on the deep learning island.
+  'ai-engineering': [
+    { title: '從原型到上線', summary: 'AI 系統的生命週期與元件地圖、一次請求經過 API、閘道、模型與檢索的路徑，傳統維運、MLOps 與 LLMOps 的差異、角色分工與「原型能跑」到「可以上線」的差距', lessonIds: range('OPS', 1, 1) },
+    { title: '服務、閘道與容器', summary: '以 HTTP 端點提供推論：請求驗證、串流回應、逾時、錯誤碼與健康檢查；模型閘道的統一介面、金鑰與配額、備援路由與託管或自架的取捨；以 Dockerfile、層快取、多階段建置與掛載把 AI 服務打包成可重現的映像', lessonIds: range('OPS', 2, 4) },
+  ],
   // FE-1 (2026-11-23): the frontend island's first units; FE-2 (2026-12-04) adds modules and the React units; FE-5 the last unit.
   frontend: [
     { title: '為什麼需要框架與元件', summary: '命令式 DOM 更新與宣告式的 render(state)、狀態與畫面同步、整塊重畫的代價；以參數接收資料、以回呼回報事件的元件函式、textContent 防止注入，以及何時值得使用框架', lessonIds: range('FE', 1, 1) },
