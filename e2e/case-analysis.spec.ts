@@ -225,6 +225,11 @@ for (const lesson of caseLessons) {
     // field's 12 px (the wide-screen size) right after the resize, before the narrow-screen rule in case-board.module.css
     // applied; a rerun passed 6/6. The 16 px floor is unchanged.
     await page.waitForFunction(() => window.innerWidth === 375 && window.matchMedia('(max-width: 760px)').matches);
+    // 2026-12-09: matchMedia answers for the new width at once, but Chromium applies the stylesheets' media rules at the
+    // next rendering update. Desktop runs with tracing off failed 4 and 9 lessons: getComputedStyle read 12–13 px while
+    // matchMedia matched and innerWidth was 375, and every control read 16 px two animation frames later. Wait for that
+    // update; each control is still read once and the 16 px floor is unchanged.
+    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
     expect(await noOverflow(page), '375 px 沒有水平溢出').toBeLessThanOrEqual(0);
     // SA-2a: no control of the board is under 16 px on a phone. iOS zooms only for a control you type or pick text in, so
     // radio buttons and (MIS-3, CA9's rule bank) checkboxes are left out: they carry no text. The floor itself is unchanged.
