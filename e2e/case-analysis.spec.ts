@@ -3,6 +3,7 @@ import { isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } fr
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { blanksOf, cardName, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
+import { explorerKey, explorerRuns } from '@/lib/case/supply';
 import { qualityRuleById } from '@/lib/case/quality';
 import { caseQueryValue, decisionTableById, rowsWhere } from '@/lib/case/query';
 import { contrastRatio, parseHex } from '@/lib/contrast';
@@ -13,7 +14,7 @@ import { getIsland } from '@/content/world';
 /*
  * SA-1: the case-analysis lessons (系統分析與設計島 SA01–SA05) on their pages, desktop and phone. MIS-1: every published
  * case-analysis lesson, whatever its island, is picked from the data (管理資訊系統島 MIS01–MIS03 too, MIS04–MIS05 since
- * MIS-2, MIS06–MIS09 since MIS-3), never from a fixed list. Every exercise of every case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
+ * MIS-2, MIS06–MIS09 since MIS-3, MIS10 and MIS12–MIS14 since MIS-4b), never from a fixed list. Every exercise of every case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
  * reference answer is then entered the way a keyboard user would (typing an option's name into a focused select, the
  * 上移 button with Enter, a radio with Space, typing into a field) and passes. The board loads lazily, so each exercise
  * first waits for its 「檢查」 button. At 375 px the page does not scroll sideways; the console stays clean. SA-2a: SA06
@@ -407,7 +408,9 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
   // MIS-3: + MIS06–MIS09 (MIS07 and MIS09 are kpi-dashboard lessons on the same board, with their charts, CA8).
-  expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09']);
+  // MIS-4b: + MIS10, MIS12–MIS14 (MIS10's supply chain, CA10; MIS12 a kpi-dashboard). MIS11 is the island's SQL lesson
+  // (sql-playground, MIS0 §9.1a item 2), with no case exercise: e2e/sql.spec.ts and db-activities.spec.ts check it.
+  expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09', 'MIS10', 'MIS12', 'MIS13', 'MIS14']);
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /系統分析與設計島/ });
   await expect(island.getByRole('listitem')).toHaveCount(20);
@@ -416,7 +419,8 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   const mis = page.getByRole('region', { name: /管理資訊系統島/ });
   await expect(mis.getByRole('listitem')).toHaveCount(20);
   await expect(mis.getByRole('link', { name: /資訊系統與組織/ })).toHaveAttribute('href', '/curriculum/information-systems-in-organizations');
-  await expect(mis.getByRole('link')).toHaveCount(caseLessonsOf('information-systems').length);
+  // MIS-4b: every published MIS lesson is a link, MIS11 (no case exercise) included.
+  await expect(mis.getByRole('link')).toHaveCount(lessons.filter(l => l.islandId === 'information-systems').length);
   // Every island with case-analysis lessons: its listed lessons are its outline, its links are its published lessons.
   for (const id of caseIslands) {
     const name = islands.find(i => i.id === id)!.name, region = page.getByRole('region', { name: new RegExp(name) });
@@ -434,7 +438,7 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     await expect(card, id).toContainText(all ? '已開放' : '部分開放');
     if (all) await expect(card, id).not.toContainText('部分開放');
     await expect(card.getByRole('link'), id).toHaveAttribute('href', `/curriculum#island-${id}`);
-    // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise, UI-2a: nor UI05, UI06, UI-2b: nor UI07–UI09; SA's and MIS's all do).
+    // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise, UI-2a: nor UI05, UI06, UI-2b: nor UI07–UI09; SA's all do, MIS's all but MIS11 since MIS-4b).
     // UI-3: UI 設計島 shows 11, of which UI01–UI03, UI10 and UI11 have case exercises. UI-4: 14, + UI14's. UI-5: 15, + UI15's.
     // IXD-4: 互動設計島 shows 14, every one of them with case exercises.
     await expect(card.getByRole('link'), id).toContainText(`${lessons.filter(l => l.islandId === id).length} 堂已開放`);
@@ -471,9 +475,74 @@ test('供應鏈的逐週探索器只在有供應鏈範例的課程頁載入', as
   }
   expect(seen, 'no explorer before a lesson with a worked supply chain').toEqual([]);
   const worked = lessons.filter(l => curriculum.contents[l.lessonId]?.cases?.scenarios.some(s => s.supply?.worked));
+  // MIS-4b: MIS10 is the one lesson with a worked supply chain.
+  expect(worked.map(l => l.lessonId)).toEqual(['MIS10']);
   for (const l of worked) {
     await page.goto(`/curriculum/${l.slug}`);
     await expect(page.getByRole('heading', { name: /^逐週探索器：/ }).first(), l.lessonId).toBeVisible();
     await expect.poll(() => seen.length, l.lessonId).toBeGreaterThan(0);
+  }
+});
+
+test('供應鏈的逐週探索器：鍵盤操作、每一種設定的數字與伺服器算的相同，375 px 不溢出', async ({ page }) => {
+  // MIS-4b (MIS0 §16.5): the explorer on a real worked example. Every number it shows is checked against explorerRuns,
+  // the server's own precomputed runs, so nothing here is a fixed list; the controls are used by keyboard only.
+  await page.setViewportSize({ width: 375, height: 812 });
+  const lesson = lessons.find(l => curriculum.contents[l.lessonId]?.cases?.scenarios.some(s => s.supply?.worked))!;
+  const scenario = curriculum.contents[lesson.lessonId]!.cases!.scenarios.find(s => s.supply?.worked)!;
+  const data = explorerRuns(scenario.supply!);
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const explorer = page.getByRole('region', { name: `逐週探索器：${scenario.title}` });
+  await expect(explorer).toBeVisible();
+  const live = explorer.locator('p[aria-live="polite"]'), steps = explorer.getByRole('group', { name: /週控制/ });
+  const lineOf = (key: string, week: number) => {
+    const run = data.runs[key];
+    return `第 ${week + 1} 週（預測：${run.forecast}）：終端需求 ${run.demand[week]}。` + run.tiers.map(t => {
+      const w = t.weeks[week];
+      return `${t.label}收到 ${w.received}、到貨 ${w.arrival}、訂 ${w.order}${w.cut ? '（算出的訂單小於 0，訂 0）' : ''}、庫存 ${w.inventory}`;
+    }).join('；') + '。';
+  };
+  const summaryOf = (key: string) => {
+    const run = data.runs[key];
+    return `這組設定下，終端需求的全距是 ${run.demandRange}；${run.tiers.map(t => `${t.label}的訂單全距 ${t.range}（放大 ${t.amplification} 倍）`).join('、')}。`;
+  };
+  const weeks = scenario.supply!.demand.length;
+  let key = explorerKey(data.initial.share, data.initial.forecast);
+  await expect(live).toHaveText(lineOf(key, 0));
+  await expect(explorer.getByText(summaryOf(key))).toBeVisible();
+  // The stepper by keyboard: focus 下一步, then the arrow keys, End and Home; focus stays in the group.
+  await steps.getByRole('button', { name: '下一步' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(steps).toContainText(`第 3 週／共 ${weeks} 週`);
+  await expect(live).toHaveText(lineOf(key, 2));
+  await expect(explorer.locator('tr[aria-current="step"] th')).toHaveText('▶ 第 3 週');
+  await page.keyboard.press('End');
+  await expect(live).toHaveText(lineOf(key, weeks - 1));
+  await page.keyboard.press('Home');
+  await expect(live).toHaveText(lineOf(key, 0));
+  expect(await steps.evaluate(el => el.contains(document.activeElement))).toBe(true);
+  // Information sharing by keyboard (the arrow key moves the radio group), then week 3 again.
+  await explorer.getByRole('radio', { name: /^不分享/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(explorer.getByRole('radio', { name: /^分享/ })).toBeChecked();
+  key = explorerKey(true, data.initial.forecast);
+  await expect(live).toHaveText(lineOf(key, 0));
+  await expect(explorer.getByText(summaryOf(key))).toBeVisible();
+  // Every forecast option, with sharing on: the line and the summary follow the server's run for it.
+  const select = explorer.getByRole('combobox', { name: '預測方式' });
+  for (const option of data.options) {
+    await select.focus();
+    await select.selectOption(option.value);
+    key = explorerKey(true, option.value);
+    await expect(live, option.value).toHaveText(lineOf(key, 0));
+    await expect(explorer.getByText(summaryOf(key)), option.value).toBeVisible();
+  }
+  // 375 px: no sideways scroll of the page (the table scrolls in its own focusable region); the native controls are
+  // at least 44 px tall.
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+  await expect(explorer.getByRole('region', { name: /這組設定的逐週結果/ })).toHaveAttribute('tabindex', '0');
+  for (const control of [explorer.locator('label', { has: page.getByRole('radio') }).first(), explorer.locator('label', { has: page.getByRole('radio') }).last(), select]) {
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });

@@ -205,9 +205,13 @@ describe('curriculum (E.1)', () => {
     // case-analysis activity; SA and MIS are the only islands that declare case-analysis.
     for (const l of lessons.filter(l => l.islandId === 'information-systems')) {
       const shape = MIS_SHAPES[l.lessonId];
-      expect([l.capabilities, l.activity, l.supportedLanguages, l.visualizationType, !!curriculum.contents[l.lessonId]?.cases], l.lessonId).toEqual([shape.capabilities, shape.activity, [], shape.visualization, true]);
-      // MIS-3: MIS07 and MIS09 are the kpi-dashboard activity on the same capability (their dashboards, CA8).
-      expect(shape.activity, l.lessonId).toBe(['MIS07', 'MIS09'].includes(l.lessonId) ? 'kpi-dashboard' : 'case-analysis');
+      // MIS-4b: MIS11 is the one row on the database island's sql and er-diagram (sql-playground, MIS0 §9.1a item 2): it has
+      // SQL and ER content and no cases; every other row is case-analysis with cases.
+      const content = curriculum.contents[l.lessonId];
+      expect([l.capabilities, l.activity, l.supportedLanguages, l.visualizationType, !!content?.cases, !!content?.sql, !!content?.er], l.lessonId)
+        .toEqual([shape.capabilities, shape.activity, [], shape.visualization, shape.capabilities.includes('case-analysis'), shape.capabilities.includes('sql'), shape.capabilities.includes('er-diagram')]);
+      // MIS-3: MIS07 and MIS09 are the kpi-dashboard activity on the same capability (their dashboards, CA8). MIS-4b: and MIS12.
+      expect(shape.activity, l.lessonId).toBe(['MIS07', 'MIS09', 'MIS12'].includes(l.lessonId) ? 'kpi-dashboard' : l.lessonId === 'MIS11' ? 'sql-playground' : 'case-analysis');
     }
     // UI-1: the UI design lessons follow uiFromBlueprint's per-lesson table (UI_SHAPES): web-code design pages, with no program
     // code; UI01–UI03 add their † case-analysis exercises (the owner-approved pairing), so case-analysis is SA's, MIS's and
@@ -234,7 +238,8 @@ describe('curriculum (E.1)', () => {
     }
     expect(lessons.filter(l => l.islandId === 'interaction-design' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['IXD03', 'case-analysis', 'case-analysis'], ['IXD08', 'case-analysis', 'case-analysis'],
       ['IXD12', 'case-analysis', 'case-analysis'], ['IXD13', 'case-analysis', 'case-analysis']]);
-    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE), ...ids('MIS', MIS_DONE), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('IXD', IXD_DONE), ...ids('CLD', CLD_DONE)]); // CLD-1: CLD01–CLD02
+    // MIS-4b: MIS11 is the information-systems island's one SQL lesson (sql and er-diagram, MIS0 §9.1a item 2), not case-analysis.
+    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE), ...ids('MIS', MIS_DONE).filter(id => id !== 'MIS11'), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('IXD', IXD_DONE), ...ids('CLD', CLD_DONE)]); // CLD-1: CLD01–CLD02
     // LLM-1: the language-model lessons are taught with the llm-explorer capability (its explorer is the blueprint's
     // activity), with Python beside it only where the blueprint's exercise is code-python; no other lesson declares it.
     // GEN-1: the generative-ai lessons follow the same mapping (GEN02's exercise is code-python).
