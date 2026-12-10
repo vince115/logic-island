@@ -96,6 +96,13 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - E2E（副本的 production build；桌機 1440 與 iPhone 13）：`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons` **495 passed／9 skipped／0 failed**。
 - 洩題掃描：`.next` 6829 段文字、`origin/main..463edb7` 70 段文字，都沒有私有題目的內容。
 
+再合併 main `3793a66`（#163，手機上的控制項字級下限 16 px）之後的樹 `b8b49ed`：
+
+- 衝突只有本檔（兩邊各加一段，都保留）。
+- Production build 通過，373 個 HTML；初始 JavaScript 與上面相同（`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，DSY05 的課程頁 932,485 B）。
+- E2E（桌機 1440 與 iPhone 13）：上面 5 個 spec 加上 `phone-controls`，**525 passed／9 skipped／0 failed**。
+- 375 px 量測 341 堂課，4328 個控制項全部 16 px，沒有一頁水平溢出；DSY04–DSY06 分別有 46、41、51 個控制項。
+
 以下是合併前（DSY-1 的 head `3ae3e7c` 加上本批）的結果：
 
 - TypeScript 通過；ESLint 0 個錯誤（12 個警告在 12 個沒有改的檔案，與 DSY-1 相同）。
@@ -134,6 +141,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - `/islands/candidate` 的 HTML 沒有 `.floor` 的 class，這條規則選不到那一頁的任何元素。
 - 合併 main `14948f3`（CLD-3a，338 堂）之後：build 通過（370 個 HTML）；`phone-controls.spec.ts` 30/30 通過；375 px 量測 338 堂課，4164 個控制項全部 16 px（CLD06 有 34 個，CLD07 有 7 個），沒有一頁水平溢出。
 - 合併 main `a0bca32`（MIS-BPMN，#162）之後：build 通過（370 個 HTML）；`phone-controls.spec.ts` 30/30 通過；375 px 量測 338 堂課，4190 個控制項全部 16 px（MIS-BPMN 的 MIS04 有 39 個，MIS08 有 58 個），沒有一頁水平溢出；TypeScript、ESLint、`curriculum`／`route-contract` 的 Vitest（95/95）通過，洩題掃描 clean。
+- #163 合併為 `3793a66` 之後的 Production 檢查（2026-12-10，Vercel 部署成功）：DB11、KUB13、CN19、CLD07 在 iPhone 13 與桌機 1280 各跑一次，8/8 通過。iPhone 13 上四堂課的控制項（28、58、4、7 個）全部 16 px；桌機（滑鼠）維持原本的 12／13 px。都沒有水平溢出與 console error。
 - 沒有涵蓋：真機的 iOS Safari（只以 Chromium 模擬 iPhone 13 的觸控與寬度）、Firefox、WebKit。
 ### MIS-BPMN：MIS04、MIS08 升為 1.1.0，加上 BPMN 圖（2026-12-11，批次 84，`mis/bpmn-upgrade`，最後合併 main `14948f3`）
 
