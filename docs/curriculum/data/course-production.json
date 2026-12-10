@@ -1140,6 +1140,18 @@
       "notes": "CLD-2：建好終端機引擎階段 E41 cloud（CLD0_E41_CLOUD.md）：CLOUD_PROFILE = above(AUTOSCALING_PROFILE, ['egret'])，虛構供應商「白鷺雲」的 CLI egret（account、vm images／types／create／list／show／stop／start／terminate／resize／console、keypair、disk、ip、billing，每個指令都有說明頁），模擬帳號的機型與映像（教學用的虛構價格）、金鑰對（E7 的公鑰）、虛擬機（E7 的遠端主機，user data 由 E8 以 root 在第一次開機執行一次）、根磁碟（--keep-disk）與固定 IP；停止再啟動換公有 IP，終止刪除根磁碟。檢查 cloud-vm、cloud-disk、cloud-key，E7 的 ssh 檢查可以用 VM 的名稱（整合時修正 terminalContentProblems 原本拒絕的問題並加上測試）。既有檔案只多了 cloud 才走到的分支；RemoteHost.subnetOnly 只有 VM 會設。CLOUD_STAGES_BUILT = ['E41']。CLD03 雲端虛擬機（terminal／terminal-sim，50 分，入門：機型與映像、金鑰對與主機金鑰指紋、user data 安裝 nginx、主控台找出失敗的腳本、停止與終止對資料、IP 與費用的影響；3 個終端機練習，8 題）；CLD04 VPC 與雲端網路（network-protocol／packet-journey，50 分，中級：不重疊的 CIDR、兩個可用區的公有與私有子網路、路由表、網際網路閘道與 NAT、安全群組；subnet、table、firewall 練習，8 題）；CLD05 IAM 身分與權限（case-analysis，50 分，中級：使用者、群組與角色、JSON 政策以表格說明、明確拒絕 > 允許 > 預設拒絕與 MFA 條件、最小權限矩陣、存取金鑰的輪替與停用，CA1、CA2、CA9，9 題）。新增單元「運算、網路與身分」。系統與雲端工程群島 79／89；路線 K 全端部署 62 堂全部開放。island-capabilities 維持 missing（E42、E43、RTO）。不提真實的雲端業者，公有位址只用文件用的範圍。已發布 324 → 327。mapState 維持 planned。",
       "pr": "TBD",
       "merged": "TBD"
+    },
+    {
+      "id": 83,
+      "date": "2026-12-09",
+      "lessons": [
+        "SA07"
+      ],
+      "commit": "TBD",
+      "tests": "在隔離副本（main `8d5e695` 的樹＋本批，與合併 MD2 之後的樹相同）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 MD2 相同）；Vitest 完整 203 檔，6 個 worker，第一次 6335 passed／1 failed／9 skipped（tests/world-review.test.tsx 的 release build 測試 5 秒逾時；單獨執行 MD2 的樹 1448 ms、本批 1422 ms，同樣 6 個 worker 的完整執行 MD2 的樹 6336 passed），第二次 6336 passed／9 skipped；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁；初始 JavaScript 與 MD2 的建置相同（SA07 的頁面同樣 15 個檔案，延後載入的編輯器 chunk 多 34 位元組），CSS 相同；SA07 的 16 張圖在 Chromium 桌機與 375 px 都沒有超出形狀與容器，手機 scrollWidth 375；E2E（model-diagram、case-analysis、curriculum）桌機＋手機 179 passed／1 skipped（既有：剪貼簿只在桌機測），regional-world 的 CS region 4 passed（第一次 Playwright 的環境沒有設世界旗標，四項被略過，補上後重跑）；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描乾淨（私有題庫只讀取）。9 題觀念測驗逐題核對答案與解說。",
+      "notes": "SA-2b：系統分析與設計島發布流程建模：DFD 與 BPMN（SA07），用 MD2（#144）建好的流程核心：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN 訂單處理）、9 題測驗；process-model 改為已實作；課程內容的建構函式搬到 src/lib/model/build.ts；編輯器標題在英文記法名稱前加空格。見 SA0_MODEL_DIAGRAM_CAPABILITY.md §19.11。",
+      "pr": "#154",
+      "merged": "TBD"
     }
   ]
 }

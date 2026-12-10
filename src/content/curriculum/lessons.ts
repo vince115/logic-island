@@ -1084,7 +1084,7 @@ const networks: Outline[] = [
   programFromBlueprint('CN20', '把整座島接成一件作品：依時間順序追蹤筆電以 DHCP 取得位址、以 ARP 問出閘道的 MAC、以 DNS 解析 api.example.com，再經路由與 NAT、TCP 三向交握與 TLS 1.3 送出 HTTPS 請求，設計並實作一個在記憶體中處理原始 HTTP/1.1 請求的待辦事項 REST API 服務（以 FNV-1a 的 ETag 回應 304、以 Bearer token 區分 401 與 403、固定的檢查順序與 Cache-Control），用 dig、curl、ss、openssl 與 tcpdump 分層診斷錯誤的 DNS 紀錄、丟棄 443 的防火牆、只聽 127.0.0.1 的服務、過期的憑證與缺少的 Cache-Control，最後寫下 HTTPS、HSTS、快取、存取控制與防火牆規則的設定和設計取捨。', 120, 'challenge-stages'),
 ];
 
-/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA07 on wait for MD2–MD4. */
+/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA08 on wait for MD3–MD4. */
 const systemsAnalysis: Outline[] = [
   // SA-1 (2026-12-04): the life cycle and methods (CA1, SA02 with CA2 decision tables), feasibility (CA3 finance), requirements (requirements-board).
   saFromBlueprint('SA01', '以校園圖書館系統走過規劃、分析、設計、實作、測試、部署與維護七個階段，認識各階段的目的、交付物與利害關係人，把工作清單歸到階段、排出檢查點的先後，並用示意數字比較缺陷越晚發現修正越貴的原因。', 45),
@@ -1095,6 +1095,9 @@ const systemsAnalysis: Outline[] = [
   // SA-2a (2026-12-06): use-case modeling, the first lesson on model-diagram (MD1: a use-case diagram built in the structured
   // editor, the product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from UML's own) with case-analysis (CA1) for the use-case description.
   saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60),
+  // SA-2b (2026-12-09): process modeling on model-diagram's MD2 (DFD levels and balancing, BPMN with pools and lanes; the
+  // product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from BPMN's and DFD's own).
+  saFromBlueprint('SA07', '以校園圖書館與校園書店為例，畫出環境圖與分解後的第 1 層 DFD 並檢查平衡、黑洞與奇蹟，以 BPMN 的事件、工作、互斥與平行閘道、池與泳道及訊息流描述訂單處理流程，分辨 BPMN 與 DFD 的規定與本課的規則，比較現況與改善後的流程，再判斷何時用 DFD、何時用 BPMN。', 60),
 ];
 
 /** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS-3 (2026-12-08) adds MIS06–MIS09 on CA7–CA9 (built in MIS-3a); MIS10 on waits for CA10–CA11. */

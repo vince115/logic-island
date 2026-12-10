@@ -153,7 +153,7 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
     return marks;
   }, [result]);
   // The drawing and its text version change only with the diagram or a check, not while the add forms are being filled in.
-  const preview = useMemo(() => <ModelDiagramView diagram={diagram} title={`你的${p.name}`} violations={violations} context={context}/>, [diagram, p.name, violations, context]);
+  const preview = useMemo(() => <ModelDiagramView diagram={diagram} title={`你的${/^[A-Za-z]/.test(p.name) ? ' ' : ''}${p.name}`} violations={violations} context={context}/>, [diagram, p.name, violations, context]);
   const list = checkList(exercise), notes = list.filter(x => x.note);
   return <div ref={root} className={`${activities.builder} ${styles.editor}`}>
     <details className={base.details}>

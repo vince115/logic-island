@@ -82,6 +82,21 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### SA-2b：SA07 流程建模：DFD 與 BPMN（2026-12-09，批次 83，`sa/2b-sa07`，疊在 main `8d5e695` 之上；系統分析與設計島 7／20）
+
+- 發布 SA07（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19.11）：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN）、9 題測驗。`process-model` 改為已實作。課程內容的建構函式搬到 `src/lib/model/build.ts`（搬移前後 SA07 的內容以 JSON 比對相同）；編輯器標題在英文記法名稱前加一個空格。
+- **改到的既有測試**（同樣嚴格）：`curriculum`、`model-capability`、`sa-capability`、`island-registry`、`region-overview`、`world-paths`、`model-flow-dom`、`route-contract` 的快照（多一條 `process-modeling-dfd-bpmn`）。E2E：`model-diagram`（SA07 每個練習只用鍵盤建出參考圖）、`case-analysis`（島嶼連結數改為已發布的課數）、`curriculum`、`regional-world`。
+- **結果**（隔離副本：main 的樹＋本批，旗標關，JDK 在 PATH）：
+  - TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告，與 MD2 相同）。
+  - **Vitest 完整執行**（6 個 worker）：第一次 6,335 項通過、1 項逾時（`tests/world-review.test.tsx` 的 release build 測試，5 秒）、9 項跳過；這一項單獨執行在 MD2 的樹與這個分支都是約 1.4 秒（1,448／1,422 ms）。同樣 6 個 worker 的完整執行，MD2 的樹 6,336 項全部通過，這個分支的第二次也 6,336 項全部通過（203 個檔案，468 秒）：是負載下的偶發逾時，不是這一批造成的。第一次的紀錄保留在隔離副本。
+  - **Production build**（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）：通過，360 頁（多一頁 `/curriculum/process-modeling-dfd-bpmn`）。
+  - **初始 JavaScript**（對 MD2 的建置）：`/`、`/curriculum`、`/world`、`/learn`、`/regions/cs` 相同；每個課程頁 2,756,035 位元組（原始）不變，SA07 的頁面也是同樣 15 個檔案。延後載入的編輯器 chunk 多 34 位元組（標題的空格）。CSS 相同。
+  - **版面**（Chromium，桌機與 375 px）：SA07 的 16 張圖（範例、練習上方固定的圖、參考答案與編輯器的預覽）文字都在形狀裡、沒有超出容器；手機的 `document.scrollWidth` 是 375。截圖保留在隔離副本。
+  - **E2E**（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機 Chromium，2 個 worker，正式建置的 `next start`）：179 項通過、1 項跳過（既有：剪貼簿只在桌機測）。`regional-world` 的「CS region」兩項（桌機與手機）：4 項通過。第一次執行時 Playwright 的環境沒有設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，四項都被略過；補上之後重跑。
+  - **洩題掃描**：乾淨。**進度文件**：以腳本重新產生，兩個 `--check` 都通過。
+- **合併 main 之後**（2026-12-10）：先後合併 main `fe632d1`（#143 MIS-4a、#153、#156 CLD-1）、`a3ce571`（#152 W18d）、`5dd20e2`（#150 由目錄計算課數、#155 UX-0 文件）、`c62fd09`（#17、#19：只有 P9 的規劃文件，沒有衝突）與 `0b29645`（#157、#158 MIS-4b、#159 CLD-2；已發布 332，SA07 之後 333）。衝突只在測試與文件：SA07 在 CLD-1 的個案課旁邊仍只宣告 `model-diagram`；課數改用 #150 的計算式，不再寫死；case-analysis 的名單在 MIS-4b（MIS11 不是）與 CLD-2（CLD01、CLD02、CLD05）之外，SA07 仍除外；批次 83 依合併順序排在 87 之後；TESTING_STATUS 依新到舊並存。重跑（隔離副本，旗標關）：TypeScript 0 個錯誤、ESLint 0 個錯誤（12 個警告），受影響的 Vitest 檔案全部通過；兩個進度文件以腳本重新產生，`--check` 通過；洩題掃描乾淨。完整的 Vitest、build 與 E2E 由 `gates` 在同步後的 head 上重跑。
+- **沒有做**：Firefox、WebKit、螢幕閱讀器與真機；SA08 起要 MD3–MD4。
+
 ### CLD-2：E41 `cloud` 與 CLD03–CLD05（2026-12-10，批次 87，`cld/2-batch`，疊在 main `a3ce571` 之上；雲端基礎設施島 5／15）
 
 - 終端機引擎階段 E41 `cloud`（[CLD0_E41_CLOUD](../curriculum/CLD0_E41_CLOUD.md)）與三堂課。整合時修正：`terminalContentProblems` 原本拒絕以 VM 名稱寫的 E7 `ssh` 檢查（文件說可以用），改為只在有 `cloud` 的機器上接受合法的 VM 名稱，並在 `tests/terminal-e41-checks.test.ts` 加上測試；文件 §9 的 `nproc`／`free`（profile 沒有）改為 `egret vm show`／`top -bn1`。
@@ -182,6 +197,11 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **再合併 main `36a9c6a`**（#148：只改 `e2e/case-board-hydration.spec.ts`、`e2e/webcode-lessons.spec.ts` 與本文件，這個分支都沒有改）：只有本文件衝突，兩個項目都保留，新的在前；TypeScript、ESLint 與兩個 `--check` 在合併後的樹重跑都通過。其他結果沿用上面合併 `8278a5b` 之後的那一輪。
   - **再合併 main `50d75f0`**（#147：只改 `docs/handoff/WORKSTREAM_CHECKPOINTS.md` 並新增 `docs/planning/CURRICULUM_COUNT_AUDIT.md`）：沒有衝突；兩個 `--check` 與洩題掃描重跑都通過。
   - **再合併 main `a1fd65e`**（#149：OPS-1 的驗收紀錄、批次 79 的 PR 與合併欄）：`COURSE_PRODUCTION_PROGRESS.md` 衝突，以腳本重新產生（結果與 main 相同），沒有手動合併；兩個 `--check` 都通過。
+- **合併與 Production 驗證**（2026-12-09）：#144 以 merge commit 合併為 main `8d5e695`（合併時的 head 是測過的 `b091b7a`；`gates` 通過）。Vercel 對 `8d5e695` 的 commit status 是 `success`。以 Chromium（桌機與 iPhone 13）對 Production 檢查，29 項全部通過：
+  - 首頁與 `/curriculum` 是 200，也不下載編輯器。
+  - SA06 的編輯器在頁面上延後載入，它的 chunk 帶著 MD2 的規則（`flow.pairing`、`bpmn.lane`、`dfd.balance`），證明部署的是這一版；範例圖有文字版；檢查起始狀態不通過（「還有 6 項不符合」）；手機不水平捲動。
+  - SA07 還沒有發布（404）；MIS04、MIS08 沒有建模編輯器（仍是 1.0.0）。
+  - 第一次執行時，檢查腳本只認「未通過／不通過」的字樣，兩項記成失敗；頁面實際顯示的是「還有 6 項不符合」，起始狀態確實沒有通過。補上這個字樣後重跑，全部通過。兩次的輸出都保留在隔離副本。
 - **沒有做：**
   - 沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個 PR），所以流程圖的 E2E、版面與真機都在 SA07 時做；
   - Firefox、WebKit、螢幕閱讀器。
