@@ -123,7 +123,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
     expect(OPS_DONE).toBe(4); // OPS-1: OPS01–OPS04
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
-    expect(CLD_DONE).toBe(5); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05
+    expect(CLD_DONE).toBe(7); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram)
     expect(lessons.filter(l => l.islandId === 'cloud-infrastructure').map(l => l.lessonId)).toEqual(ids('CLD', CLD_DONE));
     expect(KUB_DONE).toBe(15); // KUB-5: the capstone KUB15, the island complete
     expect(lessons.filter(l => l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(ids('KUB', KUB_DONE));
@@ -254,7 +254,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'design-systems' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['DSY01', 'case-analysis', 'case-analysis']]);
     // SA-2b: SA07 (model-diagram alone) is the one written SA lesson without case-analysis.
     // MIS-4b: MIS11 is the information-systems island's one SQL lesson (sql and er-diagram, MIS0 §9.1a item 2), not case-analysis.
-    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE).filter(id => id !== 'SA07'), ...ids('MIS', MIS_DONE).filter(id => id !== 'MIS11'), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('IXD', IXD_DONE), ...ids('DSY', DSY_DONE), 'CLD01', 'CLD02', 'CLD05']); // CLD-1: CLD01–CLD02; CLD-2: CLD05 (CLD03 is terminal, CLD04 network-protocol)
+    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE).filter(id => id !== 'SA07'), ...ids('MIS', MIS_DONE).filter(id => id !== 'MIS11'), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('IXD', IXD_DONE), ...ids('DSY', DSY_DONE), 'CLD01', 'CLD02', 'CLD05', 'CLD06']); // CLD-1: CLD01–CLD02; CLD-2: CLD05 (CLD03 is terminal, CLD04 network-protocol); CLD-3a: CLD06 (CLD07 is architecture-diagram)
     // LLM-1: the language-model lessons are taught with the llm-explorer capability (its explorer is the blueprint's
     // activity), with Python beside it only where the blueprint's exercise is code-python; no other lesson declares it.
     // GEN-1: the generative-ai lessons follow the same mapping (GEN02's exercise is code-python).

@@ -4,6 +4,7 @@
 >
 > - 本階段把島嶼登錄在 `network-servers` 與 `devops-cicd` 之間（系統與雲端工程群島的順序），並建立逐課的對應（`CLD_SHAPES`、`cloudFromBlueprint`）。
 > - 第一批 CLD-1 同時發布 CLD01–CLD02，兩堂只用已經存在的 `case-analysis`。
+> - CLD-3a 發布 CLD06（個案分析 CA1、CA2、CA7、CA8）與 CLD07（DB19 的系統模擬加上防火牆任務），不需要新引擎；CLD08 的命名待負責人決定（§5），所以 CLD-3 拆成 CLD-3a 與 CLD-3b。
 > - 第二批 CLD-2 建好 E41 `cloud`（[CLD0_E41_CLOUD](CLD0_E41_CLOUD.md)，`CLOUD_STAGES_BUILT = ['E41']`），同時發布 CLD03（終端機）、CLD04（封包旅程）與 CLD05（個案分析）。
 > - 其餘需要新引擎階段的課，由 `CLOUD_STAGES_BUILT` 擋住，直到階段建好。
 > - 進度由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算；課程內容見 [CLOUD_INFRASTRUCTURE_ISLAND](CLOUD_INFRASTRUCTURE_ISLAND.md)。
@@ -24,8 +25,8 @@
 | CLD03 雲端虛擬機 | deployment-simulator | `terminal`／`terminal-sim` | E7 ssh、E8 腳本、**E41 cloud** | CLD-2 |
 | CLD04 VPC 與雲端網路 | architecture-diagram | `network-protocol`／`packet-journey` | subnet（CIDR）、table（路由表、NAT）、firewall（安全群組：預設拒絕與 established） | CLD-2 |
 | CLD05 IAM 身分與權限 | decision-simulation | `case-analysis` | CA1（角色 × 動作的最小權限矩陣）、CA2（明確拒絕 > 允許 > 預設拒絕，MFA 條件）、CA9（金鑰輪替） | CLD-2；學員不寫 JSON 政策，課文以表格與行內程式碼說明 |
-| CLD06 物件儲存 | cost-calculator | `case-analysis` | CA7（儲存類別 × 容量 × 價格、生命週期）、CA8（圖）、CA2（封鎖公開存取 × 政策 → 是否公開） | 可寫；預簽章網址以到期時間的計算教 |
-| CLD07 託管資料庫 | architecture-diagram | `architecture-diagram` + `network-protocol`／`architecture-diagram` | DB19 的 `content.ops`（備份還原、讀取複本），network 的 firewall 任務（私有連線） | 可寫 |
+| CLD06 物件儲存 | cost-calculator | `case-analysis` | CA1（物件儲存或檔案系統的分類）、CA7（儲存類別 × 容量 × 價格、生命週期）、CA8（圖）、CA2（封鎖公開存取 × 政策 → 是否公開） | CLD-3a |
+| CLD07 託管資料庫 | architecture-diagram | `architecture-diagram` + `network-protocol`／`architecture-diagram` | DB19 的 `content.ops`（備份還原、讀取複本），network 的 firewall 任務（私有連線） | CLD-3a（保留期與 RTO 只在課文與測驗） |
 | CLD08 AWS 與 GCP 服務對照 | case-study-board | `case-analysis` | CA1（服務 → 類別）、CA2（需求 → 服務類型） | **等負責人決定命名**（§5） |
 | CLD09 基礎設施即程式碼 | pipeline-diagram | `terminal`／`terminal-sim` | E41、**E42**（第二次 plan 沒有變更＝冪等；以 CLI 改過的資源出現在 plan＝漂移） | 等 E42 |
 | CLD10 Terraform 入門 | deployment-simulator | `terminal`／`terminal-sim` | E41、**E42 terraform** | 等 E42 |
@@ -62,7 +63,7 @@
 |---|---|
 | CLD-0 + CLD-1 | 登錄島嶼、`CLD_SHAPES`、本文件；發布 CLD01–CLD02（不需要新引擎） |
 | CLD-2 | 建 E41（[CLD0_E41_CLOUD](CLD0_E41_CLOUD.md)）；發布 CLD03–CLD05 |
-| CLD-3 | 發布 CLD06–CLD08（不需要新引擎；CLD08 等 §5 的決定） |
+| CLD-3a、CLD-3b | CLD-3a 發布 CLD06–CLD07；CLD-3b 發布 CLD08（等 §5 的決定）；都不需要新引擎 |
 | CLD-4 | 建 E42；發布 CLD09–CLD10 |
 | CLD-5 | 建 E43；發布 CLD11–CLD13 |
 | CLD-6 | RTO 欄位；發布 CLD14–CLD15 |
