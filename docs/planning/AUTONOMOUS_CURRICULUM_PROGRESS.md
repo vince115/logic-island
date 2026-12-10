@@ -13,19 +13,19 @@
 
 ## 總覽
 
-已發布 **333／520**（64.0%）；規劃中 187。
+已發布 **336／520**（64.6%）；規劃中 184。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 141 | 19 | 88.1% |
 | AI 人工智慧群島 | 29 | 131 | 18.1% |
-| 數位設計群島 | 29 | 27 | 51.8% |
+| 數位設計群島 | 32 | 24 | 57.1% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 79 | 10 | 88.8% |
 
 ## 下一批（自動選擇）
 
-目前沒有能力已備妥、先修已滿足的島嶼；先處理「能力缺口」的第一項。
+**設計系統島（DSY）**：DSY04 主題與多品牌、DSY05 元件解剖：結構、變體、狀態、DSY06 元件 API 規格：屬性與組合、DSY07 把無障礙內建到元件、DSY08 設計系統文件。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
 
 能力缺口中最優先的是 **機器學習島（ML）**：需要 python-code + data-explorer (fixed datasets, metrics computed in the browser)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 39 堂。
 
@@ -53,7 +53,7 @@
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
 | 數位設計群島 | UX 研究島（UX） | 0／15 | case-analysis + model-diagram | 缺少 | UX01–UX15（15 堂） | 缺少課程能力 |
 | 數位設計群島 | 互動設計島（IXD） | 14／14 | web-code pages with the W18 design panel in the progressive model the owner approved for D1 (beginner: the controls, no HTML to edit; intermediate: the controls with the page's HTML readable; advanced: the relevant HTML fragment edited in the editor, W18c; challenge: an independent implementation in the capstone), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes) and W17's forced states, paired with case-analysis (CA1, CA2, CA7, CA8) for the judgements a page cannot check; IXD11's reduced motion as approved for D2 (the system preference by default, a labelled page-level simulation); the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES) | 可用 | 全島完成 | — |
-| 數位設計群島 | 設計系統島（DSY） | 0／12 | design-token board | 缺少 | DSY01–DSY12（12 堂） | 缺少課程能力 |
+| 數位設計群島 | 設計系統島（DSY） | 3／12 | web-code pages set with the W18 design panel (W18d, #152: token references written as var(--name) and tokens scoped to a selector, for aliases, themes and brands) beside case-analysis (CA1, CA2, CA3), or case-analysis first with fixed pages; DSY11 also needs model-diagram's process-model (MD2) | 已備妥（可開始撰寫） | DSY04–DSY12（9 堂） | — |
 | 網頁與應用開發群島 | 網頁基礎島（WEB） | 15／15 | web-code (HTML, CSS and JavaScript pages in a sandboxed frame beside the DOM the browser built; exercises checked by steps on that page, verified in Chromium) | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 前端開發島（FE） | 15／15 | web-code with TypeScript pages (W11: script.ts checked by the compiler and transpiled; types checks), module pages (W12: ES modules with an entry in the HTML, TSX checked against React and DOM declarations, React running in the frame), test pages (W13: the site's teaching subset of Vitest and Testing Library, tests checks) and an explicit model of the Next.js App Router with streamed responses (W14, W14b) | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 響應式設計島（RWD） | 12／12 | web-code with preview widths and the resize step (one answer checked at several viewport widths); the standalone labs stay as further practice | 可用 | 全島完成 | — |
@@ -75,7 +75,6 @@
 | 系統分析與設計島（SA） | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2 built (the flow core, BPMN with pools and lanes, DFD with levels, numbering and balancing, the layered layout, path checks and fixed diagrams; process-model, implemented since SA07 uses it) and used by SA07; MD3–MD6 (class, sequence, activity and state, component and C4) not built | 13 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md). SA-0b built model-diagram MD1 (the core and the use-case notation, SA0_MODEL_DIAGRAM_CAPABILITY.md §18; the product owner decided §14.1 on 2026-12-06), so SA06 is writable (SA_SHAPES row: uml-designer, model-diagram + case-analysis, MD1 + CA1); SA-2a published SA06 (use-case modeling: the structured editor without a canvas, 本課的規則 told apart from UML's own, the owner's decisions §14.1a; uml-designer implemented). MD2 (2026-12-09) built the flow core, BPMN and DFD (SA0_MODEL_DIAGRAM_CAPABILITY.md §19) and registered process-model on model-diagram, so SA07 has its SA_SHAPES row (process-model, model-diagram, MD1 + MD2); SA-2b (2026-12-09) published SA07 (process modeling: a context diagram, a level-1 DFD under a fixed context diagram and a BPMN diagram with lanes; BPMN's and DFD's own rules told apart from 本課的規則; process-model implemented). The status stays missing: SA08–SA20 need MD3–MD6 and CA4–CA6 and have no SA_SHAPES row yet, and program-code pairing (†) comes with MD3 |
 | 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09 and CA7–CA10 for MIS10 and MIS12–MIS14 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 6 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), MIS-3a (2026-12-06, MIS0 §14) built the case-analysis stages CA7 (derived columns, ratio, group ranks, totals), CA9 (data quality rules, the violations query, the rules exercise) and CA8 (server-drawn bar and line charts, the chart query, grid decision tables) and registered kpi-dashboard on case-analysis (planned until a complete lesson uses it), so MIS_SHAPES has rows MIS06–MIS09; MIS-3 (2026-12-08, batch 78) published MIS06–MIS09 on them (kpi-dashboard implemented by MIS07 and MIS09; MIS08 as step tables like MIS04, no BPMN drawings); MIS-4a (2026-12-09, MIS0 §16) built the case-analysis stage CA10 (supply-chain runs: virtual tables per tier and a summary, a lazily loaded week-by-week explorer on worked examples) and the SQL datasets warehouse and warehouse-b (a star schema), so MIS_SHAPES has rows MIS10–MIS14 (MIS11 on sql + er-diagram); MIS-4b (2026-12-09, batch 81, MIS0 §17) published MIS10–MIS14 on them (MIS10 the supply chain on CA10 with its explorer, MIS11 the warehouse on sql-playground with sql + er-diagram, MIS12 a third kpi-dashboard lesson, MIS13 and MIS14 on CA1, CA2 and CA7); MIS-BPMN (2026-12-09, MIS0 §18) added BPMN to MIS04 and MIS08 as version 1.1.0 on model-diagram MD1–MD2 (SA0 §19; one BPMN example and one BPMN exercise each, the activity stays case-analysis), closing §9.1a's tracked follow-up; MIS15 on still waits for CA11 and misFromBlueprint refuses them; the status is the lead's to set |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
-| 設計系統島（DSY） | design-token board | 12 | 0 | — |
 | 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 10 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); E42, E43 and the RTO field are not built yet, so the status stays missing until they are |
 
 ## 學習路線
@@ -89,7 +88,7 @@
 | AI 研究 | 62／142 | 否 |
 | AI 應用工程 | 38／89 | 否 |
 | 前端工程 | 62／62 | 是 |
-| 產品設計 | 29／56 | 否 |
+| 產品設計 | 32／56 | 否 |
 | AI 架構 | 30／66 | 否 |
 | 全端部署 | 62／62 | 是 |
 | AI 基礎設施 | 58／60 | 否 |
@@ -561,18 +560,18 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| DSY01 | 什麼是設計系統 | 待能力 | — | case-study-board | 課程能力 |
-| DSY02 | Design Tokens：色彩、字體、間距 | 待能力 | DSY01 | design-token-board | 課程能力、先修 DSY01 |
-| DSY03 | Token 分層：基礎、語意、元件 | 待能力 | DSY02 | design-token-board | 課程能力、先修 DSY02 |
-| DSY04 | 主題與多品牌 | 待能力 | DSY03 | design-token-board | 課程能力、先修 DSY03 |
-| DSY05 | 元件解剖：結構、變體、狀態 | 待能力 | DSY02 | case-study-board | 課程能力、先修 DSY02 |
-| DSY06 | 元件 API 規格：屬性與組合 | 待能力 | DSY05 | case-study-board | 課程能力、先修 DSY05 |
-| DSY07 | 把無障礙內建到元件 | 待能力 | DSY05 | a11y-checker | 課程能力、先修 DSY05 |
-| DSY08 | 設計系統文件 | 待能力 | DSY05 | case-study-board | 課程能力、先修 DSY05 |
-| DSY09 | 版本、變更紀錄與廢棄 | 待能力 | DSY08 | case-study-board | 課程能力、先修 DSY08 |
-| DSY10 | 設計到程式：Token 輸出管線 | 待能力 | DSY03 | pipeline-diagram | 課程能力、先修 DSY03 |
-| DSY11 | 治理與貢獻流程 | 待能力 | DSY09 | process-model | 課程能力、先修 DSY09 |
-| DSY12 | 設計系統島綜合專題：一個迷你設計系統 | 待能力 | DSY04、DSY07、DSY10 | challenge-stages | 課程能力、先修 DSY04、DSY07、DSY10 |
+| DSY01 | 什麼是設計系統 | 已發布（閘門通過） | — | case-analysis | — |
+| DSY02 | Design Tokens：色彩、字體、間距 | 已發布（閘門通過） | DSY01 | dom-explorer | — |
+| DSY03 | Token 分層：基礎、語意、元件 | 已發布（閘門通過） | DSY02 | dom-explorer | — |
+| DSY04 | 主題與多品牌 | 大綱 | DSY03 | design-token-board | — |
+| DSY05 | 元件解剖：結構、變體、狀態 | 大綱 | DSY02 | case-study-board | — |
+| DSY06 | 元件 API 規格：屬性與組合 | 待先修 | DSY05 | case-study-board | 先修 DSY05 |
+| DSY07 | 把無障礙內建到元件 | 待先修 | DSY05 | a11y-checker | 先修 DSY05 |
+| DSY08 | 設計系統文件 | 待先修 | DSY05 | case-study-board | 先修 DSY05 |
+| DSY09 | 版本、變更紀錄與廢棄 | 待先修 | DSY08 | case-study-board | 先修 DSY08 |
+| DSY10 | 設計到程式：Token 輸出管線 | 大綱 | DSY03 | pipeline-diagram | — |
+| DSY11 | 治理與貢獻流程 | 待先修 | DSY09 | process-model | 先修 DSY09 |
+| DSY12 | 設計系統島綜合專題：一個迷你設計系統 | 待先修 | DSY04、DSY07、DSY10 | challenge-stages | 先修 DSY04、DSY07、DSY10 |
 
 ### 網頁與應用開發群島 · 網頁基礎島（WEB）
 

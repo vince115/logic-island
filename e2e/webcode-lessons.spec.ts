@@ -1,6 +1,7 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { isSiteConsoleError, isSitePageError, notKeyboard, pickByTyping, trackNavigation, typeKeys } from './browser-input';
 import { curriculum, islands, lessons } from '@/content/curriculum';
+import { getIsland } from '@/content/world';
 import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
 import { cssValue, designCss, formatValue, isHtmlFragment, isPanel } from '@/lib/webcode/controls';
 import { fileKinds, isWebCheck, moduleNames, WEB_FILE_LABELS, WEB_SANDBOX, type WebControl, type WebDesignPanel, type WebDesignState, type WebDesignValue, type WebExercise } from '@/lib/webcode/lesson';
@@ -124,8 +125,9 @@ async function setControl(page: Page, box: Locator, c: WebControl, from: WebDesi
     await f.slider!.focus();
     for (let i = 0; i < Math.abs(steps); i++) await page.keyboard.press(steps > 0 ? 'ArrowRight' : 'ArrowLeft');
     await expect(f.slider!, c.id).toHaveAttribute('aria-valuetext', formatValue(c, to));
-  } else if (c.input === 'keyword') {
+  } else if (c.input === 'keyword' || c.input === 'token') {
     // UI-2b: a keyword control (W18b) is a native select listing each value with its name (formatValue), in order.
+    // DSY-1: so is a token control (W18d): each option reads var(--name) with the token's name in the learner's words.
     const options = c.values.map(v => formatValue(c, v));
     await expect(f.value, c.id).toHaveJSProperty('tagName', 'SELECT');
     await expect(f.value.locator('option'), c.id).toHaveText(options);
@@ -720,6 +722,35 @@ test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04–IXD11、IXD14）：�
   // and its case board; 60 s more, as each lesson before it.
   const withPanels = ixdLessons.filter(l => !['IXD03', 'IXD12', 'IXD13'].includes(l.lessonId));
   expect(withPanels.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD14']);
+  test.setTimeout(60_000 * withPanels.length);
+  await panelsAt375(page, withPanels);
+});
+
+const dsyLessons = webLessons.filter(l => l.islandId === 'design-systems');
+const dsyIsland = { ...islands.find(i => i.id === 'design-systems')!, lessonCount: getIsland('design-systems')!.lessonCount };
+
+test('設計系統島開放（DSY-1）：課綱目錄列出 12 堂、DSY01–DSY03 可點、其餘 9 堂規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+  // DSY-1 (2026-12-09): the island opens with DSY01 (case-analysis first; its fixed web-code page puts it among the web-code
+  // lessons too), DSY02 and DSY03. DSY04–DSY12 are planned: the island's card says 部分開放 (published < lessonCount).
+  expect(dsyLessons.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03']);
+  expect(dsyLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'design-systems').map(l => l.lessonId));
+  await page.goto('/curriculum');
+  const island = page.getByRole('region', { name: /設計系統島/ });
+  await expect(island.getByRole('listitem')).toHaveCount(dsyIsland.lessonCount);
+  await expect(island.locator('ol a')).toHaveCount(dsyLessons.length);
+  for (const l of dsyLessons) await expect(island.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
+  await expect(island.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(dsyIsland.lessonCount - dsyLessons.length);
+  await page.goto('/regions/design');
+  const card = page.getByRole('article', { name: new RegExp(dsyIsland.name) });
+  await expect(card).toContainText('部分開放');
+  await expect(card.getByRole('link')).toHaveAttribute('href', '/curriculum#island-design-systems');
+  await expect(card.getByRole('link')).toContainText(`${dsyLessons.length} 堂已開放`);
+});
+
+test('DSY 課的面板在 375 px（DSY02、DSY03）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+  // DSY01's page is a fixed example (no panel), so it is not here. DSY03's token controls (W18d) are native selects.
+  const withPanels = dsyLessons.filter(l => (curriculum.contents[l.lessonId]!.webCode!.modes ?? []).length > 0);
+  expect(withPanels.map(l => l.lessonId)).toEqual(['DSY02', 'DSY03']);
   test.setTimeout(60_000 * withPanels.length);
   await panelsAt375(page, withPanels);
 });
