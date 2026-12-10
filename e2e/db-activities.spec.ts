@@ -21,7 +21,9 @@ const test = base.extend<{ consoleGuard: void }>({
 const db = lessons.filter(l => l.islandId === 'databases' && l.lessonStatus === 'complete');
 const content = (id: string) => curriculum.contents[id as 'DB01']!;
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const find = <T>(pick: (id: string) => T[] | undefined) => db.flatMap(l => (pick(l.lessonId) ?? []).map(item => ({ lesson: l, item })));
+// MIS-4b: exercises are found on every complete lesson, so MIS11's SQL and ER exercises are covered with the database island's.
+const written = lessons.filter(l => l.lessonStatus === 'complete');
+const find = <T>(pick: (id: string) => T[] | undefined) => written.flatMap(l => (pick(l.lessonId) ?? []).map(item => ({ lesson: l, item })));
 
 test('DDL／DML 練習：執行後比對檢查敘述，錯誤的設計被指出，參考解答與另一種寫法通過', async ({ page }) => {
   const probes = find<SqlExercise>(id => content(id).sql?.exercises.filter(e => e.probes));
@@ -69,23 +71,27 @@ async function fillRoles(builder: Locator, exercise: ErExercise, roles: Record<s
 test('ER 圖建構：依選擇即時畫出 ER 圖與文字版，依意義檢查，錯的詞語附提示', async ({ page }) => {
   const exercises = find<ErExercise>(id => content(id).er?.exercises);
   test.skip(!exercises.length, 'no ER exercise yet');
-  const { lesson, item: exercise } = exercises[0];
-  await page.goto(`/curriculum/${lesson.slug}`);
-  const article = page.getByRole('article', { name: exercise.title });
-  await expect(article.getByText('還沒有實體')).toBeVisible();
-  await fillRoles(article, exercise, exercise.answer);
-  await expect(article.getByRole('img', { name: /你的 ER 圖/ })).toBeVisible();
-  await expect(article.getByText('你的 ER 圖（文字版）')).toBeVisible();
-  await article.getByRole('button', { name: '檢查 ER 模型' }).click();
-  await expect(article.getByText(/全部正確/)).toBeVisible();
-  // One realistic mistake: the check names the term and gives its hint, not the answer.
-  const mistake = exercise.mistakes[0], [term] = Object.keys(mistake.roles);
-  await article.getByRole('button', { name: '全部清除' }).click();
-  await fillRoles(article, exercise, { ...exercise.answer, ...mistake.roles });
-  await article.getByRole('button', { name: '檢查 ER 模型' }).click();
-  await expect(article.getByText(/還有 \d+ 個詞語不對/)).toBeVisible();
-  await expect(article.getByRole('group', { name: exercise.terms.find(t => t.id === term)!.label, exact: true }).getByText(/提示：/)).toBeVisible();
-  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+  // The first ER exercise of each island that has one (DB, and MIS11 since MIS-4b).
+  const firsts = exercises.filter((e, i) => exercises.findIndex(x => x.lesson.islandId === e.lesson.islandId) === i);
+  expect(firsts.map(e => e.lesson.islandId)).toEqual(['databases', 'information-systems']);
+  for (const { lesson, item: exercise } of firsts) {
+    await page.goto(`/curriculum/${lesson.slug}`);
+    const article = page.getByRole('article', { name: exercise.title });
+    await expect(article.getByText('還沒有實體')).toBeVisible();
+    await fillRoles(article, exercise, exercise.answer);
+    await expect(article.getByRole('img', { name: /你的 ER 圖/ })).toBeVisible();
+    await expect(article.getByText('你的 ER 圖（文字版）')).toBeVisible();
+    await article.getByRole('button', { name: '檢查 ER 模型' }).click();
+    await expect(article.getByText(/全部正確/)).toBeVisible();
+    // One realistic mistake: the check names the term and gives its hint, not the answer.
+    const mistake = exercise.mistakes[0], [term] = Object.keys(mistake.roles);
+    await article.getByRole('button', { name: '全部清除' }).click();
+    await fillRoles(article, exercise, { ...exercise.answer, ...mistake.roles });
+    await article.getByRole('button', { name: '檢查 ER 模型' }).click();
+    await expect(article.getByText(/還有 \d+ 個詞語不對/)).toBeVisible();
+    await expect(article.getByRole('group', { name: exercise.terms.find(t => t.id === term)!.label, exact: true }).getByText(/提示：/)).toBeVisible();
+    expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+  }
 });
 
 test('正規化：工作台算出閉包、候選鍵與正規形式；候選鍵與分解練習依條件檢查', async ({ page }) => {

@@ -47,9 +47,9 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
     expect(outline('CLD04').prerequisites).toEqual(['CLD02', 'SRV01']);
   });
   it('refuses a lesson whose cloud stage is not built, and lessons of other islands', () => {
-    expect(CLOUD_STAGES_BUILT).toEqual([]);
-    expect(() => outline('CLD03')).toThrow('CLD03: the cloud stage E41 is not built yet');
-    expect(() => outline('CLD10')).toThrow('CLD10: the cloud stage E41, E42 is not built yet');
+    expect(CLOUD_STAGES_BUILT).toEqual(['E41']);
+    expect(outline('CLD03')).toMatchObject({ blueprintId: 'CLD03', activity: CLD_SHAPES.CLD03.activity });
+    expect(() => outline('CLD10')).toThrow('CLD10: the cloud stage E42 is not built yet');
     expect(() => outline('CLD11')).toThrow(/E42, E43 is not built yet/);
     expect(() => outline('CLD14')).toThrow('CLD14: the cloud stage RTO is not built yet');
     expect(() => outline('KUB12')).toThrow(/not a cloud infrastructure lesson/);
@@ -63,25 +63,26 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
   });
 });
 
-describe('the cloud-infrastructure island: published from CLD-1', () => {
-  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD02 written in id order and in its unit; the rest stay planned outlines without a page', () => {
+describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02) and CLD-2 (CLD03–CLD05)', () => {
+  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD05 written in id order and in their units; the rest stay planned outlines without a page', () => {
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.indexOf('cloud-infrastructure')).toBe(ISLAND_IDS.indexOf('network-servers') + 1);
     expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('cloud-infrastructure') + 1);
     expect(ISLAND_PREFIX['cloud-infrastructure']).toBe('CLD');
     const written = lessons.filter(l => l.islandId === 'cloud-infrastructure');
-    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02']);
-    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }]);
+    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05']);
+    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }]);
     expect(UNITS['cloud-infrastructure'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     for (const l of written) {
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
-      expect([l.capabilities, l.activity, l.supportedLanguages], l.lessonId).toEqual([['case-analysis'], 'case-analysis', []]);
-      expect(curriculum.contents[l.lessonId]?.cases, l.lessonId).toBeTruthy();
+      expect([l.capabilities, l.activity], l.lessonId).toEqual([CLD_SHAPES[l.lessonId].capabilities, CLD_SHAPES[l.lessonId].activity]);
+      const c = curriculum.contents[l.lessonId]!, kind = l.capabilities[0];
+      expect(kind === 'case-analysis' ? !!c.cases : kind === 'terminal' ? !!c.terminal : !!c.network, l.lessonId).toBe(true);
     }
     const planned = lessonsOfIsland('cloud-infrastructure');
     expect(planned.map(l => l.lessonId)).toEqual(ids);
-    expect(planned.slice(0, 2).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
-    for (const l of planned.slice(2)) {
+    expect(planned.slice(0, 5).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
+    for (const l of planned.slice(5)) {
       expect(l.lessonStatus, l.lessonId).toBe('planned');
       expect(l.href, l.lessonId).toBeUndefined();
       expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();
@@ -93,7 +94,7 @@ describe('the cloud-infrastructure island: published from CLD-1', () => {
   it('gives a number blank only a unit the learner may type after the number (CASE_UNIT): the reference answer is written with it', () => {
     // CLD-1 integration: 次/秒 and ms are not in CASE_UNIT, so 「500 次/秒」 was refused as 「填一個數字」; those blanks name
     // the unit in their label and carry none.
-    const units = lessons.filter(l => l.islandId === 'cloud-infrastructure').flatMap(l => curriculum.contents[l.lessonId]!.cases!.exercises)
+    const units = lessons.filter(l => l.islandId === 'cloud-infrastructure').flatMap(l => curriculum.contents[l.lessonId]!.cases?.exercises ?? [])
       .flatMap(e => e.kind === 'table' ? e.blanks.flatMap(b => 'query' in b ? [[e.id, b.id, 'unit' in b.query ? b.query.unit : undefined] as const] : []) : []);
     expect(units.length).toBeGreaterThan(0);
     for (const [exercise, blank, unit] of units) if (unit) expect(CASE_UNIT.test(unit), `${exercise} ${blank}: ${unit}`).toBe(true);
@@ -102,7 +103,8 @@ describe('the cloud-infrastructure island: published from CLD-1', () => {
   it('scores every number blank as typed: the bare number passes, a wrong number is value.wrong, an unsupported unit is value.format', () => {
     let checked = 0;
     for (const l of lessons.filter(x => x.islandId === 'cloud-infrastructure')) {
-      const cases = curriculum.contents[l.lessonId]!.cases!;
+      const cases = curriculum.contents[l.lessonId]!.cases;
+      if (!cases) continue; // CLD03 is a terminal lesson, CLD04 a packet journey
       for (const e of cases.exercises) {
         if (e.kind !== 'table') continue;
         const s = resolveScenario(scenarioOf(cases.scenarios, e)), reference = referenceCaseAnswer(e, s);
@@ -120,6 +122,6 @@ describe('the cloud-infrastructure island: published from CLD-1', () => {
         }
       }
     }
-    expect(checked).toBe(7); // CLD01: sep, total, saved, months, even; CLD02: b, isle.
+    expect(checked).toBe(8); // CLD01: sep, total, saved, months, even; CLD02: b, isle; CLD05: passing.
   });
 });

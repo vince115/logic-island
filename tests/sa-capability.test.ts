@@ -212,8 +212,10 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     const keepsCase = ['MIS04', 'MIS08'];
     for (const l of curriculum.lessons) {
       const modelOnly = l.lessonId === 'SA07';
-      // CLD-1: the cloud infrastructure island's case lessons (CLD01, CLD02) are case-analysis only (cloud-capability.test.ts).
-      const cases = (l.islandId === 'systems-analysis' && !modelOnly) || l.islandId === 'information-systems' || l.islandId === 'cloud-infrastructure' || ['UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13'].includes(l.lessonId), paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD09', 'IXD10', 'IXD11', 'IXD14'].includes(l.lessonId);
+      // MIS-4b: MIS11 is the information-systems island's SQL lesson (sql-playground on sql and er-diagram, MIS0 §9.1a item 2), not case-analysis.
+      // CLD-1: the cloud infrastructure island's case lessons (CLD01, CLD02; CLD-2: CLD05) are case-analysis only (cloud-capability.test.ts);
+      // CLD03 (terminal) and CLD04 (network-protocol) are not.
+      const cases = (l.islandId === 'systems-analysis' && !modelOnly) || (l.islandId === 'information-systems' && l.lessonId !== 'MIS11') || ['CLD01', 'CLD02', 'CLD05'].includes(l.lessonId) || ['UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13'].includes(l.lessonId), paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD09', 'IXD10', 'IXD11', 'IXD14'].includes(l.lessonId);
       const model = l.capabilities.includes('model-diagram');
       expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases || paired);
       expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && (!model || keepsCase.includes(l.lessonId)));

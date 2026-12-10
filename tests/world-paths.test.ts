@@ -51,11 +51,13 @@ describe('learning paths (F.0)', () => {
     expect(h.completion.learnable).toBe(false);
   });
 
-  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), the others not yet', () => {
+  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), the others not yet', () => {
     expect(path('A-apcs-cs-foundations').completion).toEqual({ lessonCount: 60, completeLessons: 60, plannedLessons: 0, learnable: true, rule: 'all-lessons' });
     // CN20 completes the networks island, the last planned lesson on path C.
     expect(path('C-network-and-systems').completion).toMatchObject({ plannedLessons: 0, learnable: true });
-    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'C-network-and-systems', 'G-frontend-engineering']);
+    // CLD-2: CLD03–CLD05 were path K's (全端部署) last planned lesson, so it is learnable too (62/62).
+    expect(path('K-fullstack-deployment').completion).toMatchObject({ lessonCount: 62, completeLessons: 62, plannedLessons: 0, learnable: true });
+    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'C-network-and-systems', 'G-frontend-engineering', 'K-fullstack-deployment']);
   });
 
   it('counts the written database lessons as available on every path that has them, and the rest as planned (F.1a)', () => {
@@ -161,7 +163,8 @@ describe('activity registry (F.0)', () => {
     // DKR-1: the Docker island's container-playground lessons (DKR03, DKR04) are terminal-sim lessons too. CICD-2: so is CICD02 (decision-simulation in the blueprint).
     // KUB-1: and the Kubernetes island's cluster-sim lessons (KUB01, KUB03, KUB04; KUB-2: KUB05, KUB06; KUB-3: KUB08–KUB10; KUB-4: KUB11).
     // OPS-1: OPS04 (containers for AI services) is a terminal-sim lesson on the runtime profile.
-    expect(getActivity('terminal-sim')!.subjects).toEqual(['labs', 'ai-engineering', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
+    // CLD-2: CLD03 (cloud VMs) is a terminal-sim lesson on the cloud profile (E41).
+    expect(getActivity('terminal-sim')!.subjects).toEqual(['labs', 'ai-engineering', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
     // KUB-4: KUB11 was the last lesson outlined with cluster-sim and no lab offers it, so it leaves the registry; KUB13 and
     // KUB14, outlined with metric-explorer, are monitoring-dashboard lessons, so metric-explorer stays planned for ML alone.
     expect(getActivity('cluster-sim')).toBeUndefined();

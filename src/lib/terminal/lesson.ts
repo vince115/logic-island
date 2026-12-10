@@ -26,6 +26,8 @@ import type { TerminalActions } from './actions-lesson';
 import { remoteDocker, remoteResponders, type TerminalRemoteDeploy } from './deploy-lesson';
 import { settleArt } from './artifacts-run';
 import type { TerminalKube } from './kube-lesson';
+import { cloudState, templatePackages, templateRemote, type TerminalCloud } from './egret-lesson';
+import { NAME as VM_NAME } from './egret-model';
 
 /*
  * LNX-0 (2026-11-22): the terminal lesson capability (docs/curriculum/LNX0_TERMINAL_CAPABILITY.md). A Linux lesson
@@ -203,6 +205,8 @@ export interface TerminalMachine {
   actions?: TerminalActions;
   /** E32 (the local machine): a simulated Kubernetes cluster and the admin kubeconfig (kube-lesson.ts). */
   kube?: TerminalKube;
+  /** E41 (the local machine): the 白鷺雲 account egret acts on: key pairs, VMs, static IPs (egret-lesson.ts). */
+  cloud?: TerminalCloud;
 }
 
 /**
@@ -333,7 +337,7 @@ export type TerminalCheck =
   /** E10–E12: listen, dns and http (server-lesson.ts); E20: container and image (docker-lesson.ts); E25: branch, worktree and tag (git-checks.ts); E26: pull-request and protection (forge-checks.ts); E27: workflow (workflow-checks.ts); E28: run (actions-checks.ts); E29: secret and variable (artifacts-checks.ts); E30: environment and deployment (environments-checks.ts). */
   | ServerCheck;
 export const TERMINAL_CHECK_KINDS = ['exists', 'absent', 'mode', 'owner', 'content', 'cwd', 'output', 'unchanged', 'link', 'user', 'group', 'umask', 'process', 'package', 'service',
-  'ssh', 'known-host', 'cron', 'timer', 'listen', 'dns', 'http', 'cert', 'nginx', 'reach', 'firewall', 'tunnel', 'cache', 'container', 'image', 'build', 'volume', 'network', 'compose', 'registry', 'branch', 'worktree', 'tag', 'pull-request', 'protection', 'workflow', 'run', 'secret', 'variable', 'environment', 'deployment', 'kube-object', 'kube-pod', 'kube-workload', 'kube-rollout', 'kube-service', 'kube-config', 'kube-volume', 'helm-release', 'kube-hpa'] as const satisfies readonly TerminalCheck['kind'][];
+  'ssh', 'known-host', 'cron', 'timer', 'listen', 'dns', 'http', 'cert', 'nginx', 'reach', 'firewall', 'tunnel', 'cache', 'container', 'image', 'build', 'volume', 'network', 'compose', 'registry', 'branch', 'worktree', 'tag', 'pull-request', 'protection', 'workflow', 'run', 'secret', 'variable', 'environment', 'deployment', 'kube-object', 'kube-pod', 'kube-workload', 'kube-rollout', 'kube-service', 'kube-config', 'kube-volume', 'helm-release', 'kube-hpa', 'cloud-vm', 'cloud-disk', 'cloud-key'] as const satisfies readonly TerminalCheck['kind'][];
 /** E7: the checks of files that may name a remote machine (host). */
 const PATH_KINDS = ['exists', 'absent', 'mode', 'owner', 'content', 'unchanged', 'link'];
 
@@ -360,6 +364,8 @@ export interface TerminalVariant {
   forge?: TerminalForge;
   /** E32: another cluster (replacing the machine's kube: other nodes, objects), so an answer read from kubectl get cannot be typed in. */
   kube?: TerminalKube;
+  /** E41: another account (replacing the machine's cloud: other VMs, other addresses), so an answer read from egret cannot be typed in. */
+  cloud?: TerminalCloud;
 }
 
 export interface TerminalExercise {
@@ -393,7 +399,7 @@ const SYSTEM_FIELDS = ['kernel', 'release', 'version', 'machine', 'os'] as const
 /** E1: the shell profile a machine's sessions use (lab unless it says files, streams or users). */
 export const profileOf = (machine: Pick<TerminalMachine, 'profile'>): ShellProfile => PROFILES[machine.profile ?? 'lab'] ?? LAB_PROFILE;
 /** Each profile includes the ones before it: files (E1) < streams (E2) < users (E3) < processes (E4) < packages (E5) < services (E6). */
-const RANK: Record<ProfileId, number> = { lab: 0, files: 1, streams: 2, users: 3, processes: 4, packages: 5, services: 6, remote: 7, scripting: 8, scheduling: 9, sockets: 10, dns: 11, http: 12, tls: 13, nginx: 14, proxy: 15, firewall: 16, tunnels: 17, edge: 18, diagnostics: 19, containers: 20, images: 21, 'storage-net': 22, compose: 23, runtime: 24, git: 25, forge: 26, workflows: 27, actions: 28, artifacts: 29, environments: 30, 'deploy-hosts': 31, cluster: 32, probes: 33, workloads: 34, 'kube-net': 35, 'kube-config': 36, ingress: 37, 'kube-storage': 38, helm: 39, autoscaling: 40 };
+const RANK: Record<ProfileId, number> = { lab: 0, files: 1, streams: 2, users: 3, processes: 4, packages: 5, services: 6, remote: 7, scripting: 8, scheduling: 9, sockets: 10, dns: 11, http: 12, tls: 13, nginx: 14, proxy: 15, firewall: 16, tunnels: 17, edge: 18, diagnostics: 19, containers: 20, images: 21, 'storage-net': 22, compose: 23, runtime: 24, git: 25, forge: 26, workflows: 27, actions: 28, artifacts: 29, environments: 30, 'deploy-hosts': 31, cluster: 32, probes: 33, workloads: 34, 'kube-net': 35, 'kube-config': 36, ingress: 37, 'kube-storage': 38, helm: 39, autoscaling: 40, cloud: 41 };
 const rankOf = (machine: Pick<TerminalMachine, 'profile'>) => RANK[machine.profile ?? 'lab'] ?? 0;
 /** E10–E12: which of the server stages a machine's profile has. */
 const levelsOf = (machine: Pick<TerminalMachine, 'profile'>): ServerLevels => ({
@@ -401,7 +407,7 @@ const levelsOf = (machine: Pick<TerminalMachine, 'profile'>): ServerLevels => ({
   proxy: rankOf(machine) >= RANK.proxy, firewall: rankOf(machine) >= RANK.firewall, tunnels: rankOf(machine) >= RANK.tunnels,
   edge: rankOf(machine) >= RANK.edge, diagnostics: rankOf(machine) >= RANK.diagnostics, containers: rankOf(machine) >= RANK.containers, images: rankOf(machine) >= RANK.images, storageNet: rankOf(machine) >= RANK['storage-net'], compose: rankOf(machine) >= RANK.compose, runtime: rankOf(machine) >= RANK.runtime, git: rankOf(machine) >= RANK.git, forge: rankOf(machine) >= RANK.forge,
   workflows: rankOf(machine) >= RANK.workflows, actions: rankOf(machine) >= RANK.actions, artifacts: rankOf(machine) >= RANK.artifacts, environments: rankOf(machine) >= RANK.environments,
-  deployHosts: rankOf(machine) >= RANK['deploy-hosts'], cluster: rankOf(machine) >= RANK.cluster, probes: rankOf(machine) >= RANK.probes, workloads: rankOf(machine) >= RANK.workloads, kubeNet: rankOf(machine) >= RANK['kube-net'], kubeConfig: rankOf(machine) >= RANK['kube-config'], ingress: rankOf(machine) >= RANK.ingress, kubeStorage: rankOf(machine) >= RANK['kube-storage'], helm: rankOf(machine) >= RANK.helm, autoscaling: rankOf(machine) >= RANK.autoscaling,
+  deployHosts: rankOf(machine) >= RANK['deploy-hosts'], cluster: rankOf(machine) >= RANK.cluster, probes: rankOf(machine) >= RANK.probes, workloads: rankOf(machine) >= RANK.workloads, kubeNet: rankOf(machine) >= RANK['kube-net'], kubeConfig: rankOf(machine) >= RANK['kube-config'], ingress: rankOf(machine) >= RANK.ingress, kubeStorage: rankOf(machine) >= RANK['kube-storage'], helm: rankOf(machine) >= RANK.helm, autoscaling: rankOf(machine) >= RANK.autoscaling, cloud: rankOf(machine) >= RANK.cloud,
 });
 
 /** E3: a users machine's database: the base and its user (defaultAccounts) with the machine's groups and users laid over it. */
@@ -458,7 +464,16 @@ export function machineState(given: TerminalMachine): FsState {
   const scheduled: FsState = rankOf(machine) >= RANK.scheduling ? { ...system, schedule: { timezone: machine.timezone ?? 'UTC', mta: !!machine.mta } } : system;
   const hosts: RemoteHost[] = (machine.remotes ?? []).map(r => ({ host: r.host, address: r.address, aliases: [...r.aliases ?? []], passwords: [...r.passwords ?? []], state: remoteState(machine, r) }));
   const lv = levelsOf(machine), address = machine.address ?? (lv.sockets ? interfacesOfMachine(machine)[0]?.address : undefined) ?? '10.0.0.10';
-  return serverState(machine, { ...scheduled, net: { address, seed: machine.keySeed ?? machine.id, hosts, connections: 0 } }, lv);
+  const served = serverState(machine, { ...scheduled, net: { address, seed: machine.keySeed ?? machine.id, hosts, connections: 0 } }, lv);
+  // E41: the account, its VMs booted from a template built like a remote (with the VMs' package mirror).
+  return lv.cloud && machine.cloud ? cloudState(machine, served, cloudTemplate(machine, machine.cloud), PROFILES.cloud) : served;
+}
+/** E41: the machine a new VM boots from: an E7 remote of the lesson machine (user ubuntu) with the account's package mirror, sshd and nginx data. */
+function cloudTemplate(machine: TerminalMachine, cloud: TerminalCloud): FsState {
+  const r = templateRemote();
+  const { net: _n, ...state } = machineState({ ...remoteMachine(machine, r), packages: templatePackages(cloud) });
+  void _n;
+  return { ...state, sshd: { ...hostKey(r.hostKey, r.host), applied: readSshdConfig(state.nodes, true).options, forwarding: true }, nginx: { connections: 0, proxy: true, edge: true } };
 }
 
 const fileOf = (path: string, content: string, mode = 0o644): TerminalFile => ({ path, kind: 'file', mode, owner: 'root', content });
@@ -574,7 +589,7 @@ export function variantMachine(machine: TerminalMachine, variant: TerminalVarian
     ...variant.now !== undefined ? { now: variant.now } : {}, ...variant.dnsCache ? { dnsCache: variant.dnsCache } : {},
     ...variant.upstreamConnections ? { upstreamConnections: variant.upstreamConnections } : {}, ...variant.accounts ? { accounts: variant.accounts } : {}, ...variant.packages ? { packages: variant.packages } : {}, ...variant.paths ? { paths: variant.paths } : {},
     ...variant.docker ? { docker: variant.docker } : {}, ...variant.git ? { git: variant.git } : {}, ...variant.forge ? { forge: variant.forge } : {},
-    ...variant.kube ? { kube: variant.kube } : {},
+    ...variant.kube ? { kube: variant.kube } : {}, ...variant.cloud ? { cloud: variant.cloud } : {},
   };
 }
 
@@ -607,7 +622,7 @@ export function describeCheck(check: TerminalCheck): string {
 }
 function describe(check: TerminalCheck): string {
   switch (check.kind) {
-    case 'listen': case 'dns': case 'http': case 'cert': case 'nginx': case 'reach': case 'firewall': case 'tunnel': case 'cache': case 'container': case 'image': case 'build': case 'volume': case 'network': case 'compose': case 'registry': case 'branch': case 'worktree': case 'tag': case 'pull-request': case 'protection': case 'workflow': case 'run': case 'secret': case 'variable': case 'environment': case 'deployment': case 'kube-object': case 'kube-pod': case 'kube-workload': case 'kube-rollout': case 'kube-service': case 'kube-config': case 'kube-volume': case 'helm-release': case 'kube-hpa': return describeServerCheck(check);
+    case 'listen': case 'dns': case 'http': case 'cert': case 'nginx': case 'reach': case 'firewall': case 'tunnel': case 'cache': case 'container': case 'image': case 'build': case 'volume': case 'network': case 'compose': case 'registry': case 'branch': case 'worktree': case 'tag': case 'pull-request': case 'protection': case 'workflow': case 'run': case 'secret': case 'variable': case 'environment': case 'deployment': case 'kube-object': case 'kube-pod': case 'kube-workload': case 'kube-rollout': case 'kube-service': case 'kube-config': case 'kube-volume': case 'helm-release': case 'kube-hpa': case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return describeServerCheck(check);
     case 'exists': return `${check.path} 應該存在${check.type === 'dir' ? '（目錄）' : check.type === 'file' ? '（檔案）' : ''}`;
     case 'absent': return `${check.path} 應該不存在`;
     case 'mode': return `${check.path} 的權限應該是 ${octal(check.mode)}`;
@@ -670,7 +685,7 @@ function failure(check: TerminalCheck, start0: FsState, end00: FsState, outputs:
   const node = 'path' in check ? end.nodes.get(check.path) : undefined;
   const kindName = (n: FsNode) => n.kind === 'dir' ? '目錄' : n.kind === 'link' ? '符號連結' : '檔案';
   switch (check.kind) {
-    case 'listen': case 'dns': case 'http': case 'cert': case 'nginx': case 'reach': case 'firewall': case 'tunnel': case 'cache': case 'container': case 'image': case 'build': case 'volume': case 'network': case 'compose': case 'registry': case 'branch': case 'worktree': case 'tag': case 'pull-request': case 'protection': case 'workflow': case 'run': case 'secret': case 'variable': case 'environment': case 'deployment': case 'kube-object': case 'kube-pod': case 'kube-workload': case 'kube-rollout': case 'kube-service': case 'kube-config': case 'kube-volume': case 'helm-release': case 'kube-hpa': return serverFailure(check, end, h => hostState(end, h), dnsResolver);
+    case 'listen': case 'dns': case 'http': case 'cert': case 'nginx': case 'reach': case 'firewall': case 'tunnel': case 'cache': case 'container': case 'image': case 'build': case 'volume': case 'network': case 'compose': case 'registry': case 'branch': case 'worktree': case 'tag': case 'pull-request': case 'protection': case 'workflow': case 'run': case 'secret': case 'variable': case 'environment': case 'deployment': case 'kube-object': case 'kube-pod': case 'kube-workload': case 'kube-rollout': case 'kube-service': case 'kube-config': case 'kube-volume': case 'helm-release': case 'kube-hpa': case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return serverFailure(check, end, h => hostState(end, h), dnsResolver);
     case 'exists':
       if (!node) return '它還不存在';
       return check.type && node.kind !== check.type ? `它是${kindName(node)}` : null;
@@ -923,6 +938,7 @@ function systemProblems(machine: TerminalMachine): string[] {
   }
   for (const p of procs) if (p.ppid !== undefined && p.ppid !== 0 && !pids.has(p.ppid)) fail(`process ${p.pid}: its parent ${p.ppid} is not in the table`);
   if (machine.packages) problems.push(...packageProblems(machine.packages));
+  if (machine.cloud?.packages) problems.push(...packageProblems(machine.cloud.packages).map(p => `cloud: packages: ${p}`));
   if (rank < RANK.services || problems.length) return problems;
   const state = machineState(machine);
   for (const s of machine.services ?? []) {
@@ -1172,12 +1188,14 @@ export function terminalContentProblems(content: TerminalLessonContent, given?: 
       if (c.kind === 'package' && (machineRank < RANK.packages || !PACKAGE_NAME.test(c.name) || (c.version !== undefined && !PACKAGE_VERSION.test(c.version)))) fail(`${at}: a package check needs a packages machine (engine stage E5) and a valid name and version`);
       if (c.kind === 'service' && (machineRank < RANK.services || !UNIT.test(unitName(c.unit)) || (c.active !== undefined && !['active', 'inactive', 'failed'].includes(c.active)))) fail(`${at}: a service check needs a services machine (engine stage E6) and a unit name`);
       const remotes = valid.get(x.machine)?.remotes ?? [], known = (h: string) => remotes.some(r => r.host === h || r.address === h || (r.aliases ?? []).includes(h));
+      // E41: a VM of the cloud account is an E7 host by its name, created during the exercise; the ssh check itself fails when it is missing.
+      const vm = (h: string) => !!valid.get(x.machine)?.cloud && VM_NAME.test(h);
       if ('host' in c && c.host !== undefined && PATH_KINDS.includes(c.kind) && (machineRank < RANK.remote || !known(c.host))) fail(`${at}: a check on host ${c.host} needs a remote machine of that name (engine stage E7)`);
-      if ((c.kind === 'ssh' || c.kind === 'known-host') && (machineRank < RANK.remote || !known(c.host))) fail(`${at}: ${c.kind === 'ssh' ? 'an' : 'a'} ${c.kind} check needs a remote machine named ${c.host} (engine stage E7)`);
+      if ((c.kind === 'ssh' || c.kind === 'known-host') && (machineRank < RANK.remote || !(known(c.host) || (c.kind === 'ssh' && vm(c.host))))) fail(`${at}: ${c.kind === 'ssh' ? 'an' : 'a'} ${c.kind} check needs a remote machine named ${c.host} (engine stage E7)`);
       if (c.kind === 'ssh' && (!ACCOUNT_NAME.test(c.user) || !['publickey', 'password'].includes(c.method) || typeof c.allowed !== 'boolean')) fail(`${at}: an ssh check needs a user, a method (publickey or password) and allowed`);
       if (c.kind === 'cron' && (machineRank < RANK.scheduling || (c.schedule !== undefined && 'error' in parseCron(c.schedule.trim().split(/\s+/))) || (c.user !== undefined && !ACCOUNT_NAME.test(c.user)))) fail(`${at}: a cron check needs a scheduling machine (engine stage E9) and a valid schedule`);
       if (c.kind === 'timer' && (machineRank < RANK.scheduling || !TIMER.test(c.unit) || (c.next !== undefined && parseTime(c.next) === undefined))) fail(`${at}: a timer check needs a scheduling machine (engine stage E9), a unit like backup.timer and a next time YYYY-MM-DD HH:MM:SS`);
-      if (c.kind === 'listen' || c.kind === 'dns' || c.kind === 'http' || c.kind === 'cert' || c.kind === 'nginx' || c.kind === 'cache' || c.kind === 'container' || c.kind === 'image' || c.kind === 'build' || c.kind === 'volume' || c.kind === 'network' || c.kind === 'compose' || c.kind === 'registry' || c.kind === 'branch' || c.kind === 'worktree' || c.kind === 'tag' || c.kind === 'pull-request' || c.kind === 'protection' || c.kind === 'workflow' || c.kind === 'run' || c.kind === 'secret' || c.kind === 'variable' || c.kind === 'environment' || c.kind === 'deployment' || c.kind === 'kube-object' || c.kind === 'kube-pod' || c.kind === 'kube-workload' || c.kind === 'kube-rollout' || c.kind === 'kube-service' || c.kind === 'kube-config' || c.kind === 'kube-volume' || c.kind === 'helm-release' || c.kind === 'kube-hpa') { const p = serverCheckProblems(c, levelsOf(valid.get(x.machine) ?? {}), known); if (p) fail(`${at}: ${p}`); }
+      if (c.kind === 'listen' || c.kind === 'dns' || c.kind === 'http' || c.kind === 'cert' || c.kind === 'nginx' || c.kind === 'cache' || c.kind === 'container' || c.kind === 'image' || c.kind === 'build' || c.kind === 'volume' || c.kind === 'network' || c.kind === 'compose' || c.kind === 'registry' || c.kind === 'branch' || c.kind === 'worktree' || c.kind === 'tag' || c.kind === 'pull-request' || c.kind === 'protection' || c.kind === 'workflow' || c.kind === 'run' || c.kind === 'secret' || c.kind === 'variable' || c.kind === 'environment' || c.kind === 'deployment' || c.kind === 'kube-object' || c.kind === 'kube-pod' || c.kind === 'kube-workload' || c.kind === 'kube-rollout' || c.kind === 'kube-service' || c.kind === 'kube-config' || c.kind === 'kube-volume' || c.kind === 'helm-release' || c.kind === 'kube-hpa' || c.kind === 'cloud-vm' || c.kind === 'cloud-disk' || c.kind === 'cloud-key') { const p = serverCheckProblems(c, levelsOf(valid.get(x.machine) ?? {}), known); if (p) fail(`${at}: ${p}`); }
       // Fix (E19 batch): an output check may require that the answer came from a command matching fromCommand (a regular expression).
       if (c.kind === 'output' && c.fromCommand !== undefined) { try { new RegExp(c.fromCommand); } catch { fail(`${at}: fromCommand is not a regular expression`); } }
       // E16–E17: reach, firewall and tunnel may also name the exercise's machine itself.
@@ -1209,6 +1227,7 @@ export function terminalContentProblems(content: TerminalLessonContent, given?: 
       if (v.git !== undefined && rankOf(machine) < RANK.git) fail(`${at}: variant ${v.label}: git needs the git profile (engine stage E25)`);
       if (v.forge !== undefined && rankOf(machine) < RANK.forge) fail(`${at}: variant ${v.label}: forge needs the forge profile (engine stage E26)`);
       if (v.kube !== undefined && rankOf(machine) < RANK.cluster) fail(`${at}: variant ${v.label}: kube needs the cluster profile (engine stage E32)`);
+      if (v.cloud !== undefined && rankOf(machine) < RANK.cloud) fail(`${at}: variant ${v.label}: cloud needs the cloud profile (engine stage E41)`);
       for (const r of v.remotes ?? []) if (!(machine.remotes ?? []).some(m => m.host === r.host)) fail(`${at}: variant ${v.label}: remote ${r.host} is not a remote of the machine`);
       const p = machineProblems(variantMachine(machine, v));
       if (p.length) { variantsOk = false; for (const q of p) fail(`${at}: variant ${v.label}: ${q}`); }

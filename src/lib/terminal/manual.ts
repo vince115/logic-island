@@ -607,13 +607,29 @@ export const HELM_MANUAL: Record<'helm', ManualEntry> = {
   },
 };
 
+/** E41 (docs/curriculum/CLD0_E41_CLOUD.md): egret, the CLI of the made-up provider 白鷺雲. */
+export const CLOUD_MANUAL: Record<'egret', ManualEntry> = {
+  egret: {
+    usage: 'egret account | vm images|types|create|list|show|stop|start|terminate|resize|console | keypair import|list|delete | disk list|delete | ip allocate|list|attach|detach|release | billing',
+    summary: '白鷺雲的命令列工具（模擬環境：白鷺雲、帳號與價格都是虛構的，用來練習雲端主機的概念）',
+    description: [
+      'egret vm create --name 名稱 --image 映像 --type 機型 --key 金鑰對 [--user-data 檔案] 建立並啟動一台虛擬機：私有 IP 在 10.0.1.0/24，公有 IP 在 203.0.113.0/24；用 ssh ubuntu@公有IP 登入，網頁伺服器可以用 curl 連線。',
+      'egret keypair import --name 名稱 --public-key-file ~/.ssh/id_ed25519.pub 匯入公鑰；--user-data 的指令稿在第一次開機時以 root 執行一次（cloud-init），輸出在 /var/log/cloud-init-output.log 與 egret vm console。',
+      'egret vm stop 停止（磁碟保留、公有 IP 釋出），egret vm start 再啟動（換一個公有 IP，除非綁定了 egret ip 的固定 IP），egret vm terminate 終止（根磁碟預設一起刪除，--keep-disk 建立的會保留）。',
+      'egret billing 依目前的資源估算每小時與每月的費用；每個指令都可以加 --help，例如 egret vm create --help。',
+      '模擬環境不處理 #cloud-config、安全群組、映像的建立、多個區域與真實雲端的 API；那些只在課文說明。',
+    ],
+    options: [['--help', '每個指令與子指令的說明']],
+  },
+};
+
 /** The manual of a command in a profile with these features. */
 export function manualEntry(cmd: CommandName, features: Iterable<ShellFeature> = []): ManualEntry {
   const have = new Set(features);
   const special = FEATURE_MANUAL.find(([f, c]) => c === cmd && have.has(f));
   if (special) return special[2];
   return (MANUAL as Partial<Record<CommandName, ManualEntry>>)[cmd] ?? (STREAM_MANUAL as Partial<Record<CommandName, ManualEntry>>)[cmd] ?? (USER_MANUAL as Partial<Record<CommandName, ManualEntry>>)[cmd]
-    ?? (SYSTEM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (LATER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (SERVER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (DIAG_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (STORAGE_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (GIT_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (GH_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (KUBE_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (HELM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (BASE64_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (CONTAINER_MANUAL as Record<string, ManualEntry>)[cmd];
+    ?? (SYSTEM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (LATER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (SERVER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (DIAG_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (STORAGE_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (GIT_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (GH_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (KUBE_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (HELM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (CLOUD_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (BASE64_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (CONTAINER_MANUAL as Record<string, ManualEntry>)[cmd];
 }
 
 const optionLines = (options: [string, string][], indent: string, width: number) => options.map(([flag, text]) => `${indent}${flag.padEnd(width)}${text}`);

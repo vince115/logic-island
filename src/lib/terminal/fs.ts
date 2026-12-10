@@ -45,6 +45,7 @@ import type { LinkState } from './diag';
 import type { DockerState } from './docker';
 import type { GitState } from './git-state';
 import type { KubeState } from './kube-model';
+import type { CloudState } from './egret-model';
 import type { KubeNetView } from './kube-net';
 
 export interface FsNode {
@@ -182,6 +183,8 @@ export interface FsState {
   kube?: KubeState;
   /** E35: a view of the cluster's network (a pod's, or the learner's with NodePorts and LoadBalancers): kube-proxy's Service addresses, their turns, CoreDNS. */
   kubeNet?: KubeNetView;
+  /** E41: the 白鷺雲 account egret acts on (only the local machine of the cloud profile has one); its running VMs are hosts of net. */
+  cloud?: CloudState;
 }
 /** E13: what certbot keeps (the simulated CA's certificate lifetime in days, its order counter). */
 export interface TlsState { lifetime: number; orders: number }
