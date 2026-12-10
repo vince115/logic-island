@@ -82,9 +82,21 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### DSY-2：設計系統島 DSY04–DSY06（2026-12-09，`dsy/2-batch`，疊在 DSY-1 之上；DSY-1 分支已合併 main `5215c20`）
+### DSY-2：設計系統島 DSY04–DSY06（2026-12-09，`dsy/2-batch`，疊在 DSY-1 之上；DSY-1 分支已合併 main `5215c20`；2026-12-11 合併 main `a0bca32`）
 
 批次 85。隔離副本的樹與分支相同（旗標關）。
+
+合併 main `a0bca32`（#160 DSY-1、#161 CLD-3a、#162 MIS-BPMN）之後的樹 `463edb7`（2026-12-11，已發布 341／520）：
+
+- 衝突在 9 個檔案，每一份清單兩邊都保留：main 的 MIS10–MIS14、SA07 與 MIS11 的排除、CLD01／02／05／06、MIS-BPMN 的 `keepsCase`，加上 DSY04–DSY06。`sa-capability` 檢查「個案分析優先的課是 `['case-analysis', 'web-code']`」的那一行原本漏了 DSY06，這次補上。
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）。
+- Vitest 完整（機器負載 1.8–3）：**210 檔、6113 passed／430 skipped／0 failed**。
+- Production build 通過：373 個 HTML（main 370，多出 DSY04–DSY06 三頁）。
+- 初始 JavaScript：以同一個方法量 main `a0bca32` 與本批的 build（HTML 裡每個 `/_next/static` 的 script，gzip 第 9 級加總），兩邊相同：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，課程頁（DSY01、DSY03 與 DSY04–DSY06）都是 932,485 B。`static/chunks` 的 97 個 JS 檔內容完全相同，本批沒有新增或改變任何 JS。這個方法的數字與上面 DSY-1 head 時的量法不同，不能直接相比。
+- E2E（副本的 production build；桌機 1440 與 iPhone 13）：`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons` **495 passed／9 skipped／0 failed**。
+- 洩題掃描：`.next` 6829 段文字、`origin/main..463edb7` 70 段文字，都沒有私有題目的內容。
+
+以下是合併前（DSY-1 的 head `3ae3e7c` 加上本批）的結果：
 
 - TypeScript 通過；ESLint 0 個錯誤（12 個警告在 12 個沒有改的檔案，與 DSY-1 相同）。
 - Vitest 完整（機器負載 3–12）：**204 檔、6017 passed／1 failed／430 skipped**。
