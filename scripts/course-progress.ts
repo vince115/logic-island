@@ -15,7 +15,11 @@ import { publishProblems } from '@/lib/curriculum/publish-gate';
  *   node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/course-progress.ts
  *   ... scripts/course-progress.ts --check   (exit 1 if the report is out of date)
  */
-interface Batch { id: number; date: string; lessons: string[]; commit: string; pr?: string; merged?: string; tests: string; notes?: string }
+/**
+ * A batch: the lessons it published, or (MIS-BPMN, 2026-12-09) the published lessons it brought to a new version (`upgrades`,
+ * e.g. MIS04 and MIS08 to 1.1.0). An upgraded lesson keeps the batch that published it in the per-lesson table.
+ */
+interface Batch { id: number; date: string; lessons: string[]; upgrades?: string[]; commit: string; pr?: string; merged?: string; tests: string; notes?: string }
 const ROOT = process.cwd(), DATA = path.join(ROOT, 'docs/curriculum/data/course-production.json'), OUT = path.join(ROOT, 'docs/curriculum/COURSE_PRODUCTION_PROGRESS.md');
 const batches = (JSON.parse(readFileSync(DATA, 'utf8')) as { batches: Batch[] }).batches;
 const batchOf = new Map(batches.flatMap(b => b.lessons.map(id => [id, b] as const)));
@@ -33,11 +37,11 @@ const lines: string[] = [
   '| 項目 | 數量 |', '|---|---|',
   `| 已發布課程 | ${published} |`, `| 規劃中課程 | ${total - published} |`, `| 課程總數 | ${total} |`,
   `| 整體覆蓋率 | ${pct(published, total)} |`,
-  `| 最近一批（第 ${last?.id ?? '—'} 批）完成 | ${last?.lessons.length ?? 0} 堂（${last?.lessons.join('、') ?? '—'}） |`,
+  `| 最近一批（第 ${last?.id ?? '—'} 批）完成 | ${last?.lessons.length ?? 0} 堂（${last?.lessons.join('、') || '—'}）${last?.upgrades?.length ? `，升版 ${last.upgrades.join('、')}` : ''} |`,
   `| 可完整學完的學習路線 | ${learnable.length} 條（${learnable.map(p => p.title).join('、') || '—'}）／${learningPaths.length} 條 |`, '',
   '## 批次', '',
   '| 批次 | 日期 | 課程 | Commit | PR | 合併 | 驗證 |', '|---|---|---|---|---|---|---|',
-  ...batches.map(b => `| ${b.id} | ${b.date} | ${b.lessons.join('、')} | \`${b.commit}\` | ${b.pr ?? '—'} | ${b.merged ? `\`${b.merged}\`` : '未合併'} | ${b.tests} |`), '',
+  ...batches.map(b => `| ${b.id} | ${b.date} | ${[b.lessons.join('、'), b.upgrades?.length ? `升版：${b.upgrades.join('、')}` : ''].filter(Boolean).join('；') || '—'} | \`${b.commit}\` | ${b.pr ?? '—'} | ${b.merged ? `\`${b.merged}\`` : '未合併'} | ${b.tests} |`), '',
   '## 各區域與島嶼', '',
   '| 區域 | 島嶼 | 代碼 | 已發布 | 規劃中 | 覆蓋率 |', '|---|---|---|---|---|---|',
 ];
