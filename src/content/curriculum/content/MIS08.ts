@@ -1,12 +1,17 @@
 import type { LessonContent } from '../schema';
 import type { CaseOption, CaseScenario } from '@/lib/case/types';
+import { bpmn, type Link } from '@/lib/model/build';
+import type { ModelExercise } from '@/lib/model/types';
 
 /**
  * MIS08 企業資源規劃 ERP. A case-analysis lesson (CA1 ordering, a step × module matrix and values over ERP records; CA2
  * a decision table) on 「海風茶飲」, MIS01's drink-shop chain, its head office and central warehouse, continuing MIS04's
- * purchasing process. Published without BPMN drawings (MIS0_CASE_ANALYSIS_CAPABILITY.md §9.1a): order-to-cash and
- * procure-to-pay are step tables with a swimlane column, and the text says once that BPMN is common practice and a later
- * version adds it. Scenarios: the data each department keeps before ERP (read, not exercised), a corporate gift-box order
+ * purchasing process. 1.0.0 was published without BPMN drawings (MIS0_CASE_ANALYSIS_CAPABILITY.md §9.1a): order-to-cash
+ * and procure-to-pay are step tables with a swimlane column. 1.1.0 (model-diagram MD2, SA0_MODEL_DIAGRAM_CAPABILITY.md
+ * §19) draws order-to-cash in BPMN (the customer as its own pool, four message flows) and adds an exercise that draws the
+ * gift-box order in one pool with five lanes: after the goods are received, the customer side and the supplier side run in
+ * parallel (a parallel split and join). The text tells BPMN 的規定 from 本課的規則 and points to MIS04's table (the product
+ * owner's condition, SA0 §14.1a). The case exercises and the quiz are unchanged. Scenarios: the data each department keeps before ERP (read, not exercised), a corporate gift-box order
  * that runs short of stock (ten cards in no order; the matrix is set on the same case), the ERP records of four corporate
  * orders (orders, shipments, invoices, receipts, journal lines), the lesson's customise-or-adopt decision table with a gap
  * list, and the implementation risk register (示意數字 throughout).
@@ -193,6 +198,82 @@ const TRAIL = { ship: 'DN-0390', cogs: '105000', invoice: '180000', balance: '11
 /** The reference blanks of the customise-or-adopt table, as the learner fills them. */
 const FIT = { 'R2.edge': '-', 'R4.cfg': '不能', 'R4.law': '否', 'R4.edge': '否', 'R4.config': 'no', 'R4.extend': 'no', 'R4.adopt': 'yes' };
 
+// ---- 1.1.0 (MD2): order-to-cash and the gift-box order in BPMN -----------------------------------------------------
+const HQ = '海風茶飲', CUSTOMER = '北港科技';
+/** Order-to-cash (the first step table) in BPMN: lanes are the table's swimlane column; the customer is a pool. */
+const O2C_NODES: [string, string, string][] = [
+  ['start', '收到訂單', '業務'], ['task', '建立銷售訂單', '業務'], ['task', '出貨並過帳', '倉庫'], ['task', '開立發票', '會計'],
+  ['task', '登錄收款並沖銷發票', '會計'], ['end', '收款完成', '會計'],
+  ['start', '需要節日禮盒', CUSTOMER], ['task', '下訂單', CUSTOMER], ['task', '收貨', CUSTOMER], ['task', '付款', CUSTOMER], ['end', '交易完成', CUSTOMER],
+];
+const O2C_LINKS: Link[] = [
+  ['sequence', '收到訂單', '建立銷售訂單'], ['sequence', '建立銷售訂單', '出貨並過帳'], ['sequence', '出貨並過帳', '開立發票'],
+  ['sequence', '開立發票', '登錄收款並沖銷發票'], ['sequence', '登錄收款並沖銷發票', '收款完成'],
+  ['sequence', '需要節日禮盒', '下訂單'], ['sequence', '下訂單', '收貨'], ['sequence', '收貨', '付款'], ['sequence', '付款', '交易完成'],
+  ['message', '下訂單', '收到訂單', '訂單'], ['message', '出貨並過帳', '收貨', '禮盒'], ['message', '開立發票', '付款', '發票'], ['message', '付款', '登錄收款並沖銷發票', '貨款'],
+];
+
+/** The gift-box order (the cards of mis08-gift) in 海風茶飲's own pool: the exercise's reference. */
+const GIFT_LANES = ['業務', '採購', '倉庫', '會計', '系統'];
+const GIFT_NODES: [string, string, string][] = [
+  ['start', '收到禮盒訂單', '業務'], ['task', '建立銷售訂單', '業務'], ['task', '產生請購單', '系統'], ['task', '發出採購單', '採購'],
+  ['task', '點收入庫', '倉庫'], ['and', '入庫之後', '倉庫'], ['task', '出貨給客戶', '倉庫'], ['task', '開立發票', '會計'], ['task', '登錄收款', '會計'],
+  ['task', '登錄應付帳款', '會計'], ['task', '三單比對', '系統'], ['task', '付款給供應商', '會計'], ['and', '收付款完成', '會計'], ['end', '訂單結案', '會計'],
+];
+const GIFT_LINKS: Link[] = [
+  ['sequence', '收到禮盒訂單', '建立銷售訂單'], ['sequence', '建立銷售訂單', '產生請購單'], ['sequence', '產生請購單', '發出採購單'],
+  ['sequence', '發出採購單', '點收入庫'], ['sequence', '點收入庫', '入庫之後'],
+  ['sequence', '入庫之後', '出貨給客戶'], ['sequence', '出貨給客戶', '開立發票'], ['sequence', '開立發票', '登錄收款'], ['sequence', '登錄收款', '收付款完成'],
+  ['sequence', '入庫之後', '登錄應付帳款'], ['sequence', '登錄應付帳款', '三單比對'], ['sequence', '三單比對', '付款給供應商'], ['sequence', '付款給供應商', '收付款完成'],
+  ['sequence', '收付款完成', '訂單結案'],
+];
+const giftFlow = (links: Link[] = GIFT_LINKS, nodes: [string, string, string][] = GIFT_NODES) => bpmn({ pools: [[HQ, GIFT_LANES]], nodes, links });
+/** The gift-box order with its two paths drawn one after the other, without the gateways. */
+const GIFT_SERIAL: Link[] = [
+  ...GIFT_LINKS.slice(0, 4), ['sequence', '點收入庫', '出貨給客戶'], ['sequence', '出貨給客戶', '開立發票'], ['sequence', '開立發票', '登錄收款'],
+  ['sequence', '登錄收款', '登錄應付帳款'], ['sequence', '登錄應付帳款', '三單比對'], ['sequence', '三單比對', '付款給供應商'], ['sequence', '付款給供應商', '訂單結案'],
+];
+/** The gift-box order with the two steps of a path swapped (a → b → c → d becomes a → c → b → d). */
+const giftSwapped = (a: string, b: string, c: string, d: string) =>
+  giftFlow(GIFT_LINKS.map(l => l[1] === a && l[2] === b ? ['sequence', a, c] : l[1] === b && l[2] === c ? ['sequence', c, b] : l[1] === c && l[2] === d ? ['sequence', b, d] : l));
+
+const bpmnExercise: ModelExercise = {
+  id: 'mis08-x-bpmn', kind: 'build', title: '畫出企業禮盒訂單的 BPMN 圖', fromReference: true,
+  statement: '依「一張企業禮盒訂單」畫出海風茶飲處理這張訂單的 BPMN 圖。這一題只畫海風茶飲自己的池，和北港科技、供應商之間的訊息流省略；池裡有業務、採購、倉庫、會計與系統五條泳道。業務收到禮盒訂單之後建立銷售訂單；庫存不足，系統產生請購單，採購發出採購單，供應商送貨之後倉庫點收入庫。入庫之後，兩條路同時進行：倉庫出貨給客戶，會計依出貨開立發票，再登錄收款；另一條是會計登錄應付帳款，系統做三單比對，相符之後會計付款給供應商。兩條路都完成，訂單才結案。',
+  hints: [
+    '先把每一步放進負責它的泳道：產生請購單與三單比對都由系統做。',
+    '「同時進行、兩條都完成才結案」用平行閘道分歧，也用平行閘道合併。',
+    '每一條路內部的先後要對：出貨之後才開立發票，三單比對之後才付款。',
+  ],
+  explanation: '入庫之後是平行分歧：往客戶的出貨、開票與收款，和往供應商的應付帳款、三單比對與付款，彼此不必等待；兩條都完成，平行合併「收付款完成」之後訂單才結案。用互斥閘道合併的話，先到的一條就會讓訂單結案，另一條還沒做完。產生請購單與三單比對放在系統的泳道，看得出這兩步在 ERP 裡已經自動化；步驟表的模組欄沒有畫成泳道，因為泳道表示誰負責，同一個人可能在好幾個模組裡操作。',
+  terms: [
+    { name: HQ, kinds: ['pool'] }, { name: CUSTOMER, kinds: ['pool', 'lane'] },
+    ...['業務', '採購', '倉庫', '會計', '系統', '財務模組'].map(name => ({ name, kinds: ['lane'] })),
+    ...['收到禮盒訂單', '訂單結案'].map(name => ({ name, kinds: ['start', 'end'] })),
+    ...['建立銷售訂單', '產生請購單', '發出採購單', '點收入庫', '出貨給客戶', '開立發票', '登錄收款', '登錄應付帳款', '三單比對', '付款給供應商', '直接修改總帳']
+      .map(name => ({ name, kinds: ['task'] })),
+    ...['入庫之後', '收付款完成'].map(name => ({ name, kinds: ['xor', 'and'] })),
+  ],
+  starter: bpmn({ pools: [[HQ, GIFT_LANES]], nodes: [['start', '收到禮盒訂單', '業務']] }),
+  solution: giftFlow(),
+  checks: [
+    { id: 'R1', label: '需求 R1：入庫之後，兩條路同時進行', check: 'node', name: '入庫之後', kind: 'and' },
+    { id: 'R2', label: '需求 R2：兩條路都完成才結案', check: 'node', name: '收付款完成', kind: 'and' },
+    { id: 'R3', label: '需求 R3：出貨之後才開立發票', check: 'edge', kind: 'sequence', from: '出貨給客戶', to: '開立發票' },
+    { id: 'R4', label: '需求 R4：三單比對之後才付款給供應商', check: 'edge', kind: 'sequence', from: '三單比對', to: '付款給供應商' },
+    { id: 'R5', label: '需求 R5：往客戶的路與往供應商的路互不等待', check: 'no-path', from: '出貨給客戶', to: '付款給供應商' },
+    { id: 'R6', label: '需求 R6：三單比對由系統負責', check: 'node', name: '三單比對', kind: 'task', in: '系統' },
+  ],
+  mistakes: [
+    { diagram: giftFlow(GIFT_LINKS, GIFT_NODES.map(n => n[1] === '收付款完成' ? ['xor', n[1], n[2]] : n)), rule: 'flow.pairing', why: '用互斥閘道合併平行的兩條路：互斥合併不等待，先到的一條就會讓訂單結案，另一條還沒做完。' },
+    { diagram: giftFlow(GIFT_SERIAL, GIFT_NODES.filter(n => n[0] !== 'and')), rule: 'R5', why: '把兩條路排成一條：付款給供應商要等收到北港科技的貨款，本來互不相干的兩邊被綁在一起。' },
+    { diagram: giftSwapped('登錄應付帳款', '三單比對', '付款給供應商', '收付款完成'), rule: 'R4', why: '先付款再比對三單；萬一數量或價格不符，錢已經付出去了。' },
+    { diagram: giftSwapped('入庫之後', '出貨給客戶', '開立發票', '登錄收款'), rule: 'R3', why: '貨還沒出就先開發票；出貨數量一變，發票就要作廢重開。' },
+    { diagram: giftFlow(GIFT_LINKS, GIFT_NODES.map(n => n[1] === '三單比對' ? [n[0], n[1], '會計'] : n)), rule: 'R6', why: '把三單比對放在會計的泳道；導入 ERP 之後由系統比對，只有對不起來的才交給會計。' },
+    { diagram: { ...giftFlow(), nodes: giftFlow().nodes.map(n => n.name === '產生請購單' ? { ...n, in: 'g1' } : n) }, rule: 'bpmn.lane', why: '「產生請購單」直接放在池裡，看不出由誰負責。' },
+  ],
+};
+
 export const MIS08: LessonContent = {
   lessonId: 'MIS08',
   motivation: '一家企業客戶要 300 盒禮盒，業務說「沒問題」，倉庫卻只剩 120 盒；會計月底對帳，出貨的數量和發票對不起來；採購調了價，付款時又多付了一筆。每個部門都有自己的系統，同一份資料存了好幾份，誰也說不清哪一份才對。企業資源規劃（ERP）的做法是讓所有部門共用一個資料庫：業務建立的訂單，倉庫、採購與會計看到的是同一筆。這一課以「海風茶飲」導入 ERP 為例，認識 ERP 的模組與整合的資料庫，追蹤訂單到收款（order-to-cash）與採購到付款（procure-to-pay）兩條跨模組的流程，看一張訂單在各模組留下哪些單據與分錄，再判斷哪些差異該客製化、哪些該配合套裝的流程，最後評估導入的成功因素與風險。',
@@ -221,7 +302,7 @@ export const MIS08: LessonContent = {
       id: 'mis08-cycles', title: '跨模組的流程：訂單到收款與採購到付款',
       blocks: [
         { type: 'p', text: 'MIS04 說過，流程常常跨越好幾個部門。ERP 的模組依功能劃分，流程卻是跨模組的：一張企業訂單從業務開始，經過倉庫，最後到會計收款。說明 ERP 時常用兩條流程當例子。訂單到收款（order-to-cash，O2C）從接到客戶的訂單開始，到收到貨款為止；採購到付款（procure-to-pay，P2P）從提出採購的需要開始，到付款給供應商為止，也就是 MIS04 的請購流程放到整個公司的範圍。其他常見的跨模組流程還有從招募到離職的人資流程，以及從記帳到產出財務報表的月結流程。' },
-        { type: 'p', text: '跨模組的流程，業界常畫成 BPMN（Business Process Model and Notation）流程圖，用泳道表示每一步由誰負責；本課這一版先用步驟表表示流程，之後的版本會加上 BPMN 圖。步驟表是記錄流程的一種有效方式，但不是標準的標記法。下面兩張表的每一列是一個步驟，依先後排列：「泳道」是誰做這一步，「模組」是他在 ERP 的哪個模組裡操作，「單據」是這一步產生的紀錄。' },
+        { type: 'p', text: '跨模組的流程，業界常畫成 BPMN（Business Process Model and Notation）流程圖，用泳道表示每一步由誰負責（BPMN 的元素見 MIS04）。本課先用步驟表列出流程，再把它們畫成 BPMN 圖。步驟表是記錄流程的一種有效方式，但不是標準的標記法。下面兩張表的每一列是一個步驟，依先後排列：「泳道」是誰做這一步，「模組」是他在 ERP 的哪個模組裡操作，「單據」是這一步產生的紀錄。' },
         { type: 'table', head: ['步驟', '泳道（誰做）', '模組', '產生的單據'], rows: [
           ['1 接單：建立銷售訂單，檢查可用庫存與客戶的信用額度', '業務', '銷售', '銷售訂單'],
           ['2 出貨：揀貨、出貨並在系統過帳', '倉庫', '庫存', '出貨單'],
@@ -237,9 +318,12 @@ export const MIS08: LessonContent = {
           ['6 付款：只付比對相符的款項', '會計', '財務', '付款紀錄'],
         ] },
         { type: 'p', text: '第一張是訂單到收款，第二張是採購到付款。讀步驟表時，先看泳道欄：上下兩列的泳道不同，就是一次交接。MIS04 的現況流程裡，交接靠的是紙本、拍照與 email，下一個人要把資料重打一次；在 ERP 裡，交接的是資料本身：倉庫打開出貨的畫面，看到的就是業務建立的那張訂單，出貨單直接引用它的品項與數量，會計開發票時也直接引用出貨單。第二張表就是 MIS04 改善後的採購流程搬進 ERP 的樣子：線上請購、依金額核准、系統比對三單，只是現在三份單據都在同一個資料庫裡。' },
+        { type: 'p', text: '下面把訂單到收款畫成 BPMN。北港科技是客戶，畫成自己的池，兩邊之間只畫訊息流：訂單、禮盒、發票與貨款；海風茶飲的池裡，泳道就是步驟表的泳道欄：業務、倉庫與會計。步驟表的模組欄沒有畫進圖裡：泳道表示誰負責，模組是他在 ERP 的哪個畫面操作，同一個人可能用到好幾個模組，需要時可以寫在工作的說明裡。' },
+        { type: 'example', id: 'mis08-d-o2c' },
         { type: 'p', text: '兩條流程在庫存模組交會。接單時系統先查可用庫存（available to promise，可以承諾給客戶的數量；簡化地說，是現有數量扣掉已經答應其他訂單的部分），不夠的話可以自動產生請購單，進入採購到付款；供應商的貨點收入庫，庫存增加，出貨才能進行。財務模組則是兩條流程的終點：應收帳款來自訂單到收款，應付帳款來自採購到付款。下面這張企業訂單，就是兩條流程接在一起的例子。' },
         { type: 'example', id: 'mis08-gift' },
         { type: 'p', text: '讀卡片時，找出兩種相依關係。一種是資料的相依：沒有採購單，倉庫無從點收；沒有出貨紀錄，會計無從依它開票。另一種是控制：公司規定比對相符才付款、出貨之後才開票，這些規定在 ERP 裡常寫成系統的檢查，例如出貨數量不能超過庫存、沒有相符的比對結果就不能付款。你會在練習中排出這十個步驟，並填出每一步動到哪些模組。' },
+        { type: 'p', text: '這張訂單也可以畫成 BPMN。貨點收入庫之後，往客戶的那條路（出貨、開票、收款）和往供應商的那條路（應付帳款、三單比對、付款）同時進行，彼此不必等待：用平行閘道（菱形裡一個 ＋）分成兩條，兩條都完成之後，再用另一個平行閘道合併，訂單才結案。網站檢查時，「平行分歧要用平行閘道收回」這類要求屬於本課的規則，BPMN 本身不要求閘道成對；順序流不跨池、訊息流只畫在池之間，才是 BPMN 的規定（完整的表見 MIS04）。你會在練習中畫出這張圖。' },
         { type: 'callout', tone: 'tip', title: '步驟表也要看單據的編號', text: '跨模組的流程，最容易斷在交接的地方。寫步驟表時，除了誰做、在哪個模組做，也寫出這一步產生的單據，以及它引用哪一張前面的單據：出貨單引用訂單號，發票引用出貨單號，收款引用發票號。編號一路連下去，任何一筆帳都能追回當初的訂單，這就是下一節的主題。' },
       ],
     },
@@ -508,5 +592,15 @@ export const MIS08: LessonContent = {
         ],
       },
     ],
+  },
+  models: {
+    diagrams: [
+      {
+        id: 'mis08-d-o2c', title: '訂單到收款（BPMN）',
+        description: '把訂單到收款的步驟表畫成 BPMN：海風茶飲的池有業務、倉庫與會計三條泳道；客戶北港科技畫成自己的池，兩邊用訊息流傳遞訂單、禮盒、發票與貨款。',
+        diagram: bpmn({ pools: [[HQ, ['業務', '倉庫', '會計']], [CUSTOMER]], nodes: O2C_NODES, links: O2C_LINKS }),
+      },
+    ],
+    exercises: [bpmnExercise],
   },
 };

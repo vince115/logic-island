@@ -206,7 +206,8 @@ describe('curriculum (E.1)', () => {
         .toEqual([shape.capabilities, shape.activity, [], shape.visualization, shape.capabilities.includes('case-analysis'), shape.capabilities.includes('model-diagram')]);
     }
     expect(lessons.filter(l => l.islandId === 'systems-analysis' && !hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual(['SA07']);
-    expect(lessons.filter(l => hasCapability(l, 'model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07']);
+    // MIS-BPMN (1.1.0): MIS04 and MIS08 add BPMN diagrams beside their case exercises.
+    expect(lessons.filter(l => hasCapability(l, 'model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'MIS04', 'MIS08']);
     // MIS-1: the information-systems lessons follow misFromBlueprint's per-lesson table (MIS_SHAPES) the same way, all the
     // case-analysis activity; SA and MIS are the only islands that declare case-analysis.
     for (const l of lessons.filter(l => l.islandId === 'information-systems')) {

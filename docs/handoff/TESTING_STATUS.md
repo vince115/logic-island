@@ -99,6 +99,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - `/islands/candidate` 的 HTML 沒有 `.floor` 的 class，這條規則選不到那一頁的任何元素。
 - 合併 main `14948f3`（CLD-3a，338 堂）之後：build 通過（370 個 HTML）；`phone-controls.spec.ts` 30/30 通過；375 px 量測 338 堂課，4164 個控制項全部 16 px（CLD06 有 34 個，CLD07 有 7 個），沒有一頁水平溢出。
 - 沒有涵蓋：真機的 iOS Safari（只以 Chromium 模擬 iPhone 13 的觸控與寬度）、Firefox、WebKit。
+### MIS-BPMN：MIS04、MIS08 升為 1.1.0，加上 BPMN 圖（2026-12-11，批次 84，`mis/bpmn-upgrade`，最後合併 main `14948f3`）
+
+- **升版，不是新課**（+0）：MIS04、MIS08 各加一張 BPMN 範例圖與一個 BPMN 建圖練習（`model-diagram` 的 MD1、MD2，活動仍是 `case-analysis`），完成 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §9.1a 第 1 項的追蹤工作；實作紀錄在 MIS0 的 MIS-BPMN 一節。測驗、case 練習、課程編號、網址、單元與先修都沒有改。
+- **改到的既有測試**（同樣嚴格）：寫死「只有 SA06、SA07 用 `model-diagram`」的斷言改成逐一列出 SA06、SA07、MIS04、MIS08（`curriculum`、`sa-capability`、`model-capability`、`mis-capability`）；MIS04、MIS08 的整列逐欄比對（版本 1.1.0、有 cases 也有 models）。`e2e/model-diagram.spec.ts` 自動涵蓋兩個新練習。
+- **結果**（隔離副本：SA07 的樹＋本批 `32786bd`，旗標關，JDK 在 PATH）：
+  - TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤。受影響的 Vitest 15 個檔案 714 項通過。
+  - **Vitest 完整執行**（6 個 worker，203 個檔案）：第一次 6,335 項通過、`tests/world-review.test.tsx` 的 release build 測試逾時 1 項；第二次 53 項逾時，全部在「each terminal lesson, validated on its own first」（KUB、CICD、SRV，5 秒），當時我同時在另一個副本跑型別檢查、一個 Vitest 檔案與 node_modules 的複製，是自己造成的負載（輸出保留）；第三次沒有其他工作同時執行：6,336 項全部通過（9 項略過）。
+  - **Production build**（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）：360 頁；360 頁的初始 JavaScript 都與 SA07 的建置相同（兩堂課的編輯器延後載入）。
+  - **E2E**（桌機＋手機 Chromium，2 個 worker）：183 項通過、1 項跳過（既有：剪貼簿只在桌機測）。只用鍵盤從起始圖建出兩個新練習的參考圖並通過檢查，範例圖的文字版逐行比對，375 px 不水平捲動。
+  - **洩題掃描**：乾淨。**進度文件**：以腳本重新產生，兩個 `--check` 都通過。
+- **合併 main 之後**（2026-12-10～11）：先後合併 SA07 的同步分支（含 #143 MIS-4a、#158 MIS-4b、#159 CLD-2）、main `1045150`（#154 SA07）與 `2bdebe5`（#160 DSY-1）。MIS-4a、MIS-4b 已用 MIS0 §16、§17，MIS-BPMN 的紀錄改為 §18；`tests/mis-capability.test.ts` 的逐欄表格含 MIS10–MIS14 與 `models` 欄；`tests/sa-capability.test.ts` 保留 DSY-1 的寫法。重跑（隔離副本＝本分支的樹，旗標關）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；受影響的 Vitest 16 個檔案 780 項通過；兩個進度文件以腳本重新產生（已發布 336，最近一批第 84 批：升版 MIS04、MIS08），`--check` 通過；Production build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）與 main `2bdebe5` 的建置各 373 頁，**373 頁的初始 JavaScript 完全相同**，靜態檔案只差三個 build id 的 manifest（大小相同）；E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機＋手機 Chromium，2 個 worker）209 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨。
+- **最後一次同步**（2026-12-11）：合併 main `14948f3`（#161 CLD-3a，已發布 338）。只有 TESTING_STATUS 與產生的進度文件衝突（本節放在 CLD-3a 之上；進度文件以腳本重新產生）。重跑：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告）；受影響的 Vitest 16 個檔案 781 項通過；兩個進度文件 `--check` 通過（已發布 338，+0；最近一批第 84 批：升版 MIS04、MIS08）；Production build 與 main `14948f3` 的建置各 375 頁，**375 頁的初始 JavaScript 完全相同**，靜態檔案只差三個 build id 的 manifest（大小相同）；E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機＋手機 Chromium，2 個 worker）211 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨。
+- **沒有做**：Firefox、WebKit、螢幕閱讀器與真機。
+
 ### CLD-3a：CLD06–CLD07（2026-12-10，批次 88，`cld/3a-batch`，合併 main `0b29645` 之後）
 
 - 發布 CLD06 物件儲存（case-analysis：CA1、CA2、CA7、CA8，5 個練習，8 題）與 CLD07 託管資料庫（architecture-diagram 的 DB19 系統模擬 `content.ops` 加上 network-protocol 的 firewall 任務，4 個練習，8 題）；新增單元「儲存與資料庫」，不需要新引擎。已發布 336 → 338（在 SA07 #154、DSY-1 #160 之後合併，main `2bdebe5`）。
@@ -161,6 +175,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **E2E**（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機 Chromium，2 個 worker，正式建置的 `next start`）：179 項通過、1 項跳過（既有：剪貼簿只在桌機測）。`regional-world` 的「CS region」兩項（桌機與手機）：4 項通過。第一次執行時 Playwright 的環境沒有設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，四項都被略過；補上之後重跑。
   - **洩題掃描**：乾淨。**進度文件**：以腳本重新產生，兩個 `--check` 都通過。
 - **合併 main 之後**（2026-12-10）：先後合併 main `fe632d1`（#143 MIS-4a、#153、#156 CLD-1）、`a3ce571`（#152 W18d）、`5dd20e2`（#150 由目錄計算課數、#155 UX-0 文件）、`c62fd09`（#17、#19：只有 P9 的規劃文件，沒有衝突）與 `0b29645`（#157、#158 MIS-4b、#159 CLD-2；已發布 332，SA07 之後 333）。衝突只在測試與文件：SA07 在 CLD-1 的個案課旁邊仍只宣告 `model-diagram`；課數改用 #150 的計算式，不再寫死；case-analysis 的名單在 MIS-4b（MIS11 不是）與 CLD-2（CLD01、CLD02、CLD05）之外，SA07 仍除外；批次 83 依合併順序排在 87 之後；TESTING_STATUS 依新到舊並存。重跑（隔離副本，旗標關）：TypeScript 0 個錯誤、ESLint 0 個錯誤（12 個警告），受影響的 Vitest 檔案全部通過；兩個進度文件以腳本重新產生，`--check` 通過；洩題掃描乾淨。完整的 Vitest、build 與 E2E 由 `gates` 在同步後的 head 上重跑。
+- **合併與 Production 驗證**（2026-12-10）：#154 由專案協調者合併為 main `1045150`（已發布 333）。Vercel 的狀態成功之後，以 Playwright 對 https://logic-island-psi.vercel.app 檢查（桌機 Chromium 與 iPhone 13）：40 項全部通過——首頁與 `/curriculum` 200 且不下載編輯器、`/curriculum` 連到 SA07；SA07 200、標題、課文分開「BPMN 的規定」「DFD 的規定」與「本課的規則」、三個練習的編輯器載入、19 個文字版、三張起始圖檢查都不通過、390 px 不水平捲動；SA06 與之前相同（編輯器、文字版、起始圖不通過、不水平捲動）；MIS04、MIS08 仍是 1.0.0（沒有建模編輯器）。
 - **沒有做**：Firefox、WebKit、螢幕閱讀器與真機；SA08 起要 MD3–MD4。
 
 ### CLD-2：E41 `cloud` 與 CLD03–CLD05（2026-12-10，批次 87，`cld/2-batch`，疊在 main `a3ce571` 之上；雲端基礎設施島 5／15）

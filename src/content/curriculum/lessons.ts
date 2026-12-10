@@ -684,6 +684,7 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
  * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS15 and later wait for
  * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1 and MD2), stops the builder.
+ * MIS-BPMN (2026-12-09): MIS04 and MIS08 add model-diagram (MD1, MD2) for their BPMN diagrams, as version 1.1.0.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const misLesson = (blueprint: string, stages: string[], activity = 'case-analysis'): MisShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -692,14 +693,17 @@ export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
   MIS02: misLesson('case-study-board', ['CA1']),
   MIS03: misLesson('decision-simulation', ['CA1', 'CA2']),
   // MIS-2 (2026-12-06): the product owner approved publishing MIS04 with step tables (swimlane columns, ordering,
-  // decision tables) before the diagram capability exists; BPMN drawings are tracked follow-up work (MD2).
-  MIS04: misLesson('process-model', ['CA1', 'CA2']),
+  // decision tables) before the diagram capability exists; BPMN drawings were tracked follow-up work (MD2).
+  // MIS-BPMN (2026-12-09, 1.1.0): + model-diagram (MD1, MD2) for the BPMN example and exercise; the activity stays case-analysis
+  // (the case exercises come first and the lesson's place on the paths does not move).
+  MIS04: { ...misLesson('process-model', ['CA1', 'CA2', 'MD1', 'MD2']), capabilities: ['case-analysis', 'model-diagram'] },
   MIS05: misLesson('cost-calculator', ['CA1', 'CA2']),
   // MIS-3a (2026-12-06): data quality (CA7 derived columns, CA9 rules), e-commerce dashboards (CA7, CA8 charts), ERP's
   // processes as step tables (as MIS04; BPMN waits for MD2) and CRM's RFM segments (CA2 decision tables, CA7, CA8).
   MIS06: misLesson('data-explorer', ['CA1', 'CA7', 'CA9']),
   MIS07: misLesson('kpi-dashboard', ['CA1', 'CA7', 'CA8'], 'kpi-dashboard'),
-  MIS08: misLesson('process-model', ['CA1', 'CA2']),
+  // MIS-BPMN (2026-12-09, 1.1.0): + model-diagram (MD1, MD2) for BPMN, as MIS04.
+  MIS08: { ...misLesson('process-model', ['CA1', 'CA2', 'MD1', 'MD2']), capabilities: ['case-analysis', 'model-diagram'] },
   MIS09: misLesson('kpi-dashboard', ['CA1', 'CA2', 'CA7', 'CA8'], 'kpi-dashboard'),
   // MIS-4a (2026-12-09, MIS0 §16): CA10 is built and the SQL dataset warehouse (with the hidden warehouse-b) exists, so
   // MIS10–MIS14 have rows (§3.1): the supply-chain run (CA10, its summary charted with CA8, safety stock with CA7);
@@ -1167,7 +1171,9 @@ const informationSystems: Outline[] = [
   misFromBlueprint('MIS03', '以虛構的網路書店「島嶼書店」為例，用五力模型判讀產業的壓力、把日常工作對應到價值鏈，補完一般性競爭策略的決策表並把資訊系統方案歸到策略，評估優勢能否持續與網路效應的限度，再依策略對齊選出兩個方案。', 55),
   // MIS-2 (2026-12-06): business processes (CA1 step tables with a swimlane column, CA2 a decision table; published without
   // BPMN drawings by the product owner's decision, MIS0 §9.1a), IT infrastructure and cloud services (CA1 TCO and SLA values, CA2 a decision table).
-  misFromBlueprint('MIS04', '以連鎖飲料店「海風茶飲」的採購流程為例，區分核心與支援流程，把現況與改善後的流程寫成有泳道欄的步驟表，以週期時間、每件成本與錯誤率找出瓶頸，比較持續改善、精實與流程再造（BPR），並判斷哪些工作適合 RPA 或工作流程系統。', 55),
+  // MIS-BPMN (2026-12-09): 1.1.0 adds the BPMN diagrams (MD2): the current process beside its step table, and an exercise
+  // that draws the improved one (MIS0 §9.1a's tracked follow-up).
+  { ...misFromBlueprint('MIS04', '以連鎖飲料店「海風茶飲」的採購流程為例，區分核心與支援流程，把現況與改善後的流程寫成有泳道欄的步驟表並畫成 BPMN 圖，以週期時間、每件成本與錯誤率找出瓶頸，比較持續改善、精實與流程再造（BPR），並判斷哪些工作適合 RPA 或工作流程系統。', 55), version: '1.1.0' },
   misFromBlueprint('MIS05', '以虛構的「青石會計事務所」為例，盤點 IT 基礎建設的五個組成，比較地端、IaaS、PaaS 與 SaaS 的共同責任分工，算出兩個方案的三年總擁有成本（TCO），把 SLA 的可用率換成可停機的時間，評估委外與供應商鎖定的風險，再提出地端或雲端的建議。', 60),
   // MIS-3 (2026-12-08, batch 78): data governance and quality (CA7 a hidden completeness column, CA9 quality rules, the
   // rules exercise), e-commerce and digital platforms (CA7 funnel and channel metrics, CA8 charts, activity kpi-dashboard),
@@ -1175,7 +1181,8 @@ const informationSystems: Outline[] = [
   // bands and a segment lookup, CLV, monthly churn, CA8 a line chart, activity kpi-dashboard).
   misFromBlueprint('MIS06', '以連鎖飲料店「海風茶飲」分在 POS 與 CRM 兩個系統的會員資料為例，說明資料治理中擁有者、管理員、保管者與使用者的分工，以品質規則找出完整性、有效性、一致性、即時性與唯一性的問題並算出完整率，再以主資料管理（MDM）整合成一份可信的會員主檔。', 55),
   misFromBlueprint('MIS07', '以網路書店「島嶼書店」與虛構的二手書平台「潮間帶市集」為例，比較 B2C、B2B、C2C 與 O2O，分辨同邊與跨邊網路效應，說明支付、物流與信任機制，以轉換漏斗與 CTR、CPC、CPA、ROAS 找出流失最嚴重的階段與划算的通路，並把問題寫成可以檢驗的改善假設。', 55),
-  misFromBlueprint('MIS08', '以連鎖飲料店「海風茶飲」的企業禮盒訂單為例，說明 ERP 如何以單一資料庫整合銷售、採購、庫存、財務與人資，追蹤訂單到收款與採購到付款在各模組留下的單據與分錄，比較客製化與配合套裝流程的取捨，並以風險登錄表評估導入的成功因素與風險。', 55),
+  // MIS-BPMN (2026-12-09): 1.1.0 adds order-to-cash in BPMN and an exercise that draws the gift-box order (MD2).
+  { ...misFromBlueprint('MIS08', '以連鎖飲料店「海風茶飲」的企業禮盒訂單為例，說明 ERP 如何以單一資料庫整合銷售、採購、庫存、財務與人資，追蹤訂單到收款與採購到付款在各模組留下的單據與分錄並畫成 BPMN 圖，比較客製化與配合套裝流程的取捨，並以風險登錄表評估導入的成功因素與風險。', 55), version: '1.1.0' },
   misFromBlueprint('MIS09', '以連鎖飲料店「海風茶飲」的會員計畫為例，區分作業型、分析型與協同型 CRM，用 RFM 分數與族群決策表替會員分群，以固定的教學公式算出顧客終身價值（CLV）與月流失率，再以決策表設計尊重會員同意的保留方案。', 55),
   misFromBlueprint('MIS10', '以連鎖飲料店「海風茶飲」的紙杯供應鏈為例，區分物流、資訊流與金流，以本課固定的訂貨規則逐週模擬，重現長鞭效應並比較資訊分享前後各層訂單的放大倍數，再比較推式與拉式、JIT 與安全庫存的取捨，以教學公式算出安全庫存與再訂購點，並說明 SCM 系統、EDI、條碼與 RFID 的用途。', 60),
   misFromBlueprint('MIS11', '以連鎖飲料店「海風茶飲」上半年的銷售倉儲為例，區分 OLTP 與 OLAP，說明 ETL 與 ELT 以及資料倉儲、資料市集與資料湖的差異，以事實表與維度表設計星狀綱要，並用 SQL 做切片、切塊、上捲（以 UNION ALL 加上小計）與下鑽。', 60),
