@@ -19,6 +19,9 @@ import { runStrategy } from '../src/lib/sql/sequence';
 const content = (id: string) => curriculum.contents[id as keyof typeof curriculum.contents]!;
 const dbLessons = lessons.filter(l => l.islandId === 'databases' && l.lessonStatus === 'complete');
 const f1b = dbLessons.filter(l => Number(l.lessonId.slice(2)) >= 6);
+// MIS-4b: the ER check runs on every complete lesson that declares er-diagram, on any island (MIS11's star schema, MIS0
+// §9.1a item 2); the content size rule above stays the database island's.
+const erLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapability(l, 'er-diagram'));
 
 describe('database lessons: ER and normalization content (F.1b)', () => {
   it('every database lesson has an activity and no program languages', () => {
@@ -26,7 +29,11 @@ describe('database lessons: ER and normalization content (F.1b)', () => {
     for (const l of dbLessons) expect([l.lessonId, l.activity, l.supportedLanguages, hasCapability(l, 'program-code')]).toEqual([l.lessonId, expect.any(String), [], false]);
   });
 
-  for (const lesson of dbLessons.filter(l => hasCapability(l, 'er-diagram'))) {
+  it('the ER check reaches every complete er-diagram lesson, MIS11 included', () => {
+    expect(erLessons.filter(l => l.islandId !== 'databases').map(l => l.lessonId)).toEqual(['MIS11']);
+  });
+
+  for (const lesson of erLessons) {
     it(`${lesson.lessonId}: diagrams are well formed; each exercise's reference passes, every mistake fails`, () => {
       const er = content(lesson.lessonId).er!;
       for (const d of er.diagrams) expect(validateModel(d.model), d.id).toEqual([]);

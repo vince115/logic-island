@@ -1,23 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { REGION_IDS } from '@/content/world/types';
 import { catalogLessons, getCatalogLesson } from '@/content/world/catalog';
-import { islandOfLesson } from '@/content/world';
+import { getIsland, islandOfLesson } from '@/content/world';
 import { getLearningPath } from '@/content/world/paths';
 import { isRegionId, pathRegion, regionEntries, regionHref, regionOverview } from '@/lib/world/region-overview';
 
 /* R6 (2026-11-12): the region overviews (/regions/<id>) are read from the registry; nothing planned reads as learnable. */
+
+/*
+ * How many lessons are open, counted straight from the catalog (2026-12-09, CURRICULUM_COUNT_AUDIT): which lessons are
+ * published is pinned by the route snapshot and each island's own lesson-id tests, so the overview's counts are checked
+ * against the catalog rather than against a number every batch had to edit. Statuses, totals and memberships stay literal.
+ */
+const openIn = (keep: (lesson: (typeof catalogLessons)[number]) => boolean) => catalogLessons.filter(l => l.lessonStatus === 'complete' && keep(l)).length;
+const openOnIsland = (islandId: string) => openIn(l => l.islandId === islandId);
+const openInRegion = (regionId: string) => openIn(l => getIsland(l.islandId)?.regionId === regionId);
+const openOnPath = (pathId: string) => getLearningPath(pathId)!.lessons.filter(id => getCatalogLesson(id)?.lessonStatus === 'complete').length;
 describe('region overview', () => {
   it('AI 人工智慧群島: seven islands under its three groups, 160 outlined lessons; AIF complete since AIF-5, LLM open since LLM-1, GEN open since GEN-1, OPS open since OPS-1, the rest planned', () => {
     const ai = regionOverview('ai');
     // AIF01–AIF20, since LLM-1 LLM01–LLM03, since GEN-1 GEN01–GEN02 and since OPS-1 OPS01–OPS04.
-    expect(ai).toMatchObject({ name: 'AI 人工智慧群島', status: 'available', islandCount: 7, lessonCount: 160, published: 29, ungrouped: [] });
+    expect(ai).toMatchObject({ name: 'AI 人工智慧群島', status: 'available', islandCount: 7, lessonCount: 160, published: openInRegion('ai'), ungrouped: [] });
     expect(ai.groups.map(g => [g.label, g.islands.map(i => i.code)])).toEqual([
       ['AI 原理與模型', ['AIF', 'ML', 'DL']], ['生成式 AI 與大型語言模型', ['LLM', 'GEN']], ['AI 應用與系統工程', ['AG', 'OPS']]]);
     for (const island of ai.groups.flatMap(g => g.islands)) {
       if (island.code === 'AIF') { expect(island.status).toBe('complete'); expect(island.href).toBe('/curriculum#island-ai-foundations'); }
-      else if (island.code === 'LLM') { expect(island).toMatchObject({ status: 'available', published: 3, href: '/curriculum#island-large-language-models' }); }
-      else if (island.code === 'GEN') { expect(island).toMatchObject({ status: 'available', published: 2, href: '/curriculum#island-generative-ai' }); }
-      else if (island.code === 'OPS') { expect(island).toMatchObject({ status: 'available', published: 4, href: '/curriculum#island-ai-engineering' }); }
+      else if (island.code === 'LLM') { expect(island).toMatchObject({ status: 'available', published: openOnIsland('large-language-models'), href: '/curriculum#island-large-language-models' }); }
+      else if (island.code === 'GEN') { expect(island).toMatchObject({ status: 'available', published: openOnIsland('generative-ai'), href: '/curriculum#island-generative-ai' }); }
+      else if (island.code === 'OPS') { expect(island).toMatchObject({ status: 'available', published: openOnIsland('ai-engineering'), href: '/curriculum#island-ai-engineering' }); }
       else { expect(island.status, island.code).toBe('planned'); expect(island).not.toHaveProperty('href'); }
     }
     // The design region was all outlines (planned, no links) until UI-1 opened UI 設計島 with UI01–UI04: the region is
@@ -30,7 +40,7 @@ describe('region overview', () => {
     // 互動設計島 10 → 13 of 14, still available). IXD-4: + IXD14 (28 → 29 of 56): 互動設計島 is complete (14 of 14), as UI 設計島
     // since UI-5; the region stays available (UX and DSY are planned).
     const design = regionOverview('design');
-    expect(design).toMatchObject({ status: 'available', islandCount: 4, lessonCount: 56, published: 29 });
+    expect(design).toMatchObject({ status: 'available', islandCount: 4, lessonCount: 56, published: openInRegion('design') });
     const designIslands = [...design.groups.flatMap(g => g.islands), ...design.ungrouped];
     expect(designIslands.map(i => [i.code, i.status, i.published])).toEqual([['UI', 'complete', 15], ['UX', 'planned', 0], ['IXD', 'complete', 14], ['DSY', 'planned', 0]]);
     expect(designIslands[0].href).toBe('/curriculum#island-ui-design');
@@ -46,19 +56,20 @@ describe('region overview', () => {
     const cs = regionOverview('cs');
     // 80 lessons, then PL01–PL20 (course production batches 1–5) and CN01–CN20 (CN-1 to CN-5): PL and CN link to their syllabus like the other open islands.
     // SA-1: + SA01–SA05 (120 → 125), and SA links to its syllabus too. MIS-1: + MIS01–MIS03 (125 → 128), and MIS links
-    // to its syllabus too: every island of the region does. MIS-2: + MIS04–MIS05 (128 → 130). SA-2a: + SA06 (130 → 131). MIS-3: + MIS06–MIS09 (131 → 135).
-    expect(cs).toMatchObject({ status: 'available', islandCount: 8, lessonCount: 160, published: 135 });
+    // to its syllabus too: every island of the region does. MIS-2: + MIS04–MIS05 (128 → 130). SA-2a: + SA06 (130 → 131). MIS-3: + MIS06–MIS09 (131 → 135). MIS-4b: + MIS10–MIS14 (135 → 140).
+    expect(cs).toMatchObject({ status: 'available', islandCount: 8, lessonCount: 160, published: openInRegion('cs') });
     expect(cs.ungrouped.filter(i => i.href).map(i => i.code)).toEqual(['F', 'DS', 'AL', 'PL', 'DB', 'CN', 'SA', 'MIS']);
     // MIS-1: path D (企業資訊系統) is the one path through MIS01–MIS03, so they count as open there (49 → 52 of 84).
     // MIS-2: + MIS04–MIS05, on path D alone too (52 → 54 of 84). SA-2a: + SA06, on paths B and D (D: 54 → 55 of 84).
-    // MIS-3: + MIS06–MIS09, on path D alone (55 → 59 of 84).
-    expect(cs.paths.find(p => p.id === 'D-enterprise-information-systems')).toMatchObject({ lessonCount: 84, publishedLessons: 59, learnable: false });
+    // MIS-3: + MIS06–MIS09, on path D alone (55 → 59 of 84). MIS-4b: + MIS10–MIS14, on path D alone (59 → 64 of 84).
+    expect(cs.paths.find(p => p.id === 'D-enterprise-information-systems')).toMatchObject({ lessonCount: 84, publishedLessons: openOnPath('D-enterprise-information-systems'), learnable: false });
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS01', 'MIS02', 'MIS03'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS04', 'MIS05'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS06', 'MIS07', 'MIS08', 'MIS09'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
+    expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS10', 'MIS11', 'MIS12', 'MIS13', 'MIS14'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     // SA-2a: SA06 is on paths B (軟體工程, 71 → 72 of 86) and D, both in this region.
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.includes('SA06')).map(p => p.id)).toEqual(['B-software-engineering', 'D-enterprise-information-systems']);
-    expect(cs.paths.find(p => p.id === 'B-software-engineering')).toMatchObject({ lessonCount: 86, publishedLessons: 72, learnable: false });
+    expect(cs.paths.find(p => p.id === 'B-software-engineering')).toMatchObject({ lessonCount: 86, publishedLessons: openOnPath('B-software-engineering'), learnable: false });
   });
 
   it('counts agree with the catalog for every region (520 lessons, 80 open; P6 adds sys)', () => {
@@ -74,9 +85,9 @@ describe('region overview', () => {
     // Its open lessons are its CS prerequisites (CN-1 to CN-4 opened CN01, CN05, CN09, CN12, CN13, CN14, CN18) and, since
     // AIF-1, AIF01 and AIF03, and since LLM-1, LLM01–LLM03; most of its AI lessons are still planned, so it is not learnable.
     // SA-1: it leads through SA01, SA04 and SA05 too (23 → 26). OPS-1: and through OPS01–OPS04 (26 → 30).
-    expect(j).toMatchObject({ title: 'AI 架構', lessonCount: 66, publishedLessons: 30, learnable: false });
+    expect(j).toMatchObject({ title: 'AI 架構', lessonCount: 66, publishedLessons: openOnPath('J-ai-architecture'), learnable: false });
     // Path E is the one that leads through GEN01 and GEN02: GEN-1 adds both to its open lessons (60 → 62 of 142).
-    expect(regionOverview('ai').paths.find(p => p.id === 'E-ai-research')).toMatchObject({ lessonCount: 142, publishedLessons: 62, learnable: false });
+    expect(regionOverview('ai').paths.find(p => p.id === 'E-ai-research')).toMatchObject({ lessonCount: 142, publishedLessons: openOnPath('E-ai-research'), learnable: false });
     expect(getLearningPath('J-ai-architecture')!.lessons.filter(l => getCatalogLesson(l)?.lessonStatus === 'complete').every(l => ['cs', 'ai'].includes(islandOfLesson(l)?.regionId ?? ''))).toBe(true);
     expect(pathRegion(['F01', 'DS01', 'LLM01'])).toBe('cs');
     // R7: the design and web regions each have their own path.
@@ -87,7 +98,7 @@ describe('region overview', () => {
     // IXD-1a: + IXD01–IXD03, on path H alone too (15 → 18 of 56). IXD-1b: + IXD04–IXD05, on path H alone too (18 → 20 of 56).
     // IXD-2: + IXD06–IXD10, on path H alone too (20 → 25 of 56). IXD-3: + IXD11–IXD13, on path H alone too (25 → 28 of 56).
     // IXD-4: + IXD14, on path H alone too (28 → 29 of 56).
-    expect(regionOverview('design').paths.map(p => [p.id, p.lessonCount, p.publishedLessons, p.learnable])).toEqual([['H-product-design', 56, 29, false]]);
+    expect(regionOverview('design').paths.map(p => [p.id, p.lessonCount, p.publishedLessons, p.learnable])).toEqual([['H-product-design', 56, openOnPath('H-product-design'), false]]);
     expect(REGION_IDS.flatMap(r => regionOverview(r).paths).filter(p => getLearningPath(p.id)!.lessons.some(l => ['UI01', 'UI02', 'UI03', 'UI04'].includes(l))).map(p => p.id)).toEqual(['H-product-design']);
     expect(REGION_IDS.flatMap(r => regionOverview(r).paths).filter(p => getLearningPath(p.id)!.lessons.some(l => ['UI05', 'UI06'].includes(l))).map(p => p.id)).toEqual(['H-product-design']);
     expect(REGION_IDS.flatMap(r => regionOverview(r).paths).filter(p => getLearningPath(p.id)!.lessons.some(l => ['UI07', 'UI08', 'UI09'].includes(l))).map(p => p.id)).toEqual(['H-product-design']);

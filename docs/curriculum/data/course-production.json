@@ -1100,6 +1100,21 @@
       "merged": "8278a5b"
     },
     {
+      "id": 81,
+      "date": "2026-12-09",
+      "lessons": [
+        "MIS10",
+        "MIS11",
+        "MIS12",
+        "MIS13",
+        "MIS14"
+      ],
+      "commit": "TBD",
+      "tests": "主導者在檢查副本（main `5215c20`，即 MIS-4a 合併後，加上本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 完整 205 檔 6369 passed／0 failed／9 skipped（第一次執行）；release build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）364 頁（main 359）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`、`model-diagram`、`navigation`、`island-interactions` 桌機＋手機（4 個 worker）253 passed／9 skipped／0 failed；`regional-world`（2 個 worker，旗標）38 passed／8 skipped／4 failed，4 項是 main 自 #145 起的 AI 區斷言（「3 座已開放 · 4 座規劃中」與 AI 工程與 MLOps 島「規劃中」，#150 修正），main 本身同樣 4 項，管理資訊系統島的斷言都通過。以 `next start` 開啟本批的建置：MIS10–MIS14 在 1280 與 375 px 都是 200、主控台沒有錯誤、沒有水平捲動，只有 MIS10 下載探索器的 chunk。較早在 #146 合併前的樹上第一次 E2E 246 passed／9 skipped／3 failed：MIS12 兩項是真的錯（兩張卡片前 24 個字相同，選單的無障礙名稱重複），改了內容並在 `mis-capability` 加上每個情境的卡片名稱互不相同的檢查（舊內容會失敗）；`island-interactions` 一項是負載下的逾時，本分支與基準各重跑 12 次都通過。洩題掃描：本批的檔案、提交與建置的課程頁都乾淨。",
+      "notes": "MIS-4b：管理資訊系統島再發布供應鏈管理 SCM（以「海風茶飲」的紙杯供應鏈區分物流、資訊流與金流，以本課固定的訂貨規則逐週模擬，重現長鞭效應並比較資訊分享前後各層的放大倍數，比較推式與拉式、JIT 與安全庫存，以教學公式算出安全庫存與再訂購點，說明 SCM 系統、EDI、條碼與 RFID；範例有延後載入的逐週探索器）、資料倉儲與 OLAP（以「海風茶飲」上半年的銷售倉儲區分 OLTP 與 OLAP、ETL 與 ELT、資料倉儲、資料市集與資料湖，設計事實表與維度表的星狀綱要，用 SQL 做切片、切塊、上捲（以 UNION ALL 加上小計）與下鑽；`sql-playground`，資料集 warehouse，島上唯一不用 case-analysis 的課）、商業智慧（BI 架構、從目標設計 KPI、領先與落後指標、依問題選圖、看穿截斷軸與只看合計的誤導、描述到處方四個分析層次；kpi-dashboard）、決策支援系統（以展店決策做假設分析、目標搜尋與敏感度分析，以整數百分比算期望值，以決策樹與風險政策比較三個方案，辨識決策偏誤與 GDSS 的對策）與 IT 治理（以「青石會計事務所」區分治理與管理、業務與 IT 對齊、COBIT 與 ITIL，以 RACI 找出治理缺口，設計績效與合規的指標）；MIS10–MIS13 各 60 分、MIS14 55 分，用 MIS-4a 建好的 CA10 與資料集 warehouse。MIS10 加入單元「企業系統」，新增「資料倉儲與商業智慧」「決策支援」「治理、風險與法規」；已發布 324 → 329（main 已有 CLD-1）。MIS15 起等 CA11，island-capabilities 維持 missing。",
+      "pr": "#158"
+    },
+    {
       "id": 82,
       "date": "2026-12-09",
       "lessons": [
@@ -1120,9 +1135,22 @@
         "CLD04",
         "CLD05"
       ],
-      "commit": "TBD",
+      "commit": "8915704",
       "tests": "主導者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 209 檔 6423 passed／9 skipped／0 failed（每一堂終端機課重播不變）；建置 359 頁；E2E 旗標關閉 133 passed，case-analysis CLD01、CLD02、CLD05 桌面與手機 6 passed，旗標開啟 175 passed；瀏覽器檢查 CLD03 終端機練習（典型錯誤失敗、參考解答通過、重設）、CLD03 與 CLD04 的 375 px；初始 JS 首頁、課綱、群島頁與 main 相同，課程頁 +46,068 位元組（gzip +15,984，E41）；洩漏掃描乾淨。network-protocol 控制項在 375 px 是 12–13 px 是既有問題（CN19 相同），另案處理。",
       "notes": "CLD-2：建好終端機引擎階段 E41 cloud（CLD0_E41_CLOUD.md）：CLOUD_PROFILE = above(AUTOSCALING_PROFILE, ['egret'])，虛構供應商「白鷺雲」的 CLI egret（account、vm images／types／create／list／show／stop／start／terminate／resize／console、keypair、disk、ip、billing，每個指令都有說明頁），模擬帳號的機型與映像（教學用的虛構價格）、金鑰對（E7 的公鑰）、虛擬機（E7 的遠端主機，user data 由 E8 以 root 在第一次開機執行一次）、根磁碟（--keep-disk）與固定 IP；停止再啟動換公有 IP，終止刪除根磁碟。檢查 cloud-vm、cloud-disk、cloud-key，E7 的 ssh 檢查可以用 VM 的名稱（整合時修正 terminalContentProblems 原本拒絕的問題並加上測試）。既有檔案只多了 cloud 才走到的分支；RemoteHost.subnetOnly 只有 VM 會設。CLOUD_STAGES_BUILT = ['E41']。CLD03 雲端虛擬機（terminal／terminal-sim，50 分，入門：機型與映像、金鑰對與主機金鑰指紋、user data 安裝 nginx、主控台找出失敗的腳本、停止與終止對資料、IP 與費用的影響；3 個終端機練習，8 題）；CLD04 VPC 與雲端網路（network-protocol／packet-journey，50 分，中級：不重疊的 CIDR、兩個可用區的公有與私有子網路、路由表、網際網路閘道與 NAT、安全群組；subnet、table、firewall 練習，8 題）；CLD05 IAM 身分與權限（case-analysis，50 分，中級：使用者、群組與角色、JSON 政策以表格說明、明確拒絕 > 允許 > 預設拒絕與 MFA 條件、最小權限矩陣、存取金鑰的輪替與停用，CA1、CA2、CA9，9 題）。新增單元「運算、網路與身分」。系統與雲端工程群島 79／89；路線 K 全端部署 62 堂全部開放。island-capabilities 維持 missing（E42、E43、RTO）。不提真實的雲端業者，公有位址只用文件用的範圍。已發布 324 → 327。mapState 維持 planned。",
+      "pr": "#159",
+      "merged": "0b29645"
+    },
+    {
+      "id": 88,
+      "date": "2026-12-10",
+      "lessons": [
+        "CLD06",
+        "CLD07"
+      ],
+      "commit": "TBD",
+      "tests": "TBD（見 TESTING_STATUS 的 CLD-3a 一節）",
+      "notes": "CLD-3a：CLD06 物件儲存（case-analysis，50 分，中級：物件儲存與檔案系統、儲存類別與取回費、生命週期規則與規則前後的帳單、版本控制、封鎖公開存取 × 儲存桶政策 × 物件 ACL 的決策表、預簽章網址的到期，CA1、CA2、CA7、CA8，5 個練習，8 題）與 CLD07 託管資料庫（architecture-diagram + network-protocol，50 分，中級：DB19 的 content.ops 系統模擬——還原點、讀取複本的複寫延遲、多可用區切換與提升非同步複本時遺失的寫入——加上資料庫安全群組的 firewall 任務，4 個練習，8 題；保留期與 RTO 只在課文與測驗）。不需要新引擎。新增單元「儲存與資料庫」。CLD08 的命名等負責人決定，所以 CLD-3 拆成 CLD-3a 與 CLD-3b。不提真實的雲端業者。已發布 +2。mapState 維持 planned。",
       "pr": "TBD",
       "merged": "TBD"
     }
