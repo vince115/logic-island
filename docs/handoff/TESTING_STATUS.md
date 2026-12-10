@@ -82,6 +82,26 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FIX-DSY06：DSY06 的固定頁面不再連結 style.css（2026-12-11，`fix/dsy06-style-link`，疊在 main `d4e0a12`）
+
+DSY-2（#164）合併後的 Production 檢查發現：DSY06 每次開啟，console 都有 2 個錯誤「Loading the stylesheet '…/curriculum/style.css' violates the following Content Security Policy directive: "style-src 'unsafe-inline'"」。
+
+- 原因：DSY06 兩個固定範例頁（沒有面板，也沒有 style.css）的 HTML 一律寫了 `<link rel="stylesheet" href="style.css">`。`webDocument()` 只有在頁面有 style.css 時才把這個 link 換成內嵌的 `<style>`，所以 link 留在 frame 裡，瀏覽器去抓 `/curriculum/style.css`，被 frame 自己的 CSP 擋下。範例的樣式全部是內嵌的，畫面與檢查都正確。IXD10、IXD11 的同類頁面只在有面板時才連結 style.css。合併前的本機 console 檢查沒有抓到，本機的 build 重現得出來。
+- 修法：DSY06 的頁面不再寫這個 link。`webcode-capability` 加一個契約測試：每一個已發布的範例頁，以及每個練習的起始內容、參考解答、常見錯誤與變化版，只要 HTML 連結 style.css，就要有 style.css。
+  - 掃描 2053 頁，只有 DSY06 的兩頁不符合。
+  - 紅燈：放回原本的 DSY06，測試失敗並列出 `dsy06-boolean-dialog`、`dsy06-slot-dialog`；修正後通過。
+- 全課 console 掃描（桌機 1280，捲動到每個範例的 frame，341 堂）：修正前 5 堂有錯誤，修正後剩 4 堂。這 4 堂是課程刻意的寫法，這次沒有改：
+  - WEB03（6 個）：最後一張圖刻意指向不存在的 `reading-room.jpg`，讓學習者看到替代文字；`tour.mp4`、`tour.webm`、`tour.zh.vtt`、`welcome.mp3` 是課文說明過的假設檔名。CSP 擋下這些請求。
+  - MOB08（1 個）、MOB13（4 個）：課程教的就是 `<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">`（MOB08 有檢查計算它），圖示檔不存在，請求被 CSP 擋下。
+  - IXD04（1 個）：「Blocked autofocusing on a <button> element in a cross-origin subframe」。對話框的「保留訂單」有 `autofocus`；Chrome 不在跨來源的 frame 載入時自動聚焦，但 `showModal()` 打開對話框時焦點仍移到它，課程的焦點檢查通過。
+- 結果（隔離副本，旗標關）：
+  - Vitest 完整 210 檔、6114 passed／430 skipped／0 failed（多出的 1 項是新的契約測試）；TypeScript、ESLint 0 個錯誤（12 個警告，與 main 相同）。
+  - DSY06 的 Chromium 逐課檢查（`curriculum-webcode`）通過。
+  - Production build 373 個 HTML；初始 JavaScript 與 main 相同（`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，DSY06 932,485 B）。
+  - E2E（桌機 1440 與 iPhone 13）`webcode-lessons`、`case-analysis`、`curriculum` 裡 DSY06 與設計系統島的項目：12 passed。
+  - 修正後 DSY06 的 console 0 個錯誤。
+- 沒有涵蓋：Firefox、WebKit、真機。
+
 ### DSY-2：設計系統島 DSY04–DSY06（2026-12-09，`dsy/2-batch`，疊在 DSY-1 之上；DSY-1 分支已合併 main `5215c20`；2026-12-11 合併 main `a0bca32`）
 
 批次 85。隔離副本的樹與分支相同（旗標關）。

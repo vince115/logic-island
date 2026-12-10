@@ -88,6 +88,35 @@ describe('the web-code capability', () => {
   });
 });
 
+describe('a page links style.css only when it has one (2026-12-11)', () => {
+  // webDocument() puts a page's style.css in place of its `<link href="style.css">`; a page without a style.css keeps the
+  // link, and the frame fetches /curriculum/style.css, which its policy blocks: a console error on every visit (DSY06's
+  // two fixed pages did this on Production). The same pattern as webDocument's LINK.
+  const LINK = /<link\b[^>]*\bhref\s*=\s*(["'])(?:\.\/)?style\.css\1[^>]*>/i;
+  it('every published page, exercise starter, solution, mistake and variant that links style.css has a style.css', () => {
+    const linkedWithout: string[] = [];
+    let pages = 0;
+    const page = (at: string, files: { html?: string; css?: string }) => {
+      pages++;
+      if (files.html !== undefined && LINK.test(files.html) && files.css === undefined) linkedWithout.push(at);
+    };
+    for (const l of lessons) {
+      const w = curriculum.contents[l.lessonId]?.webCode;
+      if (!w) continue;
+      for (const e of w.examples) page(`${l.lessonId} ${e.id}`, e.files);
+      for (const x of w.exercises) {
+        const start = { ...x.fixed, ...x.starter }, answer = { ...start, ...x.solution };
+        page(`${l.lessonId} ${x.id} starter`, start);
+        page(`${l.lessonId} ${x.id} solution`, answer);
+        x.mistakes.forEach((m, i) => page(`${l.lessonId} ${x.id} mistake ${i + 1}`, { ...start, ...m.files }));
+        for (const v of x.variants ?? []) page(`${l.lessonId} ${x.id} variant ${v.title}`, { ...answer, ...v.fixed });
+      }
+    }
+    expect(pages).toBeGreaterThan(1000);
+    expect(linkedWithout).toEqual([]);
+  });
+});
+
 describe('pages with modules, TSX and React (FE-2: W12)', () => {
   const html = '<div id="root"></div>\n<script type="module" src="main.tsx"></script>';
   const main = "import { createRoot } from 'react-dom/client';\nimport App from './App';\n\ncreateRoot(document.getElementById('root')!).render(<App />);";

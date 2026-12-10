@@ -22,7 +22,11 @@ import type { LessonContent } from '../schema';
  */
 
 // ---- web-code: two fixed pages (observe only, no panel) -------------------------------------------------------------
-/** A page of the system: its own styles first, then style.css (no panel here: it stays empty). */
+/**
+ * A page of the system with its own styles only. 2026-12-11: no `<link href="style.css">`: these pages have no panel and
+ * no style.css, and a link left in the frame made the browser fetch /curriculum/style.css, which the frame's policy
+ * blocked (two console errors on every visit). A page links style.css only when it has one (as IXD10 and IXD11 do).
+ */
 const page = (title: string, style: string, body: string) => `<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -30,7 +34,6 @@ const page = (title: string, style: string, body: string) => `<!DOCTYPE html>
   <style>
 ${style}
   </style>
-  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 ${body}
