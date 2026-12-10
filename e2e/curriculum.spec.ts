@@ -76,12 +76,13 @@ test('課綱目錄：二十五座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(gen.locator('ol a')).toHaveCount(openOn('generative-ai'));
   for (const l of lessons.filter(l => l.islandId === 'generative-ai')) await expect(gen.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(gen.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(20 - openOn('generative-ai'));
-  // CLD-1: 雲端基礎設施島 lists its 15 lessons: CLD01–CLD02 are links, the other 13 are marked 規劃中 and not linked.
+  // CLD-1: 雲端基礎設施島 lists its 15 lessons: the published ones (CLD01–CLD02 at CLD-1, counted from the catalog) are links,
+  // the rest are marked 規劃中 and not linked.
   const cld = page.getByRole('region', { name: /雲端基礎設施島/ });
   await expect(cld.getByRole('listitem')).toHaveCount(15);
-  await expect(cld.locator('ol a')).toHaveCount(2);
+  await expect(cld.locator('ol a')).toHaveCount(openOn('cloud-infrastructure'));
   for (const l of lessons.filter(l => l.islandId === 'cloud-infrastructure')) await expect(cld.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
-  await expect(cld.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(13);
+  await expect(cld.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(15 - openOn('cloud-infrastructure'));
   // OPS-1: AI 工程與 MLOps 島 lists its 20 lessons: OPS01–OPS04 are links, the other 16 are marked 規劃中 and not linked.
   const ops = page.getByRole('region', { name: /AI 工程與 MLOps 島/ });
   await expect(ops.getByRole('listitem')).toHaveCount(20);
