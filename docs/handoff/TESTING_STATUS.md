@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### MIS-BPMN：MIS04、MIS08 升為 1.1.0，加上 BPMN 圖（2026-12-11，批次 84，`mis/bpmn-upgrade`，最後合併 main `2bdebe5`）
+### MIS-BPMN：MIS04、MIS08 升為 1.1.0，加上 BPMN 圖（2026-12-11，批次 84，`mis/bpmn-upgrade`，最後合併 main `14948f3`）
 
 - **升版，不是新課**（+0）：MIS04、MIS08 各加一張 BPMN 範例圖與一個 BPMN 建圖練習（`model-diagram` 的 MD1、MD2，活動仍是 `case-analysis`），完成 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §9.1a 第 1 項的追蹤工作；實作紀錄在 MIS0 的 MIS-BPMN 一節。測驗、case 練習、課程編號、網址、單元與先修都沒有改。
 - **改到的既有測試**（同樣嚴格）：寫死「只有 SA06、SA07 用 `model-diagram`」的斷言改成逐一列出 SA06、SA07、MIS04、MIS08（`curriculum`、`sa-capability`、`model-capability`、`mis-capability`）；MIS04、MIS08 的整列逐欄比對（版本 1.1.0、有 cases 也有 models）。`e2e/model-diagram.spec.ts` 自動涵蓋兩個新練習。
@@ -93,6 +93,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **E2E**（桌機＋手機 Chromium，2 個 worker）：183 項通過、1 項跳過（既有：剪貼簿只在桌機測）。只用鍵盤從起始圖建出兩個新練習的參考圖並通過檢查，範例圖的文字版逐行比對，375 px 不水平捲動。
   - **洩題掃描**：乾淨。**進度文件**：以腳本重新產生，兩個 `--check` 都通過。
 - **合併 main 之後**（2026-12-10～11）：先後合併 SA07 的同步分支（含 #143 MIS-4a、#158 MIS-4b、#159 CLD-2）、main `1045150`（#154 SA07）與 `2bdebe5`（#160 DSY-1）。MIS-4a、MIS-4b 已用 MIS0 §16、§17，MIS-BPMN 的紀錄改為 §18；`tests/mis-capability.test.ts` 的逐欄表格含 MIS10–MIS14 與 `models` 欄；`tests/sa-capability.test.ts` 保留 DSY-1 的寫法。重跑（隔離副本＝本分支的樹，旗標關）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；受影響的 Vitest 16 個檔案 780 項通過；兩個進度文件以腳本重新產生（已發布 336，最近一批第 84 批：升版 MIS04、MIS08），`--check` 通過；Production build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）與 main `2bdebe5` 的建置各 373 頁，**373 頁的初始 JavaScript 完全相同**，靜態檔案只差三個 build id 的 manifest（大小相同）；E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機＋手機 Chromium，2 個 worker）209 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨。
+- **最後一次同步**（2026-12-11）：合併 main `14948f3`（#161 CLD-3a，已發布 338）。只有 TESTING_STATUS 與產生的進度文件衝突（本節放在 CLD-3a 之上；進度文件以腳本重新產生）。重跑：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告）；受影響的 Vitest 16 個檔案 781 項通過；兩個進度文件 `--check` 通過（已發布 338，+0；最近一批第 84 批：升版 MIS04、MIS08）；Production build 與 main `14948f3` 的建置各 375 頁，**375 頁的初始 JavaScript 完全相同**，靜態檔案只差三個 build id 的 manifest（大小相同）；E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機＋手機 Chromium，2 個 worker）211 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨。
 - **沒有做**：Firefox、WebKit、螢幕閱讀器與真機。
 
 ### CLD-3a：CLD06–CLD07（2026-12-10，批次 88，`cld/3a-batch`，合併 main `0b29645` 之後）
