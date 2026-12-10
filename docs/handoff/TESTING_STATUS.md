@@ -94,6 +94,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **版面**（Chromium，桌機與 375 px）：SA07 的 16 張圖（範例、練習上方固定的圖、參考答案與編輯器的預覽）文字都在形狀裡、沒有超出容器；手機的 `document.scrollWidth` 是 375。截圖保留在隔離副本。
   - **E2E**（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機 Chromium，2 個 worker，正式建置的 `next start`）：179 項通過、1 項跳過（既有：剪貼簿只在桌機測）。`regional-world` 的「CS region」兩項（桌機與手機）：4 項通過。第一次執行時 Playwright 的環境沒有設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，四項都被略過；補上之後重跑。
   - **洩題掃描**：乾淨。**進度文件**：以腳本重新產生，兩個 `--check` 都通過。
+- **合併 main 之後**（2026-12-10）：先後合併 main `fe632d1`（#143 MIS-4a、#153、#156 CLD-1）、`a3ce571`（#152 W18d）與 `5dd20e2`（#150 由目錄計算課數、#155 UX-0 文件）。衝突只在測試與文件：SA07 在 CLD-1 的個案課旁邊仍只宣告 `model-diagram`；課數改用 #150 的計算式，不再寫死；批次 83 排在 CLD-1 的 82 之後；TESTING_STATUS 依新到舊並存。重跑（隔離副本，旗標關）：TypeScript 0 個錯誤、ESLint 0 個錯誤（12 個警告），受影響的 Vitest 檔案全部通過；兩個進度文件以腳本重新產生，`--check` 通過；洩題掃描乾淨。完整的 Vitest、build 與 E2E 由 `gates` 在同步後的 head 上重跑。
 - **沒有做**：Firefox、WebKit、螢幕閱讀器與真機；SA08 起要 MD3–MD4。
 
 ### W18d：token 參照與選擇器範圍的 token（2026-12-09，`dsy/w18d-token-controls`，疊在 main `8278a5b` 之上）

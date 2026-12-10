@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test';
 import { engineOf, notCovered } from './browser-input';
 import { courses } from '../src/content/courses';
 import { lessons } from '../src/content/curriculum/lessons';
+import { getIsland } from '@/content/world';
+import { catalogLessons, getCatalogLesson } from '@/content/world/catalog';
+import { getLearningPath } from '@/content/world/paths';
 
 /*
  * Phase E.5 (2026-11-02): Navigation & Learning Entry Consolidation. The header reads 探索群島／完整課綱／互動實驗島;
@@ -9,6 +12,17 @@ import { lessons } from '../src/content/curriculum/lessons';
  * no internal link points at a page that is gone.
  */
 const F01 = lessons.find(l => l.lessonId === 'F01')!;
+/*
+ * How many lessons are open is counted from the catalog (2026-12-09, CURRICULUM_COUNT_AUDIT): which lessons are published is
+ * pinned by the route snapshot and each island's own lesson-id tests, so the pages are checked against the catalog instead of
+ * a number every batch had to edit. Totals, statuses and what is planned (which changes only when an island opens) stay literal.
+ */
+const openIn = (keep: (lesson: (typeof catalogLessons)[number]) => boolean) => catalogLessons.filter(l => l.lessonStatus === 'complete' && keep(l)).length;
+const openOn = (islandId: string) => openIn(l => l.islandId === islandId);
+const openInRegion = (regionId: string) => openIn(l => getIsland(l.islandId)?.regionId === regionId);
+const openOnPath = (pathId: string) => getLearningPath(pathId)!.lessons.filter(id => getCatalogLesson(id)?.lessonStatus === 'complete').length;
+/** A path's line on a region page: its length, the open lessons and the rest planned. */
+const pathLine = (pathId: string, total: number) => `路線共 ${total} 堂 · 已開放 ${openOnPath(pathId)} 堂 · 其餘 ${total - openOnPath(pathId)} 堂規劃中`;
 /** A build made with LOGIC_ISLAND_P9_PROTOTYPE=1: / is the P9 world overview instead of the home map. */
 const P9 = process.env.LOGIC_ISLAND_P9_PROTOTYPE === '1';
 // The tool labs with a page, in registry order (P4, R7, R8, P7).
@@ -159,13 +173,13 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   await tree.getByRole('button', { name: /^大型語言模型島/ }).click();
   // LLM-1: LLM01–LLM03 are written (links under their levels); the other 22 lessons are disabled rows.
   const rows = tree.locator('[aria-disabled="true"]');
-  await expect(rows).toHaveCount(22);
+  await expect(rows).toHaveCount(25 - openOn('large-language-models'));
   await expect(tree.locator('a[href*="prompt-engineering"]')).toHaveCount(0);
   // GEN-1: under 生成式 AI 島, GEN01–GEN02 are written (links under 入門); the other 18 lessons are disabled rows.
   const genButton = tree.getByRole('button', { name: /^生成式 AI 島/ });
   await genButton.click();
   const gen = tree.locator(`#${await genButton.getAttribute('aria-controls')}`);
-  await expect(gen.locator('[aria-disabled="true"]')).toHaveCount(18);
+  await expect(gen.locator('[aria-disabled="true"]')).toHaveCount(20 - openOn('generative-ai'));
   await gen.getByRole('button', { name: /^入門/ }).click();
   await expect(gen.locator('a[href^="/curriculum/"]')).toHaveCount(2);
   await expect(gen.locator('a[href="/curriculum/generative-models-overview"]')).toHaveCount(1);
@@ -266,7 +280,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
     await expect(more.getByRole('link')).toHaveCount(4); // ai, design, web and (P6) sys
     // AIF-1 (2026-11-22): the AI foundations island opened its first five lessons; AIF-2 to AIF-5 the other fifteen.
     // LLM-1 opened LLM01–LLM03, GEN-1 GEN01–GEN02, OPS-1 OPS01–OPS04.
-    await expect(more.getByRole('link', { name: /AI 人工智慧群島/ })).toContainText('已開放 29／160 堂');
+    await expect(more.getByRole('link', { name: /AI 人工智慧群島/ })).toContainText(`已開放 ${openInRegion('ai')}／160 堂`);
     await more.getByRole('link', { name: /AI 人工智慧群島/ }).click();
   }
   await expect(page).toHaveURL('/regions/ai');
@@ -282,17 +296,17 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   // LLM-1: 大型語言模型島 is open with 3 of its 25 lessons: its card says 部分開放 and leads to its syllabus, with no folded outline.
   await expect(main.getByRole('article', { name: /大型語言模型島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-large-language-models');
-  await expect(main.getByRole('article', { name: /大型語言模型島/ }).getByRole('link')).toContainText('3 堂已開放');
+  await expect(main.getByRole('article', { name: /大型語言模型島/ }).getByRole('link')).toContainText(`${openOn('large-language-models')} 堂已開放`);
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).locator('details')).toHaveCount(0);
   // GEN-1: 生成式 AI 島 is open with 2 of its 20 lessons, the same way.
   await expect(main.getByRole('article', { name: /生成式 AI 島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-generative-ai');
-  await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toContainText('2 堂已開放');
+  await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toContainText(`${openOn('generative-ai')} 堂已開放`);
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).locator('details')).toHaveCount(0);
   // OPS-1: AI 工程與 MLOps 島 is open with 4 of its 20 lessons, the same way; ML, DL and AG stay planned (95 − 20 = 75 folded).
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-ai-engineering');
-  await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toContainText('4 堂已開放');
+  await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toContainText(`${openOn('ai-engineering')} 堂已開放`);
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).locator('details')).toHaveCount(0);
   await expect(main.locator('article > div:first-child').getByText('規劃中', { exact: true })).toHaveCount(3);
   await expect(main.locator('article details').getByText('規劃中', { exact: true })).toHaveCount(75);
@@ -302,9 +316,9 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(paths).toHaveCount(3);
   // A path's length is lessons to take, never lessons written: the open and planned counts are spelled out (R7).
   // SA-1: path J leads through SA01, SA04 and SA05 too (23 → 26 open).
-  await expect(paths.filter({ hasText: 'AI 架構' })).toContainText('路線共 66 堂 · 已開放 30 堂 · 其餘 36 堂規劃中');
+  await expect(paths.filter({ hasText: 'AI 架構' })).toContainText(pathLine('J-ai-architecture', 66));
   // GEN-1: path E (AI 研究) leads through GEN01 and GEN02, so both count as open (60 → 62).
-  await expect(paths.filter({ hasText: 'AI 研究' })).toContainText('路線共 142 堂 · 已開放 62 堂 · 其餘 80 堂規劃中');
+  await expect(paths.filter({ hasText: 'AI 研究' })).toContainText(pathLine('E-ai-research', 142));
   await page.goto('/regions/web');
   await expect(page.locator('section[aria-labelledby="region-paths"] li')).toHaveText([/前端工程.*路線共 62 堂 · 已開放 62 堂/]); // FE-2: + FE04–FE07; FE-3: + FE08–FE09; FE-4: + FE10–FE13; FE-5: + FE14–FE15
   // FE-5: every island of the web region is complete, so path G has nothing planned and the region says 已開放 instead of 部分開放.
@@ -329,19 +343,19 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
 // SRV-5 網路與伺服器島 (14 of 14), DKR-1 to DKR-6 Docker 容器島 (15 of 15) and CICD-1 DevOps 與 CI/CD 島 (CICD01 of 15):
 // 59 of the region's 89 lessons (CICD-2: CICD02 too; CICD-3: CICD03–CICD05; CICD-4: CICD06–CICD08; CICD-5: CICD09–CICD11; CICD-6: CICD12–CICD14; CICD-7: CICD15, the island complete).
 // KUB-1 opened Kubernetes 與可靠性工程島 with KUB01–KUB04: 63 of 89 (KUB-2: KUB05–KUB07, 66 of 89; KUB-3: KUB08–KUB10, 69 of 89; KUB-4: KUB11–KUB14, 73 of 89; KUB-5: KUB15, 74 of 89, the island complete).
-// CLD-1 opened 雲端基礎設施島 with CLD01–CLD02: 76 of 89, every island of the region open.
-test('系統與雲端工程群島：首頁「更多學習群島」已開放 76／89 堂，群島總覽六座島，Linux 系統島、網路與伺服器島、Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島全部開放、雲端基礎設施島部分開放；側欄 Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島各 15 堂可點', async ({ page }, info) => {
+// CLD-1 opened 雲端基礎設施島 with CLD01–CLD02: every island of the region open.
+test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${openInRegion('sys')}／89 堂，群島總覽六座島，Linux 系統島、網路與伺服器島、Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島全部開放、雲端基礎設施島部分開放；側欄 Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島各 15 堂可點`, async ({ page }, info) => {
   const phone = info.project.name.startsWith('mobile');
   if (!P9) {
     await page.goto('/');
     const more = page.getByRole('navigation', { name: '更多學習群島' });
     if (!await more.isVisible()) await page.getByRole('button', { name: /清單/ }).first().click();
-    await expect(more.getByRole('link', { name: /系統與雲端工程群島/ })).toContainText('6 座主題島 · 已開放 76／89 堂');
+    await expect(more.getByRole('link', { name: /系統與雲端工程群島/ })).toContainText(`6 座主題島 · 已開放 ${openInRegion('sys')}／89 堂`);
   }
   await page.goto('/regions/sys');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('系統與雲端工程群島');
   const main = page.locator('main');
-  await expect(main.locator('header').first()).toContainText('76 堂已開放');
+  await expect(main.locator('header').first()).toContainText(`${openInRegion('sys')} 堂已開放`);
   await expect(main.locator('article')).toHaveCount(6);
   // The complete islands say 已開放 and lead to their syllabus (DKR-6: Docker 容器島 too, 15 of 15; CICD-7: DevOps 與 CI/CD 島, 15 of 15; KUB-5: Kubernetes 與可靠性工程島, 15 of 15).
   for (const [name, id, open] of [[/Linux 系統島/, 'linux-systems', 15], [/網路與伺服器島/, 'network-servers', 14], [/Docker 容器島/, 'docker-containers', 15], [/DevOps 與 CI\/CD 島/, 'devops-cicd', 15], [/Kubernetes 與可靠性工程島/, 'kubernetes-reliability', 15]] as const) {
@@ -365,15 +379,15 @@ test('系統與雲端工程群島：首頁「更多學習群島」已開放 76�
   // Paths K, L and M lead mostly through the region; CICD01 is on all three (K 48 → 49, L 36 → 37, M 29 → 30 open; CICD-2: CICD02 too, K 50, L 38, M 31; CICD-3: CICD03–CICD04, K 52, L 40, M 33; CICD-4: CICD06–CICD07, K 54, L 42, M 35; CICD-5: CICD09 on all three, CICD11 on L, CICD10 on M: K 55, L 44, M 37; CICD-6: CICD12 on L, L 45; KUB-1: KUB01–KUB04 on L and M, not K: K 55, L 49, M 41; KUB-2: KUB05 on L only: L 50; KUB-3: KUB08–KUB10 are on none of them; KUB-4: KUB11 on M, KUB12 and KUB13 on L, KUB14 on none: L 52, M 42; KUB-5: KUB15 is on none of them).
   const paths = main.locator('section[aria-labelledby="region-paths"] li');
   await expect(paths).toHaveCount(3);
-  await expect(paths.filter({ hasText: '全端部署' })).toContainText('路線共 62 堂 · 已開放 61 堂 · 其餘 1 堂規劃中'); // FE-1: + FE01; FE-2: + FE05, FE06; FE-4: + FE10; CLD-1: + CLD01, CLD02
-  await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText('路線共 60 堂 · 已開放 57 堂 · 其餘 3 堂規劃中'); // SA-1: + SA01; OPS-1: + OPS01, OPS02; CLD-1: + CLD01, CLD02
-  await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText('路線共 48 堂 · 已開放 44 堂 · 其餘 4 堂規劃中'); // CLD-1: + CLD01, CLD02
-  // The sidebar: the region says 76／89 堂 and Docker 容器島 15 堂; all fifteen lessons are links under 入門, 中級 and 進階, no disabled row.
+  await expect(paths.filter({ hasText: '全端部署' })).toContainText(pathLine('K-fullstack-deployment', 62)); // FE-1: + FE01; FE-2: + FE05, FE06; FE-4: + FE10; CLD-1: + CLD01, CLD02
+  await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText(pathLine('L-ai-infrastructure', 60)); // SA-1: + SA01; OPS-1: + OPS01, OPS02; CLD-1: + CLD01, CLD02
+  await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText(pathLine('M-cloud-devops-foundations', 48)); // CLD-1: + CLD01, CLD02
+  // The sidebar: the region says its open count of 89 堂 and Docker 容器島 15 堂; all fifteen lessons are links under 入門, 中級 and 進階, no disabled row.
   const sidebar = page.locator('#site-sidebar');
   if (phone) { await page.getByRole('button', { name: '選單' }).click(); await expect(sidebar).toBeVisible(); }
   const tree = sidebar.getByRole('navigation', { name: '學習群島目錄' });
   await expect(tree.getByRole('button', { name: /^系統與雲端工程群島/ })).toHaveAttribute('aria-expanded', 'true');
-  await expect(tree.getByRole('button', { name: /^系統與雲端工程群島/ })).toContainText('76／89 堂');
+  await expect(tree.getByRole('button', { name: /^系統與雲端工程群島/ })).toContainText(`${openInRegion('sys')}／89 堂`);
   const dockerButton = tree.getByRole('button', { name: /^Docker 容器島/ });
   // A complete island's button shows its lesson count alone (15 堂), as Linux 系統島 and 網路與伺服器島 do.
   await expect(dockerButton).toContainText('15 堂');
