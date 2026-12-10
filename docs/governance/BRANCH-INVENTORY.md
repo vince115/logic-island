@@ -8,20 +8,19 @@
 
 | 項目 | 2026-12-09 盤點 | 2026-12-10 清理前 | 2026-12-11 收斂後 |
 |---|---|---|---|
-| 本機分支（不含 main） | 175 | 182 | 22 |
+| 本機分支（不含 main） | 175 | 182 | 21 |
 | 遠端分支（不含 main） | 159 | 165 | 11 |
-| Worktree（含主目錄） | 10 | 9 | 5 |
+| Worktree（含主目錄） | 10 | 9 | 4 |
 | Open PR | 9 | 8＋新開 | 3（#7、#35、#44） |
 
 ## 2. 保留的分支與原因
 
-本機 22、遠端 11（不含 main）。每一個都至少有一項不符合 D-02 的條件。
+本機 21、遠端 11（不含 main）。每一個都至少有一項不符合 D-02 的條件。
 
 | 分支 | 本機／遠端 | 保留原因 | 後續 |
 |---|---|---|---|
 | §5 的 12 個舊歷史分支（含主目錄檢出的 `nav/unified-sidebar`、`trials/mvp`、`t3j/private-split`、`backup/trials-mvp-0b01365`、`m3/*` 7 個、`phase-d/basics-glb`） | 本機（`phase-d/basics-glb`、`trials/mvp` 另有同名遠端，內容不同，見 §5） | D-08 隔離；不批准刪除 | D-11 |
 | `trials/practice-structural` | 本機 `8c36677`＝`origin/trials/mvp` | 以 main 為基準的試煉工作（結構檢查、免費練習），未合併，main 以外 2 個 commit | D-05、EXAM-1 |
-| `dsy/2-batch` | 本機（worktree `dsy`） | 已合併（#164），worktree 仍在使用 | worktree 移除後依 D-02 刪除 |
 | `p6/release-record` | 兩邊 | Open PR #7（P6/P7 發布紀錄） | D-07 |
 | `p9/phone-layout-fix` | 兩邊（app worktree `frosty-driscoll-74c96c`） | Open PR #35 | D-07 |
 | `presence/visitor-population` | 兩邊（`logic-island-presence`） | Draft PR #44 | D-06 |
@@ -40,9 +39,9 @@
   - #157、#158 合併後：`mis/4b-batch`、`test/case-375-settle`（本機與遠端）。
   - #154、#159、#160 合併後：`origin/cld/2-batch`、`origin/sa/2b-sa07`、`origin/dsy/1-batch`。
   - #161～#163 合併後：本機 `cld/2-batch`、`cld/3a-batch`、`dsy/1-batch`、`fix/phone-16px-controls`、`mis/bpmn-upgrade`、`sa/2b-sa07`；遠端 `cld/3a-batch`、`fix/phone-16px-controls`、`mis/bpmn-upgrade`。
-  - #164 合併後：`origin/dsy/2-batch`。
-  - 合計（12-10～12-11）：本機刪除 161、遠端刪除 159。
-- Worktree：`md2`、`mis4`、`logic-island-cn0` 在各自的 PR 合併後由負責 Session 以 `git wt remove` 移除（七項條件）。`logic-island-cn0` 原有一個未追蹤的 `playwright.iso.config.ts`（測試設定），Coordinator 未另外備份；移除由該 Session 依七項條件判斷。
+  - #164 合併後：`origin/dsy/2-batch`；`dsy` worktree 移除後本機 `dsy/2-batch`（`d02-batch6.bundle`）。
+  - 合計（12-10～12-11）：本機刪除 162、遠端刪除 159。
+- Worktree：`md2`、`mis4`、`logic-island-cn0`、`dsy` 在各自的 PR 合併後由負責 Session 以 `git wt remove` 移除（七項條件）。`logic-island-cn0` 原有一個未追蹤的 `playwright.iso.config.ts`（測試設定），Coordinator 未另外備份；移除由該 Session 依七項條件判斷。
 - 本機 `main` 已快轉到 `d4e0a12`（沒有檢出，`git fetch origin main:main`）。
 
 ## 4. Worktree
@@ -50,7 +49,6 @@
 | Worktree | Branch | 狀態 | 建議 |
 |---|---|---|---|
 | 主目錄 `~/dev-hub/github/vince115/logic-island` | `nav/unified-sidebar`（D-08） | 12 個未提交檔（已備份 patch） | D-01 |
-| `~/dev-hub/.worktrees/logic-island/dsy` | `dsy/2-batch`（已合併） | v2 Session 使用中 | 驗收後由 v2 以 `git wt remove dsy` 移除 |
 | `~/dev-hub/.worktrees/logic-island/m3-ring` | `m3/mobile-marker-occlusion-fix`（D-08） | 隔離 | 保留（D-11） |
 | `~/dev-hub/github/vince115/logic-island-presence`（舊位置） | `presence/visitor-population` | #44 Draft | Pending Migration；D-06 |
 | `.claude/worktrees/frosty-driscoll-74c96c`（app worktree） | `p9/phone-layout-fix` | #35 | D-07 |

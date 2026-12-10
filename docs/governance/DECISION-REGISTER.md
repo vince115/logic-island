@@ -8,7 +8,7 @@
 
 | ID | 事項 | 決定（2026-12-10，使用者） | 執行紀錄 |
 |---|---|---|---|
-| D-02 | 清理已合併的分支與 worktree | 批准有條件清理：有效變更已整合（ancestry、patch 等價或其他可靠證據）、沒有未提交／未追蹤／未推送的有效工作、沒有獨有未整合 commit、沒有活躍 Session 或 worktree 使用、不涉及未完成工作線的依賴、符合備份規範。符合即清理，不再個別請示；不符合者保留並記錄原因 | 先打 bundle（`~/dev-hub/backups/logic-island/20261210-221638-d02-cleanup/`，301 refs，fsck 0 錯誤、還原測試通過），再以 compare-and-delete 刪除本機 153、遠端 150；worktree `web` 七項全過後移除。收斂期間合併後再清理 4 批（合計本機 161、遠端 159）。WORKTREE_LIFECYCLE 已改寫。明細見 BRANCH-INVENTORY §3 |
+| D-02 | 清理已合併的分支與 worktree | 批准有條件清理：有效變更已整合（ancestry、patch 等價或其他可靠證據）、沒有未提交／未追蹤／未推送的有效工作、沒有獨有未整合 commit、沒有活躍 Session 或 worktree 使用、不涉及未完成工作線的依賴、符合備份規範。符合即清理，不再個別請示；不符合者保留並記錄原因 | 先打 bundle（`~/dev-hub/backups/logic-island/20261210-221638-d02-cleanup/`，301 refs，fsck 0 錯誤、還原測試通過），再以 compare-and-delete 刪除本機 153、遠端 150；worktree `web` 七項全過後移除。收斂期間合併後再清理 4 批（合計本機 162、遠端 159）。WORKTREE_LIFECYCLE 已改寫。明細見 BRANCH-INVENTORY §3 |
 | D-08 | 12 個含未發布試題的舊歷史分支 | 維持隔離：禁止推送、禁止合併、禁止以 PR、公開文件或上傳 bundle 洩漏；保留本機離線備份並驗證完整性與可還原性；建立不含內容的隔離清冊；檢查公開 remote 是否已有洩漏，有則立即回報、不自行改寫公開歷史。**不批准永久刪除**分支與備份 | 清冊見 BRANCH-INVENTORY §5；備份 checksum、bundle verify、還原與 SHA 比對全部通過；公開 repository 全部 331 個 ref（含 PR ref）的歷史洩漏掃描 clean |
 
 ## 待決定

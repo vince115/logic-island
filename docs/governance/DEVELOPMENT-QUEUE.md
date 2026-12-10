@@ -21,6 +21,7 @@
 | CONV-162 | CS／MIS | P0 | MIS-BPMN：MIS04、MIS08 1.1.0（+0） | CONV-154 | md2-engine | #162 → `a0bca32` | 338 不變 | gates、Production | 已合併 |
 | CONV-163 | Platform／行動 | P0 | 課程頁控制項 16 px 下限 | CONV-162 | v2 | #163 → `3793a66` | 全課 375 px 量測 16 px | gates、紅燈測試、Production | 已合併 |
 | CONV-164 | Design／DSY | P0 | DSY-2：DSY04–DSY06（+3） | CONV-163 | v2 | #164 → `d4e0a12` | 已發布 341 | gates、Production | 已合併（Production 驗收由 v2 回報） |
+| FIX-DSY06 | Design／DSY | P0 | DSY06 固定範例頁不連結不存在的 `style.css`（CSP console 錯誤）；契約測試：HTML 連結 style.css 就要有 CSS 檔；全課 console 掃描 | CONV-164 | v2 | `fix/dsy06-style-link`（scratch，不建 worktree） | Production DSY06 無 console error | gates、契約測試、Production | 進行中 |
 | GOV-1 | 治理 | P0 | 收斂紀錄、D-02 清理、治理文件更新 | CONV-164 | Coordinator | `governance/convergence-2026-12-10` | 本表、BRANCH-INVENTORY、DECISION-REGISTER、PROJECT-STATUS 更新 | gates、leak scan | 進行中 |
 
 ## 2. 下一階段（使用者決定排程後才開始）
@@ -40,4 +41,4 @@
 
 ## 3. 同時活躍的功能分支
 
-上限 5。目前：**0**（收斂合併全部完成）。保留中的非活躍分支見 [BRANCH-INVENTORY](BRANCH-INVENTORY.md) §2。下一批建議同時啟動不超過 3 條：DSY-3、ENG-MD3、UX-1 或 ENG-ML0（依使用者決定）。
+上限 5。目前：**1**（`fix/dsy06-style-link`，修正既有的課）。保留中的非活躍分支見 [BRANCH-INVENTORY](BRANCH-INVENTORY.md) §2。下一批建議同時啟動不超過 3 條：DSY-3、ENG-MD3、UX-1 或 ENG-ML0（依使用者決定）。

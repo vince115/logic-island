@@ -82,7 +82,7 @@
 | #161 | CLD-3a：CLD06、CLD07 | 338 | `14948f3` | success | success | 通過 |
 | #162 | MIS-BPMN：MIS04、MIS08 升為 1.1.0 | 338 | `a0bca32` | success | success | 通過 |
 | #163 | 課程頁手機控制項 16 px 下限 | 338 | `3793a66` | success | success | 通過（8/8） |
-| #164 | DSY-2：DSY04–DSY06 | 341 | `d4e0a12` | 見下 | 見下 | 由 v2 Session 進行 |
+| #164 | DSY-2：DSY04–DSY06 | 341 | `d4e0a12` | 見本次 PR 描述 | success | 14/16：DSY06 兩個固定範例頁連結了不存在的 `style.css`，被 frame 的 CSP 擋下而在 console 留下 2 個錯誤（畫面與檢查正確）；修正為 FIX-DSY06 |
 
 - 2026-12-11 探測：`/`、`/curriculum`、`/regions/cs`、`/regions/ai`、`/regions/design`、`/regions/web`、`/regions/sys` 皆 200；`/trials` 404（旗標關，符合預期）。`d4e0a12` 的 gates 與 Vercel 狀態見本次治理 PR 的描述。
 
@@ -94,7 +94,7 @@ Coordinator 不能封存其他 Session；「封存」列由使用者在側欄操
 |---|---|---|---|---|
 | Logic Island 全域開發盤點與分支治理（`local_b5d7bb82`） | 全域盤點、整合、治理 | `governance/*`；#153、本次 PR | 持續 | **保留：唯一 Coordinator** |
 | Logic Island 全域開發盤點與分支治理（`local_e5098c97`，同名） | 同上（2026-12-10 開始；盤點期間合併了數個 PR） | 備份 `20261210-coordinator-unpushed` | 已交接給 `local_b5d7bb82` | **封存**（避免兩個同名 Coordinator） |
-| 多群島學習架構 v2 規劃（`local_69365bc6`） | 課程主 Session：DSY、整合協定、16 px 修正 | worktree `dsy`（`dsy/2-batch`，#164 已合併） | DSY-2 的 Production 驗收；DSY-3 暫停 | 保留 |
+| 多群島學習架構 v2 規劃（`local_69365bc6`） | 課程主 Session：DSY、整合協定、16 px 修正 | #160、#163、#164 已合併；worktree `dsy` 已移除 | FIX-DSY06；DSY-3 暫停 | 保留 |
 | 多群島學習架構 v2 規劃 (fork)（`local_b8da6c79`） | CLD | #159、#161 已合併；`logic-island-cn0` 已移除 | CLD-3b 以後暫停 | 暫停（保留到 CLD 排程） |
 | MD2 flow engine, then SA07…（`local_9e4c6903`） | MD2、SA07、BPMN 加強、UX-1 | #154、#162 已合併；`origin/wip/ux-1`（`eefd740`） | UX-1 暫停 | 暫停（保留到 ENG-MD3／UX 排程） |
 | CA10 and warehouse dataset…（`local_90a14a84`） | CA10、MIS-4b | #158 已合併；worktree `mis4` 已移除 | 無 | **封存** |
