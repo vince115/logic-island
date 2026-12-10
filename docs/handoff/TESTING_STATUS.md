@@ -90,10 +90,8 @@ DSY-2（#164）合併後的 Production 檢查發現：DSY06 每次開啟，conso
 - 修法：DSY06 的頁面不再寫這個 link。`webcode-capability` 加一個契約測試：每一個已發布的範例頁，以及每個練習的起始內容、參考解答、常見錯誤與變化版，只要 HTML 連結 style.css，就要有 style.css。
   - 掃描 2053 頁，只有 DSY06 的兩頁不符合。
   - 紅燈：放回原本的 DSY06，測試失敗並列出 `dsy06-boolean-dialog`、`dsy06-slot-dialog`；修正後通過。
-- 全課 console 掃描（桌機 1280，捲動到每個範例的 frame，341 堂）：修正前 5 堂有錯誤，修正後剩 4 堂。這 4 堂是課程刻意的寫法，這次沒有改：
-  - WEB03（6 個）：最後一張圖刻意指向不存在的 `reading-room.jpg`，讓學習者看到替代文字；`tour.mp4`、`tour.webm`、`tour.zh.vtt`、`welcome.mp3` 是課文說明過的假設檔名。CSP 擋下這些請求。
-  - MOB08（1 個）、MOB13（4 個）：課程教的就是 `<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">`（MOB08 有檢查計算它），圖示檔不存在，請求被 CSP 擋下。
-  - IXD04（1 個）：「Blocked autofocusing on a <button> element in a cross-origin subframe」。對話框的「保留訂單」有 `autofocus`；Chrome 不在跨來源的 frame 載入時自動聚焦，但 `showModal()` 打開對話框時焦點仍移到它，課程的焦點檢查通過。
+- 全課 console 掃描（341 堂，桌機 1280，捲動到每個範例的 frame）：修正前 5 堂有錯誤，修正後剩下面 4 堂。這 4 堂是課程刻意的寫法，課程的檢查也通過，所以不改課（coordinator 2026-12-11 決定）。
+
 - 結果（隔離副本，旗標關）：
   - Vitest 完整 210 檔、6114 passed／430 skipped／0 failed（多出的 1 項是新的契約測試）；TypeScript、ESLint 0 個錯誤（12 個警告，與 main 相同）。
   - DSY06 的 Chromium 逐課檢查（`curriculum-webcode`）通過。
@@ -101,6 +99,19 @@ DSY-2（#164）合併後的 Production 檢查發現：DSY06 每次開啟，conso
   - E2E（桌機 1440 與 iPhone 13）`webcode-lessons`、`case-analysis`、`curriculum` 裡 DSY06 與設計系統島的項目：12 passed。
   - 修正後 DSY06 的 console 0 個錯誤。
 - 沒有涵蓋：Firefox、WebKit、真機。
+
+#### Production 驗收的預期 console 訊息
+
+之後的 Production 驗收以這份清單為準：這 4 堂出現下列訊息、數量相同，算通過；數量不同、訊息不同，或其他課出現任何 console 錯誤，都算失敗。清單在 2026-12-11 以桌機 1280 與 iPhone 13、本機 build 與 Production（main `d4e0a12`）各量一次，四種情況的數量相同。訊息裡的網址會跟著網站的網域變。
+
+| 課 | 數量 | 訊息 | 原因 |
+|---|---|---|---|
+| WEB03 | 6 | 「Loading the image '…/curriculum/reading-room.jpg' violates the following Content Security Policy directive」1 個；「Loading media from '…/curriculum/tour.mp4' violates …」2 個；`tour.webm`、`tour.zh.vtt`、`welcome.mp3` 各 1 個 | 最後一張圖刻意指向不存在的 `reading-room.jpg`，讓學習者看到替代文字；影音是課文說明過的假設檔名（預覽不能連網）。 |
+| MOB08 | 1 | 「Loading the image '…/curriculum/icons/apple-touch-icon.png' violates the following Content Security Policy directive」 | 課程教的就是 `<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">`（有檢查計算它）；圖示檔不存在。 |
+| MOB13 | 4 | 同 MOB08，4 個（4 個頁面的 `<head>` 有這個 link） | 同 MOB08。 |
+| IXD04 | 1 | 「Blocked autofocusing on a <button> element in a cross-origin subframe.」 | 對話框的「保留訂單」有 `autofocus`。Chrome 不在跨來源的 frame 載入時自動聚焦，但 `showModal()` 打開對話框時焦點仍移到它，課程的焦點檢查通過。 |
+
+量法（只在副本，不提交）：在 production build 上逐課開啟、等網路靜止，把 `main` 裡每個 `iframe` 捲動到畫面內，再等網路靜止，收集 `console` 的 error 與 `pageerror`。
 
 ### DSY-2：設計系統島 DSY04–DSY06（2026-12-09，`dsy/2-batch`，疊在 DSY-1 之上；DSY-1 分支已合併 main `5215c20`；2026-12-11 合併 main `a0bca32`）
 
