@@ -114,6 +114,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - W18d（#152）合併為 `a3ce571` 之後的 Production 檢查：Vercel 部署成功；UI13 深色模式與主題的頁面沒有 console error，四個練習、18 個面板控制項都在，第一個練習的起始內容按「檢查」得到量測後的未通過（例如對比 1.12:1，需要 3:1）。W18d 的 token 控制項在 main 上還沒有課使用，由本批第一次用到。
 - 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了文字與 DSY02 搜尋框的邊框。
 
+### MIS-4b：MIS10–MIS14（2026-12-09，批次 81，`mis/4b-batch`，疊在 MIS-4a 合併後的 main `5215c20` 之上）
+
+- 發布 MIS10 供應鏈管理 SCM（CA10 的範例與逐週探索器）、MIS11 資料倉儲與 OLAP（`sql-playground`，資料集 `warehouse`，SQL 與 ER）、MIS12 商業智慧（`kpi-dashboard`）、MIS13 決策支援系統、MIS14 IT 治理；已發布 324 → 329（main 已有 CLD-1），管理資訊系統島 9 → 14／20，8 個單元。
+- 測試的改動（門檻都沒有降低）：數量與形狀的斷言改成 14 堂與 329 堂；`tests/curriculum-db.test.ts` 的 ER 檢查涵蓋每一堂宣告 `er-diagram` 的完成課（MIS11），內容大小的規則仍只限資料庫島；`e2e/sql.spec.ts`、`e2e/db-activities.spec.ts` 依能力選課（涵蓋 MIS11 的 SQL、ER 練習）；`e2e/case-analysis.spec.ts` 新增探索器的鍵盤與 375 px 測試，數字與伺服器的 `explorerRuns` 比對；`route-contract` 的快照多五個網址。
+- 頁面與載入：沒有新增用戶端程式碼；課程頁、`/`、`/curriculum`、`/world` 的初始檔案與 MIS-4a 的建置逐檔 sha256 相同，MIS10 與其他課程頁是同一組 15 個；探索器的資料只在 MIS10 的 HTML（18,588 個位元組，gzip 後整頁多 1,392）。
+- 結果：主導者在檢查副本（main `5215c20`，即 MIS-4a 合併後，加上本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 完整 205 檔 6369 passed／0 failed／9 skipped（第一次執行）；release build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）364 頁（main 359）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`、`model-diagram`、`navigation`、`island-interactions` 桌機＋手機（4 個 worker）253 passed／9 skipped／0 failed；`regional-world`（2 個 worker，旗標）38 passed／8 skipped／4 failed，4 項是 main 自 #145 起的 AI 區斷言（「3 座已開放 · 4 座規劃中」與 AI 工程與 MLOps 島「規劃中」，#150 修正），main 本身同樣 4 項，管理資訊系統島的斷言都通過。以 `next start` 開啟本批的建置：MIS10–MIS14 在 1280 與 375 px 都是 200、主控台沒有錯誤、沒有水平捲動，只有 MIS10 下載探索器的 chunk。較早在 #146 合併前的樹上第一次 E2E 246 passed／9 skipped／3 failed：MIS12 兩項是真的錯（兩張卡片前 24 個字相同，選單的無障礙名稱重複），改了內容並在 `mis-capability` 加上每個情境的卡片名稱互不相同的檢查（舊內容會失敗）；`island-interactions` 一項是負載下的逾時，本分支與基準各重跑 12 次都通過。洩題掃描：本批的檔案、提交與建置的課程頁都乾淨。
+- 觀念測驗 40 題逐題核對答案與解說的算式；MIS11 的數字以 sql.js 在 `warehouse` 上重算（MIS0 §17）。
+- 沒有做：真機；Firefox 與 WebKit 的練習板。
+
 ### W18d：token 參照與選擇器範圍的 token（2026-12-09，`dsy/w18d-token-controls`，疊在 main `8278a5b` 之上）
 
 設計系統島（DSY-0 稽核 G1、G2）需要的面板控制項；規則見 [UI0_DESIGN_LAB_CAPABILITY](../curriculum/UI0_DESIGN_LAB_CAPABILITY.md) 的 W18d 紀錄。隔離副本 `w18d`（node_modules 連到同一份安裝），旗標關。
@@ -138,6 +147,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 結果（暫存的檢查副本，main `c077683`＋本批）：tsc 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 202 檔：第一次完整執行（探索器改成由伺服器先算之前）6250 passed／0 failed／9 skipped；改完之後再跑一次是 6248 passed／4 failed／9 skipped。4 個失敗都是 5 秒上限的逾時（5,015–5,303 ms）：KUB11、KUB12 的終端機課，以及讀取 release build 的 world-review，都與本批無關。當時其他 session 的跨瀏覽器測試讓負載到 20–36；只重跑這四個檔案時，main `c077683` 在同樣負載下失敗 29 項。本批改動的測試（`case-supply` 兩個檔）24／24 通過；乾淨的完整執行以 CI 的 `gates` 為準；release build 通過（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）。E2E 桌機＋手機：`case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`（4 個 worker）206 項 203 passed／1 skipped／2 failed，兩個失敗是新測試把共用 chunk 裡探索器的載入字樣誤認成探索器（改成只認探索器 chunk 的字串後 2／2 passed）；`regional-world`（旗標，2 個 worker）39 passed／8 skipped／3 failed：`stress=glb` 兩項在 main `c077683` 同樣條件下也失敗（已知），手機的「焦點跟著網址」重複 3 次本分支 3／3、main 2／3，都是負載下的 3D 不穩定（`/world*` 的初始 JavaScript 與 main 逐位元組相同）。詳細見 MIS0 §16.7。
 - 合併 main `ee3d935`（#146：只改 e2e 的輸入轉接與文件，沒有 `src/`）之後的樹，同一個副本、同樣的建置：tsc 0 個錯誤；ESLint 0 個錯誤（同樣 12 個警告）；Vitest 202 檔 6251 passed／1 failed／9 skipped，唯一的失敗是 AIF06 的 Python 測試 5,502 ms 超過 5 秒上限（與本批無關，`python-capability` 單獨重跑 203 passed）；release build 355 頁，課程頁、`/`、`/curriculum`、`/world`、`/learn`、`/trials`、`/islands` 的初始檔案與上一次量的建置逐檔 sha256 相同（§16.6 的數字不變）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities` 以 4 個 worker：205 passed／1 skipped／0 failed；`regional-world` 以 2 個 worker（測試程序帶旗標）：42 passed／8 skipped／0 failed。
 - 沒有做：沒有 MIS10–MIS14 的頁面，探索器只在 jsdom 測過，沒有在瀏覽器量 375 px 與鍵盤操作（MIS10 發布時做）；ER 與 SQL 的課程測試、E2E 擴充到 MIS11 隨 MIS11 的課一起做；真機。
+- Production（合併 #143 之後，main `5215c20`，Vercel 的狀態 success）：以 Playwright 開啟九堂已發布的 MIS 課（MIS01–MIS09），1280 與 375 px 都是 200、主控台沒有錯誤、沒有水平捲動、練習板載入（沒有「練習正在載入…」或失敗的字樣）；每頁都下載含探索器載入器的 chunk，沒有一頁下載探索器本身的 chunk（目前沒有已發布的課用到它）。合併前的 Production 兩者都沒有。
 
 ### MD2：model-diagram 的流程核心、BPMN 與 DFD（2026-12-09，`md2/flow-engine`，最後合併 main `a1fd65e`；只有引擎，沒有新課）
 

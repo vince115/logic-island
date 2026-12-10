@@ -127,6 +127,7 @@ test('課綱目錄：二十五座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(sa.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(20 - openOn('systems-analysis'));
   // MIS-1: 管理資訊系統島 lists its 20 lessons: MIS01–MIS03 are links, the other 17 are marked 規劃中 and not linked.
   // MIS-2: + MIS04–MIS05: five links, the other 15 規劃中. MIS-3: + MIS06–MIS09: nine links, the other 11 規劃中.
+  // MIS-4b: + MIS10–MIS14: fourteen links, the other 6 規劃中.
   const mis = page.getByRole('region', { name: /管理資訊系統島/ });
   await expect(mis.getByRole('listitem')).toHaveCount(20);
   await expect(mis.locator('ol a')).toHaveCount(openOn('information-systems'));
