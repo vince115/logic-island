@@ -82,6 +82,23 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### 手機上的控制項字級下限 16 px（2026-12-11，`fix/phone-16px-controls`，疊在 main `1045150`，再合併 `2bdebe5`）
+
+字級低於 16 px 的文字欄位、選單與文字區，在 iOS Safari 取得焦點時會放大頁面。全站把它們設為 12 px；case-analysis、web-code、terminal 與模型編輯器各自在手機上放大到 16 px，資料庫、network-protocol、SQL、LLM、devops 與 Kubernetes 的元件沒有。現在由課程頁 `<main>` 上的一條規則（`phone-controls.module.css`）統一處理，條件與 `case-board` 相同：寬度 760 px 以下，或觸控指標。
+
+- 修正前（main `1045150` 的 build）：333 堂已發布的課逐一量測，共 4017 個控制項。375 px 時有 70 堂的控制項是 12–14 px：DB、CN、MIS11、LLM、GEN、OPS01、LNX12、DKR、SRV、CLD04、CICD、KUB。任何寬度都沒有大於 16 px 的控制項。
+- 修正後：
+  - 320、375、390 px 時，4017 個控制項全部是 16 px，沒有一頁水平溢出。
+  - 1440 px（滑鼠）時，每堂課、每個控制項的字級都與 main 相同。
+  - 抽查 320 px 的截圖（DB11、KUB13、CN19、CICD11、LLM01、MIS11）：欄位與選單照常換行。KUB13、CICD11 選單裡較長的選項，在收合時會被截斷，打開後可以看到全文。
+- 新增 `e2e/phone-controls.spec.ts`：15 堂課，每種原本低於下限的元件各一堂，桌機與手機兩個 project。
+  - 修正的 build 上 30/30 通過。
+  - 只在副本拿掉 `phone.floor` 的紅燈 build 上，30/30 失敗。
+- 完整 Vitest（隔離副本，`1045150`＋修正）：209 檔、6016 passed／430 skipped／0 failed。TypeScript、ESLint 通過。
+- 完整 E2E（桌機＋手機）：823 passed／303 skipped／2 failed。兩個失敗都是 `candidate-integration.spec.ts` 的 D.3-5c、D.3-6d（3D 候選頁的像素比對），也就是 main 既有的 #36。
+  - `/islands/candidate` 的 HTML 沒有 `.floor` 的 class，這條規則選不到那一頁的任何元素。
+- 沒有涵蓋：真機的 iOS Safari（只以 Chromium 模擬 iPhone 13 的觸控與寬度）、Firefox、WebKit。
+
 ### DSY-1：設計系統島 DSY01–DSY03（2026-12-09，`dsy/1-batch`，疊在 #152 與 #150 之上）
 
 批次 80。隔離副本的樹與分支相同（旗標關，node_modules 以 clone 複製；build 不能用連結的 node_modules）。
