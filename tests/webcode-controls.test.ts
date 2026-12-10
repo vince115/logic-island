@@ -3,7 +3,7 @@ import { CONTROL_PROPERTIES, cssValue, designContentProblems, designCss, designE
 import { HARNESS_LIVE_CSS, LIVE_ANCHOR, withLiveCss } from '@/lib/webcode/live-css';
 import { HARNESS_SOURCE } from '@/lib/webcode/harness';
 import { webContentProblems, webDocument, type WebControl, type WebDesignPanel, type WebDesignValue, type WebExercise, type WebLessonContent } from '@/lib/webcode/lesson';
-import { breakExercise, challengeExercise, designLessons, fontExercise, hierarchyExample, hierarchyExercise, htmlFragmentExercise, htmlFragmentLesson, keywordLesson, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
+import { actionToken, aliasExample, aliasExercise, aliasLesson, breakExercise, buyToken, challengeExercise, darkSurface, darkText, designLessons, fontExercise, hierarchyExample, hierarchyExercise, htmlFragmentExercise, htmlFragmentLesson, keywordLesson, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
 
 /*
  * UI-0 (W18): the design control panel's pure part (src/lib/webcode/controls.ts): the CSS a panel's state makes
@@ -65,7 +65,8 @@ describe('the CSS a panel state makes', () => {
     expect(sameState({ a: 1 }, { a: 2 })).toBe(false);
   });
   it('builds only the controls the first UI lessons need: color and background, font size and weight, line height, spacing; W17: the focus outline\'s width and color', () => {
-    expect(Object.keys(CONTROL_PROPERTIES)).toEqual(['color', 'length', 'number', 'scale', 'weight', 'keyword']);
+    // W18d (DSY-0) adds token references.
+    expect(Object.keys(CONTROL_PROPERTIES)).toEqual(['color', 'length', 'number', 'scale', 'weight', 'keyword', 'token']);
     expect(CONTROL_PROPERTIES.color).toEqual(['color', 'background-color', 'outline-color']);
     expect([CONTROL_PROPERTIES.length, CONTROL_PROPERTIES.scale].map(l => l.filter(p => p.startsWith('outline')))).toEqual([['outline-width'], ['outline-width']]);
     expect(CONTROL_PROPERTIES.weight).toEqual(['font-weight']);
@@ -153,7 +154,7 @@ describe('validation of design modes, panels and states (webContentProblems)', (
       'exercise card-hierarchy: two controls set .title color',
       'exercise card-hierarchy: control l needs a selector without braces, semicolons, comments, angle brackets or escapes (quotes in pairs)',
       'exercise card-hierarchy: control m sets a custom property (variable: \'--name\') and nothing else',
-      'exercise card-hierarchy: control n is a color, length, number, scale, weight, keyword control',
+      'exercise card-hierarchy: control n is a color, length, number, scale, weight, keyword, token control',
       'exercise card-hierarchy: control id j is used twice',
       'exercise card-hierarchy: the initial state has no value for a',
     ]));
@@ -287,6 +288,7 @@ describe('keyword controls (W18b, for UI07)', () => {
       'line-break': ['auto', 'loose', 'normal', 'strict', 'anywhere'],
     });
     // No other kind sets them, and a keyword control sets nothing else.
+    // (W18d: a token reference may point font-family at a token, not at a keyword.)
     for (const kind of ['color', 'length', 'number', 'scale', 'weight'] as const) expect(CONTROL_PROPERTIES[kind].filter(p => CONTROL_PROPERTIES.keyword.includes(p)), kind).toEqual([]);
     expect(problemsOf(keyword({ values: ['block', 'none'] }, { selector: '.desc', property: 'display' }), 'block')).toEqual([
       `${at} sets display, which a keyword control does not set (it sets font-family, white-space, overflow-wrap, word-break, line-break; or a custom property)`]);
@@ -375,6 +377,76 @@ describe('keyword controls (W18b, for UI07)', () => {
     expect(breakExercise().mistakes.map(m => m.files.css)).toEqual([
       '.price {\n  /* 價格的換行 */\n  white-space: nowrap;\n}\n\n.url {\n  /* 長網址的斷行 */\n  overflow-wrap: normal;\n}',
       '.price {\n  /* 價格的換行 */\n  white-space: normal;\n}\n\n.url {\n  /* 長網址的斷行 */\n  overflow-wrap: anywhere;\n}']);
+  });
+});
+
+describe('token references and tokens scoped to a selector (W18d, DSY-0)', () => {
+  const ALIAS = { action: '--blue-700', 'buy-bg': '--color-action', 'dark-surface': '--gray-800', 'dark-text': '--gray-50' };
+  const controls = [actionToken, buyToken, darkSurface, darkText];
+  const token = (patch: Partial<Extract<WebControl, { input: 'token' }>> = {}, target: WebControl['target'] = { selector: '.buy', property: 'background-color' }): WebControl =>
+    ({ id: 't', label: '動作色', target, input: 'token', values: ['--blue-300', '--blue-700'], ...patch });
+  /** The validator's problems with a panel of these controls on the alias page (the exercise's own, its page's and its states'). */
+  const problemsOf = (cs: WebControl[], initial: Record<string, string>) => {
+    const x = aliasExercise();
+    return designContentProblems({ modes: ['intermediate'], examples: [], exercises: [{ ...x, design: { mode: 'intermediate', controls: cs, initial, solution: initial } }] })
+      .filter(m => !/the starter|the solution|mistake/.test(m));
+  };
+  const at = 'exercise buy-alias: control t';
+
+  it('writes a reference as var(--name): on :root, for a component\'s property, and in a theme\'s rule after :root', () => {
+    expect(designCss(panel('beginner', controls), ALIAS)).toBe(':root {\n  --color-action: var(--blue-700);\n}\n\n.buy {\n  background-color: var(--color-action);\n}\n\n'
+      + '[data-theme="dark"] {\n  --color-surface: var(--gray-800);\n  --color-text: var(--gray-50);\n}');
+    expect(aliasExercise().solution.css).toBe(':root {\n  /* 主要動作色（--color-action） */\n  --color-action: var(--blue-700);\n}\n\n.buy {\n  /* 購物車按鈕的背景 */\n  background-color: var(--color-action);\n}\n\n'
+      + '[data-theme="dark"] {\n  /* 深色主題的表面（--color-surface） */\n  --color-surface: var(--gray-800);\n  /* 深色主題的文字（--color-text） */\n  --color-text: var(--gray-50);\n}');
+    // A scoped token of any other kind is written the same way.
+    const scopedColor: WebControl = { id: 'c', label: '深色表面色', target: { selector: '[data-theme="dark"]', property: '--surface' }, input: 'color' };
+    expect(designCss(panel('beginner', [scopedColor]), { c: '#2B3442' })).toBe('[data-theme="dark"] {\n  --surface: #2b3442;\n}');
+  });
+  it('writes only a listed token name, never other text, even if a lesson lists it', () => {
+    expect(cssValue(actionToken, '--blue-700')).toBe('var(--blue-700)');
+    for (const v of ['--blue-500', 'var(--blue-700)', '--blue-700 ', 'blue-700', '#1e5bb8', 7]) expect(cssValue(actionToken, v as string), String(v)).toBeUndefined();
+    const listed = token({ values: ['--a); } body { display: none; --b: (', '--a', '--b'] as `--${string}`[] });
+    expect(cssValue(listed, '--a); } body { display: none; --b: (')).toBeUndefined();
+    expect(designCss(panel('beginner', [listed]), { t: '--a); } body { display: none; --b: (' })).toBe('');
+    expect(designCss(panel('beginner', [listed]), { t: '--b' })).toBe('.buy {\n  background-color: var(--b);\n}');
+  });
+  it('says each choice with its name and lists them', () => {
+    expect(formatValue(actionToken, '--blue-700')).toBe('var(--blue-700)（品牌藍）');
+    expect(formatValue(darkSurface, '--gray-800')).toBe('var(--gray-800)');
+    expect(rangeText(actionToken)).toBe('可以選的 token：--blue-300、--blue-700、--red-700');
+    expect(CONTROL_PROPERTIES.token).toEqual(expect.arrayContaining(['color', 'background-color', 'outline-color', 'font-size', 'padding', 'gap', 'font-weight', 'font-family']));
+    expect(CONTROL_PROPERTIES.token.filter(p => /display|white-space|radius|grid|flex/.test(p))).toEqual([]);
+  });
+  it('validates the list, the target and the page: names, no self reference, no cycle, every token declared and used', () => {
+    expect(problemsOf(controls, ALIAS)).toEqual([]);
+    expect(problemsOf([token({ values: ['--blue-300'] })], { t: '--blue-300' })).toEqual([`${at}: a token control offers 2–12 different token names (--name: a letter, then letters, digits, _ and -)`]);
+    expect(problemsOf([token({ values: ['--blue-300', 'blue-700' as `--${string}`] })], { t: '--blue-300' })).toEqual(expect.arrayContaining([`${at}: a token control offers 2–12 different token names (--name: a letter, then letters, digits, _ and -)`]));
+    expect(problemsOf([token({ names: ['淺藍'] })], { t: '--blue-300' })).toEqual([`${at}: a token control's names are one for each value, 1–40 characters each`]);
+    expect(problemsOf([token({ values: ['--blue-300', '--color-action'] }, { variable: '--color-action' })], { t: '--blue-300' })).toEqual([`${at} sets --color-action and lists it among its values: a token cannot point at itself`]);
+    expect(problemsOf([token({}, { selector: '.buy', property: 'display' })], { t: '--blue-300' })).toEqual([
+      expect.stringMatching(/^exercise buy-alias: control t sets display, which a token control does not set \(it sets color, background-color, outline-color, /)]);
+    // Two token controls that point at each other could make a cycle, whatever the states.
+    const a = token({ id: 'a', label: 'a', values: ['--blue-300', '--color-text'] }, { variable: '--color-action' }), b = token({ id: 'b', label: 'b', values: ['--gray-900', '--color-action'] }, { variable: '--color-text' });
+    expect(problemsOf([a, b], { a: '--blue-300', b: '--gray-900' })).toEqual(['exercise buy-alias: the token controls can make --color-action point at itself through other tokens (a cycle)']);
+    // Every token a reference may name is declared by the page or set by a control.
+    expect(problemsOf([token({ values: ['--blue-300', '--blue-900'] })], { t: '--blue-300' })).toEqual([`${at} may point at --blue-900, which neither the page (no --blue-900: in its HTML) nor a control sets`]);
+    // A token is used if the page references it or a token control may point at it (the message is W18's); a scoped token like any other.
+    expect(problemsOf([token({}, { variable: '--unused' })], { t: '--blue-300' })).toEqual([`${at} sets --unused, which the page never uses (no var(--unused) in its HTML)`]);
+    expect(problemsOf([token({ id: 'u', label: 'u' }, { variable: '--color-action' })], { u: '--blue-300' })).toEqual(['exercise buy-alias: control u sets --color-action, which the page never uses (no var(--color-action) in its HTML)']);
+    expect(problemsOf([{ ...darkSurface, target: { selector: '[data-theme="dark"]', property: '--color-unused' } }], { 'dark-surface': '--gray-50' }))
+      .toEqual(['exercise buy-alias: control dark-surface sets --color-unused, which the page never uses (no var(--color-unused) in its HTML)']);
+    // A scoped keyword token takes a token's keywords (W18b's rule for a custom property).
+    const scopedKeyword: WebControl = { id: 'k', label: 'k', target: { selector: '[data-theme="dark"]', property: '--color-surface' }, input: 'keyword', values: ['canvas', 'field'] };
+    expect(problemsOf([scopedKeyword], { k: 'canvas' })).toEqual([]);
+  });
+  it('the fixture lesson is valid, and the states the panel makes are its starter, solution and mistakes', () => {
+    expect(webContentProblems(aliasLesson())).toEqual([]);
+    expect(aliasExample().files.css).toBe(':root {\n  /* 主要動作色（--color-action） */\n  --color-action: var(--blue-700);\n}\n\n.buy {\n  /* 購物車按鈕的背景 */\n  background-color: var(--color-action);\n}');
+    expect(aliasExercise().mistakes.map(m => m.fails)).toEqual(['按鈕文字達到 AA', '換品牌藍之後，按鈕跟著變', '深色主題的表面是 --gray-800']);
+  });
+  it('leaves every other kind\'s CSS as it was: the fixture lessons of W18 and W18b write what they wrote before', () => {
+    expect(tokenExercise().solution.css).toBe(':root {\n  /* 主色（--accent） */\n  --accent: #1e5bb8;\n}\n\n.note {\n  /* 附註的字級 */\n  font-size: 14px;\n}');
+    for (const lesson of [...Object.values(designLessons), keywordLesson(), htmlFragmentLesson()]) expect(webContentProblems(lesson)).toEqual([]);
   });
 });
 
