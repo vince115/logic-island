@@ -917,7 +917,7 @@ MIS11 依 §4.2、§9.1 第 2 項不和 `case-analysis` 同課（沒有 †）�
 - 合併 main `ee3d935`（#146：只改 e2e 的輸入轉接與文件，沒有 `src/`）之後的樹，同一個副本、同樣的建置：tsc 0 個錯誤；ESLint 0 個錯誤（同樣 12 個警告）；Vitest 202 檔 6251 passed／1 failed／9 skipped，唯一的失敗是 AIF06 的 Python 測試 5,502 ms 超過 5 秒上限（與本批無關，`python-capability` 單獨重跑 203 passed）；release build 355 頁，課程頁、`/`、`/curriculum`、`/world`、`/learn`、`/trials`、`/islands` 的初始檔案與上一次量的建置逐檔 sha256 相同（§16.6 的數字不變）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities` 以 4 個 worker：205 passed／1 skipped／0 failed；`regional-world` 以 2 個 worker（測試程序帶旗標）：42 passed／8 skipped／0 failed。
 - **沒有驗證的**：探索器只在 jsdom 與「不下載」的 E2E 測過，還沒有在瀏覽器看過真的範例（MIS10 發布時在 375 px 與鍵盤操作下檢查，§16.5）；ER 與 SQL 的課程測試、E2E 擴充到 MIS11 隨 MIS11 的課一起做；真機。
 
-## 17. MIS-BPMN 實作紀錄（2026-12-09，批次 __BATCH_MIS__）
+## 17. MIS-BPMN 實作紀錄（2026-12-09，批次 84）
 
 依 §9.1a 第 1 項的追蹤工作，在 model-diagram 的 MD2（BPMN 子集，`SA0_MODEL_DIAGRAM_CAPABILITY.md` §19）建好、SA07 發布之後，替 MIS04 與 MIS08 補上 BPMN 圖。這是**既有課程的升版（1.0.0 → 1.1.0），不是新課**：已發布課程數不變（+0），課程編號、網址、單元、先修與建議課、測驗題目與 case-analysis 練習都沒有改。批次名稱不用 MIS-4，因為 §6 的 MIS-4 是 MIS15–MIS19。
 

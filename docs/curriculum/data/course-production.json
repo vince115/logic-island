@@ -1123,6 +1123,20 @@
       "notes": "SA-2b：系統分析與設計島發布流程建模：DFD 與 BPMN（SA07），用 MD2（#144）建好的流程核心：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN 訂單處理）、9 題測驗；process-model 改為已實作；課程內容的建構函式搬到 src/lib/model/build.ts；編輯器標題在英文記法名稱前加空格。見 SA0_MODEL_DIAGRAM_CAPABILITY.md §19.11。",
       "pr": "#154",
       "merged": "TBD"
+    },
+    {
+      "id": 84,
+      "date": "2026-12-10",
+      "lessons": [],
+      "upgrades": [
+        "MIS04",
+        "MIS08"
+      ],
+      "commit": "TBD",
+      "tests": "在隔離副本（SA07 的樹＋本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；受影響的 Vitest 15 個檔案 714 項通過；Vitest 完整執行在沒有其他工作同時執行時 203 個檔案 6,336 項通過（9 項略過；第二次執行的 53 項逾時是我同時在另一個副本跑型別檢查與複製造成的負載，輸出保留）；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁，360 頁的初始 JavaScript 都與 SA07 的建置相同；E2E（桌機＋手機 Chromium）183 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨；兩個進度文件以 --check 確認。",
+      "notes": "MIS-BPMN：管理資訊系統島的 MIS04、MIS08 升為 1.1.0（升版，不是新課，+0），各加一張 BPMN 範例圖與一個 BPMN 建圖練習（model-diagram 的 MD1、MD2；活動仍是 case-analysis），完成 MIS0 §9.1a 第 1 項的追蹤工作（KNOWN_ISSUES 標為已解決）。scripts/course-progress.ts 的批次可以記錄 upgrades。",
+      "pr": "TBD",
+      "merged": "TBD"
     }
   ]
 }

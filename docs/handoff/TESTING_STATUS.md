@@ -82,6 +82,18 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MIS-BPMN：MIS04、MIS08 升為 1.1.0，加上 BPMN 圖（2026-12-10，批次 84，`mis/bpmn-upgrade`，疊在 `sa/2b-sa07` 上）
+
+- **升版，不是新課**（+0）：MIS04、MIS08 各加一張 BPMN 範例圖與一個 BPMN 建圖練習（`model-diagram` 的 MD1、MD2，活動仍是 `case-analysis`），完成 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §9.1a 第 1 項的追蹤工作；實作紀錄在 MIS0 的 MIS-BPMN 一節。測驗、case 練習、課程編號、網址、單元與先修都沒有改。
+- **改到的既有測試**（同樣嚴格）：寫死「只有 SA06、SA07 用 `model-diagram`」的斷言改成逐一列出 SA06、SA07、MIS04、MIS08（`curriculum`、`sa-capability`、`model-capability`、`mis-capability`）；MIS04、MIS08 的整列逐欄比對（版本 1.1.0、有 cases 也有 models）。`e2e/model-diagram.spec.ts` 自動涵蓋兩個新練習。
+- **結果**（隔離副本：SA07 的樹＋本批 `32786bd`，旗標關，JDK 在 PATH）：
+  - TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤。受影響的 Vitest 15 個檔案 714 項通過。
+  - **Vitest 完整執行**（6 個 worker，203 個檔案）：第一次 6,335 項通過、`tests/world-review.test.tsx` 的 release build 測試逾時 1 項；第二次 53 項逾時，全部在「each terminal lesson, validated on its own first」（KUB、CICD、SRV，5 秒），當時我同時在另一個副本跑型別檢查、一個 Vitest 檔案與 node_modules 的複製，是自己造成的負載（輸出保留）；第三次沒有其他工作同時執行：6,336 項全部通過（9 項略過）。
+  - **Production build**（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）：360 頁；360 頁的初始 JavaScript 都與 SA07 的建置相同（兩堂課的編輯器延後載入）。
+  - **E2E**（桌機＋手機 Chromium，2 個 worker）：183 項通過、1 項跳過（既有：剪貼簿只在桌機測）。只用鍵盤從起始圖建出兩個新練習的參考圖並通過檢查，範例圖的文字版逐行比對，375 px 不水平捲動。
+  - **洩題掃描**：乾淨。**進度文件**：以腳本重新產生，兩個 `--check` 都通過。
+- **沒有做**：Firefox、WebKit、螢幕閱讀器與真機。
+
 ### SA-2b：SA07 流程建模：DFD 與 BPMN（2026-12-09，批次 83，`sa/2b-sa07`，疊在 main `8d5e695` 之上；系統分析與設計島 7／20）
 
 - 發布 SA07（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19.11）：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN）、9 題測驗。`process-model` 改為已實作。課程內容的建構函式搬到 `src/lib/model/build.ts`（搬移前後 SA07 的內容以 JSON 比對相同）；編輯器標題在英文記法名稱前加一個空格。
