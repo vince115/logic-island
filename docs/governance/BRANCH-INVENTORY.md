@@ -1,99 +1,88 @@
 # 分支、PR 與 Worktree 盤點（BRANCH-INVENTORY）
 
-> 更新日期：2026-12-09（Asia/Taipei）｜驗證基準：`origin/main` `8d5e695`（Merge PR #144；盤點從 `aea99f0` 開始，期間 #144 由負責的 Session 合併）｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 `headRefOid`、檔案內容比對、`gh pr view`（mergeable、checks）、`git wt list`。
+> 更新日期：2026-12-11（Asia/Taipei）｜驗證基準：`origin/main` `d4e0a12`｜維護者：Project Coordinator｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 head、檔案內容比對、`gh pr view`、`git wt list`、`leak-scan.ts --history --all`。
 >
-> 判定規則：落後 main **不等於**無效。分支只有在下列任一成立時才算已整合：(1) 是 `origin/main` 的祖先；(2) `git cherry` 沒有 `+`（每個 commit 都有等價 patch 在 main）；(3) 對應的 PR 已合併且分支 HEAD 是 PR head 的祖先；(4) 由已合併 PR 的標題與檔案內容逐一確認被取代。其餘一律保留。
+> 判定規則：落後 main **不等於**無效。分支只有在下列任一成立時才算已整合：(1) 是 `origin/main` 的祖先；(2) `git cherry` 沒有 `+`；(3) 對應 PR 已合併且分支 HEAD 是 PR head 的祖先；(4) 由已合併 PR 的標題與檔案內容逐一確認被取代。
 
-## 1. 總數
+## 1. 數量
 
-| 類別 | 本機 | 遠端 |
+| 項目 | 2026-12-09 盤點 | 2026-12-10 清理前 | 2026-12-11 收斂後 |
+|---|---|---|---|
+| 本機分支（不含 main） | 175 | 182 | 21 |
+| 遠端分支（不含 main） | 159 | 165 | 11 |
+| Worktree（含主目錄） | 10 | 9 | 4 |
+| Open PR | 9 | 8＋新開 | 3（#7、#35、#44） |
+
+## 2. 保留的分支與原因
+
+本機 21、遠端 11（不含 main）。每一個都至少有一項不符合 D-02 的條件。
+
+| 分支 | 本機／遠端 | 保留原因 | 後續 |
+|---|---|---|---|
+| §5 的 12 個舊歷史分支（含主目錄檢出的 `nav/unified-sidebar`、`trials/mvp`、`t3j/private-split`、`backup/trials-mvp-0b01365`、`m3/*` 7 個、`phase-d/basics-glb`） | 本機（`phase-d/basics-glb`、`trials/mvp` 另有同名遠端，內容不同，見 §5） | D-08 隔離；不批准刪除 | D-11 |
+| `trials/practice-structural` | 本機 `8c36677`＝`origin/trials/mvp` | 以 main 為基準的試煉工作（結構檢查、免費練習），未合併，main 以外 2 個 commit | D-05、EXAM-1 |
+| `p6/release-record` | 兩邊 | Open PR #7（P6/P7 發布紀錄） | D-07 |
+| `p9/phone-layout-fix` | 兩邊（app worktree `frosty-driscoll-74c96c`） | Open PR #35 | D-07 |
+| `presence/visitor-population` | 兩邊（`logic-island-presence`） | Draft PR #44 | D-06 |
+| `p9/1-visual-prototype`、`p9/1c-camera-flight`、`p9/7-shared-canvas-proto` | 兩邊 | 原型與 P9.7 可行性報告（`P9_7_SINGLE_CANVAS_FEASIBILITY.md` 不在 main），main 以外 1～2 個 commit | D-07 |
+| `p8/a1p-preview-acceptance`、`preview/a1p-world` | 兩邊 | A1-P Preview 驗收用，main 以外 2 個 commit | D-04 |
+| `origin/wip/ux-1` | 遠端 `eefd740` | UX-1 的 checkpoint（未開 PR），收斂期間暫停 | DEVELOPMENT-QUEUE UX-1 |
+
+## 3. D-02 清理紀錄（2026-12-10）
+
+- 備份：`~/dev-hub/backups/logic-island/20261210-221638-d02-cleanup/`：`d02-deleted-refs.bundle`（301 個 ref）、`refs-to-delete.txt`、`all-refs-before.txt`、`deleted-local.txt`、`deleted-remote.txt`、`SHA256SUMS`。`git bundle verify` 通過，還原到空的 repository 後 301 個 ref、`git fsck` 0 錯誤。
+- 條件：本機分支是 `origin/main` 的祖先或 patch 等價、沒有被任何 worktree 檢出；遠端分支同時是祖先且 patch 等價、不是任何 Open PR 的 head。另 8 個已被取代的 WIP（`web/1-wip`～`web/5-wip`→#72–#77、`devops/d5-d6`→#102、`origin/wip/w18b-keyword-control`→#116、`origin/wip/ca7-derived-quality-charts`→#119）也在 bundle 內後刪除。
+- 方式：本機 `git update-ref -d refs/heads/<b> <預期 SHA>`；遠端 `git push --atomic --force-with-lease=refs/heads/<b>:<預期 SHA> origin :refs/heads/<b>`（分批 40 個）。沒有一個被跳過或與預期 SHA 不符。
+- 結果：本機刪除 153（含 worktree 移除後的 `test/derived-counts`）、遠端刪除 150。
+- Worktree：`.worktrees/logic-island/web`（`test/derived-counts`，#150 已合併）七項條件全過，以 `git wt remove web` 移除。
+- 收斂期間的追加清理（同樣先 bundle 再 compare-and-delete，bundle 都在同一個目錄：`d02-batch2.bundle`～`d02-batch5.bundle`，`SHA256SUMS` 已重算並 `shasum -c` 全部 OK）：
+  - #157、#158 合併後：`mis/4b-batch`、`test/case-375-settle`（本機與遠端）。
+  - #154、#159、#160 合併後：`origin/cld/2-batch`、`origin/sa/2b-sa07`、`origin/dsy/1-batch`。
+  - #161～#163 合併後：本機 `cld/2-batch`、`cld/3a-batch`、`dsy/1-batch`、`fix/phone-16px-controls`、`mis/bpmn-upgrade`、`sa/2b-sa07`；遠端 `cld/3a-batch`、`fix/phone-16px-controls`、`mis/bpmn-upgrade`。
+  - #164 合併後：`origin/dsy/2-batch`；`dsy` worktree 移除後本機 `dsy/2-batch`（`d02-batch6.bundle`）。
+  - 合計（12-10～12-11）：本機刪除 162、遠端刪除 159。
+- Worktree：`md2`、`mis4`、`logic-island-cn0`、`dsy` 在各自的 PR 合併後由負責 Session 以 `git wt remove` 移除（七項條件）。`logic-island-cn0` 原有一個未追蹤的 `playwright.iso.config.ts`（測試設定），Coordinator 未另外備份；移除由該 Session 依七項條件判斷。
+- 本機 `main` 已快轉到 `d4e0a12`（沒有檢出，`git fetch origin main:main`）。
+
+## 4. Worktree
+
+| Worktree | Branch | 狀態 | 建議 |
+|---|---|---|---|
+| 主目錄 `~/dev-hub/github/vince115/logic-island` | `nav/unified-sidebar`（D-08） | 12 個未提交檔（已備份 patch） | D-01 |
+| `~/dev-hub/.worktrees/logic-island/m3-ring` | `m3/mobile-marker-occlusion-fix`（D-08） | 隔離 | 保留（D-11） |
+| `~/dev-hub/github/vince115/logic-island-presence`（舊位置） | `presence/visitor-population` | #44 Draft | Pending Migration；D-06 |
+| `.claude/worktrees/frosty-driscoll-74c96c`（app worktree） | `p9/phone-layout-fix` | #35 | D-07 |
+
+## 5. D-08 隔離清冊（不含題目、答案或任何題目文字）
+
+T.3J 公開快照之前的舊歷史分支。它們與 main 只共用 2026-10-29 的前三個 commit。「試題批次檔」是 `src/content/trials/batches/` 下的檔案**數目**（main 上為 2）；多出來的推定含未發布試題。全部**只在本機**；repository 是 PUBLIC，任何推送都是洩漏。不批准刪除（D-11）。
+
+| 分支 | 本機 HEAD | 最後 commit | 獨有 commit | 試題批次檔 | 同名遠端 ref | 離線備份 SHA 一致 |
+|---|---|---|---|---|---|---|
+| `nav/unified-sidebar`（主工作目錄目前檢出） | `0849c3f` | 2026-11-12 | 159 | 17 | 無 | 一致 |
+| `trials/mvp` | `f241639` | 2026-11-12 | 158 | 17 | `origin/trials/mvp` 指向**不同**的 `8c36677`（以 main 為基準，D-05），不含舊歷史 | 一致 |
+| `t3j/private-split` | `6668a64` | 2026-11-10 | 158 | 2 | 無 | 一致 |
+| `backup/trials-mvp-0b01365` | `0b01365` | 2026-11-10 | 157 | 17 | 無 | 一致 |
+| `m3/regional-layout-ring` | `c3f1ae1` | 2026-11-03 | 100 | 0 | 無 | 一致 |
+| `m3/glb-preproduction` | `25f4f27` | 2026-11-04 | 104 | 0 | 無 | 一致 |
+| `m3/llm-glb-prototype` | `1fc5fd1` | 2026-11-04 | 106 | 0 | 無 | 一致 |
+| `m3/mobile-contextual-labels` | `db3a0aa` | 2026-11-04 | 105 | 0 | 無 | 一致 |
+| `m3/runtime-integration-preflight` | `c1070ef` | 2026-11-05 | 107 | 0 | 無 | 一致 |
+| `m3/db-llm-runtime-integration` | `ba314f4` | 2026-11-05 | 108 | 0 | 無 | 一致 |
+| `m3/mobile-marker-occlusion-fix`（worktree `m3-ring`） | `47dc2c1` | 2026-11-05 | 109 | 0 | 無 | 一致 |
+| `phase-d/basics-glb` | `caa8d92` | 2026-11-03 | 98 | 0 | `origin/phase-d/basics-glb` 是較舊的 `c316fe0`（41 個 commit，樹中沒有試題檔） | 一致 |
+
+`m3/*` 的樹中沒有試題批次檔，但它們的歷史從同一段舊歷史分出，所以一起隔離。
+
+### 備份與還原驗證（2026-12-10）
+
+| 備份 | 內容 | 驗證 |
 |---|---|---|
-| 全部（不含 main） | 175 | 159 |
-| A 已合併（規則 1–2） | 140 | 139 |
-| 其他（下表逐一列出） | 35 | 18 |
+| `~/dev-hub/backups/logic-island/20261209-223150-main-checkout-dirty/` | 21 個未推送分支的 bundle（含上表 12 個）、主工作目錄未提交變更的 patch、未追蹤檔、`HEAD.txt`、`status.txt` | `shasum -c` 全部 OK；`git bundle verify` OK；還原到空的 repository 後 21 個 ref、`git fsck` 0 錯誤；上表 12 個分支的還原 SHA 與本機一致；patch 與目前的 `git diff HEAD` 位元組相同 |
+| `~/dev-hub/backups/logic-island/20261210-coordinator-unpushed/` | 2026-12-10 新增的 12 個未推送分支 | `shasum -c` OK；verify OK；還原 12 個 ref、fsck 0 錯誤。之後 `dsy/1-batch`、`mis/bpmn-upgrade`、`sa/2b-sa07` 又有新 commit（已推送或由各 Session 持續工作） |
 
-重現：`git for-each-ref refs/heads` 逐一跑 `git merge-base --is-ancestor <b> origin/main` 與 `git cherry origin/main <b> | grep -c '^+'`。
+兩處都在同一顆磁碟（不是異地備份），含未發布試題：不搬進任何 worktree、不上傳。
 
-## 2. 分類（A–G）
+### 公開 remote 洩漏檢查（2026-12-10）
 
-### A. 已合併，可安全清理（但依規範暫不刪除）
-
-本機 140、遠端 139 個分支是 `origin/main` 的祖先或 patch 等價。[WORKTREE_LIFECYCLE](../handoff/WORKTREE_LIFECYCLE.md) §4 規定「不刪除已合併的 branch 或 tag；歷史保留」，所以本次**不刪除**；是否批次刪除列為 [DECISION-REGISTER](DECISION-REGISTER.md) D-02。
-
-### B. 已完成、CI 通過、可直接整合
-
-| 分支 | PR | 狀態 | 負責 | 備註 |
-|---|---|---|---|---|
-| `test/derived-counts` | #150 | MERGEABLE／CLEAN，gates ✓，Vercel ✓ | 課程主 Session（worktree `web`） | 只改測試；依整合協定由負責的工作流合併 |
-| `p9/world-visual-upgrade-proposal` | #17 | CLEAN，gates ✓ | 「多區域 3D 世界架構」Session（11-22 起閒置） | 純文件（提案），停滯 20 天，D-07 |
-| `p9/s0-island-visual-standard` | #19 | CLEAN，gates ✓ | 「P9 架構與製作規格盤點」Session（11-19 起閒置） | 純文件；worktree `p9-s0`；主目錄有一份未追蹤的同名檔，D-07 |
-
-### C. 已完成或接近完成，需要同步 main 或解衝突
-
-| 分支 | PR | 狀態 | 負責 |
-|---|---|---|---|
-| `mis/4a-ca10` | #143 | MERGEABLE／UNSTABLE（gates 執行中） | `ca10-mis4` Session |
-| `dsy/w18d-token-controls` | #152 | MERGEABLE／UNSTABLE（gates 執行中） | 「多群島學習架構 v2」Session（執行中） |
-| `p6/release-record` | #7 | CONFLICTING（文件 3 檔） | 「五區域架構擴展」Session |
-| `p9/phone-layout-fix` | #35 | CONFLICTING（17 檔，含程式） | 「Fix P9 phone layout」Session（app worktree，IN USE） |
-
-### D. 尚未完成但有價值（保留）
-
-| 分支 | 位置 | 內容 | 推送 |
-|---|---|---|---|
-| `mis/4b-batch` | worktree `mis4` | MIS10–MIS14（batch 81），基於 #143 | **僅本機** |
-| `dsy/1-batch` | worktree `dsy`（3 個未提交檔） | DSY01–DSY03（batch 80），基於 #150 | **僅本機** |
-| `cld/0-registration` | `logic-island-cn0`（legacy 位置，1 個未追蹤檔） | CLD 註冊、CLD02、batch 82 報告 | **僅本機**；負責 Session UNKNOWN（記憶中 CLD 屬 AI 工作流） |
-| `presence/visitor-population` | `logic-island-presence`（legacy） | 訪客在線人口，Draft #44，衝突 | 已推送；D-06 |
-| `trials/practice-structural` ＝ `origin/trials/mvp` | — | 結構檢查、免費練習、自動發布工具（21 檔），**main 上沒有** | 已推送；D-05 |
-| `p8/a1p-preview-acceptance`、`preview/a1p-world` | — | A1-P Preview 驗收紀錄（BLOCKED by Vercel SSO）、觸發部署用的空 commit | 已推送；D-04 |
-
-### E. 已被取代（SUPERSEDED，可封存）
-
-| 分支 | 取代它的整合 | 證據 |
-|---|---|---|
-| `web/1-wip`…`web/5-wip`（本機） | PR #72、#74、#75、#76、#77（WEB-1～WEB-5） | WIP 檢查點；WEB 15/15 已發布 |
-| `devops/d5-d6`（本機） | PR #102（KUB-4） | 31 檔中 25 檔與 main 相同，其餘是之後的演進 |
-| `origin/wip/w18b-keyword-control` | PR #116 | commit 訊息「checkpoint, NOT for merge」 |
-| `origin/wip/ca7-derived-quality-charts` | PR #119（MIS-3a） | 同上 |
-| `p9/1-visual-prototype`（PR #18 已關閉）、`p9/1c-camera-flight`、`p9/7-shared-canvas-proto` | P9.8a–P9.8c（#29、#32、#38） | P9.7 僅評估；共用 canvas 以 P9.8c 實作。P9.7 可行性報告 `P9_7_SINGLE_CANVAS_FEASIBILITY.md` 不在 main（D-07 一併決定是否保存） |
-
-### F. 含未提交、未推送或需要保護的工作
-
-- 主工作目錄 `logic-island`：分支 `nav/unified-sidebar`（2026-11-12，舊歷史），12 個未提交／未追蹤檔。其中 `CLAUDE.md`、`WORKTREE_LIFECYCLE.md` 與 main 相同；`src/*` 的 6 個檔修改時間是 2026-11-02，與 main 不同。已存成 patch（不動工作目錄）。D-01。
-- 21 個有未推送 commit 的本機分支：已打包成 Git bundle（同一備份目錄的 `unpushed-local-branches.bundle`，含 SHA-256）。
-- `dsy`、`logic-island-cn0` 的未提交檔：屬執行中的 Session，未碰。
-
-### G. 高風險，需要人工決策
-
-- **T.3J 公開快照之前的舊歷史分支（僅本機，不得推送）**：`nav/unified-sidebar`、`trials/mvp`（本機版本，`f241639`，與 `origin/trials/mvp` 不同）、`t3j/private-split`、`backup/trials-mvp-0b01365`、`m3/regional-layout-ring`、`m3/glb-preproduction`、`m3/llm-glb-prototype`、`m3/mobile-contextual-labels`、`m3/runtime-integration-preflight`、`m3/db-llm-runtime-integration`、`m3/mobile-marker-occlusion-fix`、`phase-d/basics-glb`（本機領先遠端 57）。它們和 main 只共用 2026-10-29 的前三個 commit；`nav/unified-sidebar`、`trials/mvp`、`backup/*` 有 17 個試題批次檔（main 只有 2 個），推定含**未發布試題**。repository 是 PUBLIC：任何推送都是洩漏。M3 的 GLB 原型是否保留為參考屬 D-08。
-- `origin/phase-d/basics-glb`（遠端，舊歷史，41 個 commit）：樹中沒有試題檔；M3.1 原型，D-08。
-
-## 3. Open PR（8；#144 已於 2026-12-09 合併為 `8d5e695`）
-
-| PR | 分支 | 狀態 | 建議 |
-|---|---|---|---|
-| #152 | `dsy/w18d-token-controls` | gates 執行中 | 負責 Session 合併 |
-| #150 | `test/derived-counts` | CLEAN ✓ | 負責 Session 先合併（`dsy/1-batch` 依賴它） |
-| #143 | `mis/4a-ca10` | gates 執行中 | 同上；之後 `mis/4b-batch` 推送開 PR |
-| #44（Draft） | `presence/visitor-population` | 衝突 | 等 D-06 |
-| #35 | `p9/phone-layout-fix` | 衝突 | D-07：重做或關閉 |
-| #19、#17 | P9 文件 | CLEAN ✓ | D-07：合併為歷史紀錄或關閉 |
-| #7 | `p6/release-record` | 衝突 | D-07 |
-
-## 4. Worktree（10）
-
-| 目錄 | 分支 | 狀態 | 七項清理條件 |
-|---|---|---|---|
-| `logic-island`（主） | `nav/unified-sidebar` | 12 未提交 | 主目錄，不清理 |
-| `.worktrees/logic-island/dsy` | `dsy/1-batch` | 3 未提交、未推送 | 不符（2、3、4） |
-| `.worktrees/logic-island/m3-ring` | `m3/mobile-marker-occlusion-fix` | 乾淨、未推送、舊歷史 | 不符（2、4） |
-| `.worktrees/logic-island/md2` | `md2/flow-engine` | PR #144 已合併；IN USE | 第 2 項已成立，第 6 項不符：由 `md2-engine` Session 自行清理 |
-| `.worktrees/logic-island/mis4` | `mis/4b-batch` | 未推送 | 不符（2、4） |
-| `.worktrees/logic-island/p9-s0` | `p9/s0-island-visual-standard` | 乾淨，PR #19 未合併 | 不符（2） |
-| `.worktrees/logic-island/web` | `test/derived-counts` | 乾淨，PR #150 未合併 | 不符（2） |
-| `logic-island-cn0`（legacy） | `cld/0-registration` | 1 未追蹤、未推送 | 不符（2、3、4）；待遷移 |
-| `logic-island-presence`（legacy） | `presence/visitor-population` | 乾淨，PR #44 未合併 | 不符（2）；待遷移 |
-| `.claude/worktrees/frosty-driscoll-74c96c`（app） | `p9/phone-layout-fix` | IN USE | 由 App 管理 |
-
-活躍 worktree 8 個，超過規範的 3 個。#150、#143、#144、#152 合併後，`web`、`md2` 可依七項條件由各自的 Session 清理；#17、#19 決定後 `p9-s0` 可清理。
+把 `https://github.com/vince115/logic-island.git` 的全部 ref（`refs/heads/*` 166、`refs/pull/*` 165、tags；共 331）抓進隔離的 scratch repository，執行 `leak-scan.ts --history --all`（對私有題庫 380 題、19,806 個片段）：掃描 7,216 份文字（blob 與 commit 訊息），**0 hit**。結論：未發現既有洩漏。
