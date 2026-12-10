@@ -163,6 +163,17 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - CI 與部署：`79f37ec` 的 `gates` 通過。
 - 下一步整合動作：等 #145 合併（#143 若先準備好就排在 #143 之後）→ 併入 main、重跑 → 合併 → 公告。之後 SA07 與 MIS04、MIS08 的加強。
 
+### DSY-1：設計系統島 DSY01–DSY03（批次 80）
+
+- 負責 Session：課程主 Session（e6aa096c）。分工（2026-12-09 確認）：DSY 課程與 `web-code` 的實作由本 Session 負責；MD2 與 `process-model` 由 md2-engine 負責；CLD 由 AI 工作流負責。
+- 分支與 worktree：`dsy/1-batch`；worktree `dsy`。疊在 `dsy/w18d-token-controls`（#152，W18d 的 token 控制項）與 `test/derived-counts`（#150，由課目錄算出的課數）之上；兩者合併之後，這兩段 commit 會從本 PR 的差異消失。
+- 共用檔案：`schema.ts`（`ISLAND_IDS` 加入 `design-systems`、前綴 DSY）、`lessons.ts`、`units.ts`、`index.ts`、`course-production.json`、`island-capabilities.json`、兩個進度文件、COURSE_INVENTORY／SPEC、島嶼順序與清單的測試（curriculum、world、world-catalog、world-paths、island-registry、island-interactions、region-overview、sa／mis／ui／ixd／webcode-capability）、route-contract 的快照、`e2e/curriculum.spec.ts`、`e2e/case-analysis.spec.ts`、`e2e/island-interactions.spec.ts`、`e2e/webcode-lessons.spec.ts`。
+- 新發布的課：DSY01、DSY02、DSY03；加強：無；課數 **＋3**（333 → 336，CLD-1、MIS-4b、CLD-2、SA07 先合併；數位設計群島 29 → 32／56）。
+- 能力相依：W18d（#152）。DSY11 要等 MD2 的 `process-model` 整合並驗證，DSY12 在 DSY11 之後；其他課不等 DSY11。
+- 與 CLD 的交會：CLD 也會在 `ISLAND_IDS` 加一座島；後合併的一方更新島嶼順序與島數的清單（2026-12-09 與 AI 工作流確認）。
+- 下一步：DSY-2（DSY04–DSY06，批次編號以當時 main 的最大編號加 1）。三堂已在私有副本寫完，各自通過自我檢查，測驗已校對（2026-12-09）。
+  DSY-1 合併後整合，並把 DSY05 的階段由 CA3 改為 CA7（它用推導欄位算組合數，沒有用到 CA3 的財務計算）。
+
 ## 已完成的工作流（2026-12-08 以前）
 
 | 工作流 | 分支（最新推送） | 位置 | 基準 | 狀態 | 下一步 |
