@@ -576,7 +576,7 @@ export const CLD_SHAPES: Readonly<Record<string, CloudShape>> = {
   CLD03: cloudTerminal('deployment-simulator', ['E7', 'E8', 'E41']),
   CLD04: { blueprint: 'architecture-diagram', activity: 'packet-journey', capabilities: ['network-protocol'], visualization: 'none', stages: [] },
   CLD05: board('decision-simulation', ['CA1', 'CA2', 'CA9']),
-  CLD06: board('cost-calculator', ['CA2', 'CA7', 'CA8']),
+  CLD06: board('cost-calculator', ['CA1', 'CA2', 'CA7', 'CA8']),
   CLD07: { blueprint: 'architecture-diagram', activity: 'architecture-diagram', capabilities: ['architecture-diagram', 'network-protocol'], visualization: 'none', stages: [] },
   CLD08: board('case-study-board', ['CA1', 'CA2']),
   CLD09: cloudTerminal('pipeline-diagram', ['E41', 'E42']),
@@ -1420,6 +1420,8 @@ const cloudInfrastructure: Outline[] = [
   cloudFromBlueprint('CLD03', '在虛構的「白鷺雲」開發帳號以命令列工具 egret 建立「燈塔書房」的雲端虛擬機：依工作負載與帳單從機型表選擇機型與映像，匯入 SSH 公鑰成金鑰對並核對主機金鑰指紋後登入，以第一次開機時執行一次的初始化腳本（user data）用 apt 安裝 nginx 並寫好首頁、從主控台找出失敗的腳本，再比較停止與終止對資料、公有 IP（固定 IP）與費用的影響，整理停止後仍在計費的磁碟與閒置的固定 IP（價格都是教學用的虛構數字）。', 50),
   cloudFromBlueprint('CLD04', '以「燈塔書房」在白鷺雲正式帳號裡的網路為情境：為 VPC 選一段不和其他網路重疊的 CIDR，切出分散在兩個可用區的公有與私有子網路，追蹤封包經過網際網路閘道、路由表與 NAT 閘道的路徑，理解私有子網路為什麼只能主動對外、不能被連入，再用安全群組（預設拒絕連入、依來源放行、已建立連線的回應自動通過）限制各層服務之間的連線。', 50),
   cloudFromBlueprint('CLD05', '以「燈塔書房」在白鷺雲的正式帳號為情境：分清使用者、群組與角色，讀懂一份 JSON 政策允許了什麼，以決策表走過明確拒絕、允許與預設拒絕的評估順序與 MFA 條件，用角色 × 動作的矩陣依最小權限縮小過寬的權限，並以規則盤點存取金鑰清單，找出該輪替、該停用或該改用角色與暫時憑證的長期金鑰。', 50),
+  cloudFromBlueprint('CLD06', '以「燈塔書房」在白鷺雲物件儲存「鷺倉」的儲存桶為情境：比較物件儲存與虛擬機上的檔案系統各適合放什麼，依存放量、讀取量與取回費選擇儲存類別，以生命週期規則把舊備份移到低頻存取與封存、保存期滿後刪除並試算規則前後的帳單，用版本控制救回誤刪與誤蓋的物件，以決策表判斷封鎖公開存取、儲存桶政策與物件 ACL 合起來是否讓物件公開，並以預簽章網址的到期時間把私有檔案暫時分享給外部的人（價格都是教學用的虛構數字）。', 50),
+  cloudFromBlueprint('CLD07', '以「燈塔書房」把訂單與會員資料庫搬到白鷺雲的託管資料庫為情境：比較託管與在虛擬機上自建資料庫的責任分工，以自動備份、保留期與每 5 分鐘上傳的交易日誌算出故障時能還原到哪一刻、遺失多少資料，用讀取複本分擔報表與搜尋並處理複寫延遲造成的舊資料，比較多可用區的同步備用與提升非同步複本時遺失的寫入，安排維護時段，再以私有的連線端點與安全群組讓資料庫只接受私有子網路裡應用主機的連線（服務的設定與時間都是本課虛構的教學模型）。', 50),
 ];
 const devopsCicd: Outline[] = [
   cicdFromBlueprint('CICD01', '從開發與維運的隔閡說明 DevOps 要解決的問題與共同責任、自動化的做法，用同一週八個變更的一次上線與分開上線比較小批量與快速回饋如何縮短前置時間、縮小故障範圍並加快復原，再以兩個團隊同一季的部署紀錄算出 deployment frequency、change lead time、change fail rate 與 failed deployment recovery time 四個 DORA 指標，並說明指標該怎麼讀、為什麼不能拿來排名。', 45),

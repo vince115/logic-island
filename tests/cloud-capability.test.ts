@@ -1,3 +1,5 @@
+import { checkOpsAnswer, expectedOpsAnswer } from '@/lib/ops/check';
+import { planRestore, simulateReplication } from '@/lib/ops/sim';
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
 import { CASE_STAGES_BUILT, CLD_SHAPES, CLOUD_STAGES_BUILT, cloudFromBlueprint, kubeFromBlueprint, opsFromBlueprint } from '@/content/curriculum/lessons';
@@ -63,26 +65,26 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
   });
 });
 
-describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02) and CLD-2 (CLD03–CLD05)', () => {
-  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD05 written in id order and in their units; the rest stay planned outlines without a page', () => {
+describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05) and CLD-3a (CLD06–CLD07)', () => {
+  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD07 written in id order and in their units; the rest stay planned outlines without a page', () => {
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.indexOf('cloud-infrastructure')).toBe(ISLAND_IDS.indexOf('network-servers') + 1);
     expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('cloud-infrastructure') + 1);
     expect(ISLAND_PREFIX['cloud-infrastructure']).toBe('CLD');
     const written = lessons.filter(l => l.islandId === 'cloud-infrastructure');
-    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05']);
-    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }]);
+    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05', 'CLD06', 'CLD07']);
+    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }, { title: '儲存與資料庫', lessonIds: ['CLD06', 'CLD07'] }]);
     expect(UNITS['cloud-infrastructure'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     for (const l of written) {
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
       expect([l.capabilities, l.activity], l.lessonId).toEqual([CLD_SHAPES[l.lessonId].capabilities, CLD_SHAPES[l.lessonId].activity]);
       const c = curriculum.contents[l.lessonId]!, kind = l.capabilities[0];
-      expect(kind === 'case-analysis' ? !!c.cases : kind === 'terminal' ? !!c.terminal : !!c.network, l.lessonId).toBe(true);
+      expect(kind === 'case-analysis' ? !!c.cases : kind === 'terminal' ? !!c.terminal : kind === 'architecture-diagram' ? !!c.ops && !!c.network : !!c.network, l.lessonId).toBe(true);
     }
     const planned = lessonsOfIsland('cloud-infrastructure');
     expect(planned.map(l => l.lessonId)).toEqual(ids);
-    expect(planned.slice(0, 5).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
-    for (const l of planned.slice(5)) {
+    expect(planned.slice(0, 7).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
+    for (const l of planned.slice(7)) {
       expect(l.lessonStatus, l.lessonId).toBe('planned');
       expect(l.href, l.lessonId).toBeUndefined();
       expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();
@@ -122,6 +124,20 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02) 
         }
       }
     }
-    expect(checked).toBe(8); // CLD01: sep, total, saved, months, even; CLD02: b, isle; CLD05: passing.
+    expect(checked).toBe(13); // CLD01: sep, total, saved, months, even; CLD02: b, isle; CLD05: passing; CLD06: archived, fee, restore, after, expire.
+  });
+  it('CLD07 (CLD-3a): the managed database lesson pairs DB19\'s system simulations with a firewall task; every ops answer is the simulator\'s and every mistake fails', () => {
+    // tests/curriculum-db.test.ts runs these checks for the databases island only.
+    const l = lessons.find(x => x.lessonId === 'CLD07')!;
+    expect([l.capabilities, l.activity]).toEqual([['architecture-diagram', 'network-protocol'], 'architecture-diagram']);
+    const c = curriculum.contents.CLD07!, ops = c.ops!;
+    for (const b of ops.backups) expect(planRestore(b.plan, b.failureAt), b.id).toBeDefined();
+    for (const r of ops.replication) expect(simulateReplication(r.scenario).reads.length, r.id).toBeGreaterThan(0);
+    expect(ops.exercises.length).toBeGreaterThanOrEqual(3);
+    for (const e of ops.exercises) {
+      expect(checkOpsAnswer(e, expectedOpsAnswer(e)), e.id).toEqual({ ok: true, messages: [] });
+      for (const m of e.mistakes) expect(checkOpsAnswer(e, m.answer).ok, `${e.id} mistake: ${m.why}`).toBe(false);
+    }
+    expect(c.network!.exercises.map(e => e.task)).toEqual(['firewall']);
   });
 });
