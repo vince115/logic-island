@@ -65,7 +65,7 @@ git worktree remove <path>     # 沒有 helper 時的等效指令，七項要自
 ```
 
 - 不使用 `rm -rf`、`git worktree remove --force`、`git reset --hard`、`git clean -fdx`。Git 拒絕移除時就停下來回報，不強制執行。
-- 不刪除已合併的 branch 或 tag；歷史保留。
+- 已合併的 branch：依 [DECISION-REGISTER](../governance/DECISION-REGISTER.md) D-02（2026-12-10 使用者批准），由 Coordinator 在確認已整合（ancestry、patch 等價或其他可靠證據）、沒有未提交或未推送的有效工作、沒有 worktree 或 Session 使用、不被未完成工作線依賴之後清理；刪除前先把要刪的 ref 打成 bundle 放在 `<dev-hub>/backups/logic-island/<時間戳>-d02-cleanup/`，以 compare-and-delete（`git update-ref -d <ref> <預期 SHA>`、遠端用 `--force-with-lease=<ref>:<預期 SHA>`）刪除。`git wt remove` 本身仍不刪 branch。tag 不刪。[BRANCH-INVENTORY](../governance/BRANCH-INVENTORY.md) §5 的隔離分支（D-08）不在此列。
 - 清理後移除 `.claude/launch.json` 內指向該目錄的設定。
 - `git worktree prune` 只在確認沒有暫時離線或無法存取、但仍需保留的工作目錄之後才執行；先用 `git worktree prune --dry-run` 檢視。
 
