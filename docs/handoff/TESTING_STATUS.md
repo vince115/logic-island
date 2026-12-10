@@ -88,6 +88,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - TypeScript、ESLint（src、tests、e2e）0 個錯誤；Vitest 完整 209 檔 6423 passed／9 skipped／0 failed（`--maxWorkers=3`，410 秒）：每一堂已發布的終端機課重播結果不變，E41 新增 37 項＋1 項 ssh 檢查的驗證。
 - 建置 359 頁（+3）。E2E（`playwright.iso.config.ts`，桌面 1440×1000、reducedMotion）：旗標關閉 curriculum、navigation、island-interactions、regional-world、network-protocol 133 passed／63 skipped；case-analysis 的 CLD01、CLD02、CLD05（桌面與手機，1 worker）6 passed，島嶼能力清單 2 passed；旗標開啟 regional-world、island-interactions、navigation、curriculum 175 passed／13 skipped。
 - 瀏覽器（本機 next start 127.0.0.1:3125）：CLD03 練習「修好失敗的初始化腳本」以鍵盤輸入典型錯誤（stop／start，公有 IP 由 203.0.113.10 換成 .11）→「初始化腳本以結束狀態 100 失敗」；重設後輸入參考解答，`curl` 回應「Lighthouse Books shop」→ 全部通過；375 px 不水平捲動，三個指令欄 16 px，主控台沒有錯誤。CLD04 375 px 不水平捲動。
+- 同步 main `c62fd09`（#150 推導式計數）與 `232be98`（#157、#158 MIS-4b）之後（2026-12-10）：衝突取 main 的推導式，case-analysis 名單保留 CLD05（CLD03 是 terminal、CLD04 是 network-protocol，所以不能用整座島或 `ids('CLD', CLD_DONE)`）；`pathLine` 對全開的路線不印「其餘 N 堂規劃中」（與 region-page.tsx 一致）。在 `c980c29` 上：Vitest 6430 passed／9 skipped，AIF06 的 Python 測試在負載約 21 時 5 秒逾時 1 個，負載 7.5 時單獨重跑 `python-capability` 217 passed；E2E 旗標關 131 passed、旗標開 175 passed，0 failed。
 - 已知、既有的問題（不是 CLD-2 造成）：`network-protocol` 練習的控制項在 375 px 是 12–13 px（CN19 在同一個建置也是），低於 iOS 不放大的 16 px；CLD04 沿用。另案處理，不在本批修改共用元件。
 - 初始 JS：`/`、`/curriculum`、`/regions/sys` 與 main `fe632d1` 逐位元組相同；課程頁共用的程式由 2,756,854 增為 2,802,922 位元組（gzip 916,501 → 932,485，+1.7%），是 E41 引擎進入共用的終端機程式（E1–E40 也都在這裡）。沒有預算門檻；把終端機階段拆出共用程式是另一個工作。
 - 洩漏掃描：歷史 47 段、`.next` 6645 段，都沒有私有題目內容。新增內容沒有真實雲端業者名稱（只有待決的 CLD08 標題留在規劃文件），公有位址只用文件用的範圍。
@@ -98,6 +99,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - Production：`/curriculum/cloud-computing-fundamentals`、`/curriculum/regions-zones-and-accounts`、`/curriculum`、`/regions/sys` 都是 200；CLD03 的網址 404（未發布）。CLD02 可用區練習：「500 次/秒」→「填一個數字」（另一處方案不完整，共 2 處）；改成 500 與完整方案 → 全部通過；重設清空三個欄位與回饋。測驗 9／9、「我已讀完本課內容」→ 已完成，重新載入後仍是已完成。375 px：不水平捲動、34 個控制項都是 16 px、主控台沒有錯誤。`/regions/sys`：89 堂課程、76 堂已開放，雲端基礎設施島「部分開放」「2 堂已開放 · 前往課綱」連到 `/curriculum#island-cloud-infrastructure`；課綱目錄本島 15 堂、2 個連結。實際增量 322 → 324。
 - 島嶼卡片的說明（既有的島嶼設定）仍寫著「AWS／GCP 服務對照」，和 CLD08 的命名一起等負責人決定。
 - case-analysis 375 px 16 px 的偶發失敗：DIAG 顯示兩個 animation frame 後就是 16 px（重繪時機，不是 CSS）；測試修正由 FE 負責（#157，只改測試，16 px 門檻不變）。
+
+### MIS-4b：MIS10–MIS14（2026-12-09，批次 81，`mis/4b-batch`，疊在 MIS-4a 合併後的 main `5215c20` 之上）
+
+- 發布 MIS10 供應鏈管理 SCM（CA10 的範例與逐週探索器）、MIS11 資料倉儲與 OLAP（`sql-playground`，資料集 `warehouse`，SQL 與 ER）、MIS12 商業智慧（`kpi-dashboard`）、MIS13 決策支援系統、MIS14 IT 治理；已發布 324 → 329（main 已有 CLD-1），管理資訊系統島 9 → 14／20，8 個單元。
+- 測試的改動（門檻都沒有降低）：數量與形狀的斷言改成 14 堂與 329 堂；`tests/curriculum-db.test.ts` 的 ER 檢查涵蓋每一堂宣告 `er-diagram` 的完成課（MIS11），內容大小的規則仍只限資料庫島；`e2e/sql.spec.ts`、`e2e/db-activities.spec.ts` 依能力選課（涵蓋 MIS11 的 SQL、ER 練習）；`e2e/case-analysis.spec.ts` 新增探索器的鍵盤與 375 px 測試，數字與伺服器的 `explorerRuns` 比對；`route-contract` 的快照多五個網址。
+- 頁面與載入：沒有新增用戶端程式碼；課程頁、`/`、`/curriculum`、`/world` 的初始檔案與 MIS-4a 的建置逐檔 sha256 相同，MIS10 與其他課程頁是同一組 15 個；探索器的資料只在 MIS10 的 HTML（18,588 個位元組，gzip 後整頁多 1,392）。
+- 結果：主導者在檢查副本（main `5215c20`，即 MIS-4a 合併後，加上本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 完整 205 檔 6369 passed／0 failed／9 skipped（第一次執行）；release build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）364 頁（main 359）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`、`model-diagram`、`navigation`、`island-interactions` 桌機＋手機（4 個 worker）253 passed／9 skipped／0 failed；`regional-world`（2 個 worker，旗標）38 passed／8 skipped／4 failed，4 項是 main 自 #145 起的 AI 區斷言（「3 座已開放 · 4 座規劃中」與 AI 工程與 MLOps 島「規劃中」，#150 修正），main 本身同樣 4 項，管理資訊系統島的斷言都通過。以 `next start` 開啟本批的建置：MIS10–MIS14 在 1280 與 375 px 都是 200、主控台沒有錯誤、沒有水平捲動，只有 MIS10 下載探索器的 chunk。較早在 #146 合併前的樹上第一次 E2E 246 passed／9 skipped／3 failed：MIS12 兩項是真的錯（兩張卡片前 24 個字相同，選單的無障礙名稱重複），改了內容並在 `mis-capability` 加上每個情境的卡片名稱互不相同的檢查（舊內容會失敗）；`island-interactions` 一項是負載下的逾時，本分支與基準各重跑 12 次都通過。洩題掃描：本批的檔案、提交與建置的課程頁都乾淨。
+- 觀念測驗 40 題逐題核對答案與解說的算式；MIS11 的數字以 sql.js 在 `warehouse` 上重算（MIS0 §17）。
+- 沒有做：真機；Firefox 與 WebKit 的練習板。
 
 ### W18d：token 參照與選擇器範圍的 token（2026-12-09，`dsy/w18d-token-controls`，疊在 main `8278a5b` 之上）
 
@@ -123,6 +133,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 結果（暫存的檢查副本，main `c077683`＋本批）：tsc 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 202 檔：第一次完整執行（探索器改成由伺服器先算之前）6250 passed／0 failed／9 skipped；改完之後再跑一次是 6248 passed／4 failed／9 skipped。4 個失敗都是 5 秒上限的逾時（5,015–5,303 ms）：KUB11、KUB12 的終端機課，以及讀取 release build 的 world-review，都與本批無關。當時其他 session 的跨瀏覽器測試讓負載到 20–36；只重跑這四個檔案時，main `c077683` 在同樣負載下失敗 29 項。本批改動的測試（`case-supply` 兩個檔）24／24 通過；乾淨的完整執行以 CI 的 `gates` 為準；release build 通過（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）。E2E 桌機＋手機：`case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`（4 個 worker）206 項 203 passed／1 skipped／2 failed，兩個失敗是新測試把共用 chunk 裡探索器的載入字樣誤認成探索器（改成只認探索器 chunk 的字串後 2／2 passed）；`regional-world`（旗標，2 個 worker）39 passed／8 skipped／3 failed：`stress=glb` 兩項在 main `c077683` 同樣條件下也失敗（已知），手機的「焦點跟著網址」重複 3 次本分支 3／3、main 2／3，都是負載下的 3D 不穩定（`/world*` 的初始 JavaScript 與 main 逐位元組相同）。詳細見 MIS0 §16.7。
 - 合併 main `ee3d935`（#146：只改 e2e 的輸入轉接與文件，沒有 `src/`）之後的樹，同一個副本、同樣的建置：tsc 0 個錯誤；ESLint 0 個錯誤（同樣 12 個警告）；Vitest 202 檔 6251 passed／1 failed／9 skipped，唯一的失敗是 AIF06 的 Python 測試 5,502 ms 超過 5 秒上限（與本批無關，`python-capability` 單獨重跑 203 passed）；release build 355 頁，課程頁、`/`、`/curriculum`、`/world`、`/learn`、`/trials`、`/islands` 的初始檔案與上一次量的建置逐檔 sha256 相同（§16.6 的數字不變）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities` 以 4 個 worker：205 passed／1 skipped／0 failed；`regional-world` 以 2 個 worker（測試程序帶旗標）：42 passed／8 skipped／0 failed。
 - 沒有做：沒有 MIS10–MIS14 的頁面，探索器只在 jsdom 測過，沒有在瀏覽器量 375 px 與鍵盤操作（MIS10 發布時做）；ER 與 SQL 的課程測試、E2E 擴充到 MIS11 隨 MIS11 的課一起做；真機。
+- Production（合併 #143 之後，main `5215c20`，Vercel 的狀態 success）：以 Playwright 開啟九堂已發布的 MIS 課（MIS01–MIS09），1280 與 375 px 都是 200、主控台沒有錯誤、沒有水平捲動、練習板載入（沒有「練習正在載入…」或失敗的字樣）；每頁都下載含探索器載入器的 chunk，沒有一頁下載探索器本身的 chunk（目前沒有已發布的課用到它）。合併前的 Production 兩者都沒有。
 
 ### MD2：model-diagram 的流程核心、BPMN 與 DFD（2026-12-09，`md2/flow-engine`，最後合併 main `a1fd65e`；只有引擎，沒有新課）
 

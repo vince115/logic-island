@@ -20,7 +20,8 @@ const test = base.extend<{ consoleGuard: void }>({
 const db = lessons.filter(l => l.islandId === 'databases');
 const DB01 = db[0], last = db.at(-1)!;
 // F.1b: the lessons declaring the sql capability (DB08 is ER modeling only).
-const sqlLessons = db.filter(l => hasCapability(l, 'sql'));
+// MIS-4b: on any island, so MIS11 (the warehouse data, MIS0 §9.1a item 2) is checked like the database lessons.
+const sqlLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapability(l, 'sql'));
 const sql = (id: string) => curriculum.contents[id as 'DB01']!.sql!;
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const playground = (page: Page) => page.locator('#playground');
