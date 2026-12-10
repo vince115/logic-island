@@ -13,7 +13,7 @@
 
 ## 總覽
 
-已發布 **332／520**（63.8%）；規劃中 188。
+已發布 **335／520**（64.4%）；規劃中 185。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
@@ -21,7 +21,7 @@
 | AI 人工智慧群島 | 29 | 131 | 18.1% |
 | 數位設計群島 | 32 | 24 | 57.1% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
-| 系統與雲端工程群島 | 76 | 13 | 85.4% |
+| 系統與雲端工程群島 | 79 | 10 | 88.8% |
 
 ## 下一批（自動選擇）
 
@@ -61,7 +61,7 @@
 | 系統與雲端工程群島 | Linux 系統島（LNX） | 15／15 | terminal (machines as data, transcripts replayed to their exact output, exercises checked by replaying the learner's commands in the simulated shell) | 可用 | 全島完成 | — |
 | 系統與雲端工程群島 | Docker 容器島（DKR） | 15／15 | terminal (engine stage E20 containers: images, the container lifecycle, a simulated Docker Hub, published ports, the docker group; then E21-E24) + network-protocol scenes; container-playground and case-study-board map to terminal-sim, architecture-diagram and pipeline-diagram to network-sequence | 已備妥（可開始撰寫） | 全島完成 | — |
 | 系統與雲端工程群島 | 網路與伺服器島（SRV） | 14／14 | terminal (engine stages E10 sockets, E11 dns, E12 http, then E13-E19) + network-protocol scenes; request-path and architecture-diagram map to network-sequence | 可用 | 全島完成 | — |
-| 系統與雲端工程群島 | 雲端基礎設施島（CLD） | 2／15 | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 缺少 | CLD03–CLD15（13 堂） | 缺少課程能力 |
+| 系統與雲端工程群島 | 雲端基礎設施島（CLD） | 5／15 | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 缺少 | CLD06–CLD15（10 堂） | 缺少課程能力 |
 | 系統與雲端工程群島 | DevOps 與 CI/CD 島（CICD） | 15／15 | devops-explorer (D1 deployment histories and DORA metrics, D2 the deployment-simulator: rollouts, gates, migrations, feature flags; then D3 dashboards, D4 logs) + terminal (engine stages E25 git, E26 forge, E27 workflows, E28 actions, E29 artifacts, E30 environments, E31 deploy-hosts); a per-lesson mapping (CICD_SHAPES) | 已備妥（可開始撰寫） | 全島完成 | — |
 | 系統與雲端工程群島 | Kubernetes 與可靠性工程島（KUB） | 15／15 | terminal (engine stages E32 cluster, E33 probes, E34 workloads, E35 kube-net, E36 kube-config, E37 ingress, E38 kube-storage, E39 helm, E40 autoscaling: a simulated cluster driven with kubectl and helm) + network-protocol (KUB02, KUB07) + devops-explorer (monitoring-dashboard with D3-D6 for KUB12-KUB14); a per-lesson mapping (KUB_SHAPES) | 已備妥（可開始撰寫） | 全島完成 | — |
 
@@ -75,7 +75,7 @@
 | 系統分析與設計島（SA） | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2 built (the flow core, BPMN with pools and lanes, DFD with levels, numbering and balancing, the layered layout, path checks and fixed diagrams; process-model registered, planned until a complete lesson uses it); MD3–MD6 (class, sequence, activity and state, component and C4) not built | 14 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md). SA-0b built model-diagram MD1 (the core and the use-case notation, SA0_MODEL_DIAGRAM_CAPABILITY.md §18; the product owner decided §14.1 on 2026-12-06), so SA06 is writable (SA_SHAPES row: uml-designer, model-diagram + case-analysis, MD1 + CA1); SA-2a published SA06 (use-case modeling: the structured editor without a canvas, 本課的規則 told apart from UML's own, the owner's decisions §14.1a; uml-designer implemented). MD2 (2026-12-09) built the flow core, BPMN and DFD (SA0_MODEL_DIAGRAM_CAPABILITY.md §19) and registered process-model on model-diagram, so SA07 has its SA_SHAPES row (process-model, model-diagram, MD1 + MD2). The status stays missing: SA08–SA20 need MD3–MD6 and CA4–CA6 and have no SA_SHAPES row yet, and program-code pairing (†) comes with MD3 |
 | 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09 and CA7–CA10 for MIS10 and MIS12–MIS14 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 6 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), MIS-3a (2026-12-06, MIS0 §14) built the case-analysis stages CA7 (derived columns, ratio, group ranks, totals), CA9 (data quality rules, the violations query, the rules exercise) and CA8 (server-drawn bar and line charts, the chart query, grid decision tables) and registered kpi-dashboard on case-analysis (planned until a complete lesson uses it), so MIS_SHAPES has rows MIS06–MIS09; MIS-3 (2026-12-08, batch 78) published MIS06–MIS09 on them (kpi-dashboard implemented by MIS07 and MIS09; MIS08 as step tables like MIS04, no BPMN drawings); MIS-4a (2026-12-09, MIS0 §16) built the case-analysis stage CA10 (supply-chain runs: virtual tables per tier and a summary, a lazily loaded week-by-week explorer on worked examples) and the SQL datasets warehouse and warehouse-b (a star schema), so MIS_SHAPES has rows MIS10–MIS14 (MIS11 on sql + er-diagram); MIS-4b (2026-12-09, batch 81, MIS0 §17) published MIS10–MIS14 on them (MIS10 the supply chain on CA10 with its explorer, MIS11 the warehouse on sql-playground with sql + er-diagram, MIS12 a third kpi-dashboard lesson, MIS13 and MIS14 on CA1, CA2 and CA7); MIS15 on still waits for CA11 and misFromBlueprint refuses them; the status is the lead's to set |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
-| 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 13 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); the terminal stages E41-E43 and the RTO field are not built yet, so the status stays missing until they are |
+| 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 10 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); E42, E43 and the RTO field are not built yet, so the status stays missing until they are |
 
 ## 學習路線
 
@@ -90,9 +90,9 @@
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 32／56 | 否 |
 | AI 架構 | 30／66 | 否 |
-| 全端部署 | 61／62 | 否 |
-| AI 基礎設施 | 57／60 | 否 |
-| 雲端與 DevOps 基礎 | 44／48 | 否 |
+| 全端部署 | 62／62 | 是 |
+| AI 基礎設施 | 58／60 | 否 |
+| 雲端與 DevOps 基礎 | 46／48 | 否 |
 
 ## 先修依賴檢查
 
@@ -713,16 +713,16 @@
 |---|---|---|---|---|---|
 | CLD01 | 雲端運算概論與服務模型 | 已發布（閘門通過） | — | case-analysis | — |
 | CLD02 | 區域、可用區與帳號結構 | 已發布（閘門通過） | CLD01 | case-analysis | — |
-| CLD03 | 雲端虛擬機 | 待能力 | CLD02、LNX12 | deployment-simulator | 課程能力 |
-| CLD04 | VPC 與雲端網路 | 待能力 | CLD02、SRV01 | architecture-diagram | 課程能力 |
-| CLD05 | IAM 身分與權限 | 待能力 | CLD02 | decision-simulation | 課程能力 |
-| CLD06 | 物件儲存 | 待能力 | CLD05 | cost-calculator | 課程能力、先修 CLD05 |
-| CLD07 | 託管資料庫 | 待能力 | CLD04 | architecture-diagram | 課程能力、先修 CLD04 |
-| CLD08 | AWS 與 GCP 服務對照 | 待能力 | CLD03、CLD06、CLD07 | case-study-board | 課程能力、先修 CLD03、CLD06、CLD07 |
-| CLD09 | 基礎設施即程式碼 | 待能力 | CLD04、CLD05 | pipeline-diagram | 課程能力、先修 CLD04、CLD05 |
+| CLD03 | 雲端虛擬機 | 已發布（閘門通過） | CLD02、LNX12 | terminal-sim | — |
+| CLD04 | VPC 與雲端網路 | 已發布（閘門通過） | CLD02、SRV01 | packet-journey | — |
+| CLD05 | IAM 身分與權限 | 已發布（閘門通過） | CLD02 | case-analysis | — |
+| CLD06 | 物件儲存 | 待能力 | CLD05 | cost-calculator | 課程能力 |
+| CLD07 | 託管資料庫 | 待能力 | CLD04 | architecture-diagram | 課程能力 |
+| CLD08 | AWS 與 GCP 服務對照 | 待能力 | CLD03、CLD06、CLD07 | case-study-board | 課程能力、先修 CLD06、CLD07 |
+| CLD09 | 基礎設施即程式碼 | 待能力 | CLD04、CLD05 | pipeline-diagram | 課程能力 |
 | CLD10 | Terraform 入門 | 待能力 | CLD09 | deployment-simulator | 課程能力、先修 CLD09 |
 | CLD11 | Terraform State 與模組 | 待能力 | CLD10 | deployment-simulator | 課程能力、先修 CLD10 |
-| CLD12 | 雲端安全基礎 | 待能力 | CLD04、CLD05 | case-study-board | 課程能力、先修 CLD04、CLD05 |
+| CLD12 | 雲端安全基礎 | 待能力 | CLD04、CLD05 | case-study-board | 課程能力 |
 | CLD13 | 雲端成本管理 | 待能力 | CLD08 | cost-calculator | 課程能力、先修 CLD08 |
 | CLD14 | 備份與災難復原 | 待能力 | CLD06、CLD07 | decision-simulation | 課程能力、先修 CLD06、CLD07 |
 | CLD15 | 雲端基礎設施島綜合專題：設計一套雲端架構 | 待能力 | CLD11、CLD12、CLD13、CLD14 | challenge-stages | 課程能力、先修 CLD11、CLD12、CLD13、CLD14 |

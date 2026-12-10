@@ -114,6 +114,24 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - W18d（#152）合併為 `a3ce571` 之後的 Production 檢查：Vercel 部署成功；UI13 深色模式與主題的頁面沒有 console error，四個練習、18 個面板控制項都在，第一個練習的起始內容按「檢查」得到量測後的未通過（例如對比 1.12:1，需要 3:1）。W18d 的 token 控制項在 main 上還沒有課使用，由本批第一次用到。
 - 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了文字與 DSY02 搜尋框的邊框。
 
+### CLD-2：E41 `cloud` 與 CLD03–CLD05（2026-12-10，批次 87，`cld/2-batch`，疊在 main `a3ce571` 之上；雲端基礎設施島 5／15）
+
+- 終端機引擎階段 E41 `cloud`（[CLD0_E41_CLOUD](../curriculum/CLD0_E41_CLOUD.md)）與三堂課。整合時修正：`terminalContentProblems` 原本拒絕以 VM 名稱寫的 E7 `ssh` 檢查（文件說可以用），改為只在有 `cloud` 的機器上接受合法的 VM 名稱，並在 `tests/terminal-e41-checks.test.ts` 加上測試；文件 §9 的 `nproc`／`free`（profile 沒有）改為 `egret vm show`／`top -bn1`。
+- TypeScript、ESLint（src、tests、e2e）0 個錯誤；Vitest 完整 209 檔 6423 passed／9 skipped／0 failed（`--maxWorkers=3`，410 秒）：每一堂已發布的終端機課重播結果不變，E41 新增 37 項＋1 項 ssh 檢查的驗證。
+- 建置 359 頁（+3）。E2E（`playwright.iso.config.ts`，桌面 1440×1000、reducedMotion）：旗標關閉 curriculum、navigation、island-interactions、regional-world、network-protocol 133 passed／63 skipped；case-analysis 的 CLD01、CLD02、CLD05（桌面與手機，1 worker）6 passed，島嶼能力清單 2 passed；旗標開啟 regional-world、island-interactions、navigation、curriculum 175 passed／13 skipped。
+- 瀏覽器（本機 next start 127.0.0.1:3125）：CLD03 練習「修好失敗的初始化腳本」以鍵盤輸入典型錯誤（stop／start，公有 IP 由 203.0.113.10 換成 .11）→「初始化腳本以結束狀態 100 失敗」；重設後輸入參考解答，`curl` 回應「Lighthouse Books shop」→ 全部通過；375 px 不水平捲動，三個指令欄 16 px，主控台沒有錯誤。CLD04 375 px 不水平捲動。
+- 同步 main `c62fd09`（#150 推導式計數）與 `232be98`（#157、#158 MIS-4b）之後（2026-12-10）：衝突取 main 的推導式，case-analysis 名單保留 CLD05（CLD03 是 terminal、CLD04 是 network-protocol，所以不能用整座島或 `ids('CLD', CLD_DONE)`）；`pathLine` 對全開的路線不印「其餘 N 堂規劃中」（與 region-page.tsx 一致）。在 `c980c29` 上：Vitest 6430 passed／9 skipped，AIF06 的 Python 測試在負載約 21 時 5 秒逾時 1 個，負載 7.5 時單獨重跑 `python-capability` 217 passed；E2E 旗標關 131 passed、旗標開 175 passed，0 failed。
+- 已知、既有的問題（不是 CLD-2 造成）：`network-protocol` 練習的控制項在 375 px 是 12–13 px（CN19 在同一個建置也是），低於 iOS 不放大的 16 px；CLD04 沿用。另案處理，不在本批修改共用元件。
+- 初始 JS：`/`、`/curriculum`、`/regions/sys` 與 main `fe632d1` 逐位元組相同；課程頁共用的程式由 2,756,854 增為 2,802,922 位元組（gzip 916,501 → 932,485，+1.7%），是 E41 引擎進入共用的終端機程式（E1–E40 也都在這裡）。沒有預算門檻；把終端機階段拆出共用程式是另一個工作。
+- 洩漏掃描：歷史 47 段、`.next` 6645 段，都沒有私有題目內容。新增內容沒有真實雲端業者名稱（只有待決的 CLD08 標題留在規劃文件），公有位址只用文件用的範圍。
+
+### CLD-1 的合併與 Production 驗證（#156，2026-12-10，main `fe632d1`）
+
+- #156 在合併 main `5215c20`（#143、#153）後重跑 trials-ci 與 Vercel 都成功，以 merge commit 合併為 `fe632d1`。
+- Production：`/curriculum/cloud-computing-fundamentals`、`/curriculum/regions-zones-and-accounts`、`/curriculum`、`/regions/sys` 都是 200；CLD03 的網址 404（未發布）。CLD02 可用區練習：「500 次/秒」→「填一個數字」（另一處方案不完整，共 2 處）；改成 500 與完整方案 → 全部通過；重設清空三個欄位與回饋。測驗 9／9、「我已讀完本課內容」→ 已完成，重新載入後仍是已完成。375 px：不水平捲動、34 個控制項都是 16 px、主控台沒有錯誤。`/regions/sys`：89 堂課程、76 堂已開放，雲端基礎設施島「部分開放」「2 堂已開放 · 前往課綱」連到 `/curriculum#island-cloud-infrastructure`；課綱目錄本島 15 堂、2 個連結。實際增量 322 → 324。
+- 島嶼卡片的說明（既有的島嶼設定）仍寫著「AWS／GCP 服務對照」，和 CLD08 的命名一起等負責人決定。
+- case-analysis 375 px 16 px 的偶發失敗：DIAG 顯示兩個 animation frame 後就是 16 px（重繪時機，不是 CSS）；測試修正由 FE 負責（#157，只改測試，16 px 門檻不變）。
+
 ### MIS-4b：MIS10–MIS14（2026-12-09，批次 81，`mis/4b-batch`，疊在 MIS-4a 合併後的 main `5215c20` 之上）
 
 - 發布 MIS10 供應鏈管理 SCM（CA10 的範例與逐週探索器）、MIS11 資料倉儲與 OLAP（`sql-playground`，資料集 `warehouse`，SQL 與 ER）、MIS12 商業智慧（`kpi-dashboard`）、MIS13 決策支援系統、MIS14 IT 治理；已發布 324 → 329（main 已有 CLD-1），管理資訊系統島 9 → 14／20，8 個單元。

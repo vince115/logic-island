@@ -6,12 +6,12 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 332 |
-| 規劃中課程 | 188 |
+| 已發布課程 | 335 |
+| 規劃中課程 | 185 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 63.8% |
-| 最近一批（第 82 批）完成 | 2 堂（CLD01、CLD02） |
-| 可完整學完的學習路線 | 3 條（APCS／資訊科學基礎、網路與系統、前端工程）／12 條 |
+| 整體覆蓋率 | 64.4% |
+| 最近一批（第 87 批）完成 | 3 堂（CLD03、CLD04、CLD05） |
+| 可完整學完的學習路線 | 4 條（APCS／資訊科學基礎、網路與系統、前端工程、全端部署）／12 條 |
 
 ## 批次
 
@@ -97,7 +97,8 @@
 | 79 | 2026-12-09 | OPS01、OPS02、OPS03、OPS04 | `TBD` | #145 | `8278a5b` | 整合者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 201 檔 6251 passed／19 failed／9 skipped，19 項都是逾時（機器負載平均 20–28，其他 Session 的 Playwright 在跑），涉及的 6 檔（curriculum-sql、devops／docker／kube／model-capability 的終端機課重播、trials-ci-bootstrap）單獨重跑：curriculum-sql、model-capability、trials-ci-bootstrap 通過，KUB09–KUB15、CICD13 的重播在負載下仍逾時、以單一 worker 執行 KUB12、KUB15、OPS04 都通過；本批沒有改引擎與終端機模擬器。新增 ops-capability（OPS_SHAPES 與藍圖相符、OPS05／OPS13 等未對應的課一律拒絕、島嶼順序與單元、四堂的能力與活動），更新 curriculum、world、world-catalog、world-paths、island-registry、island-interactions、region-overview、regional-world、ui／python／terminal-capability 的堂數與島嶼順序；route-contract 的快照只多出 ai-engineering-overview、serving-ai-over-http、llm-gateway-and-provider-routing、containers-for-ai-services（預設建置與旗標開各一次）。Production build 354 頁（MIS-3 350）。E2E curriculum、navigation、island-interactions、regional-world 桌機＋手機 131 passed／57 skipped／0 failed（AI 群島的堂數 29／160、AI 工程與 MLOps 島的卡片與 4 堂連結、路線 J 30／66 與 L 55／60）。瀏覽器（next start，port 3125）：OPS04 第三個終端機練習逐行輸入參考解答，「檢查」三項全部通過；OPS01、OPS02、OPS03 在 375px 寬沒有水平捲動、主控台沒有錯誤。洩題掃描：本批 33 個檔案與 .next 5774 段文字都乾淨。兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認。 |
 | 80 | 2026-12-09 | DSY01、DSY02、DSY03 | `TBD` | #160 | 未合併 | 主導者在整合副本（#152＋#150＋本批的樹）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 完整 202 檔 5944 passed／430 skipped／0 failed（略過的是 Java 與私有題庫的測試：本機沒有 JDK、副本旁沒有題庫）。第一次 27 個失敗：島嶼順序、島數與課數的契約清單尚未加上新島，以及 dsy-capability 驗證整份課綱超過 5 秒；清單逐一補上 DSY01–DSY03，dsy-capability 先跑 validateTerminalLessonsFirst()，沒有放寬斷言或時限。route-contract 的快照只多出 what-is-a-design-system、design-tokens、token-tiers。Production build 預先產生的 HTML 354 → 357；初始 JavaScript 與基準 6bd5710 逐位元組相同（/、/curriculum、/regions/design；static/chunks 的 JS 內容 0 個不同）。E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons）桌機＋手機 461 passed／9 skipped／0 failed；新增的 DSY01–DSY03 在 320、375、390 px 的個案板測試（與 IXD04–IXD14 共用）桌機、手機都通過；DSY 的 web-code 10 項沒有 keyboard-not-covered 標註。副本裡另跑：DSY01–DSY03 × 桌機 1440／手機 320、375、390 × 淺色／深色 24 次都是 200、網站錯誤 0、字面 Markdown 0、水平溢出 0；三堂依序完成、重新整理後保留，島的進度 3／3 顯示已完成所有目前開放的課程。兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描：origin/main..HEAD 62 段文字與 .next 4345 段文字都乾淨。三堂的 23 題觀念測驗逐題核對答案與解說。 |
 | 81 | 2026-12-09 | MIS10、MIS11、MIS12、MIS13、MIS14 | `TBD` | #158 | 未合併 | 主導者在檢查副本（main `5215c20`，即 MIS-4a 合併後，加上本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 完整 205 檔 6369 passed／0 failed／9 skipped（第一次執行）；release build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）364 頁（main 359）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`、`model-diagram`、`navigation`、`island-interactions` 桌機＋手機（4 個 worker）253 passed／9 skipped／0 failed；`regional-world`（2 個 worker，旗標）38 passed／8 skipped／4 failed，4 項是 main 自 #145 起的 AI 區斷言（「3 座已開放 · 4 座規劃中」與 AI 工程與 MLOps 島「規劃中」，#150 修正），main 本身同樣 4 項，管理資訊系統島的斷言都通過。以 `next start` 開啟本批的建置：MIS10–MIS14 在 1280 與 375 px 都是 200、主控台沒有錯誤、沒有水平捲動，只有 MIS10 下載探索器的 chunk。較早在 #146 合併前的樹上第一次 E2E 246 passed／9 skipped／3 failed：MIS12 兩項是真的錯（兩張卡片前 24 個字相同，選單的無障礙名稱重複），改了內容並在 `mis-capability` 加上每個情境的卡片名稱互不相同的檢查（舊內容會失敗）；`island-interactions` 一項是負載下的逾時，本分支與基準各重跑 12 次都通過。洩題掃描：本批的檔案、提交與建置的課程頁都乾淨。 |
-| 82 | 2026-12-09 | CLD01、CLD02 | `TBD` | TBD | `TBD` | 主導者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 202 檔 6277 passed／0 failed／9 skipped（合併 MD2 #144 之前的樹）；合併 main 8d5e695（MD2）之後 tsc、ESLint 與 28 檔（curriculum、cloud／sa／mis／ui／ixd／model／devops-capability、model-flow、world*、island-*、region-overview、regional-world、route-contract、case-*）993 passed，3 項是 KUB12「validated on its own」在負載下逾時（機器負載平均 18–28，單一 worker 重跑通過）。新增 cloud-capability（CLD_SHAPES 與藍圖相符、用到還沒建的 E41–E43 與 RTO 的課一律拒絕、島嶼順序與單元、CLD01–CLD02 的能力與活動、每個數字欄位只填數字通過、錯的數字是 value.wrong、加上 次/秒、ms、rps、Mbps、GB、IOPS、機器小時 是 value.format，unit 都屬於 CASE_UNIT）；更新 curriculum、world、world-catalog、world-paths、island-registry、island-interactions、sa／mis／ui／ixd／devops-capability 的堂數、島嶼順序與 case-analysis 的課與島；route-contract 的快照只多出 cloud-computing-fundamentals、regions-zones-and-accounts（預設建置與旗標開各一次）。Production build 356 頁（OPS-1 354）；/、/curriculum、/regions/sys 的初始 JavaScript 與 main 逐位元組相同，CLD01 的課程頁與 MIS01 載入相同的 15 個 script。E2E（next start，port 3125）：curriculum、navigation、island-interactions、regional-world 桌機＋手機全部通過；case-analysis 第一次 CLD02 的 cld02-x-zones 參考解答不通過（照參考解答打入「500 次/秒」，CASE_UNIT 沒有 次/秒 與 ms），改成欄位名稱寫單位、query 不帶 unit、題目寫明只填數字之後 CLD01、CLD02 桌機＋手機與島嶼的測試 8 passed；case-analysis 在桌機另有 375 px 字級（16 px 下限）的間歇失敗，每次是不同的課（讀到 12–13 px），沒有本批的 main aea99f0 以同樣方式建置與執行同樣失敗 5／39，交給 FE Session 另開只改測試的 PR，本批沒有改這個測試與下限；旗標建置（LOGIC_ISLAND_REGIONAL_WORLD=1）regional-world、island-interactions、navigation、world-topology 第一次 6 failed（系統區域的規劃中範例與導覽列、以及 OPS-1 留下的 AI 導覽列 3 座已開放），修正後 106 passed／24 skipped；P9 建置（LOGIC_ISLAND_P9_PROTOTYPE=1）p9-prototype 45 passed／4 failed（3D 飛行的影格數，負載平均 18），這 4 項與規劃中島嶼的測試以單一 worker 重跑全部通過。瀏覽器（next start）：CLD02 的可用區練習打入「500 次/秒」顯示「填一個數字」、錯的方案顯示不對，改正後全部通過、重設清空三個欄位；9 題測驗全對與「我已讀完本課內容」之後重新載入仍是已完成；CLD01 在 375 px 沒有水平捲動、控制項 16 px、主控台沒有錯誤。洩題掃描：分支歷史 44 段與 .next 4358 段文字都乾淨；兩堂沒有真實雲端業者的名稱。兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認。 |
+| 82 | 2026-12-09 | CLD01、CLD02 | `TBD` | #156 | `fe632d1` | 主導者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 202 檔 6277 passed／0 failed／9 skipped（合併 MD2 #144 之前的樹）；合併 main 8d5e695（MD2）之後 tsc、ESLint 與 28 檔（curriculum、cloud／sa／mis／ui／ixd／model／devops-capability、model-flow、world*、island-*、region-overview、regional-world、route-contract、case-*）993 passed，3 項是 KUB12「validated on its own」在負載下逾時（機器負載平均 18–28，單一 worker 重跑通過）。新增 cloud-capability（CLD_SHAPES 與藍圖相符、用到還沒建的 E41–E43 與 RTO 的課一律拒絕、島嶼順序與單元、CLD01–CLD02 的能力與活動、每個數字欄位只填數字通過、錯的數字是 value.wrong、加上 次/秒、ms、rps、Mbps、GB、IOPS、機器小時 是 value.format，unit 都屬於 CASE_UNIT）；更新 curriculum、world、world-catalog、world-paths、island-registry、island-interactions、sa／mis／ui／ixd／devops-capability 的堂數、島嶼順序與 case-analysis 的課與島；route-contract 的快照只多出 cloud-computing-fundamentals、regions-zones-and-accounts（預設建置與旗標開各一次）。Production build 356 頁（OPS-1 354）；/、/curriculum、/regions/sys 的初始 JavaScript 與 main 逐位元組相同，CLD01 的課程頁與 MIS01 載入相同的 15 個 script。E2E（next start，port 3125）：curriculum、navigation、island-interactions、regional-world 桌機＋手機全部通過；case-analysis 第一次 CLD02 的 cld02-x-zones 參考解答不通過（照參考解答打入「500 次/秒」，CASE_UNIT 沒有 次/秒 與 ms），改成欄位名稱寫單位、query 不帶 unit、題目寫明只填數字之後 CLD01、CLD02 桌機＋手機與島嶼的測試 8 passed；case-analysis 在桌機另有 375 px 字級（16 px 下限）的間歇失敗，每次是不同的課（讀到 12–13 px），沒有本批的 main aea99f0 以同樣方式建置與執行同樣失敗 5／39，交給 FE Session 另開只改測試的 PR，本批沒有改這個測試與下限；旗標建置（LOGIC_ISLAND_REGIONAL_WORLD=1）regional-world、island-interactions、navigation、world-topology 第一次 6 failed（系統區域的規劃中範例與導覽列、以及 OPS-1 留下的 AI 導覽列 3 座已開放），修正後 106 passed／24 skipped；P9 建置（LOGIC_ISLAND_P9_PROTOTYPE=1）p9-prototype 45 passed／4 failed（3D 飛行的影格數，負載平均 18），這 4 項與規劃中島嶼的測試以單一 worker 重跑全部通過。瀏覽器（next start）：CLD02 的可用區練習打入「500 次/秒」顯示「填一個數字」、錯的方案顯示不對，改正後全部通過、重設清空三個欄位；9 題測驗全對與「我已讀完本課內容」之後重新載入仍是已完成；CLD01 在 375 px 沒有水平捲動、控制項 16 px、主控台沒有錯誤。洩題掃描：分支歷史 44 段與 .next 4358 段文字都乾淨；兩堂沒有真實雲端業者的名稱。兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認。 |
+| 87 | 2026-12-09 | CLD03、CLD04、CLD05 | `TBD` | TBD | `TBD` | 主導者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 209 檔 6423 passed／9 skipped／0 failed（每一堂終端機課重播不變）；建置 359 頁；E2E 旗標關閉 133 passed，case-analysis CLD01、CLD02、CLD05 桌面與手機 6 passed，旗標開啟 175 passed；瀏覽器檢查 CLD03 終端機練習（典型錯誤失敗、參考解答通過、重設）、CLD03 與 CLD04 的 375 px；初始 JS 首頁、課綱、群島頁與 main 相同，課程頁 +46,068 位元組（gzip +15,984，E41）；洩漏掃描乾淨。network-protocol 控制項在 375 px 是 12–13 px 是既有問題（CN19 相同），另案處理。 |
 
 ## 各區域與島嶼
 
@@ -129,7 +130,7 @@
 | 系統與雲端工程群島 | Linux 系統島 | LNX | 15 | 0 | 100.0% |
 | 系統與雲端工程群島 | Docker 容器島 | DKR | 15 | 0 | 100.0% |
 | 系統與雲端工程群島 | 網路與伺服器島 | SRV | 14 | 0 | 100.0% |
-| 系統與雲端工程群島 | 雲端基礎設施島 | CLD | 2 | 13 | 13.3% |
+| 系統與雲端工程群島 | 雲端基礎設施島 | CLD | 5 | 10 | 33.3% |
 | 系統與雲端工程群島 | DevOps 與 CI/CD 島 | CICD | 15 | 0 | 100.0% |
 | 系統與雲端工程群島 | Kubernetes 與可靠性工程島 | KUB | 15 | 0 | 100.0% |
 
@@ -638,9 +639,9 @@
 |---|---|---|---|---|---|---|---|
 | CLD01 | 雲端運算概論與服務模型 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已發布 |
 | CLD02 | 區域、可用區與帳號結構 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已發布 |
-| CLD03 | 雲端虛擬機 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| CLD04 | VPC 與雲端網路 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| CLD05 | IAM 身分與權限 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| CLD03 | 雲端虛擬機 | 完成 | 100% | 活動 terminal-sim | 通過 | `TBD` | 已發布 |
+| CLD04 | VPC 與雲端網路 | 完成 | 100% | 活動 packet-journey | 通過 | `TBD` | 已發布 |
+| CLD05 | IAM 身分與權限 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已發布 |
 | CLD06 | 物件儲存 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | CLD07 | 託管資料庫 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | CLD08 | AWS 與 GCP 服務對照 | 規劃中 | 大綱 | — | — | — | 規劃中 |
