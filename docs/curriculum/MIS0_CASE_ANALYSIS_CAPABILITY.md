@@ -480,7 +480,7 @@ type CaseExercise = /* … */ | {
 
 ### 9.1a 產品負責人的決定（2026-12-06）
 
-1. **同意** MIS04、MIS08 先以步驟表（泳道欄位）、排序與決策表發布，畫圖能力（MD2）建好後再補 BPMN 圖；補圖是追蹤中的後續工作（`docs/handoff/KNOWN_ISSUES.md`）。
+1. **同意** MIS04、MIS08 先以步驟表（泳道欄位）、排序與決策表發布，畫圖能力（MD2）建好後再補 BPMN 圖；補圖是追蹤中的後續工作（`docs/handoff/KNOWN_ISSUES.md`）。**2026-12-09 已補上**：MIS-BPMN 批次把兩堂課升為 1.1.0，各加一張 BPMN 範例圖與一個 BPMN 建圖練習（§16）。
 2. **同意** case-analysis 與 sql 暫時不同課；MIS11 以 sql ＋ er-diagram 發布。
 3. **同意** MIS15–MIS16 只教原則，**條件**：附上權威來源、適用的法域與範圍、內容的檢視日期與適當的免責聲明；MIS16 標記為需要合格的專業人士審閱，在審閱真的完成之前，任何地方都不得宣稱已經審閱。
 4. （知悉）MIS13 的機率缺口照本文件的建議處理：課文自己說明期望值並提到 AIF13，藍圖不改。
@@ -916,3 +916,41 @@ MIS11 依 §4.2、§9.1 第 2 項不和 `case-analysis` 同課（沒有 †）�
 - `regional-world`（旗標建置，測試的程序也帶 `LOGIC_ISLAND_REGIONAL_WORLD=1`；第一次執行忘了帶，跑成旗標關閉的測試，是執行方式的錯誤，不計）：2 個 worker 39 passed／8 skipped／3 failed——`stress=glb` 的「release build 是一般地圖」桌機與手機，以及手機的「焦點跟著網址」。三項以 1 個 worker 重跑仍失敗；main `c077683` 的建置在同樣條件下跑同樣四項：`stress=glb` 桌機與手機也失敗（已知：負載下的逾時），「焦點跟著網址」通過。這一項再各重複 3 次：本分支 3／3 通過，main 2／3（1 次失敗，與本分支第一次的錯誤相同：按「返回全景」之後網址仍帶 `&island=databases`）。所以兩者都是 3D 頁面在負載下的不穩定，不是本批造成：`/world`、`/world/cs`、`/world/ai`、`/world/design` 的初始 JavaScript 與 main 逐位元組相同，本批沒有改 3D 的任何檔案。執行時另有其他 session 的 Playwright 在跑。
 - 合併 main `ee3d935`（#146：只改 e2e 的輸入轉接與文件，沒有 `src/`）之後的樹，同一個副本、同樣的建置：tsc 0 個錯誤；ESLint 0 個錯誤（同樣 12 個警告）；Vitest 202 檔 6251 passed／1 failed／9 skipped，唯一的失敗是 AIF06 的 Python 測試 5,502 ms 超過 5 秒上限（與本批無關，`python-capability` 單獨重跑 203 passed）；release build 355 頁，課程頁、`/`、`/curriculum`、`/world`、`/learn`、`/trials`、`/islands` 的初始檔案與上一次量的建置逐檔 sha256 相同（§16.6 的數字不變）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities` 以 4 個 worker：205 passed／1 skipped／0 failed；`regional-world` 以 2 個 worker（測試程序帶旗標）：42 passed／8 skipped／0 failed。
 - **沒有驗證的**：探索器只在 jsdom 與「不下載」的 E2E 測過，還沒有在瀏覽器看過真的範例（MIS10 發布時在 375 px 與鍵盤操作下檢查，§16.5）；ER 與 SQL 的課程測試、E2E 擴充到 MIS11 隨 MIS11 的課一起做；真機。
+- Production（合併 #143 之後，main `5215c20`，Vercel 的狀態 success）：以 Playwright 開啟九堂已發布的 MIS 課（MIS01–MIS09），1280 與 375 px 都是 200、主控台沒有錯誤、沒有水平捲動、練習板載入（沒有「練習正在載入…」或失敗的字樣）；每頁都下載含探索器載入器的 chunk，沒有一頁下載探索器本身的 chunk（目前沒有已發布的課用到它）。合併前的 Production 兩者都沒有。
+
+## 17. MIS-4b 實作紀錄（2026-12-09，批次 81）
+
+- 依 §16.3 的 `MIS_SHAPES` 五列寫入 MIS10–MIS14（`lessons.ts` 的 `informationSystems` 以 `misFromBlueprint` 建構；MIS10–MIS13 各 60 分，MIS14 55 分）。`units.ts`：MIS10 加入「企業系統」；新增「資料倉儲與商業智慧」（MIS11–MIS12）、「決策支援」（MIS13）與「治理、風險與法規」（MIS14；MIS15–MIS16 在 CA11 之後加入）。管理資訊系統島 8 個單元、14 堂。
+- 每堂課由一位撰寫者在自己的副本完成，依 §16.5 的限制；主導者整合，校對 40 題觀念測驗的答案與解說的算式（MIS10 的訂單 54 箱、安全庫存 100 箱與再訂購點 180 箱、範例的全距 20／76／168 與放大 5.00／19.00／42.00 倍、分享後 9.00／13.00 倍；MIS12 截斷軸的 2.00 倍對實際 1.17 倍；MIS13 的保本 8,000 杯與期望值 18 萬元；MIS14 的可用率 99.44% 與容許停機 216 分鐘），MIS11 的數字以 sql.js 在資料集 `warehouse` 上重算（第一季 140,620 元、第二季 140,665 元、281,285 ÷ 5,622 ≈ 50.03 元、事實表 90 列、內部合併 4 列）。主導者改了兩處：MIS11 上捲練習的題目寫明排序是文字順序（`ORDER BY region, quarter`），以免把依北到南排的寫法當成標準答案；MIS13 檔頭註解的段落順序。
+- **MIS10**（CA1、CA7、CA8、CA10）：七個情境，其中供應鏈三個：一個 `worked` 範例（中杯紙杯八週，頁面顯示逐週表格、摘要、全距的長條圖與逐週探索器）與兩個不是 `worked` 的練習情境（大杯紙杯六週，不分享與分享各一，頁面只有輸入與規則）；七個練習中三個以 `cell`、`rank` 查詢問虛擬表格 `supply:warehouse`、`supply:summary`，其餘是三種流、做法與技術的分類，以及安全庫存與再訂購點的衍生欄（CA7）。
+- **MIS11**（sql、er-diagram，`sql-playground`，資料集 `warehouse`）：管理資訊系統島唯一不用 `case-analysis` 的課（§9.1a 第 2 項）；上捲以 `UNION ALL` 加上小計（sql.js 的 SQLite 3.49.1 沒有 `ROLLUP`，§16.5）；ER 練習是星狀綱要的事實表與維度表。
+- **MIS12**（CA1、CA7、CA8，`kpi-dashboard`）：`kpi-dashboard` 的第三堂課（MIS07、MIS09 之後）。**MIS13**（CA1、CA2、CA7）、**MIS14**（CA1、CA7）：`case-analysis`。
+- 測試：數量與形狀的斷言改成 14 堂（`mis-capability`、`curriculum`、`sa-capability`、`ui-capability`、`island-registry` 329（main 的 CLD-1 之後）、`region-overview` cs 區 140 堂與路線 D 64／84、`regional-world` 的單元、`route-contract` 的快照多五個網址）；`tests/curriculum-db.test.ts` 的 ER 檢查改成每一堂宣告 `er-diagram` 的完成課（MIS11 也在內），內容大小的規則仍只限資料庫島；`e2e/sql.spec.ts`、`e2e/db-activities.spec.ts` 依能力選課，涵蓋 MIS11 的 SQL 與 ER 練習；`e2e/case-analysis.spec.ts` 新增探索器的鍵盤與 375 px 測試（每一種設定的數字都和伺服器的 `explorerRuns` 比對）。門檻都沒有降低。
+- 頁面與載入：MIS-4b 沒有新增用戶端程式碼。release build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）裡，MIS10 與其他課程頁的初始檔案是同一組 15 個；課程頁、`/`、`/curriculum`、`/world` 的初始檔案與 MIS-4a 的建置逐檔 sha256 相同。探索器的資料（八組設定的逐週結果）由伺服器放進 MIS10 的 HTML：18,588 個位元組（gzip 後整頁多 1,392 個位元組），只在 MIS10。
+- 引擎、練習與活動定義都沒有修改：`CASE_STAGES_BUILT` 仍是 CA1–CA4、CA7–CA10；MIS15 起等 CA11，`misFromBlueprint` 拒絕 MIS15–MIS20，`island-capabilities.json` 維持 `missing`。§16.7「沒有驗證的」三項在這一批完成：探索器在瀏覽器上以鍵盤操作與 375 px 檢查、ER 與 SQL 的課程測試與 E2E 擴充到 MIS11。真機仍沒有驗證。
+- 驗證：主導者在檢查副本（main `5215c20`，即 MIS-4a 合併後，加上本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 完整 205 檔 6369 passed／0 failed／9 skipped（第一次執行）；release build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）364 頁（main 359）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`、`model-diagram`、`navigation`、`island-interactions` 桌機＋手機（4 個 worker）253 passed／9 skipped／0 failed；`regional-world`（2 個 worker，旗標）38 passed／8 skipped／4 failed，4 項是 main 自 #145 起的 AI 區斷言（「3 座已開放 · 4 座規劃中」與 AI 工程與 MLOps 島「規劃中」，#150 修正），main 本身同樣 4 項，管理資訊系統島的斷言都通過。以 `next start` 開啟本批的建置：MIS10–MIS14 在 1280 與 375 px 都是 200、主控台沒有錯誤、沒有水平捲動，只有 MIS10 下載探索器的 chunk。較早在 #146 合併前的樹上第一次 E2E 246 passed／9 skipped／3 failed：MIS12 兩項是真的錯（兩張卡片前 24 個字相同，選單的無障礙名稱重複），改了內容並在 `mis-capability` 加上每個情境的卡片名稱互不相同的檢查（舊內容會失敗）；`island-interactions` 一項是負載下的逾時，本分支與基準各重跑 12 次都通過。洩題掃描：本批的檔案、提交與建置的課程頁都乾淨。
+- `mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。
+
+## 18. MIS-BPMN 實作紀錄（2026-12-09，批次 84）
+
+依 §9.1a 第 1 項的追蹤工作，在 model-diagram 的 MD2（BPMN 子集，`SA0_MODEL_DIAGRAM_CAPABILITY.md` §19）建好、SA07 發布之後，替 MIS04 與 MIS08 補上 BPMN 圖。這是**既有課程的升版（1.0.0 → 1.1.0），不是新課**：已發布課程數不變（+0），課程編號、網址、單元、先修與建議課、測驗題目與 case-analysis 練習都沒有改。批次名稱不用 MIS-4，因為 §6 的 MIS-4 是 MIS15–MIS19。
+
+### 18.1 做了什麼
+
+- **`MIS_SHAPES`**：MIS04、MIS08 兩列加上 `model-diagram` 與 MD1、MD2（`capabilities: ['case-analysis', 'model-diagram']`，階段 CA1、CA2、MD1、MD2）；活動仍是 `case-analysis`（case 練習在前，課在路線上的位置與活動頁不變）。其他 MIS 列不變。
+- **`lessons.ts`**：兩堂課的大綱以 `{ ...misFromBlueprint(...), version: '1.1.0' }` 升版，摘要加上「畫成 BPMN 圖」；分鐘數不變（55 分）。
+- **MIS04**（1.1.0）：第 2 段改為「本課先用步驟表記錄流程，下一節再把同一個流程畫成 BPMN 圖」；新增一段「把步驟表畫成 BPMN 圖」（在「量測流程」之前）：BPMN 元素表、步驟表與 BPMN 的對應、範例圖 `mis04-d-asis`（現況的請購流程：海風茶飲的池有門市、總部採購、主管、倉庫與會計五條泳道，供應商是另一個池，以「訂單」「貨品」兩條訊息流往來）、五次換手的說明、規則範圍表（兩列「BPMN 的規定」、三列「本課的規則」）與警告「把另一家公司畫成一條泳道」；「改善流程」一段在比較改善前後的提示之前加一段 BPMN 說明。練習 `mis04-x-bpmn`「畫出改善後採購流程的 BPMN 圖」：一個池五條泳道（門市、主管、系統、倉庫、會計）＋供應商的池，金額的互斥閘道「超過 5,000 元？」與「已核准」合併、三條訊息流（訂單、電子發票、貨品）；15 個需求檢查（R1 供應商是池、R7 備貨並送貨在供應商的池裡等）、7 個常見錯誤（訊息流畫成順序流、順序流跨池、閘道沒有成對、條件沒寫等）、1 個可接受的另一個答案（「5,000 元以下」的條件不寫）。
+- **MIS08**（1.1.0）：第 2 段改為「本課先用步驟表列出流程，再把它們畫成 BPMN 圖（BPMN 的元素見 MIS04）」；在兩張步驟表之後加範例圖 `mis08-d-o2c`（訂單到收款：海風茶飲的池有業務、倉庫與會計三條泳道，客戶北港科技是另一個池，以訂單、禮盒、發票與貨款四條訊息流往來）與說明（步驟表的模組欄不畫成泳道：泳道表示誰負責）；在企業禮盒訂單的卡片之後加一段平行閘道與規則範圍的說明。練習 `mis08-x-bpmn`「畫出企業禮盒訂單的 BPMN 圖」（`fromReference`）：只畫海風茶飲的池、五條泳道（業務、採購、倉庫、會計、系統），入庫之後以平行閘道分成往客戶（出貨、開立發票、登錄收款）與往供應商（登錄應付帳款、三單比對、付款給供應商）兩條路，再以平行閘道「收付款完成」合併；6 個需求檢查、6 個常見錯誤（以互斥閘道合併、兩條路排成一條、先付款再比對、先開發票再出貨、三單比對放在會計、元素直接放在池裡）。干擾用語有北港科技、財務模組與「直接修改總帳」。
+- **規則範圍**（SA0 §14.1a 的產品負責人條件）：課文分開「BPMN 的規定」（順序流不跨池、訊息流只畫在池之間）與「本課的規則」（有泳道時每個元素都在泳道裡、分歧與合併成對等）；MIS04 的表是兩堂課共用的說明，MIS08 引用它。
+- **引擎的一處修正**（MD2，與 #144 一起合併）：`bpmn.lane` 原本要求有泳道時每個元素都在泳道裡，連沒有畫泳道的池（另一家公司，例如 MIS04 的供應商）也算違規；改為沒有泳道的池整個由一個參與者負責，裡面的元素不必在泳道裡（`src/lib/model/flow-rules.ts`、`tests/model-flow.test.ts`、SA0 規則表）。
+- **`scripts/course-progress.ts`**：批次可以有 `upgrades`（升版的已發布課程），批次表的課程欄寫「升版：MIS04、MIS08」；`lessons` 是空的，所以每課表的 Commit 欄仍指向發布它們的批次 65、78。既有批次的列輸出不變。
+
+### 18.2 測試（門檻都沒有降低）
+
+- 以前寫死「只有 SA06、SA07 用 model-diagram」「MIS 沒有一列用 model-diagram」的斷言，改成逐一列出 SA06、SA07、MIS04、MIS08（`tests/curriculum.test.ts`、`tests/sa-capability.test.ts`、`tests/model-capability.test.ts`、`tests/mis-capability.test.ts`），MIS04、MIS08 的整列（能力、活動、版本 1.1.0、有 `cases` 也有 `models`）逐欄比對；其他 MIS 課逐列確認沒有 `models`。
+- `tests/sa-capability.test.ts`：同時有 case-analysis 與 model-diagram 的課，原本規定活動必須是 model 活動（SA06 的 `uml-designer`）；MIS04、MIS08 明列為例外並斷言它們的能力與活動。
+- 內容檢查：`modelContentProblems` 沒有問題；兩個練習的參考答案通過、起始圖不通過，每個常見錯誤都以它標的規則或需求不通過。
+
+### 18.3 沒有改的
+
+- 測驗、case-analysis 的情境與練習、課程編號與網址、單元、先修、學習紀錄格式；`mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。

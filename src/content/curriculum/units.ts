@@ -105,6 +105,14 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '快取、診斷與故障排除', summary: 'Cache-Control、驗證器與 304、CDN 邊緣節點的命中與過期、版本化檔名與快取清除、nginx 的 proxy_cache；由下而上排查連線：ip、dig、ping、traceroute 與 mtr、nc 與 ss、curl -w、tcpdump；依症狀建立假設、分辨 502 與 504、資源與日誌的時間線、修復後驗證', lessonIds: range('SRV', 11, 13) },
     { title: '綜合專題', summary: '架設並維運一個 HTTPS 網站：修好網域並取得憑證、反向代理與負載平衡、防火牆與跳板機、CDN 與快取，追蹤一個請求經過的每一段，再找出只壞了一台後端的故障', lessonIds: range('SRV', 14, 14) },
   ],
+  // CLD-1 (2026-12-09): the cloud-infrastructure island opens with CLD01–CLD02 (case-analysis); CLD03 needs the E41 cloud stage.
+  // CLD-3a: 儲存與資料庫 covers CLD06 (case-analysis) and CLD07 (architecture-diagram + network-protocol).
+  // CLD-2: 運算、網路與身分 covers CLD03 (terminal, E41), CLD04 (network-protocol) and CLD05 (case-analysis).
+  'cloud-infrastructure': [
+    { title: '雲端的基本概念', summary: '隨需與彈性、IaaS、PaaS 與 SaaS、共同責任模型、公有、私有與混合雲、按用量計費與固定成本的比較；區域與可用區、依延遲、資料落地與可用服務選擇區域、帳號與專案、開發、測試與正式環境的隔離', lessonIds: range('CLD', 1, 2) },
+    { title: '運算、網路與身分', summary: '依工作負載選擇機型與映像、金鑰對與 SSH 登入、以初始化腳本自動設定新主機、停止與終止對資料、IP 與費用的影響；VPC 與子網路、路由表、網際網路閘道與 NAT、安全群組；使用者、群組與角色、政策的評估順序、最小權限與存取金鑰的輪替', lessonIds: range('CLD', 3, 5) },
+    { title: '儲存與資料庫', summary: '物件儲存與檔案系統、儲存類別與取回費、生命週期規則、版本控制、封鎖公開存取、儲存桶政策與 ACL、預簽章網址；託管與自建資料庫的責任、自動備份與還原點、讀取複本與複寫延遲、多可用區的切換與遺失的寫入、維護時段、私有的連線端點', lessonIds: range('CLD', 6, 7) },
+  ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
   // LLM-1: LLM01–LLM03; LLM04 needs DL18 of the deep learning island.
@@ -174,22 +182,28 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // SA-0a (2026-12-04): the systems-analysis island is prepared for authoring; its units come with its first lessons (SA-1).
   // SA-1 (2026-12-04): the island's first units, SA01–SA05 on case-analysis; SA06 on wait for model-diagram.
   // SA-2a (2026-12-06): + 使用案例與建模 (SA06, the first lesson on model-diagram MD1); SA07 on wait for MD2–MD4.
+  // SA-2b (2026-12-09): + SA07 (process modeling, model-diagram MD2) in 使用案例與建模; SA08 on wait for MD3–MD4.
   'systems-analysis': [
     { title: '開發生命週期與方法', summary: '規劃、分析、設計、實作、測試、部署與維護七個階段的目的、交付物與檢查點，利害關係人與系統分析師，缺陷越晚發現修正越貴；瀑布、V 模型、螺旋、迭代增量與敏捷，敏捷宣言、Scrum 的角色、事件與產出物、Kanban 的 WIP 限制，以決策表依專案條件選擇方法', lessonIds: range('SA', 1, 2) },
     { title: '可行性與提案', summary: '技術、經濟、營運與時程可行性，以固定規則算出回收期、ROI 與 NPV 及各指標的限制，一頁提案的問題陳述、可量測目標與範圍，範圍蔓延的早期徵兆', lessonIds: range('SA', 3, 3) },
     { title: '需求', summary: '利害關係人分析、訪談、問卷、觀察、工作坊與原型的選擇、不帶誘導的問題，從訪談逐字稿整理需求候選、衝突與待確認的問題；功能與非功能需求、可驗證的敘述、INVEST 的使用者故事、Given–When–Then 驗收條件、MoSCoW 與容量、需求追溯矩陣', lessonIds: range('SA', 4, 5) },
-    { title: '使用案例與建模', summary: '參與者是角色而不是職稱或某個人，其他系統也可以是參與者，系統邊界決定範圍，以「動詞＋受詞」命名粒度合適的使用案例；include、extend 與一般化，分辨 UML 的規定與本課的規則；主要、替代與例外流程及前後置條件的使用案例描述，與使用者故事比較粒度與用途', lessonIds: range('SA', 6, 6) },
+    { title: '使用案例與建模', summary: '參與者是角色而不是職稱或某個人，其他系統也可以是參與者，系統邊界決定範圍，以「動詞＋受詞」命名粒度合適的使用案例；include、extend 與一般化，分辨 UML 的規定與本課的規則；主要、替代與例外流程及前後置條件的使用案例描述，與使用者故事比較粒度與用途；DFD 的環境圖、分層、編號與平衡，黑洞與奇蹟；BPMN 的事件、工作、互斥與平行閘道、池、泳道與訊息流，結構化的迴圈；現況與改善後的流程，何時用 DFD、何時用 BPMN', lessonIds: range('SA', 6, 7) },
   ],
   // MIS-0 (2026-12-04): the information-systems island is prepared for authoring; its units come with its first lessons (MIS-1).
   // MIS-1 (2026-12-04): the island's first units, MIS01–MIS03 on case-analysis; MIS04 on wait for the owner decision and CA7–CA11.
   // MIS-2 (2026-12-06): + 流程與 IT 基礎建設 (MIS04–MIS05; MIS04's processes are step tables, the owner's decision); MIS06 on waits for CA7–CA11.
   // MIS-3 (2026-12-08): + 資料治理與資料品質 (MIS06) and 企業系統 (MIS07–MIS09; MIS10 供應鏈管理 joins it after CA10), on CA7–CA9.
+  // MIS-4b (2026-12-09): MIS10 供應鏈管理 joins 企業系統 (on CA10); + 資料倉儲與商業智慧 (MIS11 on sql and er-diagram, MIS12),
+  // 決策支援 (MIS13) and 治理、風險與法規 (MIS14; MIS15–MIS16 join it after CA11).
   'information-systems': [
     { title: '資訊系統與組織', summary: '資料、資訊與知識，資訊系統的五個組成，作業、管理與策略三個組織層級，社會技術觀點下組織結構與文化對導入的影響，以示意數字描述資訊系統的價值；交易處理、管理報告、決策支援與高階主管資訊系統，協作與知識管理系統，功能別系統與 ERP、CRM、SCM 等企業系統', lessonIds: range('MIS', 1, 2) },
     { title: '策略與競爭優勢', summary: '五力模型與產業的壓力，價值鏈的主要與支援活動，成本領導、差異化與聚焦的一般性競爭策略，以決策表把資訊系統方案歸到策略，優勢的持續性與網路效應的限度，策略對齊', lessonIds: range('MIS', 3, 3) },
     { title: '流程與 IT 基礎建設', summary: '核心與支援流程的輸入、輸出與負責人，有泳道欄的現況與改善後步驟表，以週期時間、每件成本與錯誤率找出瓶頸，持續改善、精實與流程再造（BPR），以決策表判斷 RPA 或工作流程系統；IT 基礎建設的五個組成，地端、IaaS、PaaS 與 SaaS 的共同責任分工，三年總擁有成本（TCO），把 SLA 的可用率換成可停機的時間，委外與供應商鎖定的風險，地端或雲端的建議', lessonIds: range('MIS', 4, 5) },
     { title: '資料治理與資料品質', summary: '資料是組織的資產，資料擁有者、管理員、保管者與使用者的分工，完整性、有效性、一致性、即時性與唯一性的品質規則與完整率，主資料管理（MDM）把分散在兩個系統的會員資料整合成一份主檔，資料的生命週期', lessonIds: range('MIS', 6, 6) },
-    { title: '企業系統', summary: 'B2C、B2B、C2C 與 O2O，雙邊市場與同邊、跨邊網路效應，以轉換漏斗與 CTR、CPC、CPA、ROAS 找出流失最嚴重的階段；ERP 以單一資料庫整合各模組，訂單到收款與採購到付款留下的單據與分錄，客製化與配合套裝流程的取捨；作業型、分析型與協同型 CRM，RFM 分群、顧客終身價值（CLV）與流失率', lessonIds: range('MIS', 7, 9) },
+    { title: '企業系統', summary: 'B2C、B2B、C2C 與 O2O，雙邊市場與同邊、跨邊網路效應，以轉換漏斗與 CTR、CPC、CPA、ROAS 找出流失最嚴重的階段；ERP 以單一資料庫整合各模組，訂單到收款與採購到付款留下的單據與分錄，客製化與配合套裝流程的取捨；作業型、分析型與協同型 CRM，RFM 分群、顧客終身價值（CLV）與流失率；供應鏈的物流、資訊流與金流，以逐週模擬重現長鞭效應並以資訊分享降低它，推式與拉式、JIT 與安全庫存，安全庫存與再訂購點', lessonIds: range('MIS', 7, 10) },
+    { title: '資料倉儲與商業智慧', summary: 'OLTP 與 OLAP，ETL 與 ELT，資料倉儲、資料市集與資料湖，事實表與維度表的星狀綱要，以 SQL 切片、切塊、上捲與下鑽；BI 架構，從目標設計 KPI、領先與落後指標，依問題選圖並看穿誤導的圖，描述、診斷、預測與處方四個分析層次', lessonIds: range('MIS', 11, 12) },
+    { title: '決策支援', summary: '結構化與半結構化決策，決策支援系統的資料、模型與使用者介面，假設分析、目標搜尋與敏感度分析，以期望值、決策樹與風險政策比較方案，決策偏誤與群體決策支援系統', lessonIds: range('MIS', 13, 13) },
+    { title: '治理、風險與法規', summary: 'IT 治理與 IT 管理的分工，業務與 IT 對齊，COBIT 與 ITIL 的定位，以 RACI 矩陣界定 IT 決策的權責並找出治理缺口，可用率與 SLA 內解決率等績效與合規指標', lessonIds: range('MIS', 14, 14) },
   ],
   // UI-0c (2026-12-06): the ui-design island is prepared for authoring; its units come with its first lessons (UI-1).
   // UI-1 (2026-12-06): the island's first units, UI01–UI04 on web-code design panels (UI01–UI03 with † case exercises).

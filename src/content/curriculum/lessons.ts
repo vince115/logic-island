@@ -554,6 +554,56 @@ export function opsFromBlueprint(lessonId: string, summary: string, minutes: num
     status: 'complete', version: '1.0.0', ...(s.activity ? { activity: s.activity } : {}), capabilities: [...s.capabilities], blueprintId: lessonId };
 }
 /**
+ * CLD-0 (2026-12-09): a lesson of the cloud-infrastructure island (雲端基礎設施島) written from its blueprint outline,
+ * docs/curriculum/CLD0_CLOUD_CAPABILITY.md §2. The shape is chosen per lesson, as CICD_SHAPES, KUB_SHAPES and OPS_SHAPES do,
+ * from capabilities that exist; the blueprint's case-study-board, decision-simulation, cost-calculator and pipeline-diagram
+ * stay planned names. Case studies, IAM decisions, storage and cost tables are case-analysis scenarios (CA1, CA2, CA7–CA9;
+ * CASE_STAGES_BUILT); the VPC is a network-protocol packet journey (subnet, route table and firewall tasks); the managed
+ * database and disaster recovery lessons are the database island's architecture-diagram (DB19's backup, replication and
+ * failover simulations). The virtual machine and Terraform lessons need terminal engine stages that do not exist yet:
+ * E41 cloud (a made-up provider's CLI over a simulated account), E42 terraform (an HCL subset with init, plan, apply and
+ * destroy against it) and E43 tf-state (remote state, locking, modules, import); CLD14 needs the restore simulation's
+ * recovery-time field (RTO). A lesson whose stages are not in CLOUD_STAGES_BUILT, or a lesson without a row, is refused.
+ */
+type CloudShape = { blueprint: string; activity: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
+const board = (blueprint: string, stages: string[], activity: LessonActivity = 'case-analysis'): CloudShape =>
+  ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
+const cloudTerminal = (blueprint: string, stages: string[]): CloudShape =>
+  ({ blueprint, activity: 'terminal-sim', capabilities: ['terminal'], visualization: 'none', stages });
+export const CLD_SHAPES: Readonly<Record<string, CloudShape>> = {
+  CLD01: board('case-study-board', ['CA1', 'CA7']),
+  CLD02: board('architecture-diagram', ['CA1', 'CA2', 'CA7']),
+  CLD03: cloudTerminal('deployment-simulator', ['E7', 'E8', 'E41']),
+  CLD04: { blueprint: 'architecture-diagram', activity: 'packet-journey', capabilities: ['network-protocol'], visualization: 'none', stages: [] },
+  CLD05: board('decision-simulation', ['CA1', 'CA2', 'CA9']),
+  CLD06: board('cost-calculator', ['CA1', 'CA2', 'CA7', 'CA8']),
+  CLD07: { blueprint: 'architecture-diagram', activity: 'architecture-diagram', capabilities: ['architecture-diagram', 'network-protocol'], visualization: 'none', stages: [] },
+  CLD08: board('case-study-board', ['CA1', 'CA2']),
+  CLD09: cloudTerminal('pipeline-diagram', ['E41', 'E42']),
+  CLD10: cloudTerminal('deployment-simulator', ['E41', 'E42']),
+  CLD11: cloudTerminal('deployment-simulator', ['E42', 'E43']),
+  CLD12: board('case-study-board', ['CA1', 'CA9']),
+  CLD13: board('cost-calculator', ['CA7', 'CA8', 'CA9'], 'kpi-dashboard'),
+  CLD14: { blueprint: 'decision-simulation', activity: 'architecture-diagram', capabilities: ['architecture-diagram'], visualization: 'none', stages: ['RTO'] },
+  CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43'] },
+};
+/** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: none yet (E41–E43 and the restore simulation's RTO field come with CLD-2, CLD-4, CLD-5 and CLD-6). */
+export const CLOUD_STAGES_BUILT: readonly string[] = ['E41'];
+const CLOUD_STAGE = /^(E4[1-3]|RTO)$/;
+export function cloudFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
+  if (!b || b.islandId !== 'cloud-infrastructure') throw new Error(`${lessonId} is not a cloud infrastructure lesson of the blueprint`);
+  const s = CLD_SHAPES[lessonId];
+  if (!s || s.blueprint !== b.activity) throw new Error(`${lessonId}: no cloud-infrastructure lesson shape for the blueprint activity ${b.activity}`);
+  const engine = s.stages.filter(x => CLOUD_STAGE.test(x) && !CLOUD_STAGES_BUILT.includes(x));
+  if (engine.length) throw new Error(`${lessonId}: the cloud stage ${engine.join(', ')} is not built yet`);
+  const caseStages = s.stages.filter(x => /^CA\d+$/.test(x) && !CASE_STAGES_BUILT.includes(x));
+  if (caseStages.length) throw new Error(`${lessonId}: the case-analysis stage ${caseStages.join(', ')} is not built yet`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: s.visualization,
+    status: 'complete', version: '1.0.0', activity: s.activity, capabilities: [...s.capabilities], blueprintId: lessonId };
+}
+/**
  * SA-0a (2026-12-04): a lesson of the systems-analysis island (系統分析與設計島) written from its blueprint outline (slug,
  * title, objectives, concepts, difficulty, prerequisites), docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md §3. The shape
  * is chosen per lesson, as CICD_SHAPES and KUB_SHAPES do, because one blueprint activity needs different tools in
@@ -634,6 +684,7 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
  * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS15 and later wait for
  * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1 and MD2), stops the builder.
+ * MIS-BPMN (2026-12-09): MIS04 and MIS08 add model-diagram (MD1, MD2) for their BPMN diagrams, as version 1.1.0.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const misLesson = (blueprint: string, stages: string[], activity = 'case-analysis'): MisShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -642,14 +693,17 @@ export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
   MIS02: misLesson('case-study-board', ['CA1']),
   MIS03: misLesson('decision-simulation', ['CA1', 'CA2']),
   // MIS-2 (2026-12-06): the product owner approved publishing MIS04 with step tables (swimlane columns, ordering,
-  // decision tables) before the diagram capability exists; BPMN drawings are tracked follow-up work (MD2).
-  MIS04: misLesson('process-model', ['CA1', 'CA2']),
+  // decision tables) before the diagram capability exists; BPMN drawings were tracked follow-up work (MD2).
+  // MIS-BPMN (2026-12-09, 1.1.0): + model-diagram (MD1, MD2) for the BPMN example and exercise; the activity stays case-analysis
+  // (the case exercises come first and the lesson's place on the paths does not move).
+  MIS04: { ...misLesson('process-model', ['CA1', 'CA2', 'MD1', 'MD2']), capabilities: ['case-analysis', 'model-diagram'] },
   MIS05: misLesson('cost-calculator', ['CA1', 'CA2']),
   // MIS-3a (2026-12-06): data quality (CA7 derived columns, CA9 rules), e-commerce dashboards (CA7, CA8 charts), ERP's
   // processes as step tables (as MIS04; BPMN waits for MD2) and CRM's RFM segments (CA2 decision tables, CA7, CA8).
   MIS06: misLesson('data-explorer', ['CA1', 'CA7', 'CA9']),
   MIS07: misLesson('kpi-dashboard', ['CA1', 'CA7', 'CA8'], 'kpi-dashboard'),
-  MIS08: misLesson('process-model', ['CA1', 'CA2']),
+  // MIS-BPMN (2026-12-09, 1.1.0): + model-diagram (MD1, MD2) for BPMN, as MIS04.
+  MIS08: { ...misLesson('process-model', ['CA1', 'CA2', 'MD1', 'MD2']), capabilities: ['case-analysis', 'model-diagram'] },
   MIS09: misLesson('kpi-dashboard', ['CA1', 'CA2', 'CA7', 'CA8'], 'kpi-dashboard'),
   // MIS-4a (2026-12-09, MIS0 §16): CA10 is built and the SQL dataset warehouse (with the hidden warehouse-b) exists, so
   // MIS10–MIS14 have rows (§3.1): the supply-chain run (CA10, its summary charted with CA8, safety stock with CA7);
@@ -1095,7 +1149,7 @@ const networks: Outline[] = [
   programFromBlueprint('CN20', '把整座島接成一件作品：依時間順序追蹤筆電以 DHCP 取得位址、以 ARP 問出閘道的 MAC、以 DNS 解析 api.example.com，再經路由與 NAT、TCP 三向交握與 TLS 1.3 送出 HTTPS 請求，設計並實作一個在記憶體中處理原始 HTTP/1.1 請求的待辦事項 REST API 服務（以 FNV-1a 的 ETag 回應 304、以 Bearer token 區分 401 與 403、固定的檢查順序與 Cache-Control），用 dig、curl、ss、openssl 與 tcpdump 分層診斷錯誤的 DNS 紀錄、丟棄 443 的防火牆、只聽 127.0.0.1 的服務、過期的憑證與缺少的 Cache-Control，最後寫下 HTTPS、HSTS、快取、存取控制與防火牆規則的設定和設計取捨。', 120, 'challenge-stages'),
 ];
 
-/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA07 on wait for MD2–MD4. */
+/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA08 on wait for MD3–MD4. */
 const systemsAnalysis: Outline[] = [
   // SA-1 (2026-12-04): the life cycle and methods (CA1, SA02 with CA2 decision tables), feasibility (CA3 finance), requirements (requirements-board).
   saFromBlueprint('SA01', '以校園圖書館系統走過規劃、分析、設計、實作、測試、部署與維護七個階段，認識各階段的目的、交付物與利害關係人，把工作清單歸到階段、排出檢查點的先後，並用示意數字比較缺陷越晚發現修正越貴的原因。', 45),
@@ -1106,6 +1160,9 @@ const systemsAnalysis: Outline[] = [
   // SA-2a (2026-12-06): use-case modeling, the first lesson on model-diagram (MD1: a use-case diagram built in the structured
   // editor, the product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from UML's own) with case-analysis (CA1) for the use-case description.
   saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60),
+  // SA-2b (2026-12-09): process modeling on model-diagram's MD2 (DFD levels and balancing, BPMN with pools and lanes; the
+  // product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from BPMN's and DFD's own).
+  saFromBlueprint('SA07', '以校園圖書館與校園書店為例，畫出環境圖與分解後的第 1 層 DFD 並檢查平衡、黑洞與奇蹟，以 BPMN 的事件、工作、互斥與平行閘道、池與泳道及訊息流描述訂單處理流程，分辨 BPMN 與 DFD 的規定與本課的規則，比較現況與改善後的流程，再判斷何時用 DFD、何時用 BPMN。', 60),
 ];
 
 /** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS-3 (2026-12-08) adds MIS06–MIS09 on CA7–CA9 (built in MIS-3a); MIS10 on waits for CA10–CA11. */
@@ -1116,7 +1173,9 @@ const informationSystems: Outline[] = [
   misFromBlueprint('MIS03', '以虛構的網路書店「島嶼書店」為例，用五力模型判讀產業的壓力、把日常工作對應到價值鏈，補完一般性競爭策略的決策表並把資訊系統方案歸到策略，評估優勢能否持續與網路效應的限度，再依策略對齊選出兩個方案。', 55),
   // MIS-2 (2026-12-06): business processes (CA1 step tables with a swimlane column, CA2 a decision table; published without
   // BPMN drawings by the product owner's decision, MIS0 §9.1a), IT infrastructure and cloud services (CA1 TCO and SLA values, CA2 a decision table).
-  misFromBlueprint('MIS04', '以連鎖飲料店「海風茶飲」的採購流程為例，區分核心與支援流程，把現況與改善後的流程寫成有泳道欄的步驟表，以週期時間、每件成本與錯誤率找出瓶頸，比較持續改善、精實與流程再造（BPR），並判斷哪些工作適合 RPA 或工作流程系統。', 55),
+  // MIS-BPMN (2026-12-09): 1.1.0 adds the BPMN diagrams (MD2): the current process beside its step table, and an exercise
+  // that draws the improved one (MIS0 §9.1a's tracked follow-up).
+  { ...misFromBlueprint('MIS04', '以連鎖飲料店「海風茶飲」的採購流程為例，區分核心與支援流程，把現況與改善後的流程寫成有泳道欄的步驟表並畫成 BPMN 圖，以週期時間、每件成本與錯誤率找出瓶頸，比較持續改善、精實與流程再造（BPR），並判斷哪些工作適合 RPA 或工作流程系統。', 55), version: '1.1.0' },
   misFromBlueprint('MIS05', '以虛構的「青石會計事務所」為例，盤點 IT 基礎建設的五個組成，比較地端、IaaS、PaaS 與 SaaS 的共同責任分工，算出兩個方案的三年總擁有成本（TCO），把 SLA 的可用率換成可停機的時間，評估委外與供應商鎖定的風險，再提出地端或雲端的建議。', 60),
   // MIS-3 (2026-12-08, batch 78): data governance and quality (CA7 a hidden completeness column, CA9 quality rules, the
   // rules exercise), e-commerce and digital platforms (CA7 funnel and channel metrics, CA8 charts, activity kpi-dashboard),
@@ -1124,8 +1183,14 @@ const informationSystems: Outline[] = [
   // bands and a segment lookup, CLV, monthly churn, CA8 a line chart, activity kpi-dashboard).
   misFromBlueprint('MIS06', '以連鎖飲料店「海風茶飲」分在 POS 與 CRM 兩個系統的會員資料為例，說明資料治理中擁有者、管理員、保管者與使用者的分工，以品質規則找出完整性、有效性、一致性、即時性與唯一性的問題並算出完整率，再以主資料管理（MDM）整合成一份可信的會員主檔。', 55),
   misFromBlueprint('MIS07', '以網路書店「島嶼書店」與虛構的二手書平台「潮間帶市集」為例，比較 B2C、B2B、C2C 與 O2O，分辨同邊與跨邊網路效應，說明支付、物流與信任機制，以轉換漏斗與 CTR、CPC、CPA、ROAS 找出流失最嚴重的階段與划算的通路，並把問題寫成可以檢驗的改善假設。', 55),
-  misFromBlueprint('MIS08', '以連鎖飲料店「海風茶飲」的企業禮盒訂單為例，說明 ERP 如何以單一資料庫整合銷售、採購、庫存、財務與人資，追蹤訂單到收款與採購到付款在各模組留下的單據與分錄，比較客製化與配合套裝流程的取捨，並以風險登錄表評估導入的成功因素與風險。', 55),
+  // MIS-BPMN (2026-12-09): 1.1.0 adds order-to-cash in BPMN and an exercise that draws the gift-box order (MD2).
+  { ...misFromBlueprint('MIS08', '以連鎖飲料店「海風茶飲」的企業禮盒訂單為例，說明 ERP 如何以單一資料庫整合銷售、採購、庫存、財務與人資，追蹤訂單到收款與採購到付款在各模組留下的單據與分錄並畫成 BPMN 圖，比較客製化與配合套裝流程的取捨，並以風險登錄表評估導入的成功因素與風險。', 55), version: '1.1.0' },
   misFromBlueprint('MIS09', '以連鎖飲料店「海風茶飲」的會員計畫為例，區分作業型、分析型與協同型 CRM，用 RFM 分數與族群決策表替會員分群，以固定的教學公式算出顧客終身價值（CLV）與月流失率，再以決策表設計尊重會員同意的保留方案。', 55),
+  misFromBlueprint('MIS10', '以連鎖飲料店「海風茶飲」的紙杯供應鏈為例，區分物流、資訊流與金流，以本課固定的訂貨規則逐週模擬，重現長鞭效應並比較資訊分享前後各層訂單的放大倍數，再比較推式與拉式、JIT 與安全庫存的取捨，以教學公式算出安全庫存與再訂購點，並說明 SCM 系統、EDI、條碼與 RFID 的用途。', 60),
+  misFromBlueprint('MIS11', '以連鎖飲料店「海風茶飲」上半年的銷售倉儲為例，區分 OLTP 與 OLAP，說明 ETL 與 ELT 以及資料倉儲、資料市集與資料湖的差異，以事實表與維度表設計星狀綱要，並用 SQL 做切片、切塊、上捲（以 UNION ALL 加上小計）與下鑽。', 60),
+  misFromBlueprint('MIS12', '以連鎖飲料店「海風茶飲」的營運儀表板為例，說明資料從 POS 經 ETL 與資料倉儲走到儀表板的 BI 架構，從目標出發設計 KPI 並區分領先與落後指標，依問題選擇趨勢、比較與組成的圖表、看穿截斷數值軸與只看合計的誤導，再區分描述、診斷、預測與處方四個分析層次。', 60),
+  misFromBlueprint('MIS13', '以連鎖飲料店「海風茶飲」的展店決策為例，說明決策支援系統的資料、模型與使用者介面，以本課的損益模型做假設分析、目標搜尋與敏感度分析，用整數百分比的機率算出期望值，以決策樹與風險政策比較三個方案，並辨識決策偏誤與群體決策支援系統的對策。', 60),
+  misFromBlueprint('MIS14', '以合併成三個辦公室的「青石會計事務所」為例，區分 IT 治理與 IT 管理、說明業務與 IT 對齊，比較 COBIT 與 ITIL 的定位，以 RACI 矩陣界定 IT 決策的權責並從現況權責表找出治理缺口，再以可用率與 SLA 內解決率等指標設計績效與合規的衡量方式。', 55),
 ];
 
 /**
@@ -1360,6 +1425,16 @@ const dockerContainers: Outline[] = [
 ];
 
 /** CICD-1 (2026-11-23): the devops-cicd island's first lesson, on the devops-explorer capability (CICD0_DEVOPS_CAPABILITY.md); CICD-2 adds CICD02 on the terminal with engine stages E25 git and E26 forge, CICD-3 CICD03–CICD05 on E27 workflows and E28 actions, CICD-4 CICD06–CICD08 on E29 artifacts, CICD-5 CICD09 on E30 environments and E31 deploy hosts, CICD10 on the devops-explorer's rollouts (D2) and CICD11 on its dashboards (D3); CICD-6 CICD12 (D4 logs and the terminal), CICD13 (E30–E31 and D2) and CICD14 (E31 and D3); CICD-7 the capstone CICD15. */
+// CLD-1 (2026-12-09): the cloud infrastructure island's first lessons, from the blueprint (cloudFromBlueprint, CLD_SHAPES).
+const cloudInfrastructure: Outline[] = [
+  cloudFromBlueprint('CLD01', '以虛構的「燈塔書房」把網路書店搬上雲為情境：分辨 IaaS、PaaS 與 SaaS（和自建機房比較），以共同責任模型的矩陣標出每一層由誰負責，比較公有、私有與混合雲，並以按用量計費與固定成本的試算表找出在哪種流量下雲端比較划算（價格都是教學用的虛構數字）。', 45),
+  cloudFromBlueprint('CLD02', '為「燈塔書房」選擇雲端區域：依延遲、資料落地的法規與可用的服務比較候選區域，以決策表選出區域，理解可用區與一個可用區故障時的影響，並以帳號（專案）× 環境的矩陣規劃開發、測試與正式環境的隔離與權限邊界。', 45),
+  cloudFromBlueprint('CLD03', '在虛構的「白鷺雲」開發帳號以命令列工具 egret 建立「燈塔書房」的雲端虛擬機：依工作負載與帳單從機型表選擇機型與映像，匯入 SSH 公鑰成金鑰對並核對主機金鑰指紋後登入，以第一次開機時執行一次的初始化腳本（user data）用 apt 安裝 nginx 並寫好首頁、從主控台找出失敗的腳本，再比較停止與終止對資料、公有 IP（固定 IP）與費用的影響，整理停止後仍在計費的磁碟與閒置的固定 IP（價格都是教學用的虛構數字）。', 50),
+  cloudFromBlueprint('CLD04', '以「燈塔書房」在白鷺雲正式帳號裡的網路為情境：為 VPC 選一段不和其他網路重疊的 CIDR，切出分散在兩個可用區的公有與私有子網路，追蹤封包經過網際網路閘道、路由表與 NAT 閘道的路徑，理解私有子網路為什麼只能主動對外、不能被連入，再用安全群組（預設拒絕連入、依來源放行、已建立連線的回應自動通過）限制各層服務之間的連線。', 50),
+  cloudFromBlueprint('CLD05', '以「燈塔書房」在白鷺雲的正式帳號為情境：分清使用者、群組與角色，讀懂一份 JSON 政策允許了什麼，以決策表走過明確拒絕、允許與預設拒絕的評估順序與 MFA 條件，用角色 × 動作的矩陣依最小權限縮小過寬的權限，並以規則盤點存取金鑰清單，找出該輪替、該停用或該改用角色與暫時憑證的長期金鑰。', 50),
+  cloudFromBlueprint('CLD06', '以「燈塔書房」在白鷺雲物件儲存「鷺倉」的儲存桶為情境：比較物件儲存與虛擬機上的檔案系統各適合放什麼，依存放量、讀取量與取回費選擇儲存類別，以生命週期規則把舊備份移到低頻存取與封存、保存期滿後刪除並試算規則前後的帳單，用版本控制救回誤刪與誤蓋的物件，以決策表判斷封鎖公開存取、儲存桶政策與物件 ACL 合起來是否讓物件公開，並以預簽章網址的到期時間把私有檔案暫時分享給外部的人（價格都是教學用的虛構數字）。', 50),
+  cloudFromBlueprint('CLD07', '以「燈塔書房」把訂單與會員資料庫搬到白鷺雲的託管資料庫為情境：比較託管與在虛擬機上自建資料庫的責任分工，以自動備份、保留期與每 5 分鐘上傳的交易日誌算出故障時能還原到哪一刻、遺失多少資料，用讀取複本分擔報表與搜尋並處理複寫延遲造成的舊資料，比較多可用區的同步備用與提升非同步複本時遺失的寫入，安排維護時段，再以私有的連線端點與安全群組讓資料庫只接受私有子網路裡應用主機的連線（服務的設定與時間都是本課虛構的教學模型）。', 50),
+];
 const devopsCicd: Outline[] = [
   cicdFromBlueprint('CICD01', '從開發與維運的隔閡說明 DevOps 要解決的問題與共同責任、自動化的做法，用同一週八個變更的一次上線與分開上線比較小批量與快速回饋如何縮短前置時間、縮小故障範圍並加快復原，再以兩個團隊同一季的部署紀錄算出 deployment frequency、change lead time、change fail rate 與 failed deployment recovery time 四個 DORA 指標，並說明指標該怎麼讀、為什麼不能拿來排名。', 45),
   cicdFromBlueprint('CICD02', '在一個小型圖書館團隊的模擬 GitHub 上實際開分支、推送、開 Pull Request、等同事審查再合併，說明分支保護的規則並用 gh api 讀取與設定，比較 Trunk-based development 與 Git Flow 的取捨，再以 merge 與 rebase 的歷史形狀、主機上的三種合併方式與衝突的解決，在落後且衝突的分支、凌亂的 PR 與共用分支三個情境中選擇並執行合適的做法。', 55),
@@ -1446,7 +1521,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

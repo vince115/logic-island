@@ -108,8 +108,8 @@ describe('the devops-cicd island: prepared in CICD-0, published from CICD-1', ()
     // prepared interaction-design and IXD-1a published it: nothing is prepared.
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('devops-cicd');
-    // The world's order in the systems region: LNX, DKR, SRV, CLD (still planned), CICD, KUB.
-    expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('network-servers') + 1);
+    // The world's order in the systems region: LNX, DKR, SRV, CLD (open since CLD-1), CICD, KUB.
+    expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('cloud-infrastructure') + 1);
     expect(ISLAND_PREFIX['devops-cicd']).toBe('CICD');
     const written = lessons.filter(l => l.islandId === 'devops-cicd');
     expect(written.map(l => l.lessonId)).toEqual(written.map((_, i) => `CICD${String(i + 1).padStart(2, '0')}`));

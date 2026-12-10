@@ -105,6 +105,7 @@ import { SA03 } from './content/SA03';
 import { SA04 } from './content/SA04';
 import { SA05 } from './content/SA05';
 import { SA06 } from './content/SA06';
+import { SA07 } from './content/SA07';
 import { MIS01 } from './content/MIS01';
 import { MIS02 } from './content/MIS02';
 import { MIS03 } from './content/MIS03';
@@ -114,6 +115,11 @@ import { MIS06 } from './content/MIS06';
 import { MIS07 } from './content/MIS07';
 import { MIS08 } from './content/MIS08';
 import { MIS09 } from './content/MIS09';
+import { MIS10 } from './content/MIS10';
+import { MIS11 } from './content/MIS11';
+import { MIS12 } from './content/MIS12';
+import { MIS13 } from './content/MIS13';
+import { MIS14 } from './content/MIS14';
 import { AIF01 } from './content/AIF01';
 import { AIF02 } from './content/AIF02';
 import { AIF03 } from './content/AIF03';
@@ -163,6 +169,13 @@ import { SRV11 } from './content/SRV11';
 import { SRV12 } from './content/SRV12';
 import { SRV13 } from './content/SRV13';
 import { SRV14 } from './content/SRV14';
+import { CLD01 } from './content/CLD01';
+import { CLD02 } from './content/CLD02';
+import { CLD03 } from './content/CLD03';
+import { CLD04 } from './content/CLD04';
+import { CLD05 } from './content/CLD05';
+import { CLD06 } from './content/CLD06';
+import { CLD07 } from './content/CLD07';
 import { DKR01 } from './content/DKR01';
 import { DKR02 } from './content/DKR02';
 import { DKR03 } from './content/DKR03';
@@ -370,13 +383,13 @@ export const curriculum: Curriculum = {
     DB11, DB12, DB13, DB14, DB15, DB16, DB17, DB18, DB19, DB20,
     CN01, CN02, CN03, CN04, CN05, CN06, CN07, CN08, CN09, CN10,
     CN11, CN12, CN13, CN14, CN15, CN16, CN17, CN18, CN19, CN20,
-    SA01, SA02, SA03, SA04, SA05, SA06,
-    MIS01, MIS02, MIS03, MIS04, MIS05, MIS06, MIS07, MIS08, MIS09,
+    SA01, SA02, SA03, SA04, SA05, SA06, SA07,
+    MIS01, MIS02, MIS03, MIS04, MIS05, MIS06, MIS07, MIS08, MIS09, MIS10, MIS11, MIS12, MIS13, MIS14,
     AIF01, AIF02, AIF03, AIF04, AIF05, AIF06, AIF07, AIF08, AIF09, AIF10,
     AIF11, AIF12, AIF13, AIF14, AIF15, AIF16, AIF17, AIF18, AIF19, AIF20,
     LNX01, LNX02, LNX03, LNX04, LNX05, LNX06, LNX07,
     LNX08, LNX09, LNX10, LNX11, LNX12, LNX13, LNX14, LNX15,
-    SRV01, SRV02, SRV03, SRV04, SRV05, SRV06, SRV07, SRV08, SRV09, SRV10, SRV11, SRV12, SRV13, SRV14, DKR01, DKR02, DKR03, DKR04, DKR05, DKR06, DKR07, DKR08, DKR09, DKR10, DKR11, DKR12, DKR13, DKR14, DKR15, CICD01, CICD02, CICD03, CICD04, CICD05, CICD06, CICD07, CICD08, CICD09, CICD10, CICD11, CICD12, CICD13, CICD14, CICD15,
+    SRV01, SRV02, SRV03, SRV04, SRV05, SRV06, SRV07, SRV08, SRV09, SRV10, SRV11, SRV12, SRV13, SRV14, CLD01, CLD02, CLD03, CLD04, CLD05, CLD06, CLD07, DKR01, DKR02, DKR03, DKR04, DKR05, DKR06, DKR07, DKR08, DKR09, DKR10, DKR11, DKR12, DKR13, DKR14, DKR15, CICD01, CICD02, CICD03, CICD04, CICD05, CICD06, CICD07, CICD08, CICD09, CICD10, CICD11, CICD12, CICD13, CICD14, CICD15,
     KUB01, KUB02, KUB03, KUB04, KUB05, KUB06, KUB07, KUB08, KUB09, KUB10, KUB11, KUB12, KUB13, KUB14, KUB15,
     LLM01, LLM02, LLM03, GEN01, GEN02, OPS01, OPS02, OPS03, OPS04,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,

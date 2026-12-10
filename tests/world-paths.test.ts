@@ -51,11 +51,13 @@ describe('learning paths (F.0)', () => {
     expect(h.completion.learnable).toBe(false);
   });
 
-  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), the others not yet', () => {
+  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), the others not yet', () => {
     expect(path('A-apcs-cs-foundations').completion).toEqual({ lessonCount: 60, completeLessons: 60, plannedLessons: 0, learnable: true, rule: 'all-lessons' });
     // CN20 completes the networks island, the last planned lesson on path C.
     expect(path('C-network-and-systems').completion).toMatchObject({ plannedLessons: 0, learnable: true });
-    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'C-network-and-systems', 'G-frontend-engineering']);
+    // CLD-2: CLD03–CLD05 were path K's (全端部署) last planned lesson, so it is learnable too (62/62).
+    expect(path('K-fullstack-deployment').completion).toMatchObject({ lessonCount: 62, completeLessons: 62, plannedLessons: 0, learnable: true });
+    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'C-network-and-systems', 'G-frontend-engineering', 'K-fullstack-deployment']);
   });
 
   it('counts the written database lessons as available on every path that has them, and the rest as planned (F.1a)', () => {
@@ -148,8 +150,9 @@ describe('activity registry (F.0)', () => {
     // SA-1: the case-analysis capability's two activities, case-analysis by SA01–SA03 and requirements-board by SA04–SA05.
     // MIS-3: kpi-dashboard by MIS07 and MIS09 (case-analysis boards with server-drawn charts, CA8).
     // SA-2a: the model-diagram capability's uml-designer by SA06. UI-1: visual-hierarchy by UI02 and UI03 (web-code pages with the design panel).
+    // SA-2b: the model-diagram capability's process-model by SA07 (BPMN and DFD, MD2).
     const standalone = new Set(['color-contrast', 'flexbox-playground', 'grid-playground', 'responsive-sim', 'mobile-nav-sim', 'terminal-sim']);
-    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'case-analysis', 'color-contrast', 'deployment-simulator', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'grid-playground', 'kpi-dashboard', 'mobile-nav-sim', 'monitoring-dashboard', 'network-sequence', 'normalization-steps', 'packet-journey', 'protocol-sequence', 'query-plan', 'requirements-board', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline', 'uml-designer', 'visual-hierarchy'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
+    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'case-analysis', 'color-contrast', 'deployment-simulator', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'grid-playground', 'kpi-dashboard', 'mobile-nav-sim', 'monitoring-dashboard', 'network-sequence', 'normalization-steps', 'packet-journey', 'process-model', 'protocol-sequence', 'query-plan', 'requirements-board', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline', 'uml-designer', 'visual-hierarchy'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
     expect(getActivity('color-contrast')).toMatchObject({ lab: 'color-contrast', version: '1.0.0', subjects: ['labs', 'ui-design'] });
     // RWD-1: RWD03 and RWD04, the lessons the blueprint outlined with the Flexbox Playground, are written as web-code
     // lessons (dom-explorer). The lab's activity stays in the registry, still offered on the responsive design island.
@@ -160,7 +163,8 @@ describe('activity registry (F.0)', () => {
     // DKR-1: the Docker island's container-playground lessons (DKR03, DKR04) are terminal-sim lessons too. CICD-2: so is CICD02 (decision-simulation in the blueprint).
     // KUB-1: and the Kubernetes island's cluster-sim lessons (KUB01, KUB03, KUB04; KUB-2: KUB05, KUB06; KUB-3: KUB08–KUB10; KUB-4: KUB11).
     // OPS-1: OPS04 (containers for AI services) is a terminal-sim lesson on the runtime profile.
-    expect(getActivity('terminal-sim')!.subjects).toEqual(['labs', 'ai-engineering', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
+    // CLD-2: CLD03 (cloud VMs) is a terminal-sim lesson on the cloud profile (E41).
+    expect(getActivity('terminal-sim')!.subjects).toEqual(['labs', 'ai-engineering', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
     // KUB-4: KUB11 was the last lesson outlined with cluster-sim and no lab offers it, so it leaves the registry; KUB13 and
     // KUB14, outlined with metric-explorer, are monitoring-dashboard lessons, so metric-explorer stays planned for ML alone.
     expect(getActivity('cluster-sim')).toBeUndefined();
@@ -176,7 +180,7 @@ describe('activity registry (F.0)', () => {
     // UI-3: and the ui-design island's (UI10 is case-analysis first). IXD-1a: and the interaction-design island's (IXD03 is case-analysis first).
     // DSY-1: and the design-systems island's (DSY01 is case-analysis first).
     expect([used.has('case-analysis'), used.has('requirements-board')]).toEqual([true, true]);
-    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'design-systems'] });
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'design-systems', 'cloud-infrastructure'] }); // CLD-1: CLD01–CLD02
     expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'ux-research'] });
     for (const id of ['case-analysis', 'requirements-board']) expect(getActivity(id)!.accessibility.textAlternative, id).toMatch(/role="status"/);
     // SA-2a: uml-designer is implemented once SA06 is complete, for the systems-analysis island alone, with its text
