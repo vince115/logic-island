@@ -26,7 +26,9 @@ test('every published island\'s syllabus anchor exists on /curriculum and lands 
   // UI-1 opened the UI design island, the design region's first open island (between the ai and web regions).
   // IXD-1a opened the interaction design island, the design region's second (after UI; UX between them is planned).
   // OPS-1 opened the AI engineering island, the ai region's last open island (after GEN; AG between them is planned).
-  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
+  // DSY-1 opened the design systems island, the design region's third (after IXD); CLD-1 the cloud infrastructure island,
+  // between the server and DevOps islands.
+  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
   for (const island of published) {
     await page.goto(`/curriculum#island-${island.id}`);
     const heading = page.locator(`#island-${island.id}`);

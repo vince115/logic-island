@@ -276,6 +276,11 @@ import { IXD13 } from './content/IXD13';
 // intermediate panel, an advanced HTML fragment (W18c) and the island's first challenge exercise (D1: the learner's HTML
 // fragment and CSS against interaction requirements, the page's script fixed), beside a CA1 matrix and classify.
 import { IXD14 } from './content/IXD14';
+// DSY-1 (2026-12-09): 設計系統島's first lessons (DSY01 case-analysis first; DSY02 tokens on a beginner panel; DSY03 token
+// tiers with W18d's token references on beginner and intermediate panels).
+import { DSY01 } from './content/DSY01';
+import { DSY02 } from './content/DSY02';
+import { DSY03 } from './content/DSY03';
 import { WEB01 } from './content/WEB01';
 import { WEB02 } from './content/WEB02';
 import { WEB03 } from './content/WEB03';
@@ -382,6 +387,7 @@ export const curriculum: Curriculum = {
     LLM01, LLM02, LLM03, GEN01, GEN02, OPS01, OPS02, OPS03, OPS04,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
     IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10, IXD11, IXD12, IXD13, IXD14,
+    DSY01, DSY02, DSY03,
     WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,
     WEB08, WEB09, WEB10, WEB11, WEB12, WEB13, WEB14, WEB15,
     FE01, FE02, FE03, FE04, FE05, FE06, FE07, FE08, FE09, FE10, FE11, FE12, FE13, FE14, FE15,

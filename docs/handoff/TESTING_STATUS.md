@@ -82,6 +82,38 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### DSY-1：設計系統島 DSY01–DSY03（2026-12-09，`dsy/1-batch`，疊在 #152 與 #150 之上）
+
+批次 80。隔離副本的樹與分支相同（旗標關，node_modules 以 clone 複製；build 不能用連結的 node_modules）。
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 main 相同）。
+- Vitest 完整：**202 檔、5944 passed／430 skipped／0 failed**。
+  - 略過的是 Java 與私有題庫的測試：這台機器沒有 JDK，副本旁也沒有題庫。CI 的 gates 有 JDK。
+  - 第一次執行有 27 個失敗。原因有兩類：島嶼順序、島數與課數的契約清單還沒加上新島；`dsy-capability` 驗證整份課綱時超過 5 秒。
+  - 清單逐一補上（每一份都列出 DSY01–DSY03）；`dsy-capability` 先跑 `validateTerminalLessonsFirst()`（同 SRV-5）。沒有放寬斷言或時限。
+- 路由快照（`route-contract`）只多了 `what-is-a-design-system`、`design-tokens`、`token-tiers`，每個 build 各一次。
+- Production build 通過，預先產生的 HTML 由 354 增為 357（三堂課的頁面）。
+- 初始 JavaScript（預先產生的 HTML 引用的 script）與基準 `6bd5710` 逐位元組相同：
+  - `/` gzip 221,913 B；`/curriculum` 207,436 B；`/regions/design` 204,927 B。
+  - `static/chunks` 的 JS 內容集合相同（0 個不同）。DSY 三頁與 IXD 的課程頁載入同樣的 15 個 script。
+- E2E（副本的 production build；Chromium 桌機 1440 與手機 iPhone 13；2 個 worker；預設 30 秒時限）：
+  - `curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`：**461 passed／9 skipped／0 failed**。
+  - 每堂課的每個練習：起始內容不通過；以鍵盤填入參考解答後通過；重設回到起始。DSY03 的 token 控制項是原生 select，以輸入選項開頭的文字選取。
+    以 JSON reporter 確認：DSY 的 10 項（桌機、手機）沒有任何 `keyboard-not-covered` 標註，Chromium 裡每個控制項都是以鍵盤設定的。Firefox、WebKit 沒有跑。
+  - 新增的 320、375、390 px 測試（與 IXD04–IXD14 共用同一段檢查）：DSY01–DSY03 桌機與手機都通過，IXD 那一項也重跑通過。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：DSY01–DSY03 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 24 次。每次都是 200；網站的 console 與 page error 0、字面 Markdown 0、水平溢出 0。深色以頁首的「時間：」按鈕切到 `data-theme="dark"`。
+  - 完成流程（桌機）：三堂依序全對、讀完，重新整理後保留「已完成」。島的進度依序是 1／3、2／3、3／3，最後顯示「已完成所有目前開放的課程」，另有 9 堂規劃中。
+- 洩題掃描：`origin/main..HEAD` 62 段文字、`.next` 4345 段文字，都沒有私有題目的內容。私有題庫只讀取。
+- 合併 main `8d5e695`（MD2，#144）之後的樹：
+  - 衝突只有本檔（兩邊各加一段，都保留）。`schema.ts`、`lessons.ts`、MIS 與 SA 的能力測試自動合併，兩邊的改動都在；兩個進度文件重新產生後不變。
+  - 完整 Vitest 在機器負載 15–25（其他 Session 的 build）時：204 檔、5996 passed／14 failed／430 skipped。14 項都是逾時（5 秒或 30 秒），沒有斷言失敗：終端機重播 KUB09–KUB12、CICD13、CICD15，AIF06 的 Python，`curriculum-sql` 的 DB11、DB12，`world-review` 的發布建置那一項。
+  - 那 6 檔單獨重跑：530 passed，只有 `world-review` 那一項又逾時。
+  - 它單獨跑 3 次：本批的樹 3.1–3.6 秒通過；沒有本批的 main `8d5e695` 2.5–5.0 秒，其中一次 5017 毫秒逾時。是既有的負載逾時，不是本批造成的；時限沒有改。
+- 合併 main `fe632d1`（CLD-1，#156）之後的樹：兩批各加一座島，22 個檔案衝突，每一份清單兩座都保留（`design-systems` 在 `interaction-design` 之後、`cloud-infrastructure` 在 `network-servers` 與 `devops-cicd` 之間）；規劃中的學科島 6 → 4，課綱目錄改為二十五座島，已發布 324 → 327。TypeScript 通過；完整 Vitest（機器負載 1.5–6）**207 檔、6045 passed／430 skipped／0 failed**。
+- W18d（#152）合併為 `a3ce571` 之後的 Production 檢查：Vercel 部署成功；UI13 深色模式與主題的頁面沒有 console error，四個練習、18 個面板控制項都在，第一個練習的起始內容按「檢查」得到量測後的未通過（例如對比 1.12:1，需要 3:1）。W18d 的 token 控制項在 main 上還沒有課使用，由本批第一次用到。
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了文字與 DSY02 搜尋框的邊框。
+
 ### SA-2b：SA07 流程建模：DFD 與 BPMN（2026-12-09，批次 83，`sa/2b-sa07`，疊在 main `8d5e695` 之上；系統分析與設計島 7／20）
 
 - 發布 SA07（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19.11）：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN）、9 題測驗。`process-model` 改為已實作。課程內容的建構函式搬到 `src/lib/model/build.ts`（搬移前後 SA07 的內容以 JSON 比對相同）；編輯器標題在英文記法名稱前加一個空格。
