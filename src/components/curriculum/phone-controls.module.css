@@ -1,0 +1,14 @@
+/* Phone floor for a lesson's form controls (2026-12-11). Under 16 px, iOS Safari zooms the page when a text field, a
+   select or a text area gets focus. The site sets them to 12 px (`input:not([type=range]), select` in globals.css), and
+   until now each capability lifted its own controls: case-analysis (case-board.module.css), web-code, terminal and the
+   model editor did; the database, network-protocol, LLM, devops and Kubernetes explorers did not (70 of 333 lessons at
+   375 px read 12–14 px). This rule is the one floor for every lesson, on the same screens case-board uses: narrow, or a
+   touch pointer. Wide screens with a mouse keep the sizes they had.
+   `.floor` sits on the lesson's <main>; with the control selector it outranks a component's `.row select` or
+   `.field input`. It sets 16 px exactly: on 2026-12-11 no lesson control was above 16 px at any width, so nothing
+   shrinks. A component that wants a larger phone size needs a selector that outranks this one. */
+@media (max-width: 760px), (pointer: coarse) {
+  .floor :is(input:not([type=range]), select, textarea) {
+    font-size: 16px;
+  }
+}
