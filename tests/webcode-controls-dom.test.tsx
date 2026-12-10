@@ -7,7 +7,7 @@ import { WEB_DESIGN_SHELL, WebExampleView, WebExerciseBox } from '@/components/c
 import { designCss } from '@/lib/webcode/controls';
 import { HARNESS_LIVE_CSS } from '@/lib/webcode/live-css';
 import type { WebDesignPanel, WebExercise, WebReport, WebRun, WebRunner } from '@/lib/webcode/lesson';
-import { breakExercise, challengeExercise, fontExercise, hierarchyExample, hierarchyExercise, htmlFragmentExercise, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
+import { aliasExercise, breakExercise, challengeExercise, fontExercise, hierarchyExample, hierarchyExercise, htmlFragmentExercise, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
 import { headingExercise, styledExample } from './support/webcode-fixture';
 
 /*
@@ -329,6 +329,43 @@ describe('keyword controls (W18b)', () => {
     expect(within(screen.getByRole('list', { name: `${x.title}：參考解答的控制項設定` })).getAllByRole('listitem').map(li => li.textContent)).toEqual([
       `說明文字的字體：${CJK}, sans-serif（中文黑體，最後是無襯線字族）（一開始是 ${CJK}（只有中文字體，沒有通用字族））`]);
     expect(document.querySelector('pre')!.textContent!.replace(/^ $/gm, '')).toBe(x.solution.css);
+  });
+});
+
+describe('token references (W18d, DSY-0)', () => {
+  it('are labelled native selects of token names; choosing one writes var(--name), one post per change; the reference solution names each choice; reset returns to the start', async () => {
+    const x = aliasExercise(), d = panelOf(x);
+    const { container } = render(<View exercise={x}/>);
+    const { frame, css } = await loadedFrame(container);
+    const fields = [...screen.getByRole('group', { name: '設計控制項' }).querySelectorAll<HTMLElement>('input, select')];
+    expect(fields.map(f => [f.tagName, container.querySelector(`label[for="${f.id}"]`)?.textContent])).toEqual([
+      ['SELECT', '主要動作色（--color-action）'], ['SELECT', '購物車按鈕的背景'], ['SELECT', '深色主題的表面（--color-surface）'], ['SELECT', '深色主題的文字（--color-text）']]);
+    const action = screen.getByRole('combobox', { name: '主要動作色（--color-action）' }) as HTMLSelectElement;
+    expect([...action.options].map(o => [o.value, o.textContent])).toEqual([
+      ['--blue-300', 'var(--blue-300)（品牌淺藍）'], ['--blue-700', 'var(--blue-700)（品牌藍）'], ['--red-700', 'var(--red-700)（危險紅）']]);
+    expect(shownCss(container)).toBe(x.starter.css);
+    action.focus();
+    expect(document.activeElement).toBe(action);
+    fireEvent.change(action, { target: { value: '--blue-700' } });
+    expect(shownCss(container)).toBe(designCss(d, { ...d.initial, action: '--blue-700' }));
+    expect(shownCss(container)).toContain('--color-action: var(--blue-700);');
+    expect(css()).toEqual([x.starter.css, shownCss(container)]);
+    expect(frameOf(container)).toBe(frame);
+    fireEvent.change(screen.getByRole('combobox', { name: '購物車按鈕的背景' }), { target: { value: '--color-action' } });
+    fireEvent.change(screen.getByRole('combobox', { name: '深色主題的表面（--color-surface）' }), { target: { value: '--gray-800' } });
+    fireEvent.change(screen.getByRole('combobox', { name: '深色主題的文字（--color-text）' }), { target: { value: '--gray-50' } });
+    expect(shownCss(container)).toBe(x.solution.css);
+    expect(css()).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: '重設' }));
+    expect((screen.getByRole('combobox', { name: '主要動作色（--color-action）' }) as HTMLSelectElement).value).toBe('--blue-300');
+    expect(shownCss(container)).toBe(x.starter.css);
+    cleanup();
+    render(<WebDesignSolution exercise={x}/>);
+    expect(within(screen.getByRole('list', { name: `${x.title}：參考解答的控制項設定` })).getAllByRole('listitem').map(li => li.textContent)).toEqual([
+      '主要動作色（--color-action）：var(--blue-700)（品牌藍）（一開始是 var(--blue-300)（品牌淺藍））',
+      '購物車按鈕的背景：var(--color-action)（主要動作色）（一開始是 var(--blue-300)（直接用品牌淺藍））',
+      '深色主題的表面（--color-surface）：var(--gray-800)（一開始是 var(--gray-50)）',
+      '深色主題的文字（--color-text）：var(--gray-50)（一開始是 var(--gray-900)）']);
   });
 });
 

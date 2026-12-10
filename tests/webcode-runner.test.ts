@@ -12,7 +12,7 @@ import { HARNESS_STREAM } from '@/lib/webcode/stream-frame';
 import { reactRuntime } from '@/lib/webcode/react-runtime';
 import { CLASSIC_SCROLL_BARS, openWebBrowser, type WebBrowser } from './support/webcode-browser';
 import { badgeExercise, greetExercise, headingExercise, webContent } from './support/webcode-fixture';
-import { breakExercise, buttonStatesExercise, designLessons, focusPanelExercise, fontExercise, hierarchyExercise, htmlFragmentExercise, htmlFragmentLesson, keywordLesson, spacingExercise, stateLesson, tokenExercise } from './support/webcode-design-fixture';
+import { aliasExercise, aliasLesson, breakExercise, buttonStatesExercise, designLessons, focusPanelExercise, fontExercise, hierarchyExercise, htmlFragmentExercise, htmlFragmentLesson, keywordLesson, spacingExercise, stateLesson, tokenExercise } from './support/webcode-design-fixture';
 import { designCss, KEYWORD_VALUES } from '@/lib/webcode/controls';
 import { withLiveCss } from '@/lib/webcode/live-css';
 import { withStatesPart } from '@/lib/webcode/states-frame';
@@ -3317,6 +3317,20 @@ describe('a design control panel (UI-0: W18)', () => {
       // break-word also keeps the URL in its column here (a block of a set width); it differs from anywhere in min-content sizes.
       expect((await run('nowrap', 'break-word')).map(r => r.ok), family).toEqual([true, true]);
     }
+  }, 60_000);
+  inBrowser('W18d token references: the fixture lesson holds (a theme rule counts as matching the element with the attribute); a reference follows a change of the token it names, a hard-coded value does not; the dark theme\'s overrides apply after the switch', async () => {
+    expect(await webBehaviourProblems(aliasLesson(), browser!.run)).toEqual([]);
+    const x = aliasExercise(), solved = x.solution.css!;
+    const oks = async (css: string) => (await checkWebExercise(x, { css }, browser!.run)).results.map(r => r.ok);
+    expect(await oks(solved)).toEqual([true, true, true, true]);
+    // The same colour, hard-coded: the button looks the same until the brand's blue changes, then it does not follow.
+    const hardCoded = solved.replace('--color-action: var(--blue-700);', '--color-action: #1e5bb8;');
+    expect(hardCoded).not.toBe(solved);
+    expect(await oks(hardCoded)).toEqual([true, false, true, true]);
+    // Without the theme's overrides, the dark theme keeps the light surface.
+    expect(await oks(solved.replace(/\n\n\[data-theme="dark"\] \{[\s\S]*$/, ''))).toEqual([true, true, false, true]);
+    // var() inside a custom property resolves on the element that uses it: Chromium computes the reference, not its text.
+    expect(await browser!.evaluate<string>(`(() => { const r = document.documentElement; r.style.setProperty('--b', '#0b3d7a'); r.style.setProperty('--a', 'var(--b)'); const v = getComputedStyle(r).getPropertyValue('--a').trim(); r.style.removeProperty('--a'); r.style.removeProperty('--b'); return v; })()`)).toBe('#0b3d7a');
   }, 60_000);
   inBrowser('the live style sheet part puts the posted CSS in place of style.css without reloading the preview; the same CSS again, or another nonce, changes nothing', async () => {
     const files: WebFiles = { html: '<style>body { margin: 0; } .box { height: 500px; background: #eee; }</style>\n<link rel="stylesheet" href="style.css">\n<div class="box"></div>', css: '.box {\n  height: 600px;\n}' };

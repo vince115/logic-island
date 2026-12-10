@@ -195,3 +195,16 @@ export function caseMeta(): LessonMeta {
     difficulty: o.difficulty, estimatedMinutes: o.minutes, prerequisites: o.prerequisites, concepts: o.concepts, apcsRelevance: o.apcs, supportedLanguages: [],
     visualizationType: o.visualization, lessonStatus: 'complete', version: '1.0.0', capabilities: o.capabilities, activity: o.activity };
 }
+
+/**
+ * MIS-4a (CA10, MIS0 §5.4): the hand-worked supply chain. D = 10, 10, 14, 10, 10, 10; two tiers, lead time 1 week,
+ * forecast `last`. Retailer orders 10, 10, 22, 2, 10, 10 (range 20, 5.00 times the demand's 4); wholesaler without
+ * sharing 10, 10, 46, 0 (−38 cut to 0), 26, 10 (range 46, 11.50 times); with sharing 10, 10, 30, 0 (−6 cut), 10, 10
+ * (range 30, 7.50 times). Inventories (start 20 and 30): retailer 20, 20, 16, 28, 20, 20; wholesaler without sharing
+ * 30, 30, 18, 62, 52, 68.
+ */
+export const supply = (share = false): CaseScenario => ({
+  id: 'supply', title: '兩層的飲料杯供應鏈', description: '門市向批發商、批發商向工廠訂紙杯，每週一次。',
+  supply: { tiers: [{ id: 'retailer', label: '零售商', leadTime: 1, start: 20 }, { id: 'wholesaler', label: '批發商', leadTime: 1, start: 30 }],
+    demand: [10, 10, 14, 10, 10, 10], forecast: 'last', share },
+});

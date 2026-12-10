@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### SA-2b：SA07 流程建模：DFD 與 BPMN（2026-12-09，批次 80，`sa/2b-sa07`，疊在 main `8d5e695` 之上；系統分析與設計島 7／20）
+### SA-2b：SA07 流程建模：DFD 與 BPMN（2026-12-09，批次 83，`sa/2b-sa07`，疊在 main `8d5e695` 之上；系統分析與設計島 7／20）
 
 - 發布 SA07（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19.11）：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN）、9 題測驗。`process-model` 改為已實作。課程內容的建構函式搬到 `src/lib/model/build.ts`（搬移前後 SA07 的內容以 JSON 比對相同）；編輯器標題在英文記法名稱前加一個空格。
 - **改到的既有測試**（同樣嚴格）：`curriculum`、`model-capability`、`sa-capability`、`island-registry`、`region-overview`、`world-paths`、`model-flow-dom`、`route-contract` 的快照（多一條 `process-modeling-dfd-bpmn`）。E2E：`model-diagram`（SA07 每個練習只用鍵盤建出參考圖）、`case-analysis`（島嶼連結數改為已發布的課數）、`curriculum`、`regional-world`。
@@ -94,7 +94,33 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **版面**（Chromium，桌機與 375 px）：SA07 的 16 張圖（範例、練習上方固定的圖、參考答案與編輯器的預覽）文字都在形狀裡、沒有超出容器；手機的 `document.scrollWidth` 是 375。截圖保留在隔離副本。
   - **E2E**（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機 Chromium，2 個 worker，正式建置的 `next start`）：179 項通過、1 項跳過（既有：剪貼簿只在桌機測）。`regional-world` 的「CS region」兩項（桌機與手機）：4 項通過。第一次執行時 Playwright 的環境沒有設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，四項都被略過；補上之後重跑。
   - **洩題掃描**：乾淨。**進度文件**：以腳本重新產生，兩個 `--check` 都通過。
+- **合併 main 之後**（2026-12-10）：先後合併 main `fe632d1`（#143 MIS-4a、#153、#156 CLD-1）、`a3ce571`（#152 W18d）與 `5dd20e2`（#150 由目錄計算課數、#155 UX-0 文件）。衝突只在測試與文件：SA07 在 CLD-1 的個案課旁邊仍只宣告 `model-diagram`；課數改用 #150 的計算式，不再寫死；批次 83 排在 CLD-1 的 82 之後；TESTING_STATUS 依新到舊並存。重跑（隔離副本，旗標關）：TypeScript 0 個錯誤、ESLint 0 個錯誤（12 個警告），受影響的 Vitest 檔案全部通過；兩個進度文件以腳本重新產生，`--check` 通過；洩題掃描乾淨。完整的 Vitest、build 與 E2E 由 `gates` 在同步後的 head 上重跑。
 - **沒有做**：Firefox、WebKit、螢幕閱讀器與真機；SA08 起要 MD3–MD4。
+
+### W18d：token 參照與選擇器範圍的 token（2026-12-09，`dsy/w18d-token-controls`，疊在 main `8278a5b` 之上）
+
+設計系統島（DSY-0 稽核 G1、G2）需要的面板控制項；規則見 [UI0_DESIGN_LAB_CAPABILITY](../curriculum/UI0_DESIGN_LAB_CAPABILITY.md) 的 W18d 紀錄。隔離副本 `w18d`（node_modules 連到同一份安裝），旗標關。
+
+- TypeScript、ESLint 通過。
+- Vitest：`webcode-controls`、`webcode-controls-dom`、`ui-capability`、`ixd-capability`、`curriculum`、`webcode-capability` 共 6 檔 **425 passed**。新增：控制項驗證 6 個（形狀、自我參照、循環、未宣告、未使用、選擇器範圍）、DOM 1 個（下拉選單、送出、參考解答、重設）。
+- Chromium：`webcode-runner` 的 W17／W18／設計檢查 **26 passed**，其中新增的 W18d 測試以 verbose 確認實際執行（✓，不是略過）。它驗證：
+  - 範例 lesson 的行為檢查沒有問題；
+  - 解答四步全過；
+  - 把別名換成寫死的色碼，在「換品牌藍」那一步失敗；
+  - 拿掉深色規則，在主題那一步失敗；
+  - Chromium 會解析自訂屬性裡的 `var()`。
+- `curriculum-webcode`：所有已發布的 web-code 課 **169 passed**。
+- 迴歸：UI01–UI15、IXD01–IXD14 的 130 份面板 CSS（27 堂課的範例、起始、解答與每個錯誤答案），改動前（`8278a5b`）後逐字相同。
+- 未執行：E2E（沒有課程用到新種類；DSY-1 的課程 E2E 會在桌機與手機上操作它）。
+
+### MIS-4a：CA10 供應鏈週期模擬與 SQL 資料集 `warehouse`（2026-12-09，`mis/4a-ca10`，疊在 main `c077683` 之上；引擎批次，沒有課）
+
+- 個案分析引擎加上 CA10（`src/lib/case/supply.ts`：固定的五條訂貨規則、每一層的逐週紀錄與各層訂單波動的虛擬表格、驗證與上限；範例另有延後載入的逐週探索器 `supply-explorer.tsx`），SQL 資料集 `warehouse`／`warehouse-b`（星狀綱要：一張事實表、三張維度表），`MIS_SHAPES` 加上 MIS10–MIS14（MIS11 是 `sql` ＋ `er-diagram`），`CASE_STAGES_BUILT` 是 CA1–CA4、CA7–CA10（MIS0 §16）。已發布仍是 318。
+- 新測試：`tests/case-supply.test.ts` 16 項（手算的例子、截斷、平均的進位、前置時間 0 與 2、四條鏈上分享都降低上游的放大倍數、以只用整數的獨立實作交叉核對 96 組設定、虛擬表格與查詢、驗證訊息）、`tests/case-supply-dom.test.tsx` 8 項（情境頁的輸入與規則、`worked` 才有虛擬表格與探索器、練習的說明；探索器的原生控制項、`Stepper`、`aria-live` 的每週一行、分享與預測方式即時改變表格；探索器的資料在伺服器算好、每一種設定都是引擎的結果且可序列化；探索器自己的載入中與載入失敗字樣，不是練習板的）；`tests/sql-engine.test.ts` 多 2 項（星狀綱要的外鍵都對得上、營收＝數量×單價、隱藏資料改變每一個彙總的答案）。修改的測試只改「已建的階段」與 MIS_SHAPES 的列：`mis-capability`（MIS10–MIS14 可建構、MIS15–MIS20 不行、CA11 代替 CA10 當「未建」的例子）、`sa-capability`、`ui-capability`、`ixd-capability`。`e2e/case-analysis.spec.ts` 多一項：首頁、課綱、SA01、MIS09 不下載探索器的程式（有 `worked` 供應鏈範例的課才下載；MIS10 發布前沒有這種課）。
+- 初始 JavaScript（整合負責人的決定，不是產品負責人的批准；MIS0 §16.6）：兩份 release build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）逐檔比對。`/`、`/curriculum`、`/world`、`/islands`、`/trials`、`/learn`、`/learn/color-contrast`、`/regions/design`、`/regions/cs` 逐位元組相同；課程頁（量了 SA01、MIS01、MIS08、MIS09、F01、DB01、WEB01、UI10、IXD03，15 個檔案）＋819 原始／＋458 gzip／＋478 brotli：探索器的 `next/dynamic` 載入器、它自己的載入中與載入失敗字樣（整合負責人的條件）與 chunk 表的一項。課程頁的初始檔案裡沒有 CA10 引擎、探索器或資料集的程式；練習的 chunk 與 main 逐位元組相同；探索器的 chunk 4,021／1,873 gzip，只有 `worked` 供應鏈範例的頁面下載。沒有測試固定課程頁的初始 JavaScript，沒有改任何門檻。
+- 結果（暫存的檢查副本，main `c077683`＋本批）：tsc 0 個錯誤；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 202 檔：第一次完整執行（探索器改成由伺服器先算之前）6250 passed／0 failed／9 skipped；改完之後再跑一次是 6248 passed／4 failed／9 skipped。4 個失敗都是 5 秒上限的逾時（5,015–5,303 ms）：KUB11、KUB12 的終端機課，以及讀取 release build 的 world-review，都與本批無關。當時其他 session 的跨瀏覽器測試讓負載到 20–36；只重跑這四個檔案時，main `c077683` 在同樣負載下失敗 29 項。本批改動的測試（`case-supply` 兩個檔）24／24 通過；乾淨的完整執行以 CI 的 `gates` 為準；release build 通過（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）。E2E 桌機＋手機：`case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`（4 個 worker）206 項 203 passed／1 skipped／2 failed，兩個失敗是新測試把共用 chunk 裡探索器的載入字樣誤認成探索器（改成只認探索器 chunk 的字串後 2／2 passed）；`regional-world`（旗標，2 個 worker）39 passed／8 skipped／3 failed：`stress=glb` 兩項在 main `c077683` 同樣條件下也失敗（已知），手機的「焦點跟著網址」重複 3 次本分支 3／3、main 2／3，都是負載下的 3D 不穩定（`/world*` 的初始 JavaScript 與 main 逐位元組相同）。詳細見 MIS0 §16.7。
+- 合併 main `ee3d935`（#146：只改 e2e 的輸入轉接與文件，沒有 `src/`）之後的樹，同一個副本、同樣的建置：tsc 0 個錯誤；ESLint 0 個錯誤（同樣 12 個警告）；Vitest 202 檔 6251 passed／1 failed／9 skipped，唯一的失敗是 AIF06 的 Python 測試 5,502 ms 超過 5 秒上限（與本批無關，`python-capability` 單獨重跑 203 passed）；release build 355 頁，課程頁、`/`、`/curriculum`、`/world`、`/learn`、`/trials`、`/islands` 的初始檔案與上一次量的建置逐檔 sha256 相同（§16.6 的數字不變）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities` 以 4 個 worker：205 passed／1 skipped／0 failed；`regional-world` 以 2 個 worker（測試程序帶旗標）：42 passed／8 skipped／0 failed。
+- 沒有做：沒有 MIS10–MIS14 的頁面，探索器只在 jsdom 測過，沒有在瀏覽器量 375 px 與鍵盤操作（MIS10 發布時做）；ER 與 SQL 的課程測試、E2E 擴充到 MIS11 隨 MIS11 的課一起做；真機。
 
 ### MD2：model-diagram 的流程核心、BPMN 與 DFD（2026-12-09，`md2/flow-engine`，最後合併 main `a1fd65e`；只有引擎，沒有新課）
 

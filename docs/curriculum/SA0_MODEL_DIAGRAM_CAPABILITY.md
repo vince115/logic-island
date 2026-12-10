@@ -1037,7 +1037,7 @@ BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多
 
 **沒有驗證的**：沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個批次），所以流程圖的 E2E、Chromium 的版面（文字是否在形狀裡）與真機在 SA07 發布時做；這個 PR 的 E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機，177 項通過、1 項既有的跳過）只確認已發布的課不變、編輯器仍延後載入。沒有 Firefox、WebKit 或螢幕閱讀器。
 
-### 19.11 SA-2b 的整合（2026-12-09，批次 80）
+### 19.11 SA-2b 的整合（2026-12-09，批次 83）
 
 - **發布**：SA07 流程建模：DFD 與 BPMN（`lessons.ts` 的 `saFromBlueprint('SA07', …, 60)`、`index.ts`；單元「使用案例與建模」改為 SA06–SA07）。`process-model` 因為有完整的課使用，改為已實作，採用 19.2 寫好的 `IMPLEMENTED_TEXT`。引擎（vince115/logic-island#144）沒有修改。`island-capabilities.json` 的 SA 維持 `missing`（SA08 起要 MD3–MD4）。
 - **課程內容**（`content/SA07.ts`）：

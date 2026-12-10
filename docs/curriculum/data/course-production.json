@@ -1100,14 +1100,29 @@
       "merged": "8278a5b"
     },
     {
-      "id": 80,
+      "id": 82,
+      "date": "2026-12-09",
+      "lessons": [
+        "CLD01",
+        "CLD02"
+      ],
+      "commit": "TBD",
+      "tests": "主導者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 202 檔 6277 passed／0 failed／9 skipped（合併 MD2 #144 之前的樹）；合併 main 8d5e695（MD2）之後 tsc、ESLint 與 28 檔（curriculum、cloud／sa／mis／ui／ixd／model／devops-capability、model-flow、world*、island-*、region-overview、regional-world、route-contract、case-*）993 passed，3 項是 KUB12「validated on its own」在負載下逾時（機器負載平均 18–28，單一 worker 重跑通過）。新增 cloud-capability（CLD_SHAPES 與藍圖相符、用到還沒建的 E41–E43 與 RTO 的課一律拒絕、島嶼順序與單元、CLD01–CLD02 的能力與活動、每個數字欄位只填數字通過、錯的數字是 value.wrong、加上 次/秒、ms、rps、Mbps、GB、IOPS、機器小時 是 value.format，unit 都屬於 CASE_UNIT）；更新 curriculum、world、world-catalog、world-paths、island-registry、island-interactions、sa／mis／ui／ixd／devops-capability 的堂數、島嶼順序與 case-analysis 的課與島；route-contract 的快照只多出 cloud-computing-fundamentals、regions-zones-and-accounts（預設建置與旗標開各一次）。Production build 356 頁（OPS-1 354）；/、/curriculum、/regions/sys 的初始 JavaScript 與 main 逐位元組相同，CLD01 的課程頁與 MIS01 載入相同的 15 個 script。E2E（next start，port 3125）：curriculum、navigation、island-interactions、regional-world 桌機＋手機全部通過；case-analysis 第一次 CLD02 的 cld02-x-zones 參考解答不通過（照參考解答打入「500 次/秒」，CASE_UNIT 沒有 次/秒 與 ms），改成欄位名稱寫單位、query 不帶 unit、題目寫明只填數字之後 CLD01、CLD02 桌機＋手機與島嶼的測試 8 passed；case-analysis 在桌機另有 375 px 字級（16 px 下限）的間歇失敗，每次是不同的課（讀到 12–13 px），沒有本批的 main aea99f0 以同樣方式建置與執行同樣失敗 5／39，交給 FE Session 另開只改測試的 PR，本批沒有改這個測試與下限；旗標建置（LOGIC_ISLAND_REGIONAL_WORLD=1）regional-world、island-interactions、navigation、world-topology 第一次 6 failed（系統區域的規劃中範例與導覽列、以及 OPS-1 留下的 AI 導覽列 3 座已開放），修正後 106 passed／24 skipped；P9 建置（LOGIC_ISLAND_P9_PROTOTYPE=1）p9-prototype 45 passed／4 failed（3D 飛行的影格數，負載平均 18），這 4 項與規劃中島嶼的測試以單一 worker 重跑全部通過。瀏覽器（next start）：CLD02 的可用區練習打入「500 次/秒」顯示「填一個數字」、錯的方案顯示不對，改正後全部通過、重設清空三個欄位；9 題測驗全對與「我已讀完本課內容」之後重新載入仍是已完成；CLD01 在 375 px 沒有水平捲動、控制項 16 px、主控台沒有錯誤。洩題掃描：分支歷史 44 段與 .next 4358 段文字都乾淨；兩堂沒有真實雲端業者的名稱。兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認。",
+      "notes": "CLD-0 + CLD-1：雲端基礎設施島（cloud-infrastructure，系統與雲端工程群島的第六座，在 network-servers 與 devops-cicd 之間，前綴 CLD）開放 CLD01–CLD02。lessons.ts 加上逐課的 CLD_SHAPES（十五堂都有列：個案分析 CLD01、CLD02、CLD05、CLD06、CLD08、CLD12、CLD13，network-protocol CLD04，architecture-diagram CLD07、CLD14，終端機 CLD03、CLD09–CLD11，綜合專題 CLD15）與 cloudFromBlueprint（大綱取自藍圖；用到還沒建的終端機引擎階段 E41 cloud、E42 terraform、E43 tf-state 或 RTO 欄位的課一律拒絕），計畫寫在 CLD0_CLOUD_CAPABILITY.md。CLD01 雲端運算概論與服務模型（45 分，入門：五個特性、自建與 IaaS／PaaS／SaaS、共同責任模型的 8 × 4 矩陣、公有／私有／混合雲、12 個月的費用表與損益兩平點，CA1、CA7，8 題）；CLD02 區域、可用區與帳號結構（45 分，入門：可用區故障後的容量、加權延遲、資料落地與服務可用性的篩選決策表、5 個角色 × 4 個帳號的權限矩陣，CA1、CA2、CA7，9 題）。兩堂只用已經建好的 case-analysis 引擎階段，沒有新的能力、活動、控制項或引擎階段，引擎沒有修改。情境是虛構的網路書店「燈塔書房」與雲端業者「白鷺雲」，不提真實的雲端業者，價格與延遲是教學用的虛構數字。新增單元「雲端的基本概念」。系統與雲端工程群島的六座島全部開放（76／89）。CLD03 起等 E41–E43，island-capabilities 維持 missing；CLD08 的標題（AWS 與 GCP 服務對照）待負責人決定。已發布 322 → 324。mapState 維持 planned。",
+      "pr": "TBD",
+      "merged": "TBD"
+    },
+    {
+      "id": 83,
       "date": "2026-12-09",
       "lessons": [
         "SA07"
       ],
       "commit": "TBD",
       "tests": "在隔離副本（main `8d5e695` 的樹＋本批，與合併 MD2 之後的樹相同）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 MD2 相同）；Vitest 完整 203 檔，6 個 worker，第一次 6335 passed／1 failed／9 skipped（tests/world-review.test.tsx 的 release build 測試 5 秒逾時；單獨執行 MD2 的樹 1448 ms、本批 1422 ms，同樣 6 個 worker 的完整執行 MD2 的樹 6336 passed），第二次 6336 passed／9 skipped；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁；初始 JavaScript 與 MD2 的建置相同（SA07 的頁面同樣 15 個檔案，延後載入的編輯器 chunk 多 34 位元組），CSS 相同；SA07 的 16 張圖在 Chromium 桌機與 375 px 都沒有超出形狀與容器，手機 scrollWidth 375；E2E（model-diagram、case-analysis、curriculum）桌機＋手機 179 passed／1 skipped（既有：剪貼簿只在桌機測），regional-world 的 CS region 4 passed（第一次 Playwright 的環境沒有設世界旗標，四項被略過，補上後重跑）；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描乾淨（私有題庫只讀取）。9 題觀念測驗逐題核對答案與解說。",
-      "notes": "SA-2b：系統分析與設計島發布流程建模：DFD 與 BPMN（SA07），用 MD2（#144）建好的流程核心：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN 訂單處理）、9 題測驗；process-model 改為已實作；課程內容的建構函式搬到 src/lib/model/build.ts；編輯器標題在英文記法名稱前加空格。見 SA0_MODEL_DIAGRAM_CAPABILITY.md §19.11。"
+      "notes": "SA-2b：系統分析與設計島發布流程建模：DFD 與 BPMN（SA07），用 MD2（#144）建好的流程核心：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN 訂單處理）、9 題測驗；process-model 改為已實作；課程內容的建構函式搬到 src/lib/model/build.ts；編輯器標題在英文記法名稱前加空格。見 SA0_MODEL_DIAGRAM_CAPABILITY.md §19.11。",
+      "pr": "#154",
+      "merged": "TBD"
     }
   ]
 }

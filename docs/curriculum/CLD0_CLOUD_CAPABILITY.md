@@ -1,0 +1,85 @@
+# CLD-0：雲端基礎設施島的課程能力對應
+
+> 2026-12-09。目標：讓雲端基礎設施島（`cloud-infrastructure`，前綴 CLD，15 堂）可以分批撰寫、驗證、發布。
+>
+> - 本階段把島嶼登錄在 `network-servers` 與 `devops-cicd` 之間（系統與雲端工程群島的順序），並建立逐課的對應（`CLD_SHAPES`、`cloudFromBlueprint`）。
+> - 第一批 CLD-1 同時發布 CLD01–CLD02，兩堂只用已經存在的 `case-analysis`。
+> - 其餘需要新引擎階段的課，由 `CLOUD_STAGES_BUILT` 擋住，直到階段建好。
+> - 進度由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算；課程內容見 [CLOUD_INFRASTRUCTURE_ISLAND](CLOUD_INFRASTRUCTURE_ISLAND.md)。
+
+## 1. 範圍與先修
+
+- 島外先修只有 LNX12（SSH）與 SRV01（位址、名稱與請求），兩堂都已發布。
+- 本島不需要機器學習島或深度學習島。
+- 藍圖的活動名稱 case-study-board、decision-simulation、cost-calculator、pipeline-diagram 沒有登錄為活動。這些名稱留在藍圖裡，逐課對應到已經存在的活動，做法與 CICD、KUB、OPS 相同。
+- 藍圖的 deployment-simulator 對應到 devops-explorer 的 D2，但 D2 是發布策略的模擬（recreate、rolling、blue-green、canary），教不了虛擬機或 Terraform。因此 CLD03、CLD10、CLD11 不用 D2，改用新的終端機階段。
+
+## 2. 逐課對應（`src/content/curriculum/lessons.ts` 的 `CLD_SHAPES`）
+
+| 課 | 藍圖活動 | 能力／活動 | 用到的階段 | 狀態 |
+|---|---|---|---|---|
+| CLD01 雲端運算概論與服務模型 | case-study-board | `case-analysis`／`case-analysis` | CA1（服務模型分類、共同責任矩陣）、CA7（按用量與固定成本的衍生欄與損益平衡） | CLD-1 |
+| CLD02 區域、可用區與帳號結構 | architecture-diagram | `case-analysis`／`case-analysis` | CA1（帳號 × 環境的隔離矩陣）、CA2（區域選擇的決策表）、CA7 | CLD-1 |
+| CLD03 雲端虛擬機 | deployment-simulator | `terminal`／`terminal-sim` | E7 ssh、E8 腳本、**E41 cloud** | 等 E41 |
+| CLD04 VPC 與雲端網路 | architecture-diagram | `network-protocol`／`packet-journey` | subnet（CIDR）、table（路由表、NAT）、firewall（安全群組：預設拒絕與 established） | 可寫 |
+| CLD05 IAM 身分與權限 | decision-simulation | `case-analysis` | CA1（角色 × 動作的最小權限矩陣）、CA2（明確拒絕 > 允許 > 預設拒絕，MFA 條件）、CA9（金鑰輪替） | 可寫；學員不寫 JSON 政策，課文要說明 |
+| CLD06 物件儲存 | cost-calculator | `case-analysis` | CA7（儲存類別 × 容量 × 價格、生命週期）、CA8（圖）、CA2（封鎖公開存取 × 政策 → 是否公開） | 可寫；預簽章網址以到期時間的計算教 |
+| CLD07 託管資料庫 | architecture-diagram | `architecture-diagram` + `network-protocol`／`architecture-diagram` | DB19 的 `content.ops`（備份還原、讀取複本），network 的 firewall 任務（私有連線） | 可寫 |
+| CLD08 AWS 與 GCP 服務對照 | case-study-board | `case-analysis` | CA1（服務 → 類別）、CA2（需求 → 服務類型） | **等負責人決定命名**（§5） |
+| CLD09 基礎設施即程式碼 | pipeline-diagram | `terminal`／`terminal-sim` | E41、**E42**（第二次 plan 沒有變更＝冪等；以 CLI 改過的資源出現在 plan＝漂移） | 等 E42 |
+| CLD10 Terraform 入門 | deployment-simulator | `terminal`／`terminal-sim` | E41、**E42 terraform** | 等 E42 |
+| CLD11 Terraform State 與模組 | deployment-simulator | `terminal`／`terminal-sim` | E42、**E43 tf-state** | 等 E43 |
+| CLD12 雲端安全基礎 | case-study-board | `case-analysis` | CA9（資源清單的安全基準規則）、CA1（嚴重度分類） | 可寫 |
+| CLD13 雲端成本管理 | cost-calculator | `case-analysis`／`kpi-dashboard` | CA7（時數 × 單價、依標籤加總、預留與隨需的損益平衡）、CA8、CA9（必要標籤） | 可寫 |
+| CLD14 備份與災難復原 | decision-simulation | `architecture-diagram` | restore（快照與日誌的 RPO）、failover（非同步跨區複寫會掉資料，同步多可用區不會），加上 **RTO** 欄位 | 等 RTO |
+| CLD15 綜合專題 | challenge-stages | `terminal` + `visualization`／`challenge-stages` | E41–E43 | 等 E41–E43 |
+
+`validateCurriculum` 的配對規則限制了這些選擇：
+
+- `case-analysis` 只能與 `model-diagram`、`visualization`、`web-code` 搭配，所以 CLD02、CLD05 不能同時用終端機或網路場景。
+- `devops-explorer` 只能與 `terminal`、`visualization` 搭配。
+- 程式課（`program-code`、`python-code`）不能與其他能力搭配。
+
+## 3. 新的引擎階段（最小集合）
+
+三個終端機設定檔，接在 `autoscaling`（E40）之後；另外擴充一個既有的模擬，不算新階段。
+
+| 階段 | 內容 | 給哪幾課 |
+|---|---|---|
+| E41 `cloud` | 虛構供應商「白鷺雲」的 CLI，操作模擬的帳號狀態：映像、機型（虛構價格）、金鑰對（沿用 E7）、`--user-data` 在第一次開機時由 E8 的腳本引擎執行；執行、停止、啟動、終止的生命週期，包括停止後公有 IP 改變、終止後根磁碟被刪除；新的虛擬機成為可以 ssh 進去的 E7 遠端機器 | CLD03、CLD09、CLD10、CLD15 |
+| E42 `terraform` | HCL 子集（provider、resource、variable、output、參照與 `depends_on`），`init`、`validate`、`plan`、`apply`、`destroy` 作用在 E41 的帳號上並寫出本機 state；原地更新與重建、相依順序 | CLD09、CLD10、CLD11、CLD15 |
+| E43 `tf-state` | 放在虛構 `*.example` 主機的遠端 state 與鎖定、本機模組、各環境的目錄、`import`、`state list／mv／rm` | CLD11、CLD15 |
+| RTO | DB19 的還原模擬加上選填的復原時間欄位（現在只問 recoveryPoint 與 dataLoss） | CLD14 |
+
+- 每個階段有自己的 `tests/terminal-e4x.test.ts` 與說明文件，沿用 CICD、KUB 的慣例。
+- 所有已發布的終端機課在每個階段之後都要逐位元組重播相同。
+- Terraform 是真實工具的名稱，比照 docker、kubectl 的先例使用；provider 與 registry 都是虛構的。
+
+## 4. 批次
+
+| 批次 | 內容 |
+|---|---|
+| CLD-0 + CLD-1 | 登錄島嶼、`CLD_SHAPES`、本文件；發布 CLD01–CLD02（不需要新引擎） |
+| CLD-2 | 建 E41；發布 CLD03–CLD05 |
+| CLD-3 | 發布 CLD06–CLD08（不需要新引擎；CLD08 等 §5 的決定） |
+| CLD-4 | 建 E42；發布 CLD09–CLD10 |
+| CLD-5 | 建 E43；發布 CLD11–CLD13 |
+| CLD-6 | RTO 欄位；發布 CLD14–CLD15 |
+
+批次編號在合併時取下一個空號。批次 80（DSY-1）與 81（MIS-4b）已由其他工作線預定。
+
+## 5. 待負責人決定
+
+- **CLD08「AWS 與 GCP 服務對照」與本專案的命名規則衝突。** 課程資料只用虛構名稱，商業供應商不模擬也不標價。可以考慮兩個做法：
+  - 保留標題，只寫服務類別層級的名稱，不寫價格、版本或規格，並註明名稱可能改變；
+  - 改名為「跨雲服務對照」之類的標題，以兩家虛構供應商教，課文只在說明中提到真實供應商的名稱。
+- 這個決定只影響 CLD08（CLD-3）。在決定之前，本島其他課都用虛構的「白鷺雲」。
+
+## 6. 數字欄位的單位（CLD-1 整合時的檢查）
+
+`case-analysis` 的數字欄位由 `CASE_UNIT`（`src/lib/case/check.ts`）決定學習者可以在數字後面加哪些單位：元、萬元、%、個月、年、月、週、天、小時、分鐘、次、個、件、項、筆、條、種、倍、分、位、家、單、杯、箱。其他單位（`次/秒`、`ms`、`rps`、`Mbps`、`GB`、`IOPS`，以及「機器小時」這種前面多了字的寫法）都會被判為「要填一個數字」。
+
+- **本島的寫法**：數字欄位的 `query` 只在單位屬於 `CASE_UNIT` 時才寫 `unit`（參考解答會帶著它顯示，學習者也可以照著打）；其他單位寫在欄位名稱的括號裡、不寫 `unit`，題目敘述明說「只填數字」。CLD-1 整合時 CLD02 的 `次/秒` 與 `ms` 就是照這個方式改的（瀏覽器測試照參考解答打入「500 次/秒」被拒絕）。
+- **回歸測試**：`tests/cloud-capability.test.ts` 對本島每個數字欄位檢查：只填數字通過、錯的數字是 `value.wrong`、加上 `次/秒`、`ms`、`rps`、`Mbps`、`GB`、`IOPS`、`機器小時` 是 `value.format`；每個 `unit` 都必須屬於 `CASE_UNIT`。
+- **其餘課程的盤點**：CLD05（政策的分類與決策表）、CLD08（服務對照的分類）、CLD12（錯誤設定的分類，計數用「個」「項」）幾乎沒有數字欄位；CLD06 的儲存費用以元計（`CASE_UNIT` 有），容量（GB、TB）只出現在欄位名稱；CLD13 的成本、比例與閒置資源數是元、%、個（都有），延遲或 IOPS 若出現在表格只作為條件欄；CLD14 的 RPO、RTO 以分鐘、小時計（都有）；CLD04 是 `network-protocol` 練習，CLD03、CLD09–CLD11 是終端機練習，都不經過 `CASE_UNIT`。
+- **結論**：目前核准的課程不需要擴充 `CASE_UNIT`，不為 CLD02 單獨修改引擎。若之後的課真的要學習者打出 GB、Mbps、ms 之類的單位，另開一個工作項目提出向後相容的引擎改動（例如逐欄指定可接受的單位），不放在課程批次裡。

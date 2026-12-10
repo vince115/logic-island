@@ -1,6 +1,6 @@
 # MIS-0：管理資訊系統島的教學方式（重用 `case-analysis`，設計）
 
-> **MIS-0 已實作**（登錄與 `MIS_SHAPES` 的 MIS01–MIS03，見文末 §13「MIS-0 實作紀錄」）；**MIS-1 已發布 MIS01–MIS03**，島嶼開放（§13.6、[INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)）；**MIS-3a 已實作 CA7、CA9、CA8 並登錄 `kpi-dashboard`**（§14，2026-12-06），`MIS_SHAPES` 有 MIS06–MIS09 的列；CA10、CA11 仍未進行；§9.1 的決定見 §9.1a（2026-12-06），MIS-2 據此發布 MIS04–MIS05。以下 §0–§12 是原本的設計，未改寫。
+> **MIS-0 已實作**（登錄與 `MIS_SHAPES` 的 MIS01–MIS03，見文末 §13「MIS-0 實作紀錄」）；**MIS-1 已發布 MIS01–MIS03**，島嶼開放（§13.6、[INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)）；**MIS-3a 已實作 CA7、CA9、CA8 並登錄 `kpi-dashboard`**（§14，2026-12-06），`MIS_SHAPES` 有 MIS06–MIS09 的列；MIS-3 已發布 MIS06–MIS09（§15）；**MIS-4a 已實作 CA10 與 SQL 資料集 `warehouse`**（§16，2026-12-09），`MIS_SHAPES` 有 MIS10–MIS14 的列；CA11 仍未進行；§9.1 的決定見 §9.1a（2026-12-06），MIS-2 據此發布 MIS04–MIS05。以下 §0–§12 是原本的設計，未改寫。
 >
 > 2026-12-04。**設計文件，尚未實作**：本階段只有這份文件，沒有程式、課程、套件、旗標、3D 或 `mapState` 的改動，也沒有執行任何測試。依據是任務提供的檔案副本（目前分支的純檔案複本，沒有 `node_modules`），文中的路徑都是實際讀過的檔案。目標：讓管理資訊系統島（`information-systems`，前綴 MIS，20 堂）可以撰寫、驗證、發布，盡量重用系統分析與設計島（SA）剛建好的 `case-analysis`（引擎階段 CA1–CA3，[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §17），只補 MIS 真正需要、而且可以給其他島重用的最小擴充。之後的進度與下一批仍由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算。
 
@@ -820,11 +820,108 @@ type CaseExercise = /* … */ | {
 - `mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。
 - 2026-12-09：#140 合併為 main `c077683`，Vercel 部署成功；在 Production 以 Chromium（桌機與 iPhone 13）驗收 MIS06–MIS09：頁面、練習板、圖、檢查與重設、學習紀錄重新整理後保留、375 px、課綱目錄的 318 堂與本島 9 堂（[TESTING_STATUS](../handoff/TESTING_STATUS.md) 的「MIS-3 的合併與 Production 驗證」）。管理資訊系統島 9／20。
 
-## 16. MIS-BPMN 實作紀錄（2026-12-09，批次 __BATCH_MIS__）
+
+## 16. MIS-4a 實作紀錄：CA10 與 SQL 資料集 `warehouse`（2026-12-09）
+
+> 2026-12-09，MIS-4a。範圍依任務說明：只做引擎與資料集，**沒有寫任何課**（同 MIS-3a）。建了 `case-analysis` 的階段 CA10（供應鏈週期模擬）與 SQL 資料集 `warehouse`／`warehouse-b`（星狀綱要），`MIS_SHAPES` 加上 MIS10–MIS14 五列，`CASE_STAGES_BUILT` 是 CA1–CA4、CA7–CA10。**沒有做**：CA11（MIS15 起仍等它）；ER 與 SQL 的課程測試、E2E 擴充到 MIS11 隨 MIS11 的課一起做（現在沒有 MIS 的 SQL 課，改了也測不到東西）；`island-capabilities.json` 的 status 維持 `missing`，只改 note。
+
+### 16.1 做了什麼
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/case/types.ts` | `CaseSupply`（`tiers`、`demand`、`forecast`、`share`、`worked`）；`CaseScenario.supply`；`CASE_LIMITS` 加 `supplyTiers` 4、`supplyWeeks` 26、`supplyLeadTime` 4、`supplyAverage` 4、`supplyDemand` 10,000、`supplyStart` 100,000 |
+| `src/lib/case/supply.ts`（新，174 行） | CA10：`simulateSupply`（§5.4 的五條規則，精確的有理數，訂單只四捨五入一次）、虛擬表格 `supplyTables`／`withSupplyTables`（冪等）、`supplyProblems`（形狀與上限）、課文用的 `supplyRules`（五條規則的文字，依情境的預測方式與分享）與 `forecastText`、`weekLabel`；探索器的資料 `explorerRuns`（探索器提供的每一種設定都在伺服器先跑好，只傳整數與文字）。沒有頂層的函式呼叫（§7） |
+| `src/lib/case/derive.ts` | `resolveScenario` 先算衍生欄，再加上供應鏈的虛擬表格：查詢、圖、驗證都在伺服器看到同一份算好的情境，練習的 chunk 不匯入 `supply.ts` |
+| `src/lib/case/validate.ts` | 只有供應鏈的情境也算有資料；作者的表格 id 不能以 `supply:` 開頭；`supplyProblems` 加上情境前綴；`worked` 的情境不能出題問它的虛擬表格（答案已顯示）；圖畫出的虛擬表格只能用 `chart` 查詢出題 |
+| `src/components/curriculum/case-supply.tsx`（新，伺服器） | `SupplyInputs`：各層（前置時間、期初庫存）、終端需求、資訊分享與五條規則（`<ol>`，標明「教學用的簡化，不是真實企業的做法」）；不是 `worked` 時說明「逐週結果沒有列出：練習要你依上面的規則自己推算」。`SupplyWorked`：只在 `worked` 時畫探索器，資料由 `explorerRuns` 在伺服器算好 |
+| `src/components/curriculum/supply-lazy.tsx`（新）、`supply-explorer.tsx`（新，用戶端） | 探索器（§16.4、§16.6）：`next/dynamic` 延後載入，有自己的載入中與載入失敗說明（不用練習板的字）；沒有引擎的程式；資訊分享的兩個選項按鈕與「預測方式」選單、共用的 `Stepper`（「第 n 週／共 N 週」）、`aria-live="polite"` 的一行（每一層收到、到貨、訂、庫存，截成 0 時註明）、裝飾用的長條（`aria-hidden`）、整個結果的表格（目前的週以 ▶ 與 `aria-current="step"` 標出）與全距、放大倍數的一句話。只用行內樣式，沒有新的 CSS |
+| `src/components/curriculum/case-lesson.tsx` | 情境先畫供應鏈的輸入與規則；虛擬表格只在 `worked` 時畫；練習問到虛擬表格時，題目下方說明數字來自模擬、頁面沒有列出結果 |
+| `src/lib/sql/datasets.ts` | `warehouse`（顯示）與 `warehouse-b`（隱藏，`hidden: true`）：一張事實表 `fact_sales`（90 列）與三張維度表 `dim_date`（6 個月、Q1／Q2）、`dim_store`（6 家、三區）、`dim_product`（5 項、三類）；`revenue` ＝ `quantity` × `unit_price`；兩份都有一家沒有銷售的門市與一項沒有賣出的商品（外部連接的題目）；`-b` 的鍵與數字不同（季的大小相反、營收最高的門市不同） |
+| `src/content/curriculum/lessons.ts` | `CASE_STAGES_BUILT` 加 CA10；`MIS_SHAPES` 的 MIS10–MIS14（16.3） |
+| `docs/curriculum/data/island-capabilities.json` | `information-systems` 的 note（status 維持 `missing`）；兩個進度檔以腳本重新產生 |
+| 測試 | 新增 `tests/case-supply.test.ts`（16 項）、`tests/case-supply-dom.test.tsx`（8 項）、`tests/support/case-fixture.ts` 的 `supply()`；修改 `tests/mis-capability.test.ts`、`tests/sa-capability.test.ts`、`tests/ui-capability.test.ts`、`tests/ixd-capability.test.ts`、`tests/sql-engine.test.ts`（16.7） |
+
+### 16.2 形狀（最小的例子）
+
+```ts
+// 情境：兩層、前置時間都是 1 週、以本週收到的需求預測、不分享（tests/support/case-fixture.ts 的 supply()）
+{ id: 'supply', title: '兩層的飲料杯供應鏈', description: '…',
+  supply: { tiers: [{ id: 'retailer', label: '零售商', leadTime: 1, start: 20 }, { id: 'wholesaler', label: '批發商', leadTime: 1, start: 30 }],
+    demand: [10, 10, 14, 10, 10, 10], forecast: 'last', share: false } }
+// 引擎產生的表格（resolveScenario 之後）：
+//   supply:retailer、supply:wholesaler：週｜收到的需求｜到貨｜訂單｜庫存（列是「第 1 週」…）
+//   supply:summary：層｜訂單最小｜訂單最大｜訂單全距｜放大倍數（兩位小數）
+// 練習照常用 cell、select、rank 或 CA8 的圖，例：
+{ kind: 'number', blank: { id: 'amp', label: '放大倍數',
+  query: { query: 'cell', table: 'supply:summary', column: '放大倍數', where: [{ column: '層', op: '==', value: '批發商' }] } } }   // 11.50
+```
+
+### 16.3 `MIS_SHAPES` 的 MIS10–MIS14
+
+| 課 | 藍圖活動 | 活動 | 能力 | 階段 |
+|---|---|---|---|---|
+| MIS10 供應鏈管理 SCM | decision-simulation | `case-analysis` | case-analysis | CA1、CA7、CA8、CA10 |
+| MIS11 資料倉儲與 OLAP | sql-playground | `sql-playground` | sql、er-diagram | —（資料集 `warehouse`） |
+| MIS12 商業智慧 | kpi-dashboard | `kpi-dashboard` | case-analysis | CA1、CA7、CA8 |
+| MIS13 決策支援系統 | decision-simulation | `case-analysis` | case-analysis | CA1、CA2、CA7 |
+| MIS14 IT 治理 | case-study-board | `case-analysis` | case-analysis | CA1、CA7 |
+
+MIS11 依 §4.2、§9.1 第 2 項不和 `case-analysis` 同課（沒有 †）。`misFromBlueprint` 對 MIS15–MIS20 仍拋出「no information-systems lesson shape」。
+
+### 16.4 與 §5.4 不同的地方
+
+- **虛擬表格多一欄「到貨」**（§5.4 列的是週、收到的需求、訂單、庫存）：庫存的算式要用到它，課文與練習可以直接問「第 4 週到貨多少」，不必另外推算。
+- **到貨的穩定狀態**：§5.4 規則 4 說開始前「到貨量是第 1 週的值」；實作是第 1 週以前的到貨都等於這一層**第 1 週的訂單**（`placed[max(0, t − L)]`）。第 1 週的訂單就是第 1 週收到的需求（F₁ − F₀ ＝ 0），兩種說法在規則 2 下相同，課文照「第 1 週的訂單」寫。
+- **規則 2 的 `average`**：不足 n 週時以第 1 週的值補齊、不四捨五入；分享時每一層都用終端需求 Dₜ 預測（第一層本來就是），所以分享只改變第 2 層以上。
+- **截斷的記號**：每週多一個 `cut`（算出的訂單小於 0），探索器在那一週註明「（算出的訂單小於 0，訂 0）」；表格只顯示截斷後的訂單。
+- **練習的限制**（§5.4「`worked` 時不能出題」之外）：圖畫出的虛擬表格只能用 `chart` 查詢出題（其他查詢的答案在圖上），與 CA8 對顯示的衍生欄的規則相同。
+- **探索器不跑引擎**（§5.4 寫探索器自己模擬）：伺服器以 `explorerRuns` 先跑好每一種設定（分享與不分享 × 本週的值、最近 2、3、4 週的平均；情境若用 1 週平均，選單多列一項讓初始值存在），以整數與文字傳給探索器。第一版在瀏覽器裡跑 `simulateSupply`，Turbopack 因而把 `rational.ts` 與對比的計算從練習的 chunk 移到一個兩者共用的新 chunk，每一堂有練習的課都會多下載一個檔案；改成伺服器先算之後，練習的 chunk 與 main 逐位元組相同。探索器只改變自己畫的內容，頁面上的表格與練習不受影響。
+- **探索器的載入與失敗**：載入中寫「逐週探索器正在載入…上方的表格已列出這個範例的完整結果。」；chunk 載入失敗時是 `role="alert"`「逐週探索器沒有載入成功（可能是網路中斷）。上方的表格已列出這個範例的完整結果。」與「重新整理頁面」按鈕。不用練習板的「練習正在載入…」「這個練習沒有載入成功」（整合負責人的條件，§16.6）。`loading` 也讓探索器有自己的 Suspense 邊界（同 `case-lazy.tsx`）。
+- **終端需求固定不變**是驗證錯誤（放大倍數的分母是 0），探索器改設定不會改變終端需求，所以不會遇到。
+
+### 16.5 給 MIS10–MIS14 作者的限制
+
+共通：§14.5 的限制都仍然適用（只用已建的衍生欄種類、圖在伺服器畫且旁邊有等效的表格、教學公式在課文寫明、不用真實的廠商與數字）。
+
+- **MIS10**（CA1、CA7、CA8、CA10）：一個 `worked` 的範例情境（頁面顯示逐週表格、摘要與探索器）＋至少一個不是 `worked` 的練習情境（只顯示輸入與規則，練習要學習者推算）。可以出——某層某週的訂單、到貨或庫存（`cell` 加 `where` 週）；某層訂單的全距或放大倍數（`cell` 問 `supply:summary`）；放大最多的層（`rank`）；庫存超過某數的週（`select`）；分享與不分享的比較要寫成兩個情境（引擎一個情境只有一種設定）；安全庫存與再訂購點用 CA7 的衍生欄，公式照 §5.6（安全庫存 ＝ 最大日需求 × 最長前置時間 − 平均日需求 × 平均前置時間；再訂購點 ＝ 平均日需求 × 平均前置時間 ＋ 安全庫存），課文寫明是教學公式。限制：2–4 層、2–26 週、前置時間 0–4 週、平均 1–4 週、需求 0–10,000 的整數、期初庫存 0–100,000；終端需求不能每週都一樣；手算的題目選 2 層、6–8 週、前置時間 1 的情境，學習者才算得完。
+- **MIS11**（sql、er-diagram，資料集 `warehouse`）：練習場的 SQLite 是 sql.js 的 3.49.1（`select sqlite_version()`），**沒有 `GROUP BY ROLLUP`／`CUBE`／`GROUPING SETS`**；上捲（roll-up）以分組查詢再 `UNION ALL` 合計列、或分別查詢不同的粒度示範；切片（slice）是 `WHERE` 固定一個維度，切塊（dice）是固定多個維度，鑽研（drill-down）是加一個較細的分組欄。每個練習都要有 `hidden: ['warehouse-b']`，答案在隱藏資料上必須不同（`tests/curriculum-sql.test.ts` 檢查）。星狀綱要的 ER 練習沿用 `er-diagram` 的角色（事實表的外鍵、維度表的主鍵）。
+- **MIS12**（CA1、CA7、CA8，`kpi-dashboard`）：§3.2 的題型都已有工具（矩陣、`accept` 的分類、CA8 的 `chart` 查詢）；同 MIS07 的限制。
+- **MIS13**（CA1、CA2、CA7）：§3.2 的題型都已有工具：what-if 的衍生欄、依群組排名的 `range`、期望值以 `sum` 的 `product` 加 `where`（CA1）；機率只用整數百分比，課文自己說明期望值（藍圖的 `gaps: probability`，§9.1 第 6 項）。
+- **MIS14**（CA1、CA7）：RACI 的「每列恰好一個 A」用矩陣 `count` 的值清單（MIS-3a 已建，A 兼 R 寫成「A／R」同時算進兩條規則）；沒有當責者的決策用 `select` 加空白的 `where`；可用率與 SLA 內解決率用 `ratio`。
+
+### 16.6 頁面與載入（初始 JavaScript：整合負責人的決定）
+
+**量法**：兩份副本各自執行 `next build`（環境變數只有 `LOGIC_ISLAND_REGIONAL_WORLD=1`，與 Production 相同）：main `c077683` 與本分支；把每頁預先產生的 HTML 裡 `<script src>` 的檔案加總（原始、gzip −9、brotli 11，位元組），並比對每個檔案的 sha256（§17.9、§14.6 的量法，腳本在暫存區，沒有提交）。
+
+| 頁面 | main `c077683` | 本分支 | 差異 |
+|---|---|---|---|
+| `/`、`/curriculum`、`/world`、`/islands`、`/trials`、`/learn`、`/learn/color-contrast`、`/regions/design`、`/regions/cs` | 例：`/` 699,437／221,440／192,014（12 個檔案） | 同一批檔案、sha256 相同 | 0 |
+| 每一堂課的頁面（量了 SA01、MIS01、MIS08、MIS09、F01、DB01、WEB01、UI10、IXD03：同一條路由，15 個檔案） | 2,756,035／921,420／753,375 | 2,756,854／921,878／753,853 | **＋819／＋458／＋478** |
+| 其中：共用的課程 chunk（`case-lazy.tsx` 與 `supply-lazy.tsx` 在這裡） | 215,506 | 216,224 | ＋718（探索器的 `next/dynamic` 載入器與它自己的載入中、載入失敗說明） |
+| 其中：另外兩個檔案（Turbopack 重新分配的 runtime 與 chunk 表） | 12,851 ＋ 218,082 | 24,545 ＋ 206,489 | ＋101（chunk 表多一個延後載入的檔名） |
+| 練習的 chunk（延後載入） | 38,574／13,529／12,041 | 同一個檔案、大小相同 | 0 |
+| 探索器的 chunk（新，延後載入，只有畫出 `worked` 供應鏈範例的頁面下載） | — | 4,021／1,873／1,555 | 新增 |
+
+- **整合負責人的決定（2026-12-09，web／SA／MIS 這條線的整合負責人，不是產品負責人的批准）**：接受課程頁初始 JavaScript 的增加。理由：這是 §7 設計的延後載入器，增加很小、只在課程頁，與 W17（＋965）、MIS-3a 練習板的載入修正（＋460）同類。另一個做法（經 `case-lazy.tsx` 的練習板載入器畫探索器，初始 JavaScript 不變）會讓供應鏈範例顯示練習板的載入與失敗字樣，是用產品文字的錯誤換零位元組，所以不採用。條件：(1) 寫出精確的量測（上表）；(2) 初始的 chunk 只有 `next/dynamic` 載入器與 chunk 表的一項，沒有 CA10 的引擎、探索器或資料集的程式，探索器的 chunk 只在有 `worked` 供應鏈範例的頁面下載；(3) 探索器有自己的載入與失敗字樣，不用練習板的，練習不依賴它；(4) 不為了位元組改任何門檻或預算測試（沒有測試固定課程頁的初始 JavaScript，所以沒有要改的期望值）。
+- 決定時量到的是 ＋261／＋290／＋435（第一版：只有載入器，沒有自己的載入與失敗字樣）；條件 (3) 的兩句話與失敗時的按鈕加上 ＋558 原始位元組，最後是上表的 ＋819／＋458／＋478。
+- **條件 (2) 的檢查**：課程頁的 15 個初始檔案裡，搜尋 CA10 引擎與探索器獨有的字串（「the end demand never changes」「supply: needs」「逐週紀錄（模擬算出）」「訂貨規則」「這組設定的逐週結果」「逐週探索器：」）與資料集的表名（`fact_sales`、`dim_product`）都沒有；只有共用的課程 chunk 有載入器的兩句話（「逐週探索器正在載入…」「逐週探索器沒有載入成功」）。探索器的字串只在它自己的 chunk；資料集在 SQL 的延後載入 chunk（與其他資料集一起）。`e2e/case-analysis.spec.ts` 另檢查首頁、課綱、SA01、MIS09 不下載探索器的 chunk。
+
+### 16.7 驗證紀錄
+
+在暫存的檢查副本（main `c077683` ＋本批）執行；建置只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`。
+
+- TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 202 檔：第一次完整執行（探索器改成由伺服器先算之前）6250 passed／0 failed／9 skipped；改完之後再跑一次是 6248 passed／4 failed／9 skipped。4 個失敗都是 5 秒上限的逾時（5,015–5,303 ms）：KUB11、KUB12 的終端機課，以及讀取 release build 的 world-review，都與本批無關。當時其他 session 的跨瀏覽器測試讓負載到 20–36；只重跑這四個檔案時，main `c077683` 在同樣負載下失敗 29 項。本批改動的測試（`case-supply` 兩個檔）24／24 通過；乾淨的完整執行以 CI 的 `gates` 為準；release build 通過。
+- 新測試：`tests/case-supply.test.ts` 16 項——§5.4 的手算例子（逐週的訂單、到貨、庫存）、截斷與「不補回」、平均的不足週數與不四捨五入、前置時間 0 與 2、四條鏈上分享都降低第 2 層以上的放大倍數、以只用整數的另一份實作交叉核對 96 組設定、虛擬表格與 `cell`／`rank`／`select`、上限與驗證訊息（`worked` 不能出題、圖畫出的表只能用 `chart`）；`tests/case-supply-dom.test.tsx` 8 項（§16.1）；`tests/sql-engine.test.ts` 多 2 項（星狀綱要的外鍵都對得上、營收 ＝ 杯數 × 單價、隱藏資料改變每一個彙總與排名的答案）。
+- E2E（release build，桌機＋手機）：`case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities` 以 4 個 worker：206 項 203 passed／1 skipped（手機不測剪貼簿，與之前相同）／2 failed。兩個失敗都是新加的「探索器只在有供應鏈範例的課程頁載入」：它原本以「逐週探索器」辨認探索器的 chunk，加上整合負責人要求的載入中與失敗字樣之後，共用的課程 chunk 也有這四個字。改成只認探索器自己的 chunk 才有的「逐週探索器：」「這組設定的逐週結果」之後重跑 2／2 passed。第一次失敗的紀錄保留在暫存區。
+- `regional-world`（旗標建置，測試的程序也帶 `LOGIC_ISLAND_REGIONAL_WORLD=1`；第一次執行忘了帶，跑成旗標關閉的測試，是執行方式的錯誤，不計）：2 個 worker 39 passed／8 skipped／3 failed——`stress=glb` 的「release build 是一般地圖」桌機與手機，以及手機的「焦點跟著網址」。三項以 1 個 worker 重跑仍失敗；main `c077683` 的建置在同樣條件下跑同樣四項：`stress=glb` 桌機與手機也失敗（已知：負載下的逾時），「焦點跟著網址」通過。這一項再各重複 3 次：本分支 3／3 通過，main 2／3（1 次失敗，與本分支第一次的錯誤相同：按「返回全景」之後網址仍帶 `&island=databases`）。所以兩者都是 3D 頁面在負載下的不穩定，不是本批造成：`/world`、`/world/cs`、`/world/ai`、`/world/design` 的初始 JavaScript 與 main 逐位元組相同，本批沒有改 3D 的任何檔案。執行時另有其他 session 的 Playwright 在跑。
+- 合併 main `ee3d935`（#146：只改 e2e 的輸入轉接與文件，沒有 `src/`）之後的樹，同一個副本、同樣的建置：tsc 0 個錯誤；ESLint 0 個錯誤（同樣 12 個警告）；Vitest 202 檔 6251 passed／1 failed／9 skipped，唯一的失敗是 AIF06 的 Python 測試 5,502 ms 超過 5 秒上限（與本批無關，`python-capability` 單獨重跑 203 passed）；release build 355 頁，課程頁、`/`、`/curriculum`、`/world`、`/learn`、`/trials`、`/islands` 的初始檔案與上一次量的建置逐檔 sha256 相同（§16.6 的數字不變）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities` 以 4 個 worker：205 passed／1 skipped／0 failed；`regional-world` 以 2 個 worker（測試程序帶旗標）：42 passed／8 skipped／0 failed。
+- **沒有驗證的**：探索器只在 jsdom 與「不下載」的 E2E 測過，還沒有在瀏覽器看過真的範例（MIS10 發布時在 375 px 與鍵盤操作下檢查，§16.5）；ER 與 SQL 的課程測試、E2E 擴充到 MIS11 隨 MIS11 的課一起做；真機。
+
+## 17. MIS-BPMN 實作紀錄（2026-12-09，批次 __BATCH_MIS__）
 
 依 §9.1a 第 1 項的追蹤工作，在 model-diagram 的 MD2（BPMN 子集，`SA0_MODEL_DIAGRAM_CAPABILITY.md` §19）建好、SA07 發布之後，替 MIS04 與 MIS08 補上 BPMN 圖。這是**既有課程的升版（1.0.0 → 1.1.0），不是新課**：已發布課程數不變（+0），課程編號、網址、單元、先修與建議課、測驗題目與 case-analysis 練習都沒有改。批次名稱不用 MIS-4，因為 §6 的 MIS-4 是 MIS15–MIS19。
 
-### 16.1 做了什麼
+### 17.1 做了什麼
 
 - **`MIS_SHAPES`**：MIS04、MIS08 兩列加上 `model-diagram` 與 MD1、MD2（`capabilities: ['case-analysis', 'model-diagram']`，階段 CA1、CA2、MD1、MD2）；活動仍是 `case-analysis`（case 練習在前，課在路線上的位置與活動頁不變）。其他 MIS 列不變。
 - **`lessons.ts`**：兩堂課的大綱以 `{ ...misFromBlueprint(...), version: '1.1.0' }` 升版，摘要加上「畫成 BPMN 圖」；分鐘數不變（55 分）。
@@ -834,12 +931,12 @@ type CaseExercise = /* … */ | {
 - **引擎的一處修正**（MD2，與 #144 一起合併）：`bpmn.lane` 原本要求有泳道時每個元素都在泳道裡，連沒有畫泳道的池（另一家公司，例如 MIS04 的供應商）也算違規；改為沒有泳道的池整個由一個參與者負責，裡面的元素不必在泳道裡（`src/lib/model/flow-rules.ts`、`tests/model-flow.test.ts`、SA0 規則表）。
 - **`scripts/course-progress.ts`**：批次可以有 `upgrades`（升版的已發布課程），批次表的課程欄寫「升版：MIS04、MIS08」；`lessons` 是空的，所以每課表的 Commit 欄仍指向發布它們的批次 65、78。既有批次的列輸出不變。
 
-### 16.2 測試（門檻都沒有降低）
+### 17.2 測試（門檻都沒有降低）
 
 - 以前寫死「只有 SA06、SA07 用 model-diagram」「MIS 沒有一列用 model-diagram」的斷言，改成逐一列出 SA06、SA07、MIS04、MIS08（`tests/curriculum.test.ts`、`tests/sa-capability.test.ts`、`tests/model-capability.test.ts`、`tests/mis-capability.test.ts`），MIS04、MIS08 的整列（能力、活動、版本 1.1.0、有 `cases` 也有 `models`）逐欄比對；其他 MIS 課逐列確認沒有 `models`。
 - `tests/sa-capability.test.ts`：同時有 case-analysis 與 model-diagram 的課，原本規定活動必須是 model 活動（SA06 的 `uml-designer`）；MIS04、MIS08 明列為例外並斷言它們的能力與活動。
 - 內容檢查：`modelContentProblems` 沒有問題；兩個練習的參考答案通過、起始圖不通過，每個常見錯誤都以它標的規則或需求不通過。
 
-### 16.3 沒有改的
+### 17.3 沒有改的
 
 - 測驗、case-analysis 的情境與練習、課程編號與網址、單元、先修、學習紀錄格式；`mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。
