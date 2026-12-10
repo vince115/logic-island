@@ -975,11 +975,13 @@ export const DSY_SHAPES: Readonly<Record<string, DsyShape>> = {
   // own switch clicked (W1), every theme's contrast checked (W15, W16); which tokens vary (CA1).
   DSY04: dsyPage('design-token-board', ['W1', 'W15', 'W16', 'W18', 'CA1'], ['beginner', 'intermediate']),
   // Component anatomy: variants and sizes on the panel, states forced (W17), states told apart not by colour alone and
-  // the same state alike across variants (W15, W16); variants × sizes × states and their count (CA1, CA3).
-  DSY05: dsyPage('case-study-board', ['W15', 'W16', 'W17', 'W18', 'CA1', 'CA3'], ['beginner', 'intermediate']),
+  // the same state alike across variants (W15, W16); variants × sizes × states and their count, a derived column (CA1,
+  // CA7; DSY-2: CA7 replaces the CA3 the audit row named, which is finance).
+  DSY05: dsyPage('case-study-board', ['W15', 'W16', 'W17', 'W18', 'CA1', 'CA7'], ['beginner', 'intermediate']),
   // Component API specs, case-analysis first: a dialog's props, types and defaults (CA1 matrix), booleans replaced by
-  // composition (classify), defaults from a decision table (CA2); a dialog built from slots, observed (W5).
-  DSY06: dsyCase('case-study-board', ['CA1', 'CA2', 'W5']),
+  // composition (classify), defaults from a decision table (CA2); a dialog built from slots, observed (W5; W15's `every`
+  // reads each button in the actions slot).
+  DSY06: dsyCase('case-study-board', ['CA1', 'CA2', 'W5', 'W15']),
   // Accessibility built into components (a11y-checker, a page here as IXD09): focus outline and contrast in the panel
   // (W15, W17, W18), names, roles and Tab order (W5), a toggle's state after a click (W1); advanced (W18c): the markup's
   // aria-pressed and aria-expanded; an acceptance checklist (CA1).
@@ -1379,6 +1381,9 @@ const designSystems: Outline[] = [
   dsyFromBlueprint('DSY01', '區分風格指南、元件庫與設計系統，看同一個按鈕在三個頁面各做一次會出現什麼問題，以決策表判斷一個團隊是否需要設計系統，並說出導入與維護的成本。', 45),
   dsyFromBlueprint('DSY02', '把色彩、字體與間距的設計決策寫成具名的 token，用設計控制面板設定 token 的值並檢查用到它們的元件，再從一段樣式找出寫死而應改用 token 的地方。', 50),
   dsyFromBlueprint('DSY03', '把扁平的 token 清單分成基礎、語意與元件三層，用別名讓語意 token 指向基礎 token、讓元件跟著語意 token，換一個基礎值時整個產品一起改變。', 55),
+  dsyFromBlueprint('DSY04', '用語意 token 支援淺色與深色主題，在主題與品牌的規則裡覆寫語意 token、讓元件不必知道現在是哪個主題，並檢查每個主題、每個品牌的對比都合格。', 55),
+  dsyFromBlueprint('DSY05', '把元件拆成組成部分，定義變體、尺寸與狀態，讓不同變體的狀態分得出來且不只靠顏色、同一個狀態在每個變體一致，並算出組合數、刪掉不必要的變體。', 55),
+  dsyFromBlueprint('DSY06', '為元件設計清楚的屬性、型別與預設值，把一長串布林屬性改成組合與插槽，以決策表選預設值，寫出設計與工程共用的元件規格。', 50),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */

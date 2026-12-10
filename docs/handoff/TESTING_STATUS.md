@@ -82,6 +82,48 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### DSY-2：設計系統島 DSY04–DSY06（2026-12-09，`dsy/2-batch`，疊在 DSY-1 之上；DSY-1 分支已合併 main `5215c20`；2026-12-11 合併 main `a0bca32`）
+
+批次 85。隔離副本的樹與分支相同（旗標關）。
+
+合併 main `a0bca32`（#160 DSY-1、#161 CLD-3a、#162 MIS-BPMN）之後的樹 `463edb7`（2026-12-11，已發布 341／520）：
+
+- 衝突在 9 個檔案，每一份清單兩邊都保留：main 的 MIS10–MIS14、SA07 與 MIS11 的排除、CLD01／02／05／06、MIS-BPMN 的 `keepsCase`，加上 DSY04–DSY06。`sa-capability` 檢查「個案分析優先的課是 `['case-analysis', 'web-code']`」的那一行原本漏了 DSY06，這次補上。
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）。
+- Vitest 完整（機器負載 1.8–3）：**210 檔、6113 passed／430 skipped／0 failed**。
+- Production build 通過：373 個 HTML（main 370，多出 DSY04–DSY06 三頁）。
+- 初始 JavaScript：以同一個方法量 main `a0bca32` 與本批的 build（HTML 裡每個 `/_next/static` 的 script，gzip 第 9 級加總），兩邊相同：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，課程頁（DSY01、DSY03 與 DSY04–DSY06）都是 932,485 B。`static/chunks` 的 97 個 JS 檔內容完全相同，本批沒有新增或改變任何 JS。這個方法的數字與上面 DSY-1 head 時的量法不同，不能直接相比。
+- E2E（副本的 production build；桌機 1440 與 iPhone 13）：`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons` **495 passed／9 skipped／0 failed**。
+- 洩題掃描：`.next` 6829 段文字、`origin/main..463edb7` 70 段文字，都沒有私有題目的內容。
+
+再合併 main `3793a66`（#163，手機上的控制項字級下限 16 px）之後的樹 `b8b49ed`：
+
+- 衝突只有本檔（兩邊各加一段，都保留）。
+- Production build 通過，373 個 HTML；初始 JavaScript 與上面相同（`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，DSY05 的課程頁 932,485 B）。
+- E2E（桌機 1440 與 iPhone 13）：上面 5 個 spec 加上 `phone-controls`，**525 passed／9 skipped／0 failed**。
+- 375 px 量測 341 堂課，4328 個控制項全部 16 px，沒有一頁水平溢出；DSY04–DSY06 分別有 46、41、51 個控制項。
+
+以下是合併前（DSY-1 的 head `3ae3e7c` 加上本批）的結果：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告在 12 個沒有改的檔案，與 DSY-1 相同）。
+- Vitest 完整（機器負載 3–12）：**204 檔、6017 passed／1 failed／430 skipped**。
+  - 略過的同 DSY-1（Java 與私有題庫）。
+  - 唯一的失敗是 `webcode-states` 的清單：列出每一堂列出或強制元素狀態的課，DSY05 用到了 W17 而清單沒有它。補上 DSY05 的四個頁面與練習及狀態步驟數之後，該檔 18 個測試通過。沒有放寬斷言。
+  - Chromium 逐課檢查（`curriculum-webcode`）跑了 DSY04–DSY06：範例的敘述、參考解答、起始內容與常見錯誤都通過。
+  - 之後 IXD12 改了一處島名（只改文字），`ixd-capability`、`curriculum`、`webcode-states`、`dsy-capability`、`route-contract` 重跑 287 passed。
+- 契約清單逐一加上 DSY04–DSY06：curriculum、dsy、mis、sa、ui、ixd、webcode-capability；路由快照只多了 `theming-and-multi-brand`、`component-anatomy`、`component-api-specs`。
+- Production build 通過，預先產生的 HTML 由 357 增為 360。
+- 初始 JavaScript 與 DSY-1 的 head（`3ae3e7c`）逐位元組相同：`/` gzip 221,913 B；`/curriculum` 207,436 B；`/regions/design` 204,927 B；`static/chunks` 的 JS 內容集合 0 個不同。DSY04–DSY06 三頁與其他課程頁載入同樣的 15 個 script。
+- E2E（副本的 production build；Chromium 桌機 1440 與手機 iPhone 13；2 個 worker）：
+  - `curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`：**477 passed／9 skipped／0 failed**（9 個略過與 DSY-1 相同）。
+  - 每個練習：起始內容不通過；填入參考解答後通過。個案練習只用鍵盤填入。以 JSON reporter 確認 DSY 的 30 項（桌機、手機）都通過，沒有任何 `keyboard-not-covered` 標註。Firefox、WebKit 沒有跑。
+  - 320、375、390 px 的測試涵蓋 DSY01–DSY06，375 px 面板版面涵蓋 DSY02–DSY05。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：DSY01–DSY06 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 48 次，每次都是 200；console 與 page error 0、字面 Markdown 0、水平溢出 0。
+  - 完成流程（桌機）：六堂依序全對、讀完，重新整理後保留「已完成」；島的進度依序是 1／6 到 6／6。
+- 測驗逐題校對：DSY04、DSY05、DSY06 各 8 題，答案與解說和課文一致。
+- 洩題掃描：`origin/main..dsy/2-batch`（19 個 commit）136 段文字、`.next` 6647 段文字，都沒有私有題目的內容。私有題庫只讀取。
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了面板檢查所列的文字與外框。
 ### 手機上的控制項字級下限 16 px（2026-12-11，`fix/phone-16px-controls`，疊在 main `1045150`，再合併 `2bdebe5`）
 
 字級低於 16 px 的文字欄位、選單與文字區，在 iOS Safari 取得焦點時會放大頁面。全站把它們設為 12 px；case-analysis、web-code、terminal 與模型編輯器各自在手機上放大到 16 px，資料庫、network-protocol、SQL、LLM、devops 與 Kubernetes 的元件沒有。現在由課程頁 `<main>` 上的一條規則（`phone-controls.module.css`）統一處理，條件與 `case-board` 相同：寬度 760 px 以下，或觸控指標。
@@ -99,6 +141,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - `/islands/candidate` 的 HTML 沒有 `.floor` 的 class，這條規則選不到那一頁的任何元素。
 - 合併 main `14948f3`（CLD-3a，338 堂）之後：build 通過（370 個 HTML）；`phone-controls.spec.ts` 30/30 通過；375 px 量測 338 堂課，4164 個控制項全部 16 px（CLD06 有 34 個，CLD07 有 7 個），沒有一頁水平溢出。
 - 合併 main `a0bca32`（MIS-BPMN，#162）之後：build 通過（370 個 HTML）；`phone-controls.spec.ts` 30/30 通過；375 px 量測 338 堂課，4190 個控制項全部 16 px（MIS-BPMN 的 MIS04 有 39 個，MIS08 有 58 個），沒有一頁水平溢出；TypeScript、ESLint、`curriculum`／`route-contract` 的 Vitest（95/95）通過，洩題掃描 clean。
+- #163 合併為 `3793a66` 之後的 Production 檢查（2026-12-10，Vercel 部署成功）：DB11、KUB13、CN19、CLD07 在 iPhone 13 與桌機 1280 各跑一次，8/8 通過。iPhone 13 上四堂課的控制項（28、58、4、7 個）全部 16 px；桌機（滑鼠）維持原本的 12／13 px。都沒有水平溢出與 console error。
 - 沒有涵蓋：真機的 iOS Safari（只以 Chromium 模擬 iPhone 13 的觸控與寬度）、Firefox、WebKit。
 ### MIS-BPMN：MIS04、MIS08 升為 1.1.0，加上 BPMN 圖（2026-12-11，批次 84，`mis/bpmn-upgrade`，最後合併 main `14948f3`）
 
@@ -161,6 +204,16 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 它單獨跑 3 次：本批的樹 3.1–3.6 秒通過；沒有本批的 main `8d5e695` 2.5–5.0 秒，其中一次 5017 毫秒逾時。是既有的負載逾時，不是本批造成的；時限沒有改。
 - 合併 main `fe632d1`（CLD-1，#156）之後的樹：兩批各加一座島，22 個檔案衝突，每一份清單兩座都保留（`design-systems` 在 `interaction-design` 之後、`cloud-infrastructure` 在 `network-servers` 與 `devops-cicd` 之間）；規劃中的學科島 6 → 4，課綱目錄改為二十五座島，已發布 324 → 327。TypeScript 通過；完整 Vitest（機器負載 1.5–6）**207 檔、6045 passed／430 skipped／0 failed**。
 - W18d（#152）合併為 `a3ce571` 之後的 Production 檢查：Vercel 部署成功；UI13 深色模式與主題的頁面沒有 console error，四個練習、18 個面板控制項都在，第一個練習的起始內容按「檢查」得到量測後的未通過（例如對比 1.12:1，需要 3:1）。W18d 的 token 控制項在 main 上還沒有課使用，由本批第一次用到。
+- 合併 main `1045150`（SA07，#154）之後的最後一棵樹 `a35dd7a`（#160 的 head，2026-12-10；DSY-2 的分支補記，以免改動 #160 的 head）：
+  - ESLint 0 個錯誤（12 個警告）；Vitest 210 檔、6104 passed／430 skipped／0 failed；build 368 個 HTML。
+  - 初始 JS 與合併前相同：`/` gzip 221,913 B、`/curriculum` 207,436 B、`/regions/design` 204,927 B。DSY03 的頁面由 923,195 B 變為 939,315 B（gzip），增加的部分是 main `c62fd09..1045150` 的 `src` 改動，DSY-1 在這段沒有改 `src`。
+  - E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons，桌機＋手機）481 passed／9 skipped／0 failed；`regional-world` 旗標開 42 passed／8 skipped。
+  - 洩題掃描：`.next` 4275 段文字、`origin/main..a35dd7a` 158 段文字，都沒有私有題目的內容。
+  - GitHub 的 gates 第一次在「Chromium for the web-code lesson tests」失敗：runner 的 apt 只取得 packages.microsoft.com 的索引，找不到 Playwright 需要的字型套件，測試沒有執行。重跑一次全部步驟都執行並通過。這是 runner 的 apt 來源問題，與本批無關；之後的 PR 若再出現，要修 workflow 的這一步，不能只靠重跑。
+- #160 合併為 `2bdebe5` 之後的 Production 檢查（2026-12-10，Vercel 部署成功）：桌機 1280 與 iPhone 13 各跑一次，10/10 通過。
+  - DSY01–DSY03 都回應 200、標題正確；本身寬度與 375 px 都沒有水平溢出；沒有 console error。
+  - 起始內容按「檢查」都不通過：DSY01 的個案板「還有 13 個地方不符合規則」；DSY02 第一個 web-code 練習「還沒通過：3 項未通過。」；DSY03「還沒通過：1 項未通過。」。
+  - `/regions/design` 顯示設計系統島「3 堂已開放」，數位設計群島 32 堂已開放；`/curriculum` 顯示「336 堂課，二十五座島。」
 - 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了文字與 DSY02 搜尋框的邊框。
 
 ### SA-2b：SA07 流程建模：DFD 與 BPMN（2026-12-09，批次 83，`sa/2b-sa07`，疊在 main `8d5e695` 之上；系統分析與設計島 7／20）

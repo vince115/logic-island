@@ -240,9 +240,11 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '綜合專題', summary: '分五關把島嶼書店的「預約取書」做成可用鍵盤走完的互動原型：寫出每個部分有哪些狀態的互動規格，必填與錯誤不只靠顏色、焦點移到有錯的欄位，原生的單選按鈕與換步驟時的焦點，依決策表分出第一輪測試這一輪要修的發現，再依互動需求自己完成確認步驟，並寫下檢查量不到、還要實際測試的事', lessonIds: range('IXD', 14, 14) },
   ],
   // DSY-1 (2026-12-09): 設計系統島 opens with its first unit, DSY01–DSY03 (what a design system is, design tokens, token
-  // tiers); the units of DSY04 on come with their lessons.
+  // tiers); the units of DSY04 on come with their lessons. DSY-2: + DSY04 (themes and brands) in the token unit, and the
+  // component unit opens with DSY05 (anatomy, variants and states) and DSY06 (component API).
   'design-systems': [
-    { title: '設計系統與 token', summary: '風格指南、元件庫與設計系統的差別，同一個元件在各頁各做一次的代價，以決策表判斷團隊是否需要設計系統；把色彩、字體與間距的決策寫成具名的 token，找出寫死而應改用 token 的值；基礎、語意與元件三層 token，以別名讓語意 token 指向基礎 token，換一個基礎值時整個產品一起改變', lessonIds: ['DSY01', 'DSY02', 'DSY03'] },
+    { title: '設計系統與 token', summary: '風格指南、元件庫與設計系統的差別，同一個元件在各頁各做一次的代價，以決策表判斷團隊是否需要設計系統；把色彩、字體與間距的決策寫成具名的 token，找出寫死而應改用 token 的值；基礎、語意與元件三層 token，以別名讓語意 token 指向基礎 token，換一個基礎值時整個產品一起改變；以覆寫語意 token 支援淺色與深色主題及多個品牌，檢查每一種主題與品牌的組合', lessonIds: ['DSY01', 'DSY02', 'DSY03', 'DSY04'] },
+    { title: '元件：結構、狀態與 API', summary: '把元件拆成容器、標籤、圖示與焦點外框，以變體、尺寸與狀態描述它，讓狀態分得出來而且不只靠顏色，算出組合數並刪掉不必要的變體；以插槽與列舉屬性取代一長串布林屬性，以決策表選預設值，寫出設計與工程共用的元件規格', lessonIds: ['DSY05', 'DSY06'] },
   ],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },

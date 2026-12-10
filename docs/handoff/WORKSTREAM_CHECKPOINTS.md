@@ -171,8 +171,19 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 新發布的課：DSY01、DSY02、DSY03；加強：無；課數 **＋3**（333 → 336，CLD-1、MIS-4b、CLD-2、SA07 先合併；數位設計群島 29 → 32／56）。
 - 能力相依：W18d（#152）。DSY11 要等 MD2 的 `process-model` 整合並驗證，DSY12 在 DSY11 之後；其他課不等 DSY11。
 - 與 CLD 的交會：CLD 也會在 `ISLAND_IDS` 加一座島；後合併的一方更新島嶼順序與島數的清單（2026-12-09 與 AI 工作流確認）。
-- 下一步：DSY-2（DSY04–DSY06，批次編號以當時 main 的最大編號加 1）。三堂已在私有副本寫完，各自通過自我檢查，測驗已校對（2026-12-09）。
-  DSY-1 合併後整合，並把 DSY05 的階段由 CA3 改為 CA7（它用推導欄位算組合數，沒有用到 CA3 的財務計算）。
+- 下一步：DSY-2，見下一節。
+
+### DSY-2：設計系統島 DSY04–DSY06（批次 85）
+
+- 負責 Session：課程主 Session（e6aa096c），與 DSY-1 相同。
+- 分支與 worktree：`dsy/2-batch`，worktree `dsy`。原本疊在 `dsy/1-batch` 之上；DSY-1 已合併（#160，`2bdebe5`），2026-12-11 併入 main `a0bca32`（DSY-1、CLD-3a、MIS-BPMN）之後才開 PR，由 coordinator 合併。
+- 共用檔案：`lessons.ts`（DSY04–DSY06 的大綱；`DSY_SHAPES` 的 DSY05 由 CA3 改為 CA7，DSY06 加上 W15）、`units.ts`（新單元「元件：結構、狀態與 API」）、`index.ts`、`course-production.json`、`island-capabilities.json`、兩個進度文件、COURSE_INVENTORY／SPEC。
+  - 測試清單：curriculum、dsy、mis、sa、ui、ixd、webcode-capability、webcode-states（DSY05 強制狀態）、route-contract 的快照。
+  - E2E：case-analysis、curriculum（320／375／390 px）、webcode-lessons。
+- 新發布的課：DSY04、DSY05、DSY06；課數 **＋3**（設計系統島 3 → 6／12；已發布 338 → 341；數位設計群島 32 → 35／56）。
+- 加強：IXD12 的延伸閱讀有一處把島名寫成「使用者經驗島」，改為「UX 研究島」，與 IXD01、IXD03、IXD05 及 planning-data.json 一致（只改文字；MD2 Session 發現）。
+- 批次編號 85：80–84 已由 DSY-1、MIS-4b、CLD-1、SA07、MIS-BPMN 保留（2026-12-09 與各 Session 確認）。
+- 下一步：DSY-3（DSY07–DSY10，DSY10 先做 token 管線頁面的探針）。整理期間 coordinator 暫停新的批次，DSY-3 等它解除。DSY11 需要的 SA07（#154，`1045150`）已發布、`process-model` 已實作，技術上不再受阻。
 
 ## 已完成的工作流（2026-12-08 以前）
 

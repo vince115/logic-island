@@ -6,11 +6,11 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 338 |
-| 規劃中課程 | 182 |
+| 已發布課程 | 341 |
+| 規劃中課程 | 179 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 65.0% |
-| 最近一批（第 84 批）完成 | 0 堂（—），升版 MIS04、MIS08 |
+| 整體覆蓋率 | 65.6% |
+| 最近一批（第 85 批）完成 | 3 堂（DSY04、DSY05、DSY06） |
 | 可完整學完的學習路線 | 4 條（APCS／資訊科學基礎、網路與系統、前端工程、全端部署）／12 條 |
 
 ## 批次
@@ -102,6 +102,7 @@
 | 88 | 2026-12-10 | CLD06、CLD07 | `TBD` | TBD | `TBD` | 主導者在檢查副本（main `0b29645` 合併後）執行：TypeScript、ESLint 0 個錯誤；Vitest 209 檔 6438 passed／9 skipped；建置 366 頁；E2E 旗標關 133 passed、case-analysis CLD01／02／05／06 桌面與手機 10 passed、旗標開 175 passed；洩漏掃描乾淨（見 TESTING_STATUS 的 CLD-3a 一節）。 |
 | 83 | 2026-12-09 | SA07 | `TBD` | #154 | `1045150` | 在隔離副本（main `8d5e695` 的樹＋本批，與合併 MD2 之後的樹相同）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 MD2 相同）；Vitest 完整 203 檔，6 個 worker，第一次 6335 passed／1 failed／9 skipped（tests/world-review.test.tsx 的 release build 測試 5 秒逾時；單獨執行 MD2 的樹 1448 ms、本批 1422 ms，同樣 6 個 worker 的完整執行 MD2 的樹 6336 passed），第二次 6336 passed／9 skipped；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁；初始 JavaScript 與 MD2 的建置相同（SA07 的頁面同樣 15 個檔案，延後載入的編輯器 chunk 多 34 位元組），CSS 相同；SA07 的 16 張圖在 Chromium 桌機與 375 px 都沒有超出形狀與容器，手機 scrollWidth 375；E2E（model-diagram、case-analysis、curriculum）桌機＋手機 179 passed／1 skipped（既有：剪貼簿只在桌機測），regional-world 的 CS region 4 passed（第一次 Playwright 的環境沒有設世界旗標，四項被略過，補上後重跑）；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描乾淨（私有題庫只讀取）。9 題觀念測驗逐題核對答案與解說。 |
 | 84 | 2026-12-10 | 升版：MIS04、MIS08 | `TBD` | TBD | `TBD` | 在隔離副本（SA07 的樹＋本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；受影響的 Vitest 15 個檔案 714 項通過；Vitest 完整執行在沒有其他工作同時執行時 203 個檔案 6,336 項通過（9 項略過；第二次執行的 53 項逾時是我同時在另一個副本跑型別檢查與複製造成的負載，輸出保留）；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁，360 頁的初始 JavaScript 都與 SA07 的建置相同；E2E（桌機＋手機 Chromium）183 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨；兩個進度文件以 --check 確認。 |
+| 85 | 2026-12-09 | DSY04、DSY05、DSY06 | `TBD` | #164 | 未合併 | 主導者在隔離副本（DSY-1 分支合併 main 5215c20 之後再加上本批的樹）執行：TypeScript 0 個錯誤；ESLint 0 個錯誤；Vitest 204 檔 6017 passed／1 failed／430 skipped，唯一失敗是 webcode-states 的狀態課清單少了 DSY05，補上後 18 passed；Production build 360 頁，初始 JavaScript 與 DSY-1 head 逐位元組相同；E2E 桌機＋手機 477 passed／9 skipped／0 failed，DSY 30 項沒有 keyboard-not-covered 標註；渲染矩陣 48 次與完成流程通過；洩題掃描 clean。 合併 main a0bca32（DSY-1、CLD-3a、MIS-BPMN）之後的樹 463edb7：TypeScript、ESLint 0 個錯誤；Vitest 210 檔 6113 passed／430 skipped／0 failed；build 373 個 HTML；初始 JS 與 main 相同，static/chunks 的 97 個 JS 檔內容完全相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons，桌機與手機）495 passed／9 skipped／0 failed；洩題掃描乾淨。 |
 
 ## 各區域與島嶼
 
@@ -125,7 +126,7 @@
 | 數位設計群島 | UI 設計島 | UI | 15 | 0 | 100.0% |
 | 數位設計群島 | UX 研究島 | UX | 0 | 15 | 0.0% |
 | 數位設計群島 | 互動設計島 | IXD | 14 | 0 | 100.0% |
-| 數位設計群島 | 設計系統島 | DSY | 3 | 9 | 25.0% |
+| 數位設計群島 | 設計系統島 | DSY | 6 | 6 | 50.0% |
 | 網頁與應用開發群島 | 網頁基礎島 | WEB | 15 | 0 | 100.0% |
 | 網頁與應用開發群島 | 前端開發島 | FE | 15 | 0 | 100.0% |
 | 網頁與應用開發群島 | 響應式設計島 | RWD | 12 | 0 | 100.0% |
@@ -492,9 +493,9 @@
 | DSY01 | 什麼是設計系統 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
 | DSY02 | Design Tokens：色彩、字體、間距 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
 | DSY03 | Token 分層：基礎、語意、元件 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
-| DSY04 | 主題與多品牌 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| DSY05 | 元件解剖：結構、變體、狀態 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| DSY06 | 元件 API 規格：屬性與組合 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| DSY04 | 主題與多品牌 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
+| DSY05 | 元件解剖：結構、變體、狀態 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
+| DSY06 | 元件 API 規格：屬性與組合 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
 | DSY07 | 把無障礙內建到元件 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | DSY08 | 設計系統文件 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | DSY09 | 版本、變更紀錄與廢棄 | 規劃中 | 大綱 | — | — | — | 規劃中 |

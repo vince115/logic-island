@@ -623,9 +623,9 @@ test('互動設計島 IXD04–IXD14 在 320、375、390 px：頁面不水平捲�
   await boardsFitPhones(page, ixd);
 });
 
-test('設計系統島 DSY01–DSY03 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
+test('設計系統島 DSY01–DSY06 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
   const dsy = lessons.filter(l => l.islandId === 'design-systems');
-  expect(dsy.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03']);
+  expect(dsy.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06']);
   test.setTimeout(90_000 * dsy.length);
   await boardsFitPhones(page, dsy);
 });

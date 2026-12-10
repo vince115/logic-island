@@ -191,7 +191,7 @@ describe('validation (webContentProblems, validateContent)', () => {
     expect(buttonStatesExercise().steps.filter(isStateStep)).toHaveLength(3);
     expect(stateExample().states!.map(t => t.label)).toEqual(['送出按鈕', '唯讀欄位']);
   });
-  it('UI12, UI15, IXD01, IXD04, IXD09, IXD11 and IXD14 are the only published lessons that force a state or list states (UI-4: UI12, the first; UI-5: UI15, the capstone; IXD-1a: IXD01; IXD-1b: IXD04; IXD-2: IXD09; IXD-3: IXD11; IXD-4: IXD14, the capstone; every other lesson is as it was)', () => {
+  it('UI12, UI15, IXD01, IXD04, IXD09, IXD11, IXD14 and DSY05 are the only published lessons that force a state or list states (UI-4: UI12, the first; UI-5: UI15, the capstone; IXD-1a: IXD01; IXD-1b: IXD04; IXD-2: IXD09; IXD-3: IXD11; IXD-4: IXD14, the capstone; DSY-2: DSY05; every other lesson is as it was)', () => {
     const parts = lessons.flatMap(l => { const w = curriculum.contents[l.lessonId as keyof typeof curriculum.contents]?.webCode; return w ? [...w.examples, ...w.exercises].map(p => ({ lessonId: l.lessonId, p })) : []; });
     expect(parts.length).toBeGreaterThan(100);
     // UI-4 (2026-12-07): UI12 (component states) lists states on two pages and two exercises, and forces them in their checks.
@@ -205,6 +205,9 @@ describe('validation (webContentProblems, validateContent)', () => {
     // differs by its outline; IXD12 and IXD13 list or force no state. IXD-4 (2026-12-08): IXD14 (the capstone) lists the first
     // time slot in its keyboard exercise (W18c) and 「確認預約」 in its challenge, and forces each one's keyboard focus on and
     // off around its outline checks (two state steps each); its panel exercise and its pages list or force no state.
+    // DSY-2 (2026-12-09): DSY05 (component anatomy) lists the button on its anatomy page and forces it once; its sizes page
+    // lists the four variant × size buttons for the preview's state switcher and forces none; its two panel exercises list
+    // four buttons each and force each one (hover and press, then keyboard focus). DSY01–DSY04 and DSY06 list or force none.
     expect(parts.filter(({ p }) => p.states !== undefined).map(({ lessonId, p }) => [lessonId, p.id, p.states!.map(t => t.label)])).toEqual([
       ['UI12', 'ui12-button-states', ['加入購物車', '已售完']], ['UI12', 'ui12-focus-compare', ['左邊的按鈕', '右邊的按鈕']],
       ['UI12', 'ui12-x-press', ['滑過列的加入購物車', '按下列的加入購物車', '滑過列的加入收藏', '按下列的加入收藏']], ['UI12', 'ui12-x-focus', ['優惠碼欄位', '前往付款', '訂閱電子報']],
@@ -212,11 +215,15 @@ describe('validation (webContentProblems, validateContent)', () => {
       ['UI15', 'ui15-x-states', ['紙本書的加入購物車', '電子書的加入購物車', '有聲書的加入購物車', '加入收藏']],
       ['IXD01', 'ixd01-x-saved', ['第二本書的按鈕']], ['IXD04', 'ixd04-x-undo', ['「復原」按鈕']],
       ['IXD09', 'ixd09-x-focus', ['第一本書的加入書單']], ['IXD09', 'ixd09-x-skip', ['跳至主要內容']], ['IXD11', 'ixd11-shelf', ['第一張書卡']],
-      ['IXD14', 'ixd14-x-keyboard', ['第一個時段']], ['IXD14', 'ixd14-x-confirm', ['確認預約']]]);
+      ['IXD14', 'ixd14-x-keyboard', ['第一個時段']], ['IXD14', 'ixd14-x-confirm', ['確認預約']],
+      ['DSY05', 'dsy05-anatomy', ['加入購物車']], ['DSY05', 'dsy05-sizes', ['主要・標準', '安靜・標準', '主要・小', '安靜・小']],
+      ['DSY05', 'dsy05-x-variants', ['滑過列的主要按鈕', '滑過列的安靜按鈕', '按下列的主要按鈕', '按下列的安靜按鈕']],
+      ['DSY05', 'dsy05-x-focus', ['主要・標準', '安靜・標準', '主要・小', '安靜・小']]]);
     const steps = ({ p }: (typeof parts)[number]) => 'observe' in p ? p.observe : [...p.steps, ...(p.variants ?? []).flatMap(v => v.steps)];
     expect(parts.map(part => [part.lessonId, part.p.id, steps(part).filter(isStateStep).length]).filter(([, , n]) => n)).toEqual([
       ['UI12', 'ui12-button-states', 5], ['UI12', 'ui12-focus-compare', 2], ['UI12', 'ui12-x-press', 4], ['UI12', 'ui12-x-focus', 3],
       ['UI15', 'ui15-cart-states', 3], ['UI15', 'ui15-x-audit', 1], ['UI15', 'ui15-x-states', 3], ['IXD01', 'ixd01-x-saved', 1], ['IXD04', 'ixd04-x-undo', 1],
-      ['IXD09', 'ixd09-x-focus', 1], ['IXD09', 'ixd09-x-skip', 1], ['IXD11', 'ixd11-shelf', 1], ['IXD14', 'ixd14-x-keyboard', 2], ['IXD14', 'ixd14-x-confirm', 2]]);
+      ['IXD09', 'ixd09-x-focus', 1], ['IXD09', 'ixd09-x-skip', 1], ['IXD11', 'ixd11-shelf', 1], ['IXD14', 'ixd14-x-keyboard', 2], ['IXD14', 'ixd14-x-confirm', 2],
+      ['DSY05', 'dsy05-anatomy', 1], ['DSY05', 'dsy05-x-variants', 4], ['DSY05', 'dsy05-x-focus', 4]]);
   });
 });
