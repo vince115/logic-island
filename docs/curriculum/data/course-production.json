@@ -1151,7 +1151,7 @@
       "tests": "在隔離副本（main `8d5e695` 的樹＋本批，與合併 MD2 之後的樹相同）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 MD2 相同）；Vitest 完整 203 檔，6 個 worker，第一次 6335 passed／1 failed／9 skipped（tests/world-review.test.tsx 的 release build 測試 5 秒逾時；單獨執行 MD2 的樹 1448 ms、本批 1422 ms，同樣 6 個 worker 的完整執行 MD2 的樹 6336 passed），第二次 6336 passed／9 skipped；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁；初始 JavaScript 與 MD2 的建置相同（SA07 的頁面同樣 15 個檔案，延後載入的編輯器 chunk 多 34 位元組），CSS 相同；SA07 的 16 張圖在 Chromium 桌機與 375 px 都沒有超出形狀與容器，手機 scrollWidth 375；E2E（model-diagram、case-analysis、curriculum）桌機＋手機 179 passed／1 skipped（既有：剪貼簿只在桌機測），regional-world 的 CS region 4 passed（第一次 Playwright 的環境沒有設世界旗標，四項被略過，補上後重跑）；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描乾淨（私有題庫只讀取）。9 題觀念測驗逐題核對答案與解說。",
       "notes": "SA-2b：系統分析與設計島發布流程建模：DFD 與 BPMN（SA07），用 MD2（#144）建好的流程核心：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN 訂單處理）、9 題測驗；process-model 改為已實作；課程內容的建構函式搬到 src/lib/model/build.ts；編輯器標題在英文記法名稱前加空格。見 SA0_MODEL_DIAGRAM_CAPABILITY.md §19.11。",
       "pr": "#154",
-      "merged": "TBD"
+      "merged": "1045150"
     },
     {
       "id": 84,
