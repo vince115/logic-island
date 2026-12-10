@@ -82,6 +82,22 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### CLD-3a：CLD06–CLD07（2026-12-10，批次 88，`cld/3a-batch`，合併 main `0b29645` 之後）
+
+- 發布 CLD06 物件儲存（case-analysis：CA1、CA2、CA7、CA8，5 個練習，8 題）與 CLD07 託管資料庫（architecture-diagram 的 DB19 系統模擬 `content.ops` 加上 network-protocol 的 firewall 任務，4 個練習，8 題）；新增單元「儲存與資料庫」，不需要新引擎。已發布 332 → 334。
+- 測試的改動（門檻都沒有降低）：cloud-capability 的島嶼、單元與數字空格斷言（8 → 13 個空格）；新增 CLD07 的測試，對每個 ops 練習檢查參考答案通過、每個典型錯誤都不通過（`tests/curriculum-db.test.ts` 只檢查資料庫島）；case-analysis 名單明列 CLD06（CLD07 不是 case-analysis）；`e2e/case-analysis.spec.ts` 加 CLD06 一列；路由快照 +`object-storage`、`managed-databases`。
+- 在 `638a7b0` 上（負載約 4）：TypeScript、ESLint 0 個錯誤；Vitest 完整 209 檔 6438 passed／9 skipped，0 failed；建置 366 頁（+2）。E2E 旗標關（navigation、curriculum、island-interactions、regional-world、network-protocol）133 passed；case-analysis 的 CLD01、CLD02、CLD05、CLD06 與 MIS05（桌面與手機，1 worker）10 passed，島嶼名單 2 passed；旗標開（navigation、curriculum、island-interactions、regional-world）175 passed。
+- 瀏覽器（本機 next start 127.0.0.1:3125）：CLD07「測試環境的資料庫：能還原到哪一刻」填 240／1439（只回到較早的快照）時兩格都附上說明而不通過，填 1675／4 顯示「正確」。375 px：CLD06、CLD07 都沒有水平捲動；CLD06 的 34 個控制項都是 16 px。
+- 已知、既有的問題（不是 CLD-3a 造成）：CLD07 的 11 個控制項在 375 px 是 12–13 px，來自 DB19 的系統模擬與 network-protocol 的元件；DB19 在同一個建置裡也是 11 個 12–13 px。已一併交給負責 16 px 修正的 Session。
+- 洩漏掃描：歷史（origin/main..HEAD）與 `.next` 都沒有私有題目內容；兩課沒有真實的雲端業者名稱，位址只用文件用的範圍與私有網段。
+
+### CLD-2 的合併與 Production 驗證（#159，2026-12-10，main `0b29645`）
+
+- #159 在合併 main `232be98`（#157、#158）後由 Project Coordinator 以 merge commit 合併；Vercel 成功。
+- Production：CLD03、CLD04、CLD05 回 200，CLD06 回 404（尚未發布）；`/regions/sys` 79 堂已開放，雲端基礎設施島 5 堂已開放，路線 K 全端部署「路線共 62 堂 · 已開放 62 堂」沒有「規劃中」。
+- CLD03「月底整理開發帳號」：典型錯誤（終止 report-1）不通過，理由是根磁碟 disk-0002 已刪除；重設後的參考解答「全部通過」，帳單 TOTAL 8880 元／月。CLD05 觀念測驗 9／9，「我已讀完」後重新載入仍是「已完成」。
+- 375 px：三頁都沒有水平捲動，console 沒有錯誤；CLD03 的 3 個、CLD05 的 50 個控制項都是 16 px；CLD04 的 7 個 network-protocol 控制項是 12 px（既有的共用元件問題，見上）。
+
 ### CLD-2：E41 `cloud` 與 CLD03–CLD05（2026-12-10，批次 87，`cld/2-batch`，疊在 main `a3ce571` 之上；雲端基礎設施島 5／15）
 
 - 終端機引擎階段 E41 `cloud`（[CLD0_E41_CLOUD](../curriculum/CLD0_E41_CLOUD.md)）與三堂課。整合時修正：`terminalContentProblems` 原本拒絕以 VM 名稱寫的 E7 `ssh` 檢查（文件說可以用），改為只在有 `cloud` 的機器上接受合法的 VM 名稱，並在 `tests/terminal-e41-checks.test.ts` 加上測試；文件 §9 的 `nproc`／`free`（profile 沒有）改為 `egret vm show`／`top -bn1`。

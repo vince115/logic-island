@@ -1149,7 +1149,7 @@
         "CLD07"
       ],
       "commit": "TBD",
-      "tests": "TBD（見 TESTING_STATUS 的 CLD-3a 一節）",
+      "tests": "主導者在檢查副本（main `0b29645` 合併後）執行：TypeScript、ESLint 0 個錯誤；Vitest 209 檔 6438 passed／9 skipped；建置 366 頁；E2E 旗標關 133 passed、case-analysis CLD01／02／05／06 桌面與手機 10 passed、旗標開 175 passed；洩漏掃描乾淨（見 TESTING_STATUS 的 CLD-3a 一節）。",
       "notes": "CLD-3a：CLD06 物件儲存（case-analysis，50 分，中級：物件儲存與檔案系統、儲存類別與取回費、生命週期規則與規則前後的帳單、版本控制、封鎖公開存取 × 儲存桶政策 × 物件 ACL 的決策表、預簽章網址的到期，CA1、CA2、CA7、CA8，5 個練習，8 題）與 CLD07 託管資料庫（architecture-diagram + network-protocol，50 分，中級：DB19 的 content.ops 系統模擬——還原點、讀取複本的複寫延遲、多可用區切換與提升非同步複本時遺失的寫入——加上資料庫安全群組的 firewall 任務，4 個練習，8 題；保留期與 RTO 只在課文與測驗）。不需要新引擎。新增單元「儲存與資料庫」。CLD08 的命名等負責人決定，所以 CLD-3 拆成 CLD-3a 與 CLD-3b。不提真實的雲端業者。已發布 +2。mapState 維持 planned。",
       "pr": "TBD",
       "merged": "TBD"
