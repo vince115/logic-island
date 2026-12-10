@@ -1,0 +1,47 @@
+import { test, expect } from '@playwright/test';
+import { lessons } from '@/content/curriculum';
+
+// 2026-12-11: a lesson's text fields, selects and text areas are at least 16 px on a phone. Under 16 px iOS Safari zooms
+// the page when the control gets focus. The floor is one rule on the lesson's <main> (phone-controls.module.css); before
+// it, each capability lifted its own controls and 70 of 333 lessons read 12–14 px at 375 px. A sweep of every published
+// lesson at 320, 375 and 390 px (4017 controls) found all at 16 px and no horizontal overflow; this spec keeps one lesson
+// of each component that had been under the floor. Range sliders, checkboxes and radio buttons carry no text, so iOS
+// does not zoom for them, and they are left out.
+const LESSONS = [
+  'DB08', // ER diagram editor
+  'DB11', // B+ tree explorer
+  'DB19', // ops simulator (backup and replication)
+  'CN05', // network-protocol, first half
+  'CN19', // network-protocol firewall rules
+  'MIS11', // SQL playground
+  'LLM01', // LLM explorer
+  'GEN01',
+  'OPS01',
+  'LNX12', // terminal lesson's side controls
+  'DKR02',
+  'SRV03',
+  'CLD04', // network-protocol in the cloud island
+  'CICD11', // devops explorer (alert rules)
+  'KUB13',
+] as const;
+
+for (const id of LESSONS) {
+  test(`${id}：375 px 時每個文字欄位、選單與文字區都至少 16 px`, async ({ page }) => {
+    const lesson = lessons.find(l => l.lessonId === id);
+    expect(lesson, `${id} is published`).toBeTruthy();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/curriculum/${lesson!.slug}`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.innerWidth === 375 && window.matchMedia('(max-width: 760px)').matches);
+    // Chromium applies the stylesheets' media rules at the next rendering update (e2e/case-analysis.spec.ts, 2026-12-09).
+    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    const controls = await page.locator('main').evaluate(main => {
+      const skip = new Set(['range', 'checkbox', 'radio', 'hidden', 'button', 'submit', 'reset', 'color', 'file', 'image']);
+      return [...main.querySelectorAll<HTMLElement>('input, select, textarea')]
+        .filter(el => !(el instanceof HTMLInputElement && skip.has(el.type)) && el.getBoundingClientRect().width > 0)
+        .map(el => ({ name: el.getAttribute('aria-label') ?? el.id ?? el.tagName, size: parseFloat(getComputedStyle(el).fontSize) }));
+    });
+    expect(controls.length, `${id} has controls`).toBeGreaterThan(0);
+    for (const c of controls) expect(c.size, `${id}「${c.name}」的字級（iOS 在 16 px 以下會放大頁面）`).toBeGreaterThanOrEqual(16);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${id}：375 px 沒有水平溢出`).toBeLessThanOrEqual(0);
+  });
+}
