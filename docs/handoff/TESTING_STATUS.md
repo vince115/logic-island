@@ -95,6 +95,23 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **合併 main 之後**（2026-12-10～11）：先後合併 SA07 的同步分支（含 #143 MIS-4a、#158 MIS-4b、#159 CLD-2）、main `1045150`（#154 SA07）與 `2bdebe5`（#160 DSY-1）。MIS-4a、MIS-4b 已用 MIS0 §16、§17，MIS-BPMN 的紀錄改為 §18；`tests/mis-capability.test.ts` 的逐欄表格含 MIS10–MIS14 與 `models` 欄；`tests/sa-capability.test.ts` 保留 DSY-1 的寫法。重跑（隔離副本＝本分支的樹，旗標關）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；受影響的 Vitest 16 個檔案 780 項通過；兩個進度文件以腳本重新產生（已發布 336，最近一批第 84 批：升版 MIS04、MIS08），`--check` 通過；Production build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）與 main `2bdebe5` 的建置各 373 頁，**373 頁的初始 JavaScript 完全相同**，靜態檔案只差三個 build id 的 manifest（大小相同）；E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機＋手機 Chromium，2 個 worker）209 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨。
 - **沒有做**：Firefox、WebKit、螢幕閱讀器與真機。
 
+### CLD-3a：CLD06–CLD07（2026-12-10，批次 88，`cld/3a-batch`，合併 main `0b29645` 之後）
+
+- 發布 CLD06 物件儲存（case-analysis：CA1、CA2、CA7、CA8，5 個練習，8 題）與 CLD07 託管資料庫（architecture-diagram 的 DB19 系統模擬 `content.ops` 加上 network-protocol 的 firewall 任務，4 個練習，8 題）；新增單元「儲存與資料庫」，不需要新引擎。已發布 336 → 338（在 SA07 #154、DSY-1 #160 之後合併，main `2bdebe5`）。
+- 測試的改動（門檻都沒有降低）：cloud-capability 的島嶼、單元與數字空格斷言（8 → 13 個空格）；新增 CLD07 的測試，對每個 ops 練習檢查參考答案通過、每個典型錯誤都不通過（`tests/curriculum-db.test.ts` 只檢查資料庫島）；case-analysis 名單明列 CLD06（CLD07 不是 case-analysis）；`e2e/case-analysis.spec.ts` 加 CLD06 一列；路由快照 +`object-storage`、`managed-databases`。
+- 在 `638a7b0` 上（負載約 4）：TypeScript、ESLint 0 個錯誤；Vitest 完整 209 檔 6438 passed／9 skipped，0 failed；建置 366 頁（+2）。E2E 旗標關（navigation、curriculum、island-interactions、regional-world、network-protocol）133 passed；case-analysis 的 CLD01、CLD02、CLD05、CLD06 與 MIS05（桌面與手機，1 worker）10 passed，島嶼名單 2 passed；旗標開（navigation、curriculum、island-interactions、regional-world）175 passed。
+- 同步 main `2bdebe5`（#154 SA07、#160 DSY-1）之後，在 `ec9460c` 上：case-analysis 名單取 main 的 DSY01–DSY03（排在 CLD 之前），保留明列的 CLD01、CLD02、CLD05、CLD06；Vitest 210 檔 6526 passed／9 skipped，0 failed；建置 370 頁；E2E 旗標關 135 passed，case-analysis CLD01／02／05／06 與島嶼名單（桌面與手機，1 worker）10 passed，旗標開 177 passed；洩漏掃描乾淨。
+- 瀏覽器（本機 next start 127.0.0.1:3125）：CLD07「測試環境的資料庫：能還原到哪一刻」填 240／1439（只回到較早的快照）時兩格都附上說明而不通過，填 1675／4 顯示「正確」。375 px：CLD06、CLD07 都沒有水平捲動；CLD06 的 34 個控制項都是 16 px。
+- 已知、既有的問題（不是 CLD-3a 造成）：CLD07 的 11 個控制項在 375 px 是 12–13 px，來自 DB19 的系統模擬與 network-protocol 的元件；DB19 在同一個建置裡也是 11 個 12–13 px。已一併交給負責 16 px 修正的 Session。
+- 洩漏掃描：歷史（origin/main..HEAD）與 `.next` 都沒有私有題目內容；兩課沒有真實的雲端業者名稱，位址只用文件用的範圍與私有網段。
+
+### CLD-2 的合併與 Production 驗證（#159，2026-12-10，main `0b29645`）
+
+- #159 在合併 main `232be98`（#157、#158）後由 Project Coordinator 以 merge commit 合併；Vercel 成功。
+- Production：CLD03、CLD04、CLD05 回 200，CLD06 回 404（尚未發布）；`/regions/sys` 79 堂已開放，雲端基礎設施島 5 堂已開放，路線 K 全端部署「路線共 62 堂 · 已開放 62 堂」沒有「規劃中」。
+- CLD03「月底整理開發帳號」：典型錯誤（終止 report-1）不通過，理由是根磁碟 disk-0002 已刪除；重設後的參考解答「全部通過」，帳單 TOTAL 8880 元／月。CLD05 觀念測驗 9／9，「我已讀完」後重新載入仍是「已完成」。
+- 375 px：三頁都沒有水平捲動，console 沒有錯誤；CLD03 的 3 個、CLD05 的 50 個控制項都是 16 px；CLD04 的 7 個 network-protocol 控制項是 12 px（既有的共用元件問題，見上）。
+
 ### DSY-1：設計系統島 DSY01–DSY03（2026-12-09，`dsy/1-batch`，疊在 #152 與 #150 之上）
 
 批次 80。隔離副本的樹與分支相同（旗標關，node_modules 以 clone 複製；build 不能用連結的 node_modules）。

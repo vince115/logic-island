@@ -414,11 +414,12 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   expect(curriculum.contents.IXD14!.cases!.exercises.map(e => [e.id, e.kind, sizeOf('IXD14', e)])).toEqual([
     ['ixd14-x-spec', 'matrix', [5, 4]], ['ixd14-x-triage', 'classify', [9, 3]]]);
   // CLD-1: 雲端基礎設施島 (the systems region's), CLD01–CLD02, case-analysis only (CA1, CA2, CA7; their boards are entered by keyboard above).
-  // CLD-2: + CLD05 (CA1, CA2, CA9).
+  // CLD-2: + CLD05 (CA1, CA2, CA9). CLD-3a: + CLD06 (CA1, CA2, CA7, CA8).
   expect(caseLessonsOf('cloud-infrastructure').map(l => [l.lessonId, l.capabilities, l.activity, curriculum.contents[l.lessonId]!.cases!.exercises.map(e => e.kind)])).toEqual([
     ['CLD01', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'matrix', 'classify', 'table']],
     ['CLD02', ['case-analysis'], 'case-analysis', ['table', 'table', 'choice', 'decision-table', 'matrix']],
-    ['CLD05', ['case-analysis'], 'case-analysis', ['choice', 'decision-table', 'matrix', 'table', 'rules']]]); // CLD-2 (CLD03 is terminal, CLD04 a packet journey)
+    ['CLD05', ['case-analysis'], 'case-analysis', ['choice', 'decision-table', 'matrix', 'table', 'rules']], // CLD-2 (CLD03 is terminal, CLD04 a packet journey)
+    ['CLD06', ['case-analysis'], 'case-analysis', ['classify', 'table', 'decision-table', 'table', 'table']]]); // CLD-3a (CLD07 is architecture-diagram)
   // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
   expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).

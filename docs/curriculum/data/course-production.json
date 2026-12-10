@@ -1148,9 +1148,22 @@
         "CLD04",
         "CLD05"
       ],
-      "commit": "TBD",
+      "commit": "8915704",
       "tests": "主導者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 209 檔 6423 passed／9 skipped／0 failed（每一堂終端機課重播不變）；建置 359 頁；E2E 旗標關閉 133 passed，case-analysis CLD01、CLD02、CLD05 桌面與手機 6 passed，旗標開啟 175 passed；瀏覽器檢查 CLD03 終端機練習（典型錯誤失敗、參考解答通過、重設）、CLD03 與 CLD04 的 375 px；初始 JS 首頁、課綱、群島頁與 main 相同，課程頁 +46,068 位元組（gzip +15,984，E41）；洩漏掃描乾淨。network-protocol 控制項在 375 px 是 12–13 px 是既有問題（CN19 相同），另案處理。",
-      "notes": "CLD-2：建好終端機引擎階段 E41 cloud（CLD0_E41_CLOUD.md）：CLOUD_PROFILE = above(AUTOSCALING_PROFILE, ['egret'])，虛構供應商「白鷺雲」的 CLI egret（account、vm images／types／create／list／show／stop／start／terminate／resize／console、keypair、disk、ip、billing，每個指令都有說明頁），模擬帳號的機型與映像（教學用的虛構價格）、金鑰對（E7 的公鑰）、虛擬機（E7 的遠端主機，user data 由 E8 以 root 在第一次開機執行一次）、根磁碟（--keep-disk）與固定 IP；停止再啟動換公有 IP，終止刪除根磁碟。檢查 cloud-vm、cloud-disk、cloud-key，E7 的 ssh 檢查可以用 VM 的名稱（整合時修正 terminalContentProblems 原本拒絕的問題並加上測試）。既有檔案只多了 cloud 才走到的分支；RemoteHost.subnetOnly 只有 VM 會設。CLOUD_STAGES_BUILT = ['E41']。CLD03 雲端虛擬機（terminal／terminal-sim，50 分，入門：機型與映像、金鑰對與主機金鑰指紋、user data 安裝 nginx、主控台找出失敗的腳本、停止與終止對資料、IP 與費用的影響；3 個終端機練習，8 題）；CLD04 VPC 與雲端網路（network-protocol／packet-journey，50 分，中級：不重疊的 CIDR、兩個可用區的公有與私有子網路、路由表、網際網路閘道與 NAT、安全群組；subnet、table、firewall 練習，8 題）；CLD05 IAM 身分與權限（case-analysis，50 分，中級：使用者、群組與角色、JSON 政策以表格說明、明確拒絕 > 允許 > 預設拒絕與 MFA 條件、最小權限矩陣、存取金鑰的輪替與停用，CA1、CA2、CA9，9 題）。新增單元「運算、網路與身分」。系統與雲端工程群島 79／89；路線 K 全端部署 62 堂全部開放。island-capabilities 維持 missing（E42、E43、RTO）。不提真實的雲端業者，公有位址只用文件用的範圍。已發布 324 → 327。mapState 維持 planned。",
+      "notes": "CLD-2：建好終端機引擎階段 E41 cloud（CLD0_E41_CLOUD.md）：CLOUD_PROFILE = above(AUTOSCALING_PROFILE, ['egret'])，虛構供應商「白鷺雲」的 CLI egret（account、vm images／types／create／list／show／stop／start／terminate／resize／console、keypair、disk、ip、billing，每個指令都有說明頁），模擬帳號的機型與映像（教學用的虛構價格）、金鑰對（E7 的公鑰）、虛擬機（E7 的遠端主機，user data 由 E8 以 root 在第一次開機執行一次）、根磁碟（--keep-disk）與固定 IP；停止再啟動換公有 IP，終止刪除根磁碟。檢查 cloud-vm、cloud-disk、cloud-key，E7 的 ssh 檢查可以用 VM 的名稱（整合時修正 terminalContentProblems 原本拒絕的問題並加上測試）。既有檔案只多了 cloud 才走到的分支；RemoteHost.subnetOnly 只有 VM 會設。CLOUD_STAGES_BUILT = ['E41']。CLD03 雲端虛擬機（terminal／terminal-sim，50 分，入門：機型與映像、金鑰對與主機金鑰指紋、user data 安裝 nginx、主控台找出失敗的腳本、停止與終止對資料、IP 與費用的影響；3 個終端機練習，8 題）；CLD04 VPC 與雲端網路（network-protocol／packet-journey，50 分，中級：不重疊的 CIDR、兩個可用區的公有與私有子網路、路由表、網際網路閘道與 NAT、安全群組；subnet、table、firewall 練習，8 題）；CLD05 IAM 身分與權限（case-analysis，50 分，中級：使用者、群組與角色、JSON 政策以表格說明、明確拒絕 > 允許 > 預設拒絕與 MFA 條件、最小權限矩陣、存取金鑰的輪替與停用，CA1、CA2、CA9，9 題）。新增單元「運算、網路與身分」。系統與雲端工程群島 79／89；路線 K 全端部署 62 堂全部開放。island-capabilities 維持 missing（E42、E43、RTO）。不提真實的雲端業者，公有位址只用文件用的範圍。已發布 329 → 332（在 MIS-4b 之後合併，main `0b29645`）。mapState 維持 planned。",
+      "pr": "#159",
+      "merged": "0b29645"
+    },
+    {
+      "id": 88,
+      "date": "2026-12-10",
+      "lessons": [
+        "CLD06",
+        "CLD07"
+      ],
+      "commit": "TBD",
+      "tests": "主導者在檢查副本（main `0b29645` 合併後）執行：TypeScript、ESLint 0 個錯誤；Vitest 209 檔 6438 passed／9 skipped；建置 366 頁；E2E 旗標關 133 passed、case-analysis CLD01／02／05／06 桌面與手機 10 passed、旗標開 175 passed；洩漏掃描乾淨（見 TESTING_STATUS 的 CLD-3a 一節）。",
+      "notes": "CLD-3a：CLD06 物件儲存（case-analysis，50 分，中級：物件儲存與檔案系統、儲存類別與取回費、生命週期規則與規則前後的帳單、版本控制、封鎖公開存取 × 儲存桶政策 × 物件 ACL 的決策表、預簽章網址的到期，CA1、CA2、CA7、CA8，5 個練習，8 題）與 CLD07 託管資料庫（architecture-diagram + network-protocol，50 分，中級：DB19 的 content.ops 系統模擬——還原點、讀取複本的複寫延遲、多可用區切換與提升非同步複本時遺失的寫入——加上資料庫安全群組的 firewall 任務，4 個練習，8 題；保留期與 RTO 只在課文與測驗）。不需要新引擎。新增單元「儲存與資料庫」。CLD08 的命名等負責人決定，所以 CLD-3 拆成 CLD-3a 與 CLD-3b。不提真實的雲端業者。已發布 336 → 338（在 SA07 #154、DSY-1 #160 之後合併）。mapState 維持 planned。",
       "pr": "TBD",
       "merged": "TBD"
     },
