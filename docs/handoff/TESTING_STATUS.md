@@ -98,6 +98,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 完整 E2E（桌機＋手機）：823 passed／303 skipped／2 failed。兩個失敗都是 `candidate-integration.spec.ts` 的 D.3-5c、D.3-6d（3D 候選頁的像素比對），也就是 main 既有的 #36。
   - `/islands/candidate` 的 HTML 沒有 `.floor` 的 class，這條規則選不到那一頁的任何元素。
 - 合併 main `14948f3`（CLD-3a，338 堂）之後：build 通過（370 個 HTML）；`phone-controls.spec.ts` 30/30 通過；375 px 量測 338 堂課，4164 個控制項全部 16 px（CLD06 有 34 個，CLD07 有 7 個），沒有一頁水平溢出。
+- 合併 main `a0bca32`（MIS-BPMN，#162）之後：build 通過（370 個 HTML）；`phone-controls.spec.ts` 30/30 通過；375 px 量測 338 堂課，4190 個控制項全部 16 px（MIS-BPMN 的 MIS04 有 39 個，MIS08 有 58 個），沒有一頁水平溢出；TypeScript、ESLint、`curriculum`／`route-contract` 的 Vitest（95/95）通過，洩題掃描 clean。
 - 沒有涵蓋：真機的 iOS Safari（只以 Chromium 模擬 iPhone 13 的觸控與寬度）、Firefox、WebKit。
 ### MIS-BPMN：MIS04、MIS08 升為 1.1.0，加上 BPMN 圖（2026-12-11，批次 84，`mis/bpmn-upgrade`，最後合併 main `14948f3`）
 
