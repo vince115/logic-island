@@ -588,7 +588,7 @@ export const CLD_SHAPES: Readonly<Record<string, CloudShape>> = {
   CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43'] },
 };
 /** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: none yet (E41–E43 and the restore simulation's RTO field come with CLD-2, CLD-4, CLD-5 and CLD-6). */
-export const CLOUD_STAGES_BUILT: readonly string[] = [];
+export const CLOUD_STAGES_BUILT: readonly string[] = ['E41'];
 const CLOUD_STAGE = /^(E4[1-3]|RTO)$/;
 export function cloudFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1346,6 +1346,9 @@ const dockerContainers: Outline[] = [
 const cloudInfrastructure: Outline[] = [
   cloudFromBlueprint('CLD01', '以虛構的「燈塔書房」把網路書店搬上雲為情境：分辨 IaaS、PaaS 與 SaaS（和自建機房比較），以共同責任模型的矩陣標出每一層由誰負責，比較公有、私有與混合雲，並以按用量計費與固定成本的試算表找出在哪種流量下雲端比較划算（價格都是教學用的虛構數字）。', 45),
   cloudFromBlueprint('CLD02', '為「燈塔書房」選擇雲端區域：依延遲、資料落地的法規與可用的服務比較候選區域，以決策表選出區域，理解可用區與一個可用區故障時的影響，並以帳號（專案）× 環境的矩陣規劃開發、測試與正式環境的隔離與權限邊界。', 45),
+  cloudFromBlueprint('CLD03', '在虛構的「白鷺雲」開發帳號以命令列工具 egret 建立「燈塔書房」的雲端虛擬機：依工作負載與帳單從機型表選擇機型與映像，匯入 SSH 公鑰成金鑰對並核對主機金鑰指紋後登入，以第一次開機時執行一次的初始化腳本（user data）用 apt 安裝 nginx 並寫好首頁、從主控台找出失敗的腳本，再比較停止與終止對資料、公有 IP（固定 IP）與費用的影響，整理停止後仍在計費的磁碟與閒置的固定 IP（價格都是教學用的虛構數字）。', 50),
+  cloudFromBlueprint('CLD04', '以「燈塔書房」在白鷺雲正式帳號裡的網路為情境：為 VPC 選一段不和其他網路重疊的 CIDR，切出分散在兩個可用區的公有與私有子網路，追蹤封包經過網際網路閘道、路由表與 NAT 閘道的路徑，理解私有子網路為什麼只能主動對外、不能被連入，再用安全群組（預設拒絕連入、依來源放行、已建立連線的回應自動通過）限制各層服務之間的連線。', 50),
+  cloudFromBlueprint('CLD05', '以「燈塔書房」在白鷺雲的正式帳號為情境：分清使用者、群組與角色，讀懂一份 JSON 政策允許了什麼，以決策表走過明確拒絕、允許與預設拒絕的評估順序與 MFA 條件，用角色 × 動作的矩陣依最小權限縮小過寬的權限，並以規則盤點存取金鑰清單，找出該輪替、該停用或該改用角色與暫時憑證的長期金鑰。', 50),
 ];
 const devopsCicd: Outline[] = [
   cicdFromBlueprint('CICD01', '從開發與維運的隔閡說明 DevOps 要解決的問題與共同責任、自動化的做法，用同一週八個變更的一次上線與分開上線比較小批量與快速回饋如何縮短前置時間、縮小故障範圍並加快復原，再以兩個團隊同一季的部署紀錄算出 deployment frequency、change lead time、change fail rate 與 failed deployment recovery time 四個 DORA 指標，並說明指標該怎麼讀、為什麼不能拿來排名。', 45),

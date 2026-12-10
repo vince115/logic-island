@@ -101,6 +101,8 @@ describe('isolation from the other capabilities', () => {
       if (l.islandId === 'kubernetes-reliability') continue;
       // OPS-1: so does the AI engineering island's (OPS04 is the terminal's simulated Docker), from OPS_SHAPES (ops-capability.test.ts).
       if (l.islandId === 'ai-engineering') continue;
+      // CLD-2: so does the cloud infrastructure island's (CLD03 is the terminal on E41), from CLD_SHAPES (cloud-capability.test.ts).
+      if (l.islandId === 'cloud-infrastructure') continue;
       // SRV-1: the network and servers island uses the terminal capability too. DKR-1: so does the Docker containers island.
       const linux = l.islandId === 'linux-systems' || l.islandId === 'network-servers' || l.islandId === 'docker-containers';
       expect(l.capabilities.includes('terminal'), l.lessonId).toBe(linux);

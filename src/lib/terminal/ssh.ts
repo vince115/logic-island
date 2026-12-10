@@ -6,7 +6,7 @@ import { getopt } from './text';
 import { ERRNO, maskOf, readPath, runInput, walk, type Line, type RunResult, type ShellProfile } from './shell';
 import { MAX_JOURNAL } from './services';
 import { dnsResolver } from './dns';
-import { basicResolver, fromView, indexByName, interfacesOf, listenersOf, nameOf, reach, sourceAddress, viewFrom, type Listen } from './sockets';
+import { basicResolver, fromView, indexByName, inSubnet, interfacesOf, listenersOf, nameOf, reach, sourceAddress, viewFrom, type Listen } from './sockets';
 import { decideIn } from './firewall';
 import { collectRegistries, shareRegistries } from './deploy-hosts';
 import { mergeRegistries } from './artifacts-run';
@@ -400,7 +400,11 @@ function effective(o: SshdOptions): string[] {
 // ---------------------------------------------------------------------------------------------------------- network
 
 /** A machine of the lesson's network reachable with ssh: its names, address, the passwords the lesson gave, and its whole state. */
-export interface RemoteHost { host: string; address: string; aliases: readonly string[]; passwords: readonly string[]; state: FsState }
+export interface RemoteHost {
+  host: string; address: string; aliases: readonly string[]; passwords: readonly string[]; state: FsState;
+  /** E41 (a cloud VM): its interface addresses (private) answer only machines with an interface on their subnet; address is its public IP. */
+  subnetOnly?: true;
+}
 /** The local machine's address, its key seed (ssh-keygen) and the other machines. connections numbers the source ports. */
 export interface Network { address: string; seed: string; hosts: readonly RemoteHost[]; connections: number }
 
@@ -419,7 +423,8 @@ function lookupHost(state: FsState, name: string, io: Pick<RemoteIo, 'profile'>)
   if (!io.profile.features?.includes('dns')) { const at = net ? findHost(net, name) : -1; return at < 0 ? { state, error: 'Name or service not known' } : { state, at, address: net!.hosts[at].address }; }
   const r = dnsResolver(state, name, 4);
   if ('error' in r) return { state: r.state, error: r.error === 'notfound' ? 'Name or service not known' : 'Temporary failure in name resolution' };
-  const at = net ? net.hosts.findIndex(h => h.address === r.found.address || (h.state.sockets?.interfaces ?? []).some(i => i.address === r.found.address)) : -1;
+  const addr = r.found.address, near = () => interfacesOf(state).some(o => o.name !== 'lo' && inSubnet(addr, o.address, o.prefix));
+  const at = net ? net.hosts.findIndex(h => h.address === addr || ((h.state.sockets?.interfaces ?? []).some(i => i.address === addr) && (!h.subnetOnly || near()))) : -1;
   return { state: r.state, at, address: r.found.address };
 }
 const withHost = (state: FsState, at: number, remote: FsState): FsState => ({ ...state, net: { ...state.net!, hosts: state.net!.hosts.map((h, i) => i === at ? { ...h, state: remote } : h) } });
