@@ -75,7 +75,7 @@ test('課綱目錄：二十四座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(gen.locator('ol a')).toHaveCount(openOn('generative-ai'));
   for (const l of lessons.filter(l => l.islandId === 'generative-ai')) await expect(gen.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(gen.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(20 - openOn('generative-ai'));
-  // CLD-1: 雲端基礎設施島 lists its 15 lessons: the published ones (CLD01–CLD02 at CLD-1, counted from the catalog) are links,
+  // CLD-1: 雲端基礎設施島 lists its 15 lessons: the published ones (CLD01–CLD02 at CLD-1, CLD01–CLD05 at CLD-2, counted from the catalog) are links,
   // the rest are marked 規劃中 and not linked.
   const cld = page.getByRole('region', { name: /雲端基礎設施島/ });
   await expect(cld.getByRole('listitem')).toHaveCount(15);
@@ -126,6 +126,7 @@ test('課綱目錄：二十四座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(sa.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(20 - openOn('systems-analysis'));
   // MIS-1: 管理資訊系統島 lists its 20 lessons: MIS01–MIS03 are links, the other 17 are marked 規劃中 and not linked.
   // MIS-2: + MIS04–MIS05: five links, the other 15 規劃中. MIS-3: + MIS06–MIS09: nine links, the other 11 規劃中.
+  // MIS-4b: + MIS10–MIS14: fourteen links, the other 6 規劃中.
   const mis = page.getByRole('region', { name: /管理資訊系統島/ });
   await expect(mis.getByRole('listitem')).toHaveCount(20);
   await expect(mis.locator('ol a')).toHaveCount(openOn('information-systems'));
