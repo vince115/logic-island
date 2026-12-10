@@ -42,7 +42,7 @@
 
 ### 合併：一次一個，第二個同步
 
-1. **公告可以合併**：`gates` 通過後，用訊息告訴課程主 Session 與其他進行中的 Session：分支、head commit、課數變化、共用檔案。
+1. **公告可以合併**：`gates` 通過後，用訊息告訴 Coordinator（2026-12-10 起；之前是課程主 Session）：分支、head commit、課數變化、共用檔案。
 2. **同一時間只合併一個 PR。** 合併前再 `git fetch origin`，確認 `origin/main` 沒有在公告之後改變；改變了就照第 3 點做。
 3. **比別人晚合併的 PR 要先同步**（需要同步的情況：main 在這個 PR 的基準之後改了它也改的檔案，或這個 PR 改了課數、登錄表、共用的測試或產生的文件。以 `git diff --name-only <基準> origin/main` 與這個 PR 的檔案取交集確認；沒有重疊、也不屬於上述情況的文件或測試 PR，可以直接合併，合併後 main 的 CI 仍會在合併 commit 上跑）：
    - 把最新的 `origin/main` 以一般的 merge 併入分支，不 rebase 已推送的分支、不強制推送。
@@ -72,7 +72,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 | 批次編號 | 在最後整合時取 `origin/main` 的 `course-production.json` 裡最大的 `id` 加 1。草稿用的編號被別人先用了，就改成下一個，並同步改 PR 說明、`course-production.json`、COURSE_CONTENT_SPECIFICATION 與 COURSE_INVENTORY 裡的編號。一個批次只放一個 PR 的課。 |
 | 產生的文件 | `COURSE_PRODUCTION_PROGRESS.md` 與 `AUTONOMOUS_CURRICULUM_PROGRESS.md` 是產生的：衝突時**不手動合併**，取任一邊之後重新執行 `scripts/course-progress.ts` 與 `scripts/curriculum-queue.ts`，再以 `--check` 確認（兩者都還沒有接進 CI，見〈寫死課數的稽核〉）。 |
 | 共用登錄的調和 | `lessons.ts`、`units.ts`、`index.ts`、`schema.ts`（`ISLAND_IDS`）、`island-capabilities.json`：兩邊的項目都保留，順序依既有規則（島嶼順序、編號順序）。之後的路由快照（`tests/__snapshots__/route-contract.test.ts.snap`）只能多出新發布的課的頁面（預設建置與旗標開各一次），其他差異都要先找原因。 |
-| 最後合併 | 每個 PR 由負責它的工作流合併；後合併的那一個負責同步與重跑。課程主 Session 協調順序、確認 main 的 CI 與部署，不代替別的工作流合併。合併前公告、合併後公告新的 main 與課數變化。 |
+| 最後合併 | 2026-12-10 起由 **Coordinator**（[PROJECT-STATUS](../governance/PROJECT-STATUS.md) §1）依 [DEVELOPMENT-QUEUE](../governance/DEVELOPMENT-QUEUE.md) 的順序合併；開發工作流不自行合併到 main。後合併的工作流負責同步與重跑，完成後把 PR 編號、head SHA、課數變化、共用檔案傳給 Coordinator；Coordinator 以 `--match-head-commit` 合併、確認 main 的 CI 與部署，並公告新的 main 與課數變化。 |
 
 接著跑登錄表與課程契約的測試：`tests/curriculum.test.ts`、`tests/world*.test.ts`、`tests/island-registry.test.ts`、`tests/region-overview.test.ts`、`tests/regional-world.test.ts`、`tests/route-contract.test.ts` 與各能力的測試，以及課程相關的 E2E。
 
