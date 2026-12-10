@@ -84,7 +84,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 ### CLD-3a：CLD06–CLD07（2026-12-10，批次 88，`cld/3a-batch`，合併 main `0b29645` 之後）
 
-- 發布 CLD06 物件儲存（case-analysis：CA1、CA2、CA7、CA8，5 個練習，8 題）與 CLD07 託管資料庫（architecture-diagram 的 DB19 系統模擬 `content.ops` 加上 network-protocol 的 firewall 任務，4 個練習，8 題）；新增單元「儲存與資料庫」，不需要新引擎。已發布 332 → 334。
+- 發布 CLD06 物件儲存（case-analysis：CA1、CA2、CA7、CA8，5 個練習，8 題）與 CLD07 託管資料庫（architecture-diagram 的 DB19 系統模擬 `content.ops` 加上 network-protocol 的 firewall 任務，4 個練習，8 題）；新增單元「儲存與資料庫」，不需要新引擎。已發布 336 → 338（在 SA07 #154、DSY-1 #160 之後合併，main `2bdebe5`）。
 - 測試的改動（門檻都沒有降低）：cloud-capability 的島嶼、單元與數字空格斷言（8 → 13 個空格）；新增 CLD07 的測試，對每個 ops 練習檢查參考答案通過、每個典型錯誤都不通過（`tests/curriculum-db.test.ts` 只檢查資料庫島）；case-analysis 名單明列 CLD06（CLD07 不是 case-analysis）；`e2e/case-analysis.spec.ts` 加 CLD06 一列；路由快照 +`object-storage`、`managed-databases`。
 - 在 `638a7b0` 上（負載約 4）：TypeScript、ESLint 0 個錯誤；Vitest 完整 209 檔 6438 passed／9 skipped，0 failed；建置 366 頁（+2）。E2E 旗標關（navigation、curriculum、island-interactions、regional-world、network-protocol）133 passed；case-analysis 的 CLD01、CLD02、CLD05、CLD06 與 MIS05（桌面與手機，1 worker）10 passed，島嶼名單 2 passed；旗標開（navigation、curriculum、island-interactions、regional-world）175 passed。
 - 瀏覽器（本機 next start 127.0.0.1:3125）：CLD07「測試環境的資料庫：能還原到哪一刻」填 240／1439（只回到較早的快照）時兩格都附上說明而不通過，填 1675／4 顯示「正確」。375 px：CLD06、CLD07 都沒有水平捲動；CLD06 的 34 個控制項都是 16 px。
@@ -97,6 +97,53 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - Production：CLD03、CLD04、CLD05 回 200，CLD06 回 404（尚未發布）；`/regions/sys` 79 堂已開放，雲端基礎設施島 5 堂已開放，路線 K 全端部署「路線共 62 堂 · 已開放 62 堂」沒有「規劃中」。
 - CLD03「月底整理開發帳號」：典型錯誤（終止 report-1）不通過，理由是根磁碟 disk-0002 已刪除；重設後的參考解答「全部通過」，帳單 TOTAL 8880 元／月。CLD05 觀念測驗 9／9，「我已讀完」後重新載入仍是「已完成」。
 - 375 px：三頁都沒有水平捲動，console 沒有錯誤；CLD03 的 3 個、CLD05 的 50 個控制項都是 16 px；CLD04 的 7 個 network-protocol 控制項是 12 px（既有的共用元件問題，見上）。
+
+### DSY-1：設計系統島 DSY01–DSY03（2026-12-09，`dsy/1-batch`，疊在 #152 與 #150 之上）
+
+批次 80。隔離副本的樹與分支相同（旗標關，node_modules 以 clone 複製；build 不能用連結的 node_modules）。
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 main 相同）。
+- Vitest 完整：**202 檔、5944 passed／430 skipped／0 failed**。
+  - 略過的是 Java 與私有題庫的測試：這台機器沒有 JDK，副本旁也沒有題庫。CI 的 gates 有 JDK。
+  - 第一次執行有 27 個失敗。原因有兩類：島嶼順序、島數與課數的契約清單還沒加上新島；`dsy-capability` 驗證整份課綱時超過 5 秒。
+  - 清單逐一補上（每一份都列出 DSY01–DSY03）；`dsy-capability` 先跑 `validateTerminalLessonsFirst()`（同 SRV-5）。沒有放寬斷言或時限。
+- 路由快照（`route-contract`）只多了 `what-is-a-design-system`、`design-tokens`、`token-tiers`，每個 build 各一次。
+- Production build 通過，預先產生的 HTML 由 354 增為 357（三堂課的頁面）。
+- 初始 JavaScript（預先產生的 HTML 引用的 script）與基準 `6bd5710` 逐位元組相同：
+  - `/` gzip 221,913 B；`/curriculum` 207,436 B；`/regions/design` 204,927 B。
+  - `static/chunks` 的 JS 內容集合相同（0 個不同）。DSY 三頁與 IXD 的課程頁載入同樣的 15 個 script。
+- E2E（副本的 production build；Chromium 桌機 1440 與手機 iPhone 13；2 個 worker；預設 30 秒時限）：
+  - `curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`：**461 passed／9 skipped／0 failed**。
+  - 每堂課的每個練習：起始內容不通過；以鍵盤填入參考解答後通過；重設回到起始。DSY03 的 token 控制項是原生 select，以輸入選項開頭的文字選取。
+    以 JSON reporter 確認：DSY 的 10 項（桌機、手機）沒有任何 `keyboard-not-covered` 標註，Chromium 裡每個控制項都是以鍵盤設定的。Firefox、WebKit 沒有跑。
+  - 新增的 320、375、390 px 測試（與 IXD04–IXD14 共用同一段檢查）：DSY01–DSY03 桌機與手機都通過，IXD 那一項也重跑通過。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：DSY01–DSY03 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 24 次。每次都是 200；網站的 console 與 page error 0、字面 Markdown 0、水平溢出 0。深色以頁首的「時間：」按鈕切到 `data-theme="dark"`。
+  - 完成流程（桌機）：三堂依序全對、讀完，重新整理後保留「已完成」。島的進度依序是 1／3、2／3、3／3，最後顯示「已完成所有目前開放的課程」，另有 9 堂規劃中。
+- 洩題掃描：`origin/main..HEAD` 62 段文字、`.next` 4345 段文字，都沒有私有題目的內容。私有題庫只讀取。
+- 合併 main `8d5e695`（MD2，#144）之後的樹：
+  - 衝突只有本檔（兩邊各加一段，都保留）。`schema.ts`、`lessons.ts`、MIS 與 SA 的能力測試自動合併，兩邊的改動都在；兩個進度文件重新產生後不變。
+  - 完整 Vitest 在機器負載 15–25（其他 Session 的 build）時：204 檔、5996 passed／14 failed／430 skipped。14 項都是逾時（5 秒或 30 秒），沒有斷言失敗：終端機重播 KUB09–KUB12、CICD13、CICD15，AIF06 的 Python，`curriculum-sql` 的 DB11、DB12，`world-review` 的發布建置那一項。
+  - 那 6 檔單獨重跑：530 passed，只有 `world-review` 那一項又逾時。
+  - 它單獨跑 3 次：本批的樹 3.1–3.6 秒通過；沒有本批的 main `8d5e695` 2.5–5.0 秒，其中一次 5017 毫秒逾時。是既有的負載逾時，不是本批造成的；時限沒有改。
+- 合併 main `fe632d1`（CLD-1，#156）之後的樹：兩批各加一座島，22 個檔案衝突，每一份清單兩座都保留（`design-systems` 在 `interaction-design` 之後、`cloud-infrastructure` 在 `network-servers` 與 `devops-cicd` 之間）；規劃中的學科島 6 → 4，課綱目錄改為二十五座島，已發布 324 → 327。TypeScript 通過；完整 Vitest（機器負載 1.5–6）**207 檔、6045 passed／430 skipped／0 failed**。
+- W18d（#152）合併為 `a3ce571` 之後的 Production 檢查：Vercel 部署成功；UI13 深色模式與主題的頁面沒有 console error，四個練習、18 個面板控制項都在，第一個練習的起始內容按「檢查」得到量測後的未通過（例如對比 1.12:1，需要 3:1）。W18d 的 token 控制項在 main 上還沒有課使用，由本批第一次用到。
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了文字與 DSY02 搜尋框的邊框。
+
+### SA-2b：SA07 流程建模：DFD 與 BPMN（2026-12-09，批次 83，`sa/2b-sa07`，疊在 main `8d5e695` 之上；系統分析與設計島 7／20）
+
+- 發布 SA07（[SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §19.11）：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN）、9 題測驗。`process-model` 改為已實作。課程內容的建構函式搬到 `src/lib/model/build.ts`（搬移前後 SA07 的內容以 JSON 比對相同）；編輯器標題在英文記法名稱前加一個空格。
+- **改到的既有測試**（同樣嚴格）：`curriculum`、`model-capability`、`sa-capability`、`island-registry`、`region-overview`、`world-paths`、`model-flow-dom`、`route-contract` 的快照（多一條 `process-modeling-dfd-bpmn`）。E2E：`model-diagram`（SA07 每個練習只用鍵盤建出參考圖）、`case-analysis`（島嶼連結數改為已發布的課數）、`curriculum`、`regional-world`。
+- **結果**（隔離副本：main 的樹＋本批，旗標關，JDK 在 PATH）：
+  - TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告，與 MD2 相同）。
+  - **Vitest 完整執行**（6 個 worker）：第一次 6,335 項通過、1 項逾時（`tests/world-review.test.tsx` 的 release build 測試，5 秒）、9 項跳過；這一項單獨執行在 MD2 的樹與這個分支都是約 1.4 秒（1,448／1,422 ms）。同樣 6 個 worker 的完整執行，MD2 的樹 6,336 項全部通過，這個分支的第二次也 6,336 項全部通過（203 個檔案，468 秒）：是負載下的偶發逾時，不是這一批造成的。第一次的紀錄保留在隔離副本。
+  - **Production build**（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）：通過，360 頁（多一頁 `/curriculum/process-modeling-dfd-bpmn`）。
+  - **初始 JavaScript**（對 MD2 的建置）：`/`、`/curriculum`、`/world`、`/learn`、`/regions/cs` 相同；每個課程頁 2,756,035 位元組（原始）不變，SA07 的頁面也是同樣 15 個檔案。延後載入的編輯器 chunk 多 34 位元組（標題的空格）。CSS 相同。
+  - **版面**（Chromium，桌機與 375 px）：SA07 的 16 張圖（範例、練習上方固定的圖、參考答案與編輯器的預覽）文字都在形狀裡、沒有超出容器；手機的 `document.scrollWidth` 是 375。截圖保留在隔離副本。
+  - **E2E**（`model-diagram`、`case-analysis`、`curriculum`，桌機與手機 Chromium，2 個 worker，正式建置的 `next start`）：179 項通過、1 項跳過（既有：剪貼簿只在桌機測）。`regional-world` 的「CS region」兩項（桌機與手機）：4 項通過。第一次執行時 Playwright 的環境沒有設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，四項都被略過；補上之後重跑。
+  - **洩題掃描**：乾淨。**進度文件**：以腳本重新產生，兩個 `--check` 都通過。
+- **合併 main 之後**（2026-12-10）：先後合併 main `fe632d1`（#143 MIS-4a、#153、#156 CLD-1）、`a3ce571`（#152 W18d）、`5dd20e2`（#150 由目錄計算課數、#155 UX-0 文件）、`c62fd09`（#17、#19：只有 P9 的規劃文件，沒有衝突）與 `0b29645`（#157、#158 MIS-4b、#159 CLD-2；已發布 332，SA07 之後 333）。衝突只在測試與文件：SA07 在 CLD-1 的個案課旁邊仍只宣告 `model-diagram`；課數改用 #150 的計算式，不再寫死；case-analysis 的名單在 MIS-4b（MIS11 不是）與 CLD-2（CLD01、CLD02、CLD05）之外，SA07 仍除外；批次 83 依合併順序排在 87 之後；TESTING_STATUS 依新到舊並存。重跑（隔離副本，旗標關）：TypeScript 0 個錯誤、ESLint 0 個錯誤（12 個警告），受影響的 Vitest 檔案全部通過；兩個進度文件以腳本重新產生，`--check` 通過；洩題掃描乾淨。完整的 Vitest、build 與 E2E 由 `gates` 在同步後的 head 上重跑。
+- **沒有做**：Firefox、WebKit、螢幕閱讀器與真機；SA08 起要 MD3–MD4。
 
 ### CLD-2：E41 `cloud` 與 CLD03–CLD05（2026-12-10，批次 87，`cld/2-batch`，疊在 main `a3ce571` 之上；雲端基礎設施島 5／15）
 
@@ -198,6 +245,11 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **再合併 main `36a9c6a`**（#148：只改 `e2e/case-board-hydration.spec.ts`、`e2e/webcode-lessons.spec.ts` 與本文件，這個分支都沒有改）：只有本文件衝突，兩個項目都保留，新的在前；TypeScript、ESLint 與兩個 `--check` 在合併後的樹重跑都通過。其他結果沿用上面合併 `8278a5b` 之後的那一輪。
   - **再合併 main `50d75f0`**（#147：只改 `docs/handoff/WORKSTREAM_CHECKPOINTS.md` 並新增 `docs/planning/CURRICULUM_COUNT_AUDIT.md`）：沒有衝突；兩個 `--check` 與洩題掃描重跑都通過。
   - **再合併 main `a1fd65e`**（#149：OPS-1 的驗收紀錄、批次 79 的 PR 與合併欄）：`COURSE_PRODUCTION_PROGRESS.md` 衝突，以腳本重新產生（結果與 main 相同），沒有手動合併；兩個 `--check` 都通過。
+- **合併與 Production 驗證**（2026-12-09）：#144 以 merge commit 合併為 main `8d5e695`（合併時的 head 是測過的 `b091b7a`；`gates` 通過）。Vercel 對 `8d5e695` 的 commit status 是 `success`。以 Chromium（桌機與 iPhone 13）對 Production 檢查，29 項全部通過：
+  - 首頁與 `/curriculum` 是 200，也不下載編輯器。
+  - SA06 的編輯器在頁面上延後載入，它的 chunk 帶著 MD2 的規則（`flow.pairing`、`bpmn.lane`、`dfd.balance`），證明部署的是這一版；範例圖有文字版；檢查起始狀態不通過（「還有 6 項不符合」）；手機不水平捲動。
+  - SA07 還沒有發布（404）；MIS04、MIS08 沒有建模編輯器（仍是 1.0.0）。
+  - 第一次執行時，檢查腳本只認「未通過／不通過」的字樣，兩項記成失敗；頁面實際顯示的是「還有 6 項不符合」，起始狀態確實沒有通過。補上這個字樣後重跑，全部通過。兩次的輸出都保留在隔離副本。
 - **沒有做：**
   - 沒有用 BPMN 或 DFD 的已發布課（SA07 在下一個 PR），所以流程圖的 E2E、版面與真機都在 SA07 時做；
   - Firefox、WebKit、螢幕閱讀器。

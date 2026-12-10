@@ -71,7 +71,8 @@ describe('BPMN in the editor: placing elements in lanes and lanes in pools', () 
     // An element's row offers the lanes, never the pool that has lanes.
     expect(options('「揀貨」的位置')).toEqual([SALES, STORE, '在池、泳道外']);
     expect(textVersion()).toContain('工作「揀貨」（在泳道「倉庫」內）。');
-    expect(screen.getByRole('img', { name: '你的BPMN 流程圖（BPMN 流程圖，文字版在圖下方）' })).toBeTruthy();
+    // A space between 「你的」 and a notation named in Latin letters (「你的 BPMN 流程圖」), none before a Chinese name.
+    expect(screen.getByRole('img', { name: '你的 BPMN 流程圖（BPMN 流程圖，文字版在圖下方）' })).toBeTruthy();
   });
   it('puts a new lane in a pool, says which pool a lane is in, and lets it out', () => {
     editor(bpmnExercise());
@@ -138,6 +139,8 @@ describe('DFD in the editor: numbers and balance from the fixed context diagram'
   it('numbers processes and stores in the preview, under the level the exercise refines', () => {
     editor(dfdExercise());
     expect(screen.queryByRole('combobox', { name: '新增元素的位置' })).toBeNull();
+    // The preview's name: no space before a notation named in Chinese.
+    expect(screen.getByRole('img', { name: '你的資料流程圖（資料流程圖，文字版在圖下方）' })).toBeTruthy();
     addElement('處理', '接收訂單'); addElement('資料儲存', '訂單檔');
     expect(textVersion().slice(0, 3)).toEqual(['這張是處理 0「線上訂單系統」的分解圖（第 1 層）。', '外部實體「顧客」。', '外部實體「金流公司」。']);
     expect(textVersion()).toContain('處理 1「接收訂單」。');

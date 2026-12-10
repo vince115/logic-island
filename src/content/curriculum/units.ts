@@ -182,11 +182,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // SA-0a (2026-12-04): the systems-analysis island is prepared for authoring; its units come with its first lessons (SA-1).
   // SA-1 (2026-12-04): the island's first units, SA01–SA05 on case-analysis; SA06 on wait for model-diagram.
   // SA-2a (2026-12-06): + 使用案例與建模 (SA06, the first lesson on model-diagram MD1); SA07 on wait for MD2–MD4.
+  // SA-2b (2026-12-09): + SA07 (process modeling, model-diagram MD2) in 使用案例與建模; SA08 on wait for MD3–MD4.
   'systems-analysis': [
     { title: '開發生命週期與方法', summary: '規劃、分析、設計、實作、測試、部署與維護七個階段的目的、交付物與檢查點，利害關係人與系統分析師，缺陷越晚發現修正越貴；瀑布、V 模型、螺旋、迭代增量與敏捷，敏捷宣言、Scrum 的角色、事件與產出物、Kanban 的 WIP 限制，以決策表依專案條件選擇方法', lessonIds: range('SA', 1, 2) },
     { title: '可行性與提案', summary: '技術、經濟、營運與時程可行性，以固定規則算出回收期、ROI 與 NPV 及各指標的限制，一頁提案的問題陳述、可量測目標與範圍，範圍蔓延的早期徵兆', lessonIds: range('SA', 3, 3) },
     { title: '需求', summary: '利害關係人分析、訪談、問卷、觀察、工作坊與原型的選擇、不帶誘導的問題，從訪談逐字稿整理需求候選、衝突與待確認的問題；功能與非功能需求、可驗證的敘述、INVEST 的使用者故事、Given–When–Then 驗收條件、MoSCoW 與容量、需求追溯矩陣', lessonIds: range('SA', 4, 5) },
-    { title: '使用案例與建模', summary: '參與者是角色而不是職稱或某個人，其他系統也可以是參與者，系統邊界決定範圍，以「動詞＋受詞」命名粒度合適的使用案例；include、extend 與一般化，分辨 UML 的規定與本課的規則；主要、替代與例外流程及前後置條件的使用案例描述，與使用者故事比較粒度與用途', lessonIds: range('SA', 6, 6) },
+    { title: '使用案例與建模', summary: '參與者是角色而不是職稱或某個人，其他系統也可以是參與者，系統邊界決定範圍，以「動詞＋受詞」命名粒度合適的使用案例；include、extend 與一般化，分辨 UML 的規定與本課的規則；主要、替代與例外流程及前後置條件的使用案例描述，與使用者故事比較粒度與用途；DFD 的環境圖、分層、編號與平衡，黑洞與奇蹟；BPMN 的事件、工作、互斥與平行閘道、池、泳道與訊息流，結構化的迴圈；現況與改善後的流程，何時用 DFD、何時用 BPMN', lessonIds: range('SA', 6, 7) },
   ],
   // MIS-0 (2026-12-04): the information-systems island is prepared for authoring; its units come with its first lessons (MIS-1).
   // MIS-1 (2026-12-04): the island's first units, MIS01–MIS03 on case-analysis; MIS04 on wait for the owner decision and CA7–CA11.
@@ -237,6 +238,11 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '無障礙、鍵盤與觸控', summary: '無障礙是互動的一部分，永久、暫時與情境中的限制，POUR 四個原則，WCAG 的原則、指引與成功準則，A、AA、AAA 是累加的等級，找出只靠顏色、只靠滑鼠、只靠聲音的地方，名稱、角色與原生元素，等級不是修正的順序，依對任務的影響排出先修哪一個；只用鍵盤與使用螢幕閱讀器兩種使用情境，跟著畫面與閱讀順序的焦點順序，看得見的焦點，「跳至主要內容」與區域標記，螢幕閱讀器讀出的名稱、角色與狀態，鍵盤走查的紀錄與必須修正的問題清單；Fitts 定律的距離與大小，觸控目標的尺寸（WCAG 2.5.8 與本課的 44px 規則）與相鄰目標的間距，手勢的可發現性，替只能用手勢完成的操作補上看得見、點一下就能完成的替代操作，不和系統的邊緣手勢搶同一個動作', lessonIds: range('IXD', 8, 10) },
     { title: '動效、原型測試與介面文案', summary: '動效說出方向、因果與連續，只是裝飾的動態與可能造成前庭不適的大範圍動態，轉場的時長與緩動（經驗法則），系統的減少動態偏好與預覽裡標示清楚的模擬，減少不等於全部拿掉：改成淡入淡出、立即變化或拿掉，依動效的目的與讀者的設定選擇（本課的決策表），必要的回饋不只靠動畫；把設計想法寫成可以被推翻的假設，先寫好任務與成立標準的測試計畫，把觀察分成支持、推翻、新發現與無法判斷，一輪只改一處的迭代與迭代紀錄，兩輪的成功率、任務時間與變化，從 0 開始與截斷的數值軸，小規模的測試找得到問題、證明不了沒有問題；微文案是互動的一部分，按鈕文字說出動作與對象，看得到的字就是按鈕的名稱，一件事一個詞、一個詞一件事的用語表，依情境與後果能不能復原調整語氣（本課的決策表），把整個流程攤開改寫，讓人不必猜下一步', lessonIds: range('IXD', 11, 13) },
     { title: '綜合專題', summary: '分五關把島嶼書店的「預約取書」做成可用鍵盤走完的互動原型：寫出每個部分有哪些狀態的互動規格，必填與錯誤不只靠顏色、焦點移到有錯的欄位，原生的單選按鈕與換步驟時的焦點，依決策表分出第一輪測試這一輪要修的發現，再依互動需求自己完成確認步驟，並寫下檢查量不到、還要實際測試的事', lessonIds: range('IXD', 14, 14) },
+  ],
+  // DSY-1 (2026-12-09): 設計系統島 opens with its first unit, DSY01–DSY03 (what a design system is, design tokens, token
+  // tiers); the units of DSY04 on come with their lessons.
+  'design-systems': [
+    { title: '設計系統與 token', summary: '風格指南、元件庫與設計系統的差別，同一個元件在各頁各做一次的代價，以決策表判斷團隊是否需要設計系統；把色彩、字體與間距的決策寫成具名的 token，找出寫死而應改用 token 的值；基礎、語意與元件三層 token，以別名讓語意 token 指向基礎 token，換一個基礎值時整個產品一起改變', lessonIds: ['DSY01', 'DSY02', 'DSY03'] },
   ],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },

@@ -105,6 +105,7 @@ import { SA03 } from './content/SA03';
 import { SA04 } from './content/SA04';
 import { SA05 } from './content/SA05';
 import { SA06 } from './content/SA06';
+import { SA07 } from './content/SA07';
 import { MIS01 } from './content/MIS01';
 import { MIS02 } from './content/MIS02';
 import { MIS03 } from './content/MIS03';
@@ -277,6 +278,11 @@ import { IXD13 } from './content/IXD13';
 // intermediate panel, an advanced HTML fragment (W18c) and the island's first challenge exercise (D1: the learner's HTML
 // fragment and CSS against interaction requirements, the page's script fixed), beside a CA1 matrix and classify.
 import { IXD14 } from './content/IXD14';
+// DSY-1 (2026-12-09): 設計系統島's first lessons (DSY01 case-analysis first; DSY02 tokens on a beginner panel; DSY03 token
+// tiers with W18d's token references on beginner and intermediate panels).
+import { DSY01 } from './content/DSY01';
+import { DSY02 } from './content/DSY02';
+import { DSY03 } from './content/DSY03';
 import { WEB01 } from './content/WEB01';
 import { WEB02 } from './content/WEB02';
 import { WEB03 } from './content/WEB03';
@@ -372,7 +378,7 @@ export const curriculum: Curriculum = {
     DB11, DB12, DB13, DB14, DB15, DB16, DB17, DB18, DB19, DB20,
     CN01, CN02, CN03, CN04, CN05, CN06, CN07, CN08, CN09, CN10,
     CN11, CN12, CN13, CN14, CN15, CN16, CN17, CN18, CN19, CN20,
-    SA01, SA02, SA03, SA04, SA05, SA06,
+    SA01, SA02, SA03, SA04, SA05, SA06, SA07,
     MIS01, MIS02, MIS03, MIS04, MIS05, MIS06, MIS07, MIS08, MIS09, MIS10, MIS11, MIS12, MIS13, MIS14,
     AIF01, AIF02, AIF03, AIF04, AIF05, AIF06, AIF07, AIF08, AIF09, AIF10,
     AIF11, AIF12, AIF13, AIF14, AIF15, AIF16, AIF17, AIF18, AIF19, AIF20,
@@ -383,6 +389,7 @@ export const curriculum: Curriculum = {
     LLM01, LLM02, LLM03, GEN01, GEN02, OPS01, OPS02, OPS03, OPS04,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
     IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10, IXD11, IXD12, IXD13, IXD14,
+    DSY01, DSY02, DSY03,
     WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,
     WEB08, WEB09, WEB10, WEB11, WEB12, WEB13, WEB14, WEB15,
     FE01, FE02, FE03, FE04, FE05, FE06, FE07, FE08, FE09, FE10, FE11, FE12, FE13, FE14, FE15,

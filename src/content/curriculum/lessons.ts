@@ -797,13 +797,13 @@ const UI_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapabilit
   { pattern: /^CA\d+$/, capability: 'case-analysis', built: CASE_STAGES_BUILT },
 ];
 /**
- * UI-0c's builder, shared since IXD-0 (2026-12-07) by the two islands taught on the design panel with case-analysis
- * beside it (ui-design and interaction-design): the lesson's row in `shapes` matches its blueprint activity, names a
+ * UI-0c's builder, shared since IXD-0 (2026-12-07) by the islands taught on the design panel with case-analysis beside
+ * it (ui-design and interaction-design; DSY-1: design-systems): the lesson's row in `shapes` matches its blueprint activity, names a
  * registered activity and needs only built stages of UI_STAGE_FAMILIES (the optional part's only when it is added).
  * `what` names the island's lessons in the messages ("a UI design"). uiFromBlueprint's answers and messages are the
  * ones it gave before (tests/ui-capability.test.ts asserts them word for word).
  */
-function designFromBlueprint(island: 'ui-design' | 'interaction-design', what: string, shapes: Readonly<Record<string, UiShape>>,
+function designFromBlueprint(island: 'ui-design' | 'interaction-design' | 'design-systems', what: string, shapes: Readonly<Record<string, UiShape>>,
   lessonId: string, summary: string, minutes: number, withOptional: boolean): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
   if (!b || b.islandId !== island) throw new Error(`${lessonId} is not ${what} lesson of the blueprint`);
@@ -934,6 +934,65 @@ export const IXD_SHAPES: Readonly<Record<string, IxdShape>> = {
 };
 export function ixdFromBlueprint(lessonId: string, summary: string, minutes: number, withOptional = false): Outline {
   return designFromBlueprint('interaction-design', 'an interaction design', IXD_SHAPES, lessonId, summary, minutes, withOptional);
+}
+/**
+ * DSY-1 (2026-12-09): a lesson of the design-systems island (設計系統島) written from its blueprint outline,
+ * docs/curriculum/DSY0_DESIGN_SYSTEMS_CAPABILITY.md §3. The island teaches reusable foundations (tokens and their tiers,
+ * consistency across components and products, themes and brands, specs, docs, versioning) on UI's pairing: pages the
+ * learner sets with the W18 panel and case exercises beside them, or case-analysis first with fixed example pages. The
+ * shape, the stage families and the builder are UI's (designFromBlueprint); `modes` follow UI's rule (a Beginner lesson
+ * ['beginner'], an Intermediate one ['beginner', 'intermediate'], `advanced` where the lesson edits markup, W18c). The
+ * blueprint's activities map as UI's and IXD's do: design-token-board and a11y-checker to dom-explorer, case-study-board
+ * to dom-explorer or case-analysis, pipeline-diagram to dom-explorer; no activity is registered. W18d (token references
+ * and tokens scoped to a selector) extends W18 and, like W18b and W18c, has no stage id of its own: DSY03 and DSY04's
+ * aliases and theme overrides are W18. DSY11 (process-model, MD2) and DSY12 have no row yet: DSY11 waits for MD2, and
+ * DSY12 publishes after DSY11 (an island's lessons are its first n).
+ */
+type DsyShape = UiShape;
+/** A page set with the panel and case exercises beside it: both capabilities are the lesson's own (as IXD's). */
+const dsyPage = (blueprint: string, stages: string[], modes: WebDesignMode[]): DsyShape =>
+  ({ blueprint, activity: 'dom-explorer', capabilities: ['web-code', 'case-analysis'], visualization: 'none', stages, modes });
+/** Case-analysis first, with fixed example pages (no panel: no modes) when `pages`. */
+const dsyCase = (blueprint: string, stages: string[], pages = true): DsyShape =>
+  ({ blueprint, activity: 'case-analysis', capabilities: pages ? ['case-analysis', 'web-code'] : ['case-analysis'], visualization: 'none', stages, modes: [] });
+export const DSY_SHAPES: Readonly<Record<string, DsyShape>> = {
+  // What a design system is: team artefacts sorted into style guide, component library and design system (CA1), whether
+  // a team needs one from a decision table (CA2); one button made three times on three pages, observed (W16 same; W15's
+  // `every` reads each of the three buttons).
+  DSY01: dsyCase('case-study-board', ['CA1', 'CA2', 'W15', 'W16']),
+  // Design tokens: colour, type and spacing tokens set with the panel's token controls (W18), components that use them
+  // measured (W15 contrast, W16 scale and same); names and hard-coded values read in a case (CA1).
+  DSY02: dsyPage('design-token-board', ['W15', 'W16', 'W18', 'CA1'], ['beginner']),
+  // Token tiers: semantic and component tokens pointed at base tokens (W18d references); the page's demo buttons change
+  // a base token and re-point a semantic one, and the component must follow (W1 click, then a style check); contrast
+  // kept (W15), buttons alike and spacing on the scale (W16 same, scale); values sorted into tiers (CA1).
+  DSY03: dsyPage('design-token-board', ['W1', 'W15', 'W16', 'W18', 'CA1'], ['beginner', 'intermediate']),
+  // Themes and brands: semantic tokens overridden per theme and brand in rules scoped to an attribute (W18d), the page's
+  // own switch clicked (W1), every theme's contrast checked (W15, W16); which tokens vary (CA1).
+  DSY04: dsyPage('design-token-board', ['W1', 'W15', 'W16', 'W18', 'CA1'], ['beginner', 'intermediate']),
+  // Component anatomy: variants and sizes on the panel, states forced (W17), states told apart not by colour alone and
+  // the same state alike across variants (W15, W16); variants × sizes × states and their count (CA1, CA3).
+  DSY05: dsyPage('case-study-board', ['W15', 'W16', 'W17', 'W18', 'CA1', 'CA3'], ['beginner', 'intermediate']),
+  // Component API specs, case-analysis first: a dialog's props, types and defaults (CA1 matrix), booleans replaced by
+  // composition (classify), defaults from a decision table (CA2); a dialog built from slots, observed (W5).
+  DSY06: dsyCase('case-study-board', ['CA1', 'CA2', 'W5']),
+  // Accessibility built into components (a11y-checker, a page here as IXD09): focus outline and contrast in the panel
+  // (W15, W17, W18), names, roles and Tab order (W5), a toggle's state after a click (W1); advanced (W18c): the markup's
+  // aria-pressed and aria-expanded; an acceptance checklist (CA1).
+  DSY07: { ...dsyPage('a11y-checker', ['W1', 'W5', 'W15', 'W17', 'W18', 'CA1'], ['beginner', 'intermediate', 'advanced']) },
+  // Documentation, case-analysis first: do and don't sorted, sections ordered, copyable examples picked (CA1); a
+  // component's documentation page observed (W5 headings).
+  DSY08: dsyCase('case-study-board', ['CA1', 'W5']),
+  // Versioning and deprecation, case-analysis only: changes sorted into major, minor and patch, the next version, a
+  // changelog's wording, a deprecation's steps and when to remove (CA1, CA2).
+  DSY09: dsyCase('case-study-board', ['CA1', 'CA2'], false),
+  // Design to code (pipeline-diagram, a page here): the token source is a JSON block in the page's markup, edited in the
+  // advanced HTML fragment (W18c); the page's own script writes the CSS variables and another format, both read (W1);
+  // the pipeline's steps ordered and tokens × outputs (CA1). Provisional until DSY-3's probe (the audit's DSY10 row).
+  DSY10: dsyPage('pipeline-diagram', ['W1', 'W18', 'CA1'], ['advanced']),
+};
+export function dsyFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  return designFromBlueprint('design-systems', 'a design systems', DSY_SHAPES, lessonId, summary, minutes, false);
 }
 /**
  * WEB-0 (2026-11-23): a web foundations lesson written from its blueprint outline (slug, title, objectives, concepts,
@@ -1084,7 +1143,7 @@ const networks: Outline[] = [
   programFromBlueprint('CN20', '把整座島接成一件作品：依時間順序追蹤筆電以 DHCP 取得位址、以 ARP 問出閘道的 MAC、以 DNS 解析 api.example.com，再經路由與 NAT、TCP 三向交握與 TLS 1.3 送出 HTTPS 請求，設計並實作一個在記憶體中處理原始 HTTP/1.1 請求的待辦事項 REST API 服務（以 FNV-1a 的 ETag 回應 304、以 Bearer token 區分 401 與 403、固定的檢查順序與 Cache-Control），用 dig、curl、ss、openssl 與 tcpdump 分層診斷錯誤的 DNS 紀錄、丟棄 443 的防火牆、只聽 127.0.0.1 的服務、過期的憑證與缺少的 Cache-Control，最後寫下 HTTPS、HSTS、快取、存取控制與防火牆規則的設定和設計取捨。', 120, 'challenge-stages'),
 ];
 
-/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA07 on wait for MD2–MD4. */
+/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA08 on wait for MD3–MD4. */
 const systemsAnalysis: Outline[] = [
   // SA-1 (2026-12-04): the life cycle and methods (CA1, SA02 with CA2 decision tables), feasibility (CA3 finance), requirements (requirements-board).
   saFromBlueprint('SA01', '以校園圖書館系統走過規劃、分析、設計、實作、測試、部署與維護七個階段，認識各階段的目的、交付物與利害關係人，把工作清單歸到階段、排出檢查點的先後，並用示意數字比較缺陷越晚發現修正越貴的原因。', 45),
@@ -1095,6 +1154,9 @@ const systemsAnalysis: Outline[] = [
   // SA-2a (2026-12-06): use-case modeling, the first lesson on model-diagram (MD1: a use-case diagram built in the structured
   // editor, the product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from UML's own) with case-analysis (CA1) for the use-case description.
   saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60),
+  // SA-2b (2026-12-09): process modeling on model-diagram's MD2 (DFD levels and balancing, BPMN with pools and lanes; the
+  // product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from BPMN's and DFD's own).
+  saFromBlueprint('SA07', '以校園圖書館與校園書店為例，畫出環境圖與分解後的第 1 層 DFD 並檢查平衡、黑洞與奇蹟，以 BPMN 的事件、工作、互斥與平行閘道、池與泳道及訊息流描述訂單處理流程，分辨 BPMN 與 DFD 的規定與本課的規則，比較現況與改善後的流程，再判斷何時用 DFD、何時用 BPMN。', 60),
 ];
 
 /** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS-3 (2026-12-08) adds MIS06–MIS09 on CA7–CA9 (built in MIS-3a); MIS10 on waits for CA10–CA11. */
@@ -1302,6 +1364,15 @@ const interactionDesign: Outline[] = [
   // interaction requirements (challenge). The island is complete: IXD01–IXD14.
   ixdFromBlueprint('IXD14', '把島嶼書店的「預約取書」從互動規格做到可用鍵盤走完的原型：寫出每個部分的狀態，處理表單錯誤、焦點與載入，依第一輪測試決定修改，最後依互動需求自己完成確認步驟。', 90),
 ];
+/**
+ * DSY-1 (2026-12-09): 設計系統島 opens with DSY01–DSY03 (DSY0_DESIGN_SYSTEMS_CAPABILITY.md §5): what a design system is
+ * (case-analysis first), design tokens (beginner panel) and token tiers (W18d references, beginner and intermediate).
+ */
+const designSystems: Outline[] = [
+  dsyFromBlueprint('DSY01', '區分風格指南、元件庫與設計系統，看同一個按鈕在三個頁面各做一次會出現什麼問題，以決策表判斷一個團隊是否需要設計系統，並說出導入與維護的成本。', 45),
+  dsyFromBlueprint('DSY02', '把色彩、字體與間距的設計決策寫成具名的 token，用設計控制面板設定 token 的值並檢查用到它們的元件，再從一段樣式找出寫死而應改用 token 的地方。', 50),
+  dsyFromBlueprint('DSY03', '把扁平的 token 清單分成基礎、語意與元件三層，用別名讓語意 token 指向基礎 token、讓元件跟著語意 token，換一個基礎值時整個產品一起改變。', 55),
+];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */
 const webFoundations: Outline[] = [
@@ -1438,7 +1509,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'interaction-design': interactionDesign, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);
