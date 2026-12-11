@@ -2,6 +2,7 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { curriculum, lessons } from '@/content/curriculum';
 import { kindLabel, mayJoin, normName, PROFILES, quote } from '@/lib/model/profiles';
 import { ruleLabel, scopeLabel } from '@/lib/model/rules';
+import { impactLines } from '@/lib/model/impact';
 import { describeModel } from '@/lib/model/text';
 import { MEMBER_LABELS, memberText, sameMember, VISIBILITY_NAMES } from '@/lib/model/class';
 import { expand, lifelineText } from '@/lib/model/sequence';
@@ -317,10 +318,12 @@ for (const lesson of modelLessons) {
       const p = PROFILES[d.diagram.notation];
       await drawn(d, examples);
       // The note right after the example's heading lists exactly the rules the example says it shows (in the notation's order).
-      const note = page.locator(`xpath=//h3[normalize-space()="${d.title}"]/following-sibling::div[@role="note"]`);
+      const notes = page.locator(`xpath=//h3[normalize-space()="${d.title}"]/following-sibling::div[@role="note"]`), note = notes.filter({ hasText: '這張圖刻意示範錯誤' });
       const shows = [...d.shows ?? []].sort((a, b) => p.rules.indexOf(a) - p.rules.indexOf(b));
       if (!shows.length) await expect(note, d.id).toHaveCount(0);
       else await expect(note.locator('li > strong'), d.id).toHaveText(shows.map(rule => ruleLabel(d.diagram.notation, rule)));
+      // MD6: a second note says what a change of each element the example names affects.
+      await expect(notes.filter({ hasText: '改動的影響' }).getByRole('listitem'), d.id).toHaveText(impactLines(d.diagram, d.impact ?? []));
     }
     // The product owner's condition (§14.1a, 3): each notation's own rules (UML, BPMN, DFD) and the lesson's stricter ones
     // are told apart in words.
