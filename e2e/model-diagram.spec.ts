@@ -1,4 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
 import { kindLabel, mayJoin, normName, PROFILES, quote } from '@/lib/model/profiles';
 import { ruleDef, ruleLabel, scopeLabel } from '@/lib/model/rules';
@@ -35,8 +36,10 @@ import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, 
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
     const errors: string[] = [];
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-    page.on('pageerror', error => errors.push(error.message));
+    // Outside Chromium, the engine's own messages listed in e2e/browser-input.ts are recorded on the test, not counted.
+    trackNavigation(page);
+    page.on('console', message => { if (isSiteConsoleError(page, message)) errors.push(message.text()); });
+    page.on('pageerror', error => { if (isSitePageError(page, error)) errors.push(error.message); });
     await use();
     expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
   }, { auto: true }],
@@ -45,23 +48,12 @@ const modelLessons = lessons.filter(l => curriculum.contents[l.lessonId]?.models
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 /**
- * Types text as key presses into the focused element (as e2e/case-analysis.spec.ts does): a focused select picks the
- * option whose name starts with what is typed (type-ahead), without opening its menu; each character goes through the
- * DevTools protocol because Playwright's keyboard only knows the keys of a US layout (both projects run Chromium).
+ * Picks the option that reads `text` in a select by typing it (type-ahead), without opening its menu: key events for
+ * every character (e2e/browser-input.ts). An engine with no key events for the text's characters sets the option with
+ * selectOption and the test records `keyboard-not-covered`.
  */
-async function typeKeys(page: Page, text: string) {
-  const cdp = await page.context().newCDPSession(page);
-  for (const ch of text) {
-    const space = ch === ' ' ? { code: 'Space', windowsVirtualKeyCode: 32 } : {};
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch, unmodifiedText: ch, ...space });
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch, ...space });
-  }
-  await cdp.detach();
-}
-/** Picks the option that reads `text` in a select, by typing it. */
 async function choose(page: Page, select: Locator, text: string) {
-  await select.focus();
-  await typeKeys(page, text);
+  await pickByTyping(page, select, text, text);
   await expect(select.locator('option:checked'), text).toHaveText(text);
 }
 async function press(control: Locator, key: string) {
