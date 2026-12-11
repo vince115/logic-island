@@ -2,7 +2,8 @@ import type { ModelDiagram, ModelEdge, ModelFragment } from './types';
 
 /*
  * MD4: changing the messages of a sequence diagram (the editor's 新增, 上移／下移 and 刪除) and what each change means for
- * the fragments around them. Adding puts a message at a place: one put before a message inside a part is in that part.
+ * the fragments around them. Adding puts a message at a place: one put before a message inside a part is in that part
+ * (before a fragment's very first message, it is before the fragment).
  * Moving swaps a message with its neighbour while every fragment stays where it is, so a message moved past a
  * fragment's edge goes in or out of it. Deleting shortens the parts that lose a message; a part that loses its last one
  * goes, and so does a fragment without parts. Pure functions.
@@ -19,7 +20,9 @@ function withMessages(d: ModelDiagram, edges: ModelEdge[], fragments: ModelFragm
 export function addMessage(d: ModelDiagram, e: ModelEdge, before?: string): ModelDiagram {
   const at = d.edges.findIndex(x => x.id === before), edges = [...d.edges];
   edges.splice(at < 0 ? edges.length : at, 0, e);
-  return { ...d, edges };
+  if (at < 0 || !d.fragments) return { ...d, edges };
+  // Before the first message of a later part, it joins that part: the parts of a fragment follow each other without a gap.
+  return { ...d, edges, fragments: d.fragments.map(f => ({ ...f, operands: f.operands.map((o, k) => k > 0 && o.first === before ? { ...o, first: e.id } : o) })) };
 }
 
 /** The diagram without the messages `keep` refuses; its fragments shrink with them. */

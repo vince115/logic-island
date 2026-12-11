@@ -40,7 +40,7 @@ export function orderProblem(a: Of<'order'>, d: ModelDiagram): string | undefine
     const wrong = a.messages.findIndex((m, i) => !same(m, sent[i]));
     if (wrong < 0 && sent.length === a.messages.length) return undefined;
     if (wrong < 0) return `${when}，多送出了 ${sent.length - a.messages.length} 則訊息${list}。`;
-    return sent.length <= wrong ? `${when}，少送出了訊息：只有 ${sent.length} 則${list}。` : `${when}，從第 ${wrong + 1} 則${quote(sent[wrong])}開始，送出的訊息或順序不對${list}。`;
+    return sent.length <= wrong ? `${when}，少送出了訊息：只有 ${sent.length} 則${list}。` : `${when}，從送出的第 ${wrong + 1} 則${quote(sent[wrong])}開始，訊息或順序不對${list}。`;
   }
   let at = 0;
   for (const [i, m] of a.messages.entries()) {

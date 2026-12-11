@@ -259,10 +259,10 @@ describe('the checks on messages, their order and fragments', () => {
     expect(order(['查詢(書號)', '寄出(到期日)'], { holds: [] })).toBe('在守衛都不成立時，沒有送出「寄出(到期日)」（你的圖送出的是：借書(書號) → 查詢(書號) → 可借 → 登記預約(書號) → 結果）。');
     expect(order(['寄出(到期日)', '建立(讀者)'], { holds: ['有庫存'] })).toContain('在「有庫存」成立時，「建立(讀者)」沒有排在「寄出(到期日)」之後');
     expect(order(['借書(書號)', '查詢(書號)', '可借', '登記預約(書號)', '結果'], { holds: [] }, true)).toBeUndefined();
-    expect(order(['借書(書號)', '查詢(書號)', '登記預約(書號)', '結果'], { holds: [] }, true)).toContain('從第 3 則「可借」開始，送出的訊息或順序不對');
+    expect(order(['借書(書號)', '查詢(書號)', '登記預約(書號)', '結果'], { holds: [] }, true)).toContain('從送出的第 3 則「可借」開始，訊息或順序不對');
     expect(order(['借書(書號)', '查詢(書號)', '可借', '登記預約(書號)'], { holds: [] }, true)).toContain('多送出了 1 則訊息');
     expect(order(['還書(清單)', '登記(書)', '登記(書)', '登記(書)', '完成'], { holds: [], times: { 每一本書: 3 } }, true, returning())).toBeUndefined();
-    expect(order(['還書(清單)', '登記(書)', '登記(書)', '完成'], { holds: [], times: { 每一本書: 1 } }, true, returning())).toContain('在守衛都不成立、「每一本書」重複 1 次時，從第 3 則「完成」開始');
+    expect(order(['還書(清單)', '登記(書)', '登記(書)', '完成'], { holds: [], times: { 每一本書: 1 } }, true, returning())).toContain('在守衛都不成立、「每一本書」重複 1 次時，從送出的第 3 則「完成」開始');
     // As drawn, without a scenario; an empty diagram sends nothing.
     expect(order(['建立(讀者)', '登記預約(書號)'])).toBeUndefined();
     expect(order(['a'], undefined, false, run(0))).toBe('照圖上的順序，沒有送出「a」（你的圖沒有送出訊息）。');
@@ -379,6 +379,10 @@ describe('editing the messages', () => {
     const before = addMessage(borrow(), e, 'e5');
     expect([order(before), parts(before)]).toEqual(['12349567', ['alt:e4-e5,e6-e6']]);
     expect(structure(before)[3]).toMatchObject({ parts: [[{ message: 3 }, { message: 4 }, { message: 5 }], [{ message: 6 }]] });
+    // Before the first message of the else part it joins that part; before the fragment's first message it stays outside.
+    expect(parts(addMessage(borrow(), e, 'e6'))).toEqual(['alt:e4-e5,e9-e6']);
+    expect(fragmentProblems(addMessage(borrow(), e, 'e6'))).toEqual([]);
+    expect(parts(addMessage(borrow(), e, 'e4'))).toEqual(['alt:e4-e5,e6-e6']);
     expect(borrow().edges).toHaveLength(7);
   });
   it('moves one past its neighbour while the fragments stay where they are', () => {
