@@ -653,7 +653,8 @@ export function cloudFromBlueprint(lessonId: string, summary: string, minutes: n
  * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †. MD4 (2026-12-11)
  * builds sequence diagrams, so SA09 has its row. MD5 (2026-12-11) builds activity diagrams and state machines, so SA10
  * has its row; SA11 (design principles) has one on MD3 with its †, and needs nothing more. MD6 (2026-12-12) builds
- * architecture diagrams, so SA12 has its row. CA6 (2026-12-12) builds schedules, for SA17; SA17–SA20 get their rows with their lessons.
+ * architecture diagrams, so SA12 has its row. CA6 (2026-12-12) builds schedules, for SA17; SA-5 and SA-6 (2026-12-12)
+ * map SA17–SA19 and the capstone SA20, so every lesson of the island has its row.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -1255,7 +1256,7 @@ const networks: Outline[] = [
   programFromBlueprint('CN20', '把整座島接成一件作品：依時間順序追蹤筆電以 DHCP 取得位址、以 ARP 問出閘道的 MAC、以 DNS 解析 api.example.com，再經路由與 NAT、TCP 三向交握與 TLS 1.3 送出 HTTPS 請求，設計並實作一個在記憶體中處理原始 HTTP/1.1 請求的待辦事項 REST API 服務（以 FNV-1a 的 ETag 回應 304、以 Bearer token 區分 401 與 403、固定的檢查順序與 Cache-Control），用 dig、curl、ss、openssl 與 tcpdump 分層診斷錯誤的 DNS 紀錄、丟棄 443 的防火牆、只聽 127.0.0.1 的服務、過期的憑證與缺少的 Cache-Control，最後寫下 HTTPS、HSTS、快取、存取控制與防火牆規則的設定和設計取捨。', 120, 'challenge-stages'),
 ];
 
-/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA-2c (2026-12-11) adds SA08 on MD3 (§21, with program-code) and SA09 on MD4 (§22); SA-3a (2026-12-11) adds SA10 on MD5 (§24) and SA11 on MD3, both with program-code (§25); SA-4 (2026-12-12) adds SA12 on MD6 (§26) SA13 on MD3 with program-code, SA14 on CA4 and MD5, SA15 on MD6 and SA16 on CA1 and CA2 with program-code; SA17 on wait for CA6. */
+/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA-2c (2026-12-11) adds SA08 on MD3 (§21, with program-code) and SA09 on MD4 (§22); SA-3a (2026-12-11) adds SA10 on MD5 (§24) and SA11 on MD3, both with program-code (§25); SA-4 (2026-12-12) adds SA12 on MD6 (§26) SA13 on MD3 with program-code, SA14 on CA4 and MD5, SA15 on MD6 and SA16 on CA1 and CA2 with program-code; SA-5 (2026-12-12) adds SA17 on CA6 (§28), SA18 and SA19, and SA-6 the capstone SA20 (§29): the island is complete. */
 const systemsAnalysis: Outline[] = [
   // SA-1 (2026-12-04): the life cycle and methods (CA1, SA02 with CA2 decision tables), feasibility (CA3 finance), requirements (requirements-board).
   saFromBlueprint('SA01', '以校園圖書館系統走過規劃、分析、設計、實作、測試、部署與維護七個階段，認識各階段的目的、交付物與利害關係人，把工作清單歸到階段、排出檢查點的先後，並用示意數字比較缺陷越晚發現修正越貴的原因。', 45),
