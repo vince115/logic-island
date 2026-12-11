@@ -31,7 +31,7 @@ describe('the rules of activity diagrams', () => {
   it('say whose each one is; a lesson rule says so in its label and what UML itself allows', () => {
     expect(alwaysRules('activity')).toEqual(ACTIVITY_PROFILE.rules);
     expect(optionalRules('activity')).toEqual([]);
-    expect(ACTIVITY_PROFILE.rules.filter(r => ruleDef(r)!.scope === 'standard')).toEqual(['model.ends', 'model.duplicate', 'act.node-degree']);
+    expect(ACTIVITY_PROFILE.rules.filter(r => ruleDef(r)!.scope === 'standard')).toEqual(['model.ends', 'act.node-degree']);
     for (const [id, r] of Object.entries(ACTIVITY_RULES)) {
       expect(ruleLabel('activity', id)).toBe(`${r.scope === 'lesson' ? '本課的規則' : 'UML 的規定'}：${r.label}`);
       if (r.scope === 'lesson') expect(r.note, id).toContain('UML'); else expect(r.note).toBeUndefined();
@@ -47,14 +47,19 @@ describe('the rules of activity diagrams', () => {
   });
   it('every message of a lesson rule says it is one', () => {
     const wrong = [steps(acts('甲'), [['始', '甲']]), steps([['action', '甲']], []), choice('decision', 'join'), choice('fork', 'merge', []), choice('decision', 'merge', ['a', 'a']), choice('decision', 'merge', ['a']),
-      steps(acts('甲', '乙'), [['始', '甲'], ['甲', '乙'], ['乙', '甲'], ['乙', '終']]), handling({ nodes: ACTIONS.map(([k, n]) => [k, n]) })];
+      steps(acts('甲', '乙'), [['始', '甲'], ['甲', '乙'], ['乙', '甲'], ['乙', '終']]), handling({ nodes: ACTIONS.map(([k, n]) => [k, n]) }), steps(acts('甲', '甲'), [])];
     const rules = new Set<string>();
     for (const d of wrong) for (const f of ruleFailures(d, ACTIVITY_PROFILE.rules)) if (ruleDef(f.rule)!.scope === 'lesson') { rules.add(f.rule); expect(f.message, f.rule).toContain('本課的規則'); }
-    expect([...rules].sort()).toEqual(['act.dead-end', 'act.degree', 'act.guards', 'act.loop', 'act.pairing', 'act.partition', 'act.start-end', 'act.unreachable']);
+    expect([...rules].sort()).toEqual(['act.dead-end', 'act.degree', 'act.duplicate', 'act.guards', 'act.loop', 'act.pairing', 'act.partition', 'act.start-end', 'act.unreachable']);
   });
   it('model.ends: nothing enters the initial node or leaves a final one', () => {
     expect(messages(steps(acts('甲'), [['甲', '始']]), 'model.ends')).toEqual(['控制流只能連接起始點、動作、決策、合併、分叉或匯合到動作、決策、合併、分叉、匯合或終點（起始點沒有流入、終點沒有流出）：「甲」是動作、「始」是起始點。']);
     expect(messages(steps(acts('甲'), [['終', '甲']]), 'model.ends')).toHaveLength(1);
+  });
+  it('act.duplicate: this site\'s own rule, for UML allows two actions of a name', () => {
+    expect(messages(steps(acts('甲', '乙', '甲'), []), 'act.duplicate')).toEqual(['「甲」畫了 2 次（本課的規則：每個元素的名稱都不同）。']);
+    expect(messages(handling(), 'act.duplicate')).toEqual([]);
+    expect(ACTIVITY_PROFILE.rules).not.toContain('model.duplicate');
   });
   it('act.start-end, act.unreachable and act.dead-end: from a start to an end, through every element', () => {
     expect(messages(steps([['action', '甲']], []), 'act.start-end')).toEqual(['流程還沒有起始點與終點（本課的規則：流程至少有一個起始點與一個終點）。']);

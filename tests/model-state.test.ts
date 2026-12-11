@@ -339,6 +339,29 @@ describe('the drawing\'s layout', () => {
     const top = (...t: [string, string, string][]) => layoutFlow(machine({ nodes: [['initial', '始'], ['state', '甲']], transitions: [['始', '甲'], ...t] })).nodes.get('n2')!.sy;
     expect(top(['甲', '甲', '等待']) - top()).toBeGreaterThan(16);
   });
+  it('keeps every transition\'s text apart from the other texts, the states and every line, however many transitions there are', () => {
+    type Box = { x: number; y: number; width: number; height: number };
+    let seed = 11;
+    const next = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+    const machines = [order(), plain(['甲', '乙', '一'], ['甲', '乙', '二'], ['乙', '甲', '三'], ['甲', '乙', '四 [很長很長的守衛] / 很長很長的動作'], ['甲', '甲', '五'])];
+    for (let k = 0; k < 60; k++) {
+      const n = 2 + next(5), names = ['始', ...Array.from({ length: n }, (_, i) => `狀態${i}`), '終甲', '終乙'], nodes = names.map((x, i): [string, string] => [i === 0 ? 'initial' : i > n ? 'final' : 'state', x]);
+      const transitions = Array.from({ length: n + next(8) }, (): [string, string, string] => [names[1 + next(n)], names[1 + next(n + 2)], `事件${next(5)}${next(2) ? ` [守衛${next(3)}]` : ''}${next(3) ? '' : ' / 做一件事'}`]);
+      machines.push(machine({ nodes, transitions: [['始', '狀態0'], ...transitions] }));
+    }
+    for (const [k, d] of machines.entries()) {
+      const l = layoutFlow(d), texts = l.edges.filter(e => lineText(d, e.edge)).map(e => { const w = textWidth(lineText(d, e.edge)); return { id: e.edge.id, box: { x: e.label.x - w / 2, y: e.label.y - 11, width: w, height: 13 } }; });
+      const shapes = d.nodes.flatMap((n): Box[] => {
+        const b = l.nodes.get(n.id)!, w = textWidth(n.name);
+        return [{ x: b.sx, y: b.sy, width: b.sw, height: b.sh }, ...b.shape === 'task' ? [] : [{ x: b.sx + b.sw / 2 - w / 2, y: b.sy + b.sh, width: w, height: 18 }]];
+      });
+      const lines = l.edges.flatMap(e => e.points.slice(1).map((q, i): Box => ({ x: Math.min(q.x, e.points[i].x), y: Math.min(q.y, e.points[i].y), width: Math.abs(q.x - e.points[i].x), height: Math.abs(q.y - e.points[i].y) })));
+      for (const [i, t] of texts.entries()) {
+        for (const u of texts.slice(i + 1)) expect(overlap(t.box, u.box), `${k}: ${t.id} 與 ${u.id}`).toBe(false);
+        for (const b of [...shapes, ...lines]) expect(overlap(t.box, b), `${k}: ${t.id} 與 ${JSON.stringify(b)}`).toBe(false);
+      }
+    }
+  });
   it('takes any machine a learner can make: 60 random ones, always the same, states apart, texts inside the drawing', () => {
     let seed = 7;
     const next = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };

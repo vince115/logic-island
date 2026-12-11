@@ -27,7 +27,7 @@ export const ACTIVITY_PROFILE: NotationProfile = {
         ['join', 'action'], ['join', 'decision'], ['join', 'merge'], ['join', 'fork'], ['join', 'join'], ['join', 'final']],
       sentence: (a, b, label) => !label ? `${a}之後是${b}。` : label.trim().toLowerCase() === 'else' ? `${a}在其他守衛都不成立時（else）接到${b}。` : `${a}在「${label}」成立時接到${b}。` },
   },
-  rules: ['model.ends', 'model.duplicate', 'model.duplicate-edge', 'act.start-end', 'act.unreachable', 'act.dead-end', 'act.node-degree', 'act.degree',
+  rules: ['model.ends', 'act.duplicate', 'model.duplicate-edge', 'act.start-end', 'act.unreachable', 'act.dead-end', 'act.node-degree', 'act.degree',
     'act.guards', 'act.loop', 'act.pairing', 'act.partition'],
   insideByDefault: ['initial', 'final', 'action', 'decision', 'merge', 'fork', 'join'],
   placeOnAdd: true,
@@ -64,5 +64,6 @@ export const STATE_PROFILE: NotationProfile = {
   pathEdges: ['transition'],
   layout: 'layered',
   layoutRoots: ['initial'],
+  labelColumns: true,
   reference: '種類、方向、事件、守衛與動作',
 };

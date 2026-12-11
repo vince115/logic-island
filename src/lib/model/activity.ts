@@ -7,8 +7,8 @@ import type { ModelEdge, ModelFailure } from './types';
 /*
  * MD5: the rules of UML activity diagrams (§5.6.1). They share the flow core's checks with BPMN (flow-rules.ts), said
  * in this notation's words. Standard (UML's own): decisions and forks have one way in, merges and joins one way out.
- * Lesson rules, stricter than UML and said as 「本課的規則」 with what UML itself allows in the note: a start and an end
- * are drawn; every element is reached and reaches an end; actions have one way in and out (UML reads several as an
+ * Lesson rules, stricter than UML and said as 「本課的規則」 with what UML itself allows in the note: no two elements share
+ * a name; a start and an end are drawn; every element is reached and reaches an end; actions have one way in and out (UML reads several as an
  * implicit join or fork, which is seldom what is meant); every branch of a decision has its own guard; loops and pairs
  * are block-structured; with partitions every element is in one.
  */
@@ -17,6 +17,19 @@ const WORDS: FlowWords = { start: '起始點', end: '終點', flow: '控制流',
 const SPLITS = ['decision', 'fork'], GATHERS = ['merge', 'join'];
 
 export const ACTIVITY_RULES: Readonly<Record<string, ModelRuleDef>> = {
+  // The common model.duplicate, as this site's own rule here: to UML two actions of a name are two actions.
+  'act.duplicate': {
+    label: '每個元素的名稱都不同', scope: 'lesson',
+    note: 'UML 允許同一張活動圖有兩個同名的動作，表示同一件事在兩個地方做；本課要求名稱分得出來，圖與需求才能一一對應。',
+    check: d => {
+      const by = new Map<string, { name: string; ids: string[] }>();
+      for (const x of [...d.nodes, ...d.groups ?? []]) {
+        const k = normName(x.name), entry = by.get(k) ?? { name: x.name, ids: [] };
+        entry.ids.push(x.id); by.set(k, entry);
+      }
+      return [...by.values()].filter(x => x.ids.length > 1).map(x => ({ rule: 'act.duplicate', elements: x.ids, message: `${quote(x.name)}畫了 ${x.ids.length} 次（本課的規則：每個元素的名稱都不同）。` }));
+    },
+  },
   'act.start-end': {
     label: '流程至少有一個起始點與一個終點', scope: 'lesson',
     note: 'UML 允許活動圖不畫起始點（這時沒有流入的動作在活動一開始就執行）與終點；本課的活動圖都畫出來，「從哪裡開始、到哪裡結束」一目了然，也才能檢查每一步走不走得到、走不走得完。',

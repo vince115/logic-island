@@ -150,7 +150,7 @@ describe('activity registry (F.0)', () => {
     // SA-1: the case-analysis capability's two activities, case-analysis by SA01–SA03 and requirements-board by SA04–SA05.
     // MIS-3: kpi-dashboard by MIS07 and MIS09 (case-analysis boards with server-drawn charts, CA8).
     // SA-2a: the model-diagram capability's uml-designer by SA06. UI-1: visual-hierarchy by UI02 and UI03 (web-code pages with the design panel).
-    // SA-2b: the model-diagram capability's process-model by SA07 (BPMN and DFD, MD2). SA-2c: uml-designer by SA08 and SA09 too (MD3, MD4).
+    // SA-2b: the model-diagram capability's process-model by SA07 (BPMN and DFD, MD2). SA-2c: uml-designer by SA08 and SA09 too (MD3, MD4). SA-3: and by SA10 (MD5) and SA11 (MD3).
     // ML-1: the ml-explorer capability's data-explorer by ML01–ML04.
     const standalone = new Set(['color-contrast', 'flexbox-playground', 'grid-playground', 'responsive-sim', 'mobile-nav-sim', 'terminal-sim']);
     expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'case-analysis', 'color-contrast', 'data-explorer', 'deployment-simulator', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'grid-playground', 'kpi-dashboard', 'mobile-nav-sim', 'monitoring-dashboard', 'network-sequence', 'normalization-steps', 'packet-journey', 'process-model', 'protocol-sequence', 'query-plan', 'requirements-board', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline', 'uml-designer', 'visual-hierarchy'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));

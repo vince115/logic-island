@@ -82,6 +82,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### SA-3a：SA10 UML 活動圖與狀態圖、SA11 物件導向設計原則（2026-12-11，批次 96，`sa/3a-behavior-principles`，接在 ENG-MD5 之後）
+
+- **兩堂課**（+2；系統分析與設計島 9 → 11／20）：都是 `model-diagram` ＋ `program-code`。SA10 是第一堂用到 MD5 的課。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §25，課程內容在 [SYSTEMS_ANALYSIS_ISLAND](../curriculum/SYSTEMS_ANALYSIS_ISLAND.md)。
+- **引擎的兩處小修正**（SA0 §25.2）：狀態圖的轉移文字會疊在一起、看不到，現在每條各有一列；活動圖的「同名元素」改標為本課的規則（UML 允許）。兩處都只影響還沒有課用過的圖：BPMN、DFD 與活動圖各 2,000 張亂數的圖，排版和修正之前完全相同。
+- **改到的既有測試**：列舉課程的測試與路由快照加上 SA10、SA11，沒有放寬；`model-activity` 的規則範圍隨修正改變；`e2e/model-diagram.spec.ts` 的鍵盤建圖多了守衛、動作與忽略的事件，文字重疊的檢查擴大到活動圖與狀態圖。新的測試：狀態圖的文字不碰到別的文字、狀態與線（修正之前會失敗）；只用鍵盤對狀態圖送出事件。
+- **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，JDK 在 PATH；基準是 ENG-MD5 的 `73c940d`，已發布 357）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - **完整 Vitest**（6 個 worker）：226 個檔案：6,993 項通過、65 項跳過（私有題庫 9、科學 Python 56，後者由 CI 的 `ml-python` 執行）、0 項失敗。兩堂課的程式在 C++、Java、Python 與 JavaScript 都實際執行過。
+  - **Production build**：396 個 HTML（基準 394，多的是兩堂新課）；390 頁的課文逐位元組相同，另外 4 頁（`/curriculum`、`/learn`、`/regions/cs`、404）只差在課數。每一頁初始 JavaScript 的位元組數與基準相同；延後載入的編輯器 chunk 由 175,690／53,809 變成 176,838／54,210 位元組（原始／gzip）。
+  - **E2E**（桌機＋手機 Chromium，2 個 worker；`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`、`island-interactions`、`navigation`）：323 項通過、9 項跳過（既有的條件跳過）、0 項失敗。兩堂課的六個建圖練習都只用鍵盤從起始圖做到參考圖並通過檢查。
+  - **前兩次 E2E 沒有通過，原因都查明**：第一次抓到上面的文字重疊，以及測試把「寫在粗線下面的名稱」當成超出方框；第二次只有一項失敗，是 SA10 一張示範錯誤的圖列出規則的順序和測試要求的不同（改課文的順序，測試不變）。
+  - 瀏覽器檢查（1280、375、320 px）：兩頁都沒有水平捲動與 console 錯誤，範例圖都有文字版，選單與輸入框至少 16 px。
+- **沒有做**：合併 main 之後的重跑（等 #187 合併、輪到本批時）；Firefox、WebKit、螢幕閱讀器與真機。
+
 ### ENG-MD5：`model-diagram` 的活動圖與狀態圖（MD5）（2026-12-11，`sa/md5-engine`，接在 SA-2c 之後）
 
 - **只有引擎與文件，沒有課**（+0）：UML 活動圖（和 BPMN 共用流程檢查，各用自己的用語）與狀態圖（事件、守衛、動作、忽略的事件、執行事件序列、狀態表、逐一送出事件）的型別、規則、斷言、排版、繪製與結構化編輯器。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §24。SA10 從「等引擎」變成「可以撰寫」，沒有發布。

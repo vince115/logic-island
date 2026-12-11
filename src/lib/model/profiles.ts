@@ -90,6 +90,8 @@ export interface NotationProfile {
   layout: 'grid' | 'layered' | 'class' | 'sequence';
   /** MD2, layered layout without flow roles: element kinds drawn from the left (a DFD's external entities), after the elements nothing flows into. */
   layoutRoots?: readonly string[];
+  /** SA-3a, layered layout: a column between every two for the relationships' labels, each on a line of its own (state machines). */
+  labelColumns?: boolean;
   /** What the summary item of the reference checks says is compared (the part in parentheses). */
   reference: string;
 }
