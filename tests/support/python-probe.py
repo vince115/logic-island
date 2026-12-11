@@ -11,10 +11,18 @@ A printed output cannot show it (0.000 may be either kind), so the numbers are r
 
 The list holds the expressions (as ast.unparse writes them) that may print a 0: the ones that are exactly 0 wherever the
 program runs, such as 0 right answers out of 2. Not in the site: learners see and run the program as it is.
+
+LOGIC_ISLAND_LIBSVM takes scikit-learn's SVC another way, which no OpenBLAS variable reaches. libsvm stops once every
+row is within tol (0.001 by default) of what the answer asks, so a row that close to the street's edge may or may not be a
+support vector, and the last decimal of the street may move: CI's x86 runner counted 93 support vectors where the lesson
+said 94. `shuffle` fits every SVC on its rows in another order (`shuffle:N` in the N-th; another path to the same answer:
+at the start every row's gradient is -1, and libsvm takes the first of equals) and puts the support vectors back in the
+program's order; `exact` fits it with tol / 1000. A program whose output changes prints what tol hides.
 """
 import ast
 import json
 import math
+import os
 import re
 import sys
 
@@ -147,6 +155,34 @@ class Watch(ast.NodeTransformer):
         return node
 
 
+def libsvm(mode):
+    import numpy as np
+    from sklearn.svm import SVC
+    from sklearn.utils import _safe_indexing
+    mode, _, seed = mode.partition(":")
+    if mode not in ("shuffle", "exact") or (seed and (mode == "exact" or not seed.isdigit())):
+        sys.exit(f"LOGIC_ISLAND_LIBSVM is shuffle, shuffle:N or exact, not {mode + (':' + seed if seed else '')!r}")
+    fit, order = SVC.fit, np.random.default_rng(int(seed or 0))
+
+    def other(self, X, y, sample_weight=None):
+        if mode == "exact":
+            tol, self.tol = self.tol, self.tol / 1000
+            try:
+                return fit(self, X, y, sample_weight)
+            finally:
+                self.tol = tol
+        p = order.permutation(len(y))
+        fit(self, _safe_indexing(X, p), _safe_indexing(y, p), None if sample_weight is None else np.asarray(sample_weight)[p])
+        rows, ends = p[self.support_], np.cumsum(self._n_support)
+        back = np.concatenate([e - n + np.argsort(rows[e - n:e], kind="stable") for n, e in zip(self._n_support, ends)]).astype(int)
+        self.support_ = rows[back].astype(self.support_.dtype)
+        self.support_vectors_ = self.support_vectors_[back]
+        self._dual_coef_, self.dual_coef_ = self._dual_coef_[:, back], self.dual_coef_[:, back]
+        return self
+
+    SVC.fit = other
+
+
 def read(file):
     with open(file, encoding="utf-8") as f:
         return f.read()
@@ -163,6 +199,8 @@ program = compile(ast.fix_missing_locations(watch.visit(tree)), path, "exec")
 scope = {"__name__": "__main__", "__formatted__": formatted, "__printed__": printed, "__rounded__": rounded}
 checks = sys.argv[3:]
 sys.argv = [path]
+if os.environ.get("LOGIC_ISLAND_LIBSVM"):
+    libsvm(os.environ["LOGIC_ISLAND_LIBSVM"])
 exec(program, scope)
 found += unread
 if found:

@@ -105,6 +105,7 @@ export const ML14: LessonContent = {
         { type: 'p', text: '於是「找最寬的街」變成一個很清楚的題目：在每一戶都滿足 y · f ≥ 1 的條件下，讓 |w| 盡量小。這是一個二次規劃（quadratic programming）問題，有現成的解法，不必一條一條試。下面的 Python 範例用 scikit-learn 的 `SVC(kernel="linear")` 解同樣的十戶；`C=1000` 的意思下一節再說，現在只要知道它代表「一戶都不准進到街裡」。' },
         { type: 'example', id: 'ml14-e-svc' },
         { type: 'p', text: '解出來的 w ＝ (−0.33, 1.33)、b ＝ −3，乘以 3 就是「4 × 北 − 東 ＝ 9」。街寬 2 ÷ |w| ＝ 1.455，比上一節最好的 1.265 還寬。再看 `support vectors`：第 3、4、7 戶（程式從 0 數起），也就是 (6, 3)、(2, 2) 兩戶漁港里和 (4, 4) 一戶山腳里，它們的 f 剛好是 −1、−1、1，正好站在街邊。最後一行，其他七戶的 y · f 都大於 1，在街外。' },
+        { type: 'callout', tone: 'note', title: 'tol：算到多準才停', text: 'libsvm 是一步一步逼近答案的，預設在每一列都差不到 0.001（`tol=1e-3`）時就停下來。所以街寬的小數第三位，以及「剛好貼在街邊的那一列算不算支援向量」，換一台電腦、換一種計算順序就可能不同：這一課的程式第一次在 Intel 的電腦上執行時，就數出了不一樣的支援向量個數。這一課要印街寬或支援向量個數的程式都寫了 `tol=1e-8`，算到夠準才停；只看準確率時，預設值就夠了。' },
         { type: 'p', text: '這三戶叫做支援向量（support vector）：街是靠它們撐住的。把其他七戶任何一戶刪掉、或在街外移動一點，重新訓練，答案完全不變；只有動到支援向量，街才會跟著變。這也是名字的由來，也是 SVM 和前面學過的模型很不一樣的地方：邏輯斯迴歸的每一列都會拉一下邊界，SVM 只聽少數幾列的。' },
         { type: 'p', text: '在瀏覽器互動裡看 36 戶的版本。頁面隨機挑 27 戶當訓練集，用 C ＝ 100 訓練（一樣不准進街），淡灰色的帶子是街，圈起來的是支援向量。' },
         { type: 'list', ordered: true, items: [
@@ -149,7 +150,7 @@ export const ML14: LessonContent = {
         { type: 'p', text: '由上往下看：C 越大，街越窄，支援向量越少。C ＝ 0.01 時街寬 6.51，幾乎所有人都在街裡，邊界只看大方向，連訓練集都只有 59.18%，這是欠擬合。C 從 1 到 100，測試集都是 21 位答對 19 位，訓練集卻一路升到 95.92%：多答對的那幾位，是邊界特地彎過去遷就的。測試集只有 21 位，看不出誰比較好；訓練集越來越高，就是 ML06 說的過擬合的前兆。' },
         { type: 'p', text: '下面的 Python 範例用 300 位客人做同樣的事，並把 `StandardScaler` 和 `SVC` 串成一條 `make_pipeline`，讓測試資料用訓練資料的平均與標準差來縮放（ML04 的防洩漏）。' },
         { type: 'example', id: 'ml14-e-penalty' },
-        { type: 'p', text: 'C ＝ 0.001 時，150 位訓練的客人有 129 位是支援向量，街寬 21.67，模型幾乎什麼都沒學到，測試集只有 49.3%。從 0.01 起，測試準確率都在 0.88 到 0.91 之間，C 再大，只是支援向量從 114 減到 46、街從 3.02 縮到 0.95。C 的選擇常常是一個區間都差不多好，不需要挑到小數點。' },
+        { type: 'p', text: 'C ＝ 0.001 時，150 位訓練的客人有 129 位是支援向量，街寬 21.67，模型幾乎什麼都沒學到，測試集只有 49.3%。從 0.01 起，測試準確率都在 0.88 到 0.91 之間，C 再大，只是支援向量從 115 減到 46、街從 3.02 縮到 0.95。C 的選擇常常是一個區間都差不多好，不需要挑到小數點。' },
         { type: 'callout', tone: 'warning', title: 'C 和 ML07 的 α 方向相反', text: 'Ridge 的 α 越大，懲罰越重，模型越簡單；SVM 的 C 越大，越在意訓練列，模型越複雜。可以把 C 想成 1 ÷ α。看到過擬合，SVM 要把 C 調小，不是調大。' },
         { type: 'callout', tone: 'warning', title: '不要拿測試集挑 C', text: '上面的表是為了看 C 的效果，才把測試集攤開。真的要選 C，要從訓練資料再切一份驗證集，或用 ML06 的交叉驗證；練習「用驗證集選 C」就是這樣做的。測試集留到最後，只看一次。' },
       ],
@@ -236,7 +237,7 @@ hill = np.array([[1, 4], [2, 5], [4, 4], [6, 6], [3, 5]])
 X = np.vstack([fish, hill])
 y = np.array([-1] * 5 + [1] * 5)       # -1: 漁港里, 1: 山腳里
 
-model = SVC(kernel="linear", C=1000).fit(X, y)
+model = SVC(kernel="linear", C=1000, tol=1e-8).fit(X, y)  # tol: see below
 w, b = model.coef_[0], model.intercept_[0]
 print("w:", np.round(w, 2), " b:", round(b, 2))
 print("support vectors:", model.support_.tolist())
@@ -260,13 +261,13 @@ X_train, X_test, y_train, y_test = train_test_split(
 
 print("     C  support  train  test  street")
 for C in [0.001, 0.01, 0.1, 1, 10, 100]:
-    model = make_pipeline(StandardScaler(), SVC(kernel="linear", C=C))
+    model = make_pipeline(StandardScaler(), SVC(kernel="linear", C=C, tol=1e-8))
     model.fit(X_train, y_train)
     svc = model[-1]
     w = svc.coef_[0]
     print(f"{C:6} {svc.n_support_.sum():8} "
           f"{model.score(X_train, y_train):6.3f} "
-          f"{model.score(X_test, y_test):5.3f} {2 / np.sqrt(w @ w):7.2f}")` }, output: '     C  support  train  test  street\n 0.001      129  0.573 0.493   21.67\n  0.01      114  0.867 0.880    3.02\n   0.1       66  0.887 0.893    1.61\n     1       50  0.887 0.900    1.11\n    10       46  0.887 0.900    0.97\n   100       46  0.887 0.907    0.95' },
+          f"{model.score(X_test, y_test):5.3f} {2 / np.sqrt(w @ w):7.2f}")` }, output: '     C  support  train  test  street\n 0.001      129  0.573 0.493   21.67\n  0.01      115  0.867 0.880    3.02\n   0.1       66  0.887 0.893    1.61\n     1       50  0.887 0.900    1.11\n    10       46  0.887 0.900    0.97\n   100       46  0.887 0.907    0.95' },
     { id: 'ml14-e-lift', title: '把圓圈抬成一個平面', description: '多加一個「距離的平方」，線性 SVM 就分得開；多項式核做的是同一件事。', code: { Python: code`import numpy as np
 from sklearn.svm import SVC
 
@@ -307,7 +308,7 @@ X_train, X_test, y_train, y_test = train_test_split(
 
 print(" gamma  support  train  test")
 for gamma in [0.01, 0.1, 1, 10, 100]:
-    model = SVC(kernel="rbf", gamma=gamma, C=1).fit(X_train, y_train)
+    model = SVC(kernel="rbf", gamma=gamma, C=1, tol=1e-8).fit(X_train, y_train)
     print(f"{gamma:6} {model.n_support_.sum():8} "
           f"{model.score(X_train, y_train):6.3f} "
           f"{model.score(X_test, y_test):5.3f}")
@@ -326,8 +327,8 @@ X = np.column_stack([grams, km])
 X_train, X_test, y_train, y_test = train_test_split(
     X, heavy, test_size=0.5, random_state=0)
 
-raw = SVC(kernel="rbf", gamma=1).fit(X_train, y_train)
-scaled = make_pipeline(StandardScaler(), SVC(kernel="rbf", gamma=1))
+raw = SVC(kernel="rbf", gamma=1, tol=1e-8).fit(X_train, y_train)
+scaled = make_pipeline(StandardScaler(), SVC(kernel="rbf", gamma=1, tol=1e-8))
 scaled.fit(X_train, y_train)
 print(f"raw:    test {raw.score(X_test, y_test):.3f}, "
       f"{raw.n_support_.sum()} support vectors")
@@ -338,7 +339,7 @@ print(f"scaled: test {scaled.score(X_test, y_test):.3f}, "
 for n in [1_000, 10_000, 100_000]:
     pairs = n * n
     print(f"{n:>7} rows: {pairs:>14,} pairs, "
-          f"{pairs * 8 / 1e9:7.3f} GB as float64")` }, output: 'raw:    test 0.510, 200 support vectors\nscaled: test 0.820, 94 support vectors\n   1000 rows:      1,000,000 pairs,   0.008 GB as float64\n  10000 rows:    100,000,000 pairs,   0.800 GB as float64\n 100000 rows: 10,000,000,000 pairs,  80.000 GB as float64' },
+          f"{pairs * 8 / 1e9:7.3f} GB as float64")` }, output: 'raw:    test 0.510, 200 support vectors\nscaled: test 0.820, 93 support vectors\n   1000 rows:      1,000,000 pairs,   0.008 GB as float64\n  10000 rows:    100,000,000 pairs,   0.800 GB as float64\n 100000 rows: 10,000,000,000 pairs,  80.000 GB as float64' },
   ],
   ml: {
     datasets: [homes, trial, walk],
@@ -532,14 +533,14 @@ else:
     },
     {
       id: 'ml14-x-tune', title: '用驗證集選 C',
-      statement: '讀入一種核與幾個候選的 C，對每個 C 訓練 `make_pipeline(StandardScaler(), SVC(kernel=核, C=C))`（其他參數用預設值），用驗證集的準確率選一個 C，最後報告測試集答對幾列。',
+      statement: '讀入一種核與幾個候選的 C，對每個 C 訓練 `make_pipeline(StandardScaler(), SVC(kernel=核, C=C, tol=1e-8))`（其他參數用預設值；`tol` 見「找最寬的街」一節），用驗證集的準確率選一個 C，最後報告測試集答對幾列。',
       inputFormat: '第一行是核的名稱。第二行是候選的 C，以空白分隔，不一定照大小。接下來是 CSV：第一欄 `part` 是 `train`、`valid` 或 `test`，最後一欄 `label` 是類別，中間的欄位都是數值特徵。',
       outputFormat: '把 C 由小到大各印一行：`C=` 與 C（用 `:g` 的格式）、`valid` 與驗證集準確率（小數第三位）、`support` 與支援向量的個數。接著印 `best C=` 與選出的 C（同分取最小的），再印 `test 答對數/測試列數`。核不是 `linear` 或 `rbf` 時只印 `unknown kernel 名稱`；沒有驗證資料時只印 `no validation rows`。',
       constraints: ['訓練資料至少有兩種類別，測試資料至少 1 列，沒有缺值', '1 到 8 個候選的 C，都是正數'],
       samples: [{ kind: 'normal', input: 'linear\n10 0.01 1 0.1\npart,visits,stay,label\ntrain,4.3,21,no\ntrain,4.4,22,no\ntrain,3.9,21,no\ntrain,6,35,yes\ntrain,5.7,26,yes\ntrain,6.1,27,yes\ntrain,5.6,30,yes\ntrain,8.1,39,yes\ntrain,0,16,no\ntrain,6.3,32,yes\ntrain,4.2,27,yes\ntrain,4,24,no\ntrain,0.4,20,no\ntrain,1,12,no\ntrain,4.5,29,yes\ntrain,3.1,13,no\ntrain,4.4,21,no\ntrain,7.2,25,yes\ntrain,4.3,38,yes\ntrain,1,15,no\ntrain,6.4,21,yes\ntrain,3.3,14,no\ntrain,4.2,3,no\ntrain,8,27,yes\nvalid,7.2,32,yes\nvalid,2.4,5,no\nvalid,2.3,25,no\nvalid,0.4,7,no\nvalid,7.1,24,yes\nvalid,6.7,34,yes\nvalid,6.4,29,yes\nvalid,7.7,10,yes\ntest,3.1,5,no\ntest,2,26,no\ntest,4.1,29,no\ntest,1.6,4,no\ntest,5.8,24,yes\ntest,5.7,38,yes\ntest,6,24,yes\ntest,1.3,24,no\n', output: 'C=0.01 valid 0.875 support 24\nC=0.1 valid 1.000 support 14\nC=1 valid 0.875 support 8\nC=10 valid 0.875 support 4\nbest C=0.1\ntest 7/8', note: '試讀客人的來店次數與停留分鐘；C 越大，支援向量越少' }],
       tests: [
         { kind: 'normal', input: 'rbf\n0.1 1 10 100\npart,east,north,label\ntrain,-1.4,-1.2,no\ntrain,-2.4,0.6,no\ntrain,-1.9,-2.7,no\ntrain,0.9,0.4,yes\ntrain,-0.4,1,yes\ntrain,0.8,2.8,no\ntrain,-0.7,-1.9,no\ntrain,0.1,2.3,no\ntrain,-1.1,2.5,no\ntrain,1.2,-2.4,no\ntrain,-1.8,2.3,no\ntrain,2.1,0.9,no\ntrain,0.1,0.6,yes\ntrain,-0.4,2.4,no\ntrain,2,0,no\ntrain,-1,0.1,yes\ntrain,-2.4,-2.8,no\ntrain,-0.3,2.4,no\ntrain,-0.7,2.8,no\ntrain,1.6,-0.6,no\ntrain,-2,-1.9,no\ntrain,-2.9,2,no\ntrain,-0.3,-0.1,yes\ntrain,0,2.6,no\ntrain,0.4,0.7,yes\ntrain,2.8,-1.6,no\ntrain,0.3,-2.7,no\ntrain,2.6,1.7,no\ntrain,-1.2,-2.9,no\ntrain,-2.3,-2.7,no\nvalid,-0.3,-1.1,yes\nvalid,-0.7,-0.8,yes\nvalid,-3,-2.1,no\nvalid,-0.4,-1.2,no\nvalid,-1.3,2.5,no\nvalid,-2.6,-1.7,no\nvalid,1.6,-2.6,no\nvalid,-0.3,1,yes\nvalid,2.2,1.8,no\nvalid,2.9,0.7,no\ntest,-1.5,0.7,no\ntest,-0.3,1.8,yes\ntest,0.3,1.8,no\ntest,2.8,0.6,no\ntest,-2.7,2.3,no\ntest,1.3,-1.8,no\ntest,-1.3,-2.4,no\ntest,2.4,1,no\ntest,-1.5,-0.2,yes\ntest,-2.3,2.8,no\n', output: 'C=0.1 valid 0.700 support 14\nC=1 valid 1.000 support 14\nC=10 valid 0.900 support 7\nC=100 valid 0.900 support 7\nbest C=1\ntest 8/10', note: '走路與騎車的圓環資料，RBF 核' },
-        { kind: 'edge', input: 'linear\n1 0.1\npart,east,north,label\ntrain,-1.4,-1.2,no\ntrain,-2.4,0.6,no\ntrain,-1.9,-2.7,no\ntrain,0.9,0.4,yes\ntrain,-0.4,1,yes\ntrain,0.8,2.8,no\ntrain,-0.7,-1.9,no\ntrain,0.1,2.3,no\ntrain,-1.1,2.5,no\ntrain,1.2,-2.4,no\ntrain,-1.8,2.3,no\ntrain,2.1,0.9,no\ntrain,0.1,0.6,yes\ntrain,-0.4,2.4,no\ntrain,2,0,no\ntrain,-1,0.1,yes\ntrain,-2.4,-2.8,no\ntrain,-0.3,2.4,no\ntrain,-0.7,2.8,no\ntrain,1.6,-0.6,no\ntrain,-2,-1.9,no\ntrain,-2.9,2,no\ntrain,-0.3,-0.1,yes\ntrain,0,2.6,no\ntrain,0.4,0.7,yes\ntrain,2.8,-1.6,no\ntrain,0.3,-2.7,no\ntrain,2.6,1.7,no\ntrain,-1.2,-2.9,no\ntrain,-2.3,-2.7,no\nvalid,-0.3,-1.1,yes\nvalid,-0.7,-0.8,yes\nvalid,-3,-2.1,no\nvalid,-0.4,-1.2,no\nvalid,-1.3,2.5,no\nvalid,-2.6,-1.7,no\nvalid,1.6,-2.6,no\nvalid,-0.3,1,yes\nvalid,2.2,1.8,no\nvalid,2.9,0.7,no\ntest,-1.5,0.7,no\ntest,-0.3,1.8,yes\ntest,0.3,1.8,no\ntest,2.8,0.6,no\ntest,-2.7,2.3,no\ntest,1.3,-1.8,no\ntest,-1.3,-2.4,no\ntest,2.4,1,no\ntest,-1.5,-0.2,yes\ntest,-2.3,2.8,no\n', output: 'C=0.1 valid 0.700 support 14\nC=1 valid 0.700 support 14\nbest C=0.1\ntest 8/10', note: '同一份圓環資料換成線性核：兩個 C 同分，取小的；它其實一律猜 no' },
+        { kind: 'edge', input: 'linear\n10 3 1\npart,visits,stay,label\ntrain,4.3,21,no\ntrain,4.4,22,no\ntrain,3.9,21,no\ntrain,6,35,yes\ntrain,5.7,26,yes\ntrain,6.1,27,yes\ntrain,5.6,30,yes\ntrain,8.1,39,yes\ntrain,0,16,no\ntrain,6.3,32,yes\ntrain,4.2,27,yes\ntrain,4,24,no\ntrain,0.4,20,no\ntrain,1,12,no\ntrain,4.5,29,yes\ntrain,3.1,13,no\ntrain,4.4,21,no\ntrain,7.2,25,yes\ntrain,4.3,38,yes\ntrain,1,15,no\ntrain,6.4,21,yes\ntrain,3.3,14,no\ntrain,4.2,3,no\ntrain,8,27,yes\nvalid,7.2,32,yes\nvalid,2.4,5,no\nvalid,2.3,25,no\nvalid,0.4,7,no\nvalid,7.1,24,yes\nvalid,6.7,34,yes\nvalid,6.4,29,yes\nvalid,7.7,10,yes\ntest,3.1,5,no\ntest,2,26,no\ntest,4.1,29,no\ntest,1.6,4,no\ntest,5.8,24,yes\ntest,5.7,38,yes\ntest,6,24,yes\ntest,1.3,24,no\n', output: 'C=1 valid 0.875 support 8\nC=3 valid 0.875 support 6\nC=10 valid 0.875 support 4\nbest C=1\ntest 7/8', note: '範例的資料、三個 C：驗證集同分，取最小的 1' },
         { kind: 'edge', input: 'linear\n1 10\npart,visits,stay,label\ntrain,2,15,no\ntrain,7,33,yes\ntrain,3,12,no\ntrain,6,40,yes\ntest,6,28,yes\n', output: 'no validation rows', note: '沒有驗證資料，就不能選 C' },
         { kind: 'error', input: 'poly\n1\npart,visits,stay,label\ntrain,2,15,no\ntrain,7,33,yes\nvalid,3,20,no\ntest,6,28,yes\n', output: 'unknown kernel poly', note: '這一題只接受 linear 與 rbf' },
       ],
@@ -568,7 +569,7 @@ elif len(parts["valid"]) == 0:
 else:
     best, best_score = None, -1
     for C in choices:
-        model = make_pipeline(StandardScaler(), SVC(kernel=kernel, C=C))
+        model = make_pipeline(StandardScaler(), SVC(kernel=kernel, C=C, tol=1e-8))
         model.fit(parts["train"][columns], parts["train"]["label"])
         score = model.score(parts["valid"][columns], parts["valid"]["label"])
         support = model[-1].n_support_.sum()

@@ -17,7 +17,7 @@ import { runProcess } from './support/run-program';
  * PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the scientific Python lessons' programs, really run with the locked
  * NumPy, pandas and scikit-learn: printed output, the examples' checks, every sample and test of the exercises, twice
  * under different hash seeds, the second time as on another processor, and with no printed number that a processor
- * could change (support/python-probe.py). CI's ml-python job installs the environment and names its interpreter. With CI set and no
+ * could change (support/python-probe.py). A program with an SVC runs twice more, on libsvm's other paths. CI's ml-python job installs the environment and names its interpreter. With CI set and no
  * interpreter everything here fails; on a machine without the environment it is skipped (Not Executed).
  */
 const python = interpreter('science');
@@ -429,6 +429,44 @@ describe('a printed number that a processor could change is refused', () => {
   }, PROGRAMS_MS);
 });
 
+// ML14 printed 94 support vectors, which CI's x86 runner counted as 93: a row sat within libsvm's tol of the street's edge.
+// Which count a processor lands on is its own; what holds on every one is that the two modes change libsvm's path,
+// which n_iter_ (the solver's steps) shows: tol / 1000 takes more steps, and the rows' order picks other working sets.
+const STEPS = (tol: string) => `import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+rng = np.random.default_rng(1)
+heavy = rng.random(400) < 0.5
+X = np.column_stack([rng.normal(900 + 300 * heavy, 250), rng.normal(4 + 2 * heavy, 1.5)])
+X_train, X_test, y_train, y_test = train_test_split(X, heavy, test_size=0.5, random_state=0)
+raw = SVC(kernel="rbf", gamma=1${tol}).fit(X_train, y_train)
+model = make_pipeline(StandardScaler(), SVC(kernel="rbf", gamma=1${tol})).fit(X_train, y_train)
+print(model[-1].n_iter_[0])
+print(raw.n_support_.sum(), model[-1].n_support_.sum(), model[-1].support_[:4].tolist(), model.score(X_test, y_test))
+`;
+const LIBSVM = ['shuffle', 'exact'] as const;
+const libsvm = (mode: string) => ({ zeros: [], env: { LOGIC_ISLAND_LIBSVM: mode } });
+const steps = (output: string) => Number(output.split('\n')[0]);
+describe('libsvm\'s other paths', () => {
+  science('exact takes more steps than the default tol', () => {
+    expect(steps(run(STEPS(''), libsvm('exact')))).toBeGreaterThan(steps(run(STEPS(''), { zeros: [] })));
+  }, PROGRAMS_MS);
+  science('shuffle takes other steps: four orders do not all take the same number', () => {
+    const taken = [0, 1, 2, 3].map(n => steps(run(STEPS(''), libsvm(`shuffle:${n}`))));
+    expect(new Set(taken).size, String(taken)).toBeGreaterThan(1);
+  }, PROGRAMS_MS);
+  science('and a tight tol settles what is printed, with the support vectors in the program\'s order', () => {
+    const settled = run(STEPS(', tol=1e-8'), { zeros: [] }).split('\n')[1];
+    for (const mode of [...LIBSVM, 'shuffle:1']) expect(run(STEPS(', tol=1e-8'), libsvm(mode)).split('\n')[1], mode).toBe(settled);
+  }, PROGRAMS_MS);
+  science('and nothing else', () => {
+    for (const mode of ['faster', 'shuffle:x', 'exact:1']) expect(() => run('print(1)', libsvm(mode)), mode).toThrow(/is shuffle, shuffle:N or exact, not/);
+  }, PROGRAMS_MS);
+});
+
 describe('the lessons\' programs', () => {
   const programs = environmentPrograms('science');
   it.runIf(programs.length === 0)('there is none yet: the first comes with ML02', () => { expect(Object.keys(PYTHON_CHECKS)).toEqual([]); });
@@ -437,6 +475,7 @@ describe('the lessons\' programs', () => {
       const first = run(p.code, { stdin: input, seed: '0', checks: PYTHON_CHECKS[p.at], zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) });
       if (output !== undefined) expect(first.trimEnd(), input).toBe(output.trimEnd());
       if (i === 0) expect(run(p.code, { stdin: input, seed: '1', env: OTHER_PROCESSOR }), input).toBe(first);
+      if (/\bSVC\(/.test(p.code)) for (const mode of LIBSVM) expect(run(p.code, { stdin: input, ...libsvm(mode), zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) }), `${mode}: ${input}`).toBe(first);
     }
   }, 60_000);
 });
