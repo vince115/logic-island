@@ -230,7 +230,7 @@ export const ML07: LessonContent = {
     },
   ],
   examples: [
-    { id: 'ml07-e-one', title: '一個係數，兩種懲罰', description: '兩週的資料，把 w 從 -1 到 6 一個一個試，找出總成本最小的；旁邊是 scikit-learn 的答案。', code: { Python: code`import numpy as np
+    { id: 'ml07-e-one', title: '一個係數，兩種懲罰', description: '兩週的資料，把 w 從 -1 到 6 一個一個試，找出總成本最小的；旁邊是 scikit-learn 的答案。格式裡的 `z` 讓四捨五入後的 `-0.00` 也印成 `0.00`。', code: { Python: code`import numpy as np
 from sklearn.linear_model import Lasso, Ridge
 
 x = np.array([-1.0, 1.0])   # talks, compared with the mean
@@ -247,7 +247,7 @@ for alpha in [1, 2, 3, 4, 30]:
     ridge = Ridge(alpha=alpha, fit_intercept=False).fit(X, y)
     lasso = Lasso(alpha=alpha, fit_intercept=False).fit(X, y)
     print(f"{alpha:5} {r:6.2f} {ridge.coef_[0]:9.4f}"
-          f" {l:7.2f} {lasso.coef_[0]:9.4f}")` }, output: 'alpha  ridge  (sklearn)  lasso  (sklearn)\n    1   2.67    2.6667    3.00    3.0000\n    2   2.00    2.0000    2.00    2.0000\n    3   1.60    1.6000    1.00    1.0000\n    4   1.33    1.3333    0.00    0.0000\n   30   0.25    0.2500    0.00    0.0000' },
+          f" {l:z7.2f} {lasso.coef_[0]:z9.4f}")` }, output: 'alpha  ridge  (sklearn)  lasso  (sklearn)\n    1   2.67    2.6667    3.00    3.0000\n    2   2.00    2.0000    2.00    2.0000\n    3   1.60    1.6000    1.00    1.0000\n    4   1.33    1.3333    0.00    0.0000\n   30   0.25    0.2500    0.00    0.0000' },
     { id: 'ml07-e-ridge', title: 'Ridge：α 從 0 到 1000', description: '20 列訓練、30 列驗證，第 1 欄幾乎重複第 0 欄；每個 α 印出前三個係數、平方和與兩份 MSE。', code: { Python: code`import numpy as np
 from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.metrics import mean_squared_error
@@ -271,7 +271,7 @@ for alpha in [0, 0.1, 1, 10, 100, 1000]:
                   for A, b in [(X_train, y_train), (X_val, y_val)]]
     print(f"{alpha:6} {w[0]:6.2f} {w[1]:6.2f} {w[2]:6.2f}"
           f" {(w ** 2).sum():6.1f} {train:6.1f} {val:6.1f}")` }, output: ' alpha  col 0  col 1  col 2   size  train    val\n     0  12.09  -5.22   3.94  206.7    8.0   52.4\n   0.1   7.42  -0.43   3.88   86.3    8.2   48.8\n     1   4.08   2.71   3.54   48.4    8.8   43.2\n    10   2.60   2.46   2.01   19.6   14.7   30.2\n   100   0.86   0.86   0.40    1.9   40.9   43.4\n  1000   0.12   0.12   0.04    0.0   59.8   57.5' },
-    { id: 'ml07-e-lasso', title: 'Lasso 留下誰？', description: '同一張表的前半與後半各訓練一次；印出第 0、1 欄的係數，與不是 0 的欄位編號。', code: { Python: code`import numpy as np
+    { id: 'ml07-e-lasso', title: 'Lasso 留下誰？', description: '同一張表的前半與後半各訓練一次；印出第 0、1 欄的係數，與不是 0 的欄位編號。`z` 讓 `-0.00` 也印成 `0.00`。', code: { Python: code`import numpy as np
 from sklearn.linear_model import ElasticNet, Lasso, Ridge
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -293,7 +293,7 @@ for name, last in [("ridge 10", Ridge(alpha=10)),
     for part, rows in [("first", first), ("second", second)]:
         w = weights(last, rows)
         kept = np.flatnonzero(w).tolist()
-        print(f"{name:9} {part:6} {w[0]:5.2f} {w[1]:5.2f}  {kept}")` }, output: 'ridge 10  first   1.99  2.30  [0, 1, 2, 3, 4, 5, 6, 7, 8]\nridge 10  second  2.93  2.84  [0, 1, 2, 3, 4, 5, 6, 7, 8]\nlasso 1   first   0.00  4.11  [1, 3, 4, 7, 8]\nlasso 1   second  5.77  0.00  [0, 2, 4, 5, 8]\nlasso 2   first   0.00  3.15  [1]\nlasso 2   second  4.89  0.00  [0, 8]\nelastic 1 first   1.70  1.94  [0, 1, 3, 4, 5, 7, 8]\nelastic 1 second  2.60  2.45  [0, 1, 2, 3, 4, 5, 7, 8]' },
+        print(f"{name:9} {part:6} {w[0]:z5.2f} {w[1]:z5.2f}  {kept}")` }, output: 'ridge 10  first   1.99  2.30  [0, 1, 2, 3, 4, 5, 6, 7, 8]\nridge 10  second  2.93  2.84  [0, 1, 2, 3, 4, 5, 6, 7, 8]\nlasso 1   first   0.00  4.11  [1, 3, 4, 7, 8]\nlasso 1   second  5.77  0.00  [0, 2, 4, 5, 8]\nlasso 2   first   0.00  3.15  [1]\nlasso 2   second  4.89  0.00  [0, 8]\nelastic 1 first   1.70  1.94  [0, 1, 3, 4, 5, 7, 8]\nelastic 1 second  2.60  2.45  [0, 1, 2, 3, 4, 5, 7, 8]' },
     { id: 'ml07-e-scale', title: '公尺與公分', description: '同一個長度的兩種單位，同樣的 Ridge，標準化前後的係數，與 1.2 公尺的書架的預測。', code: { Python: code`import numpy as np
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
@@ -428,7 +428,7 @@ for name, last in [("chosen", chosen), ("no penalty", LinearRegression()),
       id: 'ml07-x-one', title: '一個特徵的 Ridge 與 Lasso',
       statement: '讀入 α 與一個特徵 x、目標 y。先把 x 標準化（減平均，除以標準差，標準差除以 n），再算出三個係數：不加懲罰的線性迴歸、Ridge 與 Lasso。懲罰的定義和課文相同（Ridge 配誤差平方和，Lasso 配誤差平方平均的一半），截距不受懲罰。',
       inputFormat: '三行：第一行是 α；第二行是 x，第三行是 y，數字之間以空白分隔，x 與 y 一樣多個。',
-      outputFormat: '三行：`ols 係數`、`ridge 係數`、`lasso 係數`，係數印到小數第二位。x 全部相同時，只印一行 `no spread`。',
+      outputFormat: '三行：`ols 係數`、`ridge 係數`、`lasso 係數`，係數印到小數第二位，結果是 0 時印 `0.00`，不印 `-0.00`。x 全部相同時，只印一行 `no spread`。',
       constraints: ['0 ≤ α ≤ 1000', 'x 與 y 各有 2 到 100 個數字', 'α 是 0 時，三個係數相同'],
       samples: [
         { kind: 'normal', input: '1\n1 2 3 4 5\n10 14 12 18 21\n', output: 'ols 3.68\nridge 3.06\nlasso 2.68', note: '標準化後的線性迴歸係數是 3.68；5 列、α = 1，Ridge 是 3.68 × 5 ÷ 6，Lasso 是 3.68 − 1' },
@@ -461,9 +461,9 @@ else:
     ridge = ols * n / (n + alpha)        # 縮小，不會變成 0
     size = max(abs(ols) - alpha, 0)      # 往 0 走 alpha，走過頭就停在 0
     lasso = size if ols > 0 else -size
-    print(f"ols {ols:.2f}")
-    print(f"ridge {ridge:.2f}")
-    print(f"lasso {lasso:.2f}" if size else "lasso 0.00")` },
+    print(f"ols {ols:z.2f}")
+    print(f"ridge {ridge:z.2f}")
+    print(f"lasso {lasso:z.2f}")     # z：-0.00 印成 0.00` },
       judge: 'none',
     },
     {

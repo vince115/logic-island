@@ -178,7 +178,7 @@ export const ML05: LessonContent = {
     },
   ],
   examples: [
-    { id: 'ml05-e-formula', title: '用公式算出最小平方的直線', description: '照表格的算式算斜率與截距，比較三條線的誤差總和與 MSE，和 scikit-learn 對答案，再看打錯一個數字的後果。', code: { Python: code`import numpy as np
+    { id: 'ml05-e-formula', title: '用公式算出最小平方的直線', description: '照表格的算式算斜率與截距，比較三條線的誤差總和與 MSE，和 scikit-learn 對答案，再看打錯一個數字的後果。總和是 0 時，小數的誤差可能讓它印成 `-0`；格式裡的 `z` 讓它一律印成 `0`。', code: { Python: code`import numpy as np
 from sklearn.linear_model import LinearRegression
 
 days = np.array([1, 2, 3, 4, 5])
@@ -191,7 +191,7 @@ def fit(x, y):
 
 def show(name, slope, intercept):
     error = slope * days + intercept - people
-    print(f"{name}: sum {error.sum():.0f}, mse {(error ** 2).mean():.0f}")
+    print(f"{name}: sum {error.sum():z.0f}, mse {(error ** 2).mean():.0f}")
 
 slope, intercept = fit(days, people)
 print(f"people = {slope:.0f} * days + {intercept:.0f}")
@@ -414,7 +414,7 @@ print(f"correlation {np.corrcoef(p, mm)[0, 1]:.3f}")` }, output: 'pages alone   
       id: 'ml05-x-least', title: '自己寫最小平方法',
       statement: '讀入一份只有 `x` 與 `y` 兩欄的 CSV，不使用 scikit-learn，用第 1 節的公式算出最小平方的直線，並用所有的列算出 MSE 與 R²。',
       inputFormat: '第一行是欄名 `x,y`，之後每行兩個數字。',
-      outputFormat: '依序印四行：`slope`、`intercept`、`mse`、`r2`，後面各接一個空白與數值，印到小數第二位。所有的 x 都相同（包括只有一列）時沒有唯一的直線，只印 `no line`。所有的 y 都相同時，R² 的分母是 0，第四行印 `r2 none`。',
+      outputFormat: '依序印四行：`slope`、`intercept`、`mse`、`r2`，後面各接一個空白與數值，印到小數第二位，結果是 0 時印 `0.00`，不印 `-0.00`。所有的 x 都相同（包括只有一列）時沒有唯一的直線，只印 `no line`。所有的 y 都相同時，R² 的分母是 0，第四行印 `r2 none`。',
       constraints: ['1 到 1000 列，沒有空格', '數字的絕對值不超過 10000'],
       samples: [
         { kind: 'normal', input: 'x,y\n1,6\n2,12\n3,13\n4,14\n5,20\n', output: 'slope 3.00\nintercept 4.00\nmse 2.00\nr2 0.90', note: '五場講座：MSE 是 10 ÷ 5 = 2，一律猜平均是 20，所以 R² 是 0.9' },
@@ -429,6 +429,7 @@ print(f"correlation {np.corrcoef(p, mm)[0, 1]:.3f}")` }, output: 'pages alone   
       hints: [
         '`dx = x - x.mean()`、`dy = y - y.mean()`：斜率是 `(dx * dy).sum() / (dx ** 2).sum()`。',
         'R² 的分母是一律猜平均的 MSE，也就是 `(dy ** 2).mean()`；除之前先檢查是不是 0。',
+        '印數值用 `f"{value:z.2f}"`：`z` 讓 `-0.00` 印成 `0.00`。',
         '常見錯誤（測資會抓到）：先除再檢查、把平方和當成 MSE、把 x 與 y 弄反。',
       ],
       solution: { Python: code`import sys
@@ -445,17 +446,17 @@ else:
     intercept = y.mean() - slope * x.mean()
     mse = ((slope * x + intercept - y) ** 2).mean()
     baseline = (dy ** 2).mean()   # 一律猜平均的 MSE
-    print(f"slope {slope:.2f}")
-    print(f"intercept {intercept:.2f}")
+    print(f"slope {slope:z.2f}")
+    print(f"intercept {intercept:z.2f}")
     print(f"mse {mse:.2f}")
-    print("r2 none" if baseline == 0 else f"r2 {1 - mse / baseline:.2f}")` },
+    print("r2 none" if baseline == 0 else f"r2 {1 - mse / baseline:z.2f}")` },
       judge: 'none',
     },
     {
       id: 'ml05-x-descend', title: '自己寫梯度下降，並偵測發散',
       statement: '從斜率 0、截距 0 開始，對 MSE 做梯度下降。每一步先用目前的直線算出每一列的誤差（預測 − 實際），斜率的坡度是 2 × 平均（誤差 × x），截距的坡度是 2 × 平均（誤差），再讓兩者各減去學習率 × 坡度。',
       inputFormat: '第一行是學習率與步數，以空白分隔。接下來是 CSV：第一行欄名 `x,y`，之後每行兩個數字。',
-      outputFormat: '從第 0 步開始，每一步印一行：步數、斜率、截距、MSE，以空白分隔，後三個印到小數第二位。如果某一步之後的 MSE 比第 0 步大，那一步改印 `diverged at step 步數`，然後停止。',
+      outputFormat: '從第 0 步開始，每一步印一行：步數、斜率、截距、MSE，以空白分隔，後三個印到小數第二位，結果是 0 時印 `0.00`，不印 `-0.00`。如果某一步之後的 MSE 比第 0 步大，那一步改印 `diverged at step 步數`，然後停止。',
       constraints: ['學習率大於 0，步數是 0 到 200 的整數', '1 到 200 列，沒有空格'],
       samples: [
         { kind: 'normal', input: '0.01 3\nx,y\n1,6\n2,12\n3,13\n4,14\n5,20\n', output: '0 0.00 0.00 189.00\n1 0.90 0.26 111.62\n2 1.59 0.46 66.52\n3 2.11 0.62 40.24', note: '第 1 步：斜率 0 − 0.01 × (−90) = 0.9，截距 0 − 0.01 × (−26) = 0.26' },
@@ -469,6 +470,7 @@ else:
       hints: [
         '第一行用 `sys.stdin.readline()` 讀，剩下的交給 `pd.read_csv(sys.stdin)`。',
         '斜率與截距要用同一組誤差。先改了斜率、再用新的斜率重算誤差來改截距，答案就不同了。',
+        '印數值用 `f"{value:z.2f}"`：`z` 讓 `-0.00` 印成 `0.00`。',
         '常見錯誤（測資會抓到）：忘了坡度的 2 倍、用總和代替平均、把「跳來跳去但變小」也當成發散。',
       ],
       solution: { Python: code`import sys
@@ -489,7 +491,7 @@ for step in range(steps + 1):
     if mse > first:
         print(f"diverged at step {step}")
         break
-    print(f"{step} {slope:.2f} {intercept:.2f} {mse:.2f}")
+    print(f"{step} {slope:z.2f} {intercept:z.2f} {mse:.2f}")
     # 兩個方向都用同一組 error 算好，再一起移動
     slope -= rate * 2 * (error * x).mean()
     intercept -= rate * 2 * error.mean()` },
