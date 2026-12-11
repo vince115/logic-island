@@ -97,7 +97,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - Production build 400 頁；和 main `77e3b14` 的 build 相比，360 個課程頁的初始 JavaScript 各多 528 B（來自 ENG-ML3a 的延遲載入入口），其餘 37 頁逐位元組相同。
   - E2E（桌機 1440 與 iPhone 13，Chromium）：前述七個加上 `island-interactions`、`regional-world` 共 424 passed／14 skipped／0 failed。
   - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，220 次互動最慢 49 ms（預算 100 ms）。
-- 沒有涵蓋：真機、Firefox、WebKit。
+- 教材複核（2026-12-12，`f2fba5d`）：獨立的唯讀 agent 重算 ML08–ML10 的數值、答案與程式輸出，沒有錯的公式、測驗答案或輸出；修了四處小錯與三處說明。
+- 併入 main `349cc5f`（SA-3a #187、GOV-CI-01 #190、UX-2 #189 之後，`c0f7eee`，合併後 **370／520**）重跑一輪（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；build 輸出與 `origin/main..HEAD` 的歷史洩題掃描乾淨。
+  - 完整 Vitest（含科學 Python）231 檔，**7196 passed／10 skipped／1 failed**。失敗的是 `tests/world-review.test.tsx`「the release build」：超過 5 秒的時限，不是斷言失敗。這個檔案和本批無關；單獨重跑 3 次，9／9 通過，每次約 3 秒。沒有放寬時限，也沒有重跑整套。
+  - Production build 407 頁；和 main `349cc5f` 的 build 相比，367 個課程頁的初始 JavaScript 各多 528 B，其餘 37 頁大小相同；多三頁（ML08–ML10）。
+  - E2E（同前九個 spec，桌機 1440 與 iPhone 13，Chromium）：440 passed／14 skipped／0 failed。
+  - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，220 次互動最慢 50 ms（預算 100 ms）。
+- Firefox 與 WebKit（Playwright 的建置）：`ml-lessons`、`phone-controls` 的 ML 項目都通過，見 [CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md) §7。
+- 沒有涵蓋：真機。
 
 ### ENG-ML3a：分類引擎 ME2 與 classification-explorer（2026-12-11，`ml/5-classification-explorer`，疊在 ML-2 `34d5c3e`）
 

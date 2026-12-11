@@ -61,7 +61,7 @@ export default defineConfig({
 
 ### 4.1 Firefox：沒有執行
 
-Playwright 的 Firefox 在本機的沙箱裡啟動失敗（`Could not find profile folder`）。這次沒有關掉沙箱來跑它，所以 Firefox 的結果是**沒有資料**，不是「通過」。下一次在允許 Firefox 建立設定檔的環境重跑 §3。
+Playwright 的 Firefox 在本機的沙箱裡啟動失敗（`Could not find profile folder`）。這次沒有關掉沙箱來跑它，所以 Firefox 的結果是**沒有資料**，不是「通過」。下一次在允許 Firefox 建立設定檔的環境重跑 §3。（2026-12-12 的做法與結果見 §7。）
 
 ### 4.2 WebKit 的 E2E（`desktop-webkit`、`mobile-webkit`，對 Production）
 
@@ -163,7 +163,7 @@ web-code 的檢查在一個看不見的沙箱 iframe 裡執行（`src/lib/webcod
 - macOS 上對收合的 `select` 按方向鍵：三種引擎都不改變選項（macOS 的慣例是打開選單），所以不能拿方向鍵代替逐字選取。
 - 剪貼簿讀回：Playwright 只在 Chromium 給剪貼簿權限；WebKit 仍按「複製」並檢查狀態訊息，讀回內容記為 `not-covered`。
 - 練習的程式載入很慢或失敗時的行為：故障注入需要 Chromium（CPU 節流、`page.route`），在 WebKit 略過，**沒有**驗證。
-- Firefox：本機沙箱裡無法啟動（§4.1），沒有資料。
+- Firefox：本機沙箱裡無法啟動（§4.1），沒有資料。（之後已能執行，見 §7。）
 
 ### 6.4 第二次執行的結果
 
@@ -221,3 +221,75 @@ web-code 的檢查在一個看不見的沙箱 iframe 裡執行（`src/lib/webcod
 - 這次的結果**不代表** WebKit 相容：57 項失敗中 40 項是學習者會遇到的產品缺陷（P1-40）。
 - 標了 `keyboard-not-covered` 的 1,366 個步驟只驗證了選到值之後的行為，不算鍵盤覆蓋。
 - §5 的項目（真機、輔助科技、作業系統設定、品牌瀏覽器、WCAG）仍然沒有執行。
+
+## 7. 第三次執行：Firefox 的第一份結果，與新的課程和引擎（2026-12-12）
+
+只補 §4、§6 之後新增的部分：機器學習島的探索器、系統分析島的建模編輯器（MD2–MD5）、個案練習板的新課，加上世界地圖（旗標開）與導覽。判讀規則照 §3.1、§6.2。**這次沒有重跑** `webcode-lessons`、`curriculum`、`case-board-hydration`，所以 §6.4 的 57 項仍是那時候的結果；UX 島的互動只涵蓋到個案練習板與 UX02 的建圖。
+
+只做評估：沒有改 `playwright.config.ts`、CI、repository 裡的測試或任何斷言。
+
+### 7.1 執行方式
+
+- 對**本機**的 Production build（旗標 `LOGIC_ISLAND_REGIONAL_WORLD=1`），不是 Vercel Production；Playwright 1.64.1、3 個 worker、`reducedMotion: 'reduce'`。
+- 機器學習課程用分支 `ml/7-decision-trees`（`17f5a37`，ML01–ML13）的 build；其餘用 main `ab60ab0`（#187 之後）的 build。
+- Firefox（1440×1000）、WebKit（桌機 1440×1000 與 iPhone 13 的裝置描述），Chromium 桌機與手機跑同樣的 spec 作對照。
+- Firefox 的啟動：把它的 `HOME` 與 `CFFIXED_USER_HOME` 指到一個空的暫存資料夾、`PLAYWRIGHT_BROWSERS_PATH` 指回原本的安裝位置，就不再出現 §4.1 的 `Could not find profile folder`。沙箱沒有關，也沒有下載任何東西。
+
+### 7.2 結果（repository 的測試，原樣）
+
+每格是 passed／failed／skipped 與秒數。
+
+| spec | Firefox 桌機 | WebKit 桌機 | WebKit 手機尺寸 |
+|---|---|---|---|
+| `ml-lessons`、`phone-controls`（ML 的項目） | 48／0／0，29 秒 | 48／0／0，30 秒 | 48／0／0，36 秒 |
+| `case-analysis` | 65／0／0，61 秒 | 64／**1**／0，73 秒 | 64／**1**／0，76 秒 |
+| `model-diagram` | 1／**12**／0，20 秒 | 1／**12**／0，15 秒 | 1／**12**／0，16 秒 |
+| `regional-world` | 21／0／4，17 秒 | 19／**2**／4，15 秒 | 19／**2**／4，14 秒 |
+| `home-databases` | 7／0／0，10 秒 | 7／0／0，14 秒 | 6／0／1，5 秒 |
+| `navigation` | 16／0／0，65 秒 | 16／0／0，78 秒 | 14／0／2，6 秒 |
+| `island-interactions` | 4／0／1，5 秒 | 4／0／1，4 秒 | 4／0／1，4 秒 |
+
+Chromium 對照：`ml-lessons`、`phone-controls` 的 ML 項目桌機與手機各 48／0／0；其餘六個 spec 桌機 126／0／5、手機 123／0／8。
+
+### 7.3 失敗的分類
+
+| 類別 | 失敗 | 判斷 |
+|---|---|---|
+| **產品在 WebKit 的行為不同** | `case-analysis`「供應鏈的逐週探索器」：下拉選單 35 px，應該至少 44 px（桌機、手機尺寸） | 見 §7.4，會影響許多頁面 |
+| 測試工具只支援 Chromium | `model-diagram` 12 項（三個專案都一樣）：`newCDPSession` | 這個 spec 用自己的 `typeKeys`，沒有用 `e2e/browser-input.ts`。見 §7.5 |
+| 引擎的雜訊 | `regional-world` 2 項：導覽中止的 `_rsc` 預先載入 | 符合 §6.2 第 1 條；這個 spec 的守門（`world-helpers.ts`）沒有用 `browser-input.ts` |
+
+### 7.4 WebKit 的下拉選單不理會 `min-height`
+
+`select` 只要有自訂的字級、框線或背景，Playwright 的 WebKit 就不套用 `min-height`（最小頁面重現：`min-height: 44px; font-size: 16px` 的選單在 Chromium、Firefox 是 44 px，在 WebKit 是 23 px）。加上 `height: 44px` 或 `appearance: none` 就回到 44 px。390 px 寬量到的實際高度：
+
+| 頁面 | Chromium、Firefox | WebKit |
+|---|---|---|
+| SA09（建模編輯器） | 44 | 23 |
+| SA06（建模編輯器） | 44 | 27 |
+| UX01、MIS07（個案練習板） | 44 | 35 |
+| ML09、ML13（探索器） | 40 | 35 |
+
+按鈕與文字欄位在三種引擎的高度相同。iOS Safari 是否一樣**沒有**驗證（§5）。這次沒有修；由 UX 線處理。
+
+### 7.5 建模編輯器：在副本裡換成 `browser-input.ts` 的輸入
+
+在副本把 `model-diagram` 的選取改成 `pickByTyping`、三個檔案的 console 守門改成 `isSiteConsoleError`、`isSitePageError` 與 `trackNavigation`（§6.2 的 chunk 規則另外接受本機 build 的 `_next/static/chunks/` 路徑），斷言不變，沒有提交：
+
+| | Firefox 桌機 | WebKit 桌機 | WebKit 手機尺寸 | Chromium 桌機 |
+|---|---|---|---|---|
+| `model-diagram` | 13／0，45 秒 | 12／**1**，39 秒 | 12／**1**，41 秒 | 13／0，29 秒 |
+| `regional-world`、`home-databases` | — | 28／0／4 跳過，22 秒 | 27／0／5 跳過，17 秒 | — |
+
+- 剩下的 1 項是 SA08：選多重性「1」時選單停在「（不寫）」。原因是**測試打字太快**：WebKit 把同一個選單在約 1 秒內收到的按鍵接成一個字串，而這個選單剛被前一條關係用過。在副本裡每次選取前等 1.1 秒，桌機 WebKit 就通過（33 秒；手機尺寸沒有重跑）。
+- **不算鍵盤覆蓋**：Firefox 1,003 個、WebKit 各 908 個步驟因為選項是中文而改用 `selectOption`（`keyboard-not-covered`，§6.1）。
+
+### 7.6 機器學習引擎在三種瀏覽器的數字
+
+引擎只用加減乘除與開根號（見 [ML0](../curriculum/ML0_MACHINE_LEARNING_CAPABILITY.md)），這次直接比對：ML01–ML13 共 99 個檢視，頁面的文字與 SVG 座標在 Firefox、WebKit、Chromium 的**預設設定**下逐字相同。改過設定之後的數字沒有比對。
+
+### 7.7 後續與不能宣稱的事
+
+- 下拉選單的高度（§7.4）：UX 線。`model-diagram.spec.ts` 改用 `browser-input.ts`（§7.5）：SA 線。
+- Firefox 可以每週或發布前手動跑一次；不建議現在加進必要的 CI 檢查。
+- 這次的 WebKit 是 Playwright 在 macOS 上的建置，**不是** Safari，「手機尺寸」也**不是** iPhone；Firefox 同理。§5 的真機、輔助科技與 WCAG 仍然沒有執行。P1-40（web-code 的焦點檢查）這次沒有重跑。
