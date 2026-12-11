@@ -412,11 +412,11 @@ describe('the validator\'s MD2 checks', () => {
     expect(loop).toEqual(['diagram dfd-context: refines dfd-level1, which leads back to it', 'diagram dfd-level1: refines dfd-context, which leads back to it',
       'diagram dfd-unbalanced: refines dfd-context, whose levels above refine each other in a loop']);
   });
-  it('keeps view and refines to DFDs, lanes in pools, and grid cells to use-case (and, MD3, class) diagrams', () => {
-    expect(withExample({ view: 'context' }, 'bpmn-purchase')).toEqual(['diagram bpmn-purchase: only a DFD can be a context view']);
+  it('keeps view and refines to DFDs (and, MD6, architecture diagrams), lanes in pools, and grid cells to use-case (and, MD3, class) diagrams', () => {
+    expect(withExample({ view: 'context' }, 'bpmn-purchase')).toEqual(['diagram bpmn-purchase: only a DFD or an architecture diagram can be a context view']);
     expect(withExample({ refines: { diagram: 'dfd-context', node: 'cn1' } })).toEqual([]);
     expect(withExample({ refines: { diagram: 'dfd-context', node: 'cn1' } }, 'dfd-context')).toEqual(expect.arrayContaining(['diagram dfd-context: a context diagram is the top level and refines nothing']));
-    expect(withExample({ refines: { diagram: 'dfd-context', node: 'cn1' } }, 'bpmn-purchase')).toEqual(['diagram bpmn-purchase: only a DFD refines a process of another diagram']);
+    expect(withExample({ refines: { diagram: 'dfd-context', node: 'cn1' } }, 'bpmn-purchase')).toEqual(['diagram bpmn-purchase: only a DFD refines a process of another diagram, and a C4 container diagram a system']);
     const shop = bpmn({ pools: SHOP, nodes: ORDER_NODES, links: ORDER_LINKS });
     const laneInLane = { ...shop, groups: shop.groups!.map(g => g.id === 'g3' ? { ...g, in: 'g2' } : g) };
     expect(modelContentProblems({ ...content(), diagrams: [...content().diagrams, { id: 'shop', title: 't', description: 'd', diagram: laneInLane }] }))

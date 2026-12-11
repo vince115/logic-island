@@ -9,7 +9,8 @@ import type { ModelContext, ModelDiagram, ModelExercise, ModelFailure, ModelNota
  * when `fromReference`, and the distractors'). The result lists every rule and requirement with whether it holds and,
  * when it does not, what is wrong in the learner's own diagram; the generated checks are summed up as two items, so the
  * list before the check never shows the reference answer. The same function is the validator's (validate.ts).
- * MD2: rules that read other diagrams (DFD balancing) read the exercise's fixed diagrams.
+ * MD2: rules that read other diagrams (DFD balancing) read the exercise's fixed diagrams. MD6: C4's rules are listed only
+ * for the view they are about.
  */
 
 export interface ModelResult {
@@ -23,7 +24,7 @@ export interface ModelResult {
 export interface ModelCheck { ok: boolean; failures: ModelFailure[]; results: ModelResult[] }
 
 /** The rules an exercise checks: every always-checked rule of its notation and the optional ones it turns on. */
-export const activeRules = (e: Pick<ModelExercise, 'solution' | 'rules'>) => [...alwaysRules(e.solution.notation), ...e.rules ?? []];
+export const activeRules = (e: Pick<ModelExercise, 'solution' | 'rules'>) => [...alwaysRules(e.solution.notation).filter(id => [undefined, e.solution.view].includes(ruleDef(id)?.view)), ...e.rules ?? []];
 
 /** The summary lines that stand for the generated checks (REFERENCE_ITEM: the use-case notation's; referenceItem: any notation's). */
 export const referenceItem = (notation: ModelNotation) =>

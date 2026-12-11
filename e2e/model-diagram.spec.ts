@@ -1,12 +1,14 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
-import { kindLabel, normName, PROFILES, quote } from '@/lib/model/profiles';
-import { ruleLabel, scopeLabel } from '@/lib/model/rules';
+import { kindLabel, mayJoin, normName, PROFILES, quote } from '@/lib/model/profiles';
+import { ruleDef, ruleLabel, scopeLabel } from '@/lib/model/rules';
+import { impactLines } from '@/lib/model/impact';
 import { describeModel } from '@/lib/model/text';
 import { MEMBER_LABELS, memberText, sameMember, VISIBILITY_NAMES } from '@/lib/model/class';
 import { expand, lifelineText } from '@/lib/model/sequence';
 import { eventsOf, guardsUsed, playMachine, stepText } from '@/lib/model/state';
-import { fixedContext } from '@/lib/model/check';
+import { activeRules, fixedContext } from '@/lib/model/check';
 import { exampleContext } from '@/lib/model/validate';
 import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelMember, ModelNode, ModelVisibility } from '@/lib/model/types';
 
@@ -28,12 +30,16 @@ import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, 
  * and a narrow one shows a sequence diagram as its numbered lines alone.
  * SA-3 (SA10): the builder also writes a transition's guard and action and ticks the events a state ignores; a state
  * machine is run by sending it events with the keyboard.
+ * SA-4 (SA12 and SA15): the builder also draws architecture diagrams (layers, the system boundary, a container diagram
+ * beside the context diagram it opens); their texts are checked like a class diagram's.
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
     const errors: string[] = [];
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-    page.on('pageerror', error => errors.push(error.message));
+    // Outside Chromium, the engine's own messages listed in e2e/browser-input.ts are recorded on the test, not counted.
+    trackNavigation(page);
+    page.on('console', message => { if (isSiteConsoleError(page, message)) errors.push(message.text()); });
+    page.on('pageerror', error => { if (isSitePageError(page, error)) errors.push(error.message); });
     await use();
     expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
   }, { auto: true }],
@@ -42,23 +48,12 @@ const modelLessons = lessons.filter(l => curriculum.contents[l.lessonId]?.models
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 /**
- * Types text as key presses into the focused element (as e2e/case-analysis.spec.ts does): a focused select picks the
- * option whose name starts with what is typed (type-ahead), without opening its menu; each character goes through the
- * DevTools protocol because Playwright's keyboard only knows the keys of a US layout (both projects run Chromium).
+ * Picks the option that reads `text` in a select by typing it (type-ahead), without opening its menu: key events for
+ * every character (e2e/browser-input.ts). An engine with no key events for the text's characters sets the option with
+ * selectOption and the test records `keyboard-not-covered`.
  */
-async function typeKeys(page: Page, text: string) {
-  const cdp = await page.context().newCDPSession(page);
-  for (const ch of text) {
-    const space = ch === ' ' ? { code: 'Space', windowsVirtualKeyCode: 32 } : {};
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch, unmodifiedText: ch, ...space });
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch, ...space });
-  }
-  await cdp.detach();
-}
-/** Picks the option that reads `text` in a select, by typing it. */
 async function choose(page: Page, select: Locator, text: string) {
-  await select.focus();
-  await typeKeys(page, text);
+  await pickByTyping(page, select, text, text);
   await expect(select.locator('option:checked'), text).toHaveText(text);
 }
 async function press(control: Locator, key: string) {
@@ -130,6 +125,12 @@ function steps(e: ModelExercise) {
   };
 }
 
+/** A member the reference gives class `n` that the starting diagram's class of that name lacks (undefined if none). */
+function missing(e: ModelExercise, n: ModelNode): ModelMember | undefined {
+  const start = e.starter.nodes.find(x => normName(x.name) === normName(n.name));
+  return start ? n.members?.find(m => !start.members?.some(x => sameMember(x, m))) : undefined;
+}
+
 /** Builds the exercise's reference diagram from its starting one in the editor, by keyboard only. */
 async function buildReference(page: Page, box: Locator, e: ModelExercise) {
   const plan = steps(e), { p } = plan, r = e.solution, s = e.starter;
@@ -190,7 +191,7 @@ async function buildReference(page: Page, box: Locator, e: ModelExercise) {
     const info = p.edges[x.kind];
     let [from, to] = [rNode(x.from), rNode(x.to)];
     // The editor offers an end only where the profile allows it; an association reads either way.
-    if (!info.ends.some(([f, t]) => f === from.kind && t === to.kind)) [from, to] = [to, from];
+    if (!mayJoin(info, from.kind, to.kind)) [from, to] = [to, from];
     await choose(page, box.getByRole('combobox', { name: '新增關係的種類', exact: true }), `${info.label}（${info.option ?? info.endsText}）`);
     const roles = info.roles ?? (info.directed ? ['從', '到'] : ['一端', '另一端']);
     await choose(page, box.getByRole('combobox', { name: `新增關係：${roles[0]}`, exact: true }), `${kindLabel(p, from.kind)}：${term(from)}`);
@@ -302,7 +303,7 @@ for (const lesson of modelLessons) {
       const p = PROFILES[d.diagram.notation];
       const drawing = page.getByRole('img', { name: `${d.title}（${p.name}，文字版在圖下方）`, exact: true });
       await expectDrawn(page, drawing, d.diagram.notation, d.id);
-      if (['class', 'sequence', 'activity', 'state'].includes(d.diagram.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${d.id}：圖上的文字`).toEqual([]);
+      if (['class', 'sequence', 'activity', 'state', 'component'].includes(d.diagram.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${d.id}：圖上的文字`).toEqual([]);
       const lines = page.locator('figcaption', { has: page.getByText(`${d.title}（文字版）`, { exact: true }) }).locator('li');
       const expected = describeModel(d.diagram, new Map(), ctx);
       await expect(lines, d.id).toHaveCount(expected.length);
@@ -315,16 +316,24 @@ for (const lesson of modelLessons) {
       const p = PROFILES[d.diagram.notation];
       await drawn(d, examples);
       // The note right after the example's heading lists exactly the rules the example says it shows (in the notation's order).
-      const note = page.locator(`xpath=//h3[normalize-space()="${d.title}"]/following-sibling::div[@role="note"]`);
+      const notes = page.locator(`xpath=//h3[normalize-space()="${d.title}"]/following-sibling::div[@role="note"]`), note = notes.filter({ hasText: '這張圖刻意示範錯誤' });
       const shows = [...d.shows ?? []].sort((a, b) => p.rules.indexOf(a) - p.rules.indexOf(b));
       if (!shows.length) await expect(note, d.id).toHaveCount(0);
       else await expect(note.locator('li > strong'), d.id).toHaveText(shows.map(rule => ruleLabel(d.diagram.notation, rule)));
+      // MD6: a second note says what a change of each element the example names affects.
+      await expect(notes.filter({ hasText: '改動的影響' }).getByRole('listitem'), d.id).toHaveText(impactLines(d.diagram, d.impact ?? []));
     }
     // The product owner's condition (§14.1a, 3): each notation's own rules (UML, BPMN, DFD) and the lesson's stricter ones
     // are told apart in words.
     for (const notation of new Set([...models.diagrams.map(d => d.diagram.notation), ...models.exercises.map(e => e.solution.notation)]))
-      await expect(page.locator('main')).toContainText(scopeLabel(notation, 'standard'));
+      if (PROFILES[notation].rules.some(id => ruleDef(id)!.scope === 'standard' && !ruleDef(id)!.standard)) await expect(page.locator('main')).toContainText(scopeLabel(notation, 'standard'));
     await expect(page.locator('main')).toContainText('本課的規則');
+    // MD6: an architecture diagram's rules are all the lesson's, but the one C4 makes (a context diagram's one system).
+    for (const e of models.exercises.filter(e => e.solution.notation === 'component')) {
+      const own = activeRules(e).filter(id => ruleDef(id)!.scope === 'standard');
+      expect(own, e.id).toEqual(e.solution.view === 'context' ? ['c4.context'] : []);
+      for (const id of own) await expect(page.getByRole('article', { name: e.title, exact: true }), e.id).toContainText(`${ruleDef(id)!.standard} 的規定`);
+    }
     for (const e of models.exercises) {
       const box = page.getByRole('article', { name: e.title, exact: true });
       const status = box.getByRole('status');
@@ -342,7 +351,7 @@ for (const lesson of modelLessons) {
       const p = PROFILES[e.solution.notation], yours = `你的${/^[A-Za-z]/.test(p.name) ? ' ' : ''}${p.name}`;
       const drawing = box.getByRole('img', { name: `${yours}（${p.name}，文字版在圖下方）`, exact: true });
       await expectDrawn(page, drawing, e.solution.notation, e.id);
-      if (['class', 'sequence', 'activity', 'state'].includes(e.solution.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${e.id}：圖上的文字`).toEqual([]);
+      if (['class', 'sequence', 'activity', 'state', 'component'].includes(e.solution.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${e.id}：圖上的文字`).toEqual([]);
       await expect(box.locator('figcaption', { has: page.getByText(`${yours}（文字版）`, { exact: true }) }).locator('li')).toHaveText(describeModel(built, new Map(), fixedContext(e)));
     }
     await page.setViewportSize({ width: 375, height: 812 });
@@ -442,12 +451,76 @@ test('狀態圖（SA10）：只用鍵盤送出事件，狀態隨守衛改變，�
   await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
 });
 
+test('容器圖（SA15）：只用鍵盤把一個容器移出系統邊界後不通過、移回來就通過，焦點留在位置選單', async ({ page }) => {
+  test.setTimeout(180_000);
+  // The first published exercise that opens a context diagram into its containers.
+  const lesson = modelLessons.find(l => curriculum.contents[l.lessonId]!.models!.exercises.some(e => e.solution.view === 'container'))!;
+  const e = curriculum.contents[lesson.lessonId]!.models!.exercises.find(x => x.solution.view === 'container')!, boundary = e.solution.groups!.find(g => g.kind === 'boundary')!;
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = page.getByRole('article', { name: e.title, exact: true }), status = box.getByRole('status'), check = box.getByRole('button', { name: '檢查', exact: true });
+  await expect(check).toBeVisible();
+  await buildReference(page, box, e);
+  const container = e.solution.nodes.find(n => n.kind === 'container')!;
+  const position = box.getByRole('combobox', { name: `${quote(container.name)}的位置`, exact: true });
+  await choose(page, position, '在系統邊界外');
+  await expect(position).toBeFocused();
+  await press(check, 'Enter');
+  await expect(status).toHaveText(/^還有 \d+ 項不符合/);
+  await expect(box.getByRole('list', { name: '檢查結果' })).toContainText(ruleLabel('component', 'c4.container'));
+  await choose(page, position, `在系統邊界${quote(boundary.name)}內`);
+  await expect(position).toBeFocused();
+  await press(check, 'Enter');
+  await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+});
+
+test('減少動態效果時，建模圖的方框和文字同時更新：新增成員的同一刻，每個方框量到的位置與大小就是它的屬性', async ({ page }) => {
+  // globals.css gives every element a 0.01 ms transition when the learner asks for reduced motion, as playwright.config.ts
+  // does. A rect's x, y, width and height are CSS properties, a text's x and y are not, so without the drawings' own rule
+  // (db-activities.module.css) a box kept its old place and size until the next frame while its texts had already moved:
+  // misplacedTexts, measuring in that frame, found a class's name and its last member outside the box (SA09 and SA11,
+  // 2026-12-12). The member is added and the drawing read in the same task, so no frame can come in between.
+  const lesson = modelLessons.find(l => curriculum.contents[l.lessonId]!.models!.exercises.some(x => x.solution.notation === 'class'))!;
+  const e = curriculum.contents[lesson.lessonId]!.models!.exercises.find(x => x.solution.notation === 'class' && x.solution.nodes.some(n => missing(x, n)))!;
+  const n = e.solution.nodes.find(x => missing(e, x))!, m = missing(e, n)!, p = PROFILES.class;
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = page.getByRole('article', { name: e.title, exact: true });
+  await expect(box.getByRole('button', { name: '檢查', exact: true })).toBeVisible();
+  const term = e.terms.find(t => normName(t.name) === normName(n.name))!.name;
+  await choose(page, box.getByRole('combobox', { name: '新增成員：加進哪一個', exact: true }), `${kindLabel(p, n.kind)}：${term}`);
+  await choose(page, box.getByRole('combobox', { name: '新增成員：成員庫中的成員', exact: true }), `${MEMBER_LABELS[m.kind]}：${memberText(m)}${m.abstract ? '（抽象）' : ''}`);
+  if (m.visibility) await choose(page, box.getByRole('combobox', { name: '新增成員的可見性', exact: true }), `${m.visibility} ${VISIBILITY_NAMES[m.visibility]}`);
+  const drawing = box.getByRole('img', { name: '你的類別圖（類別圖，文字版在圖下方）', exact: true });
+  const { moved, stale } = await drawing.evaluate(async svg => {
+    const ATTRS = ['x', 'y', 'width', 'height'] as const;
+    const shapes = () => [...svg.querySelectorAll('rect')];
+    const said = (r: Element) => ATTRS.map(a => Number(r.getAttribute(a)));
+    const before = shapes().map(said);
+    [...svg.closest('article')!.querySelectorAll('button')].find(b => b.textContent?.trim() === '新增成員')!.click();
+    // React commits the click's update in a microtask; this continues after it, still before any frame.
+    await Promise.resolve();
+    await Promise.resolve();
+    const after = shapes();
+    const drawn = (r: SVGRectElement) => { const b = r.getBBox(); return [b.x, b.y, b.width, b.height]; };
+    const size = getComputedStyle(svg);
+    return {
+      moved: after.filter((r, i) => said(r).join() !== before[i]?.join()).length,
+      stale: [
+        ...after.filter(r => drawn(r).join() !== said(r).join()).map(r => `方框 ${said(r).join(',')} 畫在 ${drawn(r).join(',')}`),
+        ...(size.width !== `${svg.getAttribute('width')}px` || size.height !== `${svg.getAttribute('height')}px` ? [`圖 ${svg.getAttribute('width')}×${svg.getAttribute('height')} 畫成 ${size.width}×${size.height}`] : []),
+      ],
+    };
+  });
+  expect(moved, '新增成員讓方框變了').toBeGreaterThan(0);
+  expect(stale, '同一刻的方框').toEqual([]);
+});
+
 test('建模練習的編輯器延後載入：首頁、課綱與沒有建模練習的課不下載它，有建模練習的課在畫出練習後才下載', async ({ page }) => {
   // SA-2a: SA06 is the first lesson with a model exercise; SA-2b adds SA07 (BPMN and DFD, MD2); MIS-BPMN adds MIS04 and
   // MIS08 (1.1.0, BPMN beside their case exercises). DSY-4 adds DSY11 (BPMN, with case exercises); UX-1 adds UX02
   // (the design process in BPMN, beside its case exercises); SA-2c adds SA08 (class diagrams, MD3) and SA09 (sequence
-  // diagrams, MD4); SA-3 adds SA10 (activity and state diagrams, MD5) and SA11 (class diagrams beside a program).
-  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
+  // diagrams, MD4); SA-3 adds SA10 (activity and state diagrams, MD5) and SA11 (class diagrams beside a program);
+  // SA-4 adds SA12 and SA15 (architecture diagrams, MD6), SA13 (class diagrams) and SA14 (an activity diagram).
+  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
   // The editor chunk carries its own labels and the use-case rules' ids; no other page's script does.
   const seen: string[] = [];
   page.on('response', async r => {

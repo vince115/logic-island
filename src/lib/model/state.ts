@@ -1,4 +1,4 @@
-import { normName, quote } from './profiles';
+import { normName, profileOf, quote } from './profiles';
 import type { ModelDiagram, ModelEdge, ModelEvent, ModelNode } from './types';
 
 /*
@@ -18,10 +18,11 @@ const nodeOf = (d: ModelDiagram, id: string) => d.nodes.find(n => n.id === id);
 export const transitionText = (e: Pick<ModelEdge, 'label' | 'guard' | 'action'>): string =>
   [e.label?.trim(), e.guard?.trim() && `[${e.guard.trim()}]`, e.action?.trim() && `/ ${e.action.trim()}`].filter(Boolean).join(' ');
 
-/** The text drawn on a relationship's line: a transition's three parts, an activity flow's guard in brackets, otherwise its label. */
+/** The text drawn on a relationship's line: a transition's three parts, an activity flow's guard in brackets, (MD6) what an architecture's relationship does, otherwise its label. */
 export function lineText(d: Pick<ModelDiagram, 'notation'>, e: ModelEdge): string {
   if (d.notation === 'state') return transitionText(e);
   const label = e.label?.trim() ?? '';
+  if (d.notation === 'component' && e.kind !== 'use' && e.kind !== 'call') return [profileOf(d).edges[e.kind]?.label ?? e.kind, label].filter(Boolean).join('：');
   return label && d.notation === 'activity' ? `[${label}]` : label;
 }
 

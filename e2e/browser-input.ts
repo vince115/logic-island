@@ -50,13 +50,37 @@ export function notCovered(page: Page, check: string) {
 }
 
 /**
+ * WebKit and Firefox keep what was typed into a select for 1 s after its last key, also after the select has lost focus,
+ * so keys typed into the same select within that second join the earlier ones and find no option (CROSS_BROWSER_ACCEPTANCE
+ * §7.5: SA08 picked 「1」 right after 「1」 in WebKit; SA14 「else」 right after another guard, in WebKit and Firefox).
+ * Chromium starts afresh when the select loses focus. So outside Chromium a pick waits until a second has passed since
+ * keys were last typed into that select element (one select can change its name, such as a multiplicity menu named
+ * after the class chosen); nothing else waits. No page state shows when that second ends, so this is a timed wait. The
+ * times are kept in the page, in a WeakMap of its own on window, by the page's clock; the site's DOM is not touched.
+ */
+const TYPE_AHEAD_MS = 1_100;
+const keysTypedAgo = (select: Locator) => select.evaluate(el => {
+  const at = (window as unknown as { e2eTypeAhead?: WeakMap<Element, number> }).e2eTypeAhead?.get(el);
+  return at === undefined ? null : performance.now() - at;
+});
+const keysTyped = (select: Locator) => select.evaluate(el => {
+  const w = window as unknown as { e2eTypeAhead?: WeakMap<Element, number> };
+  (w.e2eTypeAhead ??= new WeakMap()).set(el, performance.now());
+});
+
+/**
  * Picks `value` in a focused select by typing `typed` (type-ahead). Where the engine has no key events for those
  * characters (see typeKeys), it sets the value with selectOption instead and records `keyboard-not-covered`, so the
  * rest of the test still runs and the report shows that this pick was not keyboard input.
  */
 export async function pickByTyping(page: Page, select: Locator, typed: string, value: string) {
   await select.focus();
-  if (await typeKeys(page, typed)) return;
+  const timed = engineOf(page) !== 'chromium', ago = timed ? await keysTypedAgo(select) : null;
+  if (ago !== null && ago < TYPE_AHEAD_MS) await page.waitForTimeout(TYPE_AHEAD_MS - ago);
+  if (await typeKeys(page, typed)) {
+    if (timed) await keysTyped(select);
+    return;
+  }
   notKeyboard(page, `type-ahead 「${typed}」 in a select (no key events for these characters), set with selectOption`);
   await select.selectOption(value);
 }

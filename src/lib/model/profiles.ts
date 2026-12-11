@@ -1,5 +1,6 @@
 import { multiplicityWords } from './multiplicity';
 import { ACTIVITY_PROFILE, STATE_PROFILE } from './profiles-behavior';
+import { COMPONENT_PROFILE } from './profiles-component';
 import type { ModelDiagram, ModelEdge, ModelMemberKind, ModelNotation } from './types';
 
 /*
@@ -11,7 +12,8 @@ import type { ModelDiagram, ModelEdge, ModelMemberKind, ModelNotation } from './
  * (processes, data stores, external entities and named data flows, with levels; dfd.ts). MD3 adds the class diagram
  * (classes, abstract classes, interfaces and enumerations with members, seven relationships, multiplicities; class.ts).
  * MD4 adds the sequence diagram (actors and lifelines, four kinds of message, alt, opt and loop; sequence.ts). MD5 adds
- * UML activity diagrams and state machines (profiles-behavior.ts; activity.ts, state.ts).
+ * UML activity diagrams and state machines (profiles-behavior.ts; activity.ts, state.ts). MD6 adds architecture
+ * diagrams (profiles-component.ts; component.ts, c4.ts).
  * Plain object literals only: schema.ts (imported by client code) reaches this module, so nothing runs at import.
  */
 
@@ -25,6 +27,8 @@ export interface EdgeKindInfo {
   directed: boolean;
   /** The [from kind, to kind] pairs it may join; for an undirected kind both orders are listed. */
   ends: readonly (readonly [string, string])[];
+  /** MD6: besides `ends`, any of the first kinds to any of the second (ask mayJoin and mayStart, never `ends` alone). */
+  joins?: readonly [from: readonly string[], to: readonly string[]];
   /** What the ends may be, in words, for the message of model.ends. */
   endsText: string;
   /** MD2: what the editor's kind menu says beside the label, when shorter than `endsText`. */
@@ -47,7 +51,7 @@ export interface EdgeKindInfo {
 }
 
 /** MD2: a kind of group, how many a diagram may have, and the kind of group it is drawn in (a lane in a pool). */
-export interface GroupKindInfo { label: string; max: number; within?: string }
+export interface GroupKindInfo { label: string; max: number; within?: string; /** MD6: their order means something (layers, from top to bottom): the editor can move them. */ ordered?: boolean }
 
 /**
  * MD2: the flow core's view of a notation (flow.ts, flow-rules.ts): its flow edge, and the element kinds of each role.
@@ -76,6 +80,8 @@ export interface NotationProfile {
   insideByDefault: readonly string[];
   /** MD2: the editor asks where a new element goes (a lane) when it is added, instead of putting it in the first group. */
   placeOnAdd?: boolean;
+  /** MD6: the editor offers only the kinds (and the relationships between them) that the exercise's terms may be drawn as, and an element may change among its term's. */
+  kindsFromTerms?: boolean;
   /** MD2: the flow core's roles (BPMN). */
   flow?: FlowSpec;
   /** MD2: the relationships a `path` assertion follows (forwards). Notations without it have no path assertions. */
@@ -90,8 +96,10 @@ export interface NotationProfile {
   layout: 'grid' | 'layered' | 'class' | 'sequence';
   /** MD2, layered layout without flow roles: element kinds drawn from the left (a DFD's external entities), after the elements nothing flows into. */
   layoutRoots?: readonly string[];
-  /** SA-3a, layered layout: a column between every two for the relationships' labels, each on a line of its own (state machines). */
-  labelColumns?: boolean;
+  /** SA-3a, layered layout: a column between every two for the relationships' labels, each on a line of its own (state machines). MD6: 'straight', as straight as they can be (architecture). */
+  labelColumns?: boolean | 'straight';
+  /** MD6, layered layout: relationships laid out the other way round (a subscription, so its queue stands before the subscriber); the arrow still points at `to`. */
+  turned?: readonly string[];
   /** What the summary item of the reference checks says is compared (the part in parentheses). */
   reference: string;
 }
@@ -271,8 +279,11 @@ export const SEQUENCE_PROFILE: NotationProfile = {
 
 /** The profile of each notation built so far. */
 export const PROFILES: Readonly<Record<ModelNotation, NotationProfile>> = { 'use-case': USE_CASE_PROFILE, bpmn: BPMN_PROFILE, dfd: DFD_PROFILE, class: CLASS_PROFILE, sequence: SEQUENCE_PROFILE,
-  activity: ACTIVITY_PROFILE, state: STATE_PROFILE };
+  activity: ACTIVITY_PROFILE, state: STATE_PROFILE, component: COMPONENT_PROFILE };
 export const profileOf = (d: Pick<ModelDiagram, 'notation'>): NotationProfile => PROFILES[d.notation];
+/** Whether a relationship of this kind may leave an element of kind `from`, and lead from it to one of kind `to`. */
+export const mayStart = (x: EdgeKindInfo, from: string) => x.ends.some(([f]) => f === from) || !!x.joins?.[0].includes(from);
+export const mayJoin = (x: EdgeKindInfo, from: string, to: string) => x.ends.some(([f, t]) => f === from && t === to) || (!!x.joins?.[0].includes(from) && x.joins[1].includes(to));
 /** A kind's name: an element's, a group's, a relationship's or a fragment's. */
 export const kindLabel = (p: NotationProfile, kind: string): string => p.nodes[kind] ?? p.groups[kind]?.label ?? p.edges[kind]?.label ?? kind;
 
