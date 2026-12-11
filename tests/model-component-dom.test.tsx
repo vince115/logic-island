@@ -105,6 +105,17 @@ describe('what is offered', () => {
     pick('新增元素的種類', '資料庫');
     expect(select('新增元素的位置').selectedOptions[0].textContent).toBe('在系統邊界「網路商店」內');
   });
+  it('moving an element that could also be another kind keeps the focus on its place, not on its kind', () => {
+    const e = containerExercise({ starter: containers() });
+    editor({ ...e, terms: e.terms.map(t => t.name === '購物網站' ? { ...t, kinds: ['container', 'component'] } : t) });
+    expect(options('「購物網站」的種類')).toEqual(['容器', '元件']);
+    pick('「購物網站」的位置', '在系統邊界外');
+    expect([said(), focused(), select('「購物網站」的種類').value]).toEqual(['「購物網站」現在在「網路商店」外。', '「購物網站」的位置', 'container']);
+    pick('「購物網站」的位置', '在系統邊界「網路商店」內');
+    expect(focused()).toBe('「購物網站」的位置');
+    pick('「購物網站」的種類', '元件');
+    expect(focused()).toBe('「購物網站」的種類');
+  });
   it('every control has a name of its own', () => {
     editor(layeredExercise({ starter: layered() }));
     const names = [...screen.getAllByRole('combobox'), ...screen.getAllByRole('button')].map(c => c.getAttribute('aria-label')).filter(Boolean);
