@@ -2,7 +2,7 @@ import { afterText, analyzeSchedule, changeText, isScheduleTable, scheduleRules 
 import type { CaseScenario, CaseSchedule, CaseTable, CaseVelocity } from '@/lib/case/types';
 import { isPlanTable, VELOCITY_SUMMARY, velocityRules } from '@/lib/case/velocity';
 import { CaseDataTable, ScrollTable } from './case-tables';
-import { CaseExplorer } from './explorer-lazy';
+import { CaseExplorer } from './case-lazy';
 import { Gantt, GANTT_KEY } from './gantt';
 import styles from './curriculum.module.css';
 

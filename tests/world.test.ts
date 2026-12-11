@@ -150,7 +150,7 @@ describe('world registry (F.0)', () => {
     expect(getIsland('cloud-infrastructure')).toMatchObject({ status: 'available', mapState: 'planned' });
     expect(getIsland('ui-design')).toMatchObject({ status: 'complete', mapState: 'planned' });
     expect(getIsland('interaction-design')).toMatchObject({ status: 'complete', mapState: 'planned' });
-    expect(getIsland('systems-analysis')).toMatchObject({ status: 'available', mapState: 'planned' });
+    expect(getIsland('systems-analysis')).toMatchObject({ status: 'complete', mapState: 'planned' });
     expect(getIsland('information-systems')).toMatchObject({ status: 'available', mapState: 'planned' });
     // KUB-5 published KUB15, the last of 15: the Kubernetes and reliability island is complete; its map stays planned too.
     expect(getIsland('kubernetes-reliability')).toMatchObject({ status: 'complete', mapState: 'planned' });

@@ -7,7 +7,7 @@ import { Gantt } from './gantt';
 import styles from './curriculum.module.css';
 
 /*
- * CA6: the explorer of a worked schedule (SA0 §6.7, §28), loaded lazily (explorer-lazy.tsx): change a task's days and
+ * CA6: the explorer of a worked schedule (SA0 §6.7, §28), loaded lazily (case-lazy.tsx): change a task's days and
  * see the total, the critical path and every task's float. One labelled number field a task; an aria-live line says the
  * total, how it differs from the plan and the critical path. A field that is not a whole number of 1–90 days keeps the
  * plan's days and says so. The table beside the chart is the chart's text version. Exercises never depend on it.
