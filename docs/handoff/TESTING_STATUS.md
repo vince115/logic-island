@@ -82,6 +82,23 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ENG-MD6 ＋ SA-4：架構圖與 C4（MD6）、SA12–SA16（2026-12-12，批次 99，`sa/md6-engine`，從 main `ab60ab0` 開始，+5）
+
+- **引擎階段 MD6 與五堂課**（系統分析與設計島 11 → 16／20）。沒有新的能力、活動或套件。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §26（MD6）、§27（SA-4），課程內容在 [SYSTEMS_ANALYSIS_ISLAND](../curriculum/SYSTEMS_ANALYSIS_ISLAND.md)。
+- **MD6 的新測試**：`model-component` 54 項、`model-component-dom` 19 項；逐一改壞規則、C4 的一致性與影響的計算，測試都會失敗。BPMN、DFD 與活動圖各一組亂數的圖，排版的雜湊和 MD6 之前相同。
+- **改到的既有測試**（同樣嚴格）：列舉課程的測試與路由快照加上 SA12–SA16；階段清單多了 MD6，「還沒建」的例子改成 MD7；`model-flow` 兩則驗證訊息的文字；`sa-capability`、`model-capability` 用來示範「沒有對應列」的課由 SA14、SA15 改成 SA17、SA20。`e2e/model-diagram.spec.ts` 的鍵盤建圖學會架構圖，文字重疊的檢查擴大到架構圖，並加一項：容器圖（SA15）把一個容器移出系統邊界就不通過、移回來就通過。
+- **完整 Vitest 找到、已修正的兩處**：SA15 與 SA16 的矩陣練習，同一列有兩格空白時會把同一句話說兩次（`case-matrix-feedback`，FIX-MATRIX 的規則）。改成等價的數量規則，答案不變。
+@@RESULTS@@
+
+### SA-3 的合併與 Production 驗證（#187，2026-12-12，main `ab60ab0`）
+
+Vercel 在 `ab60ab0` 部署完成之後，對正式網站（只讀取）檢查，全部通過：
+
+- 檢查程式（桌機、模擬的 iPhone 13、375 與 320 px）：頁面 117 項，SA10、SA11 的細項 58 項。兩堂課回 200、從 `/curriculum` 連得到、範例圖都有文字版、各有 3 個建圖練習與 10 題測驗、程式可以切換四種語言、SA10 的狀態圖可以逐一送出事件；`/learn` 寫 362 堂；沒有水平捲動與 console 錯誤。
+- 沒有改的課同時檢查：SA06–SA09、MIS04、MIS08、UX02、DSY11 的編輯器照舊；首頁、`/curriculum`、SA01、F03、ML01 不下載編輯器。
+- E2E（對正式網站，桌機與手機）：16 項通過。SA10、SA11 的六個建圖練習都只用鍵盤做到參考圖並通過檢查。
+- 沒有涵蓋：Firefox、WebKit、螢幕閱讀器與真機。
+
 ### SA-3a：SA10 UML 活動圖與狀態圖、SA11 物件導向設計原則（2026-12-11，批次 96，`sa/3a-behavior-principles`，接在 ENG-MD5 之後）
 
 - **兩堂課**（+2；系統分析與設計島 9 → 11／20）：都是 `model-diagram` ＋ `program-code`。SA10 是第一堂用到 MD5 的課。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §25，課程內容在 [SYSTEMS_ANALYSIS_ISLAND](../curriculum/SYSTEMS_ANALYSIS_ISLAND.md)。

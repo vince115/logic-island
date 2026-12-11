@@ -313,7 +313,7 @@ describe('curriculum (E.1)', () => {
     }
     expect(programLessons).toHaveLength(60 + PL_DONE + NETWORK_PROGRAMS.length + SA_PROGRAMS.length);
     for (const l of programLessons) expect([l.capabilities, l.activity, l.queryLanguage], l.lessonId)
-      .toEqual(SA_PROGRAMS.includes(l.lessonId) ? [['model-diagram', 'program-code'], 'uml-designer', undefined] : [['program-code'], undefined, undefined]);
+      .toEqual(SA_PROGRAMS.includes(l.lessonId) ? [l.lessonId === 'SA16' ? ['case-analysis', 'program-code'] : ['model-diagram', 'program-code'], l.lessonId === 'SA16' ? 'case-analysis' : 'uml-designer', undefined] : [['program-code'], undefined, undefined]);
     for (const l of lessons.filter(l => l.islandId === 'databases')) {
       expect(l, l.lessonId).toMatchObject({ supportedLanguages: [] });
       // F.1d: a blueprint activity that is a shared visualization (ds-comparison, challenge-stages) is the lesson's visualization.
