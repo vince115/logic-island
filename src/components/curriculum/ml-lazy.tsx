@@ -1,0 +1,10 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+
+/*
+ * ENG-ML1a: like case-lazy.tsx, the data explorer and its exercise box (with the engine under src/lib/ml) are loaded only
+ * by the lessons that show them, so the shared lesson route, the home page, the 3D world and /curriculum never carry them.
+ */
+export const DataExplorerView = dynamic(() => import('./data-explorer').then(m => m.DataExplorerView));
+export const MlExerciseBox = dynamic(() => import('./ml-exercise').then(m => m.MlExerciseBox));
