@@ -1344,7 +1344,9 @@
       ],
       "commit": "17f5a37",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-4 一節。",
-      "notes": "ML-4：機器學習島再開放 ML11–ML13，沿用 ml-explorer 的 decision-tree-explorer（ENG-ML4a）與 python-code 的 science 環境，沒有新的能力、活動或引擎階段。ML11 決策樹（55 分，中級，沒有 Python：Gini 不純度與資訊增益、最好的第一個問題、矩形的決策邊界、深度與葉子最少列數、用驗證集選深度）；ML12 Bagging 與隨機森林（60 分，中級：高變異、抽後放回、投票、特徵抽樣、袋外分數、樹的數量）；ML13 梯度提升（60 分，中級：殘差擬合、學習率與輪數、提早停止、偏差與變異、HistGradientBoosting）。ML12、ML13 共 12 個範例與 6 題程式練習由 CI 以鎖定版本的套件實際執行。新單元「樹與集成：一棵樹到一整片森林」。已發布 +3（機器學習島 10 → 13／25）；批次編號 98。mapState 仍是 planned。"
+      "notes": "ML-4：機器學習島再開放 ML11–ML13，沿用 ml-explorer 的 decision-tree-explorer（ENG-ML4a）與 python-code 的 science 環境，沒有新的能力、活動或引擎階段。ML11 決策樹（55 分，中級，沒有 Python：Gini 不純度與資訊增益、最好的第一個問題、矩形的決策邊界、深度與葉子最少列數、用驗證集選深度）；ML12 Bagging 與隨機森林（60 分，中級：高變異、抽後放回、投票、特徵抽樣、袋外分數、樹的數量）；ML13 梯度提升（60 分，中級：殘差擬合、學習率與輪數、提早停止、偏差與變異、HistGradientBoosting）。ML12、ML13 共 12 個範例與 6 題程式練習由 CI 以鎖定版本的套件實際執行。新單元「樹與集成：一棵樹到一整片森林」。已發布 +3（機器學習島 10 → 13／25）；批次編號 98。mapState 仍是 planned。",
+      "pr": "#194",
+      "merged": "2161415"
     }
   ]
 }
