@@ -247,10 +247,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // tiers); the units of DSY04 on come with their lessons. DSY-2: + DSY04 (themes and brands) in the token unit, and the
   // component unit opens with DSY05 (anatomy, variants and states) and DSY06 (component API). DSY-3: + DSY07 (accessibility
   // in the component) there, so the unit's title names it; the documentation, version and pipeline unit opens (DSY08–DSY10).
+  // DSY-4: + 治理與綜合專題 (DSY11, the contribution process in BPMN, and DSY12, the capstone); the island's units are complete.
   'design-systems': [
     { title: '設計系統與 token', summary: '風格指南、元件庫與設計系統的差別，同一個元件在各頁各做一次的代價，以決策表判斷團隊是否需要設計系統；把色彩、字體與間距的決策寫成具名的 token，找出寫死而應改用 token 的值；基礎、語意與元件三層 token，以別名讓語意 token 指向基礎 token，換一個基礎值時整個產品一起改變；以覆寫語意 token 支援淺色與深色主題及多個品牌，檢查每一種主題與品牌的組合', lessonIds: ['DSY01', 'DSY02', 'DSY03', 'DSY04'] },
     { title: '元件：結構、API 與無障礙', summary: '把元件拆成容器、標籤、圖示與焦點外框，以變體、尺寸與狀態描述它，讓狀態分得出來而且不只靠顏色，算出組合數並刪掉不必要的變體；以插槽與列舉屬性取代一長串布林屬性，以決策表選預設值，寫出設計與工程共用的元件規格；把鍵盤、朗讀、焦點與對比的要求寫進元件，分清楚元件與頁面各自負責什麼，以驗收清單檢查', lessonIds: ['DSY05', 'DSY06', 'DSY07'] },
     { title: '文件、版本與輸出管線', summary: '寫出讓新成員不必問人就能用對元件的文件：用途、可以與不可以、能複製的範例與容易查找的結構；以語意化版本與變更紀錄公布改變，規劃元件的廢棄與遷移；讓同一份 token 來源輸出成網頁與 App 各自的格式，設計與程式只有一個來源', lessonIds: ['DSY08', 'DSY09', 'DSY10'] },
+    { title: '治理與綜合專題', summary: '比較集中式與聯邦式治理各適合什麼情況，以 BPMN 畫出新元件從提案、審查到發布的貢獻流程，以決策表決定提案收不收，從盤點算出採用率並分辨它說了什麼、沒說什麼；綜合專題分五關替一個剛獨立的小產品建立迷你設計系統：三層 token 與兩個主題、元件規格、照規格改好的標記、自己完成的元件，以及文件與版本計畫', lessonIds: ['DSY11', 'DSY12'] },
   ],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },

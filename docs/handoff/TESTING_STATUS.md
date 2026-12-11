@@ -82,6 +82,57 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### DSY-4：設計系統島 DSY11–DSY12（2026-12-11，批次 90，`dsy/4-batch`，#180，從 main `94cbe9a` 開始）
+
+已發布 345 → 347／520，設計系統島 10 → 12／12（完成）。沒有新的能力、活動或引擎階段。在隔離副本（DSY-3 的 head `3f6cbe4` 加上本批，旗標關）完整驗證：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：210 檔、6128 passed／430 skipped／0 failed（略過的是 Java 與私有題庫的測試）。
+- Production build 通過：379 個 HTML（DSY-3 是 377，多出 DSY11、DSY12 兩頁）。
+- 初始 JavaScript 與 DSY-3、main 相同：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，課程頁（DSY06、DSY11、DSY12）932,485 B（gzip，量法同 DSY-2）。
+- E2E（副本的 production build；桌機 1440 與 iPhone 13）：`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`、`phone-controls`、`model-diagram` **563 passed／9 skipped／0 failed**。
+  - 每個練習：起始內容不通過，填入參考解答後通過；個案練習與 DSY11 的 BPMN 建圖練習只用鍵盤完成。
+  - DSY12：HTML 片段與挑戰模式逐項核對起始內容的檢查結果、參考解答與重設；五個關卡以鍵盤走完；12 堂都完成後顯示「設計系統島全部完成！」。挑戰與綜合專題的測試改成 IXD14 與 DSY12 共用的函式，IXD14 的斷言不變。
+  - 挑戰的起始內容有一項檢查本來就通過：「按下關閉鈕，公告不見了」（公告還沒寫，所以本來就不在）。其餘 11 項未通過。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：DSY01–DSY12 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 96 次，console 與 page error 0、字面 Markdown 0、水平溢出 0。
+  - 完成流程（桌機）：十二堂依序全對、讀完，重新整理後保留「已完成」，島的進度到 12／12。
+  - 全課 console 掃描（347 堂，桌機 1280）：只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同。iPhone 13 掃描 DSY09–DSY12 與那 4 堂，結果相同。
+  - 字級：375 px 與 320 px 各量 347 堂課，4565 個控制項全部不小於 16 px，沒有一頁水平溢出；DSY11、DSY12 分別有 42、51 個控制項。
+  - 以 1440 與 375 px 的截圖看過兩堂課的主要練習與圖。
+- 洩題掃描：`.next` 6912 段文字，以及 `src`、`docs`、`tests`、`e2e`，都沒有私有題目的內容。私有題庫只讀取。
+
+DSY-3（#171）合併後，同一批內容放上 main `94cbe9a`（內容提交 `76ae560`），沒有衝突，再跑一次主要檢查：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：216 檔、6203 passed／435 skipped／0 failed。略過的是 Java 421 項、科學 Python 5 項（CI 會執行這兩種）、私有題庫 9 項（本機副本和 CI 都沒有題庫）。
+- Production build 379 個 HTML。初始 JavaScript 與 DSY-3 合併後的樹相同：課程頁 932,621 B，其餘三頁同上。
+- E2E（同上 7 個 spec，桌機與手機）：563 passed／9 skipped／0 failed。
+- 洩題掃描：`.next` 6921 段文字、`origin/main..76ae560` 35 段文字，都沒有私有題目的內容。
+- 上面的補充檢查（渲染矩陣、console、字級）是合併 #169、#170、#177 之前的結果，這次沒有重跑。
+
+#172（ENG-MD3）、#179（ML-1）合併後，併入 main `f93ed2f`（合併提交 `72c755f`，沒有衝突，已發布 349 → 351／520），全部重跑：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：219 檔、6265 passed／463 skipped／0 failed。略過的是 Java 421 項、科學 Python 33 項（CI 會執行這兩種）、私有題庫 9 項（本機副本和 CI 都沒有題庫）。
+  - 第一次有 1 項失敗：`tests/dsy-capability.test.ts` 拿 MD3 當「還沒建的引擎階段」的例子，#172 已經建好 MD3。測試改用沒有規劃的 MD9（SA0 只規劃到 MD6，UX0 到 MD7），檢查的行為不變，改完後完整重跑。
+- Production build 383 個 HTML。初始 JavaScript：`/`、`/curriculum`、`/regions/design` 同上，課程頁 932,618 B。
+- E2E（同上 7 個 spec 加 `ml-lessons`，桌機與手機）：585 passed／9 skipped／0 failed。
+- 渲染矩陣 96 次與十二堂的完成流程通過。
+- 全課 console 掃描（351 堂，桌機 1280）與 iPhone 13 的 8 堂：只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同。
+- 字級：375 px 與 320 px 各量 351 堂課，4670 個控制項全部不小於 16 px，沒有一頁水平溢出。
+- 洩題掃描：`.next` 與 `origin/main..HEAD` 的歷史，都沒有私有題目的內容。私有題庫只讀取。
+
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了面板檢查所列的文字與外框。
+
+### DSY-3 的合併與 Production 驗證（#171，2026-12-11，main `94cbe9a`）
+
+- 部署：Vercel 對 `94cbe9a` 回報成功（13:58，臺北時間）。
+- DSY07–DSY10（桌機 1280 與 iPhone 13 模擬）：四頁都是 200，標題正確；每頁的第一個練習按「檢查」都有回應，起始內容不通過；該寬度與 375 px 都沒有水平溢出；console 0 個錯誤。
+- `/curriculum` 顯示 345 堂；`/regions/design` 顯示數位設計群島 39 堂、設計系統島 10 堂已開放。
+- 全課 console 掃描（345 堂，桌機）：只有預期清單的 4 堂有訊息，數量相同。iPhone 13 掃描 DSY06–DSY10 與那 4 堂，結果相同。
+- 沒有涵蓋：在 Production 上填完練習或測驗（由副本的 E2E 涵蓋）、Firefox、WebKit、真機。
+
 ### ML-1：機器學習島 ML01–ML04（2026-12-11，`ml/2-batch-1`，疊在 main `0103ba1`，+4）
 
 批次 91。發布機器學習工作流程、NumPy 與 pandas、探索式資料分析、前處理與切分；沒有新的能力、活動或引擎階段。內容與單元見 [MACHINE_LEARNING_ISLAND](../curriculum/MACHINE_LEARNING_ISLAND.md)。

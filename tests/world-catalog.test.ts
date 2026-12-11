@@ -42,6 +42,10 @@ describe('lesson catalog (F.0)', () => {
     // IXD lesson is complete, so UX01 stays the design region's planned example.
     expect(getCatalogLesson('IXD14')).toMatchObject({ islandId: 'interaction-design', lessonStatus: 'complete', href: '/curriculum/interaction-design-capstone', activity: 'challenge-stages' });
     expect(lessonsOfIsland('interaction-design').filter(l => l.lessonStatus !== 'complete')).toEqual([]);
+    // DSY-4: DSY11 (process-model) and DSY12 (the capstone, challenge-stages) are published: every DSY lesson is complete.
+    expect(getCatalogLesson('DSY11')).toMatchObject({ islandId: 'design-systems', lessonStatus: 'complete', href: '/curriculum/governance-and-contribution', activity: 'process-model' });
+    expect(getCatalogLesson('DSY12')).toMatchObject({ islandId: 'design-systems', lessonStatus: 'complete', href: '/curriculum/design-systems-capstone', activity: 'challenge-stages' });
+    expect(lessonsOfIsland('design-systems').filter(l => l.lessonStatus !== 'complete')).toEqual([]);
     expect(getCatalogLesson('UX01')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'planned', activity: 'case-study-board' });
     expect(getCatalogLesson('UX01')?.href).toBeUndefined();
     expect(lessonsOfIsland('machine-learning')).toHaveLength(25);
