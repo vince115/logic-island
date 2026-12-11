@@ -23,7 +23,7 @@ const CASE_LINKS: Link[] = [
   ['include', '申請認領', '確認身分'], ['include', '登記失物', '確認身分'], ['include', '審核認領', '確認身分'],
   ['association', '校務系統', '確認身分'], ['association', '郵件服務', '審核認領'],
 ];
-function useCases(list: Link[] = CASE_LINKS, actors: string[] = ACTORS, inside: string[] = [], cases: string[] = CASES): ModelDiagram {
+function caseDiagram(list: Link[] = CASE_LINKS, actors: string[] = ACTORS, inside: string[] = [], cases: string[] = CASES): ModelDiagram {
   const nodes = [...actors.map(name => ({ kind: 'actor', name })), ...inside.map(name => ({ kind: 'actor', name, in: 'g1' })), ...cases.map(name => ({ kind: 'use-case', name, in: 'g1' }))]
     .map((n, i) => ({ id: `n${i + 1}`, ...n }));
   const id = (name: string) => nodes.find(n => n.name === name)?.id ?? `missing:${name}`;
@@ -320,8 +320,8 @@ export const SA20: LessonContent = {
         hints: ['參與者有四個，其中兩個是別的系統。撿到東西的人，自己碰過系統嗎？', '三個使用案例都 include 同一個「確認身分」，箭頭從需要它的那一個出發。', '郵件服務和哪一個使用案例有關？看 R4。'],
         explanation: '四個參與者：失主、值班人員、校務系統與郵件服務。查詢失物不必登入，所以沒有 include；其他三個都 include 確認身分，共用同一段行為。拾獲者把東西交給服務台，由值班人員登記，拾獲者沒有碰過系統。「登入」是確認身分的一個步驟，不必另外畫。',
         terms: [...terms(['boundary'], SYSTEM), ...terms(['actor', 'use-case'], ...ACTORS, ...CASES, '拾獲者', '登入', '失物資料庫')],
-        starter: useCases([], ['失主'], [], ['查詢失物']),
-        solution: useCases(),
+        starter: caseDiagram([], ['失主'], [], ['查詢失物']),
+        solution: caseDiagram(),
         fromReference: true,
         checks: [
           { id: 'R1', label: '需求 R1：值班人員登記失物', check: 'edge', kind: 'association', from: '值班人員', to: '登記失物' },
@@ -330,11 +330,11 @@ export const SA20: LessonContent = {
           { id: 'R4', label: '需求 R4：審核之後，由郵件服務寄信通知', check: 'edge', kind: 'association', from: '郵件服務', to: '審核認領' },
         ],
         mistakes: [
-          { diagram: useCases([...CASE_LINKS, ['include', '查詢失物', '確認身分']]), rule: 'R2', why: '查詢也 include 了確認身分：這樣一來，只是想看看有沒有人撿到雨傘，也得先登入。' },
-          { diagram: useCases(relink(CASE_LINKS, 'include 申請認領 確認身分', ['include', '確認身分', '申請認領'])), rule: 'R3', why: 'include 的箭頭畫反了，變成每次確認身分都要申請認領一次。' },
-          { diagram: useCases(CASE_LINKS, ['失主', '值班人員', '郵件服務'], ['校務系統']), rule: 'uc.actor-outside', why: '校務系統是學校的另一套系統，我們只是向它查帳號，所以畫在邊界外。' },
-          { diagram: useCases([...CASE_LINKS, ['association', '拾獲者', '登記失物']], [...ACTORS, '拾獲者']), rule: 'distractor:拾獲者', why: '拾獲者把東西交給服務台就離開了，操作系統的是值班人員。' },
-          { diagram: useCases(relink(CASE_LINKS, 'association 郵件服務 審核認領'), ACTORS.slice(0, 3)), rule: 'R4', why: '忘了郵件服務：從圖上看不出這個系統要靠別人寄信。' },
+          { diagram: caseDiagram([...CASE_LINKS, ['include', '查詢失物', '確認身分']]), rule: 'R2', why: '查詢也 include 了確認身分：這樣一來，只是想看看有沒有人撿到雨傘，也得先登入。' },
+          { diagram: caseDiagram(relink(CASE_LINKS, 'include 申請認領 確認身分', ['include', '確認身分', '申請認領'])), rule: 'R3', why: 'include 的箭頭畫反了，變成每次確認身分都要申請認領一次。' },
+          { diagram: caseDiagram(CASE_LINKS, ['失主', '值班人員', '郵件服務'], ['校務系統']), rule: 'uc.actor-outside', why: '校務系統是學校的另一套系統，我們只是向它查帳號，所以畫在邊界外。' },
+          { diagram: caseDiagram([...CASE_LINKS, ['association', '拾獲者', '登記失物']], [...ACTORS, '拾獲者']), rule: 'distractor:拾獲者', why: '拾獲者把東西交給服務台就離開了，操作系統的是值班人員。' },
+          { diagram: caseDiagram(relink(CASE_LINKS, 'association 郵件服務 審核認領'), ACTORS.slice(0, 3)), rule: 'R4', why: '忘了郵件服務：從圖上看不出這個系統要靠別人寄信。' },
         ],
       },
       {
