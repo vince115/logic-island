@@ -9,7 +9,8 @@
  * Every new field is optional. MIS-4a (§16): CA10 (the supply-chain cycle simulation: `supply`, whose run supply.ts gives
  * as virtual tables). CA11 is not built. UI-3 (docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md, "CA4
  * 對比查詢"): CA4, the contrast query of a solid #rrggbb colour pair (src/lib/contrast.ts) and colour columns drawn with
- * a swatch (`colors`). CA5 and CA6 are not built.
+ * a swatch (`colors`). CA6 (SA0 §28): project schedules by the critical path method and a team's velocity (`schedule`,
+ * `velocity`, whose results schedule.ts and velocity.ts give as virtual tables). CA5 is not built.
  */
 
 /** A table of illustrative data. Cells are text; the columns named in `numeric` hold decimal numbers ("1200", "-3.5"). */
@@ -90,6 +91,33 @@ export interface CaseSupply {
   /** An example only: show the generated tables and the week-by-week explorer (an exercise never asks about them). */
   worked?: boolean;
 }
+/** CA6: one task of a schedule: its code (a capital letter, or one and a digit), whole days, and the tasks it waits for. */
+export interface ScheduleTask { id: string; name: string; days: number; after: string[] }
+/**
+ * CA6: a project's tasks, scheduled by the critical path method (schedule.ts). The engine adds two virtual tables:
+ * `schedule:tasks` (代號, 工作, 天數, 前置工作, 最早開始, 最早完成, 最晚開始, 最晚完成, 總浮時; one row a task) and
+ * `schedule:summary` (情況, 總工期, 多幾天, 要徑的條數, 要徑: the plan as written, then each of `changes`).
+ */
+export interface CaseSchedule {
+  tasks: ScheduleTask[];
+  /** What if some tasks took a different number of days: each change is a row of the summary. */
+  changes?: { label: string; days: Record<string, number> }[];
+  /** An example only: show the computed tables, the Gantt chart and the explorer (an exercise never asks about them). */
+  worked?: boolean;
+}
+/**
+ * CA6: a Scrum team's completed points, sprint by sprint (the oldest first), and the points left (velocity.ts). The engine
+ * adds the virtual table `velocity:summary`, one row: 採計的 Sprint 數, 點數合計, 速度, 剩餘點數, 還要幾個 Sprint, 最快幾個 Sprint,
+ * 最慢幾個 Sprint.
+ */
+export interface CaseVelocity {
+  sprints: number[];
+  /** The velocity is the average of this many of the latest sprints. */
+  last: number;
+  remaining: number;
+  /** An example only: show the computed table. */
+  worked?: boolean;
+}
 /** An item a learner classifies or orders: an interview sentence, a work item, a story. */
 export interface CaseCard { id: string; text: string; source?: string }
 
@@ -122,6 +150,10 @@ export interface CaseScenario {
   rules?: QualityRule[];
   /** CA10: a supply chain the engine runs (its tables are `supply:<tier id>` and `supply:summary`). */
   supply?: CaseSupply;
+  /** CA6: a project schedule (its tables are `schedule:tasks` and `schedule:summary`). */
+  schedule?: CaseSchedule;
+  /** CA6: a team's velocity (its table is `velocity:summary`). */
+  velocity?: CaseVelocity;
 }
 
 /** A row filter: a column compared with a value, or with another column of the same row (`other`). */
@@ -254,4 +286,6 @@ export interface CaseLessonContent { scenarios: CaseScenario[]; exercises: CaseE
 export const CASE_LIMITS = { tableRows: 50, tableColumns: 10, cards: 30, classifyItems: 20, orderItems: 12, matrixRows: 12, matrixColumns: 8,
   conditions: 6, combinations: 256, financeYears: 10, maxRateBasisPoints: 5000, maxAmount: 10_000_000_000, maxDecimals: 4,
   derivedColumns: 6, chartCategories: 24, chartSeries: 4, qualityRules: 12, supplyTiers: 4, supplyWeeks: 26, supplyLeadTime: 4,
-  supplyAverage: 4, supplyDemand: 10_000, supplyStart: 100_000 } as const;
+  supplyAverage: 4, supplyDemand: 10_000, supplyStart: 100_000,
+  scheduleTasks: 30, scheduleDays: 90, scheduleName: 14, scheduleChanges: 6, criticalPaths: 4,
+  velocitySprints: 26, velocityPoints: 1000, velocityRemaining: 100_000 } as const;

@@ -3,6 +3,7 @@ import { isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } fr
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { blanksOf, cardName, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
+import { analyzeSchedule, pathText } from '@/lib/case/schedule';
 import { explorerKey, explorerRuns } from '@/lib/case/supply';
 import { qualityRuleById } from '@/lib/case/quality';
 import { caseQueryValue, decisionTableById, rowsWhere } from '@/lib/case/query';
@@ -449,8 +450,8 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     ['CLD05', ['case-analysis'], 'case-analysis', ['choice', 'decision-table', 'matrix', 'table', 'rules']], // CLD-2 (CLD03 is terminal, CLD04 a packet journey)
     ['CLD06', ['case-analysis'], 'case-analysis', ['classify', 'table', 'decision-table', 'table', 'table']]]); // CLD-3a (CLD07 is architecture-diagram)
   // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
-  // SA-4: + SA12, SA15 (with diagrams), SA14 (with a user's flow) and SA16 (with programs).
-  expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA12', 'SA14', 'SA15', 'SA16']);
+  // SA-4: + SA12, SA15 (with diagrams), SA14 (with a user's flow) and SA16 (with programs). SA-5: + SA17–SA18, SA19 (with programs). SA-6: + SA20 (with diagrams).
+  expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA12', 'SA14', 'SA15', 'SA16', 'SA17', 'SA18', 'SA19', 'SA20']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
   // MIS-3: + MIS06–MIS09 (MIS07 and MIS09 are kpi-dashboard lessons on the same board, with their charts, CA8).
   // MIS-4b: + MIS10, MIS12–MIS14 (MIS10's supply chain, CA10; MIS12 a kpi-dashboard). MIS11 is the island's SQL lesson
@@ -514,7 +515,7 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
 test('供應鏈的逐週探索器只在有供應鏈範例的課程頁載入', async ({ page }) => {
   const seen: string[] = [];
   // Strings only the explorer's own chunk has: the shared lesson chunk holds its loader's loading and failure lines
-  // (「逐週探索器正在載入…」「逐週探索器沒有載入成功」), which is why these are not just「逐週探索器」.
+  // (「探索器正在載入…」「探索器沒有載入成功」), which is why these are not just「逐週探索器」.
   const marks = ['逐週探索器：', '這組設定的逐週結果'];
   page.on('response', async r => { if (!/\.js(\?|$)/.test(r.url())) return; try { const text = await r.text(); if (marks.some(m => text.includes(m))) seen.push(r.url()); } catch { /* gone */ } });
   for (const path of ['/', '/curriculum', '/curriculum/software-development-life-cycle', '/curriculum/crm-systems']) {
@@ -593,4 +594,49 @@ test('供應鏈的逐週探索器：鍵盤操作、每一種設定的數字與�
   for (const control of [explorer.locator('label', { has: page.getByRole('radio') }).first(), explorer.locator('label', { has: page.getByRole('radio') }).last(), select]) {
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
+});
+
+// CA6 (SA-5): the schedule explorer (schedule-explorer.tsx) on the one lesson with a worked schedule, by keyboard. What it
+// says is checked against analyzeSchedule, the engine the server draws the lesson's own table with.
+test('時程探索器：鍵盤改每個工作的天數，總工期與要徑和引擎算的相同，375 px 不溢出', async ({ page }) => {
+  const worked = lessons.filter(l => curriculum.contents[l.lessonId]?.cases?.scenarios.some(s => s.schedule?.worked));
+  expect(worked.map(l => l.lessonId)).toEqual(['SA17']);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const scenario = curriculum.contents.SA17!.cases!.scenarios.find(s => s.schedule?.worked)!, tasks = scenario.schedule!.tasks, plan = analyzeSchedule(tasks);
+  await page.goto(`/curriculum/${worked[0].slug}`);
+  const explorer = page.getByRole('region', { name: `時程探索器：${scenario.title}` });
+  await expect(explorer).toBeVisible();
+  const live = explorer.locator('p[aria-live="polite"]'), field = (id: string) => explorer.getByRole('spinbutton', { name: new RegExp(`^${id} `) });
+  const lineOf = (days: Record<string, number>) => {
+    const run = analyzeSchedule(tasks.map(t => ({ ...t, days: days[t.id] ?? t.days }))), more = run.total - plan.total;
+    return `總工期 ${run.total} 天（${more > 0 ? `比原計畫多 ${more} 天` : more < 0 ? `比原計畫少 ${-more} 天` : '和原計畫一樣'}）；要徑：${run.critical.map(pathText).join('；')}。`;
+  };
+  await expect(live).toHaveText(lineOf({}));
+  // Every task, five days longer and then as planned again: typed over, as a keyboard user would.
+  for (const t of tasks) {
+    await field(t.id).focus();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type(String(t.days + 5));
+    await expect(live, t.id).toHaveText(lineOf({ [t.id]: t.days + 5 }));
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type(String(t.days));
+    await expect(live, t.id).toHaveText(lineOf({}));
+  }
+  // A number that is not a whole day keeps the plan's, and says so; the button goes back to the plan.
+  const first = tasks[0];
+  await field(first.id).focus();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('0');
+  await expect(live).toHaveText(`${lineOf({})}「${first.id}」的天數要是 1 到 90 的整數，先用原計畫的 ${first.days} 天計算。`);
+  await expect(field(first.id)).toHaveAttribute('aria-invalid', 'true');
+  await explorer.getByRole('button', { name: '恢復原計畫' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(live).toHaveText(lineOf({}));
+  await expect(field(first.id)).toHaveValue(String(first.days));
+  // 375 px: the page does not scroll sideways (the table and the chart scroll in their own regions); fields are large enough.
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+  for (const name of [/可以改天數的時程表/, /改變天數之後的甘特圖/]) await expect(explorer.getByRole('region', { name })).toHaveAttribute('tabindex', '0');
+  const box = (await field(first.id).boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(await field(first.id).evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
 });

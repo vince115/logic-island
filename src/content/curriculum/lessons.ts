@@ -663,7 +663,8 @@ export function cloudFromBlueprint(lessonId: string, summary: string, minutes: n
  * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †. MD4 (2026-12-11)
  * builds sequence diagrams, so SA09 has its row. MD5 (2026-12-11) builds activity diagrams and state machines, so SA10
  * has its row; SA11 (design principles) has one on MD3 with its †, and needs nothing more. MD6 (2026-12-12) builds
- * architecture diagrams, so SA12 has its row; the rest wait for a lesson before them or for CA5 and CA6.
+ * architecture diagrams, so SA12 has its row. CA6 (2026-12-12) builds schedules, for SA17; SA-5 and SA-6 (2026-12-12)
+ * map SA17–SA19 and the capstone SA20, so every lesson of the island has its row.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -694,15 +695,24 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA15: { blueprint: 'architecture-diagram', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'MD6', 'CA1'] },
   // SA-4 (2026-12-12): testing, a program lesson with the conditional-branch visualization and its † case-analysis (§14.1a, 1) on CA1 and CA2. CA5 (coverage computed by the engine) is not built; its exercise is a matrix.
   SA16: { blueprint: 'conditional-branch', activity: 'case-analysis', capabilities: ['case-analysis', 'program-code'], visualization: 'conditional-branch', stages: ['CA1', 'CA2'] },
+  // SA-5 (2026-12-12): planning a project, all on case-analysis: schedules and velocity (CA6), classifying and ordering (CA1), a risk's exposure (CA7).
+  SA17: caseLesson('decision-simulation', 'case-analysis', ['CA1', 'CA6', 'CA7']),
+  // SA-5 (2026-12-12): going live: conversion strategies, data conversion and the table for going back (CA2). Not the DevOps island's deployment simulator (§14.1a, 4); the lesson points to it.
+  SA18: caseLesson('deployment-simulator', 'case-analysis', ['CA1', 'CA2', 'CA7']),
+  // SA-5 (2026-12-12): maintenance, a program lesson with case-analysis beside it like SA16 (§14.1a, 1): impact as a matrix (CA1), technical debt (CA7).
+  SA19: { blueprint: 'decision-simulation', activity: 'case-analysis', capabilities: ['case-analysis', 'program-code'], visualization: 'none', stages: ['CA1', 'CA7'] },
+  // SA-6 (2026-12-12): the capstone (challenge-stages, as IXD14): one system in five stages, every kind of UML diagram but the class diagram drawn by the learner.
+  SA20: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['model-diagram', 'case-analysis', 'visualization'], visualization: 'challenge-stages', stages: ['MD1', 'MD3', 'MD4', 'MD5', 'MD6', 'CA1'] },
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
  * MIS-3a (2026-12-06, MIS0_CASE_ANALYSIS_CAPABILITY.md §14) adds CA7 (derived columns and aggregates), CA8 (charts) and CA9
  * (data-quality rules); UI-3 (2026-12-06, UI0_DESIGN_LAB_CAPABILITY.md "CA4 對比查詢") adds CA4 (the contrast query and
- * colour columns, for UI10 and later SA14); MIS-4a (2026-12-09, MIS0 §16) adds CA10 (the supply-chain cycle simulation).
- * Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA5, CA6 and CA11 are not built).
+ * colour columns, for UI10 and later SA14); MIS-4a (2026-12-09, MIS0 §16) adds CA10 (the supply-chain cycle simulation);
+ * CA6 (2026-12-12, SA0 §28) adds schedules (the critical path method) and a team's velocity, for SA17.
+ * Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA5 and CA11 are not built).
  */
-export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9', 'CA10'];
+export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10'];
 /**
  * The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2 (the
  * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3 (class
@@ -1267,7 +1277,7 @@ const networks: Outline[] = [
   programFromBlueprint('CN20', '把整座島接成一件作品：依時間順序追蹤筆電以 DHCP 取得位址、以 ARP 問出閘道的 MAC、以 DNS 解析 api.example.com，再經路由與 NAT、TCP 三向交握與 TLS 1.3 送出 HTTPS 請求，設計並實作一個在記憶體中處理原始 HTTP/1.1 請求的待辦事項 REST API 服務（以 FNV-1a 的 ETag 回應 304、以 Bearer token 區分 401 與 403、固定的檢查順序與 Cache-Control），用 dig、curl、ss、openssl 與 tcpdump 分層診斷錯誤的 DNS 紀錄、丟棄 443 的防火牆、只聽 127.0.0.1 的服務、過期的憑證與缺少的 Cache-Control，最後寫下 HTTPS、HSTS、快取、存取控制與防火牆規則的設定和設計取捨。', 120, 'challenge-stages'),
 ];
 
-/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA-2c (2026-12-11) adds SA08 on MD3 (§21, with program-code) and SA09 on MD4 (§22); SA-3a (2026-12-11) adds SA10 on MD5 (§24) and SA11 on MD3, both with program-code (§25); SA-4 (2026-12-12) adds SA12 on MD6 (§26) SA13 on MD3 with program-code, SA14 on CA4 and MD5, SA15 on MD6 and SA16 on CA1 and CA2 with program-code; SA17 on wait for CA6. */
+/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA-2c (2026-12-11) adds SA08 on MD3 (§21, with program-code) and SA09 on MD4 (§22); SA-3a (2026-12-11) adds SA10 on MD5 (§24) and SA11 on MD3, both with program-code (§25); SA-4 (2026-12-12) adds SA12 on MD6 (§26) SA13 on MD3 with program-code, SA14 on CA4 and MD5, SA15 on MD6 and SA16 on CA1 and CA2 with program-code; SA-5 (2026-12-12) adds SA17 on CA6 (§28), SA18 and SA19, and SA-6 the capstone SA20 (§29): the island is complete. */
 const systemsAnalysis: Outline[] = [
   // SA-1 (2026-12-04): the life cycle and methods (CA1, SA02 with CA2 decision tables), feasibility (CA3 finance), requirements (requirements-board).
   saFromBlueprint('SA01', '以校園圖書館系統走過規劃、分析、設計、實作、測試、部署與維護七個階段，認識各階段的目的、交付物與利害關係人，把工作清單歸到階段、排出檢查點的先後，並用示意數字比較缺陷越晚發現修正越貴的原因。', 45),
@@ -1295,6 +1305,12 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA14', '以校園圖書館的講座報名表單為例，用 Nielsen 的十項可用性啟發法找出介面的問題並排出嚴重度，畫出每一種錯誤都回得去的使用者流程，認識線框圖與低保真原型，依 WCAG 檢查對比、鍵盤與替代文字，再規劃一次可用性測試；練習評估校慶路跑的報名表單並補上出錯時的流程。', 65),
   saFromBlueprint('SA15', '以校園圖書館系統為例，認識設計文件寫給誰看，用 C4 模型的脈絡圖與容器圖由遠到近說明系統並讓兩張圖一致，用架構決策紀錄（ADR）寫下脈絡、決策、替代方案與後果，以文件即程式碼的方式維護，再依檢查清單做設計審查；練習畫出校園單車系統的兩張圖並填出追溯矩陣。', 65),
   { ...saFromBlueprint('SA16', '以圖書館的影印費為例，區分單元、整合、系統與驗收四個測試層級，用測試金字塔與風險排出測試的順序，以等價類別、邊界值與決策表挑出該測的值，寫成自動的單元測試，計算敘述涵蓋率與分支涵蓋率，並認識 TDD 與回歸測試；練習替網路書店設計測試，抓出七個藏起來的錯誤。', 75), extraLanguages: ['JavaScript'] },
+  // SA-5 (2026-12-12): project planning on case-analysis's CA6 (schedules and velocity).
+  saFromBlueprint('SA17', '以圖書館的行動借閱證為例，把專案拆成工作分解結構，用要徑法算出總工期、浮時與要徑，看懂甘特圖並回答「如果這件工作晚三天」，再以故事點、規劃撲克與速度估算還要幾個 Sprint，最後用風險登錄表依曝險排出先處理哪一個；練習替宿舍報修系統排時程、估迭代、排風險並選擇回應的方法。', 65),
+  saFromBlueprint('SA18', '以校園圖書館從登記簿換到新系統為例，認識版本控制、分支策略與組態管理的四種活動，比較直接、平行、分階段與試點四種轉換策略出錯時的代價，規劃資料轉換的核對、使用者訓練與上線檢查清單，並用決策表寫出什麼時候要退回舊的做法；練習替有四個院區的動物醫院選策略、核對病歷、排出上線的週末並補完回復的決策表。', 65),
+  { ...saFromBlueprint('SA19', '以上線兩年的圖書館系統為例，區分修正性、適應性、完善性與預防性四種維護，照變更請求的流程找出改動會影響誰，辨識五種程式碼異味，替沒有測試的舊程式記下現在的行為、一小步一小步重構並比對新舊的結果，再用本金與利息說明技術債該不該還；練習替運動中心分類變更、找出受影響的部分、排出先還的技術債，並重構計費的程式再加上新規則。', 75), extraLanguages: ['JavaScript'] },
+  // SA-6 (2026-12-12): the capstone. The island is complete: SA01–SA20.
+  saFromBlueprint('SA20', '替校園做一個失物招領系統，走完五個關卡：從訪談整理出有編號的需求，畫出使用案例圖、和類別圖一致的循序圖、一件失物的狀態圖與和脈絡圖一致的容器圖，把設計的決定寫成 ADR，用追溯矩陣檢查每一條需求都有測試，最後向總務長、值班人員與工程師各做一場簡報。', 90),
 ];
 
 /** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS-3 (2026-12-08) adds MIS06–MIS09 on CA7–CA9 (built in MIS-3a); MIS10 on waits for CA10–CA11. */

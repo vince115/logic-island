@@ -38,7 +38,7 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
     expect(row('CLD13')).toEqual(['kpi-dashboard', ['case-analysis'], ['CA7', 'CA8', 'CA9']]);
     expect(row('CLD14')).toEqual(['architecture-diagram', ['architecture-diagram'], ['RTO']]);
     expect(row('CLD15')).toEqual(['challenge-stages', ['terminal', 'visualization'], ['E41', 'E42', 'E43']]);
-    // Every case-analysis stage a row names is built (CA5, CA6 and CA10 are not used).
+    // Every case-analysis stage a row names is built (CA5 is not; CA6 and CA10 are not used).
     for (const id of ids) for (const st of CLD_SHAPES[id].stages.filter(x => x.startsWith('CA'))) expect(CASE_STAGES_BUILT, `${id} ${st}`).toContain(st);
   });
   it('builds the blueprint outline: slug, title, objectives, concepts and prerequisites are the blueprint\'s', () => {

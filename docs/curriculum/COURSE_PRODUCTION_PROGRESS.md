@@ -6,12 +6,12 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 379 |
-| 規劃中課程 | 141 |
+| 已發布課程 | 383 |
+| 規劃中課程 | 137 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 72.9% |
+| 整體覆蓋率 | 73.7% |
 | 最近一批（第 101 批）完成 | 1 堂（ML14） |
-| 可完整學完的學習路線 | 4 條（APCS／資訊科學基礎、網路與系統、前端工程、全端部署）／12 條 |
+| 可完整學完的學習路線 | 5 條（APCS／資訊科學基礎、軟體工程、網路與系統、前端工程、全端部署）／12 條 |
 
 ## 批次
 
@@ -98,14 +98,14 @@
 | 80 | 2026-12-09 | DSY01、DSY02、DSY03 | `TBD` | #160 | 未合併 | 主導者在整合副本（#152＋#150＋本批的樹）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 完整 202 檔 5944 passed／430 skipped／0 failed（略過的是 Java 與私有題庫的測試：本機沒有 JDK、副本旁沒有題庫）。第一次 27 個失敗：島嶼順序、島數與課數的契約清單尚未加上新島，以及 dsy-capability 驗證整份課綱超過 5 秒；清單逐一補上 DSY01–DSY03，dsy-capability 先跑 validateTerminalLessonsFirst()，沒有放寬斷言或時限。route-contract 的快照只多出 what-is-a-design-system、design-tokens、token-tiers。Production build 預先產生的 HTML 354 → 357；初始 JavaScript 與基準 6bd5710 逐位元組相同（/、/curriculum、/regions/design；static/chunks 的 JS 內容 0 個不同）。E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons）桌機＋手機 461 passed／9 skipped／0 failed；新增的 DSY01–DSY03 在 320、375、390 px 的個案板測試（與 IXD04–IXD14 共用）桌機、手機都通過；DSY 的 web-code 10 項沒有 keyboard-not-covered 標註。副本裡另跑：DSY01–DSY03 × 桌機 1440／手機 320、375、390 × 淺色／深色 24 次都是 200、網站錯誤 0、字面 Markdown 0、水平溢出 0；三堂依序完成、重新整理後保留，島的進度 3／3 顯示已完成所有目前開放的課程。兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描：origin/main..HEAD 62 段文字與 .next 4345 段文字都乾淨。三堂的 23 題觀念測驗逐題核對答案與解說。 |
 | 81 | 2026-12-09 | MIS10、MIS11、MIS12、MIS13、MIS14 | `TBD` | #158 | 未合併 | 主導者在檢查副本（main `5215c20`，即 MIS-4a 合併後，加上本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 完整 205 檔 6369 passed／0 failed／9 skipped（第一次執行）；release build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）364 頁（main 359）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`、`model-diagram`、`navigation`、`island-interactions` 桌機＋手機（4 個 worker）253 passed／9 skipped／0 failed；`regional-world`（2 個 worker，旗標）38 passed／8 skipped／4 failed，4 項是 main 自 #145 起的 AI 區斷言（「3 座已開放 · 4 座規劃中」與 AI 工程與 MLOps 島「規劃中」，#150 修正），main 本身同樣 4 項，管理資訊系統島的斷言都通過。以 `next start` 開啟本批的建置：MIS10–MIS14 在 1280 與 375 px 都是 200、主控台沒有錯誤、沒有水平捲動，只有 MIS10 下載探索器的 chunk。較早在 #146 合併前的樹上第一次 E2E 246 passed／9 skipped／3 failed：MIS12 兩項是真的錯（兩張卡片前 24 個字相同，選單的無障礙名稱重複），改了內容並在 `mis-capability` 加上每個情境的卡片名稱互不相同的檢查（舊內容會失敗）；`island-interactions` 一項是負載下的逾時，本分支與基準各重跑 12 次都通過。洩題掃描：本批的檔案、提交與建置的課程頁都乾淨。 |
 | 82 | 2026-12-09 | CLD01、CLD02 | `TBD` | #156 | `fe632d1` | 主導者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 202 檔 6277 passed／0 failed／9 skipped（合併 MD2 #144 之前的樹）；合併 main 8d5e695（MD2）之後 tsc、ESLint 與 28 檔（curriculum、cloud／sa／mis／ui／ixd／model／devops-capability、model-flow、world*、island-*、region-overview、regional-world、route-contract、case-*）993 passed，3 項是 KUB12「validated on its own」在負載下逾時（機器負載平均 18–28，單一 worker 重跑通過）。新增 cloud-capability（CLD_SHAPES 與藍圖相符、用到還沒建的 E41–E43 與 RTO 的課一律拒絕、島嶼順序與單元、CLD01–CLD02 的能力與活動、每個數字欄位只填數字通過、錯的數字是 value.wrong、加上 次/秒、ms、rps、Mbps、GB、IOPS、機器小時 是 value.format，unit 都屬於 CASE_UNIT）；更新 curriculum、world、world-catalog、world-paths、island-registry、island-interactions、sa／mis／ui／ixd／devops-capability 的堂數、島嶼順序與 case-analysis 的課與島；route-contract 的快照只多出 cloud-computing-fundamentals、regions-zones-and-accounts（預設建置與旗標開各一次）。Production build 356 頁（OPS-1 354）；/、/curriculum、/regions/sys 的初始 JavaScript 與 main 逐位元組相同，CLD01 的課程頁與 MIS01 載入相同的 15 個 script。E2E（next start，port 3125）：curriculum、navigation、island-interactions、regional-world 桌機＋手機全部通過；case-analysis 第一次 CLD02 的 cld02-x-zones 參考解答不通過（照參考解答打入「500 次/秒」，CASE_UNIT 沒有 次/秒 與 ms），改成欄位名稱寫單位、query 不帶 unit、題目寫明只填數字之後 CLD01、CLD02 桌機＋手機與島嶼的測試 8 passed；case-analysis 在桌機另有 375 px 字級（16 px 下限）的間歇失敗，每次是不同的課（讀到 12–13 px），沒有本批的 main aea99f0 以同樣方式建置與執行同樣失敗 5／39，交給 FE Session 另開只改測試的 PR，本批沒有改這個測試與下限；旗標建置（LOGIC_ISLAND_REGIONAL_WORLD=1）regional-world、island-interactions、navigation、world-topology 第一次 6 failed（系統區域的規劃中範例與導覽列、以及 OPS-1 留下的 AI 導覽列 3 座已開放），修正後 106 passed／24 skipped；P9 建置（LOGIC_ISLAND_P9_PROTOTYPE=1）p9-prototype 45 passed／4 failed（3D 飛行的影格數，負載平均 18），這 4 項與規劃中島嶼的測試以單一 worker 重跑全部通過。瀏覽器（next start）：CLD02 的可用區練習打入「500 次/秒」顯示「填一個數字」、錯的方案顯示不對，改正後全部通過、重設清空三個欄位；9 題測驗全對與「我已讀完本課內容」之後重新載入仍是已完成；CLD01 在 375 px 沒有水平捲動、控制項 16 px、主控台沒有錯誤。洩題掃描：分支歷史 44 段與 .next 4358 段文字都乾淨；兩堂沒有真實雲端業者的名稱。兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認。 |
-| 87 | 2026-12-09 | CLD03、CLD04、CLD05 | `8915704` | #159 | `0b29645` | 主導者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 209 檔 6423 passed／9 skipped／0 failed（每一堂終端機課重播不變）；建置 359 頁；E2E 旗標關閉 133 passed，case-analysis CLD01、CLD02、CLD05 桌面與手機 6 passed，旗標開啟 175 passed；瀏覽器檢查 CLD03 終端機練習（典型錯誤失敗、參考解答通過、重設）、CLD03 與 CLD04 的 375 px；初始 JS 首頁、課綱、群島頁與 main 相同，課程頁 +46,068 位元組（gzip +15,984，E41）；洩漏掃描乾淨。network-protocol 控制項在 375 px 是 12–13 px 是既有問題（CN19 相同），另案處理。 |
-| 88 | 2026-12-10 | CLD06、CLD07 | `TBD` | TBD | `TBD` | 主導者在檢查副本（main `0b29645` 合併後）執行：TypeScript、ESLint 0 個錯誤；Vitest 209 檔 6438 passed／9 skipped；建置 366 頁；E2E 旗標關 133 passed、case-analysis CLD01／02／05／06 桌面與手機 10 passed、旗標開 175 passed；洩漏掃描乾淨（見 TESTING_STATUS 的 CLD-3a 一節）。 |
 | 83 | 2026-12-09 | SA07 | `TBD` | #154 | `1045150` | 在隔離副本（main `8d5e695` 的樹＋本批，與合併 MD2 之後的樹相同）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 MD2 相同）；Vitest 完整 203 檔，6 個 worker，第一次 6335 passed／1 failed／9 skipped（tests/world-review.test.tsx 的 release build 測試 5 秒逾時；單獨執行 MD2 的樹 1448 ms、本批 1422 ms，同樣 6 個 worker 的完整執行 MD2 的樹 6336 passed），第二次 6336 passed／9 skipped；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁；初始 JavaScript 與 MD2 的建置相同（SA07 的頁面同樣 15 個檔案，延後載入的編輯器 chunk 多 34 位元組），CSS 相同；SA07 的 16 張圖在 Chromium 桌機與 375 px 都沒有超出形狀與容器，手機 scrollWidth 375；E2E（model-diagram、case-analysis、curriculum）桌機＋手機 179 passed／1 skipped（既有：剪貼簿只在桌機測），regional-world 的 CS region 4 passed（第一次 Playwright 的環境沒有設世界旗標，四項被略過，補上後重跑）；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描乾淨（私有題庫只讀取）。9 題觀念測驗逐題核對答案與解說。 |
 | 84 | 2026-12-10 | 升版：MIS04、MIS08 | `TBD` | #162 | `a0bca32` | 在隔離副本（SA07 的樹＋本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；受影響的 Vitest 15 個檔案 714 項通過；Vitest 完整執行在沒有其他工作同時執行時 203 個檔案 6,336 項通過（9 項略過；第二次執行的 53 項逾時是我同時在另一個副本跑型別檢查與複製造成的負載，輸出保留）；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁，360 頁的初始 JavaScript 都與 SA07 的建置相同；E2E（桌機＋手機 Chromium）183 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨；兩個進度文件以 --check 確認。 |
 | 85 | 2026-12-09 | DSY04、DSY05、DSY06 | `TBD` | #164 | 未合併 | 主導者在隔離副本（DSY-1 分支合併 main 5215c20 之後再加上本批的樹）執行：TypeScript 0 個錯誤；ESLint 0 個錯誤；Vitest 204 檔 6017 passed／1 failed／430 skipped，唯一失敗是 webcode-states 的狀態課清單少了 DSY05，補上後 18 passed；Production build 360 頁，初始 JavaScript 與 DSY-1 head 逐位元組相同；E2E 桌機＋手機 477 passed／9 skipped／0 failed，DSY 30 項沒有 keyboard-not-covered 標註；渲染矩陣 48 次與完成流程通過；洩題掃描 clean。 合併 main a0bca32（DSY-1、CLD-3a、MIS-BPMN）之後的樹 463edb7：TypeScript、ESLint 0 個錯誤；Vitest 210 檔 6113 passed／430 skipped／0 failed；build 373 個 HTML；初始 JS 與 main 相同，static/chunks 的 97 個 JS 檔內容完全相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons，桌機與手機）495 passed／9 skipped／0 failed；洩題掃描乾淨。 |
+| 87 | 2026-12-09 | CLD03、CLD04、CLD05 | `8915704` | #159 | `0b29645` | 主導者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 209 檔 6423 passed／9 skipped／0 failed（每一堂終端機課重播不變）；建置 359 頁；E2E 旗標關閉 133 passed，case-analysis CLD01、CLD02、CLD05 桌面與手機 6 passed，旗標開啟 175 passed；瀏覽器檢查 CLD03 終端機練習（典型錯誤失敗、參考解答通過、重設）、CLD03 與 CLD04 的 375 px；初始 JS 首頁、課綱、群島頁與 main 相同，課程頁 +46,068 位元組（gzip +15,984，E41）；洩漏掃描乾淨。network-protocol 控制項在 375 px 是 12–13 px 是既有問題（CN19 相同），另案處理。 |
+| 88 | 2026-12-10 | CLD06、CLD07 | `TBD` | TBD | `TBD` | 主導者在檢查副本（main `0b29645` 合併後）執行：TypeScript、ESLint 0 個錯誤；Vitest 209 檔 6438 passed／9 skipped；建置 366 頁；E2E 旗標關 133 passed、case-analysis CLD01／02／05／06 桌面與手機 10 passed、旗標開 175 passed；洩漏掃描乾淨（見 TESTING_STATUS 的 CLD-3a 一節）。 |
 | 89 | 2026-12-11 | DSY07、DSY08、DSY09、DSY10 | `1af1950` | #171 | `94cbe9a` | 主導者在隔離副本執行（內容提交 1af1950）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 210 檔 6123 passed／430 skipped／0 failed；Production build 377 個 HTML，初始 JavaScript 與 main 相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls，桌機與手機）539 passed／9 skipped／2 failed，兩個失敗是手機寬度測試的輔助函式以部分名稱找到三個按鈕（7dc1829 修正，斷言不變），修正後 curriculum 97 passed／1 skipped／0 failed；渲染矩陣 80 次與完成流程通過；全課 console 掃描只有預期清單的 4 堂；375 與 320 px 的 4472 個控制項全部不小於 16 px；洩題掃描乾淨。 |
-| 91 | 2026-12-11 | ML01、ML02、ML03、ML04 | `e174bcd` | #179 | `f93ed2f` | 見 docs/handoff/TESTING_STATUS.md 的 ML-1 一節。 |
 | 90 | 2026-12-11 | DSY11、DSY12 | `76ae560` | #180 | `45e0ef9` | 主導者在隔離副本執行（內容提交 76ae560，從 main 94cbe9a 開始）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 216 檔 6203 passed／435 skipped／0 failed；Production build 379 個 HTML，初始 JavaScript 與 DSY-3 合併後的樹相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls、model-diagram，桌機與手機）563 passed／9 skipped／0 failed；洩題掃描乾淨。合併 main 之前的同一批內容另外跑過渲染矩陣 96 次與完成流程、全課 console 掃描（只有預期清單的 4 堂）、375 與 320 px 的 4565 個控制項（全部不小於 16 px）。#172、#179 合併後併入 main f93ed2f 再跑一次，結果見 docs/handoff/TESTING_STATUS.md 的 DSY-4 一節。 |
+| 91 | 2026-12-11 | ML01、ML02、ML03、ML04 | `e174bcd` | #179 | `f93ed2f` | 見 docs/handoff/TESTING_STATUS.md 的 ML-1 一節。 |
 | 92 | 2026-12-11 | UX01、UX02、UX03、UX04 | `83c9dd7` | #183 | `3f23f8c` | 見 docs/handoff/TESTING_STATUS.md 的 UX-1 一節。 |
 | 93 | 2026-12-11 | SA08、SA09 | `da68f82` | #184 | `43aa305` | 見 docs/handoff/TESTING_STATUS.md 的 SA-2c 一節。 |
 | 94 | 2026-12-11 | ML05、ML06、ML07 | `99a25a7` | #188 | `77e3b14` | 見 docs/handoff/TESTING_STATUS.md 的 ML-2 一節。 |
@@ -113,7 +113,8 @@
 | 96 | 2026-12-11 | SA10、SA11 | `1ac32f9` | #187 | `ab60ab0` | 見 docs/handoff/TESTING_STATUS.md 的 SA-3a 一節。 |
 | 97 | 2026-12-11 | UX05、UX06、UX07、UX08、UX09 | `47766a6` | #189 | `349cc5f` | 見 docs/handoff/TESTING_STATUS.md 的 UX-2 一節。 |
 | 98 | 2026-12-12 | ML11、ML12、ML13 | `17f5a37` | #194 | `2161415` | 見 docs/handoff/TESTING_STATUS.md 的 ML-4 一節。 |
-| 99 | 2026-12-12 | SA12、SA13、SA14、SA15、SA16 | `56d7bc5` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ENG-MD6 ＋ SA-4 一節。 |
+| 99 | 2026-12-12 | SA12、SA13、SA14、SA15、SA16 | `56d7bc5` | #196 | `2be3b4a` | 見 docs/handoff/TESTING_STATUS.md 的 ENG-MD6 ＋ SA-4 一節。 |
+| 100 | 2026-12-12 | SA17、SA18、SA19、SA20 | `45aa952` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 CA6 ＋ SA-5、SA-6 一節。 |
 | 101 | 2026-12-12 | ML14 | `79c35d5` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-4b 一節。 |
 
 ## 各區域與島嶼
@@ -126,7 +127,7 @@
 | 程式與資訊群島 | 程式語言島 | PL | 20 | 0 | 100.0% |
 | 程式與資訊群島 | 資料庫應用島 | DB | 20 | 0 | 100.0% |
 | 程式與資訊群島 | 計算機網路島 | CN | 20 | 0 | 100.0% |
-| 程式與資訊群島 | 系統分析與設計島 | SA | 16 | 4 | 80.0% |
+| 程式與資訊群島 | 系統分析與設計島 | SA | 20 | 0 | 100.0% |
 | 程式與資訊群島 | 管理資訊系統島 | MIS | 14 | 6 | 70.0% |
 | AI 人工智慧群島 | AI 基礎島 | AIF | 20 | 0 | 100.0% |
 | AI 人工智慧群島 | 機器學習島 | ML | 14 | 11 | 56.0% |
@@ -319,15 +320,15 @@
 | SA09 | UML 循序圖 | 完成 | 100% | 活動 uml-designer | 通過 | `da68f82` | 已發布 |
 | SA10 | UML 活動圖與狀態圖 | 完成 | 100% | 活動 uml-designer | 通過 | `1ac32f9` | 已發布 |
 | SA11 | 物件導向設計原則 | 完成 | 100% | 活動 uml-designer | 通過 | `1ac32f9` | 已發布 |
-| SA12 | 軟體架構風格 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已完成（待合併） |
-| SA13 | 設計模式概覽 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已完成（待合併） |
-| SA14 | 使用者介面與體驗設計 | 完成 | 100% | 活動 case-analysis | 通過 | `56d7bc5` | 已完成（待合併） |
-| SA15 | 設計文件與設計審查 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已完成（待合併） |
-| SA16 | 測試策略 | 完成 | 100% | 活動 case-analysis | 通過 | `56d7bc5` | 已完成（待合併） |
-| SA17 | 專案規劃、估算與風險管理 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| SA18 | 系統建置、版本管理與上線轉換 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| SA19 | 軟體維護與演進 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| SA20 | 系統分析與設計島綜合專題 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| SA12 | 軟體架構風格 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已發布 |
+| SA13 | 設計模式概覽 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已發布 |
+| SA14 | 使用者介面與體驗設計 | 完成 | 100% | 活動 case-analysis | 通過 | `56d7bc5` | 已發布 |
+| SA15 | 設計文件與設計審查 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已發布 |
+| SA16 | 測試策略 | 完成 | 100% | 活動 case-analysis | 通過 | `56d7bc5` | 已發布 |
+| SA17 | 專案規劃、估算與風險管理 | 完成 | 100% | 活動 case-analysis | 通過 | `45aa952` | 已完成（待合併） |
+| SA18 | 系統建置、版本管理與上線轉換 | 完成 | 100% | 活動 case-analysis | 通過 | `45aa952` | 已完成（待合併） |
+| SA19 | 軟體維護與演進 | 完成 | 100% | 活動 case-analysis | 通過 | `45aa952` | 已完成（待合併） |
+| SA20 | 系統分析與設計島綜合專題 | 完成 | 100% | 活動 challenge-stages | 通過 | `45aa952` | 已完成（待合併） |
 
 ### 程式與資訊群島 · 管理資訊系統島（MIS）
 
