@@ -82,6 +82,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ML-4c：ENG-ML6a 特徵工程互動與 ML15（2026-12-12，批次 102，`ml/9-features`，疊在 `ml/8-svm` 上、同步到 main `e8b0c8c`（#197），383 → 384）
+- 範圍：引擎階段 ENG-ML6a（`src/lib/ml/features.ts`：日期、詞數、關鍵詞、分箱（等寬／等量）、交互作用、目標編碼（平滑 m、只用訓練列或示範洩漏的全部列）、過濾法／前向選擇／Lasso；`feature-explorer` 四種畫面，由 `ml-entry` 延遲載入），規格 [ML6A_FEATURE_EXPLORER](../curriculum/ML6A_FEATURE_EXPLORER.md)；課程 ML15「特徵工程」（60 分鐘，4 個互動、6 個 Python 範例、6 個互動練習、3 個程式練習、8 題測驗），新單元「特徵工程：做出模型用得上的欄」。
+- 引擎測試：`ml-features`（含「後面的步驟可以用前面步驟做出的欄，型別照該步驟」）、`feature-explorer-dom`、`ml-engine` 通過；`python-science` 的 ML15 有 9 項，用固定版本的 NumPy、pandas、scikit-learn 真的執行，`TargetEncoder` 的交叉擬合用 `KFold(2)` 對照。
+- 內容檢查：`mlContentProblems` 為空，每個互動練習的參考答案都對、每個示範錯誤都被拒絕；分箱邊界的課文與頁面一致（18.875、23.55、26.925；等寬 19.725、23.85、27.975）。
+- 處理器差異（#197 之後一併查）：ML15 沒有 `SVC`；過濾法的 F 統計量至少差 11%、前向選擇每一步至少差 0.0022、Lasso 的 0 離門檻至少 0.0031 且 `tol=1e-12` 時相同、分箱邊界離最近的列至少 0.0016，沒有程式用 `fit_transform` 的亂數交叉擬合。
+- 同步到 main `e8b0c8c` 後的 gates（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境與 libsvm 的兩種路徑）：244 檔，7551 passed／10 skipped／0 failed。
+  - **Production build** 421 頁，洩題掃描 clean。初始 JavaScript 和 main `e8b0c8c` 的 build（420 頁）相比：既有的 383 個課程頁 +0 B（只有雜湊不同），37 頁完全相同，多出 ML15 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：269 passed／1 skipped／0 failed。
+  - ML15 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時，68 次互動最慢 27 ms（預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
+
 ### ML-4b：ENG-ML5a 支援向量機與 ML14（2026-12-12，`ml/8-svm`，從 main `2161415` 開始，併入 main `2be3b4a`（#196）後 379，+1）
 
 - 引擎：`src/lib/ml/svm.ts`（內點法解 SVC 的對偶問題；線性、多項式、RBF 核）與 margin 探索器（[ML5A_SVM_EXPLORER](../curriculum/ML5A_SVM_EXPLORER.md)），由 `ml-entry` 延後載入。課程：ML14 支援向量機 SVM，批次 101。
