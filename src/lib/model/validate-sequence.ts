@@ -34,7 +34,7 @@ const READS: Readonly<Record<string, ModelNotation>> = { 'seq.unknown-type': 'cl
 /** MD4: the guards an exercise offers, the classes of its lifelines' terms, and the diagram beside it that its rules read. */
 export function sequenceExerciseProblems(e: ModelExercise, diagrams: readonly [ModelDiagram, string][], p: NotationProfile, fail: (what: string) => void) {
   const guards = e.guards ?? [];
-  if (e.guards && !p.fragments) fail(`offers guards, but the ${e.solution.notation} notation has no fragments`);
+  if (e.guards && !p.fragments && e.solution.notation !== 'state') fail(`offers guards, but the ${e.solution.notation} notation has no fragments`);
   if (guards.length > MODEL_LIMITS.guards || new Set(guards.map(normName)).size !== guards.length || guards.some(g => !g.trim() || isElse(g))) fail(`needs at most ${MODEL_LIMITS.guards} distinct guards (else is always offered)`);
   for (const t of e.terms) if (t.type !== undefined && (e.solution.notation !== 'sequence' || !t.kinds.includes('lifeline'))) fail(`term ${t.name} has a class, but is never drawn as a lifeline`);
   for (const [d, what] of diagrams) {

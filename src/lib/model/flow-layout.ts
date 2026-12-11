@@ -1,6 +1,7 @@
 import { textWidth, type BoxLayout, type Point } from '@/lib/diagram/geometry';
 import { backEdges } from './flow';
 import { profileOf } from './profiles';
+import { lineText } from './state';
 import type { ModelDiagram, ModelEdge, ModelGroup, ModelNode } from './types';
 
 /*
@@ -22,10 +23,13 @@ import type { ModelDiagram, ModelEdge, ModelGroup, ModelNode } from './types';
  *  6. Labels: on the horizontal part that enters the run's second end; where that would cover a shape, a name or another
  *     label, on another horizontal part of the line, at either end of it, above or below the line. Labels are placed after
  *     every line is routed, those with the fewest possible places first (then in model order).
+ * MD5: UML activity diagrams (partitions are bands) and state machines, whose transitions back are runs drawn the other
+ * way, like a DFD's. An element's relationships with itself are one loop above it, their texts one above the other.
  */
 
-export type FlowShape = 'start' | 'end' | 'task' | 'xor' | 'and' | 'process' | 'store' | 'external';
-const SHAPES: readonly FlowShape[] = ['start', 'end', 'task', 'xor', 'and', 'process', 'store', 'external'];
+export type FlowShape = 'start' | 'end' | 'task' | 'xor' | 'and' | 'process' | 'store' | 'external' | 'initial' | 'final' | 'diamond' | 'bar';
+const SHAPES: readonly FlowShape[] = ['start', 'end', 'task', 'xor', 'and', 'process', 'store', 'external', 'initial', 'final'];
+const SHAPE_OF: Readonly<Record<string, FlowShape>> = { decision: 'diamond', merge: 'diamond', fork: 'bar', join: 'bar' };
 const BOXES: readonly FlowShape[] = ['task', 'process', 'store', 'external'];
 export interface FlowNodeLayout extends BoxLayout {
   shape: FlowShape;
@@ -44,12 +48,14 @@ export interface FlowEdgeLayout {
 export interface FlowLayout { width: number; height: number; nodes: Map<string, FlowNodeLayout>; bands: BandLayout[]; pools: PoolLayout[]; edges: FlowEdgeLayout[]; labelWidth: number }
 
 export const EVENT = 34, GATEWAY = 44, NAME_BELOW = 20, POOL_HEAD = 26;
-const MARGIN = 20, GAP_X = 56, GAP_Y = 22, PAD_TOP = 30, PAD_BOTTOM = 14, MIN_BAND = 64, POOL_GAP = 14, SPREAD = 12, TRACK = 8, CHANNEL = 14, SLOT = 6;
+/** The shapes with their name below: width, height, and the least room beside them. */
+const SMALL: Partial<Record<FlowShape, readonly [number, number, number]>> = { start: [EVENT, EVENT, 10], end: [EVENT, EVENT, 10], xor: [GATEWAY, GATEWAY, 8], and: [GATEWAY, GATEWAY, 8], diamond: [GATEWAY, GATEWAY, 8], initial: [20, 20, 10], final: [28, 28, 10], bar: [8, 60, 20] };
+const MARGIN = 20, GAP_X = 56, GAP_Y = 22, PAD_TOP = 30, PAD_BOTTOM = 14, MIN_BAND = 64, POOL_GAP = 14, SPREAD = 12, TRACK = 8, CHANNEL = 14, SLOT = 6, LOOP = 16, LINE = 16;
 
 function sizeOf(n: ModelNode, shape: FlowShape): Omit<FlowNodeLayout, 'id' | 'x' | 'y' | 'sx' | 'sy'> & { offset: number } {
   const tw = Math.ceil(textWidth(n.name));
-  if (shape === 'start' || shape === 'end') { const w = Math.max(EVENT + 10, tw + 8); return { shape, width: w, height: EVENT + NAME_BELOW, sw: EVENT, sh: EVENT, offset: (w - EVENT) / 2 }; }
-  if (shape === 'xor' || shape === 'and') { const w = Math.max(GATEWAY + 8, tw + 8); return { shape, width: w, height: GATEWAY + NAME_BELOW, sw: GATEWAY, sh: GATEWAY, offset: (w - GATEWAY) / 2 }; }
+  const small = SMALL[shape];
+  if (small) { const [sw, sh, room] = small, w = Math.max(sw + room, tw + 8); return { shape, width: w, height: sh + NAME_BELOW, sw, sh, offset: (w - sw) / 2 }; }
   const [min, h, extra] = shape === 'process' ? [112, 60, 0] : shape === 'store' ? [128, 36, 34] : [100, 46, 0];
   const w = Math.max(min, tw + 28 + extra);
   return { shape, width: w, height: h, sw: w, sh: h, offset: 0 };
@@ -65,7 +71,8 @@ const byRank = (x: readonly number[], y: readonly number[]) => { for (let i = 0;
 
 export function layoutFlow(d: ModelDiagram): FlowLayout {
   const p = profileOf(d), order = d.nodes.map(n => n.id), index = new Map(order.map((id, i) => [id, i]));
-  const shapeOf = (n: ModelNode): FlowShape => SHAPES.find(s => s === n.kind) ?? 'task';
+  const shapeOf = (n: ModelNode): FlowShape => SHAPES.find(s => s === n.kind) ?? SHAPE_OF[n.kind] ?? 'task';
+  const text = (e: ModelEdge) => lineText(d, e), textRoom = (e: ModelEdge) => Math.ceil(textWidth(text(e)));
   const edges = d.edges.filter(e => index.has(e.from) && index.has(e.to) && e.from !== e.to);
   const outOf = (id: string) => edges.filter(e => e.from === id);
   const roots = p.flow ? d.nodes.filter(n => p.flow!.start.includes(n.kind)).map(n => n.id)
@@ -98,7 +105,10 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
 
   // Runs, and a slot in each column a run crosses.
   const sizes = new Map(d.nodes.map(n => [n.id, sizeOf(n, shapeOf(n))]));
-  const items = new Map<string, Item>(d.nodes.map(n => [n.id, { id: n.id, band: nodeBand(n), layer: layer.get(n.id)!, height: sizes.get(n.id)!.height, node: n }]));
+  // MD5: the room above an element for its relationships with itself.
+  const selves = (id: string) => d.edges.filter(e => e.from === id && e.to === id);
+  const above = new Map(d.nodes.map(n => [n.id, selves(n.id).length ? LOOP + LINE * selves(n.id).length : 0]));
+  const items = new Map<string, Item>(d.nodes.map(n => [n.id, { id: n.id, band: nodeBand(n), layer: layer.get(n.id)!, height: above.get(n.id)! + sizes.get(n.id)!.height, node: n }]));
   const runs = new Map<string, Run>();
   for (const e of edges) {
     if (loops.includes(e)) continue;
@@ -143,8 +153,8 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
     const extent = range.map(L => {
       const list = cells.get(`${band}|${L}`) ?? [];
       if (list.length !== 1) return [stack(`${band}|${L}`) / 2, stack(`${band}|${L}`) / 2];
-      const it = items.get(list[0])!, above = it.node ? sizes.get(it.id)!.sh / 2 : SLOT / 2;
-      return [above, it.height - above];
+      const it = items.get(list[0])!, half = it.node ? above.get(it.id)! + sizes.get(it.id)!.sh / 2 : SLOT / 2;
+      return [half, it.height - half];
     });
     const up = Math.max(0, ...extent.map(x => x[0])), down = Math.max(0, ...extent.map(x => x[1])), inner = Math.max(MIN_BAND, up + down);
     const mid = y + pad + up + (inner - up - down) / 2, height = pad + inner + PAD_BOTTOM;
@@ -159,7 +169,7 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
     if (!(next?.kind === 'lane' && pool && next.in === pool.id)) y += POOL_GAP;
   }
   const channelY = new Map(loops.map(e => { const band = channelBand.get(e.id)!; return [e.id, bandTop.get(band)! + 18 + CHANNEL * channelsIn(band).indexOf(e)]; }));
-  const centre = (id: string) => top.get(id)! + (items.get(id)!.node ? sizes.get(id)!.sh / 2 : SLOT / 2);
+  const centre = (id: string) => top.get(id)! + (items.get(id)!.node ? above.get(id)! + sizes.get(id)!.sh / 2 : SLOT / 2);
 
   // Ports: the lines on each side of a box are spread apart, loops first (they go up), then by the height of the other end.
   const portDy = new Map<string, number>();
@@ -168,10 +178,10 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
       ...loops.filter(e => (right ? e.from : e.to) === n.id).map(e => ({ id: e.id, key: -Infinity })),
       ...[...runs.values()].filter(r => r.chain[right ? 0 : r.chain.length - 1] === n.id).map(r => ({ id: r.edge.id, key: centre(r.chain[right ? 1 : r.chain.length - 2]) })),
     ].map(x => ({ ...x, at: d.edges.findIndex(e => e.id === x.id) })).sort((a, b) => (a.key === b.key ? 0 : a.key - b.key) || a.at - b.at);
-    const s = sizes.get(n.id)!, k = own.length, step = BOXES.includes(s.shape) && k > 1 ? Math.min(SPREAD, (s.sh - 12) / (k - 1)) : 0;
+    const s = sizes.get(n.id)!, k = own.length, step = (BOXES.includes(s.shape) || s.shape === 'bar') && k > 1 ? Math.min(SPREAD, (s.sh - 12) / (k - 1)) : 0;
     own.forEach((x, i) => portDy.set(`${right ? 'R' : 'L'}|${n.id}|${x.id}`, (i - (k - 1) / 2) * step));
   }
-  const portY = (id: string, right: boolean, edge: string) => top.get(id)! + sizes.get(id)!.sh / 2 + (portDy.get(`${right ? 'R' : 'L'}|${id}|${edge}`) ?? 0);
+  const portY = (id: string, right: boolean, edge: string) => top.get(id)! + above.get(id)! + sizes.get(id)!.sh / 2 + (portDy.get(`${right ? 'R' : 'L'}|${id}|${edge}`) ?? 0);
 
   // Horizontal geometry: each gap holds a track per vertical step, and room for the labels of the runs entering the next column.
   const verticals = new Map<number, { key: string; rank: number[] }[]>(), labelRoom = new Map<number, number>(), runY = new Map<string, number[]>();
@@ -182,7 +192,7 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
     // Upward steps first, the one going furthest leftmost; then downward ones, the same way.
     for (let i = 1; i < c.length; i++) if (Math.abs(ys[i] - ys[i - 1]) > .5) addVertical(items.get(c[i])!.layer, `${r.edge.id}#${i}`, ys[i] < ys[i - 1] ? [1, ys[i], ys[i - 1]] : [2, -ys[i], -ys[i - 1]]);
     const L = items.get(c.at(-1)!)!.layer;
-    if (r.edge.label?.trim()) labelRoom.set(L, Math.max(labelRoom.get(L) ?? 0, Math.ceil(textWidth(r.edge.label)) + 16));
+    if (text(r.edge)) labelRoom.set(L, Math.max(labelRoom.get(L) ?? 0, textRoom(r.edge) + 16));
   }
   loops.forEach((e, i) => { addVertical(layer.get(e.from)! + 1, `${e.id}#out`, [0, i, 0]); addVertical(layer.get(e.to)!, `${e.id}#in`, [3, i, 0]); });
   const trackOf = new Map<string, number>();
@@ -190,7 +200,7 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
   const tracks = (gap: number) => verticals.get(gap)?.length ?? 0;
   const gapWidth = (gap: number) => gap === 0 || gap === layers ? (tracks(gap) ? 12 + TRACK * tracks(gap) : 0)
     : Math.max(GAP_X, 10 + TRACK * tracks(gap) + (labelRoom.get(gap) ?? 0) + 12);
-  const colW = range.map(L => Math.max(40, ...order.filter(id => layer.get(id) === L).map(id => sizes.get(id)!.width)));
+  const colW = range.map(L => Math.max(40, ...order.filter(id => layer.get(id) === L).flatMap(id => [sizes.get(id)!.width, ...selves(id).map(textRoom)])));
   const colX: number[] = [];
   for (const L of range) colX.push(L ? colX[L - 1] + colW[L - 1] + gapWidth(L) : MARGIN + labelWidth + (labelWidth ? 12 : 0) + gapWidth(0));
   const gapStart = (gap: number) => gap ? colX[gap - 1] + colW[gap - 1] : colX[0] - gapWidth(0);
@@ -200,7 +210,7 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
 
   const nodes = new Map<string, FlowNodeLayout>();
   for (const n of d.nodes) {
-    const s = sizes.get(n.id)!, L = layer.get(n.id)!, x = colX[L] + (colW[L] - s.width) / 2, sy = top.get(n.id)!;
+    const s = sizes.get(n.id)!, L = layer.get(n.id)!, x = colX[L] + (colW[L] - s.width) / 2, sy = top.get(n.id)! + above.get(n.id)!;
     nodes.set(n.id, { id: n.id, shape: s.shape, x, y: sy, width: s.width, height: s.height, sx: x + s.offset, sy, sw: s.sw, sh: s.sh });
   }
   const poolLayouts: PoolLayout[] = [];
@@ -224,9 +234,9 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
   // label with one free place on a short line keeps it.
   const labelJobs: { e: ModelEdge; parts: (readonly [Point, Point])[]; set: (at: Point) => void }[] = [];
   const labelAt = (e: ModelEdge, parts: (readonly [Point, Point])[], set: (at: Point) => void) => labelJobs.push({ e, parts, set });
-  const labelBox = (e: ModelEdge) => { const w = Math.ceil(textWidth(e.label ?? '')) + 4; return (q: Point): Box => ({ x: q.x - w / 2, y: q.y - 12, width: w, height: 15 }); };
+  const labelBox = (e: ModelEdge) => { const w = textRoom(e) + 4; return (q: Point): Box => ({ x: q.x - w / 2, y: q.y - 12, width: w, height: 15 }); };
   const labelTries = (e: ModelEdge, parts: (readonly [Point, Point])[]) => {
-    const w = Math.ceil(textWidth(e.label ?? '')) + 4, tries: Point[] = [];
+    const w = textRoom(e) + 4, tries: Point[] = [];
     for (const [s, t] of parts) {
       const x0 = Math.min(s.x, t.x), x1 = Math.max(s.x, t.x);
       if (x1 - x0 < w + 8) continue;
@@ -239,7 +249,7 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
     .forEach(({ e, parts, set, tries }) => {
       const box = labelBox(e), longest = [...parts].sort((a, b) => Math.abs(b[1].x - b[0].x) - Math.abs(a[1].x - a[0].x))[0];
       const at = tries.find(q => !taken.some(b => overlaps(b, box(q)))) ?? tries[0] ?? (longest ? { x: (longest[0].x + longest[1].x) / 2, y: longest[0].y - 6 } : { x: 0, y: 0 });
-      if (e.label?.trim()) taken.push(box(at));
+      if (text(e)) taken.push(box(at));
       set(at);
     });
   const horizontals = (pts: Point[]) => pts.slice(1).map((q, i) => [pts[i], q] as const).filter(([a, b]) => Math.abs(a.y - b.y) < .5 && Math.abs(a.x - b.x) > .5);
@@ -251,8 +261,9 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
   for (const e of d.edges) {
     if (!index.has(e.from) || !index.has(e.to)) continue;
     if (e.from === e.to) {
-      const from = nodes.get(e.from)!, a = { x: from.sx + from.sw, y: from.sy + from.sh / 2 }, loopTop = from.sy - 12, cx = from.sx + from.sw / 2;
-      out.push({ edge: e, back: true, points: [a, { x: a.x + 18, y: a.y }, { x: a.x + 18, y: loopTop }, { x: cx, y: loopTop }, { x: cx, y: from.sy }], out: { x: 0, y: -1 }, label: { x: a.x + 22, y: loopTop - 6 }, anchor: 'start' });
+      const s = nodes.get(e.from)!, cx = s.sx + s.sw / 2, up = s.sy - LOOP, label = { x: cx, y: up - 4 - LINE * selves(e.from).indexOf(e) };
+      out.push({ edge: e, back: true, points: [{ x: cx + 18, y: s.sy }, { x: cx + 18, y: up }, { x: cx - 18, y: up }, { x: cx - 18, y: s.sy }], out: { x: 0, y: -1 }, label, anchor: 'middle' });
+      if (text(e)) taken.push(labelBox(e)(label));
       continue;
     }
     const r = runs.get(e.id);

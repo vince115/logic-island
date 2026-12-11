@@ -1,4 +1,5 @@
 import { multiplicityWords } from './multiplicity';
+import { ACTIVITY_PROFILE, STATE_PROFILE } from './profiles-behavior';
 import type { ModelDiagram, ModelEdge, ModelMemberKind, ModelNotation } from './types';
 
 /*
@@ -9,12 +10,13 @@ import type { ModelDiagram, ModelEdge, ModelMemberKind, ModelNotation } from './
  * events, tasks, exclusive and parallel gateways, pools and lanes, sequence and message flows; flow-rules.ts) and DFD
  * (processes, data stores, external entities and named data flows, with levels; dfd.ts). MD3 adds the class diagram
  * (classes, abstract classes, interfaces and enumerations with members, seven relationships, multiplicities; class.ts).
- * MD4 adds the sequence diagram (actors and lifelines, four kinds of message, alt, opt and loop; sequence.ts).
+ * MD4 adds the sequence diagram (actors and lifelines, four kinds of message, alt, opt and loop; sequence.ts). MD5 adds
+ * UML activity diagrams and state machines (profiles-behavior.ts; activity.ts, state.ts).
  * Plain object literals only: schema.ts (imported by client code) reaches this module, so nothing runs at import.
  */
 
-/** MD2: what a sentence of the text version may need besides the two names: their kinds, whether a flow is a gateway's default, and (MD3) the multiplicities. */
-export interface SentenceExtra { kinds?: readonly [string | undefined, string | undefined]; defaultFlow?: boolean; ends?: ModelEdge['ends'] }
+/** MD2: what a sentence of the text version may need besides the two names: their kinds, whether a flow is a gateway's default, (MD3) the multiplicities, and (MD5) a transition's guard and action. */
+export interface SentenceExtra { kinds?: readonly [string | undefined, string | undefined]; defaultFlow?: boolean; ends?: ModelEdge['ends']; guard?: string; action?: string }
 
 export interface EdgeKindInfo {
   /** As the learner reads it: 關聯, include, extend, 一般化, 順序流, 資料流. */
@@ -49,11 +51,13 @@ export interface GroupKindInfo { label: string; max: number; within?: string }
 
 /**
  * MD2: the flow core's view of a notation (flow.ts, flow-rules.ts): its flow edge, and the element kinds of each role.
- * BPMN has one kind per gateway role (an exclusive gateway splits or merges); UML activity (MD5) will list two.
+ * BPMN has one kind per gateway role (an exclusive gateway splits or merges); UML activity (MD5) lists two.
  */
 export interface FlowSpec {
   edge: string;
   start: readonly string[]; end: readonly string[]; task: readonly string[]; xor: readonly string[]; and: readonly string[];
+  /** An exclusive split's branch without a condition is its default flow (BPMN; in an activity diagram it lacks its guard). */
+  defaultBranch?: boolean;
 }
 
 export interface NotationProfile {
@@ -82,7 +86,7 @@ export interface NotationProfile {
   fragments?: Readonly<Record<string, string>>;
   /** MD4: what a relationship is called where the site counts or misses one, and its unit (關係, 條 when absent). */
   relation?: string; relationUnit?: string;
-  /** How the diagram is laid out: MD1's grid (use-case), MD2's layers from left to right (BPMN, DFD), MD3's grid of class boxes, or MD4's columns and rows in time. */
+  /** How the diagram is laid out: MD1's grid (use-case), MD2's layers from left to right (BPMN, DFD; MD5: activity and state), MD3's grid of class boxes, or MD4's columns and rows in time. */
   layout: 'grid' | 'layered' | 'class' | 'sequence';
   /** MD2, layered layout without flow roles: element kinds drawn from the left (a DFD's external entities), after the elements nothing flows into. */
   layoutRoots?: readonly string[];
@@ -139,7 +143,7 @@ export const BPMN_PROFILE: NotationProfile = {
     'flow.conditions', 'flow.condition-use', 'flow.loop', 'flow.pairing', 'bpmn.lane', 'bpmn.sequence-pool', 'bpmn.message-flow'],
   insideByDefault: ['start', 'end', 'task', 'xor', 'and'],
   placeOnAdd: true,
-  flow: { edge: 'sequence', start: ['start'], end: ['end'], task: ['task'], xor: ['xor'], and: ['and'] },
+  flow: { edge: 'sequence', start: ['start'], end: ['end'], task: ['task'], xor: ['xor'], and: ['and'], defaultBranch: true },
   pathEdges: ['sequence', 'message'],
   layout: 'layered',
   reference: '種類、所在的泳道與池、方向、條件與訊息',
@@ -264,7 +268,8 @@ export const SEQUENCE_PROFILE: NotationProfile = {
 };
 
 /** The profile of each notation built so far. */
-export const PROFILES: Readonly<Record<ModelNotation, NotationProfile>> = { 'use-case': USE_CASE_PROFILE, bpmn: BPMN_PROFILE, dfd: DFD_PROFILE, class: CLASS_PROFILE, sequence: SEQUENCE_PROFILE };
+export const PROFILES: Readonly<Record<ModelNotation, NotationProfile>> = { 'use-case': USE_CASE_PROFILE, bpmn: BPMN_PROFILE, dfd: DFD_PROFILE, class: CLASS_PROFILE, sequence: SEQUENCE_PROFILE,
+  activity: ACTIVITY_PROFILE, state: STATE_PROFILE };
 export const profileOf = (d: Pick<ModelDiagram, 'notation'>): NotationProfile => PROFILES[d.notation];
 /** A kind's name: an element's, a group's, a relationship's or a fragment's. */
 export const kindLabel = (p: NotationProfile, kind: string): string => p.nodes[kind] ?? p.groups[kind]?.label ?? p.edges[kind]?.label ?? kind;

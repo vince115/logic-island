@@ -82,6 +82,21 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ENG-MD5：`model-diagram` 的活動圖與狀態圖（MD5）（2026-12-11，`sa/md5-engine`，接在 SA-2c 之後）
+
+- **只有引擎與文件，沒有課**（+0）：UML 活動圖（和 BPMN 共用流程檢查，各用自己的用語）與狀態圖（事件、守衛、動作、忽略的事件、執行事件序列、狀態表、逐一送出事件）的型別、規則、斷言、排版、繪製與結構化編輯器。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §24。SA10 從「等引擎」變成「可以撰寫」，沒有發布。
+- **改到的既有測試**（同樣嚴格，清單在 SA0 §24.2）：階段清單多了 MD5、「還沒建」的例子改成 MD6、`SA_SHAPES` 裡還沒寫的列是 SA10、一則驗證訊息的文字。
+- **BPMN 不變**：同樣的 4,000 張亂數 BPMN 圖，規則的結果、訊息與文字版和 main 完全相同；沒有元素連到自己的 1,108 張，排版也完全相同（BPMN 的編輯器不提供連到自己的關係）。
+- **測試抓得到錯誤**：逐一改壞新程式的 25 個地方（例如守衛不成立也放行、少算一條流入、把合併與匯合對調），新測試都會失敗。
+- **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，JDK 在 PATH；基準是 SA-2c 的 `fee3242`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - **完整 Vitest**（6 個 worker）：224 個檔案：6,834 項通過、14 項跳過（既有）、0 項失敗。
+  - **Production build**：384 個 HTML，看得見的內容全部相同；6 頁（有模型編輯器的 SA06–SA09、MIS04、MIS08）只差在多一個編輯器樣式檔的連結，CSS 的規則沒有增減。每一頁初始 JavaScript 的位元組數相同；延後載入的編輯器 chunk 由 46,334 變成 53,800 位元組（gzip）。
+  - **E2E**（桌機＋手機 Chromium，2 個 worker）：295 項通過、9 項跳過（既有的條件跳過）、0 項失敗（`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`、`island-interactions`、`navigation`）。
+  - **瀏覽器預覽**（隔離副本裡暫時把兩張圖與練習放進 SA09，沒有提交）：1440 與 375 px 沒有水平溢出與 console 錯誤，只用編輯器的控制項做出參考圖並通過檢查。
+  - 之後只改了一處：送出的事件清單恢復編號。改完重跑模型的 13 個測試檔（391 項通過）、TypeScript、ESLint 與 build（頁面內容與初始 JavaScript 同上），沒有重跑完整的 Vitest 與 E2E。
+- **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會選守衛與動作、勾忽略的事件、送出事件（要等 SA10）；Firefox、WebKit、螢幕閱讀器與真機。
+
 ### SA-2c：SA08 UML 類別圖、SA09 UML 循序圖（2026-12-11，`sa/2c-class-sequence`，接在 ENG-MD4 之後）
 
 - **兩堂課**（+2，345 → 347；系統分析島 7 → 9）：SA08（`model-diagram` ＋ `program-code`，第一堂程式課配建模練習）、SA09（`model-diagram`）。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §23，課程內容在 [SYSTEMS_ANALYSIS_ISLAND](../curriculum/SYSTEMS_ANALYSIS_ISLAND.md)。

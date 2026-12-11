@@ -16,6 +16,7 @@ import styles from './curriculum.module.css';
  * MD2: an example reads the lesson's other examples (a DFD's level, numbers and balance come from the diagram it
  * refines), and an exercise shows its fixed diagrams read-only above the editor. MD4: a sequence diagram example that
  * says `play` lets the reader step through a scenario's messages (the editor's lazy chunk, model-sequence-player.tsx).
+ * MD5: a state machine that says `play` lets the reader send it events (model-state-player.tsx).
  */
 
 /** Element id → the labels of the rules it breaks. */
@@ -57,6 +58,8 @@ const NOTICE_EDGES: Record<ModelNotation, string> = {
   dfd: '資料流要看方向，資料名稱依名稱比對',
   class: '關聯不分方向，其他關係要看方向，多重性依兩端的範圍比對（* 與 0..* 相同），成員依名稱與參數比對',
   sequence: '訊息要看送出者、接收者與順序，訊息的文字依名稱比對',
+  activity: '控制流要看方向，守衛依名稱比對',
+  state: '轉移要看方向，事件、守衛與動作依名稱比對',
 };
 
 /** MD2: the notice for the notations a lesson's exercises use (exactly MODEL_EXERCISE_NOTICE for use-case only). */
@@ -71,7 +74,7 @@ export function ModelExerciseView({ exercise }: { exercise: ModelExercise }) {
   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
     <p><Rich text={exercise.statement}/></p>
-    <p className={styles.muted}>從詞庫選一個詞與它要畫成的種類新增元素，再選關係的種類與兩端把元素連起來；不需要拖曳，圖由網站自動排版，下方的文字版隨每次修改更新。詞庫裡有些詞不需要畫進圖裡。{exercise.members?.length ? '類別的屬性與操作從成員庫選，加進它所屬的類別；成員庫裡也可能有不需要的成員。' : exercise.solution.notation === 'sequence' ? '循序圖的關係是訊息，依時間由上往下排列，用「上移／下移」調整順序；片段包住連續的幾則訊息。' : ''}</p>
+    <p className={styles.muted}>從詞庫選一個詞與它要畫成的種類新增元素，再選關係的種類與兩端把元素連起來；不需要拖曳，圖由網站自動排版，下方的文字版隨每次修改更新。詞庫裡有些詞不需要畫進圖裡。{exercise.members?.length ? '類別的屬性與操作從成員庫選，加進它所屬的類別；成員庫裡也可能有不需要的成員。' : exercise.solution.notation === 'sequence' ? '循序圖的關係是訊息，依時間由上往下排列，用「上移／下移」調整順序；片段包住連續的幾則訊息。' : exercise.solution.notation === 'state' ? '狀態圖的關係是轉移：選它從哪個狀態到哪個狀態，再選讓它發生的事件；一個狀態可以有到自己的轉移。' : ''}</p>
     {exercise.fixed?.map(f => <ModelDiagramView key={f.id} diagram={f.diagram} title={f.title} context={fixedContext(exercise)}/>)}
     <ModelEditorBox exercise={exercise}/>
     <details className={styles.details}><summary>提示（{exercise.hints.length}）</summary><ul>{exercise.hints.map(h => <li key={h}><Rich text={h}/></li>)}</ul></details>

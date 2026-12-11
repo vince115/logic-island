@@ -29,7 +29,7 @@ describe('registration: the model-diagram capability and its activity', () => {
     expect(MODEL_ACTIVITIES).toEqual(['uml-designer', 'process-model']);
     // UI-1 registered visual-hierarchy (web-code's, UI0 UI-0c record) after uml-designer; MD2 appends process-model.
     expect(LESSON_ACTIVITIES.slice(-3)).toEqual(['uml-designer', 'visual-hierarchy', 'process-model']);
-    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4']);
+    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4', 'MD5']);
   });
   it('binds capability and content both ways', () => {
     expect(validateContent(meta, modelLesson(), curriculum.visualizations)).toEqual([]);
@@ -83,22 +83,24 @@ describe('the SA06 row and the stages that are not built', () => {
       prerequisites: ['SA05'], activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: 'SA06' });
     expect(meta).toMatchObject({ lessonId: 'SA06', capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', supportedLanguages: [] });
   });
-  it('maps SA07 (MD2), SA08 (MD3) and SA09 (MD4) and nothing after them, and throws for every model-diagram stage after MD4', () => {
-    expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA09');
+  it('maps SA07 (MD2), SA08 (MD3), SA09 (MD4) and SA10 (MD5) and nothing after them, and throws for the model-diagram stage after MD5', () => {
+    expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA10');
     expect(SA_SHAPES.SA07).toEqual({ blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] });
     // MD3: class diagrams alone, or with the same classes as programs (†), as SA-2c writes it.
     expect(SA_SHAPES.SA08).toEqual({ blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD3'] });
     // MD4: sequence diagrams, beside a class diagram.
     expect(SA_SHAPES.SA09).toEqual({ blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD3', 'MD4'] });
-    for (const id of ['SA10', 'SA11', 'SA12', 'SA14', 'SA15', 'SA20']) expect(() => saFromBlueprint(id, 's', 45), id).toThrow(/no systems-analysis lesson shape/);
+    // MD5: activity diagrams (on MD2's flow core) and state machines, alone or with the state machine as a program (†).
+    expect(SA_SHAPES.SA10).toEqual({ blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD2', 'MD5'] });
+    for (const id of ['SA11', 'SA12', 'SA14', 'SA15', 'SA20']) expect(() => saFromBlueprint(id, 's', 45), id).toThrow(/no systems-analysis lesson shape/);
     const rows = SA_SHAPES as Record<string, (typeof SA_SHAPES)[string]>;
     try {
-      for (const stage of ['MD5', 'MD6']) {
-        rows.SA10 = { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', stage] };
-        expect(() => saFromBlueprint('SA10', 's', 45), stage).toThrow(`SA10: the model-diagram stage ${stage} is not built yet (the lesson needs MD1, ${stage})`);
+      for (const stage of ['MD6']) {
+        rows.SA12 = { blueprint: 'architecture-diagram', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', stage] };
+        expect(() => saFromBlueprint('SA12', 's', 45), stage).toThrow(`SA12: the model-diagram stage ${stage} is not built yet (the lesson needs MD1, ${stage})`);
       }
-    } finally { delete rows.SA10; }
-    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07', 'SA08', 'SA09']);
+    } finally { delete rows.SA12; }
+    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07', 'SA08', 'SA09', 'SA10']);
     // MIS shares the stage families: MIS04 and MIS08 take model-diagram (MD1, MD2) in their 1.1.0 (MIS-BPMN), no other MIS row.
     expect(Object.entries(MIS_SHAPES).filter(([, s]) => s.capabilities.includes('model-diagram')).map(([id, s]) => [id, s.stages])).toEqual([
       ['MIS04', ['CA1', 'CA2', 'MD1', 'MD2']], ['MIS08', ['CA1', 'CA2', 'MD1', 'MD2']]]);
