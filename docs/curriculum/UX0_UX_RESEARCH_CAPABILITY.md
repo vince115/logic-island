@@ -1,5 +1,7 @@
 # UX 研究島的能力規劃（UX-0）
 
+> **2026-12-11 更新**：UX-1（登錄與 UX01–UX04）由 coordinator 改派給課程主 Session（DSY 的工作線）完成，見 [UX_RESEARCH_ISLAND](UX_RESEARCH_ISLAND.md)。下面保留 UX-0 當時的內容。
+>
 > 日期 2026-12-09。分工（2026-12-09 與整合 Session 確認）：UX 研究島屬於 MD2 Session；設計系統島（DSY）屬於整合 Session（[DSY0](DSY0_DESIGN_SYSTEMS_CAPABILITY.md)）。
 >
 > 本文件是 UX-0：一份逐課稽核，加上依稽核提出的能力規劃。它沒有寫課，也沒有改程式。登錄（`UX_SHAPES`、`uxFromBlueprint`、`ISLAND_IDS`）是 UX-1 的第一步。

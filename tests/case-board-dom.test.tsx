@@ -173,6 +173,16 @@ describe('matrix', () => {
     fireEvent.click(checkButton());
     expect(status()).toBe('全部通過：每一條規則都符合。');
   });
+  it('lists a label shared by several rules once, and names only the row of a required cell left blank', () => {
+    const e = ex('x-trace') as CaseExercise & { kind: 'matrix' };
+    const shared = (row: string, column: string) => ({ rule: 'cell' as const, label: '每個需求都標對了', row, column, value: 'x', must: true });
+    box({ ...e, rules: [shared('R2', 'T2'), shared('R3', 'T3')] }, stories());
+    expect(screen.getAllByText('每個需求都標對了')).toHaveLength(1);
+    fireEvent.click(checkButton());
+    const result = screen.getByRole('list', { name: '檢查結果' }).textContent!;
+    for (const id of ['R2', 'R3']) expect(result).toContain(`「${e.rows.find(r => r.id === id)!.label}」不符合「每個需求都標對了」。`);
+    for (const c of e.columns) expect(result).not.toContain(c.label);
+  });
 });
 
 describe('decision table', () => {

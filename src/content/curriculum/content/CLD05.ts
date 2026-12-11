@@ -406,8 +406,8 @@ export const CLD05: LessonContent = {
           { rule: 'count', label: '新版本只由一個身分部署', per: 'column', value: ['A', 'M'], max: 1, lines: ['c-deploy'] },
           { rule: 'cell', label: '部署流程要能部署新版本', row: 'r-pipe', column: 'c-deploy', value: 'A', must: true },
           { rule: 'count', label: '書店網站不改封面圖片', per: 'row', value: ['A', 'M'], max: 0, lines: ['r-web'], of: ['c-write'] },
-          { rule: 'cell', label: '商品編輯要能上傳與更新封面（要求 MFA）', row: 'r-editor', column: 'c-write', value: 'M', must: true },
-          { rule: 'cell', label: '值班的維運工程師要能查看設定、監控與紀錄（要求 MFA）', row: 'r-ops', column: 'c-logs', value: 'M', must: true },
+          { rule: 'cell', label: '商品編輯做得到卡片上寫的工作，也符合人登入正式帳號的原則', row: 'r-editor', column: 'c-write', value: 'M', must: true },
+          { rule: 'cell', label: '值班的維運工程師做得到卡片上寫的工作，也符合人登入正式帳號的原則', row: 'r-ops', column: 'c-logs', value: 'M', must: true },
         ],
         reference: GRANTS,
         hints: [

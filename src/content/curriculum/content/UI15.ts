@@ -602,12 +602,12 @@ const PRINCIPLES: Record<string, string> = {
   'c8|type': 'x', 'c9|type': 'x', 'c9|read': 'x', 'c10|token': 'x', 'c10|read': 'x', 'c11|state': 'x', 'c12|state': 'x',
 };
 const without = (cells: Record<string, string>, ...keys: string[]) => Object.fromEntries(Object.entries(cells).filter(([k]) => !keys.includes(k)));
-const MUST: [string, string, string][] = [
-  ['c1', 'hier', '書名放大是為了層級'], ['c2', 'group', '拉開作者與簡介是為了分組'], ['c3', 'group', '價格區塊的內距屬於分組與間距'],
-  ['c4', 'read', '加深作者的顏色是為了對比'], ['c5', 'state', '焦點外框是鍵盤焦點的狀態'], ['c6', 'grid', '格線的改動對應格線與對齊'],
-  ['c7', 'type', '字級尺度屬於字體排印'], ['c8', 'type', '字體堆疊屬於字體排印'], ['c10', 'token', '語意色與深色主題對應語意 token 與主題'],
-  ['c11', 'state', '滑過、按下與焦點是狀態'], ['c12', 'state', '錯誤欄位的邊框是錯誤狀態'],
+const MUST: [string, string][] = [
+  ['c1', 'hier'], ['c2', 'group'], ['c3', 'group'], ['c4', 'read'], ['c5', 'state'], ['c6', 'grid'],
+  ['c7', 'type'], ['c8', 'type'], ['c10', 'token'], ['c11', 'state'], ['c12', 'state'],
 ];
+/** The rules are listed above the board before the first check, so one label says what is checked, not which principle. */
+const MUST_LABEL = '最主要的原則標對了：對照改版前後，想這項改動是為了什麼';
 
 export const UI15: LessonContent = {
   lessonId: 'UI15',
@@ -933,7 +933,7 @@ export const UI15: LessonContent = {
           { rule: 'count', label: '每一項改動至少對應一個原則', per: 'row', value: 'x', min: 1 },
           { rule: 'count', label: '每一項改動最多標兩個最主要的原則', per: 'row', value: 'x', max: 2 },
           { rule: 'count', label: '每個原則至少有一項改動支持', per: 'column', value: 'x', min: 1 },
-          ...MUST.map(([row, column, label]) => ({ rule: 'cell' as const, label, row, column, value: 'x', must: true })),
+          ...MUST.map(([row, column]) => ({ rule: 'cell' as const, label: MUST_LABEL, row, column, value: 'x', must: true })),
         ],
         reference: PRINCIPLES,
         hints: [

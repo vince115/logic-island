@@ -3,9 +3,11 @@ import { curriculum, lessons } from '@/content/curriculum';
 import { kindLabel, normName, PROFILES, quote } from '@/lib/model/profiles';
 import { ruleLabel, scopeLabel } from '@/lib/model/rules';
 import { describeModel } from '@/lib/model/text';
+import { MEMBER_LABELS, memberText, sameMember, VISIBILITY_NAMES } from '@/lib/model/class';
+import { expand, lifelineText } from '@/lib/model/sequence';
 import { fixedContext } from '@/lib/model/check';
 import { exampleContext } from '@/lib/model/validate';
-import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelNode } from '@/lib/model/types';
+import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelMember, ModelNode, ModelVisibility } from '@/lib/model/types';
 
 /*
  * SA-2a: the model-diagram capability (MD1, SA0_MODEL_DIAGRAM_CAPABILITY.md §9–§11 and §18) on its lesson pages, desktop
@@ -19,6 +21,10 @@ import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, 
  * condition, §14.1a, 3). At 375 px the page does not scroll sideways and every select of the editor is at least 16 px
  * (iOS zooms the page on smaller text); the console stays clean. The editor is a lazy chunk: the home page, /curriculum
  * and a lesson without a model exercise never request it.
+ * SA-2c (SA08 and SA09): the builder also adds class members with their visibility, multiplicities, and a sequence
+ * diagram's messages (one of them put before another) and fragments; a wide screen's class and sequence diagrams keep
+ * every text inside its box and the drawing, apart from the others (SA0 §11; only a browser knows the real widths),
+ * and a narrow one shows a sequence diagram as its numbered lines alone.
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -77,6 +83,11 @@ function steps(e: ModelExercise) {
   const rEdges = new Map(r.edges.map(x => [ends(r, x), x]));
   const keptNodes = s.nodes.filter(n => rNodes.has(nodeKey(n)));
   const keptEdges = s.edges.filter(x => rEdges.has(ends(s, x)) && keptNodes.some(n => n.id === x.from) && keptNodes.some(n => n.id === x.to));
+  // MD3: a class's members in the order the editor will hold them: the starting diagram's, then the added ones.
+  const members = (a: ModelNode, b: ModelNode): ModelNode => {
+    const own = (a.members ?? []).map(m => b.members?.find(x => sameMember(x, m))).filter((m): m is ModelMember => !!m);
+    return b.members ? { ...b, members: [...own, ...b.members.filter(m => !own.includes(m))] } : b;
+  };
   const ordered = <T, K>(kept: T[], all: T[], key: (x: T) => K, has: (k: K) => boolean) => [...kept, ...all.filter(x => !has(key(x)))];
   // The editor keeps the starting diagram's level (a DFD's `view` and `refines`, MD2); the learner edits only its elements.
   const built: ModelDiagram = {
@@ -84,9 +95,15 @@ function steps(e: ModelExercise) {
     ...s.view ? { view: s.view } : {},
     ...s.refines ? { refines: s.refines } : {},
     groups: ordered((s.groups ?? []).filter(g => rGroups.has(groupKey(g))).map(g => rGroups.get(groupKey(g))!), r.groups ?? [], groupKey, k => sGroups.has(k)),
-    nodes: ordered(keptNodes.map(n => rNodes.get(nodeKey(n))!), r.nodes, nodeKey, k => keptNodes.some(n => nodeKey(n) === k)),
+    nodes: ordered(keptNodes.map(n => members(n, rNodes.get(nodeKey(n))!)), r.nodes, nodeKey, k => keptNodes.some(n => nodeKey(n) === k)),
     edges: ordered(keptEdges.map(x => rEdges.get(ends(s, x))!), r.edges, x => ends(r, x), k => keptEdges.some(x => ends(s, x) === k)),
   };
+  // MD4: a sequence diagram's messages are added in order (the exercises start without any), then its fragments.
+  if (p.layout === 'sequence') {
+    expect([s.edges.length, s.fragments?.length ?? 0], `${e.id}: the starting diagram has no messages yet`).toEqual([0, 0]);
+    built.edges = r.edges;
+    if (r.fragments?.length) built.fragments = r.fragments;
+  }
   return {
     p, built,
     deleteEdges: s.edges.filter(x => !keptEdges.includes(x)),
@@ -106,6 +123,8 @@ async function buildReference(page: Page, box: Locator, e: ModelExercise) {
   const sName = (id: string) => s.nodes.find(n => n.id === id)!.name, rNode = (id: string) => r.nodes.find(n => n.id === id)!;
   const term = (n: { name: string }) => e.terms.find(t => normName(t.name) === normName(n.name))!.name;
   const arrow = (kind: string) => p.edges[kind].directed ? '→' : '—';
+  // MD4: a lifeline reads 「名稱:類別」, the class its term is offered with.
+  const shown = (n: ModelNode) => lifelineText({ ...n, name: term(n) });
   const where = (n: ModelNode, groups: readonly ModelGroup[]) => {
     const g = groups.find(x => x.id === n.in);
     return g ? `在${kindLabel(p, g.kind)}${quote(g.name)}內` : `在${[...new Set(groups.map(x => kindLabel(p, x.kind)))].join('、')}外`;
@@ -120,9 +139,24 @@ async function buildReference(page: Page, box: Locator, e: ModelExercise) {
     // Focus moves to the new row.
     await expect(box.getByRole('group', { name: `${kindLabel(p, kind)}：${name}`, exact: true }).locator(':focus'), name).toHaveCount(1);
   };
+  // MD3: the members a class still lacks, from the member bank, each with its visibility; focus moves to the bank, or
+  // to the choice of class once the bank holds nothing more for it.
+  const visibility = (v: ModelVisibility) => `${v} ${VISIBILITY_NAMES[v]}`;
+  const addMembers = async (from: ModelNode | undefined, n: ModelNode) => {
+    for (const m of n.members ?? []) {
+      if (from?.members?.some(x => sameMember(x, m))) continue;
+      const bank = box.getByRole('combobox', { name: '新增成員：成員庫中的成員', exact: true }), owner = box.getByRole('combobox', { name: '新增成員：加進哪一個', exact: true });
+      await choose(page, owner, `${kindLabel(p, n.kind)}：${term(n)}`);
+      await choose(page, bank, `${MEMBER_LABELS[m.kind]}：${memberText(m)}${m.abstract ? '（抽象）' : ''}`);
+      if (m.visibility) await choose(page, box.getByRole('combobox', { name: '新增成員的可見性', exact: true }), visibility(m.visibility));
+      await press(box.getByRole('button', { name: '新增成員', exact: true }), 'Enter');
+      await expect(await bank.isDisabled() ? owner : bank, memberText(m)).toBeFocused();
+    }
+  };
   for (const g of plan.addGroups) await add(g.kind, term(g));
   const groups = r.groups ?? [];
-  for (const n of plan.addNodes) await add(n.kind, term(n));
+  for (const n of plan.addNodes) await add(n.kind, shown(n));
+  for (const n of [...plan.keptNodes, ...plan.addNodes.map(n => [undefined, n] as const)]) await addMembers(n[0], n[1]);
   // Each element where the reference puts it (a use case is added inside the boundary, an actor outside).
   for (const n of [...plan.keptNodes.map(([, b]) => b), ...plan.addNodes]) {
     const position = box.getByRole('combobox', { name: `${quote(term(n))}的位置`, exact: true });
@@ -132,21 +166,94 @@ async function buildReference(page: Page, box: Locator, e: ModelExercise) {
     const info = p.edges[x.kind];
     await choose(page, box.getByRole('combobox', { name: `${quote(sName(x.from))} ${arrow(x.kind)} ${quote(sName(x.to))}的${info.labelName}`, exact: true }), y.label ?? `（不寫${info.labelName}）`);
   }
+  if (p.layout === 'sequence') { await addMessages(page, box, e, shown); return plan.built; }
   for (const x of plan.addEdges) {
     const info = p.edges[x.kind];
     let [from, to] = [rNode(x.from), rNode(x.to)];
     // The editor offers an end only where the profile allows it; an association reads either way.
     if (!info.ends.some(([f, t]) => f === from.kind && t === to.kind)) [from, to] = [to, from];
     await choose(page, box.getByRole('combobox', { name: '新增關係的種類', exact: true }), `${info.label}（${info.option ?? info.endsText}）`);
-    await choose(page, box.getByRole('combobox', { name: `新增關係：${info.directed ? '從' : '一端'}`, exact: true }), `${kindLabel(p, from.kind)}：${term(from)}`);
-    await choose(page, box.getByRole('combobox', { name: `新增關係：${info.directed ? '到' : '另一端'}`, exact: true }), `${kindLabel(p, to.kind)}：${term(to)}`);
-    if (info.labelName) await choose(page, box.getByRole('combobox', { name: `新增關係：${info.labelName}`, exact: true }), x.label ?? `（不寫${info.labelName}）`);
+    const roles = info.roles ?? (info.directed ? ['從', '到'] : ['一端', '另一端']);
+    await choose(page, box.getByRole('combobox', { name: `新增關係：${roles[0]}`, exact: true }), `${kindLabel(p, from.kind)}：${term(from)}`);
+    await choose(page, box.getByRole('combobox', { name: `新增關係：${roles[1]}`, exact: true }), `${kindLabel(p, to.kind)}：${term(to)}`);
+    // MD3: how many at each end, named after the element there (a relationship with oneself: 「一端」 and 「另一端」).
+    const side = (n: ModelNode, nth: string) => box.getByRole('combobox', { name: `新增關係：${quote(term(n))}${from === to ? nth : '那一端'}的多重性`, exact: true });
+    if (x.ends?.from) await choose(page, side(from, '一端'), x.ends.from);
+    if (x.ends?.to) await choose(page, side(to, '另一端'), x.ends.to);
+    const label = box.getByRole('combobox', { name: `新增關係：${info.labelName}`, exact: true });
+    if (info.labelName && (!info.labelOptional || await label.count())) await choose(page, label, x.label ?? `（不寫${info.labelName}）`);
     await press(box.getByRole('button', { name: '新增關係', exact: true }), 'Enter');
-    const legend = `${info.label}：${quote(term(from))} ${arrow(x.kind)} ${quote(term(to))}${x.label ? `（${info.labelName}：${x.label}）` : ''}`;
+    const legend = `${info.label}：${quote(term(from))} ${arrow(x.kind)} ${quote(term(to))}${x.ends ? `（${x.ends.from ?? '不寫'} 對 ${x.ends.to ?? '不寫'}）` : ''}${x.label ? `（${info.labelName}：${x.label}）` : ''}`;
     await expect(box.getByRole('group', { name: legend, exact: true }).locator(':focus'), legend).toHaveCount(1);
   }
   return plan.built;
 }
+
+/** MD4: adds the reference's messages (the second one last, put before the next) and its fragments, by keyboard only. */
+async function addMessages(page: Page, box: Locator, e: ModelExercise, shown: (n: ModelNode) => string) {
+  const r = e.solution, p = PROFILES[r.notation], node = (id: string) => r.nodes.find(n => n.id === id)!;
+  const pick = (name: string, text: string) => choose(page, box.getByRole('combobox', { name, exact: true }), text);
+  const numbered = (i: number, x: ModelEdge) => `第 ${i + 1} 則：${x.label?.trim() || kindLabel(p, x.kind)}`;
+  const addOne = async (x: ModelEdge, at: number, before?: ModelEdge) => {
+    const info = p.edges[x.kind], option = (id: string) => `${kindLabel(p, node(id).kind)}：${shown(node(id))}`;
+    await pick('新增訊息的種類', `${info.label}（${info.option}）`);
+    await pick(`新增訊息：${info.roles![0]}`, option(x.from));
+    await pick(`新增訊息：${info.roles![1]}`, option(x.to));
+    await pick('新增訊息：訊息', x.label ?? '（不寫訊息）');
+    await pick('新增訊息的順序', before ? `${numbered(at, before)} 之前` : '排在最後');
+    await press(box.getByRole('button', { name: '新增訊息', exact: true }), 'Enter');
+    // Focus moves to the new message's row, which says its position, its kind, its ends and its text.
+    await expect(box.getByRole('combobox', { name: `第 ${at + 1} 則的訊息`, exact: true })).toBeFocused();
+  };
+  for (const [i, x] of r.edges.entries()) if (i !== 1 || r.edges.length < 3) await addOne(x, i > 1 ? i - 1 : i);
+  if (r.edges.length >= 3) await addOne(r.edges[1], 1, r.edges[2]);
+  const rows = box.getByRole('list', { name: '圖上的訊息，依時間排列' }).locator('legend');
+  await expect(rows).toHaveText(r.edges.map((x, i) => new RegExp(`^第 ${i + 1} 則\\s+${kindLabel(p, x.kind)}：${[node(x.from), node(x.to)].map(n => quote(n.name)).join(' → ')}`)));
+  const at = (id: string) => r.edges.findIndex(x => x.id === id), option = (id: string) => numbered(at(id), r.edges[at(id)]);
+  const kinds: Record<string, string> = { alt: 'alt（依情況擇一）', opt: 'opt（條件成立才做）', loop: 'loop（重複）' };
+  for (const [i, f] of (r.fragments ?? []).entries()) {
+    const [first, ...more] = f.operands;
+    await pick('新增片段的種類', kinds[f.kind]);
+    await pick('新增片段：守衛', `[${first.guard}]`);
+    await pick('新增片段：第一則訊息', option(first.first));
+    await pick('新增片段：最後一則訊息', option(first.last));
+    await press(box.getByRole('button', { name: '新增片段', exact: true }), 'Enter');
+    for (const [k, o] of more.entries()) {
+      const part = `第 ${i + 1} 個片段的第 ${k + 2} 個操作數`;
+      await press(box.getByRole('button', { name: `新增操作數：第 ${i + 1} 個片段`, exact: true }), 'Enter');
+      await expect(box.getByRole('combobox', { name: `${part}的守衛`, exact: true })).toBeFocused();
+      await pick(`${part}的守衛`, `[${o.guard}]`);
+      await pick(`${part}的最後一則訊息`, option(o.last));
+      await pick(`${part}的第一則訊息`, option(o.first));
+    }
+  }
+}
+
+/** MD4: a sequence diagram's drawing gives way to its numbered lines on a screen up to 640 px wide (§5.5). */
+const narrow = (page: Page) => (page.viewportSize()?.width ?? 0) <= 640;
+async function expectDrawn(page: Page, drawing: Locator, notation: ModelDiagram['notation'], id: string) {
+  if (notation === 'sequence' && narrow(page)) await expect(drawing, `${id}：窄螢幕只有文字版`).toHaveCount(0);
+  else await expect(drawing, id).toBeVisible();
+}
+/**
+ * What only a browser can check (§11): with the real fonts, every text of the drawing stays inside the drawing, a class's
+ * or a lifeline's text inside its box, and no two texts of the drawing cover each other.
+ */
+const misplacedTexts = (drawing: Locator) => drawing.evaluate(el => {
+  const svg = el as unknown as SVGSVGElement, view = svg.viewBox.baseVal, found: string[] = [];
+  const texts = [...svg.querySelectorAll('text')].map(t => ({ t, text: t.textContent ?? '', b: t.getBBox() }));
+  const inside = (b: DOMRect, x: number, y: number, w: number, h: number) => b.x >= x - 0.5 && b.y >= y - 0.5 && b.x + b.width <= x + w + 0.5 && b.y + b.height <= y + h + 0.5;
+  for (const { t, text, b } of texts) {
+    if (!inside(b, view.x, view.y, view.width, view.height)) found.push(`${text}：在圖的外面`);
+    const g = t.closest('g:has(> rect)'), r = g?.querySelector<SVGRectElement>(':scope > rect')?.getBBox();
+    if (r && !inside(b, r.x, r.y, r.width, r.height)) found.push(`${text}：超出方框`);
+  }
+  for (const [i, a] of texts.entries()) for (const c of texts.slice(i + 1)) {
+    const w = Math.min(a.b.x + a.b.width, c.b.x + c.b.width) - Math.max(a.b.x, c.b.x), h = Math.min(a.b.y + a.b.height, c.b.y + c.b.height) - Math.max(a.b.y, c.b.y);
+    if (w > 1 && h > 3) found.push(`${a.text} 與 ${c.text} 重疊`);
+  }
+  return found;
+});
 
 for (const lesson of modelLessons) {
   test(`${lesson.lessonId} ${lesson.title}：範例圖都有文字版；每個建模練習的起始圖未通過，只用鍵盤建出參考圖後通過、焦點留在「檢查」、文字版與參考圖一致；375 px 不水平捲動、選單至少 16 px`, async ({ page }) => {
@@ -160,7 +267,9 @@ for (const lesson of modelLessons) {
     // mistake lists the engine's rules.
     const drawn = async (d: { id: string; title: string; diagram: ModelDiagram }, ctx: ModelContext) => {
       const p = PROFILES[d.diagram.notation];
-      await expect(page.getByRole('img', { name: `${d.title}（${p.name}，文字版在圖下方）`, exact: true }), d.id).toBeVisible();
+      const drawing = page.getByRole('img', { name: `${d.title}（${p.name}，文字版在圖下方）`, exact: true });
+      await expectDrawn(page, drawing, d.diagram.notation, d.id);
+      if (['class', 'sequence'].includes(d.diagram.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${d.id}：圖上的文字`).toEqual([]);
       const lines = page.locator('figcaption', { has: page.getByText(`${d.title}（文字版）`, { exact: true }) }).locator('li');
       const expected = describeModel(d.diagram, new Map(), ctx);
       await expect(lines, d.id).toHaveCount(expected.length);
@@ -198,7 +307,9 @@ for (const lesson of modelLessons) {
       // The editor's drawing has its text version, the same model line by line (with the exercise's fixed diagrams it
       // refers to). Its name has a space before a notation named in Latin letters: 「你的 BPMN 流程圖」, 「你的資料流程圖」.
       const p = PROFILES[e.solution.notation], yours = `你的${/^[A-Za-z]/.test(p.name) ? ' ' : ''}${p.name}`;
-      await expect(box.getByRole('img', { name: `${yours}（${p.name}，文字版在圖下方）`, exact: true })).toBeVisible();
+      const drawing = box.getByRole('img', { name: `${yours}（${p.name}，文字版在圖下方）`, exact: true });
+      await expectDrawn(page, drawing, e.solution.notation, e.id);
+      if (['class', 'sequence'].includes(e.solution.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${e.id}：圖上的文字`).toEqual([]);
       await expect(box.locator('figcaption', { has: page.getByText(`${yours}（文字版）`, { exact: true }) }).locator('li')).toHaveText(describeModel(built, new Map(), fixedContext(e)));
     }
     await page.setViewportSize({ width: 375, height: 812 });
@@ -211,10 +322,53 @@ for (const lesson of modelLessons) {
   });
 }
 
+test('循序圖（SA09）：只用鍵盤移動訊息後不通過、移回來就通過，焦點留在按鈕；「依情境展開」照守衛列出送出的訊息', async ({ page }) => {
+  test.setTimeout(180_000);
+  // The first published sequence-diagram exercise with a fragment, and the first example that plays one.
+  const lesson = modelLessons.find(l => curriculum.contents[l.lessonId]!.models!.exercises.some(e => e.solution.fragments?.length))!;
+  const models = curriculum.contents[lesson.lessonId]!.models!, e = models.exercises.find(x => x.solution.fragments?.length)!;
+  const example = models.diagrams.find(d => d.play && d.diagram.fragments?.some(f => f.kind === 'alt'))!;
+  await page.goto(`/curriculum/${lesson.slug}`);
+  // A scenario's messages, in words: who to whom, the text and the kind.
+  const p = PROFILES.sequence;
+  const sent = (d: ModelDiagram, holds: string[]) => expand(d, { holds }).map((i, k) => {
+    const x = d.edges[i], name = (id: string) => quote(d.nodes.find(n => n.id === id)!.name);
+    return `${k + 1}. ${name(x.from)} → ${name(x.to)}${x.label ? `：${x.label}` : ''}（${kindLabel(p, x.kind)}）`;
+  });
+  const plays = async (group: Locator, d: ModelDiagram) => {
+    const guards = [...new Set(d.fragments!.filter(f => f.kind !== 'loop').flatMap(f => f.operands.map(o => o.guard)).filter(g => g !== 'else'))];
+    const list = group.getByRole('list', { name: '這個情境送出的訊息' }).getByRole('listitem');
+    await expect(list).toHaveText(sent(d, guards));
+    for (const g of guards) await press(group.getByRole('checkbox', { name: `[${g}] 成立`, exact: true }), 'Space');
+    await expect(list).toHaveText(sent(d, []));
+  };
+  await plays(page.getByRole('group', { name: `${example.title}：依情境展開`, exact: true }), example.diagram);
+
+  const box = page.getByRole('article', { name: e.title, exact: true }), status = box.getByRole('status'), check = box.getByRole('button', { name: '檢查', exact: true });
+  await expect(check).toBeVisible();
+  await buildReference(page, box, e);
+  await press(check, 'Enter');
+  await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+  const first = e.solution.edges[0].label!;
+  await press(box.getByRole('button', { name: `下移：第 1 則 ${quote(first)}`, exact: true }), 'Enter');
+  await expect(box.getByRole('button', { name: `下移：第 2 則 ${quote(first)}`, exact: true })).toBeFocused();
+  await expect(box.locator('[aria-live="polite"]').first()).toHaveText(`${quote(first)}現在是第 2 則訊息。`);
+  await press(check, 'Enter');
+  await expect(status).toHaveText(/^還有 \d+ 項不符合/);
+  await press(box.getByRole('button', { name: `上移：第 2 則 ${quote(first)}`, exact: true }), 'Enter');
+  // At the top 「上移」 is disabled, so focus goes to 「下移」.
+  await expect(box.getByRole('button', { name: `下移：第 1 則 ${quote(first)}`, exact: true })).toBeFocused();
+  await press(check, 'Enter');
+  await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+  await plays(box.getByRole('group', { name: '你的循序圖：依情境展開', exact: true }), e.solution);
+});
+
 test('建模練習的編輯器延後載入：首頁、課綱與沒有建模練習的課不下載它，有建模練習的課在畫出練習後才下載', async ({ page }) => {
   // SA-2a: SA06 is the first lesson with a model exercise; SA-2b adds SA07 (BPMN and DFD, MD2); MIS-BPMN adds MIS04 and
-  // MIS08 (1.1.0, BPMN beside their case exercises).
-  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'MIS04', 'MIS08']);
+  // MIS08 (1.1.0, BPMN beside their case exercises). DSY-4 adds DSY11 (BPMN, with case exercises); UX-1 adds UX02
+  // (the design process in BPMN, beside its case exercises); SA-2c adds SA08 (class diagrams, MD3) and SA09 (sequence
+  // diagrams, MD4).
+  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
   // The editor chunk carries its own labels and the use-case rules' ids; no other page's script does.
   const seen: string[] = [];
   page.on('response', async r => {

@@ -209,14 +209,14 @@ test.describe('regional world: flag on', () => {
   });
 
   test('a planned island: its description and「規劃中」, no lesson link, no progress, no「已開放」', async ({ page }) => {
-    // The design region (the AI region opened AI 基礎島 in AIF-1). UI-1 opened UI 設計島, the planned example before:
-    // UX 研究島, still an outline, stands in for it.
-    await openRegion(page, '/world/design?island=ux-research');
-    const detail = page.getByRole('region', { name: 'UX 研究島教材入口' });
-    await expect(detail).toContainText('規劃中預計 15 堂，尚未開放課程');
+    // The AI region: UX-1 opened UX 研究島, the design region's last planned island and the example before (UI 設計島 was,
+    // until UI-1): 深度學習島, still an outline, stands in for it.
+    await openRegion(page, '/world/ai?island=deep-learning');
+    const detail = page.getByRole('region', { name: '深度學習島教材入口' });
+    await expect(detail).toContainText('規劃中預計 25 堂，尚未開放課程');
     // P8.2 (D4): its one link is its outline on the region's 2D overview; no lesson page exists to link to.
     await expect(detail.getByRole('link')).toHaveCount(1);
-    await expect(detail.getByRole('link', { name: '查看課程大綱' })).toHaveAttribute('href', '/regions/design#island-ux-research');
+    await expect(detail.getByRole('link', { name: '查看課程大綱' })).toHaveAttribute('href', '/regions/ai#island-deep-learning');
     for (const text of ['已開放', '已完成', '進行中']) await expect(page.getByText(text)).toHaveCount(0);
     // (The site header's 開始學習 links F01; the map and its list link nothing.)
     await expect(page.locator('main a[href^="/curriculum/"]')).toHaveCount(0);

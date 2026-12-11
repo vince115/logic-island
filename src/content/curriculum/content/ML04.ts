@@ -483,7 +483,7 @@ print("new book:", model.predict(new).tolist())` }, output: 'pipeline:          
       id: 'ml04-x-scale', title: '只從訓練集學會補值與標準化',
       statement: '讀入一份 CSV，`part` 欄是 `train` 或 `test`，`price` 欄是定價，可能是空的。依序做：用訓練集已知的定價算出中位數；用它補上所有的空格（訓練集與測試集都補）；用補完的訓練集算出平均數與標準差（除以 n）；最後用這兩個值把測試集的定價標準化。',
       inputFormat: '第一行是欄名 `part,price`，之後每行一本書。訓練集與測試集的列可能交錯。',
-      outputFormat: '第一行印出訓練集的中位數、平均數與標準差，以空白分隔；之後依原本的順序，每本測試集的書印一行標準化後的定價。所有數字印到小數第二位。標準差是 0 時，第一行照樣印 `0.00`，但換算時改除以 1。訓練集沒有任何已知的定價時，只印 `no training price`。',
+      outputFormat: '第一行印出訓練集的中位數、平均數與標準差，以空白分隔；之後依原本的順序，每本測試集的書印一行標準化後的定價。所有數字印到小數第二位，結果是 0 時印 `0.00`，不印 `-0.00`。標準差是 0 時，第一行照樣印 `0.00`，但換算時改除以 1。訓練集沒有任何已知的定價時，只印 `no training price`。',
       constraints: ['1 到 200 列，`part` 只會是 `train` 或 `test`', '定價是 0 到 10000 的數字，或空的', '測試集可能沒有任何一列'],
       samples: [
         { kind: 'normal', input: 'part,price\ntrain,200\ntrain,300\ntrain,\ntrain,400\ntest,350\ntest,\ntest,1000\n', output: '300.00 300.00 70.71\n0.71\n0.00\n9.90', note: '中位數只看訓練集：300；補值後的訓練集是 200、300、300、400，平均 300、標準差 70.71' },
@@ -497,6 +497,7 @@ print("new book:", model.predict(new).tolist())` }, output: 'pipeline:          
       hints: [
         '`books.loc[books["part"] == "train", "price"]` 取出訓練集的定價；`median()` 會自動略過空格。',
         '順序很重要：先補值，再算平均與標準差；標準差要寫 `std(ddof=0)`。',
+        '印標準化後的定價用 `f"{value:z.2f}"`：`z` 讓 `-0.00` 印成 `0.00`。',
         '常見錯誤（測資會抓到）：用全部的列算中位數、補平均數、用 pandas 預設的 `std()`、補值之前就算好標準差。',
       ],
       solution: { Python: code`import sys
@@ -516,7 +517,7 @@ else:
     if sd == 0:
         sd = 1                      # 全部一樣的欄，不能除以 0
     for price in test.fillna(fill):
-        print(f"{(price - mean) / sd:.2f}")` },
+        print(f"{(price - mean) / sd:z.2f}")` },
       judge: 'none',
     },
     {

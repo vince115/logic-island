@@ -150,7 +150,7 @@ describe('activity registry (F.0)', () => {
     // SA-1: the case-analysis capability's two activities, case-analysis by SA01–SA03 and requirements-board by SA04–SA05.
     // MIS-3: kpi-dashboard by MIS07 and MIS09 (case-analysis boards with server-drawn charts, CA8).
     // SA-2a: the model-diagram capability's uml-designer by SA06. UI-1: visual-hierarchy by UI02 and UI03 (web-code pages with the design panel).
-    // SA-2b: the model-diagram capability's process-model by SA07 (BPMN and DFD, MD2).
+    // SA-2b: the model-diagram capability's process-model by SA07 (BPMN and DFD, MD2). SA-2c: uml-designer by SA08 and SA09 too (MD3, MD4).
     // ML-1: the ml-explorer capability's data-explorer by ML01–ML04; ML-2: its regression-explorer by ML05–ML07.
     const standalone = new Set(['color-contrast', 'flexbox-playground', 'grid-playground', 'responsive-sim', 'mobile-nav-sim', 'terminal-sim']);
     expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'case-analysis', 'color-contrast', 'data-explorer', 'deployment-simulator', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'grid-playground', 'kpi-dashboard', 'mobile-nav-sim', 'monitoring-dashboard', 'network-sequence', 'normalization-steps', 'packet-journey', 'process-model', 'protocol-sequence', 'query-plan', 'regression-explorer', 'requirements-board', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline', 'uml-designer', 'visual-hierarchy'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
@@ -181,7 +181,7 @@ describe('activity registry (F.0)', () => {
     // UI-3: and the ui-design island's (UI10 is case-analysis first). IXD-1a: and the interaction-design island's (IXD03 is case-analysis first).
     // DSY-1: and the design-systems island's (DSY01 is case-analysis first).
     expect([used.has('case-analysis'), used.has('requirements-board')]).toEqual([true, true]);
-    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'design-systems', 'cloud-infrastructure'] }); // CLD-1: CLD01–CLD02
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure'] }); // CLD-1: CLD01–CLD02
     expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'ux-research'] });
     for (const id of ['case-analysis', 'requirements-board']) expect(getActivity(id)!.accessibility.textAlternative, id).toMatch(/role="status"/);
     // SA-2a: uml-designer is implemented once SA06 is complete, for the systems-analysis island alone, with its text

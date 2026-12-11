@@ -9,6 +9,7 @@ import type { ModelDiagram, ModelEdge, ModelMemberKind, ModelNotation } from './
  * events, tasks, exclusive and parallel gateways, pools and lanes, sequence and message flows; flow-rules.ts) and DFD
  * (processes, data stores, external entities and named data flows, with levels; dfd.ts). MD3 adds the class diagram
  * (classes, abstract classes, interfaces and enumerations with members, seven relationships, multiplicities; class.ts).
+ * MD4 adds the sequence diagram (actors and lifelines, four kinds of message, alt, opt and loop; sequence.ts).
  * Plain object literals only: schema.ts (imported by client code) reaches this module, so nothing runs at import.
  */
 
@@ -77,8 +78,12 @@ export interface NotationProfile {
   pathEdges?: readonly string[];
   /** MD3: element kind → the kinds of member it may hold. Notations without it have no members. */
   members?: Readonly<Record<string, readonly ModelMemberKind[]>>;
-  /** How the diagram is laid out: MD1's grid (use-case), MD2's layers from left to right (BPMN, DFD), or MD3's grid of class boxes. */
-  layout: 'grid' | 'layered' | 'class';
+  /** MD4: combined fragment kind → its name. Only a sequence diagram has them. */
+  fragments?: Readonly<Record<string, string>>;
+  /** MD4: what a relationship is called where the site counts or misses one, and its unit (關係, 條 when absent). */
+  relation?: string; relationUnit?: string;
+  /** How the diagram is laid out: MD1's grid (use-case), MD2's layers from left to right (BPMN, DFD), MD3's grid of class boxes, or MD4's columns and rows in time. */
+  layout: 'grid' | 'layered' | 'class' | 'sequence';
   /** MD2, layered layout without flow roles: element kinds drawn from the left (a DFD's external entities), after the elements nothing flows into. */
   layoutRoots?: readonly string[];
   /** What the summary item of the reference checks says is compared (the part in parentheses). */
@@ -222,17 +227,46 @@ export const CLASS_PROFILE: NotationProfile = {
       sentence: (a, b) => `${a}相依於${b}（${a}用到${b}）。` },
   },
   rules: ['model.ends', 'model.duplicate', 'model.duplicate-edge', 'class.generalization-cycle', 'class.generalization-kinds', 'class.composite-end',
-    'class.multiplicity', 'class.abstract-operation', 'class.multiplicity-written'],
+    'class.multiplicity', 'class.abstract-operation', 'class.multiplicity-written', 'class.message-operation'],
   insideByDefault: [],
   members: { class: ['attribute', 'operation'], abstract: ['attribute', 'operation'], interface: ['attribute', 'operation'], enumeration: ['literal'] },
   layout: 'class',
   reference: '種類、成員與可見性、方向、多重性與名稱',
 };
 
+/**
+ * MD4: the site's UML sequence diagram subset (§5.2): actors and lifelines (「名稱:類別」), synchronous calls (also to
+ * oneself), asynchronous messages, replies and creation, and the fragments alt, opt and loop. Not in the subset: par,
+ * break, critical, ref, time constraints, destruction. The rules read the messages as one flow of control (sequence.ts).
+ */
+export const SEQUENCE_PROFILE: NotationProfile = {
+  name: '循序圖',
+  standard: 'UML',
+  nodes: { actor: '參與者', lifeline: '生命線' },
+  groups: {},
+  fragments: { alt: 'alt', opt: 'opt', loop: 'loop' },
+  relation: '訊息', relationUnit: '則',
+  edges: {
+    sync: { label: '同步呼叫', directed: true, ends: [['actor', 'lifeline'], ['lifeline', 'lifeline']], endsText: '參與者或生命線（送出）與生命線（接收）', option: '送出後等對方做完',
+      labelName: '訊息', byLabel: true, self: true, roles: ['送出者', '接收者'], sentence: (a, b, label) => `${a}呼叫${b}${label ? `：${label}` : ''}。` },
+    async: { label: '非同步訊息', directed: true, ends: [['actor', 'lifeline'], ['lifeline', 'lifeline'], ['lifeline', 'actor']], endsText: '參與者與生命線，或兩條生命線', option: '送出後不等',
+      labelName: '訊息', byLabel: true, roles: ['送出者', '接收者'], sentence: (a, b, label) => `${a}送出訊息給${b}${label ? `：${label}` : ''}。` },
+    reply: { label: '回覆', directed: true, ends: [['lifeline', 'actor'], ['lifeline', 'lifeline']], endsText: '生命線（送出）與參與者或生命線（接收）', option: '把結果送回給呼叫者',
+      labelName: '訊息', byLabel: true, self: true, roles: ['送出者', '接收者'], sentence: (a, b, label) => `${a}回覆${b}${label ? `：${label}` : ''}。` },
+    create: { label: '建立訊息', directed: true, ends: [['actor', 'lifeline'], ['lifeline', 'lifeline']], endsText: '參與者或生命線（送出）與生命線（被建立的）', option: '建立一個新的物件',
+      labelName: '訊息', byLabel: true, roles: ['送出者', '被建立的'], sentence: (a, b, label) => `${a}建立${b}${label ? `：${label}` : ''}。` },
+  },
+  rules: ['model.ends', 'model.duplicate', 'seq.control', 'seq.reply', 'seq.unanswered', 'seq.create', 'seq.operands', 'seq.alt', 'seq.nesting', 'seq.balance',
+    'seq.unknown-type', 'seq.unknown-operation'],
+  insideByDefault: [],
+  layout: 'sequence',
+  reference: '種類、送出者與接收者、訊息、順序與片段',
+};
+
 /** The profile of each notation built so far. */
-export const PROFILES: Readonly<Record<ModelNotation, NotationProfile>> = { 'use-case': USE_CASE_PROFILE, bpmn: BPMN_PROFILE, dfd: DFD_PROFILE, class: CLASS_PROFILE };
+export const PROFILES: Readonly<Record<ModelNotation, NotationProfile>> = { 'use-case': USE_CASE_PROFILE, bpmn: BPMN_PROFILE, dfd: DFD_PROFILE, class: CLASS_PROFILE, sequence: SEQUENCE_PROFILE };
 export const profileOf = (d: Pick<ModelDiagram, 'notation'>): NotationProfile => PROFILES[d.notation];
-/** A kind's name: an element's, a group's or a relationship's. */
+/** A kind's name: an element's, a group's, a relationship's or a fragment's. */
 export const kindLabel = (p: NotationProfile, kind: string): string => p.nodes[kind] ?? p.groups[kind]?.label ?? p.edges[kind]?.label ?? kind;
 
 /** Names are compared as the learner reads them: NFKC, without surrounding spaces, ignoring case (§5.3). */

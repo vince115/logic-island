@@ -650,7 +650,8 @@ export function cloudFromBlueprint(lessonId: string, summary: string, minutes: n
  * description's flows. SA07 on need MD2–MD6 and stay without rows; program-code pairing (†) comes with MD3 (§14.1a, 1).
  * SA-2a (2026-12-06) publishes SA06. MD2 (2026-12-09) builds the process notations, so SA07 (process modeling) has its
  * row: process-model on model-diagram alone. MD3 (2026-12-11) builds class diagrams and lets program-code pair with
- * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †; SA09 on wait for MD4–MD6.
+ * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †. MD4 (2026-12-11)
+ * builds sequence diagrams, so SA09 has its row; SA10 on wait for MD5 and MD6.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -663,8 +664,10 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA06: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'CA1'] },
   // MD2 (2026-12-09): process modeling, a BPMN diagram with lanes and a DFD context diagram with its level-1 decomposition.
   SA07: { blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] },
-  // MD3 (2026-12-11): class diagrams; † the same classes in C++, Java and Python. Mapped, not written: SA08 is a lesson of its own batch.
+  // MD3 (2026-12-11): class diagrams; † the same classes in four languages (SA-2c publishes SA08 with it).
   SA08: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD3'] },
+  // MD4 (2026-12-11): sequence diagrams beside a class diagram (MD3); SA-2c publishes SA09.
+  SA09: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD3', 'MD4'] },
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
@@ -677,9 +680,10 @@ export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4',
 /**
  * The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2 (the
  * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3 (class
- * diagrams: members, multiplicities, the class grid; program-code pairing), built 2026-12-11; MD4–MD6 are not built.
+ * diagrams: members, multiplicities, the class grid; program-code pairing), built 2026-12-11; MD4 (sequence diagrams:
+ * control and replies, fragments, scenarios, the class diagram beside), built 2026-12-11; MD5 and MD6 are not built.
  */
-export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3'];
+export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3', 'MD4'];
 /**
  * The engine stages of each capability a systems-analysis lesson may need, and which of them are built. MIS-0:
  * case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which the pattern accepts;
@@ -718,7 +722,7 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
  * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
  * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS15 and later wait for
- * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD3), stops the builder.
+ * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD4), stops the builder.
  * MIS-BPMN (2026-12-09): MIS04 and MIS08 add model-diagram (MD1, MD2) for their BPMN diagrams, as version 1.1.0.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
@@ -837,13 +841,13 @@ const UI_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapabilit
 ];
 /**
  * UI-0c's builder, shared since IXD-0 (2026-12-07) by the islands taught on the design panel with case-analysis beside
- * it (ui-design and interaction-design; DSY-1: design-systems): the lesson's row in `shapes` matches its blueprint activity, names a
+ * it (ui-design and interaction-design; DSY-1: design-systems; UX-1: ux-research, whose first lessons have no panel): the lesson's row in `shapes` matches its blueprint activity, names a
  * registered activity and needs only built stages of UI_STAGE_FAMILIES (the optional part's only when it is added).
  * `what` names the island's lessons in the messages ("a UI design"). uiFromBlueprint's answers and messages are the
  * ones it gave before (tests/ui-capability.test.ts asserts them word for word).
  */
-function designFromBlueprint(island: 'ui-design' | 'interaction-design' | 'design-systems', what: string, shapes: Readonly<Record<string, UiShape>>,
-  lessonId: string, summary: string, minutes: number, withOptional: boolean): Outline {
+function designFromBlueprint(island: 'ui-design' | 'ux-research' | 'interaction-design' | 'design-systems', what: string, shapes: Readonly<Record<string, UiShape>>,
+  lessonId: string, summary: string, minutes: number, withOptional: boolean, families = UI_STAGE_FAMILIES): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
   if (!b || b.islandId !== island) throw new Error(`${lessonId} is not ${what} lesson of the blueprint`);
   const s = shapes[lessonId];
@@ -853,7 +857,7 @@ function designFromBlueprint(island: 'ui-design' | 'interaction-design' | 'desig
   // The optional part's stages count only when it is added.
   const needs = withOptional ? [...s.stages, ...s.optionalStages ?? []] : s.stages;
   for (const stage of needs) {
-    const family = UI_STAGE_FAMILIES.find(f => f.pattern.test(stage));
+    const family = families.find(f => f.pattern.test(stage));
     if (!family) throw new Error(`${lessonId}: unknown engine stage ${stage}`);
     if (!family.built.includes(stage)) throw new Error(`${lessonId}: the ${family.capability} stage ${stage} is not built yet (the lesson needs ${needs.join(', ')})`);
   }
@@ -984,8 +988,8 @@ export function ixdFromBlueprint(lessonId: string, summary: string, minutes: num
  * blueprint's activities map as UI's and IXD's do: design-token-board and a11y-checker to dom-explorer, case-study-board
  * to dom-explorer or case-analysis, pipeline-diagram to dom-explorer; no activity is registered. W18d (token references
  * and tokens scoped to a selector) extends W18 and, like W18b and W18c, has no stage id of its own: DSY03 and DSY04's
- * aliases and theme overrides are W18. DSY11 (process-model, MD2) and DSY12 have no row yet: DSY11 waits for MD2, and
- * DSY12 publishes after DSY11 (an island's lessons are its first n).
+ * aliases and theme overrides are W18. DSY-4 (2026-12-11): DSY11 is process-model on model-diagram (BPMN, MD2) beside its
+ * case exercises, as SA06 pairs them, and DSY12 is the capstone (challenge-stages, as IXD14); every lesson has its row.
  */
 type DsyShape = UiShape;
 /** A page set with the panel and case exercises beside it: both capabilities are the lesson's own (as IXD's). */
@@ -1032,9 +1036,48 @@ export const DSY_SHAPES: Readonly<Record<string, DsyShape>> = {
   // output lines and team practices sorted, the pipeline's steps ordered (CA1). DSY-3's probe (2026-12-11): a fragment holds no script, so the
   // JSON is the text of a visible <pre>; the fixed script.js reads it and is the pipeline. No engine change.
   DSY10: dsyPage('pipeline-diagram', ['W1', 'W18', 'CA1'], ['advanced']),
+  // Governance and contribution (process-model, as SA07): the contribution process drawn in BPMN with lanes (MD1, MD2);
+  // governance models compared (CA1), a proposal triaged by a decision table (CA2), adoption as a derived rate and a
+  // chart (CA7, CA8). No page. The only row with model-diagram: dsyFromBlueprint adds its stage family.
+  DSY11: { blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none',
+    stages: ['MD1', 'MD2', 'CA1', 'CA2', 'CA7', 'CA8'], modes: [] },
+  // The capstone, a mini design system (challenge-stages, as IXD14): three token tiers and two themes on the panel (W18d,
+  // the page's switch clicked, W1; contrast, W15; the same across components, W16), three components' spec (CA1 matrix),
+  // their markup (advanced, W18c; W5), a component written on its own against requirements in both themes (challenge;
+  // W17's forced focus), documentation and the version plan (CA1, CA2).
+  DSY12: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['web-code', 'case-analysis', 'visualization'], visualization: 'challenge-stages',
+    stages: ['W1', 'W5', 'W15', 'W16', 'W17', 'W18', 'CA1', 'CA2'], modes: ['intermediate', 'advanced', 'challenge'] },
 };
+/** DSY-4: DSY11 draws BPMN, so this island's lessons may also need model-diagram's stages (as SA's); UX-1: so do UX's (UX02). */
+const DSY_STAGE_FAMILIES = [...UI_STAGE_FAMILIES, { pattern: /^MD\d$/, capability: 'model-diagram' as const, built: MODEL_STAGES_BUILT }];
 export function dsyFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
-  return designFromBlueprint('design-systems', 'a design systems', DSY_SHAPES, lessonId, summary, minutes, false);
+  return designFromBlueprint('design-systems', 'a design systems', DSY_SHAPES, lessonId, summary, minutes, false, DSY_STAGE_FAMILIES);
+}
+/**
+ * UX-1 (2026-12-11): a lesson of the ux-research island (UX 研究島) written from its blueprint outline,
+ * docs/curriculum/UX0_UX_RESEARCH_CAPABILITY.md §3. The island teaches research methods (questions and plans, interviews,
+ * surveys, observation, synthesis) on case-analysis, so its rows have no page and no panel mode; UX02's process-model
+ * keeps the case-analysis activity with MD2's BPMN subset beside it (§4 D1), as MIS04 and MIS08 do. case-study-board and
+ * requirements-board are the case-analysis activity here, as in MIS01. No capability, activity or engine stage is added;
+ * a stage not built stops the builder. UX05 on get their rows with their batches (UX10 waits for MD7, §4 D3).
+ */
+type UxShape = UiShape;
+const uxCase = (blueprint: string, stages: string[], capabilities: LessonCapability[] = ['case-analysis']): UxShape =>
+  ({ blueprint, activity: 'case-analysis', capabilities, visualization: 'none', stages, modes: [] });
+export const UX_SHAPES: Readonly<Record<string, UxShape>> = {
+  // UX, usability and interface design told apart, an observation described with the five quality components by a
+  // decision table (CA2), and findings, opinions and the assumptions under a design told apart (CA1).
+  UX01: uxCase('case-study-board', ['CA1', 'CA2']),
+  // The double diamond: activities sorted into phases, the plan ordered and its weeks added up (CA1), the next step after
+  // a test round (CA2), and the process with its iteration drawn in BPMN (MD1, MD2).
+  UX02: uxCase('process-model', ['CA1', 'CA2', 'MD1', 'MD2'], ['case-analysis', 'model-diagram']),
+  // Vague requests rewritten as research questions, the consent steps ordered (CA1), a method chosen by question (CA2).
+  UX03: uxCase('requirements-board', ['CA1', 'CA2']),
+  // Leading questions found, the guide and its follow-ups ordered, notes sorted (CA1), and which follow-up to ask (CA2).
+  UX04: uxCase('case-study-board', ['CA1', 'CA2']),
+};
+export function uxFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  return designFromBlueprint('ux-research', 'a UX research', UX_SHAPES, lessonId, summary, minutes, false, DSY_STAGE_FAMILIES);
 }
 /**
  * WEB-0 (2026-11-23): a web foundations lesson written from its blueprint outline (slug, title, objectives, concepts,
@@ -1185,7 +1228,7 @@ const networks: Outline[] = [
   programFromBlueprint('CN20', '把整座島接成一件作品：依時間順序追蹤筆電以 DHCP 取得位址、以 ARP 問出閘道的 MAC、以 DNS 解析 api.example.com，再經路由與 NAT、TCP 三向交握與 TLS 1.3 送出 HTTPS 請求，設計並實作一個在記憶體中處理原始 HTTP/1.1 請求的待辦事項 REST API 服務（以 FNV-1a 的 ETag 回應 304、以 Bearer token 區分 401 與 403、固定的檢查順序與 Cache-Control），用 dig、curl、ss、openssl 與 tcpdump 分層診斷錯誤的 DNS 紀錄、丟棄 443 的防火牆、只聽 127.0.0.1 的服務、過期的憑證與缺少的 Cache-Control，最後寫下 HTTPS、HSTS、快取、存取控制與防火牆規則的設定和設計取捨。', 120, 'challenge-stages'),
 ];
 
-/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA08 on wait for MD3–MD4. */
+/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA-2c (2026-12-11) adds SA08 on MD3 (§21, with program-code) and SA09 on MD4 (§22); SA10 on wait for MD5–MD6. */
 const systemsAnalysis: Outline[] = [
   // SA-1 (2026-12-04): the life cycle and methods (CA1, SA02 with CA2 decision tables), feasibility (CA3 finance), requirements (requirements-board).
   saFromBlueprint('SA01', '以校園圖書館系統走過規劃、分析、設計、實作、測試、部署與維護七個階段，認識各階段的目的、交付物與利害關係人，把工作清單歸到階段、排出檢查點的先後，並用示意數字比較缺陷越晚發現修正越貴的原因。', 45),
@@ -1199,6 +1242,10 @@ const systemsAnalysis: Outline[] = [
   // SA-2b (2026-12-09): process modeling on model-diagram's MD2 (DFD levels and balancing, BPMN with pools and lanes; the
   // product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from BPMN's and DFD's own).
   saFromBlueprint('SA07', '以校園圖書館與校園書店為例，畫出環境圖與分解後的第 1 層 DFD 並檢查平衡、黑洞與奇蹟，以 BPMN 的事件、工作、互斥與平行閘道、池與泳道及訊息流描述訂單處理流程，分辨 BPMN 與 DFD 的規定與本課的規則，比較現況與改善後的流程，再判斷何時用 DFD、何時用 BPMN。', 60),
+  // SA-2c (2026-12-11): class diagrams on model-diagram's MD3, with the † the product owner agreed to (SA0 §14.1a, 1:
+  // program-code beside model-diagram, for the class skeletons in four languages), and sequence diagrams on MD4.
+  { ...saFromBlueprint('SA08', '以校園圖書館系統為例，用名詞與動詞分析找出類別、屬性與操作，以關聯與多重性、聚合與組合、繼承、介面與相依畫出類別圖，分辨領域模型與設計類別圖、UML 的規定與本課的規則，再把類別圖寫成 C++、Java、Python 與 JavaScript 的類別骨架；練習替選課系統畫出類別圖並寫出選修的程式。', 75, true), extraLanguages: ['JavaScript'] },
+  saFromBlueprint('SA09', '以校園圖書館系統為例，用生命線與同步、非同步、回覆、建立四種訊息畫出物件之間的合作，看懂控制權怎麼交接，以 alt、opt、loop 片段表示不同的情況並依情境展開，從使用案例推導循序圖，再與類別圖互相對照，補齊缺少的操作。', 60),
 ];
 
 /** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS-3 (2026-12-08) adds MIS06–MIS09 on CA7–CA9 (built in MIS-3a); MIS10 on waits for CA10–CA11. */
@@ -1373,7 +1420,7 @@ const uiDesign: Outline[] = [
   // UI-5 (2026-12-07): the capstone (UI15): the book page of 《海風與燈塔》 evaluated and redesigned in five stages, each a
   // panel exercise (W18; stages 1–3 intermediate, 4–5 advanced) on challenge-stages, with its † case exercises (CA1: a
   // classify of the evaluation's findings and a matrix 「改動 × 原則」). The island is complete: UI01–UI15.
-  uiFromBlueprint('UI15', '替島嶼書店的書籍頁做一次完整的改版：先做設計評估並把問題分成標準、本課規範與設計指引，再分五關修正層級與分組、放上格線與間距尺度、整理字級與字體堆疊、以語意 token 做出達到對比的淺色與深色主題、補齊按鈕與欄位的狀態，最後寫成可以檢查的設計說明。', 110, true),
+  { ...uiFromBlueprint('UI15', '替島嶼書店的書籍頁做一次完整的改版：先做設計評估並把問題分成標準、本課規範與設計指引，再分五關修正層級與分組、放上格線與間距尺度、整理字級與字體堆疊、以語意 token 做出達到對比的淺色與深色主題、補齊按鈕與欄位的狀態，最後寫成可以檢查的設計說明。', 110, true), version: '1.0.1' },
 ];
 
 /**
@@ -1419,8 +1466,19 @@ const interactionDesign: Outline[] = [
   // finish, in five stages (challenge-stages): the spec (CA1 matrix), the form's errors (intermediate panel), keyboard and
   // focus (W18c), the first test round (classify with this lesson's decision table) and the confirmation step built against
   // interaction requirements (challenge). The island is complete: IXD01–IXD14.
-  ixdFromBlueprint('IXD14', '把島嶼書店的「預約取書」從互動規格做到可用鍵盤走完的原型：寫出每個部分的狀態，處理表單錯誤、焦點與載入，依第一輪測試決定修改，最後依互動需求自己完成確認步驟。', 90),
+  { ...ixdFromBlueprint('IXD14', '把島嶼書店的「預約取書」從互動規格做到可用鍵盤走完的原型：寫出每個部分的狀態，處理表單錯誤、焦點與載入，依第一輪測試決定修改，最後依互動需求自己完成確認步驟。', 90), version: '1.0.1' },
 ];
+/**
+ * UX-1 (2026-12-11): UX 研究島 opens with UX01–UX04 (UX0_UX_RESEARCH_CAPABILITY.md §5): UX and usability, the user-centered
+ * design process (with BPMN), research questions, plans and ethics, and interviews, all on one made-up case, 港灣運動中心.
+ */
+const uxResearch: Outline[] = [
+  uxFromBlueprint('UX01', '以虛構的「港灣運動中心」預約網站改版為例，區分使用者體驗、可用性與介面設計，用易學性、效率、易記性、錯誤與滿意度五個要素描述一次使用經驗，分辨假設、研究發現與個人意見，並找出設計決定背後還沒有驗證的假設。', 45),
+  uxFromBlueprint('UX02', '以港灣運動中心的預約系統改版為例，說明雙鑽石的探索、定義、發展、交付各階段的目的與產出，依工作彼此等待的關係排出研究與設計的時程，說明為何需要迭代，並把「測試沒有通過就回到發展」的設計流程畫成有泳道與結構化迴圈的 BPMN 圖。', 50),
+  uxFromBlueprint('UX03', '以港灣運動中心的第一輪研究為例，把「大家覺得好不好用」這類模糊的需求改寫成可回答的研究問題，依問題在質性或量化、態度或行為之間選擇方法，寫出一頁研究計畫，排出知情同意的步驟，並認識告知、最少蒐集、去識別、保存期限與撤回同意等資料保護原則（不是法律意見）。', 50),
+  uxFromBlueprint('UX04', '以港灣運動中心五種使用者的第二輪訪談為例，找出引導式、一次問兩件事與假設性的問題，排出 30 分鐘訪談大綱的漏斗順序，在回答之後放對追問，並把訪談筆記分成行為、情境與意見／感受，分開使用者做過的事與說會做的事。', 50),
+];
+
 /**
  * DSY-1 (2026-12-09): 設計系統島 opens with DSY01–DSY03 (DSY0_DESIGN_SYSTEMS_CAPABILITY.md §5): what a design system is
  * (case-analysis first), design tokens (beginner panel) and token tiers (W18d references, beginner and intermediate).
@@ -1430,12 +1488,14 @@ const designSystems: Outline[] = [
   dsyFromBlueprint('DSY02', '把色彩、字體與間距的設計決策寫成具名的 token，用設計控制面板設定 token 的值並檢查用到它們的元件，再從一段樣式找出寫死而應改用 token 的地方。', 50),
   dsyFromBlueprint('DSY03', '把扁平的 token 清單分成基礎、語意與元件三層，用別名讓語意 token 指向基礎 token、讓元件跟著語意 token，換一個基礎值時整個產品一起改變。', 55),
   dsyFromBlueprint('DSY04', '用語意 token 支援淺色與深色主題，在主題與品牌的規則裡覆寫語意 token、讓元件不必知道現在是哪個主題，並檢查每個主題、每個品牌的對比都合格。', 55),
-  dsyFromBlueprint('DSY05', '把元件拆成組成部分，定義變體、尺寸與狀態，讓不同變體的狀態分得出來且不只靠顏色、同一個狀態在每個變體一致，並算出組合數、刪掉不必要的變體。', 55),
-  dsyFromBlueprint('DSY06', '為元件設計清楚的屬性、型別與預設值，把一長串布林屬性改成組合與插槽，以決策表選預設值，寫出設計與工程共用的元件規格。', 50),
+  { ...dsyFromBlueprint('DSY05', '把元件拆成組成部分，定義變體、尺寸與狀態，讓不同變體的狀態分得出來且不只靠顏色、同一個狀態在每個變體一致，並算出組合數、刪掉不必要的變體。', 55), version: '1.0.1' },
+  { ...dsyFromBlueprint('DSY06', '為元件設計清楚的屬性、型別與預設值，把一長串布林屬性改成組合與插槽，以決策表選預設值，寫出設計與工程共用的元件規格。', 50), version: '1.0.1' },
   dsyFromBlueprint('DSY07', '為元件寫出鍵盤與朗讀行為的規格，把對比、焦點外框與狀態屬性做進元件，讓每個使用它的頁面都得到這一部分，分清楚元件與頁面各自負責什麼，再用一張驗收清單逐項檢查。', 55),
   dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45),
   dsyFromBlueprint('DSY09', '用語意化版本標示元件庫變更的影響並算出下一個版本號，寫出使用者看得懂的變更紀錄，為一個元件規劃廢棄、公告與遷移，決定何時可以移除。', 50),
   dsyFromBlueprint('DSY10', '看懂 token 從設計工具到程式的輸出管線，只修改一份 token 來源，讓同一組 token 輸出成網頁的 CSS 變數與 App 的常數，並找出破壞單一來源的做法。', 60),
+  dsyFromBlueprint('DSY11', '比較集中式與聯邦式治理各適合什麼情況，以 BPMN 畫出一個新元件從提案、審查到發布的貢獻流程，用決策表決定提案要不要收進設計系統，再從使用紀錄算出採用率，分辨它說了什麼、沒說什麼。', 50),
+  { ...dsyFromBlueprint('DSY12', '替一個剛獨立的小產品建立迷你設計系統：三層 token 與兩個主題、三個元件的規格與無障礙要求、一個自己完成的元件，最後寫出文件的結構與第一版之後的版本計畫。', 100), version: '1.0.1' },
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */
@@ -1479,11 +1539,11 @@ const dockerContainers: Outline[] = [
 /** CICD-1 (2026-11-23): the devops-cicd island's first lesson, on the devops-explorer capability (CICD0_DEVOPS_CAPABILITY.md); CICD-2 adds CICD02 on the terminal with engine stages E25 git and E26 forge, CICD-3 CICD03–CICD05 on E27 workflows and E28 actions, CICD-4 CICD06–CICD08 on E29 artifacts, CICD-5 CICD09 on E30 environments and E31 deploy hosts, CICD10 on the devops-explorer's rollouts (D2) and CICD11 on its dashboards (D3); CICD-6 CICD12 (D4 logs and the terminal), CICD13 (E30–E31 and D2) and CICD14 (E31 and D3); CICD-7 the capstone CICD15. */
 // CLD-1 (2026-12-09): the cloud infrastructure island's first lessons, from the blueprint (cloudFromBlueprint, CLD_SHAPES).
 const cloudInfrastructure: Outline[] = [
-  cloudFromBlueprint('CLD01', '以虛構的「燈塔書房」把網路書店搬上雲為情境：分辨 IaaS、PaaS 與 SaaS（和自建機房比較），以共同責任模型的矩陣標出每一層由誰負責，比較公有、私有與混合雲，並以按用量計費與固定成本的試算表找出在哪種流量下雲端比較划算（價格都是教學用的虛構數字）。', 45),
+  { ...cloudFromBlueprint('CLD01', '以虛構的「燈塔書房」把網路書店搬上雲為情境：分辨 IaaS、PaaS 與 SaaS（和自建機房比較），以共同責任模型的矩陣標出每一層由誰負責，比較公有、私有與混合雲，並以按用量計費與固定成本的試算表找出在哪種流量下雲端比較划算（價格都是教學用的虛構數字）。', 45), version: '1.0.1' },
   cloudFromBlueprint('CLD02', '為「燈塔書房」選擇雲端區域：依延遲、資料落地的法規與可用的服務比較候選區域，以決策表選出區域，理解可用區與一個可用區故障時的影響，並以帳號（專案）× 環境的矩陣規劃開發、測試與正式環境的隔離與權限邊界。', 45),
   cloudFromBlueprint('CLD03', '在虛構的「白鷺雲」開發帳號以命令列工具 egret 建立「燈塔書房」的雲端虛擬機：依工作負載與帳單從機型表選擇機型與映像，匯入 SSH 公鑰成金鑰對並核對主機金鑰指紋後登入，以第一次開機時執行一次的初始化腳本（user data）用 apt 安裝 nginx 並寫好首頁、從主控台找出失敗的腳本，再比較停止與終止對資料、公有 IP（固定 IP）與費用的影響，整理停止後仍在計費的磁碟與閒置的固定 IP（價格都是教學用的虛構數字）。', 50),
   cloudFromBlueprint('CLD04', '以「燈塔書房」在白鷺雲正式帳號裡的網路為情境：為 VPC 選一段不和其他網路重疊的 CIDR，切出分散在兩個可用區的公有與私有子網路，追蹤封包經過網際網路閘道、路由表與 NAT 閘道的路徑，理解私有子網路為什麼只能主動對外、不能被連入，再用安全群組（預設拒絕連入、依來源放行、已建立連線的回應自動通過）限制各層服務之間的連線。', 50),
-  cloudFromBlueprint('CLD05', '以「燈塔書房」在白鷺雲的正式帳號為情境：分清使用者、群組與角色，讀懂一份 JSON 政策允許了什麼，以決策表走過明確拒絕、允許與預設拒絕的評估順序與 MFA 條件，用角色 × 動作的矩陣依最小權限縮小過寬的權限，並以規則盤點存取金鑰清單，找出該輪替、該停用或該改用角色與暫時憑證的長期金鑰。', 50),
+  { ...cloudFromBlueprint('CLD05', '以「燈塔書房」在白鷺雲的正式帳號為情境：分清使用者、群組與角色，讀懂一份 JSON 政策允許了什麼，以決策表走過明確拒絕、允許與預設拒絕的評估順序與 MFA 條件，用角色 × 動作的矩陣依最小權限縮小過寬的權限，並以規則盤點存取金鑰清單，找出該輪替、該停用或該改用角色與暫時憑證的長期金鑰。', 50), version: '1.0.1' },
   cloudFromBlueprint('CLD06', '以「燈塔書房」在白鷺雲物件儲存「鷺倉」的儲存桶為情境：比較物件儲存與虛擬機上的檔案系統各適合放什麼，依存放量、讀取量與取回費選擇儲存類別，以生命週期規則把舊備份移到低頻存取與封存、保存期滿後刪除並試算規則前後的帳單，用版本控制救回誤刪與誤蓋的物件，以決策表判斷封鎖公開存取、儲存桶政策與物件 ACL 合起來是否讓物件公開，並以預簽章網址的到期時間把私有檔案暫時分享給外部的人（價格都是教學用的虛構數字）。', 50),
   cloudFromBlueprint('CLD07', '以「燈塔書房」把訂單與會員資料庫搬到白鷺雲的託管資料庫為情境：比較託管與在虛擬機上自建資料庫的責任分工，以自動備份、保留期與每 5 分鐘上傳的交易日誌算出故障時能還原到哪一刻、遺失多少資料，用讀取複本分擔報表與搜尋並處理複寫延遲造成的舊資料，比較多可用區的同步備用與提升非同步複本時遺失的寫入，安排維護時段，再以私有的連線端點與安全群組讓資料庫只接受私有子網路裡應用主機的連線（服務的設定與時間都是本課虛構的教學模型）。', 50),
 ];
@@ -1573,7 +1633,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'machine-learning': machineLearning, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'machine-learning': machineLearning, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'ux-research': uxResearch, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);
