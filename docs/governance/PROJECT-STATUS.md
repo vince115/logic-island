@@ -1,8 +1,8 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-11（Asia/Taipei）｜驗證基準：`origin/main` `d4e0a12`｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-11（Asia/Taipei）｜驗證基準：`origin/main` `2e30f8b`｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
-> 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（在 `d4e0a12` 上都是 up to date）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
+> 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（在 `2e30f8b` 上都是 up to date）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
 新 Session 開工順序：本檔 → [DEVELOPMENT-QUEUE](DEVELOPMENT-QUEUE.md)（取任務，不在佇列上的工作先找 Coordinator）→ [WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)（進行中的工作流與整合協定）→ [DECISION-REGISTER](DECISION-REGISTER.md) → [BRANCH-INVENTORY](BRANCH-INVENTORY.md) → [WORKTREE_LIFECYCLE](../handoff/WORKTREE_LIFECYCLE.md)。
 
@@ -10,8 +10,7 @@
 
 - **Coordinator**（唯一）：跨工作線整合、PR 合併（`gh pr merge --merge --match-head-commit`）、分支與 worktree 清理、開發排程、`docs/governance/` 維護。
 - **開發 Session**：實作、測試、commit、push、開 PR；把 main 併入自己的分支並重跑 gates；通過後把 PR 編號、head SHA、課數變化、共用檔案傳給 Coordinator；合併後做 Production 驗收並回報。**不自行合併到 main，不改 `docs/governance/`。**
-- 收斂期間（使用者 2026-12-10 指示）：不新增大型功能分支、不新增課程島工作線、不建立不必要的 Fork Session、不啟動新的架構重構；只完成現有工作、修整合衝突、補測試與治理。2026-12-11 收斂合併已完成（DEVELOPMENT-QUEUE §1），下一階段的工作要等使用者決定 §2 的排程後才開始。
-- 同時活躍的功能分支 3～5 個；完成一批、整合一批、清理一批，再啟動下一批。
+- 收斂已完成並於 2026-12-11 由使用者驗收。開發依 [DEVELOPMENT-QUEUE](DEVELOPMENT-QUEUE.md)：三條主線 DSY-3、ENG-MD3、ENG-ML0；同時最多三條活躍功能分支（長期規則在該檔 §4）。
 
 ## 2. 五大區域的真實課程完成度
 
@@ -19,31 +18,35 @@
 
 | 區域 | 規劃 | 已實作＝可互動＝已合併＝已部署 | 尚未完成 | 完成% | 缺的引擎與依賴 |
 |---|---|---|---|---|---|
-| 程式與資訊群島（CS） | 160 | 141 | 19 | 88.1% | SA08–SA20：model-diagram MD3–MD6、case-analysis CA4–CA6；MIS15–MIS20：CA11 |
-| AI 人工智慧群島（AI） | 160 | 29 | 131 | 18.1% | ML：data-explorer（D-09）；DL：訓練曲線（需 ML09）；AG：agent trace（需 LLM10）；LLM04 需 DL18；GEN03 需 DL01；OPS05 需 DL08 |
+| 程式與資訊群島（CS） | 160 | 141 | 19 | 88.1% | SA08–SA20：model-diagram MD3–MD6、case-analysis CA6；MIS15–MIS20：CA11 |
+| AI 人工智慧群島（AI） | 160 | 29 | 131 | 18.1% | ML：data-explorer（ENG-ML0）；DL：訓練曲線（需 ML09）；AG：agent trace（需 LLM10）；LLM04 需 DL18；GEN03 需 DL01；OPS05 需 DL08 |
 | 數位設計群島（Design） | 56 | 35 | 21 | 62.5% | UX：case-analysis＋model-diagram 的 UX 能力（UX-1 草稿在 `wip/ux-1`）；DSY07–DSY12：可撰寫（DSY11 用 MD2） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
 | 系統與雲端工程群島（SYS） | 89 | 81 | 8 | 91.0% | CLD08–CLD15：E42 terraform、E43 tf-state、RTO 欄位 |
 | **合計** | **520** | **341** | **179** | **65.6%** | |
+
+### 島嶼數的計法
+
+固定用這三個數，不混用：**規劃 29 座**（目錄上的課程島）＝**已開放 25 座**（至少一堂已發布）＋**尚未開放 4 座**（ML、DL、AG、UX）。已開放的 25 座中，**18 座全島完成**、7 座進行中（SA、MIS、LLM、GEN、OPS、DSY、CLD），所以尚未完成的島共 11 座。`互動實驗島` 不是課程島，不計入。
 
 ### 各島明細
 
 | 區域 | 島嶼 | 已發布／規劃 | 尚未完成 | 狀態 |
 |---|---|---|---|---|
 | CS | 基礎程式（F）、資料結構（DS）、演算法（AL）、程式語言（PL）、資料庫應用（DB）、計算機網路（CN） | 各 20／20 | 0 | 全島完成 |
-| CS | 系統分析與設計（SA） | 7／20 | SA08–SA20（13） | 缺 MD3–MD6、CA4–CA6 |
+| CS | 系統分析與設計（SA） | 7／20 | SA08–SA20（13） | 缺 MD3–MD6（ENG-MD3 進行中）、CA6（CA4 已實作，CA5 選用） |
 | CS | 管理資訊系統（MIS） | 14／20 | MIS15–MIS20（6） | 缺 CA11 |
 | AI | AI 基礎（AIF） | 20／20 | 0 | 全島完成 |
-| AI | 機器學習（ML） | 0／25 | 25 | 缺 data-explorer；教學方式待 D-09 |
+| AI | 機器學習（ML） | 0／25 | 25 | ENG-ML0 進行中（規格與引擎可行性） |
 | AI | 深度學習（DL） | 0／25 | 25 | 缺訓練曲線；DL01 需 ML09 |
 | AI | 大型語言模型（LLM） | 3／25 | 22 | llm-explorer 已備妥；LLM04 需 DL18 |
 | AI | 生成式 AI（GEN） | 2／20 | 18 | 已備妥；GEN03 需 DL01 |
 | AI | AI 代理（AG） | 0／25 | 25 | 缺 agent trace；AG01 需 LLM10 |
 | AI | AI 工程與 MLOps（OPS） | 4／20 | 16 | OPS05 需 DL08 |
 | Design | UI 設計（UI） | 15／15 | 0 | 全島完成 |
-| Design | UX 研究（UX） | 0／15 | 15 | 缺能力；UX01–UX04 草稿在 `wip/ux-1`（暫停） |
+| Design | UX 研究（UX） | 0／15 | 15 | 缺能力；UX01–UX04 草稿在 `wip/ux-1`，等 ENG-MD3 |
 | Design | 互動設計（IXD） | 14／14 | 0 | 全島完成 |
-| Design | 設計系統（DSY） | 6／12 | DSY07–DSY12（6） | 已備妥（DSY-3 暫停中） |
+| Design | 設計系統（DSY） | 6／12 | DSY07–DSY12（6） | DSY-3 進行中（DSY07–DSY10）；DSY11、DSY12 為同一條線的下一批 |
 | Web | 網頁基礎（WEB）15、前端開發（FE）15、響應式設計（RWD）12、行動應用（MOB）13 | 全部完成 | 0 | 全島完成 |
 | SYS | Linux（LNX）15、Docker（DKR）15、網路與伺服器（SRV）14、CI/CD（CICD）15、Kubernetes（KUB）15 | 全部完成 | 0 | 全島完成 |
 | SYS | 雲端基礎設施（CLD） | 7／15 | CLD08–CLD15（8） | 缺 E42、E43、RTO 欄位；CLD08 的命名待確認 |
@@ -58,7 +61,7 @@
 |---|---|---|
 | 3D 世界與區域地圖 | 部署：首頁世界、`/regions/*`。多區域世界（P8）與 P9.3–P9.8c 視覺升級：合併、旗標關閉 | P9.8c #38；啟用依 `docs/planning/P9_8C_RELEASE_GATE.md`（D-03）。A1-P Preview 被 Vercel SSO 擋住（D-04）。P9 文件 #17、#19 已於 2026-12-10 合併 |
 | 課程導覽與 Sidebar | 部署 | `a8f5917`（2026-11-12）；R6 區域概覽 |
-| 互動實驗引擎 | 部署：program-code、python-code、sql 系列、network-protocol、terminal E1–E41（E41 `cloud`，#159）、web-code W1–W18d、devops-explorer D1–D6、llm-explorer、case-analysis CA1–CA10、model-diagram MD1–MD2（MIS04、MIS08 也已用 BPMN，#162） | 缺：ML data-explorer、DL 訓練曲線、AG agent trace、UX 能力、CA4–CA6、CA11、MD3–MD6、E42／E43 |
+| 互動實驗引擎 | 部署：program-code、python-code、sql 系列、network-protocol、terminal E1–E41（E41 `cloud`，#159）、web-code W1–W18d、devops-explorer D1–D6、llm-explorer、case-analysis CA1–CA10、model-diagram MD1–MD2（MIS04、MIS08 也已用 BPMN，#162） | 缺：ML data-explorer、DL 訓練曲線、AG agent trace、UX 能力、CA5（選用）、CA6、CA11、MD3–MD6、E42／E43 |
 | 學習進度與解鎖 | 部署 | 先修＝編號順序（`curriculum-queue.ts` 的規則）；完成狀態存在瀏覽器 |
 | 試煉與 Exam Engine | 骨架＋互動，**Production 未啟用**（`LOGIC_ISLAND_TRIALS=1` 才建置；Production `/trials` 404） | main 上 53 題可作答；5 個考試（APCS、MOEX、銀行 IT、iPAS AIAP、CCAR-F）皆 `planned` |
 | 題庫發布與模擬考 | 部分在分支上 | 結構檢查、免費練習、自動發布工具在 `origin/trials/mvp`（`8c36677`，未合併，D-05）。私有題庫只在 `../logic-island-private/question-bank` |
@@ -82,32 +85,19 @@
 | #161 | CLD-3a：CLD06、CLD07 | 338 | `14948f3` | success | success | 通過 |
 | #162 | MIS-BPMN：MIS04、MIS08 升為 1.1.0 | 338 | `a0bca32` | success | success | 通過 |
 | #163 | 課程頁手機控制項 16 px 下限 | 338 | `3793a66` | success | success | 通過（8/8） |
-| #164 | DSY-2：DSY04–DSY06 | 341 | `d4e0a12` | 見本次 PR 描述 | success | 14/16：DSY06 兩個固定範例頁連結了不存在的 `style.css`，被 frame 的 CSP 擋下而在 console 留下 2 個錯誤（畫面與檢查正確）；修正為 FIX-DSY06 |
+| #164 | DSY-2：DSY04–DSY06 | 341 | `d4e0a12` | success | success | 14/16：DSY06 兩個固定範例頁連結了不存在的 `style.css`，被 frame 的 CSP 擋下而在 console 留下 2 個錯誤（畫面與檢查正確）；由 #166 修正 |
+| #165 | 收斂治理紀錄 | 341 | `44a8b5b` | 被下一次推送取代 | success | — |
+| #166 | DSY06 固定範例頁不再連結不存在的 `style.css`；契約測試 | 341 | `2e30f8b` | success | success | 通過（16/16；全課 console 掃描與預期清單一致） |
 
-- 2026-12-11 探測：`/`、`/curriculum`、`/regions/cs`、`/regions/ai`、`/regions/design`、`/regions/web`、`/regions/sys` 皆 200；`/trials` 404（旗標關，符合預期）。`d4e0a12` 的 gates 與 Vercel 狀態見本次治理 PR 的描述。
+- 2026-12-11 探測：`/`、`/curriculum`、`/regions/cs`、`/regions/ai`、`/regions/design`、`/regions/web`、`/regions/sys` 皆 200；`/trials` 404（旗標關，符合預期）。`2e30f8b` 的 gates 與 Vercel 都是 success。
 
-## 5. Claude Session 整理清單（2026-12-11）
+## 5. Claude Session（2026-12-11）
 
-Coordinator 不能封存其他 Session；「封存」列由使用者在側欄操作（D-10）。
+**唯一的 Coordinator 是 `local_b5d7bb82`**；同名的 `local_e5098c97` 是重複的，已停止工作且沒有獨有內容（其未推送分支已備份並整合）。
 
-| Session | 原始任務 | Branch／worktree／PR | 未完成工作 | 建議 |
-|---|---|---|---|---|
-| Logic Island 全域開發盤點與分支治理（`local_b5d7bb82`） | 全域盤點、整合、治理 | `governance/*`；#153、本次 PR | 持續 | **保留：唯一 Coordinator** |
-| Logic Island 全域開發盤點與分支治理（`local_e5098c97`，同名） | 同上（2026-12-10 開始；盤點期間合併了數個 PR） | 備份 `20261210-coordinator-unpushed` | 已交接給 `local_b5d7bb82` | **封存**（避免兩個同名 Coordinator） |
-| 多群島學習架構 v2 規劃（`local_69365bc6`） | 課程主 Session：DSY、整合協定、16 px 修正 | #160、#163、#164 已合併；worktree `dsy` 已移除 | FIX-DSY06；DSY-3 暫停 | 保留 |
-| 多群島學習架構 v2 規劃 (fork)（`local_b8da6c79`） | CLD | #159、#161 已合併；`logic-island-cn0` 已移除 | CLD-3b 以後暫停 | 暫停（保留到 CLD 排程） |
-| MD2 flow engine, then SA07…（`local_9e4c6903`） | MD2、SA07、BPMN 加強、UX-1 | #154、#162 已合併；`origin/wip/ux-1`（`eefd740`） | UX-1 暫停 | 暫停（保留到 ENG-MD3／UX 排程） |
-| CA10 and warehouse dataset…（`local_90a14a84`） | CA10、MIS-4b | #158 已合併；worktree `mis4` 已移除 | 無 | **封存** |
-| 五區域架構擴展（`local_50a6afa2`） | SYS 區域、P6 | #7 | #7 待決（D-07） | 使用者看過後封存 |
-| Fix P9 phone layout（`local_19d0bcaf`） | P9 手機版面 | app worktree `frosty-driscoll-74c96c`，#35 | D-07 | 暫停 |
-| 多區域 3D 世界架構（`local_1a4ec68a`） | P8／P9 世界 | #17 已合併 | 旗標啟用待 D-03 | 暫停 |
-| 訪客在線人口系統（`local_d2e793ca`） | 在線人口 | `logic-island-presence`，#44 Draft | D-06 | 暫停 |
-| 共用試煉系統架構評估（`local_3282c47f`） | 試煉 | `origin/trials/mvp` | D-05 | 暫停 |
-| P9 架構與製作規格盤點（`local_4aab3705`） | P9 S0 | #19 已合併 | 無 | **封存** |
-| 五區域架構擴展 (fork)（`local_5b459d1b`） | P9.8c 基準 | #43 已合併 | 無 | **封存** |
-| 自主課程補完（`local_8b782ae7`） | 早期課程批次 | #84 已合併 | 無 | **封存** |
-| logic-island-p8 工作目錄清理（`local_bc44a495`） | worktree 清理 | #67 已合併 | 無 | **封存** |
-| Git Worktree 審計與整合（`local_fcbc72be`） | worktree 規範 | #45 已合併 | 無 | **封存** |
-| 導覽系統與 Sidebar 改版（`local_a97681fd`） | Sidebar | `a8f5917` 已在 main | 無 | **封存** |
-| 考題系統 localhost 檢查（`local_a67801e5`） | 本機檢查 | — | 無 | **封存** |
-| 專案更名（`local_6ee9d464`） | 更名 | — | 無 | **封存** |
+| 處置 | Session |
+|---|---|
+| 保留：Coordinator | Logic Island 全域開發盤點與分支治理 `local_b5d7bb82` |
+| 保留：主線 | v2 規劃 `local_69365bc6`（DSY-3）、MD2 flow engine… `local_9e4c6903`（ENG-MD3）、v2 規劃 (fork) `local_b8da6c79`（ENG-ML0） |
+| 保留：等產品決定 | 多區域 3D 世界架構 `local_1a4ec68a`（D-03）、Fix P9 phone layout `local_19d0bcaf`（D-07）、訪客在線人口系統 `local_d2e793ca`（D-06）、共用試煉系統架構評估 `local_3282c47f`（D-05） |
+| **可封存（使用者在側欄操作）** | 全域開發盤點與分支治理（重複）`local_e5098c97`；CA10 and warehouse dataset… `local_90a14a84`；自主課程補完 `local_8b782ae7`；五區域架構擴展 `local_50a6afa2` 與其 fork `local_5b459d1b`；P9 架構與製作規格盤點 `local_4aab3705`；logic-island-p8 工作目錄清理 `local_bc44a495`；Git Worktree 審計與整合 `local_fcbc72be`；導覽系統與 Sidebar 改版 `local_a97681fd`；考題系統 localhost 檢查 `local_a67801e5`；專案更名 `local_6ee9d464` |
