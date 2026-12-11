@@ -116,10 +116,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
   // LLM-1: LLM01–LLM03; LLM04 needs DL18 of the deep learning island.
-  // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07; the units of ML08 on come with their lessons.
+  // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07, ML-3 ML08–ML10, ML-4 ML11–ML13; the units of ML14 on come with their lessons.
   'machine-learning': [
     { title: '從問題到可以訓練的資料', summary: '機器學習的流程與任務類型、規則或機器學習、訓練與測試分開、基準；NumPy 陣列與 pandas 資料表；描述統計、圖表、離群值與相關；缺值、縮放、編碼、切分與資料洩漏', lessonIds: range('ML', 1, 4) },
     { title: '迴歸：用一條線預測數字', summary: '最小平方法、MSE、梯度下降、多元線性迴歸與係數的解讀、R²；多項式的次數、過擬合與欠擬合、偏差與變異、學習曲線；L2 與 L1 懲罰、正則化強度、Ridge、Lasso 與 Elastic Net', lessonIds: range('ML', 5, 7) },
+    { title: '分類：把資料分到對的類別', summary: '距離、k 值、決策邊界、特徵縮放與維度詛咒；sigmoid、對數勝算、交叉熵、決策門檻與 softmax；先驗與後驗、條件獨立、詞袋模型與拉普拉斯平滑', lessonIds: range('ML', 8, 10) },
+    { title: '樹與集成：一棵樹到一整片森林', summary: 'Gini 不純度、熵與資訊增益、節點分裂、樹深度與剪枝、把樹寫成規則；bootstrap、bagging、特徵隨機抽樣、投票與袋外分數；殘差擬合、學習率、輪數與提早停止', lessonIds: range('ML', 11, 13) },
   ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },
@@ -233,10 +235,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '資料密集介面與綜合專題', summary: '表格文字靠左、數字靠右並使用等寬數字，依情境選擇密集或舒適的列高，表頭和資料分得出來，灰色小字也達到 AA；儀表板讓主要指標最大最前、相關指標成組，判斷問題該用表格、圖還是單一數字回答，窄螢幕上的表格在自己的區域裡捲動或重排，頁面本身不左右捲動；綜合專題把一個畫面從評估到改版走完：先把問題分成標準、本課規範與設計指引，再分五關修正層級與分組、格線與間距、字體、語意 token 與深色主題、元件狀態，最後寫成可以檢查的設計說明', lessonIds: range('UI', 14, 15) },
   ],
   // UX-1 (2026-12-11): UX 研究島 opens with its first units: UX01–UX03 (what UX is, the process, the plan) and UX04
-  // (interviews); UX05 and UX06 join the second one in UX-2.
+  // (interviews). UX-2 (2026-12-11): UX05 and UX06 (surveys, observation) join the second one, and 研究整理與呈現 opens
+  // with UX07–UX09 (affinity diagrams, personas and JTBD, journey maps).
   'ux-research': [
     { title: '體驗、流程與研究計畫', summary: '使用者體驗、可用性與介面設計的分別，可用性的五個要素，假設、研究發現與個人意見；以使用者為中心的設計原則與雙鑽石的四個階段，迭代與研究設計的時程，以 BPMN 畫出有迴圈的設計流程；把模糊的需求改寫成研究問題，依問題選擇研究方法，一頁研究計畫、知情同意與資料保護的原則', lessonIds: range('UX', 1, 3) },
-    { title: '質性與量化研究', summary: '使用者訪談能回答與不能回答的問題，不帶引導的問題，漏斗式的訪談大綱與追問，把筆記分成行為、情境與意見，分開說的與做的', lessonIds: range('UX', 4, 4) },
+    { title: '質性與量化研究', summary: '使用者訪談能回答與不能回答的問題，不帶引導的問題，漏斗式的訪談大綱與追問，把筆記分成行為、情境與意見；問卷的題目、選項、題型與量表，抽樣與回收率，以比例、平均與分布解讀結果並說出限制；情境訪查與師徒模式，什麼時候看、什麼時候問，說法與行為的落差，把觀察整理成紀錄', lessonIds: range('UX', 4, 6) },
+    { title: '研究整理與呈現', summary: '把紀錄拆成一張一件事的便條，以親和圖由下而上歸成主題，寫成有證據的洞察；依做法分組的人物誌，檢查依據、避免刻板印象，用 JTBD 寫出使用者要完成的工作；旅程地圖的階段、接觸點、感受與痛點，讀懂情緒曲線，把痛點改寫成機會並決定先改哪裡', lessonIds: range('UX', 7, 9) },
   ],
   // IXD-0 (2026-12-07): the interaction-design island is prepared for authoring; its units come with its first lessons (IXD-1).
   // IXD-1a (2026-12-07): the island's first unit, its three Beginner lessons IXD01–IXD03 (IXD04 on, Intermediate, start the next units).

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { problems, REQUIRED } from '../scripts/ci/gates.mjs';
@@ -61,6 +61,25 @@ describe('the workflow gives the verdict every job', () => {
   });
   it('a newer push cancels only its own pull request; each main commit keeps its own run', () => {
     expect(workflow).toContain("group: trials-ci-${{ github.event_name == 'push' && github.sha || github.ref }}");
+  });
+  it('every test file runs: what the full run leaves out, another job runs by name', () => {
+    const commands = [...workflow.matchAll(/^ {8}run: (.*pnpm exec vitest run.*)$/gm)].map(m => m[1]);
+    const full = commands.filter(c => c.includes('--exclude'));
+    expect(full).toHaveLength(1);
+    expect(jobs.get('unit')).toContain(full[0]);
+    // The full run takes every file: no path, no name filter, no shard, nothing that passes without tests.
+    expect(full[0].replace(/ --exclude \S+/g, '')).toBe('pnpm exec vitest run --maxWorkers=2');
+    const excluded = [...full[0].matchAll(/--exclude (\S+)/g)].map(m => m[1]);
+    expect(new Set(excluded).size).toBe(excluded.length);
+    for (const file of excluded) {
+      expect(existsSync(path.join(ROOT, file)), file).toBe(true);
+      const by = commands.filter(c => c !== full[0] && c.split(' ').includes(file));
+      expect(by, file).toHaveLength(1);
+      expect(by[0], file).not.toMatch(/--(?:testNamePattern|shard|passWithNoTests|exclude)\b| -t /);
+    }
+  });
+  it('the jobs that run compiled programs fail when a compiler is missing: those tests would be skipped', () => {
+    for (const id of ['unit', 'programs']) expect(jobs.get(id), id).toContain('run: javac -version && java -version && g++ --version && python3 --version');
   });
   it('the time limit stays', () => { expect(jobs.get('verify')).toMatch(/^ {4}timeout-minutes: 45$/m); });
   it('the job reader sees a job that nobody declared', () => {

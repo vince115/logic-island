@@ -49,17 +49,7 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
-      # The curriculum tests compile and run the Java, C++ and Python examples (g++ and python3 come with the runner).
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
-        with:
-          distribution: temurin
-          java-version: '25'
       - run: pnpm install --frozen-lockfile
-      # WEB-0: the web-code lessons' pages are checked in a real browser (tests/curriculum-webcode.test.ts and
-      # tests/webcode-runner.test.ts): Playwright's headless Chromium and the system libraries it needs. With CI set, those
-      # tests fail instead of skipping when the browser is missing.
-      - name: Chromium for the web-code lesson tests
-        run: pnpm exec playwright install --with-deps --only-shell chromium
       # T.3J: this job never has the private bank; if a checkout ever held one, its gates would not be the public ones.
       - name: No private bank in this checkout
         run: test ! -e private && test -z "${LOGIC_ISLAND_PRIVATE_BANK:-}"
@@ -98,19 +88,6 @@ jobs:
         run: pnpm exec vitest run tests/trials-public-bank.test.ts tests/trials-exposure.test.ts tests/trials-fixed-papers.test.ts tests/trials-session-retention.test.ts tests/trials-attempt-history.test.ts tests/trials-quarantine.test.tsx tests/trials-paper-policy.test.ts tests/trials-ci-base.test.ts tests/trials-ci-bootstrap.test.ts tests/trials-ci-event-matrix.test.ts tests/trials-ci-workflow.test.ts tests/trials-ci-artifacts.test.ts tests/trials-cross-certification.test.ts tests/trials-historical-regression.test.ts
       - name: Trials tests
         run: pnpm exec vitest run tests/trials
-      - name: Full Vitest
-        # Two workers on the 4-core runner: the CPU-bound files (highlight, curriculum) must not starve each other.
-        # WEB-3: the two files that drive a real browser run in their own step below. Chromium is several processes of
-        # its own; beside two busy workers it pushed CPU-bound tests of other files past their 5 s limit.
-        # GEN-1: python-capability runs every Python program twice (two hash seeds), one process each; beside two busy
-        # workers on a shared runner a single program passed its 5 s limit, so it runs in its own step below too.
-        # PY1: python-science needs installed packages, so it runs in the ml-python job.
-        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts
-      - name: Web-code pages in Chromium
-        run: pnpm exec vitest run tests/webcode-runner.test.ts tests/curriculum-webcode.test.ts --maxWorkers=1
-      - name: Python programs under two hash seeds
-        run: pnpm exec vitest run tests/python-capability.test.ts --maxWorkers=1
-
       # T.3F (docs/exam-system/30 §9): every revision against its recorded fingerprint (explanations included, legacy hash
       # or not), and — when the base commit has a manifest — no recorded entry rewritten or dropped. Never repairs.
       # T.3G: every fixed paper against its registered version (docs/exam-system/31 §6).
@@ -191,6 +168,94 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # GOV-CI-01: the long suites run beside verify instead of inside it. Together the four test jobs run every test file
+  # exactly as before: `unit` runs all of them but the ones it excludes, and each of those is named by another job
+  # (tests/ci-gates.test.ts). Nothing is sharded by guesswork and nothing depends on which files changed.
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0; pnpm version from package.json "packageManager"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      # The curriculum tests compile and run the Java, C++ and Python examples (g++ and python3 come with the runner).
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '25'
+      # A test whose compiler is missing is skipped, not failed: without them this job must not run at all.
+      - name: The compilers are there
+        run: javac -version && java -version && g++ --version && python3 --version
+      - run: pnpm install --frozen-lockfile
+      - name: No private bank in this checkout
+        run: test ! -e private && test -z "${LOGIC_ISLAND_PRIVATE_BANK:-}"
+      - name: Full Vitest
+        # Two workers on the 4-core runner: the CPU-bound files (highlight, curriculum) must not starve each other.
+        # WEB-3, GEN-1, GOV-CI-01: the files that start a browser or a program for each test run in jobs of their own;
+        # beside two busy workers they pushed other tests past their 5 s limit.
+        # PY1: python-science needs installed packages, so it runs in the ml-python job.
+        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts --exclude tests/curriculum-code.test.ts
+
+  # The lessons' programs in four languages, compiled and run: one file of the suite, and by itself a third of its time.
+  programs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0; pnpm version from package.json "packageManager"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      # The curriculum tests compile and run the Java, C++ and Python examples (g++ and python3 come with the runner).
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '25'
+      # A test whose compiler is missing is skipped, not failed: without them this job must not run at all.
+      - name: The compilers are there
+        run: javac -version && java -version && g++ --version && python3 --version
+      - run: pnpm install --frozen-lockfile
+      - name: No private bank in this checkout
+        run: test ! -e private && test -z "${LOGIC_ISLAND_PRIVATE_BANK:-}"
+      - name: Lesson programs
+        run: pnpm exec vitest run tests/curriculum-code.test.ts --maxWorkers=1
+      - name: Python programs under two hash seeds
+        run: pnpm exec vitest run tests/python-capability.test.ts --maxWorkers=1
+
+  webcode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0; pnpm version from package.json "packageManager"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # WEB-0: the web-code lessons' pages are checked in a real browser (tests/curriculum-webcode.test.ts and
+      # tests/webcode-runner.test.ts): Playwright's headless Chromium and the system libraries it needs. With CI set, those
+      # tests fail instead of skipping when the browser is missing.
+      - name: Chromium for the web-code lesson tests
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: No private bank in this checkout
+        run: test ! -e private && test -z "${LOGIC_ISLAND_PRIVATE_BANK:-}"
+      - name: Web-code pages in Chromium
+        run: pnpm exec vitest run tests/webcode-runner.test.ts tests/curriculum-webcode.test.ts --maxWorkers=1
+
   # PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the scientific Python lessons' programs, really run. A job of its own,
   # beside verify: it adds nothing to verify's time, and the packages reach nothing else (no build, no other test).
   ml-python:
@@ -222,7 +287,7 @@ jobs:
 
   # GOV-01: fails closed. It runs after every job whatever became of it, and passes only when each one succeeded.
   gates:
-    needs: [verify, ml-python]
+    needs: [verify, unit, programs, webcode, ml-python]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

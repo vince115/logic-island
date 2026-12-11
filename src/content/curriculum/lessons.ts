@@ -448,6 +448,14 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML05: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: true },
   ML06: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: false },
   ML07: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: true },
+  // ML-3: classification (ME2). probability-explorer is not built: ML10's word probabilities are the naive Bayes explorer.
+  ML08: { blueprint: 'classification-explorer', activity: 'classification-explorer', python: true },
+  ML09: { blueprint: 'classification-explorer', activity: 'classification-explorer', python: true },
+  ML10: { blueprint: 'probability-explorer', activity: 'classification-explorer', python: true },
+  // ML-4: trees (ME3). ML11 is a calculation lesson, without Python.
+  ML11: { blueprint: 'decision-tree-explorer', activity: 'decision-tree-explorer', python: false },
+  ML12: { blueprint: 'decision-tree-explorer', activity: 'decision-tree-explorer', python: true },
+  ML13: { blueprint: 'decision-tree-explorer', activity: 'decision-tree-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -1077,7 +1085,7 @@ export function dsyFromBlueprint(lessonId: string, summary: string, minutes: num
  * surveys, observation, synthesis) on case-analysis, so its rows have no page and no panel mode; UX02's process-model
  * keeps the case-analysis activity with MD2's BPMN subset beside it (§4 D1), as MIS04 and MIS08 do. case-study-board and
  * requirements-board are the case-analysis activity here, as in MIS01. No capability, activity or engine stage is added;
- * a stage not built stops the builder. UX05 on get their rows with their batches (UX10 waits for MD7, §4 D3).
+ * a stage not built stops the builder. UX10 on get their rows with their batches (UX10 waits for MD7, §4 D3).
  */
 type UxShape = UiShape;
 const uxCase = (blueprint: string, stages: string[], capabilities: LessonCapability[] = ['case-analysis']): UxShape =>
@@ -1093,6 +1101,17 @@ export const UX_SHAPES: Readonly<Record<string, UxShape>> = {
   UX03: uxCase('requirements-board', ['CA1', 'CA2']),
   // Leading questions found, the guide and its follow-ups ordered, notes sorted (CA1), and which follow-up to ask (CA2).
   UX04: uxCase('case-study-board', ['CA1', 'CA2']),
+  // Flawed survey questions sorted (CA1), the question type chosen (CA2), the answers counted, averaged and compared by
+  // group (CA7) and read off a bar chart (CA8); the blueprint's data-explorer is the case-analysis activity here, as at MIS06.
+  UX05: uxCase('data-explorer', ['CA1', 'CA2', 'CA7', 'CA8']),
+  // What people say set against what they do, the visit ordered, notes sorted (CA1), and when to step in (CA2).
+  UX06: uxCase('case-study-board', ['CA1', 'CA2']),
+  // Notes split, grouped into themes and turned into insights with evidence (CA1), and how far the evidence goes (CA2).
+  UX07: uxCase('case-study-board', ['CA1', 'CA2']),
+  // A persona's lines checked against the research, stereotypes found, jobs to be done told from features (CA1, CA2).
+  UX08: uxCase('requirements-board', ['CA1', 'CA2']),
+  // A journey map as a stage table (CA1, CA2), its emotion curve from rated stages (CA7, CA8); no drawing (UX0 §4 D2).
+  UX09: uxCase('process-model', ['CA1', 'CA2', 'CA7', 'CA8']),
 };
 export function uxFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   return designFromBlueprint('ux-research', 'a UX research', UX_SHAPES, lessonId, summary, minutes, false, DSY_STAGE_FAMILIES);
@@ -1256,7 +1275,7 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA05', '以校園圖書館系統為例，把需求候選寫成可驗證的功能與非功能需求、符合 INVEST 的使用者故事與 Given–When–Then 驗收條件，再用 MoSCoW 在容量之內排出第一版，並以追溯矩陣連結需求、設計與測試。', 60),
   // SA-2a (2026-12-06): use-case modeling, the first lesson on model-diagram (MD1: a use-case diagram built in the structured
   // editor, the product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from UML's own) with case-analysis (CA1) for the use-case description.
-  saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60),
+  { ...saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60), version: '1.0.1' },
   // SA-2b (2026-12-09): process modeling on model-diagram's MD2 (DFD levels and balancing, BPMN with pools and lanes; the
   // product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from BPMN's and DFD's own).
   saFromBlueprint('SA07', '以校園圖書館與校園書店為例，畫出環境圖與分解後的第 1 層 DFD 並檢查平衡、黑洞與奇蹟，以 BPMN 的事件、工作、互斥與平行閘道、池與泳道及訊息流描述訂單處理流程，分辨 BPMN 與 DFD 的規定與本課的規則，比較現況與改善後的流程，再判斷何時用 DFD、何時用 BPMN。', 60),
@@ -1389,6 +1408,14 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML05', '用一條直線預測一個數字：親手調整斜率與截距，看著 MSE 變大變小，理解最小平方法在找什麼；再讓梯度下降一步一步走到同一個答案，看學習率太大時怎麼發散；最後用 scikit-learn 訓練多元線性迴歸，解讀每個係數，並以 MSE、RMSE 與 R² 報告模型在測試集的表現。', 60),
   mlFromBlueprint('ML06', '同一份資料用 1 次到 12 次的多項式去擬合，比較訓練誤差與測試誤差，分辨欠擬合與過擬合；用二十批新資料看偏差與變異怎麼消長，讀懂學習曲線，判斷該蒐集更多資料還是換一個容量不同的模型，並提出兩種以上的改善方法。', 50),
   mlFromBlueprint('ML07', '在誤差之外，替太大的係數加上代價：比較 L2（Ridge）與 L1（Lasso）兩種懲罰，調整 α 看 Ridge 的係數縮小、Lasso 的係數歸零，用驗證誤差選出合適的強度，說明 Elastic Net 的用途，並解釋為什麼正則化之前要先標準化。', 60),
+  // ML-3 (2026-12-11): classification (ME2, docs/curriculum/ML3A_CLASSIFICATION_EXPLORER.md).
+  mlFromBlueprint('ML08', '新資料像誰，就猜它跟誰同一類：手算歐氏距離與曼哈頓距離，找出最近的 k 個鄰居投票；調整 k 看決策邊界從鋸齒變平滑，用驗證集選出 k；比較縮放前後的鄰居，說明單位大的特徵為什麼會主導結果，再分析 k-NN 每次預測的成本與維度詛咒。', 60),
+  mlFromBlueprint('ML09', '把一個線性分數變成 0 到 1 的機率：用 sigmoid 與對數勝算解讀係數，比較交叉熵與平方誤差，說明為什麼「很有把握卻猜錯」要罰得重；調整決策門檻，看誤報與漏掉怎麼消長；再以 softmax 分出三個類別，並用 scikit-learn 訓練與檢查。', 60),
+  mlFromBlueprint('ML10', '數一數每個詞在兩類訊息裡出現幾次，用貝氏定理把先驗機率乘上每個詞的機率，親手算出一則訊息是不是垃圾訊息；說明條件獨立的假設哪裡不對、為什麼還是有用，以拉普拉斯平滑處理沒看過的詞，用對數避免下溢，並訓練一個文字分類器。', 60),
+  // ML-4 (2026-12-11): trees (ME3, docs/curriculum/ML4A_TREE_EXPLORER.md).
+  mlFromBlueprint('ML11', '一次問一個是非題，把混在一起的資料越分越純：手算 Gini 不純度與資訊增益，比較每一個門檻，親手找出最好的第一個問題；看決策樹把平面切成一塊一塊，調整深度觀察它怎麼把訓練集背起來，用驗證集與剪枝收住，再把整棵樹寫成看得懂的規則。', 55),
+  mlFromBlueprint('ML12', '一棵決策樹換一批資料就變樣，很多棵一起投票卻穩得多：用抽後放回的 bootstrap 讓每棵樹看到不同的資料，再讓每次分裂只能從抽到的特徵裡挑，組成隨機森林；調整樹的數量與特徵比例，用沒被抽到的袋外資料估計準確率，並用 scikit-learn 訓練一片森林。', 60),
+  mlFromBlueprint('ML13', '先猜平均，再讓一棵一棵小小的樹去補前面沒猜到的部分：手算兩輪殘差，看預測怎麼一步一步靠近資料；調整學習率與輪數，用驗證集決定什麼時候該停；比較 bagging 與 boosting 各自減少哪一種誤差，再用 scikit-learn 的 HistGradientBoosting 訓練表格資料。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
@@ -1483,12 +1510,12 @@ const interactionDesign: Outline[] = [
   ixdFromBlueprint('IXD06', '等待、空無一物與失敗也是互動的狀態：依等待長短選擇骨架畫面、轉圈或進度條，讓空狀態說明原因並引導下一步，為載入失敗與長時間的任務提供重試、進度與取消。', 50),
   ixdFromBlueprint('IXD07', '比較全域導覽、區域導覽、麵包屑、分頁與手機的選單按鈕各適合的情境，用不只靠顏色的標記與 aria-current 讓讀者知道自己在哪裡，修好選單按鈕的標記，再依本課的決策表為網站選擇導覽模式。', 50),
   ixdFromBlueprint('IXD08', '用 POUR 四個原則把島嶼書店結帳畫面的問題分類，讀懂 WCAG 的 A、AA、AAA 與常見準則，找出只靠顏色、滑鼠或聲音才能用的地方並排出修正順序，再動手修好訂單狀態與購物車的標記。', 55),
-  ixdFromBlueprint('IXD09', '把只用鍵盤與使用螢幕閱讀器當成使用情境：規劃跟著閱讀順序的焦點順序、讓焦點與「跳至主要內容」看得見，替元件給出清楚的名稱、角色與狀態，並把走查紀錄整理成必須修正的問題清單。', 60),
+  { ...ixdFromBlueprint('IXD09', '把只用鍵盤與使用螢幕閱讀器當成使用情境：規劃跟著閱讀順序的焦點順序、讓焦點與「跳至主要內容」看得見，替元件給出清楚的名稱、角色與狀態，並把走查紀錄整理成必須修正的問題清單。', 60), version: '1.0.1' },
   ixdFromBlueprint('IXD10', '用 Fitts 定律比較目標的距離與大小，依 WCAG 2.5.8 與本課的 44px 規則找出太小、太近的觸控目標，並替向左滑刪除這類隱藏手勢補上看得見、點一下就能完成的替代操作。', 50),
   // IXD-3 (2026-12-08): motion, easing and reduced motion (IXD11, D2), prototype testing and iteration (IXD12), UX writing
   // and microcopy (IXD13).
   ixdFromBlueprint('IXD11', '分辨島嶼書店的動效是在指出方向、說明因果與連續，還是只是裝飾或可能造成不適，用設計控制面板替購物車抽屜與加入購物車的回饋設定時間與緩動，並在預設跟隨系統的頁面上模擬減少動態，改成淡入淡出、立即變化或拿掉，讓必要的回饋不只靠動畫。', 55),
-  ixdFromBlueprint('IXD12', '以島嶼書店的結帳原型為例，把設計想法寫成可被推翻的假設與測試計畫，分類兩輪測試的觀察、算出成功率與任務時間的變化、判讀圖表能支持的結論，並在迭代紀錄寫下每次修改的理由與結果。', 60),
+  { ...ixdFromBlueprint('IXD12', '以島嶼書店的結帳原型為例，把設計想法寫成可被推翻的假設與測試計畫，分類兩輪測試的觀察、算出成功率與任務時間的變化、判讀圖表能支持的結論，並在迭代紀錄寫下每次修改的理由與結果。', 60), version: '1.0.1' },
   ixdFromBlueprint('IXD13', '把按鈕與提示寫成說出動作與對象的行動文字，讓看得到的字就是按鈕的名稱；用一份用語表讓同一件事在每個畫面用同一個詞，並依情境與後果能否復原調整語氣，讓一個流程不必猜下一步。', 50),
   // IXD-4 (2026-12-08): the capstone (IXD14): 島嶼書店's 「預約取書」 from the interaction spec to a prototype a keyboard can
   // finish, in five stages (challenge-stages): the spec (CA1 matrix), the form's errors (intermediate panel), keyboard and
@@ -1499,12 +1526,18 @@ const interactionDesign: Outline[] = [
 /**
  * UX-1 (2026-12-11): UX 研究島 opens with UX01–UX04 (UX0_UX_RESEARCH_CAPABILITY.md §5): UX and usability, the user-centered
  * design process (with BPMN), research questions, plans and ethics, and interviews, all on one made-up case, 港灣運動中心.
+ * UX-2 (2026-12-11): + UX05–UX09 on the same case: surveys, observation, affinity diagrams, personas and JTBD, journey maps.
  */
 const uxResearch: Outline[] = [
   uxFromBlueprint('UX01', '以虛構的「港灣運動中心」預約網站改版為例，區分使用者體驗、可用性與介面設計，用易學性、效率、易記性、錯誤與滿意度五個要素描述一次使用經驗，分辨假設、研究發現與個人意見，並找出設計決定背後還沒有驗證的假設。', 45),
   uxFromBlueprint('UX02', '以港灣運動中心的預約系統改版為例，說明雙鑽石的探索、定義、發展、交付各階段的目的與產出，依工作彼此等待的關係排出研究與設計的時程，說明為何需要迭代，並把「測試沒有通過就回到發展」的設計流程畫成有泳道與結構化迴圈的 BPMN 圖。', 50),
   uxFromBlueprint('UX03', '以港灣運動中心的第一輪研究為例，把「大家覺得好不好用」這類模糊的需求改寫成可回答的研究問題，依問題在質性或量化、態度或行為之間選擇方法，寫出一頁研究計畫，排出知情同意的步驟，並認識告知、最少蒐集、去識別、保存期限與撤回同意等資料保護原則（不是法律意見）。', 50),
   uxFromBlueprint('UX04', '以港灣運動中心五種使用者的第二輪訪談為例，找出引導式、一次問兩件事與假設性的問題，排出 30 分鐘訪談大綱的漏斗順序，在回答之後放對追問，並把訪談筆記分成行為、情境與意見／感受，分開使用者做過的事與說會做的事。', 50),
+  uxFromBlueprint('UX05', '以港灣運動中心的會員問卷為例，找出引導、一題兩問、選項重疊或缺漏的題目，依想知道的事選擇題型與量表，用比例、平均與分組解讀回收結果、讀懂長條圖，並說出樣本帶來的限制。', 50),
+  uxFromBlueprint('UX06', '以港灣運動中心週一早上的櫃台為例，用情境訪查在使用者實際的環境裡觀察工作，排出一次訪查的步驟，決定什麼時候看、什麼時候問，找出說法與行為不一致的地方，並把觀察整理成可分析的紀錄。', 50),
+  uxFromBlueprint('UX07', '以港灣運動中心的訪談與觀察筆記為例，把筆記拆成一張一件事的便條，由下而上歸成親和圖的主題，替主題寫出說得出意思的名稱，再依證據的多寡寫成研究洞察。', 50),
+  uxFromBlueprint('UX08', '以港灣運動中心的研究洞察為例，建立有研究依據的人物誌，分辨有依據的描述、沒有依據的猜測與刻板印象，用 JTBD 描述使用者要完成的工作，不把功能當成需求。', 50),
+  uxFromBlueprint('UX09', '以港灣運動中心的家長報名兒童游泳班為例，畫出從知道開課到上完課的旅程，寫出每個階段的行為、接觸點、感受與痛點，以感受分數的情緒曲線找出最值得改善的兩個階段，再把機會配到痛點。', 50),
 ];
 
 /**
@@ -1519,7 +1552,7 @@ const designSystems: Outline[] = [
   { ...dsyFromBlueprint('DSY05', '把元件拆成組成部分，定義變體、尺寸與狀態，讓不同變體的狀態分得出來且不只靠顏色、同一個狀態在每個變體一致，並算出組合數、刪掉不必要的變體。', 55), version: '1.0.1' },
   { ...dsyFromBlueprint('DSY06', '為元件設計清楚的屬性、型別與預設值，把一長串布林屬性改成組合與插槽，以決策表選預設值，寫出設計與工程共用的元件規格。', 50), version: '1.0.1' },
   dsyFromBlueprint('DSY07', '為元件寫出鍵盤與朗讀行為的規格，把對比、焦點外框與狀態屬性做進元件，讓每個使用它的頁面都得到這一部分，分清楚元件與頁面各自負責什麼，再用一張驗收清單逐項檢查。', 55),
-  dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45),
+  { ...dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45), version: '1.0.1' },
   dsyFromBlueprint('DSY09', '用語意化版本標示元件庫變更的影響並算出下一個版本號，寫出使用者看得懂的變更紀錄，為一個元件規劃廢棄、公告與遷移，決定何時可以移除。', 50),
   dsyFromBlueprint('DSY10', '看懂 token 從設計工具到程式的輸出管線，只修改一份 token 來源，讓同一組 token 輸出成網頁的 CSS 變數與 App 的常數，並找出破壞單一來源的做法。', 60),
   dsyFromBlueprint('DSY11', '比較集中式與聯邦式治理各適合什麼情況，以 BPMN 畫出一個新元件從提案、審查到發布的貢獻流程，用決策表決定提案要不要收進設計系統，再從使用紀錄算出採用率，分辨它說了什麼、沒說什麼。', 50),
