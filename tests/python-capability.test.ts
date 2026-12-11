@@ -92,8 +92,9 @@ describe('the ai-foundations island: prepared in AIF-0, written in batches from 
   });
 });
 
-/** The Python code of every python-code lesson: examples, solutions, starters and the trace. */
-const pythonLessons = lessons.filter(l => l.capabilities.includes('python-code')).map(l => l.lessonId);
+/** The Python code of every python-code lesson: examples, solutions, starters and the trace. PY1: those that name an
+ *  environment of installed packages run there instead (tests/python-science.test.ts). */
+const pythonLessons = lessons.filter(l => l.capabilities.includes('python-code') && !l.pythonEnvironment).map(l => l.lessonId);
 const pythonCode = (lessonId: string) => [lessonId].flatMap(id => lessons.filter(l => l.lessonId === id)).flatMap(l => {
   const c = curriculum.contents[l.lessonId]!;
   return [...c.examples.map(e => [`${l.lessonId} ${e.id}`, e.code.Python, e.stdin ?? ''] as const),

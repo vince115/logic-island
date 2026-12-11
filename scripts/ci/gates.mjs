@@ -5,7 +5,7 @@
 import { pathToFileURL } from 'node:url';
 
 /** Every job of .github/workflows/trials-ci.yml except `gates`. tests/ci-gates.test.ts holds the two together. */
-export const REQUIRED = ['verify'];
+export const REQUIRED = ['verify', 'ml-python'];
 
 /**
  * @param {unknown} needs the `needs` context of the gates job

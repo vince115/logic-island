@@ -3,6 +3,7 @@ import planning from '@/content/world/planning-data.json';
 import type { AnyLessonId } from '@/content/world/lesson-id';
 import type { WebDesignMode } from '@/lib/webcode/lesson';
 import { DATABASE_VISUALIZATIONS, LANGUAGES, LESSON_ACTIVITIES, LLM_ACTIVITIES, OPTIONAL_LANGUAGES, ISLAND_PREFIX, ISLAND_IDS, PYTHON_LANGUAGES, type ApcsRelevance, type Difficulty, type LessonActivity, type LessonCapability, type LessonId, type LessonMeta, type LessonStatus, type VisualizationType } from './schema';
+import type { PythonEnvironmentId } from './python-environments';
 
 /*
  * The lessons in recommended order (F01..F20, D01..D20, A01..A20, then the database island's written lessons from DB01).
@@ -17,6 +18,8 @@ type Outline = {
   extraLanguages?: (typeof OPTIONAL_LANGUAGES)[number][];
   /** Phase F.1b: what the lesson is taught with (schema LESSON_CAPABILITIES): program-code for F, D and A. */
   capabilities: LessonCapability[];
+  /** PY1: see LessonMeta.pythonEnvironment. */
+  pythonEnvironment?: PythonEnvironmentId;
   /** Phase F.1b: a database lesson's activity (the blueprint's). */
   activity?: LessonActivity;
   recommended?: AnyLessonId[];
@@ -1532,5 +1535,5 @@ export const lessons: LessonMeta[] = ISLAND_IDS.flatMap(islandId => outlines[isl
   estimatedMinutes: o.minutes, prerequisites: o.prerequisites, concepts: o.concepts, apcsRelevance: o.apcs,
   supportedLanguages: o.capabilities.includes('program-code') ? [...LANGUAGES, ...(o.extraLanguages ?? [])] : o.capabilities.includes('python-code') ? [...PYTHON_LANGUAGES] : [], visualizationType: o.visualization, lessonStatus: o.status ?? 'planned',
   version: o.version ?? '0.1.0', ...(o.labs ? { labs: o.labs } : {}), capabilities: o.capabilities,
-  ...(o.capabilities.includes('sql') ? { queryLanguage: 'SQL' as const } : {}), ...(o.activity ? { activity: o.activity } : {}), ...(o.recommended?.length ? { recommended: o.recommended } : {}),
+  ...(o.capabilities.includes('sql') ? { queryLanguage: 'SQL' as const } : {}), ...(o.pythonEnvironment ? { pythonEnvironment: o.pythonEnvironment } : {}), ...(o.activity ? { activity: o.activity } : {}), ...(o.recommended?.length ? { recommended: o.recommended } : {}),
 })));

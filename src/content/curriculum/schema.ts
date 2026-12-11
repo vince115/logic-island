@@ -24,6 +24,7 @@ import { caseContentProblems } from '@/lib/case/validate';
 import type { CaseLessonContent } from '@/lib/case/types';
 import { modelContentProblems } from '@/lib/model/validate';
 import type { ModelLessonContent } from '@/lib/model/types';
+import { PYTHON_ENVIRONMENT_IDS, type PythonEnvironmentId } from './python-environments';
 
 /*
  * Phase E curriculum: the shape of the 60 lessons and of a lesson's full content, and the checks every lesson must
@@ -337,6 +338,8 @@ export interface LessonMeta {
   activity?: LessonActivity;
   /** Phase F.1b: what the lesson is taught and practised with (LESSON_CAPABILITIES). */
   capabilities: LessonCapability[];
+  /** PY1: the packages a python-code lesson's programs import, run in CI only; absent: the standard library alone. */
+  pythonEnvironment?: PythonEnvironmentId;
 }
 
 // ---- lesson content --------------------------------------------------------------------------------------------
@@ -739,6 +742,8 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     }
     if (program && LANGUAGES.some(l => !lesson.supportedLanguages.includes(l))) fail(at, `supportedLanguages must include ${LANGUAGES.join(', ')}`);
     if (python && lesson.supportedLanguages.join() !== PYTHON_LANGUAGES.join()) fail(at, 'a python-code lesson offers Python only');
+    if (lesson.pythonEnvironment && !python) fail(at, 'only a python-code lesson names a Python environment');
+    if (lesson.pythonEnvironment && !PYTHON_ENVIRONMENT_IDS.includes(lesson.pythonEnvironment)) fail(at, `unknown Python environment ${lesson.pythonEnvironment}`);
     if (!program && !python && lesson.supportedLanguages.length) fail(at, 'only a program-code or python-code lesson has program languages');
     if (capabilities.includes('sql') !== (lesson.queryLanguage === 'SQL')) fail(at, 'a lesson is taught in SQL exactly when it has the sql capability');
     if (lesson.queryLanguage && !QUERY_LANGUAGES.includes(lesson.queryLanguage)) fail(at, `unknown query language ${lesson.queryLanguage}`);

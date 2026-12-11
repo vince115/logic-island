@@ -18,6 +18,7 @@ import { shownText } from './pre-text';
 import { DatabaseLessonBody, databaseExamples } from './database-lesson';
 import { LLM_EXERCISE_NOTICE, LlmExerciseView, llmExamples } from './llm-lesson';
 import { ML_EXERCISE_NOTICE, MlExerciseView, mlExamples } from './ml-lesson';
+import { PythonEnvironmentNotice, PythonExampleLabel, PythonExerciseNotice } from './python-environment';
 import { ChallengeStages, Complexity, ConditionalBranch, DsComparison, Trace } from './visualizations';
 import styles from './curriculum.module.css';
 
@@ -139,7 +140,8 @@ function Complete({ lesson, content }: { lesson: LessonMeta; content: LessonCont
         {viz && <li><a href="#visualization">互動視覺化</a></li>}<li><a href="#quiz">觀念測驗</a></li><li><a href="#exercises">程式練習</a></li>
         {llm?.exercises.length || ml?.exercises.length ? <li><a href="#explorer-exercises">探索練習</a></li> : null}</ol>
     </nav>
-    {content.sections.map(section => <SectionView key={section.id} section={section} examples={examples} activityExamples={explorers}/>)}
+    {lesson.pythonEnvironment && <PythonEnvironmentNotice id={lesson.pythonEnvironment}/>}
+    {content.sections.map(section => <SectionView key={section.id} section={section} examples={examples} activityExamples={explorers} environment={lesson.pythonEnvironment}/>)}
     {viz && <section id="visualization" className={styles.block} aria-labelledby="visualization-heading">
       <h2 id="visualization-heading">互動視覺化：{viz.title}</h2>
       <p className={styles.muted}>{visualizations[lesson.visualizationType].label}（Implemented）</p>
@@ -157,6 +159,7 @@ function Complete({ lesson, content }: { lesson: LessonMeta; content: LessonCont
     <section id="exercises" className={styles.block} aria-labelledby="exercises-heading">
       <h2 id="exercises-heading">程式練習</h2>
       <p className={styles.judgeNotice} role="note">目前沒有線上評測：請在自己的電腦上執行程式，用下面的測資逐一比對輸出。網站不會執行或批改你的程式碼。{lesson.supportedLanguages.includes('JavaScript') && <> JavaScript 以 Node.js 執行，例如 <code>node main.js &lt; input.txt</code>。</>}</p>
+      {lesson.pythonEnvironment && <PythonExerciseNotice id={lesson.pythonEnvironment}/>}
       {content.exercises.map(e => <ExerciseView key={e.id} exercise={e}/>)}
     </section>
     {llm?.exercises.length ? <section id="explorer-exercises" className={styles.block} aria-labelledby="explorer-exercises-heading">
@@ -175,14 +178,14 @@ function Complete({ lesson, content }: { lesson: LessonMeta; content: LessonCont
 }
 
 /** `activityExamples`: a database lesson's examples (SQL, ER diagrams, normalization steps), already drawn, by id. */
-function SectionView({ section, examples, activityExamples }: { section: LessonContent['sections'][number]; examples: Map<string, CodeExample>; activityExamples?: Map<string, React.ReactNode> }) {
+function SectionView({ section, examples, activityExamples, environment }: { section: LessonContent['sections'][number]; examples: Map<string, CodeExample>; activityExamples?: Map<string, React.ReactNode>; environment?: LessonMeta['pythonEnvironment'] }) {
   return <section id={section.id} className={styles.block} aria-labelledby={`${section.id}-heading`}>
     <h2 id={`${section.id}-heading`}>{section.title}</h2>
-    {section.blocks.map((block, i) => <BlockView key={i} block={block} examples={examples} activityExamples={activityExamples}/>)}
+    {section.blocks.map((block, i) => <BlockView key={i} block={block} examples={examples} activityExamples={activityExamples} environment={environment}/>)}
   </section>;
 }
 
-function BlockView({ block, examples, activityExamples }: { block: Block; examples: Map<string, CodeExample>; activityExamples?: Map<string, React.ReactNode> }) {
+function BlockView({ block, examples, activityExamples, environment }: { block: Block; examples: Map<string, CodeExample>; activityExamples?: Map<string, React.ReactNode>; environment?: LessonMeta['pythonEnvironment'] }) {
   switch (block.type) {
     case 'p': return <p><Rich text={block.text}/></p>;
     case 'list': {
@@ -201,6 +204,7 @@ function BlockView({ block, examples, activityExamples }: { block: Block; exampl
       return <div className={styles.example}>
         <h3>{example.title}</h3>
         <p className={styles.muted}>{example.description}</p>
+        {environment && <PythonExampleLabel id={environment}/>}
         <CodeTabs code={example.code} tokens={highlightAll(example.code)} label={example.title} input={example.stdin} output={output}/>
       </div>;
     }
