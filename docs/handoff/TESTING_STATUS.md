@@ -82,6 +82,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ENG-MD7：`model-diagram` 的網站地圖（MD7）（2026-12-12，`sa/md7-sitemap`，疊在 `sa/ca6-engine` 上，+0）
+
+- **交接**：使用者指定 ENG-MD7 由 UX 線做（D-17），2026-12-12 起這個分支交給 UX 線接手；SA 線之後不再修改。
+- **只有引擎，沒有課**：UX 研究島 UX10、UX15 要用的網站地圖（頁面的樹）。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §30。沒有新的能力、活動或套件。
+- **新測試**：`model-sitemap` 25 項（規則、第幾層、文字版、排版與驗證器；排版以亂數的樹核對沒有線交叉、沒有方框重疊）、`model-sitemap-dom` 5 項（只用表單把參考圖做出來並通過檢查）。都是先寫測試、看它失敗，再寫程式。
+- **改到的既有測試**（同樣嚴格）：`sa-capability`、`mis-capability`、`model-capability` 的階段清單多了 MD7，「還沒建」的例子由 MD7 改成 MD8。
+- **沒有改的**：`island-capabilities.json` 的 UX 研究島仍寫「等 MD7」，由 UX 工作線在寫 UX10 時更新（`tests/ux-capability.test.ts` 核對那段文字）。
+- **用眼睛看過**（隔離副本裡暫時加在一堂課的範例與練習，沒有提交）：十三頁的網站地圖、四層而且一頁掛在兩處的刻意錯誤、編輯器。
+- **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1` 的建置，JDK 在 PATH）：TypeScript、ESLint 沒有錯誤；建置成功。
+  - Vitest（6 個工作程序）：233 個檔案、7,223 項通過、81 項略過（9 項需要私有題庫、72 項科學 Python，與 main 相同）、0 項失敗
+  - E2E（2 個工作程序，桌機與手機，`model-diagram`）：38 項全部通過
+  - 和 CA6 那一版比較建置：408 頁的內文完全相同，課程頁與五個入口頁的初始 JavaScript 與 CSS 大小相同；延後載入的建模編輯器 200,505 → 207,510 B（gzip 61,175 → 63,424）。
+  - 洩漏掃描 clean。
+
 ### CA6 ＋ SA-5、SA-6：時程引擎（CA6）、SA17–SA20（2026-12-12，批次編號待 coordinator 分配，`sa/ca6-engine`，疊在 `sa/md6-engine` 上，+4）
 
 - **引擎階段 CA6 與四堂課**：SA17 專案規劃、估算與風險管理，SA18 系統建置、版本管理與上線轉換，SA19 軟體維護與演進，SA20 綜合專題。**系統分析與設計島 20 堂全部完成**（16 → 20／20）。沒有新的能力、活動或套件。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §28（CA6）、§29（四堂課）。
