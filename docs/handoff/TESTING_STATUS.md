@@ -97,6 +97,12 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）221 個檔案：6,744 項通過、14 項跳過（既有）、0 項失敗。
   - Production build：382 個 HTML，正規化後全部與 main 逐位元組相同；CSS 規則相同；初始 JavaScript 的位元組數相同（課程頁 gzip 差 2 位元組）。延後載入的編輯器 chunk 由 108,846／34,294 變成 148,177／46,304 位元組（原始／gzip）。
   - E2E（同樣四個檔案，2 個 worker）：255 項通過、1 項既有的跳過、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
+- **合併 main `45e0ef9`（#179 ML-1、#180 DSY-4，已發布 351）之後重跑**（隔離副本，同樣的設定；合併提交 `f831dca`）：
+  - 衝突只有兩份文件：本檔兩邊的紀錄都保留，進度文件由腳本重新產生。程式碼與測試自動合併。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - 完整 Vitest（6 個 worker，221 個檔案、6,792 項）：第一次 6,749 項通過、42 項跳過、1 項失敗——`tests/world-review.test.tsx` 的 release build 測試在 5 秒的限制上逾時（5,003 ms）；單獨重跑，這個分支與 main 各兩次都是 9／9 通過（1.6–4.6 秒），這個 PR 沒有改它涵蓋的程式。第二次完整執行 **6,750 項通過、42 項跳過、0 項失敗**。跳過的是私有題庫 9 項與科學 Python 33 項（本機沒有 NumPy 等套件，由 CI 的 `ml-python` 執行）。
+  - Production build：388 個 HTML，正規化後全部與 main 逐位元組相同（包含用到 BPMN 編輯器的 DSY11）；CSS 規則與初始 JavaScript 的位元組數相同（課程頁 gzip 差 2 位元組）。
+  - E2E（同樣四個檔案，2 個 worker）：265 項通過、1 項既有的跳過、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
 - **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會加訊息與片段（要等 SA09）；Firefox、WebKit、螢幕閱讀器與真機。
 
 ### DSY-4：設計系統島 DSY11–DSY12（2026-12-11，批次 90，`dsy/4-batch`，#180，從 main `94cbe9a` 開始）
