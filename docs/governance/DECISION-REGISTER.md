@@ -1,27 +1,74 @@
 # 待決策登記（DECISION-REGISTER）
 
-> 更新日期：2026-12-11（Asia/Taipei）｜驗證基準：`origin/main` `d4e0a12`｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、使用者 2026-12-10 的指示。
+> 更新日期：2026-12-11（Asia/Taipei）｜驗證基準：`origin/main` `2e30f8b`｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、使用者 2026-12-10、2026-12-11 的指示。
 >
 > 只列需要使用者（產品負責人）決定的事。Agent 不代為決定；決定後記錄日期與內容，後續動作移到 DEVELOPMENT-QUEUE。
 
 ## 已決定
 
-| ID | 事項 | 決定（2026-12-10，使用者） | 執行紀錄 |
+| ID | 事項 | 決定（使用者） | 執行紀錄 |
 |---|---|---|---|
 | D-02 | 清理已合併的分支與 worktree | 批准有條件清理：有效變更已整合（ancestry、patch 等價或其他可靠證據）、沒有未提交／未追蹤／未推送的有效工作、沒有獨有未整合 commit、沒有活躍 Session 或 worktree 使用、不涉及未完成工作線的依賴、符合備份規範。符合即清理，不再個別請示；不符合者保留並記錄原因 | 先打 bundle（`~/dev-hub/backups/logic-island/20261210-221638-d02-cleanup/`，301 refs，fsck 0 錯誤、還原測試通過），再以 compare-and-delete 刪除本機 153、遠端 150；worktree `web` 七項全過後移除。收斂期間合併後再清理 4 批（合計本機 162、遠端 159）。WORKTREE_LIFECYCLE 已改寫。明細見 BRANCH-INVENTORY §3 |
 | D-08 | 12 個含未發布試題的舊歷史分支 | 維持隔離：禁止推送、禁止合併、禁止以 PR、公開文件或上傳 bundle 洩漏；保留本機離線備份並驗證完整性與可還原性；建立不含內容的隔離清冊；檢查公開 remote 是否已有洩漏，有則立即回報、不自行改寫公開歷史。**不批准永久刪除**分支與備份 | 清冊見 BRANCH-INVENTORY §5；備份 checksum、bundle verify、還原與 SHA 比對全部通過；公開 repository 全部 331 個 ref（含 PR ref）的歷史洩漏掃描 clean |
+| D-01 | 主工作目錄 | 2026-12-11 批准安全處理 | 已恢復到乾淨的 main；BRANCH-INVENTORY §4.1 |
+| D-09 | ML 島教學方式 | 2026-12-11 批准三層：互動視覺化 → 演算法與實驗 → Python 實務。先核對 ML01–ML25 課綱；瀏覽器端輕量運算、可重現資料集優先；不引入付費 AI API、需登入的第三方運算、GPU 後端、大型模型下載或不必要的伺服器成本；Pyodide／Web Worker 先提效能與架構評估；盤點對 DL／LLM／GEN／AG 的可重用能力 | ENG-ML0 |
+| D-10 | Session 封存 | 2026-12-11 批准封存已完成的 Session，由使用者在側欄操作 | 清單見 PROJECT-STATUS §5 |
+| D-11 | D-08 分支的處置 | 2026-12-11：繼續離線隔離，不得公開推送、直接合併或永久刪除 | BRANCH-INVENTORY §5 |
+| D-12 | 下一階段排程 | 2026-12-11 批准：第一批 DSY-3、ENG-MD3、ENG-ML0 三條主線；第二批見 DEVELOPMENT-QUEUE §3 | 已啟動 |
 
 ## 待決定
 
 | ID | 事項 | 為什麼需要決策 | 選項 | 建議 |
 |---|---|---|---|---|
-| D-01 | 主工作目錄停在 2026-11-12 的舊分支 `nav/unified-sidebar`（D-08 名單之一），有 12 個未提交檔（`src/*` 6 檔 2026-11-02 修改） | 切回 main 要處理這些變更；規範禁止替他人 stash／reset。已備份 patch（`20261209-223150-main-checkout-dirty/uncommitted.patch`，2026-12-10 再比對仍一致） | (a) 使用者確認變更無用後自行 `git checkout main`；(b) 維持現狀，工作都在 worktree | (a) |
-| D-03 | 啟用 P9 世界（P9.8c 共用 canvas）與首頁切換 | 改變 Production 行為 | 跑 `P9_8C_RELEASE_GATE.md` 後啟用／維持關閉 | 收斂完成前維持關閉 |
-| D-04 | P8 A1-P Preview 驗收 | Vercel SSO 擋住；需要使用者的 Vercel 設定 | 開放 Preview 存取／放棄 A1-P 改本機驗收 | 與 D-03 一起決定 |
-| D-05 | `origin/trials/mvp`（結構檢查、免費練習、自動發布）未合併 | 題目發布與私有題庫 | 以 main 為基準重開 PR／放棄 | 收斂後重開（EXAM-1） |
-| D-06 | 訪客在線人口 #44 | Upstash、環境變數、Firewall、隱私文字 | 建資料庫並啟用／維持 Draft／關閉 | 維持 Draft |
-| D-07 | 停滯 PR：#7（P6 發布紀錄，衝突）、#35（手機版面，衝突）；P9 原型分支 `p9/1-visual-prototype`、`p9/1c-camera-flight`、`p9/7-shared-canvas-proto`（含 `P9_7_SINGLE_CANVAS_FEASIBILITY.md`，不在 main）；`p8/a1p-preview-acceptance`、`preview/a1p-world` | 歷史文件是否保存、程式修正是否重做 | 文件同步後合併保存／關閉；#35 依 P9.8 版面重做或關閉 | #7 與 P9.7 報告同步後合併保存；#35 關閉 |
-| D-09 | ML 島的教學方式 | 先前記錄為待使用者決定 | — | ENG-ML0 開始前決定 |
-| D-10 | Claude Session 封存 | 封存由使用者在側欄操作 | PROJECT-STATUS §5 的「封存」列 | 封存 |
-| D-12 | 收斂後的排程：DSY-3、CLD-3b、UX-1（開啟第 26 座島）、ENG-MD3、ENG-ML0 哪些先開 | 收斂期間暫停新工作線；UX-1 是新的課程島 | DEVELOPMENT-QUEUE §2 | 先開 DSY-3 與 ENG-MD3（既有島、能力已備妥或明確），UX-1 在 MD3 之後 |
-| D-11 | D-08 分支的最終處置 | 本階段不批准永久刪除 | 維持隔離／日後刪除本機分支（保留離線 bundle） | 維持隔離 |
+| D-03 | P9 世界與首頁切換是否啟用 | 改變 Production 首頁與全部 3D 地圖；程式在 Vercel Production 也會強制關閉，啟用需要一個程式 PR | 先在本機看過比較再決定是否做實機驗收／維持關閉 | 維持關閉；比較見 §A |
+| D-04 | A1-P Preview 驗收 | Preview 被 Vercel 登入擋住 | 改用本機與區網實機驗收並收掉 A1-P／開放 Preview | 收掉 A1-P：P9 已取代它驗收的 P8 畫面 |
+| D-07 | #7、#35 與三個 P9 原型分支 | 見 §A | 逐項處理 | 整合 #35、#7 與 P9.7 報告；其餘四個分支以 bundle 備份後刪除 |
+| D-05 | 試煉（Exam Engine）何時公開 | 發布題目是產品決定 | 完成 §B 的條件後再決定／維持關閉 | 維持關閉，保留程式 |
+| D-06 | 在線人口 #44 何時啟用 | 需要第三方儲存與隱私說明 | 完成 §C 的條件後再決定／維持 Draft | 維持 Draft |
+| D-13 | 清晨／黃昏的淺色主題配色（`wip/site-time-tint`） | 會改變全站外觀，而且沒有測過對比 | 做完對比檢查後開 PR／捨棄 | 低優先，不佔主線名額 |
+
+## A. P9 與停滯分支的盤點（D-03、D-04、D-07；2026-12-11）
+
+在 `2e30f8b` 上分別建置目前版與 P9 版（`LOGIC_ISLAND_P9_PROTOTYPE`、`LOGIC_ISLAND_P9_SHARED_CANVAS`），以 Chromium 在 1440×900 與 iPhone 13 尺寸擷取首頁、`/cs`、`/sys`；所有頁面 200、沒有水平捲動、console 沒有錯誤。不是真機。比較圖在本機 `~/dev-hub/backups/logic-island/20261211-p9-compare/`。
+
+| | 目前正式站 | P9 預覽 |
+|---|---|---|
+| 首頁地圖 | 只有 5 座島（CS 的 4 座＋互動實驗島），其他群島是側欄連結 | 五大群島、29 座島與中央樞紐都在同一張地圖 |
+| 區域頁 | `/regions/<區>` 的文字卡片，沒有 3D | `/<區>` 的 3D 地圖＋清單 |
+| 手機 | 正常 | **兩個缺陷**：首頁「網頁與應用開發」標籤被縮放按鈕蓋住；區域頁的頁首被擠出畫面（品牌與導覽被裁切）。併入 #35 後兩個都消失（同一次實測） |
+
+| 分支／PR | 與 main 的實際差異 | 建議 |
+|---|---|---|
+| #35 `p9/phone-layout-fix` | 3 個程式檔＋測試＋圖；程式與 main 沒有衝突（只有 `TESTING_STATUS.md`）；旗標關閉時正式站不受影響 | **保留並整合**（更正先前「關閉」的建議）：P9 啟用的前提 |
+| #7 `p6/release-record` | 只有 3 份文件（P6 發布紀錄、一則對比已知問題） | 解衝突後合併保存 |
+| `p9/1-visual-prototype` | 區域地圖維持與世界相同方位（2 檔 11 行） | 唯一可能有用的設計差異：列入 D-03 的視角決定，之後刪除 |
+| `p9/1c-camera-flight` | 未完成的單一 canvas 鏡頭實驗，已被 P9.8c（#38）取代 | 刪除（先 bundle） |
+| `p9/7-shared-canvas-proto` | 單一 canvas 原型，已被 P9.8c 取代；可行性報告不在 main | 報告以文件 PR 保存後刪除 |
+| `p8/a1p-preview-acceptance`、`preview/a1p-world` | 前者只有「Preview 被擋住」的 3 份紀錄；後者是 2 個空 commit，沒有檔案差異 | 收掉 A1-P 後刪除 |
+
+需要人確認的只有：(1) 首頁要不要改成世界總覽，會多一層「世界 → 群島 → 島」；(2) 區域頁要以 3D 地圖還是文字卡片為主；(3) 區域地圖是否固定與世界同一方位；(4) 實機驗收（iPhone Safari、Android Chrome 各約 15 分鐘，`P9_8C_RELEASE_GATE` G1–G4、G7）；(5) 接受 G5（記憶體首 10 次往返 +2.8 MB）、G6（`/cs` 初始 JS +1%）兩個例外。
+
+## B. 試煉公開前的驗收條件（D-05）
+
+現況：`LOGIC_ISLAND_TRIALS=1` 才建置，Production `/trials` 為 404。`origin/trials/mvp`（結構檢查、自由練習、發布工具）以 `2e30f8b` 試合併沒有衝突。公開 repository 有 53 題；私有題庫有通過結構檢查但**未經人工驗證**的題目，不在公開 repository。
+
+| 面向 | 必須通過的條件 |
+|---|---|
+| 安全 | 分支與 main 的全歷史、建置輸出、Production 頁面三處洩漏掃描都是 0；題目資料只經匯入流程進來，`LOGIC_ISLAND_REQUIRE_PRIVATE_BANK` 不在公開 CI 設定；未作答時頁面與網路回應不含答案與解析 |
+| 題目發布 | 使用者決定公開哪些題目、是否接受「只通過結構檢查」；每題有授權狀態、考綱、修訂與帳本紀錄；能撤回單題且不破壞舊成績；官方題的授權經人工確認 |
+| 模擬考 | 每個開放的考試題數足以組卷；計分、複選、計時、逾時、重新整理後恢復、歷史成績有自動測試；顯示「非官方、未經人工專業驗證」的說明 |
+| 使用流程 | 從導覽進入 → 選考試 → 作答 → 交卷 → 看解析 → 重做，在桌面與 375 px 都完成；鍵盤操作與 16 px 控制項；console 無錯誤；旗標可一次關閉 |
+
+目前 5 個考試都是 `planned`，只有 53 題，以上都還沒有對 `2e30f8b` 驗收。
+
+## C. 在線人口啟用前的檢查（D-06）
+
+分支 `035e0fa`（2026-11-22）落後 main 501 個 commit，與 main 的衝突只有 `docs/handoff/TESTING_STATUS.md`。下表是既有量測與測試的核對，**同步 main 後要重跑**。
+
+| 項目 | 目前的證據 | 還缺什麼 |
+|---|---|---|
+| Redis 成本 | 本機 24 小時模擬：2 人全天 27–58 萬命令／月、10 人 132–217 萬、100 人 1,299–1,960 萬。Upstash Free（50 萬／月）約可撐平均 1.6–3.7 人；隨用隨付 10 人約 US$2.6–4.3／月（2026-11-22 的價格） | 沒有對真正的 Upstash 量過；免費方案是否可用未確認 |
+| 心跳與逾時 | 60 秒心跳、150 秒逾時；沒有新內容的回報只用 1 個命令 | 使用者確認數值 |
+| 離線與背景分頁 | 正常離開立即扣除；背景分頁不計；斷線最多多算 150 秒；有測試 | 手機實機（切背景、鎖屏） |
+| 人數正確性 | 亂序、多分頁、多 instance 測試與本機三 instance 預演通過；數字最多落後約 30 秒 | 真正的 Preview；限流與灌水防護（Firewall）未設 |
+| 正式環境設定 | 2026-11-22：Hobby、函式在 `iad1`、Production 沒有任何環境變數，Upstash 整合已安裝但未接專案 | 資料庫、環境變數、Firewall、隱私說明文字 |
