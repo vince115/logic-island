@@ -51,13 +51,14 @@ export function MemberForm({ exercise, diagram, change }: { exercise: ModelExerc
   function add() {
     if (!node || !member) return;
     const m: ModelMember = { ...member, ...asks && visibility ? { visibility } : {} };
-    change(withNode(diagram, withMembers(node, [...node.members ?? [], m])), `已在${quote(node.name)}新增${what(m)}。`, 'add-member');
+    // With the last member it may hold, the bank is empty (disabled): the focus goes to the choice of class instead.
+    change(withNode(diagram, withMembers(node, [...node.members ?? [], m])), `已在${quote(node.name)}新增${what(m)}。`, offered.length > 1 ? 'add-member' : 'add-owner');
     setPicked('');
   }
   return <fieldset className={styles.add}>
     <legend>新增成員</legend>
     <label className={styles.field}><span>加進</span>
-      <select aria-label="新增成員：加進哪一個" value={node?.id ?? ''} onChange={ev => { setOwner(ev.target.value); setPicked(''); }} disabled={!owners.length}>
+      <select data-focus="add-owner" aria-label="新增成員：加進哪一個" value={node?.id ?? ''} onChange={ev => { setOwner(ev.target.value); setPicked(''); }} disabled={!owners.length}>
         {owners.length ? owners.map(n => <option key={n.id} value={n.id}>{kindLabel(p, n.kind)}：{n.name}</option>) : <option value="">（先新增類別）</option>}
       </select></label>
     <label className={styles.field}><span>成員庫中的成員</span>
