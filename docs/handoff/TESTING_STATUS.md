@@ -82,6 +82,32 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FIX-MATRIX：矩陣練習不再透露答案（2026-12-11，`fix/matrix-feedback`，從 main `3f23f8c` 開始，+0）
+
+個案的矩陣練習有兩個地方會透露答案：按「檢查」的訊息寫出空白格在哪一欄；練習上方「檢查的規則」的文字寫出哪一格填什麼。
+
+- **訊息**（`src/lib/case/check.ts`）：`cell` 規則不符合而那一格是空白時，只寫列名；填了東西的格子照舊寫「列 × 欄」。
+- **規則的文字**：UI15、IXD14、CLD01、DSY06、DSY12、CLD05、DSY05 改成寫要檢查什麼、依哪一條原則，版本升為 1.0.1。IXD14、DSY06、DSY12、DSY05 有幾條 `cell` 規則改成等價的 `count` 規則，「常見錯誤」對應的規則名稱跟著改。IXD02、DSY07 的教材沒有改，只受訊息影響。
+- **規則清單**（`case-board.tsx`）：幾條規則共用的文字只列一次。
+- **通過或不通過的判定沒有變**：18 個矩陣練習，以修正前的引擎與規則對照修正後的引擎與規則，共 1,119,427 種填法（DSY05 是全部填法，其餘是參考解答、空白與常見錯誤各改任兩格，加上每個練習 20,000 種隨機填法），其中 77,541 種通過，判定 0 個不同，參考解答 0 個不同；訊息寫出空白格的次數由 406,940 變成 0。
+- **防回歸**：新增 `tests/case-matrix-feedback.test.ts`（涵蓋每一個已發布的矩陣練習：訊息不寫出空白格、同一次檢查不重複同一句話；只有一種標記的矩陣，規則的文字不寫出必填的那一格），`case-analysis` 與 `case-board-dom` 各加一項。換回原本的引擎有 10 項失敗，換回原本的規則文字有 3 項失敗，換回原本的規則清單有 1 項失敗。
+  - 有多種標記的矩陣，規則的文字由人工逐條看過，測試不檢查；CLD05 有三條照題目寫明的規則保留原文。SA05、IXD03 的題目本來就給了那幾格，列為例外並在測試裡寫明理由。
+- **結果**（隔離副本，`0b34ba4`）：
+  - TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）；兩份進度文件 `--check` 都是最新。
+  - Vitest 完整：225 檔、**6472 passed／0 failed／486 skipped**。略過的是 Java 421 項、科學 Python 56 項（CI 會執行這兩種）、私有題庫 9 項。
+  - Production build 387 個 HTML，初始 JavaScript 與 UX-1 相同。
+  - E2E（`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`、`phone-controls`、`model-diagram`、`ml-lessons`，桌機與手機）：**597 passed／9 skipped／0 failed**。
+  - 九堂的矩陣練習（桌機 1440 與 iPhone 13）：空白按「檢查」，讀過規則與訊息；原本的寬度、375、320 px 沒有水平溢出；console 0 個錯誤。
+  - 洩題掃描：`.next` 與 `origin/main..0b34ba4` 的歷史，都沒有私有題目的內容。
+- 沒有涵蓋：`LOGIC_ISLAND_REGIONAL_WORLD=1` 的 build 與 E2E（沒有改到那部分）、Firefox、WebKit、真機、螢幕閱讀器。
+
+### UX-1 的合併與 Production 驗證（#183，2026-12-11，main `3f23f8c`）
+
+- UX01–UX04（桌機 1280 與 iPhone 13 模擬）：四頁都是 200，標題正確；每頁五個「檢查」按鈕按下後都寫出還有幾項不符合，沒有一個顯示通過；原本的寬度、375、320 px 都沒有水平溢出；console 0 個錯誤。
+- `/curriculum` 顯示 355 堂、二十七座島；`/regions/design` 的 UX 研究島卡片顯示 4 堂已開放。
+- 全課 console 掃描（355 堂，桌機）：只有預期清單的 4 堂有訊息，數量相同（WEB03 6、MOB08 1、MOB13 4、IXD04 1）。iPhone 13 掃描 UX01–UX04、DSY11 與那 4 堂，結果相同。
+- 沒有涵蓋：在 Production 上填完練習或測驗（由副本的 E2E 涵蓋）、Firefox、WebKit、真機。
+
 ### UX-1：UX 研究島 UX01–UX04（2026-12-11，批次 92，`ux/1-batch`，從 main `45e0ef9` 開始，+4）
 
 已發布 351 → 355／520，開放的島 26 → 27，UX 研究島 4／15，數位設計群島 45／56。沒有新的能力、活動或引擎階段。在隔離副本驗證（#180 的 head `627325b` 加上本批；main `45e0ef9` 的樹與 `627325b` 相同）：
