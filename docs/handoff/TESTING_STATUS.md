@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### ENG-ML1a：`ml-explorer` 能力與 data-explorer（2026-12-11，`ml/1-data-explorer`，疊在 main `2e30f8b`，+0）
+### ENG-ML1a：`ml-explorer` 能力與 data-explorer（2026-12-11，`ml/1-data-explorer`，疊在 main `2e30f8b`，之後合併 `dc7641b`（只有文件），+0）
 
 機器學習島的第一個引擎階段（ME0）：資料集、六種檢視的探索器、四種練習。規格與作者指引在 [ML1A_DATA_EXPLORER](../curriculum/ML1A_DATA_EXPLORER.md)。不發布課程，也不登錄機器學習島（隨 ML-1）。
 

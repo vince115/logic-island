@@ -1,6 +1,6 @@
 # ml-explorer 能力與 data-explorer（ENG-ML1a，階段 ME0）
 
-> 日期 2026-12-11。機器學習島（ML）的第一個引擎階段。這個階段只建能力，不發布課程（+0），也不登錄島。整體規劃在 ENG-ML0 的能力規劃（PR 168，`docs/curriculum/ML0_MACHINE_LEARNING_CAPABILITY.md`）。
+> 日期 2026-12-11。機器學習島（ML）的第一個引擎階段。這個階段只建能力，不發布課程（+0），也不登錄島。整體規劃在 [ML0](ML0_MACHINE_LEARNING_CAPABILITY.md)（ENG-ML0）。
 
 ## 1. 範圍
 
