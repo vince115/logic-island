@@ -111,6 +111,18 @@ DSY-3（#171）合併後，同一批內容放上 main `94cbe9a`（內容提交 `
 - 洩題掃描：`.next` 6921 段文字、`origin/main..76ae560` 35 段文字，都沒有私有題目的內容。
 - 上面的補充檢查（渲染矩陣、console、字級）是合併 #169、#170、#177 之前的結果，這次沒有重跑。
 
+#172（ENG-MD3）、#179（ML-1）合併後，併入 main `f93ed2f`（合併提交 `72c755f`，沒有衝突，已發布 349 → 351／520），全部重跑：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：219 檔、6265 passed／463 skipped／0 failed。略過的是 Java 421 項、科學 Python 33 項（CI 會執行這兩種）、私有題庫 9 項（本機副本和 CI 都沒有題庫）。
+  - 第一次有 1 項失敗：`tests/dsy-capability.test.ts` 拿 MD3 當「還沒建的引擎階段」的例子，#172 已經建好 MD3。測試改用沒有規劃的 MD9（SA0 只規劃到 MD6，UX0 到 MD7），檢查的行為不變，改完後完整重跑。
+- Production build 383 個 HTML。初始 JavaScript：`/`、`/curriculum`、`/regions/design` 同上，課程頁 932,618 B。
+- E2E（同上 7 個 spec 加 `ml-lessons`，桌機與手機）：585 passed／9 skipped／0 failed。
+- 渲染矩陣 96 次與十二堂的完成流程通過。
+- 全課 console 掃描（351 堂，桌機 1280）與 iPhone 13 的 8 堂：只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同。
+- 字級：375 px 與 320 px 各量 351 堂課，4670 個控制項全部不小於 16 px，沒有一頁水平溢出。
+- 洩題掃描：`.next` 與 `origin/main..HEAD` 的歷史，都沒有私有題目的內容。私有題庫只讀取。
+
 - 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了面板檢查所列的文字與外框。
 
 ### DSY-3 的合併與 Production 驗證（#171，2026-12-11，main `94cbe9a`）

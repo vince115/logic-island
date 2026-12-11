@@ -110,8 +110,9 @@ describe('dsyFromBlueprint (DSY_SHAPES)', () => {
   it('stops at a model-diagram stage that is not built (DSY-4: the builder knows MD1 and MD2 for this island only)', () => {
     const rows = DSY_SHAPES as Record<string, (typeof DSY_SHAPES)[string]>, dsy11 = rows.DSY11;
     try {
-      rows.DSY11 = { ...dsy11, stages: ['MD1', 'MD3'] };
-      expect(() => dsyFromBlueprint('DSY11', 's', 45)).toThrow('DSY11: the model-diagram stage MD3 is not built yet (the lesson needs MD1, MD3)');
+      // MD9 is no planned stage (SA0 plans MD1–MD6, UX0 MD7), so a new engine stage never breaks this test (MD3, the example before, was built in ENG-MD3).
+      rows.DSY11 = { ...dsy11, stages: ['MD1', 'MD9'] };
+      expect(() => dsyFromBlueprint('DSY11', 's', 45)).toThrow('DSY11: the model-diagram stage MD9 is not built yet (the lesson needs MD1, MD9)');
     } finally { rows.DSY11 = dsy11; }
     expect(dsyFromBlueprint('DSY11', 's', 45).capabilities).toEqual(['model-diagram', 'case-analysis']);
     // UI's and IXD's builders keep their own families: a model-diagram stage in one of their rows is not known to them.

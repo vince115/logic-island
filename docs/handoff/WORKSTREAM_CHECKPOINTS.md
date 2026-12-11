@@ -201,11 +201,11 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### DSY-4：設計系統島 DSY11–DSY12（批次 90）
 
 - 負責 Session：課程主 Session（e6aa096c），與 DSY-1 到 DSY-3 相同；由 coordinator 合併。
-- 分支與 worktree：`dsy/4-batch`（#180），worktree `dsy`，從 main `94cbe9a` 開始。合併順序在 #172、#179 之後。
+- 分支與 worktree：`dsy/4-batch`（#180），worktree `dsy`，從 main `94cbe9a` 開始，#172、#179 合併後併入 main `f93ed2f`。
 - 共用檔案：`lessons.ts`（`DSY_SHAPES` 加 DSY11、DSY12；`dsyFromBlueprint` 認得 MD1、MD2）、`units.ts`（新單元「治理與綜合專題」）、`index.ts`、`course-production.json`、`island-capabilities.json`（本島改為 `ready`）、兩個進度文件、COURSE_INVENTORY／SPEC。
   - 測試清單：curriculum、dsy、model、mis、sa、ui、ixd、webcode-capability、webcode-states（DSY12 的挑戰強制鍵盤焦點）、world、world-catalog、region-overview、route-contract 的快照。
   - E2E：case-analysis、curriculum（320／375／390 px）、model-diagram（加 DSY11）、webcode-lessons（綜合專題與挑戰的測試改成 IXD14 與 DSY12 共用的函式，IXD14 的斷言不變）。
-- 新發布的課：DSY11、DSY12；課數 **＋2**（設計系統島 10 → 12／12，完成；已發布 345 → 347；數位設計群島 39 → 41／56）。
+- 新發布的課：DSY11、DSY12；課數 **＋2**（設計系統島 10 → 12／12，完成；#179 先合併，所以已發布 349 → 351；數位設計群島 39 → 41／56）。
 - 其他課的文字：DSY01、DSY09 提到 DSY11 的地方拿掉「（規劃中）」。
 
 ## 已完成的工作流（2026-12-08 以前）
