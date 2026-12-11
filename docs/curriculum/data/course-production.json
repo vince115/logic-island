@@ -1254,6 +1254,7 @@
         "ML09",
         "ML10"
       ],
+      "commit": "6cac493",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-3 一節。",
       "notes": "ML-3：機器學習島再開放 ML08–ML10，沿用 ml-explorer 的 classification-explorer（ENG-ML3a）與 python-code 的 science 環境，沒有新的能力、活動或引擎階段。ML08 k-NN 最近鄰分類（60 分，中級：歐氏與曼哈頓距離、k 值與決策邊界、用驗證集選 k、特徵縮放、惰性學習、維度詛咒）；ML09 邏輯迴歸（60 分，中級：sigmoid、勝算與對數勝算、交叉熵、決策邊界與 C、依代價選門檻、softmax）；ML10 單純貝氏分類器（60 分，中級：先驗與後驗、詞袋與條件獨立、手算一則訊息、拉普拉斯平滑、對數、文字分類器）。共 17 個範例與 8 題程式練習由 CI 以鎖定版本的套件實際執行。新單元「分類：把資料分到對的類別」。已發布 +3（機器學習島 7 → 10／25）；ML09 發布後 DL01 滿足先修。批次編號 95。mapState 仍是 planned。"
     }
