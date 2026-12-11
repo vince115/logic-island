@@ -67,7 +67,7 @@ describe('registration: the information-systems island on the case-analysis capa
     expect(LESSON_ACTIVITIES).toContain('process-model');
     for (const id of ['MIS04', 'MIS08']) expect(MIS_SHAPES[id].activity, id).toBe('case-analysis');
     // MIS-3a: CA7, CA8 and CA9 are built, and UI-3 built CA4 (the contrast query); MIS-4a: CA10 (the supply-chain run).
-    // CA5, CA6 (SA's names) and CA11 are not.
+    // CA5 (SA's name) and CA11 are not; CA6 (SA17's schedules) is.
     expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10']);
     for (const stage of ['CA5', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
   });

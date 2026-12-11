@@ -118,7 +118,7 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
     expect(() => saFromBlueprint('SA07', 's', 45, true)).toThrow('SA07 has no optional capability');
   });
   it('throws for a lesson that is not mapped yet and for a stage that is not built', () => {
-    // SA-4: SA17 on stay without rows until their batch (they wait for CA6).
+    // SA-4: SA17 on stay without rows until their batch (CA6 is built).
     expect(() => saFromBlueprint('SA17', 's', 45)).toThrow(/^SA17: no systems-analysis lesson shape for the blueprint activity /);
     // A row that needs a model-diagram stage after MD1, or a case stage that is not built (CA5), cannot be built; one that
     // needs CA4 (built in UI-3) can. Added for this test only.

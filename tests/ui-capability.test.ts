@@ -126,7 +126,7 @@ describe('registration: the ui-design island on web-code, with case-analysis bes
       ['格線與字體排印', ['UI05', 'UI06', 'UI07']], ['色彩與對比', ['UI08', 'UI09', 'UI10']], ['圖示、狀態與主題', ['UI11', 'UI12', 'UI13']],
       ['資料密集介面與綜合專題', ['UI14', 'UI15']]]);
   });
-  it('adds no capability: web-code and case-analysis are reused; W15, W16, W17 and W18 are built, W6 is not; CA1–CA4 are, CA5 and CA6 are not', () => {
+  it('adds no capability: web-code and case-analysis are reused; W15, W16, W17 and W18 are built, W6 is not; CA1–CA4 are, CA5 is not', () => {
     for (const c of ['web-code', 'case-analysis'] as const) expect(LESSON_CAPABILITIES).toContain(c);
     expect(LESSON_CAPABILITIES).not.toContain('design-lab');
     expect(WEB_STAGES_BUILT).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18']);
