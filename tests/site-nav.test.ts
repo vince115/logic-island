@@ -60,8 +60,8 @@ describe('course tree', () => {
 describe('content status (multi-archipelago v2)', () => {
   it('separates what is built (published, in development, planned) from what a learner did', () => {
     expect(contentStatusOf({ lessonId: 'F01', lessonStatus: 'complete' })).toBe('published');
-    // UI-3 published UI10, the example until then; UX01 is an outline of an island not yet opened (no content in the curriculum).
-    expect(contentStatusOf({ lessonId: 'UX01', lessonStatus: 'planned' })).toBe('planned');
+    // UI-3 published UI10 and UX-1 UX01, the examples until then; DL01 is an outline of an island not yet opened (no content in the curriculum).
+    expect(contentStatusOf({ lessonId: 'DL01', lessonStatus: 'planned' })).toBe('planned');
     // A lesson the curriculum holds but has not completed is being written, still without a page.
     expect(contentStatusOf({ lessonId: 'F01', lessonStatus: 'planned' })).toBe('in-development');
     expect(CONTENT_STATUS_LABELS).toEqual({ planned: '規劃中', 'in-development': '製作中', published: '已開放' });

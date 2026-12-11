@@ -7,7 +7,8 @@ import { curriculum, lessons } from '@/content/curriculum';
 import { installCommand, PYTHON_ENVIRONMENT_IDS, PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
 import { validateCurriculum, type LessonMeta } from '@/content/curriculum/schema';
 import { PYTHON_CHECKS } from './support/python-checks';
-import { environmentFolder, environmentPrograms, importedModules, lockedVersions, pinnedPython, programProblems, readLock, standardLibrary } from './support/python-environment';
+import { PYTHON_ZEROS } from './support/python-zeros';
+import { environmentFolder, environmentPrograms, importedModules, lockedVersions, negativeZeros, pinnedPython, programProblems, readLock, standardLibrary } from './support/python-environment';
 
 /*
  * PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the parts that need no installed package, so they run everywhere: the
@@ -52,6 +53,12 @@ describe.each(PYTHON_ENVIRONMENT_IDS)('the %s environment', id => {
     expect(Object.keys(PYTHON_CHECKS).filter(k => !examples.includes(k))).toEqual([]);
     for (const at of examples) expect(PYTHON_CHECKS[at] ?? '', at).toMatch(/^\s*assert /m);
   });
+  it('no output of its lessons has a negative zero, and every zero that is allowed has a program and a reason', () => {
+    const programs = environmentPrograms(id);
+    for (const p of programs) for (const r of p.runs) expect(negativeZeros(r.output ?? ''), p.at).toEqual([]);
+    expect(Object.keys(PYTHON_ZEROS).filter(k => !programs.some(p => p.at === k))).toEqual([]);
+    for (const [at, zeros] of Object.entries(PYTHON_ZEROS)) for (const why of Object.values(zeros)) expect(why.length, at).toBeGreaterThan(10);
+  });
 });
 
 describe('the static checks', () => {
@@ -64,6 +71,13 @@ describe('the static checks', () => {
     expect(programProblems('import numpy as np\nrng = np.random.default_rng(7)', 'science', stdlib)).toEqual([]);
     expect(programProblems('import numpy as np\nnp.random.seed(0)\nrng = np.random.default_rng()', 'science', stdlib)).toHaveLength(2);
     expect(programProblems('from sklearn.datasets import fetch_openml\nX = fetch_openml("x")', 'science', stdlib)).toEqual(['a dataset from the network']);
+  });
+});
+
+describe('a negative zero in a stated output', () => {
+  it('is found, and nothing that only looks like one', () => {
+    expect(negativeZeros('r -0.000\n-0 x\n−0.00')).toEqual(['-0.000', '-0', '−0.00']);
+    expect(negativeZeros('-0.011 0.000 1-0 -0.5 x-0.0 -05 [-0.0]')).toEqual(['-0.0']);
   });
 });
 

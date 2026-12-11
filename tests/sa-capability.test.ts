@@ -186,7 +186,7 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     // UI-5's UI15 under challenge-stages). IXD-1a: and IXD's (IXD01–IXD03's case exercises; IXD-4's IXD14 under challenge-stages).
     // DSY-1: and DSY's (DSY01 names it; DSY02 and DSY03's case exercises sit beside their pages).
     expect(getIsland('systems-analysis')).toMatchObject({ status: 'available', mapState: 'planned' });
-    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'design-systems', 'cloud-infrastructure'] }); // CLD-1: CLD01–CLD02
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure'] }); // CLD-1: CLD01–CLD02
     expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented' });
     expect(getActivity('requirements-board')!.subjects).toContain('systems-analysis');
     // MD1: uml-designer stayed planned (with the planned requirement) until SA06 was written. SA-2a: SA06 is complete, so
@@ -197,10 +197,10 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
   it('accepts written SA lessons now, and still rejects a lesson of an island that is not a curriculum island', () => {
     const prepared = 'is prepared for authoring, not a curriculum island yet';
     expect(validateCurriculum({ ...curriculum, lessons: [meta], contents: { SA03: caseLesson() } }).filter(p => p.includes(prepared))).toEqual([]);
-    // MIS-1 opened information-systems and UI-1 ui-design, the examples before; ux-research is still an outline.
-    const elsewhere = { ...meta, islandId: 'ux-research' } as unknown as LessonMeta;
+    // MIS-1 opened information-systems and UI-1 ui-design, the examples before, and UX-1 ux-research; deep-learning is still an outline.
+    const elsewhere = { ...meta, islandId: 'deep-learning' } as unknown as LessonMeta;
     expect(validateCurriculum({ ...curriculum, lessons: [elsewhere], contents: { SA03: caseLesson() } }))
-      .toContain(`SA03: ux-research ${prepared}: move it to ISLAND_IDS with its first written lesson`);
+      .toContain(`SA03: deep-learning ${prepared}: move it to ISLAND_IDS with its first written lesson`);
   });
   it('keeps case-analysis to the SA lessons but SA07–SA09, the MIS lessons, UI10, the † exercises of UI01–UI03, UI11, UI14 and UI15, and IXD01–IXD14: every other lesson is as it was, and the curriculum is valid', () => {
     // MIS-1: the information-systems lessons are written on the same capability. SA-2a: a lesson that also declares
@@ -225,13 +225,14 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     // capstone, is a challenge-stages lesson as IXD14.
     // MIS-BPMN: MIS04 and MIS08 add model-diagram for BPMN in 1.1.0 but keep the case-analysis activity (their case exercises
     // come first); every other lesson with both names a model activity (SA06's uml-designer).
-    const keepsCase = ['MIS04', 'MIS08'];
+    // UX-1: the UX research lessons are case-analysis alone; UX02 adds model-diagram for BPMN and keeps the case-analysis activity, as MIS04 does.
+    const keepsCase = ['MIS04', 'MIS08', 'UX02'];
     for (const l of curriculum.lessons) {
       const modelOnly = ['SA07', 'SA08', 'SA09'].includes(l.lessonId);
       // MIS-4b: MIS11 is the information-systems island's SQL lesson (sql-playground on sql and er-diagram, MIS0 §9.1a item 2), not case-analysis.
       // CLD-1: the cloud infrastructure island's case lessons (CLD01, CLD02; CLD-2: CLD05; CLD-3a: CLD06) are case-analysis only (cloud-capability.test.ts);
       // CLD03 (terminal), CLD04 (network-protocol) and CLD07 (architecture-diagram) are not.
-      const cases = (l.islandId === 'systems-analysis' && !modelOnly) || (l.islandId === 'information-systems' && l.lessonId !== 'MIS11') || ['CLD01', 'CLD02', 'CLD05', 'CLD06'].includes(l.lessonId) || ['UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13', 'DSY01', 'DSY06', 'DSY08', 'DSY09', 'DSY11'].includes(l.lessonId), paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD09', 'IXD10', 'IXD11', 'IXD14', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY07', 'DSY10', 'DSY12'].includes(l.lessonId);
+      const cases = (l.islandId === 'systems-analysis' && !modelOnly) || (l.islandId === 'information-systems' && l.lessonId !== 'MIS11') || ['CLD01', 'CLD02', 'CLD05', 'CLD06'].includes(l.lessonId) || l.islandId === 'ux-research' || ['UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13', 'DSY01', 'DSY06', 'DSY08', 'DSY09', 'DSY11'].includes(l.lessonId), paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD09', 'IXD10', 'IXD11', 'IXD14', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY07', 'DSY10', 'DSY12'].includes(l.lessonId);
       const model = l.capabilities.includes('model-diagram');
       expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases || paired);
       expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && (!model || keepsCase.includes(l.lessonId)));
@@ -243,9 +244,9 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
         : l.lessonId === 'IXD14' || l.lessonId === 'DSY12' ? [['web-code', 'case-analysis', 'visualization'], 'challenge-stages'] : [['web-code', 'case-analysis'], l.activity]);
       if (['UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13', 'DSY01', 'DSY06', 'DSY08'].includes(l.lessonId)) expect(l.capabilities, l.lessonId).toEqual(['case-analysis', 'web-code']);
     }
-    // MIS-BPMN: MIS04 and MIS08 join with BPMN (1.1.0). DSY-4: so does DSY11. SA-2c: SA08 and SA09 (class and sequence diagrams).
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'MIS04', 'MIS08', 'DSY11']);
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'design-systems', 'cloud-infrastructure']);
+    // MIS-BPMN: MIS04 and MIS08 join with BPMN (1.1.0). UX-1: so does UX02. DSY-4: so does DSY11. SA-2c: SA08 and SA09 (class and sequence diagrams).
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure']);
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

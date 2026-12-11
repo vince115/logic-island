@@ -1245,7 +1245,22 @@
       "commit": "76ae560",
       "tests": "主導者在隔離副本執行（內容提交 76ae560，從 main 94cbe9a 開始）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 216 檔 6203 passed／435 skipped／0 failed；Production build 379 個 HTML，初始 JavaScript 與 DSY-3 合併後的樹相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls、model-diagram，桌機與手機）563 passed／9 skipped／0 failed；洩題掃描乾淨。合併 main 之前的同一批內容另外跑過渲染矩陣 96 次與完成流程、全課 console 掃描（只有預期清單的 4 堂）、375 與 320 px 的 4565 個控制項（全部不小於 16 px）。#172、#179 合併後併入 main f93ed2f 再跑一次，結果見 docs/handoff/TESTING_STATUS.md 的 DSY-4 一節。",
       "notes": "DSY-4：設計系統島發布 DSY11、DSY12，12 堂全部完成，沒有新的能力、活動或引擎階段。DSY11 治理與貢獻流程（50 分，進階，model-diagram 的 BPMN 與 case-analysis 配對，活動 process-model：兩張範例圖、一個以 14 條需求檢查的建圖練習；個案：組織適合哪一種治理、提案照決策表處理、算採用率、分辨指標說了什麼）；DSY12 設計系統島綜合專題：一個迷你設計系統（100 分，進階，challenge-stages：中級面板四個 token 別名在兩個主題檢查、元件規格 matrix、HTML 片段 W18c、挑戰模式從空白寫公告元件、文件決策表與版本計畫 classify）。DSY_SHAPES 加上兩列，dsyFromBlueprint 認得 MD1、MD2。新單元「治理與綜合專題」。DSY01、DSY09 提到 DSY11 的文字拿掉「（規劃中）」。已發布 +2（設計系統島 10 → 12／12；#179 先合併，349 → 351）；批次編號 90。",
-      "pr": "#180"
+      "pr": "#180",
+      "merged": "45e0ef9"
+    },
+    {
+      "id": 92,
+      "date": "2026-12-11",
+      "lessons": [
+        "UX01",
+        "UX02",
+        "UX03",
+        "UX04"
+      ],
+      "commit": "83c9dd7",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 UX-1 一節。",
+      "notes": "UX-1：UX 研究島開放（數位設計群島第四座、也是最後一座開放的島，前綴 UX，ISLAND_IDS 排在 ui-design 與 interaction-design 之間），發布 UX01–UX04，沿用 case-analysis（CA1、CA2）與 model-diagram（MD1、MD2，只有 UX02），沒有新的能力、活動或引擎階段。逐課的 UX_SHAPES 與 uxFromBlueprint。UX01 使用者體驗與可用性（45 分：使用者體驗、可用性與介面設計的分別，五個要素，假設、研究發現與個人意見）；UX02 以使用者為中心的設計流程（50 分：雙鑽石、時程、測試之後的決策表，以 BPMN 畫出有迴圈的流程，檢查 11 條需求）；UX03 研究問題、研究計畫與研究倫理（50 分：可回答的研究問題、依問題選方法、知情同意、資料保護的原則，不是法律意見）；UX04 使用者訪談（50 分：不引導的問題、訪談大綱、追問、筆記）。草稿在 wip/ux-1（MD2 Session，2026-12-09），逐課重新核對後採用。IXD01、IXD05 提到「規劃中的 UX 研究島」的兩句改寫。mapState 仍是 planned。已發布 +4（UX 研究島 0 → 4／15；351 → 355）；批次編號 92。",
+      "pr": "#183"
     },
     {
       "id": 93,
@@ -1256,7 +1271,8 @@
       ],
       "commit": "da68f82",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 SA-2c 一節。",
-      "notes": "SA-2c：系統分析與設計島發布 SA08、SA09，沿用 model-diagram 已建的引擎階段 MD3（類別圖）與 MD4（循序圖），沒有新的能力、活動或引擎階段。SA08 UML 類別圖（75 分，中級）是第一堂 model-diagram 與 program-code 同課的課（SA_SHAPES 的 †，擁有者決定 SA0 §14.1a 第 1 項）：類別骨架以 C++、Java、Python、JavaScript 執行，範例用校園圖書館，建圖練習用選課系統。SA09 UML 循序圖（60 分，中級）從使用案例推導訊息，讀者可以依情境展開 alt／opt／loop，並與類別圖互相對照；練習是續借、借書與預約圖書。課文與規則訊息區分 UML 的規定與本課的規則。兩堂加入單元「使用案例與建模」。已發布 +2（系統分析與設計島 7 → 9／20）；批次編號 93（92 是 UX-1、94 是 ML-2，由協調者分配）。"
+      "notes": "SA-2c：系統分析與設計島發布 SA08、SA09，沿用 model-diagram 已建的引擎階段 MD3（類別圖）與 MD4（循序圖），沒有新的能力、活動或引擎階段。SA08 UML 類別圖（75 分，中級）是第一堂 model-diagram 與 program-code 同課的課（SA_SHAPES 的 †，擁有者決定 SA0 §14.1a 第 1 項）：類別骨架以 C++、Java、Python、JavaScript 執行，範例用校園圖書館，建圖練習用選課系統。SA09 UML 循序圖（60 分，中級）從使用案例推導訊息，讀者可以依情境展開 alt／opt／loop，並與類別圖互相對照；練習是續借、借書與預約圖書。課文與規則訊息區分 UML 的規定與本課的規則。兩堂加入單元「使用案例與建模」。已發布 +2（系統分析與設計島 7 → 9／20）；批次編號 93（92 是 UX-1、94 是 ML-2，由協調者分配）。",
+      "pr": "#184"
     }
   ]
 }

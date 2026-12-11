@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { DataExplorerView } from '@/components/curriculum/data-explorer';
 import { MlExerciseBox } from '@/components/curriculum/ml-exercise';
 import { MlExerciseView } from '@/components/curriculum/ml-lesson';
-import { datasetOf, type DataView } from '@/lib/ml/lesson';
+import { datasetOf, type DataExplorer, type DataView } from '@/lib/ml/lesson';
 import { mlContent } from './support/ml-fixture';
 
 /*
@@ -15,7 +15,7 @@ import { mlContent } from './support/ml-fixture';
 afterEach(cleanup);
 const content = mlContent();
 const explorer = (views?: DataView[], which = 0) => {
-  const x = content.explorers[which];
+  const x = content.explorers[which] as DataExplorer;
   return <DataExplorerView explorer={views ? { ...x, views } : x} dataset={datasetOf(content, x.dataset)}/>;
 };
 const cells = (row: HTMLElement) => [...row.querySelectorAll('th, td')].map(c => c.textContent);

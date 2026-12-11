@@ -1,6 +1,6 @@
-# 分支保護與審核治理提案（T.3H Phase 8）
+# main 分支保護與 CI 合併門檻（GOV-01；前身為 T.3H Phase 8 提案）
 
-> 狀態：**提案，尚未套用**。本文件只提出設定建議，沒有修改任何 GitHub 遠端設定，也沒有建立 `.github/CODEOWNERS`。套用需要儲存庫擁有者在 GitHub 設定頁（或以擁有者身分呼叫 API）親自操作。
+> 狀態：**已套用**（2026-12-11，使用者批准 D-15）。Ruleset `main-protection`（id `29255722`）在 `main` 生效；設定變更、驗收與回復見 §3.2。沒有建立 `.github/CODEOWNERS`。檔名沿用，因為其他文件引用它。
 
 ## 1. 目的
 
@@ -11,9 +11,9 @@
 - 歷史不能被強制改寫；
 - 沒有任何自動流程能核准或發布題目。
 
-> **2026-12-11（GOV-01）**：§2、§3 已改寫為全站的方案，取代 2026-11 的版本（不再要求人工核准與 CODEOWNERS 審核）。設定**尚未套用**，等使用者確認。
+> **2026-12-11（GOV-01）**：§2、§3 已改寫為全站的方案，取代 2026-11 的版本（不再要求人工核准與 CODEOWNERS 審核）。設定已在同日套用（§3.2）。§2 是**套用前**的盤點，保留作為對照。
 
-## 2. 現況盤點（2026-12-11，唯讀）
+## 2. 套用前的盤點（2026-12-11，唯讀）
 
 | 項目 | 實際設定 | 風險 |
 |---|---|---|
@@ -52,14 +52,14 @@
 
 契約測試的突變驗證：拿掉 `gates` 的 `if: always()`、清空 needs、給必要 Job 加 `if`、腳本加 `|| true`、加 `continue-on-error`、調高 timeout、改掉 concurrency，7 項都被攔下。真正的 ML Python Job 由 PY1 的 PR 以同樣情境再做一次。
 
-## 3.1 Ruleset 方案（待使用者確認）
+## 3.1 Ruleset 內容（已套用）
 
 ```json
 {
   "name": "main-protection",
   "target": "branch",
   "enforcement": "active",
-  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "conditions": { "ref_name": { "include": ["refs/heads/main"], "exclude": [] } },
   "bypass_actors": [],
   "rules": [
     { "type": "deletion" },
@@ -90,13 +90,49 @@
 
 相容性：public repository 的 Ruleset 免費。`gh pr merge --merge --match-head-commit` 在條件滿足時照常可用，不需要 `--admin`。Vercel 只讀取 push，不寫 `main`，部署照舊。
 
-啟用順序：先合併 GOV-01，再建立規則（`gh api -X POST repos/vince115/logic-island/rulesets --input ruleset.json`）。
-
-啟用後驗收：(1) 讀回規則與上表一致；(2) CI 還在跑的 PR 顯示 BLOCKED；(3) 通過且同步的 PR 能合併；(4) Vercel 部署成功。不以真的 push 到 `main` 測試。
-
-回復（約 1 分鐘）：Settings → Rules → Rulesets → `main-protection` → Disabled；或 `gh api -X DELETE repos/vince115/logic-island/rulesets/<id>`。不影響任何程式或歷史。
-
 什麼情況會卡住：GitHub Actions 故障、`gates` 改名、workflow 本身壞掉。前兩者暫停規則；workflow 壞掉可以在修正它的 PR 裡通過（PR 跑自己那一版）。
+
+## 3.2 設定變更紀錄、驗收與回復（2026-12-11）
+
+### 變更
+
+| 項目 | 之前 | 之後 |
+|---|---|---|
+| Ruleset | 無 | `main-protection`（id `29255722`），active，只作用於 `refs/heads/main`，bypass 清單空白；GitHub 回報目前帳號 `current_user_can_bypass: never` |
+| 其他（合併方式、Actions 權限、協作者、Secrets、Vercel） | — | **沒有修改** |
+
+- 操作者：Project Coordinator，依使用者 2026-12-11 的正式批准。前提已確認：#169 合併為 `c7eadf2`，`main` 的 `verify`、`gates` 與 Vercel 都是 success；check 是 `gates`、來源 app id `15368`。
+- GitHub 自動加上 `require_extra_approval_for_unattributed_changes: true`（不是我們要求的）。#170 合併沒有受影響，先保留；若日後擋住合併再調整。
+- 備份在本機 `~/dev-hub/backups/logic-island/20261211-github-settings/`：變更前的 repository、rulesets、main 規則、branch protection、Actions 設定，送出的 `main-protection.json`，建立後的 `main-protection-created.json`，`SHA256SUMS`。
+
+### 驗收
+
+為了不拿 `main` 冒險，先在拋棄式分支 `drill/ruleset-target` 套上同一份規則（id `29255667`，只改名稱與作用分支）實際操作，完成後規則、分支與 PR 都已移除，再把原檔套到 `main`。
+
+| 要求 | 怎麼驗 | 結果 |
+|---|---|---|
+| CI 未完成不能合併 | #175，`gates` 還在跑時呼叫合併 API | 拒絕（Required status check） |
+| CI 失敗不能合併 | #174 | 拒絕；狀態 BLOCKED |
+| 落後要先同步 | #176：`gates` 已通過，但目標分支前進了 | 拒絕（405，`gates` is expected）。`main` 上 #170 合併前 #171 也顯示 BEHIND |
+| 不能直接 push | 推一個新 commit | 拒絕（Changes must be made through a pull request） |
+| 不能 force push、不能刪除 | 各試一次 | 拒絕（Cannot force-push／Cannot delete this branch） |
+| 只能用 merge commit | 以 squash 呼叫合併 API | 拒絕 |
+| 全部通過可以合併，不需核准 | #173 | 合併成功 |
+| 規則只作用於 `main` | 讀 `rules/branches/main` 與 `rules/branches/dsy/3-batch` | 4 條、0 條 |
+| 討論串要先解決 | 讀回設定 | 已啟用；**沒有實測** |
+| Vercel 不受影響 | #170 合併後的部署 | success |
+
+### 第一次正常整合：#170
+
+同步 `main` `c7eadf2` → head `fc4a44f` → `verify`、`gates`、Vercel success → 以 `gh pr merge --merge --match-head-commit` 合併為 `bcaa226`（沒有 bypass、沒有 `--admin`）→ `main` 的 `verify`、`gates` success（28 分鐘）、Vercel success → Production 驗收通過（首頁、課程總覽與 341 堂，1280 px 與 iPhone 13 尺寸的 Chromium：全部 200、沒有水平捲動、console 只有預期清單）。
+
+### 回復（約 1 分鐘，不影響程式與歷史）
+
+- 暫停：Settings → Rules → Rulesets → `main-protection` → Disabled。
+- 移除：`gh api -X DELETE repos/vince115/logic-island/rulesets/29255722`。
+- 重建：`gh api -X POST repos/vince115/logic-island/rulesets --input main-protection.json`（備份資料夾）。
+
+暫停規則要使用者同意，並在這裡記錄原因與時間。
 
 ## 4. CODEOWNERS
 
@@ -143,6 +179,6 @@
 
 ## 8. 待人工決策（Pending）
 
-- [ ] 啟用 §3.1 的 Ruleset（GOV-01、D-15）
+- [x] 啟用 §3.1 的 Ruleset（GOV-01、D-15；2026-12-11）
 - [x] 第三方 Action 的固定 SHA（T.3I，`ACTION_PINS.md`；更新時須人工查證）
 - CODEOWNERS 與人工核准：使用者 2026-12-11 決定不強制；`CODEOWNERS.proposed` 保留備用
