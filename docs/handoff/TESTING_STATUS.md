@@ -84,7 +84,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 ### ML-2：機器學習島 ML05–ML07（2026-12-11，`ml/4-batch-2`，疊在 ENG-ML2a `c02f4b4`，+3）
 
-批次 92。發布線性迴歸、過擬合與欠擬合、正則化；沒有新的能力、活動或引擎階段。內容與單元見 [MACHINE_LEARNING_ISLAND](../curriculum/MACHINE_LEARNING_ISLAND.md)。
+批次 94。發布線性迴歸、過擬合與欠擬合、正則化；沒有新的能力、活動或引擎階段。內容與單元見 [MACHINE_LEARNING_ISLAND](../curriculum/MACHINE_LEARNING_ISLAND.md)。
 
 - 改到的既有測試（同樣嚴格）：已發布的課與活動的清單（`curriculum`、`python-capability`、`world-paths`、`route-contract` 的快照）；`tests/support/python-checks/ML05`、`ML07`（每個 Python 範例的 `assert`）；`e2e/phone-controls` 加上 ML05。`e2e/ml-lessons` 從課程登錄表取課，自動涵蓋三堂新課。
 - 找到並修正：ML06 的學習曲線（160 列）把次數拉到 12 時，Chromium 降速 6 倍要 143 ms，超過 100 ms 的預算。多項式的最小平方原本替每一個次方欄算平均與標準差，但沒有用到；改成需要時才算，降到 79–82 ms。修正前後的擬合、誤差與學習曲線逐位元組相同（六種次數的雜湊比對）。
