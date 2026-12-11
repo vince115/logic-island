@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { hasCapability } from '@/content/curriculum/schema';
-import { isRegression, referenceAnswer, type BayesView, type ClassificationView, type DataView, type MlExercise, type RegressionView } from '@/lib/ml/lesson';
+import { isRegression, referenceAnswer, type BayesView, type ClassificationView, type DataView, type EnsembleView, type MlExercise, type RegressionView, type TreeView } from '@/lib/ml/lesson';
 
 /*
  * ML-1 (2026-12-11): every published machine-learning lesson in the browser, taken from the catalog, so a lesson of a
@@ -10,10 +10,11 @@ import { isRegression, referenceAnswer, type BayesView, type ClassificationView,
  * the page at phone widths. Desktop and phone projects both run it.
  */
 const mlLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapability(l, 'ml-explorer'));
-const VIEW_LABEL: Record<DataView | RegressionView | ClassificationView | BayesView, string> = { table: '資料表', summary: '摘要統計', distribution: '分布', groups: '分組比較', relation: '兩欄關係', prep: '前處理與評分',
+const VIEW_LABEL: Record<DataView | RegressionView | ClassificationView | BayesView | TreeView | EnsembleView, string> = { table: '資料表', summary: '摘要統計', distribution: '分布', groups: '分組比較', relation: '兩欄關係', prep: '前處理與評分',
   line: '手動調直線', descent: '梯度下降', model: '訓練與評分', degrees: '次數與誤差', learning: '學習曲線', variance: '換一批資料', penalty: '正則化強度',
   point: '分類一個點', boundary: '決策邊界', neighbors: 'k 與準確率', dimensions: '維度詛咒', sigmoid: '手動調 S 曲線', threshold: '決策門檻', loss: '交叉熵',
-  words: '每個詞的機率', message: '分類一則訊息', score: '測試分類器' };
+  words: '每個詞的機率', message: '分類一則訊息', score: '測試分類器',
+  split: '試一個問題', tree: '長出一棵樹', depths: '深度與準確率', bootstrap: '抽出來的列', votes: '投票', trees: '樹的數量', stability: '穩定嗎', residuals: '一輪一輪補殘差', rounds: '輪數與誤差' };
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const exerciseBox = (page: Page, e: MlExercise) => page.getByRole('article', { name: e.title, exact: true });
 
@@ -42,7 +43,7 @@ for (const lesson of mlLessons) {
     const explorers = page.locator('[data-ml-explorer]');
     await expect(explorers).toHaveCount(ml.explorers.length);
     await expect(page.locator('[data-ml-explorer="regression"]')).toHaveCount(ml.explorers.filter(isRegression).length);
-    for (const type of ['classification', 'bayes']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
+    for (const type of ['classification', 'bayes', 'tree', 'ensemble']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
     const shown = content.sections.flatMap(s => s.blocks).flatMap(b => b.type === 'example' ? ml.explorers.filter(x => x.id === b.id) : []);
     for (const [i, x] of shown.entries()) for (const view of x.views.length > 1 ? x.views : []) {
       const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: VIEW_LABEL[view], exact: true });

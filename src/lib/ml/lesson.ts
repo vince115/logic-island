@@ -5,11 +5,13 @@ import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere
 import { PARTS, prepare, prepProblems, score, type Part, type PrepSpec } from './prep';
 import { ALPHAS, descend, errorsByDegree, fitRegression, isPenalized, lineError, MAX_DEGREE, MAX_STEPS, METRICS, penaltyPath, predictWith, regressionProblems, sampledFrom, scorePart, standardize, type Fit, type Metric, type RegressionSpec } from './regression';
 import { boxPlot, correlation, duplicateRows, groupsOf, histogram, MAX_BINS, mostCommon, pairsOf, stat, valuesOf, type Stat } from './stats';
+import { accuracyByDepth, accuracyByTrees, boostedAt, cutsOf, depthOf, ensembleProblems, errorsByRound, fitBoosting, fitForest, fitTree, impurityOf, leafOf, leavesOf, MAX_DEPTH, outOfBag, rankedSplits, reportSplit, scoreForest, scoreTree, treeProblems, votesOf,
+  type BoostSpec, type Criterion, type EnsembleSpec, type ForestSpec, type TreeSpec } from './tree';
 
 /*
  * ENG-ML1a (2026-12-11, docs/curriculum/ML1A_DATA_EXPLORER.md): the ml-explorer lesson capability, stage ME0; ENG-ML2a
  * added ME1, regression (docs/curriculum/ML2A_REGRESSION_EXPLORER.md); ENG-ML3a added ME2, classification
- * (docs/curriculum/ML3A_CLASSIFICATION_EXPLORER.md). A lesson carries small datasets and data explorers over them (`content.ml`), shown in its sections by id like any example, and
+ * (docs/curriculum/ML3A_CLASSIFICATION_EXPLORER.md); ENG-ML4a added ME3, trees (docs/curriculum/ML4A_TREE_EXPLORER.md). A lesson carries small datasets and data explorers over them (`content.ml`), shown in its sections by id like any example, and
  * exercises. Everything is computed in the browser from the lesson's own data; there is no recorded training result.
  *
  * Every computed exercise writes its answer and the query it comes from; mlContentProblems recomputes each one, and
@@ -86,10 +88,46 @@ export interface BayesExplorer {
   /** The texts offered in the message view, the first one open; needed when `views` has message. */
   messages?: string[];
 }
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer;
+/**
+ * ME3 (ENG-ML4a): one decision tree. table: the rows; split: one question on every row, and how much purer it makes them;
+ * tree: the tree grown on the training rows, with a point's way down it; boundary: the plane cut into classes; depths:
+ * accuracy by the greatest depth.
+ */
+export const TREE_VIEWS = ['table', 'split', 'tree', 'boundary', 'depths'] as const;
+export type TreeView = typeof TREE_VIEWS[number];
+export interface TreeExplorer {
+  type: 'tree';
+  id: string; title: string; description: string; dataset: string;
+  views: TreeView[];
+  tree: TreeSpec;
+  /** Where the tree view's point starts; by default at the middle of each feature. */
+  point?: Record<string, number>;
+  /** The greatest depth offered; default 8. */
+  deepest?: number;
+}
+export const DEFAULT_DEEPEST = 8;
+/**
+ * ME3 (ENG-ML4a): many trees. A random forest: bootstrap (which rows each tree drew), votes (one point), trees (accuracy
+ * by the number of trees, out-of-bag too), stability (one tree against the forest, split eight ways). Gradient boosting:
+ * residuals (what is left after each round; one feature), rounds (error by the number of rounds).
+ */
+export const FOREST_VIEWS = ['table', 'bootstrap', 'votes', 'trees', 'stability'] as const;
+export const BOOSTING_VIEWS = ['table', 'residuals', 'rounds'] as const;
+export type EnsembleView = typeof FOREST_VIEWS[number] | typeof BOOSTING_VIEWS[number];
+export interface EnsembleExplorer {
+  type: 'ensemble';
+  id: string; title: string; description: string; dataset: string;
+  views: EnsembleView[];
+  ensemble: EnsembleSpec;
+  /** Where the votes view's point starts; by default at the middle of each feature. */
+  point?: Record<string, number>;
+}
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer => x.type === 'classification' || x.type === 'bayes';
+/** Whether it belongs to the decision-tree-explorer activity (ME3). */
+export const isTree = (x: MlExplorer): x is TreeExplorer | EnsembleExplorer => x.type === 'tree' || x.type === 'ensemble';
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
 /** Where an answer comes from: a computation on one of the lesson's datasets. Rows and bins count from 1, as on the page. */
@@ -149,6 +187,25 @@ export type MlQuery = { dataset: string } & (
   | { of: 'posterior'; bayes: BayesSpec; message: string; value: string }
   | { of: 'text-class'; bayes: BayesSpec; message: string }
   | { of: 'bayes-score'; bayes: BayesSpec; part: Part }
+  /** ME3. How mixed the rows are; what one question does to them (the rows with the feature). */
+  | { of: 'impurity'; target: string; criterion: Criterion; where?: Condition[] }
+  | { of: 'split'; target: string; criterion: Criterion; feature: string; threshold: number; where?: Condition[]; value: 'left' | 'right' | 'after' | 'gain' }
+  /** The label of the feature, or the threshold, of the purest first question. */
+  | { of: 'best-feature'; target: string; criterion: Criterion; features: string[]; where?: Condition[] }
+  | { of: 'best-threshold'; target: string; criterion: Criterion; features: string[]; where?: Condition[] }
+  | { of: 'tree-size'; tree: TreeSpec; value: 'depth' | 'leaves' }
+  | { of: 'tree-class'; tree: TreeSpec; at: Record<string, number> }
+  | { of: 'tree-score'; tree: TreeSpec; part: Part }
+  /** The least depth (0…max) with the highest accuracy on a part. */
+  | { of: 'best-depth'; tree: TreeSpec; max: number; part: Part }
+  /** A forest: its accuracy on a part, or on the out-of-bag rows; the trees that say a class; the training rows a tree (from 1) did not draw. */
+  | { of: 'forest-score'; forest: ForestSpec; part: Part | 'oob' }
+  | { of: 'votes'; forest: ForestSpec; at: Record<string, number>; value: string }
+  | { of: 'out-of-bag'; forest: ForestSpec; tree: number }
+  /** Boosting: the mean squared error on a part, or the prediction, after some rounds; the round with the least error. */
+  | { of: 'boosting-error'; boosting: BoostSpec; rounds: number; part: Part }
+  | { of: 'boosting-prediction'; boosting: BoostSpec; rounds: number; at: Record<string, number> }
+  | { of: 'best-round'; boosting: BoostSpec; part: Part }
 );
 export type MlValue = { type: 'number'; value: number } | { type: 'text'; value: string } | { type: 'set'; items: string[] };
 
@@ -177,7 +234,7 @@ export function datasetOf(c: Pick<MlLessonContent, 'datasets'>, id: string): MlD
 }
 
 const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns', 'zero-weights', 'neighbors'];
-const TEXTS: readonly MlQuery['of'][] = ['most-common', 'best-group', 'class', 'text-class'];
+const TEXTS: readonly MlQuery['of'][] = ['most-common', 'best-group', 'class', 'text-class', 'best-feature', 'tree-class'];
 /** Whether the query gives a number, a text or a set: known without the data. */
 export const shapeOf = (q: MlQuery): MlValue['type'] => SETS.includes(q.of) ? 'set' : TEXTS.includes(q.of) ? 'text' : 'number';
 
@@ -196,10 +253,23 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): 
     return known[0];
   };
   const trained = (spec: ClassificationSpec): Classifier => { const p = classificationProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitClassifier(d, spec); };
-  const point = (spec: ClassificationSpec, at: Record<string, number>) => spec.features.map(f => { if (!Number.isFinite(at[f])) throw new Error(`the point needs a value of ${f}`); return at[f]; });
+  const point = (spec: { features: string[] }, at: Record<string, number>) => spec.features.map(f => { if (!Number.isFinite(at[f])) throw new Error(`the point needs a value of ${f}`); return at[f]; });
   const read = (spec: BayesSpec): Bayes => { const p = bayesProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitBayes(d, spec); };
   const oneOf = (classes: readonly string[], value: string | undefined) => { const k = classes.indexOf(value ?? ''); if (k < 0) throw new Error(`there is no class ${value}`); return k; };
   const reading = (spec: BayesSpec, message: string): { b: Bayes; seen: Reading } => { const b = read(spec), seen = readText(b, message); if (!seen.words.length) throw new Error('the message has no word seen in training'); return { b, seen }; };
+  const grown = (spec: TreeSpec) => { const p = treeProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitTree(d, spec); };
+  const forest = (spec: ForestSpec) => { const p = ensembleProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitForest(d, spec); };
+  const boosted = (spec: BoostSpec, rounds = spec.rounds) => { const p = ensembleProblems(d, spec); if (p.length) throw new Error(p.join('; ')); if (!Number.isInteger(rounds) || rounds < 0 || rounds > spec.rounds) throw new Error(`the rounds are 0…${spec.rounds}`); return fitBoosting(d, spec); };
+  const scored = (split: Record<Part, number[]>, part: Part) => { if (!split[part].length) throw new Error(`there are no ${part} rows`); };
+  const bestSplit = (q: { of: MlQuery['of']; target: string; criterion: Criterion; features: string[]; where?: Condition[] }) => {
+    for (const f of q.features) numberColumn(d, f);
+    const [first, ...others] = rankedSplits(d, q.target, q.criterion, q.features, rowsWhere(d, q.where));
+    if (!first) throw new Error('there is nothing to split on');
+    // Two cuts of one feature that tie leave no doubt about the feature.
+    const second = q.of === 'best-feature' ? others.find(o => o.feature !== first.feature) : others[0];
+    if (second && first.gain - second.gain <= 1e-9) throw new Error(`splitting on ${first.feature} at ${first.threshold} and on ${second.feature} at ${second.threshold} tie`);
+    return first;
+  };
   const sound = (prep: PrepSpec) => { const p = prepProblems(d, prep); if (p.length) throw new Error(p.join('; ')); return prepare(d, prep); };
   switch (q.of) {
     case 'rows': return number(rowsWhere(d, q.where).length);
@@ -309,6 +379,37 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): 
       return { type: 'text', value: b.classes[seen.said] };
     }
     case 'bayes-score': return number(scoreBayes(d, read(q.bayes), q.part).accuracy);
+    case 'impurity': if (!rowsWhere(d, q.where).length) throw new Error('no row meets the conditions'); return number(impurityOf(d, q.target, q.criterion, q.where));
+    case 'split': {
+      const s = reportSplit(d, q.target, q.criterion, numberColumn(d, q.feature).id, q.threshold, rowsWhere(d, q.where));
+      if (!s) throw new Error('the question leaves one side empty');
+      return number(q.value === 'left' || q.value === 'right' ? s[q.value].impurity : s[q.value]);
+    }
+    case 'best-feature': return { type: 'text', value: columnOf(d, bestSplit(q).feature).label };
+    case 'best-threshold': return number(bestSplit(q).threshold);
+    case 'tree-size': { const { tree } = grown(q.tree); return number(q.value === 'depth' ? depthOf(tree) : leavesOf(tree).length); }
+    case 'tree-class': { const f = grown(q.tree); return { type: 'text', value: f.classes[leafOf(f.tree, point(q.tree, q.at)).value] }; }
+    case 'tree-score': { const f = grown(q.tree); scored(f.split, q.part); return number(scoreTree(d, f, q.part).accuracy); }
+    case 'best-depth': {
+      scored(grown(q.tree).split, q.part);
+      if (!Number.isInteger(q.max) || q.max < 1 || q.max > MAX_DEPTH) throw new Error(`the greatest depth is 1…${MAX_DEPTH}`);
+      return number(accuracyByDepth(d, q.tree, q.max).reduce((best, x) => x.accuracy[q.part]! > best.accuracy[q.part]! ? x : best).depth);
+    }
+    case 'forest-score': {
+      const f = forest(q.forest);
+      if (q.part === 'oob') return number(accuracyByTrees(d, f)[f.trees.length - 1].oob);
+      scored(f.split, q.part);
+      return number(scoreForest(d, f, q.part).accuracy);
+    }
+    case 'votes': { const f = forest(q.forest); return number(votesOf(f, point(q.forest, q.at))[oneOf(f.classes, q.value)]); }
+    case 'out-of-bag': {
+      const f = forest(q.forest);
+      if (!f.trees[q.tree - 1]) throw new Error(`there is no tree ${q.tree}`);
+      return number(outOfBag(f, q.tree - 1));
+    }
+    case 'boosting-error': { const b = boosted(q.boosting, q.rounds); scored(b.split, q.part); return number(errorsByRound(d, b)[q.rounds].errors[q.part]!); }
+    case 'boosting-prediction': return number(boostedAt(boosted(q.boosting, q.rounds), point(q.boosting, q.at), q.rounds));
+    case 'best-round': { const b = boosted(q.boosting); scored(b.split, q.part); return number(least(errorsByRound(d, b), q.part).round); }
   }
 }
 
@@ -369,7 +470,7 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   if (!x.title.trim() || !x.description.trim()) problems.push('needs a title and a description');
   const d = c.datasets.find(s => s.id === x.dataset);
   if (!d) return [...problems, `there is no dataset ${x.dataset}`];
-  return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : dataExplorerProblems(x, d)];
+  return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
 const sliderProblems = (ranges: Record<string, SliderRange> | undefined) => Object.entries(ranges ?? {}).flatMap(([name, r]) => !(r.max > r.min) || !(r.step > 0) || !(r.start >= r.min && r.start <= r.max) ? [`the ${name} slider needs min < max, a step and a start between them`] : []);
 const viewProblems = (views: readonly string[], all: readonly string[]) => !views.length || new Set(views).size !== views.length || views.some(v => !all.includes(v)) ? [`needs distinct views of ${all.join(', ')}`] : [];
@@ -415,6 +516,23 @@ function bayesExplorerProblems(x: BayesExplorer, d: MlDataset): string[] {
   if (x.views.includes('message') !== !!x.messages?.length) problems.push('has messages exactly when it has the message view');
   if (x.messages && (new Set(x.messages).size !== x.messages.length || x.messages.some(m => !m.trim() || m.length > MAX_TEXT))) problems.push(`the messages must be distinct, and 1…${MAX_TEXT} characters`);
   return problems;
+}
+
+const pointProblems = (x: { point?: Record<string, number> }, features: string[]) => x.point && features.some(f => !Number.isFinite(x.point![f])) ? ['the point needs a value of every feature'] : [];
+function treeExplorerProblems(x: TreeExplorer, d: MlDataset): string[] {
+  const { tree: spec, deepest = DEFAULT_DEEPEST } = x, problems = [...viewProblems(x.views, TREE_VIEWS), ...treeProblems(d, spec)];
+  if (problems.length) return problems;
+  if (x.views.includes('boundary') && spec.features.length !== 2) problems.push('the boundary view needs two features, one for each axis');
+  if (x.views.includes('split')) for (const f of spec.features) if (!cutsOf(d, f, rowsWhere(d)).length) problems.push(`the split view needs two values of ${f}`);
+  if (!Number.isInteger(deepest) || deepest < 1 || deepest > MAX_DEPTH) problems.push(`the greatest depth offered is 1…${MAX_DEPTH}`);
+  else if (spec.maxDepth > deepest) problems.push(`starts with a depth of ${spec.maxDepth}, above the greatest offered ${deepest}`);
+  return [...problems, ...pointProblems(x, spec.features)];
+}
+function ensembleExplorerProblems(x: EnsembleExplorer, d: MlDataset): string[] {
+  const { ensemble: spec } = x, problems = [...viewProblems(x.views, spec.kind === 'forest' ? FOREST_VIEWS : BOOSTING_VIEWS), ...ensembleProblems(d, spec)];
+  if (problems.length) return problems;
+  if (x.views.includes('residuals') && spec.features.length !== 1) problems.push('the residuals view needs a single feature');
+  return [...problems, ...pointProblems(x, spec.features)];
 }
 
 function dataExplorerProblems(x: DataExplorer, d: MlDataset): string[] {

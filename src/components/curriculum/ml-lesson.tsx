@@ -1,7 +1,7 @@
 import type { LessonContent } from '@/content/curriculum/schema';
 import type { MlDataset } from '@/lib/ml/data';
 import { blanksOf, datasetOf, type MlExercise, type MlExplorer } from '@/lib/ml/lesson';
-import { BayesExplorerView, ClassificationExplorerView, DataExplorerView, MlExerciseBox, RegressionExplorerView } from './ml-lazy';
+import { BayesExplorerView, ClassificationExplorerView, DataExplorerView, EnsembleExplorerView, MlExerciseBox, RegressionExplorerView, TreeExplorerView } from './ml-lazy';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 
@@ -18,6 +18,8 @@ function MlExplorerView({ explorer: x, dataset }: { explorer: MlExplorer; datase
     case 'regression': return <RegressionExplorerView explorer={x} dataset={dataset}/>;
     case 'classification': return <ClassificationExplorerView explorer={x} dataset={dataset}/>;
     case 'bayes': return <BayesExplorerView explorer={x} dataset={dataset}/>;
+    case 'tree': return <TreeExplorerView explorer={x} dataset={dataset}/>;
+    case 'ensemble': return <EnsembleExplorerView explorer={x} dataset={dataset}/>;
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
 }

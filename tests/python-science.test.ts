@@ -4,7 +4,8 @@ import { rowsOf } from '@/lib/ml/data';
 import { fitBayes, readText, wordProbability } from '@/lib/ml/bayes';
 import { classifyRow, classOf, fitClassifier, scoreClassifier, type ClassificationSpec } from '@/lib/ml/classification';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
-import { bend, curve, leaf, leaves, members, messages, renewal, rent, rooms, spam } from './support/ml-fixture';
+import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
+import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, rooms, spam, tree } from './support/ml-fixture';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
 import { PYTHON_ZEROS } from './support/python-zeros';
@@ -130,6 +131,75 @@ assert sorted(counter.vocabulary_) == sorted(engine["words"])
 columns = [counter.vocabulary_[w] for w in engine["words"]]
 np.testing.assert_allclose(engine["shares"], np.exp(model.feature_log_prob_)[order][:, columns], rtol=1e-9)
 np.testing.assert_allclose(engine["chances"], model.predict_proba(counter.transform(engine["said"]))[:, order], rtol=1e-9)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
+// ENG-ML4a: likewise for the trees. Where two features split equally well scikit-learn draws lots, so these are shallow.
+describe('the trees agree with scikit-learn', () => {
+  /** The thresholds in the order scikit-learn keeps them: a node, then its left side, then its right. */
+  const questions = (t: TreeNode): [number, number][] => t.question ? [[t.question.feature, t.question.threshold], ...questions(t.question.left), ...questions(t.question.right)] : [];
+  const cases: [string, ReturnType<typeof leaves>, TreeSpec][] = [
+    ['Gini, three classes', leaves(), tree()],
+    ['entropy', leaves(), tree({ criterion: 'entropy', maxDepth: 2 })],
+    ['leaves of at least 8 rows', leaves(), tree({ maxDepth: 4, minLeaf: 8 })],
+    ['one feature, two classes, deep', members(), tree({ features: ['spent'], target: 'renew', maxDepth: 12 })],
+    ['two classes', members(), tree({ features: ['visits', 'spent'], target: 'renew', maxDepth: 2, criterion: 'entropy' })],
+  ];
+  science.each(cases)('%s', (_, d, spec) => {
+    const f = fitTree(d, spec), kind = d.columns.findIndex(c => c.id === spec.target);
+    const part = (p: 'train' | 'test') => [f.split[p].map(r => featuresOf(d, spec, r)), f.split[p].map(r => f.classes.indexOf(rowsOf(d)[r][kind] as string))];
+    const engine = { train: part('train'), test: part('test'), questions: questions(f.tree), leaves: leavesOf(f.tree).length, root: f.tree.impurity, said: f.split.test.map(r => leafOf(f.tree, featuresOf(d, spec, r)).value), accuracy: scoreTree(d, f, 'test').accuracy };
+    expect(run(`import json
+import numpy as np
+from sklearn.tree import DecisionTreeClassifier
+
+engine = json.loads('${JSON.stringify(engine)}')
+(X, y), (X_test, y_test) = [(np.array(a, dtype=float), np.array(b)) for a, b in (engine["train"], engine["test"])]
+model = DecisionTreeClassifier(criterion="${spec.criterion}", max_depth=${spec.maxDepth}, min_samples_leaf=${spec.minLeaf}, random_state=0).fit(X, y)
+t = model.tree_
+asked = [(int(j), float(v)) for j, v in zip(t.feature, t.threshold) if j >= 0]
+assert [q[0] for q in engine["questions"]] == [q[0] for q in asked], (engine["questions"], asked)
+np.testing.assert_allclose([q[1] for q in engine["questions"]], [q[1] for q in asked], rtol=1e-5)
+assert engine["leaves"] == model.get_n_leaves()
+np.testing.assert_allclose(engine["root"], t.impurity[0], rtol=1e-12)
+assert engine["said"] == model.predict(X_test).tolist()
+assert engine["accuracy"] == model.score(X_test, y_test)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  science('a forest: each tree on its own draw, the vote and the out-of-bag accuracy', () => {
+    const d = leaves(), spec = forest({ maxDepth: 2, maxFeatures: 2 }), f = fitForest(d, spec), rows = (p: 'train' | 'test') => f.split[p].map(r => featuresOf(d, spec, r));
+    const engine = { X: rows('train'), y: f.split.train.map(r => f.classes.indexOf(rowsOf(d)[r][0] as string)), test: rows('test'), drawn: f.trees.map(t => t.drawn), votes: f.split.test.map(r => votesOf(f, featuresOf(d, spec, r))), oob: accuracyByTrees(d, f)[spec.trees - 1].oob };
+    expect(run(`import json
+import numpy as np
+from sklearn.tree import DecisionTreeClassifier
+
+engine = json.loads('${JSON.stringify(engine)}')
+X, y, X_test, drawn = [np.array(engine[k]) for k in ("X", "y", "test", "drawn")]
+trees = [DecisionTreeClassifier(max_depth=2, random_state=0).fit(np.repeat(X, d, axis=0), np.repeat(y, d)) for d in drawn]
+votes = sum(np.eye(3, dtype=int)[t.predict(X_test)] for t in trees)
+np.testing.assert_array_equal(engine["votes"], votes)
+bag = sum(np.eye(3, dtype=int)[t.predict(X)] * (d == 0)[:, None] for t, d in zip(trees, drawn))
+asked = bag.sum(axis=1) > 0
+np.testing.assert_allclose(engine["oob"], (bag.argmax(axis=1) == y)[asked].mean())
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  const boosts: [string, BoostSpec][] = [['stumps', boosting({ maxDepth: 1, rounds: 30 })], ['depth 3, a fast rate', boosting({ maxDepth: 3, rate: 0.5, rounds: 10 })], ['leaves of at least 4 rows', boosting({ minLeaf: 4 })]];
+  science.each(boosts)('gradient boosting, %s', (_, spec) => {
+    const d = curve(), b = fitBoosting(d, spec), x = (p: 'train' | 'test') => b.split[p].map(r => featuresOf(d, spec, r));
+    const engine = { X: x('train'), y: b.split.train.map(r => rowsOf(d)[r][1]), test: x('test'), said: Array.from({ length: spec.rounds }, (_, t) => x('test').map(v => boostedAt(b, v, t + 1))) };
+    expect(run(`import json
+import numpy as np
+from sklearn.ensemble import GradientBoostingRegressor
+
+engine = json.loads('${JSON.stringify(engine)}')
+X, y, X_test = [np.array(engine[k]) for k in ("X", "y", "test")]
+model = GradientBoostingRegressor(n_estimators=${spec.rounds}, learning_rate=${spec.rate}, max_depth=${spec.maxDepth}, min_samples_leaf=${spec.minLeaf}, random_state=0).fit(X, y)
+for mine, theirs in zip(engine["said"], model.staged_predict(X_test), strict=True):
+    np.testing.assert_allclose(mine, theirs, rtol=1e-6, atol=1e-9)
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);
