@@ -69,7 +69,8 @@ describe('the class notation\'s rules', () => {
     expect(ruleFailures(enrolment(), CLASS_PROFILE.rules)).toEqual([]);
     expect(ruleFailures(domain(), CLASS_PROFILE.rules)).toEqual([]);
     expect(alwaysRules('class')).toEqual(['model.ends', 'model.duplicate', 'model.duplicate-edge', 'class.generalization-cycle', 'class.generalization-kinds', 'class.composite-end', 'class.multiplicity', 'class.abstract-operation']);
-    expect(optionalRules('class')).toEqual(['class.multiplicity-written']);
+    // MD4 adds class.message-operation, which reads a sequence diagram beside (tests/model-sequence.test.ts).
+    expect(optionalRules('class')).toEqual(['class.multiplicity-written', 'class.message-operation']);
     for (const [id, def] of Object.entries(CLASS_RULES)) {
       expect(def.scope, id).toBe(id === 'class.multiplicity-written' ? 'lesson' : 'standard');
       expect(!!def.note, id).toBe(def.scope === 'lesson');

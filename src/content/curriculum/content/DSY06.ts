@@ -249,12 +249,12 @@ const specExercise: CaseExercise = {
   rules: [
     { rule: 'count', label: '每個項目恰好一種型別：插槽、列舉或布林', per: 'row', value: 'yes', min: 1, max: 1, of: ['slot', 'enum', 'bool'] },
     { rule: 'count', label: '每個項目不是必填，就是有預設值（恰好一個）', per: 'row', value: 'yes', min: 1, max: 1, of: ['required', 'default'] },
-    { rule: 'count', label: '會變的內容用插槽：標題、內文、動作', per: 'column', value: 'yes', min: 3, lines: ['slot'], of: ['title', 'body', 'actions'] },
-    { rule: 'count', label: '互斥的外觀選項合成列舉：語氣、尺寸', per: 'column', value: 'yes', min: 2, lines: ['enum'], of: ['tone', 'size'] },
-    { rule: 'cell', label: '點背景關閉是獨立的開關：布林', row: 'backdrop', column: 'bool', value: 'yes', must: true },
-    { rule: 'cell', label: '對話框的名稱來自標題：標題必填', row: 'title', column: 'required', value: 'yes', must: true },
-    { rule: 'cell', label: '只有說明的對話框也要能用：動作不是必填', row: 'actions', column: 'required', value: 'yes', must: false },
-    { rule: 'count', label: '必填只留給找不到預設值的：最多兩個', per: 'column', value: 'yes', max: 2, lines: ['required'] },
+    { rule: 'count', label: '原則一：會變的內容（文字、圖示、按鈕）都用插槽', per: 'column', value: 'yes', min: 3, lines: ['slot'], of: ['title', 'body', 'actions'] },
+    { rule: 'count', label: '原則一：一組互斥的外觀選項，都合成一個列舉屬性', per: 'column', value: 'yes', min: 2, lines: ['enum'], of: ['tone', 'size'] },
+    { rule: 'count', label: '原則一：獨立的開關用布林屬性', per: 'column', value: 'yes', min: 1, lines: ['bool'], of: ['backdrop'] },
+    { rule: 'count', label: '原則二：找不到任何值能當所有對話框的預設，就設為必填', per: 'column', value: 'yes', min: 1, lines: ['required'], of: ['title'] },
+    { rule: 'cell', label: '原則二：有的對話框可以不放的項目，不設為必填', row: 'actions', column: 'required', value: 'yes', must: false },
+    { rule: 'count', label: '原則二：必填只留給找不到預設值的項目，最多兩個', per: 'column', value: 'yes', max: 2, lines: ['required'] },
   ],
   reference: SPEC,
   hints: [
@@ -266,8 +266,8 @@ const specExercise: CaseExercise = {
   mistakes: [
     { answer: { ...without(SPEC, 'tone|enum'), 'tone|bool': 'yes' }, rule: 'matrix.count', why: '把語氣當成布林：一般、警示、危險是三個互斥的值，一個布林只裝得下兩個；回到舊版，就是兩個可能同時打開的布林。' },
     { answer: { ...without(SPEC, 'actions|default'), 'actions|required': 'yes' }, rule: 'matrix.cell', why: '以為每個對話框都要有按鈕：「你的拿鐵做好了」只需要說明與關閉鍵。動作必填，就會逼使用者放一個沒有意義的「確定」。' },
-    { answer: { ...without(SPEC, 'title|required'), 'title|default': 'yes' }, rule: 'matrix.cell', why: '給標題一個預設值：忘了寫標題的對話框都會叫同一個名字，例如「提示」，名稱存在卻什麼也沒說。標題找不到通用的值，要必填。' },
-    { answer: { ...without(SPEC, 'backdrop|bool'), 'backdrop|enum': 'yes' }, rule: 'matrix.cell', why: '把點背景關閉做成列舉：它只有開與關兩種，和其他項目無關，是布林最適合的情況；硬做成列舉，只是把 true 與 false 換了名字。' },
+    { answer: { ...without(SPEC, 'title|required'), 'title|default': 'yes' }, rule: 'matrix.count', why: '給標題一個預設值：忘了寫標題的對話框都會叫同一個名字，例如「提示」，名稱存在卻什麼也沒說。標題找不到通用的值，要必填。' },
+    { answer: { ...without(SPEC, 'backdrop|bool'), 'backdrop|enum': 'yes' }, rule: 'matrix.count', why: '把點背景關閉做成列舉：它只有開與關兩種，和其他項目無關，是布林最適合的情況；硬做成列舉，只是把 true 與 false 換了名字。' },
     { answer: { ...without(SPEC, 'tone|default'), 'tone|required': 'yes' }, rule: 'matrix.count', why: '把語氣設成必填：大多數對話框都是一般的語氣，必填會讓每個用到對話框的地方多寫一次「一般」。找得到合理預設值的，就不要必填。' },
   ],
 };

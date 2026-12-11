@@ -4,6 +4,7 @@ import { groupMap, named, nodesNamed } from './graph';
 import { sameMultiplicity } from './multiplicity';
 import { kindLabel, normName, profileOf, quote, spaced } from './profiles';
 import { ruleFailures } from './rules';
+import { fragmentProblem, messageProblem, orderProblem, sequenceReference } from './sequence-assert';
 import type { ModelAssertion, ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelMemberTerm, ModelNode, ModelTerm } from './types';
 
 /*
@@ -15,9 +16,10 @@ import type { ModelAssertion, ModelContext, ModelDiagram, ModelEdge, ModelExerci
  * is `in` its pool like an element is in its group; relationships told apart by label get the label in their id). MD3:
  * members of a class, and the multiplicities at a relationship's ends; fromReference also checks every member the
  * reference's classes have and how many each class has, and the member bank's distractors become no-member checks.
+ * MD4: messages, their order in a scenario and the fragments around them (sequence-assert.ts).
  */
 
-const unit = (of: 'node' | 'edge' | 'group' | 'member') => of === 'edge' ? '條' : '個';
+const unit = (of: 'node' | 'edge' | 'group' | 'member', edge = '條') => of === 'edge' ? edge : '個';
 function range(min: number | undefined, max: number | undefined, u: string) {
   if (min !== undefined && min === max) return `恰好 ${min} ${u}`;
   if (min !== undefined && max !== undefined) return `${min} 到 ${max} ${u}`;
@@ -75,7 +77,8 @@ function rawMessage(a: ModelAssertion, d: ModelDiagram, ctx: ModelContext): stri
     }
     case 'edge': {
       const missing = [a.from, a.to].filter(n => !nodesNamed(d, n).length);
-      if (missing.length) return `要先畫出${[...new Set(missing)].map(quote).join('與')}，才能檢查${quote(a.from)}與${quote(a.to)}之間的關係。`;
+      if (missing.length) return `要先畫出${[...new Set(missing)].map(quote).join('與')}，才能檢查${quote(a.from)}與${quote(a.to)}之間的${p.relation ?? '關係'}。`;
+      if (d.notation === 'sequence') return messageProblem(a, d);
       const info = p.edges[a.kind], { edges, forward } = between(d, a.from, a.to);
       const same = edges.filter(e => e.kind === a.kind), right = info?.directed === false ? same : same.filter(forward);
       if (right.length) {
@@ -99,12 +102,12 @@ function rawMessage(a: ModelAssertion, d: ModelDiagram, ctx: ModelContext): stri
       const holders = a.of !== 'member' ? [] : a.in === undefined ? d.nodes : nodesNamed(d, a.in);
       // MD3: a class not drawn yet is a node check's failure, not a wrong count of its members.
       if (a.of === 'member' && a.in !== undefined && !holders.length) return undefined;
-      const pool: { kind: string }[] = a.of === 'member' ? holders.flatMap(x => x.members ?? []) : a.of === 'node' ? d.nodes : a.of === 'edge' ? d.edges : d.groups ?? [];
+      const pool: { kind: string }[] = a.of === 'member' ? holders.flatMap(x => x.members ?? []) : a.of === 'node' ? d.nodes : a.of === 'edge' ? d.edges : [...d.groups ?? [], ...d.fragments ?? []];
       const n = pool.filter(x => !a.kind || x.kind === a.kind).length;
       if ((a.min === undefined || n >= a.min) && (a.max === undefined || n <= a.max)) return undefined;
       const member = a.of === 'member' ? `${a.in !== undefined ? `${quote(a.in)}的` : ''}${MEMBER_LABELS[a.kind as keyof typeof MEMBER_LABELS] ?? '成員'}` : '';
-      const what = member || (a.kind ? kindLabel(p, a.kind) : a.of === 'node' ? '元素' : a.of === 'edge' ? '關係' : '群組');
-      return `${what}有 ${n} ${unit(a.of)}，要求${range(a.min, a.max, unit(a.of))}。`;
+      const what = member || (a.kind ? kindLabel(p, a.kind) : a.of === 'node' ? '元素' : a.of === 'edge' ? p.relation ?? '關係' : p.fragments ? '片段' : '群組'), u = unit(a.of, p.relationUnit);
+      return `${what}有 ${n} ${u}，要求${range(a.min, a.max, u)}。`;
     }
     case 'rule': {
       const failures = ruleFailures(d, [a.rule], ctx);
@@ -128,6 +131,8 @@ function rawMessage(a: ModelAssertion, d: ModelDiagram, ctx: ModelContext): stri
       const chosen = found[0].visibility;
       return `${quote(a.of)}的${what}${chosen ? `可見性不對（你選的是${VISIBILITY_NAMES[chosen]}）` : '還沒有寫出可見性'}。`;
     }
+    case 'order': return orderProblem(a, d);
+    case 'fragment': return fragmentProblem(a, d);
     case 'path': case 'no-path': {
       const names = [a.from, a.to, ...a.check === 'path' && a.via !== undefined ? [a.via] : [], ...a.avoid !== undefined ? [a.avoid] : []];
       const missing = [...new Set(names.filter(n => !nodesNamed(d, n).length))];
@@ -163,6 +168,8 @@ export function fromReference(reference: ModelDiagram): ModelAssertion[] {
     const a = nodes.get(e.from)?.name ?? e.from, b = nodes.get(e.to)?.name ?? e.to;
     const [from, to] = p.edges[e.kind]?.directed === false ? [a, b].sort() : [a, b];
     const by = p.edges[e.kind]?.byLabel && e.label ? `:${e.label}` : '';
+    // MD4: a message drawn twice (in two parts of a fragment) is one check; ref:order asks for both.
+    if (out.some(x => x.id === `ref:edge:${e.kind}:${from}>${to}${by}`)) continue;
     out.push({ id: `ref:edge:${e.kind}:${from}>${to}${by}`, label: spaced(`參考模型的${kindLabel(p, e.kind)}`), check: 'edge', kind: e.kind, from, to, ...e.label ? { edgeLabel: e.label } : {},
       ...e.ends?.from || e.ends?.to ? { ends: from === a ? e.ends : { from: e.ends.to, to: e.ends.from } } : {} });
   }
@@ -172,6 +179,7 @@ export function fromReference(reference: ModelDiagram): ModelAssertion[] {
       ...m.params !== undefined ? { params: m.params } : {}, ...m.visibility ? { visibility: m.visibility } : {} });
     out.push({ id: `ref:members:${n.name}`, label: '成員的數量與參考模型相同', check: 'count', of: 'member', in: n.name, min: n.members?.length ?? 0, max: n.members?.length ?? 0 });
   }
+  if (reference.notation === 'sequence') out.push(...sequenceReference(reference));
   for (const kind of Object.keys(p.edges)) {
     const n = reference.edges.filter(e => e.kind === kind).length;
     out.push({ id: `ref:count:${kind}`, label: spaced(`${kindLabel(p, kind)}的數量與參考模型相同`), check: 'count', of: 'edge', kind, min: n, max: n });

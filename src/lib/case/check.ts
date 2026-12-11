@@ -134,8 +134,11 @@ function checkMatrix(e: CaseExercise & { kind: 'matrix' }, answer: CaseAnswer): 
   }
   for (const rule of e.rules) {
     if (rule.rule === 'cell') {
-      if ((answer[matrixKey(rule.row, rule.column)] === rule.value) !== rule.must)
-        out.push({ rule: 'matrix.cell', key: matrixKey(rule.row, rule.column), message: `「${rowLabel(rule.row)} × ${colLabel(rule.column)}」不符合「${rule.label}」。` });
+      const key = matrixKey(rule.row, rule.column);
+      // FIX-MATRIX: a cell the learner left blank is never named, only its row: naming it would say where an answer goes.
+      if ((answer[key] === rule.value) !== rule.must) out.push(answer[key]
+        ? { rule: 'matrix.cell', key, message: `「${rowLabel(rule.row)} × ${colLabel(rule.column)}」不符合「${rule.label}」。` }
+        : { rule: 'matrix.cell', key: rule.row, message: `「${rowLabel(rule.row)}」不符合「${rule.label}」。` });
       continue;
     }
     const lines = rule.lines ?? (rule.per === 'row' ? e.rows : e.columns).map(x => x.id);

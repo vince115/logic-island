@@ -38,7 +38,6 @@
 | `p9/1-visual-prototype`、`p9/1c-camera-flight`、`p9/7-shared-canvas-proto` | 兩邊 | 原型與 P9.7 可行性報告（`P9_7_SINGLE_CANVAS_FEASIBILITY.md` 不在 main），main 以外 1～2 個 commit | D-07 |
 | `p8/a1p-preview-acceptance`、`preview/a1p-world` | 兩邊 | A1-P Preview 驗收用，main 以外 2 個 commit | D-04 |
 | `origin/wip/ux-1` | 遠端 `eefd740` | UX-1 的 checkpoint（未開 PR） | DEVELOPMENT-QUEUE UX-1 |
-| `origin/drill/gov-01-gates` | 遠端 `63ec368` | GOV-01 負向測試用，**不合併** | PY1 做完自己的負向測試後刪除 |
 | `origin/wip/site-time-tint` | 遠端 `d4f0751` | 主目錄找回的「時段配色」（5 個樣式與設定檔，未測試、未開 PR） | D-13 |
 
 ## 3. D-02 清理紀錄（2026-12-10）
@@ -53,7 +52,10 @@
   - #154、#159、#160 合併後：`origin/cld/2-batch`、`origin/sa/2b-sa07`、`origin/dsy/1-batch`。
   - #161～#163 合併後：本機 `cld/2-batch`、`cld/3a-batch`、`dsy/1-batch`、`fix/phone-16px-controls`、`mis/bpmn-upgrade`、`sa/2b-sa07`；遠端 `cld/3a-batch`、`fix/phone-16px-controls`、`mis/bpmn-upgrade`。
   - #164 合併後：`origin/dsy/2-batch`；`dsy` worktree 移除後本機 `dsy/2-batch`（`d02-batch6.bundle`）。
-  - 合計（12-10～12-11）：本機刪除 162、遠端刪除 159。
+  - #165～#168 合併後：見 `deleted-*.txt`；其中 `ml/0-capability`（兩邊）、`origin/governance/2026-12-11-next-phase` 在 `d02-batch7.bundle`。
+  - GOV-01 的拋棄式分支 `origin/drill/ruleset-target`、`origin/drill/rs-{pass,fail,slow,behind}`（`d02-batch8.bundle`；#173 合併到拋棄式分支，#174～#176 關閉，都沒有進 main）。
+  - #169、#170 合併後在 `d02-batch9.bundle`；#171、#172、#177、#179～#181 合併後在 `d02-batch10.bundle`（`dsy/3-batch`、`dsy/4-batch`、`sa/md3-engine`、`sa/md4-engine`、`ml/1b-python-env`、`ml/2-batch-1`、`drill/py1-ml-python`）。
+  - 合計到 #164 為止：本機刪除 162、遠端刪除 159；之後以 `deleted-*.txt` 為準。
 - Worktree：`md2`、`mis4`、`logic-island-cn0`、`dsy` 在各自的 PR 合併後由負責 Session 以 `git wt remove` 移除（七項條件）。`logic-island-cn0` 移除前唯一的未追蹤檔 `playwright.iso.config.ts`：**已確認是可重建的暫時測試設定**（檔頭註明 scratch、用後刪除；與該 Session 的隔離測試副本位元組相同），而且移除前已由該 Session 另存；Coordinator 再備份到 `20261211-main-checkout-restore/cn0/`。不是治理例外。
 - 本機 `main` 已快轉到 `d4e0a12`（沒有檢出，`git fetch origin main:main`）。
 

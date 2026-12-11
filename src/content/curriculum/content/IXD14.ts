@@ -596,19 +596,12 @@ const SPEC_ROWS = [
 ];
 const SPEC_COLUMNS = [{ id: 'loading', label: '載入中' }, { id: 'empty', label: '空狀態' }, { id: 'error', label: '錯誤' }, { id: 'disabled', label: '停用' }];
 const EVERY_CELL = Object.fromEntries(SPEC_ROWS.flatMap(r => SPEC_COLUMNS.map(c => [`${r.id}|${c.id}`, 'x'])));
-const MUST: [string, string, string][] = [
-  ['slot', 'loading', '時段要另外向伺服器查：有載入中'],
-  ['slot', 'empty', '有的門市這週沒有時段：時段有空狀態'],
-  ['slot', 'error', '查詢可能因為網路失敗：時段有錯誤'],
-  ['contact', 'error', '聯絡資料可能填錯：有錯誤'],
-  ['confirm', 'disabled', '送出中再按會多一筆預約：確認按鈕有停用'],
-  ['result', 'error', '時段可能剛被預約走：結果有錯誤'],
-];
-const MUST_NOT: [string, string, string][] = [
-  ['store', 'loading', '門市清單和頁面一起送來：沒有載入中'],
-  ['store', 'empty', '門市清單固定五家：沒有空狀態'],
-  ['contact', 'disabled', '小組決定「下一步」不預先停用'],
-];
+// The rules are listed above the board before the first check, so their labels point at the notes and never name a state.
+// Each part's states are one count, so a check names the part only.
+const MUST: [string, string[]][] = [['slot', ['loading', 'empty', 'error']], ['contact', ['error']], ['confirm', ['disabled']], ['result', ['error']]];
+const MUST_LABEL = '便條寫到會發生的狀況（要等、沒有、失敗、填錯、不能再按），都標出了對應的狀態';
+const MUST_NOT: [string, string][] = [['store', 'loading'], ['store', 'empty'], ['contact', 'disabled']];
+const MUST_NOT_LABEL = '便條說不會發生的狀況，和小組決定不做的，都沒有標';
 
 const specExercise: CaseExercise = {
   id: 'ixd14-x-spec', kind: 'matrix', scenario: 'ixd14-spec', title: '第一關　互動規格：部分 × 狀態',
@@ -618,8 +611,8 @@ const specExercise: CaseExercise = {
   values: [{ id: 'x', label: '✓' }],
   rules: [
     { rule: 'count', label: '每一種狀態，至少有一個部分會用到', per: 'column', value: 'x', min: 1 },
-    ...MUST.map(([row, column, label]) => ({ rule: 'cell' as const, label, row, column, value: 'x', must: true })),
-    ...MUST_NOT.map(([row, column, label]) => ({ rule: 'cell' as const, label, row, column, value: 'x', must: false })),
+    ...MUST.map(([row, states]) => ({ rule: 'count' as const, label: MUST_LABEL, per: 'row' as const, value: 'x', min: states.length, lines: [row], of: states })),
+    ...MUST_NOT.map(([row, column]) => ({ rule: 'cell' as const, label: MUST_NOT_LABEL, row, column, value: 'x', must: false })),
   ],
   reference: SPEC,
   hints: [
@@ -628,10 +621,10 @@ const specExercise: CaseExercise = {
   ],
   explanation: '參考規格：時段有載入中、空狀態與錯誤；聯絡資料有錯誤；確認預約按鈕有停用，也可以加上載入中（按鈕上寫「確認中…」）；預約結果有錯誤；門市清單只有平常的樣子。每一格都對應一個事實或一個決定：時段要向伺服器查、可能沒有、可能失敗；聯絡資料可能填錯；送出中再按會多一筆預約；時段可能剛被預約走。門市清單和頁面一起送來、固定五家，替它設計載入中與空狀態，只會多出永遠用不到、卻要做也要測的樣子。「下一步」不停用是小組的決定，寫進規格，別人才知道它是刻意的。其他合理的寫法：預約結果在網路斷線時拿不到任何回答，有些小組會另外寫一個「沒有回應」的狀態；聯絡資料如果要向伺服器查手機是否已經註冊，也會多出載入中。規格寫完，每一個打勾的格子都要畫出它的樣子、寫出它的文字，並在測試時走到它。',
   mistakes: [
-    { answer: without(SPEC, 'slot|empty'), rule: 'matrix.cell', why: '只想到查詢要等，忘了查回來可能是空的：北岸店這週沒有時段時，時段區一片空白，讀者分不出是還在查、真的沒有，還是壞了。' },
+    { answer: without(SPEC, 'slot|empty'), rule: 'matrix.count', why: '只想到查詢要等，忘了查回來可能是空的：北岸店這週沒有時段時，時段區一片空白，讀者分不出是還在查、真的沒有，還是壞了。' },
     { answer: EVERY_CELL, rule: 'matrix.cell', why: '每一格都打勾，覺得狀態越多越保險：門市清單和頁面一起送來、固定五家，替它設計載入中與空狀態，只會多出永遠用不到、卻要做也要測的樣子；「下一步」也被停用了。' },
     { answer: { ...SPEC, 'contact|disabled': 'x' }, rule: 'matrix.cell', why: '把「下一步」設成填完才能按：小組已經決定不預先停用。停用的按鈕說不出還缺什麼，`disabled` 的按鈕也不在 Tab 的順序裡。' },
-    { answer: without(SPEC, 'confirm|disabled'), rule: 'matrix.cell', why: '確認按鈕只標了載入中：送出中如果還能再按，等待的那一秒裡多按一次，就多一筆預約。' },
+    { answer: without(SPEC, 'confirm|disabled'), rule: 'matrix.count', why: '確認按鈕只標了載入中：送出中如果還能再按，等待的那一秒裡多按一次，就多一筆預約。' },
   ],
 };
 

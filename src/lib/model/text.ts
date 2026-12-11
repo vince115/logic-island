@@ -2,6 +2,7 @@ import { membersText } from './class';
 import { dfdLevel, dfdNumbers, dfdWho } from './dfd';
 import { groupMap, nodeMap } from './graph';
 import { kindLabel, profileOf, quote, spaced } from './profiles';
+import { sequenceLines } from './sequence-text';
 import type { ModelContext, ModelDiagram, ModelEdge, ModelNode } from './types';
 
 /*
@@ -11,7 +12,7 @@ import type { ModelContext, ModelDiagram, ModelEdge, ModelNode } from './types';
  * MD2: a DFD starts with its level (環境圖, or the process it decomposes) and numbers its processes and stores; a lane
  * says which pool it is in; an exclusive gateway's branch without a condition is read as its default flow. `ctx`: the
  * other diagrams a DFD's level and numbers come from. MD3: a class says its members, and an association how many of
- * each end correspond to one of the other.
+ * each end correspond to one of the other. MD4: a sequence diagram's is sequence-text.ts's.
  */
 
 /** MD2: an exclusive split's branch without a condition (its default flow). */
@@ -31,6 +32,7 @@ function dfdHeading(d: ModelDiagram, ctx: ModelContext): string[] {
 }
 
 export function describeModel(d: ModelDiagram, violations: ReadonlyMap<string, readonly string[]> = new Map(), ctx: ModelContext = {}): string[] {
+  if (d.notation === 'sequence') return sequenceLines(d, violations).map(x => x.text);
   const p = profileOf(d), nodes = nodeMap(d), groups = groupMap(d), numbers = dfdNumbers(d, ctx);
   const mark = (id: string) => violations.get(id)?.length ? `（違反：${violations.get(id)!.join('；')}）` : '';
   const who = (n: ModelNode | undefined, id: string) => n ? `${kindLabel(p, n.kind)}${numbers.has(n.id) ? ` ${numbers.get(n.id)}` : ''}${quote(n.name)}` : quote(id);

@@ -6,13 +6,15 @@ import { classifyRow, classOf, fitClassifier, scoreClassifier, type Classificati
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { bend, curve, leaf, leaves, members, messages, renewal, rent, rooms, spam } from './support/ml-fixture';
 import { PYTHON_CHECKS } from './support/python-checks';
-import { environmentPrograms, interpreter, lockedVersions, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
+import { environmentPrograms, interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
+import { PYTHON_ZEROS } from './support/python-zeros';
 import { runProcess } from './support/run-program';
 
 /*
  * PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the scientific Python lessons' programs, really run with the locked
  * NumPy, pandas and scikit-learn: printed output, the examples' checks, every sample and test of the exercises, twice
- * under different hash seeds. CI's ml-python job installs the environment and names its interpreter. With CI set and no
+ * under different hash seeds, the second time as on another processor, and with no printed number that a processor
+ * could change (support/python-probe.py). CI's ml-python job installs the environment and names its interpreter. With CI set and no
  * interpreter everything here fails; on a machine without the environment it is skipped (Not Executed).
  */
 const python = interpreter('science');
@@ -181,14 +183,57 @@ describe('what running a program checks', () => {
   }, PROGRAMS_MS);
 });
 
+// ML03 printed a correlation of exactly 0, which CI's processors made 0.000 one day and -0.000 another.
+const ZERO_R = (spec: string) => `import pandas as pd
+
+books = pd.Series([3, 2, 4, 5, 1, 3, 4, 4, 2, 1, 5, 4, 1, 3, 5, 2, 3, 1])
+coffee = pd.Series([14, 17, 12, 13, 15, 11, 16, 16, 12, 13, 17, 11, 14, 15, 14, 16, 12, 14])
+print(f"{books.corr(coffee):${spec}}")
+`;
+describe('a printed number that a processor could change is refused', () => {
+  const FRAGILE = /prints a number that another computer could print differently/;
+  science('a 0 that floats were added up to, unless z takes its sign', () => {
+    expect(() => run(ZERO_R('.3f'), { zeros: [] })).toThrow(FRAGILE);
+    expect(() => run(ZERO_R('.3f'), { zeros: [] })).toThrow(/line 5: books\.corr\(coffee\) is/);
+    expect(run(ZERO_R('z.3f'), { zeros: [] })).toBe('0.000\n');
+    expect(run(ZERO_R('z.3f'), { env: OTHER_PROCESSOR })).toBe('0.000\n');
+  }, PROGRAMS_MS);
+  science.each([
+    ['0.1 + 0.2 - 0.3', 'x = 0.1 + 0.2 - 0.3\nprint(x)'],
+    ['a negative zero', 'x = -0.0\nprint(f"{x:.2f}")'],
+    ['a small negative number', 'x = -0.0002\nprint(f"{x:.3f}")'],
+    ['a zero percentage', 'x = 0.0\nprint(f"{x:.1%}")'],
+    ['a zero in a list, a table', 'import pandas as pd\nprint([1.5, 0.0])\nprint(pd.DataFrame({"x": [1.5, 0.0]}))'],
+    ['a zero in an array', 'import numpy as np\nprint(np.array([1.5, 1e-17]))'],
+    ['halfway', 'x = 2982.5\nprint(f"{x:.0f}")'],
+    ['nearly halfway', 'x = 1.0050000000000001\nprint(round(x, 2))'],
+    ['halfway in a table', 'import pandas as pd\nprint(pd.Series([0.25, 1.4]).round(1).tolist())'],
+    ['every digit', 'print(2 ** 0.5)'],
+    ['a format the probe does not read', 'print("{:.2f}".format(1.234))'],
+    ['another', 'print("%.2f" % 1.234)'],
+  ])('%s', (_, code) => { expect(() => run(code, { zeros: [] })).toThrow(FRAGILE); }, PROGRAMS_MS);
+  science('and nothing else is', () => {
+    const fine = 'import numpy as np, pandas as pd\nx, n, name = 1.234, 0, "a"\nw = 8\nprint(f"{x:.2f} {x:{w}.1f} {-x:>8.2f} {x:6.1%} {n} {name!r} {name:>3} {1e-200:.0e} {0.03:.1f} {-0.0:z.2f}", n, [1, 2], None)\nprint(round(1.26, 1), round(7, -1), np.round([1.21, 3.0], 1), pd.Series([1, 0]))';
+    expect(run(fine, { zeros: [] })).toBe(run(fine));
+  }, PROGRAMS_MS);
+  science('an exact 0 is named, and only one that the program has', () => {
+    const code = 'right, seen = 0, 2\nprint(f"{right / seen:.2f}")';
+    expect(() => run(code, { zeros: [] })).toThrow(FRAGILE);
+    expect(run(code, { zeros: ['right / seen'] })).toBe('0.00\n');
+    expect(() => run(code, { zeros: ['right / seen', 'left'] })).toThrow(/not in the program: \['left'\]/);
+    expect(run(code, { zeros: ['right / seen'], checks: 'assert seen == 2' })).toBe('0.00\n');
+    expect(() => run(code, { zeros: ['right / seen'], checks: 'assert seen == 3' })).toThrow(/AssertionError/);
+  }, PROGRAMS_MS);
+});
+
 describe('the lessons\' programs', () => {
   const programs = environmentPrograms('science');
   it.runIf(programs.length === 0)('there is none yet: the first comes with ML02', () => { expect(Object.keys(PYTHON_CHECKS)).toEqual([]); });
-  for (const p of programs) science(`${p.at}: the printed output, the checks, the same under two hash seeds`, () => {
+  for (const p of programs) science(`${p.at}: the printed output, the checks, the same under two hash seeds and on another processor`, () => {
     for (const [i, { input, output }] of p.runs.entries()) {
-      const first = run(p.code, { stdin: input, seed: '0', checks: PYTHON_CHECKS[p.at] });
+      const first = run(p.code, { stdin: input, seed: '0', checks: PYTHON_CHECKS[p.at], zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) });
       if (output !== undefined) expect(first.trimEnd(), input).toBe(output.trimEnd());
-      if (i === 0) expect(run(p.code, { stdin: input, seed: '1' }), input).toBe(first);
+      if (i === 0) expect(run(p.code, { stdin: input, seed: '1', env: OTHER_PROCESSOR }), input).toBe(first);
     }
   }, 60_000);
 });
