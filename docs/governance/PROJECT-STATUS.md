@@ -1,16 +1,16 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-11（Asia/Taipei）｜驗證基準：`origin/main` `6e9da32`｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-12（Asia/Taipei）｜驗證基準：`origin/main` `6872868`（370／520）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
-> 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
+> 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
-新 Session 開工順序：本檔 → [DEVELOPMENT-QUEUE](DEVELOPMENT-QUEUE.md)（取任務，不在佇列上的工作先找 Coordinator）→ [WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)（進行中的工作流與整合協定）→ [DECISION-REGISTER](DECISION-REGISTER.md) → [BRANCH-INVENTORY](BRANCH-INVENTORY.md) → [WORKTREE_LIFECYCLE](../handoff/WORKTREE_LIFECYCLE.md)。
+新 Session 開工順序：本檔 → [DEVELOPMENT-QUEUE](DEVELOPMENT-QUEUE.md)（取任務，不在佇列上的工作先找 Coordinator）→ [WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)（進行中的工作流與整合協定）→ [DECISION-REGISTER](DECISION-REGISTER.md) → [BRANCH-INVENTORY](BRANCH-INVENTORY.md) → [TEST-COVERAGE](TEST-COVERAGE.md) → [WORKTREE_LIFECYCLE](../handoff/WORKTREE_LIFECYCLE.md)。
 
 ## 1. 責任制度（2026-12-10 起）
 
 - **Coordinator**（唯一）：跨工作線整合、PR 合併（`gh pr merge --merge --match-head-commit`）、分支與 worktree 清理、開發排程、`docs/governance/` 維護。
 - **開發 Session**：實作、測試、commit、push、開 PR；把 main 併入自己的分支並重跑 gates；通過後把 PR 編號、head SHA、課數變化、共用檔案傳給 Coordinator；合併後做 Production 驗收並回報。**不自行合併到 main，不改 `docs/governance/`。**
-- 收斂已完成並於 2026-12-11 由使用者驗收。開發依 [DEVELOPMENT-QUEUE](DEVELOPMENT-QUEUE.md)：三條主線 DSY、ENG-MD（SA 的建模引擎）、ML；同時最多三條活躍功能分支（長期規則在該檔 §4）。
+- 收斂已完成並於 2026-12-11 由使用者驗收。開發依 [DEVELOPMENT-QUEUE](DEVELOPMENT-QUEUE.md)：三條主線 ML、SA、UX（DSY 於 2026-12-12 結案，名額交給 UX）；同時最多三條活躍功能分支（長期規則在該檔 §4）。
 
 ## 2. 五大區域的真實課程完成度
 
@@ -18,33 +18,33 @@
 
 | 區域 | 規劃 | 已實作＝可互動＝已合併＝已部署 | 尚未完成 | 完成% | 缺的引擎與依賴 |
 |---|---|---|---|---|---|
-| 程式與資訊群島（CS） | 160 | 141 | 19 | 88.1% | SA08、SA09 可撰寫（MD3、MD4 已建）；SA10–SA16：MD5、MD6；SA17–SA20：CA6；MIS15–MIS20：CA11 |
-| AI 人工智慧群島（AI） | 160 | 33 | 127 | 20.6% | ML05 起：迴歸、分類等探索器（#182 起）；DL：訓練曲線（需 ML09）；AG：agent trace（需 LLM10）；LLM04 需 DL18；GEN03 需 DL01；OPS05 需 DL08 |
-| 數位設計群島（Design） | 56 | 41 | 15 | 73.2% | UX：UX01–UX04 在 #183；UX10、UX15 需 MD7 |
+| 程式與資訊群島（CS） | 160 | 145 | 15 | 90.6% | SA12–SA16：MD6；SA17–SA20：CA6；MIS15–MIS20：CA11 |
+| AI 人工智慧群島（AI） | 160 | 39 | 121 | 24.4% | ML11–ML13 已完成待整合，ML14 起：SVM、分群與 PCA、指標等探索器；DL：訓練曲線；DL08–DL10 需 PyTorch（D-16）；AG：agent trace（需 LLM10）；LLM04 需 DL18；GEN03 需 DL01；OPS05 需 DL08 |
+| 數位設計群島（Design） | 56 | 50 | 6 | 89.3% | UX10、UX15 需 MD7（UX11–UX14 依編號等待） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
 | 系統與雲端工程群島（SYS） | 89 | 81 | 8 | 91.0% | CLD08–CLD15：E42 terraform、E43 tf-state、RTO 欄位 |
-| **合計** | **520** | **351** | **169** | **67.5%** | |
+| **合計** | **520** | **370** | **150** | **71.2%** | |
 
 ### 島嶼數的計法
 
-固定用這三個數，不混用：**規劃 29 座**（目錄上的課程島）＝**已開放 26 座**（至少一堂已發布）＋**尚未開放 3 座**（DL、AG、UX）。已開放的 26 座中，**19 座全島完成**、7 座進行中（SA、MIS、ML、LLM、GEN、OPS、CLD），所以尚未完成的島共 10 座。`互動實驗島` 不是課程島，不計入。
+固定用這三個數，不混用：**規劃 29 座**（目錄上的課程島）＝**已開放 27 座**（至少一堂已發布）＋**尚未開放 2 座**（DL、AG）。已開放的 27 座中，**19 座全島完成**、8 座進行中（SA、MIS、ML、LLM、GEN、OPS、UX、CLD），所以尚未完成的島共 10 座。`互動實驗島` 不是課程島，不計入。
 
 ### 各島明細
 
 | 區域 | 島嶼 | 已發布／規劃 | 尚未完成 | 狀態 |
 |---|---|---|---|---|
 | CS | 基礎程式（F）、資料結構（DS）、演算法（AL）、程式語言（PL）、資料庫應用（DB）、計算機網路（CN） | 各 20／20 | 0 | 全島完成 |
-| CS | 系統分析與設計（SA） | 7／20 | SA08–SA20（13） | SA08、SA09 撰寫中；缺 MD5、MD6、CA6（CA5 選用） |
+| CS | 系統分析與設計（SA） | 11／20 | SA12–SA20（9） | 缺 MD6、CA6（CA5 選用） |
 | CS | 管理資訊系統（MIS） | 14／20 | MIS15–MIS20（6） | 缺 CA11 |
 | AI | AI 基礎（AIF） | 20／20 | 0 | 全島完成 |
-| AI | 機器學習（ML） | 4／25 | ML05–ML25（21） | 迴歸引擎 #182；ML05–ML07 已完成待合併 |
-| AI | 深度學習（DL） | 0／25 | 25 | 缺訓練曲線；DL01 需 ML09 |
+| AI | 機器學習（ML） | 10／25 | ML11–ML25（15） | ML11–ML13 已完成待整合 |
+| AI | 深度學習（DL） | 0／25 | 25 | 缺訓練曲線；DL01 的先修已滿足；DL08–DL10 需 PyTorch（D-16） |
 | AI | 大型語言模型（LLM） | 3／25 | 22 | llm-explorer 已備妥；LLM04 需 DL18 |
 | AI | 生成式 AI（GEN） | 2／20 | 18 | 已備妥；GEN03 需 DL01 |
 | AI | AI 代理（AG） | 0／25 | 25 | 缺 agent trace；AG01 需 LLM10 |
 | AI | AI 工程與 MLOps（OPS） | 4／20 | 16 | OPS05 需 DL08 |
 | Design | UI 設計（UI） | 15／15 | 0 | 全島完成 |
-| Design | UX 研究（UX） | 0／15 | 15 | UX01–UX04 在 #183 |
+| Design | UX 研究（UX） | 9／15 | UX10–UX15（6） | 缺 MD7 |
 | Design | 互動設計（IXD） | 14／14 | 0 | 全島完成 |
 | Design | 設計系統（DSY） | 12／12 | 0 | 全島完成 |
 | Web | 網頁基礎（WEB）15、前端開發（FE）15、響應式設計（RWD）12、行動應用（MOB）13 | 全部完成 | 0 | 全島完成 |
@@ -61,14 +61,14 @@
 |---|---|---|
 | 3D 世界與區域地圖 | 部署：首頁世界、`/regions/*`。多區域世界（P8）與 P9.3–P9.8c 視覺升級：合併、旗標關閉 | P9.8c #38；啟用依 `docs/planning/P9_8C_RELEASE_GATE.md`（D-03）。A1-P Preview 被 Vercel SSO 擋住（D-04）。P9 文件 #17、#19 已於 2026-12-10 合併 |
 | 課程導覽與 Sidebar | 部署 | `a8f5917`（2026-11-12）；R6 區域概覽 |
-| 互動實驗引擎 | 部署：program-code、python-code、sql 系列、network-protocol、terminal E1–E41（E41 `cloud`，#159）、web-code W1–W18d、devops-explorer D1–D6、llm-explorer、case-analysis CA1–CA4、CA7–CA10、ml-explorer（data-explorer，#170）、model-diagram MD1–MD4（MIS04、MIS08 也已用 BPMN，#162） | 缺：ML 其他探索器、DL 訓練曲線、AG agent trace、UX 能力、CA5（選用）、CA6、CA11、MD5–MD6、E42／E43 |
+| 互動實驗引擎 | 部署：program-code、python-code、sql 系列、network-protocol、terminal E1–E41（E41 `cloud`，#159）、web-code W1–W18d、devops-explorer D1–D6、llm-explorer、case-analysis CA1–CA4、CA7–CA10、ml-explorer（data、regression、classification）、model-diagram MD1–MD5（MIS04、MIS08 也已用 BPMN，#162） | 缺：ML 其他探索器、DL 訓練曲線、AG agent trace、MD6、MD7、CA5（選用）、CA6、CA11、E42／E43 |
 | 學習進度與解鎖 | 部署 | 先修＝編號順序（`curriculum-queue.ts` 的規則）；完成狀態存在瀏覽器 |
 | 試煉與 Exam Engine | 骨架＋互動，**Production 未啟用**（`LOGIC_ISLAND_TRIALS=1` 才建置；Production `/trials` 404） | main 上 53 題可作答；5 個考試（APCS、MOEX、銀行 IT、iPAS AIAP、CCAR-F）皆 `planned` |
 | 題庫發布與模擬考 | 部分在分支上 | 結構檢查、免費練習、自動發布工具在 `origin/trials/mvp`（`8c36677`，未合併，D-05）。私有題庫只在 `../logic-island-private/question-bank` |
 | 島民與在線人口 | Draft PR #44（旗標關） | D-06 |
 | 行動裝置相容性 | 驗證：Chromium 手機寬度 E2E；課程頁的控制項在 760 px 以下或觸控時至少 16 px（#163：341 堂、4,328 個控制項量測）；真機部分 | `docs/handoff/TESTING_STATUS.md`、`DEVICE_ACCEPTANCE.md`；#35 未合併（D-07） |
 | 無障礙、效能與安全 | 部分：web-code 無障礙檢查、P8.5 效能熱修、試題洩漏掃描 | 無全站無障礙稽核；公開 Git 歷史洩漏掃描 2026-12-10 clean（BRANCH-INVENTORY §5） |
-| CI/CD 與正式部署 | 部署：GitHub Actions `trials-ci`（`gates`，GOV-01 起失敗封閉；`main` 受 Ruleset `main-protection` 保護，未通過 CI 或落後都不能合併）、Vercel main 自動部署 | §4。2026-12-10 有一次 runner 的 apt 來源問題讓 Chromium 安裝失敗（#160 第一次執行），重跑通過；若再出現要改 workflow，不靠重跑 |
+| CI/CD 與正式部署 | 部署：GitHub Actions `trials-ci`（`gates`，GOV-01 起失敗封閉；`main` 受 Ruleset `main-protection` 保護，未通過 CI 或落後都不能合併；GOV-CI-01 起長測試並行）、`e2e`（每次 main 更新的完整瀏覽器測試，不擋合併）、Vercel main 自動部署 | §4、§6、[TEST-COVERAGE](TEST-COVERAGE.md)。2026-12-10 有一次 runner 的 apt 來源問題讓 Chromium 安裝失敗（#160 第一次執行），重跑通過；若再出現要改 workflow，不靠重跑 |
 
 ## 4. Production 與 main
 
@@ -97,7 +97,19 @@
 | #172 | ENG-MD3：類別圖引擎、依賴矩陣 | 345 | `989c11d` | success | success | 通過（抽查） |
 | #179 | ML-1：ML01–ML04，第 26 座島 | 349 | `f93ed2f` | success | success | 通過（353 頁） |
 | #180 | DSY-4：DSY11、DSY12，設計系統島完成 | 351 | `45e0ef9` | success | success | 通過（351 堂 console 掃描） |
-| #181 | ENG-MD4：循序圖引擎 | 351 | `6e9da32` | 見 GitHub | 見 GitHub | 待回報 |
+| #181 | ENG-MD4：循序圖引擎 | 351 | `6e9da32` | success | success | 通過 |
+| #178 | GOV-01 紀錄（文件） | 351 | `1d54748` | **failure**（`ml-python`：ML03 的輸出隨處理器不同；由 #185 修正） | success | — |
+| #182 | ENG-ML2a：迴歸探索器 | 351 | `b361ca1` | success | success | 通過 |
+| #185 | 科學 Python 輸出不受處理器影響 | 351 | `dab3350` | success | success | — |
+| #183 | UX-1：UX01–UX04，第 27 座島 | 355 | `3f23f8c` | success | success | 通過 |
+| #184 | SA-2：SA08、SA09 | 357 | `43aa305` | success | success | 通過 |
+| #186 | FIX-MATRIX：矩陣練習不再透露答案 | 357 | `536ba53` | success | success | 通過 |
+| #188 | ML-2：ML05–ML07 | 360 | `77e3b14` | success | success | 通過 |
+| #187 | ENG-MD5 狀態與活動圖；SA10、SA11 | 362 | `ab60ab0` | success | success | 通過 |
+| #190 | GOV-CI-01：CI 長測試並行 | 362 | `5e6b920` | success | success | — |
+| #189 | FIX-ORDER；UX-2：UX05–UX09 | 367 | `349cc5f` | success | success | 通過；DSY01–DSY12 全數驗收。SA06 手機有一次按「檢查」沒反應，重跑 8 次正常，原因未證實 |
+| #191 | GOV-CI-02：main 更新後執行完整瀏覽器測試 | 367 | `52b0e39` | 見 GitHub | 見 GitHub | — |
+| #192 | ENG-ML3a 分類探索器；ML-3：ML08–ML10；跨瀏覽器評估 | 370 | `6872868` | 見 GitHub | 見 GitHub | 待回報 |
 
 - 2026-12-11 探測：`/`、`/curriculum`、`/regions/cs`、`/regions/ai`、`/regions/design`、`/regions/web`、`/regions/sys` 皆 200；`/trials` 404（旗標關，符合預期）。`45e0ef9` 的 gates 與 Vercel 都是 success。
 
@@ -108,6 +120,22 @@
 | 處置 | Session |
 |---|---|
 | 保留：Coordinator | Logic Island 全域開發盤點與分支治理 `local_b5d7bb82` |
-| 保留：主線 | v2 規劃 `local_69365bc6`（UX-1、FIX-MATRIX）、MD2 flow engine… `local_9e4c6903`（ENG-MD3）、v2 規劃 (fork) `local_b8da6c79`（ENG-ML0） |
+| 保留：主線 | v2 規劃 `local_69365bc6`（UX）、MD2 flow engine… `local_9e4c6903`（SA）、v2 規劃 (fork) `local_b8da6c79`（ML） |
 | 保留：等產品決定 | 多區域 3D 世界架構 `local_1a4ec68a`（D-03）、Fix P9 phone layout `local_19d0bcaf`（D-07）、訪客在線人口系統 `local_d2e793ca`（D-06）、共用試煉系統架構評估 `local_3282c47f`（D-05） |
 | **可封存（使用者在側欄操作）** | 全域開發盤點與分支治理（重複）`local_e5098c97`；CA10 and warehouse dataset… `local_90a14a84`；自主課程補完 `local_8b782ae7`；五區域架構擴展 `local_50a6afa2` 與其 fork `local_5b459d1b`；P9 架構與製作規格盤點 `local_4aab3705`；logic-island-p8 工作目錄清理 `local_bc44a495`；Git Worktree 審計與整合 `local_fcbc72be`；導覽系統與 Sidebar 改版 `local_a97681fd`；考題系統 localhost 檢查 `local_a67801e5`；專案更名 `local_6ee9d464` |
+
+## 6. CI 效能（GOV-CI-01，2026-12-12）
+
+改善前：2026-12-11 的 39 次完整成功執行。改善後：#190 起計時的 6 次（13.4、13.2、11.4、14.7、11.7、9.6 分）。會再收集到 5–10 次以上才評估第二輪；目前不再拆分 `programs`。
+
+| | 改善前 | 改善後 |
+|---|---|---|
+| 總時間（中位數；範圍） | 28.4 分；23.2–36.0 | 12.5 分；9.6–14.7 |
+| 關鍵路徑 | `verify`（28.1 分） | `programs`（約 13 分） |
+| Runner 用量（中位數） | 29.4 分鐘 | 38.5 分鐘（#190 一次；公開 repository 不計費） |
+| 排隊、安裝 | 各約 3 秒；pnpm 與 pip 快取都命中 | 相同 |
+| 測試檔／案例（main `ab60ab0`） | 228／7,102 | 228／7,104（多的 2 個是防漏測試） |
+
+- 慢的原因是測試依序執行，不是排隊或快取；同樣的工作會因 runner 不同差約 1.5 倍。
+- 失敗封閉的演練（run 48828764265，拋棄式分支）：工作取消、略過、缺 `javac`、缺 Python 套件，`gates` 都判定失敗。漏掉測試檔由 `tests/ci-gates.test.ts` 擋下（本機破壞測試 4 種）。
+- 必要檢查的名稱（`gates`）與 Ruleset 都沒有改。
