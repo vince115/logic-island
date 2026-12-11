@@ -1,6 +1,6 @@
 # 分支、PR 與 Worktree 盤點（BRANCH-INVENTORY）
 
-> 更新日期：2026-12-11（Asia/Taipei）｜驗證基準：`origin/main` `2e30f8b`｜維護者：Project Coordinator｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 head、檔案內容比對、`gh pr view`、`git wt list`、`leak-scan.ts --history --all`。
+> 更新日期：2026-12-12（Asia/Taipei；§1 的數字是 2026-12-11）｜驗證基準：`origin/main` `6872868`｜維護者：Project Coordinator｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 head、檔案內容比對、`gh pr view`、`git wt list`、`leak-scan.ts --history --all`。
 >
 > 判定規則：落後 main **不等於**無效。分支只有在下列任一成立時才算已整合：(1) 是 `origin/main` 的祖先；(2) `git cherry` 沒有 `+`；(3) 對應 PR 已合併且分支 HEAD 是 PR head 的祖先；(4) 由已合併 PR 的標題與檔案內容逐一確認被取代。
 
@@ -37,7 +37,6 @@
 | `presence/visitor-population` | 兩邊（`logic-island-presence`） | Draft PR #44 | D-06 |
 | `p9/1-visual-prototype`、`p9/1c-camera-flight`、`p9/7-shared-canvas-proto` | 兩邊 | 原型與 P9.7 可行性報告（`P9_7_SINGLE_CANVAS_FEASIBILITY.md` 不在 main），main 以外 1～2 個 commit | D-07 |
 | `p8/a1p-preview-acceptance`、`preview/a1p-world` | 兩邊 | A1-P Preview 驗收用，main 以外 2 個 commit | D-04 |
-| `origin/wip/ux-1` | 遠端 `eefd740` | UX-1 的 checkpoint（未開 PR） | DEVELOPMENT-QUEUE UX-1 |
 | `origin/wip/site-time-tint` | 遠端 `d4f0751` | 主目錄找回的「時段配色」（5 個樣式與設定檔，未測試、未開 PR） | D-13 |
 
 ## 3. D-02 清理紀錄（2026-12-10）
@@ -55,6 +54,9 @@
   - #165～#168 合併後：見 `deleted-*.txt`；其中 `ml/0-capability`（兩邊）、`origin/governance/2026-12-11-next-phase` 在 `d02-batch7.bundle`。
   - GOV-01 的拋棄式分支 `origin/drill/ruleset-target`、`origin/drill/rs-{pass,fail,slow,behind}`（`d02-batch8.bundle`；#173 合併到拋棄式分支，#174～#176 關閉，都沒有進 main）。
   - #169、#170 合併後在 `d02-batch9.bundle`；#171、#172、#177、#179～#181 合併後在 `d02-batch10.bundle`（`dsy/3-batch`、`dsy/4-batch`、`sa/md3-engine`、`sa/md4-engine`、`ml/1b-python-env`、`ml/2-batch-1`、`drill/py1-ml-python`）。
+  - #178～#187 合併後在 `d02-batch11.bundle`～`d02-batch13.bundle`；#189、#190 合併後在 `d02-batch14.bundle`。
+  - `origin/wip/ux-1`（`eefd740`）：課程內容已由 #183、#189 取代，唯一沒進 main 的 `tests/ux-writer-check.test.ts` 是註明不要合併的暫時檢查，同樣的驗證已在 `tests/curriculum.test.ts`；備份 `wip-ux-1.bundle` 後刪除（2026-12-12）。
+  - 拋棄式分支 `origin/drill/gates-five`（GOV-CI-01 演練）：沒有 PR，演練後刪除。
   - 合計到 #164 為止：本機刪除 162、遠端刪除 159；之後以 `deleted-*.txt` 為準。
 - Worktree：`md2`、`mis4`、`logic-island-cn0`、`dsy` 在各自的 PR 合併後由負責 Session 以 `git wt remove` 移除（七項條件）。`logic-island-cn0` 移除前唯一的未追蹤檔 `playwright.iso.config.ts`：**已確認是可重建的暫時測試設定**（檔頭註明 scratch、用後刪除；與該 Session 的隔離測試副本位元組相同），而且移除前已由該 Session 另存；Coordinator 再備份到 `20261211-main-checkout-restore/cn0/`。不是治理例外。
 - 本機 `main` 已快轉到 `d4e0a12`（沒有檢出，`git fetch origin main:main`）。
