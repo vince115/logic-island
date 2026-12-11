@@ -1119,8 +1119,8 @@ for (const version of versions) {
         columns: [{ id: 'A1', label: 'A 是會員' }, { id: 'A0', label: 'A 不是會員' }, { id: 'B1', label: 'B 滿門檻' }, { id: 'B0', label: 'B 沒滿門檻' }, { id: 'C1', label: 'C 離島' }, { id: 'C0', label: 'C 不是離島' }],
         values: [{ id: 'x', label: '✓' }],
         rules: [
-          { rule: 'count', label: '每個測試經過三個判斷，所以剛好走過三條分支', per: 'row', value: 'x', min: 3, max: 3 },
-          ...CELLS.map(key => ({ rule: 'cell' as const, label: key in TAKEN ? '照流程走過的分支，都要打勾' : '沒有走過的分支，不要打勾', row: key.split('|')[0], column: key.split('|')[1], value: 'x', must: key in TAKEN })),
+          ...['A', 'B', 'C'].map(x => ({ rule: 'count' as const, label: `每個測試經過判斷 ${x}，剛好走其中一條`, per: 'row' as const, value: 'x', min: 1, max: 1, of: [`${x}1`, `${x}0`] })),
+          ...CELLS.filter(key => !(key in TAKEN)).map(key => ({ rule: 'cell' as const, label: '沒有走過的分支，不要打勾', row: key.split('|')[0], column: key.split('|')[1], value: 'x', must: false })),
         ],
         reference: TAKEN,
         hints: ['一次看一個測試，從步驟 1 走到步驟 4，每個判斷只會走其中一條。', '門檻不是固定的：會員是 300 元，不是會員是 500 元。'],

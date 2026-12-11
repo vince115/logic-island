@@ -1,6 +1,6 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
-import { kindLabel, normName, PROFILES, quote } from '@/lib/model/profiles';
+import { kindLabel, mayJoin, normName, PROFILES, quote } from '@/lib/model/profiles';
 import { ruleLabel, scopeLabel } from '@/lib/model/rules';
 import { describeModel } from '@/lib/model/text';
 import { MEMBER_LABELS, memberText, sameMember, VISIBILITY_NAMES } from '@/lib/model/class';
@@ -28,6 +28,8 @@ import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, 
  * and a narrow one shows a sequence diagram as its numbered lines alone.
  * SA-3 (SA10): the builder also writes a transition's guard and action and ticks the events a state ignores; a state
  * machine is run by sending it events with the keyboard.
+ * SA-4 (SA12 and SA15): the builder also draws architecture diagrams (layers, the system boundary, a container diagram
+ * beside the context diagram it opens); their texts are checked like a class diagram's.
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -190,7 +192,7 @@ async function buildReference(page: Page, box: Locator, e: ModelExercise) {
     const info = p.edges[x.kind];
     let [from, to] = [rNode(x.from), rNode(x.to)];
     // The editor offers an end only where the profile allows it; an association reads either way.
-    if (!info.ends.some(([f, t]) => f === from.kind && t === to.kind)) [from, to] = [to, from];
+    if (!mayJoin(info, from.kind, to.kind)) [from, to] = [to, from];
     await choose(page, box.getByRole('combobox', { name: '新增關係的種類', exact: true }), `${info.label}（${info.option ?? info.endsText}）`);
     const roles = info.roles ?? (info.directed ? ['從', '到'] : ['一端', '另一端']);
     await choose(page, box.getByRole('combobox', { name: `新增關係：${roles[0]}`, exact: true }), `${kindLabel(p, from.kind)}：${term(from)}`);
@@ -302,7 +304,7 @@ for (const lesson of modelLessons) {
       const p = PROFILES[d.diagram.notation];
       const drawing = page.getByRole('img', { name: `${d.title}（${p.name}，文字版在圖下方）`, exact: true });
       await expectDrawn(page, drawing, d.diagram.notation, d.id);
-      if (['class', 'sequence', 'activity', 'state'].includes(d.diagram.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${d.id}：圖上的文字`).toEqual([]);
+      if (['class', 'sequence', 'activity', 'state', 'component'].includes(d.diagram.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${d.id}：圖上的文字`).toEqual([]);
       const lines = page.locator('figcaption', { has: page.getByText(`${d.title}（文字版）`, { exact: true }) }).locator('li');
       const expected = describeModel(d.diagram, new Map(), ctx);
       await expect(lines, d.id).toHaveCount(expected.length);
@@ -342,7 +344,7 @@ for (const lesson of modelLessons) {
       const p = PROFILES[e.solution.notation], yours = `你的${/^[A-Za-z]/.test(p.name) ? ' ' : ''}${p.name}`;
       const drawing = box.getByRole('img', { name: `${yours}（${p.name}，文字版在圖下方）`, exact: true });
       await expectDrawn(page, drawing, e.solution.notation, e.id);
-      if (['class', 'sequence', 'activity', 'state'].includes(e.solution.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${e.id}：圖上的文字`).toEqual([]);
+      if (['class', 'sequence', 'activity', 'state', 'component'].includes(e.solution.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${e.id}：圖上的文字`).toEqual([]);
       await expect(box.locator('figcaption', { has: page.getByText(`${yours}（文字版）`, { exact: true }) }).locator('li')).toHaveText(describeModel(built, new Map(), fixedContext(e)));
     }
     await page.setViewportSize({ width: 375, height: 812 });
@@ -442,12 +444,35 @@ test('狀態圖（SA10）：只用鍵盤送出事件，狀態隨守衛改變，�
   await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
 });
 
+test('容器圖（SA15）：只用鍵盤把一個容器移出系統邊界後不通過、移回來就通過，焦點留在位置選單', async ({ page }) => {
+  test.setTimeout(180_000);
+  // The first published exercise that opens a context diagram into its containers.
+  const lesson = modelLessons.find(l => curriculum.contents[l.lessonId]!.models!.exercises.some(e => e.solution.view === 'container'))!;
+  const e = curriculum.contents[lesson.lessonId]!.models!.exercises.find(x => x.solution.view === 'container')!, boundary = e.solution.groups!.find(g => g.kind === 'boundary')!;
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = page.getByRole('article', { name: e.title, exact: true }), status = box.getByRole('status'), check = box.getByRole('button', { name: '檢查', exact: true });
+  await expect(check).toBeVisible();
+  await buildReference(page, box, e);
+  const container = e.solution.nodes.find(n => n.kind === 'container')!;
+  const position = box.getByRole('combobox', { name: `${quote(container.name)}的位置`, exact: true });
+  await choose(page, position, '在系統邊界外');
+  await expect(position).toBeFocused();
+  await press(check, 'Enter');
+  await expect(status).toHaveText(/^還有 \d+ 項不符合/);
+  await expect(box.getByRole('list', { name: '檢查結果' })).toContainText(ruleLabel('component', 'c4.container'));
+  await choose(page, position, `在系統邊界${quote(boundary.name)}內`);
+  await expect(position).toBeFocused();
+  await press(check, 'Enter');
+  await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+});
+
 test('建模練習的編輯器延後載入：首頁、課綱與沒有建模練習的課不下載它，有建模練習的課在畫出練習後才下載', async ({ page }) => {
   // SA-2a: SA06 is the first lesson with a model exercise; SA-2b adds SA07 (BPMN and DFD, MD2); MIS-BPMN adds MIS04 and
   // MIS08 (1.1.0, BPMN beside their case exercises). DSY-4 adds DSY11 (BPMN, with case exercises); UX-1 adds UX02
   // (the design process in BPMN, beside its case exercises); SA-2c adds SA08 (class diagrams, MD3) and SA09 (sequence
-  // diagrams, MD4); SA-3 adds SA10 (activity and state diagrams, MD5) and SA11 (class diagrams beside a program).
-  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
+  // diagrams, MD4); SA-3 adds SA10 (activity and state diagrams, MD5) and SA11 (class diagrams beside a program);
+  // SA-4 adds SA12 and SA15 (architecture diagrams, MD6), SA13 (class diagrams) and SA14 (an activity diagram).
+  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
   // The editor chunk carries its own labels and the use-case rules' ids; no other page's script does.
   const seen: string[] = [];
   page.on('response', async r => {

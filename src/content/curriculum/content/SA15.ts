@@ -339,8 +339,9 @@ export const SA15: LessonContent = {
           { rule: 'count', label: '每條需求至少有一個設計負責', per: 'row', value: 'x', min: 1 },
           { rule: 'count', label: '每個設計都追溯到某條需求', per: 'column', value: 'x', min: 1 },
           { rule: 'count', label: '團隊的約定：每份 ADR 只回答一條需求', per: 'column', value: 'x', max: 1, lines: ['A1', 'A2', 'A3'] },
-          ...Object.keys(TRACE).map(key => ({ rule: 'cell' as const, label: '設計的說明提到的需求，都要打勾', row: key.split('|')[0], column: key.split('|')[1], value: 'x', must: true })),
-          ...['R2|D1', 'R3|D1', 'R4|D1', 'R5|D1', 'R1|D2', 'R2|D2', 'R3|D2', 'R5|D2', 'R3|D3', 'R4|D3', 'R5|D3'].map(key => ({ rule: 'cell' as const, label: '設計的說明沒有提到的需求，不要打勾', row: key.split('|')[0], column: key.split('|')[1], value: 'x', must: false })),
+          { rule: 'count', label: '說明寫了幾條需求的編號，就要打幾個勾', per: 'column', value: 'x', min: 2, lines: ['D3'] },
+          ...['R1', 'R2', 'R3', 'R4', 'R5'].flatMap(row => ['D1', 'D2', 'D3', 'A1', 'A2', 'A3'].filter(column => !(`${row}|${column}` in TRACE))
+            .map(column => ({ rule: 'cell' as const, label: '這個設計沒有照顧到的需求，不要打勾', row, column, value: 'x', must: false }))),
         ],
         reference: TRACE,
         hints: ['先把寫了編號的說明照抄進去。', '三份 ADR 都沒有寫編號：看它解決的是什麼問題，再找是哪一條需求。', '填完之後，看看有沒有空的列或空的欄。'],

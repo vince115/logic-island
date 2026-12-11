@@ -83,8 +83,8 @@ describe('the SA06 row and the stages that are not built', () => {
       prerequisites: ['SA05'], activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: 'SA06' });
     expect(meta).toMatchObject({ lessonId: 'SA06', capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', supportedLanguages: [] });
   });
-  it('maps SA07 (MD2), SA08 (MD3), SA09 (MD4), SA10 (MD5), SA11 (MD3, SA-3) and SA12 (MD6) and nothing after them, and throws for the model-diagram stage after MD6', () => {
-    expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA12');
+  it('maps SA07 (MD2), SA08 (MD3), SA09 (MD4), SA10 (MD5), SA11 (MD3, SA-3), SA12 (MD6) and SA-4\'s SA13–SA16 and nothing after them, and throws for the model-diagram stage after MD6', () => {
+    expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA16');
     expect(SA_SHAPES.SA07).toEqual({ blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] });
     // MD3: class diagrams alone, or with the same classes as programs (†), as SA-2c writes it.
     expect(SA_SHAPES.SA08).toEqual({ blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD3'] });
@@ -96,15 +96,20 @@ describe('the SA06 row and the stages that are not built', () => {
     expect(SA_SHAPES.SA11).toEqual({ blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'program-code'], visualization: 'none', stages: ['MD1', 'MD3'] });
     // MD6: architecture diagrams, beside the weighted comparison of styles (a case); it names the activity this notation belongs to.
     expect(SA_SHAPES.SA12).toEqual({ blueprint: 'architecture-diagram', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'MD6', 'CA1'] });
-    for (const id of ['SA14', 'SA15', 'SA20']) expect(() => saFromBlueprint(id, 's', 45), id).toThrow(/no systems-analysis lesson shape/);
+    // SA-4: the patterns' class diagrams (MD3) and what a change affects (MD6); the form's flow (MD5's activity diagram); C4 (MD6); SA16 has no diagrams.
+    expect(SA_SHAPES.SA13).toEqual({ blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'program-code'], visualization: 'none', stages: ['MD1', 'MD3', 'MD6'] });
+    expect(SA_SHAPES.SA14).toEqual({ blueprint: 'case-study-board', activity: 'case-analysis', capabilities: ['case-analysis', 'model-diagram'], visualization: 'none', stages: ['CA1', 'CA2', 'CA4', 'MD1', 'MD2', 'MD5'] });
+    expect(SA_SHAPES.SA15).toEqual({ blueprint: 'architecture-diagram', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'MD6', 'CA1'] });
+    expect(SA_SHAPES.SA16.capabilities).not.toContain('model-diagram');
+    for (const id of ['SA17', 'SA18', 'SA20']) expect(() => saFromBlueprint(id, 's', 45), id).toThrow(/no systems-analysis lesson shape/);
     const rows = SA_SHAPES as Record<string, (typeof SA_SHAPES)[string]>;
     try {
       for (const stage of ['MD7']) {
-        rows.SA15 = { blueprint: 'architecture-diagram', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', stage] };
-        expect(() => saFromBlueprint('SA15', 's', 45), stage).toThrow(`SA15: the model-diagram stage ${stage} is not built yet (the lesson needs MD1, ${stage})`);
+        rows.SA20 = { blueprint: 'challenge-stages', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', stage] };
+        expect(() => saFromBlueprint('SA20', 's', 45), stage).toThrow(`SA20: the model-diagram stage ${stage} is not built yet (the lesson needs MD1, ${stage})`);
       }
-    } finally { delete rows.SA15; }
-    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12']);
+    } finally { delete rows.SA20; }
+    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA16']);
     // MIS shares the stage families: MIS04 and MIS08 take model-diagram (MD1, MD2) in their 1.1.0 (MIS-BPMN), no other MIS row.
     expect(Object.entries(MIS_SHAPES).filter(([, s]) => s.capabilities.includes('model-diagram')).map(([id, s]) => [id, s.stages])).toEqual([
       ['MIS04', ['CA1', 'CA2', 'MD1', 'MD2']], ['MIS08', ['CA1', 'CA2', 'MD1', 'MD2']]]);
@@ -124,10 +129,10 @@ describe('the synthetic SA06 lesson (tests/support/model-fixture.ts)', () => {
   });
 });
 
-describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-2c), SA10 and SA11 (SA-3), MIS04 and MIS08 (MIS-BPMN), DSY11 (DSY-4) and UX02 (UX-1) on model-diagram, every other as before', () => {
-  it('only SA06–SA11, MIS04, MIS08, UX02 and DSY11 declare model-diagram and have models; SA06 and SA08–SA11 name uml-designer, SA07 and DSY11 process-model, MIS04, MIS08 and UX02 keep case-analysis; both activities are implemented; the curriculum is valid', () => {
+describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-2c), SA10 and SA11 (SA-3), SA12–SA15 (SA-4), MIS04 and MIS08 (MIS-BPMN), DSY11 (DSY-4) and UX02 (UX-1) on model-diagram, every other as before', () => {
+  it('only SA06–SA15, MIS04, MIS08, UX02 and DSY11 declare model-diagram and have models; SA06, SA08–SA13 and SA15 name uml-designer, SA07 and DSY11 process-model, SA14, MIS04, MIS08 and UX02 keep case-analysis; both activities are implemented; the curriculum is valid', () => {
     for (const l of curriculum.lessons) {
-      const uml = ['SA06', 'SA08', 'SA09', 'SA10', 'SA11'].includes(l.lessonId), sa07 = l.lessonId === 'SA07', mis = l.lessonId === 'MIS04' || l.lessonId === 'MIS08', dsy11 = l.lessonId === 'DSY11', ux02 = l.lessonId === 'UX02';
+      const uml = ['SA06', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA15'].includes(l.lessonId), sa07 = l.lessonId === 'SA07', mis = ['MIS04', 'MIS08', 'SA14'].includes(l.lessonId), dsy11 = l.lessonId === 'DSY11', ux02 = l.lessonId === 'UX02';
       expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(uml || sa07 || mis || dsy11 || ux02);
       expect(l.activity === 'uml-designer', l.lessonId).toBe(uml);
       expect(l.activity === 'process-model', l.lessonId).toBe(sa07 || dsy11);
@@ -153,7 +158,7 @@ describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-
       .toEqual([['bpmn', 'dfd'], ['bpmn', 'dfd'], false]);
     // SA-2c: SA08 is class diagrams (MD3) with the same classes as programs, SA09 sequence diagrams (MD4) with the class
     // diagrams they are compared with; each exercise of SA09 uses one of the two notations, or both (one fixed beside).
-    const notations = (id: 'SA08' | 'SA09' | 'SA10' | 'SA11') => { const m = curriculum.contents[id]!.models!; return [[...new Set(m.diagrams.map(d => d.diagram.notation))].sort(), m.exercises.map(e => [e.solution.notation, ...(e.fixed ?? []).map(f => f.diagram.notation)]), !!curriculum.contents[id]!.cases]; };
+    const notations = (id: 'SA08' | 'SA09' | 'SA10' | 'SA11' | 'SA12' | 'SA13' | 'SA14' | 'SA15') => { const m = curriculum.contents[id]!.models!; return [[...new Set(m.diagrams.map(d => d.diagram.notation))].sort(), m.exercises.map(e => [e.solution.notation, ...(e.fixed ?? []).map(f => f.diagram.notation)]), !!curriculum.contents[id]!.cases]; };
     expect(curriculum.lessons.find(l => l.lessonId === 'SA08')).toMatchObject({ capabilities: ['model-diagram', 'program-code'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
     expect(notations('SA08')).toEqual([['class'], [['class'], ['class'], ['class']], false]);
     expect(curriculum.lessons.find(l => l.lessonId === 'SA09')).toMatchObject({ capabilities: ['model-diagram'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
@@ -164,6 +169,15 @@ describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-
     expect(notations('SA10')).toEqual([['activity', 'state'], [['activity'], ['state'], ['state']], false]);
     expect(curriculum.lessons.find(l => l.lessonId === 'SA11')).toMatchObject({ capabilities: ['model-diagram', 'program-code'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
     expect(notations('SA11')).toEqual([['class'], [['class'], ['class'], ['class']], false]);
+    // SA-4: SA12 and SA15 are architecture diagrams (MD6) with cases; SA15's container diagram is beside its context diagram.
+    // SA13 is class diagrams beside programs; SA14 is cases with an activity diagram.
+    for (const id of ['SA12', 'SA15'] as const) expect(curriculum.lessons.find(l => l.lessonId === id), id).toMatchObject({ capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
+    expect(notations('SA12')).toEqual([['component'], [['component'], ['component']], true]);
+    expect(curriculum.lessons.find(l => l.lessonId === 'SA13')).toMatchObject({ capabilities: ['model-diagram', 'program-code'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
+    expect(notations('SA13')).toEqual([['class'], [['class'], ['class'], ['class']], false]);
+    expect(curriculum.lessons.find(l => l.lessonId === 'SA14')).toMatchObject({ capabilities: ['case-analysis', 'model-diagram'], activity: 'case-analysis', lessonStatus: 'complete', version: '1.0.0' });
+    expect(notations('SA14')).toEqual([['activity'], [['activity']], true]);
+    expect(notations('SA15')).toEqual([['component'], [['component'], ['component', 'component']], true]);
     // DSY-4: DSY11 pairs model-diagram with case-analysis as SA06 does, under process-model: BPMN only.
     expect(curriculum.lessons.find(l => l.lessonId === 'DSY11')).toMatchObject({ capabilities: ['model-diagram', 'case-analysis'], activity: 'process-model', lessonStatus: 'complete', version: '1.0.0' });
     const dsy11 = curriculum.contents.DSY11!;
