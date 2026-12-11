@@ -92,6 +92,14 @@ describe('what a feature set refuses', () => {
     refuses(set({ steps: [{ id: 'x', label: 'x', kind: 'target', from: 'code', smoothing: -1 }] })).toMatch(/smoothing/);
     refuses(set({ steps: [{ id: 'x', label: 'x', kind: 'contains', from: 'memo', word: '有 活動' }] })).toMatch(/one word/);
   });
+  it('lets a later step use an earlier step\'s column, with the type derive gives it', () => {
+    const later = set({ steps: [...steps, { id: 'x', label: '週末的甲', kind: 'product', of: ['kind=甲', 'weekend=週末'] }, { id: 'y', label: '組乘氣溫', kind: 'product', of: ['band=第2組', 'words'] }] });
+    expect(featureProblems(d, later)).toEqual([]);
+    const m = derive(d, later), col = (id: string) => m.dataset.columns.findIndex(c => c.id === id);
+    for (const r of rowsOf(m.dataset)) expect(r[col('x')]).toBe(r[col('kind')] === '甲' && r[col('weekend')] === '週末' ? 1 : 0);
+    refuses(set({ steps: [...steps, { id: 'x', label: 'x', kind: 'product', of: ['weekend', 'temp'] }] })).toMatch(/weekend is a category column, not number/);
+    refuses(set({ steps: [...steps, { id: 'x', label: 'x', kind: 'product', of: ['band=第5組', 'temp'] }] })).toMatch(/第5組 is not a value of band/);
+  });
   it('refuses a text that is not a date, edges that coincide, and too many columns', () => {
     refuses(set({ steps: [{ id: 'x', label: 'x', kind: 'date', from: 'memo', part: 'month' }] })).toMatch(/is not a date/);
     const flat = { ...d, rows: rowsOf(d).map((r, i) => [...r.slice(0, 2), i < 50 ? 20 : 21, ...r.slice(3)]) };

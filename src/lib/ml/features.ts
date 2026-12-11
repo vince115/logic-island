@@ -171,6 +171,16 @@ export function derive(base: MlDataset, set: FeatureSet, id = base.id, title = b
 export const learns = (set: FeatureSet) => set.steps.some(s => s.kind === 'bins' || s.kind === 'target');
 
 /** Everything wrong with a feature set on this table. */
+/** The column a step makes, without its values: what a later step of the same set may ask of it (derive makes the same types). */
+function shapeOfStep(s: FeatureStep): MlColumn {
+  const named = { id: s.id, label: s.label };
+  switch (s.kind) {
+    case 'date': return s.part === 'month' ? { ...named, type: 'number' } : { ...named, type: 'category', values: s.part === 'weekday' ? WEEKDAYS : WEEKEND };
+    case 'contains': return { ...named, type: 'category', values: CONTAINS };
+    case 'bins': return { ...named, type: 'category', values: Array.from({ length: Number.isInteger(s.bins) && s.bins > 0 ? s.bins : 0 }, (_, i) => binName(i)) };
+    default: return { ...named, type: 'number' };
+  }
+}
 export function featureProblems(base: MlDataset, set: FeatureSet): string[] {
   const problems: string[] = [], { test, validation = 0, seed } = set.split;
   const source = rowsOf(base);
@@ -216,7 +226,7 @@ export function featureProblems(base: MlDataset, set: FeatureSet): string[] {
       default: own.push(`there is no kind of step ${(s as { kind: string }).kind}`);
     }
     problems.push(...own.filter((p): p is string => !!p).map(p => `step ${s.id}: ${p}`));
-    columns.push({ id: s.id, label: s.label, type: 'number' });
+    columns.push(shapeOfStep(s));
   }
   if (problems.length) return problems;
   let made: Derived;
