@@ -6,11 +6,11 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 371 |
-| 規劃中課程 | 149 |
+| 已發布課程 | 382 |
+| 規劃中課程 | 138 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 71.3% |
-| 最近一批（第 99 批）完成 | 5 堂（SA12、SA13、SA14、SA15、SA16） |
+| 整體覆蓋率 | 73.5% |
+| 最近一批（第 100 批）完成 | 4 堂（SA17、SA18、SA19、SA20） |
 | 可完整學完的學習路線 | 5 條（APCS／資訊科學基礎、軟體工程、網路與系統、前端工程、全端部署）／12 條 |
 
 ## 批次
@@ -108,9 +108,13 @@
 | 90 | 2026-12-11 | DSY11、DSY12 | `76ae560` | #180 | `45e0ef9` | 主導者在隔離副本執行（內容提交 76ae560，從 main 94cbe9a 開始）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 216 檔 6203 passed／435 skipped／0 failed；Production build 379 個 HTML，初始 JavaScript 與 DSY-3 合併後的樹相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls、model-diagram，桌機與手機）563 passed／9 skipped／0 failed；洩題掃描乾淨。合併 main 之前的同一批內容另外跑過渲染矩陣 96 次與完成流程、全課 console 掃描（只有預期清單的 4 堂）、375 與 320 px 的 4565 個控制項（全部不小於 16 px）。#172、#179 合併後併入 main f93ed2f 再跑一次，結果見 docs/handoff/TESTING_STATUS.md 的 DSY-4 一節。 |
 | 92 | 2026-12-11 | UX01、UX02、UX03、UX04 | `83c9dd7` | #183 | `3f23f8c` | 見 docs/handoff/TESTING_STATUS.md 的 UX-1 一節。 |
 | 93 | 2026-12-11 | SA08、SA09 | `da68f82` | #184 | `43aa305` | 見 docs/handoff/TESTING_STATUS.md 的 SA-2c 一節。 |
-| 94 | 2026-12-11 | ML05、ML06、ML07 | `99a25a7` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-2 一節。 |
+| 94 | 2026-12-11 | ML05、ML06、ML07 | `99a25a7` | #188 | `77e3b14` | 見 docs/handoff/TESTING_STATUS.md 的 ML-2 一節。 |
+| 95 | 2026-12-11 | ML08、ML09、ML10 | `6cac493` | #192 | `6872868` | 見 docs/handoff/TESTING_STATUS.md 的 ML-3 一節。 |
 | 96 | 2026-12-11 | SA10、SA11 | `1ac32f9` | #187 | `ab60ab0` | 見 docs/handoff/TESTING_STATUS.md 的 SA-3a 一節。 |
-| 99 | 2026-12-12 | SA12、SA13、SA14、SA15、SA16 | `56d7bc5` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ENG-MD6 ＋ SA-4 一節。 |
+| 97 | 2026-12-11 | UX05、UX06、UX07、UX08、UX09 | `47766a6` | #189 | `349cc5f` | 見 docs/handoff/TESTING_STATUS.md 的 UX-2 一節。 |
+| 98 | 2026-12-12 | ML11、ML12、ML13 | `17f5a37` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-4 一節。 |
+| 99 | 2026-12-12 | SA12、SA13、SA14、SA15、SA16 | `56d7bc5` | #196 | `2be3b4a` | 見 docs/handoff/TESTING_STATUS.md 的 ENG-MD6 ＋ SA-4 一節。 |
+| 100 | 2026-12-12 | SA17、SA18、SA19、SA20 | `45aa952` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 CA6 ＋ SA-5、SA-6 一節。 |
 
 ## 各區域與島嶼
 
@@ -125,14 +129,14 @@
 | 程式與資訊群島 | 系統分析與設計島 | SA | 20 | 0 | 100.0% |
 | 程式與資訊群島 | 管理資訊系統島 | MIS | 14 | 6 | 70.0% |
 | AI 人工智慧群島 | AI 基礎島 | AIF | 20 | 0 | 100.0% |
-| AI 人工智慧群島 | 機器學習島 | ML | 7 | 18 | 28.0% |
+| AI 人工智慧群島 | 機器學習島 | ML | 13 | 12 | 52.0% |
 | AI 人工智慧群島 | 深度學習島 | DL | 0 | 25 | 0.0% |
 | AI 人工智慧群島 | 大型語言模型島 | LLM | 3 | 22 | 12.0% |
 | AI 人工智慧群島 | 生成式 AI 島 | GEN | 2 | 18 | 10.0% |
 | AI 人工智慧群島 | AI 代理島 | AG | 0 | 25 | 0.0% |
 | AI 人工智慧群島 | AI 工程與 MLOps 島 | OPS | 4 | 16 | 20.0% |
 | 數位設計群島 | UI 設計島 | UI | 15 | 0 | 100.0% |
-| 數位設計群島 | UX 研究島 | UX | 4 | 11 | 26.7% |
+| 數位設計群島 | UX 研究島 | UX | 9 | 6 | 60.0% |
 | 數位設計群島 | 互動設計島 | IXD | 14 | 0 | 100.0% |
 | 數位設計群島 | 設計系統島 | DSY | 12 | 0 | 100.0% |
 | 網頁與應用開發群島 | 網頁基礎島 | WEB | 15 | 0 | 100.0% |
@@ -315,15 +319,15 @@
 | SA09 | UML 循序圖 | 完成 | 100% | 活動 uml-designer | 通過 | `da68f82` | 已發布 |
 | SA10 | UML 活動圖與狀態圖 | 完成 | 100% | 活動 uml-designer | 通過 | `1ac32f9` | 已發布 |
 | SA11 | 物件導向設計原則 | 完成 | 100% | 活動 uml-designer | 通過 | `1ac32f9` | 已發布 |
-| SA12 | 軟體架構風格 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已完成（待合併） |
-| SA13 | 設計模式概覽 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已完成（待合併） |
-| SA14 | 使用者介面與體驗設計 | 完成 | 100% | 活動 case-analysis | 通過 | `56d7bc5` | 已完成（待合併） |
-| SA15 | 設計文件與設計審查 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已完成（待合併） |
-| SA16 | 測試策略 | 完成 | 100% | 活動 case-analysis | 通過 | `56d7bc5` | 已完成（待合併） |
-| SA17 | 專案規劃、估算與風險管理 | 完成 | 100% | 活動 case-analysis | 通過 | 先前階段 | 已發布 |
-| SA18 | 系統建置、版本管理與上線轉換 | 完成 | 100% | 活動 case-analysis | 通過 | 先前階段 | 已發布 |
-| SA19 | 軟體維護與演進 | 完成 | 100% | 活動 case-analysis | 通過 | 先前階段 | 已發布 |
-| SA20 | 系統分析與設計島綜合專題 | 完成 | 100% | 活動 challenge-stages | 通過 | 先前階段 | 已發布 |
+| SA12 | 軟體架構風格 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已發布 |
+| SA13 | 設計模式概覽 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已發布 |
+| SA14 | 使用者介面與體驗設計 | 完成 | 100% | 活動 case-analysis | 通過 | `56d7bc5` | 已發布 |
+| SA15 | 設計文件與設計審查 | 完成 | 100% | 活動 uml-designer | 通過 | `56d7bc5` | 已發布 |
+| SA16 | 測試策略 | 完成 | 100% | 活動 case-analysis | 通過 | `56d7bc5` | 已發布 |
+| SA17 | 專案規劃、估算與風險管理 | 完成 | 100% | 活動 case-analysis | 通過 | `45aa952` | 已完成（待合併） |
+| SA18 | 系統建置、版本管理與上線轉換 | 完成 | 100% | 活動 case-analysis | 通過 | `45aa952` | 已完成（待合併） |
+| SA19 | 軟體維護與演進 | 完成 | 100% | 活動 case-analysis | 通過 | `45aa952` | 已完成（待合併） |
+| SA20 | 系統分析與設計島綜合專題 | 完成 | 100% | 活動 challenge-stages | 通過 | `45aa952` | 已完成（待合併） |
 
 ### 程式與資訊群島 · 管理資訊系統島（MIS）
 
@@ -383,15 +387,15 @@
 | ML02 | NumPy 與 pandas 資料處理 | 完成 | 100% | 活動 data-explorer | 通過 | `e174bcd` | 已發布 |
 | ML03 | 探索式資料分析 EDA | 完成 | 100% | 活動 data-explorer | 通過 | `e174bcd` | 已發布 |
 | ML04 | 資料前處理與資料切分 | 完成 | 100% | 活動 data-explorer | 通過 | `e174bcd` | 已發布 |
-| ML05 | 線性迴歸 | 完成 | 100% | 活動 regression-explorer | 通過 | `99a25a7` | 已完成（待合併） |
-| ML06 | 過擬合與欠擬合 | 完成 | 100% | 活動 regression-explorer | 通過 | `99a25a7` | 已完成（待合併） |
-| ML07 | 正則化：Ridge 與 Lasso | 完成 | 100% | 活動 regression-explorer | 通過 | `99a25a7` | 已完成（待合併） |
-| ML08 | k-NN 最近鄰分類 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| ML09 | 邏輯迴歸 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| ML10 | 單純貝氏分類器 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| ML11 | 決策樹 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| ML12 | 集成學習：Bagging 與隨機森林 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| ML13 | 梯度提升 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML05 | 線性迴歸 | 完成 | 100% | 活動 regression-explorer | 通過 | `99a25a7` | 已發布 |
+| ML06 | 過擬合與欠擬合 | 完成 | 100% | 活動 regression-explorer | 通過 | `99a25a7` | 已發布 |
+| ML07 | 正則化：Ridge 與 Lasso | 完成 | 100% | 活動 regression-explorer | 通過 | `99a25a7` | 已發布 |
+| ML08 | k-NN 最近鄰分類 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已發布 |
+| ML09 | 邏輯迴歸 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已發布 |
+| ML10 | 單純貝氏分類器 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已發布 |
+| ML11 | 決策樹 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `17f5a37` | 已完成（待合併） |
+| ML12 | 集成學習：Bagging 與隨機森林 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `17f5a37` | 已完成（待合併） |
+| ML13 | 梯度提升 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `17f5a37` | 已完成（待合併） |
 | ML14 | 支援向量機 SVM | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | ML15 | 特徵工程 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | ML16 | k-means 分群 | 規劃中 | 大綱 | — | — | — | 規劃中 |
@@ -513,11 +517,11 @@
 | UX02 | 以使用者為中心的設計流程 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已發布 |
 | UX03 | 研究問題、研究計畫與研究倫理 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已發布 |
 | UX04 | 使用者訪談 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已發布 |
-| UX05 | 問卷與量化研究 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| UX06 | 觀察與情境研究 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| UX07 | 研究資料整理：親和圖 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| UX08 | 人物誌與待完成工作（JTBD） | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| UX09 | 使用者旅程地圖 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| UX05 | 問卷與量化研究 | 完成 | 100% | 活動 case-analysis | 通過 | `47766a6` | 已發布 |
+| UX06 | 觀察與情境研究 | 完成 | 100% | 活動 case-analysis | 通過 | `47766a6` | 已發布 |
+| UX07 | 研究資料整理：親和圖 | 完成 | 100% | 活動 case-analysis | 通過 | `47766a6` | 已發布 |
+| UX08 | 人物誌與待完成工作（JTBD） | 完成 | 100% | 活動 case-analysis | 通過 | `47766a6` | 已發布 |
+| UX09 | 使用者旅程地圖 | 完成 | 100% | 活動 case-analysis | 通過 | `47766a6` | 已發布 |
 | UX10 | 資訊架構：分類、標籤、導覽 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | UX11 | 卡片分類與樹狀測試 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | UX12 | User Flow 與任務流程 | 規劃中 | 大綱 | — | — | — | 規劃中 |

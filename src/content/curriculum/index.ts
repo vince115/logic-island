@@ -241,6 +241,12 @@ import { ML04 } from './content/ML04';
 import { ML05 } from './content/ML05';
 import { ML06 } from './content/ML06';
 import { ML07 } from './content/ML07';
+import { ML08 } from './content/ML08';
+import { ML09 } from './content/ML09';
+import { ML10 } from './content/ML10';
+import { ML11 } from './content/ML11';
+import { ML12 } from './content/ML12';
+import { ML13 } from './content/ML13';
 import { LLM01 } from './content/LLM01';
 import { LLM02 } from './content/LLM02';
 import { LLM03 } from './content/LLM03';
@@ -279,6 +285,12 @@ import { UX01 } from './content/UX01';
 import { UX02 } from './content/UX02';
 import { UX03 } from './content/UX03';
 import { UX04 } from './content/UX04';
+// UX-2 (2026-12-11): surveys, observation, synthesis, personas and journey maps, on the same case.
+import { UX05 } from './content/UX05';
+import { UX06 } from './content/UX06';
+import { UX07 } from './content/UX07';
+import { UX08 } from './content/UX08';
+import { UX09 } from './content/UX09';
 // IXD-1a (2026-12-07): 互動設計島's first lessons (IXD01, IXD02 on beginner design panels; IXD03 case-analysis first).
 import { IXD01 } from './content/IXD01';
 import { IXD02 } from './content/IXD02';
@@ -427,10 +439,10 @@ export const curriculum: Curriculum = {
     LNX08, LNX09, LNX10, LNX11, LNX12, LNX13, LNX14, LNX15,
     SRV01, SRV02, SRV03, SRV04, SRV05, SRV06, SRV07, SRV08, SRV09, SRV10, SRV11, SRV12, SRV13, SRV14, CLD01, CLD02, CLD03, CLD04, CLD05, CLD06, CLD07, DKR01, DKR02, DKR03, DKR04, DKR05, DKR06, DKR07, DKR08, DKR09, DKR10, DKR11, DKR12, DKR13, DKR14, DKR15, CICD01, CICD02, CICD03, CICD04, CICD05, CICD06, CICD07, CICD08, CICD09, CICD10, CICD11, CICD12, CICD13, CICD14, CICD15,
     KUB01, KUB02, KUB03, KUB04, KUB05, KUB06, KUB07, KUB08, KUB09, KUB10, KUB11, KUB12, KUB13, KUB14, KUB15,
-    ML01, ML02, ML03, ML04, ML05, ML06, ML07,
+    ML01, ML02, ML03, ML04, ML05, ML06, ML07, ML08, ML09, ML10, ML11, ML12, ML13,
     LLM01, LLM02, LLM03, GEN01, GEN02, OPS01, OPS02, OPS03, OPS04,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
-    UX01, UX02, UX03, UX04,
+    UX01, UX02, UX03, UX04, UX05, UX06, UX07, UX08, UX09,
     IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10, IXD11, IXD12, IXD13, IXD14,
     DSY01, DSY02, DSY03, DSY04, DSY05, DSY06, DSY07, DSY08, DSY09, DSY10, DSY11, DSY12,
     WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,

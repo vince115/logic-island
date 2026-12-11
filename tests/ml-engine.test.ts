@@ -19,7 +19,7 @@ const bits = (x: number) => { const b = new DataView(new ArrayBuffer(8)); b.setF
 describe('strict arithmetic', () => {
   it('uses no function whose result the standard leaves to the engine', () => {
     const dir = join(process.cwd(), 'src/lib/ml'), files = readdirSync(dir).filter(f => f.endsWith('.ts'));
-    expect(files).toEqual(expect.arrayContaining(['strict.ts', 'data.ts', 'stats.ts', 'prep.ts', 'lesson.ts', 'chart.ts', 'linalg.ts', 'regression.ts']));
+    expect(files).toEqual(expect.arrayContaining(['strict.ts', 'data.ts', 'stats.ts', 'prep.ts', 'lesson.ts', 'chart.ts', 'linalg.ts', 'regression.ts', 'classification.ts', 'bayes.ts', 'tree.ts']));
     for (const f of files) {
       const code = readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
       const used = [...code.matchAll(/Math\.(\w+)/g)].map(m => m[1]).filter(m => !['abs', 'ceil', 'floor', 'max', 'min', 'round', 'sqrt', 'imul'].includes(m));

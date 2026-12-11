@@ -14,6 +14,17 @@
   max-width: none;
   font-size: 13px;
 }
+/*
+ * Under reduced motion globals.css gives every element a 0.01 ms transition of every property. A drawing's rect has its
+ * x, y, width and height as CSS properties (its texts' x and y are not), so a box that grew or moved kept its old place
+ * and size until the next frame while its texts were already in the new one. Nothing in a drawing transitions.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .erSvg,
+  .erSvg * {
+    transition-property: none;
+  }
+}
 .erEntity rect {
   fill: var(--soft);
   stroke: var(--text);

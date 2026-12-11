@@ -1,0 +1,40 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import type { MlDataset } from '@/lib/ml/data';
+import type { MlExercise, MlExplorer } from '@/lib/ml/lesson';
+import { MlExerciseBox } from './ml-exercise';
+import './ml-explorer.module.css';
+
+/*
+ * ENG-ML4a: what ml-lazy.tsx loads. Only the machine learning lessons get here; each kind of explorer is still a chunk of
+ * its own, loaded by the lessons that have one.
+ *
+ * Next preloads what this file imports, not what its dynamic() calls load: a page's HTML links the style sheet of this
+ * file only. So the explorers' styles are imported here, or the server-drawn explorers would stand unstyled until their
+ * scripts arrive; and so is the exercise box, which every one of these lessons has.
+ */
+const DataExplorerView = dynamic(() => import('./data-explorer').then(m => m.DataExplorerView));
+/** ENG-ML2a (ME1): regression. */
+const RegressionExplorerView = dynamic(() => import('./regression-explorer').then(m => m.RegressionExplorerView));
+/** ENG-ML3a (ME2): classification and naive Bayes. */
+const ClassificationExplorerView = dynamic(() => import('./classification-explorer').then(m => m.ClassificationExplorerView));
+const BayesExplorerView = dynamic(() => import('./bayes-explorer').then(m => m.BayesExplorerView));
+/** ENG-ML4a (ME3): decision trees, and the forests and boosting made of them. */
+const TreeExplorerView = dynamic(() => import('./tree-explorer').then(m => m.TreeExplorerView));
+const EnsembleExplorerView = dynamic(() => import('./ensemble-explorer').then(m => m.EnsembleExplorerView));
+
+export type MlPartProps = { explorer: MlExplorer; dataset: MlDataset } | { exercise: MlExercise };
+
+export function MlPart(props: MlPartProps) {
+  if ('exercise' in props) return <MlExerciseBox exercise={props.exercise}/>;
+  const { explorer: x, dataset } = props;
+  switch (x.type) {
+    case 'regression': return <RegressionExplorerView explorer={x} dataset={dataset}/>;
+    case 'classification': return <ClassificationExplorerView explorer={x} dataset={dataset}/>;
+    case 'bayes': return <BayesExplorerView explorer={x} dataset={dataset}/>;
+    case 'tree': return <TreeExplorerView explorer={x} dataset={dataset}/>;
+    case 'ensemble': return <EnsembleExplorerView explorer={x} dataset={dataset}/>;
+    default: return <DataExplorerView explorer={x} dataset={dataset}/>;
+  }
+}

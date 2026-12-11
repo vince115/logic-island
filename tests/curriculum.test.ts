@@ -52,6 +52,7 @@ const UI_DONE = lessons.filter(l => l.islandId === 'ui-design').length;
 // beside it, after ui-design in the world's order (the design region: UI, UX, IXD, DSY; UX opened in UX-1).
 const IXD_DONE = lessons.filter(l => l.islandId === 'interaction-design').length;
 // UX-1 (2026-12-11): the ux-research island (UX 研究島) opens with UX01–UX04 on case-analysis, between ui-design and interaction-design.
+// UX-2 (2026-12-11): + UX05–UX09, case-analysis alone.
 const UX_DONE = lessons.filter(l => l.islandId === 'ux-research').length;
 const DSY_DONE = lessons.filter(l => l.islandId === 'design-systems').length;
 // WEB-1 (2026-11-23): the web foundations island is written in batches with the web-code capability; in the world's order it comes before the systems islands.
@@ -115,7 +116,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
     expect(UI_DONE).toBe(15); // UI-1: UI01–UI04; UI-2a: + UI05–UI06; UI-2b: + UI07–UI09; UI-3: + UI10–UI11; UI-4: + UI12–UI14; UI-5: + UI15 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(ids('UI', UI_DONE));
-    expect(UX_DONE).toBe(4); // UX-1: UX01–UX04
+    expect(UX_DONE).toBe(9); // UX-1: UX01–UX04; UX-2: + UX05–UX09
     expect(lessons.filter(l => l.islandId === 'ux-research').map(l => l.lessonId)).toEqual(ids('UX', UX_DONE));
     expect(IXD_DONE).toBe(14); // IXD-1a: IXD01–IXD03; IXD-1b: + IXD04–IXD05; IXD-2: + IXD06–IXD10; IXD-3: + IXD11–IXD13; IXD-4: + IXD14 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'interaction-design').map(l => l.lessonId)).toEqual(ids('IXD', IXD_DONE));
@@ -131,7 +132,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'mobile-apps').map(l => l.lessonId)).toEqual(ids('MOB', MOB_DONE));
     expect(CICD_DONE).toBeGreaterThanOrEqual(1);
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
-    expect(ML_DONE).toBe(7); // ML-1: ML01–ML04; ML-2: ML05–ML07
+    expect(ML_DONE).toBe(13); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10; ML-4: ML11–ML13
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
     expect(OPS_DONE).toBe(4); // OPS-1: OPS01–OPS04
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));

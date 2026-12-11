@@ -607,7 +607,7 @@ cases: {
 | `kind` | 課程寫的 | 檢查與規則 id |
 |---|---|---|
 | `classify` | `items`（卡片 id）、`categories`、`answer`、選用 `accept`、`distinct`、`limits: { table, match, column, min?, max? }` | 類別是 `answer` 或 `accept` 之一（`classify.missing`、`classify.category`）；`distinct` 時每個類別最多一項（`classify.distinct`）；`limits` 時每個類別「`match` 欄等於項目 id 的那一列」的 `column` 合計在上下限內（`classify.limit`）。沒有 `accept` 的項目就是固定的項目，所以「符合固定項目與上限的分法都通過」 |
-| `order` | `items`（就是起始順序）、`before: [a, b][]` | 只檢查先後關係，任何拓樸排序都通過（`order.missing`、`order.before`）；參考順序由引擎從起始順序穩定地算出（`referenceOrder`），課程不寫 |
+| `order` | `items`（就是起始順序）、`before: [a, b][]` | 只檢查先後關係，任何拓樸排序都通過（`order.missing`、`order.before`）；參考順序由引擎從起始順序穩定地算出（`referenceOrder`），課程不寫。情境的卡片會照寫的順序列在課程頁上，所以也不能照正確的順序寫（FIX-ORDER，`tests/case-order-lists.test.ts`） |
 | `matrix` | `rows`、`columns`、`values`、`rules`、`reference` | `count`：某一列（或欄）在 `of` 指定的格子裡，值為 `value` 的格數在 `min`／`max` 內，`lines` 可限定哪些列（欄）；`cell`：某格必須（`must: true`）或不可以是某值（`matrix.value`、`matrix.count`、`matrix.cell`）。規則的 `label` 在檢查前列出，所以只寫要檢查什麼、依據哪一條原則，不寫哪一格填什麼；幾條規則可以共用一個 `label`，只列一次。檢查的訊息不寫出空白格在哪一欄（FIX-MATRIX，`tests/case-matrix-feedback.test.ts`） |
 | `number`、`field`、`table` | `blank` 或 `blanks: [{ id, label, query }]` | 值由 `query` 算出；數字在值的小數位數上恰好相等，接受全形數字、千分位與單位（`value.missing`、`value.format`、`value.wrong`） |
 | `choice` | `query`、`options: [{ value, label }]` | 資料恰好讓一個選項正確（`choice.missing`、`choice.wrong`） |
@@ -1710,6 +1710,7 @@ type ModelAssertion = …
 - **形狀**：資料庫是圓柱、佇列是兩側有直線的方框、人物的方框上方有圓頭，其餘是方框；每個元素的種類都用方括號寫在名稱下面（同 C4），不靠形狀或顏色分辨。
 - **編輯器**：種類的選單只列出詞庫用得到的種類，關係的選單只列出這些種類之間連得起來的關係；層可以上移、下移。容器圖的練習把脈絡圖固定在旁邊。
 - 其餘記法的排版不變：BPMN、DFD 與活動圖各一組亂數的圖，排版的雜湊和 MD6 之前相同。
+- **減少動態效果**（2026-12-12，SA09 的調查）：`globals.css` 在減少動態效果時給每個元素一個 0.01 ms、所有屬性的轉場；SVG 方框的位置與大小是 CSS 屬性、文字的位置不是，所以改圖之後方框會晚文字一個畫面才更新。圖現在不做轉場（`db-activities.module.css`，所有 `.erSvg` 的圖），改圖之後同一刻量到的方框就是新的；`e2e/model-diagram.spec.ts` 有一項測試在同一個工作裡新增成員並逐一比對方框。
 
 ### 26.8 給作者的已知限制
 

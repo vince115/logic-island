@@ -4,7 +4,7 @@ import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, ML_A
 import { UNITS } from '@/content/curriculum/units';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { checkMlAnswer, matchesValue, mlContentProblems, mlQueryValue, referenceAnswer, type DataExplorer, type MlExercise, type MlLessonContent, type MlQuery } from '@/lib/ml/lesson';
-import { mlContent, mlLesson, mlMeta, prep, regressionContent } from './support/ml-fixture';
+import { classificationContent, mlContent, mlLesson, mlMeta, prep, regressionContent, treeContent } from './support/ml-fixture';
 
 /*
  * ENG-ML1a (docs/curriculum/ML1A_DATA_EXPLORER.md): the ml-explorer capability in the curriculum. Answers are recomputed
@@ -98,7 +98,7 @@ describe('mlContentProblems', () => {
 describe('the ml-explorer capability in the curriculum schema', () => {
   it('registers the capability and its activity; ML-1 opened the island, between AI foundations and the language models', () => {
     expect(LESSON_CAPABILITIES).toContain('ml-explorer');
-    expect(ML_ACTIVITIES).toEqual(['data-explorer', 'regression-explorer']);
+    expect(ML_ACTIVITIES).toEqual(['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer']);
     for (const a of ML_ACTIVITIES) expect(LESSON_ACTIVITIES).toContain(a);
     expect(ISLAND_IDS.indexOf('machine-learning')).toBe(ISLAND_IDS.indexOf('ai-foundations') + 1);
     expect(ISLAND_IDS.indexOf('large-language-models')).toBe(ISLAND_IDS.indexOf('machine-learning') + 1);
@@ -143,13 +143,31 @@ describe('the ml-explorer capability in the curriculum schema', () => {
     expect(validate(mlLesson(), meta)).toContain(apart);
     expect(validate(mlLesson())).not.toContain(apart);
   });
+  it('classification and naive Bayes explorers go with the classification-explorer activity (ENG-ML3a)', () => {
+    const meta = mlMeta({ activity: 'classification-explorer' }), shown = classificationContent().explorers.map(x => x.id), ml = { ...classificationContent(), exercises: mlContent().exercises.filter(e => e.kind === 'classify') };
+    const content: LessonContent = { ...mlLesson(), ml, sections: mlLesson().sections.map((s, i) => ({ ...s, blocks: s.blocks.map(b => b.type === 'example' ? { ...b, id: shown[i] } : b) })) };
+    expect(validate(content, meta)).toEqual([]);
+    const apart = 'ML04: has a classification or naive Bayes explorer exactly when its activity is classification-explorer';
+    expect(validate(content)).toContain(apart);
+    expect(validate(mlLesson(), meta)).toContain(apart);
+    const bayes = { ...content, ml: { ...ml, datasets: ml.datasets.slice(2), explorers: ml.explorers.slice(2) } };
+    expect(validate(bayes, meta)).not.toContain(apart);
+  });
+  it('tree and ensemble explorers go with the decision-tree-explorer activity (ENG-ML4a)', () => {
+    const meta = mlMeta({ activity: 'decision-tree-explorer' }), shown = treeContent().explorers.map(x => x.id), ml = { ...treeContent(), exercises: mlContent().exercises.filter(e => e.kind === 'classify') };
+    const content: LessonContent = { ...mlLesson(), ml, sections: mlLesson().sections.map((s, i) => ({ ...s, blocks: s.blocks.map(b => b.type === 'example' ? { ...b, id: shown[i] } : b) })) };
+    expect(validate(content, meta)).toEqual([]);
+    const apart = 'ML04: has a tree or ensemble explorer exactly when its activity is decision-tree-explorer';
+    expect(validate(content)).toContain(apart);
+    expect(validate(mlLesson(), meta)).toContain(apart);
+  });
   it('allows python-code one explorer capability, and nothing else', () => {
     // Without the contents, so only the lessons' declarations are checked (replaying every lesson's terminal takes seconds).
     const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, contents: {}, lessons: lessons.map(l => l.lessonId === 'A14' ? { ...l, ...patch } : l) }).filter(p => p.startsWith('A14')).join('\n');
     const python = { supportedLanguages: ['Python'] as LessonMeta['supportedLanguages'], activity: 'data-explorer' as const };
     expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'] })).not.toMatch(/stands alone|ml-explorer lesson|combined/);
     expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer', 'llm-explorer'] })).toMatch(/A14: python-code stands alone \(llm-explorer or ml-explorer is its only companion\)/);
-    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'], activity: undefined })).toMatch(/A14: an ml-explorer lesson names one of data-explorer, regression-explorer as its activity/);
+    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'], activity: undefined })).toMatch(/A14: an ml-explorer lesson names one of data-explorer, regression-explorer, classification-explorer, decision-tree-explorer as its activity/);
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['ml-explorer', 'visualization'] })).toMatch(/A14: ml-explorer is combined with python-code only/);
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['terminal'] })).toMatch(/A14: activity data-explorer needs the ml-explorer capability/);
   });

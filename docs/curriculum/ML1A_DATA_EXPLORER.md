@@ -66,4 +66,6 @@
 
 - ML-1：登錄機器學習島，發布第一批課（ML01–ML04）。用到 NumPy、pandas、scikit-learn 的課照 [ML1B](ML1B_SCIENTIFIC_PYTHON.md)（PY1）。
 - 迴歸的引擎（ME1）：[ML2A](ML2A_REGRESSION_EXPLORER.md)。
-- 分類、分群與評估的引擎：見能力規劃；各自排入佇列後才開工。
+- 分類的引擎（ME2）：[ML3A](ML3A_CLASSIFICATION_EXPLORER.md)。
+- 樹的引擎（ME3）：[ML4A](ML4A_TREE_EXPLORER.md)。
+- 分群與評估的引擎：見能力規劃；各自排入佇列後才開工。

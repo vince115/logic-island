@@ -1,12 +1,16 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { shownNumber } from '@/lib/ml/chart';
+import { RotateCcw } from 'lucide-react';
+import { isSeed, MAX_SEED } from '@/lib/llm/prng';
+import { place, shownNumber, type Axis } from '@/lib/ml/chart';
 import { rowsOf, shownCell, type MlColumn, type MlDataset } from '@/lib/ml/data';
+import type { Part } from '@/lib/ml/prep';
+import { Rich } from './rich';
 import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
 
-/* What the data explorer (ME0) and the regression explorer (ME1) share: charts' sizes, controls and the table of rows. */
+/* What the explorers (ME0 data, ME1 regression, ME2 classification) share: charts, controls and the table of rows. */
 export const ILLUSTRATIVE = '示意資料：由課程編寫或以固定種子產生，不是真實的人或店家。';
 export const W = 320;
 /** A tick label is centred on its tick, unless that would push it over the chart's edge. */
@@ -21,6 +25,17 @@ export function Choose({ label, value, options, set }: { label: string; value: s
 }
 export const asOptions = (columns: readonly MlColumn[]) => columns.map(c => ({ id: c.id, label: named(c) }));
 
+export function Seed({ seed, set, label = '切分的亂數種子' }: { seed: number; set: (seed: number) => void; label?: string }) {
+  const id = useId(), [text, setText] = useState(String(seed)), good = (t: string) => /^\d+$/.test(t.trim()) && isSeed(Number(t));
+  return <div className={styles.control}><label htmlFor={id}>{label}</label>
+    <input id={id} inputMode="numeric" value={text} aria-invalid={!good(text) || undefined} aria-describedby={good(text) ? undefined : `${id}-note`} onChange={e => { const t = e.target.value; setText(t); if (good(t)) set(Number(t)); }}/>
+    {!good(text) && <span id={`${id}-note`} className={styles.warn}>種子要是 0 到 {MAX_SEED} 的整數；目前仍使用 {seed}。</span>}</div>;
+}
+export function Range({ label, shown, min, max, step = 1, value, set }: { label: string; shown: string; min: number; max: number; step?: number; value: number; set: (v: number) => void }) {
+  const id = useId();
+  return <div className={styles.control}><span><label htmlFor={id}>{label}</label>：<output htmlFor={id}>{shown}</output></span>
+    <input id={id} type="range" min={min} max={max} step={step} value={value} aria-valuetext={shown} onChange={e => set(Number(e.target.value))}/></div>;
+}
 
 export const MARKERS = [
   (x: number, y: number) => <circle cx={x} cy={y} r={4.5}/>,
@@ -43,4 +58,46 @@ export function TableView({ dataset }: { dataset: MlDataset }) {
     </table></div>
     {rows.length > FIRST_ROWS && <div className={base.vizControls}><button type="button" onClick={() => setAll(!all)}>{all ? `只看前 ${FIRST_ROWS} 列` : `顯示全部 ${rows.length} 列`}</button></div>}
   </>;
+}
+
+/** A regression, classification or naive Bayes explorer around its open view: what it is, the data's note, the views, and a way back to the lesson's settings. */
+export function ExplorerFrame<V extends string>({ kind, title, description, dataset, views, labels, view, setView, restore, children }:
+  { kind: string; title: string; description: string; dataset: MlDataset; views: V[]; labels: Record<V, string>; view: V; setView: (v: V) => void; restore: () => void; children: React.ReactNode }) {
+  const [restored, setRestored] = useState(0);
+  return <div className={base.example} data-ml-explorer={kind}>
+    <h3>{title}</h3>
+    <p className={base.muted}><Rich text={description}/></p>
+    <p className={styles.illustrative}><strong>{dataset.title}</strong>：<Rich text={dataset.note}/>共 {rowsOf(dataset).length} 列、{dataset.columns.length} 欄。{ILLUSTRATIVE}</p>
+    {views.length > 1 && <div className={styles.views} role="group" aria-label="檢視方式">
+      {views.map(v => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>{labels[v]}</button>)}
+    </div>}
+    {view === 'table' ? <TableView dataset={dataset}/> : <div key={restored}>
+      {children}
+      <div className={base.vizControls}><button type="button" onClick={() => { restore(); setRestored(n => n + 1); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
+    </div>}
+  </div>;
+}
+
+// ---- charts of an explorer -----------------------------------------------------------------------------------------
+export const PART_LABEL: Record<Part, string> = { train: '訓練集', validation: '驗證集', test: '測試集' };
+/** Colour, marker and dash of a part, everywhere. */
+export const KIND: Record<Part, number> = { train: 0, test: 1, validation: 2 };
+export const low = (xs: readonly number[]) => xs.reduce((a, b) => Math.min(a, b), Infinity), high = (xs: readonly number[]) => xs.reduce((a, b) => Math.max(a, b), -Infinity);
+export type Place = (v: number) => number;
+/** Axes, ticks and names; what is drawn inside is clipped to the plot (with room for a marker on its edge). */
+export function Plot({ x, y, xName, yName, label, children }: { x: Axis; y: Axis; xName: string; yName: string; label: string; children: (px: Place, py: Place) => React.ReactNode }) {
+  const H = 240, L = 50, R = W - 12, T = 22, B = H - 40, pad = 6, px: Place = v => place(x, v, L, R), py: Place = v => place(y, v, B, T);
+  return <svg className={styles.chart} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+    {x.ticks.map(t => <g key={t.value}><line x1={px(t.value)} x2={px(t.value)} y1={T} y2={B} className={styles.grid}/><text x={px(t.value)} y={B + 16} textAnchor={anchorAt(px(t.value), t.label)} className={styles.tick}>{t.label}</text></g>)}
+    {y.ticks.map(t => <g key={t.value}><line x1={L} x2={R} y1={py(t.value)} y2={py(t.value)} className={styles.grid}/><text x={L - 5} y={py(t.value) + 4} textAnchor="end" className={styles.tick}>{t.label}</text></g>)}
+    <svg x={L - pad} y={T - pad} width={R - L + 2 * pad} height={B - T + 2 * pad} viewBox={`${L - pad} ${T - pad} ${R - L + 2 * pad} ${B - T + 2 * pad}`}>{children(px, py)}</svg>
+    <text x={(L + R) / 2} y={H - 6} textAnchor="middle" className={styles.name}>{xName}</text><text x={4} y={13} className={styles.name}>{yName}</text>
+  </svg>;
+}
+/** Far outside the plot is as good as any further, and keeps the markup short. */
+export const near = (v: number) => Math.max(-2000, Math.min(2000, v));
+export const polyline = (points: { x: number; y: number }[], px: Place, py: Place) => points.map(p => `${px(p.x)},${near(py(p.y))}`).join(' ');
+export function Legend({ label, items }: { label: string; items: { name: string; kind: number; line?: boolean }[] }) {
+  return <ul className={styles.legend} aria-label={label}>{items.map(i => <li key={i.name}><svg viewBox="0 0 26 14" width={26} height={14} aria-hidden>
+    {i.line && <line x1={0} x2={26} y1={7} y2={7} className={styles.series} data-series={i.kind}/>}<g className={styles.point} data-series={i.kind}>{MARKERS[i.kind](13, 7)}</g></svg>{i.name}</li>)}</ul>;
 }
