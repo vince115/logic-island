@@ -444,6 +444,10 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML02: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
   ML03: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
   ML04: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
+  // ML-2: regression (ME1). ML06 is an analysis lesson, without Python.
+  ML05: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: true },
+  ML06: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: false },
+  ML07: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -1306,6 +1310,10 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML02', '以同一份銷售紀錄學會兩種資料結構：建立與切片 NumPy 的 ndarray，以向量化、廣播與布林索引取代迴圈；再用 pandas 讀取 CSV、選取欄列、條件篩選、以 groupby 彙總並找出缺失值，並比較 Python list 與 ndarray 在運算次數與記憶體上的差異。', 60),
   mlFromBlueprint('ML03', '拿到一份沒看過的資料，以平均數、中位數、標準差與分位數描述它，用直方圖、箱型圖與散佈圖看出分布與離群值，計算相關係數並說明相關不等於因果，再把缺值、重複與打錯的紀錄寫成一份列出問題與假設的 EDA 摘要。', 55),
   mlFromBlueprint('ML04', '把一份有缺值、類別與不同單位的原始資料整理成可以訓練的樣子：刪除或插補缺失值、標準化與 min-max 縮放、one-hot 與 ordinal 編碼，切分訓練、驗證與測試集，並以洩漏前後的分數對照說明資料洩漏，最後用 scikit-learn 的 Pipeline 只從訓練集學習。', 60),
+  // ML-2 (2026-12-11): regression (ME1, docs/curriculum/ML2A_REGRESSION_EXPLORER.md).
+  mlFromBlueprint('ML05', '用一條直線預測一個數字：親手調整斜率與截距，看著 MSE 變大變小，理解最小平方法在找什麼；再讓梯度下降一步一步走到同一個答案，看學習率太大時怎麼發散；最後用 scikit-learn 訓練多元線性迴歸，解讀每個係數，並以 MSE、RMSE 與 R² 報告模型在測試集的表現。', 60),
+  mlFromBlueprint('ML06', '同一份資料用 1 次到 12 次的多項式去擬合，比較訓練誤差與測試誤差，分辨欠擬合與過擬合；用二十批新資料看偏差與變異怎麼消長，讀懂學習曲線，判斷該蒐集更多資料還是換一個容量不同的模型，並提出兩種以上的改善方法。', 50),
+  mlFromBlueprint('ML07', '在誤差之外，替太大的係數加上代價：比較 L2（Ridge）與 L1（Lasso）兩種懲罰，調整 α 看 Ridge 的係數縮小、Lasso 的係數歸零，用驗證誤差選出合適的強度，說明 Elastic Net 的用途，並解釋為什麼正則化之前要先標準化。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

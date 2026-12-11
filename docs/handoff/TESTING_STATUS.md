@@ -82,6 +82,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ML-2：機器學習島 ML05–ML07（2026-12-11，`ml/4-batch-2`，疊在 ENG-ML2a `c02f4b4`，+3）
+
+批次 92。發布線性迴歸、過擬合與欠擬合、正則化；沒有新的能力、活動或引擎階段。內容與單元見 [MACHINE_LEARNING_ISLAND](../curriculum/MACHINE_LEARNING_ISLAND.md)。
+
+- 改到的既有測試（同樣嚴格）：已發布的課與活動的清單（`curriculum`、`python-capability`、`world-paths`、`route-contract` 的快照）；`tests/support/python-checks/ML05`、`ML07`（每個 Python 範例的 `assert`）；`e2e/phone-controls` 加上 ML05。`e2e/ml-lessons` 從課程登錄表取課，自動涵蓋三堂新課。
+- 找到並修正：ML06 的學習曲線（160 列）把次數拉到 12 時，Chromium 降速 6 倍要 143 ms，超過 100 ms 的預算。多項式的最小平方原本替每一個次方欄算平均與標準差，但沒有用到；改成需要時才算，降到 79–82 ms。修正前後的擬合、誤差與學習曲線逐位元組相同（六種次數的雜湊比對）。
+- 內容核對：三堂課引用的數字由作者檢查，再由主導者以引擎另外重算（包含種子 1–20 的說法）；ML05、ML07 的 10 個範例與 6 題參考解答以鎖定版本的套件實際執行，兩種雜湊種子輸出相同。
+- 結果（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）221 檔，6769 passed／10 skipped／0 failed；效能修正之後，相關的 7 檔重跑 222 passed／1 skipped／0 failed。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）389 頁，比 ENG-ML2a 多三堂課；原有 386 頁的初始 JavaScript 大小全部相同（效能修正之前逐位元組相同，之後只有延後載入的檔名改變）。build 輸出的洩題掃描乾淨。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`island-interactions`、`regional-world`、`home-databases` 共 256 passed／14 skipped／0 failed；效能修正並重新建置後，`ml-lessons` 重跑 30 passed／0 failed。
+  - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；降速 6 倍時 88 種互動最慢 82 ms。
+- 沒有涵蓋：真機、Firefox、WebKit；三堂課的文字沒有請機器學習專家審閱。
+
 ### ENG-ML2a：迴歸引擎 ME1 與 regression-explorer（2026-12-11，`ml/3-regression-explorer`，疊在 main `f93ed2f`）
 
 機器學習島的第二個引擎階段（+0，已發布 349）。規格與作者指南見 [ML2A](../curriculum/ML2A_REGRESSION_EXPLORER.md)。

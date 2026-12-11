@@ -1233,6 +1233,17 @@
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-1 一節。",
       "notes": "ML-1：機器學習島開放（AI 群島第五座開放的島，前綴 ML，ISLAND_IDS 排在 ai-foundations 之後），發布 ML01–ML04，沿用 ml-explorer（ENG-ML1a）與 python-code 的 science 環境（PY1），沒有新的能力、活動或引擎階段。逐課的 ML_SHAPES 與 mlFromBlueprint。ML01 機器學習工作流程（45 分，入門，只有互動實驗：該不該用機器學習、三種學習、切分、基準）；ML02 NumPy 與 pandas（60 分，入門：向量化、切片、廣播、DataFrame、groupby、缺失值；效能比較呼叫次數與記憶體，不印執行時間）；ML03 探索式資料分析（55 分，入門：一格打錯的營業額如何變成錯的結論，相關不等於因果，EDA 摘要）；ML04 前處理與切分（60 分，入門：補值、縮放、編碼、三份切分、三種資料洩漏的分數對照、Pipeline）。ML02–ML04 共 18 個範例與 9 題程式練習由 CI 以鎖定版本的套件實際執行；網站不執行 Python，頁面標示四種內容。另修正資料探索器的兩個輸入框在手機上小於 16 px（樣式的優先順序蓋過全站的字級下限）。已發布 +4（345 → 349；機器學習島 0 → 4／25）；批次編號 91（89 DSY-3、90 DSY-4 已先保留）。mapState 仍是 planned。",
       "pr": "#179"
+    },
+    {
+      "id": 92,
+      "date": "2026-12-11",
+      "lessons": [
+        "ML05",
+        "ML06",
+        "ML07"
+      ],
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-2 一節。",
+      "notes": "ML-2：機器學習島再開放 ML05–ML07，沿用 ml-explorer 的 regression-explorer（ENG-ML2a，#182）與 python-code 的 science 環境，沒有新的能力、活動或引擎階段。ML05 線性迴歸（60 分，入門：最小平方、梯度下降與學習率、多元迴歸的係數、MSE、RMSE 與 R²、外插與共線性）；ML06 過擬合與欠擬合（50 分，中級，沒有 Python：多項式 1–12 次、偏差與變異、學習曲線、用驗證集選次數、看兩個數字下診斷）；ML07 正則化：Ridge 與 Lasso（60 分，中級：係數失控、L2 與 L1 懲罰、係數縮小與歸零、標準化、用驗證集選 α、Elastic Net）。ML05、ML07 共 10 個範例與 6 題程式練習由 CI 以鎖定版本的套件實際執行。新單元「迴歸：用一條線預測數字」。已發布 +3（機器學習島 4 → 7／25）；批次編號 92。"
     }
   ]
 }
