@@ -1,6 +1,7 @@
 import type { LessonContent } from '@/content/curriculum/schema';
-import { blanksOf, datasetOf, isRegression, type MlExercise } from '@/lib/ml/lesson';
-import { DataExplorerView, MlExerciseBox, RegressionExplorerView } from './ml-lazy';
+import type { MlDataset } from '@/lib/ml/data';
+import { blanksOf, datasetOf, type MlExercise, type MlExplorer } from '@/lib/ml/lesson';
+import { BayesExplorerView, ClassificationExplorerView, DataExplorerView, MlExerciseBox, RegressionExplorerView } from './ml-lazy';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 
@@ -10,7 +11,15 @@ import styles from './curriculum.module.css';
  */
 export function mlExamples(content: LessonContent): [string, React.ReactNode][] {
   const ml = content.ml;
-  return ml ? ml.explorers.map(x => [x.id, isRegression(x) ? <RegressionExplorerView key={x.id} explorer={x} dataset={datasetOf(ml, x.dataset)}/> : <DataExplorerView key={x.id} explorer={x} dataset={datasetOf(ml, x.dataset)}/>]) : [];
+  return ml ? ml.explorers.map(x => [x.id, <MlExplorerView key={x.id} explorer={x} dataset={datasetOf(ml, x.dataset)}/>]) : [];
+}
+function MlExplorerView({ explorer: x, dataset }: { explorer: MlExplorer; dataset: MlDataset }) {
+  switch (x.type) {
+    case 'regression': return <RegressionExplorerView explorer={x} dataset={dataset}/>;
+    case 'classification': return <ClassificationExplorerView explorer={x} dataset={dataset}/>;
+    case 'bayes': return <BayesExplorerView explorer={x} dataset={dataset}/>;
+    default: return <DataExplorerView explorer={x} dataset={dataset}/>;
+  }
 }
 
 /** What the exercises check, said once above them. */

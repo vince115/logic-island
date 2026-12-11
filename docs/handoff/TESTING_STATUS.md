@@ -82,6 +82,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ENG-ML3a：分類引擎 ME2 與 classification-explorer（2026-12-11，`ml/5-classification-explorer`，疊在 ML-2 `34d5c3e`）
+
+機器學習島的第三個引擎階段（+0，已發布 352）：k-NN、邏輯迴歸、softmax、單純貝氏。規格與作者指南見 [ML3A](../curriculum/ML3A_CLASSIFICATION_EXPLORER.md)。
+
+- 新測試：`tests/ml-classification.test.ts`（距離、同票、數詞與平滑的手算；梯度為 0 的最佳點；亂數欄使準確率下降；查詢與檢查）；`tests/classification-explorer-dom.test.tsx`（兩個探索器的十二種檢視）；`tests/python-science.test.ts` 加 11 項，機率、係數、準確率、交叉熵、每個詞的機率和鎖定版本的 scikit-learn 相同。
+- 改到的既有測試（同樣嚴格）：`ml-engine`（決定性掃描加入兩個新檔案）、`ml-capability`（活動清單與訊息、新增一項）、`e2e/ml-lessons`（也涵蓋新的探索器，隨 ML-3 的課生效）。座標圖、滑桿、種子欄與探索器外框從 `regression-explorer.tsx` 搬到 `ml-parts.tsx`，迴歸探索器的測試沒有改。
+- 結果（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）223 檔，6821 passed／10 skipped／0 failed；build 輸出的洩題掃描乾淨。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）389 頁；和 ENG-ML2a 的 build 相比，349 個課程頁的初始 JavaScript 各多 528 B（約 2.8 MB 未壓縮，多的是延後載入的入口），其餘 37 頁逐位元組相同。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`case-analysis` 共 311 passed／3 skipped／0 failed。
+  - 探索器另以隔離副本裡的臨時頁面檢查（沒有提交）：每種檢視在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，155 次互動（含最重的情形：200 列、k ＝ 50）最慢 80 ms（預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit；課程頁上的 E2E（還沒有課使用，隨 ML-3 加上）。
+
 ### ML-2：機器學習島 ML05–ML07（2026-12-11，`ml/4-batch-2`，疊在 ENG-ML2a `c02f4b4`，+3）
 
 批次 92。發布線性迴歸、過擬合與欠擬合、正則化；沒有新的能力、活動或引擎階段。內容與單元見 [MACHINE_LEARNING_ISLAND](../curriculum/MACHINE_LEARNING_ISLAND.md)。

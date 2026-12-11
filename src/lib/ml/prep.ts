@@ -114,7 +114,7 @@ export function predict(d: MlDataset, spec: PrepSpec, p: Prepared, row: number):
   const from = spec.model.kind === 'baseline' ? p.split.train : nearest(p, p.split.train, p.x.get(row)!, spec.model.k);
   const values = from.map(r => p.y.get(r)!);
   if (target.type === 'number') return mean(values as number[]);
-  if (spec.model.kind === 'baseline') return common(values, target.values);
+  if (spec.model.kind === 'baseline') return common(values, (target as MlColumn & { type: 'category' }).values);
   // k-NN votes; on a tie, the class of the nearest of the tied neighbours.
   let best: Cell = null, most = 0;
   for (const v of values) { const n = values.filter(o => o === v).length; if (n > most) { best = v; most = n; } }
@@ -137,6 +137,7 @@ export function prepProblems(d: MlDataset, spec: PrepSpec): string[] {
   for (const id of [...spec.features, spec.target]) if (!d.columns.some(c => c.id === id)) problems.push(`there is no column ${id}`);
   if (!spec.features.length || new Set(spec.features).size !== spec.features.length) problems.push('needs distinct features');
   if (spec.features.includes(spec.target)) problems.push(`the target ${spec.target} cannot be a feature`);
+  for (const c of d.columns) if (c.type === 'text' && [...spec.features, spec.target].includes(c.id)) problems.push(`${c.id} is a text column, which the preparation cannot use`);
   if (!isSeed(seed)) problems.push(`seed ${seed} must be an integer 0…4294967295`);
   if (!(test > 0) || !(validation >= 0) || !(test + validation < 1)) problems.push('the test share is above 0, the validation share at least 0, and together below 1');
   if (problems.length) return problems;
