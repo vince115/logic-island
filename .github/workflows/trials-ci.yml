@@ -19,14 +19,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: trials-ci-${{ github.ref }}
+  # GOV-01: a newer push to a pull request cancels the older run; a push to main has a group of its own, so that every
+  # commit of main keeps its own verdict.
+  group: trials-ci-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 env:
   NEXT_TELEMETRY_DISABLED: '1'
 
+# GOV-01: `gates` (the last job) is the one check a merge waits for. A new job must be added to its needs and to
+# scripts/ci/gates.mjs; tests/ci-gates.test.ts fails until it is.
 jobs:
-  gates:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -185,3 +189,18 @@ jobs:
           path: trials-preflight-*.json
           if-no-files-found: ignore
           retention-days: 14
+
+  # GOV-01: fails closed. It runs after every job whatever became of it, and passes only when each one succeeded.
+  gates:
+    needs: [verify]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Every required job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci/gates.mjs

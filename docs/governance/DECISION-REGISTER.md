@@ -15,14 +15,16 @@
 | D-10 | Session 封存 | 2026-12-11 批准封存已完成的 Session，由使用者在側欄操作 | 清單見 PROJECT-STATUS §5 |
 | D-11 | D-08 分支的處置 | 2026-12-11：繼續離線隔離，不得公開推送、直接合併或永久刪除 | BRANCH-INVENTORY §5 |
 | D-12 | 下一階段排程 | 2026-12-11 批准：第一批 DSY-3、ENG-MD3、ENG-ML0 三條主線；第二批見 DEVELOPMENT-QUEUE §3 | 已啟動 |
+| D-14 | CI 安裝科學套件 | 2026-12-11 批准：只在 CI 教材驗證環境安裝鎖定版本的 NumPy、pandas、scikit-learn 與必要相依（含 lock file、隔離環境、快取）；實際執行並核對輸出；維持 45 分鐘上限；**不**批准 Production 或瀏覽器的 Python Runtime，也不批准 PyTorch、TensorFlow、OpenCV、Transformers、CUDA。課程要標示瀏覽器互動、Python 範例、CI 驗證過的程式碼、本機練習四類。超出時間預算、產生費用或要改 Production 架構才回報 | PY1 |
 
 ## 待決定
 
 | ID | 事項 | 為什麼需要決策 | 選項 | 建議 |
 |---|---|---|---|---|
+| D-15 | 啟用 `main` 的 Ruleset（GOV-01） | 目前沒有任何保護，GitHub 不會擋未通過 CI 的合併或直接 push；設定錯誤可能讓 Coordinator 不能合併 | 依 [BRANCH_PROTECTION_PROPOSAL](../exam-system/governance/BRANCH_PROTECTION_PROPOSAL.md) §3.1 啟用／維持人工確認 | GOV-01 合併後啟用；可在 1 分鐘內停用 |
 | D-03 | P9 世界與首頁切換是否啟用 | 改變 Production 首頁與全部 3D 地圖；程式在 Vercel Production 也會強制關閉，啟用需要一個程式 PR | 先在本機看過比較再決定是否做實機驗收／維持關閉 | 維持關閉；比較見 §A |
 | D-04 | A1-P Preview 驗收 | Preview 被 Vercel 登入擋住 | 改用本機與區網實機驗收並收掉 A1-P／開放 Preview | 收掉 A1-P：P9 已取代它驗收的 P8 畫面 |
-| D-07 | #7、#35 與三個 P9 原型分支 | 見 §A | 逐項處理 | 整合 #35、#7 與 P9.7 報告；其餘四個分支以 bundle 備份後刪除 |
+| D-07（使用者 2026-12-11：暫時維持待決） | #7、#35 與三個 P9 原型分支 | 見 §A | 逐項處理 | 整合 #35、#7 與 P9.7 報告；其餘四個分支以 bundle 備份後刪除 |
 | D-05 | 試煉（Exam Engine）何時公開 | 發布題目是產品決定 | 完成 §B 的條件後再決定／維持關閉 | 維持關閉，保留程式 |
 | D-06 | 在線人口 #44 何時啟用 | 需要第三方儲存與隱私說明 | 完成 §C 的條件後再決定／維持 Draft | 維持 Draft |
 | D-13 | 清晨／黃昏的淺色主題配色（`wip/site-time-tint`） | 會改變全站外觀，而且沒有測過對比 | 做完對比檢查後開 PR／捨棄 | 低優先，不佔主線名額 |
