@@ -19,6 +19,7 @@ ME3 的另一半（SVM，ML14）不在這裡，等 ML14 再做。和前幾個階
 | `src/lib/ml/tree.ts` | 不純度、長一棵樹、隨機森林、梯度提升、檢查 |
 | `src/lib/ml/lesson.ts` | 兩種探索器的型別、新的查詢、課程內容的檢查 |
 | `src/components/curriculum/tree-explorer.tsx`、`ensemble-explorer.tsx` | 兩個探索器，各自延後載入 |
+| `src/components/curriculum/ml-lazy.tsx`、`ml-entry.tsx` | 全站課程頁只帶一個延後載入入口；哪一種探索器由入口決定（見 §7） |
 | `src/components/curriculum/ml-plane.tsx` | 兩個特徵的平面圖、學習者自己的點（從 `classification-explorer.tsx` 搬出；圖下的說明改成「模型」） |
 
 ## 3. 定義
@@ -74,3 +75,11 @@ ME3 的另一半（SVM，ML14）不在這裡，等 ML14 再做。和前幾個階
 - 活動是 `decision-tree-explorer` 的課至少要有一個樹或森林／提升的探索器；有這種探索器的課活動也要是它。驗證器檢查。
 - 測試集小，準確率一格就好幾個百分點；`depths` 與 `trees` 的曲線會上下跳。課文引用的數字用查詢算，不要寫「愈深愈差」「樹愈多愈準」。
 - scikit-learn 的 `GradientBoostingRegressor` 在鎖定版本裡已不建議寫 `criterion`，寫了會有警告，測試會失敗。
+
+## 7. 單一延後載入入口
+
+每一堂課（不只機器學習課）的初始 JavaScript 都帶著 `ml-lazy.tsx`。原本每種探索器在這裡各寫一個 `dynamic()`，每個大約 260 B，所以每加一種探索器，全站課程頁就變大一次。現在只剩一個：`ml-lazy.tsx` 載入 `ml-entry.tsx`，只有機器學習課會用到，再由它依種類載入探索器。
+
+- **新增探索器**：在 `ml-entry.tsx` 加一個 `dynamic()` 與一個 `case`。不要改 `ml-lazy.tsx`（`tests/ml-lazy.test.ts` 會擋）。
+- **樣式必須由入口匯入**：Next 只替直接寫在課程頁上的 `dynamic()` 預載檔案，入口裡面的不會。探索器若有自己的樣式表，HTML 就不會連到它，伺服器畫好的探索器在程式載入前沒有樣式。所以入口直接匯入 `ml-explorer.module.css` 與每堂都有的練習框；`tests/ml-lazy.test.ts` 與 `e2e/ml-lessons` 的「程式載入之前，探索器已經有樣式」檢查。
+- **代價**：機器學習課要先拿到入口，才知道要載哪一種探索器，探索器可以操作的時間晚一點（量測在 [TESTING_STATUS](../handoff/TESTING_STATUS.md)）；內容與樣式本來就在 HTML 裡，不受影響。

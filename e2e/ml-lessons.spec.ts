@@ -32,6 +32,17 @@ async function fill(page: Page, e: MlExercise, answer: Record<string, string>) {
 
 test('機器學習島有已發布的課', () => { expect(mlLessons.map(l => l.lessonId).slice(0, 4)).toEqual(['ML01', 'ML02', 'ML03', 'ML04']); });
 
+// ENG-ML4a: the explorers come behind one lazy entry, and Next links the style sheets of that entry only. Without them the
+// server-drawn explorer stands unstyled until its script arrives, which a test that waits for the script cannot see.
+for (const lesson of mlLessons) test(`${lesson.lessonId}：程式載入之前，探索器已經有樣式`, async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL }), page = await context.newPage();
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const controls = page.locator('[data-ml-explorer] [class*="_controls"]').first();
+  await expect(controls).toBeAttached();
+  expect(await controls.evaluate(e => getComputedStyle(e).getPropertyValue('--ml-1'))).not.toBe('');
+  await context.close();
+});
+
 for (const lesson of mlLessons) {
   const content = curriculum.contents[lesson.lessonId]!, ml = content.ml!;
   test(`${lesson.lessonId}：探索器的每個檢視都能切換，練習拒絕常見錯誤、接受正確答案，主控台沒有錯誤`, async ({ page }) => {
