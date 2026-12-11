@@ -99,6 +99,10 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - E2E（`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`、`phone-controls`、`model-diagram`、`ml-lessons`，桌機與手機）：**597 passed／9 skipped／0 failed**。
   - 九堂的矩陣練習（桌機 1440 與 iPhone 13）：空白按「檢查」，讀過規則與訊息；原本的寬度、375、320 px 沒有水平溢出；console 0 個錯誤。
   - 洩題掃描：`.next` 與 `origin/main..0b34ba4` 的歷史，都沒有私有題目的內容。
+- **合併 main `43aa305`（#184 SA-2c，已發布 357）之後全部重跑**（隔離副本，`03ed2e6`）：只有本檔有衝突，兩邊的段落都保留；批次 92 補上合併的 commit `3f23f8c`。
+  - TypeScript 通過；ESLint 0 個錯誤（12 個警告）；Vitest 完整 225 檔、**6484 passed／0 failed／490 skipped**（比合併前多略過 4 項，是 SA08 的 Java，CI 會執行）。
+  - Production build 389 個 HTML，初始 JavaScript 與合併前相同（課程頁 gzip 差 1 位元組）。
+  - E2E（同上八個檔，桌機與手機）：**603 passed／9 skipped／0 failed**；九堂的矩陣練習 18 項全過，console 0 個錯誤；洩題掃描（`.next` 與 `origin/main..03ed2e6`）沒有私有題目的內容。
 - 沒有涵蓋：`LOGIC_ISLAND_REGIONAL_WORLD=1` 的 build 與 E2E（沒有改到那部分）、Firefox、WebKit、真機、螢幕閱讀器。
 
 ### UX-1 的合併與 Production 驗證（#183，2026-12-11，main `3f23f8c`）
