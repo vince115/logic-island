@@ -82,6 +82,18 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ENG-MD4：`model-diagram` 的循序圖（MD4）（2026-12-11，`sa/md4-engine`，接在 ENG-MD3 之後）
+
+- **只有引擎與文件，沒有課**（+0）：UML 循序圖（生命線、同步與非同步訊息、回覆、建立訊息，alt／opt／loop 片段）的型別、規則、斷言、時序排版、繪製與結構化編輯器，依情境展開一則一則看送出的訊息，以及循序圖與類別圖兩個方向的對照。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §22。SA09 從「等引擎」變成「可以撰寫」，沒有發布。
+- **改到的既有測試**（同樣嚴格，清單在 SA0 §22.2）：階段清單多了 MD4、`SA_SHAPES` 裡還沒寫的列是 SA08 與 SA09、類別圖的選用規則多一條。
+- **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，JDK 在 PATH）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - **完整 Vitest**（6 個 worker）：215 個檔案：6,660 項通過、9 項跳過（既有）、0 項失敗。
+  - **Production build**：378 個 HTML，初始 JavaScript 與 main 相同；374 頁的 HTML 逐位元組相同，另外 4 頁和 ENG-MD3 一樣只差在編輯器的樣式檔連結。延後載入的編輯器 chunk 由 34,301 變成 46,258 位元組（gzip）。
+  - **E2E**（桌機＋手機 Chromium，2 個 worker；`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`）：247 項通過、1 項既有的跳過、0 項失敗。
+  - **瀏覽器預覽**（隔離副本裡暫時把循序圖放進 F03，沒有提交）：375 px 用編輯器把整個參考圖做出來並通過檢查，沒有水平溢出與 console 錯誤。
+- **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會加訊息與片段（要等 SA09）；Firefox、WebKit、螢幕閱讀器與真機。
+
 ### ENG-MD3：`model-diagram` 的類別圖（MD3）、program-code 配對與 MD3–MD6 依賴矩陣（2026-12-11，`sa/md3-engine`，疊在 main `2e30f8b`）
 
 - **只有引擎與文件，沒有課**（+0，已發布 341）：UML 類別圖（成員庫、可見性、兩端的多重性、抽象類別、介面、列舉、七種關係）的型別、規則、斷言、排版、繪製與結構化編輯器；程式課可以加上建模與分析練習（產品負責人 2026-12-06 的決定，SA0 §14.1a 第 1 項），目前沒有課使用。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §21。
