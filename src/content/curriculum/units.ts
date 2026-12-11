@@ -201,6 +201,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '介面與使用者體驗', summary: '易用性也是需求；十項可用性啟發法與嚴重度，每一種錯誤都回得去的使用者流程，線框圖與低保真原型，無障礙的四項檢查與可用性測試', lessonIds: ['SA14'] },
     { title: '設計文件與品質', summary: '設計文件寫給誰看，C4 的脈絡圖與容器圖，架構決策紀錄（ADR）與文件即程式碼，設計審查的檢查清單與追溯；測試的四個層級、金字塔與風險，等價類別與邊界值，決策表推出的測試，分支涵蓋率，TDD 與回歸測試', lessonIds: range('SA', 15, 16) },
     { title: '專案、上線與維護', summary: '工作分解結構與範圍，以要徑法算總工期、浮時與要徑，看懂甘特圖與計畫改變的影響，故事點、規劃撲克與速度，依機率與影響排序的風險登錄表與四種回應；版本控制與組態管理，直接、平行、分階段與試點的轉換策略，資料轉換的核對、上線檢查清單與回復方案；四種維護、變更請求與影響分析，程式碼異味與小步重構，技術債的本金與利息', lessonIds: range('SA', 17, 19) },
+    { title: '綜合專題', summary: '同一個系統走完五個關卡：需求與編號、使用案例、類別與循序一致、狀態與架構、測試追溯與簡報', lessonIds: ['SA20'] },
   ],
   // MIS-0 (2026-12-04): the information-systems island is prepared for authoring; its units come with its first lessons (MIS-1).
   // MIS-1 (2026-12-04): the island's first units, MIS01–MIS03 on case-analysis; MIS04 on wait for the owner decision and CA7–CA11.

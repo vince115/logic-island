@@ -690,6 +690,8 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA18: caseLesson('deployment-simulator', 'case-analysis', ['CA1', 'CA2', 'CA7']),
   // SA-5 (2026-12-12): maintenance, a program lesson with case-analysis beside it like SA16 (§14.1a, 1): impact as a matrix (CA1), technical debt (CA7).
   SA19: { blueprint: 'decision-simulation', activity: 'case-analysis', capabilities: ['case-analysis', 'program-code'], visualization: 'none', stages: ['CA1', 'CA7'] },
+  // SA-6 (2026-12-12): the capstone (challenge-stages, as IXD14): one system in five stages, every kind of UML diagram but the class diagram drawn by the learner.
+  SA20: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['model-diagram', 'case-analysis', 'visualization'], visualization: 'challenge-stages', stages: ['MD1', 'MD3', 'MD4', 'MD5', 'MD6', 'CA1'] },
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
@@ -1285,6 +1287,8 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA17', '以圖書館的行動借閱證為例，把專案拆成工作分解結構，用要徑法算出總工期、浮時與要徑，看懂甘特圖並回答「如果這件工作晚三天」，再以故事點、規劃撲克與速度估算還要幾個 Sprint，最後用風險登錄表依曝險排出先處理哪一個；練習替宿舍報修系統排時程、估迭代、排風險並選擇回應的方法。', 65),
   saFromBlueprint('SA18', '以校園圖書館從登記簿換到新系統為例，認識版本控制、分支策略與組態管理的四種活動，比較直接、平行、分階段與試點四種轉換策略出錯時的代價，規劃資料轉換的核對、使用者訓練與上線檢查清單，並用決策表寫出什麼時候要退回舊的做法；練習替有四個院區的動物醫院選策略、核對病歷、排出上線的週末並補完回復的決策表。', 65),
   { ...saFromBlueprint('SA19', '以上線兩年的圖書館系統為例，區分修正性、適應性、完善性與預防性四種維護，照變更請求的流程找出改動會影響誰，辨識五種程式碼異味，替沒有測試的舊程式記下現在的行為、一小步一小步重構並比對新舊的結果，再用本金與利息說明技術債該不該還；練習替運動中心分類變更、找出受影響的部分、排出先還的技術債，並重構計費的程式再加上新規則。', 75), extraLanguages: ['JavaScript'] },
+  // SA-6 (2026-12-12): the capstone. The island is complete: SA01–SA20.
+  saFromBlueprint('SA20', '替校園做一個失物招領系統，走完五個關卡：從訪談整理出有編號的需求，畫出使用案例圖、和類別圖一致的循序圖、一件失物的狀態圖與和脈絡圖一致的容器圖，把設計的決定寫成 ADR，用追溯矩陣檢查每一條需求都有測試，最後向總務長、值班人員與工程師各做一場簡報。', 90),
 ];
 
 /** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS-3 (2026-12-08) adds MIS06–MIS09 on CA7–CA9 (built in MIS-3a); MIS10 on waits for CA10–CA11. */
