@@ -97,6 +97,11 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）221 個檔案：6,766 項通過、42 項跳過（私有題庫 9、科學 Python 33）、0 項失敗。
   - Production build：390 個 HTML（main 是 388，多的是兩堂新課）；384 頁的課文逐位元組相同，另外 4 頁（`/curriculum`、`/learn`、`/regions/cs`、404）只差在課數。每一頁初始 JavaScript 的位元組數與 main 相同；延後載入的編輯器 chunk 由 148,177／46,304 變成 148,272／46,334 位元組（原始／gzip）。
   - E2E（同樣六個檔案，2 個 worker）：305 項通過、9 項跳過（既有的條件跳過）、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
+- **合併 main `3f23f8c`（#178 GOV-01、#182 ENG-ML2a、#185 FIX-ML03、#183 UX-1，已發布 355）之後重跑**（隔離副本，同樣的設定；合併提交 `4571dbb`，已發布 355 → 357）：
+  - 衝突：兩份課程文件、本檔、進度資料與四個列舉課程的測試（含 `e2e/model-diagram.spec.ts`），兩邊新增的課（UX01–UX04 與 SA08、SA09）全部保留；批次 93 補上 PR 編號；進度文件由腳本重新產生。程式沒有衝突。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）223 個檔案：6,881 項通過、65 項跳過（私有題庫 9、科學 Python 56，後者由 CI 的 `ml-python` 執行）、0 項失敗。
+  - Production build：394 個 HTML（main `3f23f8c` 是 392，多的是兩堂新課）；388 頁的課文逐位元組相同，另外 4 頁（`/curriculum`、`/learn`、`/regions/cs`、404）只差在課數。每一頁初始 JavaScript 的位元組數與 main 相同。
+  - E2E（同樣六個檔案，2 個 worker）：317 項通過、9 項跳過（既有的條件跳過）、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
 - **沒有做**：Firefox、WebKit、螢幕閱讀器與真機。
 
 ### UX-1：UX 研究島 UX01–UX04（2026-12-11，批次 92，`ux/1-batch`，從 main `45e0ef9` 開始，+4）
