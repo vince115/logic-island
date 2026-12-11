@@ -15,8 +15,9 @@ program runs, such as 0 right answers out of 2. Not in the site: learners see an
 LOGIC_ISLAND_LIBSVM takes scikit-learn's SVC another way, which no OpenBLAS variable reaches. libsvm stops once every
 row is within tol (0.001 by default) of what the answer asks, so a row that close to the street's edge may or may not be a
 support vector, and the last decimal of the street may move: CI's x86 runner counted 93 support vectors where the lesson
-said 94. `shuffle` fits every SVC on its rows in another order (another path to the same answer) and puts the support
-vectors back in the program's order; `exact` fits it with tol / 1000. A program whose output changes prints what tol hides.
+said 94. `shuffle` fits every SVC on its rows in another order (`shuffle:N` in the N-th; another path to the same answer:
+at the start every row's gradient is -1, and libsvm takes the first of equals) and puts the support vectors back in the
+program's order; `exact` fits it with tol / 1000. A program whose output changes prints what tol hides.
 """
 import ast
 import json
@@ -158,7 +159,10 @@ def libsvm(mode):
     import numpy as np
     from sklearn.svm import SVC
     from sklearn.utils import _safe_indexing
-    fit, order = SVC.fit, np.random.default_rng(0)
+    mode, _, seed = mode.partition(":")
+    if mode not in ("shuffle", "exact") or (seed and (mode == "exact" or not seed.isdigit())):
+        sys.exit(f"LOGIC_ISLAND_LIBSVM is shuffle, shuffle:N or exact, not {mode + (':' + seed if seed else '')!r}")
+    fit, order = SVC.fit, np.random.default_rng(int(seed or 0))
 
     def other(self, X, y, sample_weight=None):
         if mode == "exact":
@@ -176,8 +180,6 @@ def libsvm(mode):
         self._dual_coef_, self.dual_coef_ = self._dual_coef_[:, back], self.dual_coef_[:, back]
         return self
 
-    if mode not in ("shuffle", "exact"):
-        sys.exit(f"LOGIC_ISLAND_LIBSVM is shuffle or exact, not {mode!r}")
     SVC.fit = other
 
 

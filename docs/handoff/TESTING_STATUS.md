@@ -111,6 +111,9 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **Production build** 420 頁，洩題掃描 clean。初始 JavaScript 和 main `cf876a7` 的 build（419 頁）相比：既有的 382 個課程頁 +0 B（只有雜湊不同），37 頁完全相同，多出 ML14 一頁。
   - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：261 passed／1 skipped／0 failed。
   - ML14 加了說明框，重看頁面：1280、375、320 px 沒有水平溢出、沒有主控台訊息；降速 6 倍時 95 次互動最慢 31 ms。
+- **第二次 CI 失敗**（run 48886511418，`fe8e0d1`）：課程程式都過了，失敗的是新防線的自我測試。它期望舊的 `e-scale` 在 shuffle／exact 下數出和預設不同的支援向量數，但 x86 預設本來就是 93，和兩種方式相同：證明防線有效的測試本身依賴處理器。
+  - 改成看 libsvm 的步數 `n_iter_`：`exact` 的步數要多於預設（213 → 415）；`shuffle:0` 到 `shuffle:3` 四種順序的步數不能全部相同（217、176、225、236）。步數由一開始在相等梯度裡挑哪一列決定，資料加上 10⁻¹³ 的擾動也完全不變，所以在任何處理器上都成立。`tol=1e-8` 時三種方式印出的支援向量數、前四個支援向量與準確率都相同，這一項原本在 x86 就通過。
+  - `LOGIC_ISLAND_LIBSVM` 加上 `shuffle:N`（第 N 種順序），課程程式仍用 `shuffle`（第 0 種）。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
 ### CA6 ＋ SA-5、SA-6：時程引擎（CA6）、SA17–SA20（2026-12-12，批次 100，`sa/ca6-engine`，疊在 `sa/md6-engine` 上、同步到 main `2be3b4a`，378 → 382）

@@ -333,7 +333,9 @@ describe('a printed number that a processor could change is refused', () => {
 });
 
 // ML14 printed 94 support vectors, which CI's x86 runner counted as 93: a row sat within libsvm's tol of the street's edge.
-const COUNTED = (tol: string) => `import numpy as np
+// Which count a processor lands on is its own; what holds on every one is that the two modes change libsvm's path,
+// which n_iter_ (the solver's steps) shows: tol / 1000 takes more steps, and the rows' order picks other working sets.
+const STEPS = (tol: string) => `import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -345,19 +347,27 @@ X = np.column_stack([rng.normal(900 + 300 * heavy, 250), rng.normal(4 + 2 * heav
 X_train, X_test, y_train, y_test = train_test_split(X, heavy, test_size=0.5, random_state=0)
 raw = SVC(kernel="rbf", gamma=1${tol}).fit(X_train, y_train)
 model = make_pipeline(StandardScaler(), SVC(kernel="rbf", gamma=1${tol})).fit(X_train, y_train)
+print(model[-1].n_iter_[0])
 print(raw.n_support_.sum(), model[-1].n_support_.sum(), model[-1].support_[:4].tolist(), model.score(X_test, y_test))
 `;
 const LIBSVM = ['shuffle', 'exact'] as const;
 const libsvm = (mode: string) => ({ zeros: [], env: { LOGIC_ISLAND_LIBSVM: mode } });
+const steps = (output: string) => Number(output.split('\n')[0]);
 describe('libsvm\'s other paths', () => {
-  science.each(LIBSVM)('%s changes a count that the default tol leaves open', mode => {
-    expect(run(COUNTED(''), libsvm(mode))).not.toBe(run(COUNTED(''), { zeros: [] }));
+  science('exact takes more steps than the default tol', () => {
+    expect(steps(run(STEPS(''), libsvm('exact')))).toBeGreaterThan(steps(run(STEPS(''), { zeros: [] })));
   }, PROGRAMS_MS);
-  science('and none that a tight tol settles, with the support vectors in the program\'s order', () => {
-    const settled = run(COUNTED(', tol=1e-8'), { zeros: [] });
-    for (const mode of LIBSVM) expect(run(COUNTED(', tol=1e-8'), libsvm(mode)), mode).toBe(settled);
+  science('shuffle takes other steps: four orders do not all take the same number', () => {
+    const taken = [0, 1, 2, 3].map(n => steps(run(STEPS(''), libsvm(`shuffle:${n}`))));
+    expect(new Set(taken).size, String(taken)).toBeGreaterThan(1);
   }, PROGRAMS_MS);
-  science('and nothing else', () => { expect(() => run('print(1)', libsvm('faster'))).toThrow(/shuffle or exact, not 'faster'/); }, PROGRAMS_MS);
+  science('and a tight tol settles what is printed, with the support vectors in the program\'s order', () => {
+    const settled = run(STEPS(', tol=1e-8'), { zeros: [] }).split('\n')[1];
+    for (const mode of [...LIBSVM, 'shuffle:1']) expect(run(STEPS(', tol=1e-8'), libsvm(mode)).split('\n')[1], mode).toBe(settled);
+  }, PROGRAMS_MS);
+  science('and nothing else', () => {
+    for (const mode of ['faster', 'shuffle:x', 'exact:1']) expect(() => run('print(1)', libsvm(mode)), mode).toThrow(/is shuffle, shuffle:N or exact, not/);
+  }, PROGRAMS_MS);
 });
 
 describe('the lessons\' programs', () => {
