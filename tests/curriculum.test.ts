@@ -123,7 +123,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'mobile-apps').map(l => l.lessonId)).toEqual(ids('MOB', MOB_DONE));
     expect(CICD_DONE).toBeGreaterThanOrEqual(1);
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
-    expect(ML_DONE).toBe(7); // ML-1: ML01–ML04; ML-2: ML05–ML07
+    expect(ML_DONE).toBe(10); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
     expect(OPS_DONE).toBe(4); // OPS-1: OPS01–OPS04
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));

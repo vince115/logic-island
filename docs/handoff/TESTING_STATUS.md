@@ -82,6 +82,18 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ML-3：機器學習島 ML08–ML10（2026-12-11，`ml/6-batch-3`，疊在 ENG-ML3a `a70097a`，+3）
+
+批次 95。發布 k-NN 最近鄰分類、邏輯迴歸、單純貝氏分類器；沒有新的能力、活動或引擎階段。內容與單元見 [MACHINE_LEARNING_ISLAND](../curriculum/MACHINE_LEARNING_ISLAND.md)。
+
+- 改到的既有測試（同樣嚴格）：已發布的課與活動的清單（`curriculum`、`python-capability`、`world-paths`、`route-contract` 的快照）；`tests/support/python-checks/ML08`–`ML10`（17 個 Python 範例的 `assert`）；`e2e/phone-controls` 加上 ML08、ML10。`e2e/ml-lessons` 從課程目錄取得課程，自動涵蓋這三堂。
+- 結果（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）223 檔，6846 passed／10 skipped／0 failed；build 輸出的洩題掃描乾淨。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）392 頁；和 ENG-ML2a 的 build 相比，349 個課程頁的初始 JavaScript 各多 528 B（和 ENG-ML3a 相同，課程沒有再增加），其餘 37 頁逐位元組相同。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`case-analysis`、`model-diagram`、`home-databases` 共 350 passed／4 skipped／0 failed。
+  - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，220 次互動最慢 47 ms（預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit。
+
 ### ENG-ML3a：分類引擎 ME2 與 classification-explorer（2026-12-11，`ml/5-classification-explorer`，疊在 ML-2 `34d5c3e`）
 
 機器學習島的第三個引擎階段（+0，已發布 352）：k-NN、邏輯迴歸、softmax、單純貝氏。規格與作者指南見 [ML3A](../curriculum/ML3A_CLASSIFICATION_EXPLORER.md)。

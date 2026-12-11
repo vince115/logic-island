@@ -44,7 +44,7 @@
     "machine-learning": {
       "capability": "ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only)",
       "status": "prepared",
-      "note": "ENG-ML1a (#170) built data-explorer, PY1 (#177) the science environment; ML-1 opened the island with ML01–ML04 (mlFromBlueprint, ML_SHAPES); ENG-ML2a built regression-explorer (ME1, ML2A_REGRESSION_EXPLORER.md), and ML-2 wrote ML05–ML07; ENG-ML3a built classification-explorer (ME2, ML3A_CLASSIFICATION_EXPLORER.md), so ML08–ML10 can be written; ML11 on need later stages (ML0_MACHINE_LEARNING_CAPABILITY.md §2)"
+      "note": "ENG-ML1a (#170) built data-explorer, PY1 (#177) the science environment; ML-1 opened the island with ML01–ML04 (mlFromBlueprint, ML_SHAPES); ENG-ML2a built regression-explorer (ME1, ML2A_REGRESSION_EXPLORER.md), and ML-2 wrote ML05–ML07; ENG-ML3a built classification-explorer (ME2, ML3A_CLASSIFICATION_EXPLORER.md), and ML-3 wrote ML08–ML10; ML11 on need later stages (ML0_MACHINE_LEARNING_CAPABILITY.md §2)"
     },
     "deep-learning": {
       "capability": "python-code + precomputed training curves (T3)",
