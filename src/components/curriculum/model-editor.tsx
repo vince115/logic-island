@@ -6,6 +6,7 @@ import { checkList, checkModel, fixedContext, type ModelCheck } from '@/lib/mode
 import { kindLabel, normName, PROFILES, quote, spaced } from '@/lib/model/profiles';
 import type { ModelDiagram, ModelEdge, ModelExercise, ModelGroup } from '@/lib/model/types';
 import { ModelDiagramView, ModelLegend } from './model-diagram';
+import { EndSelects, endsOf, endsText, KindSelect, kindsOf, MemberForm, MemberList, type Ends } from './model-editor-class';
 import base from './curriculum.module.css';
 import activities from './db-activities.module.css';
 import styles from './model-editor.module.css';
@@ -23,6 +24,9 @@ import styles from './model-editor.module.css';
  * MD2 (BPMN, DFD): where a new element goes is chosen when adding it (「新增元素的位置」: a lane, a pool without lanes, or
  * outside), a lane row says which pool it is in, and the preview reads the exercise's fixed diagrams (a DFD's level and
  * numbers). The diagram's `view` and `refines` come from the starting diagram and are never edited.
+ * MD3 (class diagrams; model-editor-class.tsx): members are added from the exercise's member bank, a relationship's two
+ * ends carry multiplicities, an element may be joined to itself where the notation allows, and a class may become an
+ * abstract class without losing its relationships. Other notations show none of these controls.
  */
 
 /** The exercise's diagrams are plain data: a copy, so editing never touches the lesson's own. */
@@ -47,6 +51,7 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
   const [relFrom, setRelFrom] = useState('');
   const [relTo, setRelTo] = useState('');
   const [relLabel, setRelLabel] = useState('');
+  const [relEnds, setRelEnds] = useState<Ends>({ from: '', to: '' });
   // Focus after a change goes to the control marked with that key (data-focus may hold several keys).
   const root = useRef<HTMLDivElement>(null), focusTarget = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -120,29 +125,36 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
   const info = p.edges[relKind];
   const fromOptions = diagram.nodes.filter(n => info.ends.some(([f]) => f === n.kind));
   const from = fromOptions.find(n => n.id === relFrom) ?? fromOptions[0];
-  const toOptions = from ? diagram.nodes.filter(n => n.id !== from.id && info.ends.some(([f, t]) => f === from.kind && t === n.kind)) : [];
-  const to = toOptions.find(n => n.id === relTo) ?? toOptions[0];
+  const toOptions = from ? diagram.nodes.filter(n => (info.self || n.id !== from.id) && info.ends.some(([f, t]) => f === from.kind && t === n.kind)) : [];
+  const to = toOptions.find(n => n.id === relTo) ?? toOptions.find(n => n.id !== from.id) ?? toOptions[0];
+  const labelled = (x: typeof info | undefined) => !!x?.labelName && (!x.labelOptional || !!exercise.labels?.length);
+  const roles = info.roles ?? (info.directed ? ['從', '到'] : ['一端', '另一端']);
   const arrow = (e: Pick<ModelEdge, 'kind'>) => p.edges[e.kind]?.directed === false ? '—' : '→';
   const edgeText = (e: ModelEdge) => `${quote(nodeName(e.from))} ${arrow(e)} ${quote(nodeName(e.to))}`;
   function addEdge() {
     if (!from || !to) return;
     const label = info.labelName && relLabel ? { label: relLabel } : {};
-    const e: ModelEdge = { id: nextId('e', diagram.edges), kind: relKind, from: from.id, to: to.id, ...label };
-    change({ ...diagram, edges: [...diagram.edges, e] }, `已新增${info.label}：${edgeText(e)}${e.label ? `（${info.labelName}：${e.label}）` : ''}。`, `row:${e.id}`);
+    const e: ModelEdge = { id: nextId('e', diagram.edges), kind: relKind, from: from.id, to: to.id, ...label, ...info.multiplicity ? endsOf(relEnds) : {} };
+    change({ ...diagram, edges: [...diagram.edges, e] }, `已新增${info.label}：${edgeText(e)}${endsText(e.ends)}${e.label ? `（${info.labelName}：${e.label}）` : ''}。`, `row:${e.id}`);
+    setRelEnds({ from: '', to: '' });
   }
   function removeEdge(edgeId: string) {
     const at = diagram.edges.findIndex(e => e.id === edgeId), e = diagram.edges[at], after = diagram.edges[at + 1] ?? diagram.edges[at - 1];
     change({ ...diagram, edges: diagram.edges.filter(x => x.id !== edgeId) }, `已刪除${kindLabel(p, e.kind)}：${edgeText(e)}。`, after ? `row:${after.id}` : 'rel-kind');
   }
   function reverse(edgeId: string) {
-    const e = diagram.edges.find(x => x.id === edgeId)!, flipped = { ...e, from: e.to, to: e.from };
+    const e = diagram.edges.find(x => x.id === edgeId)!, flipped: ModelEdge = { ...e, from: e.to, to: e.from, ...e.ends ? endsOf({ from: e.ends.to ?? '', to: e.ends.from ?? '' }) : {} };
     change({ ...diagram, edges: diagram.edges.map(x => x.id === edgeId ? flipped : x) }, `已反轉方向：${edgeText(flipped)}。`, `rev:${edgeId}`);
   }
   function relabel(edgeId: string, label: string) {
     const e = diagram.edges.find(x => x.id === edgeId)!;
-    const next: ModelEdge = { id: e.id, kind: e.kind, from: e.from, to: e.to, ...label ? { label } : {} };
+    const next: ModelEdge = { id: e.id, kind: e.kind, from: e.from, to: e.to, ...label ? { label } : {}, ...e.ends ? { ends: e.ends } : {} };
     change({ ...diagram, edges: diagram.edges.map(x => x.id === edgeId ? next : x) },
       label ? `${edgeText(e)}的${p.edges[e.kind].labelName}：${label}。` : `${edgeText(e)}不寫${p.edges[e.kind].labelName}。`, `label:${edgeId}`);
+  }
+  function remark(edgeId: string, ends: Ends, side: 'from' | 'to') {
+    const e = diagram.edges.find(x => x.id === edgeId)!, next: ModelEdge = { id: e.id, kind: e.kind, from: e.from, to: e.to, ...e.label ? { label: e.label } : {}, ...endsOf(ends) };
+    change({ ...diagram, edges: diagram.edges.map(x => x.id === edgeId ? next : x) }, `${edgeText(e)}：${quote(nodeName(e[side]))}那一端${ends[side] ? `的多重性是 ${ends[side]}` : '不寫多重性'}。`, `ends:${edgeId}:${side}`);
   }
 
   const results = result?.results ?? [];
@@ -184,16 +196,19 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
           </select></label>}
         <button type="button" className={styles.button} onClick={addElement} disabled={!term}><Plus size={16} aria-hidden/>新增元素</button>
       </fieldset>
+      <MemberForm exercise={exercise} diagram={diagram} change={change}/>
       <ul className={styles.rows} aria-label="圖上的元素">{rows.map(r => {
         const node = r.group ? undefined : diagram.nodes.find(n => n.id === r.id)!;
         const where = `${id}-${r.id}-in`, bad = violations.has(r.id);
         const group = r.group ? groups.find(g => g.id === r.id) : undefined, pools = group && within(group.kind) ? holders(group.kind) : [];
         // An element's places: its notation's holders (and wherever it already is).
         const nodePlaces = node ? groups.filter(g => holders(node.kind).includes(g) || g.id === node.in) : [];
-        const placed = nodePlaces.length > 0 || pools.length > 0;
+        const placed = nodePlaces.length > 0 || pools.length > 0 || (!!node && kindsOf(exercise, diagram, node).length > 0);
         return <li key={r.id}><fieldset className={activities.term} data-ok={result ? !bad : undefined}>
           <legend>{kindLabel(p, r.kind)}：{r.name}</legend>
+          {node && <MemberList exercise={exercise} diagram={diagram} node={node} change={change}/>}
           <div className={styles.rowControls}>
+            {node && <KindSelect exercise={exercise} diagram={diagram} node={node} change={change}/>}
             {node && nodePlaces.length > 0 && <label className={styles.field} htmlFor={where}><span>位置</span>
               <select id={where} data-focus={`row:${r.id}`} aria-label={`${quote(r.name)}的位置`} value={node.in ?? ''} onChange={ev => move(r.id, ev.target.value)}>
                 {nodePlaces.map(g => <option key={g.id} value={g.id}>{groupText(g)}</option>)}
@@ -217,18 +232,19 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
       <fieldset className={styles.add}>
         <legend>新增關係</legend>
         <label className={styles.field}><span>種類</span>
-          <select data-focus="rel-kind" aria-label="新增關係的種類" value={relKind} onChange={ev => { setRelKind(ev.target.value); setRelFrom(''); setRelTo(''); setRelLabel(''); }}>
+          <select data-focus="rel-kind" aria-label="新增關係的種類" value={relKind} onChange={ev => { setRelKind(ev.target.value); setRelFrom(''); setRelTo(''); setRelLabel(''); setRelEnds({ from: '', to: '' }); }}>
             {Object.entries(p.edges).map(([k, x]) => <option key={k} value={k}>{x.label}（{x.option ?? x.endsText}）</option>)}
           </select></label>
-        <label className={styles.field}><span>{info.directed ? '從' : '一端'}</span>
-          <select aria-label={`新增關係：${info.directed ? '從' : '一端'}`} value={from?.id ?? ''} onChange={ev => { setRelFrom(ev.target.value); setRelTo(''); }} disabled={!fromOptions.length}>
+        <label className={styles.field}><span>{roles[0]}</span>
+          <select aria-label={`新增關係：${roles[0]}`} value={from?.id ?? ''} onChange={ev => { setRelFrom(ev.target.value); setRelTo(''); }} disabled={!fromOptions.length}>
             {fromOptions.length ? fromOptions.map(n => <option key={n.id} value={n.id}>{kindLabel(p, n.kind)}：{n.name}</option>) : <option value="">（先新增可以連接的元素）</option>}
           </select></label>
-        <label className={styles.field}><span>{info.directed ? '到' : '另一端'}</span>
-          <select aria-label={`新增關係：${info.directed ? '到' : '另一端'}`} value={to?.id ?? ''} onChange={ev => setRelTo(ev.target.value)} disabled={!toOptions.length}>
+        <label className={styles.field}><span>{roles[1]}</span>
+          <select aria-label={`新增關係：${roles[1]}`} value={to?.id ?? ''} onChange={ev => setRelTo(ev.target.value)} disabled={!toOptions.length}>
             {toOptions.length ? toOptions.map(n => <option key={n.id} value={n.id}>{kindLabel(p, n.kind)}：{n.name}</option>) : <option value="">（沒有可以連接的另一端）</option>}
           </select></label>
-        {info.labelName && <label className={styles.field}><span>{info.labelName}</span>
+        {info.multiplicity && <EndSelects exercise={exercise} prefix="新增關係" from={from?.name ?? ''} to={to?.name ?? ''} value={relEnds} onChange={setRelEnds}/>}
+        {labelled(info) && <label className={styles.field}><span>{info.labelName}</span>
           <select aria-label={`新增關係：${info.labelName}`} value={relLabel} onChange={ev => setRelLabel(ev.target.value)}>
             <option value="">（不寫{info.labelName}）</option>
             {(exercise.labels ?? []).map(l => <option key={l} value={l}>{l}</option>)}
@@ -239,18 +255,21 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
         const x = p.edges[e.kind], text = edgeText(e), bad = violations.has(e.id), labelId = `${id}-${e.id}-label`;
         // Reversing is offered only where the reversed ends are legal too (all of the use-case kinds).
         const kindOf = (nodeId: string) => diagram.nodes.find(n => n.id === nodeId)?.kind;
-        const reversible = !!x?.directed && x.ends.some(([f, t]) => f === kindOf(e.to) && t === kindOf(e.from));
+        const named = labelled(x), first = named || !!x?.multiplicity;
+        const reversible = !!x?.directed && e.from !== e.to && x.ends.some(([f, t]) => f === kindOf(e.to) && t === kindOf(e.from));
         return <li key={e.id}><fieldset className={activities.term} data-ok={result ? !bad : undefined}>
-          <legend>{kindLabel(p, e.kind)}：{text}{e.label ? `（${x?.labelName}：${e.label}）` : ''}</legend>
+          <legend>{kindLabel(p, e.kind)}：{text}{endsText(e.ends)}{e.label ? `（${x?.labelName}：${e.label}）` : ''}</legend>
           <div className={styles.rowControls}>
-            {x?.labelName && <label className={styles.field} htmlFor={labelId}><span>{x.labelName}</span>
-              <select id={labelId} data-focus={`label:${e.id} row:${e.id}`} aria-label={`${text}的${x.labelName}`} value={e.label ?? ''} onChange={ev => relabel(e.id, ev.target.value)}>
+            {x?.multiplicity && <EndSelects exercise={exercise} prefix={text} from={nodeName(e.from)} to={nodeName(e.to)} value={{ from: e.ends?.from ?? '', to: e.ends?.to ?? '' }}
+              onChange={(v, side) => remark(e.id, v, side)} focus={`ends:${e.id}`}/>}
+            {named && <label className={styles.field} htmlFor={labelId}><span>{x.labelName}</span>
+              <select id={labelId} data-focus={x.multiplicity ? `label:${e.id}` : `label:${e.id} row:${e.id}`} aria-label={`${text}的${x.labelName}`} value={e.label ?? ''} onChange={ev => relabel(e.id, ev.target.value)}>
                 <option value="">（不寫{x.labelName}）</option>
                 {(exercise.labels ?? []).map(l => <option key={l} value={l}>{l}</option>)}
               </select></label>}
-            {reversible && <button type="button" className={styles.button} data-focus={x.labelName ? `rev:${e.id}` : `rev:${e.id} row:${e.id}`} aria-label={`反轉方向：${text}`} onClick={() => reverse(e.id)}>
+            {reversible && <button type="button" className={styles.button} data-focus={first ? `rev:${e.id}` : `rev:${e.id} row:${e.id}`} aria-label={`反轉方向：${text}`} onClick={() => reverse(e.id)}>
               <ArrowLeftRight size={16} aria-hidden/>反轉方向</button>}
-            <button type="button" className={styles.button} data-focus={reversible || x?.labelName ? undefined : `row:${e.id}`} aria-label={`刪除關係：${text}`} onClick={() => removeEdge(e.id)}>
+            <button type="button" className={styles.button} data-focus={reversible || first ? undefined : `row:${e.id}`} aria-label={`刪除關係：${text}`} onClick={() => removeEdge(e.id)}>
               <Trash2 size={16} aria-hidden/>刪除</button>
           </div>
           {bad && <p className={activities.feedback}>違反：{violations.get(e.id)!.join('；')}</p>}

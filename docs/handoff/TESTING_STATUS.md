@@ -121,6 +121,45 @@ DSY-3（#171）合併後，同一批內容放上 main `94cbe9a`（內容提交 `
 - 全課 console 掃描（345 堂，桌機）：只有預期清單的 4 堂有訊息，數量相同。iPhone 13 掃描 DSY06–DSY10 與那 4 堂，結果相同。
 - 沒有涵蓋：在 Production 上填完練習或測驗（由副本的 E2E 涵蓋）、Firefox、WebKit、真機。
 
+### ML-1：機器學習島 ML01–ML04（2026-12-11，`ml/2-batch-1`，疊在 main `0103ba1`，+4）
+
+批次 91。發布機器學習工作流程、NumPy 與 pandas、探索式資料分析、前處理與切分；沒有新的能力、活動或引擎階段。內容與單元見 [MACHINE_LEARNING_ISLAND](../curriculum/MACHINE_LEARNING_ISLAND.md)。
+
+- 新測試：`e2e/ml-lessons.spec.ts`（從課程登錄表取出每一堂機器學習課：探索器的每個檢視、每個練習拒絕所有列出的常見錯誤並接受參考答案、console 沒有錯誤、Python 的四種標示、320／375／390 px 不水平捲動）；`tests/support/python-checks/ML02–ML04`（每個 Python 範例的 `assert`）。
+- 改到的既有測試：已發布的島與課的清單、數量（`curriculum`、`world`、`world-paths`、`island-registry`、`island-interactions`、`region-overview`、`regional-world`、`route-contract` 的快照等），規劃中的島 4 → 3；E2E 的 `curriculum`、`navigation`、`island-interactions`、`regional-world`，`phone-controls` 加上 ML01、ML04。
+- 找到並修正：資料探索器的「切分的亂數種子」與「鄰居數 k」在手機上是 13–14 px。`ml-explorer.module.css` 的選擇器和 `phone-controls.module.css` 的 16 px 下限優先順序相同，而它較晚載入，所以蓋過去。改用 `:where()` 降低優先順序。修正前 `phone-controls` 的 ML01、ML04 失敗 4 項，修正後通過。
+- 內容核對：四堂課的數字由作者檢查，再由主導者另外重算（ML01、ML04 引用的每個正確率，包含種子 1–20 的平均）；ML02–ML04 的 18 個範例與 9 題參考解答以鎖定版本的套件實際執行，兩種雜湊種子輸出相同。
+- 結果（隔離副本）：
+  - Vitest 完整：216 檔，6643 passed／10 skipped／0 failed（之後只改文件與 `island-capabilities.json`，讀它的測試重跑通過）。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；兩份產生的進度文件 `--check` 通過；build 輸出的洩題掃描乾淨（6881 段文字）。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）382 頁，比 main `0103ba1` 多四堂課。初始 JavaScript：原有 378 頁的大小全部相同（修正字級之前逐位元組相同；之後只有檔名雜湊改變）。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`curriculum`、`island-interactions`、`navigation`、`phone-controls`、`regional-world`、`world-topology`、`home-databases`、`islands`、`case-analysis` 共 400 passed／26 skipped／4 failed，4 項失敗就是上面的字級問題；修正並重新建置後，`phone-controls`、`ml-lessons`、`curriculum` 149 passed／1 skipped／0 failed。
+- **合併 main `989c11d`（#171 DSY-3、#172 ENG-MD3，已發布 345）之後重跑**（隔離副本；已發布 349，開放的島 26 座）：
+  - 衝突只有六份文件：四份兩邊都有新增，全部保留；兩份進度文件由腳本重新產生。程式碼與測試自動合併。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）219 檔，6713 passed／10 skipped／0 failed。
+  - Production build 386 頁，比 main `989c11d` 多四堂課；原有 382 頁的初始 JavaScript 大小全部相同（37 頁逐位元組相同，345 頁內容不同、大小相同）。
+  - E2E（桌機與手機，Chromium）：前面的 spec 加上 `model-diagram` 與 `ml-lessons`，440 passed／26 skipped／0 failed。
+- 沒有涵蓋：真機、Firefox、WebKit；四堂課的文字沒有請機器學習專家審閱。
+
+### ENG-MD3：`model-diagram` 的類別圖（MD3）、program-code 配對與 MD3–MD6 依賴矩陣（2026-12-11，`sa/md3-engine`，疊在 main `2e30f8b`）
+
+- **只有引擎與文件，沒有課**（+0，已發布 341）：UML 類別圖（成員庫、可見性、兩端的多重性、抽象類別、介面、列舉、七種關係）的型別、規則、斷言、排版、繪製與結構化編輯器；程式課可以加上建模與分析練習（產品負責人 2026-12-06 的決定，SA0 §14.1a 第 1 項），目前沒有課使用。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §21。
+- **依賴矩陣**在 SA0 §20：MD3–MD6 全部建好只打開 SA08–SA16（9 堂）；SA17–SA20 還要 CA6；CA4 已建、CA5 只影響 SA16 的 †；UX-1 不依賴任何還沒建的引擎。引擎完成不等於課程解鎖或完成。
+- **改到的既有測試**（同樣嚴格，清單在 SA0 §21.2）：階段清單多了 MD3、`SA_SHAPES` 裡唯一還沒寫的列是 SA08、兩則驗證訊息的文字。
+- **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，JDK 在 PATH）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - **完整 Vitest**（6 個 worker）：213 個檔案：6,596 項通過、9 項跳過（既有）、0 項失敗。第一次執行有 1 項逾時（KUB11 的終端機重播，在新的測試檔裡，機器有其他負載），新測試改成不驗證整個課程之後消失。
+  - **Production build**：378 個 HTML，初始 JavaScript 與 main 相同；374 頁的 HTML 逐位元組相同，另外 4 頁（SA06、SA07、MIS04、MIS08）只差在編輯器的樣式檔連結。
+  - **E2E**（桌機＋手機 Chromium，2 個 worker；`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`）：247 項通過、1 項既有的跳過、0 項失敗。
+  - **瀏覽器預覽**（隔離副本裡暫時把類別圖放進 F03，沒有提交）：375 px 用編輯器把整個參考圖做出來並通過檢查，沒有水平溢出與 console 錯誤。
+  - **洩題掃描**：乾淨。兩個進度文件 `--check` 通過。
+- **合併 main `94cbe9a`（#170、#177、#171，已發布 345）之後重跑**（隔離副本，同樣的設定；合併提交 `e5ff0cb`）：
+  - 衝突在 `schema.ts`、`lesson-page.tsx`、`tests/mis-capability.test.ts` 與本檔：程式課的建模與分析練習、`ml-explorer` 的探索練習兩邊都保留；`tests/model-class-capability.test.tsx` 一則訊息改成 main 的新文字（python-code 的同伴多了 ml-explorer）。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）219 個檔案：6,680 項通過、14 項跳過（9 項既有、5 項是 `python-science`，只在 `ml-python` Job 執行）、0 項失敗。
+  - Production build：382 個 HTML，初始 JavaScript 與 main 相同（位元組數相同）；378 頁的 HTML 正規化後逐位元組相同，另外 4 頁仍只差在編輯器的樣式檔連結。
+  - E2E（同樣四個檔案，2 個 worker）：255 項通過、1 項既有的跳過、0 項失敗。洩題掃描乾淨；兩個進度文件 `--check` 通過。
+- **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會做類別圖練習（要等 SA08，見 SA0 §21.10）；Firefox、WebKit、螢幕閱讀器與真機。
+
 ### DSY-3：設計系統島 DSY07–DSY10（2026-12-11，批次 89，`dsy/3-batch`，從 main `2e30f8b` 開始，合併 main `dc7641b`）
 
 已發布 341 → 345／520，設計系統島 6 → 10／12。沒有新的能力、活動或引擎階段。隔離副本的樹與分支相同（旗標關）。
@@ -296,6 +335,7 @@ DSY-2（#164）合併後的 Production 檢查發現：DSY06 每次開啟，conso
   - **洩題掃描**：乾淨。**進度文件**：以腳本重新產生，兩個 `--check` 都通過。
 - **合併 main 之後**（2026-12-10～11）：先後合併 SA07 的同步分支（含 #143 MIS-4a、#158 MIS-4b、#159 CLD-2）、main `1045150`（#154 SA07）與 `2bdebe5`（#160 DSY-1）。MIS-4a、MIS-4b 已用 MIS0 §16、§17，MIS-BPMN 的紀錄改為 §18；`tests/mis-capability.test.ts` 的逐欄表格含 MIS10–MIS14 與 `models` 欄；`tests/sa-capability.test.ts` 保留 DSY-1 的寫法。重跑（隔離副本＝本分支的樹，旗標關）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；受影響的 Vitest 16 個檔案 780 項通過；兩個進度文件以腳本重新產生（已發布 336，最近一批第 84 批：升版 MIS04、MIS08），`--check` 通過；Production build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）與 main `2bdebe5` 的建置各 373 頁，**373 頁的初始 JavaScript 完全相同**，靜態檔案只差三個 build id 的 manifest（大小相同）；E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機＋手機 Chromium，2 個 worker）209 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨。
 - **最後一次同步**（2026-12-11）：合併 main `14948f3`（#161 CLD-3a，已發布 338）。只有 TESTING_STATUS 與產生的進度文件衝突（本節放在 CLD-3a 之上；進度文件以腳本重新產生）。重跑：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告）；受影響的 Vitest 16 個檔案 781 項通過；兩個進度文件 `--check` 通過（已發布 338，+0；最近一批第 84 批：升版 MIS04、MIS08）；Production build 與 main `14948f3` 的建置各 375 頁，**375 頁的初始 JavaScript 完全相同**，靜態檔案只差三個 build id 的 manifest（大小相同）；E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機＋手機 Chromium，2 個 worker）211 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨。
+- **合併後的 Production 檢查**（2026-12-11）：[vince115/logic-island#162](https://github.com/vince115/logic-island/pull/162) 合併為 main `a0bca32`，Vercel 部署成功。桌機 1280 與 iPhone 13（Chromium）：MIS04、MIS08 的 BPMN 範例圖有文字版、建圖編輯器延後載入、起始圖檢查不通過、手機沒有水平捲動且選單至少 16 px；SA06、SA07 不變；首頁與 `/curriculum` 不下載編輯器。60 項有 4 項第一次失敗，原因是檢查程式找錯元素（個案分析練習的區塊名稱）；改正後重查那一部分，16 項全部通過。
 - **沒有做**：Firefox、WebKit、螢幕閱讀器與真機。
 
 ### CLD-3a：CLD06–CLD07（2026-12-10，批次 88，`cld/3a-batch`，合併 main `0b29645` 之後）

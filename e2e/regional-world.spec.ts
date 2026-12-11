@@ -87,7 +87,7 @@ test.describe('regional world: flag on', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 
-  test('AI region: seven islands (AI 基礎島 open since AIF-1, 大型語言模型島 since LLM-1, 生成式 AI 島 since GEN-1, AI 工程與 MLOps 島 since OPS-1, the rest planned), labels clear, islands at least 180 px wide on desktop', async ({ page }) => {
+  test('AI region: seven islands (AI 基礎島 open since AIF-1, 大型語言模型島 since LLM-1, 生成式 AI 島 since GEN-1, AI 工程與 MLOps 島 since OPS-1, 機器學習島 since ML-1, the rest planned), labels clear, islands at least 180 px wide on desktop', async ({ page }) => {
     await openRegion(page, '/world/ai');
     await expect(page.getByRole('button', { name: '聚焦AI 基礎島', exact: true })).toBeVisible();
     // LLM-1: its label is a written island's, while its landscape stays the planned-island one (mapState).
@@ -95,7 +95,7 @@ test.describe('regional world: flag on', () => {
     // GEN-1: the same for 生成式 AI 島 (its landscape stays planned too).
     await expect(page.getByRole('button', { name: '聚焦生成式 AI 島', exact: true })).toBeVisible();
     // OPS-1: + AI 工程與 MLOps 島 (open, its landscape planned). Every other island is labelled 規劃中 while the catalog has no
-    // published lesson on it (2026-12-09: 機器學習島, 深度學習島, AI 代理島).
+    // published lesson on it (2026-12-11, since ML-1: 深度學習島, AI 代理島).
     for (const island of islandsInRegion('ai')) await expect(page.getByRole('button', { name: `聚焦${island.name}${openOn(island.id) ? '' : '（規劃中）'}`, exact: true }), island.id).toBeVisible();
     await expectLabelsClear(page);
     // Desktop: 180 px in the overview. Phones: world-topology.spec.ts (P8.3), with no lowered floor here.

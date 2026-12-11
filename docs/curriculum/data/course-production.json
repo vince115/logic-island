@@ -1190,8 +1190,8 @@
       "commit": "TBD",
       "tests": "在隔離副本（SA07 的樹＋本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；受影響的 Vitest 15 個檔案 714 項通過；Vitest 完整執行在沒有其他工作同時執行時 203 個檔案 6,336 項通過（9 項略過；第二次執行的 53 項逾時是我同時在另一個副本跑型別檢查與複製造成的負載，輸出保留）；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁，360 頁的初始 JavaScript 都與 SA07 的建置相同；E2E（桌機＋手機 Chromium）183 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨；兩個進度文件以 --check 確認。",
       "notes": "MIS-BPMN：管理資訊系統島的 MIS04、MIS08 升為 1.1.0（升版，不是新課，+0），各加一張 BPMN 範例圖與一個 BPMN 建圖練習（model-diagram 的 MD1、MD2；活動仍是 case-analysis），完成 MIS0 §9.1a 第 1 項的追蹤工作（KNOWN_ISSUES 標為已解決）。scripts/course-progress.ts 的批次可以記錄 upgrades。",
-      "pr": "TBD",
-      "merged": "TBD"
+      "pr": "#162",
+      "merged": "a0bca32"
     },
     {
       "id": 85,
@@ -1220,6 +1220,20 @@
       "notes": "DSY-3：設計系統島再開放 DSY07–DSY10，沿用 web-code 與 case-analysis，沒有新的能力、活動或引擎階段，DSY_SHAPES 的四列不變。DSY07 把無障礙內建到元件（55 分，中級，入門與中級面板：籌碼的 token 在三種底色上檢查，W18d 的深色表面覆寫焦點色並以 W17 強制鍵盤焦點；進階的 HTML 片段 W18c：標記契約；個案：規格句子的分類、元件或頁面負責、驗收清單 matrix）；DSY08 設計系統文件（45 分，中級，case-analysis 為主，兩個固定頁面）；DSY09 版本、變更紀錄與廢棄（50 分，進階，只有 case-analysis）；DSY10 設計到程式：Token 輸出管線（60 分，進階，兩個 HTML 片段：來源是畫面上 <pre> 裡的 JSON，固定的指令稿輸出 CSS 與另一個平台；個案）。單元「元件：結構、狀態與 API」改名為「元件：結構、API 與無障礙」並加入 DSY07，新單元「文件、版本與輸出管線」是 DSY08–DSY10。加強：DSY06 規格表有一格的 variant 由 secondary 改為 quiet，和 DSY05 一致。已發布 +4（設計系統島 6 → 10／12；341 → 345）；批次編號 89（86–88 由其他工作流保留或使用）。",
       "pr": "#171",
       "merged": "94cbe9a"
+    },
+    {
+      "id": 91,
+      "date": "2026-12-11",
+      "lessons": [
+        "ML01",
+        "ML02",
+        "ML03",
+        "ML04"
+      ],
+      "commit": "e174bcd",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-1 一節。",
+      "notes": "ML-1：機器學習島開放（AI 群島第五座開放的島，前綴 ML，ISLAND_IDS 排在 ai-foundations 之後），發布 ML01–ML04，沿用 ml-explorer（ENG-ML1a）與 python-code 的 science 環境（PY1），沒有新的能力、活動或引擎階段。逐課的 ML_SHAPES 與 mlFromBlueprint。ML01 機器學習工作流程（45 分，入門，只有互動實驗：該不該用機器學習、三種學習、切分、基準）；ML02 NumPy 與 pandas（60 分，入門：向量化、切片、廣播、DataFrame、groupby、缺失值；效能比較呼叫次數與記憶體，不印執行時間）；ML03 探索式資料分析（55 分，入門：一格打錯的營業額如何變成錯的結論，相關不等於因果，EDA 摘要）；ML04 前處理與切分（60 分，入門：補值、縮放、編碼、三份切分、三種資料洩漏的分數對照、Pipeline）。ML02–ML04 共 18 個範例與 9 題程式練習由 CI 以鎖定版本的套件實際執行；網站不執行 Python，頁面標示四種內容。另修正資料探索器的兩個輸入框在手機上小於 16 px（樣式的優先順序蓋過全站的字級下限）。已發布 +4（345 → 349；機器學習島 0 → 4／25）；批次編號 91（89 DSY-3、90 DSY-4 已先保留）。mapState 仍是 planned。",
+      "pr": "#179"
     },
     {
       "id": 90,

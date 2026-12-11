@@ -1,0 +1,67 @@
+import { test, expect, type Page } from '@playwright/test';
+import { curriculum, lessons } from '@/content/curriculum';
+import { hasCapability } from '@/content/curriculum/schema';
+import { referenceAnswer, type DataView, type MlExercise } from '@/lib/ml/lesson';
+
+/*
+ * ML-1 (2026-12-11): every published machine-learning lesson in the browser, taken from the catalog, so a lesson of a
+ * later batch is checked as soon as it is published: its explorers' views, its exercises (a wrong answer refused, the
+ * reference answer accepted), the notices of a science lesson (PY1: nobody may take the site for a Python runtime), and
+ * the page at phone widths. Desktop and phone projects both run it.
+ */
+const mlLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapability(l, 'ml-explorer'));
+const VIEW_LABEL: Record<DataView, string> = { table: '資料表', summary: '摘要統計', distribution: '分布', groups: '分組比較', relation: '兩欄關係', prep: '前處理與評分' };
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const exerciseBox = (page: Page, e: MlExercise) => page.getByRole('article', { name: e.title, exact: true });
+
+async function fill(page: Page, e: MlExercise, answer: Record<string, string>) {
+  const box = exerciseBox(page, e);
+  if (e.kind === 'choice') await box.getByRole('radio').nth(Number(answer.choice)).check();
+  else if (e.kind === 'classify') for (const [i, item] of e.items.entries()) await box.locator('select').nth(i).selectOption(answer[item.id]);
+  else {
+    const keys = e.kind === 'value' ? ['value'] : e.blanks.map(b => b.id);
+    for (const [i, k] of keys.entries()) await box.locator('input').nth(i).fill(answer[k]);
+  }
+  await box.getByRole('button', { name: '檢查答案' }).click();
+  return box;
+}
+
+test('機器學習島有已發布的課', () => { expect(mlLessons.map(l => l.lessonId).slice(0, 4)).toEqual(['ML01', 'ML02', 'ML03', 'ML04']); });
+
+for (const lesson of mlLessons) {
+  const content = curriculum.contents[lesson.lessonId]!, ml = content.ml!;
+  test(`${lesson.lessonId}：探索器的每個檢視都能切換，練習拒絕常見錯誤、接受正確答案，主控台沒有錯誤`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors: string[] = [];
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.goto(`/curriculum/${lesson.slug}`, { waitUntil: 'networkidle' });
+    const explorers = page.locator('[data-ml-explorer="data"]');
+    await expect(explorers).toHaveCount(ml.explorers.length);
+    const shown = content.sections.flatMap(s => s.blocks).flatMap(b => b.type === 'example' ? ml.explorers.filter(x => x.id === b.id) : []);
+    for (const [i, x] of shown.entries()) for (const view of x.views.length > 1 ? x.views : []) {
+      const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: VIEW_LABEL[view], exact: true });
+      await button.click();
+      await expect(button, `${x.id} ${view}`).toHaveAttribute('aria-pressed', 'true');
+      expect(await overflow(page), `${x.id} ${view}`).toBeLessThanOrEqual(0);
+    }
+    for (const e of ml.exercises) {
+      for (const wrong of e.mistakes) await expect((await fill(page, e, wrong.answer)).getByText('還沒通過：'), `${e.id}: ${wrong.why}`).toBeVisible();
+      await expect((await fill(page, e, referenceAnswer(e))).getByText('正確。', { exact: true }), e.id).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test(`${lesson.lessonId}：${lesson.pythonEnvironment ? '說明程式在哪裡執行，每個 Python 範例都標示' : '沒有 Python，也沒有 Python 的說明'}，320、375、390 px 不水平捲動`, async ({ page }) => {
+    await page.goto(`/curriculum/${lesson.slug}`, { waitUntil: 'networkidle' });
+    const science = lesson.pythonEnvironment === 'science';
+    await expect(page.getByRole('complementary', { name: '這一課的程式在哪裡執行' })).toHaveCount(science ? 1 : 0);
+    await expect(page.getByText('CI 驗證', { exact: true }).and(page.locator('span'))).toHaveCount(science ? content.examples.length : 0);
+    if (science) await expect(page.getByRole('note').filter({ hasText: '本機練習' })).toContainText('python');
+    await expect(page.getByRole('button', { name: /執行/ })).toHaveCount(0);
+    for (const width of [320, 375, 390]) {
+      await page.setViewportSize({ width, height: 812 });
+      expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0);
+    }
+  });
+}

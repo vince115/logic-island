@@ -21,6 +21,8 @@ const LESSONS = [
   'DKR02',
   'SRV03',
   'CLD04', // network-protocol in the cloud island
+  'ML01', // data explorer
+  'ML04', // data explorer beside Python
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;

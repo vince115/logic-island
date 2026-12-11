@@ -412,7 +412,7 @@ describe('the validator\'s MD2 checks', () => {
     expect(loop).toEqual(['diagram dfd-context: refines dfd-level1, which leads back to it', 'diagram dfd-level1: refines dfd-context, which leads back to it',
       'diagram dfd-unbalanced: refines dfd-context, whose levels above refine each other in a loop']);
   });
-  it('keeps view and refines to DFDs, lanes in pools, and grid cells to use-case diagrams', () => {
+  it('keeps view and refines to DFDs, lanes in pools, and grid cells to use-case (and, MD3, class) diagrams', () => {
     expect(withExample({ view: 'context' }, 'bpmn-purchase')).toEqual(['diagram bpmn-purchase: only a DFD can be a context view']);
     expect(withExample({ refines: { diagram: 'dfd-context', node: 'cn1' } })).toEqual([]);
     expect(withExample({ refines: { diagram: 'dfd-context', node: 'cn1' } }, 'dfd-context')).toEqual(expect.arrayContaining(['diagram dfd-context: a context diagram is the top level and refines nothing']));
@@ -425,7 +425,7 @@ describe('the validator\'s MD2 checks', () => {
     expect(modelContentProblems({ ...content(), diagrams: [...content().diagrams, { id: 'shop', title: 't', description: 'd', diagram: poolInPool }] }))
       .toContain('diagram shop: g9: a pool is not drawn inside another group');
     expect(modelContentProblems({ ...content(), diagrams: content().diagrams.map(x => x.id === 'bpmn-purchase' ? { ...x, at: { pn1: [0, 0] as const } } : x) }))
-      .toEqual(['diagram bpmn-purchase: at gives grid cells, which only use-case diagrams have (MD2 diagrams are laid out by the engine)']);
+      .toEqual(['diagram bpmn-purchase: at gives grid cells, which only use-case and class diagrams have (MD2 diagrams are laid out by the engine)']);
   });
   it('checks an example\'s balance against the lesson\'s examples', () => {
     expect(modelContentProblems({ ...content(), diagrams: content().diagrams.map(x => x.id === 'dfd-unbalanced' ? { ...x, shows: [] } : x) }))
