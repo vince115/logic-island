@@ -449,7 +449,8 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     ['CLD05', ['case-analysis'], 'case-analysis', ['choice', 'decision-table', 'matrix', 'table', 'rules']], // CLD-2 (CLD03 is terminal, CLD04 a packet journey)
     ['CLD06', ['case-analysis'], 'case-analysis', ['classify', 'table', 'decision-table', 'table', 'table']]]); // CLD-3a (CLD07 is architecture-diagram)
   // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
-  expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06']);
+  // SA-4: + SA12, SA15 (with diagrams), SA14 (with a user's flow) and SA16 (with programs).
+  expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA12', 'SA14', 'SA15', 'SA16']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
   // MIS-3: + MIS06–MIS09 (MIS07 and MIS09 are kpi-dashboard lessons on the same board, with their charts, CA8).
   // MIS-4b: + MIS10, MIS12–MIS14 (MIS10's supply chain, CA10; MIS12 a kpi-dashboard). MIS11 is the island's SQL lesson
@@ -460,9 +461,9 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   await expect(island.getByRole('listitem')).toHaveCount(20);
   await expect(island.getByRole('link', { name: /系統開發生命週期/ })).toHaveAttribute('href', '/curriculum/software-development-life-cycle');
   // SA-2b: SA07 is published without case exercises (its exercises are model diagrams, e2e/model-diagram.spec.ts), so the
-  // island's links are its published lessons: the case-analysis ones and SA07. SA-2c: so are SA08 and SA09. SA-3: SA10 and SA11.
+  // island's links are its published lessons: the case-analysis ones and SA07. SA-2c: so are SA08 and SA09. SA-3: SA10 and SA11. SA-4: SA13.
   await expect(island.getByRole('link')).toHaveCount(lessons.filter(l => l.islandId === 'systems-analysis').length);
-  expect(lessons.filter(l => l.islandId === 'systems-analysis' && !curriculum.contents[l.lessonId]?.cases).map(l => l.lessonId)).toEqual(['SA07', 'SA08', 'SA09', 'SA10', 'SA11']);
+  expect(lessons.filter(l => l.islandId === 'systems-analysis' && !curriculum.contents[l.lessonId]?.cases).map(l => l.lessonId)).toEqual(['SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA13']);
   const mis = page.getByRole('region', { name: /管理資訊系統島/ });
   await expect(mis.getByRole('listitem')).toHaveCount(20);
   await expect(mis.getByRole('link', { name: /資訊系統與組織/ })).toHaveAttribute('href', '/curriculum/information-systems-in-organizations');
@@ -485,7 +486,7 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     await expect(card, id).toContainText(all ? '已開放' : '部分開放');
     if (all) await expect(card, id).not.toContainText('部分開放');
     await expect(card.getByRole('link'), id).toHaveAttribute('href', `/curriculum#island-${id}`);
-    // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise, UI-2a: nor UI05, UI06, UI-2b: nor UI07–UI09; SA's all but SA07 since SA-2b, SA08–SA09 since SA-2c and SA10–SA11 since SA-3, MIS's all but MIS11 since MIS-4b).
+    // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise, UI-2a: nor UI05, UI06, UI-2b: nor UI07–UI09; SA's all but SA07 since SA-2b, SA08–SA09 since SA-2c, SA10–SA11 since SA-3 and SA13 since SA-4, MIS's all but MIS11 since MIS-4b).
     // UI-3: UI 設計島 shows 11, of which UI01–UI03, UI10 and UI11 have case exercises. UI-4: 14, + UI14's. UI-5: 15, + UI15's.
     // IXD-4: 互動設計島 shows 14, every one of them with case exercises.
     await expect(card.getByRole('link'), id).toContainText(`${lessons.filter(l => l.islandId === id).length} 堂已開放`);

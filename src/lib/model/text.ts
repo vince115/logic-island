@@ -1,3 +1,4 @@
+import { c4Heading } from './c4';
 import { membersText } from './class';
 import { dfdLevel, dfdNumbers, dfdWho } from './dfd';
 import { groupMap, nodeMap } from './graph';
@@ -13,7 +14,8 @@ import type { ModelContext, ModelDiagram, ModelEdge, ModelNode } from './types';
  * says which pool it is in; an exclusive gateway's branch without a condition is read as its default flow. `ctx`: the
  * other diagrams a DFD's level and numbers come from. MD3: a class says its members, and an association how many of
  * each end correspond to one of the other. MD4: a sequence diagram's is sequence-text.ts's. MD5: a state machine also
- * says which events each state ignores; its state table is drawn beside this text (model-state-view.tsx).
+ * says which events each state ignores; its state table is drawn beside this text (model-state-view.tsx). MD6: a C4
+ * diagram starts with which of the two views it is, and a layer says where it stands.
  */
 
 /** MD2: an exclusive split's branch without a condition (its default flow). */
@@ -37,11 +39,11 @@ export function describeModel(d: ModelDiagram, violations: ReadonlyMap<string, r
   const p = profileOf(d), nodes = nodeMap(d), groups = groupMap(d), numbers = dfdNumbers(d, ctx);
   const mark = (id: string) => violations.get(id)?.length ? `（違反：${violations.get(id)!.join('；')}）` : '';
   const who = (n: ModelNode | undefined, id: string) => n ? `${kindLabel(p, n.kind)}${numbers.has(n.id) ? ` ${numbers.get(n.id)}` : ''}${quote(n.name)}` : quote(id);
-  const lines: string[] = [...dfdHeading(d, ctx)];
+  const lines: string[] = [...dfdHeading(d, ctx), ...c4Heading(d, ctx)];
   for (const g of d.groups ?? []) {
     const inside = [...(d.groups ?? []).filter(x => x.in === g.id).map(x => `${kindLabel(p, x.kind)}${quote(x.name)}`), ...d.nodes.filter(n => n.in === g.id).map(n => who(n, n.id))];
-    const pool = g.in && groups.get(g.in);
-    lines.push(`${kindLabel(p, g.kind)}${quote(g.name)}${pool ? `（在${kindLabel(p, pool.kind)}${quote(pool.name)}內）` : ''}：${inside.length ? `裡面有${inside.join('、')}` : '裡面還沒有元素'}。${mark(g.id)}`);
+    const pool = g.in && groups.get(g.in), level = p.groups[g.kind]?.ordered ? `（由上到下第 ${d.groups!.filter(x => x.kind === g.kind).indexOf(g) + 1} 層）` : '';
+    lines.push(`${kindLabel(p, g.kind)}${quote(g.name)}${level}${pool ? `（在${kindLabel(p, pool.kind)}${quote(pool.name)}內）` : ''}：${inside.length ? `裡面有${inside.join('、')}` : '裡面還沒有元素'}。${mark(g.id)}`);
   }
   const outside = [...new Set([...groups.values()].map(g => kindLabel(p, g.kind)))].join('、');
   for (const n of d.nodes) {

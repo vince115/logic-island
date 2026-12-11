@@ -1,6 +1,7 @@
 import { textWidth, type BoxLayout, type Point } from '@/lib/diagram/geometry';
 import { backEdges } from './flow';
 import { BOXES, NAME_BELOW, POOL_HEAD, sizeOf, type FlowNodeLayout } from './flow-shapes';
+import { straighten, type Crossing } from './flow-straight';
 import { profileOf } from './profiles';
 import { lineText } from './state';
 import type { ModelDiagram, ModelEdge, ModelGroup, ModelNode } from './types';
@@ -30,6 +31,8 @@ export { POOL_HEAD, type FlowNodeLayout, type FlowShape } from './flow-shapes';
  * way, like a DFD's. An element's relationships with itself are one loop above it, their texts one above the other.
  * SA-3a: a state machine (`labelColumns`) has many labels, so between two columns there is one more, where each label has
  * a slot of its own on its run; step 6 is not needed, and no label touches another, a shape or a line.
+ * MD6: an architecture diagram is laid out by component-layout.ts, which calls this; its label columns are kept straight
+ * (flow-straight.ts).
  */
 
 export interface BandLayout extends BoxLayout { group?: ModelGroup }
@@ -178,9 +181,15 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
   // Horizontal geometry: each gap holds a track per vertical step, and room for the labels of the runs entering the next column.
   const verticals = new Map<number, { key: string; rank: number[] }[]>(), labelRoom = new Map<number, number>(), runY = new Map<string, number[]>();
   const addVertical = (gap: number, key: string, r: number[]) => verticals.set(gap, [...verticals.get(gap) ?? [], { key, rank: r }]);
+  const crossings = new Map<number, Crossing[]>();
   for (const r of runs.values()) {
     const c = r.chain, ys = c.map((id, i) => i === 0 ? portY(id, true, r.edge.id) : i === c.length - 1 ? portY(id, false, r.edge.id) : centre(id));
     runY.set(r.edge.id, ys);
+    for (const [at, id] of c.entries()) { const it = items.get(id)!; if (it.layer % 2) crossings.set(it.layer, [...crossings.get(it.layer) ?? [], { ys, at, label: !!it.label }]); }
+  }
+  if (p.labelColumns === 'straight') for (const list of crossings.values()) straighten(list, bands.flatMap(b => [b.y, b.y + b.height]));
+  for (const r of runs.values()) {
+    const c = r.chain, ys = runY.get(r.edge.id)!;
     // Upward steps first, the one going furthest leftmost; then downward ones, the same way.
     for (let i = 1; i < c.length; i++) if (Math.abs(ys[i] - ys[i - 1]) > .5) addVertical(items.get(c[i])!.layer, `${r.edge.id}#${i}`, ys[i] < ys[i - 1] ? [1, ys[i], ys[i - 1]] : [2, -ys[i], -ys[i - 1]]);
     const L = items.get(c.at(-1)!)!.layer;
@@ -277,7 +286,7 @@ export function layoutFlow(d: ModelDiagram): FlowLayout {
     const line: FlowEdgeLayout = { edge: e, back: r.reversed, points: r.reversed ? [...points].reverse() : points, out: { x: r.reversed ? 1 : -1, y: 0 }, label: { x: 0, y: 0 }, anchor: 'middle' };
     out.push(line);
     const slot = c.map(id => items.get(id)!).find(it => it.label);
-    if (slot) line.label = { x: colX[slot.layer] + colW[slot.layer] / 2, y: centre(slot.id) - 6 };
+    if (slot) line.label = { x: colX[slot.layer] + colW[slot.layer] / 2, y: ys[c.indexOf(slot.id)] - 6 };
     else labelAt(e, horizontals(points).reverse(), at => { line.label = at; });
   }
   placeLabels();

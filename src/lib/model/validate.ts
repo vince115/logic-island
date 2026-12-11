@@ -1,5 +1,6 @@
 import { distractors, effectiveChecks, isGenerated } from './assert';
 import { activeRules, checkModel, fixedContext } from './check';
+import { c4RefinesProblem, impactAssertionProblems, impactExampleProblems, viewProblems } from './validate-component';
 import { sameMember, VISIBILITY_NAMES } from './class';
 import { parseMultiplicity } from './multiplicity';
 import { normName, PROFILES } from './profiles';
@@ -24,7 +25,8 @@ import { runAssertionProblems, stateExerciseProblems, stateProblems, transitionA
  * on relationships that carry them, from the ones the editor offers (validate-class.ts). MD4: messages, fragments, guards
  * and scenarios of sequence diagrams (validate-sequence.ts); a sequence diagram may be fixed beside a class diagram, and
  * the other way round. MD5: a state machine's events, guards, actions and ignored events, and the runs an exercise
- * checks (validate-state.ts); a state machine example may say `play`.
+ * checks (validate-state.ts); a state machine example may say `play`. MD6: C4's views, the context diagram a container
+ * diagram opens, and what a change affects (validate-component.ts).
  */
 
 function diagramProblems(d: ModelDiagram, where: string): string[] {
@@ -48,12 +50,7 @@ function diagramProblems(d: ModelDiagram, where: string): string[] {
     if (!within) fail(`${g.id}: a ${g.kind} is not drawn inside another group`);
     else if (!groups.some(x => x.id === g.in && x.kind === within && x.id !== g.id)) fail(`${g.id} is in ${g.in}, which is not a ${within} of the diagram`);
   }
-  if (d.view !== undefined && (d.notation !== 'dfd' || d.view !== 'context')) fail('only a DFD can be a context view');
-  if (d.refines !== undefined) {
-    if (d.notation !== 'dfd') fail('only a DFD refines a process of another diagram');
-    else if (!d.refines.diagram?.trim() || !d.refines.node?.trim()) fail('refines needs a diagram and a process');
-    if (d.view === 'context') fail('a context diagram is the top level and refines nothing');
-  }
+  viewProblems(d, fail);
   for (const [kind, { max }] of Object.entries(p.groups)) if (groups.filter(g => g.kind === kind).length > max) fail(`has more than ${max} ${kind}`);
   for (const e of d.edges) {
     const info = Object.hasOwn(p.edges, e.kind) ? p.edges[e.kind] : undefined;
@@ -79,6 +76,7 @@ function refinesProblems(d: ModelDiagram, self: string, ctx: ModelContext, fail:
       return;
     }
     if (!up) { fail(`${who} ${diagram}, which is not a diagram it can refer to`); return; }
+    if (d.notation === 'component') { const problem = c4RefinesProblem(up, node); if (problem) fail(`refines ${diagram}:${node}, ${problem}`); return; }
     if (up.notation !== 'dfd' || up.nodes.find(n => n.id === node)?.kind !== 'process') { fail(`${who} ${diagram}:${node}, which is not a process of a DFD`); return; }
     seen.add(diagram);
     if (seen.size > 4) { fail('refines more than three levels'); return; }
@@ -94,6 +92,7 @@ function exampleProblems(x: ModelDiagramExample, ctx: ModelContext): string[] {
   refinesProblems(x.diagram, x.id, ctx, fail);
   const grid = PROFILES[x.diagram.notation].layout;
   if (x.at !== undefined && (grid === 'layered' || grid === 'sequence')) fail('at gives grid cells, which only use-case and class diagrams have (MD2 diagrams are laid out by the engine)');
+  impactExampleProblems(x, fail);
   if (x.play !== undefined && grid !== 'sequence' && x.diagram.notation !== 'state') fail('only a sequence diagram plays its scenarios, and a state machine its events');
   if (problems.length) return problems;
   const n = x.diagram.notation, shows = x.shows ?? [];
@@ -162,6 +161,7 @@ function assertionProblems(c: ModelAssertion, e: ModelExercise, fail: (what: str
       if (!optionalRules(e.solution.notation).includes(c.rule)) fail(`${at} names ${c.rule}, which is not an optional rule of the notation (always-checked rules need no check)`);
       break;
     case 'run': runAssertionProblems(c, e, what => fail(`${at}${what}`)); break;
+    case 'impact': impactAssertionProblems(c, e, what => fail(`${at}${what}`)); break;
     case 'order': case 'fragment': sequenceAssertionProblems(c, e, p, what => fail(`${at}${what}`)); break;
     case 'path': case 'no-path':
       if (!p.pathEdges?.length) { fail(`${at}: the ${e.solution.notation} notation has no flows to follow`); break; }
