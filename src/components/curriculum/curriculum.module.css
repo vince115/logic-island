@@ -980,6 +980,9 @@
   gap: 6px;
   font-weight: 700;
 }
+.feedback[data-result='right'] {
+  background: color-mix(in srgb, var(--cur-ok) 10%, var(--panel));
+}
 .feedback[data-result='right'] .verdict {
   color: var(--cur-ok);
 }

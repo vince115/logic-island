@@ -228,7 +228,7 @@
 .loadingMark {
   font-size: var(--text-2xl);
   line-height: 1;
-  color: #2563c5;
+  color: var(--accent-ink, var(--accent));
   animation: pulse 1.4s ease-in-out infinite;
 }
 @keyframes pulse {
@@ -249,8 +249,13 @@
   display: block;
   font: 600 var(--text-xs) ui-monospace, monospace;
   letter-spacing: 1.8px;
-  color: #2563c5;
+  color: var(--accent);
   margin-bottom: 6px;
+}
+/* The caption sits on the light map at every time, so in the dark theme it keeps the light-theme blue (the dark
+ * accent is too pale on it); the dusk map gives it a dark backing of its own below. */
+:global([data-theme='dark']) .stageCaption span {
+  color: #2563c5;
 }
 .stageCaption strong {
   font-size: var(--text-lg);
@@ -322,16 +327,17 @@
   cursor: default;
   opacity: 0.5;
 }
-/* D.3-5b (free camera only): 自動旋轉 and 返回全景 side by side; the pressed state reads without colour alone. */
+/* D.3-5b (free camera only): 自動旋轉 and 返回全景 side by side; the pressed state reads without colour alone.
+ * 2026-11-02: it and the caption eyebrow follow the site accent (green 清晨, blue 中午, rose 黃昏). */
 .stageActions {
   display: flex;
   gap: 8px;
 }
 .stageActions button[aria-pressed='true'] {
-  border-color: #2563c5;
-  background: #e8f0fe;
-  color: #1a4fa0;
-  box-shadow: inset 0 0 0 1px #2563c5;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, #fff);
+  color: color-mix(in srgb, var(--accent) 80%, #000);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 /* D.3-6b time-of-day select (lab): styled like the buttons beside it. */
 .stageActions select {
@@ -356,7 +362,7 @@
   background: #ffffffe6;
 }
 .hexStage[data-environment='sunset'] .stageCaption span {
-  color: #1a4fa0;
+  color: var(--accent);
 }
 .hexStage[data-environment='dusk'] .stageCaption {
   background: #121c33d9;

@@ -23,6 +23,7 @@ export function readSiteTime(): SiteTime {
 export function setSiteTime(time: SiteTime) {
   const theme = time === 'dusk' ? 'dark' : 'light';
   document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.time = time;
   try {
     localStorage.setItem(KEY, time);
     localStorage.setItem('logiclab-theme', theme);
