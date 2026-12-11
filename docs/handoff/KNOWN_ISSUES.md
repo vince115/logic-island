@@ -99,6 +99,7 @@
   - 個案練習板已經以 MIS-3a 的做法處理（程式載入前控制項停用並說明原因）。
   - FIX-HYDRATION（2026-12-12）：每一種練習（web-code、設計面板、建圖編輯器、SQL、ER、正規化、交易、維運、網路、終端機、LLM、ML、DevOps）比照處理，共用 `src/components/curriculum/hydration-gate.tsx`；觀念測驗保留每題一個 fieldset 的結構，每題與「提交答案」各自停用並說明。在 jsdom 裡證實：水合之前打進 web-code 編輯器的文字，水合時被換回起始內容（沒有錯誤訊息），所以 FE15 在 `load` 之後立刻填入的參考解答會被當成起始內容檢查。
   - 範例與視覺化（例如 A08 的「自己試試」、各探索器）還沒有處理，是第二個 PR，UX 島之後再評估。
+  - （FIX-HYDRATION 量測時發現，**既有，未修正**）FE15 在手機載入時，範例區（範例的說明、「瀏覽器建立的 DOM 樹」「事實」「動手改這個範例」）偶爾讓版面位移 0.26～0.50（main 20 次中 5 次），每次也有 0.018。和水合說明無關；一起交給第二個 PR（範例）。量測見 TESTING_STATUS〈FIX-HYDRATION〉。
   - 測試不改成等待水合，否則會蓋住這個缺口；練習修好之後，Playwright 的 `fill`、`click` 會等控制項可以用，這是產品的行為（學習者也要等）。WebKit 的 WEB15、FE01 這一步的結果見 TESTING_STATUS〈FIX-HYDRATION〉；A08–A10 屬於第二個 PR。
 - （2026-12-09，跨瀏覽器第二次執行發現，**既有，未修正**）首頁按「AI 人工智慧群島」到 `/regions/ai` 偶爾要 3.7–4.5 秒（`CROSS_BROWSER_ACCEPTANCE.md` §6.4）。
   - 量測：Chromium 桌機 34 次中有 5 次，手機 6 次都正常；`navigation.spec` 的「AI 群島入口」在執行 C 的桌機與手機因此超過 5 秒而失敗（執行 A 通過）。

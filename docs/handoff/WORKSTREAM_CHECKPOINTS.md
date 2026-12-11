@@ -231,7 +231,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### FIX-HYDRATION：練習與觀念測驗在水合之前停用（第一個 PR）
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；coordinator 於 2026-12-12 排定（MD6 合併之後、MD7 之前），由 coordinator 合併。FIX-SELECT（#195）與 MD6（#196）都已合併。
-- 分支與 worktree：`fix/hydration`，從 main `2be3b4a`（378 堂）開始，worktree `dsy`。課數 **＋0**。
+- 分支與 worktree：`fix/hydration`，從 main `2be3b4a`（378 堂）開始、同步到 main `cf876a7`（382 堂），worktree `dsy`。課數 **＋0**。
 - 內容：每一種練習與觀念測驗在水合之前停用並說明原因（新的 `hydration-gate.tsx`）；web-code 逾時訊息寫出兩種可能、隱藏版本逾時說明原因；`globals.css` 減少動態時圖（SVG）不轉場（HTML 元素維持原規則，原因見 KNOWN_ISSUES）；coordinator 指定的三項 E2E（FE15、FE12、個案練習板的站內導覽）；`/learn` 選單字級記進 KNOWN_ISSUES。證據在 TESTING_STATUS〈FIX-HYDRATION〉。
 - 共用檔案：`globals.css`、`curriculum.module.css`、`quiz.tsx` 與 14 個練習元件（只包一層 fieldset，或停用控制項）、`src/lib/webcode/lesson.ts`（訊息）、`e2e/webcode-lessons.spec.ts`、`e2e/case-board-hydration.spec.ts`。新增 `e2e/exercise-hydration.spec.ts`、`e2e/reduced-motion.spec.ts`、`tests/exercise-hydration-dom.test.tsx`。
   - 其他工作線要注意：練習方塊裡現在多一個 fieldset（`data-hydration-gate`）。用「方塊裡的 fieldset」找自己元件的測試要排除它（`fieldset:not([data-hydration-gate])`）；觀念測驗的結構沒有變。
