@@ -1218,7 +1218,7 @@
       "commit": "1af1950",
       "tests": "主導者在隔離副本執行（內容提交 1af1950）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 210 檔 6123 passed／430 skipped／0 failed；Production build 377 個 HTML，初始 JavaScript 與 main 相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls，桌機與手機）539 passed／9 skipped／2 failed，兩個失敗是手機寬度測試的輔助函式以部分名稱找到三個按鈕（7dc1829 修正，斷言不變），修正後 curriculum 97 passed／1 skipped／0 failed；渲染矩陣 80 次與完成流程通過；全課 console 掃描只有預期清單的 4 堂；375 與 320 px 的 4472 個控制項全部不小於 16 px；洩題掃描乾淨。",
       "notes": "DSY-3：設計系統島再開放 DSY07–DSY10，沿用 web-code 與 case-analysis，沒有新的能力、活動或引擎階段，DSY_SHAPES 的四列不變。DSY07 把無障礙內建到元件（55 分，中級，入門與中級面板：籌碼的 token 在三種底色上檢查，W18d 的深色表面覆寫焦點色並以 W17 強制鍵盤焦點；進階的 HTML 片段 W18c：標記契約；個案：規格句子的分類、元件或頁面負責、驗收清單 matrix）；DSY08 設計系統文件（45 分，中級，case-analysis 為主，兩個固定頁面）；DSY09 版本、變更紀錄與廢棄（50 分，進階，只有 case-analysis）；DSY10 設計到程式：Token 輸出管線（60 分，進階，兩個 HTML 片段：來源是畫面上 <pre> 裡的 JSON，固定的指令稿輸出 CSS 與另一個平台；個案）。單元「元件：結構、狀態與 API」改名為「元件：結構、API 與無障礙」並加入 DSY07，新單元「文件、版本與輸出管線」是 DSY08–DSY10。加強：DSY06 規格表有一格的 variant 由 secondary 改為 quiet，和 DSY05 一致。已發布 +4（設計系統島 6 → 10／12；341 → 345）；批次編號 89（86–88 由其他工作流保留或使用）。",
-      "pr": "TBD"
+      "pr": "#171"
     }
   ]
 }
