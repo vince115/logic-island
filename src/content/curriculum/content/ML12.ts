@@ -146,7 +146,7 @@ export const ML12: LessonContent = {
         ] },
         { type: 'p', text: '但袋外分數也有運氣。先按「恢復預設設定」，回到 25 棵樹，再把「每次分裂抽幾個特徵來挑」改成 5／5，袋外是 86.46%，比抽 2 個的 85.42% 高；96 列裡，只差 1 列。測試集卻是 78.13% 對 85.94%，反過來差很多。差一兩列的時候，不要太當真。下面的 Python 範例用多一點的資料：25 個讀數裡只有前 5 個有用，另外 20 個和卡紙無關。' },
         { type: 'example', id: 'ml12-e-forest' },
-        { type: 'p', text: '訓練準確率（train）全部是 100%，什麼都看不出來；袋外分數（out-of-bag）才分得出高下。每題只抽 1 個特徵，十次有八次抽到沒用的讀數，樹太弱，袋外 77.5%；25 個全給，樹太像，81.0%；抽 5 個最好，84.5%，剛好是 25 的平方根。樹從 50 棵加到 400 棵，袋外分數在 83.0% 與 84.5% 之間，200 列裡頂多差 3 列，可見 50 棵就差不多穩定了。最後才看測試集：85.5%，和袋外的估計只差兩列。' },
+        { type: 'p', text: '訓練準確率（train）全部是 100%，什麼都看不出來；袋外分數（out-of-bag）才分得出高下。每題只抽 1 個特徵，十次有八次抽到沒用的讀數，樹太弱，袋外 75.0%；25 個全給，樹太像，82.0%；抽 5 個最好，85.0%，剛好是 25 的平方根。再看樹的數量：50 棵與 100 棵都是 81.0%，200 棵升到 85.0%，400 棵是 85.5%，和 200 棵只差 1 列。樹太少時袋外分數還不準，要加到它平穩為止。最後才看測試集：84.0%，和袋外的估計只差兩列。' },
         { type: 'callout', tone: 'warning', title: '看到訓練準確率 100%，就以為森林過擬合', text: '每一列都有大約六成三的樹看過它的答案，這些樹幾乎一定投對，所以森林的訓練準確率接近 100% 是常態，既不代表模型完美，也不代表它壞了。要看的是袋外分數或驗證集。' },
         { type: 'callout', tone: 'note', title: '特徵重要性要小心看', text: '森林有一個 `feature_importances_`，說每個特徵幫忙把資料分純了多少，加起來是 1。在上面的範例裡，20 個無關的讀數合起來分到了 46%：很深的樹到了下面只剩幾列，連亂數也能湊巧把它們分開。分數高也只代表「這座森林常用它」，不代表它造成卡紙。' },
       ],
@@ -159,7 +159,7 @@ export const ML12: LessonContent = {
         { type: 'p', text: '森林平均高了 6.8 個百分點，最差的一次也有 81.25%，八次裡沒有一次輸給一棵樹。不過，種子 1 到 20 全部試過，有 2 次森林比較低；森林的 2.47 也有一點運氣，把「森林的亂數種子」（在「樹的數量」那一頁）換成 2 到 7，大約在 3.6 到 4.6 之間。剩下的搖擺不全是模型的錯：每次切分，考卷也換了 64 題。' },
         { type: 'p', text: '要單獨看模型的變異，考卷就要固定。下面的 Python 範例產生 12 份不同的訓練資料，各訓練一棵樹和一座森林，全部考同一份 1000 列的測試資料。' },
         { type: 'example', id: 'ml12-e-steady' },
-        { type: 'p', text: '最差的森林（80.6%）比最好的單棵樹（79.3%）還準。更直接的是最後一欄：12 棵樹答案完全一致的列只有 30.3%，12 座森林是 60.0%。一個早上會不會被判成卡紙，比較不會因為「剛好收集到哪些資料」而改變，這就是變異變小的意思。' },
+        { type: 'p', text: '最差的森林（0.82）比最好的單棵樹（0.81）還準。更直接的是最後一欄：12 棵樹答案完全一致的列只有 27%，12 座森林是 60%。一個早上會不會被判成卡紙，比較不會因為「剛好收集到哪些資料」而改變，這就是變異變小的意思。' },
         { type: 'p', text: '森林不是免費的，也不是萬能的：' },
         { type: 'list', items: [
           '比較慢，也比較大。下面的範例裡，一棵樹有 117 個節點，100 棵樹的森林有 9382 個，大約 80 倍；每次預測都要走過 100 棵。',
@@ -269,7 +269,7 @@ X_train, X_test, y_train, y_test = train_test_split(
 def build(features, trees=200):
     model = RandomForestClassifier(
         n_estimators=trees, max_features=features,
-        oob_score=True, random_state=0)
+        oob_score=True, random_state=21)
     return model.fit(X_train, y_train)
 
 scores = {}
@@ -284,12 +284,12 @@ for trees in [50, 100, 200, 400]:
     model = build(best, trees)
     print(f"{trees} trees: out-of-bag {model.oob_score_:.3f}")
 model = build(best)
-print(f"max_features={best}: test {model.score(X_test, y_test):.3f}")` }, output: 'max_features= 1: train 1.000, out-of-bag 0.775\nmax_features= 2: train 1.000, out-of-bag 0.795\nmax_features= 5: train 1.000, out-of-bag 0.845\nmax_features=12: train 1.000, out-of-bag 0.835\nmax_features=25: train 1.000, out-of-bag 0.810\n50 trees: out-of-bag 0.830\n100 trees: out-of-bag 0.835\n200 trees: out-of-bag 0.845\n400 trees: out-of-bag 0.830\nmax_features=5: test 0.855' },
+print(f"max_features={best}: test {model.score(X_test, y_test):.3f}")` }, output: 'max_features= 1: train 1.000, out-of-bag 0.750\nmax_features= 2: train 1.000, out-of-bag 0.815\nmax_features= 5: train 1.000, out-of-bag 0.850\nmax_features=12: train 1.000, out-of-bag 0.825\nmax_features=25: train 1.000, out-of-bag 0.820\n50 trees: out-of-bag 0.810\n100 trees: out-of-bag 0.810\n200 trees: out-of-bag 0.850\n400 trees: out-of-bag 0.855\nmax_features=5: test 0.840' },
     { id: 'ml12-e-steady', title: '換 12 份訓練資料，誰比較不會變？', description: '同一份考卷，看 12 棵樹與 12 座森林的準確率，以及答案一致的比例。', code: { Python: code`import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
 
-rng = np.random.default_rng(3)
+rng = np.random.default_rng(9)
 
 def mornings(n):
     jam = (rng.random(n) < 0.4).astype(int)
@@ -305,14 +305,14 @@ for _ in range(12):
     said["one tree"].append(tree.fit(X, y).predict(X_test))
     said["forest"].append(forest.fit(X, y).predict(X_test))
 
-print("          mean   low    high   all 12 agree")
+print("         mean  low   high  all 12 agree")
 for name, answers in said.items():
     answers = np.array(answers)        # 12 models, 1000 rows
     right = (answers == y_test).mean(axis=1)
     jams = answers.sum(axis=0)         # how many models say "jam"
     agree = ((jams == 0) | (jams == 12)).mean()
-    print(f"{name:8} {right.mean():.3f}  {right.min():.3f}  "
-          f"{right.max():.3f}  {agree:.1%}")` }, output: '          mean   low    high   all 12 agree\none tree 0.762  0.710  0.793  30.3%\nforest   0.826  0.806  0.847  60.0%' },
+    print(f"{name:8} {right.mean():.2f}  {right.min():.2f}  "
+          f"{right.max():.2f}  {agree:.0%}")` }, output: '         mean  low   high  all 12 agree\none tree 0.78  0.72  0.81  27%\nforest   0.84  0.82  0.86  60%' },
     { id: 'ml12-e-limits', title: '代價，以及投票救不了的錯', description: '限制每棵樹能問幾題，比較一棵樹與森林的準確率和節點數。', code: { Python: code`import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
