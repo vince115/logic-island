@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-11（Asia/Taipei）｜驗證基準：`origin/main` `2e30f8b`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-11（Asia/Taipei）｜驗證基準：`origin/main` `6e9da32`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -28,9 +28,9 @@
 
 | Task ID | 區域／模組 | 優先 | 內容 | 依賴 | 負責 Session | Branch | 完成條件 | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| DSY-3 | Design／DSY | P1 | DSY07–DSY10（+4 → 345）。同一條線的下一批 DSY-4：DSY11、DSY12（+2，全島完成），等 v2 確認沒有新的引擎依賴 | DSY07、DSY08、DSY10 可撰寫；DSY09 需 DSY08（同批） | v2（`local_69365bc6`） | `dsy/3-batch` | 課程可完整互動、gates、frame console 掃描、Production 驗收 | 進行中 |
-| ENG-MD3 | CS／Interactive Engines | P1 | 能力與課程依賴矩陣；MD3、MD4、MD5、MD6 分段交付（課數 +0） | MD2（已合併） | md2-engine（`local_9e4c6903`） | `sa/md3-engine`（一次一個 PR） | 每段 gates 通過；矩陣列出 SA08–SA20 與 UX-1 的實際依賴 | 進行中 |
-| ENG-ML0 | AI／Interactive Engines | P1 | ML 島教學規格、ML01–ML25 依賴盤點、引擎可行性探針、Python 執行方式評估、下游可重用矩陣（課數 +0） | D-09（已批准） | v2 fork（`local_b8da6c79`） | `ml/0-capability` | `docs/curriculum/ML0_MACHINE_LEARNING_CAPABILITY.md`；探針不進 Production 套件、不加付費或後端依賴 | 進行中 |
+| UX-1 | Design／UX | P1 | UX01–UX04，第 27 座島（+4 → 355，批次 92）。前一項 DSY-3／DSY-4 已合併（#171、#180），設計系統島完成 | DSY-4（已合併） | v2（`local_69365bc6`） | `ux/1-batch`（#183） | 課程可完整互動、gates、console 掃描、Production 驗收 | 待合併（#182 之後） |
+| SA-2 | CS／SA | P1 | SA08、SA09（+2，批次 93）。前一項 MD3（#172）、MD4（#181）已合併；之後 MD5、MD6 | MD3、MD4（已合併） | md2-engine（`local_9e4c6903`） | `sa/2c-class-sequence` | gates、Production 驗收 | 進行中（#183 之後合併） |
+| ML-2 | AI／ML | P1 | ENG-ML2a 迴歸引擎（+0，#182）→ ML-2：ML05–ML07（+3，批次 94）→ ENG-ML3a 分類引擎 → ML-3：ML08–ML10（+3，批次 95）。ML-1（#179）與 PY1（#177）已合併 | ML-1（已合併） | v2 fork（`local_b8da6c79`） | `ml/3-regression-explorer`（#182）、`ml/4-batch-2`、`ml/5-classification-explorer`、`ml/6-batch-3` | gates 含 `ml-python`、Production 驗收 | #182 待合併 |
 
 **引擎完成不等於課程解鎖或完成**：課程只有在自己的先修、引擎、內容、測試與 Production 驗收都完成後才計入已發布。
 
@@ -38,34 +38,34 @@
 
 | Task ID | 內容 | 狀態 |
 |---|---|---|
-| GOV-01 | Main Branch Protection & CI Enforcement：盤點、`gates` 失敗封閉與負向測試、Ruleset 方案（[BRANCH_PROTECTION_PROPOSAL](../exam-system/governance/BRANCH_PROTECTION_PROPOSAL.md) §2–§3.1） | CI 防護隨本 PR 完成；Ruleset 等使用者確認（D-15） |
+| GOV-01 | Main Branch Protection & CI Enforcement（[BRANCH_PROTECTION_PROPOSAL](../exam-system/governance/BRANCH_PROTECTION_PROPOSAL.md)） | **完成**（2026-12-11）：#169 合併、`main-protection` 啟用並驗收、#170 正常整合 |
+| FIX-MATRIX | 矩陣練習在作答前或第一次檢查就透露答案：盤點 12 堂，9 堂要修。改 `checkMatrix` 的訊息（不寫出空白格的位置）、改寫 7 堂的規則文字、加防回歸測試；通過與否的判定不變。分支 `fix/matrix-feedback`（v2） | 草稿完成，UX-1 合併後開 PR；之後盤點排序練習（只回報） |
 
-ENG-ML0 這條線的順序（使用者 2026-12-11）：規格 #168 → PY1（CI 的科學 Python 驗證，D-14）→ `data-explorer`（ME0）→ ML-1（ML01–ML04）→ 依引擎能力分批到 ML25；維持「編號即位置」。
+ML 這條線的順序（使用者 2026-12-11）：規格 #168 → PY1（CI 的科學 Python 驗證，D-14）→ `data-explorer`（ME0）→ ML-1（ML01–ML04）→ 依引擎能力分批到 ML25；維持「編號即位置」。
 
-### 2.1 能力與課程依賴（Coordinator 依 SA0、UX0 文件與課程登錄整理；ENG-MD3 的矩陣合併後以它為準）
+### 2.1 能力與課程依賴（ENG-MD3 的矩陣：`docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md` §20）
 
-| 課程 | 先修 | 缺的能力 | 能力備妥後還差什麼 |
-|---|---|---|---|
-| SA08、SA09 | SA05、PL01；SA09 另需 SA08 | MD3（類別）、MD4（循序） | 內容批次 SA-2 |
-| SA10 | SA06 | MD5 | 內容批次 SA-3 |
-| SA11、SA13 | SA08；SA13 另需 SA11 | MD3 | 同上 |
-| SA12、SA15 | SA08；SA15 另需 SA12 | MD6（元件與 C4） | 同上 |
-| SA14 | SA06 | MD5；CA4 對比已由 UI-3 實作 | 同上 |
-| SA16 | SA05、F17 | 不需要 MD；CA5 為選用（†） | 內容批次 SA-4 |
-| SA17 | SA02 | CA6（要徑、甘特圖、速度） | 同上 |
-| SA18、SA19 | SA16、SA17；SA18 | 待矩陣確認 | 同上 |
-| SA20 | SA15、SA16、SA19 | 以上全部 | 綜合專題 |
-| UX01–UX04（UX-1） | 依序 | 待矩陣確認；草稿在 `wip/ux-1`（`eefd740`） | 開啟第 26 座島 |
+| 能力合併後 | 變成可以撰寫 | 累計（SA08–SA20） |
+|---|---|---|
+| MD3（#172，已合併） | SA08 | 1／13 |
+| MD4（#181，已合併） | SA09 | 2／13 |
+| MD5 | SA10、SA11 | 4／13 |
+| MD6 | SA12–SA16 | 9／13 |
+| CA6 | SA17–SA20 | 13／13 |
+
+- 編號即位置：SA11、SA13、SA16 本身不缺能力，仍要等前一課。CA5 是選用（SA16 的 †），不擋發布。
+- MD3–MD6 全部完成**只打開 9 堂**；SA17 起還要 CA6，所以新增 ENG-CA6（§3）。
+- UX-1（UX01–UX04）需要的 CA1、CA2、MD1、MD2 都已在 main，**不等 ENG-MD3**，只等名額。UX10、UX15 需要 MD7，不在 ENG-MD3 的範圍。
 
 ## 3. 第二批佇列（任一主線完成、釋出名額且依賴就緒時啟動，不需再問）
 
 | Task ID | 內容 | 開始條件 | 負責 |
 |---|---|---|---|
 | CLD-3b | 先確認 CLD08 命名，再做 E42 terraform、E43 tf-state、RTO 欄位與 CLD08–CLD15 | 名額 | v2 fork |
-| SA-2 起 | SA08 之後的課程批次，依 §2.1 | 對應的 MD／CA 能力已合併 | md2-engine |
-| UX-1 | UX01–UX04（第 26 座島） | 矩陣確認的引擎已合併 | md2-engine |
+| SA-3 起 | SA10 之後的課程批次，依 §2.1 | 對應的 MD／CA 能力已合併 | md2-engine |
+| ENG-CA6 | case-analysis CA6（要徑、浮時、Sprint 時程），解鎖 SA17–SA20 | 名額；最晚在 SA16 發布前 | 待指派 |
 | ENG-CA11 | case-analysis CA11（portfolios），解鎖 MIS15–MIS20 的前置 | 名額 | 待指派 |
-| ML-1 | ML01–ML04 | PY1 與 ME0 合併 | v2 fork |
+| ML-4 起 | ML11–ML25 依引擎能力分批 | ML-3 合併 | v2 fork |
 
 等待使用者產品決定，不排入：PLAT-P9（D-03／D-04）、EXAM-1（D-05 的驗收條件）、PLAT-PRES（D-06 的驗收條件）、UI-TINT（D-13 時段配色，`wip/site-time-tint`）。
 
@@ -73,6 +73,7 @@ CI-APT（觀察中）：Chromium 安裝的 apt 錯誤若再出現，先修 workf
 
 ## 4. 長期規則（使用者 2026-12-11）
 
+- **main 受 Ruleset 保護**（GOV-01）：一律經 PR、跟上 main、`gates` 通過才能合併；任何人都不 bypass。PR 等 Coordinator 通知輪到時才同步 main，避免重跑 CI。改 `.github/` 或 `scripts/ci/` 的 PR 由 Coordinator 先看 diff。
 - Coordinator 是唯一的全域治理與整合入口；同時最多**三條**活躍功能分支；每條對應一個 Task ID；不為每堂課建長期分支；不建立重複的 Fork Session。治理與修正既有缺陷的短分支不計入，但做完就合併。
 - 開發 Session 完成後必須測試、commit、push、開 PR；Coordinator 依依賴順序確認 CI、合併、確認 Production，並在每次整合後更新治理文件與完成度、清理符合 D-02 的分支與 worktree。
 - 不得為了提高完成率降低教學品質、互動驗證或安全要求。

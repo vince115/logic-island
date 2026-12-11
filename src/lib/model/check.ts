@@ -27,7 +27,7 @@ export const activeRules = (e: Pick<ModelExercise, 'solution' | 'rules'>) => [..
 
 /** The summary lines that stand for the generated checks (REFERENCE_ITEM: the use-case notation's; referenceItem: any notation's). */
 export const referenceItem = (notation: ModelNotation) =>
-  ({ id: 'reference', label: `與參考模型一致：該畫的每個元素與關係都畫了（${PROFILES[notation].reference}），每種關係的數量也相同` });
+  ({ id: 'reference', label: `與參考模型一致：該畫的每個元素與${PROFILES[notation].relation ?? '關係'}都畫了（${PROFILES[notation].reference}），每種${PROFILES[notation].relation ?? '關係'}的數量也相同` });
 // A literal, not a call: nothing runs when schema.ts (imported by client code) reaches this module.
 export const REFERENCE_ITEM = { id: 'reference', label: '與參考模型一致：該畫的每個元素與關係都畫了（種類、所在的邊界、方向與條件），每種關係的數量也相同' };
 export const DISTRACTOR_ITEM = { id: 'distractors', label: '詞庫中不需要的詞沒有畫進圖裡' };

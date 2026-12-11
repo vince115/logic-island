@@ -646,7 +646,8 @@ export function cloudFromBlueprint(lessonId: string, summary: string, minutes: n
  * description's flows. SA07 on need MD2–MD6 and stay without rows; program-code pairing (†) comes with MD3 (§14.1a, 1).
  * SA-2a (2026-12-06) publishes SA06. MD2 (2026-12-09) builds the process notations, so SA07 (process modeling) has its
  * row: process-model on model-diagram alone. MD3 (2026-12-11) builds class diagrams and lets program-code pair with
- * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †; SA09 on wait for MD4–MD6.
+ * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †. MD4 (2026-12-11)
+ * builds sequence diagrams, so SA09 has its row; SA10 on wait for MD5 and MD6.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -661,6 +662,8 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA07: { blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] },
   // MD3 (2026-12-11): class diagrams; † the same classes in C++, Java and Python. Mapped, not written: SA08 is a lesson of its own batch.
   SA08: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD3'] },
+  // MD4 (2026-12-11): sequence diagrams beside a class diagram (MD3). Mapped, not written, as SA08.
+  SA09: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD3', 'MD4'] },
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
@@ -673,9 +676,10 @@ export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4',
 /**
  * The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2 (the
  * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3 (class
- * diagrams: members, multiplicities, the class grid; program-code pairing), built 2026-12-11; MD4–MD6 are not built.
+ * diagrams: members, multiplicities, the class grid; program-code pairing), built 2026-12-11; MD4 (sequence diagrams:
+ * control and replies, fragments, scenarios, the class diagram beside), built 2026-12-11; MD5 and MD6 are not built.
  */
-export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3'];
+export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3', 'MD4'];
 /**
  * The engine stages of each capability a systems-analysis lesson may need, and which of them are built. MIS-0:
  * case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which the pattern accepts;
@@ -714,7 +718,7 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
  * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
  * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS15 and later wait for
- * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD3), stops the builder.
+ * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD4), stops the builder.
  * MIS-BPMN (2026-12-09): MIS04 and MIS08 add model-diagram (MD1, MD2) for their BPMN diagrams, as version 1.1.0.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
@@ -839,7 +843,7 @@ const UI_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapabilit
  * ones it gave before (tests/ui-capability.test.ts asserts them word for word).
  */
 function designFromBlueprint(island: 'ui-design' | 'interaction-design' | 'design-systems', what: string, shapes: Readonly<Record<string, UiShape>>,
-  lessonId: string, summary: string, minutes: number, withOptional: boolean): Outline {
+  lessonId: string, summary: string, minutes: number, withOptional: boolean, families = UI_STAGE_FAMILIES): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
   if (!b || b.islandId !== island) throw new Error(`${lessonId} is not ${what} lesson of the blueprint`);
   const s = shapes[lessonId];
@@ -849,7 +853,7 @@ function designFromBlueprint(island: 'ui-design' | 'interaction-design' | 'desig
   // The optional part's stages count only when it is added.
   const needs = withOptional ? [...s.stages, ...s.optionalStages ?? []] : s.stages;
   for (const stage of needs) {
-    const family = UI_STAGE_FAMILIES.find(f => f.pattern.test(stage));
+    const family = families.find(f => f.pattern.test(stage));
     if (!family) throw new Error(`${lessonId}: unknown engine stage ${stage}`);
     if (!family.built.includes(stage)) throw new Error(`${lessonId}: the ${family.capability} stage ${stage} is not built yet (the lesson needs ${needs.join(', ')})`);
   }
@@ -980,8 +984,8 @@ export function ixdFromBlueprint(lessonId: string, summary: string, minutes: num
  * blueprint's activities map as UI's and IXD's do: design-token-board and a11y-checker to dom-explorer, case-study-board
  * to dom-explorer or case-analysis, pipeline-diagram to dom-explorer; no activity is registered. W18d (token references
  * and tokens scoped to a selector) extends W18 and, like W18b and W18c, has no stage id of its own: DSY03 and DSY04's
- * aliases and theme overrides are W18. DSY11 (process-model, MD2) and DSY12 have no row yet: DSY11 waits for MD2, and
- * DSY12 publishes after DSY11 (an island's lessons are its first n).
+ * aliases and theme overrides are W18. DSY-4 (2026-12-11): DSY11 is process-model on model-diagram (BPMN, MD2) beside its
+ * case exercises, as SA06 pairs them, and DSY12 is the capstone (challenge-stages, as IXD14); every lesson has its row.
  */
 type DsyShape = UiShape;
 /** A page set with the panel and case exercises beside it: both capabilities are the lesson's own (as IXD's). */
@@ -1028,9 +1032,22 @@ export const DSY_SHAPES: Readonly<Record<string, DsyShape>> = {
   // output lines and team practices sorted, the pipeline's steps ordered (CA1). DSY-3's probe (2026-12-11): a fragment holds no script, so the
   // JSON is the text of a visible <pre>; the fixed script.js reads it and is the pipeline. No engine change.
   DSY10: dsyPage('pipeline-diagram', ['W1', 'W18', 'CA1'], ['advanced']),
+  // Governance and contribution (process-model, as SA07): the contribution process drawn in BPMN with lanes (MD1, MD2);
+  // governance models compared (CA1), a proposal triaged by a decision table (CA2), adoption as a derived rate and a
+  // chart (CA7, CA8). No page. The only row with model-diagram: dsyFromBlueprint adds its stage family.
+  DSY11: { blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none',
+    stages: ['MD1', 'MD2', 'CA1', 'CA2', 'CA7', 'CA8'], modes: [] },
+  // The capstone, a mini design system (challenge-stages, as IXD14): three token tiers and two themes on the panel (W18d,
+  // the page's switch clicked, W1; contrast, W15; the same across components, W16), three components' spec (CA1 matrix),
+  // their markup (advanced, W18c; W5), a component written on its own against requirements in both themes (challenge;
+  // W17's forced focus), documentation and the version plan (CA1, CA2).
+  DSY12: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['web-code', 'case-analysis', 'visualization'], visualization: 'challenge-stages',
+    stages: ['W1', 'W5', 'W15', 'W16', 'W17', 'W18', 'CA1', 'CA2'], modes: ['intermediate', 'advanced', 'challenge'] },
 };
+/** DSY-4: DSY11 draws BPMN, so this island's lessons may also need model-diagram's stages (as SA's). */
+const DSY_STAGE_FAMILIES = [...UI_STAGE_FAMILIES, { pattern: /^MD\d$/, capability: 'model-diagram' as const, built: MODEL_STAGES_BUILT }];
 export function dsyFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
-  return designFromBlueprint('design-systems', 'a design systems', DSY_SHAPES, lessonId, summary, minutes, false);
+  return designFromBlueprint('design-systems', 'a design systems', DSY_SHAPES, lessonId, summary, minutes, false, DSY_STAGE_FAMILIES);
 }
 /**
  * WEB-0 (2026-11-23): a web foundations lesson written from its blueprint outline (slug, title, objectives, concepts,
@@ -1428,6 +1445,8 @@ const designSystems: Outline[] = [
   dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45),
   dsyFromBlueprint('DSY09', '用語意化版本標示元件庫變更的影響並算出下一個版本號，寫出使用者看得懂的變更紀錄，為一個元件規劃廢棄、公告與遷移，決定何時可以移除。', 50),
   dsyFromBlueprint('DSY10', '看懂 token 從設計工具到程式的輸出管線，只修改一份 token 來源，讓同一組 token 輸出成網頁的 CSS 變數與 App 的常數，並找出破壞單一來源的做法。', 60),
+  dsyFromBlueprint('DSY11', '比較集中式與聯邦式治理各適合什麼情況，以 BPMN 畫出一個新元件從提案、審查到發布的貢獻流程，用決策表決定提案要不要收進設計系統，再從使用紀錄算出採用率，分辨它說了什麼、沒說什麼。', 50),
+  dsyFromBlueprint('DSY12', '替一個剛獨立的小產品建立迷你設計系統：三層 token 與兩個主題、三個元件的規格與無障礙要求、一個自己完成的元件，最後寫出文件的結構與第一版之後的版本計畫。', 100),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */

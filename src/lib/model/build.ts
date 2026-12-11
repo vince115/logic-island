@@ -1,4 +1,4 @@
-import type { ModelDiagram, ModelEdge, ModelGroup, ModelMember, ModelMemberTerm, ModelNode, ModelVisibility } from './types';
+import type { ModelDiagram, ModelEdge, ModelFragment, ModelGroup, ModelMember, ModelMemberTerm, ModelNode, ModelVisibility } from './types';
 
 /*
  * Builders for lesson content (SA07, MIS04, MIS08): a diagram written with names instead of ids. The engine, the
@@ -56,4 +56,15 @@ export function classes(spec: { nodes: [kind: string, name: string, members?: st
   const nodes: ModelNode[] = spec.nodes.map(([kind, name, members], i) => ({ id: `${prefix}n${i + 1}`, kind, name, ...members ? { members: members.map(t => member(t, kind === 'enumeration')) } : {} }));
   const list = spec.links ?? [], edges = links(nodes, list.map(([kind, from, to, , label]): Link => [kind, from, to, label]), prefix);
   return { notation: 'class', nodes, edges: edges.map((e, i) => { const ends = list[i][3]; return ends ? { ...e, ends: { from: ends[0], to: ends[1] } } : e; }) };
+}
+
+/**
+ * MD4: a sequence diagram from names: actors and lifelines [kind, name, class] from left to right, messages [kind, from,
+ * to, text] in order, and fragments [kind, parts], each part [guard, first, last] by message number (from 1). Ids:
+ * `${prefix}n1…`, `${prefix}e1…`, `${prefix}f1…`.
+ */
+export function sequence(spec: { nodes: [kind: string, name: string, type?: string][]; messages?: Link[]; fragments?: [kind: string, parts: [guard: string, first: number, last: number][]][] }, prefix = ''): ModelDiagram {
+  const nodes: ModelNode[] = spec.nodes.map(([kind, name, type], i) => ({ id: `${prefix}n${i + 1}`, kind, name, ...type ? { type } : {} }));
+  const fragments = (spec.fragments ?? []).map(([kind, parts], i): ModelFragment => ({ id: `${prefix}f${i + 1}`, kind, operands: parts.map(([guard, first, last]) => ({ guard, first: `${prefix}e${first}`, last: `${prefix}e${last}` })) }));
+  return { notation: 'sequence', nodes, edges: links(nodes, spec.messages ?? [], prefix), ...fragments.length ? { fragments } : {} };
 }
