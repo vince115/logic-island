@@ -117,7 +117,7 @@ describe('world registry (F.0)', () => {
     expect(labIslandConfig.labs).toEqual(['array', 'stack', 'queue', 'binary-search', 'bubble-sort', 'bfs']);
   });
 
-  it('marks the three existing islands, the database island (F.1d), PL (course production batches 1–5) CN (CN-1 to CN-5) AIF (AIF-1 to AIF-5) LNX (LNX-1 to LNX-5), SRV (SRV-1 to SRV-5) WEB (WEB-1 to WEB-5) RWD (RWD-1 to RWD-3) MOB (MOB-1 to MOB-3), DKR (DKR-1 to DKR-6), CICD (CICD-1 to CICD-7) KUB (KUB-1 to KUB-5), FE (FE-1 to FE-5), UI (UI-1 to UI-5) and IXD (IXD-1a to IXD-4) complete, GEN open (GEN-1), LLM open (LLM-1), SA open (SA-1), MIS open (MIS-1), OPS open (OPS-1), CLD open (CLD-1), and the other five planned', () => {
+  it('marks the three existing islands, the database island (F.1d), PL (course production batches 1–5) CN (CN-1 to CN-5) AIF (AIF-1 to AIF-5) LNX (LNX-1 to LNX-5), SRV (SRV-1 to SRV-5) WEB (WEB-1 to WEB-5) RWD (RWD-1 to RWD-3) MOB (MOB-1 to MOB-3), DKR (DKR-1 to DKR-6), CICD (CICD-1 to CICD-7) KUB (KUB-1 to KUB-5), FE (FE-1 to FE-5), UI (UI-1 to UI-5) and IXD (IXD-1a to IXD-4) complete, GEN open (GEN-1), LLM open (LLM-1), SA open (SA-1), MIS open (MIS-1), OPS open (OPS-1), CLD open (CLD-1), ML open (ML-1), and the other three planned', () => {
     expect(subjectIslands.filter(i => i.status === 'complete').map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'ai-foundations', 'ui-design', 'interaction-design', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
     // Course production batch 5 published PL20, the last of 20: every PL lesson is written, but its map stays planned
     // (an island's 3D look is set by hand in IslandConfig.mapState, never by its lessons).
@@ -137,8 +137,10 @@ describe('world registry (F.0)', () => {
     // IXD-4 published IXD14, the last of 14: the interaction design island is complete, the design region's second; its map stays planned too.
     // OPS-1 published OPS01–OPS04 of 20: the AI engineering island is open (available) in the ai region; its map stays planned.
     // DSY-1 published DSY01–DSY03 of 12: the design systems island is open (available), the design region's third; its map stays planned.
-    expect(subjectIslands.filter(i => i.status === 'available').map(i => i.id)).toEqual(['systems-analysis', 'information-systems', 'large-language-models', 'generative-ai', 'ai-engineering', 'design-systems', 'cloud-infrastructure']);
+    expect(subjectIslands.filter(i => i.status === 'available').map(i => i.id)).toEqual(['systems-analysis', 'information-systems', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'design-systems', 'cloud-infrastructure']);
     expect(getIsland('design-systems')).toMatchObject({ status: 'available', mapState: 'planned' });
+    // ML-1 published ML01–ML04 of 25: the machine-learning island is open (available) in the ai region; its map stays planned.
+    expect(getIsland('machine-learning')).toMatchObject({ status: 'available', mapState: 'planned' });
     expect(getIsland('ai-engineering')).toMatchObject({ status: 'available', mapState: 'planned' });
     // CLD-1 published CLD01–CLD02 of 15: the cloud infrastructure island is open (available) in the systems region; its map stays planned.
     expect(getIsland('cloud-infrastructure')).toMatchObject({ status: 'available', mapState: 'planned' });
@@ -168,7 +170,7 @@ describe('world registry (F.0)', () => {
     expect(getIsland('ai-foundations')).toMatchObject({ status: 'complete', mapState: 'planned' });
     expect(getIsland('programming-languages')).toMatchObject({ status: 'complete', mapState: 'planned' });
     expect(getIsland('networks')).toMatchObject({ status: 'complete', mapState: 'planned' });
-    expect(subjectIslands.filter(i => i.status === 'planned')).toHaveLength(4); // FE-1 opened the frontend island; SA-1: − systems-analysis; MIS-1: − information-systems; UI-1: − ui-design; IXD-1a: − interaction-design; OPS-1: − ai-engineering; DSY-1: − design-systems; CLD-1: − cloud-infrastructure
+    expect(subjectIslands.filter(i => i.status === 'planned')).toHaveLength(3); // FE-1 opened the frontend island; SA-1: − systems-analysis; MIS-1: − information-systems; UI-1: − ui-design; IXD-1a: − interaction-design; OPS-1: − ai-engineering; DSY-1: − design-systems; CLD-1: − cloud-infrastructure; ML-1: − machine-learning
     // UI-1: the design region has its first open island; its other three stay planned. IXD-1a: the second, interaction-design; two stay planned.
     // DSY-1: the third, design-systems; only ux-research stays planned.
     expect(regionStatus('design')).toBe('available');
@@ -190,8 +192,8 @@ describe('world registry (F.0)', () => {
     }
   });
 
-  it('gives the curriculum the same three islands as before, then the database island (F.1a), PL (batch 1), CN (CN-1) and the later islands in region order (GEN-1 after LLM, DKR-1 between LNX and SRV, CICD-1 after SRV, KUB-1 after CICD, FE-1 after WEB, SA-1 after CN, MIS-1 after SA, UI-1 after GEN: the design region between ai and web, IXD-1a after UI, OPS-1 after GEN: the ai region\'s last open island, DSY-1 after IXD, CLD-1 between SRV and CICD)', () => {
-    expect(curriculumIslands.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
+  it('gives the curriculum the same three islands as before, then the database island (F.1a), PL (batch 1), CN (CN-1) and the later islands in region order (GEN-1 after LLM, DKR-1 between LNX and SRV, CICD-1 after SRV, KUB-1 after CICD, FE-1 after WEB, SA-1 after CN, MIS-1 after SA, UI-1 after GEN: the design region between ai and web, IXD-1a after UI, OPS-1 after GEN: the ai region\'s last open island, DSY-1 after IXD, CLD-1 between SRV and CICD, ML-1 between AIF and LLM)', () => {
+    expect(curriculumIslands.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
     expect(curriculumIslands.find(i => i.id === 'databases')).toMatchObject({ name: '資料庫應用島', englishName: 'Database Applications', summary: planning.islands.databases.description });
     expect(curriculumIslands.find(i => i.id === 'programming-languages')).toMatchObject({ name: planning.islands['programming-languages'].name, summary: planning.islands['programming-languages'].description });
     expect(curriculumIslands.slice(0, 3)).toEqual([

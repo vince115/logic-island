@@ -13,12 +13,12 @@
 
 ## 總覽
 
-已發布 **341／520**（65.6%）；規劃中 179。
+已發布 **345／520**（66.3%）；規劃中 175。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 141 | 19 | 88.1% |
-| AI 人工智慧群島 | 29 | 131 | 18.1% |
+| AI 人工智慧群島 | 33 | 127 | 20.6% |
 | 數位設計群島 | 35 | 21 | 62.5% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 81 | 8 | 91.0% |
@@ -27,7 +27,7 @@
 
 **設計系統島（DSY）**：DSY07 把無障礙內建到元件、DSY08 設計系統文件、DSY09 版本、變更紀錄與廢棄、DSY10 設計到程式：Token 輸出管線、DSY11 治理與貢獻流程。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
 
-能力缺口中最優先的是 **機器學習島（ML）**：需要 python-code + data-explorer (fixed datasets, metrics computed in the browser)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 39 堂。
+能力缺口中最優先的是 **機器學習島（ML）**：需要 ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only)；先修已滿足、可依序撰寫的有 21 堂，前 5 堂解鎖其他島的 38 堂。
 
 選擇規則：島嶼的課程能力已可用或已備妥 → 先修已滿足（編號即位置，只能從下一個未發布的編號連續往後）→ 解鎖其他島的課程較多 → 區域與島嶼順序。
 
@@ -44,7 +44,7 @@
 | 程式與資訊群島 | 系統分析與設計島（SA） | 7／20 | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2 built (the flow core, BPMN with pools and lanes, DFD with levels, numbering and balancing, the layered layout, path checks and fixed diagrams; process-model, implemented since SA07 uses it) and used by SA07; MD3–MD6 (class, sequence, activity and state, component and C4) not built | 缺少 | SA08–SA20（13 堂） | 缺少課程能力 |
 | 程式與資訊群島 | 管理資訊系統島（MIS） | 14／20 | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09 and CA7–CA10 for MIS10 and MIS12–MIS14 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 缺少 | MIS15–MIS20（6 堂） | 缺少課程能力 |
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
-| AI 人工智慧群島 | 機器學習島（ML） | 0／25 | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 缺少 | ML01–ML25（25 堂） | 缺少課程能力 |
+| AI 人工智慧群島 | 機器學習島（ML） | 4／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 缺少 | ML05–ML25（21 堂） | 缺少課程能力 |
 | AI 人工智慧群島 | 深度學習島（DL） | 0／25 | python-code + precomputed training curves (T3) | 缺少 | — | 缺少課程能力；DL01 需要尚未發布的 ML09 |
 | AI 人工智慧群島 | 大型語言模型島（LLM） | 3／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code | 已備妥（可開始撰寫） | — | LLM04 需要尚未發布的 DL18 |
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 2／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN03 需要尚未發布的 DL01 |
@@ -71,7 +71,7 @@
 
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
-| 機器學習島（ML） | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 25 | 39 | — |
+| 機器學習島（ML） | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 21 | 38 | ENG-ML1a (#170) built data-explorer, PY1 (#177) the science environment; ML-1 opened the island with ML01–ML04 (mlFromBlueprint, ML_SHAPES); ML05 on need the next engine stages (ML0_MACHINE_LEARNING_CAPABILITY.md §2), so the status stays missing until ME1 is built |
 | 系統分析與設計島（SA） | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2 built (the flow core, BPMN with pools and lanes, DFD with levels, numbering and balancing, the layered layout, path checks and fixed diagrams; process-model, implemented since SA07 uses it) and used by SA07; MD3–MD6 (class, sequence, activity and state, component and C4) not built | 13 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md). SA-0b built model-diagram MD1 (the core and the use-case notation, SA0_MODEL_DIAGRAM_CAPABILITY.md §18; the product owner decided §14.1 on 2026-12-06), so SA06 is writable (SA_SHAPES row: uml-designer, model-diagram + case-analysis, MD1 + CA1); SA-2a published SA06 (use-case modeling: the structured editor without a canvas, 本課的規則 told apart from UML's own, the owner's decisions §14.1a; uml-designer implemented). MD2 (2026-12-09) built the flow core, BPMN and DFD (SA0_MODEL_DIAGRAM_CAPABILITY.md §19) and registered process-model on model-diagram, so SA07 has its SA_SHAPES row (process-model, model-diagram, MD1 + MD2); SA-2b (2026-12-09) published SA07 (process modeling: a context diagram, a level-1 DFD under a fixed context diagram and a BPMN diagram with lanes; BPMN's and DFD's own rules told apart from 本課的規則; process-model implemented). The status stays missing: SA08–SA20 need MD3–MD6 and CA4–CA6 and have no SA_SHAPES row yet, and program-code pairing (†) comes with MD3 |
 | 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09 and CA7–CA10 for MIS10 and MIS12–MIS14 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 6 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), MIS-3a (2026-12-06, MIS0 §14) built the case-analysis stages CA7 (derived columns, ratio, group ranks, totals), CA9 (data quality rules, the violations query, the rules exercise) and CA8 (server-drawn bar and line charts, the chart query, grid decision tables) and registered kpi-dashboard on case-analysis (planned until a complete lesson uses it), so MIS_SHAPES has rows MIS06–MIS09; MIS-3 (2026-12-08, batch 78) published MIS06–MIS09 on them (kpi-dashboard implemented by MIS07 and MIS09; MIS08 as step tables like MIS04, no BPMN drawings); MIS-4a (2026-12-09, MIS0 §16) built the case-analysis stage CA10 (supply-chain runs: virtual tables per tier and a summary, a lazily loaded week-by-week explorer on worked examples) and the SQL datasets warehouse and warehouse-b (a star schema), so MIS_SHAPES has rows MIS10–MIS14 (MIS11 on sql + er-diagram); MIS-4b (2026-12-09, batch 81, MIS0 §17) published MIS10–MIS14 on them (MIS10 the supply chain on CA10 with its explorer, MIS11 the warehouse on sql-playground with sql + er-diagram, MIS12 a third kpi-dashboard lesson, MIS13 and MIS14 on CA1, CA2 and CA7); MIS-BPMN (2026-12-09, MIS0 §18) added BPMN to MIS04 and MIS08 as version 1.1.0 on model-diagram MD1–MD2 (SA0 §19; one BPMN example and one BPMN exercise each, the activity stays case-analysis), closing §9.1a's tracked follow-up; MIS15 on still waits for CA11 and misFromBlueprint refuses them; the status is the lead's to set |
 | UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
@@ -85,7 +85,7 @@
 | 軟體工程 | 73／86 | 否 |
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 65／84 | 否 |
-| AI 研究 | 62／142 | 否 |
+| AI 研究 | 66／142 | 否 |
 | AI 應用工程 | 38／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 35／56 | 否 |
@@ -331,24 +331,24 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| ML01 | 機器學習工作流程 | 待能力 | AIF01 | pipeline-diagram | 課程能力 |
-| ML02 | NumPy 與 pandas 資料處理 | 待能力 | ML01、F12 | data-explorer | 課程能力、先修 ML01 |
-| ML03 | 探索式資料分析 EDA | 待能力 | ML02 | data-explorer | 課程能力、先修 ML02 |
-| ML04 | 資料前處理與資料切分 | 待能力 | ML03 | data-explorer | 課程能力、先修 ML03 |
-| ML05 | 線性迴歸 | 待能力 | ML04 | regression-explorer | 課程能力、先修 ML04 |
+| ML01 | 機器學習工作流程 | 已發布（閘門通過） | AIF01 | data-explorer | — |
+| ML02 | NumPy 與 pandas 資料處理 | 已發布（閘門通過） | ML01、F12 | data-explorer | — |
+| ML03 | 探索式資料分析 EDA | 已發布（閘門通過） | ML02 | data-explorer | — |
+| ML04 | 資料前處理與資料切分 | 已發布（閘門通過） | ML03 | data-explorer | — |
+| ML05 | 線性迴歸 | 待能力 | ML04 | regression-explorer | 課程能力 |
 | ML06 | 過擬合與欠擬合 | 待能力 | ML05 | regression-explorer | 課程能力、先修 ML05 |
 | ML07 | 正則化：Ridge 與 Lasso | 待能力 | ML06 | regression-explorer | 課程能力、先修 ML06 |
-| ML08 | k-NN 最近鄰分類 | 待能力 | ML04 | classification-explorer | 課程能力、先修 ML04 |
+| ML08 | k-NN 最近鄰分類 | 待能力 | ML04 | classification-explorer | 課程能力 |
 | ML09 | 邏輯迴歸 | 待能力 | ML05 | classification-explorer | 課程能力、先修 ML05 |
-| ML10 | 單純貝氏分類器 | 待能力 | ML04、AIF13 | probability-explorer | 課程能力、先修 ML04 |
-| ML11 | 決策樹 | 待能力 | ML04 | decision-tree-explorer | 課程能力、先修 ML04 |
+| ML10 | 單純貝氏分類器 | 待能力 | ML04、AIF13 | probability-explorer | 課程能力 |
+| ML11 | 決策樹 | 待能力 | ML04 | decision-tree-explorer | 課程能力 |
 | ML12 | 集成學習：Bagging 與隨機森林 | 待能力 | ML11 | decision-tree-explorer | 課程能力、先修 ML11 |
 | ML13 | 梯度提升 | 待能力 | ML12 | decision-tree-explorer | 課程能力、先修 ML12 |
 | ML14 | 支援向量機 SVM | 待能力 | ML09 | classification-explorer | 課程能力、先修 ML09 |
-| ML15 | 特徵工程 | 待能力 | ML04 | data-explorer | 課程能力、先修 ML04 |
-| ML16 | k-means 分群 | 待能力 | ML04 | clustering-explorer | 課程能力、先修 ML04 |
+| ML15 | 特徵工程 | 待能力 | ML04 | data-explorer | 課程能力 |
+| ML16 | k-means 分群 | 待能力 | ML04 | clustering-explorer | 課程能力 |
 | ML17 | 階層式分群與 DBSCAN | 待能力 | ML16 | clustering-explorer | 課程能力、先修 ML16 |
-| ML18 | 主成分分析 PCA | 待能力 | ML04 | data-explorer | 課程能力、先修 ML04 |
+| ML18 | 主成分分析 PCA | 待能力 | ML04 | data-explorer | 課程能力 |
 | ML19 | 模型評估指標 | 待能力 | ML09 | metric-explorer | 課程能力、先修 ML09 |
 | ML20 | 交叉驗證 | 待能力 | ML19 | metric-explorer | 課程能力、先修 ML19 |
 | ML21 | 不平衡資料處理 | 待能力 | ML20 | metric-explorer | 課程能力、先修 ML20 |
@@ -366,9 +366,9 @@
 | DL03 | 梯度下降 | 待能力 | DL02 | gradient-descent | 課程能力、先修 DL02 |
 | DL04 | 計算圖與連鎖律 | 待能力 | DL03 | backprop-graph | 課程能力、先修 DL03 |
 | DL05 | 反向傳播 | 待能力 | DL04 | backprop-graph | 課程能力、先修 DL04 |
-| DL06 | 從零實作多層感知器 | 待能力 | DL05、ML02 | training-curves | 課程能力、先修 DL05、ML02 |
+| DL06 | 從零實作多層感知器 | 待能力 | DL05、ML02 | training-curves | 課程能力、先修 DL05 |
 | DL07 | 權重初始化與梯度消失 | 待能力 | DL06 | training-curves | 課程能力、先修 DL06 |
-| DL08 | PyTorch 入門 | 待能力 | DL05、ML02 | backprop-graph | 課程能力、先修 DL05、ML02 |
+| DL08 | PyTorch 入門 | 待能力 | DL05、ML02 | backprop-graph | 課程能力、先修 DL05 |
 | DL09 | PyTorch 模型與訓練迴圈 | 待能力 | DL08 | training-curves | 課程能力、先修 DL08 |
 | DL10 | PyTorch 資料集與 DataLoader | 待能力 | DL09 | pipeline-diagram | 課程能力、先修 DL09 |
 | DL11 | 最佳化器：SGD、Momentum 與 Adam | 待能力 | DL09 | gradient-descent | 課程能力、先修 DL09 |
@@ -485,7 +485,7 @@
 | OPS07 | GPU 推論與批次處理 | 待能力 | OPS02 | deployment-simulator | 課程能力 |
 | OPS08 | 自動擴展與負載管理 | 待能力 | OPS06 | deployment-simulator | 課程能力、先修 OPS06 |
 | OPS09 | 模型註冊與版本管理 | 待能力 | OPS05、ML20 | pipeline-diagram | 課程能力、先修 OPS05、ML20 |
-| OPS10 | 資料與特徵管線 | 待能力 | OPS01、ML02 | pipeline-diagram | 課程能力、先修 ML02 |
+| OPS10 | 資料與特徵管線 | 待能力 | OPS01、ML02 | pipeline-diagram | 課程能力 |
 | OPS11 | AI 系統的 CI／CD | 待能力 | OPS06、SA16 | pipeline-diagram | 課程能力、先修 OPS06、SA16 |
 | OPS12 | 持續訓練與再訓練 | 待能力 | OPS09、OPS10、OPS11 | pipeline-diagram | 課程能力、先修 OPS09、OPS10、OPS11 |
 | OPS13 | AI 系統可觀測性 | 待能力 | OPS02 | monitoring-dashboard | 課程能力 |
