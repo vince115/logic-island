@@ -2,8 +2,10 @@ import { parseNumber } from '@/lib/number-answer';
 import { bayesProblems, fitBayes, MAX_TEXT, priorOf, readText, scoreBayes, wordProbability, type Bayes, type BayesSpec, type Reading } from './bayes';
 import { accuracyOf, bestCurve, binaryPoints, byPenalty, classesOf, classificationProblems, classify, confusionAt, CONFUSION, curveLoss, decisionAt, fitClassifier, marginOf, neighborsOf, positives, scoreClassifier, slackAt, streetAt, streetOf, supportRows, supportUnsure, type Classifier, type ClassificationSpec, type Confusion } from './classification';
 import { GAMMA_RANGE, penaltiesOf, type Kernel } from './svm';
+import { bestStep, derive, featureProblems, filterRanking, forwardPath, learns, trainCorrelation, type FeatureSet } from './features';
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
-import { PARTS, prepare, prepProblems, score, type Part, type PrepSpec } from './prep';
+import { PARTS, prepare, prepProblems, score, splitRows, type Part, type PrepSpec } from './prep';
+import { isSeed } from '@/lib/llm/prng';
 import { ALPHAS, descend, errorsByDegree, fitRegression, isPenalized, lineError, MAX_DEGREE, MAX_STEPS, METRICS, penaltyPath, predictWith, regressionProblems, sampledFrom, scorePart, standardize, type Fit, type Metric, type RegressionSpec } from './regression';
 import { boxPlot, correlation, duplicateRows, groupsOf, histogram, MAX_BINS, mostCommon, pairsOf, stat, valuesOf, type Stat } from './stats';
 import { accuracyByDepth, accuracyByTrees, boostedAt, cutsOf, depthOf, ensembleProblems, errorsByRound, fitBoosting, fitForest, fitTree, impurityOf, leafOf, leavesOf, MAX_DEPTH, outOfBag, rankedSplits, reportSplit, scoreForest, scoreTree, treeProblems, votesOf,
@@ -145,7 +147,36 @@ export interface MarginExplorer {
 }
 /** The C values the kernels view offers: every kernel allows them. */
 export const KERNEL_PENALTIES = [0.01, 0.1, 1, 10];
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer;
+/**
+ * ME4 (ENG-ML6a, docs/curriculum/ML6A_FEATURE_EXPLORER.md): feature engineering on a table. table: the table with the new
+ * columns; compare: a linear regression on the features ticked, next to the last ones; bins: a number column as a line
+ * and as groups; encoding: a category's target means, learned from the training rows or (a leak) from every row;
+ * selection: the filter (correlation), wrapper (forward selection) and embedded (lasso) methods.
+ */
+export const FEATURE_VIEWS = ['table', 'compare', 'bins', 'encoding', 'selection'] as const;
+export type FeatureView = typeof FEATURE_VIEWS[number];
+export interface FeatureExplorer {
+  type: 'feature';
+  id: string; title: string; description: string;
+  /** The source table; the explorer adds `features` to it. */
+  dataset: string;
+  views: FeatureView[];
+  features: FeatureSet;
+  /** The columns that can be ticked (the source's and the steps'), and those ticked at first. */
+  candidates: string[];
+  start: string[];
+  /** The bins view's number column at first, how it is cut and into how many groups; needed when `views` has bins. */
+  bins?: { column: string; method: 'width' | 'quantile'; bins: number };
+  /** The encoding view's category column at first and its smoothing; needed when `views` has encoding. */
+  encode?: { column: string; smoothing: number };
+  /** The selection view's lasso α at first, one of SELECTION_ALPHAS; needed when `views` has selection. */
+  selection?: { alpha: number };
+}
+export const SMOOTHINGS = [0, 1, 5, 20];
+export const SELECTION_ALPHAS = [0.1, 0.3, 1, 3, 10];
+/** ME4: a table made from another by a feature set; queries and explorers name it by its id like any dataset. */
+export interface DerivedDataset { id: string; title: string; note: string; from: string; features: FeatureSet }
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin';
@@ -242,6 +273,19 @@ export type MlQuery = { dataset: string } & (
   | { of: 'slack'; classification: ClassificationSpec; row: number }
   /** The C (of those the kernel allows) with the highest accuracy on a part; on a tie, the smallest. */
   | { of: 'best-penalty'; classification: ClassificationSpec; part: Part }
+  /** ENG-ML6a. A cell (row from 1) of a number column, or of a category or text column. */
+  | { of: 'value-at'; row: number; column: string }
+  | { of: 'label-at'; row: number; column: string }
+  /** An edge (0…k) a bins step of the feature set learned; the dataset is its source. */
+  | { of: 'bin-edge'; features: FeatureSet; step: string; edge: number }
+  /** The correlation of two columns over the training rows of a split. */
+  | { of: 'train-correlation'; x: string; y: string; split: PrepSpec['split'] }
+  /** The label of the number candidate ranked `rank` (from 1) by the size of its training correlation with the target. */
+  | { of: 'filter-rank'; candidates: string[]; target: string; split: PrepSpec['split']; rank: number }
+  /** Forward selection over the regression's features: the label of the one added at a step (from 1), or the validation RMSE after it (0: the mean alone). */
+  | { of: 'forward-feature'; regression: RegressionSpec; step: number }
+  | { of: 'forward-error'; regression: RegressionSpec; step: number }
+  | { of: 'best-forward'; regression: RegressionSpec }
 );
 export type MlValue = { type: 'number'; value: number } | { type: 'text'; value: string } | { type: 'set'; items: string[] };
 
@@ -258,24 +302,35 @@ export type MlExercise = {
   /** Each item belongs to one category (by index). The key is authored; `why` says the reason, shown once the item is wrong. */
   | { kind: 'classify'; categories: string[]; items: { id: string; text: string; answer: number; why: string }[] }
 );
-export interface MlLessonContent { datasets: MlDataset[]; explorers: MlExplorer[]; exercises: MlExercise[] }
+export interface MlLessonContent { datasets: MlDataset[]; explorers: MlExplorer[]; exercises: MlExercise[]; /** ME4: tables made from the datasets. */ derived?: DerivedDataset[] }
 
 /** The keys of a learner's answer: `value`, `choice` (an option's index), each blank's id, or each item's id (a category's index). */
 export const answerKeys = (e: MlExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'classify' ? e.items.map(i => i.id) : [e.kind === 'choice' ? 'choice' : 'value'];
 export const blanksOf = (e: MlExercise): MlBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'value' ? [e.blank] : [];
-export function datasetOf(c: Pick<MlLessonContent, 'datasets'>, id: string): MlDataset {
+const made = new WeakMap<DerivedDataset, MlDataset>();
+/** A dataset by its id: one of the lesson's, or a table derived from one (made once per derived dataset object). */
+export function datasetOf(c: Pick<MlLessonContent, 'datasets' | 'derived'>, id: string): MlDataset {
   const d = c.datasets.find(x => x.id === id);
-  if (!d) throw new Error(`no dataset ${id}`);
-  return d;
+  if (d) return d;
+  const x = c.derived?.find(k => k.id === id);
+  if (!x) throw new Error(`no dataset ${id}`);
+  let table = made.get(x);
+  if (!table) {
+    const base = c.datasets.find(k => k.id === x.from);
+    if (!base) throw new Error(`no dataset ${x.from}`);
+    table = derive(base, x.features, x.id, x.title, x.note).dataset;
+    made.set(x, table);
+  }
+  return table;
 }
 
 const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns', 'zero-weights', 'neighbors', 'support-rows'];
-const TEXTS: readonly MlQuery['of'][] = ['most-common', 'best-group', 'class', 'text-class', 'best-feature', 'tree-class'];
+const TEXTS: readonly MlQuery['of'][] = ['most-common', 'best-group', 'class', 'text-class', 'best-feature', 'tree-class', 'label-at', 'filter-rank', 'forward-feature'];
 /** Whether the query gives a number, a text or a set: known without the data. */
 export const shapeOf = (q: MlQuery): MlValue['type'] => SETS.includes(q.of) ? 'set' : TEXTS.includes(q.of) ? 'text' : 'number';
 
 /** A query's value; throws when it names something the data does not have, or when there is no answer. */
-export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): MlValue {
+export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | 'derived'>): MlValue {
   const d = datasetOf(c, q.dataset), unfit = checkedQuery(q);
   if (unfit.length) throw new Error(unfit.join('; '));
   const number = (value: number): MlValue => { if (!Number.isFinite(value)) throw new Error('the data gives no number'); return { type: 'number', value }; };
@@ -308,6 +363,19 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): 
     return first;
   };
   const sound = (prep: PrepSpec) => { const p = prepProblems(d, prep); if (p.length) throw new Error(p.join('; ')); return prepare(d, prep); };
+  /** Every row, split: the columns must have no gap, or the rows a model trains on would not be these. */
+  const whole = (split: PrepSpec['split'], columns: string[]) => {
+    const at = columns.map(id => columnIndex(d, id));
+    if (rowsOf(d).some(r => at.some(j => r[j] === null))) throw new Error('the columns have missing values');
+    if (!isSeed(split.seed) || !(split.test > 0) || !((split.validation ?? 0) >= 0) || !(split.test + (split.validation ?? 0) < 1)) throw new Error('the split is not sound');
+    return splitRows(rowsOf(d).map((_, i) => i), split);
+  };
+  const forward = (spec: RegressionSpec) => {
+    const p = regressionProblems(d, spec);
+    if (p.length) throw new Error(p.join('; '));
+    if (!((spec.split.validation ?? 0) > 0)) throw new Error('forward selection needs validation rows');
+    return forwardPath(d, spec);
+  };
   switch (q.of) {
     case 'rows': return number(rowsWhere(d, q.where).length);
     case 'stat': return number(stat(d, q.column, q.stat, rowsWhere(d, q.where)));
@@ -476,6 +544,43 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): 
       if (!list[0] || list[0].accuracy[q.part] === undefined) throw new Error(`there are no ${q.part} rows`);
       return number(list.reduce((best, x) => x.accuracy[q.part]! > best.accuracy[q.part]! ? x : best).c);
     }
+    case 'value-at': case 'label-at': {
+      const cell = rowsOf(d)[q.row - 1]?.[columnIndex(d, q.column)];
+      if (cell === undefined) throw new Error(`there is no row ${q.row}`);
+      if (q.of === 'value-at') { if (typeof cell !== 'number') throw new Error(`column ${q.column} is not a number column`); return number(cell); }
+      if (typeof cell !== 'string') throw new Error(`column ${q.column} is a number column: ask for value-at`);
+      return { type: 'text', value: cell };
+    }
+    case 'bin-edge': {
+      const p = featureProblems(d, q.features);
+      if (p.length) throw new Error(p.join('; '));
+      const l = derive(d, q.features).learned.find(x => x.step === q.step);
+      if (l?.kind !== 'bins') throw new Error(`there is no bins step ${q.step}`);
+      if (!Number.isInteger(q.edge) || q.edge < 0 || q.edge >= l.edges.length) throw new Error(`the edges are 0…${l.edges.length - 1}`);
+      return number(l.edges[q.edge]);
+    }
+    case 'train-correlation': return number(trainCorrelation(d, q.x, q.y, whole(q.split, [q.x, q.y])));
+    case 'filter-rank': {
+      for (const id of [...q.candidates, q.target]) columnIndex(d, id);
+      const ranked = filterRanking(d, q.candidates, q.target, whole(q.split, [...q.candidates, q.target])), x = ranked[q.rank - 1];
+      if (!x) throw new Error(`there is no rank ${q.rank} among ${ranked.length} number candidates`);
+      const near = (o?: { r: number }) => o && Math.abs(Math.abs(o.r) - Math.abs(x.r)) <= 1e-9;
+      if (near(ranked[q.rank - 2]) || near(ranked[q.rank])) throw new Error(`rank ${q.rank} is tied`);
+      return { type: 'text', value: labelOf(d, x.column) };
+    }
+    case 'forward-feature': case 'forward-error': case 'best-forward': {
+      const path = forward(q.regression);
+      if (q.of === 'best-forward') {
+        const k = bestStep(path), others = path.filter((_, i) => i !== k).map(s => s.error - path[k].error);
+        if (others.some(e => e <= 1e-9 * path[k].error)) throw new Error('two steps tie for the least validation error');
+        return number(k);
+      }
+      const s = path[q.step];
+      if (!Number.isInteger(q.step) || !s || (q.of === 'forward-feature' && q.step < 1)) throw new Error(`the steps are ${q.of === 'forward-feature' ? 1 : 0}…${path.length - 1}`);
+      if (q.of === 'forward-error') return number(s.error);
+      if (!(s.lead > 1e-9 * s.error)) throw new Error(`step ${q.step}: two candidates tie`);
+      return { type: 'text', value: labelOf(d, s.added!) };
+    }
   }
 }
 
@@ -534,8 +639,10 @@ export function referenceAnswer(e: MlExercise): Record<string, string> {
 function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   const problems: string[] = [];
   if (!x.title.trim() || !x.description.trim()) problems.push('needs a title and a description');
-  const d = c.datasets.find(s => s.id === x.dataset);
-  if (!d) return [...problems, `there is no dataset ${x.dataset}`];
+  let d: MlDataset;
+  try { d = datasetOf(c, x.dataset); } catch { return [...problems, `there is no dataset ${x.dataset}`]; }
+  if (x.type === 'feature') return [...problems, ...c.datasets.some(s => s.id === x.dataset) ? featureExplorerProblems(x, d) : ['a feature explorer shows one of the lesson\'s own datasets, not a derived one']];
+  problems.push(...splitProblems(x, x.dataset, c));
   return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : x.type === 'margin' ? marginExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
 const sliderProblems = (ranges: Record<string, SliderRange> | undefined) => Object.entries(ranges ?? {}).flatMap(([name, r]) => !(r.max > r.min) || !(r.step > 0) || !(r.start >= r.min && r.start <= r.max) ? [`the ${name} slider needs min < max, a step and a start between them`] : []);
@@ -627,6 +734,43 @@ function marginExplorerProblems(x: MarginExplorer, d: MlDataset): string[] {
   return [...problems, ...pointProblems(x, spec.features)];
 }
 
+function featureExplorerProblems(x: FeatureExplorer, base: MlDataset): string[] {
+  const problems = [...viewProblems(x.views, FEATURE_VIEWS), ...featureProblems(base, x.features)];
+  if (problems.length) return problems;
+  const d = derive(base, x.features).dataset, has = (v: FeatureView) => x.views.includes(v), type = (id: string) => d.columns.find(k => k.id === id)?.type;
+  if (x.candidates.length < 2 || new Set(x.candidates).size !== x.candidates.length) problems.push('needs at least two distinct candidates');
+  for (const id of x.candidates) if (!type(id) || type(id) === 'text' || id === x.features.target) problems.push(`candidate ${id} is not a number or category column other than the target`);
+  if (!x.start.length || x.start.some(id => !x.candidates.includes(id)) || new Set(x.start).size !== x.start.length) problems.push('starts with distinct candidates, at least one');
+  if (problems.length) return problems;
+  const spec: RegressionSpec = { features: x.start, target: x.features.target, split: x.features.split, scale: 'standard', model: { kind: 'ols' } };
+  problems.push(...regressionProblems(d, spec).map(p => `at the start: ${p}`));
+  if (has('bins') !== !!x.bins) problems.push('has a bins setting exactly when it has the bins view');
+  if (x.bins) {
+    if (base.columns.find(k => k.id === x.bins!.column)?.type !== 'number' || x.bins.column === x.features.target) problems.push(`the bins view starts with ${x.bins.column}, which is not a number column of the source other than the target`);
+    else if (featureProblems(base, { ...x.features, steps: [{ id: '__bins', label: '__bins', kind: 'bins', from: x.bins.column, method: x.bins.method, bins: x.bins.bins }] }).length) problems.push(`${x.bins.column} cannot be cut ${x.bins.method === 'width' ? 'evenly' : 'by quantiles'} into ${x.bins.bins} groups`);
+  }
+  if (has('encoding') !== !!x.encode) problems.push('has an encoding setting exactly when it has the encoding view');
+  if (x.encode) {
+    if (base.columns.find(k => k.id === x.encode!.column)?.type !== 'category') problems.push(`the encoding view starts with ${x.encode.column}, which is not a category column of the source`);
+    if (!SMOOTHINGS.includes(x.encode.smoothing)) problems.push(`the smoothing is one of ${SMOOTHINGS.join(', ')}`);
+  }
+  if (has('selection') !== !!x.selection) problems.push('has a lasso α exactly when it has the selection view');
+  if (x.selection && !SELECTION_ALPHAS.includes(x.selection.alpha)) problems.push(`the lasso α is one of ${SELECTION_ALPHAS.join(', ')}`);
+  if (has('selection') && !((x.features.split.validation ?? 0) > 0)) problems.push('the selection view needs validation rows: forward selection compares on them');
+  return problems;
+}
+
+/** Every split written in a query or an explorer. */
+const splitsIn = (x: unknown): PrepSpec['split'][] => !x || typeof x !== 'object' ? [] : Array.isArray(x) ? x.flatMap(splitsIn)
+  : Object.entries(x).flatMap(([k, v]) => k === 'split' && v && typeof v === 'object' && 'seed' in v ? [v as PrepSpec['split']] : splitsIn(v));
+/** On a derived table whose steps learned from the training rows, a model must split the rows the same way, or its test rows would be some of those. */
+function splitProblems(x: unknown, dataset: string, c: MlLessonContent): string[] {
+  const set = c.derived?.find(k => k.id === dataset)?.features;
+  if (!set || set.fitOn !== 'train' || !learns(set)) return [];
+  const same = (s: PrepSpec['split']) => s.test === set.split.test && (s.validation ?? 0) === (set.split.validation ?? 0) && s.seed === set.split.seed;
+  return splitsIn(x).some(s => !same(s)) ? [`${dataset} learned from its own training rows: split the rows as it does (test ${set.split.test}, validation ${set.split.validation ?? 0}, seed ${set.split.seed})`] : [];
+}
+
 function dataExplorerProblems(x: DataExplorer, d: MlDataset): string[] {
   const problems: string[] = [];
   problems.push(...viewProblems(x.views, DATA_VIEWS));
@@ -658,6 +802,16 @@ export function mlContentProblems(c: MlLessonContent): string[] {
     if (!c.explorers.some(x => x.dataset === d.id)) problems.push(`dataset ${d.id}: no explorer shows it`);
   }
   if (problems.length) return problems;
+  for (const x of c.derived ?? []) {
+    unique(x.id);
+    const base = c.datasets.find(d => d.id === x.from);
+    if (!x.title.trim() || !x.note.trim()) problems.push(`derived ${x.id}: needs a title and a note`);
+    if (!base) { problems.push(`derived ${x.id}: there is no dataset ${x.from}`); continue; }
+    problems.push(...featureProblems(base, x.features).map(p => `derived ${x.id}: ${p}`));
+    // A feature explorer of the same source shows how it is made.
+    if (!c.explorers.some(e => e.dataset === x.id || (e.type === 'feature' && e.dataset === x.from))) problems.push(`derived ${x.id}: no explorer shows it or its source's features`);
+  }
+  if (problems.length) return problems;
   for (const x of c.explorers) { unique(x.id); problems.push(...explorerProblems(x, c).map(p => `explorer ${x.id}: ${p}`)); }
   for (const e of c.exercises) { unique(e.id); problems.push(...exerciseProblems(e, c).map(p => `exercise ${e.id}: ${p}`)); }
   return problems;
@@ -665,6 +819,8 @@ export function mlContentProblems(c: MlLessonContent): string[] {
 
 function blankProblems(b: MlBlank, c: MlLessonContent): string[] {
   if (!b.label.trim()) return ['needs a label'];
+  const split = splitProblems(b.query, b.query.dataset, c);
+  if (split.length) return split;
   let derived: MlValue;
   try { derived = mlQueryValue(b.query, c); } catch (err) { return [(err as Error).message]; }
   if ((typeof b.answer === 'number') !== (derived.type === 'number')) return [`the query gives a ${derived.type}, so the answer is ${derived.type === 'number' ? 'a number' : 'text'}`];
@@ -688,6 +844,7 @@ function exerciseProblems(e: MlExercise, c: MlLessonContent): string[] {
   const sound: string[] = [];
   for (const b of blanksOf(e)) sound.push(...blankProblems(b, c).map(p => `blank ${b.id}: ${p}`));
   if (e.kind === 'choice') {
+    sound.push(...splitProblems(e.query, e.query.dataset, c));
     try {
       const derived = mlQueryValue(e.query, c);
       if (e.options.length < 2 || new Set(e.options.map(normText)).size !== e.options.length) sound.push('needs at least two distinct options');

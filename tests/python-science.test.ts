@@ -6,7 +6,8 @@ import { classifyRow, classOf, decisionAt, fitClassifier, scoreClassifier, type 
 import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
-import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, spam, svm, tree } from './support/ml-fixture';
+import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, shopFeatures, shopSplit, spam, svm, tree } from './support/ml-fixture';
+import { derive, filterRanking, forwardPath, type FeatureStep } from '@/lib/ml/features';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
 import { PYTHON_ZEROS } from './support/python-zeros';
@@ -132,6 +133,102 @@ assert sorted(counter.vocabulary_) == sorted(engine["words"])
 columns = [counter.vocabulary_[w] for w in engine["words"]]
 np.testing.assert_allclose(engine["shares"], np.exp(model.feature_log_prob_)[order][:, columns], rtol=1e-9)
 np.testing.assert_allclose(engine["chances"], model.predict_proba(counter.transform(engine["said"]))[:, order], rtol=1e-9)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
+// ENG-ML6a: the feature steps and the ways to choose features, against pandas and scikit-learn.
+describe('the feature steps agree with pandas and scikit-learn', () => {
+  const d = lunchShop(), column = (m: ReturnType<typeof derive>, id: string) => rowsOf(m.dataset).map(r => r[m.dataset.columns.findIndex(c => c.id === id)]);
+  science.each([['width', 3], ['width', 7], ['quantile', 4], ['quantile', 6]] as const)('bins: %s, %i groups (KBinsDiscretizer)', (method, bins) => {
+    const m = derive(d, shopFeatures({ steps: [{ id: 'b', label: 'b', kind: 'bins', from: 'temp', method, bins }] })), l = m.learned[0];
+    const engine = { train: m.split.train.map(r => rowsOf(d)[r][2]), all: rowsOf(d).map(r => r[2]), edges: l.kind === 'bins' ? l.edges : [], groups: column(m, 'b').map(g => Number(/\d+/.exec(g as string)![0]) - 1) };
+    expect(run(`import json
+import numpy as np
+from sklearn.preprocessing import KBinsDiscretizer
+
+engine = json.loads('${JSON.stringify(engine)}')
+k = KBinsDiscretizer(n_bins=${bins}, encode="ordinal", strategy="${method === 'width' ? 'uniform' : 'quantile'}"${method === 'quantile' ? ', quantile_method="linear"' : ''}).fit(np.array(engine["train"])[:, None])
+np.testing.assert_allclose(engine["edges"], k.bin_edges_[0], rtol=1e-12)
+assert engine["groups"] == k.transform(np.array(engine["all"])[:, None]).ravel().astype(int).tolist()
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  science.each([0, 1, 5, 20])('target encoding, smoothing %i (TargetEncoder fitted on the training rows)', smoothing => {
+    const m = derive(d, shopFeatures({ steps: [{ id: 'e', label: 'e', kind: 'target', from: 'code', smoothing }] }));
+    const engine = { codes: m.split.train.map(r => rowsOf(d)[r][4]), y: m.split.train.map(r => rowsOf(d)[r][5]), all: rowsOf(d).map(r => r[4]), encoded: column(m, 'e') };
+    expect(run(`import json
+import numpy as np
+from sklearn.preprocessing import TargetEncoder
+
+engine = json.loads('${JSON.stringify(engine)}')
+enc = TargetEncoder(smooth=${smoothing}, target_type="continuous").fit(np.array(engine["codes"])[:, None], np.array(engine["y"], dtype=float))
+np.testing.assert_allclose(engine["encoded"], enc.transform(np.array(engine["all"])[:, None]).ravel(), rtol=1e-12)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  science('weekdays, weekends, months and words (pandas)', () => {
+    const steps: FeatureStep[] = [{ id: 'wd', label: 'wd', kind: 'date', from: 'date', part: 'weekday' }, { id: 'we', label: 'we', kind: 'date', from: 'date', part: 'weekend' },
+      { id: 'mo', label: 'mo', kind: 'date', from: 'date', part: 'month' }, { id: 'n', label: 'n', kind: 'words', from: 'memo' }];
+    const m = derive(d, shopFeatures({ steps })), names = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
+    const engine = { dates: rowsOf(d).map(r => r[0]), memos: rowsOf(d).map(r => r[1]), weekday: column(m, 'wd').map(v => names.indexOf(v as string)), weekend: column(m, 'we').map(v => v === '週末'), month: column(m, 'mo'), words: column(m, 'n') };
+    expect(run(`import json
+import pandas as pd
+
+engine = json.loads('${JSON.stringify(engine)}')
+days = pd.to_datetime(pd.Series(engine["dates"]), format="%Y-%m-%d")
+assert days.dt.day_of_week.tolist() == engine["weekday"]
+assert (days.dt.day_of_week >= 5).tolist() == engine["weekend"]
+assert days.dt.month.tolist() == engine["month"]
+assert pd.Series(engine["memos"]).str.split().str.len().tolist() == engine["words"]
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  const candidates = ['temp', 'warm', 'store', 'month', 'words'];
+  science('the filter method ranks as f_regression does', () => {
+    const m = derive(d, shopFeatures()), at = candidates.map(c => m.dataset.columns.findIndex(k => k.id === c));
+    const ranked = filterRanking(m.dataset, candidates, 'sold', m.split);
+    const engine = { X: m.split.train.map(r => at.map(i => rowsOf(m.dataset)[r][i])), y: m.split.train.map(r => rowsOf(m.dataset)[r][5]), order: ranked.map(x => candidates.indexOf(x.column)), r: candidates.map(c => ranked.find(x => x.column === c)!.r) };
+    expect(run(`import json
+import numpy as np
+from sklearn.feature_selection import f_regression, r_regression
+
+engine = json.loads('${JSON.stringify(engine)}')
+X, y = np.array(engine["X"], dtype=float), np.array(engine["y"], dtype=float)
+np.testing.assert_allclose(engine["r"], r_regression(X, y), rtol=1e-10)
+F, _ = f_regression(X, y)
+assert np.argsort(-F, kind="stable").tolist() == engine["order"], (np.argsort(-F, kind="stable").tolist(), engine["order"])
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  science('forward selection and lasso (LinearRegression, Lasso)', () => {
+    const m = derive(d, shopFeatures()), at = candidates.map(c => m.dataset.columns.findIndex(k => k.id === c));
+    const spec = { features: candidates, target: 'sold', split: shopSplit, scale: 'standard' as const, model: { kind: 'ols' as const } };
+    const path = forwardPath(m.dataset, spec), lasso = [0.3, 1, 3].map(alpha => fitRegression(m.dataset, { ...spec, model: { kind: 'lasso', alpha } }).weights);
+    const part = (p: 'train' | 'validation') => [m.split[p].map(r => at.map(i => rowsOf(m.dataset)[r][i])), m.split[p].map(r => rowsOf(m.dataset)[r][5])];
+    const engine = { train: part('train'), validation: part('validation'), added: path.slice(1).map(s => candidates.indexOf(s.added!)), errors: path.map(s => s.error), lasso };
+    expect(run(`import json
+import numpy as np
+from sklearn.linear_model import Lasso, LinearRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+engine = json.loads('${JSON.stringify(engine)}')
+(X, y), (X_val, y_val) = [(np.array(a, dtype=float), np.array(b, dtype=float)) for a, b in (engine["train"], engine["validation"])]
+rmse = lambda said: float(np.sqrt(np.mean((y_val - said) ** 2)))
+chosen, errors = [], [rmse(np.full(len(y_val), y.mean()))]
+while len(chosen) < X.shape[1]:
+    tried = [(rmse(make_pipeline(StandardScaler(), LinearRegression()).fit(X[:, chosen + [j]], y).predict(X_val[:, chosen + [j]])), j) for j in range(X.shape[1]) if j not in chosen]
+    error, j = min(tried)
+    chosen.append(j)
+    errors.append(error)
+assert chosen == engine["added"], (chosen, engine["added"])
+np.testing.assert_allclose(engine["errors"], errors, rtol=1e-9)
+for alpha, weights in zip([0.3, 1, 3], engine["lasso"]):
+    coef = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=200000, tol=1e-10)).fit(X, y)[-1].coef_
+    np.testing.assert_allclose(weights, coef, rtol=1e-5, atol=1e-6)
+    assert [w == 0 for w in weights] == [c == 0 for c in coef], (alpha, weights, coef.tolist())
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);
