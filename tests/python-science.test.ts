@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
 import { rowsOf } from '@/lib/ml/data';
+import { fitBayes, readText, wordProbability } from '@/lib/ml/bayes';
+import { classifyRow, classOf, fitClassifier, scoreClassifier, type ClassificationSpec } from '@/lib/ml/classification';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
-import { bend, curve, rent, rooms } from './support/ml-fixture';
+import { bend, curve, leaf, leaves, members, messages, renewal, rent, rooms, spam } from './support/ml-fixture';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
 import { PYTHON_ZEROS } from './support/python-zeros';
@@ -68,6 +70,66 @@ np.testing.assert_allclose(engine["weights"], last.coef_, rtol=1e-5, atol=1e-6)
 np.testing.assert_allclose(engine["intercept"], last.intercept_, rtol=1e-5)
 for (mse, r2), A, b in zip(engine["scores"], (X, X_test), (y, y_test)):
     np.testing.assert_allclose([mse, r2], [mean_squared_error(b, model.predict(A)), r2_score(b, model.predict(A))], rtol=1e-6)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
+// ENG-ML3a: likewise for the classifiers. The k are odd with two classes, and the fixture's votes do not tie with three.
+describe('the classifiers agree with scikit-learn', () => {
+  const cases: [string, ReturnType<typeof leaves>, ClassificationSpec][] = [
+    ['k-NN, three classes', leaves(), leaf({ model: { kind: 'knn', k: 1, metric: 'euclidean' } })],
+    ['k-NN, unscaled', members(), renewal({ scale: 'none', model: { kind: 'knn', k: 7, metric: 'euclidean' } })],
+    ['k-NN, city-block distance', members(), renewal({ model: { kind: 'knn', k: 5, metric: 'manhattan' } })],
+    ['logistic regression', members(), renewal()],
+    ['logistic regression, a strong penalty', members(), renewal({ model: { kind: 'logistic', c: 0.01 } })],
+    ['logistic regression, a weak penalty', members(), renewal({ model: { kind: 'logistic', c: 1000 } })],
+    ['softmax', leaves(), leaf({ model: { kind: 'logistic', c: 1 } })],
+    ['softmax, a weak penalty', leaves(), leaf({ model: { kind: 'logistic', c: 100 } })],
+  ];
+  science.each(cases)('%s', (_, d, spec) => {
+    const clf = fitClassifier(d, spec), at = spec.features.map(f => d.columns.findIndex(c => c.id === f)), m = spec.model;
+    const part = (p: 'train' | 'test') => [clf.split[p].map(r => at.map(i => rowsOf(d)[r][i])), clf.split[p].map(r => classOf(d, spec, r))];
+    const two = clf.classes.length === 2, linear = two ? clf.linear?.slice(1) : clf.linear;
+    const engine = { train: part('train'), test: part('test'), chances: clf.split.test.map(r => classifyRow(d, clf, r).probabilities), linear: linear?.map(l => [...l.weights, l.bias]),
+      loss: scoreClassifier(d, clf, 'test').loss, accuracy: scoreClassifier(d, clf, 'test').accuracy };
+    expect(run(`import json
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import log_loss
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+engine = json.loads('${JSON.stringify(engine)}')
+(X, y), (X_test, y_test) = [(np.array(a, dtype=float), np.array(b)) for a, b in (engine["train"], engine["test"])]
+model = make_pipeline(${spec.scale === 'standard' ? 'StandardScaler(), ' : ''}${m.kind === 'knn' ? `KNeighborsClassifier(${m.k}, metric="${m.metric}")` : `LogisticRegression(C=${m.c}, tol=1e-10, max_iter=10000)`}).fit(X, y)
+np.testing.assert_allclose(engine["chances"], model.predict_proba(X_test), atol=1e-6)
+assert engine["accuracy"] == model.score(X_test, y_test)
+${m.kind === 'logistic' ? `last = model[-1]
+np.testing.assert_allclose(engine["linear"], np.column_stack([last.coef_, last.intercept_]), rtol=1e-4, atol=1e-5)
+np.testing.assert_allclose(engine["loss"], log_loss(y_test, model.predict_proba(X_test)), rtol=1e-6)
+` : ''}print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  science.each([0.1, 1, 2])('naive Bayes, smoothing %s', smoothing => {
+    const d = messages(), b = fitBayes(d, spam({ smoothing })), texts = (p: 'train' | 'test') => [...b.split[p]].sort((x, y) => x - y).map(r => rowsOf(d)[r]);
+    const said = [...texts('test').map(r => r[0] as string), '免費 明天 免費 外星人'], words = [...b.vocabulary].sort();
+    const engine = { train: texts('train'), said, words, shares: b.classes.map((_, k) => words.map(w => wordProbability(b, w, k))), chances: said.map(t => readText(b, t).posterior), classes: b.classes };
+    expect(run(`import json
+import numpy as np
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.naive_bayes import MultinomialNB
+
+engine = json.loads('${JSON.stringify(engine)}')
+texts, y = zip(*engine["train"])
+counter = CountVectorizer(tokenizer=str.split, token_pattern=None)
+model = MultinomialNB(alpha=${smoothing}).fit(counter.fit_transform(texts), y)
+order = [list(model.classes_).index(c) for c in engine["classes"]]
+assert sorted(counter.vocabulary_) == sorted(engine["words"])
+columns = [counter.vocabulary_[w] for w in engine["words"]]
+np.testing.assert_allclose(engine["shares"], np.exp(model.feature_log_prob_)[order][:, columns], rtol=1e-9)
+np.testing.assert_allclose(engine["chances"], model.predict_proba(counter.transform(engine["said"]))[:, order], rtol=1e-9)
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);

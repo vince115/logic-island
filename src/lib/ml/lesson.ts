@@ -1,12 +1,15 @@
 import { parseNumber } from '@/lib/number-answer';
-import { columnIndex, columnOf, datasetProblems, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
+import { bayesProblems, fitBayes, MAX_TEXT, priorOf, readText, scoreBayes, wordProbability, type Bayes, type BayesSpec, type Reading } from './bayes';
+import { accuracyOf, bestCurve, binaryPoints, classesOf, classificationProblems, classify, confusionAt, CONFUSION, curveLoss, fitClassifier, neighborsOf, positives, scoreClassifier, type Classifier, type ClassificationSpec, type Confusion } from './classification';
+import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
 import { PARTS, prepare, prepProblems, score, type Part, type PrepSpec } from './prep';
 import { ALPHAS, descend, errorsByDegree, fitRegression, isPenalized, lineError, MAX_DEGREE, MAX_STEPS, METRICS, penaltyPath, predictWith, regressionProblems, sampledFrom, scorePart, standardize, type Fit, type Metric, type RegressionSpec } from './regression';
 import { boxPlot, correlation, duplicateRows, groupsOf, histogram, MAX_BINS, mostCommon, pairsOf, stat, valuesOf, type Stat } from './stats';
 
 /*
  * ENG-ML1a (2026-12-11, docs/curriculum/ML1A_DATA_EXPLORER.md): the ml-explorer lesson capability, stage ME0; ENG-ML2a
- * added ME1, regression (docs/curriculum/ML2A_REGRESSION_EXPLORER.md). A lesson carries small datasets and data explorers over them (`content.ml`), shown in its sections by id like any example, and
+ * added ME1, regression (docs/curriculum/ML2A_REGRESSION_EXPLORER.md); ENG-ML3a added ME2, classification
+ * (docs/curriculum/ML3A_CLASSIFICATION_EXPLORER.md). A lesson carries small datasets and data explorers over them (`content.ml`), shown in its sections by id like any example, and
  * exercises. Everything is computed in the browser from the lesson's own data; there is no recorded training result.
  *
  * Every computed exercise writes its answer and the query it comes from; mlContentProblems recomputes each one, and
@@ -52,8 +55,41 @@ export interface RegressionExplorer {
   maxDegree?: number;
 }
 export const DEFAULT_MAX_DEGREE = 10;
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer;
+/**
+ * ME2 (ENG-ML3a): classification. table: the rows; point: one point, its neighbours or scores and its class; boundary:
+ * the plane cut into classes; neighbors: accuracy by k; dimensions: k-NN with columns of noise; sigmoid: a curve set by
+ * hand; threshold: the counts at a threshold; loss: cross-entropy by the probability given to the true class.
+ */
+export const CLASSIFICATION_VIEWS = ['table', 'point', 'boundary', 'neighbors', 'dimensions', 'sigmoid', 'threshold', 'loss'] as const;
+export type ClassificationView = typeof CLASSIFICATION_VIEWS[number];
+export interface ClassificationExplorer {
+  type: 'classification';
+  id: string; title: string; description: string; dataset: string;
+  views: ClassificationView[];
+  classification: ClassificationSpec;
+  /** The sliders of the sigmoid view; needed when `views` has sigmoid. */
+  sigmoid?: { weight: SliderRange; bias: SliderRange };
+  /** Where the point view's point starts; by default at the middle of each feature. */
+  point?: Record<string, number>;
+  /** The largest k offered; default 15, or all the training rows when there are fewer. */
+  maxK?: number;
+}
+export const DEFAULT_MAX_K = 15, MAX_K = 50;
+/** ME2 (ENG-ML3a): naive Bayes on texts. table: the rows; words: every word's probability in each class; message: one text, step by step; score: every test text. */
+export const BAYES_VIEWS = ['table', 'words', 'message', 'score'] as const;
+export type BayesView = typeof BAYES_VIEWS[number];
+export interface BayesExplorer {
+  type: 'bayes';
+  id: string; title: string; description: string; dataset: string;
+  views: BayesView[];
+  bayes: BayesSpec;
+  /** The texts offered in the message view, the first one open; needed when `views` has message. */
+  messages?: string[];
+}
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
+/** Whether it belongs to the classification-explorer activity (ME2). */
+export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer => x.type === 'classification' || x.type === 'bayes';
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
 /** Where an answer comes from: a computation on one of the lesson's datasets. Rows and bins count from 1, as on the page. */
@@ -91,6 +127,28 @@ export type MlQuery = { dataset: string } & (
   | { of: 'best-alpha'; regression: RegressionSpec; part: Part }
   /** The labels of the terms whose weight is exactly 0 (a set). */
   | { of: 'zero-weights'; regression: RegressionSpec }
+  /** ME2. The accuracy, or a logistic model's mean cross-entropy, on a part. */
+  | { of: 'class-score'; classification: ClassificationSpec; part: Part; metric: 'accuracy' | 'loss' }
+  /** The row numbers of a point's k nearest training rows (a set); the distance to the nth of them. */
+  | { of: 'neighbors'; classification: ClassificationSpec; at: Record<string, number> }
+  | { of: 'neighbor-distance'; classification: ClassificationSpec; at: Record<string, number>; nth: number }
+  /** The class a point is given, and the probability (or share of the votes) of a class. */
+  | { of: 'class'; classification: ClassificationSpec; at: Record<string, number> }
+  | { of: 'class-probability'; classification: ClassificationSpec; at: Record<string, number>; value: string }
+  /** A logistic model's weight by its feature, or `intercept`; with three classes, of the class `value`. */
+  | { of: 'class-weight'; classification: ClassificationSpec; term: string; value?: string }
+  /** The rows of a part counted at a threshold on the second class's probability. */
+  | { of: 'confusion'; classification: ClassificationSpec; part: Part; threshold: number; count: keyof Confusion | 'accuracy' }
+  /** The mean cross-entropy of sigmoid(weight × x + bias) over every row. */
+  | { of: 'curve-loss'; x: string; target: string; weight: number; bias: number }
+  /** Naive Bayes: a class's share of the training texts; how often a word appears in it, and the word's probability. */
+  | { of: 'prior'; bayes: BayesSpec; value: string }
+  | { of: 'word-count'; bayes: BayesSpec; word: string; value: string }
+  | { of: 'word-probability'; bayes: BayesSpec; word: string; value: string }
+  | { of: 'vocabulary'; bayes: BayesSpec }
+  | { of: 'posterior'; bayes: BayesSpec; message: string; value: string }
+  | { of: 'text-class'; bayes: BayesSpec; message: string }
+  | { of: 'bayes-score'; bayes: BayesSpec; part: Part }
 );
 export type MlValue = { type: 'number'; value: number } | { type: 'text'; value: string } | { type: 'set'; items: string[] };
 
@@ -118,9 +176,10 @@ export function datasetOf(c: Pick<MlLessonContent, 'datasets'>, id: string): MlD
   return d;
 }
 
-const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns', 'zero-weights'];
+const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns', 'zero-weights', 'neighbors'];
+const TEXTS: readonly MlQuery['of'][] = ['most-common', 'best-group', 'class', 'text-class'];
 /** Whether the query gives a number, a text or a set: known without the data. */
-export const shapeOf = (q: MlQuery): MlValue['type'] => SETS.includes(q.of) ? 'set' : q.of === 'most-common' || q.of === 'best-group' ? 'text' : 'number';
+export const shapeOf = (q: MlQuery): MlValue['type'] => SETS.includes(q.of) ? 'set' : TEXTS.includes(q.of) ? 'text' : 'number';
 
 /** A query's value; throws when it names something the data does not have, or when there is no answer. */
 export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): MlValue {
@@ -136,6 +195,11 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): 
     if (known[1] && known[1].errors[part]! - known[0].errors[part]! <= 1e-9 * known[0].errors[part]!) throw new Error('the two best are too close to tell apart');
     return known[0];
   };
+  const trained = (spec: ClassificationSpec): Classifier => { const p = classificationProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitClassifier(d, spec); };
+  const point = (spec: ClassificationSpec, at: Record<string, number>) => spec.features.map(f => { if (!Number.isFinite(at[f])) throw new Error(`the point needs a value of ${f}`); return at[f]; });
+  const read = (spec: BayesSpec): Bayes => { const p = bayesProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitBayes(d, spec); };
+  const oneOf = (classes: readonly string[], value: string | undefined) => { const k = classes.indexOf(value ?? ''); if (k < 0) throw new Error(`there is no class ${value}`); return k; };
+  const reading = (spec: BayesSpec, message: string): { b: Bayes; seen: Reading } => { const b = read(spec), seen = readText(b, message); if (!seen.words.length) throw new Error('the message has no word seen in training'); return { b, seen }; };
   const sound = (prep: PrepSpec) => { const p = prepProblems(d, prep); if (p.length) throw new Error(p.join('; ')); return prepare(d, prep); };
   switch (q.of) {
     case 'rows': return number(rowsWhere(d, q.where).length);
@@ -190,13 +254,61 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): 
     case 'prediction': {
       for (const f of q.regression.features) {
         const c = columnOf(d, f), v = q.at[f];
-        if (c.type === 'number' ? typeof v !== 'number' : !c.values.includes(v as string)) throw new Error(`the prediction needs a value of ${f}`);
+        if (c.type === 'number' ? typeof v !== 'number' : c.type !== 'category' || !c.values.includes(v as string)) throw new Error(`the prediction needs a value of ${f}`);
       }
       return number(predictWith(fitted(q.regression), id => q.at[id]));
     }
     case 'best-degree': fitted(q.regression); return number(least(errorsByDegree(d, q.regression, q.max), q.part).degree);
     case 'best-alpha': fitted(q.regression); return number(least(penaltyPath(d, q.regression), q.part).alpha);
     case 'zero-weights': { const fit = fitted(q.regression); return { type: 'set', items: fit.terms.filter((_, j) => fit.weights[j] === 0).map(t => t.label) }; }
+    case 'class-score': {
+      const s = scoreClassifier(d, trained(q.classification), q.part), value = q.metric === 'loss' ? s.loss : s.accuracy;
+      if (value === undefined) throw new Error('only logistic regression has a cross-entropy');
+      return number(value);
+    }
+    case 'neighbors': return rowNumbers(neighborsOf(trained(q.classification), point(q.classification, q.at)).map(n => n.row));
+    case 'neighbor-distance': {
+      const n = neighborsOf(trained(q.classification), point(q.classification, q.at))[q.nth - 1];
+      if (!n) throw new Error(`there is no neighbour ${q.nth}`);
+      return number(n.distance);
+    }
+    case 'class': { const clf = trained(q.classification); return { type: 'text', value: clf.classes[classify(clf, point(q.classification, q.at)).said] }; }
+    case 'class-probability': { const clf = trained(q.classification); return number(classify(clf, point(q.classification, q.at)).probabilities[oneOf(clf.classes, q.value)]); }
+    case 'class-weight': {
+      const clf = trained(q.classification), j = q.classification.features.indexOf(q.term);
+      if (!clf.linear) throw new Error('only logistic regression has weights');
+      if (q.term !== 'intercept' && j < 0) throw new Error(`there is no feature ${q.term}`);
+      const l = clf.linear[clf.classes.length === 2 && q.value === undefined ? 1 : oneOf(clf.classes, q.value)];
+      return number(q.term === 'intercept' ? l.bias : l.weights[j]);
+    }
+    case 'confusion': {
+      const clf = trained(q.classification);
+      if (clf.classes.length !== 2) throw new Error('the counts at a threshold need two classes');
+      const c = confusionAt(positives(d, clf, q.part), q.threshold);
+      return number(q.count === 'accuracy' ? accuracyOf(c) : c[q.count]);
+    }
+    case 'curve-loss': {
+      if (classesOf(d, q).length !== 2) throw new Error('the curve needs two classes');
+      return number(curveLoss(binaryPoints(d, numberColumn(d, q.x).id, q.target), q.weight, q.bias));
+    }
+    case 'prior': { const b = read(q.bayes); return number(priorOf(b, oneOf(b.classes, q.value))); }
+    case 'word-count': case 'word-probability': {
+      const b = read(q.bayes), k = oneOf(b.classes, q.value), value = q.of === 'word-count' ? b.counts.get(q.word)?.[k] : wordProbability(b, q.word, k);
+      if (value === undefined) throw new Error(`no training text has the word ${q.word}`);
+      return number(value);
+    }
+    case 'vocabulary': return number(read(q.bayes).vocabulary.length);
+    case 'posterior': {
+      const { b, seen } = reading(q.bayes, q.message);
+      if (!seen.posterior) throw new Error('every class is given the probability 0');
+      return number(seen.posterior[oneOf(b.classes, q.value)]);
+    }
+    case 'text-class': {
+      const { b, seen } = reading(q.bayes, q.message);
+      if (seen.said === undefined) throw new Error('no class is ahead of the others');
+      return { type: 'text', value: b.classes[seen.said] };
+    }
+    case 'bayes-score': return number(scoreBayes(d, read(q.bayes), q.part).accuracy);
   }
 }
 
@@ -220,7 +332,9 @@ const written = (b: MlBlank): MlValue => typeof b.answer === 'number' ? { type: 
 
 const checkedQuery = (q: MlQuery): string[] => [
   ...q.of === 'descent' && !(Number.isInteger(q.steps) && q.steps >= 0 && q.steps <= MAX_STEPS) ? [`gradient descent takes 0…${MAX_STEPS} steps`] : [],
-  ...q.of === 'regression-score' && !METRICS.includes(q.metric) ? [`there is no metric ${q.metric}`] : []];
+  ...q.of === 'regression-score' && !METRICS.includes(q.metric) ? [`there is no metric ${q.metric}`] : [],
+  ...q.of === 'confusion' && !(q.threshold > 0 && q.threshold < 1) ? ['the threshold must be between 0 and 1'] : [],
+  ...q.of === 'confusion' && q.count !== 'accuracy' && !CONFUSION.includes(q.count) ? [`there is no count ${q.count}`] : []];
 export interface MlResult { ok: boolean; messages: string[] }
 /** Checks a learner's answer against the exercise's written one (mlContentProblems proves that it follows from the data). */
 export function checkMlAnswer(e: MlExercise, answer: Record<string, string>): MlResult {
@@ -255,18 +369,20 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   if (!x.title.trim() || !x.description.trim()) problems.push('needs a title and a description');
   const d = c.datasets.find(s => s.id === x.dataset);
   if (!d) return [...problems, `there is no dataset ${x.dataset}`];
-  return [...problems, ...isRegression(x) ? regressionExplorerProblems(x, d) : dataExplorerProblems(x, d)];
+  return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
+const sliderProblems = (ranges: Record<string, SliderRange> | undefined) => Object.entries(ranges ?? {}).flatMap(([name, r]) => !(r.max > r.min) || !(r.step > 0) || !(r.start >= r.min && r.start <= r.max) ? [`the ${name} slider needs min < max, a step and a start between them`] : []);
+const viewProblems = (views: readonly string[], all: readonly string[]) => !views.length || new Set(views).size !== views.length || views.some(v => !all.includes(v)) ? [`needs distinct views of ${all.join(', ')}`] : [];
 
 function regressionExplorerProblems(x: RegressionExplorer, d: MlDataset): string[] {
   const problems: string[] = [], has = (v: RegressionView) => x.views.includes(v), { regression: spec, maxDegree = DEFAULT_MAX_DEGREE } = x;
-  if (!x.views.length || new Set(x.views).size !== x.views.length || x.views.some(v => !REGRESSION_VIEWS.includes(v))) problems.push(`needs distinct views of ${REGRESSION_VIEWS.join(', ')}`);
+  problems.push(...viewProblems(x.views, REGRESSION_VIEWS));
   problems.push(...regressionProblems(d, spec));
   if (problems.length) return problems;
   const single = spec.features.length === 1 && columnOf(d, spec.features[0]).type === 'number';
   for (const v of ['line', 'descent', 'degrees', 'learning', 'variance'] as const) if (has(v) && !single) problems.push(`the ${v} view needs a single number feature`);
   if (has('line') !== !!x.line) problems.push('has slider ranges exactly when it has the line view');
-  for (const [name, r] of Object.entries(x.line ?? {})) if (!(r.max > r.min) || !(r.step > 0) || !(r.start >= r.min && r.start <= r.max)) problems.push(`the ${name} slider needs min < max, a step and a start between them`);
+  problems.push(...sliderProblems(x.line));
   if (has('descent') !== !!x.descent) problems.push('has learning rates exactly when it has the descent view');
   if (x.descent && (!x.descent.rates.length || new Set(x.descent.rates).size !== x.descent.rates.length || x.descent.rates.some(r => !(r > 0)))) problems.push('the learning rates must be distinct and above 0');
   if (!Number.isInteger(maxDegree) || maxDegree < 2 || maxDegree > MAX_DEGREE) problems.push(`the highest degree is 2…${MAX_DEGREE}`);
@@ -275,9 +391,35 @@ function regressionExplorerProblems(x: RegressionExplorer, d: MlDataset): string
   return problems;
 }
 
+function classificationExplorerProblems(x: ClassificationExplorer, d: MlDataset): string[] {
+  const has = (v: ClassificationView) => x.views.includes(v), { classification: spec, maxK = DEFAULT_MAX_K } = x;
+  const problems = [...viewProblems(x.views, CLASSIFICATION_VIEWS), ...classificationProblems(d, spec)];
+  if (problems.length) return problems;
+  const two = classesOf(d, spec).length === 2, knn = spec.model.kind === 'knn';
+  for (const v of ['point', 'boundary'] as const) if (has(v) && spec.features.length !== 2) problems.push(`the ${v} view needs two features, one for each axis`);
+  for (const v of ['neighbors', 'dimensions'] as const) if (has(v) && !knn) problems.push(`the ${v} view needs k-NN`);
+  if (has('threshold') && (!two || knn)) problems.push('the threshold view needs logistic regression and two classes');
+  if (has('loss') && knn) problems.push('the loss view needs logistic regression');
+  if (has('sigmoid') !== !!x.sigmoid) problems.push('has slider ranges exactly when it has the sigmoid view');
+  if (has('sigmoid') && (!two || knn || spec.features.length !== 1)) problems.push('the sigmoid view needs logistic regression, one feature and two classes');
+  else if (has('sigmoid') && !bestCurve(binaryPoints(d, spec.features[0], spec.target))) problems.push('the sigmoid view needs classes that overlap: one a threshold separates has no best curve');
+  if (x.point && spec.features.some(f => !Number.isFinite(x.point![f]))) problems.push('the point needs a value of both features');
+  problems.push(...sliderProblems(x.sigmoid));
+  if (!Number.isInteger(maxK) || maxK < 2 || maxK > MAX_K) problems.push(`the largest k is 2…${MAX_K}`);
+  else if (spec.model.kind === 'knn' && spec.model.k > maxK) problems.push(`starts with k = ${spec.model.k}, above the largest k ${maxK}`);
+  return problems;
+}
+
+function bayesExplorerProblems(x: BayesExplorer, d: MlDataset): string[] {
+  const problems = [...viewProblems(x.views, BAYES_VIEWS), ...bayesProblems(d, x.bayes)];
+  if (x.views.includes('message') !== !!x.messages?.length) problems.push('has messages exactly when it has the message view');
+  if (x.messages && (new Set(x.messages).size !== x.messages.length || x.messages.some(m => !m.trim() || m.length > MAX_TEXT))) problems.push(`the messages must be distinct, and 1…${MAX_TEXT} characters`);
+  return problems;
+}
+
 function dataExplorerProblems(x: DataExplorer, d: MlDataset): string[] {
   const problems: string[] = [];
-  if (!x.views.length || new Set(x.views).size !== x.views.length || x.views.some(v => !DATA_VIEWS.includes(v))) problems.push(`needs distinct views of ${DATA_VIEWS.join(', ')}`);
+  problems.push(...viewProblems(x.views, DATA_VIEWS));
   const count = (type: 'number' | 'category') => d.columns.filter(k => k.type === type).length;
   if (x.views.includes('distribution') && count('number') < 1) problems.push('the distribution view needs a number column');
   if (x.views.includes('groups') && (count('number') < 1 || count('category') < 1)) problems.push('the groups view needs a number column and a category column');

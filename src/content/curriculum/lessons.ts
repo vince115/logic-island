@@ -448,6 +448,10 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML05: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: true },
   ML06: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: false },
   ML07: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: true },
+  // ML-3: classification (ME2). probability-explorer is not built: ML10's word probabilities are the naive Bayes explorer.
+  ML08: { blueprint: 'classification-explorer', activity: 'classification-explorer', python: true },
+  ML09: { blueprint: 'classification-explorer', activity: 'classification-explorer', python: true },
+  ML10: { blueprint: 'probability-explorer', activity: 'classification-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -1383,6 +1387,10 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML05', '用一條直線預測一個數字：親手調整斜率與截距，看著 MSE 變大變小，理解最小平方法在找什麼；再讓梯度下降一步一步走到同一個答案，看學習率太大時怎麼發散；最後用 scikit-learn 訓練多元線性迴歸，解讀每個係數，並以 MSE、RMSE 與 R² 報告模型在測試集的表現。', 60),
   mlFromBlueprint('ML06', '同一份資料用 1 次到 12 次的多項式去擬合，比較訓練誤差與測試誤差，分辨欠擬合與過擬合；用二十批新資料看偏差與變異怎麼消長，讀懂學習曲線，判斷該蒐集更多資料還是換一個容量不同的模型，並提出兩種以上的改善方法。', 50),
   mlFromBlueprint('ML07', '在誤差之外，替太大的係數加上代價：比較 L2（Ridge）與 L1（Lasso）兩種懲罰，調整 α 看 Ridge 的係數縮小、Lasso 的係數歸零，用驗證誤差選出合適的強度，說明 Elastic Net 的用途，並解釋為什麼正則化之前要先標準化。', 60),
+  // ML-3 (2026-12-11): classification (ME2, docs/curriculum/ML3A_CLASSIFICATION_EXPLORER.md).
+  mlFromBlueprint('ML08', '新資料像誰，就猜它跟誰同一類：手算歐氏距離與曼哈頓距離，找出最近的 k 個鄰居投票；調整 k 看決策邊界從鋸齒變平滑，用驗證集選出 k；比較縮放前後的鄰居，說明單位大的特徵為什麼會主導結果，再分析 k-NN 每次預測的成本與維度詛咒。', 60),
+  mlFromBlueprint('ML09', '把一個線性分數變成 0 到 1 的機率：用 sigmoid 與對數勝算解讀係數，比較交叉熵與平方誤差，說明為什麼「很有把握卻猜錯」要罰得重；調整決策門檻，看誤報與漏掉怎麼消長；再以 softmax 分出三個類別，並用 scikit-learn 訓練與檢查。', 60),
+  mlFromBlueprint('ML10', '數一數每個詞在兩類訊息裡出現幾次，用貝氏定理把先驗機率乘上每個詞的機率，親手算出一則訊息是不是垃圾訊息；說明條件獨立的假設哪裡不對、為什麼還是有用，以拉普拉斯平滑處理沒看過的詞，用對數避免下溢，並訓練一個文字分類器。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

@@ -24,6 +24,8 @@ const LESSONS = [
   'ML01', // data explorer
   'ML04', // data explorer beside Python
   'ML05', // regression explorer
+  'ML08', // classification explorer
+  'ML10', // naive Bayes explorer
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;

@@ -1,4 +1,6 @@
 import type { LessonContent, LessonMeta } from '@/content/curriculum/schema';
+import type { BayesSpec } from '@/lib/ml/bayes';
+import type { ClassificationSpec } from '@/lib/ml/classification';
 import type { MlDataset } from '@/lib/ml/data';
 import type { MlExercise, MlLessonContent } from '@/lib/ml/lesson';
 import type { PrepSpec } from '@/lib/ml/prep';
@@ -85,6 +87,55 @@ export const regressionContent = (): MlLessonContent => ({
   ],
   exercises: [{ id: 'x-rmse', kind: 'value', title: '測試集的誤差', statement: '看月租的模型。', hints: ['看分數表。'], explanation: '照題目的設定就能看到。',
     blank: { id: 'm', label: '3 次多項式的測試集 MSE', query: { of: 'regression-score', dataset: 'curve', regression: bend(), part: 'test', metric: 'mse' }, answer: 0.105, tolerance: 0.01 }, mistakes: [{ answer: { value: '9' }, why: '看成別的次數。' }] }],
+});
+
+/** ENG-ML3a. 120 made-up leaves of three kinds, by length and width; the width is in millimetres, so its numbers are ten times larger. */
+export const leaves = (): MlDataset => ({
+  id: 'leaves', title: '一百二十片葉子', note: '每一列是一片葉子；',
+  columns: [
+    { id: 'kind', label: '種類', type: 'category', values: ['圓葉', '長葉', '羽葉'] },
+    { id: 'length', label: '長度', type: 'number', unit: '公分', decimals: 1 },
+    { id: 'width', label: '寬度', type: 'number', unit: '公釐' },
+  ],
+  recipe: { seed: 20261213, count: 120, columns: {
+    kind: { kind: 'pick', weights: { 圓葉: 1, 長葉: 1, 羽葉: 1 } },
+    length: { kind: 'linear', intercept: 0, terms: { kind: { 圓葉: 5, 長葉: 9, 羽葉: 8 } }, noise: 1 },
+    width: { kind: 'linear', intercept: 0, terms: { kind: { 圓葉: 50, 長葉: 35, 羽葉: 70 } }, noise: 9 },
+  } },
+});
+/** 80 made-up members: two numbers that say, with some luck, who renews. */
+export const members = (): MlDataset => ({
+  id: 'members', title: '八十位會員', note: '每一列是一位會員；',
+  columns: [
+    { id: 'visits', label: '來店次數', type: 'number', unit: '次' }, { id: 'spent', label: '消費', type: 'number', unit: '元' },
+    { id: 'renew', label: '續約', type: 'category', values: ['不續約', '續約'] },
+  ],
+  recipe: { seed: 20261214, count: 80, columns: {
+    visits: { kind: 'uniform', min: 0, max: 20 }, spent: { kind: 'uniform', min: 100, max: 3000 },
+    renew: { kind: 'threshold', intercept: 0, terms: { visits: 1, spent: 0.004 }, noise: 4, at: 16, above: '續約', below: '不續約' },
+  } },
+});
+/** Twelve made-up messages, their words apart by spaces. */
+export const messages = (): MlDataset => ({
+  id: 'messages', title: '十二則訊息', note: '每一列是一則訊息；',
+  columns: [{ id: 'text', label: '訊息', type: 'text' }, { id: 'kind', label: '類別', type: 'category', values: ['正常', '垃圾'] }],
+  rows: [['免費 領取 大獎', '垃圾'], ['明天 開會 帶 資料', '正常'], ['恭喜 中獎 免費 旅遊', '垃圾'], ['週末 一起 吃飯', '正常'], ['點 連結 領取 現金', '垃圾'], ['作業 明天 交', '正常'],
+    ['免費 現金 大獎 大獎', '垃圾'], ['開會 改 到 週末', '正常'], ['免費 資料 下載', '垃圾'], ['旅遊 資料 明天 給 你', '正常'], ['領取 免費 現金', '垃圾'], ['吃飯 改 明天', '正常']],
+});
+const knn = { kind: 'knn' as const, k: 5, metric: 'euclidean' as const }, logistic = { kind: 'logistic' as const, c: 1 };
+export const leaf = (patch: Partial<ClassificationSpec> = {}): ClassificationSpec => ({ features: ['length', 'width'], target: 'kind', split: { test: 0.3, seed: 5 }, scale: 'standard', model: knn, ...patch });
+export const renewal = (patch: Partial<ClassificationSpec> = {}): ClassificationSpec => ({ features: ['visits', 'spent'], target: 'renew', split: { test: 0.3, seed: 4 }, scale: 'standard', model: logistic, ...patch });
+export const spam = (patch: Partial<BayesSpec> = {}): BayesSpec => ({ text: 'text', target: 'kind', split: { test: 0.25, seed: 3 }, smoothing: 1, ...patch });
+/** A lesson's content on classification, with every view. */
+export const classificationContent = (): MlLessonContent => ({
+  datasets: [leaves(), members(), messages()],
+  explorers: [
+    { type: 'classification', id: 'leaf-kind', title: '葉子的種類', description: '問最近的鄰居。', dataset: 'leaves', views: ['point', 'boundary', 'neighbors', 'dimensions', 'table'], classification: leaf(), maxK: 25, point: { length: 7, width: 50 } },
+    { type: 'classification', id: 'renew-curve', title: '會不會續約', description: '調一條 S 曲線。', dataset: 'members', views: ['sigmoid', 'threshold', 'loss'], classification: renewal({ features: ['visits'], scale: 'none' }),
+      sigmoid: { weight: { min: -1, max: 1, step: 0.05, start: 0 }, bias: { min: -10, max: 10, step: 0.1, start: 0 } } },
+    { type: 'bayes', id: 'spam', title: '垃圾訊息', description: '數一數每個詞。', dataset: 'messages', views: ['words', 'message', 'score', 'table'], bayes: spam(), messages: ['免費 領取 大獎', '明天 開會', '免費 明天 外星人'] },
+  ],
+  exercises: [],
 });
 
 const common = { statement: '用探索器找出答案。', hints: ['先切到摘要統計。'], explanation: '照題目的設定就能看到。' };
