@@ -82,6 +82,18 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### SA-2c：SA08 UML 類別圖、SA09 UML 循序圖（2026-12-11，`sa/2c-class-sequence`，接在 ENG-MD4 之後）
+
+- **兩堂課**（+2，345 → 347；系統分析島 7 → 9）：SA08（`model-diagram` ＋ `program-code`，第一堂程式課配建模練習）、SA09（`model-diagram`）。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §23，課程內容在 [SYSTEMS_ANALYSIS_ISLAND](../curriculum/SYSTEMS_ANALYSIS_ISLAND.md)。
+- **引擎的兩處小修正**（SA0 §23.2）：片段裡才回覆的呼叫不再報兩次；加完最後一個成員之後焦點留在表單裡。沒有任何圖由通過變成不通過，或反過來。
+- **改到的既有測試**：列舉課程的測試與路由快照加上 SA08、SA09，沒有放寬；`e2e/model-diagram.spec.ts` 的鍵盤建圖多了成員、可見性、多重性、訊息順序、片段與操作數。
+- **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，JDK 在 PATH）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - **完整 Vitest**（6 個 worker）：221 個檔案：6,760 項通過、14 項跳過（既有）、0 項失敗。
+  - **Production build**：384 個 HTML（main 是 382，多的是兩堂新課）；378 頁的課文逐位元組相同，另外 4 頁（`/curriculum`、`/learn`、`/regions/cs`、404）只差在課數。每一頁初始 JavaScript 的位元組數與 main 相同；延後載入的編輯器 chunk 是 148,272／46,334 位元組（原始／gzip，大多是 MD4）。
+  - **E2E**（桌機＋手機 Chromium，2 個 worker；`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`、`island-interactions`、`navigation`）：295 項通過、9 項跳過（既有的條件跳過）、0 項失敗。SA08、SA09 的六個建模練習都只用鍵盤建出參考圖並通過檢查。
+- **沒有做**：Firefox、WebKit、螢幕閱讀器與真機。
+
 ### ENG-MD4：`model-diagram` 的循序圖（MD4）（2026-12-11，`sa/md4-engine`，接在 ENG-MD3 之後）
 
 - **只有引擎與文件，沒有課**（+0）：UML 循序圖（生命線、同步與非同步訊息、回覆、建立訊息，alt／opt／loop 片段）的型別、規則、斷言、時序排版、繪製與結構化編輯器，依情境展開一則一則看送出的訊息，以及循序圖與類別圖兩個方向的對照。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §22。SA09 從「等引擎」變成「可以撰寫」，沒有發布。
