@@ -1408,7 +1408,7 @@ const uiDesign: Outline[] = [
   // UI-5 (2026-12-07): the capstone (UI15): the book page of 《海風與燈塔》 evaluated and redesigned in five stages, each a
   // panel exercise (W18; stages 1–3 intermediate, 4–5 advanced) on challenge-stages, with its † case exercises (CA1: a
   // classify of the evaluation's findings and a matrix 「改動 × 原則」). The island is complete: UI01–UI15.
-  uiFromBlueprint('UI15', '替島嶼書店的書籍頁做一次完整的改版：先做設計評估並把問題分成標準、本課規範與設計指引，再分五關修正層級與分組、放上格線與間距尺度、整理字級與字體堆疊、以語意 token 做出達到對比的淺色與深色主題、補齊按鈕與欄位的狀態，最後寫成可以檢查的設計說明。', 110, true),
+  { ...uiFromBlueprint('UI15', '替島嶼書店的書籍頁做一次完整的改版：先做設計評估並把問題分成標準、本課規範與設計指引，再分五關修正層級與分組、放上格線與間距尺度、整理字級與字體堆疊、以語意 token 做出達到對比的淺色與深色主題、補齊按鈕與欄位的狀態，最後寫成可以檢查的設計說明。', 110, true), version: '1.0.1' },
 ];
 
 /**
@@ -1454,7 +1454,7 @@ const interactionDesign: Outline[] = [
   // finish, in five stages (challenge-stages): the spec (CA1 matrix), the form's errors (intermediate panel), keyboard and
   // focus (W18c), the first test round (classify with this lesson's decision table) and the confirmation step built against
   // interaction requirements (challenge). The island is complete: IXD01–IXD14.
-  ixdFromBlueprint('IXD14', '把島嶼書店的「預約取書」從互動規格做到可用鍵盤走完的原型：寫出每個部分的狀態，處理表單錯誤、焦點與載入，依第一輪測試決定修改，最後依互動需求自己完成確認步驟。', 90),
+  { ...ixdFromBlueprint('IXD14', '把島嶼書店的「預約取書」從互動規格做到可用鍵盤走完的原型：寫出每個部分的狀態，處理表單錯誤、焦點與載入，依第一輪測試決定修改，最後依互動需求自己完成確認步驟。', 90), version: '1.0.1' },
 ];
 /**
  * UX-1 (2026-12-11): UX 研究島 opens with UX01–UX04 (UX0_UX_RESEARCH_CAPABILITY.md §5): UX and usability, the user-centered
@@ -1476,14 +1476,14 @@ const designSystems: Outline[] = [
   dsyFromBlueprint('DSY02', '把色彩、字體與間距的設計決策寫成具名的 token，用設計控制面板設定 token 的值並檢查用到它們的元件，再從一段樣式找出寫死而應改用 token 的地方。', 50),
   dsyFromBlueprint('DSY03', '把扁平的 token 清單分成基礎、語意與元件三層，用別名讓語意 token 指向基礎 token、讓元件跟著語意 token，換一個基礎值時整個產品一起改變。', 55),
   dsyFromBlueprint('DSY04', '用語意 token 支援淺色與深色主題，在主題與品牌的規則裡覆寫語意 token、讓元件不必知道現在是哪個主題，並檢查每個主題、每個品牌的對比都合格。', 55),
-  dsyFromBlueprint('DSY05', '把元件拆成組成部分，定義變體、尺寸與狀態，讓不同變體的狀態分得出來且不只靠顏色、同一個狀態在每個變體一致，並算出組合數、刪掉不必要的變體。', 55),
-  dsyFromBlueprint('DSY06', '為元件設計清楚的屬性、型別與預設值，把一長串布林屬性改成組合與插槽，以決策表選預設值，寫出設計與工程共用的元件規格。', 50),
+  { ...dsyFromBlueprint('DSY05', '把元件拆成組成部分，定義變體、尺寸與狀態，讓不同變體的狀態分得出來且不只靠顏色、同一個狀態在每個變體一致，並算出組合數、刪掉不必要的變體。', 55), version: '1.0.1' },
+  { ...dsyFromBlueprint('DSY06', '為元件設計清楚的屬性、型別與預設值，把一長串布林屬性改成組合與插槽，以決策表選預設值，寫出設計與工程共用的元件規格。', 50), version: '1.0.1' },
   dsyFromBlueprint('DSY07', '為元件寫出鍵盤與朗讀行為的規格，把對比、焦點外框與狀態屬性做進元件，讓每個使用它的頁面都得到這一部分，分清楚元件與頁面各自負責什麼，再用一張驗收清單逐項檢查。', 55),
   dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45),
   dsyFromBlueprint('DSY09', '用語意化版本標示元件庫變更的影響並算出下一個版本號，寫出使用者看得懂的變更紀錄，為一個元件規劃廢棄、公告與遷移，決定何時可以移除。', 50),
   dsyFromBlueprint('DSY10', '看懂 token 從設計工具到程式的輸出管線，只修改一份 token 來源，讓同一組 token 輸出成網頁的 CSS 變數與 App 的常數，並找出破壞單一來源的做法。', 60),
   dsyFromBlueprint('DSY11', '比較集中式與聯邦式治理各適合什麼情況，以 BPMN 畫出一個新元件從提案、審查到發布的貢獻流程，用決策表決定提案要不要收進設計系統，再從使用紀錄算出採用率，分辨它說了什麼、沒說什麼。', 50),
-  dsyFromBlueprint('DSY12', '替一個剛獨立的小產品建立迷你設計系統：三層 token 與兩個主題、三個元件的規格與無障礙要求、一個自己完成的元件，最後寫出文件的結構與第一版之後的版本計畫。', 100),
+  { ...dsyFromBlueprint('DSY12', '替一個剛獨立的小產品建立迷你設計系統：三層 token 與兩個主題、三個元件的規格與無障礙要求、一個自己完成的元件，最後寫出文件的結構與第一版之後的版本計畫。', 100), version: '1.0.1' },
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */
@@ -1527,11 +1527,11 @@ const dockerContainers: Outline[] = [
 /** CICD-1 (2026-11-23): the devops-cicd island's first lesson, on the devops-explorer capability (CICD0_DEVOPS_CAPABILITY.md); CICD-2 adds CICD02 on the terminal with engine stages E25 git and E26 forge, CICD-3 CICD03–CICD05 on E27 workflows and E28 actions, CICD-4 CICD06–CICD08 on E29 artifacts, CICD-5 CICD09 on E30 environments and E31 deploy hosts, CICD10 on the devops-explorer's rollouts (D2) and CICD11 on its dashboards (D3); CICD-6 CICD12 (D4 logs and the terminal), CICD13 (E30–E31 and D2) and CICD14 (E31 and D3); CICD-7 the capstone CICD15. */
 // CLD-1 (2026-12-09): the cloud infrastructure island's first lessons, from the blueprint (cloudFromBlueprint, CLD_SHAPES).
 const cloudInfrastructure: Outline[] = [
-  cloudFromBlueprint('CLD01', '以虛構的「燈塔書房」把網路書店搬上雲為情境：分辨 IaaS、PaaS 與 SaaS（和自建機房比較），以共同責任模型的矩陣標出每一層由誰負責，比較公有、私有與混合雲，並以按用量計費與固定成本的試算表找出在哪種流量下雲端比較划算（價格都是教學用的虛構數字）。', 45),
+  { ...cloudFromBlueprint('CLD01', '以虛構的「燈塔書房」把網路書店搬上雲為情境：分辨 IaaS、PaaS 與 SaaS（和自建機房比較），以共同責任模型的矩陣標出每一層由誰負責，比較公有、私有與混合雲，並以按用量計費與固定成本的試算表找出在哪種流量下雲端比較划算（價格都是教學用的虛構數字）。', 45), version: '1.0.1' },
   cloudFromBlueprint('CLD02', '為「燈塔書房」選擇雲端區域：依延遲、資料落地的法規與可用的服務比較候選區域，以決策表選出區域，理解可用區與一個可用區故障時的影響，並以帳號（專案）× 環境的矩陣規劃開發、測試與正式環境的隔離與權限邊界。', 45),
   cloudFromBlueprint('CLD03', '在虛構的「白鷺雲」開發帳號以命令列工具 egret 建立「燈塔書房」的雲端虛擬機：依工作負載與帳單從機型表選擇機型與映像，匯入 SSH 公鑰成金鑰對並核對主機金鑰指紋後登入，以第一次開機時執行一次的初始化腳本（user data）用 apt 安裝 nginx 並寫好首頁、從主控台找出失敗的腳本，再比較停止與終止對資料、公有 IP（固定 IP）與費用的影響，整理停止後仍在計費的磁碟與閒置的固定 IP（價格都是教學用的虛構數字）。', 50),
   cloudFromBlueprint('CLD04', '以「燈塔書房」在白鷺雲正式帳號裡的網路為情境：為 VPC 選一段不和其他網路重疊的 CIDR，切出分散在兩個可用區的公有與私有子網路，追蹤封包經過網際網路閘道、路由表與 NAT 閘道的路徑，理解私有子網路為什麼只能主動對外、不能被連入，再用安全群組（預設拒絕連入、依來源放行、已建立連線的回應自動通過）限制各層服務之間的連線。', 50),
-  cloudFromBlueprint('CLD05', '以「燈塔書房」在白鷺雲的正式帳號為情境：分清使用者、群組與角色，讀懂一份 JSON 政策允許了什麼，以決策表走過明確拒絕、允許與預設拒絕的評估順序與 MFA 條件，用角色 × 動作的矩陣依最小權限縮小過寬的權限，並以規則盤點存取金鑰清單，找出該輪替、該停用或該改用角色與暫時憑證的長期金鑰。', 50),
+  { ...cloudFromBlueprint('CLD05', '以「燈塔書房」在白鷺雲的正式帳號為情境：分清使用者、群組與角色，讀懂一份 JSON 政策允許了什麼，以決策表走過明確拒絕、允許與預設拒絕的評估順序與 MFA 條件，用角色 × 動作的矩陣依最小權限縮小過寬的權限，並以規則盤點存取金鑰清單，找出該輪替、該停用或該改用角色與暫時憑證的長期金鑰。', 50), version: '1.0.1' },
   cloudFromBlueprint('CLD06', '以「燈塔書房」在白鷺雲物件儲存「鷺倉」的儲存桶為情境：比較物件儲存與虛擬機上的檔案系統各適合放什麼，依存放量、讀取量與取回費選擇儲存類別，以生命週期規則把舊備份移到低頻存取與封存、保存期滿後刪除並試算規則前後的帳單，用版本控制救回誤刪與誤蓋的物件，以決策表判斷封鎖公開存取、儲存桶政策與物件 ACL 合起來是否讓物件公開，並以預簽章網址的到期時間把私有檔案暫時分享給外部的人（價格都是教學用的虛構數字）。', 50),
   cloudFromBlueprint('CLD07', '以「燈塔書房」把訂單與會員資料庫搬到白鷺雲的託管資料庫為情境：比較託管與在虛擬機上自建資料庫的責任分工，以自動備份、保留期與每 5 分鐘上傳的交易日誌算出故障時能還原到哪一刻、遺失多少資料，用讀取複本分擔報表與搜尋並處理複寫延遲造成的舊資料，比較多可用區的同步備用與提升非同步複本時遺失的寫入，安排維護時段，再以私有的連線端點與安全群組讓資料庫只接受私有子網路裡應用主機的連線（服務的設定與時間都是本課虛構的教學模型）。', 50),
 ];

@@ -319,7 +319,7 @@ describe('the interaction-design island: prepared in IXD-0, published from IXD-1
     for (const l of written) {
       const s = IXD_SHAPES[l.lessonId], b = blueprint(l.lessonId);
       expect(l, l.lessonId).toMatchObject({ slug: b.slug, title: b.title, learningObjectives: b.learningObjectives, difficulty: b.difficulty, prerequisites: b.prerequisites,
-        supportedLanguages: [], visualizationType: s.visualization, lessonStatus: 'complete', version: '1.0.0', activity: s.activity, capabilities: s.capabilities });
+        supportedLanguages: [], visualizationType: s.visualization, lessonStatus: 'complete', version: l.lessonId === 'IXD14' ? '1.0.1' : '1.0.0', activity: s.activity, capabilities: s.capabilities });
       expect(l.summary.length, l.lessonId).toBeGreaterThan(40);
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     }

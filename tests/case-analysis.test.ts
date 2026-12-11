@@ -99,6 +99,12 @@ describe('CA1: matrix', () => {
       { rule: 'matrix.count', key: 'T3', message: '「T3 續借測試」不符合「每個測試都驗證某個需求（沒有孤兒測試）」：目前 0 個。' },
     ]);
     expect(rules(e, { ...e.reference, 'R2|T2': '', 'R2|T1': 'x', 'R1|T2': 'x' })).toEqual(['matrix.cell']);
+    // FIX-MATRIX: a cell the learner filled is named; a cell left blank is not (that would say where the answer goes).
+    const cellRule = (must: boolean, value: string): typeof e => ({ ...e, rules: [{ rule: 'cell', label: '規則', row: 'R2', column: 'T2', value, must }] });
+    expect(check(cellRule(false, 'x'), { 'R2|T2': 'x' }).failures).toEqual([{ rule: 'matrix.cell', key: 'R2|T2', message: expect.stringContaining(' × ') }]);
+    expect(check(cellRule(true, 'x'), { 'R2|T2': 'y' }).failures.at(-1)).toEqual({ rule: 'matrix.cell', key: 'R2|T2', message: expect.stringContaining(' × ') });
+    const blank = check(cellRule(true, 'x'), {}).failures;
+    expect(blank).toEqual([{ rule: 'matrix.cell', key: 'R2', message: expect.stringMatching(/^「R2[^×]*」不符合「規則」。$/) }]);
     expect(rules(e, { ...e.reference, 'R1|D2': 'maybe' })).toEqual(['matrix.value']);
     expect(check(e, {}).ok).toBe(false);
   });

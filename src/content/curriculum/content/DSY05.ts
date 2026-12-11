@@ -436,7 +436,7 @@ const caseExercises: CaseExercise[] = [
       { rule: 'count', label: '小尺寸只給書卡與工具列上的變體', per: 'column', value: 'yes', min: 2, max: 2, lines: ['sm'] },
       { rule: 'cell', label: '危險按鈕的小尺寸符合規則', row: 'danger', column: 'sm', value: 'yes', must: false },
       { rule: 'count', label: '大尺寸只給首頁橫幅上的一個變體', per: 'column', value: 'yes', min: 1, max: 1, lines: ['lg'] },
-      { rule: 'cell', label: '首頁橫幅的動作有它的大尺寸', row: 'primary', column: 'lg', value: 'yes', must: true },
+      { rule: 'count', label: '大尺寸給的是首頁橫幅那個動作的變體', per: 'column', value: 'yes', min: 1, lines: ['lg'], of: ['primary'] },
     ],
     reference: SUPPORT_REFERENCE,
     hints: [
