@@ -4,6 +4,7 @@ import { leastSquares } from './linalg';
 import { PARTS, splitRows, type Part, type PrepSpec, type Split } from './prep';
 import { mean, sd } from './stats';
 import { exp, gaussian, log } from './strict';
+import { decisionGrid, decisionOf, GAMMA_RANGE, KERNELS, MAX_SVM_ROWS, PENALTY_RANGE, penaltiesOf, slackOf, solveSvm, streetAround, streetWidthOf, supportDoubt, weightsOf, type Kernel, type SvmSolution } from './svm';
 
 /*
  * ME2 (ENG-ML3a, docs/curriculum/ML3A_CLASSIFICATION_EXPLORER.md): classifiers on number features. k-nearest neighbours,
@@ -17,7 +18,9 @@ export type ClassifierModel =
   /** The k nearest training rows vote; on a tie, the class of the nearest of the tied. */
   | { kind: 'knn'; k: number; metric: Distance }
   /** Least: the sum of cross-entropies + the sum of squared weights / (2c). A larger c is a weaker penalty. */
-  | { kind: 'logistic'; c: number };
+  | { kind: 'logistic'; c: number }
+  /** ENG-ML5a: a support vector machine, two classes only. Least: ½‖w‖² + c × the sum of how far rows are past their edge. */
+  | { kind: 'svm'; c: number; kernel: Kernel };
 export interface ClassificationSpec {
   /** Number columns. */
   features: string[];
@@ -39,6 +42,8 @@ export interface Classifier {
   train: { row: number; x: number[]; y: number }[];
   /** Logistic: weights and bias per class, for scaled features. With two classes, the first class's are all 0. */
   linear?: { weights: number[]; bias: number }[];
+  /** SVM: the solution, and each training row's class as −1 (the first) or +1 (the second). */
+  svm?: { solution: SvmSolution; signs: number[] };
 }
 
 // ---- probabilities ------------------------------------------------------------------------------------------------
@@ -135,6 +140,11 @@ export function fitClassifier(d: MlDataset, spec: ClassificationSpec): Classifie
   const train = rows.map((row, i) => ({ row, x: raw[i].map((v, j) => (v - center[j]) / spread[j]), y: classOf(d, spec, row) }));
   const clf: Classifier = { spec, split, classes, center, spread, train };
   if (spec.model.kind === 'knn') return clf;
+  if (spec.model.kind === 'svm') {
+    const signs = train.map(t => t.y ? 1 : -1), solution = solveSvm(train.map(t => t.x), signs, spec.model.c, spec.model.kernel);
+    if (!solution) throw new Error('the support vector machine does not settle on these training rows');
+    return { ...clf, svm: { solution, signs } };
+  }
   const linear = fitLogistic(train.map(t => t.x), train.map(t => t.y), classes.length, 1 / spec.model.c);
   if (!linear) throw new Error('logistic regression does not settle on these training rows');
   return { ...clf, linear };
@@ -187,7 +197,16 @@ export function neighborsOf(clf: Classifier, x: readonly number[]): Neighbor[] {
 }
 /** A logistic classifier's score for each class: its weights times the scaled features, plus its bias. */
 export const scoresOf = (clf: Classifier, x: readonly number[]): number[] => { const u = scale(clf, x); return clf.linear!.map(l => l.weights.reduce((s, w, j) => s + w * u[j], l.bias)); };
-export interface Verdict { /** The class, by index. */ said: number; /** k-NN: the share of the votes. Logistic: sigmoid or softmax of the scores. */ probabilities: number[] }
+export interface Verdict {
+  /** The class, by index. */ said: number;
+  /** k-NN: the share of the votes. Logistic: sigmoid or softmax of the scores. An SVM has none. */ probabilities?: number[];
+  /** SVM: the decision value f; above 0 is the second class. */ decision?: number;
+}
+/** An SVM's decision value f at a point (its own features' values, unscaled). */
+export function decisionAt(clf: Classifier, x: readonly number[]): number {
+  if (!clf.svm || clf.spec.model.kind !== 'svm') throw new Error('only a support vector machine has a decision value');
+  return decisionOf(clf.train.map(t => t.x), clf.svm.signs, clf.svm.solution, clf.spec.model.kernel, scale(clf, x));
+}
 export function classify(clf: Classifier, x: readonly number[]): Verdict {
   const m = clf.spec.model;
   if (m.kind === 'knn') {
@@ -195,6 +214,7 @@ export function classify(clf: Classifier, x: readonly number[]): Verdict {
     findNearest(clf, scale(clf, x), m.metric, kept);
     return { said: vote(clf, kept), probabilities: clf.classes.map((_, k) => near().filter(y => y === k).length / kept.count()) };
   }
+  if (m.kind === 'svm') { const decision = decisionAt(clf, x); return { said: decision > 0 ? 1 : 0, decision }; }
   const probabilities = softmax(scoresOf(clf, x));
   return { said: probabilities.reduce((best, p, k) => p > probabilities[best] ? k : best, 0), probabilities };
 }
@@ -212,12 +232,82 @@ export const REGION_CELLS = 60;
 /** The class at the middle of each cell of a grid over a rectangle of two features; row 0 is at the bottom. */
 export function regionsOf(clf: Classifier, x: { lo: number; hi: number }, y: { lo: number; hi: number }, cells = REGION_CELLS): number[][] {
   const middle = (a: { lo: number; hi: number }, i: number) => a.lo + (a.hi - a.lo) * (i + 0.5) / cells, m = clf.spec.model, kept = keepNearest(m.kind === 'knn' ? m.k : 1);
+  if (m.kind === 'svm') return decisionsOf(clf, x, y, cells).map(row => row.map(f => f > 0 ? 1 : 0));
   return Array.from({ length: cells }, (_, j) => Array.from({ length: cells }, (_, i) => {
     const point = [middle(x, i), middle(y, j)];
     if (m.kind !== 'knn') return classify(clf, point).said;
     findNearest(clf, scale(clf, point), m.metric, kept);
     return vote(clf, kept);
   }));
+}
+
+/** An SVM's f at the middle of each cell of the same grid. */
+export function decisionsOf(clf: Classifier, x: { lo: number; hi: number }, y: { lo: number; hi: number }, cells = REGION_CELLS): number[][] {
+  if (!clf.svm || clf.spec.model.kind !== 'svm') throw new Error('only a support vector machine has decision values');
+  const along = (a: { lo: number; hi: number }, j: number) => Array.from({ length: cells }, (_, i) => (a.lo + (a.hi - a.lo) * (i + 0.5) / cells - clf.center[j]) / clf.spread[j]);
+  return decisionGrid(clf.train.map(t => t.x), clf.svm.signs, clf.svm.solution, clf.spec.model.kernel, along(x, 0), along(y, 1));
+}
+
+// ---- support vector machines (ENG-ML5a) -----------------------------------------------------------------------------
+type SvmModel = Extract<ClassifierModel, { kind: 'svm' }>;
+const svmOf = (clf: Classifier) => { if (!clf.svm || clf.spec.model.kind !== 'svm') throw new Error('this is not a support vector machine'); return { ...clf.svm, model: clf.spec.model, X: clf.train.map(t => t.x) }; };
+/** A linear kernel's street width, in scaled units. */
+export function marginOf(clf: Classifier): number {
+  const s = svmOf(clf);
+  if (s.model.kernel.type !== 'linear') throw new Error('only a linear kernel has a straight street to measure');
+  return streetWidthOf(weightsOf(s.X, s.signs, s.solution));
+}
+/** Why the support vectors are not one set; undefined when they are. */
+export const supportUnsure = (clf: Classifier) => { const s = svmOf(clf); return supportDoubt(s.X, s.signs, s.solution, s.model.kernel, s.model.c); };
+export type SupportPlace = 'edge' | 'inside' | 'wrong';
+/** The support vectors in table order: f, and whether they are on the edge, inside the street or on the wrong side. */
+export function supportRows(clf: Classifier): { row: number; y: number; f: number; alpha: number; place: SupportPlace }[] {
+  const s = svmOf(clf);
+  return s.solution.support.map(i => {
+    const f = decisionOf(s.X, s.signs, s.solution, s.model.kernel, s.X[i]), m = s.signs[i] * f;
+    return { row: clf.train[i].row, y: clf.train[i].y, f, alpha: s.solution.alpha[i], place: s.solution.alpha[i] < s.model.c ? 'edge' : m >= 0 ? 'inside' : 'wrong' };
+  });
+}
+/** ξ of a training row (by its table index): how far it is past its edge of the street. */
+export function slackAt(clf: Classifier, row: number): number {
+  const s = svmOf(clf), i = clf.train.findIndex(t => t.row === row);
+  if (i < 0) throw new Error(`row ${row + 1} is not a training row`);
+  return slackOf(s.signs[i], decisionOf(s.X, s.signs, s.solution, s.model.kernel, s.X[i]));
+}
+/** For each C the kernel allows (SVM_PENALTIES): the accuracy on each part, the support vectors, and a linear kernel's street; undefined where it does not settle. */
+export function byPenalty(d: MlDataset, spec: ClassificationSpec): { c: number; accuracy: PartAccuracy; support: number; width?: number }[] | undefined {
+  const m = spec.model;
+  if (m.kind !== 'svm') return undefined;
+  const out: { c: number; accuracy: PartAccuracy; support: number; width?: number }[] = [];
+  for (const c of penaltiesOf(m.kernel)) {
+    let clf: Classifier;
+    try { clf = fitClassifier(d, { ...spec, model: { ...m, c } }); } catch { return undefined; }
+    out.push({ c, accuracy: Object.fromEntries(PARTS.filter(p => clf.split[p].length).map(p => [p, scoreClassifier(d, clf, p).accuracy])), support: clf.svm!.solution.support.length, ...m.kernel.type === 'linear' ? { width: marginOf(clf) } : {} });
+  }
+  return out;
+}
+
+/**
+ * The street view: every row with both features and the target, scaled by all of them (not split), the second class
+ * +1; and, when a line separates the classes, the widest street (a linear SVM with C = 100 that leaves no row inside it).
+ */
+export interface Street { rows: number[]; center: number[]; spread: number[]; points: { x: number[]; y: number }[]; lo: number; hi: number; widest?: { width: number; w: number[]; bias: number } }
+export function streetOf(d: MlDataset, features: readonly string[], target: string): Street {
+  const at = features.map(f => columnIndex(d, f)), to = columnIndex(d, target), classes = classesOf(d, { target }), all = rowsOf(d);
+  const rows = all.flatMap((r, i) => at.every(j => typeof r[j] === 'number') && r[to] !== null ? [i] : []), raw = rows.map(i => at.map(j => all[i][j] as number));
+  const center = features.map((_, j) => mean(raw.map(x => x[j]))), spread = features.map((_, j) => sd(raw.map(x => x[j])) || 1);
+  const points = rows.map((row, i) => ({ x: raw[i].map((v, j) => (v - center[j]) / spread[j]), y: classes.indexOf(all[row][to] as string) === 1 ? 1 : -1 }));
+  const xs = raw.map(x => x[0]), street: Street = { rows, center, spread, points, lo: xs.reduce((a, b) => Math.min(a, b), Infinity), hi: xs.reduce((a, b) => Math.max(a, b), -Infinity) };
+  if (classes.length !== 2 || features.length !== 2 || rows.length > MAX_SVM_ROWS) return street;
+  const X = points.map(p => p.x), y = points.map(p => p.y), hard = 100, sol = solveSvm(X, y, hard, { type: 'linear' });
+  if (!sol || sol.alpha.some(a => a >= hard) || X.some((x, i) => y[i] * decisionOf(X, y, sol, { type: 'linear' }, x) < 1 - 1e-6)) return street;
+  const w = weightsOf(X, y, sol);
+  return { ...street, widest: { width: streetWidthOf(w), w, bias: sol.bias } };
+}
+/** The street around a line set by its heights (of the second feature) at the least and the greatest value of the first. */
+export function streetAt(s: Street, heights: readonly [number, number]) {
+  const u = (v: number) => (v - s.center[0]) / s.spread[0], v = (h: number) => (h - s.center[1]) / s.spread[1];
+  return streetAround(s.points, [u(s.lo), v(heights[0])], [u(s.hi), v(heights[1])]);
 }
 
 export type PartAccuracy = Partial<Record<Part, number>>;
@@ -274,7 +364,8 @@ export function withNoise(d: MlDataset, spec: ClassificationSpec): { extra: numb
 // ---- two classes --------------------------------------------------------------------------------------------------
 /** The positive class's probability for each row of a part, in table order. */
 export function positives(d: MlDataset, clf: Classifier, part: Part): { row: number; y: number; p: number }[] {
-  return [...clf.split[part]].sort((a, b) => a - b).map(row => ({ row, y: classOf(d, clf.spec, row), p: classifyRow(d, clf, row).probabilities[1] }));
+  if (!clf.linear) throw new Error('only logistic regression gives probabilities to put a threshold on');
+  return [...clf.split[part]].sort((a, b) => a - b).map(row => ({ row, y: classOf(d, clf.spec, row), p: classifyRow(d, clf, row).probabilities![1] }));
 }
 export interface Confusion { tp: number; fp: number; fn: number; tn: number }
 export const CONFUSION = ['tp', 'fp', 'fn', 'tn'] as const;
@@ -314,12 +405,25 @@ export function classificationProblems(d: MlDataset, spec: ClassificationSpec): 
   if (!(test > 0) || !(validation >= 0) || !(test + validation < 1)) problems.push('the test share is above 0, the validation share at least 0, and together below 1');
   if (m.kind === 'logistic' && !(m.c > 0)) problems.push('c must be above 0');
   if (m.kind === 'knn' && !DISTANCES.includes(m.metric)) problems.push(`there is no distance ${m.metric}`);
+  if (m.kind === 'svm') problems.push(...svmProblems(m, target.type === 'category' ? target.values.length : 0));
   if (problems.length) return problems;
   const split = classificationSplit(d, spec);
   if (split.train.length < 2 || split.test.length < 2 || (validation > 0 && split.validation.length < 2)) return ['every part of the split needs at least two rows'];
   if (m.kind === 'knn' && (!Number.isInteger(m.k) || m.k < 1 || m.k > split.train.length)) return [`k must be 1…${split.train.length} (the training rows)`];
+  if (m.kind === 'svm' && split.train.length > MAX_SVM_ROWS) return [`a support vector machine trains on at most ${MAX_SVM_ROWS} rows (${split.train.length})`];
   const seen = new Set(split.train.map(r => classOf(d, spec, r)));
   if (seen.size < classesOf(d, spec).length) return ['every class needs a training row'];
   try { fitClassifier(d, spec); } catch (err) { return [(err as Error).message]; }
   return [];
+}
+
+function svmProblems(m: SvmModel, classes: number): string[] {
+  const problems: string[] = [], k = m.kernel;
+  if (classes !== 2) problems.push('a support vector machine needs two classes');
+  if (!KERNELS.includes(k.type)) return [...problems, `there is no kernel ${k.type}`];
+  const range = PENALTY_RANGE[k.type];
+  if (!(m.c >= range.lo && m.c <= range.hi)) problems.push(`with the ${k.type} kernel, c is ${range.lo}…${range.hi}`);
+  if (k.type === 'poly' && k.degree !== 2 && k.degree !== 3) problems.push('the polynomial kernel has degree 2 or 3');
+  if (k.type === 'rbf' && !(k.gamma >= GAMMA_RANGE.lo && k.gamma <= GAMMA_RANGE.hi)) problems.push(`γ is ${GAMMA_RANGE.lo}…${GAMMA_RANGE.hi}`);
+  return problems;
 }
