@@ -86,9 +86,9 @@ describe('the SA06 row and the stages that are not built', () => {
   it('maps SA07 (MD2), SA08 (MD3) and SA09 (MD4) and nothing after them, and throws for every model-diagram stage after MD4', () => {
     expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA09');
     expect(SA_SHAPES.SA07).toEqual({ blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] });
-    // MD3: class diagrams alone, or with the same classes as programs (†). A row is not a lesson: SA08 is still only an outline.
+    // MD3: class diagrams alone, or with the same classes as programs (†), as SA-2c writes it.
     expect(SA_SHAPES.SA08).toEqual({ blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD3'] });
-    // MD4: sequence diagrams, beside a class diagram. Not written either.
+    // MD4: sequence diagrams, beside a class diagram.
     expect(SA_SHAPES.SA09).toEqual({ blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD3', 'MD4'] });
     for (const id of ['SA10', 'SA11', 'SA12', 'SA14', 'SA15', 'SA20']) expect(() => saFromBlueprint(id, 's', 45), id).toThrow(/no systems-analysis lesson shape/);
     const rows = SA_SHAPES as Record<string, (typeof SA_SHAPES)[string]>;
@@ -118,14 +118,14 @@ describe('the synthetic SA06 lesson (tests/support/model-fixture.ts)', () => {
   });
 });
 
-describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), MIS04 and MIS08 (MIS-BPMN), DSY11 (DSY-4) and UX02 (UX-1) on model-diagram, every other as before', () => {
-  it('only SA06, SA07, MIS04, MIS08, UX02 and DSY11 declare model-diagram and have models; SA06 names uml-designer, SA07 and DSY11 process-model, MIS04, MIS08 and UX02 keep case-analysis; both activities are implemented; the curriculum is valid', () => {
+describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-2c), MIS04 and MIS08 (MIS-BPMN), DSY11 (DSY-4) and UX02 (UX-1) on model-diagram, every other as before', () => {
+  it('only SA06–SA09, MIS04, MIS08, UX02 and DSY11 declare model-diagram and have models; SA06, SA08 and SA09 name uml-designer, SA07 and DSY11 process-model, MIS04, MIS08 and UX02 keep case-analysis; both activities are implemented; the curriculum is valid', () => {
     for (const l of curriculum.lessons) {
-      const sa06 = l.lessonId === 'SA06', sa07 = l.lessonId === 'SA07', mis = l.lessonId === 'MIS04' || l.lessonId === 'MIS08', dsy11 = l.lessonId === 'DSY11', ux02 = l.lessonId === 'UX02';
-      expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(sa06 || sa07 || mis || dsy11 || ux02);
-      expect(l.activity === 'uml-designer', l.lessonId).toBe(sa06);
+      const uml = ['SA06', 'SA08', 'SA09'].includes(l.lessonId), sa07 = l.lessonId === 'SA07', mis = l.lessonId === 'MIS04' || l.lessonId === 'MIS08', dsy11 = l.lessonId === 'DSY11', ux02 = l.lessonId === 'UX02';
+      expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(uml || sa07 || mis || dsy11 || ux02);
+      expect(l.activity === 'uml-designer', l.lessonId).toBe(uml);
       expect(l.activity === 'process-model', l.lessonId).toBe(sa07 || dsy11);
-      expect(curriculum.contents[l.lessonId]?.models !== undefined, l.lessonId).toBe(sa06 || sa07 || mis || dsy11 || ux02);
+      expect(curriculum.contents[l.lessonId]?.models !== undefined, l.lessonId).toBe(uml || sa07 || mis || dsy11 || ux02);
     }
     // MIS-BPMN: MIS04 and MIS08 are 1.1.0, their case exercises first (the case-analysis activity) and one BPMN example and one
     // BPMN exercise each, beside the cases they had in 1.0.0.
@@ -145,6 +145,13 @@ describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), MIS04 and MIS08 (M
     const sa07 = curriculum.contents.SA07!;
     expect([[...new Set(sa07.models!.diagrams.map(d => d.diagram.notation))].sort(), [...new Set(sa07.models!.exercises.map(e => e.solution.notation))].sort(), !!sa07.cases])
       .toEqual([['bpmn', 'dfd'], ['bpmn', 'dfd'], false]);
+    // SA-2c: SA08 is class diagrams (MD3) with the same classes as programs, SA09 sequence diagrams (MD4) with the class
+    // diagrams they are compared with; each exercise of SA09 uses one of the two notations, or both (one fixed beside).
+    const notations = (id: 'SA08' | 'SA09') => { const m = curriculum.contents[id]!.models!; return [[...new Set(m.diagrams.map(d => d.diagram.notation))].sort(), m.exercises.map(e => [e.solution.notation, ...(e.fixed ?? []).map(f => f.diagram.notation)]), !!curriculum.contents[id]!.cases]; };
+    expect(curriculum.lessons.find(l => l.lessonId === 'SA08')).toMatchObject({ capabilities: ['model-diagram', 'program-code'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
+    expect(notations('SA08')).toEqual([['class'], [['class'], ['class'], ['class']], false]);
+    expect(curriculum.lessons.find(l => l.lessonId === 'SA09')).toMatchObject({ capabilities: ['model-diagram'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
+    expect(notations('SA09')).toEqual([['class', 'sequence'], [['sequence'], ['sequence', 'class'], ['class', 'sequence']], false]);
     // DSY-4: DSY11 pairs model-diagram with case-analysis as SA06 does, under process-model: BPMN only.
     expect(curriculum.lessons.find(l => l.lessonId === 'DSY11')).toMatchObject({ capabilities: ['model-diagram', 'case-analysis'], activity: 'process-model', lessonStatus: 'complete', version: '1.0.0' });
     const dsy11 = curriculum.contents.DSY11!;

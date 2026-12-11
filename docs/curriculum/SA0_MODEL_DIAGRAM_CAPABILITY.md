@@ -1089,7 +1089,7 @@ BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多
 | **課程可以撰寫**（解鎖） | 必要的階段都已建、`SA_SHAPES` 有這一列、先修都已發布，而且**編號在它前面的課都已發布**（或在同一批）：編號就是位置，同一座島已寫的課必須從 01 連續（`validateCurriculum`） | `saFromBlueprint` 不拋錯，而且前一課已發布 |
 | **課程完成** | 內容寫好，通過 `validateContent`、發布閘門與完整的 gates，合併並在 Production 驗收 | `curriculum.lessons` 的 `lessonStatus: 'complete'` |
 
-所以 MD3 合併之後，SA08 只是從「不能寫」變成「可以寫」：它還沒有內容、沒有頁面，SA 仍是 7／20，`island-capabilities.json` 的 SA 仍是 `missing`。
+所以 MD3 合併之後，SA08 只是從「不能寫」變成「可以寫」：它還沒有內容、沒有頁面，SA 仍是 7／20，`island-capabilities.json` 的 SA 仍是 `missing`。（SA-2c 之後 SA08、SA09 已經寫好，§23；`island-capabilities.json` 仍是 `missing`，因為 SA10 以後還缺引擎。）
 
 ### 20.2 各階段提供的互動能力
 
@@ -1110,8 +1110,8 @@ BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多
 
 | 課 | 必要的階段 | † 的階段 | 先修 | 本身還缺 | 最早可以撰寫 |
 |---|---|---|---|---|---|
-| SA08 UML 類別圖 | MD1、MD3 | program-code 配對（已建） | SA05、PL01 | 無 | **MD3 合併後** |
-| SA09 UML 循序圖 | MD1、MD3、MD4 | — | SA08 | 無 | **MD4 合併後**（和 SA08 同一批，或在它之後） |
+| SA08 UML 類別圖 | MD1、MD3 | program-code 配對（已建） | SA05、PL01 | 無 | **已寫**（SA-2c，含 †；§23） |
+| SA09 UML 循序圖 | MD1、MD3、MD4 | — | SA08 | 無 | **已寫**（SA-2c；§23） |
 | SA10 UML 活動圖與狀態圖 | MD1、MD2、MD5 | program-code 配對（已建） | SA06 | MD5 | **MD5 合併後** |
 | SA11 物件導向設計原則 | 無（程式課） | MD3（已建） | SA08 | 無 | MD5 合併後（編號等 SA10） |
 | SA12 軟體架構風格 | MD6、CA1 | — | SA05、SA08 | MD6 | **MD6 合併後** |
@@ -1166,7 +1166,7 @@ CA11 是 MIS15–MIS20 的，SA 用不到。
 | 順序 | 批次 | 課 | 堂數 | 前提 |
 |---|---|---|---|---|
 | 1 | UX-1 | UX01–UX04 | 4 | 無引擎前提，現在就能排；開新島 |
-| 2 | SA-2c | SA08–SA09 | 2 | MD3、MD4（都已建；SA08 也可以先單獨一批） |
+| 2 | SA-2c | SA08–SA09 | 2 | MD3、MD4（都已建）；已寫，§23 |
 | 3 | SA-3a | SA10–SA11 | 2 | MD5 |
 | 4 | SA-3b | SA12–SA14 | 3 | MD6 |
 | 5 | SA-4a | SA15–SA16 | 2 | MD6；決定 CA5 先建或 SA16 之後補 † |
@@ -1400,7 +1400,7 @@ example.play?: true           // 範例下方加上「依情境展開」
 - 參考答案裡要學習者畫出片段時，記得給 `guards`，並多放一兩個不需要的守衛當干擾。守衛沒有「干擾」的檢查，用錯守衛由片段的比對發現。
 - SA09 的「學習者補上缺少的操作」有兩種做法：答案是類別圖、旁邊固定一張循序圖（`rules: ['class.message-operation']`）；或答案是循序圖、旁邊固定類別圖（`rules: ['seq.unknown-type', 'seq.unknown-operation']`）。
 - 手機上看不到圖，課文不要寫「看圖中的箭頭」這類只有圖才成立的話。
-- SA09 發布時要擴充 `e2e/model-diagram.spec.ts`（它還不會加訊息與片段），並依 §11 加上 Chromium 的文字寬度檢查。
+- SA09 發布時要擴充 `e2e/model-diagram.spec.ts`（它還不會加訊息與片段），並依 §11 加上 Chromium 的文字寬度檢查。（SA-2c 已做，§23.3。）
 
 ### 22.8 與設計不同的地方與理由
 
@@ -1432,3 +1432,30 @@ example.play?: true           // 範例下方加上「依情境展開」
 **合併 main `989c11d`（#172 等）之後重跑**：Vitest 221 個檔案、6,744 項通過、14 項跳過、0 項失敗；build 382 個 HTML，全部與 main 正規化後相同；E2E 255 項通過、1 項既有的跳過。**合併 main `45e0ef9`（#179、#180）之後再跑一次**：Vitest 221 個檔案、6,750 項通過、42 項跳過、0 項失敗（第一次有 1 項無關的測試在負載下逾時）；build 388 個 HTML，全部與 main 正規化後相同；E2E 265 項通過、1 項既有的跳過。詳見 [TESTING_STATUS](../handoff/TESTING_STATUS.md) 的 ENG-MD4。
 
 **沒有驗證的**：還沒有已發布的課使用循序圖，所以 `e2e/model-diagram.spec.ts` 沒有涵蓋它。沒有 Firefox、WebKit、螢幕閱讀器或真機。
+
+## 23. SA-2c 實作紀錄（SA08、SA09）
+
+> 2026-12-11。兩堂課，沒有新的能力、活動或引擎階段。課程內容的細節在 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)。
+
+### 23.1 做了什麼
+
+- **SA08 UML 類別圖**（`model-diagram` ＋ `program-code`，75 分）：第一堂 † 的課。`lessons.ts` 以 `saFromBlueprint('SA08', …, true)` 宣告，另外加上 `extraLanguages: ['JavaScript']`；程式範例與練習沒有動畫（`visualization: 'none'`，同 PL04、PL05、PL19）。
+- **SA09 UML 循序圖**（`model-diagram`，60 分）：三個練習分別用到 MD4 的三種做法——只有循序圖、旁邊固定類別圖（`seq.unknown-type`、`seq.unknown-operation`）、答案是類別圖而旁邊固定循序圖（`class.message-operation`）。
+- 兩堂都有一段列出本課用到的每一條規則是「UML 的規定」還是「本課的規則」，以及 UML 本身允許什麼（§14.1a 第 3 項）。
+- 單元「使用案例與建模」改為 SA06–SA09；`uml-designer` 的文字替代說明加上類別圖與循序圖。
+
+### 23.2 寫課時發現、一起修正的兩處
+
+- **同一個錯誤說了兩次**（`src/lib/model/sequence.ts`）：呼叫在片段外、每一種情況各自回覆時，除了 `seq.balance` 之外，還會多報一條 `seq.unanswered`「還沒有回覆」，可是圖上明明有回覆。現在片段裡已經有回覆的呼叫只報 `seq.balance`。哪些圖通過、哪些不通過沒有改變。
+- **焦點遺失**（`src/components/curriculum/model-editor-class.tsx`）：加進成員庫裡這個類別能用的最後一個成員之後，成員選單變成停用，鍵盤焦點掉到頁面開頭。現在移到「加進」的選單。
+
+### 23.3 測試
+
+- 所有列舉課程的測試都加上 SA08、SA09，沒有放寬：`curriculum`（程式課多了 SA08 一堂，它是唯一不是單獨 `program-code` 的程式課）、`sa-capability`、`model-capability`、`region-overview`、`world-paths`、`island-registry`、`route-contract` 快照，以及 E2E 的 `case-analysis`、`curriculum`、`model-diagram`。
+- `e2e/model-diagram.spec.ts` 的鍵盤建圖學會了：加成員與可見性、選多重性、依序加訊息（其中一則插在中間）、加片段與操作數。SA08、SA09 的六個練習都從起始圖只用鍵盤做到參考圖並通過。
+- §11 的文字寬度檢查：寬螢幕上每一張類別圖與循序圖，文字都在自己的方框與圖的範圍裡，而且互不重疊；窄螢幕上循序圖只有文字版。
+- 新的一項：循序圖的訊息移動之後不通過、移回來就通過，焦點留在按鈕；「依情境展開」照守衛列出送出的訊息。
+
+### 23.4 驗證紀錄
+
+完整的數字在 [TESTING_STATUS](../handoff/TESTING_STATUS.md)〈SA-2c〉：TypeScript、ESLint 0 個錯誤；Vitest 221 個檔案 6,760 項通過；build 384 頁，已發布課程的課文與 main 逐位元組相同，初始 JavaScript 不變；E2E 295 項通過、0 項失敗。合併 main `6e9da32` 之後重跑：Vitest 6,766 項通過、build 390 頁、E2E 305 項通過，都沒有失敗。

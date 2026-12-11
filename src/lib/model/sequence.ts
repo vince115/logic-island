@@ -131,6 +131,8 @@ export function control(d: ModelDiagram, items: readonly SequenceItem[] = struct
   const first = firstOf(items), start = first === undefined ? '' : d.edges[first].from;
   const has = () => stack.at(-1)?.edge.to ?? start;
   const issue = (rule: ControlIssue['rule'], message: number, what: string) => issues.push({ rule, message, text: what });
+  // Calls answered only inside a fragment's part: seq.balance reports that, so seq.unanswered does not say they have no reply.
+  const answeredInPart = new Set<number>();
   // Open calls to oneself end by themselves when their lifeline goes on to answer its own caller.
   const dropSelf = (floor: number) => { while (stack.length > floor && stack.at(-1)!.bar.self) stack.pop(); };
 
@@ -139,7 +141,7 @@ export function control(d: ModelDiagram, items: readonly SequenceItem[] = struct
     const top = stack.at(-1);
     const answers = (c: { edge: ModelEdge }) => c.edge.to === e.from && c.edge.from === e.to;
     if (!top || stack.length <= floor) {
-      if (top && answers(top)) issue('balance', i, `${text(i)}回覆的是片段外面的${text(top.message)}。`);
+      if (top && answers(top)) { answeredInPart.add(top.message); issue('balance', i, `${text(i)}回覆的是片段外面的${text(top.message)}。`); }
       else issue('reply', i, `${text(i)}沒有可以回覆的呼叫：這時沒有還在等待回覆的同步呼叫。`);
       return;
     }
@@ -179,7 +181,7 @@ export function control(d: ModelDiagram, items: readonly SequenceItem[] = struct
   }
   walk(items, 0);
   dropSelf(0);
-  for (const c of stack) issue('unanswered', c.message, `${text(c.message)}還沒有回覆。`);
+  for (const c of stack) if (!answeredInPart.has(c.message)) issue('unanswered', c.message, `${text(c.message)}還沒有回覆。`);
   return { issues, activations, holders };
 }
 
