@@ -711,7 +711,7 @@ export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4',
  * state machines that run), built 2026-12-11; MD6 (architecture diagrams: styles, C4's context and container views,
  * what a change affects), built 2026-12-12.
  */
-export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3', 'MD4', 'MD5', 'MD6'];
+export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3', 'MD4', 'MD5', 'MD6', 'MD7'];
 /**
  * The engine stages of each capability a systems-analysis lesson may need, and which of them are built. MIS-0:
  * case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which the pattern accepts;
@@ -1087,7 +1087,7 @@ export function dsyFromBlueprint(lessonId: string, summary: string, minutes: num
  * surveys, observation, synthesis) on case-analysis, so its rows have no page and no panel mode; UX02's process-model
  * keeps the case-analysis activity with MD2's BPMN subset beside it (§4 D1), as MIS04 and MIS08 do. case-study-board and
  * requirements-board are the case-analysis activity here, as in MIS01. No capability, activity or engine stage is added;
- * a stage not built stops the builder. UX05 on get their rows with their batches (UX10 waits for MD7, §4 D3).
+ * a stage not built stops the builder. UX05 on get their rows with their batches (UX10 and UX15 need MD7, §4 D3, built 2026-12-12).
  */
 type UxShape = UiShape;
 const uxCase = (blueprint: string, stages: string[], capabilities: LessonCapability[] = ['case-analysis']): UxShape =>

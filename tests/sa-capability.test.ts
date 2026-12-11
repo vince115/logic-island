@@ -105,12 +105,12 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
     expect(row('SA19')).toEqual(['decision-simulation', 'case-analysis', ['case-analysis', 'program-code'], [], 'none', 'CA1 CA7']);
     expect(row('SA20')).toEqual(['challenge-stages', 'challenge-stages', ['model-diagram', 'case-analysis', 'visualization'], [], 'challenge-stages', 'MD1 MD3 MD4 MD5 MD6 CA1']);
   });
-  it('builds SA01–SA20 from the blueprint: CA1–CA4, CA6 and MD1–MD6 are built', () => {
+  it('builds SA01–SA20 from the blueprint: CA1–CA4, CA6 and MD1–MD7 are built', () => {
     // MIS-3a built CA7, CA8 and CA9 for the information-systems island; UI-3 built CA4 (UI10's contrast query, which SA14
     // uses too); MIS-4a built CA10 (MIS10's supply-chain run). Of these SA's rows use CA4, and CA7 since SA-5; CA6 is SA17's own.
     expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10']);
     for (const stage of ['CA5', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
-    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4', 'MD5', 'MD6']);
+    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4', 'MD5', 'MD6', 'MD7']);
     for (const id of Object.keys(SA_SHAPES)) {
       const b = planning.plannedLessons.find(l => l.lessonId === id)!, o = saFromBlueprint(id, 's', 45);
       expect(o, id).toMatchObject({ slug: b.slug, title: b.title, objectives: b.learningObjectives, concepts: b.concepts, prerequisites: b.prerequisites, difficulty: b.difficulty,
@@ -135,10 +135,10 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
       expect(saFromBlueprint('SA17', 's', 45)).toMatchObject({ activity: 'case-analysis', capabilities: ['case-analysis'], blueprintId: 'SA17' });
       rows.SA17 = { ...rows.SA17, stages: ['CA1', 'CA4', 'CA5'] };
       expect(() => saFromBlueprint('SA17', 's', 45)).toThrow('SA17: the case-analysis stage CA5 is not built yet (the lesson needs CA1, CA4, CA5)');
-      rows.SA17 = { ...rows.SA17, stages: ['CA1', 'MD7'] };
-      expect(() => saFromBlueprint('SA17', 's', 45)).toThrow('SA17: the model-diagram stage MD7 is not built yet (the lesson needs CA1, MD7)');
-      rows.SA10 = { ...sa10, stages: ['MD1', 'MD7'] };
-      expect(() => saFromBlueprint('SA10', 's', 45)).toThrow('SA10: the model-diagram stage MD7 is not built yet (the lesson needs MD1, MD7)');
+      rows.SA17 = { ...rows.SA17, stages: ['CA1', 'MD8'] };
+      expect(() => saFromBlueprint('SA17', 's', 45)).toThrow('SA17: the model-diagram stage MD8 is not built yet (the lesson needs CA1, MD8)');
+      rows.SA10 = { ...sa10, stages: ['MD1', 'MD8'] };
+      expect(() => saFromBlueprint('SA10', 's', 45)).toThrow('SA10: the model-diagram stage MD8 is not built yet (the lesson needs MD1, MD8)');
       // An activity that is not registered stops the builder (decision-simulation stays a blueprint name, §4.3).
       rows.SA02 = { ...rows.SA02, activity: 'decision-simulation' };
       expect(() => saFromBlueprint('SA02', 's', 45)).toThrow('SA02: the decision-simulation activity is not registered yet');

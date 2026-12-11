@@ -24,7 +24,7 @@ import { BAD, INK, PAPER, SHAPE } from './model-style';
  * and numbers (the diagram it refines). MD3: class diagrams are drawn by model-class-view.tsx. MD4: sequence diagrams by
  * model-sequence-view.tsx; on narrow screens only their text version, the numbered messages, is shown. MD5: activity and
  * state diagrams are layered too; a state machine's text version ends with its state table (model-state-view.tsx). MD6:
- * so are architecture diagrams (model-component-view.tsx has their shapes).
+ * so are architecture diagrams (model-component-view.tsx has their shapes). MD7: and site maps.
  */
 
 const DASHED = new Set(['include', 'extend']);
@@ -111,6 +111,10 @@ export function ModelLegend({ notation }: { notation: ModelDiagram['notation'] }
   if (notation === 'activity') return <ActivityLegend p={p}/>;
   if (notation === 'state') return <StateLegend p={p}/>;
   if (notation === 'component') return <ComponentLegend p={p}/>;
+  if (notation === 'sitemap') return <ul className={styles.erLegend} aria-label={`${p.name}符號說明`}>
+    <li><span aria-hidden>▢</span>{kindLabel(p, 'page')}（圓角方框，裡面是標籤），同一層排成一欄</li>
+    <li><span aria-hidden>→</span>箭頭：由上層頁面指向下層頁面</li>
+  </ul>;
   if (notation === 'bpmn') return <ul className={styles.erLegend} aria-label={`${p.name}符號說明`}>
     <li><span aria-hidden>○</span>{kindLabel(p, 'start')}（細線圓）；{kindLabel(p, 'end')}（粗線圓）</li>
     <li><span aria-hidden>▢</span>{kindLabel(p, 'task')}（圓角方框）</li>

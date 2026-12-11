@@ -1,6 +1,7 @@
 import { multiplicityWords } from './multiplicity';
 import { ACTIVITY_PROFILE, STATE_PROFILE } from './profiles-behavior';
 import { COMPONENT_PROFILE } from './profiles-component';
+import { SITEMAP_PROFILE } from './profiles-sitemap';
 import type { ModelDiagram, ModelEdge, ModelMemberKind, ModelNotation } from './types';
 
 /*
@@ -13,7 +14,7 @@ import type { ModelDiagram, ModelEdge, ModelMemberKind, ModelNotation } from './
  * (classes, abstract classes, interfaces and enumerations with members, seven relationships, multiplicities; class.ts).
  * MD4 adds the sequence diagram (actors and lifelines, four kinds of message, alt, opt and loop; sequence.ts). MD5 adds
  * UML activity diagrams and state machines (profiles-behavior.ts; activity.ts, state.ts). MD6 adds architecture
- * diagrams (profiles-component.ts; component.ts, c4.ts).
+ * diagrams (profiles-component.ts; component.ts, c4.ts), MD7 site maps (profiles-sitemap.ts; sitemap.ts).
  * Plain object literals only: schema.ts (imported by client code) reaches this module, so nothing runs at import.
  */
 
@@ -279,7 +280,7 @@ export const SEQUENCE_PROFILE: NotationProfile = {
 
 /** The profile of each notation built so far. */
 export const PROFILES: Readonly<Record<ModelNotation, NotationProfile>> = { 'use-case': USE_CASE_PROFILE, bpmn: BPMN_PROFILE, dfd: DFD_PROFILE, class: CLASS_PROFILE, sequence: SEQUENCE_PROFILE,
-  activity: ACTIVITY_PROFILE, state: STATE_PROFILE, component: COMPONENT_PROFILE };
+  activity: ACTIVITY_PROFILE, state: STATE_PROFILE, component: COMPONENT_PROFILE, sitemap: SITEMAP_PROFILE };
 export const profileOf = (d: Pick<ModelDiagram, 'notation'>): NotationProfile => PROFILES[d.notation];
 /** Whether a relationship of this kind may leave an element of kind `from`, and lead from it to one of kind `to`. */
 export const mayStart = (x: EdgeKindInfo, from: string) => x.ends.some(([f]) => f === from) || !!x.joins?.[0].includes(from);

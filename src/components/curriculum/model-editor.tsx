@@ -32,7 +32,7 @@ import styles from './model-editor.module.css';
  * MD4 (model-editor-sequence.tsx): messages in order and the fragments around them take the place of relationships.
  * MD5: the relationships are model-editor-edges.tsx; model-editor-state.tsx has a transition's guard and action and the
  * events a state ignores. MD6: an architecture's kinds are only those the exercise's terms may be, and its layers move
- * up and down (model-editor-component.tsx).
+ * up and down (model-editor-component.tsx). MD7: a site map needs nothing more than its profile.
  */
 
 /** The exercise's diagrams are plain data: a copy, so editing never touches the lesson's own. */
@@ -138,7 +138,7 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
       <summary>檢查的項目（{list.length}）</summary>
       <ul className={activities.results} aria-label="檢查的項目">{list.map(x => <li key={x.id}>{x.label}</li>)}</ul>
       {notes.length > 0 && <>
-        <p className={base.muted}>標明「本課的規則」的，是本站為了教學與自動檢查而加上的限制，比 {p.standard} 本身的規定嚴格，不是所有場合都必須遵守：</p>
+        <p className={base.muted}>標明「本課的規則」的，是本站為了教學與自動檢查而加上的限制，{spaced(`比${p.standard}本身的規定嚴格`)}，不是所有場合都必須遵守：</p>
         <ul className={activities.results}>{notes.map(x => <li key={x.id}>{x.label}：{x.note}</li>)}</ul>
       </>}
     </details>

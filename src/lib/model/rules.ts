@@ -7,6 +7,7 @@ import { BPMN_RULES, FLOW_RULES } from './flow-rules';
 import { nodeMap } from './graph';
 import { kindLabel, mayJoin, normName, PROFILES, profileOf, quote, spaced, type NotationProfile } from './profiles';
 import { CLASS_SEQUENCE_RULES, SEQUENCE_RULES } from './sequence-rules';
+import { SITEMAP_RULES } from './sitemap';
 import { STATE_RULES } from './state-rules';
 import type { ModelContext, ModelDiagram, ModelFailure, ModelNotation, ModelRuleScope } from './types';
 import { USE_CASE_RULES } from './use-case';
@@ -18,7 +19,7 @@ import { USE_CASE_RULES } from './use-case';
  * A lesson rule's label starts with 「本課的規則」, every one of its messages says 「本課的規則」, and its note says what
  * the notation itself allows, so a simplification is never presented as a universal requirement. The common rules are
  * here; each notation's own are in its module (use-case.ts; MD2: flow-rules.ts for BPMN, dfd.ts for DFD; MD3: class.ts; MD4: sequence-rules.ts;
- * MD5: activity.ts, state-rules.ts; MD6: component.ts, c4.ts). MD2: a rule
+ * MD5: activity.ts, state-rules.ts; MD6: component.ts, c4.ts; MD7: sitemap.ts). MD2: a rule
  * may read other diagrams (`ctx`, DFD balancing reads the level above), and two relationships of a kind that tells its
  * relationships apart by label (`byLabel`: data flows, messages) are different relationships when their labels differ.
  */
@@ -89,7 +90,7 @@ const COMMON_RULES: Readonly<Record<string, ModelRuleDef>> = {
 
 /** The rules of every notation (common first), looked up without building a table at import time. */
 export function ruleDef(id: string): ModelRuleDef | undefined {
-  for (const table of [COMMON_RULES, USE_CASE_RULES, FLOW_RULES, BPMN_RULES, DFD_RULES, CLASS_RULES, SEQUENCE_RULES, CLASS_SEQUENCE_RULES, ACTIVITY_RULES, STATE_RULES, COMPONENT_RULES, C4_RULES]) if (Object.hasOwn(table, id)) return table[id];
+  for (const table of [COMMON_RULES, USE_CASE_RULES, FLOW_RULES, BPMN_RULES, DFD_RULES, CLASS_RULES, SEQUENCE_RULES, CLASS_SEQUENCE_RULES, ACTIVITY_RULES, STATE_RULES, COMPONENT_RULES, C4_RULES, SITEMAP_RULES]) if (Object.hasOwn(table, id)) return table[id];
   return undefined;
 }
 /** Whether `id` is one of the rules of the notation (optional ones included). */
@@ -98,7 +99,7 @@ export const alwaysRules = (notation: ModelNotation) => PROFILES[notation].rules
 export const optionalRules = (notation: ModelNotation) => PROFILES[notation].rules.filter(id => ruleDef(id)?.optional);
 
 /** How a rule's scope is named beside it: 本課的規則, or the notation's own (UML 的規定). */
-export const scopeLabel = (notation: ModelNotation, scope: ModelRuleScope) => scope === 'lesson' ? '本課的規則' : `${PROFILES[notation].standard} 的規定`;
+export const scopeLabel = (notation: ModelNotation, scope: ModelRuleScope) => scope === 'lesson' ? '本課的規則' : spaced(`${PROFILES[notation].standard}的規定`);
 /** A rule as the learner reads it, its scope first: 「本課的規則：每個使用案例都畫在系統邊界內」. */
 export function ruleLabel(notation: ModelNotation, id: string): string {
   const r = ruleDef(id);
