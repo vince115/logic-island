@@ -726,15 +726,16 @@ test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04–IXD11、IXD14）：�
   await panelsAt375(page, withPanels);
 });
 
-const dsyLessons = webLessons.filter(l => l.islandId === 'design-systems');
+// DSY-3: DSY09 is case-analysis alone, so the island's lessons come from the curriculum and its pages from webLessons.
+const dsyLessons = lessons.filter(l => l.islandId === 'design-systems'), dsyPages = webLessons.filter(l => l.islandId === 'design-systems');
 const dsyIsland = { ...islands.find(i => i.id === 'design-systems')!, lessonCount: getIsland('design-systems')!.lessonCount };
 
-test('設計系統島開放（DSY-1、DSY-2）：課綱目錄列出 12 堂、DSY01–DSY06 可點、其餘 6 堂規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+test('設計系統島開放（DSY-1、DSY-2、DSY-3）：課綱目錄列出 12 堂、DSY01–DSY10 可點、其餘 2 堂規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
   // DSY-1 (2026-12-09): the island opens with DSY01 (case-analysis first; its fixed web-code page puts it among the web-code
-  // lessons too), DSY02 and DSY03; DSY-2 adds DSY04–DSY06. DSY07–DSY12 are planned: the island's card says 部分開放
-  // (published < lessonCount).
-  expect(dsyLessons.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06']);
-  expect(dsyLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'design-systems').map(l => l.lessonId));
+  // lessons too), DSY02 and DSY03; DSY-2 adds DSY04–DSY06; DSY-3 adds DSY07–DSY10 (DSY09 has no page). DSY11 and DSY12
+  // are planned: the island's card says 部分開放 (published < lessonCount).
+  expect(dsyLessons.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY09', 'DSY10']);
+  expect(dsyLessons.filter(l => !dsyPages.includes(l)).map(l => l.lessonId)).toEqual(['DSY09']);
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /設計系統島/ });
   await expect(island.getByRole('listitem')).toHaveCount(dsyIsland.lessonCount);
@@ -748,11 +749,11 @@ test('設計系統島開放（DSY-1、DSY-2）：課綱目錄列出 12 堂、DSY
   await expect(card.getByRole('link')).toContainText(`${dsyLessons.length} 堂已開放`);
 });
 
-test('DSY 課的面板在 375 px（DSY02–DSY05）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
-  // DSY01's and DSY06's pages are fixed examples (no panel), so they are not here. DSY03's and DSY04's token controls
-  // (W18d) are native selects.
-  const withPanels = dsyLessons.filter(l => (curriculum.contents[l.lessonId]!.webCode!.modes ?? []).length > 0);
-  expect(withPanels.map(l => l.lessonId)).toEqual(['DSY02', 'DSY03', 'DSY04', 'DSY05']);
+test('DSY 課的面板在 375 px（DSY02–DSY05、DSY07）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+  // DSY01's, DSY06's and DSY08's pages are fixed examples (no panel), so they are not here; nor is DSY10, whose two
+  // exercises are HTML fragments (W18c). DSY03's and DSY04's token controls (W18d) are native selects.
+  const withPanels = dsyPages.filter(l => panelViews(page, l.lessonId).length > 0);
+  expect(withPanels.map(l => l.lessonId)).toEqual(['DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY07']);
   test.setTimeout(60_000 * withPanels.length);
   await panelsAt375(page, withPanels);
 });
@@ -785,14 +786,13 @@ const HTML_FRAGMENTS = [
   ['IXD14', 'ixd14-x-keyboard', [false, false, false, false, false]],
 ] as const;
 
-test('IXD 的進階 HTML 片段（IXD04–IXD09、IXD13、IXD14，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段', async ({ page }) => {
-  // Every published W18c exercise of the island is in the table, in order (IXD10–IXD12 have none; IXD14 has one).
-  expect(HTML_FRAGMENTS.map(([lessonId, id]) => [lessonId, id])).toEqual(ixdLessons.flatMap(l => curriculum.contents[l.lessonId]!.webCode!.exercises
+/** Each W18c exercise of a lesson list, in order, on its real lesson page: its starter's checks, its solution's, and 重設. */
+async function htmlFragments(page: Page, list: typeof webLessons, table: readonly (readonly [string, string, readonly boolean[]])[]) {
+  // Every published W18c exercise of the island is in the table, in order.
+  expect(table.map(([lessonId, id]) => [lessonId, id])).toEqual(list.flatMap(l => curriculum.contents[l.lessonId]!.webCode!.exercises
     .filter(x => isHtmlFragment(x.design)).map(x => [l.lessonId, x.id])));
-  // 60 s a fragment, as IXD-1b's two had (120 s); IXD-3: seven fragments (420 s); IXD-4: eight (480 s).
-  test.setTimeout(60_000 * HTML_FRAGMENTS.length);
-  for (const [lessonId, id, starter] of HTML_FRAGMENTS) {
-    const lesson = ixdLessons.find(l => l.lessonId === lessonId)!, exercise = curriculum.contents[lessonId]!.webCode!.exercises.find(x => isHtmlFragment(x.design))!;
+  for (const [lessonId, id, starter] of table) {
+    const lesson = list.find(l => l.lessonId === lessonId)!, exercise = curriculum.contents[lesson.lessonId]!.webCode!.exercises.find(x => x.id === id)!;
     // The learner's one file is index.html; the page's styles and script are fixed files.
     expect([exercise.id, Object.keys(exercise.starter), Object.keys(exercise.fixed ?? {})], lessonId).toEqual([id, ['html'], ['css', 'js']]);
     expect(exercise.steps.filter(isWebCheck), id).toHaveLength(starter.length);
@@ -829,6 +829,32 @@ test('IXD 的進階 HTML 片段（IXD04–IXD09、IXD13、IXD14，W18c）：只�
     await expect(html, `${id} after 重設`).toHaveValue(exercise.starter.html!);
     expect(await noOverflow(page), `${lessonId} 沒有水平溢出`).toBeLessThanOrEqual(0);
   }
+}
+
+test('IXD 的進階 HTML 片段（IXD04–IXD09、IXD13、IXD14，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段', async ({ page }) => {
+  // IXD10–IXD12 have none; IXD14 has one. 60 s a fragment, as IXD-1b's two had (120 s); IXD-3: seven fragments (420 s);
+  // IXD-4: eight (480 s).
+  test.setTimeout(60_000 * HTML_FRAGMENTS.length);
+  await htmlFragments(page, ixdLessons, HTML_FRAGMENTS);
+});
+
+/*
+ * DSY-3 (2026-12-11): DSY07's fragment (the menu's markup, which the component's fixed script only toggles) and DSY10's
+ * two, whose answer is the JSON in the page's `<pre id="source">` (the fixed script is the token pipeline). Probed with
+ * checkWebExercise in Chromium. DSY07's starter has native buttons with the right names, the two checks it passes, and no
+ * state, group name or aria-controls. DSY10's first starter builds, and only that check passes (a colour only in the
+ * output, a hard-coded alias); its second's source has two strings the pipeline cannot read, so nothing is built and no
+ * check passes.
+ */
+const DSY_FRAGMENTS = [
+  ['DSY07', 'dsy07-x-markup', [false, true, false, false, false, false, false, true, false, false]],
+  ['DSY10', 'dsy10-x-source', [true, false, false, false, false, false]],
+  ['DSY10', 'dsy10-x-unit', [false, false, false, false, false, false]],
+] as const;
+
+test('DSY 的進階 HTML 片段（DSY07、DSY10，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段', async ({ page }) => {
+  test.setTimeout(60_000 * DSY_FRAGMENTS.length);
+  await htmlFragments(page, dsyPages, DSY_FRAGMENTS);
 });
 
 /*

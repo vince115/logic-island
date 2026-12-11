@@ -597,7 +597,8 @@ async function boardsFitPhones(page: Page, list: typeof lessons) {
       // web-code exercise (IXD12) has its boards in #exercises.
       const section = page.locator(content.webCode?.exercises.length ? '#case-exercises' : '#exercises');
       const boards = exercises.map(e => section.getByRole('article', { name: e.title, exact: true }));
-      for (const board of boards) await expect(board.getByRole('button', { name: '檢查' }), at).toBeVisible();
+      // DSY-3: the exact name; DSY10 orders steps whose text has 檢查 in it, and so do their move buttons' names.
+      for (const board of boards) await expect(board.getByRole('button', { name: '檢查', exact: true }), at).toBeVisible();
       await expect.poll(() => noOverflow(page), `${at} 沒有水平溢出`).toBeLessThanOrEqual(0);
       // A classify has one select per item, a choice one radio button per option; IXD-2: an order two move buttons per item,
       // a decision table one select per blank, a table one text field per blank; IXD-3: a matrix one select per cell.
@@ -623,9 +624,9 @@ test('互動設計島 IXD04–IXD14 在 320、375、390 px：頁面不水平捲�
   await boardsFitPhones(page, ixd);
 });
 
-test('設計系統島 DSY01–DSY06 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
+test('設計系統島 DSY01–DSY10 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
   const dsy = lessons.filter(l => l.islandId === 'design-systems');
-  expect(dsy.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06']);
+  expect(dsy.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY09', 'DSY10']);
   test.setTimeout(90_000 * dsy.length);
   await boardsFitPhones(page, dsy);
 });

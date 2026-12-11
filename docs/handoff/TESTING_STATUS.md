@@ -82,6 +82,50 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### DSY-3：設計系統島 DSY07–DSY10（2026-12-11，批次 89，`dsy/3-batch`，從 main `2e30f8b` 開始，合併 main `dc7641b`）
+
+已發布 341 → 345／520，設計系統島 6 → 10／12。沒有新的能力、活動或引擎階段。隔離副本的樹與分支相同（旗標關）。
+
+內容提交 `1af1950` 的完整驗證：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：210 檔、6123 passed／430 skipped／0 failed（略過的是 Java 與私有題庫的測試）。
+- Production build 通過：377 個 HTML（main 373，多出 DSY07–DSY10 四頁）。
+- 初始 JavaScript 與 main 相同：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，課程頁（DSY06 與 DSY07–DSY10）932,485 B（gzip，量法同 DSY-2）。
+- E2E（副本的 production build；桌機 1440 與 iPhone 13）：`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`、`phone-controls` **539 passed／9 skipped／2 failed**。
+  - 兩個失敗是同一個測試的桌機與手機：`curriculum.spec.ts`「設計系統島 DSY01–DSY10 在 320、375、390 px」。
+  - 原因在測試的輔助函式，不在頁面：它以 `getByRole('button', { name: '檢查' })` 找個案練習的檢查按鈕，比對的是名稱的一部分；DSY10 的排序練習有一個步驟的文字含「檢查」，該步驟的上移、下移按鈕名稱也含這兩個字，所以找到三個按鈕。
+  - 修法（`7dc1829`）：加上 `exact: true`，只找名稱就是「檢查」的按鈕。斷言沒有改，寬度的容許值也沒有改。
+  - 修正後以同一個 build 重跑 `curriculum.spec.ts`（桌機與手機）：97 passed／1 skipped／0 failed（略過的是只在桌機跑的項目）。
+  - 每個練習：起始內容不通過，填入參考解答後通過；個案練習只用鍵盤填入。DSY07、DSY10 的 HTML 片段（W18c）另外核對起始內容的每一項檢查結果與重設。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：DSY01–DSY10 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 80 次，每次都是 200；console 與 page error 0、字面 Markdown 0、水平溢出 0。
+  - 完成流程（桌機）：十堂依序全對、讀完，重新整理後保留「已完成」，島的進度到 10／10。
+  - 全課 console 掃描（345 堂，桌機 1280，捲動到每個範例的 frame）：只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同（WEB03 6、MOB08 1、MOB13 4、IXD04 1）。iPhone 13 掃描 DSY06–DSY10 與那 4 堂，結果相同。
+  - 字級：375 px 與 320 px 各量 345 堂課，4472 個控制項全部不小於 16 px，沒有一頁水平溢出；DSY07–DSY10 分別有 50、31、36、27 個控制項。
+- 洩題掃描：`.next` 6884 段文字、`origin/main..1af1950` 30 段文字，都沒有私有題目的內容。私有題庫只讀取。
+
+之後合併 main `dc7641b`（#167、#168）：只有文件與 `docs/planning/evidence` 的檔案，沒有衝突，程式、課程與測試都沒有變。
+
+再合併 main `bcaa226`（#169 GOV-01、#170 ENG-ML1a）之後的樹 `eb317d6`：
+
+- 衝突只有本檔（兩邊各加一段，都保留）。
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：214 檔、6184 passed／430 skipped／0 failed。
+- Production build 377 個 HTML。初始 JavaScript：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，和合併前相同；課程頁 932,621 B，比合併前多 136 B（gzip），DSY06 與新的課一樣多，來自 #170 的課程頁元件。
+- E2E（同上 6 個 spec，桌機與手機）：**541 passed／9 skipped／0 failed**，前面修正的測試也通過。
+- 洩題掃描：`.next` 6893 段文字、`origin/main..eb317d6` 44 段文字，都沒有私有題目的內容。
+
+再合併 main `0103ba1`（#177 ENG-ML1b）之後的樹 `4b44cec`（衝突仍然只有本檔，兩段都保留）：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：216 檔、6198 passed／435 skipped／0 failed。多出的略過是 #177 的科學 Python 測試，本機沒有安裝那組套件；CI 的 `ml-python` 會執行。
+- Production build 377 個 HTML；初始 JavaScript 與上一棵樹相同。
+- E2E（桌機與手機）`webcode-lessons`、`case-analysis`、`curriculum` 裡設計系統島的項目：46 passed。六個 spec 的完整執行是上一棵樹的結果。
+- 洩題掃描：`.next` 4346 段文字、`origin/main..4b44cec` 49 段文字，都沒有私有題目的內容。
+
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了面板檢查所列的文字與外框。
+
 ### ENG-ML1b（PY1）：科學 Python 的驗證環境（2026-12-11，`ml/1b-python-env`，疊在 `ml/1-data-explorer`，+0）
 
 CI 以鎖定版本的 NumPy、pandas、scikit-learn 實際執行課程的 Python。規格、實測數據與失敗封閉的證據在 [ML1B](../curriculum/ML1B_SCIENTIFIC_PYTHON.md)。不發布課程，網站不執行 Python。
