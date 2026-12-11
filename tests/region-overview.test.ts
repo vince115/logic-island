@@ -78,7 +78,7 @@ describe('region overview', () => {
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.includes('SA07')).map(p => p.id)).toEqual(['B-software-engineering', 'D-enterprise-information-systems']);
     // SA-2c: so are SA08 and SA09 (B: 73 → 75 of 86). SA-3: and SA10 and SA11 (B: 75 → 77 of 86). SA-4: and SA12–SA16 (B: 77 → 82 of 86). SA-5 and SA-6: and SA17–SA20 (B: 82 → 86 of 86, all of it).
     for (const id of ['SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA16', 'SA17', 'SA18', 'SA19', 'SA20'] as const) expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.includes(id)).map(p => p.id), id).toEqual(['B-software-engineering', 'D-enterprise-information-systems']);
-    expect(cs.paths.find(p => p.id === 'B-software-engineering')).toMatchObject({ lessonCount: 86, publishedLessons: openOnPath('B-software-engineering'), learnable: false });
+    expect(cs.paths.find(p => p.id === 'B-software-engineering')).toMatchObject({ lessonCount: 86, publishedLessons: 86, learnable: true });
   });
 
   it('counts agree with the catalog for every region (520 lessons, 80 open; P6 adds sys)', () => {
