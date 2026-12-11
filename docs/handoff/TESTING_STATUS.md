@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `e8b0c8c`，383，+0）
+### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `2d9e299`，384，+0）
 
 - **範圍**（coordinator 指定的第一個 PR）：練習與觀念測驗。範例與視覺化（例如 A08 的「自己試試」、各探索器）是第二個 PR，UX 島之後再評估。課數不變（378）。
 - **缺口的證據**：在 jsdom 裡，水合之前打進 web-code 編輯器的文字，水合時被換回起始內容，沒有錯誤訊息（React 還原受控元件的值）。在 Chromium 上用 main 的建置重現：扣住 web-code 的程式，在 FE15 的編輯器填入參考解答，放行之後編輯器裡是起始內容（桌機 3／3、手機 3／3）。所以 FE15 在 `load` 之後立刻填入的參考解答，可能被當成起始內容檢查（GitHub 完整 E2E 的偶發失敗）。
@@ -114,6 +114,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **WebKit**（手機，`load` 之後立刻按 FE01、WEB15 的「檢查」，各 5 次、每次全新的 context）：main 與本分支都是 10／10 有結果。CROSS_BROWSER_ACCEPTANCE §6.5 的 2／5 這次在 main 上沒有重現，所以這一項**不能**當作修正的證據；修正之後的行為（按鈕要等水合）由上面的 Chromium 測試證明。
 - **完整檢查**（合併 main `cf876a7` 之後，head `fe3b9ff` 加上文件，隔離副本）：TypeScript 0 個錯誤；ESLint 0 個錯誤、12 個警告（都在這個分支沒有改的檔案，main 也有）；Vitest 241 個檔案 7,506 項：7,362 passed、0 failed、144 skipped（`python-science` 135 項，本機沒有 numpy，CI 會跑；trials 9 項照舊），Java 的測試有執行（JDK 在 PATH）；Production build 414 頁；完整 E2E 桌機＋手機 **1,083 passed／303 skipped／2 failed**，兩個失敗是 `candidate-integration.spec.ts` 的 D.3-5c、D.3-6d，也就是 main 既有的 #36（開始時負載約 3.6，結束時約 10）。D.3-5b 通過。
 - **沒有涵蓋**：新的兩個 E2E 只在 Chromium 跑（扣住 chunk 用 `page.route`）；Firefox、WebKit 只跑了 FE01、WEB15 那一步；真機、螢幕閱讀器沒有測。自動測試不代表符合任何無障礙規範。
+
+### ML-4c：ENG-ML6a 特徵工程互動與 ML15（2026-12-12，批次 102，`ml/9-features`，疊在 `ml/8-svm` 上、同步到 main `e8b0c8c`（#197），383 → 384）
+- 範圍：引擎階段 ENG-ML6a（`src/lib/ml/features.ts`：日期、詞數、關鍵詞、分箱（等寬／等量）、交互作用、目標編碼（平滑 m、只用訓練列或示範洩漏的全部列）、過濾法／前向選擇／Lasso；`feature-explorer` 四種畫面，由 `ml-entry` 延遲載入），規格 [ML6A_FEATURE_EXPLORER](../curriculum/ML6A_FEATURE_EXPLORER.md)；課程 ML15「特徵工程」（60 分鐘，4 個互動、6 個 Python 範例、6 個互動練習、3 個程式練習、8 題測驗），新單元「特徵工程：做出模型用得上的欄」。
+- 引擎測試：`ml-features`（含「後面的步驟可以用前面步驟做出的欄，型別照該步驟」）、`feature-explorer-dom`、`ml-engine` 通過；`python-science` 的 ML15 有 9 項，用固定版本的 NumPy、pandas、scikit-learn 真的執行，`TargetEncoder` 的交叉擬合用 `KFold(2)` 對照。
+- 內容檢查：`mlContentProblems` 為空，每個互動練習的參考答案都對、每個示範錯誤都被拒絕；分箱邊界的課文與頁面一致（18.875、23.55、26.925；等寬 19.725、23.85、27.975）。
+- 處理器差異（#197 之後一併查）：ML15 沒有 `SVC`；過濾法的 F 統計量至少差 11%、前向選擇每一步至少差 0.0022、Lasso 的 0 離門檻至少 0.0031 且 `tol=1e-12` 時相同、分箱邊界離最近的列至少 0.0016，沒有程式用 `fit_transform` 的亂數交叉擬合。
+- 同步到 main `e8b0c8c` 後的 gates（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境與 libsvm 的兩種路徑）：244 檔，7551 passed／10 skipped／0 failed。
+  - **Production build** 421 頁，洩題掃描 clean。初始 JavaScript 和 main `e8b0c8c` 的 build（420 頁）相比：既有的 383 個課程頁 +0 B（只有雜湊不同），37 頁完全相同，多出 ML15 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：269 passed／1 skipped／0 failed。
+  - ML15 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時，68 次互動最慢 27 ms（預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
 ### ML-4b：ENG-ML5a 支援向量機與 ML14（2026-12-12，`ml/8-svm`，從 main `2161415` 開始，併入 main `2be3b4a`（#196）後 379，+1）
 

@@ -2,7 +2,8 @@ import type { LessonContent, LessonMeta } from '@/content/curriculum/schema';
 import { mulberry32 } from '@/lib/llm/prng';
 import type { BayesSpec } from '@/lib/ml/bayes';
 import type { ClassificationSpec } from '@/lib/ml/classification';
-import type { MlDataset } from '@/lib/ml/data';
+import type { Cell, MlDataset } from '@/lib/ml/data';
+import { dayNumber, type FeatureSet } from '@/lib/ml/features';
 import type { MlExercise, MlLessonContent } from '@/lib/ml/lesson';
 import type { PrepSpec } from '@/lib/ml/prep';
 import type { RegressionSpec } from '@/lib/ml/regression';
@@ -237,3 +238,38 @@ export const mlLesson = (): LessonContent => ({
   ],
   ml: mlContent(),
 });
+
+// ENG-ML6a: a table for the feature steps.
+/** 60 days from 2026-03-02 (a Monday): a memo, a temperature, a kind, a store code, and sales that the weekend, the temperature's square and the memo explain. */
+export function lunchShop(): MlDataset {
+  const u = mulberry32(7), rows: Cell[][] = [];
+  for (let i = 0; i < 60; i++) {
+    const day = dayNumber(2026, 3, 2) + i, date = civil(day), weekend = i % 7 >= 5;
+    const temp = Math.round((14 + 16 * u()) * 10) / 10, event = u() < 0.25, kind = u() < 0.5 ? '甲' : '乙', code = `S${1 + Math.floor(u() * 12)}`;
+    const sold = Math.round(90 - 0.4 * (temp - 22) * (temp - 22) - (weekend ? 30 : 0) + (event ? 20 : 0) + (kind === '甲' ? 6 : 0) + 8 * (u() - 0.5));
+    rows.push([date, event ? '附近 有 活動' : '一般 日子', temp, kind, code, sold]);
+  }
+  return { id: 'shop', title: '小店', note: '每一列是一天。', columns: [
+    { id: 'date', label: '日期', type: 'text' }, { id: 'memo', label: '備註', type: 'text' }, { id: 'temp', label: '氣溫', type: 'number', decimals: 1 },
+    { id: 'kind', label: '便當', type: 'category', values: ['甲', '乙'] }, { id: 'code', label: '分店', type: 'category', values: Array.from({ length: 12 }, (_, i) => `S${i + 1}`) },
+    { id: 'sold', label: '銷量', type: 'number' }], rows };
+}
+/** The date of a day number, for the fixture (the engine never needs this direction). */
+export function civil(z: number): string {
+  z += 719468;
+  const era = Math.floor(z / 146097), doe = z - era * 146097, yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100)), mp = Math.floor((5 * doy + 2) / 153), d = doy - Math.floor((153 * mp + 2) / 5) + 1, m = mp < 10 ? mp + 3 : mp - 9;
+  return `${yoe + era * 400 + (m <= 2 ? 1 : 0)}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+export const shopSplit = { test: 0.25, validation: 0.25, seed: 3 };
+/** Every kind of step on the shop. */
+export const shopFeatures = (patch: Partial<FeatureSet> = {}): FeatureSet => ({ target: 'sold', split: shopSplit, fitOn: 'train', steps: [
+  { id: 'weekday', label: '星期', kind: 'date', from: 'date', part: 'weekday' },
+  { id: 'weekend', label: '週末', kind: 'date', from: 'date', part: 'weekend' },
+  { id: 'month', label: '月份', kind: 'date', from: 'date', part: 'month' },
+  { id: 'words', label: '備註詞數', kind: 'words', from: 'memo' },
+  { id: 'event', label: '有活動', kind: 'contains', from: 'memo', word: '活動' },
+  { id: 'band', label: '氣溫組', kind: 'bins', from: 'temp', method: 'quantile', bins: 4 },
+  { id: 'warm', label: '氣溫×甲', kind: 'product', of: ['temp', 'kind=甲'] },
+  { id: 'store', label: '分店編碼', kind: 'target', from: 'code', smoothing: 5 },
+], ...patch });
