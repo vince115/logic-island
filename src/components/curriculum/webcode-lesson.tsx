@@ -421,7 +421,7 @@ function ExerciseSteps({ id, exercise, verdict, viewport, what, tag, children }:
       const result = verdict?.hidden[i];
       return <li key={v.title} data-ok={result ? result.ok : undefined}>
         {result ? result.ok ? <Check size={14} aria-hidden/> : <X size={14} aria-hidden/> : null}
-        <span>{result ? `${result.ok ? '通過' : '未通過'}：` : ''}隱藏的檢查：換一份頁面資料（{v.title}）再做一次，只顯示通過與否。</span>
+        <span>{result ? `${result.ok ? '通過' : '未通過'}：` : ''}隱藏的檢查：換一份頁面資料（{v.title}）再做一次，只顯示通過與否。{result?.message ? <span className={styles.found}>　{result.message}</span> : null}</span>
       </li>;
     })}</ul>}
   </div>;

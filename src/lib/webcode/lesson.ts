@@ -525,7 +525,8 @@ export interface WebVerdict {
   /** The shown checks, in order. */
   results: WebCheckResult[];
   /** Each variant: only whether every check passed. */
-  hidden: { title: string; ok: boolean }[];
+  /** FIX-HYDRATION: `message` says why a variant could not be checked (it timed out, or the compiler failed). */
+  hidden: { title: string; ok: boolean; message?: string }[];
   /** Console lines of the shown run (errors help the learner). */
   console: WebConsoleLine[];
 }
@@ -633,11 +634,17 @@ export async function checkWebExercise(exercise: WebExercise, edited: WebFilesPa
     try {
       const r = await run({ files: mergeFiles(mergeFiles(exercise.fixed, variant.fixed ?? {}), edited), steps: variant.steps, viewport, setup: variant.setup ?? exercise.setup });
       hidden.push({ title: variant.title, ok: judge(variant.steps, r.results).every(c => c.ok) });
-    } catch { hidden.push({ title: variant.title, ok: false }); }
+    } catch (x) { hidden.push({ title: variant.title, ok: false, message: tsFailureMessage(x) ?? HIDDEN_TIMEOUT_MESSAGE }); }
   }
   return { ok: results.every(r => r.ok) && hidden.every(h => h.ok), results, hidden, console: lines };
 }
-export const TIMEOUT_MESSAGE = '頁面沒有在時間內完成載入與檢查（可能有不會結束的迴圈）。';
+/**
+ * FIX-HYDRATION: a run not answered within WEB_LIMITS.timeoutMs (a timeout is a fail; the limit is unchanged). Either
+ * cause is possible, so the message names both: a program that does not stop, or a device too busy at the time.
+ */
+export const TIMEOUT_MESSAGE = `頁面沒有在 ${WEB_LIMITS.timeoutMs / 1000} 秒內完成載入與檢查。可能是程式停不下來（例如不會結束的迴圈），也可能是這台裝置當時太忙；確認程式會結束之後，再按一次「檢查」。`;
+/** The same for a hidden variant, which otherwise shows pass or fail only. */
+export const HIDDEN_TIMEOUT_MESSAGE = `換了頁面資料之後，頁面沒有在 ${WEB_LIMITS.timeoutMs / 1000} 秒內完成載入與檢查，所以這項算未通過：可能是程式在這份資料下停不下來，也可能是這台裝置當時太忙。`;
 /** W11: the compiler could not be loaded (no connection the first time it is needed). The error a TsCompiler rejects with carries this name. */
 export const TS_UNAVAILABLE = 'typescript-unavailable';
 export const TS_UNAVAILABLE_MESSAGE = '無法載入 TypeScript 編譯器（第一次使用需要網路連線）：這次沒有檢查。請確認連線後再試一次。';
