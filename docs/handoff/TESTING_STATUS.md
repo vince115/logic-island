@@ -102,6 +102,8 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - E2E（同前九個 spec，桌機 1440 與 iPhone 13，Chromium）：495 passed／14 skipped／**1 failed**。失敗的是 `model-diagram` 的 SA11（桌機）：`sa11-x-inversion` 的圖上文字量到「超出方框」。
   - 這項時過時不過：緊接著在 ML-4 的建置單獨重跑（連同 SA09），18 次失敗 2 次（SA11 的 `sa11-x-segregation`）；之後 84 次全部通過。main `6872868` 的建置重跑 108 次全部通過，所以**這次沒有在 main 上重現**；同一個檢查（SA09）先前在 main `77e3b14` 的建置失敗過（見上）。原因還沒查明。ML-4 沒有改到建模圖的程式或 SA 的課；這個 spec 由 SA 線處理，這裡沒有修改它。
   - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，199 次互動最慢 66 ms（預算 100 ms）。
+- **CI 的 `ml-python` 失敗**（run 48848084651，`83fb7d9`）：`ml12-e-forest` 的「max_features= 2」袋外 0.795 → 0.805，`ml12-e-steady` 的森林最低 0.806 → 0.805、一致 60.0% → 59.9%。原因：scikit-learn 的 Gini 分數 `−n右 × g右 − n左 × g左`，ARM 的建置併成一次捨入（反組譯看得到 `fmsub`），x86 分兩次；同分的切法因此選得不同。在本機把這個分數換成 x86 的寫法，重跑得到的正是 CI 的數字。修正見 `25647e6`：改 ML12 兩個範例與 ML13 的 `ml13-e-stages`、`ml13-x-choose` 一組測資，課文與檢查一起改，沒有放寬比對。ML12、ML13 的每個程式在三種捨入寫法下輸出都相同；ML13 另在目標值差 10⁻¹³ 下重跑 30 次不變；ML04 的 k-NN 同距離不會改變投票。規則寫進 [ML1B](../curriculum/ML1B_SCIENTIFIC_PYTHON.md) §3。
+- 修正並併入 main `7697ca5`（FIX-SELECT #195）之後重跑（隔離副本）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；進度文件是最新的；完整 Vitest（含科學 Python）236 檔，7272 passed／10 skipped／0 failed；build 410 頁，輸出的洩題掃描乾淨；E2E（`ml-lessons`、`phone-controls`、`select-height`、`curriculum`，桌機與 iPhone 13，Chromium）253 passed／1 skipped／0 failed。其他五個 spec 沒有重跑：這次只改了 ML12、ML13 的課文與程式，以及 main 的選單樣式。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
 ### ENG-ML4a：決策樹引擎 ME3 與單一延後載入入口（2026-12-12，`ml/7-decision-trees`，疊在 ML-3 `c5c11dd`，+0）
