@@ -115,6 +115,38 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - TypeScript、ESLint（改到的檔案）0 個錯誤；相關的 13 個 Vitest 檔 295 passed；E2E（桌機與 iPhone 13，Chromium）`ml-lessons`、`phone-controls`、`curriculum` 201 passed／1 skipped／0 failed。
 - 完整 Vitest、完整 E2E 與洩題掃描隨 ML-4 一起跑（上一節）；沒有涵蓋：真機、Firefox、WebKit。
 
+### FIX-SELECT：選單在 WebKit 的高度（2026-12-12，`fix/select-height`，從 main `349cc5f` 開始，+0）
+
+- **問題**（ML 線在 Playwright WebKit 量到，這裡重現）：有自己的框線或背景的 `<select>`，WebKit 會把它的 `min-height` 換成文字的高度，只認 `height`。`globals.css` 給所有選單 `height: 35px`，所以設計成 36–44 px 的選單變成 35 px；元件寫了 `height: auto` 的變成 20–27 px。Chromium 與 Firefox 沒有這個問題，文字欄位、按鈕等其他控制項在 WebKit 也沒有。
+- **修正**：六個共用元件的樣式（個案練習板、建圖編輯器、網頁課的控制面板、devops、語言模型、機器學習）和一個行內樣式（`supply-explorer.tsx`），在選單上補上與 `min-height` 相同的 `height`。各元件原本的高度（36、40、44 px）不變，所以沒有改成一條全站規則；沒有用 `appearance: none`，下拉箭頭照舊；#163 的 16 px 規則沒有改。
+- **防回歸**：
+  - `tests/select-height.test.ts` 讀所有 CSS 與元件：給選單 `min-height` 的樣式，都要寫同樣的 `height`。修正前失敗，列出 8 條樣式與 1 個行內樣式。
+  - `e2e/select-height.spec.ts`：每種元件一堂，在 Chromium 拿掉 `min-height`，選單的高度不能變。修正前 16 項全部失敗。
+- **修正前後的實測**（367 堂＋12 個其他頁面，共 379 頁、2,753 個選單；桌機 1280、手機模擬 390）：
+
+  | 引擎（Playwright） | 修正前低於 `min-height` | 修正後 | 其他改變 |
+  |---|---|---|---|
+  | Chromium | 0 | 0 | 沒有 |
+  | Firefox | 0 | 0 | 沒有 |
+  | WebKit | 2,651 個（97 堂，最矮 20 px） | 0 | 只有這 2,651 個的高度 |
+
+  WebKit 另量 320 px，也是 0。
+- 單元測試 6,618 項通過、0 失敗（另有 515 項略過）；TypeScript、ESLint 沒有錯誤。瀏覽器測試（Chromium，桌機與手機模擬；課綱、導覽、島嶼互動、個案分析、網頁課、手機控制項、建圖、機器學習與這次的新測試）659 項通過、9 項略過（功能旗標沒有開，或只在桌機跑）、0 失敗。
+- **併入 main `8f74dad` 之後**（370 堂，多了 ML08–ML10）：三種引擎重量 382 頁、2,792 個選單，桌機與手機都是 0 個低於 `min-height`；瀏覽器測試（再加 llm、devops）687 項通過、9 項略過、0 失敗；TypeScript、ESLint 沒有錯誤。單元測試跑了兩次：
+  - 第一次 6,664 項通過、**1 項失敗**：`tests/terminal-capability.test.ts` 的 KUB12 超過單項 5 秒的限制（5.27 秒）。單獨跑三次是 1.1–1.4 秒；失敗時這台機器同時有其他工作（平均負載約 13）。這個分支沒有改終端機的程式或 KUB12，但原因沒有另外證實；這一項在忙碌的機器上會碰到 5 秒的限制。
+  - 第二次 6,665 項全部通過（551 項略過）。這次機器較空（結束時平均負載約 3），全部跑完 289 秒；第一次是 455 秒。
+- **沒有涵蓋**：WebKit 的結果只代表 Playwright 的 WebKit 引擎，沒有在 Safari 或 iPhone 上驗證；也沒有用螢幕閱讀器。
+- 另外看到、沒有改：`/learn/array`、`/learn/bfs`、`/learn/css-grid-playground`、`/learn/flexbox-playground` 共 11 個選單，手機上的字級小於 16 px，三種引擎都一樣；#163 的檢查只涵蓋課程頁。
+
+### FIX-ORDER＋UX-2 的 Production 驗證（#189，2026-12-12，main `349cc5f`）
+
+- Vercel 部署成功；`/curriculum` 顯示 367 堂、二十七座島。**DSY01–DSY12 全部通過，設計系統島結案。**
+- repo 自己的瀏覽器測試直接跑 Production（桌機 1440 與 iPhone 13 模擬；DSY、UX、SA06、IXD09、IXD12、IXD14，含每個練習填入參考解答）：108 項，**107 通過、1 失敗**；DSY 的 58 項全過。
+- 那一項失敗是 SA06 的手機測試：建圖練習按「檢查」沒有結果。同一項重跑 8 次都過。**原因沒有證實**，記在 [KNOWN_ISSUES](KNOWN_ISSUES.md) 的「水合之前的操作會遺失」。
+- 四堂的清單與 IXD14 的空白列（桌機 1280 與 iPhone 13 模擬）10 項全過；UX05–UX09 的頁面、區域卡與課數 14 項全過，375、320 px 沒有水平溢出。
+- 全課 console：367 堂，只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同。
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器、`LOGIC_ISLAND_REGIONAL_WORLD=1`。
+
 ### ML-3：機器學習島 ML08–ML10（2026-12-11，`ml/6-batch-3`，疊在 ENG-ML3a `a70097a`，+3）
 
 批次 95。發布 k-NN 最近鄰分類、邏輯迴歸、單純貝氏分類器；沒有新的能力、活動或引擎階段。內容與單元見 [MACHINE_LEARNING_ISLAND](../curriculum/MACHINE_LEARNING_ISLAND.md)。

@@ -91,6 +91,11 @@
   color: var(--text);
   font-size: 16px;
 }
+/* WebKit drops a styled select's min-height (tests/select-height.test.ts), so the menu has the height too. */
+.select,
+.cell select {
+  height: 44px;
+}
 .input {
   width: min(100%, 16em);
 }

@@ -44,7 +44,7 @@ export function SupplyExplorer({ data, title }: { data: ExplorerData; title: str
           <input type="radio" name={`${id}-share`} checked={share} onChange={() => setShare(true)}/>分享（每一層都看終端需求）</label>
       </fieldset>
       <label style={{ ...ROW, gap: '0.4em' }}>預測方式
-        <select value={forecast} onChange={e => setForecast(e.target.value)} style={{ fontSize: 16, minHeight: 44 }}>
+        <select value={forecast} onChange={e => setForecast(e.target.value)} style={{ fontSize: 16, minHeight: 44, height: 44 }}>
           {data.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select></label>
     </div>

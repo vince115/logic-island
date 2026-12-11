@@ -38,7 +38,8 @@
 }
 .row input[type='number'] { flex: 0 1 7.5em; width: 7.5em; }
 .row input[type='text'] { flex: 1 1 auto; width: auto; }
-.field select { width: 100%; font-family: inherit; }
+/* WebKit drops a styled select's min-height (tests/select-height.test.ts), so the menu has the height too. */
+.field select { width: 100%; height: 44px; font-family: inherit; }
 .row input[type='color'] { flex: none; width: 52px; height: 44px; min-height: 44px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); cursor: pointer; }
 .field input:focus-visible,
 .field select:focus-visible { outline: 2px solid var(--accent-ink, var(--accent)); outline-offset: 2px; }
