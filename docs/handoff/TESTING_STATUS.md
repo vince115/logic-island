@@ -102,6 +102,13 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 原本用逐格規則，第一次按「檢查」的訊息就寫出每一列的答案在哪一欄。改用計數規則，訊息只提到列；新的測試斷言訊息不提到欄名。
   - 修正後重跑：完整 Vitest、build、UX 課的 E2E（14 passed）。
   - 已發布的課有 9 堂有類似的問題，這個 PR 沒有改，記在 KNOWN_ISSUES 的 P2。
+- **併入 main `dab3350`（#181 ENG-MD4、#178、#182 ENG-ML2a、#185 FIX-ML03）之後全部重跑**（合併提交 `b9b1d57`，衝突只有本檔，兩邊都保留）：
+  - TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+  - Vitest 完整：224 檔、**6444 passed／0 failed／486 skipped**。略過的是 Java 421 項、科學 Python 56 項（CI 會執行這兩種）、私有題庫 9 項。
+  - Production build 387 個 HTML。初始 JavaScript：`/`、`/curriculum`、`/regions/design` 同上；課程頁 932,711 B，比合併前多 93 B，UX-1 沒有改到課程頁的元件，多的來自合併進來的 main。
+  - E2E（同上 7 個 spec 加 `ml-lessons`，桌機與手機）：**597 passed／9 skipped／0 failed**，包含修正後的 UX01。`LOGIC_ISLAND_REGIONAL_WORLD=1`（392 個 HTML）：50 passed／10 skipped／0 failed。
+  - 渲染矩陣 32 次、四堂的完成流程、355 堂的 console 掃描（只有預期的 4 堂，數量相同）、375 與 320 px 的 4862 個控制項（全部不小於 16 px，沒有水平溢出）都通過。
+  - 洩題掃描：`.next` 與 `origin/main..b9b1d57` 的歷史，都沒有私有題目的內容。
 - 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範。UX03 的個資法說明是教學原則，依全國法規資料庫 2026-12-11 的內容，沒有經過法律專業審閱。
 
 ### FIX-ML03：科學 Python 的輸出不隨 CPU 改變（2026-12-11，`fix/ml03-signed-zero`，從 main `1d54748` 開始，+0）
