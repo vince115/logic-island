@@ -381,6 +381,7 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   // DSY-1: DSY01–DSY03, all with case exercises; only DSY01 is case-analysis first. DSY-2: + DSY04 and DSY05 (web-code
   // first, a classify and a matrix beside their panels; DSY05 also a choice on the count) and DSY06 (case-analysis first).
   // DSY-3: + DSY07 and DSY10 (web-code first), DSY08 (case-analysis first) and DSY09 (case-analysis alone).
+  // DSY-4: + DSY11 (model-diagram first, e2e/model-diagram.spec.ts) and DSY12 (web-code first, its challenge stages last).
   expect(caseLessonsOf('design-systems').map(l => [l.lessonId, l.capabilities, l.activity, curriculum.contents[l.lessonId]!.cases!.exercises.map(e => e.kind)])).toEqual([
     ['DSY01', ['case-analysis', 'web-code'], 'case-analysis', ['classify', 'classify', 'choice', 'choice', 'decision-table']],
     ['DSY02', ['web-code', 'case-analysis'], 'dom-explorer', ['classify', 'classify']],
@@ -391,7 +392,9 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     ['DSY07', ['web-code', 'case-analysis'], 'dom-explorer', ['classify', 'classify', 'matrix']],
     ['DSY08', ['case-analysis', 'web-code'], 'case-analysis', ['classify', 'classify', 'classify', 'order', 'choice']],
     ['DSY09', ['case-analysis'], 'case-analysis', ['classify', 'choice', 'choice', 'classify', 'order', 'decision-table']],
-    ['DSY10', ['web-code', 'case-analysis'], 'dom-explorer', ['classify', 'classify', 'order']]]);
+    ['DSY10', ['web-code', 'case-analysis'], 'dom-explorer', ['classify', 'classify', 'order']],
+    ['DSY11', ['model-diagram', 'case-analysis'], 'process-model', ['classify', 'classify', 'table', 'classify']],
+    ['DSY12', ['web-code', 'case-analysis', 'visualization'], 'challenge-stages', ['matrix', 'decision-table', 'classify']]]);
   // IXD-1b: the two classifies' sizes (items × categories) and the two choices' options, which the loop above enters by keyboard.
   expect(['IXD04', 'IXD05'].flatMap(id => curriculum.contents[id as 'IXD04']!.cases!.exercises.map(e => [e.id, e.kind,
     e.kind === 'classify' ? [e.items.length, e.categories.length] : e.kind === 'choice' ? [e.options.length] : []]))).toEqual([

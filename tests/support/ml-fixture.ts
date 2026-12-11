@@ -75,15 +75,15 @@ export const mlContent = (): MlLessonContent => ({
 });
 
 const p = (text: string) => ({ type: 'p' as const, text });
-/** An ML04-shaped lesson. The machine-learning island is not a curriculum island yet, hence the casts. */
+/** An ML04-shaped lesson (a small one of its own, not the published ML04). */
 export const mlMeta = (patch: Partial<LessonMeta> = {}): LessonMeta => ({
-  lessonId: 'ML04' as LessonMeta['lessonId'], islandId: 'machine-learning' as LessonMeta['islandId'], slug: 'data-preprocessing', title: '資料前處理與資料切分',
+  lessonId: 'ML04', islandId: 'machine-learning', slug: 'data-preprocessing', title: '資料前處理與資料切分',
   summary: '把一份有問題的資料整理成可以訓練的樣子（測試用）。', learningObjectives: ['找出資料的問題', '處理缺值與縮放', '切分訓練集與測試集'], difficulty: 'Beginner', estimatedMinutes: 45,
   prerequisites: [], concepts: ['缺失值插補', '資料洩漏'], apcsRelevance: ['none'], supportedLanguages: [], visualizationType: 'none', lessonStatus: 'complete', version: '1.0.0',
   capabilities: ['ml-explorer'], activity: 'data-explorer', ...patch,
 });
 export const mlLesson = (): LessonContent => ({
-  lessonId: 'ML04' as LessonContent['lessonId'],
+  lessonId: 'ML04',
   motivation: '店長想知道明天會不會忙，但資料裡有缺值、打錯的金額，還有一天記了兩次；不先整理，任何模型都會學到錯的東西。',
   sections: [
     { id: 'look', title: '先看資料', blocks: [p('拿到一份資料，第一步是看它長什麼樣子：幾列、幾欄、哪些格子是空的、哪些數字大得不合理。'), p('書店的這份資料裡藏著三個問題：有兩格是空的，有一天的營業額多打了一位數，還有一天被記了兩次。切到不同的檢視方式，把它們找出來。'), { type: 'example', id: 'shop-explorer' }] },
