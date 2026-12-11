@@ -82,6 +82,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### SA-5、SA-6 的合併與 Production 驗證（#198，2026-12-12，main `cf876a7`）
+
+Vercel 在 `cf876a7` 部署完成之後（21:43 UTC），對正式網站（只讀取）檢查，全部通過：
+
+- 檢查程式（桌機、模擬的 iPhone 13、375 px 與 320 px）：302 項。SA17–SA20 都回 200，從 `/curriculum` 連得到，沒有未轉換的 Markdown，每堂都有 10 題測驗；SA17 頁面上有要徑的時程；SA19 的程式可以切換 Java、Python、JavaScript、C++；SA20 的 12 張圖都有文字版，也有建模編輯器；SA17–SA19 不下載編輯器。`/learn` 寫 382 堂。四種寬度都沒有水平捲動，也沒有 console 或頁面錯誤。
+- 沒有改的課同時檢查：SA06、SA08–SA15、MIS04 的編輯器照舊；首頁、`/curriculum`、SA01、SA16、F03、ML11 不下載編輯器。
+- E2E（對正式網站，桌機與手機）：`model-diagram` 40 項通過，涵蓋 SA20 與 SA09–SA11 的回歸；`case-analysis` 裡 SA12、SA14–SA20、島嶼清單與時程探索器（只用鍵盤）20 項通過；`curriculum` 8 項通過。
+- 沒有涵蓋：Firefox、WebKit（只在建置上跑過，見〈CA6 ＋ SA-5、SA-6〉）、螢幕閱讀器與真機。
+
 ### CA6 ＋ SA-5、SA-6：時程引擎（CA6）、SA17–SA20（2026-12-12，批次 100，`sa/ca6-engine`，疊在 `sa/md6-engine` 上、同步到 main `2be3b4a`，378 → 382）
 
 - **引擎階段 CA6 與四堂課**：SA17 專案規劃、估算與風險管理，SA18 系統建置、版本管理與上線轉換，SA19 軟體維護與演進，SA20 綜合專題。**系統分析與設計島 20 堂全部完成**（16 → 20／20）。沒有新的能力、活動或套件。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §28（CA6）、§29（四堂課）。
