@@ -56,7 +56,7 @@ describe('a program-code lesson with modeling and case-analysis exercises', () =
       'F03: program-code stands alone (model-diagram and case-analysis are its only companions)', 'F03: model-diagram is combined with case-analysis and visualization and program-code only']));
     expect(inCurriculum(meta({ activity: 'sql-playground' }), paired())).toEqual(expect.arrayContaining(['F03: a case-analysis lesson names case-analysis, requirements-board, kpi-dashboard, uml-designer, process-model or challenge-stages as its activity']));
     expect(inCurriculum(meta({ capabilities: ['program-code', 'model-diagram'], activity: 'requirements-board' }), withOnly('models'))).toEqual(expect.arrayContaining(['F03: activity requirements-board needs the case-analysis capability']));
-    expect(inCurriculum(meta({ capabilities: ['python-code', 'model-diagram'], supportedLanguages: ['Python'] }), withOnly('models'))).toEqual(expect.arrayContaining(['F03: python-code stands alone (llm-explorer is its only companion)']));
+    expect(inCurriculum(meta({ capabilities: ['python-code', 'model-diagram'], supportedLanguages: ['Python'] }), withOnly('models'))).toEqual(expect.arrayContaining(['F03: python-code stands alone (llm-explorer or ml-explorer is its only companion)']));
   });
   it('still needs the three languages, three code examples and tested program exercises: the diagrams do not stand in for them', () => {
     expect(inCurriculum(meta({ supportedLanguages: ['Python'] }), paired())).toContain('F03: supportedLanguages must include C++, Java, Python');

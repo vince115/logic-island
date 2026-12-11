@@ -1,5 +1,6 @@
 import { bpeTableProblems, crossEntropy, decode, encode, perplexity, spelling, trainBpe, tokenCost, vocabulary, type BpeTable, type LogBase } from './bpe';
 import { cosine, dot, embeddingSpaceProblems, findVector, nearest, norm, project, type EmbeddingSpace, type Metric } from './embedding';
+import { parseNumber } from '@/lib/number-answer';
 import { isSeed } from './prng';
 import { contextFor, distribution, generate, settingsProblems, toyModelProblems, type DecodeSettings, type ToyModel } from './sampling';
 
@@ -15,6 +16,8 @@ import { contextFor, distribution, generate, settingsProblems, toyModelProblems,
  * data is consistent (a table whose merges resolve, training that reproduces the table, probabilities that sum to 1,
  * per-token probabilities that match the tokens, vectors with a well-defined projection).
  */
+
+export { parseNumber };
 
 // ---- explorers ----------------------------------------------------------------------------------------------------
 /** Recorded per-token probabilities of a text under a model (LLM05: cross-entropy and perplexity). 示意資料. */
@@ -164,13 +167,6 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
 // ---- checking -----------------------------------------------------------------------------------------------------
 /** Text compared without surrounding or repeated whitespace; ␣ (how the page shows a space in a token) is a space. */
 const normText = (s: string) => s.normalize('NFC').replace(/␣/g, ' ').replace(/\s+/g, ' ').trim();
-/** A number as the learner may type it: full-width digits, a percent sign, spaces around. */
-export function parseNumber(text: string): number | undefined {
-  const t = text.normalize('NFKC').replace(/\s+/g, '').replace(/，/g, ',');
-  const m = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%?)$/i.exec(t);
-  if (!m) return undefined;
-  return Number(m[1]) / (m[2] ? 100 : 1);
-}
 /**
  * A token as typed: spaces around it are separators, while ␣ and ↵ (how the page shows a space or a line break inside a
  * token) are part of it. A token's leading space matters in BPE: ` low` and `low` are different tokens.

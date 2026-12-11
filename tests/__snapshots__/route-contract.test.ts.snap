@@ -4,6 +4,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages in the
 {
   "[region]": [],
   "curriculum/[slug]": [
+    "accessibility-built-into-components",
     "accessibility-principles",
     "accessible-component-implementation",
     "affordances-signifiers-and-feedback",
@@ -88,6 +89,8 @@ exports[`route contract (multi-archipelago v2) > generates the same pages in the
     "deployments-and-replicasets",
     "depth-first-search",
     "deques",
+    "design-system-documentation",
+    "design-to-code-token-pipeline",
     "design-tokens",
     "development-methodologies",
     "devops-cicd-capstone",
@@ -327,6 +330,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages in the
     "ux-writing-and-microcopy",
     "variable-scope",
     "variables-and-types",
+    "versioning-and-deprecation",
     "viewport-and-relative-units",
     "views-and-stored-procedures",
     "virtual-machines-bytecode-and-jit",
@@ -382,6 +386,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages with b
 {
   "[region]": [],
   "curriculum/[slug]": [
+    "accessibility-built-into-components",
     "accessibility-principles",
     "accessible-component-implementation",
     "affordances-signifiers-and-feedback",
@@ -466,6 +471,8 @@ exports[`route contract (multi-archipelago v2) > generates the same pages with b
     "deployments-and-replicasets",
     "depth-first-search",
     "deques",
+    "design-system-documentation",
+    "design-to-code-token-pipeline",
     "design-tokens",
     "development-methodologies",
     "devops-cicd-capstone",
@@ -705,6 +712,7 @@ exports[`route contract (multi-archipelago v2) > generates the same pages with b
     "ux-writing-and-microcopy",
     "variable-scope",
     "variables-and-types",
+    "versioning-and-deprecation",
     "viewport-and-relative-units",
     "views-and-stored-procedures",
     "virtual-machines-bytecode-and-jit",

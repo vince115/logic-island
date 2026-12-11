@@ -25,6 +25,11 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * own buttons), DSY05 (component anatomy: variants and forced states; its count of variants × sizes × states is a derived
  * column, CA7, not the CA3 the audit row named, which is finance) and DSY06 (component API specs, case-analysis first).
  * DSY04 closes the token unit; DSY05 and DSY06 open the component unit.
+ *
+ * DSY-3 (2026-12-11): + DSY07 (accessibility in the component: panels, forced focus and an HTML fragment), DSY08
+ * (documentation, case-analysis first), DSY09 (versions and deprecation, case-analysis alone) and DSY10 (the token
+ * pipeline: the source is JSON in the page's markup, edited as an HTML fragment, and the fixed script builds the outputs).
+ * DSY11's process-model (MD2) and DSY12 come with DSY-4.
  */
 const blueprint = (id: string) => planning.plannedLessons.find(l => l.lessonId === id)!;
 // The whole-curriculum check below reuses each terminal lesson's replay (SRV-5's pattern, CI's 5 s per test).
@@ -36,7 +41,7 @@ describe('registration: the design-systems island (DSY-1)', () => {
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.indexOf('design-systems')).toBe(ISLAND_IDS.indexOf('interaction-design') + 1);
     expect(ISLAND_PREFIX['design-systems']).toBe('DSY');
-    expect(UNITS['design-systems'].map(u => [u.title, u.lessonIds])).toEqual([['設計系統與 token', ['DSY01', 'DSY02', 'DSY03', 'DSY04']], ['元件：結構、狀態與 API', ['DSY05', 'DSY06']]]);
+    expect(UNITS['design-systems'].map(u => [u.title, u.lessonIds])).toEqual([['設計系統與 token', ['DSY01', 'DSY02', 'DSY03', 'DSY04']], ['元件：結構、API 與無障礙', ['DSY05', 'DSY06', 'DSY07']], ['文件、版本與輸出管線', ['DSY08', 'DSY09', 'DSY10']]]);
     expect(curriculum.islands.map(i => i.id)).toEqual([...ISLAND_IDS]);
     expect(getIsland('design-systems')).toMatchObject({ regionId: 'design', order: 4, status: 'available', mapState: 'planned', lessonCount: 12, entryPoints: [
       { id: 'curriculum', target: '/curriculum#island-design-systems' }, { id: 'first-lesson', target: '/curriculum/what-is-a-design-system' }] });
@@ -100,10 +105,12 @@ describe('dsyFromBlueprint (DSY_SHAPES)', () => {
         prerequisites: b.prerequisites, recommended: b.recommended, apcs: ['none'], activity: DSY_SHAPES[id].activity, capabilities: DSY_SHAPES[id].capabilities,
         visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: id });
     }
-    expect(['DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06'].map(id => { const o = dsyFromBlueprint(id, 's', 45); return [id, o.title, o.difficulty, o.prerequisites, o.recommended]; })).toEqual([
+    expect(Object.keys(DSY_SHAPES).map(id => { const o = dsyFromBlueprint(id, 's', 45); return [id, o.title, o.difficulty, o.prerequisites, o.recommended]; })).toEqual([
       ['DSY01', '什麼是設計系統', 'Beginner', [], ['UI01']], ['DSY02', 'Design Tokens：色彩、字體、間距', 'Beginner', ['DSY01'], ['UI04', 'UI09']],
       ['DSY03', 'Token 分層：基礎、語意、元件', 'Intermediate', ['DSY02'], []], ['DSY04', '主題與多品牌', 'Intermediate', ['DSY03'], ['UI13']],
-      ['DSY05', '元件解剖：結構、變體、狀態', 'Intermediate', ['DSY02'], ['UI12']], ['DSY06', '元件 API 規格：屬性與組合', 'Intermediate', ['DSY05'], []]]);
+      ['DSY05', '元件解剖：結構、變體、狀態', 'Intermediate', ['DSY02'], ['UI12']], ['DSY06', '元件 API 規格：屬性與組合', 'Intermediate', ['DSY05'], []],
+      ['DSY07', '把無障礙內建到元件', 'Intermediate', ['DSY05'], ['IXD08']], ['DSY08', '設計系統文件', 'Intermediate', ['DSY05'], []],
+      ['DSY09', '版本、變更紀錄與廢棄', 'Advanced', ['DSY08'], []], ['DSY10', '設計到程式：Token 輸出管線', 'Advanced', ['DSY03'], []]]);
   });
   it('refuses lessons of other islands; other builders refuse DSY lessons; UI, IXD and DSY keep their own rows', () => {
     expect(() => dsyFromBlueprint('UI01', 's', 45)).toThrow('UI01 is not a design systems lesson of the blueprint');
@@ -116,9 +123,9 @@ describe('dsyFromBlueprint (DSY_SHAPES)', () => {
 });
 
 describe('the design-systems island: published from DSY-1', () => {
-  it('publishes DSY01–DSY06 in id order and in its units, as their DSY_SHAPES rows say; DSY07–DSY12 stay planned', () => {
+  it('publishes DSY01–DSY10 in id order and in its units, as their DSY_SHAPES rows say; DSY11 and DSY12 stay planned', () => {
     const dsy = lessons.filter(l => l.islandId === 'design-systems');
-    expect(dsy.map(l => [l.lessonId, l.lessonStatus])).toEqual(Array.from({ length: 6 }, (_, i) => [DSY(i + 1), 'complete']));
+    expect(dsy.map(l => [l.lessonId, l.lessonStatus])).toEqual(Array.from({ length: 10 }, (_, i) => [DSY(i + 1), 'complete']));
     expect(dsy.map(l => l.lessonId)).toEqual(UNITS['design-systems'].flatMap(u => u.lessonIds));
     for (const l of dsy) {
       const s = DSY_SHAPES[l.lessonId];
@@ -159,5 +166,44 @@ describe('the design-systems island: published from DSY-1', () => {
     }
     expect(curriculum.contents.DSY06!.webCode!.exercises).toEqual([]);
     expect(curriculum.contents.DSY06!.cases!.exercises.map(e => e.kind)).toEqual(['classify', 'matrix', 'choice', 'decision-table']);
+  });
+  it('DSY07 sets the Chip on every surface: a beginner panel, an intermediate one whose ring reads a token the dark surface overrides (W18d) with focus forced (W17), and the markup (W18c)', () => {
+    const [chip, surface, markup] = curriculum.contents.DSY07!.webCode!.exercises;
+    expect([chip, surface, markup].map(e => [e.id, e.design?.mode])).toEqual([['dsy07-x-chip', 'beginner'], ['dsy07-x-surface', 'intermediate'], ['dsy07-x-markup', 'advanced']]);
+    // Every chip of the three pages is measured, so a colour that passes on white alone does not pass.
+    expect(chip.steps.every(s => 'check' in s && 'every' in s && s.every === true)).toBe(true);
+    const controls = surface.design && isPanel(surface.design) ? surface.design.controls : [];
+    expect(controls.some(c => c.input === 'token' && 'selector' in c.target && c.target.selector === '[data-surface="dark"]')).toBe(true);
+    const firstCheck = surface.steps.findIndex(s => 'check' in s);
+    expect(surface.steps.slice(0, firstCheck).map(s => 'do' in s && s.do === 'state' && s.state)).toEqual(['focus-visible', 'focus-visible', 'focus-visible', 'focus-visible']);
+    expect([markup.design, Object.keys(markup.starter), Object.keys(markup.fixed ?? {})]).toEqual([{ mode: 'advanced', edit: 'html' }, ['html'], ['css', 'js']]);
+    expect(curriculum.contents.DSY07!.cases!.exercises.map(e => e.kind)).toEqual(['classify', 'classify', 'matrix']);
+  });
+  it('DSY08 is case-analysis first with two fixed pages; DSY09 is case-analysis alone, its version answers looked up in the SemVer table', () => {
+    const dsy08 = curriculum.contents.DSY08!, dsy09 = curriculum.contents.DSY09!;
+    expect(dsy08.webCode!.examples.map(e => e.id)).toEqual(['dsy08-doc-page', 'dsy08-wall']);
+    expect(dsy08.webCode!.exercises).toEqual([]);
+    expect(dsy08.cases!.exercises.map(e => e.kind)).toEqual(['classify', 'classify', 'classify', 'order', 'choice']);
+    expect(dsy09.webCode).toBeUndefined();
+    expect(dsy09.cases!.exercises.map(e => e.kind)).toEqual(['classify', 'choice', 'choice', 'classify', 'order', 'decision-table']);
+    expect(dsy09.cases!.exercises.flatMap(e => e.kind === 'choice' && e.query && 'table' in e.query ? [e.query.table] : [])).toEqual(['semver', 'semver']);
+  });
+  it('DSY10 teaches the one source: the learner edits only the page markup (W18c, the JSON in its <pre>), and the page changes the source before the last checks', () => {
+    const x = curriculum.contents.DSY10!.webCode!.exercises;
+    expect(x.map(e => e.id)).toEqual(['dsy10-x-source', 'dsy10-x-unit']);
+    for (const e of x) {
+      expect(e.design, e.id).toEqual({ mode: 'advanced', edit: 'html' });
+      expect([Object.keys(e.starter), Object.keys(e.fixed ?? {})], e.id).toEqual([['html'], ['css', 'js']]);
+      for (const html of [e.starter.html!, e.solution.html!]) expect(html, e.id).toContain('<pre id="source">');
+      // The fixed script is the pipeline, and it catches what it cannot read: the solution's source is valid JSON.
+      expect(() => JSON.parse(/<pre id="source">([^<]*)<\/pre>/.exec(e.solution.html!)![1]), e.id).not.toThrow();
+      const click = e.steps.findIndex(s => 'do' in s && s.do === 'click');
+      expect(click, e.id).toBeGreaterThan(-1);
+      const after = e.steps.slice(click + 1);
+      // Both platforms are checked after the source changes: the web page's style and the App file's text.
+      expect(after.some(s => 'check' in s && s.check === 'style' && s.selector.startsWith('.web')), e.id).toBe(true);
+      expect(after.some(s => 'check' in s && s.check === 'text' && s.selector === '#app-out'), e.id).toBe(true);
+    }
+    expect(curriculum.contents.DSY10!.cases!.exercises.map(e => e.kind)).toEqual(['classify', 'classify', 'order']);
   });
 });

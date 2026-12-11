@@ -106,7 +106,83 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **E2E**（桌機＋手機 Chromium，2 個 worker；`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`）：247 項通過、1 項既有的跳過、0 項失敗。
   - **瀏覽器預覽**（隔離副本裡暫時把類別圖放進 F03，沒有提交）：375 px 用編輯器把整個參考圖做出來並通過檢查，沒有水平溢出與 console 錯誤。
   - **洩題掃描**：乾淨。兩個進度文件 `--check` 通過。
+- **合併 main `94cbe9a`（#170、#177、#171，已發布 345）之後重跑**（隔離副本，同樣的設定；合併提交 `e5ff0cb`）：
+  - 衝突在 `schema.ts`、`lesson-page.tsx`、`tests/mis-capability.test.ts` 與本檔：程式課的建模與分析練習、`ml-explorer` 的探索練習兩邊都保留；`tests/model-class-capability.test.tsx` 一則訊息改成 main 的新文字（python-code 的同伴多了 ml-explorer）。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）219 個檔案：6,680 項通過、14 項跳過（9 項既有、5 項是 `python-science`，只在 `ml-python` Job 執行）、0 項失敗。
+  - Production build：382 個 HTML，初始 JavaScript 與 main 相同（位元組數相同）；378 頁的 HTML 正規化後逐位元組相同，另外 4 頁仍只差在編輯器的樣式檔連結。
+  - E2E（同樣四個檔案，2 個 worker）：255 項通過、1 項既有的跳過、0 項失敗。洩題掃描乾淨；兩個進度文件 `--check` 通過。
 - **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會做類別圖練習（要等 SA08，見 SA0 §21.10）；Firefox、WebKit、螢幕閱讀器與真機。
+
+### DSY-3：設計系統島 DSY07–DSY10（2026-12-11，批次 89，`dsy/3-batch`，從 main `2e30f8b` 開始，合併 main `dc7641b`）
+
+已發布 341 → 345／520，設計系統島 6 → 10／12。沒有新的能力、活動或引擎階段。隔離副本的樹與分支相同（旗標關）。
+
+內容提交 `1af1950` 的完整驗證：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：210 檔、6123 passed／430 skipped／0 failed（略過的是 Java 與私有題庫的測試）。
+- Production build 通過：377 個 HTML（main 373，多出 DSY07–DSY10 四頁）。
+- 初始 JavaScript 與 main 相同：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，課程頁（DSY06 與 DSY07–DSY10）932,485 B（gzip，量法同 DSY-2）。
+- E2E（副本的 production build；桌機 1440 與 iPhone 13）：`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`、`phone-controls` **539 passed／9 skipped／2 failed**。
+  - 兩個失敗是同一個測試的桌機與手機：`curriculum.spec.ts`「設計系統島 DSY01–DSY10 在 320、375、390 px」。
+  - 原因在測試的輔助函式，不在頁面：它以 `getByRole('button', { name: '檢查' })` 找個案練習的檢查按鈕，比對的是名稱的一部分；DSY10 的排序練習有一個步驟的文字含「檢查」，該步驟的上移、下移按鈕名稱也含這兩個字，所以找到三個按鈕。
+  - 修法（`7dc1829`）：加上 `exact: true`，只找名稱就是「檢查」的按鈕。斷言沒有改，寬度的容許值也沒有改。
+  - 修正後以同一個 build 重跑 `curriculum.spec.ts`（桌機與手機）：97 passed／1 skipped／0 failed（略過的是只在桌機跑的項目）。
+  - 每個練習：起始內容不通過，填入參考解答後通過；個案練習只用鍵盤填入。DSY07、DSY10 的 HTML 片段（W18c）另外核對起始內容的每一項檢查結果與重設。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：DSY01–DSY10 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 80 次，每次都是 200；console 與 page error 0、字面 Markdown 0、水平溢出 0。
+  - 完成流程（桌機）：十堂依序全對、讀完，重新整理後保留「已完成」，島的進度到 10／10。
+  - 全課 console 掃描（345 堂，桌機 1280，捲動到每個範例的 frame）：只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同（WEB03 6、MOB08 1、MOB13 4、IXD04 1）。iPhone 13 掃描 DSY06–DSY10 與那 4 堂，結果相同。
+  - 字級：375 px 與 320 px 各量 345 堂課，4472 個控制項全部不小於 16 px，沒有一頁水平溢出；DSY07–DSY10 分別有 50、31、36、27 個控制項。
+- 洩題掃描：`.next` 6884 段文字、`origin/main..1af1950` 30 段文字，都沒有私有題目的內容。私有題庫只讀取。
+
+之後合併 main `dc7641b`（#167、#168）：只有文件與 `docs/planning/evidence` 的檔案，沒有衝突，程式、課程與測試都沒有變。
+
+再合併 main `bcaa226`（#169 GOV-01、#170 ENG-ML1a）之後的樹 `eb317d6`：
+
+- 衝突只有本檔（兩邊各加一段，都保留）。
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：214 檔、6184 passed／430 skipped／0 failed。
+- Production build 377 個 HTML。初始 JavaScript：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，和合併前相同；課程頁 932,621 B，比合併前多 136 B（gzip），DSY06 與新的課一樣多，來自 #170 的課程頁元件。
+- E2E（同上 6 個 spec，桌機與手機）：**541 passed／9 skipped／0 failed**，前面修正的測試也通過。
+- 洩題掃描：`.next` 6893 段文字、`origin/main..eb317d6` 44 段文字，都沒有私有題目的內容。
+
+再合併 main `0103ba1`（#177 ENG-ML1b）之後的樹 `4b44cec`（衝突仍然只有本檔，兩段都保留）：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：216 檔、6198 passed／435 skipped／0 failed。多出的略過是 #177 的科學 Python 測試，本機沒有安裝那組套件；CI 的 `ml-python` 會執行。
+- Production build 377 個 HTML；初始 JavaScript 與上一棵樹相同。
+- E2E（桌機與手機）`webcode-lessons`、`case-analysis`、`curriculum` 裡設計系統島的項目：46 passed。六個 spec 的完整執行是上一棵樹的結果。
+- 洩題掃描：`.next` 4346 段文字、`origin/main..4b44cec` 49 段文字，都沒有私有題目的內容。
+
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了面板檢查所列的文字與外框。
+
+### ENG-ML1b（PY1）：科學 Python 的驗證環境（2026-12-11，`ml/1b-python-env`，疊在 `ml/1-data-explorer`，+0）
+
+CI 以鎖定版本的 NumPy、pandas、scikit-learn 實際執行課程的 Python。規格、實測數據與失敗封閉的證據在 [ML1B](../curriculum/ML1B_SCIENTIFIC_PYTHON.md)。不發布課程，網站不執行 Python。
+
+- 新測試：`tests/python-environment.test.tsx`（鎖定檔、頁面顯示的版本、靜態檢查、四種標示；到處都跑）、`tests/python-science.test.ts`（實際執行；本機沒有設 `LOGIC_ISLAND_SCIENCE_PYTHON` 時略過，CI 一律失敗）。
+- 改到的既有測試：`curriculum-code`、`python-capability` 跳過宣告了環境的課（目前 0 堂），其他課的規則不變。
+- 結果（隔離副本，裝有科學環境）：
+  - Vitest 完整 215 檔，6595 passed／9 skipped／0 failed。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；兩份產生的進度文件 `--check` 通過；build 輸出的洩題掃描乾淨。
+  - Production build 378 頁。與 main `2e30f8b` 相比，341 個課程頁仍是各多 616 B，和 ENG-ML1a 相同；PY1 沒有增加初始 JavaScript。
+  - 暫時把 AIF04 標成使用這個環境（不提交），在開發伺服器看課程頁：375 px（兩種主題）與 1280 px 沒有水平捲動，console 沒有錯誤或警告。之後把說明裡的小標改成和內文同樣大小，重看一次；完整測試與 build 沒有因此重跑。
+- 沒有涵蓋：還沒有課程使用這個環境，所以課程頁上的說明只有元件測試；第一堂是 ML02。
+
+### ENG-ML1a：`ml-explorer` 能力與 data-explorer（2026-12-11，`ml/1-data-explorer`，疊在 main `2e30f8b`，之後合併 `dc7641b`（只有文件），+0）
+
+機器學習島的第一個引擎階段（ME0）：資料集、六種檢視的探索器、四種練習。規格與作者指引在 [ML1A_DATA_EXPLORER](../curriculum/ML1A_DATA_EXPLORER.md)。不發布課程，也不登錄機器學習島（隨 ML-1）。
+
+- 新測試：`tests/ml-engine.test.ts`（固定位元、禁用的數學函數、統計、前處理）、`tests/ml-capability.test.ts`（內容檢查、schema、一份完整的 fixture 課通過發布閘門）、`tests/data-explorer-dom.test.tsx`。
+- 改到的既有測試（同樣嚴格）：`ui-capability` 的訊息改為「llm-explorer or ml-explorer」；`mis-capability` 用來代表「尚未登錄的活動」的例子由 `data-explorer` 換成仍未登錄的 `cost-calculator`，並加上 MIS06 的活動仍是 `case-analysis`。
+- 結果（隔離副本）：
+  - Vitest 完整第一次 213 檔、6577 passed／9 skipped／1 failed。失敗的是 `model-capability` 的登錄順序（`model-diagram` 要在最後）；修法是把 `ml-explorer` 與 `data-explorer` 放到它前面，測試不改。修正後重跑相關的 12 檔，613 passed。**修正後沒有再跑一次完整 Vitest**，由 CI 補上。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告）；兩份產生的進度文件 `--check` 通過；洩題掃描乾淨。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）與 main 各 378 頁。初始 JavaScript：37 頁相同；**341 個課程頁各多 616 B**（未壓縮），是延後載入的外殼。探索器本身（34,637 B，gzip 11,745 B）沒有任何頁面在初始載入。
+  - E2E（桌機與手機 Chromium）`curriculum`、`model-diagram`、`case-analysis`、`network-protocol`、`sql`、`db-activities`：239 passed／7 skipped（既有的略過）。
+  - 以暫時的頁面（不提交）檢查探索器：375 px 與 1280 px、兩種主題都沒有水平捲動；375 px 的輸入框與選單都不小於 16 px；console 0 個訊息；WebKit 載入正常。CPU 降速 6 倍時，切換檢視與改設定每次 14–27 ms。
+- 沒有涵蓋：真機、Firefox；課程頁上的 E2E（還沒有課使用這個能力，隨 ML-1 加上）。
 
 ### FIX-DSY06：DSY06 的固定頁面不再連結 style.css（2026-12-11，`fix/dsy06-style-link`，疊在 main `d4e0a12`）
 
