@@ -102,6 +102,8 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - E2E（同前九個 spec，桌機 1440 與 iPhone 13，Chromium）：495 passed／14 skipped／**1 failed**。失敗的是 `model-diagram` 的 SA11（桌機）：`sa11-x-inversion` 的圖上文字量到「超出方框」。
   - 這項時過時不過：緊接著在 ML-4 的建置單獨重跑（連同 SA09），18 次失敗 2 次（SA11 的 `sa11-x-segregation`）；之後 84 次全部通過。main `6872868` 的建置重跑 108 次全部通過，所以**這次沒有在 main 上重現**；同一個檢查（SA09）先前在 main `77e3b14` 的建置失敗過（見上）。原因還沒查明。ML-4 沒有改到建模圖的程式或 SA 的課；這個 spec 由 SA 線處理，這裡沒有修改它。
   - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，199 次互動最慢 66 ms（預算 100 ms）。
+- **CI 的 `ml-python` 失敗**（run 48848084651，`83fb7d9`）：`ml12-e-forest` 的「max_features= 2」袋外 0.795 → 0.805，`ml12-e-steady` 的森林最低 0.806 → 0.805、一致 60.0% → 59.9%。原因：scikit-learn 的 Gini 分數 `−n右 × g右 − n左 × g左`，ARM 的建置併成一次捨入（反組譯看得到 `fmsub`），x86 分兩次；同分的切法因此選得不同。在本機把這個分數換成 x86 的寫法，重跑得到的正是 CI 的數字。修正見 `25647e6`：改 ML12 兩個範例與 ML13 的 `ml13-e-stages`、`ml13-x-choose` 一組測資，課文與檢查一起改，沒有放寬比對。ML12、ML13 的每個程式在三種捨入寫法下輸出都相同；ML13 另在目標值差 10⁻¹³ 下重跑 30 次不變；ML04 的 k-NN 同距離不會改變投票。規則寫進 [ML1B](../curriculum/ML1B_SCIENTIFIC_PYTHON.md) §3。
+- 修正並併入 main `7697ca5`（FIX-SELECT #195）之後重跑（隔離副本）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；進度文件是最新的；完整 Vitest（含科學 Python）236 檔，7272 passed／10 skipped／0 failed；build 410 頁，輸出的洩題掃描乾淨；E2E（`ml-lessons`、`phone-controls`、`select-height`、`curriculum`，桌機與 iPhone 13，Chromium）253 passed／1 skipped／0 failed。其他五個 spec 沒有重跑：這次只改了 ML12、ML13 的課文與程式，以及 main 的選單樣式。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
 ### ENG-ML4a：決策樹引擎 ME3 與單一延後載入入口（2026-12-12，`ml/7-decision-trees`，疊在 ML-3 `c5c11dd`，+0）
@@ -114,6 +116,38 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 機器學習課的代價：探索器可以操作的時間，慢速 4G（延遲 150 ms、1.6 Mbps、CPU 降速 4 倍）從約 5.7–5.9 秒變成約 5.8–6.0 秒，晚 60–210 ms；快速網路晚 10–30 ms。傳輸量沒有變多（少 5–13 KB）。
   - TypeScript、ESLint（改到的檔案）0 個錯誤；相關的 13 個 Vitest 檔 295 passed；E2E（桌機與 iPhone 13，Chromium）`ml-lessons`、`phone-controls`、`curriculum` 201 passed／1 skipped／0 failed。
 - 完整 Vitest、完整 E2E 與洩題掃描隨 ML-4 一起跑（上一節）；沒有涵蓋：真機、Firefox、WebKit。
+
+### FIX-SELECT：選單在 WebKit 的高度（2026-12-12，`fix/select-height`，從 main `349cc5f` 開始，+0）
+
+- **問題**（ML 線在 Playwright WebKit 量到，這裡重現）：有自己的框線或背景的 `<select>`，WebKit 會把它的 `min-height` 換成文字的高度，只認 `height`。`globals.css` 給所有選單 `height: 35px`，所以設計成 36–44 px 的選單變成 35 px；元件寫了 `height: auto` 的變成 20–27 px。Chromium 與 Firefox 沒有這個問題，文字欄位、按鈕等其他控制項在 WebKit 也沒有。
+- **修正**：六個共用元件的樣式（個案練習板、建圖編輯器、網頁課的控制面板、devops、語言模型、機器學習）和一個行內樣式（`supply-explorer.tsx`），在選單上補上與 `min-height` 相同的 `height`。各元件原本的高度（36、40、44 px）不變，所以沒有改成一條全站規則；沒有用 `appearance: none`，下拉箭頭照舊；#163 的 16 px 規則沒有改。
+- **防回歸**：
+  - `tests/select-height.test.ts` 讀所有 CSS 與元件：給選單 `min-height` 的樣式，都要寫同樣的 `height`。修正前失敗，列出 8 條樣式與 1 個行內樣式。
+  - `e2e/select-height.spec.ts`：每種元件一堂，在 Chromium 拿掉 `min-height`，選單的高度不能變。修正前 16 項全部失敗。
+- **修正前後的實測**（367 堂＋12 個其他頁面，共 379 頁、2,753 個選單；桌機 1280、手機模擬 390）：
+
+  | 引擎（Playwright） | 修正前低於 `min-height` | 修正後 | 其他改變 |
+  |---|---|---|---|
+  | Chromium | 0 | 0 | 沒有 |
+  | Firefox | 0 | 0 | 沒有 |
+  | WebKit | 2,651 個（97 堂，最矮 20 px） | 0 | 只有這 2,651 個的高度 |
+
+  WebKit 另量 320 px，也是 0。
+- 單元測試 6,618 項通過、0 失敗（另有 515 項略過）；TypeScript、ESLint 沒有錯誤。瀏覽器測試（Chromium，桌機與手機模擬；課綱、導覽、島嶼互動、個案分析、網頁課、手機控制項、建圖、機器學習與這次的新測試）659 項通過、9 項略過（功能旗標沒有開，或只在桌機跑）、0 失敗。
+- **併入 main `8f74dad` 之後**（370 堂，多了 ML08–ML10）：三種引擎重量 382 頁、2,792 個選單，桌機與手機都是 0 個低於 `min-height`；瀏覽器測試（再加 llm、devops）687 項通過、9 項略過、0 失敗；TypeScript、ESLint 沒有錯誤。單元測試跑了兩次：
+  - 第一次 6,664 項通過、**1 項失敗**：`tests/terminal-capability.test.ts` 的 KUB12 超過單項 5 秒的限制（5.27 秒）。單獨跑三次是 1.1–1.4 秒；失敗時這台機器同時有其他工作（平均負載約 13）。這個分支沒有改終端機的程式或 KUB12，但原因沒有另外證實；這一項在忙碌的機器上會碰到 5 秒的限制。
+  - 第二次 6,665 項全部通過（551 項略過）。這次機器較空（結束時平均負載約 3），全部跑完 289 秒；第一次是 455 秒。
+- **沒有涵蓋**：WebKit 的結果只代表 Playwright 的 WebKit 引擎，沒有在 Safari 或 iPhone 上驗證；也沒有用螢幕閱讀器。
+- 另外看到、沒有改：`/learn/array`、`/learn/bfs`、`/learn/css-grid-playground`、`/learn/flexbox-playground` 共 11 個選單，手機上的字級小於 16 px，三種引擎都一樣；#163 的檢查只涵蓋課程頁。
+
+### FIX-ORDER＋UX-2 的 Production 驗證（#189，2026-12-12，main `349cc5f`）
+
+- Vercel 部署成功；`/curriculum` 顯示 367 堂、二十七座島。**DSY01–DSY12 全部通過，設計系統島結案。**
+- repo 自己的瀏覽器測試直接跑 Production（桌機 1440 與 iPhone 13 模擬；DSY、UX、SA06、IXD09、IXD12、IXD14，含每個練習填入參考解答）：108 項，**107 通過、1 失敗**；DSY 的 58 項全過。
+- 那一項失敗是 SA06 的手機測試：建圖練習按「檢查」沒有結果。同一項重跑 8 次都過。**原因沒有證實**，記在 [KNOWN_ISSUES](KNOWN_ISSUES.md) 的「水合之前的操作會遺失」。
+- 四堂的清單與 IXD14 的空白列（桌機 1280 與 iPhone 13 模擬）10 項全過；UX05–UX09 的頁面、區域卡與課數 14 項全過，375、320 px 沒有水平溢出。
+- 全課 console：367 堂，只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同。
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器、`LOGIC_ISLAND_REGIONAL_WORLD=1`。
 
 ### ML-3：機器學習島 ML08–ML10（2026-12-11，`ml/6-batch-3`，疊在 ENG-ML3a `a70097a`，+3）
 

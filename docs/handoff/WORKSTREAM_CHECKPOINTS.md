@@ -221,12 +221,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### UX-2：UX 研究島 UX05–UX09（批次 97）
 
 - 負責 Session：課程主 Session（e6aa096c），與 UX-1 同一條工作線；coordinator 於 2026-12-11 指派，由 coordinator 合併。
-- 分支與 worktree：`ux/2-batch`（備份），worktree `dsy`。coordinator 決定和 FIX-ORDER 一起合併，所以在 `fix/order-lists`（#189），commit 分開。
+- 分支與 worktree：`ux/2-batch`（備份），worktree `dsy`。coordinator 決定和 FIX-ORDER 一起合併，所以在 `fix/order-lists`（#189），commit 分開。**已合併**：main `349cc5f`（2026-12-12），Production 驗收完成。
 - 共用檔案：`lessons.ts`（`UX_SHAPES` 加五列、`uxResearch` 加五堂）、`units.ts`（「質性與量化研究」到 UX06、新單元「研究整理與呈現」）、`index.ts`、`src/lib/case/chart.ts`（圖的寬度）、`course-production.json`、`island-capabilities.json`、兩個進度文件、COURSE_INVENTORY／SPEC。
   - 測試清單：curriculum、ux、ui、mis、world、world-catalog、region-overview、case-chart、route-contract 的快照。E2E：case-analysis、curriculum（320／375／390 px）。
 - 新發布的課：UX05、UX06、UX07、UX08、UX09；課數 **＋5**（UX 研究島 4 → 9／15；數位設計群島 45 → 50／56）。
 - 其他課的畫面：IXD12 週報草稿的圖變寬，說明不再被切掉。課文沒有改。
-- 下一步：UX10 之前要先建 MD7（資訊架構樹），還沒有人開始。
+- 下一步（coordinator 2026-12-12 排定，都由這條工作線做）：FIX-SELECT（`fix/select-height`，選單在 WebKit 的高度，+0）→ MD6 合併 → FIX-HYDRATION（練習與觀念測驗在水合前先停用，+0）→ ENG-MD7（資訊架構樹，+0）→ UX10–UX15。
 
 ## 已完成的工作流（2026-12-08 以前）
 

@@ -31,19 +31,19 @@ assert predict(start, trees, 1, new).max() > 150 and predict(start, trees, 1, ne
   'ML13 ml13-e-stages': `assert len(X_train) == 240 and len(X_val) == len(X_test) == 80
 curves = {}
 for r in [0.02, 0.1, 0.3, 1.0]:
-    m = GradientBoostingRegressor(n_estimators=400, learning_rate=r, max_depth=3, random_state=0).fit(X_train, y_train)
+    m = GradientBoostingRegressor(n_estimators=400, learning_rate=r, max_depth=3, min_samples_leaf=5, random_state=0).fit(X_train, y_train)
     curves[r] = [mse(y_val, s) for s in m.staged_predict(X_val)]
 low = {r: min(e) for r, e in curves.items()}
 # Smaller steps take more rounds; a rate of 1 is worse at its best; the smallest rate suffers least from too many rounds.
 turns = [int(np.argmin(curves[r])) for r in curves]
 assert turns == sorted(turns, reverse=True)
-assert max(low[r] for r in (0.02, 0.1, 0.3)) < 37 and low[1.0] > 45
+assert max(low[r] for r in (0.02, 0.1, 0.3)) < 51 and low[1.0] > 57
 worse = {r: curves[r][-1] - low[r] for r in curves}
-assert worse[0.02] < 2 and all(worse[r] > 15 for r in (0.1, 0.3, 1.0))
-assert (rate, rounds) == (0.1, 50) and low[rate] == min(low.values())
-# The first 50 trees of 400 are the 50 trees.
-m = GradientBoostingRegressor(n_estimators=400, learning_rate=0.1, max_depth=3, random_state=0).fit(X_train, y_train)
-assert np.allclose(list(m.staged_predict(X_test))[49], final.predict(X_test))
+assert worse[0.02] < 1 and all(worse[r] > 8 for r in (0.1, 0.3, 1.0))
+assert (rate, rounds) == (0.1, 75) and low[rate] == min(low.values())
+# The first 75 trees of 400 are the 75 trees.
+m = GradientBoostingRegressor(n_estimators=400, learning_rate=0.1, max_depth=3, min_samples_leaf=5, random_state=0).fit(X_train, y_train)
+assert np.allclose(list(m.staged_predict(X_test))[74], final.predict(X_test))
 assert mse(y_test, final.predict(X_test)) < 0.4 * mse(y_test, np.full(80, y_train.mean()))`,
   'ML13 ml13-e-bias': `b, v = {}, {}
 for name, rows in said.items():

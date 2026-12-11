@@ -51,10 +51,11 @@ assert RandomForestClassifier().get_params()["max_features"] == "sqrt"
 assert abs(model.oob_score_ - model.score(X_test, y_test)) <= 0.0101
 assert model.score(X_train, y_train) == 1
 out = [build(best, t).oob_score_ for t in (50, 100, 200, 400)]
-assert max(out) - min(out) <= 0.0151
+# Too few trees: the score has not settled yet; from 200 on, one row apart.
+assert out[0] == out[1] < out[2] - 0.03 and abs(out[3] - out[2]) <= 0.0051
 # The 20 readings that have nothing to do with it.
 importance = model.feature_importances_
-assert np.isclose(importance.sum(), 1) and 0.455 < importance[5:].sum() < 0.465
+assert np.isclose(importance.sum(), 1) and 0.45 < importance[5:].sum() < 0.46
 # No out-of-bag rows: no bootstrap, every feature, and 100 trees say almost the same (the quiz).
 copies = RandomForestClassifier(n_estimators=100, bootstrap=False, max_features=None, random_state=0).fit(X_train, y_train)
 said_by = np.array([t.predict(X_test) for t in copies.estimators_])

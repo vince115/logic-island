@@ -136,7 +136,7 @@ export const ML13: LessonContent = {
         { type: 'p', text: '七種設定裡，驗證 MSE 最低的是「學習率 0.1、深度 2、停在第 66 輪」。決定之後，才看一次測試集：27.91；只猜平均的測試 MSE 是 120.94。測試的 27.91 比驗證的 21.63 高，不必意外：我們就是因為 21.63 低才選它的，運氣好的成分也一起選了進來，而且驗證集只有 32 列。（產生這份示意資料時加了標準差 5 人的雜訊，再好的模型，MSE 長期也在 25 上下，低於它就是運氣。）' },
         { type: 'p', text: '下面的 Python 範例把這個流程寫成程式。scikit-learn 的 `staged_predict` 會依序給出「只用前 1 棵、前 2 棵、前 3 棵……」的預測，所以只要訓練一次 400 棵，就能算出每一輪的驗證誤差。' },
         { type: 'example', id: 'ml13-e-stages' },
-        { type: 'p', text: '（自己產生的 400 列資料，數字和瀏覽器互動不同，形狀一樣。）學習率 0.02、0.1、0.3 的最低點都在 35 上下，1.0 明顯比較差；做滿 400 輪，0.02 只壞了一點點，其他的都壞了很多。注意 `argmin` 從 0 數起：位置 0 是「1 棵樹」，所以輪數要加 1。最後用選出的設定重新訓練，測試 MSE 是 45.1，只猜平均是 147.4。' },
+        { type: 'p', text: '（自己產生的 400 列資料，數字和瀏覽器互動不同，形狀一樣。）學習率 0.02、0.1、0.3 的最低點都在 49 上下，1.0 明顯比較差（59.2）；做滿 400 輪，0.02 幾乎沒變，其他的都壞了很多。注意 `argmin` 從 0 數起：位置 0 是「1 棵樹」，所以輪數要加 1。最後用選出的設定重新訓練，測試 MSE 是 36.4，只猜平均是 152.7。範例設了 `min_samples_leaf=5`，每片葉子至少 5 列，樹就不會為了一兩列特別切一刀。那種刀常常有好幾種切法一樣好，挑中哪一種，要看電腦怎麼捨入最後一位小數；換一台電腦，結果就可能不同。' },
         { type: 'callout', tone: 'warning', title: '看著測試集決定要幾輪', text: '互動的圖上也畫了測試集那條線，是讓你看形狀的。試了 200 個輪數，再挑測試集最低的那一個去報告，等於拿考題練習，分數一定偏好。選輪數、學習率、深度，都只能看驗證集。' },
       ],
     },
@@ -258,7 +258,7 @@ from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.metrics import mean_squared_error as mse
 from sklearn.model_selection import train_test_split
 
-rng = np.random.default_rng(10)
+rng = np.random.default_rng(22)
 n = 400
 hour = rng.uniform(0, 12, n)
 rain = rng.integers(0, 2, n)                     # 1: it rains
@@ -274,7 +274,8 @@ best = None
 print("rate  best round  validation  at round 400")
 for rate in [0.02, 0.1, 0.3, 1.0]:
     model = GradientBoostingRegressor(
-        n_estimators=400, learning_rate=rate, max_depth=3, random_state=0)
+        n_estimators=400, learning_rate=rate, max_depth=3,
+        min_samples_leaf=5, random_state=0)
     model.fit(X_train, y_train)
     errors = [mse(y_val, said) for said in model.staged_predict(X_val)]
     turn = int(np.argmin(errors))          # 0 means one tree
@@ -285,11 +286,12 @@ for rate in [0.02, 0.1, 0.3, 1.0]:
 
 _, rate, rounds = best
 final = GradientBoostingRegressor(
-    n_estimators=rounds, learning_rate=rate, max_depth=3, random_state=0)
+    n_estimators=rounds, learning_rate=rate, max_depth=3,
+        min_samples_leaf=5, random_state=0)
 final.fit(X_train, y_train)
 print(f"chosen: rate {rate}, {rounds} rounds")
 print(f"test MSE {mse(y_test, final.predict(X_test)):.1f}")
-print(f"mean only {mse(y_test, np.full(len(y_test), y_train.mean())):.1f}")` }, output: 'rate  best round  validation  at round 400\n0.02         252        35.1          36.0\n 0.1          50        34.6          54.9\n 0.3          14        35.8          67.5\n 1.0           4        51.2          85.9\nchosen: rate 0.1, 50 rounds\ntest MSE 45.1\nmean only 147.4' },
+print(f"mean only {mse(y_test, np.full(len(y_test), y_train.mean())):.1f}")` }, output: 'rate  best round  validation  at round 400\n0.02         390        49.2          49.2\n 0.1          75        48.8          57.6\n 0.3          32        50.6          70.6\n 1.0           9        59.2          93.0\nchosen: rate 0.1, 75 rounds\ntest MSE 36.4\nmean only 152.7' },
     { id: 'ml13-e-bias', title: '量出偏差與變異', description: '20 批訓練資料，五種模型；偏差是 20 次的平均離真正曲線多遠，變異是 20 次之間晃多少。', code: { Python: code`import numpy as np
 from sklearn.ensemble import (GradientBoostingRegressor,
                               RandomForestRegressor)
@@ -585,7 +587,7 @@ else:
         { kind: 'normal', input: '30 0.2\npart,hour,rain,people\ntest,6,0,28\ntest,3,1,29\nvalidation,8.5,0,38\ntest,7.5,0,29\ntrain,11,0,46\ntrain,0.5,0,24\nvalidation,10,0,59\ntrain,6,1,13\ntrain,5.5,1,27\ntest,6,1,16\ntrain,1.5,1,41\nvalidation,1,1,42\ntrain,9,0,36\nvalidation,8,0,39\ntrain,5,0,36\nvalidation,6.5,0,21\ntrain,4.5,1,27\ntest,5,1,17\ntest,2.5,1,45\ntrain,10,0,48\ntrain,6.5,1,23\nvalidation,7.5,0,29\n', output: 'best round 23 validation 56.90\ntest 75.02\nmean 114.94', note: '訓練集只有 10 列，所以還很不準，但比只猜平均好' },
       ],
       tests: [
-        { kind: 'normal', input: '40 0.3\npart,hour,rain,people\ntrain,9.5,1,41\ntrain,9.5,1,41\ntrain,6,1,6\ntest,3.5,0,39\ntrain,0.5,0,28\ntest,4.5,1,28\ntrain,5,0,22\ntrain,0.5,0,33\nvalidation,0.5,1,16\ntrain,12,0,8\nvalidation,8,1,23\ntrain,3,0,52\ntrain,5,0,30\ntest,11.5,1,34\ntrain,11,0,45\nvalidation,10,0,54\ntrain,4.5,0,35\nvalidation,6,0,21\ntrain,8,0,35\nvalidation,0.5,1,28\ntrain,6.5,1,15\ntest,3.5,0,41\ntrain,10.5,0,48\ntrain,1,1,37\ntrain,8,1,26\nvalidation,10.5,0,47\ntrain,2.5,0,50\ntest,10.5,0,49\ntest,10.5,0,44\ntrain,0,1,6\n', output: 'best round 18 validation 53.95\ntest 50.14\nmean 112.50', note: '看測試集選會選到第 6 輪，看訓練集選會選到第 40 輪' },
+        { kind: 'normal', input: '40 0.3\npart,hour,rain,people\ntrain,9.5,1,41\ntrain,10,1,38\ntrain,6,1,6\ntest,3.5,0,39\ntrain,0.5,0,28\ntest,4.5,1,28\ntrain,5,0,22\ntrain,0.5,0,33\nvalidation,0.5,1,16\ntrain,12,0,8\nvalidation,8,1,23\ntrain,3,0,52\ntrain,5,0,30\ntest,11.5,1,34\ntrain,11,0,45\nvalidation,10,0,54\ntrain,4.5,0,35\nvalidation,6,0,21\ntrain,8,0,35\nvalidation,0.5,1,28\ntrain,6.5,1,15\ntest,3.5,0,41\ntrain,10.5,0,48\ntrain,1,1,37\ntrain,8,1,26\nvalidation,10.5,0,47\ntrain,2.5,0,50\ntest,10.5,0,49\ntest,10.5,0,44\ntrain,0,1,6\n', output: 'best round 18 validation 52.20\ntest 50.87\nmean 115.25', note: '看測試集選會選到第 6 輪，看訓練集選會選到第 40 輪' },
         { kind: 'normal', input: '40 0.3\npart,hour,rain,people\ntrain,4,1,21\ntest,5,1,18\ntrain,7,1,24\nvalidation,6,1,22\ntest,7,1,13\ntest,7,0,15\ntrain,10.5,0,51\nvalidation,1,1,42\ntrain,9,0,42\ntrain,10,0,51\ntrain,8.5,0,41\ntrain,5,1,9\ntrain,11.5,1,8\ntrain,0.5,0,29\nvalidation,9.5,0,51\ntrain,7,0,20\ntrain,0.5,0,28\nvalidation,4,0,32\ntrain,4.5,0,26\ntest,2,1,36\ntest,7.5,1,29\ntrain,5.5,0,25\nvalidation,8.5,1,31\ntrain,4.5,0,29\nvalidation,0.5,0,32\ntrain,8.5,0,38\ntrain,9,1,38\ntrain,1,1,30\ntrain,5.5,1,19\ntest,5.5,1,16\n', output: 'best round 25 validation 51.77\ntest 54.18\nmean 138.08', note: '輪數少算一輪（忘了從 0 數）就會不同' },
         { kind: 'edge', input: '5 0.1\npart,hour,rain,people\ntrain,5.5,1,20\ntrain,7,1,16\nvalidation,11,1,42\nvalidation,3,0,54\ntrain,7,0,23\ntest,4.5,1,22\nvalidation,9,1,38\ntest,6.5,0,22\ntest,2.5,0,50\ntest,6,0,19\ntrain,3,0,48\ntrain,0.5,0,28\ntrain,1.5,0,48\ntrain,4,0,38\ntrain,0,0,15\ntrain,9.5,1,36\ntest,9.5,0,53\nvalidation,0,1,6\ntest,6.5,1,17\nvalidation,5,1,27\nvalidation,5,1,16\ntrain,1,0,39\n', output: 'best round 5 validation 167.95\nstill improving\ntest 174.42\nmean 224.61', note: '只准 5 輪、學習率又小：還沒走到' },
         { kind: 'error', input: '10 0.1\npart,hour,rain,people\ntrain,3,0,48\ntrain,6,1,13\nvalidation,9,0,40\n', output: 'need train, validation and test rows', note: '沒有測試集' },
