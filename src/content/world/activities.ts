@@ -174,7 +174,7 @@ const IMPLEMENTED_TEXT: Record<string, string> = {
   // MIS-3a: used once a complete lesson (MIS07) names it; until then the activity is planned and carries REQUIRED_TEXT.
   'kpi-dashboard': '每張圖都有等效的表格，圖的種類、數值軸的起點與標出的項目以文字寫出；KPI 與比率的算式以文字寫出；分類、矩陣、組合與數值題都是有標籤的表單控制項；檢查結果以 role="status" 宣告，並逐條說出違反的規則',
   // MD1 (SA-0b): the model-diagram capability's use-case diagrams and editor (model-diagram.tsx, model-editor.tsx), described once a complete lesson uses uml-designer.
-  'uml-designer': '每張圖下方都有文字版（使用案例圖的每個參與者、使用案例與系統邊界，每條關係的種類、方向與條件；類別圖的每個類別與它的屬性和操作、多重性；循序圖依先後列出的每一則訊息與片段）；編輯器是有標籤的表單控制項，從詞庫選詞新增元素、成員與訊息、選兩端新增關係，不需要拖曳；檢查結果逐項列出並以 role="status" 宣告，比記法本身嚴格的規則都標明「本課的規則」',
+  'uml-designer': '每張圖下方都有文字版（使用案例圖的每個參與者、使用案例與系統邊界，每條關係的種類、方向與條件；類別圖的每個類別與它的屬性和操作、多重性；循序圖依先後列出的每一則訊息與片段；活動圖的每個步驟、泳道與控制流的守衛；狀態圖每條轉移的事件、守衛與動作、每個狀態忽略的事件，以及狀態表）；編輯器是有標籤的表單控制項，從詞庫選詞新增元素、成員與訊息、選兩端新增關係，不需要拖曳；檢查結果逐項列出並以 role="status" 宣告，比記法本身嚴格的規則都標明「本課的規則」',
   // MD2: BPMN and DFD (model-flow-view.tsx, the same editor), described once a complete lesson (SA07) uses process-model.
   'process-model': '每張圖下方都有文字版（BPMN 的池、泳道、事件、工作與閘道，每條順序流的條件與訊息流的訊息；DFD 的層級、處理與資料儲存的編號、每條資料流的方向與資料）；編輯器是有標籤的表單控制項，從詞庫選詞並選位置新增元素、選兩端新增流，不需要拖曳，圖由網站自動排版；檢查結果逐項列出並以 role="status" 宣告，比記法本身嚴格的規則都標明「本課的規則」',
   // UI-0c: the UI design island's pages with W18's control panel and W15/W16's checks (webcode-controls.tsx), described

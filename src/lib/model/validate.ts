@@ -7,6 +7,7 @@ import { alwaysRules, isRuleOf, optionalRules, ruleDef, ruleFailures } from './r
 import { MODEL_LIMITS, MODEL_NOTATIONS, type ModelAssertion, type ModelContext, type ModelDiagram, type ModelDiagramExample, type ModelExercise, type ModelLessonContent, type ModelTerm } from './types';
 import { bankProblems, classProblems } from './validate-class';
 import { fixedNotations, sequenceAssertionProblems, sequenceExerciseProblems, sequenceProblems } from './validate-sequence';
+import { runAssertionProblems, stateExerciseProblems, stateProblems, transitionAssertionProblems } from './validate-state';
 
 /*
  * MD1: everything the validator checks in `content.models` (§5.7; validateContent runs it and prefixes the lesson id).
@@ -22,7 +23,8 @@ import { fixedNotations, sequenceAssertionProblems, sequenceExerciseProblems, se
  * MD3: members only where the notation's elements hold them, drawn from the exercise's member bank; multiplicities only
  * on relationships that carry them, from the ones the editor offers (validate-class.ts). MD4: messages, fragments, guards
  * and scenarios of sequence diagrams (validate-sequence.ts); a sequence diagram may be fixed beside a class diagram, and
- * the other way round.
+ * the other way round. MD5: a state machine's events, guards, actions and ignored events, and the runs an exercise
+ * checks (validate-state.ts); a state machine example may say `play`.
  */
 
 function diagramProblems(d: ModelDiagram, where: string): string[] {
@@ -61,6 +63,7 @@ function diagramProblems(d: ModelDiagram, where: string): string[] {
   }
   classProblems(d, p, fail);
   sequenceProblems(d, p, fail);
+  stateProblems(d, fail);
   return problems;
 }
 
@@ -91,7 +94,7 @@ function exampleProblems(x: ModelDiagramExample, ctx: ModelContext): string[] {
   refinesProblems(x.diagram, x.id, ctx, fail);
   const grid = PROFILES[x.diagram.notation].layout;
   if (x.at !== undefined && (grid === 'layered' || grid === 'sequence')) fail('at gives grid cells, which only use-case and class diagrams have (MD2 diagrams are laid out by the engine)');
-  if (x.play !== undefined && grid !== 'sequence') fail('only a sequence diagram plays its scenarios');
+  if (x.play !== undefined && grid !== 'sequence' && x.diagram.notation !== 'state') fail('only a sequence diagram plays its scenarios, and a state machine its events');
   if (problems.length) return problems;
   const n = x.diagram.notation, shows = x.shows ?? [];
   for (const id of shows) if (!isRuleOf(n, id)) fail(`shows ${id}, which is not a rule of the ${n} notation`);
@@ -139,6 +142,7 @@ function assertionProblems(c: ModelAssertion, e: ModelExercise, fail: (what: str
       if (c.kind !== undefined && !kinds.edge.includes(c.kind)) fail(`${at}: ${c.kind} is not a relationship of the notation`);
       if (c.check === 'edge' && c.ends !== undefined && (!Object.hasOwn(p.edges, c.kind) || !p.edges[c.kind].multiplicity || [c.ends.from, c.ends.to].every(t => t === undefined)
         || [c.ends.from, c.ends.to].some(t => t !== undefined && !parseMultiplicity(t)))) fail(`${at}: ends gives the multiplicities of a relationship that has them`);
+      if (c.check === 'edge') transitionAssertionProblems(c, e, what => fail(`${at}${what}`));
       if (c.check === 'edge' && c.edgeLabel !== undefined && !(e.labels ?? []).some(l => normName(l) === normName(c.edgeLabel!))) fail(`${at}: the label ${c.edgeLabel} is not one of the labels`);
       break;
     case 'count':
@@ -157,6 +161,7 @@ function assertionProblems(c: ModelAssertion, e: ModelExercise, fail: (what: str
     case 'rule':
       if (!optionalRules(e.solution.notation).includes(c.rule)) fail(`${at} names ${c.rule}, which is not an optional rule of the notation (always-checked rules need no check)`);
       break;
+    case 'run': runAssertionProblems(c, e, what => fail(`${at}${what}`)); break;
     case 'order': case 'fragment': sequenceAssertionProblems(c, e, p, what => fail(`${at}${what}`)); break;
     case 'path': case 'no-path':
       if (!p.pathEdges?.length) { fail(`${at}: the ${e.solution.notation} notation has no flows to follow`); break; }
@@ -206,6 +211,7 @@ function exerciseProblems(e: ModelExercise): string[] {
   for (const [d, what] of diagrams) termProblems(d, e.terms, labels, fail, what);
   bankProblems(e, diagrams, p, fail);
   sequenceExerciseProblems(e, diagrams, p, fail);
+  stateExerciseProblems(e, diagrams, fail);
   if ((e.alternatives?.length ?? 0) > MODEL_LIMITS.alternatives) fail(`has more than ${MODEL_LIMITS.alternatives} alternatives`);
   const rules = e.rules ?? [];
   for (const id of rules) if (!optionalRules(notation).includes(id)) fail(`turns on ${id}, which is not an optional rule of the ${notation} notation`);

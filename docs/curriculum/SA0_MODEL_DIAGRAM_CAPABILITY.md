@@ -2,6 +2,8 @@
 
 > **2026-12-06：產品負責人已決定 §14.1 的四項（見 §14.1a）**，SA06 起的 model-diagram 可以開始實作。
 
+> **MD5 已實作**（2026-12-11）：活動圖與狀態圖，見文末 §24「MD5 實作紀錄」。SA10 可以撰寫，還沒有寫；MD6 還沒有做。
+
 > **MD3 已實作，並補上依賴矩陣**（2026-12-11，ENG-MD3）：類別圖記法、成員庫、多重性與 program-code 配對見文末 §21；MD3–MD6、CA4–CA6 與 SA08–SA20、UX 各課的實際依賴見 §20。**引擎階段建好不等於課程已解鎖或已完成**：這次沒有發布任何課，SA 仍是 7／20。
 
 > **MD2 已實作**（2026-12-09）：流程核心、BPMN（池與泳道）、DFD（層級、編號、平衡與 `refines`）、分層排版、`process-model` 活動與 SA07 的 `SA_SHAPES` 列，見文末 §19「MD2 實作紀錄」。SA07 這堂課、MIS04／MIS08 的 BPMN 增補（1.1.0）與 MD3–MD6 都還沒有做。
@@ -1077,7 +1079,7 @@ BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多
 
 > 2026-12-11。回答四件事：MD3–MD6 各自提供哪些互動能力、SA08–SA20 各課實際依賴什麼、哪些課還需要 CA4–CA6、UX-1 依賴哪些引擎能力。
 >
-> 依據（逐項核對過，不是由舊報告推定）：本文件 §3、§4.2、§5、§7、§14.1a；程式 `src/content/curriculum/lessons.ts` 的 `CASE_STAGES_BUILT`（CA1–CA4、CA7–CA10）、`MODEL_STAGES_BUILT`（ENG-MD3 之後是 MD1–MD3；MD4 的 PR 之後是 MD1–MD4，下面的表已更新）與 `SA_SHAPES`；藍圖 `src/content/world/planning-data.json` 的先修；[UX0](UX0_UX_RESEARCH_CAPABILITY.md) §3–§5；分支 `origin/wip/ux-1`（`eefd740`）的實際內容。
+> 依據（逐項核對過，不是由舊報告推定）：本文件 §3、§4.2、§5、§7、§14.1a；程式 `src/content/curriculum/lessons.ts` 的 `CASE_STAGES_BUILT`（CA1–CA4、CA7–CA10）、`MODEL_STAGES_BUILT`（ENG-MD3 之後是 MD1–MD3；MD4 的 PR 之後是 MD1–MD4；MD5 的 PR 之後是 MD1–MD5，下面的表已更新）與 `SA_SHAPES`；藍圖 `src/content/world/planning-data.json` 的先修；[UX0](UX0_UX_RESEARCH_CAPABILITY.md) §3–§5；分支 `origin/wip/ux-1`（`eefd740`）的實際內容。
 
 ### 20.1 先分清楚三種狀態
 
@@ -1098,7 +1100,7 @@ BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多
 | **MD3** 類別圖 | **已建**（§21） | 從詞庫畫類別、抽象類別、介面與列舉；從成員庫把屬性、操作放進類別並選可見性；連關聯、單向關聯、聚合、組合、繼承、實作、相依，兩端選多重性；把類別改成抽象類別 | 繼承不成環、繼承與實作用對、組合的整體端最多 1、多重性的寫法、抽象操作的位置；成員放對類別、可見性；多重性以範圍比對（`*` 等於 `0..*`，關聯反過來畫也算對）；不需要的詞與成員 |
 | （MD3 附帶）program-code 配對 | **已建**（§21.7） | 程式課的段落看圖或情境，程式練習之後做「建模與分析練習」 | 能力與內容雙向綁定；三種語言、三個程式範例與測資的要求不變 |
 | **MD4** 循序圖 | **已建**（§22） | 放生命線、依序加同步、非同步、回覆與建立訊息、上移下移、包 alt／opt／loop；勾選哪些守衛成立、迴圈幾次，一則一則看送出的訊息 | 控制權在誰手上、每個呼叫有回覆、片段的結構；依情境展開後的訊息順序（`order`）與片段（`fragment`）；每個呼叫都是接收者類別（固定的類別圖）的操作，反過來也可以檢查類別圖補齊了操作 |
-| **MD5** 狀態機與活動圖 | 未建 | 畫狀態與轉移（事件、守衛、動作）、按步執行事件序列、看引擎產生的狀態表；用活動記法畫決策、分叉與泳道 | 不可達的狀態、沒有處理的（狀態, 事件）、不確定的轉移；事件序列停在哪個狀態、在哪一步被拒絕（含隱藏的序列，`run`）；活動圖沿用 MD2 的成對規則 |
+| **MD5** 狀態機與活動圖 | **已建**（§24） | 畫狀態與轉移（事件、守衛、動作），勾選每個狀態忽略哪些事件；選哪些守衛成立、一次送出一個事件看它換到哪裡，看引擎產生的狀態表；用活動記法畫決策、合併、分叉、匯合與泳道 | 走不到的狀態、沒有交代的（狀態, 事件）、不確定的轉移；事件序列停在哪個狀態、在第幾個事件被拒絕（含沒有公開的序列，`run`）；活動圖沿用 MD2 的成對規則 |
 | **MD6** 架構、C4 與影響 | 未建 | 畫元件與連接器、選架構風格、畫 C4 的脈絡圖與容器圖 | 五種風格的違規（分層不向上呼叫、服務不共用資料庫等）；容器圖與脈絡圖一致；改動一個元素會影響誰（`impact`，類別圖與架構圖都可以） |
 | **CA4** 對比 | **已建**（UI-3） | 填對比率與亮度、判斷是否達到 AA | 以未捨入的精確比值判斷 |
 | **CA5** 涵蓋率 | 未建 | 列出測試輸入 | 每個輸入走哪個分支、分支涵蓋率、邊界兩側都有值 |
@@ -1106,23 +1108,23 @@ BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多
 
 ### 20.3 SA08–SA20 的實際依賴
 
-「必要」是沒有它就不能發布；「†」是 §14.1a 第 1 項已同意加上的建模或分析練習，沒有它課仍然成立（§8：照沒有 † 的形狀發布，之後升 1.1.0 補上）。其他島的先修（PL01、F17）都已發布。「本身還缺」只看這一課自己（MD4 之後）；「最早可以撰寫」再加上編號連續的限制。
+「必要」是沒有它就不能發布；「†」是 §14.1a 第 1 項已同意加上的建模或分析練習，沒有它課仍然成立（§8：照沒有 † 的形狀發布，之後升 1.1.0 補上）。其他島的先修（PL01、F17）都已發布。「本身還缺」只看這一課自己（MD5 之後）；「最早可以撰寫」再加上編號連續的限制。
 
 | 課 | 必要的階段 | † 的階段 | 先修 | 本身還缺 | 最早可以撰寫 |
 |---|---|---|---|---|---|
 | SA08 UML 類別圖 | MD1、MD3 | program-code 配對（已建） | SA05、PL01 | 無 | **已寫**（SA-2c，含 †；§23） |
 | SA09 UML 循序圖 | MD1、MD3、MD4 | — | SA08 | 無 | **已寫**（SA-2c；§23） |
-| SA10 UML 活動圖與狀態圖 | MD1、MD2、MD5 | program-code 配對（已建） | SA06 | MD5 | **MD5 合併後** |
-| SA11 物件導向設計原則 | 無（程式課） | MD3（已建） | SA08 | 無 | MD5 合併後（編號等 SA10） |
+| SA10 UML 活動圖與狀態圖 | MD1、MD2、MD5 | program-code 配對（已建） | SA06 | 無 | **已寫**（SA-3a，含 †；§25） |
+| SA11 物件導向設計原則 | 無（程式課） | MD3（已建） | SA08 | 無 | **已寫**（SA-3a，含 †；§25） |
 | SA12 軟體架構風格 | MD6、CA1 | — | SA05、SA08 | MD6 | **MD6 合併後** |
 | SA13 設計模式概覽 | 無（程式課） | MD3（已建） | SA11 | 無 | MD6 合併後（編號等 SA12） |
-| SA14 使用者介面與體驗設計 | CA1、CA4、MD5 | — | SA06 | MD5 | MD6 合併後（編號等 SA12） |
+| SA14 使用者介面與體驗設計 | CA1、CA4、MD5 | — | SA06 | 無 | MD6 合併後（編號等 SA12） |
 | SA15 設計文件與設計審查 | MD6、CA1 | — | SA12 | MD6 | **MD6 合併後** |
 | SA16 測試策略 | 無（程式課，既有的 `conditional-branch`） | CA2、**CA5** | SA05、F17 | 無（† 缺 CA5） | MD6 合併後（編號等 SA15） |
 | SA17 專案規劃、估算與風險管理 | CA1、**CA6** | — | SA02 | CA6 | **CA6 合併後**（編號也要 SA16） |
 | SA18 系統建置、版本管理與上線轉換 | CA1、CA2 | — | SA16、SA17 | 無（要有指向 CICD 課的交叉參照，§14.1a 第 4 項） | CA6 合併後（先修與編號等 SA17） |
 | SA19 軟體維護與演進 | 無（程式課） | MD6、CA1 | SA18 | 無（† 缺 MD6） | CA6 合併後（編號等 SA18） |
-| SA20 綜合專題 | MD1、MD3–MD6、CA1、CA2、`challenge-stages` | — | SA15、SA16、SA19 | MD5、MD6 | CA6 合併後（編號等 SA19） |
+| SA20 綜合專題 | MD1、MD3–MD6、CA1、CA2、`challenge-stages` | — | SA15、SA16、SA19 | MD6 | CA6 合併後（編號等 SA19） |
 
 每個階段實際打開的課：
 
@@ -1167,7 +1169,7 @@ CA11 是 MIS15–MIS20 的，SA 用不到。
 |---|---|---|---|---|
 | 1 | UX-1 | UX01–UX04 | 4 | 無引擎前提，現在就能排；開新島 |
 | 2 | SA-2c | SA08–SA09 | 2 | MD3、MD4（都已建）；已寫，§23 |
-| 3 | SA-3a | SA10–SA11 | 2 | MD5 |
+| 3 | SA-3a | SA10–SA11 | 2 | MD5（已建，§24）；已寫，§25 |
 | 4 | SA-3b | SA12–SA14 | 3 | MD6 |
 | 5 | SA-4a | SA15–SA16 | 2 | MD6；決定 CA5 先建或 SA16 之後補 † |
 | 6 | UX-2 | UX05–UX09 | 5 | UX-1；無引擎前提，可以和任何一批 SA 交錯 |
@@ -1459,3 +1461,165 @@ example.play?: true           // 範例下方加上「依情境展開」
 ### 23.4 驗證紀錄
 
 完整的數字在 [TESTING_STATUS](../handoff/TESTING_STATUS.md)〈SA-2c〉：TypeScript、ESLint 0 個錯誤；Vitest 221 個檔案 6,760 項通過；build 384 頁，已發布課程的課文與 main 逐位元組相同，初始 JavaScript 不變；E2E 295 項通過、0 項失敗。合併 main `6e9da32` 之後重跑：Vitest 6,766 項通過、build 390 頁、E2E 305 項通過，都沒有失敗。
+
+## 24. MD5 實作紀錄
+
+> 2026-12-11，`sa/md5-engine`，接在 §23 之後。範圍：§5.2、§5.6.1、§5.6.3、§5.6.4、§7 的 MD5（活動圖與狀態圖）。§14.1a 第 2、3 項同前：結構化編輯器，每條規則標明是 UML 的規定還是本課的規則。**只有引擎，沒有課**（+0）。
+
+### 24.1 做了什麼
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/model/state.ts`（新） | 轉移的寫法「事件 [守衛] / 動作」、一步與一串事件的執行（`stepMachine`、檢查用的 `runMachine`、給讀者用的 `playMachine`）、狀態表 `stateTable` |
+| `src/lib/model/state-rules.ts`、`activity.ts`（新） | `state.*` 與 `act.*` 規則（24.4） |
+| `src/lib/model/profiles-behavior.ts`（新） | `ACTIVITY_PROFILE`、`STATE_PROFILE` |
+| `src/lib/model/state-assert.ts`、`validate-state.ts`（新） | `run` 斷言、轉移的守衛與動作；驗證器的檢查（24.5） |
+| `src/lib/model/flow-rules.ts` | 起訖、可到達、走得完、迴圈與成對的檢查改成 BPMN 與活動圖共用，各說各的用語；BPMN 的規則與訊息不變（24.9） |
+| `src/lib/model/flow-layout.ts` | 起始點、結束、菱形、粗線的形狀，回到自己的轉移，線上的文字 |
+| `src/lib/model/types.ts`、`profiles.ts`、`rules.ts`、`assert.ts`、`text.ts`、`validate.ts`、`validate-sequence.ts`、`build.ts` | 記法 `activity`、`state` 與新的欄位（24.3）；寫課用的 `activity`、`machine` |
+| `src/components/curriculum/model-editor-edges.tsx`（新） | 編輯器的「關係」從 `model-editor.tsx` 搬出來，加上轉移的守衛與動作 |
+| `src/components/curriculum/model-editor-state.tsx`、`model-state-player.tsx`、`model-state-view.tsx`（新） | 守衛與動作的選單、「忽略的事件」；「逐一送出事件」；狀態表與符號說明 |
+| `src/content/curriculum/lessons.ts` | `MODEL_STAGES_BUILT` 加上 MD5、`SA_SHAPES.SA10` |
+| 測試 | 新增 `tests/model-state.test.ts`（37 項）、`tests/model-activity.test.ts`（17 項）、`tests/model-state-dom.test.tsx`（20 項）、`tests/support/state-fixture.ts` |
+
+### 24.2 登錄
+
+- `MODEL_STAGES_BUILT = ['MD1', 'MD2', 'MD3', 'MD4', 'MD5']`；`SA_SHAPES.SA10 = { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD2', 'MD5'] }`。SA11 起仍沒有列；需要 MD6 的列拋出「the model-diagram stage MD6 is not built yet」。
+- 沒有新的能力或活動。SA10 是「可以撰寫」，不是「已發布」（20.1）：SA 仍是 9／20。
+- **改到的既有測試**（同樣嚴格）：`model-capability`、`sa-capability`、`mis-capability` 的階段清單多了 MD5，「還沒建」的例子由 MD5 改成 MD6；`SA_SHAPES` 裡還沒寫的列是 SA10；`model-sequence` 一則驗證訊息的文字（範例的 `play` 現在循序圖與狀態圖都可以）。
+
+### 24.3 資料形狀（新增的部分）
+
+```ts
+// 活動圖：控制流的守衛寫在 label。狀態圖：轉移的事件寫在 label。
+interface ModelEdge { …; guard?: string; action?: string }     // 只有狀態圖的轉移
+interface ModelEvent { event: string; holds?: string[] }        // 一個事件，以及它來的時候哪些守衛成立
+interface ModelDiagram {
+  …;
+  events?: string[];                                            // 狀態機認得的事件（轉移寫到的另外加上）
+  ignores?: { node: string; event: string }[];                  // 某個狀態明白忽略的事件
+}
+
+type ModelAssertion = …
+  | { check: 'edge'; …; guard?: string; action?: string }       // 轉移的守衛與動作，'' 是不寫
+  | { check: 'run'; events: ModelEvent[]; ends?: string; refuses?: number; hidden?: boolean };
+    // 依序收到這些事件之後停在 ends，或在第 refuses 個事件被拒絕；hidden 是失敗時不說出是哪一組
+
+exercise.guards?: string[]    // 轉移可以選的守衛（循序圖的片段也用這一欄）
+exercise.actions?: string[]   // 轉移可以選的動作，最多 12 個
+example.play?: true           // 狀態圖的範例下方加上「逐一送出事件」
+```
+
+上限：12 個狀態、8 個事件、一組 `run` 最多 12 個事件、讀者最多連續送出 20 個。寫課用 `machine({ nodes, transitions: [['待付款', '已付款', '付款 [金額正確] / 寄出收據']], events, ignores })` 與 `activity({ partitions, nodes, flows })`。
+
+### 24.4 子集與規則
+
+**活動圖**：起始點、動作、決策、合併、分叉、匯合、終點、泳道（分割）與控制流。不含：物件節點與物件流、流程終點（flow final）、訊號、例外處理、擴展區、中斷區、呼叫其他活動。
+
+**狀態圖**：起始點、狀態、結束狀態，以及轉移（可以回到自己）。不含：複合狀態、正交區域、歷史狀態、選擇點與接合點、進入／離開／持續的動作、內部轉移、完成轉移、延遲的事件。
+
+| 規則 | 一律／選用 | 範圍 | 條件 |
+|---|---|---|---|
+| `act.node-degree` | 一律 | **標準** | 決策與分叉只有一條流入，合併與匯合只有一條流出 |
+| `act.duplicate` | 一律 | 本課的規則 | 每個元素的名稱都不同（SA-3a 由共通的 `model.duplicate` 改來，§25.2） |
+| `act.start-end` | 一律 | 本課的規則 | 至少一個起始點與一個終點 |
+| `act.unreachable`、`act.dead-end` | 一律 | 本課的規則 | 每個元素都從起始點走得到，也走得到某個終點 |
+| `act.degree` | 一律 | 本課的規則 | 動作、起始點與終點一進一出；決策與分叉至少分成兩條，合併與匯合至少收回兩條 |
+| `act.guards` | 一律 | 本課的規則 | 決策的每條流出都有守衛而且互不相同（其餘情況寫 else），別的控制流不寫守衛 |
+| `act.loop` | 一律 | 本課的規則 | 迴圈只由決策回到之前的合併 |
+| `act.pairing` | 一律 | 本課的規則 | 決策配合併、分叉配匯合；分叉的分支不可各自結束 |
+| `act.partition` | 一律 | 本課的規則 | 有泳道時，每個元素都在一條泳道裡 |
+| `state.initial` | 一律 | **標準** | 起始點最多一個，只有一條轉移離開它，而且不寫事件與守衛 |
+| `state.unreachable` | 一律 | 本課的規則 | 有起始點，而且從它走得到每個狀態 |
+| `state.event` | 一律 | 本課的規則 | 離開狀態的每條轉移都寫出事件 |
+| `state.nondeterministic` | 一律 | 本課的規則 | 同一個狀態、同一個事件有好幾條轉移時，每一條都有守衛而且互不相同 |
+| `state.dead-end` | 選用 | 本課的規則 | 每個狀態都有轉移通往別的狀態 |
+| `state.unhandled` | 選用 | 本課的規則 | 每個狀態對每個事件都有轉移，或明白列為忽略，不能兩者都有 |
+
+另外沿用 `model.ends`；活動圖還有 `model.duplicate-edge`，狀態圖還有 `model.duplicate`。狀態圖的兩個狀態之間可以有好幾條轉移，重複的由 `state.nondeterministic` 說出來。
+
+**執行**（§5.6.3）：從起始點指到的狀態開始，一次一個事件，守衛只看這個事件來的時候哪些成立。結果有六種：換狀態、被忽略（`ignores`）、沒有轉移在等、有轉移但守衛不成立、已經在結束狀態、好幾條都可以走。除了前兩種都是「被拒絕」；最後一種 UML 也沒有規定走哪一條，所以既不算接受，也不算題目要求的拒絕。「被拒絕」是本站的說法，播放器下方寫明 UML 會直接略過。
+
+### 24.5 斷言、fromReference 與驗證器
+
+- **`run`** 失敗時用學習者自己的圖說：停在哪個狀態、第幾個事件在哪個狀態被拒絕與原因。`hidden` 的序列只說有一組沒有公開的序列不符合；它的名稱（`label`）仍然看得到，作者不要把答案寫在裡面。
+- **`edge`** 先比對種類、方向與事件，再比對守衛與動作，說是還沒有寫、不需要寫、還是寫錯（會說出學習者寫的是什麼，不說正確的是什麼）。
+- **`fromReference`** 多比對每條轉移的守衛與動作（參考圖沒有寫的也要沒有寫），同一對狀態、同一個事件的轉移以守衛分開。**不比對 `ignores`**：要求列出忽略的事件時，用 `rules: ['state.unhandled']`。
+- **驗證器**：事件要在 `labels`、守衛要在 `guards`、動作要在 `actions` 裡；`ignores` 的狀態與事件都要存在；起始圖、參考圖、替代答案與錯誤示範要宣告同樣的 `events`；`run` 要剛好有 `ends` 或 `refuses` 其中一個；只有狀態圖有這些欄位。
+
+### 24.6 排版、繪製與編輯器
+
+- **排版**：沿用 MD2 的分層排版。回到自己的轉移畫成方框上方的一個環，同一個狀態的好幾條共用一個環、文字疊在上面，方框的欄寬與上方的空間跟著變大。60 張亂數的狀態機（含往回與回到自己的轉移）確認方框不重疊、文字都在畫面裡。（SA-3a 之後，狀態圖每條轉移的文字都有自己的位置，§25.2。）
+- **狀態表**：狀態圖的文字版最後是引擎產生的表格（列是狀態、欄是事件），範例與學習者自己的圖都有。
+- **編輯器**：轉移多了守衛與動作兩個選單（練習有 `guards`、`actions` 才出現）；練習要求 `state.unhandled` 時，每個狀態那一列有「忽略的事件」核取方塊。兩個狀態之間有好幾條轉移時，控制項的名稱加上「第 n 條」。
+- **逐一送出事件**：勾選現在成立的守衛，按事件的按鈕；每一步宣告做了什麼、現在在哪個狀態，可以收回上一個事件或重新開始。編輯器裡的序列會在學習者改圖之後重新執行，看得到同樣的事件現在走到哪裡。範例寫 `play: true` 時才有，和編輯器在同一個延後載入的 chunk。
+
+### 24.7 給 SA10（與之後用到這兩種圖的課）作者的已知限制
+
+- 守衛只是文字：網站不知道「金額正確」與「金額不足」會不會同時成立，`state.nondeterministic` 只看有沒有寫、是不是同一個。
+- 狀態裡不能寫持續的工作，所以沒有「做完自動離開」的轉移；課文要說明本課的狀態只是等待事件。
+- `run` 的結果只有停在哪裡與哪個事件被拒絕，不檢查執行了哪些動作；要檢查動作用 `edge` 的 `action`。
+- 一張圖的事件最多 8 個（起始、參考與學習者畫到的都算）；放一兩個用不到的事件、守衛或動作當干擾時，`state.unhandled` 只看圖上認得的事件（`events` 與轉移寫到的），選了干擾的事件就會多出一欄要交代。
+- SA10 的 †（把狀態機寫成 `switch` 或狀態表）沿用 §21.7 的 program-code 配對；程式的測資可以用和 `run` 相同的事件序列。
+- 活動圖的守衛寫在方括號裡，編輯器的選單裡不寫方括號；「其餘情況」的守衛是 `else`。
+- 狀態圖的練習在手機上很長：5 個狀態、6 個事件、8 條轉移又要求 `state.unhandled` 的練習，做完時在 375 px 約有 8,600 px 高。練習盡量用 3–4 個狀態，轉移用不到的 `guards` 或 `actions` 就不要給。
+- 手機上圖可以左右捲動，文字版與狀態表在下面；課文不要只靠「左邊」「上面」指出元素。
+- SA10 發布時要擴充 `e2e/model-diagram.spec.ts`（它還不會選守衛與動作、勾忽略的事件、送出事件），並在 `src/content/world/activities.ts` 的 `uml-designer` 文字替代說明加上活動圖與狀態圖。
+
+### 24.8 與設計不同的地方與理由
+
+- **`state.initial` 拆成標準與本課兩條**：「最多一個、只有一條轉移、不寫事件」是 UML 的規定；「一定要有」是本站的，併進 `state.unreachable`。
+- **`state.final-out` 沒有另外寫**：結束狀態沒有流出已由 `model.ends` 擋下，編輯器也不提供。
+- **沒有 `state.event-operation`**（事件對應到類別的操作）：SA10 的大綱不需要；以後要做時照 §22.4 的跨圖規則加上。
+- **`act.degree` 拆成 `act.node-degree`（標準）與 `act.degree`（本課）**：§5.6.1 的一條規則裡混了兩種，拆開才能依 §14.1a 第 3 項標明。
+- **多了 `state.event` 與 `state.dead-end`**：前者讓每一步都有事件可送；後者 SA10 的大綱要求找出離不開的狀態。
+- **播放器用事件的按鈕，不用共用的 `Stepper`**（§5.5 原本寫按步）：`Stepper` 走固定的步驟，狀態機的重點是讀者自己決定下一個事件。
+- **`events` 與 `ignores` 是圖的欄位**：忽略哪些事件是學習者的設計，要能復原、檢查並出現在文字版。
+
+### 24.9 驗證紀錄
+
+（在 Git 工作目錄之外的隔離副本上；基準是 SA-2c 的 `fee3242`。沒有新增或升級套件。）
+
+| 檢查 | 結果 |
+|---|---|
+| 新測試 | `tests/model-state.test.ts` 37 項、`tests/model-activity.test.ts` 17 項、`tests/model-state-dom.test.tsx` 20 項（含只用編輯器的控制項把兩張參考圖做出來並通過檢查） |
+| 改壞程式 | 逐一改壞 25 個地方，新測試（或既有的 `model-flow`）都會失敗 |
+| BPMN 不變 | 4,000 張亂數的 BPMN 圖，規則的結果、訊息與文字版和 main 逐字相同；沒有元素連到自己的 1,108 張，排版也相同 |
+| 完整 Vitest（JDK 在 PATH，6 個 worker） | 224 個檔案：6,834 項通過、14 項跳過（既有）、0 項失敗 |
+| `tsc --noEmit`、ESLint（整個副本） | 0 個錯誤；12 個既有的警告 |
+| `next build`（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`） | 通過，384 個 HTML |
+| 預先產生的 HTML | 384 頁看得見的內容全部相同；378 頁正規化之後逐位元組相同，另外 6 頁（用到模型編輯器的 SA06–SA09、MIS04、MIS08）只差在 `<head>` 多一個編輯器樣式檔的連結，和 §21.10 同樣是打包時重新分檔，CSS 的規則沒有增減 |
+| 初始 JavaScript | 每一頁的位元組數都和基準相同 |
+| E2E（桌機＋手機 Chromium，2 個 worker） | 295 項通過、9 項跳過（既有的條件跳過）、0 項失敗（`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`、`island-interactions`、`navigation`） |
+
+編輯器與 model 引擎的 chunk 從 148,272／46,334 變成 175,670／53,800 位元組（原始／gzip），仍只在有模型練習的頁面、水合之後才下載。
+
+**瀏覽器預覽**（Chromium；只在隔離副本裡暫時把 `tests/support/state-fixture.ts` 的兩張圖與兩個練習放進 SA09，沒有提交）：桌機 1440 與 375 px 都沒有水平溢出、沒有 console 錯誤，圖上的文字都在圖裡而且互不重疊；只用編輯器的控制項從起始圖做到狀態圖的參考答案，「檢查」全部通過；「逐一送出事件」照守衛換狀態；選單 16 px 以上、控制項與核取方塊的標籤 44 px 高。看圖時發現送出的事件沒有編號（網站的樣式重設把編號藏起來），已修正。
+
+**沒有驗證的**：還沒有已發布的課使用這兩種圖，所以 E2E 沒有涵蓋它們。沒有 Firefox、WebKit、螢幕閱讀器或真機。
+
+## 25. SA-3a 實作紀錄（SA10、SA11）
+
+> 2026-12-11，批次 96。兩堂課，沒有新的能力、活動或引擎階段。課程內容的細節在 [SYSTEMS_ANALYSIS_ISLAND](SYSTEMS_ANALYSIS_ISLAND.md)。
+
+### 25.1 做了什麼
+
+- **SA10 UML 活動圖與狀態圖**（`model-diagram` ＋ `program-code`，75 分）：第一堂用到 MD5 的課。† 是把狀態圖寫成 `switch` 與狀態表，再寫一個程式檢查狀態表；程式練習的測資就是一串事件，和 `run` 的想法相同。
+- **SA11 物件導向設計原則**（`model-diagram` ＋ `program-code`，75 分）：§20.3 把它列為程式課，類別圖是 †。`SA_SHAPES` 因此加上一列（MD1、MD3），沒有照「沒有 † 的形狀」先發布。程式練習是重構：起始程式碼已經通過所有的測資，課文與題目都明說通過測資不代表設計變好。
+- 兩堂都有一段說明 UML 的規定與本課的規則（§14.1a 第 3 項）。SA11 另外說明：設計原則是判斷的依據，既不是 UML 的規定也不是檢查得出來的規則，所以練習的需求只檢查「操作放在哪個類別」「線連到哪裡」這種看得出來的事。
+- 單元「使用案例與建模」改為 SA06–SA10，新的單元「設計原則」是 SA11；`uml-designer` 的文字替代說明加上活動圖與狀態圖（§24.7 的待辦）。
+
+### 25.2 寫課時發現、一起修正的兩處
+
+- **狀態圖的轉移文字會疊在一起**（`src/lib/model/flow-layout.ts`）：同一對狀態之間、或走向同一個結束狀態的轉移一多，文字就找不到空位，「逾期未取」被另一條的「取消預約」蓋住，另一些文字被別的線穿過。現在狀態圖的每兩欄之間多一欄專門放文字，每條轉移在那裡有自己的一列，文字一定寫在自己的線上方。新測試用 62 張狀態機（60 張亂數）確認任何文字都不碰到別的文字、狀態與線；修正之前它會失敗。只有狀態圖改變（`labelColumns`）：BPMN、DFD 與活動圖各 2,000 張亂數的圖，排版和修正之前完全相同。形狀的大小另外放到 `flow-shapes.ts`（檔案長度）。
+
+- **活動圖的「每個元素只畫一次」標錯了範圍**：共通規則 `model.duplicate` 標的是「UML 的規定」，狀態圖確實如此（同名的狀態就是同一個狀態），但 UML 允許一張活動圖有兩個同名的動作。活動圖改用自己的 `act.duplicate`（本課的規則）。會擋下的圖完全相同，只有標籤與訊息不同；在 SA10 之前沒有課用活動圖，所以已發布的課沒有任何改變。
+
+### 25.3 測試
+
+- 所有列舉課程的測試都加上 SA10、SA11，沒有放寬：`curriculum`（程式課多了兩堂）、`sa-capability`、`model-capability`、`region-overview`、`world-paths`、`island-registry`、`route-contract` 快照（正好多兩個路由），以及 E2E 的 `case-analysis`、`curriculum`、`model-diagram`。
+- `e2e/model-diagram.spec.ts` 的鍵盤建圖學會了 §24.7 列出的事：選守衛與動作、勾選與取消忽略的事件、刪除兩端相同的其中一條轉移。新的一項：狀態圖只用鍵盤逐一送出事件，畫面上的狀態和引擎算出的相同；練習少勾一個忽略的事件就不通過。文字重疊的檢查擴大到活動圖與狀態圖（分叉與匯合的名稱本來就寫在粗線下面，不算超出方框）。
+
+### 25.4 驗證紀錄
+
+完整的數字在 [TESTING_STATUS](../handoff/TESTING_STATUS.md)〈SA-3a〉。
