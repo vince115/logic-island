@@ -10,7 +10,7 @@
 | 規劃中課程 | 168 |
 | 課程總數 | 520 |
 | 整體覆蓋率 | 67.7% |
-| 最近一批（第 92 批）完成 | 3 堂（ML05、ML06、ML07） |
+| 最近一批（第 94 批）完成 | 3 堂（ML05、ML06、ML07） |
 | 可完整學完的學習路線 | 4 條（APCS／資訊科學基礎、網路與系統、前端工程、全端部署）／12 條 |
 
 ## 批次
@@ -105,7 +105,7 @@
 | 85 | 2026-12-09 | DSY04、DSY05、DSY06 | `TBD` | #164 | 未合併 | 主導者在隔離副本（DSY-1 分支合併 main 5215c20 之後再加上本批的樹）執行：TypeScript 0 個錯誤；ESLint 0 個錯誤；Vitest 204 檔 6017 passed／1 failed／430 skipped，唯一失敗是 webcode-states 的狀態課清單少了 DSY05，補上後 18 passed；Production build 360 頁，初始 JavaScript 與 DSY-1 head 逐位元組相同；E2E 桌機＋手機 477 passed／9 skipped／0 failed，DSY 30 項沒有 keyboard-not-covered 標註；渲染矩陣 48 次與完成流程通過；洩題掃描 clean。 合併 main a0bca32（DSY-1、CLD-3a、MIS-BPMN）之後的樹 463edb7：TypeScript、ESLint 0 個錯誤；Vitest 210 檔 6113 passed／430 skipped／0 failed；build 373 個 HTML；初始 JS 與 main 相同，static/chunks 的 97 個 JS 檔內容完全相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons，桌機與手機）495 passed／9 skipped／0 failed；洩題掃描乾淨。 |
 | 89 | 2026-12-11 | DSY07、DSY08、DSY09、DSY10 | `1af1950` | #171 | 未合併 | 主導者在隔離副本執行（內容提交 1af1950）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 210 檔 6123 passed／430 skipped／0 failed；Production build 377 個 HTML，初始 JavaScript 與 main 相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls，桌機與手機）539 passed／9 skipped／2 failed，兩個失敗是手機寬度測試的輔助函式以部分名稱找到三個按鈕（7dc1829 修正，斷言不變），修正後 curriculum 97 passed／1 skipped／0 failed；渲染矩陣 80 次與完成流程通過；全課 console 掃描只有預期清單的 4 堂；375 與 320 px 的 4472 個控制項全部不小於 16 px；洩題掃描乾淨。 |
 | 91 | 2026-12-11 | ML01、ML02、ML03、ML04 | `e174bcd` | #179 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-1 一節。 |
-| 92 | 2026-12-11 | ML05、ML06、ML07 | `99a25a7` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-2 一節。 |
+| 94 | 2026-12-11 | ML05、ML06、ML07 | `99a25a7` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-2 一節。 |
 
 ## 各區域與島嶼
 
