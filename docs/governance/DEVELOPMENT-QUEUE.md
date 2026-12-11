@@ -34,6 +34,14 @@
 
 **引擎完成不等於課程解鎖或完成**：課程只有在自己的先修、引擎、內容、測試與 Production 驗收都完成後才計入已發布。
 
+治理任務（Coordinator，不佔功能線）：
+
+| Task ID | 內容 | 狀態 |
+|---|---|---|
+| GOV-01 | Main Branch Protection & CI Enforcement：盤點、`gates` 失敗封閉與負向測試、Ruleset 方案（[BRANCH_PROTECTION_PROPOSAL](../exam-system/governance/BRANCH_PROTECTION_PROPOSAL.md) §2–§3.1） | CI 防護隨本 PR 完成；Ruleset 等使用者確認（D-15） |
+
+ENG-ML0 這條線的順序（使用者 2026-12-11）：規格 #168 → PY1（CI 的科學 Python 驗證，D-14）→ `data-explorer`（ME0）→ ML-1（ML01–ML04）→ 依引擎能力分批到 ML25；維持「編號即位置」。
+
 ### 2.1 能力與課程依賴（Coordinator 依 SA0、UX0 文件與課程登錄整理；ENG-MD3 的矩陣合併後以它為準）
 
 | 課程 | 先修 | 缺的能力 | 能力備妥後還差什麼 |
@@ -57,7 +65,7 @@
 | SA-2 起 | SA08 之後的課程批次，依 §2.1 | 對應的 MD／CA 能力已合併 | md2-engine |
 | UX-1 | UX01–UX04（第 26 座島） | 矩陣確認的引擎已合併 | md2-engine |
 | ENG-CA11 | case-analysis CA11（portfolios），解鎖 MIS15–MIS20 的前置 | 名額 | 待指派 |
-| ML-1 | ENG-ML0 規格提出的第一批課程 | ENG-ML0 合併 | v2 fork |
+| ML-1 | ML01–ML04 | PY1 與 ME0 合併 | v2 fork |
 
 等待使用者產品決定，不排入：PLAT-P9（D-03／D-04）、EXAM-1（D-05 的驗收條件）、PLAT-PRES（D-06 的驗收條件）、UI-TINT（D-13 時段配色，`wip/site-time-tint`）。
 

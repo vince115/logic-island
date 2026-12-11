@@ -38,6 +38,7 @@
 | `p9/1-visual-prototype`、`p9/1c-camera-flight`、`p9/7-shared-canvas-proto` | 兩邊 | 原型與 P9.7 可行性報告（`P9_7_SINGLE_CANVAS_FEASIBILITY.md` 不在 main），main 以外 1～2 個 commit | D-07 |
 | `p8/a1p-preview-acceptance`、`preview/a1p-world` | 兩邊 | A1-P Preview 驗收用，main 以外 2 個 commit | D-04 |
 | `origin/wip/ux-1` | 遠端 `eefd740` | UX-1 的 checkpoint（未開 PR） | DEVELOPMENT-QUEUE UX-1 |
+| `origin/drill/gov-01-gates` | 遠端 `63ec368` | GOV-01 負向測試用，**不合併** | PY1 做完自己的負向測試後刪除 |
 | `origin/wip/site-time-tint` | 遠端 `d4f0751` | 主目錄找回的「時段配色」（5 個樣式與設定檔，未測試、未開 PR） | D-13 |
 
 ## 3. D-02 清理紀錄（2026-12-10）
