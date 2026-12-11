@@ -83,7 +83,11 @@ export function chartGeometry(c: CaseChart, t: CaseTable): ChartGeometry {
       geometry.lines.push({ series: k, points, d: points.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ') });
     });
   }
-  if (cmp(from, ZERO)) geometry.note = { x: B.left, y: bottom + B.bottom + 12, text: `數值軸從 ${grouped(geometry.from)} 開始，不是從 0 開始` };
+  if (cmp(from, ZERO)) {
+    const note = geometry.note = { x: B.left, y: bottom + B.bottom + 12, text: `數值軸從 ${grouped(geometry.from)} 開始，不是從 0 開始` };
+    // With one or two categories the note is wider than the plot: the picture widens to hold it (the plot does not).
+    geometry.width = Math.max(geometry.width, note.x + labelWidth(note.text) + B.right);
+  }
   return geometry;
 }
 

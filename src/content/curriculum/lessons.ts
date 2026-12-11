@@ -1055,7 +1055,7 @@ export function dsyFromBlueprint(lessonId: string, summary: string, minutes: num
  * surveys, observation, synthesis) on case-analysis, so its rows have no page and no panel mode; UX02's process-model
  * keeps the case-analysis activity with MD2's BPMN subset beside it (§4 D1), as MIS04 and MIS08 do. case-study-board and
  * requirements-board are the case-analysis activity here, as in MIS01. No capability, activity or engine stage is added;
- * a stage not built stops the builder. UX05 on get their rows with their batches (UX10 waits for MD7, §4 D3).
+ * a stage not built stops the builder. UX10 on get their rows with their batches (UX10 waits for MD7, §4 D3).
  */
 type UxShape = UiShape;
 const uxCase = (blueprint: string, stages: string[], capabilities: LessonCapability[] = ['case-analysis']): UxShape =>
@@ -1071,6 +1071,17 @@ export const UX_SHAPES: Readonly<Record<string, UxShape>> = {
   UX03: uxCase('requirements-board', ['CA1', 'CA2']),
   // Leading questions found, the guide and its follow-ups ordered, notes sorted (CA1), and which follow-up to ask (CA2).
   UX04: uxCase('case-study-board', ['CA1', 'CA2']),
+  // Flawed survey questions sorted (CA1), the question type chosen (CA2), the answers counted, averaged and compared by
+  // group (CA7) and read off a bar chart (CA8); the blueprint's data-explorer is the case-analysis activity here, as at MIS06.
+  UX05: uxCase('data-explorer', ['CA1', 'CA2', 'CA7', 'CA8']),
+  // What people say set against what they do, the visit ordered, notes sorted (CA1), and when to step in (CA2).
+  UX06: uxCase('case-study-board', ['CA1', 'CA2']),
+  // Notes split, grouped into themes and turned into insights with evidence (CA1), and how far the evidence goes (CA2).
+  UX07: uxCase('case-study-board', ['CA1', 'CA2']),
+  // A persona's lines checked against the research, stereotypes found, jobs to be done told from features (CA1, CA2).
+  UX08: uxCase('requirements-board', ['CA1', 'CA2']),
+  // A journey map as a stage table (CA1, CA2), its emotion curve from rated stages (CA7, CA8); no drawing (UX0 §4 D2).
+  UX09: uxCase('process-model', ['CA1', 'CA2', 'CA7', 'CA8']),
 };
 export function uxFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   return designFromBlueprint('ux-research', 'a UX research', UX_SHAPES, lessonId, summary, minutes, false, DSY_STAGE_FAMILIES);
@@ -1463,12 +1474,18 @@ const interactionDesign: Outline[] = [
 /**
  * UX-1 (2026-12-11): UX 研究島 opens with UX01–UX04 (UX0_UX_RESEARCH_CAPABILITY.md §5): UX and usability, the user-centered
  * design process (with BPMN), research questions, plans and ethics, and interviews, all on one made-up case, 港灣運動中心.
+ * UX-2 (2026-12-11): + UX05–UX09 on the same case: surveys, observation, affinity diagrams, personas and JTBD, journey maps.
  */
 const uxResearch: Outline[] = [
   uxFromBlueprint('UX01', '以虛構的「港灣運動中心」預約網站改版為例，區分使用者體驗、可用性與介面設計，用易學性、效率、易記性、錯誤與滿意度五個要素描述一次使用經驗，分辨假設、研究發現與個人意見，並找出設計決定背後還沒有驗證的假設。', 45),
   uxFromBlueprint('UX02', '以港灣運動中心的預約系統改版為例，說明雙鑽石的探索、定義、發展、交付各階段的目的與產出，依工作彼此等待的關係排出研究與設計的時程，說明為何需要迭代，並把「測試沒有通過就回到發展」的設計流程畫成有泳道與結構化迴圈的 BPMN 圖。', 50),
   uxFromBlueprint('UX03', '以港灣運動中心的第一輪研究為例，把「大家覺得好不好用」這類模糊的需求改寫成可回答的研究問題，依問題在質性或量化、態度或行為之間選擇方法，寫出一頁研究計畫，排出知情同意的步驟，並認識告知、最少蒐集、去識別、保存期限與撤回同意等資料保護原則（不是法律意見）。', 50),
   uxFromBlueprint('UX04', '以港灣運動中心五種使用者的第二輪訪談為例，找出引導式、一次問兩件事與假設性的問題，排出 30 分鐘訪談大綱的漏斗順序，在回答之後放對追問，並把訪談筆記分成行為、情境與意見／感受，分開使用者做過的事與說會做的事。', 50),
+  uxFromBlueprint('UX05', '以港灣運動中心的會員問卷為例，找出引導、一題兩問、選項重疊或缺漏的題目，依想知道的事選擇題型與量表，用比例、平均與分組解讀回收結果、讀懂長條圖，並說出樣本帶來的限制。', 50),
+  uxFromBlueprint('UX06', '以港灣運動中心週一早上的櫃台為例，用情境訪查在使用者實際的環境裡觀察工作，排出一次訪查的步驟，決定什麼時候看、什麼時候問，找出說法與行為不一致的地方，並把觀察整理成可分析的紀錄。', 50),
+  uxFromBlueprint('UX07', '以港灣運動中心的訪談與觀察筆記為例，把筆記拆成一張一件事的便條，由下而上歸成親和圖的主題，替主題寫出說得出意思的名稱，再依證據的多寡寫成研究洞察。', 50),
+  uxFromBlueprint('UX08', '以港灣運動中心的研究洞察為例，建立有研究依據的人物誌，分辨有依據的描述、沒有依據的猜測與刻板印象，用 JTBD 描述使用者要完成的工作，不把功能當成需求。', 50),
+  uxFromBlueprint('UX09', '以港灣運動中心的家長報名兒童游泳班為例，畫出從知道開課到上完課的旅程，寫出每個階段的行為、接觸點、感受與痛點，以感受分數的情緒曲線找出最值得改善的兩個階段，再把機會配到痛點。', 50),
 ];
 
 /**

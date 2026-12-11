@@ -52,6 +52,15 @@ describe('CA8: bar and line geometry', () => {
     expect([g.width, g.height]).toEqual([368, 286]);
     expect(g.categories.filter(c => c.highlight).map(c => c.label)).toEqual(['1月', '6月']);
   });
+  it('a truncated axis with few categories: the picture is wide enough for the note, which is wider than the plot', () => {
+    // IXD12 and UX05 draw two bars each; the SVG ended at the plot's right edge and cut the note off (UX-2, 2026-12-11).
+    const t = { id: 't', title: '兩輪', head: ['輪次', '人數'], rows: [['第一輪', '2'], ['第二輪', '4']] };
+    const draw = (axisFrom?: string) => chartGeometry({ id: 'c', title: '兩輪的人數', table: 't', kind: 'bar', x: '輪次', series: ['人數'], axisFrom }, t);
+    // The plot is two 48 px slots from x = 64. The note's twelve 12 px characters and six narrow ones (7 px) are 186 px.
+    const cut = draw('1');
+    expect([cut.right, cut.note, cut.width]).toEqual([160, { x: 64, y: 280, text: '數值軸從 1 開始，不是從 0 開始' }, 64 + 186 + 16]);
+    expect([draw().right, draw().note, draw().width]).toEqual([160, undefined, 176]);
+  });
   it('a line chart of three series: one path each through the slot centres, no value labels', () => {
     const { g } = geometry(months(), 'trend');
     expect([g.step, g.ticks.at(-1)!.label]).toEqual(['50', '200']);
