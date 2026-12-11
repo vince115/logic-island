@@ -992,9 +992,10 @@ export const DSY_SHAPES: Readonly<Record<string, DsyShape>> = {
   // Versioning and deprecation, case-analysis only: changes sorted into major, minor and patch, the next version, a
   // changelog's wording, a deprecation's steps and when to remove (CA1, CA2).
   DSY09: dsyCase('case-study-board', ['CA1', 'CA2'], false),
-  // Design to code (pipeline-diagram, a page here): the token source is a JSON block in the page's markup, edited in the
+  // Design to code (pipeline-diagram, a page here): the token source is JSON in the page's markup, edited in the
   // advanced HTML fragment (W18c); the page's own script writes the CSS variables and another format, both read (W1);
-  // the pipeline's steps ordered and tokens × outputs (CA1). Provisional until DSY-3's probe (the audit's DSY10 row).
+  // output lines and team practices sorted, the pipeline's steps ordered (CA1). DSY-3's probe (2026-12-11): a fragment holds no script, so the
+  // JSON is the text of a visible <pre>; the fixed script.js reads it and is the pipeline. No engine change.
   DSY10: dsyPage('pipeline-diagram', ['W1', 'W18', 'CA1'], ['advanced']),
 };
 export function dsyFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
@@ -1384,6 +1385,10 @@ const designSystems: Outline[] = [
   dsyFromBlueprint('DSY04', '用語意 token 支援淺色與深色主題，在主題與品牌的規則裡覆寫語意 token、讓元件不必知道現在是哪個主題，並檢查每個主題、每個品牌的對比都合格。', 55),
   dsyFromBlueprint('DSY05', '把元件拆成組成部分，定義變體、尺寸與狀態，讓不同變體的狀態分得出來且不只靠顏色、同一個狀態在每個變體一致，並算出組合數、刪掉不必要的變體。', 55),
   dsyFromBlueprint('DSY06', '為元件設計清楚的屬性、型別與預設值，把一長串布林屬性改成組合與插槽，以決策表選預設值，寫出設計與工程共用的元件規格。', 50),
+  dsyFromBlueprint('DSY07', '為元件寫出鍵盤與朗讀行為的規格，把對比、焦點外框與狀態屬性做進元件，讓每個使用它的頁面都得到這一部分，分清楚元件與頁面各自負責什麼，再用一張驗收清單逐項檢查。', 55),
+  dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45),
+  dsyFromBlueprint('DSY09', '用語意化版本標示元件庫變更的影響並算出下一個版本號，寫出使用者看得懂的變更紀錄，為一個元件規劃廢棄、公告與遷移，決定何時可以移除。', 50),
+  dsyFromBlueprint('DSY10', '看懂 token 從設計工具到程式的輸出管線，只修改一份 token 來源，讓同一組 token 輸出成網頁的 CSS 變數與 App 的常數，並找出破壞單一來源的做法。', 60),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */

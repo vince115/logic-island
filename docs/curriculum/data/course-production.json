@@ -1205,6 +1205,20 @@
       "tests": "主導者在隔離副本（DSY-1 分支合併 main 5215c20 之後再加上本批的樹）執行：TypeScript 0 個錯誤；ESLint 0 個錯誤；Vitest 204 檔 6017 passed／1 failed／430 skipped，唯一失敗是 webcode-states 的狀態課清單少了 DSY05，補上後 18 passed；Production build 360 頁，初始 JavaScript 與 DSY-1 head 逐位元組相同；E2E 桌機＋手機 477 passed／9 skipped／0 failed，DSY 30 項沒有 keyboard-not-covered 標註；渲染矩陣 48 次與完成流程通過；洩題掃描 clean。 合併 main a0bca32（DSY-1、CLD-3a、MIS-BPMN）之後的樹 463edb7：TypeScript、ESLint 0 個錯誤；Vitest 210 檔 6113 passed／430 skipped／0 failed；build 373 個 HTML；初始 JS 與 main 相同，static/chunks 的 97 個 JS 檔內容完全相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons，桌機與手機）495 passed／9 skipped／0 failed；洩題掃描乾淨。",
       "notes": "DSY-2：設計系統島再開放 DSY04–DSY06，沿用 web-code 與 case-analysis，沒有新的能力、活動或引擎階段。DSY04 主題與多品牌（55 分，中級，入門與中級面板：以 W18d 選擇器範圍的 token 覆寫語意 token，頁面自己的開關切換主題與品牌之後檢查元件與對比；個案 classify 與覆寫矩陣）；DSY05 元件解剖：結構、變體、狀態（55 分，中級，入門與中級面板：W17 強制狀態，同一變體的狀態分得出來且不只靠顏色、各變體同一狀態一致，焦點外框的寬度與對比；個案兩個 classify、組合數的 choice 與支援表 matrix）；DSY06 元件 API 規格：屬性與組合（50 分，中級，case-analysis 為主：布林屬性改成插槽與列舉、規格表 matrix、預設值的 choice 與決策表；兩個固定頁面比較布林拼成與插槽組成的對話框）。DSY_SHAPES：DSY05 的 CA3 改為 CA7（推導欄位），DSY06 加上 W15（固定頁面用到 every）。單元：DSY04 補完「設計系統與 token」，DSY05、DSY06 開始「元件：結構、狀態與 API」。已發布 +3（設計系統島 3 → 6／12）；批次編號 85（80 DSY-1、81 MIS-4b、82 CLD-1、83 SA07、84 MIS-BPMN 已先保留）。已發布 338 → 341（DSY-1、CLD-3a、MIS-BPMN 先合併）。",
       "pr": "#164"
+    },
+    {
+      "id": 89,
+      "date": "2026-12-11",
+      "lessons": [
+        "DSY07",
+        "DSY08",
+        "DSY09",
+        "DSY10"
+      ],
+      "commit": "TBD",
+      "tests": "TBD",
+      "notes": "DSY-3：設計系統島再開放 DSY07–DSY10，沿用 web-code 與 case-analysis，沒有新的能力、活動或引擎階段，DSY_SHAPES 的四列不變。DSY07 把無障礙內建到元件（55 分，中級，入門與中級面板：籌碼的 token 在三種底色上檢查，W18d 的深色表面覆寫焦點色並以 W17 強制鍵盤焦點；進階的 HTML 片段 W18c：標記契約；個案：規格句子的分類、元件或頁面負責、驗收清單 matrix）；DSY08 設計系統文件（45 分，中級，case-analysis 為主，兩個固定頁面）；DSY09 版本、變更紀錄與廢棄（50 分，進階，只有 case-analysis）；DSY10 設計到程式：Token 輸出管線（60 分，進階，兩個 HTML 片段：來源是畫面上 <pre> 裡的 JSON，固定的指令稿輸出 CSS 與另一個平台；個案）。單元「元件：結構、狀態與 API」改名為「元件：結構、API 與無障礙」並加入 DSY07，新單元「文件、版本與輸出管線」是 DSY08–DSY10。加強：DSY06 規格表有一格的 variant 由 secondary 改為 quiet，和 DSY05 一致。已發布 +4（設計系統島 6 → 10／12；341 → 345）；批次編號 89（86–88 由其他工作流保留或使用）。",
+      "pr": "TBD"
     }
   ]
 }
