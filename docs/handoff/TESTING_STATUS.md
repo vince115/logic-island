@@ -82,6 +82,21 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ML-4：機器學習島 ML11–ML13（2026-12-12，`ml/7-decision-trees`，疊在 ENG-ML4a `5c0478d`，+3）
+
+- 三堂課：ML11 決策樹（沒有 Python）、ML12 Bagging 與隨機森林、ML13 梯度提升；批次 98。沒有新的能力、活動或引擎階段。
+- 改到的既有測試：列舉課程的 `curriculum`、`python-capability`、`world-paths`、路由快照與 `e2e/phone-controls` 加上三堂課，沒有放寬。
+- 課文裡瀏覽器互動的數字由 `src/lib/ml/tree.ts` 獨立重算核對過；12 個 Python 範例與 6 題程式練習由 `tests/python-science.test.ts` 實際執行（最慢的一題本機約 9–12 秒，每項上限 30 秒）。
+- 結果（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境的 Python）：230 個檔案、7123 passed／10 skipped／0 failed。
+  - **Production build** 通過，403 頁。初始 JavaScript：和 `5c0478d` 相比，既有的 400 頁檔案雜湊全部相同（單一入口生效，+0 B）；和 main `77e3b14` 相比，360 個課程頁各 −645 B，其餘 37 頁位元組數相同。
+  - **洩題掃描**：建置輸出與 `origin/main..HEAD` 都是 clean（後者在 commit 之後再跑一次）。
+  - **E2E**（桌機與 iPhone 13，Chromium，2 個 worker；`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`island-interactions`、`regional-world`、`home-databases`、`case-analysis`、`model-diagram`）：467 passed／14 skipped／**1 failed**。
+  - 失敗的一項和 ML-4 無關：`model-diagram` 的 SA09（桌機）量到 `sa09-x-reserve` 的「預約紀錄」與「+ 排定順位()：int」超出方框。它時過時不過；單獨重跑同一項（桌機，1 個 worker，各 6 次），main `77e3b14` 的建置失敗 4 次，`5c0478d` 失敗 1 次，ML-4 失敗 0 次。另一輪 ML-4 單獨重跑 3 次失敗 2 次。沒有修改這項測試，原因還沒查，交給系統分析線。
+  - 三堂課在 1280、375、320 px 沒有水平捲動、沒有 console 訊息；CPU 降速 6 倍時，199 次操作最慢 60 ms（上限 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。分支還沒併入 main `ab60ab0`（#187）。
+
 ### ENG-ML4a：決策樹引擎 ME3 與單一延後載入入口（2026-12-12，`ml/7-decision-trees`，疊在 ML-3 `c5c11dd`，+0）
 
 - 新增 `src/lib/ml/tree.ts`、決策樹與集成探索器（[ML4A_TREE_EXPLORER](../curriculum/ML4A_TREE_EXPLORER.md)），以及 ML 探索器的單一延後載入入口（同文件 §7）。
@@ -91,7 +106,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 之後新增探索器只會加大 `ml-entry` 的檔案（4.8 KB），非機器學習課不再變大。
   - 機器學習課的代價：探索器可以操作的時間，慢速 4G（延遲 150 ms、1.6 Mbps、CPU 降速 4 倍）從約 5.7–5.9 秒變成約 5.8–6.0 秒，晚 60–210 ms；快速網路晚 10–30 ms。傳輸量沒有變多（少 5–13 KB）。
   - TypeScript、ESLint（改到的檔案）0 個錯誤；相關的 13 個 Vitest 檔 295 passed；E2E（桌機與 iPhone 13，Chromium）`ml-lessons`、`phone-controls`、`curriculum` 201 passed／1 skipped／0 failed。
-- 還沒跑：完整 Vitest、完整 E2E 與洩題掃描（隨 ML-4 一起）；真機、Firefox、WebKit。
+- 完整 Vitest、完整 E2E 與洩題掃描隨 ML-4 一起跑（上一節）；沒有涵蓋：真機、Firefox、WebKit。
 
 ### ML-3：機器學習島 ML08–ML10（2026-12-11，`ml/6-batch-3`，疊在 ENG-ML3a `a70097a`，+3）
 
