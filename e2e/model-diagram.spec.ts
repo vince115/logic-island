@@ -480,8 +480,9 @@ test('建模練習的編輯器延後載入：首頁、課綱與沒有建模練�
   // MIS08 (1.1.0, BPMN beside their case exercises). DSY-4 adds DSY11 (BPMN, with case exercises); UX-1 adds UX02
   // (the design process in BPMN, beside its case exercises); SA-2c adds SA08 (class diagrams, MD3) and SA09 (sequence
   // diagrams, MD4); SA-3 adds SA10 (activity and state diagrams, MD5) and SA11 (class diagrams beside a program);
-  // SA-4 adds SA12 and SA15 (architecture diagrams, MD6), SA13 (class diagrams) and SA14 (an activity diagram).
-  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
+  // SA-4 adds SA12 and SA15 (architecture diagrams, MD6), SA13 (class diagrams) and SA14 (an activity diagram);
+  // SA-6 adds SA20 (use cases, a sequence diagram, a state machine and containers).
+  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA20', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
   // The editor chunk carries its own labels and the use-case rules' ids; no other page's script does.
   const seen: string[] = [];
   page.on('response', async r => {

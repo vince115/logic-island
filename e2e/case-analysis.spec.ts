@@ -3,6 +3,7 @@ import { isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } fr
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { blanksOf, cardName, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
+import { analyzeSchedule, pathText } from '@/lib/case/schedule';
 import { explorerKey, explorerRuns } from '@/lib/case/supply';
 import { qualityRuleById } from '@/lib/case/quality';
 import { caseQueryValue, decisionTableById, rowsWhere } from '@/lib/case/query';
@@ -587,4 +588,49 @@ test('供應鏈的逐週探索器：鍵盤操作、每一種設定的數字與�
   for (const control of [explorer.locator('label', { has: page.getByRole('radio') }).first(), explorer.locator('label', { has: page.getByRole('radio') }).last(), select]) {
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
+});
+
+// CA6 (SA-5): the schedule explorer (schedule-explorer.tsx) on the one lesson with a worked schedule, by keyboard. What it
+// says is checked against analyzeSchedule, the engine the server draws the lesson's own table with.
+test('時程探索器：鍵盤改每個工作的天數，總工期與要徑和引擎算的相同，375 px 不溢出', async ({ page }) => {
+  const worked = lessons.filter(l => curriculum.contents[l.lessonId]?.cases?.scenarios.some(s => s.schedule?.worked));
+  expect(worked.map(l => l.lessonId)).toEqual(['SA17']);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const scenario = curriculum.contents.SA17!.cases!.scenarios.find(s => s.schedule?.worked)!, tasks = scenario.schedule!.tasks, plan = analyzeSchedule(tasks);
+  await page.goto(`/curriculum/${worked[0].slug}`);
+  const explorer = page.getByRole('region', { name: `時程探索器：${scenario.title}` });
+  await expect(explorer).toBeVisible();
+  const live = explorer.locator('p[aria-live="polite"]'), field = (id: string) => explorer.getByRole('spinbutton', { name: new RegExp(`^${id} `) });
+  const lineOf = (days: Record<string, number>) => {
+    const run = analyzeSchedule(tasks.map(t => ({ ...t, days: days[t.id] ?? t.days }))), more = run.total - plan.total;
+    return `總工期 ${run.total} 天（${more > 0 ? `比原計畫多 ${more} 天` : more < 0 ? `比原計畫少 ${-more} 天` : '和原計畫一樣'}）；要徑：${run.critical.map(pathText).join('；')}。`;
+  };
+  await expect(live).toHaveText(lineOf({}));
+  // Every task, five days longer and then as planned again: typed over, as a keyboard user would.
+  for (const t of tasks) {
+    await field(t.id).focus();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type(String(t.days + 5));
+    await expect(live, t.id).toHaveText(lineOf({ [t.id]: t.days + 5 }));
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type(String(t.days));
+    await expect(live, t.id).toHaveText(lineOf({}));
+  }
+  // A number that is not a whole day keeps the plan's, and says so; the button goes back to the plan.
+  const first = tasks[0];
+  await field(first.id).focus();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('0');
+  await expect(live).toHaveText(`${lineOf({})}「${first.id}」的天數要是 1 到 90 的整數，先用原計畫的 ${first.days} 天計算。`);
+  await expect(field(first.id)).toHaveAttribute('aria-invalid', 'true');
+  await explorer.getByRole('button', { name: '恢復原計畫' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(live).toHaveText(lineOf({}));
+  await expect(field(first.id)).toHaveValue(String(first.days));
+  // 375 px: the page does not scroll sideways (the table and the chart scroll in their own regions); fields are large enough.
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+  for (const name of [/可以改天數的時程表/, /改變天數之後的甘特圖/]) await expect(explorer.getByRole('region', { name })).toHaveAttribute('tabindex', '0');
+  const box = (await field(first.id).boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(await field(first.id).evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
 });
