@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### ENG-MD6 ＋ SA-4：架構圖與 C4（MD6）、SA12–SA16（2026-12-12，批次 99，`sa/md6-engine`，從 main `ab60ab0` 開始，+5）
+### ENG-MD6 ＋ SA-4：架構圖與 C4（MD6）、SA12–SA16（2026-12-12，批次 99，`sa/md6-engine`，從 main `ab60ab0` 開始、同步到 main `2161415`，373 → 378）
 
 - **引擎階段 MD6 與五堂課**（系統分析與設計島 11 → 16／20）。沒有新的能力、活動或套件。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §26（MD6）、§27（SA-4），課程內容在 [SYSTEMS_ANALYSIS_ISLAND](../curriculum/SYSTEMS_ANALYSIS_ISLAND.md)。
 - **MD6 的新測試**：`model-component` 54 項、`model-component-dom` 19 項；逐一改壞規則、C4 的一致性與影響的計算，測試都會失敗。BPMN、DFD 與活動圖各一組亂數的圖，排版的雜湊和 MD6 之前相同。
@@ -98,6 +98,10 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **用真正的課程測試重現**：把頁面的動畫停住（等於最後一次修改和量測之間一直沒有畫面），再跑 SA09、SA11 的課程測試。main `ab60ab0` 的建置：桌機 10／10 失敗，訊息和回報的同一類（只有「超出方框」、只在建好的圖）；手機尺寸不做這項斷言，但記錄到 75 次量測中有 10 次文字超出方框，所以手機也一樣，只是沒有檢查。同一份副本只加上這一條樣式規則重新建置：桌機與手機 20／20 通過，200 次量測都沒有問題，每個方框畫出來的位置都等於它的屬性。
   - **重複執行**：修正前，main `ab60ab0` 的建置上 SA09、SA11 的課程測試各 30 次 × 桌機、手機：120／120 通過，1,200 次文字檢查都沒有問題（這台機器當時沒有自然重現）。修正後，SA09–SA16 的課程測試各 30 次 × 桌機、手機：SA09–SA15 的課程測試（SA16 沒有建模練習）各 30 次 × 桌機、手機，3 個工作程序、同時還有另一輪瀏覽器測試在跑：420／420 通過。
 - **跨瀏覽器輸入**（同一個項目，CROSS_BROWSER_ACCEPTANCE §7.5、§7.7）：`e2e/model-diagram.spec.ts` 改用 `e2e/browser-input.ts`：選單用 `pickByTyping`，console 守門用 `isSiteConsoleError`、`isSitePageError` 與 `trackNavigation`；斷言不變。WebKit 與 Firefox 在選單失去焦點之後，仍把 1 秒內打進同一個選單的按鍵接在一起（SA08 的「1」、SA14 的「else」），所以 `pickByTyping` 在 Chromium 以外，同一個選單 1 秒內再選時先等滿 1 秒（不是重試）；Chromium 的行為不變。中文的選項在 WebKit 與 Firefox 用 `selectOption`，報告記為 `keyboard-not-covered`。結果（`model-diagram` 各 18 項）：修正之後（含上面的新測試，共 19 項），桌機 Chromium、手機 Chromium、桌機 WebKit、手機 WebKit、桌機 Firefox 都是 19／19 通過；修正之前 Firefox 的 SA14「else」失敗（選到「（不寫守衛）」），改成 Chromium 以外都等之後通過。同一個建置的 `case-analysis`（也用 `pickByTyping`）：Firefox 69／69；WebKit 68／69，失敗的是供應鏈探索器的選單高度（35 px，要求 44 px），這是 FIX-SELECT（#195，已在 main）修的，這個分支同步 main 之後就有。
+- **同步 main `2161415` 之後**（#195 選單高度、#194 ML11–ML13；已發布 373 → 378；衝突在列舉個案課的兩個測試、`world-paths` 的註解、批次清單、課程盤點與這份紀錄，都保留兩邊；進度文件用腳本重算，`--check` 通過）。隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1` 的建置：
+  - 建置成功；TypeScript 沒有錯誤；ESLint 0 個錯誤（12 個既有的警告）；Vitest（6 個工作程序，JDK）237 個檔案通過、1 個略過，7,262 項通過、144 項略過、0 失敗。
+  - 完整 E2E（全部 spec，桌機與手機，2 個工作程序）：1,063 通過、303 略過、4 失敗。兩項是既有的 issue #36（D.3-5c、D.3-6d，桌機）。另外兩項是「regional world: flag off」（桌機、手機）：測試程序沒有設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，所以對這個開著旗標的建置跑了旗標關閉的測試，是我執行方式的錯，不是程式的問題。讀旗標的 7 個 spec（regional-world、trials、world-topology、island-interactions、三個 P9）設好變數重跑：80 通過、144 略過（各自的旗標）、0 失敗。CI 的完整 E2E 用不開旗標的建置，會在 PR 上再跑一次。
+  - Leak scan（`origin/main..HEAD`，私有題庫唯讀）：135 段文字，沒有找到私有題目的內容。
 - **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1` 的建置）：TypeScript 與 ESLint 沒有錯誤；建置成功。
   - Vitest（6 個工作程序，JDK）跑了兩次。第一次 7,141 項通過、1 項失敗：`world-review` 的「the release build…」超過 5 秒上限（單獨跑通過；main `ab60ab0` 單獨跑反而超時，所以是既有的）。第二次（加上焦點的修正）7,142 項通過、1 項失敗：`python-capability` 的 AIF06 超過 5 秒上限，當時同一台機器還在跑別的檢查（負載 16）。兩個檔案之後用 1 個工作程序單獨跑，226 項全部通過。略過 81 項：9 項要私有題庫、72 項是由 CI 執行的科學計算 Python。
   - E2E（2 個工作程序，桌機與手機）：第一次 365 通過、9 略過、8 失敗（焦點、個案課清單、SA12 與 SA15 的範例圖，四項各在兩種裝置）；第二次 369 通過、9 略過、4 失敗（SA12、SA15 的規則出處，各在兩種裝置）；改好之後重跑 `model-diagram` 與 `case-analysis`，**174 項全部通過**。
