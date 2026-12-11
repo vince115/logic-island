@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-11（Asia/Taipei）｜驗證基準：`origin/main` `bcaa226`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-11（Asia/Taipei）｜驗證基準：`origin/main` `6e9da32`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -28,9 +28,9 @@
 
 | Task ID | 區域／模組 | 優先 | 內容 | 依賴 | 負責 Session | Branch | 完成條件 | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| DSY-3 | Design／DSY | P1 | DSY07–DSY10（+4 → 345）。同一條線的下一批 DSY-4：DSY11、DSY12（+2，全島完成），v2 已確認沒有新的引擎依賴 | DSY07、DSY08、DSY10 可撰寫；DSY09 需 DSY08（同批） | v2（`local_69365bc6`） | `dsy/3-batch`（#171） | 課程可完整互動、gates、frame console 掃描、Production 驗收 | 待合併（#177 之後） |
-| ENG-MD3 | CS／Interactive Engines | P1 | 能力與課程依賴矩陣；MD3、MD4、MD5、MD6 分段交付（課數 +0） | MD2（已合併） | md2-engine（`local_9e4c6903`） | `sa/md3-engine`（#172：MD3＋矩陣）；接著 `sa/md4-engine` | 每段 gates 通過；矩陣列出 SA08–SA20 與 UX-1 的實際依賴 | #172 待合併；MD4 進行中 |
-| ENG-ML1 | AI／Interactive Engines＋課程 | P1 | 規格 #168、data-explorer #170 已合併；PY1（CI 的科學 Python，D-14）#177；接著 ML-1（ML01–ML04，+4） | D-09、D-14（已批准） | v2 fork（`local_b8da6c79`） | `ml/1b-python-env`（#177），之後 ML-1 的分支 | PY1 的 `ml-python` 進 `gates` 必要條件且附負向 run；ML01–ML04 完整可互動、Production 驗收 | #177 待合併；ML-1 進行中 |
+| UX-1 | Design／UX | P1 | UX01–UX04，第 27 座島（+4 → 355，批次 92）。前一項 DSY-3／DSY-4 已合併（#171、#180），設計系統島完成 | DSY-4（已合併） | v2（`local_69365bc6`） | `ux/1-batch`（#183） | 課程可完整互動、gates、console 掃描、Production 驗收 | 待合併（#182 之後） |
+| SA-2 | CS／SA | P1 | SA08、SA09（+2，批次 93）。前一項 MD3（#172）、MD4（#181）已合併；之後 MD5、MD6 | MD3、MD4（已合併） | md2-engine（`local_9e4c6903`） | `sa/2c-class-sequence` | gates、Production 驗收 | 進行中（#183 之後合併） |
+| ML-2 | AI／ML | P1 | ENG-ML2a 迴歸引擎（+0，#182）→ ML-2：ML05–ML07（+3，批次 94）→ ENG-ML3a 分類引擎 → ML-3：ML08–ML10（+3，批次 95）。ML-1（#179）與 PY1（#177）已合併 | ML-1（已合併） | v2 fork（`local_b8da6c79`） | `ml/3-regression-explorer`（#182）、`ml/4-batch-2`、`ml/5-classification-explorer`、`ml/6-batch-3` | gates 含 `ml-python`、Production 驗收 | #182 待合併 |
 
 **引擎完成不等於課程解鎖或完成**：課程只有在自己的先修、引擎、內容、測試與 Production 驗收都完成後才計入已發布。
 
@@ -39,15 +39,16 @@
 | Task ID | 內容 | 狀態 |
 |---|---|---|
 | GOV-01 | Main Branch Protection & CI Enforcement（[BRANCH_PROTECTION_PROPOSAL](../exam-system/governance/BRANCH_PROTECTION_PROPOSAL.md)） | **完成**（2026-12-11）：#169 合併、`main-protection` 啟用並驗收、#170 正常整合 |
+| FIX-MATRIX | 矩陣練習在作答前或第一次檢查就透露答案：盤點 12 堂，9 堂要修。改 `checkMatrix` 的訊息（不寫出空白格的位置）、改寫 7 堂的規則文字、加防回歸測試；通過與否的判定不變。分支 `fix/matrix-feedback`（v2） | 草稿完成，UX-1 合併後開 PR；之後盤點排序練習（只回報） |
 
 ML 這條線的順序（使用者 2026-12-11）：規格 #168 → PY1（CI 的科學 Python 驗證，D-14）→ `data-explorer`（ME0）→ ML-1（ML01–ML04）→ 依引擎能力分批到 ML25；維持「編號即位置」。
 
-### 2.1 能力與課程依賴（ENG-MD3 的矩陣：`docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md` §20，隨 #172 進 main）
+### 2.1 能力與課程依賴（ENG-MD3 的矩陣：`docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md` §20）
 
 | 能力合併後 | 變成可以撰寫 | 累計（SA08–SA20） |
 |---|---|---|
-| MD3（#172） | SA08 | 1／13 |
-| MD4 | SA09 | 2／13 |
+| MD3（#172，已合併） | SA08 | 1／13 |
+| MD4（#181，已合併） | SA09 | 2／13 |
 | MD5 | SA10、SA11 | 4／13 |
 | MD6 | SA12–SA16 | 9／13 |
 | CA6 | SA17–SA20 | 13／13 |
@@ -61,11 +62,10 @@ ML 這條線的順序（使用者 2026-12-11）：規格 #168 → PY1（CI 的�
 | Task ID | 內容 | 開始條件 | 負責 |
 |---|---|---|---|
 | CLD-3b | 先確認 CLD08 命名，再做 E42 terraform、E43 tf-state、RTO 欄位與 CLD08–CLD15 | 名額 | v2 fork |
-| SA-2 起 | SA08 之後的課程批次，依 §2.1 | 對應的 MD／CA 能力已合併 | md2-engine |
-| UX-1 | UX01–UX04（第 26 座島），草稿 `wip/ux-1`（`eefd740`） | 名額（DSY-4 完成後） | v2 或 md2-engine |
+| SA-3 起 | SA10 之後的課程批次，依 §2.1 | 對應的 MD／CA 能力已合併 | md2-engine |
 | ENG-CA6 | case-analysis CA6（要徑、浮時、Sprint 時程），解鎖 SA17–SA20 | 名額；最晚在 SA16 發布前 | 待指派 |
 | ENG-CA11 | case-analysis CA11（portfolios），解鎖 MIS15–MIS20 的前置 | 名額 | 待指派 |
-| ML-2 起 | ML05–ML25 依引擎能力分批 | ML-1 合併 | v2 fork |
+| ML-4 起 | ML11–ML25 依引擎能力分批 | ML-3 合併 | v2 fork |
 
 等待使用者產品決定，不排入：PLAT-P9（D-03／D-04）、EXAM-1（D-05 的驗收條件）、PLAT-PRES（D-06 的驗收條件）、UI-TINT（D-13 時段配色，`wip/site-time-tint`）。
 

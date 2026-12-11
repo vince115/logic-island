@@ -24,6 +24,7 @@ import { caseContentProblems } from '@/lib/case/validate';
 import type { CaseLessonContent } from '@/lib/case/types';
 import { modelContentProblems } from '@/lib/model/validate';
 import type { ModelLessonContent } from '@/lib/model/types';
+import { PYTHON_ENVIRONMENT_IDS, type PythonEnvironmentId } from './python-environments';
 
 /*
  * Phase E curriculum: the shape of the 60 lessons and of a lesson's full content, and the checks every lesson must
@@ -72,7 +73,9 @@ export const PYTHON_LANGUAGES = ['Python'] as const satisfies readonly Language[
 // design region's last island; UX is still not open). It registers and publishes in one step, as OPS did: no prepared step.
 // CLD-0 + CLD-1 (2026-12-09): the cloud-infrastructure island joins with CLD01–CLD02 between network-servers and devops-cicd
 // (the systems region's order), docs/curriculum/CLD0_CLOUD_CAPABILITY.md.
-export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability'] as const;
+// ML-1 (2026-12-11): the machine-learning island joins with ML01–ML04 (ml-explorer, python-code with the science
+// environment), between ai-foundations and large-language-models (the AI region's order), docs/curriculum/MACHINE_LEARNING_ISLAND.md.
+export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability'] as const;
 /**
  * CN-0 (2026-11-21): islands registered for authoring before their first lesson is written. Their prefix and lesson
  * capability are known (so their lessons can be written and validated), but they are not curriculum islands yet: no
@@ -132,13 +135,13 @@ export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[nu
  * the type too (it was any string, so DB01 or AG01 type-checked as a D or A lesson); IDs of every island, planned ones
  * included, are AnyLessonId in src/content/world/lesson-id.ts and are always parsed with their whole prefix.
  */
-export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA' | 'MIS' | 'UI' | 'IXD' | 'OPS' | 'CLD' | 'DSY';
+export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA' | 'MIS' | 'UI' | 'IXD' | 'OPS' | 'CLD' | 'DSY' | 'ML';
 export type LessonId = `${LessonPrefixWritten}${LessonNumber}`;
 /** 2026-11-20 (course production, batch 1): the programming-languages island (PL) joins with its first written lessons. */
 export const ISLAND_PREFIX: Record<IslandId, LessonPrefixWritten> = { foundations: 'F', structures: 'D', algorithms: 'A', databases: 'DB', 'programming-languages': 'PL', networks: 'CN', 'ai-foundations': 'AIF', 'linux-systems': 'LNX',
   'network-servers': 'SRV', 'large-language-models': 'LLM', 'generative-ai': 'GEN', 'web-foundations': 'WEB', frontend: 'FE', 'responsive-design': 'RWD', 'mobile-apps': 'MOB', 'docker-containers': 'DKR', 'devops-cicd': 'CICD',
   'kubernetes-reliability': 'KUB', 'systems-analysis': 'SA', 'information-systems': 'MIS', 'ui-design': 'UI',
-  'interaction-design': 'IXD', 'ai-engineering': 'OPS', 'cloud-infrastructure': 'CLD', 'design-systems': 'DSY' };
+  'interaction-design': 'IXD', 'ai-engineering': 'OPS', 'cloud-infrastructure': 'CLD', 'design-systems': 'DSY', 'machine-learning': 'ML' };
 
 /**
  * Phase F.1a: a lesson taught in a query language instead of the four programming languages. A SQL lesson has no program
@@ -175,7 +178,8 @@ export type LessonActivity = typeof LESSON_ACTIVITIES[number];
  * sql: SQL examples, the SQL playground and SQL exercises (`queryLanguage: 'SQL'`, `content.sql`); er-diagram: ER diagrams
  * and the ER builder (`content.er`); normalization: worked normalization, the workbench and its exercises
  * (`content.normalization`). A lesson declares every capability it uses (DB09: sql and er-diagram; DB10: sql and
- * normalization), since each needs its own content, page part and checks; program-code stands alone. New kinds of
+ * normalization), since each needs its own content, page part and checks; program-code stands alone, except that (MD3) a
+ * lesson may also have modeling and case-analysis exercises. New kinds of
  * lesson (UML, networks, AI) add a capability here instead of being told apart by what they lack. Phase F.1c adds
  * query-plan (B+ trees, EXPLAIN QUERY PLAN and plan requirements; with sql) and transaction-timeline (`content.transactions`).
  * Phase F.1d adds driver-code (application code in Python and JavaScript, run by the tests, and Java, compiled:
@@ -206,7 +210,9 @@ export type LessonActivity = typeof LESSON_ACTIVITIES[number];
  * server with a text version, and build exercises the learner composes from a term bank with a structured editor (no
  * canvas, no dragging), checked by structure: the notation's rules, each marked standard or lesson (this site's
  * stricter teaching rule, §14.1a), and the exercise's assertions (`content.models`, src/lib/model). It pairs with
- * case-analysis (and case-analysis with it) and visualization; program-code pairing waits for MD3 (§14.1a, 1).
+ * case-analysis (and case-analysis with it) and visualization, and since MD3 with program-code (§14.1a, 1: the owner's
+ * decision for SA's † lessons): the lesson keeps its own code examples and exercises, and its diagrams, scenarios and
+ * their exercises come beside them, as LLM-0's explorers do.
  * UI-0c: and with web-code (the product owner's decision for UI and IXD): the lesson's pages and its cases side by side.
  * ENG-ML1a adds ml-explorer: small illustrative datasets with data explorers (table, statistics, charts, preparation and
  * simple scores) and exercises whose answers are computed from the data (`content.ml`, src/lib/ml). Like llm-explorer it
@@ -263,16 +269,18 @@ export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board', 'kpi-dash
 /**
  * UI-0c (owner decision, UI0_DESIGN_LAB_CAPABILITY.md §6.2a item 1): case-analysis may also be combined with web-code, the
  * support UI's † exercises use and IXD's will (a page the learner sets or repairs, and a judgement classified beside it).
- * MD1 (SA-0b): and with model-diagram. Every other pairing stays as it was: sql (the product owner kept case-analysis and
- * sql apart, MIS0 §9.1a item 2), program-code (waits for MD3, SA0 §14.1a item 1), python-code, terminal, llm-explorer,
- * devops-explorer and the rest are still rejected.
+ * MD1 (SA-0b): and with model-diagram. MD3: and with program-code (SA0 §14.1a item 1). Every other pairing stays as it
+ * was: sql (the product owner kept case-analysis and sql apart, MIS0 §9.1a item 2), python-code, terminal,
+ * llm-explorer, devops-explorer and the rest are still rejected.
  */
-const CASE_COMPANIONS: readonly LessonCapability[] = ['case-analysis', 'model-diagram', 'visualization', 'web-code'];
+const CASE_COMPANIONS: readonly LessonCapability[] = ['case-analysis', 'model-diagram', 'visualization', 'web-code', 'program-code'];
 /** UI-0c: the activities of the web-code capability, which a lesson pairing it with case-analysis may name too. */
 export const WEB_CODE_ACTIVITIES = ['dom-explorer', 'visual-hierarchy'] as const satisfies readonly LessonActivity[];
-/** MD1: the activities of the model-diagram capability (MD2 adds process-model), and the capabilities it may be combined with (program-code waits for MD3). */
+/** MD1: the activities of the model-diagram capability (MD2 adds process-model), and the capabilities it may be combined with (program-code since MD3). */
 export const MODEL_ACTIVITIES = ['uml-designer', 'process-model'] as const satisfies readonly LessonActivity[];
-const MODEL_COMPANIONS: readonly LessonCapability[] = ['model-diagram', 'case-analysis', 'visualization'];
+const MODEL_COMPANIONS: readonly LessonCapability[] = ['model-diagram', 'case-analysis', 'visualization', 'program-code'];
+/** MD3 (owner decision, SA0 §14.1a item 1): program-code stands alone, except beside modeling and case-analysis exercises. */
+const PROGRAM_COMPANIONS: readonly LessonCapability[] = ['program-code', 'model-diagram', 'case-analysis'];
 /** The shared visualizations a database lesson may show (with the visualization capability). */
 export const DATABASE_VISUALIZATIONS = ['ds-comparison', 'challenge-stages'] as const;
 
@@ -337,6 +345,8 @@ export interface LessonMeta {
   activity?: LessonActivity;
   /** Phase F.1b: what the lesson is taught and practised with (LESSON_CAPABILITIES). */
   capabilities: LessonCapability[];
+  /** PY1: the packages a python-code lesson's programs import, run in CI only; absent: the standard library alone. */
+  pythonEnvironment?: PythonEnvironmentId;
 }
 
 // ---- lesson content --------------------------------------------------------------------------------------------
@@ -710,7 +720,7 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     if (!capabilities.length || capabilities.some(c => !LESSON_CAPABILITIES.includes(c)) || new Set(capabilities).size !== capabilities.length)
       fail(at, `capabilities must be distinct values of ${LESSON_CAPABILITIES.join(', ')}`);
     const program = capabilities.includes('program-code'), python = capabilities.includes('python-code'), llm = capabilities.includes('llm-explorer');
-    if (program && capabilities.length > 1) fail(at, 'program-code stands alone');
+    if (program && capabilities.some(c => !PROGRAM_COMPANIONS.includes(c))) fail(at, 'program-code stands alone (model-diagram and case-analysis are its only companions)');
     // LLM-0, ENG-ML1a: python-code keeps standing alone, except beside one island's explorers (llm-explorer or ml-explorer).
     if (python && (capabilities.length > 2 || capabilities.some(c => c !== 'python-code' && !PYTHON_COMPANIONS.includes(c)))) fail(at, `python-code stands alone (${PYTHON_COMPANIONS.join(' or ')} is its only companion)`);
     if (llm && !(LLM_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `an llm-explorer lesson names one of ${LLM_ACTIVITIES.join(', ')} as its activity`);
@@ -727,18 +737,22 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     // SA-0a: case-analysis pairs with model-diagram (MD1), visualization and web-code (UI-0c, owner decision) only; its
     // activity is its own, model-diagram's when the lesson has that capability too (SA06's uml-designer), web-code's when it
     // has web-code (UI02's visual-hierarchy), or challenge-stages (a capstone). MD1: the same for model-diagram, the other way round.
+    // MD3: with program-code too, whose lessons need no activity; one they name is still one of these.
     const cases = capabilities.includes('case-analysis'), models = capabilities.includes('model-diagram'), web = capabilities.includes('web-code');
     const studio: readonly string[] = [...cases ? CASE_ACTIVITIES : [], ...models ? MODEL_ACTIVITIES : [], ...cases && web ? WEB_CODE_ACTIVITIES : [], 'challenge-stages'];
+    const named = !program || lesson.activity !== undefined;
     if (cases) {
       if (capabilities.some(c => !CASE_COMPANIONS.includes(c))) fail(at, `case-analysis is combined with ${CASE_COMPANIONS.slice(1).join(' and ')} only`);
-      if (!studio.includes(lesson.activity ?? '')) fail(at, `a case-analysis lesson ${web ? 'with web-code ' : ''}names ${studio.slice(0, -1).join(', ')} or challenge-stages as its activity`);
+      if (named && !studio.includes(lesson.activity ?? '')) fail(at, `a case-analysis lesson ${web ? 'with web-code ' : ''}names ${studio.slice(0, -1).join(', ')} or challenge-stages as its activity`);
     }
     if (models) {
       if (capabilities.some(c => !MODEL_COMPANIONS.includes(c))) fail(at, `model-diagram is combined with ${MODEL_COMPANIONS.slice(1).join(' and ')} only`);
-      if (!cases && !studio.includes(lesson.activity ?? '')) fail(at, `a model-diagram lesson names ${studio.slice(0, -1).join(', ')} or challenge-stages as its activity`);
+      if (named && !cases && !studio.includes(lesson.activity ?? '')) fail(at, `a model-diagram lesson names ${studio.slice(0, -1).join(', ')} or challenge-stages as its activity`);
     }
     if (program && LANGUAGES.some(l => !lesson.supportedLanguages.includes(l))) fail(at, `supportedLanguages must include ${LANGUAGES.join(', ')}`);
     if (python && lesson.supportedLanguages.join() !== PYTHON_LANGUAGES.join()) fail(at, 'a python-code lesson offers Python only');
+    if (lesson.pythonEnvironment && !python) fail(at, 'only a python-code lesson names a Python environment');
+    if (lesson.pythonEnvironment && !PYTHON_ENVIRONMENT_IDS.includes(lesson.pythonEnvironment)) fail(at, `unknown Python environment ${lesson.pythonEnvironment}`);
     if (!program && !python && lesson.supportedLanguages.length) fail(at, 'only a program-code or python-code lesson has program languages');
     if (capabilities.includes('sql') !== (lesson.queryLanguage === 'SQL')) fail(at, 'a lesson is taught in SQL exactly when it has the sql capability');
     if (lesson.queryLanguage && !QUERY_LANGUAGES.includes(lesson.queryLanguage)) fail(at, `unknown query language ${lesson.queryLanguage}`);
@@ -974,7 +988,8 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
     fail(`the visualization traces ${content.visualization.language}, which this lesson does not teach`);
   const examples = new Set(content.examples.map(e => e.id));
   // LLM-0, ENG-ML1a: a python-code lesson with llm-explorer or ml-explorer shows its explorers in sections too, like its code examples.
-  const explorers = [...content.llm ? llmExplorers(content.llm) : [], ...content.ml?.explorers ?? []];
+  // MD3: so does a program-code lesson its model diagrams and case-analysis scenarios (checked by their own validators above).
+  const explorers: { id: string }[] = [...content.llm ? llmExplorers(content.llm) : [], ...content.ml?.explorers ?? [], ...content.models?.diagrams ?? [], ...content.cases?.scenarios ?? []];
   for (const section of content.sections) {
     unique(section.id);
     if (!section.blocks.length) fail(`section ${section.id} is empty`);
@@ -996,7 +1011,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
     unique(explorer.id);
     if (!content.sections.some(s => s.blocks.some(b => b.type === 'example' && b.id === explorer.id))) fail(`example ${explorer.id} is never shown`);
   }
-  for (const exercise of [...content.llm?.exercises ?? [], ...content.ml?.exercises ?? []]) unique(exercise.id);
+  for (const exercise of [...content.llm?.exercises ?? [], ...content.ml?.exercises ?? [], ...content.models?.exercises ?? [], ...content.cases?.exercises ?? []]) unique(exercise.id);
   if (content.quiz.length < MIN_QUIZ) fail(`needs at least ${MIN_QUIZ} quiz questions`);
   for (const question of content.quiz) {
     unique(question.id);

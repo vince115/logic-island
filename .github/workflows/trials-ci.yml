@@ -104,7 +104,8 @@ jobs:
         # its own; beside two busy workers it pushed CPU-bound tests of other files past their 5 s limit.
         # GEN-1: python-capability runs every Python program twice (two hash seeds), one process each; beside two busy
         # workers on a shared runner a single program passed its 5 s limit, so it runs in its own step below too.
-        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts
+        # PY1: python-science needs installed packages, so it runs in the ml-python job.
+        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts
       - name: Web-code pages in Chromium
         run: pnpm exec vitest run tests/webcode-runner.test.ts tests/curriculum-webcode.test.ts --maxWorkers=1
       - name: Python programs under two hash seeds
@@ -190,9 +191,38 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the scientific Python lessons' programs, really run. A job of its own,
+  # beside verify: it adds nothing to verify's time, and the packages reach nothing else (no build, no other test).
+  ml-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0; pnpm version from package.json "packageManager"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The downloaded wheels are cached by the lock file; pip checks every file against its hash, cached or not.
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version-file: python/environments/science/.python-version
+          cache: pip
+          cache-dependency-path: python/environments/science/requirements.txt
+      - name: Install the locked packages in their own environment
+        run: |
+          python -m venv "$RUNNER_TEMP/science"
+          "$RUNNER_TEMP/science/bin/python" -m pip install --disable-pip-version-check --no-deps --require-hashes --only-binary :all: -r python/environments/science/requirements.txt
+          "$RUNNER_TEMP/science/bin/python" -m pip check
+      - name: Scientific Python programs
+        run: LOGIC_ISLAND_SCIENCE_PYTHON="$RUNNER_TEMP/science/bin/python" pnpm exec vitest run tests/python-science.test.ts --maxWorkers=1
+
   # GOV-01: fails closed. It runs after every job whatever became of it, and passes only when each one succeeded.
   gates:
-    needs: [verify]
+    needs: [verify, ml-python]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

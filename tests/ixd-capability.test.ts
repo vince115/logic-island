@@ -549,11 +549,11 @@ describe('the interaction-design island: prepared in IXD-0, published from IXD-1
   });
   it('changes no other lesson: the published case and web-code lessons are the same plus IXD01–IXD14, and the curriculum is valid', () => {
     // IXD-0: UI01–UI03, UI10, UI11, UI14, UI15; the web-code islands ui-design and the web region's; the case-analysis islands SA, MIS, UI.
-    // IXD-1b: + IXD04 and IXD05. IXD-2: + IXD06–IXD10. IXD-3: + IXD11–IXD13. IXD-4: + IXD14. DSY-1: + DSY01–DSY03 (the design systems island, the same pairing). DSY-2: + DSY04–DSY06.
+    // IXD-1b: + IXD04 and IXD05. IXD-2: + IXD06–IXD10. IXD-3: + IXD11–IXD13. IXD-4: + IXD14. DSY-1: + DSY01–DSY03 (the design systems island, the same pairing). DSY-2: + DSY04–DSY06. DSY-3: + DSY07, DSY08 and DSY10 (DSY09 is case-analysis alone). DSY-4: + DSY12 (DSY11 is model-diagram with case-analysis).
     expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.capabilities.includes('case-analysis')).map(l => l.lessonId))
-      .toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14', 'DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06']);
-    // The challenge-stages lessons with web-code: the web region's capstones, UI15 and (IXD-4) IXD14.
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.activity === 'challenge-stages').map(l => l.lessonId)).toEqual(['UI15', 'IXD14', 'WEB15', 'FE15', 'RWD12', 'MOB13']);
+      .toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14', 'DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY10', 'DSY12']);
+    // The challenge-stages lessons with web-code: the web region's capstones, UI15, (IXD-4) IXD14 and (DSY-4) DSY12.
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.activity === 'challenge-stages').map(l => l.lessonId)).toEqual(['UI15', 'IXD14', 'DSY12', 'WEB15', 'FE15', 'RWD12', 'MOB13']);
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('web-code')).map(l => l.islandId))])
       .toEqual(['ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId))])

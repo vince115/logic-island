@@ -376,7 +376,7 @@ export const DSY06: LessonContent = {
         { type: 'p', text: '規格表是設計與工程共用的那一份文件。以潮汐的按鈕為例（DSY05 定過它的變體與尺寸），它的規格表長這樣：' },
         { type: 'table', head: ['名稱', '種類', '型別', '預設值', '必填', '說明'], rows: [
           ['`label`', '插槽', '文字，前面可以放一個圖示', '－', '是', '按鈕上的字，說出按下去的結果'],
-          ['`variant`', '屬性', '列舉：`primary`｜`secondary`｜`danger`', '`secondary`', '否', '一個畫面最多一個 `primary`'],
+          ['`variant`', '屬性', '列舉：`primary`｜`quiet`｜`danger`', '`quiet`', '否', '一個畫面最多一個 `primary`'],
           ['`size`', '屬性', '列舉：`small`｜`medium`｜`large`', '`medium`', '否', '和其他潮汐元件的 `size` 用同一組值'],
           ['`disabled`', '屬性', '布林', '`false`', '否', '暫時不能按；要說明原因時，在旁邊加說明文字'],
           ['`press`', '事件', '－', '－', '－', '按下時通知，不論用滑鼠、鍵盤或觸控'],

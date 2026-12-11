@@ -61,6 +61,8 @@ SA06 起，畫圖的課另外用能力 `model-diagram`（`content.models`，引�
 - **SA-1**（2026-12-04，批次 63）：島嶼移入 `ISLAND_IDS`（在計算機網路島之後，世界的 cs 區順序 PL、DB、CN、SA、MIS），發布 SA01–SA05，系統分析與設計島從規劃中變成部分開放；`case-analysis` 與 `requirements-board` 改為已實作。兩個引擎修正：數值答案接受情境表格印出的 Unicode 減號 `−`（U+2212）與全形 `－`（U+FF0D），devops-explorer 共用同一個解析，其餘行為不變；練習的卡片在文字後顯示說話的人（`source`），與情境的樣式相同。
 - **SA-0b + SA-2a**（2026-12-06，批次 66）：建好 `model-diagram` 能力的引擎階段 MD1（有型別的圖、記法設定、詞庫與干擾詞、結構化編輯器、格子排版、伺服器畫的 SVG 與文字版、規則框架、斷言、`fromReference`、`modelContentProblems`，使用案例記法；SA0 §18），發布 SA06 使用案例建模，新增單元「使用案例與建模」；`uml-designer` 活動改為已實作。依產品負責人的決定（SA0 §14.1a）：結構化的編輯器、沒有畫布或拖曳；課文與規則訊息明白區分「UML 的規定」與「本課的規則」。修正：在窄螢幕或觸控螢幕上，練習板的選單與輸入框字級至少 16 px（原本選單取到列的 13 px、輸入框取到全站的 12 px，iOS 會在聚焦時放大頁面），寬螢幕的大小不變。
 - **MD2 + SA-2b**（2026-12-09，批次 83）：建好 `model-diagram` 的引擎階段 MD2（流程核心、BPMN 的池與泳道、DFD 的分層、編號與平衡、練習的固定圖、分層排版；SA0 §19，vince115/logic-island#144），發布 SA07 流程建模，加入單元「使用案例與建模」；`process-model` 活動改為已實作。
-- **SA08–SA20** 等 `model-diagram` 的 MD3–MD4（SA08 起：類別圖、循序圖）、之後的 MD5–MD6 與 CA4–CA6；program-code 與新能力同課（†，§14.1a 第 1 項）隨 MD3 做。之後依 SA0 §8：SA-2 的其餘（SA08–SA09）、SA-3（SA10–SA14）、SA-4（SA15–SA19）、SA-5（SA20 綜合專題）。課程編號即位置，依序連續發布。
+- **MD3（只有引擎，2026-12-11）**：`model-diagram` 的類別圖，以及 program-code 與 model-diagram、case-analysis 的配對（†，§14.1a 第 1 項）；`SA_SHAPES` 多了 SA08 一列。沒有課。
+- **MD4（只有引擎，2026-12-11）**：`model-diagram` 的循序圖（控制權與回覆、片段、依情境展開、與類別圖的對照，SA0 §22）；`SA_SHAPES` 多了 SA09 一列。沒有課。
+- **SA08–SA20** 依序等引擎與前一課：SA08、SA09 現在可以撰寫（MD3、MD4 已建）；SA10–SA11 等 MD5，SA12–SA16 等 MD6，SA17–SA20 等 CA6（CA4 已建；CA5 只影響 SA16 的 †）。完整的矩陣與建議的批次在 [SA0](SA0_MODEL_DIAGRAM_CAPABILITY.md) §20。課程編號即位置，依序連續發布。
 
 課程狀態與 3D 地景分離：系統分析與設計島的 `mapState` 仍是 `'planned'`。

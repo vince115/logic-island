@@ -185,6 +185,29 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 批次編號 85：80–84 已由 DSY-1、MIS-4b、CLD-1、SA07、MIS-BPMN 保留（2026-12-09 與各 Session 確認）。
 - 下一步：DSY-3（DSY07–DSY10，DSY10 先做 token 管線頁面的探針）。整理期間 coordinator 暫停新的批次，DSY-3 等它解除。DSY11 需要的 SA07（#154，`1045150`）已發布、`process-model` 已實作，技術上不再受阻。
 
+### DSY-3：設計系統島 DSY07–DSY10（批次 89）
+
+- 負責 Session：課程主 Session（e6aa096c），與 DSY-1、DSY-2 相同。
+- 分支與 worktree：`dsy/3-batch`，worktree `dsy`，從 main `2e30f8b` 開始；由 coordinator 依 D-12 啟動與合併。
+- 共用檔案：`lessons.ts`（DSY07–DSY10 的大綱；`DSY_SHAPES` 的四列不變）、`units.ts`（元件單元改名為「元件：結構、API 與無障礙」並加入 DSY07；新單元「文件、版本與輸出管線」）、`index.ts`、`course-production.json`、`island-capabilities.json`、兩個進度文件、COURSE_INVENTORY／SPEC。
+  - 測試清單：curriculum、dsy、mis、sa、ui、ixd、webcode-capability、webcode-states（DSY07 強制鍵盤焦點）、route-contract 的快照。
+  - E2E：case-analysis、curriculum（320／375／390 px）、webcode-lessons（HTML 片段的測試改成 IXD 與 DSY 共用的函式，IXD 的清單與斷言不變）。
+- 新發布的課：DSY07、DSY08、DSY09、DSY10；課數 **＋4**（設計系統島 6 → 10／12；已發布 341 → 345；數位設計群島 35 → 39／56）。
+- 加強：DSY06 的規格表有一格把按鈕的 `variant` 寫成 `secondary`，改為 `quiet`，和 DSY05 教的變體一致（只改文字；沒有練習或測驗用到）。
+- 批次編號 89：86–88 是其他工作流保留或已用的編號，依 coordinator 的分配。
+- 合併：#171，main `94cbe9a`（2026-12-11）；Production 驗證通過，紀錄在 TESTING_STATUS。
+- 下一步：DSY-4（批次 90），見下一節。
+
+### DSY-4：設計系統島 DSY11–DSY12（批次 90）
+
+- 負責 Session：課程主 Session（e6aa096c），與 DSY-1 到 DSY-3 相同；由 coordinator 合併。
+- 分支與 worktree：`dsy/4-batch`（#180），worktree `dsy`，從 main `94cbe9a` 開始，#172、#179 合併後併入 main `f93ed2f`。
+- 共用檔案：`lessons.ts`（`DSY_SHAPES` 加 DSY11、DSY12；`dsyFromBlueprint` 認得 MD1、MD2）、`units.ts`（新單元「治理與綜合專題」）、`index.ts`、`course-production.json`、`island-capabilities.json`（本島改為 `ready`）、兩個進度文件、COURSE_INVENTORY／SPEC。
+  - 測試清單：curriculum、dsy、model、mis、sa、ui、ixd、webcode-capability、webcode-states（DSY12 的挑戰強制鍵盤焦點）、world、world-catalog、region-overview、route-contract 的快照。
+  - E2E：case-analysis、curriculum（320／375／390 px）、model-diagram（加 DSY11）、webcode-lessons（綜合專題與挑戰的測試改成 IXD14 與 DSY12 共用的函式，IXD14 的斷言不變）。
+- 新發布的課：DSY11、DSY12；課數 **＋2**（設計系統島 10 → 12／12，完成；#179 先合併，所以已發布 349 → 351；數位設計群島 39 → 41／56）。
+- 其他課的文字：DSY01、DSY09 提到 DSY11 的地方拿掉「（規劃中）」。
+
 ## 已完成的工作流（2026-12-08 以前）
 
 | 工作流 | 分支（最新推送） | 位置 | 基準 | 狀態 | 下一步 |

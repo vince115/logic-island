@@ -1,8 +1,12 @@
 import { distractors, effectiveChecks, isGenerated } from './assert';
 import { activeRules, checkModel, fixedContext } from './check';
+import { sameMember, VISIBILITY_NAMES } from './class';
+import { parseMultiplicity } from './multiplicity';
 import { normName, PROFILES } from './profiles';
 import { alwaysRules, isRuleOf, optionalRules, ruleDef, ruleFailures } from './rules';
 import { MODEL_LIMITS, MODEL_NOTATIONS, type ModelAssertion, type ModelContext, type ModelDiagram, type ModelDiagramExample, type ModelExercise, type ModelLessonContent, type ModelTerm } from './types';
+import { bankProblems, classProblems } from './validate-class';
+import { fixedNotations, sequenceAssertionProblems, sequenceExerciseProblems, sequenceProblems } from './validate-sequence';
 
 /*
  * MD1: everything the validator checks in `content.models` (§5.7; validateContent runs it and prefixes the lesson id).
@@ -15,6 +19,10 @@ import { MODEL_LIMITS, MODEL_NOTATIONS, type ModelAssertion, type ModelContext, 
  * process of another diagram of the lesson (an example, or one of the exercise's fixed diagrams), never itself or a
  * loop. Examples are checked with the lesson's examples as context; an exercise's diagrams with its fixed diagrams, and
  * every diagram of an exercise refines what its reference refines. path / no-path checks need a notation with flows.
+ * MD3: members only where the notation's elements hold them, drawn from the exercise's member bank; multiplicities only
+ * on relationships that carry them, from the ones the editor offers (validate-class.ts). MD4: messages, fragments, guards
+ * and scenarios of sequence diagrams (validate-sequence.ts); a sequence diagram may be fixed beside a class diagram, and
+ * the other way round.
  */
 
 function diagramProblems(d: ModelDiagram, where: string): string[] {
@@ -24,7 +32,7 @@ function diagramProblems(d: ModelDiagram, where: string): string[] {
   const p = PROFILES[d.notation], groups = d.groups ?? [];
   if (d.nodes.length > MODEL_LIMITS.nodes || d.edges.length > MODEL_LIMITS.edges || groups.length > MODEL_LIMITS.groups)
     fail(`is larger than ${MODEL_LIMITS.nodes} elements, ${MODEL_LIMITS.edges} relationships and ${MODEL_LIMITS.groups} groups`);
-  const ids = [...d.nodes, ...d.edges, ...groups].map(x => x.id);
+  const ids = [...d.nodes, ...d.edges, ...groups, ...d.fragments ?? []].map(x => x.id);
   if (ids.some(id => !id?.trim()) || new Set(ids).size !== ids.length) fail('needs distinct ids for its elements, relationships and groups');
   for (const x of [...d.nodes, ...groups]) if (!x.name?.trim() || [...x.name].length > MODEL_LIMITS.name) fail(`${x.id} needs a name of 1–${MODEL_LIMITS.name} characters`);
   for (const n of d.nodes) {
@@ -51,6 +59,8 @@ function diagramProblems(d: ModelDiagram, where: string): string[] {
     if (!d.nodes.some(n => n.id === e.from) || !d.nodes.some(n => n.id === e.to)) fail(`${e.id} joins an unknown element`);
     if (e.label !== undefined && (!info?.labelName || !e.label.trim())) fail(`${e.id}: ${e.kind} carries no label`);
   }
+  classProblems(d, p, fail);
+  sequenceProblems(d, p, fail);
   return problems;
 }
 
@@ -79,7 +89,9 @@ function exampleProblems(x: ModelDiagramExample, ctx: ModelContext): string[] {
   if (!x.title?.trim() || !x.description?.trim()) fail('needs a title and a description');
   if (problems.length) return problems;
   refinesProblems(x.diagram, x.id, ctx, fail);
-  if (x.at !== undefined && x.diagram.notation !== 'use-case') fail('at gives grid cells, which only use-case diagrams have (MD2 diagrams are laid out by the engine)');
+  const grid = PROFILES[x.diagram.notation].layout;
+  if (x.at !== undefined && (grid === 'layered' || grid === 'sequence')) fail('at gives grid cells, which only use-case and class diagrams have (MD2 diagrams are laid out by the engine)');
+  if (x.play !== undefined && grid !== 'sequence') fail('only a sequence diagram plays its scenarios');
   if (problems.length) return problems;
   const n = x.diagram.notation, shows = x.shows ?? [];
   for (const id of shows) if (!isRuleOf(n, id)) fail(`shows ${id}, which is not a rule of the ${n} notation`);
@@ -87,7 +99,7 @@ function exampleProblems(x: ModelDiagramExample, ctx: ModelContext): string[] {
   for (const [id, cell] of Object.entries(x.at ?? {})) {
     const node = x.diagram.nodes.find(m => m.id === id);
     if (!node) fail(`at names unknown element ${id}`);
-    else if (cell.length !== 2 || cell.some(v => !Number.isInteger(v) || v < 0 || v > 20) || (node.kind === 'actor' && !node.in && cell[0] > 1)) fail(`at gives ${id} a cell that is not a grid cell`);
+    else if (cell.length !== 2 || cell.some(v => !Number.isInteger(v) || v < 0 || v > 20) || (node.kind === 'actor' && !node.in && cell[0] > 1) || (grid === 'class' && cell[0] > 3)) fail(`at gives ${id} a cell that is not a grid cell`);
   }
   const region = (id: string) => { const m = x.diagram.nodes.find(y => y.id === id)!; return m.kind === 'actor' && !m.in ? 'side' : m.in ?? 'free'; };
   const cells = Object.entries(x.at ?? {}).filter(([id]) => x.diagram.nodes.some(m => m.id === id)).map(([id, c]) => `${region(id)}:${c.join()}`);
@@ -114,7 +126,7 @@ function termProblems(d: ModelDiagram, terms: readonly ModelTerm[], labels: read
 function assertionProblems(c: ModelAssertion, e: ModelExercise, fail: (what: string) => void) {
   const p = PROFILES[e.solution.notation], at = `check ${c.id}`;
   const term = (name: string) => { if (!e.terms.some(t => normName(t.name) === normName(name))) fail(`${at} names ${name}, which is not a term`); };
-  const kinds = { node: [...Object.keys(p.nodes), ...Object.keys(p.groups)], edge: Object.keys(p.edges), group: Object.keys(p.groups) };
+  const kinds = { node: [...Object.keys(p.nodes), ...Object.keys(p.groups)], edge: Object.keys(p.edges), group: [...Object.keys(p.groups), ...Object.keys(p.fragments ?? {})], member: [...new Set(Object.values(p.members ?? {}).flat())] as string[] };
   if (!c.label?.trim()) fail(`${at} needs a label`);
   switch (c.check) {
     case 'node': case 'no-node':
@@ -125,16 +137,27 @@ function assertionProblems(c: ModelAssertion, e: ModelExercise, fail: (what: str
     case 'edge': case 'no-edge':
       term(c.from); term(c.to);
       if (c.kind !== undefined && !kinds.edge.includes(c.kind)) fail(`${at}: ${c.kind} is not a relationship of the notation`);
+      if (c.check === 'edge' && c.ends !== undefined && (!Object.hasOwn(p.edges, c.kind) || !p.edges[c.kind].multiplicity || [c.ends.from, c.ends.to].every(t => t === undefined)
+        || [c.ends.from, c.ends.to].some(t => t !== undefined && !parseMultiplicity(t)))) fail(`${at}: ends gives the multiplicities of a relationship that has them`);
       if (c.check === 'edge' && c.edgeLabel !== undefined && !(e.labels ?? []).some(l => normName(l) === normName(c.edgeLabel!))) fail(`${at}: the label ${c.edgeLabel} is not one of the labels`);
       break;
     case 'count':
       if (c.kind !== undefined && !kinds[c.of].includes(c.kind)) fail(`${at}: ${c.kind} is not a kind of ${c.of}`);
       if ((c.min === undefined && c.max === undefined) || [c.min, c.max].some(v => v !== undefined && (!Number.isInteger(v) || v < 0)) || (c.min !== undefined && c.max !== undefined && c.min > c.max))
         fail(`${at} needs a min or max: whole numbers, min not above max`);
+      if (c.of === 'member' && !p.members) fail(`${at}: the ${e.solution.notation} notation has no members`);
+      if (c.in !== undefined) { if (c.of === 'member') term(c.in); else fail(`${at}: only members are counted in a class`); }
+      break;
+    case 'member': case 'no-member':
+      if (c.of !== undefined) term(c.of);
+      if (!kinds.member.includes(c.member)) fail(`${at}: the ${e.solution.notation} notation has no ${c.member}`);
+      else if (!(e.members ?? []).some(m => sameMember(m, { kind: c.member, name: c.name, params: c.params }))) fail(`${at} names the member ${c.name}, which is not in the member bank`);
+      if (c.check === 'member' && c.visibility !== undefined && !Object.hasOwn(VISIBILITY_NAMES, c.visibility)) fail(`${at}: ${c.visibility} is not a visibility`);
       break;
     case 'rule':
       if (!optionalRules(e.solution.notation).includes(c.rule)) fail(`${at} names ${c.rule}, which is not an optional rule of the notation (always-checked rules need no check)`);
       break;
+    case 'order': case 'fragment': sequenceAssertionProblems(c, e, p, what => fail(`${at}${what}`)); break;
     case 'path': case 'no-path':
       if (!p.pathEdges?.length) { fail(`${at}: the ${e.solution.notation} notation has no flows to follow`); break; }
       term(c.from); term(c.to);
@@ -170,7 +193,7 @@ function exerciseProblems(e: ModelExercise): string[] {
   // MD2: the fixed diagrams are read, never edited: each keeps the notation's always-checked rules; every diagram of the
   // exercise is the same view and refines the same process as the reference (the editor keeps both as they are).
   for (const f of fixed) {
-    if (f.diagram.notation !== notation) fail(`fixed diagram ${f.id} is a ${f.diagram.notation} diagram, not ${notation}`);
+    if (!fixedNotations(notation).includes(f.diagram.notation)) fail(`fixed diagram ${f.id} is a ${f.diagram.notation} diagram, not ${fixedNotations(notation).join(' or ')}`);
     refinesProblems(f.diagram, f.id, ctx, what => fail(`fixed diagram ${f.id} ${what}`));
     const broken = [...new Set(ruleFailures(f.diagram, alwaysRules(f.diagram.notation), ctx).map(x => x.rule))];
     if (broken.length) fail(`fixed diagram ${f.id} breaks ${broken.join(', ')}`);
@@ -181,6 +204,8 @@ function exerciseProblems(e: ModelExercise): string[] {
   for (const t of e.terms) if (!t.kinds.length || new Set(t.kinds).size !== t.kinds.length || t.kinds.some(k => !Object.hasOwn(p.nodes, k) && !Object.hasOwn(p.groups, k)))
     fail(`term ${t.name} needs distinct kinds of the ${notation} notation`);
   for (const [d, what] of diagrams) termProblems(d, e.terms, labels, fail, what);
+  bankProblems(e, diagrams, p, fail);
+  sequenceExerciseProblems(e, diagrams, p, fail);
   if ((e.alternatives?.length ?? 0) > MODEL_LIMITS.alternatives) fail(`has more than ${MODEL_LIMITS.alternatives} alternatives`);
   const rules = e.rules ?? [];
   for (const id of rules) if (!optionalRules(notation).includes(id)) fail(`turns on ${id}, which is not an optional rule of the ${notation} notation`);

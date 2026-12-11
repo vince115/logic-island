@@ -68,14 +68,15 @@ describe('the python-code capability', () => {
     for (const l of lessons) {
       // AIF-1: the AI foundations island's lessons are python-code; GEN-1: so is a language-model lesson whose blueprint
       // exercise is code-python, which pairs Python with its explorer (exactly python-code and llm-explorer); OPS-1: the
-      // ai-engineering island's serving API and model gateway (OPS02, OPS03) are python-code alone.
-      expect(l.capabilities.includes('python-code'), l.lessonId).toBe(l.islandId === 'ai-foundations' || l.capabilities.join() === 'python-code,llm-explorer'
+      // ai-engineering island's serving API and model gateway (OPS02, OPS03) are python-code alone; ML-1: so is a
+      // machine-learning lesson with Python, beside its data explorer (exactly python-code and ml-explorer).
+      expect(l.capabilities.includes('python-code'), l.lessonId).toBe(l.islandId === 'ai-foundations' || l.capabilities.join() === 'python-code,llm-explorer' || l.capabilities.join() === 'python-code,ml-explorer'
         || (l.islandId === 'ai-engineering' && l.capabilities.join() === 'python-code'));
       if (l.capabilities.includes('program-code')) expect(l.supportedLanguages.slice(0, 3), l.lessonId).toEqual(['C++', 'Java', 'Python']);
       const c = curriculum.contents[l.lessonId];
       if (c) expect(publishProblems(l, c), l.lessonId).toEqual([]);
     }
-    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['GEN02', 'OPS02', 'OPS03']);
+    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['ML02', 'ML03', 'ML04', 'GEN02', 'OPS02', 'OPS03']);
   });
 });
 
@@ -92,8 +93,9 @@ describe('the ai-foundations island: prepared in AIF-0, written in batches from 
   });
 });
 
-/** The Python code of every python-code lesson: examples, solutions, starters and the trace. */
-const pythonLessons = lessons.filter(l => l.capabilities.includes('python-code')).map(l => l.lessonId);
+/** The Python code of every python-code lesson: examples, solutions, starters and the trace. PY1: those that name an
+ *  environment of installed packages run there instead (tests/python-science.test.ts). */
+const pythonLessons = lessons.filter(l => l.capabilities.includes('python-code') && !l.pythonEnvironment).map(l => l.lessonId);
 const pythonCode = (lessonId: string) => [lessonId].flatMap(id => lessons.filter(l => l.lessonId === id)).flatMap(l => {
   const c = curriculum.contents[l.lessonId]!;
   return [...c.examples.map(e => [`${l.lessonId} ${e.id}`, e.code.Python, e.stdin ?? ''] as const),

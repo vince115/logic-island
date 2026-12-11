@@ -1,0 +1,6 @@
+# PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the packages the scientific Python lessons may import. Installed in
+# CI only, never in the site. After a change, regenerate requirements.txt with the command at its top and update
+# src/content/curriculum/python-environments.ts.
+numpy
+pandas
+scikit-learn

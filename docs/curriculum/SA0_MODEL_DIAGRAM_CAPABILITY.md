@@ -2,6 +2,8 @@
 
 > **2026-12-06：產品負責人已決定 §14.1 的四項（見 §14.1a）**，SA06 起的 model-diagram 可以開始實作。
 
+> **MD3 已實作，並補上依賴矩陣**（2026-12-11，ENG-MD3）：類別圖記法、成員庫、多重性與 program-code 配對見文末 §21；MD3–MD6、CA4–CA6 與 SA08–SA20、UX 各課的實際依賴見 §20。**引擎階段建好不等於課程已解鎖或已完成**：這次沒有發布任何課，SA 仍是 7／20。
+
 > **MD2 已實作**（2026-12-09）：流程核心、BPMN（池與泳道）、DFD（層級、編號、平衡與 `refines`）、分層排版、`process-model` 活動與 SA07 的 `SA_SHAPES` 列，見文末 §19「MD2 實作紀錄」。SA07 這堂課、MIS04／MIS08 的 BPMN 增補（1.1.0）與 MD3–MD6 都還沒有做。
 
 > **SA-0b（MD1）已實作**（2026-12-06）：`model-diagram` 的核心與使用案例記法、`uml-designer` 活動、SA06 的 `SA_SHAPES` 列，見文末 §18「MD1 實作紀錄」。**SA-2a 已發布 SA06**（批次 66，§18.10）。MD2–MD6、program-code 配對（§14.1a 第 1 項，留給 MD3）與 SA07 以後的課都還沒有做。
@@ -513,7 +515,7 @@ MIS、UX 的 `process-model` 課可以在自己的逐課表格改對應，所以
 ### 14.2 本文件已做的工程決定
 
 - 兩個能力而不是一個，彼此可以同課；SA-1 只需要 case-analysis。
-- 所有記法共用一個有型別的圖與記法設定；循序圖的時間順序就是邊的順序，片段是群組。
+- 所有記法共用一個有型別的圖與記法設定；循序圖的時間順序就是邊的順序，片段是群組（MD4 實作時改成獨立的 `fragments`，見 §22.8）。
 - 詞庫（含干擾詞）而不是自由命名；名稱正規化後比對。
 - 不做文字記法；不加任何執行期套件；自己的排版與 SVG；循序圖沿用 network-protocol 的格線排版。
 - 三層檢查（記法規則、斷言、執行），範例的錯誤示範以 `shows` 標出並由引擎驗證。
@@ -1070,3 +1072,363 @@ BPMN 的元素 `start`、`end`、`task`、`xor`、`and`，群組 `pool`（最多
   - `e2e/curriculum.spec.ts`：系統分析與設計島有 7 個連結、13 個規劃中。
   - `e2e/regional-world.spec.ts`：「系統分析與設計島7 堂課 · 4 個科目」。
 - **驗證**：見 [TESTING_STATUS](../handoff/TESTING_STATUS.md) 的 SA-2b。
+
+## 20. MD3–MD6 的能力與課程依賴矩陣（ENG-MD3）
+
+> 2026-12-11。回答四件事：MD3–MD6 各自提供哪些互動能力、SA08–SA20 各課實際依賴什麼、哪些課還需要 CA4–CA6、UX-1 依賴哪些引擎能力。
+>
+> 依據（逐項核對過，不是由舊報告推定）：本文件 §3、§4.2、§5、§7、§14.1a；程式 `src/content/curriculum/lessons.ts` 的 `CASE_STAGES_BUILT`（CA1–CA4、CA7–CA10）、`MODEL_STAGES_BUILT`（ENG-MD3 之後是 MD1–MD3；MD4 的 PR 之後是 MD1–MD4，下面的表已更新）與 `SA_SHAPES`；藍圖 `src/content/world/planning-data.json` 的先修；[UX0](UX0_UX_RESEARCH_CAPABILITY.md) §3–§5；分支 `origin/wip/ux-1`（`eefd740`）的實際內容。
+
+### 20.1 先分清楚三種狀態
+
+引擎完成、課程解鎖、課程完成是三件不同的事，後面的表分開寫：
+
+| 狀態 | 成立的條件 | 在哪裡看 |
+|---|---|---|
+| **引擎已建** | 這個階段的程式與測試已經合併 | `MODEL_STAGES_BUILT`、`CASE_STAGES_BUILT` |
+| **課程可以撰寫**（解鎖） | 必要的階段都已建、`SA_SHAPES` 有這一列、先修都已發布，而且**編號在它前面的課都已發布**（或在同一批）：編號就是位置，同一座島已寫的課必須從 01 連續（`validateCurriculum`） | `saFromBlueprint` 不拋錯，而且前一課已發布 |
+| **課程完成** | 內容寫好，通過 `validateContent`、發布閘門與完整的 gates，合併並在 Production 驗收 | `curriculum.lessons` 的 `lessonStatus: 'complete'` |
+
+所以 MD3 合併之後，SA08 只是從「不能寫」變成「可以寫」：它還沒有內容、沒有頁面，SA 仍是 7／20，`island-capabilities.json` 的 SA 仍是 `missing`。
+
+### 20.2 各階段提供的互動能力
+
+| 階段 | 狀態 | 學習者可以做的事 | 引擎確定性地檢查的事 |
+|---|---|---|---|
+| **MD3** 類別圖 | **已建**（§21） | 從詞庫畫類別、抽象類別、介面與列舉；從成員庫把屬性、操作放進類別並選可見性；連關聯、單向關聯、聚合、組合、繼承、實作、相依，兩端選多重性；把類別改成抽象類別 | 繼承不成環、繼承與實作用對、組合的整體端最多 1、多重性的寫法、抽象操作的位置；成員放對類別、可見性；多重性以範圍比對（`*` 等於 `0..*`，關聯反過來畫也算對）；不需要的詞與成員 |
+| （MD3 附帶）program-code 配對 | **已建**（§21.7） | 程式課的段落看圖或情境，程式練習之後做「建模與分析練習」 | 能力與內容雙向綁定；三種語言、三個程式範例與測資的要求不變 |
+| **MD4** 循序圖 | **已建**（§22） | 放生命線、依序加同步、非同步、回覆與建立訊息、上移下移、包 alt／opt／loop；勾選哪些守衛成立、迴圈幾次，一則一則看送出的訊息 | 控制權在誰手上、每個呼叫有回覆、片段的結構；依情境展開後的訊息順序（`order`）與片段（`fragment`）；每個呼叫都是接收者類別（固定的類別圖）的操作，反過來也可以檢查類別圖補齊了操作 |
+| **MD5** 狀態機與活動圖 | 未建 | 畫狀態與轉移（事件、守衛、動作）、按步執行事件序列、看引擎產生的狀態表；用活動記法畫決策、分叉與泳道 | 不可達的狀態、沒有處理的（狀態, 事件）、不確定的轉移；事件序列停在哪個狀態、在哪一步被拒絕（含隱藏的序列，`run`）；活動圖沿用 MD2 的成對規則 |
+| **MD6** 架構、C4 與影響 | 未建 | 畫元件與連接器、選架構風格、畫 C4 的脈絡圖與容器圖 | 五種風格的違規（分層不向上呼叫、服務不共用資料庫等）；容器圖與脈絡圖一致；改動一個元素會影響誰（`impact`，類別圖與架構圖都可以） |
+| **CA4** 對比 | **已建**（UI-3） | 填對比率與亮度、判斷是否達到 AA | 以未捨入的精確比值判斷 |
+| **CA5** 涵蓋率 | 未建 | 列出測試輸入 | 每個輸入走哪個分支、分支涵蓋率、邊界兩側都有值 |
+| **CA6** 時程 | 未建 | 算要徑、浮時、需要幾個 Sprint | ES／EF／LS／LF、要徑、總浮時、甘特圖的等效表格 |
+
+### 20.3 SA08–SA20 的實際依賴
+
+「必要」是沒有它就不能發布；「†」是 §14.1a 第 1 項已同意加上的建模或分析練習，沒有它課仍然成立（§8：照沒有 † 的形狀發布，之後升 1.1.0 補上）。其他島的先修（PL01、F17）都已發布。「本身還缺」只看這一課自己（MD4 之後）；「最早可以撰寫」再加上編號連續的限制。
+
+| 課 | 必要的階段 | † 的階段 | 先修 | 本身還缺 | 最早可以撰寫 |
+|---|---|---|---|---|---|
+| SA08 UML 類別圖 | MD1、MD3 | program-code 配對（已建） | SA05、PL01 | 無 | **MD3 合併後** |
+| SA09 UML 循序圖 | MD1、MD3、MD4 | — | SA08 | 無 | **MD4 合併後**（和 SA08 同一批，或在它之後） |
+| SA10 UML 活動圖與狀態圖 | MD1、MD2、MD5 | program-code 配對（已建） | SA06 | MD5 | **MD5 合併後** |
+| SA11 物件導向設計原則 | 無（程式課） | MD3（已建） | SA08 | 無 | MD5 合併後（編號等 SA10） |
+| SA12 軟體架構風格 | MD6、CA1 | — | SA05、SA08 | MD6 | **MD6 合併後** |
+| SA13 設計模式概覽 | 無（程式課） | MD3（已建） | SA11 | 無 | MD6 合併後（編號等 SA12） |
+| SA14 使用者介面與體驗設計 | CA1、CA4、MD5 | — | SA06 | MD5 | MD6 合併後（編號等 SA12） |
+| SA15 設計文件與設計審查 | MD6、CA1 | — | SA12 | MD6 | **MD6 合併後** |
+| SA16 測試策略 | 無（程式課，既有的 `conditional-branch`） | CA2、**CA5** | SA05、F17 | 無（† 缺 CA5） | MD6 合併後（編號等 SA15） |
+| SA17 專案規劃、估算與風險管理 | CA1、**CA6** | — | SA02 | CA6 | **CA6 合併後**（編號也要 SA16） |
+| SA18 系統建置、版本管理與上線轉換 | CA1、CA2 | — | SA16、SA17 | 無（要有指向 CICD 課的交叉參照，§14.1a 第 4 項） | CA6 合併後（先修與編號等 SA17） |
+| SA19 軟體維護與演進 | 無（程式課） | MD6、CA1 | SA18 | 無（† 缺 MD6） | CA6 合併後（編號等 SA18） |
+| SA20 綜合專題 | MD1、MD3–MD6、CA1、CA2、`challenge-stages` | — | SA15、SA16、SA19 | MD5、MD6 | CA6 合併後（編號等 SA19） |
+
+每個階段實際打開的課：
+
+| 合併的階段 | 變成可以撰寫的課 | 堂數 | 累計 |
+|---|---|---|---|
+| MD3 | SA08 | 1 | 1／13 |
+| MD4 | SA09 | 1 | 2／13 |
+| MD5 | SA10、SA11 | 2 | 4／13 |
+| MD6 | SA12–SA16 | 5 | 9／13 |
+| CA6 | SA17–SA20 | 4 | 13／13 |
+
+**MD3–MD6 全部建好，也只打開 13 堂裡的 9 堂（SA08–SA16）**；SA17–SA20 還要 CA6。SA16 完全不需要 MD 引擎，等的只是編號。
+
+### 20.4 哪些課還需要 CA4–CA6
+
+| 階段 | 狀態 | 需要它的課 | 結論 |
+|---|---|---|---|
+| CA4 | **已建** | SA14 | 不缺。寫「缺 CA4–CA6」的文件應改成「缺 CA5（只影響 †）、CA6」 |
+| CA5 | 未建 | SA16 的 † | 不擋 SA16 發布。要嘛在 SA16 之前建好，要嘛 SA16 先發布、之後升 1.1.0 補上；兩種都可行，由排程決定 |
+| CA6 | 未建 | SA17（SA18–SA20 因先修與編號跟著等） | **唯一擋課的 CA 階段**。它不在 ENG-MD3（MD3–MD6）的範圍裡，要另外排一個引擎工作，最晚在 SA16 發布之前 |
+
+CA11 是 MIS15–MIS20 的，SA 用不到。
+
+### 20.5 UX 島依賴哪些引擎能力
+
+| 批次 | 課 | 需要的階段 | 狀態 |
+|---|---|---|---|
+| **UX-1** | UX01–UX04 | CA1、CA2；UX02 另外要 MD1、MD2（BPMN） | **全部已在 main**。不依賴 MD3–MD6、CA5、CA6 或 MD7 |
+| UX-2 | UX05–UX09 | CA1、CA2、CA7、CA8 | 全部已在 main，等 UX-1 |
+| UX-3 | UX10–UX12 | UX10：**MD7**（資訊架構樹，UX0 §4 D3）；UX11：CA1、CA7、CA8；UX12：MD2、CA1 | 缺 MD7（不在 MD3–MD6 裡） |
+| UX-4 | UX13–UX15 | UX13：web-code W18 與 CA；UX14：CA1、CA2、CA7；UX15：MD2、MD7 | 等 UX-3 |
+
+- 本文件 §6.6 原本預告 UX02、UX12 用 MD5 的活動記法，已由 UX0 §4 D1 改成 MD2 的 BPMN 子集，所以 UX 島沒有一課等 MD5。
+- UX-1 的草稿在 `origin/wip/ux-1`（`eefd740`，基準 `acc9b3f`，10 個檔案、2,098 行）：四堂的內容、`UX_SHAPES` 的四列與單元都寫了。還沒有在現在的 main 上跑過 gates；接手時要重新疊到 main（`ISLAND_IDS` 的順序、`lessons.ts`、`units.ts`、`index.ts`、`schema.ts`；`src/lib/model/build.ts` 已由 MIS-BPMN 帶進 main），而且 `tests/ux-writer-check.test.ts` 只是寫手的暫時檢查，不要合併。
+- 所以 UX-1 現在就能排，等的是排程與「開啟第 26 座島」的決定（D-12），不是引擎。
+
+### 20.6 建議的 SA 與 UX 批次順序（由 coordinator 排程）
+
+依 2026-12-11 的決定，引擎能力完成後優先排 SA 與 UX 的課。下面依「已經不等引擎」的先後排列；堂數是上限，大的批次可以在課的邊界拆開。
+
+| 順序 | 批次 | 課 | 堂數 | 前提 |
+|---|---|---|---|---|
+| 1 | UX-1 | UX01–UX04 | 4 | 無引擎前提，現在就能排；開新島 |
+| 2 | SA-2c | SA08–SA09 | 2 | MD3、MD4（都已建；SA08 也可以先單獨一批） |
+| 3 | SA-3a | SA10–SA11 | 2 | MD5 |
+| 4 | SA-3b | SA12–SA14 | 3 | MD6 |
+| 5 | SA-4a | SA15–SA16 | 2 | MD6；決定 CA5 先建或 SA16 之後補 † |
+| 6 | UX-2 | UX05–UX09 | 5 | UX-1；無引擎前提，可以和任何一批 SA 交錯 |
+| 7 | SA-4b | SA17–SA19 | 3 | **CA6** |
+| 8 | SA-5 | SA20 | 1 | 全部 |
+| 9 | UX-3、UX-4 | UX10–UX15 | 6 | MD7 |
+
+引擎的順序是 MD4 → MD5 → MD6 → CA6（＋CA5）→ MD7，同一時間一條分支；課程批次只動內容檔與 `lessons.ts`、`units.ts`、`index.ts`，可以和下一個引擎階段平行。
+
+## 21. MD3 實作紀錄
+
+> 2026-12-11，`sa/md3-engine`，疊在 main `2e30f8b`。範圍：§5.2、§5.6.1、§7 的 MD3（類別子集、多重性、成員、類別的符號與排版），加上 §14.1a 第 1 項的 program-code 配對。§14.1a 第 2 項沿用結構化編輯器（沒有畫布、沒有拖曳、由引擎排版）；第 3 項同 §18.4：每條規則一個 `standard`／`lesson` 旗標。**只有引擎，沒有課**（已發布 341，+0）。
+
+### 21.1 做了什麼
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/model/multiplicity.ts`（新） | 多重性的解析（`1`、`0..1`、`*`、`0..*`、`1..*`、`n`、`n..m`、`n..*`，全形也讀得懂）、以範圍比對（`*` 等於 `0..*`）、說成白話（「0 到多個」） |
+| `src/lib/model/class.ts`（新） | 成員的名稱與寫法、可見性、`class.*` 規則（21.4） |
+| `src/lib/model/class-layout.ts`（新） | 類別圖的排版 `layoutClass`（21.6） |
+| `src/lib/model/validate-class.ts`（新） | 驗證器對成員、多重性與成員庫的檢查（21.5） |
+| `src/lib/model/types.ts`、`profiles.ts`、`rules.ts`、`assert.ts`、`check.ts`、`text.ts`、`validate.ts`、`build.ts` | 記法 `class` 與 `CLASS_PROFILE`；節點的 `members`、關係的 `ends`；`member`／`no-member` 斷言、`edge` 的 `ends`、`count` 的 `member`；`fromReference` 與干擾詞涵蓋成員；文字版；寫課用的 `member`、`memberBank`、`classes` |
+| `src/components/curriculum/model-class-view.tsx`（新） | 類別圖的 SVG 與符號說明 |
+| `src/components/curriculum/model-editor-class.tsx`（新）、`model-editor.tsx` | 新增成員、成員清單與可見性、種類切換、兩端的多重性、連到自己的關係 |
+| `src/content/curriculum/schema.ts`、`lessons.ts`、`src/components/curriculum/lesson-page.tsx` | program-code 的配對（21.7）、`MODEL_STAGES_BUILT` 加上 MD3、`SA_SHAPES.SA08` |
+| 測試 | 新增 `tests/model-class.test.ts`、`tests/model-class-dom.test.tsx`、`tests/model-class-capability.test.tsx`、`tests/support/class-fixture.ts`；修改的既有測試見 21.2 |
+
+### 21.2 登錄
+
+- `MODEL_STAGES_BUILT = ['MD1', 'MD2', 'MD3']`；`SA_SHAPES.SA08 = { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD3'] }`，`saFromBlueprint('SA08')` 建得出來（第四個參數 `true` 時加上 program-code）。SA09 起仍沒有列，需要 MD4–MD6 的列拋出「the model-diagram stage MDn is not built yet」。
+- 沒有新的能力或活動（`uml-designer` 已在 SA06 實作）。
+- **改到的既有測試**（同樣嚴格）：`model-capability`、`sa-capability`、`mis-capability` 的階段清單與「還沒建」的例子由 MD3 改成 MD4；`sa-capability` 的「寫好的課等於 `SA_SHAPES`」改成「`SA_SHAPES` 裡唯一還沒寫的是 SA08」；`program-code stands alone` 的訊息多了括號裡的說明（`curriculum`、`model-capability`、`ui-capability`）；`case-analysis`／`model-diagram` 的配對訊息多了 program-code；`model-flow` 的 `at` 訊息多了類別圖；`model-diagram` 用來測「不認得的記法」的例子由 `class` 改成 `flowchart`。
+
+### 21.3 資料形狀（新增的部分）
+
+```ts
+interface ModelMemberTerm { kind: 'attribute' | 'operation' | 'literal'; name: string; type?: string; params?: string; abstract?: boolean }
+interface ModelMember extends ModelMemberTerm { visibility?: '+' | '-' | '#' | '~' }
+interface ModelNode { …; members?: ModelMember[] }                       // 類別、抽象類別、介面：屬性與操作；列舉：值（literal）
+interface ModelEdge { …; ends?: { from?: string; to?: string } }         // 兩端的多重性：ends.to 是「每個 from 對應幾個 to」
+
+type ModelAssertion = …
+  | { check: 'edge'; kind; from; to; edgeLabel?; ends?: { from?; to? } } // ends 依斷言自己的 from、to；學習者反過來畫關聯也比對得到
+  | { check: 'count'; of: 'member'; in?; kind?; min?; max? }             // 某個類別（或整張圖）的成員個數
+  | { check: 'member'; of; member; name; params?; visibility? }          // 類別 of 有這個成員（寫了 visibility 時，可見性也要對）
+  | { check: 'no-member'; of?; member; name; params? };                  // 那個類別（沒寫 of 時是任何類別）沒有這個成員
+exercise.members?: ModelMemberTerm[]    // 成員庫（含干擾的成員），最多 40 個；可見性由學習者選，所以不寫在庫裡
+exercise.multiplicities?: string[]      // 編輯器提供的多重性（2–10 個）；沒寫時是 1、0..1、0..*、1..*
+example.at?                             // 類別圖的範例也可以指定格子 [欄, 列]，欄是 0–3
+```
+
+上限：每個類別最多 10 個成員，型別與參數各最多 24 個字。
+
+### 21.4 類別子集與規則
+
+子集：類別、抽象類別（名稱下方寫 `{abstract}`）、介面（`«interface»`）、列舉（`«enumeration»`）；關聯、單向關聯（箭頭）、聚合（空心菱形在整體端）、組合（實心菱形在整體端）、繼承（實線空心三角形）、實作（虛線空心三角形）、相依（虛線箭頭）。不含：關聯類別、限定詞、n 元關聯、範本、屬性自己的多重性、角色名稱。
+
+| 規則 | 一律／選用 | 範圍 | 條件 | 訊息例 |
+|---|---|---|---|---|
+| `class.generalization-cycle` | 一律 | **標準**（UML 的規定） | 繼承不成環 | 「繼承形成循環：「甲」 → 「乙」 → 「甲」。一個類別不能直接或間接是自己的一種。」 |
+| `class.generalization-kinds` | 一律 | **標準** | 類別繼承類別、介面繼承介面，類別到介面用實作 | 「類別「課程」繼承介面「可匯出」：類別到介面用實作，不用繼承。」 |
+| `class.composite-end` | 一律 | **標準** | 組合的整體那一端（有寫時）最多是 1 | 「「課程」與「章節」是組合，但整體「課程」那一端寫成「*」：一個部分同時只能屬於一個整體（1 或 0..1）。」 |
+| `class.multiplicity` | 一律 | **標準** | 多重性是子集裡的寫法，下限不大於上限 | 「…那一端的多重性「5..2」的下限 5 大於上限 2。」 |
+| `class.abstract-operation` | 一律 | **標準** | 有抽象操作的是抽象類別或介面 | 「類別「甲」有抽象操作「計算()」，但它不是抽象類別或介面：…」 |
+| `class.multiplicity-written` | 選用 | 本課的規則 | 每條關聯、聚合與組合的兩端都寫出多重性 | 「「甲」與「乙」的關聯沒有寫出「甲」與「乙」那一端的多重性（本課的規則：…）。」 |
+
+另外沿用共通規則 `model.ends`、`model.duplicate`、`model.duplicate-edge`。關聯、單向關聯、聚合與組合可以連到自己（例如課程的先修課程）；列舉只能接關聯、單向關聯（當對象）與相依。
+
+### 21.5 斷言、fromReference、干擾詞與驗證器
+
+- **多重性**以意思比對，`*` 與 `0..*` 相同。關聯不分方向：斷言的 `ends` 依斷言自己的兩個名字，學習者把關聯反過來畫、兩端寫對就通過。訊息說是哪一端、學習者寫了什麼、那個數字代表什麼，不說出正確答案。
+- **`fromReference`** 多比對：每條關聯、聚合與組合兩端的多重性（參考答案有寫時）、每個成員所在的類別與可見性（參考答案有寫時）、參考答案有成員的類別剛好有幾個成員。
+- **干擾的成員**：成員庫中任何正確的圖都沒用到的成員。檢查清單只寫「詞庫與成員庫中不需要的詞與成員沒有畫進圖裡」，不說出是哪些；沒有多餘成員的練習，文字和以前逐字相同。
+- **驗證器**：成員的種類要是那種元素能有的、同一個類別不重複、欄位合法；只有類別圖有成員與多重性；練習的每張圖（起始圖、參考答案、`alternatives`、常見錯誤）用到的成員要和成員庫寫法相同、多重性要是編輯器有提供的；斷言提到的成員要在成員庫裡。
+
+### 21.6 排版、繪製與編輯器
+
+- **排版**（`class-layout.ts`）：確定性，最多三欄。有繼承或實作的元素依階層分列（父類別與介面在上），其他元素排在最後面的列；範例可以用 `at` 指定格子。同一列或同一欄相鄰的兩個方塊直線相連，其餘的線走方塊之間的走道，走道的寬度隨線的數量變寬，所以線不會穿過方塊。連到自己的線畫在右上角，有好幾條時一條包一條。`tests/model-class.test.ts` 以 60 張固定的亂數圖確認方塊不重疊、線不穿過方塊、都在畫面裡。
+- **繪製**：意義不只靠顏色；文字版由同一個模型產生，寫出每個類別的成員與每條關係的意思（「每個「教師」對應 1 到多個「課程」，每個「課程」對應 1 個「教師」」）。
+- **編輯器**：「新增成員」選類別、選成員庫中的成員，需要時選可見性（參考答案有寫可見性的練習才問）；成員列在類別的列裡，可以改可見性或刪除；詞庫讓同一個詞可以是類別或抽象類別時，類別的列有「種類」選單，換種類不會失去成員與關係；新增關係時兩端各一個多重性選單，以那一端的類別命名；反轉方向時多重性跟著類別走。全部是原生的選單與按鈕，其他記法的畫面不變。
+
+### 21.7 program-code 配對（§14.1a 第 1 項）
+
+照 LLM-0 的做法：程式課可以同時宣告 `model-diagram`、`case-analysis` 或兩者；程式課原本的要求（三種語言、三個程式範例、測資）都不變。
+
+- 圖與情境在段落裡以 `{ type: 'example', id }` 顯示，每一個都要出現；練習排在程式練習之後，段落標題是「建模與分析練習」（只有一種時是「建模練習」或「分析練習」），目錄也有。
+- 程式課可以不寫活動；寫的話必須是它宣告的能力的活動（SA08 的 `uml-designer`）。
+- 其他組合仍被拒絕：`program-code` 加 sql、web-code、visualization 等；`python-code` 仍然只能加 llm-explorer。
+- 這次沒有任何課使用這個配對；`tests/model-class-capability.test.tsx` 以 F03 的內容加上類別圖與個案試過驗證器、發布閘門與整個課程頁。
+
+### 21.8 給 SA08（與之後用到類別圖的課）作者的已知限制
+
+- 成員只能從成員庫選；型別與參數是固定的文字，學習者選的只有「放進哪個類別」與可見性。成員以種類、名稱與參數比對，所以多載（同名、參數不同）是兩個成員。
+- 要讓學習者分辨「類別還是屬性」，把同一個名詞同時放進詞庫（當類別）與成員庫（當屬性），不該用的那一邊就是干擾詞。
+- 要讓學習者選「類別還是抽象類別」，在那個詞的 `kinds` 兩個都寫。
+- 參考答案沒有寫的可見性不會被檢查；參考答案沒有任何成員的類別，也不會檢查成員的個數（領域模型可以完全不畫成員）。
+- 關聯的名稱只有在練習有 `labels` 時才能選，而且名稱不同就是不同的關聯；同一對類別可以有兩條名稱不同的關聯。
+- 一張圖超過三欄或約十個類別時，在手機上要在捲動框裡橫向捲動；範例可以用 `at` 排得緊一點。
+- **不支援**：關聯類別、角色名稱、限定詞、靜態成員的底線、屬性的預設值、跨圖的一致性（類別圖與循序圖的對照在 MD4）。
+- 課文仍要依 §14.1a 第 3 項說明哪些是 UML 的規定、哪些是本課的規則（選用的 `class.multiplicity-written`，以及共通的 `model.duplicate-edge`）。
+
+### 21.9 與設計不同的地方與理由
+
+- **單向關聯是另一種關係**：§5.2 寫「association（可選的方向）」。做成 `navigable`，因為無方向的關聯反過來畫算同一條、單向的不算，混在同一種裡，比對與訊息都說不清楚。
+- **多一條選用的規則 `class.multiplicity-written`**：UML 允許不寫多重性，練習卻常以多重性為重點；做成本課的規則，`note` 寫出 UML 允許什麼。
+- **`class.multiplicity`、`class.composite-end` 是 UML 的規定**，不是本課的規則；但子集只收 §5.2 列出的寫法。
+- **屬性沒有自己的多重性**：§5.2 的屬性含多重性，這次沒做，SA08 用不到。
+- **排版依階層分列**，不是純粹的格子：父類別在上是類別圖的慣例，純格子常讓繼承的線橫著走。
+
+### 21.10 驗證紀錄
+
+（在 Git 工作目錄之外的隔離副本上；基準是同一台機器上由 `git archive 2e30f8b` 建立的副本，也就是疊在上面的 main。沒有新增或升級套件。）
+
+| 檢查 | 結果 |
+|---|---|
+| 新測試 | `tests/model-class.test.ts` 37 項（多重性、每條 `class.*` 規則的成立與不成立、成員與兩端的斷言、`fromReference`、干擾的成員、驗證器、排版的亂數檢查、文字版）；`tests/model-class-dom.test.tsx`（繪製與編輯器的 DOM）；`tests/model-class-capability.test.tsx` 7 項（program-code 配對的驗證器、發布閘門與整個課程頁） |
+| 完整 Vitest（JDK 在 PATH，6 個 worker） | 213 個檔案：6,596 項通過、9 項跳過（既有）、0 項失敗。第一次執行 6,666 項通過、1 項逾時（KUB11 的終端機重播 5.8 秒，當時同一台機器上還有其他工作）：它在新的測試檔裡，因為那個檔案驗證整個課程；改成只驗證 F03 所在的島之後，整個檔案 3 秒跑完，不再重播終端機 |
+| `tsc --noEmit`、ESLint（整個副本） | 0 個錯誤；12 個既有的警告 |
+| `next build`（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`） | 基準與這個分支都通過，都是 378 個 HTML |
+| 預先產生的 HTML | 374 頁正規化之後逐位元組相同；不同的 4 頁（SA06、SA07、MIS04、MIS08）只差在 `<head>` 的編輯器樣式檔連結（見下） |
+| E2E（桌機＋手機 Chromium，2 個 worker） | `model-diagram`、`case-analysis`、`curriculum`、`phone-controls`：247 項通過、1 項既有的跳過、0 項失敗 |
+| 洩題掃描 | 乾淨 |
+
+**初始 JavaScript**（預先產生的 HTML 裡 `<script src>` 的檔案合計，原始／gzip 位元組）：
+
+| 頁面 | 基準 | 這個分支 | 差異 |
+|---|---|---|---|
+| `/` | 699,437／221,440 | 699,437／221,440 | 0 |
+| `/curriculum` | 662,627／206,980 | 662,627／206,980 | 0 |
+| `/world` | 715,464／226,264 | 715,464／226,264 | 0 |
+| `/learn`、`/regions/cs` | 655,976／204,470 | 655,976／204,470 | 0 |
+| 每一堂課的頁面（341 頁，同樣 15 個檔案） | 2,802,922／937,981 | 2,802,922／937,980 | 0／−1 |
+
+編輯器與 model 引擎的 chunk 從 79,157／25,497 變成 108,852／34,301 位元組，仍只在有模型練習的頁面、水合之後才下載。
+
+**CSS**：規則只多了編輯器成員清單的四條；Turbopack 這次把編輯器的樣式檔（1,321 位元組）與另一個延後載入的小樣式檔（1,106 位元組）併進共用的樣式檔，所以載入共用樣式檔的頁面多 2,710／416 位元組（原始／gzip），原本另外載入編輯器樣式檔的課 gzip 反而少 129。試過拿掉這四條規則再建置，打包工具仍然會重新分組，所以不是這些規則造成的，也沒有為此改寫。
+
+**瀏覽器預覽**（Chromium；只在隔離副本裡把 F03 加上 `tests/support/class-fixture.ts` 的類別圖與練習，沒有提交）：桌機 1440 與 375 px 都沒有水平溢出、沒有 console 錯誤；375 px 的編輯器裡所有的選單都是 16 px 以上、控制項 44 px 高、每個選單都有標籤；在 375 px 用編輯器從起始圖把整個參考圖（7 個元素、14 個成員、7 條關係）做出來，「檢查」由不通過變成全部通過。初始 JavaScript 與其他課相同。
+
+**沒有驗證的**：還沒有已發布的課使用類別圖，所以 `e2e/model-diagram.spec.ts` 還沒有涵蓋類別圖的練習：它用鍵盤重建參考圖的步驟還不會新增成員、選多重性，SA08 發布時要一起擴充。沒有 Firefox、WebKit、螢幕閱讀器或真機。
+
+## 22. MD4 實作紀錄
+
+> 2026-12-11，`sa/md4-engine`，接在 §21（vince115/logic-island#172）之後。範圍：§5.2、§5.6.3、§5.6.4、§7 的 MD4（循序圖）。§14.1a 第 2、3 項同前：結構化編輯器，每條規則標明是 UML 的規定還是本課的規則。**只有引擎，沒有課**（+0）。
+
+### 22.1 做了什麼
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/model/sequence.ts`（新） | 片段給訊息的結構 `structure`、逐列走訪 `sequenceRows`、控制權 `control`（錯誤、啟動條、每則訊息之後誰握有控制權）、依情境展開 `expand`、一張圖有哪些守衛 `guardsOf` |
+| `src/lib/model/sequence-rules.ts`（新） | `seq.*` 規則與類別圖的 `class.message-operation`（22.4）、一個類別含繼承在內的操作 `operationsOf` |
+| `src/lib/model/sequence-assert.ts`（新） | 訊息、順序與片段的斷言、參考答案推導的斷言（22.5） |
+| `src/lib/model/sequence-edit.ts`（新） | 新增、移動、刪除訊息時片段怎麼跟著變（22.6） |
+| `src/lib/model/sequence-text.ts`、`sequence-layout.ts`（新） | 文字版；時序排版 `layoutSequence` |
+| `src/lib/model/validate-sequence.ts`（新） | 驗證器對生命線、訊息、片段、守衛、情境與固定圖的檢查 |
+| `src/lib/model/types.ts`、`profiles.ts`、`rules.ts`、`assert.ts`、`check.ts`、`text.ts`、`validate.ts`、`build.ts` | 記法 `sequence` 與 `SEQUENCE_PROFILE`；新的欄位（22.3）；寫課用的 `sequence` |
+| `src/components/curriculum/model-sequence-view.tsx`（新） | 循序圖的 SVG、文字列與符號說明 |
+| `src/components/curriculum/model-editor-sequence.tsx`、`model-sequence-player.tsx`（新）、`model-editor.tsx` | 編輯器的「訊息」與「片段」、「依情境展開」 |
+| `src/content/curriculum/lessons.ts` | `MODEL_STAGES_BUILT` 加上 MD4、`SA_SHAPES.SA09` |
+| 測試 | 新增 `tests/model-sequence.test.ts`（41 項）、`tests/model-sequence-dom.test.tsx`（23 項）、`tests/support/sequence-fixture.ts` |
+
+### 22.2 登錄
+
+- `MODEL_STAGES_BUILT = ['MD1', 'MD2', 'MD3', 'MD4']`；`SA_SHAPES.SA09 = { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD3', 'MD4'] }`。SA10 起仍沒有列，需要 MD5、MD6 的列拋出「the model-diagram stage MDn is not built yet」。
+- 沒有新的能力或活動。SA09 是「可以撰寫」，不是「已發布」（20.1）：SA 仍是 7／20。
+- **改到的既有測試**（同樣嚴格）：`model-capability`、`sa-capability`、`mis-capability` 的階段清單多了 MD4，「還沒建」的例子由 MD4 改成 MD5；`SA_SHAPES` 裡還沒寫的列是 SA08、SA09；`model-class` 的類別圖選用規則多了 `class.message-operation`。
+
+### 22.3 資料形狀（新增的部分）
+
+```ts
+interface ModelNode { …; type?: string }                       // 生命線的類別：「櫃台:借閱服務」
+interface ModelOperand { guard: string; first: string; last: string }   // 守衛，以及第一則、最後一則訊息（關係的 id）
+interface ModelFragment { id: string; kind: 'alt' | 'opt' | 'loop'; operands: ModelOperand[] }
+interface ModelDiagram { …; fragments?: ModelFragment[] }      // 訊息就是 edges，順序就是時間
+interface ModelScenario { holds: string[]; times?: Record<string, number> }   // 哪些守衛成立、迴圈各幾次（沒寫是 1 次）
+
+type ModelAssertion = …
+  | { check: 'order'; messages: string[]; given?: ModelScenario; exact?: boolean }  // 這個情境依序送出這些訊息；exact 是不多也不少
+  | { check: 'fragment'; kind; parts: { guard: string; messages?: string[] }[] };   // 有這種片段，操作數與守衛剛好是這些
+
+term.type?: string            // 這個詞畫成生命線時的類別，由引擎填上
+exercise.guards?: string[]    // 編輯器提供的守衛，最多 12 個；alt 另外固定提供 else
+example.play?: true           // 範例下方加上「依情境展開」
+```
+
+上限照 §5.1：24 則訊息、6 個片段、巢狀 3 層；另外每個片段最多 4 個操作數。
+
+### 22.4 循序圖子集與規則
+
+子集：參與者與生命線；同步呼叫（實線、實心箭頭）、非同步訊息（實線、開口箭頭）、回覆（虛線、開口箭頭）、建立訊息（虛線、`«create»`，指到被建立的方框）；只有同步呼叫與它的回覆可以送給自己；片段 alt、opt、loop。不含：par、break、ref 等其他片段，銷毀（✕），遺失與找到的訊息，狀態不變式，時間限制，通訊圖。
+
+| 規則 | 一律／選用 | 範圍 | 條件 |
+|---|---|---|---|
+| `seq.control` | 一律 | 本課的規則 | 呼叫、非同步訊息與建立訊息由握有控制權的那一方送出（§5.6.4） |
+| `seq.reply` | 一律 | **標準** | 回覆由被呼叫的生命線送回給呼叫它的那一方，先回覆最內層的呼叫 |
+| `seq.unanswered` | 一律 | 本課的規則 | 每個同步呼叫都畫出回覆（呼叫自己的不必） |
+| `seq.create` | 一律 | **標準** | 建立訊息是被建立的生命線的第一則訊息；alt 的不同操作數可以各建立一次 |
+| `seq.operands` | 一律 | **標準** | opt 與 loop 只有一個操作數、守衛不是 else；每個操作數是連續的訊息，後一個緊接前一個 |
+| `seq.alt` | 一律 | 本課的規則 | alt 至少兩個操作數，else 最多一個並寫在最後 |
+| `seq.nesting` | 一律 | **標準** | 片段不交錯 |
+| `seq.balance` | 一律 | 本課的規則 | 呼叫與它的回覆在同一個操作數裡 |
+| `seq.unknown-type` | 選用 | **標準** | 每條生命線的類別都在固定的類別圖裡 |
+| `seq.unknown-operation` | 選用 | **標準** | 每則同步與非同步訊息都是接收者類別的操作，含繼承與實作來的 |
+| `class.message-operation`（類別圖的規則） | 選用 | **標準** | 反過來：固定的循序圖呼叫的操作，畫的類別圖都有 |
+
+另外沿用 `model.ends`、`model.duplicate`。同一對生命線之間可以有好幾則一樣的訊息，所以不套用 `model.duplicate-edge`。
+
+控制權的錯誤只說一次：引擎說出第一個錯誤之後，依那則訊息原本的意思繼續往下讀，不會因為一個錯誤讓後面每一則都變紅。
+
+### 22.5 斷言、fromReference 與驗證器
+
+- **訊息**用既有的 `edge` 斷言，失敗時分開說：還沒畫、種類不對、方向相反、送出者或接收者不對、還沒有寫出訊息。
+- **`order`** 的失敗訊息列出學習者自己的圖在那個情境送出的訊息，說從哪一則開始不對，不說正確的順序。沒有文字的回覆不列入比對。
+- **`fromReference`** 多比對：每個片段（種類、守衛、包住的訊息）與整張圖的訊息順序；同樣的訊息出現兩次只算一條檢查，次數由每種訊息的數量比對。
+- **驗證器**：同步與非同步訊息一定有文字；守衛要在 `guards` 裡；生命線的類別要和詞庫的 `type` 相同；情境只能用練習提供的守衛，次數 0–9；選用的跨圖規則要有對應的固定圖；只有循序圖的範例可以 `play`。固定圖可以和答案是不同的記法：循序圖旁邊放類別圖，或反過來。
+
+### 22.6 排版、繪製與編輯器
+
+- **排版**：確定性。一條生命線一欄，欄距依兩欄之間最長的訊息變寬；一則訊息一列；片段的外框包住它的訊息，框的左側留給種類與守衛，不會被啟動條蓋住。亂數測試以 80 張對錯都有的圖確認每張都排得出來、都在畫面裡。
+- **窄螢幕**（640 px 以下）：不畫圖，改成編號的文字列，片段裡的訊息縮排（§5.5）。文字列就是桌機圖下方的文字版，由同一個模型產生。
+- **編輯器**：「訊息」取代「關係」：選種類、送出者、接收者、訊息與順序（排在最後，或某一則之前）；每一則可以改文字、上移、下移、刪除。移動之後宣告「「借書()」現在是第 3 則訊息。」，焦點留在剛才的按鈕（到頂或到底時換到另一顆）。「片段」只在練習有守衛或圖上已有片段時出現；操作數不連續、交錯時，不必按「檢查」就在那一列說明。
+- **片段跟著訊息走**：插在某個操作數的訊息之前，就進到那個操作數；移動訊息時片段停在原來的位置，所以訊息會移進或移出片段；刪掉操作數的最後一則訊息，那個操作數（必要時整個片段）也一起刪除，並宣告出來。
+- **依情境展開**：勾選哪些守衛成立、選迴圈 0–3 次，再用共用的 `Stepper` 一則一則看，每一步宣告送出的訊息與之後誰握有控制權。編輯器對學習者自己的圖提供；範例寫 `play: true` 時才有，和編輯器在同一個延後載入的 chunk。
+
+### 22.7 給 SA09（與之後用到循序圖的課）作者的已知限制
+
+- 控制流程只有一條。要示範「非同步訊息之後各做各的」，只能用文字說明，或用 `shows: ['seq.control']` 的範例。
+- 在 alt 外呼叫、在每個操作數裡各畫一個回覆，是常見的 UML 畫法，但不符合 `seq.balance`。課文要說明這是本課的規則，或把回覆放在片段之後。
+- `order` 以訊息的文字比對，含參數：`借書(書號)` 與 `借書(會員)` 是不同的訊息。跨圖的規則只比對操作的名稱，不比對參數。
+- 參考答案裡要學習者畫出片段時，記得給 `guards`，並多放一兩個不需要的守衛當干擾。守衛沒有「干擾」的檢查，用錯守衛由片段的比對發現。
+- SA09 的「學習者補上缺少的操作」有兩種做法：答案是類別圖、旁邊固定一張循序圖（`rules: ['class.message-operation']`）；或答案是循序圖、旁邊固定類別圖（`rules: ['seq.unknown-type', 'seq.unknown-operation']`）。
+- 手機上看不到圖，課文不要寫「看圖中的箭頭」這類只有圖才成立的話。
+- SA09 發布時要擴充 `e2e/model-diagram.spec.ts`（它還不會加訊息與片段），並依 §11 加上 Chromium 的文字寬度檢查。
+
+### 22.8 與設計不同的地方與理由
+
+- **片段是 `fragments`，不是群組**（§5.1、§5.5 原本寫群組的 `operands`）：群組有名稱、包住元素；片段沒有名稱、包住的是訊息。分開之後，其他記法的群組規則不必處理片段。
+- **`seq.nesting` 拆成 `seq.nesting` 與 `seq.balance`，`seq.operands` 拆成 `seq.operands` 與 `seq.alt`**：§5.6.1 的一條規則裡混了 UML 的規定與本站的限制，拆開才能依 §14.1a 第 3 項標明是誰的規定。
+- **`seq.control`、`seq.unanswered` 是本課的規則**：UML 允許並行的生命線，也允許省略回覆。
+- **呼叫自己不必回覆**：§5.6.4 沒有寫；要求畫出自己回覆自己只會讓圖更難讀。
+- **多了 `seq.create` 與 `class.message-operation`**：前者是建立訊息的基本規定；後者讓 §3 的「學習者補上缺少的操作」能以類別圖作答。
+- **生命線的類別來自詞庫的詞**，不另外讓學習者選：SA09 要練的是操作屬於哪個類別，不是生命線屬於哪個類別。
+
+### 22.9 驗證紀錄
+
+（在 Git 工作目錄之外的隔離副本上；基準是 main `2e30f8b`，和 §21 相同，所以下面的差異包含 MD3。沒有新增或升級套件。）
+
+| 檢查 | 結果 |
+|---|---|
+| 新測試 | `tests/model-sequence.test.ts` 41 項、`tests/model-sequence-dom.test.tsx` 23 項（含只用編輯器的控制項把參考圖做出來並通過檢查） |
+| 完整 Vitest（JDK 在 PATH，6 個 worker） | 215 個檔案：6,660 項通過、9 項跳過（既有）、0 項失敗 |
+| `tsc --noEmit`、ESLint（整個副本） | 0 個錯誤；12 個既有的警告 |
+| `next build`（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`） | 通過，378 個 HTML |
+| 預先產生的 HTML | 374 頁正規化之後逐位元組相同；不同的 4 頁（SA06、SA07、MIS04、MIS08）只差在 `<head>` 的編輯器樣式檔連結，和 §21.10 相同 |
+| 初始 JavaScript | 341 頁課程與 `/`、`/curriculum`、`/world`、`/regions/cs`、`/learn` 都和基準相同（課程頁 gzip 差 1 位元組） |
+| E2E（桌機＋手機 Chromium，2 個 worker） | `model-diagram`、`case-analysis`、`curriculum`、`phone-controls`：247 項通過、1 項既有的跳過、0 項失敗 |
+
+編輯器與 model 引擎的 chunk 從 MD3 的 108,852／34,301 變成 148,034／46,258 位元組（原始／gzip），仍只在有模型練習的頁面、水合之後才下載。CSS 的規則和 MD3 相同，沒有增加。
+
+**瀏覽器預覽**（Chromium；只在隔離副本裡把 F03 換成 `tests/support/sequence-fixture.ts` 的循序圖與練習，沒有提交）：桌機 1440 與 375 px 都沒有水平溢出、沒有 console 錯誤；375 px 用編輯器從起始圖把整個參考圖（5 條生命線、7 則訊息、1 個片段）做出來，「檢查」全部通過；選單 16 px 以上、控制項 44 px 高。第一次看圖時發現片段的種類與守衛被啟動條蓋住，已修正。
+
+**合併 main `989c11d`（#172 等）之後重跑**：Vitest 221 個檔案、6,744 項通過、14 項跳過、0 項失敗；build 382 個 HTML，全部與 main 正規化後相同；E2E 255 項通過、1 項既有的跳過。**合併 main `45e0ef9`（#179、#180）之後再跑一次**：Vitest 221 個檔案、6,750 項通過、42 項跳過、0 項失敗（第一次有 1 項無關的測試在負載下逾時）；build 388 個 HTML，全部與 main 正規化後相同；E2E 265 項通過、1 項既有的跳過。詳見 [TESTING_STATUS](../handoff/TESTING_STATUS.md) 的 ENG-MD4。
+
+**沒有驗證的**：還沒有已發布的課使用循序圖，所以 `e2e/model-diagram.spec.ts` 沒有涵蓋它。沒有 Firefox、WebKit、螢幕閱讀器或真機。

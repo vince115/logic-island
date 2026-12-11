@@ -12,8 +12,8 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
 /*
  * MD1 (SA-0b; docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md §4, §7, "MD1 實作紀錄"): the model-diagram capability's
  * registration. The capability and its uml-designer activity, the two-way binding of capability and `content.models`,
- * the pairing (model-diagram with case-analysis and visualization, and case-analysis with it; program-code still alone,
- * its pairing waits for MD3), the SA06 row (uml-designer, model-diagram + case-analysis, MD1 + CA1), the stages that are
+ * the pairing (model-diagram with case-analysis and visualization, and case-analysis with it; since MD3 both with
+ * program-code, tests/model-class-capability.test.tsx), the SA06 row (uml-designer, model-diagram + case-analysis, MD1 + CA1), the stages that are
  * not built, and every published lesson exactly as before. A synthetic SA06 lesson (tests/support/model-fixture.ts) passes
  * the validator and the publish gate; it is not registered. The engine is tests/model-diagram.test.ts, the editor
  * tests/model-editor-dom.test.tsx. SA-2a (2026-12-06) published the real SA06 (content/SA06.ts): it is the one lesson that
@@ -29,7 +29,7 @@ describe('registration: the model-diagram capability and its activity', () => {
     expect(MODEL_ACTIVITIES).toEqual(['uml-designer', 'process-model']);
     // UI-1 registered visual-hierarchy (web-code's, UI0 UI-0c record) after uml-designer; MD2 appends process-model.
     expect(LESSON_ACTIVITIES.slice(-3)).toEqual(['uml-designer', 'visual-hierarchy', 'process-model']);
-    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2']);
+    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4']);
   });
   it('binds capability and content both ways', () => {
     expect(validateContent(meta, modelLesson(), curriculum.visualizations)).toEqual([]);
@@ -51,14 +51,14 @@ describe('registration: the model-diagram capability and its activity', () => {
     const problems = validateContent(alone, { ...two, sections: two.sections.map(s => ({ ...s, blocks: s.blocks.filter(b => b.type !== 'example' || ['uc-cafeteria', 'uc-generalization'].includes(b.id)) })) }, curriculum.visualizations);
     expect(problems).toEqual(['SA06: needs at least 3 examples', 'SA06: needs at least one exercise']);
   });
-  it('pairs model-diagram with case-analysis and visualization only, binds uml-designer to it, and keeps program-code alone', () => {
+  it('pairs model-diagram with case-analysis, visualization and (MD3) program-code only, and binds uml-designer to it', () => {
     // One lesson at a time (its own content only), so each check stays cheap.
     const one = (id: string, patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: curriculum.lessons.filter(l => l.lessonId === id).map(l => ({ ...l, ...patch })),
       contents: { [id]: curriculum.contents[id as LessonMeta['lessonId']] } }).filter(p => p.startsWith(id));
     const db01 = (patch: Partial<LessonMeta>) => one('DB01', patch);
     expect(db01({ activity: 'uml-designer' })).toContain('DB01: activity uml-designer needs the model-diagram capability');
     expect(db01({ activity: 'process-model' })).toContain('DB01: activity process-model needs the model-diagram capability');
-    expect(db01({ capabilities: ['sql', 'model-diagram'] })).toContain('DB01: model-diagram is combined with case-analysis and visualization only');
+    expect(db01({ capabilities: ['sql', 'model-diagram'] })).toContain('DB01: model-diagram is combined with case-analysis and visualization and program-code only');
     expect(db01({ capabilities: ['model-diagram'], queryLanguage: undefined, activity: 'sql-playground' }))
       .toEqual(expect.arrayContaining(['DB01: a model-diagram lesson names uml-designer, process-model or challenge-stages as its activity']));
     // With case-analysis, either capability's activity will do (SA06: uml-designer; SA14 will be case-analysis), or a capstone.
@@ -69,9 +69,9 @@ describe('registration: the model-diagram capability and its activity', () => {
     // Said once, by case-analysis (the list names both capabilities' activities).
     expect(db01({ capabilities: ['model-diagram', 'case-analysis'], queryLanguage: undefined, activity: 'sql-playground' }).filter(p => studio.test(p)))
       .toEqual(['DB01: a case-analysis lesson names case-analysis, requirements-board, kpi-dashboard, uml-designer, process-model or challenge-stages as its activity']);
-    // program-code with model-diagram waits for MD3 (§14.1a, 1): still rejected, as program-code with sql is.
-    expect(one('F01', { capabilities: ['program-code', 'model-diagram'] })).toEqual(expect.arrayContaining(['F01: program-code stands alone', 'F01: model-diagram is combined with case-analysis and visualization only']));
-    expect(one('F01', { capabilities: ['program-code', 'sql'] })).toContain('F01: program-code stands alone');
+    // MD3 (§14.1a, 1): program-code takes model-diagram (what F01 lacks is only the content); with sql it is still rejected.
+    expect(one('F01', { capabilities: ['program-code', 'model-diagram'] })).toEqual(['F01: the model-diagram capability needs its content']);
+    expect(one('F01', { capabilities: ['program-code', 'sql'] })).toContain('F01: program-code stands alone (model-diagram and case-analysis are its only companions)');
   });
 });
 
@@ -83,18 +83,22 @@ describe('the SA06 row and the stages that are not built', () => {
       prerequisites: ['SA05'], activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: 'SA06' });
     expect(meta).toMatchObject({ lessonId: 'SA06', capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', supportedLanguages: [] });
   });
-  it('maps SA07 (MD2) and nothing after it, and throws for every model-diagram stage after MD2', () => {
-    expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA07');
+  it('maps SA07 (MD2), SA08 (MD3) and SA09 (MD4) and nothing after them, and throws for every model-diagram stage after MD4', () => {
+    expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA09');
     expect(SA_SHAPES.SA07).toEqual({ blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] });
-    for (const id of ['SA08', 'SA09', 'SA10', 'SA12', 'SA14', 'SA15', 'SA20']) expect(() => saFromBlueprint(id, 's', 45), id).toThrow(/no systems-analysis lesson shape/);
+    // MD3: class diagrams alone, or with the same classes as programs (†). A row is not a lesson: SA08 is still only an outline.
+    expect(SA_SHAPES.SA08).toEqual({ blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD3'] });
+    // MD4: sequence diagrams, beside a class diagram. Not written either.
+    expect(SA_SHAPES.SA09).toEqual({ blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD3', 'MD4'] });
+    for (const id of ['SA10', 'SA11', 'SA12', 'SA14', 'SA15', 'SA20']) expect(() => saFromBlueprint(id, 's', 45), id).toThrow(/no systems-analysis lesson shape/);
     const rows = SA_SHAPES as Record<string, (typeof SA_SHAPES)[string]>;
     try {
-      for (const stage of ['MD3', 'MD4', 'MD5', 'MD6']) {
-        rows.SA09 = { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', stage] };
-        expect(() => saFromBlueprint('SA09', 's', 45), stage).toThrow(`SA09: the model-diagram stage ${stage} is not built yet (the lesson needs MD1, ${stage})`);
+      for (const stage of ['MD5', 'MD6']) {
+        rows.SA10 = { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', stage] };
+        expect(() => saFromBlueprint('SA10', 's', 45), stage).toThrow(`SA10: the model-diagram stage ${stage} is not built yet (the lesson needs MD1, ${stage})`);
       }
-    } finally { delete rows.SA09; }
-    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07']);
+    } finally { delete rows.SA10; }
+    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07', 'SA08', 'SA09']);
     // MIS shares the stage families: MIS04 and MIS08 take model-diagram (MD1, MD2) in their 1.1.0 (MIS-BPMN), no other MIS row.
     expect(Object.entries(MIS_SHAPES).filter(([, s]) => s.capabilities.includes('model-diagram')).map(([id, s]) => [id, s.stages])).toEqual([
       ['MIS04', ['CA1', 'CA2', 'MD1', 'MD2']], ['MIS08', ['CA1', 'CA2', 'MD1', 'MD2']]]);
@@ -114,14 +118,14 @@ describe('the synthetic SA06 lesson (tests/support/model-fixture.ts)', () => {
   });
 });
 
-describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), MIS04 and MIS08 (MIS-BPMN) on model-diagram, every other as before', () => {
-  it('only SA06, SA07, MIS04 and MIS08 declare model-diagram and have models; SA06 names uml-designer, SA07 process-model, MIS04 and MIS08 keep case-analysis; both activities are implemented; the curriculum is valid', () => {
+describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), MIS04 and MIS08 (MIS-BPMN) and DSY11 (DSY-4) on model-diagram, every other as before', () => {
+  it('only SA06, SA07, MIS04, MIS08 and DSY11 declare model-diagram and have models; SA06 names uml-designer, SA07 and DSY11 process-model, MIS04 and MIS08 keep case-analysis; both activities are implemented; the curriculum is valid', () => {
     for (const l of curriculum.lessons) {
-      const sa06 = l.lessonId === 'SA06', sa07 = l.lessonId === 'SA07', mis = l.lessonId === 'MIS04' || l.lessonId === 'MIS08';
-      expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(sa06 || sa07 || mis);
+      const sa06 = l.lessonId === 'SA06', sa07 = l.lessonId === 'SA07', mis = l.lessonId === 'MIS04' || l.lessonId === 'MIS08', dsy11 = l.lessonId === 'DSY11';
+      expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(sa06 || sa07 || mis || dsy11);
       expect(l.activity === 'uml-designer', l.lessonId).toBe(sa06);
-      expect(l.activity === 'process-model', l.lessonId).toBe(sa07);
-      expect(curriculum.contents[l.lessonId]?.models !== undefined, l.lessonId).toBe(sa06 || sa07 || mis);
+      expect(l.activity === 'process-model', l.lessonId).toBe(sa07 || dsy11);
+      expect(curriculum.contents[l.lessonId]?.models !== undefined, l.lessonId).toBe(sa06 || sa07 || mis || dsy11);
     }
     // MIS-BPMN: MIS04 and MIS08 are 1.1.0, their case exercises first (the case-analysis activity) and one BPMN example and one
     // BPMN exercise each, beside the cases they had in 1.0.0.
@@ -141,7 +145,11 @@ describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), MIS04 and MIS08 (M
     const sa07 = curriculum.contents.SA07!;
     expect([[...new Set(sa07.models!.diagrams.map(d => d.diagram.notation))].sort(), [...new Set(sa07.models!.exercises.map(e => e.solution.notation))].sort(), !!sa07.cases])
       .toEqual([['bpmn', 'dfd'], ['bpmn', 'dfd'], false]);
-    // The blueprint also plans process-model on the UX research and design systems islands (still outlines).
+    // DSY-4: DSY11 pairs model-diagram with case-analysis as SA06 does, under process-model: BPMN only.
+    expect(curriculum.lessons.find(l => l.lessonId === 'DSY11')).toMatchObject({ capabilities: ['model-diagram', 'case-analysis'], activity: 'process-model', lessonStatus: 'complete', version: '1.0.0' });
+    const dsy11 = curriculum.contents.DSY11!;
+    expect([[...new Set(dsy11.models!.diagrams.map(d => d.diagram.notation))], dsy11.models!.exercises.map(e => e.solution.notation), !!dsy11.cases]).toEqual([['bpmn'], ['bpmn'], true]);
+    // The blueprint also plans process-model on the UX research island (still outlines).
     expect(getActivity('process-model')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'ux-research', 'design-systems'] });
     expect(getActivity('process-model')?.accessibility.textAlternative).toContain('BPMN 的池、泳道');
     expect(validateCurriculum(curriculum)).toEqual([]);
