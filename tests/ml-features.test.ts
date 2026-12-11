@@ -9,7 +9,7 @@ import { civil, lunchShop as shop, shopFeatures as set, shopSplit as split } fro
 /* ENG-ML6a (docs/curriculum/ML6A_FEATURE_EXPLORER.md): the feature steps, the derived tables, and choosing features. */
 
 describe('dates, by integer arithmetic', () => {
-  it('counts days from 1970-01-01 and names the weekday as pandas' day_of_week does (Monday 0)', () => {
+  it('counts days from 1970-01-01 and names the weekday as pandas day_of_week does (Monday 0)', () => {
     expect(dayNumber(1970, 1, 1)).toBe(0);
     expect(dayNumber(2000, 3, 1)).toBe(11017);
     expect(weekdayOf(1970, 1, 1)).toBe(3);
