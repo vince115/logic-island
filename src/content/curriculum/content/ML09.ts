@@ -259,7 +259,7 @@ for w in [0, 5, 10, 11, 12, 13, 20]:
 print(f"line is 0.5 at {(0.5 - intercept) / slope:.2f}")
 a, b = np.polyfit(np.append(wind, 45), np.append(y, 1), 1)
 print(f"with one typhoon day: {(0.5 - b) / a:.2f}")` }, output: 'wind   line  curve     odds\n   0  -0.47  0.001    0.001\n   5   0.02  0.029    0.030\n  10   0.51  0.500    1.000\n  11   0.61  0.668    2.014\n  12   0.70  0.802    4.055\n  13   0.80  0.891    8.166\n  20   1.49  0.999 1096.633\nline is 0.5 at 9.90\nwith one typhoon day: 10.66' },
-    { id: 'ml09-e-loss', title: '交叉熵與誤差平方的坡度', description: '真正那一類的機率從 99% 到 1%，兩種損失各是多少；把分數推一點點，損失減少多少。', code: { Python: code`import numpy as np
+    { id: 'ml09-e-loss', title: '交叉熵與誤差平方的坡度', description: '真正那一類的機率從 99% 到 1%，兩種損失各是多少；把分數推一點點，損失減少多少。格式裡的 `z` 讓四捨五入後的 `-0.000` 印成 `0.000`。', code: { Python: code`import numpy as np
 
 def sigmoid(z):
     return 1 / (1 + np.exp(-z))
@@ -280,7 +280,7 @@ for pi, zi in zip(p, z):
     by_cross = (cross(zi + h) - cross(zi)) / h
     by_square = (square(zi + h) - square(zi)) / h
     print(f"{pi:4.2f} {cross(zi):6.3f} {square(zi):7.3f}"
-          f" | {by_cross:12.3f} {by_square:7.3f}")` }, output: '   p  cross  square | slope: cross  square\n0.99  0.010   0.000 |       -0.010  -0.000\n0.90  0.105   0.010 |       -0.100  -0.018\n0.50  0.693   0.250 |       -0.500  -0.250\n0.10  2.303   0.810 |       -0.900  -0.162\n0.01  4.605   0.980 |       -0.990  -0.020' },
+          f" | {by_cross:12.3f} {by_square:z7.3f}")` }, output: '   p  cross  square | slope: cross  square\n0.99  0.010   0.000 |       -0.010   0.000\n0.90  0.105   0.010 |       -0.100  -0.018\n0.50  0.693   0.250 |       -0.500  -0.250\n0.10  2.303   0.810 |       -0.900  -0.162\n0.01  4.605   0.980 |       -0.990  -0.020' },
     { id: 'ml09-e-descent', title: '用梯度下降訓練邏輯迴歸', description: '同樣的 24 個早上，從每天都說 50% 開始走 1000 步，再和 scikit-learn 對答案。', code: { Python: code`import numpy as np
 from sklearn.linear_model import LogisticRegression
 
