@@ -33,7 +33,7 @@
 | ML11 決策樹 | 1、2 | ME3 | `decision-tree-explorer` | — | ML04 | 可。Gini、資訊增益、逐步分裂 |
 | ML12 隨機森林 | 2、3 | ME3 | `decision-tree-explorer` | 標準 | ML11 | 可 |
 | ML13 梯度提升 | 2、3 | ME3 | `decision-tree-explorer` | **科學** | ML12 | 可＊。XGBoost／LightGBM 只介紹，程式用 scikit-learn 的 HistGradientBoosting |
-| ML14 SVM | 2、3 | ME3 | `classification-explorer` | 標準 | ML09 | 可。簡化 SMO 的邊界與 scikit-learn 幾乎相同（§4.4）；正式版仍要用收斂條件嚴謹的寫法 |
+| ML14 SVM | 2、3 | ME3 | `classification-explorer` | 標準 | ML09 | 可。簡化 SMO 的邊界與 scikit-learn 幾乎相同（§4.4）；正式版改用收斂條件嚴謹的內點法，和 scikit-learn 的 SVC 比對 15 組（[ML5A](ML5A_SVM_EXPLORER.md) §10） |
 | ML15 特徵工程 | 2、3 | ME4 | `data-explorer` | 標準 | ML04 | 可。分箱、交互作用、目標編碼與洩漏檢查 |
 | ML16 k-means | 1、2、3 | ME5 | `clustering-explorer` | 標準 | ML04 | 可。逐步指派／更新、手肘、輪廓係數 |
 | ML17 階層式與 DBSCAN | 1、2、3 | ME5 | `clustering-explorer` | 標準 | ML16 | 可 |
@@ -215,6 +215,7 @@ Pyodide 314.0.8（Python 3.14.2、NumPy 2.4.6、pandas 3.0.2、scikit-learn 1.8.
 | 5b | ML-3 | ML08–ML10，**解鎖 DL01** | +3 |
 | 6a | ENG-ML4a | ME3 的樹：決策樹、隨機森林、梯度提升與 `decision-tree-explorer`（見 [ML4A](ML4A_TREE_EXPLORER.md)） | +0 |
 | 6b | ML-4 | ML11–ML13 | +3 |
+| 7a | ENG-ML5a | ME3 的另一半：支援向量機與 `margin` 探索器（見 [ML5A](ML5A_SVM_EXPLORER.md)） | +0 |
 
 ML-1 的內容：ML01「一間小書店該不該用機器學習」（任務分類、切分、基準）；ML02「用陣列與資料表算同一份銷售紀錄」；ML03「找出這份資料的三個問題」；ML04「同一份資料，洩漏前後的分數差多少」。若 PY1 沒有核准，第 3 步只能發布 ML01（+1）。
 

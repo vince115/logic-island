@@ -2,7 +2,7 @@
 
 > 2026-12-11 起分批撰寫（自主課程生產，見 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md)）。大綱（標題、目標、概念、先修）取自藍圖，由 `lessons.ts` 的 `mlFromBlueprint` 讀入；逐課的活動與是否附 Python 列在 `ML_SHAPES`，沒有列出的課一律拒絕。25 堂的階段規劃在 [ML0_MACHINE_LEARNING_CAPABILITY](ML0_MACHINE_LEARNING_CAPABILITY.md)。
 
-教學分三個層級（D-09）：Level 1 互動視覺化、Level 2 演算法與實驗、Level 3 Python 實務。互動部分是 `ml-explorer` 能力（[ML1A_DATA_EXPLORER](ML1A_DATA_EXPLORER.md)、[ML2A_REGRESSION_EXPLORER](ML2A_REGRESSION_EXPLORER.md)、[ML3A_CLASSIFICATION_EXPLORER](ML3A_CLASSIFICATION_EXPLORER.md)、[ML4A_TREE_EXPLORER](ML4A_TREE_EXPLORER.md)）：資料都是標示為「示意資料」的小型資料，統計量、切分、補值、縮放與分數都在瀏覽器裡當場算出，沒有預先寫死的訓練結果；練習的答案由同一份資料算出並逐一驗證，常見的錯誤答案也必須被拒絕。
+教學分三個層級（D-09）：Level 1 互動視覺化、Level 2 演算法與實驗、Level 3 Python 實務。互動部分是 `ml-explorer` 能力（[ML1A_DATA_EXPLORER](ML1A_DATA_EXPLORER.md)、[ML2A_REGRESSION_EXPLORER](ML2A_REGRESSION_EXPLORER.md)、[ML3A_CLASSIFICATION_EXPLORER](ML3A_CLASSIFICATION_EXPLORER.md)、[ML4A_TREE_EXPLORER](ML4A_TREE_EXPLORER.md)、[ML5A_SVM_EXPLORER](ML5A_SVM_EXPLORER.md)）：資料都是標示為「示意資料」的小型資料，統計量、切分、補值、縮放與分數都在瀏覽器裡當場算出，沒有預先寫死的訓練結果；練習的答案由同一份資料算出並逐一驗證，常見的錯誤答案也必須被拒絕。
 
 附 Python 的課同時用 `python-code`，執行環境是 `science`（[ML1B_SCIENTIFIC_PYTHON](ML1B_SCIENTIFIC_PYTHON.md)）：CI 以鎖定版本的 NumPy、pandas、scikit-learn 實際執行每一段程式，核對輸出、數值、形狀與模型行為。**網站本身不執行 Python**，頁面會說明程式要在學習者自己的電腦上執行。
 
@@ -10,10 +10,10 @@
 
 | 標示 | 在哪裡 |
 |---|---|
-| 瀏覽器內可直接操作的互動實驗 | 資料探索器（ML01–ML04）、迴歸探索器（ML05–ML07）、分類與單純貝氏探索器（ML08–ML10）、決策樹與集成探索器（ML11–ML13）與它們的練習 |
-| Python 教材範例 | 課文裡的程式與輸出（ML02–ML05、ML07–ML10、ML12、ML13） |
-| 經 CI 實際執行驗證的 Python 程式碼 | 同一批範例與練習的參考解答（ML02–ML05、ML07–ML10、ML12、ML13） |
-| 學習者需在本機 Python 環境執行的實務練習 | 程式練習（ML02–ML05、ML07–ML10、ML12、ML13），頁面不評分 |
+| 瀏覽器內可直接操作的互動實驗 | 資料探索器（ML01–ML04）、迴歸探索器（ML05–ML07）、分類與單純貝氏探索器（ML08–ML10）、決策樹與集成探索器（ML11–ML13）、間隔探索器（ML14）與它們的練習 |
+| Python 教材範例 | 課文裡的程式與輸出（ML02–ML05、ML07–ML10、ML12–ML14） |
+| 經 CI 實際執行驗證的 Python 程式碼 | 同一批範例與練習的參考解答（ML02–ML05、ML07–ML10、ML12–ML14） |
+| 學習者需在本機 Python 環境執行的實務練習 | 程式練習（ML02–ML05、ML07–ML10、ML12–ML14），頁面不評分 |
 
 ## 已撰寫的課
 
@@ -32,6 +32,7 @@
 | ML11 | 決策樹<br>`decision-trees` | 中級 | 55 分 | ML04 | 4 個探索器（讀一棵兩層的樹、十箱書的第一個問題、把平面切成矩形、這棵樹該長多深） | 6 段、5 個互動練習（手算另一個問題、第一題該問誰、用驗證集選深度、適用哪一條規則、不准為一兩箱書開一片葉子）、8 題；沒有 Python | **完整 v1.0.0** |
 | ML12 | Bagging 與隨機森林<br>`bagging-and-random-forest` | 中級 | 60 分 | ML11 | 4 個探索器（換一批資料樹就變了、抽籤與投票、一棵樹的邊界與一座森林的邊界、森林的分數） | 6 段、6 個 Python 範例、3 個程式練習、4 個互動練習（五棵樹同一個早上、換一組抽籤、用袋外分數選特徵數、該怎麼救這座森林）、8 題 | **完整 v1.0.0** |
 | ML13 | 梯度提升<br>`gradient-boosting` | 中級 | 60 分 | ML12 | 3 個探索器（六天的冰棒一輪一輪補、樹樁接力、該停在第幾輪） | 6 段、6 個 Python 範例、3 個程式練習、4 個互動練習（換一個學習率再手算、換一種切分重新選、bagging 還是 boosting、看紀錄下診斷）、8 題 | **完整 v1.0.0** |
+| ML14 | 支援向量機 SVM<br>`support-vector-machines` | 進階 | 60 分 | ML09 | 4 個探索器（自己擺一條線、SVM 找到的街、分不乾淨的客人、走路還是騎車） | 5 段、6 個 Python 範例、3 個程式練習、4 個互動練習（三條線的街寬、支援向量與決策值、C 越大支援向量越少、四種設定的測試集）、9 題 | **完整 v1.0.0** |
 
 ML01 的藍圖活動 `pipeline-diagram` 與 ML10 的 `probability-explorer` 沒有建，改用資料探索器的切分、補值、模型與評分，以及單純貝氏探索器（ML0 §3 的 R3）。
 
@@ -43,12 +44,13 @@ ML01 的藍圖活動 `pipeline-diagram` 與 ML10 的 `probability-explorer` 沒�
 | 迴歸：用一條線預測數字 | ML05–ML07 |
 | 分類：把資料分到對的類別 | ML08–ML10 |
 | 樹與集成：一棵樹到一整片森林 | ML11–ML13 |
+| 支援向量機：最寬的街 | ML14 |
 
 ## 後續批次
 
 | 批次 | 課程 | 需要先建的引擎階段 |
 |---|---|---|
-| ML-4b | ML14、ML15 SVM、特徵工程 | ME3 的 SVM、ME4 |
+| ML-4b | ML15 特徵工程（ML14 已發布） | ME4 |
 | ML-5 | ML16–ML18 分群與 PCA | ME5 `clustering-explorer` |
 | ML-6 | ML19–ML22 評估、交叉驗證、不平衡、調參 | ME6 `metric-explorer` |
 | ML-7 | ML23–ML25 Pipeline、可解釋性、專題 | ME7 |

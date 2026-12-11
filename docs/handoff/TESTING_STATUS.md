@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `cf876a7`，382，+0）
+### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `e8b0c8c`，383，+0）
 
 - **範圍**（coordinator 指定的第一個 PR）：練習與觀念測驗。範例與視覺化（例如 A08 的「自己試試」、各探索器）是第二個 PR，UX 島之後再評估。課數不變（378）。
 - **缺口的證據**：在 jsdom 裡，水合之前打進 web-code 編輯器的文字，水合時被換回起始內容，沒有錯誤訊息（React 還原受控元件的值）。在 Chromium 上用 main 的建置重現：扣住 web-code 的程式，在 FE15 的編輯器填入參考解答，放行之後編輯器裡是起始內容（桌機 3／3、手機 3／3）。所以 FE15 在 `load` 之後立刻填入的參考解答，可能被當成起始內容檢查（GitHub 完整 E2E 的偶發失敗）。
@@ -114,6 +114,40 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **WebKit**（手機，`load` 之後立刻按 FE01、WEB15 的「檢查」，各 5 次、每次全新的 context）：main 與本分支都是 10／10 有結果。CROSS_BROWSER_ACCEPTANCE §6.5 的 2／5 這次在 main 上沒有重現，所以這一項**不能**當作修正的證據；修正之後的行為（按鈕要等水合）由上面的 Chromium 測試證明。
 - **完整檢查**（合併 main `cf876a7` 之後，head `fe3b9ff` 加上文件，隔離副本）：TypeScript 0 個錯誤；ESLint 0 個錯誤、12 個警告（都在這個分支沒有改的檔案，main 也有）；Vitest 241 個檔案 7,506 項：7,362 passed、0 failed、144 skipped（`python-science` 135 項，本機沒有 numpy，CI 會跑；trials 9 項照舊），Java 的測試有執行（JDK 在 PATH）；Production build 414 頁；完整 E2E 桌機＋手機 **1,083 passed／303 skipped／2 failed**，兩個失敗是 `candidate-integration.spec.ts` 的 D.3-5c、D.3-6d，也就是 main 既有的 #36（開始時負載約 3.6，結束時約 10）。D.3-5b 通過。
 - **沒有涵蓋**：新的兩個 E2E 只在 Chromium 跑（扣住 chunk 用 `page.route`）；Firefox、WebKit 只跑了 FE01、WEB15 那一步；真機、螢幕閱讀器沒有測。自動測試不代表符合任何無障礙規範。
+
+### ML-4b：ENG-ML5a 支援向量機與 ML14（2026-12-12，`ml/8-svm`，從 main `2161415` 開始，併入 main `2be3b4a`（#196）後 379，+1）
+
+- 引擎：`src/lib/ml/svm.ts`（內點法解 SVC 的對偶問題；線性、多項式、RBF 核）與 margin 探索器（[ML5A_SVM_EXPLORER](../curriculum/ML5A_SVM_EXPLORER.md)），由 `ml-entry` 延後載入。課程：ML14 支援向量機 SVM，批次 101。
+- 新增的測試：`ml-svm`（手解的例子、KKT 條件、決定性、街寬、查詢與驗證器的拒絕）、`margin-explorer-dom`；`python-science` 加上和 scikit-learn `SVC(tol=1e-8)` 的 15 組比對（測試列的決策值差 0.005 以內、準確率相同、支援向量的集合相同）；`e2e/ml-lessons` 的 margin 探索器以「決策邊界與街」切換。
+- 改到的既有測試：列舉課程的 `curriculum`、`python-capability`、`world-paths`、路由快照與 `e2e/phone-controls` 加上 ML14，沒有放寬。`python-zeros` 加兩項（`ml14-x-slack` 的 ξ、`ml14-x-kernel` 很小的 RBF 值），都附理由。
+- 處理器相依的風險：每個 Python 範例檢查測試列離邊界至少 10⁻³（`ml14-e-gamma` 原本的資料有一列只差 0.0007，換成種子 22，最近 0.027）；`ml14-x-tune` 的三組測資最近 0.019。試讀資料在 C ＝ 10 時支援向量不唯一，練習改問 C ＝ 100（驗證器會拒絕問不唯一的集合）。
+- 結果（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；進度文件是最新的（374／520）。
+  - **Vitest**（含科學環境的 Python）：238 檔，7324 passed／10 skipped／2 failed。兩個失敗都是路由快照少了 ML14 的頁面；補上以後 `route-contract` 4 passed。
+  - **Production build** 通過，411 頁；建置輸出的洩題掃描 clean。初始 JavaScript 和 main `2161415` 的 build 相比：既有的 373 個課程頁位元組數相同（+0 B，只有檔案雜湊不同），其餘 37 頁完全相同；多出 ML14 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：261 passed／1 skipped／0 failed。
+  - ML14 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時，95 次互動最慢 33 ms（預算 100 ms）。
+- 併入 main `2be3b4a` 之後重跑（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）。衝突都是兩邊保留：`course-production.json` 的批次 99 與 101、本文件的 SA-4 與 ML-4b 兩節、`world-paths` 的註解；進度文件由腳本重算（379／520，`--check` 是最新的）。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境的 Python）：240 檔，7450 passed／10 skipped／0 failed。
+  - **Production build** 通過，416 頁；建置輸出的洩題掃描 clean。初始 JavaScript 和 main `2be3b4a` 的 build（415 頁）相比：既有的 378 個課程頁位元組數相同（+0 B，只有檔案雜湊不同），其餘 37 頁完全相同；多出 ML14 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：261 passed／1 skipped／0 failed。
+  - ML14 的頁面程式在合併中沒有變動，溢出、主控台與降速的結果沿用合併前那一次。
+- **CI 的 `ml-python` 失敗**（run 48877171681，x86 runner）：`ml14-e-scale` 印出 93 個支援向量（課文 94），`ml14-e-svc` 的檢查「拿掉一戶重新訓練、w 不變」差超過 1e-3。原因是 libsvm 在每一列都差不到 `tol`（0.001）時就停，貼在街邊的列與街寬的第三位小數取決於計算路徑；本機的 `OTHER_PROCESSOR` 只改 OpenBLAS，碰不到 libsvm，所以沒抓到。
+  - 重現：把 `SVC` 的訓練列換順序（同一個答案的另一條路）或把 tol 調到 1e-10，9 個 ML14 程式有 5 個輸出會變（`e-svc` 的街寬 1.455／1.456、`e-penalty` 的 114／115、`e-gamma` 的 75／76、`e-scale` 的 94／93、`x-tune` 第二個測試的支援向量個數）。
+  - 修正：印支援向量個數或街寬的程式寫 `tol=1e-8`，「找最寬的街」一節加一段說明；`x-tune` 第二個測試原本是線性核配圓環資料（w 幾乎是 0，支援向量在任何 tol 下都不唯一），改成範例的資料、三個 C 在驗證集同分；`e-svc` 的檢查改成和精確解比到 1e-6。
+  - 新的檢查：`python-probe.py` 的 `LOGIC_ISLAND_LIBSVM=shuffle|exact`，用到 `SVC(` 的程式每次執行都要在兩種方式下印出一樣的結果；舊的 `e-scale` 寫法留作會被抓到的例子。修正後 9 個程式在 6 種列順序與 tol 1e-10 下都不變。
+  - ML15 一併檢查（沒有 `SVC`）：過濾法的 F 統計量至少差 11%、前向選擇每一步至少差 0.0022、Lasso 的 0 離門檻至少 0.0031 且 `tol=1e-12` 時相同、分箱邊界離最近的列至少 0.0016，不需要改。
+- 修正後併入 main `cf876a7`（#198，382 → 383）再跑一次（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`，head 含 `0b09502`）：衝突是兩邊保留（批次 100 與 101、本文件的 CA6 ＋ SA-5 與 ML-4b），進度文件由腳本重算。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。第一次跑時說明框用了不存在的 `tone: 'info'`，TypeScript 與 build 失敗，改成 `note` 後重跑全部。
+  - **Vitest**（含科學環境與兩種 libsvm 路徑）：242 檔，7507 passed／10 skipped／0 failed。
+  - **Production build** 420 頁，洩題掃描 clean。初始 JavaScript 和 main `cf876a7` 的 build（419 頁）相比：既有的 382 個課程頁 +0 B（只有雜湊不同），37 頁完全相同，多出 ML14 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：261 passed／1 skipped／0 failed。
+  - ML14 加了說明框，重看頁面：1280、375、320 px 沒有水平溢出、沒有主控台訊息；降速 6 倍時 95 次互動最慢 31 ms。
+- **第二次 CI 失敗**（run 48886511418，`fe8e0d1`）：課程程式都過了，失敗的是新防線的自我測試。它期望舊的 `e-scale` 在 shuffle／exact 下數出和預設不同的支援向量數，但 x86 預設本來就是 93，和兩種方式相同：證明防線有效的測試本身依賴處理器。
+  - 改成看 libsvm 的步數 `n_iter_`：`exact` 的步數要多於預設（213 → 415）；`shuffle:0` 到 `shuffle:3` 四種順序的步數不能全部相同（217、176、225、236）。步數由一開始在相等梯度裡挑哪一列決定，資料加上 10⁻¹³ 的擾動也完全不變，所以在任何處理器上都成立。`tol=1e-8` 時三種方式印出的支援向量數、前四個支援向量與準確率都相同，這一項原本在 x86 就通過。
+  - `LOGIC_ISLAND_LIBSVM` 加上 `shuffle:N`（第 N 種順序），課程程式仍用 `shuffle`（第 0 種）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
 ### CA6 ＋ SA-5、SA-6：時程引擎（CA6）、SA17–SA20（2026-12-12，批次 100，`sa/ca6-engine`，疊在 `sa/md6-engine` 上、同步到 main `2be3b4a`，378 → 382）
 

@@ -1141,33 +1141,6 @@
       "merged": "fe632d1"
     },
     {
-      "id": 87,
-      "date": "2026-12-09",
-      "lessons": [
-        "CLD03",
-        "CLD04",
-        "CLD05"
-      ],
-      "commit": "8915704",
-      "tests": "主導者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 209 檔 6423 passed／9 skipped／0 failed（每一堂終端機課重播不變）；建置 359 頁；E2E 旗標關閉 133 passed，case-analysis CLD01、CLD02、CLD05 桌面與手機 6 passed，旗標開啟 175 passed；瀏覽器檢查 CLD03 終端機練習（典型錯誤失敗、參考解答通過、重設）、CLD03 與 CLD04 的 375 px；初始 JS 首頁、課綱、群島頁與 main 相同，課程頁 +46,068 位元組（gzip +15,984，E41）；洩漏掃描乾淨。network-protocol 控制項在 375 px 是 12–13 px 是既有問題（CN19 相同），另案處理。",
-      "notes": "CLD-2：建好終端機引擎階段 E41 cloud（CLD0_E41_CLOUD.md）：CLOUD_PROFILE = above(AUTOSCALING_PROFILE, ['egret'])，虛構供應商「白鷺雲」的 CLI egret（account、vm images／types／create／list／show／stop／start／terminate／resize／console、keypair、disk、ip、billing，每個指令都有說明頁），模擬帳號的機型與映像（教學用的虛構價格）、金鑰對（E7 的公鑰）、虛擬機（E7 的遠端主機，user data 由 E8 以 root 在第一次開機執行一次）、根磁碟（--keep-disk）與固定 IP；停止再啟動換公有 IP，終止刪除根磁碟。檢查 cloud-vm、cloud-disk、cloud-key，E7 的 ssh 檢查可以用 VM 的名稱（整合時修正 terminalContentProblems 原本拒絕的問題並加上測試）。既有檔案只多了 cloud 才走到的分支；RemoteHost.subnetOnly 只有 VM 會設。CLOUD_STAGES_BUILT = ['E41']。CLD03 雲端虛擬機（terminal／terminal-sim，50 分，入門：機型與映像、金鑰對與主機金鑰指紋、user data 安裝 nginx、主控台找出失敗的腳本、停止與終止對資料、IP 與費用的影響；3 個終端機練習，8 題）；CLD04 VPC 與雲端網路（network-protocol／packet-journey，50 分，中級：不重疊的 CIDR、兩個可用區的公有與私有子網路、路由表、網際網路閘道與 NAT、安全群組；subnet、table、firewall 練習，8 題）；CLD05 IAM 身分與權限（case-analysis，50 分，中級：使用者、群組與角色、JSON 政策以表格說明、明確拒絕 > 允許 > 預設拒絕與 MFA 條件、最小權限矩陣、存取金鑰的輪替與停用，CA1、CA2、CA9，9 題）。新增單元「運算、網路與身分」。系統與雲端工程群島 79／89；路線 K 全端部署 62 堂全部開放。island-capabilities 維持 missing（E42、E43、RTO）。不提真實的雲端業者，公有位址只用文件用的範圍。已發布 329 → 332（在 MIS-4b 之後合併，main `0b29645`）。mapState 維持 planned。",
-      "pr": "#159",
-      "merged": "0b29645"
-    },
-    {
-      "id": 88,
-      "date": "2026-12-10",
-      "lessons": [
-        "CLD06",
-        "CLD07"
-      ],
-      "commit": "TBD",
-      "tests": "主導者在檢查副本（main `0b29645` 合併後）執行：TypeScript、ESLint 0 個錯誤；Vitest 209 檔 6438 passed／9 skipped；建置 366 頁；E2E 旗標關 133 passed、case-analysis CLD01／02／05／06 桌面與手機 10 passed、旗標開 175 passed；洩漏掃描乾淨（見 TESTING_STATUS 的 CLD-3a 一節）。",
-      "notes": "CLD-3a：CLD06 物件儲存（case-analysis，50 分，中級：物件儲存與檔案系統、儲存類別與取回費、生命週期規則與規則前後的帳單、版本控制、封鎖公開存取 × 儲存桶政策 × 物件 ACL 的決策表、預簽章網址的到期，CA1、CA2、CA7、CA8，5 個練習，8 題）與 CLD07 託管資料庫（architecture-diagram + network-protocol，50 分，中級：DB19 的 content.ops 系統模擬——還原點、讀取複本的複寫延遲、多可用區切換與提升非同步複本時遺失的寫入——加上資料庫安全群組的 firewall 任務，4 個練習，8 題；保留期與 RTO 只在課文與測驗）。不需要新引擎。新增單元「儲存與資料庫」。CLD08 的命名等負責人決定，所以 CLD-3 拆成 CLD-3a 與 CLD-3b。不提真實的雲端業者。已發布 336 → 338（在 SA07 #154、DSY-1 #160 之後合併）。mapState 維持 planned。",
-      "pr": "TBD",
-      "merged": "TBD"
-    },
-    {
       "id": 83,
       "date": "2026-12-09",
       "lessons": [
@@ -1207,6 +1180,33 @@
       "pr": "#164"
     },
     {
+      "id": 87,
+      "date": "2026-12-09",
+      "lessons": [
+        "CLD03",
+        "CLD04",
+        "CLD05"
+      ],
+      "commit": "8915704",
+      "tests": "主導者在檢查副本執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；Vitest 完整 209 檔 6423 passed／9 skipped／0 failed（每一堂終端機課重播不變）；建置 359 頁；E2E 旗標關閉 133 passed，case-analysis CLD01、CLD02、CLD05 桌面與手機 6 passed，旗標開啟 175 passed；瀏覽器檢查 CLD03 終端機練習（典型錯誤失敗、參考解答通過、重設）、CLD03 與 CLD04 的 375 px；初始 JS 首頁、課綱、群島頁與 main 相同，課程頁 +46,068 位元組（gzip +15,984，E41）；洩漏掃描乾淨。network-protocol 控制項在 375 px 是 12–13 px 是既有問題（CN19 相同），另案處理。",
+      "notes": "CLD-2：建好終端機引擎階段 E41 cloud（CLD0_E41_CLOUD.md）：CLOUD_PROFILE = above(AUTOSCALING_PROFILE, ['egret'])，虛構供應商「白鷺雲」的 CLI egret（account、vm images／types／create／list／show／stop／start／terminate／resize／console、keypair、disk、ip、billing，每個指令都有說明頁），模擬帳號的機型與映像（教學用的虛構價格）、金鑰對（E7 的公鑰）、虛擬機（E7 的遠端主機，user data 由 E8 以 root 在第一次開機執行一次）、根磁碟（--keep-disk）與固定 IP；停止再啟動換公有 IP，終止刪除根磁碟。檢查 cloud-vm、cloud-disk、cloud-key，E7 的 ssh 檢查可以用 VM 的名稱（整合時修正 terminalContentProblems 原本拒絕的問題並加上測試）。既有檔案只多了 cloud 才走到的分支；RemoteHost.subnetOnly 只有 VM 會設。CLOUD_STAGES_BUILT = ['E41']。CLD03 雲端虛擬機（terminal／terminal-sim，50 分，入門：機型與映像、金鑰對與主機金鑰指紋、user data 安裝 nginx、主控台找出失敗的腳本、停止與終止對資料、IP 與費用的影響；3 個終端機練習，8 題）；CLD04 VPC 與雲端網路（network-protocol／packet-journey，50 分，中級：不重疊的 CIDR、兩個可用區的公有與私有子網路、路由表、網際網路閘道與 NAT、安全群組；subnet、table、firewall 練習，8 題）；CLD05 IAM 身分與權限（case-analysis，50 分，中級：使用者、群組與角色、JSON 政策以表格說明、明確拒絕 > 允許 > 預設拒絕與 MFA 條件、最小權限矩陣、存取金鑰的輪替與停用，CA1、CA2、CA9，9 題）。新增單元「運算、網路與身分」。系統與雲端工程群島 79／89；路線 K 全端部署 62 堂全部開放。island-capabilities 維持 missing（E42、E43、RTO）。不提真實的雲端業者，公有位址只用文件用的範圍。已發布 329 → 332（在 MIS-4b 之後合併，main `0b29645`）。mapState 維持 planned。",
+      "pr": "#159",
+      "merged": "0b29645"
+    },
+    {
+      "id": 88,
+      "date": "2026-12-10",
+      "lessons": [
+        "CLD06",
+        "CLD07"
+      ],
+      "commit": "TBD",
+      "tests": "主導者在檢查副本（main `0b29645` 合併後）執行：TypeScript、ESLint 0 個錯誤；Vitest 209 檔 6438 passed／9 skipped；建置 366 頁；E2E 旗標關 133 passed、case-analysis CLD01／02／05／06 桌面與手機 10 passed、旗標開 175 passed；洩漏掃描乾淨（見 TESTING_STATUS 的 CLD-3a 一節）。",
+      "notes": "CLD-3a：CLD06 物件儲存（case-analysis，50 分，中級：物件儲存與檔案系統、儲存類別與取回費、生命週期規則與規則前後的帳單、版本控制、封鎖公開存取 × 儲存桶政策 × 物件 ACL 的決策表、預簽章網址的到期，CA1、CA2、CA7、CA8，5 個練習，8 題）與 CLD07 託管資料庫（architecture-diagram + network-protocol，50 分，中級：DB19 的 content.ops 系統模擬——還原點、讀取複本的複寫延遲、多可用區切換與提升非同步複本時遺失的寫入——加上資料庫安全群組的 firewall 任務，4 個練習，8 題；保留期與 RTO 只在課文與測驗）。不需要新引擎。新增單元「儲存與資料庫」。CLD08 的命名等負責人決定，所以 CLD-3 拆成 CLD-3a 與 CLD-3b。不提真實的雲端業者。已發布 336 → 338（在 SA07 #154、DSY-1 #160 之後合併）。mapState 維持 planned。",
+      "pr": "TBD",
+      "merged": "TBD"
+    },
+    {
       "id": 89,
       "date": "2026-12-11",
       "lessons": [
@@ -1222,6 +1222,19 @@
       "merged": "94cbe9a"
     },
     {
+      "id": 90,
+      "date": "2026-12-11",
+      "lessons": [
+        "DSY11",
+        "DSY12"
+      ],
+      "commit": "76ae560",
+      "tests": "主導者在隔離副本執行（內容提交 76ae560，從 main 94cbe9a 開始）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 216 檔 6203 passed／435 skipped／0 failed；Production build 379 個 HTML，初始 JavaScript 與 DSY-3 合併後的樹相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls、model-diagram，桌機與手機）563 passed／9 skipped／0 failed；洩題掃描乾淨。合併 main 之前的同一批內容另外跑過渲染矩陣 96 次與完成流程、全課 console 掃描（只有預期清單的 4 堂）、375 與 320 px 的 4565 個控制項（全部不小於 16 px）。#172、#179 合併後併入 main f93ed2f 再跑一次，結果見 docs/handoff/TESTING_STATUS.md 的 DSY-4 一節。",
+      "notes": "DSY-4：設計系統島發布 DSY11、DSY12，12 堂全部完成，沒有新的能力、活動或引擎階段。DSY11 治理與貢獻流程（50 分，進階，model-diagram 的 BPMN 與 case-analysis 配對，活動 process-model：兩張範例圖、一個以 14 條需求檢查的建圖練習；個案：組織適合哪一種治理、提案照決策表處理、算採用率、分辨指標說了什麼）；DSY12 設計系統島綜合專題：一個迷你設計系統（100 分，進階，challenge-stages：中級面板四個 token 別名在兩個主題檢查、元件規格 matrix、HTML 片段 W18c、挑戰模式從空白寫公告元件、文件決策表與版本計畫 classify）。DSY_SHAPES 加上兩列，dsyFromBlueprint 認得 MD1、MD2。新單元「治理與綜合專題」。DSY01、DSY09 提到 DSY11 的文字拿掉「（規劃中）」。已發布 +2（設計系統島 10 → 12／12；#179 先合併，349 → 351）；批次編號 90。",
+      "pr": "#180",
+      "merged": "45e0ef9"
+    },
+    {
       "id": 91,
       "date": "2026-12-11",
       "lessons": [
@@ -1235,19 +1248,6 @@
       "notes": "ML-1：機器學習島開放（AI 群島第五座開放的島，前綴 ML，ISLAND_IDS 排在 ai-foundations 之後），發布 ML01–ML04，沿用 ml-explorer（ENG-ML1a）與 python-code 的 science 環境（PY1），沒有新的能力、活動或引擎階段。逐課的 ML_SHAPES 與 mlFromBlueprint。ML01 機器學習工作流程（45 分，入門，只有互動實驗：該不該用機器學習、三種學習、切分、基準）；ML02 NumPy 與 pandas（60 分，入門：向量化、切片、廣播、DataFrame、groupby、缺失值；效能比較呼叫次數與記憶體，不印執行時間）；ML03 探索式資料分析（55 分，入門：一格打錯的營業額如何變成錯的結論，相關不等於因果，EDA 摘要）；ML04 前處理與切分（60 分，入門：補值、縮放、編碼、三份切分、三種資料洩漏的分數對照、Pipeline）。ML02–ML04 共 18 個範例與 9 題程式練習由 CI 以鎖定版本的套件實際執行；網站不執行 Python，頁面標示四種內容。另修正資料探索器的兩個輸入框在手機上小於 16 px（樣式的優先順序蓋過全站的字級下限）。已發布 +4（345 → 349；機器學習島 0 → 4／25）；批次編號 91（89 DSY-3、90 DSY-4 已先保留）。mapState 仍是 planned。",
       "pr": "#179",
       "merged": "f93ed2f"
-    },
-    {
-      "id": 90,
-      "date": "2026-12-11",
-      "lessons": [
-        "DSY11",
-        "DSY12"
-      ],
-      "commit": "76ae560",
-      "tests": "主導者在隔離副本執行（內容提交 76ae560，從 main 94cbe9a 開始）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 216 檔 6203 passed／435 skipped／0 failed；Production build 379 個 HTML，初始 JavaScript 與 DSY-3 合併後的樹相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls、model-diagram，桌機與手機）563 passed／9 skipped／0 failed；洩題掃描乾淨。合併 main 之前的同一批內容另外跑過渲染矩陣 96 次與完成流程、全課 console 掃描（只有預期清單的 4 堂）、375 與 320 px 的 4565 個控制項（全部不小於 16 px）。#172、#179 合併後併入 main f93ed2f 再跑一次，結果見 docs/handoff/TESTING_STATUS.md 的 DSY-4 一節。",
-      "notes": "DSY-4：設計系統島發布 DSY11、DSY12，12 堂全部完成，沒有新的能力、活動或引擎階段。DSY11 治理與貢獻流程（50 分，進階，model-diagram 的 BPMN 與 case-analysis 配對，活動 process-model：兩張範例圖、一個以 14 條需求檢查的建圖練習；個案：組織適合哪一種治理、提案照決策表處理、算採用率、分辨指標說了什麼）；DSY12 設計系統島綜合專題：一個迷你設計系統（100 分，進階，challenge-stages：中級面板四個 token 別名在兩個主題檢查、元件規格 matrix、HTML 片段 W18c、挑戰模式從空白寫公告元件、文件決策表與版本計畫 classify）。DSY_SHAPES 加上兩列，dsyFromBlueprint 認得 MD1、MD2。新單元「治理與綜合專題」。DSY01、DSY09 提到 DSY11 的文字拿掉「（規劃中）」。已發布 +2（設計系統島 10 → 12／12；#179 先合併，349 → 351）；批次編號 90。",
-      "pr": "#180",
-      "merged": "45e0ef9"
     },
     {
       "id": 92,
@@ -1344,7 +1344,9 @@
       ],
       "commit": "17f5a37",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-4 一節。",
-      "notes": "ML-4：機器學習島再開放 ML11–ML13，沿用 ml-explorer 的 decision-tree-explorer（ENG-ML4a）與 python-code 的 science 環境，沒有新的能力、活動或引擎階段。ML11 決策樹（55 分，中級，沒有 Python：Gini 不純度與資訊增益、最好的第一個問題、矩形的決策邊界、深度與葉子最少列數、用驗證集選深度）；ML12 Bagging 與隨機森林（60 分，中級：高變異、抽後放回、投票、特徵抽樣、袋外分數、樹的數量）；ML13 梯度提升（60 分，中級：殘差擬合、學習率與輪數、提早停止、偏差與變異、HistGradientBoosting）。ML12、ML13 共 12 個範例與 6 題程式練習由 CI 以鎖定版本的套件實際執行。新單元「樹與集成：一棵樹到一整片森林」。已發布 +3（機器學習島 10 → 13／25）；批次編號 98。mapState 仍是 planned。"
+      "notes": "ML-4：機器學習島再開放 ML11–ML13，沿用 ml-explorer 的 decision-tree-explorer（ENG-ML4a）與 python-code 的 science 環境，沒有新的能力、活動或引擎階段。ML11 決策樹（55 分，中級，沒有 Python：Gini 不純度與資訊增益、最好的第一個問題、矩形的決策邊界、深度與葉子最少列數、用驗證集選深度）；ML12 Bagging 與隨機森林（60 分，中級：高變異、抽後放回、投票、特徵抽樣、袋外分數、樹的數量）；ML13 梯度提升（60 分，中級：殘差擬合、學習率與輪數、提早停止、偏差與變異、HistGradientBoosting）。ML12、ML13 共 12 個範例與 6 題程式練習由 CI 以鎖定版本的套件實際執行。新單元「樹與集成：一棵樹到一整片森林」。已發布 +3（機器學習島 10 → 13／25）；批次編號 98。mapState 仍是 planned。",
+      "pr": "#194",
+      "merged": "2161415"
     },
     {
       "id": 99,
@@ -1374,6 +1376,16 @@
       "commit": "45aa952",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 CA6 ＋ SA-5、SA-6 一節。",
       "notes": "SA-5、SA-6：系統分析與設計島發布 SA17–SA20，同一批建好 case-analysis 的引擎階段 CA6（要徑法、甘特圖與時程探索器、團隊速度；SA0 §28），沒有新的能力或活動。SA17 專案規劃、估算與風險管理（65 分，中級）。SA18 系統建置、版本管理與上線轉換（65 分，進階）。SA19 軟體維護與演進（75 分，進階）。SA20 系統分析與設計島綜合專題（90 分，進階）。兩個新單元：專案、上線與維護，以及綜合專題。已發布 378 → 382，系統分析與設計島 20 堂全部完成（16 → 20／20）；批次編號 100（由協調者分配）。"
+    },
+    {
+      "id": 101,
+      "date": "2026-12-12",
+      "lessons": [
+        "ML14"
+      ],
+      "commit": "79c35d5",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-4b 一節。",
+      "notes": "ML-4b：機器學習島再開放 ML14，用新的引擎階段 ENG-ML5a：支援向量機（src/lib/ml/svm.ts，內點法解 SVC 的對偶問題，線性、多項式與 RBF 核）與 classification-explorer 的 margin 探索器（自己擺一條線、決策邊界與街、C 與準確率、三種核），沒有新的能力或活動。ML14 支援向量機 SVM（60 分，進階：內積與點到線的距離、最大間隔與支援向量、決策值、軟間隔與 C、核技巧、多項式與 RBF 核、γ 與過擬合、縮放與資料規模）。6 個範例與 3 題程式練習由 CI 以鎖定版本的套件實際執行；引擎另和 scikit-learn 的 SVC 比對 15 組。新單元「支援向量機：最寬的街」。已發布 +1（機器學習島 13 → 14／25）；批次編號 101（99、100 是 SA 線預留的）。mapState 仍是 planned。"
     }
   ]
 }
