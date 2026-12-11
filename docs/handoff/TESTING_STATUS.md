@@ -116,6 +116,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - E2E（同上 6 個 spec，桌機與手機）：**541 passed／9 skipped／0 failed**，前面修正的測試也通過。
 - 洩題掃描：`.next` 6893 段文字、`origin/main..eb317d6` 44 段文字，都沒有私有題目的內容。
 
+再合併 main `0103ba1`（#177 ENG-ML1b）之後的樹 `4b44cec`（衝突仍然只有本檔，兩段都保留）：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：216 檔、6198 passed／435 skipped／0 failed。多出的略過是 #177 的科學 Python 測試，本機沒有安裝那組套件；CI 的 `ml-python` 會執行。
+- Production build 377 個 HTML；初始 JavaScript 與上一棵樹相同。
+- E2E（桌機與手機）`webcode-lessons`、`case-analysis`、`curriculum` 裡設計系統島的項目：46 passed。六個 spec 的完整執行是上一棵樹的結果。
+- 洩題掃描：`.next` 4346 段文字、`origin/main..4b44cec` 49 段文字，都沒有私有題目的內容。
+
 - 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了面板檢查所列的文字與外框。
 
 ### ENG-ML1b（PY1）：科學 Python 的驗證環境（2026-12-11，`ml/1b-python-env`，疊在 `ml/1-data-explorer`，+0）
