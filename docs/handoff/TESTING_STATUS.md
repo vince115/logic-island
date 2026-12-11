@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### ML-4b：ENG-ML5a 支援向量機與 ML14（2026-12-12，`ml/8-svm`，從 main `2161415` 開始，+1）
+### ML-4b：ENG-ML5a 支援向量機與 ML14（2026-12-12，`ml/8-svm`，從 main `2161415` 開始，併入 main `2be3b4a`（#196）後 379，+1）
 
 - 引擎：`src/lib/ml/svm.ts`（內點法解 SVC 的對偶問題；線性、多項式、RBF 核）與 margin 探索器（[ML5A_SVM_EXPLORER](../curriculum/ML5A_SVM_EXPLORER.md)），由 `ml-entry` 延後載入。課程：ML14 支援向量機 SVM，批次 101。
 - 新增的測試：`ml-svm`（手解的例子、KKT 條件、決定性、街寬、查詢與驗證器的拒絕）、`margin-explorer-dom`；`python-science` 加上和 scikit-learn `SVC(tol=1e-8)` 的 15 組比對（測試列的決策值差 0.005 以內、準確率相同、支援向量的集合相同）；`e2e/ml-lessons` 的 margin 探索器以「決策邊界與街」切換。
@@ -94,6 +94,12 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **Production build** 通過，411 頁；建置輸出的洩題掃描 clean。初始 JavaScript 和 main `2161415` 的 build 相比：既有的 373 個課程頁位元組數相同（+0 B，只有檔案雜湊不同），其餘 37 頁完全相同；多出 ML14 一頁。
   - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：261 passed／1 skipped／0 failed。
   - ML14 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時，95 次互動最慢 33 ms（預算 100 ms）。
+- 併入 main `2be3b4a` 之後重跑（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）。衝突都是兩邊保留：`course-production.json` 的批次 99 與 101、本文件的 SA-4 與 ML-4b 兩節、`world-paths` 的註解；進度文件由腳本重算（379／520，`--check` 是最新的）。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境的 Python）：240 檔，7450 passed／10 skipped／0 failed。
+  - **Production build** 通過，416 頁；建置輸出的洩題掃描 clean。初始 JavaScript 和 main `2be3b4a` 的 build（415 頁）相比：既有的 378 個課程頁位元組數相同（+0 B，只有檔案雜湊不同），其餘 37 頁完全相同；多出 ML14 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：261 passed／1 skipped／0 failed。
+  - ML14 的頁面程式在合併中沒有變動，溢出、主控台與降速的結果沿用合併前那一次。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
 ### ENG-MD6 ＋ SA-4：架構圖與 C4（MD6）、SA12–SA16（2026-12-12，批次 99，`sa/md6-engine`，從 main `ab60ab0` 開始、同步到 main `2161415`，373 → 378）
