@@ -175,6 +175,10 @@
   color: var(--text);
   font: inherit;
 }
+/* WebKit drops a styled select's min-height (tests/select-height.test.ts), so the menu has the height too. */
+.select {
+  height: 36px;
+}
 .numberInput[aria-invalid] {
   border-color: var(--cur-bad);
 }
