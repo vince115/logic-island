@@ -6,11 +6,11 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 370 |
-| 規劃中課程 | 150 |
+| 已發布課程 | 373 |
+| 規劃中課程 | 147 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 71.2% |
-| 最近一批（第 97 批）完成 | 5 堂（UX05、UX06、UX07、UX08、UX09） |
+| 整體覆蓋率 | 71.7% |
+| 最近一批（第 98 批）完成 | 3 堂（ML11、ML12、ML13） |
 | 可完整學完的學習路線 | 4 條（APCS／資訊科學基礎、網路與系統、前端工程、全端部署）／12 條 |
 
 ## 批次
@@ -109,9 +109,10 @@
 | 92 | 2026-12-11 | UX01、UX02、UX03、UX04 | `83c9dd7` | #183 | `3f23f8c` | 見 docs/handoff/TESTING_STATUS.md 的 UX-1 一節。 |
 | 93 | 2026-12-11 | SA08、SA09 | `da68f82` | #184 | `43aa305` | 見 docs/handoff/TESTING_STATUS.md 的 SA-2c 一節。 |
 | 94 | 2026-12-11 | ML05、ML06、ML07 | `99a25a7` | #188 | `77e3b14` | 見 docs/handoff/TESTING_STATUS.md 的 ML-2 一節。 |
-| 95 | 2026-12-11 | ML08、ML09、ML10 | `6cac493` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-3 一節。 |
+| 95 | 2026-12-11 | ML08、ML09、ML10 | `6cac493` | #192 | `6872868` | 見 docs/handoff/TESTING_STATUS.md 的 ML-3 一節。 |
 | 96 | 2026-12-11 | SA10、SA11 | `1ac32f9` | #187 | `ab60ab0` | 見 docs/handoff/TESTING_STATUS.md 的 SA-3a 一節。 |
 | 97 | 2026-12-11 | UX05、UX06、UX07、UX08、UX09 | `47766a6` | #189 | `349cc5f` | 見 docs/handoff/TESTING_STATUS.md 的 UX-2 一節。 |
+| 98 | 2026-12-12 | ML11、ML12、ML13 | `17f5a37` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-4 一節。 |
 
 ## 各區域與島嶼
 
@@ -126,7 +127,7 @@
 | 程式與資訊群島 | 系統分析與設計島 | SA | 11 | 9 | 55.0% |
 | 程式與資訊群島 | 管理資訊系統島 | MIS | 14 | 6 | 70.0% |
 | AI 人工智慧群島 | AI 基礎島 | AIF | 20 | 0 | 100.0% |
-| AI 人工智慧群島 | 機器學習島 | ML | 10 | 15 | 40.0% |
+| AI 人工智慧群島 | 機器學習島 | ML | 13 | 12 | 52.0% |
 | AI 人工智慧群島 | 深度學習島 | DL | 0 | 25 | 0.0% |
 | AI 人工智慧群島 | 大型語言模型島 | LLM | 3 | 22 | 12.0% |
 | AI 人工智慧群島 | 生成式 AI 島 | GEN | 2 | 18 | 10.0% |
@@ -387,12 +388,12 @@
 | ML05 | 線性迴歸 | 完成 | 100% | 活動 regression-explorer | 通過 | `99a25a7` | 已發布 |
 | ML06 | 過擬合與欠擬合 | 完成 | 100% | 活動 regression-explorer | 通過 | `99a25a7` | 已發布 |
 | ML07 | 正則化：Ridge 與 Lasso | 完成 | 100% | 活動 regression-explorer | 通過 | `99a25a7` | 已發布 |
-| ML08 | k-NN 最近鄰分類 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已完成（待合併） |
-| ML09 | 邏輯迴歸 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已完成（待合併） |
-| ML10 | 單純貝氏分類器 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已完成（待合併） |
-| ML11 | 決策樹 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| ML12 | 集成學習：Bagging 與隨機森林 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| ML13 | 梯度提升 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML08 | k-NN 最近鄰分類 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已發布 |
+| ML09 | 邏輯迴歸 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已發布 |
+| ML10 | 單純貝氏分類器 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已發布 |
+| ML11 | 決策樹 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `17f5a37` | 已完成（待合併） |
+| ML12 | 集成學習：Bagging 與隨機森林 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `17f5a37` | 已完成（待合併） |
+| ML13 | 梯度提升 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `17f5a37` | 已完成（待合併） |
 | ML14 | 支援向量機 SVM | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | ML15 | 特徵工程 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | ML16 | k-means 分群 | 規劃中 | 大綱 | — | — | — | 規劃中 |

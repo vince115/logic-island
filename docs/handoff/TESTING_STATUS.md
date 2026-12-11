@@ -82,6 +82,41 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ML-4：機器學習島 ML11–ML13（2026-12-12，`ml/7-decision-trees`，疊在 ENG-ML4a `5c0478d`，+3）
+
+- 三堂課：ML11 決策樹（沒有 Python）、ML12 Bagging 與隨機森林、ML13 梯度提升；批次 98。沒有新的能力、活動或引擎階段。
+- 改到的既有測試：列舉課程的 `curriculum`、`python-capability`、`world-paths`、路由快照與 `e2e/phone-controls` 加上三堂課，沒有放寬。
+- 課文裡瀏覽器互動的數字由 `src/lib/ml/tree.ts` 獨立重算核對過；12 個 Python 範例與 6 題程式練習由 `tests/python-science.test.ts` 實際執行（最慢的一題本機約 9–12 秒，每項上限 30 秒）。
+- 結果（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境的 Python）：230 個檔案、7123 passed／10 skipped／0 failed。
+  - **Production build** 通過，403 頁。初始 JavaScript：和 `5c0478d` 相比，既有的 400 頁檔案雜湊全部相同（單一入口生效，+0 B）；和 main `77e3b14` 相比，360 個課程頁各 −645 B，其餘 37 頁位元組數相同。
+  - **洩題掃描**：建置輸出與 `origin/main..HEAD` 都是 clean（後者在 commit 之後再跑一次）。
+  - **E2E**（桌機與 iPhone 13，Chromium，2 個 worker；`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`island-interactions`、`regional-world`、`home-databases`、`case-analysis`、`model-diagram`）：467 passed／14 skipped／**1 failed**。
+  - 失敗的一項和 ML-4 無關：`model-diagram` 的 SA09（桌機）量到 `sa09-x-reserve` 的「預約紀錄」與「+ 排定順位()：int」超出方框。它時過時不過；單獨重跑同一項（桌機，1 個 worker，各 6 次），main `77e3b14` 的建置失敗 4 次，`5c0478d` 失敗 1 次，ML-4 失敗 0 次。另一輪 ML-4 單獨重跑 3 次失敗 2 次。沒有修改這項測試，原因還沒查，交給系統分析線。
+  - 三堂課在 1280、375、320 px 沒有水平捲動、沒有 console 訊息；CPU 降速 6 倍時，199 次操作最慢 60 ms（上限 100 ms）。
+- 併入 main `6872868`（SA-3a #187、UX-2 #189、ML-3 #192 之後，`ab6ffe7`，合併後 **373／520**）重跑一輪（隔離副本）；之後再併入 `8f74dad`（#193，治理文件與 `scripts/status-report.ts`），只重跑 TypeScript、ESLint 與進度文件的檢查：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；build 輸出與 `origin/main..HEAD` 的歷史洩題掃描乾淨。
+  - 完整 Vitest（含科學 Python）235 檔，7269 passed／10 skipped／0 failed。
+  - Production build 410 頁（多 ML11–ML13 三頁）；和 main `6872868` 的 build 相比，370 個課程頁的初始 JavaScript 各少 1,173 B，其餘 37 頁大小相同。
+  - E2E（同前九個 spec，桌機 1440 與 iPhone 13，Chromium）：495 passed／14 skipped／**1 failed**。失敗的是 `model-diagram` 的 SA11（桌機）：`sa11-x-inversion` 的圖上文字量到「超出方框」。
+  - 這項時過時不過：緊接著在 ML-4 的建置單獨重跑（連同 SA09），18 次失敗 2 次（SA11 的 `sa11-x-segregation`）；之後 84 次全部通過。main `6872868` 的建置重跑 108 次全部通過，所以**這次沒有在 main 上重現**；同一個檢查（SA09）先前在 main `77e3b14` 的建置失敗過（見上）。原因還沒查明。ML-4 沒有改到建模圖的程式或 SA 的課；這個 spec 由 SA 線處理，這裡沒有修改它。
+  - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，199 次互動最慢 66 ms（預算 100 ms）。
+- **CI 的 `ml-python` 失敗**（run 48848084651，`83fb7d9`）：`ml12-e-forest` 的「max_features= 2」袋外 0.795 → 0.805，`ml12-e-steady` 的森林最低 0.806 → 0.805、一致 60.0% → 59.9%。原因：scikit-learn 的 Gini 分數 `−n右 × g右 − n左 × g左`，ARM 的建置併成一次捨入（反組譯看得到 `fmsub`），x86 分兩次；同分的切法因此選得不同。在本機把這個分數換成 x86 的寫法，重跑得到的正是 CI 的數字。修正見 `25647e6`：改 ML12 兩個範例與 ML13 的 `ml13-e-stages`、`ml13-x-choose` 一組測資，課文與檢查一起改，沒有放寬比對。ML12、ML13 的每個程式在三種捨入寫法下輸出都相同；ML13 另在目標值差 10⁻¹³ 下重跑 30 次不變；ML04 的 k-NN 同距離不會改變投票。規則寫進 [ML1B](../curriculum/ML1B_SCIENTIFIC_PYTHON.md) §3。
+- 修正並併入 main `7697ca5`（FIX-SELECT #195）之後重跑（隔離副本）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；進度文件是最新的；完整 Vitest（含科學 Python）236 檔，7272 passed／10 skipped／0 failed；build 410 頁，輸出的洩題掃描乾淨；E2E（`ml-lessons`、`phone-controls`、`select-height`、`curriculum`，桌機與 iPhone 13，Chromium）253 passed／1 skipped／0 failed。其他五個 spec 沒有重跑：這次只改了 ML12、ML13 的課文與程式，以及 main 的選單樣式。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
+
+### ENG-ML4a：決策樹引擎 ME3 與單一延後載入入口（2026-12-12，`ml/7-decision-trees`，疊在 ML-3 `c5c11dd`，+0）
+
+- 新增 `src/lib/ml/tree.ts`、決策樹與集成探索器（[ML4A_TREE_EXPLORER](../curriculum/ML4A_TREE_EXPLORER.md)），以及 ML 探索器的單一延後載入入口（同文件 §7）。
+- 新增的測試：`ml-tree`、`tree-explorer-dom`、`ml-lazy`（`ml-lazy.tsx` 只能載入入口；探索器的樣式都由入口帶）；`python-science` 加上和 scikit-learn 的比對；`e2e/ml-lessons` 每堂課加一項：關掉 JavaScript 時探索器已經有樣式。
+- 單一入口的結果（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`，400 頁）：
+  - 初始 JavaScript 和 main `77e3b14` 相比：360 個課程頁各 **−645 B**（改之前是 +1,114 B，也就是少了 1,759 B）；其餘 37 頁位元組數相同，但打包工具把框架模組換到另一個共用檔，所以檔案雜湊不同。
+  - 之後新增探索器只會加大 `ml-entry` 的檔案（4.8 KB），非機器學習課不再變大。
+  - 機器學習課的代價：探索器可以操作的時間，慢速 4G（延遲 150 ms、1.6 Mbps、CPU 降速 4 倍）從約 5.7–5.9 秒變成約 5.8–6.0 秒，晚 60–210 ms；快速網路晚 10–30 ms。傳輸量沒有變多（少 5–13 KB）。
+  - TypeScript、ESLint（改到的檔案）0 個錯誤；相關的 13 個 Vitest 檔 295 passed；E2E（桌機與 iPhone 13，Chromium）`ml-lessons`、`phone-controls`、`curriculum` 201 passed／1 skipped／0 failed。
+- 完整 Vitest、完整 E2E 與洩題掃描隨 ML-4 一起跑（上一節）；沒有涵蓋：真機、Firefox、WebKit。
+
 ### FIX-SELECT：選單在 WebKit 的高度（2026-12-12，`fix/select-height`，從 main `349cc5f` 開始，+0）
 
 - **問題**（ML 線在 Playwright WebKit 量到，這裡重現）：有自己的框線或背景的 `<select>`，WebKit 會把它的 `min-height` 換成文字的高度，只認 `height`。`globals.css` 給所有選單 `height: 35px`，所以設計成 36–44 px 的選單變成 35 px；元件寫了 `height: auto` 的變成 20–27 px。Chromium 與 Firefox 沒有這個問題，文字欄位、按鈕等其他控制項在 WebKit 也沒有。

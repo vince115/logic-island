@@ -291,6 +291,98 @@
   margin: 0;
 }
 
+/* ENG-ML4a: a decision tree as a nested list, and the rows (or votes) of a forest as chips. */
+.tree {
+  --ml-1: #257de0;
+  --ml-2: #f47230;
+  --ml-3: #00b894;
+}
+.chips {
+  --ml-1: #257de0;
+  --ml-2: #f47230;
+  --ml-3: #00b894;
+}
+:global([data-theme='dark']) :is(.tree, .chips) {
+  --ml-1: #338ced;
+  --ml-2: #e76624;
+  --ml-3: #00a888;
+}
+.tree,
+.tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tree ul {
+  margin-left: 10px;
+  padding-left: 8px;
+  border-left: 2px solid var(--border-strong);
+}
+.node {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 3px 0;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: var(--text-sm);
+}
+.node[data-leaf] {
+  border-style: dashed;
+}
+.node[data-on] {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.node strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.node small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+.side {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--border);
+  font-size: var(--text-xs);
+}
+.here {
+  color: var(--accent);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+}
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+}
+.chips li[data-out] {
+  border-style: dashed;
+  color: var(--muted);
+}
+.chips li[data-many] {
+  background: var(--soft);
+  font-weight: 700;
+}
+
 /* Tables. */
 .tableWrap {
   overflow-x: auto;

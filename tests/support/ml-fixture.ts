@@ -5,6 +5,7 @@ import type { MlDataset } from '@/lib/ml/data';
 import type { MlExercise, MlLessonContent } from '@/lib/ml/lesson';
 import type { PrepSpec } from '@/lib/ml/prep';
 import type { RegressionSpec } from '@/lib/ml/regression';
+import type { BoostSpec, ForestSpec, TreeSpec } from '@/lib/ml/tree';
 
 /*
  * ENG-ML1a: a complete lesson content for the ml-explorer capability, with the problems a lesson wants found in its data
@@ -134,6 +135,21 @@ export const classificationContent = (): MlLessonContent => ({
     { type: 'classification', id: 'renew-curve', title: '會不會續約', description: '調一條 S 曲線。', dataset: 'members', views: ['sigmoid', 'threshold', 'loss'], classification: renewal({ features: ['visits'], scale: 'none' }),
       sigmoid: { weight: { min: -1, max: 1, step: 0.05, start: 0 }, bias: { min: -10, max: 10, step: 0.1, start: 0 } } },
     { type: 'bayes', id: 'spam', title: '垃圾訊息', description: '數一數每個詞。', dataset: 'messages', views: ['words', 'message', 'score', 'table'], bayes: spam(), messages: ['免費 領取 大獎', '明天 開會', '免費 明天 外星人'] },
+  ],
+  exercises: [],
+});
+
+// ---- ENG-ML4a -----------------------------------------------------------------------------------------------------
+export const tree = (patch: Partial<TreeSpec> = {}): TreeSpec => ({ features: ['length', 'width'], target: 'kind', split: { test: 0.3, seed: 5 }, criterion: 'gini', maxDepth: 3, minLeaf: 1, ...patch });
+export const forest = (patch: Partial<ForestSpec> = {}): ForestSpec => ({ kind: 'forest', features: ['length', 'width'], target: 'kind', split: { test: 0.3, seed: 5 }, trees: 15, maxDepth: 4, minLeaf: 1, maxFeatures: 1, seed: 1, ...patch });
+export const boosting = (patch: Partial<BoostSpec> = {}): BoostSpec => ({ kind: 'boosting', features: ['x'], target: 'y', split: { test: 0.25, validation: 0.25, seed: 3 }, rounds: 60, rate: 0.1, maxDepth: 2, minLeaf: 1, ...patch });
+/** A lesson's content on trees, with every view. */
+export const treeContent = (): MlLessonContent => ({
+  datasets: [leaves(), curve()],
+  explorers: [
+    { type: 'tree', id: 'leaf-tree', title: '葉子的決策樹', description: '一次問一個問題。', dataset: 'leaves', views: ['split', 'tree', 'boundary', 'depths', 'table'], tree: tree(), point: { length: 7, width: 50 } },
+    { type: 'ensemble', id: 'leaf-forest', title: '葉子的森林', description: '很多棵樹投票。', dataset: 'leaves', views: ['bootstrap', 'votes', 'trees', 'stability', 'table'], ensemble: forest(), point: { length: 7, width: 50 } },
+    { type: 'ensemble', id: 'curve-boosting', title: '一輪一輪補', description: '每一棵樹補前面的殘差。', dataset: 'curve', views: ['residuals', 'rounds', 'table'], ensemble: boosting() },
   ],
   exercises: [],
 });

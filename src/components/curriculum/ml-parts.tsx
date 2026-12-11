@@ -25,9 +25,9 @@ export function Choose({ label, value, options, set }: { label: string; value: s
 }
 export const asOptions = (columns: readonly MlColumn[]) => columns.map(c => ({ id: c.id, label: named(c) }));
 
-export function Seed({ seed, set }: { seed: number; set: (seed: number) => void }) {
+export function Seed({ seed, set, label = '切分的亂數種子' }: { seed: number; set: (seed: number) => void; label?: string }) {
   const id = useId(), [text, setText] = useState(String(seed)), good = (t: string) => /^\d+$/.test(t.trim()) && isSeed(Number(t));
-  return <div className={styles.control}><label htmlFor={id}>切分的亂數種子</label>
+  return <div className={styles.control}><label htmlFor={id}>{label}</label>
     <input id={id} inputMode="numeric" value={text} aria-invalid={!good(text) || undefined} aria-describedby={good(text) ? undefined : `${id}-note`} onChange={e => { const t = e.target.value; setText(t); if (good(t)) set(Number(t)); }}/>
     {!good(text) && <span id={`${id}-note`} className={styles.warn}>種子要是 0 到 {MAX_SEED} 的整數；目前仍使用 {seed}。</span>}</div>;
 }

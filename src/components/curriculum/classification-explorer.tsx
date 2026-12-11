@@ -1,15 +1,15 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { axisFor, shownLarge, shownNumber, shownSmall, type Axis } from '@/lib/ml/chart';
-import { accuracyByK, accuracyOf, bestCurve, binaryPoints, classesOf, classificationProblems, classify, classOf, confusionAt, curveLoss, fitClassifier, NOISE_DRAWS, neighborsOf, PENALTIES, positives, regionsOf, scoreClassifier, scoresOf, sigmoid, withNoise,
+import { accuracyByK, accuracyOf, bestCurve, binaryPoints, classesOf, classificationProblems, classify, confusionAt, curveLoss, fitClassifier, NOISE_DRAWS, neighborsOf, PENALTIES, positives, regionsOf, scoreClassifier, scoresOf, sigmoid, withNoise,
   type Classifier, type ClassificationSpec, type ClassifierModel, type Distance } from '@/lib/ml/classification';
-import { columnOf, decimalsOf, rowsOf, shownCell, type MlColumn, type MlDataset } from '@/lib/ml/data';
+import { columnOf, decimalsOf, rowsOf, shownCell, type MlDataset } from '@/lib/ml/data';
 import { DEFAULT_MAX_K, type ClassificationExplorer, type ClassificationView } from '@/lib/ml/lesson';
 import { PARTS, type Part } from '@/lib/ml/prep';
-import { median, numbers } from '@/lib/ml/stats';
-import { log, roundTo } from '@/lib/ml/strict';
-import { Choose, ExplorerFrame, high, KIND, Legend, low, MARKERS, named, PART_LABEL, percent, Plot, polyline, Range, Seed, shares, type Place } from './ml-parts';
+import { log } from '@/lib/ml/strict';
+import { Choose, ExplorerFrame, high, KIND, Legend, low, MARKERS, named, PART_LABEL, percent, Plot, polyline, Range, Seed, shares } from './ml-parts';
+import { Plane, PointControls, Star, usePoint } from './ml-plane';
 import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
 
@@ -65,46 +65,12 @@ function Scores({ dataset, clf }: { dataset: MlDataset; clf: Classifier }) {
 }
 
 // ---- the plane ----------------------------------------------------------------------------------------------------
-const axes = (d: MlDataset, spec: ClassificationSpec): [Axis, Axis] => {
-  const [x, y] = spec.features.map(f => { const v = numbers(d, f); return axisFor(low(v), high(v)); });
-  return [x, y];
-};
-/** The cells of one class, each run along a row as one rectangle of a single path. */
-function regionPath(grid: number[][], k: number, x: Axis, y: Axis, px: Place, py: Place): string {
-  const n = grid.length, at = (a: Axis, i: number) => a.lo + (a.hi - a.lo) * i / n, out: string[] = [];
-  grid.forEach((row, j) => {
-    for (let i = 0; i < n; i++) if (row[i] === k) {
-      const from = i;
-      while (i + 1 < n && row[i + 1] === k) i++;
-      out.push(`M${px(at(x, from))} ${py(at(y, j))}H${px(at(x, i + 1))}V${py(at(y, j + 1))}H${px(at(x, from))}Z`);
-    }
-  });
-  return out.join('');
-}
-function Plane({ dataset, clf, label, over }: { dataset: MlDataset; clf: Classifier; label: string; over?: (px: Place, py: Place) => React.ReactNode }) {
-  const id = useId(), { spec } = clf, { x, y, grid } = useMemo(() => { const [x, y] = axes(dataset, clf.spec); return { x, y, grid: regionsOf(clf, x, y) }; }, [dataset, clf]);
-  const [cx, cy] = spec.features.map(f => columnOf(dataset, f)), ax = dataset.columns.indexOf(cx), ay = dataset.columns.indexOf(cy), hollow = (p: Part) => p !== 'train';
-  const points = PARTS.flatMap(p => clf.split[p].map(row => ({ row, part: p, x: rowsOf(dataset)[row][ax] as number, y: rowsOf(dataset)[row][ay] as number, k: classOf(dataset, spec, row) })));
-  return <>
-    <Plot x={x} y={y} xName={named(cx)} yName={named(cy)} label={label}>{(px, py) => <>
-      <defs>
-        <pattern id={`${id}-1`} patternUnits="userSpaceOnUse" width="7" height="7"><path d="M0 7L7 0" className={styles.hatch}/></pattern>
-        <pattern id={`${id}-2`} patternUnits="userSpaceOnUse" width="7" height="7"><circle cx="3.5" cy="3.5" r="1" className={styles.dots}/></pattern>
-      </defs>
-      {clf.classes.map((name, k) => { const path = regionPath(grid, k, x, y, px, py); return <g key={name}><path d={path} className={styles.region} data-series={k}/>{k > 0 && <path d={path} fill={`url(#${id}-${k})`}/>}</g>; })}
-      {points.map(p => <g key={p.row} className={styles.point} data-series={p.k} data-hollow={hollow(p.part) || undefined}>{MARKERS[p.k](px(p.x), py(p.y))}</g>)}
-      {over?.(px, py)}</>}</Plot>
-    <Legend label="類別的圖例" items={clf.classes.map((name, kind) => ({ name, kind }))}/>
-    <p className={base.muted}>底色是分類器在那個位置會說的類別。實心的點是訓練集，空心的點沒有用來訓練。</p>
-  </>;
-}
-
 function BoundaryView(props: ViewProps) {
   const { dataset, spec } = props, clf = useClassifier(dataset, spec), names = featureNames(dataset, spec);
   return <>
     <Settings {...props} fields={['model', 'scale', 'test', 'seed']}/>
     {!clf ? <Unfit/> : <>
-      <Plane dataset={dataset} clf={clf} label={`${clf.classes.join('、')}的散佈圖與決策邊界；點的資料見資料表`}/>
+      <Plane dataset={dataset} model={clf} regions={regionsOf} label={`${clf.classes.join('、')}的散佈圖與決策邊界；點的資料見資料表`}/>
       <Scores dataset={dataset} clf={clf}/>
       {clf.linear && <div className={styles.note}>{clf.classes.length === 2
         ? <p>「{clf.classes[1]}」的分數 z ＝ {sumOf(clf, names, clf.linear[1])}。z 大於 0，機率就超過 50%；z ＝ 0 的地方是決策邊界。</p>
@@ -113,21 +79,17 @@ function BoundaryView(props: ViewProps) {
   </>;
 }
 
-/** A value on a column's own grid, so that every value the table can hold can be chosen. */
-const onGrid = (c: MlColumn, v: number) => roundTo(v, decimalsOf(c));
 function PointView(props: ViewProps) {
-  const { explorer, dataset, spec } = props, clf = useClassifier(dataset, spec), columns = spec.features.map(f => columnOf(dataset, f)), [x, y] = useMemo(() => axes(dataset, spec), [dataset, spec]);
-  const [at, setAt] = useState(() => columns.map(c => onGrid(c, explorer.point?.[c.id] ?? median(numbers(dataset, c.id)))));
-  const move = (j: number) => (v: number) => setAt(old => old.map((o, i) => i === j ? onGrid(columns[j], v) : o));
+  const { explorer, dataset, spec } = props, clf = useClassifier(dataset, spec), point = usePoint(dataset, spec.features, explorer.point), { columns, at } = point;
   const verdict = clf && classify(clf, at), near = clf && clf.spec.model.kind === 'knn' ? neighborsOf(clf, at) : undefined, scores = clf?.linear && scoresOf(clf, at);
   const cell = (row: number, j: number) => rowsOf(dataset)[row][dataset.columns.indexOf(columns[j])] as number;
   return <>
-    <div className={styles.controls}>{columns.map((c, j) => { const a = [x, y][j]; return <Range key={c.id} label={`要分類的${c.label}`} shown={`${shownCell(c, at[j])}${c.type === 'number' && c.unit ? ` ${c.unit}` : ''}`} min={a.lo} max={a.hi} step={1 / [1, 10, 100, 1000, 1e4, 1e5, 1e6][decimalsOf(c)]} value={at[j]} set={move(j)}/>; })}</div>
+    <PointControls dataset={dataset} point={point}/>
     <Settings {...props} fields={['model', 'scale']}/>
     {!clf || !verdict ? <Unfit/> : <>
-      <Plane dataset={dataset} clf={clf} label={`散佈圖上的一個新的點，被分為${clf.classes[verdict.said]}`} over={(px, py) => <>
+      <Plane dataset={dataset} model={clf} regions={regionsOf} label={`散佈圖上的一個新的點，被分為${clf.classes[verdict.said]}`} over={(px, py) => <>
         {near?.map(n => <line key={n.row} x1={px(at[0])} y1={py(at[1])} x2={px(cell(n.row, 0))} y2={py(cell(n.row, 1))} className={styles.link}/>)}
-        <polygon points={[[0, -8], [2.5, -2.5], [8, 0], [2.5, 2.5], [0, 8], [-2.5, 2.5], [-8, 0], [-2.5, -2.5]].map(([a, b]) => `${px(at[0]) + a},${py(at[1]) + b}`).join(' ')} className={styles.target}/></>}/>
+        <Star x={px(at[0])} y={py(at[1])}/></>}/>
       <p className={styles.note} aria-live="polite">★ 這個點（{columns.map((c, j) => `${c.label} ${shownCell(c, at[j])}`).join('、')}）被分為<strong>{clf.classes[verdict.said]}</strong>。
         {near ? `最近的 ${near.length} 個鄰居：${clf.classes.map(name => `${name} ${near.filter(n => clf.classes[n.y] === name).length} 票`).join('、')}。` : `「${clf.classes[verdict.said]}」的機率是 ${percent(verdict.probabilities[verdict.said])}。`}</p>
       {near && <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="最近的鄰居"><table className={styles.table}><caption>最近的鄰居</caption>

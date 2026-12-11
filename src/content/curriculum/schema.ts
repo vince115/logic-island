@@ -16,7 +16,7 @@ import { checkNetworkAnswer, expectedNetworkAnswer, LAYER_MODELS, networkScenePr
 import type { SqlValue } from '@/lib/sql/engine';
 import { terminalContentProblems, type TerminalLessonContent } from '@/lib/terminal/lesson';
 import { llmContentProblems, llmExplorers, type LlmLessonContent } from '@/lib/llm/lesson';
-import { isClassification, isRegression, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
+import { isClassification, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
 import { devopsContentProblems } from '@/lib/devops/check';
 import { devopsExplorers, type DevopsLessonContent } from '@/lib/devops/types';
@@ -169,7 +169,7 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   // ENG-ML1a: the ml-explorer capability's first activity (the machine-learning island; ME0).
   // ENG-ML2a: regression (ME1): a line by hand, gradient descent, polynomials, ridge and lasso.
   // ENG-ML3a: classification (ME2): k-NN, logistic regression, softmax, naive Bayes.
-  'data-explorer', 'regression-explorer', 'classification-explorer',
+  'data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer',
   // MD1 (SA-0b): the model-diagram capability's first activity (process-model comes with MD2).
   // UI-0c: the UI design island's hierarchy and grouping lessons (UI02, UI03): pages whose design values the learner sets.
   'uml-designer', 'visual-hierarchy',
@@ -262,12 +262,14 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   // ENG-ML2a: the same capability's regression explorers (ME1).
   'regression-explorer': 'ml-explorer',
   // ENG-ML3a: the same capability's classification and naive Bayes explorers (ME2).
-  'classification-explorer': 'ml-explorer' };
+  'classification-explorer': 'ml-explorer',
+  // ENG-ML4a: the same capability's tree and ensemble explorers (ME3).
+  'decision-tree-explorer': 'ml-explorer' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
-/** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md). */
-export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer'] as const satisfies readonly LessonActivity[];
+/** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md). */
+export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer'] as const satisfies readonly LessonActivity[];
 /** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a); otherwise it stands alone. */
 const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer'];
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
@@ -995,6 +997,8 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.ml && content.ml.explorers.some(isRegression) !== (lesson.activity === 'regression-explorer')) fail('has a regression explorer exactly when its activity is regression-explorer');
   // ENG-ML3a: likewise for classification.
   if (content.ml && content.ml.explorers.some(isClassification) !== (lesson.activity === 'classification-explorer')) fail('has a classification or naive Bayes explorer exactly when its activity is classification-explorer');
+  // ENG-ML4a: likewise for the tree explorers.
+  if (content.ml && content.ml.explorers.some(isTree) !== (lesson.activity === 'decision-tree-explorer')) fail('has a tree or ensemble explorer exactly when its activity is decision-tree-explorer');
   if (!hasProgramCode(lesson)) return [...problems, ...validateDatabaseContent(lesson, content)];
   // AIF-0: a trace shows a language the lesson teaches (PL15's JavaScript trace is one of its languages).
   if (content.visualization && 'language' in content.visualization && !(lesson.supportedLanguages as string[]).includes(content.visualization.language))

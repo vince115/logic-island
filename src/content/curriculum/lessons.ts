@@ -452,6 +452,10 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML08: { blueprint: 'classification-explorer', activity: 'classification-explorer', python: true },
   ML09: { blueprint: 'classification-explorer', activity: 'classification-explorer', python: true },
   ML10: { blueprint: 'probability-explorer', activity: 'classification-explorer', python: true },
+  // ML-4: trees (ME3). ML11 is a calculation lesson, without Python.
+  ML11: { blueprint: 'decision-tree-explorer', activity: 'decision-tree-explorer', python: false },
+  ML12: { blueprint: 'decision-tree-explorer', activity: 'decision-tree-explorer', python: true },
+  ML13: { blueprint: 'decision-tree-explorer', activity: 'decision-tree-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -1391,6 +1395,10 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML08', '新資料像誰，就猜它跟誰同一類：手算歐氏距離與曼哈頓距離，找出最近的 k 個鄰居投票；調整 k 看決策邊界從鋸齒變平滑，用驗證集選出 k；比較縮放前後的鄰居，說明單位大的特徵為什麼會主導結果，再分析 k-NN 每次預測的成本與維度詛咒。', 60),
   mlFromBlueprint('ML09', '把一個線性分數變成 0 到 1 的機率：用 sigmoid 與對數勝算解讀係數，比較交叉熵與平方誤差，說明為什麼「很有把握卻猜錯」要罰得重；調整決策門檻，看誤報與漏掉怎麼消長；再以 softmax 分出三個類別，並用 scikit-learn 訓練與檢查。', 60),
   mlFromBlueprint('ML10', '數一數每個詞在兩類訊息裡出現幾次，用貝氏定理把先驗機率乘上每個詞的機率，親手算出一則訊息是不是垃圾訊息；說明條件獨立的假設哪裡不對、為什麼還是有用，以拉普拉斯平滑處理沒看過的詞，用對數避免下溢，並訓練一個文字分類器。', 60),
+  // ML-4 (2026-12-11): trees (ME3, docs/curriculum/ML4A_TREE_EXPLORER.md).
+  mlFromBlueprint('ML11', '一次問一個是非題，把混在一起的資料越分越純：手算 Gini 不純度與資訊增益，比較每一個門檻，親手找出最好的第一個問題；看決策樹把平面切成一塊一塊，調整深度觀察它怎麼把訓練集背起來，用驗證集與剪枝收住，再把整棵樹寫成看得懂的規則。', 55),
+  mlFromBlueprint('ML12', '一棵決策樹換一批資料就變樣，很多棵一起投票卻穩得多：用抽後放回的 bootstrap 讓每棵樹看到不同的資料，再讓每次分裂只能從抽到的特徵裡挑，組成隨機森林；調整樹的數量與特徵比例，用沒被抽到的袋外資料估計準確率，並用 scikit-learn 訓練一片森林。', 60),
+  mlFromBlueprint('ML13', '先猜平均，再讓一棵一棵小小的樹去補前面沒猜到的部分：手算兩輪殘差，看預測怎麼一步一步靠近資料；調整學習率與輪數，用驗證集決定什麼時候該停；比較 bagging 與 boosting 各自減少哪一種誤差，再用 scikit-learn 的 HistGradientBoosting 訓練表格資料。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
