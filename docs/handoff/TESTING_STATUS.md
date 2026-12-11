@@ -82,6 +82,22 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### CA6 ＋ SA-5、SA-6：時程引擎（CA6）、SA17–SA20（2026-12-12，批次編號待 coordinator 分配，`sa/ca6-engine`，疊在 `sa/md6-engine` 上，+4）
+
+- **引擎階段 CA6 與四堂課**：SA17 專案規劃、估算與風險管理，SA18 系統建置、版本管理與上線轉換，SA19 軟體維護與演進，SA20 綜合專題。**系統分析與設計島 20 堂全部完成**（16 → 20／20）。沒有新的能力、活動或套件。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §28（CA6）、§29（四堂課）。
+- **CA6 的新測試**：`case-schedule` 17 項、`case-schedule-dom` 9 項；另外用一份獨立的寫法核對 120 個亂數的時程。故意改壞 22 處，21 處被抓到（SA0 §28.7）。`e2e/case-analysis.spec.ts` 新增一項：時程探索器只用鍵盤改每個工作的天數，總工期與要徑和引擎算的相同，375 px 不橫向溢出。
+- **改到的既有測試**（同樣嚴格）：列舉課程的測試與路由快照加上 SA17–SA20；島嶼由「開放中」改成「完成」（`world`、`world-config`、`world-paths`、`region-overview`、`sa-capability`）；階段清單多了 CA6；`world-config` 拿來示範「還不能完成」的島由系統分析改成深度學習；`devops-capability` 的部署模擬器使用者少了系統分析，因為 SA18 以 `case-analysis` 發布（SA0 §14.1a 第 4 項）。
+- **檢查時找到、已修正**：
+  - ESLint：SA20 的內容檔有一個叫 `useCases` 的函式，被當成 React hook（7 個錯誤），改名為 `caseDiagram`。
+  - SA20 使用案例圖的參考答案有三條線穿過別的使用案例、一個文字被蓋住。換了使用案例的順序，現在沒有線穿過任何橢圓；答案不變。
+  - 課程頁的初始 JavaScript 壓縮後多了 44 B（原始大小少 18 B）：探索器的載入器另外放一個檔案，壓縮比較差。併入 `case-lazy.tsx` 之後，反而比 main 少 126 B。
+- **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1` 的建置，JDK 在 PATH）：TypeScript、ESLint 沒有錯誤；建置成功。
+  - Vitest（6 個工作程序）：7,191 項通過、2 項失敗、81 項略過（和 MD6 那一次相同：9 項要私有題庫、72 項是由 CI 執行的科學計算 Python）。兩項失敗都是島嶼完成之後過時的期望（`devops-capability`、`world`），已經改好，和其他受影響的檔案一起重跑通過（9 個檔案、400 項）。SA19 的程式以 C++、Java、Python、JavaScript 執行，全部通過。
+  - E2E（2 個工作程序，桌機與手機）：385 通過、9 略過、0 失敗（課程、模型圖、個案、島嶼、導覽）。修正之後重跑 `model-diagram`、`case-analysis` 與 `case-board-hydration`：196 項全部通過。
+  - 和 main `ab60ab0` 比較建置（包含 MD6 與 SA-4）：頁面 399 → 408；既有 362 堂課的初始 JavaScript 少 268 B（gzip 少 126 B），首頁、`/curriculum`、`/world`、`/regions/cs`、`/learn` 完全相同，CSS 相同。既有的 399 頁中，388 頁內文相同；11 頁不同：4 頁是課程數與島嶼的狀態，7 頁是 MD6 那一次的編輯器焦點標記。
+  - 洩漏掃描 clean。
+- **用眼睛看過**（建置後的網站，375 px 深色與桌機）：SA17 的甘特圖與時程探索器、SA18 的決策表、SA20 的四張參考圖、SA19 的頁面。四堂課在 375 px 都不橫向溢出。
+
 ### ENG-MD6 ＋ SA-4：架構圖與 C4（MD6）、SA12–SA16（2026-12-12，批次 99，`sa/md6-engine`，從 main `ab60ab0` 開始，+5）
 
 - **引擎階段 MD6 與五堂課**（系統分析與設計島 11 → 16／20）。沒有新的能力、活動或套件。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §26（MD6）、§27（SA-4），課程內容在 [SYSTEMS_ANALYSIS_ISLAND](../curriculum/SYSTEMS_ANALYSIS_ISLAND.md)。
