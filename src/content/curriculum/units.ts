@@ -198,6 +198,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '使用案例與建模', summary: '參與者是角色而不是職稱或某個人，其他系統也可以是參與者，系統邊界決定範圍，以「動詞＋受詞」命名粒度合適的使用案例；include、extend 與一般化，分辨 UML 的規定與本課的規則；主要、替代與例外流程及前後置條件的使用案例描述，與使用者故事比較粒度與用途；DFD 的環境圖、分層、編號與平衡，黑洞與奇蹟；BPMN 的事件、工作、互斥與平行閘道、池、泳道與訊息流，結構化的迴圈；現況與改善後的流程，何時用 DFD、何時用 BPMN；UML 類別圖的類別、屬性與操作、多重性、聚合與組合、繼承與介面，名詞與動詞分析，領域模型與設計類別圖，對應到類別骨架；UML 循序圖的生命線、同步與非同步訊息、控制權、alt、opt 與 loop 片段，從使用案例推導，並與類別圖對照；UML 活動圖的決策與合併、分叉與匯合、泳道，狀態圖的狀態、事件、守衛與動作，不可達的狀態與沒有交代的事件，轉寫成 switch 與狀態表', lessonIds: range('SA', 6, 10) },
     { title: '設計原則', summary: '內聚與耦合，以資訊專家與建立者決定方法放在哪個類別；SOLID 五項原則與違反的徵兆；以介面把相依轉向，重構而不改變行為，並分辨什麼時候不必抽象', lessonIds: ['SA11'] },
     { title: '架構與設計模式', summary: '架構是難以回頭的決定，由品質屬性推動；主從、分層、MVC、管線與過濾器、事件驅動與微服務，元件與連接器的架構圖，沿著依賴找出改動的影響；單體與微服務在團隊規模與部署上的取捨，加權決策矩陣；設計模式的三種分類，以類別圖與程式學 Strategy、Observer、Factory Method 與 Adapter，四種語言的慣用寫法與過度設計', lessonIds: range('SA', 12, 13) },
+    { title: '介面與使用者體驗', summary: '易用性也是需求；十項可用性啟發法與嚴重度，每一種錯誤都回得去的使用者流程，線框圖與低保真原型，無障礙的四項檢查與可用性測試', lessonIds: ['SA14'] },
   ],
   // MIS-0 (2026-12-04): the information-systems island is prepared for authoring; its units come with its first lessons (MIS-1).
   // MIS-1 (2026-12-04): the island's first units, MIS01–MIS03 on case-analysis; MIS04 on wait for the owner decision and CA7–CA11.
