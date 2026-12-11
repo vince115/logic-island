@@ -153,7 +153,7 @@ git wt audit                                  # 集中目錄以外還有 worktre
 
 | 目錄 | Branch | 狀態 |
 |---|---|---|
-| `github/vince115/logic-island` | `nav/unified-sidebar` | 主工作目錄（有未提交變更與本機獨有的歷史，不切換 branch） |
+| `github/vince115/logic-island` | `main` | 主工作目錄（2026-12-11 恢復為乾淨的 main；開發一律用 worktree） |
 | `.worktrees/logic-island/m3-ring` | `m3/mobile-marker-occlusion-fix` | **已遷移**（原 `logic-island-m3-ring`）。高風險不變：68 個本機獨有 commit、3 個 `.blend` 原檔，不清理 |
 | `.worktrees/logic-island/p9-s0` | `p9/s0-island-visual-standard` | **已遷移**（原 `logic-island-p9-s0`）。PR #19 未合併，已完整推送，待決定 |
 | `github/vince115/logic-island-cn0` | `srv/2-batch-2`（隨課程批次更換） | **Pending Migration**：課程製作 Session 使用中（有程序以它為 cwd），PR #66 進行中 |
