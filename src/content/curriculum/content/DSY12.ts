@@ -584,17 +584,15 @@ const specExercise: CaseExercise = {
   rows: SPEC_ROWS,
   columns: SPEC_COLUMNS,
   values: [{ id: 'must', label: '必寫' }, { id: 'when', label: '看情況' }, { id: 'no', label: '不寫' }],
-  // Shown before the learner checks: each says which card decides it, never what to choose. Together they fix every cell.
+  // Shown before the learner checks: each says which choice it looks at, never which cell. Counts per column, so a check
+  // names the component only. Together they fix every cell.
   rules: [
-    { rule: 'cell', label: '按鈕：名稱的寫法符合規則一', row: 'aria-label', column: 'btn', value: 'when', must: true },
-    { rule: 'cell', label: '按鈕：type 的寫法符合規則三', row: 'type', column: 'btn', value: 'when', must: true },
+    { rule: 'count', label: '按鈕：有的要寫、有的不寫的，都選了看情況', per: 'column', value: 'when', min: 2, lines: ['btn'], of: ['aria-label', 'type'] },
     { rule: 'count', label: '按鈕：用不到的都填了不寫，用得到的都沒有漏掉', per: 'column', value: 'no', min: 4, max: 4, lines: ['btn'] },
-    { rule: 'cell', label: '切換籌碼：狀態的寫法符合規則二', row: 'pressed', column: 'chip', value: 'must', must: true },
-    { rule: 'cell', label: '切換籌碼：type 的寫法符合規則三', row: 'type', column: 'chip', value: 'must', must: true },
+    { rule: 'count', label: '切換籌碼：每一個從一開始就要寫的，都選了必寫', per: 'column', value: 'must', min: 2, lines: ['chip'], of: ['pressed', 'type'] },
     { rule: 'count', label: '切換籌碼：用不到的都填了不寫，用得到的都沒有漏掉', per: 'column', value: 'no', min: 4, max: 4, lines: ['chip'] },
-    { rule: 'cell', label: '文字欄位：名稱的寫法符合規則一', row: 'label', column: 'field', value: 'must', must: true },
-    { rule: 'cell', label: '文字欄位：錯誤狀態的寫法符合規則二', row: 'invalid', column: 'field', value: 'when', must: true },
-    { rule: 'cell', label: '文字欄位：錯誤訊息的寫法符合文字欄位的卡片', row: 'described', column: 'field', value: 'must', must: true },
+    { rule: 'count', label: '文字欄位：每一個從一開始就要寫的，都選了必寫', per: 'column', value: 'must', min: 2, lines: ['field'], of: ['label', 'described'] },
+    { rule: 'count', label: '文字欄位：某個時候才寫的，選了看情況', per: 'column', value: 'when', min: 1, lines: ['field'], of: ['invalid'] },
     { rule: 'count', label: '文字欄位：用不到的都填了不寫，用得到的都沒有漏掉', per: 'column', value: 'no', min: 3, max: 3, lines: ['field'] },
   ],
   reference: SPEC,
@@ -605,13 +603,13 @@ const specExercise: CaseExercise = {
   ],
   explanation: '按鈕只有兩格看情況：只畫圖示的按鈕才寫 `aria-label`（規則一），不負責送出的才寫 `type="button"`（規則三），其餘都不寫；它做完就結束，沒有狀態可以說。切換籌碼有兩格必寫：`aria-pressed` 從一開始就寫，不寫它就只是普通的按鈕（規則二）；`type="button"` 也是每一個都寫，因為籌碼從來不負責送出。文字欄位有兩格必寫：`<label>` 給它名稱，`aria-describedby` 從一開始就指向放錯誤訊息的元素；`aria-invalid="true"` 看情況，出錯時由指令稿寫上，改好了再拿掉。十八格裡有十一格是「不寫」，這也是規格的一部分：把用不到的屬性寫明，下一個人才不會「多寫幾個比較保險」。規格不是業界標準的抄本：「每一個籌碼都寫 `type="button"`」是小潮的決定，依據是它常放在表單裡；另一個團隊可能選擇讓元件自己補上。',
   mistakes: [
-    { answer: { ...SPEC, 'aria-label|btn': 'must', 'aria-label|chip': 'must', 'aria-label|field': 'must' }, rule: 'matrix.cell',
+    { answer: { ...SPEC, 'aria-label|btn': 'must', 'aria-label|chip': 'must', 'aria-label|field': 'must' }, rule: 'matrix.count',
       why: '以為每個元件都寫上 `aria-label` 比較保險：它會蓋過畫面上的文字，改了按鈕的字卻忘了改它，看的人和聽的人就得到兩個名稱。畫面上已經有文字，就用那段文字。' },
-    { answer: { ...SPEC, 'invalid|field': 'must' }, rule: 'matrix.cell',
+    { answer: { ...SPEC, 'invalid|field': 'must' }, rule: 'matrix.count',
       why: '把 `aria-invalid="true"` 當成欄位的固定配備：頁面一打開，每一個還沒填的欄位都說自己錯了。它是出錯時才成立的狀態，所以是看情況。' },
-    { answer: { ...SPEC, 'described|field': 'when' }, rule: 'matrix.cell',
+    { answer: { ...SPEC, 'described|field': 'when' }, rule: 'matrix.count',
       why: '以為錯誤出現時才把欄位指向它：卡片說放訊息的元素一直都在，欄位從一開始就指向它。平常那個元素是空的，指過去也不會多念什麼；出錯時只要填上文字，關聯早就接好了。' },
-    { answer: { ...SPEC, 'type|chip': 'when' }, rule: 'matrix.cell',
+    { answer: { ...SPEC, 'type|chip': 'when' }, rule: 'matrix.count',
       why: '看到籌碼「常放在表單裡」，就寫成放進表單時才加：做元件的人不會知道它以後放在哪裡。籌碼從來不負責送出，每一個都寫，就不必記得哪一個在表單裡。' },
   ],
 };

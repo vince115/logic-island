@@ -383,7 +383,7 @@ describe('the ui-design island: prepared in UI-0c, published from UI-1', () => {
     for (const l of written) {
       const s = UI_SHAPES[l.lessonId], b = blueprint(l.lessonId);
       expect(l, l.lessonId).toMatchObject({ slug: b.slug, title: b.title, learningObjectives: b.learningObjectives, difficulty: b.difficulty, prerequisites: b.prerequisites,
-        supportedLanguages: [], visualizationType: s.visualization, lessonStatus: 'complete', version: '1.0.0', activity: s.activity });
+        supportedLanguages: [], visualizationType: s.visualization, lessonStatus: 'complete', version: l.lessonId === 'UI15' ? '1.0.1' : '1.0.0', activity: s.activity });
       expect(l.summary.length, l.lessonId).toBeGreaterThan(40);
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     }

@@ -106,7 +106,7 @@
 | 89 | 2026-12-11 | DSY07、DSY08、DSY09、DSY10 | `1af1950` | #171 | `94cbe9a` | 主導者在隔離副本執行（內容提交 1af1950）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 210 檔 6123 passed／430 skipped／0 failed；Production build 377 個 HTML，初始 JavaScript 與 main 相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls，桌機與手機）539 passed／9 skipped／2 failed，兩個失敗是手機寬度測試的輔助函式以部分名稱找到三個按鈕（7dc1829 修正，斷言不變），修正後 curriculum 97 passed／1 skipped／0 failed；渲染矩陣 80 次與完成流程通過；全課 console 掃描只有預期清單的 4 堂；375 與 320 px 的 4472 個控制項全部不小於 16 px；洩題掃描乾淨。 |
 | 91 | 2026-12-11 | ML01、ML02、ML03、ML04 | `e174bcd` | #179 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-1 一節。 |
 | 90 | 2026-12-11 | DSY11、DSY12 | `76ae560` | #180 | `45e0ef9` | 主導者在隔離副本執行（內容提交 76ae560，從 main 94cbe9a 開始）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 216 檔 6203 passed／435 skipped／0 failed；Production build 379 個 HTML，初始 JavaScript 與 DSY-3 合併後的樹相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls、model-diagram，桌機與手機）563 passed／9 skipped／0 failed；洩題掃描乾淨。合併 main 之前的同一批內容另外跑過渲染矩陣 96 次與完成流程、全課 console 掃描（只有預期清單的 4 堂）、375 與 320 px 的 4565 個控制項（全部不小於 16 px）。#172、#179 合併後併入 main f93ed2f 再跑一次，結果見 docs/handoff/TESTING_STATUS.md 的 DSY-4 一節。 |
-| 92 | 2026-12-11 | UX01、UX02、UX03、UX04 | `83c9dd7` | #183 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 UX-1 一節。 |
+| 92 | 2026-12-11 | UX01、UX02、UX03、UX04 | `83c9dd7` | #183 | `3f23f8c` | 見 docs/handoff/TESTING_STATUS.md 的 UX-1 一節。 |
 | 93 | 2026-12-11 | SA08、SA09 | `da68f82` | #184 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 SA-2c 一節。 |
 
 ## 各區域與島嶼
@@ -506,10 +506,10 @@
 
 | 課程 | 名稱 | 製作狀態 | 教材完成度 | 互動 | 測試（發布閘門） | Commit | 發布狀態 |
 |---|---|---|---|---|---|---|---|
-| UX01 | 使用者體驗與可用性 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已完成（待合併） |
-| UX02 | 以使用者為中心的設計流程 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已完成（待合併） |
-| UX03 | 研究問題、研究計畫與研究倫理 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已完成（待合併） |
-| UX04 | 使用者訪談 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已完成（待合併） |
+| UX01 | 使用者體驗與可用性 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已發布 |
+| UX02 | 以使用者為中心的設計流程 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已發布 |
+| UX03 | 研究問題、研究計畫與研究倫理 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已發布 |
+| UX04 | 使用者訪談 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已發布 |
 | UX05 | 問卷與量化研究 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | UX06 | 觀察與情境研究 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | UX07 | 研究資料整理：親和圖 | 規劃中 | 大綱 | — | — | — | 規劃中 |
