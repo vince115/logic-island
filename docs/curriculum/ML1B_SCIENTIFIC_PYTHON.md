@@ -62,3 +62,33 @@ LOGIC_ISLAND_SCIENCE_PYTHON=<虛擬環境>/bin/python pnpm exec vitest run tests
 ## 5. 以後的環境
 
 深度學習、資料科學、電腦視覺、LLM、生成式 AI、Agentic AI 的課可以重用這個做法：加一個資料夾、在 `PYTHON_ENVIRONMENT_IDS` 加一個名稱、加一個 CI Job 與測試檔。**任何新套件都要使用者另外批准。**
+
+## 6. CI 的 `ml-python` Job 與實測
+
+原本沒有專用的 Python Job（標準函式庫的程式只是 `verify` 裡的一個步驟），而那個 Job 已經要約 35 分鐘（上限 45 分鐘）。所以採用獨立、與 `verify` 同時執行的 Job `ml-python`，列入 `gates` 的必要 Job；上限 15 分鐘，`verify` 的 45 分鐘不變。
+
+在 GitHub Actions 實測（2026-12-11，drill 分支 `drill/py1-ml-python`，**不合併**；`verify` 換成空的替身，其餘照真的 Job）：
+
+| 項目 | 沒有快取 | 有快取 |
+|---|---|---|
+| 安裝套件（含建立虛擬環境與 `pip check`） | 25 秒 | 20 秒 |
+| `setup-python`（含還原快取） | 10 秒 | 11 秒 |
+| 科學 Python 測試 | 19 秒 | 16 秒 |
+| 整個 Job | 88 秒 | 75 秒 |
+
+- **合併前要等的時間不變**：它和 `verify` 同時跑，而且短得多。
+- **Runner 用量**：每次多約 1.5 分鐘；repository 是公開的，標準 runner 不收費。快取多約 72 MB。
+- 快取只省下載。安裝的時間大多在解開檔案，所以只快了 5 秒。
+- 以後每堂課約多 5–10 個程式；一個載入 scikit-learn 的程式約 0.5–1 秒（估計，依上面的測試推算）。25 堂約多 2–4 分鐘，仍在上限內。
+
+失敗封閉（同一個分支，每一種情境各跑一次）：
+
+| 情境 | `ml-python` | `gates` | Run |
+|---|---|---|---|
+| 正常（沒有快取） | success | **success** | 48707479011 |
+| 正常（有快取） | success | **success** | 48707735954 |
+| 教材輸出錯誤（預期的輸出改錯） | failure | failure | 48707739312 |
+| 測試執行失敗（檢查不成立） | failure | failure | 48707742776 |
+| 套件安裝失敗（hash 不符） | failure | failure | 48707746395 |
+| 必要 Job 被跳過 | skipped | failure | 48707750073 |
+| Job 被取消 | cancelled | failure | 48707753642 |
