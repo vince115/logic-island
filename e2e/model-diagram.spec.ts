@@ -1,13 +1,13 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { kindLabel, mayJoin, normName, PROFILES, quote } from '@/lib/model/profiles';
-import { ruleLabel, scopeLabel } from '@/lib/model/rules';
+import { ruleDef, ruleLabel, scopeLabel } from '@/lib/model/rules';
 import { impactLines } from '@/lib/model/impact';
 import { describeModel } from '@/lib/model/text';
 import { MEMBER_LABELS, memberText, sameMember, VISIBILITY_NAMES } from '@/lib/model/class';
 import { expand, lifelineText } from '@/lib/model/sequence';
 import { eventsOf, guardsUsed, playMachine, stepText } from '@/lib/model/state';
-import { fixedContext } from '@/lib/model/check';
+import { activeRules, fixedContext } from '@/lib/model/check';
 import { exampleContext } from '@/lib/model/validate';
 import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelMember, ModelNode, ModelVisibility } from '@/lib/model/types';
 
@@ -328,8 +328,14 @@ for (const lesson of modelLessons) {
     // The product owner's condition (§14.1a, 3): each notation's own rules (UML, BPMN, DFD) and the lesson's stricter ones
     // are told apart in words.
     for (const notation of new Set([...models.diagrams.map(d => d.diagram.notation), ...models.exercises.map(e => e.solution.notation)]))
-      await expect(page.locator('main')).toContainText(scopeLabel(notation, 'standard'));
+      if (PROFILES[notation].rules.some(id => ruleDef(id)!.scope === 'standard' && !ruleDef(id)!.standard)) await expect(page.locator('main')).toContainText(scopeLabel(notation, 'standard'));
     await expect(page.locator('main')).toContainText('本課的規則');
+    // MD6: an architecture diagram's rules are all the lesson's, but the one C4 makes (a context diagram's one system).
+    for (const e of models.exercises.filter(e => e.solution.notation === 'component')) {
+      const own = activeRules(e).filter(id => ruleDef(id)!.scope === 'standard');
+      expect(own, e.id).toEqual(e.solution.view === 'context' ? ['c4.context'] : []);
+      for (const id of own) await expect(page.getByRole('article', { name: e.title, exact: true }), e.id).toContainText(`${ruleDef(id)!.standard} 的規定`);
+    }
     for (const e of models.exercises) {
       const box = page.getByRole('article', { name: e.title, exact: true });
       const status = box.getByRole('status');
