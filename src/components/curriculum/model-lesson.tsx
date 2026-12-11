@@ -64,6 +64,7 @@ const NOTICE_EDGES: Record<ModelNotation, string> = {
   activity: '控制流要看方向，守衛依名稱比對',
   state: '轉移要看方向，事件、守衛與動作依名稱比對',
   component: '每種關係都要看種類與方向，說明依名稱比對',
+  sitemap: '上下層關係要看哪一頁在上',
 };
 
 /** MD2: the notice for the notations a lesson's exercises use (exactly MODEL_EXERCISE_NOTICE for use-case only). */

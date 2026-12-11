@@ -52,7 +52,7 @@ describe('registration: the information-systems island on the case-analysis capa
     // MD1 registered model-diagram for SA06 (the use-case notation); MD2 built BPMN, which MIS04 and MIS08 take in their
     // 1.1.0 (MIS-BPMN, the † of §9.1a): they are the only MIS rows that name model-diagram or an MD stage, both MD1 and MD2.
     expect(LESSON_CAPABILITIES).toContain('model-diagram');
-    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4', 'MD5', 'MD6']);
+    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4', 'MD5', 'MD6', 'MD7']);
     const modelRows = Object.entries(MIS_SHAPES).filter(([, shape]) => [...shape.capabilities, ...shape.stages].some(x => /^(model-diagram|MD\d)$/.test(x)));
     expect(modelRows.map(([id, shape]) => [id, shape.capabilities, shape.stages.filter(x => x.startsWith('MD'))])).toEqual([
       ['MIS04', ['case-analysis', 'model-diagram'], ['MD1', 'MD2']], ['MIS08', ['case-analysis', 'model-diagram'], ['MD1', 'MD2']]]);
@@ -211,8 +211,8 @@ describe('misFromBlueprint (MIS_SHAPES)', () => {
       rows.MIS15 = { blueprint: 'decision-simulation', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA2', 'CA12'] };
       expect(() => misFromBlueprint('MIS15', 's', 45)).toThrow('MIS15: the case-analysis stage CA12 is not built yet (the lesson needs CA1, CA2, CA12)');
       // MD2–MD6 are built (2026-12-09, 2026-12-11, 2026-12-12); a model-diagram stage after them is not.
-      rows.MIS08 = { blueprint: 'process-model', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'MD7'] };
-      expect(() => misFromBlueprint('MIS08', 's', 45)).toThrow('MIS08: the model-diagram stage MD7 is not built yet (the lesson needs CA1, MD7)');
+      rows.MIS08 = { blueprint: 'process-model', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'MD8'] };
+      expect(() => misFromBlueprint('MIS08', 's', 45)).toThrow('MIS08: the model-diagram stage MD8 is not built yet (the lesson needs CA1, MD8)');
       // kpi-dashboard is registered since MIS-3a, and data-explorer since ENG-ML1a; the blueprint's cost-calculator is not (§4.3).
       rows.MIS06 = { blueprint: 'data-explorer', activity: 'cost-calculator', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1'] };
       expect(() => misFromBlueprint('MIS06', 's', 45)).toThrow('MIS06: the cost-calculator activity is not registered yet');

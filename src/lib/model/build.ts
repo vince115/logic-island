@@ -86,6 +86,26 @@ export function architecture(spec: { layers?: string[]; boundary?: string; nodes
   return { notation: 'component', nodes, edges: links(nodes, spec.links ?? [], prefix), ...groups.length ? { groups } : {}, ...spec.view ? { view: spec.view } : {}, ...spec.refines ? { refines: spec.refines } : {} };
 }
 
+/** MD7: a page of a site map: its label, or its label and the pages under it (['首頁', '活動', ['找書', '館藏查詢']]). */
+export type SitePage = string | SiteBranch;
+export interface SiteBranch extends ReadonlyArray<SitePage> { readonly 0: string }
+
+/** MD7: a site map as an outline; `links` adds relationships by label (a lesson's mistakes: a page under two others, a circle). */
+export function sitemap(spec: { pages: SitePage[]; links?: [from: string, to: string][] }, prefix = ''): ModelDiagram {
+  const nodes: ModelNode[] = [], edges: ModelEdge[] = [];
+  const edge = (from: string, to: string) => edges.push({ id: `${prefix}e${edges.length + 1}`, kind: 'child', from, to });
+  const add = (page: SitePage, above?: string) => {
+    const id = `${prefix}n${nodes.length + 1}`;
+    nodes.push({ id, kind: 'page', name: typeof page === 'string' ? page : page[0] });
+    if (above) edge(above, id);
+    if (typeof page !== 'string') for (const x of page.slice(1)) add(x, id);
+  };
+  for (const page of spec.pages) add(page);
+  const id = (name: string) => nodes.find(n => n.name === name)?.id ?? `missing:${name}`;
+  for (const [from, to] of spec.links ?? []) edge(id(from), id(to));
+  return { notation: 'sitemap', nodes, edges };
+}
+
 /** MD5: a transition's text as it is written: 「付款 [金額正確] / 寄收據」. */
 function transition(text: string): Pick<ModelEdge, 'label' | 'guard' | 'action'> {
   const m = /^([^[\]/]*)(?:\[([^\]]*)\])?\s*(?:\/(.*))?$/.exec(text);
