@@ -58,7 +58,7 @@ for (const lesson of mlLessons) {
     for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
     const shown = content.sections.flatMap(s => s.blocks).flatMap(b => b.type === 'example' ? ml.explorers.filter(x => x.id === b.id) : []);
     for (const [i, x] of shown.entries()) for (const view of x.views.length > 1 ? x.views : []) {
-      const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: VIEW_LABEL[view], exact: true });
+      const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view], exact: true });
       await button.click();
       await expect(button, `${x.id} ${view}`).toHaveAttribute('aria-pressed', 'true');
       expect(await overflow(page), `${x.id} ${view}`).toBeLessThanOrEqual(0);

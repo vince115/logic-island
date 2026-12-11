@@ -116,12 +116,13 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
   // LLM-1: LLM01–LLM03; LLM04 needs DL18 of the deep learning island.
-  // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07, ML-3 ML08–ML10, ML-4 ML11–ML13; the units of ML14 on come with their lessons.
+  // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07, ML-3 ML08–ML10, ML-4 ML11–ML13, ML-4b ML14; the units of ML15 on come with their lessons.
   'machine-learning': [
     { title: '從問題到可以訓練的資料', summary: '機器學習的流程與任務類型、規則或機器學習、訓練與測試分開、基準；NumPy 陣列與 pandas 資料表；描述統計、圖表、離群值與相關；缺值、縮放、編碼、切分與資料洩漏', lessonIds: range('ML', 1, 4) },
     { title: '迴歸：用一條線預測數字', summary: '最小平方法、MSE、梯度下降、多元線性迴歸與係數的解讀、R²；多項式的次數、過擬合與欠擬合、偏差與變異、學習曲線；L2 與 L1 懲罰、正則化強度、Ridge、Lasso 與 Elastic Net', lessonIds: range('ML', 5, 7) },
     { title: '分類：把資料分到對的類別', summary: '距離、k 值、決策邊界、特徵縮放與維度詛咒；sigmoid、對數勝算、交叉熵、決策門檻與 softmax；先驗與後驗、條件獨立、詞袋模型與拉普拉斯平滑', lessonIds: range('ML', 8, 10) },
     { title: '樹與集成：一棵樹到一整片森林', summary: 'Gini 不純度、熵與資訊增益、節點分裂、樹深度與剪枝、把樹寫成規則；bootstrap、bagging、特徵隨機抽樣、投票與袋外分數；殘差擬合、學習率、輪數與提早停止', lessonIds: range('ML', 11, 13) },
+    { title: '支援向量機：最寬的街', summary: '內積、向量長度與點到線的距離、最大間隔與支援向量、決策值；軟間隔、鬆弛量與 C 的取捨；核技巧、多項式與 RBF 核、γ 與過擬合；縮放與資料規模', lessonIds: range('ML', 14, 14) },
   ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },

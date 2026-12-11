@@ -456,6 +456,8 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML11: { blueprint: 'decision-tree-explorer', activity: 'decision-tree-explorer', python: false },
   ML12: { blueprint: 'decision-tree-explorer', activity: 'decision-tree-explorer', python: true },
   ML13: { blueprint: 'decision-tree-explorer', activity: 'decision-tree-explorer', python: true },
+  // ML-4b: support vector machines (ENG-ML5a), the classification explorer's margin explorer.
+  ML14: { blueprint: 'classification-explorer', activity: 'classification-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -1399,6 +1401,8 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML11', '一次問一個是非題，把混在一起的資料越分越純：手算 Gini 不純度與資訊增益，比較每一個門檻，親手找出最好的第一個問題；看決策樹把平面切成一塊一塊，調整深度觀察它怎麼把訓練集背起來，用驗證集與剪枝收住，再把整棵樹寫成看得懂的規則。', 55),
   mlFromBlueprint('ML12', '一棵決策樹換一批資料就變樣，很多棵一起投票卻穩得多：用抽後放回的 bootstrap 讓每棵樹看到不同的資料，再讓每次分裂只能從抽到的特徵裡挑，組成隨機森林；調整樹的數量與特徵比例，用沒被抽到的袋外資料估計準確率，並用 scikit-learn 訓練一片森林。', 60),
   mlFromBlueprint('ML13', '先猜平均，再讓一棵一棵小小的樹去補前面沒猜到的部分：手算兩輪殘差，看預測怎麼一步一步靠近資料；調整學習率與輪數，用驗證集決定什麼時候該停；比較 bagging 與 boosting 各自減少哪一種誤差，再用 scikit-learn 的 HistGradientBoosting 訓練表格資料。', 60),
+  // ML-4b (2026-12-12): support vector machines (ENG-ML5a, docs/curriculum/ML5A_SVM_EXPLORER.md).
+  mlFromBlueprint('ML14', '在兩群資料之間開一條最寬的街：用內積與向量長度算點到線的距離，親手比較幾條線的間隔，找出撐住邊界的支援向量；准許一些點進到街裡，調整 C 看軟間隔與誤分類的取捨；用核函數把圓圈抬成平面，比較線性、多項式與 RBF 核，調整 γ 觀察過擬合；最後說明為什麼 SVM 一定要縮放，以及它適合與不適合的資料規模。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
