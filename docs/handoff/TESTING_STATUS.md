@@ -82,6 +82,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ML-4b：ENG-ML5a 支援向量機與 ML14（2026-12-12，`ml/8-svm`，從 main `2161415` 開始，+1）
+
+- 引擎：`src/lib/ml/svm.ts`（內點法解 SVC 的對偶問題；線性、多項式、RBF 核）與 margin 探索器（[ML5A_SVM_EXPLORER](../curriculum/ML5A_SVM_EXPLORER.md)），由 `ml-entry` 延後載入。課程：ML14 支援向量機 SVM，批次 101。
+- 新增的測試：`ml-svm`（手解的例子、KKT 條件、決定性、街寬、查詢與驗證器的拒絕）、`margin-explorer-dom`；`python-science` 加上和 scikit-learn `SVC(tol=1e-8)` 的 15 組比對（測試列的決策值差 0.005 以內、準確率相同、支援向量的集合相同）；`e2e/ml-lessons` 的 margin 探索器以「決策邊界與街」切換。
+- 改到的既有測試：列舉課程的 `curriculum`、`python-capability`、`world-paths`、路由快照與 `e2e/phone-controls` 加上 ML14，沒有放寬。`python-zeros` 加兩項（`ml14-x-slack` 的 ξ、`ml14-x-kernel` 很小的 RBF 值），都附理由。
+- 處理器相依的風險：每個 Python 範例檢查測試列離邊界至少 10⁻³（`ml14-e-gamma` 原本的資料有一列只差 0.0007，換成種子 22，最近 0.027）；`ml14-x-tune` 的三組測資最近 0.019。試讀資料在 C ＝ 10 時支援向量不唯一，練習改問 C ＝ 100（驗證器會拒絕問不唯一的集合）。
+- 結果（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；進度文件是最新的（374／520）。
+  - **Vitest**（含科學環境的 Python）：238 檔，7324 passed／10 skipped／2 failed。兩個失敗都是路由快照少了 ML14 的頁面；補上以後 `route-contract` 4 passed。
+  - **Production build** 通過，411 頁；建置輸出的洩題掃描 clean。初始 JavaScript 和 main `2161415` 的 build 相比：既有的 373 個課程頁位元組數相同（+0 B，只有檔案雜湊不同），其餘 37 頁完全相同；多出 ML14 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：261 passed／1 skipped／0 failed。
+  - ML14 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時，95 次互動最慢 33 ms（預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
+
 ### ML-4：機器學習島 ML11–ML13（2026-12-12，`ml/7-decision-trees`，疊在 ENG-ML4a `5c0478d`，+3）
 
 - 三堂課：ML11 決策樹（沒有 Python）、ML12 Bagging 與隨機森林、ML13 梯度提升；批次 98。沒有新的能力、活動或引擎階段。

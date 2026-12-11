@@ -1,6 +1,6 @@
 # 支援向量機引擎與間隔探索器（ENG-ML5a，階段 ME3 的另一半）
 
-> 日期 2026-12-12。**已實作**（`ml/8-svm`，§10 記下和規格不同的地方）。 機器學習島（ML）的第五個引擎階段，給 ML14 用；只建能力，不發布課程（+0）。前一階段在 [ML4A](ML4A_TREE_EXPLORER.md)，整體規劃在 [ML0](ML0_MACHINE_LEARNING_CAPABILITY.md)。
+> 日期 2026-12-12。**已實作**（`ml/8-svm`，§10 記下和規格不同的地方），ML14 用它發布（批次 101）。 機器學習島（ML）的第五個引擎階段，給 ML14 用；只建能力，不發布課程（+0）。前一階段在 [ML4A](ML4A_TREE_EXPLORER.md)，整體規劃在 [ML0](ML0_MACHINE_LEARNING_CAPABILITY.md)。
 
 ## 1. 範圍
 

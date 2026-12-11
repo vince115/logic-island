@@ -1347,6 +1347,16 @@
       "notes": "ML-4：機器學習島再開放 ML11–ML13，沿用 ml-explorer 的 decision-tree-explorer（ENG-ML4a）與 python-code 的 science 環境，沒有新的能力、活動或引擎階段。ML11 決策樹（55 分，中級，沒有 Python：Gini 不純度與資訊增益、最好的第一個問題、矩形的決策邊界、深度與葉子最少列數、用驗證集選深度）；ML12 Bagging 與隨機森林（60 分，中級：高變異、抽後放回、投票、特徵抽樣、袋外分數、樹的數量）；ML13 梯度提升（60 分，中級：殘差擬合、學習率與輪數、提早停止、偏差與變異、HistGradientBoosting）。ML12、ML13 共 12 個範例與 6 題程式練習由 CI 以鎖定版本的套件實際執行。新單元「樹與集成：一棵樹到一整片森林」。已發布 +3（機器學習島 10 → 13／25）；批次編號 98。mapState 仍是 planned。",
       "pr": "#194",
       "merged": "2161415"
+    },
+    {
+      "id": 101,
+      "date": "2026-12-12",
+      "lessons": [
+        "ML14"
+      ],
+      "commit": "79c35d5",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-4b 一節。",
+      "notes": "ML-4b：機器學習島再開放 ML14，用新的引擎階段 ENG-ML5a：支援向量機（src/lib/ml/svm.ts，內點法解 SVC 的對偶問題，線性、多項式與 RBF 核）與 classification-explorer 的 margin 探索器（自己擺一條線、決策邊界與街、C 與準確率、三種核），沒有新的能力或活動。ML14 支援向量機 SVM（60 分，進階：內積與點到線的距離、最大間隔與支援向量、決策值、軟間隔與 C、核技巧、多項式與 RBF 核、γ 與過擬合、縮放與資料規模）。6 個範例與 3 題程式練習由 CI 以鎖定版本的套件實際執行；引擎另和 scikit-learn 的 SVC 比對 15 組。新單元「支援向量機：最寬的街」。已發布 +1（機器學習島 13 → 14／25）；批次編號 101（99、100 是 SA 線預留的）。mapState 仍是 planned。"
     }
   ]
 }
