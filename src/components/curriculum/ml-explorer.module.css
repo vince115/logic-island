@@ -170,6 +170,52 @@
 .point[data-series='2'] {
   fill: var(--ml-3);
 }
+/* A test row among training rows: the class's colour and shape, not filled in (ENG-ML3a). */
+.point[data-hollow] {
+  fill: var(--panel);
+  stroke-width: 2;
+}
+.point[data-hollow][data-series='0'] {
+  stroke: var(--ml-1);
+}
+.point[data-hollow][data-series='1'] {
+  stroke: var(--ml-2);
+}
+.point[data-hollow][data-series='2'] {
+  stroke: var(--ml-3);
+}
+/* Where a classifier says each class: a tint of its colour, with lines for the second class and dots for the third. */
+.region {
+  fill: color-mix(in srgb, var(--ml-1) 16%, transparent);
+  shape-rendering: crispEdges;
+}
+.region[data-series='1'] {
+  fill: color-mix(in srgb, var(--ml-2) 16%, transparent);
+}
+.region[data-series='2'] {
+  fill: color-mix(in srgb, var(--ml-3) 16%, transparent);
+}
+.hatch {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ml-2) 45%, transparent);
+  stroke-width: 1;
+}
+.dots {
+  fill: color-mix(in srgb, var(--ml-3) 60%, transparent);
+}
+.link {
+  stroke: var(--text);
+  stroke-width: 1.2;
+}
+.target {
+  fill: var(--text);
+  stroke: var(--panel);
+  stroke-width: 1.5;
+}
+.wide {
+  white-space: normal;
+  min-width: 12em;
+}
 .ring {
   fill: none;
   stroke: var(--text);

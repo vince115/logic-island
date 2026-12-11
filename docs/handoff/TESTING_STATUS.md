@@ -111,6 +111,44 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 全課 console：367 堂，只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同。
 - 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器、`LOGIC_ISLAND_REGIONAL_WORLD=1`。
 
+### ML-3：機器學習島 ML08–ML10（2026-12-11，`ml/6-batch-3`，疊在 ENG-ML3a `a70097a`，+3）
+
+批次 95。發布 k-NN 最近鄰分類、邏輯迴歸、單純貝氏分類器；沒有新的能力、活動或引擎階段。內容與單元見 [MACHINE_LEARNING_ISLAND](../curriculum/MACHINE_LEARNING_ISLAND.md)。
+
+- 改到的既有測試（同樣嚴格）：已發布的課與活動的清單（`curriculum`、`python-capability`、`world-paths`、`route-contract` 的快照）；`tests/support/python-checks/ML08`–`ML10`（17 個 Python 範例的 `assert`）；`e2e/phone-controls` 加上 ML08、ML10。`e2e/ml-lessons` 從課程目錄取得課程，自動涵蓋這三堂。
+- 結果（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）223 檔，6846 passed／10 skipped／0 failed；build 輸出的洩題掃描乾淨。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）392 頁；和 ENG-ML2a 的 build 相比，349 個課程頁的初始 JavaScript 各多 528 B（和 ENG-ML3a 相同，課程沒有再增加），其餘 37 頁逐位元組相同。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`case-analysis`、`model-diagram`、`home-databases` 共 350 passed／4 skipped／0 failed。
+  - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，220 次互動最慢 47 ms（預算 100 ms）。
+- 併入 main `77e3b14`（UX-1、SA-2c、FIX-MATRIX、ML-2 之後，`f4facee`）重跑一輪（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）227 檔，7057 passed／10 skipped／0 failed；build 輸出與 `origin/main..HEAD` 的歷史洩題掃描乾淨。
+  - Production build 400 頁；和 main `77e3b14` 的 build 相比，360 個課程頁的初始 JavaScript 各多 528 B（來自 ENG-ML3a 的延遲載入入口），其餘 37 頁逐位元組相同。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：前述七個加上 `island-interactions`、`regional-world` 共 424 passed／14 skipped／0 failed。
+  - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，220 次互動最慢 49 ms（預算 100 ms）。
+- 教材複核（2026-12-12，`f2fba5d`）：獨立的唯讀 agent 重算 ML08–ML10 的數值、答案與程式輸出，沒有錯的公式、測驗答案或輸出；修了四處小錯與三處說明。
+- 併入 main `349cc5f`（SA-3a #187、GOV-CI-01 #190、UX-2 #189 之後，`c0f7eee`，合併後 **370／520**）重跑一輪（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；build 輸出與 `origin/main..HEAD` 的歷史洩題掃描乾淨。
+  - 完整 Vitest（含科學 Python）231 檔，**7196 passed／10 skipped／1 failed**。失敗的是 `tests/world-review.test.tsx`「the release build」：超過 5 秒的時限，不是斷言失敗。這個檔案和本批無關；單獨重跑 3 次，9／9 通過，每次約 3 秒。沒有放寬時限，也沒有重跑整套。
+  - Production build 407 頁；和 main `349cc5f` 的 build 相比，367 個課程頁的初始 JavaScript 各多 528 B，其餘 37 頁大小相同；多三頁（ML08–ML10）。
+  - E2E（同前九個 spec，桌機 1440 與 iPhone 13，Chromium）：440 passed／14 skipped／0 failed。
+  - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，220 次互動最慢 50 ms（預算 100 ms）。
+- Firefox 與 WebKit（Playwright 的建置）：`ml-lessons`、`phone-controls` 的 ML 項目都通過，見 [CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md) §7。
+- 沒有涵蓋：真機。
+
+### ENG-ML3a：分類引擎 ME2 與 classification-explorer（2026-12-11，`ml/5-classification-explorer`，疊在 ML-2 `34d5c3e`）
+
+機器學習島的第三個引擎階段（+0，已發布 352）：k-NN、邏輯迴歸、softmax、單純貝氏。規格與作者指南見 [ML3A](../curriculum/ML3A_CLASSIFICATION_EXPLORER.md)。
+
+- 新測試：`tests/ml-classification.test.ts`（距離、同票、數詞與平滑的手算；梯度為 0 的最佳點；亂數欄使準確率下降；查詢與檢查）；`tests/classification-explorer-dom.test.tsx`（兩個探索器的十二種檢視）；`tests/python-science.test.ts` 加 11 項，機率、係數、準確率、交叉熵、每個詞的機率和鎖定版本的 scikit-learn 相同。
+- 改到的既有測試（同樣嚴格）：`ml-engine`（決定性掃描加入兩個新檔案）、`ml-capability`（活動清單與訊息、新增一項）、`e2e/ml-lessons`（也涵蓋新的探索器，隨 ML-3 的課生效）。座標圖、滑桿、種子欄與探索器外框從 `regression-explorer.tsx` 搬到 `ml-parts.tsx`，迴歸探索器的測試沒有改。
+- 結果（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）223 檔，6821 passed／10 skipped／0 failed；build 輸出的洩題掃描乾淨。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）389 頁；和 ENG-ML2a 的 build 相比，349 個課程頁的初始 JavaScript 各多 528 B（約 2.8 MB 未壓縮，多的是延後載入的入口），其餘 37 頁逐位元組相同。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`case-analysis` 共 311 passed／3 skipped／0 failed。
+  - 探索器另以隔離副本裡的臨時頁面檢查（沒有提交）：每種檢視在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，155 次互動（含最重的情形：200 列、k ＝ 50）最慢 80 ms（預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit；課程頁上的 E2E（還沒有課使用，隨 ML-3 加上）。
+
 ### FIX-ORDER＋UX-2 併入 main 之後（#189，2026-12-12，main `ab60ab0`，`432829a`）
 
 兩批依 coordinator 的安排在同一個 PR 合併，commit 分開。併入 ML-2（#188）、MD5 與 SA-3a（#187）之後是 **367／520**，27 座島；衝突只在文件與進度資料，兩邊都保留。在隔離副本重跑全部檢查：

@@ -61,6 +61,7 @@ function termsOf(d: MlDataset, spec: RegressionSpec, train: readonly number[]): 
   return spec.features.flatMap((id): Term[] => {
     const c = columnOf(d, id);
     if (c.type === 'number') return Array.from({ length: degreeOf(spec) }, (_, i) => ({ id: i ? `${id}^${i + 1}` : id, label: i ? `${c.label}${superscript(i + 1)}` : c.label, column: id, power: i + 1 }));
+    if (c.type === 'text') throw new Error(`${id} is a text column, which a regression cannot use`);
     const at = columnIndex(d, id), seen = c.values.filter(v => train.some(r => rowsOf(d)[r][at] === v));
     return seen.slice(1).map(v => ({ id: `${id}=${v}`, label: `${c.label}＝${v}`, column: id, power: 1, value: v }));
   });
@@ -257,6 +258,7 @@ export function regressionProblems(d: MlDataset, spec: RegressionSpec): string[]
   if (!spec.features.length || new Set(spec.features).size !== spec.features.length) problems.push('needs distinct features');
   if (spec.features.includes(spec.target)) problems.push(`the target ${spec.target} cannot be a feature`);
   if (problems.length) return problems;
+  for (const id of spec.features) if (columnOf(d, id).type === 'text') problems.push(`${id} is a text column, which a regression cannot use`);
   if (columnOf(d, spec.target).type !== 'number') problems.push(`the target ${spec.target} must be a number column`);
   if (!isSeed(seed)) problems.push(`seed ${seed} must be an integer 0…4294967295`);
   if (!(test > 0) || !(validation >= 0) || !(test + validation < 1)) problems.push('the test share is above 0, the validation share at least 0, and together below 1');

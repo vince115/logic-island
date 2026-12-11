@@ -1,19 +1,17 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
-import { RotateCcw, StepForward } from 'lucide-react';
-import { isSeed, MAX_SEED } from '@/lib/llm/prng';
-import { axisFor, logAxisFor, place, shownLarge, shownNumber, type Axis } from '@/lib/ml/chart';
+import { useMemo, useState } from 'react';
+import { StepForward } from 'lucide-react';
+import { axisFor, logAxisFor, shownLarge, shownNumber, type Axis } from '@/lib/ml/chart';
 import { columnOf, decimalsOf, rowsOf, shownCell, type MlColumn, type MlDataset } from '@/lib/ml/data';
 import { leastSquares } from '@/lib/ml/linalg';
 import { DEFAULT_MAX_DEGREE, type RegressionExplorer, type RegressionView } from '@/lib/ml/lesson';
-import { PARTS, type Part } from '@/lib/ml/prep';
+import { PARTS } from '@/lib/ml/prep';
 import { ALPHAS, biasAndVariance, CURVE_SPLITS, degreeOf, descend, diverged, droppedTerms, errorsByDegree, fitRegression, isPenalized, learningCurve, lineError, MAX_STEPS, penaltyPath,
   predictRow, predictWith, regressionProblems, SAMPLES, scorePart, standardize, targetOf, type Fit, type PartErrors, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { mean, pairsOf, sd } from '@/lib/ml/stats';
 import { log10 } from '@/lib/ml/strict';
-import { anchorAt, Choose, ILLUSTRATIVE, MARKERS, named, shares, TableView, unitOf, W } from './ml-parts';
-import { Rich } from './rich';
+import { Choose, ExplorerFrame, high, KIND, Legend, low, MARKERS, named, near, PART_LABEL, Plot, polyline, Range, Seed, shares, unitOf, W } from './ml-parts';
 import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
 
@@ -24,52 +22,21 @@ import styles from './ml-explorer.module.css';
  * and dash as well as colour.
  */
 const VIEW_LABEL: Record<RegressionView, string> = { table: '資料表', line: '手動調直線', descent: '梯度下降', model: '訓練與評分', degrees: '次數與誤差', learning: '學習曲線', variance: '換一批資料', penalty: '正則化強度' };
-const PART_LABEL: Record<Part, string> = { train: '訓練集', validation: '驗證集', test: '測試集' };
-/** Colour, marker and dash of a part, everywhere. */
-const KIND: Record<Part, number> = { train: 0, test: 1, validation: 2 };
 const MODEL_LABEL: Record<RegressionModel['kind'], string> = { ols: '線性迴歸（不加懲罰）', ridge: 'Ridge（L2 懲罰）', lasso: 'Lasso（L1 懲罰）', 'elastic-net': 'Elastic Net（L1 ＋ L2）' };
 const UNFIT = '這組設定算不出結果：可能是訓練集的列數不夠、特徵彼此重複，或多項式加上懲罰時沒有先標準化。請換一組設定。';
-const low = (xs: readonly number[]) => xs.reduce((a, b) => Math.min(a, b), Infinity), high = (xs: readonly number[]) => xs.reduce((a, b) => Math.max(a, b), -Infinity);
+
 
 export function RegressionExplorerView({ explorer, dataset }: { explorer: RegressionExplorer; dataset: MlDataset }) {
-  const [view, setView] = useState<RegressionView>(explorer.views[0]), [spec, setSpec] = useState(explorer.regression), [restored, setRestored] = useState(0);
+  const [view, setView] = useState<RegressionView>(explorer.views[0]), [spec, setSpec] = useState(explorer.regression);
   const props: ViewProps = { explorer, dataset, spec, change: patch => setSpec(old => ({ ...old, ...patch })) };
-  const restore = () => { setSpec(explorer.regression); setRestored(n => n + 1); };
-  return <div className={base.example} data-ml-explorer="regression">
-    <h3>{explorer.title}</h3>
-    <p className={base.muted}><Rich text={explorer.description}/></p>
-    <p className={styles.illustrative}><strong>{dataset.title}</strong>：<Rich text={dataset.note}/>共 {rowsOf(dataset).length} 列、{dataset.columns.length} 欄。{ILLUSTRATIVE}</p>
-    {explorer.views.length > 1 && <div className={styles.views} role="group" aria-label="檢視方式">
-      {explorer.views.map(v => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>{VIEW_LABEL[v]}</button>)}
-    </div>}
-    {view === 'table' ? <TableView dataset={dataset}/> : <div key={restored}>
-      {view === 'line' ? <LineView {...props}/> : view === 'descent' ? <DescentView {...props}/> : view === 'model' ? <ModelView {...props}/> : view === 'degrees' ? <DegreesView {...props}/>
-        : view === 'learning' ? <LearningView {...props}/> : view === 'variance' ? <VarianceView {...props}/> : <PenaltyView {...props}/>}
-      <div className={base.vizControls}><button type="button" onClick={restore}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
-    </div>}
-  </div>;
+  return <ExplorerFrame kind="regression" {...explorer} dataset={dataset} labels={VIEW_LABEL} view={view} setView={setView} restore={() => setSpec(explorer.regression)}>
+    {view === 'line' ? <LineView {...props}/> : view === 'descent' ? <DescentView {...props}/> : view === 'model' ? <ModelView {...props}/> : view === 'degrees' ? <DegreesView {...props}/>
+      : view === 'learning' ? <LearningView {...props}/> : view === 'variance' ? <VarianceView {...props}/> : <PenaltyView {...props}/>}
+  </ExplorerFrame>;
 }
 interface ViewProps { explorer: RegressionExplorer; dataset: MlDataset; spec: RegressionSpec; change: (patch: Partial<RegressionSpec>) => void }
 
 // ---- charts -------------------------------------------------------------------------------------------------------
-type Place = (v: number) => number;
-/** Axes, ticks and names; what is drawn inside is clipped to the plot (with room for a marker on its edge). */
-function Plot({ x, y, xName, yName, label, children }: { x: Axis; y: Axis; xName: string; yName: string; label: string; children: (px: Place, py: Place) => React.ReactNode }) {
-  const H = 240, L = 50, R = W - 12, T = 22, B = H - 40, pad = 6, px: Place = v => place(x, v, L, R), py: Place = v => place(y, v, B, T);
-  return <svg className={styles.chart} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-    {x.ticks.map(t => <g key={t.value}><line x1={px(t.value)} x2={px(t.value)} y1={T} y2={B} className={styles.grid}/><text x={px(t.value)} y={B + 16} textAnchor={anchorAt(px(t.value), t.label)} className={styles.tick}>{t.label}</text></g>)}
-    {y.ticks.map(t => <g key={t.value}><line x1={L} x2={R} y1={py(t.value)} y2={py(t.value)} className={styles.grid}/><text x={L - 5} y={py(t.value) + 4} textAnchor="end" className={styles.tick}>{t.label}</text></g>)}
-    <svg x={L - pad} y={T - pad} width={R - L + 2 * pad} height={B - T + 2 * pad} viewBox={`${L - pad} ${T - pad} ${R - L + 2 * pad} ${B - T + 2 * pad}`}>{children(px, py)}</svg>
-    <text x={(L + R) / 2} y={H - 6} textAnchor="middle" className={styles.name}>{xName}</text><text x={4} y={13} className={styles.name}>{yName}</text>
-  </svg>;
-}
-/** Far outside the plot is as good as any further, and keeps the markup short. */
-const near = (v: number) => Math.max(-2000, Math.min(2000, v));
-const polyline = (points: { x: number; y: number }[], px: Place, py: Place) => points.map(p => `${px(p.x)},${near(py(p.y))}`).join(' ');
-function Legend({ label, items }: { label: string; items: { name: string; kind: number; line?: boolean }[] }) {
-  return <ul className={styles.legend} aria-label={label}>{items.map(i => <li key={i.name}><svg viewBox="0 0 26 14" width={26} height={14} aria-hidden>
-    {i.line && <line x1={0} x2={26} y1={7} y2={7} className={styles.series} data-series={i.kind}/>}<g className={styles.point} data-series={i.kind}>{MARKERS[i.kind](13, 7)}</g></svg>{i.name}</li>)}</ul>;
-}
 
 /** Mean squared errors on a scale of powers of ten: over a fit's whole range they differ by orders of magnitude. */
 function ErrorChart({ x, xName, label, points, at }: { x: Axis; xName: string; label: string; points: { x: number; errors: PartErrors }[]; at?: number }) {
@@ -126,17 +93,6 @@ function WeightChart({ fit, decimals }: { fit: Fit; decimals: number }) {
 
 // ---- settings -----------------------------------------------------------------------------------------------------
 type Field = 'features' | 'degree' | 'model' | 'penalty' | 'scale' | 'test' | 'seed';
-function Seed({ seed, set }: { seed: number; set: (seed: number) => void }) {
-  const id = useId(), [text, setText] = useState(String(seed)), good = (t: string) => /^\d+$/.test(t.trim()) && isSeed(Number(t));
-  return <div className={styles.control}><label htmlFor={id}>切分的亂數種子</label>
-    <input id={id} inputMode="numeric" value={text} aria-invalid={!good(text) || undefined} aria-describedby={good(text) ? undefined : `${id}-note`} onChange={e => { const t = e.target.value; setText(t); if (good(t)) set(Number(t)); }}/>
-    {!good(text) && <span id={`${id}-note`} className={styles.warn}>種子要是 0 到 {MAX_SEED} 的整數；目前仍使用 {seed}。</span>}</div>;
-}
-function Range({ label, shown, min, max, step = 1, value, set }: { label: string; shown: string; min: number; max: number; step?: number; value: number; set: (v: number) => void }) {
-  const id = useId();
-  return <div className={styles.control}><span><label htmlFor={id}>{label}</label>：<output htmlFor={id}>{shown}</output></span>
-    <input id={id} type="range" min={min} max={max} step={step} value={value} aria-valuetext={shown} onChange={e => set(Number(e.target.value))}/></div>;
-}
 function Settings({ explorer, dataset, spec, change, fields }: ViewProps & { fields: Field[] }) {
   const { model } = spec, has = (f: Field) => fields.includes(f), first = explorer.regression;
   const curved = spec.features.length === 1 && columnOf(dataset, spec.features[0]).type === 'number';

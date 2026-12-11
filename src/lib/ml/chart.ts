@@ -40,3 +40,5 @@ export function shownNumber(x: number, decimals = 0): string {
 }
 /** An error or a coefficient, which a bad fit can make huge: shownNumber, no decimals from 100000, or three digits and a power of ten from 10¹⁰. */
 export const shownLarge = (x: number, decimals = 0) => Math.abs(x) >= 1e10 ? x.toExponential(2).replace(/e\+?(-?\d+)$/, (_, k) => ` × 10${superscript(Number(k))}`) : Math.abs(x) >= 1e5 ? x.toFixed(0) : shownNumber(x, decimals);
+/** A probability: four decimals, or three digits and a power of ten below 0.01. */
+export const shownSmall = (x: number) => x > 0 && x < 0.01 ? x.toExponential(2).replace(/e([-+]\d+)$/, (_, k) => ` × 10${superscript(Number(k))}`) : shownNumber(x, 2);

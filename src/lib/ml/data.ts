@@ -11,6 +11,8 @@ export type MlColumn = { id: string; label: string } & (
   | { type: 'number'; unit?: string; /** Places shown (and rounded to, by a recipe); default 0. */ decimals?: number }
   /** `values` in their natural order, which ordinal encoding uses. */
   | { type: 'category'; values: string[] }
+  /** Free text, its words apart by spaces (ENG-ML3a: the messages a naive Bayes classifier reads). Written in `rows`, never by a recipe. */
+  | { type: 'text' }
 );
 /** A sum over earlier columns: a number column times its weight, or a category's own amount; plus normal noise. */
 export interface LinearRecipe { intercept: number; terms: Record<string, number | Record<string, number>>; noise?: number }
@@ -125,6 +127,7 @@ function recipeProblems(d: MlDataset, r: Recipe): string[] {
   for (const id of Object.keys(r.columns)) if (!d.columns.some(c => c.id === id)) problems.push(`the recipe fills ${id}, which is not a column`);
   d.columns.forEach((c, at) => {
     const g = r.columns[c.id];
+    if (c.type === 'text') { problems.push(`column ${c.id} is a text column, which a recipe cannot fill`); return; }
     if (!g) { problems.push(`the recipe does not fill ${c.id}`); return; }
     if ((g.kind === 'pick' || g.kind === 'threshold') !== (c.type === 'category')) { problems.push(`column ${c.id} is a ${c.type} column, so it cannot be filled by ${g.kind}`); return; }
     if (g.kind === 'pick') {
@@ -173,7 +176,7 @@ export function datasetProblems(d: MlDataset): string[] {
     row.forEach((v, j) => {
       const c = d.columns[j];
       if (v === null) return;
-      if (c.type === 'number' ? typeof v !== 'number' || !Number.isFinite(v) : typeof v !== 'string' || !c.values.includes(v)) problems.push(`row ${i + 1}: ${JSON.stringify(v)} does not belong in column ${c.id}`);
+      if (c.type === 'number' ? typeof v !== 'number' || !Number.isFinite(v) : typeof v !== 'string' || (c.type === 'category' ? !c.values.includes(v) : !v.trim())) problems.push(`row ${i + 1}: ${JSON.stringify(v)} does not belong in column ${c.id}`);
     });
   });
   return problems;
@@ -186,7 +189,7 @@ export function rowsWhere(d: MlDataset, where: readonly Condition[] = []): numbe
   const tests = where.map(w => {
     const c = columnOf(d, w.column), at = columnIndex(d, w.column);
     if ((c.type === 'number') !== (typeof w.value === 'number')) throw new Error(`column ${w.column} is a ${c.type} column, but the condition compares it with ${JSON.stringify(w.value)}`);
-    if (c.type === 'category' && w.op !== '=' && w.op !== '≠') throw new Error(`column ${w.column} is a category column, so it is compared with = or ≠`);
+    if (c.type !== 'number' && w.op !== '=' && w.op !== '≠') throw new Error(`column ${w.column} is a ${c.type} column, so it is compared with = or ≠`);
     return (row: readonly Cell[]) => {
       const v = row[at];
       if (v === null) return false;

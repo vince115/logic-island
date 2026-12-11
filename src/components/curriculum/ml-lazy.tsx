@@ -9,4 +9,7 @@ import dynamic from 'next/dynamic';
 export const DataExplorerView = dynamic(() => import('./data-explorer').then(m => m.DataExplorerView));
 /** ENG-ML2a (ME1): in a chunk of its own, for the lessons on regression. */
 export const RegressionExplorerView = dynamic(() => import('./regression-explorer').then(m => m.RegressionExplorerView));
+/** ENG-ML3a (ME2): classification and naive Bayes, likewise. */
+export const ClassificationExplorerView = dynamic(() => import('./classification-explorer').then(m => m.ClassificationExplorerView));
+export const BayesExplorerView = dynamic(() => import('./bayes-explorer').then(m => m.BayesExplorerView));
 export const MlExerciseBox = dynamic(() => import('./ml-exercise').then(m => m.MlExerciseBox));
