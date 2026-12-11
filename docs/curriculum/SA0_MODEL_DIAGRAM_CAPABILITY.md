@@ -1458,4 +1458,4 @@ example.play?: true           // 範例下方加上「依情境展開」
 
 ### 23.4 驗證紀錄
 
-完整的數字在 [TESTING_STATUS](../handoff/TESTING_STATUS.md)〈SA-2c〉：TypeScript、ESLint 0 個錯誤；Vitest 221 個檔案 6,760 項通過；build 384 頁，已發布課程的課文與 main 逐位元組相同，初始 JavaScript 不變；E2E 295 項通過、0 項失敗。
+完整的數字在 [TESTING_STATUS](../handoff/TESTING_STATUS.md)〈SA-2c〉：TypeScript、ESLint 0 個錯誤；Vitest 221 個檔案 6,760 項通過；build 384 頁，已發布課程的課文與 main 逐位元組相同，初始 JavaScript 不變；E2E 295 項通過、0 項失敗。合併 main `6e9da32` 之後重跑：Vitest 6,766 項通過、build 390 頁、E2E 305 項通過，都沒有失敗。
