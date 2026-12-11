@@ -119,7 +119,7 @@ test('課綱目錄：二十五座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   // WEB-1 to WEB-5: 網頁基礎島 lists its 15 lessons, all written since WEB-5.
   await expect(page.getByRole('region', { name: /網頁基礎島/ }).getByRole('listitem')).toHaveCount(15);
   // SA-1: 系統分析與設計島 lists its 20 lessons: SA01–SA05 are links, the other 15 are marked 規劃中 and not linked.
-  // SA-2a: + SA06: six links, the other 14 規劃中. SA-2b: + SA07: seven links, the other 13 規劃中.
+  // SA-2a: + SA06: six links, the other 14 規劃中. SA-2b: + SA07: seven links, the other 13 規劃中. SA-2c: + SA08–SA09: nine, the other 11.
   const sa = page.getByRole('region', { name: /系統分析與設計島/ });
   await expect(sa.getByRole('listitem')).toHaveCount(20);
   await expect(sa.locator('ol a')).toHaveCount(openOn('systems-analysis'));

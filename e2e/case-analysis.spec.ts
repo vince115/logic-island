@@ -441,9 +441,9 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   await expect(island.getByRole('listitem')).toHaveCount(20);
   await expect(island.getByRole('link', { name: /系統開發生命週期/ })).toHaveAttribute('href', '/curriculum/software-development-life-cycle');
   // SA-2b: SA07 is published without case exercises (its exercises are model diagrams, e2e/model-diagram.spec.ts), so the
-  // island's links are its published lessons: the case-analysis ones and SA07.
+  // island's links are its published lessons: the case-analysis ones and SA07. SA-2c: so are SA08 and SA09.
   await expect(island.getByRole('link')).toHaveCount(lessons.filter(l => l.islandId === 'systems-analysis').length);
-  expect(lessons.filter(l => l.islandId === 'systems-analysis' && !curriculum.contents[l.lessonId]?.cases).map(l => l.lessonId)).toEqual(['SA07']);
+  expect(lessons.filter(l => l.islandId === 'systems-analysis' && !curriculum.contents[l.lessonId]?.cases).map(l => l.lessonId)).toEqual(['SA07', 'SA08', 'SA09']);
   const mis = page.getByRole('region', { name: /管理資訊系統島/ });
   await expect(mis.getByRole('listitem')).toHaveCount(20);
   await expect(mis.getByRole('link', { name: /資訊系統與組織/ })).toHaveAttribute('href', '/curriculum/information-systems-in-organizations');
@@ -466,7 +466,7 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     await expect(card, id).toContainText(all ? '已開放' : '部分開放');
     if (all) await expect(card, id).not.toContainText('部分開放');
     await expect(card.getByRole('link'), id).toHaveAttribute('href', `/curriculum#island-${id}`);
-    // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise, UI-2a: nor UI05, UI06, UI-2b: nor UI07–UI09; SA's all but SA07 since SA-2b, MIS's all but MIS11 since MIS-4b).
+    // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise, UI-2a: nor UI05, UI06, UI-2b: nor UI07–UI09; SA's all but SA07 since SA-2b, and SA08–SA09 since SA-2c, MIS's all but MIS11 since MIS-4b).
     // UI-3: UI 設計島 shows 11, of which UI01–UI03, UI10 and UI11 have case exercises. UI-4: 14, + UI14's. UI-5: 15, + UI15's.
     // IXD-4: 互動設計島 shows 14, every one of them with case exercises.
     await expect(card.getByRole('link'), id).toContainText(`${lessons.filter(l => l.islandId === id).length} 堂已開放`);

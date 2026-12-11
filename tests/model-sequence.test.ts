@@ -115,7 +115,8 @@ describe('control', () => {
     // The common UML drawing: called outside, answered in each part.
     const split = plain([call('人', '甲', '借書()'), back('甲', '人', '成功'), back('甲', '人', '失敗')], alt(['有', 2, 2], ['else', 3, 3]));
     expect(messages(split, 'seq.balance')).toEqual(['第 2 則「成功」回覆的是片段外面的第 1 則「借書()」（本課的規則：呼叫與它的回覆在同一個操作數裡）。', expect.stringContaining('第 3 則「失敗」回覆的是片段外面的')]);
-    expect(broken(split)).toEqual(['seq.unanswered', 'seq.balance']);
+    // SA-2c: the call has replies, so only seq.balance says what is wrong with them (it was also reported as never answered).
+    expect(broken(split)).toEqual(['seq.balance']);
     // Called in a part, answered after the fragment.
     const late = plain([call('人', '甲'), call('甲', '乙', '查詢()'), back('乙', '甲'), back('甲', '人')], [['opt', [['x', 2, 2]]]]);
     expect(messages(late, 'seq.balance')).toEqual([expect.stringContaining('第 2 則「查詢()」在 opt 片段的操作數裡，但它的回覆不在同一個操作數裡')]);
@@ -140,7 +141,7 @@ describe('the other rules', () => {
     expect(lesson).toEqual(['seq.control', 'seq.unanswered', 'seq.alt', 'seq.balance']);
     for (const id of lesson) { expect(ruleLabel('sequence', id)).toMatch(/^本課的規則：/); expect(ruleDef(id)!.note).toContain('本課'); }
     expect(ruleLabel('sequence', 'seq.reply')).toBe('UML 的規定：回覆由被呼叫的生命線送回給呼叫它的那一方，先回覆最內層的呼叫');
-    const bad = plain([call('人', '甲'), call('乙', '丙'), back('丙', '乙'), back('甲', '人')], [['alt', [['x', 1, 1]]], ['opt', [['y', 3, 3]]]]);
+    const bad = plain([call('人', '甲'), call('乙', '丙'), back('丙', '乙'), back('甲', '人'), call('人', '甲')], [['alt', [['x', 1, 1]]], ['opt', [['y', 3, 3]]]]);
     for (const f of ruleFailures(bad, lesson)) expect(f.message, f.rule).toContain('本課的規則');
     expect(new Set(ruleFailures(bad, lesson).map(f => f.rule))).toEqual(new Set(lesson));
   });
