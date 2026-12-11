@@ -209,7 +209,8 @@ Pyodide 314.0.8（Python 3.14.2、NumPy 2.4.6、pandas 3.0.2、scikit-learn 1.8.
 | 1 | ENG-ML1a | ME0 資料核心與 `data-explorer`、`ml-explorer` 能力（島嶼登錄改到 ML-1） | +0 |
 | 2 | ENG-ML1b | PY1：CI 的科學 Python 步驟（可與 1 同時做，檔案不重疊） | +0 |
 | 3 | ML-1 | **ML01–ML04**，島嶼開放 | +4 |
-| 4 | ML-2 | ME1 ＋ ML05–ML07 | +3 |
+| 4a | ENG-ML2a | ME1 迴歸引擎與 `regression-explorer`（見 [ML2A](ML2A_REGRESSION_EXPLORER.md)） | +0 |
+| 4b | ML-2 | ML05–ML07 | +3 |
 | 5 | ML-3 | ME2 ＋ ML08–ML10，**解鎖 DL01** | +3 |
 
 ML-1 的內容：ML01「一間小書店該不該用機器學習」（任務分類、切分、基準）；ML02「用陣列與資料表算同一份銷售紀錄」；ML03「找出這份資料的三個問題」；ML04「同一份資料，洩漏前後的分數差多少」。若 PY1 沒有核准，第 3 步只能發布 ML01（+1）。

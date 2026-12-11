@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
+import { rowsOf } from '@/lib/ml/data';
+import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
+import { bend, curve, rent, rooms } from './support/ml-fixture';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, interpreter, lockedVersions, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
 import { runProcess } from './support/run-program';
@@ -27,6 +30,45 @@ describe('the installed science environment', () => {
     const pinned = pinnedPython('science');
     if (process.env.CI) expect(said.python).toBe(pinned); else expect(said.python.startsWith(`${PYTHON_ENVIRONMENTS.science.python}.`), said.python).toBe(true);
   });
+});
+
+// ENG-ML2a: what the regression explorers compute in the browser is what scikit-learn computes from the same rows.
+const FOR_PYTHON = (m: RegressionModel) => m.kind === 'ols' ? 'LinearRegression()' : m.kind === 'ridge' ? `Ridge(alpha=${m.alpha})`
+  : `${m.kind === 'lasso' ? 'Lasso(' : `ElasticNet(l1_ratio=${m.l1Ratio}, `}alpha=${m.alpha}, max_iter=200000, tol=1e-10)`;
+describe('the regression engine agrees with scikit-learn', () => {
+  const numeric: Partial<RegressionSpec> = { features: ['area', 'age', 'lamps'] };
+  const cases: [string, ReturnType<typeof rooms>, RegressionSpec][] = [
+    ['least squares', rooms(), rent(numeric)],
+    ['ridge, unscaled', rooms(), rent({ ...numeric, model: { kind: 'ridge', alpha: 100 } })],
+    ['ridge, scaled', rooms(), rent({ ...numeric, scale: 'standard', model: { kind: 'ridge', alpha: 10 } })],
+    ['lasso', rooms(), rent({ ...numeric, scale: 'standard', model: { kind: 'lasso', alpha: 300 } })],
+    ['elastic net', rooms(), rent({ ...numeric, scale: 'standard', model: { kind: 'elastic-net', alpha: 30, l1Ratio: 0.5 } })],
+    ['a cubic', curve(), bend()],
+    ['a polynomial of degree 9', curve(), bend({ degree: 9 })],
+    ['a ridge polynomial', curve(), bend({ degree: 8, scale: 'standard', model: { kind: 'ridge', alpha: 0.1 } })],
+  ];
+  science.each(cases)('%s', (_, d, spec) => {
+    const fit = fitRegression(d, spec), at = spec.features.map(f => d.columns.findIndex(c => c.id === f));
+    const part = (p: 'train' | 'test') => [fit.split[p].map(r => at.map(i => rowsOf(d)[r][i])), fit.split[p].map(r => targetOf(d, spec, r))];
+    const engine = { train: part('train'), test: part('test'), weights: fit.weights, intercept: fit.intercept, scores: (['train', 'test'] as const).map(p => { const { mse, r2 } = scorePart(d, fit, p); return [mse, r2]; }) };
+    expect(run(`import json
+import numpy as np
+from sklearn.linear_model import ElasticNet, Lasso, LinearRegression, Ridge
+from sklearn.metrics import mean_squared_error, r2_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+
+engine = json.loads('${JSON.stringify(engine)}')
+(X, y), (X_test, y_test) = [(np.array(a, dtype=float), np.array(b)) for a, b in (engine["train"], engine["test"])]
+model = make_pipeline(PolynomialFeatures(${spec.degree ?? 1}, include_bias=False), ${spec.scale === 'standard' ? 'StandardScaler(), ' : ''}${FOR_PYTHON(spec.model)}).fit(X, y)
+last = model[-1]
+np.testing.assert_allclose(engine["weights"], last.coef_, rtol=1e-5, atol=1e-6)
+np.testing.assert_allclose(engine["intercept"], last.intercept_, rtol=1e-5)
+for (mse, r2), A, b in zip(engine["scores"], (X, X_test), (y, y_test)):
+    np.testing.assert_allclose([mse, r2], [mean_squared_error(b, model.predict(A)), r2_score(b, model.predict(A))], rtol=1e-6)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
 });
 
 // What the checks rest on, shown on programs whose answers are known without running them.
