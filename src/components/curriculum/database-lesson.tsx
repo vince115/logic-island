@@ -13,6 +13,7 @@ import { CodeTabs, LessonLanguages } from './code';
 import { NetworkExerciseBox, NetworkSceneView } from './network-protocol';
 import { TerminalCommands, TerminalExampleView, TerminalExerciseBox } from './terminal-lesson';
 import { LLM_EXERCISE_NOTICE, LlmExerciseView, llmExamples } from './llm-lesson';
+import { ML_EXERCISE_NOTICE, MlExerciseView, mlExamples } from './ml-lesson';
 import { devopsExerciseNotice, DevopsExerciseView, devopsExamples } from './devops-lesson';
 import { CaseExerciseView, caseExamples, caseExerciseNotice } from './case-lesson';
 import { modelExerciseNotice, ModelExerciseView, modelExamples } from './model-lesson';
@@ -54,6 +55,7 @@ export function databaseExamples(content: LessonContent): Map<string, React.Reac
       <TerminalExampleView key={e.id} example={e} machine={content.terminal!.machines.find(m => m.id === e.machine)!}/>] as const),
     // LLM-0: the token, sampling and embedding explorers.
     ...llmExamples(content),
+    ...mlExamples(content),
     // WEB-0: a page, its files highlighted here on the server, running in a sandboxed frame in the browser.
     ...(content.webCode?.examples ?? []).map(e => [e.id, <WebExampleView key={e.id} example={e} tokens={webTokens(e.files)}/>] as const),
     // CICD-0: deployment histories and rollout simulations.
@@ -230,12 +232,13 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
   const network = hasCapability(lesson, 'network-protocol') ? content.network : undefined;
   const terminal = hasCapability(lesson, 'terminal') ? content.terminal : undefined;
   const llm = hasCapability(lesson, 'llm-explorer') ? content.llm : undefined;
+  const ml = hasCapability(lesson, 'ml-explorer') ? content.ml : undefined;
   const webCode = hasCapability(lesson, 'web-code') ? content.webCode : undefined;
   const devops = hasCapability(lesson, 'devops-explorer') ? content.devops : undefined;
   const cases = hasCapability(lesson, 'case-analysis') ? content.cases : undefined;
   const models = hasCapability(lesson, 'model-diagram') ? content.models : undefined;
   const viz = hasCapability(lesson, 'visualization') ? content.visualization : undefined;
-  const onlySql = !er?.exercises.length && !normalization?.exercises.length && !transactions?.exercises.length && !ops?.exercises.length && !network?.exercises.length && !terminal?.exercises.length && !llm?.exercises.length && !webCode?.exercises.length && !devops?.exercises.length && !cases?.exercises.length && !models?.exercises.length;
+  const onlySql = !er?.exercises.length && !normalization?.exercises.length && !transactions?.exercises.length && !ops?.exercises.length && !network?.exercises.length && !terminal?.exercises.length && !llm?.exercises.length && !ml?.exercises.length && !webCode?.exercises.length && !devops?.exercises.length && !cases?.exercises.length && !models?.exercises.length;
   // UI-0c: a lesson pairing web-code with case-analysis (the UI island's † exercises, IXD's later) shows its page exercises
   // first and its case exercises after them under their own heading, as a python-code lesson shows its explorer exercises
   // after the program ones (LLM-0, lesson-page.tsx). Every other lesson keeps one exercise section.
@@ -279,6 +282,7 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
         network?.exercises.length ? '網路練習的答案從課內的網路情境讀出（某一步某一層的標頭欄位、協定所在的層）或計算（子網路位址），再和你的答案比對；大小寫與空白不影響結果。課程不連線到任何真實網路。' : '',
         terminal?.exercises.length ? '終端機練習在這個瀏覽器裡的模擬環境執行，不是真實的 Shell：按「檢查」時，重設之後輸入的指令會在練習的機器上重新執行一次，只看結果（檔案、權限、擁有者、內容、目前位置與印出的輸出），不看寫法；有些練習還會換一台檔案內容不同的機器再執行一次，確認輸出不是直接打出來的。' : '',
         llm?.exercises.length ? LLM_EXERCISE_NOTICE : '',
+        ml?.exercises.length ? ML_EXERCISE_NOTICE : '',
         devops?.exercises.length ? devopsExerciseNotice(devops) : '',
         cases?.exercises.length && !paired ? caseExerciseNotice(cases) : '',
         modelExerciseNotice(models),
@@ -295,6 +299,7 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
       {network?.exercises.map(e => <NetworkExerciseView key={e.id} exercise={e} scenes={network.scenes}/>)}
       {terminal?.exercises.map(e => <TerminalExerciseView key={e.id} exercise={e} machines={terminal.machines}/>)}
       {llm?.exercises.map(e => <LlmExerciseView key={e.id} exercise={e}/>)}
+      {ml?.exercises.map(e => <MlExerciseView key={e.id} exercise={e}/>)}
       {webCode?.exercises.map(e => <WebExerciseView key={e.id} exercise={e}/>)}
       {devops?.exercises.map(e => <DevopsExerciseView key={e.id} exercise={e} content={devops}/>)}
       {models?.exercises.map(e => <ModelExerciseView key={e.id} exercise={e}/>)}

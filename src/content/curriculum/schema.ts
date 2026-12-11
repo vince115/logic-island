@@ -16,6 +16,7 @@ import { checkNetworkAnswer, expectedNetworkAnswer, LAYER_MODELS, networkScenePr
 import type { SqlValue } from '@/lib/sql/engine';
 import { terminalContentProblems, type TerminalLessonContent } from '@/lib/terminal/lesson';
 import { llmContentProblems, llmExplorers, type LlmLessonContent } from '@/lib/llm/lesson';
+import { mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
 import { devopsContentProblems } from '@/lib/devops/check';
 import { devopsExplorers, type DevopsLessonContent } from '@/lib/devops/types';
@@ -159,6 +160,8 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   // SA-0a: the case-analysis capability's two activities (uml-designer and process-model come with model-diagram).
   // MIS-3a (CA8): kpi-dashboard, the information-systems island's dashboards (MIS07, MIS09, MIS12), on case-analysis too.
   'case-analysis', 'requirements-board', 'kpi-dashboard',
+  // ENG-ML1a: the ml-explorer capability's first activity (the machine-learning island; ME0).
+  'data-explorer',
   // MD1 (SA-0b): the model-diagram capability's first activity (process-model comes with MD2).
   // UI-0c: the UI design island's hierarchy and grouping lessons (UI02, UI03): pages whose design values the learner sets.
   'uml-designer', 'visual-hierarchy',
@@ -205,10 +208,13 @@ export type LessonActivity = typeof LESSON_ACTIVITIES[number];
  * stricter teaching rule, §14.1a), and the exercise's assertions (`content.models`, src/lib/model). It pairs with
  * case-analysis (and case-analysis with it) and visualization; program-code pairing waits for MD3 (§14.1a, 1).
  * UI-0c: and with web-code (the product owner's decision for UI and IXD): the lesson's pages and its cases side by side.
+ * ENG-ML1a adds ml-explorer: small illustrative datasets with data explorers (table, statistics, charts, preparation and
+ * simple scores) and exercises whose answers are computed from the data (`content.ml`, src/lib/ml). Like llm-explorer it
+ * stands alone or beside python-code.
  */
 export const LESSON_CAPABILITIES = ['program-code', 'sql', 'er-diagram', 'normalization', 'query-plan', 'transaction-timeline',
   'driver-code', 'protocol-sequence', 'architecture-diagram', 'visualization', 'network-protocol', 'python-code', 'terminal', 'llm-explorer', 'web-code',
-  'devops-explorer', 'case-analysis', 'model-diagram'] as const;
+  'devops-explorer', 'case-analysis', 'ml-explorer', 'model-diagram'] as const;
 export type LessonCapability = typeof LESSON_CAPABILITIES[number];
 export const hasCapability = (lesson: Pick<LessonMeta, 'capabilities'>, capability: LessonCapability) => lesson.capabilities.includes(capability);
 /**
@@ -239,10 +245,16 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   // UI-0c: a visual hierarchy is set on a page (W18's controls) and measured there (W15, W16 checks).
   'visual-hierarchy': 'web-code',
   // MD2: BPMN and DFD built with the structured editor (model-diagram).
-  'process-model': 'model-diagram' };
+  'process-model': 'model-diagram',
+  // ENG-ML1a: a machine-learning lesson's datasets, explored and prepared in the browser.
+  'data-explorer': 'ml-explorer' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
+/** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer; docs/curriculum/ML1A_DATA_EXPLORER.md). */
+export const ML_ACTIVITIES = ['data-explorer'] as const satisfies readonly LessonActivity[];
+/** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a); otherwise it stands alone. */
+const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer'];
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
 export const DEVOPS_ACTIVITIES = ['deployment-simulator', 'monitoring-dashboard'] as const satisfies readonly LessonActivity[];
 const DEVOPS_COMPANIONS: readonly LessonCapability[] = ['devops-explorer', 'terminal', 'visualization'];
@@ -618,6 +630,8 @@ export interface LessonContent {
   terminal?: TerminalLessonContent;
   /** LLM-0: token, sampling and embedding explorers (shown in sections by id) and exercises checked by value. */
   llm?: LlmLessonContent;
+  /** ENG-ML1a: datasets, data explorers over them (shown in sections by id) and exercises answered from the data. */
+  ml?: MlLessonContent;
   /** WEB-0: web pages shown in sections by id (each with checks that hold in a browser) and exercises checked on the page the browser built. */
   webCode?: WebLessonContent;
   /** CICD-0: deployment histories and rollouts (shown in sections by id) and exercises whose answers are computed from them. */
@@ -697,9 +711,14 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
       fail(at, `capabilities must be distinct values of ${LESSON_CAPABILITIES.join(', ')}`);
     const program = capabilities.includes('program-code'), python = capabilities.includes('python-code'), llm = capabilities.includes('llm-explorer');
     if (program && capabilities.length > 1) fail(at, 'program-code stands alone');
-    // LLM-0: python-code keeps standing alone, except that an LLM lesson may pair it with its explorers (llm-explorer).
-    if (python && capabilities.some(c => c !== 'python-code' && c !== 'llm-explorer')) fail(at, 'python-code stands alone (llm-explorer is its only companion)');
+    // LLM-0, ENG-ML1a: python-code keeps standing alone, except beside one island's explorers (llm-explorer or ml-explorer).
+    if (python && (capabilities.length > 2 || capabilities.some(c => c !== 'python-code' && !PYTHON_COMPANIONS.includes(c)))) fail(at, `python-code stands alone (${PYTHON_COMPANIONS.join(' or ')} is its only companion)`);
     if (llm && !(LLM_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `an llm-explorer lesson names one of ${LLM_ACTIVITIES.join(', ')} as its activity`);
+    // ENG-ML1a: ml-explorer stands alone or beside python-code, and its activity is its own.
+    if (capabilities.includes('ml-explorer')) {
+      if (capabilities.some(c => c !== 'ml-explorer' && c !== 'python-code')) fail(at, 'ml-explorer is combined with python-code only');
+      if (!(ML_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `an ml-explorer lesson names one of ${ML_ACTIVITIES.join(', ')} as its activity`);
+    }
     // CICD-0: devops-explorer pairs with terminal and visualization only; without the terminal its activity is its own.
     if (capabilities.includes('devops-explorer')) {
       if (capabilities.some(c => !DEVOPS_COMPANIONS.includes(c))) fail(at, `devops-explorer is combined with ${DEVOPS_COMPANIONS.slice(1).join(' and ')} only`);
@@ -810,7 +829,7 @@ export function validateDatabaseContent(lesson: LessonMeta, content: LessonConte
     if (!sql.presets.length) fail('the playground needs preset queries');
     for (const p of sql.presets) if (!p.label.trim() || !p.sql.trim()) fail('a preset needs a label and SQL');
   }
-  const { driverCode, sequences, ops, network, terminal, llm, webCode, devops, cases, models } = content;
+  const { driverCode, sequences, ops, network, terminal, llm, webCode, devops, cases, models, ml } = content;
   // LLM-0: an explorer counts as an example (its data is checked by llmContentProblems, in validateContent). CICD-0: so
   // does a devops-explorer history, rollout or dashboard (devopsContentProblems). SA-0a: so does a case-analysis
   // scenario, and its exercises count as exercises (caseContentProblems). MD1: so does a model diagram, and its build
@@ -818,7 +837,7 @@ export function validateDatabaseContent(lesson: LessonMeta, content: LessonConte
   const examples = [...sql?.examples ?? [], ...er?.diagrams ?? [], ...normalization?.examples ?? [],
     ...queryPlan?.trees ?? [], ...transactions?.timelines ?? [], ...transactions?.schedules ?? [],
     ...driverCode?.examples ?? [], ...sequences ?? [], ...ops?.replication ?? [], ...ops?.backups ?? [], ...network?.scenes ?? [], ...terminal?.examples ?? [],
-    ...llm ? llmExplorers(llm) : [], ...webCode?.examples ?? [], ...devops ? devopsExplorers(devops) : [], ...cases?.scenarios ?? [], ...models?.diagrams ?? []];
+    ...llm ? llmExplorers(llm) : [], ...webCode?.examples ?? [], ...devops ? devopsExplorers(devops) : [], ...cases?.scenarios ?? [], ...models?.diagrams ?? [], ...ml?.explorers ?? []];
   for (const scene of network?.scenes ?? []) for (const p of networkSceneProblems(scene)) fail(p);
   if (terminal) for (const p of replayedTerminalProblems(terminal)) fail(p);
   if (webCode) for (const p of webContentProblems(webCode)) fail(p);
@@ -862,7 +881,7 @@ export function validateDatabaseContent(lesson: LessonMeta, content: LessonConte
     if (!question.explanation.trim()) fail(`quiz ${question.id} has no explanation`);
   }
   const exercises = [...sql?.exercises ?? [], ...er?.exercises ?? [], ...normalization?.exercises ?? [], ...transactions?.exercises ?? [], ...ops?.exercises ?? [], ...network?.exercises ?? [], ...terminal?.exercises ?? [],
-    ...llm?.exercises ?? [], ...webCode?.exercises ?? [], ...devops?.exercises ?? [], ...cases?.exercises ?? [], ...models?.exercises ?? []];
+    ...llm?.exercises ?? [], ...webCode?.exercises ?? [], ...devops?.exercises ?? [], ...cases?.exercises ?? [], ...models?.exercises ?? [], ...ml?.exercises ?? []];
   // CN-0: each network exercise's answer comes from the scenes (or is computed), and each typical mistake is rejected.
   for (const exercise of network?.exercises ?? []) {
     try {
@@ -923,7 +942,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
     ['query-plan', !!content.queryPlan], ['transaction-timeline', !!content.transactions], ['driver-code', !!content.driverCode],
     ['protocol-sequence', !!content.sequences], ['architecture-diagram', !!content.ops], ['network-protocol', !!content.network], ['terminal', !!content.terminal],
     ['llm-explorer', !!content.llm], ['web-code', !!content.webCode], ['devops-explorer', !!content.devops], ['case-analysis', !!content.cases],
-    ['model-diagram', !!content.models]];
+    ['model-diagram', !!content.models], ['ml-explorer', !!content.ml]];
   // A database lesson shows a shared visualization only with the visualization capability (program lessons always may).
   if (!hasProgramCode(lesson) && hasCapability(lesson, 'visualization') !== !!content.visualization)
     fail(content.visualization ? 'has a visualization without the visualization capability' : 'the visualization capability needs a visualization');
@@ -947,13 +966,15 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.cases) for (const p of caseContentProblems(content.cases)) fail(p);
   // MD1: the diagrams' shape, the examples' rules (`shows` exactly), the exercises' references, starters and mistakes.
   if (content.models) for (const p of modelContentProblems(content.models)) fail(p);
+  // ENG-ML1a: the datasets, the explorers over them and the exercises' answers, recomputed from the data.
+  if (content.ml) for (const p of mlContentProblems(content.ml)) fail(p);
   if (!hasProgramCode(lesson)) return [...problems, ...validateDatabaseContent(lesson, content)];
   // AIF-0: a trace shows a language the lesson teaches (PL15's JavaScript trace is one of its languages).
   if (content.visualization && 'language' in content.visualization && !(lesson.supportedLanguages as string[]).includes(content.visualization.language))
     fail(`the visualization traces ${content.visualization.language}, which this lesson does not teach`);
   const examples = new Set(content.examples.map(e => e.id));
-  // LLM-0: a python-code lesson with llm-explorer shows its explorers in sections too, like its code examples.
-  const explorers = content.llm ? llmExplorers(content.llm) : [];
+  // LLM-0, ENG-ML1a: a python-code lesson with llm-explorer or ml-explorer shows its explorers in sections too, like its code examples.
+  const explorers = [...content.llm ? llmExplorers(content.llm) : [], ...content.ml?.explorers ?? []];
   for (const section of content.sections) {
     unique(section.id);
     if (!section.blocks.length) fail(`section ${section.id} is empty`);
@@ -975,7 +996,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
     unique(explorer.id);
     if (!content.sections.some(s => s.blocks.some(b => b.type === 'example' && b.id === explorer.id))) fail(`example ${explorer.id} is never shown`);
   }
-  for (const exercise of content.llm?.exercises ?? []) unique(exercise.id);
+  for (const exercise of [...content.llm?.exercises ?? [], ...content.ml?.exercises ?? []]) unique(exercise.id);
   if (content.quiz.length < MIN_QUIZ) fail(`needs at least ${MIN_QUIZ} quiz questions`);
   for (const question of content.quiz) {
     unique(question.id);

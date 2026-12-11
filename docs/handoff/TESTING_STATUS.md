@@ -82,6 +82,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ENG-ML1a：`ml-explorer` 能力與 data-explorer（2026-12-11，`ml/1-data-explorer`，疊在 main `2e30f8b`，+0）
+
+機器學習島的第一個引擎階段（ME0）：資料集、六種檢視的探索器、四種練習。規格與作者指引在 [ML1A_DATA_EXPLORER](../curriculum/ML1A_DATA_EXPLORER.md)。不發布課程，也不登錄機器學習島（隨 ML-1）。
+
+- 新測試：`tests/ml-engine.test.ts`（固定位元、禁用的數學函數、統計、前處理）、`tests/ml-capability.test.ts`（內容檢查、schema、一份完整的 fixture 課通過發布閘門）、`tests/data-explorer-dom.test.tsx`。
+- 改到的既有測試（同樣嚴格）：`ui-capability` 的訊息改為「llm-explorer or ml-explorer」；`mis-capability` 用來代表「尚未登錄的活動」的例子由 `data-explorer` 換成仍未登錄的 `cost-calculator`，並加上 MIS06 的活動仍是 `case-analysis`。
+- 結果（隔離副本）：
+  - Vitest 完整第一次 213 檔、6577 passed／9 skipped／1 failed。失敗的是 `model-capability` 的登錄順序（`model-diagram` 要在最後）；修法是把 `ml-explorer` 與 `data-explorer` 放到它前面，測試不改。修正後重跑相關的 12 檔，613 passed。**修正後沒有再跑一次完整 Vitest**，由 CI 補上。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告）；兩份產生的進度文件 `--check` 通過；洩題掃描乾淨。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）與 main 各 378 頁。初始 JavaScript：37 頁相同；**341 個課程頁各多 616 B**（未壓縮），是延後載入的外殼。探索器本身（34,637 B，gzip 11,745 B）沒有任何頁面在初始載入。
+  - E2E（桌機與手機 Chromium）`curriculum`、`model-diagram`、`case-analysis`、`network-protocol`、`sql`、`db-activities`：239 passed／7 skipped（既有的略過）。
+  - 以暫時的頁面（不提交）檢查探索器：375 px 與 1280 px、兩種主題都沒有水平捲動；375 px 的輸入框與選單都不小於 16 px；console 0 個訊息；WebKit 載入正常。CPU 降速 6 倍時，切換檢視與改設定每次 14–27 ms。
+- 沒有涵蓋：真機、Firefox；課程頁上的 E2E（還沒有課使用這個能力，隨 ML-1 加上）。
+
 ### FIX-DSY06：DSY06 的固定頁面不再連結 style.css（2026-12-11，`fix/dsy06-style-link`，疊在 main `d4e0a12`）
 
 DSY-2（#164）合併後的 Production 檢查發現：DSY06 每次開啟，console 都有 2 個錯誤「Loading the stylesheet '…/curriculum/style.css' violates the following Content Security Policy directive: "style-src 'unsafe-inline'"」。
