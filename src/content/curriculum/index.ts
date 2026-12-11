@@ -295,6 +295,10 @@ import { DSY07 } from './content/DSY07';
 import { DSY08 } from './content/DSY08';
 import { DSY09 } from './content/DSY09';
 import { DSY10 } from './content/DSY10';
+// DSY-4 (2026-12-11): governance and contribution (DSY11: BPMN on model-diagram, with case exercises) and the capstone
+// (DSY12: a panel, an HTML fragment and a challenge, with case exercises and challenge stages); the island is complete.
+import { DSY11 } from './content/DSY11';
+import { DSY12 } from './content/DSY12';
 import { WEB01 } from './content/WEB01';
 import { WEB02 } from './content/WEB02';
 import { WEB03 } from './content/WEB03';
@@ -401,7 +405,7 @@ export const curriculum: Curriculum = {
     LLM01, LLM02, LLM03, GEN01, GEN02, OPS01, OPS02, OPS03, OPS04,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
     IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10, IXD11, IXD12, IXD13, IXD14,
-    DSY01, DSY02, DSY03, DSY04, DSY05, DSY06, DSY07, DSY08, DSY09, DSY10,
+    DSY01, DSY02, DSY03, DSY04, DSY05, DSY06, DSY07, DSY08, DSY09, DSY10, DSY11, DSY12,
     WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,
     WEB08, WEB09, WEB10, WEB11, WEB12, WEB13, WEB14, WEB15,
     FE01, FE02, FE03, FE04, FE05, FE06, FE07, FE08, FE09, FE10, FE11, FE12, FE13, FE14, FE15,

@@ -197,6 +197,15 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 批次編號 89：86–88 是其他工作流保留或已用的編號，依 coordinator 的分配。
 - 下一步：DSY-4（批次 90）是 DSY11（`process-model`，引擎階段 MD1、MD2 已有）與 DSY12（綜合專題）。只需要在 `DSY_SHAPES` 加列，沒有引擎相依。
 
+### DSY-4：設計系統島 DSY11–DSY12（批次 90）
+
+- 負責 Session：課程主 Session（e6aa096c），與 DSY-1 到 DSY-3 相同；同一條工作線，由 coordinator 合併。
+- 共用檔案：`lessons.ts`（`DSY_SHAPES` 加 DSY11、DSY12；`dsyFromBlueprint` 認得 MD1、MD2）、`units.ts`（新單元「治理與綜合專題」）、`index.ts`、`course-production.json`、`island-capabilities.json`（本島改為 `ready`）、兩個進度文件、COURSE_INVENTORY／SPEC。
+  - 測試清單：curriculum、dsy、model、mis、sa、ui、ixd、webcode-capability、webcode-states（DSY12 的挑戰強制鍵盤焦點）、world、world-catalog、region-overview、route-contract 的快照。
+  - E2E：case-analysis、curriculum（320／375／390 px）、model-diagram（加 DSY11）、webcode-lessons（綜合專題與挑戰的測試改成 IXD14 與 DSY12 共用的函式，IXD14 的斷言不變）。
+- 新發布的課：DSY11、DSY12；課數 **＋2**（設計系統島 10 → 12／12，完成；已發布 345 → 347；數位設計群島 39 → 41／56）。
+- 其他課的文字：DSY01、DSY09 提到 DSY11 的地方拿掉「（規劃中）」。
+
 ## 已完成的工作流（2026-12-08 以前）
 
 | 工作流 | 分支（最新推送） | 位置 | 基準 | 狀態 | 下一步 |

@@ -730,12 +730,14 @@ test('IXD 課的面板在 375 px（IXD01、IXD02、IXD04–IXD11、IXD14）：�
 const dsyLessons = lessons.filter(l => l.islandId === 'design-systems'), dsyPages = webLessons.filter(l => l.islandId === 'design-systems');
 const dsyIsland = { ...islands.find(i => i.id === 'design-systems')!, lessonCount: getIsland('design-systems')!.lessonCount };
 
-test('設計系統島開放（DSY-1、DSY-2、DSY-3）：課綱目錄列出 12 堂、DSY01–DSY10 可點、其餘 2 堂規劃中；數位設計群島總覽標示部分開放並連到課綱', async ({ page }) => {
+test('設計系統島開放（DSY-1、DSY-2、DSY-3、DSY-4）：課綱目錄列出 12 堂、12 堂全部可點；數位設計群島總覽標示已開放並連到課綱', async ({ page }) => {
   // DSY-1 (2026-12-09): the island opens with DSY01 (case-analysis first; its fixed web-code page puts it among the web-code
-  // lessons too), DSY02 and DSY03; DSY-2 adds DSY04–DSY06; DSY-3 adds DSY07–DSY10 (DSY09 has no page). DSY11 and DSY12
-  // are planned: the island's card says 部分開放 (published < lessonCount).
-  expect(dsyLessons.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY09', 'DSY10']);
-  expect(dsyLessons.filter(l => !dsyPages.includes(l)).map(l => l.lessonId)).toEqual(['DSY09']);
+  // lessons too), DSY02 and DSY03; DSY-2 adds DSY04–DSY06; DSY-3 adds DSY07–DSY10 (DSY09 has no page); DSY-4 adds
+  // DSY11 (BPMN, no page) and DSY12 (the capstone). Nothing is planned any more, so the island's card says 已開放
+  // (published === lessonCount), not 部分開放, as IXD's after IXD-4.
+  expect(dsyLessons.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY09', 'DSY10', 'DSY11', 'DSY12']);
+  expect(dsyLessons).toHaveLength(dsyIsland.lessonCount);
+  expect(dsyLessons.filter(l => !dsyPages.includes(l)).map(l => l.lessonId)).toEqual(['DSY09', 'DSY11']);
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /設計系統島/ });
   await expect(island.getByRole('listitem')).toHaveCount(dsyIsland.lessonCount);
@@ -744,16 +746,18 @@ test('設計系統島開放（DSY-1、DSY-2、DSY-3）：課綱目錄列出 12 �
   await expect(island.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(dsyIsland.lessonCount - dsyLessons.length);
   await page.goto('/regions/design');
   const card = page.getByRole('article', { name: new RegExp(dsyIsland.name) });
-  await expect(card).toContainText('部分開放');
+  await expect(card).toContainText('已開放');
+  await expect(card).not.toContainText('部分開放');
   await expect(card.getByRole('link')).toHaveAttribute('href', '/curriculum#island-design-systems');
   await expect(card.getByRole('link')).toContainText(`${dsyLessons.length} 堂已開放`);
 });
 
-test('DSY 課的面板在 375 px（DSY02–DSY05、DSY07）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+test('DSY 課的面板在 375 px（DSY02–DSY05、DSY07、DSY12）：每個面板依序是控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
   // DSY01's, DSY06's and DSY08's pages are fixed examples (no panel), so they are not here; nor is DSY10, whose two
-  // exercises are HTML fragments (W18c). DSY03's and DSY04's token controls (W18d) are native selects.
+  // exercises are HTML fragments (W18c). DSY03's and DSY04's token controls (W18d) are native selects. DSY-4: + DSY12
+  // (one token panel beside its HTML fragment and its challenge, each counted apart).
   const withPanels = dsyPages.filter(l => panelViews(page, l.lessonId).length > 0);
-  expect(withPanels.map(l => l.lessonId)).toEqual(['DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY07']);
+  expect(withPanels.map(l => l.lessonId)).toEqual(['DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY07', 'DSY12']);
   test.setTimeout(60_000 * withPanels.length);
   await panelsAt375(page, withPanels);
 });
@@ -844,37 +848,31 @@ test('IXD 的進階 HTML 片段（IXD04–IXD09、IXD13、IXD14，W18c）：只�
  * checkWebExercise in Chromium. DSY07's starter has native buttons with the right names, the two checks it passes, and no
  * state, group name or aria-controls. DSY10's first starter builds, and only that check passes (a colour only in the
  * output, a hard-coded alias); its second's source has two strings the pipeline cannot read, so nothing is built and no
- * check passes.
+ * check passes. DSY-4: DSY12's third stage, the booking form drawn right and marked up wrong: its starter shows no error
+ * yet, and passes only the two checks that say so.
  */
 const DSY_FRAGMENTS = [
   ['DSY07', 'dsy07-x-markup', [false, true, false, false, false, false, false, true, false, false]],
   ['DSY10', 'dsy10-x-source', [true, false, false, false, false, false]],
   ['DSY10', 'dsy10-x-unit', [false, false, false, false, false, false]],
+  ['DSY12', 'dsy12-x-markup', [false, false, false, false, false, true, false, false, true, false]],
 ] as const;
 
-test('DSY 的進階 HTML 片段（DSY07、DSY10，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段', async ({ page }) => {
+test('DSY 的進階 HTML 片段（DSY07、DSY10、DSY12，W18c）：只改 index.html，style.css 與 script.js 標示為固定；起始的片段只通過它不缺的檢查，填入參考解答後全部通過，重設回到起始的片段', async ({ page }) => {
   test.setTimeout(60_000 * DSY_FRAGMENTS.length);
   await htmlFragments(page, dsyPages, DSY_FRAGMENTS);
 });
 
-/*
- * IXD-4 (2026-12-08, D1): IXD14's fifth stage is the island's first published challenge, on the real lesson page: the
- * learner completes the reservation's confirm step against interaction requirements, in the page's own editable files
- * (index.html and style.css) beside the page's fixed script. The mode is said in words (挑戰, MARKUP_CHALLENGE in
- * webcode-controls.tsx), with no panel and no W18c mark; every design check is tagged with its category and the legend says
- * what each one means. The starter fails all six checks (probed with checkWebExercise in Chromium); the reference files,
- * typed into the two editors, pass them all; 重設 brings the starter back.
- */
-test('IXD 的挑戰（IXD14 第五關，D1）：用文字標示挑戰模式、沒有控制項；只有 index.html 與 style.css 可以修改，script.js 標示為固定；起始內容六項都未通過，填入參考解答後全部通過，重設回到起始內容', async ({ page }) => {
+/** A lesson's one challenge on its real page (IXD-4's test, its body moved here; DSY-4: DSY12's runs it too). */
+async function challenge(page: Page, lesson: (typeof webLessons)[number], id: string, starter: readonly boolean[], categories: readonly string[]) {
   // Room for the hydration retry below (60 s) on top of the page's own steps (two checks, each waiting for the reply).
   test.setTimeout(120_000);
-  const lesson = ixdLessons.find(l => l.lessonId === 'IXD14')!;
-  const challenges = curriculum.contents.IXD14!.webCode!.exercises.filter(x => x.design?.mode === 'challenge');
-  expect(challenges.map(x => x.id)).toEqual(['ixd14-x-confirm']);
+  const challenges = curriculum.contents[lesson.lessonId]!.webCode!.exercises.filter(x => x.design?.mode === 'challenge');
+  expect(challenges.map(x => x.id)).toEqual([id]);
   const exercise = challenges[0], checks = exercise.steps.filter(isWebCheck);
   // The learner's files are the page's HTML and CSS; its script is fixed, not the learner's to write.
   expect([Object.keys(exercise.starter), Object.keys(exercise.solution), Object.keys(exercise.fixed ?? {})]).toEqual([['html', 'css'], ['html', 'css'], ['js']]);
-  expect(checks).toHaveLength(6);
+  expect(checks).toHaveLength(starter.length);
   await page.goto(`/curriculum/${lesson.slug}`);
   const box = exerciseBox(page, exercise), mode = page.locator('[data-design-mode="challenge"]').filter({ has: box });
   // The challenge mode, said in words, with no panel and no W18c mark.
@@ -889,17 +887,17 @@ test('IXD 的挑戰（IXD14 第五關，D1）：用文字標示挑戰模式、�
   const editors = (['html', 'css'] as const).map(kind => [kind, box.getByRole('textbox', { name: `${exercise.title}：${WEB_FILE_LABELS[kind]}`, exact: true })] as const);
   for (const [kind, editor] of editors) await expect(editor, kind).toHaveValue(exercise.starter[kind]!);
   await expect(box.locator('figcaption').filter({ hasText: '固定' })).toHaveText(['script.js（固定，不能修改）']);
-  // The design checks carry their categories: the button's height (B) and its focus outline's contrast (A).
-  await expect(box.locator('li[data-step="check"] [data-category]')).toHaveText(['B 本課規範', 'A 標準']);
-  // The starter fails every check (the first press may come before the box has hydrated: press again).
+  // The design checks carry their categories.
+  await expect(box.locator('li[data-step="check"] [data-category]')).toHaveText([...categories]);
+  // The starter's checks (the first press may come before the box has hydrated: press again).
   const check = box.getByRole('button', { name: '檢查' }), results = box.locator('li[data-step="check"]');
   await expect(async () => {
     await check.focus();
     await page.keyboard.press('Enter');
-    await expect(box.getByText(`還沒通過：${checks.length} 項未通過。`)).toBeVisible({ timeout: 10_000 });
+    await expect(box.getByText(`還沒通過：${starter.filter(ok => !ok).length} 項未通過。`)).toBeVisible({ timeout: 10_000 });
   }, 'starter').toPass({ timeout: 60_000 });
   await expect(results).toHaveCount(checks.length);
-  for (const i of checks.keys()) await expect(results.nth(i), `check ${i + 1}`).toHaveAttribute('data-ok', 'false');
+  for (const [i, ok] of starter.entries()) await expect(results.nth(i), `check ${i + 1}`).toHaveAttribute('data-ok', String(ok));
   // The reference files in the two editors: every check passes, and the focus stays on 檢查.
   for (const [kind, editor] of editors) await editor.fill(exercise.solution[kind]!);
   await check.focus();
@@ -914,18 +912,39 @@ test('IXD 的挑戰（IXD14 第五關，D1）：用文字標示挑戰模式、�
   for (const [kind, editor] of editors) await expect(editor, `${kind} after 重設`).toHaveValue(exercise.starter[kind]!);
   await expect(box.getByText('已重設：檔案回到練習開始時的內容。')).toBeVisible();
   expect(await noOverflow(page), '沒有水平溢出').toBeLessThanOrEqual(0);
+}
+
+/*
+ * IXD-4 (2026-12-08, D1): IXD14's fifth stage is the island's first published challenge, on the real lesson page: the
+ * learner completes the reservation's confirm step against interaction requirements, in the page's own editable files
+ * (index.html and style.css) beside the page's fixed script. The mode is said in words (挑戰, MARKUP_CHALLENGE in
+ * webcode-controls.tsx), with no panel and no W18c mark; every design check is tagged with its category and the legend says
+ * what each one means. The starter fails all six checks (probed with checkWebExercise in Chromium); the reference files,
+ * typed into the two editors, pass them all; 重設 brings the starter back.
+ */
+test('IXD 的挑戰（IXD14 第五關，D1）：用文字標示挑戰模式、沒有控制項；只有 index.html 與 style.css 可以修改，script.js 標示為固定；起始內容六項都未通過，填入參考解答後全部通過，重設回到起始內容', async ({ page }) => {
+  // The button's height (B) and its focus outline's contrast (A).
+  await challenge(page, ixdLessons.find(l => l.lessonId === 'IXD14')!, 'ixd14-x-confirm', [false, false, false, false, false, false], ['B 本課規範', 'A 標準']);
 });
 
-// IXD-4 (2026-12-08): IXD14 is the island's capstone, on the shared challenge stepper (as UI15). Its five stages, one per
-// stage of its exercises, are stepped by keyboard the same way; ChallengeStages prints a stage's title, goal and detail as
-// plain text, so none has a backtick, in the data or on the page. The island ends with IXD14, and its completion shows
-// once all 14 are done.
-test('互動設計島綜合專題（IXD14）：五個關卡用鍵盤依序前進並列出用到的課程，目標與說明不出現反引號；IXD14 是本島最後一堂；14 堂都完成後顯示互動設計島全部完成', async ({ page }) => {
-  const lesson = ixdLessons.find(l => l.lessonId === 'IXD14')!, title = (id: string) => lessons.find(l => l.lessonId === id)!.title;
-  const viz = curriculum.contents.IXD14!.visualization!;
-  if (viz.kind !== 'challenge-stages') throw new Error(`IXD14's visualization is ${viz.kind}`);
-  const stages = [['互動規格', ['IXD01', 'IXD03', 'IXD06']], ['表單與錯誤', ['IXD04', 'IXD05']], ['鍵盤與焦點', ['IXD08', 'IXD09']],
-    ['測試與迭代', ['IXD12']], ['依互動需求完成確認步驟', ['IXD01', 'IXD06', 'IXD09', 'IXD10']]] as const;
+/*
+ * DSY-4 (2026-12-11): DSY12's fourth stage, a component the learner writes on their own (a notice that can be closed) in the
+ * page's HTML and CSS, with its checks in the light theme and again in the dark one. The starter has no notice: the one
+ * check it passes says the notice is gone after the close button is pressed, which holds because it was never there.
+ */
+test('DSY 的挑戰（DSY12 第四關）：用文字標示挑戰模式、沒有控制項；只有 index.html 與 style.css 可以修改，script.js 標示為固定；起始內容未通過，填入參考解答後在兩個主題都通過，重設回到起始內容', async ({ page }) => {
+  await challenge(page, dsyPages.find(l => l.lessonId === 'DSY12')!, 'dsy12-x-notice', [false, false, false, false, false, false, false, false, false, false, true, false],
+    ['B 本課規範', 'A 標準', 'A 標準', 'B 本課規範', 'A 標準', 'A 標準']);
+});
+
+/**
+ * An island's capstone (the last lesson of `list`) on the shared challenge stepper, and its island's completion (IXD-4's
+ * test, its body moved here; DSY-4: DSY12's runs it too).
+ */
+async function capstone(page: Page, list: readonly (typeof lessons)[number][], stages: readonly (readonly [string, readonly string[]])[]) {
+  const lesson = list.at(-1)!, before = list.at(-2)!, island = islands.find(i => i.id === lesson.islandId)!, title = (id: string) => lessons.find(l => l.lessonId === id)!.title;
+  const viz = curriculum.contents[lesson.lessonId]!.visualization!;
+  if (viz.kind !== 'challenge-stages') throw new Error(`${lesson.lessonId}'s visualization is ${viz.kind}`);
   expect(viz.stages.map(s => [s.title, s.concepts])).toEqual(stages.map(([name, used]) => [name, [...used]]));
   for (const s of viz.stages) for (const text of [s.title, s.goal, s.detail]) expect(text, `${s.title}: no backtick`).not.toContain('`');
   await page.goto(`/curriculum/${lesson.slug}`);
@@ -939,7 +958,7 @@ test('互動設計島綜合專題（IXD14）：五個關卡用鍵盤依序前進
   await expect(async () => {
     await next.focus();
     await page.keyboard.press('End');
-    await expect(heading(4)).toBeVisible({ timeout: 5_000 });
+    await expect(heading(stages.length - 1)).toBeVisible({ timeout: 5_000 });
   }, 'stepper hydrated').toPass({ timeout: 60_000 });
   // 下一步 is disabled on the last stage, so focus moves to 上一步 and stays in the group.
   await expect(prev).toBeFocused();
@@ -966,7 +985,7 @@ test('互動設計島綜合專題（IXD14）：五個關卡用鍵盤依序前進
   await expect(prev).toBeFocused();
   await expect(box.locator('ol li').filter({ hasText: '待做' })).toHaveCount(0);
   await page.keyboard.press('ArrowLeft');
-  await expect(heading(3)).toBeVisible();
+  await expect(heading(stages.length - 2)).toBeVisible();
   // 重來 by keyboard: it is before 上一步 in the group; afterwards it is disabled and focus moves to 下一步.
   await page.keyboard.press('Shift+Tab');
   await expect(reset).toBeFocused();
@@ -975,25 +994,41 @@ test('互動設計島綜合專題（IXD14）：五個關卡用鍵盤依序前進
   await expect(box.getByText('✓ 完成', { exact: true })).toHaveCount(0);
   await expect(reset).toBeDisabled();
   await expect(next).toBeFocused();
-  // IXD14 ends the island: no next lesson, nothing planned after it; IXD13 now leads to it.
+  // The capstone ends the island: no next lesson, nothing planned after it; the lesson before it now leads to it.
   await expect(page.locator('a[rel="next"]')).toHaveCount(0);
   await expect(page.getByText('規劃中，尚未開放')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: new RegExp(`本島課程已到最後一堂.*返回${ixdIsland.name}課綱`) })).toHaveAttribute('href', '/curriculum#island-interaction-design');
-  await expect(page.getByRole('region', { name: '本島課程已到最後一堂' })).toContainText(`這是${ixdIsland.name}的最後一堂。`);
-  await expect(page.locator('a[rel="prev"]')).toHaveAttribute('href', `/curriculum/${ixdLessons.find(l => l.lessonId === 'IXD13')!.slug}`);
-  expect(ixdLessons).toHaveLength(14);
+  await expect(page.getByRole('link', { name: new RegExp(`本島課程已到最後一堂.*返回${island.name}課綱`) })).toHaveAttribute('href', `/curriculum#island-${lesson.islandId}`);
+  await expect(page.getByRole('region', { name: '本島課程已到最後一堂' })).toContainText(`這是${island.name}的最後一堂。`);
+  await expect(page.locator('a[rel="prev"]')).toHaveAttribute('href', `/curriculum/${before.slug}`);
+  expect(list).toHaveLength(getIsland(lesson.islandId)!.lessonCount);
   await page.evaluate(ids => {
     const at = '2026-12-08T10:00:00.000Z', done: Record<string, unknown> = {};
     for (const id of ids) done[id] = { startedAt: at, readAt: at, quiz: { correct: 8, total: 8, at }, completedAt: at };
     localStorage.setItem('logic-island.progress', JSON.stringify({ version: 1, lessons: done }));
-  }, ixdLessons.map(l => l.lessonId));
-  await page.goto(`/curriculum/${ixdLessons.find(l => l.lessonId === 'IXD13')!.slug}`);
+  }, list.map(l => l.lessonId));
+  await page.goto(`/curriculum/${before.slug}`);
   await expect(page.locator('a[rel="next"]')).toHaveAttribute('href', `/curriculum/${lesson.slug}`);
   await page.goto('/curriculum');
-  const island = page.getByRole('region', { name: /互動設計島/ });
-  await expect(island).toContainText(`${ixdIsland.name}：已完成 14／14 堂`);
-  await expect(island.getByText(`${ixdIsland.name}全部完成！`)).toBeVisible();
+  const region = page.getByRole('region', { name: new RegExp(island.name) });
+  await expect(region).toContainText(`${island.name}：已完成 ${list.length}／${list.length} 堂`);
+  await expect(region.getByText(`${island.name}全部完成！`)).toBeVisible();
   expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+}
+
+// IXD-4 (2026-12-08): IXD14 is the island's capstone, on the shared challenge stepper (as UI15). Its five stages, one per
+// stage of its exercises, are stepped by keyboard the same way; ChallengeStages prints a stage's title, goal and detail as
+// plain text, so none has a backtick, in the data or on the page. The island ends with IXD14, and its completion shows
+// once all 14 are done.
+test('互動設計島綜合專題（IXD14）：五個關卡用鍵盤依序前進並列出用到的課程，目標與說明不出現反引號；IXD14 是本島最後一堂；14 堂都完成後顯示互動設計島全部完成', async ({ page }) => {
+  const stages = [['互動規格', ['IXD01', 'IXD03', 'IXD06']], ['表單與錯誤', ['IXD04', 'IXD05']], ['鍵盤與焦點', ['IXD08', 'IXD09']],
+    ['測試與迭代', ['IXD12']], ['依互動需求完成確認步驟', ['IXD01', 'IXD06', 'IXD09', 'IXD10']]] as const;
+  await capstone(page, ixdLessons, stages);
+});
+
+test('設計系統島綜合專題（DSY12）：五個關卡用鍵盤依序前進並列出用到的課程，目標與說明不出現反引號；DSY12 是本島最後一堂；12 堂都完成後顯示設計系統島全部完成', async ({ page }) => {
+  const stages = [['token 架構', ['DSY02', 'DSY03', 'DSY04']], ['元件規格', ['DSY05', 'DSY06', 'DSY07']], ['標記契約', ['DSY07']],
+    ['自己做元件', ['DSY04', 'DSY05', 'DSY07']], ['文件與版本計畫', ['DSY08', 'DSY09']]] as const;
+  await capstone(page, dsyLessons, stages);
 });
 
 /*

@@ -211,6 +211,8 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     // DSY-1: DSY01 is case-analysis first with two fixed web-code pages, as IXD03; DSY02 and DSY03 are web-code first with case exercises.
     // DSY-2: DSY06 is case-analysis first, as DSY01; DSY04 and DSY05 are web-code first with case exercises, as DSY02.
     // DSY-3: DSY07 and DSY10 are web-code first; DSY08 is case-analysis first with fixed pages; DSY09 is case-analysis alone.
+    // DSY-4: DSY11 is model-diagram with case-analysis under process-model (BPMN), as SA06 is under uml-designer; DSY12, the
+    // capstone, is a challenge-stages lesson as IXD14.
     // MIS-BPMN: MIS04 and MIS08 add model-diagram for BPMN in 1.1.0 but keep the case-analysis activity (their case exercises
     // come first); every other lesson with both names a model activity (SA06's uml-designer).
     const keepsCase = ['MIS04', 'MIS08'];
@@ -219,7 +221,7 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
       // MIS-4b: MIS11 is the information-systems island's SQL lesson (sql-playground on sql and er-diagram, MIS0 §9.1a item 2), not case-analysis.
       // CLD-1: the cloud infrastructure island's case lessons (CLD01, CLD02; CLD-2: CLD05; CLD-3a: CLD06) are case-analysis only (cloud-capability.test.ts);
       // CLD03 (terminal), CLD04 (network-protocol) and CLD07 (architecture-diagram) are not.
-      const cases = (l.islandId === 'systems-analysis' && !modelOnly) || (l.islandId === 'information-systems' && l.lessonId !== 'MIS11') || ['CLD01', 'CLD02', 'CLD05', 'CLD06'].includes(l.lessonId) || ['UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13', 'DSY01', 'DSY06', 'DSY08', 'DSY09'].includes(l.lessonId), paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD09', 'IXD10', 'IXD11', 'IXD14', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY07', 'DSY10'].includes(l.lessonId);
+      const cases = (l.islandId === 'systems-analysis' && !modelOnly) || (l.islandId === 'information-systems' && l.lessonId !== 'MIS11') || ['CLD01', 'CLD02', 'CLD05', 'CLD06'].includes(l.lessonId) || ['UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13', 'DSY01', 'DSY06', 'DSY08', 'DSY09', 'DSY11'].includes(l.lessonId), paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD09', 'IXD10', 'IXD11', 'IXD14', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY07', 'DSY10', 'DSY12'].includes(l.lessonId);
       const model = l.capabilities.includes('model-diagram');
       expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases || paired);
       expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && (!model || keepsCase.includes(l.lessonId)));
@@ -228,11 +230,11 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
       if (modelOnly) expect([l.capabilities, l.activity], l.lessonId).toEqual([['model-diagram'], 'process-model']);
       expect(curriculum.contents[l.lessonId]?.cases !== undefined, l.lessonId).toBe(cases || paired);
       if (paired) expect([l.capabilities, l.activity], l.lessonId).toEqual(l.lessonId === 'UI15' ? [['web-code', 'visualization', 'case-analysis'], 'challenge-stages']
-        : l.lessonId === 'IXD14' ? [['web-code', 'case-analysis', 'visualization'], 'challenge-stages'] : [['web-code', 'case-analysis'], l.activity]);
+        : l.lessonId === 'IXD14' || l.lessonId === 'DSY12' ? [['web-code', 'case-analysis', 'visualization'], 'challenge-stages'] : [['web-code', 'case-analysis'], l.activity]);
       if (['UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13', 'DSY01', 'DSY06', 'DSY08'].includes(l.lessonId)) expect(l.capabilities, l.lessonId).toEqual(['case-analysis', 'web-code']);
     }
-    // MIS-BPMN: MIS04 and MIS08 join with BPMN (1.1.0).
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'MIS04', 'MIS08']);
+    // MIS-BPMN: MIS04 and MIS08 join with BPMN (1.1.0). DSY-4: so does DSY11.
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'MIS04', 'MIS08', 'DSY11']);
     expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'design-systems', 'cloud-infrastructure']);
     expect(validateCurriculum(curriculum)).toEqual([]);
   });

@@ -39,11 +39,12 @@ describe('region overview', () => {
     // IXD-2: + IXD06–IXD10 (20 → 25 of 56; 互動設計島 5 → 10 of 14, still available). IXD-3: + IXD11–IXD13 (25 → 28 of 56;
     // 互動設計島 10 → 13 of 14, still available). IXD-4: + IXD14 (28 → 29 of 56): 互動設計島 is complete (14 of 14), as UI 設計島
     // since UI-5; the region stays available (UX and DSY are planned). DSY-1: + DSY01–DSY03: 設計系統島 opens (available) and
-    // links to its syllabus; UX stays planned, with no link.
+    // links to its syllabus; UX stays planned, with no link. DSY-4: + DSY11–DSY12: 設計系統島 is complete (12 of 12); the
+    // region stays available, UX its one planned island.
     const design = regionOverview('design');
     expect(design).toMatchObject({ status: 'available', islandCount: 4, lessonCount: 56, published: openInRegion('design') });
     const designIslands = [...design.groups.flatMap(g => g.islands), ...design.ungrouped];
-    expect(designIslands.map(i => [i.code, i.status, i.published])).toEqual([['UI', 'complete', 15], ['UX', 'planned', 0], ['IXD', 'complete', 14], ['DSY', 'available', openOnIsland('design-systems')]]);
+    expect(designIslands.map(i => [i.code, i.status, i.published])).toEqual([['UI', 'complete', 15], ['UX', 'planned', 0], ['IXD', 'complete', 14], ['DSY', 'complete', 12]]);
     expect(designIslands[0].href).toBe('/curriculum#island-ui-design');
     expect(designIslands[2].href).toBe('/curriculum#island-interaction-design');
     expect(designIslands[3].href).toBe('/curriculum#island-design-systems');

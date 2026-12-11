@@ -213,8 +213,8 @@ for (const lesson of modelLessons) {
 
 test('建模練習的編輯器延後載入：首頁、課綱與沒有建模練習的課不下載它，有建模練習的課在畫出練習後才下載', async ({ page }) => {
   // SA-2a: SA06 is the first lesson with a model exercise; SA-2b adds SA07 (BPMN and DFD, MD2); MIS-BPMN adds MIS04 and
-  // MIS08 (1.1.0, BPMN beside their case exercises).
-  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'MIS04', 'MIS08']);
+  // MIS08 (1.1.0, BPMN beside their case exercises). DSY-4 adds DSY11 (BPMN, with case exercises).
+  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'MIS04', 'MIS08', 'DSY11']);
   // The editor chunk carries its own labels and the use-case rules' ids; no other page's script does.
   const seen: string[] = [];
   page.on('response', async r => {
