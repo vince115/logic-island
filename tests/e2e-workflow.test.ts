@@ -21,9 +21,14 @@ describe('the browser suite on main', () => {
   it('runs every spec of every shard, as it is: no retry, no filter, no ignored failure', () => {
     const shards = /shard: \[([\d, ]+)\]/.exec(workflow)![1].split(',').map(Number);
     expect(shards).toEqual(shards.map((_, i) => i + 1));
-    expect(workflow).toContain(`run: pnpm exec playwright test --shard=\${{ matrix.shard }}/${shards.length} --reporter=list\n`);
+    expect(workflow).toContain(`run: pnpm exec playwright test --workers=1 --shard=\${{ matrix.shard }}/${shards.length} --reporter=list,json\n`);
     expect(workflow).not.toMatch(/continue-on-error|--retries|--grep|\|\| true/);
     expect(workflow).toContain('fail-fast: false');
   });
+  it('frequent merges cannot starve it: a main run under way is never cancelled', () => {
+    expect(workflow).toContain("cancel-in-progress: ${{ github.event_name == 'pull_request' }}");
+    expect(workflow).toContain('group: e2e-${{ github.ref }}');
+  });
+  it('keeps the report of every run under its commit', () => expect(workflow).toMatch(/if: always\(\)\n.*upload-artifact.*\n {8}with:\n {10}name: e2e-\$\{\{ github\.sha \}\}-/));
   it('tests the site with the flags production has', () => expect(workflow).not.toMatch(/LOGIC_ISLAND_/));
 });

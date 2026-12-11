@@ -14,7 +14,8 @@ permissions:
   contents: read
 
 concurrency:
-  # A main run under way finishes; of those waiting only the newest commit is run. A pull request keeps its newest push.
+  # A main run under way is never cancelled, so frequent merges cannot starve the suite: GitHub keeps one run waiting and
+  # drops the older ones, so the newest commit always gets a whole run. A dropped run is `cancelled`, which is not a pass.
   group: e2e-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -29,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -43,13 +44,17 @@ jobs:
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm build
       # No retry (playwright.config.ts): a test that passes on a second try has still failed.
+      # One test at a time: the 3D maps are drawn by the processor here, and two at once starve each other (2026-12-12).
       - name: Browser tests
-        run: pnpm exec playwright test --shard=${{ matrix.shard }}/4 --reporter=list
-      - name: Keep the screenshots and traces of what failed
-        if: failure()
+        run: pnpm exec playwright test --workers=1 --shard=${{ matrix.shard }}/8 --reporter=list,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/report.json
+      # The report of every run, and the screenshots and traces of the tests that failed, under the commit they ran on.
+      - name: Keep the report
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: e2e-${{ matrix.shard }}
+          name: e2e-${{ github.sha }}-${{ matrix.shard }}
           path: test-results
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 14

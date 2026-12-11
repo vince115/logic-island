@@ -183,6 +183,24 @@ describe('matrix', () => {
     for (const id of ['R2', 'R3']) expect(result).toContain(`「${e.rows.find(r => r.id === id)!.label}」不符合「每個需求都標對了」。`);
     for (const c of e.columns) expect(result).not.toContain(c.label);
   });
+  it('says a row left blank is unanswered instead of marking it as right, until the whole matrix passes', () => {
+    const e = ex('x-trace') as CaseExercise & { kind: 'matrix' };
+    const name = (id: string) => e.rows.find(r => r.id === id)!.label, row = (id: string) => screen.getByRole('group', { name: name(id) });
+    const cell = (id: string, column: string) => `${name(id)} × ${e.columns.find(c => c.id === column)!.label}`;
+    // R1 may stay blank, R2 needs T2 and R3 may be marked anywhere.
+    box({ ...e, rules: [{ rule: 'cell', label: 'R2 標對了', row: 'R2', column: 'T2', value: 'x', must: true }] }, stories());
+    choose(cell('R3', 'T3'), 'x');
+    fireEvent.click(checkButton());
+    expect([row('R1').getAttribute('data-ok'), within(row('R1')).queryByText('未作答')]).toEqual([null, expect.anything()]);
+    expect([row('R2').getAttribute('data-ok'), within(row('R2')).queryByText('未作答')]).toEqual(['false', null]);
+    expect([row('R3').getAttribute('data-ok'), within(row('R3')).queryByText('未作答')]).toEqual(['true', null]);
+    choose(cell('R2', 'T2'), 'x');
+    expect(screen.queryByText('未作答')).toBeNull();
+    fireEvent.click(checkButton());
+    expect(status()).toBe('全部通過：每一條規則都符合。');
+    for (const id of ['R1', 'R2', 'R3']) expect(row(id).getAttribute('data-ok')).toBe('true');
+    expect(screen.queryByText('未作答')).toBeNull();
+  });
 });
 
 describe('decision table', () => {
