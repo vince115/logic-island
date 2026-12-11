@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { hasCapability } from '@/content/curriculum/schema';
-import { referenceAnswer, type DataView, type MlExercise } from '@/lib/ml/lesson';
+import { isRegression, referenceAnswer, type DataView, type MlExercise, type RegressionView } from '@/lib/ml/lesson';
 
 /*
  * ML-1 (2026-12-11): every published machine-learning lesson in the browser, taken from the catalog, so a lesson of a
@@ -10,7 +10,8 @@ import { referenceAnswer, type DataView, type MlExercise } from '@/lib/ml/lesson
  * the page at phone widths. Desktop and phone projects both run it.
  */
 const mlLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapability(l, 'ml-explorer'));
-const VIEW_LABEL: Record<DataView, string> = { table: '資料表', summary: '摘要統計', distribution: '分布', groups: '分組比較', relation: '兩欄關係', prep: '前處理與評分' };
+const VIEW_LABEL: Record<DataView | RegressionView, string> = { table: '資料表', summary: '摘要統計', distribution: '分布', groups: '分組比較', relation: '兩欄關係', prep: '前處理與評分',
+  line: '手動調直線', descent: '梯度下降', model: '訓練與評分', degrees: '次數與誤差', learning: '學習曲線', variance: '換一批資料', penalty: '正則化強度' };
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const exerciseBox = (page: Page, e: MlExercise) => page.getByRole('article', { name: e.title, exact: true });
 
@@ -36,8 +37,9 @@ for (const lesson of mlLessons) {
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', e => errors.push(String(e)));
     await page.goto(`/curriculum/${lesson.slug}`, { waitUntil: 'networkidle' });
-    const explorers = page.locator('[data-ml-explorer="data"]');
+    const explorers = page.locator('[data-ml-explorer]');
     await expect(explorers).toHaveCount(ml.explorers.length);
+    await expect(page.locator('[data-ml-explorer="regression"]')).toHaveCount(ml.explorers.filter(isRegression).length);
     const shown = content.sections.flatMap(s => s.blocks).flatMap(b => b.type === 'example' ? ml.explorers.filter(x => x.id === b.id) : []);
     for (const [i, x] of shown.entries()) for (const view of x.views.length > 1 ? x.views : []) {
       const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: VIEW_LABEL[view], exact: true });
