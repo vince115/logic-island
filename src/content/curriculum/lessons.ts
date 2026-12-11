@@ -458,6 +458,8 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML13: { blueprint: 'decision-tree-explorer', activity: 'decision-tree-explorer', python: true },
   // ML-4b: support vector machines (ENG-ML5a), the classification explorer's margin explorer.
   ML14: { blueprint: 'classification-explorer', activity: 'classification-explorer', python: true },
+  // ML-4c: feature engineering (ENG-ML6a), the data explorer's feature explorer.
+  ML15: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -1403,6 +1405,8 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML13', '先猜平均，再讓一棵一棵小小的樹去補前面沒猜到的部分：手算兩輪殘差，看預測怎麼一步一步靠近資料；調整學習率與輪數，用驗證集決定什麼時候該停；比較 bagging 與 boosting 各自減少哪一種誤差，再用 scikit-learn 的 HistGradientBoosting 訓練表格資料。', 60),
   // ML-4b (2026-12-12): support vector machines (ENG-ML5a, docs/curriculum/ML5A_SVM_EXPLORER.md).
   mlFromBlueprint('ML14', '在兩群資料之間開一條最寬的街：用內積與向量長度算點到線的距離，親手比較幾條線的間隔，找出撐住邊界的支援向量；准許一些點進到街裡，調整 C 看軟間隔與誤分類的取捨；用核函數把圓圈抬成平面，比較線性、多項式與 RBF 核，調整 γ 觀察過擬合；最後說明為什麼 SVM 一定要縮放，以及它適合與不適合的資料規模。', 60),
+  // ML-4c (2026-12-12): feature engineering (ENG-ML6a, docs/curriculum/ML6A_FEATURE_EXPLORER.md).
+  mlFromBlueprint('ML15', '把模型看不懂的原始欄位做成有用的特徵：從日期取出星期、週末與月份，從文字取出詞數與關鍵詞；用分箱描出彎曲的關係、用交互作用表達要一起看的條件；以平滑的目標編碼處理有幾十個值的類別，並看出它怎麼洩漏答案；最後比較過濾法、前向選擇與 Lasso 三種挑選特徵的方法，用驗證集決定留下哪些。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

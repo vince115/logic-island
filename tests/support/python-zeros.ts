@@ -19,5 +19,6 @@ export const PYTHON_ZEROS: Record<string, Record<string, string>> = {
   'ML10 ml10-x-count': { p: 'a count of 0 divided by a count' },
   'ML14 ml14-x-kernel': { v: 'an RBF value far from 1: exp of a negative number, tiny but never negative (no test has an inner product of 0)' },
   'ML14 ml14-x-slack': { si: 'np.maximum(0, 1 - y * f): the integer 0 when 1 - y·f is negative, and 1 - 1 is +0 when it is not' },
+  'ML15 ml15-x-bins': { v: 'a value read from the input: float("0") is +0, and the program prints it as it was read' },
   'ML10 ml10-x-choose': { "(test['kind'] == most).mean()": 'the share of 0 right answers' },
 };
