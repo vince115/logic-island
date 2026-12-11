@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import { curriculum, lessons } from '@/content/curriculum';
+import { ISLAND_IDS, LESSON_ACTIVITIES, LESSON_CAPABILITIES, ML_ACTIVITIES, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { publishProblems } from '@/lib/curriculum/publish-gate';
+import { checkMlAnswer, matchesValue, mlContentProblems, mlQueryValue, referenceAnswer, type MlExercise, type MlLessonContent, type MlQuery } from '@/lib/ml/lesson';
+import { mlContent, mlLesson, mlMeta, prep } from './support/ml-fixture';
+
+/*
+ * ENG-ML1a (docs/curriculum/ML1A_DATA_EXPLORER.md): the ml-explorer capability in the curriculum. Answers are recomputed
+ * from the data, unsound content is reported, and a complete fixture lesson validates and passes the publish gate. No
+ * machine-learning lesson is published yet.
+ */
+const validate = (content: LessonContent, meta: LessonMeta = mlMeta()) => validateContent(meta, content, curriculum.visualizations);
+describe('queries on the data', () => {
+  const ask = (q: MlQuery) => { const v = mlQueryValue(q, mlContent()); return v.type === 'set' ? v.items : v.value; };
+  it('answers each kind', () => {
+    expect(ask({ of: 'rows', dataset: 'shop', where: [{ column: 'weather', op: '=', value: '雨' }] })).toBe(10);
+    expect(ask({ of: 'stat', dataset: 'tiny', column: 'sold', stat: 'sum', where: [{ column: 'kind', op: '=', value: '茶' }] })).toBe(23);
+    expect(ask({ of: 'bin', dataset: 'tiny', column: 'sold', bins: 4, bin: 4 })).toBe(2);
+    expect(ask({ of: 'most-common', dataset: 'shop', column: 'weather' })).toBe('晴');
+    expect(ask({ of: 'best-group', dataset: 'tiny', by: 'kind', column: 'price', stat: 'mean', order: 'lowest' })).toBe('茶');
+    expect(ask({ of: 'outliers', dataset: 'shop', column: 'sales' })).toEqual(['12']);
+    expect(ask({ of: 'duplicates', dataset: 'shop' })).toEqual(['31']);
+    expect(ask({ of: 'duplicates', dataset: 'tiny' })).toEqual([]);
+    expect(ask({ of: 'missing-rows', dataset: 'shop', column: 'weather' })).toEqual(['20']);
+    expect(ask({ of: 'missing-columns', dataset: 'shop' })).toEqual(['天氣', '來客數']);
+    expect(ask({ of: 'part-size', dataset: 'shop', prep: prep(), part: 'train' })).toBe(27);
+    expect(ask({ of: 'fitted', dataset: 'shop', prep: prep(), column: 'visitors', value: 'fill' })).toBe(51.5);
+    expect(ask({ of: 'prepared', dataset: 'shop', prep: prep(), row: 1, column: 'weather=晴' })).toBe(1);
+    expect(ask({ of: 'score', dataset: 'shop', prep: prep({ model: { kind: 'baseline' } }), part: 'test' })).toBeCloseTo(8 / 12, 12);
+  });
+  it('refuses what the data cannot answer', () => {
+    expect(() => ask({ of: 'rows', dataset: 'nope' })).toThrow(/no dataset nope/);
+    expect(() => ask({ of: 'stat', dataset: 'tiny', column: 'kind', stat: 'mean' })).toThrow(/not a number column/);
+    expect(() => ask({ of: 'stat', dataset: 'tiny', column: 'price', stat: 'mean', where: [{ column: 'price', op: '>', value: 999 }] })).toThrow(/no number/);
+    expect(() => ask({ of: 'bin', dataset: 'tiny', column: 'sold', bins: 4, bin: 5 })).toThrow(/no bin 5/);
+    expect(() => ask({ of: 'best-group', dataset: 'tiny', by: 'kind', column: 'price', stat: 'count', order: 'highest' })).toThrow(/tie/);
+    expect(() => ask({ of: 'prepared', dataset: 'shop', prep: prep(), row: 31, column: 'temp' })).toThrow(/not among the prepared rows/);
+    expect(() => ask({ of: 'fitted', dataset: 'shop', prep: prep(), column: 'weather', value: 'fill' })).toThrow(/not a number feature/);
+    expect(() => ask({ of: 'score', dataset: 'shop', prep: prep({ model: { kind: 'knn', k: 99 } }), part: 'test' })).toThrow(/k must be/);
+  });
+});
+
+describe('checking an answer', () => {
+  const ex = (id: string) => mlContent().exercises.find(e => e.id === id)!;
+  it('accepts numbers within the tolerance, and sets in any order and separator', () => {
+    expect(checkMlAnswer(ex('x-median'), { value: ' ５０ ' })).toEqual({ ok: true, messages: [] });
+    expect(checkMlAnswer(ex('x-median'), { value: '五十' }).messages[0]).toMatch(/要填一個數字/);
+    expect(checkMlAnswer(ex('x-median'), {}).messages).toEqual(['還沒有填「價格的中位數」。']);
+    expect(checkMlAnswer(ex('x-problems'), { gap: '5', twice: '31', columns: '天氣, 來客數', r: '-0.985' }).ok).toBe(true);
+    expect(checkMlAnswer(ex('x-problems'), { gap: '5', twice: '31', columns: '天氣', r: '-0.9' }).messages).toHaveLength(2);
+    expect(matchesValue({ type: 'set', items: [] }, '無')).toBe(true);
+    expect(matchesValue({ type: 'set', items: [] }, '')).toBe(false);
+    expect(matchesValue({ type: 'set', items: ['12', '3'] }, '3、12、3')).toBe(true);
+  });
+  it('explains a wrong category with the item\'s reason, and counts what is left', () => {
+    expect(checkMlAnswer(ex('x-task'), { 'i-sales': '1' }).messages).toEqual(['還有 2 項沒有分類。', '「預測明天的營業額」不是「分類」：答案是一個數值。']);
+    expect(checkMlAnswer(ex('x-best'), { choice: '0' }).messages[0]).toMatch(/「茶」不對/);
+    expect(checkMlAnswer(ex('x-best'), {}).messages).toEqual(['還沒有選擇答案。']);
+    for (const e of mlContent().exercises) expect(checkMlAnswer(e, referenceAnswer(e)), e.id).toEqual({ ok: true, messages: [] });
+  });
+});
+
+describe('mlContentProblems', () => {
+  const bad = (change: (c: MlLessonContent) => void) => { const c = mlContent(); change(c); return mlContentProblems(c).join('\n'); };
+  const on = (c: MlLessonContent, id: string) => c.exercises.find(e => e.id === id) as MlExercise & Record<string, never>;
+  it('accepts the fixture', () => { expect(mlContentProblems(mlContent())).toEqual([]); });
+  it('reports unsound datasets and explorers', () => {
+    expect(bad(c => { c.explorers = []; })).toMatch(/at least one explorer/);
+    expect(bad(c => { c.datasets.push({ ...c.datasets[1], id: 'spare' }); })).toMatch(/dataset spare: no explorer shows it/);
+    expect(bad(c => { c.datasets[0].recipe!.count = 0; })).toMatch(/dataset shop: a recipe makes/);
+    expect(bad(c => { c.explorers[0].dataset = 'tiny'; c.explorers[1].dataset = 'shop'; })).toMatch(/starts with sales/);
+    expect(bad(c => { c.explorers[2].id = 'tiny-explorer'; })).toMatch(/duplicate id tiny-explorer/);
+    expect(bad(c => { c.explorers[1].views = ['summary', 'summary']; })).toMatch(/distinct views/);
+    expect(bad(c => { c.explorers[1].views = ['prep']; })).toMatch(/has a preparation exactly when/);
+    expect(bad(c => { c.explorers[0].prep!.model = { kind: 'knn', k: 0 }; })).toMatch(/k must be/);
+    expect(bad(c => { c.explorers[2].start = { x: 'price', y: 'price' }; })).toMatch(/same column on both axes/);
+    expect(bad(c => { c.explorers[0].start!.bins = 31; })).toMatch(/31 bins/);
+    expect(bad(c => { c.datasets[1].columns[2].label = '價格'; })).toMatch(/dataset tiny: column ids and labels must be distinct/);
+  });
+  it('reports answers that do not follow from the data, and mistakes that pass', () => {
+    expect(bad(c => { on(c, 'x-median').blank = { ...on(c, 'x-median').blank as object, answer: 51 } as never; })).toMatch(/the answer 51 does not follow/);
+    expect(bad(c => { (on(c, 'x-problems').blanks as { answer: unknown }[])[1].answer = '30'; })).toMatch(/the answer "30" does not follow from the data \(31\)/);
+    expect(bad(c => { delete (on(c, 'x-problems').blanks as { tolerance?: number }[])[3].tolerance; })).toMatch(/non-integer answer needs a tolerance/);
+    expect(bad(c => { (on(c, 'x-best') as { answer: number }).answer = 1; })).toMatch(/not only "咖啡"/);
+    expect(bad(c => { c.exercises[0].mistakes = []; })).toMatch(/at least one typical mistake/);
+    expect(bad(c => { c.exercises[0].mistakes[0].answer = { value: '50' }; })).toMatch(/passes the check/);
+    expect(bad(c => { c.exercises[0].mistakes[0].answer = { choice: '1' }; })).toMatch(/which the exercise does not ask/);
+    expect(bad(c => { c.exercises[3].mistakes[0].answer = { 'i-sales': '1' }; })).toMatch(/leaves i-busy, i-group empty/);
+    expect(bad(c => { c.exercises[0].hints = []; })).toMatch(/needs hints/);
+    expect(bad(c => { (on(c, 'x-task').items as { answer: number }[])[0].answer = 3; })).toMatch(/not one of the categories/);
+    expect(bad(c => { (on(c, 'x-task').items as { why: string }[])[0].why = ''; })).toMatch(/its text and its reason/);
+  });
+});
+
+describe('the ml-explorer capability in the curriculum schema', () => {
+  it('registers the capability and its activity; the island and its lessons come with ML-1', () => {
+    expect(LESSON_CAPABILITIES).toContain('ml-explorer');
+    expect(ML_ACTIVITIES).toEqual(['data-explorer']);
+    expect(LESSON_ACTIVITIES).toContain('data-explorer');
+    expect(ISLAND_IDS as readonly string[]).not.toContain('machine-learning');
+    expect(lessons.filter(l => l.capabilities.includes('ml-explorer'))).toEqual([]);
+  });
+  it('validates the fixture lesson and passes the publish gate', () => {
+    expect(validate(mlLesson())).toEqual([]);
+    expect(publishProblems(mlMeta(), mlLesson())).toEqual([]);
+  });
+  it('ties the content to the capability, shows every explorer and checks the data', () => {
+    const { ml: _ml, ...without } = mlLesson();
+    void _ml;
+    expect(validate(without)).toContain('ML04: the ml-explorer capability needs its content');
+    const hidden = mlLesson(); hidden.sections[2].blocks.pop();
+    expect(validate(hidden)).toContain('ML04: example tiny-relation is never shown');
+    const wrong = mlLesson(); (wrong.ml!.exercises[0] as Extract<MlExercise, { kind: 'value' }>).blank.answer = 9;
+    expect(validate(wrong).join('\n')).toMatch(/ML04: exercise x-median: blank m: the answer 9 does not follow/);
+    const cn = lessons.find(l => l.lessonId === 'CN01')!;
+    expect(validateContent(cn, { ...curriculum.contents.CN01!, ml: mlContent() }, curriculum.visualizations)).toContain('CN01: has ml-explorer content without the ml-explorer capability');
+  });
+  it('may stand beside python-code: Python examples and exercises too, with ids of their own', () => {
+    const python = mlMeta({ capabilities: ['python-code', 'ml-explorer'], supportedLanguages: ['Python'] });
+    const code = { Python: 'print(sum([30, 40, 50]) / 3)' };
+    const content: LessonContent = { ...mlLesson(),
+      sections: mlLesson().sections.map((s, i) => ({ ...s, blocks: [...s.blocks, { type: 'example' as const, id: `py${i}` }] })),
+      examples: [0, 1, 2].map(i => ({ id: `py${i}`, title: `平均 ${i}`, description: '用標準函式庫算平均。', code, output: '40.0' })),
+      exercises: [{ id: 'py-x', title: '算平均', statement: '讀入一行整數，印出平均數，取一位小數。', inputFormat: '一行整數', outputFormat: '一個數', constraints: ['1 到 100 個'],
+        samples: [{ kind: 'normal', input: '1 2 3\n', output: '2.0\n', note: '三個數' }], tests: [{ kind: 'normal', input: '4 5\n', output: '4.5\n', note: '兩個數' }, { kind: 'edge', input: '7\n', output: '7.0\n', note: '一個數' }],
+        errorPolicy: '輸入保證是整數。', hints: ['用 `sum` 與 `len`。'], solution: { Python: 'xs = list(map(int, input().split()))\nprint(f"{sum(xs) / len(xs):.1f}")' }, judge: 'none' }] };
+    expect(validate(content, python)).toEqual([]);
+    expect(validate({ ...content, ml: { ...mlContent(), exercises: [{ ...mlContent().exercises[0], id: 'py-x' }] } }, python)).toContain('ML04: duplicate id py-x');
+    const hidden = { ...content, sections: content.sections.map(s => ({ ...s, blocks: s.blocks.filter(b => b.type !== 'example' || b.id !== 'shop-explorer') })) };
+    expect(validate(hidden, python)).toContain('ML04: example shop-explorer is never shown');
+  });
+  it('allows python-code one explorer capability, and nothing else', () => {
+    // Without the contents, so only the lessons' declarations are checked (replaying every lesson's terminal takes seconds).
+    const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, contents: {}, lessons: lessons.map(l => l.lessonId === 'A14' ? { ...l, ...patch } : l) }).filter(p => p.startsWith('A14')).join('\n');
+    const python = { supportedLanguages: ['Python'] as LessonMeta['supportedLanguages'], activity: 'data-explorer' as const };
+    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'] })).not.toMatch(/stands alone|ml-explorer lesson|combined/);
+    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer', 'llm-explorer'] })).toMatch(/A14: python-code stands alone \(llm-explorer or ml-explorer is its only companion\)/);
+    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'], activity: undefined })).toMatch(/A14: an ml-explorer lesson names one of data-explorer/);
+    expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['ml-explorer', 'visualization'] })).toMatch(/A14: ml-explorer is combined with python-code only/);
+    expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['terminal'] })).toMatch(/A14: activity data-explorer needs the ml-explorer capability/);
+  });
+});
