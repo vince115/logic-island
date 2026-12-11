@@ -21,21 +21,30 @@ export function lockedVersions(text: string): Map<string, string> {
 export const readLock = (id: PythonEnvironmentId) => readFileSync(join(environmentFolder(id), 'requirements.txt'), 'utf8');
 export const pinnedPython = (id: PythonEnvironmentId) => readFileSync(join(environmentFolder(id), '.python-version'), 'utf8').trim();
 
+/** Runs a program and fails when it prints a number another computer could print differently; then the checks, as DRIVER does. */
+const PROBE = join(__dirname, 'python-probe.py');
+/**
+ * Another processor, as far as one machine can show it: OpenBLAS (NumPy's and SciPy's sums, on Linux) takes the code it
+ * would take on a processor without AVX. Elsewhere, such as NumPy on macOS, the variable does nothing.
+ */
+export const OTHER_PROCESSOR = { OPENBLAS_CORETYPE: 'Nehalem' };
 /** Runs the program as a script, then the checks with the program's own variables in scope. */
 const DRIVER = 'import runpy, sys\nscope = runpy.run_path(sys.argv[1], run_name="__main__")\nif len(sys.argv) > 2:\n    exec(compile(open(sys.argv[2], encoding="utf-8").read(), "checks.py", "exec"), scope)\n';
-export interface PythonRun { stdin?: string; seed?: string; checks?: string; python: string }
+/** `zeros`: run under the probe, with the expressions that may print a 0. `env`: variables to add. */
+export interface PythonRun { stdin?: string; seed?: string; checks?: string; zeros?: readonly string[]; env?: Record<string, string>; python: string }
 /**
  * One program, in a folder of its own, on one thread (so that sums come out the same everywhere). Every warning is an
  * error: a lesson teaches nothing deprecated, and no model that failed to converge.
  */
-export function runPythonProgram(code: string, { stdin = '', seed = '0', checks, python }: PythonRun): string {
+export function runPythonProgram(code: string, { stdin = '', seed = '0', checks, zeros, env, python }: PythonRun): string {
   const dir = mkdtempSync(join(tmpdir(), 'logic-island-py-env-'));
   try {
     writeFileSync(join(dir, 'driver.py'), DRIVER);
     writeFileSync(join(dir, 'main.py'), code);
     if (checks) writeFileSync(join(dir, 'checks.py'), checks);
-    return runProcess(python, ['-W', 'error', join(dir, 'driver.py'), join(dir, 'main.py'), ...checks ? [join(dir, 'checks.py')] : []], stdin, PROGRAM_TIMEOUT_MS,
-      { PYTHONHASHSEED: seed, PYTHONUTF8: '1', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' }).stdout;
+    const driver = zeros ? [PROBE, join(dir, 'main.py'), JSON.stringify(zeros)] : [join(dir, 'driver.py'), join(dir, 'main.py')];
+    return runProcess(python, ['-W', 'error', ...driver, ...checks ? [join(dir, 'checks.py')] : []], stdin, PROGRAM_TIMEOUT_MS,
+      { PYTHONHASHSEED: seed, PYTHONUTF8: '1', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1', ...env }).stdout;
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -69,6 +78,8 @@ export function environmentPrograms(id: PythonEnvironmentId): EnvironmentProgram
         ...x.starter ? [{ at: `${l.lessonId} ${x.id} starter`, code: x.starter.Python!, runs: [{ input: x.samples[0].input }], example: false }] : []])];
   });
 }
+/** A stated output with a negative zero: -0, -0.00. What it was computed from is 0, or too small for the decimals shown. */
+export const negativeZeros = (output: string): string[] => output.match(/(?<![\w.])[-−]0(?:\.0+)?(?![\w.])/g) ?? [];
 /** The modules of the standard library of whichever python3 this machine has. */
 export function standardLibrary(): Set<string> | undefined {
   const r = spawnSync('python3', ['-c', 'import sys; print("\\n".join(sys.stdlib_module_names))'], { encoding: 'utf8' });
