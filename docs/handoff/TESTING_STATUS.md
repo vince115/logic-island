@@ -82,6 +82,26 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FIX-ORDER：排序練習的清單不再照答案排列（2026-12-11，`fix/order-lists`，從 main `536ba53` 開始，+0）
+
+- **清單**：SA06、IXD09、IXD12、DSY08 的排序練習，上方情境的清單就照正確的順序列，照抄就能通過。清單改成和練習的起始順序一樣；IXD09 的說明補一句「下面的清單沒有照畫面的順序列」。四堂的版本升為 1.0.1，題目、解答與判定沒有改。
+- **空白列**（`case-board.tsx`）：按「檢查」之後整題還沒通過時，整列空白又沒有被點名的列寫「未作答」，不再標成通過的綠框。整題通過之後，本來就不用填的空白列照舊標成通過。
+- **防回歸**：新增 `tests/case-order-lists.test.ts`（每一個已發布的排序練習：把情境的清單照抄，不能通過），`case-board-dom` 加一項。修正前先跑，正好失敗 5 項（四堂的清單與空白列）。
+- **結果**（隔離副本，`3115de2`）：
+  - TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）；兩份進度文件 `--check` 都是最新。
+  - Vitest 完整：226 檔、**6504 passed／0 failed／490 skipped**（略過的是 Java 425 項、科學 Python 56 項，這兩種 CI 會執行，以及私有題庫 9 項）。
+  - Production build 389 個 HTML，初始 JavaScript 與 main 相同。
+  - E2E（`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`、`phone-controls`、`model-diagram`、`ml-lessons`，桌機與手機）：**603 passed／9 skipped／0 failed**。
+  - 四堂的清單、IXD14 的空白列與九堂的矩陣練習（桌機 1440 與 iPhone 13）28 項全過；13 堂 console 0 個錯誤。
+  - 洩題掃描：`.next` 與 `origin/main..3115de2` 的歷史，都沒有私有題目的內容。
+- 沒有涵蓋：`LOGIC_ISLAND_REGIONAL_WORLD=1` 的 build 與 E2E（沒有改到那部分）、Firefox、WebKit、真機、螢幕閱讀器。
+
+### FIX-MATRIX 的合併與 Production 驗證（#186，2026-12-11，main `536ba53`）
+
+- 受影響的九堂（UI15、IXD14、CLD01、DSY06、DSY12、CLD05、DSY05、IXD02、DSY07；桌機 1280 與 iPhone 13 模擬）18 項全過：空白按「檢查」，上方的規則與檢查結果的文字，和合併前測過的版本完全相同；原本的寬度、375、320 px 沒有水平溢出；console 0 個錯誤。
+- `/curriculum` 顯示 357 堂。
+- 沒有涵蓋：在 Production 上填完練習（由副本的 E2E 涵蓋）、Firefox、WebKit、真機。
+
 ### FIX-MATRIX：矩陣練習不再透露答案（2026-12-11，`fix/matrix-feedback`，從 main `3f23f8c` 開始，+0）
 
 個案的矩陣練習有兩個地方會透露答案：按「檢查」的訊息寫出空白格在哪一欄；練習上方「檢查的規則」的文字寫出哪一格填什麼。
