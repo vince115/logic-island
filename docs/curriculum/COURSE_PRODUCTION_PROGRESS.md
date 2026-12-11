@@ -110,7 +110,7 @@
 | 93 | 2026-12-11 | SA08、SA09 | `da68f82` | #184 | `43aa305` | 見 docs/handoff/TESTING_STATUS.md 的 SA-2c 一節。 |
 | 94 | 2026-12-11 | ML05、ML06、ML07 | `99a25a7` | #188 | `77e3b14` | 見 docs/handoff/TESTING_STATUS.md 的 ML-2 一節。 |
 | 95 | 2026-12-11 | ML08、ML09、ML10 | `6cac493` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-3 一節。 |
-| 98 | 2026-12-12 | ML11、ML12、ML13 | `undefined` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-4 一節。 |
+| 98 | 2026-12-12 | ML11、ML12、ML13 | `17f5a37` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-4 一節。 |
 
 ## 各區域與島嶼
 
@@ -389,9 +389,9 @@
 | ML08 | k-NN 最近鄰分類 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已完成（待合併） |
 | ML09 | 邏輯迴歸 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已完成（待合併） |
 | ML10 | 單純貝氏分類器 | 完成 | 100% | 活動 classification-explorer | 通過 | `6cac493` | 已完成（待合併） |
-| ML11 | 決策樹 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `undefined` | 已完成（待合併） |
-| ML12 | 集成學習：Bagging 與隨機森林 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `undefined` | 已完成（待合併） |
-| ML13 | 梯度提升 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `undefined` | 已完成（待合併） |
+| ML11 | 決策樹 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `17f5a37` | 已完成（待合併） |
+| ML12 | 集成學習：Bagging 與隨機森林 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `17f5a37` | 已完成（待合併） |
+| ML13 | 梯度提升 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `17f5a37` | 已完成（待合併） |
 | ML14 | 支援向量機 SVM | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | ML15 | 特徵工程 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | ML16 | k-means 分群 | 規劃中 | 大綱 | — | — | — | 規劃中 |
