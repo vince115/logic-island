@@ -1431,7 +1431,7 @@ example.play?: true           // 範例下方加上「依情境展開」
 
 **瀏覽器預覽**（Chromium；只在隔離副本裡把 F03 換成 `tests/support/sequence-fixture.ts` 的循序圖與練習，沒有提交）：桌機 1440 與 375 px 都沒有水平溢出、沒有 console 錯誤；375 px 用編輯器從起始圖把整個參考圖（5 條生命線、7 則訊息、1 個片段）做出來，「檢查」全部通過；選單 16 px 以上、控制項 44 px 高。第一次看圖時發現片段的種類與守衛被啟動條蓋住，已修正。
 
-**合併 main `989c11d`（#172 等）之後重跑**：Vitest 221 個檔案、6,744 項通過、14 項跳過、0 項失敗；build 382 個 HTML，全部與 main 正規化後相同；E2E 255 項通過、1 項既有的跳過。詳見 [TESTING_STATUS](../handoff/TESTING_STATUS.md) 的 ENG-MD4。
+**合併 main `989c11d`（#172 等）之後重跑**：Vitest 221 個檔案、6,744 項通過、14 項跳過、0 項失敗；build 382 個 HTML，全部與 main 正規化後相同；E2E 255 項通過、1 項既有的跳過。**合併 main `45e0ef9`（#179、#180）之後再跑一次**：Vitest 221 個檔案、6,750 項通過、42 項跳過、0 項失敗（第一次有 1 項無關的測試在負載下逾時）；build 388 個 HTML，全部與 main 正規化後相同；E2E 265 項通過、1 項既有的跳過。詳見 [TESTING_STATUS](../handoff/TESTING_STATUS.md) 的 ENG-MD4。
 
 **沒有驗證的**：還沒有已發布的課使用循序圖，所以 `e2e/model-diagram.spec.ts` 沒有涵蓋它。沒有 Firefox、WebKit、螢幕閱讀器或真機。
 
@@ -1460,7 +1460,7 @@ example.play?: true           // 範例下方加上「依情境展開」
 
 ### 23.4 驗證紀錄
 
-完整的數字在 [TESTING_STATUS](../handoff/TESTING_STATUS.md)〈SA-2c〉：TypeScript、ESLint 0 個錯誤；Vitest 221 個檔案 6,760 項通過；build 384 頁，已發布課程的課文與 main 逐位元組相同，初始 JavaScript 不變；E2E 295 項通過、0 項失敗。
+完整的數字在 [TESTING_STATUS](../handoff/TESTING_STATUS.md)〈SA-2c〉：TypeScript、ESLint 0 個錯誤；Vitest 221 個檔案 6,760 項通過；build 384 頁，已發布課程的課文與 main 逐位元組相同，初始 JavaScript 不變；E2E 295 項通過、0 項失敗。合併 main `6e9da32` 之後重跑：Vitest 6,766 項通過、build 390 頁、E2E 305 項通過，都沒有失敗。
 
 ## 24. MD5 實作紀錄
 

@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
-import { ISLAND_IDS, LESSON_ACTIVITIES, LESSON_CAPABILITIES, ML_ACTIVITIES, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, ML_ACTIVITIES, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { UNITS } from '@/content/curriculum/units';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
-import { checkMlAnswer, matchesValue, mlContentProblems, mlQueryValue, referenceAnswer, type MlExercise, type MlLessonContent, type MlQuery } from '@/lib/ml/lesson';
-import { mlContent, mlLesson, mlMeta, prep } from './support/ml-fixture';
+import { checkMlAnswer, matchesValue, mlContentProblems, mlQueryValue, referenceAnswer, type DataExplorer, type MlExercise, type MlLessonContent, type MlQuery } from '@/lib/ml/lesson';
+import { mlContent, mlLesson, mlMeta, prep, regressionContent } from './support/ml-fixture';
 
 /*
  * ENG-ML1a (docs/curriculum/ML1A_DATA_EXPLORER.md): the ml-explorer capability in the curriculum. Answers are recomputed
- * from the data, unsound content is reported, and a complete fixture lesson validates and passes the publish gate. No
- * machine-learning lesson is published yet.
+ * from the data, unsound content is reported, and a complete fixture lesson validates and passes the publish gate. The
+ * island opened with ML-1 (ML01–ML04), whose lessons are checked with every other one.
  */
 const validate = (content: LessonContent, meta: LessonMeta = mlMeta()) => validateContent(meta, content, curriculum.visualizations);
 describe('queries on the data', () => {
@@ -63,6 +64,7 @@ describe('checking an answer', () => {
 
 describe('mlContentProblems', () => {
   const bad = (change: (c: MlLessonContent) => void) => { const c = mlContent(); change(c); return mlContentProblems(c).join('\n'); };
+  const data = (c: MlLessonContent, i: number) => c.explorers[i] as DataExplorer;
   const on = (c: MlLessonContent, id: string) => c.exercises.find(e => e.id === id) as MlExercise & Record<string, never>;
   it('accepts the fixture', () => { expect(mlContentProblems(mlContent())).toEqual([]); });
   it('reports unsound datasets and explorers', () => {
@@ -73,9 +75,9 @@ describe('mlContentProblems', () => {
     expect(bad(c => { c.explorers[2].id = 'tiny-explorer'; })).toMatch(/duplicate id tiny-explorer/);
     expect(bad(c => { c.explorers[1].views = ['summary', 'summary']; })).toMatch(/distinct views/);
     expect(bad(c => { c.explorers[1].views = ['prep']; })).toMatch(/has a preparation exactly when/);
-    expect(bad(c => { c.explorers[0].prep!.model = { kind: 'knn', k: 0 }; })).toMatch(/k must be/);
-    expect(bad(c => { c.explorers[2].start = { x: 'price', y: 'price' }; })).toMatch(/same column on both axes/);
-    expect(bad(c => { c.explorers[0].start!.bins = 31; })).toMatch(/31 bins/);
+    expect(bad(c => { data(c, 0).prep!.model = { kind: 'knn', k: 0 }; })).toMatch(/k must be/);
+    expect(bad(c => { data(c, 2).start = { x: 'price', y: 'price' }; })).toMatch(/same column on both axes/);
+    expect(bad(c => { data(c, 0).start!.bins = 31; })).toMatch(/31 bins/);
     expect(bad(c => { c.datasets[1].columns[2].label = '價格'; })).toMatch(/dataset tiny: column ids and labels must be distinct/);
   });
   it('reports answers that do not follow from the data, and mistakes that pass', () => {
@@ -94,12 +96,14 @@ describe('mlContentProblems', () => {
 });
 
 describe('the ml-explorer capability in the curriculum schema', () => {
-  it('registers the capability and its activity; the island and its lessons come with ML-1', () => {
+  it('registers the capability and its activity; ML-1 opened the island, between AI foundations and the language models', () => {
     expect(LESSON_CAPABILITIES).toContain('ml-explorer');
-    expect(ML_ACTIVITIES).toEqual(['data-explorer']);
-    expect(LESSON_ACTIVITIES).toContain('data-explorer');
-    expect(ISLAND_IDS as readonly string[]).not.toContain('machine-learning');
-    expect(lessons.filter(l => l.capabilities.includes('ml-explorer'))).toEqual([]);
+    expect(ML_ACTIVITIES).toEqual(['data-explorer', 'regression-explorer']);
+    for (const a of ML_ACTIVITIES) expect(LESSON_ACTIVITIES).toContain(a);
+    expect(ISLAND_IDS.indexOf('machine-learning')).toBe(ISLAND_IDS.indexOf('ai-foundations') + 1);
+    expect(ISLAND_IDS.indexOf('large-language-models')).toBe(ISLAND_IDS.indexOf('machine-learning') + 1);
+    expect(ISLAND_PREFIX['machine-learning']).toBe('ML');
+    expect(UNITS['machine-learning'].flatMap(u => u.lessonIds)).toEqual(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId));
   });
   it('validates the fixture lesson and passes the publish gate', () => {
     expect(validate(mlLesson())).toEqual([]);
@@ -130,13 +134,22 @@ describe('the ml-explorer capability in the curriculum schema', () => {
     const hidden = { ...content, sections: content.sections.map(s => ({ ...s, blocks: s.blocks.filter(b => b.type !== 'example' || b.id !== 'shop-explorer') })) };
     expect(validate(hidden, python)).toContain('ML04: example shop-explorer is never shown');
   });
+  it('a regression explorer and the regression-explorer activity go together (ENG-ML2a)', () => {
+    const meta = mlMeta({ activity: 'regression-explorer' }), shown = regressionContent().explorers.map(x => x.id);
+    const content: LessonContent = { ...mlLesson(), ml: regressionContent(), sections: mlLesson().sections.map((s, i) => ({ ...s, blocks: s.blocks.map(b => b.type === 'example' ? { ...b, id: shown[i] } : b) })) };
+    expect(validate(content, meta)).toEqual([]);
+    const apart = 'ML04: has a regression explorer exactly when its activity is regression-explorer';
+    expect(validate(content)).toContain(apart);
+    expect(validate(mlLesson(), meta)).toContain(apart);
+    expect(validate(mlLesson())).not.toContain(apart);
+  });
   it('allows python-code one explorer capability, and nothing else', () => {
     // Without the contents, so only the lessons' declarations are checked (replaying every lesson's terminal takes seconds).
     const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, contents: {}, lessons: lessons.map(l => l.lessonId === 'A14' ? { ...l, ...patch } : l) }).filter(p => p.startsWith('A14')).join('\n');
     const python = { supportedLanguages: ['Python'] as LessonMeta['supportedLanguages'], activity: 'data-explorer' as const };
     expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'] })).not.toMatch(/stands alone|ml-explorer lesson|combined/);
     expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer', 'llm-explorer'] })).toMatch(/A14: python-code stands alone \(llm-explorer or ml-explorer is its only companion\)/);
-    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'], activity: undefined })).toMatch(/A14: an ml-explorer lesson names one of data-explorer/);
+    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'], activity: undefined })).toMatch(/A14: an ml-explorer lesson names one of data-explorer, regression-explorer as its activity/);
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['ml-explorer', 'visualization'] })).toMatch(/A14: ml-explorer is combined with python-code only/);
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['terminal'] })).toMatch(/A14: activity data-explorer needs the ml-explorer capability/);
   });

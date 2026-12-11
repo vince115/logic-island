@@ -99,7 +99,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 ### SA-2c：SA08 UML 類別圖、SA09 UML 循序圖（2026-12-11，`sa/2c-class-sequence`，接在 ENG-MD4 之後）
 
-- **兩堂課**（+2，345 → 347；系統分析島 7 → 9）：SA08（`model-diagram` ＋ `program-code`，第一堂程式課配建模練習）、SA09（`model-diagram`）。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §23，課程內容在 [SYSTEMS_ANALYSIS_ISLAND](../curriculum/SYSTEMS_ANALYSIS_ISLAND.md)。
+- **兩堂課**（+2；系統分析島 7 → 9）：SA08（`model-diagram` ＋ `program-code`，第一堂程式課配建模練習）、SA09（`model-diagram`）。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §23，課程內容在 [SYSTEMS_ANALYSIS_ISLAND](../curriculum/SYSTEMS_ANALYSIS_ISLAND.md)。
 - **引擎的兩處小修正**（SA0 §23.2）：片段裡才回覆的呼叫不再報兩次；加完最後一個成員之後焦點留在表單裡。沒有任何圖由通過變成不通過，或反過來。
 - **改到的既有測試**：列舉課程的測試與路由快照加上 SA08、SA09，沒有放寬；`e2e/model-diagram.spec.ts` 的鍵盤建圖多了成員、可見性、多重性、訊息順序、片段與操作數。
 - **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，JDK 在 PATH）：
@@ -107,7 +107,71 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **完整 Vitest**（6 個 worker）：221 個檔案：6,760 項通過、14 項跳過（既有）、0 項失敗。
   - **Production build**：384 個 HTML（main 是 382，多的是兩堂新課）；378 頁的課文逐位元組相同，另外 4 頁（`/curriculum`、`/learn`、`/regions/cs`、404）只差在課數。每一頁初始 JavaScript 的位元組數與 main 相同；延後載入的編輯器 chunk 是 148,272／46,334 位元組（原始／gzip，大多是 MD4）。
   - **E2E**（桌機＋手機 Chromium，2 個 worker；`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`、`island-interactions`、`navigation`）：295 項通過、9 項跳過（既有的條件跳過）、0 項失敗。SA08、SA09 的六個建模練習都只用鍵盤建出參考圖並通過檢查。
+- **合併 main `6e9da32`（#179 ML-1、#180 DSY-4、#181 ENG-MD4，已發布 351）之後重跑**（隔離副本，同樣的設定；合併提交 `7672092`，批次 93，已發布 351 → 353）：
+  - 衝突：兩份課程文件與五個列舉課程的測試（含 `e2e/model-diagram.spec.ts`），兩邊新增的課（ML01–ML04、DSY11、DSY12 與 SA08、SA09）全部保留；進度文件由腳本重新產生。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）221 個檔案：6,766 項通過、42 項跳過（私有題庫 9、科學 Python 33）、0 項失敗。
+  - Production build：390 個 HTML（main 是 388，多的是兩堂新課）；384 頁的課文逐位元組相同，另外 4 頁（`/curriculum`、`/learn`、`/regions/cs`、404）只差在課數。每一頁初始 JavaScript 的位元組數與 main 相同；延後載入的編輯器 chunk 由 148,177／46,304 變成 148,272／46,334 位元組（原始／gzip）。
+  - E2E（同樣六個檔案，2 個 worker）：305 項通過、9 項跳過（既有的條件跳過）、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
+- **合併 main `3f23f8c`（#178 GOV-01、#182 ENG-ML2a、#185 FIX-ML03、#183 UX-1，已發布 355）之後重跑**（隔離副本，同樣的設定；合併提交 `4571dbb`，已發布 355 → 357）：
+  - 衝突：兩份課程文件、本檔、進度資料與四個列舉課程的測試（含 `e2e/model-diagram.spec.ts`），兩邊新增的課（UX01–UX04 與 SA08、SA09）全部保留；批次 93 補上 PR 編號；進度文件由腳本重新產生。程式沒有衝突。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）223 個檔案：6,881 項通過、65 項跳過（私有題庫 9、科學 Python 56，後者由 CI 的 `ml-python` 執行）、0 項失敗。
+  - Production build：394 個 HTML（main `3f23f8c` 是 392，多的是兩堂新課）；388 頁的課文逐位元組相同，另外 4 頁（`/curriculum`、`/learn`、`/regions/cs`、404）只差在課數。每一頁初始 JavaScript 的位元組數與 main 相同。
+  - E2E（同樣六個檔案，2 個 worker）：317 項通過、9 項跳過（既有的條件跳過）、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
 - **沒有做**：Firefox、WebKit、螢幕閱讀器與真機。
+
+### UX-1：UX 研究島 UX01–UX04（2026-12-11，批次 92，`ux/1-batch`，從 main `45e0ef9` 開始，+4）
+
+已發布 351 → 355／520，開放的島 26 → 27，UX 研究島 4／15，數位設計群島 45／56。沒有新的能力、活動或引擎階段。在隔離副本驗證（#180 的 head `627325b` 加上本批；main `45e0ef9` 的樹與 `627325b` 相同）：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：220 檔、**6346 passed／0 failed／463 skipped**。略過的是 Java 421 項、科學 Python 33 項（CI 會執行這兩種）、私有題庫 9 項（本機副本和 CI 都沒有題庫）。新增 `tests/ux-capability.test.ts`。
+- Production build 387 個 HTML（main 383）。初始 JavaScript 與 main 相同：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，課程頁 932,618 B（gzip）。
+- E2E（桌機 1440 與 iPhone 13）：`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`、`phone-controls`、`model-diagram` **579 passed／9 skipped／0 failed**。每個練習的起始內容不通過，只用鍵盤填入參考解答後通過，UX02 的 BPMN 建圖也是；四堂在 320、375、390 px 的每個控制項都在畫面之內。
+- `LOGIC_ISLAND_REGIONAL_WORLD=1` 另建一次（392 個 HTML）：`regional-world`、`island-interactions` 50 passed／10 skipped／0 failed。數位設計群島沒有規劃中的島了，兩個 spec 的「規劃中的島」改用深度學習島（AI 區）。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：UX01–UX04 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 32 次，console 與 page error 0、字面 Markdown 0、水平溢出 0。
+  - 完成流程（桌機）：四堂全對、讀完，重新整理後保留「已完成」，島的進度顯示「已完成所有目前開放的課程」與 11 堂規劃中。
+  - 全課 console 掃描（355 堂，桌機 1280）與 iPhone 13 的 8 堂：只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同。
+  - 字級：375 px 與 320 px 各量 355 堂課，4862 個控制項全部不小於 16 px，沒有一頁水平溢出。
+- 洩題掃描：`.next`、`src`、`docs`、`tests`、`e2e`，都沒有私有題目的內容。私有題庫只讀取。
+- 看截圖時修正 UX01 的矩陣練習，上面的 E2E 是修正前的結果：
+  - 欄名原本只有「假設 A」到「假設 E」，改成寫出假設的大意，不用捲回情境的表格。
+  - 原本用逐格規則，第一次按「檢查」的訊息就寫出每一列的答案在哪一欄。改用計數規則，訊息只提到列；新的測試斷言訊息不提到欄名。
+  - 修正後重跑：完整 Vitest、build、UX 課的 E2E（14 passed）。
+  - 已發布的課有 9 堂有類似的問題，這個 PR 沒有改，記在 KNOWN_ISSUES 的 P2。
+- **併入 main `dab3350`（#181 ENG-MD4、#178、#182 ENG-ML2a、#185 FIX-ML03）之後全部重跑**（合併提交 `b9b1d57`，衝突只有本檔，兩邊都保留）：
+  - TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+  - Vitest 完整：224 檔、**6444 passed／0 failed／486 skipped**。略過的是 Java 421 項、科學 Python 56 項（CI 會執行這兩種）、私有題庫 9 項。
+  - Production build 387 個 HTML。初始 JavaScript：`/`、`/curriculum`、`/regions/design` 同上；課程頁 932,711 B，比合併前多 93 B，UX-1 沒有改到課程頁的元件，多的來自合併進來的 main。
+  - E2E（同上 7 個 spec 加 `ml-lessons`，桌機與手機）：**597 passed／9 skipped／0 failed**，包含修正後的 UX01。`LOGIC_ISLAND_REGIONAL_WORLD=1`（392 個 HTML）：50 passed／10 skipped／0 failed。
+  - 渲染矩陣 32 次、四堂的完成流程、355 堂的 console 掃描（只有預期的 4 堂，數量相同）、375 與 320 px 的 4862 個控制項（全部不小於 16 px，沒有水平溢出）都通過。
+  - 洩題掃描：`.next` 與 `origin/main..b9b1d57` 的歷史，都沒有私有題目的內容。
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範。UX03 的個資法說明是教學原則，依全國法規資料庫 2026-12-11 的內容，沒有經過法律專業審閱。
+
+### FIX-ML03：科學 Python 的輸出不隨 CPU 改變（2026-12-11，`fix/ml03-signed-zero`，從 main `1d54748` 開始，+0）
+
+main `1d54748` 只改文件，`ml-python` 卻失敗（run 48763185329）：ML03 `ml03-e-corr` 的平日相關係數預期 `0.000`，實際 `-0.000`。
+
+- **原因**（已證實）：這 18 天的共變異數以分數精算剛好是 0，印出的正負號是加總的誤差。在 4 台 runner 上實測（drill 分支 `drill/ml03-signed-zero`，run 48768553143，不合併）：有 AVX-512 的兩種 CPU（Intel 8573C、AMD EPYC 9V74）算出 +1.3e-17，印 `0.000`；沒有的 AMD EPYC 7763 算出 −1.6e-17，印 `-0.000`。分配到哪一種 runner 就決定成敗。
+- **教材**：ML03 的兩個程式與 ML04 的一個練習解答改用 `z` 格式（`f"{r:z.3f}"`），說明、輸出格式與提示一起寫明；ML03 `ml03-e-group` 的平均 2982.5 印成整數剛好在中間，改印一位小數。
+- **防回歸**：見 [ML1B](../curriculum/ML1B_SCIENTIFIC_PYTHON.md) 第 3 節第 5 點。`tests/support/python-probe.py` 讀取程式要印的每個數字；第二次執行換成沒有 AVX 的計算方式；`tests/python-environment.test.tsx` 另外檢查課文的輸出沒有負零（不需要安裝套件）。比對沒有放寬。
+  - 取捨：不採用「輸出裡有 `0.000` 就失敗」，因為分不出剛好是 0 與誤差，會擋下正常的輸出。探針多一份約 150 行的 Python 檔；不隨機器改變的 0 要列出算式與理由（目前 2 個）。探針只讀 f-string、`print`、`round`，遇到 `str.format` 與 `%` 會直接失敗，不會漏過；靠比大小決定的結果（例如剛好同距離的鄰居）它看不出來，由換 CPU 的第二次執行檢查。
+- **結果**（隔離副本）：TypeScript 與 ESLint 0 個錯誤；完整 Vitest（含科學 Python）221 檔，6799 passed／10 skipped／0 failed，新測試在修正前有 4 項失敗；build 388 頁，初始 JavaScript 和 main `1d54748` 逐位元組相同；E2E（`ml-lessons`、`phone-controls`、`curriculum`，桌機與 iPhone 13）149 passed／1 skipped／0 failed。之後併入 main `b361ca1`（#182），只有本檔衝突，重跑 TypeScript、ESLint、科學 Python 與機器學習的測試，全部通過。
+- **盤點**：ML01–ML10 共 68 個程式、161 次執行。已發布的 ML01–ML04 在這裡修好；未合併的 ML05–ML10 在各自的分支修。
+
+### ENG-ML2a：迴歸引擎 ME1 與 regression-explorer（2026-12-11，`ml/3-regression-explorer`，疊在 main `f93ed2f`）
+
+機器學習島的第二個引擎階段（+0，已發布 349）。規格與作者指南見 [ML2A](../curriculum/ML2A_REGRESSION_EXPLORER.md)。
+
+- 新測試：`tests/ml-regression.test.ts`（手算的例子、配方的真正係數、梯度下降、過擬合的形狀、查詢、檢查）；`tests/regression-explorer-dom.test.tsx`（八種檢視、控制項都有標籤、圖表都有名稱與表格）；`tests/python-science.test.ts` 加 8 項，引擎的係數、截距、MSE、R² 和鎖定版本的 scikit-learn 相同。
+- 改到的既有測試（同樣嚴格）：`ml-engine`（決定性掃描加入兩個新檔案）、`ml-capability`（活動清單與訊息、新增一項）、`data-explorer-dom`（型別）、`e2e/ml-lessons`（也涵蓋迴歸探索器，隨 ML-2 的課生效）。
+- 結果（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）221 檔，6753 passed／10 skipped／0 failed；兩份產生的進度文件 `--check` 通過；build 輸出的洩題掃描乾淨。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）386 頁，和 main `f93ed2f` 相同；349 個課程頁的初始 JavaScript 各多 400 B（約 2.8 MB 未壓縮，多的是延後載入的入口），其餘 37 頁逐位元組相同。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`case-analysis`、`model-diagram`、`navigation`、`home-databases` 共 320 passed／4 skipped／0 failed。
+  - 探索器另以隔離副本裡的臨時頁面檢查（沒有提交）：八種檢視在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，16 種互動每次 9–89 ms（預算 100 ms）。
+- **合併 main `1d54748`（#178、#180 DSY-4、#181 ENG-MD4，已發布 351）之後全部重跑**（隔離副本；只有兩份文件衝突，程式沒有衝突）：TypeScript 與 ESLint 0 個錯誤；完整 Vitest（含科學 Python）223 檔，6822 passed／10 skipped／0 failed；build 388 頁，和 main 相比 351 個課程頁的初始 JavaScript 各多 400 B，其餘 37 頁逐位元組相同；上述 E2E 共 326 passed／4 skipped／0 failed；洩題掃描乾淨。
+- 沒有涵蓋：真機、Firefox、WebKit；課程頁上的 E2E（還沒有課使用，隨 ML-2 加上）。
 
 ### ENG-MD4：`model-diagram` 的循序圖（MD4）（2026-12-11，`sa/md4-engine`，接在 ENG-MD3 之後）
 
@@ -124,7 +188,93 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）221 個檔案：6,744 項通過、14 項跳過（既有）、0 項失敗。
   - Production build：382 個 HTML，正規化後全部與 main 逐位元組相同；CSS 規則相同；初始 JavaScript 的位元組數相同（課程頁 gzip 差 2 位元組）。延後載入的編輯器 chunk 由 108,846／34,294 變成 148,177／46,304 位元組（原始／gzip）。
   - E2E（同樣四個檔案，2 個 worker）：255 項通過、1 項既有的跳過、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
+- **合併 main `45e0ef9`（#179 ML-1、#180 DSY-4，已發布 351）之後重跑**（隔離副本，同樣的設定；合併提交 `f831dca`）：
+  - 衝突只有兩份文件：本檔兩邊的紀錄都保留，進度文件由腳本重新產生。程式碼與測試自動合併。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - 完整 Vitest（6 個 worker，221 個檔案、6,792 項）：第一次 6,749 項通過、42 項跳過、1 項失敗——`tests/world-review.test.tsx` 的 release build 測試在 5 秒的限制上逾時（5,003 ms）；單獨重跑，這個分支與 main 各兩次都是 9／9 通過（1.6–4.6 秒），這個 PR 沒有改它涵蓋的程式。第二次完整執行 **6,750 項通過、42 項跳過、0 項失敗**。跳過的是私有題庫 9 項與科學 Python 33 項（本機沒有 NumPy 等套件，由 CI 的 `ml-python` 執行）。
+  - Production build：388 個 HTML，正規化後全部與 main 逐位元組相同（包含用到 BPMN 編輯器的 DSY11）；CSS 規則與初始 JavaScript 的位元組數相同（課程頁 gzip 差 2 位元組）。
+  - E2E（同樣四個檔案，2 個 worker）：265 項通過、1 項既有的跳過、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
 - **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會加訊息與片段（要等 SA09）；Firefox、WebKit、螢幕閱讀器與真機。
+- **Production 檢查**（#181 合併後，main `6e9da32`，Vercel 2026-12-11 17:52 部署完成）：桌機 1280 與 iPhone 13 模擬共 122 項全部通過——首頁與 `/curriculum` 不下載編輯器；MIS04、MIS08、SA06、SA07、DSY11 的編輯器延後載入、起始圖檢查不通過、手機沒有水平溢出；MIS04、MIS08 的編輯器 chunk 已是 MD4，個案練習都在；另外抽查 7 堂沒有建模練習的課；沒有 console 或頁面錯誤。SA08、SA09 在 Production 仍是 404（還沒發布）。
+
+### DSY-4 的合併與 Production 驗證（#180，2026-12-11，main `45e0ef9`）
+
+- DSY11、DSY12 與對照用的 DSY08（桌機 1280 與 iPhone 13 模擬）：三頁都是 200，標題正確；每一個「檢查」按鈕按下後都寫出還有幾項不符合，沒有一個顯示通過；原本的寬度、375、320 px 都沒有水平溢出；console 0 個錯誤。
+- `/curriculum` 顯示 351 堂、二十六座島；`/regions/design` 的設計系統島卡片顯示 12 堂已開放。
+- 全課 console 掃描（351 堂，桌機）：只有預期清單的 4 堂有訊息，數量相同（WEB03 6、MOB08 1、MOB13 4、IXD04 1）。iPhone 13 掃描 DSY09–DSY12 與那 4 堂，結果相同。
+- 這組檢查第一次執行有 4 項失敗，原因是檢查腳本用錯了選擇器（只找得到每頁第一個練習，也沒有找 web-code 練習的 `aria-live`），不是頁面；改好後以 DSY08 對照，10 項全部通過。
+- 沒有涵蓋：在 Production 上填完練習或測驗（由副本的 E2E 涵蓋）、Firefox、WebKit、真機。
+
+### DSY-4：設計系統島 DSY11–DSY12（2026-12-11，批次 90，`dsy/4-batch`，#180，從 main `94cbe9a` 開始）
+
+已發布 345 → 347／520，設計系統島 10 → 12／12（完成）。沒有新的能力、活動或引擎階段。在隔離副本（DSY-3 的 head `3f6cbe4` 加上本批，旗標關）完整驗證：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：210 檔、6128 passed／430 skipped／0 failed（略過的是 Java 與私有題庫的測試）。
+- Production build 通過：379 個 HTML（DSY-3 是 377，多出 DSY11、DSY12 兩頁）。
+- 初始 JavaScript 與 DSY-3、main 相同：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，課程頁（DSY06、DSY11、DSY12）932,485 B（gzip，量法同 DSY-2）。
+- E2E（副本的 production build；桌機 1440 與 iPhone 13）：`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`、`phone-controls`、`model-diagram` **563 passed／9 skipped／0 failed**。
+  - 每個練習：起始內容不通過，填入參考解答後通過；個案練習與 DSY11 的 BPMN 建圖練習只用鍵盤完成。
+  - DSY12：HTML 片段與挑戰模式逐項核對起始內容的檢查結果、參考解答與重設；五個關卡以鍵盤走完；12 堂都完成後顯示「設計系統島全部完成！」。挑戰與綜合專題的測試改成 IXD14 與 DSY12 共用的函式，IXD14 的斷言不變。
+  - 挑戰的起始內容有一項檢查本來就通過：「按下關閉鈕，公告不見了」（公告還沒寫，所以本來就不在）。其餘 11 項未通過。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：DSY01–DSY12 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 96 次，console 與 page error 0、字面 Markdown 0、水平溢出 0。
+  - 完成流程（桌機）：十二堂依序全對、讀完，重新整理後保留「已完成」，島的進度到 12／12。
+  - 全課 console 掃描（347 堂，桌機 1280）：只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同。iPhone 13 掃描 DSY09–DSY12 與那 4 堂，結果相同。
+  - 字級：375 px 與 320 px 各量 347 堂課，4565 個控制項全部不小於 16 px，沒有一頁水平溢出；DSY11、DSY12 分別有 42、51 個控制項。
+  - 以 1440 與 375 px 的截圖看過兩堂課的主要練習與圖。
+- 洩題掃描：`.next` 6912 段文字，以及 `src`、`docs`、`tests`、`e2e`，都沒有私有題目的內容。私有題庫只讀取。
+
+DSY-3（#171）合併後，同一批內容放上 main `94cbe9a`（內容提交 `76ae560`），沒有衝突，再跑一次主要檢查：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：216 檔、6203 passed／435 skipped／0 failed。略過的是 Java 421 項、科學 Python 5 項（CI 會執行這兩種）、私有題庫 9 項（本機副本和 CI 都沒有題庫）。
+- Production build 379 個 HTML。初始 JavaScript 與 DSY-3 合併後的樹相同：課程頁 932,621 B，其餘三頁同上。
+- E2E（同上 7 個 spec，桌機與手機）：563 passed／9 skipped／0 failed。
+- 洩題掃描：`.next` 6921 段文字、`origin/main..76ae560` 35 段文字，都沒有私有題目的內容。
+- 上面的補充檢查（渲染矩陣、console、字級）是合併 #169、#170、#177 之前的結果，這次沒有重跑。
+
+#172（ENG-MD3）、#179（ML-1）合併後，併入 main `f93ed2f`（合併提交 `72c755f`，沒有衝突，已發布 349 → 351／520），全部重跑：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：219 檔、6265 passed／463 skipped／0 failed。略過的是 Java 421 項、科學 Python 33 項（CI 會執行這兩種）、私有題庫 9 項（本機副本和 CI 都沒有題庫）。
+  - 第一次有 1 項失敗：`tests/dsy-capability.test.ts` 拿 MD3 當「還沒建的引擎階段」的例子，#172 已經建好 MD3。測試改用沒有規劃的 MD9（SA0 只規劃到 MD6，UX0 到 MD7），檢查的行為不變，改完後完整重跑。
+- Production build 383 個 HTML。初始 JavaScript：`/`、`/curriculum`、`/regions/design` 同上，課程頁 932,618 B。
+- E2E（同上 7 個 spec 加 `ml-lessons`，桌機與手機）：585 passed／9 skipped／0 failed。
+- 渲染矩陣 96 次與十二堂的完成流程通過。
+- 全課 console 掃描（351 堂，桌機 1280）與 iPhone 13 的 8 堂：只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同。
+- 字級：375 px 與 320 px 各量 351 堂課，4670 個控制項全部不小於 16 px，沒有一頁水平溢出。
+- 洩題掃描：`.next` 與 `origin/main..HEAD` 的歷史，都沒有私有題目的內容。私有題庫只讀取。
+
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了面板檢查所列的文字與外框。
+
+### DSY-3 的合併與 Production 驗證（#171，2026-12-11，main `94cbe9a`）
+
+- 部署：Vercel 對 `94cbe9a` 回報成功（13:58，臺北時間）。
+- DSY07–DSY10（桌機 1280 與 iPhone 13 模擬）：四頁都是 200，標題正確；每頁的第一個練習按「檢查」都有回應，起始內容不通過；該寬度與 375 px 都沒有水平溢出；console 0 個錯誤。
+- `/curriculum` 顯示 345 堂；`/regions/design` 顯示數位設計群島 39 堂、設計系統島 10 堂已開放。
+- 全課 console 掃描（345 堂，桌機）：只有預期清單的 4 堂有訊息，數量相同。iPhone 13 掃描 DSY06–DSY10 與那 4 堂，結果相同。
+- 沒有涵蓋：在 Production 上填完練習或測驗（由副本的 E2E 涵蓋）、Firefox、WebKit、真機。
+
+### ML-1：機器學習島 ML01–ML04（2026-12-11，`ml/2-batch-1`，疊在 main `0103ba1`，+4）
+
+批次 91。發布機器學習工作流程、NumPy 與 pandas、探索式資料分析、前處理與切分；沒有新的能力、活動或引擎階段。內容與單元見 [MACHINE_LEARNING_ISLAND](../curriculum/MACHINE_LEARNING_ISLAND.md)。
+
+- 新測試：`e2e/ml-lessons.spec.ts`（從課程登錄表取出每一堂機器學習課：探索器的每個檢視、每個練習拒絕所有列出的常見錯誤並接受參考答案、console 沒有錯誤、Python 的四種標示、320／375／390 px 不水平捲動）；`tests/support/python-checks/ML02–ML04`（每個 Python 範例的 `assert`）。
+- 改到的既有測試：已發布的島與課的清單、數量（`curriculum`、`world`、`world-paths`、`island-registry`、`island-interactions`、`region-overview`、`regional-world`、`route-contract` 的快照等），規劃中的島 4 → 3；E2E 的 `curriculum`、`navigation`、`island-interactions`、`regional-world`，`phone-controls` 加上 ML01、ML04。
+- 找到並修正：資料探索器的「切分的亂數種子」與「鄰居數 k」在手機上是 13–14 px。`ml-explorer.module.css` 的選擇器和 `phone-controls.module.css` 的 16 px 下限優先順序相同，而它較晚載入，所以蓋過去。改用 `:where()` 降低優先順序。修正前 `phone-controls` 的 ML01、ML04 失敗 4 項，修正後通過。
+- 內容核對：四堂課的數字由作者檢查，再由主導者另外重算（ML01、ML04 引用的每個正確率，包含種子 1–20 的平均）；ML02–ML04 的 18 個範例與 9 題參考解答以鎖定版本的套件實際執行，兩種雜湊種子輸出相同。
+- 結果（隔離副本）：
+  - Vitest 完整：216 檔，6643 passed／10 skipped／0 failed（之後只改文件與 `island-capabilities.json`，讀它的測試重跑通過）。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；兩份產生的進度文件 `--check` 通過；build 輸出的洩題掃描乾淨（6881 段文字）。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）382 頁，比 main `0103ba1` 多四堂課。初始 JavaScript：原有 378 頁的大小全部相同（修正字級之前逐位元組相同；之後只有檔名雜湊改變）。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`curriculum`、`island-interactions`、`navigation`、`phone-controls`、`regional-world`、`world-topology`、`home-databases`、`islands`、`case-analysis` 共 400 passed／26 skipped／4 failed，4 項失敗就是上面的字級問題；修正並重新建置後，`phone-controls`、`ml-lessons`、`curriculum` 149 passed／1 skipped／0 failed。
+- **合併 main `989c11d`（#171 DSY-3、#172 ENG-MD3，已發布 345）之後重跑**（隔離副本；已發布 349，開放的島 26 座）：
+  - 衝突只有六份文件：四份兩邊都有新增，全部保留；兩份進度文件由腳本重新產生。程式碼與測試自動合併。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）219 檔，6713 passed／10 skipped／0 failed。
+  - Production build 386 頁，比 main `989c11d` 多四堂課；原有 382 頁的初始 JavaScript 大小全部相同（37 頁逐位元組相同，345 頁內容不同、大小相同）。
+  - E2E（桌機與手機，Chromium）：前面的 spec 加上 `model-diagram` 與 `ml-lessons`，440 passed／26 skipped／0 failed。
+- 沒有涵蓋：真機、Firefox、WebKit；四堂課的文字沒有請機器學習專家審閱。
 
 ### ENG-MD3：`model-diagram` 的類別圖（MD3）、program-code 配對與 MD3–MD6 依賴矩陣（2026-12-11，`sa/md3-engine`，疊在 main `2e30f8b`）
 

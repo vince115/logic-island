@@ -116,6 +116,10 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
   // LLM-1: LLM01–LLM03; LLM04 needs DL18 of the deep learning island.
+  // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04; the units of ML05 on come with their lessons.
+  'machine-learning': [
+    { title: '從問題到可以訓練的資料', summary: '機器學習的流程與任務類型、規則或機器學習、訓練與測試分開、基準；NumPy 陣列與 pandas 資料表；描述統計、圖表、離群值與相關；缺值、縮放、編碼、切分與資料洩漏', lessonIds: range('ML', 1, 4) },
+  ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },
   ],
@@ -221,6 +225,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '圖示、狀態與主題', summary: '圖示是符號、圖像是內容，一組圖示共用一個尺寸與筆畫，只有圖示的按鈕要有無障礙名稱，不常見的圖示加上看得見的文字，依裝飾、資訊與功能三種作用決定圖片的替代文字；元件的預設、滑過、按下、鍵盤焦點、停用、唯讀與錯誤狀態，看得見的焦點外框，錯誤不只靠紅色並以文字說明怎麼改；深色主題不是把顏色反過來，以語意 token 切換兩組值，尊重系統偏好也記得讀者的選擇，越高的表面越亮、品牌色調亮並降低彩度，兩個主題都達到 AA 並維持同一個層級', lessonIds: range('UI', 11, 13) },
     { title: '資料密集介面與綜合專題', summary: '表格文字靠左、數字靠右並使用等寬數字，依情境選擇密集或舒適的列高，表頭和資料分得出來，灰色小字也達到 AA；儀表板讓主要指標最大最前、相關指標成組，判斷問題該用表格、圖還是單一數字回答，窄螢幕上的表格在自己的區域裡捲動或重排，頁面本身不左右捲動；綜合專題把一個畫面從評估到改版走完：先把問題分成標準、本課規範與設計指引，再分五關修正層級與分組、格線與間距、字體、語意 token 與深色主題、元件狀態，最後寫成可以檢查的設計說明', lessonIds: range('UI', 14, 15) },
   ],
+  // UX-1 (2026-12-11): UX 研究島 opens with its first units: UX01–UX03 (what UX is, the process, the plan) and UX04
+  // (interviews); UX05 and UX06 join the second one in UX-2.
+  'ux-research': [
+    { title: '體驗、流程與研究計畫', summary: '使用者體驗、可用性與介面設計的分別，可用性的五個要素，假設、研究發現與個人意見；以使用者為中心的設計原則與雙鑽石的四個階段，迭代與研究設計的時程，以 BPMN 畫出有迴圈的設計流程；把模糊的需求改寫成研究問題，依問題選擇研究方法，一頁研究計畫、知情同意與資料保護的原則', lessonIds: range('UX', 1, 3) },
+    { title: '質性與量化研究', summary: '使用者訪談能回答與不能回答的問題，不帶引導的問題，漏斗式的訪談大綱與追問，把筆記分成行為、情境與意見，分開說的與做的', lessonIds: range('UX', 4, 4) },
+  ],
   // IXD-0 (2026-12-07): the interaction-design island is prepared for authoring; its units come with its first lessons (IXD-1).
   // IXD-1a (2026-12-07): the island's first unit, its three Beginner lessons IXD01–IXD03 (IXD04 on, Intermediate, start the next units).
   // IXD-1b (2026-12-08): + 錯誤預防與表單 (IXD04–IXD05, the first Intermediate lessons); the units of IXD06 on come with their lessons.
@@ -244,10 +254,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // tiers); the units of DSY04 on come with their lessons. DSY-2: + DSY04 (themes and brands) in the token unit, and the
   // component unit opens with DSY05 (anatomy, variants and states) and DSY06 (component API). DSY-3: + DSY07 (accessibility
   // in the component) there, so the unit's title names it; the documentation, version and pipeline unit opens (DSY08–DSY10).
+  // DSY-4: + 治理與綜合專題 (DSY11, the contribution process in BPMN, and DSY12, the capstone); the island's units are complete.
   'design-systems': [
     { title: '設計系統與 token', summary: '風格指南、元件庫與設計系統的差別，同一個元件在各頁各做一次的代價，以決策表判斷團隊是否需要設計系統；把色彩、字體與間距的決策寫成具名的 token，找出寫死而應改用 token 的值；基礎、語意與元件三層 token，以別名讓語意 token 指向基礎 token，換一個基礎值時整個產品一起改變；以覆寫語意 token 支援淺色與深色主題及多個品牌，檢查每一種主題與品牌的組合', lessonIds: ['DSY01', 'DSY02', 'DSY03', 'DSY04'] },
     { title: '元件：結構、API 與無障礙', summary: '把元件拆成容器、標籤、圖示與焦點外框，以變體、尺寸與狀態描述它，讓狀態分得出來而且不只靠顏色，算出組合數並刪掉不必要的變體；以插槽與列舉屬性取代一長串布林屬性，以決策表選預設值，寫出設計與工程共用的元件規格；把鍵盤、朗讀、焦點與對比的要求寫進元件，分清楚元件與頁面各自負責什麼，以驗收清單檢查', lessonIds: ['DSY05', 'DSY06', 'DSY07'] },
     { title: '文件、版本與輸出管線', summary: '寫出讓新成員不必問人就能用對元件的文件：用途、可以與不可以、能複製的範例與容易查找的結構；以語意化版本與變更紀錄公布改變，規劃元件的廢棄與遷移；讓同一份 token 來源輸出成網頁與 App 各自的格式，設計與程式只有一個來源', lessonIds: ['DSY08', 'DSY09', 'DSY10'] },
+    { title: '治理與綜合專題', summary: '比較集中式與聯邦式治理各適合什麼情況，以 BPMN 畫出新元件從提案、審查到發布的貢獻流程，以決策表決定提案收不收，從盤點算出採用率並分辨它說了什麼、沒說什麼；綜合專題分五關替一個剛獨立的小產品建立迷你設計系統：三層 token 與兩個主題、元件規格、照規格改好的標記、自己完成的元件，以及文件與版本計畫', lessonIds: ['DSY11', 'DSY12'] },
   ],
   'programming-languages': [
     { title: '程式設計典範與抽象', summary: '命令式、程序式、物件導向、函數式與宣告式的比較；封裝、繼承與介面；純函式與函式組合', lessonIds: range('PL', 1, 3) },

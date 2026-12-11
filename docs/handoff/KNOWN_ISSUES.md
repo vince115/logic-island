@@ -56,6 +56,12 @@
 
 ## P2：可延後但需有記錄
 
+- （2026-12-11，UX-1 看截圖時發現，**既有行為，未修正**，修正已排定為 FIX-MATRIX：分支 `fix/matrix-feedback`，UX-1 合併後從 main 開）有些個案的矩陣練習會透露答案，有兩個地方：
+  - **檢查的訊息**：逐格規則（`MatrixRule` 的 `cell`，`must: true`）不符合時，訊息寫出「列 × 欄」（`src/lib/case/check.ts` 的 `checkMatrix`）。格子空白時按一次「檢查」就看得到。
+  - **練習上方的「檢查的規則」**：有些規則的文字本身就寫出哪一格要填什麼，還沒按「檢查」就看得到。計數規則也可能這樣。
+  - 18 個矩陣練習逐一看過，需要改的是 9 堂：UI15、IXD14、CLD01、DSY06、IXD02、DSY07、DSY12，以及較輕微的 CLD05、DSY05。SA05、IXD03、DSY04 雖然也寫出格子，但那些格子題目已經給了，不算透露。
+  - 修正只改訊息與規則的文字，通過或不通過的判定、參考解答與規則的名稱都不變。UX01 在發布前已經改用計數規則，訊息只提到列。
+
 - （2026-12-08，MIS-3 的完整 E2E 發現，**既有行為，未修正**）`e2e/regional-world.spec.ts` 的「`/world/cs?stress=glb`」（每座島放替身模型的效能測試，桌機與手機）在六個 worker 同時跑七個 spec 時，3D 場景 30 秒內沒有就緒而逾時。
   - 不是 MIS-3 造成的：沒有該批的 main `1b5cd51` 以同一組 spec、同樣的 worker 數也是這兩項失敗；這個測試單獨以 6 個 worker 各重複 6 次，兩邊都 12 passed；regional-world 整份以 2 個 worker 重跑 42 passed／8 skipped（見 [TESTING_STATUS](TESTING_STATUS.md) 的 MIS-3）。
   - 學習者不受影響：區域 3D 世界只在旗標建置（`LOGIC_ISLAND_REGIONAL_WORLD=1`），Production 沒有這個頁面；`?stress=glb` 是審查用的參數（P1-37）。

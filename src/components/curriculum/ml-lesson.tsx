@@ -1,6 +1,6 @@
 import type { LessonContent } from '@/content/curriculum/schema';
-import { blanksOf, datasetOf, type MlExercise } from '@/lib/ml/lesson';
-import { DataExplorerView, MlExerciseBox } from './ml-lazy';
+import { blanksOf, datasetOf, isRegression, type MlExercise } from '@/lib/ml/lesson';
+import { DataExplorerView, MlExerciseBox, RegressionExplorerView } from './ml-lazy';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 
@@ -10,7 +10,7 @@ import styles from './curriculum.module.css';
  */
 export function mlExamples(content: LessonContent): [string, React.ReactNode][] {
   const ml = content.ml;
-  return ml ? ml.explorers.map(x => [x.id, <DataExplorerView key={x.id} explorer={x} dataset={datasetOf(ml, x.dataset)}/>]) : [];
+  return ml ? ml.explorers.map(x => [x.id, isRegression(x) ? <RegressionExplorerView key={x.id} explorer={x} dataset={datasetOf(ml, x.dataset)}/> : <DataExplorerView key={x.id} explorer={x} dataset={datasetOf(ml, x.dataset)}/>]) : [];
 }
 
 /** What the exercises check, said once above them. */

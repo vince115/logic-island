@@ -8,6 +8,7 @@ import { DEFAULT_BINS, labelOf, partsOf, type DataExplorer, type DataView } from
 import { prepare, prepProblems, score, type Part, type PrepSpec, type Score } from '@/lib/ml/prep';
 import { boxPlot, correlation, counts, groupsOf, histogram, MAX_BINS, mostCommon, pairsOf, stat, valuesOf, type BoxPlot } from '@/lib/ml/stats';
 import { isSeed, MAX_SEED } from '@/lib/llm/prng';
+import { anchorAt, asOptions, Choose, ILLUSTRATIVE, MARKERS, named, percent, shares, TableView, unitOf, W } from './ml-parts';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
@@ -17,13 +18,7 @@ import styles from './ml-explorer.module.css';
  * lesson's data (src/lib/ml), with the same result on the server and in the browser. Every chart has its numbers in a
  * table below it, and categories differ by marker shape as well as colour.
  */
-const ILLUSTRATIVE = '示意資料：由課程編寫或以固定種子產生，不是真實的人或店家。';
 const VIEW_LABEL: Record<DataView, string> = { table: '資料表', summary: '摘要統計', distribution: '分布', groups: '分組比較', relation: '兩欄關係', prep: '前處理與評分' };
-const W = 320;
-/** A tick label is centred on its tick, unless that would push it over the chart's edge. */
-const anchorAt = (x: number, label: string) => x + label.length * 3.6 > W ? 'end' : x < label.length * 3.6 ? 'start' : 'middle';
-const unitOf = (c: MlColumn) => c.type === 'number' && c.unit ? `（${c.unit}）` : '';
-const named = (c: MlColumn) => c.label + unitOf(c);
 type Col<T extends MlColumn['type']> = Extract<MlColumn, { type: T }>;
 const columnsOfType = <T extends MlColumn['type']>(d: MlDataset, type: T) => d.columns.filter((c): c is Col<T> => c.type === type);
 
@@ -46,27 +41,6 @@ export function DataExplorerView({ explorer, dataset }: { explorer: DataExplorer
 }
 
 type Start = DataExplorer['start'];
-function Choose({ label, value, options, set }: { label: string; value: string; options: { id: string; label: string }[]; set: (id: string) => void }) {
-  const id = useId();
-  return <div className={styles.control}><label htmlFor={id}>{label}</label>
-    <select id={id} value={value} onChange={e => set(e.target.value)}>{options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select></div>;
-}
-const asOptions = (columns: readonly MlColumn[]) => columns.map(c => ({ id: c.id, label: named(c) }));
-
-// ---- table --------------------------------------------------------------------------------------------------------
-const FIRST_ROWS = 10;
-function TableView({ dataset }: { dataset: MlDataset }) {
-  const [all, setAll] = useState(false), rows = rowsOf(dataset), shown = all ? rows : rows.slice(0, FIRST_ROWS);
-  return <>
-    <div className={styles.tableWrap} data-tall={all || undefined} tabIndex={0} role="region" aria-label={`${dataset.title}的資料表`}><table className={styles.table}>
-      <caption>{all || rows.length <= FIRST_ROWS ? `全部 ${rows.length} 列` : `前 ${shown.length} 列，共 ${rows.length} 列`}</caption>
-      <thead><tr><th scope="col">列</th>{dataset.columns.map(c => <th key={c.id} scope="col">{named(c)}</th>)}</tr></thead>
-      <tbody>{shown.map((row, i) => <tr key={i}><th scope="row">{i + 1}</th>{row.map((v, j) => <td key={j} data-missing={v === null || undefined} data-number={dataset.columns[j].type === 'number' || undefined}>{shownCell(dataset.columns[j], v)}</td>)}</tr>)}</tbody>
-    </table></div>
-    {rows.length > FIRST_ROWS && <div className={base.vizControls}><button type="button" onClick={() => setAll(!all)}>{all ? `只看前 ${FIRST_ROWS} 列` : `顯示全部 ${rows.length} 列`}</button></div>}
-  </>;
-}
-
 // ---- summary ------------------------------------------------------------------------------------------------------
 function SummaryView({ dataset }: { dataset: MlDataset }) {
   const numeric = columnsOfType(dataset, 'number'), categories = columnsOfType(dataset, 'category');
@@ -167,11 +141,6 @@ function GroupsView({ dataset, start }: { dataset: MlDataset; start: Start }) {
 // ---- relation -----------------------------------------------------------------------------------------------------
 /** The colours stay apart for colour-blind readers up to three at a time in a scatter plot, where any two can touch. */
 const MAX_SERIES = 3;
-const MARKERS = [
-  (x: number, y: number) => <circle cx={x} cy={y} r={4.5}/>,
-  (x: number, y: number) => <rect x={x - 4} y={y - 4} width={8} height={8}/>,
-  (x: number, y: number) => <polygon points={`${x},${y - 5.5} ${x + 5},${y + 4} ${x - 5},${y + 4}`}/>,
-];
 function RelationView({ dataset, start }: { dataset: MlDataset; start: Start }) {
   const numeric = columnsOfType(dataset, 'number'), colours = columnsOfType(dataset, 'category').filter(c => c.values.length <= MAX_SERIES);
   const [xId, setX] = useState(start?.x ?? numeric.find(c => c.id !== start?.y)!.id), [yId, setY] = useState(start?.y ?? numeric.find(c => c.id !== xId)!.id);
@@ -217,9 +186,6 @@ function RelationView({ dataset, start }: { dataset: MlDataset; start: Start }) 
 
 // ---- preparation --------------------------------------------------------------------------------------------------
 const PART_LABEL: Record<Part, string> = { train: '訓練集', validation: '驗證集', test: '測試集' };
-const percent = (p: number) => `${shownNumber(p * 100)}%`;
-/** Shares offered, with the lesson's own one among them. */
-const shares = (list: number[], own: number) => [...new Set([...list, own])].sort((a, b) => a - b).map(s => ({ id: String(s), label: s ? percent(s) : '不切出' }));
 function PrepView({ dataset, start }: { dataset: MlDataset; start: PrepSpec }) {
   const id = useId();
   const [spec, setSpec] = useState(start), [seedText, setSeedText] = useState(String(start.split.seed)), [kText, setKText] = useState(String(start.model.kind === 'knn' ? start.model.k : 3));

@@ -13,21 +13,21 @@
 
 ## 總覽
 
-已發布 **345／520**（66.3%）；規劃中 175。
+已發布 **357／520**（68.7%）；規劃中 163。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
-| 程式與資訊群島 | 141 | 19 | 88.1% |
-| AI 人工智慧群島 | 29 | 131 | 18.1% |
-| 數位設計群島 | 39 | 17 | 69.6% |
+| 程式與資訊群島 | 143 | 17 | 89.4% |
+| AI 人工智慧群島 | 33 | 127 | 20.6% |
+| 數位設計群島 | 45 | 11 | 80.4% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 81 | 8 | 91.0% |
 
 ## 下一批（自動選擇）
 
-**設計系統島（DSY）**：DSY11 治理與貢獻流程、DSY12 設計系統島綜合專題：一個迷你設計系統。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
+**機器學習島（ML）**：ML05 線性迴歸、ML06 過擬合與欠擬合、ML07 正則化：Ridge 與 Lasso、ML08 k-NN 最近鄰分類、ML09 邏輯迴歸。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 38 堂。
 
-能力缺口中最優先的是 **機器學習島（ML）**：需要 python-code + data-explorer (fixed datasets, metrics computed in the browser)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 39 堂。
+能力缺口中最優先的是 **系統分析與設計島（SA）**：需要 case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2 built (the flow core, BPMN with pools and lanes, DFD with levels, numbering and balancing, the layered layout, path checks and fixed diagrams; process-model, implemented since SA07 uses it) and used by SA07; MD3 built (class diagrams: members from a member bank, multiplicities, the class grid; program-code may pair with model-diagram and case-analysis) and used by SA08 (with program-code); MD4 built (sequence diagrams: control and replies, fragments, scenarios, the class diagram beside) and used by SA09; MD5 built (activity diagrams on the flow core; state machines: events, guards, actions, ignored events, runs, the state table); MD6 (component and C4) not built；先修已滿足、可依序撰寫的有 11 堂，前 5 堂解鎖其他島的 0 堂。
 
 選擇規則：島嶼的課程能力已可用或已備妥 → 先修已滿足（編號即位置，只能從下一個未發布的編號連續往後）→ 解鎖其他島的課程較多 → 區域與島嶼順序。
 
@@ -41,19 +41,19 @@
 | 程式與資訊群島 | 程式語言島（PL） | 20／20 | program-code | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 資料庫應用島（DB） | 20／20 | sql, er-diagram, normalization, query-plan, transaction-timeline, driver-code, protocol-sequence, architecture-diagram | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 計算機網路島（CN） | 20／20 | network-protocol (packets through the layers, message sequences, node tables; field, layer, table, subnet and delay exercises) | 可用 | 全島完成 | — |
-| 程式與資訊群島 | 系統分析與設計島（SA） | 7／20 | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2 built (the flow core, BPMN with pools and lanes, DFD with levels, numbering and balancing, the layered layout, path checks and fixed diagrams; process-model, implemented since SA07 uses it) and used by SA07; MD3 built (class diagrams: members from a member bank, multiplicities, the class grid; program-code may pair with model-diagram and case-analysis), not used by a lesson yet; MD4 built (sequence diagrams: control and replies, fragments, scenarios, the class diagram beside), not used by a lesson yet; MD5–MD6 (activity and state, component and C4) not built | 缺少 | SA08–SA20（13 堂） | 缺少課程能力 |
+| 程式與資訊群島 | 系統分析與設計島（SA） | 9／20 | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2 built (the flow core, BPMN with pools and lanes, DFD with levels, numbering and balancing, the layered layout, path checks and fixed diagrams; process-model, implemented since SA07 uses it) and used by SA07; MD3 built (class diagrams: members from a member bank, multiplicities, the class grid; program-code may pair with model-diagram and case-analysis) and used by SA08 (with program-code); MD4 built (sequence diagrams: control and replies, fragments, scenarios, the class diagram beside) and used by SA09; MD5 built (activity diagrams on the flow core; state machines: events, guards, actions, ignored events, runs, the state table); MD6 (component and C4) not built | 缺少 | SA10–SA20（11 堂） | 缺少課程能力 |
 | 程式與資訊群島 | 管理資訊系統島（MIS） | 14／20 | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09 and CA7–CA10 for MIS10 and MIS12–MIS14 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 缺少 | MIS15–MIS20（6 堂） | 缺少課程能力 |
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
-| AI 人工智慧群島 | 機器學習島（ML） | 0／25 | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 缺少 | ML01–ML25（25 堂） | 缺少課程能力 |
+| AI 人工智慧群島 | 機器學習島（ML） | 4／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | ML05–ML25（21 堂） | — |
 | AI 人工智慧群島 | 深度學習島（DL） | 0／25 | python-code + precomputed training curves (T3) | 缺少 | — | 缺少課程能力；DL01 需要尚未發布的 ML09 |
 | AI 人工智慧群島 | 大型語言模型島（LLM） | 3／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code | 已備妥（可開始撰寫） | — | LLM04 需要尚未發布的 DL18 |
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 2／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN03 需要尚未發布的 DL01 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 4／20 | network-protocol (OPS01) + python-code (OPS02, OPS03: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | — | 缺少課程能力；OPS05 需要尚未發布的 DL08 |
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
-| 數位設計群島 | UX 研究島（UX） | 0／15 | case-analysis + model-diagram | 缺少 | UX01–UX15（15 堂） | 缺少課程能力 |
+| 數位設計群島 | UX 研究島（UX） | 4／15 | case-analysis (CA1, CA2; CA7, CA8 for the surveys and journeys of UX05 and UX09), with model-diagram's BPMN (MD1, MD2) beside it in UX02 | 缺少 | UX05–UX15（11 堂） | 缺少課程能力 |
 | 數位設計群島 | 互動設計島（IXD） | 14／14 | web-code pages with the W18 design panel in the progressive model the owner approved for D1 (beginner: the controls, no HTML to edit; intermediate: the controls with the page's HTML readable; advanced: the relevant HTML fragment edited in the editor, W18c; challenge: an independent implementation in the capstone), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes) and W17's forced states, paired with case-analysis (CA1, CA2, CA7, CA8) for the judgements a page cannot check; IXD11's reduced motion as approved for D2 (the system preference by default, a labelled page-level simulation); the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES) | 可用 | 全島完成 | — |
-| 數位設計群島 | 設計系統島（DSY） | 10／12 | web-code pages set with the W18 design panel (W18d, #152: token references written as var(--name) and tokens scoped to a selector, for aliases, themes and brands) beside case-analysis (CA1, CA2, CA7), or case-analysis first with fixed pages; DSY11 also needs model-diagram's process-model (MD2) | 已備妥（可開始撰寫） | DSY11–DSY12（2 堂） | — |
+| 數位設計群島 | 設計系統島（DSY） | 12／12 | web-code pages set with the W18 design panel (W18d, #152: token references written as var(--name) and tokens scoped to a selector, for aliases, themes and brands) beside case-analysis (CA1, CA2, CA7), or case-analysis first with fixed pages; DSY11 pairs model-diagram's BPMN (MD1, MD2, process-model) with case-analysis | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 網頁基礎島（WEB） | 15／15 | web-code (HTML, CSS and JavaScript pages in a sandboxed frame beside the DOM the browser built; exercises checked by steps on that page, verified in Chromium) | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 前端開發島（FE） | 15／15 | web-code with TypeScript pages (W11: script.ts checked by the compiler and transpiled; types checks), module pages (W12: ES modules with an entry in the HTML, TSX checked against React and DOM declarations, React running in the frame), test pages (W13: the site's teaching subset of Vitest and Testing Library, tests checks) and an explicit model of the Next.js App Router with streamed responses (W14, W14b) | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 響應式設計島（RWD） | 12／12 | web-code with preview widths and the resize step (one answer checked at several viewport widths); the standalone labs stay as further practice | 可用 | 全島完成 | — |
@@ -71,10 +71,9 @@
 
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
-| 機器學習島（ML） | python-code + data-explorer (fixed datasets, metrics computed in the browser) | 25 | 39 | — |
-| 系統分析與設計島（SA） | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2 built (the flow core, BPMN with pools and lanes, DFD with levels, numbering and balancing, the layered layout, path checks and fixed diagrams; process-model, implemented since SA07 uses it) and used by SA07; MD3 built (class diagrams: members from a member bank, multiplicities, the class grid; program-code may pair with model-diagram and case-analysis), not used by a lesson yet; MD4 built (sequence diagrams: control and replies, fragments, scenarios, the class diagram beside), not used by a lesson yet; MD5–MD6 (activity and state, component and C4) not built | 13 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md). SA-0b built model-diagram MD1 (the core and the use-case notation, SA0_MODEL_DIAGRAM_CAPABILITY.md §18; the product owner decided §14.1 on 2026-12-06), so SA06 is writable (SA_SHAPES row: uml-designer, model-diagram + case-analysis, MD1 + CA1); SA-2a published SA06 (use-case modeling: the structured editor without a canvas, 本課的規則 told apart from UML's own, the owner's decisions §14.1a; uml-designer implemented). MD2 (2026-12-09) built the flow core, BPMN and DFD (SA0_MODEL_DIAGRAM_CAPABILITY.md §19) and registered process-model on model-diagram, so SA07 has its SA_SHAPES row (process-model, model-diagram, MD1 + MD2); SA-2b (2026-12-09) published SA07 (process modeling: a context diagram, a level-1 DFD under a fixed context diagram and a BPMN diagram with lanes; BPMN's and DFD's own rules told apart from 本課的規則; process-model implemented). MD3 (2026-12-11) built class diagrams and program-code pairing (†) (SA0_MODEL_DIAGRAM_CAPABILITY.md §21), so SA08 has its SA_SHAPES row and can be written; nothing is published by it. MD4 (2026-12-11) built sequence diagrams (SA0_MODEL_DIAGRAM_CAPABILITY.md §22), so SA09 has its SA_SHAPES row (uml-designer, model-diagram, MD1 + MD3 + MD4) and can be written after SA08; nothing is published by it either. The status stays missing: SA10–SA11 need MD5, SA12–SA16 MD6, and SA17–SA20 CA6 (CA4 is built; CA5 is only SA16's †); the dependency matrix is SA0_MODEL_DIAGRAM_CAPABILITY.md §20 |
+| 系統分析與設計島（SA） | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2 built (the flow core, BPMN with pools and lanes, DFD with levels, numbering and balancing, the layered layout, path checks and fixed diagrams; process-model, implemented since SA07 uses it) and used by SA07; MD3 built (class diagrams: members from a member bank, multiplicities, the class grid; program-code may pair with model-diagram and case-analysis) and used by SA08 (with program-code); MD4 built (sequence diagrams: control and replies, fragments, scenarios, the class diagram beside) and used by SA09; MD5 built (activity diagrams on the flow core; state machines: events, guards, actions, ignored events, runs, the state table); MD6 (component and C4) not built | 11 | 0 | SA-0a built case-analysis (CA1–CA3) and prepared the island (saFromBlueprint, SA_SHAPES SA01–SA05, SA0_MODEL_DIAGRAM_CAPABILITY.md); SA-1 published SA01–SA05 on CA1–CA3 (the island opens, after networks in ISLAND_IDS; SYSTEMS_ANALYSIS_ISLAND.md). SA-0b built model-diagram MD1 (the core and the use-case notation, SA0_MODEL_DIAGRAM_CAPABILITY.md §18; the product owner decided §14.1 on 2026-12-06), so SA06 is writable (SA_SHAPES row: uml-designer, model-diagram + case-analysis, MD1 + CA1); SA-2a published SA06 (use-case modeling: the structured editor without a canvas, 本課的規則 told apart from UML's own, the owner's decisions §14.1a; uml-designer implemented). MD2 (2026-12-09) built the flow core, BPMN and DFD (SA0_MODEL_DIAGRAM_CAPABILITY.md §19) and registered process-model on model-diagram, so SA07 has its SA_SHAPES row (process-model, model-diagram, MD1 + MD2); SA-2b (2026-12-09) published SA07 (process modeling: a context diagram, a level-1 DFD under a fixed context diagram and a BPMN diagram with lanes; BPMN's and DFD's own rules told apart from 本課的規則; process-model implemented). MD3 (2026-12-11) built class diagrams and program-code pairing (†) (SA0_MODEL_DIAGRAM_CAPABILITY.md §21), so SA08 has its SA_SHAPES row and can be written; nothing is published by it. MD4 (2026-12-11) built sequence diagrams (SA0_MODEL_DIAGRAM_CAPABILITY.md §22), so SA09 has its SA_SHAPES row (uml-designer, model-diagram, MD1 + MD3 + MD4) and can be written after SA08; nothing is published by it either. SA-2c (2026-12-11) published SA08 (class diagrams with the same classes as programs in four languages, the first lesson with program-code beside model-diagram) and SA09 (sequence diagrams beside class diagrams) (§23). MD5 (2026-12-11) built activity diagrams and state machines (§24), so SA10 has its SA_SHAPES row (uml-designer, model-diagram with program-code as its †, MD1 + MD2 + MD5) and can be written; nothing is published by it. The status stays missing: SA12–SA16 need MD6, and SA17–SA20 CA6 (CA4 is built; CA5 is only SA16's †); the dependency matrix is SA0_MODEL_DIAGRAM_CAPABILITY.md §20 |
 | 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09 and CA7–CA10 for MIS10 and MIS12–MIS14 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 6 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), MIS-3a (2026-12-06, MIS0 §14) built the case-analysis stages CA7 (derived columns, ratio, group ranks, totals), CA9 (data quality rules, the violations query, the rules exercise) and CA8 (server-drawn bar and line charts, the chart query, grid decision tables) and registered kpi-dashboard on case-analysis (planned until a complete lesson uses it), so MIS_SHAPES has rows MIS06–MIS09; MIS-3 (2026-12-08, batch 78) published MIS06–MIS09 on them (kpi-dashboard implemented by MIS07 and MIS09; MIS08 as step tables like MIS04, no BPMN drawings); MIS-4a (2026-12-09, MIS0 §16) built the case-analysis stage CA10 (supply-chain runs: virtual tables per tier and a summary, a lazily loaded week-by-week explorer on worked examples) and the SQL datasets warehouse and warehouse-b (a star schema), so MIS_SHAPES has rows MIS10–MIS14 (MIS11 on sql + er-diagram); MIS-4b (2026-12-09, batch 81, MIS0 §17) published MIS10–MIS14 on them (MIS10 the supply chain on CA10 with its explorer, MIS11 the warehouse on sql-playground with sql + er-diagram, MIS12 a third kpi-dashboard lesson, MIS13 and MIS14 on CA1, CA2 and CA7); MIS-BPMN (2026-12-09, MIS0 §18) added BPMN to MIS04 and MIS08 as version 1.1.0 on model-diagram MD1–MD2 (SA0 §19; one BPMN example and one BPMN exercise each, the activity stays case-analysis), closing §9.1a's tracked follow-up; MIS15 on still waits for CA11 and misFromBlueprint refuses them; the status is the lead's to set |
-| UX 研究島（UX） | case-analysis + model-diagram | 15 | 0 | — |
+| UX 研究島（UX） | case-analysis (CA1, CA2; CA7, CA8 for the surveys and journeys of UX05 and UX09), with model-diagram's BPMN (MD1, MD2) beside it in UX02 | 11 | 0 | UX-0 (2026-12-09, UX0_UX_RESEARCH_CAPABILITY.md) audited UX01–UX15 one by one. UX-1 (batch 92, 2026-12-11) registered the island between ui-design and interaction-design (uxFromBlueprint, UX_SHAPES) and published UX01–UX04 on built stages. UX05–UX09 can be written now too; UX10 needs a new model-diagram stage, MD7 (the sitemap tree), and UX11 on follow it by number, so the status stays missing until MD7 is built. |
 | 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 8 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); CLD-3a published CLD06 (case-analysis) and CLD07 (architecture-diagram with DB19's ops simulations, plus a network-protocol firewall task); E42, E43 and the RTO field are not built yet, so the status stays missing until they are |
 
 ## 學習路線
@@ -82,13 +81,13 @@
 | 路線 | 已發布 | 可完整學完 |
 |---|---|---|
 | APCS／資訊科學基礎 | 60／60 | 是 |
-| 軟體工程 | 73／86 | 否 |
+| 軟體工程 | 75／86 | 否 |
 | 網路與系統 | 54／54 | 是 |
-| 企業資訊系統 | 65／84 | 否 |
-| AI 研究 | 62／142 | 否 |
+| 企業資訊系統 | 67／84 | 否 |
+| AI 研究 | 66／142 | 否 |
 | AI 應用工程 | 38／89 | 否 |
 | 前端工程 | 62／62 | 是 |
-| 產品設計 | 39／56 | 否 |
+| 產品設計 | 45／56 | 否 |
 | AI 架構 | 30／66 | 否 |
 | 全端部署 | 62／62 | 是 |
 | AI 基礎設施 | 58／60 | 否 |
@@ -263,11 +262,11 @@
 | SA05 | 需求規格與使用者故事 | 已發布（閘門通過） | SA04 | requirements-board | — |
 | SA06 | 使用案例建模 | 已發布（閘門通過） | SA05 | uml-designer | — |
 | SA07 | 流程建模：DFD 與 BPMN | 已發布（閘門通過） | SA05 | process-model | — |
-| SA08 | UML 類別圖 | 待能力 | SA05、PL01 | uml-designer | 課程能力 |
-| SA09 | UML 循序圖 | 待能力 | SA08 | uml-designer | 課程能力、先修 SA08 |
+| SA08 | UML 類別圖 | 已發布（閘門通過） | SA05、PL01 | uml-designer | — |
+| SA09 | UML 循序圖 | 已發布（閘門通過） | SA08 | uml-designer | — |
 | SA10 | UML 活動圖與狀態圖 | 待能力 | SA06 | uml-designer | 課程能力 |
-| SA11 | 物件導向設計原則 | 待能力 | SA08 | uml-designer | 課程能力、先修 SA08 |
-| SA12 | 軟體架構風格 | 待能力 | SA05、SA08 | architecture-diagram | 課程能力、先修 SA08 |
+| SA11 | 物件導向設計原則 | 待能力 | SA08 | uml-designer | 課程能力 |
+| SA12 | 軟體架構風格 | 待能力 | SA05、SA08 | architecture-diagram | 課程能力 |
 | SA13 | 設計模式概覽 | 待能力 | SA11 | uml-designer | 課程能力、先修 SA11 |
 | SA14 | 使用者介面與體驗設計 | 待能力 | SA06 | case-study-board | 課程能力 |
 | SA15 | 設計文件與設計審查 | 待能力 | SA12 | architecture-diagram | 課程能力、先修 SA12 |
@@ -331,31 +330,31 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| ML01 | 機器學習工作流程 | 待能力 | AIF01 | pipeline-diagram | 課程能力 |
-| ML02 | NumPy 與 pandas 資料處理 | 待能力 | ML01、F12 | data-explorer | 課程能力、先修 ML01 |
-| ML03 | 探索式資料分析 EDA | 待能力 | ML02 | data-explorer | 課程能力、先修 ML02 |
-| ML04 | 資料前處理與資料切分 | 待能力 | ML03 | data-explorer | 課程能力、先修 ML03 |
-| ML05 | 線性迴歸 | 待能力 | ML04 | regression-explorer | 課程能力、先修 ML04 |
-| ML06 | 過擬合與欠擬合 | 待能力 | ML05 | regression-explorer | 課程能力、先修 ML05 |
-| ML07 | 正則化：Ridge 與 Lasso | 待能力 | ML06 | regression-explorer | 課程能力、先修 ML06 |
-| ML08 | k-NN 最近鄰分類 | 待能力 | ML04 | classification-explorer | 課程能力、先修 ML04 |
-| ML09 | 邏輯迴歸 | 待能力 | ML05 | classification-explorer | 課程能力、先修 ML05 |
-| ML10 | 單純貝氏分類器 | 待能力 | ML04、AIF13 | probability-explorer | 課程能力、先修 ML04 |
-| ML11 | 決策樹 | 待能力 | ML04 | decision-tree-explorer | 課程能力、先修 ML04 |
-| ML12 | 集成學習：Bagging 與隨機森林 | 待能力 | ML11 | decision-tree-explorer | 課程能力、先修 ML11 |
-| ML13 | 梯度提升 | 待能力 | ML12 | decision-tree-explorer | 課程能力、先修 ML12 |
-| ML14 | 支援向量機 SVM | 待能力 | ML09 | classification-explorer | 課程能力、先修 ML09 |
-| ML15 | 特徵工程 | 待能力 | ML04 | data-explorer | 課程能力、先修 ML04 |
-| ML16 | k-means 分群 | 待能力 | ML04 | clustering-explorer | 課程能力、先修 ML04 |
-| ML17 | 階層式分群與 DBSCAN | 待能力 | ML16 | clustering-explorer | 課程能力、先修 ML16 |
-| ML18 | 主成分分析 PCA | 待能力 | ML04 | data-explorer | 課程能力、先修 ML04 |
-| ML19 | 模型評估指標 | 待能力 | ML09 | metric-explorer | 課程能力、先修 ML09 |
-| ML20 | 交叉驗證 | 待能力 | ML19 | metric-explorer | 課程能力、先修 ML19 |
-| ML21 | 不平衡資料處理 | 待能力 | ML20 | metric-explorer | 課程能力、先修 ML20 |
-| ML22 | 超參數調整 | 待能力 | ML20 | metric-explorer | 課程能力、先修 ML20 |
-| ML23 | scikit-learn Pipeline 與模型組合 | 待能力 | ML15、ML22 | pipeline-diagram | 課程能力、先修 ML15、ML22 |
-| ML24 | 模型可解釋性 | 待能力 | ML12、ML19 | classification-explorer | 課程能力、先修 ML12、ML19 |
-| ML25 | 機器學習島綜合專題 | 待能力 | ML21、ML23、ML24 | challenge-stages | 課程能力、先修 ML21、ML23、ML24 |
+| ML01 | 機器學習工作流程 | 已發布（閘門通過） | AIF01 | data-explorer | — |
+| ML02 | NumPy 與 pandas 資料處理 | 已發布（閘門通過） | ML01、F12 | data-explorer | — |
+| ML03 | 探索式資料分析 EDA | 已發布（閘門通過） | ML02 | data-explorer | — |
+| ML04 | 資料前處理與資料切分 | 已發布（閘門通過） | ML03 | data-explorer | — |
+| ML05 | 線性迴歸 | 大綱 | ML04 | regression-explorer | — |
+| ML06 | 過擬合與欠擬合 | 待先修 | ML05 | regression-explorer | 先修 ML05 |
+| ML07 | 正則化：Ridge 與 Lasso | 待先修 | ML06 | regression-explorer | 先修 ML06 |
+| ML08 | k-NN 最近鄰分類 | 大綱 | ML04 | classification-explorer | — |
+| ML09 | 邏輯迴歸 | 待先修 | ML05 | classification-explorer | 先修 ML05 |
+| ML10 | 單純貝氏分類器 | 大綱 | ML04、AIF13 | probability-explorer | — |
+| ML11 | 決策樹 | 大綱 | ML04 | decision-tree-explorer | — |
+| ML12 | 集成學習：Bagging 與隨機森林 | 待先修 | ML11 | decision-tree-explorer | 先修 ML11 |
+| ML13 | 梯度提升 | 待先修 | ML12 | decision-tree-explorer | 先修 ML12 |
+| ML14 | 支援向量機 SVM | 待先修 | ML09 | classification-explorer | 先修 ML09 |
+| ML15 | 特徵工程 | 大綱 | ML04 | data-explorer | — |
+| ML16 | k-means 分群 | 大綱 | ML04 | clustering-explorer | — |
+| ML17 | 階層式分群與 DBSCAN | 待先修 | ML16 | clustering-explorer | 先修 ML16 |
+| ML18 | 主成分分析 PCA | 大綱 | ML04 | data-explorer | — |
+| ML19 | 模型評估指標 | 待先修 | ML09 | metric-explorer | 先修 ML09 |
+| ML20 | 交叉驗證 | 待先修 | ML19 | metric-explorer | 先修 ML19 |
+| ML21 | 不平衡資料處理 | 待先修 | ML20 | metric-explorer | 先修 ML20 |
+| ML22 | 超參數調整 | 待先修 | ML20 | metric-explorer | 先修 ML20 |
+| ML23 | scikit-learn Pipeline 與模型組合 | 待先修 | ML15、ML22 | pipeline-diagram | 先修 ML15、ML22 |
+| ML24 | 模型可解釋性 | 待先修 | ML12、ML19 | classification-explorer | 先修 ML12、ML19 |
+| ML25 | 機器學習島綜合專題 | 待先修 | ML21、ML23、ML24 | challenge-stages | 先修 ML21、ML23、ML24 |
 
 ### AI 人工智慧群島 · 深度學習島（DL）
 
@@ -366,9 +365,9 @@
 | DL03 | 梯度下降 | 待能力 | DL02 | gradient-descent | 課程能力、先修 DL02 |
 | DL04 | 計算圖與連鎖律 | 待能力 | DL03 | backprop-graph | 課程能力、先修 DL03 |
 | DL05 | 反向傳播 | 待能力 | DL04 | backprop-graph | 課程能力、先修 DL04 |
-| DL06 | 從零實作多層感知器 | 待能力 | DL05、ML02 | training-curves | 課程能力、先修 DL05、ML02 |
+| DL06 | 從零實作多層感知器 | 待能力 | DL05、ML02 | training-curves | 課程能力、先修 DL05 |
 | DL07 | 權重初始化與梯度消失 | 待能力 | DL06 | training-curves | 課程能力、先修 DL06 |
-| DL08 | PyTorch 入門 | 待能力 | DL05、ML02 | backprop-graph | 課程能力、先修 DL05、ML02 |
+| DL08 | PyTorch 入門 | 待能力 | DL05、ML02 | backprop-graph | 課程能力、先修 DL05 |
 | DL09 | PyTorch 模型與訓練迴圈 | 待能力 | DL08 | training-curves | 課程能力、先修 DL08 |
 | DL10 | PyTorch 資料集與 DataLoader | 待能力 | DL09 | pipeline-diagram | 課程能力、先修 DL09 |
 | DL11 | 最佳化器：SGD、Momentum 與 Adam | 待能力 | DL09 | gradient-descent | 課程能力、先修 DL09 |
@@ -485,7 +484,7 @@
 | OPS07 | GPU 推論與批次處理 | 待能力 | OPS02 | deployment-simulator | 課程能力 |
 | OPS08 | 自動擴展與負載管理 | 待能力 | OPS06 | deployment-simulator | 課程能力、先修 OPS06 |
 | OPS09 | 模型註冊與版本管理 | 待能力 | OPS05、ML20 | pipeline-diagram | 課程能力、先修 OPS05、ML20 |
-| OPS10 | 資料與特徵管線 | 待能力 | OPS01、ML02 | pipeline-diagram | 課程能力、先修 ML02 |
+| OPS10 | 資料與特徵管線 | 待能力 | OPS01、ML02 | pipeline-diagram | 課程能力 |
 | OPS11 | AI 系統的 CI／CD | 待能力 | OPS06、SA16 | pipeline-diagram | 課程能力、先修 OPS06、SA16 |
 | OPS12 | 持續訓練與再訓練 | 待能力 | OPS09、OPS10、OPS11 | pipeline-diagram | 課程能力、先修 OPS09、OPS10、OPS11 |
 | OPS13 | AI 系統可觀測性 | 待能力 | OPS02 | monitoring-dashboard | 課程能力 |
@@ -521,13 +520,13 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| UX01 | 使用者體驗與可用性 | 待能力 | — | case-study-board | 課程能力 |
-| UX02 | 以使用者為中心的設計流程 | 待能力 | UX01 | process-model | 課程能力、先修 UX01 |
-| UX03 | 研究問題、研究計畫與研究倫理 | 待能力 | UX02 | requirements-board | 課程能力、先修 UX02 |
-| UX04 | 使用者訪談 | 待能力 | UX03 | case-study-board | 課程能力、先修 UX03 |
-| UX05 | 問卷與量化研究 | 待能力 | UX03 | data-explorer | 課程能力、先修 UX03 |
-| UX06 | 觀察與情境研究 | 待能力 | UX04 | case-study-board | 課程能力、先修 UX04 |
-| UX07 | 研究資料整理：親和圖 | 待能力 | UX04 | case-study-board | 課程能力、先修 UX04 |
+| UX01 | 使用者體驗與可用性 | 已發布（閘門通過） | — | case-analysis | — |
+| UX02 | 以使用者為中心的設計流程 | 已發布（閘門通過） | UX01 | case-analysis | — |
+| UX03 | 研究問題、研究計畫與研究倫理 | 已發布（閘門通過） | UX02 | case-analysis | — |
+| UX04 | 使用者訪談 | 已發布（閘門通過） | UX03 | case-analysis | — |
+| UX05 | 問卷與量化研究 | 待能力 | UX03 | data-explorer | 課程能力 |
+| UX06 | 觀察與情境研究 | 待能力 | UX04 | case-study-board | 課程能力 |
+| UX07 | 研究資料整理：親和圖 | 待能力 | UX04 | case-study-board | 課程能力 |
 | UX08 | 人物誌與待完成工作（JTBD） | 待能力 | UX07 | requirements-board | 課程能力、先修 UX07 |
 | UX09 | 使用者旅程地圖 | 待能力 | UX08 | process-model | 課程能力、先修 UX08 |
 | UX10 | 資訊架構：分類、標籤、導覽 | 待能力 | UX08 | process-model | 課程能力、先修 UX08 |
@@ -570,8 +569,8 @@
 | DSY08 | 設計系統文件 | 已發布（閘門通過） | DSY05 | case-analysis | — |
 | DSY09 | 版本、變更紀錄與廢棄 | 已發布（閘門通過） | DSY08 | case-analysis | — |
 | DSY10 | 設計到程式：Token 輸出管線 | 已發布（閘門通過） | DSY03 | dom-explorer | — |
-| DSY11 | 治理與貢獻流程 | 大綱 | DSY09 | process-model | — |
-| DSY12 | 設計系統島綜合專題：一個迷你設計系統 | 大綱 | DSY04、DSY07、DSY10 | challenge-stages | — |
+| DSY11 | 治理與貢獻流程 | 已發布（閘門通過） | DSY09 | process-model | — |
+| DSY12 | 設計系統島綜合專題：一個迷你設計系統 | 已發布（閘門通過） | DSY04、DSY07、DSY10 | challenge-stages | — |
 
 ### 網頁與應用開發群島 · 網頁基礎島（WEB）
 

@@ -1,11 +1,12 @@
 import { parseNumber } from '@/lib/number-answer';
 import { columnIndex, columnOf, datasetProblems, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
 import { PARTS, prepare, prepProblems, score, type Part, type PrepSpec } from './prep';
-import { boxPlot, correlation, duplicateRows, groupsOf, histogram, MAX_BINS, mostCommon, stat, valuesOf, type Stat } from './stats';
+import { ALPHAS, descend, errorsByDegree, fitRegression, isPenalized, lineError, MAX_DEGREE, MAX_STEPS, METRICS, penaltyPath, predictWith, regressionProblems, sampledFrom, scorePart, standardize, type Fit, type Metric, type RegressionSpec } from './regression';
+import { boxPlot, correlation, duplicateRows, groupsOf, histogram, MAX_BINS, mostCommon, pairsOf, stat, valuesOf, type Stat } from './stats';
 
 /*
- * ENG-ML1a (2026-12-11, docs/curriculum/ML1A_DATA_EXPLORER.md): the ml-explorer lesson capability, stage ME0. A lesson
- * carries small datasets and data explorers over them (`content.ml`), shown in its sections by id like any example, and
+ * ENG-ML1a (2026-12-11, docs/curriculum/ML1A_DATA_EXPLORER.md): the ml-explorer lesson capability, stage ME0; ENG-ML2a
+ * added ME1, regression (docs/curriculum/ML2A_REGRESSION_EXPLORER.md). A lesson carries small datasets and data explorers over them (`content.ml`), shown in its sections by id like any example, and
  * exercises. Everything is computed in the browser from the lesson's own data; there is no recorded training result.
  *
  * Every computed exercise writes its answer and the query it comes from; mlContentProblems recomputes each one, and
@@ -29,6 +30,30 @@ export interface DataExplorer {
   prep?: PrepSpec;
 }
 export const DEFAULT_BINS = 8;
+/**
+ * ME1 (ENG-ML2a): regression. table: the rows; line: a line set by hand; descent: gradient descent step by step; model:
+ * fit and score; degrees: errors by polynomial degree; learning: by the number of training rows; variance: the same model
+ * on fresh samples; penalty: ridge, lasso and elastic net by α.
+ */
+export const REGRESSION_VIEWS = ['table', 'line', 'descent', 'model', 'degrees', 'learning', 'variance', 'penalty'] as const;
+export type RegressionView = typeof REGRESSION_VIEWS[number];
+export interface SliderRange { min: number; max: number; step: number; start: number }
+export interface RegressionExplorer {
+  type: 'regression';
+  id: string; title: string; description: string; dataset: string;
+  views: RegressionView[];
+  /** The regression the views start from; line and descent use its only feature and its target, over every row. */
+  regression: RegressionSpec;
+  /** The sliders of the line view; needed when `views` has line. */
+  line?: { slope: SliderRange; intercept: SliderRange };
+  /** The descent view's learning rates, and whether it starts with the feature standardized; needed when `views` has descent. */
+  descent?: { rates: number[]; standardized: boolean };
+  /** The highest degree offered; default 10. */
+  maxDegree?: number;
+}
+export const DEFAULT_MAX_DEGREE = 10;
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer;
+export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
 /** Where an answer comes from: a computation on one of the lesson's datasets. Rows and bins count from 1, as on the page. */
@@ -53,6 +78,19 @@ export type MlQuery = { dataset: string } & (
   /** A row's value in a prepared column (`sales`, or `weather=晴` after one-hot encoding). */
   | { of: 'prepared'; prep: PrepSpec; row: number; column: string }
   | { of: 'score'; prep: PrepSpec; part: Part }
+  /** ME1. The mean squared error of a line over every row that has both columns. */
+  | { of: 'line-error'; x: string; y: string; slope: number; intercept: number }
+  /** Where gradient descent on that error is after some steps. */
+  | { of: 'descent'; x: string; y: string; rate: number; steps: number; standardized: boolean; value: 'slope' | 'intercept' | 'loss' }
+  /** A fitted weight by its term (`area`, `area^2`, `kind=咖啡`), as the page shows it; or the intercept. */
+  | { of: 'weight'; regression: RegressionSpec; term: string }
+  | { of: 'regression-score'; regression: RegressionSpec; part: Part; metric: Metric }
+  | { of: 'prediction'; regression: RegressionSpec; at: Record<string, number | string> }
+  /** The degree (1…max), or the α of the list on the page, with the least mean squared error on a part. */
+  | { of: 'best-degree'; regression: RegressionSpec; max: number; part: Part }
+  | { of: 'best-alpha'; regression: RegressionSpec; part: Part }
+  /** The labels of the terms whose weight is exactly 0 (a set). */
+  | { of: 'zero-weights'; regression: RegressionSpec }
 );
 export type MlValue = { type: 'number'; value: number } | { type: 'text'; value: string } | { type: 'set'; items: string[] };
 
@@ -69,7 +107,7 @@ export type MlExercise = {
   /** Each item belongs to one category (by index). The key is authored; `why` says the reason, shown once the item is wrong. */
   | { kind: 'classify'; categories: string[]; items: { id: string; text: string; answer: number; why: string }[] }
 );
-export interface MlLessonContent { datasets: MlDataset[]; explorers: DataExplorer[]; exercises: MlExercise[] }
+export interface MlLessonContent { datasets: MlDataset[]; explorers: MlExplorer[]; exercises: MlExercise[] }
 
 /** The keys of a learner's answer: `value`, `choice` (an option's index), each blank's id, or each item's id (a category's index). */
 export const answerKeys = (e: MlExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'classify' ? e.items.map(i => i.id) : [e.kind === 'choice' ? 'choice' : 'value'];
@@ -80,15 +118,24 @@ export function datasetOf(c: Pick<MlLessonContent, 'datasets'>, id: string): MlD
   return d;
 }
 
-const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns'];
+const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns', 'zero-weights'];
 /** Whether the query gives a number, a text or a set: known without the data. */
 export const shapeOf = (q: MlQuery): MlValue['type'] => SETS.includes(q.of) ? 'set' : q.of === 'most-common' || q.of === 'best-group' ? 'text' : 'number';
 
 /** A query's value; throws when it names something the data does not have, or when there is no answer. */
 export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): MlValue {
-  const d = datasetOf(c, q.dataset);
+  const d = datasetOf(c, q.dataset), unfit = checkedQuery(q);
+  if (unfit.length) throw new Error(unfit.join('; '));
   const number = (value: number): MlValue => { if (!Number.isFinite(value)) throw new Error('the data gives no number'); return { type: 'number', value }; };
   const rowNumbers = (rows: readonly number[]): MlValue => ({ type: 'set', items: rows.map(r => String(r + 1)) });
+  const fitted = (spec: RegressionSpec): Fit => { const p = regressionProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitRegression(d, spec); };
+  const pairs = (x: string, y: string) => { const list = pairsOf(d, x, y); return { xs: list.map(p => p.x), ys: list.map(p => p.y) }; };
+  const least = <T extends { errors: Partial<Record<Part, number>> }>(list: readonly T[], part: Part): T => {
+    const known = list.filter(x => x.errors[part] !== undefined).sort((a, b) => a.errors[part]! - b.errors[part]!);
+    if (!known.length) throw new Error(`there is no error on the ${part} rows to compare`);
+    if (known[1] && known[1].errors[part]! - known[0].errors[part]! <= 1e-9 * known[0].errors[part]!) throw new Error('the two best are too close to tell apart');
+    return known[0];
+  };
   const sound = (prep: PrepSpec) => { const p = prepProblems(d, prep); if (p.length) throw new Error(p.join('; ')); return prepare(d, prep); };
   switch (q.of) {
     case 'rows': return number(rowsWhere(d, q.where).length);
@@ -128,6 +175,28 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): 
       return number(x[at]);
     }
     case 'score': return number(score(d, q.prep, q.part, sound(q.prep)).value);
+    case 'line-error': { const { xs, ys } = pairs(q.x, q.y); return number(lineError(xs, ys, q.slope, q.intercept)); }
+    case 'descent': {
+      const { xs, ys } = pairs(q.x, q.y), steps = descend(q.standardized ? standardize(xs) : xs, ys, q.rate, q.steps);
+      if (steps.length <= q.steps) throw new Error(`gradient descent runs away before step ${q.steps}`);
+      return number(steps[q.steps][q.value]);
+    }
+    case 'weight': {
+      const fit = fitted(q.regression), at = fit.terms.findIndex(t => t.id === q.term);
+      if (q.term !== 'intercept' && at < 0) throw new Error(`there is no term ${q.term}`);
+      return number(q.term === 'intercept' ? fit.intercept : fit.weights[at]);
+    }
+    case 'regression-score': return number(scorePart(d, fitted(q.regression), q.part)[q.metric]);
+    case 'prediction': {
+      for (const f of q.regression.features) {
+        const c = columnOf(d, f), v = q.at[f];
+        if (c.type === 'number' ? typeof v !== 'number' : !c.values.includes(v as string)) throw new Error(`the prediction needs a value of ${f}`);
+      }
+      return number(predictWith(fitted(q.regression), id => q.at[id]));
+    }
+    case 'best-degree': fitted(q.regression); return number(least(errorsByDegree(d, q.regression, q.max), q.part).degree);
+    case 'best-alpha': fitted(q.regression); return number(least(penaltyPath(d, q.regression), q.part).alpha);
+    case 'zero-weights': { const fit = fitted(q.regression); return { type: 'set', items: fit.terms.filter((_, j) => fit.weights[j] === 0).map(t => t.label) }; }
   }
 }
 
@@ -149,6 +218,9 @@ export function matchesValue(want: MlValue, text: string, tolerance = 0): boolea
 const written = (b: MlBlank): MlValue => typeof b.answer === 'number' ? { type: 'number', value: b.answer }
   : shapeOf(b.query) === 'set' ? { type: 'set', items: splitSet(b.answer) } : { type: 'text', value: b.answer };
 
+const checkedQuery = (q: MlQuery): string[] => [
+  ...q.of === 'descent' && !(Number.isInteger(q.steps) && q.steps >= 0 && q.steps <= MAX_STEPS) ? [`gradient descent takes 0…${MAX_STEPS} steps`] : [],
+  ...q.of === 'regression-score' && !METRICS.includes(q.metric) ? [`there is no metric ${q.metric}`] : []];
 export interface MlResult { ok: boolean; messages: string[] }
 /** Checks a learner's answer against the exercise's written one (mlContentProblems proves that it follows from the data). */
 export function checkMlAnswer(e: MlExercise, answer: Record<string, string>): MlResult {
@@ -178,11 +250,33 @@ export function referenceAnswer(e: MlExercise): Record<string, string> {
 }
 
 // ---- validation ---------------------------------------------------------------------------------------------------
-function explorerProblems(x: DataExplorer, c: MlLessonContent): string[] {
+function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   const problems: string[] = [];
   if (!x.title.trim() || !x.description.trim()) problems.push('needs a title and a description');
   const d = c.datasets.find(s => s.id === x.dataset);
   if (!d) return [...problems, `there is no dataset ${x.dataset}`];
+  return [...problems, ...isRegression(x) ? regressionExplorerProblems(x, d) : dataExplorerProblems(x, d)];
+}
+
+function regressionExplorerProblems(x: RegressionExplorer, d: MlDataset): string[] {
+  const problems: string[] = [], has = (v: RegressionView) => x.views.includes(v), { regression: spec, maxDegree = DEFAULT_MAX_DEGREE } = x;
+  if (!x.views.length || new Set(x.views).size !== x.views.length || x.views.some(v => !REGRESSION_VIEWS.includes(v))) problems.push(`needs distinct views of ${REGRESSION_VIEWS.join(', ')}`);
+  problems.push(...regressionProblems(d, spec));
+  if (problems.length) return problems;
+  const single = spec.features.length === 1 && columnOf(d, spec.features[0]).type === 'number';
+  for (const v of ['line', 'descent', 'degrees', 'learning', 'variance'] as const) if (has(v) && !single) problems.push(`the ${v} view needs a single number feature`);
+  if (has('line') !== !!x.line) problems.push('has slider ranges exactly when it has the line view');
+  for (const [name, r] of Object.entries(x.line ?? {})) if (!(r.max > r.min) || !(r.step > 0) || !(r.start >= r.min && r.start <= r.max)) problems.push(`the ${name} slider needs min < max, a step and a start between them`);
+  if (has('descent') !== !!x.descent) problems.push('has learning rates exactly when it has the descent view');
+  if (x.descent && (!x.descent.rates.length || new Set(x.descent.rates).size !== x.descent.rates.length || x.descent.rates.some(r => !(r > 0)))) problems.push('the learning rates must be distinct and above 0');
+  if (!Number.isInteger(maxDegree) || maxDegree < 2 || maxDegree > MAX_DEGREE) problems.push(`the highest degree is 2…${MAX_DEGREE}`);
+  if (has('variance') && !sampledFrom(d, spec)) problems.push('the variance view needs a recipe: a uniform feature and a polynomial target of it');
+  if (has('penalty') && !(isPenalized(spec.model) && ALPHAS.includes(spec.model.alpha))) problems.push(`the penalty view starts from ridge, lasso or elastic net, with α one of ${ALPHAS.join(', ')}`);
+  return problems;
+}
+
+function dataExplorerProblems(x: DataExplorer, d: MlDataset): string[] {
+  const problems: string[] = [];
   if (!x.views.length || new Set(x.views).size !== x.views.length || x.views.some(v => !DATA_VIEWS.includes(v))) problems.push(`needs distinct views of ${DATA_VIEWS.join(', ')}`);
   const count = (type: 'number' | 'category') => d.columns.filter(k => k.type === type).length;
   if (x.views.includes('distribution') && count('number') < 1) problems.push('the distribution view needs a number column');

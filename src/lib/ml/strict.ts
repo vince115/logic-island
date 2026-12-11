@@ -41,6 +41,9 @@ export function log(x: number): number {
   return k * LN2_HI + (2 * f * s + k * LN2_LO);
 }
 
+const LN10 = 2.302585092994046;
+export const log10 = (x: number) => log(x) / LN10;
+
 /** A draw that is close to standard normal: twelve uniform draws, less six (mean 0, variance 1, within ±6). */
 export function gaussian(uniform: () => number): number {
   let sum = -6;

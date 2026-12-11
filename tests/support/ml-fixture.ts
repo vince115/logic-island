@@ -2,6 +2,7 @@ import type { LessonContent, LessonMeta } from '@/content/curriculum/schema';
 import type { MlDataset } from '@/lib/ml/data';
 import type { MlExercise, MlLessonContent } from '@/lib/ml/lesson';
 import type { PrepSpec } from '@/lib/ml/prep';
+import type { RegressionSpec } from '@/lib/ml/regression';
 
 /*
  * ENG-ML1a: a complete lesson content for the ml-explorer capability, with the problems a lesson wants found in its data
@@ -45,6 +46,47 @@ export const prep = (patch: Partial<PrepSpec> = {}): PrepSpec => ({
   dropDuplicates: true, model: { kind: 'knn', k: 3 }, ...patch,
 });
 
+/** ENG-ML2a. 80 made-up rooms to rent: two numbers, a category, and a distance that the rent does not depend on. */
+export const rooms = (): MlDataset => ({
+  id: 'rooms', title: '出租的 80 間房', note: '每一列是一間房；',
+  columns: [
+    { id: 'area', label: '坪數', type: 'number', unit: '坪', decimals: 1 },
+    { id: 'age', label: '屋齡', type: 'number', unit: '年' },
+    { id: 'kind', label: '房型', type: 'category', values: ['套房', '雅房', '整層'] },
+    { id: 'lamps', label: '路燈數', type: 'number', unit: '盞' },
+    { id: 'rent', label: '月租', type: 'number', unit: '元' },
+  ],
+  recipe: {
+    seed: 20261212, count: 80,
+    columns: {
+      area: { kind: 'uniform', min: 5, max: 30 }, age: { kind: 'uniform', min: 0, max: 40 }, kind: { kind: 'pick', weights: { 套房: 3, 雅房: 2, 整層: 1 } },
+      lamps: { kind: 'uniform', min: 0, max: 20 },
+      rent: { kind: 'linear', intercept: 4000, terms: { area: 600, age: -80, kind: { 套房: 0, 雅房: -2500, 整層: 4000 } }, noise: 900 },
+    },
+    edits: [{ row: 3, column: 'age', value: null }],
+  },
+});
+/** 40 points on a cubic curve, with noise. */
+export const curve = (): MlDataset => ({
+  id: 'curve', title: '四十個點', note: '每一列是一次量測；',
+  columns: [{ id: 'x', label: 'x', type: 'number', decimals: 3 }, { id: 'y', label: 'y', type: 'number', decimals: 3 }],
+  recipe: { seed: 7, count: 40, columns: { x: { kind: 'uniform', min: -1, max: 1 }, y: { kind: 'polynomial', of: 'x', coefficients: [0, -2, 0, 4], noise: 0.3 } } },
+});
+export const rent = (patch: Partial<RegressionSpec> = {}): RegressionSpec => ({ features: ['area', 'age', 'kind'], target: 'rent', split: { test: 0.25, seed: 11 }, scale: 'none', model: { kind: 'ols' }, ...patch });
+export const bend = (patch: Partial<RegressionSpec> = {}): RegressionSpec => ({ features: ['x'], target: 'y', split: { test: 0.3, seed: 3 }, degree: 3, scale: 'none', model: { kind: 'ols' }, ...patch });
+/** A lesson's content on regression, with every view. */
+export const regressionContent = (): MlLessonContent => ({
+  datasets: [rooms(), curve()],
+  explorers: [
+    { type: 'regression', id: 'rent-line', title: '坪數與月租', description: '調一條直線。', dataset: 'rooms', views: ['line', 'descent', 'table'], regression: rent({ features: ['area'] }),
+      line: { slope: { min: 0, max: 1200, step: 10, start: 200 }, intercept: { min: -2000, max: 12000, step: 100, start: 3000 } }, descent: { rates: [0.1, 0.01, 1.2], standardized: true } },
+    { type: 'regression', id: 'rent-model', title: '月租的模型', description: '訓練並評分。', dataset: 'rooms', views: ['model', 'penalty'], regression: rent({ features: ['area', 'age', 'kind', 'lamps'], scale: 'standard', model: { kind: 'lasso', alpha: 100 } }) },
+    { type: 'regression', id: 'bend-fit', title: '彎曲的資料', description: '換不同的次數。', dataset: 'curve', views: ['degrees', 'learning', 'variance'], regression: bend(), maxDegree: 12 },
+  ],
+  exercises: [{ id: 'x-rmse', kind: 'value', title: '測試集的誤差', statement: '看月租的模型。', hints: ['看分數表。'], explanation: '照題目的設定就能看到。',
+    blank: { id: 'm', label: '3 次多項式的測試集 MSE', query: { of: 'regression-score', dataset: 'curve', regression: bend(), part: 'test', metric: 'mse' }, answer: 0.105, tolerance: 0.01 }, mistakes: [{ answer: { value: '9' }, why: '看成別的次數。' }] }],
+});
+
 const common = { statement: '用探索器找出答案。', hints: ['先切到摘要統計。'], explanation: '照題目的設定就能看到。' };
 export const exercises = (): MlExercise[] => [
   { id: 'x-median', kind: 'value', title: '中位數', ...common, blank: { id: 'm', label: '價格的中位數', query: { of: 'stat', dataset: 'tiny', column: 'price', stat: 'median' }, answer: 50 },
@@ -75,15 +117,15 @@ export const mlContent = (): MlLessonContent => ({
 });
 
 const p = (text: string) => ({ type: 'p' as const, text });
-/** An ML04-shaped lesson. The machine-learning island is not a curriculum island yet, hence the casts. */
+/** An ML04-shaped lesson (a small one of its own, not the published ML04). */
 export const mlMeta = (patch: Partial<LessonMeta> = {}): LessonMeta => ({
-  lessonId: 'ML04' as LessonMeta['lessonId'], islandId: 'machine-learning' as LessonMeta['islandId'], slug: 'data-preprocessing', title: '資料前處理與資料切分',
+  lessonId: 'ML04', islandId: 'machine-learning', slug: 'data-preprocessing', title: '資料前處理與資料切分',
   summary: '把一份有問題的資料整理成可以訓練的樣子（測試用）。', learningObjectives: ['找出資料的問題', '處理缺值與縮放', '切分訓練集與測試集'], difficulty: 'Beginner', estimatedMinutes: 45,
   prerequisites: [], concepts: ['缺失值插補', '資料洩漏'], apcsRelevance: ['none'], supportedLanguages: [], visualizationType: 'none', lessonStatus: 'complete', version: '1.0.0',
   capabilities: ['ml-explorer'], activity: 'data-explorer', ...patch,
 });
 export const mlLesson = (): LessonContent => ({
-  lessonId: 'ML04' as LessonContent['lessonId'],
+  lessonId: 'ML04',
   motivation: '店長想知道明天會不會忙，但資料裡有缺值、打錯的金額，還有一天記了兩次；不先整理，任何模型都會學到錯的東西。',
   sections: [
     { id: 'look', title: '先看資料', blocks: [p('拿到一份資料，第一步是看它長什麼樣子：幾列、幾欄、哪些格子是空的、哪些數字大得不合理。'), p('書店的這份資料裡藏著三個問題：有兩格是空的，有一天的營業額多打了一位數，還有一天被記了兩次。切到不同的檢視方式，把它們找出來。'), { type: 'example', id: 'shop-explorer' }] },

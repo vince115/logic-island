@@ -431,6 +431,31 @@ export function llmFromBlueprint(lessonId: string, summary: string, minutes: num
     capabilities: withPython ? ['python-code', 'llm-explorer'] : ['llm-explorer'], blueprintId: lessonId };
 }
 /**
+ * ML-1 (2026-12-11): a lesson of the machine-learning island written from its blueprint outline (slug, title, objectives,
+ * concepts, difficulty, prerequisites), docs/curriculum/ML0_MACHINE_LEARNING_CAPABILITY.md §1. The shape is chosen per
+ * lesson: every lesson has the ml-explorer capability; one with Python (`python`) pairs it with python-code and runs in
+ * the science environment (PY1: NumPy, pandas, scikit-learn, in CI only). `blueprint` is the planned activity the row
+ * was written for, so a changed blueprint is noticed. A lesson without a row waits for its engine stage.
+ */
+type MlShape = { blueprint: string; activity: LessonActivity; python: boolean };
+export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
+  // pipeline-diagram is not built: the data explorer's split, fill, model and score are the pipeline (ML0 §3, R3).
+  ML01: { blueprint: 'pipeline-diagram', activity: 'data-explorer', python: false },
+  ML02: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
+  ML03: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
+  ML04: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
+};
+export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
+  if (!b || b.islandId !== 'machine-learning') throw new Error(`${lessonId} is not a machine learning lesson of the blueprint`);
+  if (!shape) throw new Error(`${lessonId}: no machine learning lesson shape yet`);
+  if (b.activity !== shape.blueprint) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.blueprint}`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: shape.python ? ['python-code', 'ml-explorer'] : ['ml-explorer'],
+    ...(shape.python ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
+}
+/**
  * CICD-0 (2026-11-23): a lesson of the devops-cicd island written from its blueprint outline (slug, title, objectives,
  * concepts, difficulty, prerequisites), docs/curriculum/CICD0_DEVOPS_CAPABILITY.md §2. Unlike the other islands, the
  * shape is chosen per lesson, because the blueprint's case-study-board needs different tools at CICD01 (DORA metrics from
@@ -816,13 +841,13 @@ const UI_STAGE_FAMILIES: readonly { pattern: RegExp; capability: LessonCapabilit
 ];
 /**
  * UI-0c's builder, shared since IXD-0 (2026-12-07) by the islands taught on the design panel with case-analysis beside
- * it (ui-design and interaction-design; DSY-1: design-systems): the lesson's row in `shapes` matches its blueprint activity, names a
+ * it (ui-design and interaction-design; DSY-1: design-systems; UX-1: ux-research, whose first lessons have no panel): the lesson's row in `shapes` matches its blueprint activity, names a
  * registered activity and needs only built stages of UI_STAGE_FAMILIES (the optional part's only when it is added).
  * `what` names the island's lessons in the messages ("a UI design"). uiFromBlueprint's answers and messages are the
  * ones it gave before (tests/ui-capability.test.ts asserts them word for word).
  */
-function designFromBlueprint(island: 'ui-design' | 'interaction-design' | 'design-systems', what: string, shapes: Readonly<Record<string, UiShape>>,
-  lessonId: string, summary: string, minutes: number, withOptional: boolean): Outline {
+function designFromBlueprint(island: 'ui-design' | 'ux-research' | 'interaction-design' | 'design-systems', what: string, shapes: Readonly<Record<string, UiShape>>,
+  lessonId: string, summary: string, minutes: number, withOptional: boolean, families = UI_STAGE_FAMILIES): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
   if (!b || b.islandId !== island) throw new Error(`${lessonId} is not ${what} lesson of the blueprint`);
   const s = shapes[lessonId];
@@ -832,7 +857,7 @@ function designFromBlueprint(island: 'ui-design' | 'interaction-design' | 'desig
   // The optional part's stages count only when it is added.
   const needs = withOptional ? [...s.stages, ...s.optionalStages ?? []] : s.stages;
   for (const stage of needs) {
-    const family = UI_STAGE_FAMILIES.find(f => f.pattern.test(stage));
+    const family = families.find(f => f.pattern.test(stage));
     if (!family) throw new Error(`${lessonId}: unknown engine stage ${stage}`);
     if (!family.built.includes(stage)) throw new Error(`${lessonId}: the ${family.capability} stage ${stage} is not built yet (the lesson needs ${needs.join(', ')})`);
   }
@@ -963,8 +988,8 @@ export function ixdFromBlueprint(lessonId: string, summary: string, minutes: num
  * blueprint's activities map as UI's and IXD's do: design-token-board and a11y-checker to dom-explorer, case-study-board
  * to dom-explorer or case-analysis, pipeline-diagram to dom-explorer; no activity is registered. W18d (token references
  * and tokens scoped to a selector) extends W18 and, like W18b and W18c, has no stage id of its own: DSY03 and DSY04's
- * aliases and theme overrides are W18. DSY11 (process-model, MD2) and DSY12 have no row yet: DSY11 waits for MD2, and
- * DSY12 publishes after DSY11 (an island's lessons are its first n).
+ * aliases and theme overrides are W18. DSY-4 (2026-12-11): DSY11 is process-model on model-diagram (BPMN, MD2) beside its
+ * case exercises, as SA06 pairs them, and DSY12 is the capstone (challenge-stages, as IXD14); every lesson has its row.
  */
 type DsyShape = UiShape;
 /** A page set with the panel and case exercises beside it: both capabilities are the lesson's own (as IXD's). */
@@ -1011,9 +1036,48 @@ export const DSY_SHAPES: Readonly<Record<string, DsyShape>> = {
   // output lines and team practices sorted, the pipeline's steps ordered (CA1). DSY-3's probe (2026-12-11): a fragment holds no script, so the
   // JSON is the text of a visible <pre>; the fixed script.js reads it and is the pipeline. No engine change.
   DSY10: dsyPage('pipeline-diagram', ['W1', 'W18', 'CA1'], ['advanced']),
+  // Governance and contribution (process-model, as SA07): the contribution process drawn in BPMN with lanes (MD1, MD2);
+  // governance models compared (CA1), a proposal triaged by a decision table (CA2), adoption as a derived rate and a
+  // chart (CA7, CA8). No page. The only row with model-diagram: dsyFromBlueprint adds its stage family.
+  DSY11: { blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none',
+    stages: ['MD1', 'MD2', 'CA1', 'CA2', 'CA7', 'CA8'], modes: [] },
+  // The capstone, a mini design system (challenge-stages, as IXD14): three token tiers and two themes on the panel (W18d,
+  // the page's switch clicked, W1; contrast, W15; the same across components, W16), three components' spec (CA1 matrix),
+  // their markup (advanced, W18c; W5), a component written on its own against requirements in both themes (challenge;
+  // W17's forced focus), documentation and the version plan (CA1, CA2).
+  DSY12: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['web-code', 'case-analysis', 'visualization'], visualization: 'challenge-stages',
+    stages: ['W1', 'W5', 'W15', 'W16', 'W17', 'W18', 'CA1', 'CA2'], modes: ['intermediate', 'advanced', 'challenge'] },
 };
+/** DSY-4: DSY11 draws BPMN, so this island's lessons may also need model-diagram's stages (as SA's); UX-1: so do UX's (UX02). */
+const DSY_STAGE_FAMILIES = [...UI_STAGE_FAMILIES, { pattern: /^MD\d$/, capability: 'model-diagram' as const, built: MODEL_STAGES_BUILT }];
 export function dsyFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
-  return designFromBlueprint('design-systems', 'a design systems', DSY_SHAPES, lessonId, summary, minutes, false);
+  return designFromBlueprint('design-systems', 'a design systems', DSY_SHAPES, lessonId, summary, minutes, false, DSY_STAGE_FAMILIES);
+}
+/**
+ * UX-1 (2026-12-11): a lesson of the ux-research island (UX 研究島) written from its blueprint outline,
+ * docs/curriculum/UX0_UX_RESEARCH_CAPABILITY.md §3. The island teaches research methods (questions and plans, interviews,
+ * surveys, observation, synthesis) on case-analysis, so its rows have no page and no panel mode; UX02's process-model
+ * keeps the case-analysis activity with MD2's BPMN subset beside it (§4 D1), as MIS04 and MIS08 do. case-study-board and
+ * requirements-board are the case-analysis activity here, as in MIS01. No capability, activity or engine stage is added;
+ * a stage not built stops the builder. UX05 on get their rows with their batches (UX10 waits for MD7, §4 D3).
+ */
+type UxShape = UiShape;
+const uxCase = (blueprint: string, stages: string[], capabilities: LessonCapability[] = ['case-analysis']): UxShape =>
+  ({ blueprint, activity: 'case-analysis', capabilities, visualization: 'none', stages, modes: [] });
+export const UX_SHAPES: Readonly<Record<string, UxShape>> = {
+  // UX, usability and interface design told apart, an observation described with the five quality components by a
+  // decision table (CA2), and findings, opinions and the assumptions under a design told apart (CA1).
+  UX01: uxCase('case-study-board', ['CA1', 'CA2']),
+  // The double diamond: activities sorted into phases, the plan ordered and its weeks added up (CA1), the next step after
+  // a test round (CA2), and the process with its iteration drawn in BPMN (MD1, MD2).
+  UX02: uxCase('process-model', ['CA1', 'CA2', 'MD1', 'MD2'], ['case-analysis', 'model-diagram']),
+  // Vague requests rewritten as research questions, the consent steps ordered (CA1), a method chosen by question (CA2).
+  UX03: uxCase('requirements-board', ['CA1', 'CA2']),
+  // Leading questions found, the guide and its follow-ups ordered, notes sorted (CA1), and which follow-up to ask (CA2).
+  UX04: uxCase('case-study-board', ['CA1', 'CA2']),
+};
+export function uxFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  return designFromBlueprint('ux-research', 'a UX research', UX_SHAPES, lessonId, summary, minutes, false, DSY_STAGE_FAMILIES);
 }
 /**
  * WEB-0 (2026-11-23): a web foundations lesson written from its blueprint outline (slug, title, objectives, concepts,
@@ -1287,6 +1351,14 @@ const networkServers: Outline[] = [
   serverFromBlueprint('SRV14', '把搬家當天的網域修好並用 certbot --nginx 取得 HTTPS 憑證，以 nginx 終止 TLS、把請求與轉送標頭交給私有網段的兩台應用伺服器（max_fails 與 backup），用 ufw 與 ssh -J 讓 22 只經由跳板機、8080 只給網頁伺服器，依資源設定 Cache-Control 並確認 CDN 邊緣節點的 HIT，以 dig、mtr、curl -v／-w、access.log 與 X-Forwarded-For 追蹤一個請求經過的每一段，最後依故障排除方法找出只壞了一台後端的防火牆規則並修好原因。', 90),
 ];
 
+/** ML-1 (2026-12-11): the machine-learning island's first lessons (mlFromBlueprint, docs/curriculum/MACHINE_LEARNING_ISLAND.md). */
+const machineLearning: Outline[] = [
+  mlFromBlueprint('ML01', '以「港邊書店」的營業紀錄走一次機器學習的流程：分辨監督式、非監督式與強化學習的問題，判斷一個問題該寫規則還是用機器學習，認識特徵與標籤，把資料切成訓練集與測試集，以「一律猜最常見的」當基準評估模型，並說明訓練與測試為什麼必須分開。', 45),
+  mlFromBlueprint('ML02', '以同一份銷售紀錄學會兩種資料結構：建立與切片 NumPy 的 ndarray，以向量化、廣播與布林索引取代迴圈；再用 pandas 讀取 CSV、選取欄列、條件篩選、以 groupby 彙總並找出缺失值，並比較 Python list 與 ndarray 在運算次數與記憶體上的差異。', 60),
+  mlFromBlueprint('ML03', '拿到一份沒看過的資料，以平均數、中位數、標準差與分位數描述它，用直方圖、箱型圖與散佈圖看出分布與離群值，計算相關係數並說明相關不等於因果，再把缺值、重複與打錯的紀錄寫成一份列出問題與假設的 EDA 摘要。', 55),
+  mlFromBlueprint('ML04', '把一份有缺值、類別與不同單位的原始資料整理成可以訓練的樣子：刪除或插補缺失值、標準化與 min-max 縮放、one-hot 與 ordinal 編碼，切分訓練、驗證與測試集，並以洩漏前後的分數對照說明資料洩漏，最後用 scikit-learn 的 Pipeline 只從訓練集學習。', 60),
+];
+
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
 const largeLanguageModels: Outline[] = [
   llmFromBlueprint('LLM01', '以玩具模型看懂大型語言模型如何逐一預測下一個 token 生成文字，比較 greedy、temperature、top-k 與 top-p 的取樣，區分基礎模型、指令模型與推理模型，認識上下文視窗、知識截止與幻覺的限制，並判斷需求該用直接提示、RAG 或微調。', 45),
@@ -1393,6 +1465,17 @@ const interactionDesign: Outline[] = [
   ixdFromBlueprint('IXD14', '把島嶼書店的「預約取書」從互動規格做到可用鍵盤走完的原型：寫出每個部分的狀態，處理表單錯誤、焦點與載入，依第一輪測試決定修改，最後依互動需求自己完成確認步驟。', 90),
 ];
 /**
+ * UX-1 (2026-12-11): UX 研究島 opens with UX01–UX04 (UX0_UX_RESEARCH_CAPABILITY.md §5): UX and usability, the user-centered
+ * design process (with BPMN), research questions, plans and ethics, and interviews, all on one made-up case, 港灣運動中心.
+ */
+const uxResearch: Outline[] = [
+  uxFromBlueprint('UX01', '以虛構的「港灣運動中心」預約網站改版為例，區分使用者體驗、可用性與介面設計，用易學性、效率、易記性、錯誤與滿意度五個要素描述一次使用經驗，分辨假設、研究發現與個人意見，並找出設計決定背後還沒有驗證的假設。', 45),
+  uxFromBlueprint('UX02', '以港灣運動中心的預約系統改版為例，說明雙鑽石的探索、定義、發展、交付各階段的目的與產出，依工作彼此等待的關係排出研究與設計的時程，說明為何需要迭代，並把「測試沒有通過就回到發展」的設計流程畫成有泳道與結構化迴圈的 BPMN 圖。', 50),
+  uxFromBlueprint('UX03', '以港灣運動中心的第一輪研究為例，把「大家覺得好不好用」這類模糊的需求改寫成可回答的研究問題，依問題在質性或量化、態度或行為之間選擇方法，寫出一頁研究計畫，排出知情同意的步驟，並認識告知、最少蒐集、去識別、保存期限與撤回同意等資料保護原則（不是法律意見）。', 50),
+  uxFromBlueprint('UX04', '以港灣運動中心五種使用者的第二輪訪談為例，找出引導式、一次問兩件事與假設性的問題，排出 30 分鐘訪談大綱的漏斗順序，在回答之後放對追問，並把訪談筆記分成行為、情境與意見／感受，分開使用者做過的事與說會做的事。', 50),
+];
+
+/**
  * DSY-1 (2026-12-09): 設計系統島 opens with DSY01–DSY03 (DSY0_DESIGN_SYSTEMS_CAPABILITY.md §5): what a design system is
  * (case-analysis first), design tokens (beginner panel) and token tiers (W18d references, beginner and intermediate).
  */
@@ -1407,6 +1490,8 @@ const designSystems: Outline[] = [
   dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45),
   dsyFromBlueprint('DSY09', '用語意化版本標示元件庫變更的影響並算出下一個版本號，寫出使用者看得懂的變更紀錄，為一個元件規劃廢棄、公告與遷移，決定何時可以移除。', 50),
   dsyFromBlueprint('DSY10', '看懂 token 從設計工具到程式的輸出管線，只修改一份 token 來源，讓同一組 token 輸出成網頁的 CSS 變數與 App 的常數，並找出破壞單一來源的做法。', 60),
+  dsyFromBlueprint('DSY11', '比較集中式與聯邦式治理各適合什麼情況，以 BPMN 畫出一個新元件從提案、審查到發布的貢獻流程，用決策表決定提案要不要收進設計系統，再從使用紀錄算出採用率，分辨它說了什麼、沒說什麼。', 50),
+  dsyFromBlueprint('DSY12', '替一個剛獨立的小產品建立迷你設計系統：三層 token 與兩個主題、三個元件的規格與無障礙要求、一個自己完成的元件，最後寫出文件的結構與第一版之後的版本計畫。', 100),
 ];
 
 /** WEB-1 (2026-11-23): the web foundations island's first lessons, written with the web-code capability (WEB0_WEB_CODE_CAPABILITY.md); WEB-2 adds WEB05–WEB07, WEB-3 WEB08–WEB10, WEB-4 WEB11–WEB13, WEB-5 WEB14 and the capstone WEB15. */
@@ -1544,7 +1629,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'machine-learning': machineLearning, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'ux-research': uxResearch, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

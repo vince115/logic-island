@@ -43,7 +43,7 @@ const plannedEntries = (page: Page) => page.locator('main ol').getByText('規劃
 // island's own lesson-id tests, and the loops below check every published lesson's link. Island totals stay literal.
 const openOn = (islandId: string) => catalogLessons.filter(l => l.islandId === islandId && l.lessonStatus === 'complete').length;
 
-test('課綱目錄：二十五座島，F／D／A／PL／DB／CN／AIF 各 20 堂、Linux 系統島 15 堂、網路與伺服器島 14 堂、網頁基礎島 15 堂、響應式設計島 12 堂、行動應用島 13 堂、Docker 容器島 15 堂、DevOps 與 CI/CD 島 15 堂、Kubernetes 與可靠性工程島 15 堂全部可點，大型語言模型島 25 堂、生成式 AI 島 20 堂、前端開發島 15 堂、系統分析與設計島 20 堂、管理資訊系統島 20 堂、UI 設計島 15 堂與互動設計島 14 堂中已開放的可點、其餘標示規劃中', async ({ page }) => {
+test('課綱目錄：二十七座島，F／D／A／PL／DB／CN／AIF 各 20 堂、Linux 系統島 15 堂、網路與伺服器島 14 堂、網頁基礎島 15 堂、響應式設計島 12 堂、行動應用島 13 堂、Docker 容器島 15 堂、DevOps 與 CI/CD 島 15 堂、Kubernetes 與可靠性工程島 15 堂全部可點，機器學習島 25 堂、大型語言模型島 25 堂、生成式 AI 島 20 堂、前端開發島 15 堂、系統分析與設計島 20 堂、管理資訊系統島 20 堂、UI 設計島 15 堂、UX 研究島 15 堂與互動設計島 14 堂中已開放的可點、其餘標示規劃中', async ({ page }) => {
   await page.goto('/curriculum');
   // Course production added 程式語言島 in five batches (PL01–PL20, all written by batch 5), 計算機網路島 from CN-1 and
   // AI 基礎島 from AIF-1, Linux 系統島 from LNX-1, 網路與伺服器島 from SRV-1, 大型語言模型島 from LLM-1, 生成式 AI 島 from
@@ -55,7 +55,9 @@ test('課綱目錄：二十五座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   // OPS-1: AI 工程與 MLOps 島 joins with OPS01–OPS04, the twenty-third (the ai region's fourth open island).
   // DSY-1: 設計系統島 joins with DSY01–DSY03 (the design region's third open island); CLD-1: 雲端基礎設施島 with CLD01–CLD02
   // (the systems region's sixth: every island of the region open). Twenty-five islands.
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${lessons.length} 堂課，二十五座島。`);
+  // ML-1: 機器學習島 joins with ML01–ML04 (the ai region's fifth open island), the twenty-sixth.
+  // UX-1: UX 研究島 joins with UX01–UX04 (every island of the design region open), the twenty-seventh.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${lessons.length} 堂課，二十七座島。`);
   for (const island of ['基礎程式島', '資料結構島', '演算法島', '程式語言島', '資料庫應用島', '計算機網路島', 'AI 基礎島']) {
     const list = page.getByRole('region', { name: new RegExp(island) }).getByRole('listitem');
     await expect(list, island).toHaveCount(20);
@@ -64,6 +66,12 @@ test('課綱目錄：二十五座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(page.getByRole('region', { name: /Linux 系統島/ }).getByRole('listitem')).toHaveCount(15);
   // SRV-1 to SRV-5: 網路與伺服器島 lists its 14 lessons, all written since SRV-5.
   await expect(page.getByRole('region', { name: /網路與伺服器島/ }).getByRole('listitem')).toHaveCount(14);
+  // ML-1: 機器學習島 lists its 25 lessons: the published ones (ML01–ML04 at ML-1) are links, the rest are marked 規劃中.
+  const ml = page.getByRole('region', { name: /機器學習島/ });
+  await expect(ml.getByRole('listitem')).toHaveCount(25);
+  await expect(ml.locator('ol a')).toHaveCount(openOn('machine-learning'));
+  for (const l of lessons.filter(l => l.islandId === 'machine-learning')) await expect(ml.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
+  await expect(ml.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(25 - openOn('machine-learning'));
   // LLM-1: 大型語言模型島 lists its 25 lessons: LLM01–LLM03 are links, the other 22 are marked 規劃中 and not linked.
   const llm = page.getByRole('region', { name: /大型語言模型島/ });
   await expect(llm.getByRole('listitem')).toHaveCount(25);
@@ -142,6 +150,12 @@ test('課綱目錄：二十五座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(ui.locator('ol a')).toHaveCount(15);
   for (const l of lessons.filter(l => l.islandId === 'ui-design')) await expect(ui.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(ui.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(0);
+  // UX-1: UX 研究島 lists its 15 lessons: the published ones (UX01–UX04 at UX-1) are links, the rest are marked 規劃中.
+  const ux = page.getByRole('region', { name: /UX 研究島/ });
+  await expect(ux.getByRole('listitem')).toHaveCount(15);
+  await expect(ux.locator('ol a')).toHaveCount(openOn('ux-research'));
+  for (const l of lessons.filter(l => l.islandId === 'ux-research')) await expect(ux.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
+  await expect(ux.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(15 - openOn('ux-research'));
   // IXD-1a: 互動設計島 lists its 14 lessons: IXD01–IXD03 are links, the other 11 are marked 規劃中 and not linked.
   // IXD-1b: + IXD04–IXD05: five links, the other 9 規劃中. IXD-2: + IXD06–IXD10: ten links, the other 4 規劃中.
   // IXD-3: + IXD11–IXD13: thirteen links, IXD14 規劃中. IXD-4: + IXD14 (the capstone): all fourteen are links and nothing
@@ -584,7 +598,7 @@ function boardControls(lessonId: string, e: CaseExercise) {
 /**
  * IXD-1b to IXD-4: a case lesson's boards at 320, 375 and 390 px: no horizontal scroll, every select, radio button, text
  * field and move button inside the screen. DSY-1 (2026-12-09): the same for the design systems lessons (the body moved
- * here unchanged so both islands' tests run it).
+ * here unchanged so both islands' tests run it). UX-1 (2026-12-11): and the UX research lessons.
  */
 async function boardsFitPhones(page: Page, list: typeof lessons) {
   for (const [width, height] of [[320, 568], [375, 812], [390, 844]] as const) {
@@ -624,9 +638,16 @@ test('互動設計島 IXD04–IXD14 在 320、375、390 px：頁面不水平捲�
   await boardsFitPhones(page, ixd);
 });
 
-test('設計系統島 DSY01–DSY10 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
+test('UX 研究島 UX01–UX04 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
+  const ux = lessons.filter(l => l.islandId === 'ux-research');
+  expect(ux.map(l => l.lessonId)).toEqual(['UX01', 'UX02', 'UX03', 'UX04']);
+  test.setTimeout(90_000 * ux.length);
+  await boardsFitPhones(page, ux);
+});
+
+test('設計系統島 DSY01–DSY12 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
   const dsy = lessons.filter(l => l.islandId === 'design-systems');
-  expect(dsy.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY09', 'DSY10']);
+  expect(dsy.map(l => l.lessonId)).toEqual(['DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY09', 'DSY10', 'DSY11', 'DSY12']);
   test.setTimeout(90_000 * dsy.length);
   await boardsFitPhones(page, dsy);
 });
@@ -1077,7 +1098,7 @@ test('課綱全部完成：A20 是演算法島最後一堂，不接到 DB01（F.
  * approved lessons not open yet) are now apart: 「已完成所有目前開放的課程」 with the planned count, and 「全部完成！」 only
  * for a fully open island (UI, IXD). Which is which is read from the registry, never written here.
  */
-const ISSUE_ISLANDS = ['systems-analysis', 'information-systems', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'design-systems'];
+const ISSUE_ISLANDS = ['systems-analysis', 'information-systems', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems'];
 test('島嶼進度：部分開放的島完成開放的課後顯示已完成所有目前開放的課程與規劃中的堂數，全部開放的島才顯示全部完成', async ({ page }) => {
   test.setTimeout(90_000);
   const open = (id: string) => lessons.filter(l => l.islandId === id && l.lessonStatus === 'complete');
