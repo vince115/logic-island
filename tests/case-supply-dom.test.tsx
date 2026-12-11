@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CaseExerciseView, CaseScenarioView } from '@/components/curriculum/case-lesson';
 import { SupplyExplorer } from '@/components/curriculum/supply-explorer';
-import { ExplorerFailed, ExplorerLoading } from '@/components/curriculum/explorer-lazy';
+import { ExplorerFailed, ExplorerLoading } from '@/components/curriculum/case-lazy';
 import { explorerKey, explorerRuns, supplyRules, weekLabel } from '@/lib/case/supply';
 import type { CaseExercise, CaseScenario } from '@/lib/case/types';
 import { supply } from './support/case-fixture';
@@ -12,7 +12,7 @@ import { supply } from './support/case-fixture';
  * MIS-4a CA10 in the DOM (docs/curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md §5.4, §7): a supply scenario always shows its
  * inputs (the tiers, the end demand) and the five rules; the run (the virtual tables) and the explorer appear only on a
  * worked example, so an exercise's scenario never shows what the exercise asks. The explorer is loaded lazily on the
- * page (explorer-lazy.tsx); here the lazy part is a stand-in in the scenario view and the explorer is rendered directly:
+ * page (case-lazy.tsx); here the lazy part is a stand-in in the scenario view and the explorer is rendered directly:
  * two native controls, the shared Stepper, an aria-live line per week and the whole run as a table. Its loading and
  * failure lines are its own (never the exercise board's), and say the tables above already have the run.
  */

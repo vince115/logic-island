@@ -1,7 +1,7 @@
 import { explorerRuns, supplyRules, weekLabel } from '@/lib/case/supply';
 import type { CaseSupply } from '@/lib/case/types';
 import { ScrollTable } from './case-tables';
-import { CaseExplorer } from './explorer-lazy';
+import { CaseExplorer } from './case-lazy';
 import styles from './curriculum.module.css';
 
 /*
@@ -9,7 +9,7 @@ import styles from './curriculum.module.css';
  * their lead times and starting inventories, the end demand week by week) and the five fixed rules are always shown:
  * they are what a learner works from. The run itself (the virtual tables supply:<tier> and supply:summary) is shown
  * only by a worked example (case-lesson.tsx draws those tables), which also gets the lazily loaded week-by-week
- * explorer (explorer-lazy.tsx); an exercise's scenario shows only the inputs and the rules.
+ * explorer (case-lazy.tsx); an exercise's scenario shows only the inputs and the rules.
  */
 const RIGHT: React.CSSProperties = { textAlign: 'right' };
 

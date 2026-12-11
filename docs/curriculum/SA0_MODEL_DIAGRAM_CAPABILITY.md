@@ -1799,7 +1799,7 @@ velocity?: { sprints: number[]; last: number; remaining: number; worked?: boolea
 
 ### 28.5 載入
 
-初始 JavaScript 不能變大，所以探索器沒有自己的載入器：供應鏈探索器的載入器（原本的 `supply-lazy.tsx`）改名為 `explorer-lazy.tsx`，兩種探索器共用，載入中與載入失敗的文字由「逐週探索器…」改成「探索器…」（MIS10 只在載入的瞬間看得到）。代價是 MIS10 延後載入的檔案會多帶時程探索器。
+初始 JavaScript 不能變大，所以探索器沒有自己的載入器：供應鏈探索器的載入器（原本的 `supply-lazy.tsx`）併入 `case-lazy.tsx`，兩種探索器共用（另外放一個檔案，每一堂課都會多幾十個位元組），載入中與載入失敗的文字由「逐週探索器…」改成「探索器…」（MIS10 只在載入的瞬間看得到）。代價是 MIS10 延後載入的檔案會多帶時程探索器。
 
 ### 28.6 和設計（§6）不同的地方
 

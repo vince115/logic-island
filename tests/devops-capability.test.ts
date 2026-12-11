@@ -141,8 +141,9 @@ describe('the devops-cicd island: prepared in CICD-0, published from CICD-1', ()
   });
   it('kept deployment-simulator planned in the activity registry until a complete lesson used it: CICD01 (CICD-1) makes it implemented', () => {
     expect(lessons.some(l => l.activity === 'deployment-simulator' && l.lessonStatus === 'complete')).toBe(true);
+    // SA18 (SA-5) was planned on it and is published as case-analysis (SA0 §14.1a, 4), so systems-analysis is not among them.
     expect(getActivity('deployment-simulator')).toMatchObject({ availability: 'implemented', version: '1.0.0',
-      subjects: ['systems-analysis', 'deep-learning', 'ai-engineering', 'cloud-infrastructure', 'devops-cicd'] });
+      subjects: ['deep-learning', 'ai-engineering', 'cloud-infrastructure', 'devops-cicd'] });
     // Implemented, it carries its own description of the text equivalent (IMPLEMENTED_TEXT) instead of the requirement.
     expect(getActivity('deployment-simulator')!.accessibility).toEqual({ keyboard: true,
       textAlternative: '每張圖都有等效的表格：部署紀錄逐筆列出（變更數、前置時間、是否失敗、偵測與復原時間），DORA 指標與其算式以文字寫出；部署模擬逐分鐘列出各版本的執行個體、承接的請求、錯誤與丟棄，閘門的判定與總計以表格呈現，目前這一分鐘的說明以 aria-live 宣告' });
