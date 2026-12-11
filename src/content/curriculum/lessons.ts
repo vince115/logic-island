@@ -676,6 +676,8 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA11: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'program-code'], visualization: 'none', stages: ['MD1', 'MD3'] },
   // MD6 (2026-12-12): architecture diagrams, one style at a time, and a weighted comparison of styles (CA1). The blueprint's architecture-diagram is the uml-designer activity here.
   SA12: { blueprint: 'architecture-diagram', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'MD6', 'CA1'] },
+  // SA-4 (2026-12-12): the design patterns, a program lesson like SA11 with its † (§14.1a, 1); its class diagrams (MD3) also ask what a change affects (MD6).
+  SA13: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'program-code'], visualization: 'none', stages: ['MD1', 'MD3', 'MD6'] },
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
@@ -1238,7 +1240,7 @@ const networks: Outline[] = [
   programFromBlueprint('CN20', '把整座島接成一件作品：依時間順序追蹤筆電以 DHCP 取得位址、以 ARP 問出閘道的 MAC、以 DNS 解析 api.example.com，再經路由與 NAT、TCP 三向交握與 TLS 1.3 送出 HTTPS 請求，設計並實作一個在記憶體中處理原始 HTTP/1.1 請求的待辦事項 REST API 服務（以 FNV-1a 的 ETag 回應 304、以 Bearer token 區分 401 與 403、固定的檢查順序與 Cache-Control），用 dig、curl、ss、openssl 與 tcpdump 分層診斷錯誤的 DNS 紀錄、丟棄 443 的防火牆、只聽 127.0.0.1 的服務、過期的憑證與缺少的 Cache-Control，最後寫下 HTTPS、HSTS、快取、存取控制與防火牆規則的設定和設計取捨。', 120, 'challenge-stages'),
 ];
 
-/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA-2c (2026-12-11) adds SA08 on MD3 (§21, with program-code) and SA09 on MD4 (§22); SA-3a (2026-12-11) adds SA10 on MD5 (§24) and SA11 on MD3, both with program-code (§25); SA12 on wait for MD6 and later stages. */
+/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA-2c (2026-12-11) adds SA08 on MD3 (§21, with program-code) and SA09 on MD4 (§22); SA-3a (2026-12-11) adds SA10 on MD5 (§24) and SA11 on MD3, both with program-code (§25); SA-4 (2026-12-12) adds SA12 on MD6 (§26) and SA13 on MD3 with program-code; SA14 on wait. */
 const systemsAnalysis: Outline[] = [
   // SA-1 (2026-12-04): the life cycle and methods (CA1, SA02 with CA2 decision tables), feasibility (CA3 finance), requirements (requirements-board).
   saFromBlueprint('SA01', '以校園圖書館系統走過規劃、分析、設計、實作、測試、部署與維護七個階段，認識各階段的目的、交付物與利害關係人，把工作清單歸到階段、排出檢查點的先後，並用示意數字比較缺陷越晚發現修正越貴的原因。', 45),
@@ -1260,6 +1262,9 @@ const systemsAnalysis: Outline[] = [
   // object-oriented design principles, a program lesson with class diagrams (MD3).
   { ...saFromBlueprint('SA10', '以校園圖書館系統為例，用活動圖畫出有決策、合併、分叉、匯合與泳道的流程，用狀態圖畫出一本館藏的狀態、事件、守衛與動作，找出走不到的狀態與沒有人處理的事件，再把狀態圖寫成 switch 與狀態表；練習畫出網路花店訂單的活動圖與狀態圖，修好請假單的狀態圖，並寫出電影票訂單的狀態表程式。', 75, true), extraLanguages: ['JavaScript'] },
   { ...saFromBlueprint('SA11', '以校園圖書館系統為例，用內聚與耦合、Information Expert 與 Creator、SOLID 五項原則判斷一個設計好不好改，並用重構一步一步改好，也分辨什麼時候不必抽象；練習替學生餐廳分配操作、反轉相依、拆開介面，並重構一段什麼都擠在一起的結帳程式。', 75), extraLanguages: ['JavaScript'] },
+  // SA-4 (2026-12-12): architecture styles on model-diagram's MD6, with the weighted comparison on case-analysis (CA1).
+  saFromBlueprint('SA12', '以校園圖書館系統為例，認識主從、分層、MVC、管線與過濾器、事件驅動與微服務六種架構風格，用元件與連接器的架構圖看出改動會影響誰，比較單體與微服務的取捨，再依品質屬性以加權決策矩陣選出適合的架構；練習把診所掛號系統分成三層、把訂便當平台改成事件驅動，並替售票系統算出兩種客戶各自適合的方案。', 65),
+  { ...saFromBlueprint('SA13', '認識設計模式的三種分類，以圖書館的例子用類別圖與程式學會 Strategy、Observer、Factory Method 與 Adapter，比較 C++、Java、Python 與 JavaScript 各自的慣用寫法，也看懂什麼時候是過度設計；練習替線上商店的付款流程選擇模式、畫出類別圖，並寫出一支三個模式合作的付款程式。', 80), extraLanguages: ['JavaScript'] },
 ];
 
 /** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS-3 (2026-12-08) adds MIS06–MIS09 on CA7–CA9 (built in MIS-3a); MIS10 on waits for CA10–CA11. */
