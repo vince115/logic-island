@@ -174,9 +174,9 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
     // challenge-stages is the visualization capability's activity: a capstone declares it too.
     expect(pairing('DB01', { capabilities: ['web-code', 'case-analysis'], queryLanguage: undefined, activity: 'challenge-stages' })).toEqual(['DB01: activity challenge-stages needs the visualization capability']);
   });
-  it('keeps every other pair rejected: sql, program-code, python-code, terminal, llm-explorer, devops-explorer and the others with case-analysis; program-code with anything', () => {
-    // SA-2a added model-diagram to the companions (SA06); the message lists every companion.
-    const combined = 'case-analysis is combined with model-diagram and visualization and web-code only';
+  it('keeps every other pair rejected: sql, python-code, terminal, llm-explorer, devops-explorer and the others with case-analysis; program-code with anything but case-analysis and model-diagram (MD3)', () => {
+    // SA-2a added model-diagram to the companions (SA06), MD3 program-code (SA0 §14.1a, 1); the message lists every companion.
+    const combined = 'case-analysis is combined with model-diagram and visualization and web-code and program-code only', alone = 'program-code stands alone (model-diagram and case-analysis are its only companions)';
     expect(pairing('DB01', { capabilities: ['sql', 'case-analysis'], activity: 'case-analysis' })).toEqual([`DB01: ${combined}`]);
     expect(pairing('DB01', { capabilities: ['sql', 'web-code', 'case-analysis'], activity: 'case-analysis' })).toEqual([`DB01: ${combined}`]);
     for (const other of ['er-diagram', 'normalization', 'query-plan', 'transaction-timeline', 'driver-code', 'protocol-sequence', 'architecture-diagram', 'network-protocol', 'terminal'] as const)
@@ -185,9 +185,11 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
       .toEqual(['DB01: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space as its activity', `DB01: ${combined}`]);
     expect(pairing('DB01', { capabilities: ['devops-explorer', 'case-analysis'], queryLanguage: undefined, activity: 'case-analysis' })).toEqual([
       'DB01: devops-explorer is combined with terminal and visualization only', 'DB01: a devops-explorer lesson without the terminal names deployment-simulator or monitoring-dashboard as its activity', `DB01: ${combined}`]);
-    expect(pairing('F01', { capabilities: ['program-code', 'case-analysis'] })).toEqual(expect.arrayContaining(['F01: program-code stands alone', `F01: ${combined}`]));
-    expect(pairing('F01', { capabilities: ['program-code', 'sql'], queryLanguage: 'SQL' })).toContain('F01: program-code stands alone');
-    expect(pairing('F01', { capabilities: ['program-code', 'web-code'] })).toContain('F01: program-code stands alone');
+    expect(pairing('F01', { capabilities: ['program-code', 'case-analysis'] })).toEqual([]);
+    expect(pairing('F01', { capabilities: ['program-code', 'sql'], queryLanguage: 'SQL' })).toContain(`F01: ${alone}`);
+    expect(pairing('F01', { capabilities: ['program-code', 'web-code'] })).toContain(`F01: ${alone}`);
+    // A program lesson with both a page and cases is still no pair: web-code is not program-code's companion.
+    expect(pairing('F01', { capabilities: ['program-code', 'case-analysis', 'web-code'] })).toContain(`F01: ${alone}`);
     expect(pairing('A14', { capabilities: ['python-code', 'case-analysis'], supportedLanguages: ['Python'] }))
       .toEqual(expect.arrayContaining(['A14: python-code stands alone (llm-explorer is its only companion)', `A14: ${combined}`]));
   });

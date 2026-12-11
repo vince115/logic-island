@@ -1,4 +1,4 @@
-import { assertionMessage, effectiveChecks, isGenerated } from './assert';
+import { assertionMessage, effectiveChecks, isGenerated, memberDistractors } from './assert';
 import { PROFILES } from './profiles';
 import { alwaysRules, ruleDef, ruleFailures, ruleLabel } from './rules';
 import type { ModelContext, ModelDiagram, ModelExercise, ModelFailure, ModelNotation, ModelRuleScope } from './types';
@@ -31,6 +31,9 @@ export const referenceItem = (notation: ModelNotation) =>
 // A literal, not a call: nothing runs when schema.ts (imported by client code) reaches this module.
 export const REFERENCE_ITEM = { id: 'reference', label: '與參考模型一致：該畫的每個元素與關係都畫了（種類、所在的邊界、方向與條件），每種關係的數量也相同' };
 export const DISTRACTOR_ITEM = { id: 'distractors', label: '詞庫中不需要的詞沒有畫進圖裡' };
+/** MD3: the same for an exercise whose member bank has members no class needs. */
+export const distractorItem = (e: Pick<ModelExercise, 'members' | 'solution' | 'alternatives'>) =>
+  memberDistractors(e).length ? { id: 'distractors', label: '詞庫與成員庫中不需要的詞與成員沒有畫進圖裡' } : DISTRACTOR_ITEM;
 
 /** What the learner sees before checking: each rule (with its scope) and each requirement, by label. */
 export function checkList(e: ModelExercise): { id: string; label: string; scope?: ModelRuleScope; note?: string }[] {
@@ -39,7 +42,7 @@ export function checkList(e: ModelExercise): { id: string; label: string; scope?
     ...activeRules(e).map(id => ({ id, label: ruleLabel(notation, id), scope: ruleDef(id)?.scope, note: ruleDef(id)?.note })),
     ...e.checks.map(c => ({ id: c.id, label: c.label })),
     ...e.fromReference ? [referenceItem(notation)] : [],
-    DISTRACTOR_ITEM,
+    distractorItem(e),
   ];
 }
 
@@ -47,7 +50,7 @@ export function checkList(e: ModelExercise): { id: string; label: string; scope?
 export function itemLabel(e: ModelExercise, id: string): string {
   if (ruleDef(id)) return ruleLabel(e.solution.notation, id);
   if (id.startsWith('ref:')) return REFERENCE_ITEM.label.split('：')[0];
-  if (id.startsWith('distractor:')) return DISTRACTOR_ITEM.label;
+  if (id.startsWith('distractor:')) return distractorItem(e).label;
   return e.checks.find(c => c.id === id)?.label ?? id;
 }
 
@@ -68,7 +71,7 @@ export function checkModel(e: ModelExercise, d: ModelDiagram): ModelCheck {
     else results.push({ id: c.id, label: c.label, source: 'check', ok: !failure, failures: failure ? [failure] : [] });
   }
   if (e.fromReference) results.push({ ...referenceItem(notation), source: 'check', ok: !generated.reference.length, failures: generated.reference });
-  results.push({ ...DISTRACTOR_ITEM, source: 'check', ok: !generated.distractors.length, failures: generated.distractors });
+  results.push({ ...distractorItem(e), source: 'check', ok: !generated.distractors.length, failures: generated.distractors });
   const failures = results.flatMap(r => r.failures);
   return { ok: !failures.length, failures, results };
 }

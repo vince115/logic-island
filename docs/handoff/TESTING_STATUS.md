@@ -82,6 +82,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ENG-MD3：`model-diagram` 的類別圖（MD3）、program-code 配對與 MD3–MD6 依賴矩陣（2026-12-11，`sa/md3-engine`，疊在 main `2e30f8b`）
+
+- **只有引擎與文件，沒有課**（+0，已發布 341）：UML 類別圖（成員庫、可見性、兩端的多重性、抽象類別、介面、列舉、七種關係）的型別、規則、斷言、排版、繪製與結構化編輯器；程式課可以加上建模與分析練習（產品負責人 2026-12-06 的決定，SA0 §14.1a 第 1 項），目前沒有課使用。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §21。
+- **依賴矩陣**在 SA0 §20：MD3–MD6 全部建好只打開 SA08–SA16（9 堂）；SA17–SA20 還要 CA6；CA4 已建、CA5 只影響 SA16 的 †；UX-1 不依賴任何還沒建的引擎。引擎完成不等於課程解鎖或完成。
+- **改到的既有測試**（同樣嚴格，清單在 SA0 §21.2）：階段清單多了 MD3、`SA_SHAPES` 裡唯一還沒寫的列是 SA08、兩則驗證訊息的文字。
+- **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，JDK 在 PATH）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - **完整 Vitest**（6 個 worker）：213 個檔案：6,596 項通過、9 項跳過（既有）、0 項失敗。第一次執行有 1 項逾時（KUB11 的終端機重播，在新的測試檔裡，機器有其他負載），新測試改成不驗證整個課程之後消失。
+  - **Production build**：378 個 HTML，初始 JavaScript 與 main 相同；374 頁的 HTML 逐位元組相同，另外 4 頁（SA06、SA07、MIS04、MIS08）只差在編輯器的樣式檔連結。
+  - **E2E**（桌機＋手機 Chromium，2 個 worker；`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`）：247 項通過、1 項既有的跳過、0 項失敗。
+  - **瀏覽器預覽**（隔離副本裡暫時把類別圖放進 F03，沒有提交）：375 px 用編輯器把整個參考圖做出來並通過檢查，沒有水平溢出與 console 錯誤。
+  - **洩題掃描**：乾淨。兩個進度文件 `--check` 通過。
+- **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會做類別圖練習（要等 SA08，見 SA0 §21.10）；Firefox、WebKit、螢幕閱讀器與真機。
+
 ### FIX-DSY06：DSY06 的固定頁面不再連結 style.css（2026-12-11，`fix/dsy06-style-link`，疊在 main `d4e0a12`）
 
 DSY-2（#164）合併後的 Production 檢查發現：DSY06 每次開啟，console 都有 2 個錯誤「Loading the stylesheet '…/curriculum/style.css' violates the following Content Security Policy directive: "style-src 'unsafe-inline'"」。
@@ -186,6 +200,7 @@ DSY-2（#164）合併後的 Production 檢查發現：DSY06 每次開啟，conso
   - **洩題掃描**：乾淨。**進度文件**：以腳本重新產生，兩個 `--check` 都通過。
 - **合併 main 之後**（2026-12-10～11）：先後合併 SA07 的同步分支（含 #143 MIS-4a、#158 MIS-4b、#159 CLD-2）、main `1045150`（#154 SA07）與 `2bdebe5`（#160 DSY-1）。MIS-4a、MIS-4b 已用 MIS0 §16、§17，MIS-BPMN 的紀錄改為 §18；`tests/mis-capability.test.ts` 的逐欄表格含 MIS10–MIS14 與 `models` 欄；`tests/sa-capability.test.ts` 保留 DSY-1 的寫法。重跑（隔離副本＝本分支的樹，旗標關）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；受影響的 Vitest 16 個檔案 780 項通過；兩個進度文件以腳本重新產生（已發布 336，最近一批第 84 批：升版 MIS04、MIS08），`--check` 通過；Production build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）與 main `2bdebe5` 的建置各 373 頁，**373 頁的初始 JavaScript 完全相同**，靜態檔案只差三個 build id 的 manifest（大小相同）；E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機＋手機 Chromium，2 個 worker）209 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨。
 - **最後一次同步**（2026-12-11）：合併 main `14948f3`（#161 CLD-3a，已發布 338）。只有 TESTING_STATUS 與產生的進度文件衝突（本節放在 CLD-3a 之上；進度文件以腳本重新產生）。重跑：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告）；受影響的 Vitest 16 個檔案 781 項通過；兩個進度文件 `--check` 通過（已發布 338，+0；最近一批第 84 批：升版 MIS04、MIS08）；Production build 與 main `14948f3` 的建置各 375 頁，**375 頁的初始 JavaScript 完全相同**，靜態檔案只差三個 build id 的 manifest（大小相同）；E2E（`model-diagram`、`case-analysis`、`curriculum`，桌機＋手機 Chromium，2 個 worker）211 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨。
+- **合併後的 Production 檢查**（2026-12-11）：[vince115/logic-island#162](https://github.com/vince115/logic-island/pull/162) 合併為 main `a0bca32`，Vercel 部署成功。桌機 1280 與 iPhone 13（Chromium）：MIS04、MIS08 的 BPMN 範例圖有文字版、建圖編輯器延後載入、起始圖檢查不通過、手機沒有水平捲動且選單至少 16 px；SA06、SA07 不變；首頁與 `/curriculum` 不下載編輯器。60 項有 4 項第一次失敗，原因是檢查程式找錯元素（個案分析練習的區塊名稱）；改正後重查那一部分，16 項全部通過。
 - **沒有做**：Firefox、WebKit、螢幕閱讀器與真機。
 
 ### CLD-3a：CLD06–CLD07（2026-12-10，批次 88，`cld/3a-batch`，合併 main `0b29645` 之後）

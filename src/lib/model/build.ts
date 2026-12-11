@@ -1,4 +1,4 @@
-import type { ModelDiagram, ModelEdge, ModelGroup, ModelNode } from './types';
+import type { ModelDiagram, ModelEdge, ModelGroup, ModelMember, ModelMemberTerm, ModelNode, ModelVisibility } from './types';
 
 /*
  * Builders for lesson content (SA07, MIS04, MIS08): a diagram written with names instead of ids. The engine, the
@@ -31,4 +31,29 @@ export function bpmn(spec: { pools?: [name: string, lanes?: string[]][]; nodes: 
   const groupId = (name: string) => groups.find(g => g.name === name)?.id ?? `missing:${name}`;
   const nodes: ModelNode[] = spec.nodes.map(([kind, name, where], i) => ({ id: `${prefix}n${i + 1}`, kind, name, ...where ? { in: groupId(where) } : {} }));
   return { notation: 'bpmn', nodes, edges: links(nodes, spec.links ?? [], prefix), ...groups.length ? { groups } : {} };
+}
+
+/** MD3: a class relationship by names: [kind, from, to, the multiplicities at the two ends, name]. */
+export type ClassLink = [kind: string, from: string, to: string, ends?: [from: string, to: string], label?: string];
+
+/** MD3: a member as it is written: 「-學號：String」, 「+選課(課程)：boolean」, 「+計算() {abstract}」; an enumeration's value with `literal`. */
+export function member(text: string, literal = false): ModelMember {
+  const abstract = text.endsWith('{abstract}'), plain = (abstract ? text.slice(0, -'{abstract}'.length) : text).trim();
+  const mark = '+-#~'.includes(plain[0]) && !literal ? plain[0] as ModelVisibility : undefined, body = (mark ? plain.slice(1) : plain).trim();
+  if (literal) return { kind: 'literal', name: body };
+  const m = /^([^(：:]+)(\(([^)]*)\))?\s*(?:[：:](.+))?$/.exec(body);
+  if (!m) throw new Error(`not a member: ${text}`);
+  return { kind: m[2] ? 'operation' : 'attribute', name: m[1].trim(), ...m[2] ? { params: m[3].trim() } : {}, ...m[4] ? { type: m[4].trim() } : {}, ...abstract ? { abstract: true } : {}, ...mark ? { visibility: mark } : {} };
+}
+
+/** MD3: an exercise's member bank, as members are written (a visibility is the learner's to choose, so it is left out). */
+export const memberBank = (members: readonly string[], values: readonly string[] = []): ModelMemberTerm[] =>
+  [...members.map(text => member(text)), ...values.map(text => member(text, true))].map(m => ({ kind: m.kind, name: m.name,
+    ...m.params !== undefined ? { params: m.params } : {}, ...m.type ? { type: m.type } : {}, ...m.abstract ? { abstract: true } : {} }));
+
+/** MD3: a class diagram from names: elements [kind, name, members] and relationships (ids `${prefix}n1…`, `${prefix}e1…`). */
+export function classes(spec: { nodes: [kind: string, name: string, members?: string[]][]; links?: ClassLink[] }, prefix = ''): ModelDiagram {
+  const nodes: ModelNode[] = spec.nodes.map(([kind, name, members], i) => ({ id: `${prefix}n${i + 1}`, kind, name, ...members ? { members: members.map(t => member(t, kind === 'enumeration')) } : {} }));
+  const list = spec.links ?? [], edges = links(nodes, list.map(([kind, from, to, , label]): Link => [kind, from, to, label]), prefix);
+  return { notation: 'class', nodes, edges: edges.map((e, i) => { const ends = list[i][3]; return ends ? { ...e, ends: { from: ends[0], to: ends[1] } } : e; }) };
 }
