@@ -108,7 +108,7 @@
 | 90 | 2026-12-11 | DSY11、DSY12 | `76ae560` | #180 | `45e0ef9` | 主導者在隔離副本執行（內容提交 76ae560，從 main 94cbe9a 開始）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 216 檔 6203 passed／435 skipped／0 failed；Production build 379 個 HTML，初始 JavaScript 與 DSY-3 合併後的樹相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls、model-diagram，桌機與手機）563 passed／9 skipped／0 failed；洩題掃描乾淨。合併 main 之前的同一批內容另外跑過渲染矩陣 96 次與完成流程、全課 console 掃描（只有預期清單的 4 堂）、375 與 320 px 的 4565 個控制項（全部不小於 16 px）。#172、#179 合併後併入 main f93ed2f 再跑一次，結果見 docs/handoff/TESTING_STATUS.md 的 DSY-4 一節。 |
 | 92 | 2026-12-11 | UX01、UX02、UX03、UX04 | `83c9dd7` | #183 | `3f23f8c` | 見 docs/handoff/TESTING_STATUS.md 的 UX-1 一節。 |
 | 93 | 2026-12-11 | SA08、SA09 | `da68f82` | #184 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 SA-2c 一節。 |
-| 97 | 2026-12-11 | UX05、UX06、UX07、UX08、UX09 | `TBD` | TBD | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 UX-2 一節。 |
+| 97 | 2026-12-11 | UX05、UX06、UX07、UX08、UX09 | `47766a6` | TBD | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 UX-2 一節。 |
 
 ## 各區域與島嶼
 
@@ -511,11 +511,11 @@
 | UX02 | 以使用者為中心的設計流程 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已發布 |
 | UX03 | 研究問題、研究計畫與研究倫理 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已發布 |
 | UX04 | 使用者訪談 | 完成 | 100% | 活動 case-analysis | 通過 | `83c9dd7` | 已發布 |
-| UX05 | 問卷與量化研究 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
-| UX06 | 觀察與情境研究 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
-| UX07 | 研究資料整理：親和圖 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
-| UX08 | 人物誌與待完成工作（JTBD） | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
-| UX09 | 使用者旅程地圖 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
+| UX05 | 問卷與量化研究 | 完成 | 100% | 活動 case-analysis | 通過 | `47766a6` | 已完成（待合併） |
+| UX06 | 觀察與情境研究 | 完成 | 100% | 活動 case-analysis | 通過 | `47766a6` | 已完成（待合併） |
+| UX07 | 研究資料整理：親和圖 | 完成 | 100% | 活動 case-analysis | 通過 | `47766a6` | 已完成（待合併） |
+| UX08 | 人物誌與待完成工作（JTBD） | 完成 | 100% | 活動 case-analysis | 通過 | `47766a6` | 已完成（待合併） |
+| UX09 | 使用者旅程地圖 | 完成 | 100% | 活動 case-analysis | 通過 | `47766a6` | 已完成（待合併） |
 | UX10 | 資訊架構：分類、標籤、導覽 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | UX11 | 卡片分類與樹狀測試 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | UX12 | User Flow 與任務流程 | 規劃中 | 大綱 | — | — | — | 規劃中 |

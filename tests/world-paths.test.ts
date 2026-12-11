@@ -182,7 +182,8 @@ describe('activity registry (F.0)', () => {
     // DSY-1: and the design-systems island's (DSY01 is case-analysis first).
     expect([used.has('case-analysis'), used.has('requirements-board')]).toEqual([true, true]);
     expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure'] }); // CLD-1: CLD01–CLD02
-    expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'ux-research'] });
+    // UX-2: UX08, the last UX lesson outlined with requirements-board, is a case-analysis lesson (as UX03), so the activity is SA's alone.
+    expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis'] });
     for (const id of ['case-analysis', 'requirements-board']) expect(getActivity(id)!.accessibility.textAlternative, id).toMatch(/role="status"/);
     // SA-2a: uml-designer is implemented once SA06 is complete, for the systems-analysis island alone, with its text
     // equivalent written for it (the text version under every diagram, the labelled editor, 「本課的規則」).

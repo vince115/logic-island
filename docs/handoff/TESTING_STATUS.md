@@ -82,6 +82,24 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### UX-2：UX 研究島 UX05–UX09（2026-12-11，批次 97，`ux/2-batch`，接在 FIX-ORDER 之後，+5）
+
+在這個分支上已發布 357 → 362／520（排在前面的 PR 合併之後會再變），UX 研究島 9／15。沒有新的能力、活動或引擎階段。在隔離副本驗證（`47766a6`，main `536ba53` 加上 FIX-ORDER 與本批）：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：226 檔、**6510 passed／0 failed／490 skipped**。略過的是 Java 425 項、科學 Python 56 項（CI 會執行這兩種）、私有題庫 9 項。
+  - 第一次跑有 1 項失敗：`world-paths` 預期 `requirements-board` 也屬於 UX 研究島。UX08 是最後一堂以它列大綱的 UX 課，發布時的活動是 `case-analysis`（同 UX03），所以改了預期，再跑完整一次。
+- Production build 394 個 HTML（FIX-ORDER 389）。初始 JavaScript（gzip）和 FIX-ORDER 相同：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，課程頁 932,710 B。
+- E2E（`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`、`phone-controls`、`model-diagram`、`ml-lessons`，桌機 1440 與 iPhone 13）：**613 passed／9 skipped／0 failed**。五堂的每個練習，起始內容不通過，只用鍵盤填入參考解答後通過；320、375、390 px 的每個控制項都在畫面之內。
+- 看截圖時發現並修正：長條圖只有兩條時，SVG 比「數值軸從 … 開始，不是從 0 開始」的說明窄，那句話被切掉。UX05 的圖切掉 64 px，**已發布的 IXD12 週報草稿的圖切掉 57 px**。`src/lib/case/chart.ts` 的寬度改成放得下說明，圖本身不變；`tests/case-chart.test.tsx` 加一項（修正前失敗）。修正後，9 堂有圖的課，圖裡的每一段文字都在框內。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：UX01–UX09 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 72 次，console 與 page error 0、字面 Markdown 0、水平溢出 0。
+  - 完成流程（桌機）：九堂全對、讀完，重新整理後保留「已完成」，島的進度顯示 9／9 與 6 堂規劃中。
+  - 全課 console 掃描（362 堂，桌機 1280）與 iPhone 13 的 6 堂（UX05–UX09、IXD12）：只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同。
+  - 字級：375 px 與 320 px 各量 362 堂課，5202 個控制項全部不小於 16 px，沒有一頁水平溢出。
+- 洩題掃描：`.next` 與 `origin/main..47766a6` 的歷史，都沒有私有題目的內容。私有題庫只讀取。
+- 沒有涵蓋：`LOGIC_ISLAND_REGIONAL_WORLD=1` 的 build 與 E2E、Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範。手機上決策表的欄位很窄，文字一行一個字；這是既有元件的樣子，這一批沒有改。
+
 ### FIX-ORDER：排序練習的清單不再照答案排列（2026-12-11，`fix/order-lists`，從 main `536ba53` 開始，+0）
 
 - **清單**：SA06、IXD09、IXD12、DSY08 的排序練習，上方情境的清單就照正確的順序列，照抄就能通過。清單改成和練習的起始順序一樣；IXD09 的說明補一句「下面的清單沒有照畫面的順序列」。四堂的版本升為 1.0.1，題目、解答與判定沒有改。
