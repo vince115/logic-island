@@ -653,7 +653,7 @@ export function cloudFromBlueprint(lessonId: string, summary: string, minutes: n
  * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †. MD4 (2026-12-11)
  * builds sequence diagrams, so SA09 has its row. MD5 (2026-12-11) builds activity diagrams and state machines, so SA10
  * has its row; SA11 (design principles) has one on MD3 with its †, and needs nothing more. MD6 (2026-12-12) builds
- * architecture diagrams, so SA12 has its row; the rest wait for a lesson before them or for CA5 and CA6.
+ * architecture diagrams, so SA12 has its row. CA6 (2026-12-12) builds schedules, for SA17; SA17–SA20 get their rows with their lessons.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -689,10 +689,11 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
  * MIS-3a (2026-12-06, MIS0_CASE_ANALYSIS_CAPABILITY.md §14) adds CA7 (derived columns and aggregates), CA8 (charts) and CA9
  * (data-quality rules); UI-3 (2026-12-06, UI0_DESIGN_LAB_CAPABILITY.md "CA4 對比查詢") adds CA4 (the contrast query and
- * colour columns, for UI10 and later SA14); MIS-4a (2026-12-09, MIS0 §16) adds CA10 (the supply-chain cycle simulation).
- * Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA5, CA6 and CA11 are not built).
+ * colour columns, for UI10 and later SA14); MIS-4a (2026-12-09, MIS0 §16) adds CA10 (the supply-chain cycle simulation);
+ * CA6 (2026-12-12, SA0 §28) adds schedules (the critical path method) and a team's velocity, for SA17.
+ * Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA5 and CA11 are not built).
  */
-export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9', 'CA10'];
+export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10'];
 /**
  * The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2 (the
  * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3 (class

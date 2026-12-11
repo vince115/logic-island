@@ -68,8 +68,8 @@ describe('registration: the information-systems island on the case-analysis capa
     for (const id of ['MIS04', 'MIS08']) expect(MIS_SHAPES[id].activity, id).toBe('case-analysis');
     // MIS-3a: CA7, CA8 and CA9 are built, and UI-3 built CA4 (the contrast query); MIS-4a: CA10 (the supply-chain run).
     // CA5, CA6 (SA's names) and CA11 are not.
-    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9', 'CA10']);
-    for (const stage of ['CA5', 'CA6', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
+    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10']);
+    for (const stage of ['CA5', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
   });
   it('lets an MIS lesson be written and validated, and accepts it in the curriculum now that the island is in ISLAND_IDS', () => {
     const meta = misMeta('MIS01'), content: LessonContent = { ...caseLesson(), lessonId: 'MIS01' };

@@ -6,7 +6,7 @@ import { Stepper } from './visualizations';
 import styles from './curriculum.module.css';
 
 /*
- * MIS-4a CA10: the week-by-week explorer of a worked supply example (MIS0 §5.4, §7, §16), loaded lazily (supply-lazy.tsx).
+ * MIS-4a CA10: the week-by-week explorer of a worked supply example (MIS0 §5.4, §7, §16), loaded lazily (explorer-lazy.tsx).
  * Two native controls change the run (information sharing on or off, the forecast), the shared Stepper moves through the
  * weeks (its focus handling, arrow keys, Home and End), and an aria-live line says what every tier received, got,
  * ordered and holds that week. Below it is the whole run as a table, the explorer's text version; the bars are
