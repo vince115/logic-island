@@ -100,6 +100,8 @@
   - 不是伺服器：`/regions/ai` 的請求都在約 90 ms 內完成（CDN `HIT`），主執行緒也沒有忙。
   - 慢的時候，首頁自己的 script chunk 還在載入；推測導覽在等其中一個，還沒有確認是哪一個。要先找出來再決定怎麼修。
   - 測試的等待時間不加長。
+- （2026-12-12，FIX-SELECT 量測時發現，**既有，未修正**）`/learn` 的 4 頁有 11 個選單，手機（390 px）上的字級小於 16 px，Chromium、Firefox、WebKit（Playwright）都一樣：`/learn/array` 2 個、`/learn/bfs` 1 個是 12 px；`/learn/css-grid-playground` 3 個、`/learn/flexbox-playground` 5 個是 13 px。
+  - #163 的 16 px 規則與檢查（`e2e/phone-controls.spec.ts`）只涵蓋課程頁，不含 `/learn`。另開任務處理。
 - （2026-12-08，MIS-3 校對時發現，**全站既有，未修正**）觀念測驗的正確選項常常是最長的一個：MIS01–MIS09 每課 8 題中有 7 或 8 題、UI10 8 題中 7 題、IXD05 8 題中 6 題（SA06 是 4 題）。熟悉考試技巧的學習者可以不讀題就猜中；修正要逐課改寫干擾選項的長度與細節，屬於課程品質的後續工作，不在單一批次裡改。
 - （2026-12-06，**追蹤中的後續工作**）MIS16 需要合格的專業人士審閱（法規相關內容）；審閱完成前不得在任何地方宣稱已審閱。見 MIS0 §9.1a。
 - （2026-12-06，**追蹤中**）UI 設計島（UI01–UI04）的設計控制面板只在 Chromium 與模擬手機（375px、iPhone 13 的裝置描述）驗證過；色彩選擇器、數字欄、滑桿與深色主題還沒有在真機（iOS Safari、Android Chrome）檢查，不能宣稱真機已通過。2026-12-08 以 Playwright 的 WebKit（桌機與 iPhone 13）跑過一次：UI12 的強制狀態以方向鍵切換在 WebKit 失敗（macOS 的鍵盤慣例），UI07 的常見錯誤（`keep-all`）在 WebKit 沒有被抓到（換行結果不同）；Firefox 沒有執行（`docs/planning/CROSS_BROWSER_ACCEPTANCE.md` §4）。
