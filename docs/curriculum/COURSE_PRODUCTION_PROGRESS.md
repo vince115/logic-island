@@ -6,11 +6,11 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 345 |
-| 規劃中課程 | 175 |
+| 已發布課程 | 353 |
+| 規劃中課程 | 167 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 66.3% |
-| 最近一批（第 89 批）完成 | 4 堂（DSY07、DSY08、DSY09、DSY10） |
+| 整體覆蓋率 | 67.9% |
+| 最近一批（第 93 批）完成 | 2 堂（SA08、SA09） |
 | 可完整學完的學習路線 | 4 條（APCS／資訊科學基礎、網路與系統、前端工程、全端部署）／12 條 |
 
 ## 批次
@@ -103,7 +103,10 @@
 | 83 | 2026-12-09 | SA07 | `TBD` | #154 | `1045150` | 在隔離副本（main `8d5e695` 的樹＋本批，與合併 MD2 之後的樹相同）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 MD2 相同）；Vitest 完整 203 檔，6 個 worker，第一次 6335 passed／1 failed／9 skipped（tests/world-review.test.tsx 的 release build 測試 5 秒逾時；單獨執行 MD2 的樹 1448 ms、本批 1422 ms，同樣 6 個 worker 的完整執行 MD2 的樹 6336 passed），第二次 6336 passed／9 skipped；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁；初始 JavaScript 與 MD2 的建置相同（SA07 的頁面同樣 15 個檔案，延後載入的編輯器 chunk 多 34 位元組），CSS 相同；SA07 的 16 張圖在 Chromium 桌機與 375 px 都沒有超出形狀與容器，手機 scrollWidth 375；E2E（model-diagram、case-analysis、curriculum）桌機＋手機 179 passed／1 skipped（既有：剪貼簿只在桌機測），regional-world 的 CS region 4 passed（第一次 Playwright 的環境沒有設世界旗標，四項被略過，補上後重跑）；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描乾淨（私有題庫只讀取）。9 題觀念測驗逐題核對答案與解說。 |
 | 84 | 2026-12-10 | 升版：MIS04、MIS08 | `TBD` | #162 | `a0bca32` | 在隔離副本（SA07 的樹＋本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；受影響的 Vitest 15 個檔案 714 項通過；Vitest 完整執行在沒有其他工作同時執行時 203 個檔案 6,336 項通過（9 項略過；第二次執行的 53 項逾時是我同時在另一個副本跑型別檢查與複製造成的負載，輸出保留）；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁，360 頁的初始 JavaScript 都與 SA07 的建置相同；E2E（桌機＋手機 Chromium）183 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨；兩個進度文件以 --check 確認。 |
 | 85 | 2026-12-09 | DSY04、DSY05、DSY06 | `TBD` | #164 | 未合併 | 主導者在隔離副本（DSY-1 分支合併 main 5215c20 之後再加上本批的樹）執行：TypeScript 0 個錯誤；ESLint 0 個錯誤；Vitest 204 檔 6017 passed／1 failed／430 skipped，唯一失敗是 webcode-states 的狀態課清單少了 DSY05，補上後 18 passed；Production build 360 頁，初始 JavaScript 與 DSY-1 head 逐位元組相同；E2E 桌機＋手機 477 passed／9 skipped／0 failed，DSY 30 項沒有 keyboard-not-covered 標註；渲染矩陣 48 次與完成流程通過；洩題掃描 clean。 合併 main a0bca32（DSY-1、CLD-3a、MIS-BPMN）之後的樹 463edb7：TypeScript、ESLint 0 個錯誤；Vitest 210 檔 6113 passed／430 skipped／0 failed；build 373 個 HTML；初始 JS 與 main 相同，static/chunks 的 97 個 JS 檔內容完全相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons，桌機與手機）495 passed／9 skipped／0 failed；洩題掃描乾淨。 |
-| 89 | 2026-12-11 | DSY07、DSY08、DSY09、DSY10 | `1af1950` | #171 | 未合併 | 主導者在隔離副本執行（內容提交 1af1950）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 210 檔 6123 passed／430 skipped／0 failed；Production build 377 個 HTML，初始 JavaScript 與 main 相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls，桌機與手機）539 passed／9 skipped／2 failed，兩個失敗是手機寬度測試的輔助函式以部分名稱找到三個按鈕（7dc1829 修正，斷言不變），修正後 curriculum 97 passed／1 skipped／0 failed；渲染矩陣 80 次與完成流程通過；全課 console 掃描只有預期清單的 4 堂；375 與 320 px 的 4472 個控制項全部不小於 16 px；洩題掃描乾淨。 |
+| 89 | 2026-12-11 | DSY07、DSY08、DSY09、DSY10 | `1af1950` | #171 | `94cbe9a` | 主導者在隔離副本執行（內容提交 1af1950）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 210 檔 6123 passed／430 skipped／0 failed；Production build 377 個 HTML，初始 JavaScript 與 main 相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls，桌機與手機）539 passed／9 skipped／2 failed，兩個失敗是手機寬度測試的輔助函式以部分名稱找到三個按鈕（7dc1829 修正，斷言不變），修正後 curriculum 97 passed／1 skipped／0 failed；渲染矩陣 80 次與完成流程通過；全課 console 掃描只有預期清單的 4 堂；375 與 320 px 的 4472 個控制項全部不小於 16 px；洩題掃描乾淨。 |
+| 91 | 2026-12-11 | ML01、ML02、ML03、ML04 | `e174bcd` | #179 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-1 一節。 |
+| 90 | 2026-12-11 | DSY11、DSY12 | `76ae560` | #180 | 未合併 | 主導者在隔離副本執行（內容提交 76ae560，從 main 94cbe9a 開始）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 216 檔 6203 passed／435 skipped／0 failed；Production build 379 個 HTML，初始 JavaScript 與 DSY-3 合併後的樹相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls、model-diagram，桌機與手機）563 passed／9 skipped／0 failed；洩題掃描乾淨。合併 main 之前的同一批內容另外跑過渲染矩陣 96 次與完成流程、全課 console 掃描（只有預期清單的 4 堂）、375 與 320 px 的 4565 個控制項（全部不小於 16 px）。#172、#179 合併後併入 main f93ed2f 再跑一次，結果見 docs/handoff/TESTING_STATUS.md 的 DSY-4 一節。 |
+| 93 | 2026-12-11 | SA08、SA09 | `da68f82` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 SA-2c 一節。 |
 
 ## 各區域與島嶼
 
@@ -115,10 +118,10 @@
 | 程式與資訊群島 | 程式語言島 | PL | 20 | 0 | 100.0% |
 | 程式與資訊群島 | 資料庫應用島 | DB | 20 | 0 | 100.0% |
 | 程式與資訊群島 | 計算機網路島 | CN | 20 | 0 | 100.0% |
-| 程式與資訊群島 | 系統分析與設計島 | SA | 7 | 13 | 35.0% |
+| 程式與資訊群島 | 系統分析與設計島 | SA | 9 | 11 | 45.0% |
 | 程式與資訊群島 | 管理資訊系統島 | MIS | 14 | 6 | 70.0% |
 | AI 人工智慧群島 | AI 基礎島 | AIF | 20 | 0 | 100.0% |
-| AI 人工智慧群島 | 機器學習島 | ML | 0 | 25 | 0.0% |
+| AI 人工智慧群島 | 機器學習島 | ML | 4 | 21 | 16.0% |
 | AI 人工智慧群島 | 深度學習島 | DL | 0 | 25 | 0.0% |
 | AI 人工智慧群島 | 大型語言模型島 | LLM | 3 | 22 | 12.0% |
 | AI 人工智慧群島 | 生成式 AI 島 | GEN | 2 | 18 | 10.0% |
@@ -127,7 +130,7 @@
 | 數位設計群島 | UI 設計島 | UI | 15 | 0 | 100.0% |
 | 數位設計群島 | UX 研究島 | UX | 0 | 15 | 0.0% |
 | 數位設計群島 | 互動設計島 | IXD | 14 | 0 | 100.0% |
-| 數位設計群島 | 設計系統島 | DSY | 10 | 2 | 83.3% |
+| 數位設計群島 | 設計系統島 | DSY | 12 | 0 | 100.0% |
 | 網頁與應用開發群島 | 網頁基礎島 | WEB | 15 | 0 | 100.0% |
 | 網頁與應用開發群島 | 前端開發島 | FE | 15 | 0 | 100.0% |
 | 網頁與應用開發群島 | 響應式設計島 | RWD | 12 | 0 | 100.0% |
@@ -304,8 +307,8 @@
 | SA05 | 需求規格與使用者故事 | 完成 | 100% | 活動 requirements-board | 通過 | `TBD` | 已發布 |
 | SA06 | 使用案例建模 | 完成 | 100% | 活動 uml-designer | 通過 | `TBD` | 已發布 |
 | SA07 | 流程建模：DFD 與 BPMN | 完成 | 100% | 活動 process-model | 通過 | `TBD` | 已發布 |
-| SA08 | UML 類別圖 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| SA09 | UML 循序圖 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| SA08 | UML 類別圖 | 完成 | 100% | 活動 uml-designer | 通過 | `da68f82` | 已完成（待合併） |
+| SA09 | UML 循序圖 | 完成 | 100% | 活動 uml-designer | 通過 | `da68f82` | 已完成（待合併） |
 | SA10 | UML 活動圖與狀態圖 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | SA11 | 物件導向設計原則 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | SA12 | 軟體架構風格 | 規劃中 | 大綱 | — | — | — | 規劃中 |
@@ -367,6 +370,36 @@
 | AIF18 | 馬可夫決策過程入門 | 完成 | 100% | dp-table（已實作） | 通過 | `2877687` | 已發布 |
 | AIF19 | 負責任的 AI | 完成 | 100% | dp-table（已實作） | 通過 | `2877687` | 已發布 |
 | AIF20 | AI 基礎島綜合專題 | 完成 | 100% | challenge-stages（已實作） | 通過 | `fbc456a` | 已發布 |
+
+### AI 人工智慧群島 · 機器學習島（ML）
+
+| 課程 | 名稱 | 製作狀態 | 教材完成度 | 互動 | 測試（發布閘門） | Commit | 發布狀態 |
+|---|---|---|---|---|---|---|---|
+| ML01 | 機器學習工作流程 | 完成 | 100% | 活動 data-explorer | 通過 | `e174bcd` | 已完成（待合併） |
+| ML02 | NumPy 與 pandas 資料處理 | 完成 | 100% | 活動 data-explorer | 通過 | `e174bcd` | 已完成（待合併） |
+| ML03 | 探索式資料分析 EDA | 完成 | 100% | 活動 data-explorer | 通過 | `e174bcd` | 已完成（待合併） |
+| ML04 | 資料前處理與資料切分 | 完成 | 100% | 活動 data-explorer | 通過 | `e174bcd` | 已完成（待合併） |
+| ML05 | 線性迴歸 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML06 | 過擬合與欠擬合 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML07 | 正則化：Ridge 與 Lasso | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML08 | k-NN 最近鄰分類 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML09 | 邏輯迴歸 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML10 | 單純貝氏分類器 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML11 | 決策樹 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML12 | 集成學習：Bagging 與隨機森林 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML13 | 梯度提升 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML14 | 支援向量機 SVM | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML15 | 特徵工程 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML16 | k-means 分群 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML17 | 階層式分群與 DBSCAN | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML18 | 主成分分析 PCA | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML19 | 模型評估指標 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML20 | 交叉驗證 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML21 | 不平衡資料處理 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML22 | 超參數調整 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML23 | scikit-learn Pipeline 與模型組合 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML24 | 模型可解釋性 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| ML25 | 機器學習島綜合專題 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 
 ### AI 人工智慧群島 · 大型語言模型島（LLM）
 
@@ -497,12 +530,12 @@
 | DSY04 | 主題與多品牌 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
 | DSY05 | 元件解剖：結構、變體、狀態 | 完成 | 100% | 活動 dom-explorer | 通過 | `TBD` | 已完成（待合併） |
 | DSY06 | 元件 API 規格：屬性與組合 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
-| DSY07 | 把無障礙內建到元件 | 完成 | 100% | 活動 dom-explorer | 通過 | `1af1950` | 已完成（待合併） |
-| DSY08 | 設計系統文件 | 完成 | 100% | 活動 case-analysis | 通過 | `1af1950` | 已完成（待合併） |
-| DSY09 | 版本、變更紀錄與廢棄 | 完成 | 100% | 活動 case-analysis | 通過 | `1af1950` | 已完成（待合併） |
-| DSY10 | 設計到程式：Token 輸出管線 | 完成 | 100% | 活動 dom-explorer | 通過 | `1af1950` | 已完成（待合併） |
-| DSY11 | 治理與貢獻流程 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| DSY12 | 設計系統島綜合專題：一個迷你設計系統 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| DSY07 | 把無障礙內建到元件 | 完成 | 100% | 活動 dom-explorer | 通過 | `1af1950` | 已發布 |
+| DSY08 | 設計系統文件 | 完成 | 100% | 活動 case-analysis | 通過 | `1af1950` | 已發布 |
+| DSY09 | 版本、變更紀錄與廢棄 | 完成 | 100% | 活動 case-analysis | 通過 | `1af1950` | 已發布 |
+| DSY10 | 設計到程式：Token 輸出管線 | 完成 | 100% | 活動 dom-explorer | 通過 | `1af1950` | 已發布 |
+| DSY11 | 治理與貢獻流程 | 完成 | 100% | 活動 process-model | 通過 | `76ae560` | 已完成（待合併） |
+| DSY12 | 設計系統島綜合專題：一個迷你設計系統 | 完成 | 100% | 活動 challenge-stages | 通過 | `76ae560` | 已完成（待合併） |
 
 ### 網頁與應用開發群島 · 網頁基礎島（WEB）
 
