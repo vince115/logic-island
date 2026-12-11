@@ -114,16 +114,21 @@ export function plusStart(points: readonly number[][], k: number, seed: number):
 /** The seed of a k-means++ start: the lesson's seed, and which of the restarts. */
 export const plusSeed = (seed: number, restart: number) => seed * 100 + restart;
 
-export interface Clustering { space: Space; run: Run; k: number; restart: number }
+/** `runs`: every restart; `run` is the one kept. */
+export interface Clustering { space: Space; run: Run; runs: Run[]; k: number; restart: number }
 /** The k-means of a spec (with k replaced when asked): every restart, the least final inertia (the first of equals). */
 export function kMeans(d: MlDataset, spec: ClusterSpec, k = spec.k, space = spaceOf(d, spec)): Clustering {
-  if ('rows' in spec.init) return { space, run: lloyd(space.points, spec.init.rows.slice(0, k).map(r => [...space.points[r - 1]])), k, restart: 0 };
-  let best: Clustering | undefined;
-  for (let t = 0; t < (spec.restarts ?? 1); t++) {
-    const run = lloyd(space.points, plusStart(space.points, k, plusSeed(spec.init.plus, t)));
-    if (!best || finalOf(run).updated < finalOf(best.run).updated) best = { space, run, k, restart: t };
+  if ('rows' in spec.init) {
+    const run = lloyd(space.points, spec.init.rows.slice(0, k).map(r => [...space.points[r - 1]]));
+    return { space, run, runs: [run], k, restart: 0 };
   }
-  return best!;
+  const runs: Run[] = [];
+  let restart = 0;
+  for (let t = 0; t < (spec.restarts ?? 1); t++) {
+    runs.push(lloyd(space.points, plusStart(space.points, k, plusSeed(spec.init.plus, t))));
+    if (finalOf(runs[t]).updated < finalOf(runs[restart]).updated) restart = t;
+  }
+  return { space, run: runs[restart], runs, k, restart };
 }
 export const finalOf = (run: Run) => run.rounds[run.rounds.length - 1];
 
@@ -156,12 +161,24 @@ export function elbow(d: MlDataset, spec: ClusterSpec, space = spaceOf(d, spec))
 
 /** Why the answer of a clustering could differ elsewhere: a tie or an empty cluster in some round, or no end. */
 export function clusteringDoubt(c: Clustering): string | undefined {
-  if (!c.run.settled) return `k-means does not settle within ${MAX_CLUSTER_ROUNDS} rounds`;
-  const r = c.run.rounds.findIndex(x => x.tied.length > 0);
-  if (r >= 0) return `in round ${r + 1}, row ${c.run.rounds[r].tied[0] + 1} is as near to two centers: which it joins is up to rounding`;
-  const e = c.run.rounds.findIndex(x => x.empty.length > 0);
-  if (e >= 0) return `in round ${e + 1}, ${clusterName(c.run.rounds[e].empty[0])} has no point (scikit-learn would move its center)`;
+  for (const [t, run] of c.runs.entries()) {
+    const which = c.runs.length > 1 ? `restart ${t + 1}: ` : '';
+    if (!run.settled) return `${which}k-means does not settle within ${MAX_CLUSTER_ROUNDS} rounds`;
+    const r = run.rounds.findIndex(x => x.tied.length > 0);
+    if (r >= 0) return `${which}in round ${r + 1}, row ${run.rounds[r].tied[0] + 1} is as near to two centers: which it joins is up to rounding`;
+    const e = run.rounds.findIndex(x => x.empty.length > 0);
+    if (e >= 0) return `${which}in round ${e + 1}, ${clusterName(run.rounds[e].empty[0])} has no point (scikit-learn would move its center)`;
+  }
+  const best = finalOf(c.run), rival = c.runs.findIndex((run, t) => t !== c.restart && Math.abs(finalOf(run).updated - best.updated) <= TIE * best.updated
+    && finalOf(run).assign.some((a, i) => a !== best.assign[i]));
+  if (rival >= 0) return `restarts ${c.restart + 1} and ${rival + 1} end with the same inertia but ${samePartition(finalOf(c.runs[rival]).assign, best.assign) ? 'other cluster numbers' : 'different clusters'}`;
   return undefined;
+}
+
+/** Whether two labelings split the rows the same way, whatever the numbers. */
+export function samePartition(a: readonly number[], b: readonly number[]): boolean {
+  const ab = new Map<number, number>(), ba = new Map<number, number>();
+  return a.every((x, i) => (ab.get(x) ?? (ab.set(x, b[i]), b[i])) === b[i] && (ba.get(b[i]) ?? (ba.set(b[i], x), x)) === x);
 }
 
 export function clusterProblems(d: MlDataset, spec: ClusterSpec): string[] {

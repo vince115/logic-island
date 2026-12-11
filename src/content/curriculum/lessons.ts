@@ -460,6 +460,8 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML14: { blueprint: 'classification-explorer', activity: 'classification-explorer', python: true },
   // ML-4c: feature engineering (ENG-ML6a), the data explorer's feature explorer.
   ML15: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
+  // ML-5a: k-means (ENG-ML7a, ME5).
+  ML16: { blueprint: 'clustering-explorer', activity: 'clustering-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
