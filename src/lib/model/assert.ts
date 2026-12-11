@@ -5,6 +5,7 @@ import { sameMultiplicity } from './multiplicity';
 import { kindLabel, normName, profileOf, quote, spaced } from './profiles';
 import { ruleFailures } from './rules';
 import { fragmentProblem, messageProblem, orderProblem, sequenceReference } from './sequence-assert';
+import { runProblem, transitionProblem } from './state-assert';
 import type { ModelAssertion, ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelMemberTerm, ModelNode, ModelTerm } from './types';
 
 /*
@@ -16,7 +17,8 @@ import type { ModelAssertion, ModelContext, ModelDiagram, ModelEdge, ModelExerci
  * is `in` its pool like an element is in its group; relationships told apart by label get the label in their id). MD3:
  * members of a class, and the multiplicities at a relationship's ends; fromReference also checks every member the
  * reference's classes have and how many each class has, and the member bank's distractors become no-member checks.
- * MD4: messages, their order in a scenario and the fragments around them (sequence-assert.ts).
+ * MD4: messages, their order in a scenario and the fragments around them (sequence-assert.ts). MD5: a transition's
+ * guard and action, and what a state machine does with a sequence of events (state-assert.ts).
  */
 
 const unit = (of: 'node' | 'edge' | 'group' | 'member', edge = '條') => of === 'edge' ? edge : '個';
@@ -83,7 +85,7 @@ function rawMessage(a: ModelAssertion, d: ModelDiagram, ctx: ModelContext): stri
       const same = edges.filter(e => e.kind === a.kind), right = info?.directed === false ? same : same.filter(forward);
       if (right.length) {
         const labelled = a.edgeLabel === undefined ? right : right.filter(e => normName(e.label ?? '') === normName(a.edgeLabel!));
-        if (labelled.length) return a.ends ? endsMessage(a, labelled, forward, kindLabel(p, a.kind)) : undefined;
+        if (labelled.length) return a.ends ? endsMessage(a, labelled, forward, kindLabel(p, a.kind)) : transitionProblem(a, labelled);
         const what = info?.labelName ?? '標籤';
         return right.some(e => e.label?.trim()) ? `${quote(a.from)} ${kindLabel(p, a.kind)} ${quote(a.to)} 的${what}不對。` : `${quote(a.from)} ${kindLabel(p, a.kind)} ${quote(a.to)} 還沒有寫出${what}。`;
       }
@@ -131,6 +133,7 @@ function rawMessage(a: ModelAssertion, d: ModelDiagram, ctx: ModelContext): stri
       const chosen = found[0].visibility;
       return `${quote(a.of)}的${what}${chosen ? `可見性不對（你選的是${VISIBILITY_NAMES[chosen]}）` : '還沒有寫出可見性'}。`;
     }
+    case 'run': return runProblem(a, d);
     case 'order': return orderProblem(a, d);
     case 'fragment': return fragmentProblem(a, d);
     case 'path': case 'no-path': {
@@ -167,11 +170,12 @@ export function fromReference(reference: ModelDiagram): ModelAssertion[] {
   for (const e of reference.edges) {
     const a = nodes.get(e.from)?.name ?? e.from, b = nodes.get(e.to)?.name ?? e.to;
     const [from, to] = p.edges[e.kind]?.directed === false ? [a, b].sort() : [a, b];
-    const by = p.edges[e.kind]?.byLabel && e.label ? `:${e.label}` : '';
+    // MD5: a state machine's transitions with the same event are told apart by their guards.
+    const state = reference.notation === 'state', by = `${p.edges[e.kind]?.byLabel && e.label ? `:${e.label}` : ''}${e.guard ? ` [${e.guard}]` : ''}`;
     // MD4: a message drawn twice (in two parts of a fragment) is one check; ref:order asks for both.
     if (out.some(x => x.id === `ref:edge:${e.kind}:${from}>${to}${by}`)) continue;
     out.push({ id: `ref:edge:${e.kind}:${from}>${to}${by}`, label: spaced(`參考模型的${kindLabel(p, e.kind)}`), check: 'edge', kind: e.kind, from, to, ...e.label ? { edgeLabel: e.label } : {},
-      ...e.ends?.from || e.ends?.to ? { ends: from === a ? e.ends : { from: e.ends.to, to: e.ends.from } } : {} });
+      ...e.ends?.from || e.ends?.to ? { ends: from === a ? e.ends : { from: e.ends.to, to: e.ends.from } } : {}, ...state ? { guard: e.guard ?? '', action: e.action ?? '' } : {} });
   }
   // MD3: what each class holds, and exactly that many members (only when the reference writes members at all).
   if (reference.nodes.some(n => n.members?.length)) for (const n of reference.nodes) {

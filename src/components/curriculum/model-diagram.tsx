@@ -7,6 +7,7 @@ import styles from './db-activities.module.css';
 import { ClassDiagramSvg, ClassLegend } from './model-class-view';
 import { FlowDiagramSvg } from './model-flow-view';
 import { SequenceDiagramSvg, SequenceLegend, SequenceText } from './model-sequence-view';
+import { ActivityLegend, StateLegend, StateTableView } from './model-state-view';
 import { BAD, INK, PAPER, SHAPE } from './model-style';
 
 /*
@@ -20,7 +21,8 @@ import { BAD, INK, PAPER, SHAPE } from './model-style';
  * dashed outline and 「（違反：…）」 in the text version.
  * MD2: notations with the layered layout (BPMN, DFD) are drawn by model-flow-view.tsx; `context` gives a DFD its level
  * and numbers (the diagram it refines). MD3: class diagrams are drawn by model-class-view.tsx. MD4: sequence diagrams by
- * model-sequence-view.tsx; on narrow screens only their text version, the numbered messages, is shown.
+ * model-sequence-view.tsx; on narrow screens only their text version, the numbered messages, is shown. MD5: activity and
+ * state diagrams are layered too; a state machine's text version ends with its state table (model-state-view.tsx).
  */
 
 const DASHED = new Set(['include', 'extend']);
@@ -73,6 +75,7 @@ export function ModelDiagramView({ diagram, title, at, violations, context }: {
       <strong>{title}（文字版）</strong>
       {sequence ? <SequenceText diagram={diagram} violations={violations}/>
         : <ul>{describeModel(diagram, violations, context).map((line, i) => <li key={i}>{line}</li>)}</ul>}
+      {diagram.notation === 'state' && <StateTableView diagram={diagram} title={title}/>}
     </figcaption>
   </figure>;
 }
@@ -103,6 +106,8 @@ export function ModelLegend({ notation }: { notation: ModelDiagram['notation'] }
   const p = PROFILES[notation];
   if (notation === 'class') return <ClassLegend p={p}/>;
   if (notation === 'sequence') return <SequenceLegend p={p}/>;
+  if (notation === 'activity') return <ActivityLegend p={p}/>;
+  if (notation === 'state') return <StateLegend p={p}/>;
   if (notation === 'bpmn') return <ul className={styles.erLegend} aria-label={`${p.name}符號說明`}>
     <li><span aria-hidden>○</span>{kindLabel(p, 'start')}（細線圓）；{kindLabel(p, 'end')}（粗線圓）</li>
     <li><span aria-hidden>▢</span>{kindLabel(p, 'task')}（圓角方框）</li>

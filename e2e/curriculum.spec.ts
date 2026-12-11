@@ -127,7 +127,7 @@ test('課綱目錄：二十七座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   // WEB-1 to WEB-5: 網頁基礎島 lists its 15 lessons, all written since WEB-5.
   await expect(page.getByRole('region', { name: /網頁基礎島/ }).getByRole('listitem')).toHaveCount(15);
   // SA-1: 系統分析與設計島 lists its 20 lessons: SA01–SA05 are links, the other 15 are marked 規劃中 and not linked.
-  // SA-2a: + SA06: six links, the other 14 規劃中. SA-2b: + SA07: seven links, the other 13 規劃中. SA-2c: + SA08–SA09: nine, the other 11.
+  // SA-2a: + SA06: six links, the other 14 規劃中. SA-2b: + SA07: seven links, the other 13 規劃中. SA-2c: + SA08–SA09: nine, the other 11. SA-3: + SA10–SA11: eleven, the other 9.
   const sa = page.getByRole('region', { name: /系統分析與設計島/ });
   await expect(sa.getByRole('listitem')).toHaveCount(20);
   await expect(sa.locator('ol a')).toHaveCount(openOn('systems-analysis'));
@@ -150,7 +150,7 @@ test('課綱目錄：二十七座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(ui.locator('ol a')).toHaveCount(15);
   for (const l of lessons.filter(l => l.islandId === 'ui-design')) await expect(ui.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(ui.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(0);
-  // UX-1: UX 研究島 lists its 15 lessons: the published ones (UX01–UX04 at UX-1) are links, the rest are marked 規劃中.
+  // UX-1: UX 研究島 lists its 15 lessons: the published ones (UX01–UX04 at UX-1, + UX05–UX09 at UX-2) are links, the rest are marked 規劃中.
   const ux = page.getByRole('region', { name: /UX 研究島/ });
   await expect(ux.getByRole('listitem')).toHaveCount(15);
   await expect(ux.locator('ol a')).toHaveCount(openOn('ux-research'));
@@ -554,12 +554,15 @@ test('基礎程式島整體完成：20 堂都完成後，目錄與 F20 都顯示
 });
 
 
-test('所有完整教材：每頁都沒有水平溢出，長程式碼、樹與圖只在自己的區塊內捲動', async ({ page }) => {
+// GOV-CI-02 (2026-12-12): sixty lessons a test, each group with the time the whole sweep had. On GitHub's runner 362 in
+// one test passed 180 s; the number of lessons grows, the time for a group does not.
+const SWEEP = 60, sweepLessons = lessons.filter(l => l.lessonStatus === 'complete');
+for (let from = 0; from < sweepLessons.length; from += SWEEP) test(`所有完整教材（第 ${from + 1} 堂起）：每頁都沒有水平溢出，長程式碼、樹與圖只在自己的區塊內捲動`, async ({ page }) => {
   // Time for the whole sweep, not a speed check: nothing here measures how fast a page is. On Production, Playwright's
   // WebKit took up to 300 s for the 318 lessons with one worker and nothing else running (iPhone 13; 80 s on desktop),
   // Chromium about 80 s (CROSS_BROWSER_ACCEPTANCE §6.4). Chromium keeps 180 s; other engines get twice the slowest run.
   test.setTimeout(engineOf(page) === 'chromium' ? 180_000 : 600_000);
-  for (const lesson of lessons.filter(l => l.lessonStatus === 'complete')) {
+  for (const lesson of sweepLessons.slice(from, from + SWEEP)) {
     await page.goto(`/curriculum/${lesson.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(lesson.title);
     expect(await noOverflow(page), lesson.lessonId).toBeLessThanOrEqual(0);
@@ -638,9 +641,9 @@ test('互動設計島 IXD04–IXD14 在 320、375、390 px：頁面不水平捲�
   await boardsFitPhones(page, ixd);
 });
 
-test('UX 研究島 UX01–UX04 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
+test('UX 研究島 UX01–UX09 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
   const ux = lessons.filter(l => l.islandId === 'ux-research');
-  expect(ux.map(l => l.lessonId)).toEqual(['UX01', 'UX02', 'UX03', 'UX04']);
+  expect(ux.map(l => l.lessonId)).toEqual(['UX01', 'UX02', 'UX03', 'UX04', 'UX05', 'UX06', 'UX07', 'UX08', 'UX09']);
   test.setTimeout(90_000 * ux.length);
   await boardsFitPhones(page, ux);
 });

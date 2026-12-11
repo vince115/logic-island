@@ -97,12 +97,15 @@ function Matrix({ e, answer, set, failures }: { e: Kind<'matrix'>; answer: CaseA
     <ul className={activities.results}>{[...new Set(e.rules.map(r => r.label))].map(label => <li key={label}>{label}</li>)}</ul>
     {e.rows.map(r => {
       const mine = failures?.filter(f => f.key === r.id || f.key?.startsWith(`${r.id}|`)) ?? [];
-      return <fieldset key={r.id} className={`${activities.term} ${styles.matrixRow}`} data-ok={failures ? !mine.length : undefined}>
+      // FIX-ORDER: a row left blank is not marked as right while the matrix is not: it would say the row needs nothing.
+      const unanswered = !!failures?.length && !mine.length && e.columns.every(c => !answer[matrixKey(r.id, c.id)]);
+      return <fieldset key={r.id} className={`${activities.term} ${styles.matrixRow}`} data-ok={failures && !unanswered ? !mine.length : undefined}>
         <legend>{r.label}</legend>
         <div className={styles.cells}>{e.columns.map(c => <label key={c.id} className={styles.cell}><span>{c.label}</span>
           <select aria-label={`${r.label} × ${c.label}`} value={answer[matrixKey(r.id, c.id)] ?? ''} onChange={ev => set(matrixKey(r.id, c.id), ev.target.value)}>
             <option value="">（空白）</option>{e.values.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
           </select></label>)}</div>
+        {unanswered && <p className={base.muted}>未作答</p>}
         <Feedback failures={mine}/>
       </fieldset>;
     })}

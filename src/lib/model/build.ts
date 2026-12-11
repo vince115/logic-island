@@ -1,7 +1,7 @@
 import type { ModelDiagram, ModelEdge, ModelFragment, ModelGroup, ModelMember, ModelMemberTerm, ModelNode, ModelVisibility } from './types';
 
 /*
- * Builders for lesson content (SA07, MIS04, MIS08): a diagram written with names instead of ids. The engine, the
+ * Builders for lesson content (SA07 on, MIS04, MIS08): a diagram written with names instead of ids. The engine, the
  * drawing and the editor never import this module; a lesson's content calls it once, when the content is loaded.
  */
 
@@ -67,4 +67,26 @@ export function sequence(spec: { nodes: [kind: string, name: string, type?: stri
   const nodes: ModelNode[] = spec.nodes.map(([kind, name, type], i) => ({ id: `${prefix}n${i + 1}`, kind, name, ...type ? { type } : {} }));
   const fragments = (spec.fragments ?? []).map(([kind, parts], i): ModelFragment => ({ id: `${prefix}f${i + 1}`, kind, operands: parts.map(([guard, first, last]) => ({ guard, first: `${prefix}e${first}`, last: `${prefix}e${last}` })) }));
   return { notation: 'sequence', nodes, edges: links(nodes, spec.messages ?? [], prefix), ...fragments.length ? { fragments } : {} };
+}
+
+/** MD5: an activity diagram from names: partitions, elements [kind, name, the partition it is in] and control flows [from, to, guard]. */
+export function activity(spec: { partitions?: string[]; nodes: [kind: string, name: string, where?: string][]; flows?: [from: string, to: string, guard?: string][] }, prefix = ''): ModelDiagram {
+  const groups: ModelGroup[] = (spec.partitions ?? []).map((name, i) => ({ id: `${prefix}g${i + 1}`, kind: 'partition', name }));
+  const nodes: ModelNode[] = spec.nodes.map(([kind, name, where], i) => ({ id: `${prefix}n${i + 1}`, kind, name, ...where ? { in: groups.find(g => g.name === where)?.id ?? `missing:${where}` } : {} }));
+  return { notation: 'activity', nodes, edges: links(nodes, (spec.flows ?? []).map(([from, to, guard]): Link => ['flow', from, to, guard]), prefix), ...groups.length ? { groups } : {} };
+}
+
+/** MD5: a transition's text as it is written: 「付款 [金額正確] / 寄收據」. */
+function transition(text: string): Pick<ModelEdge, 'label' | 'guard' | 'action'> {
+  const m = /^([^[\]/]*)(?:\[([^\]]*)\])?\s*(?:\/(.*))?$/.exec(text);
+  if (!m) throw new Error(`not a transition: ${text}`);
+  const [event, guard, action] = m.slice(1).map(x => x?.trim());
+  return { ...event ? { label: event } : {}, ...guard ? { guard } : {}, ...action ? { action } : {} };
+}
+/** MD5: a state machine from names: elements [kind, name], transitions [from, to, 「事件 [守衛] / 動作」], its events, and the events each state ignores. */
+export function machine(spec: { nodes: [kind: string, name: string][]; transitions?: [from: string, to: string, text?: string][]; events?: string[]; ignores?: [state: string, events: string[]][] }, prefix = ''): ModelDiagram {
+  const nodes: ModelNode[] = spec.nodes.map(([kind, name], i) => ({ id: `${prefix}n${i + 1}`, kind, name })), list = spec.transitions ?? [];
+  const edges = links(nodes, list.map(([from, to]): Link => ['transition', from, to]), prefix).map((e, i) => ({ ...e, ...transition(list[i][2] ?? '') }));
+  const ignores = (spec.ignores ?? []).flatMap(([name, events]) => events.map(event => ({ node: nodes.find(n => n.name === name)?.id ?? `missing:${name}`, event })));
+  return { notation: 'state', nodes, edges, ...spec.events ? { events: spec.events } : {}, ...ignores.length ? { ignores } : {} };
 }

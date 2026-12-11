@@ -191,11 +191,13 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // SA-2a (2026-12-06): + 使用案例與建模 (SA06, the first lesson on model-diagram MD1); SA07 on wait for MD2–MD4.
   // SA-2b (2026-12-09): + SA07 (process modeling, model-diagram MD2) in 使用案例與建模; SA08 on wait for MD3–MD4.
   // SA-2c (2026-12-11): + SA08 (class diagrams, MD3) and SA09 (sequence diagrams, MD4) in 使用案例與建模; SA10 on wait for MD5–MD6.
+  // SA-3 (2026-12-11): + SA10 (activity and state diagrams, MD5) in 使用案例與建模, and 設計原則 (SA11, object-oriented design principles; SA12 on wait for MD6).
   'systems-analysis': [
     { title: '開發生命週期與方法', summary: '規劃、分析、設計、實作、測試、部署與維護七個階段的目的、交付物與檢查點，利害關係人與系統分析師，缺陷越晚發現修正越貴；瀑布、V 模型、螺旋、迭代增量與敏捷，敏捷宣言、Scrum 的角色、事件與產出物、Kanban 的 WIP 限制，以決策表依專案條件選擇方法', lessonIds: range('SA', 1, 2) },
     { title: '可行性與提案', summary: '技術、經濟、營運與時程可行性，以固定規則算出回收期、ROI 與 NPV 及各指標的限制，一頁提案的問題陳述、可量測目標與範圍，範圍蔓延的早期徵兆', lessonIds: range('SA', 3, 3) },
     { title: '需求', summary: '利害關係人分析、訪談、問卷、觀察、工作坊與原型的選擇、不帶誘導的問題，從訪談逐字稿整理需求候選、衝突與待確認的問題；功能與非功能需求、可驗證的敘述、INVEST 的使用者故事、Given–When–Then 驗收條件、MoSCoW 與容量、需求追溯矩陣', lessonIds: range('SA', 4, 5) },
-    { title: '使用案例與建模', summary: '參與者是角色而不是職稱或某個人，其他系統也可以是參與者，系統邊界決定範圍，以「動詞＋受詞」命名粒度合適的使用案例；include、extend 與一般化，分辨 UML 的規定與本課的規則；主要、替代與例外流程及前後置條件的使用案例描述，與使用者故事比較粒度與用途；DFD 的環境圖、分層、編號與平衡，黑洞與奇蹟；BPMN 的事件、工作、互斥與平行閘道、池、泳道與訊息流，結構化的迴圈；現況與改善後的流程，何時用 DFD、何時用 BPMN；UML 類別圖的類別、屬性與操作、多重性、聚合與組合、繼承與介面，名詞與動詞分析，領域模型與設計類別圖，對應到類別骨架；UML 循序圖的生命線、同步與非同步訊息、控制權、alt、opt 與 loop 片段，從使用案例推導，並與類別圖對照', lessonIds: range('SA', 6, 9) },
+    { title: '使用案例與建模', summary: '參與者是角色而不是職稱或某個人，其他系統也可以是參與者，系統邊界決定範圍，以「動詞＋受詞」命名粒度合適的使用案例；include、extend 與一般化，分辨 UML 的規定與本課的規則；主要、替代與例外流程及前後置條件的使用案例描述，與使用者故事比較粒度與用途；DFD 的環境圖、分層、編號與平衡，黑洞與奇蹟；BPMN 的事件、工作、互斥與平行閘道、池、泳道與訊息流，結構化的迴圈；現況與改善後的流程，何時用 DFD、何時用 BPMN；UML 類別圖的類別、屬性與操作、多重性、聚合與組合、繼承與介面，名詞與動詞分析，領域模型與設計類別圖，對應到類別骨架；UML 循序圖的生命線、同步與非同步訊息、控制權、alt、opt 與 loop 片段，從使用案例推導，並與類別圖對照；UML 活動圖的決策與合併、分叉與匯合、泳道，狀態圖的狀態、事件、守衛與動作，不可達的狀態與沒有交代的事件，轉寫成 switch 與狀態表', lessonIds: range('SA', 6, 10) },
+    { title: '設計原則', summary: '內聚與耦合，以資訊專家與建立者決定方法放在哪個類別；SOLID 五項原則與違反的徵兆；以介面把相依轉向，重構而不改變行為，並分辨什麼時候不必抽象', lessonIds: ['SA11'] },
   ],
   // MIS-0 (2026-12-04): the information-systems island is prepared for authoring; its units come with its first lessons (MIS-1).
   // MIS-1 (2026-12-04): the island's first units, MIS01–MIS03 on case-analysis; MIS04 on wait for the owner decision and CA7–CA11.
@@ -229,10 +231,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '資料密集介面與綜合專題', summary: '表格文字靠左、數字靠右並使用等寬數字，依情境選擇密集或舒適的列高，表頭和資料分得出來，灰色小字也達到 AA；儀表板讓主要指標最大最前、相關指標成組，判斷問題該用表格、圖還是單一數字回答，窄螢幕上的表格在自己的區域裡捲動或重排，頁面本身不左右捲動；綜合專題把一個畫面從評估到改版走完：先把問題分成標準、本課規範與設計指引，再分五關修正層級與分組、格線與間距、字體、語意 token 與深色主題、元件狀態，最後寫成可以檢查的設計說明', lessonIds: range('UI', 14, 15) },
   ],
   // UX-1 (2026-12-11): UX 研究島 opens with its first units: UX01–UX03 (what UX is, the process, the plan) and UX04
-  // (interviews); UX05 and UX06 join the second one in UX-2.
+  // (interviews). UX-2 (2026-12-11): UX05 and UX06 (surveys, observation) join the second one, and 研究整理與呈現 opens
+  // with UX07–UX09 (affinity diagrams, personas and JTBD, journey maps).
   'ux-research': [
     { title: '體驗、流程與研究計畫', summary: '使用者體驗、可用性與介面設計的分別，可用性的五個要素，假設、研究發現與個人意見；以使用者為中心的設計原則與雙鑽石的四個階段，迭代與研究設計的時程，以 BPMN 畫出有迴圈的設計流程；把模糊的需求改寫成研究問題，依問題選擇研究方法，一頁研究計畫、知情同意與資料保護的原則', lessonIds: range('UX', 1, 3) },
-    { title: '質性與量化研究', summary: '使用者訪談能回答與不能回答的問題，不帶引導的問題，漏斗式的訪談大綱與追問，把筆記分成行為、情境與意見，分開說的與做的', lessonIds: range('UX', 4, 4) },
+    { title: '質性與量化研究', summary: '使用者訪談能回答與不能回答的問題，不帶引導的問題，漏斗式的訪談大綱與追問，把筆記分成行為、情境與意見；問卷的題目、選項、題型與量表，抽樣與回收率，以比例、平均與分布解讀結果並說出限制；情境訪查與師徒模式，什麼時候看、什麼時候問，說法與行為的落差，把觀察整理成紀錄', lessonIds: range('UX', 4, 6) },
+    { title: '研究整理與呈現', summary: '把紀錄拆成一張一件事的便條，以親和圖由下而上歸成主題，寫成有證據的洞察；依做法分組的人物誌，檢查依據、避免刻板印象，用 JTBD 寫出使用者要完成的工作；旅程地圖的階段、接觸點、感受與痛點，讀懂情緒曲線，把痛點改寫成機會並決定先改哪裡', lessonIds: range('UX', 7, 9) },
   ],
   // IXD-0 (2026-12-07): the interaction-design island is prepared for authoring; its units come with its first lessons (IXD-1).
   // IXD-1a (2026-12-07): the island's first unit, its three Beginner lessons IXD01–IXD03 (IXD04 on, Intermediate, start the next units).
