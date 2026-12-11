@@ -118,6 +118,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 - 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了面板檢查所列的文字與外框。
 
+### ENG-ML1b（PY1）：科學 Python 的驗證環境（2026-12-11，`ml/1b-python-env`，疊在 `ml/1-data-explorer`，+0）
+
+CI 以鎖定版本的 NumPy、pandas、scikit-learn 實際執行課程的 Python。規格、實測數據與失敗封閉的證據在 [ML1B](../curriculum/ML1B_SCIENTIFIC_PYTHON.md)。不發布課程，網站不執行 Python。
+
+- 新測試：`tests/python-environment.test.tsx`（鎖定檔、頁面顯示的版本、靜態檢查、四種標示；到處都跑）、`tests/python-science.test.ts`（實際執行；本機沒有設 `LOGIC_ISLAND_SCIENCE_PYTHON` 時略過，CI 一律失敗）。
+- 改到的既有測試：`curriculum-code`、`python-capability` 跳過宣告了環境的課（目前 0 堂），其他課的規則不變。
+- 結果（隔離副本，裝有科學環境）：
+  - Vitest 完整 215 檔，6595 passed／9 skipped／0 failed。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；兩份產生的進度文件 `--check` 通過；build 輸出的洩題掃描乾淨。
+  - Production build 378 頁。與 main `2e30f8b` 相比，341 個課程頁仍是各多 616 B，和 ENG-ML1a 相同；PY1 沒有增加初始 JavaScript。
+  - 暫時把 AIF04 標成使用這個環境（不提交），在開發伺服器看課程頁：375 px（兩種主題）與 1280 px 沒有水平捲動，console 沒有錯誤或警告。之後把說明裡的小標改成和內文同樣大小，重看一次；完整測試與 build 沒有因此重跑。
+- 沒有涵蓋：還沒有課程使用這個環境，所以課程頁上的說明只有元件測試；第一堂是 ML02。
+
 ### ENG-ML1a：`ml-explorer` 能力與 data-explorer（2026-12-11，`ml/1-data-explorer`，疊在 main `2e30f8b`，之後合併 `dc7641b`（只有文件），+0）
 
 機器學習島的第一個引擎階段（ME0）：資料集、六種檢視的探索器、四種練習。規格與作者指引在 [ML1A_DATA_EXPLORER](../curriculum/ML1A_DATA_EXPLORER.md)。不發布課程，也不登錄機器學習島（隨 ML-1）。
