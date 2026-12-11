@@ -95,7 +95,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **E2E**（桌機＋手機 Chromium，2 個 worker）：295 項通過、9 項跳過（既有的條件跳過）、0 項失敗（`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`、`island-interactions`、`navigation`）。
   - **瀏覽器預覽**（隔離副本裡暫時把兩張圖與練習放進 SA09，沒有提交）：1440 與 375 px 沒有水平溢出與 console 錯誤，只用編輯器的控制項做出參考圖並通過檢查。
   - 之後只改了一處：送出的事件清單恢復編號。改完重跑模型的 13 個測試檔（391 項通過）、TypeScript、ESLint 與 build（頁面內容與初始 JavaScript 同上），沒有重跑完整的 Vitest 與 E2E。
+- **合併 main `43aa305`（#184 SA-2、#183 UX-1、#182 ENG-ML2a、#185 FIX-ML03、#178 GOV-01，已發布 357）之後全部重跑**（隔離副本，同樣的設定；合併提交 `c221d02`，衝突只有 SA0 一處，程式沒有衝突；基準是 main `43aa305`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）226 個檔案：6,955 項通過、65 項跳過（私有題庫 9、科學 Python 56，後者由 CI 的 `ml-python` 執行）、0 項失敗。
+  - Production build：394 個 HTML，和 main 相同；看得見的內容全部相同，386 頁正規化之後逐位元組相同，另外 8 頁（有模型編輯器的 SA06–SA09、MIS04、MIS08、UX02、DSY11）只差在 `<head>` 多一個編輯器樣式檔的連結。打包重新分檔：模型編輯器與 `webcode-next` 的樣式離開共用檔，CSS 的規則沒有增減，其他頁面的樣式少約 2.7 KB；FE10 與 FE15 的 Next 面板在 iPhone 13 模擬下的樣式和 main 相同。每一頁初始 JavaScript 的位元組數相同；延後載入的編輯器 chunk 由 148,272／46,334 變成 175,690／53,809 位元組（原始／gzip）。
+  - E2E（同樣六個檔案，2 個 worker）：317 項通過、9 項跳過（既有的條件跳過）、0 項失敗。兩個進度文件 `--check` 通過；洩題掃描（`origin/main..HEAD`）乾淨。
 - **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會選守衛與動作、勾忽略的事件、送出事件（要等 SA10）；Firefox、WebKit、螢幕閱讀器與真機。
+
+### SA-2 的合併與 Production 驗證（#184，2026-12-11，main `43aa305`）
+
+Vercel 在 `43aa305` 部署完成之後，對正式網站（只讀取）檢查，全部通過：
+
+- 檢查程式（桌機 1280 與模擬的 iPhone 13）92 項：SA08、SA09 回 200、從 `/curriculum` 連得到、範例都有文字版、各有 3 個建圖練習與測驗、「UML 的規定」與「本課的規則」分開寫、SA09 有「依情境展開」、SA08 的程式可以切換四種語言；`/learn` 寫 357 堂；SA06、SA07、MIS04、MIS08、DSY11 的編輯器照舊，SA01、F03、ML01、首頁與 `/curriculum` 不下載編輯器；手機沒有水平捲動；沒有 console 或頁面錯誤。第一次執行有 3 項沒通過，都是檢查程式寫錯（沒有去掉 React 的註解；手機上循序圖以文字版顯示，卻去數圖），改正後通過。
+- E2E（`model-diagram` 與 `curriculum` 的 8 項測試 × 桌機與手機，同一個提交）：16 項通過。SA08、SA09 的六個建圖練習在正式網站上都只用鍵盤從起始圖做到參考圖並通過檢查。
+- 沒有涵蓋：Firefox、WebKit、螢幕閱讀器與真機。
 
 ### SA-2c：SA08 UML 類別圖、SA09 UML 循序圖（2026-12-11，`sa/2c-class-sequence`，接在 ENG-MD4 之後）
 

@@ -107,7 +107,7 @@
 | 91 | 2026-12-11 | ML01、ML02、ML03、ML04 | `e174bcd` | #179 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-1 一節。 |
 | 90 | 2026-12-11 | DSY11、DSY12 | `76ae560` | #180 | `45e0ef9` | 主導者在隔離副本執行（內容提交 76ae560，從 main 94cbe9a 開始）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 216 檔 6203 passed／435 skipped／0 failed；Production build 379 個 HTML，初始 JavaScript 與 DSY-3 合併後的樹相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls、model-diagram，桌機與手機）563 passed／9 skipped／0 failed；洩題掃描乾淨。合併 main 之前的同一批內容另外跑過渲染矩陣 96 次與完成流程、全課 console 掃描（只有預期清單的 4 堂）、375 與 320 px 的 4565 個控制項（全部不小於 16 px）。#172、#179 合併後併入 main f93ed2f 再跑一次，結果見 docs/handoff/TESTING_STATUS.md 的 DSY-4 一節。 |
 | 92 | 2026-12-11 | UX01、UX02、UX03、UX04 | `83c9dd7` | #183 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 UX-1 一節。 |
-| 93 | 2026-12-11 | SA08、SA09 | `da68f82` | #184 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 SA-2c 一節。 |
+| 93 | 2026-12-11 | SA08、SA09 | `da68f82` | #184 | `43aa305` | 見 docs/handoff/TESTING_STATUS.md 的 SA-2c 一節。 |
 
 ## 各區域與島嶼
 
@@ -308,8 +308,8 @@
 | SA05 | 需求規格與使用者故事 | 完成 | 100% | 活動 requirements-board | 通過 | `TBD` | 已發布 |
 | SA06 | 使用案例建模 | 完成 | 100% | 活動 uml-designer | 通過 | `TBD` | 已發布 |
 | SA07 | 流程建模：DFD 與 BPMN | 完成 | 100% | 活動 process-model | 通過 | `TBD` | 已發布 |
-| SA08 | UML 類別圖 | 完成 | 100% | 活動 uml-designer | 通過 | `da68f82` | 已完成（待合併） |
-| SA09 | UML 循序圖 | 完成 | 100% | 活動 uml-designer | 通過 | `da68f82` | 已完成（待合併） |
+| SA08 | UML 類別圖 | 完成 | 100% | 活動 uml-designer | 通過 | `da68f82` | 已發布 |
+| SA09 | UML 循序圖 | 完成 | 100% | 活動 uml-designer | 通過 | `da68f82` | 已發布 |
 | SA10 | UML 活動圖與狀態圖 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | SA11 | 物件導向設計原則 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | SA12 | 軟體架構風格 | 規劃中 | 大綱 | — | — | — | 規劃中 |

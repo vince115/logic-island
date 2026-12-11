@@ -1272,7 +1272,8 @@
       "commit": "da68f82",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 SA-2c 一節。",
       "notes": "SA-2c：系統分析與設計島發布 SA08、SA09，沿用 model-diagram 已建的引擎階段 MD3（類別圖）與 MD4（循序圖），沒有新的能力、活動或引擎階段。SA08 UML 類別圖（75 分，中級）是第一堂 model-diagram 與 program-code 同課的課（SA_SHAPES 的 †，擁有者決定 SA0 §14.1a 第 1 項）：類別骨架以 C++、Java、Python、JavaScript 執行，範例用校園圖書館，建圖練習用選課系統。SA09 UML 循序圖（60 分，中級）從使用案例推導訊息，讀者可以依情境展開 alt／opt／loop，並與類別圖互相對照；練習是續借、借書與預約圖書。課文與規則訊息區分 UML 的規定與本課的規則。兩堂加入單元「使用案例與建模」。已發布 +2（系統分析與設計島 7 → 9／20）；批次編號 93（92 是 UX-1、94 是 ML-2，由協調者分配）。",
-      "pr": "#184"
+      "pr": "#184",
+      "merged": "43aa305"
     }
   ]
 }
