@@ -1,0 +1,55 @@
+# GOV-CI-02: the browser suite (e2e/) on every commit of main. It is not a check a pull request waits for: trials-ci's
+# `gates` passing says nothing about these tests. What a failure here leads to is in docs/governance/TEST-COVERAGE.md.
+# A pull request runs it only when it changes this file.
+name: e2e
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['.github/workflows/e2e.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A main run under way finishes; of those waiting only the newest commit is run. A pull request keeps its newest push.
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  # The site as it is in production: no feature flag is on. The specs of features that are off skip themselves.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0; pnpm version from package.json "packageManager"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm build
+      # No retry (playwright.config.ts): a test that passes on a second try has still failed.
+      - name: Browser tests
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/4 --reporter=list
+      - name: Keep the screenshots and traces of what failed
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-${{ matrix.shard }}
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
