@@ -215,7 +215,7 @@ Pyodide 314.0.8（Python 3.14.2、NumPy 2.4.6、pandas 3.0.2、scikit-learn 1.8.
 | 5b | ML-3 | ML08–ML10，**解鎖 DL01** | +3 |
 | 6a | ENG-ML4a | ME3 的樹：決策樹、隨機森林、梯度提升與 `decision-tree-explorer`（見 [ML4A](ML4A_TREE_EXPLORER.md)） | +0 |
 | 6b | ML-4 | ML11–ML13 | +3 |
-| 7a | ENG-ML5a | ME3 的另一半：支援向量機與間隔探索器（規格見 [ML5A](ML5A_SVM_EXPLORER.md)，還沒有實作） | +0 |
+| 7a | ENG-ML5a | ME3 的另一半：支援向量機與 `margin` 探索器（見 [ML5A](ML5A_SVM_EXPLORER.md)） | +0 |
 
 ML-1 的內容：ML01「一間小書店該不該用機器學習」（任務分類、切分、基準）；ML02「用陣列與資料表算同一份銷售紀錄」；ML03「找出這份資料的三個問題」；ML04「同一份資料，洩漏前後的分數差多少」。若 PY1 沒有核准，第 3 步只能發布 ML01（+1）。
 

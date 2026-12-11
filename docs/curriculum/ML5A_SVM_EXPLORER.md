@@ -1,6 +1,6 @@
 # 支援向量機引擎與間隔探索器（ENG-ML5a，階段 ME3 的另一半）
 
-> 日期 2026-12-12。**規格，還沒有實作。** 機器學習島（ML）的第五個引擎階段，給 ML14 用；只建能力，不發布課程（+0）。前一階段在 [ML4A](ML4A_TREE_EXPLORER.md)，整體規劃在 [ML0](ML0_MACHINE_LEARNING_CAPABILITY.md)。
+> 日期 2026-12-12。**已實作**（`ml/8-svm`，§10 記下和規格不同的地方）。 機器學習島（ML）的第五個引擎階段，給 ML14 用；只建能力，不發布課程（+0）。前一階段在 [ML4A](ML4A_TREE_EXPLORER.md)，整體規劃在 [ML0](ML0_MACHINE_LEARNING_CAPABILITY.md)。
 
 ## 1. 範圍
 
@@ -91,6 +91,7 @@ ML0 §4.4 留了一個問題：探針用簡化的 SMO，正式版要收斂條件
 | `support-count`、`support-rows` | 支援向量的個數、列號（集合） |
 | `slack` | 一個訓練列的 ξ |
 | `best-penalty` | 某一部分準確率最高的 C，平手取最小的 |
+| `widest-street` | `street` 檢視的最寬的街（全部的列） |
 
 **`support-count`、`support-rows` 在答案不唯一時由驗證器拒絕**：有列的 f 正好在街邊、α 卻是 0，或街邊的列彼此線性相依。
 
@@ -123,3 +124,11 @@ ML0 §4.4 留了一個問題：探針用簡化的 SMO，正式版要收斂條件
 - 「C 愈大，街愈窄」對訓練集成立；測試準確率不一定，課文引用的數字用查詢算。
 - 不要說 RBF 的預測「比較準」：同一份資料在不同種子會換名次。
 - Python 範例的 `SVC` 不要設 `probability=True`：結果含亂數，而且慢。
+
+## 10. 實作紀錄（2026-12-12）
+
+- 檔案照 §2：`src/lib/ml/svm.ts`（求解、核、決策值、格點、街）、`classification.ts`（`{ kind: 'svm' }`、`decisionAt`、`supportRows`、`byPenalty`、`streetOf`）、`lesson.ts`（`MarginExplorer`、查詢、驗證）、`margin-explorer.tsx`。`classification-explorer` 拒絕 SVM（要用 `margin` 探索器）。
+- **`street` 檢視**：線由「第一個特徵最小值與最大值處的高度」決定，課程用 `street: [高度, 高度]` 給起點。距離以全部列的平均與標準差標準化。最寬的街是 C ＝ 100 的線性 SVM，而且沒有任何列在街裡；做不到時驗證器拒絕這個檢視。另加查詢 `widest-street`。
+- **`kernels` 檢視**：C 只有 0.01、0.1、1、10（三種核都允許的），課程用 `kernels: { degree, gamma }` 給起點。
+- **支援向量不唯一**：除了 §6 的兩種情形，α 不是 0 但小於最大 α 的萬分之一也拒絕。內點法遇到「在街邊、α 應該是 0」的列時，只會慢慢接近 0，這樣的列算不算支援向量要看捨入。
+- **和 scikit-learn 比對**（`tests/python-science.test.ts`，`SVC(tol=1e-8)`）：線性核 5 個 C、未標準化 1 組、多項式 4 組、RBF 5 組，共 15 組；測試列的決策值在 0.005 以內，準確率相同，支援向量的集合 15 組都相同。內點法 9–15 輪收斂。

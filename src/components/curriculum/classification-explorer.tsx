@@ -91,13 +91,13 @@ function PointView(props: ViewProps) {
         {near?.map(n => <line key={n.row} x1={px(at[0])} y1={py(at[1])} x2={px(cell(n.row, 0))} y2={py(cell(n.row, 1))} className={styles.link}/>)}
         <Star x={px(at[0])} y={py(at[1])}/></>}/>
       <p className={styles.note} aria-live="polite">★ 這個點（{columns.map((c, j) => `${c.label} ${shownCell(c, at[j])}`).join('、')}）被分為<strong>{clf.classes[verdict.said]}</strong>。
-        {near ? `最近的 ${near.length} 個鄰居：${clf.classes.map(name => `${name} ${near.filter(n => clf.classes[n.y] === name).length} 票`).join('、')}。` : `「${clf.classes[verdict.said]}」的機率是 ${percent(verdict.probabilities[verdict.said])}。`}</p>
+        {near ? `最近的 ${near.length} 個鄰居：${clf.classes.map(name => `${name} ${near.filter(n => clf.classes[n.y] === name).length} 票`).join('、')}。` : `「${clf.classes[verdict.said]}」的機率是 ${percent(verdict.probabilities![verdict.said])}。`}</p>
       {near && <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="最近的鄰居"><table className={styles.table}><caption>最近的鄰居</caption>
         <thead><tr>{['第幾近', '列', ...columns.map(named), '類別', spec.scale === 'standard' ? '距離（標準化後）' : '距離'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{near.map((n, i) => <tr key={n.row}><th scope="row">{i + 1}</th><td data-number>{n.row + 1}</td>{columns.map((c, j) => <td key={c.id} data-number>{shownCell(c, cell(n.row, j))}</td>)}<td>{clf.classes[n.y]}</td><td data-number>{shownLarge(n.distance, 1)}</td></tr>)}</tbody></table></div>}
       {scores && <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="分數與機率"><table className={styles.table}><caption>{clf.classes.length === 2 ? '分數經過 sigmoid 變成機率' : '分數經過 softmax 變成機率'}</caption>
         <thead><tr>{['類別', '分數 z', '機率'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{clf.classes.map((name, k) => <tr key={name}><th scope="row">{name}</th><td data-number>{clf.classes.length === 2 && k === 0 ? '—' : shownLarge(scores[k], 1)}</td><td data-number>{percent(verdict.probabilities[k])}</td></tr>)}</tbody></table></div>}
+        <tbody>{clf.classes.map((name, k) => <tr key={name}><th scope="row">{name}</th><td data-number>{clf.classes.length === 2 && k === 0 ? '—' : shownLarge(scores[k], 1)}</td><td data-number>{percent(verdict.probabilities![k])}</td></tr>)}</tbody></table></div>}
     </>}
   </>;
 }

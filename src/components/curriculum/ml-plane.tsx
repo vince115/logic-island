@@ -16,7 +16,7 @@ export const planeAxes = (d: MlDataset, features: readonly string[]): [Axis, Axi
   return [x, y];
 };
 /** The cells of one class, each run along a row as one rectangle of a single path. */
-function regionPath(grid: number[][], k: number, x: Axis, y: Axis, px: Place, py: Place): string {
+export function regionPath(grid: number[][], k: number, x: Axis, y: Axis, px: Place, py: Place): string {
   const n = grid.length, at = (a: Axis, i: number) => a.lo + (a.hi - a.lo) * i / n, out: string[] = [];
   grid.forEach((row, j) => {
     for (let i = 0; i < n; i++) if (row[i] === k) {

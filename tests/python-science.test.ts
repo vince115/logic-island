@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
 import { rowsOf } from '@/lib/ml/data';
 import { fitBayes, readText, wordProbability } from '@/lib/ml/bayes';
-import { classifyRow, classOf, fitClassifier, scoreClassifier, type ClassificationSpec } from '@/lib/ml/classification';
+import { classifyRow, classOf, decisionAt, fitClassifier, scoreClassifier, type ClassificationSpec } from '@/lib/ml/classification';
+import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
-import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, rooms, spam, tree } from './support/ml-fixture';
+import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, spam, svm, tree } from './support/ml-fixture';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
 import { PYTHON_ZEROS } from './support/python-zeros';
@@ -131,6 +132,41 @@ assert sorted(counter.vocabulary_) == sorted(engine["words"])
 columns = [counter.vocabulary_[w] for w in engine["words"]]
 np.testing.assert_allclose(engine["shares"], np.exp(model.feature_log_prob_)[order][:, columns], rtol=1e-9)
 np.testing.assert_allclose(engine["chances"], model.predict_proba(counter.transform(engine["said"]))[:, order], rtol=1e-9)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
+// ENG-ML5a: the support vector machine. Every kernel and C range of the spec, and a ring only a curved kernel separates.
+describe('the support vector machine agrees with scikit-learn', () => {
+  const linear = { type: 'linear' as const };
+  const cases: [string, ReturnType<typeof members>, ClassificationSpec][] = [
+    ...[0.01, 0.1, 1, 10, 100].map(c => [`linear, C = ${c}`, members(), svm({ model: { kind: 'svm', c, kernel: linear } })] as [string, ReturnType<typeof members>, ClassificationSpec]),
+    ['linear, unscaled', members(), svm({ scale: 'none', features: ['visits'], model: { kind: 'svm', c: 1, kernel: linear } })],
+    ...([[2, 0.1], [2, 10], [3, 1], [3, 10]] as const).map(([degree, c]) => [`poly ${degree}, C = ${c}`, ring(), svm({ features: ['x', 'y'], target: 'inside', model: { kind: 'svm', c, kernel: { type: 'poly', degree } } })] as [string, ReturnType<typeof members>, ClassificationSpec]),
+    ...([[0.1, 1], [1, 0.01], [1, 10], [5, 100], [10, 1]] as const).map(([gamma, c]) => [`rbf γ = ${gamma}, C = ${c}`, ring(), svm({ features: ['x', 'y'], target: 'inside', model: { kind: 'svm', c, kernel: { type: 'rbf', gamma } } })] as [string, ReturnType<typeof members>, ClassificationSpec]),
+  ];
+  science.each(cases)('%s', (_, d, spec) => {
+    const clf = fitClassifier(d, spec), at = spec.features.map(f => d.columns.findIndex(c => c.id === f)), m = spec.model as Extract<ClassificationSpec['model'], { kind: 'svm' }>;
+    const part = (p: 'train' | 'test') => [clf.split[p].map(r => at.map(i => rowsOf(d)[r][i])), clf.split[p].map(r => classOf(d, spec, r))];
+    const X = clf.train.map(t => t.x), signs = clf.svm!.signs, s = clf.svm!.solution, rows = [...clf.split.train].sort((a, b) => a - b);
+    const sure = !supportDoubt(X, signs, s, m.kernel, m.c);
+    const engine = { train: [rows.map(r => at.map(i => rowsOf(d)[r][i])), rows.map(r => classOf(d, spec, r))], test: part('test'),
+      f: clf.split.test.map(r => decisionAt(clf, at.map(i => rowsOf(d)[r][i] as number))), support: sure ? s.support : null, accuracy: scoreClassifier(d, clf, 'test').accuracy };
+    const k = m.kernel, kernel = k.type === 'linear' ? `kernel="linear"` : k.type === 'poly' ? `kernel="poly", degree=${k.degree}, gamma=1, coef0=1` : `kernel="rbf", gamma=${k.gamma}`;
+    expect(run(`import json
+import numpy as np
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+engine = json.loads('${JSON.stringify(engine)}')
+(X, y), (X_test, y_test) = [(np.array(a, dtype=float), np.array(b)) for a, b in (engine["train"], engine["test"])]
+model = make_pipeline(${spec.scale === 'standard' ? 'StandardScaler(), ' : ''}SVC(C=${m.c}, ${kernel}, tol=1e-8)).fit(X, y)
+np.testing.assert_allclose(engine["f"], model.decision_function(X_test), atol=5e-3)
+assert engine["accuracy"] == model.score(X_test, y_test)
+if engine["support"] is not None:
+    assert engine["support"] == sorted(model[-1].support_.tolist()), (engine["support"], sorted(model[-1].support_.tolist()))
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);
