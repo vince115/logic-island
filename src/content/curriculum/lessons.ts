@@ -1234,7 +1234,7 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA05', '以校園圖書館系統為例，把需求候選寫成可驗證的功能與非功能需求、符合 INVEST 的使用者故事與 Given–When–Then 驗收條件，再用 MoSCoW 在容量之內排出第一版，並以追溯矩陣連結需求、設計與測試。', 60),
   // SA-2a (2026-12-06): use-case modeling, the first lesson on model-diagram (MD1: a use-case diagram built in the structured
   // editor, the product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from UML's own) with case-analysis (CA1) for the use-case description.
-  saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60),
+  { ...saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60), version: '1.0.1' },
   // SA-2b (2026-12-09): process modeling on model-diagram's MD2 (DFD levels and balancing, BPMN with pools and lanes; the
   // product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from BPMN's and DFD's own).
   saFromBlueprint('SA07', '以校園圖書館與校園書店為例，畫出環境圖與分解後的第 1 層 DFD 並檢查平衡、黑洞與奇蹟，以 BPMN 的事件、工作、互斥與平行閘道、池與泳道及訊息流描述訂單處理流程，分辨 BPMN 與 DFD 的規定與本課的規則，比較現況與改善後的流程，再判斷何時用 DFD、何時用 BPMN。', 60),
@@ -1447,12 +1447,12 @@ const interactionDesign: Outline[] = [
   ixdFromBlueprint('IXD06', '等待、空無一物與失敗也是互動的狀態：依等待長短選擇骨架畫面、轉圈或進度條，讓空狀態說明原因並引導下一步，為載入失敗與長時間的任務提供重試、進度與取消。', 50),
   ixdFromBlueprint('IXD07', '比較全域導覽、區域導覽、麵包屑、分頁與手機的選單按鈕各適合的情境，用不只靠顏色的標記與 aria-current 讓讀者知道自己在哪裡，修好選單按鈕的標記，再依本課的決策表為網站選擇導覽模式。', 50),
   ixdFromBlueprint('IXD08', '用 POUR 四個原則把島嶼書店結帳畫面的問題分類，讀懂 WCAG 的 A、AA、AAA 與常見準則，找出只靠顏色、滑鼠或聲音才能用的地方並排出修正順序，再動手修好訂單狀態與購物車的標記。', 55),
-  ixdFromBlueprint('IXD09', '把只用鍵盤與使用螢幕閱讀器當成使用情境：規劃跟著閱讀順序的焦點順序、讓焦點與「跳至主要內容」看得見，替元件給出清楚的名稱、角色與狀態，並把走查紀錄整理成必須修正的問題清單。', 60),
+  { ...ixdFromBlueprint('IXD09', '把只用鍵盤與使用螢幕閱讀器當成使用情境：規劃跟著閱讀順序的焦點順序、讓焦點與「跳至主要內容」看得見，替元件給出清楚的名稱、角色與狀態，並把走查紀錄整理成必須修正的問題清單。', 60), version: '1.0.1' },
   ixdFromBlueprint('IXD10', '用 Fitts 定律比較目標的距離與大小，依 WCAG 2.5.8 與本課的 44px 規則找出太小、太近的觸控目標，並替向左滑刪除這類隱藏手勢補上看得見、點一下就能完成的替代操作。', 50),
   // IXD-3 (2026-12-08): motion, easing and reduced motion (IXD11, D2), prototype testing and iteration (IXD12), UX writing
   // and microcopy (IXD13).
   ixdFromBlueprint('IXD11', '分辨島嶼書店的動效是在指出方向、說明因果與連續，還是只是裝飾或可能造成不適，用設計控制面板替購物車抽屜與加入購物車的回饋設定時間與緩動，並在預設跟隨系統的頁面上模擬減少動態，改成淡入淡出、立即變化或拿掉，讓必要的回饋不只靠動畫。', 55),
-  ixdFromBlueprint('IXD12', '以島嶼書店的結帳原型為例，把設計想法寫成可被推翻的假設與測試計畫，分類兩輪測試的觀察、算出成功率與任務時間的變化、判讀圖表能支持的結論，並在迭代紀錄寫下每次修改的理由與結果。', 60),
+  { ...ixdFromBlueprint('IXD12', '以島嶼書店的結帳原型為例，把設計想法寫成可被推翻的假設與測試計畫，分類兩輪測試的觀察、算出成功率與任務時間的變化、判讀圖表能支持的結論，並在迭代紀錄寫下每次修改的理由與結果。', 60), version: '1.0.1' },
   ixdFromBlueprint('IXD13', '把按鈕與提示寫成說出動作與對象的行動文字，讓看得到的字就是按鈕的名稱；用一份用語表讓同一件事在每個畫面用同一個詞，並依情境與後果能否復原調整語氣，讓一個流程不必猜下一步。', 50),
   // IXD-4 (2026-12-08): the capstone (IXD14): 島嶼書店's 「預約取書」 from the interaction spec to a prototype a keyboard can
   // finish, in five stages (challenge-stages): the spec (CA1 matrix), the form's errors (intermediate panel), keyboard and
@@ -1483,7 +1483,7 @@ const designSystems: Outline[] = [
   { ...dsyFromBlueprint('DSY05', '把元件拆成組成部分，定義變體、尺寸與狀態，讓不同變體的狀態分得出來且不只靠顏色、同一個狀態在每個變體一致，並算出組合數、刪掉不必要的變體。', 55), version: '1.0.1' },
   { ...dsyFromBlueprint('DSY06', '為元件設計清楚的屬性、型別與預設值，把一長串布林屬性改成組合與插槽，以決策表選預設值，寫出設計與工程共用的元件規格。', 50), version: '1.0.1' },
   dsyFromBlueprint('DSY07', '為元件寫出鍵盤與朗讀行為的規格，把對比、焦點外框與狀態屬性做進元件，讓每個使用它的頁面都得到這一部分，分清楚元件與頁面各自負責什麼，再用一張驗收清單逐項檢查。', 55),
-  dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45),
+  { ...dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45), version: '1.0.1' },
   dsyFromBlueprint('DSY09', '用語意化版本標示元件庫變更的影響並算出下一個版本號，寫出使用者看得懂的變更紀錄，為一個元件規劃廢棄、公告與遷移，決定何時可以移除。', 50),
   dsyFromBlueprint('DSY10', '看懂 token 從設計工具到程式的輸出管線，只修改一份 token 來源，讓同一組 token 輸出成網頁的 CSS 變數與 App 的常數，並找出破壞單一來源的做法。', 60),
   dsyFromBlueprint('DSY11', '比較集中式與聯邦式治理各適合什麼情況，以 BPMN 畫出一個新元件從提案、審查到發布的貢獻流程，用決策表決定提案要不要收進設計系統，再從使用紀錄算出採用率，分辨它說了什麼、沒說什麼。', 50),

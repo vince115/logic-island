@@ -135,7 +135,7 @@ describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-
       expect([c.models!.diagrams.map(d => d.diagram.notation), c.models!.exercises.map(e => e.solution.notation), !!c.cases], id).toEqual([['bpmn'], ['bpmn'], true]);
     }
     // SA-2a: SA06 has the content its shape asks for: model diagrams and exercises beside the use-case description's cases.
-    expect(curriculum.lessons.find(l => l.lessonId === 'SA06')).toMatchObject({ capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
+    expect(curriculum.lessons.find(l => l.lessonId === 'SA06')).toMatchObject({ capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.1' });
     expect([SA06.models!.diagrams.length > 0, SA06.models!.exercises.length > 0, !!SA06.cases]).toEqual([true, true, true]);
     // MD1: uml-designer stayed planned until a lesson used it; SA-2a: SA06 is complete, so it is implemented.
     expect(getActivity('uml-designer')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis'] });
