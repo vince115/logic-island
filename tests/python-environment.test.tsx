@@ -83,3 +83,18 @@ describe('a lesson that names an environment', () => {
     expect(installCommand('science')).toBe('python -m pip install numpy==2.5.5 pandas==3.1.1 scikit-learn==1.9.1');
   });
 });
+
+describe('the CI job', () => {
+  const workflow = readFileSync(join(root, '.github/workflows/trials-ci.yml'), 'utf8'), [, verify, rest] = workflow.split(/^ {2}(?:verify|ml-python):\n/m), job = rest.split(/^ {2}[\w-]+:\n/m)[0];
+  it('installs the locked files alone, by hash, in their own environment, and runs the programs there', () => {
+    expect(job).toContain('python-version-file: python/environments/science/.python-version');
+    expect(job).toMatch(/pip install [^\n]*--no-deps --require-hashes --only-binary :all: -r python\/environments\/science\/requirements\.txt\n/);
+    expect(workflow.match(/pip install/g)).toHaveLength(1);
+    expect(job).toContain('run: LOGIC_ISLAND_SCIENCE_PYTHON="$RUNNER_TEMP/science/bin/python" pnpm exec vitest run tests/python-science.test.ts');
+    expect(job).not.toMatch(/pnpm build|next build/);
+  });
+  it('is the only place they run: the full suite leaves them to it', () => {
+    expect(verify).toContain('--exclude tests/python-science.test.ts');
+    expect(verify).not.toMatch(/LOGIC_ISLAND_SCIENCE_PYTHON|setup-python/);
+  });
+});
