@@ -224,6 +224,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '圖示、狀態與主題', summary: '圖示是符號、圖像是內容，一組圖示共用一個尺寸與筆畫，只有圖示的按鈕要有無障礙名稱，不常見的圖示加上看得見的文字，依裝飾、資訊與功能三種作用決定圖片的替代文字；元件的預設、滑過、按下、鍵盤焦點、停用、唯讀與錯誤狀態，看得見的焦點外框，錯誤不只靠紅色並以文字說明怎麼改；深色主題不是把顏色反過來，以語意 token 切換兩組值，尊重系統偏好也記得讀者的選擇，越高的表面越亮、品牌色調亮並降低彩度，兩個主題都達到 AA 並維持同一個層級', lessonIds: range('UI', 11, 13) },
     { title: '資料密集介面與綜合專題', summary: '表格文字靠左、數字靠右並使用等寬數字，依情境選擇密集或舒適的列高，表頭和資料分得出來，灰色小字也達到 AA；儀表板讓主要指標最大最前、相關指標成組，判斷問題該用表格、圖還是單一數字回答，窄螢幕上的表格在自己的區域裡捲動或重排，頁面本身不左右捲動；綜合專題把一個畫面從評估到改版走完：先把問題分成標準、本課規範與設計指引，再分五關修正層級與分組、格線與間距、字體、語意 token 與深色主題、元件狀態，最後寫成可以檢查的設計說明', lessonIds: range('UI', 14, 15) },
   ],
+  // UX-1 (2026-12-11): UX 研究島 opens with its first units: UX01–UX03 (what UX is, the process, the plan) and UX04
+  // (interviews); UX05 and UX06 join the second one in UX-2.
+  'ux-research': [
+    { title: '體驗、流程與研究計畫', summary: '使用者體驗、可用性與介面設計的分別，可用性的五個要素，假設、研究發現與個人意見；以使用者為中心的設計原則與雙鑽石的四個階段，迭代與研究設計的時程，以 BPMN 畫出有迴圈的設計流程；把模糊的需求改寫成研究問題，依問題選擇研究方法，一頁研究計畫、知情同意與資料保護的原則', lessonIds: range('UX', 1, 3) },
+    { title: '質性與量化研究', summary: '使用者訪談能回答與不能回答的問題，不帶引導的問題，漏斗式的訪談大綱與追問，把筆記分成行為、情境與意見，分開說的與做的', lessonIds: range('UX', 4, 4) },
+  ],
   // IXD-0 (2026-12-07): the interaction-design island is prepared for authoring; its units come with its first lessons (IXD-1).
   // IXD-1a (2026-12-07): the island's first unit, its three Beginner lessons IXD01–IXD03 (IXD04 on, Intermediate, start the next units).
   // IXD-1b (2026-12-08): + 錯誤預防與表單 (IXD04–IXD05, the first Intermediate lessons); the units of IXD06 on come with their lessons.

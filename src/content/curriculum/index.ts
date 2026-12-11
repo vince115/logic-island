@@ -258,6 +258,11 @@ import { UI13 } from './content/UI13';
 import { UI14 } from './content/UI14';
 // UI-5 (2026-12-07): + UI15 (the capstone on challenge-stages: five panel stages, with its † case exercises).
 import { UI15 } from './content/UI15';
+// UX-1 (2026-12-11): UX 研究島's first lessons, case-analysis on one made-up case, 港灣運動中心 (UX02 with a BPMN exercise).
+import { UX01 } from './content/UX01';
+import { UX02 } from './content/UX02';
+import { UX03 } from './content/UX03';
+import { UX04 } from './content/UX04';
 // IXD-1a (2026-12-07): 互動設計島's first lessons (IXD01, IXD02 on beginner design panels; IXD03 case-analysis first).
 import { IXD01 } from './content/IXD01';
 import { IXD02 } from './content/IXD02';
@@ -409,6 +414,7 @@ export const curriculum: Curriculum = {
     ML01, ML02, ML03, ML04,
     LLM01, LLM02, LLM03, GEN01, GEN02, OPS01, OPS02, OPS03, OPS04,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
+    UX01, UX02, UX03, UX04,
     IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10, IXD11, IXD12, IXD13, IXD14,
     DSY01, DSY02, DSY03, DSY04, DSY05, DSY06, DSY07, DSY08, DSY09, DSY10, DSY11, DSY12,
     WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,

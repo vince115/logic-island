@@ -11,7 +11,7 @@ import { BLUEPRINT, readJson } from '../scripts/planning-data.mjs';
 const mutate = (id: string, change: Partial<CatalogLesson>) => catalogLessons.map(l => l.lessonId === id ? { ...l, ...change } : l);
 
 /** Islands whose lessons the curriculum writes from the blueprint's outlines (F.1a; course production batch 1 for PL). */
-const FROM_BLUEPRINT = ['databases', 'programming-languages', 'networks', 'ai-foundations', 'linux-systems', 'docker-containers', 'network-servers', 'large-language-models', 'generative-ai', 'web-foundations', 'responsive-design', 'mobile-apps', 'devops-cicd', 'kubernetes-reliability', 'frontend', 'systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'ai-engineering', 'design-systems', 'cloud-infrastructure', 'machine-learning'];
+const FROM_BLUEPRINT = ['databases', 'programming-languages', 'networks', 'ai-foundations', 'linux-systems', 'docker-containers', 'network-servers', 'large-language-models', 'generative-ai', 'web-foundations', 'responsive-design', 'mobile-apps', 'devops-cicd', 'kubernetes-reliability', 'frontend', 'systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'ai-engineering', 'design-systems', 'cloud-infrastructure', 'machine-learning', 'ux-research'];
 
 describe('lesson catalog (F.0)', () => {
   it('passes its own rules and the world rules', () => {
@@ -46,8 +46,11 @@ describe('lesson catalog (F.0)', () => {
     expect(getCatalogLesson('DSY11')).toMatchObject({ islandId: 'design-systems', lessonStatus: 'complete', href: '/curriculum/governance-and-contribution', activity: 'process-model' });
     expect(getCatalogLesson('DSY12')).toMatchObject({ islandId: 'design-systems', lessonStatus: 'complete', href: '/curriculum/design-systems-capstone', activity: 'challenge-stages' });
     expect(lessonsOfIsland('design-systems').filter(l => l.lessonStatus !== 'complete')).toEqual([]);
-    expect(getCatalogLesson('UX01')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'planned', activity: 'case-study-board' });
-    expect(getCatalogLesson('UX01')?.href).toBeUndefined();
+    // UX-1: UX01–UX04 are published (UX02's process-model and UX03's requirements-board are the curriculum's case-analysis),
+    // so UX15, the island's capstone, is the design region's planned example (the blueprint's activity, no link).
+    expect(getCatalogLesson('UX02')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'complete', href: '/curriculum/user-centered-design-process', activity: 'case-analysis' });
+    expect(getCatalogLesson('UX15')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'planned', activity: 'challenge-stages' });
+    expect(getCatalogLesson('UX15')?.href).toBeUndefined();
     expect(lessonsOfIsland('machine-learning')).toHaveLength(25);
     expect(getCatalogLesson('DB01')).toMatchObject({ islandId: 'databases', lessonStatus: 'complete', href: '/curriculum/database-concepts', activity: 'sql-playground' });
     // F.1d: the database island is written to the end; DB19 keeps its blueprint gap (cloud platforms) once written.
@@ -68,8 +71,8 @@ describe('lesson catalog (F.0)', () => {
     const complete = catalogLessons.filter(l => l.lessonStatus === 'complete');
     // The catalog lists lessons region by region (catalog.ts): cs, ai, design, web, sys. ISLAND_IDS now follows the same
     // order (LLM-1 after AI foundations, GEN-1 after large-language-models, WEB-1 before the systems islands, DKR-1 between
-    // the Linux and server islands, CICD-1 after the server island, KUB-1 after the DevOps island, FE-1 after the web foundations island, SA-1 after the networks island, MIS-1 after the systems analysis island, UI-1 after the generative AI island: the design region's first; IXD-1a after the UI design island; OPS-1 after the generative AI island, the ai region's last open island; DSY-1 after the interaction design island; CLD-1 between the server and DevOps islands).
-    const inRegionOrder = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability'];
+    // the Linux and server islands, CICD-1 after the server island, KUB-1 after the DevOps island, FE-1 after the web foundations island, SA-1 after the networks island, MIS-1 after the systems analysis island, UI-1 after the generative AI island: the design region's first; IXD-1a after the UI design island; OPS-1 after the generative AI island, the ai region's last open island; DSY-1 after the interaction design island; CLD-1 between the server and DevOps islands; UX-1 between the UI and interaction design islands).
+    const inRegionOrder = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability'];
     expect([...inRegionOrder].sort()).toEqual([...new Set(lessons.map(l => l.islandId))].sort());
     const ordered = inRegionOrder.flatMap(id => lessons.filter(l => l.islandId === id));
     expect(complete.map(l => l.lessonId)).toEqual(ordered.map(l => l.lessonId));

@@ -82,6 +82,35 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### UX-1：UX 研究島 UX01–UX04（2026-12-11，批次 92，`ux/1-batch`，從 main `45e0ef9` 開始，+4）
+
+已發布 351 → 355／520，開放的島 26 → 27，UX 研究島 4／15，數位設計群島 45／56。沒有新的能力、活動或引擎階段。在隔離副本驗證（#180 的 head `627325b` 加上本批；main `45e0ef9` 的樹與 `627325b` 相同）：
+
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：220 檔、**6346 passed／0 failed／463 skipped**。略過的是 Java 421 項、科學 Python 33 項（CI 會執行這兩種）、私有題庫 9 項（本機副本和 CI 都沒有題庫）。新增 `tests/ux-capability.test.ts`。
+- Production build 387 個 HTML（main 383）。初始 JavaScript 與 main 相同：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，課程頁 932,618 B（gzip）。
+- E2E（桌機 1440 與 iPhone 13）：`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`、`phone-controls`、`model-diagram` **579 passed／9 skipped／0 failed**。每個練習的起始內容不通過，只用鍵盤填入參考解答後通過，UX02 的 BPMN 建圖也是；四堂在 320、375、390 px 的每個控制項都在畫面之內。
+- `LOGIC_ISLAND_REGIONAL_WORLD=1` 另建一次（392 個 HTML）：`regional-world`、`island-interactions` 50 passed／10 skipped／0 failed。數位設計群島沒有規劃中的島了，兩個 spec 的「規劃中的島」改用深度學習島（AI 區）。
+- 只在副本的補充檢查（不提交）：
+  - 渲染矩陣：UX01–UX04 × 桌機 1440／手機 320、375、390 × 淺色／深色，共 32 次，console 與 page error 0、字面 Markdown 0、水平溢出 0。
+  - 完成流程（桌機）：四堂全對、讀完，重新整理後保留「已完成」，島的進度顯示「已完成所有目前開放的課程」與 11 堂規劃中。
+  - 全課 console 掃描（355 堂，桌機 1280）與 iPhone 13 的 8 堂：只有 FIX-DSY06 一節列出的 4 堂有訊息，數量相同。
+  - 字級：375 px 與 320 px 各量 355 堂課，4862 個控制項全部不小於 16 px，沒有一頁水平溢出。
+- 洩題掃描：`.next`、`src`、`docs`、`tests`、`e2e`，都沒有私有題目的內容。私有題庫只讀取。
+- 看截圖時修正 UX01 的矩陣練習，上面的 E2E 是修正前的結果：
+  - 欄名原本只有「假設 A」到「假設 E」，改成寫出假設的大意，不用捲回情境的表格。
+  - 原本用逐格規則，第一次按「檢查」的訊息就寫出每一列的答案在哪一欄。改用計數規則，訊息只提到列；新的測試斷言訊息不提到欄名。
+  - 修正後重跑：完整 Vitest、build、UX 課的 E2E（14 passed）。
+  - 已發布的課有 9 堂有類似的問題，這個 PR 沒有改，記在 KNOWN_ISSUES 的 P2。
+- **併入 main `dab3350`（#181 ENG-MD4、#178、#182 ENG-ML2a、#185 FIX-ML03）之後全部重跑**（合併提交 `b9b1d57`，衝突只有本檔，兩邊都保留）：
+  - TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+  - Vitest 完整：224 檔、**6444 passed／0 failed／486 skipped**。略過的是 Java 421 項、科學 Python 56 項（CI 會執行這兩種）、私有題庫 9 項。
+  - Production build 387 個 HTML。初始 JavaScript：`/`、`/curriculum`、`/regions/design` 同上；課程頁 932,711 B，比合併前多 93 B，UX-1 沒有改到課程頁的元件，多的來自合併進來的 main。
+  - E2E（同上 7 個 spec 加 `ml-lessons`，桌機與手機）：**597 passed／9 skipped／0 failed**，包含修正後的 UX01。`LOGIC_ISLAND_REGIONAL_WORLD=1`（392 個 HTML）：50 passed／10 skipped／0 failed。
+  - 渲染矩陣 32 次、四堂的完成流程、355 堂的 console 掃描（只有預期的 4 堂，數量相同）、375 與 320 px 的 4862 個控制項（全部不小於 16 px，沒有水平溢出）都通過。
+  - 洩題掃描：`.next` 與 `origin/main..b9b1d57` 的歷史，都沒有私有題目的內容。
+- 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範。UX03 的個資法說明是教學原則，依全國法規資料庫 2026-12-11 的內容，沒有經過法律專業審閱。
+
 ### FIX-ML03：科學 Python 的輸出不隨 CPU 改變（2026-12-11，`fix/ml03-signed-zero`，從 main `1d54748` 開始，+0）
 
 main `1d54748` 只改文件，`ml-python` 卻失敗（run 48763185329）：ML03 `ml03-e-corr` 的平日相關係數預期 `0.000`，實際 `-0.000`。
@@ -129,6 +158,14 @@ main `1d54748` 只改文件，`ml-python` 卻失敗（run 48763185329）：ML03 
   - Production build：388 個 HTML，正規化後全部與 main 逐位元組相同（包含用到 BPMN 編輯器的 DSY11）；CSS 規則與初始 JavaScript 的位元組數相同（課程頁 gzip 差 2 位元組）。
   - E2E（同樣四個檔案，2 個 worker）：265 項通過、1 項既有的跳過、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
 - **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會加訊息與片段（要等 SA09）；Firefox、WebKit、螢幕閱讀器與真機。
+
+### DSY-4 的合併與 Production 驗證（#180，2026-12-11，main `45e0ef9`）
+
+- DSY11、DSY12 與對照用的 DSY08（桌機 1280 與 iPhone 13 模擬）：三頁都是 200，標題正確；每一個「檢查」按鈕按下後都寫出還有幾項不符合，沒有一個顯示通過；原本的寬度、375、320 px 都沒有水平溢出；console 0 個錯誤。
+- `/curriculum` 顯示 351 堂、二十六座島；`/regions/design` 的設計系統島卡片顯示 12 堂已開放。
+- 全課 console 掃描（351 堂，桌機）：只有預期清單的 4 堂有訊息，數量相同（WEB03 6、MOB08 1、MOB13 4、IXD04 1）。iPhone 13 掃描 DSY09–DSY12 與那 4 堂，結果相同。
+- 這組檢查第一次執行有 4 項失敗，原因是檢查腳本用錯了選擇器（只找得到每頁第一個練習，也沒有找 web-code 練習的 `aria-live`），不是頁面；改好後以 DSY08 對照，10 項全部通過。
+- 沒有涵蓋：在 Production 上填完練習或測驗（由副本的 E2E 涵蓋）、Firefox、WebKit、真機。
 
 ### DSY-4：設計系統島 DSY11–DSY12（2026-12-11，批次 90，`dsy/4-batch`，#180，從 main `94cbe9a` 開始）
 
