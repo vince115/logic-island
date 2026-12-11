@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
 import { rowsOf } from '@/lib/ml/data';
 import { fitBayes, readText, wordProbability } from '@/lib/ml/bayes';
-import { classifyRow, classOf, fitClassifier, scoreClassifier, type ClassificationSpec } from '@/lib/ml/classification';
+import { classifyRow, classOf, decisionAt, fitClassifier, scoreClassifier, type ClassificationSpec } from '@/lib/ml/classification';
+import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
-import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, rooms, spam, tree } from './support/ml-fixture';
+import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, spam, svm, tree } from './support/ml-fixture';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
 import { PYTHON_ZEROS } from './support/python-zeros';
@@ -15,7 +16,7 @@ import { runProcess } from './support/run-program';
  * PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the scientific Python lessons' programs, really run with the locked
  * NumPy, pandas and scikit-learn: printed output, the examples' checks, every sample and test of the exercises, twice
  * under different hash seeds, the second time as on another processor, and with no printed number that a processor
- * could change (support/python-probe.py). CI's ml-python job installs the environment and names its interpreter. With CI set and no
+ * could change (support/python-probe.py). A program with an SVC runs twice more, on libsvm's other paths. CI's ml-python job installs the environment and names its interpreter. With CI set and no
  * interpreter everything here fails; on a machine without the environment it is skipped (Not Executed).
  */
 const python = interpreter('science');
@@ -131,6 +132,41 @@ assert sorted(counter.vocabulary_) == sorted(engine["words"])
 columns = [counter.vocabulary_[w] for w in engine["words"]]
 np.testing.assert_allclose(engine["shares"], np.exp(model.feature_log_prob_)[order][:, columns], rtol=1e-9)
 np.testing.assert_allclose(engine["chances"], model.predict_proba(counter.transform(engine["said"]))[:, order], rtol=1e-9)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
+// ENG-ML5a: the support vector machine. Every kernel and C range of the spec, and a ring only a curved kernel separates.
+describe('the support vector machine agrees with scikit-learn', () => {
+  const linear = { type: 'linear' as const };
+  const cases: [string, ReturnType<typeof members>, ClassificationSpec][] = [
+    ...[0.01, 0.1, 1, 10, 100].map(c => [`linear, C = ${c}`, members(), svm({ model: { kind: 'svm', c, kernel: linear } })] as [string, ReturnType<typeof members>, ClassificationSpec]),
+    ['linear, unscaled', members(), svm({ scale: 'none', features: ['visits'], model: { kind: 'svm', c: 1, kernel: linear } })],
+    ...([[2, 0.1], [2, 10], [3, 1], [3, 10]] as const).map(([degree, c]) => [`poly ${degree}, C = ${c}`, ring(), svm({ features: ['x', 'y'], target: 'inside', model: { kind: 'svm', c, kernel: { type: 'poly', degree } } })] as [string, ReturnType<typeof members>, ClassificationSpec]),
+    ...([[0.1, 1], [1, 0.01], [1, 10], [5, 100], [10, 1]] as const).map(([gamma, c]) => [`rbf γ = ${gamma}, C = ${c}`, ring(), svm({ features: ['x', 'y'], target: 'inside', model: { kind: 'svm', c, kernel: { type: 'rbf', gamma } } })] as [string, ReturnType<typeof members>, ClassificationSpec]),
+  ];
+  science.each(cases)('%s', (_, d, spec) => {
+    const clf = fitClassifier(d, spec), at = spec.features.map(f => d.columns.findIndex(c => c.id === f)), m = spec.model as Extract<ClassificationSpec['model'], { kind: 'svm' }>;
+    const part = (p: 'train' | 'test') => [clf.split[p].map(r => at.map(i => rowsOf(d)[r][i])), clf.split[p].map(r => classOf(d, spec, r))];
+    const X = clf.train.map(t => t.x), signs = clf.svm!.signs, s = clf.svm!.solution, rows = [...clf.split.train].sort((a, b) => a - b);
+    const sure = !supportDoubt(X, signs, s, m.kernel, m.c);
+    const engine = { train: [rows.map(r => at.map(i => rowsOf(d)[r][i])), rows.map(r => classOf(d, spec, r))], test: part('test'),
+      f: clf.split.test.map(r => decisionAt(clf, at.map(i => rowsOf(d)[r][i] as number))), support: sure ? s.support : null, accuracy: scoreClassifier(d, clf, 'test').accuracy };
+    const k = m.kernel, kernel = k.type === 'linear' ? `kernel="linear"` : k.type === 'poly' ? `kernel="poly", degree=${k.degree}, gamma=1, coef0=1` : `kernel="rbf", gamma=${k.gamma}`;
+    expect(run(`import json
+import numpy as np
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+engine = json.loads('${JSON.stringify(engine)}')
+(X, y), (X_test, y_test) = [(np.array(a, dtype=float), np.array(b)) for a, b in (engine["train"], engine["test"])]
+model = make_pipeline(${spec.scale === 'standard' ? 'StandardScaler(), ' : ''}SVC(C=${m.c}, ${kernel}, tol=1e-8)).fit(X, y)
+np.testing.assert_allclose(engine["f"], model.decision_function(X_test), atol=5e-3)
+assert engine["accuracy"] == model.score(X_test, y_test)
+if engine["support"] is not None:
+    assert engine["support"] == sorted(model[-1].support_.tolist()), (engine["support"], sorted(model[-1].support_.tolist()))
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);
@@ -296,6 +332,44 @@ describe('a printed number that a processor could change is refused', () => {
   }, PROGRAMS_MS);
 });
 
+// ML14 printed 94 support vectors, which CI's x86 runner counted as 93: a row sat within libsvm's tol of the street's edge.
+// Which count a processor lands on is its own; what holds on every one is that the two modes change libsvm's path,
+// which n_iter_ (the solver's steps) shows: tol / 1000 takes more steps, and the rows' order picks other working sets.
+const STEPS = (tol: string) => `import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+rng = np.random.default_rng(1)
+heavy = rng.random(400) < 0.5
+X = np.column_stack([rng.normal(900 + 300 * heavy, 250), rng.normal(4 + 2 * heavy, 1.5)])
+X_train, X_test, y_train, y_test = train_test_split(X, heavy, test_size=0.5, random_state=0)
+raw = SVC(kernel="rbf", gamma=1${tol}).fit(X_train, y_train)
+model = make_pipeline(StandardScaler(), SVC(kernel="rbf", gamma=1${tol})).fit(X_train, y_train)
+print(model[-1].n_iter_[0])
+print(raw.n_support_.sum(), model[-1].n_support_.sum(), model[-1].support_[:4].tolist(), model.score(X_test, y_test))
+`;
+const LIBSVM = ['shuffle', 'exact'] as const;
+const libsvm = (mode: string) => ({ zeros: [], env: { LOGIC_ISLAND_LIBSVM: mode } });
+const steps = (output: string) => Number(output.split('\n')[0]);
+describe('libsvm\'s other paths', () => {
+  science('exact takes more steps than the default tol', () => {
+    expect(steps(run(STEPS(''), libsvm('exact')))).toBeGreaterThan(steps(run(STEPS(''), { zeros: [] })));
+  }, PROGRAMS_MS);
+  science('shuffle takes other steps: four orders do not all take the same number', () => {
+    const taken = [0, 1, 2, 3].map(n => steps(run(STEPS(''), libsvm(`shuffle:${n}`))));
+    expect(new Set(taken).size, String(taken)).toBeGreaterThan(1);
+  }, PROGRAMS_MS);
+  science('and a tight tol settles what is printed, with the support vectors in the program\'s order', () => {
+    const settled = run(STEPS(', tol=1e-8'), { zeros: [] }).split('\n')[1];
+    for (const mode of [...LIBSVM, 'shuffle:1']) expect(run(STEPS(', tol=1e-8'), libsvm(mode)).split('\n')[1], mode).toBe(settled);
+  }, PROGRAMS_MS);
+  science('and nothing else', () => {
+    for (const mode of ['faster', 'shuffle:x', 'exact:1']) expect(() => run('print(1)', libsvm(mode)), mode).toThrow(/is shuffle, shuffle:N or exact, not/);
+  }, PROGRAMS_MS);
+});
+
 describe('the lessons\' programs', () => {
   const programs = environmentPrograms('science');
   it.runIf(programs.length === 0)('there is none yet: the first comes with ML02', () => { expect(Object.keys(PYTHON_CHECKS)).toEqual([]); });
@@ -304,6 +378,7 @@ describe('the lessons\' programs', () => {
       const first = run(p.code, { stdin: input, seed: '0', checks: PYTHON_CHECKS[p.at], zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) });
       if (output !== undefined) expect(first.trimEnd(), input).toBe(output.trimEnd());
       if (i === 0) expect(run(p.code, { stdin: input, seed: '1', env: OTHER_PROCESSOR }), input).toBe(first);
+      if (/\bSVC\(/.test(p.code)) for (const mode of LIBSVM) expect(run(p.code, { stdin: input, ...libsvm(mode), zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) }), `${mode}: ${input}`).toBe(first);
     }
   }, 60_000);
 });

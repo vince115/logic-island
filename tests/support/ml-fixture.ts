@@ -1,4 +1,5 @@
 import type { LessonContent, LessonMeta } from '@/content/curriculum/schema';
+import { mulberry32 } from '@/lib/llm/prng';
 import type { BayesSpec } from '@/lib/ml/bayes';
 import type { ClassificationSpec } from '@/lib/ml/classification';
 import type { MlDataset } from '@/lib/ml/data';
@@ -135,6 +136,34 @@ export const classificationContent = (): MlLessonContent => ({
     { type: 'classification', id: 'renew-curve', title: '會不會續約', description: '調一條 S 曲線。', dataset: 'members', views: ['sigmoid', 'threshold', 'loss'], classification: renewal({ features: ['visits'], scale: 'none' }),
       sigmoid: { weight: { min: -1, max: 1, step: 0.05, start: 0 }, bias: { min: -10, max: 10, step: 0.1, start: 0 } } },
     { type: 'bayes', id: 'spam', title: '垃圾訊息', description: '數一數每個詞。', dataset: 'messages', views: ['words', 'message', 'score', 'table'], bayes: spam(), messages: ['免費 領取 大獎', '明天 開會', '免費 明天 外星人'] },
+  ],
+  exercises: [],
+});
+
+// ---- ENG-ML5a -----------------------------------------------------------------------------------------------------
+export const svm = (patch: Partial<ClassificationSpec> = {}): ClassificationSpec => renewal({ model: { kind: 'svm', c: 1, kernel: { type: 'linear' } }, ...patch });
+/** 70 made-up points: inside the circle of radius 1.1 or not, which no straight line can tell. */
+export const ring = (): MlDataset => {
+  const u = mulberry32(20261215), at = () => Math.round((u() * 4 - 2) * 100) / 100;
+  return { id: 'ring', title: '七十個點', note: '每一列是一個點；',
+    columns: [{ id: 'x', label: 'x', type: 'number', decimals: 2 }, { id: 'y', label: 'y', type: 'number', decimals: 2 }, { id: 'inside', label: '在圈內嗎', type: 'category', values: ['外', '內'] }],
+    rows: Array.from({ length: 70 }, () => { const x = at(), y = at(); return [x, y, x * x + y * y < 1.21 ? '內' : '外']; }) };
+};
+/** 40 made-up parcels on either side of a clear gap: y − x is above 1.5 or below −1.5, so a line separates them. */
+export const gap = (): MlDataset => {
+  const u = mulberry32(20261216), rows: [number, number, string][] = [];
+  while (rows.length < 40) { const x = Math.round(u() * 100) / 10, y = Math.round(u() * 100) / 10; if (Math.abs(y - x) > 1.5) rows.push([x, y, y > x ? '上方' : '下方']); }
+  return { id: 'gap', title: '四十個點', note: '每一列是一個點；',
+    columns: [{ id: 'x', label: '橫', type: 'number', decimals: 1 }, { id: 'y', label: '縱', type: 'number', decimals: 1 }, { id: 'side', label: '哪一邊', type: 'category', values: ['下方', '上方'] }], rows };
+};
+export const side = (patch: Partial<ClassificationSpec> = {}): ClassificationSpec => ({ features: ['x', 'y'], target: 'side', split: { test: 0.3, seed: 2 }, scale: 'standard', model: { kind: 'svm', c: 1, kernel: { type: 'linear' } }, ...patch });
+export const inside = (patch: Partial<ClassificationSpec> = {}): ClassificationSpec => ({ features: ['x', 'y'], target: 'inside', split: { test: 0.3, seed: 4 }, scale: 'standard', model: { kind: 'svm', c: 1, kernel: { type: 'rbf', gamma: 1 } }, ...patch });
+/** A lesson's content on support vector machines, with every view. */
+export const marginContent = (): MlLessonContent => ({
+  datasets: [gap(), ring()],
+  explorers: [
+    { type: 'margin', id: 'gap-street', title: '最寬的街', description: '擺一條線。', dataset: 'gap', views: ['street', 'boundary', 'penalties', 'table'], classification: side(), street: [1, 9], point: { x: 5, y: 5 } },
+    { type: 'margin', id: 'ring-kernels', title: '圈內圈外', description: '換一種核。', dataset: 'ring', views: ['kernels', 'boundary', 'penalties'], classification: inside(), kernels: { degree: 2, gamma: 1 } },
   ],
   exercises: [],
 });

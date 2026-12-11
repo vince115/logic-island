@@ -47,7 +47,7 @@ describe('k-NN', () => {
     const tie = fitClassifier(grid(), near(2 * Math.min(both, 6 - both)));
     expect(classify(tie, [1, 1]).said).toBe(0);
     expect(classify(tie, [8, 8]).said).toBe(1);
-    expect(classify(fitClassifier(grid(), near(1)), [4, 4.6]).probabilities.reduce((a, b) => a + b)).toBe(1);
+    expect(classify(fitClassifier(grid(), near(1)), [4, 4.6]).probabilities!.reduce((a, b) => a + b)).toBe(1);
   });
   it('k = 1 knows the training rows by heart', () => {
     for (const { k, accuracy } of accuracyByK(leaves(), leaf(), 25)) {
@@ -99,7 +99,7 @@ describe('logistic regression', () => {
       for (let j = 0; j < 2; j++) expect(loss(clf.linear!.map((c, i) => i === k ? { ...c, weights: c.weights.map((w, m) => m === j ? w + e : w) } : c))).toBeGreaterThan(least);
     }
     expect(clf.linear!.reduce((s, c) => s + c.bias, 0)).toBeCloseTo(0, 9);
-    expect(classify(clf, [5, 50]).probabilities.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 14);
+    expect(classify(clf, [5, 50]).probabilities!.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 14);
   });
   it('a weaker penalty fits the training rows more closely, with larger weights', () => {
     const fits = [0.01, 1, 100].map(c => fitClassifier(members(), renewal({ model: { kind: 'logistic', c } })));

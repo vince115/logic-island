@@ -1,6 +1,7 @@
 import { parseNumber } from '@/lib/number-answer';
 import { bayesProblems, fitBayes, MAX_TEXT, priorOf, readText, scoreBayes, wordProbability, type Bayes, type BayesSpec, type Reading } from './bayes';
-import { accuracyOf, bestCurve, binaryPoints, classesOf, classificationProblems, classify, confusionAt, CONFUSION, curveLoss, fitClassifier, neighborsOf, positives, scoreClassifier, type Classifier, type ClassificationSpec, type Confusion } from './classification';
+import { accuracyOf, bestCurve, binaryPoints, byPenalty, classesOf, classificationProblems, classify, confusionAt, CONFUSION, curveLoss, decisionAt, fitClassifier, marginOf, neighborsOf, positives, scoreClassifier, slackAt, streetAt, streetOf, supportRows, supportUnsure, type Classifier, type ClassificationSpec, type Confusion } from './classification';
+import { GAMMA_RANGE, penaltiesOf, type Kernel } from './svm';
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
 import { PARTS, prepare, prepProblems, score, type Part, type PrepSpec } from './prep';
 import { ALPHAS, descend, errorsByDegree, fitRegression, isPenalized, lineError, MAX_DEGREE, MAX_STEPS, METRICS, penaltyPath, predictWith, regressionProblems, sampledFrom, scorePart, standardize, type Fit, type Metric, type RegressionSpec } from './regression';
@@ -122,10 +123,32 @@ export interface EnsembleExplorer {
   /** Where the votes view's point starts; by default at the middle of each feature. */
   point?: Record<string, number>;
 }
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer;
+/**
+ * ME3, the other half (ENG-ML5a, docs/curriculum/ML5A_SVM_EXPLORER.md): the support vector machine. table: the rows;
+ * street: a line set by hand and the street around it, next to the widest; boundary: the plane, the street |f| ≤ 1 and the
+ * support vectors; penalties: accuracy and support vectors by C; kernels: linear, polynomial and RBF side by side.
+ */
+export const MARGIN_VIEWS = ['table', 'street', 'boundary', 'penalties', 'kernels'] as const;
+export type MarginView = typeof MARGIN_VIEWS[number];
+export interface MarginExplorer {
+  type: 'margin';
+  id: string; title: string; description: string; dataset: string;
+  views: MarginView[];
+  /** Two number features and a support vector machine. */
+  classification: ClassificationSpec;
+  /** The street view's line at first: its heights (of the second feature) at the least and the greatest value of the first; needed when `views` has street. */
+  street?: [number, number];
+  /** The kernels view's polynomial degree and RBF γ; needed when `views` has kernels. */
+  kernels?: { degree: 2 | 3; gamma: number };
+  /** Where the boundary view's point starts; by default at the middle of each feature. */
+  point?: Record<string, number>;
+}
+/** The C values the kernels view offers: every kernel allows them. */
+export const KERNEL_PENALTIES = [0.01, 0.1, 1, 10];
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2). */
-export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer => x.type === 'classification' || x.type === 'bayes';
+export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin';
 /** Whether it belongs to the decision-tree-explorer activity (ME3). */
 export const isTree = (x: MlExplorer): x is TreeExplorer | EnsembleExplorer => x.type === 'tree' || x.type === 'ensemble';
 
@@ -206,6 +229,19 @@ export type MlQuery = { dataset: string } & (
   | { of: 'boosting-error'; boosting: BoostSpec; rounds: number; part: Part }
   | { of: 'boosting-prediction'; boosting: BoostSpec; rounds: number; at: Record<string, number> }
   | { of: 'best-round'; boosting: BoostSpec; part: Part }
+  /** ENG-ML5a. A support vector machine's decision value f at a point; a linear kernel's street width (scaled units). */
+  | { of: 'svm-score'; classification: ClassificationSpec; at: Record<string, number> }
+  | { of: 'margin-width'; classification: ClassificationSpec }
+  /** Every row, scaled by all of them: the street around a line set by its heights at the least and greatest first feature, and the widest street. */
+  | { of: 'street-width'; features: string[]; target: string; heights: [number, number] }
+  | { of: 'widest-street'; features: string[]; target: string }
+  /** The support vectors: how many, and their row numbers (a set). Refused when they are not one set. */
+  | { of: 'support-count'; classification: ClassificationSpec }
+  | { of: 'support-rows'; classification: ClassificationSpec }
+  /** ξ of a training row (from 1): how far it is past its edge of the street. */
+  | { of: 'slack'; classification: ClassificationSpec; row: number }
+  /** The C (of those the kernel allows) with the highest accuracy on a part; on a tie, the smallest. */
+  | { of: 'best-penalty'; classification: ClassificationSpec; part: Part }
 );
 export type MlValue = { type: 'number'; value: number } | { type: 'text'; value: string } | { type: 'set'; items: string[] };
 
@@ -233,7 +269,7 @@ export function datasetOf(c: Pick<MlLessonContent, 'datasets'>, id: string): MlD
   return d;
 }
 
-const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns', 'zero-weights', 'neighbors'];
+const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns', 'zero-weights', 'neighbors', 'support-rows'];
 const TEXTS: readonly MlQuery['of'][] = ['most-common', 'best-group', 'class', 'text-class', 'best-feature', 'tree-class'];
 /** Whether the query gives a number, a text or a set: known without the data. */
 export const shapeOf = (q: MlQuery): MlValue['type'] => SETS.includes(q.of) ? 'set' : TEXTS.includes(q.of) ? 'text' : 'number';
@@ -252,6 +288,7 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): 
     if (known[1] && known[1].errors[part]! - known[0].errors[part]! <= 1e-9 * known[0].errors[part]!) throw new Error('the two best are too close to tell apart');
     return known[0];
   };
+  const machine = (spec: ClassificationSpec): Classifier => { if (spec.model.kind !== 'svm') throw new Error('needs a support vector machine'); return trained(spec); };
   const trained = (spec: ClassificationSpec): Classifier => { const p = classificationProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitClassifier(d, spec); };
   const point = (spec: { features: string[] }, at: Record<string, number>) => spec.features.map(f => { if (!Number.isFinite(at[f])) throw new Error(`the point needs a value of ${f}`); return at[f]; });
   const read = (spec: BayesSpec): Bayes => { const p = bayesProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitBayes(d, spec); };
@@ -343,7 +380,11 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): 
       return number(n.distance);
     }
     case 'class': { const clf = trained(q.classification); return { type: 'text', value: clf.classes[classify(clf, point(q.classification, q.at)).said] }; }
-    case 'class-probability': { const clf = trained(q.classification); return number(classify(clf, point(q.classification, q.at)).probabilities[oneOf(clf.classes, q.value)]); }
+    case 'class-probability': {
+      const clf = trained(q.classification), p = classify(clf, point(q.classification, q.at)).probabilities;
+      if (!p) throw new Error('a support vector machine gives no probabilities');
+      return number(p[oneOf(clf.classes, q.value)]);
+    }
     case 'class-weight': {
       const clf = trained(q.classification), j = q.classification.features.indexOf(q.term);
       if (!clf.linear) throw new Error('only logistic regression has weights');
@@ -410,6 +451,31 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets'>): 
     case 'boosting-error': { const b = boosted(q.boosting, q.rounds); scored(b.split, q.part); return number(errorsByRound(d, b)[q.rounds].errors[q.part]!); }
     case 'boosting-prediction': return number(boostedAt(boosted(q.boosting, q.rounds), point(q.boosting, q.at), q.rounds));
     case 'best-round': { const b = boosted(q.boosting); scored(b.split, q.part); return number(least(errorsByRound(d, b), q.part).round); }
+    case 'svm-score': return number(decisionAt(machine(q.classification), point(q.classification, q.at)));
+    case 'margin-width': return number(marginOf(machine(q.classification)));
+    case 'street-width': case 'widest-street': {
+      if (q.features.length !== 2) throw new Error('a street needs two features');
+      for (const f of q.features) numberColumn(d, f);
+      if (classesOf(d, q).length !== 2) throw new Error('a street needs two classes');
+      const s = streetOf(d, q.features, q.target);
+      if (q.of === 'widest-street') { if (!s.widest) throw new Error('no line separates the two classes'); return number(s.widest.width); }
+      const around = streetAt(s, q.heights);
+      if (!around) throw new Error('the line does not put the two classes on its two sides');
+      return number(around.width);
+    }
+    case 'support-count': case 'support-rows': {
+      const clf = machine(q.classification), doubt = supportUnsure(clf);
+      if (doubt) throw new Error(doubt);
+      const rows = supportRows(clf).map(s => s.row);
+      return q.of === 'support-count' ? number(rows.length) : rowNumbers(rows);
+    }
+    case 'slack': return number(slackAt(machine(q.classification), q.row - 1));
+    case 'best-penalty': {
+      const list = byPenalty(d, q.classification);
+      if (!list) throw new Error('a C does not settle');
+      if (!list[0] || list[0].accuracy[q.part] === undefined) throw new Error(`there are no ${q.part} rows`);
+      return number(list.reduce((best, x) => x.accuracy[q.part]! > best.accuracy[q.part]! ? x : best).c);
+    }
   }
 }
 
@@ -470,7 +536,7 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   if (!x.title.trim() || !x.description.trim()) problems.push('needs a title and a description');
   const d = c.datasets.find(s => s.id === x.dataset);
   if (!d) return [...problems, `there is no dataset ${x.dataset}`];
-  return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : dataExplorerProblems(x, d)];
+  return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : x.type === 'margin' ? marginExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
 const sliderProblems = (ranges: Record<string, SliderRange> | undefined) => Object.entries(ranges ?? {}).flatMap(([name, r]) => !(r.max > r.min) || !(r.step > 0) || !(r.start >= r.min && r.start <= r.max) ? [`the ${name} slider needs min < max, a step and a start between them`] : []);
 const viewProblems = (views: readonly string[], all: readonly string[]) => !views.length || new Set(views).size !== views.length || views.some(v => !all.includes(v)) ? [`needs distinct views of ${all.join(', ')}`] : [];
@@ -496,6 +562,7 @@ function classificationExplorerProblems(x: ClassificationExplorer, d: MlDataset)
   const has = (v: ClassificationView) => x.views.includes(v), { classification: spec, maxK = DEFAULT_MAX_K } = x;
   const problems = [...viewProblems(x.views, CLASSIFICATION_VIEWS), ...classificationProblems(d, spec)];
   if (problems.length) return problems;
+  if (spec.model.kind === 'svm') return ['a support vector machine is shown by a margin explorer'];
   const two = classesOf(d, spec).length === 2, knn = spec.model.kind === 'knn';
   for (const v of ['point', 'boundary'] as const) if (has(v) && spec.features.length !== 2) problems.push(`the ${v} view needs two features, one for each axis`);
   for (const v of ['neighbors', 'dimensions'] as const) if (has(v) && !knn) problems.push(`the ${v} view needs k-NN`);
@@ -532,6 +599,31 @@ function ensembleExplorerProblems(x: EnsembleExplorer, d: MlDataset): string[] {
   const { ensemble: spec } = x, problems = [...viewProblems(x.views, spec.kind === 'forest' ? FOREST_VIEWS : BOOSTING_VIEWS), ...ensembleProblems(d, spec)];
   if (problems.length) return problems;
   if (x.views.includes('residuals') && spec.features.length !== 1) problems.push('the residuals view needs a single feature');
+  return [...problems, ...pointProblems(x, spec.features)];
+}
+
+function marginExplorerProblems(x: MarginExplorer, d: MlDataset): string[] {
+  const { classification: spec } = x, m = spec.model, problems = [...viewProblems(x.views, MARGIN_VIEWS), ...classificationProblems(d, spec)];
+  if (m.kind !== 'svm') problems.push('a margin explorer shows a support vector machine');
+  if (spec.features.length !== 2) problems.push('needs two features, one for each axis');
+  if (problems.length || m.kind !== 'svm') return problems;
+  const has = (v: MarginView) => x.views.includes(v);
+  if (has('street') !== !!x.street) problems.push('has a line exactly when it has the street view');
+  if (x.street) {
+    const s = streetOf(d, spec.features, spec.target);
+    if (!s.widest) problems.push('the street view needs classes that a line separates');
+    if (x.street.some(h => !Number.isFinite(h))) problems.push('the line needs two heights');
+  }
+  if (has('kernels') !== !!x.kernels) problems.push('has a degree and a γ exactly when it has the kernels view');
+  if (x.kernels) {
+    const { degree, gamma } = x.kernels;
+    if (degree !== 2 && degree !== 3) problems.push('the kernels view has degree 2 or 3');
+    if (!(gamma >= GAMMA_RANGE.lo && gamma <= GAMMA_RANGE.hi)) problems.push(`the kernels view has γ ${GAMMA_RANGE.lo}…${GAMMA_RANGE.hi}`);
+    if (!KERNEL_PENALTIES.includes(m.c)) problems.push(`the kernels view starts from a C of ${KERNEL_PENALTIES.join(', ')}`);
+    const kernels: Kernel[] = [{ type: 'linear' }, { type: 'poly', degree }, { type: 'rbf', gamma }];
+    for (const kernel of kernels) if (classificationProblems(d, { ...spec, model: { kind: 'svm', c: m.c, kernel } }).length) problems.push(`the ${kernel.type} kernel does not settle at the start`);
+  }
+  if (has('penalties') && !byPenalty(d, spec)) problems.push(`a C of ${penaltiesOf(m.kernel).join(', ')} does not settle at the start`);
   return [...problems, ...pointProblems(x, spec.features)];
 }
 

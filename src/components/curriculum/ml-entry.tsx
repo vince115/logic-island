@@ -23,6 +23,8 @@ const BayesExplorerView = dynamic(() => import('./bayes-explorer').then(m => m.B
 /** ENG-ML4a (ME3): decision trees, and the forests and boosting made of them. */
 const TreeExplorerView = dynamic(() => import('./tree-explorer').then(m => m.TreeExplorerView));
 const EnsembleExplorerView = dynamic(() => import('./ensemble-explorer').then(m => m.EnsembleExplorerView));
+/** ENG-ML5a (ME3): the support vector machine. */
+const MarginExplorerView = dynamic(() => import('./margin-explorer').then(m => m.MarginExplorerView));
 
 export type MlPartProps = { explorer: MlExplorer; dataset: MlDataset } | { exercise: MlExercise };
 
@@ -35,6 +37,7 @@ export function MlPart(props: MlPartProps) {
     case 'bayes': return <BayesExplorerView explorer={x} dataset={dataset}/>;
     case 'tree': return <TreeExplorerView explorer={x} dataset={dataset}/>;
     case 'ensemble': return <EnsembleExplorerView explorer={x} dataset={dataset}/>;
+    case 'margin': return <MarginExplorerView explorer={x} dataset={dataset}/>;
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
 }
