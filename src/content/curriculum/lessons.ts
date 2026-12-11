@@ -444,6 +444,10 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML02: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
   ML03: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
   ML04: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
+  // ML-2: regression (ME1). ML06 is an analysis lesson, without Python.
+  ML05: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: true },
+  ML06: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: false },
+  ML07: { blueprint: 'regression-explorer', activity: 'regression-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -647,7 +651,9 @@ export function cloudFromBlueprint(lessonId: string, summary: string, minutes: n
  * SA-2a (2026-12-06) publishes SA06. MD2 (2026-12-09) builds the process notations, so SA07 (process modeling) has its
  * row: process-model on model-diagram alone. MD3 (2026-12-11) builds class diagrams and lets program-code pair with
  * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †. MD4 (2026-12-11)
- * builds sequence diagrams, so SA09 has its row; SA10 on wait for MD5 and MD6.
+ * builds sequence diagrams, so SA09 has its row. MD5 (2026-12-11) builds activity diagrams and state machines, so SA10
+ * has its row; SA11 (design principles) has one on MD3 with its †, and needs nothing more. SA12 on wait for MD6 and
+ * the case-analysis stages.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -664,6 +670,10 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA08: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD3'] },
   // MD4 (2026-12-11): sequence diagrams beside a class diagram (MD3); SA-2c publishes SA09.
   SA09: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD3', 'MD4'] },
+  // MD5 (2026-12-11): an activity diagram (MD2's flow core) and a state machine; † the state machine in code. Mapped, not written.
+  SA10: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD2', 'MD5'] },
+  // SA-3 (2026-12-11): the design principles are a program lesson (the refactoring exercise in four languages) with its † (§14.1a, 1), class diagrams on MD3.
+  SA11: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'program-code'], visualization: 'none', stages: ['MD1', 'MD3'] },
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
@@ -677,9 +687,10 @@ export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4',
  * The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2 (the
  * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3 (class
  * diagrams: members, multiplicities, the class grid; program-code pairing), built 2026-12-11; MD4 (sequence diagrams:
- * control and replies, fragments, scenarios, the class diagram beside), built 2026-12-11; MD5 and MD6 are not built.
+ * control and replies, fragments, scenarios, the class diagram beside), built 2026-12-11; MD5 (activity diagrams, and
+ * state machines that run), built 2026-12-11; MD6 is not built.
  */
-export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3', 'MD4'];
+export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3', 'MD4', 'MD5'];
 /**
  * The engine stages of each capability a systems-analysis lesson may need, and which of them are built. MIS-0:
  * case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which the pattern accepts;
@@ -718,7 +729,7 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
  * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
  * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS15 and later wait for
- * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD4), stops the builder.
+ * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD5), stops the builder.
  * MIS-BPMN (2026-12-09): MIS04 and MIS08 add model-diagram (MD1, MD2) for their BPMN diagrams, as version 1.1.0.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
@@ -1235,7 +1246,7 @@ const networks: Outline[] = [
   programFromBlueprint('CN20', '把整座島接成一件作品：依時間順序追蹤筆電以 DHCP 取得位址、以 ARP 問出閘道的 MAC、以 DNS 解析 api.example.com，再經路由與 NAT、TCP 三向交握與 TLS 1.3 送出 HTTPS 請求，設計並實作一個在記憶體中處理原始 HTTP/1.1 請求的待辦事項 REST API 服務（以 FNV-1a 的 ETag 回應 304、以 Bearer token 區分 401 與 403、固定的檢查順序與 Cache-Control），用 dig、curl、ss、openssl 與 tcpdump 分層診斷錯誤的 DNS 紀錄、丟棄 443 的防火牆、只聽 127.0.0.1 的服務、過期的憑證與缺少的 Cache-Control，最後寫下 HTTPS、HSTS、快取、存取控制與防火牆規則的設定和設計取捨。', 120, 'challenge-stages'),
 ];
 
-/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA-2c (2026-12-11) adds SA08 on MD3 (§21, with program-code) and SA09 on MD4 (§22); SA10 on wait for MD5–MD6. */
+/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA-2c (2026-12-11) adds SA08 on MD3 (§21, with program-code) and SA09 on MD4 (§22); SA-3a (2026-12-11) adds SA10 on MD5 (§24) and SA11 on MD3, both with program-code (§25); SA12 on wait for MD6 and later stages. */
 const systemsAnalysis: Outline[] = [
   // SA-1 (2026-12-04): the life cycle and methods (CA1, SA02 with CA2 decision tables), feasibility (CA3 finance), requirements (requirements-board).
   saFromBlueprint('SA01', '以校園圖書館系統走過規劃、分析、設計、實作、測試、部署與維護七個階段，認識各階段的目的、交付物與利害關係人，把工作清單歸到階段、排出檢查點的先後，並用示意數字比較缺陷越晚發現修正越貴的原因。', 45),
@@ -1253,6 +1264,10 @@ const systemsAnalysis: Outline[] = [
   // program-code beside model-diagram, for the class skeletons in four languages), and sequence diagrams on MD4.
   { ...saFromBlueprint('SA08', '以校園圖書館系統為例，用名詞與動詞分析找出類別、屬性與操作，以關聯與多重性、聚合與組合、繼承、介面與相依畫出類別圖，分辨領域模型與設計類別圖、UML 的規定與本課的規則，再把類別圖寫成 C++、Java、Python 與 JavaScript 的類別骨架；練習替選課系統畫出類別圖並寫出選修的程式。', 75, true), extraLanguages: ['JavaScript'] },
   saFromBlueprint('SA09', '以校園圖書館系統為例，用生命線與同步、非同步、回覆、建立四種訊息畫出物件之間的合作，看懂控制權怎麼交接，以 alt、opt、loop 片段表示不同的情況並依情境展開，從使用案例推導循序圖，再與類別圖互相對照，補齊缺少的操作。', 60),
+  // SA-3 (2026-12-11): activity diagrams and state machines on model-diagram's MD5, with the state machine as a program (†);
+  // object-oriented design principles, a program lesson with class diagrams (MD3).
+  { ...saFromBlueprint('SA10', '以校園圖書館系統為例，用活動圖畫出有決策、合併、分叉、匯合與泳道的流程，用狀態圖畫出一本館藏的狀態、事件、守衛與動作，找出走不到的狀態與沒有人處理的事件，再把狀態圖寫成 switch 與狀態表；練習畫出網路花店訂單的活動圖與狀態圖，修好請假單的狀態圖，並寫出電影票訂單的狀態表程式。', 75, true), extraLanguages: ['JavaScript'] },
+  { ...saFromBlueprint('SA11', '以校園圖書館系統為例，用內聚與耦合、Information Expert 與 Creator、SOLID 五項原則判斷一個設計好不好改，並用重構一步一步改好，也分辨什麼時候不必抽象；練習替學生餐廳分配操作、反轉相依、拆開介面，並重構一段什麼都擠在一起的結帳程式。', 75), extraLanguages: ['JavaScript'] },
 ];
 
 /** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS-3 (2026-12-08) adds MIS06–MIS09 on CA7–CA9 (built in MIS-3a); MIS10 on waits for CA10–CA11. */
@@ -1364,6 +1379,10 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML02', '以同一份銷售紀錄學會兩種資料結構：建立與切片 NumPy 的 ndarray，以向量化、廣播與布林索引取代迴圈；再用 pandas 讀取 CSV、選取欄列、條件篩選、以 groupby 彙總並找出缺失值，並比較 Python list 與 ndarray 在運算次數與記憶體上的差異。', 60),
   mlFromBlueprint('ML03', '拿到一份沒看過的資料，以平均數、中位數、標準差與分位數描述它，用直方圖、箱型圖與散佈圖看出分布與離群值，計算相關係數並說明相關不等於因果，再把缺值、重複與打錯的紀錄寫成一份列出問題與假設的 EDA 摘要。', 55),
   mlFromBlueprint('ML04', '把一份有缺值、類別與不同單位的原始資料整理成可以訓練的樣子：刪除或插補缺失值、標準化與 min-max 縮放、one-hot 與 ordinal 編碼，切分訓練、驗證與測試集，並以洩漏前後的分數對照說明資料洩漏，最後用 scikit-learn 的 Pipeline 只從訓練集學習。', 60),
+  // ML-2 (2026-12-11): regression (ME1, docs/curriculum/ML2A_REGRESSION_EXPLORER.md).
+  mlFromBlueprint('ML05', '用一條直線預測一個數字：親手調整斜率與截距，看著 MSE 變大變小，理解最小平方法在找什麼；再讓梯度下降一步一步走到同一個答案，看學習率太大時怎麼發散；最後用 scikit-learn 訓練多元線性迴歸，解讀每個係數，並以 MSE、RMSE 與 R² 報告模型在測試集的表現。', 60),
+  mlFromBlueprint('ML06', '同一份資料用 1 次到 12 次的多項式去擬合，比較訓練誤差與測試誤差，分辨欠擬合與過擬合；用二十批新資料看偏差與變異怎麼消長，讀懂學習曲線，判斷該蒐集更多資料還是換一個容量不同的模型，並提出兩種以上的改善方法。', 50),
+  mlFromBlueprint('ML07', '在誤差之外，替太大的係數加上代價：比較 L2（Ridge）與 L1（Lasso）兩種懲罰，調整 α 看 Ridge 的係數縮小、Lasso 的係數歸零，用驗證誤差選出合適的強度，說明 Elastic Net 的用途，並解釋為什麼正則化之前要先標準化。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

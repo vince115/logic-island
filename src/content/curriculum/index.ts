@@ -108,6 +108,8 @@ import { SA06 } from './content/SA06';
 import { SA07 } from './content/SA07';
 import { SA08 } from './content/SA08';
 import { SA09 } from './content/SA09';
+import { SA10 } from './content/SA10';
+import { SA11 } from './content/SA11';
 import { MIS01 } from './content/MIS01';
 import { MIS02 } from './content/MIS02';
 import { MIS03 } from './content/MIS03';
@@ -227,6 +229,9 @@ import { ML01 } from './content/ML01';
 import { ML02 } from './content/ML02';
 import { ML03 } from './content/ML03';
 import { ML04 } from './content/ML04';
+import { ML05 } from './content/ML05';
+import { ML06 } from './content/ML06';
+import { ML07 } from './content/ML07';
 import { LLM01 } from './content/LLM01';
 import { LLM02 } from './content/LLM02';
 import { LLM03 } from './content/LLM03';
@@ -411,7 +416,7 @@ export const curriculum: Curriculum = {
     DB11, DB12, DB13, DB14, DB15, DB16, DB17, DB18, DB19, DB20,
     CN01, CN02, CN03, CN04, CN05, CN06, CN07, CN08, CN09, CN10,
     CN11, CN12, CN13, CN14, CN15, CN16, CN17, CN18, CN19, CN20,
-    SA01, SA02, SA03, SA04, SA05, SA06, SA07, SA08, SA09,
+    SA01, SA02, SA03, SA04, SA05, SA06, SA07, SA08, SA09, SA10, SA11,
     MIS01, MIS02, MIS03, MIS04, MIS05, MIS06, MIS07, MIS08, MIS09, MIS10, MIS11, MIS12, MIS13, MIS14,
     AIF01, AIF02, AIF03, AIF04, AIF05, AIF06, AIF07, AIF08, AIF09, AIF10,
     AIF11, AIF12, AIF13, AIF14, AIF15, AIF16, AIF17, AIF18, AIF19, AIF20,
@@ -419,7 +424,7 @@ export const curriculum: Curriculum = {
     LNX08, LNX09, LNX10, LNX11, LNX12, LNX13, LNX14, LNX15,
     SRV01, SRV02, SRV03, SRV04, SRV05, SRV06, SRV07, SRV08, SRV09, SRV10, SRV11, SRV12, SRV13, SRV14, CLD01, CLD02, CLD03, CLD04, CLD05, CLD06, CLD07, DKR01, DKR02, DKR03, DKR04, DKR05, DKR06, DKR07, DKR08, DKR09, DKR10, DKR11, DKR12, DKR13, DKR14, DKR15, CICD01, CICD02, CICD03, CICD04, CICD05, CICD06, CICD07, CICD08, CICD09, CICD10, CICD11, CICD12, CICD13, CICD14, CICD15,
     KUB01, KUB02, KUB03, KUB04, KUB05, KUB06, KUB07, KUB08, KUB09, KUB10, KUB11, KUB12, KUB13, KUB14, KUB15,
-    ML01, ML02, ML03, ML04,
+    ML01, ML02, ML03, ML04, ML05, ML06, ML07,
     LLM01, LLM02, LLM03, GEN01, GEN02, OPS01, OPS02, OPS03, OPS04,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
     UX01, UX02, UX03, UX04, UX05, UX06, UX07, UX08, UX09,

@@ -332,7 +332,7 @@ describe('the validator', () => {
     expect(withDiagram(changed(5, ['async', '庫存', '通知', '寄出(到期日)']))).toEqual(['diagram sequence-example: breaks seq.control, which it does not say it shows']);
     expect(problems({}, { diagram: changed(5, ['async', '庫存', '通知', '寄出(到期日)']), shows: ['seq.control'] })).toEqual([]);
     expect(problems({}, { at: { n1: [0, 0] } })).toContain('diagram sequence-example: at gives grid cells, which only use-case and class diagrams have (MD2 diagrams are laid out by the engine)');
-    expect(problems({}, { diagram: library(), play: true })).toContain('diagram sequence-example: only a sequence diagram plays its scenarios');
+    expect(problems({}, { diagram: library(), play: true })).toContain('diagram sequence-example: only a sequence diagram plays its scenarios, and a state machine its events');
   });
   it('refuses exercises whose guards, classes, rules and checks are not there to be used', () => {
     const has = (over: Partial<ModelExercise>, what: string) => expect(problems(over)).toContainEqual(`exercise sequence-exercise: ${what}`);

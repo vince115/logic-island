@@ -221,7 +221,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### UX-2：UX 研究島 UX05–UX09（批次 97）
 
 - 負責 Session：課程主 Session（e6aa096c），與 UX-1 同一條工作線；coordinator 於 2026-12-11 指派，由 coordinator 合併。
-- 分支與 worktree：`ux/2-batch`，worktree `dsy`，接在 FIX-ORDER（`fix/order-lists`，#189）之後。
+- 分支與 worktree：`ux/2-batch`（備份），worktree `dsy`。coordinator 決定和 FIX-ORDER 一起合併，所以在 `fix/order-lists`（#189），commit 分開。
 - 共用檔案：`lessons.ts`（`UX_SHAPES` 加五列、`uxResearch` 加五堂）、`units.ts`（「質性與量化研究」到 UX06、新單元「研究整理與呈現」）、`index.ts`、`src/lib/case/chart.ts`（圖的寬度）、`course-production.json`、`island-capabilities.json`、兩個進度文件、COURSE_INVENTORY／SPEC。
   - 測試清單：curriculum、ux、ui、mis、world、world-catalog、region-overview、case-chart、route-contract 的快照。E2E：case-analysis、curriculum（320／375／390 px）。
 - 新發布的課：UX05、UX06、UX07、UX08、UX09；課數 **＋5**（UX 研究島 4 → 9／15；數位設計群島 45 → 50／56）。

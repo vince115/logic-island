@@ -5,6 +5,7 @@ import { ruleLabel, scopeLabel } from '@/lib/model/rules';
 import { describeModel } from '@/lib/model/text';
 import { MEMBER_LABELS, memberText, sameMember, VISIBILITY_NAMES } from '@/lib/model/class';
 import { expand, lifelineText } from '@/lib/model/sequence';
+import { eventsOf, guardsUsed, playMachine, stepText } from '@/lib/model/state';
 import { fixedContext } from '@/lib/model/check';
 import { exampleContext } from '@/lib/model/validate';
 import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelMember, ModelNode, ModelVisibility } from '@/lib/model/types';
@@ -25,6 +26,8 @@ import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, 
  * diagram's messages (one of them put before another) and fragments; a wide screen's class and sequence diagrams keep
  * every text inside its box and the drawing, apart from the others (SA0 §11; only a browser knows the real widths),
  * and a narrow one shows a sequence diagram as its numbered lines alone.
+ * SA-3 (SA10): the builder also writes a transition's guard and action and ticks the events a state ignores; a state
+ * machine is run by sending it events with the keyboard.
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -76,7 +79,9 @@ function steps(e: ModelExercise) {
   const name = (d: ModelDiagram, id: string) => normName(d.nodes.find(n => n.id === id)!.name);
   const ends = (d: ModelDiagram, x: ModelEdge) => {
     const ab = [name(d, x.from), name(d, x.to)];
-    return `${x.kind}|${(p.edges[x.kind].directed ? ab : ab.sort()).join('>')}`;
+    // MD5: a state may have several transitions to another, told apart by what is written on them.
+    const written = r.notation === 'state' ? `|${[x.label, x.guard, x.action].map(t => t ?? '').join('|')}` : '';
+    return `${x.kind}|${(p.edges[x.kind].directed ? ab : ab.sort()).join('>')}${written}`;
   };
   const rGroups = new Map((r.groups ?? []).map(g => [groupKey(g), g])), sGroups = new Map((s.groups ?? []).map(g => [groupKey(g), g]));
   const rNodes = new Map(r.nodes.map(n => [nodeKey(n), n]));
@@ -104,8 +109,16 @@ function steps(e: ModelExercise) {
     built.edges = r.edges;
     if (r.fragments?.length) built.fragments = r.fragments;
   }
+  // MD5: the events the machine knows are the starting diagram's; the ignored ones it has and the reference too stay, the others are ticked.
+  const sameIgnore = (a: ModelDiagram, x: { node: string; event: string }, b: ModelDiagram, y: { node: string; event: string }) => name(a, x.node) === name(b, y.node) && normName(x.event) === normName(y.event);
+  const keptIgnores = (s.ignores ?? []).filter(x => keptNodes.some(n => n.id === x.node)), ignores = r.ignores ?? [];
+  const addIgnores = ignores.filter(y => !keptIgnores.some(x => sameIgnore(s, x, r, y)));
+  if (s.events) built.events = s.events;
+  const held = [...ignores.filter(y => !addIgnores.includes(y)), ...addIgnores];
+  if (held.length) built.ignores = held;
   return {
-    p, built,
+    p, built, addIgnores,
+    deleteIgnores: keptIgnores.filter(x => !ignores.some(y => sameIgnore(s, x, r, y))),
     deleteEdges: s.edges.filter(x => !keptEdges.includes(x)),
     deleteNodes: s.nodes.filter(n => !keptNodes.includes(n)),
     deleteGroups: (s.groups ?? []).filter(g => !rGroups.has(groupKey(g))),
@@ -129,7 +142,13 @@ async function buildReference(page: Page, box: Locator, e: ModelExercise) {
     const g = groups.find(x => x.id === n.in);
     return g ? `在${kindLabel(p, g.kind)}${quote(g.name)}內` : `在${[...new Set(groups.map(x => kindLabel(p, x.kind)))].join('、')}外`;
   };
-  for (const x of plan.deleteEdges) await press(box.getByRole('button', { name: `刪除關係：${quote(sName(x.from))} ${arrow(x.kind)} ${quote(sName(x.to))}`, exact: true }), 'Enter');
+  // MD5: one of several transitions with the same ends is told apart by its number among them.
+  const left = [...s.edges];
+  for (const x of plan.deleteEdges) {
+    const twins = left.filter(y => y.kind === x.kind && y.from === x.from && y.to === x.to), nth = twins.length > 1 ? `（第 ${twins.indexOf(x) + 1} 條）` : '';
+    await press(box.getByRole('button', { name: `刪除關係：${quote(sName(x.from))} ${arrow(x.kind)} ${quote(sName(x.to))}${nth}`, exact: true }), 'Enter');
+    left.splice(left.indexOf(x), 1);
+  }
   for (const n of plan.deleteNodes) await press(box.getByRole('button', { name: `刪除元素：${n.name}`, exact: true }), 'Enter');
   for (const g of plan.deleteGroups) await press(box.getByRole('button', { name: `刪除元素：${g.name}`, exact: true }), 'Enter');
   const add = async (kind: string, name: string) => {
@@ -182,10 +201,23 @@ async function buildReference(page: Page, box: Locator, e: ModelExercise) {
     if (x.ends?.to) await choose(page, side(to, '另一端'), x.ends.to);
     const label = box.getByRole('combobox', { name: `新增關係：${info.labelName}`, exact: true });
     if (info.labelName && (!info.labelOptional || await label.count())) await choose(page, label, x.label ?? `（不寫${info.labelName}）`);
+    // MD5: a transition's guard and action, where the exercise offers any.
+    for (const [part, what] of [['guard', '守衛'], ['action', '動作']] as const)
+      if (r.notation === 'state' && (part === 'guard' ? e.guards : e.actions)?.length) await choose(page, box.getByRole('combobox', { name: `新增關係：${what}`, exact: true }), x[part] ?? `（不寫${what}）`);
     await press(box.getByRole('button', { name: '新增關係', exact: true }), 'Enter');
-    const legend = `${info.label}：${quote(term(from))} ${arrow(x.kind)} ${quote(term(to))}${x.ends ? `（${x.ends.from ?? '不寫'} 對 ${x.ends.to ?? '不寫'}）` : ''}${x.label ? `（${info.labelName}：${x.label}）` : ''}`;
+    const written = [x.label && `${info.labelName}：${x.label}`, x.guard && `守衛：${x.guard}`, x.action && `動作：${x.action}`].filter(Boolean).join('；');
+    const legend = `${info.label}：${quote(term(from))} ${arrow(x.kind)} ${quote(term(to))}${x.ends ? `（${x.ends.from ?? '不寫'} 對 ${x.ends.to ?? '不寫'}）` : ''}${written ? `（${written}）` : ''}`;
     await expect(box.getByRole('group', { name: legend, exact: true }).locator(':focus'), legend).toHaveCount(1);
   }
+  // MD5: the events a state ignores on purpose, as its checkboxes; the focus stays on the one just pressed.
+  const tick = async (state: string, event: string, on: boolean) => {
+    const one = box.getByRole('group', { name: `${quote(state)}忽略的事件`, exact: true }).getByRole('checkbox', { name: event, exact: true });
+    await press(one, 'Space');
+    await expect(one, `${state}：${event}`).toBeChecked({ checked: on });
+    await expect(one).toBeFocused();
+  };
+  for (const x of plan.deleteIgnores) await tick(sName(x.node), x.event, false);
+  for (const x of plan.addIgnores) await tick(term(rNode(x.node)), x.event, true);
   return plan.built;
 }
 
@@ -246,7 +278,8 @@ const misplacedTexts = (drawing: Locator) => drawing.evaluate(el => {
   for (const { t, text, b } of texts) {
     if (!inside(b, view.x, view.y, view.width, view.height)) found.push(`${text}：在圖的外面`);
     const g = t.closest('g:has(> rect)'), r = g?.querySelector<SVGRectElement>(':scope > rect')?.getBBox();
-    if (r && !inside(b, r.x, r.y, r.width, r.height)) found.push(`${text}：超出方框`);
+    // A fork's or a join's bar (8 wide) has its name below it, not in it.
+    if (r && r.width > 20 && !inside(b, r.x, r.y, r.width, r.height)) found.push(`${text}：超出方框`);
   }
   for (const [i, a] of texts.entries()) for (const c of texts.slice(i + 1)) {
     const w = Math.min(a.b.x + a.b.width, c.b.x + c.b.width) - Math.max(a.b.x, c.b.x), h = Math.min(a.b.y + a.b.height, c.b.y + c.b.height) - Math.max(a.b.y, c.b.y);
@@ -269,7 +302,7 @@ for (const lesson of modelLessons) {
       const p = PROFILES[d.diagram.notation];
       const drawing = page.getByRole('img', { name: `${d.title}（${p.name}，文字版在圖下方）`, exact: true });
       await expectDrawn(page, drawing, d.diagram.notation, d.id);
-      if (['class', 'sequence'].includes(d.diagram.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${d.id}：圖上的文字`).toEqual([]);
+      if (['class', 'sequence', 'activity', 'state'].includes(d.diagram.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${d.id}：圖上的文字`).toEqual([]);
       const lines = page.locator('figcaption', { has: page.getByText(`${d.title}（文字版）`, { exact: true }) }).locator('li');
       const expected = describeModel(d.diagram, new Map(), ctx);
       await expect(lines, d.id).toHaveCount(expected.length);
@@ -309,7 +342,7 @@ for (const lesson of modelLessons) {
       const p = PROFILES[e.solution.notation], yours = `你的${/^[A-Za-z]/.test(p.name) ? ' ' : ''}${p.name}`;
       const drawing = box.getByRole('img', { name: `${yours}（${p.name}，文字版在圖下方）`, exact: true });
       await expectDrawn(page, drawing, e.solution.notation, e.id);
-      if (['class', 'sequence'].includes(e.solution.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${e.id}：圖上的文字`).toEqual([]);
+      if (['class', 'sequence', 'activity', 'state'].includes(e.solution.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${e.id}：圖上的文字`).toEqual([]);
       await expect(box.locator('figcaption', { has: page.getByText(`${yours}（文字版）`, { exact: true }) }).locator('li')).toHaveText(describeModel(built, new Map(), fixedContext(e)));
     }
     await page.setViewportSize({ width: 375, height: 812 });
@@ -363,12 +396,58 @@ test('循序圖（SA09）：只用鍵盤移動訊息後不通過、移回來就�
   await plays(box.getByRole('group', { name: '你的循序圖：依情境展開', exact: true }), e.solution);
 });
 
+test('狀態圖（SA10）：只用鍵盤送出事件，狀態隨守衛改變，收回與重新開始；取消一個忽略的事件後不通過、勾回來就通過，焦點留在核取方塊', async ({ page }) => {
+  test.setTimeout(180_000);
+  // The first published example the reader may run, and the first exercise that asks every state about every event.
+  const lesson = modelLessons.find(l => curriculum.contents[l.lessonId]!.models!.diagrams.some(d => d.play && d.diagram.notation === 'state'))!;
+  const models = curriculum.contents[lesson.lessonId]!.models!, example = models.diagrams.find(d => d.play && d.diagram.notation === 'state')!;
+  const e = models.exercises.find(x => x.rules?.includes('state.unhandled') && x.solution.ignores?.length)!;
+  await page.goto(`/curriculum/${lesson.slug}`);
+  /** Sends every event once with no guard holding and once with all of them, and compares each step with the engine's. */
+  const runs = async (group: Locator, d: ModelDiagram) => {
+    const events = eventsOf(d), guards = guardsUsed(d), list = group.getByRole('list', { name: '送出的事件' }).getByRole('listitem');
+    const send = async (event: string) => press(group.getByRole('group', { name: '送出一個事件' }).getByRole('button', { name: event, exact: true }), 'Enter');
+    const told = (sent: { event: string; holds?: string[] }[]) => playMachine(d, sent).steps.map(stepText);
+    const sent: { event: string; holds?: string[] }[] = [];
+    for (const event of events) { await send(event); sent.push({ event }); }
+    for (const g of guards) await press(group.getByRole('checkbox', { name: `[${g}]`, exact: true }), 'Space');
+    for (const event of events) { await send(event); sent.push({ event, ...guards.length ? { holds: guards } : {} }); }
+    await expect(list).toHaveText(told(sent));
+    const now = playMachine(d, sent).at!;
+    await expect(group.locator('[aria-live="polite"]')).toHaveText(`第 ${sent.length} 個事件：${told(sent).at(-1)}現在在${kindLabel(PROFILES.state, now.kind)}${quote(now.name)}。`);
+    await press(group.getByRole('button', { name: '收回上一個事件', exact: true }), 'Enter');
+    await expect(list).toHaveText(told(sent.slice(0, -1)));
+    await press(group.getByRole('button', { name: '重新開始', exact: true }), 'Enter');
+    await expect(list).toHaveCount(0);
+  };
+  expect(eventsOf(example.diagram).length * 2, '讀者最多送 20 個事件').toBeLessThanOrEqual(20);
+  await runs(page.getByRole('group', { name: `${example.title}：逐一送出事件`, exact: true }), example.diagram);
+
+  const box = page.getByRole('article', { name: e.title, exact: true }), status = box.getByRole('status'), check = box.getByRole('button', { name: '檢查', exact: true });
+  await expect(check).toBeVisible();
+  await buildReference(page, box, e);
+  await press(check, 'Enter');
+  await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+  await runs(box.getByRole('group', { name: '你的狀態圖：逐一送出事件', exact: true }), e.solution);
+  const first = e.solution.ignores![0], state = e.solution.nodes.find(n => n.id === first.node)!.name;
+  const ignored = box.getByRole('group', { name: `${quote(state)}忽略的事件`, exact: true }).getByRole('checkbox', { name: first.event, exact: true });
+  await press(ignored, 'Space');
+  await expect(ignored).not.toBeChecked();
+  await expect(ignored).toBeFocused();
+  await expect(box.locator('[aria-live="polite"]').filter({ hasText: '不再忽略' })).toHaveText(`${quote(state)}不再忽略${quote(first.event)}。`);
+  await press(check, 'Enter');
+  await expect(status).toHaveText(/^還有 \d+ 項不符合/);
+  await press(ignored, 'Space');
+  await press(check, 'Enter');
+  await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+});
+
 test('建模練習的編輯器延後載入：首頁、課綱與沒有建模練習的課不下載它，有建模練習的課在畫出練習後才下載', async ({ page }) => {
   // SA-2a: SA06 is the first lesson with a model exercise; SA-2b adds SA07 (BPMN and DFD, MD2); MIS-BPMN adds MIS04 and
   // MIS08 (1.1.0, BPMN beside their case exercises). DSY-4 adds DSY11 (BPMN, with case exercises); UX-1 adds UX02
   // (the design process in BPMN, beside its case exercises); SA-2c adds SA08 (class diagrams, MD3) and SA09 (sequence
-  // diagrams, MD4).
-  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
+  // diagrams, MD4); SA-3 adds SA10 (activity and state diagrams, MD5) and SA11 (class diagrams beside a program).
+  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
   // The editor chunk carries its own labels and the use-case rules' ids; no other page's script does.
   const seen: string[] = [];
   page.on('response', async r => {

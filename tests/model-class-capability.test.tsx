@@ -12,9 +12,9 @@ import { flowContent } from './support/model-fixture';
 /*
  * MD3 (SA0 §14.1a item 1, the product owner's decision of 2026-12-06): a program-code lesson may also have modeling and
  * case-analysis exercises. It keeps everything a program lesson must have (three languages, three code examples, tested
- * exercises); its diagrams and scenarios are shown in sections and their exercises come after the program ones. No
- * published lesson does this yet (SA08, SA11, SA13, SA16 and SA19 are the † lessons, not written), so the pair is tried
- * on F03's published content, here only.
+ * exercises); its diagrams and scenarios are shown in sections and their exercises come after the program ones. SA08 is
+ * the first published lesson to do this; here the pair is tried on F03's published content, whose own lesson has no
+ * exercises after the program ones.
  */
 const shown = vi.hoisted(() => ({ content: undefined as unknown }));
 vi.mock('@/content/curriculum', async original => {

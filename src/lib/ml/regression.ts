@@ -47,6 +47,8 @@ export interface Fit {
 }
 
 export function power(x: number, n: number): number { let p = 1; for (let i = 0; i < n; i++) p *= x; return p; }
+/** 1, x, x², … up to the power n: the same products as `power`, one multiplication each. */
+function powers(x: number, n: number): number[] { const out = [1]; for (let i = 1; i <= n; i++) out.push(out[i - 1] * x); return out; }
 /** A polynomial's value, its coefficients from the constant up. */
 export function polynomial(a: readonly number[], x: number): number { let s = 0; for (let i = a.length - 1; i >= 0; i--) s = s * x + a[i]; return s; }
 
@@ -94,10 +96,13 @@ function descendCoordinates(X: readonly (readonly number[])[], y: readonly numbe
 export function fitRegression(d: MlDataset, spec: RegressionSpec, train?: readonly number[], start?: readonly number[]): Fit {
   const split = regressionSplit(d, spec), rows = [...train ?? split.train].sort((a, b) => a - b), all = rowsOf(d);
   const terms = termsOf(d, spec, rows), cells = terms.map(t => columnIndex(d, t.column)), p = terms.length;
-  const raw = rows.map(r => terms.map((t, j) => termValue(t, all[r][cells[j]]))), y = rows.map(r => targetOf(d, spec, r));
-  const ybar = mean(y), yc = y.map(v => v - ybar), m = spec.model;
-  const column = (j: number) => raw.map(row => row[j]);
-  const means = terms.map((_, j) => mean(column(j))), sds = terms.map((_, j) => sd(column(j)));
+  const y = rows.map(r => targetOf(d, spec, r)), m = spec.model, bends = m.kind === 'ols' && degreeOf(spec) > 1;
+  // A polynomial's least squares works on x itself: unless its terms are to be scaled, their own statistics are not
+  // needed, and the learning curve makes 200 such fits at a time.
+  const raw = bends && spec.scale === 'none' ? [] : rows.map(r => terms.map((t, j) => termValue(t, all[r][cells[j]])));
+  const ybar = mean(y), yc = y.map(v => v - ybar);
+  const column = (j: number) => raw.map(row => row[j]), used = raw.length ? terms : [];
+  const means = used.map((_, j) => mean(column(j))), sds = used.map((_, j) => sd(column(j)));
   const scaled = (j: number) => spec.scale === 'standard' && terms[j].value === undefined;
   const center = terms.map((_, j) => scaled(j) ? means[j] : 0), spread = terms.map((_, j) => scaled(j) ? sds[j] || 1 : 1);
   if (m.kind === 'ols' && rows.length <= p) throw new Error(`least squares needs more than ${p} training rows for ${p} terms`);
@@ -106,10 +111,10 @@ export function fitRegression(d: MlDataset, spec: RegressionSpec, train?: readon
   const fitted = (weights: number[], intercept: number, smooth?: Fit['smooth']): Fit => ({ spec, split, terms, center, spread,
     weights: weights.map((w, j) => w * spread[j]), intercept: weights.reduce((s, w, j) => s + w * center[j], intercept), smooth });
   if (m.kind === 'ols') {
-    if (degreeOf(spec) > 1) {
-      const xs = column(0), lo = xs.reduce((a, b) => Math.min(a, b), Infinity), hi = xs.reduce((a, b) => Math.max(a, b), -Infinity);
+    if (bends) {
+      const xs = rows.map(r => all[r][cells[0]] as number), lo = xs.reduce((a, b) => Math.min(a, b), Infinity), hi = xs.reduce((a, b) => Math.max(a, b), -Infinity);
       const mid = (lo + hi) / 2, half = (hi - lo) / 2;
-      const a = half > 0 ? leastSquares(xs.map(x => { const t = (x - mid) / half; return Array.from({ length: p + 1 }, (_, k) => power(t, k)); }), y) : undefined;
+      const a = half > 0 ? leastSquares(xs.map(x => powers((x - mid) / half, p)), y) : undefined;
       if (!a) throw dependent();
       // The same polynomial in x: Horner's rule, multiplying by (x − mid) / half.
       let c = [a[p]];

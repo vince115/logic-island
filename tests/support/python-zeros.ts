@@ -7,4 +7,5 @@
 export const PYTHON_ZEROS: Record<string, Record<string, string>> = {
   'ML04 ml04-x-scale': { sd: 'the standard deviation of equal whole numbers, whose mean is exact; a standard deviation is never negative' },
   'ML04 ml04-x-overlap': { 'sum(clean) / len(clean)': 'a count of 0 divided by a count' },
+  'ML05 ml05-x-least': { mse: 'a mean of squares, which is never negative' },
 };

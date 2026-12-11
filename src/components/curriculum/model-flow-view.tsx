@@ -1,6 +1,7 @@
 import type { Point } from '@/lib/diagram/geometry';
 import { dfdNumbers } from '@/lib/model/dfd';
 import { layoutFlow, POOL_HEAD, type FlowEdgeLayout, type FlowNodeLayout } from '@/lib/model/flow-layout';
+import { lineText } from '@/lib/model/state';
 import { isDefaultFlow } from '@/lib/model/text';
 import type { ModelContext, ModelDiagram, ModelNode } from '@/lib/model/types';
 import styles from './db-activities.module.css';
@@ -14,6 +15,9 @@ import { BAD, INK, PAPER, SHAPE } from './model-style';
  * a small circle to an open arrow a message flow. DFD: a box with a number band is a process, an open box with D1 a data
  * store, a plain box an external entity, and every data flow is a solid arrow named by its data. Meaning never rests on
  * colour: lines differ in dash and end, and every element and flow is named in the text version.
+ * MD5, UML activity diagrams and state machines: a filled circle is an initial node, one inside a ring a final node, a
+ * plain diamond a decision or a merge, a thick bar a fork or a join, and a partition a band like a lane. Their lines have
+ * open arrows, with a flow's guard in brackets and a transition's 「事件 [守衛] / 動作」.
  */
 
 const TEXT_BELOW = 13;
@@ -23,7 +27,7 @@ function Arrow({ at, out, open }: { at: Point; out: Point; open?: boolean }) {
   return open ? <path style={INK} d={`M${p(10, 5)} L${p(0, 0)} L${p(10, -5)}`}/> : <path style={{ ...INK, fill: 'var(--text)' }} d={`M${p(0, 0)} L${p(10, 5)} L${p(10, -5)} Z`}/>;
 }
 
-function EdgeView({ e, bad, slash }: { e: FlowEdgeLayout; bad: boolean; slash: boolean }) {
+function EdgeView({ e, bad, slash, text, open }: { e: FlowEdgeLayout; bad: boolean; slash: boolean; text: string; open: boolean }) {
   const message = e.edge.kind === 'message', pts = e.points, line = `M${pts.map(q => `${q.x},${q.y}`).join(' L')}`;
   const [a, b] = pts, len = Math.hypot(b.x - a.x, b.y - a.y) || 1, dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
   const s = { x: a.x + dir.x * 10, y: a.y + dir.y * 10 };
@@ -32,8 +36,8 @@ function EdgeView({ e, bad, slash }: { e: FlowEdgeLayout; bad: boolean; slash: b
     {bad && <path d={line} style={BAD}/>}
     {message && <circle cx={a.x + dir.x * 4} cy={a.y + dir.y * 4} r={4} style={PAPER}/>}
     {slash && <path style={INK} d={`M${s.x - 4 - dir.y * 5},${s.y + 4 + dir.x * 5} L${s.x + 4 + dir.y * 5},${s.y - 4 - dir.x * 5}`}/>}
-    <Arrow at={pts.at(-1)!} out={e.out} open={message}/>
-    {e.edge.label?.trim() && <text x={e.label.x} y={e.label.y} textAnchor={e.anchor} dominantBaseline="auto" className={styles.erLabel}>{e.edge.label}</text>}
+    <Arrow at={pts.at(-1)!} out={e.out} open={message || open}/>
+    {text && <text x={e.label.x} y={e.label.y} textAnchor={e.anchor} dominantBaseline="auto" className={styles.erLabel}>{text}</text>}
   </g>;
 }
 
@@ -49,6 +53,16 @@ function NodeView({ n, s, number }: { n: ModelNode; s: FlowNodeLayout; number?: 
       const mark = s.shape === 'xor' ? `M${cx - k},${cy - k} L${cx + k},${cy + k} M${cx + k},${cy - k} L${cx - k},${cy + k}` : `M${cx - k - 2},${cy} H${cx + k + 2} M${cx},${cy - k - 2} V${cy + k + 2}`;
       return <g><path style={SHAPE} d={`M${cx},${cy - r} L${cx + r},${cy} L${cx},${cy + r} L${cx - r},${cy} Z`}/><path style={{ ...INK, strokeWidth: 2.4 }} d={mark}/>{below}</g>;
     }
+    case 'initial':
+      return <g><circle cx={cx} cy={cy} r={s.sw / 2} style={{ fill: 'var(--text)' }}/>{below}</g>;
+    case 'final':
+      return <g><circle cx={cx} cy={cy} r={s.sw / 2} style={PAPER}/><circle cx={cx} cy={cy} r={s.sw / 2 - 5} style={{ fill: 'var(--text)' }}/>{below}</g>;
+    case 'diamond': {
+      const r = s.sw / 2;
+      return <g><path style={SHAPE} d={`M${cx},${cy - r} L${cx + r},${cy} L${cx},${cy + r} L${cx - r},${cy} Z`}/>{below}</g>;
+    }
+    case 'bar':
+      return <g><rect x={s.sx} y={s.sy} width={s.sw} height={s.sh} style={{ fill: 'var(--text)' }}/>{below}</g>;
     case 'process':
       return <g>
         <rect x={s.sx} y={s.sy} width={s.sw} height={s.sh} rx={8} style={SHAPE}/>
@@ -70,9 +84,9 @@ function NodeView({ n, s, number }: { n: ModelNode; s: FlowNodeLayout; number?: 
   }
 }
 
-/** The SVG of a BPMN or DFD diagram; `context` holds the diagrams a DFD's numbers come from. */
+/** The SVG of a BPMN, DFD, activity or state diagram; `context` holds the diagrams a DFD's numbers come from. */
 export function FlowDiagramSvg({ diagram, label, bad, context }: { diagram: ModelDiagram; label: string; bad: (id: string) => boolean; context?: ModelContext }) {
-  const layout = layoutFlow(diagram), numbers = dfdNumbers(diagram, context ?? {});
+  const layout = layoutFlow(diagram), numbers = dfdNumbers(diagram, context ?? {}), uml = diagram.notation === 'activity' || diagram.notation === 'state';
   return <svg viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height} role="img" aria-label={label} className={styles.erSvg}>
     {layout.pools.filter(p => p.lanes).map(p => <g key={p.id}>
       <rect x={p.x} y={p.y} width={p.width} height={p.height} rx={4} style={{ ...INK, strokeWidth: 2 }}/>
@@ -85,7 +99,7 @@ export function FlowDiagramSvg({ diagram, label, bad, context }: { diagram: Mode
       {bad(b.id) && <rect x={b.x - 3} y={b.y - 3} width={b.width + 6} height={b.height + 6} style={BAD}/>}
       <text x={b.x + 10} y={b.y + b.height / 2} dominantBaseline="middle" className={styles.erName}>{b.group!.name}</text>
     </g>)}
-    {layout.edges.map(e => <EdgeView key={e.edge.id} e={e} bad={bad(e.edge.id)} slash={isDefaultFlow(diagram, e.edge)}/>)}
+    {layout.edges.map(e => <EdgeView key={e.edge.id} e={e} bad={bad(e.edge.id)} slash={isDefaultFlow(diagram, e.edge)} text={lineText(diagram, e.edge)} open={uml}/>)}
     {diagram.nodes.map(n => {
       const s = layout.nodes.get(n.id)!;
       return <g key={n.id}>

@@ -74,7 +74,8 @@ const MIS_DONE = lessons.filter(l => l.islandId === 'information-systems').lengt
 const COMPLETE = [...ids('F', 20), ...ids('D', 20), ...ids('A', ALGORITHMS_DONE), ...ids('PL', PL_DONE), ...ids('DB', DATABASES_DONE), ...ids('CN', NETWORKS_DONE), ...ids('SA', SA_DONE), ...ids('MIS', MIS_DONE), ...ids('AIF', AIF_DONE), ...ids('ML', ML_DONE), ...ids('LLM', LLM_DONE), ...ids('GEN', GEN_DONE), ...ids('OPS', OPS_DONE), ...ids('UI', UI_DONE), ...ids('UX', UX_DONE), ...ids('IXD', IXD_DONE), ...ids('DSY', DSY_DONE), ...ids('WEB', WEB_DONE), ...ids('FE', FE_DONE), ...ids('RWD', RWD_DONE), ...ids('MOB', MOB_DONE), ...ids('LNX', LNX_DONE), ...ids('DKR', DKR_DONE), ...ids('SRV', SRV_DONE), ...ids('CLD', CLD_DONE), ...ids('CICD', CICD_DONE), ...ids('KUB', KUB_DONE)];
 // F.1b: lessons are told apart by the capabilities they declare, never by a missing field.
 // SA-2c (2026-12-11): SA08 adds program-code to its class diagrams (the product owner's decision, SA0 §14.1a, 1): the one program lesson of its island.
-const SA_PROGRAMS = ['SA08'].filter(id => lessons.some(l => l.lessonId === id));
+// SA-3: SA10 (the state machine as a program) and SA11 (the refactoring exercise) pair the two capabilities the same way.
+const SA_PROGRAMS = ['SA08', 'SA10', 'SA11'].filter(id => lessons.some(l => l.lessonId === id));
 const programLessons = lessons.filter(l => hasCapability(l, 'program-code'));
 type TraceConfig = Extract<VisualizationConfig, { steps: unknown }>;
 const lesson = (c: Curriculum, id: string) => c.lessons.find(l => l.lessonId === id) as LessonMeta;
@@ -96,7 +97,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'databases').map(l => l.lessonId)).toEqual(ids('DB', DATABASES_DONE));
     expect(NETWORKS_DONE).toBeGreaterThanOrEqual(5);
     expect(lessons.filter(l => l.islandId === 'networks').map(l => l.lessonId)).toEqual(ids('CN', NETWORKS_DONE));
-    expect(SA_DONE).toBeGreaterThanOrEqual(9); // SA-1: SA01–SA05; SA-2a: + SA06; SA-2b: + SA07; SA-2c: + SA08–SA09
+    expect(SA_DONE).toBeGreaterThanOrEqual(11); // SA-1: SA01–SA05; SA-2a: + SA06; SA-2b: + SA07; SA-2c: + SA08–SA09; SA-3: + SA10–SA11
     expect(lessons.filter(l => l.islandId === 'systems-analysis').map(l => l.lessonId)).toEqual(ids('SA', SA_DONE));
     expect(MIS_DONE).toBeGreaterThanOrEqual(5); // MIS-1: MIS01–MIS03; MIS-2: + MIS04–MIS05
     expect(lessons.filter(l => l.islandId === 'information-systems').map(l => l.lessonId)).toEqual(ids('MIS', MIS_DONE));
@@ -130,7 +131,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'mobile-apps').map(l => l.lessonId)).toEqual(ids('MOB', MOB_DONE));
     expect(CICD_DONE).toBeGreaterThanOrEqual(1);
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
-    expect(ML_DONE).toBe(4); // ML-1: ML01–ML04
+    expect(ML_DONE).toBe(7); // ML-1: ML01–ML04; ML-2: ML05–ML07
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
     expect(OPS_DONE).toBe(4); // OPS-1: OPS01–OPS04
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
@@ -212,17 +213,18 @@ describe('curriculum (E.1)', () => {
     // cases; it is the only lesson that declares model-diagram. SA-2b: SA07 is process-model, model-diagram alone (BPMN and
     // DFD, no case-analysis part); SA06 and SA07 are the lessons that declare model-diagram. SA-2c: so are SA08 and SA09
     // (uml-designer, class and sequence diagrams); SA08 also takes its row's optional program-code, in four languages.
+    // SA-3: so does SA10 (activity and state diagrams); SA11, a program lesson, has both capabilities in its row.
     for (const l of lessons.filter(l => l.islandId === 'systems-analysis')) {
       const row = SA_SHAPES[l.lessonId], program = SA_PROGRAMS.includes(l.lessonId);
-      const shape = { ...row, capabilities: program ? [...row.capabilities, ...row.optional!] : row.capabilities };
+      const shape = { ...row, capabilities: program ? [...row.capabilities, ...row.optional ?? []] : row.capabilities };
       expect([l.capabilities, l.activity, l.supportedLanguages, l.visualizationType, !!curriculum.contents[l.lessonId]?.cases, !!curriculum.contents[l.lessonId]?.models], l.lessonId)
         .toEqual([shape.capabilities, shape.activity, program ? ['C++', 'Java', 'Python', 'JavaScript'] : [], shape.visualization, shape.capabilities.includes('case-analysis'), shape.capabilities.includes('model-diagram')]);
     }
-    expect(SA_PROGRAMS).toEqual(['SA08']);
-    expect(lessons.filter(l => l.islandId === 'systems-analysis' && !hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual(['SA07', 'SA08', 'SA09']);
+    expect(SA_PROGRAMS).toEqual(['SA08', 'SA10', 'SA11']);
+    expect(lessons.filter(l => l.islandId === 'systems-analysis' && !hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual(['SA07', 'SA08', 'SA09', 'SA10', 'SA11']);
     // MIS-BPMN (1.1.0): MIS04 and MIS08 add BPMN diagrams beside their case exercises.
     // DSY-4: DSY11 (the contribution process in BPMN, process-model, with case exercises). UX-1: UX02 (the design process in BPMN), as MIS04.
-    expect(lessons.filter(l => hasCapability(l, 'model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
+    expect(lessons.filter(l => hasCapability(l, 'model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
     // MIS-1: the information-systems lessons follow misFromBlueprint's per-lesson table (MIS_SHAPES) the same way, all the
     // case-analysis activity; SA and MIS are the only islands that declare case-analysis.
     for (const l of lessons.filter(l => l.islandId === 'information-systems')) {
@@ -277,9 +279,9 @@ describe('curriculum (E.1)', () => {
         .toEqual([shape.capabilities, shape.activity, [], shape.visualization, shape.capabilities.includes('web-code'), true]);
     }
     expect(lessons.filter(l => l.islandId === 'design-systems' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['DSY01', 'case-analysis', 'case-analysis'], ['DSY06', 'case-analysis', 'case-analysis'], ['DSY08', 'case-analysis', 'case-analysis'], ['DSY09', 'case-analysis', 'case-analysis'], ['DSY11', 'model-diagram', 'process-model']]);
-    // SA-2b: SA07 (model-diagram alone) is written without case-analysis; SA-2c: so are SA08 (with program-code) and SA09.
+    // SA-2b: SA07 (model-diagram alone) is written without case-analysis; SA-2c: so are SA08 (with program-code) and SA09. SA-3: SA10 and SA11 (both with program-code).
     // MIS-4b: MIS11 is the information-systems island's one SQL lesson (sql and er-diagram, MIS0 §9.1a item 2), not case-analysis.
-    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE).filter(id => !['SA07', 'SA08', 'SA09'].includes(id)), ...ids('MIS', MIS_DONE).filter(id => id !== 'MIS11'), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('UX', UX_DONE), ...ids('IXD', IXD_DONE), ...ids('DSY', DSY_DONE), 'CLD01', 'CLD02', 'CLD05', 'CLD06']); // CLD-1: CLD01–CLD02; CLD-2: CLD05 (CLD03 is terminal, CLD04 network-protocol); CLD-3a: CLD06 (CLD07 is architecture-diagram)
+    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE).filter(id => !['SA07', 'SA08', 'SA09', 'SA10', 'SA11'].includes(id)), ...ids('MIS', MIS_DONE).filter(id => id !== 'MIS11'), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('UX', UX_DONE), ...ids('IXD', IXD_DONE), ...ids('DSY', DSY_DONE), 'CLD01', 'CLD02', 'CLD05', 'CLD06']); // CLD-1: CLD01–CLD02; CLD-2: CLD05 (CLD03 is terminal, CLD04 network-protocol); CLD-3a: CLD06 (CLD07 is architecture-diagram)
     // LLM-1: the language-model lessons are taught with the llm-explorer capability (its explorer is the blueprint's
     // activity), with Python beside it only where the blueprint's exercise is code-python; no other lesson declares it.
     // GEN-1: the generative-ai lessons follow the same mapping (GEN02's exercise is code-python).
@@ -362,10 +364,10 @@ describe('curriculum (E.1)', () => {
   it('complete lessons use only implemented visualizations; the six labs are linked from their lessons', () => {
     // A complete program lesson shows an implemented visualization, or none by choice (CONTENT_AUTHORING_GUIDE §6: tables
     // and step-by-step text instead of a stand-in; PL04, PL05, whose blueprint activity type-checker is not built yet, and PL19,
-    // whose case-study-board is not built either). SA-2c: SA08 is a model-diagram lesson, whose pictures are its diagrams.
+    // whose case-study-board is not built either). SA-2c: SA08 is a model-diagram lesson, whose pictures are its diagrams. SA-3: so are SA10 and SA11.
     for (const l of programLessons.filter(l => l.lessonStatus === 'complete'))
       expect(l.visualizationType === 'none' || curriculum.visualizations[l.visualizationType].status === 'implemented', `${l.lessonId} ${l.visualizationType}`).toBe(true);
-    expect(programLessons.filter(l => l.visualizationType === 'none').map(l => l.lessonId)).toEqual(['PL04', 'PL05', 'PL19', 'SA08']);
+    expect(programLessons.filter(l => l.visualizationType === 'none').map(l => l.lessonId)).toEqual(['PL04', 'PL05', 'PL19', 'SA08', 'SA10', 'SA11']);
     expect(lessons.flatMap(l => l.labs ?? []).sort()).toEqual(['array', 'array', 'bfs', 'binary-search', 'bubble-sort', 'queue', 'stack']);
   });
 
