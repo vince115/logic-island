@@ -105,6 +105,12 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 修正：印支援向量個數或街寬的程式寫 `tol=1e-8`，「找最寬的街」一節加一段說明；`x-tune` 第二個測試原本是線性核配圓環資料（w 幾乎是 0，支援向量在任何 tol 下都不唯一），改成範例的資料、三個 C 在驗證集同分；`e-svc` 的檢查改成和精確解比到 1e-6。
   - 新的檢查：`python-probe.py` 的 `LOGIC_ISLAND_LIBSVM=shuffle|exact`，用到 `SVC(` 的程式每次執行都要在兩種方式下印出一樣的結果；舊的 `e-scale` 寫法留作會被抓到的例子。修正後 9 個程式在 6 種列順序與 tol 1e-10 下都不變。
   - ML15 一併檢查（沒有 `SVC`）：過濾法的 F 統計量至少差 11%、前向選擇每一步至少差 0.0022、Lasso 的 0 離門檻至少 0.0031 且 `tol=1e-12` 時相同、分箱邊界離最近的列至少 0.0016，不需要改。
+- 修正後併入 main `cf876a7`（#198，382 → 383）再跑一次（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`，head 含 `0b09502`）：衝突是兩邊保留（批次 100 與 101、本文件的 CA6 ＋ SA-5 與 ML-4b），進度文件由腳本重算。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。第一次跑時說明框用了不存在的 `tone: 'info'`，TypeScript 與 build 失敗，改成 `note` 後重跑全部。
+  - **Vitest**（含科學環境與兩種 libsvm 路徑）：242 檔，7507 passed／10 skipped／0 failed。
+  - **Production build** 420 頁，洩題掃描 clean。初始 JavaScript 和 main `cf876a7` 的 build（419 頁）相比：既有的 382 個課程頁 +0 B（只有雜湊不同），37 頁完全相同，多出 ML14 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：261 passed／1 skipped／0 failed。
+  - ML14 加了說明框，重看頁面：1280、375、320 px 沒有水平溢出、沒有主控台訊息；降速 6 倍時 95 次互動最慢 31 ms。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
 ### CA6 ＋ SA-5、SA-6：時程引擎（CA6）、SA17–SA20（2026-12-12，批次 100，`sa/ca6-engine`，疊在 `sa/md6-engine` 上、同步到 main `2be3b4a`，378 → 382）
