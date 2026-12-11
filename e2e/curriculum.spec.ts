@@ -554,12 +554,15 @@ test('基礎程式島整體完成：20 堂都完成後，目錄與 F20 都顯示
 });
 
 
-test('所有完整教材：每頁都沒有水平溢出，長程式碼、樹與圖只在自己的區塊內捲動', async ({ page }) => {
+// GOV-CI-02 (2026-12-12): sixty lessons a test, each group with the time the whole sweep had. On GitHub's runner 362 in
+// one test passed 180 s; the number of lessons grows, the time for a group does not.
+const SWEEP = 60, sweepLessons = lessons.filter(l => l.lessonStatus === 'complete');
+for (let from = 0; from < sweepLessons.length; from += SWEEP) test(`所有完整教材（第 ${from + 1} 堂起）：每頁都沒有水平溢出，長程式碼、樹與圖只在自己的區塊內捲動`, async ({ page }) => {
   // Time for the whole sweep, not a speed check: nothing here measures how fast a page is. On Production, Playwright's
   // WebKit took up to 300 s for the 318 lessons with one worker and nothing else running (iPhone 13; 80 s on desktop),
   // Chromium about 80 s (CROSS_BROWSER_ACCEPTANCE §6.4). Chromium keeps 180 s; other engines get twice the slowest run.
   test.setTimeout(engineOf(page) === 'chromium' ? 180_000 : 600_000);
-  for (const lesson of lessons.filter(l => l.lessonStatus === 'complete')) {
+  for (const lesson of sweepLessons.slice(from, from + SWEEP)) {
     await page.goto(`/curriculum/${lesson.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(lesson.title);
     expect(await noOverflow(page), lesson.lessonId).toBeLessThanOrEqual(0);
