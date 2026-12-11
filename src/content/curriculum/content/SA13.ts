@@ -880,15 +880,15 @@ class CardPayment : public PaymentMethod {
 public:
     std::optional<int> pay(int amount) override { return amount + amount * 2 / 100; }
 };
-// 待完成：銀行轉帳，以及把 OldWallet 變成付款方式的轉接器
+// 請完成：銀行轉帳，以及把 OldWallet 變成付款方式的轉接器
 
-// 待完成：觀察者的介面，以及 mail 與 points 兩種觀察者
+// 請完成：觀察者的介面，以及 mail 與 points 兩種觀察者
 
 class Checkout {  // 付款的流程
 public:
     explicit Checkout(std::map<std::string, std::unique_ptr<PaymentMethod>> methods) : methods_(std::move(methods)) {}
 
-    // 待完成：登記與取消登記觀察者
+    // 請完成：登記與取消登記觀察者
 
     void pay(const std::string& id, const std::string& method, int amount) {
         const auto found = methods_.find(method);
@@ -897,9 +897,9 @@ public:
             return;
         }
         const std::optional<int> total = found->second->pay(amount);
-        // 待完成：付不成時要拒絕
+        // 請完成：付不成時要拒絕
         std::cout << id << " paid " << total.value_or(0) << "\n";
-        // 待完成：通知觀察者
+        // 請完成：通知觀察者
     }
 
 private:
@@ -922,7 +922,7 @@ int main() {
             std::cin >> method >> amount;
             checkout.pay(name, method, amount);
         }
-        // 待完成：watch 與 unwatch
+        // 請完成：watch 與 unwatch
     }
     return 0;
 }`,
@@ -948,9 +948,9 @@ interface PaymentMethod {  // 策略的介面：傳回實付金額，付不成�
 class CardPayment implements PaymentMethod {
     @Override public OptionalInt pay(int amount) { return OptionalInt.of(amount + amount * 2 / 100); }
 }
-// 待完成：銀行轉帳，以及把 OldWallet 變成付款方式的轉接器
+// 請完成：銀行轉帳，以及把 OldWallet 變成付款方式的轉接器
 
-// 待完成：觀察者的介面，以及 mail 與 points 兩種觀察者
+// 請完成：觀察者的介面，以及 mail 與 points 兩種觀察者
 
 class Checkout {  // 付款的流程
     private final Map<String, PaymentMethod> methods;
@@ -959,7 +959,7 @@ class Checkout {  // 付款的流程
         this.methods = methods;
     }
 
-    // 待完成：登記與取消登記觀察者
+    // 請完成：登記與取消登記觀察者
 
     void pay(String id, String method, int amount) {
         PaymentMethod found = methods.get(method);
@@ -968,9 +968,9 @@ class Checkout {  // 付款的流程
             return;
         }
         OptionalInt total = found.pay(amount);
-        // 待完成：付不成時要拒絕
+        // 請完成：付不成時要拒絕
         System.out.println(id + " paid " + total.orElse(0));
-        // 待完成：通知觀察者
+        // 請完成：通知觀察者
     }
 }
 
@@ -985,7 +985,7 @@ public class Main {
         for (int i = 0; i < n; i++) {
             String command = sc.next(), name = sc.next();
             if (command.equals("pay")) checkout.pay(name, sc.next(), sc.nextInt());
-            // 待完成：watch 與 unwatch
+            // 請完成：watch 與 unwatch
         }
     }
 }`,
@@ -1004,25 +1004,25 @@ public class Main {
 def card(amount):
     return amount + amount * 2 // 100
 
-# 待完成：銀行轉帳，以及把 OldWallet 變成付款方式的轉接器
+# 請完成：銀行轉帳，以及把 OldWallet 變成付款方式的轉接器
 
-# 待完成：mail 與 points 兩種觀察者
+# 請完成：mail 與 points 兩種觀察者
 
 
 class Checkout:  # 付款的流程
     def __init__(self, methods):
         self.methods = methods
 
-    # 待完成：登記與取消登記觀察者
+    # 請完成：登記與取消登記觀察者
 
     def pay(self, order_id, method, amount):
         if method not in self.methods:
             print(f"{order_id} rejected: unknown method")
             return
         total = self.methods[method](amount)
-        # 待完成：付不成時要拒絕
+        # 請完成：付不成時要拒絕
         print(f"{order_id} paid {total}")
-        # 待完成：通知觀察者
+        # 請完成：通知觀察者
 
 
 def main():
@@ -1031,7 +1031,7 @@ def main():
         command, name, *rest = input().split()
         if command == "pay":
             checkout.pay(name, rest[0], int(rest[1]))
-        # 待完成：watch 與 unwatch
+        # 請完成：watch 與 unwatch
 
 
 main()`,
@@ -1048,16 +1048,16 @@ main()`,
 
 // 策略：收金額，傳回實付金額；付不成就傳回 null
 const card = amount => amount + Math.floor(amount * 2 / 100);
-// 待完成：銀行轉帳，以及把 OldWallet 變成付款方式的轉接器
+// 請完成：銀行轉帳，以及把 OldWallet 變成付款方式的轉接器
 
-// 待完成：mail 與 points 兩種觀察者
+// 請完成：mail 與 points 兩種觀察者
 
 class Checkout {  // 付款的流程
   constructor(methods) {
     this.methods = methods;
   }
 
-  // 待完成：登記與取消登記觀察者
+  // 請完成：登記與取消登記觀察者
 
   pay(id, method, amount) {
     if (!this.methods.has(method)) {
@@ -1065,9 +1065,9 @@ class Checkout {  // 付款的流程
       return;
     }
     const total = this.methods.get(method)(amount);
-    // 待完成：付不成時要拒絕
+    // 請完成：付不成時要拒絕
     console.log(id + " paid " + total);
-    // 待完成：通知觀察者
+    // 請完成：通知觀察者
   }
 }
 
@@ -1076,7 +1076,7 @@ const lines = require("fs").readFileSync(0, "utf8").trim().split("\n");
 for (const line of lines.slice(1, 1 + Number(lines[0]))) {
   const [command, name, method, amount] = line.trim().split(/\s+/);
   if (command === "pay") checkout.pay(name, method, Number(amount));
-  // 待完成：watch 與 unwatch
+  // 請完成：watch 與 unwatch
 }`,
       },
       solution: {

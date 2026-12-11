@@ -199,7 +199,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '設計原則', summary: '內聚與耦合，以資訊專家與建立者決定方法放在哪個類別；SOLID 五項原則與違反的徵兆；以介面把相依轉向，重構而不改變行為，並分辨什麼時候不必抽象', lessonIds: ['SA11'] },
     { title: '架構與設計模式', summary: '架構是難以回頭的決定，由品質屬性推動；主從、分層、MVC、管線與過濾器、事件驅動與微服務，元件與連接器的架構圖，沿著依賴找出改動的影響；單體與微服務在團隊規模與部署上的取捨，加權決策矩陣；設計模式的三種分類，以類別圖與程式學 Strategy、Observer、Factory Method 與 Adapter，四種語言的慣用寫法與過度設計', lessonIds: range('SA', 12, 13) },
     { title: '介面與使用者體驗', summary: '易用性也是需求；十項可用性啟發法與嚴重度，每一種錯誤都回得去的使用者流程，線框圖與低保真原型，無障礙的四項檢查與可用性測試', lessonIds: ['SA14'] },
-    { title: '設計文件與品質', summary: '設計文件寫給誰看，C4 的脈絡圖與容器圖，架構決策紀錄（ADR）與文件即程式碼，設計審查的檢查清單與追溯', lessonIds: ['SA15'] },
+    { title: '設計文件與品質', summary: '設計文件寫給誰看，C4 的脈絡圖與容器圖，架構決策紀錄（ADR）與文件即程式碼，設計審查的檢查清單與追溯；測試的四個層級、金字塔與風險，等價類別與邊界值，決策表推出的測試，分支涵蓋率，TDD 與回歸測試', lessonIds: range('SA', 15, 16) },
   ],
   // MIS-0 (2026-12-04): the information-systems island is prepared for authoring; its units come with its first lessons (MIS-1).
   // MIS-1 (2026-12-04): the island's first units, MIS01–MIS03 on case-analysis; MIS04 on wait for the owner decision and CA7–CA11.
