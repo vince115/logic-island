@@ -7,4 +7,6 @@ import dynamic from 'next/dynamic';
  * by the lessons that show them, so the shared lesson route, the home page, the 3D world and /curriculum never carry them.
  */
 export const DataExplorerView = dynamic(() => import('./data-explorer').then(m => m.DataExplorerView));
+/** ENG-ML2a (ME1): in a chunk of its own, for the lessons on regression. */
+export const RegressionExplorerView = dynamic(() => import('./regression-explorer').then(m => m.RegressionExplorerView));
 export const MlExerciseBox = dynamic(() => import('./ml-exercise').then(m => m.MlExerciseBox));

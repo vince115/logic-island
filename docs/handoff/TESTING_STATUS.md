@@ -90,7 +90,22 @@ main `1d54748` 只改文件，`ml-python` 卻失敗（run 48763185329）：ML03 
 - **教材**：ML03 的兩個程式與 ML04 的一個練習解答改用 `z` 格式（`f"{r:z.3f}"`），說明、輸出格式與提示一起寫明；ML03 `ml03-e-group` 的平均 2982.5 印成整數剛好在中間，改印一位小數。
 - **防回歸**：見 [ML1B](../curriculum/ML1B_SCIENTIFIC_PYTHON.md) 第 3 節第 5 點。`tests/support/python-probe.py` 讀取程式要印的每個數字；第二次執行換成沒有 AVX 的計算方式；`tests/python-environment.test.tsx` 另外檢查課文的輸出沒有負零（不需要安裝套件）。比對沒有放寬。
   - 取捨：不採用「輸出裡有 `0.000` 就失敗」，因為分不出剛好是 0 與誤差，會擋下正常的輸出。探針多一份約 150 行的 Python 檔；不隨機器改變的 0 要列出算式與理由（目前 2 個）。探針只讀 f-string、`print`、`round`，遇到 `str.format` 與 `%` 會直接失敗，不會漏過；靠比大小決定的結果（例如剛好同距離的鄰居）它看不出來，由換 CPU 的第二次執行檢查。
+- **結果**（隔離副本）：TypeScript 與 ESLint 0 個錯誤；完整 Vitest（含科學 Python）221 檔，6799 passed／10 skipped／0 failed，新測試在修正前有 4 項失敗；build 388 頁，初始 JavaScript 和 main `1d54748` 逐位元組相同；E2E（`ml-lessons`、`phone-controls`、`curriculum`，桌機與 iPhone 13）149 passed／1 skipped／0 failed。之後併入 main `b361ca1`（#182），只有本檔衝突，重跑 TypeScript、ESLint、科學 Python 與機器學習的測試，全部通過。
 - **盤點**：ML01–ML10 共 68 個程式、161 次執行。已發布的 ML01–ML04 在這裡修好；未合併的 ML05–ML10 在各自的分支修。
+
+### ENG-ML2a：迴歸引擎 ME1 與 regression-explorer（2026-12-11，`ml/3-regression-explorer`，疊在 main `f93ed2f`）
+
+機器學習島的第二個引擎階段（+0，已發布 349）。規格與作者指南見 [ML2A](../curriculum/ML2A_REGRESSION_EXPLORER.md)。
+
+- 新測試：`tests/ml-regression.test.ts`（手算的例子、配方的真正係數、梯度下降、過擬合的形狀、查詢、檢查）；`tests/regression-explorer-dom.test.tsx`（八種檢視、控制項都有標籤、圖表都有名稱與表格）；`tests/python-science.test.ts` 加 8 項，引擎的係數、截距、MSE、R² 和鎖定版本的 scikit-learn 相同。
+- 改到的既有測試（同樣嚴格）：`ml-engine`（決定性掃描加入兩個新檔案）、`ml-capability`（活動清單與訊息、新增一項）、`data-explorer-dom`（型別）、`e2e/ml-lessons`（也涵蓋迴歸探索器，隨 ML-2 的課生效）。
+- 結果（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）221 檔，6753 passed／10 skipped／0 failed；兩份產生的進度文件 `--check` 通過；build 輸出的洩題掃描乾淨。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）386 頁，和 main `f93ed2f` 相同；349 個課程頁的初始 JavaScript 各多 400 B（約 2.8 MB 未壓縮，多的是延後載入的入口），其餘 37 頁逐位元組相同。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`case-analysis`、`model-diagram`、`navigation`、`home-databases` 共 320 passed／4 skipped／0 failed。
+  - 探索器另以隔離副本裡的臨時頁面檢查（沒有提交）：八種檢視在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，16 種互動每次 9–89 ms（預算 100 ms）。
+- **合併 main `1d54748`（#178、#180 DSY-4、#181 ENG-MD4，已發布 351）之後全部重跑**（隔離副本；只有兩份文件衝突，程式沒有衝突）：TypeScript 與 ESLint 0 個錯誤；完整 Vitest（含科學 Python）223 檔，6822 passed／10 skipped／0 failed；build 388 頁，和 main 相比 351 個課程頁的初始 JavaScript 各多 400 B，其餘 37 頁逐位元組相同；上述 E2E 共 326 passed／4 skipped／0 failed；洩題掃描乾淨。
+- 沒有涵蓋：真機、Firefox、WebKit；課程頁上的 E2E（還沒有課使用，隨 ML-2 加上）。
 
 ### ENG-MD4：`model-diagram` 的循序圖（MD4）（2026-12-11，`sa/md4-engine`，接在 ENG-MD3 之後）
 
