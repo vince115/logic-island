@@ -11,18 +11,48 @@
 - 歷史不能被強制改寫；
 - 沒有任何自動流程能核准或發布題目。
 
-## 2. 必要狀態檢查（Required status checks）
+> **2026-12-11（GOV-01）**：§2、§3 已改寫為全站的方案，取代 2026-11 的版本（不再要求人工核准與 CODEOWNERS 審核）。設定**尚未套用**，等使用者確認。
 
-| 檢查 | 來源 | 說明 |
+## 2. 現況盤點（2026-12-11，唯讀）
+
+| 項目 | 實際設定 | 風險 |
 |---|---|---|
-| `gates` | `.github/workflows/trials-ci.yml` 的 job | 包含 Base 解析（T.3I 起含 bootstrap 判斷）、型別、ESLint、測試、完整性、帳本重放、品質門檻、建置與預檢 |
+| Repository | public、個人帳號、default branch `main`；協作者只有擁有者（admin）；deploy key 0、webhook 0、environment 0 | — |
+| Branch protection／Ruleset | **都沒有**（`/branches/main/protection` 404、`/rulesets` 空、`/rules/branches/main` 空） | CI 沒過也能合併、可以直接 push 或 force push `main`、可以刪除 `main` |
+| Required status check | 無。實際的 check context 是 `gates`（GitHub Actions，app id `15368`）；另有 Vercel 的 commit status | 合併門檻目前只靠 Coordinator 人工確認 |
+| 實際使用 | 2026-12-01 起 `main` 的 first-parent 全部是 merge commit，沒有直接 push | 沒有發生過，但沒有東西擋 |
+| Actions 權限 | 預設 `GITHUB_TOKEN` 唯讀；不能核准 PR；workflow 也只要 `contents: read`；不用 `pull_request_target`；第三方首次貢獻者要核准 | 允許所有 action、不強制 SHA 固定（由契約測試檢查） |
+| Auto-merge、合併方式 | auto-merge 關；merge／squash／rebase 都允許；合併後不自動刪分支 | squash／rebase 會讓 D-02 的祖先判定失效 |
+| Bypass | 沒有規則，所以沒有 bypass 的問題。所有 Claude Session 共用擁有者的 token | 規則擋得住失誤，擋不住有 admin token 的人刻意改規則；也無法只允許 Coordinator 合併 |
+| GitHub App | Vercel 已安裝（會寫 commit status）；其權限用目前的 token 讀不到 | bypass 清單留空時，App 也不能繞過 |
+| CI 取消 | 同一個 PR 的新 push 取消舊的。GOV-01 前 `main` 的新 push 也取消舊的（例：`44a8b5b` 沒有結論） | 部分 `main` commit 沒有 CI 結論 |
+| 跳過 | GitHub 把**被跳過的必要 Job 視為通過**；`[skip ci]` 或有衝突的 PR 不會有 check（缺少＝不通過） | 由 §3 的 `gates` 處理 |
 
-- 勾選「Require branches to be up to date before merging」。PR 的 merge commit 以最新的 base 比對，帳本的附加順序才可信。
-- 第一次 push 前 `gates` 還沒有出現過，GitHub 無法把它選為必要檢查。要先 push 一次讓它跑過，再設定。
+### 2.1 還剩下的風險
 
-## 3. 建議規則（Repository rulesets）
+- PR 跑的是**自己那一版**的 workflow，所以改 `.github/`、`scripts/ci/` 的 PR 可以弱化自己的檢查。個人 repository 沒有 organization 的 required workflow。對策：合併前 Coordinator 一定看這兩處的 diff；契約測試 `tests/ci-gates.test.ts`、`tests/trials-ci-workflow.test.ts`。
+- Vercel 在 `main` 一有 push 就部署，不等 `main` 的 CI。對策：合併前的 PR head 已同步 main 並通過 `gates`。
 
-### 3.1 `main`
+## 3. 已完成：`gates` 失敗封閉（GOV-01）
+
+原本的 Job 改名 `verify`；`gates` 變成彙總 Job（needs 全部必要 Job、`if: always()`），由 `scripts/ci/gates.mjs` 判定：**每個必要 Job 都是 `success` 才通過**；failure、cancelled、timed_out、skipped、缺少結果、未宣告的 Job 都失敗。check 的名稱仍是 `gates`。新增 Job 要同時加到 needs 與 `REQUIRED`，否則契約測試失敗。步驟層級的條件只允許三個（force-push 的 fetch、宣告過的 bootstrap、上傳報告），`continue-on-error` 一律禁止。`main` 的每個 commit 各有自己的 concurrency group，不再互相取消。45 分鐘上限不變。
+
+負向測試（GitHub Actions 實跑，drill 分支 `drill/gov-01-gates` `63ec368`，**不合併**：用假的 `ml-python` Job 出錯，搭配真的 `gates` 與判定腳本）：
+
+| 情境 | `ml-python` | `gates` | Run |
+|---|---|---|---|
+| 正常 | success | **success** | 48705146787 |
+| 教材輸出錯誤 | failure | failure | 48705150537 |
+| 套件安裝失敗（hash 不符） | failure | failure | 48705154165 |
+| 測試執行失敗 | failure | failure | 48705158087 |
+| 逾時 | cancelled | failure | 48705161514 |
+| 取消 | cancelled | failure | 48705165134 |
+| 必要 Job 被跳過 | skipped | failure | 48705169378 |
+| 被新的 run 取代 | cancelled | failure（check 綁在 commit，不會算到新的 HEAD） | 48705173052 |
+
+契約測試的突變驗證：拿掉 `gates` 的 `if: always()`、清空 needs、給必要 Job 加 `if`、腳本加 `|| true`、加 `continue-on-error`、調高 timeout、改掉 concurrency，7 項都被攔下。真正的 ML Python Job 由 PY1 的 PR 以同樣情境再做一次。
+
+## 3.1 Ruleset 方案（待使用者確認）
 
 ```json
 {
@@ -30,38 +60,43 @@
   "target": "branch",
   "enforcement": "active",
   "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "bypass_actors": [],
   "rules": [
     { "type": "deletion" },
     { "type": "non_fast_forward" },
     { "type": "pull_request", "parameters": {
-        "required_approving_review_count": 1,
-        "dismiss_stale_reviews_on_push": true,
-        "require_code_owner_review": true,
-        "require_last_push_approval": true,
-        "required_review_thread_resolution": true } },
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": true,
+        "allowed_merge_methods": ["merge"] } },
     { "type": "required_status_checks", "parameters": {
         "strict_required_status_checks_policy": true,
-        "required_status_checks": [{ "context": "gates" }] } }
-  ],
-  "bypass_actors": []
+        "required_status_checks": [{ "context": "gates", "integration_id": 15368 }] } }
+  ]
 }
 ```
 
-### 3.2 `trials/**`
+| 規則 | 影響 |
+|---|---|
+| 必須經 PR | 任何 Session 都不能直接 push `main`。目前就是這樣做，流程不變 |
+| `gates` 必須通過，且只認 GitHub Actions 的 | 失敗、取消、還沒跑完都不能合併。Vercel 不列為必要（它的用量或登入問題不該擋合併） |
+| 合併前必須跟上 main | 每合併一個，其他 PR 就要同步並重跑 CI（約 25–35 分鐘），約每小時 2 個 PR。現行協定本來就要求 |
+| 禁止 force push、刪除 main | 只管 `main`，功能分支不受影響 |
+| 討論串要先解決 | 有未解決的 review comment 就不能合併。目前沒有人工 review，幾乎沒有影響 |
+| 只允許 merge commit | 與 Coordinator 的做法一致，D-02 的祖先判定才可靠 |
+| 不要求 approval、簽章、linear history、Merge Queue；bypass 空白 | 單人開發不會被鎖死；擁有者也不能繞過，只能暫停規則 |
 
-- 禁止刪除，禁止 force-push（`deletion`、`non_fast_forward`）。
-- 不要求 PR，日常開發照常 push。
-- 如果真的需要改寫歷史，先暫停規則、改寫，再恢復；並在 PR 說明原因。CI 會拿改寫前的 tip 比對（`force-push-before`），帳本或清單少了紀錄就失敗。
+相容性：public repository 的 Ruleset 免費。`gh pr merge --merge --match-head-commit` 在條件滿足時照常可用，不需要 `--admin`。Vercel 只讀取 push，不寫 `main`，部署照舊。
 
-### 3.3 單人維護的限制
+啟用順序：先合併 GOV-01，再建立規則（`gh api -X POST repos/vince115/logic-island/rulesets --input ruleset.json`）。
 
-目前只有一位維護者。`require_code_owner_review` 加上 `required_approving_review_count: 1` 的效果是：作者不能自己核准自己的 PR。可行的選項：
+啟用後驗收：(1) 讀回規則與上表一致；(2) CI 還在跑的 PR 顯示 BLOCKED；(3) 通過且同步的 PR 能合併；(4) Vercel 部署成功。不以真的 push 到 `main` 測試。
 
-1. 加入第二位審核人。建議做法，也是「人工審核」的實質意義。
-2. 暫時設 `required_approving_review_count: 0`，保留 CODEOWNERS 的審核請求與必要檢查，並在 PR 範本記錄自我審查。
-3. 由擁有者使用 bypass。不建議：bypass 會繞過一切規則。
+回復（約 1 分鐘）：Settings → Rules → Rulesets → `main-protection` → Disabled；或 `gh api -X DELETE repos/vince115/logic-island/rulesets/<id>`。不影響任何程式或歷史。
 
-選哪一個是**人工決策（Pending）**。
+什麼情況會卡住：GitHub Actions 故障、`gates` 改名、workflow 本身壞掉。前兩者暫停規則；workflow 壞掉可以在修正它的 PR 裡通過（PR 跑自己那一版）。
 
 ## 4. CODEOWNERS
 
@@ -94,8 +129,8 @@
 | `permissions` | `contents: read` | 已是 |
 | `actions/checkout` | `persist-credentials: false` | T.3H 已加 |
 | `pull_request_target` | 不使用 | 未使用；Base 解析遇到這類事件也會失敗 |
-| 預設 `GITHUB_TOKEN` 權限（儲存庫設定） | Read repository contents | 待人工在 Settings → Actions 確認 |
-| 「Allow GitHub Actions to create and approve pull requests」 | 關閉 | 待人工確認 |
+| 預設 `GITHUB_TOKEN` 權限（儲存庫設定） | Read repository contents | 已是（2026-12-11 讀取） |
+| 「Allow GitHub Actions to create and approve pull requests」 | 關閉 | 已關閉（2026-12-11 讀取） |
 | 第三方 Action 版本 | 固定到 commit SHA | T.3I 已固定，來源與查證方式見 `ACTION_PINS.md`；Action 原始碼未逐行審查 |
 | Artifact 保存 | 14 天，只含 id、hash、計數與日期 | T.3H 已設 `retention-days: 14` |
 
@@ -108,8 +143,6 @@
 
 ## 8. 待人工決策（Pending）
 
-- [ ] 審核人數與單人維護時的做法（§3.3）
-- [ ] 是否把 `CODEOWNERS.proposed` 啟用為 `.github/CODEOWNERS`
+- [ ] 啟用 §3.1 的 Ruleset（GOV-01、D-15）
 - [x] 第三方 Action 的固定 SHA（T.3I，`ACTION_PINS.md`；更新時須人工查證）
-- [ ] 首次推送前，擁有者確認 `ci-bootstrap.json` 宣告的基準（T.3I，`docs/exam-system/33` §3）
-- [ ] 第一次 push 讓 `gates` 出現後，再把它設為必要檢查
+- CODEOWNERS 與人工核准：使用者 2026-12-11 決定不強制；`CODEOWNERS.proposed` 保留備用

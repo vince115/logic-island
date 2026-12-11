@@ -68,7 +68,7 @@
 | 島民與在線人口 | Draft PR #44（旗標關） | D-06 |
 | 行動裝置相容性 | 驗證：Chromium 手機寬度 E2E；課程頁的控制項在 760 px 以下或觸控時至少 16 px（#163：341 堂、4,328 個控制項量測）；真機部分 | `docs/handoff/TESTING_STATUS.md`、`DEVICE_ACCEPTANCE.md`；#35 未合併（D-07） |
 | 無障礙、效能與安全 | 部分：web-code 無障礙檢查、P8.5 效能熱修、試題洩漏掃描 | 無全站無障礙稽核；公開 Git 歷史洩漏掃描 2026-12-10 clean（BRANCH-INVENTORY §5） |
-| CI/CD 與正式部署 | 部署：GitHub Actions `trials-ci`（`gates`）、Vercel main 自動部署 | §4。2026-12-10 有一次 runner 的 apt 來源問題讓 Chromium 安裝失敗（#160 第一次執行），重跑通過；若再出現要改 workflow，不靠重跑 |
+| CI/CD 與正式部署 | 部署：GitHub Actions `trials-ci`（`gates`，GOV-01 起失敗封閉；`main` 尚無 Ruleset，D-15）、Vercel main 自動部署 | §4。2026-12-10 有一次 runner 的 apt 來源問題讓 Chromium 安裝失敗（#160 第一次執行），重跑通過；若再出現要改 workflow，不靠重跑 |
 
 ## 4. Production 與 main
 
