@@ -174,9 +174,9 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
     // challenge-stages is the visualization capability's activity: a capstone declares it too.
     expect(pairing('DB01', { capabilities: ['web-code', 'case-analysis'], queryLanguage: undefined, activity: 'challenge-stages' })).toEqual(['DB01: activity challenge-stages needs the visualization capability']);
   });
-  it('keeps every other pair rejected: sql, program-code, python-code, terminal, llm-explorer, devops-explorer and the others with case-analysis; program-code with anything', () => {
-    // SA-2a added model-diagram to the companions (SA06); the message lists every companion.
-    const combined = 'case-analysis is combined with model-diagram and visualization and web-code only';
+  it('keeps every other pair rejected: sql, python-code, terminal, llm-explorer, devops-explorer and the others with case-analysis; program-code with anything but case-analysis and model-diagram (MD3)', () => {
+    // SA-2a added model-diagram to the companions (SA06), MD3 program-code (SA0 §14.1a, 1); the message lists every companion.
+    const combined = 'case-analysis is combined with model-diagram and visualization and web-code and program-code only', alone = 'program-code stands alone (model-diagram and case-analysis are its only companions)';
     expect(pairing('DB01', { capabilities: ['sql', 'case-analysis'], activity: 'case-analysis' })).toEqual([`DB01: ${combined}`]);
     expect(pairing('DB01', { capabilities: ['sql', 'web-code', 'case-analysis'], activity: 'case-analysis' })).toEqual([`DB01: ${combined}`]);
     for (const other of ['er-diagram', 'normalization', 'query-plan', 'transaction-timeline', 'driver-code', 'protocol-sequence', 'architecture-diagram', 'network-protocol', 'terminal'] as const)
@@ -185,9 +185,11 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
       .toEqual(['DB01: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space as its activity', `DB01: ${combined}`]);
     expect(pairing('DB01', { capabilities: ['devops-explorer', 'case-analysis'], queryLanguage: undefined, activity: 'case-analysis' })).toEqual([
       'DB01: devops-explorer is combined with terminal and visualization only', 'DB01: a devops-explorer lesson without the terminal names deployment-simulator or monitoring-dashboard as its activity', `DB01: ${combined}`]);
-    expect(pairing('F01', { capabilities: ['program-code', 'case-analysis'] })).toEqual(expect.arrayContaining(['F01: program-code stands alone', `F01: ${combined}`]));
-    expect(pairing('F01', { capabilities: ['program-code', 'sql'], queryLanguage: 'SQL' })).toContain('F01: program-code stands alone');
-    expect(pairing('F01', { capabilities: ['program-code', 'web-code'] })).toContain('F01: program-code stands alone');
+    expect(pairing('F01', { capabilities: ['program-code', 'case-analysis'] })).toEqual([]);
+    expect(pairing('F01', { capabilities: ['program-code', 'sql'], queryLanguage: 'SQL' })).toContain(`F01: ${alone}`);
+    expect(pairing('F01', { capabilities: ['program-code', 'web-code'] })).toContain(`F01: ${alone}`);
+    // A program lesson with both a page and cases is still no pair: web-code is not program-code's companion.
+    expect(pairing('F01', { capabilities: ['program-code', 'case-analysis', 'web-code'] })).toContain(`F01: ${alone}`);
     expect(pairing('A14', { capabilities: ['python-code', 'case-analysis'], supportedLanguages: ['Python'] }))
       .toEqual(expect.arrayContaining(['A14: python-code stands alone (llm-explorer or ml-explorer is its only companion)', `A14: ${combined}`]));
   });
@@ -451,13 +453,13 @@ describe('the ui-design island: prepared in UI-0c, published from UI-1', () => {
   it('changes no other lesson: web-code pairs with case-analysis on UI01–UI03, UI10, UI11, UI14 and UI15 (and, since IXD-1a, IXD-1b, IXD-2, IXD-3 and IXD-4, IXD01–IXD14) only, visual-hierarchy is UI02 and UI03, the other case-analysis and web-code lessons are the same, and the curriculum is valid', () => {
     // UI-3: + UI10 (case-analysis with its † web-code page) and UI11 (web-code with its † case exercises). UI-4: + UI14 (its † case exercise).
     // UI-5: + UI15 (the capstone's † case exercises). IXD-1a: + IXD01–IXD03 on the interaction-design island, the same
-    // pairing with both capabilities each lesson's own (tests/ixd-capability.test.ts). IXD-1b: + IXD04–IXD05. IXD-2: + IXD06–IXD10. IXD-3: + IXD11–IXD13. IXD-4: + IXD14. DSY-1: + DSY01–DSY03. DSY-2: + DSY04–DSY06.
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14', 'DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06']);
+    // pairing with both capabilities each lesson's own (tests/ixd-capability.test.ts). IXD-1b: + IXD04–IXD05. IXD-2: + IXD06–IXD10. IXD-3: + IXD11–IXD13. IXD-4: + IXD14. DSY-1: + DSY01–DSY03. DSY-2: + DSY04–DSY06. DSY-3: + DSY07, DSY08 and DSY10 (DSY09 has no page).
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14', 'DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY10']);
     expect(curriculum.lessons.filter(l => l.activity === 'visual-hierarchy').map(l => l.lessonId)).toEqual(['UI02', 'UI03']);
     // MIS-2 published MIS04–MIS05 on case-analysis as well (the UI-0c list, written before it merged, stopped at MIS03);
-    // SA-2a published SA06 (model-diagram with case-analysis). DSY-1: + DSY01–DSY03. DSY-2: + DSY04–DSY06.
+    // SA-2a published SA06 (model-diagram with case-analysis). DSY-1: + DSY01–DSY03. DSY-2: + DSY04–DSY06. DSY-3: + DSY07–DSY10.
     expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId))
-      .toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09', 'MIS10', 'MIS12', 'MIS13', 'MIS14', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14', 'DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'CLD01', 'CLD02', 'CLD05', 'CLD06']); // CLD-1: CLD01–CLD02; CLD-2: CLD05; CLD-3a: CLD06 (cloud-capability.test.ts)
+      .toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09', 'MIS10', 'MIS12', 'MIS13', 'MIS14', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14', 'DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY09', 'DSY10', 'CLD01', 'CLD02', 'CLD05', 'CLD06']); // CLD-1: CLD01–CLD02; CLD-2: CLD05; CLD-3a: CLD06 (cloud-capability.test.ts)
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('web-code')).map(l => l.islandId))]).toEqual(['ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
     // W18's modes and designs are UI's only (IXD-1a: and IXD's, tests/ixd-capability.test.ts; DSY-1: and DSY's, tests/dsy-capability.test.ts): every other web-code lesson is as it was.
     for (const l of curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.islandId !== 'ui-design' && l.islandId !== 'interaction-design' && l.islandId !== 'design-systems')) {

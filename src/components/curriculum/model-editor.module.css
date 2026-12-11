@@ -69,6 +69,27 @@
 .rows legend {
   overflow-wrap: anywhere;
 }
+.members {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.members li,
+.memberControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.members li {
+  justify-content: space-between;
+}
+.member {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .rowControls {
   display: flex;
   flex-wrap: wrap;

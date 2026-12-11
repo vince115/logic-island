@@ -300,7 +300,7 @@ describe('the validator (modelContentProblems)', () => {
   it('checks the shape of every diagram', () => {
     const d = library();
     const shape = (x: Partial<ModelDiagram>) => modelContentProblems({ ...modelContent(), diagrams: [{ ...cafeteria(), diagram: { ...d, ...x } }] });
-    expect(shape({ notation: 'class' as never })).toEqual(['diagram uc-cafeteria: unknown notation class']);
+    expect(shape({ notation: 'flowchart' as never })).toEqual(['diagram uc-cafeteria: unknown notation flowchart']);
     expect(shape({ nodes: [...d.nodes, { id: 'n1', kind: 'actor', name: '訪客' }] })).toContain('diagram uc-cafeteria: needs distinct ids for its elements, relationships and groups');
     expect(shape({ nodes: [...d.nodes, { id: 'z', kind: 'class', name: '書' }] })).toContain('diagram uc-cafeteria: z: class is not an element of the use-case notation');
     expect(shape({ nodes: [...d.nodes, { id: 'z', kind: 'actor', name: '訪客', in: 'g9' }] })).toContain('diagram uc-cafeteria: z is in unknown group g9');

@@ -1,3 +1,4 @@
+import { membersText } from './class';
 import { dfdLevel, dfdNumbers, dfdWho } from './dfd';
 import { groupMap, nodeMap } from './graph';
 import { kindLabel, profileOf, quote, spaced } from './profiles';
@@ -9,7 +10,8 @@ import type { ModelContext, ModelDiagram, ModelEdge, ModelNode } from './types';
  * of the drawing and the authority when lines cross. `violations` (element id → the rules it breaks) adds 「（違反：…）」.
  * MD2: a DFD starts with its level (環境圖, or the process it decomposes) and numbers its processes and stores; a lane
  * says which pool it is in; an exclusive gateway's branch without a condition is read as its default flow. `ctx`: the
- * other diagrams a DFD's level and numbers come from.
+ * other diagrams a DFD's level and numbers come from. MD3: a class says its members, and an association how many of
+ * each end correspond to one of the other.
  */
 
 /** MD2: an exclusive split's branch without a condition (its default flow). */
@@ -41,7 +43,8 @@ export function describeModel(d: ModelDiagram, violations: ReadonlyMap<string, r
   const outside = [...new Set([...groups.values()].map(g => kindLabel(p, g.kind)))].join('、');
   for (const n of d.nodes) {
     const where = n.in && groups.has(n.in) ? `在${kindLabel(p, groups.get(n.in)!.kind)}${quote(groups.get(n.in)!.name)}內` : outside ? `在${outside}外` : '';
-    lines.push(`${who(n, n.id)}${where ? `（${where}）` : ''}。${mark(n.id)}`);
+    const members = membersText(n.members);
+    lines.push(`${who(n, n.id)}${where ? `（${where}）` : ''}${members ? `：${members}` : ''}。${mark(n.id)}`);
   }
   for (const e of d.edges) {
     const info = p.edges[e.kind], a = nodes.get(e.from), b = nodes.get(e.to);
@@ -50,7 +53,7 @@ export function describeModel(d: ModelDiagram, violations: ReadonlyMap<string, r
     const [x, y] = !info.directed && a?.kind !== 'actor' && b?.kind === 'actor' ? [b, a] : [a, b];
     const [xid, yid] = x === a ? [e.from, e.to] : [e.to, e.from];
     const name = (n: ModelNode | undefined, id: string) => info.kinded ? who(n, id) : quote(n?.name ?? id);
-    const extra = { kinds: [x?.kind, y?.kind] as const, defaultFlow: isDefaultFlow(d, e) };
+    const extra = { kinds: [x?.kind, y?.kind] as const, defaultFlow: isDefaultFlow(d, e), ends: e.ends };
     lines.push(`${info.sentence(name(x, xid), name(y, yid), e.label?.trim() || undefined, extra)}${mark(e.id)}`);
   }
   return lines.map(spaced);

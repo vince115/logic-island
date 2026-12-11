@@ -111,7 +111,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(ids('UI', UI_DONE));
     expect(IXD_DONE).toBe(14); // IXD-1a: IXD01–IXD03; IXD-1b: + IXD04–IXD05; IXD-2: + IXD06–IXD10; IXD-3: + IXD11–IXD13; IXD-4: + IXD14 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'interaction-design').map(l => l.lessonId)).toEqual(ids('IXD', IXD_DONE));
-    expect(DSY_DONE).toBe(6); // DSY-1: DSY01–DSY03; DSY-2: + DSY04–DSY06
+    expect(DSY_DONE).toBe(10); // DSY-1: DSY01–DSY03; DSY-2: + DSY04–DSY06; DSY-3: + DSY07–DSY10
     expect(lessons.filter(l => l.islandId === 'design-systems').map(l => l.lessonId)).toEqual(ids('DSY', DSY_DONE));
     expect(WEB_DONE).toBeGreaterThanOrEqual(4);
     expect(lessons.filter(l => l.islandId === 'web-foundations').map(l => l.lessonId)).toEqual(ids('WEB', WEB_DONE));
@@ -251,13 +251,13 @@ describe('curriculum (E.1)', () => {
       ['IXD12', 'case-analysis', 'case-analysis'], ['IXD13', 'case-analysis', 'case-analysis']]);
     // DSY-1: the design systems lessons follow dsyFromBlueprint's per-lesson table (DSY_SHAPES), each capability its own as
     // IXD's: DSY01 is case-analysis first with two fixed pages beside it, DSY02 and DSY03 web-code first with case exercises.
-    // DSY-2: DSY04 and DSY05 web-code first, DSY06 case-analysis first with a fixed page (W5).
+    // DSY-2: DSY04 and DSY05 web-code first, DSY06 case-analysis first with a fixed page (W5). DSY-3: DSY08 as DSY06; DSY09 is case-analysis alone.
     for (const l of lessons.filter(l => l.islandId === 'design-systems')) {
       const shape = DSY_SHAPES[l.lessonId as keyof typeof DSY_SHAPES];
       expect([l.capabilities, l.activity, l.supportedLanguages, l.visualizationType, !!curriculum.contents[l.lessonId]?.webCode, !!curriculum.contents[l.lessonId]?.cases], l.lessonId)
         .toEqual([shape.capabilities, shape.activity, [], shape.visualization, shape.capabilities.includes('web-code'), true]);
     }
-    expect(lessons.filter(l => l.islandId === 'design-systems' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['DSY01', 'case-analysis', 'case-analysis'], ['DSY06', 'case-analysis', 'case-analysis']]);
+    expect(lessons.filter(l => l.islandId === 'design-systems' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['DSY01', 'case-analysis', 'case-analysis'], ['DSY06', 'case-analysis', 'case-analysis'], ['DSY08', 'case-analysis', 'case-analysis'], ['DSY09', 'case-analysis', 'case-analysis']]);
     // SA-2b: SA07 (model-diagram alone) is the one written SA lesson without case-analysis.
     // MIS-4b: MIS11 is the information-systems island's one SQL lesson (sql and er-diagram, MIS0 §9.1a item 2), not case-analysis.
     expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE).filter(id => id !== 'SA07'), ...ids('MIS', MIS_DONE).filter(id => id !== 'MIS11'), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('IXD', IXD_DONE), ...ids('DSY', DSY_DONE), 'CLD01', 'CLD02', 'CLD05', 'CLD06']); // CLD-1: CLD01–CLD02; CLD-2: CLD05 (CLD03 is terminal, CLD04 network-protocol); CLD-3a: CLD06 (CLD07 is architecture-diagram)
@@ -325,7 +325,7 @@ describe('curriculum (E.1)', () => {
     const e = clone();
     lesson(e, 'F01').capabilities = ['program-code', 'sql'];
     lesson(e, 'F02').capabilities = [];
-    expect(validateCurriculum(e)).toEqual(expect.arrayContaining(['F01: program-code stands alone', expect.stringMatching(/^F02: capabilities must be distinct values/)]));
+    expect(validateCurriculum(e)).toEqual(expect.arrayContaining(['F01: program-code stands alone (model-diagram and case-analysis are its only companions)', expect.stringMatching(/^F02: capabilities must be distinct values/)]));
   });
 
   it('every lesson can be reached: prerequisites exist and come earlier, so there is no cycle', () => {

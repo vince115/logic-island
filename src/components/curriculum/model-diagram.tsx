@@ -4,6 +4,7 @@ import { kindLabel, PROFILES } from '@/lib/model/profiles';
 import { describeModel } from '@/lib/model/text';
 import type { ModelContext, ModelDiagram } from '@/lib/model/types';
 import styles from './db-activities.module.css';
+import { ClassDiagramSvg, ClassLegend } from './model-class-view';
 import { FlowDiagramSvg } from './model-flow-view';
 import { BAD, INK, PAPER, SHAPE } from './model-style';
 
@@ -17,7 +18,7 @@ import { BAD, INK, PAPER, SHAPE } from './model-style';
  * alone: lines differ in dash and end, and every relationship is named in the text). Elements that break a rule get a
  * dashed outline and 「（違反：…）」 in the text version.
  * MD2: notations with the layered layout (BPMN, DFD) are drawn by model-flow-view.tsx; `context` gives a DFD its level
- * and numbers (the diagram it refines).
+ * and numbers (the diagram it refines). MD3: class diagrams are drawn by model-class-view.tsx.
  */
 
 const DASHED = new Set(['include', 'extend']);
@@ -62,7 +63,8 @@ export function ModelDiagramView({ diagram, title, at, violations, context }: {
   const bad = (id: string) => !!violations?.get(id)?.length, label = `${title}（${p.name}，文字版在圖下方）`;
   return <figure className={styles.erFigure}>
     <div className={styles.erScroll} role="region" aria-label={`${title}（可左右捲動）`} tabIndex={0}>
-      {p.layout === 'layered' ? <FlowDiagramSvg diagram={diagram} label={label} bad={bad} context={context}/> : <UseCaseSvg diagram={diagram} at={at} label={label} bad={bad}/>}
+      {p.layout === 'layered' ? <FlowDiagramSvg diagram={diagram} label={label} bad={bad} context={context}/>
+        : p.layout === 'class' ? <ClassDiagramSvg diagram={diagram} at={at} label={label} bad={bad}/> : <UseCaseSvg diagram={diagram} at={at} label={label} bad={bad}/>}
     </div>
     <figcaption className={styles.erText}>
       <strong>{title}（文字版）</strong>
@@ -95,6 +97,7 @@ function UseCaseSvg({ diagram, at, label, bad }: { diagram: ModelDiagram; at?: R
 /** The notation's symbols, once per diagram list. */
 export function ModelLegend({ notation }: { notation: ModelDiagram['notation'] }) {
   const p = PROFILES[notation];
+  if (notation === 'class') return <ClassLegend p={p}/>;
   if (notation === 'bpmn') return <ul className={styles.erLegend} aria-label={`${p.name}符號說明`}>
     <li><span aria-hidden>○</span>{kindLabel(p, 'start')}（細線圓）；{kindLabel(p, 'end')}（粗線圓）</li>
     <li><span aria-hidden>▢</span>{kindLabel(p, 'task')}（圓角方框）</li>

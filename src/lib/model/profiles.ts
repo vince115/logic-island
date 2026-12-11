@@ -1,4 +1,5 @@
-import type { ModelDiagram, ModelNotation } from './types';
+import { multiplicityWords } from './multiplicity';
+import type { ModelDiagram, ModelEdge, ModelMemberKind, ModelNotation } from './types';
 
 /*
  * MD1: notation profiles (§5.1). A profile says which kinds of element, group and relationship a notation has, which
@@ -6,12 +7,13 @@ import type { ModelDiagram, ModelNotation } from './types';
  * profile allows; the checks, the layout and the text version read it. MD1 has the use-case profile (§5.2): actor and
  * use case, one system boundary, association, include, extend and generalization. MD2 adds BPMN (start and end
  * events, tasks, exclusive and parallel gateways, pools and lanes, sequence and message flows; flow-rules.ts) and DFD
- * (processes, data stores, external entities and named data flows, with levels; dfd.ts); MD3–MD6 add one profile each.
+ * (processes, data stores, external entities and named data flows, with levels; dfd.ts). MD3 adds the class diagram
+ * (classes, abstract classes, interfaces and enumerations with members, seven relationships, multiplicities; class.ts).
  * Plain object literals only: schema.ts (imported by client code) reaches this module, so nothing runs at import.
  */
 
-/** MD2: what a sentence of the text version may need besides the two names: their kinds, and whether a flow is a gateway's default. */
-export interface SentenceExtra { kinds?: readonly [string | undefined, string | undefined]; defaultFlow?: boolean }
+/** MD2: what a sentence of the text version may need besides the two names: their kinds, whether a flow is a gateway's default, and (MD3) the multiplicities. */
+export interface SentenceExtra { kinds?: readonly [string | undefined, string | undefined]; defaultFlow?: boolean; ends?: ModelEdge['ends'] }
 
 export interface EdgeKindInfo {
   /** As the learner reads it: 關聯, include, extend, 一般化, 順序流, 資料流. */
@@ -31,6 +33,14 @@ export interface EdgeKindInfo {
   /** One sentence of the text version, given the two ends as 「name」 (with their kinds first when `kinded`). */
   sentence: (from: string, to: string, label?: string, extra?: SentenceExtra) => string;
   kinded?: boolean;
+  /** MD3: a multiplicity may be written at each end. */
+  multiplicity?: boolean;
+  /** MD3: an element may have this relationship with itself (a course and its prerequisite course). */
+  self?: boolean;
+  /** MD3: what each end is in this relationship, as the editor asks for it (整體 and 部分, instead of 從 and 到). */
+  roles?: readonly [string, string];
+  /** MD3: the label is asked for only where the exercise offers labels (an association's name is often left out). */
+  labelOptional?: boolean;
 }
 
 /** MD2: a kind of group, how many a diagram may have, and the kind of group it is drawn in (a lane in a pool). */
@@ -65,8 +75,10 @@ export interface NotationProfile {
   flow?: FlowSpec;
   /** MD2: the relationships a `path` assertion follows (forwards). Notations without it have no path assertions. */
   pathEdges?: readonly string[];
-  /** How the diagram is laid out: MD1's grid (use-case), or MD2's layers from left to right (BPMN, DFD). */
-  layout: 'grid' | 'layered';
+  /** MD3: element kind → the kinds of member it may hold. Notations without it have no members. */
+  members?: Readonly<Record<string, readonly ModelMemberKind[]>>;
+  /** How the diagram is laid out: MD1's grid (use-case), MD2's layers from left to right (BPMN, DFD), or MD3's grid of class boxes. */
+  layout: 'grid' | 'layered' | 'class';
   /** MD2, layered layout without flow roles: element kinds drawn from the left (a DFD's external entities), after the elements nothing flows into. */
   layoutRoots?: readonly string[];
   /** What the summary item of the reference checks says is compared (the part in parentheses). */
@@ -160,8 +172,65 @@ export const DFD_PROFILE: NotationProfile = {
   reference: '種類、方向與資料名稱',
 };
 
+type Pairs = EdgeKindInfo['ends'];
+/** MD3: the pairs of classes, abstract classes and interfaces; the same with an enumeration as the second end, or as either end. */
+const CLASSIFIERS: Pairs = [['class', 'class'], ['class', 'abstract'], ['class', 'interface'], ['abstract', 'class'], ['abstract', 'abstract'],
+  ['abstract', 'interface'], ['interface', 'class'], ['interface', 'abstract'], ['interface', 'interface']];
+// Written out, not spread together: a spread at import could keep this module in client bundles that only reach it through schema.ts.
+const TO_ENUMERATION: Pairs = [['class', 'class'], ['class', 'abstract'], ['class', 'interface'], ['class', 'enumeration'], ['abstract', 'class'], ['abstract', 'abstract'],
+  ['abstract', 'interface'], ['abstract', 'enumeration'], ['interface', 'class'], ['interface', 'abstract'], ['interface', 'interface'], ['interface', 'enumeration']];
+const EITHER_ENUMERATION: Pairs = [['class', 'class'], ['class', 'abstract'], ['class', 'interface'], ['class', 'enumeration'], ['abstract', 'class'], ['abstract', 'abstract'],
+  ['abstract', 'interface'], ['abstract', 'enumeration'], ['interface', 'class'], ['interface', 'abstract'], ['interface', 'interface'], ['interface', 'enumeration'],
+  ['enumeration', 'class'], ['enumeration', 'abstract'], ['enumeration', 'interface']];
+const named = (label?: string) => label ? `（${label}）` : '';
+/** 「：每個「學生」對應 0 到多個「課程」，每個「課程」對應 10 到 50 個「學生」」, or nothing when no multiplicity is written. */
+const perEach = (a: string, b: string, ends: ModelEdge['ends']) => {
+  const parts = a === b ? [ends?.from && `一端是${multiplicityWords(ends.from)}`, ends?.to && `另一端是${multiplicityWords(ends.to)}`]
+    : [ends?.to && `每個${a}對應${multiplicityWords(ends.to)}${b}`, ends?.from && `每個${b}對應${multiplicityWords(ends.from)}${a}`];
+  return parts.some(Boolean) ? `：${parts.filter(Boolean).join('，')}` : '';
+};
+
+/**
+ * MD3: the site's UML class diagram subset (§5.2): classes, abstract classes, interfaces and enumerations with their
+ * members (attributes and operations with a visibility; an enumeration's values), associations (either way or one way)
+ * with a multiplicity at each end, aggregation and composition (from the whole to the part), generalization,
+ * realization and dependency. Generalization and realization may be drawn between any two classifiers, so that
+ * class.generalization-kinds can say which one a pair needs. Not in the subset: association classes, qualifiers,
+ * n-ary associations, templates.
+ */
+export const CLASS_PROFILE: NotationProfile = {
+  name: '類別圖',
+  standard: 'UML',
+  nodes: { class: '類別', abstract: '抽象類別', interface: '介面', enumeration: '列舉' },
+  groups: {},
+  edges: {
+    association: { label: '關聯', directed: false, ends: EITHER_ENUMERATION, endsText: '類別、抽象類別、介面與列舉', option: '兩邊互相知道，或還不決定方向',
+      labelName: '名稱', labelOptional: true, byLabel: true, multiplicity: true, self: true,
+      sentence: (a, b, label, x) => `${a === b ? `${a}與自己關聯` : `${a}與${b}關聯`}${named(label)}${perEach(a, b, x?.ends)}。` },
+    navigable: { label: '單向關聯', directed: true, ends: TO_ENUMERATION, endsText: '類別、抽象類別或介面，到類別、抽象類別、介面或列舉', option: '只有一邊知道另一邊',
+      labelName: '名稱', labelOptional: true, byLabel: true, multiplicity: true, self: true, roles: ['知道對方的', '被知道的'],
+      sentence: (a, b, label, x) => `${a}單向關聯到${a === b ? '自己' : b}${named(label)}（從${a}找得到${b}）${perEach(a, b, x?.ends)}。` },
+    aggregation: { label: '聚合', directed: true, ends: CLASSIFIERS, endsText: '類別、抽象類別與介面', option: '整體與部分，部分可以獨立存在', multiplicity: true, self: true, roles: ['整體', '部分'],
+      sentence: (a, b, _label, x) => `${a}聚合${b}（${a}是整體，${b}是可以獨立存在的部分）${perEach(a, b, x?.ends)}。` },
+    composition: { label: '組合', directed: true, ends: CLASSIFIERS, endsText: '類別、抽象類別與介面', option: '整體與部分，整體不在了部分也不在', multiplicity: true, self: true, roles: ['整體', '部分'],
+      sentence: (a, b, _label, x) => `${a}由${b}組成（組合：${a}是整體，整體不在了${b}也不在）${perEach(a, b, x?.ends)}。` },
+    generalization: { label: '繼承', directed: true, ends: CLASSIFIERS, endsText: '類別、抽象類別與介面', option: '一個是另一個的一種', roles: ['子類別', '父類別'],
+      sentence: (a, b) => `${a}繼承${b}：${a}是${b}的一種。` },
+    realization: { label: '實作', directed: true, ends: CLASSIFIERS, endsText: '類別、抽象類別與介面', option: '類別實作介面', roles: ['實作的類別', '介面'],
+      sentence: (a, b) => `${a}實作${b}。` },
+    dependency: { label: '相依', directed: true, ends: TO_ENUMERATION, endsText: '類別、抽象類別或介面，到類別、抽象類別、介面或列舉', option: '用到對方，但不保存它', roles: ['使用者', '被使用的'],
+      sentence: (a, b) => `${a}相依於${b}（${a}用到${b}）。` },
+  },
+  rules: ['model.ends', 'model.duplicate', 'model.duplicate-edge', 'class.generalization-cycle', 'class.generalization-kinds', 'class.composite-end',
+    'class.multiplicity', 'class.abstract-operation', 'class.multiplicity-written'],
+  insideByDefault: [],
+  members: { class: ['attribute', 'operation'], abstract: ['attribute', 'operation'], interface: ['attribute', 'operation'], enumeration: ['literal'] },
+  layout: 'class',
+  reference: '種類、成員與可見性、方向、多重性與名稱',
+};
+
 /** The profile of each notation built so far. */
-export const PROFILES: Readonly<Record<ModelNotation, NotationProfile>> = { 'use-case': USE_CASE_PROFILE, bpmn: BPMN_PROFILE, dfd: DFD_PROFILE };
+export const PROFILES: Readonly<Record<ModelNotation, NotationProfile>> = { 'use-case': USE_CASE_PROFILE, bpmn: BPMN_PROFILE, dfd: DFD_PROFILE, class: CLASS_PROFILE };
 export const profileOf = (d: Pick<ModelDiagram, 'notation'>): NotationProfile => PROFILES[d.notation];
 /** A kind's name: an element's, a group's or a relationship's. */
 export const kindLabel = (p: NotationProfile, kind: string): string => p.nodes[kind] ?? p.groups[kind]?.label ?? p.edges[kind]?.label ?? kind;
