@@ -196,7 +196,7 @@ describe('the drawing and the lesson parts', () => {
   it('follows the changes an example names, below the drawing', () => {
     render(<ModelDiagramExampleView example={layeredExample()}/>);
     expect(screen.getByText(/^改動的影響/).textContent).toContain('「依賴」是可能受影響');
-    expect(screen.getByText('改動「訂單存取」：直接依賴它的是「訂單管理」，再經由它們依賴它的是「購物頁」，這 2 個都要檢查。')).toBeTruthy();
+    expect(screen.getByText('改動「訂單存取」：直接依賴它的是「訂單管理」，再經由它們依賴它的是「購物頁」，一共 2 個要檢查。')).toBeTruthy();
     expect(screen.getByText('改動「購物頁」：圖上沒有別的元素依賴它。')).toBeTruthy();
     cleanup();
     render(<ModelDiagramExampleView example={layeredExample({ impact: undefined })}/>);

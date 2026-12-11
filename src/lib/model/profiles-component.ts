@@ -57,5 +57,6 @@ export const COMPONENT_PROFILE: NotationProfile = {
   layout: 'layered',
   layoutRoots: ['person'],
   turned: ['subscribe'],
+  labelColumns: 'straight',
   reference: '種類、所在的層或邊界、方向與說明',
 };

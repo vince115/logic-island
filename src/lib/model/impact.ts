@@ -57,7 +57,7 @@ export function impactLines(d: ModelDiagram, names: readonly string[]): string[]
     if (!n) return [];
     const { direct, indirect } = impactOf(d, n.id), say = (ids: string[]) => list(d.nodes.filter(x => ids.includes(x.id)).map(x => x.name));
     if (!direct.length) return [spaced(`改動${quote(n.name)}：圖上沒有別的元素依賴它。`)];
-    return [spaced(`改動${quote(n.name)}：直接依賴它的是${say(direct)}${indirect.length ? `，再經由它們依賴它的是${say(indirect)}` : ''}，這 ${direct.length + indirect.length} 個都要檢查。`)];
+    return [spaced(`改動${quote(n.name)}：直接依賴它的是${say(direct)}${indirect.length ? `，再經由它們依賴它的是${say(indirect)}` : ''}，一共 ${direct.length + indirect.length} 個要檢查。`)];
   });
 }
 

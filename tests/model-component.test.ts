@@ -6,6 +6,7 @@ import { c4Difference } from '@/lib/model/c4';
 import { activeRules, checkList, checkModel, referenceItem } from '@/lib/model/check';
 import { layoutComponent } from '@/lib/model/component-layout';
 import { layoutFlow } from '@/lib/model/flow-layout';
+import { straighten } from '@/lib/model/flow-straight';
 import { dependencies, impactLines, impactOf } from '@/lib/model/impact';
 import { mayJoin, mayStart, PROFILES } from '@/lib/model/profiles';
 import { COMPONENT_PROFILE } from '@/lib/model/profiles-component';
@@ -282,7 +283,7 @@ describe('what a change affects', () => {
   });
   it('is written out for an example', () => {
     expect(impactLines(layered(), ['訂單存取', '購物頁', '訂單管理', '沒有的'])).toEqual([
-      '改動「訂單存取」：直接依賴它的是「訂單管理」，再經由它們依賴它的是「購物頁」，這 2 個都要檢查。', '改動「購物頁」：圖上沒有別的元素依賴它。', '改動「訂單管理」：直接依賴它的是「購物頁」，這 1 個都要檢查。']);
+      '改動「訂單存取」：直接依賴它的是「訂單管理」，再經由它們依賴它的是「購物頁」，一共 2 個要檢查。', '改動「購物頁」：圖上沒有別的元素依賴它。', '改動「訂單管理」：直接依賴它的是「購物頁」，一共 1 個要檢查。']);
   });
   it('as a check: exactly these, or none of these, with the way the change takes', () => {
     expect(ask({ check: 'impact', of: '訂單存取', is: ['購物頁', '訂單管理'] })).toBeUndefined();
@@ -440,6 +441,51 @@ describe('the drawing', () => {
       const l = layoutComponent(d), labels = l.edges.flatMap(e => { const text = lineText(d, e.edge), w = textWidth(text); return text ? [{ id: text, x: e.label.x - w / 2, y: e.label.y - 11, width: w, height: 13 }] : []; });
       labels.forEach((a, i) => { for (const b of [...labels.slice(i + 1), ...l.nodes.values()]) expect(overlap(a, b), `${a.id} ${b.id}`).toBe(false); });
     }
+  });
+  it('holds that for 300 made-up diagrams: no label on another line either, no line through a box', () => {
+    let seed = 20261212;
+    const random = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+    for (let k = 0; k < 300; k++) {
+      const layers = k % 3 ? [] : LAYERS, count = 3 + random(6), kinds = ['component', 'service', 'database', 'queue'], links = ['call', 'read', 'write', 'publish', 'subscribe'];
+      const nodes = [...Array(count).keys()].map((i): [string, string, string?] => [kinds[random(4)], `元件${'甲乙丙丁戊己庚辛'[i]}`, ...layers.length && random(5) ? [layers[random(3)]] : []] as [string, string, string?]);
+      const d = architecture({ layers, nodes, links: [...Array(count + random(count)).keys()].flatMap(() => {
+        const [a, b] = [random(count), random(count)];
+        return a === b ? [] : [[links[random(5)], nodes[a][1], nodes[b][1], ...random(3) ? [] : ['訂單成立']] as [string, string, string, string?]];
+      }) });
+      const l = layoutComponent(d), boxes = [...l.nodes.values()].map(n => ({ id: n.id, x: n.sx, y: n.sy, width: n.sw, height: n.sh }));
+      const lines = l.edges.map(e => ({ id: e.edge.id, parts: e.points.slice(1).map((q, i) => ({ x: Math.min(q.x, e.points[i].x), y: Math.min(q.y, e.points[i].y), width: Math.abs(q.x - e.points[i].x), height: Math.abs(q.y - e.points[i].y) })) }));
+      const labels = l.edges.flatMap(e => { const text = lineText(d, e.edge), w = textWidth(text); return text ? [{ id: e.edge.id, x: e.label.x - w / 2, y: e.label.y - 11, width: w, height: 13 }] : []; });
+      labels.forEach((a, i) => {
+        for (const b of [...labels.slice(i + 1), ...boxes]) expect(overlap(a, b), `${k}: ${a.id} on ${b.id}`).toBe(false);
+        for (const line of lines) if (line.id !== a.id) expect(line.parts.some(part => overlap(a, part)), `${k}: ${a.id} on the line ${line.id}`).toBe(false);
+      });
+      for (const line of lines) for (const b of boxes) expect(line.parts.some(part => overlap({ ...b, x: b.x + 1, y: b.y + 1, width: b.width - 2, height: b.height - 2 }, part)), `${k}: the line ${line.id} through ${b.id}`).toBe(false);
+    }
+  });
+  it('keeps a line straight where nothing is in its way', () => {
+    // One relationship each: one turn at most, and none between two elements on one line.
+    const bends = (d: ReturnType<typeof layered>) => layoutComponent(d).edges.map(e => e.points.filter((p, i, all) => i && i < all.length - 1 && (all[i - 1].y === p.y) !== (p.y === all[i + 1].y)).length);
+    expect(bends(pipeline())).toEqual([0, 0, 0]);
+    expect(bends(layered({ links: CALLS.slice(0, 4) }))).toEqual([2, 2, 2, 2]);
+  });
+  it('gives each line in a label column the height it comes in at, else the one it goes on at, else the nearest free one', () => {
+    const column = (borders: number[], ...lines: [label: boolean, ...ys: number[]][]) => { const c = lines.map(([label, ...ys]) => ({ label, ys, at: 1 })); straighten(c, borders); return c.map(x => x.ys[1]); };
+    // Alone; two at one height, where the second goes on elsewhere; three, where the third has only its own place left.
+    expect(column([], [false, 100, 50, 200])).toEqual([100]);
+    expect(column([], [false, 100, 50, 200], [false, 100, 60, 300])).toEqual([100, 300]);
+    expect(column([], [false, 100, 50, 100], [false, 100, 60, 100])).toEqual([100, 60]);
+    expect(column([], [false, 100, 100, 100], [false, 100, 100, 100], [false, 93, 100, 93])).toEqual([100, 108, 92]);
+    // A label chooses first, and keeps 20 above its line and 6 below free (26 from another label); a line may pass 8 from a line.
+    expect(column([], [false, 90, 50, 200], [true, 100, 70, 200])).toEqual([200, 100]);
+    expect(column([], [false, 80, 50, 200], [true, 100, 70, 200])).toEqual([80, 100]);
+    expect(column([], [false, 105, 50, 200], [true, 100, 70, 200])).toEqual([200, 100]);
+    expect(column([], [false, 106, 50, 200], [true, 100, 70, 200])).toEqual([106, 100]);
+    expect(column([], [true, 125, 60, 300], [true, 100, 50, 200])).toEqual([300, 100]);
+    expect(column([], [true, 126, 60, 300], [true, 100, 50, 200])).toEqual([126, 100]);
+    expect(column([], [false, 92, 60, 300], [false, 100, 50, 200])).toEqual([92, 100]);
+    // No label on a band's edge; a line may cross it.
+    expect(column([95], [true, 100, 50, 200], [false, 95, 60, 95])).toEqual([200, 95]);
+    expect(column([80, 106], [true, 100, 50, 200])).toEqual([100]);
   });
   it('example and exercise share one fixture', () => expect(layeredExample().diagram).toEqual(layeredExercise().solution));
 });

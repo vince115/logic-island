@@ -96,8 +96,8 @@ export interface NotationProfile {
   layout: 'grid' | 'layered' | 'class' | 'sequence';
   /** MD2, layered layout without flow roles: element kinds drawn from the left (a DFD's external entities), after the elements nothing flows into. */
   layoutRoots?: readonly string[];
-  /** SA-3a, layered layout: a column between every two for the relationships' labels, each on a line of its own (state machines). */
-  labelColumns?: boolean;
+  /** SA-3a, layered layout: a column between every two for the relationships' labels, each on a line of its own (state machines). MD6: 'straight', as straight as they can be (architecture). */
+  labelColumns?: boolean | 'straight';
   /** MD6, layered layout: relationships laid out the other way round (a subscription, so its queue stands before the subscriber); the arrow still points at `to`. */
   turned?: readonly string[];
   /** What the summary item of the reference checks says is compared (the part in parentheses). */
