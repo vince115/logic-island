@@ -443,8 +443,8 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     ['CLD05', ['case-analysis'], 'case-analysis', ['choice', 'decision-table', 'matrix', 'table', 'rules']], // CLD-2 (CLD03 is terminal, CLD04 a packet journey)
     ['CLD06', ['case-analysis'], 'case-analysis', ['classify', 'table', 'decision-table', 'table', 'table']]]); // CLD-3a (CLD07 is architecture-diagram)
   // SA-2a: + SA06 (its use-case description's exercises are case-analysis; its diagram is e2e/model-diagram.spec.ts).
-  // SA-4: + SA12, SA15 (with diagrams), SA14 (with a user's flow) and SA16 (with programs).
-  expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA12', 'SA14', 'SA15', 'SA16']);
+  // SA-4: + SA12, SA15 (with diagrams), SA14 (with a user's flow) and SA16 (with programs). SA-5: + SA17–SA18, SA19 (with programs). SA-6: + SA20 (with diagrams).
+  expect(caseLessonsOf('systems-analysis').map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA12', 'SA14', 'SA15', 'SA16', 'SA17', 'SA18', 'SA19', 'SA20']);
   // MIS-2: + MIS04–MIS05 (their pages are checked exercise by exercise above, picked from the data like the others).
   // MIS-3: + MIS06–MIS09 (MIS07 and MIS09 are kpi-dashboard lessons on the same board, with their charts, CA8).
   // MIS-4b: + MIS10, MIS12–MIS14 (MIS10's supply chain, CA10; MIS12 a kpi-dashboard). MIS11 is the island's SQL lesson

@@ -83,8 +83,8 @@ describe('the SA06 row and the stages that are not built', () => {
       prerequisites: ['SA05'], activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: 'SA06' });
     expect(meta).toMatchObject({ lessonId: 'SA06', capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', supportedLanguages: [] });
   });
-  it('maps SA07 (MD2), SA08 (MD3), SA09 (MD4), SA10 (MD5), SA11 (MD3, SA-3), SA12 (MD6) and SA-4\'s SA13–SA16 and nothing after them, and throws for the model-diagram stage after MD6', () => {
-    expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA16');
+  it('maps SA07 (MD2), SA08 (MD3), SA09 (MD4), SA10 (MD5), SA11 (MD3, SA-3), SA12 (MD6), SA-4\'s SA13–SA16 and SA-6\'s SA20, and throws for the model-diagram stage after MD6', () => {
+    expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA20');
     expect(SA_SHAPES.SA07).toEqual({ blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] });
     // MD3: class diagrams alone, or with the same classes as programs (†), as SA-2c writes it.
     expect(SA_SHAPES.SA08).toEqual({ blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD3'] });
@@ -101,15 +101,17 @@ describe('the SA06 row and the stages that are not built', () => {
     expect(SA_SHAPES.SA14).toEqual({ blueprint: 'case-study-board', activity: 'case-analysis', capabilities: ['case-analysis', 'model-diagram'], visualization: 'none', stages: ['CA1', 'CA2', 'CA4', 'MD1', 'MD2', 'MD5'] });
     expect(SA_SHAPES.SA15).toEqual({ blueprint: 'architecture-diagram', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'MD6', 'CA1'] });
     expect(SA_SHAPES.SA16.capabilities).not.toContain('model-diagram');
-    for (const id of ['SA17', 'SA18', 'SA20']) expect(() => saFromBlueprint(id, 's', 45), id).toThrow(/no systems-analysis lesson shape/);
-    const rows = SA_SHAPES as Record<string, (typeof SA_SHAPES)[string]>;
+    // SA-5 has no diagrams; SA-6, the capstone, draws with all of MD1 and MD3–MD6.
+    for (const id of ['SA17', 'SA18', 'SA19']) expect(SA_SHAPES[id].capabilities, id).not.toContain('model-diagram');
+    expect(SA_SHAPES.SA20).toEqual({ blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['model-diagram', 'case-analysis', 'visualization'], visualization: 'challenge-stages', stages: ['MD1', 'MD3', 'MD4', 'MD5', 'MD6', 'CA1'] });
+    const rows = SA_SHAPES as Record<string, (typeof SA_SHAPES)[string]>, sa20 = rows.SA20;
     try {
       for (const stage of ['MD7']) {
         rows.SA20 = { blueprint: 'challenge-stages', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', stage] };
         expect(() => saFromBlueprint('SA20', 's', 45), stage).toThrow(`SA20: the model-diagram stage ${stage} is not built yet (the lesson needs MD1, ${stage})`);
       }
-    } finally { delete rows.SA20; }
-    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA16']);
+    } finally { rows.SA20 = sa20; }
+    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA16', 'SA17', 'SA18', 'SA19', 'SA20']);
     // MIS shares the stage families: MIS04 and MIS08 take model-diagram (MD1, MD2) in their 1.1.0 (MIS-BPMN), no other MIS row.
     expect(Object.entries(MIS_SHAPES).filter(([, s]) => s.capabilities.includes('model-diagram')).map(([id, s]) => [id, s.stages])).toEqual([
       ['MIS04', ['CA1', 'CA2', 'MD1', 'MD2']], ['MIS08', ['CA1', 'CA2', 'MD1', 'MD2']]]);
