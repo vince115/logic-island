@@ -17,7 +17,8 @@ const SYSTEM = '失物招領系統';
 const terms = (kinds: string[], ...names: string[]): ModelTerm[] => names.map(name => ({ name, kinds }));
 
 // ---- stage 2: the use cases ------------------------------------------------------------------------------------------
-const ACTORS = ['失主', '值班人員', '校務系統', '郵件服務'], CASES = ['查詢失物', '申請認領', '登記失物', '審核認領', '確認身分'];
+// In the order the drawing is clearest in: no line passes behind another use case.
+const ACTORS = ['失主', '值班人員', '校務系統', '郵件服務'], CASES = ['申請認領', '登記失物', '查詢失物', '確認身分', '審核認領'];
 const CASE_LINKS: Link[] = [
   ['association', '失主', '查詢失物'], ['association', '失主', '申請認領'], ['association', '值班人員', '登記失物'], ['association', '值班人員', '審核認領'],
   ['include', '申請認領', '確認身分'], ['include', '登記失物', '確認身分'], ['include', '審核認領', '確認身分'],
