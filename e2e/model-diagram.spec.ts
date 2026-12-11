@@ -125,6 +125,12 @@ function steps(e: ModelExercise) {
   };
 }
 
+/** A member the reference gives class `n` that the starting diagram's class of that name lacks (undefined if none). */
+function missing(e: ModelExercise, n: ModelNode): ModelMember | undefined {
+  const start = e.starter.nodes.find(x => normName(x.name) === normName(n.name));
+  return start ? n.members?.find(m => !start.members?.some(x => sameMember(x, m))) : undefined;
+}
+
 /** Builds the exercise's reference diagram from its starting one in the editor, by keyboard only. */
 async function buildReference(page: Page, box: Locator, e: ModelExercise) {
   const plan = steps(e), { p } = plan, r = e.solution, s = e.starter;
@@ -465,6 +471,47 @@ test('容器圖（SA15）：只用鍵盤把一個容器移出系統邊界後不�
   await expect(position).toBeFocused();
   await press(check, 'Enter');
   await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+});
+
+test('減少動態效果時，建模圖的方框和文字同時更新：新增成員的同一刻，每個方框量到的位置與大小就是它的屬性', async ({ page }) => {
+  // globals.css gives every element a 0.01 ms transition when the learner asks for reduced motion, as playwright.config.ts
+  // does. A rect's x, y, width and height are CSS properties, a text's x and y are not, so without the drawings' own rule
+  // (db-activities.module.css) a box kept its old place and size until the next frame while its texts had already moved:
+  // misplacedTexts, measuring in that frame, found a class's name and its last member outside the box (SA09 and SA11,
+  // 2026-12-12). The member is added and the drawing read in the same task, so no frame can come in between.
+  const lesson = modelLessons.find(l => curriculum.contents[l.lessonId]!.models!.exercises.some(x => x.solution.notation === 'class'))!;
+  const e = curriculum.contents[lesson.lessonId]!.models!.exercises.find(x => x.solution.notation === 'class' && x.solution.nodes.some(n => missing(x, n)))!;
+  const n = e.solution.nodes.find(x => missing(e, x))!, m = missing(e, n)!, p = PROFILES.class;
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = page.getByRole('article', { name: e.title, exact: true });
+  await expect(box.getByRole('button', { name: '檢查', exact: true })).toBeVisible();
+  const term = e.terms.find(t => normName(t.name) === normName(n.name))!.name;
+  await choose(page, box.getByRole('combobox', { name: '新增成員：加進哪一個', exact: true }), `${kindLabel(p, n.kind)}：${term}`);
+  await choose(page, box.getByRole('combobox', { name: '新增成員：成員庫中的成員', exact: true }), `${MEMBER_LABELS[m.kind]}：${memberText(m)}${m.abstract ? '（抽象）' : ''}`);
+  if (m.visibility) await choose(page, box.getByRole('combobox', { name: '新增成員的可見性', exact: true }), `${m.visibility} ${VISIBILITY_NAMES[m.visibility]}`);
+  const drawing = box.getByRole('img', { name: '你的類別圖（類別圖，文字版在圖下方）', exact: true });
+  const { moved, stale } = await drawing.evaluate(async svg => {
+    const ATTRS = ['x', 'y', 'width', 'height'] as const;
+    const shapes = () => [...svg.querySelectorAll('rect')];
+    const said = (r: Element) => ATTRS.map(a => Number(r.getAttribute(a)));
+    const before = shapes().map(said);
+    [...svg.closest('article')!.querySelectorAll('button')].find(b => b.textContent?.trim() === '新增成員')!.click();
+    // React commits the click's update in a microtask; this continues after it, still before any frame.
+    await Promise.resolve();
+    await Promise.resolve();
+    const after = shapes();
+    const drawn = (r: SVGRectElement) => { const b = r.getBBox(); return [b.x, b.y, b.width, b.height]; };
+    const size = getComputedStyle(svg);
+    return {
+      moved: after.filter((r, i) => said(r).join() !== before[i]?.join()).length,
+      stale: [
+        ...after.filter(r => drawn(r).join() !== said(r).join()).map(r => `方框 ${said(r).join(',')} 畫在 ${drawn(r).join(',')}`),
+        ...(size.width !== `${svg.getAttribute('width')}px` || size.height !== `${svg.getAttribute('height')}px` ? [`圖 ${svg.getAttribute('width')}×${svg.getAttribute('height')} 畫成 ${size.width}×${size.height}`] : []),
+      ],
+    };
+  });
+  expect(moved, '新增成員讓方框變了').toBeGreaterThan(0);
+  expect(stale, '同一刻的方框').toEqual([]);
 });
 
 test('建模練習的編輯器延後載入：首頁、課綱與沒有建模練習的課不下載它，有建模練習的課在畫出練習後才下載', async ({ page }) => {
