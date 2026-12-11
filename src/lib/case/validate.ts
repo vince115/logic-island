@@ -4,9 +4,11 @@ import { resolveScenario } from './derive';
 import { financeProblems } from './finance';
 import { isSupplyTable, supplyProblems, withSupplyTables } from './supply';
 import { decimalsOf, parseDecimal } from './rational';
+import { scheduleProblems } from './schedule';
 import { caseQueryValue, columnIndex, decisionTableById, isNumeric, tableById } from './query';
 import { CASE_LIMITS, CASE_RULES, type CaseExercise, type CaseLessonContent, type CaseQuery, type CaseScenario } from './types';
 import { queryColumns, rulesExerciseProblems, stageQueryProblems, stageScenarioProblems } from './validate-stages';
+import { isPlanTable, planTableShown, velocityProblems } from './velocity';
 
 /*
  * SA-0a: everything the validator checks in `content.cases` (§6.5; validateContent runs it and prefixes the lesson id).
@@ -17,19 +19,21 @@ import { queryColumns, rulesExerciseProblems, stageQueryProblems, stageScenarioP
  * the rule they name. MIS-2: the CA7–CA9 parts (validate-stages.ts); exercises are checked on the scenario with its
  * derived columns computed (derive.ts resolveScenario), as the page and the board see it. MIS-4a (CA10): a supply chain
  * of the right shape (supply.ts), no authored table named like its virtual tables, and no exercise about a virtual table
- * the page shows (a worked example's, or one a chart draws).
+ * the page shows (a worked example's, or one a chart draws). CA6: the same for a schedule and a velocity (schedule.ts,
+ * velocity.ts), which charts cannot draw.
  */
 
 function scenarioProblems(s: CaseScenario): string[] {
   const problems: string[] = [];
   const fail = (what: string) => problems.push(`scenario ${s.id}: ${what}`);
   if (!s.title?.trim() || !s.description?.trim()) fail('needs a title and a description');
-  if (!s.tables?.length && !s.cards?.length && !s.decisionTables?.length && !s.finance && !s.supply) fail('needs data: tables, cards, decision tables, cash flows or a supply chain');
+  if (!s.tables?.length && !s.cards?.length && !s.decisionTables?.length && !s.finance && !s.supply && !s.schedule && !s.velocity) fail('needs data: tables, cards, decision tables, cash flows, a supply chain, a schedule or a velocity');
   const ids = [...(s.tables ?? []).map(t => t.id), ...(s.cards ?? []).map(c => c.id), ...(s.decisionTables ?? []).map(t => t.id)];
   if (new Set(ids).size !== ids.length) fail('repeats an id among its tables, cards and decision tables');
   if (new Set((s.charts ?? []).map(c => c.id)).size !== (s.charts ?? []).length || s.charts?.some(c => !c.id?.trim())) fail('needs charts with distinct ids');
   for (const t of s.tables ?? []) {
     if (isSupplyTable(t.id)) fail(`table ${t.id}: ids starting with supply: are the supply chain's (the engine computes them)`);
+    if (isPlanTable(t.id)) fail(`table ${t.id}: ids starting with schedule: or velocity: are the engine's`);
     if (!t.title?.trim() || !t.head.length || t.head.length > CASE_LIMITS.tableColumns || new Set(t.head).size !== t.head.length) fail(`table ${t.id} needs a title and 1–${CASE_LIMITS.tableColumns} distinct column names`);
     if (!t.rows.length || t.rows.length > CASE_LIMITS.tableRows) fail(`table ${t.id} needs 1–${CASE_LIMITS.tableRows} rows`);
     if (t.rows.some(r => r.length !== t.head.length)) fail(`table ${t.id} is ragged`);
@@ -47,6 +51,8 @@ function scenarioProblems(s: CaseScenario): string[] {
   for (const t of s.decisionTables ?? []) problems.push(...decisionTableProblems(t).map(p => `scenario ${s.id}: ${p}`));
   if (s.finance) problems.push(...financeProblems(s.finance).map(p => `scenario ${s.id}: ${p}`));
   if (s.supply) problems.push(...supplyProblems(s.supply).map(p => `scenario ${s.id}: ${p}`));
+  if (s.schedule) problems.push(...scheduleProblems(s.schedule).map(p => `scenario ${s.id}: ${p}`));
+  if (s.velocity) problems.push(...velocityProblems(s.velocity).map(p => `scenario ${s.id}: ${p}`));
   // CA10: charts may draw the supply chain's virtual tables, so the stages see them.
   if (!problems.length) problems.push(...stageScenarioProblems(withSupplyTables(s)).map(p => `scenario ${s.id}: ${p}`));
   return problems;
@@ -199,6 +205,7 @@ export function caseContentProblems(c: CaseLessonContent): string[] {
     for (const t of new Set(queries.flatMap(read))) if (isSupplyTable(t) && s.supply?.worked) fail(`asks about the supply table ${t} of scenario ${s.id}, whose worked example shows it`);
     for (const t of new Set(queries.filter(q => q.query !== 'chart').flatMap(read)))
       if (isSupplyTable(t) && !s.supply?.worked && s.charts?.some(c => c.table === t)) fail(`asks about the supply table ${t} of scenario ${s.id}, which a chart shows`);
+    for (const t of new Set(queries.flatMap(read))) if (planTableShown(t, s)) fail(`asks about the computed table ${t} of scenario ${s.id}, whose worked example shows it`);
     if (!exerciseDataProblems(e, s, fail)) continue;
     const reference = checkCaseAnswer(e, s, referenceCaseAnswer(e, s));
     if (!reference.ok) fail(`the reference answer fails its own check: ${reference.failures.map(f => `${f.rule} ${f.message}`).join(' ')}`);

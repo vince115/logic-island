@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CaseExerciseView, CaseScenarioView } from '@/components/curriculum/case-lesson';
 import { SupplyExplorer } from '@/components/curriculum/supply-explorer';
-import { SupplyExplorerFailed, SupplyExplorerLoading } from '@/components/curriculum/supply-lazy';
+import { ExplorerFailed, ExplorerLoading } from '@/components/curriculum/case-lazy';
 import { explorerKey, explorerRuns, supplyRules, weekLabel } from '@/lib/case/supply';
 import type { CaseExercise, CaseScenario } from '@/lib/case/types';
 import { supply } from './support/case-fixture';
@@ -12,7 +12,7 @@ import { supply } from './support/case-fixture';
  * MIS-4a CA10 in the DOM (docs/curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md §5.4, §7): a supply scenario always shows its
  * inputs (the tiers, the end demand) and the five rules; the run (the virtual tables) and the explorer appear only on a
  * worked example, so an exercise's scenario never shows what the exercise asks. The explorer is loaded lazily on the
- * page (supply-lazy.tsx); here the lazy part is a stand-in in the scenario view and the explorer is rendered directly:
+ * page (case-lazy.tsx); here the lazy part is a stand-in in the scenario view and the explorer is rendered directly:
  * two native controls, the shared Stepper, an aria-live line per week and the whole run as a table. Its loading and
  * failure lines are its own (never the exercise board's), and say the tables above already have the run.
  */
@@ -126,12 +126,12 @@ describe('the explorer\'s data, run on the server', () => {
 
 describe('the explorer\'s loading and failure lines', () => {
   it('are its own words, never the exercise board\'s, and point to the tables already on the page', () => {
-    const { container, unmount } = render(<SupplyExplorerLoading/>);
-    expect(container.textContent).toBe('逐週探索器正在載入…上方的表格已列出這個範例的完整結果。');
+    const { container, unmount } = render(<ExplorerLoading/>);
+    expect(container.textContent).toBe('探索器正在載入…上方的表格已列出這個範例的完整結果。');
     unmount();
-    render(<SupplyExplorerFailed data={explorerRuns(worked().supply!)} title="兩層的飲料杯供應鏈"/>);
-    expect(screen.getByRole('alert').textContent).toBe('逐週探索器沒有載入成功（可能是網路中斷）。上方的表格已列出這個範例的完整結果。重新整理頁面');
+    render(<ExplorerFailed data={explorerRuns(worked().supply!)} title="兩層的飲料杯供應鏈"/>);
+    expect(screen.getByRole('alert').textContent).toBe('探索器沒有載入成功（可能是網路中斷）。上方的表格已列出這個範例的完整結果。重新整理頁面');
     expect(screen.getByRole('button', { name: '重新整理頁面' })).toBeTruthy();
-    for (const text of [document.body.textContent!, '逐週探索器正在載入…上方的表格已列出這個範例的完整結果。']) expect(text).not.toMatch(/練習正在載入|這個練習沒有載入成功/);
+    for (const text of [document.body.textContent!, '探索器正在載入…上方的表格已列出這個範例的完整結果。']) expect(text).not.toMatch(/練習正在載入|這個練習沒有載入成功/);
   });
 });
