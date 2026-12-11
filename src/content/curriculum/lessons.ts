@@ -646,7 +646,8 @@ export function cloudFromBlueprint(lessonId: string, summary: string, minutes: n
  * description's flows. SA07 on need MD2–MD6 and stay without rows; program-code pairing (†) comes with MD3 (§14.1a, 1).
  * SA-2a (2026-12-06) publishes SA06. MD2 (2026-12-09) builds the process notations, so SA07 (process modeling) has its
  * row: process-model on model-diagram alone. MD3 (2026-12-11) builds class diagrams and lets program-code pair with
- * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †; SA09 on wait for MD4–MD6.
+ * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †. MD4 (2026-12-11)
+ * builds sequence diagrams, so SA09 has its row; SA10 on wait for MD5 and MD6.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -661,6 +662,8 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA07: { blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] },
   // MD3 (2026-12-11): class diagrams; † the same classes in C++, Java and Python. Mapped, not written: SA08 is a lesson of its own batch.
   SA08: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD3'] },
+  // MD4 (2026-12-11): sequence diagrams beside a class diagram (MD3). Mapped, not written, as SA08.
+  SA09: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD3', 'MD4'] },
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
@@ -673,9 +676,10 @@ export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4',
 /**
  * The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2 (the
  * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3 (class
- * diagrams: members, multiplicities, the class grid; program-code pairing), built 2026-12-11; MD4–MD6 are not built.
+ * diagrams: members, multiplicities, the class grid; program-code pairing), built 2026-12-11; MD4 (sequence diagrams:
+ * control and replies, fragments, scenarios, the class diagram beside), built 2026-12-11; MD5 and MD6 are not built.
  */
-export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3'];
+export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3', 'MD4'];
 /**
  * The engine stages of each capability a systems-analysis lesson may need, and which of them are built. MIS-0:
  * case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which the pattern accepts;
@@ -714,7 +718,7 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
  * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
  * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS15 and later wait for
- * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD3), stops the builder.
+ * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD4), stops the builder.
  * MIS-BPMN (2026-12-09): MIS04 and MIS08 add model-diagram (MD1, MD2) for their BPMN diagrams, as version 1.1.0.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };

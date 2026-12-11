@@ -16,7 +16,7 @@ import { checkNetworkAnswer, expectedNetworkAnswer, LAYER_MODELS, networkScenePr
 import type { SqlValue } from '@/lib/sql/engine';
 import { terminalContentProblems, type TerminalLessonContent } from '@/lib/terminal/lesson';
 import { llmContentProblems, llmExplorers, type LlmLessonContent } from '@/lib/llm/lesson';
-import { mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
+import { isRegression, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
 import { devopsContentProblems } from '@/lib/devops/check';
 import { devopsExplorers, type DevopsLessonContent } from '@/lib/devops/types';
@@ -167,7 +167,8 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   // MIS-3a (CA8): kpi-dashboard, the information-systems island's dashboards (MIS07, MIS09, MIS12), on case-analysis too.
   'case-analysis', 'requirements-board', 'kpi-dashboard',
   // ENG-ML1a: the ml-explorer capability's first activity (the machine-learning island; ME0).
-  'data-explorer',
+  // ENG-ML2a: regression (ME1): a line by hand, gradient descent, polynomials, ridge and lasso.
+  'data-explorer', 'regression-explorer',
   // MD1 (SA-0b): the model-diagram capability's first activity (process-model comes with MD2).
   // UI-0c: the UI design island's hierarchy and grouping lessons (UI02, UI03): pages whose design values the learner sets.
   'uml-designer', 'visual-hierarchy',
@@ -256,12 +257,14 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   // MD2: BPMN and DFD built with the structured editor (model-diagram).
   'process-model': 'model-diagram',
   // ENG-ML1a: a machine-learning lesson's datasets, explored and prepared in the browser.
-  'data-explorer': 'ml-explorer' };
+  'data-explorer': 'ml-explorer',
+  // ENG-ML2a: the same capability's regression explorers (ME1).
+  'regression-explorer': 'ml-explorer' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
-/** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer; docs/curriculum/ML1A_DATA_EXPLORER.md). */
-export const ML_ACTIVITIES = ['data-explorer'] as const satisfies readonly LessonActivity[];
+/** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md). */
+export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer'] as const satisfies readonly LessonActivity[];
 /** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a); otherwise it stands alone. */
 const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer'];
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
@@ -985,6 +988,8 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.models) for (const p of modelContentProblems(content.models)) fail(p);
   // ENG-ML1a: the datasets, the explorers over them and the exercises' answers, recomputed from the data.
   if (content.ml) for (const p of mlContentProblems(content.ml)) fail(p);
+  // ENG-ML2a: a regression lesson shows a regression explorer, and only such a lesson does.
+  if (content.ml && content.ml.explorers.some(isRegression) !== (lesson.activity === 'regression-explorer')) fail('has a regression explorer exactly when its activity is regression-explorer');
   if (!hasProgramCode(lesson)) return [...problems, ...validateDatabaseContent(lesson, content)];
   // AIF-0: a trace shows a language the lesson teaches (PL15's JavaScript trace is one of its languages).
   if (content.visualization && 'language' in content.visualization && !(lesson.supportedLanguages as string[]).includes(content.visualization.language))

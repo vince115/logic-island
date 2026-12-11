@@ -4,40 +4,39 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Check, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
 import { checkList, checkModel, fixedContext, type ModelCheck } from '@/lib/model/check';
 import { kindLabel, normName, PROFILES, quote, spaced } from '@/lib/model/profiles';
+import { lifelineText } from '@/lib/model/sequence';
+import { keepMessages } from '@/lib/model/sequence-edit';
 import type { ModelDiagram, ModelEdge, ModelExercise, ModelGroup } from '@/lib/model/types';
 import { ModelDiagramView, ModelLegend } from './model-diagram';
-import { EndSelects, endsOf, endsText, KindSelect, kindsOf, MemberForm, MemberList, type Ends } from './model-editor-class';
+import { EndSelects, endsOf, endsText, KindSelect, kindsOf, MemberForm, MemberList, nextId, type Ends } from './model-editor-class';
+import { SequenceParts } from './model-editor-sequence';
+import { SequencePlayer } from './model-sequence-player';
 import base from './curriculum.module.css';
 import activities from './db-activities.module.css';
 import styles from './model-editor.module.css';
 
 /*
  * MD1: the structured diagram editor (§5.4, the product owner's decision §14.1a, 2: no canvas, no dragging, layout by
- * the engine), loaded lazily through model-lazy.tsx. The learner picks a term from the exercise's term bank and the kind
- * of element to draw it as, then connects two elements by choosing the kind of relationship and its two ends; the
- * profile offers only legal kinds and ends. Every control is a native select or button with a name, so it works from the
- * keyboard alone and at phone width; after adding, focus goes to the new row, after deleting to the next row (or back to
- * 「新增元素」). The diagram and its text version follow every change. 「檢查」 runs the validator's own check
- * (src/lib/model/check.ts): the summary is announced (role="status"), every rule and requirement is listed as passed or
- * not, and a rule stricter than the notation says 「本課的規則」. One level of undo guards against a mistap; 「重設」 goes
- * back to the starting diagram. Nothing is saved or sent.
- * MD2 (BPMN, DFD): where a new element goes is chosen when adding it (「新增元素的位置」: a lane, a pool without lanes, or
- * outside), a lane row says which pool it is in, and the preview reads the exercise's fixed diagrams (a DFD's level and
- * numbers). The diagram's `view` and `refines` come from the starting diagram and are never edited.
- * MD3 (class diagrams; model-editor-class.tsx): members are added from the exercise's member bank, a relationship's two
- * ends carry multiplicities, an element may be joined to itself where the notation allows, and a class may become an
- * abstract class without losing its relationships. Other notations show none of these controls.
+ * the engine), loaded lazily through model-lazy.tsx. The learner adds elements from the exercise's term bank and joins
+ * them, choosing only legal kinds and ends. Every control is a native select or button with a name, so it works from
+ * the keyboard alone and at phone width; after adding, focus goes to the new row, after deleting to the next one. The
+ * diagram and its text version follow every change. 「檢查」 runs the validator's own check (src/lib/model/check.ts): the
+ * summary is announced (role="status") and every rule and requirement is listed as passed or not, a rule stricter than
+ * the notation with 「本課的規則」. One level of undo; 「重設」 goes back to the start. Nothing is saved or sent.
+ * MD2: where a new element goes (a lane, a pool, outside) is chosen when adding it; the preview reads the fixed diagrams;
+ * `view` and `refines` are never edited. MD3 (model-editor-class.tsx): members, multiplicities, and an element's kind.
+ * MD4 (model-editor-sequence.tsx): messages in order and the fragments around them take the place of relationships.
  */
 
 /** The exercise's diagrams are plain data: a copy, so editing never touches the lesson's own. */
 const copy = (d: ModelDiagram): ModelDiagram => JSON.parse(JSON.stringify(d));
-const nextId = (prefix: string, taken: readonly { id: string }[]) => {
-  let i = taken.length + 1;
-  while (taken.some(x => x.id === `${prefix}${i}`)) i++;
-  return `${prefix}${i}`;
-};
 
-export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
+/** What model-lazy.tsx loads: an exercise's editor, or (MD4) a sequence diagram example's scenarios. */
+export function ModelEditor(props: { exercise: ModelExercise } | { play: ModelDiagram; title: string }) {
+  return 'play' in props ? <SequencePlayer diagram={props.play} title={props.title}/> : <Editor exercise={props.exercise}/>;
+}
+
+function Editor({ exercise }: { exercise: ModelExercise }) {
   const id = useId();
   const p = PROFILES[exercise.solution.notation];
   const [diagram, setDiagram] = useState<ModelDiagram>(() => copy(exercise.starter));
@@ -90,7 +89,7 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
       change({ ...diagram, groups: [...groups, g] }, `已新增${kind}${quote(term.name)}${place ? `（${groupText(place)}）` : ''}。`, `row:${g.id}`);
     } else {
       const holder = p.placeOnAdd ? place : p.insideByDefault.includes(addKind) ? groups[0] : undefined;
-      const n = { id: nextId('n', diagram.nodes), kind: addKind, name: term.name, ...holder ? { in: holder.id } : {} };
+      const n = { id: nextId('n', diagram.nodes), kind: addKind, name: term.name, ...holder ? { in: holder.id } : {}, ...addKind === 'lifeline' && term.type ? { type: term.type } : {} };
       change({ ...diagram, nodes: [...diagram.nodes, n] }, `已新增${kind}${quote(term.name)}${holder ? `（在${quote(holder.name)}內）` : ''}。`, `row:${n.id}`);
     }
     setAddTerm('');
@@ -106,8 +105,8 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
         `已刪除${kindLabel(p, row.kind)}${quote(row.name)}，原本在裡面的元素移到外面。`, focus);
     } else {
       const lost = diagram.edges.filter(e => e.from === rowId || e.to === rowId).length;
-      change({ ...diagram, nodes: diagram.nodes.filter(n => n.id !== rowId), edges: diagram.edges.filter(e => e.from !== rowId && e.to !== rowId) },
-        `已刪除${kindLabel(p, row.kind)}${quote(row.name)}${lost ? `與它的 ${lost} 條關係` : ''}。`, focus);
+      change(keepMessages({ ...diagram, nodes: diagram.nodes.filter(n => n.id !== rowId) }, e => e.from !== rowId && e.to !== rowId),
+        `已刪除${kindLabel(p, row.kind)}${quote(row.name)}${lost ? `與它的 ${lost} ${p.relationUnit ?? '條'}${p.relation ?? '關係'}` : ''}。`, focus);
     }
   }
   function moveGroup(groupId: string, holderId: string) {
@@ -187,7 +186,7 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
           </select></label>
         <label className={styles.field}><span>詞庫中的詞</span>
           <select aria-label="新增元素：詞庫中的詞" value={term?.name ?? ''} onChange={ev => setAddTerm(ev.target.value)} disabled={!offered.length}>
-            {offered.length ? offered.map(t => <option key={t.name} value={t.name}>{t.name}</option>) : <option value="">（沒有可以畫成這個種類的詞）</option>}
+            {offered.length ? offered.map(t => <option key={t.name} value={t.name}>{addKind === 'lifeline' && t.type ? `${t.name}:${t.type}` : t.name}</option>) : <option value="">（沒有可以畫成這個種類的詞）</option>}
           </select></label>
         {places.length > 0 && <label className={styles.field}><span>位置</span>
           <select aria-label="新增元素的位置" value={place?.id ?? ''} onChange={ev => setAddWhere(ev.target.value)}>
@@ -205,7 +204,7 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
         const nodePlaces = node ? groups.filter(g => holders(node.kind).includes(g) || g.id === node.in) : [];
         const placed = nodePlaces.length > 0 || pools.length > 0 || (!!node && kindsOf(exercise, diagram, node).length > 0);
         return <li key={r.id}><fieldset className={activities.term} data-ok={result ? !bad : undefined}>
-          <legend>{kindLabel(p, r.kind)}：{r.name}</legend>
+          <legend>{kindLabel(p, r.kind)}：{node ? lifelineText(node) : r.name}</legend>
           {node && <MemberList exercise={exercise} diagram={diagram} node={node} change={change}/>}
           <div className={styles.rowControls}>
             {node && <KindSelect exercise={exercise} diagram={diagram} node={node} change={change}/>}
@@ -227,7 +226,7 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
       })}</ul>
     </section>
 
-    <section className={styles.part} aria-labelledby={`${id}-edges`}>
+    {p.layout === 'sequence' ? <SequenceParts exercise={exercise} diagram={diagram} change={change} violations={violations} checked={!!result} id={id}/> : <section className={styles.part} aria-labelledby={`${id}-edges`}>
       <h4 id={`${id}-edges`}>關係（{diagram.edges.length}）</h4>
       <fieldset className={styles.add}>
         <legend>新增關係</legend>
@@ -275,11 +274,12 @@ export function ModelEditor({ exercise }: { exercise: ModelExercise }) {
           {bad && <p className={activities.feedback}>違反：{violations.get(e.id)!.join('；')}</p>}
         </fieldset></li>;
       })}</ul>
-    </section>
+    </section>}
 
     <p className="visually-hidden" aria-live="polite">{said}</p>
     {preview}
     <ModelLegend notation={diagram.notation}/>
+    {p.layout === 'sequence' && diagram.edges.length > 0 && <SequencePlayer diagram={diagram} title="你的循序圖"/>}
     <div className={base.vizControls}>
       <button type="button" className={base.primaryButton} data-focus="check" onClick={() => setResult(checkModel(exercise, diagram))}><Check size={14} aria-hidden/>檢查</button>
       <button type="button" disabled={!previous} onClick={() => { if (!previous) return; setDiagram(previous); setPrevious(undefined); setResult(undefined); setSaid('已復原上一步。'); focusTarget.current = 'check'; }}>

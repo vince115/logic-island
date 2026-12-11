@@ -131,7 +131,7 @@ export const ML03: LessonContent = {
         { type: 'p', text: '先看來客數與營業額。人越多賣得越多，是最直覺的關係，探索器卻說 r = 0.238，像是幾乎無關。看圖就知道原因：有一個點高高地掛在左上角，正是第 12 列。下面的 Python 範例把它拿掉再算，r 變成 0.996。22 個點裡的一個點，就能把一條近乎完美的直線說成看不出關係；反過來，一個離得很遠的點，也能讓一團散開的點得到很高的 r。所以不看圖就不要相信 r。' },
         { type: 'p', text: '再把橫軸改成氣溫、縱軸改成露台（有客人坐的露台桌數）：r = −0.011，幾乎是 0。看圖卻有很清楚的形狀：太冷沒人坐，24–26 度最多，太熱又沒人坐，是一座拱橋。r 只量直線，拱橋的左半邊往上、右半邊往下，剛好互相抵消。「r 接近 0」只能說沒有直線關係，不能說沒有關係。' },
         { type: 'example', id: 'ml03-e-corr' },
-        { type: 'p', text: '最後把橫軸改成繪本、縱軸改成咖啡，「依類別區分」選日別：r = 0.904，非常高。繪本會讓人想喝咖啡嗎？看兩種形狀的點：平日的點全擠在左下角，假日的點全在右上角。Python 範例把兩群分開算，平日的 r 是 0.000，假日是 0.106；同一種日子裡，繪本賣得多的那天，咖啡並沒有比較多。讓兩者一起變高的是假日：假日親子客人多，繪本和咖啡就都賣得多。' },
+        { type: 'p', text: '最後把橫軸改成繪本、縱軸改成咖啡，「依類別區分」選日別：r = 0.904，非常高。繪本會讓人想喝咖啡嗎？看兩種形狀的點：平日的點全擠在左下角，假日的點全在右上角。Python 範例把兩群分開算，平日的 r 是 0，假日是 0.106；同一種日子裡，繪本賣得多的那天，咖啡並沒有比較多。讓兩者一起變高的是假日：假日親子客人多，繪本和咖啡就都賣得多。' },
         { type: 'p', text: '這就是「相關不等於因果」（correlation is not causation）。看到 A 與 B 相關，至少有四種可能：A 造成 B；B 造成 A；有一個共同原因同時影響兩者（例如這裡的假日，統計上稱為混淆因素，confounder）；或者只是剛好，筆數少時尤其常見。單看 r 分不出是哪一種。想知道「多擺繪本會不會多賣咖啡」，要真的去試：找一些日子多擺、一些日子不多擺，再比較。' },
         { type: 'callout', tone: 'warning', title: '「r 很高，所以……」後面接的話要小心', text: '「繪本與咖啡的 r 是 0.904，所以多進繪本就能多賣咖啡」是最常見的錯誤。比較安全的寫法是：「繪本與咖啡同時偏高（r = 0.904），但分成平日與假日之後幾乎沒有相關，可能都是假日造成的。」另外，r 也不是斜率：r 高只表示點靠近一條直線，不表示多一個客人會多賺很多錢。' },
         { type: 'callout', tone: 'note', title: '相關還是有用', text: '不是因果，不代表沒有用。假日能讓你猜到今天咖啡會賣得多，對預測來說已經足夠；機器學習的模型大多只學到「一起出現」。只有當你打算改變其中一個、期待另一個跟著變的時候，才一定要問因果。' },
@@ -144,7 +144,7 @@ export const ML03: LessonContent = {
         { type: 'p', text: '再看同一張表的其他欄，馬上會發現不對：雨天的中位數只有 3045，是三組裡最低的；最大值是 34200，正是第 12 列。6 個雨天裡有 5 個的營業額不超過 6,150 元，是一格打錯的數字把平均數抬了上去。平均數與中位數給出相反的名次，就是要去找離群值的訊號。' },
         { type: 'p', text: '第 12 列的真正金額還沒查到，這裡先不猜，直接排除它；再刪掉重複的列、把「晴天」併入「晴」，重算一次：' },
         { type: 'example', id: 'ml03-e-group' },
-        { type: 'p', text: '整理後，雨天的平均數從 8713 變成 3616，名次整個反過來。但還差一步：晴的 16 天裡有 5 天是假日，雨的 5 天裡只有 1 天是。晴天比較高，也可能只是因為假日比較多。只拿平日和平日比，晴的中位數是 4310、雨是 2980，差距還在，只是沒有那麼大。這才是公平的比較：除了天氣，其他條件盡量相同。' },
+        { type: 'p', text: '整理後，雨天的平均數從 8713.3 變成 3616，名次整個反過來。但還差一步：晴的 16 天裡有 5 天是假日，雨的 5 天裡只有 1 天是。晴天比較高，也可能只是因為假日比較多。只拿平日和平日比，晴的中位數是 4310、雨是 2980，差距還在，只是沒有那麼大。這才是公平的比較：除了天氣，其他條件盡量相同。' },
         { type: 'list', items: [
           '每一組都要寫出筆數。平日的雨天只有 4 天，「雨天少賣一千多元」只是初步觀察，再多記幾週才知道是不是穩定。',
           '平均數與中位數並列；兩者差很多的那一組，先看最大值與最小值。',
@@ -264,7 +264,7 @@ odd_sales = outliers("sales", sales)` },
     },
     {
       id: 'ml03-e-corr', title: '相關係數的三個陷阱',
-      description: '一個離群值、一條彎的關係、一個共同原因。`Series.corr` 預設就是皮爾森相關係數，缺值的列會自動略過。',
+      description: '一個離群值、一條彎的關係、一個共同原因。`Series.corr` 預設就是皮爾森相關係數，缺值的列會自動略過。平日的 r 剛好是 0，電腦用小數一步步加出來的卻是 0.00000000000000001 這種極小的誤差，是正是負要看電腦；格式裡的 `z` 讓四捨五入後的 `-0.000` 也印成 `0.000`。',
       code: { Python: code`import pandas as pd
 
 df = pd.DataFrame({
@@ -282,7 +282,7 @@ df = pd.DataFrame({
 holiday = df.index.isin([6, 7, 14, 15, 21, 22])
 
 def r(table, a, b):
-    return f"{table[a].corr(table[b]):.3f}"
+    return f"{table[a].corr(table[b]):z.3f}"
 
 print("visitors, sales:", r(df, "visitors", "sales"))
 print("  without row 12:", r(df.drop(index=12), "visitors", "sales"))
@@ -312,7 +312,7 @@ def by_weather(title, table):
     print(title)
     result = table.groupby("weather")["sales"].agg(["count", "mean", "median"])
     for name, row in result.iterrows():
-        print(f"  {name}: {row['count']:.0f} days, mean {row['mean']:.0f}, median {row['median']:.0f}")
+        print(f"  {name}: {row['count']:.0f} days, mean {row['mean']:.1f}, median {row['median']:.0f}")
     return result
 
 raw = by_weather("as recorded", df)
@@ -320,7 +320,7 @@ clean = df.drop_duplicates().replace({"weather": {"晴天": "晴"}})
 clean = clean[clean["day"] != 11]
 fixed = by_weather("cleaned", clean)
 weekdays = by_weather("cleaned, weekdays", clean[clean["type"] == "平日"])` },
-      output: 'as recorded\n  晴: 16 days, mean 5887, median 4545\n  晴天: 2 days, mean 4255, median 4255\n  雨: 6 days, mean 8713, median 3045\ncleaned\n  晴: 16 days, mean 5889, median 4660\n  雨: 5 days, mean 3616, median 3010\ncleaned, weekdays\n  晴: 11 days, mean 4331, median 4310\n  雨: 4 days, mean 2982, median 2980',
+      output: 'as recorded\n  晴: 16 days, mean 5886.9, median 4545\n  晴天: 2 days, mean 4255.0, median 4255\n  雨: 6 days, mean 8713.3, median 3045\ncleaned\n  晴: 16 days, mean 5889.4, median 4660\n  雨: 5 days, mean 3616.0, median 3010\ncleaned, weekdays\n  晴: 11 days, mean 4330.9, median 4310\n  雨: 4 days, mean 2982.5, median 2980',
     },
     {
       id: 'ml03-e-summary', title: '印出一份 EDA 摘要',
@@ -410,7 +410,7 @@ else:
       id: 'ml03-c-corr', title: '分組之後還相關嗎',
       statement: '讀入一份 CSV，有 `group`、`x`、`y` 三欄。先算全部資料裡 x 與 y 的相關係數，再分別算每一組裡的相關係數，檢查相關是不是由分組造成的。有任何一格缺值的列不列入計算。',
       inputFormat: '標準輸入是一份 CSV，第一行是 `group,x,y`，之後每行一列；空的格子是缺值。',
-      outputFormat: '第一行印 `all` 與全部資料的 r；之後每一組印一行組名與 r，依組名的字母順序。r 四捨五入到小數三位。剩下不到兩列，或 x、y 其中一欄的值全部相同時，r 無法計算，印 `-`。',
+      outputFormat: '第一行印 `all` 與全部資料的 r；之後每一組印一行組名與 r，依組名的字母順序。r 四捨五入到小數三位，結果是 0 時印 `0.000`，不印 `-0.000`。剩下不到兩列，或 x、y 其中一欄的值全部相同時，r 無法計算，印 `-`。',
       constraints: ['去掉有缺值的列之後，至少有一列資料', '組名是英文小寫字母', '只能使用標準函式庫、NumPy 與 pandas'],
       samples: [
         { kind: 'normal', input: 'group,x,y\nweekday,3,14\nweekday,2,13\nweekday,4,12\nweekday,1,13\nholiday,11,30\nholiday,9,31\nholiday,13,29\nholiday,12,33\nholiday,10,29\nholiday,14,31\n', output: 'all 0.939\nholiday 0.106\nweekday -0.316', note: '全部一起算 r 很高；同一種日子裡，x 大的那天 y 並沒有比較大。' },
@@ -425,6 +425,7 @@ else:
         '`pd.read_csv(sys.stdin).dropna()` 讀入資料並去掉有缺值的列。',
         '`df.groupby("group")` 可以直接用在 for 迴圈裡，每次得到組名與那一組的表，順序就是組名的順序。',
         '計算之前先檢查列數與 `nunique()`（有幾種不同的值）。',
+        '印 r 用 `f"{value:z.3f}"`：`.3f` 是小數三位，前面的 `z` 讓 `-0.000` 印成 `0.000`。',
       ],
       solution: { Python: code`import sys
 import pandas as pd
@@ -434,7 +435,7 @@ df = pd.read_csv(sys.stdin).dropna()
 def r(table):
     if len(table) < 2 or table["x"].nunique() == 1 or table["y"].nunique() == 1:
         return "-"
-    return f"{table['x'].corr(table['y']):.3f}"
+    return f"{table['x'].corr(table['y']):z.3f}"
 
 print("all", r(df))
 for name, table in df.groupby("group"):

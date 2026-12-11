@@ -20,6 +20,8 @@ export type ColumnRecipe =
   | { kind: 'uniform'; min: number; max: number }
   | { kind: 'pick'; weights: Record<string, number> }
   | ({ kind: 'linear'; min?: number; max?: number } & LinearRecipe)
+  /** c₀ + c₁x + c₂x² + … of an earlier number column, plus normal noise (ME1: a curve for polynomial regression). */
+  | { kind: 'polynomial'; of: string; coefficients: number[]; noise?: number }
   /** `above` when the linear sum is at least `at`, otherwise `below` (a label the features explain). */
   | ({ kind: 'threshold'; at: number; above: string; below: string } & LinearRecipe);
 export interface Recipe {
@@ -76,6 +78,12 @@ function made(d: MlDataset, r: Recipe): Cell[][] {
     switch (g.kind) {
       case 'normal': return roundTo(clamp(g.mean + g.sd * gaussian(u), g.min, g.max), decimalsOf(c));
       case 'uniform': return roundTo(g.min + (g.max - g.min) * u(), decimalsOf(c));
+      case 'polynomial': {
+        const x = row[columnIndex(d, g.of)] as number;
+        let s = 0;
+        for (let i = g.coefficients.length - 1; i >= 0; i--) s = s * x + g.coefficients[i];
+        return roundTo(s + gaussian(u) * (g.noise ?? 0), decimalsOf(c));
+      }
       case 'linear': return roundTo(clamp(sum(g, row), g.min, g.max), decimalsOf(c));
       case 'threshold': return sum(g, row) >= g.at ? g.above : g.below;
       case 'pick': {
@@ -125,6 +133,11 @@ function recipeProblems(d: MlDataset, r: Recipe): string[] {
     }
     if (g.kind === 'normal' && !(g.sd >= 0)) problems.push(`column ${c.id}: the standard deviation must not be negative`);
     if (g.kind === 'uniform' && !(g.max > g.min)) problems.push(`column ${c.id}: max must be above min`);
+    if (g.kind === 'polynomial') {
+      const j = d.columns.findIndex(x => x.id === g.of);
+      if (j < 0 || j >= at || d.columns[j].type !== 'number') problems.push(`column ${c.id} is a polynomial of ${g.of}, which is not an earlier number column`);
+      if (!g.coefficients.length || g.coefficients.some(k => !Number.isFinite(k)) || !((g.noise ?? 0) >= 0)) problems.push(`column ${c.id} needs coefficients, and noise of at least 0`);
+    }
     if (g.kind === 'threshold' && c.type === 'category' && (!c.values.includes(g.above) || !c.values.includes(g.below))) problems.push(`column ${c.id}: ${g.above} and ${g.below} must be among its values`);
     if (g.kind === 'linear' || g.kind === 'threshold') for (const [id, w] of Object.entries(g.terms)) {
       const j = d.columns.findIndex(x => x.id === id), t = d.columns[j];

@@ -101,8 +101,64 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 欄名原本只有「假設 A」到「假設 E」，改成寫出假設的大意，不用捲回情境的表格。
   - 原本用逐格規則，第一次按「檢查」的訊息就寫出每一列的答案在哪一欄。改用計數規則，訊息只提到列；新的測試斷言訊息不提到欄名。
   - 修正後重跑：完整 Vitest、build、UX 課的 E2E（14 passed）。
-  - 已發布的 12 堂課有同樣的問題，這個 PR 沒有改，記在 KNOWN_ISSUES 的 P2。
+  - 已發布的課有 9 堂有類似的問題，這個 PR 沒有改，記在 KNOWN_ISSUES 的 P2。
 - 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範。UX03 的個資法說明是教學原則，依全國法規資料庫 2026-12-11 的內容，沒有經過法律專業審閱。
+
+### FIX-ML03：科學 Python 的輸出不隨 CPU 改變（2026-12-11，`fix/ml03-signed-zero`，從 main `1d54748` 開始，+0）
+
+main `1d54748` 只改文件，`ml-python` 卻失敗（run 48763185329）：ML03 `ml03-e-corr` 的平日相關係數預期 `0.000`，實際 `-0.000`。
+
+- **原因**（已證實）：這 18 天的共變異數以分數精算剛好是 0，印出的正負號是加總的誤差。在 4 台 runner 上實測（drill 分支 `drill/ml03-signed-zero`，run 48768553143，不合併）：有 AVX-512 的兩種 CPU（Intel 8573C、AMD EPYC 9V74）算出 +1.3e-17，印 `0.000`；沒有的 AMD EPYC 7763 算出 −1.6e-17，印 `-0.000`。分配到哪一種 runner 就決定成敗。
+- **教材**：ML03 的兩個程式與 ML04 的一個練習解答改用 `z` 格式（`f"{r:z.3f}"`），說明、輸出格式與提示一起寫明；ML03 `ml03-e-group` 的平均 2982.5 印成整數剛好在中間，改印一位小數。
+- **防回歸**：見 [ML1B](../curriculum/ML1B_SCIENTIFIC_PYTHON.md) 第 3 節第 5 點。`tests/support/python-probe.py` 讀取程式要印的每個數字；第二次執行換成沒有 AVX 的計算方式；`tests/python-environment.test.tsx` 另外檢查課文的輸出沒有負零（不需要安裝套件）。比對沒有放寬。
+  - 取捨：不採用「輸出裡有 `0.000` 就失敗」，因為分不出剛好是 0 與誤差，會擋下正常的輸出。探針多一份約 150 行的 Python 檔；不隨機器改變的 0 要列出算式與理由（目前 2 個）。探針只讀 f-string、`print`、`round`，遇到 `str.format` 與 `%` 會直接失敗，不會漏過；靠比大小決定的結果（例如剛好同距離的鄰居）它看不出來，由換 CPU 的第二次執行檢查。
+- **結果**（隔離副本）：TypeScript 與 ESLint 0 個錯誤；完整 Vitest（含科學 Python）221 檔，6799 passed／10 skipped／0 failed，新測試在修正前有 4 項失敗；build 388 頁，初始 JavaScript 和 main `1d54748` 逐位元組相同；E2E（`ml-lessons`、`phone-controls`、`curriculum`，桌機與 iPhone 13）149 passed／1 skipped／0 failed。之後併入 main `b361ca1`（#182），只有本檔衝突，重跑 TypeScript、ESLint、科學 Python 與機器學習的測試，全部通過。
+- **盤點**：ML01–ML10 共 68 個程式、161 次執行。已發布的 ML01–ML04 在這裡修好；未合併的 ML05–ML10 在各自的分支修。
+
+### ENG-ML2a：迴歸引擎 ME1 與 regression-explorer（2026-12-11，`ml/3-regression-explorer`，疊在 main `f93ed2f`）
+
+機器學習島的第二個引擎階段（+0，已發布 349）。規格與作者指南見 [ML2A](../curriculum/ML2A_REGRESSION_EXPLORER.md)。
+
+- 新測試：`tests/ml-regression.test.ts`（手算的例子、配方的真正係數、梯度下降、過擬合的形狀、查詢、檢查）；`tests/regression-explorer-dom.test.tsx`（八種檢視、控制項都有標籤、圖表都有名稱與表格）；`tests/python-science.test.ts` 加 8 項，引擎的係數、截距、MSE、R² 和鎖定版本的 scikit-learn 相同。
+- 改到的既有測試（同樣嚴格）：`ml-engine`（決定性掃描加入兩個新檔案）、`ml-capability`（活動清單與訊息、新增一項）、`data-explorer-dom`（型別）、`e2e/ml-lessons`（也涵蓋迴歸探索器，隨 ML-2 的課生效）。
+- 結果（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）221 檔，6753 passed／10 skipped／0 failed；兩份產生的進度文件 `--check` 通過；build 輸出的洩題掃描乾淨。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）386 頁，和 main `f93ed2f` 相同；349 個課程頁的初始 JavaScript 各多 400 B（約 2.8 MB 未壓縮，多的是延後載入的入口），其餘 37 頁逐位元組相同。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`case-analysis`、`model-diagram`、`navigation`、`home-databases` 共 320 passed／4 skipped／0 failed。
+  - 探索器另以隔離副本裡的臨時頁面檢查（沒有提交）：八種檢視在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，16 種互動每次 9–89 ms（預算 100 ms）。
+- **合併 main `1d54748`（#178、#180 DSY-4、#181 ENG-MD4，已發布 351）之後全部重跑**（隔離副本；只有兩份文件衝突，程式沒有衝突）：TypeScript 與 ESLint 0 個錯誤；完整 Vitest（含科學 Python）223 檔，6822 passed／10 skipped／0 failed；build 388 頁，和 main 相比 351 個課程頁的初始 JavaScript 各多 400 B，其餘 37 頁逐位元組相同；上述 E2E 共 326 passed／4 skipped／0 failed；洩題掃描乾淨。
+- 沒有涵蓋：真機、Firefox、WebKit；課程頁上的 E2E（還沒有課使用，隨 ML-2 加上）。
+
+### ENG-MD4：`model-diagram` 的循序圖（MD4）（2026-12-11，`sa/md4-engine`，接在 ENG-MD3 之後）
+
+- **只有引擎與文件，沒有課**（+0）：UML 循序圖（生命線、同步與非同步訊息、回覆、建立訊息，alt／opt／loop 片段）的型別、規則、斷言、時序排版、繪製與結構化編輯器，依情境展開一則一則看送出的訊息，以及循序圖與類別圖兩個方向的對照。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §22。SA09 從「等引擎」變成「可以撰寫」，沒有發布。
+- **改到的既有測試**（同樣嚴格，清單在 SA0 §22.2）：階段清單多了 MD4、`SA_SHAPES` 裡還沒寫的列是 SA08 與 SA09、類別圖的選用規則多一條。
+- **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，JDK 在 PATH）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - **完整 Vitest**（6 個 worker）：215 個檔案：6,660 項通過、9 項跳過（既有）、0 項失敗。
+  - **Production build**：378 個 HTML，初始 JavaScript 與 main 相同；374 頁的 HTML 逐位元組相同，另外 4 頁和 ENG-MD3 一樣只差在編輯器的樣式檔連結。延後載入的編輯器 chunk 由 34,301 變成 46,258 位元組（gzip）。
+  - **E2E**（桌機＋手機 Chromium，2 個 worker；`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`）：247 項通過、1 項既有的跳過、0 項失敗。
+  - **瀏覽器預覽**（隔離副本裡暫時把循序圖放進 F03，沒有提交）：375 px 用編輯器把整個參考圖做出來並通過檢查，沒有水平溢出與 console 錯誤。
+- **合併 main `989c11d`（#172 等，已發布 345）之後重跑**（隔離副本，同樣的設定；合併提交 `340cc6d`）：
+  - 衝突只在 `tests/mis-capability.test.ts`：還沒建的階段以 MD5 為例，main 新增的例子保留。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）221 個檔案：6,744 項通過、14 項跳過（既有）、0 項失敗。
+  - Production build：382 個 HTML，正規化後全部與 main 逐位元組相同；CSS 規則相同；初始 JavaScript 的位元組數相同（課程頁 gzip 差 2 位元組）。延後載入的編輯器 chunk 由 108,846／34,294 變成 148,177／46,304 位元組（原始／gzip）。
+  - E2E（同樣四個檔案，2 個 worker）：255 項通過、1 項既有的跳過、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
+- **合併 main `45e0ef9`（#179 ML-1、#180 DSY-4，已發布 351）之後重跑**（隔離副本，同樣的設定；合併提交 `f831dca`）：
+  - 衝突只有兩份文件：本檔兩邊的紀錄都保留，進度文件由腳本重新產生。程式碼與測試自動合併。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - 完整 Vitest（6 個 worker，221 個檔案、6,792 項）：第一次 6,749 項通過、42 項跳過、1 項失敗——`tests/world-review.test.tsx` 的 release build 測試在 5 秒的限制上逾時（5,003 ms）；單獨重跑，這個分支與 main 各兩次都是 9／9 通過（1.6–4.6 秒），這個 PR 沒有改它涵蓋的程式。第二次完整執行 **6,750 項通過、42 項跳過、0 項失敗**。跳過的是私有題庫 9 項與科學 Python 33 項（本機沒有 NumPy 等套件，由 CI 的 `ml-python` 執行）。
+  - Production build：388 個 HTML，正規化後全部與 main 逐位元組相同（包含用到 BPMN 編輯器的 DSY11）；CSS 規則與初始 JavaScript 的位元組數相同（課程頁 gzip 差 2 位元組）。
+  - E2E（同樣四個檔案，2 個 worker）：265 項通過、1 項既有的跳過、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
+- **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會加訊息與片段（要等 SA09）；Firefox、WebKit、螢幕閱讀器與真機。
+
+### DSY-4 的合併與 Production 驗證（#180，2026-12-11，main `45e0ef9`）
+
+- DSY11、DSY12 與對照用的 DSY08（桌機 1280 與 iPhone 13 模擬）：三頁都是 200，標題正確；每一個「檢查」按鈕按下後都寫出還有幾項不符合，沒有一個顯示通過；原本的寬度、375、320 px 都沒有水平溢出；console 0 個錯誤。
+- `/curriculum` 顯示 351 堂、二十六座島；`/regions/design` 的設計系統島卡片顯示 12 堂已開放。
+- 全課 console 掃描（351 堂，桌機）：只有預期清單的 4 堂有訊息，數量相同（WEB03 6、MOB08 1、MOB13 4、IXD04 1）。iPhone 13 掃描 DSY09–DSY12 與那 4 堂，結果相同。
+- 這組檢查第一次執行有 4 項失敗，原因是檢查腳本用錯了選擇器（只找得到每頁第一個練習，也沒有找 web-code 練習的 `aria-live`），不是頁面；改好後以 DSY08 對照，10 項全部通過。
+- 沒有涵蓋：在 Production 上填完練習或測驗（由副本的 E2E 涵蓋）、Firefox、WebKit、真機。
 
 ### DSY-4：設計系統島 DSY11–DSY12（2026-12-11，批次 90，`dsy/4-batch`，#180，從 main `94cbe9a` 開始）
 
