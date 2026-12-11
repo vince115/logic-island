@@ -954,3 +954,115 @@ MIS11 依 §4.2、§9.1 第 2 項不和 `case-analysis` 同課（沒有 †）�
 ### 18.3 沒有改的
 
 - 測驗、case-analysis 的情境與練習、課程編號與網址、單元、先修、學習紀錄格式；`mapState` 仍是 `'planned'`；沒有改 3D、GLB、座標、相機、旗標、考試引擎或題庫。
+
+## 19. MIS15–MIS20 的規格（MIS-4、MIS-5，2026-12-12）
+
+> 2026-12-12，分支 `mis/4-portfolio`，從 main `cf876a7` 開始。CS 區只剩 MIS15–MIS20 六堂（只有大綱）。本節用目前的程式重新核對 §3.1、§3.2 的對應，列出唯一需要的新引擎，並依「一個待整合 PR 加一個後續批次」的上限分批。§3.2 的練習與 §5.5 的 CA11 設計仍然有效，本節只寫改變與補充；兩者不同時以本節為準。**本節是規格，還沒有程式或課程。**
+
+### 19.1 現況
+
+- `case-analysis` 已建的階段：CA1–CA4、CA6–CA10（`CASE_STAGES_BUILT`）。沒有建的是 CA5（涵蓋率；SA16 改用以規則檢查的矩陣）與 CA11（投資組合）。
+- 管理資訊系統島已發布 MIS01–MIS14（14／20）。六堂的先修都已發布，或在本島內依編號排在前面：MIS15、MIS17 要 MIS14；MIS16 要 MIS06；MIS18 要 MIS03、MIS04；MIS19 要 MIS17；MIS20 要 MIS18、MIS19。
+- **CA6 沒有風險矩陣**。它只有時程（要徑法、甘特圖、時程探索器）與團隊速度（SA0 §28）。MIS08 與 SA17 的風險登錄表是 CA7 的衍生欄（機率 × 影響）加上排序。MIS15 沿用同一個做法；5 × 5 的風險矩陣本身是 CA2 的決策表，範例可以用 CA8 畫成格狀。
+- 兩欄的比較（例如「備份間隔大於 RPO 的系統」）用 CA1 查詢的 `other`（同一列的另一欄），不需要 CA9。
+
+### 19.2 逐課：用哪些既有能力
+
+| 課 | 活動（藍圖） | 能力 | 階段 | 新引擎 | 和 §3.1、§3.2 不同的地方 |
+|---|---|---|---|---|---|
+| MIS15 資訊安全管理與風險 | `case-analysis`（decision-simulation） | case-analysis | CA1、CA2、CA7、CA8 | 無 | 不做「預算內選控制措施」（那要 CA11）。改成依年度淨效益排序，再用 `select` 找出淨效益為正的措施。備份間隔與 RPO 的比較用 `other`。 |
+| MIS16 資訊倫理、隱私與法規 | `case-analysis`（case-study-board） | case-analysis | CA1、CA2 | 無 | 沒有改變。法規的限制見 §19.6。 |
+| MIS17 IT 專案組合與投資評估 | `case-analysis`（cost-calculator） | case-analysis | CA1、CA2、CA3、CA7、CA11 | **CA11** | 沒有改變。 |
+| MIS18 數位轉型 | `case-analysis`（case-study-board） | case-analysis | CA1、CA2、CA7、CA8 | 無 | KPI 的基準與目標加上 CA7 的 `change`（成長率）。路線圖只要部分順序（`order`），不用 CA6 的甘特圖，以免擴大範圍。 |
+| MIS19 資訊系統成敗個案分析 | `case-analysis`（case-study-board） | case-analysis | CA1、CA7 | 無 | 沒有改變。個案是虛構的組織，不寫真實公司的失敗。 |
+| MIS20 綜合專題 | `challenge-stages` | case-analysis、visualization | CA1、CA2、CA3、CA7、CA8、CA11 | 無（用 MIS17 的 CA11） | 五關照 §3.2，版面照 SA20：每關一節，後面的關卡把前面的參考成果當固定資料。只列真的用到的階段，所以拿掉 CA9、CA10。不加 `model-diagram`：藍圖沒有要求，加了就擴大範圍。 |
+
+- 每堂都照 §3.2 的最低數量：至少 3 個情境、至少 1 個練習、至少 4 題測驗。發布閘門不放寬。
+- `MIS_SHAPES` 每堂多一列（`misFromBlueprint`），沒有新的能力或活動。單元的安排：MIS15、MIS16 加入「治理、風險與法規」（`units.ts` 的註解早就這樣預告）；MIS17–MIS19 是一個新單元（暫名「投資、轉型與成敗」）；MIS20 自己一個「綜合專題」單元。
+
+### 19.3 唯一的新引擎：CA11
+
+**為什麼需要。** MIS17 的學習成果是「在預算限制下，為五個 IT 專案排出投資組合」。既有的題型只能寫死一個參考組合（分類題），價值相同的其他組合就會被判錯，也說不出違反了哪一個條件（預算、必選、相依、互斥）。另外，五個專案的 NPV、ROI、回收期要放在同一張表上比較，但 CA3 一個情境只有一組現金流量。
+
+**形狀**（§5.5，對照目前的 `src/lib/case/types.ts`）：
+
+- `CaseScenario` 多一個 `cashFlows?: (CaseFinance & { id: string; label: string })[]`，最多 12 個。
+- `finance` 查詢多一個 `flow?`：情境有多個現金流量時必填。
+- 衍生欄多一個 `{ op: 'finance'; flow: string; metric: 'npv' | 'roi' | 'payback' | 'total-cost' | 'total-benefit' }`。`payback` 只在每個現金流量都會回收時可用。
+- `CaseExercise` 多一個 `portfolio`：`items`、`table`、`match`、`cost`、`value`、`budget`，以及選用的 `mandatory`、`requires`、`excludes`。答案是每個項目「投資」或空白。
+
+**檢查。** 依序是 `portfolio.mandatory`、`portfolio.requires`、`portfolio.excludes`、`portfolio.budget`、`portfolio.optimal`。引擎列舉所有子集，最多 2¹² ＝ 4,096 個；**價值合計等於最佳值的組合都通過**。回饋只說「還有符合條件、價值更高的組合」，不說是哪一個。
+
+**驗證器。** 至少要有一個可行組合，什麼都不選必須失敗，必選與互斥不能矛盾。每個常見錯誤必須失敗在它宣告的規則上（同其他練習，SA0 §17.4）。
+
+**介面與載入。**
+
+- 每個項目一列，有一個「投資／不投資」選單（沿用分類題的列，不新增元件）。下面顯示成本合計與預算。
+- 檢查程式放在 `src/lib/case/check.ts`，跟著練習板延後載入（`case-lazy.tsx`）。
+- 既有課程的初始 JavaScript 不能增加；量測後記在 TESTING_STATUS。不新增套件。
+
+**測試。**
+
+- §5.5 的手算例子：預算 1,000 時最佳是 A、B、E；加上「D 必選」之後是 B、C、D。
+- 多個現金流量的 NPV、ROI、回收期，要和逐一放進 CA3 `finance` 算出的結果完全相同。
+- 每一條檢查都故意拿掉一次，測試要抓得到；沒抓到的照實記錄。
+- 12 個項目的列舉，在 CI 每項 5 秒的上限內完成。
+- `e2e/case-analysis.spec.ts` 依題型填答的地方加上 `portfolio`：只用鍵盤，把參考組合的每一列選成「投資」。
+
+**不做。**
+
+- 多目標或其他最佳化。
+- 超過 12 個項目。
+- 小數金額：全部是整數元，折現率用基點，同 CA3。
+
+### 19.4 分批（建議）
+
+| 批次 | 課 | 先建的引擎 | 同批的其他事 |
+|---|---|---|---|
+| MIS-4a | MIS15、MIS16（+2，382 → 384） | 無 | 修正 `course-production.json` 的批次 81（MIS10–MIS14，§17）：補上 `pr` #158、`merged` `232be98`，`commit` 由 `TBD` 改成 #158 裡加入課程內容的 commit，再用腳本重算 COURSE_PRODUCTION_PROGRESS（五堂由「已完成（待合併）」變成「已發布」）。把 #198（SA-5、SA-6）的 Production 驗收寫進 TESTING_STATUS。 |
+| MIS-4b | MIS17–MIS19（+3，→ 387） | **CA11** | 新單元。 |
+| MIS-5 | MIS20（+1，→ 388） | 無 | 島嶼完成；CS 區的課全部發布（§19.5）。 |
+
+- **理由。** MIS15、MIS16 不需要新引擎，編號又排在 MIS17 之前，可以先寫、先合併。CA11 的審查與風險只留在 MIS-4b。任何時候最多一個待整合 PR 加一個後續批次：MIS-4a 待整合時，MIS-4b 是後續；MIS-4a 合併後，MIS-4b 待整合，MIS-5 是後續。
+- **另一種做法**（§6 原本的計畫）：MIS-4 是 CA11 加 MIS15–MIS19，一個 PR；MIS-5 是 MIS20。PR 比較大，MIS15、MIS16 也要等 CA11 一起審。
+- 課程編號必須連續（`validateCurriculum`），所以三批只能依序合併。
+
+### 19.5 MIS-5 要注意的
+
+- MIS20 發布之後，管理資訊系統島 20／20 完成，**CS 區的課全部發布**。SA-6 讓島嶼完成時改過的測試（`world`、`world-config`、`world-paths`、`region-overview`、各島的 capability 測試）這次會再改一次。
+- 拿「CS 區還有規劃中的課」當例子的測試，要換成別區的例子，同 SA-6 把 `world-config` 的例子換成深度學習。
+- 不動 `mapState`、島嶼座標、3D 與旗標。
+
+### 19.6 法規內容（MIS15、MIS16）
+
+產品負責人在 §9.1a 第 3 項的決定照做：
+
+- 只教原則，不寫條號與金額。
+- 附權威來源、適用的法域與範圍、內容的檢視日期，以及「不是法律意見」的說明。
+- **MIS16 標記為需要合格的專業人士審閱**。審閱真的完成之前，任何地方（課程、文件、PR、報告）都不寫「已審閱」。法規會修訂，寫課時以官方條文為準。
+
+### 19.7 每一批的完成條件
+
+同 SA 線的每一個 PR：
+
+- TypeScript、ESLint、完整 Vitest（JDK 在 PATH）沒有錯誤。
+- 只設 `LOGIC_ISLAND_REGIONAL_WORLD=1` 的 release build 成功。
+- 完整 E2E 在同步 main 之後再跑一次；開旗標的建置，測試程序也要設同一個變數。
+- `e2e/case-analysis.spec.ts` 的課程迴圈自動涵蓋新課：每個練習的起始狀態不通過，只用鍵盤填入參考解答後通過，375 px 不水平捲動。
+- Leak scan 沒有問題。
+- 進度文件用 `scripts/curriculum-queue.ts`、`scripts/course-progress.ts` 重算，兩個 `--check` 都通過。
+- 文件：本文件的實作紀錄、TESTING_STATUS（新的在前）、KNOWN_ISSUES。
+- 已發布課程的頁面照舊，初始 JavaScript 不增加。
+- 合併之後做 Production 驗收。
+
+### 19.8 需要決定的事
+
+1. **CA11 可以照 §19.3 做嗎？** 這是 MIS 唯一的新引擎，只用在 MIS17 與 MIS20。
+2. **分批採 §19.4 的三批（建議），還是 §6 的兩批？**
+3. **MIS16 的審閱。** §9.1a 的條件讀起來是「可以發布，但標記需要審閱」。請確認發布前是否一定要先有人審，以及由誰審。
+
+### 19.9 沒有把握的地方
+
+- MIS15 的 ARO（每年發生次數）會是小數，例如每年 0.2 次。CA7 的乘法要寫明小數位；寫課時金額用整數元、ARO 用一位小數，避免進位爭議。
+- MIS17 的現金流量照 CA3：整數元、折現率用基點。回收期只在每個專案都會回收時當衍生欄；不回收的專案改用填答題。
+- MIS20 的五關會用到 MIS15、MIS17 的做法；MIS-5 開始前，這兩堂已經發布。
