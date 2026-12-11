@@ -332,13 +332,13 @@ const sections: CaseScenario = {
     ],
   }],
   cards: [
+    { id: 'p-change', text: '變更與支援：最近改了什麼、完整的變更紀錄在哪裡、有問題找誰。' },
+    { id: 'p-props', text: '屬性表：每個屬性的名稱、可以填的值與預設值。' },
+    { id: 'p-example', text: '範例：最常見的寫法，可以直接複製。' },
+    { id: 'p-a11y', text: '無障礙：元件已經做好的事，以及頁面還要做的事。' },
+    { id: 'p-dos', text: '可以與不可以：成對的正確與錯誤用法，附上理由。' },
     { id: 'p-purpose', text: '用途：一句話說按鈕是什麼、幫使用者完成什麼。' },
     { id: 'p-when', text: '使用時機：哪些情況用按鈕，哪些情況改用連結或其他元件。' },
-    { id: 'p-example', text: '範例：最常見的寫法，可以直接複製。' },
-    { id: 'p-dos', text: '可以與不可以：成對的正確與錯誤用法，附上理由。' },
-    { id: 'p-props', text: '屬性表：每個屬性的名稱、可以填的值與預設值。' },
-    { id: 'p-a11y', text: '無障礙：元件已經做好的事，以及頁面還要做的事。' },
-    { id: 'p-change', text: '變更與支援：最近改了什麼、完整的變更紀錄在哪裡、有問題找誰。' },
   ],
 };
 const sectionsExercise: CaseExercise = {
