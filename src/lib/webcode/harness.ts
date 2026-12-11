@@ -769,8 +769,8 @@ const SOURCE = String.raw`(function () {
     if (s.do === 'resize') {
       // The frame cannot size itself: it asks the parent (RWD-0) and goes on once its own viewport has the size it asked
       // for, so media and container queries apply before the next check. The size can arrive a moment after the parent
-      // set it (the parent page lays out again first; a site rule that shortens every transition for reduced motion
-      // delays it by a frame), so the frame looks at its own viewport instead of trusting an answer.
+      // set it (the parent page lays out again first; until FIX-HYDRATION a site rule that shortened every transition for
+      // reduced motion delayed it by a frame), so the frame looks at its own viewport instead of trusting an answer.
       return new Promise(function (resolve) {
         var w = Number(s.width), h = s.height ? Number(s.height) : 0, waited = 0;
         window.parent.postMessage({ li: NONCE, kind: 'resize', width: w, height: h }, '*');

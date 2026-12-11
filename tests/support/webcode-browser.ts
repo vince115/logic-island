@@ -31,7 +31,10 @@ export interface WebBrowser {
 /** Chromium as a learner on a system with classic scroll bars has it: bars that take room (headless hides them by default). */
 export const CLASSIC_SCROLL_BARS: LaunchOptions = { ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--disable-features=OverlayScrollbar'] };
 
-const SITE_RULES = '*{box-sizing:border-box}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}';
+/** The rules of src/app/globals.css that reach a frame element, verbatim (tests/webcode-site-rules.test.ts keeps them so). */
+export const SITE_BOX_RULE = '*{box-sizing:border-box}';
+export const SITE_MOTION_RULE = '@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:0s!important;scroll-behavior:auto!important}';
+const SITE_RULES = SITE_BOX_RULE + SITE_MOTION_RULE + '}';
 
 export async function openWebBrowser(launch: LaunchOptions = {}): Promise<WebBrowser | null> {
   let browser: Browser;
