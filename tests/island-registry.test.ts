@@ -57,10 +57,10 @@ describe('Island Registry: one entry per island, nothing stored twice (P9 S1)', 
     expect(validateIslandRegistry(change('foundations', e => ({ ...e, kind: 'tool' })))).toEqual(expect.arrayContaining([expect.stringMatching(/^foundations is drawn on cs; it belongs on hub alone/)]));
     expect(validateIslandRegistry([...registry, registry[0]])).toEqual(expect.arrayContaining(['an island is listed twice']));
     expect(validateIslandRegistry(registry.filter(e => e.islandId !== 'networks'))).toEqual(expect.arrayContaining([expect.stringMatching(/^networks is drawn on cs but is not in the registry/)]));
-    // A planned island (UX research, still an outline; CN opened in CN-1, SA in SA-1, MIS in MIS-1, UI design, the example
-    // before, in UI-1).
-    expect(validateIslandRegistry(change('ux-research', e => ({ ...e, interactionSpec: { islandId: 'ux-research', targets: [{ interactionId: 'gate', label: '入口', action: { type: 'route', to: { kind: 'syllabus', islandId: 'ux-research' } } }] } }))))
-      .toEqual(expect.arrayContaining(['ux-research: a planned island has a route']));
+    // A planned island (deep learning, still an outline; CN opened in CN-1, SA in SA-1, MIS in MIS-1, UI design in UI-1 and
+    // UX research, the example before, in UX-1).
+    expect(validateIslandRegistry(change('deep-learning', e => ({ ...e, interactionSpec: { islandId: 'deep-learning', targets: [{ interactionId: 'gate', label: '入口', action: { type: 'route', to: { kind: 'syllabus', islandId: 'deep-learning' } } }] } }))))
+      .toEqual(expect.arrayContaining(['deep-learning: a planned island has a route']));
     expect(validateIslandRegistry(change('structures', e => ({ ...e, visualSpec: { ...e.visualSpec, state: 'planned' } })))).toEqual(expect.arrayContaining([expect.stringMatching(/^structures: visual state/)]));
   });
 });
@@ -139,9 +139,9 @@ describe('World, Region and Island share one island (P9 S1 contract)', () => {
       // A planned island is never drawn built: the map can lag the lessons, never lead them.
       for (const id of planned) expect(drawnPlanned, `${region} ${id}`).toContain(id);
     }
-    expect(registry.filter(e => e.publicationStatus !== 'planned').map(e => e.islandId)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability', 'labs']);
-    // The islands whose lessons opened before their landscape: PL, CN, SA, MIS (MIS-1), AIF, ML (ML-1), LLM, GEN, UI (UI-1), IXD (IXD-1a), DSY (DSY-1), OPS (OPS-1), WEB, FE, RWD, MOB, LNX, DKR, SRV, CLD (CLD-1), CICD and KUB keep the planned landscape they had (no GLB, no remodel).
-    expect(registry.filter(e => e.publicationStatus !== 'planned' && e.visualSpec.state === 'planned').map(e => e.islandId)).toEqual(['programming-languages', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
+    expect(registry.filter(e => e.publicationStatus !== 'planned').map(e => e.islandId)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability', 'labs']);
+    // The islands whose lessons opened before their landscape: PL, CN, SA, MIS (MIS-1), AIF, ML (ML-1), LLM, GEN, UI (UI-1), UX (UX-1), IXD (IXD-1a), DSY (DSY-1), OPS (OPS-1), WEB, FE, RWD, MOB, LNX, DKR, SRV, CLD (CLD-1), CICD and KUB keep the planned landscape they had (no GLB, no remodel).
+    expect(registry.filter(e => e.publicationStatus !== 'planned' && e.visualSpec.state === 'planned').map(e => e.islandId)).toEqual(['programming-languages', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
   });
 
   it('topology: bridges join islands of one region; the world\'s ring, hub links and relation bridges join registry regions', () => {

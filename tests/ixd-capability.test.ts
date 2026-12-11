@@ -139,7 +139,7 @@ describe('registration: the interaction-design island on the UI pairing (prepare
     // IXD-0 prepared it (PREPARED_ISLAND_IDS was ['interaction-design'], no unit, nothing published, the world island
     // planned); IXD-1a moved it to ISLAND_IDS right after ui-design: the design region's order is UI, UX, IXD, DSY, and UX is not open.
     expect(PREPARED_ISLAND_IDS).toEqual([]);
-    expect(ISLAND_IDS.indexOf('interaction-design')).toBe(ISLAND_IDS.indexOf('ui-design') + 1);
+    expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('ui-design'), ISLAND_IDS.indexOf('interaction-design') + 1)).toEqual(['ui-design', 'ux-research', 'interaction-design']); // UX-1 opened the island between them
     expect(ISLAND_PREFIX['interaction-design']).toBe('IXD');
     // IXD-1b: + 錯誤預防與表單 (IXD04–IXD05). IXD-2: + 載入、空狀態與導覽 (IXD06–IXD07) and 無障礙、鍵盤與觸控 (IXD08–IXD10).
     // IXD-3: + 動效、原型測試與介面文案 (IXD11–IXD13). IXD-4: + 綜合專題 (IXD14, a unit of its own, as LNX15's, SRV14's, DKR15's,
@@ -557,7 +557,7 @@ describe('the interaction-design island: prepared in IXD-0, published from IXD-1
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('web-code')).map(l => l.islandId))])
       .toEqual(['ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId))])
-      .toEqual(['systems-analysis', 'information-systems', 'ui-design', 'interaction-design', 'design-systems', 'cloud-infrastructure']); // CLD-1
+      .toEqual(['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure']); // CLD-1
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });
