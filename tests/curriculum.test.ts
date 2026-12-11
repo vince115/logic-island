@@ -312,7 +312,7 @@ describe('curriculum (E.1)', () => {
     const e = clone();
     lesson(e, 'F01').capabilities = ['program-code', 'sql'];
     lesson(e, 'F02').capabilities = [];
-    expect(validateCurriculum(e)).toEqual(expect.arrayContaining(['F01: program-code stands alone', expect.stringMatching(/^F02: capabilities must be distinct values/)]));
+    expect(validateCurriculum(e)).toEqual(expect.arrayContaining(['F01: program-code stands alone (model-diagram and case-analysis are its only companions)', expect.stringMatching(/^F02: capabilities must be distinct values/)]));
   });
 
   it('every lesson can be reached: prerequisites exist and come earlier, so there is no cycle', () => {

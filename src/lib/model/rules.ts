@@ -1,3 +1,4 @@
+import { CLASS_RULES } from './class';
 import { DFD_RULES } from './dfd';
 import { BPMN_RULES, FLOW_RULES } from './flow-rules';
 import { nodeMap } from './graph';
@@ -11,7 +12,7 @@ import { USE_CASE_RULES } from './use-case';
  * 3): `standard`, the notation's own rule, or `lesson`, a teaching constraint of this site stricter than the notation.
  * A lesson rule's label starts with 「本課的規則」, every one of its messages says 「本課的規則」, and its note says what
  * the notation itself allows, so a simplification is never presented as a universal requirement. The common rules are
- * here; each notation's own are in its module (use-case.ts; MD2: flow-rules.ts for BPMN, dfd.ts for DFD). MD2: a rule
+ * here; each notation's own are in its module (use-case.ts; MD2: flow-rules.ts for BPMN, dfd.ts for DFD; MD3: class.ts). MD2: a rule
  * may read other diagrams (`ctx`, DFD balancing reads the level above), and two relationships of a kind that tells its
  * relationships apart by label (`byLabel`: data flows, messages) are different relationships when their labels differ.
  */
@@ -36,7 +37,7 @@ const COMMON_RULES: Readonly<Record<string, ModelRuleDef>> = {
         const fail = (message: string) => out.push({ rule: 'model.ends', message, elements: [e.id] });
         if (!info) fail(`${kindLabel(p, e.kind)}不是${p.name}的關係。`);
         else if (!a || !b) fail(`有一條${info.label}的一端不在圖上。`);
-        else if (a.id === b.id) fail(`${quote(a.name)}不能和自己有${info.label}。`);
+        else if (a.id === b.id && !info.self) fail(`${quote(a.name)}不能和自己有${info.label}。`);
         else if (!info.ends.some(([f, t]) => f === a.kind && t === b.kind))
           fail(`${info.label}只能連接${info.endsText}：${quote(a.name)}是${kindLabel(p, a.kind)}、${quote(b.name)}是${kindLabel(p, b.kind)}。`);
       }
@@ -78,7 +79,7 @@ const COMMON_RULES: Readonly<Record<string, ModelRuleDef>> = {
 
 /** The rules of every notation (common first), looked up without building a table at import time. */
 export function ruleDef(id: string): ModelRuleDef | undefined {
-  for (const table of [COMMON_RULES, USE_CASE_RULES, FLOW_RULES, BPMN_RULES, DFD_RULES]) if (Object.hasOwn(table, id)) return table[id];
+  for (const table of [COMMON_RULES, USE_CASE_RULES, FLOW_RULES, BPMN_RULES, DFD_RULES, CLASS_RULES]) if (Object.hasOwn(table, id)) return table[id];
   return undefined;
 }
 /** Whether `id` is one of the rules of the notation (optional ones included). */
