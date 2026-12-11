@@ -211,7 +211,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### UX-1：UX 研究島 UX01–UX04（批次 92）
 
 - 負責 Session：課程主 Session（e6aa096c），與 DSY-1 到 DSY-4 同一條工作線；coordinator 於 2026-12-11 指派，由 coordinator 合併。草稿由 MD2 Session 寫在 `wip/ux-1`（`eefd740`），逐課重新核對後採用。
-- 分支與 worktree：`ux/1-batch`，worktree `dsy`，從 DSY-4 合併後的 main 開始。
+- 分支與 worktree：`ux/1-batch`（#183），worktree `dsy`，從 main `45e0ef9` 開始。合併順序在 #181、#178、#182 之後。
 - 共用檔案：`schema.ts`（`ISLAND_IDS` 加入 `ux-research`、前綴 UX）、`lessons.ts`（`UX_SHAPES`、`uxFromBlueprint`）、`units.ts`、`index.ts`、`course-production.json`、`island-capabilities.json`、兩個進度文件、COURSE_INVENTORY／SPEC、島嶼順序與清單的測試、route-contract 的快照。
   - E2E：case-analysis、model-diagram（加 UX02）、curriculum、island-interactions、regional-world。
 - 新發布的課：UX01、UX02、UX03、UX04；課數 **＋4**（UX 研究島 0 → 4／15；已發布 351 → 355；數位設計群島 41 → 45／56；開放的島 26 → 27）。
