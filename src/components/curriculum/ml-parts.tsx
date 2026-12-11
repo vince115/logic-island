@@ -48,12 +48,13 @@ export const percent = (p: number) => `${shownNumber(p * 100)}%`;
 export const shares = (list: number[], own: number) => [...new Set([...list, own])].sort((a, b) => a - b).map(s => ({ id: String(s), label: s ? percent(s) : '不切出' }));
 
 const FIRST_ROWS = 10;
-export function TableView({ dataset }: { dataset: MlDataset }) {
+/** `fresh`: the ids of columns a feature set made, marked 新. */
+export function TableView({ dataset, fresh = [] }: { dataset: MlDataset; fresh?: string[] }) {
   const [all, setAll] = useState(false), rows = rowsOf(dataset), shown = all ? rows : rows.slice(0, FIRST_ROWS);
   return <>
     <div className={styles.tableWrap} data-tall={all || undefined} tabIndex={0} role="region" aria-label={`${dataset.title}的資料表`}><table className={styles.table}>
       <caption>{all || rows.length <= FIRST_ROWS ? `全部 ${rows.length} 列` : `前 ${shown.length} 列，共 ${rows.length} 列`}</caption>
-      <thead><tr><th scope="col">列</th>{dataset.columns.map(c => <th key={c.id} scope="col">{named(c)}</th>)}</tr></thead>
+      <thead><tr><th scope="col">列</th>{dataset.columns.map(c => <th key={c.id} scope="col" data-fresh={fresh.includes(c.id) || undefined}>{named(c)}{fresh.includes(c.id) && <span className={styles.fresh}>新</span>}</th>)}</tr></thead>
       <tbody>{shown.map((row, i) => <tr key={i}><th scope="row">{i + 1}</th>{row.map((v, j) => <td key={j} data-missing={v === null || undefined} data-number={dataset.columns[j].type === 'number' || undefined}>{shownCell(dataset.columns[j], v)}</td>)}</tr>)}</tbody>
     </table></div>
     {rows.length > FIRST_ROWS && <div className={base.vizControls}><button type="button" onClick={() => setAll(!all)}>{all ? `只看前 ${FIRST_ROWS} 列` : `顯示全部 ${rows.length} 列`}</button></div>}
@@ -61,8 +62,8 @@ export function TableView({ dataset }: { dataset: MlDataset }) {
 }
 
 /** A regression, classification or naive Bayes explorer around its open view: what it is, the data's note, the views, and a way back to the lesson's settings. */
-export function ExplorerFrame<V extends string>({ kind, title, description, dataset, views, labels, view, setView, restore, children }:
-  { kind: string; title: string; description: string; dataset: MlDataset; views: V[]; labels: Record<V, string>; view: V; setView: (v: V) => void; restore: () => void; children: React.ReactNode }) {
+export function ExplorerFrame<V extends string>({ kind, title, description, dataset, fresh, views, labels, view, setView, restore, children }:
+  { kind: string; title: string; description: string; dataset: MlDataset; fresh?: string[]; views: V[]; labels: Record<V, string>; view: V; setView: (v: V) => void; restore: () => void; children: React.ReactNode }) {
   const [restored, setRestored] = useState(0);
   return <div className={base.example} data-ml-explorer={kind}>
     <h3>{title}</h3>
@@ -71,7 +72,7 @@ export function ExplorerFrame<V extends string>({ kind, title, description, data
     {views.length > 1 && <div className={styles.views} role="group" aria-label="檢視方式">
       {views.map(v => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>{labels[v]}</button>)}
     </div>}
-    {view === 'table' ? <TableView dataset={dataset}/> : <div key={restored}>
+    {view === 'table' ? <TableView dataset={dataset} fresh={fresh}/> : <div key={restored}>
       {children}
       <div className={base.vizControls}><button type="button" onClick={() => { restore(); setRestored(n => n + 1); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
     </div>}

@@ -1385,7 +1385,19 @@
       ],
       "commit": "79c35d5",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-4b 一節。",
-      "notes": "ML-4b：機器學習島再開放 ML14，用新的引擎階段 ENG-ML5a：支援向量機（src/lib/ml/svm.ts，內點法解 SVC 的對偶問題，線性、多項式與 RBF 核）與 classification-explorer 的 margin 探索器（自己擺一條線、決策邊界與街、C 與準確率、三種核），沒有新的能力或活動。ML14 支援向量機 SVM（60 分，進階：內積與點到線的距離、最大間隔與支援向量、決策值、軟間隔與 C、核技巧、多項式與 RBF 核、γ 與過擬合、縮放與資料規模）。6 個範例與 3 題程式練習由 CI 以鎖定版本的套件實際執行；引擎另和 scikit-learn 的 SVC 比對 15 組。新單元「支援向量機：最寬的街」。已發布 +1（機器學習島 13 → 14／25）；批次編號 101（99、100 是 SA 線預留的）。mapState 仍是 planned。"
+      "notes": "ML-4b：機器學習島再開放 ML14，用新的引擎階段 ENG-ML5a：支援向量機（src/lib/ml/svm.ts，內點法解 SVC 的對偶問題，線性、多項式與 RBF 核）與 classification-explorer 的 margin 探索器（自己擺一條線、決策邊界與街、C 與準確率、三種核），沒有新的能力或活動。ML14 支援向量機 SVM（60 分，進階：內積與點到線的距離、最大間隔與支援向量、決策值、軟間隔與 C、核技巧、多項式與 RBF 核、γ 與過擬合、縮放與資料規模）。6 個範例與 3 題程式練習由 CI 以鎖定版本的套件實際執行；引擎另和 scikit-learn 的 SVC 比對 15 組。新單元「支援向量機：最寬的街」。已發布 +1（機器學習島 13 → 14／25）；批次編號 101（99、100 是 SA 線預留的）。mapState 仍是 planned。",
+      "pr": "#197",
+      "merged": "e8b0c8c"
+    },
+    {
+      "id": 102,
+      "date": "2026-12-12",
+      "lessons": [
+        "ML15"
+      ],
+      "commit": "482b656",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-4c 一節。",
+      "notes": "ML-4c：機器學習島再開放 ML15，用新的引擎階段 ENG-ML6a（ME4）：特徵步驟（日期的星期、週末與月份，詞數，關鍵詞，等寬與等量分箱，兩個因子的乘積，平滑的目標編碼；只從訓練列學，fitOn all 是洩漏的示範）、課程的衍生資料表，與 data-explorer 的 feature 探索器（資料表、比較特徵組合、分箱、目標編碼、特徵選擇），沒有新的能力或活動。ML15 特徵工程（60 分，中級：從日期與文字取出特徵、分箱與交互作用、目標編碼與平滑、目標編碼的洩漏、過濾法、前向選擇與 Lasso）。6 個範例與 3 題程式練習由 CI 以鎖定版本的套件實際執行；引擎另和 KBinsDiscretizer、TargetEncoder、pandas 的 day_of_week、f_regression、前向選擇與 Lasso 比對。新單元「特徵工程：做出模型用得上的欄」。已發布 +1（機器學習島 14 → 15／25）。mapState 仍是 planned。"
     }
   ]
 }

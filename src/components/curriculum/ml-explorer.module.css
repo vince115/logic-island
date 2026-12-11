@@ -478,3 +478,16 @@
   font-size: var(--text-sm);
   font-weight: 700;
 }
+/* ENG-ML6a: a column a feature set made, and the row a choice is made on. */
+.fresh {
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.table tr[data-judged] th,
+.table tr[data-best] th {
+  text-decoration: underline;
+}

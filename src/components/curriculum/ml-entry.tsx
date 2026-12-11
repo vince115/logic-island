@@ -25,6 +25,8 @@ const TreeExplorerView = dynamic(() => import('./tree-explorer').then(m => m.Tre
 const EnsembleExplorerView = dynamic(() => import('./ensemble-explorer').then(m => m.EnsembleExplorerView));
 /** ENG-ML5a (ME3): the support vector machine. */
 const MarginExplorerView = dynamic(() => import('./margin-explorer').then(m => m.MarginExplorerView));
+/** ENG-ML6a (ME4): feature engineering. */
+const FeatureExplorerView = dynamic(() => import('./feature-explorer').then(m => m.FeatureExplorerView));
 
 export type MlPartProps = { explorer: MlExplorer; dataset: MlDataset } | { exercise: MlExercise };
 
@@ -38,6 +40,7 @@ export function MlPart(props: MlPartProps) {
     case 'tree': return <TreeExplorerView explorer={x} dataset={dataset}/>;
     case 'ensemble': return <EnsembleExplorerView explorer={x} dataset={dataset}/>;
     case 'margin': return <MarginExplorerView explorer={x} dataset={dataset}/>;
+    case 'feature': return <FeatureExplorerView explorer={x} dataset={dataset}/>;
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
 }
