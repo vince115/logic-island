@@ -42,8 +42,9 @@
       "note": "AIF-0 built the capability; AIF-1 published AIF01–AIF05, AIF-2 AIF06–AIF10, AIF-3 AIF11–AIF15, AIF-4 AIF16–AIF19, AIF-5 the capstone AIF20: the island is complete"
     },
     "machine-learning": {
-      "capability": "python-code + data-explorer (fixed datasets, metrics computed in the browser)",
-      "status": "missing"
+      "capability": "ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only)",
+      "status": "missing",
+      "note": "ENG-ML1a (#170) built data-explorer, PY1 (#177) the science environment; ML-1 opened the island with ML01–ML04 (mlFromBlueprint, ML_SHAPES); ML05 on need the next engine stages (ML0_MACHINE_LEARNING_CAPABILITY.md §2), so the status stays missing until ME1 is built"
     },
     "deep-learning": {
       "capability": "python-code + precomputed training curves (T3)",

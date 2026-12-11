@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
-import { ISLAND_IDS, LESSON_ACTIVITIES, LESSON_CAPABILITIES, ML_ACTIVITIES, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, ML_ACTIVITIES, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { UNITS } from '@/content/curriculum/units';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { checkMlAnswer, matchesValue, mlContentProblems, mlQueryValue, referenceAnswer, type MlExercise, type MlLessonContent, type MlQuery } from '@/lib/ml/lesson';
 import { mlContent, mlLesson, mlMeta, prep } from './support/ml-fixture';
 
 /*
  * ENG-ML1a (docs/curriculum/ML1A_DATA_EXPLORER.md): the ml-explorer capability in the curriculum. Answers are recomputed
- * from the data, unsound content is reported, and a complete fixture lesson validates and passes the publish gate. No
- * machine-learning lesson is published yet.
+ * from the data, unsound content is reported, and a complete fixture lesson validates and passes the publish gate. The
+ * island opened with ML-1 (ML01–ML04), whose lessons are checked with every other one.
  */
 const validate = (content: LessonContent, meta: LessonMeta = mlMeta()) => validateContent(meta, content, curriculum.visualizations);
 describe('queries on the data', () => {
@@ -94,12 +95,14 @@ describe('mlContentProblems', () => {
 });
 
 describe('the ml-explorer capability in the curriculum schema', () => {
-  it('registers the capability and its activity; the island and its lessons come with ML-1', () => {
+  it('registers the capability and its activity; ML-1 opened the island, between AI foundations and the language models', () => {
     expect(LESSON_CAPABILITIES).toContain('ml-explorer');
     expect(ML_ACTIVITIES).toEqual(['data-explorer']);
     expect(LESSON_ACTIVITIES).toContain('data-explorer');
-    expect(ISLAND_IDS as readonly string[]).not.toContain('machine-learning');
-    expect(lessons.filter(l => l.capabilities.includes('ml-explorer'))).toEqual([]);
+    expect(ISLAND_IDS.indexOf('machine-learning')).toBe(ISLAND_IDS.indexOf('ai-foundations') + 1);
+    expect(ISLAND_IDS.indexOf('large-language-models')).toBe(ISLAND_IDS.indexOf('machine-learning') + 1);
+    expect(ISLAND_PREFIX['machine-learning']).toBe('ML');
+    expect(UNITS['machine-learning'].flatMap(u => u.lessonIds)).toEqual(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId));
   });
   it('validates the fixture lesson and passes the publish gate', () => {
     expect(validate(mlLesson())).toEqual([]);

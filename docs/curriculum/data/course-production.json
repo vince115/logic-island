@@ -1219,6 +1219,20 @@
       "tests": "主導者在隔離副本執行（內容提交 1af1950）：TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個警告，與 main 相同）；Vitest 210 檔 6123 passed／430 skipped／0 failed；Production build 377 個 HTML，初始 JavaScript 與 main 相同；E2E（curriculum、navigation、island-interactions、case-analysis、webcode-lessons、phone-controls，桌機與手機）539 passed／9 skipped／2 failed，兩個失敗是手機寬度測試的輔助函式以部分名稱找到三個按鈕（7dc1829 修正，斷言不變），修正後 curriculum 97 passed／1 skipped／0 failed；渲染矩陣 80 次與完成流程通過；全課 console 掃描只有預期清單的 4 堂；375 與 320 px 的 4472 個控制項全部不小於 16 px；洩題掃描乾淨。",
       "notes": "DSY-3：設計系統島再開放 DSY07–DSY10，沿用 web-code 與 case-analysis，沒有新的能力、活動或引擎階段，DSY_SHAPES 的四列不變。DSY07 把無障礙內建到元件（55 分，中級，入門與中級面板：籌碼的 token 在三種底色上檢查，W18d 的深色表面覆寫焦點色並以 W17 強制鍵盤焦點；進階的 HTML 片段 W18c：標記契約；個案：規格句子的分類、元件或頁面負責、驗收清單 matrix）；DSY08 設計系統文件（45 分，中級，case-analysis 為主，兩個固定頁面）；DSY09 版本、變更紀錄與廢棄（50 分，進階，只有 case-analysis）；DSY10 設計到程式：Token 輸出管線（60 分，進階，兩個 HTML 片段：來源是畫面上 <pre> 裡的 JSON，固定的指令稿輸出 CSS 與另一個平台；個案）。單元「元件：結構、狀態與 API」改名為「元件：結構、API 與無障礙」並加入 DSY07，新單元「文件、版本與輸出管線」是 DSY08–DSY10。加強：DSY06 規格表有一格的 variant 由 secondary 改為 quiet，和 DSY05 一致。已發布 +4（設計系統島 6 → 10／12；341 → 345）；批次編號 89（86–88 由其他工作流保留或使用）。",
       "pr": "#171"
+    },
+    {
+      "id": 91,
+      "date": "2026-12-11",
+      "lessons": [
+        "ML01",
+        "ML02",
+        "ML03",
+        "ML04"
+      ],
+      "commit": "e174bcd",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-1 一節。",
+      "notes": "ML-1：機器學習島開放（AI 群島第五座開放的島，前綴 ML，ISLAND_IDS 排在 ai-foundations 之後），發布 ML01–ML04，沿用 ml-explorer（ENG-ML1a）與 python-code 的 science 環境（PY1），沒有新的能力、活動或引擎階段。逐課的 ML_SHAPES 與 mlFromBlueprint。ML01 機器學習工作流程（45 分，入門，只有互動實驗：該不該用機器學習、三種學習、切分、基準）；ML02 NumPy 與 pandas（60 分，入門：向量化、切片、廣播、DataFrame、groupby、缺失值；效能比較呼叫次數與記憶體，不印執行時間）；ML03 探索式資料分析（55 分，入門：一格打錯的營業額如何變成錯的結論，相關不等於因果，EDA 摘要）；ML04 前處理與切分（60 分，入門：補值、縮放、編碼、三份切分、三種資料洩漏的分數對照、Pipeline）。ML02–ML04 共 18 個範例與 9 題程式練習由 CI 以鎖定版本的套件實際執行；網站不執行 Python，頁面標示四種內容。另修正資料探索器的兩個輸入框在手機上小於 16 px（樣式的優先順序蓋過全站的字級下限）。已發布 +4（345 → 349；機器學習島 0 → 4／25）；批次編號 91（89 DSY-3、90 DSY-4 已先保留）。mapState 仍是 planned。",
+      "pr": "#179"
     }
   ]
 }

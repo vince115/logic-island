@@ -1,0 +1,48 @@
+# 機器學習島（Machine Learning Island）
+
+> 2026-12-11 起分批撰寫（自主課程生產，見 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md)）。大綱（標題、目標、概念、先修）取自藍圖，由 `lessons.ts` 的 `mlFromBlueprint` 讀入；逐課的活動與是否附 Python 列在 `ML_SHAPES`，沒有列出的課一律拒絕。25 堂的階段規劃在 [ML0_MACHINE_LEARNING_CAPABILITY](ML0_MACHINE_LEARNING_CAPABILITY.md)。
+
+教學分三個層級（D-09）：Level 1 互動視覺化、Level 2 演算法與實驗、Level 3 Python 實務。互動部分是 `ml-explorer` 能力（[ML1A_DATA_EXPLORER](ML1A_DATA_EXPLORER.md)）：資料都是標示為「示意資料」的小型資料，統計量、切分、補值、縮放與分數都在瀏覽器裡當場算出，沒有預先寫死的訓練結果；練習的答案由同一份資料算出並逐一驗證，常見的錯誤答案也必須被拒絕。
+
+附 Python 的課同時用 `python-code`，執行環境是 `science`（[ML1B_SCIENTIFIC_PYTHON](ML1B_SCIENTIFIC_PYTHON.md)）：CI 以鎖定版本的 NumPy、pandas、scikit-learn 實際執行每一段程式，核對輸出、數值、形狀與模型行為。**網站本身不執行 Python**，頁面會說明程式要在學習者自己的電腦上執行。
+
+## 頁面上的四種內容
+
+| 標示 | 在哪裡 |
+|---|---|
+| 瀏覽器內可直接操作的互動實驗 | 資料探索器與它的練習（ML01–ML04） |
+| Python 教材範例 | 課文裡的程式與輸出（ML02–ML04） |
+| 經 CI 實際執行驗證的 Python 程式碼 | 同一批範例與練習的參考解答（ML02–ML04） |
+| 學習者需在本機 Python 環境執行的實務練習 | 程式練習（ML02–ML04），頁面不評分 |
+
+## 已撰寫的課
+
+| ID | 課程 | 難度 | 時間 | 先修 | 互動實驗 | 內容 | 狀態 |
+|---|---|---|---|---|---|---|---|
+| ML01 | 機器學習工作流程<br>`ml-workflow` | 入門 | 45 分 | AIF01 | 4 個探索器（七個需求的盤點表、書店的 150 天、24 位會員、切分與評分） | 6 段、4 個互動練習（該不該用機器學習、三種學習、切分後的列數、模型比基準好多少）、8 題；沒有 Python | **完整 v1.0.0** |
+| ML02 | NumPy 與 pandas 資料處理<br>`numpy-and-pandas` | 入門 | 60 分 | ML01、F12 | 2 個探索器（四天的銷售紀錄、依種類或星期分組） | 6 段、6 個 Python 範例、3 個程式練習、4 個互動練習（預測 pandas 的答案、對照摘要統計、讀 groupby、能不能廣播）、8 題。效能比較的是呼叫次數與記憶體，不印執行時間 | **完整 v1.0.0** |
+| ML03 | 探索式資料分析 EDA<br>`exploratory-data-analysis` | 入門 | 55 分 | ML02 | 3 個探索器（整張表與摘要、直方圖與箱型圖、散佈圖與分組比較） | 6 段、6 個 Python 範例、3 個程式練習、4 個互動練習（找出三個問題、描述一欄、相關與分組、發現或假設）、8 題 | **完整 v1.0.0** |
+| ML04 | 資料前處理與資料切分<br>`data-preprocessing` | 入門 | 60 分 | ML03 | 3 個探索器（有空格的書單、縮放編碼與切分、洩漏前後的分數） | 6 段、6 個 Python 範例、3 個程式練習、4 個互動練習（手算補值與縮放、縮放的效果與選 k、洩漏前後的分數、有沒有洩漏）、8 題 | **完整 v1.0.0** |
+
+ML01 的藍圖活動 `pipeline-diagram` 沒有建，改用資料探索器的切分、補值、模型與評分（ML0 §3 的 R3）。
+
+## 單元
+
+| 單元 | 課程 |
+|---|---|
+| 從問題到可以訓練的資料 | ML01–ML04 |
+
+## 後續批次
+
+| 批次 | 課程 | 需要先建的引擎階段 |
+|---|---|---|
+| ML-2 | ML05–ML07 線性迴歸、過擬合、正則化 | ME1 `regression-explorer` |
+| ML-3 | ML08–ML10 k-NN、邏輯迴歸、單純貝氏 | ME2 `classification-explorer` |
+| ML-4 | ML11–ML15 決策樹、集成、SVM、特徵工程 | ME3 `decision-tree-explorer`、ME4 |
+| ML-5 | ML16–ML18 分群與 PCA | ME5 `clustering-explorer` |
+| ML-6 | ML19–ML22 評估、交叉驗證、不平衡、調參 | ME6 `metric-explorer` |
+| ML-7 | ML23–ML25 Pipeline、可解釋性、專題 | ME7 |
+
+ML09 發布之後，深度學習島的 DL01 才滿足先修。
+
+課程狀態與 3D 地景分離：機器學習島的 `mapState` 仍是 `'planned'`，這一批沒有改 3D 模型、座標或 Production 旗標。
