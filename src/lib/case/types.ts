@@ -188,6 +188,7 @@ export interface CaseOption { id: string; label: string }
 export interface ClassifyLimits { table: string; match: string; column: string; min?: Record<string, number>; max?: Record<string, number> }
 /**
  * A matrix rule, shown before the check: how many cells of a line hold a value, or one cell that must (not) hold it.
+ * FIX-MATRIX: its label says what is checked and never which cell holds what; a check never names a cell left blank.
  * CA7: a count's `value` may list several values, any of which counts (exactly one A, where A／R is an A too).
  */
 export type MatrixRule =

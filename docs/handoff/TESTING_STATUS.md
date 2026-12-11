@@ -116,6 +116,50 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - E2E（同樣六個檔案，2 個 worker）：317 項通過、9 項跳過（既有的條件跳過）、0 項失敗。兩個進度文件 `--check` 通過；洩題掃描（`origin/main..HEAD`）乾淨。
 - **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會選守衛與動作、勾忽略的事件、送出事件（要等 SA10）；Firefox、WebKit、螢幕閱讀器與真機。
 
+### ML-2：機器學習島 ML05–ML07（2026-12-11，`ml/4-batch-2`，疊在 ENG-ML2a `c02f4b4`，+3）
+
+批次 94。發布線性迴歸、過擬合與欠擬合、正則化；沒有新的能力、活動或引擎階段。內容與單元見 [MACHINE_LEARNING_ISLAND](../curriculum/MACHINE_LEARNING_ISLAND.md)。
+
+- 改到的既有測試（同樣嚴格）：已發布的課與活動的清單（`curriculum`、`python-capability`、`world-paths`、`route-contract` 的快照）；`tests/support/python-checks/ML05`、`ML07`（每個 Python 範例的 `assert`）；`e2e/phone-controls` 加上 ML05。`e2e/ml-lessons` 從課程登錄表取課，自動涵蓋三堂新課。
+- 找到並修正：ML06 的學習曲線（160 列）把次數拉到 12 時，Chromium 降速 6 倍要 143 ms，超過 100 ms 的預算。多項式的最小平方原本替每一個次方欄算平均與標準差，但沒有用到；改成需要時才算，降到 79–82 ms。修正前後的擬合、誤差與學習曲線逐位元組相同（六種次數的雜湊比對）。
+- 內容核對：三堂課引用的數字由作者檢查，再由主導者以引擎另外重算（包含種子 1–20 的說法）；ML05、ML07 的 10 個範例與 6 題參考解答以鎖定版本的套件實際執行，兩種雜湊種子輸出相同。
+- 結果（隔離副本）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含科學 Python）221 檔，6769 passed／10 skipped／0 failed；效能修正之後，相關的 7 檔重跑 222 passed／1 skipped／0 failed。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）389 頁，比 ENG-ML2a 多三堂課；原有 386 頁的初始 JavaScript 大小全部相同（效能修正之前逐位元組相同，之後只有延後載入的檔名改變）。build 輸出的洩題掃描乾淨。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`island-interactions`、`regional-world`、`home-databases` 共 256 passed／14 skipped／0 failed；效能修正並重新建置後，`ml-lessons` 重跑 30 passed／0 failed。
+  - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；降速 6 倍時 88 種互動最慢 82 ms。
+- **合併 main `536ba53`（#182 ENG-ML2a、#185 FIX-ML03、#183 UX-1、#184 SA-2c、#186 FIX-MATRIX，已發布 357）之後全部重跑**（隔離副本，合併提交 `c8b8d0f`，已發布 357 → 360）：
+  - 衝突：五份文件與進度資料、`tests/world-paths.test.ts` 的註解，兩邊都保留；進度文件由腳本重新產生。程式沒有衝突。
+  - 科學 Python 的數字探測（#185）：ML05、ML07 有程式會印出正負號隨 CPU 改變的 0，已改用 `z` 格式；ML05 另有一個不會變的 0（均方誤差）列入 `tests/support/python-zeros.ts`。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含 Java 與科學 Python）225 檔，6980 passed／10 skipped／0 failed。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）397 頁（main 394）；原有 394 頁的初始 JavaScript 大小全部相同。洩題掃描（`.next` 與 `origin/main..HEAD`）乾淨。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`island-interactions`、`regional-world`、`home-databases`、`case-analysis`、`model-diagram` 共 408 passed／14 skipped／0 failed。
+  - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；降速 6 倍時 88 種互動最慢 96 ms（ML06 學習曲線的 12 次，預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit；三堂課的文字沒有請機器學習專家審閱。
+
+### FIX-MATRIX：矩陣練習不再透露答案（2026-12-11，`fix/matrix-feedback`，從 main `3f23f8c` 開始，+0）
+
+個案的矩陣練習有兩個地方會透露答案：按「檢查」的訊息寫出空白格在哪一欄；練習上方「檢查的規則」的文字寫出哪一格填什麼。
+
+- **訊息**（`src/lib/case/check.ts`）：`cell` 規則不符合而那一格是空白時，只寫列名；填了東西的格子照舊寫「列 × 欄」。
+- **規則的文字**：UI15、IXD14、CLD01、DSY06、DSY12、CLD05、DSY05 改成寫要檢查什麼、依哪一條原則，版本升為 1.0.1。IXD14、DSY06、DSY12、DSY05 有幾條 `cell` 規則改成等價的 `count` 規則，「常見錯誤」對應的規則名稱跟著改。IXD02、DSY07 的教材沒有改，只受訊息影響。
+- **規則清單**（`case-board.tsx`）：幾條規則共用的文字只列一次。
+- **通過或不通過的判定沒有變**：18 個矩陣練習，以修正前的引擎與規則對照修正後的引擎與規則，共 1,119,427 種填法（DSY05 是全部填法，其餘是參考解答、空白與常見錯誤各改任兩格，加上每個練習 20,000 種隨機填法），其中 77,541 種通過，判定 0 個不同，參考解答 0 個不同；訊息寫出空白格的次數由 406,940 變成 0。
+- **防回歸**：新增 `tests/case-matrix-feedback.test.ts`（涵蓋每一個已發布的矩陣練習：訊息不寫出空白格、同一次檢查不重複同一句話；只有一種標記的矩陣，規則的文字不寫出必填的那一格），`case-analysis` 與 `case-board-dom` 各加一項。換回原本的引擎有 10 項失敗，換回原本的規則文字有 3 項失敗，換回原本的規則清單有 1 項失敗。
+  - 有多種標記的矩陣，規則的文字由人工逐條看過，測試不檢查；CLD05 有三條照題目寫明的規則保留原文。SA05、IXD03 的題目本來就給了那幾格，列為例外並在測試裡寫明理由。
+- **結果**（隔離副本，`0b34ba4`）：
+  - TypeScript 通過；ESLint 0 個錯誤（12 個警告，與 main 相同）；兩份進度文件 `--check` 都是最新。
+  - Vitest 完整：225 檔、**6472 passed／0 failed／486 skipped**。略過的是 Java 421 項、科學 Python 56 項（CI 會執行這兩種）、私有題庫 9 項。
+  - Production build 387 個 HTML，初始 JavaScript 與 UX-1 相同。
+  - E2E（`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`webcode-lessons`、`phone-controls`、`model-diagram`、`ml-lessons`，桌機與手機）：**597 passed／9 skipped／0 failed**。
+  - 九堂的矩陣練習（桌機 1440 與 iPhone 13）：空白按「檢查」，讀過規則與訊息；原本的寬度、375、320 px 沒有水平溢出；console 0 個錯誤。
+  - 洩題掃描：`.next` 與 `origin/main..0b34ba4` 的歷史，都沒有私有題目的內容。
+- **合併 main `43aa305`（#184 SA-2c，已發布 357）之後全部重跑**（隔離副本，`03ed2e6`）：只有本檔有衝突，兩邊的段落都保留；批次 92 補上合併的 commit `3f23f8c`。
+  - TypeScript 通過；ESLint 0 個錯誤（12 個警告）；Vitest 完整 225 檔、**6484 passed／0 failed／490 skipped**（比合併前多略過 4 項，是 SA08 的 Java，CI 會執行）。
+  - Production build 389 個 HTML，初始 JavaScript 與合併前相同（課程頁 gzip 差 1 位元組）。
+  - E2E（同上八個檔，桌機與手機）：**603 passed／9 skipped／0 failed**；九堂的矩陣練習 18 項全過，console 0 個錯誤；洩題掃描（`.next` 與 `origin/main..03ed2e6`）沒有私有題目的內容。
+- 沒有涵蓋：`LOGIC_ISLAND_REGIONAL_WORLD=1` 的 build 與 E2E（沒有改到那部分）、Firefox、WebKit、真機、螢幕閱讀器。
+
 ### SA-2 的合併與 Production 驗證（#184，2026-12-11，main `43aa305`）
 
 Vercel 在 `43aa305` 部署完成之後，對正式網站（只讀取）檢查，全部通過：
@@ -123,6 +167,13 @@ Vercel 在 `43aa305` 部署完成之後，對正式網站（只讀取）檢查�
 - 檢查程式（桌機 1280 與模擬的 iPhone 13）92 項：SA08、SA09 回 200、從 `/curriculum` 連得到、範例都有文字版、各有 3 個建圖練習與測驗、「UML 的規定」與「本課的規則」分開寫、SA09 有「依情境展開」、SA08 的程式可以切換四種語言；`/learn` 寫 357 堂；SA06、SA07、MIS04、MIS08、DSY11 的編輯器照舊，SA01、F03、ML01、首頁與 `/curriculum` 不下載編輯器；手機沒有水平捲動；沒有 console 或頁面錯誤。第一次執行有 3 項沒通過，都是檢查程式寫錯（沒有去掉 React 的註解；手機上循序圖以文字版顯示，卻去數圖），改正後通過。
 - E2E（`model-diagram` 與 `curriculum` 的 8 項測試 × 桌機與手機，同一個提交）：16 項通過。SA08、SA09 的六個建圖練習在正式網站上都只用鍵盤從起始圖做到參考圖並通過檢查。
 - 沒有涵蓋：Firefox、WebKit、螢幕閱讀器與真機。
+
+### UX-1 的合併與 Production 驗證（#183，2026-12-11，main `3f23f8c`）
+
+- UX01–UX04（桌機 1280 與 iPhone 13 模擬）：四頁都是 200，標題正確；每頁五個「檢查」按鈕按下後都寫出還有幾項不符合，沒有一個顯示通過；原本的寬度、375、320 px 都沒有水平溢出；console 0 個錯誤。
+- `/curriculum` 顯示 355 堂、二十七座島；`/regions/design` 的 UX 研究島卡片顯示 4 堂已開放。
+- 全課 console 掃描（355 堂，桌機）：只有預期清單的 4 堂有訊息，數量相同（WEB03 6、MOB08 1、MOB13 4、IXD04 1）。iPhone 13 掃描 UX01–UX04、DSY11 與那 4 堂，結果相同。
+- 沒有涵蓋：在 Production 上填完練習或測驗（由副本的 E2E 涵蓋）、Firefox、WebKit、真機。
 
 ### SA-2c：SA08 UML 類別圖、SA09 UML 循序圖（2026-12-11，`sa/2c-class-sequence`，接在 ENG-MD4 之後）
 
@@ -1362,7 +1413,6 @@ Bundle（gzip，頁面自己載入的 JS；以瀏覽器實際載入的檔案計�
 （F.1a 的表以另一種方式計算，數字不能直接和這張表相比。）任何頁面在第一次執行查詢前都不下載 WASM。
 
 ## Phase F.1a 資料庫應用島 MVP（2026-11-02；`ce8014c`（SQL runtime）、`57309b0`（DB01–DB02）、`375c664`（DB03–DB05）與 Batch 4（延遲載入、文件））
-
 
 | 檢查 | 結果 |
 |---|---|

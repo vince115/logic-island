@@ -94,7 +94,7 @@ function Order({ e, s, answer, setOrder, failures }: { e: Kind<'order'>; s: Case
 function Matrix({ e, answer, set, failures }: { e: Kind<'matrix'>; answer: CaseAnswer; set: (k: string, v: string) => void; failures?: CaseFailure[] }) {
   return <>
     <p className={base.muted}>檢查的規則：</p>
-    <ul className={activities.results}>{e.rules.map(r => <li key={r.label}>{r.label}</li>)}</ul>
+    <ul className={activities.results}>{[...new Set(e.rules.map(r => r.label))].map(label => <li key={label}>{label}</li>)}</ul>
     {e.rows.map(r => {
       const mine = failures?.filter(f => f.key === r.id || f.key?.startsWith(`${r.id}|`)) ?? [];
       return <fieldset key={r.id} className={`${activities.term} ${styles.matrixRow}`} data-ok={failures ? !mine.length : undefined}>

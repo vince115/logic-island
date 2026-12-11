@@ -604,7 +604,7 @@ cases: {
 |---|---|---|
 | `classify` | `items`（卡片 id）、`categories`、`answer`、選用 `accept`、`distinct`、`limits: { table, match, column, min?, max? }` | 類別是 `answer` 或 `accept` 之一（`classify.missing`、`classify.category`）；`distinct` 時每個類別最多一項（`classify.distinct`）；`limits` 時每個類別「`match` 欄等於項目 id 的那一列」的 `column` 合計在上下限內（`classify.limit`）。沒有 `accept` 的項目就是固定的項目，所以「符合固定項目與上限的分法都通過」 |
 | `order` | `items`（就是起始順序）、`before: [a, b][]` | 只檢查先後關係，任何拓樸排序都通過（`order.missing`、`order.before`）；參考順序由引擎從起始順序穩定地算出（`referenceOrder`），課程不寫 |
-| `matrix` | `rows`、`columns`、`values`、`rules`、`reference` | `count`：某一列（或欄）在 `of` 指定的格子裡，值為 `value` 的格數在 `min`／`max` 內，`lines` 可限定哪些列（欄）；`cell`：某格必須（`must: true`）或不可以是某值（`matrix.value`、`matrix.count`、`matrix.cell`）。規則的 `label` 在檢查前列出 |
+| `matrix` | `rows`、`columns`、`values`、`rules`、`reference` | `count`：某一列（或欄）在 `of` 指定的格子裡，值為 `value` 的格數在 `min`／`max` 內，`lines` 可限定哪些列（欄）；`cell`：某格必須（`must: true`）或不可以是某值（`matrix.value`、`matrix.count`、`matrix.cell`）。規則的 `label` 在檢查前列出，所以只寫要檢查什麼、依據哪一條原則，不寫哪一格填什麼；幾條規則可以共用一個 `label`，只列一次。檢查的訊息不寫出空白格在哪一欄（FIX-MATRIX，`tests/case-matrix-feedback.test.ts`） |
 | `number`、`field`、`table` | `blank` 或 `blanks: [{ id, label, query }]` | 值由 `query` 算出；數字在值的小數位數上恰好相等，接受全形數字、千分位與單位（`value.missing`、`value.format`、`value.wrong`） |
 | `choice` | `query`、`options: [{ value, label }]` | 資料恰好讓一個選項正確（`choice.missing`、`choice.wrong`） |
 | `decision-table`（CA2） | `table`（情境裡的決策表就是政策）、`blanks: [{ rule, fields? }]`（`fields` 省略＝整條規則） | 學習者補完的表：完整（`decision.incomplete`）、沒有矛盾（`decision.contradiction`）、每種組合的動作與政策相同（`decision.differs`）；只說出組合，不說動作；空格沒填是 `decision.missing`。寫法不同但等價的表通過 |
