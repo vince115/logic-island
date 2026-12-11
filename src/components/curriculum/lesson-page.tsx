@@ -19,6 +19,8 @@ import { DatabaseLessonBody, databaseExamples } from './database-lesson';
 import { CaseExerciseView, caseExamples, caseExerciseNotice } from './case-lesson';
 import { LLM_EXERCISE_NOTICE, LlmExerciseView, llmExamples } from './llm-lesson';
 import { modelExerciseNotice, ModelExerciseView, modelExamples } from './model-lesson';
+import { ML_EXERCISE_NOTICE, MlExerciseView, mlExamples } from './ml-lesson';
+import { PythonEnvironmentNotice, PythonExampleLabel, PythonExerciseNotice } from './python-environment';
 import { ChallengeStages, Complexity, ConditionalBranch, DsComparison, Trace } from './visualizations';
 import styles from './curriculum.module.css';
 
@@ -131,17 +133,20 @@ function Complete({ lesson, content }: { lesson: LessonMeta; content: LessonCont
   const viz = content.visualization;
   // LLM-0: a python-code lesson with llm-explorer shows its explorers in sections and its explorer exercises after the program ones.
   const llm = hasCapability(lesson, 'llm-explorer') ? content.llm : undefined;
-  // MD3: a program-code lesson may have modeling and case-analysis exercises, shown the same way (never with llm-explorer).
+  // ENG-ML1a: the same for ml-explorer.
+  const ml = hasCapability(lesson, 'ml-explorer') ? content.ml : undefined;
+  // MD3: a program-code lesson may have modeling and case-analysis exercises, shown the same way (never with llm-explorer or ml-explorer).
   const models = hasCapability(lesson, 'model-diagram') ? content.models : undefined, cases = hasCapability(lesson, 'case-analysis') ? content.cases : undefined;
-  const explorers = llm || models || cases ? new Map([...llm ? llmExamples(content) : [], ...models ? modelExamples(content) : [], ...cases ? caseExamples(content) : []]) : undefined;
+  const explorers = llm || ml || models || cases ? new Map([...llm ? llmExamples(content) : [], ...ml ? mlExamples(content) : [], ...models ? modelExamples(content) : [], ...cases ? caseExamples(content) : []]) : undefined;
   const studio = models?.exercises.length ? cases?.exercises.length ? '建模與分析練習' : '建模練習' : cases?.exercises.length ? '分析練習' : '';
   return <LessonLanguages languages={lesson.supportedLanguages}>
     <nav className={styles.toc} aria-label="本課內容">
       <ol>{content.sections.map(s => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}
         {viz && <li><a href="#visualization">互動視覺化</a></li>}<li><a href="#quiz">觀念測驗</a></li><li><a href="#exercises">程式練習</a></li>
-        {llm?.exercises.length ? <li><a href="#explorer-exercises">探索練習</a></li> : studio ? <li><a href="#activity-exercises">{studio}</a></li> : null}</ol>
+        {llm?.exercises.length || ml?.exercises.length ? <li><a href="#explorer-exercises">探索練習</a></li> : studio ? <li><a href="#activity-exercises">{studio}</a></li> : null}</ol>
     </nav>
-    {content.sections.map(section => <SectionView key={section.id} section={section} examples={examples} activityExamples={explorers}/>)}
+    {lesson.pythonEnvironment && <PythonEnvironmentNotice id={lesson.pythonEnvironment}/>}
+    {content.sections.map(section => <SectionView key={section.id} section={section} examples={examples} activityExamples={explorers} environment={lesson.pythonEnvironment}/>)}
     {viz && <section id="visualization" className={styles.block} aria-labelledby="visualization-heading">
       <h2 id="visualization-heading">互動視覺化：{viz.title}</h2>
       <p className={styles.muted}>{visualizations[lesson.visualizationType].label}（Implemented）</p>
@@ -159,6 +164,7 @@ function Complete({ lesson, content }: { lesson: LessonMeta; content: LessonCont
     <section id="exercises" className={styles.block} aria-labelledby="exercises-heading">
       <h2 id="exercises-heading">程式練習</h2>
       <p className={styles.judgeNotice} role="note">目前沒有線上評測：請在自己的電腦上執行程式，用下面的測資逐一比對輸出。網站不會執行或批改你的程式碼。{lesson.supportedLanguages.includes('JavaScript') && <> JavaScript 以 Node.js 執行，例如 <code>node main.js &lt; input.txt</code>。</>}</p>
+      {lesson.pythonEnvironment && <PythonExerciseNotice id={lesson.pythonEnvironment}/>}
       {content.exercises.map(e => <ExerciseView key={e.id} exercise={e}/>)}
     </section>
     {llm?.exercises.length ? <section id="explorer-exercises" className={styles.block} aria-labelledby="explorer-exercises-heading">
@@ -171,20 +177,25 @@ function Complete({ lesson, content }: { lesson: LessonMeta; content: LessonCont
       {models?.exercises.map(e => <ModelExerciseView key={e.id} exercise={e}/>)}
       {cases?.exercises.map(e => <CaseExerciseView key={e.id} exercise={e} content={cases}/>)}
     </section> : null}
+    {ml?.exercises.length ? <section id="explorer-exercises" className={styles.block} aria-labelledby="explorer-exercises-heading">
+      <h2 id="explorer-exercises-heading">探索練習</h2>
+      <p className={styles.judgeNotice} role="note">{ML_EXERCISE_NOTICE}網站不會上傳或儲存你的答案。</p>
+      {ml.exercises.map(e => <MlExerciseView key={e.id} exercise={e}/>)}
+    </section> : null}
     <LessonCompletion lessonId={lesson.lessonId} quizTotal={content.quiz.length}
       island={{ name: islands.find(i => i.id === lesson.islandId)!.name, lessonIds: lessons.filter(l => l.islandId === lesson.islandId && l.lessonStatus === 'complete').map(l => l.lessonId), unopened: unopenedCount(lesson.islandId) }}/>
   </LessonLanguages>;
 }
 
 /** `activityExamples`: a database lesson's examples (SQL, ER diagrams, normalization steps), already drawn, by id. */
-function SectionView({ section, examples, activityExamples }: { section: LessonContent['sections'][number]; examples: Map<string, CodeExample>; activityExamples?: Map<string, React.ReactNode> }) {
+function SectionView({ section, examples, activityExamples, environment }: { section: LessonContent['sections'][number]; examples: Map<string, CodeExample>; activityExamples?: Map<string, React.ReactNode>; environment?: LessonMeta['pythonEnvironment'] }) {
   return <section id={section.id} className={styles.block} aria-labelledby={`${section.id}-heading`}>
     <h2 id={`${section.id}-heading`}>{section.title}</h2>
-    {section.blocks.map((block, i) => <BlockView key={i} block={block} examples={examples} activityExamples={activityExamples}/>)}
+    {section.blocks.map((block, i) => <BlockView key={i} block={block} examples={examples} activityExamples={activityExamples} environment={environment}/>)}
   </section>;
 }
 
-function BlockView({ block, examples, activityExamples }: { block: Block; examples: Map<string, CodeExample>; activityExamples?: Map<string, React.ReactNode> }) {
+function BlockView({ block, examples, activityExamples, environment }: { block: Block; examples: Map<string, CodeExample>; activityExamples?: Map<string, React.ReactNode>; environment?: LessonMeta['pythonEnvironment'] }) {
   switch (block.type) {
     case 'p': return <p><Rich text={block.text}/></p>;
     case 'list': {
@@ -203,6 +214,7 @@ function BlockView({ block, examples, activityExamples }: { block: Block; exampl
       return <div className={styles.example}>
         <h3>{example.title}</h3>
         <p className={styles.muted}>{example.description}</p>
+        {environment && <PythonExampleLabel id={environment}/>}
         <CodeTabs code={example.code} tokens={highlightAll(example.code)} label={example.title} input={example.stdin} output={output}/>
       </div>;
     }

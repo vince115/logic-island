@@ -11,6 +11,7 @@
 | `actions/setup-node` | `@v4` | `v4.4.0` | `49933ea5288caeca8642d1e84afbd3f7d6820020` |
 | `actions/setup-java` | `@v4` | `v4.9.1` | `cf277c60eb25467037889841efdb72551f06f6c3` |
 | `actions/upload-artifact` | `@v4` | `v4.6.2` | `ea165f8d65b6e75b540449e92b4886f43607fa02` |
+| `actions/setup-python` | `@v6` | `v6.3.0` | `ece7cb06caefa5fff74198d8649806c4678c61a1` |
 
 ## 2. SHA 的來源
 
@@ -18,6 +19,7 @@
 - 來源一：`git ls-remote --tags https://github.com/<repository>.git`。annotated tag 取 `^{}`（peeled）那一行，也就是 tag 指向的 commit。
 - 來源二：GitHub REST API `GET /repos/<repository>/commits/<tag>`（`Accept: application/vnd.github.sha`）。
 - 兩個來源對每個 Action 的結果都相同。
+- `actions/setup-python` 是 PY1（2026-12-11）新增的，不是由浮動標籤換來的；兩個來源同樣一致。
 - 選版原則：當天 `v4` 浮動標籤指向哪個 commit，就固定到那個 commit，再寫出指向同一 commit 的完整版本標籤。也就是**行為和 T.3H 的 `@v4` 完全相同**，只是不再浮動。沒有升級主版本，也沒有猜測任何 SHA。
 
 ## 3. 更新方式
@@ -28,6 +30,6 @@
 
 ## 4. 仍需人工確認
 
-- 這五個 Action 的原始碼沒有逐行審查；固定 SHA 只確保它不會被悄悄替換。
+- 這六個 Action 的原始碼沒有逐行審查；固定 SHA 只確保它不會被悄悄替換。
 - `actions/setup-node`、`actions/setup-java`、`pnpm/action-setup` 預設會用唯讀的 `github.token` 下載工具版本，這是 Action 的預設行為，workflow 沒有另外傳入 token 或 secret。
 - 是否改用 Dependabot（`package-ecosystem: github-actions`）提醒更新，由維護者決定。

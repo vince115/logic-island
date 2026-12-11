@@ -44,7 +44,8 @@ const runs = (language: LessonLanguage) => language === 'Java' ? it.skipIf(!java
 
 // Phase F.1b: only lessons declaring program-code have programs; SQL runs in tests/curriculum-sql.test.ts, ER and
 // normalization answers in tests/curriculum-db.test.ts.
-for (const [id, content] of Object.entries(curriculum.contents).filter(([id]) => hasProgramCode(getLessonById(id)!))) describe(`${id} code (E.1)`, () => {
+// PY1: a lesson whose Python needs installed packages runs in its own environment (tests/python-science.test.ts).
+for (const [id, content] of Object.entries(curriculum.contents).filter(([id]) => hasProgramCode(getLessonById(id)!) && !getLessonById(id)!.pythonEnvironment)) describe(`${id} code (E.1)`, () => {
   for (const language of getLessonById(id)!.supportedLanguages) {
     for (const example of content!.examples) runs(language)(`${language} example ${example.id}`, () => {
       expect(run(language, example.code[language]!, example.stdin)).toBe((example.outputByLanguage?.[language] ?? example.output).trimEnd());
