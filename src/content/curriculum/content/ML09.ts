@@ -142,7 +142,7 @@ export const ML09: LessonContent = {
         { type: 'p', text: '怎麼找到最好的曲線？線性迴歸有公式，邏輯迴歸沒有，但交叉熵和 ML05 的 MSE 一樣，是一個只有一個底的碗，用梯度下降就能走到。而且坡度的算式和 ML05 幾乎相同：權重的坡度是「平均（誤差 × x）」，偏差的坡度是「平均（誤差）」，只是誤差變成「機率 − 答案」。下面的 Python 範例先把風速標準化（減平均、除以標準差），學習率用 1，最後和 scikit-learn 比對；`C=np.inf` 的意思下一節說明。' },
         { type: 'example', id: 'ml09-e-descent' },
         { type: 'p', text: '從第 5 步到第 100 步，損失一路下降，曲線還在變好，猜錯的天數卻一直是 4：準確率看不出這些進步，這就是不用它來訓練的原因。走到底的 z ＝ 0.712 × 風速 − 6.989，和瀏覽器互動裡的虛線、scikit-learn 的答案都相同。' },
-        { type: 'callout', tone: 'warning', title: '機率算成 0，損失就是無限大', text: '照理說 sigmoid 不會剛好是 0 或 1，但電腦的小數位數有限：z ＝ 1000 時，`1 - p` 會直接變成 0.0，ln 0 沒有答案，NumPy 只會給你警告和 `inf`。自己寫的時候，先把 z 限制在一個範圍（例如 −30 到 30）再算，scikit-learn 內部也有類似的保護。' },
+        { type: 'callout', tone: 'warning', title: '機率算成 0，損失就是無限大', text: '照理說 sigmoid 不會剛好是 0 或 1，但電腦的小數位數有限：z ＝ 1000 時，`1 - p` 會直接變成 0.0，ln 0 沒有答案，NumPy 只會給你警告，以及 `inf` 或 `nan`。自己寫的時候，先把 z 限制在一個範圍（例如 −30 到 30）再算，scikit-learn 內部也有類似的保護。' },
       ],
     },
     {
@@ -467,7 +467,7 @@ print("sklearn:", model.predict_proba(book)[0].round(3).tolist())` }, output: "[
           { id: 'testmiss', label: '測試集，選定的門檻：漏掉幾列', query: { of: 'confusion', dataset: 'ml09-ferries', classification: ferry(7), part: 'test', threshold: 0.3, count: 'fn' }, answer: 0 },
         ],
         hints: ['「看哪一份資料」一開始是測試集，要先改成驗證集。', '成本 ＝ 2 × 誤報 ＋ 8 × 漏掉，兩個門檻各算一次。'],
-        explanation: '驗證集上，30% 的成本是 2 × 6 ＋ 8 × 1 ＝ 20 千元，60% 是 8 × 4 ＝ 32 千元，所以選 30%，雖然 60% 只錯 4 列、準確率比較高。到測試集是誤報 9、漏掉 0，成本 18 千元。如果代價反過來，誤報 9 千元、漏掉 2 千元，30% 要 56 千元，60% 只要 8 千元，就該選 60%：門檻跟著代價走。',
+        explanation: '驗證集上，30% 的成本是 2 × 6 ＋ 8 × 1 ＝ 20 千元，60% 是 8 × 4 ＝ 32 千元，所以選 30%，雖然 60% 只錯 4 列、準確率比較高。到測試集是誤報 9、漏掉 0，成本 18 千元。如果代價反過來，誤報 8 千元、漏掉 2 千元，30% 要 50 千元，60% 只要 8 千元，就該選 60%：門檻跟著代價走。',
         mistakes: [
           { answer: { lowalarm: '6', lowmiss: '1', highalarm: '0', highmiss: '4', testalarm: '1', testmiss: '9' }, why: '選了準確率高的 60%，沒有算成本。' },
           { answer: { lowalarm: '1', lowmiss: '6', highalarm: '4', highmiss: '0', testalarm: '0', testmiss: '9' }, why: '把誤報和漏掉弄反了。' },
