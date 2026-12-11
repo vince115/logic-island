@@ -51,6 +51,8 @@ describe('lesson catalog (F.0)', () => {
     expect(getCatalogLesson('UX02')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'complete', href: '/curriculum/user-centered-design-process', activity: 'case-analysis' });
     expect(getCatalogLesson('UX15')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'planned', activity: 'challenge-stages' });
     expect(getCatalogLesson('UX15')?.href).toBeUndefined();
+    // UX-2: UX05–UX09 are published; UX05's data-explorer is case-analysis in the curriculum, as MIS06's is.
+    expect(getCatalogLesson('UX05')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'complete', href: '/curriculum/surveys-and-quantitative-research', activity: 'case-analysis' });
     expect(lessonsOfIsland('machine-learning')).toHaveLength(25);
     expect(getCatalogLesson('DB01')).toMatchObject({ islandId: 'databases', lessonStatus: 'complete', href: '/curriculum/database-concepts', activity: 'sql-playground' });
     // F.1d: the database island is written to the end; DB19 keeps its blueprint gap (cloud platforms) once written.

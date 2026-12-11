@@ -655,7 +655,9 @@ export function cloudFromBlueprint(lessonId: string, summary: string, minutes: n
  * SA-2a (2026-12-06) publishes SA06. MD2 (2026-12-09) builds the process notations, so SA07 (process modeling) has its
  * row: process-model on model-diagram alone. MD3 (2026-12-11) builds class diagrams and lets program-code pair with
  * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †. MD4 (2026-12-11)
- * builds sequence diagrams, so SA09 has its row; SA10 on wait for MD5 and MD6.
+ * builds sequence diagrams, so SA09 has its row. MD5 (2026-12-11) builds activity diagrams and state machines, so SA10
+ * has its row; SA11 (design principles) has one on MD3 with its †, and needs nothing more. SA12 on wait for MD6 and
+ * the case-analysis stages.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -672,6 +674,10 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA08: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD3'] },
   // MD4 (2026-12-11): sequence diagrams beside a class diagram (MD3); SA-2c publishes SA09.
   SA09: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD3', 'MD4'] },
+  // MD5 (2026-12-11): an activity diagram (MD2's flow core) and a state machine; † the state machine in code. Mapped, not written.
+  SA10: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD2', 'MD5'] },
+  // SA-3 (2026-12-11): the design principles are a program lesson (the refactoring exercise in four languages) with its † (§14.1a, 1), class diagrams on MD3.
+  SA11: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'program-code'], visualization: 'none', stages: ['MD1', 'MD3'] },
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
@@ -685,9 +691,10 @@ export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4',
  * The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2 (the
  * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3 (class
  * diagrams: members, multiplicities, the class grid; program-code pairing), built 2026-12-11; MD4 (sequence diagrams:
- * control and replies, fragments, scenarios, the class diagram beside), built 2026-12-11; MD5 and MD6 are not built.
+ * control and replies, fragments, scenarios, the class diagram beside), built 2026-12-11; MD5 (activity diagrams, and
+ * state machines that run), built 2026-12-11; MD6 is not built.
  */
-export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3', 'MD4'];
+export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3', 'MD4', 'MD5'];
 /**
  * The engine stages of each capability a systems-analysis lesson may need, and which of them are built. MIS-0:
  * case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which the pattern accepts;
@@ -726,7 +733,7 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
  * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
  * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS15 and later wait for
- * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD4), stops the builder.
+ * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD5), stops the builder.
  * MIS-BPMN (2026-12-09): MIS04 and MIS08 add model-diagram (MD1, MD2) for their BPMN diagrams, as version 1.1.0.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
@@ -1063,7 +1070,7 @@ export function dsyFromBlueprint(lessonId: string, summary: string, minutes: num
  * surveys, observation, synthesis) on case-analysis, so its rows have no page and no panel mode; UX02's process-model
  * keeps the case-analysis activity with MD2's BPMN subset beside it (§4 D1), as MIS04 and MIS08 do. case-study-board and
  * requirements-board are the case-analysis activity here, as in MIS01. No capability, activity or engine stage is added;
- * a stage not built stops the builder. UX05 on get their rows with their batches (UX10 waits for MD7, §4 D3).
+ * a stage not built stops the builder. UX10 on get their rows with their batches (UX10 waits for MD7, §4 D3).
  */
 type UxShape = UiShape;
 const uxCase = (blueprint: string, stages: string[], capabilities: LessonCapability[] = ['case-analysis']): UxShape =>
@@ -1079,6 +1086,17 @@ export const UX_SHAPES: Readonly<Record<string, UxShape>> = {
   UX03: uxCase('requirements-board', ['CA1', 'CA2']),
   // Leading questions found, the guide and its follow-ups ordered, notes sorted (CA1), and which follow-up to ask (CA2).
   UX04: uxCase('case-study-board', ['CA1', 'CA2']),
+  // Flawed survey questions sorted (CA1), the question type chosen (CA2), the answers counted, averaged and compared by
+  // group (CA7) and read off a bar chart (CA8); the blueprint's data-explorer is the case-analysis activity here, as at MIS06.
+  UX05: uxCase('data-explorer', ['CA1', 'CA2', 'CA7', 'CA8']),
+  // What people say set against what they do, the visit ordered, notes sorted (CA1), and when to step in (CA2).
+  UX06: uxCase('case-study-board', ['CA1', 'CA2']),
+  // Notes split, grouped into themes and turned into insights with evidence (CA1), and how far the evidence goes (CA2).
+  UX07: uxCase('case-study-board', ['CA1', 'CA2']),
+  // A persona's lines checked against the research, stereotypes found, jobs to be done told from features (CA1, CA2).
+  UX08: uxCase('requirements-board', ['CA1', 'CA2']),
+  // A journey map as a stage table (CA1, CA2), its emotion curve from rated stages (CA7, CA8); no drawing (UX0 §4 D2).
+  UX09: uxCase('process-model', ['CA1', 'CA2', 'CA7', 'CA8']),
 };
 export function uxFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   return designFromBlueprint('ux-research', 'a UX research', UX_SHAPES, lessonId, summary, minutes, false, DSY_STAGE_FAMILIES);
@@ -1232,7 +1250,7 @@ const networks: Outline[] = [
   programFromBlueprint('CN20', '把整座島接成一件作品：依時間順序追蹤筆電以 DHCP 取得位址、以 ARP 問出閘道的 MAC、以 DNS 解析 api.example.com，再經路由與 NAT、TCP 三向交握與 TLS 1.3 送出 HTTPS 請求，設計並實作一個在記憶體中處理原始 HTTP/1.1 請求的待辦事項 REST API 服務（以 FNV-1a 的 ETag 回應 304、以 Bearer token 區分 401 與 403、固定的檢查順序與 Cache-Control），用 dig、curl、ss、openssl 與 tcpdump 分層診斷錯誤的 DNS 紀錄、丟棄 443 的防火牆、只聽 127.0.0.1 的服務、過期的憑證與缺少的 Cache-Control，最後寫下 HTTPS、HSTS、快取、存取控制與防火牆規則的設定和設計取捨。', 120, 'challenge-stages'),
 ];
 
-/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA-2c (2026-12-11) adds SA08 on MD3 (§21, with program-code) and SA09 on MD4 (§22); SA10 on wait for MD5–MD6. */
+/** SA-1 (2026-12-04): the systems-analysis island's first lessons, all on the case-analysis capability (engine stages CA1–CA3, SA0_MODEL_DIAGRAM_CAPABILITY.md §3 and §17, SYSTEMS_ANALYSIS_ISLAND.md). SA-2a (2026-12-06) adds SA06, the first lesson on model-diagram (MD1, §18); SA-2b (2026-12-09) adds SA07 on MD2 (§19); SA-2c (2026-12-11) adds SA08 on MD3 (§21, with program-code) and SA09 on MD4 (§22); SA-3a (2026-12-11) adds SA10 on MD5 (§24) and SA11 on MD3, both with program-code (§25); SA12 on wait for MD6 and later stages. */
 const systemsAnalysis: Outline[] = [
   // SA-1 (2026-12-04): the life cycle and methods (CA1, SA02 with CA2 decision tables), feasibility (CA3 finance), requirements (requirements-board).
   saFromBlueprint('SA01', '以校園圖書館系統走過規劃、分析、設計、實作、測試、部署與維護七個階段，認識各階段的目的、交付物與利害關係人，把工作清單歸到階段、排出檢查點的先後，並用示意數字比較缺陷越晚發現修正越貴的原因。', 45),
@@ -1242,7 +1260,7 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA05', '以校園圖書館系統為例，把需求候選寫成可驗證的功能與非功能需求、符合 INVEST 的使用者故事與 Given–When–Then 驗收條件，再用 MoSCoW 在容量之內排出第一版，並以追溯矩陣連結需求、設計與測試。', 60),
   // SA-2a (2026-12-06): use-case modeling, the first lesson on model-diagram (MD1: a use-case diagram built in the structured
   // editor, the product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from UML's own) with case-analysis (CA1) for the use-case description.
-  saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60),
+  { ...saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60), version: '1.0.1' },
   // SA-2b (2026-12-09): process modeling on model-diagram's MD2 (DFD levels and balancing, BPMN with pools and lanes; the
   // product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from BPMN's and DFD's own).
   saFromBlueprint('SA07', '以校園圖書館與校園書店為例，畫出環境圖與分解後的第 1 層 DFD 並檢查平衡、黑洞與奇蹟，以 BPMN 的事件、工作、互斥與平行閘道、池與泳道及訊息流描述訂單處理流程，分辨 BPMN 與 DFD 的規定與本課的規則，比較現況與改善後的流程，再判斷何時用 DFD、何時用 BPMN。', 60),
@@ -1250,6 +1268,10 @@ const systemsAnalysis: Outline[] = [
   // program-code beside model-diagram, for the class skeletons in four languages), and sequence diagrams on MD4.
   { ...saFromBlueprint('SA08', '以校園圖書館系統為例，用名詞與動詞分析找出類別、屬性與操作，以關聯與多重性、聚合與組合、繼承、介面與相依畫出類別圖，分辨領域模型與設計類別圖、UML 的規定與本課的規則，再把類別圖寫成 C++、Java、Python 與 JavaScript 的類別骨架；練習替選課系統畫出類別圖並寫出選修的程式。', 75, true), extraLanguages: ['JavaScript'] },
   saFromBlueprint('SA09', '以校園圖書館系統為例，用生命線與同步、非同步、回覆、建立四種訊息畫出物件之間的合作，看懂控制權怎麼交接，以 alt、opt、loop 片段表示不同的情況並依情境展開，從使用案例推導循序圖，再與類別圖互相對照，補齊缺少的操作。', 60),
+  // SA-3 (2026-12-11): activity diagrams and state machines on model-diagram's MD5, with the state machine as a program (†);
+  // object-oriented design principles, a program lesson with class diagrams (MD3).
+  { ...saFromBlueprint('SA10', '以校園圖書館系統為例，用活動圖畫出有決策、合併、分叉、匯合與泳道的流程，用狀態圖畫出一本館藏的狀態、事件、守衛與動作，找出走不到的狀態與沒有人處理的事件，再把狀態圖寫成 switch 與狀態表；練習畫出網路花店訂單的活動圖與狀態圖，修好請假單的狀態圖，並寫出電影票訂單的狀態表程式。', 75, true), extraLanguages: ['JavaScript'] },
+  { ...saFromBlueprint('SA11', '以校園圖書館系統為例，用內聚與耦合、Information Expert 與 Creator、SOLID 五項原則判斷一個設計好不好改，並用重構一步一步改好，也分辨什麼時候不必抽象；練習替學生餐廳分配操作、反轉相依、拆開介面，並重構一段什麼都擠在一起的結帳程式。', 75), extraLanguages: ['JavaScript'] },
 ];
 
 /** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS-3 (2026-12-08) adds MIS06–MIS09 on CA7–CA9 (built in MIS-3a); MIS10 on waits for CA10–CA11. */
@@ -1463,12 +1485,12 @@ const interactionDesign: Outline[] = [
   ixdFromBlueprint('IXD06', '等待、空無一物與失敗也是互動的狀態：依等待長短選擇骨架畫面、轉圈或進度條，讓空狀態說明原因並引導下一步，為載入失敗與長時間的任務提供重試、進度與取消。', 50),
   ixdFromBlueprint('IXD07', '比較全域導覽、區域導覽、麵包屑、分頁與手機的選單按鈕各適合的情境，用不只靠顏色的標記與 aria-current 讓讀者知道自己在哪裡，修好選單按鈕的標記，再依本課的決策表為網站選擇導覽模式。', 50),
   ixdFromBlueprint('IXD08', '用 POUR 四個原則把島嶼書店結帳畫面的問題分類，讀懂 WCAG 的 A、AA、AAA 與常見準則，找出只靠顏色、滑鼠或聲音才能用的地方並排出修正順序，再動手修好訂單狀態與購物車的標記。', 55),
-  ixdFromBlueprint('IXD09', '把只用鍵盤與使用螢幕閱讀器當成使用情境：規劃跟著閱讀順序的焦點順序、讓焦點與「跳至主要內容」看得見，替元件給出清楚的名稱、角色與狀態，並把走查紀錄整理成必須修正的問題清單。', 60),
+  { ...ixdFromBlueprint('IXD09', '把只用鍵盤與使用螢幕閱讀器當成使用情境：規劃跟著閱讀順序的焦點順序、讓焦點與「跳至主要內容」看得見，替元件給出清楚的名稱、角色與狀態，並把走查紀錄整理成必須修正的問題清單。', 60), version: '1.0.1' },
   ixdFromBlueprint('IXD10', '用 Fitts 定律比較目標的距離與大小，依 WCAG 2.5.8 與本課的 44px 規則找出太小、太近的觸控目標，並替向左滑刪除這類隱藏手勢補上看得見、點一下就能完成的替代操作。', 50),
   // IXD-3 (2026-12-08): motion, easing and reduced motion (IXD11, D2), prototype testing and iteration (IXD12), UX writing
   // and microcopy (IXD13).
   ixdFromBlueprint('IXD11', '分辨島嶼書店的動效是在指出方向、說明因果與連續，還是只是裝飾或可能造成不適，用設計控制面板替購物車抽屜與加入購物車的回饋設定時間與緩動，並在預設跟隨系統的頁面上模擬減少動態，改成淡入淡出、立即變化或拿掉，讓必要的回饋不只靠動畫。', 55),
-  ixdFromBlueprint('IXD12', '以島嶼書店的結帳原型為例，把設計想法寫成可被推翻的假設與測試計畫，分類兩輪測試的觀察、算出成功率與任務時間的變化、判讀圖表能支持的結論，並在迭代紀錄寫下每次修改的理由與結果。', 60),
+  { ...ixdFromBlueprint('IXD12', '以島嶼書店的結帳原型為例，把設計想法寫成可被推翻的假設與測試計畫，分類兩輪測試的觀察、算出成功率與任務時間的變化、判讀圖表能支持的結論，並在迭代紀錄寫下每次修改的理由與結果。', 60), version: '1.0.1' },
   ixdFromBlueprint('IXD13', '把按鈕與提示寫成說出動作與對象的行動文字，讓看得到的字就是按鈕的名稱；用一份用語表讓同一件事在每個畫面用同一個詞，並依情境與後果能否復原調整語氣，讓一個流程不必猜下一步。', 50),
   // IXD-4 (2026-12-08): the capstone (IXD14): 島嶼書店's 「預約取書」 from the interaction spec to a prototype a keyboard can
   // finish, in five stages (challenge-stages): the spec (CA1 matrix), the form's errors (intermediate panel), keyboard and
@@ -1479,12 +1501,18 @@ const interactionDesign: Outline[] = [
 /**
  * UX-1 (2026-12-11): UX 研究島 opens with UX01–UX04 (UX0_UX_RESEARCH_CAPABILITY.md §5): UX and usability, the user-centered
  * design process (with BPMN), research questions, plans and ethics, and interviews, all on one made-up case, 港灣運動中心.
+ * UX-2 (2026-12-11): + UX05–UX09 on the same case: surveys, observation, affinity diagrams, personas and JTBD, journey maps.
  */
 const uxResearch: Outline[] = [
   uxFromBlueprint('UX01', '以虛構的「港灣運動中心」預約網站改版為例，區分使用者體驗、可用性與介面設計，用易學性、效率、易記性、錯誤與滿意度五個要素描述一次使用經驗，分辨假設、研究發現與個人意見，並找出設計決定背後還沒有驗證的假設。', 45),
   uxFromBlueprint('UX02', '以港灣運動中心的預約系統改版為例，說明雙鑽石的探索、定義、發展、交付各階段的目的與產出，依工作彼此等待的關係排出研究與設計的時程，說明為何需要迭代，並把「測試沒有通過就回到發展」的設計流程畫成有泳道與結構化迴圈的 BPMN 圖。', 50),
   uxFromBlueprint('UX03', '以港灣運動中心的第一輪研究為例，把「大家覺得好不好用」這類模糊的需求改寫成可回答的研究問題，依問題在質性或量化、態度或行為之間選擇方法，寫出一頁研究計畫，排出知情同意的步驟，並認識告知、最少蒐集、去識別、保存期限與撤回同意等資料保護原則（不是法律意見）。', 50),
   uxFromBlueprint('UX04', '以港灣運動中心五種使用者的第二輪訪談為例，找出引導式、一次問兩件事與假設性的問題，排出 30 分鐘訪談大綱的漏斗順序，在回答之後放對追問，並把訪談筆記分成行為、情境與意見／感受，分開使用者做過的事與說會做的事。', 50),
+  uxFromBlueprint('UX05', '以港灣運動中心的會員問卷為例，找出引導、一題兩問、選項重疊或缺漏的題目，依想知道的事選擇題型與量表，用比例、平均與分組解讀回收結果、讀懂長條圖，並說出樣本帶來的限制。', 50),
+  uxFromBlueprint('UX06', '以港灣運動中心週一早上的櫃台為例，用情境訪查在使用者實際的環境裡觀察工作，排出一次訪查的步驟，決定什麼時候看、什麼時候問，找出說法與行為不一致的地方，並把觀察整理成可分析的紀錄。', 50),
+  uxFromBlueprint('UX07', '以港灣運動中心的訪談與觀察筆記為例，把筆記拆成一張一件事的便條，由下而上歸成親和圖的主題，替主題寫出說得出意思的名稱，再依證據的多寡寫成研究洞察。', 50),
+  uxFromBlueprint('UX08', '以港灣運動中心的研究洞察為例，建立有研究依據的人物誌，分辨有依據的描述、沒有依據的猜測與刻板印象，用 JTBD 描述使用者要完成的工作，不把功能當成需求。', 50),
+  uxFromBlueprint('UX09', '以港灣運動中心的家長報名兒童游泳班為例，畫出從知道開課到上完課的旅程，寫出每個階段的行為、接觸點、感受與痛點，以感受分數的情緒曲線找出最值得改善的兩個階段，再把機會配到痛點。', 50),
 ];
 
 /**
@@ -1499,7 +1527,7 @@ const designSystems: Outline[] = [
   { ...dsyFromBlueprint('DSY05', '把元件拆成組成部分，定義變體、尺寸與狀態，讓不同變體的狀態分得出來且不只靠顏色、同一個狀態在每個變體一致，並算出組合數、刪掉不必要的變體。', 55), version: '1.0.1' },
   { ...dsyFromBlueprint('DSY06', '為元件設計清楚的屬性、型別與預設值，把一長串布林屬性改成組合與插槽，以決策表選預設值，寫出設計與工程共用的元件規格。', 50), version: '1.0.1' },
   dsyFromBlueprint('DSY07', '為元件寫出鍵盤與朗讀行為的規格，把對比、焦點外框與狀態屬性做進元件，讓每個使用它的頁面都得到這一部分，分清楚元件與頁面各自負責什麼，再用一張驗收清單逐項檢查。', 55),
-  dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45),
+  { ...dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45), version: '1.0.1' },
   dsyFromBlueprint('DSY09', '用語意化版本標示元件庫變更的影響並算出下一個版本號，寫出使用者看得懂的變更紀錄，為一個元件規劃廢棄、公告與遷移，決定何時可以移除。', 50),
   dsyFromBlueprint('DSY10', '看懂 token 從設計工具到程式的輸出管線，只修改一份 token 來源，讓同一組 token 輸出成網頁的 CSS 變數與 App 的常數，並找出破壞單一來源的做法。', 60),
   dsyFromBlueprint('DSY11', '比較集中式與聯邦式治理各適合什麼情況，以 BPMN 畫出一個新元件從提案、審查到發布的貢獻流程，用決策表決定提案要不要收進設計系統，再從使用紀錄算出採用率，分辨它說了什麼、沒說什麼。', 50),

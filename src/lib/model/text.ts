@@ -12,13 +12,14 @@ import type { ModelContext, ModelDiagram, ModelEdge, ModelNode } from './types';
  * MD2: a DFD starts with its level (環境圖, or the process it decomposes) and numbers its processes and stores; a lane
  * says which pool it is in; an exclusive gateway's branch without a condition is read as its default flow. `ctx`: the
  * other diagrams a DFD's level and numbers come from. MD3: a class says its members, and an association how many of
- * each end correspond to one of the other. MD4: a sequence diagram's is sequence-text.ts's.
+ * each end correspond to one of the other. MD4: a sequence diagram's is sequence-text.ts's. MD5: a state machine also
+ * says which events each state ignores; its state table is drawn beside this text (model-state-view.tsx).
  */
 
 /** MD2: an exclusive split's branch without a condition (its default flow). */
 export function isDefaultFlow(d: ModelDiagram, e: ModelEdge): boolean {
   const flow = profileOf(d).flow, from = d.nodes.find(n => n.id === e.from);
-  if (!flow || e.kind !== flow.edge || e.label?.trim() || !from || !flow.xor.includes(from.kind)) return false;
+  if (!flow?.defaultBranch || e.kind !== flow.edge || e.label?.trim() || !from || !flow.xor.includes(from.kind)) return false;
   return d.edges.filter(x => x.kind === e.kind && x.from === e.from && x.to !== x.from).length >= 2;
 }
 
@@ -55,8 +56,9 @@ export function describeModel(d: ModelDiagram, violations: ReadonlyMap<string, r
     const [x, y] = !info.directed && a?.kind !== 'actor' && b?.kind === 'actor' ? [b, a] : [a, b];
     const [xid, yid] = x === a ? [e.from, e.to] : [e.to, e.from];
     const name = (n: ModelNode | undefined, id: string) => info.kinded ? who(n, id) : quote(n?.name ?? id);
-    const extra = { kinds: [x?.kind, y?.kind] as const, defaultFlow: isDefaultFlow(d, e), ends: e.ends };
+    const extra = { kinds: [x?.kind, y?.kind] as const, defaultFlow: isDefaultFlow(d, e), ends: e.ends, guard: e.guard?.trim() || undefined, action: e.action?.trim() || undefined };
     lines.push(`${info.sentence(name(x, xid), name(y, yid), e.label?.trim() || undefined, extra)}${mark(e.id)}`);
   }
+  for (const n of d.nodes) { const events = (d.ignores ?? []).filter(i => i.node === n.id).map(i => quote(i.event)); if (events.length) lines.push(`${who(n, n.id)}忽略${events.join('、')}。`); }
   return lines.map(spaced);
 }

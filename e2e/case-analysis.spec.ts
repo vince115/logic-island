@@ -87,6 +87,7 @@ import { getIsland } from '@/content/world';
  *
  * UX-1 (2026-12-11): UX 研究島 opens with UX01–UX04, picked up by the loop below: case-analysis alone, UX02 with a BPMN
  * exercise beside it (e2e/model-diagram.spec.ts). Their boards at 320, 375 and 390 px are in e2e/curriculum.spec.ts.
+ * UX-2 (2026-12-11): + UX05–UX09, case-analysis alone; UX05 and UX09 with CA7 tables and CA8 charts.
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -349,7 +350,7 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   // first, its challenge stages last), the island's last. DSY-1: + 設計系統島: DSY01 case-analysis first, DSY02 and DSY03
   // web-code first with case exercises.
   // CLD-1: + cloud-infrastructure (CLD01, CLD02, case-analysis first; their boards are in the per-lesson test above).
-  // UX-1: + UX 研究島 (UX01–UX04, case-analysis alone; UX02 also BPMN, e2e/model-diagram.spec.ts), between UI and IXD.
+  // UX-1: + UX 研究島 (UX01–UX04, UX-2: + UX05–UX09, case-analysis alone; UX02 also BPMN, e2e/model-diagram.spec.ts), between UI and IXD.
   expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure']);
   expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
   expect(caseLessonsOf('ui-design').map(l => [l.lessonId, l.capabilities, l.activity])).toEqual([
@@ -362,12 +363,17 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     .toEqual([['ui15-x-kinds', 'classify', [13, 3]], ['ui15-x-principles', 'matrix', [12, 7]]]);
   // SA's and MIS's lessons are case-analysis first; among the UI lessons only UI10 is.
   expect(caseLessons.filter(l => l.capabilities[0] === 'case-analysis' && l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(['UI10']);
-  // UX-1: UX01–UX04, case-analysis first, with no web-code page; the loop above enters every exercise by keyboard.
+  // UX-1: UX01–UX04, UX-2: + UX05–UX09, case-analysis first, with no web-code page; the loop above enters every exercise by keyboard.
   expect(caseLessonsOf('ux-research').map(l => [l.lessonId, l.capabilities, l.activity, curriculum.contents[l.lessonId]!.cases!.exercises.map(e => e.kind)])).toEqual([
     ['UX01', ['case-analysis'], 'case-analysis', ['classify', 'decision-table', 'classify', 'classify', 'matrix']],
     ['UX02', ['case-analysis', 'model-diagram'], 'case-analysis', ['classify', 'order', 'table', 'decision-table']],
     ['UX03', ['case-analysis'], 'case-analysis', ['classify', 'decision-table', 'choice', 'order', 'classify']],
-    ['UX04', ['case-analysis'], 'case-analysis', ['classify', 'order', 'decision-table', 'classify', 'classify']]]);
+    ['UX04', ['case-analysis'], 'case-analysis', ['classify', 'order', 'decision-table', 'classify', 'classify']],
+    ['UX05', ['case-analysis'], 'case-analysis', ['classify', 'decision-table', 'table', 'table', 'classify']],
+    ['UX06', ['case-analysis'], 'case-analysis', ['order', 'decision-table', 'classify', 'classify', 'classify']],
+    ['UX07', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'table', 'decision-table', 'classify']],
+    ['UX08', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'decision-table', 'matrix', 'classify']],
+    ['UX09', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'table', 'classify', 'decision-table']]]);
   // IXD-1a: IXD01–IXD03, all with case exercises; among them only IXD03 is case-analysis first. IXD-1b: + IXD04–IXD05.
   // IXD-2: + IXD06–IXD10, all with case exercises; IXD08 is case-analysis first too. IXD-3: + IXD11–IXD13, all with case
   // exercises; IXD12 and IXD13 are case-analysis first too. IXD-4: + IXD14, web-code first, with case exercises and its
@@ -454,9 +460,9 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   await expect(island.getByRole('listitem')).toHaveCount(20);
   await expect(island.getByRole('link', { name: /系統開發生命週期/ })).toHaveAttribute('href', '/curriculum/software-development-life-cycle');
   // SA-2b: SA07 is published without case exercises (its exercises are model diagrams, e2e/model-diagram.spec.ts), so the
-  // island's links are its published lessons: the case-analysis ones and SA07. SA-2c: so are SA08 and SA09.
+  // island's links are its published lessons: the case-analysis ones and SA07. SA-2c: so are SA08 and SA09. SA-3: SA10 and SA11.
   await expect(island.getByRole('link')).toHaveCount(lessons.filter(l => l.islandId === 'systems-analysis').length);
-  expect(lessons.filter(l => l.islandId === 'systems-analysis' && !curriculum.contents[l.lessonId]?.cases).map(l => l.lessonId)).toEqual(['SA07', 'SA08', 'SA09']);
+  expect(lessons.filter(l => l.islandId === 'systems-analysis' && !curriculum.contents[l.lessonId]?.cases).map(l => l.lessonId)).toEqual(['SA07', 'SA08', 'SA09', 'SA10', 'SA11']);
   const mis = page.getByRole('region', { name: /管理資訊系統島/ });
   await expect(mis.getByRole('listitem')).toHaveCount(20);
   await expect(mis.getByRole('link', { name: /資訊系統與組織/ })).toHaveAttribute('href', '/curriculum/information-systems-in-organizations');
@@ -479,7 +485,7 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     await expect(card, id).toContainText(all ? '已開放' : '部分開放');
     if (all) await expect(card, id).not.toContainText('部分開放');
     await expect(card.getByRole('link'), id).toHaveAttribute('href', `/curriculum#island-${id}`);
-    // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise, UI-2a: nor UI05, UI06, UI-2b: nor UI07–UI09; SA's all but SA07 since SA-2b, and SA08–SA09 since SA-2c, MIS's all but MIS11 since MIS-4b).
+    // The island's published lessons, case-analysis or not (UI-1: UI04 has no case exercise, UI-2a: nor UI05, UI06, UI-2b: nor UI07–UI09; SA's all but SA07 since SA-2b, SA08–SA09 since SA-2c and SA10–SA11 since SA-3, MIS's all but MIS11 since MIS-4b).
     // UI-3: UI 設計島 shows 11, of which UI01–UI03, UI10 and UI11 have case exercises. UI-4: 14, + UI14's. UI-5: 15, + UI15's.
     // IXD-4: 互動設計島 shows 14, every one of them with case exercises.
     await expect(card.getByRole('link'), id).toContainText(`${lessons.filter(l => l.islandId === id).length} 堂已開放`);

@@ -140,7 +140,7 @@ describe('world registry (F.0)', () => {
     // DSY-4 published DSY11–DSY12, the last of 12: the design systems island is complete; its map stays planned too.
     expect(subjectIslands.filter(i => i.status === 'available').map(i => i.id)).toEqual(['systems-analysis', 'information-systems', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ux-research', 'cloud-infrastructure']);
     expect(getIsland('design-systems')).toMatchObject({ status: 'complete', mapState: 'planned' });
-    // UX-1 published UX01–UX04 of 15: the UX research island is open (available), the design region's last; its map stays planned.
+    // UX-1 published UX01–UX04 of 15 and UX-2 UX05–UX09: the UX research island is open (available), the design region's last; its map stays planned.
     expect(getIsland('ux-research')).toMatchObject({ status: 'available', mapState: 'planned' });
     // ML-1 published ML01–ML04 of 25: the machine-learning island is open (available) in the ai region; its map stays planned.
     expect(getIsland('machine-learning')).toMatchObject({ status: 'available', mapState: 'planned' });
@@ -250,7 +250,7 @@ describe('world registry (F.0)', () => {
     // UI-5: UI 設計島 is complete; the region stays available, its three other islands planned. IXD-1a: 互動設計島 opens
     // (available), the other two stay planned. IXD-4: 互動設計島 is complete too; the region stays available (UX and DSY planned).
     // DSY-1: 設計系統島 opens (available); UX stays planned. DSY-4: 設計系統島 is complete too; UX alone keeps the region available.
-    // UX-1: UX 研究島 opens (4 of 15): the region stays available until it is complete.
+    // UX-1: UX 研究島 opens (4 of 15; UX-2: 9): the region stays available until it is complete.
     expect(islandsInRegion('design').map(i => i.status)).toEqual(['complete', 'available', 'complete', 'complete']);
     // No region is all outlines now; the rule still says planned for one whose islands are all planned.
     for (const r of orderedRegions) expect(regionStatus(r.id), r.id).toBe(islandsInRegion(r.id).every(i => i.status === 'planned') ? 'planned' : islandsInRegion(r.id).every(i => i.status === 'complete') ? 'complete' : 'available');
