@@ -1,0 +1,85 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { PythonEnvironmentNotice, PythonExampleLabel, PythonExerciseNotice } from '@/components/curriculum/python-environment';
+import { curriculum, lessons } from '@/content/curriculum';
+import { installCommand, PYTHON_ENVIRONMENT_IDS, PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
+import { validateCurriculum, type LessonMeta } from '@/content/curriculum/schema';
+import { PYTHON_CHECKS } from './support/python-checks';
+import { environmentFolder, environmentPrograms, importedModules, lockedVersions, pinnedPython, programProblems, readLock, standardLibrary } from './support/python-environment';
+
+/*
+ * PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the parts that need no installed package, so they run everywhere: the
+ * lock is exact and hashed, what the site says matches it, nothing of it reaches the site's dependencies, and lessons
+ * import only what their environment has. The programs themselves run in tests/python-science.test.ts.
+ */
+const root = join(__dirname, '..');
+
+describe.each(PYTHON_ENVIRONMENT_IDS)('the %s environment', id => {
+  const lock = readLock(id), versions = lockedVersions(lock), environment = PYTHON_ENVIRONMENTS[id];
+  it('locks every package to one version and every file to a hash', () => {
+    const entries = lock.split('\n').filter(l => l && !/^\s*#/.test(l) && !/^\s+--hash=/.test(l));
+    expect(entries.length).toBe(versions.size);
+    for (const l of entries) expect(l).toMatch(/^[a-z0-9][a-z0-9._-]*==\d[\w.]* \\$/);
+    for (const block of lock.split(/^(?=[a-z0-9])/m).slice(1)) expect(block, block.split('\n')[0]).toMatch(/--hash=sha256:[0-9a-f]{64}/);
+    expect(lock).not.toMatch(/--(?:index-url|extra-index-url|find-links|trusted-host)|git\+|https?:/);
+  });
+  it('is what the site tells the learner', () => {
+    for (const p of environment.packages) expect(versions.get(p.pip), p.name).toBe(p.version);
+    expect(pinnedPython(id)).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(pinnedPython(id).startsWith(`${environment.python}.`)).toBe(true);
+    const asked = readFileSync(join(environmentFolder(id), 'requirements.in'), 'utf8').split('\n').filter(l => l && !l.startsWith('#'));
+    expect(asked).toEqual(environment.packages.map(p => p.pip));
+  });
+  it('holds only the approved packages and what they need', () => {
+    // The owner approved NumPy, pandas and scikit-learn for CI (2026-12-11); any other package is a decision of theirs.
+    expect([...versions.keys()].sort()).toEqual(['cloudpickle', 'joblib', 'narwhals', 'numpy', 'pandas', 'python-dateutil', 'scikit-learn', 'scipy', 'threadpoolctl', 'tzdata']);
+  });
+  it('stays out of the site: no dependency, no mention in what the build runs', () => {
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Record<string, Record<string, string>>;
+    const names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).join(' ');
+    expect(names).not.toMatch(/pyodide|numpy|pandas|scikit/i);
+    expect(Object.values(pkg.scripts).join(' ')).not.toMatch(/python|pip /);
+  });
+  it('every program of its lessons imports only that, and would print the same tomorrow', () => {
+    const stdlib = standardLibrary();
+    if (!stdlib) return;
+    for (const p of environmentPrograms(id)) expect(programProblems(p.code, id, stdlib), p.at).toEqual([]);
+  });
+  it('every example of its lessons has checks, and no check is left over', () => {
+    const examples = environmentPrograms(id).filter(p => p.example).map(p => p.at);
+    expect(Object.keys(PYTHON_CHECKS).filter(k => !examples.includes(k))).toEqual([]);
+    for (const at of examples) expect(PYTHON_CHECKS[at] ?? '', at).toMatch(/^\s*assert /m);
+  });
+});
+
+describe('the static checks', () => {
+  const stdlib = new Set(['math', 'collections', 'random']);
+  it('read the imports of a program', () => {
+    expect(importedModules('import numpy as np, math\nfrom sklearn.linear_model import Ridge\nimport os.path  # x\nx = "import torch"')).toEqual(['numpy', 'math', 'sklearn', 'os']);
+  });
+  it('refuse a package the environment does not have, and an output that would change', () => {
+    expect(programProblems('import torch', 'science', stdlib)).toEqual(['imports torch, which the science environment does not offer']);
+    expect(programProblems('import numpy as np\nrng = np.random.default_rng(7)', 'science', stdlib)).toEqual([]);
+    expect(programProblems('import numpy as np\nnp.random.seed(0)\nrng = np.random.default_rng()', 'science', stdlib)).toHaveLength(2);
+    expect(programProblems('from sklearn.datasets import fetch_openml\nX = fetch_openml("x")', 'science', stdlib)).toEqual(['a dataset from the network']);
+  });
+});
+
+describe('a lesson that names an environment', () => {
+  const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, contents: {}, lessons: lessons.map(l => l.lessonId === 'AIF04' ? { ...l, ...patch } : l) }).filter(p => p.startsWith('AIF04')).join('\n');
+  it('is a python-code lesson, and the environment exists', () => {
+    expect(swap({ pythonEnvironment: 'science' })).not.toMatch(/environment/);
+    expect(swap({ pythonEnvironment: 'torch' as never })).toMatch(/AIF04: unknown Python environment torch/);
+    expect(swap({ pythonEnvironment: 'science', capabilities: ['terminal'], supportedLanguages: [] })).toMatch(/AIF04: only a python-code lesson names a Python environment/);
+  });
+  it('is never one of the lessons that keep to the standard library', () => {
+    for (const l of lessons.filter(l => ['ai-foundations', 'generative-ai', 'ai-engineering'].includes(l.islandId))) expect(l.pythonEnvironment, l.lessonId).toBeUndefined();
+  });
+  it('tells the four kinds apart: the browser, the examples, what CI ran, the learner\'s own computer', () => {
+    const page = renderToStaticMarkup(<><PythonEnvironmentNotice id="science"/><PythonExampleLabel id="science"/><PythonExerciseNotice id="science"/></>);
+    for (const words of ['瀏覽器互動', 'Python 範例', 'CI 驗證', '本機練習', '這個網站不能執行 Python', installCommand('science')]) expect(page).toContain(words);
+    expect(installCommand('science')).toBe('python -m pip install numpy==2.5.5 pandas==3.1.1 scikit-learn==1.9.1');
+  });
+});
