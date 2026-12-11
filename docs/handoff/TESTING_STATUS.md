@@ -94,6 +94,13 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）389 頁，比 ENG-ML2a 多三堂課；原有 386 頁的初始 JavaScript 大小全部相同（效能修正之前逐位元組相同，之後只有延後載入的檔名改變）。build 輸出的洩題掃描乾淨。
   - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`island-interactions`、`regional-world`、`home-databases` 共 256 passed／14 skipped／0 failed；效能修正並重新建置後，`ml-lessons` 重跑 30 passed／0 failed。
   - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；降速 6 倍時 88 種互動最慢 82 ms。
+- **合併 main `536ba53`（#182 ENG-ML2a、#185 FIX-ML03、#183 UX-1、#184 SA-2c、#186 FIX-MATRIX，已發布 357）之後全部重跑**（隔離副本，合併提交 `c8b8d0f`，已發布 357 → 360）：
+  - 衝突：五份文件與進度資料、`tests/world-paths.test.ts` 的註解，兩邊都保留；進度文件由腳本重新產生。程式沒有衝突。
+  - 科學 Python 的數字探測（#185）：ML05、ML07 有程式會印出正負號隨 CPU 改變的 0，已改用 `z` 格式；ML05 另有一個不會變的 0（均方誤差）列入 `tests/support/python-zeros.ts`。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；完整 Vitest（含 Java 與科學 Python）225 檔，6980 passed／10 skipped／0 failed。
+  - Production build（`LOGIC_ISLAND_REGIONAL_WORLD=1`）397 頁（main 394）；原有 394 頁的初始 JavaScript 大小全部相同。洩題掃描（`.next` 與 `origin/main..HEAD`）乾淨。
+  - E2E（桌機 1440 與 iPhone 13，Chromium）：`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`island-interactions`、`regional-world`、`home-databases`、`case-analysis`、`model-diagram` 共 408 passed／14 skipped／0 failed。
+  - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；降速 6 倍時 88 種互動最慢 96 ms（ML06 學習曲線的 12 次，預算 100 ms）。
 - 沒有涵蓋：真機、Firefox、WebKit；三堂課的文字沒有請機器學習專家審閱。
 
 ### FIX-MATRIX：矩陣練習不再透露答案（2026-12-11，`fix/matrix-feedback`，從 main `3f23f8c` 開始，+0）
