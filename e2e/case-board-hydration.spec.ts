@@ -210,6 +210,15 @@ test('重新整理頁面後練習可以用', async ({ page }) => {
 
 test('站內連結（用戶端導覽）進入課程：練習一開始就能用', async ({ page }) => {
   const errors = watch(page);
+  // FIX-HYDRATION: whether the boards' Suspense fallback is seen depended on how fast their chunk came (a flaky
+  // failure on GitHub). The chunk is held from before the first page until the fallback has been seen, then released.
+  let release!: () => void, held = 0;
+  const seen = new Promise<void>(r => { release = r; });
+  await page.route('**/*.js', async route => {
+    const response = await route.fetch();
+    if ((await response.text()).includes(MARK)) { held++; await seen; }
+    await route.fulfill({ response });
+  });
   await page.goto('/curriculum');
   const link = page.getByRole('region', { name: /系統分析與設計島/ }).locator(`ol a[href="${path}"]`);
   await expect(link).toBeVisible();
@@ -225,9 +234,17 @@ test('站內連結（用戶端導覽）進入課程：練習一開始就能用',
       if (added.some(n => n.textContent?.includes(fallback))) w.__sawFallback = true;
     }).observe(document.body, { subtree: true, childList: true, characterData: true });
   }, { text: LOADING, fallback: FALLBACK });
-  await link.click();
-  await expect(page).toHaveURL(new RegExp(`${path}$`));
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(sa01.title);
+  try {
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(sa01.title);
+    // The page is there and the chunk is held: each board shows its fallback.
+    await expect.poll(() => held, { message: 'the board chunk is being held' }).toBeGreaterThan(0);
+    await expect(page.getByText(FALLBACK)).toHaveCount(cases.exercises.length);
+    await expect(page.getByText(FALLBACK).first()).toBeVisible();
+  } finally {
+    release();
+  }
   const b = board(page);
   await expect(b.check).toBeVisible();
   // Enabled at once: the first time the board is there, its fieldset is not disabled.
@@ -238,6 +255,8 @@ test('站內連結（用戶端導覽）進入課程：練習一開始就能用',
   // The chunk was not loaded yet (/curriculum never loads it): the board's Suspense fallback showed until it was.
   expect(await page.evaluate(() => (window as unknown as { __sawFallback: boolean }).__sawFallback), 'the fallback showed while the chunk loaded').toBe(true);
   await expect(page.getByText(FALLBACK)).toHaveCount(0);
+  // Chunks loaded after the release still pass through the handler: let those calls finish while the page is open.
+  await page.unrouteAll({ behavior: 'wait' });
   expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
 });
 

@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
 import { checkNetworkAnswer, LAYER_MODELS, layerInfo, NETWORK_FIELDS, NODE_KIND_LABELS, type NetworkScene, type ProtocolHeader } from '@/lib/network/model';
 import type { NetworkExercise } from '@/content/curriculum/schema';
+import { HydrationGate } from './hydration-gate';
 import { Rich } from './rich';
 import { Stepper } from './visualizations';
 import base from './curriculum.module.css';
@@ -87,6 +88,7 @@ export function NetworkExerciseBox({ exercise, scenes }: { exercise: NetworkExer
   const set = (k: string, v: string) => { setValues(old => ({ ...old, [k]: v })); setResult(undefined); };
   const model = exercise.task === 'layer' ? scenes.find(s => s.id === exercise.scene)?.model : undefined;
   return <div className={activities.builder}>
+    <HydrationGate>
     {exercise.task === 'firewall' ? <>
       <div className={styles.tableWrap}><table className={styles.table}>
         <caption>用來檢查規則的封包（依序判斷，第一條符合的規則決定）</caption>
@@ -106,6 +108,7 @@ export function NetworkExerciseBox({ exercise, scenes }: { exercise: NetworkExer
       <button type="button" className={base.primaryButton} onClick={() => setResult(checkNetworkAnswer(exercise, scenes, values))}><Check size={14} aria-hidden/>檢查答案</button>
       <button type="button" onClick={() => { setValues({}); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>清除</button>
     </div>
+    </HydrationGate>
     <div aria-live="polite">{result && <>
       <p className={activities.verdict} data-ok={result.ok}>{result.ok ? <><Check size={16} aria-hidden/>正確。</> : <><X size={16} aria-hidden/>還沒通過：</>}</p>
       {!result.ok && <ul className={activities.results}>{result.messages.map(m => <li key={m}>{m}</li>)}</ul>}

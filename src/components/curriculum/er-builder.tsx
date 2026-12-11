@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
 import { buildModel, checkRoles, MULTIPLICITIES, MULTIPLICITY_TEXT, ROLE_TEXT, type ErRole, type ErRoleKind, type ErTermResult, type Multiplicity } from '@/lib/er/model';
 import type { ErExercise } from '@/content/curriculum/schema';
+import { HydrationGate } from './hydration-gate';
 import { ErDiagram } from './er-diagram';
 import base from './curriculum.module.css';
 import styles from './db-activities.module.css';
@@ -41,6 +42,7 @@ export function ErBuilder({ exercise }: { exercise: Pick<ErExercise, 'id' | 'ter
   const byTerm = new Map(results?.map(r => [r.id, r]));
   const passed = results?.every(r => r.ok);
   return <div className={styles.builder}>
+    <HydrationGate>
     <ul className={styles.terms} aria-label="情境中的詞語">
       {exercise.terms.map(term => {
         const role = roles[term.id], result = byTerm.get(term.id), f = `${id}-${term.id}`;
@@ -99,6 +101,7 @@ export function ErBuilder({ exercise }: { exercise: Pick<ErExercise, 'id' | 'ter
         <Check size={14} aria-hidden/>檢查 ER 模型</button>
       <button type="button" onClick={() => { setRoles({}); setResults(undefined); }}><RotateCcw size={14} aria-hidden/>全部清除</button>
     </div>
+    </HydrationGate>
     <div aria-live="polite">
       {results && <p className={styles.verdict} data-ok={passed}>{passed
         ? <><Check size={16} aria-hidden/>全部正確：每個詞語的角色、所屬與兩端數量都和參考模型一致。</>

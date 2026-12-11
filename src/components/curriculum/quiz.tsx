@@ -7,6 +7,7 @@ import { PASS_RATIO, recordQuiz } from '@/lib/progress';
 import { Snippet } from './code';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { Rich } from './rich';
+import { QUIZ_LOADING, useHydrated } from './hydration-gate';
 import { useProgress } from './use-progress';
 import styles from './curriculum.module.css';
 
@@ -19,6 +20,9 @@ export function Quiz({ lessonId, questions, tokens }: { lessonId: string; questi
   const [submitted, setSubmitted] = useState(false);
   const [missing, setMissing] = useState(false);
   const { update } = useProgress();
+  // FIX-HYDRATION: until hydrated, answering is lost and 「提交答案」 would have the browser submit the form, so each
+  // question and the button are disabled, described by a note (hydration-gate.tsx); the quiz keeps its own structure.
+  const hydrated = useHydrated(), loading = hydrated ? undefined : 'quiz-loading';
   const correct = questions.filter(q => answers[q.id] === q.answer).length;
   const needed = Math.ceil(questions.length * PASS_RATIO);
   const submit = () => {
@@ -33,7 +37,8 @@ export function Quiz({ lessonId, questions, tokens }: { lessonId: string; questi
     {questions.map((q, n) => {
       const chosen = answers[q.id];
       const right = submitted && chosen === q.answer;
-      return <fieldset key={q.id} className={styles.question} data-result={submitted ? (right ? 'right' : 'wrong') : undefined}>
+      return <fieldset key={q.id} className={styles.question} data-result={submitted ? (right ? 'right' : 'wrong') : undefined}
+        disabled={!hydrated} aria-describedby={loading}>
         <legend><span className={styles.questionNo}>第 {n + 1} 題</span> <Rich text={q.prompt}/></legend>
         {q.code && <Snippet language={q.code.language} text={q.code.text} tokens={tokens?.[q.id]}/>}
         <div className={styles.options}>
@@ -49,10 +54,11 @@ export function Quiz({ lessonId, questions, tokens }: { lessonId: string; questi
         </div>}
       </fieldset>;
     })}
+    {!hydrated && <p id="quiz-loading" className={styles.muted}>{QUIZ_LOADING}</p>}
     <div className={styles.quizActions}>
       {submitted
         ? <button type="button" className={styles.secondaryButton} onClick={retry}>重新作答</button>
-        : <button type="submit" className={styles.primaryButton}>提交答案</button>}
+        : <button type="submit" className={styles.primaryButton} disabled={!hydrated} aria-describedby={loading}>提交答案</button>}
       <p role="status" className={styles.quizStatus}>
         {missing ? '還有題目沒有作答。' : submitted ? `答對 ${correct}／${questions.length} 題，${correct >= needed ? '通過！' : `還差 ${needed - correct} 題才通過。`}` : ''}
       </p>
