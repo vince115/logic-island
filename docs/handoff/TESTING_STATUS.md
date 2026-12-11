@@ -100,6 +100,11 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **Production build** 通過，416 頁；建置輸出的洩題掃描 clean。初始 JavaScript 和 main `2be3b4a` 的 build（415 頁）相比：既有的 378 個課程頁位元組數相同（+0 B，只有檔案雜湊不同），其餘 37 頁完全相同；多出 ML14 一頁。
   - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：261 passed／1 skipped／0 failed。
   - ML14 的頁面程式在合併中沒有變動，溢出、主控台與降速的結果沿用合併前那一次。
+- **CI 的 `ml-python` 失敗**（run 48877171681，x86 runner）：`ml14-e-scale` 印出 93 個支援向量（課文 94），`ml14-e-svc` 的檢查「拿掉一戶重新訓練、w 不變」差超過 1e-3。原因是 libsvm 在每一列都差不到 `tol`（0.001）時就停，貼在街邊的列與街寬的第三位小數取決於計算路徑；本機的 `OTHER_PROCESSOR` 只改 OpenBLAS，碰不到 libsvm，所以沒抓到。
+  - 重現：把 `SVC` 的訓練列換順序（同一個答案的另一條路）或把 tol 調到 1e-10，9 個 ML14 程式有 5 個輸出會變（`e-svc` 的街寬 1.455／1.456、`e-penalty` 的 114／115、`e-gamma` 的 75／76、`e-scale` 的 94／93、`x-tune` 第二個測試的支援向量個數）。
+  - 修正：印支援向量個數或街寬的程式寫 `tol=1e-8`，「找最寬的街」一節加一段說明；`x-tune` 第二個測試原本是線性核配圓環資料（w 幾乎是 0，支援向量在任何 tol 下都不唯一），改成範例的資料、三個 C 在驗證集同分；`e-svc` 的檢查改成和精確解比到 1e-6。
+  - 新的檢查：`python-probe.py` 的 `LOGIC_ISLAND_LIBSVM=shuffle|exact`，用到 `SVC(` 的程式每次執行都要在兩種方式下印出一樣的結果；舊的 `e-scale` 寫法留作會被抓到的例子。修正後 9 個程式在 6 種列順序與 tol 1e-10 下都不變。
+  - ML15 一併檢查（沒有 `SVC`）：過濾法的 F 統計量至少差 11%、前向選擇每一步至少差 0.0022、Lasso 的 0 離門檻至少 0.0031 且 `tol=1e-12` 時相同、分箱邊界離最近的列至少 0.0016，不需要改。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
 ### ENG-MD6 ＋ SA-4：架構圖與 C4（MD6）、SA12–SA16（2026-12-12，批次 99，`sa/md6-engine`，從 main `ab60ab0` 開始、同步到 main `2161415`，373 → 378）
