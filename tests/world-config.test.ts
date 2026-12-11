@@ -56,8 +56,11 @@ describe('island configuration (F.0)', () => {
     expect(meetsCondition({ completedLessons: ['F01', 'F02'] }, progress(['F01', 'F02']))).toBe(true);
     expect(meetsCondition({ completedIslands: ['foundations'] }, progress(f))).toBe(true);
     expect(meetsCondition({ completedIslands: ['foundations'] }, progress(f.slice(1)))).toBe(false);
-    // A planned island cannot be completed, whatever the progress says; the database island can since F.1d.
-    expect(meetsCondition({ completedIslands: ['systems-analysis'] }, progress(ids('SA', 20)))).toBe(false);
+    // An island with lessons still to be written cannot be completed, whatever the progress says (systems-analysis, the first
+    // example, can since SA-6); the database island can since F.1d.
+    expect(meetsCondition({ completedIslands: ['deep-learning'] }, progress(ids('DL', 25)))).toBe(false);
+    expect(meetsCondition({ completedIslands: ['systems-analysis'] }, progress(ids('SA', 20)))).toBe(true);
+    expect(meetsCondition({ completedIslands: ['systems-analysis'] }, progress(ids('SA', 19)))).toBe(false);
     expect(meetsCondition({ completedIslands: ['databases'] }, progress(ids('DB', 20)))).toBe(true);
     expect(meetsCondition({ completedIslands: ['databases'] }, progress(ids('DB', 19)))).toBe(false);
     expect(meetsCondition({ any: [{ completedLessons: ['A20'] }, { all: [{ completedLessons: ['F01'] }, { completedIslands: ['foundations'] }] }] }, progress(f))).toBe(true);

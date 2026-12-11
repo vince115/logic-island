@@ -111,6 +111,35 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **初始 JS**（gzip，同一台機器的兩個建置）：課程頁 932,580 → 933,248 B（+668 B，+0.07%，五種課程頁相同）；`/` 220,852 → 220,866 B；`/curriculum` 206,591 → 206,604 B。說明文字與停用的程式在每一頁共用的程式裡。
 - **WebKit**（手機，`load` 之後立刻按 FE01、WEB15 的「檢查」，各 5 次、每次全新的 context）：main 與本分支都是 10／10 有結果。CROSS_BROWSER_ACCEPTANCE §6.5 的 2／5 這次在 main 上沒有重現，所以這一項**不能**當作修正的證據；修正之後的行為（按鈕要等水合）由上面的 Chromium 測試證明。
 
+### CA6 ＋ SA-5、SA-6：時程引擎（CA6）、SA17–SA20（2026-12-12，批次 100，`sa/ca6-engine`，疊在 `sa/md6-engine` 上、同步到 main `2be3b4a`，378 → 382）
+
+- **引擎階段 CA6 與四堂課**：SA17 專案規劃、估算與風險管理，SA18 系統建置、版本管理與上線轉換，SA19 軟體維護與演進，SA20 綜合專題。**系統分析與設計島 20 堂全部完成**（16 → 20／20）。沒有新的能力、活動或套件。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §28（CA6）、§29（四堂課）。
+- **CA6 的新測試**：`case-schedule` 17 項、`case-schedule-dom` 9 項；另外用一份獨立的寫法核對 120 個亂數的時程。故意改壞 22 處，21 處被抓到（SA0 §28.7）。`e2e/case-analysis.spec.ts` 新增一項：時程探索器只用鍵盤改每個工作的天數，總工期與要徑和引擎算的相同，375 px 不橫向溢出。
+- **改到的既有測試**（同樣嚴格）：列舉課程的測試與路由快照加上 SA17–SA20；島嶼由「開放中」改成「完成」（`world`、`world-config`、`world-paths`、`region-overview`、`sa-capability`）；階段清單多了 CA6；`world-config` 拿來示範「還不能完成」的島由系統分析改成深度學習；`devops-capability` 的部署模擬器使用者少了系統分析，因為 SA18 以 `case-analysis` 發布（SA0 §14.1a 第 4 項）。
+- **檢查時找到、已修正**：
+  - ESLint：SA20 的內容檔有一個叫 `useCases` 的函式，被當成 React hook（7 個錯誤），改名為 `caseDiagram`。
+  - SA20 使用案例圖的參考答案有三條線穿過別的使用案例、一個文字被蓋住。換了使用案例的順序，現在沒有線穿過任何橢圓；答案不變。
+  - 課程頁的初始 JavaScript 壓縮後多了 44 B（原始大小少 18 B）：探索器的載入器另外放一個檔案，壓縮比較差。併入 `case-lazy.tsx` 之後，反而比 main 少 126 B。
+- **同步 main `2be3b4a` 之後**（#196 的 MD6 與 SA-4，批次 99；已發布 378 → 382；衝突在列舉個案課的兩個測試、路由快照與這份紀錄，都保留兩邊；進度文件用腳本重算，`--check` 通過）。隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1` 的建置，測試程序也設了同一個變數：
+  - 建置成功；TypeScript 沒有錯誤；ESLint 0 個錯誤（12 個既有的警告）；Vitest（6 個工作程序，JDK）239 個檔案通過、1 個略過，7,315 項通過、144 項略過、0 失敗。
+  - 完整 E2E（全部 spec，桌機與手機，2 個工作程序）：1,147 通過、233 略過、2 失敗，兩項都是既有的 issue #36（D.3-5c、D.3-6d，桌機）。
+  - Leak scan（`origin/main..HEAD`，私有題庫唯讀）：132 段文字，沒有找到私有題目的內容。
+- **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1` 的建置，JDK 在 PATH）：TypeScript、ESLint 沒有錯誤；建置成功。
+  - Vitest（6 個工作程序）：7,191 項通過、2 項失敗、81 項略過（和 MD6 那一次相同：9 項要私有題庫、72 項是由 CI 執行的科學計算 Python）。兩項失敗都是島嶼完成之後過時的期望（`devops-capability`、`world`），已經改好，和其他受影響的檔案一起重跑通過（9 個檔案、400 項）。SA19 的程式以 C++、Java、Python、JavaScript 執行，全部通過。
+  - E2E（2 個工作程序，桌機與手機）：385 通過、9 略過、0 失敗（課程、模型圖、個案、島嶼、導覽）。修正之後重跑 `model-diagram`、`case-analysis` 與 `case-board-hydration`：196 項全部通過。
+  - 和 main `ab60ab0` 比較建置（包含 MD6 與 SA-4）：頁面 399 → 408；既有 362 堂課的初始 JavaScript 少 268 B（gzip 少 126 B），首頁、`/curriculum`、`/world`、`/regions/cs`、`/learn` 完全相同，CSS 相同。既有的 399 頁中，388 頁內文相同；11 頁不同：4 頁是課程數與島嶼的狀態，7 頁是 MD6 那一次的編輯器焦點標記。
+  - 洩漏掃描 clean。
+- **用眼睛看過**（建置後的網站，375 px 深色與桌機）：SA17 的甘特圖與時程探索器、SA18 的決策表、SA20 的四張參考圖、SA19 的頁面。四堂課在 375 px 都不橫向溢出。
+
+### SA-4 的合併與 Production 驗證（#196，2026-12-12，main `2be3b4a`）
+
+Vercel 在 `2be3b4a` 部署完成之後（20:25 UTC），對正式網站（只讀取）檢查，全部通過：
+
+- 檢查程式（桌機、模擬的 iPhone 13、375 px 與 320 px）：335 項。SA12–SA16 都回 200，從 `/curriculum` 連得到；範例圖都有文字版；SA12–SA15 有建模編輯器，SA16 不下載它；每堂都有測驗；SA13、SA16 的程式可以切換四種語言；沒有未轉換的 Markdown。`/learn` 寫 378 堂。四種寬度都沒有水平捲動，也沒有 console 或頁面錯誤。
+- 沒有改的課同時檢查：SA06–SA11、MIS04、UX02 的編輯器照舊；首頁、`/curriculum`、SA01、F03、ML01、ML11 不下載編輯器。
+- E2E（對正式網站，桌機與手機）：`model-diagram` 38 項通過，涵蓋 SA06–SA16 每個建圖練習都只用鍵盤做到參考圖，包括 SA09–SA11 的回歸與新的「方框和文字同時更新」。`case-analysis` 裡 SA12、SA14–SA16 與島嶼清單 10 項通過，`curriculum` 8 項通過。
+- 沒有涵蓋：Firefox、WebKit（只在建置上跑過，見〈ENG-MD6 ＋ SA-4〉）、螢幕閱讀器與真機。
+
 ### ENG-MD6 ＋ SA-4：架構圖與 C4（MD6）、SA12–SA16（2026-12-12，批次 99，`sa/md6-engine`，從 main `ab60ab0` 開始、同步到 main `2161415`，373 → 378）
 
 - **引擎階段 MD6 與五堂課**（系統分析與設計島 11 → 16／20）。沒有新的能力、活動或套件。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §26（MD6）、§27（SA-4），課程內容在 [SYSTEMS_ANALYSIS_ISLAND](../curriculum/SYSTEMS_ANALYSIS_ISLAND.md)。
