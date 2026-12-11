@@ -686,6 +686,8 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA16: { blueprint: 'conditional-branch', activity: 'case-analysis', capabilities: ['case-analysis', 'program-code'], visualization: 'conditional-branch', stages: ['CA1', 'CA2'] },
   // SA-5 (2026-12-12): planning a project, all on case-analysis: schedules and velocity (CA6), classifying and ordering (CA1), a risk's exposure (CA7).
   SA17: caseLesson('decision-simulation', 'case-analysis', ['CA1', 'CA6', 'CA7']),
+  // SA-5 (2026-12-12): going live: conversion strategies, data conversion and the table for going back (CA2). Not the DevOps island's deployment simulator (§14.1a, 4); the lesson points to it.
+  SA18: caseLesson('deployment-simulator', 'case-analysis', ['CA1', 'CA2', 'CA7']),
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
@@ -1279,6 +1281,7 @@ const systemsAnalysis: Outline[] = [
   { ...saFromBlueprint('SA16', '以圖書館的影印費為例，區分單元、整合、系統與驗收四個測試層級，用測試金字塔與風險排出測試的順序，以等價類別、邊界值與決策表挑出該測的值，寫成自動的單元測試，計算敘述涵蓋率與分支涵蓋率，並認識 TDD 與回歸測試；練習替網路書店設計測試，抓出七個藏起來的錯誤。', 75), extraLanguages: ['JavaScript'] },
   // SA-5 (2026-12-12): project planning on case-analysis's CA6 (schedules and velocity).
   saFromBlueprint('SA17', '以圖書館的行動借閱證為例，把專案拆成工作分解結構，用要徑法算出總工期、浮時與要徑，看懂甘特圖並回答「如果這件工作晚三天」，再以故事點、規劃撲克與速度估算還要幾個 Sprint，最後用風險登錄表依曝險排出先處理哪一個；練習替宿舍報修系統排時程、估迭代、排風險並選擇回應的方法。', 65),
+  saFromBlueprint('SA18', '以校園圖書館從登記簿換到新系統為例，認識版本控制、分支策略與組態管理的四種活動，比較直接、平行、分階段與試點四種轉換策略出錯時的代價，規劃資料轉換的核對、使用者訓練與上線檢查清單，並用決策表寫出什麼時候要退回舊的做法；練習替有四個院區的動物醫院選策略、核對病歷、排出上線的週末並補完回復的決策表。', 65),
 ];
 
 /** MIS-1 (2026-12-04): the information-systems island's first lessons, on the case-analysis capability SA built (engine stages CA1–CA2, no new stage; MIS0_CASE_ANALYSIS_CAPABILITY.md §3 and §13, INFORMATION_SYSTEMS_ISLAND.md). MIS-2 (2026-12-06) adds MIS04 (step tables, the product owner's decision, §9.1a) and MIS05; MIS-3 (2026-12-08) adds MIS06–MIS09 on CA7–CA9 (built in MIS-3a); MIS10 on waits for CA10–CA11. */
