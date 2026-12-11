@@ -1,6 +1,7 @@
 import { MEMBER_LABELS, memberText, sameMember, VISIBILITY_NAMES } from './class';
 import { hasPath } from './flow';
 import { groupMap, named, nodesNamed } from './graph';
+import { impactProblem } from './impact';
 import { sameMultiplicity } from './multiplicity';
 import { kindLabel, normName, profileOf, quote, spaced } from './profiles';
 import { ruleFailures } from './rules';
@@ -18,7 +19,8 @@ import type { ModelAssertion, ModelContext, ModelDiagram, ModelEdge, ModelExerci
  * members of a class, and the multiplicities at a relationship's ends; fromReference also checks every member the
  * reference's classes have and how many each class has, and the member bank's distractors become no-member checks.
  * MD4: messages, their order in a scenario and the fragments around them (sequence-assert.ts). MD5: a transition's
- * guard and action, and what a state machine does with a sequence of events (state-assert.ts).
+ * guard and action, and what a state machine does with a sequence of events (state-assert.ts). MD6: what a change
+ * affects (impact.ts).
  */
 
 const unit = (of: 'node' | 'edge' | 'group' | 'member', edge = '條') => of === 'edge' ? edge : '個';
@@ -134,6 +136,7 @@ function rawMessage(a: ModelAssertion, d: ModelDiagram, ctx: ModelContext): stri
       return `${quote(a.of)}的${what}${chosen ? `可見性不對（你選的是${VISIBILITY_NAMES[chosen]}）` : '還沒有寫出可見性'}。`;
     }
     case 'run': return runProblem(a, d);
+    case 'impact': return impactProblem(a, d);
     case 'order': return orderProblem(a, d);
     case 'fragment': return fragmentProblem(a, d);
     case 'path': case 'no-path': {

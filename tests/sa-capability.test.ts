@@ -66,8 +66,8 @@ describe('registration: the case-analysis capability and its activities', () => 
 });
 
 describe('saFromBlueprint (SA_SHAPES)', () => {
-  it('maps SA01–SA11 only (MD1 added SA06, MD2 SA07, MD3 SA08, MD4 SA09, MD5 SA10; SA-3 SA11), each matching the blueprint activity', () => {
-    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11']);
+  it('maps SA01–SA12 only (MD1 added SA06, MD2 SA07, MD3 SA08, MD4 SA09, MD5 SA10; SA-3 SA11; MD6 SA12), each matching the blueprint activity', () => {
+    expect(Object.keys(SA_SHAPES)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12']);
     for (const [id, s] of Object.entries(SA_SHAPES)) expect(s.blueprint, id).toBe(planning.plannedLessons.find(l => l.lessonId === id)!.activity);
   });
   it('maps every row as planned (asserted one by one)', () => {
@@ -89,17 +89,20 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
     expect(row('SA10')).toEqual(['uml-designer', 'uml-designer', ['model-diagram'], ['program-code'], 'none', 'MD1 MD2 MD5']);
     // SA-3: the design principles: a program lesson (the refactoring exercise) whose † is class diagrams, taken from the start.
     expect(row('SA11')).toEqual(['uml-designer', 'uml-designer', ['model-diagram', 'program-code'], [], 'none', 'MD1 MD3']);
+    // MD6: architecture diagrams on model-diagram, the weighted comparison of styles on case-analysis. The blueprint's
+    // architecture-diagram is a name on the page only: the notation's activity is uml-designer.
+    expect(row('SA12')).toEqual(['architecture-diagram', 'uml-designer', ['model-diagram', 'case-analysis'], [], 'none', 'MD1 MD6 CA1']);
   });
-  it('builds SA01–SA11 from the blueprint: CA1, CA2, CA3 and MD1–MD5 are built', () => {
+  it('builds SA01–SA12 from the blueprint: CA1, CA2, CA3 and MD1–MD6 are built', () => {
     // MIS-3a built CA7, CA8 and CA9 for the information-systems island; UI-3 built CA4 (UI10's contrast query, which SA14
     // also plans); MIS-4a built CA10 (MIS10's supply-chain run). SA's rows use none of them yet.
     expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA7', 'CA8', 'CA9', 'CA10']);
     for (const stage of ['CA5', 'CA6', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
-    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4', 'MD5']);
+    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4', 'MD5', 'MD6']);
     for (const id of Object.keys(SA_SHAPES)) {
       const b = planning.plannedLessons.find(l => l.lessonId === id)!, o = saFromBlueprint(id, 's', 45);
       expect(o, id).toMatchObject({ slug: b.slug, title: b.title, objectives: b.learningObjectives, concepts: b.concepts, prerequisites: b.prerequisites, difficulty: b.difficulty,
-        activity: SA_SHAPES[id].activity, capabilities: id === 'SA06' ? ['model-diagram', 'case-analysis'] : id === 'SA11' ? ['model-diagram', 'program-code'] : ['SA07', 'SA08', 'SA09', 'SA10'].includes(id) ? ['model-diagram'] : ['case-analysis'], visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: id });
+        activity: SA_SHAPES[id].activity, capabilities: id === 'SA06' || id === 'SA12' ? ['model-diagram', 'case-analysis'] : id === 'SA11' ? ['model-diagram', 'program-code'] : ['SA07', 'SA08', 'SA09', 'SA10'].includes(id) ? ['model-diagram'] : ['case-analysis'], visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: id });
     }
     expect(() => saFromBlueprint('SA01', 's', 45, true)).toThrow('SA01 has no optional capability');
     // MD3 brought program-code pairing (†, §14.1a, 1): SA08 has it, and MD5's SA10.
@@ -109,8 +112,8 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
     expect(() => saFromBlueprint('SA07', 's', 45, true)).toThrow('SA07 has no optional capability');
   });
   it('throws for a lesson that is not mapped yet and for a stage that is not built', () => {
-    // SA-3: SA12 on stay without rows (they need MD6 and the case stages, or a lesson before them that does).
-    expect(() => saFromBlueprint('SA12', 's', 45)).toThrow(/^SA12: no systems-analysis lesson shape for the blueprint activity /);
+    // MD6: SA13 on stay without rows until their batch.
+    expect(() => saFromBlueprint('SA13', 's', 45)).toThrow(/^SA13: no systems-analysis lesson shape for the blueprint activity /);
     // A row that needs a model-diagram stage after MD1, or a case stage that is not built (CA5), cannot be built; one that
     // needs CA4 (built in UI-3) can. Added for this test only.
     const rows = SA_SHAPES as Record<string, (typeof SA_SHAPES)[string]>, sa02 = rows.SA02, sa10 = rows.SA10;
@@ -119,16 +122,16 @@ describe('saFromBlueprint (SA_SHAPES)', () => {
       expect(saFromBlueprint('SA14', 's', 45)).toMatchObject({ activity: 'case-analysis', capabilities: ['case-analysis'], blueprintId: 'SA14' });
       rows.SA14 = { ...rows.SA14, stages: ['CA1', 'CA4', 'CA5'] };
       expect(() => saFromBlueprint('SA14', 's', 45)).toThrow('SA14: the case-analysis stage CA5 is not built yet (the lesson needs CA1, CA4, CA5)');
-      rows.SA14 = { ...rows.SA14, stages: ['CA1', 'MD6'] };
-      expect(() => saFromBlueprint('SA14', 's', 45)).toThrow('SA14: the model-diagram stage MD6 is not built yet (the lesson needs CA1, MD6)');
-      rows.SA10 = { ...sa10, stages: ['MD1', 'MD6'] };
-      expect(() => saFromBlueprint('SA10', 's', 45)).toThrow('SA10: the model-diagram stage MD6 is not built yet (the lesson needs MD1, MD6)');
+      rows.SA14 = { ...rows.SA14, stages: ['CA1', 'MD7'] };
+      expect(() => saFromBlueprint('SA14', 's', 45)).toThrow('SA14: the model-diagram stage MD7 is not built yet (the lesson needs CA1, MD7)');
+      rows.SA10 = { ...sa10, stages: ['MD1', 'MD7'] };
+      expect(() => saFromBlueprint('SA10', 's', 45)).toThrow('SA10: the model-diagram stage MD7 is not built yet (the lesson needs MD1, MD7)');
       // An activity that is not registered stops the builder (decision-simulation stays a blueprint name, §4.3).
       rows.SA02 = { ...rows.SA02, activity: 'decision-simulation' };
       expect(() => saFromBlueprint('SA02', 's', 45)).toThrow('SA02: the decision-simulation activity is not registered yet');
     } finally { delete rows.SA14; rows.SA10 = sa10; rows.SA02 = sa02; }
     expect(SA_SHAPES.SA02.activity).toBe('case-analysis');
-    expect(Object.keys(SA_SHAPES)).toHaveLength(11);
+    expect(Object.keys(SA_SHAPES)).toHaveLength(12);
   });
   it('refuses lessons of other islands; other builders refuse SA lessons', () => {
     expect(() => saFromBlueprint('MIS01', 's', 45)).toThrow('MIS01 is not a systems analysis and design lesson of the blueprint');
@@ -153,9 +156,9 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     expect(curriculum.islands.map(i => i.id)).toContain('systems-analysis');
     const written = lessons.filter(l => l.islandId === 'systems-analysis');
     // SA-1: SA01–SA05. SA-2a: + SA06 (MD1 made it writable). MD2 mapped SA07; SA-2b writes it. MD3 maps SA08 and MD4 SA09; SA-2c
-    // writes both. MD5 maps SA10; SA-3 maps SA11 and writes both.
+    // writes both. MD5 maps SA10; SA-3 maps SA11 and writes both. MD6 maps SA12, which SA-4 writes.
     expect(written.map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11']);
-    expect(Object.keys(SA_SHAPES).filter(id => !written.some(l => l.lessonId === id))).toEqual([]);
+    expect(Object.keys(SA_SHAPES).filter(id => !written.some(l => l.lessonId === id))).toEqual(['SA12']);
     // SA-1: three units, SA01–SA02, SA03 and SA04–SA05. SA-2a: + 使用案例與建模 (SA06). SA-2b: SA07 joins it. SA-2c: SA08 and SA09 too. SA-3: SA10 too, and 設計原則 (SA11).
     expect(UNITS['systems-analysis']).toMatchObject([{ title: '開發生命週期與方法', lessonIds: ['SA01', 'SA02'] }, { title: '可行性與提案', lessonIds: ['SA03'] },
       { title: '需求', lessonIds: ['SA04', 'SA05'] }, { title: '使用案例與建模', lessonIds: ['SA06', 'SA07', 'SA08', 'SA09', 'SA10'] }, { title: '設計原則', lessonIds: ['SA11'] }]);
@@ -200,7 +203,7 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     // MD1: uml-designer stayed planned (with the planned requirement) until SA06 was written. SA-2a: SA06 is complete, so
     // it is implemented, for the systems-analysis island only, with its text equivalent described. SA-2c: class and sequence diagrams (SA08, SA09) are in it. SA-3: activity and state diagrams (SA10).
     expect(getActivity('uml-designer')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis'],
-      accessibility: { keyboard: true, textAlternative: '每張圖下方都有文字版（使用案例圖的每個參與者、使用案例與系統邊界，每條關係的種類、方向與條件；類別圖的每個類別與它的屬性和操作、多重性；循序圖依先後列出的每一則訊息與片段；活動圖的每個步驟、泳道與控制流的守衛；狀態圖每條轉移的事件、守衛與動作、每個狀態忽略的事件，以及狀態表）；編輯器是有標籤的表單控制項，從詞庫選詞新增元素、成員與訊息、選兩端新增關係，不需要拖曳；檢查結果逐項列出並以 role="status" 宣告，比記法本身嚴格的規則都標明「本課的規則」' } });
+      accessibility: { keyboard: true, textAlternative: '每張圖下方都有文字版（使用案例圖的每個參與者、使用案例與系統邊界，每條關係的種類、方向與條件；類別圖的每個類別與它的屬性和操作、多重性；循序圖依先後列出的每一則訊息與片段；活動圖的每個步驟、泳道與控制流的守衛；狀態圖每條轉移的事件、守衛與動作、每個狀態忽略的事件，以及狀態表；架構圖由上到下的每一層、每個元素的種類，以及每條關係由誰指向誰）；編輯器是有標籤的表單控制項，從詞庫選詞新增元素、成員與訊息、選兩端新增關係，不需要拖曳；檢查結果逐項列出並以 role="status" 宣告，比記法本身嚴格的規則都標明「本課的規則」' } });
   });
   it('accepts written SA lessons now, and still rejects a lesson of an island that is not a curriculum island', () => {
     const prepared = 'is prepared for authoring, not a curriculum island yet';

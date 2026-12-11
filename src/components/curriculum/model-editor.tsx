@@ -8,7 +8,8 @@ import { lifelineText } from '@/lib/model/sequence';
 import { keepMessages } from '@/lib/model/sequence-edit';
 import type { ModelDiagram, ModelExercise, ModelGroup } from '@/lib/model/types';
 import { ModelDiagramView, ModelLegend } from './model-diagram';
-import { KindSelect, kindsOf, MemberForm, MemberList, nextId } from './model-editor-class';
+import { KindSelect, kindsOf, MemberForm, MemberList, nextId, offeredKinds } from './model-editor-class';
+import { GroupMove } from './model-editor-component';
 import { RelationParts } from './model-editor-edges';
 import { SequenceParts } from './model-editor-sequence';
 import { IgnoredEvents } from './model-editor-state';
@@ -30,7 +31,8 @@ import styles from './model-editor.module.css';
  * `view` and `refines` are never edited. MD3 (model-editor-class.tsx): members, multiplicities, and an element's kind.
  * MD4 (model-editor-sequence.tsx): messages in order and the fragments around them take the place of relationships.
  * MD5: the relationships are model-editor-edges.tsx; model-editor-state.tsx has a transition's guard and action and the
- * events a state ignores.
+ * events a state ignores. MD6: an architecture's kinds are only those the exercise's terms may be, and its layers move
+ * up and down (model-editor-component.tsx).
  */
 
 /** The exercise's diagrams are plain data: a copy, so editing never touches the lesson's own. */
@@ -49,7 +51,8 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
   const [previous, setPrevious] = useState<ModelDiagram>();
   const [result, setResult] = useState<ModelCheck>();
   const [said, setSaid] = useState('');
-  const [addKind, setAddKind] = useState(Object.keys(p.nodes)[0]);
+  const elementKinds = offeredKinds(p, exercise);
+  const [addKind, setAddKind] = useState(elementKinds[0]);
   const [addTerm, setAddTerm] = useState('');
   const [addWhere, setAddWhere] = useState<string>();
   // Focus after a change goes to the control marked with that key (data-focus may hold several keys).
@@ -67,7 +70,6 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
   };
 
   // ---- adding an element: a kind, then a term offered as that kind and not drawn yet -------------------------------
-  const elementKinds = [...Object.keys(p.nodes), ...Object.keys(p.groups)];
   const full = (kind: string) => Object.hasOwn(p.groups, kind) && groups.filter(g => g.kind === kind).length >= p.groups[kind].max;
   const drawn = new Set([...diagram.nodes, ...groups].map(x => normName(x.name)));
   const offered = full(addKind) ? [] : exercise.terms.filter(t => t.kinds.includes(addKind) && !drawn.has(normName(t.name)));
@@ -78,9 +80,9 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
     ? groups.filter(g => g.kind === within(kind))
     : groups.filter(g => !Object.values(p.groups).some(x => x.within === g.kind) || !groups.some(l => l.in === g.id));
   const groupText = (g: ModelGroup) => `在${kindLabel(p, g.kind)}${quote(g.name)}內`;
-  const outsideText = (kind: string) => `不在任何${[...new Set((within(kind) ? [within(kind)!] : Object.keys(p.groups)).map(k => kindLabel(p, k)))].join('或')}裡`;
+  const outsideText = (kind: string) => `不在任何${[...new Set((within(kind) ? [within(kind)!] : Object.keys(p.groups).filter(k => elementKinds.includes(k))).map(k => kindLabel(p, k)))].join('或')}裡`;
   const places = p.placeOnAdd ? holders(addKind) : [];
-  const place = addWhere === '' ? undefined : places.find(g => g.id === addWhere) ?? places[0];
+  const place = addWhere === '' ? undefined : places.find(g => g.id === addWhere) ?? (Object.hasOwn(p.groups, addKind) || p.insideByDefault.includes(addKind) ? places[0] : undefined);
   function addElement() {
     if (!term) return;
     const kind = kindLabel(p, addKind);
@@ -183,6 +185,7 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
                 {pools.map(g => <option key={g.id} value={g.id}>{groupText(g)}</option>)}
                 <option value="">{outsideText(group.kind)}</option>
               </select></label>}
+            {group && <GroupMove diagram={diagram} group={group} change={change}/>}
             <button type="button" className={styles.button} data-focus={placed ? undefined : `row:${r.id}`} aria-label={`刪除元素：${r.name}`} onClick={() => removeElement(r.id)}>
               <Trash2 size={16} aria-hidden/>刪除</button>
           </div>

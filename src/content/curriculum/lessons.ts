@@ -652,8 +652,8 @@ export function cloudFromBlueprint(lessonId: string, summary: string, minutes: n
  * row: process-model on model-diagram alone. MD3 (2026-12-11) builds class diagrams and lets program-code pair with
  * model-diagram and case-analysis, so SA08 (class diagrams) has its row, with program-code as its †. MD4 (2026-12-11)
  * builds sequence diagrams, so SA09 has its row. MD5 (2026-12-11) builds activity diagrams and state machines, so SA10
- * has its row; SA11 (design principles) has one on MD3 with its †, and needs nothing more. SA12 on wait for MD6 and
- * the case-analysis stages.
+ * has its row; SA11 (design principles) has one on MD3 with its †, and needs nothing more. MD6 (2026-12-12) builds
+ * architecture diagrams, so SA12 has its row; the rest wait for a lesson before them or for CA5 and CA6.
  */
 type SaShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const caseLesson = (blueprint: string, activity: string, stages: string[]): SaShape => ({ blueprint, activity, capabilities: ['case-analysis'], visualization: 'none', stages });
@@ -674,6 +674,8 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
   SA10: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram'], optional: ['program-code'], visualization: 'none', stages: ['MD1', 'MD2', 'MD5'] },
   // SA-3 (2026-12-11): the design principles are a program lesson (the refactoring exercise in four languages) with its † (§14.1a, 1), class diagrams on MD3.
   SA11: { blueprint: 'uml-designer', activity: 'uml-designer', capabilities: ['model-diagram', 'program-code'], visualization: 'none', stages: ['MD1', 'MD3'] },
+  // MD6 (2026-12-12): architecture diagrams, one style at a time, and a weighted comparison of styles (CA1). The blueprint's architecture-diagram is the uml-designer activity here.
+  SA12: { blueprint: 'architecture-diagram', activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', stages: ['MD1', 'MD6', 'CA1'] },
 };
 /**
  * The case-analysis engine stages that exist (SA0 §7): CA1 (core), CA2 (decision tables) and CA3 (finance), built in SA-0a;
@@ -688,9 +690,10 @@ export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4',
  * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3 (class
  * diagrams: members, multiplicities, the class grid; program-code pairing), built 2026-12-11; MD4 (sequence diagrams:
  * control and replies, fragments, scenarios, the class diagram beside), built 2026-12-11; MD5 (activity diagrams, and
- * state machines that run), built 2026-12-11; MD6 is not built.
+ * state machines that run), built 2026-12-11; MD6 (architecture diagrams: styles, C4's context and container views,
+ * what a change affects), built 2026-12-12.
  */
-export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3', 'MD4', 'MD5'];
+export const MODEL_STAGES_BUILT: readonly string[] = ['MD1', 'MD2', 'MD3', 'MD4', 'MD5', 'MD6'];
 /**
  * The engine stages of each capability a systems-analysis lesson may need, and which of them are built. MIS-0:
  * case-analysis stages go to two digits (CA10, CA11 in MIS0_CASE_ANALYSIS_CAPABILITY.md §5), which the pattern accepts;

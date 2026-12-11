@@ -30,6 +30,7 @@ export { POOL_HEAD, type FlowNodeLayout, type FlowShape } from './flow-shapes';
  * way, like a DFD's. An element's relationships with itself are one loop above it, their texts one above the other.
  * SA-3a: a state machine (`labelColumns`) has many labels, so between two columns there is one more, where each label has
  * a slot of its own on its run; step 6 is not needed, and no label touches another, a shape or a line.
+ * MD6: an architecture diagram is laid out by component-layout.ts, which calls this.
  */
 
 export interface BandLayout extends BoxLayout { group?: ModelGroup }

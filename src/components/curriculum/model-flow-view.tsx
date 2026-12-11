@@ -1,10 +1,13 @@
 import type { Point } from '@/lib/diagram/geometry';
+import { layoutComponent } from '@/lib/model/component-layout';
 import { dfdNumbers } from '@/lib/model/dfd';
 import { layoutFlow, POOL_HEAD, type FlowEdgeLayout, type FlowNodeLayout } from '@/lib/model/flow-layout';
+import { kindLabel, profileOf } from '@/lib/model/profiles';
 import { lineText } from '@/lib/model/state';
 import { isDefaultFlow } from '@/lib/model/text';
 import type { ModelContext, ModelDiagram, ModelNode } from '@/lib/model/types';
 import styles from './db-activities.module.css';
+import { ComponentShape } from './model-component-view';
 import { BAD, INK, PAPER, SHAPE } from './model-style';
 
 /*
@@ -18,9 +21,12 @@ import { BAD, INK, PAPER, SHAPE } from './model-style';
  * MD5, UML activity diagrams and state machines: a filled circle is an initial node, one inside a ring a final node, a
  * plain diamond a decision or a merge, a thick bar a fork or a join, and a partition a band like a lane. Their lines have
  * open arrows, with a flow's guard in brackets and a transition's 「事件 [守衛] / 動作」.
+ * MD6, architecture diagrams: the shapes are model-component-view.tsx's; publishing and subscribing are dashed lines, a
+ * pipe a thick one, and a layer a band like a lane (a dashed one is the system's boundary).
  */
 
 const TEXT_BELOW = 13;
+const DASHED = ['message', 'publish', 'subscribe'];
 
 function Arrow({ at, out, open }: { at: Point; out: Point; open?: boolean }) {
   const n = { x: -out.y, y: out.x }, p = (d: number, s: number) => `${at.x + out.x * d + n.x * s},${at.y + out.y * d + n.y * s}`;
@@ -32,7 +38,7 @@ function EdgeView({ e, bad, slash, text, open }: { e: FlowEdgeLayout; bad: boole
   const [a, b] = pts, len = Math.hypot(b.x - a.x, b.y - a.y) || 1, dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
   const s = { x: a.x + dir.x * 10, y: a.y + dir.y * 10 };
   return <g>
-    <path d={line} style={{ ...INK, ...message ? { strokeDasharray: '6 4' } : {} }}/>
+    <path d={line} style={{ ...INK, ...DASHED.includes(e.edge.kind) ? { strokeDasharray: '6 4' } : {}, ...e.edge.kind === 'pipe' ? { strokeWidth: 3.4 } : {} }}/>
     {bad && <path d={line} style={BAD}/>}
     {message && <circle cx={a.x + dir.x * 4} cy={a.y + dir.y * 4} r={4} style={PAPER}/>}
     {slash && <path style={INK} d={`M${s.x - 4 - dir.y * 5},${s.y + 4 + dir.x * 5} L${s.x + 4 + dir.y * 5},${s.y - 4 - dir.x * 5}`}/>}
@@ -41,7 +47,7 @@ function EdgeView({ e, bad, slash, text, open }: { e: FlowEdgeLayout; bad: boole
   </g>;
 }
 
-function NodeView({ n, s, number }: { n: ModelNode; s: FlowNodeLayout; number?: string }) {
+function NodeView({ n, s, number, kind }: { n: ModelNode; s: FlowNodeLayout; number?: string; kind: string }) {
   const cx = s.sx + s.sw / 2, cy = s.sy + s.sh / 2;
   const below = <text x={s.x + s.width / 2} y={s.sy + s.sh + TEXT_BELOW} textAnchor="middle" dominantBaseline="middle" className={styles.erName}>{n.name}</text>;
   const inside = (y = cy) => <text x={cx} y={y} textAnchor="middle" dominantBaseline="middle" className={styles.erName}>{n.name}</text>;
@@ -79,22 +85,25 @@ function NodeView({ n, s, number }: { n: ModelNode; s: FlowNodeLayout; number?: 
       </g>;
     case 'external':
       return <g><rect x={s.sx} y={s.sy} width={s.sw} height={s.sh} style={{ ...SHAPE, strokeWidth: 2 }}/>{inside(cy + 1)}</g>;
+    case 'part': case 'cylinder': case 'queue': case 'person':
+      return <ComponentShape n={n} s={s} kind={kind}/>;
     default:
       return <g><rect x={s.sx} y={s.sy} width={s.sw} height={s.sh} rx={10} style={SHAPE}/>{inside(cy + 1)}</g>;
   }
 }
 
-/** The SVG of a BPMN, DFD, activity or state diagram; `context` holds the diagrams a DFD's numbers come from. */
+/** The SVG of a BPMN, DFD, activity, state or architecture diagram; `context` holds the diagrams a DFD's numbers come from. */
 export function FlowDiagramSvg({ diagram, label, bad, context }: { diagram: ModelDiagram; label: string; bad: (id: string) => boolean; context?: ModelContext }) {
-  const layout = layoutFlow(diagram), numbers = dfdNumbers(diagram, context ?? {}), uml = diagram.notation === 'activity' || diagram.notation === 'state';
+  const component = diagram.notation === 'component', layout = component ? layoutComponent(diagram) : layoutFlow(diagram), p = profileOf(diagram);
+  const numbers = dfdNumbers(diagram, context ?? {}), uml = component || diagram.notation === 'activity' || diagram.notation === 'state';
   return <svg viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height} role="img" aria-label={label} className={styles.erSvg}>
-    {layout.pools.filter(p => p.lanes).map(p => <g key={p.id}>
-      <rect x={p.x} y={p.y} width={p.width} height={p.height} rx={4} style={{ ...INK, strokeWidth: 2 }}/>
-      {bad(p.id) && <rect x={p.x - 4} y={p.y - 4} width={p.width + 8} height={p.height + 8} rx={6} style={BAD}/>}
-      <text x={p.x + 10} y={p.y + POOL_HEAD / 2 + 1} dominantBaseline="middle" className={styles.erName}>{p.group.name}</text>
+    {layout.pools.filter(q => q.lanes).map(q => <g key={q.id}>
+      <rect x={q.x} y={q.y} width={q.width} height={q.height} rx={4} style={{ ...INK, strokeWidth: 2 }}/>
+      {bad(q.id) && <rect x={q.x - 4} y={q.y - 4} width={q.width + 8} height={q.height + 8} rx={6} style={BAD}/>}
+      <text x={q.x + 10} y={q.y + POOL_HEAD / 2 + 1} dominantBaseline="middle" className={styles.erName}>{q.group.name}</text>
     </g>)}
     {layout.bands.filter(b => b.group).map(b => <g key={b.id}>
-      <rect x={b.x} y={b.y} width={b.width} height={b.height} style={{ ...INK, strokeWidth: b.group!.kind === 'pool' ? 2 : 1 }}/>
+      <rect x={b.x} y={b.y} width={b.width} height={b.height} style={{ ...INK, strokeWidth: b.group!.kind === 'pool' ? 2 : 1, ...b.group!.kind === 'boundary' ? { strokeDasharray: '8 4' } : {} }}/>
       <path style={{ ...INK, strokeWidth: 1 }} d={`M${b.x + layout.labelWidth},${b.y} V${b.y + b.height}`}/>
       {bad(b.id) && <rect x={b.x - 3} y={b.y - 3} width={b.width + 6} height={b.height + 6} style={BAD}/>}
       <text x={b.x + 10} y={b.y + b.height / 2} dominantBaseline="middle" className={styles.erName}>{b.group!.name}</text>
@@ -103,7 +112,7 @@ export function FlowDiagramSvg({ diagram, label, bad, context }: { diagram: Mode
     {diagram.nodes.map(n => {
       const s = layout.nodes.get(n.id)!;
       return <g key={n.id}>
-        <NodeView n={n} s={s} number={numbers.get(n.id)}/>
+        <NodeView n={n} s={s} number={numbers.get(n.id)} kind={kindLabel(p, n.kind)}/>
         {bad(n.id) && <rect x={s.x - 4} y={s.y - 4} width={s.width + 8} height={s.height + 8} rx={6} style={BAD}/>}
       </g>;
     })}
