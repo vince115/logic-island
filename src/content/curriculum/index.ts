@@ -133,6 +133,8 @@ import { MIS11 } from './content/MIS11';
 import { MIS12 } from './content/MIS12';
 import { MIS13 } from './content/MIS13';
 import { MIS14 } from './content/MIS14';
+import { MIS15 } from './content/MIS15';
+import { MIS16 } from './content/MIS16';
 import { AIF01 } from './content/AIF01';
 import { AIF02 } from './content/AIF02';
 import { AIF03 } from './content/AIF03';
@@ -432,7 +434,7 @@ export const curriculum: Curriculum = {
     CN01, CN02, CN03, CN04, CN05, CN06, CN07, CN08, CN09, CN10,
     CN11, CN12, CN13, CN14, CN15, CN16, CN17, CN18, CN19, CN20,
     SA01, SA02, SA03, SA04, SA05, SA06, SA07, SA08, SA09, SA10, SA11, SA12, SA13, SA14, SA15, SA16, SA17, SA18, SA19, SA20,
-    MIS01, MIS02, MIS03, MIS04, MIS05, MIS06, MIS07, MIS08, MIS09, MIS10, MIS11, MIS12, MIS13, MIS14,
+    MIS01, MIS02, MIS03, MIS04, MIS05, MIS06, MIS07, MIS08, MIS09, MIS10, MIS11, MIS12, MIS13, MIS14, MIS15, MIS16,
     AIF01, AIF02, AIF03, AIF04, AIF05, AIF06, AIF07, AIF08, AIF09, AIF10,
     AIF11, AIF12, AIF13, AIF14, AIF15, AIF16, AIF17, AIF18, AIF19, AIF20,
     LNX01, LNX02, LNX03, LNX04, LNX05, LNX06, LNX07,
