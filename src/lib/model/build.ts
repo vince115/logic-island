@@ -76,6 +76,16 @@ export function activity(spec: { partitions?: string[]; nodes: [kind: string, na
   return { notation: 'activity', nodes, edges: links(nodes, (spec.flows ?? []).map(([from, to, guard]): Link => ['flow', from, to, guard]), prefix), ...groups.length ? { groups } : {} };
 }
 
+/**
+ * MD6: an architecture diagram from names: layers from top to bottom (or the boundary of the system a container diagram
+ * opens), elements [kind, name, the layer or boundary it is in] and relationships [kind, from, to, words on the line].
+ */
+export function architecture(spec: { layers?: string[]; boundary?: string; nodes: [kind: string, name: string, where?: string][]; links?: Link[]; view?: ModelDiagram['view']; refines?: ModelDiagram['refines'] }, prefix = ''): ModelDiagram {
+  const groups: ModelGroup[] = [...(spec.layers ?? []).map(name => ['layer', name]), ...spec.boundary ? [['boundary', spec.boundary]] : []].map(([kind, name], i) => ({ id: `${prefix}g${i + 1}`, kind, name }));
+  const nodes: ModelNode[] = spec.nodes.map(([kind, name, where], i) => ({ id: `${prefix}n${i + 1}`, kind, name, ...where ? { in: groups.find(g => g.name === where)?.id ?? `missing:${where}` } : {} }));
+  return { notation: 'component', nodes, edges: links(nodes, spec.links ?? [], prefix), ...groups.length ? { groups } : {}, ...spec.view ? { view: spec.view } : {}, ...spec.refines ? { refines: spec.refines } : {} };
+}
+
 /** MD5: a transition's text as it is written: 「付款 [金額正確] / 寄收據」. */
 function transition(text: string): Pick<ModelEdge, 'label' | 'guard' | 'action'> {
   const m = /^([^[\]/]*)(?:\[([^\]]*)\])?\s*(?:\/(.*))?$/.exec(text);

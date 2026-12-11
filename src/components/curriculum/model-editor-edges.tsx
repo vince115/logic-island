@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { ArrowLeftRight, Plus, Trash2 } from 'lucide-react';
-import { kindLabel, PROFILES, quote } from '@/lib/model/profiles';
+import { kindLabel, mayJoin, mayStart, PROFILES, quote } from '@/lib/model/profiles';
 import type { ModelDiagram, ModelEdge, ModelExercise } from '@/lib/model/types';
-import { EndSelects, endsOf, endsText, nextId, type Change, type Ends } from './model-editor-class';
+import { EndSelects, endsOf, endsText, nextId, offeredKinds, type Change, type Ends } from './model-editor-class';
 import { DoesSelects, doesOf, NOTHING, type Does } from './model-editor-state';
 import activities from './db-activities.module.css';
 import styles from './model-editor.module.css';
@@ -12,11 +12,13 @@ import styles from './model-editor.module.css';
 /*
  * MD1–MD3's relationships in the structured editor (model-editor.tsx; a sequence diagram has model-editor-sequence.tsx
  * instead), moved here unchanged in MD5: adding one by choosing only legal kinds and ends, then a row for each with its
- * label, its multiplicities (MD3), its direction and a delete button. MD5 adds a transition's guard and action.
+ * label, its multiplicities (MD3), its direction and a delete button. MD5 adds a transition's guard and action. MD6: only
+ * the kinds of relationship that may join two of the exercise's kinds of element, where the notation says so.
  */
 export function RelationParts({ exercise, diagram, change, violations, checked, id }: { exercise: ModelExercise; diagram: ModelDiagram; change: Change; violations: ReadonlyMap<string, readonly string[]>; checked: boolean; id: string }) {
   const p = PROFILES[diagram.notation];
-  const [relKind, setRelKind] = useState(Object.keys(p.edges)[0]);
+  const kinds = offeredKinds(p, exercise), relKinds = Object.keys(p.edges).filter(k => !p.kindsFromTerms || kinds.some(a => kinds.some(b => mayJoin(p.edges[k], a, b))));
+  const [relKind, setRelKind] = useState(relKinds[0]);
   const [relFrom, setRelFrom] = useState('');
   const [relTo, setRelTo] = useState('');
   const [relLabel, setRelLabel] = useState('');
@@ -26,9 +28,9 @@ export function RelationParts({ exercise, diagram, change, violations, checked, 
 
   // Adding a relationship: a kind, then two ends the profile allows for it.
   const info = p.edges[relKind];
-  const fromOptions = diagram.nodes.filter(n => info.ends.some(([f]) => f === n.kind));
+  const fromOptions = diagram.nodes.filter(n => mayStart(info, n.kind));
   const from = fromOptions.find(n => n.id === relFrom) ?? fromOptions[0];
-  const toOptions = from ? diagram.nodes.filter(n => (info.self || n.id !== from.id) && info.ends.some(([f, t]) => f === from.kind && t === n.kind)) : [];
+  const toOptions = from ? diagram.nodes.filter(n => (info.self || n.id !== from.id) && mayJoin(info, from.kind, n.kind)) : [];
   const to = toOptions.find(n => n.id === relTo) ?? toOptions.find(n => n.id !== from.id) ?? toOptions[0];
   const labelled = (x: typeof info | undefined) => !!x?.labelName && (!x.labelOptional || !!exercise.labels?.length);
   const roles = info.roles ?? (info.directed ? ['從', '到'] : ['一端', '另一端']);
@@ -74,7 +76,7 @@ export function RelationParts({ exercise, diagram, change, violations, checked, 
       <legend>新增關係</legend>
       <label className={styles.field}><span>種類</span>
         <select data-focus="rel-kind" aria-label="新增關係的種類" value={relKind} onChange={ev => { setRelKind(ev.target.value); setRelFrom(''); setRelTo(''); setRelLabel(''); setRelEnds({ from: '', to: '' }); setRelDoes(NOTHING); }}>
-          {Object.entries(p.edges).map(([k, x]) => <option key={k} value={k}>{x.label}（{x.option ?? x.endsText}）</option>)}
+          {relKinds.map(k => <option key={k} value={k}>{p.edges[k].label}（{p.edges[k].option ?? p.edges[k].endsText}）</option>)}
         </select></label>
       <label className={styles.field}><span>{roles[0]}</span>
         <select aria-label={`新增關係：${roles[0]}`} value={from?.id ?? ''} onChange={ev => { setRelFrom(ev.target.value); setRelTo(''); }} disabled={!fromOptions.length}>
@@ -94,13 +96,14 @@ export function RelationParts({ exercise, diagram, change, violations, checked, 
       <button type="button" className={styles.button} onClick={addEdge} disabled={!from || !to}><Plus size={16} aria-hidden/>新增關係</button>
     </fieldset>
     <ul className={styles.rows} aria-label="圖上的關係">{diagram.edges.map(e => {
-      const x = p.edges[e.kind], twins = diagram.edges.filter(y => y.kind === e.kind && y.from === e.from && y.to === e.to), bad = violations.has(e.id), labelId = `${id}-${e.id}-label`;
-      // The controls of one of several relationships with the same kind and ends say which one (a state may have several transitions to another).
-      const text = twins.length > 1 ? `${edgeText(e)}（第 ${twins.indexOf(e) + 1} 條）` : edgeText(e);
+      const x = p.edges[e.kind], same = diagram.edges.filter(y => y.from === e.from && y.to === e.to), twins = same.filter(y => y.kind === e.kind), bad = violations.has(e.id), labelId = `${id}-${e.id}-label`;
+      // The controls of one of several relationships between the same ends say which one: its kind (MD6: a part reads and writes the
+      // same database), and which of that kind (a state may have several transitions to another).
+      const text = `${edgeText(e)}${same.length > twins.length ? `（${kindLabel(p, e.kind)}）` : ''}${twins.length > 1 ? `（第 ${twins.indexOf(e) + 1} 條）` : ''}`;
       // Reversing is offered only where the reversed ends are legal too (all of the use-case kinds).
       const kindOf = (nodeId: string) => diagram.nodes.find(n => n.id === nodeId)?.kind;
       const named = labelled(x), first = named || !!x?.multiplicity;
-      const reversible = !!x?.directed && e.from !== e.to && x.ends.some(([f, t]) => f === kindOf(e.to) && t === kindOf(e.from));
+      const reversible = !!x?.directed && e.from !== e.to && mayJoin(x, kindOf(e.to) ?? '', kindOf(e.from) ?? '');
       return <li key={e.id}><fieldset className={activities.term} data-ok={checked ? !bad : undefined}>
         <legend>{kindLabel(p, e.kind)}：{edgeText(e)}{endsText(e.ends)}{written(e)}</legend>
         <div className={styles.rowControls}>

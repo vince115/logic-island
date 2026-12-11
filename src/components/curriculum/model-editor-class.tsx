@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { memberText, MEMBER_LABELS, sameMember, VISIBILITIES, VISIBILITY_NAMES } from '@/lib/model/class';
 import { DEFAULT_MULTIPLICITIES } from '@/lib/model/multiplicity';
-import { kindLabel, normName, PROFILES, quote } from '@/lib/model/profiles';
+import { kindLabel, normName, PROFILES, quote, type NotationProfile } from '@/lib/model/profiles';
 import type { ModelDiagram, ModelEdge, ModelExercise, ModelMember, ModelNode, ModelVisibility } from '@/lib/model/types';
 import styles from './model-editor.module.css';
 
@@ -93,12 +93,15 @@ export function MemberList({ exercise, diagram, node, change }: { exercise: Mode
   </li>)}</ul>;
 }
 
+/** The kinds of element and group an exercise asks for (MD6: only those its terms are offered as, where the notation says so). */
+export const offeredKinds = (p: NotationProfile, exercise: ModelExercise) => [...Object.keys(p.nodes), ...Object.keys(p.groups)].filter(k => !p.kindsFromTerms || exercise.terms.some(t => t.kinds.includes(k)));
+
 /** The kinds an element may be changed to: those its term is offered as that can hold the members it has (none when there is only one). */
 export function kindsOf(exercise: ModelExercise, diagram: ModelDiagram, node: ModelNode): string[] {
   const p = PROFILES[diagram.notation];
-  if (!p.members) return [];
+  if (!p.members && !p.kindsFromTerms) return [];
   const kinds = (exercise.terms.find(t => normName(t.name) === normName(node.name))?.kinds ?? [])
-    .filter(k => k === node.kind || (Object.hasOwn(p.nodes, k) && (node.members ?? []).every(m => p.members![k]?.includes(m.kind))));
+    .filter(k => k === node.kind || (Object.hasOwn(p.nodes, k) && (node.members ?? []).every(m => p.members?.[k]?.includes(m.kind))));
   return kinds.length > 1 ? kinds : [];
 }
 

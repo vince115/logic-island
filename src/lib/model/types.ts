@@ -8,12 +8,12 @@
  * levels, numbering, balancing and `refines`, the layered layout, path assertions and fixed diagrams, "MD2 實作紀錄"),
  * MD3 (class diagrams: members, multiplicities at both ends, the class grid, "MD3 實作紀錄") and MD4 (sequence diagrams:
  * lifelines, messages in order, combined fragments, scenarios, "MD4 實作紀錄") and MD5 (activity diagrams on the flow
- * core; state machines: events, guards, actions, ignored events, runs, the state table, "MD5 實作紀錄"). MD6 adds
- * notations, rules and assertions.
+ * core; state machines: events, guards, actions, ignored events, runs, the state table, "MD5 實作紀錄") and MD6
+ * (architecture diagrams with layers, C4's context and container views, and what a change affects, "MD6 實作紀錄").
  */
 
-/** The notations built so far (MD1: use-case; MD2: bpmn, dfd; MD3: class; MD4: sequence; MD5: activity, state; component comes later). */
-export const MODEL_NOTATIONS = ['use-case', 'bpmn', 'dfd', 'class', 'sequence', 'activity', 'state'] as const;
+/** The notations (MD1: use-case; MD2: bpmn, dfd; MD3: class; MD4: sequence; MD5: activity, state; MD6: component, architecture diagrams). */
+export const MODEL_NOTATIONS = ['use-case', 'bpmn', 'dfd', 'class', 'sequence', 'activity', 'state', 'component'] as const;
 export type ModelNotation = typeof MODEL_NOTATIONS[number];
 
 /** MD3: what a class holds: attributes and operations; an enumeration holds its values (`literal`). */
@@ -36,7 +36,7 @@ export interface ModelNode { id: string; kind: string; name: string; in?: string
  * its `guard` and `action`.
  */
 export interface ModelEdge { id: string; kind: string; from: string; to: string; label?: string; ends?: { from?: string; to?: string }; guard?: string; action?: string }
-/** A group drawn around elements: a use-case diagram's system boundary, a BPMN pool or lane (MD2: a lane may be `in` a pool). */
+/** A group drawn around elements: a use-case diagram's system boundary, a BPMN pool or lane (MD2: a lane may be `in` a pool), an architecture's layer (MD6: from top to bottom in the order of `groups`). */
 export interface ModelGroup { id: string; kind: string; name: string; in?: string }
 /** MD4: one part of a fragment: the guard under which it happens and the messages it covers, from the first to the last (message ids). */
 export interface ModelOperand { guard: string; first: string; last: string }
@@ -53,10 +53,10 @@ export interface ModelDiagram {
   /** MD5, state: the events the machine knows (whichever its transitions name besides), and those a state ignores on purpose. */
   events?: string[];
   ignores?: { node: string; event: string }[];
-  /** MD2, DFD: this diagram decomposes the process `node` (its id) of the diagram `diagram` (an example's or a fixed diagram's id). */
+  /** MD2, DFD: this diagram decomposes the process `node` (its id) of the diagram `diagram` (an example's or a fixed diagram's id). MD6: a C4 container diagram opens the system `node` of a context diagram. */
   refines?: { diagram: string; node: string };
-  /** MD2, DFD: the context diagram (level 0: the whole system as one process, no data stores). */
-  view?: 'context';
+  /** MD2, DFD: the context diagram (level 0: the whole system as one process, no data stores). MD6, architecture: C4's context or container diagram. */
+  view?: 'context' | 'container';
 }
 /** MD2: other diagrams a diagram's rules may read (DFD balancing reads the level above), by example or fixed-diagram id. */
 export type ModelContext = Readonly<Record<string, ModelDiagram>>;
@@ -84,7 +84,8 @@ export type ModelRuleScope = 'standard' | 'lesson';
  * these and no other labelled message); fragment: a fragment of that kind with exactly these parts, each by its guard,
  * and the labelled messages it covers. MD5: edge may ask for a transition's `guard` and `action` ('' for none); run:
  * the state machine takes these events one by one and ends in the state named `ends`, or refuses the event number
- * `refuses` (from 1) after taking those before it (`hidden`: the sequence is not told when it fails).
+ * `refuses` (from 1) after taking those before it (`hidden`: the sequence is not told when it fails). MD6: impact: a
+ * change of the element `of` affects exactly the elements `is`, or none of `spares` (impact.ts: who depends on it).
  */
 export type ModelAssertion = { id: string; label: string; hint?: string } & (
   | { check: 'node'; name: string; kind?: string; in?: string }
@@ -101,6 +102,7 @@ export type ModelAssertion = { id: string; label: string; hint?: string } & (
   | { check: 'order'; messages: readonly string[]; given?: ModelScenario; exact?: boolean }
   | { check: 'fragment'; kind: string; parts: readonly { guard: string; messages?: readonly string[] }[] }
   | { check: 'run'; events: readonly ModelEvent[]; ends?: string; refuses?: number; hidden?: boolean }
+  | { check: 'impact'; of: string; is?: readonly string[]; spares?: readonly string[] }
 );
 export type ModelAssertionKind = ModelAssertion['check'];
 
@@ -112,6 +114,8 @@ export interface ModelDiagramExample {
   shows?: string[];
   /** MD4, sequence: the reader may choose a scenario and step through the messages it sends. MD5, state: the reader may send events one by one. */
   play?: boolean;
+  /** MD6, class and architecture: elements (by name) whose change the page follows: the engine says which elements depend on each, directly or not. */
+  impact?: string[];
 }
 
 /** MD2: a read-only diagram an exercise shows beside the editor (SA07's context diagram); cross-diagram rules read it. */
@@ -158,4 +162,6 @@ export const MODEL_LIMITS = { nodes: 30, edges: 50, groups: 8, terms: 40, labels
   /** MD4: messages and fragments of a sequence diagram, how deep fragments nest, the parts of one fragment, and the guards offered. */
   messages: 24, fragments: 6, nesting: 3, operands: 4, guards: 12,
   /** MD5: a state machine's states and events, the actions offered, the events of one run, and those the reader may send. */
-  states: 12, events: 8, actions: 12, run: 12, play: 20 } as const;
+  states: 12, events: 8, actions: 12, run: 12, play: 20,
+  /** MD6: the elements of an example whose change the page follows. */
+  impact: 6 } as const;
