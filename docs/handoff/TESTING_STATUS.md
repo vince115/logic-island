@@ -107,6 +107,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 之後合併 main `dc7641b`（#167、#168）：只有文件與 `docs/planning/evidence` 的檔案，沒有衝突，程式、課程與測試都沒有變。
 
+再合併 main `bcaa226`（#169 GOV-01、#170 ENG-ML1a）之後的樹 `eb317d6`：
+
+- 衝突只有本檔（兩邊各加一段，都保留）。
+- TypeScript 通過；ESLint 0 個錯誤（12 個警告）；兩份進度文件 `--check` 都是最新。
+- Vitest 完整：214 檔、6184 passed／430 skipped／0 failed。
+- Production build 377 個 HTML。初始 JavaScript：`/` 220,844 B、`/curriculum` 206,583 B、`/regions/design` 204,121 B，和合併前相同；課程頁 932,621 B，比合併前多 136 B（gzip），DSY06 與新的課一樣多，來自 #170 的課程頁元件。
+- E2E（同上 6 個 spec，桌機與手機）：**541 passed／9 skipped／0 failed**，前面修正的測試也通過。
+- 洩題掃描：`.next` 6893 段文字、`origin/main..eb317d6` 44 段文字，都沒有私有題目的內容。
+
 - 沒有涵蓋：Firefox、WebKit、真機、螢幕閱讀器。自動化檢查不等於符合無障礙規範；對比只量了面板檢查所列的文字與外框。
 
 ### ENG-ML1a：`ml-explorer` 能力與 data-explorer（2026-12-11，`ml/1-data-explorer`，疊在 main `2e30f8b`，之後合併 `dc7641b`（只有文件），+0）
