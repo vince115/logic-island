@@ -94,6 +94,11 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **E2E**（桌機＋手機 Chromium，2 個 worker；`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`）：247 項通過、1 項既有的跳過、0 項失敗。
   - **瀏覽器預覽**（隔離副本裡暫時把類別圖放進 F03，沒有提交）：375 px 用編輯器把整個參考圖做出來並通過檢查，沒有水平溢出與 console 錯誤。
   - **洩題掃描**：乾淨。兩個進度文件 `--check` 通過。
+- **合併 main `94cbe9a`（#170、#177、#171，已發布 345）之後重跑**（隔離副本，同樣的設定；合併提交 `e5ff0cb`）：
+  - 衝突在 `schema.ts`、`lesson-page.tsx`、`tests/mis-capability.test.ts` 與本檔：程式課的建模與分析練習、`ml-explorer` 的探索練習兩邊都保留；`tests/model-class-capability.test.tsx` 一則訊息改成 main 的新文字（python-code 的同伴多了 ml-explorer）。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）219 個檔案：6,680 項通過、14 項跳過（9 項既有、5 項是 `python-science`，只在 `ml-python` Job 執行）、0 項失敗。
+  - Production build：382 個 HTML，初始 JavaScript 與 main 相同（位元組數相同）；378 頁的 HTML 正規化後逐位元組相同，另外 4 頁仍只差在編輯器的樣式檔連結。
+  - E2E（同樣四個檔案，2 個 worker）：255 項通過、1 項既有的跳過、0 項失敗。洩題掃描乾淨；兩個進度文件 `--check` 通過。
 - **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會做類別圖練習（要等 SA08，見 SA0 §21.10）；Firefox、WebKit、螢幕閱讀器與真機。
 
 ### DSY-3：設計系統島 DSY07–DSY10（2026-12-11，批次 89，`dsy/3-batch`，從 main `2e30f8b` 開始，合併 main `dc7641b`）
