@@ -17,6 +17,12 @@ import styles from './model-editor.module.css';
 
 /** The editor's way of changing the diagram: the next diagram, what is said, and which control gets the focus. */
 export type Change = (next: ModelDiagram, message: string, focus?: string) => void;
+/** The next free id with that prefix. */
+export const nextId = (prefix: string, taken: readonly { id: string }[]) => {
+  let i = taken.length + 1;
+  while (taken.some(x => x.id === `${prefix}${i}`)) i++;
+  return `${prefix}${i}`;
+};
 
 const holds = (d: ModelDiagram, n: ModelNode) => PROFILES[d.notation].members?.[n.kind] ?? [];
 const withNode = (d: ModelDiagram, n: ModelNode): ModelDiagram => ({ ...d, nodes: d.nodes.map(x => x.id === n.id ? n : x) });

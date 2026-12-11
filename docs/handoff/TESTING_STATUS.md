@@ -82,6 +82,29 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ENG-MD4：`model-diagram` 的循序圖（MD4）（2026-12-11，`sa/md4-engine`，接在 ENG-MD3 之後）
+
+- **只有引擎與文件，沒有課**（+0）：UML 循序圖（生命線、同步與非同步訊息、回覆、建立訊息，alt／opt／loop 片段）的型別、規則、斷言、時序排版、繪製與結構化編輯器，依情境展開一則一則看送出的訊息，以及循序圖與類別圖兩個方向的對照。實作紀錄在 [SA0](../curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md) §22。SA09 從「等引擎」變成「可以撰寫」，沒有發布。
+- **改到的既有測試**（同樣嚴格，清單在 SA0 §22.2）：階段清單多了 MD4、`SA_SHAPES` 裡還沒寫的列是 SA08 與 SA09、類別圖的選用規則多一條。
+- **結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`，JDK 在 PATH）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - **完整 Vitest**（6 個 worker）：215 個檔案：6,660 項通過、9 項跳過（既有）、0 項失敗。
+  - **Production build**：378 個 HTML，初始 JavaScript 與 main 相同；374 頁的 HTML 逐位元組相同，另外 4 頁和 ENG-MD3 一樣只差在編輯器的樣式檔連結。延後載入的編輯器 chunk 由 34,301 變成 46,258 位元組（gzip）。
+  - **E2E**（桌機＋手機 Chromium，2 個 worker；`model-diagram`、`case-analysis`、`curriculum`、`phone-controls`）：247 項通過、1 項既有的跳過、0 項失敗。
+  - **瀏覽器預覽**（隔離副本裡暫時把循序圖放進 F03，沒有提交）：375 px 用編輯器把整個參考圖做出來並通過檢查，沒有水平溢出與 console 錯誤。
+- **合併 main `989c11d`（#172 等，已發布 345）之後重跑**（隔離副本，同樣的設定；合併提交 `340cc6d`）：
+  - 衝突只在 `tests/mis-capability.test.ts`：還沒建的階段以 MD5 為例，main 新增的例子保留。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）；完整 Vitest（6 個 worker）221 個檔案：6,744 項通過、14 項跳過（既有）、0 項失敗。
+  - Production build：382 個 HTML，正規化後全部與 main 逐位元組相同；CSS 規則相同；初始 JavaScript 的位元組數相同（課程頁 gzip 差 2 位元組）。延後載入的編輯器 chunk 由 108,846／34,294 變成 148,177／46,304 位元組（原始／gzip）。
+  - E2E（同樣四個檔案，2 個 worker）：255 項通過、1 項既有的跳過、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
+- **合併 main `45e0ef9`（#179 ML-1、#180 DSY-4，已發布 351）之後重跑**（隔離副本，同樣的設定；合併提交 `f831dca`）：
+  - 衝突只有兩份文件：本檔兩邊的紀錄都保留，進度文件由腳本重新產生。程式碼與測試自動合併。
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - 完整 Vitest（6 個 worker，221 個檔案、6,792 項）：第一次 6,749 項通過、42 項跳過、1 項失敗——`tests/world-review.test.tsx` 的 release build 測試在 5 秒的限制上逾時（5,003 ms）；單獨重跑，這個分支與 main 各兩次都是 9／9 通過（1.6–4.6 秒），這個 PR 沒有改它涵蓋的程式。第二次完整執行 **6,750 項通過、42 項跳過、0 項失敗**。跳過的是私有題庫 9 項與科學 Python 33 項（本機沒有 NumPy 等套件，由 CI 的 `ml-python` 執行）。
+  - Production build：388 個 HTML，正規化後全部與 main 逐位元組相同（包含用到 BPMN 編輯器的 DSY11）；CSS 規則與初始 JavaScript 的位元組數相同（課程頁 gzip 差 2 位元組）。
+  - E2E（同樣四個檔案，2 個 worker）：265 項通過、1 項既有的跳過、0 項失敗。洩題掃描（`origin/main..HEAD`）乾淨；兩個進度文件 `--check` 通過。
+- **沒有做**：E2E 的 `model-diagram.spec.ts` 還不會加訊息與片段（要等 SA09）；Firefox、WebKit、螢幕閱讀器與真機。
+
 ### DSY-4：設計系統島 DSY11–DSY12（2026-12-11，批次 90，`dsy/4-batch`，#180，從 main `94cbe9a` 開始）
 
 已發布 345 → 347／520，設計系統島 10 → 12／12（完成）。沒有新的能力、活動或引擎階段。在隔離副本（DSY-3 的 head `3f6cbe4` 加上本批，旗標關）完整驗證：
