@@ -1073,7 +1073,7 @@ MIS11 依 §4.2、§9.1 第 2 項不和 `case-analysis` 同課（沒有 †）�
 
 ### 20.1 改了什麼
 
-- **兩堂課**（已發布 383 → 385：分支從 main `cf876a7` 開始，開 PR 前併入 main `e8b0c8c`，即 ML14 的 #197）：MIS15 資訊安全管理與風險（60 分，進階）、MIS16 資訊倫理、隱私與法規（55 分，中級），內容見 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)。兩堂都只用已建好的階段，沒有新的能力、活動、引擎階段或套件。
+- **兩堂課**（已發布 384 → 386：分支從 main `cf876a7` 開始，開 PR 前併入 main `e8b0c8c`（ML14，#197）與 `2d9e299`（ML15，#199））：MIS15 資訊安全管理與風險（60 分，進階）、MIS16 資訊倫理、隱私與法規（55 分，中級），內容見 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)。兩堂都只用已建好的階段，沒有新的能力、活動、引擎階段或套件。
 - **`MIS_SHAPES`**：MIS15 是 `decision-simulation`（CA1、CA2、CA7、CA8），MIS16 是 `case-study-board`（CA1、CA2），活動都是 `case-analysis`。`misFromBlueprint` 仍拒絕 MIS17–MIS20。
 - **單元**：兩堂加入「治理、風險與法規」（MIS14–MIS16），單元的摘要跟著補上。
 - **資料來源的修正**：`course-production.json` 的批次 81（MIS10–MIS14）補上 `commit` `6c301ee`（#158 裡加入課程內容的 commit，原本是 `TBD`）與 `merged` `232be98`，批次 100（SA17–SA20）補上 `pr` `#198` 與 `merged` `cf876a7`，再用腳本重算 COURSE_PRODUCTION_PROGRESS：這九堂由「已完成（待合併）」改成「已發布」。批次 80、85（DSY）也還沒有 `merged`，屬於其他工作線，沒有在這一批修改，已告知協調者（批次 98 由 #197 補上了）。
