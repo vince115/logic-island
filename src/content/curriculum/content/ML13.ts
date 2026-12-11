@@ -580,7 +580,7 @@ else:
       statement: '讀入最多幾輪、學習率與一份切好的 CSV，用開店後的時間與有沒有下雨猜店裡的人數。只用訓練集訓練一個 `GradientBoostingRegressor`，設 `max_depth=2, random_state=0`，用驗證集的 MSE 選出最好的輪數，再報告那一輪的測試 MSE，以及「只猜訓練集平均」的測試 MSE。',
       inputFormat: '第一行是最多幾輪與學習率，以空白分隔。接下來是 CSV：欄名是 `part,hour,rain,people`，`part` 是 `train`、`validation` 或 `test`，三者交錯；`rain` 是 0 或 1。',
       outputFormat: '依序印：`best round`、輪數、`validation`、它的驗證 MSE；如果最好的就是最後一輪，加印一行 `still improving`；`test` 與那一輪的測試 MSE；`mean` 與只猜平均的測試 MSE。MSE 都印到小數第二位。三份資料有任何一份沒有列時，只印 `need train, validation and test rows`。',
-      constraints: ['最多 500 列，沒有空格；最多 200 輪', '驗證 MSE 並列時，選輪數最少的'],
+      constraints: ['最多 500 列，沒有空格；最多 200 輪', '驗證 MSE 並列時，選輪數最少的', '訓練資料照 CSV 的順序，特徵照 `hour`、`rain` 的順序餵給模型；順序不同，遇到一樣好的問題時會選得不同'],
       samples: [
         { kind: 'normal', input: '30 0.2\npart,hour,rain,people\ntest,6,0,28\ntest,3,1,29\nvalidation,8.5,0,38\ntest,7.5,0,29\ntrain,11,0,46\ntrain,0.5,0,24\nvalidation,10,0,59\ntrain,6,1,13\ntrain,5.5,1,27\ntest,6,1,16\ntrain,1.5,1,41\nvalidation,1,1,42\ntrain,9,0,36\nvalidation,8,0,39\ntrain,5,0,36\nvalidation,6.5,0,21\ntrain,4.5,1,27\ntest,5,1,17\ntest,2.5,1,45\ntrain,10,0,48\ntrain,6.5,1,23\nvalidation,7.5,0,29\n', output: 'best round 23 validation 56.90\ntest 75.02\nmean 114.94', note: '訓練集只有 10 列，所以還很不準，但比只猜平均好' },
       ],
