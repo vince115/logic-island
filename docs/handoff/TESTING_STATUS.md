@@ -95,7 +95,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **E2E**（桌機與 iPhone 13，Chromium，2 個 worker；`ml-lessons`、`phone-controls`、`curriculum`、`navigation`、`island-interactions`、`regional-world`、`home-databases`、`case-analysis`、`model-diagram`）：467 passed／14 skipped／**1 failed**。
   - 失敗的一項和 ML-4 無關：`model-diagram` 的 SA09（桌機）量到 `sa09-x-reserve` 的「預約紀錄」與「+ 排定順位()：int」超出方框。它時過時不過；單獨重跑同一項（桌機，1 個 worker，各 6 次），main `77e3b14` 的建置失敗 4 次，`5c0478d` 失敗 1 次，ML-4 失敗 0 次。另一輪 ML-4 單獨重跑 3 次失敗 2 次。沒有修改這項測試，原因還沒查，交給系統分析線。
   - 三堂課在 1280、375、320 px 沒有水平捲動、沒有 console 訊息；CPU 降速 6 倍時，199 次操作最慢 60 ms（上限 100 ms）。
-- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。分支還沒併入 main `ab60ab0`（#187）。
+- 併入 main `6872868`（SA-3a #187、UX-2 #189、ML-3 #192 之後，`ab6ffe7`，合併後 **373／520**）重跑一輪（隔離副本）；之後再併入 `8f74dad`（#193，治理文件與 `scripts/status-report.ts`），只重跑 TypeScript、ESLint 與進度文件的檢查：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）；build 輸出與 `origin/main..HEAD` 的歷史洩題掃描乾淨。
+  - 完整 Vitest（含科學 Python）235 檔，7269 passed／10 skipped／0 failed。
+  - Production build 410 頁（多 ML11–ML13 三頁）；和 main `6872868` 的 build 相比，370 個課程頁的初始 JavaScript 各少 1,173 B，其餘 37 頁大小相同。
+  - E2E（同前九個 spec，桌機 1440 與 iPhone 13，Chromium）：495 passed／14 skipped／**1 failed**。失敗的是 `model-diagram` 的 SA11（桌機）：`sa11-x-inversion` 的圖上文字量到「超出方框」。
+  - 這項時過時不過：緊接著在 ML-4 的建置單獨重跑（連同 SA09），18 次失敗 2 次（SA11 的 `sa11-x-segregation`）；之後 84 次全部通過。main `6872868` 的建置重跑 108 次全部通過，所以**這次沒有在 main 上重現**；同一個檢查（SA09）先前在 main `77e3b14` 的建置失敗過（見上）。原因還沒查明。ML-4 沒有改到建模圖的程式或 SA 的課；這個 spec 由 SA 線處理，這裡沒有修改它。
+  - 三堂課在 1280、375、320 px 沒有水平溢出與主控台訊息；Chromium 降速 6 倍時，199 次互動最慢 66 ms（預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
 ### ENG-ML4a：決策樹引擎 ME3 與單一延後載入入口（2026-12-12，`ml/7-decision-trees`，疊在 ML-3 `c5c11dd`，+0）
 
