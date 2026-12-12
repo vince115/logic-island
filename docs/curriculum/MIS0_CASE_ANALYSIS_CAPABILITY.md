@@ -1140,7 +1140,7 @@ MIS11 依 §4.2、§9.1 第 2 項不和 `case-analysis` 同課（沒有 †）�
 
 ### 21.2 課程的做法（和 §19.2 的對照）
 
-- **已發布 389 → 392**（併入 main `2e281587`，ML18 之後；分支從 386 開始）：MIS17 IT 專案組合與投資評估（60 分）、MIS18 數位轉型（60 分）、MIS19 資訊系統成敗個案分析（55 分），都是進階，內容見 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)。新單元「投資、轉型與成敗」。`MIS_SHAPES`：MIS17 是 `cost-calculator`（CA1、CA2、CA3、CA7、CA11），MIS18 是 `case-study-board`（CA1、CA2、CA7、CA8），MIS19 是 `case-study-board`（CA1、CA7）。
+- **已發布 389 → 392**（併入 main `512a44da`，ML18 之後；分支從 386 開始）：MIS17 IT 專案組合與投資評估（60 分）、MIS18 數位轉型（60 分）、MIS19 資訊系統成敗個案分析（55 分），都是進階，內容見 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)。新單元「投資、轉型與成敗」。`MIS_SHAPES`：MIS17 是 `cost-calculator`（CA1、CA2、CA3、CA7、CA11），MIS18 是 `case-study-board`（CA1、CA2、CA7、CA8），MIS19 是 `case-study-board`（CA1、CA7）。
 - **MIS17** 接著 MIS15 的青石會計事務所（客戶入口網站已經上線，第二期是候選專案之一）。五個專案各一個現金流量，表上的 NPV、ROI 與回收期是隱藏的 `finance` 衍生欄，NPV 合計又是投資組合的價值。P3（合規）必選、P4 相依 P5；預算 5,000,000 元時有 8 個符合條件的組合，只有一個最佳（P2、P3、P4、P5，NPV 合計 1,719,854 元），照 NPV 由高到低挑會少 163,856 元。「P4 要 P5」在這個預算下不改變最佳組合，只有「P2、P3、P4」這個常見錯誤會碰到它。電話系統的示範例子用 8% 與 12% 兩種折現率，兩個方案的 NPV 高低會反過來。
 - **MIS18** 用 CA8 的格子決策表畫影響力 × 關注度方格，折線圖畫全廠七個時點（基準與六個半年）的計畫保養與故障停機時數。Kotter 的八個步驟、Lewin 的三個階段、ADKAR 與商業模式圖的九個區塊寫在課文裡，依一般知識寫，撰寫時沒有對照原始出處。
 - **MIS19** 的前後呼應：失敗原因延續 MIS01 的技術面與社會面，再把社會面分成管理與組織；和目標的差距、兩站的差距與 App 簽收率是 CA7 衍生欄。DeLone 與 McLean 模型、TAM 是依一般知識寫的，撰寫時沒有對照原始論文。

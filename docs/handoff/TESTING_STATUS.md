@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### MIS-4b：CA11 與 MIS17–MIS19（2026-12-12，批次 104，`mis/4b-ca11`，從 main `4b7f49a` 開始、併入 main `2e281587`，389 → 392）
+### MIS-4b：CA11 與 MIS17–MIS19（2026-12-12，批次 104，`mis/4b-ca11`，從 main `4b7f49a` 開始、併入 main `512a44da`，389 → 392）
 
 - **引擎階段 CA11 與三堂課**：MIS17 IT 專案組合與投資評估、MIS18 數位轉型、MIS19 資訊系統成敗個案分析（管理資訊系統島 16 → 19／20）。沒有新的能力、活動或套件。實作紀錄在 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §21，課程內容在 [INFORMATION_SYSTEMS_ISLAND](../curriculum/INFORMATION_SYSTEMS_ISLAND.md)。
 - **引擎測試**：`case-portfolio` 24 項、`case-portfolio-dom` 5 項。故意改壞 18 處，第一輪抓到 17 處，補一個測試之後 18 處都抓到（§21.1）。
@@ -95,15 +95,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 清掉 Vitest 快取、單獨執行，前後各 3 次：「the release build…」由 4,598／4,389／4,344 ms 變成 2／3／3 ms；載入在 `beforeAll` 裡，量到 4.6 與 5.2 秒。
   - 仍有極限：同時跑 24 個佔滿 CPU 的程序（12 核）時，修正前 3 次都有 2 項逾時；修正後 3 次都是 `beforeAll` 超過 10 秒，整個檔案失敗。餘裕約由 0.5 秒變成 5 秒，不是完全不會逾時。
 - **校對**：我以獨立的程式重算 MIS17 的 NPV、ROI、回收期、八個可行組合與評分，手算 MIS18、MIS19 的數字，都相同。改了三處：分類題的項目打散、兩題測驗的正確選項縮短、MIS19 一句話。
-- **全套檢查**（隔離副本，只開 `LOGIC_ISLAND_REGIONAL_WORLD=1`；程式碼與合併 main `3f2c4372` 之後的 `8472fd8c` 相同，只有三份紀錄文件的數字不同）：
-  - TypeScript 通過；ESLint 0 錯誤、12 個警告。
-  - Vitest **250 檔、7,515 通過、0 失敗、224 略過**。略過的是 215 項需要 Python 科學套件的檢查（這台機器沒有安裝，CI 會跑）和 9 項依私有題庫有無而定的測試。
-  - 兩個建置都成功（main 425 頁、分支 428 頁）。初始 JavaScript：既有的頁面都沒有增加，三個新頁面和其他課程頁一樣大。
-  - 載入前不能操作：併入 #204 之後重跑，`case-board-hydration-dom` 與 `case-portfolio-dom` 通過；`e2e/case-board-hydration.spec.ts`（含 MIS17 的投資組合）桌機與手機都通過。`world-review` 清掉快取後單獨執行也通過。
-  - 完整 E2E **1,196 通過、233 略過、3 失敗**，三項都是桌機的 3D 地圖，這個分支沒有改到地圖的程式：
-    - `candidate-integration` D.3-5c 與 D.3-6d 是已知的 issue #36。在 main 與這個分支各重跑 5 次，兩邊都是 5 次失敗。
-    - `hex-camera` D.3-5b（自動旋轉約每秒 6°）量到每秒 1.71°，下限是 3。當時另有其他工作佔用 CPU（負載約 11–15，12 核）。單獨重跑，main 與這個分支都是 5／5 通過。GitHub 的 runner 也出現過同一種失敗（每秒 1.87–2.31°），留給 issue #36 查原因；沒有改測試。
-  - 私有題庫外洩掃描 clean。
+- **全套檢查**（隔離副本，只開 `LOGIC_ISLAND_REGIONAL_WORLD=1`）。分兩步，因為合併期間 main 又前進：
+  - **併入 main `512a44da`（#207）之後**：TypeScript 通過；ESLint 0 錯誤、12 個警告；Vitest **253 檔、7,612 通過、0 失敗、235 略過**；兩個建置都成功（main 426 頁、分支 429 頁）；私有題庫外洩掃描 clean。略過的是需要 Python 科學套件的檢查（這台機器沒有安裝，CI 會跑）和 9 項依私有題庫有無而定的測試。
+  - **併入 main `2e281587`（#205，ML18）之後**跑完整 E2E：1,446 項（桌機與模擬手機），**只有 2 項失敗**，是已知的 issue #36（`candidate-integration` D.3-5c、D.3-6d，桌機）。#207 只改課程驗證的快取與一個單元測試，協調者同意不必再跑一次。
+    - 這次的通過與略過各幾項沒有留下：執行途中我改了檢查用的腳本，文字紀錄被蓋掉。失敗的項目取自 Playwright 自己的 `.last-run.json`，再用測試 id 對回名稱。
+  - 更早一次完整 E2E（併入 main `3f2c4372` 之後）是 1,196 通過、233 略過、3 失敗：同樣的 2 項，加上 `hex-camera` D.3-5b（自動旋轉約每秒 6°）量到每秒 1.71°，下限是 3。當時另有其他工作佔用 CPU（負載約 11–15，12 核）。
+    - 三項各單獨重跑 5 次：D.3-5c 與 D.3-6d 在 main 與這個分支都是 5 次失敗；D.3-5b 兩邊都 5 次通過，後來的完整 E2E 也通過。
+    - GitHub 的 runner 也出現過同一種 D.3-5b 失敗（每秒 1.87–2.31°），併入 issue #36 一起查；沒有改測試。
+  - 初始 JavaScript：既有的頁面都沒有增加。`schema.ts` 會經由 `lib/case/validate.ts` 引用 CA11 的 `portfolio.ts`；它只有函式，沒有載入時的計算或表格，建置之後也不在課程頁的初始 script 裡（查了 MIS17 與另一堂課）。
+  - 載入前不能操作：`case-board-hydration-dom` 與 `case-portfolio-dom` 通過；`e2e/case-board-hydration.spec.ts`（含 MIS17 的投資組合）桌機與手機都通過。`world-review` 清掉快取後單獨執行也通過。
 - **用眼睛看過**（建置後的網站，1280 px 與模擬的 375 px）：三堂課都回 200，沒有水平捲動、console 錯誤、被截斷的格子或未轉換的 Markdown；投資組合的練習板選了超過預算的組合時寫出「（超過預算）」與違反的條件；MIS18 的方格與折線圖、MIS19 的問卷表格也看過。
 - **沒有涵蓋**：Firefox、WebKit、螢幕閱讀器與真機。
 
