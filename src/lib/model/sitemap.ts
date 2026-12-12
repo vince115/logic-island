@@ -5,9 +5,9 @@ import type { ModelAssertion, ModelDiagram, ModelEdge, ModelNode } from './types
 
 /*
  * MD7: site maps (UX0 §4 D3): the rules, how deep a page is, and the text version. One page at the top and no circle is
- * what a tree is; one page above each page, labels of their own, three levels at most and (only when an exercise asks)
- * labels that do not start alike are this site's rules, each with a note on what real sites do. Levels are counted from
- * the page at the top, which is level 1, by the shortest way down.
+ * what a tree is; one page above each page, labels of their own and (only when an exercise asks) three levels at most are
+ * this site's rules, each with a note on what real sites do. Levels are counted from the page at the top, which is level
+ * 1, by the shortest way down.
  */
 
 /** How many levels a site map may have (the blueprint of UX10: 不超過三層). */
@@ -27,9 +27,6 @@ export function siteLevels(d: ModelDiagram): Map<string, number> {
   }
   return level;
 }
-
-/** How a label starts: an English label's first word, otherwise its first two characters. */
-const startOf = (label: string) => /^[a-z0-9]+/.exec(normName(label))?.[0] ?? [...normName(label)].slice(0, 2).join('');
 
 export const SITEMAP_RULES: Readonly<Record<string, ModelRuleDef>> = {
   'ia.root': {
@@ -63,7 +60,7 @@ export const SITEMAP_RULES: Readonly<Record<string, ModelRuleDef>> = {
     },
   },
   'ia.depth': {
-    label: `最上層的頁面算第 1 層，最多 ${SITE_DEPTH} 層`, scope: 'lesson',
+    label: `最上層的頁面算第 1 層，最多 ${SITE_DEPTH} 層`, scope: 'lesson', optional: true,
     note: '沒有標準規定網站最多幾層，「點三次就要找到」也只是經驗法則；內容很多的網站可以更深，只要每一步的標籤都看得出方向。本課練習把內容整理在三層以內。',
     check: d => {
       const level = siteLevels(d);
@@ -71,16 +68,6 @@ export const SITEMAP_RULES: Readonly<Record<string, ModelRuleDef>> = {
       return d.nodes.filter(n => (level.get(n.id) ?? 1) > SITE_DEPTH).map(n => ({ rule: 'ia.depth', elements: [n.id],
         message: `${quote(n.name)}在第 ${level.get(n.id)} 層：${way(n.id).map(nameIn(d)).join(' → ')}（本課的規則：最多 ${SITE_DEPTH} 層）。` }));
     },
-  },
-  'ia.sibling-start': {
-    label: '同一頁底下的標籤，開頭不重複', scope: 'lesson', optional: true,
-    note: '沒有標準禁止標籤用同樣的字開頭，很多網站都有「關於我們」與「關於本館」；只是開頭一樣的標籤排在一起時，使用者要多讀幾個字才分得出來。本課看標籤的前兩個字（英文看第一個單字）。',
-    check: d => d.nodes.flatMap(n => {
-      const by = new Map<string, string[]>(), name = nameIn(d), nodes = nodeMap(d);
-      for (const id of childrenOf(d, n.id)) { const start = startOf(nodes.get(id)!.name); by.set(start, [...by.get(start) ?? [], id]); }
-      return [...by].filter(([, ids]) => ids.length > 1).map(([start, ids]) => ({ rule: 'ia.sibling-start', elements: ids,
-        message: `${quote(n.name)}底下的${ids.map(name).join('、')}開頭都是${quote(start)}（本課的規則：同一頁底下的標籤，開頭不重複）。` }));
-    }),
   },
 };
 

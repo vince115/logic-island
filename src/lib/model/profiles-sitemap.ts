@@ -19,7 +19,7 @@ export const SITEMAP_PROFILE: NotationProfile = {
     child: { label: '上下層關係', directed: true, ends: [['page', 'page']], endsText: '兩個頁面', option: '上層頁面的底下有下層頁面', roles: ['上層頁面', '下層頁面'],
       sentence: (a, b) => `${a}的下一層有${b}。` },
   },
-  rules: ['model.ends', 'ia.root', 'ia.cycle', 'ia.parent', 'ia.duplicate', 'model.duplicate-edge', 'ia.depth', 'ia.sibling-start'],
+  rules: ['model.ends', 'ia.root', 'ia.cycle', 'ia.parent', 'ia.duplicate', 'model.duplicate-edge', 'ia.depth'],
   insideByDefault: [],
   pathEdges: ['child'],
   layout: 'layered',
