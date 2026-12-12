@@ -82,6 +82,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ML-5a：ENG-ML7a k-means 互動與 ML16（2026-12-12，批次 105，`ml/10-clustering`，從 `ml/9-features` `8f5c4ae` 開始、同步到 main `2d9e299`（#199），384 → 385）
+- 範圍：引擎階段 ENG-ML7a（`src/lib/ml/cluster.ts`：Lloyd 的指派與更新、一樣近時給編號小的群、課程指定的起點或每一步抽一個候選的 k-means++、多次起點取慣性最小、標準化、慣性、輪廓係數、k ＝ 1…8 的手肘；平手、空群、重來時慣性一樣但分法不同時查詢拒絕），新的活動 `clustering-explorer` 與 cluster 探索器（一步一步、手肘圖、輪廓係數、資料表，由 `ml-entry` 延遲載入），規格 [ML7A](../curriculum/ML7A_CLUSTERING_EXPLORER.md)；課程 ML16「k-means 分群」（60 分鐘，3 個互動、5 個 Python 範例、7 個互動練習、3 個程式練習、8 題測驗），新單元「分群：讓資料自己長出群」。
+- 引擎測試：`ml-cluster`（15 項）、`cluster-explorer-dom`（8 項）、`ml-engine` 通過。`python-science`：引擎和 `KMeans`（同一個起點、`n_init=1`、`algorithm="lloyd"`、`tol=0`）比對標籤、中心、慣性、輪數與 `silhouette_samples`，五種設定都在 1e-12 以內，比對前先斷言 `clusteringDoubt` 為空；`StandardScaler` 一項；ML16 的範例與程式 8 項。
+- 內容檢查：`mlContentProblems` 為空，每個互動練習的參考答案由引擎重算都對、每個示範錯誤都被拒絕；課文引用的數字（中心、慣性、輪廓係數、範圍）與引擎一致。
+- 處理器差異：5 個範例在 1 與 8 個執行緒、資料乘上 1 ± 10⁻¹³ 的三個種子下輸出都相同；`x-choose` 同樣檢查過。說明見 [ML1B 的數值測試規範](../curriculum/ML1B_SCIENTIFIC_PYTHON.md)（這一批同時寫入，並更正 ML-4b 對 libsvm 步數的說法）。
+- Gates（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境）：246 檔，7589 passed／10 skipped／0 failed（同步 main `2d9e299` 之後）。
+  - **Production build** 422 頁，洩題掃描 clean。初始 JavaScript 和 main `2d9e299` 的 build（421 頁）相比：既有的 384 個課程頁 +0 B（只有雜湊不同），37 頁完全相同，多出 ML16 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：277 passed／1 skipped／0 failed；改了縮放提醒之後重建，ML16 的 8 項再跑一次通過。
+  - ML16 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時，51 次互動最慢 26 ms（預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
+
 ### ML-4c：ENG-ML6a 特徵工程互動與 ML15（2026-12-12，批次 102，`ml/9-features`，疊在 `ml/8-svm` 上、同步到 main `e8b0c8c`（#197），383 → 384）
 - 範圍：引擎階段 ENG-ML6a（`src/lib/ml/features.ts`：日期、詞數、關鍵詞、分箱（等寬／等量）、交互作用、目標編碼（平滑 m、只用訓練列或示範洩漏的全部列）、過濾法／前向選擇／Lasso；`feature-explorer` 四種畫面，由 `ml-entry` 延遲載入），規格 [ML6A_FEATURE_EXPLORER](../curriculum/ML6A_FEATURE_EXPLORER.md)；課程 ML15「特徵工程」（60 分鐘，4 個互動、6 個 Python 範例、6 個互動練習、3 個程式練習、8 題測驗），新單元「特徵工程：做出模型用得上的欄」。
 - 引擎測試：`ml-features`（含「後面的步驟可以用前面步驟做出的欄，型別照該步驟」）、`feature-explorer-dom`、`ml-engine` 通過；`python-science` 的 ML15 有 9 項，用固定版本的 NumPy、pandas、scikit-learn 真的執行，`TargetEncoder` 的交叉擬合用 `KFold(2)` 對照。
@@ -125,7 +138,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：261 passed／1 skipped／0 failed。
   - ML14 加了說明框，重看頁面：1280、375、320 px 沒有水平溢出、沒有主控台訊息；降速 6 倍時 95 次互動最慢 31 ms。
 - **第二次 CI 失敗**（run 48886511418，`fe8e0d1`）：課程程式都過了，失敗的是新防線的自我測試。它期望舊的 `e-scale` 在 shuffle／exact 下數出和預設不同的支援向量數，但 x86 預設本來就是 93，和兩種方式相同：證明防線有效的測試本身依賴處理器。
-  - 改成看 libsvm 的步數 `n_iter_`：`exact` 的步數要多於預設（213 → 415）；`shuffle:0` 到 `shuffle:3` 四種順序的步數不能全部相同（217、176、225、236）。步數由一開始在相等梯度裡挑哪一列決定，資料加上 10⁻¹³ 的擾動也完全不變，所以在任何處理器上都成立。`tol=1e-8` 時三種方式印出的支援向量數、前四個支援向量與準確率都相同，這一項原本在 x86 就通過。
+  - 改成看 libsvm 的步數 `n_iter_`：`exact` 的步數要多於預設（213 → 415）；`shuffle:0` 到 `shuffle:3` 四種順序的步數不能全部相同（217、176、225、236）。步數由一開始在相等梯度裡挑哪一列決定，資料加上 10⁻¹³ 的擾動也完全不變，所以在任何處理器上都成立。（2026-12-12 更正：這句不對。10⁻¹³ 的擾動就會讓步數改變；兩個斷言只因餘裕夠大而穩定，量測與有限的主張見 [ML1B 的數值測試規範](../curriculum/ML1B_SCIENTIFIC_PYTHON.md)。）`tol=1e-8` 時三種方式印出的支援向量數、前四個支援向量與準確率都相同，這一項原本在 x86 就通過。
   - `LOGIC_ISLAND_LIBSVM` 加上 `shuffle:N`（第 N 種順序），課程程式仍用 `shuffle`（第 0 種）。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
