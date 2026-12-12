@@ -605,11 +605,10 @@ def made(model):
     prepare = ColumnTransformer([("num", StandardScaler(), numbers), ("cat", OneHotEncoder(handle_unknown="ignore"), names)], sparse_threshold=0, verbose_feature_names_out=False)
     return Pipeline([("prepare", prepare), ("model", model)]).fit(X.loc[train], y[train])
 `; };
-  science('a logistic regression: its coefficients, partial dependence with every row’s line, and shuffled scores', () => {
+  science('a logistic regression: its coefficients and partial dependence with every row’s line', () => {
     const s = loanPipe(), pipe = fitPipe(d, s, pipeParts(d, s).learning), held = explainRows(d, pipe, 'test'), w = weightsOf(pipe), at = { past: [0, 1, 2, 3, 4, 5], area: ['港區', '山區'] };
     const dep = Object.fromEntries(Object.entries(at).map(([f, values]) => { const x = dependenceOf(d, pipe, f, values, held); return [f, { at: values, mean: x.mean, lines: x.lines.map(l => l.p) }]; }));
-    const lost = permutationImportances(d, pipe, held, { repeats: 100, seed: 1, metric: 'auc' });
-    expect(run(`${head(s, { w: Object.fromEntries(w.columns.map(c => [c.id.replace('=', '_'), c.weight])), bias: w.bias, dep, base: lost.base, lost: lost.list.map(x => x.mean), sd: lost.list.map(x => x.sd) })}
+    expect(run(`${head(s, { w: Object.fromEntries(w.columns.map(c => [c.id.replace('=', '_'), c.weight])), bias: w.bias, dep })}
 p = made(LogisticRegression(C=1, tol=1e-12, max_iter=5000))
 own = dict(zip(p[:-1].get_feature_names_out(), p["model"].coef_[0]))
 assert set(own) == set(e["w"])
@@ -619,6 +618,14 @@ for f, want in e["dep"].items():
     got = partial_dependence(p, X.loc[test], [f], kind="both", method="brute", response_method="predict_proba", custom_values={f: np.array(want["at"], dtype=object if f in names else float)}, categorical_features=names)
     np.testing.assert_allclose(got["average"][0], want["mean"], rtol=1e-6)
     np.testing.assert_allclose(got["individual"][0], want["lines"], rtol=1e-6)
+print("agrees")
+`)).toBe('agrees\n');
+  });
+  // A Python process of its own: 100 shuffles of every feature are the slow part.
+  science('the scores a logistic regression loses when a feature is shuffled', () => {
+    const s = loanPipe(), pipe = fitPipe(d, s, pipeParts(d, s).learning), lost = permutationImportances(d, pipe, explainRows(d, pipe, 'test'), { repeats: 100, seed: 1, metric: 'auc' });
+    expect(run(`${head(s, { lost: lost.list.map(x => x.mean), sd: lost.list.map(x => x.sd) })}
+p = made(LogisticRegression(C=1, tol=1e-12, max_iter=5000))
 # Two programs shuffle differently: the means of 100 shuffles agree within their own errors.
 r = permutation_importance(p, X.loc[test], y[test], scoring="roc_auc", n_repeats=100, random_state=0)
 error = np.sqrt((np.array(e["sd"]) ** 2 + r.importances_std ** 2) / 100)

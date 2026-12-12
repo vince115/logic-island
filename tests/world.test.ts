@@ -117,8 +117,8 @@ describe('world registry (F.0)', () => {
     expect(labIslandConfig.labs).toEqual(['array', 'stack', 'queue', 'binary-search', 'bubble-sort', 'bfs']);
   });
 
-  it('marks the three existing islands, the database island (F.1d), PL (course production batches 1–5) CN (CN-1 to CN-5) AIF (AIF-1 to AIF-5) LNX (LNX-1 to LNX-5), SRV (SRV-1 to SRV-5) WEB (WEB-1 to WEB-5) RWD (RWD-1 to RWD-3) MOB (MOB-1 to MOB-3), DKR (DKR-1 to DKR-6), CICD (CICD-1 to CICD-7) KUB (KUB-1 to KUB-5), FE (FE-1 to FE-5), UI (UI-1 to UI-5), IXD (IXD-1a to IXD-4), DSY (DSY-1 to DSY-4), SA (SA-1 to SA-6) and MIS (MIS-1 to MIS-5) complete, GEN open (GEN-1), LLM open (LLM-1), OPS open (OPS-1), CLD open (CLD-1), ML open (ML-1), and the other three planned', () => {
-    expect(subjectIslands.filter(i => i.status === 'complete').map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
+  it('marks the three existing islands, the database island (F.1d), PL (course production batches 1–5) CN (CN-1 to CN-5) AIF (AIF-1 to AIF-5) LNX (LNX-1 to LNX-5), SRV (SRV-1 to SRV-5) WEB (WEB-1 to WEB-5) RWD (RWD-1 to RWD-3) MOB (MOB-1 to MOB-3), DKR (DKR-1 to DKR-6), CICD (CICD-1 to CICD-7) KUB (KUB-1 to KUB-5), FE (FE-1 to FE-5), UI (UI-1 to UI-5), IXD (IXD-1a to IXD-4), DSY (DSY-1 to DSY-4), SA (SA-1 to SA-6) and MIS (MIS-1 to MIS-5) complete, GEN open (GEN-1), LLM open (LLM-1), OPS open (OPS-1), CLD open (CLD-1), ML complete (ML-7c), and the other three planned', () => {
+    expect(subjectIslands.filter(i => i.status === 'complete').map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'devops-cicd', 'kubernetes-reliability']);
     // Course production batch 5 published PL20, the last of 20: every PL lesson is written, but its map stays planned
     // (an island's 3D look is set by hand in IslandConfig.mapState, never by its lessons).
     // CN-5 published CN20, the last of 20: the computer-networks island is complete; its map stays planned too.
@@ -140,12 +140,12 @@ describe('world registry (F.0)', () => {
     // OPS-1 published OPS01–OPS04 of 20: the AI engineering island is open (available) in the ai region; its map stays planned.
     // DSY-1 published DSY01–DSY03 of 12: the design systems island is open (available), the design region's third; its map stays planned.
     // DSY-4 published DSY11–DSY12, the last of 12: the design systems island is complete; its map stays planned too.
-    expect(subjectIslands.filter(i => i.status === 'available').map(i => i.id)).toEqual(['machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ux-research', 'cloud-infrastructure']);
+    expect(subjectIslands.filter(i => i.status === 'available').map(i => i.id)).toEqual(['large-language-models', 'generative-ai', 'ai-engineering', 'ux-research', 'cloud-infrastructure']);
     expect(getIsland('design-systems')).toMatchObject({ status: 'complete', mapState: 'planned' });
     // UX-1 published UX01–UX04 of 15 and UX-2 UX05–UX09: the UX research island is open (available), the design region's last; its map stays planned.
     expect(getIsland('ux-research')).toMatchObject({ status: 'available', mapState: 'planned' });
-    // ML-1 published ML01–ML04 of 25: the machine-learning island is open (available) in the ai region; its map stays planned.
-    expect(getIsland('machine-learning')).toMatchObject({ status: 'available', mapState: 'planned' });
+    // ML-7c published ML25, the last of 25: the machine-learning island is complete in the ai region; its map stays planned.
+    expect(getIsland('machine-learning')).toMatchObject({ status: 'complete', mapState: 'planned' });
     expect(getIsland('ai-engineering')).toMatchObject({ status: 'available', mapState: 'planned' });
     // CLD-1 published CLD01–CLD02 of 15: the cloud infrastructure island is open (available) in the systems region; its map stays planned.
     expect(getIsland('cloud-infrastructure')).toMatchObject({ status: 'available', mapState: 'planned' });
