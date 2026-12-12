@@ -1,11 +1,12 @@
 import { checkCaseAnswer, answerKeys, blanksOf, decisionBlanks, formatCaseValue, matchesCaseValue, referenceCaseAnswer, referenceOrder } from './check';
 import { analyzeDecisionTable, decisionTableProblems } from './decision';
 import { resolveScenario } from './derive';
-import { financeProblems } from './finance';
+import { financeOf, financeProblems } from './finance';
+import { analyzePortfolio, portfolioItems } from './portfolio';
 import { isSupplyTable, supplyProblems, withSupplyTables } from './supply';
-import { decimalsOf, parseDecimal } from './rational';
+import { cmp, decimalsOf, isWhole, parseDecimal, rat, ZERO } from './rational';
 import { scheduleProblems } from './schedule';
-import { caseQueryValue, columnIndex, decisionTableById, isNumeric, tableById } from './query';
+import { caseQueryValue, columnIndex, decisionTableById, isNumeric, scoreColumns, tableById } from './query';
 import { CASE_LIMITS, CASE_RULES, type CaseExercise, type CaseLessonContent, type CaseQuery, type CaseScenario } from './types';
 import { queryColumns, rulesExerciseProblems, stageQueryProblems, stageScenarioProblems } from './validate-stages';
 import { isPlanTable, planTableShown, velocityProblems } from './velocity';
@@ -20,14 +21,16 @@ import { isPlanTable, planTableShown, velocityProblems } from './velocity';
  * derived columns computed (derive.ts resolveScenario), as the page and the board see it. MIS-4a (CA10): a supply chain
  * of the right shape (supply.ts), no authored table named like its virtual tables, and no exercise about a virtual table
  * the page shows (a worked example's, or one a chart draws). CA6: the same for a schedule and a velocity (schedule.ts,
- * velocity.ts), which charts cannot draw.
+ * velocity.ts), which charts cannot draw. MIS-4b CA11: either one cash flow (finance) or 2–12 (cashFlows) with distinct
+ * ids and labels, each of CA3's shape; a portfolio whose items have one row each, whole costs and budget, conditions on
+ * its own items, at least one portfolio that keeps them, and choosing nothing failing (portfolio.ts).
  */
 
 function scenarioProblems(s: CaseScenario): string[] {
   const problems: string[] = [];
   const fail = (what: string) => problems.push(`scenario ${s.id}: ${what}`);
   if (!s.title?.trim() || !s.description?.trim()) fail('needs a title and a description');
-  if (!s.tables?.length && !s.cards?.length && !s.decisionTables?.length && !s.finance && !s.supply && !s.schedule && !s.velocity) fail('needs data: tables, cards, decision tables, cash flows, a supply chain, a schedule or a velocity');
+  if (!s.tables?.length && !s.cards?.length && !s.decisionTables?.length && !s.finance && !s.cashFlows?.length && !s.supply && !s.schedule && !s.velocity) fail('needs data: tables, cards, decision tables, cash flows, a supply chain, a schedule or a velocity');
   const ids = [...(s.tables ?? []).map(t => t.id), ...(s.cards ?? []).map(c => c.id), ...(s.decisionTables ?? []).map(t => t.id)];
   if (new Set(ids).size !== ids.length) fail('repeats an id among its tables, cards and decision tables');
   if (new Set((s.charts ?? []).map(c => c.id)).size !== (s.charts ?? []).length || s.charts?.some(c => !c.id?.trim())) fail('needs charts with distinct ids');
@@ -50,6 +53,15 @@ function scenarioProblems(s: CaseScenario): string[] {
   for (const c of s.cards ?? []) if (!c.text?.trim()) fail(`card ${c.id} needs text`);
   for (const t of s.decisionTables ?? []) problems.push(...decisionTableProblems(t).map(p => `scenario ${s.id}: ${p}`));
   if (s.finance) problems.push(...financeProblems(s.finance).map(p => `scenario ${s.id}: ${p}`));
+  if (s.cashFlows) {
+    const flows = s.cashFlows;
+    if (s.finance) fail('has either one cash flow (finance) or several (cashFlows), not both');
+    if (flows.length < 2) fail('several cash flows (cashFlows) are at least 2; one goes in finance');
+    if (flows.length > CASE_LIMITS.cashFlows) fail(`has ${flows.length} cash flows; at most ${CASE_LIMITS.cashFlows} cash flows`);
+    if (flows.some(f => !f.id?.trim() || !f.label?.trim()) || new Set(flows.map(f => f.id)).size !== flows.length || new Set(flows.map(f => f.label.trim())).size !== flows.length)
+      fail('cash flows need distinct ids and labels');
+    for (const f of flows) problems.push(...financeProblems(f).map(p => `scenario ${s.id}: cash flow ${f.id}: ${p}`));
+  }
   if (s.supply) problems.push(...supplyProblems(s.supply).map(p => `scenario ${s.id}: ${p}`));
   if (s.schedule) problems.push(...scheduleProblems(s.schedule).map(p => `scenario ${s.id}: ${p}`));
   if (s.velocity) problems.push(...velocityProblems(s.velocity).map(p => `scenario ${s.id}: ${p}`));
@@ -153,6 +165,31 @@ function exerciseDataProblems(e: CaseExercise, s: CaseScenario, fail: (what: str
       break;
     }
     case 'rules': rulesExerciseProblems(e, s, bad); break;
+    case 'portfolio': {
+      cards(e.items, CASE_LIMITS.portfolioItems);
+      const item = (id: string) => e.items.includes(id), mandatory = e.mandatory ?? [];
+      const budget = parseDecimal(e.budget ?? '');
+      if (!budget || !isWhole(budget) || cmp(budget, ZERO) < 0 || cmp(budget, rat(CASE_LIMITS.maxAmount)) > 0) bad(`the budget ${e.budget} is a whole number from 0 to ${CASE_LIMITS.maxAmount}`);
+      for (const id of mandatory) if (!item(id)) bad(`mandatory names ${id}, which is not an item`);
+      if (new Set(mandatory).size !== mandatory.length) bad('mandatory repeats an item');
+      for (const [what, pairs, ordered] of [['requires', e.requires ?? [], true], ['excludes', e.excludes ?? [], false]] as const) {
+        for (const [a, b] of pairs) if (!item(a) || !item(b) || a === b) bad(`${what}: the pair ${a}, ${b} names an unknown item or the same one twice`);
+        const keys = pairs.map(([a, b]) => ordered ? `${a}→${b}` : [a, b].sort().join('|'));
+        if (new Set(keys).size !== keys.length) bad(`${what} repeats a pair`);
+      }
+      try {
+        const t = tableById(s, e.table);
+        columnIndex(t, e.match);
+        for (const c of [e.cost, ...scoreColumns(e.value)]) if (!isNumeric(t, c)) bad(`column ${c} of table ${e.table} is not numeric`);
+        for (const x of portfolioItems(e, s)) if (!isWhole(x.cost) || cmp(x.cost, ZERO) < 0) bad(`the cost of ${x.id} is a whole number, at least 0`);
+      } catch (err) { bad((err as Error).message); }
+      if (!sound) break;
+      try {
+        if (!analyzePortfolio(e, s).optimal.length) bad('no portfolio keeps every condition (mandatory, requires, excludes and the budget)');
+        else if (checkCaseAnswer(e, s, {}).ok) bad('choosing nothing already passes');
+      } catch (err) { bad((err as Error).message); }
+      break;
+    }
     default: {
       if (e.kind === 'table') {
         const ids = e.blanks.map(b => b.id);
@@ -193,7 +230,13 @@ export function caseContentProblems(c: CaseLessonContent): string[] {
     if (!s) { fail(`names unknown scenario ${e.scenario}`); continue; }
     // Answers a worked example already shows are not exercises: worked cash flows, expanded decision tables.
     const queries = [...blanksOf(e).map(b => b.query), ...e.kind === 'choice' ? [e.query] : []];
-    if (queries.some(q => q.query === 'finance') && s.finance?.worked) fail(`asks about the cash flows of scenario ${s.id}, whose worked example shows the answers`);
+    // CA11: each cash flow is its own worked example or not (a query that names no flow is reported with the query).
+    const worked = new Set(queries.flatMap(q => { try { return q.query === 'finance' && financeOf(s, q.flow).worked ? [q.flow ?? ''] : []; } catch { return []; } }));
+    for (const flow of worked) fail(`asks about the cash flows${flow ? ` ${flow}` : ''} of scenario ${s.id}, whose worked example shows the answers`);
+    // CA11: a shown finance column gives the metric of every flow its rows name.
+    for (const q of queries) if (q.query === 'finance' && q.flow !== undefined) for (const t of s.tables ?? []) for (const d of t.derive ?? [])
+      if (d.op === 'finance' && d.show && d.metric === q.metric && t.rows.some(r => r[t.head.indexOf(d.flow)] === q.flow))
+        fail(`asks for the ${q.metric} of cash flow ${q.flow}, which table ${t.id} shows in ${d.name}`);
     for (const q of queries) if ((q.query === 'rule' || q.query === 'decision') && s.decisionTables?.find(t => t.id === q.table)?.expand)
       fail(`asks about decision table ${q.table}, whose expanded combinations show the answer`);
     for (const q of queries) if ((q.query === 'rule' || q.query === 'decision') && s.decisionTables?.find(t => t.id === q.table)?.grid)

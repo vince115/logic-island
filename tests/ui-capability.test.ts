@@ -132,9 +132,9 @@ describe('registration: the ui-design island on web-code, with case-analysis bes
     expect(WEB_STAGES_BUILT).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18']);
     expect(WEB_STAGES_BUILT).not.toContain('W6');
     // MIS-3a built CA7, CA8 and CA9 (MIS0 §14) and UI-3 built CA4 (UI10's contrast query); UI's rows use CA1, and CA4
-    // on UI10 (and on UI08's † part, which is not written). MIS-4a built CA10 (MIS10's supply-chain run).
-    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10']);
-    for (const stage of ['CA5', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
+    // on UI10 (and on UI08's † part, which is not written). MIS-4a built CA10 (MIS10's supply-chain run) and MIS-4b CA11 (portfolios).
+    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10', 'CA11']);
+    expect(CASE_STAGES_BUILT).not.toContain('CA5');
   });
   it('registers visual-hierarchy bound to web-code; case-study-board, grid-playground, color-contrast and design-token-board stay unregistered', () => {
     expect(LESSON_ACTIVITIES).toContain('visual-hierarchy');
@@ -459,7 +459,7 @@ describe('the ui-design island: prepared in UI-0c, published from UI-1', () => {
     // MIS-2 published MIS04–MIS05 on case-analysis as well (the UI-0c list, written before it merged, stopped at MIS03);
     // SA-2a published SA06 (model-diagram with case-analysis). DSY-1: + DSY01–DSY03. DSY-2: + DSY04–DSY06. DSY-3: + DSY07–DSY10. DSY-4: + DSY11–DSY12. SA-4: + SA12, SA14–SA16. SA-5: + SA17–SA19. SA-6: + SA20.
     expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId))
-      .toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA12', 'SA14', 'SA15', 'SA16', 'SA17', 'SA18', 'SA19', 'SA20', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09', 'MIS10', 'MIS12', 'MIS13', 'MIS14', 'MIS15', 'MIS16', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'UX01', 'UX02', 'UX03', 'UX04', 'UX05', 'UX06', 'UX07', 'UX08', 'UX09', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14', 'DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY09', 'DSY10', 'DSY11', 'DSY12', 'CLD01', 'CLD02', 'CLD05', 'CLD06']); // CLD-1: CLD01–CLD02; CLD-2: CLD05; CLD-3a: CLD06 (cloud-capability.test.ts)
+      .toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA12', 'SA14', 'SA15', 'SA16', 'SA17', 'SA18', 'SA19', 'SA20', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09', 'MIS10', 'MIS12', 'MIS13', 'MIS14', 'MIS15', 'MIS16', 'MIS17', 'MIS18', 'MIS19', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'UX01', 'UX02', 'UX03', 'UX04', 'UX05', 'UX06', 'UX07', 'UX08', 'UX09', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14', 'DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY09', 'DSY10', 'DSY11', 'DSY12', 'CLD01', 'CLD02', 'CLD05', 'CLD06']); // CLD-1: CLD01–CLD02; CLD-2: CLD05; CLD-3a: CLD06 (cloud-capability.test.ts)
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('web-code')).map(l => l.islandId))]).toEqual(['ui-design', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
     // W18's modes and designs are UI's only (IXD-1a: and IXD's, tests/ixd-capability.test.ts; DSY-1: and DSY's, tests/dsy-capability.test.ts): every other web-code lesson is as it was.
     for (const l of curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.islandId !== 'ui-design' && l.islandId !== 'interaction-design' && l.islandId !== 'design-systems')) {

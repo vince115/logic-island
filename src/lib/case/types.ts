@@ -42,6 +42,8 @@ export type DerivedColumn = { name: string; show?: boolean } & (
   | { op: 'cumulative'; a: string; decimals: number }
   | { op: 'bin'; a: string; bins: { min: string; label: string }[] }
   | { op: 'rule'; table: string; inputs: Record<string, string> }
+  /** MIS-4b CA11: a metric of the cash flow whose id the row's `flow` cell holds (a blank cell gives a blank value); payback only when every flow pays back. */
+  | { op: 'finance'; flow: string; metric: 'npv' | 'roi' | 'payback' | 'total-cost' | 'total-benefit'; decimals: number }
 );
 /** CA7: a column's total, or each group's (by the `group` column), must equal `equals`. */
 export interface CaseTotal { column: string; group?: string; equals: string }
@@ -140,10 +142,14 @@ export interface CaseFinance {
   /** Show the computed net, cumulative and discounted flows, payback, ROI and NPV under the data (an example only). */
   worked?: boolean;
 }
+/** MIS-4b CA11: one of several cash flows of a scenario (a project, an option), named for queries and finance columns. */
+export type CaseCashFlow = CaseFinance & { id: string; label: string };
 
 export interface CaseScenario {
   id: string; title: string; description: string;
   tables?: CaseTable[]; cards?: CaseCard[]; decisionTables?: DecisionTable[]; finance?: CaseFinance;
+  /** CA11: several cash flows (at most 12), instead of one `finance`; a finance query names one with `flow`. */
+  cashFlows?: CaseCashFlow[];
   /** CA8: charts of the scenario's tables. */
   charts?: CaseChart[];
   /** CA9: the scenario's rule library. */
@@ -189,7 +195,8 @@ export type CaseQuery =
   | { query: 'rank'; table: string; by?: CaseScore; order: 'desc' | 'asc'; label: string; position?: number; tieBreak?: string[]; where?: CaseFilter[]; group?: string; agg?: GroupAggregate }
   | { query: 'rule'; table: string; when: Record<string, string> }
   | { query: 'decision'; table: string; metric: DecisionMetric }
-  | { query: 'finance'; metric: FinanceMetric; year?: number }
+  /** CA11: `flow` names one of the scenario's `cashFlows` (needed when it has them). */
+  | { query: 'finance'; metric: FinanceMetric; year?: number; flow?: string }
   /** `of` and `to` are cell, sum, count or violations (count, passing) queries; `unit` is % with `percent`. */
   | { query: 'ratio'; of: CaseQuery; to: CaseQuery; percent?: boolean; decimals: number; unit?: string }
   | { query: 'violations'; table: string; rules: string[]; metric: 'rows' | 'count' | 'passing'; unit?: string }
@@ -250,6 +257,11 @@ export const CASE_RULES = {
   'rules.missed': '規則抓到每一筆有問題的資料',
   'rules.extra': '規則不誤判沒有問題的資料',
   'rules.too-many': '規則數不超過上限',
+  'portfolio.mandatory': '必選的項目都要投資',
+  'portfolio.requires': '相依的項目一起投資',
+  'portfolio.excludes': '互斥的項目最多投資一個',
+  'portfolio.budget': '成本合計不超過預算',
+  'portfolio.optimal': '在符合條件的組合中價值最高',
 } as const;
 export type CaseRule = keyof typeof CASE_RULES;
 
@@ -277,6 +289,14 @@ export type CaseExercise = {
   | { kind: 'decision-table'; table: string; blanks: { rule: string; fields?: string[] }[] }
   /** CA9: choose rules from `bank` (at most `max`) that catch exactly the rows of `table` the `reference` rules catch. */
   | { kind: 'rules'; table: string; bank: string[]; reference: string[]; max?: number }
+  /**
+   * CA11: invest in each item (a card) or not ('yes' or ''). Each item has one row of `table` whose `match` column holds
+   * its id; `cost` is a numeric column and `value` a score of the row; the total cost stays within `budget` (a number).
+   * `mandatory` items are chosen, `requires` [a, b]: choosing a needs b, `excludes` [a, b]: not both. Every portfolio that
+   * keeps the conditions with the best total value passes (portfolio.ts lists them all, at most 2¹² = 4,096).
+   */
+  | { kind: 'portfolio'; items: string[]; table: string; match: string; cost: string; value: CaseScore; budget: string;
+      mandatory?: string[]; requires?: [string, string][]; excludes?: [string, string][] }
 );
 export type CaseExerciseKind = CaseExercise['kind'];
 
@@ -288,4 +308,4 @@ export const CASE_LIMITS = { tableRows: 50, tableColumns: 10, cards: 30, classif
   derivedColumns: 6, chartCategories: 24, chartSeries: 4, qualityRules: 12, supplyTiers: 4, supplyWeeks: 26, supplyLeadTime: 4,
   supplyAverage: 4, supplyDemand: 10_000, supplyStart: 100_000,
   scheduleTasks: 30, scheduleDays: 90, scheduleName: 14, scheduleChanges: 6, criticalPaths: 4,
-  velocitySprints: 26, velocityPoints: 1000, velocityRemaining: 100_000 } as const;
+  velocitySprints: 26, velocityPoints: 1000, velocityRemaining: 100_000, cashFlows: 12, portfolioItems: 12 } as const;

@@ -1,7 +1,7 @@
 import type { AnswerValue } from '@/lib/answers/match';
 import { contrastValue } from './contrast-query';
 import { actionsText, analyzeDecisionTable, combinationCount, lookupActions } from './decision';
-import { analyzeFinance } from './finance';
+import { analyzeFinance, financeOf } from './finance';
 import { caughtRows, rowKeys } from './quality';
 import { cmp, decimalsOf, div, mul, parseDecimal, rat, sub, sum, toNumber, ZERO, type Rat } from './rational';
 import type { CaseChart, CaseFilter, CaseQuery, CaseScenario, CaseScore, CaseTable, DecisionTable, GroupAggregate } from './types';
@@ -69,7 +69,8 @@ export const scoreColumns = (by?: CaseScore): string[] => !by ? [] : 'column' in
 /** The rows `where` selects whose `columns` are all filled in (blank cells are skipped). */
 const filled = (t: CaseTable, columns: readonly string[], where?: readonly CaseFilter[]) => rowsWhere(t, where).filter(r => columns.every(c => r[columnIndex(t, c)] !== ''));
 
-function scoreOf(t: CaseTable, row: readonly string[], by: CaseScore): Rat {
+/** A row's score: its column, the product of two columns or a weighted sum (rankings; CA11's portfolio value). */
+export function scoreOf(t: CaseTable, row: readonly string[], by: CaseScore): Rat {
   if ('column' in by) return numberAt(t, row, by.column);
   if ('product' in by) return mul(numberAt(t, row, by.product[0]), numberAt(t, row, by.product[1]));
   const weights = Object.entries(by.weights);
@@ -124,8 +125,7 @@ export function caseQueryValue(q: CaseQuery, s: CaseScenario): AnswerValue {
       return num(rat(n), 0, q.metric === 'rules' ? '條' : '種');
     }
     case 'finance': {
-      if (!s.finance) throw new Error(`scenario ${s.id} has no cash flows`);
-      const f = analyzeFinance(s.finance);
+      const f = analyzeFinance(financeOf(s, q.flow));
       const year = (xs: Rat[]) => {
         if (q.year === undefined || !Number.isInteger(q.year) || !xs[q.year]) throw new Error(`${q.metric} needs a year of the cash flows (0…${xs.length - 1})`);
         return xs[q.year];
