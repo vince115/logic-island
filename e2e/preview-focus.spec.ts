@@ -87,14 +87,22 @@ test('FE15：預覽在背景跑測試時用鍵盤作答觀念測驗，每一題�
   test.setTimeout(120_000);
   await watch(page);
   await page.goto(`/curriculum/${fe15.slug}`, { waitUntil: 'domcontentloaded' });
-  const quiz = page.locator('#quiz'), groups = quiz.locator('fieldset').filter({ has: page.getByRole('radio') });
-  await expect(quiz.getByRole('button', { name: '提交答案' })).toBeEnabled({ timeout: 60_000 });
+  const quiz = page.locator('#quiz'), submit = quiz.getByRole('button', { name: '提交答案' });
+  await expect(submit).toBeEnabled({ timeout: 60_000 });
   const questions = await quiz.getByRole('radio').evaluateAll(all => [...new Set(all.map(r => (r as HTMLInputElement).name))]);
   expect(questions).toHaveLength(quizItems.length);
-  await groups.first().getByRole('radio').first().focus();
-  for (let i = 0; i < questions.length; i++) { await page.keyboard.press('Space'); await page.keyboard.press('Tab'); }
+  // As a person does: Space, then Tab to the next question. On a phone a question's wide code block is a stop of its own
+  // (Chromium lets the keyboard scroll it), so Tab goes on until it reaches an answer or the button.
+  const at = () => page.evaluate(() => { const el = document.activeElement as HTMLInputElement | null; return el?.type === 'radio' ? el.name : el?.tagName ?? ''; });
+  await quiz.getByRole('radio').first().focus();
+  for (const name of questions) {
+    expect(await at()).toBe(name);
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Tab');
+    if (await at() === 'PRE') await page.keyboard.press('Tab');
+  }
   expect(await quiz.getByRole('radio').evaluateAll(all => all.filter(r => (r as HTMLInputElement).checked).length)).toBe(questions.length);
-  await expect(quiz.getByRole('button', { name: '提交答案' })).toBeFocused();
+  await expect(submit).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(quiz.getByRole('status')).toContainText(`／${questions.length} 題`);
   // What a screen reader follows: the focus goes to the result that has just appeared, and stays there.
@@ -102,4 +110,43 @@ test('FE15：預覽在背景跑測試時用鍵盤作答觀念測驗，每一題�
   await previewsDone(page);
   await expect(quiz.getByRole('status')).toBeFocused();
   expect((await seen(page)).taken).toEqual([]);
+});
+
+test('FE15：Tab 與 Shift+Tab 照順序走；使用者自己點進預覽後照常操作，離開後焦點在課程頁', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await watch(page);
+  await page.goto(`/curriculum/${fe15.slug}`);
+  await previewsDone(page);
+  const box = page.locator(`[data-web-exercise="${exercise.id}"]`), check = box.getByRole('button', { name: '檢查', exact: true });
+  await check.focus();
+  await page.keyboard.press('Tab');
+  await expect(check).not.toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(check).toBeFocused();
+  expect((await seen(page)).taken).toEqual([]);
+  // The learner goes into a preview: from now on the focus there is the browser's own, with its :focus styles.
+  const preview = page.locator('iframe[title="第四關的成果：我的帳號：頁面預覽"]').contentFrame(), field = preview.getByRole('textbox').first();
+  await field.click();
+  await field.press('End');
+  await page.keyboard.type('abc');
+  await expect(field).toHaveValue(/abc$/);
+  expect(await field.evaluate(el => el.matches(':focus') && document.activeElement === el && document.hasFocus())).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(preview.getByRole('button', { name: '儲存' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(field).toBeFocused();
+  // Its dialog: the focus goes in, Escape closes it, and the focus is back on the button that opened it.
+  const opener = preview.getByRole('button', { name: '清除瀏覽紀錄' });
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  await expect(preview.getByRole('dialog')).toBeVisible();
+  expect(await preview.locator('dialog').evaluate(d => d.contains(document.activeElement) && document.activeElement!.matches(':focus'))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(preview.getByRole('dialog')).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  // Back on the lesson page, and only the learner's own move left it.
+  await check.click();
+  await expect(check).toBeFocused();
+  expect((await seen(page)).taken).toEqual(['第四關的成果：我的帳號：頁面預覽']);
+  expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
 });
