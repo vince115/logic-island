@@ -132,9 +132,9 @@ export function classesOf(d: MlDataset, spec: Pick<ClassificationSpec, 'target'>
 const cellsOf = (d: MlDataset, spec: ClassificationSpec, row: number) => spec.features.map(f => rowsOf(d)[row][columnIndex(d, f)] as number);
 export const classOf = (d: MlDataset, spec: ClassificationSpec, row: number) => classesOf(d, spec).indexOf(rowsOf(d)[row][columnIndex(d, spec.target)] as string);
 
-/** The classifier trained on the split's training rows; throws when they do not decide one. */
-export function fitClassifier(d: MlDataset, spec: ClassificationSpec): Classifier {
-  const split = classificationSplit(d, spec), rows = [...split.train].sort((a, b) => a - b), raw = rows.map(r => cellsOf(d, spec, r)), classes = classesOf(d, spec);
+/** The classifier trained on `on` (by default the split's training rows); throws when they do not decide one. */
+export function fitClassifier(d: MlDataset, spec: ClassificationSpec, on?: readonly number[]): Classifier {
+  const split = classificationSplit(d, spec), rows = [...on ?? split.train].sort((a, b) => a - b), raw = rows.map(r => cellsOf(d, spec, r)), classes = classesOf(d, spec);
   const column = (j: number) => raw.map(x => x[j]), scaled = spec.scale === 'standard';
   const center = spec.features.map((_, j) => scaled ? mean(column(j)) : 0), spread = spec.features.map((_, j) => scaled ? sd(column(j)) || 1 : 1);
   const train = rows.map((row, i) => ({ row, x: raw[i].map((v, j) => (v - center[j]) / spread[j]), y: classOf(d, spec, row) }));

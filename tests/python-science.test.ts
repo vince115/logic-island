@@ -7,6 +7,7 @@ import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
 import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, parcels, shopFeatures, shopSplit, shoppers, shopping, spam, svm, tree, walkers } from './support/ml-fixture';
+import { crossValidate, foldsOf, learningRows, type CvModel, type FoldSpec } from '@/lib/ml/cv';
 import { clusteringDoubt, finalOf, kMeans, silhouettes, spaceOf, type ClusterSpec } from '@/lib/ml/cluster';
 import { componentsFor, kept, pca, pcaDoubt, rebuiltUnits, shareDoubt } from '@/lib/ml/pca';
 import { aucOf, averagePrecision, curveOf, fBeta, RATES, rankDoubt, rateOf, thresholdDoubt, type Scored } from '@/lib/ml/metrics';
@@ -394,6 +395,56 @@ fpr, tpr, _ = metrics.roc_curve(y, p, drop_intermediate=False)
 close(np.column_stack([fpr, tpr]), engine["roc"])
 precision, recall, _ = metrics.precision_recall_curve(y, p)      # from everything to nothing, with (1, 0) added at the end
 close(np.column_stack([precision, recall])[:-1][::-1], engine["pr"])
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
+// ENG-ML8b: the four cuts without a shuffle are scikit-learn's, fold by fold; with our own shuffle its cross_val_score gets our
+// folds and gives our scores (scaling learned inside each fold, by a pipeline).
+describe('cross-validation agrees with scikit-learn', () => {
+  const classes = (n: number) => Array.from({ length: n }, (_, i) => i % 7 === 3 || i % 11 === 5 ? 1 : 0);
+  const cuts: [string, number, FoldSpec, string][] = [
+    ['KFold', 23, { kind: 'kfold', k: 5 }, 'KFold(5)'], ['StratifiedKFold', 43, { kind: 'stratified', k: 4 }, 'StratifiedKFold(4)'],
+    ['LeaveOneOut', 9, { kind: 'loo' }, 'LeaveOneOut()'], ['TimeSeriesSplit', 26, { kind: 'time', k: 5 }, 'TimeSeriesSplit(5)'],
+  ];
+  science.each(cuts)('%s', (_, n, spec, theirs) => {
+    const y = classes(n), folds = foldsOf(y.map((_, i) => i), spec, r => y[r]).map(f => [f.train, f.test]);
+    expect(run(`import json
+import numpy as np
+from sklearn.model_selection import KFold, LeaveOneOut, StratifiedKFold, TimeSeriesSplit
+
+y = np.array(${JSON.stringify(y)})
+ours = json.loads('${JSON.stringify(folds)}')
+assert [[a.tolist(), b.tolist()] for a, b in ${theirs}.split(y.reshape(-1, 1), y)] == ours
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  science('the scores of every fold, of a classifier and a regression', () => {
+    const d = members(), clf: CvModel = { type: 'classification', spec: renewal() }, h = rooms(), reg: CvModel = { type: 'regression', spec: rent({ features: ['area', 'age', 'lamps'], scale: 'standard', model: { kind: 'ridge', alpha: 10 } }) };
+    const rows = learningRows(d, clf), folds = foldsOf(rows, { kind: 'stratified', k: 5, seed: 3 }, r => classOf(d, renewal(), r)), space = learningRows(h, reg), blocks = foldsOf(space, { kind: 'kfold', k: 6, seed: 3 });
+    const at = (list: number[], f: { train: number[]; test: number[] }[]) => f.map(x => [x.train.map(r => list.indexOf(r)), x.test.map(r => list.indexOf(r))]);
+    const cells = (data: ReturnType<typeof rooms>, columns: string[], list: number[]) => list.map(r => columns.map(c => rowsOf(data)[r][data.columns.findIndex(x => x.id === c)]));
+    const sent = { X: cells(d, ['visits', 'spent'], rows), y: rows.map(r => classOf(d, renewal(), r)), folds: at(rows, folds), acc: crossValidate(d, clf, folds, 'accuracy'), f1: crossValidate(d, clf, folds, 'f1'),
+      A: cells(h, ['area', 'age', 'lamps'], space), b: space.map(r => targetOf(h, reg.spec as RegressionSpec, r)), blocks: at(space, blocks), rmse: crossValidate(h, reg, blocks, 'rmse'), r2: crossValidate(h, reg, blocks, 'r2') };
+    expect(run(`import json
+import numpy as np
+from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.model_selection import cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+e = json.loads('${JSON.stringify(sent)}')
+def check(model, X, y, folds, name, scoring, sign=1):
+    got = sign * cross_val_score(model, np.array(X, float), np.array(y), cv=[(np.array(a), np.array(b)) for a, b in folds], scoring=scoring)
+    np.testing.assert_allclose(got, e[name]["folds"], rtol=1e-6)
+    np.testing.assert_allclose([got.mean(), got.std()], [e[name]["mean"], e[name]["sd"]], rtol=1e-6, atol=1e-9)
+clf = make_pipeline(StandardScaler(), LogisticRegression(C=1, tol=1e-10, max_iter=1000))
+check(clf, e["X"], e["y"], e["folds"], "acc", "accuracy")
+check(clf, e["X"], e["y"], e["folds"], "f1", "f1")
+ridge = make_pipeline(StandardScaler(), Ridge(alpha=10))
+check(ridge, e["A"], e["b"], e["blocks"], "rmse", "neg_root_mean_squared_error", -1)
+check(ridge, e["A"], e["b"], e["blocks"], "r2", "r2")
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);
