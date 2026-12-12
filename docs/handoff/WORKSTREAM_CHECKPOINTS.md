@@ -245,7 +245,16 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 內容：學習者不在框架裡的時候，web-code 的頁面移動的焦點只留在框架裡；修好預覽搶焦點、課程頁自己捲動、P1-40（WebKit 的焦點檢查）。另外修 `e2e/reduced-motion.spec.ts`：等水合完成才加入圖形（main `3f2c4372` 的完整 E2E 失敗一次，是測試問題）。
 - 共用檔案：`src/lib/webcode/` 的 `focus-frame.ts`（新）、`widen-frame.ts`（新，從 W17 的 `states-frame.ts` 移出）、`states-frame.ts`、`harness.ts`、`frame.ts`、`lesson.ts`（一則驗證訊息）。新增 `tests/webcode-focus.test.ts`、`e2e/preview-focus.spec.ts`。
   - 其他工作線要注意：頁面有 `:focus*` 規則而且焦點移動過時，那些選擇器會放寬成 `:is(:focus, [data-li-focus])`；比對樣式表選擇器文字的測試會看到。
-- 下一步：FIX-HYDRATION 第二個 PR（先用測試分類：A 會遺失資料或出錯必修；B 無害附證據；C 純導覽或閱讀不停用；D ML 探索器屬於 ML 線）→ ENG-MD7（從那時的 main 開分支，只搬 MD7 自己的 commit）→ UX10–UX15 → UX 結案後才開 CLD-3b。
+- **已合併**：#210，main `fb9ee48a`（2026-12-12），Production 驗收通過（TESTING_STATUS〈FIX-FOCUS 的合併與 Production 驗證〉）。
+
+### FIX-LOAD-GATES：範例、探索器與「我已讀完本課內容」在水合之前停用（FIX-HYDRATION 的第二個 PR）
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；分類由 coordinator 2026-12-12 同意，由 coordinator 合併。
+- 分支與 worktree：`fix/load-gates`，從 main `fb9ee48a`（395 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 內容：水合之前操作會遺失或算錯的控制項（A）停用；無害的（B）與純導覽（C）不停用；ML 探索器（D）屬於 ML 線，沒有改 `ml-parts.tsx`。既有的版面位移不在這個 PR。
+- 共用檔案：`src/components/curriculum/hydration-gate.tsx`（新的 `LoadingGate`、`PageLoadingNote`；`HydrationGate` 的用法不變）、`curriculum.module.css`、`lesson-page.tsx`、`progress.tsx`，以及 19 個範例與探索器元件檔。新增 `tests/load-gates.test.tsx`、`tests/loading-gate-dom.test.tsx`、`e2e/load-gates.spec.ts`。
+  - 其他工作線要注意：課程頁新增的輸入欄位、選單、滑桿或核取方塊，在伺服器的 HTML 裡必須停用，否則 `tests/load-gates.test.tsx` 會失敗。做法是在元件的最外層包 `LoadingGate`（練習用 `HydrationGate`）。不停用的按鈕要在該測試的清單寫出種類與理由。
+- 下一步：ENG-MD7（從那時的 main 開分支，只搬 MD7 自己的 commit）→ UX10–UX15 → UX 結案後才開 CLD-3b。
 
 ## 已完成的工作流（2026-12-08 以前）
 

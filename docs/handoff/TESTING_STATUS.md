@@ -83,6 +83,26 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FIX-LOAD-GATES：範例、探索器與「我已讀完本課內容」在水合之前停用（2026-12-12，`fix/load-gates`，從 main `fb9ee48a` 開始，+0）
+
+- **範圍**：共用元件層（`hydration-gate.tsx` 的 `LoadingGate` 與 `PageLoadingNote`，19 個範例與探索器元件檔，`progress.tsx`）。沒有改任何課程內容，課數 395 不變；沒有改 `ml-parts.tsx`。限制見 [KNOWN_ISSUES](KNOWN_ISSUES.md)「水合之前的操作會遺失」。
+- **分類**（修正前，395 堂課的伺服器 HTML，水合之前可以操作的 14,339 個控制項；扣住程式、操作、放行之後量測，桌機與手機）：
+  - A 必修 2,803：輸入欄位 1,662（994 個打的內容遺失、645 個畫面與計算不一致、23 個當時沒有驗到）、旁邊的按鈕 746、「我已讀完本課內容」395。
+  - B 無害 3,994：語言分頁、複製、預覽寬度、步驟按鈕等。39 頁、桌機與手機各一次，早按之後的頁面和沒有按的相同（78／78）。
+  - C 純導覽 7,542：側欄、選單、主題。D（ML 探索器）0：ML 線已經停用。
+- **規則測試** `tests/load-gates.test.tsx`（395 項，取自課程登錄表）：每一堂課的伺服器 HTML，輸入欄位全部停用，沒有例外；沒有停用的按鈕必須屬於清單上的 7 種，每種寫出理由；給朗讀工具的說明剛好一則。修正前 395／395 失敗。`tests/loading-gate-dom.test.tsx`（3 項）：水合後是同一批節點、沒有錯誤、焦點不動；練習裡不會多包一層。
+- **E2E** `e2e/load-gates.spec.ts`（26 項，扣住網站的所有程式再放行）：「畫面與計算不一致」的 8 種控制項（選單、選項按鈕、核取方塊、數字、滑桿、文字、顏色、多行文字）各一項，加上編輯器與「我已讀完本課內容」；這 10 項在修正前的建置全部失敗。另有 15 堂課量控制項可以用的前後，文字、圖表與控制項的位置、大小都不變，說明只有一則且不佔位；1 項看住樣式表的先後。
+@@RESULTS@@
+- 沒有涵蓋：真機、安裝版的 Safari 與 Firefox、螢幕閱讀器實測（只檢查說明在頁面上的次數與位置）、本機的完整 E2E。
+
+### FIX-FOCUS 的合併與 Production 驗證（#210，2026-12-12，main `fb9ee48a`）
+
+對正式網站（只讀取）檢查，coordinator 記錄為通過：
+- 焦點：FE12 連續打 80 個字、用鍵盤作答觀念測驗、Tab／Shift+Tab、閱讀位置（FE12、FE15、MOB09、IXD14 各 8 秒，移動 0 px），以及另外 19 堂有預覽的課。Chromium 與 WebKit（桌機與模擬手機）126 passed、0 failed、2 skipped；Firefox 桌機 31 passed、0 failed、1 skipped（略過的需要只有 Chromium 有的 CPU 降速）。
+- `webcode-lessons`、`exercise-hydration`、`reduced-motion`、`explorer-hydration`（Chromium，桌機與手機）：280 passed、0 failed。
+- 主控台只有 IXD04 已知的一則訊息。
+- 沒有涵蓋：真機、安裝版的 Safari 與 Firefox、螢幕閱讀器、手機寬度的 Firefox、全站的主控台掃描。
+
 ### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點（2026-12-12，`fix/focus`，從 main `3f2c4372` 開始，+0）
 
 - **範圍**：web-code 的框架（檢查與預覽）。沒有改任何課程內容，課數不變。行為與限制見 [WEB0](../curriculum/WEB0_WEB_CODE_CAPABILITY.md) §8；WebKit、Firefox 的前後比較與 P1-40 的結論見 [CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md) §8。
