@@ -82,6 +82,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ML-5c 的合併與 Production 驗證（#205，2026-12-12，main `2e28158`）
+Vercel 在 `2e28158` 部署完成之後（04:05 UTC 確認），對正式網站（只讀取）檢查：
+- ML18 在 1280、375、320 px 都回 200、2 個探索器都載入、沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時 107 次互動最慢 28 ms（預算 100 ms）。
+- **ML01–ML18 探索器在載入之前**（關掉 JavaScript，1280 與 375 px，共 36 頁次）：沒有一個控制項可以操作，每個停用的外框都有說明，內容都讀得到。檢查程式的第一版要求「第一個圖或表格看得到」，ML01、ML04、ML12 因此列出 6 個頁次；逐一核對後是這條規則不適用：這三課有 4 個探索器打開時本來就以文字顯示結果、表格收在摺疊區，關掉和打開 JavaScript 看得到的圖表完全相同。
+- Production E2E（`ml-lessons` 與 `explorer-hydration` 裡 ML01、ML18 的項目，桌機與 iPhone 13）：18 passed。
+- 全站逐頁（桌機 1280 與模擬的 iPhone 13）：389 堂都回 200、沒有水平溢出；只有 FIX-DSY06 一節列出的 4 堂有主控台錯誤，數量也相同（6、1、4、1）。`/trials` 回 404（Production 沒有開檢定的旗標）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
+
 ### ML-5c：ENG-ML7c 主成分分析、ML18、ML 探索器在水合之前停用（2026-12-12，批次 107，`ml/12-pca`，同步到 main `3f2c4372`（#204），388 → 389）
 - 範圍：引擎階段 ENG-ML7c（`src/lib/ml/pca.ts`），`data-explorer` 多了 pca 探索器，規格 [ML7C](../curriculum/ML7C_PCA_EXPLORER.md)；課程 ML18「主成分分析 PCA」；ML 探索器共用的 `ExplorerGate`（ML7C §3），涵蓋 ML01–ML18。
 - **水合之前停用**：
