@@ -10,6 +10,7 @@ import { WORLD_MAP, bridgedRegions } from '@/lib/islands/regions/world-map';
 import { regionTrialEntries } from '@/content/trials';
 import { RegionTrials } from '@/components/trials/region-trials';
 import { trialsEnabled } from '@/lib/trials/flag';
+import { exportableParams } from '@/lib/deploy/static-export';
 
 /*
  * M3.1 regional world prototype: a region's map, /world/cs and /world/ai, with the focused island in `?island=`.
@@ -21,7 +22,7 @@ import { trialsEnabled } from '@/lib/trials/flag';
 type TrialRegion = Parameters<typeof regionTrialEntries>[0];
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return regionalWorldEnabled() ? MAPPED_REGION_IDS.map(region => ({ region })) : [];
+  return exportableParams(regionalWorldEnabled() ? MAPPED_REGION_IDS.map(region => ({ region })) : [], 'region');
 }
 export async function generateMetadata({ params }: { params: Promise<{ region: string }> }): Promise<Metadata> {
   const region = getRegion((await params).region);

@@ -9,6 +9,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "site:build": "LOGIC_ISLAND_STATIC_EXPORT=1 next build",
+    "site:finish": "node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/deploy/static-site.ts",
     "trials:import": "node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/trials/import.ts",
     "trials:similarity": "node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/trials/similarity.ts",
     "trials:review": "node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/trials/review.ts",
