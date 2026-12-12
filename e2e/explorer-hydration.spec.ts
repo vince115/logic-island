@@ -23,14 +23,16 @@ function watch(page: Page) {
   return errors;
 }
 async function hold(page: Page, mark: string) {
-  let release!: () => void, held = 0;
+  let release!: () => void, held = 0, open = 0;
   const released = new Promise<void>(r => { release = r; });
   await page.route('**/*.js', async route => {
+    open++;
     const response = await route.fetch();
     if ((await response.text()).includes(mark)) { held++; await released; }
     await route.fulfill({ response });
+    open--;
   });
-  return { release, held: () => held };
+  return { release, held: () => held, open: () => open };
 }
 
 for (const lesson of ML.filter(l => l.lessonId === 'ML01' || l.lessonId === 'ML18')) test(`${lesson.lessonId} 探索器的程式載入很慢：圖與表格看得到，控制項停用並說明原因；載入後可以操作，鍵盤焦點不變`, async ({ page }) => {
@@ -58,6 +60,9 @@ for (const lesson of ML.filter(l => l.lessonId === 'ML01' || l.lessonId === 'ML1
   await expect(views.nth(1)).toBeEnabled();
   await views.nth(1).click();
   await expect(views.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  // Every script answered before the route goes: a request being answered then would be handled twice.
+  await page.waitForLoadState('networkidle');
+  await expect.poll(gate.open).toBe(0);
   await page.unrouteAll({ behavior: 'wait' });
   expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
 });

@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 /*
@@ -23,5 +24,30 @@ describe('the machine learning explorers behind one lazy entry', () => {
     for (const name of ['lesson-page.tsx', 'database-lesson.tsx', 'ml-lesson.tsx']) {
       expect(read(name), name).not.toMatch(/from '\.\/(ml-entry|ml-exercise|ml-parts|ml-plane|[a-z]+-explorer)'/);
     }
+  });
+});
+
+/*
+ * ENG-ML7c: the schema, which every lesson page loads, imports src/lib/ml/lesson.ts. The build leaves out the engine
+ * behind it only while no module does any work when it is loaded: one table computed at the top of pca.ts brought 47 kB
+ * of the engine to all 388 lessons. A table is written out, or computed by a function when it is asked for.
+ */
+describe('the machine learning engine does nothing when it is loaded', () => {
+  /** The calls a module makes when it is loaded (not those inside its functions); an empty cache is not work. */
+  const work = (name: string, text: string) => {
+    const file = ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true), found: string[] = [];
+    const visit = (n: ts.Node) => {
+      if (ts.isFunctionLike(n) || ts.isTypeNode(n)) return;
+      if (ts.isCallExpression(n) || ts.isTaggedTemplateExpression(n) || ts.isNewExpression(n) && !(/^(Weak)?(Map|Set)$/.test(n.expression.getText()) && !n.arguments?.length)) found.push(`${name}: ${n.getText().slice(0, 60)}`);
+      ts.forEachChild(n, visit);
+    };
+    visit(file);
+    return found;
+  };
+  it('tells work from declarations', () => {
+    expect(work('a.ts', 'const a = (() => [1].map(x => x))(); export const b = [1, 2].map(x => x); export const c = () => b.map(x => x); const d = new Map(); function e() { return c(); }')).toHaveLength(2);
+  });
+  it.each(readdirSync('src/lib/ml').filter(f => f.endsWith('.ts')))('%s', f => {
+    expect(work(f, readFileSync(`src/lib/ml/${f}`, 'utf8'))).toEqual([]);
   });
 });
