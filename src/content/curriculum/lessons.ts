@@ -470,6 +470,8 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML20: { blueprint: 'metric-explorer', activity: 'metric-explorer', python: true },
   // ML-6c: unequal classes (ME6).
   ML21: { blueprint: 'metric-explorer', activity: 'metric-explorer', python: true },
+  // ML-6d: choosing hyperparameters (ME6).
+  ML22: { blueprint: 'metric-explorer', activity: 'metric-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -1483,6 +1485,8 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML20', '同一個模型，換個種子切資料，準確率從 80% 跳到 100%。讓每一筆資料輪流當考題：切 k 折、訓練 k 次，用平均與標準差報告成績；少數類別用分層切法，讓每一折都考得到；資料有先後時永遠用前面猜後面，看打散的切法怎麼選錯模型；比較 k 的大小與留一法的代價；最後用同樣的折比較模型，測試集只在最後打開一次。', 75),
   // ML-6c (2026-12-12): unequal classes (ENG-ML8c, docs/curriculum/ML8C_IMBALANCE.md).
   mlFromBlueprint('ML21', '200 個水表只有 20 個漏水，準確率 91% 的模型，14 戶漏水只找到 5 戶。算出讓兩類一樣重的類別權重；看過採樣、欠採樣與 SMOTE 各把訓練資料變成什麼樣；再和最簡單的「移動門檻」比一比，發現它們沒有讓模型更會分辨；最後看先重抽樣再切折，怎麼把 50% 的召回率變成假的 100%。', 70),
+  // ML-6d (2026-12-12): choosing hyperparameters (ENG-ML8d, docs/curriculum/ML8D_TUNING.md).
+  mlFromBlueprint('ML22', '次數要幾次、懲罰要多強，模型不會自己決定。先算清楚網格搜尋要訓練幾次，讀懂一整張分數表；同樣的預算改用隨機搜尋與對數尺度，重要的設定就能試到更多值；再拿一份純粹靠運氣的抽獎資料搜尋，看最好的分數怎麼好聽到 60%；最後用巢狀交叉驗證連搜尋一起評分，並學會什麼時候該停。', 75),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
