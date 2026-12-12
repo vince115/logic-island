@@ -1,5 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
-import { isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } from './browser-input';
+import { focusReady, isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
 import { kindLabel, mayJoin, normName, PROFILES, quote } from '@/lib/model/profiles';
 import { ruleDef, ruleLabel, scopeLabel } from '@/lib/model/rules';
@@ -57,7 +57,7 @@ async function choose(page: Page, select: Locator, text: string) {
   await expect(select.locator('option:checked'), text).toHaveText(text);
 }
 async function press(control: Locator, key: string) {
-  await control.focus();
+  await focusReady(control);
   await control.page().keyboard.press(key);
 }
 

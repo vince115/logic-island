@@ -37,6 +37,10 @@ const PcaExplorerView = dynamic(() => import('./pca-explorer').then(m => m.PcaEx
 /** ENG-ML8a (ME6): evaluation metrics. */
 const MetricExplorerView = dynamic(() => import('./metric-explorer').then(m => m.MetricExplorerView));
 const ErrorExplorerView = dynamic(() => import('./metric-explorer').then(m => m.ErrorExplorerView));
+/** ENG-ML8b (ME6): cross-validation. */
+const CvExplorerView = dynamic(() => import('./cv-explorer').then(m => m.CvExplorerView));
+/** ENG-ML8c (ME6): unequal classes. */
+const BalanceExplorerView = dynamic(() => import('./balance-explorer').then(m => m.BalanceExplorerView));
 
 export type MlPartProps = { explorer: MlExplorer; dataset: MlDataset } | { exercise: MlExercise };
 
@@ -56,6 +60,8 @@ export function MlPart(props: MlPartProps) {
     case 'density': return <DensityExplorerView explorer={x} dataset={dataset}/>;
     case 'metric': return <MetricExplorerView explorer={x} dataset={dataset}/>;
     case 'errors': return <ErrorExplorerView explorer={x} dataset={dataset}/>;
+    case 'cv': return <CvExplorerView explorer={x} dataset={dataset}/>;
+    case 'balance': return <BalanceExplorerView explorer={x} dataset={dataset}/>;
     case 'pca': return <PcaExplorerView explorer={x} dataset={dataset}/>;
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }

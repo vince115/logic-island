@@ -6,7 +6,9 @@ import { classifyRow, classOf, confusionAt, decisionAt, fitClassifier, positives
 import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
-import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, parcels, shopFeatures, shopSplit, shoppers, shopping, spam, svm, tree, walkers } from './support/ml-fixture';
+import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, parcels, rare, rareSpec, shopFeatures, shopSplit, shoppers, shopping, spam, svm, tree, walkers } from './support/ml-fixture';
+import type { Balance } from '@/lib/ml/balance';
+import { crossValidate, foldAucs, foldsOf, learningRows, outOfFold, type CvModel, type FoldSpec } from '@/lib/ml/cv';
 import { clusteringDoubt, finalOf, kMeans, silhouettes, spaceOf, type ClusterSpec } from '@/lib/ml/cluster';
 import { componentsFor, kept, pca, pcaDoubt, rebuiltUnits, shareDoubt } from '@/lib/ml/pca';
 import { aucOf, averagePrecision, curveOf, fBeta, RATES, rankDoubt, rateOf, thresholdDoubt, type Scored } from '@/lib/ml/metrics';
@@ -399,6 +401,56 @@ print("agrees")
   }, PROGRAMS_MS);
 });
 
+// ENG-ML8b: the four cuts without a shuffle are scikit-learn's, fold by fold; with our own shuffle its cross_val_score gets our
+// folds and gives our scores (scaling learned inside each fold, by a pipeline).
+describe('cross-validation agrees with scikit-learn', () => {
+  const classes = (n: number) => Array.from({ length: n }, (_, i) => i % 7 === 3 || i % 11 === 5 ? 1 : 0);
+  const cuts: [string, number, FoldSpec, string][] = [
+    ['KFold', 23, { kind: 'kfold', k: 5 }, 'KFold(5)'], ['StratifiedKFold', 43, { kind: 'stratified', k: 4 }, 'StratifiedKFold(4)'],
+    ['LeaveOneOut', 9, { kind: 'loo' }, 'LeaveOneOut()'], ['TimeSeriesSplit', 26, { kind: 'time', k: 5 }, 'TimeSeriesSplit(5)'],
+  ];
+  science.each(cuts)('%s', (_, n, spec, theirs) => {
+    const y = classes(n), folds = foldsOf(y.map((_, i) => i), spec, r => y[r]).map(f => [f.train, f.test]);
+    expect(run(`import json
+import numpy as np
+from sklearn.model_selection import KFold, LeaveOneOut, StratifiedKFold, TimeSeriesSplit
+
+y = np.array(${JSON.stringify(y)})
+ours = json.loads('${JSON.stringify(folds)}')
+assert [[a.tolist(), b.tolist()] for a, b in ${theirs}.split(y.reshape(-1, 1), y)] == ours
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  science('the scores of every fold, of a classifier and a regression', () => {
+    const d = members(), clf: CvModel = { type: 'classification', spec: renewal() }, h = rooms(), reg: CvModel = { type: 'regression', spec: rent({ features: ['area', 'age', 'lamps'], scale: 'standard', model: { kind: 'ridge', alpha: 10 } }) };
+    const rows = learningRows(d, clf), folds = foldsOf(rows, { kind: 'stratified', k: 5, seed: 3 }, r => classOf(d, renewal(), r)), space = learningRows(h, reg), blocks = foldsOf(space, { kind: 'kfold', k: 6, seed: 3 });
+    const at = (list: number[], f: { train: number[]; test: number[] }[]) => f.map(x => [x.train.map(r => list.indexOf(r)), x.test.map(r => list.indexOf(r))]);
+    const cells = (data: ReturnType<typeof rooms>, columns: string[], list: number[]) => list.map(r => columns.map(c => rowsOf(data)[r][data.columns.findIndex(x => x.id === c)]));
+    const sent = { X: cells(d, ['visits', 'spent'], rows), y: rows.map(r => classOf(d, renewal(), r)), folds: at(rows, folds), acc: crossValidate(d, clf, folds, 'accuracy'), f1: crossValidate(d, clf, folds, 'f1'),
+      A: cells(h, ['area', 'age', 'lamps'], space), b: space.map(r => targetOf(h, reg.spec as RegressionSpec, r)), blocks: at(space, blocks), rmse: crossValidate(h, reg, blocks, 'rmse'), r2: crossValidate(h, reg, blocks, 'r2') };
+    expect(run(`import json
+import numpy as np
+from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.model_selection import cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+e = json.loads('${JSON.stringify(sent)}')
+def check(model, X, y, folds, name, scoring, sign=1):
+    got = sign * cross_val_score(model, np.array(X, float), np.array(y), cv=[(np.array(a), np.array(b)) for a, b in folds], scoring=scoring)
+    np.testing.assert_allclose(got, e[name]["folds"], rtol=1e-6)
+    np.testing.assert_allclose([got.mean(), got.std()], [e[name]["mean"], e[name]["sd"]], rtol=1e-6, atol=1e-9)
+clf = make_pipeline(StandardScaler(), LogisticRegression(C=1, tol=1e-10, max_iter=1000))
+check(clf, e["X"], e["y"], e["folds"], "acc", "accuracy")
+check(clf, e["X"], e["y"], e["folds"], "f1", "f1")
+ridge = make_pipeline(StandardScaler(), Ridge(alpha=10))
+check(ridge, e["A"], e["b"], e["blocks"], "rmse", "neg_root_mean_squared_error", -1)
+check(ridge, e["A"], e["b"], e["blocks"], "r2", "r2")
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
 // ENG-ML7c: the components with their signs, the variances and ratios, the scores, the rows rebuilt from k components and the
 // number of components a share needs. Signs are compared only where pcaDoubt settles them.
 describe('PCA agrees with scikit-learn', () => {
@@ -644,4 +696,56 @@ describe('the lessons\' programs', () => {
       if (/\bSVC\(/.test(p.code)) for (const mode of LIBSVM) expect(run(p.code, { stdin: input, ...libsvm(mode), zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) }), `${mode}: ${input}`).toBe(first);
     }
   }, 60_000);
+});
+
+describe('balanced training agrees with scikit-learn', () => {
+  science('class weights, our resampled rows, and the answers outside the folds', () => {
+    const d = rare(), m = (balance?: Balance): CvModel => ({ type: 'classification', spec: rareSpec({ balance }) }), rows = learningRows(d, m()), classAt = (r: number) => classOf(d, rareSpec(), r), folds = foldsOf(rows, { kind: 'stratified', k: 5, seed: 1 }, classAt);
+    const answers = (balance?: Balance) => outOfFold(d, rareSpec({ balance }), folds), smote: Balance = { kind: 'smote', k: 4, seed: 3 }, over: Balance = { kind: 'over', seed: 3 };
+    const sent = { X: rows.map(r => rowsOf(d)[r].slice(0, 2)), y: rows.map(classAt), folds: folds.map(f => [f.train, f.test].map(l => l.map(r => rows.indexOf(r)))),
+      none: answers().map(s => s.p), weight: answers({ kind: 'weight' }).map(s => s.p), auc: foldAucs(folds, answers({ kind: 'weight' })).folds, smote: answers(smote).map(s => s.p), over: answers(over).map(s => s.p),
+      made: folds.map(f => fitClassifier(d, rareSpec({ balance: smote }), f.train).train.map(t => ({ x: t.x, y: t.y, from: t.from?.map(r => f.train.indexOf(r)) ?? null }))), drawn: folds.map(f => fitClassifier(d, rareSpec({ balance: over }), f.train).train.map(t => f.train.indexOf(t.row))) };
+    expect(run(`import json
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import cross_val_predict
+from sklearn.neighbors import NearestNeighbors
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+e = json.loads('${JSON.stringify(sent)}')
+X, y = np.array(e["X"], float), np.array(e["y"])
+cv = [(np.array(a), np.array(b)) for a, b in e["folds"]]
+def logistic(**more):
+    return LogisticRegression(C=1, tol=1e-10, max_iter=1000, **more)
+close = lambda a, b: np.testing.assert_allclose(a, b, rtol=1e-6, atol=1e-9)
+for name, more in (("none", {}), ("weight", {"class_weight": "balanced"})):
+    p = cross_val_predict(make_pipeline(StandardScaler(), logistic(**more)), X, y, cv=cv, method="predict_proba")[:, 1]
+    close(p, e[name])
+close([roc_auc_score(y[b], p[b]) for a, b in cv], e["auc"])
+smote, over = np.zeros(len(y)), np.zeros(len(y))
+for (train, test), made, drawn in zip(cv, e["made"], e["drawn"]):
+    scale = StandardScaler().fit(X[train])
+    Z, t = scale.transform(X[train]), y[train]
+    points, kinds = np.array([m["x"] for m in made]), np.array([m["y"] for m in made])
+    smote[test] = logistic().fit(points, kinds).predict_proba(scale.transform(X[test]))[:, 1]
+    rare = np.flatnonzero(t == 1)
+    near = NearestNeighbors(n_neighbors=5).fit(Z[rare]).kneighbors(Z[rare])[1][:, 1:]
+    for m in made:
+        if m["from"]:
+            a, b = m["from"]
+            assert rare.tolist().index(b) in near[rare.tolist().index(a)]
+            way, gone = Z[b] - Z[a], np.array(m["x"]) - Z[a]
+            s = gone @ way / max(way @ way, 1e-12)
+            assert -1e-9 <= s < 1
+            close(gone, s * way)
+    again = np.bincount(drawn, minlength=len(t))
+    assert (again[t == 0] == 1).all() and again[t == 1].sum() == (t == 0).sum()
+    over[test] = logistic().fit(Z, t, sample_weight=again).predict_proba(scale.transform(X[test]))[:, 1]
+close(smote, e["smote"])
+close(over, e["over"])
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
 });

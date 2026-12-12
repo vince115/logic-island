@@ -805,9 +805,9 @@ function designProblems(s: WebCheck, at: string): string[] {
   const allowed = designCategories(s);
   if (allowed && !allowed.includes((s as { category?: DesignCategory }).category as DesignCategory)) p.push(`${at} states its category: ${allowed.join(' or ')} (A: an objective standard; B: this lesson's design constraint; C: design guidance)`);
   if ('every' in s && s.every !== undefined && (s.every !== true || !EVERY_CHECKS.includes(s.check))) p.push(`${at}: every is true, on a text, attr, style, box, name, role, contrast or color check`);
-  // FE13: :focus holds in a check frame only while the learner's window has focus, in these selectors too.
+  // FE13: :focus never holds in a check frame (FIX-FOCUS), in these selectors neither.
   const more = s.check === 'rank' || s.check === 'distinct' ? s.selectors : s.check === 'contrast' ? [s.against] : s.check === 'align' ? [s.grid?.container] : [];
-  if (Array.isArray(more) && more.some(x => typeof x === 'string' && /:focus\b/.test(x))) p.push(`${at} selects with :focus, which a check sees only while the learner's window has focus: use { check: 'focus', selector } for where the focus is`);
+  if (Array.isArray(more) && more.some(x => typeof x === 'string' && /:focus\b/.test(x))) p.push(`${at} selects with :focus, which never matches in a check (its frame does not have the window's focus): use { check: 'focus', selector } for where the focus is`);
   // W17: nor :hover and :active, which no check can make happen.
   if (Array.isArray(more)) p.push(...more.flatMap(x => forcedStateProblem(x, at)).slice(0, 1));
   if (s.check === 'style' && s.match !== undefined && s.match !== 'equals' && s.match !== 'includes') p.push(`${at}: match is equals or includes`);
@@ -876,10 +876,10 @@ function stepProblems(steps: WebStep[], where: string): string[] {
   let waited = 0;
   steps.forEach((s, i) => {
     const at = `${where}: step ${i + 1}`;
-    // FE13: :focus (and :focus-visible, :focus-within) match in the check frame only while the learner's window has the
-    // system focus (a background window does not), so a step that selects by them could pass for one learner and not
-    // another; where the focus is, is the focus check's (document.activeElement), which does not depend on it.
-    if ('selector' in s && typeof s.selector === 'string' && /:focus\b/.test(s.selector)) problems.push(`${at} selects with :focus, which a check sees only while the learner's window has focus: use { check: 'focus', selector } for where the focus is`);
+    // FE13: :focus (and :focus-visible, :focus-within) do not match in a check frame: the focus the page moves is kept in
+    // it and the window's stays with the learner (FIX-FOCUS, focus-frame.ts). Where the focus is, is the focus check's
+    // (document.activeElement); how an element with the focus looks, is a `state` step's (W17).
+    if ('selector' in s && typeof s.selector === 'string' && /:focus\b/.test(s.selector)) problems.push(`${at} selects with :focus, which never matches in a check (its frame does not have the window's focus): use { check: 'focus', selector } for where the focus is`);
     if ('selector' in s) problems.push(...forcedStateProblem(s.selector, at));
     if (isWebCheck(s)) {
       if (!CHECKS.includes(s.check)) problems.push(`${at} is an unknown check ${s.check}`);

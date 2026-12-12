@@ -12,14 +12,15 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 ## 網頁課程的 web-code 測試（WEB-0／WEB-1，2026-11-23，`web/0-capability`、`web/1-batch-1`）
 
-網頁基礎島的課以 `web-code` 能力撰寫（[WEB0_WEB_CODE_CAPABILITY](../curriculum/WEB0_WEB_CODE_CAPABILITY.md)）。它的頁面必須在真實瀏覽器裡驗證，所以 Vitest 有兩個檔案會啟動 Playwright 的 headless Chromium：
+網頁基礎島的課以 `web-code` 能力撰寫（[WEB0_WEB_CODE_CAPABILITY](../curriculum/WEB0_WEB_CODE_CAPABILITY.md)）。它的頁面必須在真實瀏覽器裡驗證，所以 Vitest 有三個檔案會啟動 Playwright 的 headless Chromium：
 
 | 測試 | 內容 | 沒有 Chromium 時 |
 |---|---|---|
 | `tests/webcode-runner.test.ts` | harness 的每一種檢查與操作、隔離、迴圈保護、逾時 | 本機略過（Not Executed）；CI 失敗 |
 | `tests/curriculum-webcode.test.ts` | 每一堂 web-code 課：範例的陳述成立、參考解答通過、起始內容與常見錯誤不通過 | 同上 |
+| `tests/webcode-focus.test.ts` | 框架裡的焦點和一般視窗一致，課程頁的焦點不動 | 同上 |
 
-- CI（`trials-ci`）在 Vitest 之前執行 `pnpm exec playwright install --with-deps --only-shell chromium`，並因 `CI` 環境變數而不允許略過。這兩個檔案在 CI 有自己的步驟「Web-code pages in Chromium」（`--maxWorkers=1`），「Full Vitest」以 `--exclude` 略過它們：Chromium 自己就是好幾個行程，和兩個忙碌的 worker 並行時，曾讓其他檔案裡吃 CPU 的測試超過 5 秒上限（WEB-3 的第二次 CI：`highlight` 與 `llm-capability` 各一項逾時，本機與第一次 CI 都通過）。本機的 `vitest run` 仍然一次跑全部。本機安裝：`pnpm exec playwright install chromium`（跑 E2E 的機器已經有）。
+- CI（`trials-ci`）在 Vitest 之前執行 `pnpm exec playwright install --with-deps --only-shell chromium`，並因 `CI` 環境變數而不允許略過。這三個檔案在 CI 有自己的步驟「Web-code pages in Chromium」（`--maxWorkers=1`），「Full Vitest」以 `--exclude` 略過它們：Chromium 自己就是好幾個行程，和兩個忙碌的 worker 並行時，曾讓其他檔案裡吃 CPU 的測試超過 5 秒上限（WEB-3 的第二次 CI：`highlight` 與 `llm-capability` 各一項逾時，本機與第一次 CI 都通過）。本機的 `vitest run` 仍然一次跑全部。本機安裝：`pnpm exec playwright install chromium`（跑 E2E 的機器已經有）。
 - Python 程式（GEN-1 之後，2026-11-23）：`tests/python-capability.test.ts` 用兩個 hash seed 各執行一次每個 Python 程式，每次都是一個新的行程；在共用的 runner 上和兩個忙碌的 worker 並行時，曾有單一程式超過 5 秒上限（RWD-1 的第一次 CI，本機通過）。它在 CI 有自己的步驟「Python programs under two hash seeds」（`--maxWorkers=1`），「Full Vitest」以 `--exclude` 略過它；測試與上限都沒有改變。
 - 載入方式和課程頁相同：同一個 `webDocument`、同一個 sandbox 屬性、同一個父頁面函式 `runFrameJob`（以原始碼在瀏覽器裡執行）；瀏覽器離線（`offline: true`）。
 - E2E：`e2e/webcode-lessons.spec.ts` 在課程頁上把每一堂課的每個練習做一遍（起始內容未通過、填入參考解答後通過、重設），並檢查範例的框架、DOM 樹、編輯重跑、鍵盤與焦點。`e2e/curriculum.spec.ts` 的 console 守門不計入來自 `about:srcdoc`（課程頁面自己的框架）的訊息；框架內未捕捉的錯誤由 harness 標為已處理，不會成為課程頁的 page error。
@@ -82,6 +83,68 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點（2026-12-12，`fix/focus`，從 main `3f2c4372` 開始，+0）
+
+- **範圍**：web-code 的框架（檢查與預覽）。沒有改任何課程內容，課數不變。行為與限制見 [WEB0](../curriculum/WEB0_WEB_CODE_CAPABILITY.md) §8；WebKit、Firefox 的前後比較與 P1-40 的結論見 [CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md) §8。
+- **單元測試**：`tests/webcode-focus.test.ts` 12 項（Chromium）：同一個頁面在一般視窗與框架裡，焦點移動的事件、`activeElement`、對話框、不合格的表單、標籤、`select()`、`:focus*` 樣式、捲動都一致，課程頁的焦點不動；學習者進入框架之後換成瀏覽器自己的焦點。
+  - `tests/webcode-runner.test.ts` 有一項**刻意改變**的斷言：W17 的「沒有 state 步驟的頁面不變」，因為點按會移動焦點，`:focus-visible` 的選擇器現在是 `:is(:focus-visible, [data-li-focus])`。另有三項只是驗證訊息的文字（`:focus` 在檢查裡選不到元素）。
+- **E2E**：`e2e/preview-focus.spec.ts` 7 項：FE12、FE15 開啟後不自己捲動、焦點不被拿走；預覽跑測試時連續打字不漏字；CPU 降速 6 倍時 Enter 仍送到「檢查」；鍵盤作答觀念測驗每題都選到，焦點到結果並留在那裡；Tab／Shift+Tab；自己進入預覽（欄位、對話框）照常操作，離開後焦點在課程頁。#204 的建置上 Chromium 14 項中 12 項失敗、Firefox 6 項中 5 項失敗；修正後全部通過。
+- **FE12 照 E2E 的步驟**（coordinator 要求 50 次以上）：桌機 60、手機 60、手機降速 6 倍 10，共 130 次，文字都沒有遺失，焦點 0 次被拿走。量測在 `06b165c`；之後產品程式只改了一處（Firefox 的焦點事件）。
+- **和 ML 探索器的載入前停用一起**（main `512a44d`，389 堂）：`explorer-hydration`、`ml-lessons`、`preview-focus`、`exercise-hydration`、`reduced-motion`，桌機與手機 136 passed、0 failed。
+- **初始 JS**（課程頁，gzip）：933,216 → 937,971 B（+4,755 B，約 0.5%，15 → 16 個檔案，#204 與 `06b165c` 的建置）；首頁與目錄頁不變。框架裡執行的程式和課程頁的程式一起載入。
+- **`reduced-motion.spec.ts` 在 GitHub 失敗**（main `3f2c4372`，桌機）：測試問題，不是轉場回來了。測試在 React 接手之前把圖加進 `main`，React 回報水合不符（#418）並重畫整頁，圖就不在文件裡了。延後載入程式可以重現，量到的值和 GitHub 相同。改成在 SA09 等「提交答案」可以按再加入，並斷言圖仍在頁面上。CPU 降速 6 倍 40 次、20 倍 12 次、程式延遲載入 20 次都通過；拿掉 `globals.css` 的 SVG 規則時 4／4 失敗。e2e 裡沒有其他測試在水合之前往 React 的節點加東西。
+- **WEB02 的鍵盤測試在 GitHub 失敗**（main `512a44d`，桌機，「執行」一直沒有焦點）：也是測試問題，不是預覽搶焦點。練習在水合之前停用（#204），Playwright 的 `focus()` 不像 `click()`、`fill()` 會等控制項可以用，焦點沒有進編輯器，Tab 就到了頁面開頭的「跳至主要內容」。
+  - 沒有 FIX-FOCUS 的建置（#204）上，WEB02 載入 40 次，框架 0 次拿走焦點（這堂課的預覽沒有測試檔，也不呼叫 `focus()`）；扣住程式或 CPU 降速 20 倍時 20／20 重現。
+  - 修正：`e2e/browser-input.ts` 的 `focusReady` 先等控制項可以用再取得焦點。查過全部 spec，同一類的還有 DB08 的 ER 練習與建圖編輯器的測試；`pickByTyping`、建圖與個案的 `press`、設計面板的 `setControl` 一起改用。降速 20 倍時三個舊測試各 2／2 失敗，新的各 2／2 通過。本來就可以用的控制項（範例、步驟按鈕）行為不變，所以不會蓋住第二個 PR 要處理的缺口。
+- **完整檢查**（併入 main `16c8c42f`，392 堂）：`tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；Vitest 255 個檔案 7,624 passed、0 failed、235 skipped（多數是 `python-science`：本機沒有 numpy，由 CI 跑）；build 424 頁；相關的 E2E（Chromium，桌機與手機）639 passed、1 skipped、0 failed；FE12 再跑 130 次，文字都沒有遺失、焦點 0 次被拿走；洩題掃描 clean。
+  - 每一堂 web-code 課的檢查：WebKit 92 passed、2 failed（RWD10、UI07），Firefox 90 passed、4 failed（MOB06、RWD07、RWD09、RWD11），和修正前就有的相同。
+- **併入 main `22aac59`（ML19，393 堂）並改了測試（`focusReady`）之後**重跑：`tsc` 0；ESLint 0 errors、12 warnings；Vitest 258 個檔案 7,658 passed、0 failed、238 skipped（229 項是 `python-science`，9 項是 `trials` 依環境略過的）；build 425 頁；改到的 4 個 spec 加上 `preview-focus`、`reduced-motion`，桌機與手機 504 passed、0 failed。WebKit、Firefox 與 FE12 的 130 次沒有重跑：ML19 沒有改到 web-code 的程式。之後併入的 main `0f1d021` 只有文件。
+- **CI 的分組**：#210 第一次的 `unit` 失敗，因為 `tests/webcode-focus.test.ts` 需要 Chromium，而只有 `webcode` job 安裝。移到 `webcode`。`tests/ci-gates.test.ts` 多一項檢查：啟動瀏覽器的測試檔都要在安裝瀏覽器的 job 裡（修正前失敗，指出的就是這個檔）。用 `vitest list` 對過每個 job 的指令：258 個測試檔各由一個 job 執行，沒有遺漏或重複；`webcode` 的指令在本機 341 passed。
+- **併入 main `af13498`（ML20、ML21，395 堂）之後**：`tsc` 0；ESLint 0 errors、12 warnings；Vitest 264 個檔案 7,723 passed、0 failed、254 skipped（多數是 `python-science`）；build 427 頁；`preview-focus`、`explorer-hydration`、`ml-lessons`、`reduced-motion`，桌機與手機 150 passed、0 failed。#210 前一個 commit（`5a70e59`）的 CI 六個 job 都通過。
+- **逾時的調查**：同一個 commit（`278f597`）的 Vitest 第一次有 4 項超過 5 秒（KUB09、KUB10、KUB12 的「validated on its own first」，5.2～6.2 秒），當時同一台機器另有兩個工作、負載約 15；單獨重跑 7,489 passed、0 failed。main 的 #207 之後讓這類檢查不重算。
+- 沒有涵蓋：真機、安裝版的 Safari 與 Firefox、螢幕閱讀器、本機的完整 E2E。
+
+### FIX-HYDRATION 的合併與 Production 驗證（#204，2026-12-12，main `3f2c4372`）
+Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（只讀取）檢查：
+- 伺服器 HTML：388 個課程頁都回 200；920 個「檢查」、343 個「檢查答案」、5 個「檢查 ER 模型」、388 個「提交答案」全部停用。
+- E2E（`exercise-hydration`、`reduced-motion`、`case-board-hydration`、`webcode-lessons`，桌機與模擬的 iPhone 13）：284 passed、0 failed。
+- 鍵盤連按兩次「檢查」（FE15、SQL、OPS04、SA06、ML01；桌機、手機、手機降速 6 倍）都只有一個結果；重設之後再檢查（FE15、OPS04、SA06）回到起始狀態。SQL 與 ML01 沒有驗重設。
+- **例外**：FE15 的觀念測驗用鍵盤快速作答，3 次中 2 次漏選一題（桌機 1 倍、手機 6 倍），原因是預覽搶走焦點（見 FIX-FOCUS）。
+- 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
+
+### ML-6b、ML-6c（ML20 交叉驗證、ML21 不平衡資料處理，批次 110，2026-12-12）
+
+分支 `ml/14-cross-validation`，併入 main `22aac598`（#208，393 堂）後在隔離副本執行。之後 main 到 `0f1d0214`（#209）只改文件與批次紀錄；併入後逐檔比對，程式與測試都和檢查過的相同，並補跑 TypeScript、`route-contract`、`curriculum`（96 項通過）。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；ESLint 12 個警告都是原有的 |
+| Vitest 全部 | 263 個檔案、7,954 項通過、10 項略過（含鎖定版本的 NumPy、pandas、scikit-learn 與 Java） |
+| 對照 scikit-learn | 四種切法與每一折的分數；平衡後每一列的機率與各折的 AUC；SMOTE 的點在 `NearestNeighbors` 找到的鄰居連線上 |
+| 課文數字 | `tests/ml20-facts.test.ts`、`tests/ml21-facts.test.ts` 用引擎重算 |
+| Python | 6 個範例與 4 題程式練習實際執行；範例各有一組檢查，故意寫錯的 8 種版本都被擋下 |
+| 故意改壞平衡引擎 16 處 | 第一輪抓到 12 處；補 2 項測試後再抓到 3 處；剩下 1 處改了也不影響結果（多列出的鄰居不會被抽到） |
+| 建置（分區世界旗標開） | 成功，432 頁；建置輸出的私有題庫掃描乾淨 |
+| E2E（桌機與手機 Chromium，同 ML-6a 的 8 份） | 339 項通過、1 項略過、2 項失敗：都是 `reduced-motion`（已知的測試問題，修正在 UX 的 FIX-FOCUS） |
+| Firefox 桌機、WebKit 桌機與手機尺寸 | 兩課在 `ml-lessons`、`explorer-hydration`、`phone-controls` 的項目各 9 項通過（本機建置；WebKit 不是 Safari） |
+| 初始 JavaScript 對照 main | 393 堂課的大小都沒有改變；多出的兩頁是 ML20、ML21 |
+| 兩課的頁面 | 1280、375、320 px 沒有水平溢出與主控台訊息；關掉 JavaScript 看得到的圖表相同、沒有可操作的控制項；降速 6 倍時最慢 82 ms（ML20）與 28 ms（ML21） |
+
+- **降速計時第一次超過 100 ms 的預算，已修正，預算沒有放寬**：
+  - ML21 拉門檻滑桿 109 ms：做法清單每次畫面更新都是新陣列，模型因此重新訓練。新增的測試在舊版會失敗。
+  - ML20「換種子看看」在 10 折時換成邏輯迴歸約 185 ms（200 個模型）：共用的 `fitLogistic` 改成不重複計算機率。和舊版比對 6,000 組隨機資料（二與三類、有無權重、有無懲罰、不收斂的），結果逐位元相同。
+- 沒有測：真機、螢幕閱讀器、其餘的 E2E；Production 驗收在合併部署之後做。
+
+### ML-6a 的合併與 Production 驗證（#208，2026-12-12，main `22aac598`）
+
+Vercel 在 `22aac598` 部署完成之後（05:33 UTC 確認），對正式網站（只讀取）檢查：
+
+- ML19 在 1280、375、320 px 都回 200、4 個探索器、沒有水平溢出與主控台訊息；Chromium 降速 6 倍時 47 次操作最慢 22 ms；關掉 JavaScript 看得到的圖表相同、沒有可操作的控制項。
+- `ml-lessons`、`explorer-hydration`、`phone-controls` 裡 ML19 的 5 項：Chromium 桌機與手機、WebKit 桌機與手機尺寸、Firefox 桌機都是 5 項通過。
+- 全站逐頁（桌機 1280 與模擬的 iPhone 13）：393 堂都回 200、沒有水平溢出；只有 FIX-DSY06 一節列出的 4 堂有主控台錯誤，數量也相同。`/trials` 回 404（Production 沒有開檢定的旗標）。
+- 沒有涵蓋：真機、iOS Safari、螢幕閱讀器。
+
 ### ML-6a（ML19 模型評估指標，批次 109，2026-12-12）
 
 分支 `ml/13-metrics`，併入 main `512a44da`（#207）之後，在隔離副本執行；開 PR 前若 main 又前進，會對合併結果重跑受影響的檢查，並補記在這一節。
@@ -103,7 +166,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 ### MIS-5：MIS20 綜合專題，分類題的顯示順序（批次 108，2026-12-12）
 
-- **範圍**：發布 MIS20（393 → 394，管理資訊系統島 20／20），並在共用層修正分類題與卡片清單的顯示順序（`src/lib/case/display-order.ts`，MIS0 §22.1）。沒有新的引擎階段、能力、活動或套件。
+- **範圍**：發布 MIS20（395 → 396，管理資訊系統島 20／20），並在共用層修正分類題與卡片清單的顯示順序（`src/lib/case/display-order.ts`，MIS0 §22.1）。沒有新的引擎階段、能力、活動或套件。
 - **顯示順序，先寫測試**：`tests/case-display-order.test.tsx`（90 項）。順序的測試在實作前失敗；使用中不重排、重設、評分與 47 題逐題檢查的測試，是之後依使用者的條件補上的。之後故意改壞九處（頁面用原本的順序、練習板用原本的順序、執行時亂數、只抓完全分組、不管週期、不管兩類輪流、不管選項順序、移動用不到的卡片、練習板另外排），每一處都讓測試失敗。第十處（拿掉「沒有透露就提早返回」）不改變結果，所以測試照樣通過。練習板另外改壞四處（每次 render 重排、重設不清結果、重設不清選擇、用位置記答案），也都讓測試失敗。
   - 測試涵蓋每一堂已發布課程的每一個分類題，包括伺服器輸出的 HTML。
   - 瀏覽器：`e2e/case-analysis.spec.ts` 的「分類題的顯示順序」桌機與手機都通過（伺服器 HTML、載入後、重新整理後相同，卡片清單一致，Tab 鍵照畫面的順序，檢查與重設後不重排）；同一項測試對修正前的建置會失敗。

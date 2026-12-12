@@ -1,5 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
-import { isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } from './browser-input';
+import { focusReady, isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } from './browser-input';
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { blanksOf, cardName, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
@@ -122,7 +122,7 @@ async function choose(page: Page, select: Locator, label: string, value: string)
   await expect(select, label).toHaveValue(value);
 }
 async function press(control: Locator, key: string) {
-  await control.focus();
+  await focusReady(control);
   await control.page().keyboard.press(key);
 }
 

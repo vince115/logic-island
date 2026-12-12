@@ -21,9 +21,11 @@ export function runFrameJob(job: FrameJob): Promise<WebRun> {
     function done() {
       window.clearTimeout(timer);
       window.removeEventListener('message', onMessage);
+      // FIX-FOCUS: a page keeps its focus in the frame (focus-frame.ts). Should it have taken the window's all the same,
+      // that goes back to where the learner was; a learner who has moved on since the check began stays where they are.
+      const taken = document.activeElement === frame;
       if (frame.parentNode) frame.parentNode.removeChild(frame);
-      // A page that focuses its own elements may take the focus with it; give it back to where the learner was.
-      if (focused && focused !== document.activeElement && focused.isConnected && typeof focused.focus === 'function') focused.focus({ preventScroll: true });
+      if (taken && focused && focused.isConnected && typeof focused.focus === 'function') focused.focus({ preventScroll: true });
     }
     function onMessage(event: MessageEvent) {
       const data = event.data;

@@ -235,8 +235,17 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 內容：每一種練習與觀念測驗在水合之前停用並說明原因（新的 `hydration-gate.tsx`）；web-code 逾時訊息寫出兩種可能、隱藏版本逾時說明原因；`globals.css` 減少動態時圖（SVG）不轉場（HTML 元素維持原規則，原因見 KNOWN_ISSUES）；coordinator 指定的三項 E2E（FE15、FE12、個案練習板的站內導覽）；`/learn` 選單字級記進 KNOWN_ISSUES。證據在 TESTING_STATUS〈FIX-HYDRATION〉。
 - 共用檔案：`globals.css`、`curriculum.module.css`、`quiz.tsx` 與 14 個練習元件（只包一層 fieldset，或停用控制項）、`src/lib/webcode/lesson.ts`（訊息）、`e2e/webcode-lessons.spec.ts`、`e2e/case-board-hydration.spec.ts`。新增 `e2e/exercise-hydration.spec.ts`、`e2e/reduced-motion.spec.ts`、`tests/exercise-hydration-dom.test.tsx`。
   - 其他工作線要注意：練習方塊裡現在多一個 fieldset（`data-hydration-gate`）。用「方塊裡的 fieldset」找自己元件的測試要排除它（`fieldset:not([data-hydration-gate])`）；觀念測驗的結構沒有變。
-- 第二個 PR（範例的編輯器、課程頁本身的按鈕、視覺化與探索器）：coordinator 2026-12-12 決定排在 MD7 之前，範圍見 KNOWN_ISSUES。
-- 下一步：FIX-HYDRATION 第二個 PR → ENG-MD7（從那時的 main 開分支，只搬 MD7 自己的 commit）→ UX10–UX15。UX 島還沒結案，名額不交給 CLD-3b（coordinator 2026-12-12 同意）。
+- **已合併**：#204，main `3f2c4372`（2026-12-12），Production 驗收完成（TESTING_STATUS〈FIX-HYDRATION 的合併與 Production 驗證〉），例外是 FE15 的觀念測驗被預覽搶焦點，由 FIX-FOCUS 修正。
+- 第二個 PR（範例的編輯器、課程頁本身的按鈕、視覺化與探索器）：排在 FIX-FOCUS 之後、MD7 之前，範圍見 KNOWN_ISSUES 與下一節。
+
+### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；coordinator 2026-12-12 指派為獨立的小 PR，排在 FIX-HYDRATION 第二個 PR 與 MD7 之前，由 coordinator 合併。
+- 分支與 worktree：`fix/focus`，從 main `3f2c4372`（388 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 內容：學習者不在框架裡的時候，web-code 的頁面移動的焦點只留在框架裡；修好預覽搶焦點、課程頁自己捲動、P1-40（WebKit 的焦點檢查）。另外修 `e2e/reduced-motion.spec.ts`：等水合完成才加入圖形（main `3f2c4372` 的完整 E2E 失敗一次，是測試問題）。
+- 共用檔案：`src/lib/webcode/` 的 `focus-frame.ts`（新）、`widen-frame.ts`（新，從 W17 的 `states-frame.ts` 移出）、`states-frame.ts`、`harness.ts`、`frame.ts`、`lesson.ts`（一則驗證訊息）。新增 `tests/webcode-focus.test.ts`、`e2e/preview-focus.spec.ts`。
+  - 其他工作線要注意：頁面有 `:focus*` 規則而且焦點移動過時，那些選擇器會放寬成 `:is(:focus, [data-li-focus])`；比對樣式表選擇器文字的測試會看到。
+- 下一步：FIX-HYDRATION 第二個 PR（先用測試分類：A 會遺失資料或出錯必修；B 無害附證據；C 純導覽或閱讀不停用；D ML 探索器屬於 ML 線）→ ENG-MD7（從那時的 main 開分支，只搬 MD7 自己的 commit）→ UX10–UX15 → UX 結案後才開 CLD-3b。
 
 ## 已完成的工作流（2026-12-08 以前）
 
