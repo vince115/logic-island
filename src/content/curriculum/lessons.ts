@@ -778,7 +778,7 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
  * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
  * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS-4a (2026-12-12, MIS0
- * §19) adds MIS15–MIS16 on built stages; MIS-4b (MIS0 §21) adds MIS17–MIS19 with CA11; MIS20, the capstone, waits for all of them; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD5), stops the builder.
+ * §19) adds MIS15–MIS16 on built stages; MIS-4b (MIS0 §21) adds MIS17–MIS19 with CA11; MIS-5 (MIS0 §22) adds MIS20, the capstone; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD5), stops the builder.
  * MIS-BPMN (2026-12-09): MIS04 and MIS08 add model-diagram (MD1, MD2) for their BPMN diagrams, as version 1.1.0.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
@@ -822,6 +822,9 @@ export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
   MIS17: misLesson('cost-calculator', ['CA1', 'CA2', 'CA3', 'CA7', 'CA11']),
   MIS18: misLesson('case-study-board', ['CA1', 'CA2', 'CA7', 'CA8']),
   MIS19: misLesson('case-study-board', ['CA1', 'CA7']),
+  // MIS-5 (MIS0 §19, §22): the capstone, as SA20: five stages (challenge-stages) on stages that are all built; a later
+  // stage starts from an earlier one's result.
+  MIS20: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['case-analysis', 'visualization'], visualization: 'challenge-stages', stages: ['CA1', 'CA2', 'CA3', 'CA7', 'CA8', 'CA11'] },
 };
 /** The stage families of an information-systems lesson: the same as SA's (case-analysis CA1–CA11, model-diagram MD2 for the † of MIS04 and MIS08). */
 const MIS_STAGE_FAMILIES = SA_STAGE_FAMILIES;
@@ -1314,7 +1317,7 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA02', '比較瀑布、V 模型、螺旋、迭代增量與敏捷方法，認識敏捷宣言、Scrum 的角色、事件與產出物和 Kanban 的 WIP 限制，並用決策表依需求穩定度、風險與團隊條件替校園專案選出合適的開發方法。', 55),
   saFromBlueprint('SA03', '以校園圖書館系統為例，從技術、經濟、營運與時程評估可行性，依固定規則算出回收期、ROI 與 NPV 並說明各指標的限制，寫出含問題陳述、可量測目標與範圍的一頁提案，並辨識範圍蔓延的早期徵兆。', 55),
   saFromBlueprint('SA04', '以校園圖書館系統為例，學會用利害關係人分析決定要問誰、依情況選擇訪談、問卷、觀察、工作坊與原型，寫出不帶誘導的問題，並把訪談逐字稿整理成需求候選清單，標出衝突與待確認的問題。', 55),
-  saFromBlueprint('SA05', '以校園圖書館系統為例，把需求候選寫成可驗證的功能與非功能需求、符合 INVEST 的使用者故事與 Given–When–Then 驗收條件，再用 MoSCoW 在容量之內排出第一版，並以追溯矩陣連結需求、設計與測試。', 60),
+  { ...saFromBlueprint('SA05', '以校園圖書館系統為例，把需求候選寫成可驗證的功能與非功能需求、符合 INVEST 的使用者故事與 Given–When–Then 驗收條件，再用 MoSCoW 在容量之內排出第一版，並以追溯矩陣連結需求、設計與測試。', 60), version: '1.0.1' },
   // SA-2a (2026-12-06): use-case modeling, the first lesson on model-diagram (MD1: a use-case diagram built in the structured
   // editor, the product owner's decisions SA0 §14.1a: no canvas, 「本課的規則」 apart from UML's own) with case-analysis (CA1) for the use-case description.
   { ...saFromBlueprint('SA06', '以校園圖書館系統為例，找出參與者、系統邊界與粒度合適的使用案例，畫出含 include 與 extend 的使用案例圖並分辨 UML 的規定與本課的規則，撰寫含主要、替代與例外流程及前後置條件的使用案例描述，再比較它與使用者故事的粒度與用途。', 60), version: '1.0.1' },
@@ -1333,7 +1336,7 @@ const systemsAnalysis: Outline[] = [
   saFromBlueprint('SA12', '以校園圖書館系統為例，認識主從、分層、MVC、管線與過濾器、事件驅動與微服務六種架構風格，用元件與連接器的架構圖看出改動會影響誰，比較單體與微服務的取捨，再依品質屬性以加權決策矩陣選出適合的架構；練習把診所掛號系統分成三層、把訂便當平台改成事件驅動，並替售票系統算出兩種客戶各自適合的方案。', 65),
   { ...saFromBlueprint('SA13', '認識設計模式的三種分類，以圖書館的例子用類別圖與程式學會 Strategy、Observer、Factory Method 與 Adapter，比較 C++、Java、Python 與 JavaScript 各自的慣用寫法，也看懂什麼時候是過度設計；練習替線上商店的付款流程選擇模式、畫出類別圖，並寫出一支三個模式合作的付款程式。', 80), extraLanguages: ['JavaScript'] },
   saFromBlueprint('SA14', '以校園圖書館的講座報名表單為例，用 Nielsen 的十項可用性啟發法找出介面的問題並排出嚴重度，畫出每一種錯誤都回得去的使用者流程，認識線框圖與低保真原型，依 WCAG 檢查對比、鍵盤與替代文字，再規劃一次可用性測試；練習評估校慶路跑的報名表單並補上出錯時的流程。', 65),
-  saFromBlueprint('SA15', '以校園圖書館系統為例，認識設計文件寫給誰看，用 C4 模型的脈絡圖與容器圖由遠到近說明系統並讓兩張圖一致，用架構決策紀錄（ADR）寫下脈絡、決策、替代方案與後果，以文件即程式碼的方式維護，再依檢查清單做設計審查；練習畫出校園單車系統的兩張圖並填出追溯矩陣。', 65),
+  { ...saFromBlueprint('SA15', '以校園圖書館系統為例，認識設計文件寫給誰看，用 C4 模型的脈絡圖與容器圖由遠到近說明系統並讓兩張圖一致，用架構決策紀錄（ADR）寫下脈絡、決策、替代方案與後果，以文件即程式碼的方式維護，再依檢查清單做設計審查；練習畫出校園單車系統的兩張圖並填出追溯矩陣。', 65), version: '1.0.1' },
   { ...saFromBlueprint('SA16', '以圖書館的影印費為例，區分單元、整合、系統與驗收四個測試層級，用測試金字塔與風險排出測試的順序，以等價類別、邊界值與決策表挑出該測的值，寫成自動的單元測試，計算敘述涵蓋率與分支涵蓋率，並認識 TDD 與回歸測試；練習替網路書店設計測試，抓出七個藏起來的錯誤。', 75), extraLanguages: ['JavaScript'] },
   // SA-5 (2026-12-12): project planning on case-analysis's CA6 (schedules and velocity).
   saFromBlueprint('SA17', '以圖書館的行動借閱證為例，把專案拆成工作分解結構，用要徑法算出總工期、浮時與要徑，看懂甘特圖並回答「如果這件工作晚三天」，再以故事點、規劃撲克與速度估算還要幾個 Sprint，最後用風險登錄表依曝險排出先處理哪一個；練習替宿舍報修系統排時程、估迭代、排風險並選擇回應的方法。', 65),
@@ -1378,6 +1381,7 @@ const informationSystems: Outline[] = [
   misFromBlueprint('MIS17', '以「青石會計事務所」明年的 IT 預算為例，把商業個案分成成本、效益、風險與替代方案，用 NPV、ROI 與回收期比較五個候選專案並看懂三個指標為什麼排出不同的順序，以策略契合度與風險建立評分矩陣，在預算、必選與相依的條件下排出 NPV 合計最高的投資組合，再規劃效益實現的追蹤與專案的停損條件。', 60),
   misFromBlueprint('MIS18', '以創立四十年的「石岸螺絲」為例，區分數位化、數位優化與數位轉型，分析補貨服務在商業模式、流程與組織文化上的改變，以影響力與關注度方格和 ADKAR 規劃利害關係人的溝通、處理抗拒，排出三年的轉型路線圖，並用領先指標、落後指標與停機時數的成長率衡量成效。', 60),
   misFromBlueprint('MIS19', '以「青嶺物流」兩次導入行動簽收系統為個案，用 DeLone 與 McLean 的資訊系統成功模型和問卷找出最弱的面向，把第一次失敗的原因分成技術、管理與組織，用科技接受模型 TAM 比較兩個試行站的接受度，再排出結構化的個案分析報告，寫出可行的改善建議並把經驗留給下一次導入。', 55),
+  misFromBlueprint('MIS20', '替家具公司「木岸家居」寫一份三年的資訊系統策略規劃書，走完五個關卡：從訪談與一張訂單的流程找出問題，把需求交給 ERP、CRM、SCM 與 BI 並決定主資料的來源，在預算內選出投資組合，用風險等級、ALE 與 RACI 安排風險與治理，最後排出里程碑，並用 KPI 的達成率檢查進度。', 75),
 ];
 
 /**
@@ -1613,7 +1617,7 @@ const uxResearch: Outline[] = [
   uxFromBlueprint('UX03', '以港灣運動中心的第一輪研究為例，把「大家覺得好不好用」這類模糊的需求改寫成可回答的研究問題，依問題在質性或量化、態度或行為之間選擇方法，寫出一頁研究計畫，排出知情同意的步驟，並認識告知、最少蒐集、去識別、保存期限與撤回同意等資料保護原則（不是法律意見）。', 50),
   uxFromBlueprint('UX04', '以港灣運動中心五種使用者的第二輪訪談為例，找出引導式、一次問兩件事與假設性的問題，排出 30 分鐘訪談大綱的漏斗順序，在回答之後放對追問，並把訪談筆記分成行為、情境與意見／感受，分開使用者做過的事與說會做的事。', 50),
   uxFromBlueprint('UX05', '以港灣運動中心的會員問卷為例，找出引導、一題兩問、選項重疊或缺漏的題目，依想知道的事選擇題型與量表，用比例、平均與分組解讀回收結果、讀懂長條圖，並說出樣本帶來的限制。', 50),
-  uxFromBlueprint('UX06', '以港灣運動中心週一早上的櫃台為例，用情境訪查在使用者實際的環境裡觀察工作，排出一次訪查的步驟，決定什麼時候看、什麼時候問，找出說法與行為不一致的地方，並把觀察整理成可分析的紀錄。', 50),
+  { ...uxFromBlueprint('UX06', '以港灣運動中心週一早上的櫃台為例，用情境訪查在使用者實際的環境裡觀察工作，排出一次訪查的步驟，決定什麼時候看、什麼時候問，找出說法與行為不一致的地方，並把觀察整理成可分析的紀錄。', 50), version: '1.0.1' },
   uxFromBlueprint('UX07', '以港灣運動中心的訪談與觀察筆記為例，把筆記拆成一張一件事的便條，由下而上歸成親和圖的主題，替主題寫出說得出意思的名稱，再依證據的多寡寫成研究洞察。', 50),
   uxFromBlueprint('UX08', '以港灣運動中心的研究洞察為例，建立有研究依據的人物誌，分辨有依據的描述、沒有依據的猜測與刻板印象，用 JTBD 描述使用者要完成的工作，不把功能當成需求。', 50),
   uxFromBlueprint('UX09', '以港灣運動中心的家長報名兒童游泳班為例，畫出從知道開課到上完課的旅程，寫出每個階段的行為、接觸點、感受與痛點，以感受分數的情緒曲線找出最值得改善的兩個階段，再把機會配到痛點。', 50),
@@ -1631,7 +1635,7 @@ const designSystems: Outline[] = [
   { ...dsyFromBlueprint('DSY05', '把元件拆成組成部分，定義變體、尺寸與狀態，讓不同變體的狀態分得出來且不只靠顏色、同一個狀態在每個變體一致，並算出組合數、刪掉不必要的變體。', 55), version: '1.0.1' },
   { ...dsyFromBlueprint('DSY06', '為元件設計清楚的屬性、型別與預設值，把一長串布林屬性改成組合與插槽，以決策表選預設值，寫出設計與工程共用的元件規格。', 50), version: '1.0.1' },
   dsyFromBlueprint('DSY07', '為元件寫出鍵盤與朗讀行為的規格，把對比、焦點外框與狀態屬性做進元件，讓每個使用它的頁面都得到這一部分，分清楚元件與頁面各自負責什麼，再用一張驗收清單逐項檢查。', 55),
-  { ...dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45), version: '1.0.1' },
+  { ...dsyFromBlueprint('DSY08', '為元件寫出用途、使用時機與禁忌，把規範寫成可以與不可以並附上理由，挑出能直接複製使用的範例，再把文件的章節排成新成員查得到的順序。', 45), version: '1.0.2' },
   dsyFromBlueprint('DSY09', '用語意化版本標示元件庫變更的影響並算出下一個版本號，寫出使用者看得懂的變更紀錄，為一個元件規劃廢棄、公告與遷移，決定何時可以移除。', 50),
   dsyFromBlueprint('DSY10', '看懂 token 從設計工具到程式的輸出管線，只修改一份 token 來源，讓同一組 token 輸出成網頁的 CSS 變數與 App 的常數，並找出破壞單一來源的做法。', 60),
   dsyFromBlueprint('DSY11', '比較集中式與聯邦式治理各適合什麼情況，以 BPMN 畫出一個新元件從提案、審查到發布的貢獻流程，用決策表決定提案要不要收進設計系統，再從使用紀錄算出採用率，分辨它說了什麼、沒說什麼。', 50),
