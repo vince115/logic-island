@@ -471,13 +471,13 @@ describe('test files (FE-3: W13)', () => {
 });
 
 describe('steps that select by :focus (FE13)', () => {
-  it('are rejected: a check frame matches :focus only while the learner\'s window has focus; the focus check is the way', () => {
+  it('are rejected: a selector with :focus matches nothing in a check frame; the focus check is the way', () => {
     const d = webContent();
     d.exercises = [];
     d.examples = [{ ...d.examples[0], observe: [
       { check: 'count', selector: 'input:focus', count: 1, label: 'a' }, { check: 'style', selector: 'button:focus-visible', property: 'outline-style', value: 'solid', label: 'b' },
       { do: 'click', selector: 'form:focus-within button' }, { check: 'focus', selector: 'input', label: 'c' }, { check: 'count', selector: '.focused', count: 0, label: 'd' }] }];
-    const why = "selects with :focus, which a check sees only while the learner's window has focus: use { check: 'focus', selector } for where the focus is";
+    const why = "selects with :focus, which never matches in a check (its frame does not have the window's focus): use { check: 'focus', selector } for where the focus is";
     expect(webContentProblems(d)).toEqual([`example structure: step 1 ${why}`, `example structure: step 2 ${why}`, `example structure: step 3 ${why}`]);
   });
 });
@@ -526,7 +526,7 @@ describe('design checks (UI-0: W15, W16)', () => {
       'step 7 measures the text, background, border or outline', 'step 7 reads ::before, ::after or ::placeholder', 'step 7 asks for AA or AAA', 'step 7 asks for a level of text only (a part that is not text needs 3:1, or a min)',
       'step 8 asks for a level of text only (a part that is not text needs 3:1, or a min)',
       'step 9 compares with another element\'s background (against) only for a part that is not text',
-      'step 10 selects with :focus, which a check sees only while the learner\'s window has focus: use { check: \'focus\', selector } for where the focus is',
+      'step 10 selects with :focus, which never matches in a check (its frame does not have the window\'s focus): use { check: \'focus\', selector } for where the focus is',
       'step 11 states its category: B (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)', 'step 11 asks for a range of hue, saturation or lightness',
       'step 12 gives the hue as [from, to] in degrees, 0–360 (from above to crosses 0)', 'step 12 gives the saturation as [from, to] in percent, 0–100, from ≤ to', 'step 12 gives the lightness as [from, to] in percent, 0–100, from ≤ to',
       'step 12 names a color property (like background-color)', 'step 12 reads ::before or ::after',
@@ -545,7 +545,7 @@ describe('design checks (UI-0: W15, W16)', () => {
       'step 22 states its category: B (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)', 'step 22 needs properties to compare: CSS properties, or :width, :height, :text, :before, :after, :icons',
       'step 23 states its category: B or C (A: an objective standard; B: this lesson\'s design constraint; C: design guidance)', 'step 23 needs 2–6 selectors',
       'step 23: properties, when given, are CSS properties, or :width, :height, :text, :before, :after, :icons', 'step 23: nonColor is true or not given',
-      'step 24 selects with :focus, which a check sees only while the learner\'s window has focus: use { check: \'focus\', selector } for where the focus is',
+      'step 24 selects with :focus, which never matches in a check (its frame does not have the window\'s focus): use { check: \'focus\', selector } for where the focus is',
     ]);
   });
 });

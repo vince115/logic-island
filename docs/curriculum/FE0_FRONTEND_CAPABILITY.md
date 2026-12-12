@@ -174,7 +174,7 @@ FE12「前端測試：單元與元件測試」與之後的綜合專題（FE15）
 | Escape 與強制回應的對話框 | `key` 操作的 Escape（`keydown` 沒被取消時）對最上層的強制回應對話框送出可取消的 `cancel`，沒被取消就 `close()`；`open` 屬性開的對話框不受影響（WEB0 §3）。測試：純 DOM（`cancel` 被取消時保持開著、`keydown` 被取消時什麼都不問、關閉後焦點回到開啟它的按鈕）與 React 的 `onCancel`／`onClose`（有無 `preventDefault`，三次） |
 | 由內容組成的名稱 | 依 Chromium 的接法：文字與行內元素直接相連，區塊層級、`<br>`、`aria-label` 的部分，以及有文字的 inline-block 與圖片前後加空白，沒畫出來的不算（WEB0 §3 `name`）。以 Chromium 自己的無障礙樹（CDP `Accessibility.getPartialAXTree`）逐例比對 38 個案例，37 個相同，唯一的差異是 W5 的角色規則（清單項目由內容命名），不是接法 |
 | 強制回應對話框裡的 Tab | 對話框外 inert：Tab 與 Shift+Tab 只在對話框裡移動並繞回，略過 `tabindex="-1"` 與停用的元素；關閉後回到頁面的順序（不模擬瀏覽器自己介面的那一站，WEB0 §3） |
-| `:focus` | 不改：在有焦點的視窗裡框架真的取得焦點，`:focus`／`:focus-visible` 與 `activeElement` 一致（測試）；視窗在背景時框架沒有系統焦點，`:focus` 不成立（有畫面的 Chromium 實測），頁面無法替視窗取得焦點。驗證拒絕以 `:focus*` 選元素的步驟，「焦點在哪裡」用 `focus` 檢查（WEB0 §8） |
+| `:focus` | 2026-12-12 起（FIX-FOCUS）：焦點留在框架裡，頁面的 `:focus*` 規則照著套用，不受視窗在不在前景影響（WEB0 §8）。驗證仍拒絕以 `:focus*` 選元素的步驟，「焦點在哪裡」用 `focus` 檢查 |
 | 數字欄位的 `type` | 照瀏覽器記住打到一半的文字：`-5`、`1.5`、`1e3` 得到 -5、1.5、1000，每個按鍵之後讀到的值與 Chromium 實際逐鍵輸入相同；React 的受控欄位只在值改變時收到 onChange（與瀏覽器相同） |
 | 既有課程 | 所有 WEB／RWD／MOB／FE 課在 Chromium（兩種捲軸）照常通過；32 個 `name` 檢查（WEB13、WEB15、RWD11、MOB02、MOB03、MOB11、MOB13）沒有一個依賴舊的空白 |
 | 完整測試（JDK 在 PATH） | 175 個測試檔、5286 項：5277 通過、9 項略過（需要私有題庫），0 失敗；tsc、ESLint 0 個錯誤；production build 成功 |

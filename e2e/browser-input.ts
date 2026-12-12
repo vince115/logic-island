@@ -1,4 +1,4 @@
-import { test, type ConsoleMessage, type Locator, type Page } from '@playwright/test';
+import { test, expect, type ConsoleMessage, type Locator, type Page } from '@playwright/test';
 
 /*
  * Cross-browser input for the E2E specs (docs/planning/CROSS_BROWSER_ACCEPTANCE.md §6). playwright.config.ts runs every
@@ -69,12 +69,22 @@ const keysTyped = (select: Locator) => select.evaluate(el => {
 });
 
 /**
+ * Focuses a control once it can be used. An exercise and a quiz are disabled until the page has hydrated (HydrationGate,
+ * #204); click and fill wait for that, focus does not: the control does not take the focus, and the keys that follow go
+ * to the top of the page (WEB02 on GitHub, 2026-12-12).
+ */
+export async function focusReady(control: Locator) {
+  await expect(control).toBeEnabled({ timeout: 30_000 });
+  await control.focus();
+}
+
+/**
  * Picks `value` in a focused select by typing `typed` (type-ahead). Where the engine has no key events for those
  * characters (see typeKeys), it sets the value with selectOption instead and records `keyboard-not-covered`, so the
  * rest of the test still runs and the report shows that this pick was not keyboard input.
  */
 export async function pickByTyping(page: Page, select: Locator, typed: string, value: string) {
-  await select.focus();
+  await focusReady(select);
   const timed = engineOf(page) !== 'chromium', ago = timed ? await keysTypedAgo(select) : null;
   if (ago !== null && ago < TYPE_AHEAD_MS) await page.waitForTimeout(TYPE_AHEAD_MS - ago);
   if (await typeKeys(page, typed)) {

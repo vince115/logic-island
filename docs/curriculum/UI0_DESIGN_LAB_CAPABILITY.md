@@ -1298,7 +1298,7 @@ WebExample.states?: WebStateTarget[];   WebExercise.states?: WebStateTarget[];
 - **強制**：記號寫在元素的 `data-li-state` 屬性（空白分隔）：`hover` 與 `active` 也寫在每個祖先直到 `<html>`（真的狀態對祖先也成立），`focus-visible` 同時加 `focus`，只在元素本身；記號依固定順序（hover、active、focus-visible、focus）。`on: false` 只拿掉那一個狀態，沒有任何強制的元素就移除屬性。**焦點不移動**：`document.activeElement` 不變，`focus` 檢查照舊回答焦點真正在哪裡，也不受學習者的視窗有沒有系統焦點影響（WEB0 §8）。
 - **轉場**：檢查框架在每次強制之後讓強制引起的 CSS 轉場立刻結束（`document.getAnimations()` 裡的 `CSSTransition.finish()`；檢查讀的是狀態，不是過程）；無限的 CSS 動畫不結束。預覽不結束轉場，學習者看得到過程。
 - **DOM 大綱**：harness 回報大綱時略過 `data-li-state`，所以大綱與 `attr` 以外的檢查看不到記號。
-- 每次執行都是新的文件，強制的狀態不會留到下一次。**沒有 `state` 步驟的執行完全不變**：這段程式不載入，文件、樣式表與 DOM 都和 W17 之前相同（Chromium 測試比對了規則數量、每個選擇器與屬性）。
+- 每次執行都是新的文件，強制的狀態不會留到下一次。**沒有 `state` 步驟的執行不受 W17 影響**：這段程式不載入，也沒有 `data-li-state`（Chromium 測試比對了規則數量、每個選擇器與屬性）。2026-12-12（FIX-FOCUS）起，頁面移動過焦點而且有 `:focus*` 規則時，那些規則會放寬到 `data-li-focus`（WEB0 §8）；放寬選擇器的程式移到 `widen-frame.ts`，兩邊共用。
 - **預覽**（`LIVE`）：框架接受課程頁送來的 `{ li, kind: 'state', states: { 選擇器: 狀態 } }`，每個選擇器強制它的第一個符合元素，沒列出的選擇器回到預設。第一次強制後，框架以 `MutationObserver` 看著文件：之後換上的樣式表（W18 面板的即時 CSS 會換掉 `style.css`）一到就改寫，強制的狀態保留。
 
 ### 3. 預覽的狀態切換器（`src/components/curriculum/webcode-states.tsx`）

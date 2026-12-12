@@ -1,4 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { focusReady } from './browser-input';
 import { curriculum, lessons } from '../src/content/curriculum';
 import type { ErExercise, NfExercise, SqlExercise } from '../src/content/curriculum/schema';
 import type { ErRole } from '../src/lib/er/model';
@@ -190,7 +191,7 @@ test('DB08（F.1b 回歸）：ER 課沒有程式分頁與 SQL 練習場、不下
   // Keyboard: the builder's controls are native, labelled form controls in reading order; the check runs from Enter.
   const exercise = content('DB08').er!.exercises[0], article = page.getByRole('article', { name: exercise.title });
   const first = article.getByRole('group', { name: exercise.terms[0].label, exact: true }).getByLabel('角色');
-  await first.focus();
+  await focusReady(first);
   await page.keyboard.press('Tab');
   await expect(article.getByRole('group', { name: exercise.terms[1].label, exact: true }).getByLabel('角色')).toBeFocused();
   await article.getByRole('button', { name: '檢查 ER 模型' }).focus();

@@ -3459,10 +3459,11 @@ describe('forced element states (UI-0: W17)', () => {
     const plain = await run({ html, css, js }, look);
     expect(plain.results[1].ok).toBe(true);
     // style.css comes first (in the head), the fragment's own <style> after it (in the body).
-    expect(plain.console).toEqual([{ kind: 'log', text: '5: .p | & .c:focus-visible | .n:not(:hover) | .a:hover | .m:active' }]);
+    // The click gave the button the focus, so the :focus-visible rule is widened to the focus kept in the frame (FIX-FOCUS).
+    expect(plain.console).toEqual([{ kind: 'log', text: '5: .p | & .c:is(:focus-visible, [data-li-focus]) | .n:not(:hover) | .a:hover | .m:active' }]);
     const forced = await run({ html, css, js }, [{ do: 'state', selector: '#p', state: 'hover' }, ...look]);
     expect(forced.results[2].ok).toBe(false);
-    expect(forced.console).toEqual([{ kind: 'log', text: '5: .p | & .c:is(:focus-visible, [data-li-state~="focus-visible"]) | .n:not(:is(:hover, [data-li-state~="hover"])) | .a:is(:hover, [data-li-state~="hover"]) | .m:is(:active, [data-li-state~="active"])' }]);
+    expect(forced.console).toEqual([{ kind: 'log', text: '5: .p | & .c:is(:is(:focus-visible, [data-li-focus]), [data-li-state~="focus-visible"]) | .n:not(:is(:hover, [data-li-state~="hover"])) | .a:is(:hover, [data-li-state~="hover"]) | .m:is(:active, [data-li-state~="active"])' }]);
   });
   inBrowser('the forced states cascade as the real ones: hover by the mouse, active by a press, focus-visible by Tab (computed styles compared, property by property)', async () => {
     // Rules of each kind: specificity against a later rule, a selector list, :not(), :is(), an ancestor's state, nesting,
