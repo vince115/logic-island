@@ -969,6 +969,15 @@ export function validateDatabaseContent(lesson: LessonMeta, content: LessonConte
   return problems;
 }
 
+/** The parts of a lesson's content that hold code, data or program output, not text set by <Rich>. */
+const NOT_PROSE = new Set(['code', 'output', 'stdin', 'input', 'solution', 'starter', 'datasets']);
+/** Texts with `**bold**`: <Rich> knows inline code between backticks only, so the reader would see the asterisks. */
+export function boldMarkers(value: unknown): string[] {
+  if (typeof value === 'string') return value.split('`').flatMap((part, i) => i % 2 ? [] : part.match(/\*\*[^\s*](?:[^*\n]*[^\s*])?\*\*/g) ?? []);
+  if (Array.isArray(value)) return value.flatMap(boldMarkers);
+  return value && typeof value === 'object' ? Object.entries(value).flatMap(([key, v]) => NOT_PROSE.has(key) ? [] : boldMarkers(v)) : [];
+}
+
 /** The checks on one complete lesson's content. */
 export function validateContent(lesson: LessonMeta, content: LessonContent, visualizations: Curriculum['visualizations']): string[] {
   const problems: string[] = [];
@@ -982,6 +991,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
 
   if (content.lessonId !== at) fail(`content is for ${content.lessonId}`);
   if (content.sections.length < 3) fail('needs at least 3 sections');
+  for (const text of boldMarkers([content.motivation, content.sections, content.examples, content.exercises, content.quiz, content.ml])) fail(`${text} would show its asterisks: lesson text has no bold`);
   // Phase F.1b: each declared capability has its content, and no content appears without its capability.
   const parts: [LessonCapability, boolean][] = [['sql', !!content.sql], ['er-diagram', !!content.er], ['normalization', !!content.normalization],
     ['query-plan', !!content.queryPlan], ['transaction-timeline', !!content.transactions], ['driver-code', !!content.driverCode],
