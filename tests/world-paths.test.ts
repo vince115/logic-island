@@ -51,7 +51,7 @@ describe('learning paths (F.0)', () => {
     expect(h.completion.learnable).toBe(false);
   });
 
-  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), SA-6 path B (軟體工程), the others not yet', () => {
+  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), SA-6 path B (軟體工程), MIS-5 path D (企業資訊系統), the others not yet', () => {
     expect(path('A-apcs-cs-foundations').completion).toEqual({ lessonCount: 60, completeLessons: 60, plannedLessons: 0, learnable: true, rule: 'all-lessons' });
     // CN20 completes the networks island, the last planned lesson on path C.
     expect(path('C-network-and-systems').completion).toMatchObject({ plannedLessons: 0, learnable: true });
@@ -59,7 +59,9 @@ describe('learning paths (F.0)', () => {
     expect(path('K-fullstack-deployment').completion).toMatchObject({ lessonCount: 62, completeLessons: 62, plannedLessons: 0, learnable: true });
     // SA-6: SA20 was path B's (軟體工程) last planned lesson (86/86).
     expect(path('B-software-engineering').completion).toMatchObject({ lessonCount: 86, completeLessons: 86, plannedLessons: 0, learnable: true });
-    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'B-software-engineering', 'C-network-and-systems', 'G-frontend-engineering', 'K-fullstack-deployment']);
+    // MIS-5: MIS20 was path D's (企業資訊系統) last planned lesson (84/84).
+    expect(path('D-enterprise-information-systems').completion).toMatchObject({ lessonCount: 84, completeLessons: 84, plannedLessons: 0, learnable: true });
+    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'B-software-engineering', 'C-network-and-systems', 'D-enterprise-information-systems', 'G-frontend-engineering', 'K-fullstack-deployment']);
   });
 
   it('counts the written database lessons as available on every path that has them, and the rest as planned (F.1a)', () => {

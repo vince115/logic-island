@@ -128,12 +128,12 @@ describe('regional world panel data and flag (M3.1)', () => {
     // PL (batch 1), CN (CN-1), SA (SA-1) and MIS (MIS-1) opened their first lessons: their page data is a written island's
     // (their maps stay planned). MIS was the region's last planned island: the cs region has none left.
     expect(cs.filter(i => i.planned).map(i => i.id)).toEqual([]);
-    // Like SA's, MIS's page data is its units (MIS01–MIS03; MIS-2: + MIS04–MIS05; MIS-3: + MIS06, then MIS07–MIS09; MIS-4b: + MIS10, then MIS11–MIS14; MIS-4a of 2026-12-12: + MIS15–MIS16, MIS-4b + MIS17–MIS19), with no planned count and no outline link.
+    // Like SA's, MIS's page data is its units (MIS01–MIS03; MIS-2: + MIS04–MIS05; MIS-3: + MIS06, then MIS07–MIS09; MIS-4b: + MIS10, then MIS11–MIS14; MIS-4a of 2026-12-12: + MIS15–MIS16, MIS-4b + MIS17–MIS19, MIS-5 + MIS20), with no planned count and no outline link.
     const mis = cs.find(i => i.id === 'information-systems')!;
     expect([mis.planned, mis.outlineHref]).toEqual([undefined, undefined]);
     expect(mis.units?.map(u => [u.title, u.lessons.map(l => l.id)])).toEqual([['資訊系統與組織', ['MIS01', 'MIS02']], ['策略與競爭優勢', ['MIS03']], ['流程與 IT 基礎建設', ['MIS04', 'MIS05']],
       ['資料治理與資料品質', ['MIS06']], ['企業系統', ['MIS07', 'MIS08', 'MIS09', 'MIS10']], ['資料倉儲與商業智慧', ['MIS11', 'MIS12']], ['決策支援', ['MIS13']],
-      ['治理、風險與法規', ['MIS14', 'MIS15', 'MIS16']], ['投資、轉型與成敗', ['MIS17', 'MIS18', 'MIS19']]]);
+      ['治理、風險與法規', ['MIS14', 'MIS15', 'MIS16']], ['投資、轉型與成敗', ['MIS17', 'MIS18', 'MIS19']], ['綜合專題', ['MIS20']]]);
     // The written islands get what the home page gives them: the database island's units and written-lesson count.
     const db = cs.find(i => i.id === 'databases')!;
     expect(db.published).toEqual({ open: 20, total: 20 });
