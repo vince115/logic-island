@@ -6,6 +6,7 @@ import { REGION_IDS, type RegionId } from '@/content/world/types';
 import { P9RegionExplorer } from '@/components/p9/p9-region-explorer';
 import { p9PrototypeEnabled, p9SharedCanvasEnabled } from '@/lib/p9/flag';
 import { hubSummary, regionIslands } from '@/lib/world/learning-islands';
+import { exportableParams } from '@/lib/deploy/static-export';
 
 /*
  * P9: a region's map at the site's top level (/cs, /ai, /design, /web, /sys), the focused island in `?island=`. Built
@@ -15,7 +16,7 @@ import { hubSummary, regionIslands } from '@/lib/world/learning-islands';
  */
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return p9PrototypeEnabled() ? REGION_IDS.map(region => ({ region })) : [];
+  return exportableParams(p9PrototypeEnabled() ? REGION_IDS.map(region => ({ region })) : [], 'region');
 }
 const isRegion = (id: string): id is RegionId => (REGION_IDS as readonly string[]).includes(id);
 

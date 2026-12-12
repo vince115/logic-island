@@ -8,6 +8,7 @@ import { trialsEnabled } from '@/lib/trials/flag';
 import { Breadcrumbs } from '@/components/nav/breadcrumbs';
 import { examFamilyLabel, examLabel } from '@/lib/nav/exam-nav';
 import styles from '@/components/trials/trials.module.css';
+import { exportableParams } from '@/lib/deploy/static-export';
 
 /*
  * T.0 exam page: the exam's subjects as the official source states them, its papers, and where the information comes
@@ -15,7 +16,7 @@ import styles from '@/components/trials/trials.module.css';
  */
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return trialsEnabled() ? trialBank.exams.filter(e => examStatus(e.id) === 'available').map(e => ({ exam: e.id })) : [];
+  return exportableParams(trialsEnabled() ? trialBank.exams.filter(e => examStatus(e.id) === 'available').map(e => ({ exam: e.id })) : [], 'exam');
 }
 export async function generateMetadata({ params }: { params: Promise<{ exam: string }> }): Promise<Metadata> {
   return { title: `${getExam((await params).exam)?.name ?? '試煉'}（試煉原型）`, robots: { index: false, follow: false } };

@@ -38,3 +38,6 @@ pnpm-debug.log*
 
 # T.3J: the private question bank (a separate private repository; docs/exam-system/34)
 /private/
+
+# Wrangler (INFRA-CF-01)
+.wrangler/
