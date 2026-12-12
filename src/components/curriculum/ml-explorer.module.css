@@ -645,3 +645,15 @@
   stroke: var(--text);
   stroke-width: 1.4;
 }
+
+/* ENG-ML8c: a row undersampling left out (an outline only), and a ring that grows with how often a row was drawn. */
+.leftOut {
+  fill: none;
+  stroke: var(--muted);
+  stroke-opacity: 0.7;
+}
+.again {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.2;
+}

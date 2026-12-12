@@ -129,6 +129,19 @@ export const messages = (): MlDataset => ({
 const knn = { kind: 'knn' as const, k: 5, metric: 'euclidean' as const }, logistic = { kind: 'logistic' as const, c: 1 };
 export const leaf = (patch: Partial<ClassificationSpec> = {}): ClassificationSpec => ({ features: ['length', 'width'], target: 'kind', split: { test: 0.3, seed: 5 }, scale: 'standard', model: knn, ...patch });
 export const renewal = (patch: Partial<ClassificationSpec> = {}): ClassificationSpec => ({ features: ['visits', 'spent'], target: 'renew', split: { test: 0.3, seed: 4 }, scale: 'standard', model: logistic, ...patch });
+/** 200 bookings of which few are cancelled at the last minute (ENG-ML8c). */
+export const rare = (): MlDataset => ({
+  id: 'rare', title: '二百筆訂位', note: '每一列是一筆訂位；',
+  columns: [
+    { id: 'lead', label: '提前天數', type: 'number', unit: '天' }, { id: 'people', label: '人數', type: 'number', unit: '人' },
+    { id: 'state', label: '結果', type: 'category', values: ['照常', '臨時取消'] },
+  ],
+  recipe: { seed: 20261215, count: 200, columns: {
+    lead: { kind: 'uniform', min: 0, max: 60 }, people: { kind: 'uniform', min: 1, max: 12 },
+    state: { kind: 'threshold', intercept: 0, terms: { lead: 1, people: 2 }, noise: 9, at: 66, above: '臨時取消', below: '照常' },
+  } },
+});
+export const rareSpec = (patch: Partial<ClassificationSpec> = {}): ClassificationSpec => ({ features: ['lead', 'people'], target: 'state', split: { test: 0.25, seed: 2 }, scale: 'standard', model: logistic, ...patch });
 export const spam = (patch: Partial<BayesSpec> = {}): BayesSpec => ({ text: 'text', target: 'kind', split: { test: 0.25, seed: 3 }, smoothing: 1, ...patch });
 /** A lesson's content on classification, with every view. */
 export const classificationContent = (): MlLessonContent => ({

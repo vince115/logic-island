@@ -1,4 +1,5 @@
 import { isSeed, mulberry32 } from '@/lib/llm/prng';
+import { balanceProblems, classWeights, rebalance, type Balance, type Example } from './balance';
 import { columnIndex, columnOf, rowsOf, type MlDataset } from './data';
 import { leastSquares } from './linalg';
 import { PARTS, splitRows, type Part, type PrepSpec, type Split } from './prep';
@@ -30,6 +31,8 @@ export interface ClassificationSpec {
   /** standard: each feature less its training mean, over its training standard deviation. */
   scale: 'none' | 'standard';
   model: ClassifierModel;
+  /** ENG-ML8c: two classes only. What is done to the training rows, after scaling, so that both count the same. */
+  balance?: Balance;
 }
 export const MAX_CLASSES = 3;
 /** The c values a lesson compares. */
@@ -38,8 +41,8 @@ export const PENALTIES = [0.001, 0.01, 0.1, 1, 10, 100, 1000];
 export interface Classifier {
   spec: ClassificationSpec; split: Split; classes: string[];
   center: number[]; spread: number[];
-  /** The training rows in table order: their scaled features, and their class by index. */
-  train: { row: number; x: number[]; y: number }[];
+  /** The training rows in table order: their scaled features, and their class by index. With `balance`, what it made of them. */
+  train: Example[];
   /** Logistic: weights and bias per class, for scaled features. With two classes, the first class's are all 0. */
   linear?: { weights: number[]; bias: number }[];
   /** SVM: the solution, and each training row's class as −1 (the first) or +1 (the second). */
@@ -62,9 +65,9 @@ export function crossEntropy(scores: readonly number[], y: number): number {
 // ---- fitting ------------------------------------------------------------------------------------------------------
 /**
  * The weights and bias per class that make the cross-entropy least, with half of `penalty` on the squared weights, by
- * Newton's method; undefined when there is no least (without a penalty, classes a line separates want infinite weights).
+ * Newton's method; `weight` is how much each row's cross-entropy counts (1 by default). Undefined when there is no least (without a penalty, classes a line separates want infinite weights).
  */
-export function fitLogistic(X: readonly (readonly number[])[], y: readonly number[], classes: number, penalty: number): { weights: number[]; bias: number }[] | undefined {
+export function fitLogistic(X: readonly (readonly number[])[], y: readonly number[], classes: number, penalty: number, weight?: readonly number[]): { weights: number[]; bias: number }[] | undefined {
   const p = X[0]?.length ?? 0, q = p + 1, free = classes === 2 ? [1] : Array.from({ length: classes }, (_, k) => k), size = free.length * q;
   let theta = new Array<number>(size).fill(0);
   const scores = (t: readonly number[], x: readonly number[]) => {
@@ -75,7 +78,7 @@ export function fitLogistic(X: readonly (readonly number[])[], y: readonly numbe
   const biases = (t: readonly number[]) => free.reduce((s, _, f) => s + t[f * q + p], 0);
   const loss = (t: readonly number[]) => {
     let s = 0;
-    X.forEach((x, i) => { s += crossEntropy(scores(t, x), y[i]); });
+    X.forEach((x, i) => { s += (weight ? weight[i] : 1) * crossEntropy(scores(t, x), y[i]); });
     for (let i = 0; i < size; i++) if (i % q !== p) s += penalty * t[i] * t[i] / 2;
     // With every class free, adding a number to every bias changes nothing: this picks the biases that add up to 0.
     return free.length > 1 ? s + biases(t) * biases(t) / 2 : s;
@@ -84,12 +87,12 @@ export function fitLogistic(X: readonly (readonly number[])[], y: readonly numbe
   for (let round = 0; round < 100; round++) {
     const g = new Array<number>(size).fill(0), H = Array.from({ length: size }, () => new Array<number>(size).fill(0));
     X.forEach((x, i) => {
-      const pr = softmax(scores(theta, x));
+      const pr = softmax(scores(theta, x)), w = weight ? weight[i] : 1;
       free.forEach((k, a) => {
-        const e = pr[k] - (y[i] === k ? 1 : 0);
+        const e = w * (pr[k] - (y[i] === k ? 1 : 0));
         for (let j = 0; j < q; j++) g[a * q + j] += e * (j < p ? x[j] : 1);
         free.forEach((l, b) => {
-          const c = pr[k] * ((k === l ? 1 : 0) - pr[l]);
+          const c = w * pr[k] * ((k === l ? 1 : 0) - pr[l]);
           for (let j = 0; j < q; j++) for (let m = 0; m < q; m++) H[a * q + j][b * q + m] += c * (j < p ? x[j] : 1) * (m < p ? x[m] : 1);
         });
       });
@@ -137,15 +140,19 @@ export function fitClassifier(d: MlDataset, spec: ClassificationSpec, on?: reado
   const split = classificationSplit(d, spec), rows = [...on ?? split.train].sort((a, b) => a - b), raw = rows.map(r => cellsOf(d, spec, r)), classes = classesOf(d, spec);
   const column = (j: number) => raw.map(x => x[j]), scaled = spec.scale === 'standard';
   const center = spec.features.map((_, j) => scaled ? mean(column(j)) : 0), spread = spec.features.map((_, j) => scaled ? sd(column(j)) || 1 : 1);
-  const train = rows.map((row, i) => ({ row, x: raw[i].map((v, j) => (v - center[j]) / spread[j]), y: classOf(d, spec, row) }));
-  const clf: Classifier = { spec, split, classes, center, spread, train };
+  const own: Example[] = rows.map((row, i) => ({ row, x: raw[i].map((v, j) => (v - center[j]) / spread[j]), y: classOf(d, spec, row) }));
+  return settle({ spec, split, classes, center, spread, train: rebalance(own, spec.balance) });
+}
+/** A classifier with its training rows in place, trained on them. */
+export function settle(clf: Classifier): Classifier {
+  const { spec, classes, train } = clf;
   if (spec.model.kind === 'knn') return clf;
   if (spec.model.kind === 'svm') {
     const signs = train.map(t => t.y ? 1 : -1), solution = solveSvm(train.map(t => t.x), signs, spec.model.c, spec.model.kernel);
     if (!solution) throw new Error('the support vector machine does not settle on these training rows');
     return { ...clf, svm: { solution, signs } };
   }
-  const linear = fitLogistic(train.map(t => t.x), train.map(t => t.y), classes.length, 1 / spec.model.c);
+  const weights = spec.balance?.kind === 'weight' ? classWeights(train) : undefined, linear = fitLogistic(train.map(t => t.x), train.map(t => t.y), classes.length, 1 / spec.model.c, weights && train.map(t => weights[t.y]));
   if (!linear) throw new Error('logistic regression does not settle on these training rows');
   return { ...clf, linear };
 }
@@ -413,6 +420,12 @@ export function classificationProblems(d: MlDataset, spec: ClassificationSpec): 
   if (m.kind === 'svm' && split.train.length > MAX_SVM_ROWS) return [`a support vector machine trains on at most ${MAX_SVM_ROWS} rows (${split.train.length})`];
   const seen = new Set(split.train.map(r => classOf(d, spec, r)));
   if (seen.size < classesOf(d, spec).length) return ['every class needs a training row'];
+  if (spec.balance) {
+    if (spec.balance.kind === 'weight' && m.kind !== 'logistic') return ['class weights are for logistic regression'];
+    if (seen.size > 2) return ['balancing needs two classes'];
+    const bad = balanceProblems(split.train.map(row => ({ row, x: [], y: classOf(d, spec, row) })), spec.balance);
+    if (bad.length) return bad;
+  }
   try { fitClassifier(d, spec); } catch (err) { return [(err as Error).message]; }
   return [];
 }

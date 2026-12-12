@@ -1,7 +1,8 @@
 import { isSeed, mulberry32 } from '@/lib/llm/prng';
-import { classificationProblems, classificationSplit, classifyRow, classOf, confusionAt, fitClassifier, type ClassificationSpec } from './classification';
+import { balanceDoubt, resamples, type Example } from './balance';
+import { classificationProblems, classificationSplit, classify, classifyRow, classOf, confusionAt, fitClassifier, settle, type ClassificationSpec, type Classifier } from './classification';
 import { columnIndex, columnOf, rowsOf, type MlDataset } from './data';
-import { rateOf } from './metrics';
+import { aucOf, rateOf, type Scored } from './metrics';
 import { fitRegression, regressionProblems, regressionSplit, scoreRows, type RegressionSpec } from './regression';
 import { mean, sd } from './stats';
 
@@ -160,5 +161,46 @@ export function cvDoubt(d: MlDataset, m: CvModel, folds: readonly Fold[]): strin
       if (first - second <= 2e-9) return `fold ${i + 1}: row ${r + 1} is as likely one class as another`;
     }
   }
+  return undefined;
+}
+
+// ---- one answer per row (ENG-ML8c) ----------------------------------------------------------------------------------------
+const secondClass = (clf: Classifier, x: readonly number[]): number => {
+  const p = classify(clf, x).probabilities;
+  if (!p || clf.classes.length !== 2) throw new Error('needs two classes and a model that gives probabilities');
+  return p[1];
+};
+/** Every row of these folds, in table order, with the second class's probability from the model that did not train on it. */
+export function outOfFold(d: MlDataset, spec: ClassificationSpec, folds: readonly Fold[]): (Scored & { row: number })[] {
+  return folds.flatMap(f => {
+    const clf = fitClassifier(d, spec, f.train), at = spec.features.map(id => columnIndex(d, id));
+    return f.test.map(row => ({ row, y: classOf(d, spec, row), p: secondClass(clf, at.map(j => rowsOf(d)[row][j] as number)) }));
+  }).sort((a, b) => a.row - b.row);
+}
+/** Each fold's area under the ROC curve. */
+export const foldAucs = (folds: readonly Fold[], scored: readonly (Scored & { row: number })[]): Scores =>
+  summary(folds.map(f => { const own = new Set(f.test); return aucOf(scored.filter(s => own.has(s.row))); }));
+/** The rows a model is trained on when it learns from all of `rows`, after balancing. */
+export const trainedOn = (d: MlDataset, spec: ClassificationSpec, rows: readonly number[]): Example[] => fitClassifier(d, spec, rows).train;
+
+/**
+ * The mistake: all the learning rows are scaled and resampled first, and only then cut into folds. Rows drawn twice, and
+ * the two ends of a SMOTE point, fall on both sides; `seen` counts the scored ones the model met in training.
+ */
+export function resampledFirst(d: MlDataset, spec: ClassificationSpec, rows: readonly number[], k: number, seed: number): { scored: Scored[]; seen: number } {
+  if (!resamples(spec.balance)) throw new Error('only resampling can be done too early');
+  const whole = fitClassifier(d, { ...spec, model: { kind: 'knn', k: 1, metric: 'euclidean' } }, rows), list = whole.train, still = spec.features.map(() => 0), plain = spec.features.map(() => 1);
+  const origins = (t: Example) => t.from ?? [t.row], folds = foldsOf(list.map((_, i) => i), { kind: 'stratified', k, seed }, i => list[i].y);
+  let seen = 0;
+  const scored = folds.flatMap(f => {
+    const train = f.train.map(i => list[i]), met = new Set(train.flatMap(origins)), clf = settle({ ...whole, spec: { ...spec, balance: undefined }, center: still, spread: plain, train });
+    return f.test.map(i => { if (origins(list[i]).some(r => met.has(r))) seen++; return { y: list[i].y, p: secondClass(clf, list[i].x) }; });
+  });
+  return { scored, seen };
+}
+/** Why a resampled model is not settled on these folds (see balanceDoubt). */
+export function foldsBalanceDoubt(d: MlDataset, spec: ClassificationSpec, folds: readonly Fold[]): string | undefined {
+  if (spec.balance?.kind !== 'smote') return undefined;
+  for (const [i, f] of folds.entries()) { const doubt = balanceDoubt(fitClassifier(d, { ...spec, balance: undefined, model: { kind: 'knn', k: 1, metric: 'euclidean' } }, f.train).train, spec.balance); if (doubt) return `fold ${i + 1}: ${doubt}`; }
   return undefined;
 }

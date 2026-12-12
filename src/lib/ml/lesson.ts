@@ -7,7 +7,8 @@ import { aucOf, averagePrecision, cheapest, costOf, fBeta, rankDoubt, rateOf, re
 import { componentsFor, kept, pca, pcaDoubt, pcaProblems, rebuildError, shareDoubt, STEP_DEGREES, varianceAlong, type Pca, type PcaSpec } from './pca';
 import { clusterProblems, clusteringDoubt, elbow, elbowSpec, finalOf, kMeans, MAX_K as MAX_CLUSTERS, meanOf, silhouettes, spaceOf, toUnits, type ClusterSpec, type Clustering } from './cluster';
 import { bestStep, derive, featureProblems, filterRanking, forwardPath, learns, trainCorrelation, type FeatureSet } from './features';
-import { classAtOf, crossValidate, cvDoubt, cvProblems, foldProblems, foldsOf, betterBy, learningRows, metricsFor, cvParts, type CvMetric, type CvModel, type Fold, type FoldSpec, type Scores } from './cv';
+import { BALANCES, classWeights, type Balance } from './balance';
+import { classAtOf, crossValidate, cvDoubt, cvProblems, foldAucs, foldProblems, foldsBalanceDoubt, foldsOf, betterBy, learningRows, metricsFor, cvParts, outOfFold, resampledFirst, trainedOn, type CvMetric, type CvModel, type Fold, type FoldSpec, type Scores } from './cv';
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
 import { PARTS, prepare, prepProblems, score, splitRows, type Part, type PrepSpec } from './prep';
 import { isSeed } from '@/lib/llm/prng';
@@ -301,7 +302,33 @@ export interface CvExplorer {
   /** The number column the rows are in order of: the test part is then the last rows. Needed for the cut by time. */
   time?: string;
 }
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer;
+/**
+ * ME6, third part (ENG-ML8c, docs/curriculum/ML8C_IMBALANCE.md): two unequal classes. points: the rows a model trains on
+ * after balancing, and where it draws the line; compare: the ways side by side, every learning row answered by a model
+ * that did not train on it; leak: resampling inside the folds against resampling before them; table. The seed, the
+ * model and the threshold are shared by the views.
+ */
+export const BALANCE_VIEWS = ['points', 'compare', 'leak', 'table'] as const;
+export type BalanceView = typeof BALANCE_VIEWS[number];
+export const BALANCE_WAYS = ['none', ...BALANCES] as const;
+export type BalanceWay = typeof BALANCE_WAYS[number];
+export const balanceOf = (way: BalanceWay, neighbors: number, seed: number): Balance | undefined => way === 'none' ? undefined : way === 'weight' ? { kind: 'weight' } : way === 'smote' ? { kind: 'smote', k: neighbors, seed } : { kind: way, seed };
+export interface BalanceExplorer {
+  type: 'balance';
+  id: string; title: string; description: string; dataset: string;
+  views: BalanceView[];
+  /** One to four, of one target, split and pair of features; the second class is the positive one. Without a balance of their own. */
+  models: { label: string; classification: ClassificationSpec }[];
+  /** The ways offered, the first shown first. Weights are offered for logistic regression only. */
+  ways: BalanceWay[];
+  /** Stratified folds; the neighbours SMOTE looks at. */
+  k: number; neighbors: number;
+  /** Of the shuffle and of the resampling, at first. */
+  seed: number;
+  /** Where the threshold starts, one of THRESHOLDS. */
+  threshold: number;
+}
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin';
@@ -309,7 +336,7 @@ export const isClassification = (x: MlExplorer): x is ClassificationExplorer | B
 export const isTree = (x: MlExplorer): x is TreeExplorer | EnsembleExplorer => x.type === 'tree' || x.type === 'ensemble';
 /** Whether it belongs to the clustering-explorer activity (ME5). */
 /** Whether it belongs to the metric-explorer activity (ME6). */
-export const isMetric = (x: MlExplorer): x is MetricExplorer | ErrorExplorer | CvExplorer => x.type === 'metric' || x.type === 'errors' || x.type === 'cv';
+export const isMetric = (x: MlExplorer): x is MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer => x.type === 'metric' || x.type === 'errors' || x.type === 'cv' || x.type === 'balance';
 export const isClustering = (x: MlExplorer): x is ClusterExplorer | HierarchyExplorer | DensityExplorer => x.type === 'cluster' || x.type === 'hierarchy' || x.type === 'density';
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
@@ -468,8 +495,21 @@ export type MlQuery = { dataset: string } & (
   | { of: 'cv-test'; cv: CvSetting; metric: CvMetric }
   /** In how many folds the model scores better than `other` (both trained on the same folds). */
   | { of: 'cv-wins'; cv: CvSetting; other: CvModel; metric: CvMetric }
+  /** ENG-ML8c. Training on every learning row: how many rows of a class there are after balancing, and what each weighs. */
+  | { of: 'balanced-rows'; classification: ClassificationSpec; value: string }
+  | { of: 'mistake-weight'; classification: ClassificationSpec; value: string }
+  /** Every learning row answered once by a model that did not train on it: a count and a rate at a threshold, and the mean of the folds' AUC. `first`: resampled before the folds were cut. */
+  | { of: 'oof-count'; oof: OutOfFoldSetting; threshold: number; cell: keyof Confusion }
+  | { of: 'oof-rate'; oof: OutOfFoldSetting; threshold: number; rate: Rate }
+  | { of: 'oof-auc'; oof: OutOfFoldSetting }
+  /** Resampled before the folds were cut: how many rows are scored, and how many of them the model met in training. */
+  | { of: 'leaked-rows'; oof: OutOfFoldSetting; only: 'scored' | 'seen' }
+  /** The test part, by the model trained on every other row. */
+  | { of: 'held-rate'; classification: ClassificationSpec; threshold: number; rate: Rate }
 );
 export interface CvSetting { model: CvModel; folds: FoldSpec; time?: string }
+/** Stratified folds of the learning rows. */
+export interface OutOfFoldSetting { classification: ClassificationSpec; k: number; seed: number; first?: boolean }
 export type MlValue = { type: 'number'; value: number } | { type: 'text'; value: string } | { type: 'set'; items: string[] };
 
 /** A blank to fill: a number compared within `tolerance`, a text, or a set written with 、 or spaces between its items. */
@@ -557,6 +597,14 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
   };
   const inFolds = (folds: readonly Fold[], fold: number) => { if (!Number.isInteger(fold) || fold < 1 || fold > folds.length) throw new Error(`the folds are 1…${folds.length}`); return fold - 1; };
   const validated = (m: CvModel, folds: readonly Fold[], metric: CvMetric): Scores => { const doubt = cvDoubt(d, m, folds); if (doubt) throw new Error(doubt); return crossValidate(d, m, folds, metric); };
+  const judged = (list: Scored[], threshold?: number) => { const doubt = threshold === undefined ? rankDoubt(list) : thresholdDoubt(list, threshold); if (doubt) throw new Error(doubt); return list; };
+  const asked = ({ classification: spec, k, seed, first }: OutOfFoldSetting) => {
+    const { rows, folds } = folded({ model: { type: 'classification', spec }, folds: { kind: 'stratified', k, seed } }), doubt = foldsBalanceDoubt(d, spec, first ? [{ train: rows, test: [] }] : folds);
+    if (doubt) throw new Error(doubt);
+    return { folds, rows, first: () => resampledFirst(d, spec, rows, k, seed), inside: () => outOfFold(d, spec, folds) };
+  };
+  const answered = (s: OutOfFoldSetting, threshold: number): Confusion => { const a = asked(s); return confusionAt(judged(s.first ? a.first().scored : a.inside(), threshold), threshold); };
+  const learning = (spec: ClassificationSpec) => { trained(spec); const { learning: rows, held } = cvParts(d, { type: 'classification', spec }), doubt = foldsBalanceDoubt(d, spec, [{ train: rows, test: [] }]); if (doubt) throw new Error(doubt); return { rows, held }; };
   const components = (spec: PcaSpec): Pca => { const p = pcaProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return pca(d, spec); };
   /** The component (from 1) as an index; its axis must be settled by the data. */
   const settled = (r: Pca, c: number) => {
@@ -730,6 +778,16 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
       const ours = validated(q.cv.model, folds, q.metric).folds, theirs = validated(q.other, folds, q.metric).folds;
       return number(ours.filter((v, i) => { const w = theirs[i]; if (v === undefined || w === undefined) throw new Error(`fold ${i + 1} has no score`); return betterBy(q.metric, v, w) > 1e-9; }).length);
     }
+    case 'balanced-rows': { const k = oneOf(classesOf(d, q.classification), q.value); return number(trainedOn(d, q.classification, learning(q.classification).rows).filter(t => t.y === k).length); }
+    case 'mistake-weight': {
+      if (q.classification.balance?.kind !== 'weight') throw new Error('this model has no class weights');
+      return number(classWeights(trainedOn(d, q.classification, learning(q.classification).rows))[oneOf(classesOf(d, q.classification), q.value)]);
+    }
+    case 'oof-count': return number(answered(q.oof, q.threshold)[q.cell]);
+    case 'oof-rate': return known(rateOf(answered(q.oof, q.threshold), q.rate));
+    case 'oof-auc': { if (q.oof.first) throw new Error('the AUC is asked inside the folds'); const a = asked(q.oof); return known(foldAucs(a.folds, judged(a.inside()) as (Scored & { row: number })[]).mean); }
+    case 'leaked-rows': { const { scored, seen } = asked(q.oof).first(); return number(q.only === 'seen' ? seen : scored.length); }
+    case 'held-rate': { const { rows, held } = learning(q.classification); return known(rateOf(confusionAt(judged(outOfFold(d, q.classification, [{ train: rows, test: held }]), q.threshold), q.threshold), q.rate)); }
     case 'curve-loss': {
       if (classesOf(d, q).length !== 2) throw new Error('the curve needs two classes');
       return number(curveLoss(binaryPoints(d, numberColumn(d, q.x).id, q.target), q.weight, q.bias));
@@ -994,6 +1052,7 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   if (x.type === 'metric') return [...problems, ...metricExplorerProblems(x, d)];
   if (x.type === 'errors') return [...problems, ...errorExplorerProblems(x, d)];
   if (x.type === 'cv') return [...problems, ...cvExplorerProblems(x, d)];
+  if (x.type === 'balance') return [...problems, ...balanceExplorerProblems(x, d)];
   problems.push(...splitProblems(x, x.dataset, c));
   return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : x.type === 'margin' ? marginExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
@@ -1164,6 +1223,25 @@ function cvExplorerProblems(x: CvExplorer, d: MlDataset): string[] {
   if (problems.length) return problems;
   const rows = learningRows(d, first.model, x.time), classAt = classAtOf(d, first.model);
   for (const c of x.cuts) for (const k of CV_KS) problems.push(...foldProblems(rows, cutSpec(c, k, x.seed), classAt).map(p => `${c}, k = ${k}: ${p}`));
+  return problems;
+}
+function balanceExplorerProblems(x: BalanceExplorer, d: MlDataset): string[] {
+  const problems = [...viewProblems(x.views, BALANCE_VIEWS)], specs = x.models.map(m => m.classification), [first] = specs, shared = (s: ClassificationSpec) => JSON.stringify([s.target, s.split, s.features]);
+  if (!specs.length || specs.length > 4 || new Set(x.models.map(m => m.label)).size !== specs.length || x.models.some(m => !m.label.trim())) return [...problems, 'needs one to four models with distinct labels'];
+  if (specs.some(s => shared(s) !== shared(first))) problems.push('the models share their features, target and split');
+  if (specs.some(s => s.balance)) problems.push('the models have no balance of their own: the explorer offers the ways');
+  if (specs.some(s => s.model.kind === 'svm')) problems.push('the models give probabilities');
+  if (x.views.includes('points') && first.features.length !== 2) problems.push('points plots two features');
+  if (!x.ways.length || new Set(x.ways).size !== x.ways.length || x.ways.some(w => !BALANCE_WAYS.includes(w))) problems.push(`needs distinct ways of ${BALANCE_WAYS.join(', ')}`);
+  if (x.views.includes('leak') && !x.ways.some(w => w !== 'none' && w !== 'weight')) problems.push('leak needs a way that resamples');
+  if (x.ways[0] === 'weight' && specs.some(s => s.model.kind !== 'logistic')) problems.push('weights cannot come first: a model here has none');
+  if (!CV_KS.includes(x.k)) problems.push(`k is one of ${CV_KS.join(', ')}`);
+  if (!THRESHOLDS.includes(x.threshold)) problems.push('the threshold starts at a multiple of 5% from 5% to 95%');
+  if (problems.length) return problems;
+  for (const m of x.models) for (const way of x.ways) {
+    if (way === 'weight' && m.classification.model.kind !== 'logistic') continue;
+    problems.push(...cvProblems(d, { type: 'classification', spec: { ...m.classification, balance: balanceOf(way, x.neighbors, x.seed) } }, { kind: 'stratified', k: x.k, seed: x.seed }).map(p => `${m.label}, ${way}: ${p}`));
+  }
   return problems;
 }
 function pcaExplorerProblems(x: PcaExplorer, d: MlDataset): string[] {
