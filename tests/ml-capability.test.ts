@@ -182,7 +182,7 @@ describe('the ml-explorer capability in the curriculum schema', () => {
     expect(swap({ ...python, activity: 'challenge-stages', capabilities: ['python-code', 'ml-explorer'] })).toMatch(/A14: an ml-explorer lesson names one of/);
     // The capstone's own content: its explorers of four kinds, and its stages, which it must have.
     const capstone = lessons.find(l => l.lessonId === 'ML25')!, content = curriculum.contents.ML25!;
-    expect(validateContent(capstone, content)).toEqual([]);
-    expect(validateContent(capstone, { ...content, visualization: undefined }).join('\n')).toMatch(/visualization/);
+    expect(validateContent(capstone, content, curriculum.visualizations)).toEqual([]);
+    expect(validateContent(capstone, { ...content, visualization: undefined }, curriculum.visualizations).join('\n')).toMatch(/visualization/);
   });
 });
