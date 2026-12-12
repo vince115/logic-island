@@ -82,7 +82,7 @@ function DependView({ d, pipe, test, classes, pickModel }: Seen) {
     const all = featuresOfPipe(pipe), one = all.includes(picked) ? picked : all[0];
     return { features: all, feature: one, dep: dependenceOf(d, pipe, one, valuesFor(d, one, test, DEPEND_STEPS), test) };
   }, [d, pipe, picked, test]), column = columnOf(d, feature);
-  const numeric = column.type === 'number', at = dep.at.map((v, i) => numeric ? v as number : i + 1), shown = (v: Cell) => numeric ? (v as number).toFixed(column.decimals ?? 1) : String(v);
+  const numeric = column.type === 'number', at = dep.at.map((v, i) => numeric ? v as number : i + 1), shown = (v: Cell) => numeric ? (v as number).toFixed(column.decimals ?? 0) : String(v);
   const x = numeric ? axisFor(at[0], at[at.length - 1]) : { ...axisFor(0, at.length + 1), ticks: dep.at.map((v, i) => ({ value: i + 1, label: String(v) })) };
   return <>
     <div className={styles.controls}>{pickModel}<Choose label="換哪一個特徵" value={feature} options={features.map(f => ({ id: f, label: named(columnOf(d, f)) }))} set={setPicked}/></div>

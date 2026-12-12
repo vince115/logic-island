@@ -397,7 +397,7 @@ export interface ExplainExplorer {
   groups?: string;
 }
 /** How often a feature is shuffled; how many values of a number feature are asked about. */
-export const SHUFFLES = 10, DEPEND_STEPS = 12;
+export const SHUFFLES = 10, DEPEND_STEPS = 14;
 export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer | TuneExplorer | PipeExplorer | ExplainExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2, and ME7's explanations of a classifier). */
@@ -597,11 +597,10 @@ export type MlQuery = { dataset: string } & (
   | { of: 'team-soft'; team: TeamSetting; row: number }
   | { of: 'team-says'; team: TeamSetting; row: number; way: TeamWay }
   | { of: 'team-mean'; team: TeamSetting; who: number | TeamWay }
-  /** ENG-ML9b, of a pipeline trained on every row but the test part. A logistic regression's weight for a column it gets; a tree's importance of a feature; the mean score a feature's shuffles lose (SHUFFLES of them) on the learning or the test rows; the feature with the most of it, by size. */
+  /** ENG-ML9b, of a pipeline trained on every row but the test part. A logistic regression's weight for a column it gets; a tree's importance of a feature; the mean score a feature's shuffles lose (SHUFFLES of them) on the learning or the test rows. */
   | { of: 'explain-weight'; pipe: PipeSpec; column: string }
   | { of: 'explain-tree'; pipe: PipeSpec; feature: string }
   | { of: 'explain-loss'; pipe: PipeSpec; feature: string; part: 'train' | 'test'; seed: number; metric: ExplainMetric }
-  | { of: 'explain-top'; pipe: PipeSpec; by: 'tree' | 'train' | 'test'; seed: number }
   /** A test row (from 1) taken apart against every learning row: a feature's Shapley value, the mean answer it starts from, or its own answer. */
   | { of: 'explain-part'; pipe: PipeSpec; row: number; what: 'base' | 'answer' | { feature: string } }
   /** The mean answer over the test rows, each given this value. */
@@ -948,11 +947,6 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
     case 'explain-weight': { const c = weightsOf(explained(q.pipe).fitted).columns.find(x => x.id === q.column); if (!c) throw new Error(`the model does not get ${q.column}`); return number(c.weight); }
     case 'explain-tree': { const e = explained(q.pipe); return number(treeImportances(e.fitted)[e.at(q.feature)]); }
     case 'explain-loss': { const e = explained(q.pipe); return number(permutationImportances(d, e.fitted, explainRows(d, e.fitted, q.part), { repeats: SHUFFLES, seed: q.seed, metric: q.metric }).list[e.at(q.feature)].mean); }
-    case 'explain-top': {
-      const e = explained(q.pipe), all = q.by === 'tree' ? treeImportances(e.fitted) : permutationImportances(d, e.fitted, explainRows(d, e.fitted, q.by), { repeats: SHUFFLES, seed: q.seed, metric: 'accuracy' }).list.map(x => x.mean);
-      const [a, b] = all.map((_, j) => j).sort((x, y) => all[y] - all[x]); if (b !== undefined && all[a] - all[b] <= 1e-9) throw new Error('two features are as important');
-      return { type: 'text', value: columnOf(d, featuresOfPipe(e.fitted)[a]).label };
-    }
     case 'explain-part': {
       const e = explained(q.pipe); if (!e.held.includes(q.row - 1)) throw new Error(`row ${q.row} is not a test row`);
       const s = shapleyOf(d, e.fitted, rowsOf(d)[q.row - 1], e.rows); return number(typeof q.what === 'string' ? s[q.what] : s.values[e.at(q.what.feature)]);

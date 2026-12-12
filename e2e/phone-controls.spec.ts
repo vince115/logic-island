@@ -39,6 +39,7 @@ const LESSONS = [
   'ML21', // imbalance explorer
   'ML22', // settings explorer
   'ML23', // pipeline explorer
+  'ML24', // explanation explorer
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;

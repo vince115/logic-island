@@ -43,7 +43,7 @@
 | ML21 不平衡資料 | 2、3 | ME6 | `metric-explorer` | 標準 | ML20 | 可＊。已完成（ENG-ML8c 的 balance 探索器，[ML8C](ML8C_IMBALANCE.md)）：類別權重、過採樣、欠採樣、SMOTE 與移動門檻的比較，折內與折外重抽樣。SMOTE 由引擎實作（它不在 scikit-learn 裡） |
 | ML22 超參數調整 | 2、3 | ME6 | `metric-explorer` | **科學** | ML20 | 可＊。已完成（ENG-ML8d 的 tune 探索器，[ML8D](ML8D_TUNING.md)）：網格與隨機搜尋、對數尺度、最好分數的偏樂觀、巢狀交叉驗證。貝氏最佳化與逐次減半只作成本比較 |
 | ML23 scikit-learn Pipeline | 3 | ME7＋PY1 | `data-explorer`（pipeline-diagram） | **科學** | ML15、ML22 | 可。已完成（ENG-ML9a 的 pipeline 探索器，[ML9A](ML9A_PIPELINE.md)）：每一步從哪些列學、折內與折外、多數決、平均機率與堆疊。存檔與載入只在 Python 範例實際做 |
-| ML24 可解釋性 | 2 | ME7 | `classification-explorer` | — | ML12、ML19 | 可。8 個特徵的 Shapley 值可**精確**算出（§4.3），不需要 SHAP 套件；超過約 12 個特徵就不行 |
+| ML24 可解釋性 | 2 | ME7 | `classification-explorer` | — | ML12、ML19 | 可。已完成（ENG-ML9b 的解釋探索器，[ML9B](ML9B_EXPLAIN.md)）：排列重要性、精確的 Shapley 值（最多 8 個特徵）、部分依賴與分組比較，不需要 SHAP 套件 |
 | ML25 綜合專題 | 1–3 | ME7＋PY1 | `challenge-stages` | **科學** | ML21、ML23、ML24 | 可。沿用既有的挑戰關卡形式 |
 
 統計：25 堂中，藍圖標 `code-python` 的有 20 堂；**學習目標明文要求科學套件的只有 5 堂**（ML02、ML05、ML13、ML22、ML23），ML25 的專題也應該用。其餘 14 堂可以用標準函式庫寫，但建議 PY1 就緒後改示範業界寫法。

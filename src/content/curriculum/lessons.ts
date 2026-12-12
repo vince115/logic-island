@@ -474,6 +474,8 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML22: { blueprint: 'metric-explorer', activity: 'metric-explorer', python: true },
   // ML-7a: pipelines and teams of models (ME7). pipeline-diagram is not built: the metric explorer's steps are the pipeline.
   ML23: { blueprint: 'pipeline-diagram', activity: 'metric-explorer', python: true },
+  // ML-7b: why a trained classifier answers as it does (ME7).
+  ML24: { blueprint: 'classification-explorer', activity: 'classification-explorer', python: false },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -1491,6 +1493,8 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML22', '次數要幾次、懲罰要多強，模型不會自己決定。先算清楚網格搜尋要訓練幾次，讀懂一整張分數表；同樣的預算改用隨機搜尋與對數尺度，重要的設定就能試到更多值；再拿一份純粹靠運氣的抽獎資料搜尋，看最好的分數怎麼好聽到 60%；最後用巢狀交叉驗證連搜尋一起評分，並學會什麼時候該停。', 75),
   // ML-7a (2026-12-12): pipelines and teams of models (ENG-ML9a, docs/curriculum/ML9A_PIPELINE.md).
   mlFromBlueprint('ML23', '補空白、標準化、選欄、訓練，一共十幾格的筆記本，換一批資料就出錯。把每一步包成一條流程：看每一折各學到什麼、遇到沒看過的類別怎麼辦；用完全靠運氣的抽籤資料，看先選欄再切折怎麼把 50% 變成 70%；再讓三個模型投票、平均機率與堆疊，弄懂什麼時候合起來真的比較準；最後連前處理一起搜尋、存檔，並安全地載入使用。', 75),
+  // ML-7b (2026-12-12): explanations (ENG-ML9b, docs/curriculum/ML9B_EXPLAIN.md).
+  mlFromBlueprint('ML24', '工具圖書館的模型說你會逾期，憑什麼？比較係數、樹自己的重要性與打散測試集的排列重要性，看一個流水號怎麼騙過決策樹；手算一次 SHAP 值，再把一筆借用拆成每個特徵的貢獻；畫部分依賴圖，看平滑的線與階梯；最後抓出一欄偷看答案的資料，以及沒有用年齡、卻替年齡說話的住處。', 75),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

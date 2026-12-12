@@ -628,12 +628,12 @@ print("agrees")
 `)).toBe('agrees\n');
   });
   science('a tree’s importances, a category’s columns added up', () => {
-    const s = loanPipe({ model: { kind: 'tree', depth: 3, leaf: 10 } }), { learning, held } = pipeParts(d, s), pipe = fitPipe(d, s, learning);
+    const s = loanPipe({ numbers: ['past', 'days'], model: { kind: 'tree', depth: 4, leaf: 4 } }), { learning, held } = pipeParts(d, s), pipe = fitPipe(d, s, learning);
     expect(pipeDoubt(d, s, [{ train: learning, test: held }], 'inside')).toBeUndefined();
     const list = treeImportances(pipe);
-    expect(list.filter(v => v > 0).length).toBeGreaterThan(1);
+    expect(list.every(v => v > 0.05)).toBe(true);
     expect(run(`${head(s, { list })}
-p = made(DecisionTreeClassifier(max_depth=3, min_samples_leaf=10, random_state=0))
+p = made(DecisionTreeClassifier(max_depth=4, min_samples_leaf=4, random_state=0))
 got = p["model"].feature_importances_
 np.testing.assert_allclose([*got[:n], got[n:].sum()], e["list"], rtol=1e-9, atol=1e-12)
 print("agrees")

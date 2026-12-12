@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { columnIndex, rowsOf, type Cell, type MlDataset } from '@/lib/ml/data';
 import { dependenceOf, explainRows, featuresOfPipe, groupsOf, permutationImportances, shapleyOf, treeImportances, valuesFor, weightsOf } from '@/lib/ml/explain';
-import { fitPipe, pipeParts, type PipeSpec } from '@/lib/ml/pipe';
+import { EXPLAIN_VIEWS, mlContentProblems, mlQueryValue, type ExplainExplorer, type MlQuery } from '@/lib/ml/lesson';
+import { fitPipe, pipeDoubt, pipeParts, type PipeSpec } from '@/lib/ml/pipe';
 import { mean, sd } from '@/lib/ml/stats';
 import { loanPipe, loans } from './support/ml-fixture';
 
@@ -51,9 +52,10 @@ describe('importances of the whole model', () => {
   });
   it('permutation moves a feature’s own values between the rows, and no others', () => {
     const seen: (readonly Cell[])[] = [], spy = { ...line, ask: (cells: readonly Cell[]) => { seen.push(cells); return line.ask(cells); } };
-    permutationImportances(d, spy, test, { repeats: 1, seed: 3, metric: 'auc' }, [['days']]);
-    const moved = seen.slice(test.length), j = columnIndex(d, 'days'), sorted = (list: readonly (readonly Cell[])[]) => list.map(c => c[j] as number).sort((a, b) => a - b);
-    expect(moved).toHaveLength(test.length);
+    permutationImportances(d, spy, test, { repeats: 1, seed: 3, metric: 'auc' });
+    // The rows as they are, then once for each feature in turn; the days are the second.
+    const moved = seen.slice(2 * test.length, 3 * test.length), j = columnIndex(d, 'days'), sorted = (list: readonly (readonly Cell[])[]) => list.map(c => c[j] as number).sort((a, b) => a - b);
+    expect(seen).toHaveLength(6 * test.length);
     expect(sorted(moved)).toEqual(sorted(test.map(r => table[r])));
     moved.forEach((cells, i) => cells.forEach((c, k) => { if (k !== j) expect(c).toBe(table[test[i]][k]); }));
     expect(moved.some((cells, i) => cells[j] !== table[test[i]][j])).toBe(true);
@@ -94,6 +96,13 @@ describe('partial dependence and groups', () => {
     expect(valuesFor(d, 'area', test, 9)).toEqual(['港區', '山區']);
     const days = valuesFor(d, 'days', test, 5) as number[], own = test.map(r => table[r][1] as number);
     expect([days[0], days[4], days.length]).toEqual([Math.min(...own), Math.max(...own), 5]);
+    // Whole numbers stay whole: each of them where there is room, and never one twice.
+    expect(valuesFor(d, 'past', test, 14)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(days.every(Number.isInteger)).toBe(true);
+    const half: MlDataset = { ...d, columns: d.columns.map(c => c.id === 'past' ? { ...c, type: 'number' as const, decimals: 1 } : c) };
+    const tenths = valuesFor(half, 'past', test, 3) as number[], past = test.map(r => rowsOf(half)[r][0] as number);
+    expect([tenths[0], tenths[2]]).toEqual([Math.min(...past), Math.max(...past)]);
+    expect(tenths[1]).toBeCloseTo((tenths[0] + tenths[2]) / 2, 10); expect(Number.isInteger(tenths[1])).toBe(false);
   });
   it('compares groups by a column that is not a feature', () => {
     const list = groupsOf(d, line, 'elder', test);
@@ -104,5 +113,53 @@ describe('partial dependence and groups', () => {
       expect([g.yes, g.said, g.found, g.wronged]).toEqual([yes.length, said(own), said(yes), said(own.filter(r => !yes.includes(r)))]);
     }
     expect(() => groupsOf(d, line, 'days', test)).toThrow(/category column/);
+  });
+});
+
+describe('the queries', () => {
+  const pipe = loanPipe(), small = loanPipe({ numbers: ['past', 'days'], model: { kind: 'tree', depth: 4, leaf: 4 } }), short = trained(small);
+  const ask = (q: object) => { const v = mlQueryValue({ dataset: d.id, ...q } as MlQuery, { datasets: [d] }); return v.type === 'number' ? v.value : v; };
+  it('give the engine’s numbers', () => {
+    expect(ask({ of: 'explain-weight', pipe, column: 'area=山區' })).toBe(weightsOf(line).columns[5].weight);
+    expect(ask({ of: 'explain-tree', pipe: small, feature: 'area' })).toBe(treeImportances(short)[2]);
+    for (const [part, rows] of [['train', train], ['test', test]] as const) for (const metric of ['accuracy', 'auc'] as const)
+      expect(ask({ of: 'explain-loss', pipe, feature: 'days', part, seed: 4, metric })).toBe(permutationImportances(d, line, rows, { repeats: 10, seed: 4, metric }).list[1].mean);
+    const s = shapleyOf(d, line, table[test[2]], train), row = test[2] + 1;
+    expect([ask({ of: 'explain-part', pipe, row, what: 'base' }), ask({ of: 'explain-part', pipe, row, what: 'answer' }), ask({ of: 'explain-part', pipe, row, what: { feature: 'price' } })]).toEqual([s.base, s.answer, s.values[2]]);
+    expect([ask({ of: 'explain-mean', pipe, feature: 'past', value: 2 }), ask({ of: 'explain-mean', pipe, feature: 'area', value: '港區' })]).toEqual([dependenceOf(d, line, 'past', [2], test).mean[0], dependenceOf(d, line, 'area', ['港區'], test).mean[0]]);
+    const old = groupsOf(d, line, 'elder', test)[1];
+    expect((['said', 'found', 'wronged'] as const).map(what => ask({ of: 'explain-group', pipe, column: 'elder', group: '65 以上', what }))).toEqual([old.said, old.found, old.wronged]);
+  });
+  it('refuse what the model has not', () => {
+    for (const [q, why] of [
+      [{ of: 'explain-weight', pipe, column: 'elder' }, /does not get elder/], [{ of: 'explain-weight', pipe: small, column: 'past' }, /logistic/], [{ of: 'explain-tree', pipe, feature: 'past' }, /tree/],
+      [{ of: 'explain-loss', pipe, feature: 'elder', part: 'test', seed: 1, metric: 'accuracy' }, /not a feature/], [{ of: 'explain-part', pipe, row: train[0] + 1, what: 'base' }, /not a test row/],
+      [{ of: 'explain-mean', pipe, feature: 'area', value: '海上' }, /not a value/], [{ of: 'explain-mean', pipe, feature: 'past', value: '2' }, /not a value/], [{ of: 'explain-group', pipe, column: 'elder', group: '兒童', what: 'said' }, /no test row/],
+    ] as [object, RegExp][]) expect(() => ask(q), JSON.stringify(q)).toThrow(why);
+  });
+  it('a category of two values is no doubt, though its two columns ask the same; two equal features are', () => {
+    const { learning, held } = pipeParts(d, small), on = [{ train: learning, test: held }], asks = (t: typeof short.tree): number[] => t?.question ? [t.question.feature, ...asks(t.question.left), ...asks(t.question.right)] : [];
+    expect(asks(short.tree).some(j => j >= 2)).toBe(true);
+    expect(pipeDoubt(d, small, on, 'inside')).toBeUndefined();
+    const twin: MlDataset = { ...d, recipe: undefined, columns: [...d.columns, { id: 'again', label: '又一次', type: 'number' }], rows: table.map(r => [...r, (r[0] as number) * 2]) };
+    expect(pipeDoubt(twin, { ...small, numbers: ['past', 'again'] }, on, 'inside')).toMatch(/as pure as each other/);
+  });
+});
+
+describe('the explorer says what is wrong with it', () => {
+  const x: ExplainExplorer = { type: 'explain', id: 'x-why', title: '為什麼', description: '試試看。', dataset: d.id, views: [...EXPLAIN_VIEWS], seed: 1, groups: 'elder', models: [{ label: '甲', pipe: loanPipe() }, { label: '乙', pipe: loanPipe({ model: { kind: 'tree', depth: 3 } }) }] };
+  const added = (patch: Partial<ExplainExplorer>) => mlContentProblems({ datasets: [d], explorers: [{ ...x, ...patch }], exercises: [] }).join('\n');
+  it('fits, or not', () => {
+    expect(added({})).toBe('');
+    expect(added({ seed: -1 })).toMatch(/seed must be/);
+    expect(added({ views: ['global', 'global'] })).toMatch(/distinct views/);
+    expect(added({ models: [] })).toMatch(/one to three models/);
+    expect(added({ models: [x.models[0], x.models[0]] })).toMatch(/names of their own/);
+    expect(added({ models: [x.models[0], { label: '丙', pipe: loanPipe({ split: { test: 0.3, seed: 2 } }) }] })).toMatch(/share the target and the split/);
+    expect(added({ groups: undefined })).toMatch(/exactly when it has the groups view/);
+    expect(added({ views: ['global'] })).toMatch(/exactly when it has the groups view/);
+    expect(added({ groups: 'late' })).toMatch(/other than the target/);
+    expect(added({ groups: 'days' })).toMatch(/category column/);
+    expect(added({ models: [{ label: '甲', pipe: loanPipe({ numbers: ['past', 'none'] }) }] })).toMatch(/甲: /);
   });
 });

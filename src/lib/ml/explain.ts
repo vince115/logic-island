@@ -51,19 +51,18 @@ export interface Shuffled { feature: string; /** The score lost in each repeat. 
 /** A row with other cells in some columns. */
 const withCells = (cells: readonly Cell[], at: readonly number[], other: readonly Cell[]): Cell[] => cells.map((c, j) => at.includes(j) ? other[j] : c);
 /**
- * How much of the score is lost when the values of a feature are shuffled between these rows, `repeats` times. `groups`:
- * features shuffled together, in one order, as one; by default each feature alone.
+ * How much of the score is lost when the values of a feature are shuffled between these rows, `repeats` times.
  */
-export function permutationImportances(d: MlDataset, pipe: Pipe, rows: readonly number[], how: { repeats: number; seed: number; metric: ExplainMetric }, groups: readonly (readonly string[])[] = featuresOfPipe(pipe).map(f => [f])): { base: number; list: Shuffled[] } {
+export function permutationImportances(d: MlDataset, pipe: Pipe, rows: readonly number[], how: { repeats: number; seed: number; metric: ExplainMetric }): { base: number; list: Shuffled[] } {
   const table = rowsOf(d), base = scoreOf(d, pipe, rows, r => table[r], how.metric), next = mulberry32(how.seed);
   if (base === undefined) throw new Error('an AUC needs rows of both classes');
-  return { base, list: groups.map(g => {
-    const at = g.map(f => columnIndex(d, f)), drops = Array.from({ length: how.repeats }, () => {
+  return { base, list: featuresOfPipe(pipe).map(feature => {
+    const at = [columnIndex(d, feature)], drops = Array.from({ length: how.repeats }, () => {
       const order = [...rows];
       for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
       return base - scoreOf(d, pipe, rows, (r, i) => withCells(table[r], at, table[order[i]]), how.metric)!;
     });
-    return { feature: g.join('+'), drops, mean: mean(drops), sd: sd(drops) };
+    return { feature, drops, mean: mean(drops), sd: sd(drops) };
   }) };
 }
 
@@ -90,12 +89,13 @@ export function dependenceOf(d: MlDataset, pipe: Pipe, feature: string, values: 
   const j = columnIndex(d, feature), lines = rows.map(row => ({ row, p: values.map(v => pipe.ask(rowsOf(d)[row].map((c, i) => i === j ? v : c)).p) }));
   return { at: [...values], lines, mean: values.map((_, i) => mean(lines.map(l => l.p[i]))) };
 }
-/** Values to ask about: a category's, or `count` evenly spaced from a number's smallest to its largest among these rows. */
+/** Values to ask about: a category's, or at most `count` from a number's smallest to its largest among these rows, evenly spaced; whole ones for a column of whole numbers. */
 export function valuesFor(d: MlDataset, feature: string, rows: readonly number[], count: number): Cell[] {
   const c = columnOf(d, feature), j = columnIndex(d, feature);
   if (c.type === 'category') return [...c.values];
   const known = rows.map(r => rowsOf(d)[r][j]).filter((v): v is number => typeof v === 'number'), lo = known.reduce((a, b) => Math.min(a, b)), hi = known.reduce((a, b) => Math.max(a, b));
-  return Array.from({ length: count }, (_, i) => lo + (hi - lo) * i / (count - 1));
+  const whole = c.type === 'number' && !c.decimals && Number.isInteger(lo) && Number.isInteger(hi), n = whole ? Math.min(count, hi - lo + 1) : count;
+  return Array.from({ length: n }, (_, i) => { const v = n > 1 ? lo + (hi - lo) * i / (n - 1) : lo; return whole ? Math.round(v) : v; });
 }
 
 export interface GroupReport { group: string; n: number; /** Rows of the second class, really. */ yes: number; /** The share the model says yes to. */ said: number; /** Of those that are yes, the share said yes; undefined without any. */ found?: number; /** Of those that are no, the share said yes. */ wronged?: number }

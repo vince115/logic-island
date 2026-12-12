@@ -116,7 +116,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
   // LLM-1: LLM01–LLM03; LLM04 needs DL18 of the deep learning island.
-  // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07, ML-3 ML08–ML10, ML-4 ML11–ML13, ML-4b ML14, ML-4c ML15, ML-5a ML16, ML-5b ML17, ML-5c ML18, ML-6a ML19, ML-6b ML20, ML-6c ML21, ML-6d ML22, ML-7a ML23; the units of ML24 on come with their lessons.
+  // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07, ML-3 ML08–ML10, ML-4 ML11–ML13, ML-4b ML14, ML-4c ML15, ML-5a ML16, ML-5b ML17, ML-5c ML18, ML-6a ML19, ML-6b ML20, ML-6c ML21, ML-6d ML22, ML-7a ML23, ML-7b ML24; the unit of ML25 comes with its lesson.
   'machine-learning': [
     { title: '從問題到可以訓練的資料', summary: '機器學習的流程與任務類型、規則或機器學習、訓練與測試分開、基準；NumPy 陣列與 pandas 資料表；描述統計、圖表、離群值與相關；缺值、縮放、編碼、切分與資料洩漏', lessonIds: range('ML', 1, 4) },
     { title: '迴歸：用一條線預測數字', summary: '最小平方法、MSE、梯度下降、多元線性迴歸與係數的解讀、R²；多項式的次數、過擬合與欠擬合、偏差與變異、學習曲線；L2 與 L1 懲罰、正則化強度、Ridge、Lasso 與 Elastic Net', lessonIds: range('ML', 5, 7) },
@@ -128,6 +128,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '降維：把很多欄變成幾個軸', summary: '主成分是變異最大的方向；標準化對 PCA 的影響；解釋變異比例與保留的個數；投影、分數與負荷量；重建誤差；PCA 與 t-SNE、UMAP 的用途差異', lessonIds: range('ML', 18, 18) },
     { title: '評估：分數要看哪一個', summary: '混淆矩陣；準確率、精確率、召回率、特異度與 F1、F2；ROC 曲線與 AUC；PR 曲線與平均精確率；用誤判成本在驗證集選門檻；MAE、RMSE 與 R²；依情境選指標；k 折交叉驗證的平均與標準差、分層 k 折、留一法、時間序列切分；用同樣的折比較模型，測試集只用一次；類別不平衡、類別權重、過採樣、欠採樣與 SMOTE、移動門檻、折內重抽樣；參數與超參數、網格搜尋、隨機搜尋與對數尺度、最好的分數為什麼偏樂觀、巢狀交叉驗證、搜尋的預算', lessonIds: range('ML', 19, 22) },
     { title: '流程：從筆記本到可以上線', summary: 'Pipeline 與 ColumnTransformer；fit 學、transform 與 predict 用；沒看過的類別；前處理與選欄放在折內；多數決、平均機率與堆疊，什麼時候合起來比較準；連前處理一起搜尋；存檔、載入與版本', lessonIds: ['ML23'] },
+    { title: '解釋：模型為什麼這樣答', summary: '全域與局部解釋；係數、樹的重要性與排列重要性；SHAP 值把一筆答案拆成貢獻；部分依賴圖；用重要性抓出洩漏的欄；沒有用敏感特徵，也要分組比較犯的錯；解釋的是模型，不是因果', lessonIds: ['ML24'] },
   ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },
