@@ -131,6 +131,28 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### ML-7a（ML23 Pipeline 與模型組合，批次 111，2026-12-12）
+
+分支 `ml/17-pipelines`（含 ML-6d 的 ML22），併入 main `2ac1bc60`（#212，396 堂）後的 commit `ee3e6465` 在隔離副本執行，398 堂。之後併入的 main `1ecb2b2d`（#213）和補上的紀錄只改 `docs/`，沒有重跑。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；ESLint 12 個警告都是原有的 |
+| Vitest 全部 | 271 個檔案：8,147 項通過、10 項略過、4 項逾時（見下）；逾時的 3 個檔案單獨重跑，275 項全部通過 |
+| 對照 scikit-learn | 每一步的輸出、每一折的分數、兩種投票與堆疊和 `Pipeline`、`ColumnTransformer`、`VotingClassifier`、`StackingClassifier` 相同 |
+| 課文數字 | `tests/ml23-facts.test.ts` 用引擎重算 |
+| Python | 4 個範例與 2 題程式練習實際執行；故意寫錯的範例與解答有兩處測資分不出來（只差捨入的容差），其餘都被擋下 |
+| 故意改壞流程引擎與探索器 16 處 | 全部抓到 |
+| 建置（分區世界旗標開） | 成功，435 頁；建置輸出的私有題庫掃描乾淨 |
+| E2E（桌機與手機 Chromium，同 ML-6a 的 8 份） | 357 項通過、1 項略過 |
+| Firefox 桌機、WebKit 桌機與手機尺寸 | `ml-lessons`、`explorer-hydration`、`phone-controls` 的 ML22、ML23 項目各 9 項通過（本機建置；WebKit 不是 Safari） |
+| 初始 JavaScript 對照 main `2ac1bc60` | 共有的 433 頁大小都沒有改變；多出的兩頁是 ML22、ML23 |
+| 頁面 | 1280、375、320 px 沒有水平溢出與主控台訊息；降速 6 倍時最慢 61 ms |
+
+- **4 項逾時**：`curriculum` 的 DB08（7.8 秒）、`network-capability` 的 KUB12、`webcode-capability` 的 KUB12 與 KUB15（5.0～5.5 秒），上限是 5 秒。當時同一台機器同時在跑另一組測試，負載約 20。沒有調高上限，也沒有改測試。
+- **改用標準函式庫的 `pickle` 存檔**：第一版用 `joblib`，它不在頁面請學習者安裝的套件裡，環境檢查擋下來了。
+- 沒有測：真機、螢幕閱讀器、其餘的 E2E；Production 驗收在合併部署之後做。
+
 ### ML-6d（ML22 超參數調校，批次 111，2026-12-12）
 
 分支 `ml/16-tuning`，併入 main `fb9ee48a`（#210，395 堂）後在隔離副本執行。
