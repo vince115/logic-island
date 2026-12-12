@@ -139,7 +139,7 @@ export function classesOf(d: MlDataset, spec: Pick<ClassificationSpec, 'target'>
   return c.values;
 }
 const cellsOf = (d: MlDataset, spec: ClassificationSpec, row: number) => spec.features.map(f => rowsOf(d)[row][columnIndex(d, f)] as number);
-export const classOf = (d: MlDataset, spec: ClassificationSpec, row: number) => classesOf(d, spec).indexOf(rowsOf(d)[row][columnIndex(d, spec.target)] as string);
+export const classOf = (d: MlDataset, spec: Pick<ClassificationSpec, 'target'>, row: number) => classesOf(d, spec).indexOf(rowsOf(d)[row][columnIndex(d, spec.target)] as string);
 
 /** The classifier trained on `on` (by default the split's training rows); throws when they do not decide one. */
 export function fitClassifier(d: MlDataset, spec: ClassificationSpec, on?: readonly number[]): Classifier {

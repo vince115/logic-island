@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
-import { rowsOf } from '@/lib/ml/data';
+import { columnIndex, rowsOf, type MlDataset } from '@/lib/ml/data';
 import { fitBayes, readText, wordProbability } from '@/lib/ml/bayes';
 import { classifyRow, classOf, confusionAt, decisionAt, fitClassifier, positives, scoreClassifier, type ClassificationSpec } from '@/lib/ml/classification';
 import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
 import { bestOf, gridOf, nested, search, searchRows, type Space } from '@/lib/ml/tune';
-import { bend, boosting, curve, forest, leaf, leaves, lunchShop, members, messages, parcels, rare, rareSpec, renewal, rent, ring, rooms, shopFeatures, shoppers, shopping, shopSplit, spam, svm, tree, walkers } from './support/ml-fixture';
+import { bend, boosting, chance, chancePipe, curve, forest, leaf, leaves, lunchShop, members, messages, parcels, rare, rareSpec, renewal, rent, ring, rooms, shopFeatures, shoppers, shopping, shopSplit, signupPipe, signups, spam, svm, tree, walkers } from './support/ml-fixture';
 import type { Balance } from '@/lib/ml/balance';
 import { crossValidate, foldAucs, foldsOf, learningRows, outOfFold, type CvModel, type FoldSpec } from '@/lib/ml/cv';
 import { clusteringDoubt, finalOf, kMeans, silhouettes, spaceOf, type ClusterSpec } from '@/lib/ml/cluster';
+import { fitPipe, fitTeam, learn, pipeDoubt, pipeFinal, pipeFolds, pipeParts, pipeScores, teamAnswers, teamDoubt, type PipeSpec } from '@/lib/ml/pipe';
 import { componentsFor, kept, pca, pcaDoubt, rebuiltUnits, shareDoubt } from '@/lib/ml/pca';
 import { aucOf, averagePrecision, curveOf, fBeta, RATES, rankDoubt, rateOf, thresholdDoubt, type Scored } from '@/lib/ml/metrics';
 import { agglomerate, cut, dbscan, densityDoubt, hierarchyDoubt, kDistances, LINKAGES, type Linkage } from '@/lib/ml/density';
@@ -486,6 +487,96 @@ for (a, b), inner, pick in zip(pair(e["folds"]), e["inner"], e["nested"]):
     np.testing.assert_allclose([-own.best_score_, -own.score(X[b], y[b])], [pick["inner"], pick["score"]], rtol=1e-6)
 s = GridSearchCV(Pipeline([("b", StandardScaler()), ("c", SVC(tol=1e-8))]), {"c__C": [0.1, 1, 10], "c__gamma": [0.1, 1, 5]}, cv=pair(e["votes"])).fit(np.array(e["P"], float), np.array(e["q"]))
 np.testing.assert_allclose(np.column_stack([s.cv_results_["mean_test_score"], s.cv_results_["std_test_score"]]), e["machines"], rtol=1e-9, atol=1e-12)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
+// ENG-ML9a: a pipeline's steps learn scikit-learn's numbers in every fold, and give its probabilities and scores; a team's votes,
+// mean probabilities and stack are its VotingClassifier's and StackingClassifier's, on our folds. A value never seen is ignored.
+describe('pipelines agree with scikit-learn', () => {
+  const inner = { kind: 'stratified' as const, k: 5, seed: 1 };
+  const parts = (d: MlDataset, s: PipeSpec) => {
+    const { learning, held } = pipeParts(d, s), folds = pipeFolds(d, s, 5, 1), all = [...s.numbers, ...s.categories].map(id => columnIndex(d, id));
+    return { learning, held, folds, sent: { X: rowsOf(d).map(r => all.map(j => r[j])), names: [...s.numbers, ...s.categories], y: rowsOf(d).map((_, r) => classOf(d, s, r)), n: s.numbers.length, learning, held, folds: folds.map(f => [f.train, f.test]) } };
+  };
+  const head = (sent: unknown) => `import json
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import StackingClassifier, VotingClassifier
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.tree import DecisionTreeClassifier
+
+e = json.loads('${JSON.stringify(sent)}')
+X, y, n = pd.DataFrame(e["X"], columns=e["names"]), np.array(e["y"]), e["n"]
+numbers, names = e["names"][:n], e["names"][n:]
+X[numbers] = X[numbers].astype(float)
+close = lambda a, b: np.testing.assert_allclose(a, b, rtol=1e-6, atol=1e-8)
+logistic = lambda: LogisticRegression(C=1, tol=1e-12, max_iter=5000)
+def prepare(fill):
+    return ColumnTransformer([("num", Pipeline([("fill", SimpleImputer(strategy=fill)), ("scale", StandardScaler())]), numbers),
+                              ("cat", OneHotEncoder(handle_unknown="ignore"), names)], sparse_threshold=0, verbose_feature_names_out=False)
+`;
+  science.each([[undefined, 'median'], [3, 'mean'], [1, 'median']] as [number | undefined, 'mean' | 'median'][])('keep %s, fill with the %s', (keep, fill) => {
+    const d = signups(), s = signupPipe({ keep, fill }), { folds, held, learning, sent } = parts(d, s);
+    for (const where of ['inside', 'outside'] as const) expect(pipeDoubt(d, s, folds, where)).toBeUndefined();
+    const own = [...folds.map(f => f.train), learning].map((on, i) => { const p = fitPipe(d, s, on), l = p.learned; return {
+      on, off: folds[i]?.test ?? held, fills: l.fitted.flatMap(f => f.type === 'number' ? [f.fill] : []), centers: l.fitted.flatMap(f => f.type === 'number' ? [f.center] : []), spreads: l.fitted.flatMap(f => f.type === 'number' ? [f.spread] : []),
+      width: l.columns.length, kept: l.kept.map(j => l.columns[j].id.replace('=', '_')).sort(), p: (folds[i]?.test ?? held).map(r => p.answer(r).p) }; });
+    expect(new Set(own.map(o => o.width)).size).toBe(2); // one fold never sees the rare value
+    expect(run(`${head({ ...sent, own, keep: keep ?? 0, inside: pipeScores(d, s, folds, 'inside').folds, outside: pipeScores(d, s, folds, 'outside').folds, final: pipeFinal(d, s) })}
+def made():
+    return Pipeline([("prepare", prepare("${fill}")), ("keep", SelectKBest(f_classif, k=e["keep"] or "all")), ("model", logistic())])
+scores = []
+for o in e["own"]:
+    p = made().fit(X.loc[o["on"]], y[o["on"]])
+    num = p["prepare"].named_transformers_["num"]
+    close(num["fill"].statistics_, o["fills"]); close(num["scale"].mean_, o["centers"]); close(num["scale"].scale_, o["spreads"])
+    assert sorted(p[:-1].get_feature_names_out()) == o["kept"] and len(p["keep"].scores_) == o["width"]
+    close(p.predict_proba(X.loc[o["off"]])[:, 1], o["p"])
+    scores.append(p.score(X.loc[o["off"]], y[o["off"]]))
+close(scores, e["inside"] + [e["final"]])
+before = made()[:-1].fit(X.loc[e["learning"]], y[e["learning"]])
+close([logistic().fit(before.transform(X.loc[a]), y[a]).score(before.transform(X.loc[b]), y[b]) for a, b in e["folds"]], e["outside"])
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  science('columns of chance, chosen inside the folds and before them', () => {
+    const d = chance(), s = chancePipe(), { folds, sent } = parts(d, s), kept = folds.map(f => learn(d, s, f.train).kept);
+    expect(run(`${head({ ...sent, kept, inside: pipeScores(d, s, folds, 'inside').folds, outside: pipeScores(d, s, folds, 'outside').folds })}
+made = lambda: Pipeline([("scale", StandardScaler()), ("keep", SelectKBest(f_classif, k=2)), ("model", logistic())])
+for (a, b), kept, score in zip(e["folds"], e["kept"], e["inside"]):
+    p = made().fit(X.loc[a], y[a])
+    assert list(p["keep"].get_support(indices=True)) == kept
+    close(p.score(X.loc[b], y[b]), score)
+before = made()[:-1].fit(X.loc[e["learning"]], y[e["learning"]])
+close([logistic().fit(before.transform(X.loc[a]), y[a]).score(before.transform(X.loc[b]), y[b]) for a, b in e["folds"]], e["outside"])
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  science('votes, mean probabilities and a stack', () => {
+    const d = signups(), s = signupPipe(), team = [s, signupPipe({ model: { kind: 'knn', k: 7, metric: 'euclidean' } }), signupPipe({ model: { kind: 'tree', depth: 2, leaf: 8 } })], { folds, sent } = parts(d, s);
+    const answers = teamAnswers(d, team, folds, inner), by = new Map(answers.map(a => [a.row, a])), fitted = folds.map(f => fitTeam(d, team, f.train, inner).meta!);
+    expect(teamDoubt(d, team, folds, answers, inner)).toBeUndefined();
+    const own = folds.map((f, i) => ({ inner: foldsOf(f.train, inner, r => classOf(d, s, r)).map(g => [g.train, g.test].map(part => part.map(r => f.train.indexOf(r)))), meta: [...fitted[i].weights, fitted[i].bias], rows: f.test.map(r => by.get(r)!) }));
+    expect(run(`${head({ ...sent, own })}
+members = [(name, Pipeline([("prepare", prepare("median")), ("model", model)])) for name, model in
+           [("a", logistic()), ("b", KNeighborsClassifier(7)), ("c", DecisionTreeClassifier(max_depth=2, min_samples_leaf=8, random_state=0))]]
+for (a, b), o in zip(e["folds"], e["own"]):
+    given, said = X.loc[a], lambda key, part: [r[key][part] for r in o["rows"]]
+    hard = VotingClassifier(members).fit(given, y[a]); soft = VotingClassifier(members, voting="soft").fit(given, y[a])
+    stack = StackingClassifier(members, final_estimator=logistic(), cv=[(np.array(i), np.array(j)) for i, j in o["inner"]]).fit(given, y[a])
+    for j, m in enumerate(soft.estimators_): close(m.predict_proba(X.loc[b])[:, 1], [r["members"][j]["p"] for r in o["rows"]])
+    assert list(hard.predict(X.loc[b])) == [r["hard"] for r in o["rows"]]
+    close(soft.predict_proba(X.loc[b])[:, 1], said("soft", "p"))
+    close([*stack.final_estimator_.coef_[0], stack.final_estimator_.intercept_[0]], o["meta"])
+    close(stack.predict_proba(X.loc[b])[:, 1], said("stack", "p"))
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);

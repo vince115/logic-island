@@ -9,6 +9,7 @@ import type { MlExercise, MlLessonContent } from '@/lib/ml/lesson';
 import type { PrepSpec } from '@/lib/ml/prep';
 import type { RegressionSpec } from '@/lib/ml/regression';
 import type { BoostSpec, ForestSpec, TreeSpec } from '@/lib/ml/tree';
+import type { PipeSpec } from '@/lib/ml/pipe';
 
 /*
  * ENG-ML1a: a complete lesson content for the ml-explorer capability, with the problems a lesson wants found in its data
@@ -327,3 +328,30 @@ export function walkers(seed = 20261217): MlDataset {
   return { id: 'walkers', title: '六十八位散步的人', note: '每一列是一位散步的人在地圖上的位置（公里）；', rows,
     columns: [{ id: 'x', label: '東西向', type: 'number', unit: '公里', decimals: 3 }, { id: 'y', label: '南北向', type: 'number', unit: '公里', decimals: 3 }] };
 }
+
+/** ENG-ML9a: 120 sign-ups for a talk, with gaps in two number columns and a way of signing up that some folds never see. */
+export const signups = (over: Partial<MlDataset> = {}): MlDataset => ({
+  id: 'signups', title: '報名', note: '每一列是一筆報名。',
+  columns: [
+    { id: 'ahead', label: '提前幾天', type: 'number', unit: '天' }, { id: 'km', label: '距離', type: 'number', unit: '公里', decimals: 1 }, { id: 'age', label: '年齡', type: 'number', unit: '歲' },
+    { id: 'way', label: '管道', type: 'category', values: ['網站', '電話', '團體'] }, { id: 'sky', label: '天氣', type: 'category', values: ['晴', '陰', '雨'] }, { id: 'came', label: '到場', type: 'category', values: ['沒來', '有來'] },
+  ],
+  recipe: {
+    seed: 231, count: 120,
+    columns: {
+      ahead: { kind: 'uniform', min: 0, max: 30 }, km: { kind: 'uniform', min: 0.2, max: 15 }, age: { kind: 'normal', mean: 42, sd: 14, min: 16, max: 80 },
+      way: { kind: 'pick', weights: { 網站: 60, 電話: 37, 團體: 3 } }, sky: { kind: 'pick', weights: { 晴: 5, 陰: 3, 雨: 2 } },
+      came: { kind: 'threshold', at: 0, above: '有來', below: '沒來', intercept: 3.2, terms: { ahead: -0.07, km: -0.22, way: { 網站: -0.5, 電話: 0.6, 團體: 1 }, sky: { 晴: 0.5, 陰: 0, 雨: -1.3 } }, noise: 1 },
+    },
+    edits: [...[4, 11, 19, 27, 38, 46, 59, 63, 77, 88, 101, 115].map(row => ({ row, column: 'km', value: null })), ...[7, 23, 41, 52, 70, 84, 96, 109].map(row => ({ row, column: 'age', value: null }))],
+  },
+  ...over,
+});
+export const signupPipe = (over: Partial<PipeSpec> = {}): PipeSpec => ({ target: 'came', split: { test: 0.25, seed: 1 }, numbers: ['ahead', 'km', 'age'], fill: 'median', scale: 'standard', categories: ['way', 'sky'], model: { kind: 'logistic', c: 1 }, ...over });
+/** 40 rows of nothing but chance: eleven number columns and a coin. */
+export const chance = (seed = 5): MlDataset => ({
+  id: 'chance', title: '純運氣', note: '每一列是一個人。',
+  columns: [...Array.from({ length: 11 }, (_, i) => ({ id: `c${i + 1}`, label: `第${i + 1}欄`, type: 'number' as const, decimals: 1 })), { id: 'won', label: '中獎', type: 'category', values: ['否', '是'] }],
+  recipe: { seed, count: 40, columns: { ...Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`c${i + 1}`, { kind: 'normal' as const, mean: 50, sd: 10 }])), won: { kind: 'pick', weights: { 否: 1, 是: 1 } } } },
+});
+export const chancePipe = (over: Partial<PipeSpec> = {}): PipeSpec => ({ target: 'won', split: { test: 0.2, seed: 1 }, numbers: Array.from({ length: 11 }, (_, i) => `c${i + 1}`), fill: 'mean', scale: 'standard', categories: [], keep: 2, model: { kind: 'logistic', c: 1 }, ...over });
