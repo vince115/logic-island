@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import type { QuizQuestion } from '@/content/curriculum/schema';
 import { PASS_RATIO, recordQuiz } from '@/lib/progress';
@@ -32,6 +32,15 @@ export function Quiz({ lessonId, questions, tokens }: { lessonId: string; questi
     update(p => recordQuiz(p, lessonId, correct, questions.length, new Date().toISOString()));
   };
   const retry = () => { setAnswers({}); setSubmitted(false); };
+  // FIX-HYDRATION acceptance: 「提交答案」 and 「重新作答」 are separate elements (keys), and after a submit focus moves
+  // to the result, so a quick second press (Enter twice, a double click) never starts over and wipes what it just
+  // showed. Starting over puts focus back on 「提交答案」, where it was before.
+  const submitButton = useRef<HTMLButtonElement>(null), result = useRef<HTMLParagraphElement>(null), was = useRef(submitted);
+  useEffect(() => {
+    if (was.current === submitted) return;
+    was.current = submitted;
+    (submitted ? result : submitButton).current?.focus({ preventScroll: true });
+  }, [submitted]);
   return <form className={styles.quiz} onSubmit={e => { e.preventDefault(); submit(); }} aria-describedby="quiz-rule">
     <p id="quiz-rule" className={styles.muted}>共 {questions.length} 題，答對 {needed} 題以上即通過。可以重新作答，進度記錄最佳成績。</p>
     {questions.map((q, n) => {
@@ -57,9 +66,9 @@ export function Quiz({ lessonId, questions, tokens }: { lessonId: string; questi
     {!hydrated && <p id="quiz-loading" className={styles.muted}>{QUIZ_LOADING}</p>}
     <div className={styles.quizActions}>
       {submitted
-        ? <button type="button" className={styles.secondaryButton} onClick={retry}>重新作答</button>
-        : <button type="submit" className={styles.primaryButton} disabled={!hydrated} aria-describedby={loading}>提交答案</button>}
-      <p role="status" className={styles.quizStatus}>
+        ? <button key="retry" type="button" className={styles.secondaryButton} onClick={e => { if (e.detail < 2) retry(); }}>重新作答</button>
+        : <button key="submit" ref={submitButton} type="submit" className={styles.primaryButton} disabled={!hydrated} aria-describedby={loading}>提交答案</button>}
+      <p ref={result} role="status" tabIndex={-1} className={styles.quizStatus}>
         {missing ? '還有題目沒有作答。' : submitted ? `答對 ${correct}／${questions.length} 題，${correct >= needed ? '通過！' : `還差 ${needed - correct} 題才通過。`}` : ''}
       </p>
     </div>
