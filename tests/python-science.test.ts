@@ -621,16 +621,22 @@ for f, want in e["dep"].items():
 print("agrees")
 `)).toBe('agrees\n');
   });
-  // A Python process of its own: 100 shuffles of every feature are the slow part.
-  science('the scores a logistic regression loses when a feature is shuffled', () => {
-    const s = loanPipe(), pipe = fitPipe(d, s, pipeParts(d, s).learning), lost = permutationImportances(d, pipe, explainRows(d, pipe, 'test'), { repeats: 100, seed: 1, metric: 'auc' });
-    expect(run(`${head(s, { lost: lost.list.map(x => x.mean), sd: lost.list.map(x => x.sd) })}
+  /* A test for each feature: 100 shuffles of all five passed 5 s together on a slow runner. scikit-learn starts every
+   * feature from the same seed, so one column at a time, the others as they are, gives the numbers of all at once. */
+  science.each([...loanPipe().numbers, ...loanPipe().categories])('the score a logistic regression loses when %s is shuffled', feature => {
+    const s = loanPipe(), pipe = fitPipe(d, s, pipeParts(d, s).learning), { base, list } = permutationImportances(d, pipe, explainRows(d, pipe, 'test'), { repeats: 100, seed: 1, metric: 'auc' }), lost = list.find(x => x.feature === feature)!;
+    expect(run(`${head(s, { feature, base, lost: lost.mean, sd: lost.sd })}
+from sklearn.metrics import roc_auc_score
 p = made(LogisticRegression(C=1, tol=1e-12, max_iter=5000))
+def auc(model, one, truth):
+    return roc_auc_score(truth, model.predict_proba(X.loc[test].assign(**{e["feature"]: one[e["feature"]].to_numpy()}))[:, 1])
+np.testing.assert_allclose(auc(p, X.loc[test], y[test]), e["base"], rtol=1e-9)
 # Two programs shuffle differently: the means of 100 shuffles agree within their own errors.
-r = permutation_importance(p, X.loc[test], y[test], scoring="roc_auc", n_repeats=100, random_state=0)
-error = np.sqrt((np.array(e["sd"]) ** 2 + r.importances_std ** 2) / 100)
-assert (abs(r.importances_mean - e["lost"]) <= 4 * error + 1e-9).all(), (r.importances_mean, e["lost"], error)
-np.testing.assert_allclose(r.importances_std, e["sd"], rtol=0.35)
+r = permutation_importance(p, X.loc[test, [e["feature"]]], y[test], scoring=auc, n_repeats=100, random_state=0)
+mean, sd = r.importances_mean[0], r.importances_std[0]
+error = np.sqrt((e["sd"] ** 2 + sd ** 2) / 100)
+assert abs(mean - e["lost"]) <= 4 * error + 1e-9, (mean, e["lost"], error)
+np.testing.assert_allclose(sd, e["sd"], rtol=0.35)
 print("agrees")
 `)).toBe('agrees\n');
   });
