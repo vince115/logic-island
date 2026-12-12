@@ -13,6 +13,8 @@ import { ML15 } from './python-checks/ML15';
 import { ML16 } from './python-checks/ML16';
 import { ML17 } from './python-checks/ML17';
 import { ML18 } from './python-checks/ML18';
+import { ML20 } from './python-checks/ML20';
+import { ML21 } from './python-checks/ML21';
 
 /*
  * PY1: what each environment lesson's example must be true of, beyond its printed output: shapes, values within a
@@ -20,4 +22,4 @@ import { ML18 } from './python-checks/ML18';
  * Keyed "<lesson> <example>"; every example of such a lesson has an entry, with at least one assert. Never in the site.
  * One file per lesson, in python-checks/.
  */
-export const PYTHON_CHECKS: Record<string, string> = { ...ML02, ...ML03, ...ML04, ...ML05, ...ML07, ...ML08, ...ML09, ...ML10, ...ML12, ...ML13, ...ML14, ...ML15, ...ML16, ...ML17, ...ML18 };
+export const PYTHON_CHECKS: Record<string, string> = { ...ML02, ...ML03, ...ML04, ...ML05, ...ML07, ...ML08, ...ML09, ...ML10, ...ML12, ...ML13, ...ML14, ...ML15, ...ML16, ...ML17, ...ML18, ...ML20, ...ML21 };

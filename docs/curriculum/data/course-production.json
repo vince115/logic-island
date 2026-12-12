@@ -1481,6 +1481,17 @@
       "notes": "ML-6a：機器學習島再開放 ML19，用新的引擎階段 ENG-ML8a（ME6 的第一部分，src/lib/ml/metrics.ts）：混淆矩陣的六種比率與 Fβ、ROC 與 PR 曲線、AUC 與平均精確率、誤判成本與成本最低的門檻、迴歸的 MAE／RMSE／R² 與一筆離群值的影響；分母是 0、機率的先後或門檻的哪一邊取決於捨入、或最低成本的門檻不只一個時查詢拒絕。新的活動 metric-explorer（ml-explorer 能力）有 metric 探索器（混淆矩陣、ROC、PR、誤判成本、資料表，共用門檻與資料）與 errors 探索器（誤差與指標、資料表）。ML19 模型評估指標（60 分，中級，沒有 Python：懶惰模型的準確率、精確率與召回率、F1 與 F2、手算 ROC 與 AUC、PR 曲線與少見的正類、用成本在驗證集選門檻、MAE／RMSE／R²、依情境選指標）。頁面的模型當場訓練；引擎與 sklearn.metrics 的混淆矩陣、比率、F2、ROC 與 PR 的每一點、AUC、AP 相同。新單元「評估：分數要看哪一個」。",
       "pr": "#208",
       "merged": "22aac59"
+    },
+    {
+      "id": 110,
+      "date": "2026-12-12",
+      "lessons": [
+        "ML20",
+        "ML21"
+      ],
+      "commit": "732bb48",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-6b、ML-6c 兩節。",
+      "notes": "ML-6b：機器學習島再開放 ML20，用新的引擎階段 ENG-ML8b（ME6 的第二部分，src/lib/ml/cv.ts）：K 折、分層 K 折、留一法與時間序列切分，每一折的分數、平均與標準差，同樣的折比較模型，測試集最後評一次；有一折算不出分數、模型訓練不出來、或類別取決於捨入時查詢拒絕。metric-explorer 多了 cv 探索器（怎麼切、每一折的分數、換 20 個種子、比較模型、資料表）。ML20 交叉驗證（75 分，中級：輪流當考題、平均與標準差、分層、k 的大小與留一法、照時間切、測試集只用一次）。3 個範例與 2 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行；引擎的四種切法與每一折的分數和 scikit-learn 相同（打散的種子是自己的）。ML-6c：同一批再開放 ML21，用 ENG-ML8c（ME6 的第三部分，src/lib/ml/balance.ts）：類別權重、過採樣、欠採樣與 SMOTE，只作用在每一折的訓練列，每一列由沒看過它的模型回答一次，並對照「先重抽樣再切折」的錯誤示範。metric-explorer 多了 balance 探索器（訓練資料變成什麼樣、比較做法、折內或折外、資料表）。ML21 不平衡資料處理（70 分，進階：準確率的誤導、類別權重、三種重抽樣、移動門檻、折內重抽樣、處理的順序）。3 個範例與 2 題程式練習同樣由 CI 實際執行；重抽樣後每一列的機率與各折的 AUC 和 scikit-learn 相同。SMOTE 以 NumPy 自己寫，imbalanced-learn 不安裝，只提到名稱。"
     }
   ]
 }
