@@ -1467,7 +1467,7 @@
       "lessons": [
         "ML20"
       ],
-      "commit": "PENDING",
+      "commit": "b70119a",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-6b 一節。",
       "notes": "ML-6b：機器學習島再開放 ML20，用新的引擎階段 ENG-ML8b（ME6 的第二部分，src/lib/ml/cv.ts）：K 折、分層 K 折、留一法與時間序列切分，每一折的分數、平均與標準差，同樣的折比較模型，測試集最後評一次；有一折算不出分數、模型訓練不出來、或類別取決於捨入時查詢拒絕。metric-explorer 多了 cv 探索器（怎麼切、每一折的分數、換 20 個種子、比較模型、資料表）。ML20 交叉驗證（75 分，中級：輪流當考題、平均與標準差、分層、k 的大小與留一法、照時間切、測試集只用一次）。3 個範例與 2 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行；引擎的四種切法與每一折的分數和 scikit-learn 相同（打散的種子是自己的）。"
     }
