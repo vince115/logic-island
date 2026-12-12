@@ -40,6 +40,8 @@ describe('ML19 says what the engine computes', () => {
     expect(aucOf(ten)).toBeCloseTo(20 / 24, 12);
     expect(averagePrecision(ten)).toBeCloseTo(0.83, 3);
     expect(aucOf(test)).toBeCloseTo(429 / 459, 12);
+    const pairs = test.filter(a => a.y === 1).flatMap(a => test.filter(b => b.y !== 1).map(b => a.p - b.p));
+    expect([pairs.length, pairs.filter(d => d > 0).length, pairs.filter(d => d === 0).length]).toEqual([459, 428, 2]);
     expect(averagePrecision(test)).toBeCloseTo(0.72, 3);
     // Dividing every probability by 10 keeps the order, so the AUC, and nothing reaches 50% any more.
     const tenth = test.map(p => ({ ...p, p: p.p / 10 }));
