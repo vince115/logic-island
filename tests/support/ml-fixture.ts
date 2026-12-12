@@ -291,3 +291,15 @@ export const shoppers = (): MlDataset => ({
   } },
 });
 export const shopping = (patch: Partial<ClusterSpec> = {}): ClusterSpec => ({ features: ['visits', 'spend'], scale: 'standard', k: 3, init: { rows: [1, 2, 3] }, ...patch });
+/**
+ * ENG-ML7b: 68 made-up walkers on two interleaved paths (an arch and a bowl, only + − ×) and 8 strays, to three decimals.
+ * The values are continuous enough that no two merges of any linkage tie and no pair of points is near the eps tried.
+ */
+export function walkers(seed = 20261217): MlDataset {
+  const u = mulberry32(seed), noise = () => (u() + u() + u() - 1.5) * 0.3, at = (v: number) => Math.round(v * 1000) / 1000, rows: Cell[][] = [];
+  for (let i = 0; i < 30; i++) { const t = u(), s = 2 * t - 1; rows.push([at(2 + 6 * t + noise()), at(6 - 4 * s * s + noise())]); }
+  for (let i = 0; i < 30; i++) { const t = u(), s = 2 * t - 1; rows.push([at(5 + 6 * t + noise()), at(1 + 4 * s * s + noise())]); }
+  for (let i = 0; i < 8; i++) rows.push([at(u() * 13), at(u() * 8)]);
+  return { id: 'walkers', title: '六十八位散步的人', note: '每一列是一位散步的人在地圖上的位置（公里）；', rows,
+    columns: [{ id: 'x', label: '東西向', type: 'number', unit: '公里', decimals: 3 }, { id: 'y', label: '南北向', type: 'number', unit: '公里', decimals: 3 }] };
+}
