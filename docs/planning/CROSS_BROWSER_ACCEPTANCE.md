@@ -295,3 +295,53 @@ Chromium 對照：`ml-lessons`、`phone-controls` 的 ML 項目桌機與手機�
 - 下拉選單的高度（§7.4）：UX 線。`model-diagram.spec.ts` 改用 `browser-input.ts`（§7.5）：SA 線。
 - Firefox 可以每週或發布前手動跑一次；不建議現在加進必要的 CI 檢查。
 - 這次的 WebKit 是 Playwright 在 macOS 上的建置，**不是** Safari，「手機尺寸」也**不是** iPhone；Firefox 同理。§5 的真機、輔助科技與 WCAG 仍然沒有執行。P1-40（web-code 的焦點檢查）這次沒有重跑。
+
+## 8. 第四次執行：焦點修正（FIX-FOCUS）前後的 WebKit 與 Firefox（2026-12-12，`fix/focus`）
+
+P1-40 的修正照 §4.4 的方向做，範圍比原本大：焦點整個留在框架裡，所以預覽也不再拿走學習者的焦點（KNOWN_ISSUES）。這一節比較兩個本機的 Production build：修正前是 #204 的程式（`112b3e7`，388 堂），修正後是 `fix/focus`。執行方式照 §7.1；沒有改 `playwright.config.ts` 與 CI。
+
+### 8.1 引擎層級：每一堂 web-code 課的檢查
+
+`tests/curriculum-webcode.test.ts` 的「examples hold…」（94 堂：範例的檢查成立、起始內容不通過、參考解答通過、常見錯誤被抓到），只在副本換瀏覽器。
+
+| | 修正前失敗 | 修正後失敗 | 剩下的 |
+|---|---|---|---|
+| WebKit | 24 | **2** | RWD10、UI07（§4.2、§4.3 的既有差異，和焦點無關） |
+| Firefox | 17 | **4** | MOB06、RWD07、RWD09、RWD11（KNOWN_ISSUES；修正前同樣失敗，和焦點無關） |
+
+Firefox 的焦點問題以前沒有記錄：修正前 DSY07、FE12、FE13、IXD04、IXD08、IXD09、IXD14、MOB02、MOB05、MOB11、UI12、UI14、WEB13 也會失敗。
+
+### 8.2 課程頁：`webcode-lessons` 與 `preview-focus`
+
+| | `webcode-lessons`（134 項）修正後 | `preview-focus`（7 項）修正前 | `preview-focus` 修正後 |
+|---|---|---|---|
+| Chromium 桌機＋手機 | 全部通過 | 12／14 失敗 | 28／28（重複 2 次） |
+| Firefox 桌機 | 2 失敗 | 5／6 失敗（1 略過） | 18／18（重複 3 次，另略過 3） |
+| WebKit 桌機 | 7 失敗 | 通過（見下） | 12／12（重複 2 次，另略過 2） |
+| WebKit 手機尺寸 | 9 失敗 | 通過（見下） | 12／12（重複 2 次，另略過 2） |
+
+- 略過的是 CPU 降速（只有 Chromium 有）。`preview-focus` 的控制組是修正前的建置：Chromium 與 Firefox 開啟 FE12、FE15 時預覽拿走焦點並捲動頁面（Firefox 10,401、20,736 px）。WebKit 修正前也通過，因為沒有使用者手勢時它本來就不讓沙箱框架取得焦點（§4.4）；它的問題是 8.1 的檢查。
+- WebKit 修正前的課程頁只跑到 116／134（桌機）就停止，那時已有 20 項失敗：18 項是「每個練習的起始內容未通過，填入參考解答後全部通過」（含既有的 RWD10），另外是 WEB02 與 FE15 的測試頁。手機尺寸的修正前沒有跑。
+
+修正後仍失敗的，逐項對過錯誤訊息：
+
+| 失敗 | 專案 | 判斷 |
+|---|---|---|
+| WEB02、IXD14、DSY12、UI15、UI12 | WebKit 兩個尺寸 | macOS 的鍵盤慣例（§4.2）：Tab 跳過按鈕、按一下按鈕不取得焦點 |
+| RWD10 | WebKit 兩個尺寸 | 既有（§4.2） |
+| FE15 第五關的測試頁 | WebKit 兩個尺寸 | **檢查已經通過**（修正前在這一步就失敗）；之後旁邊的預覽在畫面外，WebKit 放慢它的計時器，5 個測試中 1 個超過 2 秒。兩個建置都一樣；捲進畫面後修正後 8／8 次是 5 個通過，修正前仍有 1 個失敗（焦點）。KNOWN_ISSUES |
+| MOB09 的預覽 | WebKit 手機尺寸 | 既有：手機列蓋住要點的按鈕，測試點不到。兩個建置各 6／6 失敗 |
+| MOB09 的練習 | WebKit 手機尺寸 | 13 次中 1 次（修正後的建置；修正前的 6 次都通過）。從錄影查出：點按的同一刻，上方的預覽還在長高，頁面移動 84 px，點到旁邊的編輯器，檢查沒有開始。不是焦點；載入時的版面位移（KNOWN_ISSUES，第二個 PR） |
+| WEB03 | Firefox | 既有：Firefox 自己的安全訊息（沙箱預覽的字幕檔），兩個建置都有 |
+| RWD11 | Firefox | 既有：改變寬度之後媒體查詢晚一步，參考解答不通過（KNOWN_ISSUES） |
+
+### 8.3 Playwright 的 Firefox 要注意的兩件事
+
+- 視窗與框架不會收到 `focus`／`blur` 事件，只有文件與元素會。只看視窗 `blur` 的測試在 Firefox 會「通過」而沒有檢查到東西；`preview-focus` 因此每個畫面另外看 `document.activeElement`。
+- 頁面上有元素取得焦點時，第一下點進框架只選到框架，第二下才選到裡面的欄位（離開框架也一樣）。只有一個欄位和一個框架的空白頁就會這樣，和本站的程式無關。
+
+### 8.4 結論與不能宣稱的事
+
+- **P1-40 在 Playwright 的 WebKit 已經解決**：焦點相關的練習與範例，參考解答都通過、常見錯誤都抓得到，WEB13 以前抓不到的那一個也是。
+- 沒有驗證：真正的 Safari、iPhone、安裝版的 Firefox、螢幕閱讀器。§5 不變。
+

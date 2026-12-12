@@ -82,6 +82,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點（2026-12-12，`fix/focus`，從 main `3f2c4372` 開始，+0）
+
+- **範圍**：web-code 的框架（檢查與預覽）。沒有改任何課程內容，課數不變。行為與限制見 [WEB0](../curriculum/WEB0_WEB_CODE_CAPABILITY.md) §8；WebKit、Firefox 的前後比較與 P1-40 的結論見 [CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md) §8。
+- **單元測試**：`tests/webcode-focus.test.ts` 12 項（Chromium）：同一個頁面在一般視窗與框架裡，焦點移動的事件、`activeElement`、對話框、不合格的表單、標籤、`select()`、`:focus*` 樣式、捲動都一致，課程頁的焦點不動；學習者進入框架之後換成瀏覽器自己的焦點。
+  - `tests/webcode-runner.test.ts` 有一項**刻意改變**的斷言：W17 的「沒有 state 步驟的頁面不變」，因為點按會移動焦點，`:focus-visible` 的選擇器現在是 `:is(:focus-visible, [data-li-focus])`。另有三項只是驗證訊息的文字（`:focus` 在檢查裡選不到元素）。
+- **E2E**：`e2e/preview-focus.spec.ts` 7 項：FE12、FE15 開啟後不自己捲動、焦點不被拿走；預覽跑測試時連續打字不漏字；CPU 降速 6 倍時 Enter 仍送到「檢查」；鍵盤作答觀念測驗每題都選到，焦點到結果並留在那裡；Tab／Shift+Tab；自己進入預覽（欄位、對話框）照常操作，離開後焦點在課程頁。#204 的建置上 Chromium 14 項中 12 項失敗、Firefox 6 項中 5 項失敗；修正後全部通過。
+- **FE12 照 E2E 的步驟**（coordinator 要求 50 次以上）：桌機 60、手機 60、手機降速 6 倍 10，共 130 次，文字都沒有遺失，焦點 0 次被拿走。量測在 `06b165c`；之後產品程式只改了一處（Firefox 的焦點事件）。
+- **和 ML 探索器的載入前停用一起**（main `512a44d`，389 堂）：`explorer-hydration`、`ml-lessons`、`preview-focus`、`exercise-hydration`、`reduced-motion`，桌機與手機 136 passed、0 failed。
+- **初始 JS**（課程頁，gzip）：933,216 → 937,971 B（+4,755 B，約 0.5%，15 → 16 個檔案，#204 與 `06b165c` 的建置）；首頁與目錄頁不變。框架裡執行的程式和課程頁的程式一起載入。
+- **`reduced-motion.spec.ts` 在 GitHub 失敗**（main `3f2c4372`，桌機）：測試問題，不是轉場回來了。測試在 React 接手之前把圖加進 `main`，React 回報水合不符（#418）並重畫整頁，圖就不在文件裡了。延後載入程式可以重現，量到的值和 GitHub 相同。改成在 SA09 等「提交答案」可以按再加入，並斷言圖仍在頁面上。CPU 降速 6 倍 40 次、20 倍 12 次、程式延遲載入 20 次都通過；拿掉 `globals.css` 的 SVG 規則時 4／4 失敗。e2e 裡沒有其他測試在水合之前往 React 的節點加東西。
+- **逾時的調查**：同一個 commit（`278f597`）的 Vitest 第一次有 4 項超過 5 秒（KUB09、KUB10、KUB12 的「validated on its own first」，5.2～6.2 秒），當時同一台機器另有兩個工作、負載約 15；單獨重跑 7,489 passed、0 failed。main 的 #207 之後讓這類檢查不重算。
+- 沒有涵蓋：真機、安裝版的 Safari 與 Firefox、螢幕閱讀器、本機的完整 E2E。
+
 ### FIX-HYDRATION 的合併與 Production 驗證（#204，2026-12-12，main `3f2c4372`）
 Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（只讀取）檢查：
 - 伺服器 HTML：388 個課程頁都回 200；920 個「檢查」、343 個「檢查答案」、5 個「檢查 ER 模型」、388 個「提交答案」全部停用。
