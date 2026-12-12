@@ -1,4 +1,5 @@
 import type { LessonContent, LessonMeta } from '@/content/curriculum/schema';
+import type { ClusterSpec } from '@/lib/ml/cluster';
 import { mulberry32 } from '@/lib/llm/prng';
 import type { BayesSpec } from '@/lib/ml/bayes';
 import type { ClassificationSpec } from '@/lib/ml/classification';
@@ -273,3 +274,20 @@ export const shopFeatures = (patch: Partial<FeatureSet> = {}): FeatureSet => ({ 
   { id: 'warm', label: '氣溫×甲', kind: 'product', of: ['temp', 'kind=甲'] },
   { id: 'store', label: '分店編碼', kind: 'target', from: 'code', smoothing: 5 },
 ], ...patch });
+
+// ---- ENG-ML7a -----------------------------------------------------------------------------------------------------
+/** 90 made-up shoppers of three kinds, which only the kind column (not clustered) names. */
+export const shoppers = (): MlDataset => ({
+  id: 'shoppers', title: '九十位顧客', note: '每一列是一位顧客；',
+  columns: [
+    { id: 'kind', label: '種類', type: 'category', values: ['常客', '逛逛', '收藏'] },
+    { id: 'visits', label: '來店', type: 'number', unit: '次', decimals: 1 },
+    { id: 'spend', label: '花費', type: 'number', unit: '元' },
+  ],
+  recipe: { seed: 20261216, count: 90, columns: {
+    kind: { kind: 'pick', weights: { 常客: 1, 逛逛: 1, 收藏: 1 } },
+    visits: { kind: 'linear', intercept: 0, terms: { kind: { 常客: 9, 逛逛: 3.5, 收藏: 2 } }, noise: 0.8 },
+    spend: { kind: 'linear', intercept: 0, terms: { kind: { 常客: 320, 逛逛: 340, 收藏: 1150 } }, noise: 60 },
+  } },
+});
+export const shopping = (patch: Partial<ClusterSpec> = {}): ClusterSpec => ({ features: ['visits', 'spend'], scale: 'standard', k: 3, init: { rows: [1, 2, 3] }, ...patch });

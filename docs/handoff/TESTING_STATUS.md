@@ -82,9 +82,9 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `4b7f49a`，386，+0）
+### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `d221053`，387，+0）
 
-- **範圍**（coordinator 指定的第一個 PR）：練習與觀念測驗。範例的編輯器、課程頁本身的按鈕、視覺化與探索器（例如 A08 的「自己試試」）是第二個 PR，排在 MD7 之前（盤點見 KNOWN_ISSUES）。課數不變（386）。
+- **範圍**（coordinator 指定的第一個 PR）：練習與觀念測驗。範例的編輯器、課程頁本身的按鈕、視覺化與探索器（例如 A08 的「自己試試」）是第二個 PR，排在 MD7 之前（盤點見 KNOWN_ISSUES）。課數不變（387）。
 - **缺口的證據**：在 jsdom 裡，水合之前打進 web-code 編輯器的文字，水合時被換回起始內容，沒有錯誤訊息（React 還原受控元件的值）。在 Chromium 上用 main 的建置重現：扣住 web-code 的程式，在 FE15 的編輯器填入參考解答，放行之後編輯器裡是起始內容（桌機 3／3、手機 3／3）。所以 FE15 在 `load` 之後立刻填入的參考解答，可能被當成起始內容檢查（GitHub 完整 E2E 的偶發失敗）。
 - **修正**：`src/components/curriculum/hydration-gate.tsx`，比照個案練習板（MIS-3a）。每一種練習（web-code 的檔案與設計面板、建圖編輯器、SQL、ER、正規化、交易、維運、網路、終端機、LLM、ML、DevOps）的控制項在一個停用的 fieldset 裡，由一段說明描述，水合之後才能用；站內連結進入的頁面一開始就能用。觀念測驗保留每題一個 fieldset（E2E 依這個數題數），每題與「提交答案」各自停用並由測驗的說明描述。
 - **單元測試**：`tests/exercise-hydration-dom.test.tsx` 44 項，15 種（14 種練習的元件與寫法，加上觀念測驗）：伺服器的 HTML 每個控制項都停用、由說明描述（15 項）；練習只多一個 fieldset（14 項）；水合沒有可恢復的錯誤、保留伺服器的節點、之後可以用（15 項）。換回 main 的元件：前兩組 29 項全部失敗，水合的 15 項通過（它們確認加上停用之後水合仍然沒有錯誤）。既有 30 個 DOM 測試檔 462 項通過。
@@ -115,6 +115,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **盤點：練習與測驗以外，水合之前就能操作的控制項**（coordinator 轉達的第 2 點；兩個建置的伺服器 HTML，416 頁，數 `button`、`input`、`select`、`textarea`，排除停用的與在停用 fieldset 裡的，依最近一個有名字的祖先分組，分組是大略的）：main 31,771 個，本分支 14,416 個，剩下的分三類：課程頁本身的按鈕（深度切換、側欄、手機列、狀態、訊息）約 8,300 個；程式範例（語言分頁、工具列、寬度與預設值按鈕、複製，以及 103 頁共 990 個「動手改這個範例」的編輯器）約 4,300 個；視覺化、探索器與其他約 1,800 個。沒有拖放的練習；拖曳只出現在一個探索器（data-explorer 的 `onPointerDown`）。這三類是第二個 PR 的範圍。
 - **完整檢查**（合併 main `cf876a7` 之後，head `fe3b9ff` 加上文件，隔離副本）：TypeScript 0 個錯誤；ESLint 0 個錯誤、12 個警告（都在這個分支沒有改的檔案，main 也有）；Vitest 241 個檔案 7,506 項：7,362 passed、0 failed、144 skipped（`python-science` 135 項，本機沒有 numpy，CI 會跑；trials 9 項照舊），Java 的測試有執行（JDK 在 PATH）；Production build 414 頁；完整 E2E 桌機＋手機 **1,083 passed／303 skipped／2 failed**，兩個失敗是 `candidate-integration.spec.ts` 的 D.3-5c、D.3-6d，也就是 main 既有的 #36（開始時負載約 3.6，結束時約 10）。D.3-5b 通過。
 - **沒有涵蓋**：新的兩個 E2E 只在 Chromium 跑（扣住 chunk 用 `page.route`）；Firefox、WebKit 只跑了 FE01、WEB15 那一步；真機、螢幕閱讀器沒有測。自動測試不代表符合任何無障礙規範。
+
+### ML-5a：ENG-ML7a k-means 互動與 ML16（2026-12-12，批次 105，`ml/10-clustering`，從 `ml/9-features` `8f5c4ae` 開始、同步到 main `4b7f49a`（#201），386 → 387）
+- 範圍：引擎階段 ENG-ML7a（`src/lib/ml/cluster.ts`：Lloyd 的指派與更新、一樣近時給編號小的群、課程指定的起點或每一步抽一個候選的 k-means++、多次起點取慣性最小、標準化、慣性、輪廓係數、k ＝ 1…8 的手肘；平手、空群、重來時慣性一樣但分法不同時查詢拒絕），新的活動 `clustering-explorer` 與 cluster 探索器（一步一步、手肘圖、輪廓係數、資料表，由 `ml-entry` 延遲載入），規格 [ML7A](../curriculum/ML7A_CLUSTERING_EXPLORER.md)；課程 ML16「k-means 分群」（60 分鐘，3 個互動、5 個 Python 範例、7 個互動練習、3 個程式練習、8 題測驗），新單元「分群：讓資料自己長出群」。
+- 引擎測試：`ml-cluster`（15 項）、`cluster-explorer-dom`（8 項）、`ml-engine` 通過。`python-science`：引擎和 `KMeans`（同一個起點、`n_init=1`、`algorithm="lloyd"`、`tol=0`）比對標籤、中心、慣性、輪數與 `silhouette_samples`，五種設定都在 1e-12 以內，比對前先斷言 `clusteringDoubt` 為空；`StandardScaler` 一項；ML16 的範例與程式 8 項。
+- 內容檢查：`mlContentProblems` 為空，每個互動練習的參考答案由引擎重算都對、每個示範錯誤都被拒絕；課文引用的數字（中心、慣性、輪廓係數、範圍）與引擎一致。
+- 處理器差異：5 個範例在 1 與 8 個執行緒、資料乘上 1 ± 10⁻¹³ 的三個種子下輸出都相同；`x-choose` 同樣檢查過。說明見 [ML1B 的數值測試規範](../curriculum/ML1B_SCIENTIFIC_PYTHON.md)（這一批同時寫入，並更正 ML-4b 對 libsvm 步數的說法）。
+- Gates（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境）：246 檔，7594 passed／10 skipped／0 failed（同步 main `4b7f49a` 之後）。
+  - **Production build** 424 頁，洩題掃描 clean。初始 JavaScript 和 main `4b7f49a` 的 build（423 頁）相比：既有的 386 個課程頁 +0 B（只有雜湊不同），37 頁完全相同，多出 ML16 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：277 passed／1 skipped／0 failed（同步 main `4b7f49a` 之後）。
+  - ML16 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時，51 次互動最慢 26 ms（預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
 ### MIS-4a：MIS15–MIS16（2026-12-12，批次 103，`mis/4-portfolio`，從 main `cf876a7` 開始、併入 main `2d9e299`，384 → 386）
 
@@ -180,7 +193,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：261 passed／1 skipped／0 failed。
   - ML14 加了說明框，重看頁面：1280、375、320 px 沒有水平溢出、沒有主控台訊息；降速 6 倍時 95 次互動最慢 31 ms。
 - **第二次 CI 失敗**（run 48886511418，`fe8e0d1`）：課程程式都過了，失敗的是新防線的自我測試。它期望舊的 `e-scale` 在 shuffle／exact 下數出和預設不同的支援向量數，但 x86 預設本來就是 93，和兩種方式相同：證明防線有效的測試本身依賴處理器。
-  - 改成看 libsvm 的步數 `n_iter_`：`exact` 的步數要多於預設（213 → 415）；`shuffle:0` 到 `shuffle:3` 四種順序的步數不能全部相同（217、176、225、236）。步數由一開始在相等梯度裡挑哪一列決定，資料加上 10⁻¹³ 的擾動也完全不變，所以在任何處理器上都成立。`tol=1e-8` 時三種方式印出的支援向量數、前四個支援向量與準確率都相同，這一項原本在 x86 就通過。
+  - 改成看 libsvm 的步數 `n_iter_`：`exact` 的步數要多於預設（213 → 415）；`shuffle:0` 到 `shuffle:3` 四種順序的步數不能全部相同（217、176、225、236）。步數由一開始在相等梯度裡挑哪一列決定，資料加上 10⁻¹³ 的擾動也完全不變，所以在任何處理器上都成立。（2026-12-12 更正：這句不對。10⁻¹³ 的擾動就會讓步數改變；兩個斷言只因餘裕夠大而穩定，量測與有限的主張見 [ML1B 的數值測試規範](../curriculum/ML1B_SCIENTIFIC_PYTHON.md)。）`tol=1e-8` 時三種方式印出的支援向量數、前四個支援向量與準確率都相同，這一項原本在 x86 就通過。
   - `LOGIC_ISLAND_LIBSVM` 加上 `shuffle:N`（第 N 種順序），課程程式仍用 `shuffle`（第 0 種）。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 

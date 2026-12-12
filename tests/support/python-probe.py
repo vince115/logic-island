@@ -18,6 +18,7 @@ support vector, and the last decimal of the street may move: CI's x86 runner cou
 said 94. `shuffle` fits every SVC on its rows in another order (`shuffle:N` in the N-th; another path to the same answer:
 at the start every row's gradient is -1, and libsvm takes the first of equals) and puts the support vectors back in the
 program's order; `exact` fits it with tol / 1000. A program whose output changes prints what tol hides.
+Neither fixes libsvm's step count: that too moves with rounding (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md).
 """
 import ast
 import json
