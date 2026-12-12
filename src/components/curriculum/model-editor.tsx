@@ -7,6 +7,7 @@ import { kindLabel, normName, PROFILES, quote, spaced } from '@/lib/model/profil
 import { lifelineText } from '@/lib/model/sequence';
 import { keepMessages } from '@/lib/model/sequence-edit';
 import type { ModelDiagram, ModelExercise, ModelGroup } from '@/lib/model/types';
+import { HydrationGate } from './hydration-gate';
 import { ModelDiagramView, ModelLegend } from './model-diagram';
 import { KindSelect, kindsOf, MemberForm, MemberList, nextId, offeredKinds } from './model-editor-class';
 import { GroupMove } from './model-editor-component';
@@ -134,6 +135,7 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
   const preview = useMemo(() => <ModelDiagramView diagram={diagram} title={`你的${/^[A-Za-z]/.test(p.name) ? ' ' : ''}${p.name}`} violations={violations} context={context}/>, [diagram, p.name, violations, context]);
   const list = checkList(exercise), notes = list.filter(x => x.note);
   return <div ref={root} className={`${activities.builder} ${styles.editor}`}>
+    <HydrationGate><div className={styles.editor}>
     <details className={base.details}>
       <summary>檢查的項目（{list.length}）</summary>
       <ul className={activities.results} aria-label="檢查的項目">{list.map(x => <li key={x.id}>{x.label}</li>)}</ul>
@@ -208,6 +210,7 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
         <Undo2 size={14} aria-hidden/>復原上一步</button>
       <button type="button" onClick={() => change(copy(exercise.starter), '已重設為起始圖；按「復原上一步」可以回到重設之前。')}><RotateCcw size={14} aria-hidden/>重設</button>
     </div>
+    </div></HydrationGate>
     <div role="status">
       {result && <p className={activities.verdict} data-ok={result.ok}>{result.ok
         ? <><Check size={16} aria-hidden/>全部通過：每一條規則與需求都符合。</>

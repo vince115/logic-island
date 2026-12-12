@@ -4,7 +4,7 @@ import { curriculum, islands, lessons } from '@/content/curriculum';
 import { getIsland } from '@/content/world';
 import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
 import { cssValue, designCss, formatValue, isHtmlFragment, isPanel } from '@/lib/webcode/controls';
-import { fileKinds, isWebCheck, moduleNames, WEB_FILE_LABELS, WEB_SANDBOX, type WebControl, type WebDesignPanel, type WebDesignState, type WebDesignValue, type WebExercise } from '@/lib/webcode/lesson';
+import { fileKinds, isWebCheck, moduleNames, WEB_FILE_LABELS, WEB_LIMITS, WEB_SANDBOX, type WebControl, type WebDesignPanel, type WebDesignState, type WebDesignValue, type WebExercise } from '@/lib/webcode/lesson';
 
 /*
  * WEB-1: the web-code lessons on their pages, desktop and phone. An example's page runs in a sandboxed frame beside the
@@ -26,6 +26,15 @@ const test = base.extend<{ consoleGuard: void }>({
 const webLessons = lessons.filter(l => curriculum.contents[l.lessonId]?.webCode);
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const exerciseBox = (page: Page, exercise: WebExercise) => page.locator(`[data-web-exercise="${exercise.id}"]`);
+/*
+ * FIX-HYDRATION: how long a check may take by the product's own limits. 「檢查」 runs the learner's page and then each
+ * hidden variant, one after another (checkWebExercise, src/lib/webcode/lesson.ts), and each run may take
+ * WEB_LIMITS.timeoutMs (frame.ts) before it counts as a timeout; the verdict shows when every run has answered. A shorter
+ * wait can fail a check the product still passes (the Production E2E of 8f6f9d4: FE12's fe12-x-cart-total on a phone, 5 s).
+ */
+const checkTime = (exercise: WebExercise) => WEB_LIMITS.timeoutMs * (1 + (exercise.variants?.length ?? 0));
+/** A design panel's own fieldset (disabled while its CSS is edited by hand), not the one that waits for hydration. */
+const panelFieldset = (box: Locator) => box.locator('fieldset:not([data-hydration-gate])');
 
 /*
  * UI-1 (2026-12-06): the design control panel (W18) on its first published lessons, UI 設計島 UI01–UI04. A panel
@@ -216,7 +225,7 @@ async function panelExercise(page: Page, box: Locator, exercise: WebExercise, de
   } else expect(text, exercise.id).not.toContain('/*');
   // UI-4: driven by the controls, an advanced panel never locked them (nothing was typed into its CSS).
   if (advanced) {
-    await expect(box.locator('fieldset'), exercise.id).toHaveJSProperty('disabled', false);
+    await expect(panelFieldset(box), exercise.id).toHaveJSProperty('disabled', false);
     await expect(box.getByText('你直接修改了 CSS'), exercise.id).toHaveCount(0);
   }
   // Shown but collapsible, by keyboard.
@@ -333,14 +342,14 @@ for (const lesson of webLessons) {
         continue;
       }
       await box.getByRole('button', { name: '檢查' }).click();
-      await expect(box.getByText(/還沒通過：\d+ 項未通過。/), `${exercise.id} starter`).toBeVisible();
+      await expect(box.getByText(/還沒通過：\d+ 項未通過。/), `${exercise.id} starter`).toBeVisible({ timeout: checkTime(exercise) });
       for (const kind of fileKinds(exercise.starter))
         await box.getByRole('textbox', { name: `${exercise.title}：${WEB_FILE_LABELS[kind]}` }).fill(exercise.solution[kind]!);
       // W12: a module page's editable modules are editors of their own, named by file.
       for (const name of moduleNames(exercise.starter))
         await box.getByRole('textbox', { name: `${exercise.title}：${name}`, exact: true }).fill(exercise.solution.modules![name]);
       await box.getByRole('button', { name: '檢查' }).click();
-      await expect(box.getByText('全部通過。'), `${exercise.id} solution`).toBeVisible();
+      await expect(box.getByText('全部通過。'), `${exercise.id} solution`).toBeVisible({ timeout: checkTime(exercise) });
       await expect(box.locator('li[data-ok="false"]'), `${exercise.id} solution`).toHaveCount(0);
       // 重設 brings the starter back.
       await box.getByRole('button', { name: '重設' }).click();
@@ -412,7 +421,8 @@ test('行動課的 Service Worker（MOB09）：預覽顯示模擬的 worker 與�
 
 // FE-5: a test page's tests click and type in their frame. The check no longer runs while the preview runs the same tests
 // (the two frames took the keyboard focus from each other, and FE15's reference answer failed), and after either run
-// the focus is back on the button the learner pressed.
+// the focus is back on the button the learner pressed. FIX-HYDRATION: the editors are disabled until the page is
+// hydrated, so fill() waits for them (text typed before that was put back to the starter, and the starter was checked).
 test('測試頁面（FE15 第五關）：用鍵盤檢查參考解答全部通過，檢查與執行之後焦點留在按鈕上', async ({ page }) => {
   test.setTimeout(120_000);
   const lesson = webLessons.find(l => l.lessonId === 'FE15')!, exercise = curriculum.contents.FE15!.webCode!.exercises.find(x => x.id === 'fe15-x-tests')!;
@@ -423,7 +433,7 @@ test('測試頁面（FE15 第五關）：用鍵盤檢查參考解答全部通過
   const check = box.getByRole('button', { name: '檢查' }), run = box.getByRole('button', { name: '執行' });
   await check.focus();
   await page.keyboard.press('Enter');
-  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 20_000 });
+  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: checkTime(exercise) });
   await expect(box.locator('li[data-ok="false"]')).toHaveCount(0);
   const results = box.getByRole('status', { name: `${exercise.title}：測試結果` });
   await expect(results).toContainText('5 個測試：5 個通過、0 個失敗', { timeout: 20_000 });
@@ -1260,7 +1270,7 @@ test('UI 課的進階面板（UI14 待出貨訂單）：直接在 CSS 寫入正�
   await page.goto(`/curriculum/${lesson.slug}`);
   const box = exerciseBox(page, exercise);
   const { css, text: cssText } = panelCss(page, box, exercise.title, design.mode);
-  const check = box.getByRole('button', { name: '檢查' }), fieldset = box.locator('fieldset');
+  const check = box.getByRole('button', { name: '檢查' }), fieldset = panelFieldset(box);
   const back = box.getByRole('button', { name: '回到控制項（放棄手寫的修改）' });
   // Hydrated: the starting design does not pass (the first press may come before the panel's chunk has hydrated).
   await expect(async () => {

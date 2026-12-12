@@ -9,6 +9,7 @@ import { SqlSession, TimeoutError } from '@/lib/sql/client';
 import { DatasetSchema, SqlResultTable } from './sql-table';
 import base from './curriculum.module.css';
 import styles from './sql.module.css';
+import { HydrationGate } from './hydration-gate';
 
 /*
  * Phase F.1a SQL playground and SQL exercise checker. SQL runs in this browser only (SQLite in a Web Worker,
@@ -135,6 +136,7 @@ export function SqlChecker({ id, dataset, spec, starter }: { id: string; dataset
   }
   const passed = outcomes?.every(o => o.verdict.ok);
   return <div className={styles.checker}>
+    <HydrationGate>
     <Editor id={`${id}-answer`} label="你的 SQL" value={sql} onChange={setSql} onRun={check}/>
     <div className={base.vizControls}>
       <button type="button" className={base.primaryButton} onClick={check} disabled={busy} aria-busy={busy}><Check size={14} aria-hidden/>{busy ? '檢查中…' : '檢查答案'}</button>
@@ -142,6 +144,7 @@ export function SqlChecker({ id, dataset, spec, starter }: { id: string; dataset
         ? `用 ${spec.checks.length} 組資料，比對執行後每個檢查敘述的結果${spec.atomic ? '，並模擬在每個敘述之後當機' : ''}；起始資料：${DATASETS[dataset].title}`
         : `用 ${spec.checks.length} 組資料${spec.paramSets?.length ? `、每組各試 ${spec.paramSets.filter(p => !p.hidden).length} 組參數（隱藏測試另有參數）` : ''}比對結果（${spec.ordered ? '順序也要相同' : '不看順序'}）；資料表：${DATASETS[dataset].title}`}</span>
     </div>
+    </HydrationGate>
     <div aria-live="polite">
       {problem && <p className={styles.error} role="alert">{problem}</p>}
       {outcomes && <>

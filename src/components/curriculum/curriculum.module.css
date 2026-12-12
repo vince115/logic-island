@@ -35,6 +35,14 @@
   color: var(--cur-muted);
   font-size: var(--text-sm);
 }
+/* FIX-HYDRATION: the fieldset that keeps an exercise's or a quiz's controls disabled until hydrated (hydration-gate.tsx);
+   it adds nothing to the layout. */
+.hydrationGate {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
 /* Phase E.5: the brief introduction on /curriculum (Think · Visualize · Code) and where to start. */
 .approach {
   margin: 22px 0 6px;

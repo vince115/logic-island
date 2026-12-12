@@ -6,6 +6,7 @@ import { recoverAfter, runTimeline, type LogRecord } from '@/lib/txn/recovery';
 import { ANOMALIES, ANOMALY_TEXT, describeOp, MODEL_LEVELS, runSchedule, type Anomaly, type Level, type Model } from '@/lib/txn/schedule';
 import { checkTxAnswer, expectedAnswer, type TxAnswer } from '@/lib/txn/check';
 import type { ScheduleExample, TimelineExample, TxExercise } from '@/content/curriculum/schema';
+import { HydrationGate } from './hydration-gate';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
 import styles from './db-activities.module.css';
@@ -110,6 +111,7 @@ export function TxExerciseBox({ exercise }: { exercise: TxExercise }) {
     : Object.fromEntries(items.map(k => [k, nums[k]?.trim() === '' || nums[k] === undefined ? NaN : Number(nums[k])]));
   const reset = () => { setNums({}); setPicked([]); setLevel(''); setResult(undefined); };
   return <div className={styles.builder}>
+    <HydrationGate>
     {items.length > 0 && <div className={styles.row}>{items.map(k => <label key={k}>{k} =
       <input className={styles.numInput} inputMode="numeric" value={nums[k] ?? ''} onChange={e => { setNums(n => ({ ...n, [k]: e.target.value })); setResult(undefined); }} aria-label={`${k} 的值`}/></label>)}</div>}
     {exercise.task === 'anomalies' && <fieldset className={styles.picker}><legend>會發生哪些異常？（可複選；都沒有就不勾）</legend>
@@ -125,6 +127,7 @@ export function TxExerciseBox({ exercise }: { exercise: TxExercise }) {
       <button type="button" className={base.primaryButton} onClick={() => setResult(checkTxAnswer(exercise, answer()))}><Check size={14} aria-hidden/>檢查答案</button>
       <button type="button" onClick={reset}><RotateCcw size={14} aria-hidden/>清除</button>
     </div>
+    </HydrationGate>
     <div aria-live="polite">{result && <>
       <p className={styles.verdict} data-ok={result.ok}>{result.ok ? <><Check size={16} aria-hidden/>正確。</> : <><X size={16} aria-hidden/>還沒通過：</>}</p>
       {!result.ok && <ul className={styles.results}>{result.messages.map(m => <li key={m}>{m}</li>)}</ul>}
