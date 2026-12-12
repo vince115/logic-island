@@ -3,6 +3,7 @@ import { bayesProblems, fitBayes, MAX_TEXT, priorOf, readText, scoreBayes, wordP
 import { accuracyOf, bestCurve, binaryPoints, byPenalty, classesOf, classificationProblems, classify, confusionAt, CONFUSION, curveLoss, decisionAt, fitClassifier, marginOf, neighborsOf, positives, scoreClassifier, slackAt, streetAt, streetOf, supportRows, supportUnsure, type Classifier, type ClassificationSpec, type Confusion } from './classification';
 import { GAMMA_RANGE, penaltiesOf, type Kernel } from './svm';
 import { agglomerate, cut, densityDoubt, densityProblems, dbscan, hierarchyDoubt, hierarchyProblems, kDistances, LINKAGES, median, type DensitySpec, type Hierarchy, type HierarchySpec } from './density';
+import { aucOf, averagePrecision, cheapest, costOf, fBeta, rankDoubt, rateOf, residualsOf, scoreOfResiduals, thresholdDoubt, THRESHOLDS, withOutlier, worstOf, type Rate, type Scored } from './metrics';
 import { componentsFor, kept, pca, pcaDoubt, pcaProblems, rebuildError, shareDoubt, STEP_DEGREES, varianceAlong, type Pca, type PcaSpec } from './pca';
 import { clusterProblems, clusteringDoubt, elbow, elbowSpec, finalOf, kMeans, MAX_K as MAX_CLUSTERS, meanOf, silhouettes, spaceOf, toUnits, type ClusterSpec, type Clustering } from './cluster';
 import { bestStep, derive, featureProblems, filterRanking, forwardPath, learns, trainCorrelation, type FeatureSet } from './features';
@@ -242,13 +243,46 @@ export interface PcaExplorer {
   /** A category column with at most three values, which colours the projection. */
   color?: string;
 }
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer;
+/**
+ * ME6, first part (ENG-ML8a, docs/curriculum/ML8A_METRIC_EXPLORER.md): how good a trained classifier is. matrix: the counts
+ * at a threshold and the rates made of them; roc and pr: the two curves, with the threshold's point; cost: what the
+ * mistakes cost at each threshold; table. The threshold is shared by the views.
+ */
+export const METRIC_VIEWS = ['matrix', 'roc', 'pr', 'cost', 'table'] as const;
+export type MetricView = typeof METRIC_VIEWS[number];
+export interface MistakeCost { fp: number; fn: number }
+export const COSTS = [1, 2, 5, 10, 20, 50];
+export interface MetricExplorer {
+  type: 'metric';
+  id: string; title: string; description: string; dataset: string;
+  views: MetricView[];
+  /** Logistic regression on two classes; the second one is the positive class. */
+  classification: ClassificationSpec;
+  /** Where the threshold starts, one of THRESHOLDS. */
+  threshold: number;
+  /** What a false alarm and a miss cost at first, each one of COSTS; needed when `views` has cost. */
+  cost?: MistakeCost;
+}
+/** ME6: a regression's errors on its test rows. errors: each row's miss, MAE, RMSE and R², and what one bad row does to them; table. */
+export const ERROR_VIEWS = ['errors', 'table'] as const;
+export type ErrorView = typeof ERROR_VIEWS[number];
+export interface ErrorExplorer {
+  type: 'errors';
+  id: string; title: string; description: string; dataset: string;
+  views: ErrorView[];
+  regression: RegressionSpec;
+  /** How far the worst row can be moved further away, in the target's unit. */
+  extra: { max: number; step: number };
+}
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin';
 /** Whether it belongs to the decision-tree-explorer activity (ME3). */
 export const isTree = (x: MlExplorer): x is TreeExplorer | EnsembleExplorer => x.type === 'tree' || x.type === 'ensemble';
 /** Whether it belongs to the clustering-explorer activity (ME5). */
+/** Whether it belongs to the metric-explorer activity (ME6). */
+export const isMetric = (x: MlExplorer): x is MetricExplorer | ErrorExplorer => x.type === 'metric' || x.type === 'errors';
 export const isClustering = (x: MlExplorer): x is ClusterExplorer | HierarchyExplorer | DensityExplorer => x.type === 'cluster' || x.type === 'hierarchy' || x.type === 'density';
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
@@ -387,6 +421,17 @@ export type MlQuery = { dataset: string } & (
   | { of: 'pca-score'; pca: PcaSpec; component: number; row: number }
   /** Two features: the variance along a direction (a multiple of 5°, from 0 to 175). */
   | { of: 'direction-variance'; pca: PcaSpec; degrees: number }
+  /** ENG-ML8a. A rate, or Fβ, of a part's counts at a threshold; what the mistakes cost there, and the one of THRESHOLDS that costs least. */
+  | { of: 'rate'; classification: ClassificationSpec; part: Part; threshold: number; rate: Rate }
+  | { of: 'f-beta'; classification: ClassificationSpec; part: Part; threshold: number; beta: number }
+  | { of: 'mistake-cost'; classification: ClassificationSpec; part: Part; threshold: number; cost: MistakeCost }
+  | { of: 'cheapest-threshold'; classification: ClassificationSpec; part: Part; cost: MistakeCost }
+  /** The area under the ROC curve, and average precision. */
+  | { of: 'auc'; classification: ClassificationSpec; part: Part }
+  | { of: 'average-precision'; classification: ClassificationSpec; part: Part }
+  /** The row (from 1) a regression misses by most on its test rows; a metric when that row's truth is `extra` further away. */
+  | { of: 'worst-row'; regression: RegressionSpec }
+  | { of: 'outlier-error'; regression: RegressionSpec; extra: number; metric: Metric }
 );
 export type MlValue = { type: 'number'; value: number } | { type: 'text'; value: string } | { type: 'set'; items: string[] };
 
@@ -459,6 +504,15 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
     return h;
   };
   const cutAt = (spec: HierarchySpec) => { const h = tree(spec), doubt = hierarchyDoubt(h, spec.k); if (doubt) throw new Error(doubt); return { h, labels: cut(h, spec.k) }; };
+  /** A part's probabilities of the second class, whose order (and side of the threshold) the data settles. */
+  const ranked = (spec: ClassificationSpec, part: Part, threshold?: number): Scored[] => {
+    const clf = trained(spec);
+    if (clf.classes.length !== 2) throw new Error('these metrics need two classes');
+    const list = positives(d, clf, part), doubt = threshold === undefined ? rankDoubt(list) : thresholdDoubt(list, threshold);
+    if (doubt) throw new Error(doubt);
+    return list;
+  };
+  const known = (value: number | undefined) => { if (value === undefined) throw new Error('it divides by 0, so it has no value'); return number(value); };
   const components = (spec: PcaSpec): Pca => { const p = pcaProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return pca(d, spec); };
   /** The component (from 1) as an index; its axis must be settled by the data. */
   const settled = (r: Pca, c: number) => {
@@ -593,6 +647,28 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
       if (clf.classes.length !== 2) throw new Error('the counts at a threshold need two classes');
       const c = confusionAt(positives(d, clf, q.part), q.threshold);
       return number(q.count === 'accuracy' ? accuracyOf(c) : c[q.count]);
+    }
+    case 'rate': return known(rateOf(confusionAt(ranked(q.classification, q.part, q.threshold), q.threshold), q.rate));
+    case 'f-beta': return known(fBeta(confusionAt(ranked(q.classification, q.part, q.threshold), q.threshold), q.beta));
+    case 'mistake-cost': return number(costOf(confusionAt(ranked(q.classification, q.part, q.threshold), q.threshold), q.cost));
+    case 'cheapest-threshold': {
+      const list = ranked(q.classification, q.part);
+      for (const t of THRESHOLDS) { const doubt = thresholdDoubt(list, t); if (doubt) throw new Error(doubt); }
+      const { thresholds } = cheapest(list, THRESHOLDS, q.cost);
+      if (thresholds.length > 1) throw new Error(`the thresholds ${thresholds.join(', ')} cost the same`);
+      return number(thresholds[0]);
+    }
+    case 'auc': return known(aucOf(ranked(q.classification, q.part)));
+    case 'average-precision': return known(averagePrecision(ranked(q.classification, q.part)));
+    case 'worst-row': {
+      const worst = worstOf(residualsOf(d, fitted(q.regression), 'test'));
+      if (!worst) throw new Error('two rows are missed by the same amount, so none is the worst');
+      return number(worst.row + 1);
+    }
+    case 'outlier-error': {
+      if (!(q.extra >= 0)) throw new Error('the worst row is moved further away, not back');
+      const value = scoreOfResiduals(withOutlier(residualsOf(d, fitted(q.regression), 'test'), q.extra))[q.metric];
+      return known(Number.isFinite(value) ? value : undefined);
     }
     case 'curve-loss': {
       if (classesOf(d, q).length !== 2) throw new Error('the curve needs two classes');
@@ -814,7 +890,7 @@ const written = (b: MlBlank): MlValue => typeof b.answer === 'number' ? { type: 
 const checkedQuery = (q: MlQuery): string[] => [
   ...q.of === 'descent' && !(Number.isInteger(q.steps) && q.steps >= 0 && q.steps <= MAX_STEPS) ? [`gradient descent takes 0…${MAX_STEPS} steps`] : [],
   ...q.of === 'regression-score' && !METRICS.includes(q.metric) ? [`there is no metric ${q.metric}`] : [],
-  ...q.of === 'confusion' && !(q.threshold > 0 && q.threshold < 1) ? ['the threshold must be between 0 and 1'] : [],
+  ...(q.of === 'confusion' || q.of === 'rate' || q.of === 'f-beta' || q.of === 'mistake-cost') && !(q.threshold > 0 && q.threshold < 1) ? ['the threshold must be between 0 and 1'] : [],
   ...q.of === 'confusion' && q.count !== 'accuracy' && !CONFUSION.includes(q.count) ? [`there is no count ${q.count}`] : []];
 export interface MlResult { ok: boolean; messages: string[] }
 /** Checks a learner's answer against the exercise's written one (mlContentProblems proves that it follows from the data). */
@@ -855,6 +931,8 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   if (x.type === 'hierarchy') return [...problems, ...hierarchyExplorerProblems(x, d)];
   if (x.type === 'density') return [...problems, ...densityExplorerProblems(x, d)];
   if (x.type === 'pca') return [...problems, ...pcaExplorerProblems(x, d)];
+  if (x.type === 'metric') return [...problems, ...metricExplorerProblems(x, d)];
+  if (x.type === 'errors') return [...problems, ...errorExplorerProblems(x, d)];
   problems.push(...splitProblems(x, x.dataset, c));
   return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : x.type === 'margin' ? marginExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
@@ -988,6 +1066,27 @@ function densityExplorerProblems(x: DensityExplorer, d: MlDataset): string[] {
   return problems;
 }
 
+function metricExplorerProblems(x: MetricExplorer, d: MlDataset): string[] {
+  const spec = x.classification, problems = [...viewProblems(x.views, METRIC_VIEWS), ...classificationProblems(d, spec)];
+  if (!THRESHOLDS.includes(x.threshold)) problems.push('the threshold starts at a multiple of 5% from 5% to 95%');
+  if (x.views.includes('cost') !== !!x.cost) problems.push('has costs exactly when it has the cost view');
+  if (x.cost && !(COSTS.includes(x.cost.fp) && COSTS.includes(x.cost.fn))) problems.push(`each cost is one of ${COSTS.join(', ')}`);
+  if (problems.length) return problems;
+  if (spec.model.kind !== 'logistic' || classesOf(d, spec).length !== 2) return ['the metrics need logistic regression and two classes'];
+  const list = positives(d, fitClassifier(d, spec), 'test'), doubt = rankDoubt(list);
+  if (aucOf(list) === undefined) problems.push('the test rows need both classes');
+  if (doubt) problems.push(`at the start: ${doubt}`);
+  return problems;
+}
+function errorExplorerProblems(x: ErrorExplorer, d: MlDataset): string[] {
+  const problems = [...viewProblems(x.views, ERROR_VIEWS), ...regressionProblems(d, x.regression)], { max, step } = x.extra;
+  if (!(step > 0 && max > 0 && Number.isFinite(max)) || Math.abs(max / step - Math.round(max / step)) > 1e-9 || max / step > 200) problems.push('the extra error goes from 0 to max in at most 200 whole steps');
+  if (problems.length) return problems;
+  const list = residualsOf(d, fitRegression(d, x.regression), 'test');
+  if (list.length < 3) problems.push('needs at least three test rows');
+  else if (!worstOf(list)) problems.push('two test rows are missed by the same amount, so none is the worst');
+  return problems;
+}
 function pcaExplorerProblems(x: PcaExplorer, d: MlDataset): string[] {
   const spec = x.pca, problems = [...viewProblems(x.views, PCA_VIEWS), ...pcaProblems(d, spec)];
   if (x.views.includes('direction') !== !!x.pair) problems.push('has a pair exactly when it has the direction view');

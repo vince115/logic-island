@@ -34,6 +34,9 @@ const HierarchyExplorerView = dynamic(() => import('./hierarchy-explorer').then(
 const DensityExplorerView = dynamic(() => import('./density-explorer').then(m => m.DensityExplorerView));
 /** ENG-ML7c (ME5): principal components. */
 const PcaExplorerView = dynamic(() => import('./pca-explorer').then(m => m.PcaExplorerView));
+/** ENG-ML8a (ME6): evaluation metrics. */
+const MetricExplorerView = dynamic(() => import('./metric-explorer').then(m => m.MetricExplorerView));
+const ErrorExplorerView = dynamic(() => import('./metric-explorer').then(m => m.ErrorExplorerView));
 
 export type MlPartProps = { explorer: MlExplorer; dataset: MlDataset } | { exercise: MlExercise };
 
@@ -51,6 +54,8 @@ export function MlPart(props: MlPartProps) {
     case 'cluster': return <ClusterExplorerView explorer={x} dataset={dataset}/>;
     case 'hierarchy': return <HierarchyExplorerView explorer={x} dataset={dataset}/>;
     case 'density': return <DensityExplorerView explorer={x} dataset={dataset}/>;
+    case 'metric': return <MetricExplorerView explorer={x} dataset={dataset}/>;
+    case 'errors': return <ErrorExplorerView explorer={x} dataset={dataset}/>;
     case 'pca': return <PcaExplorerView explorer={x} dataset={dataset}/>;
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
