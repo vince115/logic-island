@@ -52,7 +52,7 @@ const ties = (trials: readonly Trial[], best: number) => trials.filter((t, i) =>
 
 // ---- every pairing ------------------------------------------------------------------------------------------------------
 function GridView(seen: Seen) {
-  const { x, d, at, folds, grid, score, pickFolds } = seen, trials = useSearch(seen, grid), best = trials && bestOf(trials, x.metric);
+  const { x, at, folds, grid, score, pickFolds } = seen, trials = useSearch(seen, grid), best = trials && bestOf(trials, x.metric);
   if (!trials || best === undefined) return <><div className={styles.controls}>{pickFolds}</div>{FAILED}</>;
   const [down, across] = x.space.axes, means = trials.flatMap(t => t.scores.mean === undefined ? [] : [t.scores.mean]), worst = betterBy(x.metric, low(means), high(means)) < 0 ? low(means) : high(means), top = trials[best], span = Math.abs(top.scores.mean! - worst) || 1, same = ties(trials, best);
   return <>
