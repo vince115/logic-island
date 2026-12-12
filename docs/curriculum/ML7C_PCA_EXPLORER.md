@@ -40,6 +40,8 @@
 
 「縮放」由 scree、projection、loadings、rebuild、table 共用；direction 用課程設定的縮放，兩軸同一個比例尺，直角看起來才是直角。每張圖都有名字與等效的數值表；每個控制項有標籤；互動在 Chromium 降速 6 倍時不超過 100 ms。
 
+**水合之前停用（PR #204 合併後要做）**：PCA 探索器的滑桿、選單與按鈕要放進共用的 `HydrationGate`（`src/components/curriculum/hydration-gate.tsx`），頁面載入完成前停用，並用探索器自己的說明文字（預設的文字寫的是練習）。#204 合併前 main 沒有這個元件，所以這個分支還沒有接上；ML18 的 PR 開出之前必須完成，並有伺服器輸出時停用、載入後可以操作的測試。探索器不主動移動鍵盤焦點。
+
 ## 4. 查詢
 
 `pca-ratio`（`component`）、`pca-kept`（`k`）、`pca-components-for`（`share`）、`pca-loading`（`component`、`column`）、`pca-top-feature`（`component`，負荷量絕對值最大的欄）、`pca-score`（`row`、`component`）、`pca-rebuild-error`（`k`）、`direction-variance`（`degrees`）。負荷量、分數與最大的欄在那個主成分「拿不準」時拒絕，個數在比例剛好相等時拒絕；比例與重建誤差不受軸怎麼轉影響。
