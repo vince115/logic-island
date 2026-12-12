@@ -1,6 +1,7 @@
 import type { LessonContent } from '@/content/curriculum/schema';
 import { blanksOf, cardText, caseValueText, correctOption, decisionBlanks, matrixKey, referenceOrder, ruleLabel, scenarioOf } from '@/lib/case/check';
 import { analyzeDecisionTable, comboText, actionsText } from '@/lib/case/decision';
+import { displayedCards, displayedExercise } from '@/lib/case/display-order';
 import { derivedText, resolveScenario } from '@/lib/case/derive';
 import { analyzeFinance, rateText } from '@/lib/case/finance';
 import { analyzePortfolio, groupedText, portfolioBudget, portfolioItems, totalText } from '@/lib/case/portfolio';
@@ -118,7 +119,7 @@ export function caseExamples(content: LessonContent): [string, React.ReactNode][
   const cases = content.cases;
   if (!cases) return [];
   const hidden = hiddenCells(cases);
-  return cases.scenarios.map(s => [s.id, <CaseScenarioView key={s.id} scenario={s} hidden={hidden}/>]);
+  return cases.scenarios.map(s => [s.id, <CaseScenarioView key={s.id} scenario={s.cards ? { ...s, cards: displayedCards(cases, s) } : s} hidden={hidden}/>]);
 }
 
 /** What the exercises check, said once above them. */
@@ -187,7 +188,9 @@ function Reference({ exercise, scenario }: { exercise: CaseExercise; scenario: C
   }
 }
 
-export function CaseExerciseView({ exercise, content }: { exercise: CaseExercise; content: CaseLessonContent }) {
+export function CaseExerciseView({ exercise: authored, content }: { exercise: CaseExercise; content: CaseLessonContent }) {
+  // MIS-5: the board and the reference answers list a classify exercise's items in an order that tells nothing.
+  const exercise = displayedExercise(content, authored);
   const scenario = resolveScenario(scenarioOf(content.scenarios, exercise)), formulas = hiddenFormulas(exercise, scenario);
   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>

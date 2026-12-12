@@ -3,6 +3,7 @@ import { isSiteConsoleError, isSitePageError, pickByTyping, trackNavigation } fr
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { blanksOf, cardName, cardText, correctOption, decisionBlanks, formatCaseValue, referenceCaseAnswer, referenceOrder, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
+import { displayedCards, displayedExercise } from '@/lib/case/display-order';
 import { analyzeSchedule, pathText } from '@/lib/case/schedule';
 import { explorerKey, explorerRuns } from '@/lib/case/supply';
 import { qualityRuleById } from '@/lib/case/quality';
@@ -201,6 +202,53 @@ async function enterReference(page: Page, box: Locator, e: CaseExercise, s: Case
     }
   }
 }
+
+// MIS-5: the items of a classify exercise are shown in an order that tells nothing about their categories
+// (src/lib/case/display-order.ts; tests/case-display-order.test.tsx checks every lesson). Here, in the real page, for one
+// lesson of each kind of pattern the lessons have: the server's HTML, the hydrated page and a reload have the same
+// order, the card list above follows it, the Tab key goes through the board in the order that is seen, and 檢查 and 重設 move nothing
+// (consoleGuard above fails on a hydration mismatch).
+test('分類題的顯示順序：伺服器、載入後與重新整理後相同，卡片清單一致，Tab 鍵跟著畫面的順序', async ({ page }) => {
+  for (const [lessonId, exerciseId] of [['MIS14', 'mis14-x-govern'], ['MIS18', 'mis18-x-levels'], ['MIS02', 'mis02-x-users']] as const) {
+    const lesson = lessons.find(l => l.lessonId === lessonId)!, cases = curriculum.contents[lessonId]!.cases!, e = cases.exercises.find(x => x.id === exerciseId)!;
+    const shown = displayedExercise(cases, e), s = cases.scenarios.find(x => x.id === e.scenario)!;
+    if (shown.kind !== 'classify' || e.kind !== 'classify') throw new Error(`${exerciseId} is not a classify exercise`);
+    expect(shown.items, `${exerciseId}: the lesson's own order tells, so another is shown`).not.toEqual(e.items);
+    const names = shown.items.map(i => `「${cardName(s, i)}」的類別`);
+    const path = `/curriculum/${lesson.slug}`, box = page.locator('main').getByRole('article', { name: e.title, exact: true });
+    const order = () => box.locator('select').evaluateAll(list => list.map(x => x.getAttribute('aria-label')));
+    const html = await (await page.request.get(path)).text();
+    // The server streams a board apart from its article (a Suspense boundary), so its controls are found by name.
+    expect(await page.evaluate(([text, wanted]) => [...new DOMParser().parseFromString(text as string, 'text/html').querySelectorAll('select')]
+      .map(x => x.getAttribute('aria-label')!).filter(x => wanted.includes(x)), [html, names] as const), `${exerciseId}: the server's HTML`).toEqual(names);
+    await page.goto(path);
+    await expect(box.getByRole('button', { name: '檢查' })).toBeEnabled();
+    expect(await order(), `${exerciseId}: hydrated`).toEqual(names);
+    await page.reload();
+    await expect(box.getByRole('button', { name: '檢查' })).toBeEnabled();
+    expect(await order(), `${exerciseId}: reloaded`).toEqual(names);
+    // The card list above the board, as it is written there.
+    const cards = displayedCards(cases, s).map(c => c.text.replace(/`/g, ''));
+    await expect(page.locator('main').getByRole('list', { name: `${s.title}的項目`, exact: true }).getByRole('listitem')).toHaveText(cards);
+    // Seen in that order (row by row, left to right: the board has two columns on a wide screen), and reached in it by Tab.
+    const places = await box.getByRole('list', { name: '要分類的項目', exact: true }).getByRole('listitem').evaluateAll(list => list.map(x => { const r = x.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; }));
+    places.slice(1).forEach((at, i) => expect(at.top >= places[i].bottom || (at.left >= places[i].right && at.top < places[i].bottom), `${exerciseId}: item ${i + 2} comes after item ${i + 1}`).toBe(true));
+    await box.locator('select').first().focus();
+    for (const name of names) {
+      await expect(page.getByRole('combobox', { name, exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
+    }
+    // Choosing, checking and 重設 move nothing; 重設 clears the choices.
+    const first = box.locator('select').first(), wrong = e.categories.find(c => c.id !== e.answer[shown.items[0]])!;
+    await first.selectOption(wrong.id);
+    await box.getByRole('button', { name: '檢查' }).click();
+    await expect(box.getByRole('list', { name: '檢查結果' })).toBeVisible();
+    expect(await order(), `${exerciseId}: checked`).toEqual(names);
+    await box.getByRole('button', { name: '重設' }).click();
+    await expect(first).toHaveValue('');
+    expect(await order(), `${exerciseId}: reset`).toEqual(names);
+  }
+});
 
 for (const lesson of caseLessons) {
   test(`${lesson.lessonId} ${lesson.title}：每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過；375 px 不水平捲動`, async ({ page }) => {
