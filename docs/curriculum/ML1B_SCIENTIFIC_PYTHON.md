@@ -20,7 +20,7 @@
 
 ## 2. 課程怎麼宣告
 
-`LessonMeta.pythonEnvironment: 'science'`，只有 `python-code` 的課可以寫。沒有寫的課維持原本的規則：只用標準函式庫，由 `tests/curriculum-code.test.ts` 與 `tests/python-capability.test.ts` 檢查。有寫的課改由 `tests/python-science.test.ts` 執行，前面兩個測試會跳過它。
+`LessonMeta.pythonEnvironment: 'science'`，只有 `python-code` 的課可以寫。沒有寫的課維持原本的規則：只用標準函式庫，由 `tests/curriculum-code.test.ts` 與 `tests/python-capability.test.ts` 檢查。有寫的課改由 `tests/python-programs-1.test.ts` 到 `-3` 執行（分成三份同時跑，見 [ML1C](ML1C_PYTHON_CI_TIME.md)），引擎和 scikit-learn 的比對在 `tests/python-science.test.ts`，前面兩個測試會跳過它。
 
 ## 3. 檢查什麼
 
@@ -92,7 +92,7 @@ k-means 的輪數是另一回事：Lloyd 在某一輪的指派和上一輪相同
 本機執行：
 
 ```bash
-LOGIC_ISLAND_SCIENCE_PYTHON=<虛擬環境>/bin/python pnpm exec vitest run tests/python-science.test.ts
+LOGIC_ISLAND_SCIENCE_PYTHON=<虛擬環境>/bin/python pnpm exec vitest run tests/python-science.test.ts tests/python-programs-{1,2,3}.test.ts
 ```
 
 沒有設這個變數時，本機略過；CI 一律失敗，不會略過。

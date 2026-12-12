@@ -199,8 +199,8 @@ jobs:
         # Two workers on the 4-core runner: the CPU-bound files (highlight, curriculum) must not starve each other.
         # WEB-3, GEN-1, GOV-CI-01: the files that start a browser or a program for each test run in jobs of their own;
         # beside two busy workers they pushed other tests past their 5 s limit.
-        # PY1: python-science needs installed packages, so it runs in the ml-python job.
-        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/webcode-focus.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts --exclude tests/curriculum-code.test.ts
+        # PY1: python-science and python-programs-N need installed packages, so they run in the ml-python job.
+        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/webcode-focus.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts --exclude tests/python-programs-1.test.ts --exclude tests/python-programs-2.test.ts --exclude tests/python-programs-3.test.ts --exclude tests/curriculum-code.test.ts
 
   # The lessons' programs in four languages, compiled and run: one file of the suite, and by itself a third of its time.
   programs:
@@ -283,7 +283,7 @@ jobs:
           "$RUNNER_TEMP/science/bin/python" -m pip install --disable-pip-version-check --no-deps --require-hashes --only-binary :all: -r python/environments/science/requirements.txt
           "$RUNNER_TEMP/science/bin/python" -m pip check
       - name: Scientific Python programs
-        run: LOGIC_ISLAND_SCIENCE_PYTHON="$RUNNER_TEMP/science/bin/python" pnpm exec vitest run tests/python-science.test.ts --maxWorkers=1
+        run: LOGIC_ISLAND_SCIENCE_PYTHON="$RUNNER_TEMP/science/bin/python" pnpm exec vitest run tests/python-science.test.ts tests/python-programs-1.test.ts tests/python-programs-2.test.ts tests/python-programs-3.test.ts --maxWorkers=4
 
   # GOV-01: fails closed. It runs after every job whatever became of it, and passes only when each one succeeded.
   gates:
