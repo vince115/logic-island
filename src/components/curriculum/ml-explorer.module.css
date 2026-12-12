@@ -3,12 +3,13 @@
    each category also has its own marker shape. */
 .controls,
 .chart,
-.legend {
+.legend,
+.heat {
   --ml-1: #257de0;
   --ml-2: #f47230;
   --ml-3: #00b894;
 }
-:global([data-theme='dark']) :is(.controls, .chart, .legend) {
+:global([data-theme='dark']) :is(.controls, .chart, .legend, .heat) {
   --ml-1: #338ced;
   --ml-2: #e76624;
   --ml-3: #00a888;

@@ -68,6 +68,12 @@ for (const lesson of mlLessons) {
       await expect(button, `${x.id} ${view}`).toHaveAttribute('aria-pressed', 'true');
       expect(await overflow(page), `${x.id} ${view}`).toBeLessThanOrEqual(0);
     }
+    // ENG-ML8d: the grid's tint. A colour variable its table cannot see makes the whole background invalid, and only a browser shows it.
+    for (const [i, x] of shown.entries()) if (x.type === 'tune' && x.views.includes('grid')) {
+      if (x.views.length > 1) await explorers.nth(i).getByRole('button', { name: TUNE_LABEL.grid, exact: true }).click();
+      const tints = await explorers.nth(i).getByRole('region', { name: '每一組設定的平均分數' }).locator('td').evaluateAll(cells => cells.map(c => getComputedStyle(c).backgroundColor));
+      expect(new Set(tints).size, `${x.id}：底色隨分數變化`).toBeGreaterThan(3);
+    }
     for (const e of ml.exercises) {
       for (const wrong of e.mistakes) await expect((await fill(page, e, wrong.answer)).getByText('還沒通過：'), `${e.id}: ${wrong.why}`).toBeVisible();
       await expect((await fill(page, e, referenceAnswer(e))).getByText('正確。', { exact: true }), e.id).toBeVisible();

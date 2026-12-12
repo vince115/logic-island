@@ -46,6 +46,8 @@ export function TuneExplorerView({ explorer: x, dataset: d }: { explorer: TuneEx
 }
 const useSearch = ({ x, d, folds }: Seen, candidates: Value[][]) => useMemo(() => attempt(() => folds.length ? search(d, x.space, candidates, folds, x.metric) : undefined), [x, d, folds, candidates]);
 /** How many others are as good as the best: the first of them is taken. */
+/** A name that starts in Latin letters stands off from the Chinese before it. */
+const spaced = (name: string) => /^[A-Z]/.test(name) ? ` ${name}` : name;
 const ties = (trials: readonly Trial[], best: number) => trials.filter((t, i) => i !== best && t.scores.mean !== undefined && Math.abs(t.scores.mean - trials[best].scores.mean!) <= 1e-9).length;
 
 // ---- every pairing ------------------------------------------------------------------------------------------------------
@@ -55,9 +57,9 @@ function GridView(seen: Seen) {
   const [down, across] = x.space.axes, means = trials.flatMap(t => t.scores.mean === undefined ? [] : [t.scores.mean]), worst = betterBy(x.metric, low(means), high(means)) < 0 ? low(means) : high(means), top = trials[best], span = Math.abs(top.scores.mean! - worst) || 1, same = ties(trials, best);
   return <>
     <div className={styles.controls}>{pickFolds}</div>
-    <p role="status" aria-live="polite">{grid.length} 組設定 × {folds.length} 折，加上最後一次，共訓練 <strong>{fitsOf(grid.length, folds.length)}</strong> 次。平均{score}最好的是 <strong>{shownSet(x.space, top.values)}</strong>：{shown(top.scores.mean)} ± {shown(top.scores.sd)}。{same > 0 && `另有 ${same} 組同分，取先試的。`}</p>
+    <p role="status" aria-live="polite">{grid.length} 組設定 × {folds.length} 折，加上最後一次，共訓練 <strong>{fitsOf(grid.length, folds.length)}</strong> 次。平均{spaced(score)}最好的是 <strong>{shownSet(x.space, top.values)}</strong>：{shown(top.scores.mean)} ± {shown(top.scores.sd)}。{same > 0 && `另有 ${same} 組同分，取先試的。`}</p>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每一組設定的平均分數"><table className={`${styles.table} ${styles.heat}`}>
-      <caption>每一組的平均{score}（{folds.length} 折）</caption>
+      <caption>每一組的平均{spaced(score)}（{folds.length} 折）</caption>
       <thead><tr><th scope="col">{SETTING_LABEL[down.setting]} ＼ {SETTING_LABEL[across.setting]}</th>{across.values.map(v => <th key={String(v)} scope="col">{shownValue(v)}</th>)}</tr></thead>
       <tbody>{down.values.map((v, i) => <tr key={String(v)}><th scope="row">{shownValue(v)}</th>{across.values.map((w, j) => {
         const n = i * across.values.length + j, m = trials[n].scores.mean;
@@ -65,7 +67,7 @@ function GridView(seen: Seen) {
       })}</tr>)}</tbody>
     </table></div>
     {means.length < trials.length && <p className={styles.warn}>寫著「沒有」的設定，有的折訓練不出模型，不能勝出。</p>}
-    <p className={base.muted}>底色越深，平均越好；粗框與 ★ 是最好的一組。每一組都用同樣的折。</p>
+    <p className={base.muted}>藍色越濃，平均越好；粗框與 ★ 是最好的一組。每一組都用同樣的折。</p>
     <Once seen={seen} best={top} setting={`${at.k}|${at.seed}`}/>
   </>;
 }
@@ -73,14 +75,16 @@ function GridView(seen: Seen) {
 function Once({ seen: { x, d, score }, best, setting }: { seen: Seen; best: Trial; setting: string }) {
   const [looked, setLooked] = useState<string[]>([]), key = `${best.values.join()}|${setting}`, now = looked.includes(key), { learning, held } = cvParts(d, x.space.model);
   return <div className={styles.note} aria-live="polite">
-    {now ? <p>用 {learning.length} 列以「{shownSet(x.space, best.values)}」重新訓練，在測試集 {held.length} 列上的{score}是 <strong>{shown(finalScore(d, modelWith(x.space, best.values), x.metric))}</strong>；搜尋時的平均是 {shown(best.scores.mean)}。{looked.length > 1 && <> 你已經看過 {looked.length} 次測試分數：如果接著挑最好的一次，測試集就變成驗證集。</>}</p>
+    {now ? <p>用 {learning.length} 列以「{shownSet(x.space, best.values)}」重新訓練，在測試集 {held.length} 列上的{spaced(score)}是 <strong>{shown(finalScore(d, modelWith(x.space, best.values), x.metric))}</strong>；搜尋時的平均是 {shown(best.scores.mean)}。{looked.length > 1 && <> 你已經看過 {looked.length} 次測試分數：如果接著挑最好的一次，測試集就變成驗證集。</>}</p>
       : <p>測試集沒有參加搜尋。選定之後才用它評分，而且只評一次。</p>}
     {!now && <div className={base.vizControls}><button type="button" onClick={() => setLooked([...looked, key])}>用測試集評一次分</button></div>}
   </div>;
 }
 
 // ---- the same number of candidates, paired up or drawn ----------------------------------------------------------------------
-const scaleOf = (a: Axis): { axis: PlotAxis; at: (v: Value) => number } => a.range!.scale === 'log' ? { axis: logAxisFor(a.range!.lo, a.range!.hi), at: v => log10(v as number) } : { axis: axisFor(a.range!.lo, a.range!.hi), at: v => v as number };
+/** A little beyond its last tick, so the ring around a mark on the edge is whole. */
+const roomy = (a: PlotAxis): PlotAxis => ({ ...a, hi: a.hi + (a.hi - a.lo) * 0.06 });
+const scaleOf = (a: Axis): { axis: PlotAxis; at: (v: Value) => number } => a.range!.scale === 'log' ? { axis: roomy(logAxisFor(a.range!.lo, a.range!.hi)), at: v => log10(v as number) } : { axis: roomy(axisFor(a.range!.lo, a.range!.hi)), at: v => v as number };
 const axisName = (a: Axis) => SETTING_LABEL[a.setting] + (a.range?.scale === 'log' ? '（對數刻度）' : '');
 function RandomView(seen: Seen) {
   const { x, at, grid, score, pickFolds, pickDraw } = seen, drawn = useMemo(() => randomOf(x.space, grid.length, at.draw), [x, grid, at.draw]), tried = [useSearch(seen, grid), useSearch(seen, drawn)];
@@ -95,7 +99,7 @@ function RandomView(seen: Seen) {
       <p className={base.muted}>外圈是各自最好的一組。</p>
       <div aria-live="polite"><div className={styles.tableWrap} tabIndex={0} role="region" aria-label="兩種搜尋的比較"><table className={styles.table}>
         <caption>同樣試 {grid.length} 組，用同樣的折</caption>
-        <thead><tr>{['搜尋', ...x.space.axes.map(a => `${SETTING_LABEL[a.setting]}試了幾個值`), '最好的一組', score].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <thead><tr>{['搜尋', ...x.space.axes.map(a => `試了幾個${SETTING_LABEL[a.setting]}`), '最好的一組', score].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{tried.map((t, way) => <tr key={way}><th scope="row">{names[way]}</th>{x.space.axes.map((a, i) => <td key={a.setting} data-number>{new Set(t!.map(c => c.values[i])).size}</td>)}<td>{shownSet(x.space, t![best[way]!].values)}</td><td data-number>{shown(t![best[way]!].scores.mean)}</td></tr>)}</tbody>
       </table></div></div>
       <details className={base.details}><summary>隨機抽到的每一組</summary><Tried seen={seen} trials={tried[1]!}/></details></>}
@@ -114,8 +118,8 @@ function ProgressView(seen: Seen) {
   const means = trials.flatMap(t => t.scores.mean === undefined ? [] : [t.scores.mean]), steps = so.flatMap((v, i) => v === undefined ? [] : [...i && so[i - 1] !== undefined && so[i - 1] !== v ? [{ x: i + 1, y: so[i - 1]! }] : [], { x: i + 1, y: v }]);
   return <>
     <div className={styles.controls}>{pickTries}{pickDraw}{pickFolds}</div>
-    <p role="status" aria-live="polite">試了 {trials.length} 組，訓練 {fitsOf(trials.length, folds.length)} 次；最好的平均{score}從第 1 組的 {shown(so[0])} 變成 <strong>{shown(last)}</strong>。</p>
-    <Plot x={axisFor(0, trials.length)} y={axisFor(low(means), high(means))} xName="試到第幾組" yName={score} label={`每一組的平均${score}，以及到目前為止最好的；數字見下方表格`}>{(px, py) => <>
+    <p role="status" aria-live="polite">試了 {trials.length} 組，訓練 {fitsOf(trials.length, folds.length)} 次；最好的平均{spaced(score)}從第 1 組的 {shown(so[0])} 變成 <strong>{shown(last)}</strong>。</p>
+    <Plot x={axisFor(0, trials.length)} y={axisFor(low(means), high(means))} xName="試到第幾組" yName={score} label={`每一組的平均${spaced(score)}，以及到目前為止最好的；數字見下方表格`}>{(px, py) => <>
       <g className={styles.point} data-series={1}>{trials.map((t, i) => t.scores.mean !== undefined && <g key={i}>{MARKERS[1](px(i + 1), py(t.scores.mean))}</g>)}</g>
       <polyline points={polyline(steps, px, py)} className={styles.series} data-series={0}/></>}</Plot>
     <Legend label="越試越多的圖例" items={[{ name: '到目前最好的', kind: 0, line: true }, { name: '這一組的平均', kind: 1 }]}/>
@@ -133,7 +137,7 @@ function NestedView(seen: Seen) {
     <div className={styles.controls}>{pickFolds}</div>
     <div aria-live="polite"><div className={styles.tableWrap} tabIndex={0} role="region" aria-label="兩種估計"><table className={styles.table}>
       <caption>{grid.length} 組設定</caption>
-      <thead><tr>{['做法', `平均${score}`, '訓練次數'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+      <thead><tr>{['做法', `平均${spaced(score)}`, '訓練次數'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
       <tbody><tr><th scope="row">搜尋時最好的一組</th><td data-number>{shown(top.scores.mean)}</td><td data-number>{fitsOf(grid.length, folds.length)}</td></tr>
         <tr><th scope="row">巢狀交叉驗證</th><td data-number>{shown(own.scores.mean)}</td><td data-number>{nestedFits(grid.length, folds.length, x.inner)}</td></tr></tbody>
     </table></div></div>

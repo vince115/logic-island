@@ -223,9 +223,10 @@ export function decisionAt(clf: Classifier, x: readonly number[]): number {
 export function classify(clf: Classifier, x: readonly number[]): Verdict {
   const m = clf.spec.model;
   if (m.kind === 'knn') {
-    const kept = keepNearest(m.k), near = () => Array.from(kept.index.subarray(0, kept.count()), i => clf.train[i].y);
+    const kept = keepNearest(m.k), votes = clf.classes.map(() => 0);
     findNearest(clf, scale(clf, x), m.metric, kept);
-    return { said: vote(clf, kept), probabilities: clf.classes.map((_, k) => near().filter(y => y === k).length / kept.count()) };
+    for (let i = 0; i < kept.count(); i++) votes[clf.train[kept.index[i]].y]++;
+    return { said: vote(clf, kept), probabilities: votes.map(n => n / kept.count()) };
   }
   if (m.kind === 'svm') { const decision = decisionAt(clf, x); return { said: decision > 0 ? 1 : 0, decision }; }
   const probabilities = softmax(scoresOf(clf, x));
