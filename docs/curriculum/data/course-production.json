@@ -1447,7 +1447,7 @@
       ],
       "commit": "b41ba2b",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-5c 一節。",
-      "notes": "ML-5c：機器學習島再開放 ML18，用新的引擎階段 ENG-ML7c（ME5 的第三部分，src/lib/ml/pca.ts）：共變異數矩陣的 Jacobi 特徵分解、解釋變異比例、分數、負荷量、重建與重建誤差、任一方向上的變異數；主成分的方向或正負號、或要保留的比例取決於捨入時查詢拒絕。data-explorer 多了 pca 探索器（轉方向、解釋變異、2D 投影、負荷量、重建、資料表，共用縮放）。ML18 主成分分析 PCA（60 分，進階：變異最大的方向、標準化的影響、留幾個主成分、投影與負荷量、重建誤差、和 t-SNE／UMAP 的用途比較）。5 個範例與 3 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行；引擎與 sklearn.decomposition.PCA 的方向（含正負號）、變異數、比例、分數、還原值與所需個數相同。t-SNE／UMAP 只作概念比較，不執行、不加套件。"
+      "notes": "ML-5c：機器學習島再開放 ML18，用新的引擎階段 ENG-ML7c（ME5 的第三部分，src/lib/ml/pca.ts）：共變異數矩陣的 Jacobi 特徵分解、解釋變異比例、分數、負荷量、重建與重建誤差、任一方向上的變異數；主成分的方向或正負號、或要保留的比例取決於捨入時查詢拒絕。data-explorer 多了 pca 探索器（轉方向、解釋變異、2D 投影、負荷量、重建、資料表，共用縮放）。ML18 主成分分析 PCA（60 分，進階：變異最大的方向、標準化的影響、留幾個主成分、投影與負荷量、重建誤差、和 t-SNE／UMAP 的用途比較）。5 個範例與 3 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行；引擎與 sklearn.decomposition.PCA 的方向（含正負號）、變異數、比例、分數、還原值與所需個數相同。t-SNE／UMAP 只作概念比較，不執行、不加套件。同一個 PR 讓 ML01–ML18 的探索器在水合之前停用控制項並說明原因，圖與表格照常可讀（ML7C §3）。"
     }
   ]
 }
