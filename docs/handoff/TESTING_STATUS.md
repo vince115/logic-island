@@ -82,6 +82,18 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ML-5b：ENG-ML7b 階層式與密度分群、ML17（2026-12-12，批次 106，`ml/11-density`，從 `ml/10-clustering` 開始、同步到 main `d221053`（#202），387 → 388）
+- 範圍：引擎階段 ENG-ML7b（`src/lib/ml/density.ts`：single／complete／average／ward 的凝聚式分群、切成 k 群、樹狀圖的葉子順序、DBSCAN、k-距離；平手或 `eps` 等於某兩點的距離時查詢拒絕），`clustering-explorer` 多了 hierarchy 與 density 兩種探索器，規格 [ML7B](../curriculum/ML7B_HIERARCHY_DENSITY_EXPLORER.md)；課程 ML17「階層式與密度分群」（60 分鐘，3 個互動、5 個 Python 範例、7 個互動練習、3 個程式練習、8 題測驗），放在單元「分群」。
+- 引擎測試：`ml-density`（18 項）、`hierarchy-density-explorer-dom`（13 項）通過。`python-science`：和 `AgglomerativeClustering` 比對 6 種設定的合併距離（rtol 1e-10）與 k ＝ 2…6 的分法，和 `DBSCAN`、`NearestNeighbors` 比對 4 組 `eps`／`min_samples` 的標籤、核心點（完全相同）與 k-距離（1e-12）。比對前先斷言沒有平手、沒有兩點的距離等於 `eps`；既有的 `shoppers` 資料四捨五入後會平手，所以另做連續值的 `walkers`，沒有放寬比對。ML17 的範例與程式 8 項（兩個雜湊種子、處理器差異檢查）。
+- Gates（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境）：248 檔，7642 passed／10 skipped／1 failed：`tests/world-review.test.tsx` 的 release build 一項在 5046 ms 逾時（5000 ms 上限，當時整台機器的負載平均約 13），不是斷言失敗；這個分支沒有改世界頁。單獨重跑那一檔 3 次都通過（那一項 2.0–2.4 秒），沒有改測試或上限。
+  - **Production build** 425 頁，洩題掃描 clean。初始 JavaScript 和 main `d221053`（檔案內容同 `a25bd02`）的 build（424 頁）相比：既有的 387 個課程頁 +0 B，37 頁完全相同，多出 ML17 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：285 passed／1 skipped／0 failed。
+  - ML17 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時的互動時間：190 次互動最慢 27 ms（預算 100 ms）。
+- 看畫面時修正兩處：樹狀圖的說明把閱讀方向寫反；在 k-距離圖挑好的 `eps` 切到 DBSCAN 會跳回預設值，改為各檢視共用。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器、本機的完整 E2E。
+
 ### ML-5a：ENG-ML7a k-means 互動與 ML16（2026-12-12，批次 105，`ml/10-clustering`，從 `ml/9-features` `8f5c4ae` 開始、同步到 main `4b7f49a`（#201），386 → 387）
 - 範圍：引擎階段 ENG-ML7a（`src/lib/ml/cluster.ts`：Lloyd 的指派與更新、一樣近時給編號小的群、課程指定的起點或每一步抽一個候選的 k-means++、多次起點取慣性最小、標準化、慣性、輪廓係數、k ＝ 1…8 的手肘；平手、空群、重來時慣性一樣但分法不同時查詢拒絕），新的活動 `clustering-explorer` 與 cluster 探索器（一步一步、手肘圖、輪廓係數、資料表，由 `ml-entry` 延遲載入），規格 [ML7A](../curriculum/ML7A_CLUSTERING_EXPLORER.md)；課程 ML16「k-means 分群」（60 分鐘，3 個互動、5 個 Python 範例、7 個互動練習、3 個程式練習、8 題測驗），新單元「分群：讓資料自己長出群」。
 - 引擎測試：`ml-cluster`（15 項）、`cluster-explorer-dom`（8 項）、`ml-engine` 通過。`python-science`：引擎和 `KMeans`（同一個起點、`n_init=1`、`algorithm="lloyd"`、`tol=0`）比對標籤、中心、慣性、輪數與 `silhouette_samples`，五種設定都在 1e-12 以內，比對前先斷言 `clusteringDoubt` 為空；`StandardScaler` 一項；ML16 的範例與程式 8 項。

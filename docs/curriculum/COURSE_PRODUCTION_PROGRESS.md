@@ -118,7 +118,7 @@
 | 101 | 2026-12-12 | ML14 | `79c35d5` | #197 | `e8b0c8c` | 見 docs/handoff/TESTING_STATUS.md 的 ML-4b 一節。 |
 | 102 | 2026-12-12 | ML15 | `482b656` | #199 | `2d9e299` | 見 docs/handoff/TESTING_STATUS.md 的 ML-4c 一節。 |
 | 103 | 2026-12-12 | MIS15、MIS16 | `9221e22` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 MIS-4a 一節。 |
-| 105 | 2026-12-12 | ML16 | `e60030d` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-5a 一節。 |
+| 105 | 2026-12-12 | ML16 | `e60030d` | #202 | `d221053` | 見 docs/handoff/TESTING_STATUS.md 的 ML-5a 一節。 |
 | 106 | 2026-12-12 | ML17 | `675d274` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-5b 一節。 |
 
 ## 各區域與島嶼
@@ -403,7 +403,7 @@
 | ML13 | 梯度提升 | 完成 | 100% | 活動 decision-tree-explorer | 通過 | `17f5a37` | 已發布 |
 | ML14 | 支援向量機 SVM | 完成 | 100% | 活動 classification-explorer | 通過 | `79c35d5` | 已發布 |
 | ML15 | 特徵工程 | 完成 | 100% | 活動 data-explorer | 通過 | `482b656` | 已發布 |
-| ML16 | k-means 分群 | 完成 | 100% | 活動 clustering-explorer | 通過 | `e60030d` | 已完成（待合併） |
+| ML16 | k-means 分群 | 完成 | 100% | 活動 clustering-explorer | 通過 | `e60030d` | 已發布 |
 | ML17 | 階層式分群與 DBSCAN | 完成 | 100% | 活動 clustering-explorer | 通過 | `675d274` | 已完成（待合併） |
 | ML18 | 主成分分析 PCA | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | ML19 | 模型評估指標 | 規劃中 | 大綱 | — | — | — | 規劃中 |

@@ -65,5 +65,5 @@ ME5 的第二個引擎階段，給 ML17「階層式分群與 DBSCAN」。第一�
 ## 5. 測試
 
 - `tests/ml-density.test.ts`：Lance–Williams 的四種 linkage、平手的兩種情形、DBSCAN 的核心／邊界／雜訊、邊界點歸屬、`eps` 邊界、k-距離、查詢與探索器的規則。
-- `tests/hierarchy-explorer-dom.test.tsx`、`tests/density-explorer-dom.test.tsx`：每個檢視、控制項標籤、表格、伺服器與瀏覽器輸出相同。
+- `tests/hierarchy-density-explorer-dom.test.tsx`：每個檢視、控制項標籤、表格、伺服器輸出兩次相同、`eps` 與 `minSamples` 在檢視之間共用。
 - `tests/python-science.test.ts`：§2 的 scikit-learn 比對。
