@@ -1515,6 +1515,17 @@
       "commit": "ecba5eb",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-6d、ML-7a 兩節。",
       "notes": "ML-6d：機器學習島再開放 ML22，用新的引擎階段 ENG-ML8d（ME6 的第四部分，src/lib/ml/tune.ts）：網格搜尋與隨機搜尋（一般與對數尺度）、每一組設定在同樣的折上的平均與標準差、訓練次數、巢狀交叉驗證；第一名同分、或有一折訓練不出模型時查詢拒絕。metric-explorer 多了 tune 探索器（網格搜尋、網格與隨機、越試越多、分數可信嗎、資料表）。ML22 超參數調整（75 分，進階：參數與超參數、網格與訓練次數、隨機搜尋與對數尺度、最好的分數為什麼偏樂觀、巢狀交叉驗證、預算與何時該停）。3 個範例與 2 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行；每一組的平均與標準差、最好的一組、巢狀每一外折的選擇和 GridSearchCV 相同。貝氏最佳化與逐次減半只比較成本與效益，頁面明說沒有實作。ML-7a：同一批再開放 ML23，用 ENG-ML9a（ME7 的第一部分，src/lib/ml/pipe.ts）：補值、標準化、類別轉 0／1 欄、選欄與模型串成一條流程，放在折內或切折之前的分數，以及三條流程的多數決、平均機率與堆疊；取決於捨入時查詢拒絕。metric-explorer 多了 pipeline 探索器（一步一步看、折內與折外、三個模型一起答、資料表）。ML23 scikit-learn Pipeline 與模型組合（75 分，進階：fit 與 predict、ColumnTransformer 與沒看過的類別、折外選欄的洩漏、投票與堆疊何時有用、連前處理一起搜尋、存檔載入與版本）。4 個範例與 2 題程式練習同樣由 CI 實際執行；每一步、每一折分數、兩種投票與堆疊和 scikit-learn 相同。存檔與載入只在 Python 範例實際做，頁面不模擬。"
+    },
+    {
+      "id": 112,
+      "date": "2026-12-12",
+      "lessons": [
+        "ML24",
+        "ML25"
+      ],
+      "commit": "e2980e9",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-7b、ML-7c 兩節。",
+      "notes": "ML-7b：機器學習島再開放 ML24，用新的引擎階段 ENG-ML9b（ME7 的第二部分，src/lib/ml/explain.ts）：係數、樹的重要性、排列重要性、精確的 Shapley 值（最多 8 個特徵）、部分依賴與分組比較。classification-explorer 多了 explain 探索器。ML24 模型可解釋性（75 分，進階，沒有 Python；shap 套件只在課文提到）。ML-7c：ML25 機器學習島綜合專題（90 分，進階，challenge-stages 六個關卡），沿用既有的六種探索器，沒有新的引擎；3 個範例與 2 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行。驗證規則只讓專題在 python-code 與 ml-explorer 之外多一個 visualization。機器學習島 25 堂全部寫完。"
     }
   ]
 }

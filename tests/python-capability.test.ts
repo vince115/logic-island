@@ -69,8 +69,10 @@ describe('the python-code capability', () => {
       // AIF-1: the AI foundations island's lessons are python-code; GEN-1: so is a language-model lesson whose blueprint
       // exercise is code-python, which pairs Python with its explorer (exactly python-code and llm-explorer); OPS-1: the
       // ai-engineering island's serving API and model gateway (OPS02, OPS03) are python-code alone; ML-1: so is a
-      // machine-learning lesson with Python, beside its data explorer (exactly python-code and ml-explorer).
+      // machine-learning lesson with Python, beside its data explorer (exactly python-code and ml-explorer);
+      // ML-7c: the island's capstone, ML25 alone, adds its stages.
       expect(l.capabilities.includes('python-code'), l.lessonId).toBe(l.islandId === 'ai-foundations' || l.capabilities.join() === 'python-code,llm-explorer' || l.capabilities.join() === 'python-code,ml-explorer'
+        || (l.lessonId === 'ML25' && l.capabilities.join() === 'python-code,ml-explorer,visualization')
         || (l.islandId === 'ai-engineering' && l.capabilities.join() === 'python-code'));
       if (l.capabilities.includes('program-code')) expect(l.supportedLanguages.slice(0, 3), l.lessonId).toEqual(['C++', 'Java', 'Python']);
       const c = curriculum.contents[l.lessonId];
