@@ -1,5 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
-import { isSiteConsoleError, isSitePageError, notKeyboard, pickByTyping, trackNavigation, typeKeys } from './browser-input';
+import { focusReady, isSiteConsoleError, isSitePageError, notKeyboard, pickByTyping, trackNavigation, typeKeys } from './browser-input';
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { getIsland } from '@/content/world';
 import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
@@ -126,12 +126,12 @@ function typeAhead(options: readonly string[], target: string) {
 async function setControl(page: Page, box: Locator, c: WebControl, from: WebDesignValue, to: WebDesignValue) {
   const f = controlFields(box, c);
   if (c.input === 'color') {
-    await f.value.focus();
+    await focusReady(f.value);
     await page.keyboard.press('ControlOrMeta+A');
     await page.keyboard.type(String(to));
   } else if (c.input === 'length' || c.input === 'number') {
     const steps = Math.round((Number(to) - Number(from)) / c.step);
-    await f.slider!.focus();
+    await focusReady(f.slider!);
     for (let i = 0; i < Math.abs(steps); i++) await page.keyboard.press(steps > 0 ? 'ArrowRight' : 'ArrowLeft');
     await expect(f.slider!, c.id).toHaveAttribute('aria-valuetext', formatValue(c, to));
   } else if (c.input === 'keyword' || c.input === 'token') {
@@ -142,7 +142,7 @@ async function setControl(page: Page, box: Locator, c: WebControl, from: WebDesi
     await expect(f.value.locator('option'), c.id).toHaveText(options);
     await pickByTyping(page, f.value, typeAhead(options, formatValue(c, to)), String(to));
   } else {
-    await f.value.focus();
+    await focusReady(f.value);
     const text = cssValue(c, to)!;
     if (!(await typeKeys(page, text))) {
       notKeyboard(page, `typing 「${text}」 into ${c.id} (no key events for these characters), inserted as text`);
@@ -282,7 +282,7 @@ test('網頁課的練習（WEB02）：只用鍵盤也能操作；Tab 不會困�
   await page.goto(`/curriculum/${lesson.slug}`);
   const box = exerciseBox(page, exercise);
   const editor = box.getByRole('textbox').first();
-  await editor.focus();
+  await focusReady(editor);
   await page.keyboard.press('Tab');
   await expect(box.getByRole('button', { name: '執行' })).toBeFocused();
   await page.keyboard.press('Tab');

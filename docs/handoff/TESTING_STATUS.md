@@ -92,6 +92,9 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **和 ML 探索器的載入前停用一起**（main `512a44d`，389 堂）：`explorer-hydration`、`ml-lessons`、`preview-focus`、`exercise-hydration`、`reduced-motion`，桌機與手機 136 passed、0 failed。
 - **初始 JS**（課程頁，gzip）：933,216 → 937,971 B（+4,755 B，約 0.5%，15 → 16 個檔案，#204 與 `06b165c` 的建置）；首頁與目錄頁不變。框架裡執行的程式和課程頁的程式一起載入。
 - **`reduced-motion.spec.ts` 在 GitHub 失敗**（main `3f2c4372`，桌機）：測試問題，不是轉場回來了。測試在 React 接手之前把圖加進 `main`，React 回報水合不符（#418）並重畫整頁，圖就不在文件裡了。延後載入程式可以重現，量到的值和 GitHub 相同。改成在 SA09 等「提交答案」可以按再加入，並斷言圖仍在頁面上。CPU 降速 6 倍 40 次、20 倍 12 次、程式延遲載入 20 次都通過；拿掉 `globals.css` 的 SVG 規則時 4／4 失敗。e2e 裡沒有其他測試在水合之前往 React 的節點加東西。
+- **WEB02 的鍵盤測試在 GitHub 失敗**（main `512a44d`，桌機，「執行」一直沒有焦點）：也是測試問題，不是預覽搶焦點。練習在水合之前停用（#204），Playwright 的 `focus()` 不像 `click()`、`fill()` 會等控制項可以用，焦點沒有進編輯器，Tab 就到了頁面開頭的「跳至主要內容」。
+  - 沒有 FIX-FOCUS 的建置（#204）上，WEB02 載入 40 次，框架 0 次拿走焦點（這堂課的預覽沒有測試檔，也不呼叫 `focus()`）；扣住程式或 CPU 降速 20 倍時 20／20 重現。
+  - 修正：`e2e/browser-input.ts` 的 `focusReady` 先等控制項可以用再取得焦點。查過全部 spec，同一類的還有 DB08 的 ER 練習與建圖編輯器的測試；`pickByTyping`、建圖與個案的 `press`、設計面板的 `setControl` 一起改用。降速 20 倍時三個舊測試各 2／2 失敗，新的各 2／2 通過。本來就可以用的控制項（範例、步驟按鈕）行為不變，所以不會蓋住第二個 PR 要處理的缺口。
 - **逾時的調查**：同一個 commit（`278f597`）的 Vitest 第一次有 4 項超過 5 秒（KUB09、KUB10、KUB12 的「validated on its own first」，5.2～6.2 秒），當時同一台機器另有兩個工作、負載約 15；單獨重跑 7,489 passed、0 failed。main 的 #207 之後讓這類檢查不重算。
 - 沒有涵蓋：真機、安裝版的 Safari 與 Firefox、螢幕閱讀器、本機的完整 E2E。
 
