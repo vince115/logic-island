@@ -70,15 +70,21 @@ export function crossEntropy(scores: readonly number[], y: number): number {
 export function fitLogistic(X: readonly (readonly number[])[], y: readonly number[], classes: number, penalty: number, weight?: readonly number[]): { weights: number[]; bias: number }[] | undefined {
   const p = X[0]?.length ?? 0, q = p + 1, free = classes === 2 ? [1] : Array.from({ length: classes }, (_, k) => k), size = free.length * q;
   let theta = new Array<number>(size).fill(0);
-  const scores = (t: readonly number[], x: readonly number[]) => {
-    const z = new Array<number>(classes).fill(0);
-    free.forEach((k, f) => { let s = t[f * q + p]; for (let j = 0; j < p; j++) s += t[f * q + j] * x[j]; z[k] = s; });
-    return z;
-  };
   const biases = (t: readonly number[]) => free.reduce((s, _, f) => s + t[f * q + p], 0);
+  // Each row's probabilities where the loss was last taken. The next round needs them there, so they are worked out once;
+  // plain loops, as a page trains hundreds of these for one click. The same sums in the same order as softmax and crossEntropy.
+  const P = X.map(() => new Array<number>(classes).fill(0)), z = new Array<number>(classes).fill(0);
   const loss = (t: readonly number[]) => {
     let s = 0;
-    X.forEach((x, i) => { s += (weight ? weight[i] : 1) * crossEntropy(scores(t, x), y[i]); });
+    for (let i = 0; i < X.length; i++) {
+      const x = X[i], pr = P[i];
+      for (let f = 0; f < free.length; f++) { let v = t[f * q + p]; for (let j = 0; j < p; j++) v += t[f * q + j] * x[j]; z[free[f]] = v; }
+      let top = -Infinity, total = 0;
+      for (let k = 0; k < classes; k++) if (z[k] > top) top = z[k];
+      for (let k = 0; k < classes; k++) { pr[k] = z[k] === top ? 1 : exp(z[k] - top); total += pr[k]; }
+      s += (weight ? weight[i] : 1) * (log(total) - (z[y[i]] - top));
+      for (let k = 0; k < classes; k++) pr[k] /= total;
+    }
     for (let i = 0; i < size; i++) if (i % q !== p) s += penalty * t[i] * t[i] / 2;
     // With every class free, adding a number to every bias changes nothing: this picks the biases that add up to 0.
     return free.length > 1 ? s + biases(t) * biases(t) / 2 : s;
@@ -86,17 +92,17 @@ export function fitLogistic(X: readonly (readonly number[])[], y: readonly numbe
   let now = loss(theta);
   for (let round = 0; round < 100; round++) {
     const g = new Array<number>(size).fill(0), H = Array.from({ length: size }, () => new Array<number>(size).fill(0));
-    X.forEach((x, i) => {
-      const pr = softmax(scores(theta, x)), w = weight ? weight[i] : 1;
-      free.forEach((k, a) => {
-        const e = w * (pr[k] - (y[i] === k ? 1 : 0));
+    for (let i = 0; i < X.length; i++) {
+      const x = X[i], pr = P[i], w = weight ? weight[i] : 1;
+      for (let a = 0; a < free.length; a++) {
+        const k = free[a], e = w * (pr[k] - (y[i] === k ? 1 : 0));
         for (let j = 0; j < q; j++) g[a * q + j] += e * (j < p ? x[j] : 1);
-        free.forEach((l, b) => {
-          const c = w * pr[k] * ((k === l ? 1 : 0) - pr[l]);
+        for (let b = 0; b < free.length; b++) {
+          const c = w * pr[k] * ((k === free[b] ? 1 : 0) - pr[free[b]]);
           for (let j = 0; j < q; j++) for (let m = 0; m < q; m++) H[a * q + j][b * q + m] += c * (j < p ? x[j] : 1) * (m < p ? x[m] : 1);
-        });
-      });
-    });
+        }
+      }
+    }
     const all = free.length > 1 ? biases(theta) : 0;
     for (let i = 0; i < size; i++) if (i % q !== p) { g[i] += penalty * theta[i]; H[i][i] += penalty; } else if (free.length > 1) {
       g[i] += all;

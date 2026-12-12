@@ -31,7 +31,9 @@ const balanced = (x: BalanceExplorer, spec: ClassificationSpec, way: BalanceWay,
 export function BalanceExplorerView({ explorer, dataset: d }: { explorer: BalanceExplorer; dataset: MlDataset }) {
   const start: Setting = { model: 0, way: explorer.ways[0], seed: explorer.seed, step: Math.round(explorer.threshold * 20) };
   const [view, setView] = useState<BalanceView>(explorer.views[0]), [own, setAt] = useState(start), set = (part: Partial<Setting>) => setAt({ ...own, ...part });
-  const spec = explorer.models[own.model].classification, usable = explorer.ways.filter(w => w !== 'weight' || spec.model.kind === 'logistic'), ways = view === 'leak' ? usable.filter(w => w !== 'none' && w !== 'weight') : usable;
+  const spec = explorer.models[own.model].classification, weighs = spec.model.kind === 'logistic', leak = view === 'leak';
+  // Memoized: the views train their models again whenever this list is a new one, which a moved threshold must not cause.
+  const ways = useMemo(() => explorer.ways.filter(w => w === 'weight' ? weighs && !leak : w !== 'none' || !leak), [explorer.ways, weighs, leak]);
   const at = ways.includes(own.way) ? own : { ...own, way: ways[0] }, first = explorer.models[0].classification, [no, yes] = classesOf(d, first), threshold = at.step / 20;
   const parts = useMemo(() => cvParts(d, { type: 'classification', spec: first }), [d, first]);
   const folds = useMemo(() => {

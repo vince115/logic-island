@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BalanceExplorerView, WAY_LABEL } from '@/components/curriculum/balance-explorer';
 import { classWeights } from '@/lib/ml/balance';
 import { classOf, confusionAt } from '@/lib/ml/classification';
@@ -9,6 +9,9 @@ import { foldAucs, foldsOf, learningRows, outOfFold, resampledFirst, trainedOn }
 import { BALANCE_VIEWS, BALANCE_WAYS, balanceOf, type BalanceExplorer, type BalanceWay } from '@/lib/ml/lesson';
 import { rateOf } from '@/lib/ml/metrics';
 import { rare, rareSpec } from './support/ml-fixture';
+
+// The real functions, counted.
+vi.mock('@/lib/ml/cv', async original => { const cv = await original<typeof import('@/lib/ml/cv')>(); return { ...cv, outOfFold: vi.fn(cv.outOfFold) }; });
 
 /* ENG-ML8c: the imbalance explorer shows what src/lib/ml/balance.ts and cv.ts compute; controls are labelled, charts named. */
 afterEach(cleanup);
@@ -49,6 +52,14 @@ describe('the imbalance explorer', () => {
     expect(body('每一種做法的分數')).toEqual(BALANCE_WAYS.map(w => line(w)));
     set('模型', '1');
     expect(body('每一種做法的分數')).toEqual(BALANCE_WAYS.filter(w => w !== 'weight').map(w => line(w, one)));
+  });
+  it.each(['compare', 'leak'] as const)('%s: moving the threshold trains nothing again; another seed does', view => {
+    render(<BalanceExplorerView explorer={{ ...x, views: [view] }} dataset={d}/>);
+    vi.mocked(outOfFold).mockClear();
+    for (const step of ['3', '8', '19']) set('決策門檻', step);
+    expect(outOfFold).not.toHaveBeenCalled();
+    set('亂數種子', '9');
+    expect(outOfFold).toHaveBeenCalled();
   });
   it('inside the folds against before them, and the test part', () => {
     render(<BalanceExplorerView explorer={{ ...x, views: ['leak', 'points'], models: [x.models[1]], ways: ['none', 'over', 'smote'] }} dataset={d}/>);
