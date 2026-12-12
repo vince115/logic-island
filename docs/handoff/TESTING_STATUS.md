@@ -95,9 +95,9 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **WEB02 的鍵盤測試在 GitHub 失敗**（main `512a44d`，桌機，「執行」一直沒有焦點）：也是測試問題，不是預覽搶焦點。練習在水合之前停用（#204），Playwright 的 `focus()` 不像 `click()`、`fill()` 會等控制項可以用，焦點沒有進編輯器，Tab 就到了頁面開頭的「跳至主要內容」。
   - 沒有 FIX-FOCUS 的建置（#204）上，WEB02 載入 40 次，框架 0 次拿走焦點（這堂課的預覽沒有測試檔，也不呼叫 `focus()`）；扣住程式或 CPU 降速 20 倍時 20／20 重現。
   - 修正：`e2e/browser-input.ts` 的 `focusReady` 先等控制項可以用再取得焦點。查過全部 spec，同一類的還有 DB08 的 ER 練習與建圖編輯器的測試；`pickByTyping`、建圖與個案的 `press`、設計面板的 `setControl` 一起改用。降速 20 倍時三個舊測試各 2／2 失敗，新的各 2／2 通過。本來就可以用的控制項（範例、步驟按鈕）行為不變，所以不會蓋住第二個 PR 要處理的缺口。
-- **完整檢查**（併入 main `16c8c42f`，392 堂）：`tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；Vitest 255 個檔案 7,624 passed、0 failed、235 skipped（本機沒有 numpy，`python-science` 由 CI 跑）；build 424 頁；相關的 E2E（Chromium，桌機與手機）639 passed、1 skipped、0 failed；FE12 再跑 130 次，文字都沒有遺失、焦點 0 次被拿走；洩題掃描 clean。
+- **完整檢查**（併入 main `16c8c42f`，392 堂）：`tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；Vitest 255 個檔案 7,624 passed、0 failed、235 skipped（多數是 `python-science`：本機沒有 numpy，由 CI 跑）；build 424 頁；相關的 E2E（Chromium，桌機與手機）639 passed、1 skipped、0 failed；FE12 再跑 130 次，文字都沒有遺失、焦點 0 次被拿走；洩題掃描 clean。
   - 每一堂 web-code 課的檢查：WebKit 92 passed、2 failed（RWD10、UI07），Firefox 90 passed、4 failed（MOB06、RWD07、RWD09、RWD11），和修正前就有的相同。
-  - 之後只改了測試（`focusReady`），改到的 4 個 spec 加上 `preview-focus`、`reduced-motion` 再跑一次：@@RUN9@@。
+- **併入 main `22aac59`（ML19，393 堂）並改了測試（`focusReady`）之後**重跑：`tsc` 0；ESLint 0 errors、12 warnings；Vitest 258 個檔案 7,658 passed、0 failed、238 skipped（229 項是 `python-science`，9 項是 `trials` 依環境略過的）；build 425 頁；改到的 4 個 spec 加上 `preview-focus`、`reduced-motion`，桌機與手機 504 passed、0 failed。WebKit、Firefox 與 FE12 的 130 次沒有重跑：ML19 沒有改到 web-code 的程式。之後併入的 main `0f1d021` 只有文件。
 - **逾時的調查**：同一個 commit（`278f597`）的 Vitest 第一次有 4 項超過 5 秒（KUB09、KUB10、KUB12 的「validated on its own first」，5.2～6.2 秒），當時同一台機器另有兩個工作、負載約 15；單獨重跑 7,489 passed、0 failed。main 的 #207 之後讓這類檢查不重算。
 - 沒有涵蓋：真機、安裝版的 Safari 與 Firefox、螢幕閱讀器、本機的完整 E2E。
 
