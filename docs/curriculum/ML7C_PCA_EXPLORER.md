@@ -2,7 +2,7 @@
 
 > 日期 2026-12-12。給 ML18「主成分分析 PCA」。前兩部分是 [ML7A](ML7A_CLUSTERING_EXPLORER.md)（k-means）與 [ML7B](ML7B_HIERARCHY_DENSITY_EXPLORER.md)（階層式分群與 DBSCAN）。分支 `ml/12-pca`，疊在 `ml/11-density`（ML17，PR #203）上。活動是既有的 `data-explorer`（`ml-explorer` 能力），沒有新的課程能力、活動或 Python 環境。
 >
-> 狀態：引擎、查詢、探索器與測試已完成；ML18 課文（批次 107）還沒做。
+> 狀態：引擎、查詢、探索器、測試與 ML18 課文（批次 107）已完成；共用外框的 `HydrationGate` 等 PR #204 合併。
 
 ## 1. 範圍
 
