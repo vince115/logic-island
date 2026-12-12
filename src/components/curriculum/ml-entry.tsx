@@ -29,6 +29,9 @@ const MarginExplorerView = dynamic(() => import('./margin-explorer').then(m => m
 const FeatureExplorerView = dynamic(() => import('./feature-explorer').then(m => m.FeatureExplorerView));
 /** ENG-ML7a (ME5): k-means. */
 const ClusterExplorerView = dynamic(() => import('./cluster-explorer').then(m => m.ClusterExplorerView));
+/** ENG-ML7b (ME5): agglomerative clustering and DBSCAN. */
+const HierarchyExplorerView = dynamic(() => import('./hierarchy-explorer').then(m => m.HierarchyExplorerView));
+const DensityExplorerView = dynamic(() => import('./density-explorer').then(m => m.DensityExplorerView));
 
 export type MlPartProps = { explorer: MlExplorer; dataset: MlDataset } | { exercise: MlExercise };
 
@@ -44,6 +47,8 @@ export function MlPart(props: MlPartProps) {
     case 'margin': return <MarginExplorerView explorer={x} dataset={dataset}/>;
     case 'feature': return <FeatureExplorerView explorer={x} dataset={dataset}/>;
     case 'cluster': return <ClusterExplorerView explorer={x} dataset={dataset}/>;
+    case 'hierarchy': return <HierarchyExplorerView explorer={x} dataset={dataset}/>;
+    case 'density': return <DensityExplorerView explorer={x} dataset={dataset}/>;
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
 }

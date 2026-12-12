@@ -6,8 +6,9 @@ import { classifyRow, classOf, decisionAt, fitClassifier, scoreClassifier, type 
 import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
-import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, shopFeatures, shopSplit, shoppers, shopping, spam, svm, tree } from './support/ml-fixture';
-import { clusteringDoubt, finalOf, kMeans, silhouettes, type ClusterSpec } from '@/lib/ml/cluster';
+import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, shopFeatures, shopSplit, shoppers, shopping, spam, svm, tree, walkers } from './support/ml-fixture';
+import { clusteringDoubt, finalOf, kMeans, silhouettes, spaceOf, type ClusterSpec } from '@/lib/ml/cluster';
+import { agglomerate, cut, dbscan, densityDoubt, hierarchyDoubt, kDistances, LINKAGES, type Linkage } from '@/lib/ml/density';
 import { derive, filterRanking, forwardPath, type FeatureStep } from '@/lib/ml/features';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
@@ -306,6 +307,52 @@ from sklearn.preprocessing import StandardScaler
 
 engine = json.loads('${JSON.stringify({ rows: rowsOf(d).map(r => [r[1], r[2]]), points: c.space.points })}')
 np.testing.assert_allclose(StandardScaler().fit_transform(np.array(engine["rows"], dtype=float)), engine["points"], rtol=1e-12, atol=1e-12)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
+// ENG-ML7b: every merge height and the cut into 2…6 clusters of the four linkages; DBSCAN's labels and core points; the
+// k-distances. Partitions are compared exactly only because no merge ties within 1e-9 and no pair of points is within
+// 1e-9 of eps (hierarchyDoubt, densityDoubt).
+describe('agglomerative clustering and DBSCAN agree with scikit-learn', () => {
+  const d = walkers();
+  const cases: [string, Linkage, 'none' | 'standard'][] = [...LINKAGES.map(l => [`${l}, standardized`, l, 'standard'] as [string, Linkage, 'standard']), ['single, unscaled', 'single', 'none'], ['average, unscaled', 'average', 'none']];
+  science.each(cases)('%s (AgglomerativeClustering)', (_, linkage, scale) => {
+    const h = agglomerate(spaceOf(d, { features: ['x', 'y'], scale }), linkage), ks = [2, 3, 4, 5, 6];
+    for (const k of ks) expect(hierarchyDoubt(h, k), `k ${k}`).toBeUndefined();
+    const engine = { points: h.space.points, heights: h.merges.map(m => m.height), cuts: ks.map(k => cut(h, k)) };
+    expect(run(`import json
+import numpy as np
+from sklearn.cluster import AgglomerativeClustering
+
+engine = json.loads('${JSON.stringify(engine)}')
+X = np.array(engine["points"])
+tree = AgglomerativeClustering(n_clusters=None, distance_threshold=0, linkage="${linkage}", compute_full_tree=True, compute_distances=True).fit(X)
+np.testing.assert_allclose(np.sort(tree.distances_), engine["heights"], rtol=1e-10, atol=1e-12)
+for k, labels in zip(range(2, 7), engine["cuts"]):
+    theirs = AgglomerativeClustering(n_clusters=k, linkage="${linkage}").fit_predict(X).tolist()
+    assert len(set(zip(theirs, labels))) == len(set(theirs)) == len(set(labels)) == k, k
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  const densities: [number, number, 'none' | 'standard'][] = [[0.15, 3, 'standard'], [0.25, 5, 'standard'], [0.6, 4, 'none'], [1.1, 6, 'none']];
+  science.each(densities)('DBSCAN eps %s, min_samples %s, %s (labels, core points, k-distances)', (eps, minSamples, scale) => {
+    const space = spaceOf(d, { features: ['x', 'y'], scale });
+    expect(densityDoubt(space, eps)).toBeUndefined();
+    const r = dbscan(space, eps, minSamples);
+    expect(r.clusters).toBeGreaterThan(0);
+    const engine = { points: space.points, labels: r.labels, core: r.kinds.flatMap((k, i) => k === 'core' ? [i] : []), kd: kDistances(space, minSamples) };
+    expect(run(`import json
+import numpy as np
+from sklearn.cluster import DBSCAN
+from sklearn.neighbors import NearestNeighbors
+
+engine = json.loads('${JSON.stringify(engine)}')
+X = np.array(engine["points"])
+model = DBSCAN(eps=${eps}, min_samples=${minSamples}).fit(X)
+assert model.labels_.tolist() == engine["labels"] and model.core_sample_indices_.tolist() == engine["core"]
+np.testing.assert_allclose(NearestNeighbors(n_neighbors=${minSamples}).fit(X).kneighbors(X)[0][:, -1], engine["kd"], rtol=1e-12, atol=1e-12)
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);
