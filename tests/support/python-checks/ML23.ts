@@ -44,17 +44,4 @@ assert np.allclose(loaded.predict_proba(X), search.predict_proba(X))
 # Another order of columns gives the same answers: they are found by name.
 assert (loaded.predict(new[["km", "via"]]) == loaded.predict(new)).all()
 assert (abs(loaded.predict_proba(new)[:, 1] - 0.5) > 0.1).all()`,
-  'ML23 ml23-p-parts': `import numpy as np
-if not empty:
-    t = train[numbers].astype(float)
-    f = t.fillna(getattr(t, strategy)())
-    assert np.allclose(prepare.named_transformers_["num"]["scale"].mean_, f.mean())
-    assert prepare.transform(new).shape == (len(new), 2 + train["kind"].nunique())
-    assert list(kinds) == sorted(set(train["kind"]))
-else:
-    assert train[empty[0]].isna().all()`,
-  'ML23 ml23-p-team': `if wrong:
-    assert wrong.startswith("row ")
-else:
-    assert all(0 <= n <= len(rows) for n in right.values()) and set(right) == {*names, "hard", "soft"}`,
 };

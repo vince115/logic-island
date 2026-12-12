@@ -259,9 +259,9 @@ best = table[:3].max(axis=0)               # the best single model each time
 for name, row in zip(scores, table):
     print(f"{name:5} mean {row.mean():.3f}",
           f" beats the best single model {int((row > best).sum()):2}/15")` }, output: 'line  mean 0.796  beats the best single model  0/15\nnear  mean 0.839  beats the best single model  0/15\nbell  mean 0.799  beats the best single model  0/15\nhard  mean 0.824  beats the best single model  5/15\nsoft  mean 0.832  beats the best single model  7/15\nstack mean 0.846  beats the best single model  8/15' },
-    { id: 'ml23-e-save', title: '連前處理一起搜尋，再存成一個檔案', description: '補平均或補中位數，配上三個 C。選出來的整條流程存檔、載入，再核對答案。檔案寫在暫時的資料夾裡，程式結束就刪除。', code: { Python: code`import tempfile
+    { id: 'ml23-e-save', title: '連前處理一起搜尋，再存成一個檔案', description: '補平均或補中位數，配上三個 C。選出來的整條流程存檔、載入，再核對答案。檔案寫在暫時的資料夾裡，程式結束就刪除。', code: { Python: code`import pickle
+import tempfile
 from pathlib import Path
-import joblib
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
@@ -290,9 +290,9 @@ search = GridSearchCV(flow, grid, cv=5).fit(X, y)
 print("settings tried:", len(search.cv_results_["params"]))
 
 with tempfile.TemporaryDirectory() as folder:
-    path = Path(folder) / "flow.joblib"
-    joblib.dump(search.best_estimator_, path)      # every step, as one file
-    loaded = joblib.load(path)                     # only files you trust
+    path = Path(folder) / "flow.pkl"
+    path.write_bytes(pickle.dumps(search.best_estimator_))  # every step, as one file
+    loaded = pickle.loads(path.read_bytes())                # only files you trust
 
 new = pd.DataFrame({"via": ["phone", "web"], "km": [np.nan, 12.0]})
 print("loaded says", loaded.predict(new), "steps", list(loaded.named_steps))
