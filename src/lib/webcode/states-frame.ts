@@ -1,4 +1,5 @@
 import type { WebRunner } from './lesson';
+import { WIDEN_SOURCE } from './widen-frame';
 
 /*
  * UI-0 (W17): forced element states, the part of the frame that does what the browser devtools' "force element state"
@@ -10,7 +11,7 @@ import type { WebRunner } from './lesson';
  * The first time a state is forced, every style sheet of the document (the page's <style> elements and style.css, which
  * webDocument writes into the document) is walked, into @media, @supports, @layer, @container and nested rules; a
  * selector that has :hover, :focus-visible, :focus or :active gets each of them widened in place to
- * `:is(:hover, [data-li-state~="hover"])`. :is() takes the specificity of its most specific argument, and both
+ * `:is(:hover, [data-li-state~="hover"])` (widen-frame.ts). :is() takes the specificity of its most specific argument, and both
  * arguments are one pseudo-class or attribute (0,1,0): the rule keeps its specificity and its place in the cascade, and
  * it still holds in the real state. In place, not as a copy after the rule, so that a negation stays right: with a copy,
  * `.a:not(:hover)` would still match a forced element through the original rule.
@@ -30,63 +31,18 @@ import type { WebRunner } from './lesson';
  *
  * The text follows harness.ts SOURCE: plain ES2017, no backtick, dollar-brace or closing script tag, whole-line comments,
  * every statement ending with a semicolon (the lines are joined into one). It uses the harness's act, outline, one,
- * acted, LIVE and NONCE, which it finds in the same scope.
+ * acted, LIVE and NONCE, and the widening functions (widen-frame.ts), which it finds in the same scope.
  */
 const REWRITE_SOURCE = String.raw`
   var STATE_PSEUDO = /^(hover|focus-visible|focus|active)(?![\w-])/i;
-  // A selector with each :hover, :focus-visible, :focus and :active widened to hold for the forced state too, or null when
-  // it has none. An escaped character is copied as it is; after a pseudo-element, up to the next combinator, nothing is
-  // widened (a pseudo-class there is not one :is() may stand for).
-  function stateSelector(text) {
-    var out = '', changed = false, after = false, i = 0, m;
-    while (i < text.length) {
-      var ch = text.charAt(i);
-      if (ch === '\\') { out += text.slice(i, i + 2); i += 2; continue; }
-      if (ch === ':' && text.charAt(i + 1) === ':') { out += '::'; i += 2; after = true; continue; }
-      if (ch === ' ' || ch === '>' || ch === '+' || ch === '~' || ch === ',' || ch === '(' || ch === ')') after = false;
-      if (ch === ':' && !after && (m = STATE_PSEUDO.exec(text.slice(i + 1)))) {
-        var name = m[1].toLowerCase();
-        out += ':is(:' + name + ', [data-li-state~="' + name + '"])';
-        i += 1 + m[1].length;
-        changed = true;
-        continue;
-      }
-      out += ch;
-      i++;
-    }
-    return changed ? out : null;
-  }
-  // Every rule of a list, and the rules inside its grouping and nested rules: a style rule's selector is widened (a rule
-  // whose new selector does not parse keeps its own). How many selectors changed.
-  function stateWalk(rules) {
-    var n = 0;
-    for (var i = 0; i < rules.length; i++) {
-      var r = rules[i];
-      if (typeof r.selectorText === 'string') {
-        var wider = stateSelector(r.selectorText);
-        if (wider !== null) { var before = r.selectorText; r.selectorText = wider; if (r.selectorText !== before) n++; }
-      }
-      var inner = null;
-      try { inner = r.cssRules; } catch (x) { inner = null; }
-      if (inner && inner.length) n += stateWalk(inner);
-    }
-    return n;
-  }
+  function stateMark(name) { return '[data-li-state~="' + name + '"]'; }
+  function stateSelector(text) { return widenSelector(text, STATE_PSEUDO, stateMark); }
+  function stateWalk(rules) { return widenRules(rules, STATE_PSEUDO, stateMark); }
 `;
 const FORCE_SOURCE = String.raw`
   var STATE_NAMES = { hover: 1, active: 1, 'focus-visible': 1 }, STATE_ORDER = ['hover', 'active', 'focus-visible', 'focus'];
   var stateSheets = new WeakSet(), stateForced = [], stateWatching = false;
-  // The document's style sheets not yet rewritten (a sheet replaced since is a new one).
-  function stateRewrite() {
-    var sheets = document.styleSheets;
-    for (var i = 0; i < sheets.length; i++) {
-      var sheet = sheets[i], rules = null;
-      if (stateSheets.has(sheet)) continue;
-      stateSheets.add(sheet);
-      try { rules = sheet.cssRules; } catch (x) { rules = null; }
-      if (rules) stateWalk(rules);
-    }
-  }
+  function stateRewrite() { widenSheets(stateSheets, STATE_PSEUDO, stateMark); }
   function stateFind(selector) { try { return document.querySelector(selector); } catch (x) { return null; } }
   // Each element's tokens, from what is forced now: written where they changed, taken away where nothing is forced.
   function stateApply() {
@@ -141,7 +97,7 @@ const FORCE_SOURCE = String.raw`
       var attrs = [];
       for (var k = 0; k < el.attributes.length && attrs.length < MAX_ATTRS; k++) {
         var a = el.attributes[k];
-        if (a.name === 'id' || a.name === 'class' || a.name === 'data-li-state') continue;
+        if (a.name === 'id' || a.name === 'class' || a.name.indexOf('data-li-') === 0) continue;
         attrs.push([a.name, a.value.length > MAX_ATTR ? a.value.slice(0, MAX_ATTR) + '…' : a.value]);
       }
       rows[i].a = attrs;
@@ -165,9 +121,9 @@ const FORCE_SOURCE = String.raw`
 `;
 const oneLine = (source: string) => source.split('\n').filter(line => !/^\s*\/\//.test(line)).map(line => line.trim()).filter(Boolean).join(' ');
 /** The rewrite alone (stateSelector, stateWalk), as one line: pure functions of a selector and of a rule list, which the tests run in Node. */
-export const HARNESS_STATE_REWRITE = oneLine(REWRITE_SOURCE);
+export const HARNESS_STATE_REWRITE = `${oneLine(WIDEN_SOURCE)} ${oneLine(REWRITE_SOURCE)}`;
 /** The states part as one line (comment lines dropped, the rest joined), like HARNESS_SOURCE: it adds no line to the document. */
-export const HARNESS_STATES = `${HARNESS_STATE_REWRITE} ${oneLine(FORCE_SOURCE)}`;
+export const HARNESS_STATES = `${oneLine(REWRITE_SOURCE)} ${oneLine(FORCE_SOURCE)}`;
 /** Where the part goes: just before the harness's own error listener, as the module, design and live CSS parts do. */
 export const STATES_ANCHOR = "window.addEventListener('error', function (e) {";
 /** A harness with the states part in it (webDocument's harness part). */

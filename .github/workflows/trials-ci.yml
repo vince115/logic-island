@@ -200,7 +200,7 @@ jobs:
         # WEB-3, GEN-1, GOV-CI-01: the files that start a browser or a program for each test run in jobs of their own;
         # beside two busy workers they pushed other tests past their 5 s limit.
         # PY1: python-science needs installed packages, so it runs in the ml-python job.
-        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts --exclude tests/curriculum-code.test.ts
+        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/webcode-focus.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts --exclude tests/curriculum-code.test.ts
 
   # The lessons' programs in four languages, compiled and run: one file of the suite, and by itself a third of its time.
   programs:
@@ -246,15 +246,15 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # WEB-0: the web-code lessons' pages are checked in a real browser (tests/curriculum-webcode.test.ts and
-      # tests/webcode-runner.test.ts): Playwright's headless Chromium and the system libraries it needs. With CI set, those
-      # tests fail instead of skipping when the browser is missing.
+      # WEB-0: the web-code lessons' pages are checked in a real browser (tests/curriculum-webcode.test.ts,
+      # tests/webcode-runner.test.ts and tests/webcode-focus.test.ts): Playwright's headless Chromium and the system
+      # libraries it needs. With CI set, those tests fail instead of skipping when the browser is missing.
       - name: Chromium for the web-code lesson tests
         run: pnpm exec playwright install --with-deps --only-shell chromium
       - name: No private bank in this checkout
         run: test ! -e private && test -z "${LOGIC_ISLAND_PRIVATE_BANK:-}"
       - name: Web-code pages in Chromium
-        run: pnpm exec vitest run tests/webcode-runner.test.ts tests/curriculum-webcode.test.ts --maxWorkers=1
+        run: pnpm exec vitest run tests/webcode-runner.test.ts tests/webcode-focus.test.ts tests/curriculum-webcode.test.ts --maxWorkers=1
 
   # PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the scientific Python lessons' programs, really run. A job of its own,
   # beside verify: it adds nothing to verify's time, and the packages reach nothing else (no build, no other test).

@@ -7,10 +7,13 @@
  *   - keeps the preview on its page: a link is not followed (its href is recorded; a #fragment scrolls), and a form
  *     submission is recorded with its data and then cancelled;
  *   - reports the DOM as an outline, and (live previews) reports again when the DOM or the console changes;
+ *   - keeps the focus the page moves in the frame while the learner is not in it (focus-frame.ts);
  *   - runs the steps the parent sends (actions and checks, src/lib/webcode/lesson.ts WebStep) and posts raw results.
  * Messages carry a nonce the parent chose; the frame has no access to the parent beyond postMessage (opaque origin).
  */
+import { FOCUS_SOURCE } from './focus-frame';
 import { LOOP_BUDGET_MS, LOOP_GUARD, LOOP_MESSAGE } from './loop-guard';
+import { WIDEN_SOURCE } from './widen-frame';
 
 export const HARNESS_NONCE = '__LI_NONCE__';
 export const HARNESS_LIVE = '__LI_LIVE__';
@@ -30,6 +33,10 @@ const SOURCE = String.raw`(function () {
   var lines = [], navigations = [], submissions = [], pending = 0, ready = false;
   var SCRIPT_AT = __LI_SCRIPT_AT__, SCRIPT_LINES = __LI_SCRIPT_LINES__;
   var realSetTimeout = window.setTimeout.bind(window), realFrame = window.requestAnimationFrame.bind(window);
+
+  // FIX-FOCUS: while the learner is not in this frame, the focus the page moves stays in it (focus-frame.ts).
+  __LI_WIDEN__
+  __LI_FOCUS__
 
   // W2 virtual clock (check frames only): the page's timers are queued against a clock that the wait action advances, so
   // a check never waits in real time and the order of timers is the same on every machine. A live preview keeps real timers.
@@ -532,7 +539,7 @@ const SOURCE = String.raw`(function () {
       var attrs = [];
       for (var i = 0; i < el.attributes.length && attrs.length < MAX_ATTRS; i++) {
         var a = el.attributes[i];
-        if (a.name === 'id' || a.name === 'class') continue;
+        if (a.name === 'id' || a.name === 'class' || a.name.indexOf('data-li-') === 0) continue;
         attrs.push([a.name, a.value.length > MAX_ATTR ? a.value.slice(0, MAX_ATTR) + '…' : a.value]);
       }
       var cls = typeof el.className === 'string' ? el.className.trim() : '';
@@ -1033,7 +1040,7 @@ const SOURCE = String.raw`(function () {
  * One line (comment lines dropped, the rest joined): the harness then adds no line to the document, so the page's own
  * lines keep their numbers. Every statement in SOURCE ends with a semicolon and its comments are whole lines.
  */
-export const HARNESS_SOURCE = SOURCE.replace('__LI_GUARD__', LOOP_GUARD).replace('__LI_BUDGET__', String(LOOP_BUDGET_MS)).replace('__LI_LOOP_MESSAGE__', LOOP_MESSAGE)
+export const HARNESS_SOURCE = SOURCE.replace('__LI_WIDEN__', () => WIDEN_SOURCE).replace('__LI_FOCUS__', () => FOCUS_SOURCE).replace('__LI_GUARD__', LOOP_GUARD).replace('__LI_BUDGET__', String(LOOP_BUDGET_MS)).replace('__LI_LOOP_MESSAGE__', LOOP_MESSAGE)
   .split('\n').filter(line => !/^\s*\/\//.test(line)).map(line => line.trim()).join(' ');
 export const HARNESS_SCRIPT_AT = '__LI_SCRIPT_AT__';
 export const HARNESS_SCRIPT_LINES = '__LI_SCRIPT_LINES__';

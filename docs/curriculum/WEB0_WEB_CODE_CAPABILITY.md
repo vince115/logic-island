@@ -90,7 +90,7 @@ webCode: {
 | `cache` | 快取裡有（或 `match: 'absent'`：沒有）某個路徑的回應（W10）；`name` 指定哪一個快取，不寫就是任何一個 |
 | `label` | 表單控制項的標籤文字，依輔助科技讀取的順序：`aria-labelledby`、`aria-label`、對應的 `<label>`（`for` 或包住控制項） |
 | `headings` | 標題形成大綱：只有一個 `h1` 且在最前面，之後每個標題最多比前一個深一層 |
-| `focus` | 目前取得焦點的元素（`document.activeElement`）。要問「焦點在哪裡」一律用它：選擇器裡的 `:focus`、`:focus-visible`、`:focus-within` 只在學習者的瀏覽器視窗有系統焦點時成立（§8），驗證不接受步驟以它們選元素 |
+| `focus` | 目前取得焦點的元素（`document.activeElement`）。要問「焦點在哪裡」一律用它：選擇器裡的 `:focus`、`:focus-visible`、`:focus-within` 在檢查裡選不到元素（§8），驗證不接受步驟以它們選元素 |
 | `console` | 主控台輸出（完全相等，或依序包含） |
 | `submitted` | 表單送出的次數、最後一次送出的資料 |
 | `navigated` | 最後點擊的連結的 `href` |
@@ -190,7 +190,10 @@ Chromium 是 Playwright 的 headless Chromium，頁面的載入方式和課程�
 - 無障礙的 `name` 與 `role` 是規則的簡化版（W5），不是完整的稽核；即時區域的朗讀、焦點外框與真正的螢幕閱讀器行為無法檢查。
 - 迴圈保護不涵蓋行內事件屬性、無窮遞迴的 Promise 與 `for…of` 無限的產生器；這些情況仍可能讓分頁沒有回應，重新整理即可。
 - 鍵盤操作是指令稿產生的事件，只模擬 §3 列出的預設行為（Enter／Space、隱式送出、Tab 的焦點順序、Escape 關閉強制回應的對話框）；方向鍵不移動游標或選項。
-- `:focus`、`:focus-visible`、`:focus-within`（FE-3，FE13 回報）：框架裡的元素取得焦點時，焦點真的移進檢查框架（`runFrameJob` 結束時還給課程頁原本的元素），所以學習者的瀏覽器視窗有系統焦點時，這些虛擬類別和 `document.activeElement` 一致，樣式也照著套用（headless 的測試瀏覽器一律算有焦點，所以測試看得到它們成立）。但視窗在背景時（學習者在檢查進行中切到別的視窗或分頁，或有畫面的 Chromium 不在最前面），框架的 `document.hasFocus()` 是 false，`:focus` 一律不成立，`activeElement` 卻照樣移動：在有畫面的 Chromium 上實測如此。頁面沒有辦法替自己的視窗取得系統焦點（框架或課程頁呼叫 `focus()` 都不行），所以這無法在檢查裡保證。因此驗證不接受步驟的選擇器用 `:focus*`，「焦點在哪裡」用 `focus` 檢查；依 `:focus-visible` 套用的樣式（焦點外框）不要用 `style` 檢查，課文請學習者在預覽裡按 Tab 自己看。
+- 焦點與 `:focus*`（FIX-FOCUS，2026-12-12；取代 FE-3 的說明）：框架和課程頁共用同一個鍵盤焦點。以前頁面的 `focus()` 會把整個視窗的焦點移進檢查框架或預覽（Chromium 還會捲動課程頁），WebKit 則多半不移動。現在**學習者不在這個框架裡的時候，焦點只留在框架裡**（`focus-frame.ts`）：`document.activeElement`、`document.hasFocus()`、`focus`／`blur`／`focusin`／`focusout` 事件和瀏覽器一致，學習者的焦點不動；學習者自己進入預覽之後，用的是瀏覽器自己的焦點。`showModal`、`show`、關閉對話框、不合格的表單、點標籤、`select()` 都一樣。
+  - 頁面有 `:focus`、`:focus-visible`、`:focus-within` 規則時，焦點第一次移動時把這些規則在原處放寬（`widen-frame.ts`，和 W17 同一個改寫），以屬性 `data-li-focus`、`data-li-focus-within` 標記，所以樣式照著套用；`:focus-visible` 和 `:focus` 同時成立（和沒有人按過任何東西的框架一樣）。沒有這種規則的頁面不加任何屬性；DOM 大綱不顯示這些屬性。
+  - 不再受視窗在不在前景影響：每一位學習者、每一種瀏覽器的結果相同。
+  - 限制：不畫瀏覽器預設的焦點外框；`querySelector(':focus')`、`matches(':focus')` 找不到（讀 `document.activeElement`），所以驗證仍不接受步驟的選擇器用 `:focus*`；shadow DOM 與 `adoptedStyleSheets` 的規則不放寬；有焦點的元素被拿出頁面時不送 `blur`（和 WebKit 相同，Chromium 會送）；`popover` 的 `autofocus`、網址片段、頁面裡的框架、`delegatesFocus` 仍用瀏覽器的焦點（檢查結束時還給課程頁）。
 - 強制狀態（W17，UI-0，2026-12-06）：上一條的焦點外框，以及指令稿做不出來的 `:hover`、`:active`，現在用動作 `{ do: 'state', selector, state: 'hover' | 'focus-visible' | 'active', on?: boolean }` 強制，和開發者工具的「強制元素狀態」相同：第一次強制時，文件裡含 `:hover`、`:focus-visible`、`:focus`、`:active` 的選擇器在原處放寬成 `:is(:hover, [data-li-state~="hover"])`（特異性與疊層位置不變），元素加上 `data-li-state` 記號，之後的 `style`、`contrast`、`distinct`、`scale` 都看得到這個狀態。焦點不移動（`document.activeElement` 不變），所以結果和學習者的視窗有沒有系統焦點無關，`focus` 檢查也照舊。沒有 `state` 步驟的頁面不載入這段程式，樣式表與 DOM 都不變。驗證照舊不接受步驟的選擇器用 `:focus*`（訊息不變），也不接受 `:hover`、`:active`（訊息指向 `state`）；`:focus-within` 不強制。範例與練習可以列出 `states`，預覽上方就有狀態切換器。形狀、改寫規則與限制見 [UI0_DESIGN_LAB_CAPABILITY.md](UI0_DESIGN_LAB_CAPABILITY.md)〈W17 強制狀態（2026-12-06）〉。
 - 無障礙名稱與 Chromium 的已知差異：W5 的規則對清單項目（`li`）也由內容組成名稱，Chromium 沒有；CSS 產生的內容（`::before`／`::after` 的 `content`）不算進名稱；`aria-labelledby` 指到的元素本身是 `hidden` 時，這裡得到空字串（瀏覽器會用它的文字）。
 - `input` 操作以程式設定欄位的值：瀏覽器只對使用者親手輸入的文字套用 `minlength`／`maxlength` 的驗證，所以這兩個屬性無法用檢查重現。
