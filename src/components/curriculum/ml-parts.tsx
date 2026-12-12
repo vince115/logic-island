@@ -6,6 +6,7 @@ import { isSeed, MAX_SEED } from '@/lib/llm/prng';
 import { place, shownNumber, type Axis } from '@/lib/ml/chart';
 import { rowsOf, shownCell, type MlColumn, type MlDataset } from '@/lib/ml/data';
 import type { Part } from '@/lib/ml/prep';
+import { HydrationGate } from './hydration-gate';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
@@ -65,6 +66,13 @@ export function TableView({ dataset, fresh = [] }: { dataset: MlDataset; fresh?:
   </>;
 }
 
+/** Until React has attached, a press or a setting would be lost, so an explorer's controls wait; its charts and tables are already there to read. */
+export const EXPLORER_LOADING = '圖與表格現在就能看；按鈕、滑桿與選單還在載入，載入完成才能操作。';
+/** Every explorer's view buttons and open view (this frame's, and the data explorer's own): the controls off until hydrated. `bare`: there is nothing to operate, so nothing waits. */
+export const ExplorerGate = ({ bare, children }: { bare?: boolean; children: React.ReactNode }) => bare ? children : <HydrationGate note={EXPLORER_LOADING}>{children}</HydrationGate>;
+/** One view that has no controls of its own: a summary, or a table short enough to show whole. */
+export const isBare = (dataset: MlDataset, views: readonly string[]) => views.length === 1 && (views[0] === 'summary' || views[0] === 'table' && rowsOf(dataset).length <= FIRST_ROWS);
+
 /** A regression, classification or naive Bayes explorer around its open view: what it is, the data's note, the views, and a way back to the lesson's settings. */
 export function ExplorerFrame<V extends string>({ kind, title, description, dataset, fresh, views, labels, view, setView, restore, children }:
   { kind: string; title: string; description: string; dataset: MlDataset; fresh?: string[]; views: V[]; labels: Record<V, string>; view: V; setView: (v: V) => void; restore: () => void; children: React.ReactNode }) {
@@ -73,13 +81,15 @@ export function ExplorerFrame<V extends string>({ kind, title, description, data
     <h3>{title}</h3>
     <p className={base.muted}><Rich text={description}/></p>
     <p className={styles.illustrative}><strong>{dataset.title}</strong>：<Rich text={dataset.note}/>共 {rowsOf(dataset).length} 列、{dataset.columns.length} 欄。{ILLUSTRATIVE}</p>
-    {views.length > 1 && <div className={styles.views} role="group" aria-label="檢視方式">
-      {views.map(v => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>{labels[v]}</button>)}
-    </div>}
-    {view === 'table' ? <TableView dataset={dataset} fresh={fresh}/> : <div key={restored}>
-      {children}
-      <div className={base.vizControls}><button type="button" onClick={() => { restore(); setRestored(n => n + 1); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
-    </div>}
+    <ExplorerGate>
+      {views.length > 1 && <div className={styles.views} role="group" aria-label="檢視方式">
+        {views.map(v => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>{labels[v]}</button>)}
+      </div>}
+      {view === 'table' ? <TableView dataset={dataset} fresh={fresh}/> : <div key={restored}>
+        {children}
+        <div className={base.vizControls}><button type="button" onClick={() => { restore(); setRestored(n => n + 1); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
+      </div>}
+    </ExplorerGate>
   </div>;
 }
 

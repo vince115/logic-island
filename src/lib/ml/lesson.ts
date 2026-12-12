@@ -4,7 +4,7 @@ import { accuracyOf, bestCurve, binaryPoints, byPenalty, classesOf, classificati
 import { GAMMA_RANGE, penaltiesOf, type Kernel } from './svm';
 import { agglomerate, cut, densityDoubt, densityProblems, dbscan, hierarchyDoubt, hierarchyProblems, kDistances, LINKAGES, median, type DensitySpec, type Hierarchy, type HierarchySpec } from './density';
 import { aucOf, averagePrecision, cheapest, costOf, fBeta, rankDoubt, rateOf, residualsOf, scoreOfResiduals, thresholdDoubt, THRESHOLDS, withOutlier, worstOf, type Rate, type Scored } from './metrics';
-import { componentsFor, DIRECTIONS, kept, pca, pcaDoubt, pcaProblems, rebuildError, shareDoubt, STEP_DEGREES, varianceAlong, type Pca, type PcaSpec } from './pca';
+import { componentsFor, kept, pca, pcaDoubt, pcaProblems, rebuildError, shareDoubt, STEP_DEGREES, varianceAlong, type Pca, type PcaSpec } from './pca';
 import { clusterProblems, clusteringDoubt, elbow, elbowSpec, finalOf, kMeans, MAX_K as MAX_CLUSTERS, meanOf, silhouettes, spaceOf, toUnits, type ClusterSpec, type Clustering } from './cluster';
 import { bestStep, derive, featureProblems, filterRanking, forwardPath, learns, trainCorrelation, type FeatureSet } from './features';
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
@@ -857,7 +857,7 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
     case 'pca-score': { const r = components(q.pca), c = settled(r, q.component); return number(r.scores[inRows(q.row)][c]); }
     case 'direction-variance': {
       if (q.pca.features.length !== 2) throw new Error('a direction needs two features');
-      if (!Number.isInteger(q.degrees / STEP_DEGREES) || q.degrees < 0 || q.degrees >= DIRECTIONS.length * STEP_DEGREES) throw new Error('the direction is a multiple of 5° from 0 to 175');
+      if (!Number.isInteger(q.degrees / STEP_DEGREES) || q.degrees < 0 || q.degrees >= 180) throw new Error('the direction is a multiple of 5° from 0 to 175');
       return number(varianceAlong(components(q.pca), q.degrees));
     }
     case 'dbscan-of': return number(dense(q.density).labels[inRows(q.row)] + 1);

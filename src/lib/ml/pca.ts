@@ -99,20 +99,21 @@ export function rebuildError(r: Pca, k: number): number {
 }
 
 // ---- A direction turned by hand (two features) ----------------------------------------------------------------------
-/** cos 5° and sin 5°, so that no trigonometric function is needed: the 36 directions are turned one from the other. */
+/** cos 5° and sin 5°, so that no trigonometric function is needed: a direction is turned from the one 5° before it. */
 const COS5 = 0.9961946980917455, SIN5 = 0.08715574274765817;
 export const STEP_DEGREES = 5;
-export const DIRECTIONS: readonly (readonly [number, number])[] = (() => {
-  const out: [number, number][] = [[1, 0]];
-  for (let i = 1; i < 180 / STEP_DEGREES; i++) {
-    const [x, y] = out[i - 1], a = x * COS5 - y * SIN5, b = x * SIN5 + y * COS5, n = Math.sqrt(a * a + b * b);
-    out.push([a / n, b / n]);
+/** The unit vector at `degrees` (a multiple of 5). Computed when asked: a table made on load would keep this module, and what it imports, in every page that loads the schema (tests/ml-lazy.test.ts). */
+export function directionAt(degrees: number): [number, number] {
+  let x = 1, y = 0;
+  for (let i = 0; i < degrees / STEP_DEGREES; i++) {
+    const a = x * COS5 - y * SIN5, b = x * SIN5 + y * COS5, n = Math.sqrt(a * a + b * b);
+    x = a / n; y = b / n;
   }
-  return out;
-})();
+  return [x, y];
+}
 /** The variance (n − 1) of the points projected on the direction at `degrees` (a multiple of 5, 0 ≤ degrees < 180). */
 export function varianceAlong(r: Pca, degrees: number): number {
-  const u = DIRECTIONS[degrees / STEP_DEGREES];
+  const u = directionAt(degrees);
   let s = 0; for (const x of r.space.points) { const e = (x[0] - r.center[0]) * u[0] + (x[1] - r.center[1]) * u[1]; s += e * e; }
   return s / (r.space.points.length - 1);
 }

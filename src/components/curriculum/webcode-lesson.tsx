@@ -10,6 +10,7 @@ import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, tr
   type TsCompiler, type WebBuild, type WebCheck, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebNextSupport, type WebReport, type WebRunner, type WebSetup, type WebStateTarget, type WebStored, type WebTestSupport, type WebVerdict, type WebViewport } from '@/lib/webcode/lesson';
 import type { TsDiagnostic } from '@/lib/webcode/typescript';
 import { compileLazily, loadModulesLazily } from '@/lib/webcode/typescript-lazy';
+import { HydrationGate } from './hydration-gate';
 import { shownText } from './pre-text';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
@@ -384,6 +385,7 @@ function WebFilesExerciseBox({ exercise, tokens, run = runInFrame, compile = com
   }
 
   return <div className={activities.builder} data-web-exercise={exercise.id}>
+    <HydrationGate>
     {(fixed.length > 0 || exercise.fixed?.modules) && <div className={styles.files}>{fixed.map(k => <FileCode key={k} name={WEB_FILE_NAMES[k]} text={exercise.fixed![k]!} tokens={tokens?.[k]} note="固定，不能修改"/>)}{moduleCode(exercise.fixed ?? {}, tokens, '固定，不能修改')}</div>}
     {editable.map(k => <Editor key={k} id={`${id}-${k}`} name={WEB_FILE_NAMES[k]} kind={WEB_FILE_LABELS[k]} label={`${exercise.title}：${WEB_FILE_LABELS[k]}`} value={edited[k] ?? ''} onChange={text => change({ [k]: text })}/>)}
     <ModuleEditors id={id} title={exercise.title} files={edited} onChange={changeModule}/>
@@ -395,6 +397,7 @@ function WebFilesExerciseBox({ exercise, tokens, run = runInFrame, compile = com
     </div>
     <LivePage files={shown} title={exercise.title} height={exercise.height} run={runs} setup={exercise.setup} widths={exercise.widths} compile={compile} modules={modules} states={exercise.states}/>
     <ExerciseSteps id={id} exercise={exercise} verdict={verdict} viewport={viewport} what="你目前的檔案" tag={tag}/>
+    </HydrationGate>
     <ExerciseVerdict announce={announce} verdict={verdict}/>
   </div>;
 }
@@ -421,7 +424,7 @@ function ExerciseSteps({ id, exercise, verdict, viewport, what, tag, children }:
       const result = verdict?.hidden[i];
       return <li key={v.title} data-ok={result ? result.ok : undefined}>
         {result ? result.ok ? <Check size={14} aria-hidden/> : <X size={14} aria-hidden/> : null}
-        <span>{result ? `${result.ok ? '通過' : '未通過'}：` : ''}隱藏的檢查：換一份頁面資料（{v.title}）再做一次，只顯示通過與否。</span>
+        <span>{result ? `${result.ok ? '通過' : '未通過'}：` : ''}隱藏的檢查：換一份頁面資料（{v.title}）再做一次，只顯示通過與否。{result?.message ? <span className={styles.found}>　{result.message}</span> : null}</span>
       </li>;
     })}</ul>}
   </div>;

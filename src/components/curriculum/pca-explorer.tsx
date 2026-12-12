@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { axisFor, shownNumber } from '@/lib/ml/chart';
 import { columnIndex, columnOf, rowsOf, type MlColumn, type MlDataset } from '@/lib/ml/data';
-import { componentName, componentsFor, DIRECTIONS, kept, pca, pcaDoubt, pcaProblems, rebuildError, rebuiltUnits, STEP_DEGREES, varianceAlong, type Pca, type PcaSpec } from '@/lib/ml/pca';
+import { componentName, componentsFor, directionAt, kept, pca, pcaDoubt, pcaProblems, rebuildError, rebuiltUnits, STEP_DEGREES, varianceAlong, type Pca, type PcaSpec } from '@/lib/ml/pca';
 import { SHARES, type PcaExplorer, type PcaView } from '@/lib/ml/lesson';
 import { Choose, ExplorerFrame, high, Legend, low, MARKERS, named, Plot, polyline, Range } from './ml-parts';
 import base from './curriculum.module.css';
@@ -54,7 +54,7 @@ function DirectionView({ explorer, dataset: d }: { explorer: PcaExplorer; datase
   const [degrees, setDegrees] = useState(0), [best, setBest] = useState(false), pair = explorer.pair ?? [explorer.pca.features[0], explorer.pca.features[1]];
   const r = run(d, { features: [...pair], scale: explorer.pca.scale });
   if (!r) return <Unfit/>;
-  const [cx, cy] = pair.map(f => columnOf(d, f)), points = r.space.points.map(x => [x[0] - r.center[0], x[1] - r.center[1]]), u = DIRECTIONS[degrees / STEP_DEGREES];
+  const [cx, cy] = pair.map(f => columnOf(d, f)), points = r.space.points.map(x => [x[0] - r.center[0], x[1] - r.center[1]]), u = directionAt(degrees);
   // One scale for both axes, or a right angle would not look like one.
   const reach = points.reduce((m, p) => Math.max(m, Math.sqrt(p[0] * p[0] + p[1] * p[1])), 0) * 1.05, at = (v: number) => Math.round((SIDE / 2 + v / reach * (SIDE / 2 - EDGE)) * 100) / 100;
   const line = (v: readonly number[], className: string) => <line x1={at(-v[0] * reach)} y1={at(v[1] * reach)} x2={at(v[0] * reach)} y2={at(-v[1] * reach)} className={className}/>;

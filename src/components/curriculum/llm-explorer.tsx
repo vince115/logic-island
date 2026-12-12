@@ -7,6 +7,7 @@ import { labelOf, nearest, project, type Metric } from '@/lib/llm/embedding';
 import { blanksOf, checkLlmAnswer, shapeOf, type EmbeddingExplorer, type LlmExercise, type SamplingExplorer, type TokenizerExplorer } from '@/lib/llm/lesson';
 import { isSeed, MAX_SEED } from '@/lib/llm/prng';
 import { distribution, generate, TEMPERATURE_MAX, type DecodeSettings } from '@/lib/llm/sampling';
+import { HydrationGate } from './hydration-gate';
 import { Rich } from './rich';
 import { Stepper } from './visualizations';
 import base from './curriculum.module.css';
@@ -300,6 +301,7 @@ export function LlmExerciseBox({ exercise }: { exercise: LlmExercise }) {
   const input = (key: string, numeric: boolean) => <input id={`${id}-${key}`} className={styles.answerInput} value={values[key] ?? ''}
     inputMode={numeric ? 'decimal' : 'text'} spellCheck={false} autoCapitalize="off" autoComplete="off" onChange={e => set(key, e.target.value)}/>;
   return <div className={activities.builder}>
+    <HydrationGate>
     {exercise.kind === 'choice' ? <fieldset className={styles.radios} data-column>
       <legend>選擇答案</legend>
       {exercise.options.map((o, i) => <label key={o}><input type="radio" name={`${id}-choice`} checked={values.choice === String(i)} onChange={() => set('choice', String(i))}/><Rich text={o}/></label>)}
@@ -315,6 +317,7 @@ export function LlmExerciseBox({ exercise }: { exercise: LlmExercise }) {
       <button type="button" className={base.primaryButton} onClick={() => setResult(checkLlmAnswer(exercise, values))}><Check size={14} aria-hidden/>檢查答案</button>
       <button type="button" onClick={() => { setValues({}); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>清除</button>
     </div>
+    </HydrationGate>
     <div aria-live="polite">{result && <>
       <p className={activities.verdict} data-ok={result.ok}>{result.ok ? <><Check size={16} aria-hidden/>正確。</> : <><X size={16} aria-hidden/>還沒通過：</>}</p>
       {!result.ok && <ul className={activities.results}>{result.messages.map(m => <li key={m}>{m}</li>)}</ul>}

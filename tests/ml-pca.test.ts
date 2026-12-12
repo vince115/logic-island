@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { spaceOf } from '@/lib/ml/cluster';
 import type { MlDataset } from '@/lib/ml/data';
-import { componentsFor, covariance, DIRECTIONS, eigen, kept, pca, pcaDoubt, pcaOf, pcaProblems, rebuildError, rebuilt, rebuiltUnits, shareDoubt, varianceAlong, type PcaSpec } from '@/lib/ml/pca';
+import { componentsFor, covariance, directionAt, eigen, kept, pca, pcaDoubt, pcaOf, pcaProblems, rebuildError, rebuilt, rebuiltUnits, shareDoubt, varianceAlong, type PcaSpec } from '@/lib/ml/pca';
 import { mlContentProblems, mlQueryValue, type MlLessonContent, type MlQuery, type PcaExplorer } from '@/lib/ml/lesson';
 import { parcels, walkers } from './support/ml-fixture';
 
@@ -62,8 +62,7 @@ describe('pca', () => {
   });
   it('no direction has more variance than PC1, nor less than PC2; opposite pairs add up to the total', () => {
     const r = pca(d, spec);
-    expect(DIRECTIONS).toHaveLength(36);
-    expect(DIRECTIONS[18][0]).toBeCloseTo(0, 12); expect(DIRECTIONS[9][0]).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(directionAt(90)[0]).toBeCloseTo(0, 12); expect(directionAt(45)[0]).toBeCloseTo(Math.SQRT1_2, 12);
     for (let a = 0; a < 180; a += 5) {
       const v = varianceAlong(r, a);
       expect(v).toBeLessThanOrEqual(r.variances[0] + 1e-12); expect(v).toBeGreaterThanOrEqual(r.variances[1] - 1e-12);

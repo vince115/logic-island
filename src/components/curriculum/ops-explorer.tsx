@@ -5,6 +5,7 @@ import { Check, RotateCcw, X } from 'lucide-react';
 import { planRestore, simulateReplication } from '@/lib/ops/sim';
 import { checkOpsAnswer, OPS_FIELDS } from '@/lib/ops/check';
 import type { BackupExample, OpsExercise, ReplicationExample } from '@/content/curriculum/schema';
+import { HydrationGate } from './hydration-gate';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
 import styles from './db-activities.module.css';
@@ -111,12 +112,14 @@ export function OpsExerciseBox({ exercise }: { exercise: OpsExercise }) {
   const [result, setResult] = useState<{ ok: boolean; messages: string[] }>();
   const check = () => setResult(checkOpsAnswer(exercise, Object.fromEntries(Object.keys(fields).map(k => [k, values[k]?.trim() ? Number(values[k]) : NaN]))));
   return <div className={styles.builder}>
+    <HydrationGate>
     <div className={styles.row}>{Object.entries(fields).map(([k, label]) => <label key={k}>{label}
       <input className={styles.numInput} inputMode="numeric" value={values[k] ?? ''} onChange={e => { setValues(v => ({ ...v, [k]: e.target.value })); setResult(undefined); }}/></label>)}</div>
     <div className={base.vizControls}>
       <button type="button" className={base.primaryButton} onClick={check}><Check size={14} aria-hidden/>檢查答案</button>
       <button type="button" onClick={() => { setValues({}); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>清除</button>
     </div>
+    </HydrationGate>
     <div aria-live="polite">{result && <>
       <p className={styles.verdict} data-ok={result.ok}>{result.ok ? <><Check size={16} aria-hidden/>正確。</> : <><X size={16} aria-hidden/>還沒通過：</>}</p>
       {!result.ok && <ul className={styles.results}>{result.messages.map(m => <li key={m}>{m}</li>)}</ul>}
