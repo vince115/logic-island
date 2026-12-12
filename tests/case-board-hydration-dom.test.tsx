@@ -16,15 +16,18 @@ import { customers, misExercises } from './support/case-mis-fixture';
  * would not grade; the server HTML and the first client render are the same (no recoverable error, the server's nodes
  * are kept), and after hydration the fieldset is enabled, the note is gone and 「檢查」 announces its result. A board
  * mounted without hydration (after a client-side navigation) is enabled from its first render. SA01's real exercises
- * (order, classify, number, choice) and the rules exercise of the MIS fixture (checkboxes in a fieldset of their own).
+ * (order, classify, number, choice), the rules exercise of the MIS fixture (checkboxes in a fieldset of their own) and
+ * MIS17's portfolio (CA11: a select per project, and totals that follow the choices).
  */
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const LOADING = '練習正在載入：載入完成前不能作答，「檢查」與「重設」也還不能使用。如果一直停在這裡，請重新整理頁面。';
 const START = /^還有 \d+ 個地方不符合規則，第一個是「.+」。$/;
 const sa01 = curriculum.contents.SA01!.cases!;
+const mis17 = curriculum.contents.MIS17!.cases!, portfolio = mis17.exercises.find(e => e.kind === 'portfolio')!;
 const boards: [string, () => ReactElement][] = [
   ...sa01.exercises.map(e => [e.id, () => <CaseExerciseBox exercise={e} scenario={resolveScenario(scenarioOf(sa01.scenarios, e))}/>] as [string, () => ReactElement]),
   ['m-rules', () => <CaseExerciseBox exercise={misExercises().find(e => e.id === 'm-rules')!} scenario={customers()}/>],
+  [portfolio.id, () => <CaseExerciseBox exercise={portfolio} scenario={resolveScenario(scenarioOf(mis17.scenarios, portfolio))}/>],
 ];
 
 const mounted: { root?: Root; container: HTMLElement }[] = [];
@@ -46,6 +49,8 @@ describe('the server HTML (before hydration)', () => {
     expect(fieldset.hasAttribute('disabled')).toBe(true);
     expect(controls.length).toBeGreaterThan(2);
     for (const el of controls) expect(el.matches(':disabled'), el.outerHTML.slice(0, 80)).toBe(true);
+    // Nothing on the board is left outside the fieldset.
+    expect([...c.querySelectorAll('select, input, textarea, button')]).toEqual(controls);
     // 「檢查」 and 「重設」 are disabled by the fieldset, not by attributes of their own.
     for (const name of ['檢查', '重設']) expect(getByRole(c, 'button', { name }).hasAttribute('disabled'), name).toBe(false);
     const note = document.getElementById(fieldset.getAttribute('aria-describedby')!)!;
@@ -81,6 +86,29 @@ describe('hydrating the server HTML', () => {
     const c = container(renderToString(board()));
     await act(async () => { mounted.at(-1)!.root = hydrateRoot(c, board()); });
     for (const name of ['電話是十位數字', '電話必填']) fireEvent.click(getByRole(c, 'checkbox', { name }));
+    check(c);
+    expect(statusOf(c).textContent).toBe('全部通過：每一條規則都符合。');
+  });
+});
+
+describe('a portfolio (CA11)', () => {
+  const board = boards.find(([id]) => id === portfolio.id)![1];
+  const totalsOf = (c: HTMLElement) => [...c.querySelectorAll('table tbody td')].map(td => td.textContent);
+  const choices = (c: HTMLElement) => [...c.querySelectorAll<HTMLSelectElement>('select')];
+
+  it('the server HTML has one disabled select per project, every one 「不投資」, and totals of nothing chosen', () => {
+    const c = container(renderToString(board()));
+    expect(portfolio.kind === 'portfolio' && choices(c).length === portfolio.items.length).toBe(true);
+    for (const s of choices(c)) { expect(s.matches(':disabled')).toBe(true); expect(s.value).toBe(''); }
+    expect(totalsOf(c)).toEqual(['0', '5,000,000', '0']);
+  });
+
+  it('a choice given after hydration is in the totals and is the one graded', async () => {
+    const c = container(renderToString(board()));
+    await act(async () => { mounted.at(-1)!.root = hydrateRoot(c, board()); });
+    for (const s of choices(c)) expect(s.matches(':enabled')).toBe(true);
+    for (const s of choices(c)) if (/^「P[2345] /.test(s.getAttribute('aria-label')!)) fireEvent.change(s, { target: { value: 'yes' } });
+    expect(totalsOf(c)).toEqual(['4,700,000', '5,000,000', '1,719,854']);
     check(c);
     expect(statusOf(c).textContent).toBe('全部通過：每一條規則都符合。');
   });

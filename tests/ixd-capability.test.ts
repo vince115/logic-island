@@ -160,7 +160,7 @@ describe('registration: the interaction-design island on the UI pairing (prepare
     // The blueprint's names of the IXD lessons stay unregistered (case-study-board is dom-explorer or case-analysis).
     for (const a of ['case-study-board', 'mobile-nav-sim', 'a11y-checker', 'calculator']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
     expect(WEB_STAGES_BUILT).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18']);
-    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10']);
+    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10', 'CA11']); // MIS-4b (batch 104) built CA11
   });
   it('is recorded as ready in island-capabilities.json once D1 and D2 are approved and every lesson has its row (missing from IXD-0 to IXD-1a)', () => {
     const data = JSON.parse(readFileSync('docs/curriculum/data/island-capabilities.json', 'utf8')) as { islands: Record<string, { status: string; note?: string }> };

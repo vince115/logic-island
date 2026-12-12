@@ -1,5 +1,5 @@
 import { add, cmp, div, mul, rat, sub, sum, ZERO, type Rat } from './rational';
-import { CASE_LIMITS, type CaseFinance } from './types';
+import { CASE_LIMITS, type CaseFinance, type CaseScenario } from './types';
 
 /*
  * SA-0a CA3: the fixed arithmetic of a feasibility study (docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md §6.4). Year 0
@@ -33,6 +33,22 @@ export function analyzeFinance(f: CaseFinance): FinanceAnalysis {
   const payback = t < 0 ? undefined : t === 0 ? ZERO : add(rat(t - 1), div(sub(ZERO, cumulative[t - 1]), net[t]));
   const roi = cmp(totalCost, ZERO) === 0 ? undefined : mul(div(sub(totalBenefit, totalCost), totalCost), rat(100));
   return { net, cumulative, discounted, totalCost, totalBenefit, payback, roi, npv: sum(discounted) };
+}
+
+/**
+ * MIS-4b CA11: the cash flow a query reads: the scenario's one `finance`, or the one of its `cashFlows` that `flow` names
+ * (a scenario with several must be asked about one of them).
+ */
+export function financeOf(s: CaseScenario, flow?: string): CaseFinance {
+  if (s.cashFlows?.length) {
+    if (flow === undefined) throw new Error(`scenario ${s.id} has several cash flows; a finance query must name one of its cash flows (flow)`);
+    const f = s.cashFlows.find(x => x.id === flow);
+    if (!f) throw new Error(`scenario ${s.id} has no cash flow ${flow}`);
+    return f;
+  }
+  if (flow !== undefined) throw new Error(`scenario ${s.id} has no cash flow ${flow} (it has no cashFlows)`);
+  if (!s.finance) throw new Error(`scenario ${s.id} has no cash flows`);
+  return s.finance;
 }
 
 /** The shape checks of cash flows (whole 元, the §6.2 limits). */
