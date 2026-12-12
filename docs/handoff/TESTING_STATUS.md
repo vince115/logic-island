@@ -91,6 +91,26 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### ML-5c：ENG-ML7c 主成分分析、ML18、ML 探索器在水合之前停用（2026-12-12，批次 107，`ml/12-pca`，同步到 main `3f2c4372`（#204），388 → 389）
+- 範圍：引擎階段 ENG-ML7c（`src/lib/ml/pca.ts`），`data-explorer` 多了 pca 探索器，規格 [ML7C](../curriculum/ML7C_PCA_EXPLORER.md)；課程 ML18「主成分分析 PCA」；ML 探索器共用的 `ExplorerGate`（ML7C §3），涵蓋 ML01–ML18。
+- **水合之前停用**：
+  - `tests/explorer-hydration-dom.test.tsx`：ML01–ML18 的每一個探索器（61 個、12 種）。伺服器的 HTML 裡控制項都停用、說明只有一次、圖與表格都在；水合沒有可恢復的錯誤、保留伺服器的節點、之後可以操作、說明消失、鍵盤焦點不變。加上 `ExplorerGate` 之前 61 個都失敗。只有一張短表的 `ml01-needs` 沒有控制項，所以不停用也不顯示說明。
+  - `e2e/explorer-hydration.spec.ts`：扣住程式的 ML01（資料探索器自己的外框）與 ML18（共用外框），以及 18 堂課載入後都可以操作。桌機與手機各重複 5 次，30 項都通過；扣住程式的兩項只在 Chromium 有效。第一版在測試結束時拿掉還在回應的攔截，桌機 2 項失敗，改成等每個請求都回應完。
+- **過程中發現並修正：初始 JavaScript 每課多 47 kB**。第一次完整檢查時，既有的 388 堂課各多 47,561 B。原因是 `pca.ts` 有一個在模組載入時計算的方向表：每一堂課都載入 `schema.ts`，它引用 `lesson.ts`，建置時不能省略有載入時計算的模組，連同它引用的引擎一起帶進來。改成問到時才算，回到 +0 B。`tests/ml-lazy.test.ts` 新增檢查：`src/lib/ml/` 的模組載入時不做任何計算（修正之前只有 `pca.ts` 失敗）。
+- Gates（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境）：252 檔，7798 passed／10 skipped／0 failed。修正初始 JavaScript 之前的一輪有 1 項逾時（`python-capability` 的 AIF06 e-genetic，5405 ms，上限 5000 ms，當時機器負載平均約 15–30），沒有改測試或上限。
+  - **Production build** 426 頁，洩題掃描 clean。初始 JavaScript 和 main `3f2c4372` 的 build（425 頁）相比：388 個課程頁 +0 B，其他 37 頁完全相同，多出 ML18 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`explorer-hydration`、`exercise-hydration`、`case-board-hydration`、`reduced-motion`、`phone-controls`、`select-height`、`curriculum`）：313 passed／1 skipped／**2 failed**，都是 `reduced-motion.spec.ts`。main `3f2c4372` 自己的 build 同一項也失敗：開旗標 20 次中 19 次，不開旗標 10 次中 7 次。失敗時量到的大小是 0、`transition-duration` 是空字串，表示測試加進頁面的圖在量測之前已經不在頁面上；原因沒有查證，這個分支沒有改那個測試。
+  - ML18 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時 107 次互動最慢 25 ms（預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器、本機的完整 E2E。
+
+### ML-5b 的合併與 Production 驗證（#203，2026-12-12，main `07a2958`）
+Vercel 在 `07a2958` 部署完成之後（01:51 UTC 確認），對正式網站（只讀取）檢查：
+- ML17 在 1280、375、320 px 都回 200、3 個探索器都載入、沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時 190 次互動最慢 28 ms（預算 100 ms）。
+- Production E2E（`ml-lessons` 的 ML17，桌機與 iPhone 13）：6 passed。
+- 全站逐頁（桌機 1280 與模擬的 iPhone 13）：388 堂都回 200、沒有水平溢出；只有 FIX-DSY06 一節列出的 4 堂有主控台錯誤，數量也相同。`/trials` 回 404（Production 沒有開檢定的旗標）。
+
 ### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `07a2958`，388，+0）
 
 - **範圍**（coordinator 指定的第一個 PR）：練習與觀念測驗。範例的編輯器、課程頁本身的按鈕、視覺化與探索器（例如 A08 的「自己試試」）是第二個 PR，排在 MD7 之前（盤點見 KNOWN_ISSUES）。課數不變（387）。

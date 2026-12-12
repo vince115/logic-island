@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { chromiumOnly, engineOf, isSiteConsoleError, isSitePageError, trackNavigation } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
 import { moduleNames, WEB_LIMITS } from '@/lib/webcode/lesson';
@@ -92,6 +92,11 @@ test('FE15，CPU 降速 6 倍：打完答案就用鍵盤按「檢查」，會開
 
 // Safari on macOS goes to buttons and answers with Option+Tab; Tab alone goes from one text field to the next.
 const tab = (page: Page) => engineOf(page) === 'webkit' ? 'Alt+Tab' : 'Tab';
+/**
+ * A learner's click into a field on the other side of a frame's edge. Playwright's Firefox gives the first click to the
+ * frame, or to the page, and only the next to the field (so does a page with nothing but a field and a frame, 2026-12-12).
+ */
+const goInto = async (page: Page, field: Locator) => { await field.click(); if (engineOf(page) === 'firefox') await field.click(); };
 
 test('FE15：預覽在背景跑測試時用鍵盤作答觀念測驗，每一題都選到', async ({ page }) => {
   test.setTimeout(120_000);
@@ -136,10 +141,7 @@ test('FE15：Tab 與 Shift+Tab 照順序走；使用者自己點進預覽後照�
   expect((await seen(page)).taken).toEqual([]);
   // The learner goes into a preview: from now on the focus there is the browser's own, with its :focus styles.
   const preview = page.locator('iframe[title="第四關的成果：我的帳號：頁面預覽"]').contentFrame(), field = preview.getByRole('textbox').first();
-  await field.click();
-  // Playwright's Firefox gives the first click to the frame alone when something in the page had the focus (a page with
-  // only a button, a frame and a field does the same, 2026-12-12).
-  if (engineOf(page) === 'firefox') await field.click();
+  await goInto(page, field);
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('abc');
   await expect(field).toHaveValue('abc');
@@ -160,7 +162,7 @@ test('FE15：Tab 與 Shift+Tab 照順序走；使用者自己點進預覽後照�
   // Back on the lesson page, and only the learner's own move left it.
   // (Into the editor: a click on a button does not focus it in Safari.)
   const editor = box.getByRole('textbox').first();
-  await editor.click();
+  await goInto(page, editor);
   await expect(editor).toBeFocused();
   expect((await seen(page)).taken).toEqual(['第四關的成果：我的帳號：頁面預覽']);
   expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
