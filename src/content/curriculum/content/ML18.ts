@@ -425,7 +425,7 @@ for angle in angles:
     ux, uy = math.cos(radians), math.sin(radians)
     shadows = [x * ux + y * uy for x, y in centred]      # their mean is 0, because the points are centred
     along = sum(s * s for s in shadows) / (n - 1)
-    print(f"{angle}: variance {along:.3f} share {along / total:.3f}")
+    print(f"{angle}: variance {along:z.3f} share {along / total:z.3f}")
     if best is None or along > best[0]:
         best = (along, angle)
 print(f"best: {best[1]}")` },
