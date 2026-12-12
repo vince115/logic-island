@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `d221053`，387，+0）
+### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `07a2958`，388，+0）
 
 - **範圍**（coordinator 指定的第一個 PR）：練習與觀念測驗。範例的編輯器、課程頁本身的按鈕、視覺化與探索器（例如 A08 的「自己試試」）是第二個 PR，排在 MD7 之前（盤點見 KNOWN_ISSUES）。課數不變（387）。
 - **缺口的證據**：在 jsdom 裡，水合之前打進 web-code 編輯器的文字，水合時被換回起始內容，沒有錯誤訊息（React 還原受控元件的值）。在 Chromium 上用 main 的建置重現：扣住 web-code 的程式，在 FE15 的編輯器填入參考解答，放行之後編輯器裡是起始內容（桌機 3／3、手機 3／3）。所以 FE15 在 `load` 之後立刻填入的參考解答，可能被當成起始內容檢查（GitHub 完整 E2E 的偶發失敗）。
@@ -125,6 +125,26 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - `e6ebe13`（再併入 main `d221053`，387 堂；程式碼沒有重疊，只有 TESTING_STATUS 衝突）：TypeScript 0 個錯誤；ESLint 0 個錯誤、12 個警告（都在這個分支沒有改的檔案）；Vitest 247 個檔案 7,652 項：7,446 passed、0 failed、206 skipped（`python-science` 197 項，本機沒有 numpy，CI 會跑；trials 9 項照舊）；Production build 419 頁；新的與改過的 E2E 16／16；`curriculum`、`ml-lessons`、`phone-controls` 261 passed／1 skipped。完整 E2E 沒有在這個 commit 重跑。
   - 較早一輪（`f1916aa`，384 堂）的完整 E2E 有 4 項失敗：#36 兩項；FE12（預覽拿走焦點，見 KNOWN_ISSUES）；`hex-camera.spec.ts` 的 D.3-5b 自動旋轉 2.99°／秒（下限 3，那一輪負載 4～15），同一項在兩個建置各重跑 6 次都通過，TEST-COVERAGE 已記錄這組測試在軟體繪圖太慢時會失敗。
 - **沒有涵蓋**：新的兩個 E2E 只在 Chromium 跑（扣住 chunk 用 `page.route`）；Firefox、WebKit 只跑了 FE01、WEB15 那一步；真機、螢幕閱讀器沒有測。自動測試不代表符合任何無障礙規範。
+
+### ML-5b：ENG-ML7b 階層式與密度分群、ML17（2026-12-12，批次 106，`ml/11-density`，從 `ml/10-clustering` 開始、同步到 main `d221053`（#202），387 → 388）
+- 範圍：引擎階段 ENG-ML7b（`src/lib/ml/density.ts`：single／complete／average／ward 的凝聚式分群、切成 k 群、樹狀圖的葉子順序、DBSCAN、k-距離；平手或 `eps` 等於某兩點的距離時查詢拒絕），`clustering-explorer` 多了 hierarchy 與 density 兩種探索器，規格 [ML7B](../curriculum/ML7B_HIERARCHY_DENSITY_EXPLORER.md)；課程 ML17「階層式與密度分群」（60 分鐘，3 個互動、5 個 Python 範例、7 個互動練習、3 個程式練習、8 題測驗），放在單元「分群」。
+- 引擎測試：`ml-density`（18 項）、`hierarchy-density-explorer-dom`（13 項）通過。`python-science`：和 `AgglomerativeClustering` 比對 6 種設定的合併距離（rtol 1e-10）與 k ＝ 2…6 的分法，和 `DBSCAN`、`NearestNeighbors` 比對 4 組 `eps`／`min_samples` 的標籤、核心點（完全相同）與 k-距離（1e-12）。比對前先斷言沒有平手、沒有兩點的距離等於 `eps`；既有的 `shoppers` 資料四捨五入後會平手，所以另做連續值的 `walkers`，沒有放寬比對。ML17 的範例與程式 8 項（兩個雜湊種子、處理器差異檢查）。
+- Gates（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境）：248 檔，7642 passed／10 skipped／1 failed：`tests/world-review.test.tsx` 的 release build 一項在 5046 ms 逾時（5000 ms 上限；重跑前量到整台機器的負載平均約 13–14），不是斷言失敗；這個分支沒有改世界頁。單獨重跑那一檔 3 次都通過（那一項 2.0–2.4 秒），沒有改測試或上限。
+  - **Production build** 425 頁，洩題掃描 clean。初始 JavaScript 和 main `d221053`（檔案內容同 `a25bd02`）的 build（424 頁）相比：既有的 387 個課程頁 +0 B，37 頁完全相同，多出 ML17 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：285 passed／1 skipped／0 failed。
+  - ML17 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時的互動時間：190 次互動最慢 27 ms（預算 100 ms）。
+- 看畫面時修正兩處：樹狀圖的說明把閱讀方向寫反；在 k-距離圖挑好的 `eps` 切到 DBSCAN 會跳回預設值，改為各檢視共用。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器、本機的完整 E2E。
+
+### ML-5a 的合併與 Production 驗證（#202，2026-12-12，main `d221053`）
+Vercel 在 `d221053` 部署完成之後（01:16 UTC 確認），對正式網站（只讀取）檢查：
+- ML16 在 1280、375、320 px 都回 200、3 個探索器都載入、沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時 51 次互動最慢 26 ms（預算 100 ms）。
+- E2E（對正式網站，桌機與模擬的 iPhone 13）：`ml-lessons` 的 ML16 共 6 項通過。
+- 全站逐頁（桌機 1280 與模擬的 iPhone 13）：387 堂都回 200、沒有水平溢出；只有 FIX-DSY06 一節列出的 4 堂有主控台錯誤。首頁、`/curriculum`、兩個區域頁都回 200；`/trials` 回 404（Production 沒有開檢定的旗標）。
+- 數值測試規範（ML1B）已在 main 上；它只影響 CI 與課程製作，Production 沒有 Python。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
 ### ML-5a：ENG-ML7a k-means 互動與 ML16（2026-12-12，批次 105，`ml/10-clustering`，從 `ml/9-features` `8f5c4ae` 開始、同步到 main `4b7f49a`（#201），386 → 387）
 - 範圍：引擎階段 ENG-ML7a（`src/lib/ml/cluster.ts`：Lloyd 的指派與更新、一樣近時給編號小的群、課程指定的起點或每一步抽一個候選的 k-means++、多次起點取慣性最小、標準化、慣性、輪廓係數、k ＝ 1…8 的手肘；平手、空群、重來時慣性一樣但分法不同時查詢拒絕），新的活動 `clustering-explorer` 與 cluster 探索器（一步一步、手肘圖、輪廓係數、資料表，由 `ml-entry` 延遲載入），規格 [ML7A](../curriculum/ML7A_CLUSTERING_EXPLORER.md)；課程 ML16「k-means 分群」（60 分鐘，3 個互動、5 個 Python 範例、7 個互動練習、3 個程式練習、8 題測驗），新單元「分群：讓資料自己長出群」。

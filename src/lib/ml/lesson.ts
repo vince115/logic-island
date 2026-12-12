@@ -2,6 +2,7 @@ import { parseNumber } from '@/lib/number-answer';
 import { bayesProblems, fitBayes, MAX_TEXT, priorOf, readText, scoreBayes, wordProbability, type Bayes, type BayesSpec, type Reading } from './bayes';
 import { accuracyOf, bestCurve, binaryPoints, byPenalty, classesOf, classificationProblems, classify, confusionAt, CONFUSION, curveLoss, decisionAt, fitClassifier, marginOf, neighborsOf, positives, scoreClassifier, slackAt, streetAt, streetOf, supportRows, supportUnsure, type Classifier, type ClassificationSpec, type Confusion } from './classification';
 import { GAMMA_RANGE, penaltiesOf, type Kernel } from './svm';
+import { agglomerate, cut, densityDoubt, densityProblems, dbscan, hierarchyDoubt, hierarchyProblems, kDistances, LINKAGES, median, type DensitySpec, type Hierarchy, type HierarchySpec } from './density';
 import { clusterProblems, clusteringDoubt, elbow, elbowSpec, finalOf, kMeans, MAX_K as MAX_CLUSTERS, meanOf, silhouettes, spaceOf, toUnits, type ClusterSpec, type Clustering } from './cluster';
 import { bestStep, derive, featureProblems, filterRanking, forwardPath, learns, trainCorrelation, type FeatureSet } from './features';
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
@@ -193,14 +194,43 @@ export interface ClusterExplorer {
   plot?: [string, string];
   scaleToggle?: boolean;
 }
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer;
+/**
+ * ME5, second part (ENG-ML7b, docs/curriculum/ML7B_HIERARCHY_DENSITY_EXPLORER.md). Hierarchy: merges, merge by merge on a
+ * scatter plot; dendrogram: the tree cut at k; linkages: the four linkages at one k; table: each row's cluster. Density:
+ * dbscan: core, border and noise points for an eps and minSamples; kdistance: the sorted k-distances; table.
+ */
+export const HIERARCHY_VIEWS = ['merges', 'dendrogram', 'linkages', 'table'] as const;
+export type HierarchyView = typeof HIERARCHY_VIEWS[number];
+export const DENSITY_VIEWS = ['dbscan', 'kdistance', 'table'] as const;
+export type DensityView = typeof DENSITY_VIEWS[number];
+/** The rows a dendrogram (and the merges view) can label: 8–40. */
+export const MIN_TREE_ROWS = 8, MAX_TREE_ROWS = 40;
+export interface HierarchyExplorer {
+  type: 'hierarchy';
+  id: string; title: string; description: string; dataset: string;
+  views: HierarchyView[];
+  /** The linkage and the cut at first; the learner may change both. */
+  hierarchy: HierarchySpec;
+  plot?: [string, string];
+}
+export interface DensityExplorer {
+  type: 'density';
+  id: string; title: string; description: string; dataset: string;
+  views: DensityView[];
+  /** eps and minSamples at first; the learner moves eps along the slider and picks minSamples 2–10. */
+  density: DensitySpec;
+  eps: { min: number; max: number; step: number };
+  plot?: [string, string];
+}
+export const DENSITY_MIN_SAMPLES = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin';
 /** Whether it belongs to the decision-tree-explorer activity (ME3). */
 export const isTree = (x: MlExplorer): x is TreeExplorer | EnsembleExplorer => x.type === 'tree' || x.type === 'ensemble';
 /** Whether it belongs to the clustering-explorer activity (ME5). */
-export const isClustering = (x: MlExplorer): x is ClusterExplorer => x.type === 'cluster';
+export const isClustering = (x: MlExplorer): x is ClusterExplorer | HierarchyExplorer | DensityExplorer => x.type === 'cluster' || x.type === 'hierarchy' || x.type === 'density';
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
 /** Where an answer comes from: a computation on one of the lesson's datasets. Rows and bins count from 1, as on the page. */
@@ -317,6 +347,16 @@ export type MlQuery = { dataset: string } & (
   /** The elbow's inertia at k, and the k (2…8) with the highest mean silhouette. */
   | { of: 'elbow-inertia'; clustering: ClusterSpec; k: number }
   | { of: 'best-silhouette-k'; clustering: ClusterSpec }
+  /** ENG-ML7b. A merge's (from 1) height and the merged cluster's size; cut at k: a row's cluster (numbered by least row), a cluster's size, the mean silhouette. */
+  | { of: 'merge-height'; hierarchy: HierarchySpec; step: number }
+  | { of: 'merge-size'; hierarchy: HierarchySpec; step: number }
+  | { of: 'hierarchy-of'; hierarchy: HierarchySpec; row: number }
+  | { of: 'hierarchy-size'; hierarchy: HierarchySpec; cluster: number }
+  | { of: 'hierarchy-silhouette'; hierarchy: HierarchySpec }
+  /** DBSCAN: how many clusters, core, border or noise points; a row's cluster (0: noise); a row's k-distance, or the median. */
+  | { of: 'dbscan-count'; density: DensitySpec; what: 'clusters' | 'core' | 'border' | 'noise' }
+  | { of: 'dbscan-of'; density: DensitySpec; row: number }
+  | { of: 'k-distance'; density: DensitySpec; row?: number }
 );
 export type MlValue = { type: 'number'; value: number } | { type: 'text'; value: string } | { type: 'set'; items: string[] };
 
@@ -383,6 +423,18 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
     const c = kMeans(d, spec, k), doubt = clusteringDoubt(c); if (doubt) throw new Error(doubt);
     return c;
   };
+  const tree = (spec: HierarchySpec): Hierarchy => {
+    const p = hierarchyProblems(d, spec); if (p.length) throw new Error(p.join('; '));
+    const h = agglomerate(spaceOf(d, spec), spec.linkage), doubt = hierarchyDoubt(h); if (doubt) throw new Error(doubt);
+    return h;
+  };
+  const cutAt = (spec: HierarchySpec) => { const h = tree(spec), doubt = hierarchyDoubt(h, spec.k); if (doubt) throw new Error(doubt); return { h, labels: cut(h, spec.k) }; };
+  const dense = (spec: DensitySpec) => {
+    const p = densityProblems(d, spec); if (p.length) throw new Error(p.join('; '));
+    const space = spaceOf(d, spec), doubt = densityDoubt(space, spec.eps); if (doubt) throw new Error(doubt);
+    return dbscan(space, spec.eps, spec.minSamples);
+  };
+  const inRows = (row: number) => { const n = rowsOf(d).length; if (!Number.isInteger(row) || row < 1 || row > n) throw new Error(`there is no row ${row}`); return row - 1; };
   const rowOf = (c: Clustering, row: number) => { if (!Number.isInteger(row) || row < 1 || row > c.space.points.length) throw new Error(`there is no row ${row}`); return row - 1; };
   const clusterOf = (c: Clustering, cluster: number) => { if (!Number.isInteger(cluster) || cluster < 1 || cluster > c.k) throw new Error(`the clusters are 1…${c.k}`); return cluster - 1; };
   const oneOf = (classes: readonly string[], value: string | undefined) => { const k = classes.indexOf(value ?? ''); if (k < 0) throw new Error(`there is no class ${value}`); return k; };
@@ -649,6 +701,32 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
       if (scored[1] && scored[0].s - scored[1].s <= 1e-9) throw new Error('two k tie for the highest silhouette');
       return number(scored[0].k);
     }
+    case 'merge-height': case 'merge-size': {
+      const h = tree(q.hierarchy), m = h.merges[q.step - 1];
+      if (!Number.isInteger(q.step) || !m) throw new Error(`the merges are 1…${h.merges.length}`);
+      return number(q.of === 'merge-height' ? m.height : m.size);
+    }
+    case 'hierarchy-of': { const { labels } = cutAt(q.hierarchy); return number(labels[inRows(q.row)] + 1); }
+    case 'hierarchy-size': {
+      const { labels } = cutAt(q.hierarchy);
+      if (!Number.isInteger(q.cluster) || q.cluster < 1 || q.cluster > q.hierarchy.k) throw new Error(`the clusters are 1…${q.hierarchy.k}`);
+      return number(labels.filter(l => l === q.cluster - 1).length);
+    }
+    case 'hierarchy-silhouette': {
+      const { h, labels } = cutAt(q.hierarchy);
+      if (q.hierarchy.k < 2) throw new Error('a silhouette needs two clusters');
+      return number(meanOf(silhouettes(h.space.points, labels, q.hierarchy.k)));
+    }
+    case 'dbscan-count': {
+      const r = dense(q.density);
+      return number(q.what === 'clusters' ? r.clusters : r.kinds.filter(k => k === q.what).length);
+    }
+    case 'dbscan-of': return number(dense(q.density).labels[inRows(q.row)] + 1);
+    case 'k-distance': {
+      const p = densityProblems(d, q.density); if (p.length) throw new Error(p.join('; '));
+      const ks = kDistances(spaceOf(d, q.density), q.density.minSamples);
+      return number(q.row === undefined ? median(ks) : ks[inRows(q.row)]);
+    }
   }
 }
 
@@ -711,6 +789,8 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   try { d = datasetOf(c, x.dataset); } catch { return [...problems, `there is no dataset ${x.dataset}`]; }
   if (x.type === 'feature') return [...problems, ...c.datasets.some(s => s.id === x.dataset) ? featureExplorerProblems(x, d) : ['a feature explorer shows one of the lesson\'s own datasets, not a derived one']];
   if (x.type === 'cluster') return [...problems, ...clusterExplorerProblems(x, d)];
+  if (x.type === 'hierarchy') return [...problems, ...hierarchyExplorerProblems(x, d)];
+  if (x.type === 'density') return [...problems, ...densityExplorerProblems(x, d)];
   problems.push(...splitProblems(x, x.dataset, c));
   return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : x.type === 'margin' ? marginExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
@@ -812,6 +892,34 @@ function clusterExplorerProblems(x: ClusterExplorer, d: MlDataset): string[] {
   if (spaceOf(d, spec).points.length < MAX_CLUSTERS + 1) problems.push(`needs more than ${MAX_CLUSTERS} rows: the elbow goes to k = ${MAX_CLUSTERS}`);
   if (x.scaleToggle && clusterProblems(d, { ...spec, scale: spec.scale === 'none' ? 'standard' : 'none' }).length) problems.push('the other scale cannot be used');
   const doubt = problems.length ? undefined : clusteringDoubt(kMeans(d, spec));
+  if (doubt) problems.push(`at the start: ${doubt}`);
+  return problems;
+}
+
+const plotProblems = (plot: [string, string] | undefined, features: readonly string[]) => plot && (plot[0] === plot[1] || plot.some(f => !features.includes(f))) ? ['plots two different features of the clustering'] : [];
+function hierarchyExplorerProblems(x: HierarchyExplorer, d: MlDataset): string[] {
+  const spec = x.hierarchy, problems = [...viewProblems(x.views, HIERARCHY_VIEWS), ...hierarchyProblems(d, spec)];
+  if (problems.length) return problems;
+  const n = rowsOf(d).length;
+  if (spec.k < 2) problems.push('starts with k ≥ 2: one cluster has nothing to show');
+  if ((x.views.includes('merges') || x.views.includes('dendrogram')) && (n < MIN_TREE_ROWS || n > MAX_TREE_ROWS)) problems.push(`the merges and the dendrogram label ${MIN_TREE_ROWS}–${MAX_TREE_ROWS} rows, not ${n}`);
+  if (x.views.includes('linkages') && spec.k > 3) problems.push('the linkages view plots k ≤ 3: a scatter plot tells three colours apart');
+  problems.push(...plotProblems(x.plot, spec.features));
+  if (problems.length) return problems;
+  for (const linkage of x.views.includes('linkages') ? LINKAGES : [spec.linkage]) {
+    const doubt = hierarchyDoubt(agglomerate(spaceOf(d, spec), linkage), spec.k);
+    if (doubt) problems.push(`at the start (${linkage}): ${doubt}`);
+  }
+  return problems;
+}
+function densityExplorerProblems(x: DensityExplorer, d: MlDataset): string[] {
+  const spec = x.density, r = x.eps, problems = [...viewProblems(x.views, DENSITY_VIEWS), ...densityProblems(d, spec)];
+  if (!(r.min > 0 && r.max > r.min && r.step > 0)) problems.push('the eps slider needs 0 < min < max and a step');
+  else if (!(spec.eps >= r.min && spec.eps <= r.max)) problems.push('eps starts on the slider');
+  if (!DENSITY_MIN_SAMPLES.includes(spec.minSamples)) problems.push(`minSamples starts at one of ${DENSITY_MIN_SAMPLES.join(', ')}`);
+  problems.push(...plotProblems(x.plot, spec.features));
+  if (problems.length) return problems;
+  const doubt = densityDoubt(spaceOf(d, spec), spec.eps);
   if (doubt) problems.push(`at the start: ${doubt}`);
   return problems;
 }
