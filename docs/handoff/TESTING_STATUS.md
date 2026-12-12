@@ -82,7 +82,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### MIS-4b：CA11 與 MIS17–MIS19（2026-12-12，批次 104，`mis/4b-ca11`，從 main `4b7f49a` 開始、併入 main `3f2c4372`，388 → 391）
+### MIS-4b：CA11 與 MIS17–MIS19（2026-12-12，批次 104，`mis/4b-ca11`，從 main `4b7f49a` 開始、併入 main `2e281587`，389 → 392）
 
 - **引擎階段 CA11 與三堂課**：MIS17 IT 專案組合與投資評估、MIS18 數位轉型、MIS19 資訊系統成敗個案分析（管理資訊系統島 16 → 19／20）。沒有新的能力、活動或套件。實作紀錄在 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §21，課程內容在 [INFORMATION_SYSTEMS_ISLAND](../curriculum/INFORMATION_SYSTEMS_ISLAND.md)。
 - **引擎測試**：`case-portfolio` 24 項、`case-portfolio-dom` 5 項。故意改壞 18 處，第一輪抓到 17 處，補一個測試之後 18 處都抓到（§21.1）。
@@ -106,6 +106,26 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 私有題庫外洩掃描 clean。
 - **用眼睛看過**（建置後的網站，1280 px 與模擬的 375 px）：三堂課都回 200，沒有水平捲動、console 錯誤、被截斷的格子或未轉換的 Markdown；投資組合的練習板選了超過預算的組合時寫出「（超過預算）」與違反的條件；MIS18 的方格與折線圖、MIS19 的問卷表格也看過。
 - **沒有涵蓋**：Firefox、WebKit、螢幕閱讀器與真機。
+
+### ML-5c：ENG-ML7c 主成分分析、ML18、ML 探索器在水合之前停用（2026-12-12，批次 107，`ml/12-pca`，同步到 main `3f2c4372`（#204），388 → 389）
+- 範圍：引擎階段 ENG-ML7c（`src/lib/ml/pca.ts`），`data-explorer` 多了 pca 探索器，規格 [ML7C](../curriculum/ML7C_PCA_EXPLORER.md)；課程 ML18「主成分分析 PCA」；ML 探索器共用的 `ExplorerGate`（ML7C §3），涵蓋 ML01–ML18。
+- **水合之前停用**：
+  - `tests/explorer-hydration-dom.test.tsx`：ML01–ML18 的每一個探索器（61 個、12 種）。伺服器的 HTML 裡控制項都停用、說明只有一次、圖與表格都在；水合沒有可恢復的錯誤、保留伺服器的節點、之後可以操作、說明消失、鍵盤焦點不變。加上 `ExplorerGate` 之前 61 個都失敗。只有一張短表的 `ml01-needs` 沒有控制項，所以不停用也不顯示說明。
+  - `e2e/explorer-hydration.spec.ts`：扣住程式的 ML01（資料探索器自己的外框）與 ML18（共用外框），以及 18 堂課載入後都可以操作。桌機與手機各重複 5 次，30 項都通過；扣住程式的兩項只在 Chromium 有效。第一版在測試結束時拿掉還在回應的攔截，桌機 2 項失敗，改成等每個請求都回應完。
+- **過程中發現並修正：初始 JavaScript 每課多 47 kB**。第一次完整檢查時，既有的 388 堂課各多 47,561 B。原因是 `pca.ts` 有一個在模組載入時計算的方向表：每一堂課都載入 `schema.ts`，它引用 `lesson.ts`，建置時不能省略有載入時計算的模組，連同它引用的引擎一起帶進來。改成問到時才算，回到 +0 B。`tests/ml-lazy.test.ts` 新增檢查：`src/lib/ml/` 的模組載入時不做任何計算（修正之前只有 `pca.ts` 失敗）。
+- Gates（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境）：252 檔，7798 passed／10 skipped／0 failed。修正初始 JavaScript 之前的一輪有 1 項逾時（`python-capability` 的 AIF06 e-genetic，5405 ms，上限 5000 ms，當時機器負載平均約 15–30），沒有改測試或上限。
+  - **Production build** 426 頁，洩題掃描 clean。初始 JavaScript 和 main `3f2c4372` 的 build（425 頁）相比：388 個課程頁 +0 B，其他 37 頁完全相同，多出 ML18 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`explorer-hydration`、`exercise-hydration`、`case-board-hydration`、`reduced-motion`、`phone-controls`、`select-height`、`curriculum`）：313 passed／1 skipped／**2 failed**，都是 `reduced-motion.spec.ts`。main `3f2c4372` 自己的 build 同一項也失敗：開旗標 20 次中 19 次，不開旗標 10 次中 7 次。失敗時量到的大小是 0、`transition-duration` 是空字串，表示測試加進頁面的圖在量測之前已經不在頁面上；原因沒有查證，這個分支沒有改那個測試。
+  - ML18 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時 107 次互動最慢 25 ms（預算 100 ms）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器、本機的完整 E2E。
+
+### ML-5b 的合併與 Production 驗證（#203，2026-12-12，main `07a2958`）
+Vercel 在 `07a2958` 部署完成之後（01:51 UTC 確認），對正式網站（只讀取）檢查：
+- ML17 在 1280、375、320 px 都回 200、3 個探索器都載入、沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時 190 次互動最慢 28 ms（預算 100 ms）。
+- Production E2E（`ml-lessons` 的 ML17，桌機與 iPhone 13）：6 passed。
+- 全站逐頁（桌機 1280 與模擬的 iPhone 13）：388 堂都回 200、沒有水平溢出；只有 FIX-DSY06 一節列出的 4 堂有主控台錯誤，數量也相同。`/trials` 回 404（Production 沒有開檢定的旗標）。
 
 ### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `07a2958`，388，+0）
 
@@ -270,7 +290,6 @@ Vercel 在 `cf876a7` 部署完成之後（21:43 UTC），對正式網站（只�
 - 沒有改的課同時檢查：SA06、SA08–SA15、MIS04 的編輯器照舊；首頁、`/curriculum`、SA01、SA16、F03、ML11 不下載編輯器。
 - E2E（對正式網站，桌機與手機）：`model-diagram` 40 項通過，涵蓋 SA20 與 SA09–SA11 的回歸；`case-analysis` 裡 SA12、SA14–SA20、島嶼清單與時程探索器（只用鍵盤）20 項通過；`curriculum` 8 項通過。
 - 沒有涵蓋：Firefox、WebKit（只在建置上跑過，見〈CA6 ＋ SA-5、SA-6〉）、螢幕閱讀器與真機。
-
 
 ### CA6 ＋ SA-5、SA-6：時程引擎（CA6）、SA17–SA20（2026-12-12，批次 100，`sa/ca6-engine`，疊在 `sa/md6-engine` 上、同步到 main `2be3b4a`，378 → 382）
 

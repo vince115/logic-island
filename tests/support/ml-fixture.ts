@@ -291,6 +291,17 @@ export const shoppers = (): MlDataset => ({
   } },
 });
 export const shopping = (patch: Partial<ClusterSpec> = {}): ClusterSpec => ({ features: ['visits', 'spend'], scale: 'standard', k: 3, init: { rows: [1, 2, 3] }, ...patch });
+/** ENG-ML7c: 70 made-up parcels, five measures in different units driven by two hidden sizes, so two components keep most. */
+export function parcels(seed = 20261218): MlDataset {
+  const u = mulberry32(seed), draw = () => u() + u() + u() + u() - 2, at = (v: number, s: number) => Math.round(v * s) / s, rows: Cell[][] = [];
+  for (let i = 0; i < 70; i++) {
+    const big = draw(), dense = draw();
+    rows.push([at(40 + 12 * big + 2 * draw(), 1000), at(25 + 7 * big + 1.5 * draw(), 1000), at(3 + 0.9 * big + 1.1 * dense + 0.2 * draw(), 1000), at(120 + 30 * dense + 9 * draw(), 1000), at(9 - 2 * big + 1.5 * dense + 0.8 * draw(), 1000)]);
+  }
+  const column = (id: string, label: string, unit: string) => ({ id, label, type: 'number' as const, unit, decimals: 3 });
+  return { id: 'parcels', title: '七十件包裹', note: '每一列是一件包裹的量測；', rows,
+    columns: [column('length', '長', '公分'), column('width', '寬', '公分'), column('weight', '重量', '公斤'), column('fee', '運費', '元'), column('days', '天數', '天')] };
+}
 /**
  * ENG-ML7b: 68 made-up walkers on two interleaved paths (an arch and a bowl, only + − ×) and 8 strays, to three decimals.
  * The values are continuous enough that no two merges of any linkage tie and no pair of points is near the eps tried.
