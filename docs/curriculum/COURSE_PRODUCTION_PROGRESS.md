@@ -122,7 +122,7 @@
 | 105 | 2026-12-12 | ML16 | `e60030d` | #202 | `d221053` | 見 docs/handoff/TESTING_STATUS.md 的 ML-5a 一節。 |
 | 106 | 2026-12-12 | ML17 | `675d274` | #203 | `07a2958` | 見 docs/handoff/TESTING_STATUS.md 的 ML-5b 一節。 |
 | 107 | 2026-12-12 | ML18 | `b41ba2b` | #205 | `2e28158` | 見 docs/handoff/TESTING_STATUS.md 的 ML-5c 一節。 |
-| 108 | 2026-12-12 | MIS20 | `3ccb20c` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 MIS-5（批次 108）一節。 |
+| 108 | 2026-12-12 | MIS20 | `3ccb20c` | #212 | `2ac1bc6` | 見 docs/handoff/TESTING_STATUS.md 的 MIS-5（批次 108）一節。 |
 | 109 | 2026-12-12 | ML19 | `3b02498` | #208 | `22aac59` | 見 docs/handoff/TESTING_STATUS.md 的 ML-6a 一節。 |
 | 110 | 2026-12-12 | ML20、ML21 | `732bb48` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-6b、ML-6c 兩節。 |
 
@@ -362,7 +362,7 @@
 | MIS17 | IT 專案組合與投資評估 | 完成 | 100% | 活動 case-analysis | 通過 | `8d3add9` | 已發布 |
 | MIS18 | 數位轉型 | 完成 | 100% | 活動 case-analysis | 通過 | `8d3add9` | 已發布 |
 | MIS19 | 資訊系統成敗個案分析 | 完成 | 100% | 活動 case-analysis | 通過 | `8d3add9` | 已發布 |
-| MIS20 | 管理資訊系統島綜合專題 | 完成 | 100% | 活動 challenge-stages | 通過 | `3ccb20c` | 已完成（待合併） |
+| MIS20 | 管理資訊系統島綜合專題 | 完成 | 100% | 活動 challenge-stages | 通過 | `3ccb20c` | 已發布 |
 
 ### AI 人工智慧群島 · AI 基礎島（AIF）
 
