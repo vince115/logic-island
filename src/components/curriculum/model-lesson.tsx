@@ -79,7 +79,7 @@ export function ModelExerciseView({ exercise }: { exercise: ModelExercise }) {
   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
     <p><Rich text={exercise.statement}/></p>
-    <p className={styles.muted}>從詞庫選一個詞與它要畫成的種類新增元素，再選關係的種類與兩端把元素連起來；不需要拖曳，圖由網站自動排版，下方的文字版隨每次修改更新。詞庫裡有些詞不需要畫進圖裡。{exercise.members?.length ? '類別的屬性與操作從成員庫選，加進它所屬的類別；成員庫裡也可能有不需要的成員。' : exercise.solution.notation === 'sequence' ? '循序圖的關係是訊息，依時間由上往下排列，用「上移／下移」調整順序；片段包住連續的幾則訊息。' : exercise.solution.notation === 'state' ? '狀態圖的關係是轉移：選它從哪個狀態到哪個狀態，再選讓它發生的事件；一個狀態可以有到自己的轉移。' : exercise.solution.notation === 'component' ? '架構圖的關係從主動的一方指向對方；圖上有層時，用「上移／下移」調整層的上下順序。' : ''}</p>
+    <p className={styles.muted}>{exercise.solution.notation === 'sitemap' ? '從詞庫選一頁，再選它的「上一層」，新增到網站地圖裡；改選別的上一層，這一頁會連同它底下的頁面一起移動。' : '從詞庫選一個詞與它要畫成的種類新增元素，再選關係的種類與兩端把元素連起來；'}不需要拖曳，圖由網站自動排版，下方的文字版隨每次修改更新。詞庫裡有些詞不需要畫進圖裡。{exercise.members?.length ? '類別的屬性與操作從成員庫選，加進它所屬的類別；成員庫裡也可能有不需要的成員。' : exercise.solution.notation === 'sequence' ? '循序圖的關係是訊息，依時間由上往下排列，用「上移／下移」調整順序；片段包住連續的幾則訊息。' : exercise.solution.notation === 'state' ? '狀態圖的關係是轉移：選它從哪個狀態到哪個狀態，再選讓它發生的事件；一個狀態可以有到自己的轉移。' : exercise.solution.notation === 'component' ? '架構圖的關係從主動的一方指向對方；圖上有層時，用「上移／下移」調整層的上下順序。' : ''}</p>
     {exercise.fixed?.map(f => <ModelDiagramView key={f.id} diagram={f.diagram} title={f.title} context={fixedContext(exercise)}/>)}
     <ModelEditorBox exercise={exercise}/>
     <details className={styles.details}><summary>提示（{exercise.hints.length}）</summary><ul>{exercise.hints.map(h => <li key={h}><Rich text={h}/></li>)}</ul></details>

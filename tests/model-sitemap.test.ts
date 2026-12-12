@@ -204,12 +204,14 @@ describe('the drawing', () => {
       for (let i = 1; i < e.points.length; i++) expect([e.points[i].x - e.points[i - 1].x, e.points[i].y - e.points[i - 1].y].filter(v => v !== 0), 'straight stretches').toHaveLength(1);
     }
   });
-  it('never crosses a line or covers a page, whatever order the pages of a tree were added in', () => {
+  it('never crosses a line or covers a page, whatever order the pages were added in, with pages that have no page above them too', () => {
     let seed = 7;
     const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
     for (let k = 0; k < 120; k++) {
       const n = 5 + Math.floor(random() * 25), names = Array.from({ length: n }, (_, i) => `第${i}個頁面`), level = [1], links: [string, string][] = [];
       for (let i = 1; i < n; i++) { let up = 0; do up = Math.floor(random() * i); while (level[up] >= 3); level[i] = level[up] + 1; links.push([names[up], names[i]]); }
+      // Every other map is half way: some of its pages have no page above them yet.
+      if (k % 2) for (let loose = 1 + Math.floor(random() * 3); loose > 0 && links.length > 1; loose--) links.splice(Math.floor(random() * links.length), 1);
       const d = sitemap({ pages: names, links }), l = layoutSiteMap(d), boxes = [...l.nodes.values()];
       const lines = l.edges.flatMap(e => e.points.slice(1).map((q, i) => ({ from: e.edge.from, a: e.points[i], b: q })));
       for (const p of lines) for (const q of lines) if (p.from !== q.from) expect(cross(p.a, p.b, q.a, q.b), `tree ${k}`).toBe(false);
@@ -219,7 +221,7 @@ describe('the drawing', () => {
       }
     }
   });
-  it('draws what is not a tree (a diagram half way, a mistake) by the layered layout', () => {
+  it('draws what the editor cannot make (a circle, a page under two others: a lesson\'s mistake) by the layered layout', () => {
     for (const d of [sitemap({ pages: [['首頁', ['找書', '新書推薦']]], links: [['首頁', '新書推薦']] }), sitemap({ pages: ['甲', '乙'], links: [['甲', '乙'], ['乙', '甲']] }), sitemap({ pages: ['甲'], links: [['甲', '甲']] })])
       expect(layoutSiteMap(d)).toEqual(layoutFlow(d));
   });

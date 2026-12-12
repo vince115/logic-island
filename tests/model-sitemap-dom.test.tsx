@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ModelDiagramView, ModelLegend } from '@/components/curriculum/model-diagram';
 import { ModelEditor } from '@/components/curriculum/model-editor';
-import { ModelDiagramExampleView, modelExerciseNotice } from '@/components/curriculum/model-lesson';
+import { ModelDiagramExampleView, modelExerciseNotice, ModelExerciseView } from '@/components/curriculum/model-lesson';
 import { sitemap, type SitePage } from '@/lib/model/build';
 import { layoutSiteMap } from '@/lib/model/sitemap-layout';
 import { describeModel } from '@/lib/model/text';
@@ -170,5 +170,15 @@ describe('the page', () => {
     expect(container.textContent).toContain('本課的規則：最上層的頁面算第 1 層，最多 3 層：「文學」在第 4 層');
     expect(container.textContent).toContain('「點三次就要找到」也只是經驗法則');
     expect(modelExerciseNotice({ diagrams: [], exercises: [exercise()] })).toContain('上下層關係要看哪一頁在上');
+  });
+  it('tells how to build the map with the controls the editor has, and the other notations how to join two elements', () => {
+    const told = (e: ModelExercise) => { cleanup(); return render(<ModelExerciseView exercise={e}/>).container.querySelector('article')!.textContent!; };
+    const map = told(exercise());
+    expect(map).toContain('從詞庫選一頁，再選它的「上一層」，新增到網站地圖裡');
+    expect(map).toContain('改選別的上一層，這一頁會連同它底下的頁面一起移動');
+    expect(map).not.toContain('兩端把元素連起來');
+    const useCase = told(useCaseExercise());
+    expect(useCase).toContain('從詞庫選一個詞與它要畫成的種類新增元素，再選關係的種類與兩端把元素連起來；不需要拖曳，圖由網站自動排版，下方的文字版隨每次修改更新。詞庫裡有些詞不需要畫進圖裡。');
+    expect(useCase).not.toContain('上一層');
   });
 });

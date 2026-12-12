@@ -6,9 +6,10 @@ import type { ModelDiagram, ModelNode } from './types';
 /*
  * MD7: where a site map's pages go: each level is a column, from left to right, every page that has nothing under it
  * gets a row of its own, and a page above others stands level with the middle of them, so the pages under one page are
- * always together and no line crosses another. The layered layout (flow-layout.ts) orders a column by the average
- * place of the neighbours, which does not keep a tree's branches apart; it draws what is not a tree (a diagram half way,
- * a mistake).
+ * always together and no line crosses another. Pages with no page above them yet (a map half way) each start a tree of
+ * their own. The layered layout (flow-layout.ts) orders a column by the average place of the neighbours, which does not
+ * keep the branches apart once there are loose pages or more than three levels; it draws what the editor cannot make (a
+ * circle, a page under two others: a lesson's mistake).
  */
 
 const MARGIN = 20, GAP_X = 56, GAP_Y = 14;
