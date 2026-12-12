@@ -82,6 +82,27 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MIS-4a：MIS15–MIS16（2026-12-12，批次 103，`mis/4-portfolio`，從 main `cf876a7` 開始、併入 main `2d9e299`，384 → 386）
+
+- **兩堂課**：MIS15 資訊安全管理與風險、MIS16 資訊倫理、隱私與法規（管理資訊系統島 14 → 16／20）。只用已建好的引擎階段（CA1、CA2、CA7、CA8），沒有新的能力、活動、引擎階段或套件。規格在 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §19，實作紀錄在 §20，課程內容在 [INFORMATION_SYSTEMS_ISLAND](../curriculum/INFORMATION_SYSTEMS_ISLAND.md)。**MIS16 待合格的專業人士審閱**（見 KNOWN_ISSUES）。
+- **改到的既有測試**（同樣嚴格）：列舉課程的測試與路由快照加上 MIS15、MIS16（`mis-capability`、`ui-capability`、`regional-world`、`region-overview`、`e2e/case-analysis`）；`mis-capability` 用來示範「沒有對應列」的課由 MIS15 改成 MIS17。路由快照只多了兩個網址（`information-security-management`、`privacy-ethics-and-regulation`），兩種旗標設定都一樣。
+- **撰寫時的檢查**（每堂一個撰寫代理，各自的私有副本）：`validateContent`、發布門檻、`caseContentProblems` 都沒有問題；每個練習的參考答案通過、每個常見錯誤都由它寫的規則抓到；測驗的正確選項不總是最長的。我逐行校對了兩堂課：算術、和 MIS05、MIS06、MIS12、MIS14、CN18、DB19 的前後呼應、風險矩陣的方向（列是可能性、欄是衝擊）。改了兩處和前面課程不一致的敘述（MIS14 沒有寫過「兩位資訊同仁」；「委外交出的是工作，不是責任」是 MIS05 說的），拿掉兩個沒有用到的常數。
+- **在 main `cf876a7` 上的結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1` 的建置，測試程序也設了同一個變數，JDK 在 PATH）：
+  - TypeScript 沒有錯誤；ESLint 0 個錯誤（12 個既有的警告，兩堂新課沒有警告）；建置成功（421 頁）。
+  - Vitest 完整：239 個檔案通過、1 個略過，**7,320 項通過、0 失敗、144 項略過**（Java、科學 Python 由 CI 執行，私有題庫 9 項）。
+  - 完整 E2E（全部 spec，桌機與手機，2 個工作程序）：**1,150 通過、233 略過、3 失敗**，都在 3D 候選頁 `candidate-integration.spec.ts`（本批沒有改）：D.3-5c、D.3-6d（桌機）是既有的 issue #36；D.3-5b（手機）30 秒逾時，是負載敏感的 P1-32，以 1 個工作程序單獨重跑 3 次都通過（連同其他 D.3-5b 測試 30 通過、3 略過）。第一次的輸出與截圖保留在隔離副本外。
+  - 和 main `cf876a7` 的建置比較（同樣只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）：頁面 419 → 421；既有 419 頁的初始 JavaScript **逐位元組相同**（首頁 699,437／221,444 位元組，原始／gzip；`/curriculum`、`/world`、`/regions/cs`、`/learn` 也相同）；靜態檔案只有建置編號的三個 manifest 不同。兩個新頁面載入的程式和 MIS14 完全相同。
+  - 進度文件用 `scripts/curriculum-queue.ts`、`scripts/course-progress.ts` 重算，`--check` 通過。
+- **併入 main `2d9e299`（ML14 #197、ML15 #199）之後的結果**（`9acaf14`，隔離副本，條件同上）：
+  - 建置成功（423 頁）；TypeScript 沒有錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - 和 main `2d9e299` 的建置比較：頁面 421 → 423，既有 421 頁的初始 JavaScript 逐位元組相同（首頁、`/curriculum`、`/world`、`/regions/cs`、`/learn` 也相同），只多了兩個新頁面。
+  - Vitest 完整（6 個工作程序）：243 個檔案通過、1 個略過，**7,374 項通過、0 失敗、192 項略過**（Java 與科學 Python 由 CI 執行，私有題庫 9 項）。
+  - 完整 E2E（全部 spec，桌機與手機，2 個工作程序）：**1,166 通過、233 略過、3 失敗**，都不是本批改到的地方：D.3-5c、D.3-6d（桌機）是 issue #36；`/world/cs?stress=glb`（桌機）等畫面穩定時 30 秒逾時，是已知的負載下逾時，以 1 個工作程序單獨重跑 3 次都通過。MIS15、MIS16 的個案練習（每個練習只用鍵盤填入參考解答後通過、375 px 不水平捲動）在桌機與手機都通過。
+  - 進度文件用腳本重算（386／520），`--check` 通過。
+- **Leak scan**（`origin/main..HEAD`，私有題庫唯讀）：併入 main `2d9e299` 之後 46 段文字，沒有找到私有題目的內容（只加了紀錄的最後一個 commit 另外再掃一次）。
+- **用眼睛看過**（建置後的網站，1280 px 淺色與 375 px 深色）：兩堂課都回 200，不水平捲動，沒有 console 錯誤，表格的格子沒有被截斷的文字；MIS15 的 5 × 5 風險矩陣（格狀檢視與文字版，25 格都和分數的區間相同）、MIS16 的法規比較表與「法規內容需要合格的專業人士審閱」的說明都看過。MIS15 有 8 個練習，MIS16 有 6 個。
+- **沒有涵蓋**：Firefox、WebKit、螢幕閱讀器與真機；法規與標準的內容沒有經過專業人士審閱。
+
 ### ML-4c：ENG-ML6a 特徵工程互動與 ML15（2026-12-12，批次 102，`ml/9-features`，疊在 `ml/8-svm` 上、同步到 main `e8b0c8c`（#197），383 → 384）
 - 範圍：引擎階段 ENG-ML6a（`src/lib/ml/features.ts`：日期、詞數、關鍵詞、分箱（等寬／等量）、交互作用、目標編碼（平滑 m、只用訓練列或示範洩漏的全部列）、過濾法／前向選擇／Lasso；`feature-explorer` 四種畫面，由 `ml-entry` 延遲載入），規格 [ML6A_FEATURE_EXPLORER](../curriculum/ML6A_FEATURE_EXPLORER.md)；課程 ML15「特徵工程」（60 分鐘，4 個互動、6 個 Python 範例、6 個互動練習、3 個程式練習、8 題測驗），新單元「特徵工程：做出模型用得上的欄」。
 - 引擎測試：`ml-features`（含「後面的步驟可以用前面步驟做出的欄，型別照該步驟」）、`feature-explorer-dom`、`ml-engine` 通過；`python-science` 的 ML15 有 9 項，用固定版本的 NumPy、pandas、scikit-learn 真的執行，`TargetEncoder` 的交叉擬合用 `KFold(2)` 對照。
