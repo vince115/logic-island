@@ -97,6 +97,8 @@ Playwright 的 Firefox 在本機的沙箱裡啟動失敗（`Could not find profi
 
 ### 4.4 焦點缺陷的原因與修法
 
+（**2026-12-12 已修正**，FIX-FOCUS，照下面最後一段的方向；結果見 §8。）
+
 web-code 的檢查在一個看不見的沙箱 iframe 裡執行（`src/lib/webcode/frame.ts` 的 `runFrameJob`，`sandbox="allow-scripts allow-forms"`，沒有 `allow-same-origin`，所以是不透明來源）。檢查步驟以 `element.focus()` 模擬 Tab、點按與輸入，再讀 `document.activeElement`。
 
 在副本以最小頁面探測（`zz-wk-frame-focus` 系列）：

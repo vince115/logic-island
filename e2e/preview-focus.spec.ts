@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { chromiumOnly, isSiteConsoleError, isSitePageError, trackNavigation } from './browser-input';
+import { chromiumOnly, engineOf, isSiteConsoleError, isSitePageError, trackNavigation } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
 import { moduleNames, WEB_LIMITS } from '@/lib/webcode/lesson';
 
@@ -16,7 +16,10 @@ const fe15 = lessons.find(l => l.lessonId === 'FE15')!, exercise = curriculum.co
 const quizItems = curriculum.contents.FE15!.quiz;
 const checkTime = WEB_LIMITS.timeoutMs * (1 + (exercise.variants?.length ?? 0));
 
-/** Counts, from the first moment, each time the window loses the focus to a frame, and how far the page was scrolled. */
+/**
+ * Counts, from the first moment, each time the window loses the focus to a frame, and how far the page was scrolled.
+ * Playwright's Firefox sends a window no blur event: there, each frame drawn is asked which element has the focus.
+ */
 async function watch(page: Page) {
   const errors: string[] = [];
   trackNavigation(page);
@@ -26,7 +29,11 @@ async function watch(page: Page) {
     if (window.top !== window) return;
     const seen = { taken: [] as string[], scrolled: 0 };
     (window as unknown as { __focus: typeof seen }).__focus = seen;
-    window.addEventListener('blur', () => seen.taken.push((document.activeElement as HTMLIFrameElement | null)?.title ?? '?'));
+    let last: string | null = null;
+    const inFrame = () => document.activeElement instanceof HTMLIFrameElement ? document.activeElement.title : null;
+    window.addEventListener('blur', () => { last = inFrame(); seen.taken.push(last ?? '?'); });
+    const look = () => { const now = inFrame(); if (now !== null && now !== last) seen.taken.push(now); last = now; requestAnimationFrame(look); };
+    requestAnimationFrame(look);
     document.addEventListener('scroll', () => { seen.scrolled = Math.max(seen.scrolled, window.scrollY); });
   });
   return errors;
@@ -83,6 +90,9 @@ test('FE15，CPU 降速 6 倍：打完答案就用鍵盤按「檢查」，會開
   expect((await seen(page)).taken).toEqual([]);
 });
 
+// Safari on macOS goes to buttons and answers with Option+Tab; Tab alone goes from one text field to the next.
+const tab = (page: Page) => engineOf(page) === 'webkit' ? 'Alt+Tab' : 'Tab';
+
 test('FE15：預覽在背景跑測試時用鍵盤作答觀念測驗，每一題都選到', async ({ page }) => {
   test.setTimeout(120_000);
   await watch(page);
@@ -98,8 +108,8 @@ test('FE15：預覽在背景跑測試時用鍵盤作答觀念測驗，每一題�
   for (const name of questions) {
     expect(await at()).toBe(name);
     await page.keyboard.press('Space');
-    await page.keyboard.press('Tab');
-    if (await at() === 'PRE') await page.keyboard.press('Tab');
+    await page.keyboard.press(tab(page));
+    if (await at() === 'PRE') await page.keyboard.press(tab(page));
   }
   expect(await quiz.getByRole('radio').evaluateAll(all => all.filter(r => (r as HTMLInputElement).checked).length)).toBe(questions.length);
   await expect(submit).toBeFocused();
@@ -119,21 +129,24 @@ test('FE15：Tab 與 Shift+Tab 照順序走；使用者自己點進預覽後照�
   await previewsDone(page);
   const box = page.locator(`[data-web-exercise="${exercise.id}"]`), check = box.getByRole('button', { name: '檢查', exact: true });
   await check.focus();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tab(page));
   await expect(check).not.toBeFocused();
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press(`Shift+${tab(page)}`);
   await expect(check).toBeFocused();
   expect((await seen(page)).taken).toEqual([]);
   // The learner goes into a preview: from now on the focus there is the browser's own, with its :focus styles.
   const preview = page.locator('iframe[title="第四關的成果：我的帳號：頁面預覽"]').contentFrame(), field = preview.getByRole('textbox').first();
   await field.click();
-  await field.press('End');
+  // Playwright's Firefox gives the first click to the frame alone when something in the page had the focus (a page with
+  // only a button, a frame and a field does the same, 2026-12-12).
+  if (engineOf(page) === 'firefox') await field.click();
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('abc');
-  await expect(field).toHaveValue(/abc$/);
+  await expect(field).toHaveValue('abc');
   expect(await field.evaluate(el => el.matches(':focus') && document.activeElement === el && document.hasFocus())).toBe(true);
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tab(page));
   await expect(preview.getByRole('button', { name: '儲存' })).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press(`Shift+${tab(page)}`);
   await expect(field).toBeFocused();
   // Its dialog: the focus goes in, Escape closes it, and the focus is back on the button that opened it.
   const opener = preview.getByRole('button', { name: '清除瀏覽紀錄' });
@@ -145,8 +158,10 @@ test('FE15：Tab 與 Shift+Tab 照順序走；使用者自己點進預覽後照�
   await expect(preview.getByRole('dialog')).toHaveCount(0);
   await expect(opener).toBeFocused();
   // Back on the lesson page, and only the learner's own move left it.
-  await check.click();
-  await expect(check).toBeFocused();
+  // (Into the editor: a click on a button does not focus it in Safari.)
+  const editor = box.getByRole('textbox').first();
+  await editor.click();
+  await expect(editor).toBeFocused();
   expect((await seen(page)).taken).toEqual(['第四關的成果：我的帳號：頁面預覽']);
   expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
 });
