@@ -76,7 +76,7 @@ describe('the python-code capability', () => {
       const c = curriculum.contents[l.lessonId];
       if (c) expect(publishProblems(l, c), l.lessonId).toEqual([]);
     }
-    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['ML02', 'ML03', 'ML04', 'ML05', 'ML07', 'ML08', 'ML09', 'ML10', 'ML12', 'ML13', 'ML14', 'ML15', 'ML16', 'ML17', 'ML18', 'ML20', 'ML21', 'ML22', 'ML23', 'GEN02', 'OPS02', 'OPS03']);
+    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['ML02', 'ML03', 'ML04', 'ML05', 'ML07', 'ML08', 'ML09', 'ML10', 'ML12', 'ML13', 'ML14', 'ML15', 'ML16', 'ML17', 'ML18', 'ML20', 'ML21', 'ML22', 'ML23', 'ML25', 'GEN02', 'OPS02', 'OPS03']);
   });
 });
 

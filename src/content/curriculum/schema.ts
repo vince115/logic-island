@@ -222,7 +222,8 @@ export type LessonActivity = typeof LESSON_ACTIVITIES[number];
  * UI-0c: and with web-code (the product owner's decision for UI and IXD): the lesson's pages and its cases side by side.
  * ENG-ML1a adds ml-explorer: small illustrative datasets with data explorers (table, statistics, charts, preparation and
  * simple scores) and exercises whose answers are computed from the data (`content.ml`, src/lib/ml). Like llm-explorer it
- * stands alone or beside python-code.
+ * stands alone or beside python-code. ML-7c: the island's capstone (activity challenge-stages) adds visualization for its
+ * stages, and may use any of the island's explorers.
  */
 export const LESSON_CAPABILITIES = ['program-code', 'sql', 'er-diagram', 'normalization', 'query-plan', 'transaction-timeline',
   'driver-code', 'protocol-sequence', 'architecture-diagram', 'visualization', 'network-protocol', 'python-code', 'terminal', 'llm-explorer', 'web-code',
@@ -738,12 +739,14 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     const program = capabilities.includes('program-code'), python = capabilities.includes('python-code'), llm = capabilities.includes('llm-explorer');
     if (program && capabilities.some(c => !PROGRAM_COMPANIONS.includes(c))) fail(at, 'program-code stands alone (model-diagram and case-analysis are its only companions)');
     // LLM-0, ENG-ML1a: python-code keeps standing alone, except beside one island's explorers (llm-explorer or ml-explorer).
-    if (python && (capabilities.length > 2 || capabilities.some(c => c !== 'python-code' && !PYTHON_COMPANIONS.includes(c)))) fail(at, `python-code stands alone (${PYTHON_COMPANIONS.join(' or ')} is its only companion)`);
+    // ML-7c: the machine-learning capstone has the stages of challenge-stages beside them.
+    const mlCapstone = capabilities.includes('ml-explorer') && capabilities.includes('visualization') && lesson.activity === 'challenge-stages';
+    if (python && !(mlCapstone && capabilities.length === 3) && (capabilities.length > 2 || capabilities.some(c => c !== 'python-code' && !PYTHON_COMPANIONS.includes(c)))) fail(at, `python-code stands alone (${PYTHON_COMPANIONS.join(' or ')} is its only companion)`);
     if (llm && !(LLM_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `an llm-explorer lesson names one of ${LLM_ACTIVITIES.join(', ')} as its activity`);
-    // ENG-ML1a: ml-explorer stands alone or beside python-code, and its activity is its own.
+    // ENG-ML1a: ml-explorer stands alone or beside python-code, and its activity is its own (or, in the capstone, the stages').
     if (capabilities.includes('ml-explorer')) {
-      if (capabilities.some(c => c !== 'ml-explorer' && c !== 'python-code')) fail(at, 'ml-explorer is combined with python-code only');
-      if (!(ML_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `an ml-explorer lesson names one of ${ML_ACTIVITIES.join(', ')} as its activity`);
+      if (capabilities.some(c => c !== 'ml-explorer' && c !== 'python-code' && !(mlCapstone && c === 'visualization'))) fail(at, 'ml-explorer is combined with python-code only');
+      if (!mlCapstone && !(ML_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `an ml-explorer lesson names one of ${ML_ACTIVITIES.join(', ')} as its activity`);
     }
     // CICD-0: devops-explorer pairs with terminal and visualization only; without the terminal its activity is its own.
     if (capabilities.includes('devops-explorer')) {
@@ -1013,16 +1016,17 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.models) for (const p of modelContentProblems(content.models)) fail(p);
   // ENG-ML1a: the datasets, the explorers over them and the exercises' answers, recomputed from the data.
   if (content.ml) for (const p of mlContentProblems(content.ml)) fail(p);
-  // ENG-ML2a: a regression lesson shows a regression explorer, and only such a lesson does.
-  if (content.ml && content.ml.explorers.some(isRegression) !== (lesson.activity === 'regression-explorer')) fail('has a regression explorer exactly when its activity is regression-explorer');
+  // ENG-ML2a: a regression lesson shows a regression explorer, and only such a lesson does. ML-7c: a capstone uses any of them.
+  const mlCapstone = lesson.activity === 'challenge-stages';
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isRegression) !== (lesson.activity === 'regression-explorer')) fail('has a regression explorer exactly when its activity is regression-explorer');
   // ENG-ML3a: likewise for classification.
-  if (content.ml && content.ml.explorers.some(isClassification) !== (lesson.activity === 'classification-explorer')) fail('has a classification or naive Bayes explorer exactly when its activity is classification-explorer');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isClassification) !== (lesson.activity === 'classification-explorer')) fail('has a classification or naive Bayes explorer exactly when its activity is classification-explorer');
   // ENG-ML4a: likewise for the tree explorers.
   // ENG-ML7a: likewise for the k-means explorer.
-  if (content.ml && content.ml.explorers.some(isClustering) !== (lesson.activity === 'clustering-explorer')) fail('has a cluster explorer exactly when its activity is clustering-explorer');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isClustering) !== (lesson.activity === 'clustering-explorer')) fail('has a cluster explorer exactly when its activity is clustering-explorer');
   // ENG-ML8a: likewise for the metric and error explorers.
-  if (content.ml && content.ml.explorers.some(isMetric) !== (lesson.activity === 'metric-explorer')) fail('has a metric or error explorer exactly when its activity is metric-explorer');
-  if (content.ml && content.ml.explorers.some(isTree) !== (lesson.activity === 'decision-tree-explorer')) fail('has a tree or ensemble explorer exactly when its activity is decision-tree-explorer');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isMetric) !== (lesson.activity === 'metric-explorer')) fail('has a metric or error explorer exactly when its activity is metric-explorer');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isTree) !== (lesson.activity === 'decision-tree-explorer')) fail('has a tree or ensemble explorer exactly when its activity is decision-tree-explorer');
   if (!hasProgramCode(lesson)) return [...problems, ...validateDatabaseContent(lesson, content)];
   // AIF-0: a trace shows a language the lesson teaches (PL15's JavaScript trace is one of its languages).
   if (content.visualization && 'language' in content.visualization && !(lesson.supportedLanguages as string[]).includes(content.visualization.language))

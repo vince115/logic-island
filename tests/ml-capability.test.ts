@@ -171,4 +171,18 @@ describe('the ml-explorer capability in the curriculum schema', () => {
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['ml-explorer', 'visualization'] })).toMatch(/A14: ml-explorer is combined with python-code only/);
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['terminal'] })).toMatch(/A14: activity data-explorer needs the ml-explorer capability/);
   });
+  it('lets the capstone alone add its stages, and use any explorer (ML-7c)', () => {
+    const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, contents: {}, lessons: lessons.map(l => l.lessonId === 'A14' ? { ...l, ...patch } : l) }).filter(p => p.startsWith('A14')).join('\n');
+    const python = { supportedLanguages: ['Python'] as LessonMeta['supportedLanguages'], visualizationType: 'challenge-stages' as const }, refused = /stands alone|ml-explorer lesson|combined/;
+    expect(swap({ ...python, activity: 'challenge-stages', capabilities: ['python-code', 'ml-explorer', 'visualization'] })).not.toMatch(refused);
+    // Stages beside an explorer's own activity, without the explorers, or with a fourth capability stay refused.
+    expect(swap({ ...python, activity: 'data-explorer', capabilities: ['python-code', 'ml-explorer', 'visualization'] })).toMatch(/A14: python-code stands alone[\s\S]*A14: ml-explorer is combined with python-code only/);
+    expect(swap({ ...python, activity: 'challenge-stages', capabilities: ['python-code', 'visualization'] })).toMatch(/A14: python-code stands alone/);
+    expect(swap({ ...python, activity: 'challenge-stages', capabilities: ['python-code', 'ml-explorer', 'visualization', 'llm-explorer'] })).toMatch(/A14: python-code stands alone[\s\S]*A14: ml-explorer is combined with python-code only/);
+    expect(swap({ ...python, activity: 'challenge-stages', capabilities: ['python-code', 'ml-explorer'] })).toMatch(/A14: an ml-explorer lesson names one of/);
+    // The capstone's own content: its explorers of four kinds, and its stages, which it must have.
+    const capstone = lessons.find(l => l.lessonId === 'ML25')!, content = curriculum.contents.ML25!;
+    expect(validateContent(capstone, content)).toEqual([]);
+    expect(validateContent(capstone, { ...content, visualization: undefined }).join('\n')).toMatch(/visualization/);
+  });
 });

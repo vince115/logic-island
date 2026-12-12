@@ -476,15 +476,18 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML23: { blueprint: 'pipeline-diagram', activity: 'metric-explorer', python: true },
   // ML-7b: why a trained classifier answers as it does (ME7).
   ML24: { blueprint: 'classification-explorer', activity: 'classification-explorer', python: false },
+  // ML-7c: the capstone, six stages of one project on the island's explorers, and the same project in Python.
+  ML25: { blueprint: 'challenge-stages', activity: 'challenge-stages', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
   if (!b || b.islandId !== 'machine-learning') throw new Error(`${lessonId} is not a machine learning lesson of the blueprint`);
   if (!shape) throw new Error(`${lessonId}: no machine learning lesson shape yet`);
   if (b.activity !== shape.blueprint) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.blueprint}`);
+  const capstone = shape.activity === 'challenge-stages', capabilities: LessonCapability[] = [...shape.python ? ['python-code' as const] : [], 'ml-explorer', ...capstone ? ['visualization' as const] : []];
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
-    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
-    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: shape.python ? ['python-code', 'ml-explorer'] : ['ml-explorer'],
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: capstone ? 'challenge-stages' : 'none',
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities,
     ...(shape.python ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
 }
 /**
@@ -1499,6 +1502,8 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML23', '補空白、標準化、選欄、訓練，一共十幾格的筆記本，換一批資料就出錯。把每一步包成一條流程：看每一折各學到什麼、遇到沒看過的類別怎麼辦；用完全靠運氣的抽籤資料，看先選欄再切折怎麼把 50% 變成 70%；再讓三個模型投票、平均機率與堆疊，弄懂什麼時候合起來真的比較準；最後連前處理一起搜尋、存檔，並安全地載入使用。', 75),
   // ML-7b (2026-12-12): explanations (ENG-ML9b, docs/curriculum/ML9B_EXPLAIN.md).
   mlFromBlueprint('ML24', '工具圖書館的模型說你會逾期，憑什麼？比較係數、樹自己的重要性與打散測試集的排列重要性，看一個流水號怎麼騙過決策樹；手算一次 SHAP 值，再把一筆借用拆成每個特徵的貢獻；畫部分依賴圖，看平滑的線與階梯；最後抓出一欄偷看答案的資料，以及沒有用年齡、卻替年齡說話的住處。', 75),
+  // ML-7c: the capstone. One project from a question to a report, on the explorers of the stages before it.
+  mlFromBlueprint('ML25', '港邊市有幾百輛共享單車，今晚先檢查哪些？把整座島走一遍：先寫清楚代價與不用模型的做法，鎖起測試集再看資料，用同樣的折比較模型，調參之後依代價選門檻；測試集只開一次，發現成績比交叉驗證差也照實寫；最後交出一份說得出限制與風險、別人重做得出來的模型報告。', 90),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
