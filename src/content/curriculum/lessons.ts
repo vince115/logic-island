@@ -1442,6 +1442,8 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML14', '在兩群資料之間開一條最寬的街：用內積與向量長度算點到線的距離，親手比較幾條線的間隔，找出撐住邊界的支援向量；准許一些點進到街裡，調整 C 看軟間隔與誤分類的取捨；用核函數把圓圈抬成平面，比較線性、多項式與 RBF 核，調整 γ 觀察過擬合；最後說明為什麼 SVM 一定要縮放，以及它適合與不適合的資料規模。', 60),
   // ML-4c (2026-12-12): feature engineering (ENG-ML6a, docs/curriculum/ML6A_FEATURE_EXPLORER.md).
   mlFromBlueprint('ML15', '把模型看不懂的原始欄位做成有用的特徵：從日期取出星期、週末與月份，從文字取出詞數與關鍵詞；用分箱描出彎曲的關係、用交互作用表達要一起看的條件；以平滑的目標編碼處理有幾十個值的類別，並看出它怎麼洩漏答案；最後比較過濾法、前向選擇與 Lasso 三種挑選特徵的方法，用驗證集決定留下哪些。', 60),
+  // ML-5a (2026-12-12): k-means (ENG-ML7a, docs/curriculum/ML7A_CLUSTERING_EXPLORER.md).
+  mlFromBlueprint('ML16', '讓沒有標籤的資料自己長出群：一步一步跑 k-means 的指派與更新，看慣性怎麼一路變小；分群前先縮放，否則距離只看單位大的欄；用手肘法與輪廓係數選 k，用 k-means++ 與多次起點避開停錯的地方，並認出同心圓、彎月這類 k-means 切不開的形狀。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
