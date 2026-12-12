@@ -8,13 +8,14 @@ import type { LessonContent } from '../schema';
  * matrix links. Every check is by rule (caseContentProblems verifies the reference answers and that each typical mistake
  * fails on the rule it names); no value is computed here.
  *
- * MoSCoW arithmetic (estimates in the table): S1 5 + S2 3 + S3 3 = 11 (fixed Must); with S4 (5) 16, with S5 (3) 14, with
+ * MoSCoW arithmetic (estimates in the table): S8 5 + S6 3 + S3 3 = 11 (fixed Must); with S5 (5) 16, with S2 (3) 14, with
  * both 19 > 16. Traceability: the documents give R1, R2, R4 → D1, R5 → D3, T1 → R1, T2 → R2, T3 → R4, T5 → R5; D2 and T4
  * have no source written, and both trace to R3.
  */
 
-/** The first release's split: S4 and S5 may each be Must (their workarounds are uncertain), never both (capacity). */
-const MOSCOW: Record<string, string> = { S1: 'must', S2: 'must', S3: 'must', S4: 'must', S5: 'should', S6: 'should', S7: 'should', S8: 'could', S9: 'wont' };
+/** The first release's split: S5 and S2 may each be Must (their workarounds are uncertain), never both (capacity).
+ * The stories are numbered in a mixed order: a number must not tell the category (tests/case-display-order.test.tsx). */
+const MOSCOW: Record<string, string> = { S1: 'could', S2: 'should', S3: 'must', S4: 'wont', S5: 'must', S6: 'must', S7: 'should', S8: 'must', S9: 'should' };
 /** One traceability matrix that keeps every rule. */
 const TRACE: Record<string, string> = {
   'R1|D1': 'x', 'R2|D1': 'x', 'R4|D1': 'x', 'R3|D2': 'x', 'R5|D3': 'x',
@@ -226,20 +227,20 @@ export const SA05: LessonContent = {
         id: 'sa05-release', title: '第一版的使用者故事與估點',
         description: '圖書館希望開學前上線第一版，取代紙本借閱卡。團隊估計這一版能完成約 20 點；為了留下估錯的緩衝，大家約定 Must 的估點合計不超過 16 點，剩下的容量先給 Should，再給 Could。下面是九個候選故事、它們的估點，以及關係人在排序會議上的意見。',
         cards: [
-          { id: 'S1', text: 'S1 身為館員，我想要掃描讀者證與書的條碼登記借書，以便不再手寫借閱卡。' },
-          { id: 'S2', text: 'S2 身為館員，我想要掃描書的條碼登記還書，以便書馬上可以再借出。' },
+          { id: 'S1', text: 'S1 身為讀者，我想要在到期前三天收到電子郵件提醒，以便不會忘記還書。' },
+          { id: 'S2', text: 'S2 身為會計人員，我想要系統記下每筆罰款是哪位館員收的，以便每天對帳。' },
           { id: 'S3', text: 'S3 身為館員，我想要還書時系統自動算出逾期罰款，以便不必手算。' },
-          { id: 'S4', text: 'S4 身為讀者，我想要在網頁上查看自己借了哪些書與到期日，以便按時歸還。' },
-          { id: 'S5', text: 'S5 身為會計人員，我想要系統記下每筆罰款是哪位館員收的，以便每天對帳。' },
-          { id: 'S6', text: 'S6 身為讀者，我想要線上預約被借出的書，以便書回來時輪到我。' },
-          { id: 'S7', text: 'S7 身為館長，我想要匯出每月的借閱統計，以便交給教務處。' },
-          { id: 'S8', text: 'S8 身為讀者，我想要在到期前三天收到電子郵件提醒，以便不會忘記還書。' },
-          { id: 'S9', text: 'S9 身為讀者，我想要替讀過的書評分與寫心得，以便推薦給同學。' },
+          { id: 'S4', text: 'S4 身為讀者，我想要替讀過的書評分與寫心得，以便推薦給同學。' },
+          { id: 'S5', text: 'S5 身為讀者，我想要在網頁上查看自己借了哪些書與到期日，以便按時歸還。' },
+          { id: 'S6', text: 'S6 身為館員，我想要掃描書的條碼登記還書，以便書馬上可以再借出。' },
+          { id: 'S7', text: 'S7 身為讀者，我想要線上預約被借出的書，以便書回來時輪到我。' },
+          { id: 'S8', text: 'S8 身為館員，我想要掃描讀者證與書的條碼登記借書，以便不再手寫借閱卡。' },
+          { id: 'S9', text: 'S9 身為館長，我想要匯出每月的借閱統計，以便交給教務處。' },
         ],
         tables: [
           { id: 'estimates', title: '故事的估點', head: ['故事', '內容', '估點'], numeric: ['估點'], rows: [
-            ['S1', '登記借書', '5'], ['S2', '登記還書', '3'], ['S3', '計算逾期罰款', '3'], ['S4', '查看自己的借閱與到期日', '5'],
-            ['S5', '記下收罰款的館員', '3'], ['S6', '線上預約', '5'], ['S7', '每月借閱統計', '3'], ['S8', '到期提醒郵件', '2'], ['S9', '書評與心得', '3'],
+            ['S1', '到期提醒郵件', '2'], ['S2', '記下收罰款的館員', '3'], ['S3', '計算逾期罰款', '3'], ['S4', '書評與心得', '3'], ['S5', '查看自己的借閱與到期日', '5'],
+            ['S6', '登記還書', '3'], ['S7', '線上預約', '5'], ['S8', '登記借書', '5'], ['S9', '每月借閱統計', '3'],
           ] },
           { id: 'notes', title: '排序會議上的意見', head: ['誰', '說了什麼'], rows: [
             ['流通組組長', '開學當天紙本借閱卡就停用。借書、還書與逾期罰款一定要能在系統上處理，沒有其他辦法。'],
@@ -343,18 +344,18 @@ export const SA05: LessonContent = {
         statement: '依排序會議上的意見，把九個故事分到 Must、Should、Could、Won\'t。Must 的估點合計不能超過 16 點，下方會顯示每一類目前的合計。',
         items: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'],
         categories: [{ id: 'must', label: 'Must（必須有）' }, { id: 'should', label: 'Should（應該有）' }, { id: 'could', label: 'Could（可以有）' }, { id: 'wont', label: 'Won\'t（這次不做）' }],
-        answer: MOSCOW, accept: { S4: ['should'], S5: ['must'], S6: ['could'], S8: ['should'] },
+        answer: MOSCOW, accept: { S5: ['should'], S2: ['must'], S7: ['could'], S1: ['should'] },
         limits: { table: 'estimates', match: '故事', column: '估點', max: { must: 16 } },
         hints: [
           'Must 的判斷問題：少了它，這一版還能不能達到「取代紙本借閱卡」的目標？有沒有撐得住的替代做法？',
           'Won\'t 要有關係人明確說好這一版不做；只是「可以晚一點」的故事，放在 Should 或 Could。',
           '讀者服務組與會計室的替代做法都不一定撐得住，兩個故事都可能是 Must；兩個都放進去時，看看 Must 的合計。',
         ],
-        explanation: '流通組說借書、還書與罰款沒有其他辦法，S1、S2、S3 是 Must，合計 11 點。查看到期日（S4，5 點）與記下收款館員（S5，3 點）的替代做法都不一定撐得住，各自放進 Must 都說得通（Must 合計 16 點或 14 點），但兩個一起放是 19 點，超過約定的 16 點，必須和關係人協商選一個。參考解答選 S4：讀者不知道到期日會直接造成逾期與罰款爭議，而紙本收款簿至少能先記下經手人；如果館方更重視對帳，改選 S5 也通過。預約有紙本預約單可以撐一陣子，是 Should 或 Could；每月統計第一個月可以手動整理，是 Should；到期提醒郵件沒有人要求，是 Could 或 Should；書評是館長說好這學期不做的 Won\'t。',
+        explanation: '流通組說借書（S8）、還書（S6）與罰款（S3）沒有其他辦法，這三個是 Must，合計 11 點。查看到期日（S5，5 點）與記下收款館員（S2，3 點）的替代做法都不一定撐得住，各自放進 Must 都說得通（Must 合計 16 點或 14 點），但兩個一起放是 19 點，超過約定的 16 點，必須和關係人協商選一個。參考解答選 S5：讀者不知道到期日會直接造成逾期與罰款爭議，而紙本收款簿至少能先記下經手人；如果館方更重視對帳，改選 S2 也通過。預約有紙本預約單可以撐一陣子，是 Should 或 Could；每月統計第一個月可以手動整理，是 Should；到期提醒郵件沒有人要求，是 Could 或 Should；書評是館長說好這學期不做的 Won\'t。',
         mistakes: [
-          { answer: { ...MOSCOW, S5: 'must' }, rule: 'classify.limit', why: '讀者服務組與會計室都說「一定要」，就把 S4 與 S5 都放進 Must：合計 19 點，超過約定的 16 點；兩者都有替代做法，要和關係人協商先做哪一個。' },
-          { answer: { ...MOSCOW, S9: 'could' }, rule: 'classify.category', why: '館長已經說書評這學期不做，這就是 Won\'t；放在 Could 會讓人以為有空就會做。Won\'t 也不是永遠不做，下學期會再討論。' },
-          { answer: { ...MOSCOW, S6: 'wont' }, rule: 'classify.category', why: '流通組只說紙本預約單還能用一陣子，沒有和關係人說好這一版不做；Won\'t 要經過協商，不能由分析師自己決定。' },
+          { answer: { ...MOSCOW, S2: 'must' }, rule: 'classify.limit', why: '讀者服務組與會計室都說「一定要」，就把 S5 與 S2 都放進 Must：合計 19 點，超過約定的 16 點；兩者都有替代做法，要和關係人協商先做哪一個。' },
+          { answer: { ...MOSCOW, S4: 'could' }, rule: 'classify.category', why: '館長已經說書評這學期不做，這就是 Won\'t；放在 Could 會讓人以為有空就會做。Won\'t 也不是永遠不做，下學期會再討論。' },
+          { answer: { ...MOSCOW, S7: 'wont' }, rule: 'classify.category', why: '流通組只說紙本預約單還能用一陣子，沒有和關係人說好這一版不做；Won\'t 要經過協商，不能由分析師自己決定。' },
           { answer: { ...MOSCOW, S3: 'should' }, rule: 'classify.category', why: '以為罰款可以晚點做：流通組說紙本借閱卡停用後沒有其他辦法處理罰款，少了它這一版的目標就達不到，所以是 Must。' },
         ],
       },

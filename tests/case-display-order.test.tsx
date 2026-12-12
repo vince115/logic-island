@@ -88,6 +88,72 @@ describe('every classify exercise of every published lesson', () => {
   });
 });
 
+/*
+ * A mixed order is no use when the cards carry an order of their own: SA05's stories were numbered S1–S9 and Must was
+ * exactly S1–S4. Every mark a card shows is read (a running number, a letter, an ordinal, a date, a weekday, a time, the
+ * first number in the text, the number in its source), the items are put in that order, and the order must tell nothing.
+ * The same for a table of the lesson that lists the items.
+ */
+const CN = '一二三四五六七八九十', STEMS = '甲乙丙丁戊己庚辛壬癸';
+const number = (m: RegExpExecArray | null) => m ? Number(m[1].replace(/,/g, '')) * 1000 + Number(m[2] ?? 0) : undefined;
+const MARKS: Record<string, (text: string) => number | undefined> = {
+  'running number': t => number(/^[^\d]{0,5}?(\d+)(?:-(\d+))?/.exec(t)), // S1 …, S1「…, 範例 2，…, 第 3 題…, P7-1 …
+  letter: t => /^[^\x00-\x7f]{0,4}\s?([A-Za-z])(?![A-Za-z0-9])/.exec(t)?.[1].toUpperCase().charCodeAt(0), // A …, 方案 B：…
+  ordinal: t => { const c = /^[^\x00-\x7f]{0,4}?([一二三四五六七八九十甲乙丙丁戊己庚辛壬癸①-⑳])(?=[\s、，：:.．）)「]|$)/.exec(t)?.[1]; return !c ? undefined : CN.includes(c) ? CN.indexOf(c) : STEMS.includes(c) ? STEMS.indexOf(c) : c.charCodeAt(0); },
+  date: t => { const m = /(\d{1,2})\s*月\s*(\d{1,2})\s*日/.exec(t) ?? /\d{4}[-/](\d{1,2})[-/](\d{1,2})/.exec(t); return m ? Number(m[1]) * 100 + Number(m[2]) : undefined; },
+  weekday: t => { const c = /(?:週|星期)([一二三四五六日天])/.exec(t)?.[1]; return c && '一二三四五六日天'.indexOf(c); },
+  time: t => { const m = /(\d{1,2}):(\d{2})/.exec(t); return m ? Number(m[1]) * 60 + Number(m[2]) : undefined; },
+  'first number': t => number(/(\d[\d,]*(?:\.\d+)?)/.exec(t)),
+} as Record<string, (text: string) => number | undefined>;
+type Marked = { text: string; source?: string; kind: string };
+/** The marks whose order gives the grouping away. A mark counts when most items have one and most of those differ. */
+const tellingMarks = (items: readonly Marked[], options: readonly string[]) => {
+  const read: [string, (i: Marked) => number | undefined][] = [...Object.entries(MARKS).map(([name, mark]): [string, (i: Marked) => number | undefined] => [name, i => mark(i.text.replace(/`/g, ''))]),
+    ['number in the source', i => number(/(\d+)/.exec(i.source ?? ''))]];
+  return read.filter(([, mark]) => {
+    const have = items.flatMap(i => { const at = mark(i); return at === undefined || Number.isNaN(at) ? [] : [{ at, kind: i.kind }]; });
+    if (have.length < 3 || have.length < items.length * 0.6 || new Set(have.map(h => h.at)).size < have.length * 0.6) return false;
+    return orderTells(have.sort((a, b) => a.at - b.at).map(h => h.kind), options) !== undefined;
+  }).map(([name]) => name);
+};
+
+describe('the cards\' own labels give nothing away either', () => {
+  const marked = (text: string, options: string) => text.split(' ').map((x, i): Marked => ({ text: options.replace('#', String(i + 1)), kind: x }));
+  it('finds the three that did: SA05 (S1–S9), UX06 (S1–S8) and DSY08 (範例 1–9), as they were published', () => {
+    expect(tellingMarks(marked('must must must must should should should could wont', 'S# 身為館員，我想要登記借書'), ['must', 'should', 'could', 'wont'])).toContain('running number');
+    expect(tellingMarks(marked('differ same unseen differ same unseen differ same', 'S#「電話幾乎沒停過。」'), ['same', 'differ', 'unseen'])).toContain('running number');
+    expect(tellingMarks(marked('copy copy old partial partial inside inside fake copy', '範例 #，加入購物車'), ['copy', 'partial', 'old', 'inside', 'fake'])).toContain('running number');
+  });
+  it('reads letters, ordinals, dates, weekdays, times and sources, and passes a mixed order', () => {
+    const grouped = ['a', 'a', 'a', 'b', 'b', 'b'], mixed = ['a', 'b', 'b', 'a', 'a', 'b'], of = (kinds: string[], text: (i: number) => string, source?: (i: number) => string) => tellingMarks(kinds.map((kind, i) => ({ kind, text: text(i), source: source?.(i) })), ['a', 'b']);
+    for (const [name, text] of [['letter', (i: number) => `方案 ${'ABCDEF'[i]}：外包`], ['letter', (i: number) => `${'ABCDEF'[i]} 外包`], ['ordinal', (i: number) => `第${CN[i]}：外包`], ['ordinal', (i: number) => `${STEMS[i]}、外包`],
+      ['date', (i: number) => `外包在 ${i + 3} 月 5 日開始`], ['weekday', (i: number) => `週${CN[i]}開會`], ['time', (i: number) => `早上 ${i + 8}:30 開會`]] as const) {
+      expect(of(grouped, text), text(0)).toContain(name);
+      expect(of(mixed, text), text(0)).toEqual([]);
+    }
+    expect(of(grouped, () => '外包', i => `第 ${i + 1} 項`)).toEqual(['number in the source']);
+  });
+  /** Looked at one by one: the number is what the item is sorted by, or the numbers are not one scale. Nothing else may tell. */
+  const JUDGED: Record<string, string> = {
+    'sa16-x-classes': 'amounts of money sorted into equivalence classes: the amount is the question',
+    'ixd01-x-feedback': 'how long each operation takes decides the feedback it needs: the time is the question',
+    'ixd04-x-messages': 'five of the eight messages hold a number, each of another kind (copies of a book, an hour, an error code, a date)',
+  };
+  it('no other classify exercise of a published lesson has a mark whose order tells', () => {
+    const found = all.flatMap(({ e, s }) => { const marks = tellingMarks(e.items.map(i => { const c = s.cards!.find(x => x.id === i)!; return { text: c.text, source: c.source, kind: e.answer[i] }; }), e.categories.map(c => c.id)); return marks.length ? [`${e.id}: ${marks.join(', ')}`] : []; });
+    expect(found.filter(f => !JUDGED[f.split(':')[0]])).toEqual([]);
+    expect(found.map(f => f.split(':')[0]), 'the judged ones still need judging').toEqual(Object.keys(JUDGED));
+  });
+  it('no table of the lesson lists the items in an order that tells', () => {
+    const found = all.flatMap(({ cases, e, s }) => cases.scenarios.flatMap(x => (x.tables ?? []).flatMap(t => t.head.flatMap((_, column) => {
+      const label = (i: string) => s.cards!.find(c => c.id === i)!.text.replace(/`/g, '').split(/[\s：:，「]/)[0];
+      const order = [...new Set(t.rows.flatMap(r => e.items.filter(i => r[column] === i || (label(i).length > 1 && r[column] === label(i)))))];
+      return order.length >= Math.max(3, e.items.length * 0.6) && tells(e, order) ? [`${e.id}: table ${t.id}`] : [];
+    }))));
+    expect(found).toEqual([]);
+  });
+});
+
 describe('the page', () => {
   const dom = (node: React.ReactNode) => { const box = document.createElement('div'); box.innerHTML = renderToString(node); return box; };
   it('draws the board, the card list and the reference answers in that order', () => {
