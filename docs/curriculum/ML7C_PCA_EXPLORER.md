@@ -2,7 +2,7 @@
 
 > 日期 2026-12-12。給 ML18「主成分分析 PCA」。前兩部分是 [ML7A](ML7A_CLUSTERING_EXPLORER.md)（k-means）與 [ML7B](ML7B_HIERARCHY_DENSITY_EXPLORER.md)（階層式分群與 DBSCAN）。分支 `ml/12-pca`，疊在 `ml/11-density`（ML17，PR #203）上。活動是既有的 `data-explorer`（`ml-explorer` 能力），沒有新的課程能力、活動或 Python 環境。
 >
-> 狀態：§2 的引擎與 scikit-learn 比對已完成；§3 的探索器、§4 的查詢與 ML18 課文還沒做。
+> 狀態：引擎、查詢、探索器與測試已完成；ML18 課文（批次 107）還沒做。
 
 ## 1. 範圍
 
@@ -25,7 +25,7 @@
   - 某個 k 保留的比例剛好等於要求的比例。
 - **測試**：`tests/ml-pca.test.ts`；`tests/python-science.test.ts` 和 `PCA(svd_solver="full")` 比對五欄標準化、五欄不標準化、三欄標準化：`components_`（含正負號）、`explained_variance_`、`explained_variance_ratio_`、`transform`、各個 k 的 `inverse_transform`、`PCA(n_components=比例)` 選出的個數。
 
-## 3. 探索器（計畫）
+## 3. 探索器
 
 `{ type: 'pca', id, title, description, dataset, views, pca: { features, scale }, color?: 類別欄, pair?: [string, string] }`
 
@@ -33,13 +33,13 @@
 |---|---|---|
 | `direction` | 兩個特徵（`pair`）的散佈圖、一條通過中心的線、每一點在線上的投影；這個方向的變異數與占比，和 PC1 比較 | 角度（0–175°，5° 一格） |
 | `scree` | 每個主成分的變異比例（直條）與累積比例（折線），表格同樣的數字 | 要保留的比例，得到最少的 k |
-| `projection` | PC1 對 PC2 的散佈圖，可用類別欄著色（最多 3 類） | 縮放、x 與 y 軸用哪個主成分 |
+| `projection` | PC1 對 PC2 的散佈圖，可用類別欄著色（最多 3 類）；寫出這張圖留下多少變異 | x 與 y 軸用哪個主成分 |
 | `loadings` | 每個主成分的負荷量表與直條 | 主成分 |
 | `rebuild` | 一列的原值與用前 k 個主成分重建的值、全部的重建誤差 | 列、k |
 | `table` | 原始資料加上 PC1、PC2 的分數 | — |
 
-每張圖都有名字與等效的數值表；每個控制項有標籤；互動在 Chromium 降速 6 倍時不超過 100 ms。
+「縮放」由 scree、projection、loadings、rebuild、table 共用；direction 用課程設定的縮放，兩軸同一個比例尺，直角看起來才是直角。每張圖都有名字與等效的數值表；每個控制項有標籤；互動在 Chromium 降速 6 倍時不超過 100 ms。
 
-## 4. 查詢（計畫）
+## 4. 查詢
 
-`pca-ratio`（`component`）、`pca-kept`（`k`）、`pca-components-for`（`share`）、`pca-loading`（`component`、`column`）、`pca-score`（`row`、`component`）、`pca-rebuild-error`（`k`）、`direction-variance`（`degrees`）。每一個在 §2 的「拿不準」情況都拒絕。
+`pca-ratio`（`component`）、`pca-kept`（`k`）、`pca-components-for`（`share`）、`pca-loading`（`component`、`column`）、`pca-top-feature`（`component`，負荷量絕對值最大的欄）、`pca-score`（`row`、`component`）、`pca-rebuild-error`（`k`）、`direction-variance`（`degrees`）。負荷量、分數與最大的欄在那個主成分「拿不準」時拒絕，個數在比例剛好相等時拒絕；比例與重建誤差不受軸怎麼轉影響。

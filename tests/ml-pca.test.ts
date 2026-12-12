@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { spaceOf } from '@/lib/ml/cluster';
 import type { MlDataset } from '@/lib/ml/data';
 import { componentsFor, covariance, DIRECTIONS, eigen, kept, pca, pcaDoubt, pcaOf, pcaProblems, rebuildError, rebuilt, rebuiltUnits, shareDoubt, varianceAlong, type PcaSpec } from '@/lib/ml/pca';
-import { walkers } from './support/ml-fixture';
+import { mlContentProblems, mlQueryValue, type MlLessonContent, type MlQuery, type PcaExplorer } from '@/lib/ml/lesson';
+import { parcels, walkers } from './support/ml-fixture';
 
 /*
  * ENG-ML7c (docs/curriculum/ML7C_PCA_EXPLORER.md): PCA by Jacobi rotations, the shares of variance, rebuilding, a
@@ -87,5 +88,43 @@ describe('what the data does not settle, and problems', () => {
     expect(pcaProblems(d, { ...spec, scale: 'minmax' as 'none' })).toEqual(['no scale minmax']);
     expect(pcaProblems(table([[1, 0], [1, 1], [1, 2]]), { features: ['c0', 'c1'], scale: 'none' })).toEqual(['c0 has one value: it has no variance']);
     expect(spaceOf(d, spec).points).toHaveLength(68);
+  });
+});
+
+describe('the queries and the explorer\'s rules', () => {
+  type Asked = MlQuery extends infer Q ? Q extends MlQuery ? Omit<Q, 'dataset'> : never : never;
+  const box = parcels(), wide: PcaSpec = { features: ['length', 'width', 'weight', 'fee', 'days'], scale: 'standard' }, r = pca(box, wide);
+  const content: MlLessonContent = { datasets: [box, d], explorers: [], exercises: [] };
+  const ask = (q: Asked, dataset = 'parcels') => mlQueryValue({ dataset, ...q } as MlQuery, content), refused = (q: Asked, dataset?: string) => () => ask(q, dataset);
+  it('read the components', () => {
+    const number = (q: Asked, dataset?: string) => { const v = ask(q, dataset); return v.type === 'number' ? v.value : NaN; };
+    expect(number({ of: 'pca-ratio', pca: wide, component: 2 })).toBe(r.ratios[1]);
+    expect(number({ of: 'pca-kept', pca: wide, k: 2 })).toBe(kept(r, 2));
+    expect(number({ of: 'pca-components-for', pca: wide, share: 0.9 })).toBe(componentsFor(r, 0.9));
+    expect(number({ of: 'pca-rebuild-error', pca: wide, k: 2 })).toBe(rebuildError(r, 2));
+    expect(number({ of: 'pca-loading', pca: wide, component: 1, column: 'fee' })).toBe(r.axes[0][3]);
+    expect(number({ of: 'pca-score', pca: wide, component: 2, row: 7 })).toBe(r.scores[6][1]);
+    expect(number({ of: 'direction-variance', pca: spec, degrees: 45 }, 'walkers')).toBe(varianceAlong(pca(d, spec), 45));
+    const top = r.axes[0].map(Math.abs);
+    expect(ask({ of: 'pca-top-feature', pca: wide, component: 1 })).toEqual({ type: 'text', value: box.columns[top.indexOf(Math.max(...top))].label });
+  });
+  it('refuse what is not there, or not settled', () => {
+    expect(refused({ of: 'pca-ratio', pca: wide, component: 6 })).toThrow('k is 1…5');
+    expect(refused({ of: 'pca-loading', pca: wide, component: 0, column: 'fee' })).toThrow('the components are 1…5');
+    expect(refused({ of: 'pca-loading', pca: { ...wide, features: ['length', 'fee', 'days'] }, component: 1, column: 'width' })).toThrow('width is not one of the features');
+    expect(refused({ of: 'pca-components-for', pca: wide, share: 1 })).toThrow('the share is between 0 and 1');
+    expect(refused({ of: 'direction-variance', pca: wide, degrees: 45 })).toThrow('a direction needs two features');
+    expect(refused({ of: 'direction-variance', pca: spec, degrees: 42 }, 'walkers')).toThrow('a multiple of 5°');
+    const two: PcaSpec = { ...spec, scale: 'standard' }, unsettled = [1, 2].find(c => pcaDoubt(pca(d, two), c - 1))!;
+    expect(refused({ of: 'pca-loading', pca: two, component: unsettled, column: 'x' }, 'walkers')).toThrow(/opposite signs/);
+  });
+  it('the explorer', () => {
+    const x: PcaExplorer = { type: 'pca', id: 'x-box', title: '包裹', description: '試試看。', dataset: 'parcels', views: ['direction', 'scree', 'projection', 'loadings', 'rebuild', 'table'], pca: wide, pair: ['length', 'width'] };
+    const problems = (patch: Partial<PcaExplorer>) => mlContentProblems({ datasets: [box], explorers: [{ ...x, ...patch }], exercises: [] });
+    expect(problems({})).toEqual([]);
+    expect(problems({ pair: undefined })).toEqual(['explorer x-box: has a pair exactly when it has the direction view']);
+    expect(problems({ pair: ['length', 'length'] })).toEqual(['explorer x-box: the pair is two different features']);
+    expect(problems({ color: 'fee' })).toEqual(['explorer x-box: colours the projection by a category column with at most three values']);
+    expect(problems({ views: ['scree', 'scree'], pair: undefined })).toEqual(['explorer x-box: needs distinct views of direction, scree, projection, loadings, rebuild, table']);
   });
 });

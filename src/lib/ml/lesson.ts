@@ -3,6 +3,7 @@ import { bayesProblems, fitBayes, MAX_TEXT, priorOf, readText, scoreBayes, wordP
 import { accuracyOf, bestCurve, binaryPoints, byPenalty, classesOf, classificationProblems, classify, confusionAt, CONFUSION, curveLoss, decisionAt, fitClassifier, marginOf, neighborsOf, positives, scoreClassifier, slackAt, streetAt, streetOf, supportRows, supportUnsure, type Classifier, type ClassificationSpec, type Confusion } from './classification';
 import { GAMMA_RANGE, penaltiesOf, type Kernel } from './svm';
 import { agglomerate, cut, densityDoubt, densityProblems, dbscan, hierarchyDoubt, hierarchyProblems, kDistances, LINKAGES, median, type DensitySpec, type Hierarchy, type HierarchySpec } from './density';
+import { componentsFor, DIRECTIONS, kept, pca, pcaDoubt, pcaProblems, rebuildError, shareDoubt, STEP_DEGREES, varianceAlong, type Pca, type PcaSpec } from './pca';
 import { clusterProblems, clusteringDoubt, elbow, elbowSpec, finalOf, kMeans, MAX_K as MAX_CLUSTERS, meanOf, silhouettes, spaceOf, toUnits, type ClusterSpec, type Clustering } from './cluster';
 import { bestStep, derive, featureProblems, filterRanking, forwardPath, learns, trainCorrelation, type FeatureSet } from './features';
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
@@ -223,7 +224,25 @@ export interface DensityExplorer {
   plot?: [string, string];
 }
 export const DENSITY_MIN_SAMPLES = [2, 3, 4, 5, 6, 7, 8, 9, 10];
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer;
+/**
+ * ME5, third part (ENG-ML7c, docs/curriculum/ML7C_PCA_EXPLORER.md): principal components, for the data-explorer activity.
+ * direction: a line turned through two features and the variance along it; scree: each component's share and the running
+ * total; projection: the rows on two components; loadings: a component's weights; rebuild: a row from k components; table.
+ */
+export const PCA_VIEWS = ['direction', 'scree', 'projection', 'loadings', 'rebuild', 'table'] as const;
+export type PcaView = typeof PCA_VIEWS[number];
+export const SHARES = [0.5, 0.7, 0.8, 0.9, 0.95, 0.99];
+export interface PcaExplorer {
+  type: 'pca';
+  id: string; title: string; description: string; dataset: string;
+  views: PcaView[];
+  pca: PcaSpec;
+  /** The two features of the direction view; needed when `views` has direction. */
+  pair?: [string, string];
+  /** A category column with at most three values, which colours the projection. */
+  color?: string;
+}
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin';
@@ -357,6 +376,17 @@ export type MlQuery = { dataset: string } & (
   | { of: 'dbscan-count'; density: DensitySpec; what: 'clusters' | 'core' | 'border' | 'noise' }
   | { of: 'dbscan-of'; density: DensitySpec; row: number }
   | { of: 'k-distance'; density: DensitySpec; row?: number }
+  /** ENG-ML7c. A component's (from 1) share of the variance, the share the first k keep, the fewest that keep a share, and the mean squared distance to the rows rebuilt from k. */
+  | { of: 'pca-ratio'; pca: PcaSpec; component: number }
+  | { of: 'pca-kept'; pca: PcaSpec; k: number }
+  | { of: 'pca-components-for'; pca: PcaSpec; share: number }
+  | { of: 'pca-rebuild-error'; pca: PcaSpec; k: number }
+  /** A feature's loading on a component, the label of the feature with the largest loading (in size), and a row's score. */
+  | { of: 'pca-loading'; pca: PcaSpec; component: number; column: string }
+  | { of: 'pca-top-feature'; pca: PcaSpec; component: number }
+  | { of: 'pca-score'; pca: PcaSpec; component: number; row: number }
+  /** Two features: the variance along a direction (a multiple of 5°, from 0 to 175). */
+  | { of: 'direction-variance'; pca: PcaSpec; degrees: number }
 );
 export type MlValue = { type: 'number'; value: number } | { type: 'text'; value: string } | { type: 'set'; items: string[] };
 
@@ -396,7 +426,7 @@ export function datasetOf(c: Pick<MlLessonContent, 'datasets' | 'derived'>, id: 
 }
 
 const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns', 'zero-weights', 'neighbors', 'support-rows'];
-const TEXTS: readonly MlQuery['of'][] = ['most-common', 'best-group', 'class', 'text-class', 'best-feature', 'tree-class', 'label-at', 'filter-rank', 'forward-feature'];
+const TEXTS: readonly MlQuery['of'][] = ['most-common', 'best-group', 'class', 'text-class', 'best-feature', 'tree-class', 'label-at', 'filter-rank', 'forward-feature', 'pca-top-feature'];
 /** Whether the query gives a number, a text or a set: known without the data. */
 export const shapeOf = (q: MlQuery): MlValue['type'] => SETS.includes(q.of) ? 'set' : TEXTS.includes(q.of) ? 'text' : 'number';
 
@@ -429,6 +459,14 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
     return h;
   };
   const cutAt = (spec: HierarchySpec) => { const h = tree(spec), doubt = hierarchyDoubt(h, spec.k); if (doubt) throw new Error(doubt); return { h, labels: cut(h, spec.k) }; };
+  const components = (spec: PcaSpec): Pca => { const p = pcaProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return pca(d, spec); };
+  /** The component (from 1) as an index; its axis must be settled by the data. */
+  const settled = (r: Pca, c: number) => {
+    if (!Number.isInteger(c) || c < 1 || c > r.axes.length) throw new Error(`the components are 1…${r.axes.length}`);
+    const doubt = pcaDoubt(r, c - 1); if (doubt) throw new Error(doubt);
+    return c - 1;
+  };
+  const keeps = (r: Pca, k: number) => { if (!Number.isInteger(k) || k < 1 || k > r.axes.length) throw new Error(`k is 1…${r.axes.length}`); return k; };
   const dense = (spec: DensitySpec) => {
     const p = densityProblems(d, spec); if (p.length) throw new Error(p.join('; '));
     const space = spaceOf(d, spec), doubt = densityDoubt(space, spec.eps); if (doubt) throw new Error(doubt);
@@ -721,6 +759,31 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
       const r = dense(q.density);
       return number(q.what === 'clusters' ? r.clusters : r.kinds.filter(k => k === q.what).length);
     }
+    // A share and an error do not depend on how equal axes turn within their plane, so only the axes' own numbers need settled().
+    case 'pca-ratio': { const r = components(q.pca); return number(r.ratios[keeps(r, q.component) - 1]); }
+    case 'pca-kept': { const r = components(q.pca); return number(kept(r, keeps(r, q.k))); }
+    case 'pca-components-for': {
+      if (!(q.share > 0 && q.share < 1)) throw new Error('the share is between 0 and 1');
+      const r = components(q.pca), doubt = shareDoubt(r, q.share); if (doubt) throw new Error(doubt);
+      return number(componentsFor(r, q.share));
+    }
+    case 'pca-rebuild-error': { const r = components(q.pca); return number(rebuildError(r, keeps(r, q.k))); }
+    case 'pca-loading': {
+      const r = components(q.pca), c = settled(r, q.component), j = q.pca.features.indexOf(q.column);
+      if (j < 0) throw new Error(`${q.column} is not one of the features`);
+      return number(r.axes[c][j]);
+    }
+    case 'pca-top-feature': {
+      const r = components(q.pca), axis = r.axes[settled(r, q.component)].map(Math.abs), order = axis.map((_, j) => j).sort((a, b) => axis[b] - axis[a]);
+      if (axis[order[0]] - axis[order[1]] <= 1e-9) throw new Error('two features have the largest loading');
+      return { type: 'text', value: columnOf(d, q.pca.features[order[0]]).label };
+    }
+    case 'pca-score': { const r = components(q.pca), c = settled(r, q.component); return number(r.scores[inRows(q.row)][c]); }
+    case 'direction-variance': {
+      if (q.pca.features.length !== 2) throw new Error('a direction needs two features');
+      if (!Number.isInteger(q.degrees / STEP_DEGREES) || q.degrees < 0 || q.degrees >= DIRECTIONS.length * STEP_DEGREES) throw new Error('the direction is a multiple of 5° from 0 to 175');
+      return number(varianceAlong(components(q.pca), q.degrees));
+    }
     case 'dbscan-of': return number(dense(q.density).labels[inRows(q.row)] + 1);
     case 'k-distance': {
       const p = densityProblems(d, q.density); if (p.length) throw new Error(p.join('; '));
@@ -791,6 +854,7 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   if (x.type === 'cluster') return [...problems, ...clusterExplorerProblems(x, d)];
   if (x.type === 'hierarchy') return [...problems, ...hierarchyExplorerProblems(x, d)];
   if (x.type === 'density') return [...problems, ...densityExplorerProblems(x, d)];
+  if (x.type === 'pca') return [...problems, ...pcaExplorerProblems(x, d)];
   problems.push(...splitProblems(x, x.dataset, c));
   return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : x.type === 'margin' ? marginExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
@@ -921,6 +985,20 @@ function densityExplorerProblems(x: DensityExplorer, d: MlDataset): string[] {
   if (problems.length) return problems;
   const doubt = densityDoubt(spaceOf(d, spec), spec.eps);
   if (doubt) problems.push(`at the start: ${doubt}`);
+  return problems;
+}
+
+function pcaExplorerProblems(x: PcaExplorer, d: MlDataset): string[] {
+  const spec = x.pca, problems = [...viewProblems(x.views, PCA_VIEWS), ...pcaProblems(d, spec)];
+  if (x.views.includes('direction') !== !!x.pair) problems.push('has a pair exactly when it has the direction view');
+  if (x.pair && (x.pair[0] === x.pair[1] || x.pair.some(f => !spec.features.includes(f)))) problems.push('the pair is two different features');
+  if (x.color !== undefined) {
+    const column = d.columns.find(k => k.id === x.color);
+    if (column?.type !== 'category' || (column.values?.length ?? 0) > 3) problems.push('colours the projection by a category column with at most three values');
+  }
+  if (problems.length) return problems;
+  const r = pca(d, spec);
+  for (const c of [0, 1]) { const doubt = pcaDoubt(r, c); if (doubt && x.views.some(v => v === 'projection' || v === 'loadings' || v === 'table')) problems.push(`at the start: ${doubt}`); }
   return problems;
 }
 
