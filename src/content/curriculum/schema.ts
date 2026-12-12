@@ -803,9 +803,24 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     }
     if (!content) { fail(at, 'complete lesson has no content'); continue; }
     if (lesson.version.startsWith('0.')) fail(at, 'a complete lesson is version 1.0.0 or later');
-    problems.push(...validateContent(lesson, content, visualizations));
+    problems.push(...checkedContent(lesson, content, visualizations));
   }
   for (const id of Object.keys(contents)) if (!order.has(id as LessonId)) fail(id, 'content for an unknown lesson');
+  return problems;
+}
+
+/**
+ * The tests validate the whole curriculum many times over with one lesson changed, and the cost of that grows with every
+ * lesson (2026-12-12: a test in tests/llm-capability.test.ts reached the 5 s limit on a slow runner). As for the terminal
+ * replays below, the result is remembered per content object, and only for the same lesson object and visualizations:
+ * a changed lesson or content is a new object (a spread, a factory, structuredClone) and is checked again.
+ */
+const checkedContents = new WeakMap<LessonContent, { lesson: LessonMeta; visualizations: Curriculum['visualizations']; problems: readonly string[] }>();
+function checkedContent(lesson: LessonMeta, content: LessonContent, visualizations: Curriculum['visualizations']): readonly string[] {
+  const known = checkedContents.get(content);
+  if (known && known.lesson === lesson && known.visualizations === visualizations) return known.problems;
+  const problems = validateContent(lesson, content, visualizations);
+  checkedContents.set(content, { lesson, visualizations, problems });
   return problems;
 }
 
