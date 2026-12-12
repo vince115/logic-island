@@ -4,7 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 // It has NOT been executed while the saved browser access policy blocks localhost.
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: false,
+  // Diagnosis only, not for main.
+  testMatch: ['diag-fe15.spec.ts', 'preview-focus.spec.ts'], grep: /FE15 (light|loop)|CPU 降速 6 倍/, repeatEach: 8, fullyParallel: true,
   retries: 0,
   use: {
     baseURL: 'http://127.0.0.1:3100',
