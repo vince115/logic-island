@@ -100,6 +100,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 每一堂 web-code 課的檢查：WebKit 92 passed、2 failed（RWD10、UI07），Firefox 90 passed、4 failed（MOB06、RWD07、RWD09、RWD11），和修正前就有的相同。
 - **併入 main `22aac59`（ML19，393 堂）並改了測試（`focusReady`）之後**重跑：`tsc` 0；ESLint 0 errors、12 warnings；Vitest 258 個檔案 7,658 passed、0 failed、238 skipped（229 項是 `python-science`，9 項是 `trials` 依環境略過的）；build 425 頁；改到的 4 個 spec 加上 `preview-focus`、`reduced-motion`，桌機與手機 504 passed、0 failed。WebKit、Firefox 與 FE12 的 130 次沒有重跑：ML19 沒有改到 web-code 的程式。之後併入的 main `0f1d021` 只有文件。
 - **CI 的分組**：#210 第一次的 `unit` 失敗，因為 `tests/webcode-focus.test.ts` 需要 Chromium，而只有 `webcode` job 安裝。移到 `webcode`。`tests/ci-gates.test.ts` 多一項檢查：啟動瀏覽器的測試檔都要在安裝瀏覽器的 job 裡（修正前失敗，指出的就是這個檔）。用 `vitest list` 對過每個 job 的指令：258 個測試檔各由一個 job 執行，沒有遺漏或重複；`webcode` 的指令在本機 341 passed。
+- **併入 main `af13498`（ML20、ML21，395 堂）之後**：`tsc` 0；ESLint 0 errors、12 warnings；Vitest 264 個檔案 7,723 passed、0 failed、254 skipped（多數是 `python-science`）；build 427 頁；`preview-focus`、`explorer-hydration`、`ml-lessons`、`reduced-motion`，桌機與手機 150 passed、0 failed。#210 前一個 commit（`5a70e59`）的 CI 六個 job 都通過。
 - **逾時的調查**：同一個 commit（`278f597`）的 Vitest 第一次有 4 項超過 5 秒（KUB09、KUB10、KUB12 的「validated on its own first」，5.2～6.2 秒），當時同一台機器另有兩個工作、負載約 15；單獨重跑 7,489 passed、0 failed。main 的 #207 之後讓這類檢查不重算。
 - 沒有涵蓋：真機、安裝版的 Safari 與 Firefox、螢幕閱讀器、本機的完整 E2E。
 
