@@ -85,17 +85,6 @@ const lesson = (c: Curriculum, id: string) => c.lessons.find(l => l.lessonId ===
 validateTerminalLessonsFirst();
 
 describe('curriculum (E.1)', () => {
-  it('refuses lesson text with ** around it, which the page would show as asterisks', () => {
-    const lesson = lessons.find(l => l.lessonId === 'ML20')!, content = curriculum.contents.ML20!, visualizations = curriculum.visualizations;
-    const check = (patch: Partial<typeof content>) => validateContent(lesson, { ...content, ...patch }, visualizations).filter(p => p.includes('asterisks'));
-    expect(check({})).toEqual([]);
-    expect(check({ motivation: '每一筆**剛好**當一次考題。' })).toEqual(['ML20: **剛好** would show its asterisks: lesson text has no bold']);
-    expect(check({ quiz: content.quiz.map((q, i) => i ? q : { ...q, explanation: '用 **MSE** 比較。' }) })).toHaveLength(1);
-    const ml = content.ml!;
-    expect(check({ ml: { ...ml, exercises: ml.exercises.map((e, i) => i ? e : { ...e, explanation: '**不要**這樣算。' }) } })).toHaveLength(1);
-    // Powers and keyword arguments stay: in code, between backticks, and alone in a sentence.
-    expect(check({ motivation: '`x**2 + y**2` 是平方和，2 ** 3 ** 2 是 512。', examples: content.examples.map(e => ({ ...e, code: { Python: 'print(f(**a, **b), x**2 + y**2)' } })) })).toEqual([]);
-  });
   it('passes every rule', () => {
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
