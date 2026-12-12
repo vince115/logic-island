@@ -12,14 +12,21 @@
  * browser sends, in its order (tests/webcode-focus.test.ts holds the two to each other). As soon as the learner comes
  * into the frame the browser's own focus is used, and nothing here acts.
  *
- * Known limits: :focus, :focus-visible and :focus-within do not match an element that has the focus only here (a check
- * forces the state instead, W17; a check's `focus` asks document.activeElement); an element taken out of the page loses
- * the focus without a blur event (as in WebKit; Chromium sends one); a popover with autofocus, a fragment address, a
- * frame in the page and delegatesFocus still use the browser's focus (frame.ts and webcode-lesson.tsx then give it back).
+ * The page's style sheets follow: on a page with a :focus, :focus-visible or :focus-within rule, these are widened in
+ * place (widen-frame.ts) to the attributes data-li-focus, on the element, and data-li-focus-within, on it and its
+ * ancestors. :focus-visible holds with :focus, as in a frame in which nobody has pressed anything. A page without such a
+ * rule gets no attribute.
+ *
+ * Known limits: the browser's own focus ring is not drawn, and a script's matches(':focus') or querySelector(':focus')
+ * finds nothing (document.activeElement does); when the element is taken out of the page, its :focus rules hold until the
+ * script has ended or asks for document.activeElement; style sheets of a shadow tree and adopted ones are not widened; an element
+ * taken out of the page loses the focus without a blur event (as in WebKit; Chromium sends one); a popover with autofocus,
+ * a fragment address, a frame in the page and delegatesFocus still use the browser's focus (frame.ts and
+ * webcode-lesson.tsx then give it back).
  *
  * The text follows harness.ts SOURCE: plain ES2017, no backtick, dollar-brace or closing script tag, whole-line comments,
  * every statement ending with a semicolon (the lines are joined into one). It has a scope of its own and uses the harness's
- * realFrame and realSetTimeout.
+ * realFrame and realSetTimeout, and widenSheets (widen-frame.ts).
  */
 export const FOCUS_SOURCE = String.raw`
   (function () {
@@ -29,6 +36,7 @@ export const FOCUS_SOURCE = String.raw`
   function away() { return !ownHasFocus.call(document); }
   function active() {
     if (holder === undefined || !away()) return ownActive.call(document);
+    if (holder) seen(watching.takeRecords());
     if (!holder || !holder.isConnected) return document.body;
     var el = holder, root = el.getRootNode();
     while (root !== document && root.host) { el = root.host; root = el.getRootNode(); }
@@ -54,15 +62,33 @@ export const FOCUS_SOURCE = String.raw`
     return /^(button|input|select|textarea|iframe|dialog)$/.test(tag);
   }
   function tell(el, type, other) { el.dispatchEvent(new FocusEvent(type, { bubbles: type === 'focusin' || type === 'focusout', composed: true, relatedTarget: other, view: window })); }
-  // The focused element taken out of the page, or no longer able to have the focus once the page is drawn again: none has it.
-  var watching = new MutationObserver(function (list) {
-    if (!holder) return;
-    for (var i = 0; i < list.length; i++) for (var k = 0; k < list[i].removedNodes.length; k++)
-      if (list[i].removedNodes[k].contains(holder)) { moves++; holder = null; watching.disconnect(); return; }
+  // The page's own :focus rules: widened to the attributes below, which are written only where there is such a rule.
+  var sheets = new WeakSet(), styled = false, marked = [];
+  function mark(name) { return name === 'focus-within' ? '[data-li-focus-within]' : '[data-li-focus]'; }
+  // Between two elements (next: where the focus is going) the ancestors they share keep :focus-within, as in a browser.
+  function paint(next) {
+    if (holder && widenSheets(sheets, /^(focus-visible|focus-within|focus)(?![\w-])/i, mark)) styled = true;
+    var now = [];
+    if (styled) for (var up = holder || next; up; up = up.parentElement || (up.getRootNode().host || null)) if (holder || marked.indexOf(up) >= 0) now.push(up);
+    marked.forEach(function (el) { el.removeAttribute('data-li-focus'); if (now.indexOf(el) < 0) el.removeAttribute('data-li-focus-within'); });
+    now.forEach(function (el, i) { if (el === holder) el.setAttribute('data-li-focus', ''); if (!el.hasAttribute('data-li-focus-within')) el.setAttribute('data-li-focus-within', ''); });
+    marked = now;
+  }
+  // What has changed in the page since the focus came to the element. Taken out of the page (even when it is put back),
+  // none has the focus; no longer able to have it, none has it once the page is drawn again.
+  function seen(list) {
+    var i, k, added = false;
+    if (!holder || !list.length) return;
+    for (i = 0; i < list.length; i++) {
+      for (k = 0; k < list[i].removedNodes.length; k++) if (list[i].removedNodes[k].contains(holder)) { moves++; holder = null; watching.disconnect(); paint(); return; }
+      if (list[i].addedNodes.length) added = true;
+    }
+    if (added) paint();
     if (drawing) return;
     drawing = true;
     realFrame(function () { realSetTimeout(function () { drawing = false; if (holder && away() && !focusable(holder)) move(null); }, 0); });
-  });
+  }
+  var watching = new MutationObserver(seen);
   // The focus goes to an element (null: to none). A handler that moves it on has the last word.
   function move(to) {
     var from = current();
@@ -70,9 +96,12 @@ export const FOCUS_SOURCE = String.raw`
     var turn = ++moves;
     holder = null;
     watching.disconnect();
+    paint(to);
     if (from) { tell(from, 'blur', to); tell(from, 'focusout', turn === moves ? to : null); }
-    if (turn !== moves || !to) return;
+    if (turn !== moves) return;
+    if (!to) { paint(); return; }
     holder = to;
+    paint();
     watching.observe(document, { subtree: true, childList: true, attributes: true });
     tell(to, 'focus', from);
     if (turn === moves) tell(to, 'focusin', from);
@@ -119,6 +148,7 @@ export const FOCUS_SOURCE = String.raw`
     moves++;
     holder = undefined;
     watching.disconnect();
+    paint();
     if (el) { tell(el, 'blur', null); tell(el, 'focusout', null); }
   });
   // The browser moves no focus to an inert element: what it does besides is done, the focus is moved here.

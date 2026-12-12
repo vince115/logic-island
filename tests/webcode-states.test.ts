@@ -151,7 +151,7 @@ describe('validation (webContentProblems, validateContent)', () => {
       'step 1 needs a selector',
       'step 2 forces hover, focus-visible or active',
       'step 3 needs a selector', 'step 3 forces hover, focus-visible or active', 'step 3: on is true or false (true when not given)',
-      'step 4 selects with :focus, which a check sees only while the learner\'s window has focus: use { check: \'focus\', selector } for where the focus is',
+      'step 4 selects with :focus, which never matches in a check (its frame does not have the window\'s focus): use { check: \'focus\', selector } for where the focus is',
     ]);
   });
   it('states: 1–4 elements, each once, a selector without a state and a label of 1–20 characters, on a page the preview draws', () => {

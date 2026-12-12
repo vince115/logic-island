@@ -101,6 +101,49 @@ describe('a page in a frame without the window\'s focus (FIX-FOCUS)', () => {
       expect(logged(await run(page(code), STEPS)).at(-1), code).toBe('once drawn: BODY []');
     expect(await host()).toEqual({ active: 'parent', blurs: 0 });
   });
+  // MOB11: a row is moved in its list (taken out, put back), and the script gives the focus back to its button at once.
+  inBrowser('an element moved in the page and focused again in the same script has the focus', async () => {
+    const code = 'document.body.append(a); console.log("moved: " + at()); a.focus()';
+    /** Without the blur Chromium sends for an element taken out of the page (known limit). */
+    const sum = (r: WebRun) => logged(r).slice(2).map(l => l.replace('blur:a focusout:a ', ''));
+    const reference = sum(await focused(() => run(page(code), STEPS)));
+    expect(reference.slice(0, 2)).toEqual(['moved: BODY', 'then: a [focus:a focusin:a]']);
+    await browser!.evaluate(HOST);
+    expect(sum(await run(page(code), STEPS))).toEqual(reference);
+    expect(await host()).toEqual({ active: 'parent', blurs: 0 });
+  });
+  // MOB05: a page's own :focus rules hold for the element that has the focus, wherever the window's focus is.
+  inBrowser('the page\'s :focus, :focus-visible and :focus-within rules hold as in a browser', async () => {
+    const files: WebFiles = { html: '<main id="m"><input id="i"><button id="b">b</button></main><p id="k">k</p><button id="o">o</button>',
+      css: `#i, #b, #k, #o, #m { outline: 0 solid black; border: 0 solid black; color: rgb(0, 0, 0); }
+#i:focus { color: rgb(1, 0, 0); } @media all { #b:focus-visible { color: rgb(2, 0, 0); } } main:focus-within ~ #k { color: rgb(3, 0, 0); } #m { &:focus-within { color: rgb(4, 0, 0); } }
+#b:not(:focus), #o:not(:focus) { border-width: 2px; } #o:FOCUS { color: rgb(5, 0, 0); } [title=":focus"] { color: rgb(6, 0, 0); } .a\\:focus { color: rgb(7, 0, 0); } input.low { color: rgb(8, 0, 0); } body #i.high { color: rgb(9, 0, 0); }`,
+      js: `const g = id => document.getElementById(id), i = g('i'), b = g('b'), o = g('o');
+const look = t => console.log(t + ' ' + ['m', 'i', 'b', 'k', 'o'].map(id => getComputedStyle(g(id)).color.match(/\\d+/)[0] + '/' + getComputedStyle(g(id)).borderTopWidth).join(' '));
+i.addEventListener('focus', () => look('in focus'), { once: true }); i.addEventListener('blur', () => look('in blur'), { once: true });
+document.addEventListener('go', () => { console.log('own ' + document.hasFocus()); look('start'); i.focus(); look('field'); i.className = 'low'; look('a weaker rule'); i.className = 'high'; look('a stronger rule'); b.focus(); look('button'); o.focus(); look('outside'); o.blur(); look('none');
+  b.focus(); g('m').remove(); document.body.prepend(Object.assign(document.createElement('main'), { id: 'm' })); g('m').append(i, b); console.log(document.activeElement.nodeName); look('moved'); b.focus(); look('again'); });
+document.addEventListener('late', () => { const s = document.createElement('style'); s.textContent = '#b:focus { border-width: 7px; }'; document.head.append(s); });
+document.addEventListener('then', () => look('a style sheet added later'));` };
+    const steps = [go('go'), go('late'), go('then')], reference = logged(await focused(() => run(files, steps)));
+    expect(reference).toContain('own true');
+    expect(reference.find(l => l.startsWith('field'))).toBe('field 4/0px 1/0px 0/2px 3/0px 0/2px');
+    expect(reference.at(-1)).toContain('2/7px');
+    await browser!.evaluate(HOST);
+    const seen = logged(await run(files, steps));
+    expect(seen).toContain('own false');
+    expect(seen.slice(1)).toEqual(reference.slice(1));
+    expect(await host()).toEqual({ active: 'parent', blurs: 0 });
+  });
+  inBrowser('a page without a :focus rule gets no attribute, and the outline never shows one', async () => {
+    const files = (css: string): WebFiles => ({ html: '<main><button id="b">b</button></main>', css, js: "document.addEventListener('go', () => { document.getElementById('b').focus(); console.log([...document.querySelectorAll('*')].map(e => e.getAttributeNames().filter(n => n !== 'id').length).reduce((x, y) => x + y)); });" });
+    const plain = await run(files('button { color: red; }'), [go('go')]), styled = await run(files('button:focus { color: red; }'), [go('go')]);
+    expect(Number(logged(styled)[0])).toBeGreaterThan(Number(logged(plain)[0]));
+    expect(logged(await run({ ...files('button { color: red; }'), js: "document.addEventListener('go', () => console.log([...document.querySelectorAll('*')].map(e => e.getAttributeNames().filter(n => n !== 'id').length).reduce((x, y) => x + y)));" }, [go('go')]))).toEqual(logged(plain));
+    expect(plain.tree.length).toBeGreaterThan(1);
+    expect(styled.tree).toEqual(plain.tree);
+    expect(JSON.stringify(styled.tree)).not.toContain('data-li');
+  });
   inBrowser('scrolls the focused element into view in the frame, as a browser does', async () => {
     const files: WebFiles = { html: '<div style="height:1500px"></div><button id="far">far</button><div id="box" style="height:80px;overflow:auto"><div style="height:400px"></div><button id="in">in</button></div><div style="height:1500px"></div>', css: 'body { margin: 0; }',
       js: "const at = () => console.log(Math.round(scrollY) + ' ' + Math.round(document.getElementById('box').scrollTop)), on = (t, fn) => document.addEventListener(t, () => { scrollTo(0, 0); fn(); at(); });\non('far', () => document.getElementById('far').focus()); on('off', () => document.getElementById('far').blur()); on('in', () => document.getElementById('in').focus()); on('still', () => document.getElementById('far').focus({ preventScroll: true })); on('part', () => { document.getElementById('far').blur(); scrollTo(0, document.getElementById('far').offsetTop - innerHeight + 5); document.getElementById('far').focus(); });" };
