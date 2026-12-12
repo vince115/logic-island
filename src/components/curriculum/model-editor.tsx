@@ -35,8 +35,8 @@ import styles from './model-editor.module.css';
  * MD4 (model-editor-sequence.tsx): messages in order and the fragments around them take the place of relationships.
  * MD5: the relationships are model-editor-edges.tsx; model-editor-state.tsx has a transition's guard and action and the
  * events a state ignores. MD6: an architecture's kinds are only those the exercise's terms may be, and its layers move
- * up and down (model-editor-component.tsx). MD7 (model-editor-sitemap.tsx): a site map's pages each choose the page above them, in
- * place of the relationships.
+ * up and down (model-editor-component.tsx). MD7 (model-editor-sitemap.tsx): a site map's pages each choose the page
+ * above them, in place of the relationships.
  */
 
 /** The exercise's diagrams are plain data: a copy, so editing never touches the lesson's own. */

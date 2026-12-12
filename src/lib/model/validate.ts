@@ -27,8 +27,8 @@ import { runAssertionProblems, stateExerciseProblems, stateProblems, transitionA
  * and scenarios of sequence diagrams (validate-sequence.ts); a sequence diagram may be fixed beside a class diagram, and
  * the other way round. MD5: a state machine's events, guards, actions and ignored events, and the runs an exercise
  * checks (validate-state.ts); a state machine example may say `play`. MD6: C4's views, the context diagram a container
- * diagram opens, and what a change affects (validate-component.ts). MD7: the level a check asks of a site map's page, and maps the editor
- * can draw (validate-sitemap.ts).
+ * diagram opens, and what a change affects (validate-component.ts). MD7: the level a check asks of a site map's page,
+ * and maps the editor can draw (validate-sitemap.ts).
  */
 
 function diagramProblems(d: ModelDiagram, where: string): string[] {
