@@ -6,7 +6,8 @@ import { classifyRow, classOf, confusionAt, decisionAt, fitClassifier, positives
 import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
-import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, parcels, rare, rareSpec, shopFeatures, shopSplit, shoppers, shopping, spam, svm, tree, walkers } from './support/ml-fixture';
+import { bestOf, gridOf, nested, search, searchRows, type Space } from '@/lib/ml/tune';
+import { bend, boosting, curve, forest, leaf, leaves, lunchShop, members, messages, parcels, rare, rareSpec, renewal, rent, ring, rooms, shopFeatures, shoppers, shopping, shopSplit, spam, svm, tree, walkers } from './support/ml-fixture';
 import type { Balance } from '@/lib/ml/balance';
 import { crossValidate, foldAucs, foldsOf, learningRows, outOfFold, type CvModel, type FoldSpec } from '@/lib/ml/cv';
 import { clusteringDoubt, finalOf, kMeans, silhouettes, spaceOf, type ClusterSpec } from '@/lib/ml/cluster';
@@ -446,6 +447,45 @@ check(clf, e["X"], e["y"], e["folds"], "f1", "f1")
 ridge = make_pipeline(StandardScaler(), Ridge(alpha=10))
 check(ridge, e["A"], e["b"], e["blocks"], "rmse", "neg_root_mean_squared_error", -1)
 check(ridge, e["A"], e["b"], e["blocks"], "r2", "r2")
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
+// ENG-ML8d: GridSearchCV gets our candidates and our folds and gives our means and standard deviations, in the same order, and the
+// same winner; every outer fold's inner search too. Scaling is learned inside each fold, by a pipeline.
+describe('the settings search agrees with scikit-learn', () => {
+  science('polynomial ridge by RMSE, an RBF machine by accuracy, and nested', () => {
+    const c = curve(), poly: Space = { model: { type: 'regression', spec: bend({ scale: 'standard', model: { kind: 'ridge', alpha: 1 } }) }, axes: [{ setting: 'degree', values: [1, 3, 6] }, { setting: 'alpha', values: [0.01, 1, 100] }] };
+    const m = members(), svm: Space = { model: { type: 'classification', spec: renewal({ model: { kind: 'svm', c: 1, kernel: { type: 'rbf', gamma: 1 } } }) }, axes: [{ setting: 'c', values: [0.1, 1, 10] }, { setting: 'gamma', values: [0.1, 1, 5] }] };
+    const rows = searchRows(c, poly), people = searchRows(m, svm), inner = { kind: 'kfold' as const, k: 3, seed: 5 }, folds = foldsOf(rows, { kind: 'kfold', k: 5, seed: 2 }), votes = foldsOf(people, { kind: 'stratified', k: 4, seed: 2 }, r => classOf(m, renewal(), r));
+    const at = (own: number[], list: { train: number[]; test: number[] }[]) => list.map(f => [f.train, f.test].map(part => part.map(r => own.indexOf(r)))), cell = (d: typeof c, id: string, r: number) => rowsOf(d)[r][d.columns.findIndex(x => x.id === id)];
+    const trials = search(c, poly, gridOf(poly), folds, 'rmse'), machines = search(m, svm, gridOf(svm), votes, 'accuracy');
+    const sent = { x: rows.map(r => [cell(c, 'x', r)]), y: rows.map(r => cell(c, 'y', r)), folds: at(rows, folds), inner: folds.map(f => at(f.train, foldsOf(f.train, inner))), trials: trials.map(t => [t.scores.mean, t.scores.sd]), best: trials[bestOf(trials, 'rmse')!].values,
+      nested: nested(c, poly, gridOf(poly), folds, inner, 'rmse').picks, P: people.map(r => ['visits', 'spent'].map(id => cell(m, id, r))), q: people.map(r => classOf(m, renewal(), r)), votes: at(people, votes), machines: machines.map(t => [t.scores.mean, t.scores.sd]) };
+    expect(run(`import json
+import numpy as np
+from sklearn.linear_model import Ridge
+from sklearn.model_selection import GridSearchCV
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.svm import SVC
+
+e = json.loads('${JSON.stringify(sent)}')
+pair = lambda folds: [(np.array(a), np.array(b)) for a, b in folds]
+pipe = Pipeline([("a", PolynomialFeatures(include_bias=False)), ("b", StandardScaler()), ("c", Ridge())])
+grid = {"a__degree": [1, 3, 6], "c__alpha": [0.01, 1, 100]}
+look = lambda X, y, folds: GridSearchCV(pipe, grid, scoring="neg_root_mean_squared_error", cv=pair(folds)).fit(X, y)
+X, y = np.array(e["x"], float), np.array(e["y"], float)
+g = look(X, y, e["folds"])
+np.testing.assert_allclose(np.column_stack([-g.cv_results_["mean_test_score"], g.cv_results_["std_test_score"]]), e["trials"], rtol=1e-6)
+assert [g.best_params_["a__degree"], g.best_params_["c__alpha"]] == e["best"]
+for (a, b), inner, pick in zip(pair(e["folds"]), e["inner"], e["nested"]):
+    own = look(X[a], y[a], inner)
+    assert [own.best_params_["a__degree"], own.best_params_["c__alpha"]] == pick["values"]
+    np.testing.assert_allclose([-own.best_score_, -own.score(X[b], y[b])], [pick["inner"], pick["score"]], rtol=1e-6)
+s = GridSearchCV(Pipeline([("b", StandardScaler()), ("c", SVC(tol=1e-8))]), {"c__C": [0.1, 1, 10], "c__gamma": [0.1, 1, 5]}, cv=pair(e["votes"])).fit(np.array(e["P"], float), np.array(e["q"]))
+np.testing.assert_allclose(np.column_stack([s.cv_results_["mean_test_score"], s.cv_results_["std_test_score"]]), e["machines"], rtol=1e-9, atol=1e-12)
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);
