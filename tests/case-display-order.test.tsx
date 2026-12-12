@@ -133,16 +133,21 @@ describe('the cards\' own labels give nothing away either', () => {
     }
     expect(of(grouped, () => '外包', i => `第 ${i + 1} 項`)).toEqual(['number in the source']);
   });
-  /** Looked at one by one: the number is what the item is sorted by, or the numbers are not one scale. Nothing else may tell. */
-  const JUDGED: Record<string, string> = {
-    'sa16-x-classes': 'amounts of money sorted into equivalence classes: the amount is the question',
-    'ixd01-x-feedback': 'how long each operation takes decides the feedback it needs: the time is the question',
-    'ixd04-x-messages': 'five of the eight messages hold a number, each of another kind (copies of a book, an hour, an error code, a date)',
-  };
+  /**
+   * Looked at one by one, with the coordinator's agreement (2026-12-12): each exercise by its id, with the marks it may
+   * have and why. No pattern: a new exercise, or another mark on one of these, fails until it is looked at too.
+   */
+  const JUDGED: readonly { id: string; marks: string[]; why: string }[] = [
+    { id: 'sa16-x-classes', marks: ['running number', 'first number'], why: 'amounts of money sorted into equivalence classes: the amount is the question' },
+    { id: 'ixd01-x-feedback', marks: ['first number'], why: 'how long each operation takes decides the feedback it needs: the time is the question' },
+    { id: 'ixd04-x-messages', marks: ['first number'], why: 'five of the eight messages hold a number, each of another kind (copies of a book, an hour, an error code, a date): a coincidence' },
+  ];
   it('no other classify exercise of a published lesson has a mark whose order tells', () => {
-    const found = all.flatMap(({ e, s }) => { const marks = tellingMarks(e.items.map(i => { const c = s.cards!.find(x => x.id === i)!; return { text: c.text, source: c.source, kind: e.answer[i] }; }), e.categories.map(c => c.id)); return marks.length ? [`${e.id}: ${marks.join(', ')}`] : []; });
-    expect(found.filter(f => !JUDGED[f.split(':')[0]])).toEqual([]);
-    expect(found.map(f => f.split(':')[0]), 'the judged ones still need judging').toEqual(Object.keys(JUDGED));
+    const found = all.flatMap(({ e, s }) => {
+      const marks = tellingMarks(e.items.map(i => { const c = s.cards!.find(x => x.id === i)!; return { text: c.text, source: c.source, kind: e.answer[i] }; }), e.categories.map(c => c.id));
+      return marks.length ? [{ id: e.id, marks }] : [];
+    });
+    expect(found).toEqual(JUDGED.map(({ id, marks }) => ({ id, marks })));
   });
   it('no table of the lesson lists the items in an order that tells', () => {
     const found = all.flatMap(({ cases, e, s }) => cases.scenarios.flatMap(x => (x.tables ?? []).flatMap(t => t.head.flatMap((_, column) => {
