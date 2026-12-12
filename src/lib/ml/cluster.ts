@@ -150,28 +150,32 @@ export function silhouettes(points: readonly number[][], assign: readonly number
 export const meanOf = (xs: readonly number[]) => { let s = 0; for (const x of xs) s += x; return s / xs.length; };
 
 export interface ElbowPoint { k: number; inertia: number; silhouette?: number }
-/** The elbow: each k with the spec's k-means++ seed and restarts (rows given: seed 1). */
+/** The k-means++ of the elbow: the spec's seed and restarts, or (rows given) seed 1 with ten restarts. */
+export const elbowSpec = (spec: ClusterSpec): ClusterSpec => 'plus' in spec.init ? spec : { ...spec, init: { plus: 1 }, restarts: MAX_RESTARTS };
+/** The elbow: each k with elbowSpec. */
 export function elbow(d: MlDataset, spec: ClusterSpec, space = spaceOf(d, spec)): ElbowPoint[] {
-  const plus: ClusterSpec = 'plus' in spec.init ? spec : { ...spec, init: { plus: 1 } };
+  const plus = elbowSpec(spec);
   return ELBOW_KS.filter(k => k <= space.points.length).map(k => {
     const c = kMeans(d, plus, k, space), last = finalOf(c.run);
     return { k, inertia: last.updated, ...k >= 2 && k < space.points.length ? { silhouette: meanOf(silhouettes(space.points, last.assign, k)) } : {} };
   });
 }
 
-/** Why the answer of a clustering could differ elsewhere: a tie or an empty cluster in some round, or no end. */
+/**
+ * Why the answer of a clustering could differ elsewhere: in the run kept, a tie or an empty cluster in some round, or no
+ * end; or another restart that ends with nearly the same inertia but other clusters. (A restart that ends with the same
+ * clusters under other numbers has the same inertia to the bit, so the first one is kept, wherever it runs.)
+ */
 export function clusteringDoubt(c: Clustering): string | undefined {
-  for (const [t, run] of c.runs.entries()) {
-    const which = c.runs.length > 1 ? `restart ${t + 1}: ` : '';
-    if (!run.settled) return `${which}k-means does not settle within ${MAX_CLUSTER_ROUNDS} rounds`;
-    const r = run.rounds.findIndex(x => x.tied.length > 0);
-    if (r >= 0) return `${which}in round ${r + 1}, row ${run.rounds[r].tied[0] + 1} is as near to two centers: which it joins is up to rounding`;
-    const e = run.rounds.findIndex(x => x.empty.length > 0);
-    if (e >= 0) return `${which}in round ${e + 1}, ${clusterName(run.rounds[e].empty[0])} has no point (scikit-learn would move its center)`;
-  }
-  const best = finalOf(c.run), rival = c.runs.findIndex((run, t) => t !== c.restart && Math.abs(finalOf(run).updated - best.updated) <= TIE * best.updated
-    && finalOf(run).assign.some((a, i) => a !== best.assign[i]));
-  if (rival >= 0) return `restarts ${c.restart + 1} and ${rival + 1} end with the same inertia but ${samePartition(finalOf(c.runs[rival]).assign, best.assign) ? 'other cluster numbers' : 'different clusters'}`;
+  const run = c.run, which = c.runs.length > 1 ? `restart ${c.restart + 1}: ` : '';
+  if (!run.settled) return `${which}k-means does not settle within ${MAX_CLUSTER_ROUNDS} rounds`;
+  const r = run.rounds.findIndex(x => x.tied.length > 0);
+  if (r >= 0) return `${which}in round ${r + 1}, row ${run.rounds[r].tied[0] + 1} is as near to two centers: which it joins is up to rounding`;
+  const e = run.rounds.findIndex(x => x.empty.length > 0);
+  if (e >= 0) return `${which}in round ${e + 1}, ${clusterName(run.rounds[e].empty[0])} has no point (scikit-learn would move its center)`;
+  const best = finalOf(run), rival = c.runs.findIndex((other, t) => t !== c.restart && Math.abs(finalOf(other).updated - best.updated) <= TIE * best.updated
+    && !samePartition(finalOf(other).assign, best.assign));
+  if (rival >= 0) return `restarts ${c.restart + 1} and ${rival + 1} end with nearly the same inertia but different clusters`;
   return undefined;
 }
 

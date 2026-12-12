@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { axisFor, shownLarge, shownNumber, type Axis } from '@/lib/ml/chart';
-import { clusterName, clusterProblems, elbow, ELBOW_KS, finalOf, kMeans, meanOf, PLUS_SEEDS, silhouettes, squared, toUnits, type ClusterSpec, type Clustering } from '@/lib/ml/cluster';
+import { clusterName, clusterProblems, elbow, elbowSpec, ELBOW_KS, finalOf, kMeans, meanOf, PLUS_SEEDS, silhouettes, squared, toUnits, type ClusterSpec, type Clustering } from '@/lib/ml/cluster';
 import { columnOf, decimalsOf, rowsOf, type MlColumn, type MlDataset } from '@/lib/ml/data';
 import type { ClusterExplorer, ClusterView } from '@/lib/ml/lesson';
 import { numbers } from '@/lib/ml/stats';
@@ -65,6 +65,8 @@ function useSettings(spec: ClusterSpec, ks: readonly number[], changed: () => vo
   </> };
 }
 const Unfit = ({ text }: { text: string }) => <p className={styles.note} role="status">{text}</p>;
+/** How many times wider one column's range must be than another's for the steps view to warn about scaling. */
+const UNEVEN = 3;
 const NOT_RUN = '這組設定跑不出 k-means（例如群數比列數多）。請換一組。';
 const shownIn = (c: MlColumn, v: number) => shownNumber(v, decimalsOf(c));
 const Marker = ({ k, x, y }: { k: number; x: number; y: number }) => MARKERS[k](x, y);
@@ -83,6 +85,8 @@ function StepsView({ explorer, dataset: d }: { explorer: ClusterExplorer; datase
   const [fx, fy] = plotOf(explorer), [cx, cy] = [columnOf(d, fx), columnOf(d, fy)], [ix, iy] = [fx, fy].map(f => d.columns.findIndex(k => k.id === f)), features = spec.features.map(f => columnOf(d, f));
   const [ax, ay] = [fx, fy].map(f => { const v = numbers(d, f); return axisFor(low(v), high(v)); }), [jx, jy] = [fx, fy].map(f => spec.features.indexOf(f));
   const ranges = features.map(f => { const v = numbers(d, f.id); return { f, range: high(v) - low(v) }; }).sort((a, b) => b.range - a.range);
+  /** Unscaled distances are mostly one column's only when its range is several times another's. */
+  const uneven = ranges[0].range >= UNEVEN * ranges[ranges.length - 1].range;
   const controls = <div className={styles.controls}>
     {settings.controls}
     {explorer.scaleToggle && <Choose label="縮放" value={scale} options={(['none', 'standard'] as const).map(id => ({ id, label: SCALE_LABEL[id] }))} set={v => { setScale(v as ClusterSpec['scale']); setStep(0); }}/>}
@@ -112,7 +116,7 @@ function StepsView({ explorer, dataset: d }: { explorer: ClusterExplorer; datase
         <path d={`M${x - 7} ${y - 7}L${x + 7} ${y + 7}M${x + 7} ${y - 7}L${x - 7} ${y + 7}`} className={styles.center} data-series={k}/></g>; })}</>}</Plot>
     <Legend label="群的圖例" items={Array.from({ length: c.k }, (_, kind) => ({ name: clusterName(kind), kind }))}/>
     {spec.features.length > 2 && <p className={base.muted}>圖上只畫出{named(cx)}與{named(cy)}；距離用全部 {spec.features.length} 個特徵（{features.map(f => f.label).join('、')}）計算，所以有的點看起來離別的中心比較近。</p>}
-    {scale === 'none' && <p className={styles.note}>沒有縮放：範圍最大的是{named(ranges[0].f)}（{shownIn(ranges[0].f, ranges[0].range)}），最小的是{named(ranges[ranges.length - 1].f)}（{shownIn(ranges[ranges.length - 1].f, ranges[ranges.length - 1].range)}）。距離幾乎由範圍大的欄決定。</p>}
+    {scale === 'none' && uneven && <p className={styles.note}>沒有縮放：{named(ranges[0].f)}最大和最小差 {shownIn(ranges[0].f, ranges[0].range)}，{named(ranges[ranges.length - 1].f)}只差 {shownIn(ranges[ranges.length - 1].f, ranges[ranges.length - 1].range)}。距離幾乎由範圍大的欄決定。</p>}
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每一群的點數與中心"><table className={styles.table}>
       <caption>{at.phase === 'start' ? '起點的中心' : `第 ${at.round} 輪${at.phase === 'assign' ? '指派後' : '更新後'}`}（原來的單位）</caption>
       <thead><tr><th scope="col">群</th><th scope="col">點數</th>{features.map(f => <th key={f.id} scope="col">中心的{named(f)}</th>)}</tr></thead>
@@ -124,12 +128,12 @@ function StepsView({ explorer, dataset: d }: { explorer: ClusterExplorer; datase
 
 // ---- the elbow ----------------------------------------------------------------------------------------------------
 function ElbowView({ explorer, dataset: d }: { explorer: ClusterExplorer; dataset: MlDataset }) {
-  const spec = explorer.clustering, [k, setK] = useState(spec.k), list = elbow(d, spec);
+  const spec = explorer.clustering, [k, setK] = useState(spec.k), list = elbow(d, spec), plus = elbowSpec(spec);
   const x: Axis = { lo: 0.5, hi: ELBOW_KS.length + 0.5, ticks: ELBOW_KS.map(n => ({ value: n, label: String(n) })) }, y = axisFor(0, high(list.map(e => e.inertia)));
   const at = list.find(e => e.k === k);
   return <>
     <div className={styles.controls}><Choose label="標出的 k" value={String(k)} options={list.map(e => ({ id: String(e.k), label: String(e.k) }))} set={v => setK(Number(v))}/></div>
-    <p>每個 k 都用 k-means++（種子 {'plus' in spec.init ? spec.init.plus : 1}{(spec.restarts ?? 1) > 1 ? `，重來 ${spec.restarts} 次取最小` : ''}）跑到停，記下慣性。k 越大慣性一定越小；要找的是「再加一群也少不了多少」的轉折。</p>
+    <p>每個 k 都用 k-means++（種子 {'plus' in plus.init ? plus.init.plus : 1}{(plus.restarts ?? 1) > 1 ? `，重來 ${plus.restarts} 次取慣性最小的` : ''}）跑到停，記下慣性。k 越大慣性一定越小；要找的是「再加一群也少不了多少」的轉折。</p>
     <Plot x={x} y={y} xName="群數 k" yName="慣性" label={`k 從 1 到 ${list.length} 的慣性折線圖`}>{(px, py) => <>
       <polyline points={polyline(list.map(e => ({ x: e.k, y: e.inertia })), px, py)} className={styles.series} data-series={0}/>
       {list.map(e => <g key={e.k} className={styles.point} data-series={0}>{MARKERS[0](px(e.k), py(e.inertia))}</g>)}
@@ -138,7 +142,7 @@ function ElbowView({ explorer, dataset: d }: { explorer: ClusterExplorer; datase
       <caption>每個 k 的慣性與平均輪廓係數</caption>
       <thead><tr><th scope="col">k</th><th scope="col">慣性</th><th scope="col">比 k − 1 少</th><th scope="col">平均輪廓係數</th></tr></thead>
       <tbody>{list.map((e, i) => <tr key={e.k} data-chosen={e.k === k || undefined}><th scope="row">{e.k}{e.k === k ? '（標出）' : ''}</th><td data-number>{shownLarge(e.inertia, 2)}</td>
-        <td data-number>{i ? shownLarge(list[i - 1].inertia - e.inertia, 2) : '—'}</td><td data-number>{e.silhouette === undefined ? '—' : shownNumber(e.silhouette, 2)}</td></tr>)}</tbody>
+        <td data-number>{i ? shownLarge(list[i - 1].inertia - e.inertia, 2) : '—'}</td><td data-number>{e.silhouette === undefined ? '—' : shownNumber(e.silhouette, 3)}</td></tr>)}</tbody>
     </table></div>
   </>;
 }
@@ -156,18 +160,18 @@ function SilhouetteView({ explorer, dataset: d }: { explorer: ClusterExplorer; d
   return <>
     {controls}
     <p>輪廓係數 s ＝ (b − a) ÷ max(a, b)：a 是和同一群其他點的平均距離，b 是到最近的另一群的平均距離。接近 1 表示分得很開，接近 0 表示在兩群的邊界，負的表示離另一群比較近。</p>
-    <Plot x={x} y={y} xName="點（依群排列，每群由大到小）" yName="輪廓係數" label={`每一點的輪廓係數，依群排列；平均 ${shownNumber(mean, 2)}`}>{(px, py) => { const w = Math.max(0.6, px(1) - px(0) - 0.3); return <>
+    <Plot x={x} y={y} xName="點（依群排列，每群由大到小）" yName="輪廓係數" label={`每一點的輪廓係數，依群排列；平均 ${shownNumber(mean, 3)}`}>{(px, py) => { const w = Math.max(0.6, px(1) - px(0) - 0.3); return <>
       {bars.map(b => <rect key={b.row} x={px(b.at) - w / 2} width={w} y={Math.min(py(0), py(b.s))} height={Math.abs(py(b.s) - py(0))} className={styles.clusterBar} data-series={b.k}/>)}
       <line x1={px(x.lo)} x2={px(x.hi)} y1={py(0)} y2={py(0)} className={styles.axis}/>
       <line x1={px(x.lo)} x2={px(x.hi)} y1={py(mean)} y2={py(mean)} className={styles.marker}/></>; }}</Plot>
     <Legend label="群的圖例" items={Array.from({ length: c.k }, (_, kind) => ({ name: clusterName(kind), kind }))}/>
-    <p className={base.muted}>虛線是全部點的平均 {shownNumber(mean, 2)}。</p>
+    <p className={base.muted}>虛線是全部點的平均 {shownNumber(mean, 3)}。</p>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每一群的輪廓係數"><table className={styles.table}>
       <caption>每一群的輪廓係數（k ＝ {c.k}）</caption>
       <thead><tr><th scope="col">群</th><th scope="col">點數</th><th scope="col">平均</th><th scope="col">最小</th><th scope="col">負的點</th></tr></thead>
-      <tbody>{groups.map((g, k) => <tr key={k}><th scope="row">{clusterName(k)}</th><td data-number>{g.length}</td><td data-number>{g.length ? shownNumber(meanOf(g.map(p => p.s)), 2) : '—'}</td>
-        <td data-number>{g.length ? shownNumber(g[g.length - 1].s, 2) : '—'}</td><td data-number>{g.filter(p => p.s < 0).length}</td></tr>)}
-        <tr><th scope="row">全部</th><td data-number>{s.length}</td><td data-number>{shownNumber(mean, 2)}</td><td data-number>{shownNumber(low(s), 2)}</td><td data-number>{negative.length}</td></tr></tbody>
+      <tbody>{groups.map((g, k) => <tr key={k}><th scope="row">{clusterName(k)}</th><td data-number>{g.length}</td><td data-number>{g.length ? shownNumber(meanOf(g.map(p => p.s)), 3) : '—'}</td>
+        <td data-number>{g.length ? shownNumber(g[g.length - 1].s, 3) : '—'}</td><td data-number>{g.filter(p => p.s < 0).length}</td></tr>)}
+        <tr><th scope="row">全部</th><td data-number>{s.length}</td><td data-number>{shownNumber(mean, 3)}</td><td data-number>{shownNumber(low(s), 3)}</td><td data-number>{negative.length}</td></tr></tbody>
     </table></div>
     <p>{negative.length ? `輪廓係數是負的點：第 ${negative.join('、')} 列。` : '沒有輪廓係數是負的點。'}</p>
   </>;

@@ -2,7 +2,7 @@ import { parseNumber } from '@/lib/number-answer';
 import { bayesProblems, fitBayes, MAX_TEXT, priorOf, readText, scoreBayes, wordProbability, type Bayes, type BayesSpec, type Reading } from './bayes';
 import { accuracyOf, bestCurve, binaryPoints, byPenalty, classesOf, classificationProblems, classify, confusionAt, CONFUSION, curveLoss, decisionAt, fitClassifier, marginOf, neighborsOf, positives, scoreClassifier, slackAt, streetAt, streetOf, supportRows, supportUnsure, type Classifier, type ClassificationSpec, type Confusion } from './classification';
 import { GAMMA_RANGE, penaltiesOf, type Kernel } from './svm';
-import { clusterProblems, clusteringDoubt, elbow, finalOf, kMeans, MAX_K as MAX_CLUSTERS, meanOf, silhouettes, spaceOf, toUnits, type ClusterSpec, type Clustering } from './cluster';
+import { clusterProblems, clusteringDoubt, elbow, elbowSpec, finalOf, kMeans, MAX_K as MAX_CLUSTERS, meanOf, silhouettes, spaceOf, toUnits, type ClusterSpec, type Clustering } from './cluster';
 import { bestStep, derive, featureProblems, filterRanking, forwardPath, learns, trainCorrelation, type FeatureSet } from './features';
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
 import { PARTS, prepare, prepProblems, score, splitRows, type Part, type PrepSpec } from './prep';
@@ -640,7 +640,7 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
       return number(q.row === undefined ? meanOf(s) : s[rowOf(c, q.row)]);
     }
     case 'elbow-inertia': case 'best-silhouette-k': {
-      const spec = q.clustering, plus: ClusterSpec = 'plus' in spec.init ? spec : { ...spec, init: { plus: 1 } };
+      const spec = q.clustering, plus = elbowSpec(spec);
       const ks = q.of === 'elbow-inertia' ? [q.k] : elbow(d, spec).filter(e => e.silhouette !== undefined).map(e => e.k);
       if (q.of === 'elbow-inertia' && !(Number.isInteger(q.k) && q.k >= 1 && q.k <= MAX_CLUSTERS)) throw new Error(`the elbow's k is 1…${MAX_CLUSTERS}`);
       const runs = ks.map(k => clustered(plus, k));
