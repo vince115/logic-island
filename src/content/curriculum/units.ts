@@ -214,6 +214,8 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // MIS-3 (2026-12-08): + 資料治理與資料品質 (MIS06) and 企業系統 (MIS07–MIS09; MIS10 供應鏈管理 joins it after CA10), on CA7–CA9.
   // MIS-4b (2026-12-09): MIS10 供應鏈管理 joins 企業系統 (on CA10); + 資料倉儲與商業智慧 (MIS11 on sql and er-diagram, MIS12),
   // 決策支援 (MIS13) and 治理、風險與法規 (MIS14; MIS15–MIS16 join it after CA11).
+  // MIS-4a (2026-12-12): MIS15 資訊安全管理與風險 and MIS16 資訊倫理、隱私與法規 join 治理、風險與法規 on built stages
+  // (MIS0 §19: CA11 is needed by MIS17, not by them).
   'information-systems': [
     { title: '資訊系統與組織', summary: '資料、資訊與知識，資訊系統的五個組成，作業、管理與策略三個組織層級，社會技術觀點下組織結構與文化對導入的影響，以示意數字描述資訊系統的價值；交易處理、管理報告、決策支援與高階主管資訊系統，協作與知識管理系統，功能別系統與 ERP、CRM、SCM 等企業系統', lessonIds: range('MIS', 1, 2) },
     { title: '策略與競爭優勢', summary: '五力模型與產業的壓力，價值鏈的主要與支援活動，成本領導、差異化與聚焦的一般性競爭策略，以決策表把資訊系統方案歸到策略，優勢的持續性與網路效應的限度，策略對齊', lessonIds: range('MIS', 3, 3) },
@@ -222,7 +224,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '企業系統', summary: 'B2C、B2B、C2C 與 O2O，雙邊市場與同邊、跨邊網路效應，以轉換漏斗與 CTR、CPC、CPA、ROAS 找出流失最嚴重的階段；ERP 以單一資料庫整合各模組，訂單到收款與採購到付款留下的單據與分錄，客製化與配合套裝流程的取捨；作業型、分析型與協同型 CRM，RFM 分群、顧客終身價值（CLV）與流失率；供應鏈的物流、資訊流與金流，以逐週模擬重現長鞭效應並以資訊分享降低它，推式與拉式、JIT 與安全庫存，安全庫存與再訂購點', lessonIds: range('MIS', 7, 10) },
     { title: '資料倉儲與商業智慧', summary: 'OLTP 與 OLAP，ETL 與 ELT，資料倉儲、資料市集與資料湖，事實表與維度表的星狀綱要，以 SQL 切片、切塊、上捲與下鑽；BI 架構，從目標設計 KPI、領先與落後指標，依問題選圖並看穿誤導的圖，描述、診斷、預測與處方四個分析層次', lessonIds: range('MIS', 11, 12) },
     { title: '決策支援', summary: '結構化與半結構化決策，決策支援系統的資料、模型與使用者介面，假設分析、目標搜尋與敏感度分析，以期望值、決策樹與風險政策比較方案，決策偏誤與群體決策支援系統', lessonIds: range('MIS', 13, 13) },
-    { title: '治理、風險與法規', summary: 'IT 治理與 IT 管理的分工，業務與 IT 對齊，COBIT 與 ITIL 的定位，以 RACI 矩陣界定 IT 決策的權責並找出治理缺口，可用率與 SLA 內解決率等績效與合規指標', lessonIds: range('MIS', 14, 14) },
+    { title: '治理、風險與法規', summary: 'IT 治理與 IT 管理的分工，業務與 IT 對齊，COBIT 與 ITIL 的定位，以 RACI 矩陣界定 IT 決策的權責並找出治理缺口，可用率與 SLA 內解決率等績效與合規指標；ISMS 與 ISO/IEC 27001，以風險矩陣、SLE 與 ALE 評鑑風險並比較控制措施，RTO 與 RPO；資訊倫理的分析步驟，告知、同意、目的限制與最小化，在原則的層次比較個資法與 GDPR，智慧財產與監控，隱私設計', lessonIds: range('MIS', 14, 16) },
   ],
   // UI-0c (2026-12-06): the ui-design island is prepared for authoring; its units come with its first lessons (UI-1).
   // UI-1 (2026-12-06): the island's first units, UI01–UI04 on web-code design panels (UI01–UI03 with † case exercises).

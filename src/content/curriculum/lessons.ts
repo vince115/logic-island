@@ -763,8 +763,8 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * CA9 and registered kpi-dashboard (on case-analysis), so MIS06–MIS09 have rows: MIS06's data-explorer is the
  * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
  * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
- * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS15 and later wait for
- * CA11; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD5), stops the builder.
+ * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS-4a (2026-12-12, MIS0
+ * §19) adds MIS15–MIS16 on built stages; MIS17 and later wait for CA11 (MIS-4b); each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD5), stops the builder.
  * MIS-BPMN (2026-12-09): MIS04 and MIS08 add model-diagram (MD1, MD2) for their BPMN diagrams, as version 1.1.0.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
@@ -796,6 +796,11 @@ export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
   MIS12: misLesson('kpi-dashboard', ['CA1', 'CA7', 'CA8'], 'kpi-dashboard'),
   MIS13: misLesson('decision-simulation', ['CA1', 'CA2', 'CA7']),
   MIS14: misLesson('case-study-board', ['CA1', 'CA7']),
+  // MIS-4a (2026-12-12, MIS0 §19): information security (a 5 × 5 risk matrix as a CA2 decision table looked up by a CA7
+  // rule column, SLE, ALE and controls' net benefit as CA7 columns, the grid charted with CA8) and privacy, ethics and
+  // regulation (CA1 classification, a field × purpose matrix, CA2 the company's own policy table); no new stage.
+  MIS15: misLesson('decision-simulation', ['CA1', 'CA2', 'CA7', 'CA8']),
+  MIS16: misLesson('case-study-board', ['CA1', 'CA2']),
 };
 /** The stage families of an information-systems lesson: the same as SA's (case-analysis CA1–CA11, model-diagram MD2 for the † of MIS04 and MIS08). */
 const MIS_STAGE_FAMILIES = SA_STAGE_FAMILIES;
@@ -1343,6 +1348,10 @@ const informationSystems: Outline[] = [
   misFromBlueprint('MIS12', '以連鎖飲料店「海風茶飲」的營運儀表板為例，說明資料從 POS 經 ETL 與資料倉儲走到儀表板的 BI 架構，從目標出發設計 KPI 並區分領先與落後指標，依問題選擇趨勢、比較與組成的圖表、看穿截斷數值軸與只看合計的誤導，再區分描述、診斷、預測與處方四個分析層次。', 60),
   misFromBlueprint('MIS13', '以連鎖飲料店「海風茶飲」的展店決策為例，說明決策支援系統的資料、模型與使用者介面，以本課的損益模型做假設分析、目標搜尋與敏感度分析，用整數百分比的機率算出期望值，以決策樹與風險政策比較三個方案，並辨識決策偏誤與群體決策支援系統的對策。', 60),
   misFromBlueprint('MIS14', '以合併成三個辦公室的「青石會計事務所」為例，區分 IT 治理與 IT 管理、說明業務與 IT 對齊，比較 COBIT 與 ITIL 的定位，以 RACI 矩陣界定 IT 決策的權責並從現況權責表找出治理缺口，再以可用率與 SLA 內解決率等指標設計績效與合規的衡量方式。', 55),
+  // MIS-4a (2026-12-12, batch 103, MIS0 §19): information security on 青石's client portal (the risk matrix a CA2 decision
+  // table, SLE, ALE and controls' net benefit CA7 columns) and privacy, ethics and regulation on 海風茶飲's member App.
+  misFromBlueprint('MIS15', '以一年後的「青石會計事務所」為客戶入口網站建立 ISMS 為例，認識 ISO/IEC 27001 的架構與 PDCA，從資產、威脅、弱點與衝擊評鑑風險，用 5 × 5 風險矩陣排出處理的順序，以本課的公式算出 SLE 與 ALE、比較控制措施的年淨效益，再以 RTO 與 RPO 檢查備份、選擇復原策略並排出事件應變的步驟。', 60),
+  misFromBlueprint('MIS16', '以連鎖飲料店「海風茶飲」的新版會員 App 為例，用倫理分析的步驟討論背景定位的兩難，以告知、同意、目的限制與最小化檢查 App 與門市的做法，用欄位清單與欄位 × 用途矩陣找出不該蒐集的資料，在原則的層次比較台灣個人資料保護法與歐盟 GDPR，辨識智慧財產、資料蒐集與監控的議題，並以隱私設計提出改善建議。', 55),
 ];
 
 /**
