@@ -1400,7 +1400,9 @@
       ],
       "commit": "482b656",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-4c 一節。",
-      "notes": "ML-4c：機器學習島再開放 ML15，用新的引擎階段 ENG-ML6a（ME4）：特徵步驟（日期的星期、週末與月份，詞數，關鍵詞，等寬與等量分箱，兩個因子的乘積，平滑的目標編碼；只從訓練列學，fitOn all 是洩漏的示範）、課程的衍生資料表，與 data-explorer 的 feature 探索器（資料表、比較特徵組合、分箱、目標編碼、特徵選擇），沒有新的能力或活動。ML15 特徵工程（60 分，中級：從日期與文字取出特徵、分箱與交互作用、目標編碼與平滑、目標編碼的洩漏、過濾法、前向選擇與 Lasso）。6 個範例與 3 題程式練習由 CI 以鎖定版本的套件實際執行；引擎另和 KBinsDiscretizer、TargetEncoder、pandas 的 day_of_week、f_regression、前向選擇與 Lasso 比對。新單元「特徵工程：做出模型用得上的欄」。已發布 +1（機器學習島 14 → 15／25）。mapState 仍是 planned。"
+      "notes": "ML-4c：機器學習島再開放 ML15，用新的引擎階段 ENG-ML6a（ME4）：特徵步驟（日期的星期、週末與月份，詞數，關鍵詞，等寬與等量分箱，兩個因子的乘積，平滑的目標編碼；只從訓練列學，fitOn all 是洩漏的示範）、課程的衍生資料表，與 data-explorer 的 feature 探索器（資料表、比較特徵組合、分箱、目標編碼、特徵選擇），沒有新的能力或活動。ML15 特徵工程（60 分，中級：從日期與文字取出特徵、分箱與交互作用、目標編碼與平滑、目標編碼的洩漏、過濾法、前向選擇與 Lasso）。6 個範例與 3 題程式練習由 CI 以鎖定版本的套件實際執行；引擎另和 KBinsDiscretizer、TargetEncoder、pandas 的 day_of_week、f_regression、前向選擇與 Lasso 比對。新單元「特徵工程：做出模型用得上的欄」。已發布 +1（機器學習島 14 → 15／25）。mapState 仍是 planned。",
+      "pr": "#199",
+      "merged": "2d9e299"
     },
     {
       "id": 103,
@@ -1412,6 +1414,16 @@
       "commit": "9221e22",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 MIS-4a 一節。",
       "notes": "MIS-4a：管理資訊系統島發布 MIS15–MIS16（MIS0 §19、§20），只用已建好的引擎階段，沒有新的能力、活動或引擎階段。MIS15 資訊安全管理與風險（60 分，進階）：青石會計事務所為客戶入口網站建立 ISMS；PDCA，資產、威脅、弱點與衝擊，5 × 5 風險矩陣（CA2 決策表、CA7 的 rule 衍生欄、CA8 畫成格狀），SLE、ALE 與控制措施的年淨效益（CA7），RTO、RPO、復原策略的決策表與事件應變。MIS16 資訊倫理、隱私與法規（55 分，中級）：海風茶飲的新版會員 App；倫理分析的步驟，告知、同意、目的限制與最小化，欄位清單與欄位 × 用途矩陣，個資法與 GDPR 在原則層次的比較，智慧財產、資料蒐集與監控，隱私設計。兩堂加入單元「治理、風險與法規」。MIS16 待合格的專業人士審閱（產品負責人的條件，MIS0 §9.1a 第 3 項：只教原則，附來源、法域與範圍、檢視日期與免責說明）。同一批修正資料來源：批次 81 的 commit 由 TBD 改為 6c301ee 並補上 merged，批次 100 補上 pr 與 merged。已發布 384 → 386，管理資訊系統島 14 → 16／20；批次編號 103（101、102 是 ML 的，由協調者分配）。"
+    },
+    {
+      "id": 105,
+      "date": "2026-12-12",
+      "lessons": [
+        "ML16"
+      ],
+      "commit": "e60030d",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-5a 一節。",
+      "notes": "ML-5a：機器學習島再開放 ML16，用新的引擎階段 ENG-ML7a（ME5 的第一部分）：k-means（src/lib/ml/cluster.ts：Lloyd 的指派與更新、一樣近時給編號小的群、課程指定的起點或一次抽一個候選的 k-means++、多次起點取慣性最小、標準化、慣性、輪廓係數、k ＝ 1…8 的手肘；起點、平手或空群會讓答案取決於捨入時查詢拒絕）與新的活動 clustering-explorer（ml-explorer 能力）的 cluster 探索器（一步一步、手肘圖、輪廓係數、資料表）。ML16 k-means 分群（60 分，中級：指派與更新、慣性、分群前的縮放、手肘法與輪廓係數、起點與 k-means++、k-means 切不開的形狀）。5 個範例與 3 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行；引擎與 scikit-learn 的 KMeans（init＝同一個起點、n_init＝1、tol＝0）與 silhouette_samples 逐點相同。批次編號 103、104 留給 MIS-4a、MIS-4b。新單元「分群：讓資料自己長出群」。"
     }
   ]
 }

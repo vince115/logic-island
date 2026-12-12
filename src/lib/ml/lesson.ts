@@ -2,6 +2,7 @@ import { parseNumber } from '@/lib/number-answer';
 import { bayesProblems, fitBayes, MAX_TEXT, priorOf, readText, scoreBayes, wordProbability, type Bayes, type BayesSpec, type Reading } from './bayes';
 import { accuracyOf, bestCurve, binaryPoints, byPenalty, classesOf, classificationProblems, classify, confusionAt, CONFUSION, curveLoss, decisionAt, fitClassifier, marginOf, neighborsOf, positives, scoreClassifier, slackAt, streetAt, streetOf, supportRows, supportUnsure, type Classifier, type ClassificationSpec, type Confusion } from './classification';
 import { GAMMA_RANGE, penaltiesOf, type Kernel } from './svm';
+import { clusterProblems, clusteringDoubt, elbow, elbowSpec, finalOf, kMeans, MAX_K as MAX_CLUSTERS, meanOf, silhouettes, spaceOf, toUnits, type ClusterSpec, type Clustering } from './cluster';
 import { bestStep, derive, featureProblems, filterRanking, forwardPath, learns, trainCorrelation, type FeatureSet } from './features';
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
 import { PARTS, prepare, prepProblems, score, splitRows, type Part, type PrepSpec } from './prep';
@@ -176,12 +177,30 @@ export const SMOOTHINGS = [0, 1, 5, 20];
 export const SELECTION_ALPHAS = [0.1, 0.3, 1, 3, 10];
 /** ME4: a table made from another by a feature set; queries and explorers name it by its id like any dataset. */
 export interface DerivedDataset { id: string; title: string; note: string; from: string; features: FeatureSet }
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer;
+/**
+ * ME5 (ENG-ML7a, docs/curriculum/ML7A_CLUSTERING_EXPLORER.md): k-means. steps: assign and update round by round on a
+ * scatter plot; elbow: the inertia of k = 1…8; silhouette: every point's silhouette by cluster; table: each row's cluster.
+ */
+export const CLUSTER_VIEWS = ['steps', 'elbow', 'silhouette', 'table'] as const;
+export type ClusterView = typeof CLUSTER_VIEWS[number];
+export interface ClusterExplorer {
+  type: 'cluster';
+  id: string; title: string; description: string; dataset: string;
+  views: ClusterView[];
+  /** The k-means at first; the learner may change k, the start and (with scaleToggle) the scale. */
+  clustering: ClusterSpec;
+  /** The two features on the plot's axes; by default the first two. */
+  plot?: [string, string];
+  scaleToggle?: boolean;
+}
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin';
 /** Whether it belongs to the decision-tree-explorer activity (ME3). */
 export const isTree = (x: MlExplorer): x is TreeExplorer | EnsembleExplorer => x.type === 'tree' || x.type === 'ensemble';
+/** Whether it belongs to the clustering-explorer activity (ME5). */
+export const isClustering = (x: MlExplorer): x is ClusterExplorer => x.type === 'cluster';
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
 /** Where an answer comes from: a computation on one of the lesson's datasets. Rows and bins count from 1, as on the page. */
@@ -286,6 +305,18 @@ export type MlQuery = { dataset: string } & (
   | { of: 'forward-feature'; regression: RegressionSpec; step: number }
   | { of: 'forward-error'; regression: RegressionSpec; step: number }
   | { of: 'best-forward'; regression: RegressionSpec }
+  /** ENG-ML7a. k-means run to the end (k may differ from the explorer's): a row's (from 1) cluster number, a cluster's size and its center on a feature in the column's units. */
+  | { of: 'cluster-of'; clustering: ClusterSpec; row: number }
+  | { of: 'cluster-size'; clustering: ClusterSpec; cluster: number }
+  | { of: 'cluster-center'; clustering: ClusterSpec; cluster: number; column: string }
+  /** The inertia after `rounds` updates (0: the start's assignment; none: the end), and how many rounds it ran (scikit-learn's n_iter_). */
+  | { of: 'inertia'; clustering: ClusterSpec; rounds?: number }
+  | { of: 'rounds'; clustering: ClusterSpec }
+  /** The mean silhouette, or a row's. */
+  | { of: 'silhouette'; clustering: ClusterSpec; row?: number }
+  /** The elbow's inertia at k, and the k (2…8) with the highest mean silhouette. */
+  | { of: 'elbow-inertia'; clustering: ClusterSpec; k: number }
+  | { of: 'best-silhouette-k'; clustering: ClusterSpec }
 );
 export type MlValue = { type: 'number'; value: number } | { type: 'text'; value: string } | { type: 'set'; items: string[] };
 
@@ -347,6 +378,13 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
   const trained = (spec: ClassificationSpec): Classifier => { const p = classificationProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitClassifier(d, spec); };
   const point = (spec: { features: string[] }, at: Record<string, number>) => spec.features.map(f => { if (!Number.isFinite(at[f])) throw new Error(`the point needs a value of ${f}`); return at[f]; });
   const read = (spec: BayesSpec): Bayes => { const p = bayesProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitBayes(d, spec); };
+  const clustered = (spec: ClusterSpec, k = spec.k): Clustering => {
+    const p = clusterProblems(d, { ...spec, k }); if (p.length) throw new Error(p.join('; '));
+    const c = kMeans(d, spec, k), doubt = clusteringDoubt(c); if (doubt) throw new Error(doubt);
+    return c;
+  };
+  const rowOf = (c: Clustering, row: number) => { if (!Number.isInteger(row) || row < 1 || row > c.space.points.length) throw new Error(`there is no row ${row}`); return row - 1; };
+  const clusterOf = (c: Clustering, cluster: number) => { if (!Number.isInteger(cluster) || cluster < 1 || cluster > c.k) throw new Error(`the clusters are 1…${c.k}`); return cluster - 1; };
   const oneOf = (classes: readonly string[], value: string | undefined) => { const k = classes.indexOf(value ?? ''); if (k < 0) throw new Error(`there is no class ${value}`); return k; };
   const reading = (spec: BayesSpec, message: string): { b: Bayes; seen: Reading } => { const b = read(spec), seen = readText(b, message); if (!seen.words.length) throw new Error('the message has no word seen in training'); return { b, seen }; };
   const grown = (spec: TreeSpec) => { const p = treeProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return fitTree(d, spec); };
@@ -581,6 +619,36 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
       if (!(s.lead > 1e-9 * s.error)) throw new Error(`step ${q.step}: two candidates tie`);
       return { type: 'text', value: labelOf(d, s.added!) };
     }
+    case 'cluster-of': { const c = clustered(q.clustering); return number(finalOf(c.run).assign[rowOf(c, q.row)] + 1); }
+    case 'cluster-size': { const c = clustered(q.clustering), at = clusterOf(c, q.cluster); return number(finalOf(c.run).assign.filter(a => a === at).length); }
+    case 'cluster-center': {
+      const c = clustered(q.clustering), at = clusterOf(c, q.cluster), j = q.clustering.features.indexOf(q.column);
+      if (j < 0) throw new Error(`${q.column} is not one of the clustering's features`);
+      return number(toUnits(c.space, finalOf(c.run).centers[at])[j]);
+    }
+    case 'inertia': {
+      const c = clustered(q.clustering), rounds = c.run.rounds;
+      if (q.rounds === undefined) return number(finalOf(c.run).updated);
+      if (!Number.isInteger(q.rounds) || q.rounds < 0) throw new Error('the rounds are a whole number from 0');
+      return number(q.rounds === 0 ? rounds[0].assigned : rounds[Math.min(q.rounds, rounds.length) - 1].updated);
+    }
+    case 'rounds': return number(clustered(q.clustering).run.rounds.length);
+    case 'silhouette': {
+      const c = clustered(q.clustering);
+      if (c.k < 2) throw new Error('a silhouette needs two clusters');
+      const s = silhouettes(c.space.points, finalOf(c.run).assign, c.k);
+      return number(q.row === undefined ? meanOf(s) : s[rowOf(c, q.row)]);
+    }
+    case 'elbow-inertia': case 'best-silhouette-k': {
+      const spec = q.clustering, plus = elbowSpec(spec);
+      const ks = q.of === 'elbow-inertia' ? [q.k] : elbow(d, spec).filter(e => e.silhouette !== undefined).map(e => e.k);
+      if (q.of === 'elbow-inertia' && !(Number.isInteger(q.k) && q.k >= 1 && q.k <= MAX_CLUSTERS)) throw new Error(`the elbow's k is 1…${MAX_CLUSTERS}`);
+      const runs = ks.map(k => clustered(plus, k));
+      if (q.of === 'elbow-inertia') return number(finalOf(runs[0].run).updated);
+      const scored = runs.map(c => ({ k: c.k, s: meanOf(silhouettes(c.space.points, finalOf(c.run).assign, c.k)) })).sort((a, b) => b.s - a.s);
+      if (scored[1] && scored[0].s - scored[1].s <= 1e-9) throw new Error('two k tie for the highest silhouette');
+      return number(scored[0].k);
+    }
   }
 }
 
@@ -642,6 +710,7 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   let d: MlDataset;
   try { d = datasetOf(c, x.dataset); } catch { return [...problems, `there is no dataset ${x.dataset}`]; }
   if (x.type === 'feature') return [...problems, ...c.datasets.some(s => s.id === x.dataset) ? featureExplorerProblems(x, d) : ['a feature explorer shows one of the lesson\'s own datasets, not a derived one']];
+  if (x.type === 'cluster') return [...problems, ...clusterExplorerProblems(x, d)];
   problems.push(...splitProblems(x, x.dataset, c));
   return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : x.type === 'margin' ? marginExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
@@ -732,6 +801,19 @@ function marginExplorerProblems(x: MarginExplorer, d: MlDataset): string[] {
   }
   if (has('penalties') && !byPenalty(d, spec)) problems.push(`a C of ${penaltiesOf(m.kernel).join(', ')} does not settle at the start`);
   return [...problems, ...pointProblems(x, spec.features)];
+}
+
+function clusterExplorerProblems(x: ClusterExplorer, d: MlDataset): string[] {
+  const spec = x.clustering, problems = [...viewProblems(x.views, CLUSTER_VIEWS), ...clusterProblems(d, spec)];
+  if (problems.length) return problems;
+  if (spec.k < 2) problems.push('starts with k ≥ 2: one cluster has nothing to show');
+  if (x.views.includes('steps') && spec.k > 3) problems.push('the steps view plots k ≤ 3: a scatter plot tells three colours apart');
+  if (x.plot && (x.plot[0] === x.plot[1] || x.plot.some(f => !spec.features.includes(f)))) problems.push('plots two different features of the clustering');
+  if (spaceOf(d, spec).points.length < MAX_CLUSTERS + 1) problems.push(`needs more than ${MAX_CLUSTERS} rows: the elbow goes to k = ${MAX_CLUSTERS}`);
+  if (x.scaleToggle && clusterProblems(d, { ...spec, scale: spec.scale === 'none' ? 'standard' : 'none' }).length) problems.push('the other scale cannot be used');
+  const doubt = problems.length ? undefined : clusteringDoubt(kMeans(d, spec));
+  if (doubt) problems.push(`at the start: ${doubt}`);
+  return problems;
 }
 
 function featureExplorerProblems(x: FeatureExplorer, base: MlDataset): string[] {

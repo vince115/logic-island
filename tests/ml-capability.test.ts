@@ -98,7 +98,7 @@ describe('mlContentProblems', () => {
 describe('the ml-explorer capability in the curriculum schema', () => {
   it('registers the capability and its activity; ML-1 opened the island, between AI foundations and the language models', () => {
     expect(LESSON_CAPABILITIES).toContain('ml-explorer');
-    expect(ML_ACTIVITIES).toEqual(['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer']);
+    expect(ML_ACTIVITIES).toEqual(['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer']);
     for (const a of ML_ACTIVITIES) expect(LESSON_ACTIVITIES).toContain(a);
     expect(ISLAND_IDS.indexOf('machine-learning')).toBe(ISLAND_IDS.indexOf('ai-foundations') + 1);
     expect(ISLAND_IDS.indexOf('large-language-models')).toBe(ISLAND_IDS.indexOf('machine-learning') + 1);
@@ -167,7 +167,7 @@ describe('the ml-explorer capability in the curriculum schema', () => {
     const python = { supportedLanguages: ['Python'] as LessonMeta['supportedLanguages'], activity: 'data-explorer' as const };
     expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'] })).not.toMatch(/stands alone|ml-explorer lesson|combined/);
     expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer', 'llm-explorer'] })).toMatch(/A14: python-code stands alone \(llm-explorer or ml-explorer is its only companion\)/);
-    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'], activity: undefined })).toMatch(/A14: an ml-explorer lesson names one of data-explorer, regression-explorer, classification-explorer, decision-tree-explorer as its activity/);
+    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'], activity: undefined })).toMatch(/A14: an ml-explorer lesson names one of data-explorer, regression-explorer, classification-explorer, decision-tree-explorer, clustering-explorer as its activity/);
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['ml-explorer', 'visualization'] })).toMatch(/A14: ml-explorer is combined with python-code only/);
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['terminal'] })).toMatch(/A14: activity data-explorer needs the ml-explorer capability/);
   });
