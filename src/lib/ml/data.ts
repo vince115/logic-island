@@ -20,6 +20,8 @@ export interface LinearRecipe { intercept: number; terms: Record<string, number 
 export type ColumnRecipe =
   | { kind: 'normal'; mean: number; sd: number; min?: number; max?: number }
   | { kind: 'uniform'; min: number; max: number }
+  /** The row's number from 1 (a day, a week): rows in order of time (ME6). Draws nothing. */
+  | { kind: 'row' }
   | { kind: 'pick'; weights: Record<string, number> }
   | ({ kind: 'linear'; min?: number; max?: number } & LinearRecipe)
   /** c₀ + c₁x + c₂x² + … of an earlier number column, plus normal noise (ME1: a curve for polynomial regression). */
@@ -75,9 +77,10 @@ function made(d: MlDataset, r: Recipe): Cell[][] {
     const e = gaussian(u);
     return s + e * (l.noise ?? 0);
   };
-  const cell = (c: MlColumn, row: Cell[]): Cell => {
+  const cell = (c: MlColumn, row: Cell[], i: number): Cell => {
     const g = r.columns[c.id];
     switch (g.kind) {
+      case 'row': return i + 1;
       case 'normal': return roundTo(clamp(g.mean + g.sd * gaussian(u), g.min, g.max), decimalsOf(c));
       case 'uniform': return roundTo(g.min + (g.max - g.min) * u(), decimalsOf(c));
       case 'polynomial': {
@@ -96,9 +99,9 @@ function made(d: MlDataset, r: Recipe): Cell[][] {
       }
     }
   };
-  const rows = Array.from({ length: r.count }, () => {
+  const rows = Array.from({ length: r.count }, (_, i) => {
     const row: Cell[] = [];
-    for (const c of d.columns) row.push(cell(c, row));
+    for (const c of d.columns) row.push(cell(c, row, i));
     return row;
   });
   for (const e of r.edits ?? []) rows[e.row - 1][columnIndex(d, e.column)] = e.value;

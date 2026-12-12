@@ -466,6 +466,10 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML18: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
   // ML-6a: evaluation metrics (ME6). ML19 is a calculation lesson, without Python.
   ML19: { blueprint: 'metric-explorer', activity: 'metric-explorer', python: false },
+  // ML-6b: cross-validation (ME6).
+  ML20: { blueprint: 'metric-explorer', activity: 'metric-explorer', python: true },
+  // ML-6c: unequal classes (ME6).
+  ML21: { blueprint: 'metric-explorer', activity: 'metric-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -1475,6 +1479,10 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML18', '欄位太多、彼此又重複，就把它們合成少數幾個新的軸：親手轉一條線，看投影後哪個方向的變異最大，認識第一、第二主成分；看單位不同為什麼要先標準化；用解釋變異比例決定留幾個主成分；把六欄的咖啡豆投影到 2D，從負荷量說出兩個軸的意思；用重建誤差看丟掉了什麼；最後比較 PCA 與 t-SNE、UMAP 的用途。', 60),
   // ML-6a (2026-12-12): evaluation metrics (ENG-ML8a, docs/curriculum/ML8A_METRIC_EXPLORER.md).
   mlFromBlueprint('ML19', '準確率 88% 的模型，九台故障只抓到四台。從混淆矩陣的四個數字算出準確率、精確率、召回率與 F1；手算一條 ROC 曲線，說出 AUC 的意思，再看 PR 曲線為什麼對少見的事比較誠實；用兩種錯的代價選門檻，看同一個模型換了用途答案就不同；用一趟晚到的出勤比較 MAE、RMSE 與 R²；最後依情境決定該看哪一個。', 60),
+  // ML-6b (2026-12-12): cross-validation (ENG-ML8b, docs/curriculum/ML8B_CROSS_VALIDATION.md).
+  mlFromBlueprint('ML20', '同一個模型，換個種子切資料，準確率從 80% 跳到 100%。讓每一筆資料輪流當考題：切 k 折、訓練 k 次，用平均與標準差報告成績；少數類別用分層切法，讓每一折都考得到；資料有先後時永遠用前面猜後面，看打散的切法怎麼選錯模型；比較 k 的大小與留一法的代價；最後用同樣的折比較模型，測試集只在最後打開一次。', 75),
+  // ML-6c (2026-12-12): unequal classes (ENG-ML8c, docs/curriculum/ML8C_IMBALANCE.md).
+  mlFromBlueprint('ML21', '200 個水表只有 20 個漏水，準確率 91% 的模型，14 戶漏水只找到 5 戶。算出讓兩類一樣重的類別權重；看過採樣、欠採樣與 SMOTE 各把訓練資料變成什麼樣；再和最簡單的「移動門檻」比一比，發現它們沒有讓模型更會分辨；最後看先重抽樣再切折，怎麼把 50% 的召回率變成假的 100%。', 70),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

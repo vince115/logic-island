@@ -112,6 +112,38 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### ML-6b、ML-6c（ML20 交叉驗證、ML21 不平衡資料處理，批次 110，2026-12-12）
+
+分支 `ml/14-cross-validation`，併入 main `22aac598`（#208，393 堂）後在隔離副本執行。之後 main 到 `0f1d0214`（#209）只改文件與批次紀錄；併入後逐檔比對，程式與測試都和檢查過的相同，並補跑 TypeScript、`route-contract`、`curriculum`（96 項通過）。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；ESLint 12 個警告都是原有的 |
+| Vitest 全部 | 263 個檔案、7,954 項通過、10 項略過（含鎖定版本的 NumPy、pandas、scikit-learn 與 Java） |
+| 對照 scikit-learn | 四種切法與每一折的分數；平衡後每一列的機率與各折的 AUC；SMOTE 的點在 `NearestNeighbors` 找到的鄰居連線上 |
+| 課文數字 | `tests/ml20-facts.test.ts`、`tests/ml21-facts.test.ts` 用引擎重算 |
+| Python | 6 個範例與 4 題程式練習實際執行；範例各有一組檢查，故意寫錯的 8 種版本都被擋下 |
+| 故意改壞平衡引擎 16 處 | 第一輪抓到 12 處；補 2 項測試後再抓到 3 處；剩下 1 處改了也不影響結果（多列出的鄰居不會被抽到） |
+| 建置（分區世界旗標開） | 成功，432 頁；建置輸出的私有題庫掃描乾淨 |
+| E2E（桌機與手機 Chromium，同 ML-6a 的 8 份） | 339 項通過、1 項略過、2 項失敗：都是 `reduced-motion`（已知的測試問題，修正在 UX 的 FIX-FOCUS） |
+| Firefox 桌機、WebKit 桌機與手機尺寸 | 兩課在 `ml-lessons`、`explorer-hydration`、`phone-controls` 的項目各 9 項通過（本機建置；WebKit 不是 Safari） |
+| 初始 JavaScript 對照 main | 393 堂課的大小都沒有改變；多出的兩頁是 ML20、ML21 |
+| 兩課的頁面 | 1280、375、320 px 沒有水平溢出與主控台訊息；關掉 JavaScript 看得到的圖表相同、沒有可操作的控制項；降速 6 倍時最慢 82 ms（ML20）與 28 ms（ML21） |
+
+- **降速計時第一次超過 100 ms 的預算，已修正，預算沒有放寬**：
+  - ML21 拉門檻滑桿 109 ms：做法清單每次畫面更新都是新陣列，模型因此重新訓練。新增的測試在舊版會失敗。
+  - ML20「換種子看看」在 10 折時換成邏輯迴歸約 185 ms（200 個模型）：共用的 `fitLogistic` 改成不重複計算機率。和舊版比對 6,000 組隨機資料（二與三類、有無權重、有無懲罰、不收斂的），結果逐位元相同。
+- 沒有測：真機、螢幕閱讀器、其餘的 E2E；Production 驗收在合併部署之後做。
+
+### ML-6a 的合併與 Production 驗證（#208，2026-12-12，main `22aac598`）
+
+Vercel 在 `22aac598` 部署完成之後（05:33 UTC 確認），對正式網站（只讀取）檢查：
+
+- ML19 在 1280、375、320 px 都回 200、4 個探索器、沒有水平溢出與主控台訊息；Chromium 降速 6 倍時 47 次操作最慢 22 ms；關掉 JavaScript 看得到的圖表相同、沒有可操作的控制項。
+- `ml-lessons`、`explorer-hydration`、`phone-controls` 裡 ML19 的 5 項：Chromium 桌機與手機、WebKit 桌機與手機尺寸、Firefox 桌機都是 5 項通過。
+- 全站逐頁（桌機 1280 與模擬的 iPhone 13）：393 堂都回 200、沒有水平溢出；只有 FIX-DSY06 一節列出的 4 堂有主控台錯誤，數量也相同。`/trials` 回 404（Production 沒有開檢定的旗標）。
+- 沒有涵蓋：真機、iOS Safari、螢幕閱讀器。
+
 ### ML-6a（ML19 模型評估指標，批次 109，2026-12-12）
 
 分支 `ml/13-metrics`，併入 main `512a44da`（#207）之後，在隔離副本執行；開 PR 前若 main 又前進，會對合併結果重跑受影響的檢查，並補記在這一節。

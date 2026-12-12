@@ -7,6 +7,8 @@ import { BayesExplorerView } from '@/components/curriculum/bayes-explorer';
 import { ClassificationExplorerView } from '@/components/curriculum/classification-explorer';
 import { ClusterExplorerView } from '@/components/curriculum/cluster-explorer';
 import { DataExplorerView } from '@/components/curriculum/data-explorer';
+import { BalanceExplorerView } from '@/components/curriculum/balance-explorer';
+import { CvExplorerView } from '@/components/curriculum/cv-explorer';
 import { DensityExplorerView } from '@/components/curriculum/density-explorer';
 import { EnsembleExplorerView } from '@/components/curriculum/ensemble-explorer';
 import { FeatureExplorerView } from '@/components/curriculum/feature-explorer';
@@ -23,7 +25,7 @@ import type { MlDataset } from '@/lib/ml/data';
 
 /*
  * The machine-learning explorers before hydration (docs/curriculum/ML7C_PCA_EXPLORER.md §3). Every explorer of
- * ML01–ML19: the server HTML has its charts, tables and text, and every control disabled by one fieldset that a note
+ * ML01–ML21: the server HTML has its charts, tables and text, and every control disabled by one fieldset that a note
  * describes; hydrating keeps the server's nodes, raises no recoverable error, enables the controls, removes the note
  * and leaves the keyboard focus where it was. ml-entry.tsx loads each explorer on demand, so they are rendered directly.
  */
@@ -44,10 +46,12 @@ function view(x: MlExplorer, dataset: MlDataset) {
     case 'pca': return <PcaExplorerView explorer={x} dataset={dataset}/>;
     case 'metric': return <MetricExplorerView explorer={x} dataset={dataset}/>;
     case 'errors': return <ErrorExplorerView explorer={x} dataset={dataset}/>;
+    case 'balance': return <BalanceExplorerView explorer={x} dataset={dataset}/>;
+    case 'cv': return <CvExplorerView explorer={x} dataset={dataset}/>;
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
 }
-const ML = lessons.filter(l => /^ML(0[1-9]|1[0-9])$/.test(l.lessonId));
+const ML = lessons.filter(l => /^ML(0[1-9]|1[0-9]|2[01])$/.test(l.lessonId));
 const explorers = ML.flatMap(l => { const ml = curriculum.contents[l.lessonId]!.ml!; return ml.explorers.map(x => ({ lesson: l.lessonId, id: x.id, type: x.type ?? 'data', box: () => view(x, datasetOf(ml, x.dataset)) })); });
 
 const mounted: { root?: Root; container: HTMLElement }[] = [];
@@ -59,10 +63,10 @@ const container = (html: string) => { const c = document.createElement('div'); c
 const controlsOf = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('select, input, button, textarea')];
 const notesOf = (c: HTMLElement) => [...c.querySelectorAll('p')].filter(p => p.textContent === EXPLORER_LOADING);
 
-it('covers ML01–ML19 and every kind of explorer they use', () => {
-  expect(ML).toHaveLength(19);
-  expect(new Set(explorers.map(x => x.lesson)).size).toBe(19);
-  expect(new Set(explorers.map(x => x.type))).toEqual(new Set(['data', 'regression', 'classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors']));
+it('covers ML01–ML21 and every kind of explorer they use', () => {
+  expect(ML).toHaveLength(21);
+  expect(new Set(explorers.map(x => x.lesson)).size).toBe(21);
+  expect(new Set(explorers.map(x => x.type))).toEqual(new Set(['data', 'regression', 'classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance']));
 });
 
 it('almost every one has something to operate', () => {
