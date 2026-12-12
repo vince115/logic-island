@@ -331,6 +331,18 @@ describe('curriculum (E.1)', () => {
         DB20: ['sql', 'er-diagram', 'normalization', 'query-plan', 'driver-code', 'visualization'] });
   });
 
+  it('remembers a checked content only for the same lesson: a changed lesson or content is checked again', () => {
+    const only = (c: Curriculum) => validateCurriculum(c).filter(p => p.startsWith('DB08'));
+    const changed = (patch: Partial<LessonMeta>): Curriculum => ({ ...curriculum, lessons: lessons.map(l => l.lessonId === 'DB08' ? { ...l, ...patch } : l) });
+    const emptied: Curriculum = { ...curriculum, contents: { ...curriculum.contents, DB08: { ...curriculum.contents.DB08!, sections: [] } } };
+    const wrong = changed({ capabilities: ['sql', 'er-diagram'] });
+    for (let i = 0; i < 2; i++) {
+      expect(only(curriculum)).toEqual([]);
+      expect(only(wrong)).toContain('DB08: the sql capability needs its content');
+      expect(only(emptied)).not.toEqual([]);
+    }
+  });
+
   it('DB08 (F.1b regression): an ER lesson without SQL is not a program lesson and needs no program code', () => {
     const db08 = lessons.find(l => l.lessonId === 'DB08')!, content = curriculum.contents.DB08!;
     expect(db08).toMatchObject({ slug: 'er-modeling', title: 'ER 模型', prerequisites: ['DB02'], recommended: ['DB07', 'D16'], activity: 'erd-builder',
