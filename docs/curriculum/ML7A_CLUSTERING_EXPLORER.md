@@ -1,6 +1,6 @@
 # ME5 分群（一）：k-means 與 cluster 探索器（ENG-ML7a）
 
-> 日期 2026-12-12。機器學習島的引擎階段 ME5（[ML0](ML0_MACHINE_LEARNING_CAPABILITY.md) §2）的第一部分，給 ML16 k-means 用；ML17 的階層式分群與 DBSCAN、ML18 的 PCA 是之後的 ENG-ML7b、ENG-ML7c。分支 `ml/10-clustering`，疊在 `ml/9-features`（ML15）上。這個階段建好新的活動 `clustering-explorer`（藍圖給 ML16、ML17 的活動），ML16 隨同一個分支發布（批次 ML-5a）。
+> 日期 2026-12-12。機器學習島的引擎階段 ME5（[ML0](ML0_MACHINE_LEARNING_CAPABILITY.md) §2）的第一部分，給 ML16 k-means 用；ML17 的階層式分群與 DBSCAN 是 [ENG-ML7b](ML7B_HIERARCHY_DENSITY_EXPLORER.md)，ML18 的 PCA 是之後的 ENG-ML7c。分支 `ml/10-clustering`，疊在 `ml/9-features`（ML15）上。這個階段建好新的活動 `clustering-explorer`（藍圖給 ML16、ML17 的活動），ML16 隨同一個分支發布（批次 ML-5a）。
 
 ## 1. 範圍
 

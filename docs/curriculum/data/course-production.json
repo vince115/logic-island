@@ -1410,6 +1410,16 @@
       "commit": "e60030d",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-5a 一節。",
       "notes": "ML-5a：機器學習島再開放 ML16，用新的引擎階段 ENG-ML7a（ME5 的第一部分）：k-means（src/lib/ml/cluster.ts：Lloyd 的指派與更新、一樣近時給編號小的群、課程指定的起點或一次抽一個候選的 k-means++、多次起點取慣性最小、標準化、慣性、輪廓係數、k ＝ 1…8 的手肘；起點、平手或空群會讓答案取決於捨入時查詢拒絕）與新的活動 clustering-explorer（ml-explorer 能力）的 cluster 探索器（一步一步、手肘圖、輪廓係數、資料表）。ML16 k-means 分群（60 分，中級：指派與更新、慣性、分群前的縮放、手肘法與輪廓係數、起點與 k-means++、k-means 切不開的形狀）。5 個範例與 3 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行；引擎與 scikit-learn 的 KMeans（init＝同一個起點、n_init＝1、tol＝0）與 silhouette_samples 逐點相同。批次編號 103、104 留給 MIS-4a、MIS-4b。新單元「分群：讓資料自己長出群」。"
+    },
+    {
+      "id": 106,
+      "date": "2026-12-12",
+      "lessons": [
+        "ML17"
+      ],
+      "commit": "675d274",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-5b 一節。",
+      "notes": "ML-5b：機器學習島再開放 ML17，用新的引擎階段 ENG-ML7b（ME5 的第二部分，src/lib/ml/density.ts）：凝聚式分群（single、complete、average、ward 四種 linkage，Lance–Williams 更新）、切成 k 群、樹狀圖的葉子順序、DBSCAN 的核心點／邊界點／雜訊、k-距離；合併的距離平手，或有兩點的距離等於 eps 而答案取決於捨入時查詢拒絕。clustering-explorer 多了 hierarchy 探索器（一次合併一對、樹狀圖、linkage 比較、資料表）與 density 探索器（DBSCAN、k-距離圖、資料表，共用 eps 與 min_samples）。ML17 階層式與密度分群（60 分，中級：一次合併一對、四種 linkage、樹狀圖切在哪裡、DBSCAN 與雜訊、用 k-距離挑 eps、和 k-means 比較）。5 個範例與 3 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行；引擎與 AgglomerativeClustering 的合併距離與 k ＝ 2…6 的分法、DBSCAN 的標籤與核心點、NearestNeighbors 的 k-距離相同。"
     }
   ]
 }

@@ -40,7 +40,7 @@ ME5 的第二個引擎階段，給 ML17「階層式分群與 DBSCAN」。第一�
 | hierarchy | `linkages` | 四種 linkage 在同一個 k 的散佈圖（小圖並排），每一群的點數與平均輪廓係數 | k（2–3） |
 | hierarchy | `table` | 每一列的群（目前的 linkage 與 k） | — |
 | density | `dbscan` | 散佈圖：核心點實心、邊界點空心、雜訊是灰色的 ×；群 ≤ 3 時用顏色與形狀，超過 3 群時一律中性色、在每群中間標上群號；可以選一列，畫出它的 `eps` 範圍；核心、邊界、雜訊與每一群的點數 | eps（滑桿）、minSamples（2–10） |
-| density | `kdistance` | 排序後的 k-距離折線，`eps` 的水平線與線上方的點數 | eps、minSamples |
+| density | `kdistance` | 排序後的 k-距離折線，`eps` 的水平線與線上方的點數；`eps` 與 `minSamples` 由 density 的每個檢視共用，在這裡挑好，切到 DBSCAN 就直接用 | eps、minSamples |
 | density | `table` | 每一列的群（或雜訊）與種類（核心、邊界、雜訊） | — |
 
 - 樹狀圖與 `merges` 只給 8–40 列的資料（葉子要讀得到列號）；DBSCAN 給 8–200 列。
