@@ -1,11 +1,15 @@
 import { confusionAt, type Confusion } from './classification';
+import type { MlDataset } from './data';
+import type { Part } from './prep';
+import { errorsOf, predictRow, targetOf, type Fit, type RegressionScore } from './regression';
 
 /*
  * ENG-ML8a (ME6, docs/curriculum/ML8A_METRIC_EXPLORER.md): what a confusion matrix says, the ROC and precision–recall
  * curves and their summaries, and the cost of the mistakes. Everything is counted from (truth, probability) pairs, so the
  * areas are ratios of whole numbers; only the order of the probabilities matters, and `rankDoubt` and `thresholdDoubt` say
- * when rounding decides it. Regression's MAE, RMSE and R² stay in regression.ts (errorsOf).
+ * when rounding decides it. Regression's MAE, RMSE and R² come from regression.ts (errorsOf).
  */
+const NEAR = 1e-9;
 export interface Scored { y: number; p: number }
 /** A ratio whose denominator can be 0 is undefined then (no one was called positive, or no one is). */
 const ratio = (a: number, b: number) => b > 0 ? a / b : undefined;
@@ -68,8 +72,28 @@ export function cheapest(list: readonly Scored[], candidates: readonly number[],
   return { thresholds: candidates.filter((_, i) => costs[i] === least), cost: least };
 }
 
+/** The thresholds the page offers: 5% to 95%, 5% apart. */
+export const THRESHOLDS = Array.from({ length: 19 }, (_, i) => (i + 1) / 20);
+
+// ---- a regression's errors -------------------------------------------------------------------------------------------
+export interface Residual { row: number; truth: number; said: number }
+/** A part's rows in table order, with what the model said. */
+export const residualsOf = (d: MlDataset, fit: Fit, part: Part): Residual[] =>
+  [...fit.split[part]].sort((a, b) => a - b).map(row => ({ row, truth: targetOf(d, fit.spec, row), said: predictRow(d, fit, row) }));
+/** The row the model misses by most; undefined when rounding decides between two. */
+export function worstOf(list: readonly Residual[]): Residual | undefined {
+  const off = (x: Residual) => Math.abs(x.truth - x.said), [first, second] = [...list].sort((a, b) => off(b) - off(a));
+  return first && (!second || off(first) - off(second) > NEAR * Math.max(1, off(first))) ? first : undefined;
+}
+/** The same rows with the worst one's truth moved `extra` further from what the model said: one bad row, every metric. */
+export function withOutlier(list: readonly Residual[], extra: number): Residual[] {
+  const worst = worstOf(list);
+  if (!worst) throw new Error('two rows are missed by the same amount, so none is the worst');
+  return list.map(x => x === worst ? { ...x, truth: x.truth + (x.truth > x.said ? extra : -extra) } : x);
+}
+export const scoreOfResiduals = (list: readonly Residual[]): RegressionScore => errorsOf(list.map(x => x.truth), list.map(x => x.said));
+
 // ---- what rounding could change -------------------------------------------------------------------------------------
-const NEAR = 1e-9;
 /** Why the order of the probabilities, and so the curves and their areas, is not settled: two of different classes almost equal. */
 export function rankDoubt(list: readonly Scored[]): string | undefined {
   const sorted = [...list].sort((a, b) => a.p - b.p);

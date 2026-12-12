@@ -2,7 +2,7 @@
 
 > 日期 2026-12-12。給 ML19「模型評估指標」；ML20 交叉驗證、ML21 不平衡資料、ML22 超參數調整會接著用同一個活動。分支 `ml/13-metrics`，疊在 `ml/12-pca`（ML18）上。
 >
-> 狀態：§2 的引擎與 scikit-learn 比對已完成；§3 的探索器、§4 的查詢與 ML19 課文還沒做。
+> 狀態：引擎、查詢、探索器與測試已完成；`metric-explorer` 活動的登錄與 ML19 課文還沒做，也還沒在瀏覽器裡看過。
 
 ## 1. 範圍
 
@@ -19,13 +19,23 @@
 - **拿不準時**，課程不能拿來當答案：`rankDoubt`（不同類別的兩筆機率相差不到 10⁻⁹ 但不相等，先後由捨入決定）、`thresholdDoubt`（有機率幾乎剛好在門檻上）。
 - **測試**：`tests/ml-metrics.test.ts`（含手算的例子、逐對數出的 AUC、只看排序）；`tests/python-science.test.ts` 和 `sklearn.metrics` 比對三組資料（測試集、訓練集、有平手的機率）：混淆矩陣、六種比率、F2、`roc_curve(drop_intermediate=False)` 與 `precision_recall_curve` 的每一點、`roc_auc_score`、`average_precision_score`。
 
-## 3. 探索器（計畫）
+## 3. 探索器（`src/components/curriculum/metric-explorer.tsx`）
 
-- **分類**：門檻滑桿與混淆矩陣（各比率附算式）、ROC 曲線、PR 曲線（附正類比例的基準線）、成本對門檻、資料表；門檻由各檢視共用。
-- **迴歸**：兩個模型在同一份測試集上的 MAE、RMSE、R²，看一筆離群值各影響多少。`regression-explorer` 只能給該活動的課用，所以 ML19 需要自己的檢視。
-- 共用外框 `ExplorerFrame`，水合之前停用由 ML18 的 PR 統一處理（[ML7C](ML7C_PCA_EXPLORER.md) §3）。
+`{ type: 'metric', …, views, classification, threshold, cost?: { fp, fn } }`：邏輯迴歸、兩類，第二類是正類。門檻（5% 到 95%，5% 一格）與看哪一份資料由各檢視共用。
+
+| 檢視 | 顯示 |
+|---|---|
+| `matrix` | 混淆矩陣，六種比率附算式；分母是 0 時寫「沒有」 |
+| `roc` | ROC 曲線、亂猜的對角線、目前門檻的點、AUC、每一點的表格 |
+| `pr` | PR 曲線（階梯狀，和平均精確率的算法一致）、正類比例的基準線、每一點的表格 |
+| `cost` | 誤報與漏報的代價、每一個門檻的總成本、成本最低的門檻（一樣低的全部列出） |
+| `table` | 資料表 |
+
+`{ type: 'errors', …, views, regression, extra: { max, step } }`：迴歸在測試集上的預測與真正的值、MAE／RMSE／R²；滑桿把誤差最大的一列再加大，對照三個指標各變多少。`regression-explorer` 只能給該活動的課用，所以 ML19 用自己的檢視。
+
+- 共用外框 `ExplorerFrame`；水合之前停用由 ML18 的 PR 統一處理（[ML7C](ML7C_PCA_EXPLORER.md) §3）。
 - 登錄 `metric-explorer` 活動時，要一起更新 `tests/kube-capability.test.ts`：它現在斷言這個活動還是 planned，只留給 ML19–ML22。
 
-## 4. 查詢（計畫）
+## 4. 查詢
 
-某門檻的某個比率、Fβ、AUC、平均精確率、曲線上某一點、成本與成本最低的門檻、迴歸的三個指標；沒有值或 §2 的「拿不準」情況一律拒絕。
+`rate`、`f-beta`、`mistake-cost`（某門檻）、`cheapest-threshold`（好幾個一樣低時拒絕）、`auc`、`average-precision`、`worst-row`、`outlier-error`。沒有值或 §2 的「拿不準」情況一律拒絕。
