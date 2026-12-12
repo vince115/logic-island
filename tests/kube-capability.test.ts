@@ -135,14 +135,14 @@ describe('the kubernetes-reliability island: prepared in KUB-0, published from K
     // Its lessons open on their own; its 3D landscape stays the planned one (IslandConfig.mapState, set by hand).
     expect(getIsland('kubernetes-reliability')).toMatchObject({ status: written.length < 15 ? 'available' : 'complete', mapState: 'planned' });
   });
-  it('registers no new activity: cluster-sim and metric-explorer stay blueprint names', () => {
-    for (const a of ['cluster-sim', 'metric-explorer']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
+  it('registers no new activity: cluster-sim stays a blueprint name, and metric-explorer belongs to machine learning', () => {
+    expect(LESSON_ACTIVITIES).not.toContain('cluster-sim');
     // KUB-1 (KUB0 §3, effects on the activity registry): cluster-sim kept the island while KUB05–KUB11 were planned with it;
     // KUB-4 wrote KUB11, the last cluster-sim lesson, as terminal-sim: no catalog lesson and no lab names cluster-sim any
-    // more, so it leaves the activity registry. metric-explorer stays planned for machine-learning's ML19–ML22 alone:
+    // more, so it leaves the activity registry. metric-explorer is machine-learning's alone (ML19 implements it, ENG-ML8a):
     // KUB13 and KUB14, outlined with it, are written as monitoring-dashboard.
     expect(getActivity('cluster-sim')).toBeUndefined();
-    expect(getActivity('metric-explorer')).toMatchObject({ availability: 'planned', subjects: ['machine-learning'] });
+    expect(getActivity('metric-explorer')).toMatchObject({ availability: 'implemented', subjects: ['machine-learning'] });
     expect(getActivity('monitoring-dashboard')!.subjects).toContain('kubernetes-reliability');
     // KUB02, written as network-sequence, takes kubernetes-reliability off architecture-diagram (still implemented by DB19)
     // and onto network-sequence; KUB01, KUB03 and KUB04 put it on terminal-sim.

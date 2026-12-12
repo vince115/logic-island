@@ -72,8 +72,8 @@ export function cheapest(list: readonly Scored[], candidates: readonly number[],
   return { thresholds: candidates.filter((_, i) => costs[i] === least), cost: least };
 }
 
-/** The thresholds the page offers: 5% to 95%, 5% apart. */
-export const THRESHOLDS = Array.from({ length: 19 }, (_, i) => (i + 1) / 20);
+/** The thresholds the page offers: 5% to 95%, 5% apart. Written out, so that loading the lesson schema computes nothing (tests/ml-lazy.test.ts). */
+export const THRESHOLDS: readonly number[] = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95];
 
 // ---- a regression's errors -------------------------------------------------------------------------------------------
 export interface Residual { row: number; truth: number; said: number }

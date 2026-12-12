@@ -464,6 +464,8 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML16: { blueprint: 'clustering-explorer', activity: 'clustering-explorer', python: true },
   ML17: { blueprint: 'clustering-explorer', activity: 'clustering-explorer', python: true },
   ML18: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
+  // ML-6a: evaluation metrics (ME6). ML19 is a calculation lesson, without Python.
+  ML19: { blueprint: 'metric-explorer', activity: 'metric-explorer', python: false },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -1459,6 +1461,8 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML17', '不先決定群數也能分群：從每一點自成一群開始，一次合併最近的兩群，讀樹狀圖決定切在哪裡；比較 single、complete、average、ward 四種 linkage，看 single 怎麼被一串點連起來；用 DBSCAN 的 eps 與 min_samples 找出彎曲的群、把孤單的點標成雜訊，用 k-距離圖挑 eps；最後比較 k-means、階層式分群與 DBSCAN 各適合什麼資料。', 60),
   // ML-5c (2026-12-12): principal components (ENG-ML7c, docs/curriculum/ML7C_PCA_EXPLORER.md).
   mlFromBlueprint('ML18', '欄位太多、彼此又重複，就把它們合成少數幾個新的軸：親手轉一條線，看投影後哪個方向的變異最大，認識第一、第二主成分；看單位不同為什麼要先標準化；用解釋變異比例決定留幾個主成分；把六欄的咖啡豆投影到 2D，從負荷量說出兩個軸的意思；用重建誤差看丟掉了什麼；最後比較 PCA 與 t-SNE、UMAP 的用途。', 60),
+  // ML-6a (2026-12-12): evaluation metrics (ENG-ML8a, docs/curriculum/ML8A_METRIC_EXPLORER.md).
+  mlFromBlueprint('ML19', '準確率 88% 的模型，九台故障只抓到四台。從混淆矩陣的四個數字算出準確率、精確率、召回率與 F1；手算一條 ROC 曲線，說出 AUC 的意思，再看 PR 曲線為什麼對少見的事比較誠實；用兩種錯的代價選門檻，看同一個模型換了用途答案就不同；用一趟晚到的出勤比較 MAE、RMSE 與 R²；最後依情境決定該看哪一個。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
