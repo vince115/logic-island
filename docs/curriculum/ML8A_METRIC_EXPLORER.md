@@ -1,8 +1,8 @@
 # ML8A：評估指標引擎與 metric-explorer（ENG-ML8a，ME6 的第一部分）
 
-> 日期 2026-12-12。給 ML19「模型評估指標」；ML20 交叉驗證、ML21 不平衡資料、ML22 超參數調整會接著用同一個活動。分支 `ml/13-metrics`，疊在 `ml/12-pca`（ML18）上。
+> 日期 2026-12-12。給 ML19「模型評估指標」；ML20 交叉驗證、ML21 不平衡資料、ML22 超參數調整會接著用同一個活動。分支 `ml/13-metrics`，從 #205（ML18）合併後的 main 接續。
 >
-> 狀態：引擎、查詢、探索器與測試已完成；`metric-explorer` 活動的登錄與 ML19 課文還沒做，也還沒在瀏覽器裡看過。
+> 狀態：引擎、查詢、探索器、`metric-explorer` 活動與 ML19 已完成（批次 108）。
 
 ## 1. 範圍
 
@@ -34,7 +34,8 @@
 `{ type: 'errors', …, views, regression, extra: { max, step } }`：迴歸在測試集上的預測與真正的值、MAE／RMSE／R²；滑桿把誤差最大的一列再加大，對照三個指標各變多少。`regression-explorer` 只能給該活動的課用，所以 ML19 用自己的檢視。
 
 - 共用外框 `ExplorerFrame`；水合之前停用由 ML18 的 PR 統一處理（[ML7C](ML7C_PCA_EXPLORER.md) §3）。
-- 登錄 `metric-explorer` 活動時，要一起更新 `tests/kube-capability.test.ts`：它現在斷言這個活動還是 planned，只留給 ML19–ML22。
+- `metric-explorer` 活動只給機器學習島用：藍圖也替 KUB13、KUB14 與幾堂網頁、行動課寫了這個名稱，它們實際用的是 `monitoring-dashboard` 等活動。有 metric 或 errors 探索器的課，活動一定是 `metric-explorer`，反過來也是（`schema.ts`）。
+- 門檻的清單 `THRESHOLDS` 寫成常數：在模組載入時算出來，會把整個引擎留在每一課的初始 JavaScript 裡（ML18 的教訓，`tests/ml-lazy.test.ts` 守著）。
 
 ## 4. 查詢
 
