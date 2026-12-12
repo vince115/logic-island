@@ -3,12 +3,13 @@
    each category also has its own marker shape. */
 .controls,
 .chart,
-.legend {
+.legend,
+.heat {
   --ml-1: #257de0;
   --ml-2: #f47230;
   --ml-3: #00b894;
 }
-:global([data-theme='dark']) :is(.controls, .chart, .legend) {
+:global([data-theme='dark']) :is(.controls, .chart, .legend, .heat) {
   --ml-1: #338ced;
   --ml-2: #e76624;
   --ml-3: #00a888;
@@ -656,4 +657,15 @@
   fill: none;
   stroke: var(--text);
   stroke-width: 1.2;
+}
+
+/* ENG-ML8d: the grid as a table. The better the mean, the deeper the tint (--heat, 0–45%: the numbers keep their
+   contrast); the best cell is told by an outline and a mark, not by the tint alone. */
+.heat td {
+  background: color-mix(in srgb, var(--ml-1) var(--heat, 0%), var(--panel));
+}
+.heat td[data-best] {
+  outline: 2.5px solid var(--text);
+  outline-offset: -2.5px;
+  font-weight: 700;
 }

@@ -24,6 +24,7 @@ import { caseContentProblems } from '@/lib/case/validate';
 import type { CaseLessonContent } from '@/lib/case/types';
 import { modelContentProblems } from '@/lib/model/validate';
 import type { ModelLessonContent } from '@/lib/model/types';
+import { unsetMarkup } from './prose';
 import { PYTHON_ENVIRONMENT_IDS, type PythonEnvironmentId } from './python-environments';
 
 /*
@@ -982,6 +983,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
 
   if (content.lessonId !== at) fail(`content is for ${content.lessonId}`);
   if (content.sections.length < 3) fail('needs at least 3 sections');
+  for (const text of unsetMarkup([lesson.title, lesson.summary, lesson.learningObjectives, lesson.concepts, content])) fail(`${text} would show its marks: lesson text has inline code only`);
   // Phase F.1b: each declared capability has its content, and no content appears without its capability.
   const parts: [LessonCapability, boolean][] = [['sql', !!content.sql], ['er-diagram', !!content.er], ['normalization', !!content.normalization],
     ['query-plan', !!content.queryPlan], ['transaction-timeline', !!content.transactions], ['driver-code', !!content.driverCode],

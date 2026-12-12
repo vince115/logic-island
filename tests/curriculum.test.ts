@@ -1,20 +1,24 @@
 import planning from '../src/content/world/planning-data.json';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { curriculum, lessons } from '../src/content/curriculum';
 import { UNITS } from '../src/content/curriculum/units';
 import { CICD_SHAPES, DSY_SHAPES, IXD_SHAPES, KUB_SHAPES, MIS_SHAPES, ML_SHAPES, SA_SHAPES, UI_SHAPES, UX_SHAPES } from '../src/content/curriculum/lessons';
-import { DATABASE_VISUALIZATIONS, branchTaken, hasCapability, validateContent, validateCurriculum, type Curriculum, type LessonMeta, type VisualizationConfig } from '../src/content/curriculum/schema';
+import { DATABASE_VISUALIZATIONS, branchTaken, hasCapability, validateContent, validateCurriculum, type Curriculum, type LessonId, type LessonMeta, type VisualizationConfig } from '../src/content/curriculum/schema';
 import { validateTerminalLessonsFirst } from './support/terminal-replays';
 
 // Phase E.1: the 60-lesson curriculum and the rules every lesson keeps (src/content/curriculum/schema.ts).
-// A deep copy for tests that change metadata or program content. Terminal content is shared, never changed here, so its
-// replay is remembered (schema.ts replayedTerminalProblems) instead of repeated for every copy.
-const clone = (): Curriculum => {
-  const c = structuredClone(curriculum);
-  for (const [id, content] of Object.entries(curriculum.contents)) if (content?.terminal) c.contents[id as keyof Curriculum['contents']]!.terminal = content.terminal;
-  return c;
+// A copy for tests that change some lessons: only the lessons named are new objects, the rest are the originals, whose checks
+// are remembered (schema.ts checkedContents). A copy of everything made each of these tests check the whole catalogue again,
+// up to three times over, and that reached the 5 s limit in CI at 398 lessons (2026-12-12).
+const clone = (...changed: LessonId[]): Curriculum => {
+  const contents = { ...curriculum.contents };
+  for (const id of changed) if (contents[id]) contents[id] = structuredClone(contents[id]);
+  return { ...curriculum, contents, lessons: curriculum.lessons.map(l => changed.includes(l.lessonId) ? structuredClone(l) : l) };
 };
+// No test may change an original through a copy that shares it.
+const before = JSON.stringify(curriculum);
+afterAll(() => { expect(JSON.stringify(curriculum) === before, 'a test changed the published curriculum').toBe(true); });
 /** Complete so far: E.1 wrote F01..F05, E.2 the rest of the foundations island, E.3 the structures island, E.4 the algorithms island. */
 const ids = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${String(i + 1).padStart(2, '0')}`);
 const ALGORITHMS_DONE = 20;
@@ -79,7 +83,11 @@ const COMPLETE = [...ids('F', 20), ...ids('D', 20), ...ids('A', ALGORITHMS_DONE)
 const SA_PROGRAMS = ['SA08', 'SA10', 'SA11', 'SA13', 'SA16', 'SA19'].filter(id => lessons.some(l => l.lessonId === id));
 const programLessons = lessons.filter(l => hasCapability(l, 'program-code'));
 type TraceConfig = Extract<VisualizationConfig, { steps: unknown }>;
-const lesson = (c: Curriculum, id: string) => c.lessons.find(l => l.lessonId === id) as LessonMeta;
+const lesson = (c: Curriculum, id: string) => {
+  const found = c.lessons.find(l => l.lessonId === id) as LessonMeta;
+  if (lessons.includes(found)) throw new Error(`clone() was not asked for ${id}`);
+  return found;
+};
 
 
 validateTerminalLessonsFirst();
@@ -132,7 +140,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'mobile-apps').map(l => l.lessonId)).toEqual(ids('MOB', MOB_DONE));
     expect(CICD_DONE).toBeGreaterThanOrEqual(1);
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
-    expect(ML_DONE).toBe(21); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10; ML-4: ML11–ML13; ML-4b: ML14; ML-4c: ML15; ML-5a: ML16; ML-5b: ML17; ML-5c: ML18; ML-6a: ML19; ML-6b: ML20; ML-6c: ML21
+    expect(ML_DONE).toBe(23); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10; ML-4: ML11–ML13; ML-4b: ML14; ML-4c: ML15; ML-5a: ML16; ML-5b: ML17; ML-5c: ML18; ML-6a: ML19; ML-6b: ML20; ML-6c: ML21; ML-6d: ML22; ML-7a: ML23
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
     expect(OPS_DONE).toBe(4); // OPS-1: OPS01–OPS04
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
@@ -352,14 +360,14 @@ describe('curriculum (E.1)', () => {
     expect([content.examples, content.exercises, content.sql]).toEqual([[], [], undefined]);
     expect(validateContent(db08, content, curriculum.visualizations)).toEqual([]);
     // Declaring program-code (or sql) for it is caught: the languages, SQL content and examples would be missing.
-    const c = clone();
+    const c = clone('DB08');
     lesson(c, 'DB08').capabilities = ['program-code'];
     expect(validateCurriculum(c).filter(p => p.startsWith('DB08'))).toEqual(expect.arrayContaining(['DB08: supportedLanguages must include C++, Java, Python', 'DB08: has er-diagram content without the er-diagram capability']));
-    const d = clone();
+    const d = clone('DB08');
     lesson(d, 'DB08').capabilities = ['sql', 'er-diagram'];
     expect(validateCurriculum(d)).toEqual(expect.arrayContaining(['DB08: a lesson is taught in SQL exactly when it has the sql capability', 'DB08: the sql capability needs its content']));
     // A program lesson declaring a database capability, or none at all, is caught too.
-    const e = clone();
+    const e = clone('F01', 'F02');
     lesson(e, 'F01').capabilities = ['program-code', 'sql'];
     lesson(e, 'F02').capabilities = [];
     expect(validateCurriculum(e)).toEqual(expect.arrayContaining(['F01: program-code stands alone (model-diagram and case-analysis are its only companions)', expect.stringMatching(/^F02: capabilities must be distinct values/)]));
@@ -428,7 +436,7 @@ describe('curriculum (E.1)', () => {
 
 describe('curriculum validator (E.1)', () => {
   it('accepts a recommended lesson of a planned island (F.1c: DB15 → PL14) but not an unknown one of a curriculum island', () => {
-    const c = clone();
+    const c = clone('DB05');
     lesson(c, 'DB05').recommended = ['PL14', 'DB02'];
     expect(validateCurriculum(c)).toEqual([]);
     lesson(c, 'DB05').recommended = ['DB99' as 'DB01'];
@@ -438,13 +446,13 @@ describe('curriculum validator (E.1)', () => {
   });
 
   it('catches a cycle and a prerequisite that comes later', () => {
-    const c = clone();
+    const c = clone('F02');
     lesson(c, 'F02').prerequisites = ['F03'];
     expect(validateCurriculum(c)).toContain('F02: prerequisite F03 does not come earlier');
   });
 
   it('catches duplicate IDs and slugs, and unknown references', () => {
-    const c = clone();
+    const c = clone('F07', 'F08', 'D05', 'D06');
     lesson(c, 'F07').slug = 'conditionals';
     lesson(c, 'F08').prerequisites = ['F99' as never];
     lesson(c, 'D05').labs = ['heap' as never];
@@ -454,7 +462,7 @@ describe('curriculum validator (E.1)', () => {
   });
 
   it('catches a lesson that claims to be complete without content, and planned lessons with content', () => {
-    const c = clone();
+    const c = clone('A01', 'A02');
     // Every lesson is complete since E.4: take one's content away and mark another planned while it keeps its content.
     lesson(c, 'A01').lessonStatus = 'complete';
     lesson(c, 'A01').version = '1.0.0';
@@ -467,7 +475,7 @@ describe('curriculum validator (E.1)', () => {
   });
 
   it('catches missing languages, a thin quiz, an unknown example and an exercise without tests', () => {
-    const c = clone();
+    const c = clone('F02');
     const content = c.contents.F02!;
     content.examples[0].code.Java = '';
     content.quiz = content.quiz.slice(0, 2);
@@ -481,14 +489,14 @@ describe('curriculum validator (E.1)', () => {
   });
 
   it('catches a lesson that is not one of the three languages, or an APCS label that cannot stand with others', () => {
-    const c = clone();
+    const c = clone('A01', 'A02');
     lesson(c, 'A01').supportedLanguages = ['C++', 'Python'];
     lesson(c, 'A02').apcsRelevance = ['none', 'concept'];
     expect(validateCurriculum(c)).toEqual(expect.arrayContaining(['A01: supportedLanguages must include C++, Java, Python', "A02: apcsRelevance 'none' must stand alone"]));
   });
 
   it('JavaScript (2026-11-02): a lesson that offers it needs it everywhere; one that does not, has none', () => {
-    const c = clone();
+    const c = clone('F05', 'F06', 'F07');
     delete c.contents.F05!.examples[0].code.JavaScript;
     delete c.contents.F05!.exercises[0].solution.JavaScript;
     lesson(c, 'F06').supportedLanguages = ['C++', 'Java', 'Python'];
@@ -502,7 +510,7 @@ describe('curriculum validator (E.1)', () => {
   });
 
   it('catches inconsistent data-structure visualizations (E.3)', () => {
-    const c = clone();
+    const c = clone('D01', 'D04', 'D10');
     const cmp = c.contents.D01!.visualization as Extract<VisualizationConfig, { kind: 'ds-comparison' }>;
     delete cmp.structures[0].costs[cmp.operations[0].id];
     const list = c.contents.D04!.visualization as TraceConfig;
@@ -520,9 +528,9 @@ describe('curriculum validator (E.1)', () => {
   });
 
   it('a complete lesson cannot use a planned visualization', () => {
-    const c = clone();
+    const c = clone('F05');
     // Every type is implemented since E.4, so mark one planned in the copy.
-    c.visualizations['sorting-steps'] = { ...c.visualizations['sorting-steps'], status: 'planned' };
+    c.visualizations = { ...c.visualizations, 'sorting-steps': { ...c.visualizations['sorting-steps'], status: 'planned' } };
     lesson(c, 'F05').visualizationType = 'sorting-steps';
     expect(validateCurriculum(c)).toContain('F05: complete lesson uses visualization sorting-steps, which is not implemented');
   });
