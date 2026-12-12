@@ -82,7 +82,7 @@ function FoldsView({ explorer, d, at, parts, folds, controls }: Seen) {
         </g>; })}
         <text x={L} y={H - 5} className={styles.tick}>{folds.length > SHOWN_FOLDS ? `左邊是第幾折；只畫前 ${SHOWN_FOLDS} 折` : '左邊是第幾折'}</text>
       </svg>
-      <p className={base.muted}>橘色高塊是這一折拿來評分的列，藍色細帶是拿來訓練的列，虛線框是先留起來的測試集。{yes && <>黑色直線是評分的列裡的「{yes}」。</>}{at.cut === 'time' && '沒有畫的是還沒發生的資料：這一折不能用。'}</p>
+      <p className={base.muted}>橘色高塊是這一折拿來評分的列，藍色細帶是拿來訓練的列，虛線框是先留起來的測試集。{yes && <>上下都超出高塊的細直線是評分的列裡的「{yes}」。</>}{at.cut === 'time' && '沒有畫的是還沒發生的資料：這一折不能用。'}</p>
       <div className={styles.tableWrap} data-tall={folds.length > SHOWN_FOLDS || undefined} tabIndex={0} role="region" aria-label="每一折的列數"><table className={styles.table}>
         <thead><tr>{['折', '訓練', '評分', ...yes ? [`評分的列裡「${yes}」`] : [], ...time ? [`訓練用的${time.label}`, `評分用的${time.label}`] : []].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{folds.map((f, i) => <tr key={i}><th scope="row">{i + 1}</th><td data-number>{f.train.length}</td><td data-number>{f.test.length}</td>{yes && <td data-number>{positive(f.test).length}</td>}{time && <><td>{at.cut === 'shuffled' ? '散在各處' : at.cut === 'time' ? span(f.train) : '其餘各段'}</td><td>{at.cut === 'shuffled' ? '散在各處' : span(f.test)}</td></>}</tr>)}</tbody>
