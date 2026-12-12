@@ -2,6 +2,24 @@
 
 > 盤點日期：2026-10-29，Asia/Taipei。以當日檔案與隔離檢查為準；本輪僅新增交接文件，未修復功能、變更資產或部署。
 
+## ML-6a（ML19 模型評估指標，批次 109，2026-12-12）
+
+分支 `ml/13-metrics`，併入 main `512a44da`（#207）之後，在隔離副本執行；開 PR 前若 main 又前進，會對合併結果重跑受影響的檢查，並補記在這一節。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；ESLint 12 個警告都是原有的 |
+| Vitest 全部 | 255 個檔案、7,836 項通過、10 項略過（含鎖定版本的 NumPy、pandas、scikit-learn 與 Java） |
+| 指標對照 scikit-learn | 三組資料的混淆矩陣、六種比率、F2、ROC 與 PR 的每一點、AUC、平均精確率一致 |
+| 課文數字 | `tests/ml19-facts.test.ts` 用引擎重算 |
+| 建置（分區世界旗標開） | 成功，427 頁；建置輸出的私有題庫掃描乾淨 |
+| E2E（桌機與手機 Chromium） | `ml-lessons`、`explorer-hydration`、`exercise-hydration`、`case-board-hydration`、`phone-controls`、`select-height`、`curriculum` 共 321 項通過、1 項略過（剪貼簿權限只在桌機測）；`reduced-motion` 2 項失敗，見下 |
+| 初始 JavaScript 對照 main | 389 堂課的大小都沒有改變；多出的一頁是 ML19 |
+| ML19 頁面 | 1280、375、320 px：4 個探索器、沒有水平溢出、沒有主控台訊息；處理器降速 6 倍時 47 次操作最慢 25 ms |
+
+- **`reduced-motion` 的失敗不是這個分支造成的**：同一台機器、同樣的設定，main `512a44da` 的建置重複 10 次也是 10 次失敗，ML19 也是 10 次失敗。測試與門檻都沒有改動，已回報給 UX 線。
+- 沒有測：真機、Firefox、WebKit、螢幕閱讀器、其餘的 E2E；Production 驗收在合併部署之後做。
+
 ## 本輪執行邊界
 
 所有應用程式檢查都在完整來源與依賴的隔離副本執行：`/private/tmp/logiclab-handoff-20261029-4t4fgojd/isolated`，而非原始專案。來源逐檔複製、node_modules 以 macOS clone copy 複製，不是可寫連回原資料的 symlink；未執行 install 來修改正式專案。
