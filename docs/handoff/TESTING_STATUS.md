@@ -123,6 +123,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **完整檢查**（隔離副本；main 在檢查期間前進，各項涵蓋的 commit 如下）：
   - `ddef161`（含 main `4b7f49a`，386 堂）：完整 E2E 桌機＋手機 **1,103 passed／303 skipped／2 failed**，兩個失敗是 `candidate-integration.spec.ts` 的 D.3-5c、D.3-6d，也就是 main 既有的 #36（負載 6.7～14）。
   - `e6ebe13`（再併入 main `d221053`，387 堂；程式碼沒有重疊，只有 TESTING_STATUS 衝突）：TypeScript 0 個錯誤；ESLint 0 個錯誤、12 個警告（都在這個分支沒有改的檔案）；Vitest 247 個檔案 7,652 項：7,446 passed、0 failed、206 skipped（`python-science` 197 項，本機沒有 numpy，CI 會跑；trials 9 項照舊）；Production build 419 頁；新的與改過的 E2E 16／16；`curriculum`、`ml-lessons`、`phone-controls` 261 passed／1 skipped。完整 E2E 沒有在這個 commit 重跑。
+  - `112b3e7`（再併入 main `07a2958`（ML17，#203），388 堂；只有 TESTING_STATUS 衝突，程式碼沒有重疊）：TypeScript 0 個錯誤；ESLint 0 個錯誤、12 個既有警告；Vitest 249 個檔案 7,701 項：7,477 passed、0 failed、224 skipped（`python-science` 215 項要 numpy，CI 會跑）；Production build 420 頁；相關 E2E 12 個 spec（`exercise-hydration`、`reduced-motion`、`case-board-hydration`、`curriculum`、`webcode-lessons`、`ml-lessons`、`phone-controls`、`select-height`、`sql`、`network-protocol`、`model-diagram`、`case-analysis`，桌機＋手機）781 passed、7 skipped、0 failed。水合之前停用：920 個「檢查」、343 個「檢查答案」、5 個「檢查 ER 模型」、388 個「提交答案」。課程頁初始 JS 932,467 → 933,216 B（+749 B）。完整 E2E 沒有在這個 commit 重跑。
   - 較早一輪（`f1916aa`，384 堂）的完整 E2E 有 4 項失敗：#36 兩項；FE12（預覽拿走焦點，見 KNOWN_ISSUES）；`hex-camera.spec.ts` 的 D.3-5b 自動旋轉 2.99°／秒（下限 3，那一輪負載 4～15），同一項在兩個建置各重跑 6 次都通過，TEST-COVERAGE 已記錄這組測試在軟體繪圖太慢時會失敗。
 - **沒有涵蓋**：新的兩個 E2E 只在 Chromium 跑（扣住 chunk 用 `page.route`）；Firefox、WebKit 只跑了 FE01、WEB15 那一步；真機、螢幕閱讀器沒有測。自動測試不代表符合任何無障礙規範。
 
