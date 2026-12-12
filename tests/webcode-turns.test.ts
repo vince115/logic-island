@@ -14,15 +14,15 @@ beforeEach(() => { vi.useFakeTimers(); });
 const ends: (() => void)[] = [];
 afterEach(() => { vi.runAllTimers(); for (const end of ends.splice(0)) end(); vi.useRealTimers(); });
 
-/** Asks for a turn and writes its name down when it begins, and when a check stops it. */
+/** Asks for a turn and writes its name down when it begins, and when a check stops it or keeps it waiting. */
 function asker() {
-  const began: string[] = [], stopped: string[] = [];
+  const began: string[] = [], held: string[] = [];
   const ask = (name: string, kind: Parameters<typeof askTurn>[0], ms?: number) => {
-    const end = askTurn(kind, () => began.push(name), { ms, stop: () => stopped.push(name) });
+    const end = askTurn(kind, () => began.push(name), { ms, held: kind === 'check' ? undefined : () => held.push(name) });
     ends.push(end);
     return end;
   };
-  return { began, stopped, ask };
+  return { began, held, ask };
 }
 
 describe('previews', () => {
@@ -50,28 +50,39 @@ describe('previews', () => {
 
 describe('a check', () => {
   it('begins at once and stops the previews that are loading: they start over when it ends, before those that had not begun', () => {
-    const { began, stopped, ask } = asker();
+    const { began, ask } = asker();
     ask('page 1', 'page'); ask('tests 1', 'tests'); ask('tests 2', 'tests'); ask('page 2', 'page');
     const end = ask('check', 'check');
-    expect([began, stopped]).toEqual([['page 1', 'tests 1', 'page 2', 'check'], ['page 1', 'tests 1', 'page 2']]);
+    expect(began).toEqual(['page 1', 'tests 1', 'page 2', 'check']);
     ask('page 3', 'page');
     end();
     expect(began.slice(4)).toEqual(['page 1', 'tests 1', 'page 2', 'page 3']);
-    expect(stopped).toHaveLength(3);
+  });
+  it('tells every preview it stops or keeps waiting, and none that waits for another page\'s tests only', () => {
+    const { began, held, ask } = asker();
+    ask('page', 'page'); ask('tests 1', 'tests'); ask('tests 2', 'tests');
+    expect(held).toEqual([]);
+    const end = ask('check', 'check'); ask('check 2', 'check');
+    expect(held).toEqual(['page', 'tests 1', 'tests 2']);
+    ask('asked meanwhile', 'page');
+    expect(held.slice(3)).toEqual(['asked meanwhile']);
+    end();
+    // The second check has the page at once: none of them began in between.
+    expect(began).toEqual(['page', 'tests 1', 'check', 'check 2']);
   });
   it('leaves alone a preview that has loaded', () => {
-    const { began, stopped, ask } = asker();
+    const { began, held, ask } = asker();
     ask('page', 'page')();
     ask('check', 'check')();
-    expect([began, stopped]).toEqual([['page', 'check'], []]);
+    expect([began, held]).toEqual([['page', 'check'], []]);
   });
   it('stops a preview that has outrun its turn too, since it is still loading; it goes on afterwards', () => {
-    const { began, stopped, ask } = asker();
+    const { began, held, ask } = asker();
     const slow = ask('slow', 'tests'); ask('tests', 'tests');
     vi.advanceTimersByTime(TURN_MS);
     expect(began).toEqual(['slow', 'tests']);
     const end = ask('check', 'check');
-    expect([began.at(-1), stopped]).toEqual(['check', ['slow', 'tests']]);
+    expect([began.at(-1), held]).toEqual(['check', ['slow', 'tests']]);
     end();
     expect(began.slice(3)).toEqual(['slow']);
     slow();
@@ -165,13 +176,13 @@ describe('a turn', () => {
   });
   it('that a check stops is over then, before the preview is taken away, and over again when it has started over', () => {
     const said: string[] = [], { ask } = asker();
-    const page = askTurn('tests', () => said.push('start'), { over: () => said.push('over'), stop: () => said.push('stop') });
+    const page = askTurn('tests', () => said.push('start'), { over: () => said.push('over'), held: () => said.push('stop') });
     const check = ask('check', 'check');
     expect(said).toEqual(['start', 'over', 'stop']);
     check(); page();
     expect(said).toEqual(['start', 'over', 'stop', 'start', 'over']);
     // One that had outrun its turn is not over a second time.
-    const late = askTurn('page', () => said.push('late'), { over: () => said.push('late over'), stop: () => said.push('late stop') });
+    const late = askTurn('page', () => said.push('late'), { over: () => said.push('late over'), held: () => said.push('late stop') });
     vi.advanceTimersByTime(TURN_MS);
     const again = ask('check', 'check');
     late(); again();

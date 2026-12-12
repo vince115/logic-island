@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { focusReady, isSiteConsoleError, isSitePageError, trackNavigation } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
-import { isWebCheck, moduleNames, WEB_LIMITS } from '@/lib/webcode/lesson';
+import { isWebCheck, moduleNames, WEB_LIMITS, type WebExercise } from '@/lib/webcode/lesson';
 
 /*
  * FIX-CHECK-TURNS (2026-12-12): a check has the lesson page's one thread to itself (lib/webcode/turns.ts; its rules are
@@ -40,6 +40,12 @@ async function watchFrames(page: Page) {
 /** How many of the previews made so far are still loading. */
 const loadingIn = (seen: Seen[]) => seen.filter(x => x.what === 'preview').length - seen.filter(x => x.what === 'reported' || x.what === 'stopped').length;
 const frames = (page: Page) => page.evaluate(() => (window as unknown as { __frames: Seen[] }).__frames);
+/** Every preview of the lesson is there, has reported, and what it reported is on the page: nothing moves by itself any more. */
+async function allLoaded(page: Page, web: { examples: unknown[]; exercises: unknown[] }) {
+  await expect.poll(async () => (await frames(page)).filter(x => x.what === 'reported').length, { timeout: 30_000 }).toBe(web.examples.length + web.exercises.length);
+  let height = -1;
+  await expect.poll(async () => { const was = height; height = await page.evaluate(() => document.documentElement.scrollHeight); return height === was; }, { intervals: [200] }).toBe(true);
+}
 const lessonOf = (id: string) => lessons.find(l => l.lessonId === id)!;
 const fe15 = lessonOf('FE15'), tested = curriculum.contents.FE15!.webCode!.exercises.find(x => x.id === 'fe15-x-tests')!;
 
@@ -82,35 +88,85 @@ test('FE15：檢查時沒有別的預覽在載入，之後每一個預覽都會�
   expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
 });
 
-test('按下「檢查」時還在載入的預覽會停下來，檢查完再重新載入；檢查不用等它', async ({ page }) => {
-  test.setTimeout(60_000);
-  const lesson = lessons.find(l => curriculum.contents[l.lessonId]?.webCode?.exercises.some(x => !x.design))!, web = curriculum.contents[lesson.lessonId]!.webCode!;
-  const exercise = web.exercises.find(x => !x.design)!, example = web.examples[0];
+// A lesson with an exercise that is checked once and whose script the learner writes, so the check can be made to pass, to
+// fail and to run out of time.
+const once = (x: WebExercise) => x.starter.js !== undefined && !x.variants?.length && !x.design;
+const plain = lessons.find(l => curriculum.contents[l.lessonId]?.webCode?.exercises.some(once))!, plainWeb = curriculum.contents[plain.lessonId]!.webCode!;
+/** The same scroll position and the same place on the screen, but for rounding. */
+const same = (a: number[], b: number[]) => a.every((x, i) => Math.abs(x - b[i]) <= 2);
+const LEFT = "location.replace('about:blank');";
+for (const { how, js, verdict } of [
+  { how: '通過', js: undefined, verdict: /^全部通過。$/ },
+  { how: '未通過', js: '', verdict: /^還沒通過：/ },
+  { how: '逾時', js: LEFT, verdict: /^沒有檢查完：/ },
+]) test(`按下「檢查」（連按兩次）時還在載入的預覽先停下來並說明，檢查${how}之後重新載入到完成；焦點與捲動位置不變`, async ({ page }) => {
+  test.setTimeout(90_000);
+  const exercise = plainWeb.exercises.find(once)!, example = plainWeb.examples[0];
   const errors = await watchFrames(page);
-  await page.goto(`/curriculum/${lesson.slug}`);
-  const box = page.locator(`[data-web-exercise="${exercise.id}"]`), check = box.getByRole('button', { name: /^檢查/ });
+  await page.goto(`/curriculum/${plain.slug}`);
+  const box = page.locator(`[data-web-exercise="${exercise.id}"]`), check = box.getByRole('button', { name: /^檢查/ }), view = page.locator(`[data-web-example="${example.id}"]`);
   for (const [kind, label] of [['html', 'HTML'], ['css', 'CSS'], ['js', 'JavaScript']] as const)
-    if (exercise.starter[kind] !== undefined) await box.getByRole('textbox', { name: `${exercise.title}：${label}`, exact: true }).fill(exercise.solution[kind]!);
+    if (exercise.starter[kind] !== undefined) await box.getByRole('textbox', { name: `${exercise.title}：${label}`, exact: true }).fill(kind === 'js' && js !== undefined ? js : exercise.solution[kind]!);
   await focusReady(check);
-  await expect.poll(async () => { const s = await frames(page); return s.length > 0 && loadingIn(s) === 0; }).toBe(true);
-  // 「檢查」 is pressed in the very moment the example's new frame is there, before it can have loaded.
-  const from = await page.evaluate(([exampleId, exerciseId]) => {
+  await allLoaded(page, plainWeb);
+  // 「檢查」 is pressed, twice, in the very moment the example's new frame is there, before it can have loaded. What stands
+  // in its place, where the page is scrolled to and where the button is are written down as long as the check runs.
+  const before = await page.evaluate(([exampleId, exerciseId]) => {
     const button = (box: string, name: string) => [...document.querySelectorAll(`${box} button`)].find(b => b.textContent === name) as HTMLElement;
-    const seen = (window as unknown as { __frames: unknown[] }).__frames, n = seen.length;
-    new MutationObserver((list, me) => { if (list.some(m => [...m.addedNodes].some(x => x instanceof HTMLIFrameElement))) { me.disconnect(); button(`[data-web-exercise="${exerciseId}"]`, '檢查').click(); } }).observe(document.querySelector(`[data-web-example="${exampleId}"]`)!, { childList: true, subtree: true });
+    const seen = (window as unknown as { __frames: unknown[] }).__frames, from = seen.length, check = button(`[data-web-exercise="${exerciseId}"]`, '檢查');
+    const where = () => [window.scrollY, check.getBoundingClientRect().top], start = where(), places: number[][] = [], said = new Set<string>();
+    const note = () => places.push(where());
+    Object.assign(window, { __places: places, __said: said });
+    const look = () => { if (check.textContent !== '檢查中…') return; note(); said.add(document.querySelector(`[data-web-example="${exampleId}"]`)!.textContent!); requestAnimationFrame(look); };
+    new MutationObserver((list, me) => { if (list.some(m => [...m.addedNodes].some(x => x instanceof HTMLIFrameElement))) { me.disconnect(); note(); check.click(); setTimeout(() => check.click()); requestAnimationFrame(look); } }).observe(document.querySelector(`[data-web-example="${exampleId}"]`)!, { childList: true, subtree: true });
     button(`[data-web-example="${exampleId}"]`, '執行').click();
-    return n;
+    return { from, start };
   }, [example.id, exercise.id]);
-  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 30_000 });
+  await expect(box.getByText(verdict).first()).toBeVisible({ timeout: 30_000 });
   await expect(check).toBeFocused();
-  const view = page.locator(`[data-web-example="${example.id}"] iframe[title$="：頁面預覽"]`);
-  await expect(view).toHaveCount(1);
-  await expect.poll(async () => loadingIn(await frames(page))).toBe(0);
-  const what = (await frames(page)).slice(from).map(x => x.what), last = what.lastIndexOf('checked');
-  // Made, taken away by the check, and made and loaded after it (as is the exercise's own preview, with the answer).
+  const during = await page.evaluate(() => { const w = window as unknown as { __places: number[][]; __said: Set<string> }; return { places: w.__places, said: [...w.__said] }; });
+  // From the press on (running the example again had already emptied its output, which is as it was before).
+  expect(during.places.length).toBeGreaterThan(1);
+  expect(during.places.filter(at => !same(at, during.places[0])), `檢查期間的捲動位置與按鈕位置（按下時 ${during.places[0]}）`).toEqual([]);
+  expect(during.said.every(x => x.includes('正在檢查答案，這個預覽先暫停，檢查完會自動載入。')), '檢查期間預覽的說明').toBe(true);
+  expect(during.said.length).toBeGreaterThan(0);
+  await expect(view.locator('iframe[title$="：頁面預覽"]')).toHaveCount(1);
+  await expect(page.getByText(/這個預覽先暫停/)).toHaveCount(0);
+  await expect.poll(async () => loadingIn(await frames(page)), { timeout: 20_000 }).toBe(js === LEFT ? 1 : 0);
+  const what = (await frames(page)).slice(before.from).map(x => x.what), last = what.lastIndexOf('checked');
+  // One check for two presses. The preview is made, taken away by the check, and made and loaded after it (as is the
+  // exercise's own preview, with the learner's answer; the page that went away never reports).
+  expect(what.filter(x => x === 'check')).toHaveLength(1);
   expect(what.slice(0, last).filter(x => x === 'preview' || x === 'stopped' || x === 'reported')).toEqual(['preview', 'stopped']);
-  expect(what.slice(last).filter(x => x === 'preview' || x === 'reported').sort()).toEqual(['preview', 'preview', 'reported', 'reported']);
+  expect(what.slice(last).filter(x => x === 'preview')).toHaveLength(2);
+  expect(what.slice(last).filter(x => x === 'reported')).toHaveLength(js === LEFT ? 1 : 2);
+  // The example's page is there, not an empty frame.
+  expect(await view.locator('iframe').contentFrame().locator('body *').count()).toBeGreaterThan(0);
+  await expect(check).toBeFocused();
+  await expect.poll(async () => same(await page.evaluate(id => [window.scrollY, [...document.querySelectorAll(`[data-web-exercise="${id}"] button`)].find(b => b.textContent === '檢查')!.getBoundingClientRect().top], exercise.id), before.start), { message: '全部載入完之後回到原來的位置' }).toBe(true);
   expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
+});
+
+test('已經載入完的預覽不受檢查影響：學習者在裡面打的字與做過的事都還在', async ({ page }) => {
+  test.setTimeout(60_000);
+  const typed = /<input(?![^>]*type="(?:checkbox|radio|submit|button|hidden|range|file|color|date)")[^>]*>/;
+  const lesson = lessons.find(l => { const web = curriculum.contents[l.lessonId]?.webCode; return web?.exercises.some(x => !x.design) && web.examples.some(x => typed.test(x.files.html ?? '')); })!, web = curriculum.contents[lesson.lessonId]!.webCode!;
+  const example = web.examples.find(x => typed.test(x.files.html ?? ''))!, exercise = web.exercises.find(x => !x.design)!;
+  await watchFrames(page);
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const check = page.locator(`[data-web-exercise="${exercise.id}"]`).getByRole('button', { name: /^檢查/ }), frame = page.locator(`[data-web-example="${example.id}"] iframe[title$="：頁面預覽"]`);
+  await focusReady(check);
+  await allLoaded(page, web);
+  const field = frame.contentFrame().locator('input:not([type]), input[type="text"], input[type="email"], input[type="search"], input[type="number"], input[type="tel"], input[type="password"]').first();
+  const value = await field.getAttribute('type') === 'number' ? '12' : 'kept';
+  await field.fill(value);
+  await frame.evaluate(f => { (window as unknown as { __same: Element }).__same = f; });
+  await focusReady(check);
+  await page.keyboard.press('Enter');
+  await expect(check).toHaveText('檢查', { timeout: 30_000 });
+  await expect(page.locator(`[data-web-exercise="${exercise.id}"]`).getByText(/^(全部通過。|還沒通過：)/)).toBeVisible();
+  await expect(field).toHaveValue(value);
+  expect(await frame.evaluate(f => (window as unknown as { __same: Element }).__same === f), '同一個框架').toBe(true);
 });
 
 test('頁面沒有在時限內回答時寫「沒有檢查完」，不算通過也不寫未通過；改好之後再按一次就通過', async ({ page }) => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebExampleView, WebExerciseBox, WebSolution } from '@/components/curriculum/webcode-lesson';
 import { HIDDEN_TIMEOUT_MESSAGE, TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebExercise, type WebModulesLoader, type WebReport, type WebRun, type WebRunner, type WebTestReport } from '@/lib/webcode/lesson';
 import { moduleSupport } from '@/lib/webcode/modules-frame';
@@ -327,11 +327,14 @@ describe('WebExerciseBox', () => {
     const { container } = render(<><WebExampleView example={styledExample()}/><WebExerciseBox exercise={greetExercise()} run={run}/></>);
     const frames = () => [...container.querySelectorAll('iframe')] as HTMLIFrameElement[];
     expect(frames()).toHaveLength(2);
-    const check = screen.getByRole('button', { name: '檢查' });
+    const check = screen.getByRole('button', { name: '檢查' }), heights = frames().map(f => f.style.height);
     check.focus(); fireEvent.click(check);
     await act(async () => {});
-    // Both previews were still loading: their frames are gone, and the check runs.
+    // Both previews were still loading: their frames are gone, and the check runs. Their room is kept, so nothing moves.
     expect([started, check.textContent, check.getAttribute('aria-disabled'), frames().length]).toEqual([['run'], '檢查中…', 'true', 0]);
+    // Each says why it is empty, to a screen reader too.
+    const paused = () => screen.queryAllByText('正在檢查答案，這個預覽先暫停，檢查完會自動載入。');
+    expect(paused().map(x => [x.parentElement!.style.height, x.closest('[aria-hidden="true"]')])).toEqual(heights.map(h => [h, null]));
     expect(document.activeElement).toBe(check);
     // The example is run again while the check runs: its new frame waits.
     fireEvent.click(within(container.querySelector('article, section, div')!.parentElement!).getAllByRole('button', { name: '執行' })[0]);
@@ -339,8 +342,33 @@ describe('WebExerciseBox', () => {
     await act(async () => { answer(result([true, true, true, true, true, true])); });
     await screen.findByText('全部通過。');
     expect(during).toBe(0);
-    expect(frames()).toHaveLength(2);
+    expect([frames().length, paused().length]).toEqual([2, 0]);
     expect(document.activeElement).toBe(check);
+  });
+  it.each([
+    ['passes', () => Promise.resolve(result([true, true, true, true, true, true])), /^全部通過。$/],
+    ['does not pass', () => Promise.resolve(result([false, true, true, true, true, true])), /^還沒通過：/],
+    ['runs out of time', () => Promise.reject(new Error('timeout')), /^沒有檢查完：/],
+    ['throws', () => { throw new TypeError('broken'); }, /^沒有檢查完：/],
+  ] as [string, WebRunner, RegExp][])('a preview that a check stopped loads to the end after a check that %s, pressed once or twice', async (_, run, verdict) => {
+    const complained = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { container } = render(<><WebExampleView example={styledExample()}/><WebExerciseBox exercise={greetExercise()} run={run}/></>);
+    const frames = () => [...container.querySelectorAll('iframe')] as HTMLIFrameElement[], check = screen.getByRole('button', { name: '檢查' });
+    const outlines = () => [...container.querySelectorAll('details pre')].filter(x => x.textContent!.includes('注意')).length;
+    expect([frames().length, outlines()]).toEqual([2, 0]);
+    check.focus(); fireEvent.click(check); fireEvent.click(check);
+    expect((await screen.findAllByText(verdict)).length).toBeGreaterThan(0);
+    await waitFor(() => expect(frames()).toHaveLength(2));
+    expect(screen.queryByText(/這個預覽先暫停/)).toBeNull();
+    previewsLoaded();
+    expect(outlines()).toBe(2);
+    // And nothing is left in the queue: the next check runs, and they come back again.
+    for (const b of screen.getAllByRole('button', { name: '執行' })) fireEvent.click(b);
+    fireEvent.click(check);
+    await waitFor(() => expect([check.textContent, frames().length]).toEqual(['檢查', 2]));
+    expect(document.activeElement).toBe(check);
+    expect(complained).not.toHaveBeenCalled();
+    complained.mockRestore();
   });
   it('what the compiler says of another page while a check runs is taken in when the check is done, not beside it', async () => {
     let checked!: (r: WebRun) => void, compiled!: () => void;

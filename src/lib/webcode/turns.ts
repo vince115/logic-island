@@ -18,7 +18,7 @@ import { checkWebExercise, WEB_LIMITS, type WebExercise, type WebFilesPart, type
  */
 export const TURN_MS = 10_000;
 export type TurnKind = 'check' | 'tests' | 'page';
-interface Turn { kind: TurnKind; start: () => void; stop?: () => void; over?: () => void; ms: number; timer: ReturnType<typeof setTimeout> | undefined }
+interface Turn { kind: TurnKind; start: () => void; held?: () => void; over?: () => void; ms: number; timer: ReturnType<typeof setTimeout> | undefined }
 
 const running = new Set<Turn>();
 /** Previews that outran their turn: nothing waits for them any more, but they are still loading. */
@@ -34,7 +34,7 @@ function next() {
     // A turn that ends as it begins has already let others begin.
     if (!waiting.includes(turn) || !free(turn.kind)) continue;
     waiting = waiting.filter(t => t !== turn);
-    if (turn.kind === 'check') stopPreviews();
+    if (turn.kind === 'check') holdPreviews();
     running.add(turn);
     turn.timer = setTimeout(() => { if (turn.kind !== 'check') late.add(turn); leave(turn); next(); }, turn.ms);
     turn.start();
@@ -45,11 +45,13 @@ function leave(turn: Turn) {
   clearTimeout(turn.timer);
   if (running.delete(turn)) turn.over?.();
 }
-function stopPreviews() {
+/** A check begins: what is still loading goes back to the front of the queue, and everything there is told. */
+function holdPreviews() {
   const loading = [...late, ...running];
-  for (const turn of loading) { leave(turn); turn.stop?.(); }
+  for (const turn of loading) leave(turn);
   late.clear();
   waiting = [...loading, ...waiting];
+  for (const turn of waiting) turn.held?.();
 }
 function end(turn: Turn) {
   waiting = waiting.filter(t => t !== turn);
@@ -61,13 +63,14 @@ function end(turn: Turn) {
 /**
  * Asks for a turn. `start` is called when it begins: before this returns, when nothing is in its way. The function
  * returned (also given to `start`) ends the turn, or takes the request back. `over` is called when a turn that had begun
- * is over: by its end, by its limit `ms`, or by a check, which then has `stop` take the preview away; `start` is called
- * again when the check has ended.
+ * is over: by its end, by its limit `ms`, or by a check. `held` is called when a check stops the preview, which is then to
+ * be taken away, or keeps it from beginning; `start` is called (again) when the check has ended.
  */
-export function askTurn(kind: TurnKind, start: (end: () => void) => void, { ms = TURN_MS, over, stop }: { ms?: number; over?: () => void; stop?: () => void } = {}): () => void {
-  const turn: Turn = { kind, start: () => start(() => end(turn)), stop, over, ms, timer: undefined };
+export function askTurn(kind: TurnKind, start: (end: () => void) => void, { ms = TURN_MS, over, held }: { ms?: number; over?: () => void; held?: () => void } = {}): () => void {
+  const turn: Turn = { kind, start: () => start(() => end(turn)), held, over, ms, timer: undefined };
   waiting.push(turn);
   next();
+  if (waiting.includes(turn) && [...running].some(t => t.kind === 'check')) turn.held?.();
   return () => end(turn);
 }
 

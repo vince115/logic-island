@@ -70,6 +70,8 @@ function giveFocusBack(frame: HTMLIFrameElement | null) {
 }
 /** W17: the preview's state switcher (webcode-states.tsx), a chunk of its own that only a page listing `states` loads. */
 const StateSwitcher = dynamic(() => import('./webcode-states').then(m => m.StateSwitcher));
+/** In the place of a run's nonce: a check has the page, and the preview is made when it has ended. */
+const HELD = 'held';
 /**
  * W18: `live`: a page shown with a design panel. Its harness gets the live style sheet part (`part`), and each time the
  * panel's CSS changes it is posted to the frame, which puts it in place of style.css: no reload (and once the frame has
@@ -126,7 +128,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
     [pageFiles, waiting, outcome?.build, files.sw, nonce, setup, carried.stored, carried.kept, carried.worker, part]);
   useLayoutEffect(() => { lastWorker.current = files.sw; }, [files.sw, nonce]);
   // The frame is made when its turn begins (turns.ts): at once, unless a check runs or, for a page with tests, another
-  // page's tests do. A check takes away a frame that is still loading; it is made anew afterwards. A layout effect, so
+  // page's tests do. A check takes away a frame that is still loading (HELD); it is made anew afterwards. A layout effect, so
   // that a frame with nothing to wait for is there at the first paint, as before.
   const ready = !!pageFiles && !waiting, testing = !!outcome?.tests;
   const [turn, setTurn] = useState<string>();
@@ -135,7 +137,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
   useLayoutEffect(() => {
     if (!ready) return;
     let shown = true;
-    const end = askTurn(testing ? 'tests' : 'page', () => setTurn(nonce), { over: () => { if (shown && testing) giveFocusBack(frame.current); }, stop: () => setTurn(undefined) });
+    const end = askTurn(testing ? 'tests' : 'page', () => setTurn(nonce), { over: () => { if (shown && testing) giveFocusBack(frame.current); }, held: () => setTurn(HELD) });
     endTurn.current = end;
     return () => { shown = false; endTurn.current = null; end(); };
   }, [ready, testing, nonce]);
@@ -188,7 +190,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
       <div ref={room} className={styles.room} style={width ? { height: shownHeight * scale } : undefined}>
         {inBrowser && ready && turn === nonce ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
           style={width ? { boxSizing: 'content-box', height: shownHeight - 2, width, transform: `scale(${scale})`, transformOrigin: '0 0', transitionProperty: 'none' } : { height: shownHeight }}/>
-          : <div className={styles.frame} style={{ height: shownHeight }} aria-hidden/>}
+          : <div className={styles.frame} style={{ height: shownHeight }}>{ready && turn === HELD && <p className={styles.held}>正在檢查答案，這個預覽先暫停，檢查完會自動載入。</p>}</div>}
       </div>
     </figure>
     {(source !== undefined || modules !== undefined) && <figure className={styles.file}>
