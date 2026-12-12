@@ -9,8 +9,11 @@ import { isWebCheck, moduleNames, WEB_LIMITS } from '@/lib/webcode/lesson';
  * beside its check. This looks at the frames themselves, so it fails without the turns on a fast computer too, where the
  * check passes either way. The slow one is FE15's test in preview-focus.spec.ts.
  */
-interface Seen { at: number; what: 'preview' | 'reported' | 'check' | 'checked' | 'again' }
-/** Writes down when each preview's frame and each check's frame is made, when a preview first reports, and when a check's frame goes. */
+interface Seen { at: number; what: 'preview' | 'reported' | 'stopped' | 'check' | 'checked' | 'again' | 'compiled' }
+/**
+ * Writes down when each preview's frame and each check's frame is made, when a preview first reports, or goes before it
+ * did, when a check's frame goes, and when a preview has taken in what the compiler said of it (its document is built then, before its frame is made).
+ */
 async function watchFrames(page: Page) {
   const errors: string[] = [];
   trackNavigation(page);
@@ -21,17 +24,21 @@ async function watchFrames(page: Page) {
     const seen: { at: number; what: string }[] = [], loading = new Set<HTMLIFrameElement>();
     (window as unknown as { __frames: typeof seen }).__frames = seen;
     const write = (what: string) => seen.push({ at: Math.round(performance.now()), what });
+    const said = (n: Node | null) => (n instanceof Element ? n : n?.parentElement)?.closest('[role="status"][aria-label$="：型別檢查"]')?.textContent;
     const framesIn = (n: Node) => n instanceof HTMLIFrameElement ? [n] : n instanceof Element ? [...n.querySelectorAll('iframe')] : [];
     new MutationObserver(list => {
       for (const m of list) {
-        for (const f of [...m.removedNodes].flatMap(framesIn)) { loading.delete(f); if (f.title === 'check') write('checked'); }
+        if (m.addedNodes.length + m.removedNodes.length || m.type === 'characterData') { const text = said(m.target); if (text && !text.startsWith('正在載入')) write('compiled'); }
+        for (const f of [...m.removedNodes].flatMap(framesIn)) { if (loading.delete(f)) write('stopped'); if (f.title === 'check') write('checked'); }
         for (const f of [...m.addedNodes].flatMap(framesIn)) if (f.title === 'check') write('check'); else if (f.title.endsWith('：頁面預覽')) { loading.add(f); write('preview'); }
       }
-    }).observe(document, { childList: true, subtree: true });
+    }).observe(document, { childList: true, subtree: true, characterData: true });
     window.addEventListener('message', event => { for (const f of loading) if (f.contentWindow === event.source) { loading.delete(f); write('reported'); } }, true);
   });
   return errors;
 }
+/** How many of the previews made so far are still loading. */
+const loadingIn = (seen: Seen[]) => seen.filter(x => x.what === 'preview').length - seen.filter(x => x.what === 'reported' || x.what === 'stopped').length;
 const frames = (page: Page) => page.evaluate(() => (window as unknown as { __frames: Seen[] }).__frames);
 const lessonOf = (id: string) => lessons.find(l => l.lessonId === id)!;
 const fe15 = lessonOf('FE15'), tested = curriculum.contents.FE15!.webCode!.exercises.find(x => x.id === 'fe15-x-tests')!;
@@ -61,14 +68,48 @@ test('FE15：檢查時沒有別的預覽在載入，之後每一個預覽都會�
   // Every preview is made and reports: none was left waiting.
   const all = page.locator('iframe[title$="：頁面預覽"]'), wanted = curriculum.contents.FE15!.webCode!.examples.length + curriculum.contents.FE15!.webCode!.exercises.length;
   await expect(all).toHaveCount(wanted, { timeout: 60_000 });
-  await expect.poll(async () => { const s = await frames(page); return s.filter(x => x.what === 'preview').length - s.filter(x => x.what === 'reported').length; }, { timeout: 60_000 }).toBeLessThanOrEqual(1);
+  await expect.poll(async () => loadingIn(await frames(page)), { timeout: 60_000 }).toBe(0);
   const seen = await frames(page), first = seen.findIndex(x => x.what === 'check'), last = seen.findLastIndex(x => x.what === 'checked');
   expect(seen.filter(x => x.what === 'check')).toHaveLength(1 + (tested.variants?.length ?? 0));
   const before = seen.slice(0, first), during = seen.slice(first, last);
   expect(during.filter(x => x.what === 'again'), '檢查期間再按一次「執行」').toHaveLength(1);
-  expect(before.filter(x => x.what === 'preview').length, '檢查開始時還在載入的預覽').toBe(before.filter(x => x.what === 'reported').length);
+  expect(loadingIn(before), '檢查開始時還在載入的預覽').toBe(0);
   expect(during.filter(x => x.what === 'preview'), '檢查期間開始載入的預覽').toEqual([]);
+  // Nor is one prepared: on a slow device, nine pages' compiled files taken in beside the check took a quarter of its 6 s.
+  expect(during.filter(x => x.what === 'compiled'), '檢查期間處理的編譯結果').toEqual([]);
+  expect(seen.slice(last).filter(x => x.what === 'compiled').length, '檢查之後處理的編譯結果').toBeGreaterThan(0);
   await expect(check).toBeFocused();
+  expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
+});
+
+test('按下「檢查」時還在載入的預覽會停下來，檢查完再重新載入；檢查不用等它', async ({ page }) => {
+  test.setTimeout(60_000);
+  const lesson = lessons.find(l => curriculum.contents[l.lessonId]?.webCode?.exercises.some(x => !x.design))!, web = curriculum.contents[lesson.lessonId]!.webCode!;
+  const exercise = web.exercises.find(x => !x.design)!, example = web.examples[0];
+  const errors = await watchFrames(page);
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = page.locator(`[data-web-exercise="${exercise.id}"]`), check = box.getByRole('button', { name: /^檢查/ });
+  for (const [kind, label] of [['html', 'HTML'], ['css', 'CSS'], ['js', 'JavaScript']] as const)
+    if (exercise.starter[kind] !== undefined) await box.getByRole('textbox', { name: `${exercise.title}：${label}`, exact: true }).fill(exercise.solution[kind]!);
+  await focusReady(check);
+  await expect.poll(async () => { const s = await frames(page); return s.length > 0 && loadingIn(s) === 0; }).toBe(true);
+  // 「檢查」 is pressed in the very moment the example's new frame is there, before it can have loaded.
+  const from = await page.evaluate(([exampleId, exerciseId]) => {
+    const button = (box: string, name: string) => [...document.querySelectorAll(`${box} button`)].find(b => b.textContent === name) as HTMLElement;
+    const seen = (window as unknown as { __frames: unknown[] }).__frames, n = seen.length;
+    new MutationObserver((list, me) => { if (list.some(m => [...m.addedNodes].some(x => x instanceof HTMLIFrameElement))) { me.disconnect(); button(`[data-web-exercise="${exerciseId}"]`, '檢查').click(); } }).observe(document.querySelector(`[data-web-example="${exampleId}"]`)!, { childList: true, subtree: true });
+    button(`[data-web-example="${exampleId}"]`, '執行').click();
+    return n;
+  }, [example.id, exercise.id]);
+  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 30_000 });
+  await expect(check).toBeFocused();
+  const view = page.locator(`[data-web-example="${example.id}"] iframe[title$="：頁面預覽"]`);
+  await expect(view).toHaveCount(1);
+  await expect.poll(async () => loadingIn(await frames(page))).toBe(0);
+  const what = (await frames(page)).slice(from).map(x => x.what), last = what.lastIndexOf('checked');
+  // Made, taken away by the check, and made and loaded after it (as is the exercise's own preview, with the answer).
+  expect(what.slice(0, last).filter(x => x === 'preview' || x === 'stopped' || x === 'reported')).toEqual(['preview', 'stopped']);
+  expect(what.slice(last).filter(x => x === 'preview' || x === 'reported').sort()).toEqual(['preview', 'preview', 'reported', 'reported']);
   expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
 });
 

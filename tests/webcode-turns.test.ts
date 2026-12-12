@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WEB_LIMITS, type WebRun, type WebRunner } from '@/lib/webcode/lesson';
-import { askTurn, checkInTurn, TURN_MS } from '@/lib/webcode/turns';
+import { askTurn, checkInTurn, outsideChecks, TURN_MS } from '@/lib/webcode/turns';
 import { greetExercise } from './support/webcode-fixture';
 
 /*
@@ -10,14 +10,19 @@ import { greetExercise } from './support/webcode-fixture';
  * real browser in e2e/preview-focus.spec.ts and e2e/check-turns.spec.ts.
  */
 beforeEach(() => { vi.useFakeTimers(); });
-// Every turn has an end of its own, so nothing is left for the next test.
-afterEach(() => { vi.runAllTimers(); vi.useRealTimers(); });
+// As the lesson page does when it goes away: every turn asked for is ended, so nothing is left for the next test.
+const ends: (() => void)[] = [];
+afterEach(() => { vi.runAllTimers(); for (const end of ends.splice(0)) end(); vi.useRealTimers(); });
 
-/** Asks for a turn and writes its name down when it begins. */
+/** Asks for a turn and writes its name down when it begins, and when a check stops it. */
 function asker() {
-  const began: string[] = [];
-  const ask = (name: string, kind: Parameters<typeof askTurn>[0], ms?: number) => askTurn(kind, () => began.push(name), { ms });
-  return { began, ask };
+  const began: string[] = [], stopped: string[] = [];
+  const ask = (name: string, kind: Parameters<typeof askTurn>[0], ms?: number) => {
+    const end = askTurn(kind, () => began.push(name), { ms, stop: () => stopped.push(name) });
+    ends.push(end);
+    return end;
+  };
+  return { began, stopped, ask };
 }
 
 describe('previews', () => {
@@ -44,31 +49,39 @@ describe('previews', () => {
 });
 
 describe('a check', () => {
-  it('waits for the previews that are loading, not for those that have not begun', () => {
-    const { began, ask } = asker();
-    const a = ask('page 1', 'page'), b = ask('page 2', 'page');
-    ask('check', 'check'); ask('page 3', 'page');
-    a();
-    expect(began).toEqual(['page 1', 'page 2']);
-    b();
-    expect(began).toEqual(['page 1', 'page 2', 'check']);
+  it('begins at once and stops the previews that are loading: they start over when it ends, before those that had not begun', () => {
+    const { began, stopped, ask } = asker();
+    ask('page 1', 'page'); ask('tests 1', 'tests'); ask('tests 2', 'tests'); ask('page 2', 'page');
+    const end = ask('check', 'check');
+    expect([began, stopped]).toEqual([['page 1', 'tests 1', 'page 2', 'check'], ['page 1', 'tests 1', 'page 2']]);
+    ask('page 3', 'page');
+    end();
+    expect(began.slice(4)).toEqual(['page 1', 'tests 1', 'page 2', 'page 3']);
+    expect(stopped).toHaveLength(3);
   });
-  it('goes before the previews that wait for a turn with their tests', () => {
-    const { began, ask } = asker();
-    const first = ask('tests 1', 'tests');
-    ask('tests 2', 'tests'); ask('tests 3', 'tests'); ask('check', 'check');
-    first();
-    expect(began).toEqual(['tests 1', 'check']);
+  it('leaves alone a preview that has loaded', () => {
+    const { began, stopped, ask } = asker();
+    ask('page', 'page')();
+    ask('check', 'check')();
+    expect([began, stopped]).toEqual([['page', 'check'], []]);
   });
-  it('waits at most one turn for previews that are stuck, however many there are', () => {
+  it('stops a preview that has outrun its turn too, since it is still loading; it goes on afterwards', () => {
+    const { began, stopped, ask } = asker();
+    const slow = ask('slow', 'tests'); ask('tests', 'tests');
+    vi.advanceTimersByTime(TURN_MS);
+    expect(began).toEqual(['slow', 'tests']);
+    const end = ask('check', 'check');
+    expect([began.at(-1), stopped]).toEqual(['check', ['slow', 'tests']]);
+    end();
+    expect(began.slice(3)).toEqual(['slow']);
+    slow();
+    expect(began.slice(3)).toEqual(['slow', 'tests']);
+  });
+  it('does not wait for previews that are stuck, however many there are', () => {
     const { began, ask } = asker();
     for (let i = 0; i < 5; i++) ask(`page ${i}`, 'page');
     ask('tests 1', 'tests'); ask('tests 2', 'tests');
-    vi.advanceTimersByTime(1000);
     ask('check', 'check');
-    vi.advanceTimersByTime(TURN_MS - 1001);
-    expect(began).not.toContain('check');
-    vi.advanceTimersByTime(1);
     expect(began.at(-1)).toBe('check');
     expect(began).not.toContain('tests 2');
   });
@@ -99,6 +112,44 @@ describe('a check', () => {
   });
 });
 
+describe('what a preview does before its own turn (taking in its compiled files, building its document)', () => {
+  it('is done at once when no check runs or waits, beside the previews that load, and is not waited for itself', () => {
+    const { began, ask } = asker();
+    const page = ask('page', 'page');
+    outsideChecks(() => began.push('work'));
+    page();
+    ask('check', 'check');
+    expect(began).toEqual(['page', 'work', 'check']);
+  });
+  it('waits while a check runs, and for one that waits; then all of it is done once, in order', () => {
+    const { began, ask } = asker();
+    const first = ask('check 1', 'check'), second = ask('check 2', 'check');
+    outsideChecks(() => began.push('work 1'));
+    first();
+    outsideChecks(() => began.push('work 2'));
+    expect(began).toEqual(['check 1', 'check 2']);
+    second();
+    expect(began).toEqual(['check 1', 'check 2', 'work 1', 'work 2']);
+    // It is over as soon as it is done: no later check has it done again.
+    ask('check 3', 'check')();
+    expect(began).toEqual(['check 1', 'check 2', 'work 1', 'work 2', 'check 3']);
+  });
+  it('is dropped when it is no longer wanted', () => {
+    const { began, ask } = asker();
+    const check = ask('check', 'check'), drop = outsideChecks(() => began.push('gone'));
+    outsideChecks(() => began.push('work'));
+    drop(); check();
+    expect(began).toEqual(['check', 'work']);
+  });
+  it('may ask for the turn of the page it prepared, which begins once', () => {
+    const { began, ask } = asker();
+    const check = ask('check', 'check');
+    for (const name of ['a', 'b', 'c']) outsideChecks(() => { began.push(`work ${name}`); ask(`page ${name}`, 'page'); });
+    check();
+    expect([...began].sort()).toEqual(['check', 'page a', 'page b', 'page c', 'work a', 'work b', 'work c']);
+  });
+});
+
 describe('a turn', () => {
   it('is over once, by its end or its limit, and ending it again changes nothing', () => {
     const over: string[] = [], { began, ask } = asker();
@@ -112,21 +163,33 @@ describe('a turn', () => {
     waits();
     expect(over).toEqual(['a']);
   });
+  it('that a check stops is over then, before the preview is taken away, and over again when it has started over', () => {
+    const said: string[] = [], { ask } = asker();
+    const page = askTurn('tests', () => said.push('start'), { over: () => said.push('over'), stop: () => said.push('stop') });
+    const check = ask('check', 'check');
+    expect(said).toEqual(['start', 'over', 'stop']);
+    check(); page();
+    expect(said).toEqual(['start', 'over', 'stop', 'start', 'over']);
+    // One that had outrun its turn is not over a second time.
+    const late = askTurn('page', () => said.push('late'), { over: () => said.push('late over'), stop: () => said.push('late stop') });
+    vi.advanceTimersByTime(TURN_MS);
+    const again = ask('check', 'check');
+    late(); again();
+    expect(said.slice(5)).toEqual(['late', 'late over', 'late stop']);
+  });
 });
 
 describe('checking an exercise in its turn', () => {
   const passed = (steps: readonly unknown[]): WebRun => ({ results: steps.map(() => ({ ok: true })), console: [] }) as unknown as WebRun;
-  it('runs the page and its variants in one turn, and the previews go on afterwards', async () => {
+  it('runs the page and its variants in one turn, begun with the press, and the previews go on afterwards', async () => {
     const { began, ask } = asker(), exercise = greetExercise();
-    const preview = ask('loading', 'page');
+    ask('loading', 'page');
     const run: WebRunner = page => { began.push('run'); return Promise.resolve(passed(page.steps)); };
     const checked = checkInTurn(exercise, exercise.solution, run);
+    expect(began).toEqual(['loading', 'run']);
     ask('waiting', 'page');
-    await vi.advanceTimersByTimeAsync(0);
-    expect(began).toEqual(['loading']);
-    preview();
     expect((await checked).ok).toBe(true);
-    expect(began).toEqual(['loading', 'run', 'run', 'waiting']);
+    expect(began).toEqual(['loading', 'run', 'run', 'loading', 'waiting']);
   });
   it('gives the page back when its runs fail too', async () => {
     const { began, ask } = asker(), exercise = greetExercise();

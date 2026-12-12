@@ -8,7 +8,7 @@ import type { HlLines } from '@/lib/highlight/kinds';
 import { runInFrame } from '@/lib/webcode/frame';
 import { describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT,
   type TsCompiler, type WebBuild, type WebCheck, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebNextSupport, type WebReport, type WebRunner, type WebSetup, type WebStateTarget, type WebStored, type WebTestSupport, type WebVerdict, type WebViewport } from '@/lib/webcode/lesson';
-import { askTurn, useCheckInTurn } from '@/lib/webcode/turns';
+import { askTurn, outsideChecks, useCheckInTurn } from '@/lib/webcode/turns';
 import type { TsDiagnostic } from '@/lib/webcode/typescript';
 import { compileLazily, loadModulesLazily } from '@/lib/webcode/typescript-lazy';
 import { HydrationGate, LoadingGate } from './hydration-gate';
@@ -90,10 +90,11 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
   const [built, setBuilt] = useState<{ source?: string; modules?: Record<string, string>; run: number; outcome?: { diagnostics: TsDiagnostic[]; js?: string; build?: WebBuild; tests?: WebTestSupport; next?: WebNextSupport }; failed?: string }>();
   useEffect(() => {
     if (source === undefined && modules === undefined) return;
-    let current = true;
-    (modules !== undefined ? load().then(m => m.prepare(modules, [], setup)) : compile(source!, [])).then(outcome => { if (current) setBuilt({ source, modules, run, outcome }); },
-      (x: unknown) => { if (current) setBuilt({ source, modules, run, failed: tsFailureMessage(x) ?? TS_UNAVAILABLE_MESSAGE }); });
-    return () => { current = false; };
+    let current = true, drop: (() => void) | undefined;
+    // Showing the answer builds the page's document: not beside a check (turns.ts).
+    const take = (answer: Pick<NonNullable<typeof built>, 'outcome' | 'failed'>) => { if (current) drop = outsideChecks(() => setBuilt({ source, modules, run, ...answer })); };
+    (modules !== undefined ? load().then(m => m.prepare(modules, [], setup)) : compile(source!, [])).then(outcome => take({ outcome }), (x: unknown) => take({ failed: tsFailureMessage(x) ?? TS_UNAVAILABLE_MESSAGE }));
+    return () => { current = false; drop?.(); };
   }, [source, modules, run, compile, load, setup]);
   const answered = (source !== undefined || modules !== undefined) && !!built && built.source === source && built.modules === modules && built.run === run;
   const outcome = answered ? built!.outcome : undefined;
@@ -125,7 +126,8 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
     [pageFiles, waiting, outcome?.build, files.sw, nonce, setup, carried.stored, carried.kept, carried.worker, part]);
   useLayoutEffect(() => { lastWorker.current = files.sw; }, [files.sw, nonce]);
   // The frame is made when its turn begins (turns.ts): at once, unless a check runs or, for a page with tests, another
-  // page's tests do. A layout effect, so that a frame with nothing to wait for is there at the first paint, as before.
+  // page's tests do. A check takes away a frame that is still loading; it is made anew afterwards. A layout effect, so
+  // that a frame with nothing to wait for is there at the first paint, as before.
   const ready = !!pageFiles && !waiting, testing = !!outcome?.tests;
   const [turn, setTurn] = useState<string>();
   const endTurn = useRef<(() => void) | null>(null);
@@ -133,7 +135,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
   useLayoutEffect(() => {
     if (!ready) return;
     let shown = true;
-    const end = askTurn(testing ? 'tests' : 'page', () => setTurn(nonce), { over: () => { if (shown && testing) giveFocusBack(frame.current); } });
+    const end = askTurn(testing ? 'tests' : 'page', () => setTurn(nonce), { over: () => { if (shown && testing) giveFocusBack(frame.current); }, stop: () => setTurn(undefined) });
     endTurn.current = end;
     return () => { shown = false; endTurn.current = null; end(); };
   }, [ready, testing, nonce]);

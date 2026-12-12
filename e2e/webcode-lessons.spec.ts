@@ -4,7 +4,7 @@ import { curriculum, islands, lessons } from '@/content/curriculum';
 import { getIsland } from '@/content/world';
 import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
 import { cssValue, designCss, formatValue, isHtmlFragment, isPanel } from '@/lib/webcode/controls';
-import { fileKinds, isWebCheck, moduleNames, WEB_FILE_LABELS, WEB_LIMITS, WEB_SANDBOX, type WebControl, type WebDesignPanel, type WebDesignState, type WebDesignValue, type WebExercise } from '@/lib/webcode/lesson';
+import { fileKinds, isWebCheck, moduleNames, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_LIMITS, WEB_SANDBOX, type WebControl, type WebDesignPanel, type WebDesignState, type WebDesignValue, type WebExercise } from '@/lib/webcode/lesson';
 
 /*
  * WEB-1: the web-code lessons on their pages, desktop and phone. An example's page runs in a sandboxed frame beside the
@@ -539,8 +539,13 @@ base('編譯器載入失敗：範例說無法載入、練習的檢查一項也�
     const box = exerciseBox(page, exercise);
     for (const kind of fileKinds(exercise.starter)) await box.getByRole('textbox', { name: `${exercise.title}：${WEB_FILE_LABELS[kind]}` }).fill(exercise.solution[kind]!);
     await box.getByRole('button', { name: '檢查' }).click();
-    await expect(box.getByText(/還沒通過：\d+ 項未通過。/)).toBeVisible({ timeout: 60_000 });
-    await expect(box.getByText('全部通過。')).toHaveCount(0);
+    // FIX-CHECK-TURNS: no check could be made, so every one is unfinished, with the reason: not passed, and not said to be wrong.
+    const checked = exercise.steps.filter(isWebCheck).length, items = checked + (exercise.variants?.length ?? 0), results = box.locator('li[data-step="check"]');
+    await expect(box.getByText(`沒有檢查完：${items} 項還沒有結果，不算通過。`)).toBeVisible({ timeout: 60_000 });
+    await expect(results).toHaveCount(checked);
+    for (const result of await results.all()) { await expect(result).toContainText('沒有檢查完'); await expect(result).toContainText(TS_UNAVAILABLE_MESSAGE); }
+    await expect(box.locator('li[data-step="check"][data-ok]')).toHaveCount(0);
+    await expect(box.getByText(/全部通過|還沒通過/)).toHaveCount(0);
     // The connection is back: the next run starts a new worker and the compiler answers.
     blocked = false;
     const view = page.locator(`[data-web-example="${example.id}"]`);

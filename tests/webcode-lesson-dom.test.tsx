@@ -320,7 +320,7 @@ describe('WebExerciseBox', () => {
     for (const li of items) { expect(li.getAttribute('data-ok')).toBeNull(); expect(li.textContent).toMatch(/^沒有檢查完：.*頁面沒有在 6 秒內完成載入與檢查/); }
     expect(screen.queryByText(/全部通過|還沒通過|^通過|^未通過/)).toBeNull();
   });
-  it('a check waits for the previews that are loading, says so, keeps the focus, and the previews wait for it', async () => {
+  it('a check stops the previews that are loading, says it is under way, keeps the focus, and the previews start over after it', async () => {
     const started: string[] = [];
     let answer!: (r: WebRun) => void;
     const run: WebRunner = () => { started.push('run'); return started.length === 1 ? new Promise<WebRun>(r => { answer = r; }) : Promise.resolve(result([true, true])); };
@@ -330,36 +330,44 @@ describe('WebExerciseBox', () => {
     const check = screen.getByRole('button', { name: '檢查' });
     check.focus(); fireEvent.click(check);
     await act(async () => {});
-    // Both previews are still loading: the check has not begun, and the button says it is under way.
-    expect([started, check.textContent, check.getAttribute('aria-disabled')]).toEqual([[], '檢查中…', 'true']);
+    // Both previews were still loading: their frames are gone, and the check runs.
+    expect([started, check.textContent, check.getAttribute('aria-disabled'), frames().length]).toEqual([['run'], '檢查中…', 'true', 0]);
     expect(document.activeElement).toBe(check);
-    for (const f of frames()) post(f, { li: nonceOf(f), kind: 'ready', ...report() });
-    await waitFor(() => expect(started).toEqual(['run']));
-    // The example is run again while the check runs: its new frame waits, the old one is gone.
+    // The example is run again while the check runs: its new frame waits.
     fireEvent.click(within(container.querySelector('article, section, div')!.parentElement!).getAllByRole('button', { name: '執行' })[0]);
     const during = frames().length;
     await act(async () => { answer(result([true, true, true, true, true, true])); });
     await screen.findByText('全部通過。');
-    expect(during).toBe(1);
+    expect(during).toBe(0);
     expect(frames()).toHaveLength(2);
     expect(document.activeElement).toBe(check);
   });
-  it('a learner who leaves the lesson while it is checked, or while the check waits, does not leave the next lesson\'s previews waiting', async () => {
+  it('what the compiler says of another page while a check runs is taken in when the check is done, not beside it', async () => {
+    let checked!: (r: WebRun) => void, compiled!: () => void;
+    const run: WebRunner = () => new Promise<WebRun>(r => { checked = r; });
+    const compile: TsCompiler = () => new Promise(r => { compiled = () => r({ diagnostics: [], probes: [], js: 'const total = 450;\n' }); });
+    const example = { ...styledExample(), files: { ...styledExample().files, ts: 'const total: number = 450;\n' } };
+    const { container } = render(<><WebExampleView example={example} compile={compile}/><WebExerciseBox exercise={{ ...greetExercise(), variants: [] }} run={run}/></>);
+    previewsLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '檢查' }));
+    const types = screen.getByRole('status', { name: '加上樣式：型別檢查' }), pages = () => container.querySelectorAll('iframe').length;
+    await act(async () => { compiled(); });
+    expect(types.textContent).toContain('正在載入 TypeScript 編譯器');
+    expect(pages()).toBe(1);
+    await act(async () => { checked(result([true, true, true, true, true, true])); });
+    expect(await screen.findByText('全部通過。')).toBeTruthy();
+    expect(types.textContent).toBe('沒有型別錯誤。');
+    expect(pages()).toBe(2);
+  });
+  it('a learner who leaves the lesson while it is checked, or while a check waits for another, does not leave the next lesson\'s previews waiting', async () => {
     const started: string[] = [], never: WebRunner = () => { started.push('run'); return new Promise(() => {}); };
-    for (const loaded of [true, false]) {
-      const first = render(<WebExerciseBox exercise={greetExercise()} run={never}/>);
-      if (loaded) { const f = frameOf(first.container); post(f, { li: nonceOf(f), kind: 'ready', ...report() }); }
-      fireEvent.click(screen.getByRole('button', { name: '檢查' }));
-      await act(async () => {});
-      expect(started).toHaveLength(1);
-      first.unmount();
-      const second = render(<WebExampleView example={styledExample()}/>);
-      expect(frameOf(second.container), loaded ? 'checking' : 'waiting').toBeTruthy();
-      second.unmount();
-    }
-    // The check that was still waiting never began.
+    const first = render(<><WebExerciseBox exercise={greetExercise()} run={never}/><WebExerciseBox exercise={{ ...greetExercise(), id: 'second' }} run={never}/></>);
+    for (const check of screen.getAllByRole('button', { name: '檢查' })) fireEvent.click(check);
     await act(async () => {});
     expect(started).toHaveLength(1);
+    first.unmount();
+    const second = render(<WebExampleView example={styledExample()}/>);
+    expect(frameOf(second.container)).toBeTruthy();
   });
   it('the preview shows the checked answer once the check is done, unless the learner has run or reset the page since', async () => {
     let answer!: (r: WebRun) => void, n = 0;

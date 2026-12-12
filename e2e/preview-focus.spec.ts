@@ -86,9 +86,12 @@ test('FE15，CPU 降速 6 倍：打完答案就用鍵盤按「檢查」，會開
   await check.focus();
   const pressed = Date.now();
   await page.keyboard.press('Enter');
-  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 6 * checkTime });
-  // How long it took here, for the record (the limits are the product's; nothing is judged by this number).
-  console.log(`FE15 檢查，CPU 降速 6 倍：按下後 ${Date.now() - pressed} ms 全部通過`);
+  // Whatever the verdict is, it is written down with the time it took (the limits are the product's; nothing is judged by
+  // this number). Only 「全部通過」 is a pass: an unfinished check fails here like a wrong one, and says so.
+  const verdict = box.getByText(/^(全部通過。|還沒通過：|沒有檢查完：\d+ 項)/);
+  await expect(verdict).toBeVisible({ timeout: 6 * checkTime });
+  console.log(`FE15 檢查，CPU 降速 6 倍：按下後 ${Date.now() - pressed} ms ${await verdict.textContent()}`);
+  await expect(verdict).toHaveText('全部通過。');
   await expect(check).toBeFocused();
   expect((await seen(page)).taken).toEqual([]);
 });
