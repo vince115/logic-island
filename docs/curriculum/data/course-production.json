@@ -1461,7 +1461,19 @@
       ],
       "commit": "b41ba2b",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-5c 一節。",
-      "notes": "ML-5c：機器學習島再開放 ML18，用新的引擎階段 ENG-ML7c（ME5 的第三部分，src/lib/ml/pca.ts）：共變異數矩陣的 Jacobi 特徵分解、解釋變異比例、分數、負荷量、重建與重建誤差、任一方向上的變異數；主成分的方向或正負號、或要保留的比例取決於捨入時查詢拒絕。data-explorer 多了 pca 探索器（轉方向、解釋變異、2D 投影、負荷量、重建、資料表，共用縮放）。ML18 主成分分析 PCA（60 分，進階：變異最大的方向、標準化的影響、留幾個主成分、投影與負荷量、重建誤差、和 t-SNE／UMAP 的用途比較）。5 個範例與 3 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行；引擎與 sklearn.decomposition.PCA 的方向（含正負號）、變異數、比例、分數、還原值與所需個數相同。t-SNE／UMAP 只作概念比較，不執行、不加套件。同一個 PR 讓 ML01–ML18 的探索器在水合之前停用控制項並說明原因，圖與表格照常可讀（ML7C §3）。"
+      "notes": "ML-5c：機器學習島再開放 ML18，用新的引擎階段 ENG-ML7c（ME5 的第三部分，src/lib/ml/pca.ts）：共變異數矩陣的 Jacobi 特徵分解、解釋變異比例、分數、負荷量、重建與重建誤差、任一方向上的變異數；主成分的方向或正負號、或要保留的比例取決於捨入時查詢拒絕。data-explorer 多了 pca 探索器（轉方向、解釋變異、2D 投影、負荷量、重建、資料表，共用縮放）。ML18 主成分分析 PCA（60 分，進階：變異最大的方向、標準化的影響、留幾個主成分、投影與負荷量、重建誤差、和 t-SNE／UMAP 的用途比較）。5 個範例與 3 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行；引擎與 sklearn.decomposition.PCA 的方向（含正負號）、變異數、比例、分數、還原值與所需個數相同。t-SNE／UMAP 只作概念比較，不執行、不加套件。同一個 PR 讓 ML01–ML18 的探索器在水合之前停用控制項並說明原因，圖與表格照常可讀（ML7C §3）。",
+      "pr": "#205",
+      "merged": "2e28158"
+    },
+    {
+      "id": 109,
+      "date": "2026-12-12",
+      "lessons": [
+        "ML19"
+      ],
+      "commit": "3b02498",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-6a 一節。",
+      "notes": "ML-6a：機器學習島再開放 ML19，用新的引擎階段 ENG-ML8a（ME6 的第一部分，src/lib/ml/metrics.ts）：混淆矩陣的六種比率與 Fβ、ROC 與 PR 曲線、AUC 與平均精確率、誤判成本與成本最低的門檻、迴歸的 MAE／RMSE／R² 與一筆離群值的影響；分母是 0、機率的先後或門檻的哪一邊取決於捨入、或最低成本的門檻不只一個時查詢拒絕。新的活動 metric-explorer（ml-explorer 能力）有 metric 探索器（混淆矩陣、ROC、PR、誤判成本、資料表，共用門檻與資料）與 errors 探索器（誤差與指標、資料表）。ML19 模型評估指標（60 分，中級，沒有 Python：懶惰模型的準確率、精確率與召回率、F1 與 F2、手算 ROC 與 AUC、PR 曲線與少見的正類、用成本在驗證集選門檻、MAE／RMSE／R²、依情境選指標）。頁面的模型當場訓練；引擎與 sklearn.metrics 的混淆矩陣、比率、F2、ROC 與 PR 的每一點、AUC、AP 相同。新單元「評估：分數要看哪一個」。"
     }
   ]
 }

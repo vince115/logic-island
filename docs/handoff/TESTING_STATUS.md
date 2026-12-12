@@ -110,6 +110,32 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### ML-6a（ML19 模型評估指標，批次 109，2026-12-12）
+
+分支 `ml/13-metrics`，併入 main `512a44da`（#207）之後，在隔離副本執行；開 PR 前若 main 又前進，會對合併結果重跑受影響的檢查，並補記在這一節。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；ESLint 12 個警告都是原有的 |
+| Vitest 全部 | 255 個檔案、7,836 項通過、10 項略過（含鎖定版本的 NumPy、pandas、scikit-learn 與 Java） |
+| 指標對照 scikit-learn | 三組資料的混淆矩陣、六種比率、F2、ROC 與 PR 的每一點、AUC、平均精確率一致 |
+| 課文數字 | `tests/ml19-facts.test.ts` 用引擎重算 |
+| 建置（分區世界旗標開） | 成功，427 頁；建置輸出的私有題庫掃描乾淨 |
+| E2E（桌機與手機 Chromium） | `ml-lessons`、`explorer-hydration`、`exercise-hydration`、`case-board-hydration`、`phone-controls`、`select-height`、`curriculum` 共 321 項通過、1 項略過（剪貼簿權限只在桌機測）；`reduced-motion` 2 項失敗，見下 |
+| 初始 JavaScript 對照 main | 389 堂課的大小都沒有改變；多出的一頁是 ML19 |
+| ML19 頁面 | 1280、375、320 px：4 個探索器、沒有水平溢出、沒有主控台訊息；處理器降速 6 倍時 47 次操作最慢 25 ms |
+
+- **`reduced-motion` 的失敗不是這個分支造成的**：同一台機器、同樣的設定，main `512a44da` 的建置重複 10 次也是 10 次失敗，ML19 也是 10 次失敗。測試與門檻都沒有改動，已回報給 UX 線。
+- **併入 main `16c8c42f`（#206，392 堂）之後，對合併結果重跑全部檢查**（393 堂）：TypeScript、ESLint 0 個錯誤；Vitest 257 個檔案、7,874 項通過、10 項略過、0 失敗；建置成功、430 頁，私有題庫掃描乾淨；E2E（同樣 8 份）324 項通過、1 項略過、1 項失敗；392 堂課的初始 JavaScript 大小都沒有改變，多出的一頁是 ML19。失敗的仍是 `reduced-motion`，這次只有桌機失敗、手機通過，所以它在這台機器上時好時壞，不是每次都失敗。ML19 頁面的截圖與降速計時沒有重做：這次合併沒有改到 ML 的檔案。
+- 沒有測：真機、Firefox、WebKit、螢幕閱讀器、其餘的 E2E；Production 驗收在合併部署之後做。
+
+### ML-5c 的合併與 Production 驗證（#205，2026-12-12，main `2e28158`）
+Vercel 在 `2e28158` 部署完成之後（04:05 UTC 確認），對正式網站（只讀取）檢查：
+- ML18 在 1280、375、320 px 都回 200、2 個探索器都載入、沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時 107 次互動最慢 28 ms（預算 100 ms）。
+- **ML01–ML18 探索器在載入之前**（關掉 JavaScript，1280 與 375 px，共 36 頁次）：沒有一個控制項可以操作，每個停用的外框都有說明，內容都讀得到。檢查程式的第一版要求「第一個圖或表格看得到」，ML01、ML04、ML12 因此列出 6 個頁次；逐一核對後是這條規則不適用：這三課有 4 個探索器打開時本來就以文字顯示結果、表格收在摺疊區，關掉和打開 JavaScript 看得到的圖表完全相同。
+- Production E2E（`ml-lessons` 與 `explorer-hydration` 裡 ML01、ML18 的項目，桌機與 iPhone 13）：18 passed。
+- 全站逐頁（桌機 1280 與模擬的 iPhone 13）：389 堂都回 200、沒有水平溢出；只有 FIX-DSY06 一節列出的 4 堂有主控台錯誤，數量也相同（6、1、4、1）。`/trials` 回 404（Production 沒有開檢定的旗標）。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 ### MIS-4b：CA11 與 MIS17–MIS19（2026-12-12，批次 104，`mis/4b-ca11`，從 main `4b7f49a` 開始、併入 main `512a44da`，389 → 392）
 
 - **引擎階段 CA11 與三堂課**：MIS17 IT 專案組合與投資評估、MIS18 數位轉型、MIS19 資訊系統成敗個案分析（管理資訊系統島 16 → 19／20）。沒有新的能力、活動或套件。實作紀錄在 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §21，課程內容在 [INFORMATION_SYSTEMS_ISLAND](../curriculum/INFORMATION_SYSTEMS_ISLAND.md)。
