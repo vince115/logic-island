@@ -12,7 +12,8 @@ import { classAtOf, crossValidate, cvDoubt, cvProblems, foldAucs, foldProblems, 
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
 import { PARTS, prepare, prepProblems, score, splitRows, type Part, type PrepSpec } from './prep';
 import { isSeed } from '@/lib/llm/prng';
-import { PIPE_MEMBERS, pipeDoubt, pipeFinal, pipeFolds, pipeParts, pipeProblems, pipeScores, learn, saidBy, teamAnswers, teamDoubt, teamScores, type PipeSpec, type TeamWay, type Where } from './pipe';
+import { fitPipe, PIPE_MEMBERS, pipeDoubt, pipeFinal, pipeFolds, pipeParts, pipeProblems, pipeScores, learn, saidBy, teamAnswers, teamDoubt, teamScores, type PipeSpec, type TeamWay, type Where } from './pipe';
+import { dependenceOf, explainRows, featuresOfPipe, groupsOf as groupReports, MAX_SHAPLEY, permutationImportances, shapleyOf, treeImportances, weightsOf, type ExplainMetric } from './explain';
 import { bestOf, drawProblems, fitsOf, gridOf, nested, nestedDoubt, nestedFits, modelWith, randomOf, search, searchRows, tuneDoubt, tuneProblems, type Setting, type Space, type Value } from './tune';
 import { ALPHAS, descend, errorsByDegree, fitRegression, isPenalized, lineError, MAX_DEGREE, MAX_STEPS, METRICS, penaltyPath, predictWith, regressionProblems, sampledFrom, scorePart, standardize, type Fit, type Metric, type RegressionSpec } from './regression';
 import { boxPlot, correlation, duplicateRows, groupsOf, histogram, MAX_BINS, mostCommon, pairsOf, stat, valuesOf, type Stat } from './stats';
@@ -376,10 +377,31 @@ export interface PipeExplorer {
 }
 /** The folds inside a fold, for a stack. */
 export const stackFolds = (inner: number, seed: number): FoldSpec => ({ kind: 'stratified', k: inner, seed });
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer | TuneExplorer | PipeExplorer;
+/**
+ * ME7, second part (ENG-ML9b, docs/curriculum/ML9B_EXPLAIN.md): why trained pipelines answer as they do. global: each
+ * model's own measure of its features beside what the score loses when a feature is shuffled; one: a test row's answer
+ * taken apart into Shapley values; depend: the answer when every row is given a value of a feature; groups: the answers
+ * compared between the values of a column; table. The models are trained on every row but the test part.
+ */
+export const EXPLAIN_VIEWS = ['global', 'one', 'depend', 'groups', 'table'] as const;
+export type ExplainView = typeof EXPLAIN_VIEWS[number];
+export interface ExplainExplorer {
+  type: 'explain';
+  id: string; title: string; description: string; dataset: string;
+  views: ExplainView[];
+  /** One to three trained models to choose from, with the same target and split. */
+  models: { label: string; pipe: PipeSpec }[];
+  /** Of the shuffles, at first. */
+  seed: number;
+  /** Exactly with the groups view: the category column whose values are compared. */
+  groups?: string;
+}
+/** How often a feature is shuffled; how many values of a number feature are asked about. */
+export const SHUFFLES = 10, DEPEND_STEPS = 12;
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer | TuneExplorer | PipeExplorer | ExplainExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
-/** Whether it belongs to the classification-explorer activity (ME2). */
-export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin';
+/** Whether it belongs to the classification-explorer activity (ME2, and ME7's explanations of a classifier). */
+export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer | ExplainExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin' || x.type === 'explain';
 /** Whether it belongs to the decision-tree-explorer activity (ME3). */
 export const isTree = (x: MlExplorer): x is TreeExplorer | EnsembleExplorer => x.type === 'tree' || x.type === 'ensemble';
 /** Whether it belongs to the clustering-explorer activity (ME5). */
@@ -575,6 +597,17 @@ export type MlQuery = { dataset: string } & (
   | { of: 'team-soft'; team: TeamSetting; row: number }
   | { of: 'team-says'; team: TeamSetting; row: number; way: TeamWay }
   | { of: 'team-mean'; team: TeamSetting; who: number | TeamWay }
+  /** ENG-ML9b, of a pipeline trained on every row but the test part. A logistic regression's weight for a column it gets; a tree's importance of a feature; the mean score a feature's shuffles lose (SHUFFLES of them) on the learning or the test rows; the feature with the most of it, by size. */
+  | { of: 'explain-weight'; pipe: PipeSpec; column: string }
+  | { of: 'explain-tree'; pipe: PipeSpec; feature: string }
+  | { of: 'explain-loss'; pipe: PipeSpec; feature: string; part: 'train' | 'test'; seed: number; metric: ExplainMetric }
+  | { of: 'explain-top'; pipe: PipeSpec; by: 'tree' | 'train' | 'test'; seed: number }
+  /** A test row (from 1) taken apart against every learning row: a feature's Shapley value, the mean answer it starts from, or its own answer. */
+  | { of: 'explain-part'; pipe: PipeSpec; row: number; what: 'base' | 'answer' | { feature: string } }
+  /** The mean answer over the test rows, each given this value. */
+  | { of: 'explain-mean'; pipe: PipeSpec; feature: string; value: number | string }
+  /** On the test rows of a group: the share said to be of the second class, of all, of those that are, of those that are not. */
+  | { of: 'explain-group'; pipe: PipeSpec; column: string; group: string; what: 'said' | 'found' | 'wronged' }
 );
 /** A grid search on tuneFolds(space, k, seed). */
 export interface TuneSetting { space: Space; k: number; seed: number; metric: CvMetric }
@@ -687,6 +720,12 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
     return folds;
   };
   const learnedFrom = (s: PipeSetting, fold: number) => { const folds = piped(s, 'inside'); return learn(d, s.pipe, fold === 0 ? pipeParts(d, s.pipe).learning : folds[inFolds(folds, fold)].train); };
+  const explained = (pipe: PipeSpec) => {
+    const p = pipeProblems(d, pipe, { kind: 'stratified', k: TUNE_KS[0], seed: 0 }); if (p.length) throw new Error(p.join('; '));
+    const { learning: rows, held } = pipeParts(d, pipe), doubt = pipeDoubt(d, pipe, [{ train: rows, test: held }], 'inside'); if (doubt) throw new Error(doubt);
+    const fitted = fitPipe(d, pipe, rows);
+    return { fitted, rows, held, at: (feature: string) => { const j = featuresOfPipe(fitted).indexOf(feature); if (j < 0) throw new Error(`${feature} is not a feature of the pipeline`); return j; } };
+  };
   const teamed = ({ members, k, seed, inner }: TeamSetting) => {
     for (const pipe of members) piped({ pipe, k, seed });
     const folds = pipeFolds(d, members[0], k, seed), own = stackFolds(inner, seed), answers = teamAnswers(d, members, folds, own), doubt = teamDoubt(d, members, folds, answers, own); if (doubt) throw new Error(doubt);
@@ -906,6 +945,20 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
     case 'pipe-columns': return number(learnedFrom(q.pipeline, q.fold).columns.length);
     case 'pipe-kept': { const l = learnedFrom(q.pipeline, q.fold); return { type: 'set', items: l.kept.map(j => l.columns[j].label) }; }
     case 'pipe-fold': case 'pipe-mean': { const folds = piped(q.pipeline, q.where), s = pipeScores(d, q.pipeline.pipe, folds, q.where); return known(q.of === 'pipe-mean' ? s.mean : s.folds[inFolds(folds, q.fold)]); }
+    case 'explain-weight': { const c = weightsOf(explained(q.pipe).fitted).columns.find(x => x.id === q.column); if (!c) throw new Error(`the model does not get ${q.column}`); return number(c.weight); }
+    case 'explain-tree': { const e = explained(q.pipe); return number(treeImportances(e.fitted)[e.at(q.feature)]); }
+    case 'explain-loss': { const e = explained(q.pipe); return number(permutationImportances(d, e.fitted, explainRows(d, e.fitted, q.part), { repeats: SHUFFLES, seed: q.seed, metric: q.metric }).list[e.at(q.feature)].mean); }
+    case 'explain-top': {
+      const e = explained(q.pipe), all = q.by === 'tree' ? treeImportances(e.fitted) : permutationImportances(d, e.fitted, explainRows(d, e.fitted, q.by), { repeats: SHUFFLES, seed: q.seed, metric: 'accuracy' }).list.map(x => x.mean);
+      const [a, b] = all.map((_, j) => j).sort((x, y) => all[y] - all[x]); if (b !== undefined && all[a] - all[b] <= 1e-9) throw new Error('two features are as important');
+      return { type: 'text', value: columnOf(d, featuresOfPipe(e.fitted)[a]).label };
+    }
+    case 'explain-part': {
+      const e = explained(q.pipe); if (!e.held.includes(q.row - 1)) throw new Error(`row ${q.row} is not a test row`);
+      const s = shapleyOf(d, e.fitted, rowsOf(d)[q.row - 1], e.rows); return number(typeof q.what === 'string' ? s[q.what] : s.values[e.at(q.what.feature)]);
+    }
+    case 'explain-mean': { const e = explained(q.pipe); e.at(q.feature); const c = columnOf(d, q.feature); if (c.type === 'category' ? !c.values.includes(String(q.value)) : typeof q.value !== 'number') throw new Error(`${q.value} is not a value of ${q.feature}`); return number(dependenceOf(d, e.fitted, q.feature, [q.value], e.held).mean[0]); }
+    case 'explain-group': { const e = explained(q.pipe), g = groupReports(d, e.fitted, q.column, e.held).find(x => x.group === q.group); if (!g) throw new Error(`no test row is of ${q.group}`); return known(g[q.what]); }
     case 'pipe-test': {
       piped(q.pipeline); const { learning: rows, held } = pipeParts(d, q.pipeline.pipe), doubt = pipeDoubt(d, q.pipeline.pipe, [{ train: rows, test: held }], 'inside'); if (doubt) throw new Error(doubt);
       return number(pipeFinal(d, q.pipeline.pipe));
@@ -1181,6 +1234,7 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   if (x.type === 'balance') return [...problems, ...balanceExplorerProblems(x, d)];
   if (x.type === 'tune') return [...problems, ...tuneExplorerProblems(x, d)];
   if (x.type === 'pipeline') return [...problems, ...pipeExplorerProblems(x, d)];
+  if (x.type === 'explain') return [...problems, ...explainExplorerProblems(x, d)];
   problems.push(...splitProblems(x, x.dataset, c));
   return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : x.type === 'margin' ? marginExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
@@ -1389,6 +1443,20 @@ function tuneExplorerProblems(x: TuneExplorer, d: MlDataset): string[] {
   if (draws) for (const [i, a] of space.axes.entries()) if (a.range) for (const end of [a.range.lo, a.range.hi]) problems.push(...tuneProblems(d, space, [space.axes.map((b, j) => j === i ? end : b.values[0])], tuneFolds(space, x.k, x.seed)).map(p => `the range of ${a.setting}: ${p}`));
   if (problems.length || !x.views.includes('nested')) return problems;
   try { const classAt = classAtOf(d, space.model); nested(d, space, grid, foldsOf(searchRows(d, space), tuneFolds(space, x.k, x.seed), classAt), tuneFolds(space, x.inner, x.seed), x.metric); } catch (err) { problems.push(`nested: ${(err as Error).message}`); }
+  return problems;
+}
+function explainExplorerProblems(x: ExplainExplorer, d: MlDataset): string[] {
+  const problems = [...viewProblems(x.views, EXPLAIN_VIEWS)], [first] = x.models;
+  if (!isSeed(x.seed)) problems.push('a seed must be an integer 0…4294967295');
+  if (x.models.length < 1 || x.models.length > 3 || new Set(x.models.map(m => m.label)).size < x.models.length || x.models.some(m => !m.label.trim())) return [...problems, 'needs one to three models with names of their own'];
+  if (x.models.some(({ pipe: { target, split } }) => target !== first.pipe.target || split.seed !== first.pipe.split.seed || split.test !== first.pipe.split.test || split.validation !== first.pipe.split.validation)) problems.push('the models share the target and the split');
+  if (x.views.includes('groups') !== !!x.groups) problems.push('names a column to compare exactly when it has the groups view');
+  if (x.groups && (x.groups === first.pipe.target || d.columns.find(c => c.id === x.groups)?.type !== 'category')) problems.push('the groups are the values of a category column other than the target');
+  if (x.models.some(m => m.pipe.numbers.length + m.pipe.categories.length > MAX_SHAPLEY)) problems.push(`at most ${MAX_SHAPLEY} features`);
+  if (problems.length) return problems;
+  for (const { label, pipe } of x.models) problems.push(...pipeProblems(d, pipe, { kind: 'stratified', k: TUNE_KS[0], seed: 0 }).map(p => `${label}: ${p}`));
+  // Two classes are never missing from the test part, so every score and share has rows.
+  if (!problems.length && new Set(pipeParts(d, first.pipe).held.map(r => rowsOf(d)[r][columnIndex(d, first.pipe.target)])).size < 2) problems.push('the test part needs rows of both classes');
   return problems;
 }
 function pipeExplorerProblems(x: PipeExplorer, d: MlDataset): string[] {

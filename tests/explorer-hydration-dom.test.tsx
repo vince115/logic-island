@@ -17,6 +17,7 @@ import { MarginExplorerView } from '@/components/curriculum/margin-explorer';
 import { EXPLORER_LOADING } from '@/components/curriculum/ml-parts';
 import { ErrorExplorerView, MetricExplorerView } from '@/components/curriculum/metric-explorer';
 import { PcaExplorerView } from '@/components/curriculum/pca-explorer';
+import { ExplainExplorerView } from '@/components/curriculum/explain-explorer';
 import { PipelineExplorerView } from '@/components/curriculum/pipeline-explorer';
 import { RegressionExplorerView } from '@/components/curriculum/regression-explorer';
 import { TreeExplorerView } from '@/components/curriculum/tree-explorer';
@@ -51,6 +52,7 @@ function view(x: MlExplorer, dataset: MlDataset) {
     case 'balance': return <BalanceExplorerView explorer={x} dataset={dataset}/>;
     case 'tune': return <TuneExplorerView explorer={x} dataset={dataset}/>;
     case 'pipeline': return <PipelineExplorerView explorer={x} dataset={dataset}/>;
+    case 'explain': return <ExplainExplorerView explorer={x} dataset={dataset}/>;
     case 'cv': return <CvExplorerView explorer={x} dataset={dataset}/>;
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
