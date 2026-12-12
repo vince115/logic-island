@@ -136,6 +136,7 @@ Vercel 在 `2e28158` 部署完成之後（04:05 UTC 確認），對正式網站�
 - Production E2E（`ml-lessons` 與 `explorer-hydration` 裡 ML01、ML18 的項目，桌機與 iPhone 13）：18 passed。
 - 全站逐頁（桌機 1280 與模擬的 iPhone 13）：389 堂都回 200、沒有水平溢出；只有 FIX-DSY06 一節列出的 4 堂有主控台錯誤，數量也相同（6、1、4、1）。`/trials` 回 404（Production 沒有開檢定的旗標）。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
+
 ### MIS-4b：CA11 與 MIS17–MIS19（2026-12-12，批次 104，`mis/4b-ca11`，從 main `4b7f49a` 開始、併入 main `512a44da`，389 → 392）
 
 - **引擎階段 CA11 與三堂課**：MIS17 IT 專案組合與投資評估、MIS18 數位轉型、MIS19 資訊系統成敗個案分析（管理資訊系統島 16 → 19／20）。沒有新的能力、活動或套件。實作紀錄在 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §21，課程內容在 [INFORMATION_SYSTEMS_ISLAND](../curriculum/INFORMATION_SYSTEMS_ISLAND.md)。
