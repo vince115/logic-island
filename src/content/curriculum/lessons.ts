@@ -712,7 +712,7 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
  * (data-quality rules); UI-3 (2026-12-06, UI0_DESIGN_LAB_CAPABILITY.md "CA4 對比查詢") adds CA4 (the contrast query and
  * colour columns, for UI10 and later SA14); MIS-4a (2026-12-09, MIS0 §16) adds CA10 (the supply-chain cycle simulation);
  * CA6 (2026-12-12, SA0 §28) adds schedules (the critical path method) and a team's velocity, for SA17.
- * Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA5 and CA11 are not built).
+ * Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA5 is not built).
  */
 export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10', 'CA11'];
 /**
@@ -762,7 +762,7 @@ export function saFromBlueprint(lessonId: string, summary: string, minutes: numb
  * case-analysis activity (the name is the machine-learning island's too, §4.3), MIS07 and MIS09 are kpi-dashboard, and
  * MIS08's process-model is step tables like MIS04 (BPMN with MD2). MIS-4a (2026-12-09) built CA10 and the warehouse
  * dataset: MIS10–MIS14 have rows (MIS11 is sql and er-diagram, the database island's pair). MIS-4a (2026-12-12, MIS0
- * §19) adds MIS15–MIS16 on built stages; MIS17 and later wait for CA11 (MIS-4b); each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD5), stops the builder.
+ * §19) adds MIS15–MIS16 on built stages; MIS-4b (MIS0 §21) adds MIS17–MIS19 with CA11; MIS20, the capstone, waits for all of them; each lesson is one more row here. A stage not in CASE_STAGES_BUILT, or of model-diagram not in MODEL_STAGES_BUILT (MD1–MD5), stops the builder.
  * MIS-BPMN (2026-12-09): MIS04 and MIS08 add model-diagram (MD1, MD2) for their BPMN diagrams, as version 1.1.0.
  */
 type MisShape = { blueprint: string; activity: string; capabilities: LessonCapability[]; optional?: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
@@ -799,6 +799,13 @@ export const MIS_SHAPES: Readonly<Record<string, MisShape>> = {
   // regulation (CA1 classification, a field × purpose matrix, CA2 the company's own policy table); no new stage.
   MIS15: misLesson('decision-simulation', ['CA1', 'CA2', 'CA7', 'CA8']),
   MIS16: misLesson('case-study-board', ['CA1', 'CA2']),
+  // MIS-4b (2026-12-12, MIS0 §21): IT project portfolios (each candidate's cash flow on CA3 with CA7 finance columns, CA11's
+  // portfolio under a budget, the stop-loss policy as a CA2 table), digital transformation (a roadmap in order, the
+  // communication rules as a CA2 table, downtime as CA7 growth and a CA8 chart) and the success and failure cases
+  // (CA1 classification and order, a survey ranked by the average of a dimension, CA7).
+  MIS17: misLesson('cost-calculator', ['CA1', 'CA2', 'CA3', 'CA7', 'CA11']),
+  MIS18: misLesson('case-study-board', ['CA1', 'CA2', 'CA7', 'CA8']),
+  MIS19: misLesson('case-study-board', ['CA1', 'CA7']),
 };
 /** The stage families of an information-systems lesson: the same as SA's (case-analysis CA1–CA11, model-diagram MD2 for the † of MIS04 and MIS08). */
 const MIS_STAGE_FAMILIES = SA_STAGE_FAMILIES;
@@ -1350,6 +1357,11 @@ const informationSystems: Outline[] = [
   // table, SLE, ALE and controls' net benefit CA7 columns) and privacy, ethics and regulation on 海風茶飲's member App.
   misFromBlueprint('MIS15', '以一年後的「青石會計事務所」為客戶入口網站建立 ISMS 為例，認識 ISO/IEC 27001 的架構與 PDCA，從資產、威脅、弱點與衝擊評鑑風險，用 5 × 5 風險矩陣排出處理的順序，以本課的公式算出 SLE 與 ALE、比較控制措施的年淨效益，再以 RTO 與 RPO 檢查備份、選擇復原策略並排出事件應變的步驟。', 60),
   misFromBlueprint('MIS16', '以連鎖飲料店「海風茶飲」的新版會員 App 為例，用倫理分析的步驟討論背景定位的兩難，以告知、同意、目的限制與最小化檢查 App 與門市的做法，用欄位清單與欄位 × 用途矩陣找出不該蒐集的資料，在原則的層次比較台灣個人資料保護法與歐盟 GDPR，辨識智慧財產、資料蒐集與監控的議題，並以隱私設計提出改善建議。', 55),
+  // MIS-4b (2026-12-12, batch 104, MIS0 §21): IT project portfolios at 青石 (CA11), digital transformation at 石岸螺絲 and
+  // the two delivery systems of 青嶺物流.
+  misFromBlueprint('MIS17', '以「青石會計事務所」明年的 IT 預算為例，把商業個案分成成本、效益、風險與替代方案，用 NPV、ROI 與回收期比較五個候選專案並看懂三個指標為什麼排出不同的順序，以策略契合度與風險建立評分矩陣，在預算、必選與相依的條件下排出 NPV 合計最高的投資組合，再規劃效益實現的追蹤與專案的停損條件。', 60),
+  misFromBlueprint('MIS18', '以創立四十年的「石岸螺絲」為例，區分數位化、數位優化與數位轉型，分析補貨服務在商業模式、流程與組織文化上的改變，以影響力與關注度方格和 ADKAR 規劃利害關係人的溝通、處理抗拒，排出三年的轉型路線圖，並用領先指標、落後指標與停機時數的成長率衡量成效。', 60),
+  misFromBlueprint('MIS19', '以「青嶺物流」兩次導入行動簽收系統為個案，用 DeLone 與 McLean 的資訊系統成功模型和問卷找出最弱的面向，把第一次失敗的原因分成技術、管理與組織，用科技接受模型 TAM 比較兩個試行站的接受度，再排出結構化的個案分析報告，寫出可行的改善建議並把經驗留給下一次導入。', 55),
 ];
 
 /**

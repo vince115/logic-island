@@ -215,6 +215,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // 決策支援 (MIS13) and 治理、風險與法規 (MIS14; MIS15–MIS16 join it after CA11).
   // MIS-4a (2026-12-12): MIS15 資訊安全管理與風險 and MIS16 資訊倫理、隱私與法規 join 治理、風險與法規 on built stages
   // (MIS0 §19: CA11 is needed by MIS17, not by them).
+  // MIS-4b (2026-12-12): + 投資、轉型與成敗 (MIS17 on CA11, MIS18, MIS19); MIS20, the capstone, is still to come.
   'information-systems': [
     { title: '資訊系統與組織', summary: '資料、資訊與知識，資訊系統的五個組成，作業、管理與策略三個組織層級，社會技術觀點下組織結構與文化對導入的影響，以示意數字描述資訊系統的價值；交易處理、管理報告、決策支援與高階主管資訊系統，協作與知識管理系統，功能別系統與 ERP、CRM、SCM 等企業系統', lessonIds: range('MIS', 1, 2) },
     { title: '策略與競爭優勢', summary: '五力模型與產業的壓力，價值鏈的主要與支援活動，成本領導、差異化與聚焦的一般性競爭策略，以決策表把資訊系統方案歸到策略，優勢的持續性與網路效應的限度，策略對齊', lessonIds: range('MIS', 3, 3) },
@@ -224,6 +225,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '資料倉儲與商業智慧', summary: 'OLTP 與 OLAP，ETL 與 ELT，資料倉儲、資料市集與資料湖，事實表與維度表的星狀綱要，以 SQL 切片、切塊、上捲與下鑽；BI 架構，從目標設計 KPI、領先與落後指標，依問題選圖並看穿誤導的圖，描述、診斷、預測與處方四個分析層次', lessonIds: range('MIS', 11, 12) },
     { title: '決策支援', summary: '結構化與半結構化決策，決策支援系統的資料、模型與使用者介面，假設分析、目標搜尋與敏感度分析，以期望值、決策樹與風險政策比較方案，決策偏誤與群體決策支援系統', lessonIds: range('MIS', 13, 13) },
     { title: '治理、風險與法規', summary: 'IT 治理與 IT 管理的分工，業務與 IT 對齊，COBIT 與 ITIL 的定位，以 RACI 矩陣界定 IT 決策的權責並找出治理缺口，可用率與 SLA 內解決率等績效與合規指標；ISMS 與 ISO/IEC 27001，以風險矩陣、SLE 與 ALE 評鑑風險並比較控制措施，RTO 與 RPO；資訊倫理的分析步驟，告知、同意、目的限制與最小化，在原則的層次比較個資法與 GDPR，智慧財產與監控，隱私設計', lessonIds: range('MIS', 14, 16) },
+    { title: '投資、轉型與成敗', summary: '商業個案的成本、效益、風險與替代方案，以 NPV、ROI 與回收期比較 IT 專案，評分矩陣與預算內的投資組合，效益實現追蹤與停損條件；數位化、數位優化與數位轉型，商業模式創新，變革管理的溝通與抗拒處理，轉型路線圖與成效指標；DeLone 與 McLean 成功模型，失敗的技術、管理與組織原因，科技接受模型 TAM，結構化的個案分析報告與經驗學習', lessonIds: range('MIS', 17, 19) },
   ],
   // UI-0c (2026-12-06): the ui-design island is prepared for authoring; its units come with its first lessons (UI-1).
   // UI-1 (2026-12-06): the island's first units, UI01–UI04 on web-code design panels (UI01–UI03 with † case exercises).
