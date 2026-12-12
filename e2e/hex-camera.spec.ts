@@ -54,10 +54,12 @@ async function middle(page: Page) {
   const box = (await page.locator('canvas').boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
+/** Five moves, not more: each one waits for several frames, which takes long without a graphics card (issue #36). */
+const DRAG_MOVES = 5;
 async function mouseDrag(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  for (let i = 1; i <= 15; i++) await page.mouse.move(from.x + dx * i / 15, from.y + dy * i / 15);
+  for (let i = 1; i <= DRAG_MOVES; i++) await page.mouse.move(from.x + dx * i / DRAG_MOVES, from.y + dy * i / DRAG_MOVES);
   await page.mouse.up();
 }
 /** One finger (or two, spreading apart by `spread` px each) moving across the screen through CDP touch events. */
