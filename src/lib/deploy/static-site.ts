@@ -48,22 +48,69 @@ export const headersFile = (environment: SiteEnvironment) => `/_next/static/*
   Referrer-Policy: strict-origin-when-cross-origin
 ${environment === 'production' ? '' : '  X-Robots-Tag: noindex\n'}`;
 
+/** The addresses a search engine may list: every page but the ones that say noindex. */
+export function sitePages(out: string): string[] {
+  return filesIn(out).filter(f => f.endsWith('.html') && !f.startsWith('_next/') && f !== '404.html' && !/<meta name="robots" content="[^"]*noindex/.test(readFileSync(path.join(out, f), 'utf8')))
+    .map(f => f === 'index.html' ? '/' : `/${f.slice(0, -5)}`).sort();
+}
+const escaped = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+export const sitemapFile = (origin: string, pages: readonly string[]) => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${pages.map(p => `  <url><loc>${escaped(origin + p)}</loc></url>`).join('\n')}
+</urlset>
+`;
+/** A test site is kept out by its X-Robots-Tag, which a crawler must be let in to read: so neither site forbids anything. */
+export const robotsFile = (origin?: string) => `User-agent: *\nAllow: /\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;
+
+/**
+ * What no file of the site may hold. The unpublished questions themselves can only be looked for where the private bank
+ * is (pnpm trials:leak-scan --dir out, on the owner's machine): this build never has them. Lessons do show made-up PEM
+ * keys (src/lib/terminal), so those are not listed, nor is /home/runner, which the
+ * GitHub Actions lessons write about.
+ */
+const SECRETS: [string, RegExp][] = [
+  ['a GitHub token', /\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}/], ['an AWS key', /\bAKIA[0-9A-Z]{16}\b/], ['an API key', /\bsk-(?!test-0000-FAKE-KEY-FOR-LESSON)[A-Za-z0-9_-]{24,}/],
+  ['a Slack token', /\bxox[abprs]-[0-9A-Za-z-]{10,}/], ['a path of a builder\'s machine', /\/Users\/[a-z][a-z0-9]*\//], ['the private bank', /LOGIC_ISLAND_PRIVATE_BANK|private\/question-bank/],
+  ['a deployment variable', /CLOUDFLARE_API_TOKEN|UPSTASH_REDIS|KV_REST_API/],
+];
+/** Features that are not released: their pages are not on the public site, in any form. Releasing one takes it off this list. */
+const UNRELEASED = /^(trials|world|p9|preview|off|cs|ai|design|web|sys)([./]|$)/;
+
 export interface SiteReport { files: number; bytes: number; largest: { file: string; bytes: number }[]; problems: string[] }
-/** Counts the site and lists what must stop a deployment: over the host's limits, or a file that is no part of a site. */
-export function inspectSite(out: string): SiteReport {
+/** Counts the site and lists what must stop a deployment: over the host's limits, no part of a site, a secret, or (public site) an unreleased page. */
+export function inspectSite(out: string, environment: SiteEnvironment = 'preview'): SiteReport {
   const sizes = filesIn(out).map(file => ({ file, bytes: statSync(path.join(out, file)).size })).sort((a, b) => b.bytes - a.bytes);
   const problems = sizes.filter(s => s.bytes > HOST_LIMITS.fileBytes).map(s => `${s.file}: larger than 25 MiB`);
   if (sizes.length > HOST_LIMITS.files) problems.push(`${sizes.length} files: more than ${HOST_LIMITS.files}`);
-  for (const { file } of sizes) if (/(^|\/)(private|\.env|\.git|node_modules)([./]|$)|\.(blend|bundle|pem|key|sqlite|db)$/i.test(file)) problems.push(`${file}: not part of the site`);
+  for (const { file } of sizes) {
+    if (/(^|\/)(private|\.env|\.git|node_modules)([./]|$)|\.(blend|bundle|pem|key|sqlite|db)$/i.test(file)) problems.push(`${file}: not part of the site`);
+    // The bundler leaves an empty map (53 bytes); one with sources would publish them.
+    if (file.endsWith('.map') && /"sources":\["|"sourcesContent"/.test(readFileSync(path.join(out, file), 'utf8'))) problems.push(`${file}: a source map with sources`);
+    if (environment === 'production' && UNRELEASED.test(file)) problems.push(`${file}: a page that is not released`);
+    if (/\.(html|txt|js|css|json|xml|ts|svg|webmanifest)$/.test(file) || file.startsWith('_') && !file.includes('/')) {
+      const text = readFileSync(path.join(out, file), 'utf8');
+      // The name of what was found, never the text.
+      for (const [what, pattern] of SECRETS) if (pattern.test(text)) problems.push(`${file}: holds ${what}`);
+    }
+  }
   for (const need of ['index.html', '404.html', 'curriculum.html']) if (!sizes.some(s => s.file === need)) problems.push(`${need} is missing`);
   return { files: sizes.length, bytes: sizes.reduce((sum, s) => sum + s.bytes, 0), largest: sizes.slice(0, 30), problems };
 }
 
 /** The whole step, in place. The version says which commit the site was built from; it holds nothing else. */
-export function finishSite(out: string, version: { commit: string; environment: SiteEnvironment }, redirects: readonly SiteRedirect[]): SiteReport & { removed: string[] } {
-  const removed = removeNotFoundPages(out);
+export function finishSite(out: string, version: { commit: string; environment: SiteEnvironment }, redirects: readonly SiteRedirect[], origin?: string): SiteReport & { removed: string[]; pages: number } {
+  const production = version.environment === 'production', removed = removeNotFoundPages(out), pages = sitePages(out);
   writeFileSync(path.join(out, '_redirects'), redirectsFile(redirects));
   writeFileSync(path.join(out, '_headers'), headersFile(version.environment));
   writeFileSync(path.join(out, 'version.json'), JSON.stringify(version) + '\n');
-  return { ...inspectSite(out), removed };
+  writeFileSync(path.join(out, 'robots.txt'), robotsFile(production ? origin : undefined));
+  const report = inspectSite(out, version.environment);
+  if (production) {
+    if (!origin) report.problems.push('the public site needs LOGIC_ISLAND_SITE_ORIGIN');
+    else {
+      writeFileSync(path.join(out, 'sitemap.xml'), sitemapFile(origin, pages));
+      for (const p of pages) if (!readFileSync(path.join(out, p === '/' ? 'index.html' : `${p.slice(1)}.html`), 'utf8').includes(`<link rel="canonical" href="${origin}${p === '/' ? '' : p}"`)) report.problems.push(`${p}: its canonical link does not name it`);
+    }
+  }
+  return { ...report, removed, pages: pages.length };
 }

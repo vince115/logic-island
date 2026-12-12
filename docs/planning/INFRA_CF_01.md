@@ -1,7 +1,7 @@
 # INFRA-CF-01：把部署移到 Cloudflare
 
 - 日期：2026-12-12。分支：`infra/cloudflare-migration`，以 main `1ecb2b2d`（396 課）為基準。負責：Coordinator。
-- 狀態：測試站已上線；**正式站尚未切換**，等使用者確認。沒有修改 DNS、沒有刪除 Vercel 專案、沒有開通付費服務。
+- 狀態：使用者 2026-12-12 批准採用 Workers Static Assets；#216 已合併（`1ab7df2d`）。正式站尚未部署。沒有修改 DNS、沒有刪除 Vercel 專案、沒有開通付費服務。
 - 測試站：<https://logic-island-staging.vince115.workers.dev>（回應帶 `X-Robots-Tag: noindex`）。
 
 ## 1. 為什麼
@@ -42,7 +42,7 @@
 | GLB、wasm、worker | 靜態檔 | 可；Content-Type 正確 |
 | 功能開關 | 建置時讀取；未審閱功能靠 `VERCEL_ENV=production` 封鎖 | Cloudflare 沒有這個變數，改由 `src/lib/deploy/env.ts` 統一判斷，`LOGIC_ISLAND_DEPLOY_ENV=production` 等效 |
 | 私有題庫 | 不在公開 repo 與 CI | 不在輸出；上傳前 leak-scan 乾淨 |
-| SEO | 沒有 canonical、sitemap、robots.txt | 不變。Cloudflare 會自己提供一份 `robots.txt`（內容信號宣告），Vercel 沒有 |
+| SEO | 沒有 canonical、sitemap、robots.txt | 正式站建置時加入（第 5 節）。沒有自己的 `robots.txt` 時，Cloudflare 會提供一份內容信號宣告 |
 | 標頭 | Vercel 預設 | HSTS、nosniff、Referrer-Policy；雜湊檔案快取一年 |
 | 在線人口（Draft PR #44） | 不在 main；需要 API 與 Redis | **現有設定不支援**，啟用時要另加一個 Worker，並重新評估免費額度 |
 
@@ -69,24 +69,28 @@
 
 `.github/workflows/deploy.yml`：
 
-1. PR 不部署，只跑 `trials-ci`。
-2. main 的 `trials-ci` 整個成功後才部署正式站；比線上版本舊的 commit 會被拒絕。`main-protection` 與 `gates` 不變。
+1. PR 不部署，只跑 `trials-ci`。`main-protection` 與 `gates` 不變。
+2. main 的 `trials-ci` 整個成功後才考慮部署正式站。`scripts/deploy/decide.mjs` 和線上的 `version.json` 比對：比線上舊的 commit 失敗；同一個 commit，或只改 `docs/`、`tests/`、`e2e/`、`perf/` 與根目錄文件的 commit 不重新建置，`version.json` 仍指向線上網站實際的來源 commit。
 3. 測試站只能手動執行（workflow_dispatch）。
-4. 建置的工作沒有 Secrets；持有 Token 的工作只安裝鎖定的 Wrangler，並上傳建好的檔案。
-5. 部署後自動跑 `scripts/deploy/smoke.mjs`。
+4. `site:finish` 是部署前的最後檢查，有任何一項就失敗：檔案數或大小超限、私有檔案、常見格式的金鑰或 Token、建置機器的路徑、含原始碼的 source map、未公開功能的頁面或 RSC 資料、正式站的 canonical 不正確。
+5. 建置的工作沒有 Secrets；Token 只出現在 Wrangler 的步驟，那個工作只安裝鎖定的 Wrangler。
+6. 部署前把被取代的版本（commit 與 Cloudflare version id）寫進執行摘要，供回滾使用。
+7. 部署後跑 `scripts/deploy/smoke.mjs`：版本、頁面、404（含 RSC 資料）、轉址、快取、標頭、GLB、canonical、sitemap、robots。任何一項不符就讓 workflow 失敗；不會自動回滾，由 Coordinator 判斷。
 
-**目前停用**：repository 變數 `CLOUDFLARE_PRODUCTION` 不是 `on` 時不部署。workflow 尚未在 GitHub 上實際執行過。
+**Leak scan 的分工。** CI 沒有私有題庫，建出來的網站也就不含未公開題目，CI 只能檢查第 4 點。與 380 題未公開題目的逐字比對（`pnpm trials:leak-scan`）需要私有題庫，只在使用者的電腦上跑：每個 PR 的 git 歷史由各線掃描，正式站的產物由 Coordinator 在切換與里程碑時掃描。私有題庫不放進 GitHub Actions。
 
-啟用前要由使用者設定（不可貼到聊天或提交到 Git）：
+**開關**：repository 變數 `CLOUDFLARE_PRODUCTION` 不是 `on` 時，main 不部署。
 
-| 位置 | 名稱 | 內容 |
-|---|---|---|
-| Environment `cloudflare-staging`、`cloudflare-production` 的 Secret | `CLOUDFLARE_API_TOKEN` | 只給 Workers Scripts 編輯權限、只限這個帳號 |
-| 同上 | `CLOUDFLARE_ACCOUNT_ID` | 帳號 ID |
-| 同上的 Variable | `SITE_ORIGIN` | 該站網址，不含結尾斜線 |
-| Repository Variable | `CLOUDFLARE_PRODUCTION` | `on` |
+| 位置 | 名稱 | 內容 | 由誰設定 |
+|---|---|---|---|
+| Repository variable | `STAGING_ORIGIN`、`PRODUCTION_ORIGIN` | 兩個網站的網址，不含結尾斜線 | Coordinator |
+| Repository variable | `CLOUDFLARE_ACCOUNT_ID` | 帳號 ID（不是秘密） | Coordinator |
+| Environment `cloudflare-staging`、`cloudflare-production` 的 secret | `CLOUDFLARE_API_TOKEN` | 只有 Workers Scripts 編輯、只限這個帳號 | 使用者 |
+| Repository variable | `CLOUDFLARE_PRODUCTION` | `on` | Coordinator，測試站部署成功後 |
 
-`cloudflare-production` 應限定只有 main 可以使用。
+`cloudflare-production` 只允許 main 使用。
+
+SEO：正式站的建置知道自己的網址（`LOGIC_ISLAND_SITE_ORIGIN`），每頁有 canonical，並產生 `sitemap.xml` 與 `robots.txt`。測試站沒有 canonical 與 sitemap，所有回應帶 `X-Robots-Tag: noindex`；它的 `robots.txt` 不禁止抓取，因為搜尋引擎要讀得到頁面才看得到 noindex。
 
 ## 6. 驗收成本政策
 
