@@ -1473,7 +1473,9 @@
       ],
       "commit": "3b02498",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-6a 一節。",
-      "notes": "ML-6a：機器學習島再開放 ML19，用新的引擎階段 ENG-ML8a（ME6 的第一部分，src/lib/ml/metrics.ts）：混淆矩陣的六種比率與 Fβ、ROC 與 PR 曲線、AUC 與平均精確率、誤判成本與成本最低的門檻、迴歸的 MAE／RMSE／R² 與一筆離群值的影響；分母是 0、機率的先後或門檻的哪一邊取決於捨入、或最低成本的門檻不只一個時查詢拒絕。新的活動 metric-explorer（ml-explorer 能力）有 metric 探索器（混淆矩陣、ROC、PR、誤判成本、資料表，共用門檻與資料）與 errors 探索器（誤差與指標、資料表）。ML19 模型評估指標（60 分，中級，沒有 Python：懶惰模型的準確率、精確率與召回率、F1 與 F2、手算 ROC 與 AUC、PR 曲線與少見的正類、用成本在驗證集選門檻、MAE／RMSE／R²、依情境選指標）。頁面的模型當場訓練；引擎與 sklearn.metrics 的混淆矩陣、比率、F2、ROC 與 PR 的每一點、AUC、AP 相同。新單元「評估：分數要看哪一個」。"
+      "notes": "ML-6a：機器學習島再開放 ML19，用新的引擎階段 ENG-ML8a（ME6 的第一部分，src/lib/ml/metrics.ts）：混淆矩陣的六種比率與 Fβ、ROC 與 PR 曲線、AUC 與平均精確率、誤判成本與成本最低的門檻、迴歸的 MAE／RMSE／R² 與一筆離群值的影響；分母是 0、機率的先後或門檻的哪一邊取決於捨入、或最低成本的門檻不只一個時查詢拒絕。新的活動 metric-explorer（ml-explorer 能力）有 metric 探索器（混淆矩陣、ROC、PR、誤判成本、資料表，共用門檻與資料）與 errors 探索器（誤差與指標、資料表）。ML19 模型評估指標（60 分，中級，沒有 Python：懶惰模型的準確率、精確率與召回率、F1 與 F2、手算 ROC 與 AUC、PR 曲線與少見的正類、用成本在驗證集選門檻、MAE／RMSE／R²、依情境選指標）。頁面的模型當場訓練；引擎與 sklearn.metrics 的混淆矩陣、比率、F2、ROC 與 PR 的每一點、AUC、AP 相同。新單元「評估：分數要看哪一個」。",
+      "pr": "#208",
+      "merged": "22aac59"
     },
     {
       "id": 110,

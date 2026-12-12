@@ -122,7 +122,7 @@
 | 105 | 2026-12-12 | ML16 | `e60030d` | #202 | `d221053` | 見 docs/handoff/TESTING_STATUS.md 的 ML-5a 一節。 |
 | 106 | 2026-12-12 | ML17 | `675d274` | #203 | `07a2958` | 見 docs/handoff/TESTING_STATUS.md 的 ML-5b 一節。 |
 | 107 | 2026-12-12 | ML18 | `b41ba2b` | #205 | `2e28158` | 見 docs/handoff/TESTING_STATUS.md 的 ML-5c 一節。 |
-| 109 | 2026-12-12 | ML19 | `3b02498` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-6a 一節。 |
+| 109 | 2026-12-12 | ML19 | `3b02498` | #208 | `22aac59` | 見 docs/handoff/TESTING_STATUS.md 的 ML-6a 一節。 |
 | 110 | 2026-12-12 | ML20、ML21 | `732bb48` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-6b、ML-6c 兩節。 |
 
 ## 各區域與島嶼
@@ -410,7 +410,7 @@
 | ML16 | k-means 分群 | 完成 | 100% | 活動 clustering-explorer | 通過 | `e60030d` | 已發布 |
 | ML17 | 階層式分群與 DBSCAN | 完成 | 100% | 活動 clustering-explorer | 通過 | `675d274` | 已發布 |
 | ML18 | 主成分分析 PCA | 完成 | 100% | 活動 data-explorer | 通過 | `b41ba2b` | 已發布 |
-| ML19 | 模型評估指標 | 完成 | 100% | 活動 metric-explorer | 通過 | `3b02498` | 已完成（待合併） |
+| ML19 | 模型評估指標 | 完成 | 100% | 活動 metric-explorer | 通過 | `3b02498` | 已發布 |
 | ML20 | 交叉驗證 | 完成 | 100% | 活動 metric-explorer | 通過 | `732bb48` | 已完成（待合併） |
 | ML21 | 不平衡資料處理 | 完成 | 100% | 活動 metric-explorer | 通過 | `732bb48` | 已完成（待合併） |
 | ML22 | 超參數調整 | 規劃中 | 大綱 | — | — | — | 規劃中 |
