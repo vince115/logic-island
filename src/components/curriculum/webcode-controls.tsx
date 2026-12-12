@@ -6,6 +6,7 @@ import { cssValue, designCss, formatValue, isHtmlFragment, isPanel, rangeText } 
 import { withLiveCss } from '@/lib/webcode/live-css';
 import { checkWebExercise, isWebCheck, mergeFiles, WEB_VIEWPORT, type DesignCategory, type TsCompiler, type WebCheck, type WebControl, type WebDesignMode, type WebDesignPanel, type WebDesignState, type WebDesignValue,
   type WebExample, type WebExercise, type WebFilesPart, type WebModulesLoader, type WebRunner, type WebStep, type WebVerdict } from '@/lib/webcode/lesson';
+import { HydrationGate } from './hydration-gate';
 import type { WebDesignShell, WebTokens } from './webcode-lesson';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
@@ -248,6 +249,7 @@ function DesignExerciseBox({ exercise, design, tokens, shell, run, compile, modu
     setAnnounce('已重設：控制項回到練習開始時的值，頁面重新載入。');
   }
   return <div className={activities.builder} data-web-exercise={exercise.id} data-design-mode={design.mode}>
+    <HydrationGate>
     <ModeNote mode={design.mode}/>
     <Workbench id={id} title={exercise.title} design={design} d={d} files={files} reloads={reloads} height={exercise.height} setup={exercise.setup} widths={exercise.widths} states={exercise.states} shell={shell} compile={compile} modules={modules}
       onBack={() => { d.back(); setAnnounce('已回到控制項：CSS 再由控制項產生，手寫的修改已放棄。'); }}/>
@@ -260,6 +262,7 @@ function DesignExerciseBox({ exercise, design, tokens, shell, run, compile, modu
     <ExerciseSteps id={id} exercise={exercise} verdict={verdict} viewport={viewport} what={d.text !== undefined ? '你寫的 CSS ' : '控制項目前產生的 CSS '} tag={tagOf}>
       <CategoryLegend steps={exercise.steps} shell={shell}/>
     </ExerciseSteps>
+    </HydrationGate>
     <ExerciseVerdict announce={announce} verdict={verdict}/>
   </div>;
 }

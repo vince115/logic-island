@@ -82,6 +82,71 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `07a2958`，388，+0）
+
+- **範圍**（coordinator 指定的第一個 PR）：練習與觀念測驗。範例的編輯器、課程頁本身的按鈕、視覺化與探索器（例如 A08 的「自己試試」）是第二個 PR，排在 MD7 之前（盤點見 KNOWN_ISSUES）。課數不變（387）。
+- **缺口的證據**：在 jsdom 裡，水合之前打進 web-code 編輯器的文字，水合時被換回起始內容，沒有錯誤訊息（React 還原受控元件的值）。在 Chromium 上用 main 的建置重現：扣住 web-code 的程式，在 FE15 的編輯器填入參考解答，放行之後編輯器裡是起始內容（桌機 3／3、手機 3／3）。所以 FE15 在 `load` 之後立刻填入的參考解答，可能被當成起始內容檢查（GitHub 完整 E2E 的偶發失敗）。
+- **修正**：`src/components/curriculum/hydration-gate.tsx`，比照個案練習板（MIS-3a）。每一種練習（web-code 的檔案與設計面板、建圖編輯器、SQL、ER、正規化、交易、維運、網路、終端機、LLM、ML、DevOps）的控制項在一個停用的 fieldset 裡，由一段說明描述，水合之後才能用；站內連結進入的頁面一開始就能用。觀念測驗保留每題一個 fieldset（E2E 依這個數題數），每題與「提交答案」各自停用並由測驗的說明描述。
+- **單元測試**：`tests/exercise-hydration-dom.test.tsx` 44 項，15 種（14 種練習的元件與寫法，加上觀念測驗）：伺服器的 HTML 每個控制項都停用、由說明描述（15 項）；練習只多一個 fieldset（14 項）；水合沒有可恢復的錯誤、保留伺服器的節點、之後可以用（15 項）。換回 main 的元件：前兩組 29 項全部失敗，水合的 15 項通過（它們確認加上停用之後水合仍然沒有錯誤）。既有 30 個 DOM 測試檔 462 項通過。
+- **E2E**：新增 `e2e/exercise-hydration.spec.ts`：在網路上扣住程式，FE15 的編輯器、「檢查」與觀念測驗停用並顯示說明；放行之後參考解答通過、「提交答案」由網站處理（網址不變）；SQL 練習（自己的 chunk）同樣。main 的建置上這兩項在桌機與手機都失敗（編輯器是可以用的），修正之後通過。
+- **伺服器的 HTML**（每一堂課的頁面在水合之前，合併 main `d221053` 之後的兩個建置，各 419 頁）：main 上 610 個「檢查」、336 個「檢查答案」、5 個「檢查 ER 模型」、387 個「提交答案」可以按（另有 310 個「檢查」本來就停用）；本分支全部停用（920、336、5、387）。
+- **新的與改過的 E2E 在兩個建置上**（`exercise-hydration`、`reduced-motion`、`case-board-hydration`，桌機與手機，合併 main `d221053` 之後）：main 6 項失敗（扣住程式時編輯器與按鈕可以用；圖的大小晚一個畫面），10 項通過；本分支 16 項全部通過。`case-board-hydration` 只是讓 chunk 的時間可以控制，兩邊都通過。
+- **coordinator 指定的三項 E2E**：
+  - FE15（`webcode-lessons.spec.ts` 的「測試頁面」）：填入改為等編輯器可以用（Playwright 的 `fill` 本來就等），不是加長等待。
+  - FE12（同檔「每個練習的起始內容未通過…」）：等結果的時間改由產品的上限推出：「檢查」依序執行頁面與每個隱藏版本，每次最多 `WEB_LIMITS.timeoutMs`（6 秒），所以是 6 秒 ×（1 + 隱藏版本數）。原本是 5 秒（FE15 那一項是 20 秒）。判斷結果的條件沒有改。等待時間改對之後仍然失敗過一次（`f1916aa` 的完整 E2E，等滿 18 秒，編輯器裡是起始內容）：原因是預覽把鍵盤焦點拿走，不是等待，見 KNOWN_ISSUES；這個 PR 沒有修正它，所以 FE12 仍可能偶發失敗。
+  - `case-board-hydration.spec.ts`「站內連結進入課程」：在第一個頁面之前就扣住練習板的 chunk，確認每個練習板都顯示 Suspense 的備用內容之後才放行；不再依賴 chunk 來得快或慢。
+  - 設計面板的兩項測試原本用「方塊裡的 fieldset」找面板自己的 fieldset，現在多了水合的 fieldset，改成明確排除它（斷言不變）。
+- **逾時訊息**：`TIMEOUT_MESSAGE` 寫出 6 秒與兩種可能（程式停不下來，或裝置當時太忙），請學習者確認程式會結束再檢查一次；隱藏版本逾時（或編譯器失敗）時，在它的「通過／未通過」旁邊說明原因。逾時仍算未通過，6 秒不改。測試先失敗後通過（`webcode-runner` 2 項、`webcode-lesson-dom` 1 項）。
+- **減少動態的轉場**（`globals.css`）：HTML 元素維持原規則（0.01 ms）；圖（`svg` 與裡面的所有元素）的轉場改成 `0s`。動畫沒有改。新增 `e2e/reduced-motion.spec.ts`：改變方框的位置、寬度與圓的半徑之後立刻量，圖裡沒有轉場。main 的建置上桌機與手機都失敗（量到 10、10，`1e-05s`），本分支通過。
+  - **第一版是所有元素都改成 `0s`，已放棄**：完整 E2E 裡 3D 候選頁的 D.3-5b（`candidate-integration.spec.ts`「旋轉中點名牌」那一步）在桌機與手機都逾時；同一台機器、負載約 2～8，main 與第一版的建置各跑兩次：main 只有 #36 的 D.3-5c、D.3-6d 失敗，第一版另外多了 D.3-5b（桌機與手機，兩次都是）。原因：地圖旋轉時 drei 的 `Html` 每個畫面移動島名牌；0.01 ms 的轉場讓名牌每兩個畫面才移動一次（連續 90 個畫面量名牌的位置，相鄰兩個畫面相同：main 89 組中 45 組、有 3 個轉場；第一版 0 組、0 個轉場），Playwright 只點連續兩個畫面位置相同的元素。改測試的點法屬於 3D 那一條線，所以這個 PR 只處理圖（KNOWN_ISSUES）。最後的版本名牌和 main 相同（45／89、3 個轉場），候選頁跑兩次都只有 #36 的兩項。
+- **前後量測**（同一台機器、兩個建置：main `2be3b4a` 與本分支合併 `cf876a7` 之前的最後版本，`globals.css` 之後沒有再改；Chromium，減少動態）：
+
+| 量測 | main | 本分支 |
+|---|---|---|
+| 改變 SVG 方框的位置與寬度、圓的半徑之後立刻量 | 舊的大小；`1e-05s` | 新的大小；圖裡 0 個轉場；`0s` |
+| ML01–ML13 探索器的每一個滑桿與選單（759 次改變），改完立刻數圖裡的轉場 | 3,070 個 | 0 個 |
+| 同上，方框與圓畫出來的大小和屬性不同的個數 | 92 個（ML02 11、ML03 46、ML07 35） | 0 個 |
+| 抽樣 35 堂課（23 堂的圖旁有按鈕，每堂按 8 次，共 184 次），按完立刻數轉場 | 21,915 個，圖裡 0 個 | 21,266 個，圖裡 0 個 |
+
+  - 按鈕那一組的轉場都在 HTML 元素上（按鈕、面板），兩個建置相同；這些圖的按鈕換掉整個元素或改 HTML，不是原地改圖形，所以在圖裡沒有差別。差別出在原地改圖形的圖（ML 的滑桿與選單），以及 SA 線記錄的 SA09／SA11（`.erSvg` 已自己處理）。
+- **版面位移**（CLS，手機，FE15，每次先到 `about:blank` 再全新載入，各 20 次，記下每次位移移動的元素）：兩個建置每次都有 0.018，來自 FE15 範例區的「瀏覽器建立的 DOM 樹」與「事實」兩個面板；偶爾另有 0.26～0.50 的大位移，main 20 次中 5 次（其中 4 次 0.50），本分支 2 次，移動的元素都是範例區（範例的說明、面板與「動手改這個範例」），**水合說明從來不是位移的來源**。這是範例區既有的現象，記進 KNOWN_ISSUES，屬於第二個 PR（範例）。另外 10 堂課（含直接到 `#quiz`）桌機與手機都是 0，只有 FE15 有位移。第一次量測的工具在同一頁換 `#quiz` 不會重新載入，已改正，上面是改正後的數字。
+- **初始 JS**（gzip，合併 main `d221053` 之後的兩個建置）：課程頁 932,467 → 933,214 B（+747 B，+0.08%）；`/` 220,852 → 220,866 B；`/curriculum` 206,591 → 206,604 B。說明文字、停用與測驗焦點的程式在每一頁共用的程式裡。
+- **WebKit**（手機，`load` 之後立刻按 FE01、WEB15 的「檢查」，各 5 次、每次全新的 context）：main 與本分支都是 10／10 有結果。CROSS_BROWSER_ACCEPTANCE §6.5 的 2／5 這次在 main 上沒有重現，所以這一項**不能**當作修正的證據；修正之後的行為（按鈕要等水合）由上面的 Chromium 測試證明。
+- **盤點：練習與測驗以外，水合之前就能操作的控制項**（coordinator 轉達的第 2 點；合併 main `d221053` 之後兩個建置的伺服器 HTML，419 頁，數 `button`、`input`、`select`、`textarea`，排除停用的與在停用 fieldset 裡的，依最近一個有名字的祖先分組，分組是大略的）：main 32,032 個，本分支 14,515 個，剩下的分三類：課程頁本身的按鈕（深度切換、側欄、手機列、狀態、訊息）約 8,400 個；程式範例（語言分頁、工具列、寬度與預設值按鈕、複製，以及 103 頁共 990 個「動手改這個範例」的編輯器）約 4,300 個；視覺化、探索器與其他約 1,800 個。沒有拖放的練習；拖曳只出現在一個探索器（data-explorer 的 `onPointerDown`）。這三類是第二個 PR 的範圍。
+- **觀念測驗快速連按**（驗收時發現，main 也有）：「提交答案」與「重新作答」原本是同一個按鈕元素，按兩次 Enter 或雙擊會交卷之後立刻清掉所有答案與分數。改成兩個元素；交卷後焦點移到結果，重新作答後回到「提交答案」，雙擊的第二下不算。`tests/quiz-dom.test.tsx` 先失敗後通過。
+- **驗收**（coordinator 轉達的第 4 點；本分支的建置，逐步用鍵盤操作：手機 1 倍、手機 CPU 降速 6 倍、桌機 1 倍）：
+  - 水合之前：控制項停用並有說明（降速時看得到，1 倍時第一眼已經可以用）。第一個位元組到可以用：1 倍 0.12～0.35 秒，6 倍 0.6～2.2 秒。
+  - SQL、終端機（OPS04）、建圖編輯器（SA06）、ML（ML01）：三種情況都通過。連按兩次「檢查」只有一個結果；「重設」清掉結果、回到起始內容，再檢查就是起始內容的結果；主控台沒有錯誤。
+  - FE15（web-code）：1 倍都通過；**6 倍沒有通過**：Enter 沒有到達課程頁，沒有開始檢查。
+  - 觀念測驗（FE15）：桌機通過（連按兩次 Enter，分數留著）；**手機 1 倍、6 倍各少選到一題**。
+  - 沒有通過的兩項原因相同：有測試檔的預覽把鍵盤焦點拿走，main 也有，見 KNOWN_ISSUES，排在下一個修正。不能把鍵盤操作說成全部通過。
+- **完整檢查**（隔離副本；main 在檢查期間前進，各項涵蓋的 commit 如下）：
+  - `ddef161`（含 main `4b7f49a`，386 堂）：完整 E2E 桌機＋手機 **1,103 passed／303 skipped／2 failed**，兩個失敗是 `candidate-integration.spec.ts` 的 D.3-5c、D.3-6d，也就是 main 既有的 #36（負載 6.7～14）。
+  - `e6ebe13`（再併入 main `d221053`，387 堂；程式碼沒有重疊，只有 TESTING_STATUS 衝突）：TypeScript 0 個錯誤；ESLint 0 個錯誤、12 個警告（都在這個分支沒有改的檔案）；Vitest 247 個檔案 7,652 項：7,446 passed、0 failed、206 skipped（`python-science` 197 項，本機沒有 numpy，CI 會跑；trials 9 項照舊）；Production build 419 頁；新的與改過的 E2E 16／16；`curriculum`、`ml-lessons`、`phone-controls` 261 passed／1 skipped。完整 E2E 沒有在這個 commit 重跑。
+  - `112b3e7`（再併入 main `07a2958`（ML17，#203），388 堂；只有 TESTING_STATUS 衝突，程式碼沒有重疊）：TypeScript 0 個錯誤；ESLint 0 個錯誤、12 個既有警告；Vitest 249 個檔案 7,701 項：7,477 passed、0 failed、224 skipped（`python-science` 215 項要 numpy，CI 會跑）；Production build 420 頁；相關 E2E 12 個 spec（`exercise-hydration`、`reduced-motion`、`case-board-hydration`、`curriculum`、`webcode-lessons`、`ml-lessons`、`phone-controls`、`select-height`、`sql`、`network-protocol`、`model-diagram`、`case-analysis`，桌機＋手機）781 passed、7 skipped、0 failed。水合之前停用：920 個「檢查」、343 個「檢查答案」、5 個「檢查 ER 模型」、388 個「提交答案」。課程頁初始 JS 932,467 → 933,216 B（+749 B）。完整 E2E 沒有在這個 commit 重跑。
+  - 較早一輪（`f1916aa`，384 堂）的完整 E2E 有 4 項失敗：#36 兩項；FE12（預覽拿走焦點，見 KNOWN_ISSUES）；`hex-camera.spec.ts` 的 D.3-5b 自動旋轉 2.99°／秒（下限 3，那一輪負載 4～15），同一項在兩個建置各重跑 6 次都通過，TEST-COVERAGE 已記錄這組測試在軟體繪圖太慢時會失敗。
+- **沒有涵蓋**：新的兩個 E2E 只在 Chromium 跑（扣住 chunk 用 `page.route`）；Firefox、WebKit 只跑了 FE01、WEB15 那一步；真機、螢幕閱讀器沒有測。自動測試不代表符合任何無障礙規範。
+
+### ML-5b：ENG-ML7b 階層式與密度分群、ML17（2026-12-12，批次 106，`ml/11-density`，從 `ml/10-clustering` 開始、同步到 main `d221053`（#202），387 → 388）
+- 範圍：引擎階段 ENG-ML7b（`src/lib/ml/density.ts`：single／complete／average／ward 的凝聚式分群、切成 k 群、樹狀圖的葉子順序、DBSCAN、k-距離；平手或 `eps` 等於某兩點的距離時查詢拒絕），`clustering-explorer` 多了 hierarchy 與 density 兩種探索器，規格 [ML7B](../curriculum/ML7B_HIERARCHY_DENSITY_EXPLORER.md)；課程 ML17「階層式與密度分群」（60 分鐘，3 個互動、5 個 Python 範例、7 個互動練習、3 個程式練習、8 題測驗），放在單元「分群」。
+- 引擎測試：`ml-density`（18 項）、`hierarchy-density-explorer-dom`（13 項）通過。`python-science`：和 `AgglomerativeClustering` 比對 6 種設定的合併距離（rtol 1e-10）與 k ＝ 2…6 的分法，和 `DBSCAN`、`NearestNeighbors` 比對 4 組 `eps`／`min_samples` 的標籤、核心點（完全相同）與 k-距離（1e-12）。比對前先斷言沒有平手、沒有兩點的距離等於 `eps`；既有的 `shoppers` 資料四捨五入後會平手，所以另做連續值的 `walkers`，沒有放寬比對。ML17 的範例與程式 8 項（兩個雜湊種子、處理器差異檢查）。
+- Gates（隔離副本，`LOGIC_ISLAND_REGIONAL_WORLD=1`）：
+  - TypeScript 0 個錯誤；ESLint 0 個錯誤（12 個既有警告）。
+  - **Vitest**（含科學環境）：248 檔，7642 passed／10 skipped／1 failed：`tests/world-review.test.tsx` 的 release build 一項在 5046 ms 逾時（5000 ms 上限；重跑前量到整台機器的負載平均約 13–14），不是斷言失敗；這個分支沒有改世界頁。單獨重跑那一檔 3 次都通過（那一項 2.0–2.4 秒），沒有改測試或上限。
+  - **Production build** 425 頁，洩題掃描 clean。初始 JavaScript 和 main `d221053`（檔案內容同 `a25bd02`）的 build（424 頁）相比：既有的 387 個課程頁 +0 B，37 頁完全相同，多出 ML17 一頁。
+  - **E2E**（桌機與 iPhone 13，Chromium；`ml-lessons`、`phone-controls`、`select-height`、`curriculum`）：285 passed／1 skipped／0 failed。
+  - ML17 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時的互動時間：190 次互動最慢 27 ms（預算 100 ms）。
+- 看畫面時修正兩處：樹狀圖的說明把閱讀方向寫反；在 k-距離圖挑好的 `eps` 切到 DBSCAN 會跳回預設值，改為各檢視共用。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器、本機的完整 E2E。
+
+### ML-5a 的合併與 Production 驗證（#202，2026-12-12，main `d221053`）
+Vercel 在 `d221053` 部署完成之後（01:16 UTC 確認），對正式網站（只讀取）檢查：
+- ML16 在 1280、375、320 px 都回 200、3 個探索器都載入、沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時 51 次互動最慢 26 ms（預算 100 ms）。
+- E2E（對正式網站，桌機與模擬的 iPhone 13）：`ml-lessons` 的 ML16 共 6 項通過。
+- 全站逐頁（桌機 1280 與模擬的 iPhone 13）：387 堂都回 200、沒有水平溢出；只有 FIX-DSY06 一節列出的 4 堂有主控台錯誤。首頁、`/curriculum`、兩個區域頁都回 200；`/trials` 回 404（Production 沒有開檢定的旗標）。
+- 數值測試規範（ML1B）已在 main 上；它只影響 CI 與課程製作，Production 沒有 Python。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
+
 ### ML-5a：ENG-ML7a k-means 互動與 ML16（2026-12-12，批次 105，`ml/10-clustering`，從 `ml/9-features` `8f5c4ae` 開始、同步到 main `4b7f49a`（#201），386 → 387）
 - 範圍：引擎階段 ENG-ML7a（`src/lib/ml/cluster.ts`：Lloyd 的指派與更新、一樣近時給編號小的群、課程指定的起點或每一步抽一個候選的 k-means++、多次起點取慣性最小、標準化、慣性、輪廓係數、k ＝ 1…8 的手肘；平手、空群、重來時慣性一樣但分法不同時查詢拒絕），新的活動 `clustering-explorer` 與 cluster 探索器（一步一步、手肘圖、輪廓係數、資料表，由 `ml-entry` 延遲載入），規格 [ML7A](../curriculum/ML7A_CLUSTERING_EXPLORER.md)；課程 ML16「k-means 分群」（60 分鐘，3 個互動、5 個 Python 範例、7 個互動練習、3 個程式練習、8 題測驗），新單元「分群：讓資料自己長出群」。
 - 引擎測試：`ml-cluster`（15 項）、`cluster-explorer-dom`（8 項）、`ml-engine` 通過。`python-science`：引擎和 `KMeans`（同一個起點、`n_init=1`、`algorithm="lloyd"`、`tol=0`）比對標籤、中心、慣性、輪數與 `silhouette_samples`，五種設定都在 1e-12 以內，比對前先斷言 `clusteringDoubt` 為空；`StandardScaler` 一項；ML16 的範例與程式 8 項。

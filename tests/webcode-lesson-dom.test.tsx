@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebExampleView, WebExerciseBox, WebSolution } from '@/components/curriculum/webcode-lesson';
-import { TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebExercise, type WebModulesLoader, type WebReport, type WebRun, type WebRunner, type WebTestReport } from '@/lib/webcode/lesson';
+import { HIDDEN_TIMEOUT_MESSAGE, TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebExercise, type WebModulesLoader, type WebReport, type WebRun, type WebRunner, type WebTestReport } from '@/lib/webcode/lesson';
 import { moduleSupport } from '@/lib/webcode/modules-frame';
 import { HARNESS_TESTS } from '@/lib/webcode/tests-frame';
 import { TEST_SUPPORT } from '@/components/curriculum/webcode-tests';
@@ -282,6 +282,16 @@ describe('WebExerciseBox', () => {
     expect(steps).toEqual(['檢查：按下之前是空的', '操作：點擊 #go', '檢查：按下之後向輸入框裡的名字打招呼', '操作：在 #name 輸入「阿明」', '操作：點擊 #go', '檢查：改了名字再按，招呼跟著改']);
     expect(screen.getByText('「檢查」會把你目前的檔案載入一份全新的頁面（寬 600px、高 400px），依序做下面的事，只看結果，不看寫法。')).toBeTruthy();
     expect(screen.getByText('隱藏的檢查：換一份頁面資料（另一個預設名字）再做一次，只顯示通過與否。')).toBeTruthy();
+  });
+  it('FIX-HYDRATION: a hidden check that timed out says why it failed', async () => {
+    let n = 0;
+    const run: WebRunner = () => n++ === 0 ? Promise.resolve(result([true, true, true, true, true, true])) : Promise.reject(new Error('timeout'));
+    render(<WebExerciseBox exercise={greetExercise()} run={run}/>);
+    fireEvent.click(screen.getByRole('button', { name: '檢查' }));
+    await screen.findByText(/還沒通過：1 項未通過。/);
+    const hidden = screen.getByText(/^未通過：隱藏的檢查：換一份頁面資料（另一個預設名字）/).closest('li')!;
+    expect(hidden.getAttribute('data-ok')).toBe('false');
+    expect(hidden.textContent).toBe(`未通過：隱藏的檢查：換一份頁面資料（另一個預設名字）再做一次，只顯示通過與否。　${HIDDEN_TIMEOUT_MESSAGE}`);
   });
   it('checks the edited files with the runner and announces each result, what was found, and the hidden check', async () => {
     const pages: Parameters<WebRunner>[0][] = [];

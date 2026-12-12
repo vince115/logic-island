@@ -36,7 +36,7 @@
 | ML14 SVM | 2、3 | ME3 | `classification-explorer` | 標準 | ML09 | 可。簡化 SMO 的邊界與 scikit-learn 幾乎相同（§4.4）；正式版改用收斂條件嚴謹的內點法，和 scikit-learn 的 SVC 比對 15 組（[ML5A](ML5A_SVM_EXPLORER.md) §10） |
 | ML15 特徵工程 | 2、3 | ME4 | `data-explorer` | **科學** | ML04 | 可。已發布（批次 102，ENG-ML6a 的 feature 探索器，[ML6A](ML6A_FEATURE_EXPLORER.md)）：日期與文字的特徵、分箱、交互作用、平滑的目標編碼與它的洩漏、過濾法、前向選擇與 Lasso；引擎和 `KBinsDiscretizer`、`TargetEncoder`、pandas、`f_regression`、`Lasso` 比對。範例要用 pandas 與 scikit-learn，所以是科學環境 |
 | ML16 k-means | 1、2、3 | ME5 | `clustering-explorer` | **科學** | ML04 | 可。已發布（批次 105，ENG-ML7a 的 cluster 探索器，[ML7A](ML7A_CLUSTERING_EXPLORER.md)）：逐步指派與更新、縮放、手肘法與輪廓係數、k-means++ 與多次起點、k-means 切不開的形狀 |
-| ML17 階層式與 DBSCAN | 1、2、3 | ME5 | `clustering-explorer` | 標準 | ML16 | 可 |
+| ML17 階層式與 DBSCAN | 1、2、3 | ME5 | `clustering-explorer` | **科學** | ML16 | 可。已發布（批次 106，ENG-ML7b 的 hierarchy 與 density 探索器，[ML7B](ML7B_HIERARCHY_DENSITY_EXPLORER.md)）：一次合併一對、樹狀圖與切點、四種 linkage、DBSCAN 的核心點／邊界點／雜訊、k-距離圖、三種方法的取捨 |
 | ML18 PCA | 2、3 | ME5 | `data-explorer` | 標準 | ML04 | 可＊。重用 `src/lib/llm/embedding.ts` 的 PCA；t-SNE／UMAP 只作概念比較 |
 | ML19 評估指標 | 1、2 | ME6 | `metric-explorer` | — | ML09 | 可。混淆矩陣、門檻、ROC／PR |
 | ML20 交叉驗證 | 2、3 | ME6 | `metric-explorer` | 標準 | ML19 | 可。**OPS09 的先修** |
