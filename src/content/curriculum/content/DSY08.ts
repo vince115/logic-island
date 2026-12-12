@@ -282,15 +282,15 @@ const snippets: CaseScenario = {
     ],
   }],
   cards: [
-    { id: 'c-cart', text: '範例 1，加入購物車：`<tide-button variant="primary">加入購物車</tide-button>`' },
-    { id: 'c-latte', text: '範例 2，拿鐵做好了：`<tide-dialog><h2 slot="title">你的拿鐵做好了</h2><p slot="body">請到 2 號櫃台取餐，取餐號碼 A27。</p></tide-dialog>`' },
-    { id: 'c-clear', text: '範例 3，清空購物車：`<tide-dialog is-danger><h2 slot="title">清空購物車？</h2><p slot="body">3 本書會全部移除，無法復原。</p><div slot="actions"><tide-button variant="danger">清空購物車</tide-button></div></tide-dialog>`' },
-    { id: 'c-delete', text: '範例 4，刪除地址：`<tide-dialog tone="danger"><h2 slot="title">刪除這個地址？</h2>…其餘和範例 2 相同…</tide-dialog>`' },
-    { id: 'c-low', text: '範例 5，品項快賣完：`<tide-dialog tone="warning"><p slot="body">島嶼拿鐵只剩 2 份。</p></tide-dialog>`' },
-    { id: 'c-later', text: '範例 6，稍後再看：`<button class="btn btn--quiet"><span class="btn__label">稍後再看</span></button>`' },
+    { id: 'c-latte', text: '範例 1，拿鐵做好了：`<tide-dialog><h2 slot="title">你的拿鐵做好了</h2><p slot="body">請到 2 號櫃台取餐，取餐號碼 A27。</p></tide-dialog>`' },
+    { id: 'c-text', text: '範例 2，危險按鈕：`<tide-button variant="danger">按鈕文字</tide-button>`' },
+    { id: 'c-later', text: '範例 3，稍後再看：`<button class="btn btn--quiet"><span class="btn__label">稍後再看</span></button>`' },
+    { id: 'c-cart', text: '範例 4，加入購物車：`<tide-button variant="primary">加入購物車</tide-button>`' },
+    { id: 'c-clear', text: '範例 5，清空購物車：`<tide-dialog is-danger><h2 slot="title">清空購物車？</h2><p slot="body">3 本書會全部移除，無法復原。</p><div slot="actions"><tide-button variant="danger">清空購物車</tide-button></div></tide-dialog>`' },
+    { id: 'c-low', text: '範例 6，品項快賣完：`<tide-dialog tone="warning"><p slot="body">島嶼拿鐵只剩 2 份。</p></tide-dialog>`' },
     { id: 'c-send', text: '範例 7，送出訂單：`<tide-button variant="primary"><img src="/docs-site/demo/bag.svg" alt="">送出訂單</tide-button>`' },
-    { id: 'c-text', text: '範例 8，危險按鈕：`<tide-button variant="danger">按鈕文字</tide-button>`' },
-    { id: 'c-save', text: '範例 9，收藏書評：`<tide-button variant="quiet" size="small">收藏書評</tide-button>`' },
+    { id: 'c-save', text: '範例 8，收藏書評：`<tide-button variant="quiet" size="small">收藏書評</tide-button>`' },
+    { id: 'c-delete', text: '範例 9，刪除地址：`<tide-dialog tone="danger"><h2 slot="title">刪除這個地址？</h2>…其餘和範例 1 相同…</tide-dialog>`' },
   ],
 };
 const SNIPPETS: Record<string, string> = {
@@ -309,7 +309,7 @@ const snippetsExercise: CaseExercise = {
     '把每一段用到的標籤、屬性與檔案，和規格表對一次：表上沒有的，是舊的，還是別人不該知道的內部名稱？',
     '想像自己在島嶼咖啡的專案裡：範例 7 的圖片路徑，在那裡找得到嗎？',
   ],
-  explanation: '可以直接複製的三段：範例 1、範例 2、範例 9。範例 2 沒有按鈕、也沒有寫 `tone`，看起來像沒寫完，但 `actions` 與 `tone` 都不是必填，`title` 與 `body` 都在，貼上就能用；範例不必把每個屬性都寫一遍，只寫這個情況需要的，讀者才看得出重點。不完整的兩段：範例 4 用「其餘相同」省略，必填的內文沒有寫出來，貼的人得自己去另一段找；範例 5 沒有必填的 `title`，對話框就沒有名稱（DSY06）。不是現行的規格：範例 3 的 `is-danger` 已經由 `tone="danger"` 取代，元件不認得它，畫面上只會是一個普通的對話框，也不會出現錯誤訊息，所以最難發現。用了不公開的東西的兩段：範例 6 抄了按鈕內部的 HTML 與 class，現在看起來一樣，但下次元件改了內部的寫法，這個按鈕不會跟著變；範例 7 的圖片放在文件站自己的資料夾，咖啡的專案裡沒有這個檔案。內容不真實：範例 8 的「按鈕文字」會有人忘了改，就這樣上線；它也沒示範怎麼寫出結果，應該用「刪除地址」這樣真的會出現的字。',
+  explanation: '可以直接複製的三段：範例 1、範例 4、範例 8。範例 1 沒有按鈕、也沒有寫 `tone`，看起來像沒寫完，但 `actions` 與 `tone` 都不是必填，`title` 與 `body` 都在，貼上就能用；範例不必把每個屬性都寫一遍，只寫這個情況需要的，讀者才看得出重點。不完整的兩段：範例 9 用「其餘相同」省略，必填的內文沒有寫出來，貼的人得自己去另一段找；範例 6 沒有必填的 `title`，對話框就沒有名稱（DSY06）。不是現行的規格：範例 5 的 `is-danger` 已經由 `tone="danger"` 取代，元件不認得它，畫面上只會是一個普通的對話框，也不會出現錯誤訊息，所以最難發現。用了不公開的東西的兩段：範例 3 抄了按鈕內部的 HTML 與 class，現在看起來一樣，但下次元件改了內部的寫法，這個按鈕不會跟著變；範例 7 的圖片放在文件站自己的資料夾，咖啡的專案裡沒有這個檔案。內容不真實：範例 2 的「按鈕文字」會有人忘了改，就這樣上線；它也沒示範怎麼寫出結果，應該用「刪除地址」這樣真的會出現的字。',
   mistakes: [
     { answer: { ...SNIPPETS, 'c-latte': 'partial' }, rule: 'classify.category', why: '沒有按鈕、沒有 `tone`，就以為沒寫完：規格表上必填的只有 `title` 與 `body`，其他都有預設值。完整的意思是貼上就能用，不是把每個屬性都寫出來。' },
     { answer: { ...SNIPPETS, 'c-later': 'copy' }, rule: 'classify.category', why: '貼上去看起來一模一樣，就以為可以複製：它抄的是按鈕內部的 HTML 與 class，規格沒有答應這些名字不會改。元件下一次改版，這個按鈕會停在舊的樣子。' },

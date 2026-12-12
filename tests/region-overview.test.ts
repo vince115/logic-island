@@ -62,12 +62,14 @@ describe('region overview', () => {
     // 80 lessons, then PL01–PL20 (course production batches 1–5) and CN01–CN20 (CN-1 to CN-5): PL and CN link to their syllabus like the other open islands.
     // SA-1: + SA01–SA05 (120 → 125), and SA links to its syllabus too. MIS-1: + MIS01–MIS03 (125 → 128), and MIS links
     // to its syllabus too: every island of the region does. MIS-2: + MIS04–MIS05 (128 → 130). SA-2a: + SA06 (130 → 131). MIS-3: + MIS06–MIS09 (131 → 135). MIS-4b: + MIS10–MIS14 (135 → 140). SA-2b: + SA07 (140 → 141). SA-2c: + SA08–SA09 (141 → 143). SA-3: + SA10–SA11 (143 → 145). SA-4: + SA12–SA16 (145 → 150). SA-5 and SA-6: + SA17–SA20 (150 → 154).
-    expect(cs).toMatchObject({ status: 'available', islandCount: 8, lessonCount: 160, published: openInRegion('cs') });
+    // MIS-5: + MIS20, the region's last planned lesson: 程式與資訊群島 is complete (160 of 160).
+    expect(cs).toMatchObject({ status: 'complete', islandCount: 8, lessonCount: 160, published: 160 });
+    expect(openInRegion('cs')).toBe(160);
     expect(cs.ungrouped.filter(i => i.href).map(i => i.code)).toEqual(['F', 'DS', 'AL', 'PL', 'DB', 'CN', 'SA', 'MIS']);
     // MIS-1: path D (企業資訊系統) is the one path through MIS01–MIS03, so they count as open there (49 → 52 of 84).
     // MIS-2: + MIS04–MIS05, on path D alone too (52 → 54 of 84). SA-2a: + SA06, on paths B and D (D: 54 → 55 of 84).
     // MIS-3: + MIS06–MIS09, on path D alone (55 → 59 of 84). MIS-4b: + MIS10–MIS14, on path D alone (59 → 64 of 84). SA-2b: + SA07, on paths B and D (D: 64 → 65 of 84). SA-2c: + SA08–SA09, on the same two paths (D: 65 → 67 of 84). SA-3: + SA10–SA11, on the same two paths (D: 67 → 69 of 84). SA-4: + SA12–SA16, on the same two paths (D: 69 → 74 of 84). SA-5 and SA-6: + SA17–SA20, on the same two paths (D: 74 → 78 of 84).
-    expect(cs.paths.find(p => p.id === 'D-enterprise-information-systems')).toMatchObject({ lessonCount: 84, publishedLessons: openOnPath('D-enterprise-information-systems'), learnable: false });
+    expect(cs.paths.find(p => p.id === 'D-enterprise-information-systems')).toMatchObject({ lessonCount: 84, publishedLessons: openOnPath('D-enterprise-information-systems'), learnable: true }); // MIS-5: 84 of 84
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS01', 'MIS02', 'MIS03'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS04', 'MIS05'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS06', 'MIS07', 'MIS08', 'MIS09'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
@@ -76,6 +78,8 @@ describe('region overview', () => {
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS15', 'MIS16'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     // MIS-4b of 2026-12-12: + MIS17–MIS19, on path D alone.
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS17', 'MIS18', 'MIS19'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
+    // MIS-5: + MIS20, on path D alone: all of it is published.
+    expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.includes('MIS20')).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     // SA-2a: SA06 is on paths B (軟體工程, 71 → 72 of 86) and D, both in this region.
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.includes('SA06')).map(p => p.id)).toEqual(['B-software-engineering', 'D-enterprise-information-systems']);
     // SA-2b: SA07 is on the same two paths (B: 72 → 73 of 86).
@@ -128,7 +132,7 @@ describe('region overview', () => {
   });
 
   it('entries for the home page and /curriculum: every region in order, each to its own overview', () => {
-    expect(regionEntries().map(r => [r.id, r.href, r.status])).toEqual([['cs', '/regions/cs', 'available'], ['ai', '/regions/ai', 'available'], ['design', '/regions/design', 'available'], ['web', '/regions/web', 'complete'], ['sys', '/regions/sys', 'available']]); // UI-1: design planned → available
+    expect(regionEntries().map(r => [r.id, r.href, r.status])).toEqual([['cs', '/regions/cs', 'complete'], ['ai', '/regions/ai', 'available'], ['design', '/regions/design', 'available'], ['web', '/regions/web', 'complete'], ['sys', '/regions/sys', 'available']]); // UI-1: design planned → available; MIS-5: cs complete
     expect(regionHref('ai')).toBe('/regions/ai');
     expect(isRegionId('ai')).toBe(true);
     expect(isRegionId('labs')).toBe(false);
