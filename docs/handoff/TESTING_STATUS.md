@@ -104,6 +104,31 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### MIS-4b：CA11 與 MIS17–MIS19（2026-12-12，批次 104，`mis/4b-ca11`，從 main `4b7f49a` 開始、併入 main `512a44da`，389 → 392）
+
+- **引擎階段 CA11 與三堂課**：MIS17 IT 專案組合與投資評估、MIS18 數位轉型、MIS19 資訊系統成敗個案分析（管理資訊系統島 16 → 19／20）。沒有新的能力、活動或套件。實作紀錄在 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §21，課程內容在 [INFORMATION_SYSTEMS_ISLAND](../curriculum/INFORMATION_SYSTEMS_ISLAND.md)。
+- **引擎測試**：`case-portfolio` 24 項、`case-portfolio-dom` 5 項。故意改壞 18 處，第一輪抓到 17 處，補一個測試之後 18 處都抓到（§21.1）。
+- **載入前不能操作**：投資組合在個案練習板的停用 fieldset 裡，沒有另外包 `HydrationGate`。`case-board-hydration-dom` 加上 MIS17 的投資組合（24 項），另加一項瀏覽器測試（扣住練習的程式）。故意改壞兩種寫法，DOM 測試都抓到（MIS0 §21.1）。
+- **改到的既有測試**（同樣嚴格）：
+  - `dsy-capability`、`ixd-capability` 的已建階段清單加上 CA11。
+  - 列舉課程的測試與路由快照加上 MIS17–MIS19；路由快照只多了三個網址，兩種旗標設定都一樣。
+  - `mis-capability` 用來示範「沒有對應列」的課由 MIS17 改成 MIS20；另加一項新測試：新課的分類題不依類別分組，測驗裡正確選項最長的題目不超過一半。這項測試先在 MIS17 的草稿上失敗，改好後通過。
+- **`world-review` 的頁面載入移到 `beforeAll`**（協調者 2026-12-12 同意）：第一次載入世界頁面會載入全部課程，原本算在第一項測試的 5 秒內。斷言、測試的 5 秒上限與 hook 的預設 10 秒上限都沒有改。
+  - 清掉 Vitest 快取、單獨執行，前後各 3 次：「the release build…」由 4,598／4,389／4,344 ms 變成 2／3／3 ms；載入在 `beforeAll` 裡，量到 4.6 與 5.2 秒。
+  - 仍有極限：同時跑 24 個佔滿 CPU 的程序（12 核）時，修正前 3 次都有 2 項逾時；修正後 3 次都是 `beforeAll` 超過 10 秒，整個檔案失敗。餘裕約由 0.5 秒變成 5 秒，不是完全不會逾時。
+- **校對**：我以獨立的程式重算 MIS17 的 NPV、ROI、回收期、八個可行組合與評分，手算 MIS18、MIS19 的數字，都相同。改了三處：分類題的項目打散、兩題測驗的正確選項縮短、MIS19 一句話。
+- **全套檢查**（隔離副本，只開 `LOGIC_ISLAND_REGIONAL_WORLD=1`）。分兩步，因為合併期間 main 又前進：
+  - **併入 main `512a44da`（#207）之後**：TypeScript 通過；ESLint 0 錯誤、12 個警告；Vitest **253 檔、7,612 通過、0 失敗、235 略過**；兩個建置都成功（main 426 頁、分支 429 頁）；私有題庫外洩掃描 clean。略過的是需要 Python 科學套件的檢查（這台機器沒有安裝，CI 會跑）和 9 項依私有題庫有無而定的測試。
+  - **併入 main `2e281587`（#205，ML18）之後**跑完整 E2E：1,446 項（桌機與模擬手機），**只有 2 項失敗**，是已知的 issue #36（`candidate-integration` D.3-5c、D.3-6d，桌機）。#207 只改課程驗證的快取與一個單元測試，協調者同意不必再跑一次。
+    - 這次的通過與略過各幾項沒有留下：執行途中我改了檢查用的腳本，文字紀錄被蓋掉。失敗的項目取自 Playwright 自己的 `.last-run.json`，再用測試 id 對回名稱。
+  - 更早一次完整 E2E（併入 main `3f2c4372` 之後）是 1,196 通過、233 略過、3 失敗：同樣的 2 項，加上 `hex-camera` D.3-5b（自動旋轉約每秒 6°）量到每秒 1.71°，下限是 3。當時另有其他工作佔用 CPU（負載約 11–15，12 核）。
+    - 三項各單獨重跑 5 次：D.3-5c 與 D.3-6d 在 main 與這個分支都是 5 次失敗；D.3-5b 兩邊都 5 次通過，後來的完整 E2E 也通過。
+    - GitHub 的 runner 也出現過同一種 D.3-5b 失敗（每秒 1.87–2.31°），併入 issue #36 一起查；沒有改測試。
+  - 初始 JavaScript：既有的頁面都沒有增加。`schema.ts` 會經由 `lib/case/validate.ts` 引用 CA11 的 `portfolio.ts`；它只有函式，沒有載入時的計算或表格，建置之後也不在課程頁的初始 script 裡（查了 MIS17 與另一堂課）。
+  - 載入前不能操作：`case-board-hydration-dom` 與 `case-portfolio-dom` 通過；`e2e/case-board-hydration.spec.ts`（含 MIS17 的投資組合）桌機與手機都通過。`world-review` 清掉快取後單獨執行也通過。
+- **用眼睛看過**（建置後的網站，1280 px 與模擬的 375 px）：三堂課都回 200，沒有水平捲動、console 錯誤、被截斷的格子或未轉換的 Markdown；投資組合的練習板選了超過預算的組合時寫出「（超過預算）」與違反的條件；MIS18 的方格與折線圖、MIS19 的問卷表格也看過。
+- **沒有涵蓋**：Firefox、WebKit、螢幕閱讀器與真機。
+
 ### ML-5c：ENG-ML7c 主成分分析、ML18、ML 探索器在水合之前停用（2026-12-12，批次 107，`ml/12-pca`，同步到 main `3f2c4372`（#204），388 → 389）
 - 範圍：引擎階段 ENG-ML7c（`src/lib/ml/pca.ts`），`data-explorer` 多了 pca 探索器，規格 [ML7C](../curriculum/ML7C_PCA_EXPLORER.md)；課程 ML18「主成分分析 PCA」；ML 探索器共用的 `ExplorerGate`（ML7C §3），涵蓋 ML01–ML18。
 - **水合之前停用**：
@@ -202,6 +227,15 @@ Vercel 在 `d221053` 部署完成之後（01:16 UTC 確認），對正式網站�
   - ML16 在 1280、375、320 px 沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時，51 次互動最慢 26 ms（預算 100 ms）。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### MIS-4a 的合併與 Production 驗證（#201，2026-12-12，main `4b7f49a`）
+
+Vercel 在 `4b7f49a` 部署完成之後（00:21 UTC），對正式網站（只讀取）檢查，全部通過：
+
+- 檢查程式（桌機 1280 px、模擬的 iPhone 13、320 px）：66 項。MIS15、MIS16 都回 200，標題正確，練習板載入，沒有未轉換的 Markdown，沒有水平捲動，也沒有 console 或頁面錯誤。
+- MIS16 的法規說明在三種寬度都看得到。標題是「法規內容需要合格的專業人士審閱」，內文寫明要由具備資格的法律專業人士審閱、不是法律意見、以官方公布的條文為準，以及內容檢視日期 2026-12-12。頁面上有權威來源（全國法規資料庫、EUR-Lex、Regulation (EU) 2016/679）、適用的法域與本課的範圍，沒有條號。
+- E2E（對正式網站，桌機與手機）：`case-analysis` 裡 MIS15、MIS16（只用鍵盤填入參考解答，375 px 不水平捲動）與島嶼清單，6 項通過。`/learn` 與 `/curriculum` 寫 386 堂，兩堂從 `/curriculum` 連得到。
+- 沒有涵蓋：Firefox、WebKit、螢幕閱讀器與真機。
+
 ### MIS-4a：MIS15–MIS16（2026-12-12，批次 103，`mis/4-portfolio`，從 main `cf876a7` 開始、併入 main `2d9e299`，384 → 386）
 
 - **兩堂課**：MIS15 資訊安全管理與風險、MIS16 資訊倫理、隱私與法規（管理資訊系統島 14 → 16／20）。只用已建好的引擎階段（CA1、CA2、CA7、CA8），沒有新的能力、活動、引擎階段或套件。規格在 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §19，實作紀錄在 §20，課程內容在 [INFORMATION_SYSTEMS_ISLAND](../curriculum/INFORMATION_SYSTEMS_ISLAND.md)。**MIS16 待合格的專業人士審閱**（見 KNOWN_ISSUES）。
@@ -278,7 +312,6 @@ Vercel 在 `cf876a7` 部署完成之後（21:43 UTC），對正式網站（只�
 - 沒有改的課同時檢查：SA06、SA08–SA15、MIS04 的編輯器照舊；首頁、`/curriculum`、SA01、SA16、F03、ML11 不下載編輯器。
 - E2E（對正式網站，桌機與手機）：`model-diagram` 40 項通過，涵蓋 SA20 與 SA09–SA11 的回歸；`case-analysis` 裡 SA12、SA14–SA20、島嶼清單與時程探索器（只用鍵盤）20 項通過；`curriculum` 8 項通過。
 - 沒有涵蓋：Firefox、WebKit（只在建置上跑過，見〈CA6 ＋ SA-5、SA-6〉）、螢幕閱讀器與真機。
-
 
 ### CA6 ＋ SA-5、SA-6：時程引擎（CA6）、SA17–SA20（2026-12-12，批次 100，`sa/ca6-engine`，疊在 `sa/md6-engine` 上、同步到 main `2be3b4a`，378 → 382）
 

@@ -13,7 +13,7 @@ import { curriculum, lessons } from '@/content/curriculum';
  * learner opened a hint and focused it, keeps the heading and the sidebar as the same nodes, the hint open, the focus
  * where it was and the hint where it was on screen; reloading without the failure brings the board back. A reload, a
  * client-side navigation (the boundary's fallback shows until the chunk is there) and back/forward all give a working
- * board.
+ * board. CA11's portfolio (MIS17) is held the same way: no project can be chosen before the board is loaded.
  */
 const sa01 = lessons.find(l => l.lessonId === 'SA01')!, path = `/curriculum/${sa01.slug}`;
 const cases = curriculum.contents.SA01!.cases!;
@@ -108,6 +108,55 @@ test('載入很慢（CPU ×4、練習的程式晚約 2 秒）：載入前每個�
     // disposed response failed the test after all of its checks had passed). 'wait' does not swallow a handler's error,
     // and the console output they cause is still checked below. On a failed check, release() first, so the held chunk's
     // handler can finish instead of waiting for the checks forever.
+    release();
+    await page.unrouteAll({ behavior: 'wait' });
+  }
+  expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
+});
+
+test('投資組合（CA11，MIS17）：載入前每個專案的選單都停用，點擊與鍵盤都改不了選擇與合計；載入後選擇才算進合計並能檢查', async ({ page }) => {
+  chromiumOnly(page, '以 page.route 延後練習的程式，只在 Chromium 驗證過');
+  test.setTimeout(90_000);
+  const errors = watch(page);
+  const lesson = lessons.find(l => l.lessonId === 'MIS17')!, e = curriculum.contents.MIS17!.cases!.exercises.find(x => x.kind === 'portfolio')!;
+  if (e.kind !== 'portfolio') throw new Error('MIS17 has no portfolio exercise');
+  // The board's chunk is held until the checks below have run.
+  let release!: () => void, held = 0;
+  const checked = new Promise<void>(r => { release = r; });
+  await page.route('**/*.js', async route => {
+    const response = await route.fetch();
+    if ((await response.text()).includes(MARK)) { held++; await checked; }
+    await route.fulfill({ response });
+  });
+  try {
+    await page.goto(`/curriculum/${lesson.slug}`, { waitUntil: 'domcontentloaded' });
+    const box = page.locator('main').getByRole('article', { name: e.title, exact: true });
+    const choices = box.getByRole('combobox'), totals = box.getByRole('table', { name: /^你目前選的組合/ }).getByRole('cell');
+    await expect.poll(() => held, { message: 'the board chunk is being held' }).toBeGreaterThan(0);
+    await expect(choices).toHaveCount(e.items.length);
+    await expect(box.getByText(LOADING)).toBeVisible();
+    await expect(box.locator('select, input, textarea, button').and(page.locator(':enabled'))).toHaveCount(0);
+    // A learner's click and keys on a project's select change nothing.
+    const first = choices.first();
+    await first.scrollIntoViewIfNeeded();
+    const at = (await first.boundingBox())!;
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(first).not.toBeFocused();
+    await expect(first).toHaveValue('');
+    await expect(totals).toHaveText(['0', '5,000,000', '0']);
+    await expect(box.getByRole('status')).toHaveText('');
+    release();
+    // Loaded: the same select works, the totals follow, and 「檢查」 grades the choice.
+    await expect(first).toBeEnabled({ timeout: 30_000 });
+    await expect(box.getByText(LOADING)).toHaveCount(0);
+    await expect(first).toHaveValue('');
+    await first.selectOption('yes');
+    await expect(totals.first()).toHaveText('3,000,000');
+    await box.getByRole('button', { name: '檢查' }).click();
+    await expect(box.getByRole('status')).toHaveText(START);
+  } finally {
     release();
     await page.unrouteAll({ behavior: 'wait' });
   }

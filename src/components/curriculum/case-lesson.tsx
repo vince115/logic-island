@@ -3,9 +3,10 @@ import { blanksOf, cardText, caseValueText, correctOption, decisionBlanks, matri
 import { analyzeDecisionTable, comboText, actionsText } from '@/lib/case/decision';
 import { derivedText, resolveScenario } from '@/lib/case/derive';
 import { analyzeFinance, rateText } from '@/lib/case/finance';
+import { analyzePortfolio, groupedText, portfolioBudget, portfolioItems, totalText } from '@/lib/case/portfolio';
 import { caughtRows, qualityRuleById, qualityRuleText, rowKeys } from '@/lib/case/quality';
-import { caseQueryValue, decisionTableById, NEVER_PAYS_BACK } from '@/lib/case/query';
-import { toDecimal, type Rat } from '@/lib/case/rational';
+import { caseQueryValue, decisionTableById, NEVER_PAYS_BACK, scoreColumns } from '@/lib/case/query';
+import { add, toDecimal, ZERO, type Rat } from '@/lib/case/rational';
 import { isSupplyTable } from '@/lib/case/supply';
 import type { CaseExercise, CaseFinance, CaseLessonContent, CaseScenario, CaseTable, DecisionTable, DerivedColumn } from '@/lib/case/types';
 import { queryColumns } from '@/lib/case/validate-stages';
@@ -31,6 +32,8 @@ import styles from './curriculum.module.css';
  * supply tables resolveScenario appends) is drawn only by a worked example, with the lazily loaded explorer, and an
  * exercise that asks about the run says the numbers come from the rules, not from a table on the page. CA6: a schedule's
  * and a velocity's computed tables likewise (case-schedule.tsx).
+ * MIS-4b (CA11): several cash flows are drawn one table each, under their labels; a portfolio's reference lists every best
+ * portfolio with its totals, and a lesson with one says once, above its exercises, how a portfolio is checked.
  */
 
 /** The decision-table cells exercises leave blank, by scenario: a scenario's table shows them as ？. */
@@ -48,18 +51,18 @@ export function hiddenCells(c: CaseLessonContent): Map<string, Set<string>> {
 const money = (s: string) => s.replace(/^-/, '−').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const whole = (r: Rat) => money(toDecimal(r, 0));
 
-function FinanceView({ finance }: { finance: CaseFinance }) {
+function FinanceView({ finance, label }: { finance: CaseFinance; label?: string }) {
   const f = finance.worked ? analyzeFinance(finance) : undefined;
   const t = f?.cumulative.findIndex(c => c.n >= 0n) ?? -1;
   return <>
-    <ScrollTable label="現金流量表"><table className={styles.table}>
-      <caption>現金流量（單位：元；第 0 年是期初投資；折現率 {rateText(finance.rateBasisPoints)}）</caption>
+    <ScrollTable label={label ? `「${label}」的現金流量表` : '現金流量表'}><table className={styles.table}>
+      <caption>{label ? `「${label}」的現金流量` : '現金流量'}（單位：元；第 0 年是期初投資；折現率 {rateText(finance.rateBasisPoints)}）</caption>
       <thead><tr><th scope="col">年</th><th scope="col">成本</th><th scope="col">效益</th>
         {f && <><th scope="col">淨現金流量</th><th scope="col">累計</th><th scope="col">折現值</th></>}</tr></thead>
       <tbody>{finance.years.map((y, i) => <tr key={i}><th scope="row">第 {i} 年</th><td>{money(String(y.cost))}</td><td>{money(String(y.benefit))}</td>
         {f && <><td>{whole(f.net[i])}</td><td>{whole(f.cumulative[i])}</td><td>{whole(f.discounted[i])}</td></>}</tr>)}</tbody>
     </table></ScrollTable>
-    {f && <ul className={styles.list}>
+    {f && <ul className={styles.list} aria-label={label ? `「${label}」的回收期、ROI 與 NPV` : undefined}>
       <li>回收期：{f.payback ? <>累計在第 {t} 年首次不小於 0，{t === 0 ? '第 0 年就已回收：0 年' : <>（{t} − 1）＋ {whole(f.cumulative[t - 1]).replace('−', '')} ÷ {whole(f.net[t])} ＝ {toDecimal(f.payback, 1)} 年（四捨五入到一位小數）</>}</> : `${NEVER_PAYS_BACK}（累計一直小於 0）`}。</li>
       <li>ROI：{f.roi ? <>（效益合計 {whole(f.totalBenefit)} − 成本合計 {whole(f.totalCost)}）÷ {whole(f.totalCost)} × 100% ＝ {toDecimal(f.roi, 1)}%（四捨五入到一位小數）</> : '沒有成本，ROI 無法計算'}。</li>
       <li>NPV：每年的淨現金流量 ÷（1 ＋ {rateText(finance.rateBasisPoints)}）的年數次方，再全部加總（以分數精確相加，最後才四捨五入到元）＝ {whole(f.npv)} 元。</li>
@@ -105,6 +108,7 @@ export function CaseScenarioView({ scenario: authored, hidden }: { scenario: Cas
       {t.expand && <Expanded table={t}/>}
     </div>)}
     {scenario.finance && <FinanceView finance={scenario.finance}/>}
+    {scenario.cashFlows?.map(f => <FinanceView key={f.id} finance={f} label={f.label}/>)}
     {scenario.supply && <SupplyWorked supply={scenario.supply} title={scenario.title}/>}
     <PlanView scenario={scenario}/>
   </div>;
@@ -123,9 +127,11 @@ export const CASE_EXERCISE_NOTICE = '個案分析練習依規則檢查：分類�
 export const RULES_EXERCISE_NOTICE = '選規則的練習比較你選的規則抓到的資料列和有問題的資料列：完全相同就通過，所以抓到同樣資料列的不同選法都對。';
 /** UI-3 (CA4): what a contrast answer accepts, added to the notice only on lessons that ask one. */
 export const CONTRAST_EXERCISE_NOTICE = '對比率（兩位小數）與相對亮度（四位小數）填無條件捨去或四捨五入的值都可以，對比率可以寫成「4.47:1」；是否達到 AA、AAA 一律以未捨入的精確對比率判斷，所以 4.497 即使四捨五入寫成 4.50，仍然未達 4.5:1。';
+/** MIS-4b (CA11): what a portfolio exercise checks, added to the notice only on lessons that have one. */
+export const PORTFOLIO_EXERCISE_NOTICE = '投資組合的練習先檢查必選、相依、互斥與預算，再比較價值合計：價值合計和最佳組合一樣高的選法都通過；不通過時只會說還有價值更高的組合，不會說是哪一個。';
 const asksContrast = (cases: CaseLessonContent) => cases.exercises.some(e => [...blanksOf(e).map(b => b.query), ...e.kind === 'choice' ? [e.query] : []].some(q => q.query === 'contrast'));
 export const caseExerciseNotice = (cases: CaseLessonContent) => CASE_EXERCISE_NOTICE + (cases.exercises.some(e => e.kind === 'rules') ? RULES_EXERCISE_NOTICE : '')
-  + (asksContrast(cases) ? CONTRAST_EXERCISE_NOTICE : '');
+  + (asksContrast(cases) ? CONTRAST_EXERCISE_NOTICE : '') + (cases.exercises.some(e => e.kind === 'portfolio') ? PORTFOLIO_EXERCISE_NOTICE : '');
 
 /** The hidden derived columns an exercise's queries read, with the hidden ones they are computed from. */
 function hiddenFormulas(exercise: CaseExercise, s: CaseScenario): [CaseTable, DerivedColumn[]][] {
@@ -133,9 +139,11 @@ function hiddenFormulas(exercise: CaseExercise, s: CaseScenario): [CaseTable, De
   return (s.tables ?? []).flatMap((t): [CaseTable, DerivedColumn[]][] => {
     const hidden = new Map((t.derive ?? []).filter(d => !d.show).map(d => [d.name, d])), used = new Set<string>();
     const reads = (d: DerivedColumn): string[] => d.op === 'rule' ? Object.values(d.inputs) : d.op === 'change' || d.op === 'cumulative' || d.op === 'bin' ? [d.a]
-      : [d.a, ...'b' in d ? [d.b] : []].flatMap(o => 'column' in o ? [o.column] : []);
+      : d.op === 'finance' ? [d.flow] : [d.a, ...'b' in d ? [d.b] : []].flatMap(o => 'column' in o ? [o.column] : []);
     const visit = (name: string) => { const d = hidden.get(name); if (d && !used.has(name)) { used.add(name); reads(d).forEach(visit); } };
     queries.flatMap(queryColumns).filter(([table]) => table === t.id).forEach(([, columns]) => columns.forEach(visit));
+    // CA11: a portfolio reads its table's cost and value columns.
+    if (exercise.kind === 'portfolio' && exercise.table === t.id) [exercise.cost, ...scoreColumns(exercise.value)].forEach(visit);
     const list = (t.derive ?? []).filter(d => used.has(d.name));
     return list.length ? [[t, list]] : [];
   });
@@ -168,6 +176,12 @@ function Reference({ exercise, scenario }: { exercise: CaseExercise; scenario: C
       const keys = rowKeys(scenario, exercise.table), rows = caughtRows(scenario, exercise.table, exercise.reference).map(i => keys[i]);
       return <><ul className={styles.list}>{exercise.reference.map(id => { const r = qualityRuleById(scenario, id); return <li key={id}>「{r.label}」：{qualityRuleText(r, scenario)}</li>; })}</ul>
         <p className={styles.muted}>這些規則抓到 {rows.join('、')}；其他抓到同樣資料列的選法也正確。</p></>;
+    }
+    case 'portfolio': {
+      const a = analyzePortfolio(exercise, scenario), items = portfolioItems(exercise, scenario), budget = groupedText(totalText(portfolioBudget(exercise)));
+      const total = (ids: string[], k: 'cost' | 'value') => groupedText(totalText(items.filter(x => ids.includes(x.id)).reduce((t, x) => add(t, x[k]), ZERO)));
+      return <><ul className={styles.list}>{a.optimal.map(ids => <li key={ids.join()}>投資 {ids.map(i => <span key={i}>「<Rich text={cardText(scenario, i)}/>」</span>)}：成本合計 {total(ids, 'cost')}（預算 {budget}），價值合計 {total(ids, 'value')}。</li>)}</ul>
+        <p className={styles.muted}>符合條件的組合共 {a.feasible} 個{a.optimal.length > 1 ? `，其中 ${a.optimal.length} 個的價值合計一樣高，都正確` : '，這是價值合計最高的一個'}。</p></>;
     }
     default: return <ul className={styles.list}>{blanksOf(exercise).map(b => <li key={b.id}><Rich text={b.label}/>：<code>{caseValueText(caseQueryValue(b.query, scenario))}</code></li>)}</ul>;
   }
