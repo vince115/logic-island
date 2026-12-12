@@ -1450,6 +1450,16 @@
       "commit": "675d274",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-5b 一節。",
       "notes": "ML-5b：機器學習島再開放 ML17，用新的引擎階段 ENG-ML7b（ME5 的第二部分，src/lib/ml/density.ts）：凝聚式分群（single、complete、average、ward 四種 linkage，Lance–Williams 更新）、切成 k 群、樹狀圖的葉子順序、DBSCAN 的核心點／邊界點／雜訊、k-距離；合併的距離平手，或有兩點的距離等於 eps 而答案取決於捨入時查詢拒絕。clustering-explorer 多了 hierarchy 探索器（一次合併一對、樹狀圖、linkage 比較、資料表）與 density 探索器（DBSCAN、k-距離圖、資料表，共用 eps 與 min_samples）。ML17 階層式與密度分群（60 分，中級：一次合併一對、四種 linkage、樹狀圖切在哪裡、DBSCAN 與雜訊、用 k-距離挑 eps、和 k-means 比較）。5 個範例與 3 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行；引擎與 AgglomerativeClustering 的合併距離與 k ＝ 2…6 的分法、DBSCAN 的標籤與核心點、NearestNeighbors 的 k-距離相同。"
+    },
+    {
+      "id": 108,
+      "date": "2026-12-12",
+      "lessons": [
+        "MIS20"
+      ],
+      "commit": "3ccb20c1",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 MIS-5（批次 108）一節。",
+      "notes": "MIS-5：管理資訊系統島發布 MIS20 管理資訊系統島綜合專題（75 分，進階；challenge-stages，CA1、CA2、CA3、CA7、CA8、CA11；MIS0 §22）：替家具公司「木岸家居」寫三年的資訊系統策略規劃書，五個關卡是策略與流程、系統藍圖、投資組合、風險與治理、轉型計畫與 KPI。新單元「綜合專題」，沒有新的能力、活動或引擎階段。同一批在共用層修正分類題與卡片清單的顯示順序（src/lib/case/display-order.ts），課程資料與答案沒有改，只改寫 SA15 一句提到位置的解說。已發布 391 → 392，管理資訊系統島 20 堂全部完成（19 → 20／20），程式與資訊群島的課全部發布；批次編號 108（由協調者分配）。"
     }
   ]
 }
