@@ -141,16 +141,17 @@ export const FOCUS_SOURCE = String.raw`
   Object.defineProperty(Document.prototype, 'activeElement', { configurable: true, enumerable: true, get: function () { return this === document ? active() : ownActive.call(this); } });
   Document.prototype.hasFocus = function hasFocus() { return ownHasFocus.call(this) || this === document && !!holder; };
   window.focus = function focus() { if (!away()) ownWindowFocus.call(window); };
-  // The learner comes into the frame: from now on the focus is the browser's.
+  // The learner comes into the frame: from now on the focus is the browser's. The first focus event the browser itself sends
+  // says so (to the window in Chromium and WebKit; in Firefox to the document or to the element they pressed).
   window.addEventListener('focus', function (e) {
-    if (e.target !== window || holder === undefined) return;
+    if (!e.isTrusted || holder === undefined || away()) return;
     var el = holder && holder.isConnected ? holder : null;
     moves++;
     holder = undefined;
     watching.disconnect();
     paint();
     if (el) { tell(el, 'blur', null); tell(el, 'focusout', null); }
-  });
+  }, true);
   // The browser moves no focus to an inert element: what it does besides is done, the focus is moved here.
   function quietly(el, own) {
     var had = el.hasAttribute('inert');

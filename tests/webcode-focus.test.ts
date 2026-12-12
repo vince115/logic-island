@@ -20,13 +20,14 @@ const run = (files: WebFiles, steps: WebStep[]): Promise<WebRun> => browser!.run
 const go = (event: string): WebStep => ({ do: 'dispatch', selector: 'body', event });
 const logged = (r: WebRun) => r.console.map(l => l.text);
 
-/** The host page: focus on its button, and every time the window loses the focus to a frame counted. */
+/** The host page: focus on its button, and every time it loses the focus to a frame counted: the window's blur, or the
+ *  button's own where the browser sends the window none (Playwright's Firefox). */
 const HOST = `(() => {
-  if (!window.__host) { window.__host = { blurs: 0 }; window.addEventListener('blur', () => { window.__host.blurs++; }); }
+  if (!window.__host) { window.__host = { window: 0, button: 0 }; window.addEventListener('blur', e => { window.__host[e.target === window ? 'window' : 'button']++; }, true); }
   if (!document.getElementById('next')) { const next = document.createElement('button'); next.id = 'next'; next.textContent = 'next'; document.body.append(next); }
-  document.getElementById('parent').focus(); window.__host.blurs = 0;
+  document.getElementById('parent').focus(); window.__host.window = window.__host.button = 0;
 })()`;
-const host = () => browser!.evaluate<{ active: string; blurs: number }>("({ active: document.activeElement.id || document.activeElement.nodeName, blurs: window.__host.blurs })");
+const host = () => browser!.evaluate<{ active: string; blurs: number }>("({ active: document.activeElement.id || document.activeElement.nodeName, blurs: window.__host.window || window.__host.button })");
 beforeEach(async () => { await browser?.evaluate(HOST); });
 /** Runs with the window's focus in the frame, as when the learner has clicked into it. */
 async function focused<T>(fn: () => Promise<T>): Promise<T> {
@@ -164,6 +165,11 @@ document.addEventListener('then', () => look('a style sheet added later'));` };
     expect(r.slice(2, 6).join(' ')).toContain('blur:a focusout:a');
     expect(r.slice(6)).toEqual(['the window has its focus in the frame: true', 'start: a [focus:a focusin:a]']);
     expect((await host()).blurs).toBe(1);
+  });
+  inBrowser('and its :focus style is no longer on the element the page had focused', async () => {
+    await browser!.evaluate("window.addEventListener('message', function into(e) { if (e.data !== 'into') return; window.removeEventListener('message', into); document.querySelector('iframe').focus(); })");
+    const r = logged(await run({ html: '<button id="a">a</button>', css: '#a { border-width: 1px; } #a:focus { border-width: 5px; }', js: "const a = document.getElementById('a'), look = () => console.log(document.activeElement.nodeName + ' ' + getComputedStyle(a).borderTopWidth + ' ' + document.querySelectorAll('[data-li-focus], [data-li-focus-within]').length);\ndocument.addEventListener('start', () => { a.focus(); look(); parent.postMessage('into', '*'); }); document.addEventListener('look', look);" }, [go('start'), go('look'), go('look'), go('look')]));
+    expect([r[0], r.at(-1)]).toEqual(['BUTTON 5px 3', 'BODY 1px 0']);
   });
   inBrowser('the tests of a page (userEvent: click, type, Tab, select) leave the host page its focus', async () => {
     const r = await run({ html: '', modules: {

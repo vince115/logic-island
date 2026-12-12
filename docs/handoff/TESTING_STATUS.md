@@ -82,6 +82,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### FIX-HYDRATION 的合併與 Production 驗證（#204，2026-12-12，main `3f2c4372`）
+Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（只讀取）檢查：
+- 伺服器 HTML：388 個課程頁都回 200；920 個「檢查」、343 個「檢查答案」、5 個「檢查 ER 模型」、388 個「提交答案」全部停用。
+- E2E（`exercise-hydration`、`reduced-motion`、`case-board-hydration`、`webcode-lessons`，桌機與模擬的 iPhone 13）：284 passed、0 failed。
+- 鍵盤連按兩次「檢查」（FE15、SQL、OPS04、SA06、ML01；桌機、手機、手機降速 6 倍）都只有一個結果；重設之後再檢查（FE15、OPS04、SA06）回到起始狀態。SQL 與 ML01 沒有驗重設。
+- **例外**：FE15 的觀念測驗用鍵盤快速作答，3 次中 2 次漏選一題（桌機 1 倍、手機 6 倍），原因是預覽搶走焦點（見 FIX-FOCUS）。
+- 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
+- 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
+
 ### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `07a2958`，388，+0）
 
 - **範圍**（coordinator 指定的第一個 PR）：練習與觀念測驗。範例的編輯器、課程頁本身的按鈕、視覺化與探索器（例如 A08 的「自己試試」）是第二個 PR，排在 MD7 之前（盤點見 KNOWN_ISSUES）。課數不變（387）。
