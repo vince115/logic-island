@@ -1,5 +1,5 @@
 /**
- * Finishes a static export for Cloudflare Pages (docs/planning/INFRA_CF_01.md), after
+ * Finishes a static export for Cloudflare (docs/planning/INFRA_CF_01.md), after
  * `LOGIC_ISLAND_STATIC_EXPORT=1 next build`:
  *   pnpm site:finish --commit <sha> [--production]
  * Changes only `out/`; deploys nothing. Exits 1 when the site must not be deployed.

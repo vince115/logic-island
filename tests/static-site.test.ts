@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { productionDeployment } from '@/lib/deploy/env';
 import { siteRedirects } from '@/lib/deploy/redirects';
 import { exportableParams } from '@/lib/deploy/static-export';
-import { filesIn, finishSite, inspectSite, PAGES_LIMITS, redirectsFile, removeNotFoundPages } from '@/lib/deploy/static-site';
+import { filesIn, finishSite, headersFile, inspectSite, HOST_LIMITS, redirectsFile, removeNotFoundPages } from '@/lib/deploy/static-site';
 import { networkPreviewEnabled } from '@/lib/network/preview';
 import { p9PrototypeEnabled } from '@/lib/p9/flag';
 import { worldReviewEnabled } from '@/lib/world/flag';
 
-/* INFRA-CF-01 (docs/planning/INFRA_CF_01.md): the static site for Cloudflare Pages. */
+/* INFRA-CF-01 (docs/planning/INFRA_CF_01.md): the static site for Cloudflare. */
 let out = '';
 const put = (files: Record<string, string>) => { for (const [f, text] of Object.entries(files)) { const p = path.join(out, f); mkdirSync(path.dirname(p), { recursive: true }); writeFileSync(p, text); } };
 const GONE = '<template data-dgst="NEXT_HTTP_ERROR_FALLBACK;404"></template>';
@@ -56,13 +56,14 @@ describe('the finished site', () => {
     expect(report.problems).toEqual([]);
     expect(readFileSync(path.join(out, '_redirects'), 'utf8')).toBe('/visualize /learn 308\n/visualize/:slug /learn/:slug 308\n');
     expect(readFileSync(path.join(out, '_headers'), 'utf8')).toContain('/_next/static/*\n  Cache-Control: public, max-age=31536000, immutable');
+    expect([headersFile('preview'), headersFile('production')].map(h => h.includes('X-Robots-Tag: noindex'))).toEqual([true, false]);
     expect(JSON.parse(readFileSync(path.join(out, 'version.json'), 'utf8'))).toEqual({ commit: 'c'.repeat(40), environment: 'preview' });
     vi.stubEnv('LOGIC_ISLAND_P9_PROTOTYPE', '1'); vi.stubEnv('VERCEL_ENV', ''); vi.stubEnv('LOGIC_ISLAND_DEPLOY_ENV', '');
     expect(redirectsFile(siteRedirects())).toContain('/p9 / 307\n/p9/cs /cs 307\n');
   });
   it('is refused over the host\'s limits, with a private file, or without its main pages', () => {
     put({ 'private/questions.json': '{}', 'a/.env.local': 'x', 'models/world.blend': 'x' });
-    writeFileSync(path.join(out, 'big.glb'), Buffer.alloc(PAGES_LIMITS.fileBytes + 1));
+    writeFileSync(path.join(out, 'big.glb'), Buffer.alloc(HOST_LIMITS.fileBytes + 1));
     rmSync(path.join(out, '404.html'));
     expect(inspectSite(out).problems.sort()).toEqual(['404.html is missing', 'a/.env.local: not part of the site', 'big.glb: larger than 25 MiB', 'models/world.blend: not part of the site', 'private/questions.json: not part of the site']);
   });
