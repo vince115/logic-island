@@ -43,6 +43,8 @@ const CvExplorerView = dynamic(() => import('./cv-explorer').then(m => m.CvExplo
 const BalanceExplorerView = dynamic(() => import('./balance-explorer').then(m => m.BalanceExplorerView));
 /** ENG-ML8d (ME6): the settings search. */
 const TuneExplorerView = dynamic(() => import('./tune-explorer').then(m => m.TuneExplorerView));
+/** ENG-ML9a (ME7): pipelines. */
+const PipelineExplorerView = dynamic(() => import('./pipeline-explorer').then(m => m.PipelineExplorerView));
 
 export type MlPartProps = { explorer: MlExplorer; dataset: MlDataset } | { exercise: MlExercise };
 
@@ -65,6 +67,7 @@ export function MlPart(props: MlPartProps) {
     case 'cv': return <CvExplorerView explorer={x} dataset={dataset}/>;
     case 'balance': return <BalanceExplorerView explorer={x} dataset={dataset}/>;
     case 'tune': return <TuneExplorerView explorer={x} dataset={dataset}/>;
+    case 'pipeline': return <PipelineExplorerView explorer={x} dataset={dataset}/>;
     case 'pca': return <PcaExplorerView explorer={x} dataset={dataset}/>;
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }

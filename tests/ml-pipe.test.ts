@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { classOf } from '@/lib/ml/classification';
 import { columnIndex, rowsOf, type MlDataset } from '@/lib/ml/data';
 import { fitPipe, fitTeam, keepDoubt, learn, pipeDoubt, pipeFinal, pipeFolds, pipeParts, pipeProblems, pipeScores, preparedRow, saidBy, teamAnswers, teamDoubt, teamScores, TEAM_WAYS, type PipeSpec } from '@/lib/ml/pipe';
+import { mlContentProblems, mlQueryValue, PIPE_VIEWS, type MlQuery, type PipeExplorer } from '@/lib/ml/lesson';
 import { mean, median, sd } from '@/lib/ml/stats';
 import { chance, chancePipe, signupPipe, signups } from './support/ml-fixture';
 
@@ -137,5 +138,75 @@ describe('what a lesson may ask', () => {
     expect(pipeDoubt(d, signupPipe({ model: { kind: 'tree', depth: 5 } }), folds, 'inside')).toMatch(/two questions as pure as each other/);
     // Categories alone: many rows are equally near.
     expect(pipeDoubt(d, signupPipe({ numbers: [], model: { kind: 'knn', k: 7, metric: 'euclidean' } }), folds, 'inside')).toMatch(/as far at the k-th place/);
+  });
+});
+
+describe('what a tree and a team refuse', () => {
+  it('a leaf keeps its fewest rows', () => {
+    for (const leaf of [8, 15]) {
+      const pipe = fitPipe(d, signupPipe({ model: { kind: 'tree', depth: 4, leaf } }), folds[0].train), sizes = new Map<number, number>();
+      for (const r of folds[0].train) { const { p } = pipe.answer(r); sizes.set(p, (sizes.get(p) ?? 0) + 1); }
+      expect(Math.min(...sizes.values())).toBeGreaterThanOrEqual(leaf);
+      expect(sizes.size).toBeGreaterThan(2);
+    }
+  });
+  it('a team with a member whose answer rounding could decide', () => {
+    const twice: MlDataset = { ...d, recipe: undefined, columns: [...d.columns, { id: 'late', label: '晚報名', type: 'number' }], rows: rowsOf(d).map(r => [...r, 30 - (r[0] as number)]) };
+    const even = [s, s, signupPipe({ numbers: ['ahead', 'late'], categories: [], model: { kind: 'tree', depth: 1 } })], own = pipeFolds(twice, s, 5, 1);
+    expect(teamDoubt(twice, even, own, teamAnswers(twice, even, own))).toMatch(/^member 3, fold \d: .*as pure as each other/);
+    expect(teamDoubt(d, team, folds, teamAnswers(d, team, folds, inner), inner)).toBeUndefined();
+  });
+});
+
+describe('the queries', () => {
+  const c = chance(), cp = chancePipe(), pipeline = { pipe: s, k: 5, seed: 1 }, picks = { pipe: cp, k: 5, seed: 1 }, crew = { members: team, k: 5, seed: 1, inner: 5 };
+  const ask = (q: object, t: MlDataset = d) => mlQueryValue({ dataset: t.id, ...q } as MlQuery, { datasets: [d, c] });
+  const value = (q: object, t?: MlDataset) => { const v = ask(q, t); return v.type === 'number' ? v.value : v; };
+  it('what a pipeline learned: from a fold, or from every learning row', () => {
+    const l = learn(d, s, folds[3].train), all = learn(d, s, learning), km = l.fitted[1] as { fill: number; center: number; spread: number };
+    expect((['fill', 'mean', 'sd'] as const).map(what => value({ of: 'pipe-learned', pipeline, fold: 4, column: 'km', what }))).toEqual([km.fill, km.center, km.spread]);
+    expect(value({ of: 'pipe-learned', pipeline, fold: 0, column: 'km', what: 'fill' })).toBe((all.fitted[1] as { fill: number }).fill);
+    expect([value({ of: 'pipe-columns', pipeline, fold: 4 }), value({ of: 'pipe-columns', pipeline, fold: 1 })]).toEqual([8, 9]);
+    const cl = learn(c, cp, pipeFolds(c, cp, 5, 1)[1].train);
+    expect(ask({ of: 'pipe-kept', pipeline: picks, fold: 2 }, c)).toEqual({ type: 'set', items: cl.kept.map(j => cl.columns[j].label) });
+    expect(value({ of: 'pipe-learned', pipeline: picks, fold: 2, column: 'c3', what: 'strength' }, c)).toBe(cl.strengths![2]);
+  });
+  it('the scores, inside the folds and before them', () => {
+    const own = pipeFolds(c, cp, 5, 1);
+    for (const where of ['inside', 'outside'] as const) {
+      const scores = pipeScores(c, cp, own, where);
+      expect(value({ of: 'pipe-mean', pipeline: picks, where }, c)).toBe(scores.mean);
+      expect(value({ of: 'pipe-fold', pipeline: picks, where, fold: 3 }, c)).toBe(scores.folds[2]);
+    }
+    expect(value({ of: 'pipe-test', pipeline: picks }, c)).toBe(pipeFinal(c, cp));
+  });
+  it('a team on one row, and over the folds', () => {
+    const answers = teamAnswers(d, team, folds, inner), a = answers.find(x => x.hard !== x.soft.said)!, row = a.row + 1;
+    expect(value({ of: 'team-votes', team: crew, row })).toBe(a.members.filter(m => m.p > 0.5).length);
+    expect(value({ of: 'team-soft', team: crew, row })).toBeCloseTo(mean(a.members.map(m => m.p)), 12);
+    expect((['hard', 'soft', 'stack'] as const).map(way => (ask({ of: 'team-says', team: crew, row, way }) as { value: string }).value)).toEqual([a.hard, a.soft.said, a.stack!.said].map(v => ['沒來', '有來'][v]));
+    expect([1, 2, 3, 'hard', 'soft', 'stack'].map(who => value({ of: 'team-mean', team: crew, who }))).toEqual([0, 1, 2, 'hard', 'soft', 'stack'].map(w => teamScores(folds, answers, w as number).mean));
+  });
+  it('refuse a fold, a column, a row or a member that is not there', () => {
+    expect(() => ask({ of: 'pipe-columns', pipeline, fold: 6 })).toThrow(/folds are 1…5/);
+    expect(() => ask({ of: 'pipe-learned', pipeline, fold: 1, column: 'way', what: 'fill' })).toThrow(/not a number column/);
+    expect(() => ask({ of: 'pipe-learned', pipeline, fold: 1, column: 'km', what: 'strength' })).toThrow(/no strength/);
+    expect(() => ask({ of: 'team-votes', team: crew, row: held[0] + 1 })).toThrow(/not a learning row/);
+    expect(() => ask({ of: 'team-mean', team: crew, who: 4 })).toThrow(/members are 1…3/);
+  });
+});
+
+describe('the explorer says what is wrong with it', () => {
+  const labels = ['甲', '乙', '丙'], x: PipeExplorer = { type: 'pipeline', id: 'x-pipe', title: '流程', description: '試試看。', dataset: d.id, views: [...PIPE_VIEWS], pipe: s, k: 5, seed: 1, team: { members: team.map((pipe, i) => ({ label: labels[i], pipe })), inner: 5 } };
+  const added = (patch: Partial<PipeExplorer>) => mlContentProblems({ datasets: [d], explorers: [{ ...x, ...patch }], exercises: [] }).join('\n');
+  it('fits, or not', () => {
+    expect(added({})).toBe('');
+    expect(added({ k: 7 })).toMatch(/k and inner are of/);
+    expect(added({ seed: -1 })).toMatch(/seed must be/);
+    expect(added({ team: undefined })).toMatch(/has a team exactly when/);
+    expect(added({ views: ['steps'] })).toMatch(/has a team exactly when/);
+    expect(added({ team: { ...x.team!, members: x.team!.members.slice(1) } })).toMatch(/a team is 3 pipelines/);
+    expect(added({ team: { ...x.team!, members: x.team!.members.map(m => ({ ...m, pipe: { ...m.pipe, split: { test: 0.25, seed: 2 } } })) } })).toMatch(/shares the target and the split/);
+    expect(added({ pipe: { ...s, keep: 5 } })).toMatch(/keep is of/);
   });
 });

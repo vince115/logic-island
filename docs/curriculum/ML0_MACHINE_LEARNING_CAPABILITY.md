@@ -42,7 +42,7 @@
 | ML20 交叉驗證 | 2、3 | ME6 | `metric-explorer` | 標準 | ML19 | 可。已發布（批次 110，ENG-ML8b 的 cv 探索器，[ML8B](ML8B_CROSS_VALIDATION.md)）：K 折、分層、留一法與時間序列切分，平均 ± 標準差，用同樣的折比較模型，測試集最後評一次。**OPS09 的先修** |
 | ML21 不平衡資料 | 2、3 | ME6 | `metric-explorer` | 標準 | ML20 | 可＊。已完成（ENG-ML8c 的 balance 探索器，[ML8C](ML8C_IMBALANCE.md)）：類別權重、過採樣、欠採樣、SMOTE 與移動門檻的比較，折內與折外重抽樣。SMOTE 由引擎實作（它不在 scikit-learn 裡） |
 | ML22 超參數調整 | 2、3 | ME6 | `metric-explorer` | **科學** | ML20 | 可＊。已完成（ENG-ML8d 的 tune 探索器，[ML8D](ML8D_TUNING.md)）：網格與隨機搜尋、對數尺度、最好分數的偏樂觀、巢狀交叉驗證。貝氏最佳化與逐次減半只作成本比較 |
-| ML23 scikit-learn Pipeline | 3 | ME7＋PY1 | `data-explorer`（pipeline-diagram） | **科學** | ML15、ML22 | 可。主要靠 PY1；互動部分是「前處理放在折內／折外」的分數對照 |
+| ML23 scikit-learn Pipeline | 3 | ME7＋PY1 | `data-explorer`（pipeline-diagram） | **科學** | ML15、ML22 | 可。已完成（ENG-ML9a 的 pipeline 探索器，[ML9A](ML9A_PIPELINE.md)）：每一步從哪些列學、折內與折外、多數決、平均機率與堆疊。存檔與載入只在 Python 範例實際做 |
 | ML24 可解釋性 | 2 | ME7 | `classification-explorer` | — | ML12、ML19 | 可。8 個特徵的 Shapley 值可**精確**算出（§4.3），不需要 SHAP 套件；超過約 12 個特徵就不行 |
 | ML25 綜合專題 | 1–3 | ME7＋PY1 | `challenge-stages` | **科學** | ML21、ML23、ML24 | 可。沿用既有的挑戰關卡形式 |
 

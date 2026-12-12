@@ -7,11 +7,11 @@ import { curriculum, lessons } from '@/content/curriculum';
  * held at the network, as in exercise-hydration.spec.ts (Chromium only):
  * - ML01 (the data explorer's own frame) and ML18 (the frame the others share): the charts and tables are there, the
  *   controls are off and a note says why; once loaded they work, the note is gone and the keyboard focus did not move;
- * - ML01–ML22: every explorer ends up usable, with no note left, nothing focused and nothing on the console.
+ * - ML01–ML23: every explorer ends up usable, with no note left, nothing focused and nothing on the console.
  * The note's text is repeated here: ml-parts.tsx brings styles, which the test process does not load.
  */
 const LOADING = '圖與表格現在就能看；按鈕、滑桿與選單還在載入，載入完成才能操作。';
-const ML = lessons.filter(l => /^ML(0[1-9]|1[0-9]|2[0-2])$/.test(l.lessonId));
+const ML = lessons.filter(l => /^ML(0[1-9]|1[0-9]|2[0-3])$/.test(l.lessonId));
 /** The explorers that have something to operate: ML01's first one is a short table alone. */
 const operable = (l: typeof ML[number]) => curriculum.contents[l.lessonId]!.ml!.explorers.filter(x => x.id !== 'ml01-needs').length;
 
@@ -67,7 +67,7 @@ for (const lesson of ML.filter(l => l.lessonId === 'ML01' || l.lessonId === 'ML1
   expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
 });
 
-test('ML01–ML22：載入之後每個探索器都可以操作，沒有留下載入說明，也沒有搶走焦點', async ({ page }) => {
+test('ML01–ML23：載入之後每個探索器都可以操作，沒有留下載入說明，也沒有搶走焦點', async ({ page }) => {
   test.setTimeout(240_000);
   const errors = watch(page);
   for (const l of ML) await test.step(l.lessonId, async () => {

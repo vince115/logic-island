@@ -2,7 +2,7 @@
 
 > 日期 2026-12-12。給 ML23「scikit-learn Pipeline 與模型組合」（`scikit-learn-pipelines`）。
 >
-> 狀態：規格。實作等 ML22 交出之後才開始。
+> 狀態：已實作（2026-12-12），由 ML23 使用。測試：`tests/ml-pipe.test.ts`、`tests/pipeline-explorer-dom.test.tsx`、`tests/ml23-facts.test.ts`，與 scikit-learn 的對照在 `tests/python-science.test.ts`。
 
 ## 1. 範圍
 
@@ -12,33 +12,33 @@
 
 ## 2. 引擎（`src/lib/ml/pipe.ts`）
 
-- `PipeSpec`：`{ target, numbers: { columns, fill: 'mean' | 'median' }, categories?: { columns }, keep?: number, model: knn | logistic, split }`。
-- `learn(d, spec, rows)`：只看 `rows`。回傳每個數字欄的補值、平均、標準差；每個類別欄看過的值；每一欄和目標的 |r| 與留下的欄；訓練好的模型。補值先於標準化；沒看過的類別轉成全 0（同 `OneHotEncoder(handle_unknown='ignore')`）。
-- `scores(d, spec, folds, where)`：`inside` 每一折重新 `learn`；`outside` 先用全部學習列學補值、標準化與選欄，每一折只訓練模型。
-- `combine`：`hard`（多數決，同票取類別順序在前的）、`soft`（機率平均）、`stack`（折外機率當特徵，再訓練一個邏輯迴歸）。
-- 拿不準時拒絕：選欄的最後一名與第一個落選的 |r| 相差不到 1e-9、機率剛好一半、有一折訓練不出模型。
-- 沿用 `fitClassifier`、`foldsOf`、`summary`；不複製模型。
+- `PipeSpec`：目標、切分、數字欄、補平均或中位數、標準化與否、類別欄、`keep`（留下幾欄，可不設）、模型（`knn`、`logistic` 或 `tree`；樹可設 `depth` 1–6 與葉子最少幾列 `leaf`）。
+- `learn(d, spec, rows)`：模型之前的每一步，只看 `rows`。補值先於標準化；沒看過的類別轉成全 0（同 `OneHotEncoder(handle_unknown='ignore')`）；選欄依 |r|。
+- `fitPipe`：學完再訓練模型，回答一列（類別與機率）。`pipeScores(…, 'inside' | 'outside')`：`inside` 每一折重新學；`outside` 先用全部學習列學，每一折只訓練模型。`pipeFinal`：測試集。
+- `fitTeam`／`teamAnswers`：三個成員的 `hard`（多數決，成員必須是奇數）、`soft`（機率平均）；給了內層的折才算 `stack`（折外機率當特徵，再訓練一個邏輯迴歸）。
+- 拿不準時查詢拒絕：選欄的最後一名與第一個落選的 |r| 相差不到 1e-9、機率剛好一半、k-NN 第 k 名同距離、樹有兩個問題一樣純（`tree.ts` 的 `evenQuestion`，堆疊的內層也查）。
+- 沿用 `fitColumn`（`prep.ts`）、`settle`、`growTree`、`foldsOf`、`summary`；不複製模型。
 
 ## 3. 探索器（`pipeline-explorer.tsx`，類型 `pipeline`）
 
 | 檢視 | 顯示 |
 |---|---|
-| `steps` | 流程由上而下一步一格；選一折，看每一步學到的數字。換一折，數字跟著變 |
+| `steps` | 選一折，看每一步學到的數字；再挑一列考題，看它變成什麼數字進模型 |
 | `leak` | 同樣的折，選欄與前處理放折內、放折外的每折分數與平均，以及測試集 |
-| `combine` | 每一列三個模型各投什麼、多數決與平均機率的答案；各自的分數 |
+| `combine` | 各自與一起的分數、意見不同的列；堆疊要按「再算堆疊的分數」，一折一折算（整個約 30 ms，降速 6 倍約 190 ms，所以不在每次操作時算） |
 | `table` | 資料表 |
 
 規則照舊：`ExplorerGate`、標籤、320 px 不溢出、降速 6 倍時一次操作不超過 100 ms。每個樣式變數都要在瀏覽器確認有值（ML22 的底色曾經因此沒有出來）。
 
 ## 4. 資料
 
-- **折外選欄**：40 位來賓、11 個和結果無關的數字欄、一個隨機的結果（每表最多 12 欄）。試算 40 份：留 2 欄、邏輯迴歸，折外選欄的平均準確率 0.628、折內 0.496、測試集 0.487。單一資料集要選三個數字都清楚、沒有同分的種子。
-- **完整流程**：約 120 列，有缺值的數字欄與兩個類別欄，其中一個類別很少見，有的折會沒看過它。
+- **折外選欄**：40 位來賓、11 個和結果無關的數字欄、一個隨機的結果（每表最多 12 欄）。200 份的平均：留 2 欄、邏輯迴歸，折外選欄 0.641、折內 0.511、測試集 0.504（`tests/ml23-facts.test.ts` 重算）。頁面上的那一份（種子 85）是 0.700、0.533、0.500；課文同時列出 200 份的平均，說明不是只挑一份。
+- **完整流程**：120 列（種子 231），有缺值的數字欄與兩個類別欄。「團體」在學習列只有兩筆，都在第 4 折，所以那一折的訓練資料沒看過它。折內與折外的每一折分數相同，課文照實說。
 - 要誠實說明：標準化與補值放在折外，分數通常只差一點點；會差很多的是看過答案的步驟（選欄、目標編碼、重抽樣）。放進 Pipeline 是為了不必每次判斷。
 
 ## 5. 查詢與測試
 
-- 查詢：某一折學到的補值、平均、標準差、留下的欄；折內與折外的平均；某一列的票數與三種組合的答案；某種組合的分數。
+- 查詢：`pipe-learned`、`pipe-columns`、`pipe-kept`、`pipe-fold`、`pipe-mean`、`pipe-test`、`team-votes`、`team-soft`、`team-says`、`team-mean`。
 - 對照 scikit-learn：`Pipeline`＋`ColumnTransformer`（`SimpleImputer`、`StandardScaler`、`OneHotEncoder`、`SelectKBest(f_classif)`）的每一步與每一折分數；`VotingClassifier` 兩種；`StackingClassifier` 用同樣的折。兩類時 `f_classif` 與 |r| 的排名相同。
 - 反向測試：`learn` 看到評分列、補值用全部列、沒看過的類別多出一欄、軟投票平均的是類別而不是機率，都要被抓到。
 

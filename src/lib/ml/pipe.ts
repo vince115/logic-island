@@ -101,6 +101,8 @@ export function pipeScores(d: MlDataset, s: PipeSpec, folds: readonly Fold[], wh
 export function pipeFinal(d: MlDataset, s: PipeSpec): number { const { held, learning } = pipeParts(d, s), pipe = fitPipe(d, s, learning); return share(d, s, held, r => pipe.answer(r).said); }
 
 // ---- several pipelines answering together ------------------------------------------------------------------------------------
+/** How many pipelines a lesson's team has. */
+export const PIPE_MEMBERS = 3;
 export const TEAM_WAYS = ['hard', 'soft', 'stack'] as const;
 export type TeamWay = typeof TEAM_WAYS[number];
 interface Together {

@@ -472,6 +472,8 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   ML21: { blueprint: 'metric-explorer', activity: 'metric-explorer', python: true },
   // ML-6d: choosing hyperparameters (ME6).
   ML22: { blueprint: 'metric-explorer', activity: 'metric-explorer', python: true },
+  // ML-7a: pipelines and teams of models (ME7). pipeline-diagram is not built: the metric explorer's steps are the pipeline.
+  ML23: { blueprint: 'pipeline-diagram', activity: 'metric-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -536,7 +538,7 @@ export function cicdFromBlueprint(lessonId: string, summary: string, minutes: nu
  * objectives, concepts, difficulty, prerequisites), docs/curriculum/KUB0_KUBERNETES_CAPABILITY.md §2. The shape is chosen
  * per lesson, as CICD_SHAPES does: the blueprint's cluster-sim is the terminal with a simulated cluster (kubectl, engine
  * stages E32–E40), architecture-diagram (KUB02) and request-path (KUB07) pair the terminal with network-protocol scenes,
- * KUB12–KUB14 are the devops-explorer's monitoring-dashboard (metric-explorer is not registered: ML19–ML22 keep that name
+ * KUB12–KUB14 are the devops-explorer's monitoring-dashboard (metric-explorer is not registered: ML19–ML23 keep that name
  * for model metrics), and the capstone is challenge-stages. `stages` are the terminal engine stages (E32–E40, plus older
  * ones a lesson leans on) and devops-explorer stages (D3–D6) it needs; a lesson whose KUB engine stages
  * (KUBE_STAGES_BUILT) or devops-explorer stages (DEVOPS_STAGES_BUILT) are not all built cannot be built yet: the builder
@@ -1487,6 +1489,8 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML21', '200 個水表只有 20 個漏水，準確率 91% 的模型，14 戶漏水只找到 5 戶。算出讓兩類一樣重的類別權重；看過採樣、欠採樣與 SMOTE 各把訓練資料變成什麼樣；再和最簡單的「移動門檻」比一比，發現它們沒有讓模型更會分辨；最後看先重抽樣再切折，怎麼把 50% 的召回率變成假的 100%。', 70),
   // ML-6d (2026-12-12): choosing hyperparameters (ENG-ML8d, docs/curriculum/ML8D_TUNING.md).
   mlFromBlueprint('ML22', '次數要幾次、懲罰要多強，模型不會自己決定。先算清楚網格搜尋要訓練幾次，讀懂一整張分數表；同樣的預算改用隨機搜尋與對數尺度，重要的設定就能試到更多值；再拿一份純粹靠運氣的抽獎資料搜尋，看最好的分數怎麼好聽到 60%；最後用巢狀交叉驗證連搜尋一起評分，並學會什麼時候該停。', 75),
+  // ML-7a (2026-12-12): pipelines and teams of models (ENG-ML9a, docs/curriculum/ML9A_PIPELINE.md).
+  mlFromBlueprint('ML23', '補空白、標準化、選欄、訓練，一共十幾格的筆記本，換一批資料就出錯。把每一步包成一條流程：看每一折各學到什麼、遇到沒看過的類別怎麼辦；用完全靠運氣的抽籤資料，看先選欄再切折怎麼把 50% 變成 70%；再讓三個模型投票、平均機率與堆疊，弄懂什麼時候合起來真的比較準；最後連前處理一起搜尋、存檔，並安全地載入使用。', 75),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
