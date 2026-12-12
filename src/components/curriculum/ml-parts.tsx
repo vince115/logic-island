@@ -41,6 +41,10 @@ export const MARKERS = [
   (x: number, y: number) => <circle cx={x} cy={y} r={4.5}/>,
   (x: number, y: number) => <rect x={x - 4} y={y - 4} width={8} height={8}/>,
   (x: number, y: number) => <polygon points={`${x},${y - 5.5} ${x + 5},${y + 4} ${x - 5},${y + 4}`}/>,
+  // ENG-ML7a: the silhouette view's clusters 4–6 (bars, so only their legend shows these).
+  (x: number, y: number) => <polygon points={`${x},${y - 5.5} ${x + 5.5},${y} ${x},${y + 5.5} ${x - 5.5},${y}`}/>,
+  (x: number, y: number) => <polygon points={`${x},${y + 5.5} ${x + 5},${y - 4} ${x - 5},${y - 4}`}/>,
+  (x: number, y: number) => <path d={`M${x - 1.8} ${y - 5}h3.6v3.2h3.2v3.6h-3.2v3.2h-3.6v-3.2h-3.2v-3.6h3.2z`}/>,
 ];
 
 export const percent = (p: number) => `${shownNumber(p * 100)}%`;

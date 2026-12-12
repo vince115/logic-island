@@ -6,7 +6,8 @@ import { classifyRow, classOf, decisionAt, fitClassifier, scoreClassifier, type 
 import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
-import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, shopFeatures, shopSplit, spam, svm, tree } from './support/ml-fixture';
+import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, shopFeatures, shopSplit, shoppers, shopping, spam, svm, tree } from './support/ml-fixture';
+import { clusteringDoubt, finalOf, kMeans, silhouettes, type ClusterSpec } from '@/lib/ml/cluster';
 import { derive, filterRanking, forwardPath, type FeatureStep } from '@/lib/ml/features';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
@@ -270,6 +271,46 @@ print("agrees")
 });
 
 // ENG-ML4a: likewise for the trees. Where two features split equally well scikit-learn draws lots, so these are shallow.
+// ENG-ML7a: k-means round by round from the same start, the inertia, the rounds and every point's silhouette.
+describe('k-means agrees with scikit-learn', () => {
+  const d = shoppers();
+  const cases: [string, ClusterSpec][] = [
+    ['rows, standardized', shopping()], ['rows, unscaled', shopping({ scale: 'none' })], ['rows 5, 9, 1, 40', shopping({ k: 4, init: { rows: [5, 9, 1, 40] } })],
+    ['k-means++ seed 2, k 2', shopping({ k: 2, init: { plus: 2 } })], ['k-means++ seed 4, k 6, five restarts', shopping({ k: 6, init: { plus: 4 }, restarts: 5 })],
+  ];
+  science.each(cases)('%s (KMeans with init= the start, silhouette_samples)', (_, spec) => {
+    const c = kMeans(d, spec), last = finalOf(c.run);
+    // Labels and rounds are compared exactly only because no point is within 1e-9 of two centers in any round.
+    expect(clusteringDoubt(c)).toBeUndefined();
+    const engine = { points: c.space.points, start: c.run.start, labels: last.assign, centers: last.centers, inertia: last.updated, rounds: c.run.rounds.length, silhouettes: silhouettes(c.space.points, last.assign, c.k) };
+    expect(run(`import json
+import numpy as np
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_samples
+
+engine = json.loads('${JSON.stringify(engine)}')
+X = np.array(engine["points"])
+km = KMeans(n_clusters=${c.k}, init=np.array(engine["start"]), n_init=1, algorithm="lloyd", tol=0).fit(X)
+assert km.labels_.tolist() == engine["labels"] and km.n_iter_ == engine["rounds"]
+np.testing.assert_allclose(km.cluster_centers_, engine["centers"], rtol=1e-12, atol=1e-12)
+np.testing.assert_allclose(km.inertia_, engine["inertia"], rtol=1e-12)
+np.testing.assert_allclose(silhouette_samples(X, km.labels_), engine["silhouettes"], rtol=1e-12, atol=1e-12)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+  science('standardizing: StandardScaler', () => {
+    const c = kMeans(d, shopping());
+    expect(run(`import json
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+
+engine = json.loads('${JSON.stringify({ rows: rowsOf(d).map(r => [r[1], r[2]]), points: c.space.points })}')
+np.testing.assert_allclose(StandardScaler().fit_transform(np.array(engine["rows"], dtype=float)), engine["points"], rtol=1e-12, atol=1e-12)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
 describe('the trees agree with scikit-learn', () => {
   /** The thresholds in the order scikit-learn keeps them: a node, then its left side, then its right. */
   const questions = (t: TreeNode): [number, number][] => t.question ? [[t.question.feature, t.question.threshold], ...questions(t.question.left), ...questions(t.question.right)] : [];
