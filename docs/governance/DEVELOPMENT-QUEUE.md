@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-12（Asia/Taipei）｜驗證基準：`origin/main` `16c8c42f`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-12（Asia/Taipei）｜驗證基準：`origin/main` `22aac59`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -28,15 +28,15 @@
 
 | Task ID | 區域／模組 | 優先 | 內容 | 依賴 | 負責 Session | 狀態 |
 |---|---|---|---|---|---|---|
-| ML-6 | AI／ML | P1 | ML19–ML25，依引擎能力分批（ML19 批次 109、ML20 批次 110）；完成後 ML 島結案，再盤點 DL | ML18（#205，已合併） | v2 fork（`local_b8da6c79`） | ML19 檢查中，`ml/13-metrics` |
-| MIS-5 | CS／MIS | P1 | MIS20（+1 → 393，批次 108）；分類題的顯示順序修正（答案與計分不變、順序不透露答案、重繪不重排、順序可重現、鍵盤與朗讀順序一致、沒有水合不符；涵蓋全部 146 個練習） | MIS17–MIS19（#206，已合併） | md2-engine（`local_9e4c6903`） | 完整 E2E 執行中，`mis/5-capstone` |
-| FIX-FOCUS | Platform／UX | P1 | 預覽不再搶走課程頁的鍵盤焦點：FE12、FE15 開啟後不自己捲動、連續輸入不遺失、測驗選擇不遺失、Tab 與 Shift+Tab 正常、仍能主動進入預覽。不得以全站禁止 focus、強制 blur、固定延遲或取消正常鍵盤操作修正。一併修 `reduced-motion.spec.ts`，並查 WEB02 鍵盤測試的偶發失敗 | #204（已合併） | v2（`local_69365bc6`） | 最後檢查中，`fix/focus` |
+| ML-6 | AI／ML | P1 | ML20–ML25，依引擎能力分批（ML20、ML21 合為批次 110）；完成後 ML 島結案，再盤點 DL | ML19（#208，已合併） | v2 fork（`local_b8da6c79`） | ML20、ML21 檢查中，`ml/14-cross-validation` |
+| MIS-5 | CS／MIS | P1 | MIS20（+1，批次 108）；分類題的顯示順序修正（答案與計分不變、順序不透露答案、重繪不重排、順序可重現、鍵盤與朗讀順序一致、沒有水合不符；涵蓋全部 146 個練習） | MIS17–MIS19（#206，已合併） | md2-engine（`local_9e4c6903`） | 完整 E2E 執行中，`mis/5-capstone` |
+| FIX-FOCUS | Platform／UX | P1 | 預覽不再搶走課程頁的鍵盤焦點：FE12、FE15 開啟後不自己捲動、連續輸入不遺失、測驗選擇不遺失、Tab 與 Shift+Tab 正常、仍能主動進入預覽。不得以全站禁止 focus、強制 blur、固定延遲或取消正常鍵盤操作修正。一併修 `reduced-motion.spec.ts` 與 WEB02 鍵盤測試 | #204（已合併） | v2（`local_69365bc6`） | 最後檢查中，`fix/focus` |
 
 各線之後的順序：
 
 - **SA**：MIS-5 → CS 區結案（160／160、區域驗收、引擎依賴清冊、治理紀錄、分支清理）→ E2E-36（§3）。
 - **UX**：FIX-FOCUS → FIX-HYDRATION 第二個 PR（約 990 個「動手改」編輯器、頁面按鈕、非 ML 探索器；先用測試分類：會遺失資料或出錯的必修、無害的附證據保留、導覽與靜態的不停用）→ ENG-MD7 → UX10–UX15 → 評估 CLD-3b。
-- **ML**：ML19–ML25 → ML 島結案 → DL-0（§3）。
+- **ML**：ML20–ML25 → ML 島結案 → DL-0（§3）。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
 

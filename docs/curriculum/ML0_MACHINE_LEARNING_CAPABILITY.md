@@ -38,7 +38,7 @@
 | ML16 k-means | 1、2、3 | ME5 | `clustering-explorer` | **科學** | ML04 | 可。已發布（批次 105，ENG-ML7a 的 cluster 探索器，[ML7A](ML7A_CLUSTERING_EXPLORER.md)）：逐步指派與更新、縮放、手肘法與輪廓係數、k-means++ 與多次起點、k-means 切不開的形狀 |
 | ML17 階層式與 DBSCAN | 1、2、3 | ME5 | `clustering-explorer` | **科學** | ML16 | 可。已發布（批次 106，ENG-ML7b 的 hierarchy 與 density 探索器，[ML7B](ML7B_HIERARCHY_DENSITY_EXPLORER.md)）：一次合併一對、樹狀圖與切點、四種 linkage、DBSCAN 的核心點／邊界點／雜訊、k-距離圖、三種方法的取捨 |
 | ML18 PCA | 1、2、3 | ME5 | `data-explorer` | **科學** | ML04 | 可。已發布（批次 107，ENG-ML7c 的 pca 探索器，[ML7C](ML7C_PCA_EXPLORER.md)）：親手轉線找 PC1、標準化的影響、解釋變異比例、2D 投影與負荷量、重建誤差；t-SNE／UMAP 只作概念比較 |
-| ML19 評估指標 | 1、2 | ME6 | `metric-explorer` | — | ML09 | 可。混淆矩陣、門檻、ROC／PR |
+| ML19 評估指標 | 1、2 | ME6 | `metric-explorer` | — | ML09 | 可。已發布（批次 109，ENG-ML8a 的 metric 與 errors 探索器，[ML8A](ML8A_METRIC_EXPLORER.md)）：混淆矩陣與六種比率、F2、ROC／PR 與 AUC／AP、用成本在驗證集選門檻、MAE／RMSE／R²、依情境選指標 |
 | ML20 交叉驗證 | 2、3 | ME6 | `metric-explorer` | 標準 | ML19 | 可。**OPS09 的先修** |
 | ML21 不平衡資料 | 2、3 | ME6 | `metric-explorer` | 標準 | ML20 | 可＊。SMOTE 由引擎實作（它不在 scikit-learn 裡） |
 | ML22 超參數調整 | 2、3 | ME6 | `metric-explorer` | **科學** | ML20 | 可＊。貝氏最佳化只作成本比較 |

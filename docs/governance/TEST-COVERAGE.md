@@ -77,6 +77,6 @@
 | `webcode-lessons.spec.ts` FE15「用鍵盤檢查參考解答」、FE12（偶發） | 產品問題，兩個原因：(1) 載入完成前輸入的文字會被換回起始內容，#204 已修正；(2) 預覽在背景跑測試時搶走鍵盤焦點，**未修正**。#204 之後的 4 次都通過，但 (2) 修好前仍可能偶發 | FIX-FOCUS（UX 線） |
 | `case-board-hydration.spec.ts`「站內連結進入課程」（偶發） | 測試依賴載入快慢；#204 之後的 4 次都通過 | 觀察 |
 | `reduced-motion.spec.ts`（`3f2c437` 起每次都有，桌機或手機） | 測試問題，已重現證實：圖形在水合之前加進頁面，水合不符而整頁重畫時被移除。產品的修正有效 | 修正在 FIX-FOCUS 的 PR |
-| `webcode-lessons.spec.ts:280` WEB02「只用鍵盤也能操作」（1 次） | 未證實：可能是測試沒有等欄位可用就按鍵，也可能是預覽搶焦點 | 調查中（UX 線） |
+| `webcode-lessons.spec.ts:280` WEB02「只用鍵盤也能操作」（1 次） | 測試問題，已重現證實：Playwright 的 `focus()` 不等控制項可用，練習還停用時焦點沒有進編輯器（慢速 20／20 重現）；預覽沒有拿走焦點（40 次 0 次）。DB08 與 `model-diagram` 有同類寫法 | 修正（`focusReady`）在 FIX-FOCUS 的 PR |
 | `candidate-integration.spec.ts`、`hex-camera.spec.ts` 的旋轉與自動環繞（2～5 項，每次不同） | 推定是軟體繪圖太慢，根本原因未證實；issue #36 | SA 線在 CS 區結案後處理（DEVELOPMENT-QUEUE §3 的 E2E-36） |
 | `model-diagram.spec.ts` SA09（本機偶發） | 減少動態效果的 0.01 ms 轉場讓量測讀到舊位置 | 已修正（#196；全站的 SVG 在 #204） |

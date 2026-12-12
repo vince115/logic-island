@@ -13,7 +13,7 @@
 | Worktree（含主目錄） | 10 | 9 | 4 | 7 |
 | Open PR | 9 | 8＋新開 | 3（#7、#35、#44） | 3（同左；治理 PR 另計） |
 
-2026-12-12 比收斂後多出的本機 6 個都在使用中：`fix/focus`（worktree `dsy`）、`mis/5-capstone`（`mis4`）、`ml/13-metrics`、`ml/14-cross-validation`、`ml/15-imbalance`（`ml0`）、`sa/md7-sitemap`（遠端也有；MD7 的 3 個 commit，等 UX 線取用）。遠端多的就是 `sa/md7-sitemap`。
+2026-12-12 比收斂後多出的本機 6 個都在使用中：`fix/focus`（worktree `dsy`）、`mis/5-capstone`（`mis4`）、`ml/13-metrics`（#208，已合併待清理）、`ml/14-cross-validation`、`ml/15-imbalance`（`ml0`）、`sa/md7-sitemap`（遠端也有；MD7 的 3 個 commit，等 UX 線取用）。遠端多的就是 `sa/md7-sitemap`。
 
 ### 1.1 對帳（2026-12-11，逐一比對清理前的 ref 清單、刪除紀錄與目前的 ref）
 

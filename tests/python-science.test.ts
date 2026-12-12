@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
 import { rowsOf } from '@/lib/ml/data';
 import { fitBayes, readText, wordProbability } from '@/lib/ml/bayes';
-import { classifyRow, classOf, decisionAt, fitClassifier, scoreClassifier, type ClassificationSpec } from '@/lib/ml/classification';
+import { classifyRow, classOf, confusionAt, decisionAt, fitClassifier, positives, scoreClassifier, type ClassificationSpec } from '@/lib/ml/classification';
 import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
 import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, parcels, shopFeatures, shopSplit, shoppers, shopping, spam, svm, tree, walkers } from './support/ml-fixture';
 import { clusteringDoubt, finalOf, kMeans, silhouettes, spaceOf, type ClusterSpec } from '@/lib/ml/cluster';
 import { componentsFor, kept, pca, pcaDoubt, rebuiltUnits, shareDoubt } from '@/lib/ml/pca';
+import { aucOf, averagePrecision, curveOf, fBeta, RATES, rankDoubt, rateOf, thresholdDoubt, type Scored } from '@/lib/ml/metrics';
 import { agglomerate, cut, dbscan, densityDoubt, hierarchyDoubt, kDistances, LINKAGES, type Linkage } from '@/lib/ml/density';
 import { derive, filterRanking, forwardPath, type FeatureStep } from '@/lib/ml/features';
 import { PYTHON_CHECKS } from './support/python-checks';
@@ -354,6 +355,45 @@ X = np.array(engine["points"])
 model = DBSCAN(eps=${eps}, min_samples=${minSamples}).fit(X)
 assert model.labels_.tolist() == engine["labels"] and model.core_sample_indices_.tolist() == engine["core"]
 np.testing.assert_allclose(NearestNeighbors(n_neighbors=${minSamples}).fit(X).kneighbors(X)[0][:, -1], engine["kd"], rtol=1e-12, atol=1e-12)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
+// ENG-ML8a: the rates, every point of both curves, the two areas and Fβ, for a trained model's probabilities and for tied ones.
+describe('the metrics agree with scikit-learn', () => {
+  const d = members(), part = (p: 'train' | 'test') => positives(d, fitClassifier(d, renewal()), p);
+  const cases: [string, Scored[]][] = [['a trained model, its test rows', part('test')], ['a trained model, its training rows', part('train')],
+    ['tied probabilities', part('train').map(x => ({ y: x.y, p: Math.round(x.p * 5) / 5 }))]];
+  science.each(cases)('%s', (_, list) => {
+    expect(rankDoubt(list)).toBeUndefined();
+    const threshold = 0.55, c = confusionAt(list, threshold), points = curveOf(list);
+    expect(thresholdDoubt(list, threshold)).toBeUndefined();
+    const engine = { y: list.map(x => x.y), p: list.map(x => x.p), c, rates: Object.fromEntries(RATES.map(r => [r, rateOf(c, r)])), f2: fBeta(c, 2), auc: aucOf(list), ap: averagePrecision(list),
+      roc: points.map(q => [rateOf(q, 'fpr'), rateOf(q, 'recall')]), pr: points.slice(1).map(q => [rateOf(q, 'precision'), rateOf(q, 'recall')]) };
+    expect(run(`import json
+import numpy as np
+from sklearn import metrics
+
+engine = json.loads('${JSON.stringify(engine)}')
+y, p = np.array(engine["y"]), np.array(engine["p"])
+said = (p >= ${threshold}).astype(int)
+c = engine["c"]
+assert metrics.confusion_matrix(y, said).ravel().tolist() == [c["tn"], c["fp"], c["fn"], c["tp"]]
+close = lambda a, b: np.testing.assert_allclose(a, b, rtol=1e-12, atol=1e-12)
+rates = engine["rates"]
+close(metrics.accuracy_score(y, said), rates["accuracy"])
+close(metrics.precision_score(y, said), rates["precision"])
+close(metrics.recall_score(y, said), rates["recall"])
+close(metrics.recall_score(y, said, pos_label=0), rates["specificity"])
+close(metrics.f1_score(y, said), rates["f1"])
+close(metrics.fbeta_score(y, said, beta=2), engine["f2"])
+close(metrics.roc_auc_score(y, p), engine["auc"])
+close(metrics.average_precision_score(y, p), engine["ap"])
+fpr, tpr, _ = metrics.roc_curve(y, p, drop_intermediate=False)
+close(np.column_stack([fpr, tpr]), engine["roc"])
+precision, recall, _ = metrics.precision_recall_curve(y, p)      # from everything to nothing, with (1, 0) added at the end
+close(np.column_stack([precision, recall])[:-1][::-1], engine["pr"])
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);
