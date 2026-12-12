@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { classOf } from '@/lib/ml/classification';
-import { crossValidate, cvProblems, foldsOf, learningRows, scoreFold, summary, type CvModel, type FoldSpec } from '@/lib/ml/cv';
+import { classesOf, classOf } from '@/lib/ml/classification';
+import { crossValidate, cvDoubt, cvProblems, finalScore, foldsOf, heldRows, learningRows, scoreFold, summary, type CvModel, type FoldSpec } from '@/lib/ml/cv';
 import { classificationSplit } from '@/lib/ml/classification';
+import type { MlDataset } from '@/lib/ml/data';
+import { mlQueryValue, type MlQuery } from '@/lib/ml/lesson';
 import { members, renewal, rent, rooms } from './support/ml-fixture';
 
 /* ENG-ML8b (docs/curriculum/ML8B_CROSS_VALIDATION.md). */
@@ -60,5 +62,42 @@ describe('the scores', () => {
     expect(cvProblems(rooms(), reg, { kind: 'kfold', k: 5, seed: 1 })).toEqual([]);
     expect(cvProblems(rooms(), reg, { kind: 'stratified', k: 5 }).join()).toMatch(/needs classes/);
     expect(cvProblems(d, { type: 'classification', spec: renewal({ model: { kind: 'knn', k: 50, metric: 'euclidean' } }) }, { kind: 'kfold', k: 2 }).join()).toMatch(/fewer than k rows/);
+  });
+  it('with time, the test part is the last rows, and the rows must be in order', () => {
+    const daily: MlDataset = { id: 'daily', title: '每日', note: '示意；', columns: [{ id: 'day', label: '天', type: 'number' }, { id: 'sold', label: '售出', type: 'number' }], recipe: { seed: 5, count: 40, columns: { day: { kind: 'row' }, sold: { kind: 'polynomial', of: 'day', coefficients: [20, 1], noise: 3 } } } };
+    const line: CvModel = { type: 'regression', spec: { features: ['day'], target: 'sold', split: { test: 0.25, seed: 1 }, scale: 'none', model: { kind: 'ols' } } };
+    expect(heldRows(daily, line, 'day')).toEqual(Array.from({ length: 10 }, (_, i) => 30 + i));
+    expect(learningRows(daily, line, 'day')).toEqual(Array.from({ length: 30 }, (_, i) => i));
+    expect(cvProblems(daily, line, { kind: 'time', k: 4 }, 'day')).toEqual([]);
+    expect(cvProblems(daily, line, { kind: 'time', k: 4 }).join()).toMatch(/needs the column/);
+    expect(cvProblems(daily, line, { kind: 'time', k: 4 }, 'sold').join()).toMatch(/in order of sold/);
+    expect(finalScore(daily, line, 'rmse', 'day')).toBeCloseTo(scoreFold(daily, line, { train: learningRows(daily, line, 'day'), test: heldRows(daily, line, 'day') }, 'rmse')!, 12);
+  });
+  it('names a row that rounding could put in either class', () => {
+    const even: MlDataset = { id: 'even', title: '對稱', note: '示意；', columns: [{ id: 'x', label: '值', type: 'number' }, { id: 'c', label: '類別', type: 'category', values: ['甲', '乙'] }], rows: [[-2, '甲'], [-1, '甲'], [1, '乙'], [2, '乙'], [0, '甲']] };
+    const m: CvModel = { type: 'classification', spec: { features: ['x'], target: 'c', split: { test: 0.2, seed: 1 }, scale: 'none', model: { kind: 'logistic', c: 1 } } };
+    expect(cvDoubt(even, m, [{ train: [0, 1, 2, 3], test: [4] }])).toMatch(/row 5/);
+    expect(cvDoubt(even, m, [{ train: [0, 1, 2, 3], test: [0, 3] }])).toBeUndefined();
+  });
+});
+
+describe('the queries', () => {
+  const d = members(), c = { datasets: [d] }, model: CvModel = { type: 'classification', spec: renewal() }, knn: CvModel = { type: 'classification', spec: renewal({ model: { kind: 'knn', k: 5, metric: 'euclidean' } }) };
+  const folds: FoldSpec = { kind: 'stratified', k: 5, seed: 1 }, cv = { model, folds }, list = foldsOf(learningRows(d, model), folds, r => classOf(d, renewal(), r)), ask = (q: object) => mlQueryValue({ dataset: d.id, ...q } as MlQuery, c);
+  it('give what the engine computes', () => {
+    const s = crossValidate(d, model, list, 'accuracy'), other = crossValidate(d, knn, list, 'accuracy'), yes = classesOf(d, renewal())[1];
+    expect(ask({ of: 'fold-rows', cv, fold: 2, part: 'train' })).toEqual({ type: 'number', value: list[1].train.length });
+    expect(ask({ of: 'fold-rows', cv, fold: 2, part: 'test', value: yes })).toEqual({ type: 'number', value: list[1].test.filter(r => classOf(d, renewal(), r) === 1).length });
+    expect(ask({ of: 'cv-fold', cv, metric: 'accuracy', fold: 3 })).toEqual({ type: 'number', value: s.folds[2] });
+    expect(ask({ of: 'cv-mean', cv, metric: 'accuracy' })).toEqual({ type: 'number', value: s.mean });
+    expect(ask({ of: 'cv-sd', cv, metric: 'accuracy' })).toEqual({ type: 'number', value: s.sd });
+    expect(ask({ of: 'cv-test', cv, metric: 'accuracy' })).toEqual({ type: 'number', value: finalScore(d, model, 'accuracy') });
+    expect(ask({ of: 'cv-wins', cv, other: knn, metric: 'accuracy' })).toEqual({ type: 'number', value: s.folds.filter((v, i) => v! > other.folds[i]!).length });
+  });
+  it('refuse a fold, a class or a score that is not there', () => {
+    expect(() => ask({ of: 'cv-fold', cv, metric: 'accuracy', fold: 6 })).toThrow(/folds are 1…5/);
+    expect(() => ask({ of: 'fold-rows', cv, fold: 1, part: 'test', value: '沒有這一類' })).toThrow(/no class/);
+    expect(() => ask({ of: 'cv-mean', cv, metric: 'rmse' })).toThrow(/not a score/);
+    expect(() => ask({ of: 'cv-mean', cv: { model, folds: { kind: 'time', k: 3 } }, metric: 'accuracy' })).toThrow(/needs the column/);
   });
 });

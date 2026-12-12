@@ -7,6 +7,7 @@ import { BayesExplorerView } from '@/components/curriculum/bayes-explorer';
 import { ClassificationExplorerView } from '@/components/curriculum/classification-explorer';
 import { ClusterExplorerView } from '@/components/curriculum/cluster-explorer';
 import { DataExplorerView } from '@/components/curriculum/data-explorer';
+import { CvExplorerView } from '@/components/curriculum/cv-explorer';
 import { DensityExplorerView } from '@/components/curriculum/density-explorer';
 import { EnsembleExplorerView } from '@/components/curriculum/ensemble-explorer';
 import { FeatureExplorerView } from '@/components/curriculum/feature-explorer';
@@ -44,6 +45,7 @@ function view(x: MlExplorer, dataset: MlDataset) {
     case 'pca': return <PcaExplorerView explorer={x} dataset={dataset}/>;
     case 'metric': return <MetricExplorerView explorer={x} dataset={dataset}/>;
     case 'errors': return <ErrorExplorerView explorer={x} dataset={dataset}/>;
+    case 'cv': return <CvExplorerView explorer={x} dataset={dataset}/>;
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
 }

@@ -1,12 +1,13 @@
 import { parseNumber } from '@/lib/number-answer';
 import { bayesProblems, fitBayes, MAX_TEXT, priorOf, readText, scoreBayes, wordProbability, type Bayes, type BayesSpec, type Reading } from './bayes';
-import { accuracyOf, bestCurve, binaryPoints, byPenalty, classesOf, classificationProblems, classify, confusionAt, CONFUSION, curveLoss, decisionAt, fitClassifier, marginOf, neighborsOf, positives, scoreClassifier, slackAt, streetAt, streetOf, supportRows, supportUnsure, type Classifier, type ClassificationSpec, type Confusion } from './classification';
+import { accuracyOf, bestCurve, binaryPoints, byPenalty, classesOf, classOf, classificationProblems, classify, confusionAt, CONFUSION, curveLoss, decisionAt, fitClassifier, marginOf, neighborsOf, positives, scoreClassifier, slackAt, streetAt, streetOf, supportRows, supportUnsure, type Classifier, type ClassificationSpec, type Confusion } from './classification';
 import { GAMMA_RANGE, penaltiesOf, type Kernel } from './svm';
 import { agglomerate, cut, densityDoubt, densityProblems, dbscan, hierarchyDoubt, hierarchyProblems, kDistances, LINKAGES, median, type DensitySpec, type Hierarchy, type HierarchySpec } from './density';
 import { aucOf, averagePrecision, cheapest, costOf, fBeta, rankDoubt, rateOf, residualsOf, scoreOfResiduals, thresholdDoubt, THRESHOLDS, withOutlier, worstOf, type Rate, type Scored } from './metrics';
 import { componentsFor, kept, pca, pcaDoubt, pcaProblems, rebuildError, shareDoubt, STEP_DEGREES, varianceAlong, type Pca, type PcaSpec } from './pca';
 import { clusterProblems, clusteringDoubt, elbow, elbowSpec, finalOf, kMeans, MAX_K as MAX_CLUSTERS, meanOf, silhouettes, spaceOf, toUnits, type ClusterSpec, type Clustering } from './cluster';
 import { bestStep, derive, featureProblems, filterRanking, forwardPath, learns, trainCorrelation, type FeatureSet } from './features';
+import { classAtOf, crossValidate, cvDoubt, cvProblems, foldProblems, foldsOf, betterBy, learningRows, metricsFor, cvParts, type CvMetric, type CvModel, type Fold, type FoldSpec, type Scores } from './cv';
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
 import { PARTS, prepare, prepProblems, score, splitRows, type Part, type PrepSpec } from './prep';
 import { isSeed } from '@/lib/llm/prng';
@@ -274,7 +275,33 @@ export interface ErrorExplorer {
   /** How far the worst row can be moved further away, in the target's unit. */
   extra: { max: number; step: number };
 }
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer;
+/**
+ * ME6, second part (ENG-ML8b, docs/curriculum/ML8B_CROSS_VALIDATION.md): cross-validation. folds: which rows each fold
+ * trains on and is scored on; scores: a model's score on every fold, their mean and standard deviation; seeds: one split
+ * against the mean of the folds, over many shuffles; compare: the models on the same folds, and the test part once at the
+ * end; table. The cut, k, the seed and the score are shared by the views.
+ */
+export const CV_VIEWS = ['folds', 'scores', 'seeds', 'compare', 'table'] as const;
+export type CvView = typeof CV_VIEWS[number];
+/** in-order and shuffled: k-fold of the rows as they are, and in a seeded order. */
+export const CV_CUTS = ['in-order', 'shuffled', 'stratified', 'loo', 'time'] as const;
+export type CvCut = typeof CV_CUTS[number];
+export const CV_KS = [2, 3, 4, 5, 6, 8, 10];
+export const cutSpec = (cut: CvCut, k: number, seed: number): FoldSpec => cut === 'loo' ? { kind: 'loo' } : cut === 'time' ? { kind: 'time', k } : cut === 'in-order' ? { kind: 'kfold', k } : { kind: cut === 'shuffled' ? 'kfold' : 'stratified', k, seed };
+export interface CvExplorer {
+  type: 'cv';
+  id: string; title: string; description: string; dataset: string;
+  views: CvView[];
+  /** One to eight, of one target and one split; compare needs two. */
+  models: { label: string; model: CvModel }[];
+  /** The cuts offered; the first is shown first. */
+  cuts: CvCut[];
+  /** One of CV_KS, the shuffle's seed and the score, at first. */
+  k: number; seed: number; metric: CvMetric;
+  /** The number column the rows are in order of: the test part is then the last rows. Needed for the cut by time. */
+  time?: string;
+}
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin';
@@ -282,7 +309,7 @@ export const isClassification = (x: MlExplorer): x is ClassificationExplorer | B
 export const isTree = (x: MlExplorer): x is TreeExplorer | EnsembleExplorer => x.type === 'tree' || x.type === 'ensemble';
 /** Whether it belongs to the clustering-explorer activity (ME5). */
 /** Whether it belongs to the metric-explorer activity (ME6). */
-export const isMetric = (x: MlExplorer): x is MetricExplorer | ErrorExplorer => x.type === 'metric' || x.type === 'errors';
+export const isMetric = (x: MlExplorer): x is MetricExplorer | ErrorExplorer | CvExplorer => x.type === 'metric' || x.type === 'errors' || x.type === 'cv';
 export const isClustering = (x: MlExplorer): x is ClusterExplorer | HierarchyExplorer | DensityExplorer => x.type === 'cluster' || x.type === 'hierarchy' || x.type === 'density';
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
@@ -432,7 +459,17 @@ export type MlQuery = { dataset: string } & (
   /** The row (from 1) a regression misses by most on its test rows; a metric when that row's truth is `extra` further away. */
   | { of: 'worst-row'; regression: RegressionSpec }
   | { of: 'outlier-error'; regression: RegressionSpec; extra: number; metric: Metric }
+  /** ENG-ML8b. How many rows a fold (from 1) trains on or is scored on, or of those how many have the target's `value`. */
+  | { of: 'fold-rows'; cv: CvSetting; fold: number; part: 'train' | 'test'; value?: string }
+  /** A fold's score; the folds' mean and standard deviation; the test part's, of the model trained on all other rows. */
+  | { of: 'cv-fold'; cv: CvSetting; metric: CvMetric; fold: number }
+  | { of: 'cv-mean'; cv: CvSetting; metric: CvMetric }
+  | { of: 'cv-sd'; cv: CvSetting; metric: CvMetric }
+  | { of: 'cv-test'; cv: CvSetting; metric: CvMetric }
+  /** In how many folds the model scores better than `other` (both trained on the same folds). */
+  | { of: 'cv-wins'; cv: CvSetting; other: CvModel; metric: CvMetric }
 );
+export interface CvSetting { model: CvModel; folds: FoldSpec; time?: string }
 export type MlValue = { type: 'number'; value: number } | { type: 'text'; value: string } | { type: 'set'; items: string[] };
 
 /** A blank to fill: a number compared within `tolerance`, a text, or a set written with 、 or spaces between its items. */
@@ -513,6 +550,13 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
     return list;
   };
   const known = (value: number | undefined) => { if (value === undefined) throw new Error('it divides by 0, so it has no value'); return number(value); };
+  const folded = (cv: CvSetting) => {
+    const p = cvProblems(d, cv.model, cv.folds, cv.time); if (p.length) throw new Error(p.join('; '));
+    const { learning: rows, held } = cvParts(d, cv.model, cv.time);
+    return { rows, held, folds: foldsOf(rows, cv.folds, classAtOf(d, cv.model)) };
+  };
+  const inFolds = (folds: readonly Fold[], fold: number) => { if (!Number.isInteger(fold) || fold < 1 || fold > folds.length) throw new Error(`the folds are 1…${folds.length}`); return fold - 1; };
+  const validated = (m: CvModel, folds: readonly Fold[], metric: CvMetric): Scores => { const doubt = cvDoubt(d, m, folds); if (doubt) throw new Error(doubt); return crossValidate(d, m, folds, metric); };
   const components = (spec: PcaSpec): Pca => { const p = pcaProblems(d, spec); if (p.length) throw new Error(p.join('; ')); return pca(d, spec); };
   /** The component (from 1) as an index; its axis must be settled by the data. */
   const settled = (r: Pca, c: number) => {
@@ -669,6 +713,22 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
       if (!(q.extra >= 0)) throw new Error('the worst row is moved further away, not back');
       const value = scoreOfResiduals(withOutlier(residualsOf(d, fitted(q.regression), 'test'), q.extra))[q.metric];
       return known(Number.isFinite(value) ? value : undefined);
+    }
+    case 'fold-rows': {
+      const { folds } = folded(q.cv), list = folds[inFolds(folds, q.fold)][q.part], m = q.cv.model;
+      if (q.value === undefined) return number(list.length);
+      if (m.type !== 'classification') throw new Error('only a classification has classes to count');
+      const k = oneOf(classesOf(d, m.spec), q.value);
+      return number(list.filter(r => classOf(d, m.spec, r) === k).length);
+    }
+    case 'cv-fold': { const { folds } = folded(q.cv), f = folds[inFolds(folds, q.fold)]; return known(validated(q.cv.model, [f], q.metric).folds[0]); }
+    case 'cv-mean': return known(validated(q.cv.model, folded(q.cv).folds, q.metric).mean);
+    case 'cv-sd': return known(validated(q.cv.model, folded(q.cv).folds, q.metric).sd);
+    case 'cv-test': { const { rows, held } = folded(q.cv); return known(validated(q.cv.model, [{ train: rows, test: held }], q.metric).folds[0]); }
+    case 'cv-wins': {
+      const { folds } = folded(q.cv), p = cvProblems(d, q.other, q.cv.folds, q.cv.time); if (p.length) throw new Error(p.join('; '));
+      const ours = validated(q.cv.model, folds, q.metric).folds, theirs = validated(q.other, folds, q.metric).folds;
+      return number(ours.filter((v, i) => { const w = theirs[i]; if (v === undefined || w === undefined) throw new Error(`fold ${i + 1} has no score`); return betterBy(q.metric, v, w) > 1e-9; }).length);
     }
     case 'curve-loss': {
       if (classesOf(d, q).length !== 2) throw new Error('the curve needs two classes');
@@ -933,6 +993,7 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   if (x.type === 'pca') return [...problems, ...pcaExplorerProblems(x, d)];
   if (x.type === 'metric') return [...problems, ...metricExplorerProblems(x, d)];
   if (x.type === 'errors') return [...problems, ...errorExplorerProblems(x, d)];
+  if (x.type === 'cv') return [...problems, ...cvExplorerProblems(x, d)];
   problems.push(...splitProblems(x, x.dataset, c));
   return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : x.type === 'margin' ? marginExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
@@ -1085,6 +1146,24 @@ function errorExplorerProblems(x: ErrorExplorer, d: MlDataset): string[] {
   const list = residualsOf(d, fitRegression(d, x.regression), 'test');
   if (list.length < 3) problems.push('needs at least three test rows');
   else if (!worstOf(list)) problems.push('two test rows are missed by the same amount, so none is the worst');
+  return problems;
+}
+function cvExplorerProblems(x: CvExplorer, d: MlDataset): string[] {
+  const problems = [...viewProblems(x.views, CV_VIEWS)], [first] = x.models;
+  if (!x.models.length || x.models.length > 8 || new Set(x.models.map(m => m.label)).size !== x.models.length || x.models.some(m => !m.label.trim())) return [...problems, 'needs one to eight models with distinct labels'];
+  if (x.views.includes('compare') && x.models.length < 2) problems.push('compare needs at least two models');
+  if (x.models.some(m => m.model.type !== first.model.type || m.model.spec.target !== first.model.spec.target || JSON.stringify(m.model.spec.split) !== JSON.stringify(first.model.spec.split))) problems.push('the models share their kind, target and split');
+  if (!x.cuts.length || new Set(x.cuts).size !== x.cuts.length || x.cuts.some(c => !CV_CUTS.includes(c))) problems.push(`needs distinct cuts of ${CV_CUTS.join(', ')}`);
+  if (x.views.includes('seeds') && !x.cuts.some(c => c === 'shuffled' || c === 'stratified')) problems.push('seeds needs a cut that shuffles');
+  if (x.cuts.includes('time') !== (x.time !== undefined)) problems.push('has a time column exactly when it offers the cut by time');
+  if (!CV_KS.includes(x.k)) problems.push(`k starts at one of ${CV_KS.join(', ')}`);
+  if (!isSeed(x.seed)) problems.push(`seed ${x.seed} must be an integer 0…4294967295`);
+  if (!metricsFor(first.model).includes(x.metric)) problems.push(`there is no score ${x.metric} of these models`);
+  if (problems.length) return problems;
+  for (const m of x.models) problems.push(...cvProblems(d, m.model, cutSpec(x.cuts[0], x.k, x.seed), x.time).map(p => `${m.label}: ${p}`));
+  if (problems.length) return problems;
+  const rows = learningRows(d, first.model, x.time), classAt = classAtOf(d, first.model);
+  for (const c of x.cuts) for (const k of CV_KS) problems.push(...foldProblems(rows, cutSpec(c, k, x.seed), classAt).map(p => `${c}, k = ${k}: ${p}`));
   return problems;
 }
 function pcaExplorerProblems(x: PcaExplorer, d: MlDataset): string[] {

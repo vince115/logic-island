@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { hasCapability } from '@/content/curriculum/schema';
-import { isRegression, referenceAnswer, type BayesView, type ClassificationView, type ClusterView, type DataView, type DensityView, type EnsembleView, type FeatureView, type HierarchyView, type MarginView, type PcaView, type MetricView, type ErrorView, type MlExercise, type RegressionView, type TreeView } from '@/lib/ml/lesson';
+import { isRegression, referenceAnswer, type BayesView, type ClassificationView, type ClusterView, type DataView, type DensityView, type EnsembleView, type FeatureView, type HierarchyView, type MarginView, type PcaView, type CvView, type MetricView, type ErrorView, type MlExercise, type RegressionView, type TreeView } from '@/lib/ml/lesson';
 
 /*
  * ML-1 (2026-12-11): every published machine-learning lesson in the browser, taken from the catalog, so a lesson of a
@@ -10,6 +10,7 @@ import { isRegression, referenceAnswer, type BayesView, type ClassificationView,
  * the page at phone widths. Desktop and phone projects both run it.
  */
 const mlLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapability(l, 'ml-explorer'));
+const CV_LABEL: Record<CvView, string> = { folds: '怎麼切', scores: '每一折的分數', seeds: '換種子看看', compare: '比較模型', table: '資料表' };
 const VIEW_LABEL: Record<DataView | RegressionView | ClassificationView | BayesView | TreeView | EnsembleView | MarginView | FeatureView | ClusterView | HierarchyView | DensityView | PcaView | MetricView | ErrorView, string> = { matrix: '混淆矩陣', roc: 'ROC 曲線', pr: 'PR 曲線', cost: '誤判成本', errors: '誤差與指標', direction: '轉方向', scree: '解釋變異', projection: '2D 投影', loadings: '負荷量', rebuild: '重建', merges: '一次合併一對', dendrogram: '樹狀圖', linkages: 'linkage 比較', dbscan: 'DBSCAN', kdistance: 'k-距離圖', table: '資料表', summary: '摘要統計', distribution: '分布', groups: '分組比較', relation: '兩欄關係', prep: '前處理與評分',
   line: '手動調直線', descent: '梯度下降', model: '訓練與評分', degrees: '次數與誤差', learning: '學習曲線', variance: '換一批資料', penalty: '正則化強度',
   point: '分類一個點', boundary: '決策邊界', neighbors: 'k 與準確率', dimensions: '維度詛咒', sigmoid: '手動調 S 曲線', threshold: '決策門檻', loss: '交叉熵',
@@ -57,10 +58,10 @@ for (const lesson of mlLessons) {
     const explorers = page.locator('[data-ml-explorer]');
     await expect(explorers).toHaveCount(ml.explorers.length);
     await expect(page.locator('[data-ml-explorer="regression"]')).toHaveCount(ml.explorers.filter(isRegression).length);
-    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
+    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
     const shown = content.sections.flatMap(s => s.blocks).flatMap(b => b.type === 'example' ? ml.explorers.filter(x => x.id === b.id) : []);
     for (const [i, x] of shown.entries()) for (const view of x.views.length > 1 ? x.views : []) {
-      const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view], exact: true });
+      const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: x.type === 'cv' ? CV_LABEL[view as CvView] : x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view as keyof typeof VIEW_LABEL], exact: true });
       await button.click();
       await expect(button, `${x.id} ${view}`).toHaveAttribute('aria-pressed', 'true');
       expect(await overflow(page), `${x.id} ${view}`).toBeLessThanOrEqual(0);

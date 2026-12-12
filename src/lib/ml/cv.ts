@@ -1,6 +1,6 @@
 import { isSeed, mulberry32 } from '@/lib/llm/prng';
 import { classificationProblems, classificationSplit, classifyRow, classOf, confusionAt, fitClassifier, type ClassificationSpec } from './classification';
-import type { MlDataset } from './data';
+import { columnIndex, columnOf, rowsOf, type MlDataset } from './data';
 import { rateOf } from './metrics';
 import { fitRegression, regressionProblems, regressionSplit, scoreRows, type RegressionSpec } from './regression';
 import { mean, sd } from './stats';
@@ -73,11 +73,22 @@ export type CvMetric = typeof CV_METRICS[number];
 export type CvModel = { type: 'classification'; spec: ClassificationSpec } | { type: 'regression'; spec: RegressionSpec };
 export const metricsFor = (m: CvModel): readonly CvMetric[] => m.type === 'regression' ? ['rmse', 'mae', 'r2'] : ['accuracy', 'precision', 'recall', 'f1'];
 
-/** The rows cross-validation may use, in table order: everything outside the test part. */
-export function learningRows(d: MlDataset, m: CvModel): number[] {
+/**
+ * The test part, kept out of cross-validation, and the rows cross-validation may use: both in table order. With `time`
+ * (the column the rows are in order of), the test part is the last rows; otherwise it is the split's.
+ */
+export function cvParts(d: MlDataset, m: CvModel, time?: string): { held: number[]; learning: number[] } {
   const split = m.type === 'regression' ? regressionSplit(d, m.spec) : classificationSplit(d, m.spec);
-  return [...split.train, ...split.validation].sort(ascending);
+  if (time === undefined) return { held: [...split.test].sort(ascending), learning: [...split.train, ...split.validation].sort(ascending) };
+  const rows = [...split.test, ...split.train, ...split.validation].sort(ascending), from = rows.length - split.test.length;
+  return { held: rows.slice(from), learning: rows.slice(0, from) };
 }
+export const learningRows = (d: MlDataset, m: CvModel, time?: string) => cvParts(d, m, time).learning;
+export const heldRows = (d: MlDataset, m: CvModel, time?: string) => cvParts(d, m, time).held;
+/** Each row's class by index; undefined for a regression. */
+export const classAtOf = (d: MlDataset, m: CvModel) => m.type === 'classification' ? (r: number) => classOf(d, m.spec, r) : undefined;
+/** The test part's score of the model trained on every other row: what is looked at once, at the end. */
+export const finalScore = (d: MlDataset, m: CvModel, metric: CvMetric, time?: string) => { const { held, learning } = cvParts(d, m, time); return scoreFold(d, m, { train: learning, test: held }, metric); };
 /** A fold's score; undefined when it divides by 0, or R² of a single row. Scaling is learned from the fold's training rows. */
 export function scoreFold(d: MlDataset, m: CvModel, fold: Fold, metric: CvMetric): number | undefined {
   if (!metricsFor(m).includes(metric)) throw new Error(`${metric} is not a score of a ${m.type} model`);
@@ -90,6 +101,8 @@ export function scoreFold(d: MlDataset, m: CvModel, fold: Fold, metric: CvMetric
   if (clf.classes.length !== 2) throw new Error(`${metric} needs two classes`);
   return rateOf(confusionAt(said, 0.5), metric as 'precision' | 'recall' | 'f1');
 }
+/** How much better a score is than another: errors are better when smaller. */
+export const betterBy = (metric: CvMetric, a: number, b: number) => metric === 'rmse' || metric === 'mae' ? b - a : a - b;
 export interface Scores { folds: (number | undefined)[]; /** Undefined when a fold has no score. */ mean?: number; /** Over the folds, dividing by their number (NumPy's std). */ sd?: number }
 export function summary(folds: (number | undefined)[]): Scores {
   const known = folds.filter(v => v !== undefined);
@@ -97,16 +110,55 @@ export function summary(folds: (number | undefined)[]): Scores {
 }
 export const crossValidate = (d: MlDataset, m: CvModel, folds: readonly Fold[], metric: CvMetric): Scores => summary(folds.map(f => scoreFold(d, m, f, metric)));
 /** Everything wrong with cross-validating this model with these folds (empty when every fold can be trained). */
-export function cvProblems(d: MlDataset, m: CvModel, spec: FoldSpec): string[] {
+export function cvProblems(d: MlDataset, m: CvModel, spec: FoldSpec, time?: string): string[] {
   const problems = m.type === 'regression' ? regressionProblems(d, m.spec) : classificationProblems(d, m.spec);
   if (m.type === 'regression' && spec.kind === 'stratified') problems.push('the stratified cut needs classes');
+  if (spec.kind === 'time' && time === undefined) problems.push('a cut by time needs the column the rows are in order of');
+  if (time !== undefined) problems.push(...timeProblems(d, time));
   if (problems.length) return problems;
-  const rows = learningRows(d, m), classAt = m.type === 'classification' ? (r: number) => classOf(d, m.spec, r) : undefined, bad = foldProblems(rows, spec, classAt);
+  const rows = learningRows(d, m, time), classAt = classAtOf(d, m), bad = foldProblems(rows, spec, classAt);
   if (bad.length) return bad;
-  for (const [i, f] of foldsOf(rows, spec, classAt).entries()) {
-    if (m.type === 'classification' && new Set(f.train.map(classAt!)).size < new Set(rows.map(classAt!)).size) return [`fold ${i + 1} trains without one of the classes`];
-    if (m.type === 'classification' && m.spec.model.kind === 'knn' && m.spec.model.k > f.train.length) return [`fold ${i + 1} trains on fewer than k rows`];
-    try { if (m.type === 'regression') fitRegression(d, m.spec, f.train); else fitClassifier(d, m.spec, f.train); } catch (err) { return [`fold ${i + 1}: ${(err as Error).message}`]; }
-  }
+  for (const [i, f] of foldsOf(rows, spec, classAt).entries()) { const why = untrainable(d, m, f, rows); if (why) return [`fold ${i + 1} ${why}`]; }
   return [];
+}
+/** What a model needs of its training rows that a fold can fail to give, seen without training it. */
+function lacking(d: MlDataset, m: CvModel, f: Fold, rows: readonly number[]): string | undefined {
+  if (m.type === 'regression') return undefined;
+  const classAt = classAtOf(d, m)!;
+  if (new Set(f.train.map(classAt)).size < new Set(rows.map(classAt)).size) return 'trains without one of the classes';
+  return m.spec.model.kind === 'knn' && m.spec.model.k > f.train.length ? 'trains on fewer than k rows' : undefined;
+}
+/** Why a fold's training rows do not make this model; undefined when they do. */
+export function untrainable(d: MlDataset, m: CvModel, f: Fold, rows: readonly number[]): string | undefined {
+  const why = lacking(d, m, f, rows);
+  if (why) return why;
+  try { if (m.type === 'regression') fitRegression(d, m.spec, f.train); else fitClassifier(d, m.spec, f.train); } catch (err) { return `does not train: ${(err as Error).message}`; }
+  return undefined;
+}
+/** For the page, where a reader may choose folds no lesson would: a fold that cannot be trained has no score. */
+export function tryFolds(d: MlDataset, m: CvModel, folds: readonly Fold[], rows: readonly number[], metric: CvMetric): Scores & { /** Folds (from 0) whose model could not be trained. */ untrained: number[] } {
+  const untrained: number[] = [];
+  const scores = folds.map((f, i) => {
+    if (!lacking(d, m, f, rows)) try { return scoreFold(d, m, f, metric); } catch { /* the rows do not decide a model */ }
+    untrained.push(i);
+    return undefined;
+  });
+  return { ...summary(scores), untrained };
+}
+function timeProblems(d: MlDataset, time: string): string[] {
+  if (!d.columns.some(c => c.id === time) || columnOf(d, time).type !== 'number') return [`the time column ${time} must be a number column`];
+  const at = columnIndex(d, time), values = rowsOf(d).map(r => r[at]);
+  return values.some((v, i) => v === null || (i > 0 && !((v as number) > (values[i - 1] as number)))) ? [`the rows must be in order of ${time}`] : [];
+}
+/** A classifier's fold where rounding could decide a row's class: a probability at one half. No lesson may ask about it. */
+export function cvDoubt(d: MlDataset, m: CvModel, folds: readonly Fold[]): string | undefined {
+  if (m.type === 'regression' || m.spec.model.kind !== 'logistic') return undefined;
+  for (const [i, f] of folds.entries()) {
+    const clf = fitClassifier(d, m.spec, f.train);
+    for (const r of f.test) {
+      const [first, second] = [...classifyRow(d, clf, r).probabilities!].sort((a, b) => b - a);
+      if (first - second <= 2e-9) return `fold ${i + 1}: row ${r + 1} is as likely one class as another`;
+    }
+  }
+  return undefined;
 }
