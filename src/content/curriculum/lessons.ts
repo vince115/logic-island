@@ -463,6 +463,7 @@ export const ML_SHAPES: Readonly<Record<string, MlShape>> = {
   // ML-5a: k-means (ENG-ML7a, ME5).
   ML16: { blueprint: 'clustering-explorer', activity: 'clustering-explorer', python: true },
   ML17: { blueprint: 'clustering-explorer', activity: 'clustering-explorer', python: true },
+  ML18: { blueprint: 'data-explorer', activity: 'data-explorer', python: true },
 };
 export function mlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = ML_SHAPES[lessonId];
@@ -1456,6 +1457,8 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML16', '讓沒有標籤的資料自己長出群：一步一步跑 k-means 的指派與更新，看慣性怎麼一路變小；分群前先縮放，否則距離只看單位大的欄；用手肘法與輪廓係數選 k，用 k-means++ 與多次起點避開停錯的地方，並認出同心圓、彎月這類 k-means 切不開的形狀。', 60),
   // ML-5b (2026-12-12): agglomerative clustering and DBSCAN (ENG-ML7b, docs/curriculum/ML7B_HIERARCHY_DENSITY_EXPLORER.md).
   mlFromBlueprint('ML17', '不先決定群數也能分群：從每一點自成一群開始，一次合併最近的兩群，讀樹狀圖決定切在哪裡；比較 single、complete、average、ward 四種 linkage，看 single 怎麼被一串點連起來；用 DBSCAN 的 eps 與 min_samples 找出彎曲的群、把孤單的點標成雜訊，用 k-距離圖挑 eps；最後比較 k-means、階層式分群與 DBSCAN 各適合什麼資料。', 60),
+  // ML-5c (2026-12-12): principal components (ENG-ML7c, docs/curriculum/ML7C_PCA_EXPLORER.md).
+  mlFromBlueprint('ML18', '欄位太多、彼此又重複，就把它們合成少數幾個新的軸：親手轉一條線，看投影後哪個方向的變異最大，認識第一、第二主成分；看單位不同為什麼要先標準化；用解釋變異比例決定留幾個主成分；把六欄的咖啡豆投影到 2D，從負荷量說出兩個軸的意思；用重建誤差看丟掉了什麼；最後比較 PCA 與 t-SNE、UMAP 的用途。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

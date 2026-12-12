@@ -6,8 +6,9 @@ import { classifyRow, classOf, decisionAt, fitClassifier, scoreClassifier, type 
 import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
-import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, shopFeatures, shopSplit, shoppers, shopping, spam, svm, tree, walkers } from './support/ml-fixture';
+import { bend, boosting, curve, forest, leaf, leaves, members, messages, renewal, rent, ring, rooms, lunchShop, parcels, shopFeatures, shopSplit, shoppers, shopping, spam, svm, tree, walkers } from './support/ml-fixture';
 import { clusteringDoubt, finalOf, kMeans, silhouettes, spaceOf, type ClusterSpec } from '@/lib/ml/cluster';
+import { componentsFor, kept, pca, pcaDoubt, rebuiltUnits, shareDoubt } from '@/lib/ml/pca';
 import { agglomerate, cut, dbscan, densityDoubt, hierarchyDoubt, kDistances, LINKAGES, type Linkage } from '@/lib/ml/density';
 import { derive, filterRanking, forwardPath, type FeatureStep } from '@/lib/ml/features';
 import { PYTHON_CHECKS } from './support/python-checks';
@@ -353,6 +354,43 @@ X = np.array(engine["points"])
 model = DBSCAN(eps=${eps}, min_samples=${minSamples}).fit(X)
 assert model.labels_.tolist() == engine["labels"] and model.core_sample_indices_.tolist() == engine["core"]
 np.testing.assert_allclose(NearestNeighbors(n_neighbors=${minSamples}).fit(X).kneighbors(X)[0][:, -1], engine["kd"], rtol=1e-12, atol=1e-12)
+print("agrees")
+`)).toBe('agrees\n');
+  }, PROGRAMS_MS);
+});
+
+// ENG-ML7c: the components with their signs, the variances and ratios, the scores, the rows rebuilt from k components and the
+// number of components a share needs. Signs are compared only where pcaDoubt settles them.
+describe('PCA agrees with scikit-learn', () => {
+  const d = parcels(), features = ['length', 'width', 'weight', 'fee', 'days'];
+  science.each([['standard', features], ['none', features], ['standard', ['length', 'weight', 'fee']]] as ['standard' | 'none', string[]][])('%s, %j', (scale, names) => {
+    const r = pca(d, { features: names, scale }), shares = [0.5, 0.8, 0.9, 0.99];
+    for (let c = 0; c < names.length; c++) expect(pcaDoubt(r, c), `PC${c + 1}`).toBeUndefined();
+    for (const s of shares) expect(shareDoubt(r, s)).toBeUndefined();
+    const at = names.map(n => d.columns.findIndex(c => c.id === n));
+    const engine = { X: d.rows!.map(row => at.map(j => row[j])), axes: r.axes, variances: r.variances, ratios: r.ratios, scores: r.scores,
+      rebuilt: names.map((_, k) => rebuiltUnits(r, k + 1)), kept: names.map((_, k) => kept(r, k + 1)), needs: shares.map(s => [s, componentsFor(r, s)]) };
+    expect(run(`import json
+import numpy as np
+from sklearn.decomposition import PCA
+from sklearn.preprocessing import StandardScaler
+
+engine = json.loads('${JSON.stringify(engine)}')
+X = np.array(engine["X"])
+scaler = StandardScaler(with_mean=${scale === 'standard' ? 'True' : 'False'}, with_std=${scale === 'standard' ? 'True' : 'False'}).fit(X)
+Z = scaler.transform(X)
+model = PCA(svd_solver="full").fit(Z)
+close = lambda a, b, tol: np.testing.assert_allclose(a, np.array(b), rtol=tol, atol=tol)
+close(model.components_, engine["axes"], 1e-10)
+close(model.explained_variance_, engine["variances"], 1e-10)
+close(model.explained_variance_ratio_, engine["ratios"], 1e-12)
+close(np.cumsum(model.explained_variance_ratio_), engine["kept"], 1e-12)
+close(model.transform(Z), engine["scores"], 1e-9)
+for k, theirs in enumerate(engine["rebuilt"], start=1):
+    part = PCA(n_components=k, svd_solver="full").fit(Z)
+    close(scaler.inverse_transform(part.inverse_transform(part.transform(Z))), theirs, 1e-9)
+for share, k in engine["needs"]:
+    assert PCA(n_components=share, svd_solver="full").fit(Z).n_components_ == k, share
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);

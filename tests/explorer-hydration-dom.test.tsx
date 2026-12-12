@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BayesExplorerView } from '@/components/curriculum/bayes-explorer';
+import { ClassificationExplorerView } from '@/components/curriculum/classification-explorer';
+import { ClusterExplorerView } from '@/components/curriculum/cluster-explorer';
+import { DataExplorerView } from '@/components/curriculum/data-explorer';
+import { DensityExplorerView } from '@/components/curriculum/density-explorer';
+import { EnsembleExplorerView } from '@/components/curriculum/ensemble-explorer';
+import { FeatureExplorerView } from '@/components/curriculum/feature-explorer';
+import { HierarchyExplorerView } from '@/components/curriculum/hierarchy-explorer';
+import { MarginExplorerView } from '@/components/curriculum/margin-explorer';
+import { EXPLORER_LOADING } from '@/components/curriculum/ml-parts';
+import { PcaExplorerView } from '@/components/curriculum/pca-explorer';
+import { RegressionExplorerView } from '@/components/curriculum/regression-explorer';
+import { TreeExplorerView } from '@/components/curriculum/tree-explorer';
+import { curriculum, lessons } from '@/content/curriculum';
+import { datasetOf, type MlExplorer } from '@/lib/ml/lesson';
+import type { MlDataset } from '@/lib/ml/data';
+
+/*
+ * The machine-learning explorers before hydration (docs/curriculum/ML7C_PCA_EXPLORER.md §3). Every explorer of
+ * ML01–ML18: the server HTML has its charts, tables and text, and every control disabled by one fieldset that a note
+ * describes; hydrating keeps the server's nodes, raises no recoverable error, enables the controls, removes the note
+ * and leaves the keyboard focus where it was. ml-entry.tsx loads each explorer on demand, so they are rendered directly.
+ */
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+function view(x: MlExplorer, dataset: MlDataset) {
+  switch (x.type) {
+    case 'regression': return <RegressionExplorerView explorer={x} dataset={dataset}/>;
+    case 'classification': return <ClassificationExplorerView explorer={x} dataset={dataset}/>;
+    case 'bayes': return <BayesExplorerView explorer={x} dataset={dataset}/>;
+    case 'tree': return <TreeExplorerView explorer={x} dataset={dataset}/>;
+    case 'ensemble': return <EnsembleExplorerView explorer={x} dataset={dataset}/>;
+    case 'margin': return <MarginExplorerView explorer={x} dataset={dataset}/>;
+    case 'feature': return <FeatureExplorerView explorer={x} dataset={dataset}/>;
+    case 'cluster': return <ClusterExplorerView explorer={x} dataset={dataset}/>;
+    case 'hierarchy': return <HierarchyExplorerView explorer={x} dataset={dataset}/>;
+    case 'density': return <DensityExplorerView explorer={x} dataset={dataset}/>;
+    case 'pca': return <PcaExplorerView explorer={x} dataset={dataset}/>;
+    default: return <DataExplorerView explorer={x} dataset={dataset}/>;
+  }
+}
+const ML = lessons.filter(l => /^ML(0[1-9]|1[0-8])$/.test(l.lessonId));
+const explorers = ML.flatMap(l => { const ml = curriculum.contents[l.lessonId]!.ml!; return ml.explorers.map(x => ({ lesson: l.lessonId, id: x.id, type: x.type ?? 'data', box: () => view(x, datasetOf(ml, x.dataset)) })); });
+
+const mounted: { root?: Root; container: HTMLElement }[] = [];
+afterEach(() => {
+  for (const m of mounted.splice(0)) { if (m.root) act(() => m.root!.unmount()); m.container.remove(); }
+  vi.restoreAllMocks();
+});
+const container = (html: string) => { const c = document.createElement('div'); c.innerHTML = html; document.body.append(c); mounted.push({ container: c }); return c; };
+const controlsOf = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('select, input, button, textarea')];
+const notesOf = (c: HTMLElement) => [...c.querySelectorAll('p')].filter(p => p.textContent === EXPLORER_LOADING);
+
+it('covers ML01–ML18 and every kind of explorer they use', () => {
+  expect(ML).toHaveLength(18);
+  expect(new Set(explorers.map(x => x.lesson)).size).toBe(18);
+  expect(new Set(explorers.map(x => x.type))).toEqual(new Set(['data', 'regression', 'classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca']));
+});
+
+it('almost every one has something to operate', () => {
+  expect(explorers.filter(x => !controlsOf(container(renderToString(x.box()))).length).map(x => x.id)).toEqual(['ml01-needs']);
+});
+
+describe('an explorer before and after hydration', () => {
+  it.each(explorers)('$lesson $id ($type)', async ({ box }) => {
+    const c = container(renderToString(box())), before = controlsOf(c), notes = notesOf(c), gates = c.querySelectorAll('fieldset[data-hydration-gate]');
+    // A short table alone has nothing to operate: no gate, and no note about controls that are not there.
+    if (!before.length) { expect([gates.length, notes.length, c.querySelectorAll('table').length]).toEqual([0, 0, 1]); return; }
+    // One gate and one note; every control is disabled by the gate, which the note describes.
+    expect(gates).toHaveLength(1);
+    expect(notes).toHaveLength(1);
+    expect(gates[0].getAttribute('aria-describedby')).toBe(notes[0].id);
+    for (const el of before) expect(el.matches('fieldset[data-hydration-gate][disabled] :disabled'), el.outerHTML.slice(0, 90)).toBe(true);
+    // What there is to read is there: the title and the data's note outside the gate, and a chart or a table with numbers.
+    expect(c.querySelector('h3')!.closest('fieldset')).toBeNull();
+    const shown = c.querySelectorAll('svg[role="img"], table');
+    expect(shown.length).toBeGreaterThan(0);
+    for (const el of shown) expect(el.closest('[hidden], [aria-hidden="true"], [inert]')).toBeNull();
+    const charts = c.querySelectorAll('svg[role="img"]').length, tables = c.querySelectorAll('table').length;
+
+    const link = document.createElement('a'); link.href = '#'; c.before(link); link.focus();
+    const errors: unknown[] = [], consoleError = vi.spyOn(console, 'error');
+    await act(async () => { mounted.at(-1)!.root = hydrateRoot(c, box(), { onRecoverableError: e => errors.push(e) }); });
+    expect(errors).toEqual([]);
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(controlsOf(c).slice(0, before.length)).toEqual(before);
+    expect(notesOf(c)).toHaveLength(0);
+    expect(c.querySelector('[aria-describedby$="-loading"]')).toBeNull();
+    for (const el of controlsOf(c)) if (el.matches(':disabled')) expect(el.hasAttribute('disabled'), el.outerHTML.slice(0, 90)).toBe(true);
+    expect([c.querySelectorAll('svg[role="img"]').length, c.querySelectorAll('table').length]).toEqual([charts, tables]);
+    expect(document.activeElement).toBe(link);
+    link.remove();
+  });
+});
