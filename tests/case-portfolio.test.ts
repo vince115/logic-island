@@ -194,4 +194,12 @@ describe('several cash flows in one scenario (CA3 for each)', () => {
     expect(problems({ ...many, finance: flows[0] })).toContainEqual(expect.stringMatching(/either one cash flow .finance. or several .cashFlows./));
     expect(problems({ ...many, tables: [{ ...many.tables![0], rows: [['X', 'nope']] }] })).toContainEqual(expect.stringMatching(/no cash flow nope/));
   });
+  it('the validator: a question about a flow\'s metric that a shown finance column already gives is refused', () => {
+    const ask = (s: CaseScenario, metric: 'npv' | 'roi'): string[] => caseContentProblems({ scenarios: [s], exercises: [{ id: 'q', title: 't', statement: 's', hints: ['h'], explanation: 'e',
+      scenario: 's', kind: 'number', blank: { id: 'v', label: 'ERP 的值', query: { query: 'finance', metric, flow: 'erp' } }, mistakes: [{ answer: { value: '1' }, rule: 'value.wrong', why: 'w' }] }] });
+    const shown = { ...many, tables: [{ ...many.tables![0], derive: many.tables![0].derive!.map(d => d.name === 'NPV' ? { ...d, show: true } : d) }] };
+    expect(ask(shown, 'npv')).toContainEqual(expect.stringMatching(/asks for the npv of cash flow erp, which table plans shows in NPV/));
+    expect(ask(shown, 'roi')).toEqual([]);
+    expect(ask(many, 'npv')).toEqual([]);
+  });
 });

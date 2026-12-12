@@ -15,7 +15,7 @@ import { getIsland } from '@/content/world';
 /*
  * SA-1: the case-analysis lessons (系統分析與設計島 SA01–SA05) on their pages, desktop and phone. MIS-1: every published
  * case-analysis lesson, whatever its island, is picked from the data (管理資訊系統島 MIS01–MIS03 too, MIS04–MIS05 since
- * MIS-2, MIS06–MIS09 since MIS-3, MIS10 and MIS12–MIS14 since MIS-4b, MIS15–MIS16 since 2026-12-12), never from a fixed list. Every exercise of every case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
+ * MIS-2, MIS06–MIS09 since MIS-3, MIS10 and MIS12–MIS14 since MIS-4b, MIS15–MIS16 since 2026-12-12, MIS17–MIS19 with CA11's portfolio since the second MIS-4b), never from a fixed list. Every exercise of every case-analysis lesson goes through the real board, by keyboard only: 「檢查」 on the starting state does not pass; the
  * reference answer is then entered the way a keyboard user would (typing an option's name into a focused select, the
  * 上移 button with Enter, a radio with Space, typing into a field) and passes. The board loads lazily, so each exercise
  * first waits for its 「檢查」 button. At 375 px the page does not scroll sideways; the console stays clean. SA-2a: SA06
@@ -165,6 +165,14 @@ async function enterReference(page: Page, box: Locator, e: CaseExercise, s: Case
         const label = b.condition ? (value === '-' ? '－（不論是什麼）' : value) : value === 'yes' ? '✓ 執行' : '不執行';
         await choose(page, box.getByRole('combobox', { name, exact: true }), label, value);
       }
+      return;
+    }
+    case 'portfolio': {
+      // CA11: a select per item, named by its card; typing 投資 picks it (every item starts as 不投資). The totals follow.
+      const reference = referenceCaseAnswer(e, s);
+      for (const item of e.items.filter(i => reference[i] === 'yes'))
+        await choose(page, box.getByRole('combobox', { name: `「${cardName(s, item)}」是否投資`, exact: true }), '投資', 'yes');
+      await expect(box.getByRole('table', { name: /你目前選的組合/ })).not.toContainText('超過預算');
       return;
     }
     case 'rules':

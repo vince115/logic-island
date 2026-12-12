@@ -588,7 +588,7 @@ for (let from = 0; from < sweepLessons.length; from += SWEEP) test(`所有完整
 // 90 s more, as each lesson before it.
 /** The controls a case board draws for an exercise (case-board.tsx). */
 function boardControls(lessonId: string, e: CaseExercise) {
-  if (e.kind === 'classify') return e.items.length;
+  if (e.kind === 'classify' || e.kind === 'portfolio') return e.items.length;
   if (e.kind === 'choice') return e.options.length;
   if (e.kind === 'order') return 2 * e.items.length;
   if (e.kind === 'matrix') return e.rows.length * e.columns.length;

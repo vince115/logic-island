@@ -233,6 +233,10 @@ export function caseContentProblems(c: CaseLessonContent): string[] {
     // CA11: each cash flow is its own worked example or not (a query that names no flow is reported with the query).
     const worked = new Set(queries.flatMap(q => { try { return q.query === 'finance' && financeOf(s, q.flow).worked ? [q.flow ?? ''] : []; } catch { return []; } }));
     for (const flow of worked) fail(`asks about the cash flows${flow ? ` ${flow}` : ''} of scenario ${s.id}, whose worked example shows the answers`);
+    // CA11: a shown finance column gives the metric of every flow its rows name.
+    for (const q of queries) if (q.query === 'finance' && q.flow !== undefined) for (const t of s.tables ?? []) for (const d of t.derive ?? [])
+      if (d.op === 'finance' && d.show && d.metric === q.metric && t.rows.some(r => r[t.head.indexOf(d.flow)] === q.flow))
+        fail(`asks for the ${q.metric} of cash flow ${q.flow}, which table ${t.id} shows in ${d.name}`);
     for (const q of queries) if ((q.query === 'rule' || q.query === 'decision') && s.decisionTables?.find(t => t.id === q.table)?.expand)
       fail(`asks about decision table ${q.table}, whose expanded combinations show the answer`);
     for (const q of queries) if ((q.query === 'rule' || q.query === 'decision') && s.decisionTables?.find(t => t.id === q.table)?.grid)
