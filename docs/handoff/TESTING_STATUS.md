@@ -82,6 +82,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MIS-4a 的合併與 Production 驗證（#201，2026-12-12，main `4b7f49a`）
+
+Vercel 在 `4b7f49a` 部署完成之後（00:21 UTC），對正式網站（只讀取）檢查，全部通過：
+
+- 檢查程式（桌機 1280 px、模擬的 iPhone 13、320 px）：66 項。MIS15、MIS16 都回 200，標題正確，練習板載入，沒有未轉換的 Markdown，沒有水平捲動，也沒有 console 或頁面錯誤。
+- MIS16 的法規說明在三種寬度都看得到。標題是「法規內容需要合格的專業人士審閱」，內文寫明要由具備資格的法律專業人士審閱、不是法律意見、以官方公布的條文為準，以及內容檢視日期 2026-12-12。頁面上有權威來源（全國法規資料庫、EUR-Lex、Regulation (EU) 2016/679）、適用的法域與本課的範圍，沒有條號。
+- E2E（對正式網站，桌機與手機）：`case-analysis` 裡 MIS15、MIS16（只用鍵盤填入參考解答，375 px 不水平捲動）與島嶼清單，6 項通過。`/learn` 與 `/curriculum` 寫 386 堂，兩堂從 `/curriculum` 連得到。
+- 沒有涵蓋：Firefox、WebKit、螢幕閱讀器與真機。
+
 ### MIS-4a：MIS15–MIS16（2026-12-12，批次 103，`mis/4-portfolio`，從 main `cf876a7` 開始、併入 main `2d9e299`，384 → 386）
 
 - **兩堂課**：MIS15 資訊安全管理與風險、MIS16 資訊倫理、隱私與法規（管理資訊系統島 14 → 16／20）。只用已建好的引擎階段（CA1、CA2、CA7、CA8），沒有新的能力、活動、引擎階段或套件。規格在 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §19，實作紀錄在 §20，課程內容在 [INFORMATION_SYSTEMS_ISLAND](../curriculum/INFORMATION_SYSTEMS_ISLAND.md)。**MIS16 待合格的專業人士審閱**（見 KNOWN_ISSUES）。
