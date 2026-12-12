@@ -238,7 +238,7 @@ describe('curriculum (E.1)', () => {
       expect([l.capabilities, l.activity, l.supportedLanguages, l.visualizationType, !!content?.cases, !!content?.sql, !!content?.er], l.lessonId)
         .toEqual([shape.capabilities, shape.activity, [], shape.visualization, shape.capabilities.includes('case-analysis'), shape.capabilities.includes('sql'), shape.capabilities.includes('er-diagram')]);
       // MIS-3: MIS07 and MIS09 are the kpi-dashboard activity on the same capability (their dashboards, CA8). MIS-4b: and MIS12.
-      expect(shape.activity, l.lessonId).toBe(['MIS07', 'MIS09', 'MIS12'].includes(l.lessonId) ? 'kpi-dashboard' : l.lessonId === 'MIS11' ? 'sql-playground' : 'case-analysis');
+      expect(shape.activity, l.lessonId).toBe(['MIS07', 'MIS09', 'MIS12'].includes(l.lessonId) ? 'kpi-dashboard' : l.lessonId === 'MIS11' ? 'sql-playground' : l.lessonId === 'MIS20' ? 'challenge-stages' : 'case-analysis'); // MIS-5: the capstone
     }
     // UI-1: the UI design lessons follow uiFromBlueprint's per-lesson table (UI_SHAPES): web-code design pages, with no program
     // code; UI01–UI03 add their † case-analysis exercises (the owner-approved pairing), so case-analysis is SA's, MIS's and

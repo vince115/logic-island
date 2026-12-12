@@ -272,10 +272,11 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
       // CLD-1: the cloud infrastructure island's case lessons (CLD01, CLD02; CLD-2: CLD05; CLD-3a: CLD06) are case-analysis only (cloud-capability.test.ts);
       // CLD03 (terminal), CLD04 (network-protocol) and CLD07 (architecture-diagram) are not.
       const cases = (l.islandId === 'systems-analysis' && !modelOnly) || (l.islandId === 'information-systems' && l.lessonId !== 'MIS11') || ['CLD01', 'CLD02', 'CLD05', 'CLD06'].includes(l.lessonId) || l.islandId === 'ux-research' || ['UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13', 'DSY01', 'DSY06', 'DSY08', 'DSY09', 'DSY11'].includes(l.lessonId), paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD09', 'IXD10', 'IXD11', 'IXD14', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY07', 'DSY10', 'DSY12'].includes(l.lessonId);
-      const model = l.capabilities.includes('model-diagram'), capstone = l.lessonId === 'SA20';
+      const model = l.capabilities.includes('model-diagram'), capstone = l.lessonId === 'SA20', mis20 = l.lessonId === 'MIS20'; // MIS-5: a case capstone, without diagrams
       expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases || paired);
-      expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && (!model || keepsCase.includes(l.lessonId)));
+      expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && !mis20 && (!model || keepsCase.includes(l.lessonId)));
       expect((MODEL_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe((cases && model && !capstone && !keepsCase.includes(l.lessonId)) || modelOnly);
+      if (mis20) expect([l.capabilities, l.activity], l.lessonId).toEqual([['case-analysis', 'visualization'], 'challenge-stages']);
       if (capstone) expect([l.capabilities, l.activity], l.lessonId).toEqual([['model-diagram', 'case-analysis', 'visualization'], 'challenge-stages']);
       if (keepsCase.includes(l.lessonId)) expect([l.capabilities, l.activity], l.lessonId).toEqual([['case-analysis', 'model-diagram'], 'case-analysis']);
       if (modelOnly) expect([l.capabilities, l.activity], l.lessonId).toEqual(l.lessonId === 'SA07' ? [['model-diagram'], 'process-model'] : [l.lessonId === 'SA09' ? ['model-diagram'] : ['model-diagram', 'program-code'], 'uml-designer']);

@@ -513,8 +513,8 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   // MIS-4b: + MIS10, MIS12–MIS14 (MIS10's supply chain, CA10; MIS12 a kpi-dashboard). MIS11 is the island's SQL lesson
   // (sql-playground, MIS0 §9.1a item 2), with no case exercise: e2e/sql.spec.ts and db-activities.spec.ts check it.
   // MIS-4a of 2026-12-12: + MIS15–MIS16 (information security and privacy, on built stages). MIS-4b: + MIS17–MIS19 (CA11's
-  // portfolio in MIS17).
-  expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09', 'MIS10', 'MIS12', 'MIS13', 'MIS14', 'MIS15', 'MIS16', 'MIS17', 'MIS18', 'MIS19']);
+  // portfolio in MIS17). MIS-5: + MIS20 (the capstone).
+  expect(caseLessonsOf('information-systems').map(l => l.lessonId)).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09', 'MIS10', 'MIS12', 'MIS13', 'MIS14', 'MIS15', 'MIS16', 'MIS17', 'MIS18', 'MIS19', 'MIS20']);
   await page.goto('/curriculum');
   const island = page.getByRole('region', { name: /系統分析與設計島/ });
   await expect(island.getByRole('listitem')).toHaveCount(20);
