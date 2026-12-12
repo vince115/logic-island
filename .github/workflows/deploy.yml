@@ -1,0 +1,104 @@
+# INFRA-CF-01 (docs/planning/INFRA_CF_01.md): the static site on Cloudflare Workers Static Assets.
+# A pull request never deploys: its checks are trials-ci. The public site follows main, and only a commit whose whole
+# trials-ci run succeeded; a test site is deployed by hand. Cloudflare builds nothing: the files are built here.
+# The job that installs packages and builds holds no secret; the job that holds the token runs only the files it was given
+# and the locked Wrangler (tools/deploy). workflow_run always takes this file from main.
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [trials-ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One deployment of a site at a time, never cut off half-way; of the waiting ones GitHub keeps the newest.
+  group: deploy-${{ github.event_name == 'workflow_run' && 'production' || 'staging' }}
+  cancel-in-progress: false
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  WRANGLER_SEND_METRICS: 'false'
+  SITE: ${{ github.event_name == 'workflow_run' && 'production' || 'staging' }}
+  COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  build:
+    # CLOUDFLARE_PRODUCTION is a repository variable: until it is `on` (the owner's decision to switch) main deploys nothing.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.CLOUDFLARE_PRODUCTION == 'on' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0; pnpm version from package.json "packageManager"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: No private bank in this checkout
+        run: test ! -e private && test -z "${LOGIC_ISLAND_PRIVATE_BANK:-}"
+      - name: Build the static site
+        run: |
+          if [ "$SITE" = production ]; then export LOGIC_ISLAND_DEPLOY_ENV=production; fi
+          pnpm site:build
+          pnpm site:finish --commit "$COMMIT" $([ "$SITE" = production ] && echo --production)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site
+          path: out
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: cloudflare-${{ github.event_name == 'workflow_run' && 'production' || 'staging' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ env.COMMIT }}
+          fetch-depth: 0
+          persist-credentials: false
+      # Two commits' checks can finish in the other order: an older commit must not replace a newer one.
+      - name: Not older than what is online
+        if: github.event_name == 'workflow_run'
+        run: |
+          online=$(curl -fsS "$SITE_ORIGIN/version.json" | jq -r .commit) || online=
+          if [ -n "$online" ] && [ "$online" != "$COMMIT" ] && git merge-base --is-ancestor "$COMMIT" "$online"; then
+            echo "$online is online and newer than $COMMIT"; exit 1
+          fi
+        env:
+          SITE_ORIGIN: ${{ vars.SITE_ORIGIN }}
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0; pnpm version from package.json "packageManager"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+        working-directory: tools/deploy
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: site
+          path: out
+      - name: Upload the files
+        run: tools/deploy/node_modules/.bin/wrangler deploy --env "$SITE" --message "$COMMIT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # The address is a repository variable of the environment, so it can become the site's own domain later.
+      - name: Check the deployed site
+        run: node scripts/deploy/smoke.mjs "$SITE_ORIGIN" --commit "$COMMIT"
+        env:
+          SITE_ORIGIN: ${{ vars.SITE_ORIGIN }}

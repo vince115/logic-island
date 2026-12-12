@@ -3,7 +3,7 @@
 // `wrangler deploy --env staging` is the test site, `--env production` the public one: two Workers, so a test deployment
 // cannot touch the public site. Both want the site finished first (pnpm site:build, pnpm site:finish).
 {
-  "$schema": "https://unpkg.com/wrangler@4.173.1/config-schema.json",
+  "$schema": "./tools/deploy/node_modules/wrangler/config-schema.json",
   "name": "logic-island-unset",
   "compatibility_date": "2026-12-08",
   "assets": { "directory": "./out", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
