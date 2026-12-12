@@ -1,17 +1,19 @@
 # 分支、PR 與 Worktree 盤點（BRANCH-INVENTORY）
 
-> 更新日期：2026-12-12（Asia/Taipei；§1 的數字是 2026-12-11）｜驗證基準：`origin/main` `6872868`｜維護者：Project Coordinator｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 head、檔案內容比對、`gh pr view`、`git wt list`、`leak-scan.ts --history --all`。
+> 更新日期：2026-12-12（Asia/Taipei）｜驗證基準：`origin/main` `16c8c42f`｜維護者：Project Coordinator｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 head、檔案內容比對、`gh pr view`、`git wt list`、`leak-scan.ts --history --all`。
 >
 > 判定規則：落後 main **不等於**無效。分支只有在下列任一成立時才算已整合：(1) 是 `origin/main` 的祖先；(2) `git cherry` 沒有 `+`；(3) 對應 PR 已合併且分支 HEAD 是 PR head 的祖先；(4) 由已合併 PR 的標題與檔案內容逐一確認被取代。
 
 ## 1. 數量
 
-| 項目 | 2026-12-09 盤點 | 2026-12-10 清理前 | 2026-12-11 收斂後 |
-|---|---|---|---|
-| 本機分支（不含 main） | 175 | 182 | 21 |
-| 遠端分支（不含 main） | 159 | 165 | 11 |
-| Worktree（含主目錄） | 10 | 9 | 4 |
-| Open PR | 9 | 8＋新開 | 3（#7、#35、#44） |
+| 項目 | 2026-12-09 盤點 | 2026-12-10 清理前 | 2026-12-11 收斂後 | 2026-12-12 里程碑 |
+|---|---|---|---|---|
+| 本機分支（不含 main） | 175 | 182 | 21 | 27 |
+| 遠端分支（不含 main） | 159 | 165 | 11 | 12 |
+| Worktree（含主目錄） | 10 | 9 | 4 | 7 |
+| Open PR | 9 | 8＋新開 | 3（#7、#35、#44） | 3（同左；治理 PR 另計） |
+
+2026-12-12 比收斂後多出的本機 6 個都在使用中：`fix/focus`（worktree `dsy`）、`mis/5-capstone`（`mis4`）、`ml/13-metrics`（#208，已合併待清理）、`ml/14-cross-validation`、`ml/15-imbalance`（`ml0`）、`sa/md7-sitemap`（遠端也有；MD7 的 3 個 commit，等 UX 線取用）。遠端多的就是 `sa/md7-sitemap`。
 
 ### 1.1 對帳（2026-12-11，逐一比對清理前的 ref 清單、刪除紀錄與目前的 ref）
 
@@ -54,7 +56,7 @@
   - #165～#168 合併後：見 `deleted-*.txt`；其中 `ml/0-capability`（兩邊）、`origin/governance/2026-12-11-next-phase` 在 `d02-batch7.bundle`。
   - GOV-01 的拋棄式分支 `origin/drill/ruleset-target`、`origin/drill/rs-{pass,fail,slow,behind}`（`d02-batch8.bundle`；#173 合併到拋棄式分支，#174～#176 關閉，都沒有進 main）。
   - #169、#170 合併後在 `d02-batch9.bundle`；#171、#172、#177、#179～#181 合併後在 `d02-batch10.bundle`（`dsy/3-batch`、`dsy/4-batch`、`sa/md3-engine`、`sa/md4-engine`、`ml/1b-python-env`、`ml/2-batch-1`、`drill/py1-ml-python`）。
-  - #178～#187 合併後在 `d02-batch11.bundle`～`d02-batch13.bundle`；#189、#190 合併後在 `d02-batch14.bundle`。
+  - #178～#187 合併後在 `d02-batch11.bundle`～`d02-batch13.bundle`；#189、#190 合併後在 `d02-batch14.bundle`；#191～#196、#198 的在 `d02-batch15.bundle`；#197、#199～#207 的在 `d02-batch16.bundle`（本機 8、遠端 10）；`fix/select-height`（#195，patch 等價）在 `d02-batch17.bundle`。
   - `origin/wip/ux-1`（`eefd740`）：課程內容已由 #183、#189 取代，唯一沒進 main 的 `tests/ux-writer-check.test.ts` 是註明不要合併的暫時檢查，同樣的驗證已在 `tests/curriculum.test.ts`；備份 `wip-ux-1.bundle` 後刪除（2026-12-12）。
   - 拋棄式分支 `origin/drill/gates-five`（GOV-CI-01 演練）：沒有 PR，演練後刪除。
   - 合計到 #164 為止：本機刪除 162、遠端刪除 159；之後以 `deleted-*.txt` 為準。

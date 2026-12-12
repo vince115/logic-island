@@ -1,6 +1,6 @@
 # 待決策登記（DECISION-REGISTER）
 
-> 更新日期：2026-12-12（Asia/Taipei）｜驗證基準：`origin/main` `6872868`｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、使用者 2026-12-10、2026-12-11 的指示。
+> 更新日期：2026-12-12（Asia/Taipei）｜驗證基準：`origin/main` `16c8c42f`｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、使用者 2026-12-10、2026-12-11 的指示。
 >
 > 只列需要使用者（產品負責人）決定的事。Agent 不代為決定；決定後記錄日期與內容，後續動作移到 DEVELOPMENT-QUEUE。
 
@@ -18,6 +18,7 @@
 | D-14 | CI 安裝科學套件 | 2026-12-11 批准：只在 CI 教材驗證環境安裝鎖定版本的 NumPy、pandas、scikit-learn 與必要相依（含 lock file、隔離環境、快取）；實際執行並核對輸出；維持 45 分鐘上限；**不**批准 Production 或瀏覽器的 Python Runtime，也不批准 PyTorch、TensorFlow、OpenCV、Transformers、CUDA。課程要標示瀏覽器互動、Python 範例、CI 驗證過的程式碼、本機練習四類。超出時間預算、產生費用或要改 Production 架構才回報 | PY1 |
 | D-15 | 啟用 `main` 的 Ruleset（GOV-01） | 2026-12-11 正式批准：必須經 PR、`gates` 必須通過且跟上 main、禁止 force push 與刪除、討論串要解決；不要求核准、簽章、linear history、Merge Queue；不得 bypass；維持 merge commit | 已啟用（id `29255722`）並驗收；#170 是第一次正常整合。[BRANCH_PROTECTION_PROPOSAL](../exam-system/governance/BRANCH_PROTECTION_PROPOSAL.md) §3.2 |
 | D-17 | 下一階段排程（2026-12-12） | 主線改為 ML、SA、UX，DSY 結案；每條線一個主要待整合 PR 加最多一個後續批次；CI 長測試並行（#190）；main 更新後執行完整 E2E 但不列為必要檢查（#191）；MD7 由 UX 線做精簡規格；UX 島完成後優先評估 CLD-3b | 已執行；見 DEVELOPMENT-QUEUE §2、TEST-COVERAGE |
+| D-18 | 75% 里程碑與共用引擎品質收斂（2026-12-12） | GOV-CI-01 結案；搶焦點的問題獨立成小 PR，排在 MD7 之前；issue #36 在 CS 區結案後交給 SA 線；達到 390 堂做里程碑驗收；維持 ML、SA、UX 三條線，不新增 Session；CS、Design、SYS 完成後把較多資源移到 AI | 執行中；見 DEVELOPMENT-QUEUE §2、§3 與 [MILESTONE-75](MILESTONE-75.md) |
 
 ## 待決定
 
@@ -29,7 +30,8 @@
 | D-05 | 試煉（Exam Engine）何時公開 | 發布題目是產品決定 | 完成 §B 的條件後再決定／維持關閉 | 維持關閉，保留程式 |
 | D-06 | 在線人口 #44 何時啟用 | 需要第三方儲存與隱私說明 | 完成 §C 的條件後再決定／維持 Draft | 維持 Draft |
 | D-13 | 清晨／黃昏的淺色主題配色（`wip/site-time-tint`） | 會改變全站外觀，而且沒有測過對比 | 做完對比檢查後開 PR／捨棄 | 低優先，不佔主線名額 |
-| D-16 | DL08–DL10 要不要在 CI 安裝 PyTorch | D-14 只批准 NumPy、pandas、scikit-learn。依「編號即位置」，DL08 擋住 85 堂（含 OPS05–OPS20）；ML14–ML25、DL01–DL07 不受影響 | 批准／改寫這三堂的教法／調整發布順序 | 還不急：做到 DL07 之前提出方案與成本 |
+| D-16 | DL08–DL10 要不要在 CI 安裝 PyTorch | D-14 只批准 NumPy、pandas、scikit-learn。依「編號即位置」，DL08 擋住 85 堂（含 OPS05–OPS20）；ML20–ML25、DL01–DL07 不受影響 | 批准／改寫這三堂的教法／調整發布順序 | 還不急：做到 DL07 之前提出方案與成本 |
+| D-19 | MIS16（法規相關課程）由誰做專業審閱 | 課程已發布並標示「待專業人士審閱」，Agent 不能代替專業審閱 | 指定審閱人／維持標示 | 不擋後續課程；找到審閱人之前維持標示 |
 
 ## A. P9 與停滯分支的盤點（D-03、D-04、D-07；2026-12-11）
 
