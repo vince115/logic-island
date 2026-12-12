@@ -1,0 +1,155 @@
+# INFRA-CF-01：把部署移到 Cloudflare
+
+- 日期：2026-12-12。分支：`infra/cloudflare-migration`，以 main `1ecb2b2d`（396 課）為基準。負責：Coordinator。
+- 狀態：測試站已上線；**正式站尚未切換**，等使用者確認。沒有修改 DNS、沒有刪除 Vercel 專案、沒有開通付費服務。
+- 測試站：<https://logic-island-staging.vince115.workers.dev>（回應帶 `X-Robots-Tag: noindex`）。
+
+## 1. 為什麼
+
+2026-12-12 16:35（台北）起，Vercel 拒絕新部署（commit status「Account is blocked.」）；16:59 確認正式站回 402 `DEPLOYMENT_DISABLED`。最後一次成功部署是 `2ac1bc60`（16:10）。
+
+**停用原因未確認。** 沒有取得 Vercel 的通知或用量數據。以下是本機與 GitHub 的推算，只能說明哪些上限值得先查：
+
+| 可能的上限（Hobby，官方文件 2026-12-12） | 推算 | 依據 |
+|---|---|---|
+| CDN 請求每月 100 萬 | 當天四條線約 1.3 萬次頁面載入，約 60–70 萬個請求 | 各 Session 的掃描紀錄 × 本機量的每頁請求數 |
+| Deployment Storage 10 GB | 靜態輸出每次約 450 MB；30 天約 519 次部署 | 本機輸出大小 × GitHub 的合併與 CI 次數。Vercel 如何計算重複檔案未知 |
+| 每日 100 次部署 | 停用前 24 小時約 87 次 | 同上 |
+| Fast Data Transfer 100 GB | 當天約十多 GB | 同上 |
+
+## 2. 量測（main `1ecb2b2d`）
+
+四種大小是不同的東西，不要混用：repository 約 62 MB（GitHub 顯示）；`public/` 7 個檔 1.0 MB；一般建置 `.next` 744 MB（含快取 195 MB）；靜態輸出見下表。
+
+| 靜態輸出 | 396 課 | 520 課（線性推估） | 免費上限 |
+|---|---|---|---|
+| 檔案數 | 2,656 | 約 3,400 | 20,000 |
+| 總大小 | 453.6 MB | 約 600 MB | 文件未列總量；儲存不另計費 |
+| 最大檔案 | 3.31 MiB（JS） | – | 25 MiB |
+
+大小分布（整理前）：`.txt`（換頁用的 RSC 資料）270 MB、HTML 169 MB、JS 14 MB，其餘（wasm、CSS、GLB、圖片）共不到 2 MB。課程頁 HTML 平均 419 KB，壓縮後約 82–88 KB。
+
+## 3. 相容性
+
+| 項目 | 現況 | 靜態輸出 |
+|---|---|---|
+| Next.js 16.4.5 App Router、Server Components | 全部路由在建置時產生，沒有 SSR、ISR | 可 |
+| API Routes、Middleware、Server Actions | main 上沒有 | 不需要伺服器 |
+| `generateStaticParams` | 五個受開關控制的動態路由在關閉時是空清單，靜態輸出會建置失敗 | `src/lib/deploy/static-export.ts` 給替代參數，完成步驟再刪除該頁 |
+| 沒開放的頁面 | 伺服器回 404 | 刪除頁面，由主機回 404（`404.html`） |
+| redirects（`/visualize` 308） | `next.config.ts` | 同一份清單寫成 `_redirects`（`src/lib/deploy/redirects.ts`），查詢字串保留 |
+| next/image | 全部 `unoptimized` | 可 |
+| GLB、wasm、worker | 靜態檔 | 可；Content-Type 正確 |
+| 功能開關 | 建置時讀取；未審閱功能靠 `VERCEL_ENV=production` 封鎖 | Cloudflare 沒有這個變數，改由 `src/lib/deploy/env.ts` 統一判斷，`LOGIC_ISLAND_DEPLOY_ENV=production` 等效 |
+| 私有題庫 | 不在公開 repo 與 CI | 不在輸出；上傳前 leak-scan 乾淨 |
+| SEO | 沒有 canonical、sitemap、robots.txt | 不變。Cloudflare 會自己提供一份 `robots.txt`（內容信號宣告），Vercel 沒有 |
+| 標頭 | Vercel 預設 | HSTS、nosniff、Referrer-Policy；雜湊檔案快取一年 |
+| 在線人口（Draft PR #44） | 不在 main；需要 API 與 Redis | **現有設定不支援**，啟用時要另加一個 Worker，並重新評估免費額度 |
+
+開發限制：不新增 API route、middleware、server action、ISR 或需要最佳化的圖片；要加時先提案，因為部署架構要跟著改。
+
+## 4. 架構
+
+採用「靜態輸出＋Workers Static Assets」，也就是方案 A 的內容，換成 Pages 的後繼產品。
+
+| 方案 | 結論 |
+|---|---|
+| A. Pages 靜態 | 內容相同；官方文件建議新的靜態網站用 Workers Static Assets，Wrangler 4.173.1 建立 Pages 專案時也會轉向它並失敗 |
+| **A′. Workers Static Assets** | **採用**。沒有 `main`，不執行程式，靜態請求免費且不限量 |
+| B. 加 Worker API | 目前沒有 API，不需要 |
+| C. OpenNext | 沒有 SSR 需求，不需要 |
+| D. R2 | 沒有檔案接近 25 MiB，不需要 |
+
+- `wrangler.jsonc`：測試站 `logic-island-staging` 與正式站 `logic-island` 是兩個 Worker，測試部署碰不到正式站。
+- `pnpm site:build` → `pnpm site:finish --commit <sha> [--production]`：整理輸出並檢查檔案數、檔案大小與不該出現的檔案，有問題就失敗。
+- `tools/deploy`：Wrangler 有自己的 lockfile，不進入網站相依套件與其他 CI 工作。
+- `version.json`：線上版本的 commit 與環境。
+
+## 5. 部署流程
+
+`.github/workflows/deploy.yml`：
+
+1. PR 不部署，只跑 `trials-ci`。
+2. main 的 `trials-ci` 整個成功後才部署正式站；比線上版本舊的 commit 會被拒絕。`main-protection` 與 `gates` 不變。
+3. 測試站只能手動執行（workflow_dispatch）。
+4. 建置的工作沒有 Secrets；持有 Token 的工作只安裝鎖定的 Wrangler，並上傳建好的檔案。
+5. 部署後自動跑 `scripts/deploy/smoke.mjs`。
+
+**目前停用**：repository 變數 `CLOUDFLARE_PRODUCTION` 不是 `on` 時不部署。workflow 尚未在 GitHub 上實際執行過。
+
+啟用前要由使用者設定（不可貼到聊天或提交到 Git）：
+
+| 位置 | 名稱 | 內容 |
+|---|---|---|
+| Environment `cloudflare-staging`、`cloudflare-production` 的 Secret | `CLOUDFLARE_API_TOKEN` | 只給 Workers Scripts 編輯權限、只限這個帳號 |
+| 同上 | `CLOUDFLARE_ACCOUNT_ID` | 帳號 ID |
+| 同上的 Variable | `SITE_ORIGIN` | 該站網址，不含結尾斜線 |
+| Repository Variable | `CLOUDFLARE_PRODUCTION` | `on` |
+
+`cloudflare-production` 應限定只有 main 可以使用。
+
+## 6. 驗收成本政策
+
+| 時機 | 內容 | 在哪裡跑 |
+|---|---|---|
+| 每個 PR | `trials-ci`（不變） | GitHub |
+| 每次合併 | 完整 E2E（不變） | GitHub |
+| 交付新課 | 新課與共用引擎的掃描 | 各線的本機建置 |
+| 每次部署 | smoke（29 個請求）＋受影響課程 | 正式站，Coordinator |
+| 里程碑或共用元件大改 | 全站掃描 | 先在本機建置；正式站最多一次，Coordinator |
+
+三條線不自行掃描線上網站。每次驗收記錄請求數、傳輸量與時間。測試涵蓋範圍沒有減少，只是改在不計費的地方跑。
+
+## 7. 成本
+
+| | Vercel Hobby | Cloudflare Workers 免費方案 |
+|---|---|---|
+| 靜態請求 | 每月 100 萬 | 免費、不限量 |
+| 傳輸 | 100 GB | 文件未列靜態檔上限 |
+| 儲存 | 10 GB | 不另計費；每版 20,000 檔、每檔 25 MiB |
+| 建置 | Vercel 上，每日 100 次部署 | GitHub Actions（公開 repo） |
+| 執行程式 | 不使用 | 不使用 |
+| 預估月費 | 0（Pro 需付費，未評估升級） | 0 |
+
+## 8. 驗收結果
+
+測試站，Chromium 桌機與手機各 433 個網址、396 課全部：
+
+- 420 頁 200；13 個受開關控制的路由 404（預期）。
+- 沒有水平溢出，沒有課程頁自行捲動。
+- Console 錯誤只有 TESTING_STATUS 已登錄的 4 課（WEB03、MOB08、MOB13、IXD04）。
+- WebKit 桌機、手機與 Firefox 各抽 64 頁：沒有失敗。
+
+Leak scan：上傳前對 `out/` 2,648 個文字檔比對 380 題未公開題目，乾淨；另外比對常見金鑰格式、本機路徑與信箱，沒有真實資料（出現的 PEM 私鑰是課程模擬器產生的教材）。
+
+完整 E2E（同一份靜態輸出，本機以 Wrangler 提供）：1,488 項，1,182 通過、3 失敗、303 略過（25.8 分鐘）。main 在 `1ecb2b2d` 的 GitHub E2E 是 1,179 通過、6 失敗、303 略過。
+
+3 項失敗都是 `candidate-integration.spec.ts`（桌機）：
+
+| 測試 | 失敗 | 與 main 的關係 |
+|---|---|---|
+| `:179` | 返回全景後的截圖比對 | main 的 GitHub E2E 同樣失敗 |
+| `:209` | 30 秒逾時 | main 的 GitHub E2E 同樣失敗 |
+| `:264` | 切回中午的截圖比對 | GitHub 上通過；issue #36 的調查在同一台 Mac 的**一般建置**上也重現，原因是截圖含到控制列圓角的 29–38 個像素 |
+
+沒有只在靜態輸出出現的失敗。測試沒有修改、沒有 retry。
+
+更新與回滾演練：增量部署約 9 秒、回滾約 2 秒，前後以 `version.json` 確認。
+
+## 9. 切換步驟
+
+1. 使用者確認測試站。
+2. 合併本分支（`gates` 通過）。此時仍不會部署。
+3. 使用者設定第 5 節的環境與 Token；手動部署測試站，確認 workflow 可用。
+4. 開啟 `CLOUDFLARE_PRODUCTION`，下一次 main 的 `trials-ci` 成功後部署 `logic-island`；跑 smoke 與一次全站掃描。
+5. 使用者決定對外網址：workers.dev 或自訂網域（DNS 由使用者操作或另行批准）。
+6. 停止 Vercel 自動部署（另行提案）；專案保留，不刪除。
+7. 依序恢復合併：#215 → #214 → FE15 修正、批次 112。
+
+網址不同等於不同來源：學習者存在瀏覽器裡的進度不會從 vercel.app 帶到新網址。
+
+## 10. 回滾
+
+- 內容有問題：`wrangler rollback <version-id> --env production`，或 Cloudflare 後台的 Deployments；再用 revert PR 修正 main。
+- 流程有問題：把 `CLOUDFLARE_PRODUCTION` 改掉，部署立即停止，線上版本不變。
+- 回到 Vercel：網站程式仍可用 `pnpm build` 在 Vercel 部署，但要等 Vercel 帳號恢復，所以目前**不是**可用的備援。
