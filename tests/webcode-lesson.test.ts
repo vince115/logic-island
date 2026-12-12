@@ -477,7 +477,7 @@ describe('steps that select by :focus (FE13)', () => {
     d.examples = [{ ...d.examples[0], observe: [
       { check: 'count', selector: 'input:focus', count: 1, label: 'a' }, { check: 'style', selector: 'button:focus-visible', property: 'outline-style', value: 'solid', label: 'b' },
       { do: 'click', selector: 'form:focus-within button' }, { check: 'focus', selector: 'input', label: 'c' }, { check: 'count', selector: '.focused', count: 0, label: 'd' }] }];
-    const why = "selects with :focus, which a check sees only while the learner's window has focus: use { check: 'focus', selector } for where the focus is";
+    const why = "selects with :focus, which never matches in a check (its frame does not have the window's focus): use { check: 'focus', selector } for where the focus is";
     expect(webContentProblems(d)).toEqual([`example structure: step 1 ${why}`, `example structure: step 2 ${why}`, `example structure: step 3 ${why}`]);
   });
 });

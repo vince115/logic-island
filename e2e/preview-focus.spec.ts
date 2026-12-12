@@ -1,0 +1,105 @@
+import { test, expect, type Page } from '@playwright/test';
+import { chromiumOnly, isSiteConsoleError, isSitePageError, trackNavigation } from './browser-input';
+import { curriculum, lessons } from '@/content/curriculum';
+import { moduleNames, WEB_LIMITS } from '@/lib/webcode/lesson';
+
+/*
+ * FIX-FOCUS (2026-12-12): previews that run a page's tests, and checks, work in frames the learner is not in. Their
+ * clicks, typing and dialogs took the keyboard focus of the whole window (what the learner typed went into a hidden
+ * frame, Enter did not reach 「檢查」) and, in Chromium, scrolled the lesson page to the preview (FE15: some 20,000px, on
+ * opening it). The rules of the frame itself are in tests/webcode-focus.test.ts; here: the lesson pages, as a learner
+ * has them, while their previews are running.
+ */
+const hasTests = (modules?: Record<string, string>) => !!modules && Object.keys(modules).some(name => /\.test\.tsx?$/.test(name));
+const testLessons = lessons.filter(l => JSON.stringify(curriculum.contents[l.lessonId]?.webCode ?? '').includes('.test.ts'));
+const fe15 = lessons.find(l => l.lessonId === 'FE15')!, exercise = curriculum.contents.FE15!.webCode!.exercises.find(x => x.id === 'fe15-x-tests')!;
+const quizItems = curriculum.contents.FE15!.quiz;
+const checkTime = WEB_LIMITS.timeoutMs * (1 + (exercise.variants?.length ?? 0));
+
+/** Counts, from the first moment, each time the window loses the focus to a frame, and how far the page was scrolled. */
+async function watch(page: Page) {
+  const errors: string[] = [];
+  trackNavigation(page);
+  page.on('console', m => { if (isSiteConsoleError(page, m)) errors.push(`console: ${m.text()}`); });
+  page.on('pageerror', e => { if (isSitePageError(page, e)) errors.push(`pageerror: ${e.message}`); });
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const seen = { taken: [] as string[], scrolled: 0 };
+    (window as unknown as { __focus: typeof seen }).__focus = seen;
+    window.addEventListener('blur', () => seen.taken.push((document.activeElement as HTMLIFrameElement | null)?.title ?? '?'));
+    document.addEventListener('scroll', () => { seen.scrolled = Math.max(seen.scrolled, window.scrollY); });
+  });
+  return errors;
+}
+const seen = (page: Page) => page.evaluate(() => (window as unknown as { __focus: { taken: string[]; scrolled: number } }).__focus);
+const results = (page: Page) => page.getByRole('status', { name: /：測試結果$/ });
+/** Every preview with tests has run them. */
+async function previewsDone(page: Page) {
+  const panels = results(page);
+  await expect(panels.first()).toBeVisible({ timeout: 30_000 });
+  for (let i = 0; i < await panels.count(); i++) await expect(panels.nth(i)).toContainText(/\d+ 個測試/, { timeout: 60_000 });
+}
+
+test('有測試檔的課程都在清單裡', () => { expect(testLessons.map(l => l.lessonId)).toEqual(expect.arrayContaining(['FE12', 'FE15'])); expect(hasTests(exercise.starter.modules)).toBe(true); });
+
+for (const lesson of testLessons) test(`${lesson.lessonId}：開啟後預覽在背景跑測試，頁面不會自己捲動，鍵盤焦點也不會被拿走`, async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await watch(page);
+  await page.goto(`/curriculum/${lesson.slug}`);
+  await previewsDone(page);
+  expect(await seen(page)).toEqual({ taken: [], scrolled: 0 });
+  expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
+});
+
+test('FE15：預覽在背景跑測試時一直打字，每個字都留在編輯器裡', async ({ page }) => {
+  test.setTimeout(120_000);
+  await watch(page);
+  await page.goto(`/curriculum/${fe15.slug}`, { waitUntil: 'domcontentloaded' });
+  const name = moduleNames(exercise.starter)[0], editor = page.locator(`[data-web-exercise="${exercise.id}"]`).getByRole('textbox', { name: `${exercise.title}：${name}`, exact: true });
+  await editor.fill('');
+  await editor.focus();
+  let typed = '';
+  for (let i = 0; i < 60; i++) { const word = `w${i} `; typed += word; await page.keyboard.type(word, { delay: 15 }); }
+  await expect(editor).toHaveValue(typed);
+  await expect(editor).toBeFocused();
+  await previewsDone(page);
+  expect((await seen(page)).taken).toEqual([]);
+});
+
+test('FE15，CPU 降速 6 倍：打完答案就用鍵盤按「檢查」，會開始檢查並全部通過，焦點一直在按鈕上', async ({ page }) => {
+  chromiumOnly(page, 'CPU 降速用 DevTools 協定');
+  test.setTimeout(240_000);
+  await watch(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  await page.goto(`/curriculum/${fe15.slug}`, { waitUntil: 'domcontentloaded' });
+  const box = page.locator(`[data-web-exercise="${exercise.id}"]`), check = box.getByRole('button', { name: /^檢查/ });
+  for (const name of moduleNames(exercise.starter))
+    await box.getByRole('textbox', { name: `${exercise.title}：${name}`, exact: true }).fill(exercise.solution.modules![name], { timeout: 60_000 });
+  await check.focus();
+  await page.keyboard.press('Enter');
+  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 6 * checkTime });
+  await expect(check).toBeFocused();
+  expect((await seen(page)).taken).toEqual([]);
+});
+
+test('FE15：預覽在背景跑測試時用鍵盤作答觀念測驗，每一題都選到', async ({ page }) => {
+  test.setTimeout(120_000);
+  await watch(page);
+  await page.goto(`/curriculum/${fe15.slug}`, { waitUntil: 'domcontentloaded' });
+  const quiz = page.locator('#quiz'), groups = quiz.locator('fieldset').filter({ has: page.getByRole('radio') });
+  await expect(quiz.getByRole('button', { name: '提交答案' })).toBeEnabled({ timeout: 60_000 });
+  const questions = await quiz.getByRole('radio').evaluateAll(all => [...new Set(all.map(r => (r as HTMLInputElement).name))]);
+  expect(questions).toHaveLength(quizItems.length);
+  await groups.first().getByRole('radio').first().focus();
+  for (let i = 0; i < questions.length; i++) { await page.keyboard.press('Space'); await page.keyboard.press('Tab'); }
+  expect(await quiz.getByRole('radio').evaluateAll(all => all.filter(r => (r as HTMLInputElement).checked).length)).toBe(questions.length);
+  await expect(quiz.getByRole('button', { name: '提交答案' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(quiz.getByRole('status')).toContainText(`／${questions.length} 題`);
+  // What a screen reader follows: the focus goes to the result that has just appeared, and stays there.
+  await expect(quiz.getByRole('status')).toBeFocused();
+  await previewsDone(page);
+  await expect(quiz.getByRole('status')).toBeFocused();
+  expect((await seen(page)).taken).toEqual([]);
+});

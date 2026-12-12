@@ -1863,15 +1863,18 @@ describe('dialogs, names and focus as a browser has them (FE-3, for FE13)', () =
       expect(differ).toEqual(['li-nested-text: Chromium "", check "OneTwo"']);
     } finally { await raw.close(); }
   }, 120_000);
-  inBrowser(':focus and :focus-visible agree with the focus check while the window has focus (a headless test browser always has it)', async () => {
+  // FIX-FOCUS: before, the :focus rules applied here only because the frame had taken the window's focus from the lesson
+  // page (and did not when the learner's window was in the background). Now they never do, for every learner alike.
+  inBrowser('the focus check, document.hasFocus and the focus events follow the page; a :focus rule waits for a state step', async () => {
     const steps: WebStep[] = [
       { do: 'click', selector: '#i' }, { check: 'focus', selector: '#i', label: 'activeElement' },
-      { check: 'style', selector: '#i', property: 'background-color', value: 'yellow', label: 'the :focus rule applies' },
-      { check: 'text', selector: '#o', text: 'true', label: 'the frame has the focus' },
+      { check: 'style', selector: '#i', property: 'background-color', value: 'white', label: 'the :focus rule does not apply' },
+      { check: 'text', selector: '#o', text: 'true', label: 'the page has the focus' },
       { do: 'tab' }, { check: 'focus', selector: '#b', label: 'Tab' },
-      { check: 'style', selector: '#b', property: 'outline-style', value: 'solid', label: 'the :focus-visible rule applies' },
+      { check: 'style', selector: '#b', property: 'outline-style', value: 'none', label: 'the :focus-visible rule does not apply' },
+      { do: 'state', selector: '#b', state: 'focus-visible' }, { check: 'style', selector: '#b', property: 'outline-style', value: 'solid', label: 'forced, it does' },
     ];
-    const r = await run({ html: '<input id="i"><button id="b">b</button><p id="o"></p>', css: '#i:focus { background-color: yellow; } #b:focus-visible { outline: 3px solid red; }',
+    const r = await run({ html: '<input id="i"><button id="b">b</button><p id="o"></p>', css: '#i { background-color: white; } #i:focus { background-color: yellow; } #b:focus-visible { outline: 3px solid red; }',
       js: "document.addEventListener('focusin', () => { document.getElementById('o').textContent = String(document.hasFocus()); });" }, steps);
     allPass(steps, r);
   });
@@ -3444,9 +3447,9 @@ describe('forced element states (UI-0: W17)', () => {
       { do: 'state', selector: '#b', state: 'focus-visible' },
       { check: 'focus', selector: '#i', label: 'the focus is still in the field' },
       { check: 'style', selector: '#b', property: 'outline-style', value: 'solid', label: 'the button shows the focus style' },
-      { check: 'style', selector: '#i', property: 'background-color', value: 'yellow', label: 'the field keeps its real :focus' },
+      { check: 'style', selector: '#i', property: 'background-color', value: 'white', label: 'the field, not forced, does not (FIX-FOCUS: its :focus rule waits for a state step of its own)' },
     ];
-    const r = await run({ html: '<input id="i"><button id="b">b</button>', css: '#i:focus { background-color: yellow; }\n#b:focus-visible { outline: 3px solid red; }' }, steps);
+    const r = await run({ html: '<input id="i"><button id="b">b</button>', css: '#i { background-color: white; }\n#i:focus { background-color: yellow; }\n#b:focus-visible { outline: 3px solid red; }' }, steps);
     expect(shown(steps, r).filter(x => !x[1])).toEqual([]);
     const wrong: WebStep[] = [{ do: 'state', selector: '#b', state: 'focus-visible' }, { check: 'focus', selector: '#b', label: 'the button has no focus' }];
     expect(shown(wrong, await run({ html: '<input id="i"><button id="b">b</button>' }, wrong))[0][1]).toBe(false);
