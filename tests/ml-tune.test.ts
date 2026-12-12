@@ -81,6 +81,10 @@ describe('nested cross-validation', () => {
     expect([after.values, after.inner]).toEqual([before.values, before.inner]);
     expect(after.score).not.toBe(before.score);
   });
+  it('no candidate an inner fold can train: an error, not a score', () => {
+    const s: Space = { ...knn(), axes: [{ setting: 'k', values: [people.length - 2] }] };
+    expect(() => nested(m, s, gridOf(s), votes, { kind: 'stratified', k: 3, seed: 1 }, 'accuracy')).toThrow(/no candidate has a score/);
+  });
   it('on classes that follow nothing, the best of many looks better than chance and the nested score does not', () => {
     const noise = (seed: number): MlDataset => ({ id: 'noise', title: '', note: '', columns: [{ id: 'a', label: 'a', type: 'number', decimals: 3 }, { id: 'b', label: 'b', type: 'number', decimals: 3 }, { id: 'y', label: 'y', type: 'category', values: ['否', '是'] }],
       recipe: { seed, count: 60, columns: { a: { kind: 'uniform', min: 0, max: 10 }, b: { kind: 'uniform', min: 0, max: 10 }, y: { kind: 'pick', weights: { 否: 1, 是: 1 } } } } });
