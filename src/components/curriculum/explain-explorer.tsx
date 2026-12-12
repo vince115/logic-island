@@ -57,7 +57,7 @@ function GlobalView({ x, d, pipe, test, pickModel }: Seen) {
       <tbody>{features.map((f, j) => <tr key={f}><th scope="row">{label(f)}</th>{own && <td data-number>{own.of[j]}</td>}{(['train', 'test'] as const).map(p => <td key={p} data-number>{three(lost[p].list[j].mean)} ± {three(lost[p].list[j].sd)}</td>)}</tr>)}</tbody></Scroll>
     {pipe.linear && <Scroll name="邏輯迴歸的係數"><caption>邏輯迴歸的係數（數字欄已標準化）</caption><Head names={['進模型的欄', '係數']}/>
       <tbody>{weightsOf(pipe).columns.map(c => <tr key={c.id}><th scope="row">{c.label}</th><td data-number>{signed(c.weight)}</td></tr>)}</tbody></Scroll>}
-    <p className={base.muted}>負數表示打散之後反而碰巧準了一點：和 0 沒有差別。</p>
+    <p className={base.muted}>負數表示打散之後反而碰巧準了一點，通常當作 0 來讀。</p>
   </>;
 }
 
@@ -102,7 +102,7 @@ function GroupsView({ x, d, pipe, test, classes, pickModel }: Seen) {
   return <>
     {pickModel && <div className={styles.controls}>{pickModel}</div>}
     <p role="status" aria-live="polite">「{column.label}」{used ? '是' : '不是'}這個模型的特徵。{list.map(g => `${g.group}：${g.n} 列裡有 ${three(g.said)} 被說「${classes[1]}」`).join('；')}。</p>
-    <Scroll name="各組的答案"><caption>測試集，依「{column.label}」分組</caption><Head names={[column.label, '列數', `實際${classes[1]}`, `被說「${classes[1]}」`, `實際${classes[1]}，被找出來`, `實際${classes[0]}，被冤枉`]}/>
+    <Scroll name="各組的答案"><caption>測試集，依「{column.label}」分組。找出來：實際{classes[1]}的列裡，被說「{classes[1]}」的比例；冤枉：實際{classes[0]}的列裡，被說「{classes[1]}」的比例</caption><Head names={[column.label, '列數', `實際${classes[1]}`, `被說${classes[1]}`, '找出來', '冤枉']}/>
       <tbody>{list.map(g => <tr key={g.group}><th scope="row">{g.group}</th><td data-number>{g.n}</td><td data-number>{g.yes}</td><td data-number>{three(g.said)}</td><td data-number>{three(g.found)}</td><td data-number>{three(g.wronged)}</td></tr>)}</tbody></Scroll>
     <p className={base.muted}>列數少的組，差一兩列就差很多：先看列數，再看比例。</p>
   </>;
