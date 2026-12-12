@@ -13,11 +13,11 @@
 
 ## 總覽
 
-已發布 **397／520**（76.3%）；規劃中 123。
+已發布 **398／520**（76.5%）；規劃中 122。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
-| 程式與資訊群島 | 159 | 1 | 99.4% |
+| 程式與資訊群島 | 160 | 0 | 100.0% |
 | AI 人工智慧群島 | 52 | 108 | 32.5% |
 | 數位設計群島 | 50 | 6 | 89.3% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
@@ -25,7 +25,7 @@
 
 ## 下一批（自動選擇）
 
-**管理資訊系統島（MIS）**：MIS20 管理資訊系統島綜合專題。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
+**機器學習島（ML）**：ML24 模型可解釋性、ML25 機器學習島綜合專題。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
 
 能力缺口中最優先的是 **深度學習島（DL）**：需要 python-code + precomputed training curves (T3)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 13 堂。
 
@@ -42,7 +42,7 @@
 | 程式與資訊群島 | 資料庫應用島（DB） | 20／20 | sql, er-diagram, normalization, query-plan, transaction-timeline, driver-code, protocol-sequence, architecture-diagram | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 計算機網路島（CN） | 20／20 | network-protocol (packets through the layers, message sequences, node tables; field, layer, table, subnet and delay exercises) | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 系統分析與設計島（SA） | 20／20 | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2 built (the flow core, BPMN with pools and lanes, DFD with levels, numbering and balancing, the layered layout, path checks and fixed diagrams; process-model, implemented since SA07 uses it) and used by SA07; MD3 built (class diagrams: members from a member bank, multiplicities, the class grid; program-code may pair with model-diagram and case-analysis) and used by SA08 (with program-code); MD4 built (sequence diagrams: control and replies, fragments, scenarios, the class diagram beside) and used by SA09; MD5 built (activity diagrams on the flow core; state machines: events, guards, actions, ignored events, runs, the state table) and used by SA10 (with program-code); SA11 uses class diagrams with program-code; MD6 built (architecture diagrams: layers and the rules of five styles, C4's context and container views, what a change affects) and used by SA12 and SA15, SA13 following a change through its class diagrams; SA14 pairs case-analysis (severity by a decision table, contrast) with an activity diagram, and SA16 case-analysis with program-code; CA6 built (schedules: the critical path, floats, a Gantt chart whose durations can be changed; velocity) and used by SA17; SA18 is case-analysis alone, SA19 with program-code, and SA20 (the capstone, challenge-stages) draws four diagrams | 可用 | 全島完成 | — |
-| 程式與資訊群島 | 管理資訊系統島（MIS） | 19／20 | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09, CA7–CA10 for MIS10 and MIS12–MIS16, MIS18 and MIS19, and CA11 for MIS17 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 已備妥（可開始撰寫） | MIS20–MIS20（1 堂） | — |
+| 程式與資訊群島 | 管理資訊系統島（MIS） | 20／20 | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09, CA7–CA10 for MIS10 and MIS12–MIS16, MIS18 and MIS19, and CA11 for MIS17 and MIS20 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 23／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | ML24–ML25（2 堂） | — |
 | AI 人工智慧群島 | 深度學習島（DL） | 0／25 | python-code + precomputed training curves (T3) | 缺少 | DL01–DL25（25 堂） | 缺少課程能力 |
@@ -82,7 +82,7 @@
 | APCS／資訊科學基礎 | 60／60 | 是 |
 | 軟體工程 | 86／86 | 是 |
 | 網路與系統 | 54／54 | 是 |
-| 企業資訊系統 | 83／84 | 否 |
+| 企業資訊系統 | 84／84 | 是 |
 | AI 研究 | 85／142 | 否 |
 | AI 應用工程 | 39／89 | 否 |
 | 前端工程 | 62／62 | 是 |
@@ -298,7 +298,7 @@
 | MIS17 | IT 專案組合與投資評估 | 已發布（閘門通過） | MIS14 | case-analysis | — |
 | MIS18 | 數位轉型 | 已發布（閘門通過） | MIS03、MIS04 | case-analysis | — |
 | MIS19 | 資訊系統成敗個案分析 | 已發布（閘門通過） | MIS17 | case-analysis | — |
-| MIS20 | 管理資訊系統島綜合專題 | 大綱 | MIS18、MIS19 | challenge-stages | — |
+| MIS20 | 管理資訊系統島綜合專題 | 已發布（閘門通過） | MIS18、MIS19 | challenge-stages | — |
 
 ### AI 人工智慧群島 · AI 基礎島（AIF）
 
