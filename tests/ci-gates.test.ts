@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { problems, REQUIRED } from '../scripts/ci/gates.mjs';
@@ -77,6 +77,13 @@ describe('the workflow gives the verdict every job', () => {
       expect(by, file).toHaveLength(1);
       expect(by[0], file).not.toMatch(/--(?:testNamePattern|shard|passWithNoTests|exclude)\b| -t /);
     }
+  });
+  it('a test file that starts a browser runs in the job that installs it', () => {
+    const files = readdirSync(__dirname).filter(f => /\.test\.tsx?$/.test(f) && /from '\.\/support\/webcode-browser'/.test(readFileSync(path.join(__dirname, f), 'utf8')));
+    expect(files).toContain('webcode-runner.test.ts');
+    const job = jobs.get('webcode') ?? '', command = /^ {8}run: (pnpm exec vitest run.*)$/m.exec(job)?.[1].split(' ') ?? [];
+    expect(job).toContain('run: pnpm exec playwright install --with-deps --only-shell chromium');
+    for (const f of files) expect(command, f).toContain(`tests/${f}`);
   });
   it('the jobs that run compiled programs fail when a compiler is missing: those tests would be skipped', () => {
     for (const id of ['unit', 'programs']) expect(jobs.get(id), id).toContain('run: javac -version && java -version && g++ --version && python3 --version');

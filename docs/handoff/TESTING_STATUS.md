@@ -12,14 +12,15 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 ## 網頁課程的 web-code 測試（WEB-0／WEB-1，2026-11-23，`web/0-capability`、`web/1-batch-1`）
 
-網頁基礎島的課以 `web-code` 能力撰寫（[WEB0_WEB_CODE_CAPABILITY](../curriculum/WEB0_WEB_CODE_CAPABILITY.md)）。它的頁面必須在真實瀏覽器裡驗證，所以 Vitest 有兩個檔案會啟動 Playwright 的 headless Chromium：
+網頁基礎島的課以 `web-code` 能力撰寫（[WEB0_WEB_CODE_CAPABILITY](../curriculum/WEB0_WEB_CODE_CAPABILITY.md)）。它的頁面必須在真實瀏覽器裡驗證，所以 Vitest 有三個檔案會啟動 Playwright 的 headless Chromium：
 
 | 測試 | 內容 | 沒有 Chromium 時 |
 |---|---|---|
 | `tests/webcode-runner.test.ts` | harness 的每一種檢查與操作、隔離、迴圈保護、逾時 | 本機略過（Not Executed）；CI 失敗 |
 | `tests/curriculum-webcode.test.ts` | 每一堂 web-code 課：範例的陳述成立、參考解答通過、起始內容與常見錯誤不通過 | 同上 |
+| `tests/webcode-focus.test.ts` | 框架裡的焦點和一般視窗一致，課程頁的焦點不動 | 同上 |
 
-- CI（`trials-ci`）在 Vitest 之前執行 `pnpm exec playwright install --with-deps --only-shell chromium`，並因 `CI` 環境變數而不允許略過。這兩個檔案在 CI 有自己的步驟「Web-code pages in Chromium」（`--maxWorkers=1`），「Full Vitest」以 `--exclude` 略過它們：Chromium 自己就是好幾個行程，和兩個忙碌的 worker 並行時，曾讓其他檔案裡吃 CPU 的測試超過 5 秒上限（WEB-3 的第二次 CI：`highlight` 與 `llm-capability` 各一項逾時，本機與第一次 CI 都通過）。本機的 `vitest run` 仍然一次跑全部。本機安裝：`pnpm exec playwright install chromium`（跑 E2E 的機器已經有）。
+- CI（`trials-ci`）在 Vitest 之前執行 `pnpm exec playwright install --with-deps --only-shell chromium`，並因 `CI` 環境變數而不允許略過。這三個檔案在 CI 有自己的步驟「Web-code pages in Chromium」（`--maxWorkers=1`），「Full Vitest」以 `--exclude` 略過它們：Chromium 自己就是好幾個行程，和兩個忙碌的 worker 並行時，曾讓其他檔案裡吃 CPU 的測試超過 5 秒上限（WEB-3 的第二次 CI：`highlight` 與 `llm-capability` 各一項逾時，本機與第一次 CI 都通過）。本機的 `vitest run` 仍然一次跑全部。本機安裝：`pnpm exec playwright install chromium`（跑 E2E 的機器已經有）。
 - Python 程式（GEN-1 之後，2026-11-23）：`tests/python-capability.test.ts` 用兩個 hash seed 各執行一次每個 Python 程式，每次都是一個新的行程；在共用的 runner 上和兩個忙碌的 worker 並行時，曾有單一程式超過 5 秒上限（RWD-1 的第一次 CI，本機通過）。它在 CI 有自己的步驟「Python programs under two hash seeds」（`--maxWorkers=1`），「Full Vitest」以 `--exclude` 略過它；測試與上限都沒有改變。
 - 載入方式和課程頁相同：同一個 `webDocument`、同一個 sandbox 屬性、同一個父頁面函式 `runFrameJob`（以原始碼在瀏覽器裡執行）；瀏覽器離線（`offline: true`）。
 - E2E：`e2e/webcode-lessons.spec.ts` 在課程頁上把每一堂課的每個練習做一遍（起始內容未通過、填入參考解答後通過、重設），並檢查範例的框架、DOM 樹、編輯重跑、鍵盤與焦點。`e2e/curriculum.spec.ts` 的 console 守門不計入來自 `about:srcdoc`（課程頁面自己的框架）的訊息；框架內未捕捉的錯誤由 harness 標為已處理，不會成為課程頁的 page error。
@@ -98,6 +99,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **完整檢查**（併入 main `16c8c42f`，392 堂）：`tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；Vitest 255 個檔案 7,624 passed、0 failed、235 skipped（多數是 `python-science`：本機沒有 numpy，由 CI 跑）；build 424 頁；相關的 E2E（Chromium，桌機與手機）639 passed、1 skipped、0 failed；FE12 再跑 130 次，文字都沒有遺失、焦點 0 次被拿走；洩題掃描 clean。
   - 每一堂 web-code 課的檢查：WebKit 92 passed、2 failed（RWD10、UI07），Firefox 90 passed、4 failed（MOB06、RWD07、RWD09、RWD11），和修正前就有的相同。
 - **併入 main `22aac59`（ML19，393 堂）並改了測試（`focusReady`）之後**重跑：`tsc` 0；ESLint 0 errors、12 warnings；Vitest 258 個檔案 7,658 passed、0 failed、238 skipped（229 項是 `python-science`，9 項是 `trials` 依環境略過的）；build 425 頁；改到的 4 個 spec 加上 `preview-focus`、`reduced-motion`，桌機與手機 504 passed、0 failed。WebKit、Firefox 與 FE12 的 130 次沒有重跑：ML19 沒有改到 web-code 的程式。之後併入的 main `0f1d021` 只有文件。
+- **CI 的分組**：#210 第一次的 `unit` 失敗，因為 `tests/webcode-focus.test.ts` 需要 Chromium，而只有 `webcode` job 安裝。移到 `webcode`。`tests/ci-gates.test.ts` 多一項檢查：啟動瀏覽器的測試檔都要在安裝瀏覽器的 job 裡（修正前失敗，指出的就是這個檔）。用 `vitest list` 對過每個 job 的指令：258 個測試檔各由一個 job 執行，沒有遺漏或重複；`webcode` 的指令在本機 341 passed。
 - **逾時的調查**：同一個 commit（`278f597`）的 Vitest 第一次有 4 項超過 5 秒（KUB09、KUB10、KUB12 的「validated on its own first」，5.2～6.2 秒），當時同一台機器另有兩個工作、負載約 15；單獨重跑 7,489 passed、0 failed。main 的 #207 之後讓這類檢查不重算。
 - 沒有涵蓋：真機、安裝版的 Safari 與 Firefox、螢幕閱讀器、本機的完整 E2E。
 
