@@ -173,7 +173,7 @@ describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-
     expect(notations('SA11')).toEqual([['class'], [['class'], ['class'], ['class']], false]);
     // SA-4: SA12 and SA15 are architecture diagrams (MD6) with cases; SA15's container diagram is beside its context diagram.
     // SA13 is class diagrams beside programs; SA14 is cases with an activity diagram.
-    for (const id of ['SA12', 'SA15'] as const) expect(curriculum.lessons.find(l => l.lessonId === id), id).toMatchObject({ capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
+    for (const [id, version] of [['SA12', '1.0.0'], ['SA15', '1.0.1']] as const) expect(curriculum.lessons.find(l => l.lessonId === id), id).toMatchObject({ capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', lessonStatus: 'complete', version });
     expect(notations('SA12')).toEqual([['component'], [['component'], ['component']], true]);
     expect(curriculum.lessons.find(l => l.lessonId === 'SA13')).toMatchObject({ capabilities: ['model-diagram', 'program-code'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
     expect(notations('SA13')).toEqual([['class'], [['class'], ['class'], ['class']], false]);
