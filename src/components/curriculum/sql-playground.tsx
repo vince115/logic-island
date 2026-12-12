@@ -9,7 +9,7 @@ import { SqlSession, TimeoutError } from '@/lib/sql/client';
 import { DatasetSchema, SqlResultTable } from './sql-table';
 import base from './curriculum.module.css';
 import styles from './sql.module.css';
-import { HydrationGate } from './hydration-gate';
+import { HydrationGate, LoadingGate } from './hydration-gate';
 
 /*
  * Phase F.1a SQL playground and SQL exercise checker. SQL runs in this browser only (SQLite in a Web Worker,
@@ -94,7 +94,7 @@ export function SqlPlayground({ dataset, presets, initial, params: withParams }:
     catch { setStatus('重設失敗，請再試一次'); }
     finally { setBusy(false); }
   }
-  return <div className={styles.playground}>
+  return <LoadingGate><div className={styles.playground}>
     <DatasetSchema dataset={dataset}/>
     {presets.length > 0 && <div className={styles.presets} role="group" aria-label="範例查詢（載入到編輯器）">
       {presets.map(p => <button key={p.label} type="button" onClick={() => setSql(p.sql)}>{p.label}</button>)}
@@ -111,7 +111,7 @@ export function SqlPlayground({ dataset, presets, initial, params: withParams }:
     </div>
     <p className={styles.status} aria-live="polite">{status}</p>
     {result && <RunView result={result}/>}
-  </div>;
+  </div></LoadingGate>;
 }
 
 const describe = (o: ProbeOutcome) => o.kind === 'rejected' ? `被拒絕（${o.error}）` : o.kind === 'accepted' ? '執行成功'

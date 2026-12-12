@@ -618,7 +618,7 @@ test('供應鏈的逐週探索器：鍵盤操作、每一種設定的數字與�
   await expect(live).toHaveText(lineOf(key, 0));
   await expect(explorer.getByText(summaryOf(key))).toBeVisible();
   // The stepper by keyboard: focus 下一步, then the arrow keys, End and Home; focus stays in the group.
-  await steps.getByRole('button', { name: '下一步' }).focus();
+  await focusReady(steps.getByRole('button', { name: '下一步' }));
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expect(steps).toContainText(`第 3 週／共 ${weeks} 週`);
@@ -672,7 +672,7 @@ test('時程探索器：鍵盤改每個工作的天數，總工期與要徑和�
   await expect(live).toHaveText(lineOf({}));
   // Every task, five days longer and then as planned again: typed over, as a keyboard user would.
   for (const t of tasks) {
-    await field(t.id).focus();
+    await focusReady(field(t.id));
     await page.keyboard.press('ControlOrMeta+A');
     await page.keyboard.type(String(t.days + 5));
     await expect(live, t.id).toHaveText(lineOf({ [t.id]: t.days + 5 }));

@@ -7,7 +7,7 @@ import { labelOf, nearest, project, type Metric } from '@/lib/llm/embedding';
 import { blanksOf, checkLlmAnswer, shapeOf, type EmbeddingExplorer, type LlmExercise, type SamplingExplorer, type TokenizerExplorer } from '@/lib/llm/lesson';
 import { isSeed, MAX_SEED } from '@/lib/llm/prng';
 import { distribution, generate, TEMPERATURE_MAX, type DecodeSettings } from '@/lib/llm/sampling';
-import { HydrationGate } from './hydration-gate';
+import { HydrationGate, LoadingGate } from './hydration-gate';
 import { Rich } from './rich';
 import { Stepper } from './visualizations';
 import base from './curriculum.module.css';
@@ -43,7 +43,7 @@ export function TokenExplorerView({ explorer }: { explorer: TokenizerExplorer })
   const chars = [...text];
   const roundTrip = decode(explorer.table, encoding.ids);
   const presets = [explorer.text, ...explorer.presets ?? []].filter((p, i, all) => all.indexOf(p) === i);
-  return <div className={base.example} data-llm-explorer="token">
+  return <LoadingGate><div className={base.example} data-llm-explorer="token">
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>{ILLUSTRATIVE}</p>
@@ -90,7 +90,7 @@ export function TokenExplorerView({ explorer }: { explorer: TokenizerExplorer })
     </details>
     {explorer.training && <TrainingView explorer={explorer}/>}
     {explorer.scoring?.length ? <ScoringView explorer={explorer}/> : null}
-  </div>;
+  </div></LoadingGate>;
 }
 
 function TrainingView({ explorer }: { explorer: TokenizerExplorer }) {
@@ -142,7 +142,7 @@ export function SamplingExplorerView({ explorer }: { explorer: SamplingExplorer 
   const step = shownAt > 0 ? gen.steps[shownAt - 1] : undefined;
   const reset = () => { setTemperature(defaults.temperature); setTopK(defaults.topK ?? 0); setTopP(defaults.topP ?? 1); setSeedText(String(defaults.seed)); setSeed(defaults.seed); setAt(0); };
   const greedy = temperature === 0;
-  return <div className={base.example} data-llm-explorer="sampling">
+  return <LoadingGate><div className={base.example} data-llm-explorer="sampling">
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>{ILLUSTRATIVE}</p>
@@ -187,7 +187,7 @@ export function SamplingExplorerView({ explorer }: { explorer: SamplingExplorer 
       </> : <p>從提示「{explorer.prompt.join(' ')}」開始，按「下一步」一次生成一個 token（最多 {explorer.maxSteps} 個）。</p>}
       {shownAt === gen.steps.length && shownAt > 0 && <p className={base.muted}>{gen.stop === 'end' ? '生成了結束 token，停止。' : gen.stop === 'no-context' ? '錄好的資料裡沒有這個上文，停止。' : `已達 ${explorer.maxSteps} 個 token 的上限。`}</p>}
     </div>
-  </div>;
+  </div></LoadingGate>;
 }
 
 // ---- embedding-space ----------------------------------------------------------------------------------------------
@@ -245,7 +245,7 @@ export function EmbeddingSpaceView({ explorer }: { explorer: EmbeddingExplorer }
   const target = all.find(i => i.id === selected)!;
   const kindText = space.kind === 'token' ? 'token embedding 表：模型裡每個 token ID 對應的一列向量' : '文件 embedding：embedding 模型為一整句話算出的一個向量';
   const dims = space.dimensions ?? target.vector.map((_, i) => `第 ${i + 1} 維`);
-  return <div className={base.example} data-llm-explorer="embedding">
+  return <LoadingGate><div className={base.example} data-llm-explorer="embedding">
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>{kindText}。{ILLUSTRATIVE}</p>
@@ -289,7 +289,7 @@ export function EmbeddingSpaceView({ explorer }: { explorer: EmbeddingExplorer }
           {item.vector.map((x, i) => <td key={i}>{x}</td>)}<td>{fixed(projection.points[item.id][0])}</td><td>{fixed(projection.points[item.id][1])}</td></tr>)}</tbody>
       </table></div>
     </details>
-  </div>;
+  </div></LoadingGate>;
 }
 
 // ---- exercises ----------------------------------------------------------------------------------------------------

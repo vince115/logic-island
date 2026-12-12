@@ -5,6 +5,7 @@ import { RotateCcw, Search } from 'lucide-react';
 import { buildTree, range, search, validateInput, MAX_KEYS, MAX_ORDER, MIN_ORDER } from '@/lib/bplus/tree';
 import type { BPlusExample } from '@/content/curriculum/schema';
 import { Rich } from './rich';
+import { LoadingGate } from './hydration-gate';
 import base from './curriculum.module.css';
 import styles from './db-activities.module.css';
 
@@ -38,7 +39,7 @@ export function BPlusExplorer({ example }: { example: BPlusExample }) {
     if (!Number.isInteger(a) || (b !== undefined && !Number.isInteger(b))) return;
     setQuery(b === undefined ? { kind: 'search', key: a } : { kind: 'range', lo: Math.min(a, b), hi: Math.max(a, b) });
   };
-  return <div className={base.example}>
+  return <LoadingGate><div className={base.example}>
     <h3>{example.title}</h3>
     <p className={base.muted}><Rich text={example.description}/></p>
     <div className={styles.builder}>
@@ -76,5 +77,5 @@ export function BPlusExplorer({ example }: { example: BPlusExample }) {
         ? `找 ${query.key}：經過 ${result!.path.length} 個節點（${result!.path.join(' → ')}），${result!.found ? '在葉節點找到' : '葉節點裡沒有，可以確定不存在'}。全表掃描則要看過 ${tree.keyCount} 個鍵。`
         : `範圍 ${query.lo}～${query.hi}：先往下走 ${result!.path.length} 個節點到第一個葉節點，再沿著葉節點鏈走過 ${result!.leaves.length} 個葉節點，找到 ${result!.keys.length} 個鍵（${result!.keys.join('、') || '無'}）。`}</p>
     </div>
-  </div>;
+  </div></LoadingGate>;
 }

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { CheckCircle2, Circle, CircleDot } from 'lucide-react';
 import { PASS_RATIO, islandProgressState, markRead, start, statusOf } from '@/lib/progress';
 import { useProgress } from './use-progress';
+import { LoadingGate } from './hydration-gate';
 import styles from './curriculum.module.css';
 
 const LABELS = { 'not-started': '未開始', 'in-progress': '進行中', completed: '已完成' } as const;
@@ -34,7 +35,7 @@ export function LessonCompletion({ lessonId, quizTotal, island }: { lessonId: st
       <li data-done={entry?.readAt ? 'true' : 'false'}>讀完本課內容{entry?.readAt ? '（已確認）' : ''}</li>
       <li data-done={entry?.quiz && entry.quiz.correct >= needed ? 'true' : 'false'}>觀念測驗答對至少 {needed}／{quizTotal} 題{entry?.quiz ? `（最佳 ${entry.quiz.correct}／${entry.quiz.total}）` : ''}</li>
     </ul>
-    {!entry?.readAt && <button type="button" className={styles.primaryButton} onClick={() => update(p => markRead(p, lessonId, new Date().toISOString()))}>我已讀完本課內容</button>}
+    {!entry?.readAt && <LoadingGate><button type="button" className={styles.primaryButton} onClick={() => update(p => markRead(p, lessonId, new Date().toISOString()))}>我已讀完本課內容</button></LoadingGate>}
     {!writable && <p className={styles.muted}>此瀏覽器的進度由較新版本的網站儲存，這個頁面不會覆寫它。</p>}
     <IslandProgress name={island.name} lessonIds={island.lessonIds} unopened={island.unopened}/>
     <p className={styles.muted}>進度只存在這個瀏覽器（localStorage），換裝置或清除網站資料後不會保留。程式練習目前沒有線上評測，不列入完成條件。</p>

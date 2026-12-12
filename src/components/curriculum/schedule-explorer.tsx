@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { analyzeSchedule, pathText } from '@/lib/case/schedule';
 import type { ScheduleTask } from '@/lib/case/types';
 import { Gantt } from './gantt';
+import { LoadingGate } from './hydration-gate';
 import styles from './curriculum.module.css';
 
 /*
@@ -24,7 +25,7 @@ export function ScheduleExplorer({ tasks, title }: { tasks: ScheduleTask[]; titl
   const wrong = tasks.filter(t => read(text(t)) === undefined), more = run.total - plan.total;
   const line = `總工期 ${run.total} 天（${more > 0 ? `比原計畫多 ${more} 天` : more < 0 ? `比原計畫少 ${-more} 天` : '和原計畫一樣'}）；要徑：${run.critical.map(pathText).join('；')}。`
     + wrong.map(t => `「${t.id}」的天數要是 1 到 ${MAX} 的整數，先用原計畫的 ${t.days} 天計算。`).join('');
-  return <section className={styles.example} aria-labelledby={`${id}-h`}>
+  return <LoadingGate><section className={styles.example} aria-labelledby={`${id}-h`}>
     <h4 id={`${id}-h`}>時程探索器：{title}</h4>
     <p className={styles.muted}>改變任何一個工作的天數，看總工期、要徑與浮時怎麼變。先猜一猜：哪些工作多花一天，專案就晚一天？</p>
     <p aria-live="polite">{line}</p>
@@ -42,5 +43,5 @@ export function ScheduleExplorer({ tasks, title }: { tasks: ScheduleTask[]; titl
     <div className={styles.tableWrap} role="region" aria-label={`${title}：改變天數之後的甘特圖（可左右捲動）`} tabIndex={0}>
       <Gantt run={run} title={`${title}：改變天數之後`} id={`gantt-${id.replace(/[^A-Za-z0-9_-]/g, '')}`}/>
     </div>
-  </section>;
+  </section></LoadingGate>;
 }

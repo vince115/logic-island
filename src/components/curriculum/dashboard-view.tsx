@@ -13,6 +13,7 @@ import { SeriesChart, SeriesTable } from './dashboard-chart';
 import { IncidentTimeline } from './incident-timeline';
 import { Rich } from './rich';
 import { Stepper } from './visualizations';
+import { LoadingGate } from './hydration-gate';
 import base from './curriculum.module.css';
 import styles from './devops-explorer.module.css';
 
@@ -61,7 +62,7 @@ export function MonitoringDashboardView({ explorer }: { explorer: DashboardExplo
   const set = (k: string, v: string) => { setFields(f => ({ ...f, [k]: v })); setChosen(''); };
   const choose = (ruleId: string) => { const r = d.rules?.find(x => x.id === ruleId); setChosen(ruleId); if (r) setFields(alertPlanAnswer(r)); };
   const reset = () => { setFields(initialFields(d)); setChosen(d.rules?.length ? d.rules[0].id : ''); setMinute(0); };
-  return <div className={base.example} data-devops-explorer="dashboard">
+  return <LoadingGate><div className={base.example} data-devops-explorer="dashboard">
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>{ILLUSTRATIVE}</p>
@@ -104,5 +105,5 @@ export function MonitoringDashboardView({ explorer }: { explorer: DashboardExplo
     <div className={styles.note} aria-live="polite"><p>{minuteText(d, at, rule, result)}</p></div>
     {result && <AlertTables result={result}/>}
     <IncidentTimeline dashboard={d}/>
-  </div>;
+  </div></LoadingGate>;
 }
