@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-12（Asia/Taipei）｜驗證基準：`origin/main` `22aac59`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-12（Asia/Taipei）｜驗證基準：`origin/main` `2ac1bc60`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -28,17 +28,19 @@
 
 | Task ID | 區域／模組 | 優先 | 內容 | 依賴 | 負責 Session | 狀態 |
 |---|---|---|---|---|---|---|
-| ML-6 | AI／ML | P1 | ML20–ML25，依引擎能力分批（ML20、ML21 合為批次 110）；完成後 ML 島結案，再盤點 DL | ML19（#208，已合併） | v2 fork（`local_b8da6c79`） | ML20、ML21 檢查中，`ml/14-cross-validation` |
-| MIS-5 | CS／MIS | P1 | MIS20（+1，批次 108）；分類題的顯示順序修正（答案與計分不變、順序不透露答案、重繪不重排、順序可重現、鍵盤與朗讀順序一致、沒有水合不符；涵蓋全部 146 個練習） | MIS17–MIS19（#206，已合併） | md2-engine（`local_9e4c6903`） | 完整 E2E 執行中，`mis/5-capstone` |
-| FIX-FOCUS | Platform／UX | P1 | 預覽不再搶走課程頁的鍵盤焦點：FE12、FE15 開啟後不自己捲動、連續輸入不遺失、測驗選擇不遺失、Tab 與 Shift+Tab 正常、仍能主動進入預覽。不得以全站禁止 focus、強制 blur、固定延遲或取消正常鍵盤操作修正。一併修 `reduced-motion.spec.ts` 與 WEB02 鍵盤測試 | #204（已合併） | v2（`local_69365bc6`） | 最後檢查中，`fix/focus` |
+| ML-6 | AI／ML | P1 | ML22–ML25：ML22 為批次 111，ML23 趕得上就併入，否則為 112；完成後 ML 島結案，再盤點 DL | ML20、ML21（#211，已合併） | v2 fork（`local_b8da6c79`） | ML22 完整檢查中，`ml/16-tuning` |
+| E2E-36 | Platform／3D | P1 | issue #36：Main Full E2E 的 3D 地圖失敗，含 `hex-camera.spec.ts:313` 的自動旋轉速度。先找根本原因；可以改正不合理的時間契約，但要證明效能要求沒有變弱；不得只靠加長逾時、重試、略過或刪除測試。若是 CI 環境的限制，提出有證據的測試分層。目標：可信的綠色 Main Full E2E | CS 區結案（完成） | md2-engine（`local_9e4c6903`） | 調查中，還沒有修改 |
+| FIX-LOAD-GATES | Platform／UX | P1 | 載入完成前就能操作的控制項：全站 14,339 個，A 必修 2,803（輸入 1,662、同區按鈕 746、「我已讀完」395）、B 無害 3,994、C 導覽與外觀 7,542、D ML 探索器 0。只改共用元件，規則測試涵蓋全部課程，停用說明不得造成位移。一併查 FE15 檢查在慢速裝置超過 6 秒、正確答案被列為「未通過」的原因（不得只加長上限） | #210（已合併） | v2（`local_69365bc6`） | 分類已核可，實作中，`fix/load-gates` |
 
 各線之後的順序：
 
-- **SA**：MIS-5 → CS 區結案（160／160、區域驗收、引擎依賴清冊、治理紀錄、分支清理）→ E2E-36（§3）。
-- **UX**：FIX-FOCUS → FIX-HYDRATION 第二個 PR（約 990 個「動手改」編輯器、頁面按鈕、非 ML 探索器；先用測試分類：會遺失資料或出錯的必修、無害的附證據保留、導覽與靜態的不停用）→ ENG-MD7 → UX10–UX15 → 評估 CLD-3b。
-- **ML**：ML20–ML25 → ML 島結案 → DL-0（§3）。
+- **SA**：E2E-36。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **UX**：FIX-LOAD-GATES → ENG-MD7 → UX10–UX15 → 評估 CLD-3b。
+- **ML**：ML22–ML25 → ML 島結案 → DL-0（§3）。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
+
+**MIS-5（#212）與 FIX-FOCUS（#210）已合併**（2026-12-12）。
 
 **DSY 已結案**（2026-12-12）：12／12 在正式站驗收通過，分支與 worktree 已清理。
 
@@ -76,7 +78,6 @@ ML 這條線的順序（使用者 2026-12-11）：規格 #168 → PY1（CI 的�
 | Task ID | 內容 | 開始條件 | 負責 |
 |---|---|---|---|
 | CLD-3b（UX 島 15 堂結案後優先評估；現在不建分支） | 先確認 CLD08 命名，再做 E42 terraform、E43 tf-state、RTO 欄位與 CLD08–CLD15 | 名額 | v2 fork |
-| E2E-36 | issue #36：Main Full E2E 的 3D 地圖失敗。先找根本原因；可以改正不合理的時間契約，但要證明效能要求沒有變弱；不得只靠加長逾時、重試、略過或刪除測試。若是 CI 環境的限制，提出有證據的測試分層。目標：可信的綠色 Main Full E2E | CS 區結案 | md2-engine |
 | DL-0 | DL 島盤點（含 D-16 的方案與成本） | ML25 發布、ML 島結案 | v2 fork |
 
 等待使用者產品決定，不排入：PLAT-P9（D-03／D-04）、EXAM-1（D-05 的驗收條件）、PLAT-PRES（D-06 的驗收條件）、UI-TINT（D-13 時段配色，`wip/site-time-tint`）。
