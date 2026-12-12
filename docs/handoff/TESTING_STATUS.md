@@ -82,6 +82,31 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MIS-4b：CA11 與 MIS17–MIS19（2026-12-12，批次 104，`mis/4b-ca11`，從 main `4b7f49a` 開始、併入 main `3f2c4372`，388 → 391）
+
+- **引擎階段 CA11 與三堂課**：MIS17 IT 專案組合與投資評估、MIS18 數位轉型、MIS19 資訊系統成敗個案分析（管理資訊系統島 16 → 19／20）。沒有新的能力、活動或套件。實作紀錄在 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §21，課程內容在 [INFORMATION_SYSTEMS_ISLAND](../curriculum/INFORMATION_SYSTEMS_ISLAND.md)。
+- **引擎測試**：`case-portfolio` 24 項、`case-portfolio-dom` 5 項。故意改壞 18 處，第一輪抓到 17 處，補一個測試之後 18 處都抓到（§21.1）。
+- **載入前不能操作**：投資組合在個案練習板的停用 fieldset 裡，沒有另外包 `HydrationGate`。`case-board-hydration-dom` 加上 MIS17 的投資組合（24 項），另加一項瀏覽器測試（扣住練習的程式）。故意改壞兩種寫法，DOM 測試都抓到（MIS0 §21.1）。
+- **改到的既有測試**（同樣嚴格）：
+  - `dsy-capability`、`ixd-capability` 的已建階段清單加上 CA11。
+  - 列舉課程的測試與路由快照加上 MIS17–MIS19；路由快照只多了三個網址，兩種旗標設定都一樣。
+  - `mis-capability` 用來示範「沒有對應列」的課由 MIS17 改成 MIS20；另加一項新測試：新課的分類題不依類別分組，測驗裡正確選項最長的題目不超過一半。這項測試先在 MIS17 的草稿上失敗，改好後通過。
+- **`world-review` 的頁面載入移到 `beforeAll`**（協調者 2026-12-12 同意）：第一次載入世界頁面會載入全部課程，原本算在第一項測試的 5 秒內。斷言、測試的 5 秒上限與 hook 的預設 10 秒上限都沒有改。
+  - 清掉 Vitest 快取、單獨執行，前後各 3 次：「the release build…」由 4,598／4,389／4,344 ms 變成 2／3／3 ms；載入在 `beforeAll` 裡，量到 4.6 與 5.2 秒。
+  - 仍有極限：同時跑 24 個佔滿 CPU 的程序（12 核）時，修正前 3 次都有 2 項逾時；修正後 3 次都是 `beforeAll` 超過 10 秒，整個檔案失敗。餘裕約由 0.5 秒變成 5 秒，不是完全不會逾時。
+- **校對**：我以獨立的程式重算 MIS17 的 NPV、ROI、回收期、八個可行組合與評分，手算 MIS18、MIS19 的數字，都相同。改了三處：分類題的項目打散、兩題測驗的正確選項縮短、MIS19 一句話。
+- **全套檢查**（隔離副本，只開 `LOGIC_ISLAND_REGIONAL_WORLD=1`；程式碼與合併 main `3f2c4372` 之後的 `8472fd8c` 相同，只有三份紀錄文件的數字不同）：
+  - TypeScript 通過；ESLint 0 錯誤、12 個警告。
+  - Vitest **250 檔、7,515 通過、0 失敗、224 略過**。略過的是 215 項需要 Python 科學套件的檢查（這台機器沒有安裝，CI 會跑）和 9 項依私有題庫有無而定的測試。
+  - 兩個建置都成功（main 425 頁、分支 428 頁）。初始 JavaScript：既有的頁面都沒有增加，三個新頁面和其他課程頁一樣大。
+  - 載入前不能操作：併入 #204 之後重跑，`case-board-hydration-dom` 與 `case-portfolio-dom` 通過；`e2e/case-board-hydration.spec.ts`（含 MIS17 的投資組合）桌機與手機都通過。`world-review` 清掉快取後單獨執行也通過。
+  - 完整 E2E **1,196 通過、233 略過、3 失敗**，三項都是桌機的 3D 地圖，這個分支沒有改到地圖的程式：
+    - `candidate-integration` D.3-5c 與 D.3-6d 是已知的 issue #36。在 main 與這個分支各重跑 5 次，兩邊都是 5 次失敗。
+    - `hex-camera` D.3-5b（自動旋轉約每秒 6°）量到每秒 1.71°，下限是 3。當時另有其他工作佔用 CPU（負載約 11–15，12 核）。單獨重跑，main 與這個分支都是 5／5 通過。GitHub 的 runner 也出現過同一種失敗（每秒 1.87–2.31°），留給 issue #36 查原因；沒有改測試。
+  - 私有題庫外洩掃描 clean。
+- **用眼睛看過**（建置後的網站，1280 px 與模擬的 375 px）：三堂課都回 200，沒有水平捲動、console 錯誤、被截斷的格子或未轉換的 Markdown；投資組合的練習板選了超過預算的組合時寫出「（超過預算）」與違反的條件；MIS18 的方格與折線圖、MIS19 的問卷表格也看過。
+- **沒有涵蓋**：Firefox、WebKit、螢幕閱讀器與真機。
+
 ### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `07a2958`，388，+0）
 
 - **範圍**（coordinator 指定的第一個 PR）：練習與觀念測驗。範例的編輯器、課程頁本身的按鈕、視覺化與探索器（例如 A08 的「自己試試」）是第二個 PR，排在 MD7 之前（盤點見 KNOWN_ISSUES）。課數不變（387）。
