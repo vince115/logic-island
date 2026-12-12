@@ -82,6 +82,12 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### ML-5b 的合併與 Production 驗證（#203，2026-12-12，main `07a2958`）
+Vercel 在 `07a2958` 部署完成之後（01:51 UTC 確認），對正式網站（只讀取）檢查：
+- ML17 在 1280、375、320 px 都回 200、3 個探索器都載入、沒有水平溢出、沒有主控台訊息；Chromium 降速 6 倍時 190 次互動最慢 28 ms（預算 100 ms）。
+- Production E2E（`ml-lessons` 的 ML17，桌機與 iPhone 13）：6 passed。
+- 全站逐頁（桌機 1280 與模擬的 iPhone 13）：388 堂都回 200、沒有水平溢出；只有 FIX-DSY06 一節列出的 4 堂有主控台錯誤，數量也相同。`/trials` 回 404（Production 沒有開檢定的旗標）。
+
 ### ML-5b：ENG-ML7b 階層式與密度分群、ML17（2026-12-12，批次 106，`ml/11-density`，從 `ml/10-clustering` 開始、同步到 main `d221053`（#202），387 → 388）
 - 範圍：引擎階段 ENG-ML7b（`src/lib/ml/density.ts`：single／complete／average／ward 的凝聚式分群、切成 k 群、樹狀圖的葉子順序、DBSCAN、k-距離；平手或 `eps` 等於某兩點的距離時查詢拒絕），`clustering-explorer` 多了 hierarchy 與 density 兩種探索器，規格 [ML7B](../curriculum/ML7B_HIERARCHY_DENSITY_EXPLORER.md)；課程 ML17「階層式與密度分群」（60 分鐘，3 個互動、5 個 Python 範例、7 個互動練習、3 個程式練習、8 題測驗），放在單元「分群」。
 - 引擎測試：`ml-density`（18 項）、`hierarchy-density-explorer-dom`（13 項）通過。`python-science`：和 `AgglomerativeClustering` 比對 6 種設定的合併距離（rtol 1e-10）與 k ＝ 2…6 的分法，和 `DBSCAN`、`NearestNeighbors` 比對 4 組 `eps`／`min_samples` 的標籤、核心點（完全相同）與 k-距離（1e-12）。比對前先斷言沒有平手、沒有兩點的距離等於 `eps`；既有的 `shoppers` 資料四捨五入後會平手，所以另做連續值的 `walkers`，沒有放寬比對。ML17 的範例與程式 8 項（兩個雜湊種子、處理器差異檢查）。
