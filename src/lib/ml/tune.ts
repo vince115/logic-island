@@ -1,6 +1,6 @@
 import { isSeed, mulberry32 } from '@/lib/llm/prng';
 import type { ClassificationSpec, ClassifierModel, Distance } from './classification';
-import { betterBy, classAtOf, crossValidate, cvDoubt, cvProblems, foldsOf, learningRows, scoreFold, summary, untrainable, type CvMetric, type CvModel, type Fold, type FoldSpec, type Scores } from './cv';
+import { betterBy, classAtOf, cvDoubt, cvProblems, foldsOf, learningRows, scoreFold, summary, tryFolds, untrainable, type CvMetric, type CvModel, type Fold, type FoldSpec, type Scores } from './cv';
 import type { MlDataset } from './data';
 import { exp, log } from './strict';
 
@@ -53,9 +53,11 @@ export function randomOf(s: Space, n: number, seed: number): Value[][] {
 }
 
 export interface Trial { values: Value[]; scores: Scores }
-/** Every candidate on the same folds, in the order given. */
-export const search = (d: MlDataset, s: Space, candidates: readonly Value[][], folds: readonly Fold[], metric: CvMetric): Trial[] =>
-  candidates.map(values => ({ values, scores: crossValidate(d, modelWith(s, values), folds, metric) }));
+/** Every candidate on the same folds, in the order given. One that a fold cannot train (k-NN with more neighbours than rows) has no score there, so no mean. */
+export function search(d: MlDataset, s: Space, candidates: readonly Value[][], folds: readonly Fold[], metric: CvMetric): Trial[] {
+  const rows = folds.length ? [...folds[0].train, ...folds[0].test] : [];
+  return candidates.map(values => ({ values, scores: summary(tryFolds(d, modelWith(s, values), folds, rows, metric).folds) }));
+}
 /** The trial with the best mean; the first of equals, as scikit-learn. A trial with a fold that has no score cannot win. */
 export function bestOf(trials: readonly Trial[], metric: CvMetric): number | undefined {
   let best: number | undefined;

@@ -12,6 +12,7 @@ import { classAtOf, crossValidate, cvDoubt, cvProblems, foldAucs, foldProblems, 
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
 import { PARTS, prepare, prepProblems, score, splitRows, type Part, type PrepSpec } from './prep';
 import { isSeed } from '@/lib/llm/prng';
+import { bestOf, drawProblems, fitsOf, gridOf, nested, nestedDoubt, nestedFits, modelWith, randomOf, search, searchRows, tuneDoubt, tuneProblems, type Setting, type Space, type Value } from './tune';
 import { ALPHAS, descend, errorsByDegree, fitRegression, isPenalized, lineError, MAX_DEGREE, MAX_STEPS, METRICS, penaltyPath, predictWith, regressionProblems, sampledFrom, scorePart, standardize, type Fit, type Metric, type RegressionSpec } from './regression';
 import { boxPlot, correlation, duplicateRows, groupsOf, histogram, MAX_BINS, mostCommon, pairsOf, stat, valuesOf, type Stat } from './stats';
 import { accuracyByDepth, accuracyByTrees, boostedAt, cutsOf, depthOf, ensembleProblems, errorsByRound, fitBoosting, fitForest, fitTree, impurityOf, leafOf, leavesOf, MAX_DEPTH, outOfBag, rankedSplits, reportSplit, scoreForest, scoreTree, treeProblems, votesOf,
@@ -328,7 +329,31 @@ export interface BalanceExplorer {
   /** Where the threshold starts, one of THRESHOLDS. */
   threshold: number;
 }
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer;
+/**
+ * ME6, fourth part (ENG-ML8d, docs/curriculum/ML8D_TUNING.md): choosing hyperparameters. grid: every pairing's mean over
+ * the same folds, and the test part once at the end; random: the grid against as many seeded random candidates; progress:
+ * the best mean after each random candidate; nested: the best mean, nested cross-validation and the test part side by
+ * side; table. k, the folds' seed and the draws' seed are shared by the views.
+ */
+export const TUNE_VIEWS = ['grid', 'random', 'progress', 'nested', 'table'] as const;
+export type TuneView = typeof TUNE_VIEWS[number];
+export const TUNE_KS = [3, 4, 5, 6];
+/** How many random candidates the progress view offers. */
+export const TUNE_TRIES = [5, 10, 20, 40];
+export interface TuneExplorer {
+  type: 'tune';
+  id: string; title: string; description: string; dataset: string;
+  views: TuneView[];
+  space: Space;
+  /** One of TUNE_KS: the folds, stratified for a classification; and those inside each outer fold (nested). */
+  k: number; inner: number;
+  /** The folds' seed and the random candidates' one, at first. */
+  seed: number; draw: number;
+  metric: CvMetric;
+}
+/** The folds a search uses: shuffled, and stratified where there are classes. */
+export const tuneFolds = (s: Space, k: number, seed: number): FoldSpec => ({ kind: s.model.type === 'classification' ? 'stratified' : 'kfold', k, seed });
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer | TuneExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin';
@@ -336,7 +361,7 @@ export const isClassification = (x: MlExplorer): x is ClassificationExplorer | B
 export const isTree = (x: MlExplorer): x is TreeExplorer | EnsembleExplorer => x.type === 'tree' || x.type === 'ensemble';
 /** Whether it belongs to the clustering-explorer activity (ME5). */
 /** Whether it belongs to the metric-explorer activity (ME6). */
-export const isMetric = (x: MlExplorer): x is MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer => x.type === 'metric' || x.type === 'errors' || x.type === 'cv' || x.type === 'balance';
+export const isMetric = (x: MlExplorer): x is MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer | TuneExplorer => x.type === 'metric' || x.type === 'errors' || x.type === 'cv' || x.type === 'balance' || x.type === 'tune';
 export const isClustering = (x: MlExplorer): x is ClusterExplorer | HierarchyExplorer | DensityExplorer => x.type === 'cluster' || x.type === 'hierarchy' || x.type === 'density';
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
@@ -506,7 +531,17 @@ export type MlQuery = { dataset: string } & (
   | { of: 'leaked-rows'; oof: OutOfFoldSetting; only: 'scored' | 'seen' }
   /** The test part, by the model trained on every other row. */
   | { of: 'held-rate'; classification: ClassificationSpec; threshold: number; rate: Rate }
+  /** ENG-ML8d. How many models the grid search trains, the last one on every learning row included; with `inner`, nested. */
+  | { of: 'tune-fits'; tune: TuneSetting; inner?: number }
+  /** A candidate's mean over the folds; the best candidate's, or the number it gives a setting. */
+  | { of: 'tune-score'; tune: TuneSetting; values: Value[] }
+  | { of: 'tune-best'; tune: TuneSetting; what: 'score' | Exclude<Setting, 'distance'> }
+  /** Nested cross-validation's mean, and what an outer fold (from 1) picked for a setting. */
+  | { of: 'nested-mean'; tune: TuneSetting; inner: number }
+  | { of: 'nested-pick'; tune: TuneSetting; inner: number; fold: number; what: Exclude<Setting, 'distance'> }
 );
+/** A grid search on tuneFolds(space, k, seed). */
+export interface TuneSetting { space: Space; k: number; seed: number; metric: CvMetric }
 export interface CvSetting { model: CvModel; folds: FoldSpec; time?: string }
 /** Stratified folds of the learning rows. */
 export interface OutOfFoldSetting { classification: ClassificationSpec; k: number; seed: number; first?: boolean }
@@ -597,6 +632,16 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
   };
   const inFolds = (folds: readonly Fold[], fold: number) => { if (!Number.isInteger(fold) || fold < 1 || fold > folds.length) throw new Error(`the folds are 1…${folds.length}`); return fold - 1; };
   const validated = (m: CvModel, folds: readonly Fold[], metric: CvMetric): Scores => { const doubt = cvDoubt(d, m, folds); if (doubt) throw new Error(doubt); return crossValidate(d, m, folds, metric); };
+  const searched = ({ space, k, seed }: TuneSetting) => {
+    const candidates = gridOf(space), spec = tuneFolds(space, k, seed), p = tuneProblems(d, space, candidates, spec); if (p.length) throw new Error(p.join('; '));
+    return { candidates, folds: foldsOf(searchRows(d, space), spec, classAtOf(d, space.model)) };
+  };
+  const axisOf = (space: Space, setting: Setting) => { const i = space.axes.findIndex(a => a.setting === setting); if (i < 0) throw new Error(`the search has no axis ${setting}`); return i; };
+  const doubly = (t: TuneSetting, inner: number) => {
+    const { candidates, folds } = searched(t), own = tuneFolds(t.space, inner, t.seed), doubt = nestedDoubt(d, t.space, candidates, folds, own, t.metric);
+    if (doubt) throw new Error(doubt);
+    return nested(d, t.space, candidates, folds, own, t.metric);
+  };
   const judged = (list: Scored[], threshold?: number) => { const doubt = threshold === undefined ? rankDoubt(list) : thresholdDoubt(list, threshold); if (doubt) throw new Error(doubt); return list; };
   const asked = ({ classification: spec, k, seed, first }: OutOfFoldSetting) => {
     const { rows, folds } = folded({ model: { type: 'classification', spec }, folds: { kind: 'stratified', k, seed } }), doubt = foldsBalanceDoubt(d, spec, first ? [{ train: rows, test: [] }] : folds);
@@ -788,6 +833,20 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
     case 'oof-auc': { if (q.oof.first) throw new Error('the AUC is asked inside the folds'); const a = asked(q.oof); return known(foldAucs(a.folds, judged(a.inside()) as (Scored & { row: number })[]).mean); }
     case 'leaked-rows': { const { scored, seen } = asked(q.oof).first(); return number(q.only === 'seen' ? seen : scored.length); }
     case 'held-rate': { const { rows, held } = learning(q.classification); return known(rateOf(confusionAt(judged(outOfFold(d, q.classification, [{ train: rows, test: held }]), q.threshold), q.threshold), q.rate)); }
+    case 'tune-fits': { const { candidates, folds } = searched(q.tune); return number(q.inner === undefined ? fitsOf(candidates.length, folds.length) : nestedFits(candidates.length, folds.length, q.inner)); }
+    case 'tune-score': {
+      const { candidates, folds } = searched(q.tune);
+      if (!candidates.some(c => c.every((v, i) => v === q.values[i]) && c.length === q.values.length)) throw new Error('the grid does not try this candidate');
+      return known(validated(modelWith(q.tune.space, q.values), folds, q.tune.metric).mean);
+    }
+    case 'tune-best': {
+      const { space, metric } = q.tune, { candidates, folds } = searched(q.tune), trials = search(d, space, candidates, folds, metric), doubt = tuneDoubt(d, space, trials, folds, metric);
+      if (doubt) throw new Error(doubt);
+      const best = trials[bestOf(trials, metric)!];
+      return number(q.what === 'score' ? best.scores.mean! : best.values[axisOf(space, q.what)] as number);
+    }
+    case 'nested-mean': return known(doubly(q.tune, q.inner).scores.mean);
+    case 'nested-pick': { const { picks } = doubly(q.tune, q.inner); if (!picks[q.fold - 1]) throw new Error(`the folds are 1…${picks.length}`); return number(picks[q.fold - 1].values[axisOf(q.tune.space, q.what)] as number); }
     case 'curve-loss': {
       if (classesOf(d, q).length !== 2) throw new Error('the curve needs two classes');
       return number(curveLoss(binaryPoints(d, numberColumn(d, q.x).id, q.target), q.weight, q.bias));
@@ -1053,6 +1112,7 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   if (x.type === 'errors') return [...problems, ...errorExplorerProblems(x, d)];
   if (x.type === 'cv') return [...problems, ...cvExplorerProblems(x, d)];
   if (x.type === 'balance') return [...problems, ...balanceExplorerProblems(x, d)];
+  if (x.type === 'tune') return [...problems, ...tuneExplorerProblems(x, d)];
   problems.push(...splitProblems(x, x.dataset, c));
   return [...problems, ...x.type === 'regression' ? regressionExplorerProblems(x, d) : x.type === 'classification' ? classificationExplorerProblems(x, d) : x.type === 'bayes' ? bayesExplorerProblems(x, d) : x.type === 'tree' ? treeExplorerProblems(x, d) : x.type === 'ensemble' ? ensembleExplorerProblems(x, d) : x.type === 'margin' ? marginExplorerProblems(x, d) : dataExplorerProblems(x, d)];
 }
@@ -1242,6 +1302,25 @@ function balanceExplorerProblems(x: BalanceExplorer, d: MlDataset): string[] {
     if (way === 'weight' && m.classification.model.kind !== 'logistic') continue;
     problems.push(...cvProblems(d, { type: 'classification', spec: { ...m.classification, balance: balanceOf(way, x.neighbors, x.seed) } }, { kind: 'stratified', k: x.k, seed: x.seed }).map(p => `${m.label}, ${way}: ${p}`));
   }
+  return problems;
+}
+function tuneExplorerProblems(x: TuneExplorer, d: MlDataset): string[] {
+  const problems = [...viewProblems(x.views, TUNE_VIEWS)], { space } = x, draws = x.views.includes('random') || x.views.includes('progress');
+  if (x.views.includes('grid') && space.axes.length !== 2) problems.push('grid is a table of two axes');
+  if (x.views.includes('random') && (space.axes.length !== 2 || space.axes.some(a => !a.range))) problems.push('random plots two axes that both have a range');
+  if (draws && space.axes.every(a => !a.range)) problems.push('random candidates need a range to draw from');
+  if (!TUNE_KS.includes(x.k) || !TUNE_KS.includes(x.inner)) problems.push(`k and inner are of ${TUNE_KS.join(', ')}`);
+  if (!metricsFor(space.model).includes(x.metric)) problems.push(`there is no score ${x.metric} of this model`);
+  if (![x.seed, x.draw].every(isSeed)) problems.push('a seed must be an integer 0…4294967295');
+  if (problems.length) return problems;
+  const grid = gridOf(space), most = TUNE_TRIES[TUNE_TRIES.length - 1];
+  for (const k of TUNE_KS) problems.push(...tuneProblems(d, space, grid, tuneFolds(space, k, x.seed)).map(p => `k = ${k}: ${p}`));
+  if (problems.length) return problems;
+  if (draws) problems.push(...drawProblems(most, x.draw), ...tuneProblems(d, space, randomOf(space, most, x.draw), tuneFolds(space, x.k, x.seed)).map(p => `drawn: ${p}`));
+  // A range's ends are tried too: what a reader's seed may draw lies between them.
+  if (draws) for (const [i, a] of space.axes.entries()) if (a.range) for (const end of [a.range.lo, a.range.hi]) problems.push(...tuneProblems(d, space, [space.axes.map((b, j) => j === i ? end : b.values[0])], tuneFolds(space, x.k, x.seed)).map(p => `the range of ${a.setting}: ${p}`));
+  if (problems.length || !x.views.includes('nested')) return problems;
+  try { const classAt = classAtOf(d, space.model); nested(d, space, grid, foldsOf(searchRows(d, space), tuneFolds(space, x.k, x.seed), classAt), tuneFolds(space, x.inner, x.seed), x.metric); } catch (err) { problems.push(`nested: ${(err as Error).message}`); }
   return problems;
 }
 function pcaExplorerProblems(x: PcaExplorer, d: MlDataset): string[] {

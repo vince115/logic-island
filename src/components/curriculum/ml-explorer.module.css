@@ -657,3 +657,14 @@
   stroke: var(--text);
   stroke-width: 1.2;
 }
+
+/* ENG-ML8d: the grid as a table. The better the mean, the deeper the tint (--heat, 0–45%: the numbers keep their
+   contrast); the best cell is told by an outline and a mark, not by the tint alone. */
+.heat td {
+  background: color-mix(in srgb, var(--ml-1) var(--heat, 0%), var(--panel));
+}
+.heat td[data-best] {
+  outline: 2.5px solid var(--text);
+  outline-offset: -2.5px;
+  font-weight: 700;
+}

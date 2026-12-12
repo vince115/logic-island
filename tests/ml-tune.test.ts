@@ -3,6 +3,7 @@ import { classOf } from '@/lib/ml/classification';
 import { crossValidate, finalScore, foldsOf, scoreFold, type CvModel } from '@/lib/ml/cv';
 import { rowsOf, type MlDataset } from '@/lib/ml/data';
 import { bestOf, bestSoFar, drawProblems, fitsOf, gridOf, modelWith, nested, nestedDoubt, nestedFits, randomOf, search, searchRows, tuneDoubt, tuneProblems, withSetting, type Space, type Trial } from '@/lib/ml/tune';
+import { mlContentProblems, mlQueryValue, TUNE_VIEWS, tuneFolds, type MlQuery, type TuneExplorer } from '@/lib/ml/lesson';
 import { bend, curve, members, renewal } from './support/ml-fixture';
 
 /* ENG-ML8d (docs/curriculum/ML8D_TUNING.md). scikit-learn's side is in python-science.test.ts. */
@@ -52,6 +53,12 @@ describe('the search', () => {
     expect(bestSoFar([trial([1]), trial([2], 5), trial([3], 3), trial([4], 4)], 'rmse')).toEqual([undefined, 5, 3, 3]);
   });
   it('counts the models it trains', () => { expect([fitsOf(9, 5), nestedFits(9, 5, 3)]).toEqual([46, 140]); });
+  it('more neighbours than rows: no score, so it cannot win, and a lesson may not offer it', () => {
+    const s: Space = { ...knn(), axes: [{ setting: 'k', values: [1, 50] }] }, trials = search(m, s, gridOf(s), votes, 'accuracy');
+    expect(trials[1].scores.mean).toBeUndefined();
+    expect(bestOf(trials, 'accuracy')).toBe(0);
+    expect(tuneProblems(m, s, gridOf(s), { kind: 'stratified', k: 4, seed: 2 }).join()).toMatch(/50: .*fewer than k rows/);
+  });
   it('never touches the test part', () => {
     const changed: MlDataset = { ...c, recipe: undefined, rows: rowsOf(c).map((r, i) => space.includes(i) ? [...r] : r.map(v => typeof v === 'number' ? v + 1000 : v)) };
     expect(search(changed, poly(), gridOf(poly()), folds, 'rmse')).toEqual(search(c, poly(), gridOf(poly()), folds, 'rmse'));
@@ -115,5 +122,41 @@ describe('what a search refuses', () => {
     expect(nestedDoubt(c, poly(), gridOf(poly()), folds, { kind: 'kfold', k: 3, seed: 5 }, 'rmse')).toBeUndefined();
     const twins: Space = { ...knn(), axes: [{ setting: 'distance', values: ['euclidean', 'manhattan'] }] };
     expect(nestedDoubt(m, twins, [['euclidean'], ['manhattan']], votes, { kind: 'stratified', k: 3, seed: 1 }, 'accuracy')).toMatch(/outer fold \d: .* are as good/);
+  });
+});
+
+describe('the queries', () => {
+  const tune = { space: poly(), k: 5, seed: 2, metric: 'rmse' as const }, ask = (q: object, d: MlDataset = c) => { const v = mlQueryValue({ dataset: d.id, ...q } as MlQuery, { datasets: [c, m] }); return v.type === 'number' ? v.value : v; };
+  const trials = search(c, poly(), gridOf(poly()), folds, 'rmse'), best = trials[bestOf(trials, 'rmse')!];
+  it('give what the engine computes', () => {
+    expect([ask({ of: 'tune-fits', tune }), ask({ of: 'tune-fits', tune, inner: 3 })]).toEqual([46, 140]);
+    expect(ask({ of: 'tune-score', tune, values: [3, 1] })).toBe(trials[4].scores.mean);
+    expect([ask({ of: 'tune-best', tune, what: 'score' }), ask({ of: 'tune-best', tune, what: 'degree' }), ask({ of: 'tune-best', tune, what: 'alpha' })]).toEqual([best.scores.mean, ...best.values]);
+    const own = nested(c, poly(), gridOf(poly()), folds, tuneFolds(poly(), 3, 2), 'rmse');
+    expect(ask({ of: 'nested-mean', tune, inner: 3 })).toBe(own.scores.mean);
+    expect(ask({ of: 'nested-pick', tune, inner: 3, fold: 2, what: 'alpha' })).toBe(own.picks[1].values[1]);
+  });
+  it('refuse a candidate, an axis or a fold that is not there, and a tie', () => {
+    expect(() => ask({ of: 'tune-score', tune, values: [4, 1] })).toThrow(/does not try/);
+    expect(() => ask({ of: 'tune-best', tune, what: 'gamma' })).toThrow(/no axis gamma/);
+    expect(() => ask({ of: 'nested-pick', tune, inner: 3, fold: 6, what: 'alpha' })).toThrow(/folds are 1…5/);
+    const twins = { space: { ...knn(), axes: [{ setting: 'k', values: [5] }, { setting: 'distance', values: ['euclidean', 'manhattan'] }] }, k: 4, seed: 2, metric: 'accuracy' }, both = search(m, twins.space as Space, gridOf(twins.space as Space), votes, 'accuracy').map(t => t.scores.mean);
+    if (both[0] === both[1]) expect(() => ask({ of: 'tune-best', tune: twins, what: 'score' }, m)).toThrow(/as good/);
+    else expect(ask({ of: 'tune-best', tune: twins, what: 'score' }, m)).toBe(Math.max(both[0]!, both[1]!));
+  });
+});
+
+describe('the explorer says what is wrong with it', () => {
+  const x: TuneExplorer = { type: 'tune', id: 'x-tune', title: '搜尋', description: '試試看。', dataset: c.id, views: [...TUNE_VIEWS], space: poly(), k: 5, inner: 3, seed: 2, draw: 1, metric: 'rmse' };
+  const added = (patch: Partial<TuneExplorer>) => mlContentProblems({ datasets: [c], explorers: [{ ...x, ...patch }], exercises: [] }).join('\n');
+  it('fits, or not', () => {
+    const [degree, alpha] = poly().axes;
+    expect(added({})).toBe('');
+    expect(added({ space: { ...poly(), axes: [alpha] } })).toMatch(/two axes/);
+    expect(added({ space: { ...poly(), axes: [degree, { ...alpha, range: undefined }] } })).toMatch(/both have a range/);
+    expect(added({ k: 7 })).toMatch(/k and inner are of/);
+    expect(added({ metric: 'accuracy' })).toMatch(/no score accuracy/);
+    expect(added({ draw: -1 })).toMatch(/seed must be/);
+    expect(added({ space: { ...poly(), axes: [{ ...degree, range: { lo: 1, hi: 20, scale: 'linear' } }, alpha] } })).toMatch(/degree/);
   });
 });

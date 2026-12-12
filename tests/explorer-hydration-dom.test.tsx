@@ -19,6 +19,7 @@ import { ErrorExplorerView, MetricExplorerView } from '@/components/curriculum/m
 import { PcaExplorerView } from '@/components/curriculum/pca-explorer';
 import { RegressionExplorerView } from '@/components/curriculum/regression-explorer';
 import { TreeExplorerView } from '@/components/curriculum/tree-explorer';
+import { TuneExplorerView } from '@/components/curriculum/tune-explorer';
 import { curriculum, lessons } from '@/content/curriculum';
 import { datasetOf, type MlExplorer } from '@/lib/ml/lesson';
 import type { MlDataset } from '@/lib/ml/data';
@@ -47,6 +48,7 @@ function view(x: MlExplorer, dataset: MlDataset) {
     case 'metric': return <MetricExplorerView explorer={x} dataset={dataset}/>;
     case 'errors': return <ErrorExplorerView explorer={x} dataset={dataset}/>;
     case 'balance': return <BalanceExplorerView explorer={x} dataset={dataset}/>;
+    case 'tune': return <TuneExplorerView explorer={x} dataset={dataset}/>;
     case 'cv': return <CvExplorerView explorer={x} dataset={dataset}/>;
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
