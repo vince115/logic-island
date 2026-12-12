@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { balanceDoubt, balanceProblems, classWeights, MADE_UP, rebalance, type Example } from '@/lib/ml/balance';
 import { classificationProblems, classOf, fitClassifier, type ClassificationSpec } from '@/lib/ml/classification';
-import { foldsOf, learningRows, outOfFold, resampledFirst, trainedOn } from '@/lib/ml/cv';
+import { foldAucs, foldsOf, learningRows, outOfFold, resampledFirst, trainedOn } from '@/lib/ml/cv';
 import { BALANCE_WAYS, balanceOf, mlContentProblems, mlQueryValue, type BalanceExplorer, type MlQuery } from '@/lib/ml/lesson';
 import { aucOf } from '@/lib/ml/metrics';
 import { rare, rareSpec as spec } from './support/ml-fixture';
@@ -88,6 +88,26 @@ describe('models on balanced rows', () => {
     expect(recall(early.scored)).toBeGreaterThan(recall(inside) + 0.3);
     expect(resampledFirst(d, nearest({ kind: 'under', seed: 1 }), rows, 5, 1).seen).toBe(0);
     expect(() => resampledFirst(d, spec(), rows, 5, 1)).toThrow(/only resampling/);
+  });
+  it('counts the scored rows that came from a training row: a made-up point does when either of its parents is there', () => {
+    // Few points are made up here, so a parent is often on the scored side only.
+    const small = rows.filter(r => classOf(d, spec(), r)), some = [...small, ...rows.filter(r => !classOf(d, spec(), r)).slice(0, small.length + 4)].sort((a, b) => a - b), both = { either: 0, each: 0 };
+    for (let seed = 1; seed <= 20; seed++) {
+      const how = nearest({ kind: 'smote', k: 3, seed }), list = trainedOn(d, how, some), parents = (t: Example) => t.from ?? [t.row];
+      let seen = 0;
+      for (const f of foldsOf(list.map((_, i) => i), { kind: 'stratified', k: 5, seed }, i => list[i].y)) for (const i of f.test) {
+        const there = parents(list[i]).map(r => list.some((t, j) => !f.test.includes(j) && parents(t).includes(r)));
+        if (there.some(Boolean)) seen++;
+        both.either += Number(there.some(Boolean)); both.each += Number(there.every(Boolean));
+      }
+      expect(resampledFirst(d, how, some, 5, seed).seen, `seed ${seed}`).toBe(seen);
+    }
+    expect(both.either).toBeGreaterThan(both.each);
+  });
+  it('ranks each fold by itself: two models\' scores are not mixed', () => {
+    const folds = [{ train: [2, 3], test: [0, 1] }, { train: [0, 1], test: [2, 3] }], scored = [[0, 0.1], [1, 0.2], [0, 0.8], [1, 0.9]].map(([y, p], row) => ({ row, y, p }));
+    expect(foldAucs(folds, scored).folds).toEqual([1, 1]);
+    expect(aucOf(scored)).toBe(0.75);
   });
 });
 
