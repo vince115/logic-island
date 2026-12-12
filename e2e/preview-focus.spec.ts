@@ -84,8 +84,11 @@ test('FE15，CPU 降速 6 倍：打完答案就用鍵盤按「檢查」，會開
   for (const name of moduleNames(exercise.starter))
     await box.getByRole('textbox', { name: `${exercise.title}：${name}`, exact: true }).fill(exercise.solution.modules![name], { timeout: 60_000 });
   await check.focus();
+  const pressed = Date.now();
   await page.keyboard.press('Enter');
   await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 6 * checkTime });
+  // How long it took here, for the record (the limits are the product's; nothing is judged by this number).
+  console.log(`FE15 檢查，CPU 降速 6 倍：按下後 ${Date.now() - pressed} ms 全部通過`);
   await expect(check).toBeFocused();
   expect((await seen(page)).taken).toEqual([]);
 });

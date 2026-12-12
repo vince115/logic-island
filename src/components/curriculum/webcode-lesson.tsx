@@ -2,12 +2,13 @@
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import { Check, Play, RotateCcw, X } from 'lucide-react';
+import { Check, CircleDashed, Play, RotateCcw, X } from 'lucide-react';
 import { Highlighted } from '@/components/highlighted';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { runInFrame } from '@/lib/webcode/frame';
-import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_TEST_NAME, WEB_VIEWPORT,
+import { describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT,
   type TsCompiler, type WebBuild, type WebCheck, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebNextSupport, type WebReport, type WebRunner, type WebSetup, type WebStateTarget, type WebStored, type WebTestSupport, type WebVerdict, type WebViewport } from '@/lib/webcode/lesson';
+import { askTurn, useCheckInTurn } from '@/lib/webcode/turns';
 import type { TsDiagnostic } from '@/lib/webcode/typescript';
 import { compileLazily, loadModulesLazily } from '@/lib/webcode/typescript-lazy';
 import { HydrationGate, LoadingGate } from './hydration-gate';
@@ -53,20 +54,10 @@ const STREAM = { open: '傳送中', done: '已完成', error: '中斷', cancelle
 const workerText = (w: WebReport['worker']) => !w.active && !w.waiting && !w.installing ? '尚未註冊'
   : `${w.active === 'activated' ? '已啟用' : w.active === 'activating' ? '啟用中' : w.installing ? '安裝中' : '已安裝'}${w.active && w.waiting ? '；有新版本已安裝、等待中' : w.active && w.installing ? '；新版本安裝中' : ''}${w.controlling ? '；這個頁面由它控制' : '；這個頁面還沒有被它控制'}`;
 /*
- * FE-5: a page with test files runs them in its frame, and its tests click and type there, which takes the keyboard focus
- * into that frame. Two such frames at once (a check and a preview, or two previews made when the compiler arrives) take
- * the focus from each other, and a test that types can lose its keys: a correct answer then fails. So on a lesson page
- * one frame at a time runs tests (a turn); when a preview's turn ends, the focus goes back to the control the learner
- * last used (a check's frame gives it back itself, see lib/webcode/frame.ts).
+ * FE-5: a page with test files runs them in its frame, and its tests click and type there. Which frames may run beside
+ * each other is in lib/webcode/turns.ts; when the turn of a preview with tests ends, the focus goes back to the control
+ * the learner last used, should its tests have taken it (a check's frame gives it back itself, see lib/webcode/frame.ts).
  */
-const TEST_TURN_MS = 10_000;
-let testTurns: Promise<void> = Promise.resolve();
-function takeTestTurn(): Promise<() => void> {
-  let free!: () => void;
-  const mine = new Promise<void>(r => { free = r; }), before = testTurns;
-  testTurns = before.then(() => mine);
-  return before.then(() => { let done = false; return () => { if (!done) { done = true; free(); } }; });
-}
 let lastFocus: HTMLElement | null = null, trackingFocus = false;
 function trackFocus() {
   if (trackingFocus || typeof document === 'undefined') return;
@@ -133,23 +124,19 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
     ...(carried.kept ? { caches: carried.kept } : {}), ...(carried.worker !== undefined && files.sw !== undefined ? { worker: carried.worker === files.sw ? true as const : { previous: carried.worker } } : {}) }, outcome?.build, part),
     [pageFiles, waiting, outcome?.build, files.sw, nonce, setup, carried.stored, carried.kept, carried.worker, part]);
   useLayoutEffect(() => { lastWorker.current = files.sw; }, [files.sw, nonce]);
-  // FE-5: a page that runs tests waits for its turn before its frame is made, and gives the turn up once they have run.
-  const testing = !!pageFiles && !!outcome?.tests;
+  // The frame is made when its turn begins (turns.ts): at once, unless a check runs or, for a page with tests, another
+  // page's tests do. A layout effect, so that a frame with nothing to wait for is there at the first paint, as before.
+  const ready = !!pageFiles && !waiting, testing = !!outcome?.tests;
   const [turn, setTurn] = useState<string>();
   const endTurn = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    trackFocus();
-    if (!testing) return;
-    let live = true, timer = 0, free: (() => void) | undefined;
-    takeTestTurn().then(release => {
-      free = release;
-      if (!live) { release(); return; }
-      endTurn.current = () => { window.clearTimeout(timer); endTurn.current = null; release(); giveFocusBack(frame.current); };
-      timer = window.setTimeout(() => endTurn.current?.(), TEST_TURN_MS);
-      setTurn(nonce);
-    });
-    return () => { live = false; window.clearTimeout(timer); endTurn.current = null; free?.(); };
-  }, [testing, nonce]);
+  useEffect(trackFocus, []);
+  useLayoutEffect(() => {
+    if (!ready) return;
+    let shown = true;
+    const end = askTurn(testing ? 'tests' : 'page', () => setTurn(nonce), { over: () => { if (shown && testing) giveFocusBack(frame.current); } });
+    endTurn.current = end;
+    return () => { shown = false; endTurn.current = null; end(); };
+  }, [ready, testing, nonce]);
   // A layout effect: the listener is in place before the browser starts loading the frame.
   useLayoutEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -158,12 +145,12 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
       setReported({ nonce, sw: lastWorker.current, report: { console: data.console, tree: data.tree, height: data.height, navigations: data.navigations, submissions: data.submissions, title: data.title, standards: data.standards,
         requests: data.requests ?? [], storage: data.storage ?? { local: {}, session: {}, cookies: {} },
         worker: data.worker ?? { active: '', waiting: false, installing: false, next: '', controlling: false, offline: false, version: '' }, caches: data.caches ?? {}, kept: data.kept, tests: data.tests, next: data.next } });
-      // FE-5: the page's tests have run (they run before its first report): its turn is over.
-      if (data.tests) endTurn.current?.();
+      // The page has loaded and, where it has tests, run them (before its first report): its turn is over.
+      if (data.tests || !testing) endTurn.current?.();
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [nonce]);
+  }, [nonce, testing]);
   const report = reported?.nonce === nonce ? reported.report : undefined;
   // W18: the panel's CSS, posted once per change (and once when this frame first reports).
   const css = live?.css, loaded = !!report;
@@ -197,7 +184,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
       </div>}
       {states && <LoadingGate><StateSwitcher targets={states} title={title} frame={frame} nonce={nonce} loaded={loaded} onPart={setForcing}/></LoadingGate>}
       <div ref={room} className={styles.room} style={width ? { height: shownHeight * scale } : undefined}>
-        {inBrowser && pageFiles && !waiting && (!testing || turn === nonce) ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
+        {inBrowser && ready && turn === nonce ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
           style={width ? { boxSizing: 'content-box', height: shownHeight - 2, width, transform: `scale(${scale})`, transformOrigin: '0 0', transitionProperty: 'none' } : { height: shownHeight }}/>
           : <div className={styles.frame} style={{ height: shownHeight }} aria-hidden/>}
       </div>
@@ -346,7 +333,7 @@ function WebFilesExerciseBox({ exercise, tokens, run = runInFrame, compile = com
   const [verdict, setVerdict] = useState<WebVerdict>();
   const [busy, setBusy] = useState(false);
   const [announce, setAnnounce] = useState('');
-  const latest = useRef(edited);
+  const latest = useRef(edited), shows = useRef(0), checkInTurn = useCheckInTurn();
   const viewport = exercise.viewport ?? WEB_VIEWPORT;
 
   function change(edit: WebFilesPart) {
@@ -359,30 +346,27 @@ function WebFilesExerciseBox({ exercise, tokens, run = runInFrame, compile = com
   function changeModule(name: string, text: string) {
     change({ modules: { ...latest.current.modules, [name]: text } });
   }
-  function preview() {
-    setShown(mergeFiles(exercise.fixed, latest.current));
+  function show(files: WebFilesPart) {
+    shows.current++;
+    setShown(mergeFiles(exercise.fixed, files));
     setRuns(n => n + 1);
   }
   async function check() {
     if (busy) return;
     setBusy(true); setAnnounce(''); setVerdict(undefined);
-    const answer = latest.current;
-    // FE-5: on a page with test files the check takes the page's test turn (see takeTestTurn), and the preview runs
-    // the tests again once the check is done.
-    const tests = Object.keys(mergeFiles(exercise.fixed, answer).modules ?? {}).some(name => WEB_TEST_NAME.test(name));
-    if (!tests) preview();
-    const release = tests ? await takeTestTurn() : undefined;
-    let result: WebVerdict;
-    try { result = await checkWebExercise(exercise, answer, run); } finally { release?.(); }
+    const answer = latest.current, before = shows.current;
+    const result = await checkInTurn(exercise, answer, run);
     // An edit made while the check ran makes its result stale.
     if (latest.current === answer) setVerdict(result);
     setBusy(false);
-    if (tests) preview();
+    // The preview would have to wait for the check, so it keeps showing its page until then, and shows the checked one
+    // now, unless the learner has run or reset the page since.
+    if (shows.current === before) show(answer);
   }
   function reset() {
     latest.current = exercise.starter;
     setEdited(exercise.starter); setVerdict(undefined);
-    setShown(mergeFiles(exercise.fixed, exercise.starter)); setRuns(n => n + 1);
+    show(exercise.starter);
     setAnnounce('已重設：檔案回到練習開始時的內容。');
   }
 
@@ -392,7 +376,7 @@ function WebFilesExerciseBox({ exercise, tokens, run = runInFrame, compile = com
     {editable.map(k => <Editor key={k} id={`${id}-${k}`} name={WEB_FILE_NAMES[k]} kind={WEB_FILE_LABELS[k]} label={`${exercise.title}：${WEB_FILE_LABELS[k]}`} value={edited[k] ?? ''} onChange={text => change({ [k]: text })}/>)}
     <ModuleEditors id={id} title={exercise.title} files={edited} onChange={changeModule}/>
     <div className={base.vizControls}>
-      <button type="button" onClick={preview}><Play size={14} aria-hidden/>執行</button>
+      <button type="button" onClick={() => show(latest.current)}><Play size={14} aria-hidden/>執行</button>
       {/* aria-disabled, not disabled: a disabled button would drop the keyboard focus to the page while the check runs. */}
       <button type="button" className={base.primaryButton} onClick={check} aria-disabled={busy || undefined}><Check size={14} aria-hidden/>{busy ? '檢查中…' : '檢查'}</button>
       <button type="button" onClick={reset}><RotateCcw size={14} aria-hidden/>重設</button>
@@ -403,6 +387,12 @@ function WebFilesExerciseBox({ exercise, tokens, run = runInFrame, compile = com
     <ExerciseVerdict announce={announce} verdict={verdict}/>
   </div>;
 }
+
+/** One result: passed, failed, or not finished (its page ran out of time, or could not be run), which is neither. */
+type Outcome = { ok: boolean; unfinished?: true };
+const resultWord = (r: Outcome) => r.unfinished ? '沒有檢查完' : r.ok ? '通過' : '未通過';
+const okOf = (r: Outcome | undefined) => r && !r.unfinished ? r.ok : undefined;
+const resultIcon = (r: Outcome | undefined) => !r ? null : r.unfinished ? <CircleDashed size={14} aria-hidden/> : r.ok ? <Check size={14} aria-hidden/> : <X size={14} aria-hidden/>;
 
 /**
  * The steps Check runs, listed before it is pressed, and each check's result beside it once it has run (the variants:
@@ -417,26 +407,29 @@ function ExerciseSteps({ id, exercise, verdict, viewport, what, tag, children }:
     <ol aria-labelledby={`${id}-steps`}>{exercise.steps.map((step, i) => {
       if (!isWebCheck(step)) return <li key={i} data-step="action"><span>操作：<Rich text={describeAction(step)}/></span></li>;
       const result = verdict?.results[++checkIndex];
-      return <li key={i} data-step="check" data-ok={result ? result.ok : undefined}>
-        {result ? result.ok ? <Check size={14} aria-hidden/> : <X size={14} aria-hidden/> : null}
-        <span>{result ? `${result.ok ? '通過' : '未通過'}：` : '檢查：'}{tag?.(step)}<Rich text={step.label}/>{result && !result.ok && result.message ? <span className={styles.found}>　<Rich text={result.message}/></span> : null}</span>
+      return <li key={i} data-step="check" data-ok={okOf(result)}>
+        {resultIcon(result)}
+        <span>{result ? `${resultWord(result)}：` : '檢查：'}{tag?.(step)}<Rich text={step.label}/>{result && !result.ok && result.message ? <span className={styles.found}>　<Rich text={result.message}/></span> : null}</span>
       </li>;
     })}</ol>
     {(exercise.variants?.length ?? 0) > 0 && <ul className={styles.hidden}>{exercise.variants!.map((v, i) => {
       const result = verdict?.hidden[i];
-      return <li key={v.title} data-ok={result ? result.ok : undefined}>
-        {result ? result.ok ? <Check size={14} aria-hidden/> : <X size={14} aria-hidden/> : null}
-        <span>{result ? `${result.ok ? '通過' : '未通過'}：` : ''}隱藏的檢查：換一份頁面資料（{v.title}）再做一次，只顯示通過與否。{result?.message ? <span className={styles.found}>　{result.message}</span> : null}</span>
+      return <li key={v.title} data-ok={okOf(result)}>
+        {resultIcon(result)}
+        <span>{result ? `${resultWord(result)}：` : ''}隱藏的檢查：換一份頁面資料（{v.title}）再做一次，只顯示通過與否。{result?.message ? <span className={styles.found}>　{result.message}</span> : null}</span>
       </li>;
     })}</ul>}
   </div>;
 }
 /** What Check and Reset said: a polite live region (the verdict, a reset, an error the check page logged). */
 function ExerciseVerdict({ announce, verdict }: { announce: string; verdict?: WebVerdict }) {
+  const all: Outcome[] = verdict ? [...verdict.results, ...verdict.hidden] : [];
+  const unfinished = all.filter(r => r.unfinished).length, failed = all.filter(r => !r.ok && !r.unfinished).length;
   return <div aria-live="polite">
     {announce && <p className={styles.note}>{announce}</p>}
-    {verdict && <p className={activities.verdict} data-ok={verdict.ok}>{verdict.ok ? <><Check size={16} aria-hidden/>全部通過。</>
-      : <><X size={16} aria-hidden/>還沒通過：{verdict.results.filter(r => !r.ok).length + verdict.hidden.filter(h => !h.ok).length} 項未通過。</>}</p>}
+    {verdict && <p className={activities.verdict} data-ok={verdict.ok || failed > 0 ? verdict.ok : undefined}>{verdict.ok ? <><Check size={16} aria-hidden/>全部通過。</>
+      : failed > 0 ? <><X size={16} aria-hidden/>{`還沒通過：${failed} 項未通過${unfinished ? `，${unfinished} 項沒有檢查完` : ''}。`}</>
+      : <><CircleDashed size={16} aria-hidden/>{`沒有檢查完：${unfinished} 項還沒有結果，不算通過。`}</>}</p>}
     {verdict && verdict.console.some(l => l.kind === 'error') && <p className={styles.note}>檢查用的頁面在主控台有錯誤：<code>{verdict.console.find(l => l.kind === 'error')!.text}</code></p>}
   </div>;
 }

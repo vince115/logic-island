@@ -1982,18 +1982,18 @@ describe('isolation', () => {
     await expect(browser!.job(job)).rejects.toThrow(/timeout/);
     expect((await page({ html: '<p>x</p>' }, [{ check: 'count', selector: 'p', count: 1, label: 'p' }])).results[0].ok).toBe(true);
   });
-  // FIX-HYDRATION: a timeout is still a fail, and the 6 s limit is unchanged; the message names both causes (a program
+  // FIX-HYDRATION: a timeout never passes, and the 6 s limit is unchanged; the message names both causes (a program
   // that does not stop, or a device too busy at the time), and a hidden variant that timed out says so too.
   it('the timeout messages name the limit and both causes', () => {
     expect(TIMEOUT_MESSAGE).toBe('頁面沒有在 6 秒內完成載入與檢查。可能是程式停不下來（例如不會結束的迴圈），也可能是這台裝置當時太忙；確認程式會結束之後，再按一次「檢查」。');
-    expect(HIDDEN_TIMEOUT_MESSAGE).toBe('換了頁面資料之後，頁面沒有在 6 秒內完成載入與檢查，所以這項算未通過：可能是程式在這份資料下停不下來，也可能是這台裝置當時太忙。');
+    expect(HIDDEN_TIMEOUT_MESSAGE).toBe('換了頁面資料之後，頁面沒有在 6 秒內完成載入與檢查，所以這項沒有檢查完：可能是程式在這份資料下停不下來，也可能是這台裝置當時太忙。');
   });
-  it('a run that times out fails every check of the exercise with that reason, and its variants', async () => {
+  it('a run that times out passes no check of the exercise: each one is unfinished, with that reason, and so are its variants', async () => {
     const verdict = await checkWebExercise(greetExercise(), greetExercise().solution, () => Promise.reject(new Error('timeout')));
     expect(verdict.ok).toBe(false);
     expect(verdict.results.map(c => c.label)).toEqual(['按下之前是空的', '按下之後向輸入框裡的名字打招呼', '改了名字再按，招呼跟著改']);
-    expect(verdict.results.every(c => !c.ok && c.message === TIMEOUT_MESSAGE)).toBe(true);
-    expect(verdict.hidden).toEqual([{ title: '另一個預設名字', ok: false, message: HIDDEN_TIMEOUT_MESSAGE }]);
+    expect(verdict.results.every(c => !c.ok && c.unfinished && c.message === TIMEOUT_MESSAGE)).toBe(true);
+    expect(verdict.hidden).toEqual([{ title: '另一個預設名字', ok: false, unfinished: true, message: HIDDEN_TIMEOUT_MESSAGE }]);
   });
   it('a variant that times out says so; one that fails a check or cannot be compiled does not', async () => {
     const exercise = greetExercise(), shown = exercise.solution;
@@ -2001,14 +2001,14 @@ describe('isolation', () => {
     const answered = (steps: WebStep[], ok: boolean) => Promise.resolve({ results: steps.map(() => ({ ok })), console: [] } as unknown as WebRun);
     let n = 0;
     const timesOut = await checkWebExercise(exercise, shown, page => n++ === 0 ? answered(page.steps, true) : Promise.reject(new Error('timeout')));
-    expect(timesOut).toMatchObject({ ok: false, hidden: [{ ok: false, message: HIDDEN_TIMEOUT_MESSAGE }] });
-    expect(timesOut.results.every(c => c.ok)).toBe(true);
+    expect(timesOut).toMatchObject({ ok: false, hidden: [{ ok: false, unfinished: true, message: HIDDEN_TIMEOUT_MESSAGE }] });
+    expect(timesOut.results.every(c => c.ok && !c.unfinished)).toBe(true);
     n = 0;
     const fails = await checkWebExercise(exercise, shown, page => answered(page.steps, n++ === 0));
     expect(fails.results.every(c => c.ok)).toBe(true);
     expect(fails.hidden).toEqual([{ title: '另一個預設名字', ok: false }]);
     const noCompiler = await checkWebExercise(exercise, shown, () => Promise.reject(new Error(TS_UNAVAILABLE)));
-    expect(noCompiler.hidden).toEqual([{ title: '另一個預設名字', ok: false, message: TS_UNAVAILABLE_MESSAGE }]);
+    expect(noCompiler.hidden).toEqual([{ title: '另一個預設名字', ok: false, unfinished: true, message: TS_UNAVAILABLE_MESSAGE }]);
   });
 });
 

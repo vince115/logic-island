@@ -519,14 +519,14 @@ export function treeLines(tree: WebTreeRow[]): string[] {
 }
 
 // ---- judging ----------------------------------------------------------------------------------------------------
-export interface WebCheckResult { label: string; ok: boolean; message: string }
+/** `unfinished`: the page ran out of time or could not be run, so the check says nothing about the answer. Never `ok`. */
+export interface WebCheckResult { label: string; ok: boolean; unfinished?: true; message: string }
 export interface WebVerdict {
   ok: boolean;
   /** The shown checks, in order. */
   results: WebCheckResult[];
-  /** Each variant: only whether every check passed. */
-  /** FIX-HYDRATION: `message` says why a variant could not be checked (it timed out, or the compiler failed). */
-  hidden: { title: string; ok: boolean; message?: string }[];
+  /** Each variant: only whether every check passed. FIX-HYDRATION: `message` says why one is `unfinished`. */
+  hidden: { title: string; ok: boolean; unfinished?: true; message?: string }[];
   /** Console lines of the shown run (errors help the learner). */
   console: WebConsoleLine[];
 }
@@ -616,7 +616,8 @@ export function judge(steps: WebStep[], raw: WebRawResult[]): WebCheckResult[] {
 
 /**
  * Checks an exercise's page as edited: the steps on the page itself, then on each variant. A run that times out (an
- * endless loop, a page that never loads) fails every check with that reason.
+ * endless loop, a page that never loads, a device too busy) leaves every check unfinished with that reason: not passed,
+ * and not said to be wrong either.
  */
 export async function checkWebExercise(exercise: WebExercise, edited: WebFilesPart, run: WebRunner): Promise<WebVerdict> {
   const viewport = exercise.viewport ?? WEB_VIEWPORT;
@@ -627,24 +628,24 @@ export async function checkWebExercise(exercise: WebExercise, edited: WebFilesPa
     lines = shown.console;
   } catch (x) {
     const message = tsFailureMessage(x) ?? TIMEOUT_MESSAGE;
-    results = exercise.steps.filter(isWebCheck).map(s => ({ label: s.label, ok: false, message }));
+    results = exercise.steps.filter(isWebCheck).map(s => ({ label: s.label, ok: false, unfinished: true, message }));
   }
   const hidden: WebVerdict['hidden'] = [];
   for (const variant of exercise.variants ?? []) {
     try {
       const r = await run({ files: mergeFiles(mergeFiles(exercise.fixed, variant.fixed ?? {}), edited), steps: variant.steps, viewport, setup: variant.setup ?? exercise.setup });
       hidden.push({ title: variant.title, ok: judge(variant.steps, r.results).every(c => c.ok) });
-    } catch (x) { hidden.push({ title: variant.title, ok: false, message: tsFailureMessage(x) ?? HIDDEN_TIMEOUT_MESSAGE }); }
+    } catch (x) { hidden.push({ title: variant.title, ok: false, unfinished: true, message: tsFailureMessage(x) ?? HIDDEN_TIMEOUT_MESSAGE }); }
   }
   return { ok: results.every(r => r.ok) && hidden.every(h => h.ok), results, hidden, console: lines };
 }
 /**
- * FIX-HYDRATION: a run not answered within WEB_LIMITS.timeoutMs (a timeout is a fail; the limit is unchanged). Either
+ * FIX-HYDRATION: a run not answered within WEB_LIMITS.timeoutMs (a timeout never passes; the limit is unchanged). Either
  * cause is possible, so the message names both: a program that does not stop, or a device too busy at the time.
  */
 export const TIMEOUT_MESSAGE = `頁面沒有在 ${WEB_LIMITS.timeoutMs / 1000} 秒內完成載入與檢查。可能是程式停不下來（例如不會結束的迴圈），也可能是這台裝置當時太忙；確認程式會結束之後，再按一次「檢查」。`;
 /** The same for a hidden variant, which otherwise shows pass or fail only. */
-export const HIDDEN_TIMEOUT_MESSAGE = `換了頁面資料之後，頁面沒有在 ${WEB_LIMITS.timeoutMs / 1000} 秒內完成載入與檢查，所以這項算未通過：可能是程式在這份資料下停不下來，也可能是這台裝置當時太忙。`;
+export const HIDDEN_TIMEOUT_MESSAGE = `換了頁面資料之後，頁面沒有在 ${WEB_LIMITS.timeoutMs / 1000} 秒內完成載入與檢查，所以這項沒有檢查完：可能是程式在這份資料下停不下來，也可能是這台裝置當時太忙。`;
 /** W11: the compiler could not be loaded (no connection the first time it is needed). The error a TsCompiler rejects with carries this name. */
 export const TS_UNAVAILABLE = 'typescript-unavailable';
 export const TS_UNAVAILABLE_MESSAGE = '無法載入 TypeScript 編譯器（第一次使用需要網路連線）：這次沒有檢查。請確認連線後再試一次。';

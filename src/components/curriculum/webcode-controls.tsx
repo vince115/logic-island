@@ -4,8 +4,9 @@ import { useId, useMemo, useRef, useState } from 'react';
 import { Check, ClipboardCopy, RotateCcw, Undo2 } from 'lucide-react';
 import { cssValue, designCss, formatValue, isHtmlFragment, isPanel, rangeText } from '@/lib/webcode/controls';
 import { withLiveCss } from '@/lib/webcode/live-css';
-import { checkWebExercise, isWebCheck, mergeFiles, WEB_VIEWPORT, type DesignCategory, type TsCompiler, type WebCheck, type WebControl, type WebDesignMode, type WebDesignPanel, type WebDesignState, type WebDesignValue,
+import { isWebCheck, mergeFiles, WEB_VIEWPORT, type DesignCategory, type TsCompiler, type WebCheck, type WebControl, type WebDesignMode, type WebDesignPanel, type WebDesignState, type WebDesignValue,
   type WebExample, type WebExercise, type WebFilesPart, type WebModulesLoader, type WebRunner, type WebStep, type WebVerdict } from '@/lib/webcode/lesson';
+import { useCheckInTurn } from '@/lib/webcode/turns';
 import { HydrationGate, LoadingGate } from './hydration-gate';
 import type { WebDesignShell, WebTokens } from './webcode-lesson';
 import { Rich } from './rich';
@@ -230,6 +231,7 @@ function DesignExerciseBox({ exercise, design, tokens, shell, run, compile, modu
   const [busy, setBusy] = useState(false);
   const [announce, setAnnounce] = useState('');
   const [reloads, setReloads] = useState(0);
+  const checkInTurn = useCheckInTurn();
   const d = useDesign(design, () => { setVerdict(undefined); setAnnounce(''); });
   // The preview's document is the page as it opens; the panel's CSS reaches it live (LivePage `live`).
   const files = useMemo(() => mergeFiles(exercise.fixed, exercise.starter), [exercise]);
@@ -239,7 +241,7 @@ function DesignExerciseBox({ exercise, design, tokens, shell, run, compile, modu
     setBusy(true); setAnnounce(''); setVerdict(undefined);
     const at = d.edits.current;
     try {
-      const result = await checkWebExercise(exercise, { css: d.css }, run);
+      const result = await checkInTurn(exercise, { css: d.css }, run);
       // A change made while the check ran makes its result stale.
       if (d.edits.current === at) setVerdict(result);
     } finally { setBusy(false); }

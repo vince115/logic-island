@@ -155,6 +155,7 @@ describe('a beginner panel exercise', () => {
     let finish: (r: WebRun) => void = () => {};
     const run: WebRunner = page => { pages.push(page); return new Promise(r => { finish = r; }); };
     const { container } = render(<View exercise={x} run={run}/>);
+    await loadedFrame(container);
     const steps = () => within(container.querySelector('ol[aria-labelledby]') as HTMLElement).getAllByRole('listitem').map(li => li.textContent);
     expect(steps()).toEqual(['檢查：C 設計指引標題、價格、說明依字級分出主次', '檢查：C 設計指引標題的字重比價格重', '檢查：A 標準說明文字達到 AA', '檢查：A 標準按鈕文字達到 AA']);
     expect(screen.getByText(/每一項設計檢查都標出它的性質/).textContent).toBe('每一項設計檢查都標出它的性質：A 標準：客觀的標準或可量測的要求，例如 WCAG 的對比；C 設計指引：常見的做法，不代表唯一正確的設計。通過檢查是好介面的必要條件，不是證明。');
@@ -316,7 +317,8 @@ describe('keyword controls (W18b)', () => {
   it('takes a font stack with its quotes as one option, checks the CSS it makes, and shows the reference solution\'s stack with its name and the start', async () => {
     const x = fontExercise();
     const pages: Parameters<WebRunner>[0][] = [];
-    render(<View exercise={x} run={async page => { pages.push(page); return { ...report(), results: [{ ok: true }, { ok: true }] }; }}/>);
+    const { container } = render(<View exercise={x} run={async page => { pages.push(page); return { ...report(), results: [{ ok: true }, { ok: true }] }; }}/>);
+    await loadedFrame(container);
     const font = screen.getByRole('combobox', { name: '說明文字的字體' }) as HTMLSelectElement;
     expect([...font.options].map(o => o.textContent)).toEqual([`${CJK}（只有中文字體，沒有通用字族）`, `${CJK}, sans-serif（中文黑體，最後是無襯線字族）`, `${CJK}, serif（中文黑體，最後是襯線字族）`, 'sans-serif（只有通用字族）']);
     expect(font.value).toBe(CJK);
