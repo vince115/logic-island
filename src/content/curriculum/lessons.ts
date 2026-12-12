@@ -714,7 +714,7 @@ export const SA_SHAPES: Readonly<Record<string, SaShape>> = {
  * CA6 (2026-12-12, SA0 §28) adds schedules (the critical path method) and a team's velocity, for SA17.
  * Shared by the SA, MIS and UI islands (CA4–CA6 are SA's names, CA7–CA11 MIS's; CA5 and CA11 are not built).
  */
-export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10'];
+export const CASE_STAGES_BUILT: readonly string[] = ['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10', 'CA11'];
 /**
  * The model-diagram engine stages that exist (SA0 §7): MD1 (the core and the use-case notation), built in SA-0b; MD2 (the
  * flow core, BPMN with pools and lanes, DFD with levels and balancing, the layered layout), built 2026-12-09; MD3 (class

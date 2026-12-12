@@ -1,4 +1,5 @@
 import { lookupActions } from './decision';
+import { analyzeFinance } from './finance';
 import { isDerived } from './query';
 import { add, cmp, div, mul, parseDecimal, rat, sub, toDecimal, ZERO, type Rat } from './rational';
 import { withSupplyTables } from './supply';
@@ -103,6 +104,30 @@ function compute(w: Work, d: DerivedColumn, s: CaseScenario): string[] {
       values = columnOf(w, d, d.a).map(x => x && (total = add(total, x)));
       break;
     }
+    case 'finance': {
+      // MIS-4b CA11: the row's cash flow, named by its id in the `flow` column, analysed as CA3 analyses one (finance.ts).
+      const i = w.head.indexOf(d.flow);
+      if (i < 0) throw new Error(`table ${w.id}: the derived column ${d.name} uses unknown column ${d.flow}`);
+      values = w.rows.map((r, row) => {
+        if (r[i] === '') return undefined;
+        const f = s.cashFlows?.find(x => x.id === r[i]);
+        if (!f) throw new Error(`table ${w.id}: row ${row + 1} of the derived column ${d.name} names a cash flow scenario ${s.id} does not have: no cash flow ${r[i]}`);
+        const a = analyzeFinance(f);
+        switch (d.metric) {
+          case 'npv': return a.npv;
+          case 'total-cost': return a.totalCost;
+          case 'total-benefit': return a.totalBenefit;
+          case 'roi':
+            if (!a.roi) throw new Error(`table ${w.id}: the derived column ${d.name} reads cash flow ${f.id}, which spends nothing (no ROI)`);
+            return a.roi;
+          case 'payback':
+            if (!a.payback) throw new Error(`table ${w.id}: the derived column ${d.name} reads cash flow ${f.id}, which never pays back (a payback column needs every flow to pay back; ask about one that does not with a field exercise)`);
+            return a.payback;
+          default: throw new Error(`table ${w.id}: the derived column ${d.name} has an unknown finance metric ${(d as { metric: string }).metric}`);
+        }
+      });
+      break;
+    }
     default: throw new Error(`table ${w.id}: unknown derived operation ${(d as { op: string }).op}`);
   }
   const max = rat(CASE_LIMITS.maxAmount);
@@ -138,6 +163,8 @@ export function resolveScenario(s: CaseScenario): CaseScenario {
 }
 
 const DECIMALS = ['整數', '一位小數', '兩位小數', '三位小數', '四位小數'];
+/** CA11: what a finance column computes, in words (the formulas are CA3's, shown with the cash flows). */
+const FINANCE_METRIC_TEXT = { npv: '淨現值（NPV，元）', roi: '投資報酬率（ROI，%）', payback: '回收期（年）', 'total-cost': '成本合計（元）', 'total-benefit': '效益合計（元）' } as const;
 const operandText = (o: Operand) => 'column' in o ? `「${o.column}」` : o.value;
 /** How a derived column is computed, in words (shown under the table, or with an exercise that uses a hidden column). */
 export function derivedText(d: DerivedColumn, s: CaseScenario): string {
@@ -151,6 +178,7 @@ export function derivedText(d: DerivedColumn, s: CaseScenario): string {
       case 'abs': return `${operandText(d.a)} 的絕對值`;
       case 'change': return `${{ diff: `本列的「${d.a}」− 上一列的「${d.a}」`, growth: `（本列的「${d.a}」− 上一列的「${d.a}」）÷ 上一列的「${d.a}」× 100%`, ratio: `本列的「${d.a}」÷ 上一列的「${d.a}」× 100%` }[d.mode]}（第一列沒有上一列，空白）`;
       case 'cumulative': return `由第一列累加到本列的「${d.a}」`;
+      case 'finance': return `「${d.flow}」欄指出的現金流量的${FINANCE_METRIC_TEXT[d.metric]}`;
       case 'bin': return `依「${d.a}」分級：${d.bins.map((b, i) => i === d.bins.length - 1 ? `其餘（至少 ${b.min}）是「${b.label}」` : `至少 ${b.min} 是「${b.label}」`).join('；')}`;
       case 'rule': {
         const t = s.decisionTables?.find(x => x.id === d.table);

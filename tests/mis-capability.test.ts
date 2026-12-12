@@ -66,10 +66,10 @@ describe('registration: the information-systems island on the case-analysis capa
     // MD2 registered process-model on model-diagram (SA07's); MIS04 and MIS08 keep the case-analysis activity.
     expect(LESSON_ACTIVITIES).toContain('process-model');
     for (const id of ['MIS04', 'MIS08']) expect(MIS_SHAPES[id].activity, id).toBe('case-analysis');
-    // MIS-3a: CA7, CA8 and CA9 are built, and UI-3 built CA4 (the contrast query); MIS-4a: CA10 (the supply-chain run).
-    // CA5 (SA's name) and CA11 are not; CA6 (SA17's schedules) is.
-    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10']);
-    for (const stage of ['CA5', 'CA11']) expect(CASE_STAGES_BUILT).not.toContain(stage);
+    // MIS-3a: CA7, CA8 and CA9 are built, and UI-3 built CA4 (the contrast query); MIS-4a: CA10 (the supply-chain run);
+    // MIS-4b: CA11 (portfolios, several cash flows). CA5 (SA's name) is not; CA6 (SA17's schedules) is.
+    expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10', 'CA11']);
+    expect(CASE_STAGES_BUILT).not.toContain('CA5');
   });
   it('lets an MIS lesson be written and validated, and accepts it in the curriculum now that the island is in ISLAND_IDS', () => {
     const meta = misMeta('MIS01'), content: LessonContent = { ...caseLesson(), lessonId: 'MIS01' };
@@ -191,11 +191,9 @@ describe('misFromBlueprint (MIS_SHAPES)', () => {
       // MIS-3a built CA7–CA9 and UI-3 built CA4, so a row needing CA5 (SA's, not built) stands in for MIS-0's CA7 case.
       rows.MIS06 = { blueprint: 'data-explorer', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA5', 'CA9'] };
       expect(() => misFromBlueprint('MIS06', 's', 45)).toThrow('MIS06: the case-analysis stage CA5 is not built yet (the lesson needs CA1, CA5, CA9)');
-      // MIS-4a built CA10, so a row needing CA11 (the blueprint's MIS15 option) stands in for MIS-0's MIS10 case.
-      rows.MIS15 = { blueprint: 'decision-simulation', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA2', 'CA11'] };
-      expect(() => misFromBlueprint('MIS15', 's', 45)).toThrow('MIS15: the case-analysis stage CA11 is not built yet (the lesson needs CA1, CA2, CA11)');
-      rows.MIS17 = { blueprint: 'cost-calculator', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA3', 'CA11'] };
-      expect(() => misFromBlueprint('MIS17', 's', 45)).toThrow('MIS17: the case-analysis stage CA11 is not built yet (the lesson needs CA1, CA3, CA11)');
+      // MIS-4a built CA10 and MIS-4b CA11, so a row needing CA12 (planned nowhere) is the two-digit stage that is not built.
+      rows.MIS15 = { blueprint: 'decision-simulation', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'CA2', 'CA12'] };
+      expect(() => misFromBlueprint('MIS15', 's', 45)).toThrow('MIS15: the case-analysis stage CA12 is not built yet (the lesson needs CA1, CA2, CA12)');
       // MD2–MD6 are built (2026-12-09, 2026-12-11, 2026-12-12); a model-diagram stage after them is not.
       rows.MIS08 = { blueprint: 'process-model', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'MD7'] };
       expect(() => misFromBlueprint('MIS08', 's', 45)).toThrow('MIS08: the model-diagram stage MD7 is not built yet (the lesson needs CA1, MD7)');

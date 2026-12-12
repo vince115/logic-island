@@ -1,5 +1,6 @@
 import { formatAnswer, listWords, matchesAnswer, normWord, parseAnswerNumber, type AnswerValue } from '@/lib/answers/match';
 import { analyzeDecisionTable, ANY, comboText, firstDifference, ruleValue } from './decision';
+import { analyzePortfolio, chosenItems, groupedText, portfolioBudget, portfolioItems, totalText } from './portfolio';
 import { caughtRows, qualityRuleById, rowKeys } from './quality';
 import { add, cmp, parseDecimal, toDecimal, ZERO, type Rat } from './rational';
 import { caseQueryValue, columnIndex, decisionTableById, tableById } from './query';
@@ -16,7 +17,9 @@ import { CASE_RULES, type CaseAnswer, type CaseBlank, type CaseExercise, type Ca
  * values. CA9 rules: the rows the chosen rules catch are exactly the rows the reference rules catch (any choice that
  * catches the same rows passes), within the number of rules allowed. CA4: a contrast ratio or luminance matches rounded
  * down or half up (AnswerValue's `roundings`), and a ratio may be typed with its 「:1」 (no other unit: CASE_UNIT is
- * unchanged for every other value).
+ * unchanged for every other value). MIS-4b CA11 portfolio: the conditions in order (mandatory, requires, excludes, the
+ * budget), then, only when all hold, the total value against the best (portfolio.ts): every best portfolio passes, and a
+ * worse one is told only that a better one exists.
  */
 
 export interface CaseFailure { rule: CaseRule; message: string; key?: string }
@@ -74,6 +77,7 @@ export function answerKeys(e: CaseExercise, s: CaseScenario): string[] {
     case 'table': return e.blanks.map(b => b.id);
     case 'decision-table': return decisionBlanks(e, decisionTableById(s, e.table)).map(b => b.key);
     case 'rules': return [...e.bank];
+    case 'portfolio': return [...e.items];
     default: return ['value'];
   }
 }
@@ -193,6 +197,20 @@ function checkRules(e: CaseExercise & { kind: 'rules' }, s: CaseScenario, answer
   return out;
 }
 
+function checkPortfolio(e: CaseExercise & { kind: 'portfolio' }, s: CaseScenario, answer: CaseAnswer): CaseFailure[] {
+  const out: CaseFailure[] = [], chosen = new Set(chosenItems(e, answer)), name = (id: string) => cardName(s, id);
+  for (const id of e.mandatory ?? []) if (!chosen.has(id)) out.push({ rule: 'portfolio.mandatory', key: id, message: `「${name(id)}」是必選的項目，要投資。` });
+  for (const [a, b] of e.requires ?? []) if (chosen.has(a) && !chosen.has(b)) out.push({ rule: 'portfolio.requires', key: a, message: `選了「${name(a)}」就要一起投資「${name(b)}」。` });
+  for (const [a, b] of e.excludes ?? []) if (chosen.has(a) && chosen.has(b)) out.push({ rule: 'portfolio.excludes', key: a, message: `「${name(a)}」和「${name(b)}」互斥，最多投資一個。` });
+  const items = portfolioItems(e, s).filter(x => chosen.has(x.id)), budget = portfolioBudget(e);
+  const cost = items.reduce((t, x) => add(t, x.cost), ZERO), value = items.reduce((t, x) => add(t, x.value), ZERO);
+  if (cmp(cost, budget) > 0) out.push({ rule: 'portfolio.budget', message: `成本合計 ${groupedText(totalText(cost))}，超過預算 ${groupedText(totalText(budget))}。` });
+  if (out.length) return out;
+  const best = analyzePortfolio(e, s).best;
+  if (best && cmp(value, best) < 0) out.push({ rule: 'portfolio.optimal', message: `符合所有條件，價值合計 ${groupedText(totalText(value))}；還有符合條件、價值更高的組合。` });
+  return out;
+}
+
 /** Checks a learner's answer; every failure names its rule. */
 export function checkCaseAnswer(e: CaseExercise, s: CaseScenario, answer: CaseAnswer): CaseCheck {
   const failures = ((): CaseFailure[] => {
@@ -202,6 +220,7 @@ export function checkCaseAnswer(e: CaseExercise, s: CaseScenario, answer: CaseAn
       case 'matrix': return checkMatrix(e, answer);
       case 'decision-table': return checkDecision(e, s, answer);
       case 'rules': return checkRules(e, s, answer);
+      case 'portfolio': return checkPortfolio(e, s, answer);
       case 'choice': {
         const chosen = answer.choice?.trim();
         if (!chosen) return [{ rule: 'choice.missing', message: '還沒有選擇答案。' }];
@@ -249,6 +268,10 @@ export function referenceCaseAnswer(e: CaseExercise, s: CaseScenario): CaseAnswe
       }));
     }
     case 'rules': return Object.fromEntries(e.reference.map(id => [id, 'yes']));
+    case 'portfolio': {
+      const best = analyzePortfolio(e, s).optimal[0] ?? [];
+      return Object.fromEntries(e.items.map(id => [id, best.includes(id) ? 'yes' : '']));
+    }
     default: {
       const shown = (b: CaseBlank) => { const v = caseQueryValue(b.query, s); return v.type === 'text' ? v.shown : v.value.toFixed(v.decimals); };
       return e.kind === 'table' ? Object.fromEntries(e.blanks.map(b => [b.id, shown(b)])) : { value: shown(e.blank) };
