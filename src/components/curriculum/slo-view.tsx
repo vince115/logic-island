@@ -14,6 +14,7 @@ import { BucketTable, BudgetChart, bucketText, SliChart } from './budget-chart';
 import { BurnFields, BurnWindowsTable, SlaTable } from './burn-form';
 import { Rich } from './rich';
 import { Stepper } from './visualizations';
+import { LoadingGate } from './hydration-gate';
 import base from './curriculum.module.css';
 import styles from './devops-explorer.module.css';
 
@@ -66,7 +67,7 @@ export function SloExplorerView({ explorer }: { explorer: SloExplorer }) {
   const reset = () => { setFields(initialFields(s)); setChosen(s.alerts?.length ? s.alerts[0].id : ''); setBucket(0); };
   const total = sumOf(e.total), good = sumOf(e.good), budget = budgetEvents(s, e), end = rows[rows.length - 1];
   const windows = [...new Set([...(s.alerts ?? []).flatMap(r => [r.longMinutes, r.shortMinutes]), ...rule ? [rule.longMinutes, rule.shortMinutes] : []])].sort((a, b) => b - a);
-  return <div className={base.example} data-devops-explorer="slo">
+  return <LoadingGate><div className={base.example} data-devops-explorer="slo">
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>{ILLUSTRATIVE}</p>
@@ -113,5 +114,5 @@ export function SloExplorerView({ explorer }: { explorer: SloExplorer }) {
       <AlertTables result={result} bucketMinutes={s.bucketMinutes}/>
     </>}
     {s.sla && <><p className={styles.subhead}>SLA 與補償</p><SlaTable s={s} e={e}/></>}
-  </div>;
+  </div></LoadingGate>;
 }

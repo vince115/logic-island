@@ -8,6 +8,7 @@ import { compare, PLAYGROUND_LIMIT, TRY_IT_LIMIT, type Comparison, type Mark, ty
 import { bfsSteps, binarySearchSteps, bubbleSortSteps, dfsSteps, dijkstraSteps, insertionSortSteps, knapsackSteps, linearSearchSteps, lowerBoundSteps, mergeSortSteps, minWindowSteps, prefixSumSteps, quickSortSteps, selectionSortSteps, twoSumSteps } from '@/content/curriculum/simulate-algorithms';
 import { bstSteps, containerSteps, dsuForest, dsuSteps, dynamicArraySteps, hashSteps, heapSteps, linkedListSteps } from '@/content/curriculum/simulate';
 import { Rich } from './rich';
+import { LoadingGate } from './hydration-gate';
 import styles from './curriculum.module.css';
 
 type Of<K> = Extract<VisualizationConfig, { kind: K }>;
@@ -166,7 +167,7 @@ export function ConditionalBranch({ config }: { config: Of<'conditional-branch'>
   const state = (i: number) => taken >= 0 && i > taken ? 'skipped' : i === taken ? 'taken' : 'false';
   const set = (v: number) => setValue(Math.min(config.max, Math.max(config.min, Math.round(v))));
   const compound = config.branches.some(b => (b.when.any?.length ?? 0) + (b.when.all?.length ?? 0) > 1);
-  return <div className={styles.viz}>
+  return <LoadingGate><div className={styles.viz}>
     <div className={styles.branchInput}>
       <label htmlFor="branch-value"><code>{config.variable}</code> =</label>
       <input id="branch-value" type="number" min={config.min} max={config.max} value={value} onChange={e => { if (e.target.value !== '') set(Number(e.target.value)); }}/>
@@ -182,7 +183,7 @@ export function ConditionalBranch({ config }: { config: Of<'conditional-branch'>
       <li data-state={taken < 0 ? 'taken' : 'skipped'}><code>else</code><span>{taken < 0 ? `執行 → ${config.otherwise}` : '不執行'}</span></li>
     </ol>
     <p className={styles.vizNote} aria-live="polite">{config.variable} = {value} 時，{taken < 0 ? '所有條件都不成立，執行 else' : `第 ${taken + 1} 個條件最先成立`}，輸出 <strong>{result}</strong>。</p>
-  </div>;
+  </div></LoadingGate>;
 }
 
 const COUNT: Record<Of<'complexity'>['models'][number]['model'], (n: number) => number> = {
@@ -199,7 +200,7 @@ export function Complexity({ config }: { config: Of<'complexity'> }) {
   const counts = config.models.map(m => ({ ...m, count: COUNT[m.model](n) }));
   const top = Math.max(...counts.map(c => c.count));
   const set = (v: number) => setN(Math.min(config.max, Math.max(config.min, Math.round(v))));
-  return <div className={styles.viz}>
+  return <LoadingGate><div className={styles.viz}>
     <p className={styles.modelNote} role="note">示意模型：下面是「基本操作的次數」，由公式計算，不是實際執行時間的量測。</p>
     <div className={styles.branchInput}>
       <label htmlFor="complexity-n">輸入大小 <code>n</code> =</label>
@@ -213,7 +214,7 @@ export function Complexity({ config }: { config: Of<'complexity'> }) {
       <span className={styles.modelExample}>{c.example}</span>
     </li>)}</ul>
     <p className={styles.vizNote} aria-live="polite">n = {n.toLocaleString('en-US')} 時，最多的是 {LABEL[counts.reduce((a, b) => b.count > a.count ? b : a).model]}：{top.toLocaleString('en-US')} 次{counts.length > 1 ? `，是最少的 ${Math.round(top / Math.min(...counts.map(c => c.count))).toLocaleString('en-US')} 倍` : ''}。</p>
-  </div>;
+  </div></LoadingGate>;
 }
 
 /** Final challenge: the problem in stages, each saying what it does and which lessons it uses. */
@@ -506,7 +507,7 @@ function Playground({ config }: { config: PlaygroundConfig }) {
   const range: Record<Arg, [number, number]> = { value: [0, 99], index: [0, PLAYGROUND_LIMIT], a: [0, n - 1], b: [0, n - 1] };
   const used = new Set(PG[config.structure].ops.flatMap(o => o.args));
   const id = `pg-${config.structure}`;
-  return <section className={styles.playground} aria-labelledby={`${id}-title`}>
+  return <LoadingGate><section className={styles.playground} aria-labelledby={`${id}-title`}>
     <h4 id={`${id}-title`}>自己試試：{PG[config.structure].title}</h4>
     <p className={styles.muted}>{used.has('a') ? `輸入 0～${n - 1} 的元素編號（共 ${n} 個元素）` : `輸入 0～99 的整數，最多 ${PLAYGROUND_LIMIT} 個元素`}，再按操作；每個操作都用和上面相同的規則執行。</p>
     <div className={styles.branchInput}>
@@ -531,7 +532,7 @@ function Playground({ config }: { config: PlaygroundConfig }) {
       <DsPanels step={state}/>
       {state.vars && <table className={styles.vars}><caption>結果</caption><tbody>{Object.entries(state.vars).map(([k, v]) => <tr key={k}><th scope="row"><code>{k}</code></th><td><code>{v}</code></td></tr>)}</tbody></table>}
     </div>
-  </section>;
+  </section></LoadingGate>;
 }
 
 // ---- try it: an algorithm on the learner's own input -----------------------------------------------------------------
@@ -594,7 +595,7 @@ function TryIt({ config }: { config: TryItConfig }) {
     : config.algorithm === 'dfs' ? dfsSteps(config.nodes, config.edges, config.directed, start) : dijkstraSteps(config.nodes, config.edges, config.directed, start);
   else steps = knapsackSteps(config.items, capacity);
   const changed = () => setRun(r => r + 1);
-  return <section className={styles.playground} aria-labelledby={`${id}-title`}>
+  return <LoadingGate><section className={styles.playground} aria-labelledby={`${id}-title`}>
     <h4 id={`${id}-title`}>自己試試：{ALGO_NAMES[config.algorithm]}</h4>
     <div className={styles.branchInput}>
       {'initial' in config && <span className={styles.pgArg}><label htmlFor={`${id}-data`}>資料</label>
@@ -608,7 +609,7 @@ function TryIt({ config }: { config: TryItConfig }) {
     </div>
     {'initial' in config && <p className={styles.muted}>最多 {TRY_IT_LIMIT} 個 −99～99 的整數{['binary-search', 'lower-bound', 'two-sum'].includes(config.algorithm) ? '，必須由小到大排好' : ''}{config.algorithm === 'min-window' ? '，必須是非負整數' : ''}。修改後從第一步重新開始。</p>}
     {typeof steps === 'string' ? <p className={styles.badIndex} role="alert">{steps}</p> : <StepView key={run} steps={steps} label={`${ALGO_NAMES[config.algorithm]}的步驟`}/>}
-  </section>;
+  </section></LoadingGate>;
 }
 
 // ---- structure comparison ------------------------------------------------------------------------------------------
@@ -619,7 +620,7 @@ export function DsComparison({ config }: { config: Of<'ds-comparison'> }) {
   const fit = config.structures.filter(s => ops.every(o => s.costs[o.id].good));
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter(p => p !== id) : [...picked, id]);
   const words = config.wording ?? { caption: '每種結構做這些操作的時間複雜度（一般情況）', subject: '結構', good: '適合', poor: '較慢' };
-  return <div className={styles.viz}>
+  return <LoadingGate><div className={styles.viz}>
     <fieldset className={styles.opPicker}>
       <legend>這個問題需要哪些操作？（可複選）</legend>
       {config.operations.map(o => <label key={o.id}><input type="checkbox" checked={picked.includes(o.id)} onChange={() => toggle(o.id)}/>{o.label}</label>)}
@@ -639,5 +640,5 @@ export function DsComparison({ config }: { config: Of<'ds-comparison'> }) {
     <p className={styles.vizNote} aria-live="polite">{!ops.length ? '請至少選一項操作。'
       : fit.length ? `這些操作都${words.good}的${words.subject}：${fit.map(s => s.name).join('、')}。`
       : `沒有一種${words.subject}在所有選取的操作上都${words.good}：要依哪個操作最頻繁來取捨，或組合兩種${words.subject}。`}</p>
-  </div>;
+  </div></LoadingGate>;
 }

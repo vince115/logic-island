@@ -10,7 +10,7 @@ import { checkWebExercise, describeAction, fileKinds, isWebCheck, mergeFiles, tr
   type TsCompiler, type WebBuild, type WebCheck, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebNextSupport, type WebReport, type WebRunner, type WebSetup, type WebStateTarget, type WebStored, type WebTestSupport, type WebVerdict, type WebViewport } from '@/lib/webcode/lesson';
 import type { TsDiagnostic } from '@/lib/webcode/typescript';
 import { compileLazily, loadModulesLazily } from '@/lib/webcode/typescript-lazy';
-import { HydrationGate } from './hydration-gate';
+import { HydrationGate, LoadingGate } from './hydration-gate';
 import { shownText } from './pre-text';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
@@ -195,7 +195,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
         <button type="button" aria-pressed={width === undefined} onClick={() => setWidth(undefined)}>填滿欄位</button>
         {width !== undefined && <span className={styles.note}>頁面寬 {width}px{scale < 1 ? `，縮小成 ${Math.round(scale * 100)}% 顯示` : ''}</span>}
       </div>}
-      {states && <StateSwitcher targets={states} title={title} frame={frame} nonce={nonce} loaded={loaded} onPart={setForcing}/>}
+      {states && <LoadingGate><StateSwitcher targets={states} title={title} frame={frame} nonce={nonce} loaded={loaded} onPart={setForcing}/></LoadingGate>}
       <div ref={room} className={styles.room} style={width ? { height: shownHeight * scale } : undefined}>
         {inBrowser && pageFiles && !waiting && (!testing || turn === nonce) ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
           style={width ? { boxSizing: 'content-box', height: shownHeight - 2, width, transform: `scale(${scale})`, transformOrigin: '0 0', transitionProperty: 'none' } : { height: shownHeight }}/>
@@ -319,12 +319,14 @@ function WebFilesExampleView({ example, tokens, compile = compileLazily, modules
     </details>
     <details className={styles.tryIt}>
       <summary>動手改這個範例</summary>
+      <LoadingGate>
       {kinds.map(k => <Editor key={k} id={`${id}-${k}`} name={WEB_FILE_NAMES[k]} kind={WEB_FILE_LABELS[k]} label={`${example.title}：${WEB_FILE_LABELS[k]}`} value={edited[k] ?? ''} onChange={text => setEdited(f => ({ ...f, [k]: text }))}/>)}
       <ModuleEditors id={id} title={example.title} files={edited} onChange={(name, text) => setEdited(f => ({ ...f, modules: { ...f.modules, [name]: text } }))}/>
       <div className={base.vizControls}>
         <button type="button" className={base.primaryButton} onClick={() => { setShown(mergeFiles(undefined, edited)); setRun(n => n + 1); }}><Play size={14} aria-hidden/>執行</button>
         <button type="button" disabled={!changed && shown === example.files} onClick={() => { setEdited(example.files); setShown(example.files); setRun(n => n + 1); }}><RotateCcw size={14} aria-hidden/>還原</button>
       </div>
+      </LoadingGate>
       <p className={styles.note}>修改只存在這個頁面；按「執行」後，上方的預覽、主控台與 DOM 樹會換成你改過的版本。</p>
     </details>
   </div>;

@@ -6,7 +6,7 @@ import { recoverAfter, runTimeline, type LogRecord } from '@/lib/txn/recovery';
 import { ANOMALIES, ANOMALY_TEXT, describeOp, MODEL_LEVELS, runSchedule, type Anomaly, type Level, type Model } from '@/lib/txn/schedule';
 import { checkTxAnswer, expectedAnswer, type TxAnswer } from '@/lib/txn/check';
 import type { ScheduleExample, TimelineExample, TxExercise } from '@/content/curriculum/schema';
-import { HydrationGate } from './hydration-gate';
+import { HydrationGate, LoadingGate } from './hydration-gate';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
 import styles from './db-activities.module.css';
@@ -62,7 +62,7 @@ export function ScheduleExplorer({ example }: { example: ScheduleExample }) {
   const result = runSchedule(example.schedule, model, MODEL_LEVELS[model].includes(level) ? level : MODEL_LEVELS[model].at(-1)!);
   const txNames = [...new Set(example.schedule.steps.map(s => s.tx))];
   const upTo = Math.min(shown, result.events.length);
-  return <div className={base.example}>
+  return <LoadingGate><div className={base.example}>
     <h3>{example.title}</h3>
     <p className={base.muted}><Rich text={example.description}/></p>
     <div className={styles.builder}>
@@ -94,7 +94,7 @@ export function ScheduleExplorer({ example }: { example: ScheduleExample }) {
         <div><strong>發生的異常</strong><br/>{result.anomalies.length ? result.anomalies.map(a => `${ANOMALY_TEXT[a.kind]}：${a.text}`).join('；') : '沒有'}</div>
       </div>}
     </div>
-  </div>;
+  </div></LoadingGate>;
 }
 
 /** A transaction exercise: enter values, pick anomalies or a level; checked against the engines' result. */

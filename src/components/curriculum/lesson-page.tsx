@@ -22,6 +22,7 @@ import { modelExerciseNotice, ModelExerciseView, modelExamples } from './model-l
 import { ML_EXERCISE_NOTICE, MlExerciseView, mlExamples } from './ml-lesson';
 import { PythonEnvironmentNotice, PythonExampleLabel, PythonExerciseNotice } from './python-environment';
 import { ChallengeStages, Complexity, ConditionalBranch, DsComparison, Trace } from './visualizations';
+import { PageLoadingNote } from './hydration-gate';
 import styles from './curriculum.module.css';
 
 /** /curriculum/[slug]: a complete lesson in full, or a planned lesson's outline, never one made to look like the other. */
@@ -54,6 +55,7 @@ export function LessonPage({ lesson }: { lesson: LessonMeta }) {
     {!content && <div className={styles.plannedNotice} role="note">
       <strong>這一課還在規劃中。</strong> 以下是課程大綱（學習目標、核心概念與先修課程）；完整教材、程式範例、測驗與練習尚未完成，所以這裡不提供測驗或互動元件。
     </div>}
+    {content && <PageLoadingNote/>}
     <Prerequisites lesson={lesson}/>
     <section className={styles.block} aria-labelledby="objectives-heading">
       <h2 id="objectives-heading">學習目標</h2>
