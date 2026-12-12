@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowDown, ArrowUp, Check, RotateCcw, X } from 'lucide-react';
 import { cardName, cardText, checkCaseAnswer, chosenRules, classifyTotals, decisionBlanks, filledTable, matrixKey, parseOrder, ruleLabel, type CaseCheck, type CaseFailure } from '@/lib/case/check';
+import { groupedText, portfolioTotals, scoreText } from '@/lib/case/portfolio';
 import { qualityRuleById, qualityRuleText } from '@/lib/case/quality';
 import { decisionTableById } from '@/lib/case/query';
 import type { CaseAnswer, CaseExercise, CaseScenario } from '@/lib/case/types';
@@ -19,6 +20,9 @@ import styles from './case-board.module.css';
  * announced), a matrix is one labelled select per cell, row by row. 「檢查」 runs the same check as the validator
  * (src/lib/case/check.ts); the result is announced (role="status") and each failure names its rule. Nothing is saved.
  * MIS-2 (CA9): rules is a fieldset of native checkboxes, each named by its rule's label and described by its check.
+ * MIS-4b (CA11): a portfolio lists its conditions, then one select per item (投資／不投資, like a classify row), and the
+ * chosen items' cost and value totals beside the budget, updated as the learner chooses. A failure that names an item
+ * marks its row; a row is never marked right on its own, since a portfolio passes or fails as a whole.
  */
 
 type Kind<K extends CaseExercise['kind']> = CaseExercise & { kind: K };
@@ -58,6 +62,42 @@ function Classify({ e, s, answer, set, failures, id }: { e: Kind<'classify'>; s:
       <tbody>{e.categories.map(c => <tr key={c.id}><th scope="row">{c.label}</th><td>{totals[c.id]}</td>
         <td>{[e.limits!.min?.[c.id] !== undefined ? `至少 ${e.limits!.min[c.id]}` : '', e.limits!.max?.[c.id] !== undefined ? `至多 ${e.limits!.max[c.id]}` : ''].filter(Boolean).join('、') || '—'}</td></tr>)}</tbody>
     </table>}
+  </>;
+}
+
+function Portfolio({ e, s, answer, set, failures, id }: { e: Kind<'portfolio'>; s: CaseScenario; answer: CaseAnswer; set: (k: string, v: string) => void; failures?: CaseFailure[]; id: string }) {
+  const totals = portfolioTotals(e, s, answer), name = (i: string) => cardName(s, i);
+  const conditions = [
+    `成本合計（「${e.cost}」）不超過預算 ${groupedText(totals.budget)}`,
+    ...(e.mandatory ?? []).map(i => `「${name(i)}」必選`),
+    ...(e.requires ?? []).map(([a, b]) => `選了「${name(a)}」就要一起選「${name(b)}」`),
+    ...(e.excludes ?? []).map(([a, b]) => `「${name(a)}」和「${name(b)}」最多選一個`),
+  ];
+  return <>
+    <p className={base.muted}>條件（價值是 {scoreText(e.value)}，符合條件的組合中價值合計越高越好）：</p>
+    <ul className={activities.results}>{conditions.map(c => <li key={c}>{c}</li>)}</ul>
+    <ul className={activities.terms} aria-label="候選項目">{e.items.map(item => {
+      const mine = failures?.filter(f => f.key === item) ?? [];
+      return <li key={item}><fieldset className={activities.term} data-ok={mine.length ? false : undefined}>
+        <legend><CardText s={s} id={item}/></legend>
+        <div className={activities.row}>
+          <label htmlFor={`${id}-${item}`}>決定</label>
+          <select id={`${id}-${item}`} className={styles.select} aria-label={`「${name(item)}」是否投資`} value={answer[item] === 'yes' ? 'yes' : ''} onChange={ev => set(item, ev.target.value)}>
+            <option value="">不投資</option>
+            <option value="yes">投資</option>
+          </select>
+        </div>
+        <Feedback failures={mine}/>
+      </fieldset></li>;
+    })}</ul>
+    <table className={`${base.table} ${styles.totals}`}>
+      <caption>你目前選的組合（隨你的選擇更新）</caption>
+      <tbody>
+        <tr><th scope="row">成本合計</th><td>{groupedText(totals.cost)}{totals.over ? '（超過預算）' : ''}</td></tr>
+        <tr><th scope="row">預算</th><td>{groupedText(totals.budget)}</td></tr>
+        <tr><th scope="row">價值合計</th><td>{groupedText(totals.value)}</td></tr>
+      </tbody>
+    </table>
   </>;
 }
 
@@ -184,6 +224,7 @@ export function CaseExerciseBox({ exercise: e, scenario: s }: { exercise: CaseEx
         : e.kind === 'matrix' ? <Matrix e={e} answer={answer} set={set} failures={failures}/>
         : e.kind === 'decision-table' ? <Decision e={e} s={s} answer={answer} set={set} failures={failures} id={id}/>
         : e.kind === 'rules' ? <Rules e={e} s={s} answer={answer} set={set} id={id}/>
+        : e.kind === 'portfolio' ? <Portfolio e={e} s={s} answer={answer} set={set} failures={failures} id={id}/>
         : <Values e={e} answer={answer} set={set} id={id}/>}
       {(e.kind === 'number' || e.kind === 'table') && <p className={base.muted}>數字可以加上單位（例如 2.5 年、30%、1,200 元），照題目要的小數位數填。</p>}
       <div className={base.vizControls}>

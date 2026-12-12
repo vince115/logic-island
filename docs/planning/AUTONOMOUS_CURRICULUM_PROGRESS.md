@@ -13,11 +13,11 @@
 
 ## 總覽
 
-已發布 **390／520**（75.0%）；規劃中 130。
+已發布 **393／520**（75.6%）；規劃中 127。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
-| 程式與資訊群島 | 156 | 4 | 97.5% |
+| 程式與資訊群島 | 159 | 1 | 99.4% |
 | AI 人工智慧群島 | 48 | 112 | 30.0% |
 | 數位設計群島 | 50 | 6 | 89.3% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
@@ -42,7 +42,7 @@
 | 程式與資訊群島 | 資料庫應用島（DB） | 20／20 | sql, er-diagram, normalization, query-plan, transaction-timeline, driver-code, protocol-sequence, architecture-diagram | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 計算機網路島（CN） | 20／20 | network-protocol (packets through the layers, message sequences, node tables; field, layer, table, subnet and delay exercises) | 可用 | 全島完成 | — |
 | 程式與資訊群島 | 系統分析與設計島（SA） | 20／20 | case-analysis for SA01–SA05 and SA06's use-case description (scenarios as tables, cards, decision tables and cash flows; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data); model-diagram for SA06 on: MD1 built (typed diagrams drawn as SVG with a text version, a structured editor without dragging, rules marked standard or lesson, assertions; the use-case notation) and used by SA06; MD2 built (the flow core, BPMN with pools and lanes, DFD with levels, numbering and balancing, the layered layout, path checks and fixed diagrams; process-model, implemented since SA07 uses it) and used by SA07; MD3 built (class diagrams: members from a member bank, multiplicities, the class grid; program-code may pair with model-diagram and case-analysis) and used by SA08 (with program-code); MD4 built (sequence diagrams: control and replies, fragments, scenarios, the class diagram beside) and used by SA09; MD5 built (activity diagrams on the flow core; state machines: events, guards, actions, ignored events, runs, the state table) and used by SA10 (with program-code); SA11 uses class diagrams with program-code; MD6 built (architecture diagrams: layers and the rules of five styles, C4's context and container views, what a change affects) and used by SA12 and SA15, SA13 following a change through its class diagrams; SA14 pairs case-analysis (severity by a decision table, contrast) with an activity diagram, and SA16 case-analysis with program-code; CA6 built (schedules: the critical path, floats, a Gantt chart whose durations can be changed; velocity) and used by SA17; SA18 is case-analysis alone, SA19 with program-code, and SA20 (the capstone, challenge-stages) draws four diagrams | 可用 | 全島完成 | — |
-| 程式與資訊群島 | 管理資訊系統島（MIS） | 16／20 | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09 and CA7–CA10 for MIS10 and MIS12–MIS14 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 缺少 | MIS17–MIS20（4 堂） | 缺少課程能力 |
+| 程式與資訊群島 | 管理資訊系統島（MIS） | 19／20 | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09, CA7–CA10 for MIS10 and MIS12–MIS16, MIS18 and MIS19, and CA11 for MIS17 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 已備妥（可開始撰寫） | MIS20–MIS20（1 堂） | — |
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 19／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | ML20–ML25（6 堂） | — |
 | AI 人工智慧群島 | 深度學習島（DL） | 0／25 | python-code + precomputed training curves (T3) | 缺少 | DL01–DL25（25 堂） | 缺少課程能力 |
@@ -72,7 +72,6 @@
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
 | 深度學習島（DL） | python-code + precomputed training curves (T3) | 25 | 13 | — |
-| 管理資訊系統島（MIS） | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09 and CA7–CA10 for MIS10 and MIS12–MIS14 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 4 | 0 | MIS-0 prepared the island on the existing case-analysis capability (misFromBlueprint, MIS_SHAPES MIS01–MIS03, MIS0_CASE_ANALYSIS_CAPABILITY.md); MIS-1 published MIS01–MIS03 on CA1–CA2 (the island opens, after systems-analysis in ISLAND_IDS; INFORMATION_SYSTEMS_ISLAND.md); MIS-2 published MIS04–MIS05 on CA1–CA2 after the product owner approved teaching MIS04's process models as step tables without drawings (§9.1a; BPMN drawings are tracked follow-up work, KNOWN_ISSUES.md), MIS-3a (2026-12-06, MIS0 §14) built the case-analysis stages CA7 (derived columns, ratio, group ranks, totals), CA9 (data quality rules, the violations query, the rules exercise) and CA8 (server-drawn bar and line charts, the chart query, grid decision tables) and registered kpi-dashboard on case-analysis (planned until a complete lesson uses it), so MIS_SHAPES has rows MIS06–MIS09; MIS-3 (2026-12-08, batch 78) published MIS06–MIS09 on them (kpi-dashboard implemented by MIS07 and MIS09; MIS08 as step tables like MIS04, no BPMN drawings); MIS-4a (2026-12-09, MIS0 §16) built the case-analysis stage CA10 (supply-chain runs: virtual tables per tier and a summary, a lazily loaded week-by-week explorer on worked examples) and the SQL datasets warehouse and warehouse-b (a star schema), so MIS_SHAPES has rows MIS10–MIS14 (MIS11 on sql + er-diagram); MIS-4b (2026-12-09, batch 81, MIS0 §17) published MIS10–MIS14 on them (MIS10 the supply chain on CA10 with its explorer, MIS11 the warehouse on sql-playground with sql + er-diagram, MIS12 a third kpi-dashboard lesson, MIS13 and MIS14 on CA1, CA2 and CA7); MIS-BPMN (2026-12-09, MIS0 §18) added BPMN to MIS04 and MIS08 as version 1.1.0 on model-diagram MD1–MD2 (SA0 §19; one BPMN example and one BPMN exercise each, the activity stays case-analysis), closing §9.1a's tracked follow-up; MIS15 on still waits for CA11 and misFromBlueprint refuses them; the status is the lead's to set |
 | UX 研究島（UX） | case-analysis (CA1, CA2; CA7, CA8 for the surveys and journeys of UX05 and UX09), with model-diagram's BPMN (MD1, MD2) beside it in UX02 | 6 | 0 | UX-0 (2026-12-09, UX0_UX_RESEARCH_CAPABILITY.md) audited UX01–UX15 one by one. UX-1 (batch 92, 2026-12-11) registered the island between ui-design and interaction-design (uxFromBlueprint, UX_SHAPES) and published UX01–UX04 on built stages. UX-2 (batch 97, 2026-12-11) published UX05–UX09 on case-analysis alone. UX10 needs a new model-diagram stage, MD7 (the sitemap tree), and UX11 on follow it by number, so the status stays missing until MD7 is built. |
 | 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 8 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); CLD-3a published CLD06 (case-analysis) and CLD07 (architecture-diagram with DB19's ops simulations, plus a network-protocol firewall task); E42, E43 and the RTO field are not built yet, so the status stays missing until they are |
 
@@ -83,7 +82,7 @@
 | APCS／資訊科學基礎 | 60／60 | 是 |
 | 軟體工程 | 86／86 | 是 |
 | 網路與系統 | 54／54 | 是 |
-| 企業資訊系統 | 80／84 | 否 |
+| 企業資訊系統 | 83／84 | 否 |
 | AI 研究 | 81／142 | 否 |
 | AI 應用工程 | 39／89 | 否 |
 | 前端工程 | 62／62 | 是 |
@@ -296,10 +295,10 @@
 | MIS14 | IT 治理 | 已發布（閘門通過） | MIS03、MIS05 | case-analysis | — |
 | MIS15 | 資訊安全管理與風險 | 已發布（閘門通過） | MIS14 | case-analysis | — |
 | MIS16 | 資訊倫理、隱私與法規 | 已發布（閘門通過） | MIS06 | case-analysis | — |
-| MIS17 | IT 專案組合與投資評估 | 待能力 | MIS14 | cost-calculator | 課程能力 |
-| MIS18 | 數位轉型 | 待能力 | MIS03、MIS04 | case-study-board | 課程能力 |
-| MIS19 | 資訊系統成敗個案分析 | 待能力 | MIS17 | case-study-board | 課程能力、先修 MIS17 |
-| MIS20 | 管理資訊系統島綜合專題 | 待能力 | MIS18、MIS19 | challenge-stages | 課程能力、先修 MIS18、MIS19 |
+| MIS17 | IT 專案組合與投資評估 | 已發布（閘門通過） | MIS14 | case-analysis | — |
+| MIS18 | 數位轉型 | 已發布（閘門通過） | MIS03、MIS04 | case-analysis | — |
+| MIS19 | 資訊系統成敗個案分析 | 已發布（閘門通過） | MIS17 | case-analysis | — |
+| MIS20 | 管理資訊系統島綜合專題 | 大綱 | MIS18、MIS19 | challenge-stages | — |
 
 ### AI 人工智慧群島 · AI 基礎島（AIF）
 

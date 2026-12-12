@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /*
  * P1-37: the review tools of the world pages (`/world?without=<link ids>`, `/world/<region>?stress=glb`) exist only in
@@ -24,6 +24,14 @@ vi.mock('next/navigation', () => ({
 }));
 // The region map itself (WebGL) is not under test: the stand-in records what the explorer asks it to draw.
 vi.mock('@/components/islands/hex-world/hex-world-explorer', () => ({ HexWorldExplorer: (props: Record<string, unknown>) => { captured.explorer.push(props); return null; } }));
+
+// The first import of the server pages loads every lesson (they list the islands), which takes seconds when nothing is
+// cached. Done here, once, so each test's time limit covers what it checks; the tests import the same modules again.
+// The pages read their flags when they are called, not when they are loaded.
+beforeAll(async () => {
+  await import('../src/app/world/page');
+  await import('../src/app/world/[region]/page');
+});
 
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); captured.scene.length = 0; captured.explorer.length = 0; captured.search = ''; window.history.replaceState(null, '', '/'); });
 
