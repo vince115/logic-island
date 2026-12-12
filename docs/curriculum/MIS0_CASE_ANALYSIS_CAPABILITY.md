@@ -1140,7 +1140,7 @@ MIS11 依 §4.2、§9.1 第 2 項不和 `case-analysis` 同課（沒有 †）�
 
 ### 21.2 課程的做法（和 §19.2 的對照）
 
-- **已發布 388 → 391**（併入 main `3f2c4372`，ML17 與 FIX-HYDRATION 之後；分支從 386 開始）：MIS17 IT 專案組合與投資評估（60 分）、MIS18 數位轉型（60 分）、MIS19 資訊系統成敗個案分析（55 分），都是進階，內容見 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)。新單元「投資、轉型與成敗」。`MIS_SHAPES`：MIS17 是 `cost-calculator`（CA1、CA2、CA3、CA7、CA11），MIS18 是 `case-study-board`（CA1、CA2、CA7、CA8），MIS19 是 `case-study-board`（CA1、CA7）。
+- **已發布 389 → 392**（併入 main `512a44da`，ML18 之後；分支從 386 開始）：MIS17 IT 專案組合與投資評估（60 分）、MIS18 數位轉型（60 分）、MIS19 資訊系統成敗個案分析（55 分），都是進階，內容見 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)。新單元「投資、轉型與成敗」。`MIS_SHAPES`：MIS17 是 `cost-calculator`（CA1、CA2、CA3、CA7、CA11），MIS18 是 `case-study-board`（CA1、CA2、CA7、CA8），MIS19 是 `case-study-board`（CA1、CA7）。
 - **MIS17** 接著 MIS15 的青石會計事務所（客戶入口網站已經上線，第二期是候選專案之一）。五個專案各一個現金流量，表上的 NPV、ROI 與回收期是隱藏的 `finance` 衍生欄，NPV 合計又是投資組合的價值。P3（合規）必選、P4 相依 P5；預算 5,000,000 元時有 8 個符合條件的組合，只有一個最佳（P2、P3、P4、P5，NPV 合計 1,719,854 元），照 NPV 由高到低挑會少 163,856 元。「P4 要 P5」在這個預算下不改變最佳組合，只有「P2、P3、P4」這個常見錯誤會碰到它。電話系統的示範例子用 8% 與 12% 兩種折現率，兩個方案的 NPV 高低會反過來。
 - **MIS18** 用 CA8 的格子決策表畫影響力 × 關注度方格，折線圖畫全廠七個時點（基準與六個半年）的計畫保養與故障停機時數。Kotter 的八個步驟、Lewin 的三個階段、ADKAR 與商業模式圖的九個區塊寫在課文裡，依一般知識寫，撰寫時沒有對照原始出處。
 - **MIS19** 的前後呼應：失敗原因延續 MIS01 的技術面與社會面，再把社會面分成管理與組織；和目標的差距、兩站的差距與 App 簽收率是 CA7 衍生欄。DeLone 與 McLean 模型、TAM 是依一般知識寫的，撰寫時沒有對照原始論文。
@@ -1173,7 +1173,7 @@ MIS11 依 §4.2、§9.1 第 2 項不和 `case-analysis` 同課（沒有 †）�
 
 ### 22.2 MIS20 管理資訊系統島綜合專題
 
-- **已發布 391 → 392**（併入 main `3f2c4372` 之後），**管理資訊系統島 20／20 完成，程式與資訊群島的課全部發布**。新單元「綜合專題」。`MIS_SHAPES`：`challenge-stages`（CA1、CA2、CA3、CA7、CA8、CA11），和 SA20 同一個活動與版面。進階，75 分，內容見 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)。
+- **已發布 392 → 393**（接在 MIS-4b 之後），**管理資訊系統島 20／20 完成，程式與資訊群島的課全部發布**。新單元「綜合專題」。`MIS_SHAPES`：`challenge-stages`（CA1、CA2、CA3、CA7、CA8、CA11），和 SA20 同一個活動與版面。進階，75 分，內容見 [INFORMATION_SYSTEMS_ISLAND](INFORMATION_SYSTEMS_ISLAND.md)。
 - **個案「木岸家居」**（虛構，數字都是示意）：一座工廠、一座倉庫、十二家門市與網路商店的家具公司，寫一份三年的資訊系統策略規劃書。五個關卡是規劃書的五章：策略與流程、系統藍圖、投資組合、風險與治理、轉型計畫與 KPI。
 - **投資組合和 MIS17 的教學重點不同。** 六個候選專案、預算 12,000,000 元，B（門市 POS）必選，C（排程）與 E（儀表板）都要有 A（ERP）。A 自己的 NPV 是負的（−843,590 元），照 NPV 由高到低挑永遠輪不到它；最好的組合卻是 A、B、C、E（3,710,676 元，符合條件的 11 個組合裡唯一最高），比照名次挑的 B、D、F 多 342,771 元。另外用 Python 的分數運算重算過六個 NPV 與全部組合，結果相同。
 - **和 §3.2 的規劃不同的地方。** 「主資料 × 系統」是課文裡的表，不是矩陣練習；領先或落後是 KPI 表上的一欄，不另外做分類題；沒有單獨算一個 NPV 的練習（投資組合本來就要算六個）；風險等級用 3 × 3 方格。

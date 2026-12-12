@@ -57,6 +57,13 @@
   gap: 4px;
   min-width: 0;
 }
+/* Not usable yet (ExplorerGate): a dashed, quieter control that can still be read. */
+.views button:disabled,
+.control :where(select, input):disabled {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: default;
+}
 /* :where() keeps the input's selector below the phone floor of phone-controls.module.css (16 px), which this stylesheet,
    loaded later, would win over at equal specificity. */
 .control select,

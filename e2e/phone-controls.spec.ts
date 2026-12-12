@@ -33,6 +33,7 @@ const LESSONS = [
   'ML15', // feature explorer
   'ML16', // cluster explorer
   'ML17', // hierarchy and density explorers
+  'ML18', // PCA explorer
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;

@@ -132,7 +132,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'mobile-apps').map(l => l.lessonId)).toEqual(ids('MOB', MOB_DONE));
     expect(CICD_DONE).toBeGreaterThanOrEqual(1);
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
-    expect(ML_DONE).toBe(17); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10; ML-4: ML11–ML13; ML-4b: ML14; ML-4c: ML15; ML-5a: ML16; ML-5b: ML17
+    expect(ML_DONE).toBe(18); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10; ML-4: ML11–ML13; ML-4b: ML14; ML-4c: ML15; ML-5a: ML16; ML-5b: ML17; ML-5c: ML18
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
     expect(OPS_DONE).toBe(4); // OPS-1: OPS01–OPS04
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
@@ -329,6 +329,18 @@ describe('curriculum (E.1)', () => {
         DB16: ['sql', 'driver-code', 'protocol-sequence'], DB17: ['sql', 'driver-code'],
         DB18: ['sql', 'visualization'], DB19: ['sql', 'architecture-diagram'],
         DB20: ['sql', 'er-diagram', 'normalization', 'query-plan', 'driver-code', 'visualization'] });
+  });
+
+  it('remembers a checked content only for the same lesson: a changed lesson or content is checked again', () => {
+    const only = (c: Curriculum) => validateCurriculum(c).filter(p => p.startsWith('DB08'));
+    const changed = (patch: Partial<LessonMeta>): Curriculum => ({ ...curriculum, lessons: lessons.map(l => l.lessonId === 'DB08' ? { ...l, ...patch } : l) });
+    const emptied: Curriculum = { ...curriculum, contents: { ...curriculum.contents, DB08: { ...curriculum.contents.DB08!, sections: [] } } };
+    const wrong = changed({ capabilities: ['sql', 'er-diagram'] });
+    for (let i = 0; i < 2; i++) {
+      expect(only(curriculum)).toEqual([]);
+      expect(only(wrong)).toContain('DB08: the sql capability needs its content');
+      expect(only(emptied)).not.toEqual([]);
+    }
   });
 
   it('DB08 (F.1b regression): an ER lesson without SQL is not a program lesson and needs no program code', () => {

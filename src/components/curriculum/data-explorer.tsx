@@ -8,7 +8,7 @@ import { DEFAULT_BINS, labelOf, partsOf, type DataExplorer, type DataView } from
 import { prepare, prepProblems, score, type Part, type PrepSpec, type Score } from '@/lib/ml/prep';
 import { boxPlot, correlation, counts, groupsOf, histogram, MAX_BINS, mostCommon, pairsOf, stat, valuesOf, type BoxPlot } from '@/lib/ml/stats';
 import { isSeed, MAX_SEED } from '@/lib/llm/prng';
-import { anchorAt, asOptions, Choose, ILLUSTRATIVE, MARKERS, named, percent, shares, TableView, unitOf, W } from './ml-parts';
+import { anchorAt, asOptions, Choose, ExplorerGate, ILLUSTRATIVE, isBare, MARKERS, named, percent, shares, TableView, unitOf, W } from './ml-parts';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
@@ -28,15 +28,17 @@ export function DataExplorerView({ explorer, dataset }: { explorer: DataExplorer
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}><strong>{dataset.title}</strong>：<Rich text={dataset.note}/>共 {rowsOf(dataset).length} 列、{dataset.columns.length} 欄。{ILLUSTRATIVE}</p>
-    {explorer.views.length > 1 && <div className={styles.views} role="group" aria-label="檢視方式">
-      {explorer.views.map(v => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>{VIEW_LABEL[v]}</button>)}
-    </div>}
-    {view === 'table' ? <TableView dataset={dataset}/>
-      : view === 'summary' ? <SummaryView dataset={dataset}/>
-      : view === 'distribution' ? <DistributionView dataset={dataset} start={explorer.start}/>
-      : view === 'groups' ? <GroupsView dataset={dataset} start={explorer.start}/>
-      : view === 'relation' ? <RelationView dataset={dataset} start={explorer.start}/>
-      : <PrepView dataset={dataset} start={explorer.prep!}/>}
+    <ExplorerGate bare={isBare(dataset, explorer.views)}>
+      {explorer.views.length > 1 && <div className={styles.views} role="group" aria-label="檢視方式">
+        {explorer.views.map(v => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>{VIEW_LABEL[v]}</button>)}
+      </div>}
+      {view === 'table' ? <TableView dataset={dataset}/>
+        : view === 'summary' ? <SummaryView dataset={dataset}/>
+        : view === 'distribution' ? <DistributionView dataset={dataset} start={explorer.start}/>
+        : view === 'groups' ? <GroupsView dataset={dataset} start={explorer.start}/>
+        : view === 'relation' ? <RelationView dataset={dataset} start={explorer.start}/>
+        : <PrepView dataset={dataset} start={explorer.prep!}/>}
+    </ExplorerGate>
   </div>;
 }
 
