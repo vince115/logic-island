@@ -82,6 +82,22 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### MIS-4b 的合併與 Production 驗證（#206，2026-12-12，main `16c8c42f`）
+
+Vercel 在 `16c8c42f` 部署完成之後（04:54:52 UTC），對正式網站（只讀取）檢查。執行到的項目全部通過；Firefox 沒有執行。
+
+- **頁面檢查 321 項**：Chromium（桌機 1280 px、模擬的 iPhone 13、320 px）與 WebKit（桌機 1280 px、模擬的 iPhone 13）各 63 項，另有網站層級 6 項。
+  - MIS17、MIS18、MIS19 都回 200，標題正確，沒有水平捲動、未轉換的 Markdown、console 或頁面錯誤，也沒有失敗的請求。19 個練習都能載入、檢查與重設。
+  - CA11 的投資組合：五個專案全選時寫出「（超過預算）」，檢查不通過，重設後合計歸零。
+  - `/curriculum` 連得到三堂課，`/learn` 顯示 392；MIS20 還沒發布（404）。
+- **載入前停用**：伺服器送出的 HTML 裡，練習的選單與欄位全部在停用的 fieldset 裡（五種設定都查）。扣住練習的程式時，點擊與鍵盤都改不了投資組合的選擇與合計，放行後可以用（Chromium 桌機與手機）。
+- **E2E（對正式網站，Chromium 桌機與手機）**：18 通過、0 失敗、0 略過。三堂課每個練習只用鍵盤填入參考解答後通過；慢速載入、練習的程式載入失敗、重新整理、站內連結與島嶼清單也通過。
+- **沒有涵蓋**：
+  - Firefox（這個工作階段啟動不了它）、真機與正式版 Safari（WebKit 是 Playwright 的版本，手機是模擬）、螢幕閱讀器與自動化無障礙掃描。
+  - 扣住程式與慢速載入只在 Chromium 測；WebKit 只查伺服器 HTML 的停用狀態。
+  - 其他常見錯誤與也算對的答案只有單元測試；沒有量正式網站的效能；截圖只人工看了兩張，沒有看深色主題。
+  - 內容沒有領域專家審閱。
+
 ### MIS-4b：CA11 與 MIS17–MIS19（2026-12-12，批次 104，`mis/4b-ca11`，從 main `4b7f49a` 開始、併入 main `512a44da`，389 → 392）
 
 - **引擎階段 CA11 與三堂課**：MIS17 IT 專案組合與投資評估、MIS18 數位轉型、MIS19 資訊系統成敗個案分析（管理資訊系統島 16 → 19／20）。沒有新的能力、活動或套件。實作紀錄在 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §21，課程內容在 [INFORMATION_SYSTEMS_ISLAND](../curriculum/INFORMATION_SYSTEMS_ISLAND.md)。
