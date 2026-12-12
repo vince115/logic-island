@@ -82,9 +82,9 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
-### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `2d9e299`，384，+0）
+### FIX-HYDRATION：練習與觀念測驗在水合之前停用、逾時訊息、減少動態的轉場（2026-12-12，`fix/hydration`，從 main `2be3b4a` 開始、同步到 main `4b7f49a`，386，+0）
 
-- **範圍**（coordinator 指定的第一個 PR）：練習與觀念測驗。範例的編輯器、課程頁本身的按鈕、視覺化與探索器（例如 A08 的「自己試試」）是第二個 PR，排在 MD7 之前（盤點見 KNOWN_ISSUES）。課數不變（384）。
+- **範圍**（coordinator 指定的第一個 PR）：練習與觀念測驗。範例的編輯器、課程頁本身的按鈕、視覺化與探索器（例如 A08 的「自己試試」）是第二個 PR，排在 MD7 之前（盤點見 KNOWN_ISSUES）。課數不變（386）。
 - **缺口的證據**：在 jsdom 裡，水合之前打進 web-code 編輯器的文字，水合時被換回起始內容，沒有錯誤訊息（React 還原受控元件的值）。在 Chromium 上用 main 的建置重現：扣住 web-code 的程式，在 FE15 的編輯器填入參考解答，放行之後編輯器裡是起始內容（桌機 3／3、手機 3／3）。所以 FE15 在 `load` 之後立刻填入的參考解答，可能被當成起始內容檢查（GitHub 完整 E2E 的偶發失敗）。
 - **修正**：`src/components/curriculum/hydration-gate.tsx`，比照個案練習板（MIS-3a）。每一種練習（web-code 的檔案與設計面板、建圖編輯器、SQL、ER、正規化、交易、維運、網路、終端機、LLM、ML、DevOps）的控制項在一個停用的 fieldset 裡，由一段說明描述，水合之後才能用；站內連結進入的頁面一開始就能用。觀念測驗保留每題一個 fieldset（E2E 依這個數題數），每題與「提交答案」各自停用並由測驗的說明描述。
 - **單元測試**：`tests/exercise-hydration-dom.test.tsx` 44 項，15 種（14 種練習的元件與寫法，加上觀念測驗）：伺服器的 HTML 每個控制項都停用、由說明描述（15 項）；練習只多一個 fieldset（14 項）；水合沒有可恢復的錯誤、保留伺服器的節點、之後可以用（15 項）。換回 main 的元件：前兩組 29 項全部失敗，水合的 15 項通過（它們確認加上停用之後水合仍然沒有錯誤）。既有 30 個 DOM 測試檔 462 項通過。
@@ -115,6 +115,27 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **盤點：練習與測驗以外，水合之前就能操作的控制項**（coordinator 轉達的第 2 點；兩個建置的伺服器 HTML，416 頁，數 `button`、`input`、`select`、`textarea`，排除停用的與在停用 fieldset 裡的，依最近一個有名字的祖先分組，分組是大略的）：main 31,771 個，本分支 14,416 個，剩下的分三類：課程頁本身的按鈕（深度切換、側欄、手機列、狀態、訊息）約 8,300 個；程式範例（語言分頁、工具列、寬度與預設值按鈕、複製，以及 103 頁共 990 個「動手改這個範例」的編輯器）約 4,300 個；視覺化、探索器與其他約 1,800 個。沒有拖放的練習；拖曳只出現在一個探索器（data-explorer 的 `onPointerDown`）。這三類是第二個 PR 的範圍。
 - **完整檢查**（合併 main `cf876a7` 之後，head `fe3b9ff` 加上文件，隔離副本）：TypeScript 0 個錯誤；ESLint 0 個錯誤、12 個警告（都在這個分支沒有改的檔案，main 也有）；Vitest 241 個檔案 7,506 項：7,362 passed、0 failed、144 skipped（`python-science` 135 項，本機沒有 numpy，CI 會跑；trials 9 項照舊），Java 的測試有執行（JDK 在 PATH）；Production build 414 頁；完整 E2E 桌機＋手機 **1,083 passed／303 skipped／2 failed**，兩個失敗是 `candidate-integration.spec.ts` 的 D.3-5c、D.3-6d，也就是 main 既有的 #36（開始時負載約 3.6，結束時約 10）。D.3-5b 通過。
 - **沒有涵蓋**：新的兩個 E2E 只在 Chromium 跑（扣住 chunk 用 `page.route`）；Firefox、WebKit 只跑了 FE01、WEB15 那一步；真機、螢幕閱讀器沒有測。自動測試不代表符合任何無障礙規範。
+
+### MIS-4a：MIS15–MIS16（2026-12-12，批次 103，`mis/4-portfolio`，從 main `cf876a7` 開始、併入 main `2d9e299`，384 → 386）
+
+- **兩堂課**：MIS15 資訊安全管理與風險、MIS16 資訊倫理、隱私與法規（管理資訊系統島 14 → 16／20）。只用已建好的引擎階段（CA1、CA2、CA7、CA8），沒有新的能力、活動、引擎階段或套件。規格在 [MIS0](../curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md) §19，實作紀錄在 §20，課程內容在 [INFORMATION_SYSTEMS_ISLAND](../curriculum/INFORMATION_SYSTEMS_ISLAND.md)。**MIS16 待合格的專業人士審閱**（見 KNOWN_ISSUES）。
+- **改到的既有測試**（同樣嚴格）：列舉課程的測試與路由快照加上 MIS15、MIS16（`mis-capability`、`ui-capability`、`regional-world`、`region-overview`、`e2e/case-analysis`）；`mis-capability` 用來示範「沒有對應列」的課由 MIS15 改成 MIS17。路由快照只多了兩個網址（`information-security-management`、`privacy-ethics-and-regulation`），兩種旗標設定都一樣。
+- **撰寫時的檢查**（每堂一個撰寫代理，各自的私有副本）：`validateContent`、發布門檻、`caseContentProblems` 都沒有問題；每個練習的參考答案通過、每個常見錯誤都由它寫的規則抓到；測驗的正確選項不總是最長的。我逐行校對了兩堂課：算術、和 MIS05、MIS06、MIS12、MIS14、CN18、DB19 的前後呼應、風險矩陣的方向（列是可能性、欄是衝擊）。改了兩處和前面課程不一致的敘述（MIS14 沒有寫過「兩位資訊同仁」；「委外交出的是工作，不是責任」是 MIS05 說的），拿掉兩個沒有用到的常數。
+- **在 main `cf876a7` 上的結果**（隔離副本，只設 `LOGIC_ISLAND_REGIONAL_WORLD=1` 的建置，測試程序也設了同一個變數，JDK 在 PATH）：
+  - TypeScript 沒有錯誤；ESLint 0 個錯誤（12 個既有的警告，兩堂新課沒有警告）；建置成功（421 頁）。
+  - Vitest 完整：239 個檔案通過、1 個略過，**7,320 項通過、0 失敗、144 項略過**（Java、科學 Python 由 CI 執行，私有題庫 9 項）。
+  - 完整 E2E（全部 spec，桌機與手機，2 個工作程序）：**1,150 通過、233 略過、3 失敗**，都在 3D 候選頁 `candidate-integration.spec.ts`（本批沒有改）：D.3-5c、D.3-6d（桌機）是既有的 issue #36；D.3-5b（手機）30 秒逾時，是負載敏感的 P1-32，以 1 個工作程序單獨重跑 3 次都通過（連同其他 D.3-5b 測試 30 通過、3 略過）。第一次的輸出與截圖保留在隔離副本外。
+  - 和 main `cf876a7` 的建置比較（同樣只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）：頁面 419 → 421；既有 419 頁的初始 JavaScript **逐位元組相同**（首頁 699,437／221,444 位元組，原始／gzip；`/curriculum`、`/world`、`/regions/cs`、`/learn` 也相同）；靜態檔案只有建置編號的三個 manifest 不同。兩個新頁面載入的程式和 MIS14 完全相同。
+  - 進度文件用 `scripts/curriculum-queue.ts`、`scripts/course-progress.ts` 重算，`--check` 通過。
+- **併入 main `2d9e299`（ML14 #197、ML15 #199）之後的結果**（`9acaf14`，隔離副本，條件同上）：
+  - 建置成功（423 頁）；TypeScript 沒有錯誤；ESLint 0 個錯誤（12 個既有的警告）。
+  - 和 main `2d9e299` 的建置比較：頁面 421 → 423，既有 421 頁的初始 JavaScript 逐位元組相同（首頁、`/curriculum`、`/world`、`/regions/cs`、`/learn` 也相同），只多了兩個新頁面。
+  - Vitest 完整（6 個工作程序）：243 個檔案通過、1 個略過，**7,374 項通過、0 失敗、192 項略過**（Java 與科學 Python 由 CI 執行，私有題庫 9 項）。
+  - 完整 E2E（全部 spec，桌機與手機，2 個工作程序）：**1,166 通過、233 略過、3 失敗**，都不是本批改到的地方：D.3-5c、D.3-6d（桌機）是 issue #36；`/world/cs?stress=glb`（桌機）等畫面穩定時 30 秒逾時，是已知的負載下逾時，以 1 個工作程序單獨重跑 3 次都通過。MIS15、MIS16 的個案練習（每個練習只用鍵盤填入參考解答後通過、375 px 不水平捲動）在桌機與手機都通過。
+  - 進度文件用腳本重算（386／520），`--check` 通過。
+- **Leak scan**（`origin/main..HEAD`，私有題庫唯讀）：併入 main `2d9e299` 之後 46 段文字，沒有找到私有題目的內容（只加了紀錄的最後一個 commit 另外再掃一次）。
+- **用眼睛看過**（建置後的網站，1280 px 淺色與 375 px 深色）：兩堂課都回 200，不水平捲動，沒有 console 錯誤，表格的格子沒有被截斷的文字；MIS15 的 5 × 5 風險矩陣（格狀檢視與文字版，25 格都和分數的區間相同）、MIS16 的法規比較表與「法規內容需要合格的專業人士審閱」的說明都看過。MIS15 有 8 個練習，MIS16 有 6 個。
+- **沒有涵蓋**：Firefox、WebKit、螢幕閱讀器與真機；法規與標準的內容沒有經過專業人士審閱。
 
 ### ML-4c：ENG-ML6a 特徵工程互動與 ML15（2026-12-12，批次 102，`ml/9-features`，疊在 `ml/8-svm` 上、同步到 main `e8b0c8c`（#197），383 → 384）
 - 範圍：引擎階段 ENG-ML6a（`src/lib/ml/features.ts`：日期、詞數、關鍵詞、分箱（等寬／等量）、交互作用、目標編碼（平滑 m、只用訓練列或示範洩漏的全部列）、過濾法／前向選擇／Lasso；`feature-explorer` 四種畫面，由 `ml-entry` 延遲載入），規格 [ML6A_FEATURE_EXPLORER](../curriculum/ML6A_FEATURE_EXPLORER.md)；課程 ML15「特徵工程」（60 分鐘，4 個互動、6 個 Python 範例、6 個互動練習、3 個程式練習、8 題測驗），新單元「特徵工程：做出模型用得上的欄」。
@@ -162,6 +183,16 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 改成看 libsvm 的步數 `n_iter_`：`exact` 的步數要多於預設（213 → 415）；`shuffle:0` 到 `shuffle:3` 四種順序的步數不能全部相同（217、176、225、236）。步數由一開始在相等梯度裡挑哪一列決定，資料加上 10⁻¹³ 的擾動也完全不變，所以在任何處理器上都成立。`tol=1e-8` 時三種方式印出的支援向量數、前四個支援向量與準確率都相同，這一項原本在 x86 就通過。
   - `LOGIC_ISLAND_LIBSVM` 加上 `shuffle:N`（第 N 種順序），課程程式仍用 `shuffle`（第 0 種）。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
+
+### SA-5、SA-6 的合併與 Production 驗證（#198，2026-12-12，main `cf876a7`）
+
+Vercel 在 `cf876a7` 部署完成之後（21:43 UTC），對正式網站（只讀取）檢查，全部通過：
+
+- 檢查程式（桌機、模擬的 iPhone 13、375 px 與 320 px）：302 項。SA17–SA20 都回 200，從 `/curriculum` 連得到，沒有未轉換的 Markdown，每堂都有 10 題測驗；SA17 頁面上有要徑的時程；SA19 的程式可以切換 Java、Python、JavaScript、C++；SA20 的 12 張圖都有文字版，也有建模編輯器；SA17–SA19 不下載編輯器。`/learn` 寫 382 堂。四種寬度都沒有水平捲動，也沒有 console 或頁面錯誤。
+- 沒有改的課同時檢查：SA06、SA08–SA15、MIS04 的編輯器照舊；首頁、`/curriculum`、SA01、SA16、F03、ML11 不下載編輯器。
+- E2E（對正式網站，桌機與手機）：`model-diagram` 40 項通過，涵蓋 SA20 與 SA09–SA11 的回歸；`case-analysis` 裡 SA12、SA14–SA20、島嶼清單與時程探索器（只用鍵盤）20 項通過；`curriculum` 8 項通過。
+- 沒有涵蓋：Firefox、WebKit（只在建置上跑過，見〈CA6 ＋ SA-5、SA-6〉）、螢幕閱讀器與真機。
+
 
 ### CA6 ＋ SA-5、SA-6：時程引擎（CA6）、SA17–SA20（2026-12-12，批次 100，`sa/ca6-engine`，疊在 `sa/md6-engine` 上、同步到 main `2be3b4a`，378 → 382）
 

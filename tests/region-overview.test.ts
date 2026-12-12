@@ -72,6 +72,8 @@ describe('region overview', () => {
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS04', 'MIS05'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS06', 'MIS07', 'MIS08', 'MIS09'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS10', 'MIS11', 'MIS12', 'MIS13', 'MIS14'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
+    // MIS-4a of 2026-12-12: + MIS15–MIS16, on path D alone.
+    expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.some(l => ['MIS15', 'MIS16'].includes(l))).map(p => p.id)).toEqual(['D-enterprise-information-systems']);
     // SA-2a: SA06 is on paths B (軟體工程, 71 → 72 of 86) and D, both in this region.
     expect(cs.paths.filter(p => getLearningPath(p.id)!.lessons.includes('SA06')).map(p => p.id)).toEqual(['B-software-engineering', 'D-enterprise-information-systems']);
     // SA-2b: SA07 is on the same two paths (B: 72 → 73 of 86).

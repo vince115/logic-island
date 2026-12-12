@@ -1122,10 +1122,11 @@
         "MIS13",
         "MIS14"
       ],
-      "commit": "TBD",
+      "commit": "6c301ee",
       "tests": "主導者在檢查副本（main `5215c20`，即 MIS-4a 合併後，加上本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）；ESLint 0 個錯誤（12 個警告都在沒有改的檔案）；Vitest 完整 205 檔 6369 passed／0 failed／9 skipped（第一次執行）；release build（只設 `LOGIC_ISLAND_REGIONAL_WORLD=1`）364 頁（main 359）；E2E `case-analysis`、`case-board-hydration`、`curriculum`、`sql`、`db-activities`、`model-diagram`、`navigation`、`island-interactions` 桌機＋手機（4 個 worker）253 passed／9 skipped／0 failed；`regional-world`（2 個 worker，旗標）38 passed／8 skipped／4 failed，4 項是 main 自 #145 起的 AI 區斷言（「3 座已開放 · 4 座規劃中」與 AI 工程與 MLOps 島「規劃中」，#150 修正），main 本身同樣 4 項，管理資訊系統島的斷言都通過。以 `next start` 開啟本批的建置：MIS10–MIS14 在 1280 與 375 px 都是 200、主控台沒有錯誤、沒有水平捲動，只有 MIS10 下載探索器的 chunk。較早在 #146 合併前的樹上第一次 E2E 246 passed／9 skipped／3 failed：MIS12 兩項是真的錯（兩張卡片前 24 個字相同，選單的無障礙名稱重複），改了內容並在 `mis-capability` 加上每個情境的卡片名稱互不相同的檢查（舊內容會失敗）；`island-interactions` 一項是負載下的逾時，本分支與基準各重跑 12 次都通過。洩題掃描：本批的檔案、提交與建置的課程頁都乾淨。",
       "notes": "MIS-4b：管理資訊系統島再發布供應鏈管理 SCM（以「海風茶飲」的紙杯供應鏈區分物流、資訊流與金流，以本課固定的訂貨規則逐週模擬，重現長鞭效應並比較資訊分享前後各層的放大倍數，比較推式與拉式、JIT 與安全庫存，以教學公式算出安全庫存與再訂購點，說明 SCM 系統、EDI、條碼與 RFID；範例有延後載入的逐週探索器）、資料倉儲與 OLAP（以「海風茶飲」上半年的銷售倉儲區分 OLTP 與 OLAP、ETL 與 ELT、資料倉儲、資料市集與資料湖，設計事實表與維度表的星狀綱要，用 SQL 做切片、切塊、上捲（以 UNION ALL 加上小計）與下鑽；`sql-playground`，資料集 warehouse，島上唯一不用 case-analysis 的課）、商業智慧（BI 架構、從目標設計 KPI、領先與落後指標、依問題選圖、看穿截斷軸與只看合計的誤導、描述到處方四個分析層次；kpi-dashboard）、決策支援系統（以展店決策做假設分析、目標搜尋與敏感度分析，以整數百分比算期望值，以決策樹與風險政策比較三個方案，辨識決策偏誤與 GDSS 的對策）與 IT 治理（以「青石會計事務所」區分治理與管理、業務與 IT 對齊、COBIT 與 ITIL，以 RACI 找出治理缺口，設計績效與合規的指標）；MIS10–MIS13 各 60 分、MIS14 55 分，用 MIS-4a 建好的 CA10 與資料集 warehouse。MIS10 加入單元「企業系統」，新增「資料倉儲與商業智慧」「決策支援」「治理、風險與法規」；已發布 324 → 329（main 已有 CLD-1）。MIS15 起等 CA11，island-capabilities 維持 missing。",
-      "pr": "#158"
+      "pr": "#158",
+      "merged": "232be98"
     },
     {
       "id": 82,
@@ -1146,7 +1147,7 @@
       "lessons": [
         "SA07"
       ],
-      "commit": "TBD",
+      "commit": "381935e",
       "tests": "在隔離副本（main `8d5e695` 的樹＋本批，與合併 MD2 之後的樹相同）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤（12 個警告都在沒有改的檔案，與 MD2 相同）；Vitest 完整 203 檔，6 個 worker，第一次 6335 passed／1 failed／9 skipped（tests/world-review.test.tsx 的 release build 測試 5 秒逾時；單獨執行 MD2 的樹 1448 ms、本批 1422 ms，同樣 6 個 worker 的完整執行 MD2 的樹 6336 passed），第二次 6336 passed／9 skipped；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁；初始 JavaScript 與 MD2 的建置相同（SA07 的頁面同樣 15 個檔案，延後載入的編輯器 chunk 多 34 位元組），CSS 相同；SA07 的 16 張圖在 Chromium 桌機與 375 px 都沒有超出形狀與容器，手機 scrollWidth 375；E2E（model-diagram、case-analysis、curriculum）桌機＋手機 179 passed／1 skipped（既有：剪貼簿只在桌機測），regional-world 的 CS region 4 passed（第一次 Playwright 的環境沒有設世界旗標，四項被略過，補上後重跑）；兩個進度文件以 curriculum-queue 與 course-progress 重新產生並以 --check 確認；洩題掃描乾淨（私有題庫只讀取）。9 題觀念測驗逐題核對答案與解說。",
       "notes": "SA-2b：系統分析與設計島發布流程建模：DFD 與 BPMN（SA07），用 MD2（#144）建好的流程核心：8 段、8 張範例圖、3 個建圖練習（環境圖、第 1 層 DFD、BPMN 訂單處理）、9 題測驗；process-model 改為已實作；課程內容的建構函式搬到 src/lib/model/build.ts；編輯器標題在英文記法名稱前加空格。見 SA0_MODEL_DIAGRAM_CAPABILITY.md §19.11。",
       "pr": "#154",
@@ -1160,7 +1161,7 @@
         "MIS04",
         "MIS08"
       ],
-      "commit": "TBD",
+      "commit": "32786bd",
       "tests": "在隔離副本（SA07 的樹＋本批）執行：TypeScript 0 個錯誤（含 e2e 的 spec）、ESLint 0 個錯誤；受影響的 Vitest 15 個檔案 714 項通過；Vitest 完整執行在沒有其他工作同時執行時 203 個檔案 6,336 項通過（9 項略過；第二次執行的 53 項逾時是我同時在另一個副本跑型別檢查與複製造成的負載，輸出保留）；Production build（只設 LOGIC_ISLAND_REGIONAL_WORLD=1）360 頁，360 頁的初始 JavaScript 都與 SA07 的建置相同；E2E（桌機＋手機 Chromium）183 項通過、1 項跳過（既有：剪貼簿只在桌機測）；洩題掃描乾淨；兩個進度文件以 --check 確認。",
       "notes": "MIS-BPMN：管理資訊系統島的 MIS04、MIS08 升為 1.1.0（升版，不是新課，+0），各加一張 BPMN 範例圖與一個 BPMN 建圖練習（model-diagram 的 MD1、MD2；活動仍是 case-analysis），完成 MIS0 §9.1a 第 1 項的追蹤工作（KNOWN_ISSUES 標為已解決）。scripts/course-progress.ts 的批次可以記錄 upgrades。",
       "pr": "#162",
@@ -1375,7 +1376,9 @@
       ],
       "commit": "45aa952",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 CA6 ＋ SA-5、SA-6 一節。",
-      "notes": "SA-5、SA-6：系統分析與設計島發布 SA17–SA20，同一批建好 case-analysis 的引擎階段 CA6（要徑法、甘特圖與時程探索器、團隊速度；SA0 §28），沒有新的能力或活動。SA17 專案規劃、估算與風險管理（65 分，中級）。SA18 系統建置、版本管理與上線轉換（65 分，進階）。SA19 軟體維護與演進（75 分，進階）。SA20 系統分析與設計島綜合專題（90 分，進階）。兩個新單元：專案、上線與維護，以及綜合專題。已發布 378 → 382，系統分析與設計島 20 堂全部完成（16 → 20／20）；批次編號 100（由協調者分配）。"
+      "notes": "SA-5、SA-6：系統分析與設計島發布 SA17–SA20，同一批建好 case-analysis 的引擎階段 CA6（要徑法、甘特圖與時程探索器、團隊速度；SA0 §28），沒有新的能力或活動。SA17 專案規劃、估算與風險管理（65 分，中級）。SA18 系統建置、版本管理與上線轉換（65 分，進階）。SA19 軟體維護與演進（75 分，進階）。SA20 系統分析與設計島綜合專題（90 分，進階）。兩個新單元：專案、上線與維護，以及綜合專題。已發布 378 → 382，系統分析與設計島 20 堂全部完成（16 → 20／20）；批次編號 100（由協調者分配）。",
+      "pr": "#198",
+      "merged": "cf876a7"
     },
     {
       "id": 101,
@@ -1398,6 +1401,17 @@
       "commit": "482b656",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-4c 一節。",
       "notes": "ML-4c：機器學習島再開放 ML15，用新的引擎階段 ENG-ML6a（ME4）：特徵步驟（日期的星期、週末與月份，詞數，關鍵詞，等寬與等量分箱，兩個因子的乘積，平滑的目標編碼；只從訓練列學，fitOn all 是洩漏的示範）、課程的衍生資料表，與 data-explorer 的 feature 探索器（資料表、比較特徵組合、分箱、目標編碼、特徵選擇），沒有新的能力或活動。ML15 特徵工程（60 分，中級：從日期與文字取出特徵、分箱與交互作用、目標編碼與平滑、目標編碼的洩漏、過濾法、前向選擇與 Lasso）。6 個範例與 3 題程式練習由 CI 以鎖定版本的套件實際執行；引擎另和 KBinsDiscretizer、TargetEncoder、pandas 的 day_of_week、f_regression、前向選擇與 Lasso 比對。新單元「特徵工程：做出模型用得上的欄」。已發布 +1（機器學習島 14 → 15／25）。mapState 仍是 planned。"
+    },
+    {
+      "id": 103,
+      "date": "2026-12-12",
+      "lessons": [
+        "MIS15",
+        "MIS16"
+      ],
+      "commit": "9221e22",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 MIS-4a 一節。",
+      "notes": "MIS-4a：管理資訊系統島發布 MIS15–MIS16（MIS0 §19、§20），只用已建好的引擎階段，沒有新的能力、活動或引擎階段。MIS15 資訊安全管理與風險（60 分，進階）：青石會計事務所為客戶入口網站建立 ISMS；PDCA，資產、威脅、弱點與衝擊，5 × 5 風險矩陣（CA2 決策表、CA7 的 rule 衍生欄、CA8 畫成格狀），SLE、ALE 與控制措施的年淨效益（CA7），RTO、RPO、復原策略的決策表與事件應變。MIS16 資訊倫理、隱私與法規（55 分，中級）：海風茶飲的新版會員 App；倫理分析的步驟，告知、同意、目的限制與最小化，欄位清單與欄位 × 用途矩陣，個資法與 GDPR 在原則層次的比較，智慧財產、資料蒐集與監控，隱私設計。兩堂加入單元「治理、風險與法規」。MIS16 待合格的專業人士審閱（產品負責人的條件，MIS0 §9.1a 第 3 項：只教原則，附來源、法域與範圍、檢視日期與免責說明）。同一批修正資料來源：批次 81 的 commit 由 TBD 改為 6c301ee 並補上 merged，批次 100 補上 pr 與 merged。已發布 384 → 386，管理資訊系統島 14 → 16／20；批次編號 103（101、102 是 ML 的，由協調者分配）。"
     }
   ]
 }
