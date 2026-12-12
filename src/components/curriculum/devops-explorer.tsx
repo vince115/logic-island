@@ -11,6 +11,7 @@ import { evaluateRedact } from '@/lib/devops/logs-check';
 import type { SamplingResult } from '@/lib/devops/sampling';
 import { evaluateSamplingPlan, samplingConstraintTexts } from '@/lib/devops/sampling-check';
 import { evaluateBurnPlan, inMinutes, sloById } from '@/lib/devops/slo-check';
+import { HydrationGate } from './hydration-gate';
 import { BurnFields } from './burn-form';
 import type { DevopsExercise, DevopsLessonContent, HistoryExplorer, RolloutExplorer } from '@/lib/devops/types';
 import { AlertRuleFields } from './alert-rule-fields';
@@ -291,6 +292,7 @@ export function DevopsExerciseBox({ exercise, content }: { exercise: DevopsExerc
       ...exercise.kind === 'sampling-plan' ? { sampled: evaluateSamplingPlan(exercise.sampling, content, values) } : {} });
   };
   return <div className={activities.builder}>
+    <HydrationGate>
     {exercise.kind === 'choice' ? <fieldset className={styles.radios}>
       <legend>選擇答案</legend>
       {exercise.options.map((o, i) => <label key={o.value}><input type="radio" name={`${id}-choice`} checked={values.choice === String(i)} onChange={() => set('choice', String(i))}/><Rich text={o.label}/></label>)}
@@ -337,6 +339,7 @@ export function DevopsExerciseBox({ exercise, content }: { exercise: DevopsExerc
       <button type="button" className={base.primaryButton} onClick={check}><Check size={14} aria-hidden/>檢查答案</button>
       <button type="button" onClick={() => { setValues({}); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>清除</button>
     </div>
+    </HydrationGate>
     <div aria-live="polite">{result && <>
       <p className={activities.verdict} data-ok={result.ok}>{result.ok ? <><Check size={16} aria-hidden/>正確。</> : <><X size={16} aria-hidden/>還沒通過：</>}</p>
       {!result.ok && <ul className={activities.results}>{result.messages.map(m => <li key={m}>{m}</li>)}</ul>}

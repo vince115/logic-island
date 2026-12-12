@@ -77,6 +77,34 @@ describe('quiz verdict after submitting', () => {
     expect(answer(questions, wrong).status).toBe('答對 0／2 題，還差 2 題才通過。');
   });
 
+  // FIX-HYDRATION acceptance (2026-12-12): 「提交答案」 turned into 「重新作答」 in the same button element, so a quick
+  // second press (Enter twice, a double click) submitted the quiz and at once cleared every answer and the score.
+  it('a second press right after submitting keeps the result: Enter twice, or a double click, does not start over', () => {
+    const { status } = answer(questions, q => q.answer);
+    expect(status).toBe('答對 2／2 題，通過！');
+    // Enter twice on the submit button: the second press lands on whatever has focus now.
+    cleanup();
+    render(<Quiz lessonId="ZZ01" questions={questions}/>);
+    const groups = screen.getAllByRole('group');
+    questions.forEach((q, n) => fireEvent.click(within(groups[n]).getAllByRole('radio')[q.answer]));
+    const submit = screen.getByRole('button', { name: '提交答案' });
+    submit.focus();
+    fireEvent.click(submit, { detail: 0 }); // Enter on a button is a click with no pointer (detail 0)
+    const retry = screen.getByRole('button', { name: '重新作答' });
+    expect(document.activeElement, 'focus is not on 重新作答').not.toBe(retry);
+    expect(document.activeElement?.textContent).toBe('答對 2／2 題，通過！');
+    fireEvent.click(document.activeElement!, { detail: 0 });
+    expect(screen.getByRole('status').textContent).toBe('答對 2／2 題，通過！');
+    // A double click: the second click (detail 2) falls on 重新作答, which now stands where 提交答案 stood.
+    fireEvent.click(retry, { detail: 2 });
+    expect(screen.getByRole('status').textContent).toBe('答對 2／2 題，通過！');
+    expect(groups.map(g => g.querySelectorAll('input:checked').length)).toEqual([1, 1]);
+    // A single press of 重新作答 still starts over.
+    fireEvent.click(retry, { detail: 1 });
+    expect(screen.getByRole('status').textContent).toBe('');
+    expect(document.activeElement, 'focus returns to 提交答案').toBe(screen.getByRole('button', { name: '提交答案' }));
+  });
+
   // Real lessons across the archipelagos: CS (A05, D04), AI (AIF01, LLM01, plain answers), design (UI07), web (WEB03,
   // FE03), systems (LNX02, KUB05). All wrong: each verdict names the correct option as the option list renders it; all
   // right: every verdict is 答對了 and the lesson passes.

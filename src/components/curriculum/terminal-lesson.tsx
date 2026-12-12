@@ -7,6 +7,7 @@ import { prompt, run, type Line } from '@/lib/terminal/shell';
 import { activeState } from '@/lib/terminal/ssh';
 import { closesHeredoc, openHeredocs, type OpenHeredoc } from '@/lib/terminal/heredoc-input';
 import { checkTerminalExercise, machineState, profileOf, replay, TERMINAL_LIMITS, type TerminalExample, type TerminalExercise, type TerminalMachine, type TerminalVerdict } from '@/lib/terminal/lesson';
+import { HydrationGate } from './hydration-gate';
 import { shownText } from './pre-text';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
@@ -162,6 +163,7 @@ export function TerminalExerciseBox({ exercise, machines }: { exercise: Terminal
 
   const where = prompt(fs).slice(prompt(fs).indexOf(':') + 1, -1);
   return <div className={activities.builder} data-terminal-exercise={exercise.id}>
+    <HydrationGate>
     <div className={styles.terminal}>
       <div ref={screen} className={styles.screen} role="log" aria-live="polite" aria-label={`${exercise.title}：終端機輸出`}>
         {log.map(entry => <div key={entry.id} className={styles.line} data-kind={entry.kind}>
@@ -186,6 +188,7 @@ export function TerminalExerciseBox({ exercise, machines }: { exercise: Terminal
       {/* E7: during an ssh session, the remote machine's files. */}
       <pre className={styles.tree}>{shownText(machineTree(activeState(fs)).join('\n'))}</pre>
     </details>
+    </HydrationGate>
     <div aria-live="polite">
       {announce && <p className={styles.help}>{announce}</p>}
       {verdict && <>
