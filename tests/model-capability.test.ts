@@ -191,7 +191,7 @@ describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-
     expect(curriculum.lessons.find(l => l.lessonId === 'UX02')).toMatchObject({ capabilities: ['case-analysis', 'model-diagram'], activity: 'case-analysis', lessonStatus: 'complete', version: '1.0.0' });
     const ux02 = curriculum.contents.UX02!;
     expect([ux02.models!.diagrams.map(d => d.diagram.notation), ux02.models!.exercises.map(e => e.solution.notation), !!ux02.cases]).toEqual([['bpmn', 'bpmn'], ['bpmn'], true]);
-    // The blueprint also plans process-model on the UX research island (UX09, UX10 and UX12, still outlines).
+    // The blueprint also plans process-model on the UX research island (UX02, UX09, UX10 and UX12, whose activity here is case-analysis).
     expect(getActivity('process-model')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'ux-research', 'design-systems'] });
     expect(getActivity('process-model')?.accessibility.textAlternative).toContain('BPMN 的池、泳道');
     expect(validateCurriculum(curriculum)).toEqual([]);

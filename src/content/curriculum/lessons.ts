@@ -1155,6 +1155,15 @@ export const UX_SHAPES: Readonly<Record<string, UxShape>> = {
   UX08: uxCase('requirements-board', ['CA1', 'CA2']),
   // A journey map as a stage table (CA1, CA2), its emotion curve from rated stages (CA7, CA8); no drawing (UX0 §4 D2).
   UX09: uxCase('process-model', ['CA1', 'CA2', 'CA7', 'CA8']),
+  // Content sorted into categories, labels diagnosed (CA1), where a link belongs (CA2), and the site map drawn and mended
+  // as a tree of pages three levels deep at most (MD7, §4 D3).
+  UX10: uxCase('process-model', ['CA1', 'CA2', 'MD1', 'MD7'], ['case-analysis', 'model-diagram']),
+  // Cards checked (CA1), open or closed sort or tree test chosen (CA2), pairs grouped together and tree test success
+  // computed (CA7) and read off a bar chart (CA8); the blueprint's data-explorer is the case-analysis activity, as at UX05.
+  UX11: uxCase('data-explorer', ['CA1', 'CA2', 'CA7', 'CA8']),
+  // One person's way through a task: the parts of a flow and its needless steps (CA1), what to do after an error (CA2),
+  // and the sign-up flow with its errors and ways back in UX02's BPMN subset (MD1, MD2; §4 D1 stays: no second notation).
+  UX12: uxCase('process-model', ['CA1', 'CA2', 'MD1', 'MD2'], ['case-analysis', 'model-diagram']),
 };
 export function uxFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   return designFromBlueprint('ux-research', 'a UX research', UX_SHAPES, lessonId, summary, minutes, false, DSY_STAGE_FAMILIES);
@@ -1617,6 +1626,9 @@ const uxResearch: Outline[] = [
   uxFromBlueprint('UX07', '以港灣運動中心的訪談與觀察筆記為例，把筆記拆成一張一件事的便條，由下而上歸成親和圖的主題，替主題寫出說得出意思的名稱，再依證據的多寡寫成研究洞察。', 50),
   uxFromBlueprint('UX08', '以港灣運動中心的研究洞察為例，建立有研究依據的人物誌，分辨有依據的描述、沒有依據的猜測與刻板印象，用 JTBD 描述使用者要完成的工作，不把功能當成需求。', 50),
   uxFromBlueprint('UX09', '以港灣運動中心的家長報名兒童游泳班為例，畫出從知道開課到上完課的旅程，寫出每個階段的行為、接觸點、感受與痛點，以感受分數的情緒曲線找出最值得改善的兩個階段，再把機會配到痛點。', 50),
+  uxFromBlueprint('UX10', '以港灣運動中心的改版網站為例，把內容依主題、任務或對象分類，為導覽項目取看得懂的標籤，分辨全域、區域與頁尾的連結，畫出不超過三層的網站地圖，再修好一張層級太深、放錯位置的地圖。', 55),
+  uxFromBlueprint('UX11', '以港灣運動中心的新導覽為例，準備卡片並依問題選擇開放式、封閉式卡片分類或樹狀測試，從配對比率看出哪些內容該放在一起，以成功率與直接成功率找出找不到的內容，再決定改標籤、搬位置還是加連結。', 50),
+  uxFromBlueprint('UX12', '以港灣運動中心的會員註冊為例，分辨畫面、使用者的動作、決策點與系統的處理，畫出包含錯誤與返回路徑的 User Flow，補好沒有下一步的死路，找出多餘或容易出錯的步驟，決定出錯之後該留在原畫面還是離開。', 55),
 ];
 
 /**
