@@ -1,6 +1,7 @@
 import { COLOR_CELL } from '@/lib/case/contrast-query';
 import { ANY, ruleValue } from '@/lib/case/decision';
 import type { CaseTable, DecisionTable } from '@/lib/case/types';
+import { columnWidth } from './column-width';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 
@@ -32,10 +33,11 @@ function ColorCell({ text }: { text: string }) {
 export function CaseDataTable({ table }: { table: CaseTable }) {
   const numeric = new Set(table.numeric ?? []), derived = new Map((table.derive ?? []).map(d => [d.name, !!d.show])), colors = new Set(table.colors ?? []);
   const columns = table.head.flatMap((h, i) => derived.get(h) === false ? [] : [i]);
+  const head = (c: number) => table.head[c] + (derived.has(table.head[c]) ? COMPUTED : '');
   const cell = (c: number, text: string) => colors.has(table.head[c]) ? <ColorCell text={text}/> : <Rich text={text}/>;
   return <ScrollTable label={table.title}><table className={styles.table}>
     <caption>{table.title}</caption>
-    <thead><tr>{columns.map(c => <th key={c} scope="col">{table.head[c]}{derived.has(table.head[c]) ? COMPUTED : ''}</th>)}</tr></thead>
+    <thead><tr>{columns.map(c => <th key={c} scope="col" style={columnWidth([head(c), ...table.rows.map(r => r[c])])}>{head(c)}</th>)}</tr></thead>
     <tbody>{table.rows.map((row, r) => <tr key={r}>{columns.map((c, k) => k === 0
       ? <th key={c} scope="row">{cell(c, row[c])}</th>
       : <td key={c} style={numeric.has(table.head[c]) ? { textAlign: 'right' } : undefined}>{cell(c, row[c])}</td>)}</tr>)}</tbody>
@@ -60,10 +62,11 @@ export function decisionRuleText(t: DecisionTable, rule: DecisionTable['rules'][
 
 /** A decision table with its text version; `hidden` holds the `rule.field` cells an exercise leaves blank. */
 export function DecisionTableGrid({ table, hidden = new Set() }: { table: DecisionTable; hidden?: ReadonlySet<string> }) {
+  const fields = [...table.conditions, ...table.actions];
   return <figure className={styles.example}>
     <ScrollTable label={table.title}><table className={styles.table}>
       <caption>{table.title}</caption>
-      <thead><tr><th scope="col">條件／動作</th>{table.rules.map(r => <th key={r.id} scope="col">{r.id}</th>)}</tr></thead>
+      <thead><tr><th scope="col" style={columnWidth(fields.map(f => `條件：${f.label}`))}>條件／動作</th>{table.rules.map(r => <th key={r.id} scope="col" style={columnWidth(fields.map(f => decisionCell(table, r, f.id, hidden)))}>{r.id}</th>)}</tr></thead>
       <tbody>
         {table.conditions.map(c => <tr key={c.id}><th scope="row">條件：{c.label}</th>{table.rules.map(r => <td key={r.id}>{decisionCell(table, r, c.id, hidden)}</td>)}</tr>)}
         {table.actions.map(a => <tr key={a.id}><th scope="row">動作：{a.label}</th>{table.rules.map(r => <td key={r.id}>{decisionCell(table, r, a.id, hidden)}</td>)}</tr>)}

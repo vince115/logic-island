@@ -59,6 +59,7 @@ const UI_DONE = lessons.filter(l => l.islandId === 'ui-design').length;
 const IXD_DONE = lessons.filter(l => l.islandId === 'interaction-design').length;
 // UX-1 (2026-12-11): the ux-research island (UX 研究島) opens with UX01–UX04 on case-analysis, between ui-design and interaction-design.
 // UX-2 (2026-12-11): + UX05–UX09, case-analysis alone.
+// UX-3 (2026-12-14): + UX10–UX12; UX10 (site maps, MD7) and UX12 (BPMN) also model-diagram.
 const UX_DONE = lessons.filter(l => l.islandId === 'ux-research').length;
 const DSY_DONE = lessons.filter(l => l.islandId === 'design-systems').length;
 // WEB-1 (2026-11-23): the web foundations island is written in batches with the web-code capability; in the world's order it comes before the systems islands.
@@ -126,7 +127,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
     expect(UI_DONE).toBe(15); // UI-1: UI01–UI04; UI-2a: + UI05–UI06; UI-2b: + UI07–UI09; UI-3: + UI10–UI11; UI-4: + UI12–UI14; UI-5: + UI15 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(ids('UI', UI_DONE));
-    expect(UX_DONE).toBe(9); // UX-1: UX01–UX04; UX-2: + UX05–UX09
+    expect(UX_DONE).toBe(12); // UX-1: UX01–UX04; UX-2: + UX05–UX09; UX-3: + UX10–UX12
     expect(lessons.filter(l => l.islandId === 'ux-research').map(l => l.lessonId)).toEqual(ids('UX', UX_DONE));
     expect(IXD_DONE).toBe(14); // IXD-1a: IXD01–IXD03; IXD-1b: + IXD04–IXD05; IXD-2: + IXD06–IXD10; IXD-3: + IXD11–IXD13; IXD-4: + IXD14 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'interaction-design').map(l => l.lessonId)).toEqual(ids('IXD', IXD_DONE));
@@ -239,7 +240,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'systems-analysis' && !hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual(['SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA13']);
     // MIS-BPMN (1.1.0): MIS04 and MIS08 add BPMN diagrams beside their case exercises.
     // DSY-4: DSY11 (the contribution process in BPMN, process-model, with case exercises). UX-1: UX02 (the design process in BPMN), as MIS04.
-    expect(lessons.filter(l => hasCapability(l, 'model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA20', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
+    expect(lessons.filter(l => hasCapability(l, 'model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA20', 'MIS04', 'MIS08', 'UX02', 'UX10', 'UX12', 'DSY11']);
     // MIS-1: the information-systems lessons follow misFromBlueprint's per-lesson table (MIS_SHAPES) the same way, all the
     // case-analysis activity; SA and MIS are the only islands that declare case-analysis.
     for (const l of lessons.filter(l => l.islandId === 'information-systems')) {
@@ -266,11 +267,11 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'ui-design' && l.capabilities.length > UI_SHAPES[l.lessonId].capabilities.length).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
     expect(lessons.filter(l => l.islandId === 'ui-design' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['UI10', 'case-analysis', 'case-analysis']]);
     // UX-1: the UX research lessons follow uxFromBlueprint's per-lesson table (UX_SHAPES): case-analysis, with no page and no
-    // program code; UX02 adds model-diagram for its BPMN and keeps the case-analysis activity, as MIS04 does.
+    // program code; UX02 and UX12 (BPMN) and UX10 (site maps) add model-diagram and keep the case-analysis activity, as MIS04 does.
     for (const l of lessons.filter(l => l.islandId === 'ux-research')) {
       const shape = UX_SHAPES[l.lessonId], content = curriculum.contents[l.lessonId];
       expect([l.capabilities, l.activity, l.supportedLanguages, l.visualizationType, !!content?.cases, !!content?.models, !!content?.webCode], l.lessonId)
-        .toEqual([shape.capabilities, 'case-analysis', [], 'none', true, l.lessonId === 'UX02', false]);
+        .toEqual([shape.capabilities, 'case-analysis', [], 'none', true, ['UX02', 'UX10', 'UX12'].includes(l.lessonId), false]);
     }
     // IXD-1a: the interaction design lessons follow ixdFromBlueprint's per-lesson table (IXD_SHAPES): both capabilities are
     // each lesson's own (no †), so a lesson declares its row's capabilities and has the content of both; IXD03 is

@@ -5,6 +5,7 @@ import { analyzeSchedule, pathText } from '@/lib/case/schedule';
 import type { ScheduleTask } from '@/lib/case/types';
 import { Gantt } from './gantt';
 import { LoadingGate } from './hydration-gate';
+import { columnWidth } from './column-width';
 import styles from './curriculum.module.css';
 
 /*
@@ -32,7 +33,7 @@ export function ScheduleExplorer({ tasks, title }: { tasks: ScheduleTask[]; titl
     <div className={styles.tableWrap} role="region" aria-label={`${title}：可以改天數的時程表（可左右捲動）`} tabIndex={0}>
       <table className={styles.table}>
         <caption>改變天數之後的時程（★ 是要徑上的工作）</caption>
-        <thead><tr><th scope="col">工作</th><th scope="col">天數</th><th scope="col">最早開始</th><th scope="col">最早完成</th><th scope="col">總浮時</th></tr></thead>
+        <thead><tr><th scope="col" style={columnWidth(run.tasks.map(t => `★ ${t.id} ${t.name}`))}>工作</th>{['天數', '最早開始', '最早完成', '總浮時'].map(h => <th key={h} scope="col" style={columnWidth([h])}>{h}</th>)}</tr></thead>
         <tbody>{run.tasks.map((t, i) => <tr key={t.id}><th scope="row">{t.float ? '' : '★ '}{t.id} {t.name}</th>
           <td><input type="number" inputMode="numeric" min={1} max={MAX} step={1} style={FIELD} aria-label={`${t.id} ${t.name}的天數`} aria-invalid={wrong.includes(tasks[i]) || undefined}
             value={text(tasks[i])} onChange={e => { const { value } = e.target; setTyped(old => ({ ...old, [t.id]: value })); }}/></td>

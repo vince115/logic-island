@@ -131,14 +131,14 @@ describe('the synthetic SA06 lesson (tests/support/model-fixture.ts)', () => {
   });
 });
 
-describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-2c), SA10 and SA11 (SA-3), SA12–SA15 (SA-4), SA20 (SA-6), MIS04 and MIS08 (MIS-BPMN), DSY11 (DSY-4) and UX02 (UX-1) on model-diagram, every other as before', () => {
-  it('only SA06–SA15, SA20, MIS04, MIS08, UX02 and DSY11 declare model-diagram and have models; SA06, SA08–SA13 and SA15 name uml-designer, SA07 and DSY11 process-model, SA14, MIS04, MIS08 and UX02 keep case-analysis, SA20 is challenge-stages; both activities are implemented; the curriculum is valid', () => {
+describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-2c), SA10 and SA11 (SA-3), SA12–SA15 (SA-4), SA20 (SA-6), MIS04 and MIS08 (MIS-BPMN), DSY11 (DSY-4), UX02 (UX-1), UX10 and UX12 (UX-3) on model-diagram, every other as before', () => {
+  it('only SA06–SA15, SA20, MIS04, MIS08, UX02, UX10, UX12 and DSY11 declare model-diagram and have models; SA06, SA08–SA13 and SA15 name uml-designer, SA07 and DSY11 process-model, SA14, MIS04, MIS08, UX02, UX10 and UX12 keep case-analysis, SA20 is challenge-stages; both activities are implemented; the curriculum is valid', () => {
     for (const l of curriculum.lessons) {
-      const uml = ['SA06', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA15'].includes(l.lessonId), sa07 = l.lessonId === 'SA07', mis = ['MIS04', 'MIS08', 'SA14'].includes(l.lessonId), dsy11 = l.lessonId === 'DSY11', ux02 = l.lessonId === 'UX02', sa20 = l.lessonId === 'SA20';
-      expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(uml || sa07 || mis || dsy11 || ux02 || sa20);
+      const uml = ['SA06', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA15'].includes(l.lessonId), sa07 = l.lessonId === 'SA07', mis = ['MIS04', 'MIS08', 'SA14'].includes(l.lessonId), dsy11 = l.lessonId === 'DSY11', ux = ['UX02', 'UX10', 'UX12'].includes(l.lessonId), sa20 = l.lessonId === 'SA20';
+      expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(uml || sa07 || mis || dsy11 || ux || sa20);
       expect(l.activity === 'uml-designer', l.lessonId).toBe(uml);
       expect(l.activity === 'process-model', l.lessonId).toBe(sa07 || dsy11);
-      expect(curriculum.contents[l.lessonId]?.models !== undefined, l.lessonId).toBe(uml || sa07 || mis || dsy11 || ux02 || sa20);
+      expect(curriculum.contents[l.lessonId]?.models !== undefined, l.lessonId).toBe(uml || sa07 || mis || dsy11 || ux || sa20);
     }
     // MIS-BPMN: MIS04 and MIS08 are 1.1.0, their case exercises first (the case-analysis activity) and one BPMN example and one
     // BPMN exercise each, beside the cases they had in 1.0.0.
@@ -160,7 +160,7 @@ describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-
       .toEqual([['bpmn', 'dfd'], ['bpmn', 'dfd'], false]);
     // SA-2c: SA08 is class diagrams (MD3) with the same classes as programs, SA09 sequence diagrams (MD4) with the class
     // diagrams they are compared with; each exercise of SA09 uses one of the two notations, or both (one fixed beside).
-    const notations = (id: 'SA08' | 'SA09' | 'SA10' | 'SA11' | 'SA12' | 'SA13' | 'SA14' | 'SA15' | 'SA20') => { const m = curriculum.contents[id]!.models!; return [[...new Set(m.diagrams.map(d => d.diagram.notation))].sort(), m.exercises.map(e => [e.solution.notation, ...(e.fixed ?? []).map(f => f.diagram.notation)]), !!curriculum.contents[id]!.cases]; };
+    const notations = (id: 'SA08' | 'SA09' | 'SA10' | 'SA11' | 'SA12' | 'SA13' | 'SA14' | 'SA15' | 'SA20' | 'UX10' | 'UX12') => { const m = curriculum.contents[id]!.models!; return [[...new Set(m.diagrams.map(d => d.diagram.notation))].sort(), m.exercises.map(e => [e.solution.notation, ...(e.fixed ?? []).map(f => f.diagram.notation)]), !!curriculum.contents[id]!.cases]; };
     expect(curriculum.lessons.find(l => l.lessonId === 'SA08')).toMatchObject({ capabilities: ['model-diagram', 'program-code'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
     expect(notations('SA08')).toEqual([['class'], [['class'], ['class'], ['class']], false]);
     expect(curriculum.lessons.find(l => l.lessonId === 'SA09')).toMatchObject({ capabilities: ['model-diagram'], activity: 'uml-designer', lessonStatus: 'complete', version: '1.0.0' });
@@ -191,8 +191,13 @@ describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-
     expect(curriculum.lessons.find(l => l.lessonId === 'UX02')).toMatchObject({ capabilities: ['case-analysis', 'model-diagram'], activity: 'case-analysis', lessonStatus: 'complete', version: '1.0.0' });
     const ux02 = curriculum.contents.UX02!;
     expect([ux02.models!.diagrams.map(d => d.diagram.notation), ux02.models!.exercises.map(e => e.solution.notation), !!ux02.cases]).toEqual([['bpmn', 'bpmn'], ['bpmn'], true]);
-    // The blueprint also plans process-model on the UX research island (UX09, UX10 and UX12, still outlines).
-    expect(getActivity('process-model')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'ux-research', 'design-systems'] });
+    // UX-3: UX10 draws two site maps (MD7), UX12 two user flows in UX02's BPMN, both beside their cases.
+    for (const id of ['UX10', 'UX12']) expect(curriculum.lessons.find(l => l.lessonId === id), id).toMatchObject({ capabilities: ['case-analysis', 'model-diagram'], activity: 'case-analysis', lessonStatus: 'complete', version: '1.0.0' });
+    expect(notations('UX10')).toEqual([['sitemap'], [['sitemap'], ['sitemap']], true]);
+    expect(notations('UX12')).toEqual([['bpmn'], [['bpmn'], ['bpmn']], true]);
+    // The blueprint plans process-model on the UX research island too, but UX02, UX09, UX10 and UX12 are published as
+    // case-analysis; UX-3 published the last two, so no lesson there names it any more.
+    expect(getActivity('process-model')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'design-systems'] });
     expect(getActivity('process-model')?.accessibility.textAlternative).toContain('BPMN 的池、泳道');
     expect(validateCurriculum(curriculum)).toEqual([]);
   });
