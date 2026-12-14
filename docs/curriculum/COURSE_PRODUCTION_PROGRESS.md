@@ -132,7 +132,7 @@
 | 115 | 2026-12-14 | DL01、DL02、DL03 | `9a314b5` | #227 | `97794a2` | 見 docs/handoff/TESTING_STATUS.md 的 DL-1（批次 115）一節。 |
 | 116 | 2026-12-14 | DL04、DL05、DL06、DL07 | `98a1971` | #231 | `ea8b0d2` | 見 docs/handoff/TESTING_STATUS.md 的 DL-2（批次 116）一節。 |
 | 117 | 2026-12-14 | GEN03、GEN04、GEN05 | `407d29d` | #234 | `06d35c7` | 見 docs/handoff/TESTING_STATUS.md 的 GEN-2（批次 117）一節。 |
-| 118 | 2026-12-15 | GEN06、GEN07、GEN08 | `undefined` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 GEN-3（批次 118）一節。 |
+| 118 | 2026-12-15 | GEN06、GEN07、GEN08 | `5602e79` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 GEN-3（批次 118）一節。 |
 | 121 | 2026-12-14 | CLD08 | `8a8e362` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 CLD-3b（批次 121）一節。 |
 
 ## 各區域與島嶼
@@ -497,9 +497,9 @@
 | GEN03 | 自編碼器與 VAE | 完成 | 100% | 活動 latent-space | 通過 | `407d29d` | 已發布 |
 | GEN04 | GAN 生成對抗網路 | 完成 | 100% | 活動 training-curves | 通過 | `407d29d` | 已發布 |
 | GEN05 | 擴散模型 | 完成 | 100% | 活動 diffusion-steps | 通過 | `407d29d` | 已發布 |
-| GEN06 | 流模型與 Flow Matching | 完成 | 100% | 活動 diffusion-steps | 通過 | `undefined` | 已完成（待合併） |
-| GEN07 | 擴散取樣器與排程 | 完成 | 100% | 活動 diffusion-steps | 通過 | `undefined` | 已完成（待合併） |
-| GEN08 | CLIP 與圖文對齊 | 完成 | 100% | 活動 embedding-space | 通過 | `undefined` | 已完成（待合併） |
+| GEN06 | 流模型與 Flow Matching | 完成 | 100% | 活動 diffusion-steps | 通過 | `5602e79` | 已完成（待合併） |
+| GEN07 | 擴散取樣器與排程 | 完成 | 100% | 活動 diffusion-steps | 通過 | `5602e79` | 已完成（待合併） |
+| GEN08 | CLIP 與圖文對齊 | 完成 | 100% | 活動 embedding-space | 通過 | `5602e79` | 已完成（待合併） |
 | GEN09 | 文字生成圖像：潛在擴散 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | GEN10 | 條件生成與 Classifier-Free Guidance | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | GEN11 | ControlNet 與結構控制 | 規劃中 | 大綱 | — | — | — | 規劃中 |
