@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Stepper } from '@/components/curriculum/visualizations';
 
@@ -8,6 +8,10 @@ import { Stepper } from '@/components/curriculum/visualizations';
  * 2026-11-22: a step change can disable the focused button (下一步 on the last step, 上一步 and 重來 on the first). A
  * browser then drops focus to the page and the arrow keys and Home stop working, which the network preview's keyboard
  * E2E caught under load. The stepper keeps focus in its group, on the button that still works.
+ *
+ * 2026-12-14: a key pressed right after hydration lost focus the same way (7 of 80 fresh WebKit pages): the buttons
+ * answer from the commit on, the first effect runs a moment later, and it used up the note 「focus was in the group」
+ * before the step had changed.
  */
 afterEach(cleanup);
 function Harness() {
@@ -40,5 +44,16 @@ describe('Stepper keeps keyboard focus in its group', () => {
     other.focus();
     fireEvent.click(button(/重來/));
     expect(document.activeElement).toBe(other);
+  });
+  it('a key that comes between the commit and the first effect moves focus too', () => {
+    // A parent's layout effect runs exactly there: the buttons are in the page and answer, no effect has run yet.
+    function Early() {
+      useLayoutEffect(() => { button(/下一步/).focus(); button(/下一步/).dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })); }, []);
+      return <Harness/>;
+    }
+    render(<Early/>);
+    expect(screen.getByText('步驟 4／4')).toBeTruthy();
+    expect(button(/下一步/).getAttribute('disabled')).not.toBeNull();
+    expect(document.activeElement).toBe(button(/上一步/));
   });
 });

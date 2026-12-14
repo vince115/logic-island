@@ -92,6 +92,7 @@ import { getIsland } from '@/content/world';
  * UX-2 (2026-12-11): + UX05–UX09, case-analysis alone; UX05 and UX09 with CA7 tables and CA8 charts.
  * UX-3 (2026-12-14): + UX10–UX12; UX11 with CA7 tables and a CA8 chart, UX10 (site maps) and UX12 (BPMN) with diagram
  * exercises beside their boards (e2e/model-diagram.spec.ts).
+ * UX-4 (2026-12-14): + UX13 (with wireframe pages and a panel, e2e/webcode-lessons.spec.ts), UX14 and UX15 (the capstone).
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -436,7 +437,7 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     .toEqual([['ui15-x-kinds', 'classify', [13, 3]], ['ui15-x-principles', 'matrix', [12, 7]]]);
   // SA's and MIS's lessons are case-analysis first; among the UI lessons only UI10 is.
   expect(caseLessons.filter(l => l.capabilities[0] === 'case-analysis' && l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(['UI10']);
-  // UX-1: UX01–UX04, UX-2: + UX05–UX09, UX-3: + UX10–UX12, case-analysis first, with no web-code page; the loop above enters every exercise by keyboard.
+  // UX-1: UX01–UX04, UX-2: + UX05–UX09, UX-3: + UX10–UX12, UX-4: + UX13–UX15, case-analysis first; only UX13 has web-code pages; the loop above enters every exercise by keyboard.
   expect(caseLessonsOf('ux-research').map(l => [l.lessonId, l.capabilities, l.activity, curriculum.contents[l.lessonId]!.cases!.exercises.map(e => e.kind)])).toEqual([
     ['UX01', ['case-analysis'], 'case-analysis', ['classify', 'decision-table', 'classify', 'classify', 'matrix']],
     ['UX02', ['case-analysis', 'model-diagram'], 'case-analysis', ['classify', 'order', 'table', 'decision-table']],
@@ -449,7 +450,10 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     ['UX09', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'table', 'classify', 'decision-table']],
     ['UX10', ['case-analysis', 'model-diagram'], 'case-analysis', ['classify', 'classify', 'decision-table']],
     ['UX11', ['case-analysis'], 'case-analysis', ['classify', 'decision-table', 'table', 'table', 'classify']],
-    ['UX12', ['case-analysis', 'model-diagram'], 'case-analysis', ['classify', 'decision-table', 'classify']]]);
+    ['UX12', ['case-analysis', 'model-diagram'], 'case-analysis', ['classify', 'decision-table', 'classify']],
+    ['UX13', ['case-analysis', 'web-code'], 'case-analysis', ['order', 'classify', 'matrix', 'classify']],
+    ['UX14', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'decision-table', 'table', 'order']],
+    ['UX15', ['case-analysis', 'model-diagram', 'visualization'], 'challenge-stages', ['classify', 'classify', 'table', 'classify', 'matrix']]]);
   // IXD-1a: IXD01–IXD03, all with case exercises; among them only IXD03 is case-analysis first. IXD-1b: + IXD04–IXD05.
   // IXD-2: + IXD06–IXD10, all with case exercises; IXD08 is case-analysis first too. IXD-3: + IXD11–IXD13, all with case
   // exercises; IXD12 and IXD13 are case-analysis first too. IXD-4: + IXD14, web-code first, with case exercises and its

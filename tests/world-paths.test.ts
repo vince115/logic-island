@@ -46,12 +46,12 @@ describe('learning paths (F.0)', () => {
     expect(g.requiredPrerequisites).toEqual(['F01', 'F02', 'F03', 'F04', 'F05', 'F07', 'F13']);
     expect(new Set(h.targets.map(prefix))).toEqual(new Set(['UI', 'UX', 'IXD', 'DSY']));
     expect(h).toMatchObject({ requiredPrerequisites: [], lessons: h.targets });
-    // FE-5 published FE15, the last web lesson: path G is learnable; the design islands are still planned.
+    // FE-5 published FE15, the last web lesson: path G is learnable. UX-4 published UX15, the last design lesson: so is path H (56/56).
     expect(g.completion).toMatchObject({ plannedLessons: 0, learnable: true });
-    expect(h.completion.learnable).toBe(false);
+    expect(h.completion).toMatchObject({ lessonCount: 56, completeLessons: 56, plannedLessons: 0, learnable: true });
   });
 
-  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), SA-6 path B (軟體工程), MIS-5 path D (企業資訊系統), the others not yet', () => {
+  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), SA-6 path B (軟體工程), MIS-5 path D (企業資訊系統), UX-4 path H (產品設計), the others not yet', () => {
     expect(path('A-apcs-cs-foundations').completion).toEqual({ lessonCount: 60, completeLessons: 60, plannedLessons: 0, learnable: true, rule: 'all-lessons' });
     // CN20 completes the networks island, the last planned lesson on path C.
     expect(path('C-network-and-systems').completion).toMatchObject({ plannedLessons: 0, learnable: true });
@@ -61,7 +61,7 @@ describe('learning paths (F.0)', () => {
     expect(path('B-software-engineering').completion).toMatchObject({ lessonCount: 86, completeLessons: 86, plannedLessons: 0, learnable: true });
     // MIS-5: MIS20 was path D's (企業資訊系統) last planned lesson (84/84).
     expect(path('D-enterprise-information-systems').completion).toMatchObject({ lessonCount: 84, completeLessons: 84, plannedLessons: 0, learnable: true });
-    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'B-software-engineering', 'C-network-and-systems', 'D-enterprise-information-systems', 'G-frontend-engineering', 'K-fullstack-deployment']);
+    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'B-software-engineering', 'C-network-and-systems', 'D-enterprise-information-systems', 'G-frontend-engineering', 'H-product-design', 'K-fullstack-deployment']);
   });
 
   it('counts the written database lessons as available on every path that has them, and the rest as planned (F.1a)', () => {
