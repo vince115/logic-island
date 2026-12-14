@@ -21,7 +21,9 @@ const HOMES = [[1.2, 0.4], [-1, 1.1], [0.1, -1.4]];
 const points = (() => { const next = mulberry32(7); return Array.from({ length: 24 }, (_, i) => ({ kind: i % 3, at: HOMES[i % 3].map(v => roundTo(v + 0.16 * normal(next), 2)) as [number, number] })); })();
 const pictures = { type: 'diffusion', source: { pictures: signs }, spread: 0.1, levels: 100, stirs: [0], seed: 1 } satisfies Partial<DiffusionExplorer>;
 const BOTH: ScheduleName[] = ['linear', 'cosine'];
-const plane = { source: { points, kinds: ['甲島', '乙島', '丙島'] }, spread: 0.1, levels: 100 } satisfies Partial<DiffusionExplorer>;
+/** Three islands of points on a plane; GEN06 and GEN07 walk to the same ones. */
+export const ISLANDS = { source: { points, kinds: ['甲島', '乙島', '丙島'] }, spread: 0.1 };
+const plane = { ...ISLANDS, levels: 100 } satisfies Partial<DiffusionExplorer>;
 
 export const GEN05: LessonContent = {
   lessonId: 'GEN05',

@@ -265,7 +265,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### LIST-MARKERS：課程頁的清單顯示編號與項目符號
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併，排在 CLD-3b 之後。範圍由 coordinator 於 2026-12-15 決定（加上完成標準、圖表文字版、提示、常見錯誤、參考解答、限制、事實）。
-- 分支與 worktree：`fix/list-markers`，從 main `284a5c5d`（409 堂）開始，2026-12-15 同步 main `959b3477`（#235 合併後，417 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 分支與 worktree：`fix/list-markers`，從 main `284a5c5d`（409 堂）開始，2026-12-15 同步 main `959b3477`（#235 合併後，417 堂）與 `6383a4a0`（#238 合併後，420 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
 - 共用檔案：`curriculum.module.css`、`db-activities.module.css`、`devops-explorer.module.css`、`sql.module.css`（只有清單的樣式）。新增 `e2e/lesson-lists.spec.ts`。
 - 其他工作線要注意：
   - 課程頁的清單現在預設有記號。課文用 `ordered: true` 的清單會顯示 1、2、3，項目的文字不要再自己寫編號；沒有先後的清單不要設 `ordered`。

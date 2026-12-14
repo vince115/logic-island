@@ -107,6 +107,12 @@ describe('diffusion', () => {
     for (let i = 0; i < 4000; i++) { const clean = points.examples[Math.floor(next() * 18)].values.map(v => v + 0.15 * normal(next)), g = guess(points, noised(clean, L, [normal(next), normal(next)]), L).clean; own += squares(g, clean); off += squares(g.map(v => v * 1.1), clean); }
     expect(own).toBeLessThan(off);
   });
+  it('leaves out an example too unlikely to change a sum, and only such a one', () => {
+    const at = { signal: 1, noise: 0.1 }, two = (far: number) => guess({ examples: [{ values: [0] }, { values: [far] }], spread: 0 }, [0], at);
+    // The far one's part is e^(−far² / 0.02): e^−50 stays, e^−72 goes, and neither moves the guess of the near one's share.
+    expect(two(1).shares[1]).toBeGreaterThan(0); expect(two(1).shares[0]).toBe(1);
+    expect(two(1.2).shares).toEqual([1, 0]); expect(two(1.2).clean[0]).toBe(0);
+  });
   it('a step: DDIM keeps the guess and its noise; DDPM has the mean and the variance of the posterior', () => {
     const l = levelsOf({ name: 'linear', levels: 100 }), [from, to] = [l[60], l[50]], x = [0.9, -0.2], g = guess(points, x, from);
     stepDown(g, from, to, 0, []).forEach((v, k) => expect(v).toBeCloseTo(to.signal * g.clean[k] + to.noise * g.noise[k], 12));

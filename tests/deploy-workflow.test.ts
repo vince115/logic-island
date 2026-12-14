@@ -59,15 +59,15 @@ describe('the deployment', () => {
 });
 
 describe('decide.mjs: is there anything to deploy', () => {
-  let repo = '', server: Server, origin = '', online: string | undefined;
+  let repo = '', server: Server, origin = '', online: string | undefined, summary = '';
   const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args], { cwd: repo, encoding: 'utf8' }).trim();
-  const commit = (name: string) => { mkdirSync(path.dirname(path.join(repo, name)), { recursive: true }); writeFileSync(path.join(repo, name), `${Math.random()}`); git('add', '-A'); git('commit', '-qm', name); return git('rev-parse', 'HEAD'); };
+  const commit = (name: string, text = `${Math.random()}`) => { mkdirSync(path.dirname(path.join(repo, name)), { recursive: true }); writeFileSync(path.join(repo, name), text); git('add', '-A'); git('commit', '-qm', name); return git('rev-parse', 'HEAD'); };
   // The script asks for https; here it is given a plain local address through a copy with that one check widened.
   const run = async (sha: string, site = 'production') => {
     const script = path.join(repo, '..', `${path.basename(repo)}.mjs`), out = `${script}.out`;
-    writeFileSync(script, file('scripts/deploy/decide.mjs').replace('/^https:\\/\\/[a-z0-9.-]+$/', '/^http:/')); writeFileSync(out, '');
-    const code = await new Promise<number>(done => execFile(process.execPath, [script, origin, sha, site], { cwd: repo, env: { ...process.env, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: '' } }, e => done(e ? Number(e.code) : 0)));
-    const said = readFileSync(out, 'utf8').trim(); rmSync(script); rmSync(out);
+    writeFileSync(script, file('scripts/deploy/decide.mjs').replace('/^https:\\/\\/[a-z0-9.-]+$/', '/^http:/')); writeFileSync(out, ''); writeFileSync(`${out}.md`, '');
+    const code = await new Promise<number>(done => execFile(process.execPath, [script, origin, sha, site], { cwd: repo, env: { ...process.env, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: `${out}.md` } }, e => done(e ? Number(e.code) : 0)));
+    const said = readFileSync(out, 'utf8').trim(); summary = readFileSync(`${out}.md`, 'utf8'); for (const f of [script, out, `${out}.md`]) rmSync(f);
     return [code, said];
   };
   beforeAll(async () => {
@@ -94,11 +94,36 @@ describe('decide.mjs: is there anything to deploy', () => {
     online = 'not a commit"}]'; expect(await run(docs, 'staging')).toEqual([0, says(true, docs)]);
     expect(await run(site)).toEqual([1, '']);
   });
-  it('carries no old file when the commit, or one before it that is not online yet, says that something is taken down', async () => {
-    const before = commit('src/d.ts'), gone = commit('scripts/deploy/TAKEN_DOWN.md'), later = commit('src/e.ts'), after = commit('src/f.ts');
+  const DOWN = 'scripts/deploy/TAKEN_DOWN.md', table = (words: string, ...rows: string[]) => `${words}\n\n| 日期 | 原因 | PR |\n|---|---|---|\n${rows.map(r => `${r}\n`).join('')}`;
+  it('carries no old file when the commit, or one before it that is not online yet, adds a row to TAKEN_DOWN.md', async () => {
+    const before = commit(DOWN, table('a', '| 2026-12-01 | x | #1 |')), gone = commit(DOWN, table('a', '| 2026-12-01 | x | #1 |', '| 2026-12-02 | y | #2 |')), later = commit('src/e.ts'), after = commit('src/f.ts');
     online = before; expect(await run(gone)).toEqual([0, says(true, gone)]);
     expect(await run(later)).toEqual([0, says(true, later)]);
     online = later; expect(await run(after)).toEqual([0, says(true, after, later)]);
+    // A row whose date is not written as it should be still counts: to keep something online by mistake is the worse error.
+    const odd = commit(DOWN, table('a', '| 2026-12-01 | x | #1 |', '| 2026-12-02 | y | #2 |', '|12/3|z|#3|')); online = after; expect(await run(odd)).toEqual([0, says(true, odd)]);
+  });
+  it('deploys in two steps when TAKEN_DOWN.md is new without a row, explains something else, or loses a row (#236 was deployed in one step for the first of these)', async () => {
+    git('rm', '-q', DOWN); git('commit', '-qm', 'without the file');
+    const none = git('rev-parse', 'HEAD'), empty = commit(DOWN, table('a')), words = commit(DOWN, table('b')), row = commit(DOWN, table('b', '| 2026-12-01 | x | #1 |')), lost = commit(DOWN, table('b'));
+    for (const [from, to] of [[none, empty], [empty, words], [row, lost]]) { online = from; expect(await run(to)).toEqual([0, says(true, to, from)]); }
+  });
+  it('says first in the summary whether it deploys in two steps, in one, or not at all, and why', async () => {
+    const site = commit('src/g.ts'), next = commit('src/h.ts'), docs = commit('docs/i.md'), down = commit(DOWN, table('b', '| 2026-12-09 | z | #9 |'));
+    const heading = async (from: string | undefined, to: string, where?: string) => { online = from; await run(to, where); return summary; };
+    expect(await heading(site, next)).toMatch(new RegExp(`^## Two steps\\n\\n.*1 files of the site changed since ${site}`));
+    expect(await heading(docs, down)).toMatch(/^## One step, without the files of the version before\n\n.*TAKEN_DOWN\.md has a new row/);
+    expect(await heading(undefined, next)).toMatch(/^## One step, .*\n\nNothing is online yet/);
+    expect(await heading(next, docs)).toMatch(/^## No deployment\n\nOnly documents and tests changed/);
+    expect(await heading(site, next, 'staging')).toMatch(/^## Two steps\n\n/);
+    expect(await heading(next, next, 'staging')).toMatch(/^## One step, .*\n\n.*shows this commit already/);
+    expect(await heading('not a commit', next, 'staging')).toMatch(/^## One step, .*\n\n.*no commit of this repository/);
+  });
+  it('TAKEN_DOWN.md keeps its form, so that no row is overlooked: after the head of the table only rows with a date and a reason', () => {
+    const lines = file('scripts/deploy/TAKEN_DOWN.md').trimEnd().split('\n'), head = lines.indexOf('|---|---|---|');
+    expect(lines[head - 1]).toBe('| 日期 | 原因 | PR |');
+    expect(lines.slice(0, head - 1).filter(l => l.startsWith('|'))).toEqual([]);
+    for (const row of lines.slice(head + 1)) expect(row).toMatch(/^\| \d{4}-\d{2}-\d{2} \| [^|]+ \| [^|]* \|$/);
   });
 });
 
