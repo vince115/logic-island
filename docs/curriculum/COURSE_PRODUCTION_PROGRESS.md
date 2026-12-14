@@ -128,7 +128,7 @@
 | 111 | 2026-12-12 | ML22、ML23 | `ecba5eb` | #215 | `a979384` | 見 docs/handoff/TESTING_STATUS.md 的 ML-6d、ML-7a 兩節。 |
 | 112 | 2026-12-12 | ML24、ML25 | `e2980e9` | #220 | `69d909b` | 見 docs/handoff/TESTING_STATUS.md 的 ML-7b、ML-7c 兩節。 |
 | 113 | 2026-12-14 | UX10、UX11、UX12 | `2dd0754` | #226 | `0d3e65e` | 見 docs/handoff/TESTING_STATUS.md 的 UX-3 一節。 |
-| 114 | 2026-12-14 | UX13、UX14、UX15 | `4a240c32` | TBD | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 UX-4 一節。 |
+| 114 | 2026-12-14 | UX13、UX14、UX15 | `4a240c32` | #228 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 UX-4 一節。 |
 | 115 | 2026-12-14 | DL01、DL02、DL03 | `9a314b5` | #227 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 DL-1（批次 115）一節。 |
 
 ## 各區域與島嶼
