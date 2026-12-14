@@ -159,7 +159,7 @@ export const CLD10: LessonContent = {
     {
       id: 'cld10-s-write', title: '設定檔由區塊組成',
       blocks: [
-        { type: 'p', text: 'Terraform 讀取資料夾裡所有的 `.tf` 檔案，檔名與順序都沒有影響，分成幾個檔案是為了好找。語言叫 HCL，基本單位是區塊：開頭的字是種類，後面的引號是標籤，大括號裡是「參數 = 值」。下面兩個檔案包含了三種區塊：' },
+        { type: 'p', text: 'Terraform 讀取資料夾裡所有的 `.tf` 檔案，檔名與順序都沒有影響，分成幾個檔案是為了好找。語言叫 HCL，基本單位是區塊：開頭的字是種類，後面引號裡的字是區塊標籤（和資源的 `tags` 參數是兩回事），大括號裡是「參數 = 值」。下面兩個檔案包含了三種區塊：' },
         { type: 'example', id: 'cld10-blocks' },
         { type: 'table', head: ['區塊', '作用', '範例裡的內容'], rows: [
           ['`terraform`', '這個資料夾對 Terraform 本身的要求', '需要名為 `egret` 的 provider，來源與版本條件'],
@@ -167,7 +167,7 @@ export const CLD10: LessonContent = {
           ['`resource "egret_keypair" "mei"`', '要有的一個資源', '種類是 `egret_keypair`，本地名稱是 `mei`'],
         ] },
         { type: 'p', text: 'provider 是讓 Terraform 認識某一家服務的外掛：`egret_` 開頭的資源種類，都由白鷺雲的 provider 提供。換成真實的雲端，資源的種類與參數都不同，語法與流程則相同。`~> 1.4.0` 的意思是「1.4 系列裡 1.4.0 以上的版本」，所以 `terraform init` 選了 1.4.2，不會自動跳到 1.5.0；選定的版本記在 `.terraform.lock.hcl`。' },
-        { type: 'callout', tone: 'note', title: '資源有兩個名字', text: '`mei` 是本地名稱，只在設定檔裡用，完整的寫法是 `egret_keypair.mei`。`name = "mei-laptop"` 是參數，是雲端帳號裡看得到的名稱。改本地名稱，Terraform 會當成「舊的不要了、要一個新的」；改 `name` 則要看 provider 支不支援改名。兩個名字可以相同，但不要混為一談。' },
+        { type: 'callout', tone: 'note', title: '資源有兩個名字', text: '`mei` 是本地名稱，只有 Terraform 認得（設定檔、計畫與 state），雲端帳號裡看不到，完整的寫法是 `egret_keypair.mei`。`name = "mei-laptop"` 是參數，是雲端帳號裡看得到的名稱。改本地名稱，Terraform 會當成「舊的不要了、要一個新的」；改 `name` 則要看 provider 支不支援改名。兩個名字可以相同，但不要混為一談。' },
       ],
     },
     {
@@ -176,7 +176,7 @@ export const CLD10: LessonContent = {
         { type: 'p', text: '接著寫網站主機與它的固定 IP。`key = egret_keypair.mei.name` 是參照：取用另一個資源的屬性，而不是把 `"mei-laptop"` 再抄一次。`cat > web.tf <<\'EOF\'` 把後面幾行寫進檔案，直到單獨一行的 `EOF`：' },
         { type: 'example', id: 'cld10-first' },
         { type: 'p', text: '寫好之後照順序執行：`fmt` 把縮排與等號對齊（沒有輸出代表原本就整齊），`validate` 檢查語法、參數與參照，`plan` 看會發生什麼，`apply` 執行。`validate` 只看檔案，不會連到帳號，所以它通過不代表套用一定成功，例如名稱已經被別人用掉，要到建立時才知道。' },
-        { type: 'p', text: '設定檔沒有寫先後，`apply` 卻依照金鑰對、虛擬機、固定 IP 的順序建立。因為虛擬機參照了金鑰對，固定 IP 又參照了 `egret_vm.web.id`，Terraform 由這些參照排出相依關係：被參照的先建立。刪除時順序相反。這也是 `(known after apply)` 的由來：虛擬機還沒建立，就不知道它的 ID，要等前一步做完才能填入。' },
+        { type: 'p', text: '設定檔沒有寫先後，`apply` 卻依照金鑰對、虛擬機、固定 IP 的順序建立。因為虛擬機參照了金鑰對，固定 IP 又參照了 `egret_vm.web.id`，Terraform 由這些參照排出相依關係：被參照的先建立。刪除時順序相反。上一課計畫裡的 `(known after apply)` 就是這樣來的：虛擬機還沒建立，就不知道它的 ID，要等前一步做完才能填入。' },
         { type: 'table', head: ['寫法', '結果'], rows: [
           ['`vm = egret_vm.web.id`（參照）', '知道要先有虛擬機；虛擬機換掉時，固定 IP 會跟著改綁到新的那一台'],
           ['`vm = "vm-0001"`（把值抄下來）', 'Terraform 看不出相依關係；重建之後 ID 不同，設定就指向不存在的主機'],
@@ -187,7 +187,7 @@ export const CLD10: LessonContent = {
     {
       id: 'cld10-s-plan', title: '讀懂計畫的四種動作',
       blocks: [
-        { type: 'p', text: '修改設定之後，同一個資源可能有四種結果。計畫以開頭的符號標示：' },
+        { type: 'p', text: '修改設定之後，有變更的資源會是四種動作之一，計畫以開頭的符號標示：' },
         { type: 'table', head: ['符號', '動作', '該注意什麼'], rows: [
           ['`+`', '新增', '名稱與機型是不是你要的；會開始計費'],
           ['`~`', '原地修改，資源還是同一個', '過程會不會中斷服務，例如換機型要停機'],
@@ -197,7 +197,7 @@ export const CLD10: LessonContent = {
         { type: 'p', text: '是原地修改還是重建，由 provider 依照每個參數能不能改來決定，不是由你選擇。下面對同一台 web-1 分別改三個地方，每次看完計畫就改回來：' },
         { type: 'example', id: 'cld10-signs' },
         { type: 'p', text: '改標籤與機型都是 `1 to change`。換映像則出現 `must be replaced`，並且在那個參數後面標出 `# forces replacement`，摘要變成 `1 to add, 1 to change, 1 to destroy`：web-1 刪掉重建，固定 IP 改綁到新的主機。最後把固定 IP 的設定移走，計畫就要刪除它。在設定檔裡，「刪掉區塊」的意思就是「我不要這個資源了」。' },
-        { type: 'callout', tone: 'warning', title: '先看摘要，再看每一個要刪除的資源', text: '讀計畫的第一步，是看最後一行的 `to destroy` 是不是 0。不是 0 的時候，往上找 `must be replaced` 與 `will be destroyed` 的資源，確認它們的資料不需要保留。訂單、使用者上傳的檔案這類資料，本來就不該只放在虛擬機的磁碟上；放在託管資料庫與物件儲存，重建主機才不會變成事故。' },
+        { type: 'callout', tone: 'warning', title: '先看摘要，再看每一個要刪除的資源', text: '讀計畫的第一步，是看 `Plan:` 開頭的摘要，`to destroy` 是不是 0。不是 0 的時候，往上找 `must be replaced` 與 `will be destroyed` 的資源，確認它們的資料不需要保留。訂單、使用者上傳的檔案這類資料，本來就不該只放在虛擬機的磁碟上；放在託管資料庫與物件儲存，重建主機才不會變成事故。' },
       ],
     },
     {
@@ -212,7 +212,7 @@ export const CLD10: LessonContent = {
     {
       id: 'cld10-s-variables', title: '用變數區分環境',
       blocks: [
-        { type: 'p', text: '測試環境與正式環境應該是同一份設定，只有幾個值不同。把會變的值宣告成變數：`variable` 區塊寫型別、說明，以及選填的預設值；設定裡用 `var.名稱` 取用，在字串中間則寫 `${var.名稱}`。每個環境的值放在各自的 `.tfvars` 檔案：' },
+        { type: 'p', text: '測試環境與正式環境應該是同一份設定，只有幾個值不同。把會變的值宣告成變數：`variable` 區塊寫型別、說明與預設值，沒有預設值的變數就一定要給值；設定裡用 `var.名稱` 取用，在字串中間則寫 `${var.名稱}`。每個環境的值放在各自的 `.tfvars` 檔案：' },
         { type: 'example', id: 'cld10-variables' },
         { type: 'p', text: '`env` 沒有預設值，不給值就不能計畫，這是刻意的：忘記指定環境時應該停下來，而不是默默用某一個。`vm_type` 有預設值 micro-1，`dev.tfvars` 不寫就用它，`prod.tfvars` 則改成 std-2。同一個變數在很多地方都給了值時，後面的蓋過前面的：' },
         { type: 'table', head: ['順序', '來源', '適合放什麼'], rows: [
@@ -229,14 +229,14 @@ export const CLD10: LessonContent = {
       blocks: [
         { type: 'p', text: '`output` 區塊把建立之後才知道的值交給人或其他程式。`terraform output` 列出全部，`-raw 名稱` 只印出值本身，沒有引號，適合放進腳本：' },
         { type: 'example', id: 'cld10-output' },
-        { type: 'p', text: '出錯時，訊息會寫出檔案、行號、那一行的內容與原因。最常見的三種：' },
+        { type: 'p', text: '出錯時，訊息會寫出檔案、行號、那一行的內容與原因。常見的有三種，下面是 `validate` 找得到的兩種，第三種在上一節的範例出現過：' },
         { type: 'example', id: 'cld10-errors' },
         { type: 'table', head: ['訊息', '原因', '做法'], rows: [
           ['`Missing required argument`', '少寫了必填的參數', '補上訊息裡的那個參數'],
-          ['`Reference to undeclared resource`', '參照的資源不存在，多半是本地名稱打錯', '和 `resource` 的第二個標籤逐字比對'],
+          ['`Reference to undeclared resource`', '參照的資源不存在，多半是本地名稱打錯', '和 `resource` 的第二個區塊標籤逐字比對'],
           ['`No value for required variable`', '變數沒有預設值，也沒有給值', '加上 `-var-file` 或 `-var`'],
         ] },
-        { type: 'p', text: '前兩種 `validate` 就能發現，不用連到帳號，所以很適合放進合併前的自動檢查：`terraform fmt -check` 與 `terraform validate` 都通過，才進入人工審查計畫的步驟。' },
+        { type: 'p', text: '前兩種 `validate` 就能發現，不用連到帳號，所以很適合放進合併前的自動檢查：先用 `terraform init` 安裝 provider，`terraform fmt -check` 與 `terraform validate` 都通過，才進入人工審查計畫的步驟。' },
         { type: 'callout', tone: 'note', title: '模擬環境的範圍', text: '這裡的 Terraform 比照 1.17 版的指令、格式與錯誤訊息；白鷺雲、它的 provider 與版本是課程虛構的，不會連線。真實的 Terraform 還有迴圈（`count`、`for_each`）、模組、資料來源等語法，這裡用到會回報「模擬環境不支援」；模組留到 CLD11。' },
       ],
     },
@@ -345,7 +345,7 @@ export const CLD10: LessonContent = {
           { commands: [WRITE_WEB, QUIET_INIT, 'terraform plan'], why: '只有計畫，沒有套用：帳號裡還是空的' },
           { commands: [heredoc('web.tf', `${web('"std-2"')}\n${ADDRESS.replace('egret_vm.web.id', '"web-1"')}\n${SITE_IP}`), QUIET_INIT, APPLY], why: '把名稱抄進固定 IP：Terraform 看不出它要等虛擬機，先去建立固定 IP，結果找不到 web-1' },
           { commands: [heredoc('web.tf', `${web('"std-2"').replace('egret_keypair.mei.name', '"mei-laptop"')}\n${ADDRESS}\n${SITE_IP}`), QUIET_INIT, APPLY], why: '金鑰對的名稱寫死了：這次剛好會成功，但設定裡看不出虛擬機需要那組金鑰對' },
-          { commands: [WRITE_WEB, APPLY], why: '新的資料夾還沒有 terraform init：provider 沒有安裝，其他指令都不能執行' },
+          { commands: [WRITE_WEB, APPLY], why: '新的資料夾還沒有 terraform init：provider 沒有安裝，validate、plan、apply 都不能執行' },
           { commands: ['egret keypair import --name mei-laptop --public-key-file ~/.ssh/id_ed25519.pub', 'egret vm create --name web-1 --image ubuntu-24.04 --type std-2 --key mei-laptop --user-data init-web.sh --tag env=prod'], why: '用 egret 建立的主機不在設定檔，也不在 state；之後 Terraform 想建立同名的資源還會失敗' },
         ],
         hints: [
@@ -394,7 +394,7 @@ export const CLD10: LessonContent = {
           { commands: [DECLARE, WITH_VARIABLES, DEV_FILE, PROD_FILE, QUIET_INIT, APPLY], why: '沒有用 -var-file 指定環境：env 沒有預設值，所以停在 No value for required variable' },
           { commands: [DECLARE, WITH_VARIABLES, DEV_FILE, PROD_FILE, QUIET_INIT, 'terraform apply -auto-approve -var-file=dev.tfvars', 'terraform apply -auto-approve -var-file=prod.tfvars'], why: '把 prod 也套用在同一份 state：web-dev 被刪掉換成 web-prod，測試環境不見了' },
           { commands: [DECLARE, DEV_FILE, PROD_FILE, QUIET_INIT, 'terraform apply -auto-approve -var-file=dev.tfvars'], why: '宣告了變數，main.tf 卻沒有用它：不管給什麼值，名稱都是 web-dev' },
-          { commands: [DECLARE, WITH_VARIABLES, DEV_FILE, `printf 'env = "prod"\\n' > prod.tfvars`, QUIET_INIT, 'terraform apply -auto-approve -var-file=dev.tfvars', PROD_PLAN], why: 'prod.tfvars 沒有寫 vm_type：正式環境會用預設的 micro-1，計畫裡只有名稱會變' },
+          { commands: [DECLARE, WITH_VARIABLES, DEV_FILE, `printf 'env = "prod"\\n' > prod.tfvars`, QUIET_INIT, 'terraform apply -auto-approve -var-file=dev.tfvars', PROD_PLAN], why: 'prod.tfvars 沒有寫 vm_type：正式環境會用預設的 micro-1，計畫裡的名稱與標籤會變，機型卻沒有變成 std-2' },
         ],
         hints: [
           '宣告的形式是 `variable "env" {`、`type = string`、`}`；預設值寫 `default = "micro-1"`。',
@@ -405,7 +405,7 @@ export const CLD10: LessonContent = {
       },
       {
         id: 'cld10-ex-remove', title: '刪除一台不再使用的主機', machine: 'cld10-remove-lab',
-        statement: '報表主機 report-1 已經停用，每小時還在計費。請從設定移除它，並用 Terraform 刪除這一台，網站 web-1 與它的固定 IP 不能受影響。刪掉一個資源之後，其他檔案可能還參照著它：`terraform validate` 會指出是哪一行。套用前確認計畫只有 1 個刪除。完成後 `terraform plan` 沒有變更。',
+        statement: '報表主機 report-1 已經停用，每小時還在計費。請從設定移除它，並用 Terraform 刪除這一台，網站 web-1 與它的固定 IP 不能受影響，`outputs.tf` 裡網站的輸出值 `site_ip` 也要保留。刪掉一個資源之後，其他檔案可能還參照著它：`terraform validate` 會指出是哪一行。套用前確認計畫只有 1 個刪除。完成後 `terraform plan` 沒有變更。',
         checks: [
           { kind: 'cloud-vm', name: 'report-1', status: 'terminated' },
           { kind: 'cloud-vm', name: 'web-1', status: 'running', type: 'std-2', staticIp: true, http: { path: '/', status: 200, body: 'Lighthouse Books' } },
@@ -436,13 +436,13 @@ export const CLD10: LessonContent = {
       id: 'cld10-q1', prompt: '設定檔寫著 `resource "egret_vm" "web" { name = "web-1" … }`。固定 IP 的設定要參照這台主機的 ID，正確的寫法是哪一個？',
       options: ['`vm = "web-1"`', '`vm = web.id`', '`vm = egret_vm.web.id`', '`vm = egret_vm.web-1.id`'],
       answer: 2,
-      explanation: '參照的形式是「種類.本地名稱.屬性」，本地名稱是第二個標籤 `web`，不是雲端上的名稱 web-1。寫成 `"web-1"` 只是一段文字，Terraform 看不出相依關係；少了種類的 `web.id` 沒有意義。',
+      explanation: '參照的形式是「種類.本地名稱.屬性」，本地名稱是第二個區塊標籤 `web`，不是雲端上的名稱 web-1。寫成 `"web-1"` 只是一段文字，Terraform 看不出相依關係；少了種類的 `web.id` 沒有意義。',
     },
     {
-      id: 'cld10-q2', prompt: '計畫的最後一行是 `Plan: 1 to add, 1 to change, 1 to destroy.`，而你只打算升級一台主機的機型。套用之前最該做什麼？',
+      id: 'cld10-q2', prompt: '計畫的摘要是 `Plan: 1 to add, 1 to change, 1 to destroy.`，而你只打算升級一台主機的機型。套用之前最該做什麼？',
       options: ['找出標著 `# forces replacement` 的參數，確認為什麼主機要重建', '直接套用，數字加起來是 3 代表三個步驟', '執行 `terraform destroy`，再重新套用', '刪掉 state，讓計畫重新計算'],
       answer: 0,
-      explanation: '升級機型應該是原地修改，`to destroy` 不該是 1。有某個參數造成重建，而重建會失去磁碟上的資料，所以要先找出那個參數，判斷是不是誤改。這三個數字是資源的個數，不是步驟；destroy 與刪 state 都只會讓情況更糟。',
+      explanation: '升級機型應該是原地修改，`to destroy` 不該是 1。有某個參數造成重建，而重建會失去磁碟上的資料，所以要先找出那個參數，判斷是不是誤改。這三個數字是新增、修改、刪除的資源數，重建的主機同時算在新增與刪除裡，不是三個步驟；destroy 與刪 state 都只會讓情況更糟。',
     },
     {
       id: 'cld10-q3', prompt: '`web.tf` 先寫固定 IP，再寫虛擬機，固定 IP 參照虛擬機的 ID。`terraform apply` 會怎麼做？',
@@ -472,7 +472,7 @@ export const CLD10: LessonContent = {
       id: 'cld10-q7', prompt: '部署腳本需要網站的 IP，要放進 `curl http://…/` 裡。最合適的做法是什麼？',
       options: ['從 `terraform.tfstate` 裡用 `grep` 找出來', '把目前的 IP 寫死在腳本裡', '解析 `terraform plan` 的輸出', '宣告 `output`，用 `terraform output -raw 名稱` 取值'],
       answer: 3,
-      explanation: '輸出值是設定對外提供的資料，`-raw` 只印出值本身，可以直接放進其他指令。state 的格式是 Terraform 內部使用的，裡面還有其他敏感的值；寫死的 IP 在重建之後就錯了；沒有變更時，`plan` 的輸出裡根本沒有 IP。',
+      explanation: '輸出值是設定對外提供的資料，`-raw` 只印出值本身，可以直接放進其他指令。state 的格式是 Terraform 內部使用的，裡面還有其他敏感的值；寫死的 IP 換掉之後，腳本就連不到網站；`plan` 的輸出是給人看的，不一定會列出需要的值。',
     },
     {
       id: 'cld10-q8', prompt: '要刪除設定裡的其中一台虛擬機，其他資源都保留。應該怎麼做？',

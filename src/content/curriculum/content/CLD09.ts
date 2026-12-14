@@ -17,7 +17,7 @@ import type { LessonContent } from '../schema';
  * bring back (data on the disk, steps done by hand over ssh). Reading the configuration is enough here: writing HCL,
  * variables and the order of resources are CLD10's. Every transcript output was produced by replaying it on the engine.
  * The exercises start from a folder that was applied before: its state file is built here with the engine's own writer and
- * matches the seeded account (tests/cld09-content.test.ts).
+ * matches the seeded account (tests/cloud-capability.test.ts replays a plan on each of them).
  */
 
 const HOME = '/home/mei', INFRA = `${HOME}/infra`;
@@ -120,7 +120,7 @@ const COMMIT_EVENTS = "git commit -am 'Write the events page on the first boot'"
 
 export const CLD09: LessonContent = {
   lessonId: 'CLD09',
-  motivation: '燈塔書房的 web-1 是梅三個月前用十幾個指令建立起來的，當時順手改了什麼，現在沒有人說得出來。上星期同事為了應付促銷，在命令列把它換成大一倍的機型，促銷結束後忘了改回來，月底帳單才發現；想再開一台一模一樣的測試機時，開出來的主機又和 web-1 差了好幾處。這些問題的共同原因，是「主機應該長什麼樣子」只存在某個人的記憶與指令歷史裡。這一課把它寫進檔案：用 Terraform 的設定檔描述要有哪些資源，讓工具比較「設定」與「實際」的差別，再決定要不要改。你會看到同一份設定執行第二次什麼都不會發生、有人私下改過時計畫會指出來，也會看到哪些東西就算寫成程式碼也救不回來。',
+  motivation: '燈塔書房的 web-1 是梅當初用十幾個指令建立起來的，途中順手改了什麼，現在沒有人說得出來。上個月同事為了應付促銷，在命令列把它換成大一倍的機型，促銷結束後忘了改回來，月底帳單才發現；想再開一台一模一樣的測試機時，開出來的主機又和 web-1 差了好幾處。這些問題的共同原因，是「主機應該長什麼樣子」只存在某個人的記憶與指令歷史裡。這一課把它寫進檔案：用 Terraform 的設定檔描述要有哪些資源，讓工具比較「設定」與「實際」的差別，再決定要不要改。你會看到同一份設定執行第二次什麼都不會發生、有人私下改過時計畫會指出來，也會看到哪些東西就算寫成程式碼也救不回來。',
   sections: [
     {
       id: 'cld09-s-hand', title: '手動設定留下的問題',
@@ -130,7 +130,7 @@ export const CLD09: LessonContent = {
         { type: 'p', text: '除了名稱、編號、位址這些本來就不同的欄位，映像、機型與標籤也不一樣：web-2 是舊的 Ubuntu 22.04，機型是每小時貴 4 元的 mem-2，也沒有標上負責人。兩台主機都正常執行，沒有任何錯誤訊息提醒你。手動設定的風險可以分成三類：' },
         { type: 'table', head: ['風險', '發生的事', '什麼時候才發現'], rows: [
           ['沒有紀錄', '主機為什麼是這個設定、誰改的、改之前是什麼，都沒有留下來', '出問題要查原因時，或建立它的人離職之後'],
-          ['不一致', '測試機與正式機、第一台與第二台各有差異', '「在測試環境明明是好的」'],
+          ['不一致', '測試機與正式機、第一台與第二台各有差異', '正式環境出錯，測試環境卻一切正常的時候'],
           ['不能重建', '主機壞掉或要換區域時，沒有人知道完整的步驟', '最急著要它回來的時候'],
         ] },
         { type: 'p', text: '基礎設施即程式碼（infrastructure as code，IaC）的做法，是把「應該有哪些資源、各是什麼設定」寫成純文字的檔案，和應用程式的原始碼一樣放進版本控制、經過審查，再由工具照著檔案建立與修改資源。重點不只是自動化：檔案本身就是紀錄。' },
@@ -144,7 +144,7 @@ export const CLD09: LessonContent = {
         { type: 'p', text: '第二次執行在匯入金鑰對時失敗，因為金鑰對已經存在。如果第一次執行到一半斷線，腳本也不知道該從哪裡接下去。要讓它每次都能執行，就得在每個動作前面加上「先檢查有沒有」的判斷：有就跳過、設定不同就修改、多出來的要刪除。資源一多，腳本裡大部分的程式都在做這些比較。' },
         { type: 'p', text: '宣告式（declarative）反過來，只寫「最後要是什麼樣子」，由工具比較現況、算出要做哪些動作。Terraform 就是這類工具，它的設定檔副檔名是 `.tf`。下面這份 `main.tf` 描述和腳本相同的東西：' },
         { type: 'example', id: 'cld09-declare' },
-        { type: 'p', text: '這一課只要看得懂設定檔，怎麼寫留到 CLD10。`resource "egret_vm" "web"` 是一台虛擬機，大括號裡是它該有的設定；`terraform init` 準備這個資料夾（安裝操作白鷺雲的外掛，也就是 provider）；`terraform plan` 比較之後列出計畫，`+` 是要新增，`(known after apply)` 是建立之後才知道的值，例如公有 IP。`plan` 只看不做，這時候帳號裡還什麼都沒有。' },
+        { type: 'p', text: '這一課只要看得懂設定檔，怎麼寫留到 CLD10。`resource "egret_vm" "web"` 是一台虛擬機，大括號裡是它該有的設定；`terraform init` 準備這個資料夾（安裝操作白鷺雲的外掛，也就是 provider）；`terraform plan` 比較之後列出計畫，`+` 是要新增，`(known after apply)` 是建立之後才知道的值，例如公有 IP。最後的 `output "web_ip"` 是輸出值，套用之後會把公有 IP 印出來。`plan` 只看不做，這時候帳號裡還什麼都沒有。' },
         { type: 'table', head: ['', '命令式（腳本）', '宣告式（設定檔）'], rows: [
           ['寫的是', '要做的動作與順序', '最後該有的樣子'],
           ['執行第二次', '可能失敗，或多做出一份', '已經符合就什麼都不做'],
@@ -158,9 +158,9 @@ export const CLD09: LessonContent = {
     {
       id: 'cld09-s-idempotent', title: '冪等：執行幾次，結果都一樣',
       blocks: [
-        { type: 'p', text: '`terraform apply` 會先算出計畫、問你要不要執行，回答 `yes` 才動手；`-auto-approve` 略過詢問，適合已經看過計畫的時候。套用之後再執行一次：' },
+        { type: 'p', text: '`terraform apply` 會先算出計畫、問你要不要執行，回答 `yes` 才動手；`-auto-approve` 略過詢問，直接執行當下算出的計畫，只適合練習與開發帳號。套用之後再執行一次：' },
         { type: 'example', id: 'cld09-idempotent' },
-        { type: 'p', text: '第二次 `plan` 的結果是 `No changes.`，第二次 `apply` 是 `0 added, 0 changed, 0 destroyed`，帳號裡仍然只有一台 web-1。同一個操作執行一次和執行很多次，結果都相同，這個性質叫冪等（idempotent）。它的實際好處是：不確定上次有沒有做完，就再執行一次；做到一半失敗，修好原因後再執行一次，已經完成的不會重做。' },
+        { type: 'p', text: '套用之後的 `plan` 是 `No changes.`，第二次 `apply` 是 `0 added, 0 changed, 0 destroyed`，帳號裡仍然只有一台 web-1。同一個操作執行一次和執行很多次，結果都相同，這個性質叫冪等（idempotent）。它的實際好處是：不確定上次有沒有做完，就再執行一次；做到一半失敗，修好原因後再執行一次，已經完成的不會重做。' },
         { type: 'p', text: 'Terraform 怎麼知道 `egret_vm.web` 就是帳號裡的 `vm-0001`？第一次套用時它把這個對應寫進同一個資料夾的 `terraform.tfstate`，稱為 state。每次計畫都有三方：設定檔說該是什麼、state 記得上次做了什麼、帳號現在實際是什麼。`Refreshing state...` 那兩行就是在讀帳號的現況。' },
         { type: 'callout', tone: 'warning', title: '冪等說的是資源，不是主機裡面的一切', text: 'web-1 的初始化腳本只在第一次開機執行（CLD03），第二次 `apply` 不會重跑它，也不會檢查主機裡 nginx 的設定檔有沒有被人改過。Terraform 管的是「有哪些資源、資源的設定」；作業系統裡面的狀態，要靠初始化腳本、映像或組態管理工具處理。' },
       ],
@@ -170,10 +170,10 @@ export const CLD09: LessonContent = {
       blocks: [
         { type: 'p', text: '寫成程式碼之後，還是有人可以直接用 `egret` 或網頁主控台改資源。實際的狀態慢慢離開設定檔描述的樣子，叫做組態漂移（configuration drift）。下面模擬同事在促銷時把 web-1 換成 std-4，又順手開了一台 tmp-1，再由梅執行 `plan`：' },
         { type: 'example', id: 'cld09-drift' },
-        { type: 'p', text: '計畫分成兩段。前一段 `Objects have changed outside of Terraform` 說明有人在 Terraform 以外改過資源，並列出和這份計畫有關的變化（公有 IP 因為停止再啟動而換了）。後一段是要做的動作：`~` 是原地修改，`type = "std-4" -> "std-2"` 表示要把機型改回檔案寫的 std-2。發現漂移之後有兩條路，差別在於哪一邊才是對的：' },
+        { type: 'p', text: '計畫分成兩段。前一段 `Objects have changed outside of Terraform` 說明有人在 Terraform 以外改過資源，但只列出被其他地方參照到的變化：輸出值 `web_ip` 用到公有 IP，而公有 IP 因為停止再啟動而換了，所以列出來；機型沒有被參照，要看後一段。後一段是要做的動作：`~` 是原地修改，`type = "std-4" -> "std-2"` 表示要把機型改回檔案寫的 std-2。發現漂移之後有兩條路，差別在於哪一邊才是對的：' },
         { type: 'table', head: ['情況', '做法'], rows: [
           ['私下的修改是錯的，或只是暫時的', '不動檔案，執行 `apply`，讓實際回到設定的樣子'],
-          ['私下的修改是對的，以後都要這樣', '把檔案改成新的值、經過審查，直到 `plan` 說沒有變更'],
+          ['私下的修改是對的，以後都要這樣', '把檔案改成新的值、經過審查，再執行 `apply`（資源不會動，只把新的值記進 state 與輸出值）'],
         ] },
         { type: 'p', text: '兩條路的終點相同：`plan` 沒有變更。最糟的是兩條都不走，讓差異留著，因為下一個人為了別的事執行 `apply` 時，會連這個差異一起改回去。web-1 換機型要停機，發生在促銷當天就是事故，所以套用之前一定要讀完計畫。' },
         { type: 'p', text: '`-detailed-exitcode` 讓 `plan` 的結束狀態說明結果：0 是沒有變更，1 是執行失敗，2 是有變更。把它放進每天晚上的排程（LNX14），結束狀態是 2 時通知團隊，漂移就不會等到月底的帳單才被發現。' },
@@ -203,13 +203,13 @@ export const CLD09: LessonContent = {
         { type: 'p', text: '新的 web-1 有相同的機型、映像、標籤與首頁，因為這些都寫在檔案裡。但它是另一台虛擬機：ID 與公有 IP 換了，梅之前用 ssh 寫在主機上的 `notes.txt` 也沒有回來。所以「可重建」要分兩類看：' },
         { type: 'table', head: ['', '重建之後', '該怎麼處理'], rows: [
           ['資源的設定（機型、映像、標籤）', '相同', '寫在 `.tf` 裡'],
-          ['主機裡的安裝步驟', '相同', '寫在初始化腳本裡，不要 ssh 進去手動裝'],
+          ['主機裡的安裝步驟', '步驟相同；沒有指定版本的套件，可能裝到較新的版本', '寫在初始化腳本裡，不要 ssh 進去手動裝'],
           ['手動改過的檔案', '消失', '補進初始化腳本，或放進應用程式的部署流程'],
           ['訂單、上傳的圖片等資料', '消失', '放在主機以外：託管資料庫（CLD07）、物件儲存（CLD06），並且備份'],
           ['ID 與臨時的公有 IP', '改變', '用輸出值或固定 IP，不要把位址抄到別處'],
         ] },
-        { type: 'callout', tone: 'warning', title: '正式環境的 destroy', text: '`destroy` 與 `apply` 用的是同一份權限，差別只在計畫的內容。執行前先看最後一行 `Plan: 0 to add, 0 to change, 2 to destroy.`，確認自己在哪一個帳號、哪一個資料夾。正式環境通常把套用的權限只給自動化流程，並且要求另一個人核准計畫；人直接在筆電上 `-auto-approve` 只適合開發帳號。' },
-        { type: 'callout', tone: 'tip', title: '怎麼知道真的能重建？', text: '最可靠的方法是定期真的重建一次：在開發帳號用同一份設定建立一套新的環境，確認網站能用，再刪掉它。第一次做幾乎一定會發現漏掉的手動步驟，最後一個練習就是這種情況。' },
+        { type: 'callout', tone: 'warning', title: '正式環境的 destroy', text: '`destroy` 和 `apply` 一樣先算出計畫再執行，差別只在計畫的內容。執行前先看 `Plan:` 開頭的摘要，例如 `Plan: 0 to add, 0 to change, 2 to destroy.`，確認自己在哪一個帳號、哪一個資料夾。正式環境通常把套用的權限只給自動化流程，並且要求另一個人核准計畫；人直接在筆電上 `-auto-approve` 只適合開發帳號。' },
+        { type: 'callout', tone: 'tip', title: '怎麼知道真的能重建？', text: '最可靠的方法是定期真的重建一次：在開發帳號用同一份設定建立一套新的環境，確認網站能用，再刪掉它。第一次做常常會發現漏掉的手動步驟，最後一個練習就是這種情況。' },
       ],
     },
   ],
@@ -298,6 +298,7 @@ export const CLD09: LessonContent = {
           { command: 'terraform destroy -auto-approve | tail -n 7', output: "  - web_ip = \"203.0.113.10\" -> null\negret_vm.web: Destroying... [id=vm-0001]\negret_vm.web: Destruction complete after 0s\negret_keypair.mei: Destroying... [id=mei-laptop]\negret_keypair.mei: Destruction complete after 0s\n\nDestroy complete! Resources: 2 destroyed." },
           { command: 'egret vm list', output: "ID       NAME   TYPE   IMAGE         STATUS      PUBLIC IP  PRIVATE IP\nvm-0001  web-1  std-2  ubuntu-24.04  terminated  -          -" },
           { command: `${APPLY} | tail -n 5`, output: "Apply complete! Resources: 2 added, 0 changed, 0 destroyed.\n\nOutputs:\n\nweb_ip = \"203.0.113.11\"" },
+          { command: "egret vm show web-1 | grep -E '^(ID|Type|Image|Tags):'", output: "ID:         vm-0002\nType:       std-2 (2 vCPU, 8 GiB, 12.0/hr)\nImage:      ubuntu-24.04 (Ubuntu 24.04 LTS)\nTags:       owner=mei" },
           { command: 'curl -s http://203.0.113.11/', output: "<h1>Lighthouse Books web-1</h1>" },
           { command: `${SSH} ubuntu@203.0.113.11 'ls notes.txt'`, output: "Warning: Permanently added '203.0.113.11' (ED25519) to the list of known hosts.\nls: cannot access 'notes.txt': No such file or directory" },
         ],
@@ -325,7 +326,7 @@ export const CLD09: LessonContent = {
           { commands: ['terraform destroy -auto-approve'], why: 'destroy 刪除設定裡的所有資源，網站也跟著不見了；要讓實際符合設定，用的是 apply' },
         ],
         hints: [
-          '`terraform plan` 的最後一段是要做的動作：找 `~` 開頭的那一行，箭頭左邊是現在的值，右邊是設定檔的值。',
+          '`terraform plan` 的最後一段是要做的動作：找 `~ type` 那一行，箭頭左邊是現在的值，右邊是設定檔的值。',
           '設定檔是對的，所以不用改任何檔案：讓 Terraform 把實際改成設定的樣子就好。',
           '`terraform apply -auto-approve`，再執行一次 `terraform plan` 確認是 `No changes.`。',
         ],
@@ -351,7 +352,7 @@ export const CLD09: LessonContent = {
           { commands: ["printf '.terraform/\\nterraform.tfstate\\n' > .gitignore", TO_STD4, 'git add .', "git commit -m 'Move web-1 to std-4'", APPLY], why: '.gitignore 漏了備份檔：套用之後多出 terraform.tfstate.backup，它同樣是明文的 state' },
         ],
         hints: [
-          '`.gitignore` 一行寫一個規則：資料夾結尾加 `/`，`terraform.tfstate.*` 可以同時涵蓋備份檔。寫完先用 `git status --short` 看還剩下哪些檔案。',
+          '`.gitignore` 一行寫一個規則：資料夾結尾加 `/`，`terraform.tfstate` 自己一行，備份檔再用一行 `terraform.tfstate.*`。寫完先用 `git status --short` 看還剩下哪些檔案。',
           '改機型可以用 `sed -i \'s/std-2/std-4/\' main.tf`，改完用 `git diff` 確認只動到一行。',
           '提交只放 `.gitignore` 與 `main.tf`：`git add .gitignore main.tf`，再 `git commit -m \'說明\'`；最後 `terraform plan`、`terraform apply -auto-approve`。',
         ],
@@ -381,7 +382,7 @@ export const CLD09: LessonContent = {
           '`terraform plan` 裡 `# forces replacement` 標在哪個參數後面？`-/+` 表示先刪除再建立。',
           '`terraform apply -auto-approve` 之後公有 IP 會換，用 `curl -s http://$(terraform output -raw web_ip)/events.html` 確認。',
         ],
-        explanation: '計畫把 `egret_vm.web` 標成 `-/+`：初始化腳本只在第一次開機執行，改了它就只能換一台新的主機，所以 `user_data` 後面寫著 `# forces replacement`。套用之後 vm-0001 被刪除，vm-0002 由新腳本建立，首頁與活動頁都在，而且以後每次重建都會在。用 ssh 再放一次檔案，眼前的網站一樣正常，問題卻留到下一次重建；「只要有一步是手動的，就不算能重建」，所以發現手動步驟時，要修的是程式碼，不是那台主機。',
+        explanation: '計畫把 `egret_vm.web` 標成 `-/+`：初始化腳本只在第一次開機執行，白鷺雲的 provider 因此規定改了它就要換一台新的主機（其他 provider 不一定），`user_data` 後面寫著 `# forces replacement`。套用之後 vm-0001 被刪除，vm-0002 由新腳本建立，首頁與活動頁都在，而且以後每次重建都會在。用 ssh 再放一次檔案，眼前的網站一樣正常，問題卻留到下一次重建；「只要有一步是手動的，就不算能重建」，所以發現手動步驟時，要修的是程式碼，不是那台主機。',
       },
     ],
   },
@@ -399,7 +400,7 @@ export const CLD09: LessonContent = {
       explanation: '實際已經符合設定，計畫是空的，這就是冪等：執行一次和執行很多次的結果相同。因為名稱已經存在而失敗，是命令式腳本的行為；Terraform 靠 state 知道 vm-0001 就是設定裡的 egret_vm.web，所以不會重複建立，也不需要先刪除。',
     },
     {
-      id: 'cld09-q3', prompt: '`terraform plan` 顯示 `~ type = "std-4" -> "std-2"`，而你沒有改過設定檔。這表示什麼？',
+      id: 'cld09-q3', prompt: '`terraform plan` 顯示 `~ type = "std-4" -> "std-2"`，而設定檔從上次套用成功之後沒有人改過。這表示什麼？',
       options: ['有人在 Terraform 以外把實際的機型改成 std-4，套用會改回 std-2', '設定檔寫的是 std-4，套用後會變成 std-2', 'Terraform 建議換成比較便宜的 std-2', '上一次套用失敗了，資源停在一半'],
       answer: 0,
       explanation: '箭頭左邊是現在實際的值，右邊是設定檔要的值。設定檔沒有變，實際卻不同，就是組態漂移。Terraform 不會評估價格，只比較兩邊；接下來要先弄清楚那次修改是不是刻意的，再決定要套用，還是把設定檔改成 std-4。',
@@ -432,7 +433,7 @@ export const CLD09: LessonContent = {
       id: 'cld09-q8', prompt: '測試環境用 `terraform destroy` 全部刪除，隔天再 `terraform apply` 建回來。下列哪一項會和昨天不同？',
       options: ['虛擬機的機型與映像', '初始化腳本安裝的 nginx', '標籤 `owner = "mei"`', '昨天用 ssh 登入後手動修改的設定檔'],
       answer: 3,
-      explanation: '寫在設定檔與初始化腳本裡的東西，重建之後都相同：機型、映像、標籤與安裝的套件。手動登入改的檔案只存在於被刪除的那顆根磁碟上，重建不會帶回來；同樣會消失的還有存在主機上的資料，以及臨時的公有 IP。',
+      explanation: '寫在設定檔與初始化腳本裡的東西，重建時會照著再做一次：機型、映像與標籤相同，nginx 也會重新安裝（腳本沒有指定版本，隔久了可能裝到較新的版本）。手動登入改的檔案只存在於被刪除的那顆根磁碟上，重建不會帶回來；同樣會消失的還有存在主機上的資料，以及臨時的公有 IP。',
     },
   ],
 };
