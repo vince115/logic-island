@@ -71,11 +71,11 @@
 
 1. PR 不部署，只跑 `trials-ci`。`main-protection` 與 `gates` 不變。
 2. main 的 `trials-ci` 整個成功後才考慮部署正式站。`scripts/deploy/decide.mjs` 和線上的 `version.json` 比對：比線上舊的 commit 失敗；同一個 commit，或只改 `docs/`、`tests/`、`e2e/`、`perf/` 與根目錄文件的 commit 不重新建置，`version.json` 仍指向線上網站實際的來源 commit。
-3. 測試站只能手動執行（workflow_dispatch）。
+3. 測試站只能手動執行（workflow_dispatch），可以選擇演練：兩步都做、第一步後停止、兩步後回到第一步。
 4. `site:finish` 是部署前的最後檢查，有任何一項就失敗：檔案數或大小超限、私有檔案、常見格式的金鑰或 Token、建置機器的路徑、含原始碼的 source map、未公開功能的頁面或 RSC 資料、正式站的 canonical 不正確。
 5. 建置的工作沒有 Secrets；Token 只出現在 Wrangler 的步驟，那個工作只安裝鎖定的 Wrangler。
-6. 部署前把被取代的版本（commit 與 Cloudflare version id）寫進執行摘要，供回滾使用。
-7. 部署後跑 `scripts/deploy/smoke.mjs`：版本、頁面、404（含 RSC 資料）、轉址、快取、標頭、GLB、canonical、sitemap、robots。任何一項不符就讓 workflow 失敗；不會自動回滾，由 Coordinator 判斷。
+6. 分兩步部署，讓訪客在新舊交替時不缺檔；理由、等待時間與「立即移除內容」的方法見 [INFRA_CF_02](INFRA_CF_02.md) 第 4 節。第一步的 version id 寫進執行摘要，供回滾使用。
+7. 部署後連續造訪 90 秒，再跑 `scripts/deploy/smoke.mjs`：版本、頁面、404（含 RSC 資料）、轉址、快取、標頭、GLB、canonical、sitemap、robots。任何一項不符就讓 workflow 失敗；不會自動回滾，由 Coordinator 判斷。
 
 **Leak scan 的分工。** CI 沒有私有題庫，建出來的網站也就不含未公開題目，CI 只能檢查第 4 點。與 380 題未公開題目的逐字比對（`pnpm trials:leak-scan`）需要私有題庫，只在使用者的電腦上跑：每個 PR 的 git 歷史由各線掃描，正式站的產物由 Coordinator 在切換與里程碑時掃描。私有題庫不放進 GitHub Actions。
 
@@ -88,7 +88,7 @@
 | Environment `cloudflare-staging`、`cloudflare-production` 的 secret | `CLOUDFLARE_API_TOKEN` | 只有 Workers Scripts 編輯、只限這個帳號 | 使用者 |
 | Repository variable | `CLOUDFLARE_PRODUCTION` | `on` | Coordinator，測試站部署成功後 |
 
-`cloudflare-production` 只允許 main 使用。
+`cloudflare-production` 只允許 main 使用；`cloudflare-staging` 只允許 main 與 `infra/*`。
 
 SEO：正式站的建置知道自己的網址（`LOGIC_ISLAND_SITE_ORIGIN`），每頁有 canonical，並產生 `sitemap.xml` 與 `robots.txt`。測試站沒有 canonical 與 sitemap，所有回應帶 `X-Robots-Tag: noindex`；它的 `robots.txt` 不禁止抓取，因為搜尋引擎要讀得到頁面才看得到 noindex。
 
@@ -180,6 +180,6 @@ Leak scan：上傳前對 `out/` 2,648 個文字檔比對 380 題未公開題目�
 
 ## 10. 回滾
 
-- 內容有問題：`wrangler rollback <version-id> --env production`，或 Cloudflare 後台的 Deployments；再用 revert PR 修正 main。
+- 內容有問題：`wrangler rollback <version-id> --env production`，或 Cloudflare 後台的 Deployments；再用 revert PR 修正 main。version id 用**同一次部署的執行摘要**裡第一步的那一個：它是舊頁面加兩版的檔案，回滾時不會缺檔。回到更早的版本也可以，但交替期間可能短暫缺檔。
 - 流程有問題：把 `CLOUDFLARE_PRODUCTION` 改掉，部署立即停止，線上版本不變。
 - 回到 Vercel：網站程式仍可用 `pnpm build` 在 Vercel 部署，但要等 Vercel 帳號恢復，所以目前**不是**可用的備援。
