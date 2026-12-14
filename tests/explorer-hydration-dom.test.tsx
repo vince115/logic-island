@@ -16,6 +16,7 @@ import { FeatureExplorerView } from '@/components/curriculum/feature-explorer';
 import { HierarchyExplorerView } from '@/components/curriculum/hierarchy-explorer';
 import { MarginExplorerView } from '@/components/curriculum/margin-explorer';
 import { EXPLORER_LOADING } from '@/components/curriculum/ml-parts';
+import { LOADING_BAR } from '@/components/curriculum/hydration-gate';
 import { ErrorExplorerView, MetricExplorerView } from '@/components/curriculum/metric-explorer';
 import { NetworkExplorerView } from '@/components/curriculum/network-explorer';
 import { PcaExplorerView } from '@/components/curriculum/pca-explorer';
@@ -98,6 +99,8 @@ describe('an explorer before and after hydration', () => {
     expect(gates).toHaveLength(1);
     expect(notes).toHaveLength(1);
     expect(gates[0].getAttribute('aria-describedby')).toBe(notes[0].id);
+    // CLICK-LOST-A: what one sees, the same bar for every part; a screen reader has the note.
+    expect([...c.querySelectorAll('[data-loading-bar]')].map(b => [b.textContent, b.getAttribute('aria-hidden'), b.previousElementSibling])).toEqual([[LOADING_BAR, 'true', notes[0]]]);
     for (const el of before) expect(el.matches('fieldset[data-hydration-gate][disabled] :disabled'), el.outerHTML.slice(0, 90)).toBe(true);
     // What there is to read is there: the title and the data's note outside the gate, and a chart or a table with numbers.
     expect(c.querySelector('h3')!.closest('fieldset')).toBeNull();

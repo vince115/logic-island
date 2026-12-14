@@ -5,6 +5,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CaseExerciseBox } from '@/components/curriculum/case-board';
+import { LOADING_BAR } from '@/components/curriculum/hydration-gate';
 import { curriculum } from '@/content/curriculum';
 import { scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
@@ -55,6 +56,8 @@ describe('the server HTML (before hydration)', () => {
     for (const name of ['檢查', '重設']) expect(getByRole(c, 'button', { name }).hasAttribute('disabled'), name).toBe(false);
     const note = document.getElementById(fieldset.getAttribute('aria-describedby')!)!;
     expect(note.textContent).toBe(LOADING);
+    // CLICK-LOST-A: what one sees, the same bar for every part; a screen reader has the note.
+    expect([...c.querySelectorAll('[data-loading-bar]')].map(b => [b.textContent, b.getAttribute('aria-hidden'), b.previousElementSibling])).toEqual([[LOADING_BAR, 'true', note]]);
     expect(fieldset.contains(note)).toBe(false);
     // The status region and the results are outside the fieldset; the status is empty.
     expect(fieldset.contains(statusOf(c))).toBe(false);
@@ -75,6 +78,7 @@ describe('hydrating the server HTML', () => {
     expect(before.disabled).toBe(false);
     expect(before.hasAttribute('aria-describedby')).toBe(false);
     expect(c.textContent).not.toContain(LOADING);
+    expect(c.querySelector('[data-loading-bar]')).toBeNull();
     // Only controls disabled on their own remain so (order: 上移 on the first item, 下移 on the last).
     for (const el of controlsOf(c)) if (el.matches(':disabled')) expect(el.hasAttribute('disabled'), el.outerHTML.slice(0, 80)).toBe(true);
     check(c);

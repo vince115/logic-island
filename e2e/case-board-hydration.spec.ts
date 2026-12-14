@@ -78,7 +78,9 @@ test('載入很慢（CPU ×4、練習的程式晚約 2 秒）：載入前每個�
     await expect.poll(() => held, { message: 'the board chunk is being held' }).toBeGreaterThan(0);
     await expect(b.fieldset).toHaveAttribute('disabled', '');
     await expect(b.check).toBeDisabled();
-    await expect(b.box.getByText(LOADING)).toBeVisible();
+    // The note is for screen readers; what one sees is the bar at the bottom of the window (CLICK-LOST-A).
+    await expect(b.box.getByText(LOADING)).toHaveCount(1);
+    await expect(b.box.locator('[data-loading-bar]')).toBeInViewport();
     await expect(b.fieldset).toHaveAccessibleDescription(LOADING);
     await expect(page.getByText(LOADING)).toHaveCount(cases.exercises.length);
     // Neither a click forced past Playwright's checks nor a click event dispatched in the page does anything.
@@ -134,7 +136,8 @@ test('投資組合（CA11，MIS17）：載入前每個專案的選單都停用�
     const choices = box.getByRole('combobox'), totals = box.getByRole('table', { name: /^你目前選的組合/ }).getByRole('cell');
     await expect.poll(() => held, { message: 'the board chunk is being held' }).toBeGreaterThan(0);
     await expect(choices).toHaveCount(e.items.length);
-    await expect(box.getByText(LOADING)).toBeVisible();
+    await expect(box.getByText(LOADING)).toHaveCount(1);
+    await expect(box.locator('[data-loading-bar]')).toBeInViewport();
     await expect(box.locator('select, input, textarea, button').and(page.locator(':enabled'))).toHaveCount(0);
     // A learner's click and keys on a project's select change nothing.
     const first = choices.first();

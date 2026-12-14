@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DevopsExerciseBox } from '@/components/curriculum/devops-explorer';
 import { ErBuilder } from '@/components/curriculum/er-builder';
-import { EXERCISE_LOADING, QUIZ_LOADING } from '@/components/curriculum/hydration-gate';
+import { EXERCISE_LOADING, LOADING_BAR, QUIZ_LOADING } from '@/components/curriculum/hydration-gate';
 import { LlmExerciseBox } from '@/components/curriculum/llm-explorer';
 import { MlExerciseBox } from '@/components/curriculum/ml-exercise';
 import { ModelEditor } from '@/components/curriculum/model-editor';
@@ -84,6 +84,8 @@ describe('the server HTML (before hydration)', () => {
     const c = container(renderToString(box()));
     const controls = controlsOf(c), notes = noteOf(c, loading);
     expect(notes).toHaveLength(1);
+    // CLICK-LOST-A: what one sees, the same bar for every part; a screen reader has the note.
+    expect([...c.querySelectorAll('[data-loading-bar]')].map(b => [b.textContent, b.getAttribute('aria-hidden'), b.previousElementSibling])).toEqual([[LOADING_BAR, 'true', notes[0]]]);
     expect(controls.length).toBeGreaterThan(0);
     for (const el of controls) {
       expect(el.matches(':disabled'), el.outerHTML.slice(0, 90)).toBe(true);
@@ -113,6 +115,7 @@ describe('hydrating the server HTML', () => {
     expect(controlsOf(c).slice(0, before.length)).toEqual(before);
     expect(c.querySelector('[aria-describedby$="-loading"], [aria-describedby="quiz-loading"]')).toBeNull();
     expect(c.textContent).not.toContain(loading);
+    expect(c.querySelector('[data-loading-bar]')).toBeNull();
     // Only controls disabled on their own remain so.
     for (const el of controlsOf(c)) if (el.matches(':disabled')) expect(el.hasAttribute('disabled'), el.outerHTML.slice(0, 90)).toBe(true);
   });
