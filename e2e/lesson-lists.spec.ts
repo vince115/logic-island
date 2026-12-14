@@ -18,14 +18,18 @@ const SAMPLE = [...new Set(lessons.map(l => l.islandId))].flatMap(island => {
 /**
  * Where the mark of a list's item is drawn, in px from the left edge of the list: the first and the last column of ink
  * between 12 px left of the list and the item's text; null when there is none. A page still moves while its previews
- * grow, so a picture counts only when the item was in the same place before and after it.
+ * grow, and Firefox may paint a moment later than it lays out, so a picture counts only when the next one is the same and
+ * the item has not moved.
  */
 async function mark(page: Page, item: Locator) {
   const place = () => item.evaluate(li => { const r = li.getBoundingClientRect(), list = li.parentElement!.getBoundingClientRect(); return { x: list.left - 12, y: r.top, width: r.left - list.left + 12, height: Math.min(r.height, 29) }; });
   let at = await place(), shot = '';
   await expect(async () => {
     await item.scrollIntoViewIfNeeded();
-    at = await place(); shot = (await page.screenshot({ clip: at })).toString('base64');
+    at = await place();
+    const picture = async () => (await page.screenshot({ clip: at })).toString('base64');
+    shot = await picture();
+    expect(await picture() === shot, 'the same picture twice').toBe(true);
     expect(await place()).toEqual(at);
   }).toPass();
   return page.evaluate(async ({ shot, width }) => {
@@ -35,6 +39,13 @@ async function mark(page: Page, item: Locator) {
     const inked = Array.from({ length: w }, (_, x) => x).filter(x => { for (let y = 0; y < h; y++) if (Math.abs(value(x, y) - value(x, 0)) > 150) return true; return false; });
     return inked.length ? { from: inked[0] * width / w - 12, to: (inked[inked.length - 1] + 1) * width / w - 12 } : null;
   }, { shot, width: at.width });
+}
+/** The list has the style, its first item's mark is drawn, and the mark lies inside the list. */
+async function marked(page: Page, list: Locator, style: 'OL decimal' | 'UL disc', name: string) {
+  expect(await styleOf(list), name).toBe(style);
+  const ink = await mark(page, list.locator('> li').first());
+  expect(ink, `${name}: the mark is drawn`).not.toBeNull();
+  expect(ink!.from, `${name}: inside the list`).toBeGreaterThanOrEqual(0);
 }
 const styleOf = (list: Locator) => list.evaluate(l => `${l.tagName} ${getComputedStyle(l).listStyleType}`);
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -53,8 +64,33 @@ for (const lesson of SAMPLE) test(`${lesson.lessonId}：課文的清單有順序
       expect(ink, `${name}: the mark is drawn`).not.toBeNull();
       expect(ink!.from, `${name}: inside the list`).toBeGreaterThanOrEqual(0);
     }
+    await marked(page, page.getByRole('region', { name: '學習進度', exact: true }).getByRole('listitem').filter({ hasText: '讀完本課內容' }).locator('..'), 'UL disc', `${lesson.lessonId} ${width} px 完成標準`);
+    // On purpose: the contents are links to the page's own sections, and a number would read as a lesson's or a section's.
+    expect(await styleOf(page.getByRole('navigation', { name: '本課內容', exact: true }).locator('ol')), '本課內容').toBe('OL none');
     expect(await overflow(page), `${lesson.lessonId} ${width} px`).toBeLessThanOrEqual(0);
   }
+});
+
+/** The text versions of the figures, one lesson for each figure that has a list: their lines are sentences without an order. */
+const TEXTS: [figure: string, lesson: string, list: (page: Page) => Locator][] = [
+  ['模型圖', 'SA07', page => page.locator('main figcaption').filter({ hasText: '（文字版）' }).locator('> ul').first()],
+  ['ER 圖', 'DB08', page => page.locator('main figcaption').filter({ hasText: '實體「' }).locator('> ul').first()],
+  ['決策表', 'SA16', page => page.locator('main figcaption').filter({ hasText: '表示執行這個動作' }).locator('> ul').first()],
+  ['決策表的格狀檢視', 'MIS18', page => page.locator('main figcaption').filter({ hasText: '格子是那一組條件執行的動作' }).locator('> ul').first()],
+];
+for (const [figure, id, find] of TEXTS) test(`${id}：${figure}的文字版一行一個項目符號`, async ({ page }) => {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/curriculum/${lessons.find(l => l.lessonId === id)!.slug}`);
+    await marked(page, find(page), 'UL disc', `${id} ${width} px ${figure}`);
+    expect(await overflow(page), `${id} ${width} px`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('循序圖的文字版自己寫了 1、2、3，不再加記號（SA20）', async ({ page }) => {
+  await page.goto(`/curriculum/${lessons.find(l => l.lessonId === 'SA20')!.slug}`);
+  const list = page.locator('main figcaption').getByRole('list').filter({ hasText: '1. 「' }).first();
+  expect(await styleOf(list)).toBe('UL none');
 });
 
 test('編號有兩位數也不會被切掉；排序題的項目只有項目符號，編號只出現在參考解答（MIS18）', async ({ page }) => {

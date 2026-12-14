@@ -86,9 +86,11 @@
   line-height: 1.7;
   color: var(--muted);
 }
+/* A sequence diagram's text version writes its own numbers and takes the bullets off (model-sequence-view.tsx). */
 .erText ul {
   margin: 4px 0 0;
   padding-left: 20px;
+  list-style: disc;
 }
 .erEmpty {
   margin: 10px 0 0;
