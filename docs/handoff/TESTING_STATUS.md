@@ -154,6 +154,12 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **全套檢查**：併入 main `2b4940c0`（#214 之後，398 堂）：`tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；Vitest 8,381 passed、0 failed、271 skipped（多數是 `python-science`：本機沒有 numpy，由 CI 跑）。其中 `deploy-workflow.test.ts` 的 7 項是補上隔離副本缺的 `wrangler.jsonc` 之後單獨跑的。瀏覽器與速度的量測是在併入 main 之前的最後版本上做的；併入之後由 GitHub 的完整 e2e 檢查。
 - **GitHub 的完整 e2e**（`workflow_dispatch`，`a3e012a2`，run 49236291545）：1,251 passed、303 skipped、4 failed。`preview-focus.spec.ts` 的 FE15 桌機（5.8 秒）與手機（7.4 秒）都通過。失敗的 4 項是地圖鏡頭的測試（`candidate-integration.spec.ts` 125、179、209 與 `hex-camera.spec.ts` 313），main 上也失敗（前 3 項在 main `98f9041c` 的同一天 run 49228713798；`hex-camera` 313 那一次通過，main `1ab7df2d` 的 run 48972430708 失敗），由 `fix/map-e2e`（#217）處理；#217 自己的完整 e2e（run 49235236404）唯一的失敗就是 FE15 手機。
   - 最後版本 `ad1d9ac9`（run 49244895528）：1,267 passed、303 skipped、4 failed。FE15 桌機 8.3 秒、手機 8.1 秒通過；失敗的是同樣 4 項地圖測試，這個提交的基準在 #217 之前。
+- **main 的完整 E2E**（2026-12-14，`afc47a72`，run 49253604710）：8 片都成功，1,291 passed、0 failed、309 skipped。`preview-focus.spec.ts`（含 CPU 降速 6 倍的 FE15）與 `check-turns.spec.ts` 在桌機與手機都通過。
+- **正式站驗收**（2026-12-14，`https://logic-island.vince115.workers.dev`，測試前後的 `version.json` 都是 `afc47a72`；Chromium 桌機 1440 px 與模擬手機）：
+  - FE15 各 10／10：通過、未通過、頁面 6 秒不回應、測試跑太久、等不會發生的事，五種都連按兩次，只檢查一次；檢查途中改答案、重設（正常速度與 CPU 降速 6 倍）、離開再回來。兩種逾時都是「沒有檢查完」，不算答錯也不算通過；過期的結果不覆寫；輸入、焦點與預覽都恢復；主控台沒有新錯誤。降速 6 倍、途中改答案之後再檢查，桌機 1.9 秒、手機 2.5 秒完成。
+  - 共用同一檢查流程的課（FE12、FE15、WEB13、UI12、IXD05、RWD05）各 8／8。
+  - 第一次在桌機執行有 2 項失敗，是驗收測試寫錯：結果列的選取範圍太寬，連說明清單也選到；把「等不會發生的事」當成逾時，這種測試依設計是「未通過」。改正測試後兩種裝置整份重跑，產品沒有改。
+  - 沒有測：真機；攔截載入的測試（`exercise-hydration.spec.ts`）不適用遠端網站，只在上面的 main E2E 通過。
 - 沒有涵蓋：真機、安裝版的 Safari 與 Firefox、螢幕閱讀器、本機的完整 E2E。CPU 降速只有 Chromium 有。裝置慢到第一輪超過 6 秒時，正確的答案仍然檢查不完，畫面會說明原因。
 
 ### issue #36：3D 地圖的 E2E 在軟體繪圖上也測得準，兩層檢查（2026-12-12～14，`fix/map-e2e`，+0）
@@ -263,6 +269,9 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **和 main 比較建置**：428 頁的文字完全相同；每一頁的初始 JavaScript 與 CSS 大小相同（396 堂課的頁面壓縮後差 2 B）；延後載入的建模編輯器 200,605 → 209,188 B（gzip 60,652 → 63,198）。
 - **全套檢查**（只有提交的檔案的隔離副本）：`tsc` 0；ESLint 0 errors、12 warnings（和 main 相同）；Vitest 266 個檔案 7,862 passed、0 failed、254 skipped（需要 Python 科學套件或私有題庫的檢查，由 CI 執行）；build 428 頁。洩題掃描 clean。
 - **併入 main `e558bb12`（#217 之後，398 堂）再檢查一次**（2026-12-14）：`tsc` 0；ESLint 0 errors、12 warnings；build 430 頁；Vitest 278 個檔案 8,401 passed、0 failed、271 skipped；既有的建圖 E2E（`e2e/model-diagram.spec.ts`，不含網站地圖的步驟）桌機與手機 Chromium、桌機與手機 WebKit、桌機 Firefox 100／100；洩題掃描 clean。
+- **併入 main `69d909b5`（#220 之後，400 堂）並加上網站圖示**（2026-12-14）：`src/app/favicon.ico`（16、32、48 px）與 `icon.svg`，用頁首既有的圖形與強調色（KNOWN_ISSUES）。`tests/site-icon.test.tsx` 3 項，沒有檔案時失敗；`e2e/navigation.spec.ts` 加一項：首頁、課程頁、404 頁連到圖示，兩個檔案都載得到。
+  - `tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；build 434 頁（含新的 `/icon.svg`）；Vitest 285 個檔案 8,500 passed、0 failed、283 skipped（需要鎖定版本的 Python 科學套件或私有題庫，由 CI 執行）；正式站用的靜態匯出成功，`out/` 有 `favicon.ico` 與 `icon.svg`，首頁與 404 頁連到它們；洩題掃描 clean。
+  - 瀏覽器（桌機與手機 Chromium）：`navigation`、`curriculum`、`island-interactions`、`model-diagram`、`phone-controls` 255 passed、9 skipped、2 failed。失敗的是同一項在兩個裝置：〈AI 群島入口〉仍期待機器學習島「部分開放」，該島在 #220 已經全部開放。main 自己的 E2E（run 49259248937）也失敗在同一行，和這個分支無關，已通知 coordinator。
 
 ### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點（2026-12-12，`fix/focus`，從 main `3f2c4372` 開始，+0）
 

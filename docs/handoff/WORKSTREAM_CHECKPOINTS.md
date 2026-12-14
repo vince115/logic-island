@@ -273,7 +273,8 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 和最初同意時不同的地方：原本是檢查等正在載入的預覽，最多一輪（10 秒）；慢的裝置上預覽的載入比一輪久，等完仍會同時進行，所以改成檢查不等、預覽讓出（coordinator 2026-12-12 原則同意，附四項條件）。
 - 共用檔案：`src/lib/webcode/lesson.ts`（結果多了 `unfinished`、`late`，`WebRunner` 多了 `signal`）、`frame.ts`、`tests-frame.ts`、`src/components/curriculum/webcode-lesson.tsx`、`webcode-controls.tsx`、`webcode-tests.tsx`、`e2e/preview-focus.spec.ts`、`e2e/webcode-lessons.spec.ts`。新增 `src/lib/webcode/turns.ts`、`tests/webcode-turns.test.ts`、`e2e/check-turns.spec.ts`。
   - 其他工作線要注意：課程頁上新的沙箱框架（預覽或檢查）要用 `askTurn`／`checkInTurn` 取得輪次，在框架開始之前的大量工作放進 `outsideChecks`。
-- 下一步：ENG-MD7（`ux/md7-sitemap`，PR 排在這個 PR 與 #220 之後）。
+- **已合併**：#221，main `afc47a72`（2026-12-14）。main 的完整 E2E 與正式站驗收都通過，FE15 由 coordinator 標為已解決（TESTING_STATUS〈FIX-CHECK-TURNS〉）。
+- 下一步：ENG-MD7（`ux/md7-sitemap`，PR 在 #220 之後）。
 
 ## 已完成的工作流（2026-12-08 以前）
 
