@@ -130,7 +130,7 @@
 | 113 | 2026-12-14 | UX10、UX11、UX12 | `2dd0754` | #226 | `0d3e65e` | 見 docs/handoff/TESTING_STATUS.md 的 UX-3 一節。 |
 | 114 | 2026-12-14 | UX13、UX14、UX15 | `4a240c32` | #228 | `57e098f` | 見 docs/handoff/TESTING_STATUS.md 的 UX-4 一節。 |
 | 115 | 2026-12-14 | DL01、DL02、DL03 | `9a314b5` | #227 | `97794a2` | 見 docs/handoff/TESTING_STATUS.md 的 DL-1（批次 115）一節。 |
-| 116 | 2026-12-14 | DL04、DL05、DL06、DL07 | `undefined` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 DL-2（批次 116）一節。 |
+| 116 | 2026-12-14 | DL04、DL05、DL06、DL07 | `98a1971` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 DL-2（批次 116）一節。 |
 
 ## 各區域與島嶼
 
@@ -432,10 +432,10 @@
 | DL01 | 神經網路基礎 | 完成 | 100% | 活動 nn-forward | 通過 | `9a314b5` | 已發布 |
 | DL02 | 激活函數與損失函數 | 完成 | 100% | 活動 nn-forward | 通過 | `9a314b5` | 已發布 |
 | DL03 | 梯度下降 | 完成 | 100% | 活動 gradient-descent | 通過 | `9a314b5` | 已發布 |
-| DL04 | 計算圖與連鎖律 | 完成 | 100% | 活動 backprop-graph | 通過 | `undefined` | 已完成（待合併） |
-| DL05 | 反向傳播 | 完成 | 100% | 活動 backprop-graph | 通過 | `undefined` | 已完成（待合併） |
-| DL06 | 從零實作多層感知器 | 完成 | 100% | 活動 training-curves | 通過 | `undefined` | 已完成（待合併） |
-| DL07 | 權重初始化與梯度消失 | 完成 | 100% | 活動 training-curves | 通過 | `undefined` | 已完成（待合併） |
+| DL04 | 計算圖與連鎖律 | 完成 | 100% | 活動 backprop-graph | 通過 | `98a1971` | 已完成（待合併） |
+| DL05 | 反向傳播 | 完成 | 100% | 活動 backprop-graph | 通過 | `98a1971` | 已完成（待合併） |
+| DL06 | 從零實作多層感知器 | 完成 | 100% | 活動 training-curves | 通過 | `98a1971` | 已完成（待合併） |
+| DL07 | 權重初始化與梯度消失 | 完成 | 100% | 活動 training-curves | 通過 | `98a1971` | 已完成（待合併） |
 | DL08 | PyTorch 入門 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | DL09 | PyTorch 模型與訓練迴圈 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | DL10 | PyTorch 資料集與 DataLoader | 規劃中 | 大綱 | — | — | — | 規劃中 |
