@@ -17,6 +17,7 @@ import type { SqlValue } from '@/lib/sql/engine';
 import { terminalContentProblems, type TerminalLessonContent } from '@/lib/terminal/lesson';
 import { llmContentProblems, llmExplorers, type LlmLessonContent } from '@/lib/llm/lesson';
 import { isNetwork, isSurface } from '@/lib/ml/deep';
+import { isGraph, isTraining } from '@/lib/ml/learn';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
 import { devopsContentProblems } from '@/lib/devops/check';
@@ -177,6 +178,8 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer',
   // ENG-DL1: the same capability's network and activation explorers (DE1) and loss surfaces (DE2), the deep-learning island's.
   'nn-forward', 'gradient-descent',
+  // ENG-DL2: the same capability's computational graphs and backpropagation (DE3), and training in the browser (DE4).
+  'backprop-graph', 'training-curves',
   // MD1 (SA-0b): the model-diagram capability's first activity (process-model comes with MD2).
   // UI-0c: the UI design island's hierarchy and grouping lessons (UI02, UI03): pages whose design values the learner sets.
   'uml-designer', 'visual-hierarchy',
@@ -278,12 +281,14 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   // ENG-ML8a: the same capability's metric and error explorers (ME6).
   'metric-explorer': 'ml-explorer',
   // ENG-DL1: the same capability's network, activation and loss-surface explorers (DE1, DE2).
-  'nn-forward': 'ml-explorer', 'gradient-descent': 'ml-explorer' };
+  'nn-forward': 'ml-explorer', 'gradient-descent': 'ml-explorer',
+  // ENG-DL2: the same capability's graph, backpropagation and training explorers (DE3, DE4).
+  'backprop-graph': 'ml-explorer', 'training-curves': 'ml-explorer' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
-/** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md; DE1 and DE2: nn-forward and gradient-descent, DL1A_NETWORK_SURFACE_ENGINE.md). */
-export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent'] as const satisfies readonly LessonActivity[];
+/** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md; DE1 and DE2: nn-forward and gradient-descent, DL1A_NETWORK_SURFACE_ENGINE.md; DE3 and DE4: backprop-graph and training-curves, DL2A_GRAPH_TRAINING_ENGINE.md). */
+export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves'] as const satisfies readonly LessonActivity[];
 /** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a); otherwise it stands alone. */
 const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer'];
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
@@ -1038,6 +1043,9 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   // ENG-DL1: likewise for networks and for loss surfaces.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isNetwork) !== (lesson.activity === 'nn-forward')) fail('has a network or activation explorer exactly when its activity is nn-forward');
   if (content.ml && !mlCapstone && content.ml.explorers.some(isSurface) !== (lesson.activity === 'gradient-descent')) fail('has a surface explorer exactly when its activity is gradient-descent');
+  // ENG-DL2: likewise for graphs and for trainings.
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isGraph) !== (lesson.activity === 'backprop-graph')) fail('has a graph or backpropagation explorer exactly when its activity is backprop-graph');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isTraining) !== (lesson.activity === 'training-curves')) fail('has a training explorer exactly when its activity is training-curves');
   if (content.ml && !mlCapstone && content.ml.explorers.some(isTree) !== (lesson.activity === 'decision-tree-explorer')) fail('has a tree or ensemble explorer exactly when its activity is decision-tree-explorer');
   if (!hasProgramCode(lesson)) return [...problems, ...validateDatabaseContent(lesson, content)];
   // AIF-0: a trace shows a language the lesson teaches (PL15's JavaScript trace is one of its languages).
