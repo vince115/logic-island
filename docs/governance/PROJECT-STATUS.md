@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `98f9041c`（396／520；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `2b4940c0`（398／520；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -19,11 +19,11 @@
 | 區域 | 規劃 | 已實作＝可互動＝已合併＝已部署 | 尚未完成 | 完成% | 缺的引擎與依賴 |
 |---|---|---|---|---|---|
 | 程式與資訊群島（CS） | 160 | 160 | 0 | 100% | —（2026-12-12 結案；限制見 [CS-REGION-CLOSURE](CS-REGION-CLOSURE.md) §4） |
-| AI 人工智慧群島（AI） | 160 | 50 | 110 | 31.3% | ML22、ML23 進行中；ML24 起的探索器；DL：訓練曲線；DL08–DL10 需 PyTorch（D-16）；AG：agent trace（需 LLM10）；LLM04 需 DL18；GEN03 需 DL01；OPS05 需 DL08 |
+| AI 人工智慧群島（AI） | 160 | 52 | 108 | 32.5% | ML24、ML25 在 #220；DL：訓練曲線；DL08–DL10 需 PyTorch（D-16）；AG：agent trace（需 LLM10）；LLM04 需 DL18；GEN03 需 DL01；OPS05 需 DL08 |
 | 數位設計群島（Design） | 56 | 50 | 6 | 89.3% | UX10、UX15 需 MD7（UX11–UX14 依編號等待） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
 | 系統與雲端工程群島（SYS） | 89 | 81 | 8 | 91.0% | CLD08–CLD15：E42 terraform、E43 tf-state、RTO 欄位 |
-| **合計** | **520** | **396** | **124** | **76.2%** | |
+| **合計** | **520** | **398** | **122** | **76.5%** | |
 
 ### 島嶼數的計法
 
@@ -37,7 +37,7 @@
 | CS | 系統分析與設計（SA） | 20／20 | 0 | 全島完成（2026-12-12） |
 | CS | 管理資訊系統（MIS） | 20／20 | 0 | 全島完成（2026-12-12）；MIS16 標示「待專業人士審閱」（D-19） |
 | AI | AI 基礎（AIF） | 20／20 | 0 | 全島完成 |
-| AI | 機器學習（ML） | 21／25 | ML22–ML25（4） | ML22（批次 111）、ML23 進行中 |
+| AI | 機器學習（ML） | 23／25 | ML24、ML25（2） | 在 #220（批次 112） |
 | AI | 深度學習（DL） | 0／25 | 25 | 缺訓練曲線；DL01 的先修已滿足；DL08–DL10 需 PyTorch（D-16） |
 | AI | 大型語言模型（LLM） | 3／25 | 22 | llm-explorer 已備妥；LLM04 需 DL18 |
 | AI | 生成式 AI（GEN） | 2／20 | 18 | 已備妥；GEN03 需 DL01 |
@@ -131,6 +131,8 @@
 | #212 | MIS20；分類題的顯示順序 | 396 | `2ac1bc6` | success | success | 通過；CS 全區 160 堂 0 失敗 |
 | #216 | INFRA-CF-01：靜態輸出與 Cloudflare 部署流程 | 396 | `1ab7df2` | success | 停用 | 測試站通過 |
 | #218 | INFRA-CF-01：部署前檢查、SEO、不部署舊版 | 396 | `98f9041` | success | 停用 | Cloudflare 正式站首次部署；396 堂全站掃描通過 |
+| #215 | ML22、ML23 | 398 | `a979384` | success | 停用 | 自動部署成功；課程驗收由 ML 線進行 |
+| #214 | FIX-LOAD-GATES：載入完成前停用控制項 | 398 | `2b4940c` | 見 GitHub | 停用 | 由 UX 線進行 |
 
 - 2026-12-11 探測：`/`、`/curriculum`、`/regions/cs`、`/regions/ai`、`/regions/design`、`/regions/web`、`/regions/sys` 皆 200；`/trials` 404（旗標關，符合預期）。`45e0ef9` 的 gates 與 Vercel 都是 success。
 

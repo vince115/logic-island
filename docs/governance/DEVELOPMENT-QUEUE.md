@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `98f9041c`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `2b4940c0`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -32,7 +32,7 @@
 | E2E-36 | Platform／3D | P1 | issue #36：Main Full E2E 的 3D 地圖失敗，含 `hex-camera.spec.ts:313` 的自動旋轉速度。先找根本原因；可以改正不合理的時間契約，但要證明效能要求沒有變弱；不得只靠加長逾時、重試、略過或刪除測試。若是 CI 環境的限制，提出有證據的測試分層。目標：可信的綠色 Main Full E2E | CS 區結案（完成） | md2-engine（`local_9e4c6903`） | 調查中，還沒有修改 |
 | FIX-LOAD-GATES | Platform／UX | P1 | 載入完成前就能操作的控制項：全站 14,339 個，A 必修 2,803（輸入 1,662、同區按鈕 746、「我已讀完」395）、B 無害 3,994、C 導覽與外觀 7,542、D ML 探索器 0。只改共用元件，規則測試涵蓋全部課程，停用說明不得造成位移。一併查 FE15 檢查在慢速裝置超過 6 秒、正確答案被列為「未通過」的原因（不得只加長上限） | #210（已合併） | v2（`local_69365bc6`） | 分類已核可，實作中，`fix/load-gates` |
 
-**整合順序（2026-12-14，正式站已部署，合併恢復）**：#215（ML22、ML23）→ #214（FIX-LOAD-GATES）→ #217（E2E-36，需 Mac GPU 紀錄）→ FE15 → ML24、ML25 → `ml-python` 並行化 → MD7、UX10–UX15。依賴、CI 或衝突不同時由 Coordinator 調整。FE15 的逾時問題**尚未解決**。
+**整合順序（2026-12-14，正式站已部署，合併恢復）**：#215（ML22、ML23，已合併）→ #214（FIX-LOAD-GATES，已合併）→ #217（E2E-36，需 Mac GPU 紀錄）→ FE15 → ML24、ML25（#220）→ `ml-python` 並行化 → MD7、UX10–UX15。依賴、CI 或衝突不同時由 Coordinator 調整。FE15 的逾時問題**尚未解決**。
 
 各線之後的順序：
 
