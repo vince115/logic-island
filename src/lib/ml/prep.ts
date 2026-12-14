@@ -54,7 +54,8 @@ const common = (values: readonly Cell[], order: readonly string[]): string => {
   return best;
 };
 
-function fit(c: MlColumn, values: readonly Cell[], spec: PrepSpec): Fitted {
+/** What a feature learns from these values of it: the fill, then (for numbers) the scale of the filled values. */
+export function fitColumn(c: MlColumn, values: readonly Cell[], spec: Pick<PrepSpec, 'missing' | 'scale'>): Fitted {
   if (c.type === 'category') return { column: c.id, type: 'category', fill: common(values, c.values), categories: c.values.filter(v => values.includes(v)) };
   const known = values.filter((v): v is number => typeof v === 'number');
   const fill = spec.missing === 'median' ? median(known) : mean(known);
@@ -79,7 +80,7 @@ export function prepare(d: MlDataset, spec: PrepSpec): Prepared {
   const split = splitRows(kept, spec.split);
   // Fitted in table order, so the sums do not depend on the shuffle.
   const source = [...spec.fitOn === 'all' ? kept : split.train].sort((a, b) => a - b);
-  const fitted = spec.features.map(f => fit(columnOf(d, f), source.map(r => rows[r][at(f)]), spec));
+  const fitted = spec.features.map(f => fitColumn(columnOf(d, f), source.map(r => rows[r][at(f)]), spec));
   const columns = fitted.flatMap(f => {
     const label = columnOf(d, f.column).label;
     return f.type === 'number' || spec.encode === 'ordinal' ? [{ id: f.column, label }] : f.categories.map(v => ({ id: `${f.column}=${v}`, label: `${label}＝${v}` }));
