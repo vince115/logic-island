@@ -130,7 +130,7 @@
 | 113 | 2026-12-14 | UX10、UX11、UX12 | `2dd0754` | #226 | `0d3e65e` | 見 docs/handoff/TESTING_STATUS.md 的 UX-3 一節。 |
 | 114 | 2026-12-14 | UX13、UX14、UX15 | `4a240c32` | #228 | `57e098f` | 見 docs/handoff/TESTING_STATUS.md 的 UX-4 一節。 |
 | 115 | 2026-12-14 | DL01、DL02、DL03 | `9a314b5` | #227 | `97794a2` | 見 docs/handoff/TESTING_STATUS.md 的 DL-1（批次 115）一節。 |
-| 116 | 2026-12-14 | DL04、DL05、DL06、DL07 | `98a1971` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 DL-2（批次 116）一節。 |
+| 116 | 2026-12-14 | DL04、DL05、DL06、DL07 | `98a1971` | #231 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 DL-2（批次 116）一節。 |
 
 ## 各區域與島嶼
 
