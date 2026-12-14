@@ -12,6 +12,8 @@ import { PART_FAILED } from '@/components/curriculum/part-boundary';
  * A lesson for each way a part is loaded: ML07 the explorers behind ml-entry.tsx, and the file of ml-entry itself; DB05
  * the SQL checker, DB11 and DB14 the database explorers, SA06 the diagram editor, UI07 the design panel, IXD01 the
  * switcher of a preview's states.
+ *
+ * A file can also fail late, when someone is already reading: the rest of the page stays as they had it.
  */
 const LESSONS = ['ML07', 'DB05', 'DB11', 'DB14', 'SA06', 'UI07', 'IXD01'].map(id => lessons.find(l => l.lessonId === id)!);
 
@@ -73,6 +75,26 @@ test('IXD01：「狀態切換」缺少時，預覽照常執行，只是不能切
     await p.close();
   }
   expect(seen, '有一個檔案是狀態切換').toBe(true);
+});
+
+test('ML07：檔案很晚才確定缺少時，讀到一半的人不受影響：打開的提示、焦點與位置都不變', async ({ page }) => {
+  const lesson = LESSONS[0], files = await partFiles(page, lesson);
+  let give!: () => void;
+  const late = new Promise<void>(r => { give = r; });
+  await page.route(u => files.includes(u.pathname), async r => { await late; await r.fulfill({ status: 404, body: '' }); });
+  await page.goto(`/curriculum/${lesson.slug}`, { waitUntil: 'commit' });
+  // A hint of an exercise far down the page, below the explorers that are going to fail.
+  const hint = page.locator('main details').last(), summary = hint.locator('summary');
+  await summary.click();
+  await expect(hint).toHaveAttribute('open', '');
+  await summary.evaluate(e => { e.scrollIntoView({ block: 'center', behavior: 'instant' }); e.focus({ preventScroll: true }); });
+  const node = await hint.elementHandle(), top = (await summary.boundingBox())!.y;
+  give();
+  await expect(page.locator('main').getByRole('alert').filter({ hasText: PART_FAILED }).first()).toBeAttached({ timeout: 30_000 });
+  expect(await node!.evaluate(e => e.isConnected), '沒有重畫整頁').toBe(true);
+  await expect(hint).toHaveAttribute('open', '');
+  await expect(summary).toBeFocused();
+  await expect.poll(async () => Math.abs((await summary.boundingBox())!.y - top)).toBeLessThanOrEqual(1);
 });
 
 test('「重新整理頁面」：檔案回來之後，那個部分就正常了', async ({ page }) => {

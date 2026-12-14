@@ -20,9 +20,19 @@ import styles from './curriculum.module.css';
  */
 export const PART_FAILED = '這個部分沒有載入成功（可能是網路中斷），課文與這一課的其他部分照常可以使用。';
 
+/**
+ * 「重新整理頁面」, when pressed and only then. The page preloads the files of its parts, and WebKit (Safari) keeps a
+ * preloaded script that failed: however often the page is loaded again it does not ask for the file, whatever the headers
+ * of the answer said. Asked for once by fetch(), it lets go; a file that is there comes from the browser's cache.
+ */
+export async function again(reload = () => window.location.reload()) {
+  await Promise.all([...document.querySelectorAll<HTMLLinkElement>('link[rel=preload][as=script]')].map(async l => { try { await fetch(l.href, { signal: AbortSignal.timeout(5000) }); } catch {} }));
+  reload();
+}
+
 /** What stands in the place of a part that did not arrive; the case boards say it in words of their own (case-lazy.tsx). */
 export const PartFailed = ({ children = PART_FAILED }: { children?: string }) => <div role="alert" className={styles.vizControls}><p>{children}</p>
-  <button type="button" className={styles.secondaryButton} onClick={() => window.location.reload()}>重新整理頁面</button></div>;
+  <button type="button" className={styles.secondaryButton} onClick={() => void again()}>重新整理頁面</button></div>;
 
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };

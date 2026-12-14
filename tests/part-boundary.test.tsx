@@ -4,10 +4,10 @@ import { act, lazy, type ComponentType } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { alone, PART_FAILED, PartFailed } from '@/components/curriculum/part-boundary';
+import { again, alone, PART_FAILED, PartFailed } from '@/components/curriculum/part-boundary';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ''; });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); document.body.innerHTML = ''; document.head.innerHTML = ''; });
 
 const Missing: ComponentType<{ name: string }> = () => { throw new Error('Failed to load chunk'); };
 const There: ComponentType<{ name: string }> = ({ name }) => <p>探索器 {name}</p>;
@@ -46,6 +46,28 @@ describe('a part that fails alone', () => {
     await act(async () => { fail(new Error('Failed to load chunk')); await Promise.resolve(); });
     expect(c.querySelector('[role=alert]')?.textContent).toContain(PART_FAILED); expect(c.textContent).not.toContain('探索器 甲');
     expect(c.querySelector('h2')).toBe(h2); expect(c.querySelector('details')).toBe(hint); expect(hint.open).toBe(true); expect(document.activeElement).toBe(button);
+  });
+});
+
+describe('「重新整理頁面」', () => {
+  const FILES = ['/_next/static/chunks/a.js', '/_next/static/chunks/b.js'], asked = () => vi.mocked(fetch).mock.calls.map(c => new URL(String(c[0])).pathname);
+  const preloads = () => { document.head.innerHTML = FILES.map(f => `<link rel="preload" as="script" href="${f}">`).join('') + '<link rel="preload" as="font" href="/f.woff2">'; };
+  it('asks once for each file the page preloads, then reloads: WebKit keeps a preloaded file that failed and would not ask again', async () => {
+    preloads(); const reload = vi.fn(), give: (() => void)[] = [];
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<void>(r => { give.push(r); })));
+    const done = again(reload);
+    expect(asked()).toEqual(FILES);
+    give[0](); await new Promise(r => setTimeout(r));
+    expect(reload, 'one of the two is still on its way').not.toHaveBeenCalled();
+    give[1](); await done;
+    expect(reload).toHaveBeenCalledTimes(1); expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it('reloads once even if the files cannot be had (no network)', async () => {
+    preloads(); const reload = vi.fn(); vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    await again(reload); expect(reload).toHaveBeenCalledTimes(1); expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it('a notice that only stands there asks for nothing', async () => {
+    preloads(); vi.stubGlobal('fetch', vi.fn()); await show(<PartFailed/>); expect(fetch).not.toHaveBeenCalled();
   });
 });
 
