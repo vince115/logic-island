@@ -269,9 +269,10 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **和 main 比較建置**：428 頁的文字完全相同；每一頁的初始 JavaScript 與 CSS 大小相同（396 堂課的頁面壓縮後差 2 B）；延後載入的建模編輯器 200,605 → 209,188 B（gzip 60,652 → 63,198）。
 - **全套檢查**（只有提交的檔案的隔離副本）：`tsc` 0；ESLint 0 errors、12 warnings（和 main 相同）；Vitest 266 個檔案 7,862 passed、0 failed、254 skipped（需要 Python 科學套件或私有題庫的檢查，由 CI 執行）；build 428 頁。洩題掃描 clean。
 - **併入 main `e558bb12`（#217 之後，398 堂）再檢查一次**（2026-12-14）：`tsc` 0；ESLint 0 errors、12 warnings；build 430 頁；Vitest 278 個檔案 8,401 passed、0 failed、271 skipped；既有的建圖 E2E（`e2e/model-diagram.spec.ts`，不含網站地圖的步驟）桌機與手機 Chromium、桌機與手機 WebKit、桌機 Firefox 100／100；洩題掃描 clean。
-- **併入 main `69d909b5`（#220 之後，400 堂）並加上網站圖示**（2026-12-14）：`src/app/favicon.ico`（16、32、48 px）與 `icon.svg`，用頁首既有的圖形與強調色（KNOWN_ISSUES）。`tests/site-icon.test.tsx` 3 項，沒有檔案時失敗；`e2e/navigation.spec.ts` 加一項：首頁、課程頁、404 頁連到圖示，兩個檔案都載得到。
-  - `tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；build 434 頁（含新的 `/icon.svg`）；Vitest 285 個檔案 8,500 passed、0 failed、283 skipped（需要鎖定版本的 Python 科學套件或私有題庫，由 CI 執行）；正式站用的靜態匯出成功，`out/` 有 `favicon.ico` 與 `icon.svg`，首頁與 404 頁連到它們；洩題掃描 clean。
+- **併入 main `69d909b5`（#220 之後，400 堂）並加上網站圖示**（2026-12-14）：`public/favicon.ico`（16、32、48 px）與 `icon.svg`，用頁首既有的圖形與強調色（KNOWN_ISSUES）。`tests/site-icon.test.tsx` 4 項，沒有檔案時失敗；`e2e/navigation.spec.ts` 加一項：首頁、課程頁、404 頁連到圖示，兩個檔案都載得到。
+  - `tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；build 434 頁（當時圖示還在 `src/app/`，見下一項）；Vitest 285 個檔案 8,500 passed、0 failed、283 skipped（需要鎖定版本的 Python 科學套件或私有題庫，由 CI 執行）；正式站用的靜態匯出成功，`out/` 有 `favicon.ico` 與 `icon.svg`，首頁與 404 頁連到它們；洩題掃描 clean。
   - 瀏覽器（桌機與手機 Chromium）：`navigation`、`curriculum`、`island-interactions`、`model-diagram`、`phone-controls` 255 passed、9 skipped、2 failed。失敗的是同一項在兩個裝置：〈AI 群島入口〉仍期待機器學習島「部分開放」，該島在 #220 已經全部開放。main 自己的 E2E（run 49259248937）也失敗在同一行，和這個分支無關，已通知 coordinator。
+  - **圖示改放 `public/`**（同日）：第一版放在 `src/app/`，本機沒有跑發布檢查，PR 的 CI 失敗（run 49263315087，`Runtime route exposure`）：Next.js 替那兩個圖示建了 route handler，檢查不允許任何 route handler。檢查沒有改；圖示改成 `public/` 的檔案，由 metadata 連結。照 CI 的步驟重跑：舊的建置失敗在同兩行，新的建置通過，執行期探測也通過。靜態匯出的首頁與 404 頁連到兩個檔案；`e2e/navigation.spec.ts` 在桌機與手機 Chromium、手機 WebKit、桌機 Firefox 60 passed、4 skipped，失敗的 4 項是上面那一項。一般建置 432 頁，首頁、課綱、區域頁的初始 JS 不變。
 
 ### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點（2026-12-12，`fix/focus`，從 main `3f2c4372` 開始，+0）
 
