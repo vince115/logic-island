@@ -131,6 +131,10 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '解釋：模型為什麼這樣答', summary: '全域與局部解釋；係數、樹的重要性與排列重要性；SHAP 值把一筆答案拆成貢獻；部分依賴圖；用重要性抓出洩漏的欄；沒有用敏感特徵，也要分組比較犯的錯；解釋的是模型，不是因果', lessonIds: ['ML24'] },
     { title: '專題：從問題到報告', summary: '一個專案六個關卡：定義問題與代價、切開並探索、比較模型、調參與門檻、測試集只開一次、寫出可重現的模型報告。', lessonIds: ['ML25'] },
   ],
+  // DL-1 (2026-12-14): 深度學習島 opens with DL01–DL03.
+  'deep-learning': [
+    { title: '一個網路怎麼計算、怎麼變好', summary: '感知器、權重、偏差與門檻，XOR 與隱藏層，前向傳播與矩陣乘法；sigmoid、tanh、ReLU 與 GELU，飽和與斜率，softmax、均方誤差與交叉熵；斜率與學習率，收斂、震盪與發散，局部最小與鞍點，批次、隨機與小批次', lessonIds: ['DL01', 'DL02', 'DL03'] },
+  ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },
   ],
@@ -251,11 +255,16 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   ],
   // UX-1 (2026-12-11): UX 研究島 opens with its first units: UX01–UX03 (what UX is, the process, the plan) and UX04
   // (interviews). UX-2 (2026-12-11): UX05 and UX06 (surveys, observation) join the second one, and 研究整理與呈現 opens
-  // with UX07–UX09 (affinity diagrams, personas and JTBD, journey maps).
+  // with UX07–UX09 (affinity diagrams, personas and JTBD, journey maps). UX-3 (2026-12-14): 資訊架構與流程 opens with
+  // UX10–UX12 (site maps, card sorting and tree testing, user flows). UX-4 (2026-12-14): 線框與可用性測試 (UX13–UX14) and
+  // the capstone's own unit (UX15): the island is complete.
   'ux-research': [
     { title: '體驗、流程與研究計畫', summary: '使用者體驗、可用性與介面設計的分別，可用性的五個要素，假設、研究發現與個人意見；以使用者為中心的設計原則與雙鑽石的四個階段，迭代與研究設計的時程，以 BPMN 畫出有迴圈的設計流程；把模糊的需求改寫成研究問題，依問題選擇研究方法，一頁研究計畫、知情同意與資料保護的原則', lessonIds: range('UX', 1, 3) },
     { title: '質性與量化研究', summary: '使用者訪談能回答與不能回答的問題，不帶引導的問題，漏斗式的訪談大綱與追問，把筆記分成行為、情境與意見；問卷的題目、選項、題型與量表，抽樣與回收率，以比例、平均與分布解讀結果並說出限制；情境訪查與師徒模式，什麼時候看、什麼時候問，說法與行為的落差，把觀察整理成紀錄', lessonIds: range('UX', 4, 6) },
     { title: '研究整理與呈現', summary: '把紀錄拆成一張一件事的便條，以親和圖由下而上歸成主題，寫成有證據的洞察；依做法分組的人物誌，檢查依據、避免刻板印象，用 JTBD 寫出使用者要完成的工作；旅程地圖的階段、接觸點、感受與痛點，讀懂情緒曲線，把痛點改寫成機會並決定先改哪裡', lessonIds: range('UX', 7, 9) },
+    { title: '資訊架構與流程', summary: '依主題、任務或對象替內容分類，用讀者的話取標籤，分辨全域、區域與頁尾的連結，畫出不超過三層的網站地圖；以開放式與封閉式卡片分類整理內容，用樹狀測試的成功率、直接成功率與第一步檢查導覽，決定改標籤、搬位置還是加連結；以 BPMN 的子集畫出一個人完成任務的流程，標示決策點、錯誤與返回的路，補好死路，找出可刪、可合併、可延後的步驟', lessonIds: range('UX', 10, 12) },
+    { title: '線框與可用性測試', summary: '先列內容再畫方框，以低擬真線框快速比較幾種版面，把流程的步驟對到畫面與狀態，調整中擬真線框的主次與分組，用標註寫清楚圖上看不出來的事；寫出不洩漏答案的測試任務，用中性的話主持放聲思考，算完成率與遇到問題的人數，依影響、恢復與人數評定嚴重度，排出修正的先後', lessonIds: range('UX', 13, 14) },
+    { title: '綜合專題', summary: '以候補與退費為題，走完一個功能的研究：研究計畫、訪談與觀察的整理、旅程的最低點與網站地圖、候補的流程與測試問題的嚴重度、每一條都有證據的設計建議，最後寫成給決策者的研究報告', lessonIds: range('UX', 15, 15) },
   ],
   // IXD-0 (2026-12-07): the interaction-design island is prepared for authoring; its units come with its first lessons (IXD-1).
   // IXD-1a (2026-12-07): the island's first unit, its three Beginner lessons IXD01–IXD03 (IXD04 on, Intermediate, start the next units).

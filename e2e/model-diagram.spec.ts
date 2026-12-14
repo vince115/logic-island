@@ -8,9 +8,11 @@ import { describeModel } from '@/lib/model/text';
 import { MEMBER_LABELS, memberText, sameMember, VISIBILITY_NAMES } from '@/lib/model/class';
 import { expand, lifelineText } from '@/lib/model/sequence';
 import { eventsOf, guardsUsed, playMachine, stepText } from '@/lib/model/state';
-import { activeRules, fixedContext } from '@/lib/model/check';
-import { exampleContext } from '@/lib/model/validate';
-import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelMember, ModelNode, ModelVisibility } from '@/lib/model/types';
+import { activeRules, checkModel, fixedContext } from '@/lib/model/check';
+import { siteLevels } from '@/lib/model/sitemap';
+import { pageAbove, pagesUnder, placeUnder, removePage } from '@/lib/model/sitemap-edit';
+import { exampleContext, exampleViolations } from '@/lib/model/validate';
+import type { ModelContext, ModelDiagram, ModelDiagramExample, ModelEdge, ModelExercise, ModelGroup, ModelMember, ModelNode, ModelVisibility } from '@/lib/model/types';
 
 /*
  * SA-2a: the model-diagram capability (MD1, SA0_MODEL_DIAGRAM_CAPABILITY.md §9–§11 and §18) on its lesson pages, desktop
@@ -32,6 +34,8 @@ import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, 
  * machine is run by sending it events with the keyboard.
  * SA-4 (SA12 and SA15): the builder also draws architecture diagrams (layers, the system boundary, a container diagram
  * beside the context diagram it opens); their texts are checked like a class diagram's.
+ * UX-3 (UX10): the builder also draws site maps, where a page is put under another with its 「上一層」 menu, not a
+ * relationship added; moving a page takes the pages under it along.
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -133,6 +137,7 @@ function missing(e: ModelExercise, n: ModelNode): ModelMember | undefined {
 
 /** Builds the exercise's reference diagram from its starting one in the editor, by keyboard only. */
 async function buildReference(page: Page, box: Locator, e: ModelExercise) {
+  if (e.solution.notation === 'sitemap') return buildSiteMap(page, box, e);
   const plan = steps(e), { p } = plan, r = e.solution, s = e.starter;
   const sName = (id: string) => s.nodes.find(n => n.id === id)!.name, rNode = (id: string) => r.nodes.find(n => n.id === id)!;
   const term = (n: { name: string }) => e.terms.find(t => normName(t.name) === normName(n.name))!.name;
@@ -222,6 +227,38 @@ async function buildReference(page: Page, box: Locator, e: ModelExercise) {
   return plan.built;
 }
 
+/**
+ * MD7: the reference's pages, from the top down so that the page above is always on the map: one the starting map lacks
+ * is added with its 「上一層」 chosen, one that is elsewhere is moved with its own menu. Returns the map the editor holds
+ * afterwards (the same changes made with its functions), whose pages are then each under the reference's page.
+ */
+async function buildSiteMap(page: Page, box: Locator, e: ModelExercise): Promise<ModelDiagram> {
+  const r = e.solution, level = siteLevels(r);
+  const find = (d: ModelDiagram, name: string) => d.nodes.find(n => normName(n.name) === normName(name));
+  const above = (d: ModelDiagram, name: string) => { const up = pageAbove(d, find(d, name)!.id); return up && d.nodes.find(n => n.id === up)!.name; };
+  let now = e.starter;
+  for (const n of e.starter.nodes.filter(n => !find(r, n.name))) {
+    await press(box.getByRole('button', { name: `刪除元素：${n.name}`, exact: true }), 'Enter');
+    now = removePage(now, n.id);
+  }
+  for (const { name, id } of [...r.nodes].sort((a, b) => level.get(a.id)! - level.get(b.id)!)) {
+    const up = above(r, name), here = find(now, name), own = box.getByRole('combobox', { name: `${quote(name)}的上一層`, exact: true });
+    if (here && above(now, name) === up) continue;
+    if (here) await choose(page, own, up ?? '（沒有上一層）');
+    else {
+      await choose(page, box.getByRole('combobox', { name: '新增元素：詞庫中的詞', exact: true }), e.terms.find(t => normName(t.name) === normName(name))!.name);
+      await choose(page, box.getByRole('combobox', { name: '新增元素：上一層', exact: true }), up ?? '（沒有上一層）');
+      await press(box.getByRole('button', { name: '新增元素', exact: true }), 'Enter');
+      now = { ...now, nodes: [...now.nodes, { id: `new-${id}`, kind: 'page', name }] };
+    }
+    // Focus is on the page's own menu: it moved there with a new row, and stays there after a move.
+    await expect(own, name).toBeFocused();
+    now = placeUnder(now, find(now, name)!.id, up && find(now, up)!.id);
+  }
+  expect(now.nodes.map(n => [n.name, above(now, n.name)]).sort(), `${e.id}：每一頁的上一層`).toEqual(r.nodes.map(n => [n.name, above(r, n.name)]).sort());
+  return now;
+}
+
 /** MD4: adds the reference's messages (the second one last, put before the next) and its fragments, by keyboard only. */
 async function addMessages(page: Page, box: Locator, e: ModelExercise, shown: (n: ModelNode) => string) {
   const r = e.solution, p = PROFILES[r.notation], node = (id: string) => r.nodes.find(n => n.id === id)!;
@@ -299,16 +336,17 @@ for (const lesson of modelLessons) {
     // with its text version, described with the diagrams it can refer to (a level-1 DFD opens with the process it
     // decomposes): the lesson's examples for an example, the exercise's fixed diagrams for an exercise. A deliberate
     // mistake lists the engine's rules.
-    const drawn = async (d: { id: string; title: string; diagram: ModelDiagram }, ctx: ModelContext) => {
+    const drawn = async (d: Pick<ModelDiagramExample, 'id' | 'title' | 'diagram' | 'shows'>, ctx: ModelContext) => {
       const p = PROFILES[d.diagram.notation];
       const drawing = page.getByRole('img', { name: `${d.title}（${p.name}，文字版在圖下方）`, exact: true });
       await expectDrawn(page, drawing, d.diagram.notation, d.id);
       if (['class', 'sequence', 'activity', 'state', 'component'].includes(d.diagram.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${d.id}：圖上的文字`).toEqual([]);
       const lines = page.locator('figcaption', { has: page.getByText(`${d.title}（文字版）`, { exact: true }) }).locator('li');
-      const expected = describeModel(d.diagram, new Map(), ctx);
-      await expect(lines, d.id).toHaveCount(expected.length);
-      const shown = await lines.allTextContents();
-      for (const [i, line] of expected.entries()) expect(shown[i].startsWith(line), `${d.id}: ${line}`).toBe(true);
+      // Word for word, with 「（違反：…）」 at every element that breaks a rule and nowhere else: at the end of its line, or
+      // on a site map, whose line lists several pages (MD7), beside the page itself.
+      const broken = new Map<string, string[]>();
+      for (const f of exampleViolations({ ...d, description: '' }, ctx)) for (const id of f.elements ?? []) broken.set(id, [...broken.get(id) ?? [], ruleLabel(d.diagram.notation, f.rule)]);
+      await expect(lines, d.id).toHaveText(describeModel(d.diagram, broken, ctx));
     };
     for (const e of models.exercises) for (const f of e.fixed ?? []) await drawn(f, fixedContext(e));
     const examples = exampleContext(models.diagrams);
@@ -473,6 +511,49 @@ test('容器圖（SA15）：只用鍵盤把一個容器移出系統邊界後不�
   await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
 });
 
+test('網站地圖（UX10）：只用鍵盤把一頁連同底下的頁移到別處，太深就不通過並標在那些頁上，移回來就通過；選單不列出自己與底下的頁；重設回到起始圖', async ({ page }) => {
+  test.setTimeout(180_000);
+  // The first published exercise on a site map whose levels are limited.
+  const lesson = modelLessons.find(l => curriculum.contents[l.lessonId]!.models!.exercises.some(e => e.solution.notation === 'sitemap' && e.rules?.includes('ia.depth')))!;
+  const e = curriculum.contents[lesson.lessonId]!.models!.exercises.find(x => x.solution.notation === 'sitemap' && x.rules?.includes('ia.depth'))!;
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = page.getByRole('article', { name: e.title, exact: true }), status = box.getByRole('status'), check = box.getByRole('button', { name: '檢查', exact: true });
+  const lines = box.locator('figcaption', { has: page.getByText('你的網站地圖（文字版）', { exact: true }) }).locator('li');
+  await expect(check).toBeVisible();
+  const start = await lines.allTextContents();
+  expect(start.length).toBeGreaterThan(0);
+  const built = await buildReference(page, box, e), named = (id: string) => built.nodes.find(n => n.id === id)!.name;
+  await press(check, 'Enter');
+  await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+  // An entry with pages under it goes under another entry, and they go along: a level too deep.
+  const level = siteLevels(built), [one, other] = built.nodes.filter(n => level.get(n.id) === 2 && pagesUnder(built, n.id).length), under = pagesUnder(built, one.id);
+  const menu = box.getByRole('combobox', { name: `${quote(one.name)}的上一層`, exact: true }), home = named(pageAbove(built, one.id)!);
+  // No circle can be drawn: neither the page itself nor a page under it is in its menu; every other page is.
+  expect((await menu.locator('option').allTextContents()).sort()).toEqual(['（沒有上一層）', ...built.nodes.filter(n => n !== one && !under.includes(n.id)).map(n => n.name)].sort());
+  await choose(page, menu, other.name);
+  await expect(menu).toBeFocused();
+  const moved = placeUnder(built, one.id, other.id);
+  await expect(lines).toHaveText(describeModel(moved));
+  await press(check, 'Enter');
+  await expect(status).toHaveText(/^還有 \d+ 項不符合/);
+  await expect(check).toBeFocused();
+  const result = checkModel(e, moved), marks = new Map<string, string[]>();
+  for (const r of result.results) for (const f of r.failures) for (const id of f.elements ?? []) marks.set(id, [...marks.get(id) ?? [], r.label]);
+  expect(under.map(id => marks.get(id)), '太深的是底下的每一頁').toEqual(under.map(() => [ruleLabel('sitemap', 'ia.depth')]));
+  await expect(lines).toHaveText(describeModel(moved, marks));
+  await expect(box.getByRole('list', { name: '檢查結果' })).toContainText(`${quote(named(under[0]))}在第 4 層`);
+  await choose(page, menu, home);
+  await expect(menu).toBeFocused();
+  await press(check, 'Enter');
+  await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+  // 「重設」: the starting map again, with no result, and it fails as it did at first.
+  await press(box.getByRole('button', { name: '重設', exact: true }), 'Enter');
+  await expect(lines).toHaveText(start);
+  await expect(box.getByRole('list', { name: '檢查結果' })).toHaveCount(0);
+  await press(check, 'Enter');
+  await expect(status).toHaveText(/^還有 \d+ 項不符合/);
+});
+
 test('減少動態效果時，建模圖的方框和文字同時更新：新增成員的同一刻，每個方框量到的位置與大小就是它的屬性', async ({ page }) => {
   // globals.css gives every element a 0.01 ms transition when the learner asks for reduced motion, as playwright.config.ts
   // does. A rect's x, y, width and height are CSS properties, a text's x and y are not, so without the drawings' own rule
@@ -520,8 +601,9 @@ test('建模練習的編輯器延後載入：首頁、課綱與沒有建模練�
   // (the design process in BPMN, beside its case exercises); SA-2c adds SA08 (class diagrams, MD3) and SA09 (sequence
   // diagrams, MD4); SA-3 adds SA10 (activity and state diagrams, MD5) and SA11 (class diagrams beside a program);
   // SA-4 adds SA12 and SA15 (architecture diagrams, MD6), SA13 (class diagrams) and SA14 (an activity diagram);
-  // SA-6 adds SA20 (use cases, a sequence diagram, a state machine and containers).
-  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA20', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
+  // SA-6 adds SA20 (use cases, a sequence diagram, a state machine and containers); UX-3 adds UX10 (site maps, MD7) and
+  // UX12 (user flows in BPMN); UX-4 adds UX15 (a site map and a flow).
+  expect(modelLessons.map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA20', 'MIS04', 'MIS08', 'UX02', 'UX10', 'UX12', 'UX15', 'DSY11']);
   // The editor chunk carries its own labels and the use-case rules' ids; no other page's script does.
   const seen: string[] = [];
   page.on('response', async r => {

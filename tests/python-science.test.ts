@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect } from 'vitest';
 import { PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
 import { columnIndex, rowsOf, type MlDataset } from '@/lib/ml/data';
 import { fitBayes, readText, wordProbability } from '@/lib/ml/bayes';
@@ -17,26 +17,21 @@ import { componentsFor, kept, pca, pcaDoubt, rebuiltUnits, shareDoubt } from '@/
 import { aucOf, averagePrecision, curveOf, fBeta, RATES, rankDoubt, rateOf, thresholdDoubt, type Scored } from '@/lib/ml/metrics';
 import { agglomerate, cut, dbscan, densityDoubt, hierarchyDoubt, kDistances, LINKAGES, type Linkage } from '@/lib/ml/density';
 import { derive, filterRanking, forwardPath, type FeatureStep } from '@/lib/ml/features';
-import { PYTHON_CHECKS } from './support/python-checks';
-import { environmentPrograms, interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
-import { PYTHON_ZEROS } from './support/python-zeros';
+import { activate, forward, scoresLoss, slopeOf, softmax, type NetSpec } from '@/lib/ml/net';
+import { batchWalk, walk, type SurfaceSpec } from '@/lib/ml/surface';
+import { interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock } from './support/python-environment';
 import { runProcess } from './support/run-program';
+import { LIBSVM, libsvm, runScience, science } from './support/science-programs';
 
 /*
- * PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the scientific Python lessons' programs, really run with the locked
- * NumPy, pandas and scikit-learn: printed output, the examples' checks, every sample and test of the exercises, twice
- * under different hash seeds, the second time as on another processor, and with no printed number that a processor
- * could change (support/python-probe.py). A program with an SVC runs twice more, on libsvm's other paths. CI's ml-python job installs the environment and names its interpreter. With CI set and no
- * interpreter everything here fails; on a machine without the environment it is skipped (Not Executed).
+ * PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the installed environment is the locked one, and the engines the
+ * explorers run agree with scikit-learn. The lessons' programs run in tests/python-programs-N.test.ts. CI's ml-python job
+ * installs the environment and names its interpreter. With CI set and no interpreter everything here fails; on a machine
+ * without the environment it is skipped (Not Executed).
  */
-const python = interpreter('science');
-const science = it.skipIf(!python && !process.env.CI);
+const python = interpreter('science'), run = runScience;
 /** As tests/curriculum-code.test.ts allows its programs: each run starts an interpreter and imports the packages. */
 const PROGRAMS_MS = 30_000;
-const run = (code: string, options: Omit<Parameters<typeof runPythonProgram>[1], 'python'> = {}) => {
-  if (!python) throw new Error('LOGIC_ISLAND_SCIENCE_PYTHON is not set: the science environment is not installed');
-  return runPythonProgram(code, { ...options, python });
-};
 
 describe('the installed science environment', () => {
   science('is the locked one', () => {
@@ -46,6 +41,54 @@ describe('the installed science environment', () => {
     const pinned = pinnedPython('science');
     if (process.env.CI) expect(said.python).toBe(pinned); else expect(said.python.startsWith(`${PYTHON_ENVIRONMENTS.science.python}.`), said.python).toBe(true);
   });
+});
+
+// ENG-DL1: the networks, activation functions, losses and descents of the deep-learning explorers against NumPy and SciPy.
+describe('the deep-learning engine agrees with NumPy and SciPy', () => {
+  const check = (engine: object, lines: string) => expect(run(`import json
+import numpy as np
+from scipy.special import expit, log_softmax, softmax
+from scipy.stats import norm
+
+engine = json.loads('${JSON.stringify(engine)}')
+same = lambda ours, theirs: np.testing.assert_allclose(ours, theirs, rtol=1e-12, atol=1e-14)
+${lines}
+print("agrees")
+`)).toBe('agrees\n');
+  science('the activation functions and their slopes', () => {
+    const z = Array.from({ length: 49 }, (_, i) => -6 + i / 4).filter(v => v !== 0), kinds = ['sigmoid', 'tanh', 'relu', 'gelu'] as const;
+    check({ z, ...Object.fromEntries(kinds.map(k => [k, [z.map(v => activate(k, v)), z.map(v => slopeOf(k, v))]])) }, `z = np.array(engine["z"])
+p = expit(z)
+for name, value, slope in [("sigmoid", p, p * (1 - p)), ("tanh", np.tanh(z), 1 / np.cosh(z) ** 2), ("relu", np.maximum(z, 0), (z > 0) * 1.0), ("gelu", z * norm.cdf(z), norm.cdf(z) + z * norm.pdf(z))]:
+    same(engine[name][0], value)
+    same(engine[name][1], slope)`);
+  }, PROGRAMS_MS);
+  science('softmax and cross-entropy, with large scores too', () => {
+    const scores = [[2, 1, -1], [0, 0, 0], [-8, 3.5, 9], [700, 710, 690]];
+    check({ scores, shares: scores.map(softmax), losses: scores.map(s => s.map((_, k) => scoresLoss(s, k))) }, `for scores, shares, losses in zip(engine["scores"], engine["shares"], engine["losses"]):
+    same(shares, softmax(scores))
+    same(losses, -log_softmax(scores))`);
+  }, PROGRAMS_MS);
+  science('a forward pass', () => {
+    const net: NetSpec = { inputs: ['x', 'y'], softmax: true, layers: [{ weights: [[0.5, -1], [2, 0.25], [-1, 1]], bias: [0.5, -1, 0], activation: 'tanh' }, { weights: [[1, 0, -2], [0.5, 1.5, 1]], bias: [0.25, -0.5], activation: 'identity' }] };
+    const at = [[2, 1], [-1.5, 0.25], [0, 0]];
+    check({ layers: net.layers, at, outputs: at.map(x => forward(net, x).output) }, `first, last = engine["layers"]
+hidden = np.tanh(np.array(engine["at"]) @ np.array(first["weights"]).T + first["bias"])
+same(engine["outputs"], softmax(hidden @ np.array(last["weights"]).T + last["bias"], axis=1))`);
+  }, PROGRAMS_MS);
+  science('a descent on a surface, and a line fitted on every row at once', () => {
+    const valley: SurfaceSpec = { axes: [{ name: 'a', min: -6, max: 6 }, { name: 'b', min: -3, max: 3 }], terms: [{ c: 0.5, i: 2 }, { c: 5, i: 0, j: 2 }] };
+    const xs = Array.from({ length: 20 }, (_, i) => i / 10), ys = xs.map((x, i) => 3 - 2 * x + (i % 3) / 4);
+    const path = walk(valley, [5, 2], 0.15, 30), line = batchWalk(xs, ys, { rate: 0.2, batch: 20, epochs: 40, seed: 1 });
+    check({ path: path.map(p => [...p.at, p.loss]), xs, ys, line: line.map(p => [p.slope, p.intercept, p.loss]) }, `at = np.array([5.0, 2.0])
+for a, b, loss in engine["path"]:
+    same([a, b, loss], [*at, at[0] ** 2 / 2 + 5 * at[1] ** 2])
+    at = at - 0.15 * at * [1, 10]
+X, y, w = np.column_stack([engine["xs"], np.ones(20)]), np.array(engine["ys"]), np.zeros(2)
+for slope, intercept, loss in engine["line"]:
+    same([slope, intercept, loss], [*w, np.mean((X @ w - y) ** 2)])
+    w = w - 0.2 * 2 / 20 * X.T @ (X @ w - y)`);
+  }, PROGRAMS_MS);
 });
 
 // ENG-ML2a: what the regression explorers compute in the browser is what scikit-learn computes from the same rows.
@@ -868,8 +911,6 @@ model = make_pipeline(StandardScaler(), SVC(kernel="rbf", gamma=1${tol})).fit(X_
 print(model[-1].n_iter_[0])
 print(raw.n_support_.sum(), model[-1].n_support_.sum(), model[-1].support_[:4].tolist(), model.score(X_test, y_test))
 `;
-const LIBSVM = ['shuffle', 'exact'] as const;
-const libsvm = (mode: string) => ({ zeros: [], env: { LOGIC_ISLAND_LIBSVM: mode } });
 const steps = (output: string) => Number(output.split('\n')[0]);
 describe('libsvm\'s other paths', () => {
   science('exact takes more steps than the default tol', () => {
@@ -886,19 +927,6 @@ describe('libsvm\'s other paths', () => {
   science('and nothing else', () => {
     for (const mode of ['faster', 'shuffle:x', 'exact:1']) expect(() => run('print(1)', libsvm(mode)), mode).toThrow(/is shuffle, shuffle:N or exact, not/);
   }, PROGRAMS_MS);
-});
-
-describe('the lessons\' programs', () => {
-  const programs = environmentPrograms('science');
-  it.runIf(programs.length === 0)('there is none yet: the first comes with ML02', () => { expect(Object.keys(PYTHON_CHECKS)).toEqual([]); });
-  for (const p of programs) science(`${p.at}: the printed output, the checks, the same under two hash seeds and on another processor`, () => {
-    for (const [i, { input, output }] of p.runs.entries()) {
-      const first = run(p.code, { stdin: input, seed: '0', checks: PYTHON_CHECKS[p.at], zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) });
-      if (output !== undefined) expect(first.trimEnd(), input).toBe(output.trimEnd());
-      if (i === 0) expect(run(p.code, { stdin: input, seed: '1', env: OTHER_PROCESSOR }), input).toBe(first);
-      if (/\bSVC\(/.test(p.code)) for (const mode of LIBSVM) expect(run(p.code, { stdin: input, ...libsvm(mode), zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) }), `${mode}: ${input}`).toBe(first);
-    }
-  }, 60_000);
 });
 
 describe('balanced training agrees with scikit-learn', () => {

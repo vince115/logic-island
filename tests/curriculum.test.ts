@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { curriculum, lessons } from '../src/content/curriculum';
 import { UNITS } from '../src/content/curriculum/units';
-import { CICD_SHAPES, DSY_SHAPES, IXD_SHAPES, KUB_SHAPES, MIS_SHAPES, ML_SHAPES, SA_SHAPES, UI_SHAPES, UX_SHAPES } from '../src/content/curriculum/lessons';
+import { CICD_SHAPES, DL_SHAPES, DSY_SHAPES, IXD_SHAPES, KUB_SHAPES, MIS_SHAPES, ML_SHAPES, SA_SHAPES, UI_SHAPES, UX_SHAPES } from '../src/content/curriculum/lessons';
 import { DATABASE_VISUALIZATIONS, branchTaken, hasCapability, validateContent, validateCurriculum, type Curriculum, type LessonId, type LessonMeta, type VisualizationConfig } from '../src/content/curriculum/schema';
 import { validateTerminalLessonsFirst } from './support/terminal-replays';
 
@@ -47,6 +47,8 @@ const GEN_DONE = lessons.filter(l => l.islandId === 'generative-ai').length;
 // OPS-1 (2026-12-09): the ai-engineering island opens with OPS01–OPS04 (OPS05 waits on the deep learning island).
 /** ML-1 (2026-12-11): the machine-learning island joins with ML01–ML04. */
 const ML_DONE = lessons.filter(l => l.islandId === 'machine-learning').length;
+/** DL-1 (2026-12-14): the deep-learning island joins with DL01–DL03. */
+const DL_DONE = lessons.filter(l => l.islandId === 'deep-learning').length;
 const OPS_DONE = lessons.filter(l => l.islandId === 'ai-engineering').length;
 // CLD-1 (2026-12-09): the cloud-infrastructure island opens with CLD01–CLD02 (case-analysis), between network-servers and devops-cicd.
 // CLD-2: CLD03 (terminal on E41), CLD04 (network-protocol) and CLD05 (case-analysis).
@@ -57,6 +59,8 @@ const UI_DONE = lessons.filter(l => l.islandId === 'ui-design').length;
 const IXD_DONE = lessons.filter(l => l.islandId === 'interaction-design').length;
 // UX-1 (2026-12-11): the ux-research island (UX 研究島) opens with UX01–UX04 on case-analysis, between ui-design and interaction-design.
 // UX-2 (2026-12-11): + UX05–UX09, case-analysis alone.
+// UX-3 (2026-12-14): + UX10–UX12; UX10 (site maps, MD7) and UX12 (BPMN) also model-diagram.
+// UX-4 (2026-12-14): + UX13 (with web-code pages), UX14 and UX15 (the capstone: challenge-stages, with diagrams).
 const UX_DONE = lessons.filter(l => l.islandId === 'ux-research').length;
 const DSY_DONE = lessons.filter(l => l.islandId === 'design-systems').length;
 // WEB-1 (2026-11-23): the web foundations island is written in batches with the web-code capability; in the world's order it comes before the systems islands.
@@ -75,7 +79,7 @@ const KUB_DONE = lessons.filter(l => l.islandId === 'kubernetes-reliability').le
 const SA_DONE = lessons.filter(l => l.islandId === 'systems-analysis').length;
 // MIS-1 (2026-12-04): the information-systems island is written in batches on the same case-analysis capability, after systems-analysis.
 const MIS_DONE = lessons.filter(l => l.islandId === 'information-systems').length;
-const COMPLETE = [...ids('F', 20), ...ids('D', 20), ...ids('A', ALGORITHMS_DONE), ...ids('PL', PL_DONE), ...ids('DB', DATABASES_DONE), ...ids('CN', NETWORKS_DONE), ...ids('SA', SA_DONE), ...ids('MIS', MIS_DONE), ...ids('AIF', AIF_DONE), ...ids('ML', ML_DONE), ...ids('LLM', LLM_DONE), ...ids('GEN', GEN_DONE), ...ids('OPS', OPS_DONE), ...ids('UI', UI_DONE), ...ids('UX', UX_DONE), ...ids('IXD', IXD_DONE), ...ids('DSY', DSY_DONE), ...ids('WEB', WEB_DONE), ...ids('FE', FE_DONE), ...ids('RWD', RWD_DONE), ...ids('MOB', MOB_DONE), ...ids('LNX', LNX_DONE), ...ids('DKR', DKR_DONE), ...ids('SRV', SRV_DONE), ...ids('CLD', CLD_DONE), ...ids('CICD', CICD_DONE), ...ids('KUB', KUB_DONE)];
+const COMPLETE = [...ids('F', 20), ...ids('D', 20), ...ids('A', ALGORITHMS_DONE), ...ids('PL', PL_DONE), ...ids('DB', DATABASES_DONE), ...ids('CN', NETWORKS_DONE), ...ids('SA', SA_DONE), ...ids('MIS', MIS_DONE), ...ids('AIF', AIF_DONE), ...ids('ML', ML_DONE), ...ids('DL', DL_DONE), ...ids('LLM', LLM_DONE), ...ids('GEN', GEN_DONE), ...ids('OPS', OPS_DONE), ...ids('UI', UI_DONE), ...ids('UX', UX_DONE), ...ids('IXD', IXD_DONE), ...ids('DSY', DSY_DONE), ...ids('WEB', WEB_DONE), ...ids('FE', FE_DONE), ...ids('RWD', RWD_DONE), ...ids('MOB', MOB_DONE), ...ids('LNX', LNX_DONE), ...ids('DKR', DKR_DONE), ...ids('SRV', SRV_DONE), ...ids('CLD', CLD_DONE), ...ids('CICD', CICD_DONE), ...ids('KUB', KUB_DONE)];
 // F.1b: lessons are told apart by the capabilities they declare, never by a missing field.
 // SA-2c (2026-12-11): SA08 adds program-code to its class diagrams (the product owner's decision, SA0 §14.1a, 1): the one program lesson of its island.
 // SA-3: SA10 (the state machine as a program) and SA11 (the refactoring exercise) pair the two capabilities the same way.
@@ -124,7 +128,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
     expect(UI_DONE).toBe(15); // UI-1: UI01–UI04; UI-2a: + UI05–UI06; UI-2b: + UI07–UI09; UI-3: + UI10–UI11; UI-4: + UI12–UI14; UI-5: + UI15 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(ids('UI', UI_DONE));
-    expect(UX_DONE).toBe(9); // UX-1: UX01–UX04; UX-2: + UX05–UX09
+    expect(UX_DONE).toBe(15); // UX-1: UX01–UX04; UX-2: + UX05–UX09; UX-3: + UX10–UX12; UX-4: + UX13–UX15 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'ux-research').map(l => l.lessonId)).toEqual(ids('UX', UX_DONE));
     expect(IXD_DONE).toBe(14); // IXD-1a: IXD01–IXD03; IXD-1b: + IXD04–IXD05; IXD-2: + IXD06–IXD10; IXD-3: + IXD11–IXD13; IXD-4: + IXD14 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'interaction-design').map(l => l.lessonId)).toEqual(ids('IXD', IXD_DONE));
@@ -142,13 +146,15 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
     expect(ML_DONE).toBe(25); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10; ML-4: ML11–ML13; ML-4b: ML14; ML-4c: ML15; ML-5a: ML16; ML-5b: ML17; ML-5c: ML18; ML-6a: ML19; ML-6b: ML20; ML-6c: ML21; ML-6d: ML22; ML-7a: ML23; ML-7b: ML24; ML-7c: ML25, the whole island
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
+    expect(DL_DONE).toBe(3); // DL-1: DL01–DL03
+    expect(lessons.filter(l => l.islandId === 'deep-learning').map(l => l.lessonId)).toEqual(ids('DL', DL_DONE));
     expect(OPS_DONE).toBe(4); // OPS-1: OPS01–OPS04
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
     expect(CLD_DONE).toBe(7); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram)
     expect(lessons.filter(l => l.islandId === 'cloud-infrastructure').map(l => l.lessonId)).toEqual(ids('CLD', CLD_DONE));
     expect(KUB_DONE).toBe(15); // KUB-5: the capstone KUB15, the island complete
     expect(lessons.filter(l => l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(ids('KUB', KUB_DONE));
-    expect(lessons).toHaveLength(60 + PL_DONE + DATABASES_DONE + NETWORKS_DONE + SA_DONE + MIS_DONE + AIF_DONE + ML_DONE + LNX_DONE + DKR_DONE + SRV_DONE + CLD_DONE + CICD_DONE + KUB_DONE + LLM_DONE + GEN_DONE + OPS_DONE + UI_DONE + UX_DONE + IXD_DONE + DSY_DONE + WEB_DONE + FE_DONE + RWD_DONE + MOB_DONE);
+    expect(lessons).toHaveLength(60 + PL_DONE + DATABASES_DONE + NETWORKS_DONE + SA_DONE + MIS_DONE + AIF_DONE + ML_DONE + DL_DONE + LNX_DONE + DKR_DONE + SRV_DONE + CLD_DONE + CICD_DONE + KUB_DONE + LLM_DONE + GEN_DONE + OPS_DONE + UI_DONE + UX_DONE + IXD_DONE + DSY_DONE + WEB_DONE + FE_DONE + RWD_DONE + MOB_DONE);
     expect(new Set(lessons.map(l => l.lessonId)).size).toBe(lessons.length);
     expect(new Set(lessons.map(l => l.slug)).size).toBe(lessons.length);
   });
@@ -168,7 +174,7 @@ describe('curriculum (E.1)', () => {
 
   it('capabilities (F.1b): F, D and A are program-code; database lessons declare what they use; the blueprint\'s activity fits', () => {
     const blueprint = new Map(planning.plannedLessons.map(l => [l.lessonId, l.activity]));
-    expect(programLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId !== 'databases' && l.islandId !== 'ai-foundations' && l.islandId !== 'machine-learning' && l.islandId !== 'linux-systems' && l.islandId !== 'network-servers' && l.islandId !== 'docker-containers' && l.islandId !== 'large-language-models' && l.islandId !== 'generative-ai' && l.islandId !== 'ai-engineering' && l.islandId !== 'cloud-infrastructure' && l.islandId !== 'web-foundations' && l.islandId !== 'responsive-design' && l.islandId !== 'mobile-apps' && l.islandId !== 'frontend' && l.islandId !== 'devops-cicd' && l.islandId !== 'kubernetes-reliability' && (l.islandId !== 'systems-analysis' || SA_PROGRAMS.includes(l.lessonId)) && l.islandId !== 'information-systems' && l.islandId !== 'ui-design' && l.islandId !== 'ux-research' && l.islandId !== 'interaction-design' && l.islandId !== 'design-systems' && (l.islandId !== 'networks' || NETWORK_PROGRAMS.includes(l.lessonId))).map(l => l.lessonId));
+    expect(programLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId !== 'databases' && l.islandId !== 'ai-foundations' && l.islandId !== 'machine-learning' && l.islandId !== 'deep-learning' && l.islandId !== 'linux-systems' && l.islandId !== 'network-servers' && l.islandId !== 'docker-containers' && l.islandId !== 'large-language-models' && l.islandId !== 'generative-ai' && l.islandId !== 'ai-engineering' && l.islandId !== 'cloud-infrastructure' && l.islandId !== 'web-foundations' && l.islandId !== 'responsive-design' && l.islandId !== 'mobile-apps' && l.islandId !== 'frontend' && l.islandId !== 'devops-cicd' && l.islandId !== 'kubernetes-reliability' && (l.islandId !== 'systems-analysis' || SA_PROGRAMS.includes(l.lessonId)) && l.islandId !== 'information-systems' && l.islandId !== 'ui-design' && l.islandId !== 'ux-research' && l.islandId !== 'interaction-design' && l.islandId !== 'design-systems' && (l.islandId !== 'networks' || NETWORK_PROGRAMS.includes(l.lessonId))).map(l => l.lessonId));
     // AIF-1: the AI foundations lessons are Python-only program lessons (python-code), never four-language ones.
     for (const l of lessons.filter(l => l.islandId === 'ai-foundations')) expect([l.capabilities, l.supportedLanguages, l.activity], l.lessonId).toEqual([['python-code'], ['Python'], undefined]);
     // WEB-1: the web lessons are pages in a sandboxed frame (web-code); the blueprint's unbuilt activities use them too (dom-explorer).
@@ -235,7 +241,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'systems-analysis' && !hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual(['SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA13']);
     // MIS-BPMN (1.1.0): MIS04 and MIS08 add BPMN diagrams beside their case exercises.
     // DSY-4: DSY11 (the contribution process in BPMN, process-model, with case exercises). UX-1: UX02 (the design process in BPMN), as MIS04.
-    expect(lessons.filter(l => hasCapability(l, 'model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA20', 'MIS04', 'MIS08', 'UX02', 'DSY11']);
+    expect(lessons.filter(l => hasCapability(l, 'model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA20', 'MIS04', 'MIS08', 'UX02', 'UX10', 'UX12', 'UX15', 'DSY11']);
     // MIS-1: the information-systems lessons follow misFromBlueprint's per-lesson table (MIS_SHAPES) the same way, all the
     // case-analysis activity; SA and MIS are the only islands that declare case-analysis.
     for (const l of lessons.filter(l => l.islandId === 'information-systems')) {
@@ -262,11 +268,12 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'ui-design' && l.capabilities.length > UI_SHAPES[l.lessonId].capabilities.length).map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
     expect(lessons.filter(l => l.islandId === 'ui-design' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['UI10', 'case-analysis', 'case-analysis']]);
     // UX-1: the UX research lessons follow uxFromBlueprint's per-lesson table (UX_SHAPES): case-analysis, with no page and no
-    // program code; UX02 adds model-diagram for its BPMN and keeps the case-analysis activity, as MIS04 does.
+    // program code; UX02 and UX12 (BPMN) and UX10 (site maps) add model-diagram and keep the case-analysis activity, as MIS04 does.
+    // UX-4: UX13 adds web-code pages (case-analysis first, as IXD08); UX15, the capstone, is challenge-stages with diagrams, as SA20.
     for (const l of lessons.filter(l => l.islandId === 'ux-research')) {
       const shape = UX_SHAPES[l.lessonId], content = curriculum.contents[l.lessonId];
       expect([l.capabilities, l.activity, l.supportedLanguages, l.visualizationType, !!content?.cases, !!content?.models, !!content?.webCode], l.lessonId)
-        .toEqual([shape.capabilities, 'case-analysis', [], 'none', true, l.lessonId === 'UX02', false]);
+        .toEqual([shape.capabilities, l.lessonId === 'UX15' ? 'challenge-stages' : 'case-analysis', [], l.lessonId === 'UX15' ? 'challenge-stages' : 'none', true, ['UX02', 'UX10', 'UX12', 'UX15'].includes(l.lessonId), l.lessonId === 'UX13']);
     }
     // IXD-1a: the interaction design lessons follow ixdFromBlueprint's per-lesson table (IXD_SHAPES): both capabilities are
     // each lesson's own (no †), so a lesson declares its row's capabilities and has the content of both; IXD03 is
@@ -312,7 +319,15 @@ describe('curriculum (E.1)', () => {
         .toEqual([[...shape.python ? ['python-code'] : [], 'ml-explorer', ...shape.activity === 'challenge-stages' ? ['visualization'] : []], shape.activity, shape.python ? ['Python'] : [], shape.python ? 'science' : undefined, true]);
       expect(shape.python, l.lessonId).toBe(exerciseType.get(l.lessonId) === 'code-python');
     }
-    expect(lessons.filter(l => hasCapability(l, 'ml-explorer')).map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
+    // DL-1: the deep-learning lessons follow DL_SHAPES the same way, with the blueprint's own activity. A row without Python
+    // where the blueprint's exercise is code would be a lesson that skips its outcome.
+    for (const l of lessons.filter(l => l.islandId === 'deep-learning')) {
+      const shape = DL_SHAPES[l.lessonId];
+      expect([l.capabilities, l.activity, blueprint.get(l.lessonId), l.supportedLanguages, l.pythonEnvironment, !!curriculum.contents[l.lessonId]?.ml], l.lessonId)
+        .toEqual([[...shape.python ? ['python-code'] : [], 'ml-explorer'], shape.activity, shape.activity, shape.python ? ['Python'] : [], shape.python ? 'science' : undefined, true]);
+      expect(shape.python, l.lessonId).toBe(exerciseType.get(l.lessonId) === 'code-python');
+    }
+    expect(lessons.filter(l => hasCapability(l, 'ml-explorer')).map(l => l.lessonId)).toEqual([...ids('ML', ML_DONE), ...ids('DL', DL_DONE)]);
     // ML-7c: the capstone alone has stages, six of them, each naming lessons of the island.
     const staged = lessons.filter(l => l.islandId === 'machine-learning' && hasCapability(l, 'visualization')), stages = curriculum.contents.ML25?.visualization;
     expect(staged.map(l => [l.lessonId, l.visualizationType])).toEqual([['ML25', 'challenge-stages']]);
@@ -415,6 +430,8 @@ describe('curriculum (E.1)', () => {
     for (const l of lessons.filter(l => l.islandId === 'ai-foundations')) expect(aif, l.lessonId).toContain(`| ${l.lessonId} |`);
     const ml = readFileSync('docs/curriculum/MACHINE_LEARNING_ISLAND.md', 'utf8');
     for (const l of lessons.filter(l => l.islandId === 'machine-learning')) expect(ml, l.lessonId).toContain(`| ${l.lessonId} |`);
+    const dl = readFileSync('docs/curriculum/DEEP_LEARNING_ISLAND.md', 'utf8');
+    for (const l of lessons.filter(l => l.islandId === 'deep-learning')) expect(dl, l.lessonId).toContain(`| ${l.lessonId} |`);
     const lnx = readFileSync('docs/curriculum/LINUX_SYSTEMS_ISLAND.md', 'utf8');
     for (const l of lessons.filter(l => l.islandId === 'linux-systems')) expect(lnx, l.lessonId).toContain(`| ${l.lessonId} |`);
     const srv = readFileSync('docs/curriculum/NETWORK_SERVERS_ISLAND.md', 'utf8');

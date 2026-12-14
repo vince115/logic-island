@@ -46,12 +46,12 @@ describe('learning paths (F.0)', () => {
     expect(g.requiredPrerequisites).toEqual(['F01', 'F02', 'F03', 'F04', 'F05', 'F07', 'F13']);
     expect(new Set(h.targets.map(prefix))).toEqual(new Set(['UI', 'UX', 'IXD', 'DSY']));
     expect(h).toMatchObject({ requiredPrerequisites: [], lessons: h.targets });
-    // FE-5 published FE15, the last web lesson: path G is learnable; the design islands are still planned.
+    // FE-5 published FE15, the last web lesson: path G is learnable. UX-4 published UX15, the last design lesson: so is path H (56/56).
     expect(g.completion).toMatchObject({ plannedLessons: 0, learnable: true });
-    expect(h.completion.learnable).toBe(false);
+    expect(h.completion).toMatchObject({ lessonCount: 56, completeLessons: 56, plannedLessons: 0, learnable: true });
   });
 
-  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), SA-6 path B (軟體工程), MIS-5 path D (企業資訊系統), the others not yet', () => {
+  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), SA-6 path B (軟體工程), MIS-5 path D (企業資訊系統), UX-4 path H (產品設計), the others not yet', () => {
     expect(path('A-apcs-cs-foundations').completion).toEqual({ lessonCount: 60, completeLessons: 60, plannedLessons: 0, learnable: true, rule: 'all-lessons' });
     // CN20 completes the networks island, the last planned lesson on path C.
     expect(path('C-network-and-systems').completion).toMatchObject({ plannedLessons: 0, learnable: true });
@@ -61,7 +61,7 @@ describe('learning paths (F.0)', () => {
     expect(path('B-software-engineering').completion).toMatchObject({ lessonCount: 86, completeLessons: 86, plannedLessons: 0, learnable: true });
     // MIS-5: MIS20 was path D's (企業資訊系統) last planned lesson (84/84).
     expect(path('D-enterprise-information-systems').completion).toMatchObject({ lessonCount: 84, completeLessons: 84, plannedLessons: 0, learnable: true });
-    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'B-software-engineering', 'C-network-and-systems', 'D-enterprise-information-systems', 'G-frontend-engineering', 'K-fullstack-deployment']);
+    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'B-software-engineering', 'C-network-and-systems', 'D-enterprise-information-systems', 'G-frontend-engineering', 'H-product-design', 'K-fullstack-deployment']);
   });
 
   it('counts the written database lessons as available on every path that has them, and the rest as planned (F.1a)', () => {
@@ -156,8 +156,9 @@ describe('activity registry (F.0)', () => {
     // SA-2a: the model-diagram capability's uml-designer by SA06. UI-1: visual-hierarchy by UI02 and UI03 (web-code pages with the design panel).
     // SA-2b: the model-diagram capability's process-model by SA07 (BPMN and DFD, MD2). SA-2c: uml-designer by SA08 and SA09 too (MD3, MD4). SA-3: and by SA10 (MD5) and SA11 (MD3). SA-4: and by SA12 and SA15 (MD6) and SA13.
     // ML-1: the ml-explorer capability's data-explorer by ML01–ML04; ML-2: its regression-explorer by ML05–ML07; ML-3: its classification-explorer by ML08–ML10; ML-4: its decision-tree-explorer by ML11–ML13; ML-4b: the classification-explorer's margin explorer by ML14; ML-4c: the data-explorer's feature explorer by ML15; ML-5a: the clustering-explorer by ML16; ML-5b: its hierarchy and density explorers by ML17; ML-5c: the data-explorer's PCA explorer by ML18; ML-6a: the metric-explorer by ML19; ML-6b: its cross-validation explorer by ML20; ML-6c: its imbalance explorer by ML21; ML-6d: its settings explorer by ML22; ML-7a: its pipeline explorer by ML23; ML-7b: the classification-explorer's explanation explorer by ML24. ML25, the capstone, uses them again.
+    // DL-1: the same capability's nn-forward by DL01 and DL02, and gradient-descent by DL03.
     const standalone = new Set(['color-contrast', 'flexbox-playground', 'grid-playground', 'responsive-sim', 'mobile-nav-sim', 'terminal-sim']);
-    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'case-analysis', 'classification-explorer', 'clustering-explorer', 'color-contrast', 'data-explorer', 'decision-tree-explorer', 'deployment-simulator', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'grid-playground', 'kpi-dashboard', 'metric-explorer', 'mobile-nav-sim', 'monitoring-dashboard', 'network-sequence', 'normalization-steps', 'packet-journey', 'process-model', 'protocol-sequence', 'query-plan', 'regression-explorer', 'requirements-board', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline', 'uml-designer', 'visual-hierarchy'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
+    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'case-analysis', 'classification-explorer', 'clustering-explorer', 'color-contrast', 'data-explorer', 'decision-tree-explorer', 'deployment-simulator', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'gradient-descent', 'grid-playground', 'kpi-dashboard', 'metric-explorer', 'mobile-nav-sim', 'monitoring-dashboard', 'network-sequence', 'nn-forward', 'normalization-steps', 'packet-journey', 'process-model', 'protocol-sequence', 'query-plan', 'regression-explorer', 'requirements-board', 'responsive-sim', 'sampling-explorer', 'sql-playground', 'terminal-sim', 'token-explorer', 'transaction-timeline', 'uml-designer', 'visual-hierarchy'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
     expect(getActivity('color-contrast')).toMatchObject({ lab: 'color-contrast', version: '1.0.0', subjects: ['labs', 'ui-design'] });
     // RWD-1: RWD03 and RWD04, the lessons the blueprint outlined with the Flexbox Playground, are written as web-code
     // lessons (dom-explorer). The lab's activity stays in the registry, still offered on the responsive design island.

@@ -90,6 +90,9 @@ import { getIsland } from '@/content/world';
  * UX-1 (2026-12-11): UX 研究島 opens with UX01–UX04, picked up by the loop below: case-analysis alone, UX02 with a BPMN
  * exercise beside it (e2e/model-diagram.spec.ts). Their boards at 320, 375 and 390 px are in e2e/curriculum.spec.ts.
  * UX-2 (2026-12-11): + UX05–UX09, case-analysis alone; UX05 and UX09 with CA7 tables and CA8 charts.
+ * UX-3 (2026-12-14): + UX10–UX12; UX11 with CA7 tables and a CA8 chart, UX10 (site maps) and UX12 (BPMN) with diagram
+ * exercises beside their boards (e2e/model-diagram.spec.ts).
+ * UX-4 (2026-12-14): + UX13 (with wireframe pages and a panel, e2e/webcode-lessons.spec.ts), UX14 and UX15 (the capstone).
  */
 const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
@@ -109,6 +112,19 @@ const caseLessons = lessons.filter(l => curriculum.contents[l.lessonId]?.cases);
 const caseIslands = [...new Set(caseLessons.map(l => l.islandId))];
 const caseLessonsOf = (islandId: string) => caseLessons.filter(l => l.islandId === islandId);
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+/**
+ * UX-3: cells of the case tables (in their own scrolling frames) squeezed narrower than their text needs: the whole text up
+ * to four characters, half of it (four to eight characters a line) when it is longer. A table that shrinks like that fits,
+ * so nothing overflows.
+ * A folded reference answer is unfolded first, as a learner reads it: after a resize Chromium's first reading inside a
+ * closed <details> is 0.
+ */
+const squeezedCells = (page: Page) => page.evaluate(() => (document.querySelectorAll('main details').forEach(d => d.setAttribute('open', '')), [...document.querySelectorAll<HTMLElement>('main [role="region"] > table :is(th, td)')].flatMap(cell => {
+  const text = cell.textContent!.trim(), style = getComputedStyle(cell), size = parseFloat(style.fontSize);
+  if (!/[\u3400-\u9fff]|\s/.test(text) || cell.querySelector('input, select')) return [];
+  const long = [...text].reduce((n, c) => n + (c.charCodeAt(0) < 0x300 ? 0.5 : 1), 0), needs = long <= 4 ? long : Math.min(8, Math.max(4, long / 2)), has = (cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / size;
+  return needs > 1 && has < needs - 0.1 ? [`${cell.closest('[role="region"]')!.getAttribute('aria-label')}「${text.slice(0, 12)}」: ${has.toFixed(1)}`] : [];
+})));
 // A control names its card as the board does (check.ts cardName: the text without its `code` marks, shortened to 24
 // characters); the card itself is drawn with the marks as code (Rich), so its visible text has no backticks.
 
@@ -299,6 +315,7 @@ for (const lesson of caseLessons) {
     // update; each control is still read once and the 16 px floor is unchanged.
     await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
     expect(await noOverflow(page), '375 px 沒有水平溢出').toBeLessThanOrEqual(0);
+    expect(await squeezedCells(page), '375 px 的表格：短的內容一行放得下，長句一行至少八個字，放不下的在自己的框裡捲動').toEqual([]);
     // SA-2a: no control of the board is under 16 px on a phone. iOS zooms only for a control you type or pick text in, so
     // radio buttons and (MIS-3, CA9's rule bank) checkboxes are left out: they carry no text. The floor itself is unchanged.
     for (const e of cases.exercises) {
@@ -420,7 +437,7 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     .toEqual([['ui15-x-kinds', 'classify', [13, 3]], ['ui15-x-principles', 'matrix', [12, 7]]]);
   // SA's and MIS's lessons are case-analysis first; among the UI lessons only UI10 is.
   expect(caseLessons.filter(l => l.capabilities[0] === 'case-analysis' && l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(['UI10']);
-  // UX-1: UX01–UX04, UX-2: + UX05–UX09, case-analysis first, with no web-code page; the loop above enters every exercise by keyboard.
+  // UX-1: UX01–UX04, UX-2: + UX05–UX09, UX-3: + UX10–UX12, UX-4: + UX13–UX15, case-analysis first; only UX13 has web-code pages; the loop above enters every exercise by keyboard.
   expect(caseLessonsOf('ux-research').map(l => [l.lessonId, l.capabilities, l.activity, curriculum.contents[l.lessonId]!.cases!.exercises.map(e => e.kind)])).toEqual([
     ['UX01', ['case-analysis'], 'case-analysis', ['classify', 'decision-table', 'classify', 'classify', 'matrix']],
     ['UX02', ['case-analysis', 'model-diagram'], 'case-analysis', ['classify', 'order', 'table', 'decision-table']],
@@ -430,7 +447,13 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
     ['UX06', ['case-analysis'], 'case-analysis', ['order', 'decision-table', 'classify', 'classify', 'classify']],
     ['UX07', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'table', 'decision-table', 'classify']],
     ['UX08', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'decision-table', 'matrix', 'classify']],
-    ['UX09', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'table', 'classify', 'decision-table']]]);
+    ['UX09', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'table', 'classify', 'decision-table']],
+    ['UX10', ['case-analysis', 'model-diagram'], 'case-analysis', ['classify', 'classify', 'decision-table']],
+    ['UX11', ['case-analysis'], 'case-analysis', ['classify', 'decision-table', 'table', 'table', 'classify']],
+    ['UX12', ['case-analysis', 'model-diagram'], 'case-analysis', ['classify', 'decision-table', 'classify']],
+    ['UX13', ['case-analysis', 'web-code'], 'case-analysis', ['order', 'classify', 'matrix', 'classify']],
+    ['UX14', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'decision-table', 'table', 'order']],
+    ['UX15', ['case-analysis', 'model-diagram', 'visualization'], 'challenge-stages', ['classify', 'classify', 'table', 'classify', 'matrix']]]);
   // IXD-1a: IXD01–IXD03, all with case exercises; among them only IXD03 is case-analysis first. IXD-1b: + IXD04–IXD05.
   // IXD-2: + IXD06–IXD10, all with case exercises; IXD08 is case-analysis first too. IXD-3: + IXD11–IXD13, all with case
   // exercises; IXD12 and IXD13 are case-analysis first too. IXD-4: + IXD14, web-code first, with case exercises and its
