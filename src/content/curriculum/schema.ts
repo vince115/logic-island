@@ -17,7 +17,7 @@ import type { SqlValue } from '@/lib/sql/engine';
 import { terminalContentProblems, type TerminalLessonContent } from '@/lib/terminal/lesson';
 import { llmContentProblems, llmExplorers, type LlmLessonContent } from '@/lib/llm/lesson';
 import { isNetwork, isSurface } from '@/lib/ml/deep';
-import { isDiffusion, isDuel, isFlow, isLatent } from '@/lib/ml/generate';
+import { isDiffusion, isDuel, isEdit, isFlow, isGuide, isLatent } from '@/lib/ml/generate';
 import { isGraph, isTraining } from '@/lib/ml/learn';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
@@ -1060,7 +1060,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.ml && !mlCapstone && content.ml.explorers.some(x => isTraining(x) || isDuel(x)) !== (lesson.activity === 'training-curves')) fail('has a training or duel explorer exactly when its activity is training-curves');
   // ENG-GEN2: likewise for latent spaces and for diffusion.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isLatent) !== (lesson.activity === 'latent-space')) fail('has a latent explorer exactly when its activity is latent-space');
-  if (content.ml && !mlCapstone && content.ml.explorers.some(x => isDiffusion(x) || isFlow(x)) !== (lesson.activity === 'diffusion-steps')) fail('has a diffusion or flow explorer exactly when its activity is diffusion-steps');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(x => isDiffusion(x) || isFlow(x) || isGuide(x) || isEdit(x)) !== (lesson.activity === 'diffusion-steps')) fail('has a diffusion, flow, guide or edit explorer exactly when its activity is diffusion-steps');
   if (content.ml && !mlCapstone && content.ml.explorers.some(isTree) !== (lesson.activity === 'decision-tree-explorer')) fail('has a tree or ensemble explorer exactly when its activity is decision-tree-explorer');
   if (!hasProgramCode(lesson)) return [...problems, ...validateDatabaseContent(lesson, content)];
   // AIF-0: a trace shows a language the lesson teaches (PL15's JavaScript trace is one of its languages).

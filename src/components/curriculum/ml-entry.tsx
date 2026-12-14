@@ -66,6 +66,9 @@ const DiffusionExplorerView = dynamic(() => import('./diffusion-explorer').then(
 /** ENG-GEN3 (GE5): an invertible change of one number, and flows. */
 const WarpExplorerView = dynamic(() => import('./flow-explorer').then(m => m.WarpExplorerView));
 const FlowExplorerView = dynamic(() => import('./flow-explorer').then(m => m.FlowExplorerView));
+/** ENG-GEN4: steering to a kind, and editing a picture. */
+const GuideExplorerView = dynamic(() => import('./steer-explorer').then(m => m.GuideExplorerView));
+const EditExplorerView = dynamic(() => import('./steer-explorer').then(m => m.EditExplorerView));
 
 export type MlPartProps = { explorer: Exclude<MlExplorer, DeepExplorer | LearnExplorer | GenerateExplorer>; dataset: MlDataset } | { explorer: DeepExplorer | LearnExplorer | GenerateExplorer; dataset?: MlDataset } | { exercise: MlExercise };
 
@@ -82,6 +85,8 @@ export function MlPart(props: MlPartProps) {
     case 'diffusion': return <DiffusionExplorerView explorer={x}/>;
     case 'warp': return <WarpExplorerView explorer={x}/>;
     case 'flow': return <FlowExplorerView explorer={x}/>;
+    case 'guide': return <GuideExplorerView explorer={x}/>;
+    case 'edit': return <EditExplorerView explorer={x}/>;
     case 'network': return <NetworkExplorerView explorer={x} dataset={props.dataset}/>;
     case 'activation': return <ActivationExplorerView explorer={x}/>;
     case 'surface': return <SurfaceExplorerView explorer={x} dataset={props.dataset}/>;
