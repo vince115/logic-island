@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { hasCapability } from '@/content/curriculum/schema';
-import { isRegression, referenceAnswer, type BayesView, type ClassificationView, type ClusterView, type DataView, type DensityView, type EnsembleView, type FeatureView, type HierarchyView, type MarginView, type PcaView, type CvView, type BalanceView, type TuneView, type PipeView, type MetricView, type ErrorView, type MlExercise, type RegressionView, type TreeView } from '@/lib/ml/lesson';
+import { isRegression, referenceAnswer, type BayesView, type ClassificationView, type ClusterView, type DataView, type DensityView, type EnsembleView, type FeatureView, type HierarchyView, type MarginView, type PcaView, type CvView, type BalanceView, type TuneView, type PipeView, type ExplainView, type MetricView, type ErrorView, type MlExercise, type RegressionView, type TreeView } from '@/lib/ml/lesson';
 
 /*
  * ML-1 (2026-12-11): every published machine-learning lesson in the browser, taken from the catalog, so a lesson of a
@@ -13,6 +13,7 @@ const mlLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapabi
 const CV_LABEL: Record<CvView, string> = { folds: '怎麼切', scores: '每一折的分數', seeds: '換種子看看', compare: '比較模型', table: '資料表' };
 const BALANCE_LABEL: Record<BalanceView, string> = { points: '訓練資料變成什麼樣', compare: '比較做法', leak: '折內或折外', table: '資料表' };
 const TUNE_LABEL: Record<TuneView, string> = { grid: '網格搜尋', random: '網格與隨機', progress: '越試越多', nested: '分數可信嗎', table: '資料表' };
+const EXPLAIN_LABEL: Record<ExplainView, string> = { global: '整個模型看重什麼', one: '這一筆為什麼', depend: '換一個值會怎樣', groups: '分組比較', table: '資料表' };
 const PIPE_LABEL: Record<PipeView, string> = { steps: '一步一步看', leak: '折內與折外', combine: '三個模型一起答', table: '資料表' };
 const VIEW_LABEL: Record<DataView | RegressionView | ClassificationView | BayesView | TreeView | EnsembleView | MarginView | FeatureView | ClusterView | HierarchyView | DensityView | PcaView | MetricView | ErrorView, string> = { matrix: '混淆矩陣', roc: 'ROC 曲線', pr: 'PR 曲線', cost: '誤判成本', errors: '誤差與指標', direction: '轉方向', scree: '解釋變異', projection: '2D 投影', loadings: '負荷量', rebuild: '重建', merges: '一次合併一對', dendrogram: '樹狀圖', linkages: 'linkage 比較', dbscan: 'DBSCAN', kdistance: 'k-距離圖', table: '資料表', summary: '摘要統計', distribution: '分布', groups: '分組比較', relation: '兩欄關係', prep: '前處理與評分',
   line: '手動調直線', descent: '梯度下降', model: '訓練與評分', degrees: '次數與誤差', learning: '學習曲線', variance: '換一批資料', penalty: '正則化強度',
@@ -61,10 +62,10 @@ for (const lesson of mlLessons) {
     const explorers = page.locator('[data-ml-explorer]');
     await expect(explorers).toHaveCount(ml.explorers.length);
     await expect(page.locator('[data-ml-explorer="regression"]')).toHaveCount(ml.explorers.filter(isRegression).length);
-    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
+    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
     const shown = content.sections.flatMap(s => s.blocks).flatMap(b => b.type === 'example' ? ml.explorers.filter(x => x.id === b.id) : []);
     for (const [i, x] of shown.entries()) for (const view of x.views.length > 1 ? x.views : []) {
-      const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: x.type === 'cv' ? CV_LABEL[view as CvView] : x.type === 'balance' ? BALANCE_LABEL[view as BalanceView] : x.type === 'tune' ? TUNE_LABEL[view as TuneView] : x.type === 'pipeline' ? PIPE_LABEL[view as PipeView] : x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view as keyof typeof VIEW_LABEL], exact: true });
+      const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: x.type === 'cv' ? CV_LABEL[view as CvView] : x.type === 'balance' ? BALANCE_LABEL[view as BalanceView] : x.type === 'tune' ? TUNE_LABEL[view as TuneView] : x.type === 'pipeline' ? PIPE_LABEL[view as PipeView] : x.type === 'explain' ? EXPLAIN_LABEL[view as ExplainView] : x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view as keyof typeof VIEW_LABEL], exact: true });
       await button.click();
       await expect(button, `${x.id} ${view}`).toHaveAttribute('aria-pressed', 'true');
       expect(await overflow(page), `${x.id} ${view}`).toBeLessThanOrEqual(0);

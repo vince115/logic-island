@@ -1,11 +1,12 @@
 'use client';
 
-import { useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Check, ClipboardCopy, RotateCcw, Undo2 } from 'lucide-react';
 import { cssValue, designCss, formatValue, isHtmlFragment, isPanel, rangeText } from '@/lib/webcode/controls';
 import { withLiveCss } from '@/lib/webcode/live-css';
-import { checkWebExercise, isWebCheck, mergeFiles, WEB_VIEWPORT, type DesignCategory, type TsCompiler, type WebCheck, type WebControl, type WebDesignMode, type WebDesignPanel, type WebDesignState, type WebDesignValue,
+import { isWebCheck, mergeFiles, WEB_VIEWPORT, type DesignCategory, type TsCompiler, type WebCheck, type WebControl, type WebDesignMode, type WebDesignPanel, type WebDesignState, type WebDesignValue,
   type WebExample, type WebExercise, type WebFilesPart, type WebModulesLoader, type WebRunner, type WebStep, type WebVerdict } from '@/lib/webcode/lesson';
+import { useCheckInTurn } from '@/lib/webcode/turns';
 import { HydrationGate, LoadingGate } from './hydration-gate';
 import type { WebDesignShell, WebTokens } from './webcode-lesson';
 import { Rich } from './rich';
@@ -85,16 +86,15 @@ function CategoryLegend({ steps, shell }: { steps: WebStep[]; shell: WebDesignSh
 // ---- the panel's one source of truth -----------------------------------------------------------------------------
 /**
  * The panel's state, and the CSS hand-written instead in the advanced mode (`text`, until the learner goes back to the
- * controls). The page's CSS is derived from it, never stored beside it. `edits` counts the changes, so that a check
- * that finishes after one is not shown as the result of the page as it is now.
+ * controls). The page's CSS is derived from it, never stored beside it. Every change is told (`onChange`): a check that
+ * runs meanwhile is of a page that is no more.
  */
 function useDesign(design: WebDesignPanel, onChange: () => void) {
   const [source, setSource] = useState<{ state: WebDesignState; text?: string }>(() => ({ state: design.initial }));
-  const edits = useRef(0);
   const css = useMemo(() => source.text ?? designCss(design, source.state), [design, source]);
-  const edit = (next: (s: { state: WebDesignState; text?: string }) => { state: WebDesignState; text?: string }) => { edits.current += 1; setSource(next); onChange(); };
+  const edit = (next: (s: { state: WebDesignState; text?: string }) => { state: WebDesignState; text?: string }) => { setSource(next); onChange(); };
   return {
-    state: source.state, text: source.text, css, edits,
+    state: source.state, text: source.text, css,
     set: (id: string, value: WebDesignValue) => edit(s => s.text !== undefined ? s : { state: { ...s.state, [id]: value } }),
     write: (text: string) => edit(s => ({ state: s.state, text })),
     back: () => edit(s => ({ state: s.state })),
@@ -227,24 +227,22 @@ function DesignExerciseBox({ exercise, design, tokens, shell, run, compile, modu
   const { ExerciseSteps, ExerciseVerdict } = shell;
   const id = useId();
   const [verdict, setVerdict] = useState<WebVerdict>();
-  const [busy, setBusy] = useState(false);
   const [announce, setAnnounce] = useState('');
   const [reloads, setReloads] = useState(0);
-  const d = useDesign(design, () => { setVerdict(undefined); setAnnounce(''); });
+  const turn = useCheckInTurn(), busy = turn.busy;
+  // A change while a check runs: the CSS being checked is not the learner's any more.
+  const d = useDesign(design, () => { turn.cancel(); setVerdict(undefined); setAnnounce(''); });
   // The preview's document is the page as it opens; the panel's CSS reaches it live (LivePage `live`).
   const files = useMemo(() => mergeFiles(exercise.fixed, exercise.starter), [exercise]);
   const viewport = exercise.viewport ?? WEB_VIEWPORT;
   async function check() {
     if (busy) return;
-    setBusy(true); setAnnounce(''); setVerdict(undefined);
-    const at = d.edits.current;
-    try {
-      const result = await checkWebExercise(exercise, { css: d.css }, run);
-      // A change made while the check ran makes its result stale.
-      if (d.edits.current === at) setVerdict(result);
-    } finally { setBusy(false); }
+    setAnnounce(''); setVerdict(undefined);
+    const result = await turn.check(exercise, { css: d.css }, run);
+    if (result) setVerdict(result);
   }
   function reset() {
+    turn.cancel();
     d.reset();
     setReloads(n => n + 1);
     setAnnounce('已重設：控制項回到練習開始時的值，頁面重新載入。');
