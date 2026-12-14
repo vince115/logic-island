@@ -4,6 +4,7 @@ import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ActivationExplorerView } from '@/components/curriculum/activation-explorer';
+import { BackpropExplorerView } from '@/components/curriculum/backprop-explorer';
 import { BayesExplorerView } from '@/components/curriculum/bayes-explorer';
 import { ClassificationExplorerView } from '@/components/curriculum/classification-explorer';
 import { ClusterExplorerView } from '@/components/curriculum/cluster-explorer';
@@ -13,6 +14,7 @@ import { CvExplorerView } from '@/components/curriculum/cv-explorer';
 import { DensityExplorerView } from '@/components/curriculum/density-explorer';
 import { EnsembleExplorerView } from '@/components/curriculum/ensemble-explorer';
 import { FeatureExplorerView } from '@/components/curriculum/feature-explorer';
+import { GraphExplorerView } from '@/components/curriculum/graph-explorer';
 import { HierarchyExplorerView } from '@/components/curriculum/hierarchy-explorer';
 import { MarginExplorerView } from '@/components/curriculum/margin-explorer';
 import { EXPLORER_LOADING } from '@/components/curriculum/ml-parts';
@@ -23,10 +25,12 @@ import { ExplainExplorerView } from '@/components/curriculum/explain-explorer';
 import { PipelineExplorerView } from '@/components/curriculum/pipeline-explorer';
 import { RegressionExplorerView } from '@/components/curriculum/regression-explorer';
 import { SurfaceExplorerView } from '@/components/curriculum/surface-explorer';
+import { TrainingExplorerView } from '@/components/curriculum/training-explorer';
 import { TreeExplorerView } from '@/components/curriculum/tree-explorer';
 import { TuneExplorerView } from '@/components/curriculum/tune-explorer';
 import { curriculum, lessons } from '@/content/curriculum';
 import { isDeep } from '@/lib/ml/deep';
+import { isLearn } from '@/lib/ml/learn';
 import { datasetOf, type MlExplorer } from '@/lib/ml/lesson';
 import type { MlDataset } from '@/lib/ml/data';
 
@@ -44,6 +48,7 @@ function view(x: MlExplorer, of: (id: string) => MlDataset) {
     const dataset = x.dataset === undefined ? undefined : of(x.dataset);
     return x.type === 'network' ? <NetworkExplorerView explorer={x} dataset={dataset}/> : x.type === 'activation' ? <ActivationExplorerView explorer={x}/> : <SurfaceExplorerView explorer={x} dataset={dataset}/>;
   }
+  if (isLearn(x)) return x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={of(x.dataset)}/>;
   const dataset = of(x.dataset);
   switch (x.type) {
     case 'regression': return <RegressionExplorerView explorer={x} dataset={dataset}/>;

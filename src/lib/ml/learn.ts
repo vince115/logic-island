@@ -1,0 +1,202 @@
+import { columnOf, type MlDataset } from './data';
+import { labelledRows, type Slider } from './deep';
+import { backwardGraph, graphProblems, isInput, placeOf, runGraph, type GraphSpec } from './graph';
+import type { MlValue } from './lesson';
+import { forward, netProblems, saysDoubt, saysOf, type Activation, type NetSpec } from './net';
+import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lossProblems, meanGradient, meanLoss, shapeProblems, train, trainProblems, updated, workOf, type Example, type Init, type Loss, type Shape, type TrainSpec } from './train';
+import { isSeed } from '@/lib/llm/prng';
+
+/*
+ * ENG-DL2 (docs/curriculum/DL2A_GRAPH_TRAINING_ENGINE.md): what the lessons on computational graphs, backpropagation and
+ * training put in `content.ml`: three explorers and the queries their exercises are checked by. lesson.ts takes them in
+ * beside its own and deep.ts's.
+ */
+/** A graph, and where each node is drawn: its column from the left and row from the top, from 0. */
+export interface NamedGraph { label: string; graph: GraphSpec; places: Record<string, [number, number]>; /** What each input can be set to. */ input: Record<string, Slider> }
+/** values: the numbers and local slopes; backward: the slope sent back edge by edge; forward: one input's slope carried along; check: against differences. */
+export const GRAPH_VIEWS = ['values', 'backward', 'forward', 'check'] as const;
+export type GraphView = typeof GRAPH_VIEWS[number];
+export interface GraphExplorer { type: 'graph'; id: string; title: string; description: string; views: GraphView[]; graphs: NamedGraph[]; dataset?: undefined }
+/** LONGEST_NAME: of a node, in Latin letters; a Chinese character counts for two. */
+export const GRAPH_COLUMNS = 5, GRAPH_ROWS = 5, LONGEST_NAME = 8;
+
+/** passes: forward, loss, signals and gradient; check: every slope against differences; update: step by step on these rows; work: how many multiplications. */
+export const BACKPROP_VIEWS = ['passes', 'check', 'update', 'work'] as const;
+export type BackpropView = typeof BACKPROP_VIEWS[number];
+export interface BackpropExplorer {
+  type: 'backprop'; id: string; title: string; description: string; views: BackpropView[];
+  net: NetSpec; loss: Loss; rows: Example[]; rates: number[]; dataset?: undefined;
+}
+/** The rows of a dataset as a network learns them: two number columns and a category column of two values, the second being 1. */
+export interface RowsOf { columns: [string, string]; target: string }
+/** What can be chosen for a training; the first of each is the one at first. One choice is no choice, and is only told. */
+export interface TrainChoices { hidden: number[][]; activations: Activation[]; inits: Init[]; rates: number[]; batches: number[]; clips?: (number | null)[]; epochs: number; seed: number }
+/** train: the loss falls and the plane is cut as it learns; inits: the loss by the way the first weights are drawn; sizes: the gradient of every layer before the first step; weights: the first layer's neurons after some passes. */
+export const TRAINING_VIEWS = ['train', 'inits', 'sizes', 'weights', 'table'] as const;
+export type TrainingView = typeof TRAINING_VIEWS[number];
+export interface TrainingExplorer extends RowsOf { type: 'training'; id: string; title: string; description: string; views: TrainingView[]; dataset: string; choices: TrainChoices }
+export type LearnExplorer = GraphExplorer | BackpropExplorer | TrainingExplorer;
+export const isGraph = (x: { type?: string }): x is GraphExplorer | BackpropExplorer => x.type === 'graph' || x.type === 'backprop';
+export const isTraining = (x: { type?: string }): x is TrainingExplorer => x.type === 'training';
+export const isLearn = (x: { type?: string }): x is LearnExplorer => isGraph(x) || isTraining(x);
+
+/** The entropy loss of one sigmoid output: what every training here learns by. */
+export const shapeOfRows = (inputs: string[], hidden: number[], activation: Activation): Shape => ({ inputs, hidden, activation, outputs: 1, loss: 'entropy' });
+export const examplesOf = (d: MlDataset, { columns, target }: RowsOf): Example[] => labelledRows(d, columns, target).map(p => ({ x: p.x, t: [p.label] }));
+export const rightOf = (net: NetSpec, rows: readonly Example[]) => rows.filter(r => saysOf(forward(net, r.x).output) === r.t[0]).length;
+
+// ---- queries ------------------------------------------------------------------------------------------------------
+interface Trained extends RowsOf { hidden: number[]; activation: Activation; init: Init; weightSeed: number; dataset: string }
+/** Layers, neurons and inputs count from 1, as on the page; input 0 is the bias. */
+export type LearnQuery =
+  | { of: 'graph-value'; graph: GraphSpec; node: string; dataset?: undefined }
+  /** Of the node `to` by a node it uses. */
+  | { of: 'graph-local'; graph: GraphSpec; from: string; to: string; dataset?: undefined }
+  /** Of the last node by this one. */
+  | { of: 'graph-slope'; graph: GraphSpec; node: string; dataset?: undefined }
+  | { of: 'net-loss'; net: NetSpec; loss: Loss; rows: Example[]; /** After this many steps on the mean gradient. */ step?: { rate: number; steps: number }; dataset?: undefined }
+  | { of: 'signal'; net: NetSpec; loss: Loss; row: Example; layer: number; neuron: number; dataset?: undefined }
+  | { of: 'weight-slope'; net: NetSpec; loss: Loss; rows: Example[]; layer: number; neuron: number; input: number; dataset?: undefined }
+  | { of: 'new-weight'; net: NetSpec; loss: Loss; rows: Example[]; rate: number; layer: number; neuron: number; input: number; dataset?: undefined }
+  | { of: 'work'; net: NetSpec; what: 'forward' | 'backward' | 'measured' | 'parameters'; dataset?: undefined }
+  | { of: 'init-limit'; init: Init; inputs: number; outputs: number; dataset?: undefined }
+  /** One number of a gradient after it is cut to a length. */
+  | { of: 'clip'; gradient: number[]; most: number; at: number; dataset?: undefined }
+  /** Of a training from the drawn weights: the loss or the rows right at the end. */
+  | Trained & { of: 'trained'; spec: TrainSpec; what: 'loss' | 'right' }
+  /** How many times the gradient of the last layer's weights is that of the first's, before the first step. */
+  | Trained & { of: 'fading' };
+const LEARN: Record<LearnQuery['of'], 'number'> = { 'graph-value': 'number', 'graph-local': 'number', 'graph-slope': 'number', 'net-loss': 'number', signal: 'number', 'weight-slope': 'number', 'new-weight': 'number', work: 'number', 'init-limit': 'number', clip: 'number', trained: 'number', fading: 'number' };
+export const isLearnQuery = (q: { of: string }): q is LearnQuery => Object.hasOwn(LEARN, q.of);
+export const learnShapeOf = (q: LearnQuery) => LEARN[q.of];
+
+const sound = (problems: string[]) => { if (problems.length) throw new Error(problems.join('; ')); };
+const within = (n: number, size: number, what: string) => { if (!Number.isInteger(n) || n < 1 || n > size) throw new Error(`the ${what} is 1…${size}`); return n - 1; };
+const exampleProblems = (net: NetSpec, loss: Loss, rows: readonly Example[]) => {
+  const outputs = net.layers[net.layers.length - 1].weights.length;
+  return !rows.length ? ['needs a row'] : rows.some(r => r.x.length !== net.inputs.length || r.t.length !== outputs || ![...r.x, ...r.t].every(Number.isFinite)) ? [`a row has ${net.inputs.length} inputs and ${outputs} targets`]
+    : loss === 'entropy' && rows.some(r => r.t.some(t => t !== 0 && t !== 1) || (net.softmax && r.t.reduce((a, b) => a + b, 0) !== 1)) ? ['the entropy loss needs targets of 0 and 1, one 1 for a softmax'] : [];
+};
+/** relu at its corner, or a step: the slope there is a convention, not an answer. */
+const cornerDoubt = (net: NetSpec, rows: readonly Example[]) => net.layers.some(l => l.activation === 'step') ? ['a step has no slope to learn by']
+  : rows.some(r => forward(net, r.x).layers.some((run, l) => net.layers[l].activation === 'relu' && run.sums.some(z => Math.abs(z) < 1e-9))) ? ['a relu is right at its corner'] : [];
+export const backpropProblems = (net: NetSpec, loss: Loss, rows: readonly Example[]): string[] => {
+  for (const check of [() => netProblems(net), () => lossProblems(net, loss), () => exampleProblems(net, loss, rows), () => cornerDoubt(net, rows)]) { const p = check(); if (p.length) return p; }
+  return [];
+};
+const rateOk = (rate: number) => rate > 0 && Number.isFinite(rate) ? [] : ['the learning rate is above 0'];
+
+/** A query's value; throws when it names something that is not there, or when rounding could decide the answer. */
+export function learnQueryValue(q: LearnQuery, dataset: (id: string) => MlDataset): MlValue {
+  const number = (value: number): MlValue => { if (!Number.isFinite(value)) throw new Error('it gives no number'); return { type: 'number', value }; };
+  const start = (t: Trained) => {
+    const d = dataset(t.dataset), shape = shapeOfRows([...t.columns], t.hidden, t.activation);
+    sound([...shapeProblems(shape), ...INITS.includes(t.init) ? [] : [`unknown init ${t.init}`], ...isSeed(t.weightSeed) ? [] : ['a seed must be an integer 0…4294967295']]);
+    return { rows: examplesOf(d, t), net: drawNet(shape, t.init, t.weightSeed) };
+  };
+  switch (q.of) {
+    case 'graph-value': case 'graph-local': case 'graph-slope': {
+      sound(graphProblems(q.graph)); const run = runGraph(q.graph);
+      if (q.of === 'graph-value') return number(run.values[placeOf(q.graph, q.node)]);
+      if (q.of === 'graph-slope') return number(backwardGraph(run).grads[placeOf(q.graph, q.node)]);
+      const from = placeOf(q.graph, q.from), to = placeOf(q.graph, q.to), edges = run.edges.filter(e => e.from === from && e.to === to);
+      if (edges.length !== 1) throw new Error(`${q.to} uses ${q.from} ${edges.length} times`);
+      return number(edges[0].slope);
+    }
+    case 'net-loss': {
+      sound(backpropProblems(q.net, q.loss, q.rows)); let net = q.net; const { rate, steps } = q.step ?? { rate: 1, steps: 0 };
+      sound([...rateOk(rate), ...Number.isInteger(steps) && steps >= 0 && steps <= 100 ? [] : ['0…100 steps']]);
+      for (let k = 0; k < steps; k++) { net = updated(net, meanGradient(net, q.rows, q.loss), rate); sound(cornerDoubt(net, q.rows)); }
+      return number(meanLoss(net, q.rows, q.loss));
+    }
+    case 'signal': { sound(backpropProblems(q.net, q.loss, [q.row])); const { signals } = backprop(q.net, q.row, q.loss), s = signals[within(q.layer, signals.length, 'layer')]; return number(s[within(q.neuron, s.length, 'neuron')]); }
+    case 'weight-slope': case 'new-weight': {
+      sound([...backpropProblems(q.net, q.loss, q.rows), ...q.of === 'new-weight' ? rateOk(q.rate) : []]);
+      const g = meanGradient(q.net, q.rows, q.loss), l = within(q.layer, q.net.layers.length, 'layer'), { weights, bias } = q.of === 'new-weight' ? updated(q.net, g, q.rate).layers[l] : { weights: g.weights[l], bias: g.bias[l] }, i = within(q.neuron, bias.length, 'neuron');
+      return number(q.input === 0 ? bias[i] : weights[i][within(q.input, weights[i].length, 'input')]);
+    }
+    case 'work': sound(netProblems(q.net)); return number(workOf(q.net)[q.what]);
+    case 'init-limit': sound([q.inputs, q.outputs].every(n => Number.isInteger(n) && n > 0) && INITS.includes(q.init) ? [] : ['a layer has inputs and neurons']); return number(initLimit(q.init, q.inputs, q.outputs));
+    case 'clip': sound(q.most > 0 && q.gradient.every(Number.isFinite) ? [] : ['a gradient is cut to a length above 0']); return number(clipped({ weights: [], bias: [q.gradient] }, q.most).bias[0][within(q.at, q.gradient.length, 'place')]);
+    case 'trained': {
+      const { rows, net } = start(q); sound(trainProblems(q.spec, rows.length));
+      const end = train(net, rows, 'entropy', q.spec); if (end.diverged) throw new Error('it is out of control before the last pass');
+      if (q.what === 'loss') return number(end.losses[end.losses.length - 1]);
+      for (const r of rows) { const doubt = saysDoubt(forward(end.net, r.x).output); if (doubt) throw new Error(doubt); }
+      return number(rightOf(end.net, rows));
+    }
+    case 'fading': { const { rows, net } = start(q), sizes = layerSizes(meanGradient(net, rows, 'entropy')); if (sizes.length < 2 || !(sizes[0] > 0)) throw new Error('needs two layers with a slope'); return number(sizes[sizes.length - 1] / sizes[0]); }
+  }
+}
+
+/** At most some `most` points of a long line, with the lowest and the highest of every stretch, so that no jump is lost. */
+export function thinned(values: readonly number[], most: number): { x: number; y: number }[] {
+  const all = values.map((y, x) => ({ x, y })), size = Math.ceil(2 * values.length / most);
+  if (size <= 2) return all;
+  const out = [all[0]];
+  for (let i = 1; i < all.length - 1; i += size) {
+    const part = all.slice(i, Math.min(i + size, all.length - 1)), a = part.reduce((m, p) => p.y < m.y ? p : m), b = part.reduce((m, p) => p.y > m.y ? p : m);
+    out.push(...a.x < b.x ? [a, b] : a.x > b.x ? [b, a] : [a]);
+  }
+  return [...out, all[all.length - 1]];
+}
+
+// ---- validation ---------------------------------------------------------------------------------------------------
+const viewsOk = (views: readonly string[], all: readonly string[]) => !views.length || new Set(views).size !== views.length || views.some(v => !all.includes(v)) ? [`needs distinct views of ${all.join(', ')}`] : [];
+const distinct = (list: readonly unknown[], what: string) => !list.length || new Set(list.map(v => JSON.stringify(v))).size !== list.length ? [`needs distinct ${what}`] : [];
+/** Every node in a cell of its own, an edge always to the right, and no edge over a node it does not join. */
+export function placesProblems({ graph, places }: Pick<NamedGraph, 'graph' | 'places'>): string[] {
+  const problems: string[] = [], cells = new Set<string>();
+  for (const { id } of graph.nodes) {
+    const p = places[id]; if (!p) { problems.push(`${id} has no place`); continue; }
+    if (!(Number.isInteger(p[0]) && p[0] >= 0 && p[0] < GRAPH_COLUMNS && p[1] >= 0 && p[1] <= GRAPH_ROWS - 1)) problems.push(`${id} is outside ${GRAPH_COLUMNS} columns and ${GRAPH_ROWS} rows`);
+    if ([...id].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e7f ? 2 : 1), 0) > LONGEST_NAME) problems.push(`${id} is too long a name to draw`);
+    if (cells.has(p.join())) problems.push(`${id} lies on another node`); cells.add(p.join());
+  }
+  if (Object.keys(places).length > graph.nodes.length) problems.push('a place is for a node that is not there');
+  if (problems.length) return problems;
+  for (const n of graph.nodes) if (!isInput(n)) for (const f of new Set(n.from)) {
+    const [a, b] = places[f], [c, d] = places[n.id];
+    if (!(c > a)) { problems.push(`${f} → ${n.id} does not go to the right`); continue; }
+    for (const { id } of graph.nodes) { const [x, y] = places[id]; if (id !== f && id !== n.id && x > a && x < c && Math.abs(b + (d - b) * (x - a) / (c - a) - y) < 0.45) problems.push(`${f} → ${n.id} runs over ${id}`); }
+  }
+  return problems;
+}
+export function learnExplorerProblems(x: LearnExplorer, dataset: (id: string) => MlDataset): string[] {
+  const problems: string[] = [...!x.title.trim() || !x.description.trim() ? ['needs a title and a description'] : []];
+  if (x.type === 'graph') {
+    problems.push(...viewsOk(x.views, GRAPH_VIEWS), ...distinct(x.graphs.map(g => g.label), 'graphs'));
+    for (const g of x.graphs) {
+      const own = graphProblems(g.graph), inputs = g.graph.nodes.filter(isInput);
+      if (!own.length) own.push(...placesProblems(g));
+      if (Object.keys(g.input).join() !== inputs.map(n => n.id).join()) own.push('needs a range for every input, in their order');
+      else if (!own.length) for (const n of inputs) {
+        const r = g.input[n.id];
+        if (!(r.max > r.min) || !(r.step > 0) || !(n.value >= r.min && n.value <= r.max)) { own.push(`${n.id} needs a range with a step, and starts inside it`); continue; }
+        // Wherever one slider goes, the others at their start, every node has a number.
+        for (const v of [r.min, r.max]) if (!runGraph(g.graph, { [n.id]: v }).values.every(Number.isFinite)) own.push(`${n.id} ＝ ${v}: a node has no number`);
+      }
+      problems.push(...own.map(p => `${g.label}: ${p}`));
+    }
+    return problems;
+  }
+  if (x.type === 'backprop') {
+    problems.push(...viewsOk(x.views, BACKPROP_VIEWS), ...backpropProblems(x.net, x.loss, x.rows), ...distinct(x.rates, 'learning rates'), ...x.rates.flatMap(rateOk));
+    if (x.net.layers.length > 3 || x.net.inputs.length > 4 || x.net.layers.some(l => l.weights.length > 4)) problems.push('a network drawn has at most 3 layers of 4 neurons');
+    return problems;
+  }
+  const c = x.choices; let d: MlDataset;
+  problems.push(...viewsOk(x.views, TRAINING_VIEWS));
+  try { d = dataset(x.dataset); } catch { return [...problems, `there is no dataset ${x.dataset}`]; }
+  problems.push(...distinct(c.hidden, 'shapes'), ...distinct(c.activations, 'activations'), ...distinct(c.inits, 'ways to draw the weights'), ...distinct(c.rates, 'learning rates'), ...distinct(c.batches, 'batch sizes'), ...c.clips ? distinct(c.clips, 'lengths') : []);
+  if (c.inits.some(i => !INITS.includes(i))) problems.push(`draws the weights by ${INITS.join(', ')}`);
+  if (x.views.includes('inits') && c.inits.length < 2 || c.inits.length > 3) problems.push('compares two or three ways to draw the weights');
+  if (!isSeed(c.seed)) problems.push('a seed must be an integer 0…4294967295');
+  try {
+    const rows = examplesOf(d, x).length;
+    if (!new Set(examplesOf(d, x).map(r => r.t[0])).has(1)) problems.push('the rows have both classes');
+    for (const hidden of c.hidden) for (const activation of c.activations) problems.push(...shapeProblems(shapeOfRows(x.columns.map(k => columnOf(d, k).label), hidden, activation)));
+    for (const rate of c.rates) for (const batch of c.batches) for (const clip of c.clips ?? [null]) problems.push(...trainProblems({ rate, batch, epochs: c.epochs, seed: c.seed, ...clip === null ? {} : { clip } }, rows));
+  } catch (err) { problems.push((err as Error).message); }
+  return [...new Set(problems)];
+}

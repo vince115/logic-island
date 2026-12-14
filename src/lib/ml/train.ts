@@ -1,5 +1,5 @@
 import { mulberry32 } from '@/lib/llm/prng';
-import { forward, parameterCount, scoresLoss, slopeOf, type Activation, type NetRun, type NetSpec } from './net';
+import { forward, scoresLoss, slopeOf, type Activation, type NetRun, type NetSpec } from './net';
 import { log, exp } from './strict';
 import { OUT_OF_CONTROL } from './surface';
 
@@ -35,20 +35,20 @@ export function lossOf(net: NetSpec, run: NetRun, t: readonly number[], loss: Lo
 export const meanLoss = (net: NetSpec, rows: readonly Example[], loss: Loss) => rows.reduce((sum, r) => sum + lossOf(net, forward(net, r.x), r.t, loss), 0) / rows.length;
 
 export interface Backprop { run: NetRun; loss: number; /** The slope of the loss by what each neuron added up, layer by layer. */ signals: number[][]; gradient: Gradient }
-/** One forward pass, whose sums and answers are kept, and one back: each layer's signals come from the next layer's. */
-export function backprop(net: NetSpec, { x, t }: Example, loss: Loss): Backprop {
+/** One forward pass, whose sums and answers are kept, and one back: each layer's signals come from the next layer's. `slip` leaves out the slopes of the hidden layers, the mistake a check by differences finds. */
+export function backprop(net: NetSpec, { x, t }: Example, loss: Loss, slip = false): Backprop {
   const run = forward(net, x), { layers } = net, last = layers.length - 1, signals: number[][] = [];
   signals[last] = run.layers[last].answers.map((a, i) => loss === 'entropy' ? run.output[i] - t[i] : 2 * (a - t[i]) * slopeOf(layers[last].activation, run.layers[last].sums[i]));
-  for (let l = last - 1; l >= 0; l--) signals[l] = run.layers[l].sums.map((z, i) => layers[l + 1].weights.reduce((sum, row, k) => sum + row[i] * signals[l + 1][k], 0) * slopeOf(layers[l].activation, z));
+  for (let l = last - 1; l >= 0; l--) signals[l] = run.layers[l].sums.map((z, i) => layers[l + 1].weights.reduce((sum, row, k) => sum + row[i] * signals[l + 1][k], 0) * (slip ? 1 : slopeOf(layers[l].activation, z)));
   return { run, loss: lossOf(net, run, t, loss), signals, gradient: {
     weights: signals.map((s, l) => { const before = l ? run.layers[l - 1].answers : x; return s.map(d => before.map(a => d * a)); }), bias: signals.map(s => [...s]) } };
 }
 /** The mean of the rows' gradients. */
-export function meanGradient(net: NetSpec, rows: readonly Example[], loss: Loss): Gradient {
+export function meanGradient(net: NetSpec, rows: readonly Example[], loss: Loss, slip = false): Gradient {
   if (!rows.length) throw new Error('needs a row');
   const sum: Gradient = { weights: net.layers.map(l => l.weights.map(r => r.map(() => 0))), bias: net.layers.map(l => l.bias.map(() => 0)) };
   for (const row of rows) {
-    const { gradient } = backprop(net, row, loss);
+    const { gradient } = backprop(net, row, loss, slip);
     gradient.weights.forEach((layer, l) => layer.forEach((w, i) => { w.forEach((g, j) => { sum.weights[l][i][j] += g; }); sum.bias[l][i] += gradient.bias[l][i]; }));
   }
   return scaled(sum, 1 / rows.length);
@@ -70,9 +70,12 @@ export function measuredGradient(net: NetSpec, rows: readonly Example[], loss: L
  * The multiplications of weights: of a forward pass, of backpropagation after it (a signal back through every weight but
  * the first layer's, then one for every weight), and of checking every weight and bias by two forward passes each.
  */
-export function workOf(net: NetSpec): { forward: number; backward: number; measured: number } {
-  const weights = net.layers.map(l => l.weights.length * l.weights[0].length), all = weights.reduce((a, b) => a + b, 0);
-  return { forward: all, backward: 2 * all - weights[0], measured: 2 * parameterCount(net) * all };
+export interface Work { forward: number; backward: number; measured: number; /** Weights and biases. */ parameters: number }
+export const workOf = (net: NetSpec): Work => workOfSizes([net.inputs.length, ...net.layers.map(l => l.bias.length)]);
+/** `sizes`: the inputs, then the neurons of every layer. */
+export function workOfSizes(sizes: readonly number[]): Work {
+  const weights = sizes.slice(1).map((n, l) => n * sizes[l]), all = weights.reduce((a, b) => a + b, 0), parameters = all + sizes.slice(1).reduce((a, b) => a + b, 0);
+  return { forward: all, backward: 2 * all - weights[0], measured: 2 * parameters * all, parameters };
 }
 
 // ---- the first weights ----------------------------------------------------------------------------------------------

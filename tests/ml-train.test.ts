@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forward, type Activation, type NetSpec } from '@/lib/ml/net';
+import { forward, parameterCount, type Activation, type NetSpec } from '@/lib/ml/net';
 import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lengthOf, lossProblems, meanGradient, meanLoss, measuredGradient, shapeProblems, train, training, trainProblems, updated, workOf, type Example, type Loss, type Place } from '@/lib/ml/train';
 
 // DE3 and DE4 (docs/curriculum/DL2A_GRAPH_TRAINING_ENGINE.md)
@@ -15,7 +15,8 @@ describe('backpropagation', () => {
     const b = backprop(net, { x: [1, 2], t: [5] }, 'squared');
     expect([b.loss, b.signals, b.gradient]).toEqual([9, [[-18], [-6]], { weights: [[[-18, -36]], [[-6]]], bias: [[-18], [-6]] }]);
     expect(updated(net, b.gradient, 0.01).layers.map(l => l.bias[0])).toEqual([1.18, -0.94]);
-    expect(workOf(net)).toEqual({ forward: 3, backward: 4, measured: 30 });
+    expect(workOf(net)).toEqual({ forward: 3, backward: 4, measured: 30, parameters: 5 });
+    expect(parameterCount(net)).toBe(5);
   });
   it('agrees with differences for every weight and bias, every bending function and both losses', () => {
     for (const activation of ['identity', 'sigmoid', 'tanh', 'relu', 'gelu'] as Activation[]) for (const [loss, outputs] of [['squared', 2], ['entropy', 1], ['entropy', 3]] as [Loss, number][]) {
@@ -28,6 +29,7 @@ describe('backpropagation', () => {
   it('is caught when the signals skip a layer’s slope', () => {
     const net = drawNet({ inputs: ['a', 'b'], hidden: [3], activation: 'tanh', outputs: 1, loss: 'entropy' }, 'xavier', 2), g = meanGradient(net, XOR, 'entropy');
     expect(gap(net, XOR, 'entropy', { ...g, weights: g.weights.map((l, i) => i ? l : l.map(r => r.map(v => v * 1.01))) })).toBeGreaterThan(1e-5);
+    expect(gap(net, XOR, 'entropy', meanGradient(net, XOR, 'entropy', true))).toBeGreaterThan(1e-2);
   });
   it('keeps the entropy finite where the share itself rounds to 0 or 1', () => {
     const net: NetSpec = { inputs: ['a'], layers: [{ weights: [[1]], bias: [0], activation: 'sigmoid' }] };
