@@ -43,7 +43,7 @@
 | 功能開關 | 建置時讀取；未審閱功能靠 `VERCEL_ENV=production` 封鎖 | Cloudflare 沒有這個變數，改由 `src/lib/deploy/env.ts` 統一判斷，`LOGIC_ISLAND_DEPLOY_ENV=production` 等效 |
 | 私有題庫 | 不在公開 repo 與 CI | 不在輸出；上傳前 leak-scan 乾淨 |
 | SEO | 沒有 canonical、sitemap、robots.txt | 正式站建置時加入（第 5 節）。沒有自己的 `robots.txt` 時，Cloudflare 會提供一份內容信號宣告 |
-| 標頭 | Vercel 預設 | HSTS、nosniff、Referrer-Policy；雜湊檔案快取一年 |
+| 標頭 | Vercel 預設 | HSTS、nosniff、Referrer-Policy；雜湊檔案每次重新確認（2026-12-15 起，原為快取一年：主機把同一個標頭放在 404 上，瀏覽器會記住一年） |
 | 在線人口（Draft PR #44） | 不在 main；需要 API 與 Redis | **現有設定不支援**，啟用時要另加一個 Worker，並重新評估免費額度 |
 
 開發限制：不新增 API route、middleware、server action、ISR 或需要最佳化的圖片；要加時先提案，因為部署架構要跟著改。
@@ -99,7 +99,7 @@ SEO：正式站的建置知道自己的網址（`LOGIC_ISLAND_SITE_ORIGIN`），
 | 每個 PR | `trials-ci`（不變） | GitHub |
 | 每次合併 | 完整 E2E（不變） | GitHub |
 | 交付新課 | 新課與共用引擎的掃描 | 各線的本機建置 |
-| 每次部署 | smoke（35 個請求）＋受影響課程 | 正式站，Coordinator |
+| 每次部署 | smoke（36 個請求）＋受影響課程 | 正式站，Coordinator |
 | 里程碑或共用元件大改 | 全站掃描 | 先在本機建置；正式站最多一次，Coordinator |
 
 三條線不自行掃描線上網站。每次驗收記錄請求數、傳輸量與時間。測試涵蓋範圍沒有減少，只是改在不計費的地方跑。

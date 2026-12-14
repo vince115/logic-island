@@ -496,11 +496,16 @@ export function mlFromBlueprint(lessonId: string, summary: string, minutes: numb
  * and its blueprint's own activity; one with Python (`python`) pairs it with python-code in the science environment. A
  * lesson without a row waits for its engine stage (DE1–DE7).
  */
-type DlShape = { activity: 'nn-forward' | 'gradient-descent'; python: boolean };
+type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves'; python: boolean };
 export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   DL01: { activity: 'nn-forward', python: false },
   DL02: { activity: 'nn-forward', python: false },
   DL03: { activity: 'gradient-descent', python: false },
+  // DL-2: computational graphs, backpropagation and training (DE3, DE4).
+  DL04: { activity: 'backprop-graph', python: false },
+  DL05: { activity: 'backprop-graph', python: false },
+  DL06: { activity: 'training-curves', python: true },
+  DL07: { activity: 'training-curves', python: false },
 };
 export function dlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = DL_SHAPES[lessonId];
@@ -1553,6 +1558,11 @@ const deepLearning: Outline[] = [
   dlFromBlueprint('DL01', '公寓的樓梯燈由兩個開關控制，一個神經元怎麼調都最多對三列。親手調權重與偏差，看它為什麼只能畫一條直線；把三個神經元接成兩層，燈就亮對了；再用咖啡店的來客數走一次前向傳播，把一整層寫成一次矩陣乘法，並數清楚網路有多少參數。', 60),
   dlFromBlueprint('DL02', '沒有激活函數，疊五層也等於一層。比較 sigmoid、tanh、ReLU 與 GELU 的曲線和斜率，看斜率穿過十層之後剩下多少；用 softmax 把海龜、水母、魟魚的分數變成機率；最後比較均方誤差與交叉熵，看模型很有把握地答錯時，哪一種損失拉得動它。', 60),
   dlFromBlueprint('DL03', '探測器在濁水裡靠腳下的斜率找港灣最深的地方。手算每一步，看六種學習率怎麼收斂、震盪與發散，學習率的界線又在哪裡；從不同起點走進深谷、淺谷與馬鞍；最後用渡輪的過港時間，比較一步看全部、8 列或 1 列資料的差別。', 60),
+  // DL-2 (2026-12-14): the gradients themselves, and training a network with them (ENG-DL2, DL2A_GRAPH_TRAINING_ENGINE.md).
+  dlFromBlueprint('DL04', '咖啡漲價一元，利潤會多還是少？把算式拆成一步一步的計算圖，替每條線找出局部梯度；同一條路相乘，不同的路相加；比較往回走與往前走各要幾趟，說明訓練為什麼一律往回走，再用差分檢查自己有沒有算錯。', 60),
+  dlFromBlueprint('DL05', '取書機器人把 13 分鐘猜成 11 分鐘，網路裡的 9 個數字該怪誰？從輸出層的誤差訊號開始，一層一層往回問，算出每個權重的梯度；數一數為什麼一趟就夠，用差分抓出寫錯的程式，再一步一步更新，看學習率太大時 ReLU 怎麼死掉。', 60),
+  dlFromBlueprint('DL06', '只用 NumPy，把前向、損失、反向、更新寫成大約三十行的程式：先教會一個小網路樓梯燈的 XOR，再用 300 筆不太準的手機定位分辨兩條彎彎的步道；認識矩陣的形狀、小批次與打亂順序，並學會讀損失曲線，知道什麼時候該停、什麼時候還不能停。', 90),
+  dlFromBlueprint('DL07', '溫室主人把一開始的權重全部設成 0，網路就再也學不會。看四個神經元怎麼永遠一模一樣；量一量八層網路裡每一層收到多少梯度；算出 Xavier 與 He 的範圍，比較三種起點的訓練；最後用裁剪擋住太大的梯度。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

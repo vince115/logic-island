@@ -265,7 +265,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### CLD-3b：雲端基礎設施島 CLD08（批次 121）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。coordinator 在 2026-12-14 把 CLD-3b 交給這條線，並決定 CLD08 的命名（CLD0_CLOUD_CAPABILITY §5）。
-- 分支與 worktree：`cld/3b-batch`，接在 `fix/text-tables`（#230）之後，worktree `dsy`。#230 合併後同步 main 再開 PR。批次 116 是深度學習的 DL04–DL07；117–120 由 coordinator 分給 GEN 線，所以這一批跳號。
+- 分支與 worktree：`cld/3b-batch`，接在 `fix/text-tables`（#230）之後，worktree `dsy`。2026-12-15 同步 main `ea8b0d24`（#231 合併後，413 堂）再開 PR。批次 116 是深度學習的 DL04–DL07；117–120 由 coordinator 分給 GEN 線，所以這一批跳號。
 - 共用檔案：`lessons.ts`（CLD07 之後加一堂）、`units.ts`（新單元「供應商的服務對照」）、`index.ts`、`course-production.json`、`island-capabilities.json`、兩個進度文件、COURSE_INVENTORY。
   - 測試清單：cloud、curriculum、sa、mis、ui、island-registry、route-contract 的快照。E2E：case-analysis、curriculum、navigation（後兩個只改註解），以及共用的 `e2e/browser-input.ts`（WebKit 的空白鍵；Chromium 與 Firefox 的行為不變）。
 - 新發布的課：CLD08；課數 **＋1**。

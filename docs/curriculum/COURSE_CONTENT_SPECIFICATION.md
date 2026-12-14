@@ -154,6 +154,7 @@
 | UX-3（見 [UX_RESEARCH_ISLAND](UX_RESEARCH_ISLAND.md)） | UX10–12 | 沒有新的能力或活動；UX10 是第一堂用 `model-diagram` 的 MD7（網站地圖）的課。`UX_SHAPES` 加上三列：UX10（CA1、CA2、MD1、MD7）、UX11（CA1、CA2、CA7、CA8）、UX12（CA1、CA2、MD1、MD2）。＋資訊架構與網站地圖、卡片分類與樹狀測試（只教比率）、User Flow（UX02 的 BPMN 子集，不教新的符號）。新單元「資訊架構與流程」 |
 | UX-4（見 [UX_RESEARCH_ISLAND](UX_RESEARCH_ISLAND.md)） | UX13–15 | 沒有新的能力、活動或引擎階段。`UX_SHAPES` 加上三列：UX13（CA1、W1、W16、W18）、UX14（CA1、CA2、CA7）、UX15（`challenge-stages`；CA1、CA7、MD1、MD2、MD7）。＋線框與標註（灰階的固定頁面與一個初階面板）、可用性測試與嚴重度（教學模型）、一個功能的研究報告。新單元「線框與可用性測試」與「綜合專題」。UX 研究島完成 |
 | DL-1（見 [DEEP_LEARNING_ISLAND](DEEP_LEARNING_ISLAND.md)） | DL01–03 | 深度學習島（`deep-learning`，前綴 DL，在 `machine-learning` 之後）的第一批：沿用 `ml-explorer`，多了活動 `nn-forward`（網路、激活函數與損失）與 `gradient-descent`（損失曲面與批次），引擎階段 ENG-DL1（[DL1A_NETWORK_SURFACE_ENGINE](DL1A_NETWORK_SURFACE_ENGINE.md)）。逐課的 `DL_SHAPES` 與 `dlFromBlueprint`。三堂都沒有 Python。頁面不訓練網路：權重由課程給定或由學習者調；DL03 的下降由瀏覽器當場算 |
+| DL-2（見 [DEEP_LEARNING_ISLAND](DEEP_LEARNING_ISLAND.md)） | DL04–07 | 沿用 `ml-explorer`，多了活動 `backprop-graph`（計算圖、網路的反向傳播）與 `training-curves`（在頁面上訓練小網路、比較初始化、各層梯度、裁剪），引擎階段 ENG-DL2（[DL2A_GRAPH_TRAINING_ENGINE](DL2A_GRAPH_TRAINING_ENGINE.md)）。`DL_SHAPES` 加上四列；只有 DL06 有 Python，只用 NumPy，在現有的科學環境執行。網路真的在瀏覽器裡訓練，固定種子，沒有存好的結果 |
 | 之後 | 依 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 自動選擇 | 先修已滿足、能力已備妥、解鎖其他島最多的島優先；缺少的共用能力先做最小可用版本 |
 
 進度記錄在 [COURSE_PRODUCTION_PROGRESS](COURSE_PRODUCTION_PROGRESS.md)。

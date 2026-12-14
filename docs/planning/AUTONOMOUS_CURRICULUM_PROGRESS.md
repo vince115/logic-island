@@ -13,19 +13,19 @@
 
 ## 總覽
 
-已發布 **410／520**（78.8%）；規劃中 110。
+已發布 **414／520**（79.6%）；規劃中 106。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 160 | 0 | 100.0% |
-| AI 人工智慧群島 | 57 | 103 | 35.6% |
+| AI 人工智慧群島 | 61 | 99 | 38.1% |
 | 數位設計群島 | 56 | 0 | 100.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 82 | 7 | 92.1% |
 
 ## 下一批（自動選擇）
 
-**深度學習島（DL）**：DL04 計算圖與連鎖律、DL05 反向傳播、DL06 從零實作多層感知器、DL07 權重初始化與梯度消失、DL08 PyTorch 入門。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 11 堂。
+**深度學習島（DL）**：DL08 PyTorch 入門、DL09 PyTorch 模型與訓練迴圈、DL10 PyTorch 資料集與 DataLoader、DL11 最佳化器：SGD、Momentum 與 Adam、DL12 深度學習正則化：Dropout 與 Batch Norm。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 11 堂。
 
 能力缺口中最優先的是 **雲端基礎設施島（CLD）**：需要 case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES)；先修已滿足、可依序撰寫的有 7 堂，前 5 堂解鎖其他島的 0 堂。
 
@@ -45,7 +45,7 @@
 | 程式與資訊群島 | 管理資訊系統島（MIS） | 20／20 | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09, CA7–CA10 for MIS10 and MIS12–MIS16, MIS18 and MIS19, and CA11 for MIS17 and MIS20 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 25／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | 全島完成 | — |
-| AI 人工智慧群島 | 深度學習島（DL） | 3／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; all computed in the browser); PyTorch lessons need the dl-python environment (DL0B_PYTORCH_CI.md), not built | 已備妥（可開始撰寫） | DL04–DL25（22 堂） | — |
+| AI 人工智慧群島 | 深度學習島（DL） | 7／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); PyTorch lessons need the dl-python environment (DL0B_PYTORCH_CI.md), not built | 已備妥（可開始撰寫） | DL08–DL25（18 堂） | — |
 | AI 人工智慧群島 | 大型語言模型島（LLM） | 3／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code | 已備妥（可開始撰寫） | — | LLM04 需要尚未發布的 DL18 |
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 2／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | GEN03–GEN15（13 堂） | GEN16 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
@@ -81,7 +81,7 @@
 | 軟體工程 | 86／86 | 是 |
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 84／84 | 是 |
-| AI 研究 | 90／142 | 否 |
+| AI 研究 | 94／142 | 否 |
 | AI 應用工程 | 39／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 56／56 | 是 |
@@ -360,11 +360,11 @@
 | DL01 | 神經網路基礎 | 已發布（閘門通過） | ML09 | nn-forward | — |
 | DL02 | 激活函數與損失函數 | 已發布（閘門通過） | DL01 | nn-forward | — |
 | DL03 | 梯度下降 | 已發布（閘門通過） | DL02 | gradient-descent | — |
-| DL04 | 計算圖與連鎖律 | 大綱 | DL03 | backprop-graph | — |
-| DL05 | 反向傳播 | 待先修 | DL04 | backprop-graph | 先修 DL04 |
-| DL06 | 從零實作多層感知器 | 待先修 | DL05、ML02 | training-curves | 先修 DL05 |
-| DL07 | 權重初始化與梯度消失 | 待先修 | DL06 | training-curves | 先修 DL06 |
-| DL08 | PyTorch 入門 | 待先修 | DL05、ML02 | backprop-graph | 先修 DL05 |
+| DL04 | 計算圖與連鎖律 | 已發布（閘門通過） | DL03 | backprop-graph | — |
+| DL05 | 反向傳播 | 已發布（閘門通過） | DL04 | backprop-graph | — |
+| DL06 | 從零實作多層感知器 | 已發布（閘門通過） | DL05、ML02 | training-curves | — |
+| DL07 | 權重初始化與梯度消失 | 已發布（閘門通過） | DL06 | training-curves | — |
+| DL08 | PyTorch 入門 | 大綱 | DL05、ML02 | backprop-graph | — |
 | DL09 | PyTorch 模型與訓練迴圈 | 待先修 | DL08 | training-curves | 先修 DL08 |
 | DL10 | PyTorch 資料集與 DataLoader | 待先修 | DL09 | pipeline-diagram | 先修 DL09 |
 | DL11 | 最佳化器：SGD、Momentum 與 Adam | 待先修 | DL09 | gradient-descent | 先修 DL09 |
