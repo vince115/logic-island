@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `e558bb12`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `57e098fd`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -28,18 +28,22 @@
 
 | Task ID | 區域／模組 | 優先 | 內容 | 依賴 | 負責 Session | 狀態 |
 |---|---|---|---|---|---|---|
-| ML-6 | AI／ML | P1 | ML22–ML25：ML22 為批次 111，ML23 趕得上就併入，否則為 112；完成後 ML 島結案，再盤點 DL | ML20、ML21（#211，已合併） | v2 fork（`local_b8da6c79`） | ML22 完整檢查中，`ml/16-tuning` |
+| ML-6 | AI／ML | P1 | ML22–ML25 | ML20、ML21 | v2 fork（`local_b8da6c79`） | **完成**（#215、#220）；ML 島 2026-12-14 結案 |
+| DL-1 | AI／DL | P1 | DL01–DL03（批次 115）與反引號顯示修正 | ML 島 | v2 fork | **完成**（#227） |
+| DL-2 | AI／DL | P1 | DL04–DL07（批次 116，+4 → 413）；不需要 PyTorch | DL-1 | v2 fork | 本機開發，`dl/2-graph-training` |
+| TEXT-TABLES | Platform／手機 | P1 | 課文表格在手機寬度擠成窄欄。規則：只調整估計會被擠的表，每欄至少 3 個字。條件：375 px 剩下的不超過 10 張，否則改成全部的表都套用 | #228 | v2（`local_69365bc6`） | 完整檢查中，`fix/text-tables` |
+| CLD-3b | SYS／CLD | P1 | CLD08（+1），命名依 D-23；同時交 E42 的精簡規格，審過才實作 | TEXT-TABLES | v2 | 待開始 |
 | E2E-36 | Platform／3D | P1 | issue #36：Main Full E2E 的 3D 地圖失敗，含 `hex-camera.spec.ts:313` 的自動旋轉速度。先找根本原因；可以改正不合理的時間契約，但要證明效能要求沒有變弱；不得只靠加長逾時、重試、略過或刪除測試。若是 CI 環境的限制，提出有證據的測試分層。目標：可信的綠色 Main Full E2E | CS 區結案（完成） | md2-engine（`local_9e4c6903`） | **完成**（2026-12-14，#217；main E2E 連續 3 次通過，issue 已關閉）。後續：#222 讓首頁 hover 測試離上限遠一點；HOME-DEADZONE 見下 |
-| HOME-DEADZONE | 3D 地圖 | P2 | 首頁每座島的名牌旁邊約 105–129 × 32 px 的陸地滑鼠移上去不亮、點了沒反應：名牌外層的透明方框擋住地圖。一起檢查其他地圖頁；要附 Mac GPU 紀錄 | #222 | md2-engine | 本機開發 |
-| FIX-LOAD-GATES | Platform／UX | P1 | 載入完成前就能操作的控制項：全站 14,339 個，A 必修 2,803（輸入 1,662、同區按鈕 746、「我已讀完」395）、B 無害 3,994、C 導覽與外觀 7,542、D ML 探索器 0。只改共用元件，規則測試涵蓋全部課程，停用說明不得造成位移。一併查 FE15 檢查在慢速裝置超過 6 秒、正確答案被列為「未通過」的原因（不得只加長上限） | #210（已合併） | v2（`local_69365bc6`） | 分類已核可，實作中，`fix/load-gates` |
+| HOME-DEADZONE | 3D 地圖 | P2 | 名牌旁邊的陸地滑鼠移上去不亮、點了沒反應：名牌外層的透明方框擋住地圖；手機另有點擊位置的判斷問題 | #222 | md2-engine | **完成**（#225），正式站 32／32 |
+| FIX-LOAD-GATES | Platform／UX | P1 | 載入完成前就能操作的控制項：全站 14,339 個，A 必修 2,803（輸入 1,662、同區按鈕 746、「我已讀完」395）、B 無害 3,994、C 導覽與外觀 7,542、D ML 探索器 0。只改共用元件，規則測試涵蓋全部課程，停用說明不得造成位移。一併查 FE15 檢查在慢速裝置超過 6 秒、正確答案被列為「未通過」的原因（不得只加長上限） | #210（已合併） | v2（`local_69365bc6`） | **完成**（#214；FE15 在 #221） |
 
-**整合順序（2026-12-14，正式站已部署，合併恢復）**：#215（ML22、ML23，已合併）→ #214（FIX-LOAD-GATES，已合併）→ #217（E2E-36，已合併）→ #219（治理與停用 Vercel，已合併）→ #221（FE15，已合併）→ ML24、ML25（#220，已合併）→ #222（首頁 hover 測試）→ `ml-python` 並行化（#223，至少量 3 次）→ MD7（拆分還在量時間就先走）→ UX10–UX15、DL01–DL03。依賴、CI 或衝突不同時由 Coordinator 調整。FE15 的逾時問題已解決（2026-12-14）：main 完整 E2E 與正式站驗收在桌機、手機都通過。
+**整合順序（2026-12-14，正式站已部署，合併恢復）**：#215（ML22、ML23，已合併）→ #214（FIX-LOAD-GATES，已合併）→ #217（E2E-36，已合併）→ #219（治理與停用 Vercel，已合併）→ #221（FE15，已合併）→ ML24、ML25（#220，已合併）→ #222 → #223 → MD7（#224）→ UX10–UX12（#226）→ DL01–DL03（#227）→ HOME-DEADZONE（#225）→ UX13–UX15（#228），以上都已合併。**接下來**：DL-2 與 TEXT-TABLES，誰先備妥誰先合併；再來 CLD-3b。依賴、CI 或衝突不同時由 Coordinator 調整。FE15 的逾時問題已解決（2026-12-14）：main 完整 E2E 與正式站驗收在桌機、手機都通過。
 
 各線之後的順序：
 
-- **SA**：#222 → HOME-DEADZONE。E2E-36 完成。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
-- **UX**：ENG-MD7（含 favicon） → UX10–UX15 → 評估 CLD-3b。
-- **ML**：ML 島正式站結案驗收 → #223 → DL01–DL03（本機開發中，不需要 PyTorch）→ 最遲 DL08 之前的 PyTorch 檢查（D-16）。
+- **SA**：目前沒有指派。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **UX**：TEXT-TABLES → CLD-3b → E42（規格審過才實作）。
+- **ML**：DL-2 → DL08 之前的 PyTorch 檢查（D-16，等使用者確認）→ DL08 起。D-16 還沒確認時，可以先做 GEN03 起的課。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
 
@@ -81,12 +85,12 @@ ML 這條線的順序（使用者 2026-12-11）：規格 #168 → PY1（CI 的�
 
 | Task ID | 內容 | 開始條件 | 負責 |
 |---|---|---|---|
-| CLD-3b（UX 島 15 堂結案後優先評估；現在不建分支） | 先確認 CLD08 命名，再做 E42 terraform、E43 tf-state、RTO 欄位與 CLD08–CLD15 | 名額 | v2 fork |
-| DL-0 | DL 島盤點（含 D-16 的方案與成本） | ML25 發布、ML 島結案 | v2 fork |
+| CLD-4～CLD-6 | E42 terraform、E43 tf-state、RTO 欄位與 CLD09–CLD15 | CLD-3b、E42 規格通過 | v2 |
+| DL-3 起 | DL08–DL25；盤點見 `docs/curriculum/DL0_DEEP_LEARNING_CAPABILITY.md` | DL-2、D-16 | v2 fork |
 
 等待使用者產品決定，不排入：PLAT-P9（D-03／D-04）、EXAM-1（D-05 的驗收條件）、PLAT-PRES（D-06 的驗收條件）、UI-TINT（D-13 時段配色，`wip/site-time-tint`）。
 
-CI-APT（觀察中）：Chromium 安裝的 apt 錯誤若再出現，先修 workflow 的 apt 來源，不靠重跑。
+CI-APT：2026-12-14 再次出現（`57e098fd` 的完整 E2E，8 份中有 1 份沒有執行），原因是 runner 內建的 Microsoft apt 來源回應 403，apt 因此停止。測試不需要那個來源，兩個 workflow 在安裝 Chromium 之前都把它移除。
 
 ## 4. 長期規則（使用者 2026-12-11）
 

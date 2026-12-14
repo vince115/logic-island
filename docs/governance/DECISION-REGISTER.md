@@ -21,6 +21,7 @@
 | D-18 | 75% 里程碑與共用引擎品質收斂（2026-12-12） | GOV-CI-01 結案；搶焦點的問題獨立成小 PR，排在 MD7 之前；issue #36 在 CS 區結案後交給 SA 線；達到 390 堂做里程碑驗收；維持 ML、SA、UX 三條線，不新增 Session；CS、Design、SYS 完成後把較多資源移到 AI | 執行中；見 DEVELOPMENT-QUEUE §2、§3 與 [MILESTONE-75](MILESTONE-75.md) |
 | D-20 | 正式站移到 Cloudflare（INFRA-CF-01，2026-12-12） | 批准 Workers Static Assets 為主要平台；Token 只有 Workers Scripts 編輯、只限本帳號、只存 GitHub Secrets；main 通過必要 CI 才部署；正式站穩定後停止 Vercel 自動部署並保留專案；不升級付費方案。自訂網域與 DNS 另外確認 | 2026-12-14 上線；[INFRA_CF_01](../planning/INFRA_CF_01.md) |
 | D-21 | 3D 兩層檢查（issue #36，2026-12-12） | 第一層在 GitHub CI 驗證功能，並保留不依賴 GPU 的旋轉時間與角度測試；第二層在 Mac 的 GPU 上驗證 FPS ≥ 50、旋轉誤差 ≤ 5%，且能抓到 −30% 與 +40% 的速度錯誤，沒有 GPU 就失敗。**涉及 3D 渲染、模型、相機、動畫或效能的 PR，沒有對應 commit SHA 的 Mac GPU 紀錄不得合併** | 規則見 TEST-COVERAGE §5；由 #217 實作 |
+| D-23 | CLD08「AWS 與 GCP 服務對照」的命名（2026-12-14） | **由 Coordinator 決定**（使用者 2026-12-12 授權：除帳號授權、正式 DNS、付費服務、重大架構變更與資料安全外不需再等批准），已告知使用者，可以改。保留標題、課號與 slug；只寫服務類別與對應的服務名稱，逐一查官方文件並附查證日期；不寫價格、版本與規格。其他 CLD 課仍用虛構的「白鷺雲」 | 待 CLD-3b |
 
 ## 待決定
 
