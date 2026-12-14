@@ -37,9 +37,15 @@ export const redirectsFile = (list: readonly SiteRedirect[]) => list.map(r => `$
 
 export type SiteEnvironment = 'production' | 'preview';
 
-/** Hashed files never change; everything else is asked for again (the host's default). Search engines stay out of a test site. */
+/**
+ * Every file is asked for again, the hashed ones too, although they never change: the host puts the headers of a path on
+ * its 404 as well, and cannot tell them apart by status. While a deployment reaches the host's places one by one, a page
+ * can ask a place for a hashed file it does not have (yet, or any more). With `immutable`, the browser kept that 404 for a
+ * year, and the lesson stayed broken long after the deployment. Asking again costs a 304 without a body for each file.
+ * A long time may come back only when no deployment can cause such a 404 (INFRA-CF-02). Search engines stay out of a test site.
+ */
 export const headersFile = (environment: SiteEnvironment) => `/_next/static/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
 /version.json
   Cache-Control: no-store
 /*
