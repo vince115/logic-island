@@ -262,6 +262,16 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`lesson-page.tsx`（表格改用新的 `text-table.tsx`）、`column-width.ts`、`curriculum.module.css`（新的 `.squeezable`）。新增 `tests/text-table-width.test.tsx`、`e2e/text-tables.spec.ts`。
   - 其他工作線要注意：會捲動的課文表格現在是有名稱的 `region`（「表格：…（可左右捲動）」）。用 `getByRole('region')` 找個案表格的測試要寫明名稱。`e2e/case-analysis.spec.ts` 的表格檢查原本把所有 `region` 裡的表都當成個案表格，已改成只選個案表格，標準不變。
 
+### LIST-MARKERS：課程頁的清單顯示編號與項目符號
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併，排在 CLD-3b 之後。範圍由 coordinator 於 2026-12-15 決定（加上完成標準、圖表文字版、提示、常見錯誤、參考解答、限制、事實）。
+- 分支與 worktree：`fix/list-markers`，從 main `284a5c5d`（409 堂）開始，2026-12-15 同步 main `959b3477`（#235 合併後，417 堂）與 `6383a4a0`（#238 合併後，420 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`curriculum.module.css`、`db-activities.module.css`、`devops-explorer.module.css`、`sql.module.css`（只有清單的樣式）。新增 `e2e/lesson-lists.spec.ts`。
+- 其他工作線要注意：
+  - 課程頁的清單現在預設有記號。課文用 `ordered: true` 的清單會顯示 1、2、3，項目的文字不要再自己寫編號；沒有先後的清單不要設 `ordered`。
+  - 新元件的清單若不該有記號（方框、圖例、自帶編號），請在樣式寫 `list-style: none`，並在 `e2e/lesson-lists.spec.ts` 的 `UNMARKED` 加一行理由。
+  - 漏掉時，**PR 的檢查不會失敗**：完整 E2E 只在合併後的 main 上執行，到那時才會失敗。所以新增或修改清單的 PR，推送前請在本機跑 `e2e/lesson-lists.spec.ts`。
+
 ### CLD-3b：雲端基礎設施島 CLD08（批次 121）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。coordinator 在 2026-12-14 把 CLD-3b 交給這條線，並決定 CLD08 的命名（CLD0_CLOUD_CAPABILITY §5）。
@@ -270,6 +280,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 測試清單：cloud、curriculum、sa、mis、ui、island-registry、route-contract 的快照。E2E：case-analysis、curriculum、navigation（後兩個只改註解），以及共用的 `e2e/browser-input.ts`（WebKit 的空白鍵；Chromium 與 Firefox 的行為不變）。
 - 新發布的課：CLD08；課數 **＋1**。
 - 附上 E42 `terraform` 的規格（CLD0_E42_TERRAFORM.md）：coordinator 於 2026-12-15 審查通過，三個建議都同意，另加四點要求（§8）；這個 PR 沒有實作。CLD09 起等 E42 與 E43。
+- **已合併**：#235，main `959b3477`（2026-12-15，417 堂）。
 
 ### FIX-HYDRATION：練習與觀念測驗在水合之前停用（第一個 PR）
 
