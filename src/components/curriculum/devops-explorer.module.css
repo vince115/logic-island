@@ -18,6 +18,9 @@
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
+ul.facts {
+  padding-left: 20px;
+}
 
 /* The DORA metrics and the rollout totals: cards that wrap on any width. */
 .metrics {
