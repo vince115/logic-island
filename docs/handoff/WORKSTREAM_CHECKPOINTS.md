@@ -272,12 +272,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### CLICK-LOST-A：載入說明不再佔用版面
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併，排在 LIST-MARKERS（#239）之後。coordinator 於 2026-12-15 看過截圖，外觀不再更動。
-- 分支與 worktree：`fix/steady-notes`，接在 `fix/list-markers` 之後，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 分支與 worktree：`fix/steady-notes`，接在 `fix/list-markers` 之後，2026-12-15 同步 main `3c47b08d`（#239 合併後，420 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
 - 共用檔案：`hydration-gate.tsx`（`LoadingNote`、新的 `LOADING_BAR`）、`curriculum.module.css`（載入說明與底部提示）。新增 `e2e/steady-notes.spec.ts`；更新練習、個案與探索器載入的 E2E 與單元測試。
 - 其他工作線要注意：
   - 「正在載入」的說明現在只給朗讀軟體讀，看得見的是畫面底部的一條提示。測試要檢查看得見的提示時，用 `LOADING_BAR` 與 `[data-loading-bar]`，不要對說明用 `toBeVisible()`。
   - 新的停用區塊照舊用 `LoadingGate` 或 `HydrationGate`，提示會自動出現，不用另外加。
-- 下一步：PART-FAILURE（探索器載入失敗，`fix/part-failure`）→ CLD-4 → CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。
+- 下一步：CLD-4 → CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。PART-FAILURE（探索器載入失敗，`fix/part-failure`）由 coordinator 於 2026-12-15 改交 SA 線，等這一項合併後同步。
 
 ### LIST-MARKERS：課程頁的清單顯示編號與項目符號
 
@@ -288,6 +288,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 課程頁的清單現在預設有記號。課文用 `ordered: true` 的清單會顯示 1、2、3，項目的文字不要再自己寫編號；沒有先後的清單不要設 `ordered`。
   - 新元件的清單若不該有記號（方框、圖例、自帶編號），請在樣式寫 `list-style: none`，並在 `e2e/lesson-lists.spec.ts` 的 `UNMARKED` 加一行理由。
   - 漏掉時，**PR 的檢查不會失敗**：完整 E2E 只在合併後的 main 上執行，到那時才會失敗。所以新增或修改清單的 PR，推送前請在本機跑 `e2e/lesson-lists.spec.ts`。
+- **已合併**：#239，main `3c47b08d`（2026-12-15，課數不變，420 堂）。
 
 ### CLD-3b：雲端基礎設施島 CLD08（批次 121）
 
