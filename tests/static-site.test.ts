@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -92,6 +92,17 @@ describe('what may not be uploaded', () => {
   it('a source map with sources', () => {
     put({ '_next/a.js.map': '{"version":3,"sources":[],"sections":[]}', '_next/b.js.map': '{"version":3,"sources":["x.ts"]}' });
     expect(inspectSite(out).problems).toEqual(['_next/b.js.map: a source map with sources']);
+  });
+});
+
+describe('the names of the hashed files', () => {
+  it('carry one salt in every build, set in next.config.ts alone: without it the names that browsers hold a 404 for come back', async () => {
+    const salt = async (env: Record<string, string>) => { vi.resetModules(); for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value); const config = (await import('../next.config')).default; return [config.output, config.outputHashSalt]; };
+    const plain = await salt({ LOGIC_ISLAND_STATIC_EXPORT: '', LOGIC_ISLAND_DEPLOY_ENV: '' }), test = await salt({ LOGIC_ISLAND_STATIC_EXPORT: '1' }), live = await salt({ LOGIC_ISLAND_STATIC_EXPORT: '1', LOGIC_ISLAND_DEPLOY_ENV: 'production' });
+    expect(plain[1]).toMatch(/^\d{4}-\d\d-\d\d$/);
+    expect([plain, test, live]).toEqual([[undefined, plain[1]], ['export', plain[1]], ['export', plain[1]]]);
+    // Next.js would add this variable to the salt: a build of the same commit elsewhere would then have other names.
+    for (const f of ['package.json', ...readdirSync('.github/workflows').map(w => `.github/workflows/${w}`)]) expect(readFileSync(f, 'utf8'), f).not.toContain('NEXT_HASH_SALT');
   });
 });
 
