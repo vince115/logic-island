@@ -7,7 +7,7 @@ import { PASS_RATIO, recordQuiz } from '@/lib/progress';
 import { Snippet } from './code';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { Rich } from './rich';
-import { QUIZ_LOADING, useHydrated } from './hydration-gate';
+import { LoadingNote, QUIZ_LOADING, useHydrated } from './hydration-gate';
 import { useProgress } from './use-progress';
 import styles from './curriculum.module.css';
 
@@ -63,7 +63,7 @@ export function Quiz({ lessonId, questions, tokens }: { lessonId: string; questi
         </div>}
       </fieldset>;
     })}
-    {!hydrated && <p id="quiz-loading" className={styles.muted}>{QUIZ_LOADING}</p>}
+    {!hydrated && <LoadingNote id="quiz-loading">{QUIZ_LOADING}</LoadingNote>}
     <div className={styles.quizActions}>
       {submitted
         ? <button key="retry" type="button" className={styles.secondaryButton} onClick={e => { if (e.detail < 2) retry(); }}>重新作答</button>
