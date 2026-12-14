@@ -131,7 +131,7 @@
 | 114 | 2026-12-14 | UX13、UX14、UX15 | `4a240c32` | #228 | `57e098f` | 見 docs/handoff/TESTING_STATUS.md 的 UX-4 一節。 |
 | 115 | 2026-12-14 | DL01、DL02、DL03 | `9a314b5` | #227 | `97794a2` | 見 docs/handoff/TESTING_STATUS.md 的 DL-1（批次 115）一節。 |
 | 116 | 2026-12-14 | DL04、DL05、DL06、DL07 | `98a1971` | #231 | `ea8b0d2` | 見 docs/handoff/TESTING_STATUS.md 的 DL-2（批次 116）一節。 |
-| 117 | 2026-12-14 | GEN03、GEN04、GEN05 | `407d29d` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 GEN-2（批次 117）一節。 |
+| 117 | 2026-12-14 | GEN03、GEN04、GEN05 | `407d29d` | #234 | `06d35c7` | 見 docs/handoff/TESTING_STATUS.md 的 GEN-2（批次 117）一節。 |
 
 ## 各區域與島嶼
 
@@ -492,9 +492,9 @@
 |---|---|---|---|---|---|---|---|
 | GEN01 | 生成模型概觀 | 完成 | 100% | 活動 sampling-explorer | 通過 | `066baf0` | 已發布 |
 | GEN02 | 自回歸生成模型 | 完成 | 100% | 活動 sampling-explorer | 通過 | `066baf0` | 已發布 |
-| GEN03 | 自編碼器與 VAE | 完成 | 100% | 活動 latent-space | 通過 | `407d29d` | 已完成（待合併） |
-| GEN04 | GAN 生成對抗網路 | 完成 | 100% | 活動 training-curves | 通過 | `407d29d` | 已完成（待合併） |
-| GEN05 | 擴散模型 | 完成 | 100% | 活動 diffusion-steps | 通過 | `407d29d` | 已完成（待合併） |
+| GEN03 | 自編碼器與 VAE | 完成 | 100% | 活動 latent-space | 通過 | `407d29d` | 已發布 |
+| GEN04 | GAN 生成對抗網路 | 完成 | 100% | 活動 training-curves | 通過 | `407d29d` | 已發布 |
+| GEN05 | 擴散模型 | 完成 | 100% | 活動 diffusion-steps | 通過 | `407d29d` | 已發布 |
 | GEN06 | 流模型與 Flow Matching | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | GEN07 | 擴散取樣器與排程 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | GEN08 | CLIP 與圖文對齊 | 規劃中 | 大綱 | — | — | — | 規劃中 |

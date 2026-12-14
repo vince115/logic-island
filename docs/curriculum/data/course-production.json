@@ -1601,7 +1601,8 @@
       "commit": "407d29d",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 GEN-2（批次 117）一節。",
       "notes": "GEN-2：生成式 AI 島再發布 GEN03 自編碼器與 VAE、GEN04 GAN 生成對抗網路、GEN05 擴散模型（各 50 分，中級，沒有 Python）。ml-explorer 能力多了兩個活動：latent-space（latent 探索器）與 diffusion-steps（diffusion 探索器）；GEN04 用既有的 training-curves 與新的 duel 探索器。引擎階段 ENG-GEN2（src/lib/ml/latent.ts、gan.ts、diffusion.ts、generate.ts，規格 GEN2_GENERATIVE_ENGINES.md）：自編碼器、VAE 與 GAN 以固定種子在瀏覽器訓練；擴散直接算出最好的猜測，不訓練網路。每個探索器都標明是示意模型。新單元「潛在空間、對抗與擴散」。藍圖建議的 DL08 尚未發布，課文不假設學過，也不連過去。",
-      "pr": "#234"
+      "pr": "#234",
+      "merged": "06d35c7"
     }
   ]
 }
