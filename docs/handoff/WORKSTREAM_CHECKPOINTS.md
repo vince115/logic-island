@@ -271,7 +271,19 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 內容：水合之前操作會遺失或算錯的控制項（A）停用；無害的（B）與純導覽（C）不停用；ML 探索器（D）屬於 ML 線，沒有改 `ml-parts.tsx`。既有的版面位移不在這個 PR。
 - 共用檔案：`src/components/curriculum/hydration-gate.tsx`（新的 `LoadingGate`、`PageLoadingNote`；`HydrationGate` 的用法不變）、`curriculum.module.css`、`lesson-page.tsx`、`progress.tsx`，以及 18 個範例與探索器元件檔。新增 `tests/load-gates.test.tsx`、`tests/loading-gate-dom.test.tsx`、`e2e/load-gates.spec.ts`。
   - 其他工作線要注意：課程頁新增的輸入欄位、選單、滑桿或核取方塊，在伺服器的 HTML 裡必須停用，否則 `tests/load-gates.test.tsx` 會失敗。做法是在元件的最外層包 `LoadingGate`（練習用 `HydrationGate`）。不停用的按鈕要在該測試的清單寫出種類與理由。
-- 下一步：ENG-MD7（從那時的 main 開分支，只搬 MD7 自己的 commit）→ UX10–UX15 → UX 結案後才開 CLD-3b。
+- **已合併**：#214，main `2b4940c0`（2026-12-14），正式站驗收通過（TESTING_STATUS〈FIX-LOAD-GATES〉）。
+
+### FIX-CHECK-TURNS：檢查獨佔課程頁，逾時寫「沒有檢查完」
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；做法與五項條件由 coordinator 2026-12-12 同意，由 coordinator 合併。
+- 分支與 worktree：`fix/check-turns`，從 `fix/load-gates` `3306e088` 開始，已併入 main `2b4940c0`（#214 之後），worktree `dsy`。整合排在 #217 之後。課數 **＋0**，沒有改任何課程內容。
+- 內容：一頁上的框架誰等誰，集中在 `src/lib/webcode/turns.ts`（取代 `webcode-lesson.tsx` 的 `takeTestTurn`）。檢查按下就開始，還在載入的預覽停下來並說明，檢查之後重新載入；改答案、重設或離開時檢查立刻結束，舊結果不會顯示。課程自己的測試用完真實時間時是「沒有檢查完」，不算失敗也不算抓到；程式用 `MessageChannel` 接力的工作算動靜，不會被當成等不到。所有上限都沒有調高。
+- FE15 的 E2E 失敗的根因是測試自己的等待方式（`expect` 每看一次就替整頁做無障礙快照），改用 `waitFor`；證據與量測見 TESTING_STATUS〈FIX-CHECK-TURNS〉。
+- 和最初同意時不同的地方：原本是檢查等正在載入的預覽，最多一輪（10 秒）；慢的裝置上預覽的載入比一輪久，等完仍會同時進行，所以改成檢查不等、預覽讓出（coordinator 2026-12-12 原則同意，附四項條件）。
+- 共用檔案：`src/lib/webcode/lesson.ts`（結果多了 `unfinished`、`late`，`WebRunner` 多了 `signal`）、`frame.ts`、`tests-frame.ts`、`src/components/curriculum/webcode-lesson.tsx`、`webcode-controls.tsx`、`webcode-tests.tsx`、`e2e/preview-focus.spec.ts`、`e2e/webcode-lessons.spec.ts`。新增 `src/lib/webcode/turns.ts`、`tests/webcode-turns.test.ts`、`e2e/check-turns.spec.ts`。
+  - 其他工作線要注意：課程頁上新的沙箱框架（預覽或檢查）要用 `askTurn`／`checkInTurn` 取得輪次，在框架開始之前的大量工作放進 `outsideChecks`。
+- **已合併**：#221，main `afc47a72`（2026-12-14）。main 的完整 E2E 與正式站驗收都通過，FE15 由 coordinator 標為已解決（TESTING_STATUS〈FIX-CHECK-TURNS〉）。
+- 下一步：ENG-MD7（`ux/md7-sitemap`，PR 在 #220 之後）。
 
 ## 已完成的工作流（2026-12-08 以前）
 

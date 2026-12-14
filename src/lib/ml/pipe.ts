@@ -1,9 +1,9 @@
 import { classOf, classesOf, classify, fitLogistic, settle, sigmoid, type Distance } from './classification';
 import { foldProblems, foldsOf, summary, type Fold, type FoldSpec, type Scores } from './cv';
-import { columnIndex, columnOf, rowsOf, type MlDataset } from './data';
+import { columnIndex, columnOf, rowsOf, type Cell, type MlDataset } from './data';
 import { fitColumn, splitRows, type Fitted, type PrepSpec } from './prep';
 import { mean } from './stats';
-import { evenQuestion, growTree, leafOf } from './tree';
+import { evenQuestion, growTree, leafOf, type TreeNode } from './tree';
 
 /*
  * ENG-ML9a (ME7, docs/curriculum/ML9A_PIPELINE.md): a pipeline. Gaps are filled, numbers scaled, categories made columns
@@ -37,10 +37,10 @@ export interface Learned {
 }
 
 const yOf = (d: MlDataset, s: PipeSpec, row: number) => classOf(d, s, row);
-/** A row's prepared columns, before any are dropped. */
-function cellsOf(d: MlDataset, fitted: readonly Fitted[], row: number): number[] {
+/** The prepared columns of a row of cells, in the table's column order, before any are dropped. */
+function cellsOf(d: MlDataset, fitted: readonly Fitted[], cells: readonly Cell[]): number[] {
   return fitted.flatMap(f => {
-    const raw = rowsOf(d)[row][columnIndex(d, f.column)];
+    const raw = cells[columnIndex(d, f.column)];
     if (f.type === 'number') return [((typeof raw === 'number' ? raw : f.fill) - f.center) / f.spread];
     const v = typeof raw === 'string' ? raw : f.fill;
     return f.categories.map(k => k === v ? 1 : 0);
@@ -62,25 +62,33 @@ export function learn(d: MlDataset, s: PipeSpec, on: readonly number[]): Learned
   const fitted = [...s.numbers, ...s.categories].map(id => fitColumn(columnOf(d, id), rows.map(r => rowsOf(d)[r][columnIndex(d, id)]), how));
   const columns = fitted.flatMap(f => { const { label } = columnOf(d, f.column); return f.type === 'number' ? [{ id: f.column, label }] : f.categories.map(v => ({ id: `${f.column}=${v}`, label: `${label}＝${v}` })); });
   if (s.keep === undefined) return { rows: rows.length, fitted, columns, kept: columns.map((_, i) => i) };
-  const x = rows.map(r => cellsOf(d, fitted, r)), y = rows.map(r => yOf(d, s, r)), strengths = columns.map((_, j) => strength(x.map(v => v[j]), y));
+  const x = rows.map(r => cellsOf(d, fitted, rowsOf(d)[r])), y = rows.map(r => yOf(d, s, r)), strengths = columns.map((_, j) => strength(x.map(v => v[j]), y));
   return { rows: rows.length, fitted, columns, strengths, kept: inTableOrder(byStrength(strengths).slice(0, s.keep)) };
 }
 /** The numbers the model gets for a row. */
-export function preparedRow(d: MlDataset, l: Learned, row: number): number[] { const all = cellsOf(d, l.fitted, row); return l.kept.map(j => all[j]); }
+export const preparedRow = (d: MlDataset, l: Learned, row: number): number[] => prepared(d, l, rowsOf(d)[row]);
+function prepared(d: MlDataset, l: Learned, cells: readonly Cell[]): number[] { const all = cellsOf(d, l.fitted, cells); return l.kept.map(j => all[j]); }
 
 export interface Verdict { /** The class, by index. */ said: number; /** The probability of the second class. */ p: number }
-export interface Pipe { spec: PipeSpec; learned: Learned; /** Its answer for a row of the table. */ answer: (row: number) => Verdict }
+export interface Pipe {
+  spec: PipeSpec; learned: Learned;
+  /** Its answer for a row of the table. */ answer: (row: number) => Verdict;
+  /** Its answer for cells of the reader's own, in the table's column order. */ ask: (cells: readonly Cell[]) => Verdict;
+  /** What it trained: a logistic regression's weights, one for each column kept, and its bias; a tree. */ linear?: { weights: number[]; bias: number }; tree?: TreeNode;
+}
 /** The pipeline trained on these rows. `learned`: the steps before the model, when they learned elsewhere (the mistake a lesson shows). */
 export function fitPipe(d: MlDataset, s: PipeSpec, on: readonly number[], learned = learn(d, s, on)): Pipe {
   const rows = inTableOrder(on), train = rows.map(row => ({ row, x: preparedRow(d, learned, row), y: yOf(d, s, row) })), classes = classesOf(d, s), m = s.model;
   if (new Set(train.map(t => t.y)).size < classes.length) throw new Error('every class needs a training row');
   if (m.kind === 'tree') {
     const tree = growTree(train.map(t => t.x), train.map(t => t.y), { classes: classes.length, criterion: 'gini', maxDepth: m.depth, minLeaf: m.leaf ?? 1 });
-    return { spec: s, learned, answer: row => { const leaf = leafOf(tree, preparedRow(d, learned, row)); return { said: leaf.value, p: leaf.counts[1] / leaf.at.length }; } };
+    const ask = (cells: readonly Cell[]) => { const leaf = leafOf(tree, prepared(d, learned, cells)); return { said: leaf.value, p: leaf.counts[1] / leaf.at.length }; };
+    return { spec: s, learned, tree, ask, answer: row => ask(rowsOf(d)[row]) };
   }
   const still = learned.kept.map(() => 0), plain = learned.kept.map(() => 1), features = learned.kept.map(j => learned.columns[j].id);
   const clf = settle({ spec: { features, target: s.target, split: s.split, scale: 'none', model: m }, split: { train: rows, validation: [], test: [] }, classes, center: still, spread: plain, train });
-  return { spec: s, learned, answer: row => { const v = classify(clf, preparedRow(d, learned, row)); return { said: v.said, p: v.probabilities![1] }; } };
+  const ask = (cells: readonly Cell[]) => { const v = classify(clf, prepared(d, learned, cells)); return { said: v.said, p: v.probabilities![1] }; };
+  return { spec: s, learned, linear: clf.linear?.[1], ask, answer: row => ask(rowsOf(d)[row]) };
 }
 
 /** The rows that have the target: the test part, kept out, and the rest; both in table order. Gaps in a feature are filled, so they stay. */
@@ -209,7 +217,9 @@ function knnDoubt(d: MlDataset, pipe: Pipe, f: Fold): string | undefined {
 function treeDoubt(d: MlDataset, pipe: Pipe, f: Fold): string | undefined {
   const m = pipe.spec.model;
   if (m.kind !== 'tree') return undefined;
-  const rows = inTableOrder(f.train), X = rows.map(r => preparedRow(d, pipe.learned, r)), y = rows.map(r => yOf(d, pipe.spec, r));
+  // A category of two values makes two columns that ask the same question of every row: that is no doubt, so one of them will do.
+  const all = rowsOf(d).map((_, r) => preparedRow(d, pipe.learned, r)), own = all[0].map((_, j) => j).filter(j => !all[0].some((_, i) => i < j && all.every(x => (x[i] === 0 || x[i] === 1) && x[i] + x[j] === 1)));
+  const rows = inTableOrder(f.train), X = rows.map(r => own.map(j => all[r][j])), y = rows.map(r => yOf(d, pipe.spec, r));
   const even = evenQuestion(X, y, 2, m.leaf ?? 1, growTree(X, y, { classes: 2, criterion: 'gini', maxDepth: m.depth, minLeaf: m.leaf ?? 1 }));
   return even && `a node of ${even.at.length} rows has two questions as pure as each other`;
 }
