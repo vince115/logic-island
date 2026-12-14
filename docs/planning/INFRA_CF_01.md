@@ -88,7 +88,7 @@
 | Environment `cloudflare-staging`、`cloudflare-production` 的 secret | `CLOUDFLARE_API_TOKEN` | 只有 Workers Scripts 編輯、只限這個帳號 | 使用者 |
 | Repository variable | `CLOUDFLARE_PRODUCTION` | `on` | Coordinator，測試站部署成功後 |
 
-`cloudflare-production` 只允許 main 使用。
+`cloudflare-production` 只允許 main 使用；`cloudflare-staging` 只允許 main 與 `infra/*`。
 
 SEO：正式站的建置知道自己的網址（`LOGIC_ISLAND_SITE_ORIGIN`），每頁有 canonical，並產生 `sitemap.xml` 與 `robots.txt`。測試站沒有 canonical 與 sitemap，所有回應帶 `X-Robots-Tag: noindex`；它的 `robots.txt` 不禁止抓取，因為搜尋引擎要讀得到頁面才看得到 noindex。
 
