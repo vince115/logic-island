@@ -21,8 +21,8 @@ export const QUIZ_LOADING = '觀念測驗正在載入：載入完成前不能作
  * place for screen readers, and what one sees is a bar at the bottom of the window, the same for all of them. Without
  * JavaScript nothing ever goes away, so there the notes do stand in the page and there is no bar (curriculum.module.css).
  */
-/** What one sees while any of the page's parts is loading. */
-export const LOADING_BAR = '練習、測驗與按鈕還在載入，載入完成才能操作。如果一直停在這裡，請重新整理頁面。';
+/** What one sees while any of the page's parts is loading: one line on a phone of 375 px, so it covers little of the page. */
+export const LOADING_BAR = '互動區載入中，完成後才能操作。等太久請重新整理。';
 
 /*
  * FIX-LOAD-GATES (2026-12-12): the same for what is not an exercise, the examples and explorers with a field, a menu, a
@@ -40,7 +40,7 @@ export const useHydrated = () => useSyncExternalStore(noSubscription, () => true
 
 /** Why a part is off until it is hydrated: `id` is what its controls are described by. */
 export const LoadingNote = ({ id, children }: { id: string; children: ReactNode }) => <>
-  <p id={id} className={styles.loadingNote}>{children}</p>
+  <p id={id} className={`${styles.muted} ${styles.loadingNote}`}>{children}</p>
   <div className={styles.loadingBar} aria-hidden data-loading-bar="">{LOADING_BAR}</div>
 </>;
 
