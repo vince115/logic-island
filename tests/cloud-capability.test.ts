@@ -169,7 +169,7 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02),
 
   it('CLD09 and CLD10 (CLD-4): a folder that was applied before has a state that matches its account and its provider', () => {
     let applied = 0;
-    for (const id of ['CLD09', 'CLD10']) for (const m of curriculum.contents[id]!.terminal!.machines) {
+    for (const id of ['CLD09', 'CLD10'] as const) for (const m of curriculum.contents[id]!.terminal!.machines) {
       if (!m.files.some(f => f.path.endsWith('/terraform.tfstate'))) continue;
       applied++;
       const [plan, output] = replay(m, ['terraform plan', 'terraform output']).steps;
