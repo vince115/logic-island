@@ -1,8 +1,10 @@
-# INFRA-CF-01 (docs/planning/INFRA_CF_01.md): the static site on Cloudflare Workers Static Assets.
+# INFRA-CF-01, INFRA-CF-02 (docs/planning/INFRA_CF_01.md, INFRA_CF_02.md): the static site on Cloudflare Workers Static Assets.
 # A pull request never deploys: its checks are trials-ci. The public site follows main, and only a commit whose whole
 # trials-ci run succeeded; a test site is deployed by hand. Cloudflare builds nothing: the files are built here.
 # The job that installs packages and builds holds no secret; the job that holds the token runs only the files it was given
 # and the locked Wrangler (tools/deploy). workflow_run always takes this file from main.
+# A deployment has two steps, because a new version reaches Cloudflare's places one by one and a page must find its hashed
+# files in each of them: first the pages that are online with the files of both versions, then the new pages with the same.
 name: deploy
 
 on:
@@ -11,6 +13,15 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      rehearse:
+        description: The test site only. How far the deployment goes
+        type: choice
+        default: both steps
+        options:
+          - both steps
+          - stop after the first step
+          - both steps and back to the first
 
 permissions:
   contents: read
@@ -42,6 +53,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       deploy: ${{ steps.online.outputs.deploy }}
+      online: ${{ steps.online.outputs.online }} # built again for the first step; empty: one step, without old files
+      versions: ${{ steps.online.outputs.versions }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -55,12 +68,15 @@ jobs:
   build:
     needs: decide
     if: needs.decide.outputs.deploy == 'true'
+    strategy:
+      matrix:
+        version: ${{ fromJSON(needs.decide.outputs.versions) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ env.COMMIT }}
+          ref: ${{ matrix.version.commit }}
           persist-credentials: false
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0; pnpm version from package.json "packageManager"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -75,10 +91,12 @@ jobs:
         run: |
           if [ "$SITE" = production ]; then export LOGIC_ISLAND_DEPLOY_ENV=production LOGIC_ISLAND_SITE_ORIGIN="$SITE_ORIGIN"; fi
           pnpm site:build
-          pnpm site:finish --commit "$COMMIT" $([ "$SITE" = production ] && echo --production)
+          pnpm site:finish --commit "$LOGIC_ISLAND_SITE_COMMIT" $([ "$SITE" = production ] && echo --production)
+        env:
+          LOGIC_ISLAND_SITE_COMMIT: ${{ matrix.version.commit }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: site
+          name: ${{ matrix.version.name }}
           path: out
           if-no-files-found: error
           retention-days: 1
@@ -86,7 +104,9 @@ jobs:
   deploy:
     needs: [decide, build]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      ONLINE: ${{ needs.decide.outputs.online }}
     environment: cloudflare-${{ github.event_name == 'workflow_run' && 'production' || 'staging' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -103,18 +123,71 @@ jobs:
         with:
           name: site
           path: out
-      # The version to go back to, if this one is wrong (docs/planning/INFRA_CF_01.md §10).
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: needs.decide.outputs.online != ''
+        with:
+          name: online
+          path: online
+      # Fails, and nothing is uploaded, when a page or a script of either site names a hashed file that is not in both.
+      - name: Give both sites the files of both versions
+        if: needs.decide.outputs.online != ''
+        run: node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/deploy/two-step.ts online "$ONLINE" out own.json $([ "$SITE" = production ] && echo --production)
+      - name: Compare with the pages that are online
+        if: needs.decide.outputs.online != ''
+        run: node scripts/deploy/visitors.mjs known "$SITE_ORIGIN" own.json --site out
       - name: Note the version that is online now
         run: |
           { echo "Replaces:"; echo '```'; curl -s "$SITE_ORIGIN/version.json" || echo nothing; tools/deploy/node_modules/.bin/wrangler deployments status --env "$SITE" 2>&1 || echo "no earlier deployment"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      - name: Upload the files
+      # The version that this leaves behind is the one to go back to (INFRA_CF_02.md §4): old pages, files of both.
+      - name: First step, the pages that are online with the files of both versions
+        id: first
+        if: needs.decide.outputs.online != ''
+        shell: bash # with pipefail, so that tee does not hide a failure
+        run: |
+          tools/deploy/node_modules/.bin/wrangler deploy --env "$SITE" --assets online --message "$ONLINE, with the files of $COMMIT" | tee first.log
+          version=$(sed -n 's/^Current Version ID: \([0-9a-f-]\{36\}\)$/\1/p' first.log); test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          { echo "If the new version is wrong, this goes back to the pages of $ONLINE and loses no file:"; echo '```'; echo "wrangler rollback $version --env $SITE"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      # When this fails, the site online is the old one, complete: nothing has to be undone.
+      - name: Wait until the new files are there
+        if: needs.decide.outputs.online != ''
+        shell: bash
+        run: node scripts/deploy/visitors.mjs arrived "$SITE_ORIGIN" own.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Second step, the new pages
+        if: inputs.rehearse != 'stop after the first step'
         run: tools/deploy/node_modules/.bin/wrangler deploy --env "$SITE" --message "$COMMIT"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      # At once, while places still change: no visit may miss a file.
+      - name: Visit the site while it changes
+        if: needs.decide.outputs.online != '' && inputs.rehearse != 'stop after the first step'
+        shell: bash
+        run: node scripts/deploy/visitors.mjs watch "$SITE_ORIGIN" own.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Check the deployed site
-        shell: bash # with pipefail, so that tee does not hide a failure
+        if: inputs.rehearse != 'stop after the first step'
+        shell: bash
         run: node scripts/deploy/smoke.mjs "$SITE_ORIGIN" --commit "$COMMIT" --site "$SITE" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Rehearsal, stopped after the first step
+        if: github.event_name == 'workflow_dispatch' && inputs.rehearse == 'stop after the first step' && needs.decide.outputs.online != ''
+        shell: bash
+        run: node scripts/deploy/smoke.mjs "$SITE_ORIGIN" --commit "$ONLINE" --site "$SITE" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Rehearsal, back to the first step
+        if: github.event_name == 'workflow_dispatch' && inputs.rehearse == 'both steps and back to the first' && needs.decide.outputs.online != ''
+        run: tools/deploy/node_modules/.bin/wrangler rollback "$FIRST" --env "$SITE" --yes --message rehearsal
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          FIRST: ${{ steps.first.outputs.version }}
+      - name: Rehearsal, visit the site while it goes back
+        if: github.event_name == 'workflow_dispatch' && inputs.rehearse == 'both steps and back to the first' && needs.decide.outputs.online != ''
+        shell: bash
+        run: |
+          node scripts/deploy/visitors.mjs watch "$SITE_ORIGIN" own.json | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/deploy/smoke.mjs "$SITE_ORIGIN" --commit "$ONLINE" --site "$SITE" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -391,6 +391,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 開旗標的建置（463 頁）與發布前檢查通過；預設建置 449 頁。初始 JavaScript：首頁 221,393 B、課綱 207,157 B、數位設計區 204,130 B、課程頁 939,722 B。
   - 課程相關的 E2E（24 個檔案）：手機 Chromium 615 passed、9 skipped，桌機 Chromium 616 passed、8 skipped，都沒有失敗。`text-tables.spec.ts` 在手機 WebKit、桌機 Firefox 與桌機 WebKit 93 passed。
   - CLD08 的練習在手機 WebKit 與桌機 Firefox 通過；課文表格在手機 Chromium、手機 WebKit 與桌機 Firefox，四種寬度都沒有被擠的欄位。審查後改的兩段在 375 px 看過畫面。
+- **之後再同步 main `dbff3b79`**（#236 兩步部署，沒有改網站內容，也沒有衝突）：TypeScript、ESLint、進度文件與預設建置通過；受影響的單元測試 11 個檔案 572 passed。沒有重跑完整的單元測試與 E2E，由 CI 執行必要檢查。
 - **前一次同步（main `ea8b0d24`，414 堂）單元測試有 1 項失敗**：8,752 passed，`dl07-facts.test.ts` 的「the same over the seeds 1 to 8」超過 5 秒的上限（7.5 秒）。
   - 原因是這一項在一個測試裡訓練 24 個網路，本身就接近上限：單獨執行三次都是 2.1 秒；GitHub 上 #231 的 PR 是 4.5 秒、main 是 3.0 秒。它來自 #231，這個分支沒有改到它用到的程式，所以回報給 DL 線，沒有放寬上限或重試。
   - DL 線在 #234 把它拆成三項並加快訓練。這次各是 0.25 秒。
