@@ -23,6 +23,8 @@ const DEGREE=Math.PI/180;
  * D.3-5b: Auto Orbit turns the overview at `orbit` degrees a second.
  */
 export const FREE_CAMERA={elevation:[28,60],zoomOut:.85,zoomIn:2,maxZoom:150,orbit:6} as const;
+/** How far Auto Orbit turns in one frame (radians), from the seconds since the last one: at most 50 ms worth. */
+export const orbitStep=(delta:number)=>FREE_CAMERA.orbit*DEGREE*Math.min(delta,.05);
 /**
  * P8.2 map controls (region maps only, `pan`): how far an arrow key moves the map (px), how much + and − zoom, how far
  * [ and ] turn it (degrees), and how far beyond the islands' middles the view's center may travel (map units).
@@ -317,7 +319,7 @@ export function HexCamera({frames,selectedId,reducedMotion,fit,free=false,resetK
     if(Math.abs(now.theta-end.theta)>2e-3||Math.abs(now.phi-end.phi)>2e-3
       ||controller.getTarget(at,false).distanceTo(controller.getTarget(to,true))>1e-2
       ||controller.getFocalOffset(offset,false).distanceTo(controller.getFocalOffset(offsetEnd,true))>1e-2){invalidate();return;}
-    void controller.rotate(FREE_CAMERA.orbit*DEGREE*Math.min(delta,.05),0,false);
+    void controller.rotate(orbitStep(delta),0,false);
     const turnedTo=Math.floor(controller.azimuthAngle/(15*DEGREE));
     if(turnedTo!==sector.current){sector.current=turnedTo;report();}
   },-3);
