@@ -10,6 +10,27 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 3D 地圖的兩層檢查（2026-12-12，issue #36，使用者批准）
+
+**規則：改到 3D 渲染、模型、相機、動畫或效能的 PR，必須附上該 commit SHA 的 Mac 顯示卡紀錄，否則不合併。** GitHub runner 沒有顯示卡，用處理器繪圖，每秒約 7–9 格，量不出訪客看到的速度與流暢度。
+
+| 層 | 在哪裡跑 | 檢查什麼 |
+|---|---|---|
+| 第一層 | GitHub，每個 PR 自動 | 功能：模型載入、相機、旋轉、重繪、互動（`e2e/hex-camera.spec.ts`、`e2e/candidate-integration.spec.ts`）。轉速的計算：`tests/auto-orbit.test.ts` 用固定的每格時間驗證角度，不需要顯示卡 |
+| 第二層 | Mac，由 PR 作者手動 | `perf/orbit.perf.ts`：每秒 5.7–6.3°、桌機設定每秒至少 50 格、旋轉時陰影重畫 0、停止後重畫 0 |
+
+第二層的跑法（在那個 commit 的隔離副本，先建置，再用 `next start` 啟動；量測時不要同時跑其他測試）：
+
+```bash
+PERF_GPU=metal PERF_BASE_URL=http://127.0.0.1:<port> PERF_COMMIT=<建置來源的完整 SHA> PERF_OUT=orbit.md node node_modules/@playwright/test/cli.js test -c playwright.perf.config.ts --workers 1 orbit
+```
+
+- `orbit.md` 是可以直接貼進 PR 的紀錄：commit、硬體與系統、瀏覽器、viewport 與 DPR、場景與模型、暖機與量測時間、平均 FPS、每格時間的中位數與 P95、掉幀、draw call、旋轉與重繪結果。未通過時也會寫出。
+- 沒有顯示卡時測試會失敗，不會略過。沒有給完整 SHA 也會失敗。
+- 手機設定只記錄每秒格數作為基線，沒有門檻；轉速與重繪的要求和桌機相同。手機設定是在 Mac 上模擬，不是真機。
+- 參考環境以紀錄裡讀到的硬體為準。換了電腦要重新記錄基線，不和舊的數字直接比較。
+- 自動旋轉每格最多轉 50 毫秒的量（0.3°），所以每秒低於 20 格的裝置會轉得比 6°/秒慢。這是現有行為，兩層都照這個行為檢查。
+
 ## 網頁課程的 web-code 測試（WEB-0／WEB-1，2026-11-23，`web/0-capability`、`web/1-batch-1`）
 
 網頁基礎島的課以 `web-code` 能力撰寫（[WEB0_WEB_CODE_CAPABILITY](../curriculum/WEB0_WEB_CODE_CAPABILITY.md)）。它的頁面必須在真實瀏覽器裡驗證，所以 Vitest 有三個檔案會啟動 Playwright 的 headless Chromium：
