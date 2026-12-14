@@ -140,9 +140,10 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },
   ],
-  // GEN-1: GEN01–GEN02; GEN03 and GEN04 need the deep learning island, GEN05 a diffusion-steps capability.
+  // GEN-1: GEN01–GEN02; GEN-2 (batch 117): GEN03–GEN05, on the generative engines.
   'generative-ai': [
     { title: '生成模型與自回歸生成', summary: '判別式與生成式模型、學習資料分布再取樣、似然、自回歸、VAE、GAN、流模型與擴散模型的家族地圖；機率連鎖律、生成迴圈、greedy 與取樣、log 機率與下溢、teacher forcing 與 exposure bias、圖像與音訊的離散化', lessonIds: range('GEN', 1, 2) },
+    { title: '潛在空間、對抗與擴散', summary: '自編碼器與 VAE、潛在向量、重參數化、KL 散度與後驗崩潰、潛在插值；生成器與判別器、極小極大目標、訓練不穩定、模式崩潰、條件 GAN；前向加噪、雜訊預測、反向去噪、雜訊排程與取樣步數', lessonIds: range('GEN', 3, 5) },
   ],
   // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background; OPS05 waits on the deep learning island.
   'ai-engineering': [

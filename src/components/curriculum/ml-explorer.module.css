@@ -705,3 +705,60 @@
   outline-offset: -2.5px;
   font-weight: 700;
 }
+/* ENG-GEN2: pictures of lamps. The board stays dark in both themes, so that bright means the same on each. */
+.lamps {
+  display: block;
+  width: 100%;
+  max-width: 132px;
+  height: auto;
+  border-radius: 6px;
+}
+.board {
+  fill: #10151f;
+}
+.lamp {
+  fill: #ffd166;
+}
+.lampRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.lampRow li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  font-size: var(--text-xs);
+}
+.cloud {
+  fill: none;
+  stroke-width: 1.5;
+}
+.cloud[data-series='0'] {
+  stroke: var(--ml-1);
+}
+.cloud[data-series='1'] {
+  stroke: var(--ml-2);
+}
+.cloud[data-series='2'] {
+  stroke: var(--ml-3);
+}
+.spot {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.heap {
+  stroke: none;
+  fill-opacity: 0.55;
+}
+.heap[data-series='0'] {
+  fill: var(--ml-1);
+}
+.heap[data-series='1'] {
+  fill: var(--ml-2);
+}

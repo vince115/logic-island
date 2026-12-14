@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
-import { llmFromBlueprint } from '@/content/curriculum/lessons';
+import { GEN_SHAPES, llmFromBlueprint } from '@/content/curriculum/lessons';
 import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
@@ -370,7 +370,8 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
       expect(curriculum.contents[l.lessonId]?.llm, l.lessonId).toBeDefined();
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     }
-    const generative = lessons.filter(l => l.islandId === 'generative-ai');
+    // GEN-2: the lessons of GEN_SHAPES have the ml-explorer capability instead.
+    const generative = lessons.filter(l => l.islandId === 'generative-ai' && !GEN_SHAPES[l.lessonId]);
     expect(lessons.filter(l => l.capabilities.includes('llm-explorer')).map(l => l.lessonId)).toEqual([...written, ...generative].map(l => l.lessonId));
     const outline = lessonsOfIsland('large-language-models');
     expect(outline.map(l => l.lessonId)).toEqual(Array.from({ length: 25 }, (_, i) => `LLM${String(i + 1).padStart(2, '0')}`));
@@ -401,12 +402,13 @@ describe('the generative-ai island: prepared in LLM-0, published from GEN-1', ()
     const written = lessons.filter(l => l.islandId === 'generative-ai');
     expect(written.map(l => l.lessonId)).toEqual(written.map((_, i) => `GEN${String(i + 1).padStart(2, '0')}`));
     expect(written.length).toBeGreaterThanOrEqual(2);
-    // GEN-1: one unit, GEN01–GEN02.
+    // GEN-1: one unit, GEN01–GEN02; GEN-2: a second one, GEN03–GEN05.
     expect(UNITS['generative-ai'][0]).toMatchObject({ title: '生成模型與自回歸生成', lessonIds: ['GEN01', 'GEN02'] });
+    expect(UNITS['generative-ai'][1]).toMatchObject({ title: '潛在空間、對抗與擴散', lessonIds: ['GEN03', 'GEN04', 'GEN05'] });
     expect(UNITS['generative-ai'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its content and its page; GEN02's blueprint exercise is code-python, so it pairs Python with its explorer.
     for (const l of written) {
-      expect(curriculum.contents[l.lessonId]?.llm, l.lessonId).toBeDefined();
+      expect(curriculum.contents[l.lessonId]?.[GEN_SHAPES[l.lessonId] ? 'ml' : 'llm'], l.lessonId).toBeDefined();
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     }
     expect(written.slice(0, 2).map(l => [l.lessonId, l.capabilities, l.activity, l.supportedLanguages])).toEqual([
