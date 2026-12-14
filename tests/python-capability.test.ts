@@ -8,7 +8,7 @@ import { hasProgramCode, ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS, validat
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
-import { runProcess } from './support/run-program';
+import { runProcess, startProcess } from './support/run-program';
 import { validateTerminalLessonsFirst } from './support/terminal-replays';
 
 /*
@@ -78,7 +78,7 @@ describe('the python-code capability', () => {
       const c = curriculum.contents[l.lessonId];
       if (c) expect(publishProblems(l, c), l.lessonId).toEqual([]);
     }
-    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['ML02', 'ML03', 'ML04', 'ML05', 'ML07', 'ML08', 'ML09', 'ML10', 'ML12', 'ML13', 'ML14', 'ML15', 'ML16', 'ML17', 'ML18', 'ML20', 'ML21', 'ML22', 'ML23', 'ML25', 'DL06', 'GEN02', 'OPS02', 'OPS03']);
+    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['ML02', 'ML03', 'ML04', 'ML05', 'ML07', 'ML08', 'ML09', 'ML10', 'ML12', 'ML13', 'ML14', 'ML15', 'ML16', 'ML17', 'ML18', 'ML20', 'ML21', 'ML22', 'ML23', 'ML25', 'DL06', 'GEN02', 'GEN08', 'OPS02', 'OPS03']);
   });
 });
 
@@ -108,6 +108,15 @@ function runPython(code: string, stdin: string, seed: string) {
   try { writeFileSync(join(dir, 'main.py'), code); return runProcess('python3', [join(dir, 'main.py')], stdin, undefined, { PYTHONHASHSEED: seed }).stdout; }
   finally { rmSync(dir, { recursive: true, force: true }); }
 }
+/** The program's output under each hash seed. The runs are independent, so they go side by side. */
+async function outputsOf(code: string, stdin: string, seeds: readonly string[]) {
+  const dir = mkdtempSync(join(tmpdir(), 'logic-island-py-'));
+  try {
+    writeFileSync(join(dir, 'main.py'), code);
+    const runs = await Promise.allSettled(seeds.map(seed => startProcess('python3', [join(dir, 'main.py')], stdin, undefined, { PYTHONHASHSEED: seed })));
+    return runs.map(r => { if (r.status === 'rejected') throw r.reason; return r.value.stdout; });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
 const stdlib = (() => {
   try { return new Set(runProcess('python3', ['-c', 'import sys; print("\\n".join(sorted(sys.stdlib_module_names)))']).stdout.split('\n').filter(Boolean)); }
   catch { return undefined; }
@@ -126,9 +135,17 @@ describe('Python lessons are deterministic and use the standard library only', (
   // AIF-2 (2026-11-22): one test per program (example, solution or starter), so each run gets the usual time however
   // many Python lessons there are.
   const programs = pythonLessons.flatMap(pythonCode);
-  it.skipIf(!stdlib).each(programs)('%s prints the same output under two hash seeds and imports only the standard library', (at, code, stdin) => {
+  it.skipIf(!stdlib).each(programs)('%s prints the same output under two hash seeds and imports only the standard library', async (at, code, stdin) => {
     expect(imported(code).filter(m => !stdlib!.has(m)), at).toEqual([]);
-    expect(runPython(code, stdin, '0'), at).toBe(runPython(code, stdin, '1'));
+    const [zero, one] = await outputsOf(code, stdin, ['0', '1']);
+    expect(zero, at).toBe(one);
+  });
+  it.skipIf(!stdlib)('catches an output that follows the hash seed, and a program that fails under only one of the two', async () => {
+    const [zero, one] = await outputsOf('print(hash("a"))', '', ['0', '1']);
+    expect(zero).not.toBe(one);
+    const fails = 'import os, sys\nif os.environ["PYTHONHASHSEED"] == sys.stdin.read().strip(): sys.exit("stopped here")\nprint("fine")';
+    expect(await outputsOf(fails, '2', ['0', '1'])).toEqual(['fine\n', 'fine\n']);
+    for (const seed of ['0', '1']) await expect(outputsOf(fails, seed, ['0', '1']), seed).rejects.toThrow(/exit 1\nstopped here/);
   });
   it('covers every python-code lesson', () => {
     expect(pythonLessons.length).toBeGreaterThanOrEqual(5);

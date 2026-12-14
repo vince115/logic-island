@@ -198,7 +198,8 @@ const shortLabel = (label: string) => label.length > 8 ? `${label.slice(0, 8)}�
 const labelWidth = (text: string) => [...text].reduce((w, c) => w + (/[\u2E80-\uFFFF]/.test(c) ? 11 : 6.6), 0);
 type Placed = { x: number; y: number; anchor: 'middle' | 'start' | 'end' };
 /**
- * Where each point's label goes: above the point, else below, right or left — the first place that overlaps no point
+ * Where each point's label goes: above the point, else below, right or left, else above or below and moved to one side
+ * (a long label near the edge) — the first place that overlaps no point
  * and no label placed before it and stays inside the plot (deterministic: points in the given order; above when nothing fits).
  */
 export function placeLabels(points: { id: string; x: number; y: number; label: string }[], width = W, height = H): Record<string, Placed> {
@@ -214,6 +215,8 @@ export function placeLabels(points: { id: string; x: number; y: number; label: s
     const tries: Placed[] = [
       { x: pt.x, y: pt.y - 9, anchor: 'middle' }, { x: pt.x, y: pt.y + 17, anchor: 'middle' },
       { x: pt.x + 9, y: pt.y + 4, anchor: 'start' }, { x: pt.x - 9, y: pt.y + 4, anchor: 'end' },
+      { x: pt.x - 6, y: pt.y + 17, anchor: 'start' }, { x: pt.x + 6, y: pt.y + 17, anchor: 'end' },
+      { x: pt.x - 6, y: pt.y - 9, anchor: 'start' }, { x: pt.x + 6, y: pt.y - 9, anchor: 'end' },
     ];
     const fits = (p: Placed) => {
       const b = box(p, w);
@@ -229,7 +232,7 @@ export function placeLabels(points: { id: string; x: number; y: number; label: s
 export function EmbeddingSpaceView({ explorer }: { explorer: EmbeddingExplorer }) {
   const id = useId();
   const { space } = explorer;
-  const queries = space.kind === 'document' ? space.queries ?? [] : [];
+  const queries = space.kind === 'document' ? space.queries ?? [] : [], media = space.kind === 'document' ? space.media : undefined, noun = space.kind === 'token' ? 'token' : media?.items ?? '文件';
   const all = [...space.items, ...queries], isQuery = new Set(queries.map(q => q.id));
   const [selected, setSelected] = useState(queries[0]?.id ?? space.items[0].id);
   const [metric, setMetric] = useState<Metric>('cosine');
@@ -243,7 +246,7 @@ export function EmbeddingSpaceView({ explorer }: { explorer: EmbeddingExplorer }
   const sy = (y: number) => H - PAD - (maxY > minY ? (y - minY) / (maxY - minY) : .5) * (H - 2 * PAD);
   const labels = placeLabels(all.map(item => ({ id: item.id, x: sx(projection.points[item.id][0]), y: sy(projection.points[item.id][1]), label: shortLabel(labelOf(item)) })));
   const target = all.find(i => i.id === selected)!;
-  const kindText = space.kind === 'token' ? 'token embedding 表：模型裡每個 token ID 對應的一列向量' : '文件 embedding：embedding 模型為一整句話算出的一個向量';
+  const kindText = space.kind === 'token' ? 'token embedding 表：模型裡每個 token ID 對應的一列向量' : media ? '圖文 embedding：圖片和文字各由一個編碼器算出向量，放進同一個空間' : '文件 embedding：embedding 模型為一整句話算出的一個向量';
   const dims = space.dimensions ?? target.vector.map((_, i) => `第 ${i + 1} 維`);
   return <LoadingGate><div className={base.example} data-llm-explorer="embedding">
     <h3>{explorer.title}</h3>
@@ -252,8 +255,8 @@ export function EmbeddingSpaceView({ explorer }: { explorer: EmbeddingExplorer }
     <div className={styles.controls}>
       <label htmlFor={`${id}-sel`}>比較對象</label>
       <select id={`${id}-sel`} className={styles.select} value={selected} onChange={e => setSelected(e.target.value)}>
-        {queries.length > 0 && <optgroup label="查詢">{queries.map(q => <option key={q.id} value={q.id}>{labelOf(q)}</option>)}</optgroup>}
-        <optgroup label={space.kind === 'token' ? 'token' : '文件'}>{space.items.map(i => <option key={i.id} value={i.id}>{labelOf(i)}</option>)}</optgroup>
+        {queries.length > 0 && <optgroup label={media?.queries ?? '查詢'}>{queries.map(q => <option key={q.id} value={q.id}>{labelOf(q)}</option>)}</optgroup>}
+        <optgroup label={noun}>{space.items.map(i => <option key={i.id} value={i.id}>{labelOf(i)}</option>)}</optgroup>
       </select>
       <fieldset className={styles.radios}><legend>相似度</legend>
         <label><input type="radio" name={`${id}-metric`} checked={metric === 'cosine'} onChange={() => setMetric('cosine')}/>餘弦相似度</label>
@@ -274,17 +277,17 @@ export function EmbeddingSpaceView({ explorer }: { explorer: EmbeddingExplorer }
         </g>;
       })}
     </svg>
-    <p className={base.muted}>PCA 第一軸保留 {percent(projection.explained[0])} 的變異，第二軸 {percent(projection.explained[1])}；投影會失去其他維度的資訊，判斷相似要看下表的數值。圓點是{space.kind === 'token' ? ' token' : '文件'}，方塊是查詢。</p>
+    <p className={base.muted}>PCA 第一軸保留 {percent(projection.explained[0])} 的變異，第二軸 {percent(projection.explained[1])}；投影會失去其他維度的資訊，判斷相似要看下表的數值。圓點是{space.kind === 'token' ? ' token' : noun}，方塊是{media?.queries ?? '查詢'}。</p>
     <div className={styles.tableWrap}><table className={styles.table}>
       <caption>和「{labelOf(target)}」的{metric === 'cosine' ? '餘弦相似度' : '內積'}（由高到低）</caption>
-      <thead><tr><th scope="col">名次</th><th scope="col">{space.kind === 'token' ? 'token' : '文件'}</th><th scope="col">{metric === 'cosine' ? '餘弦相似度' : '內積'}</th></tr></thead>
+      <thead><tr><th scope="col">名次</th><th scope="col">{noun}</th><th scope="col">{metric === 'cosine' ? '餘弦相似度' : '內積'}</th></tr></thead>
       <tbody>{ranked.map((n, i) => <tr key={n.id} data-near={close.has(n.id) || undefined}><td>{i + 1}</td><th scope="row">{n.label}</th><td>{fixed(n.score)}</td></tr>)}</tbody>
     </table></div>
     <details className={base.details}><summary>向量與 2D 座標（散布圖的文字版）</summary>
       <div className={styles.tableWrap}><table className={styles.table}>
         <caption>每個向量的各維度數值與投影後的座標</caption>
-        <thead><tr><th scope="col">{space.kind === 'token' ? 'token' : '文件'}</th>{space.kind === 'token' && <th scope="col">token ID</th>}{dims.map(d => <th key={d} scope="col">{d}</th>)}<th scope="col">x</th><th scope="col">y</th></tr></thead>
-        <tbody>{all.map(item => <tr key={item.id}><th scope="row">{labelOf(item)}{isQuery.has(item.id) ? '（查詢）' : ''}</th>
+        <thead><tr><th scope="col">{noun}</th>{space.kind === 'token' && <th scope="col">token ID</th>}{dims.map(d => <th key={d} scope="col">{d}</th>)}<th scope="col">x</th><th scope="col">y</th></tr></thead>
+        <tbody>{all.map(item => <tr key={item.id}><th scope="row">{labelOf(item)}{isQuery.has(item.id) ? `（${media?.queries ?? '查詢'}）` : ''}</th>
           {space.kind === 'token' && <td>{'tokenId' in item ? item.tokenId ?? '—' : '—'}</td>}
           {item.vector.map((x, i) => <td key={i}>{x}</td>)}<td>{fixed(projection.points[item.id][0])}</td><td>{fixed(projection.points[item.id][1])}</td></tr>)}</tbody>
       </table></div>

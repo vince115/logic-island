@@ -525,6 +525,9 @@ export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 't
   GEN03: { activity: 'latent-space' },
   GEN04: { activity: 'training-curves' },
   GEN05: { activity: 'diffusion-steps' },
+  // GEN-3 (batch 118): flows, and the samplers of GEN05's explorer.
+  GEN06: { activity: 'diffusion-steps' },
+  GEN07: { activity: 'diffusion-steps' },
 };
 export function genFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = GEN_SHAPES[lessonId];
@@ -1598,6 +1601,10 @@ const generativeAi: Outline[] = [
   genFromBlueprint('GEN03', '把 25 盞燈的圖案壓成 2 個數字再畫回來，看懂編碼器、潛在向量與解碼器；比較一般自編碼器有洞的潛在空間與 VAE 把每張圖變成一小團雲的做法，用重參數化讓梯度穿過亂數，算出 KL 散度並看它和重建損失如何拉扯，再在兩張圖案之間做潛在插值。', 50),
   genFromBlueprint('GEN04', '讓生成器與判別器兩個小網路在瀏覽器裡當場比賽，看懂極小極大目標與兩條損失，比較勢均力敵、模式崩潰與失控三種訓練結果，學會先看產出再看曲線，用條件 GAN 指定要生成的類別，並和擴散模型比較速度、品質、多樣性與穩定性。', 50),
   genFromBlueprint('GEN05', '用四張小圖案看前向加噪如何把圖變成雜訊，弄清楚網路在每一級猜的是雜訊、為什麼猜出來的是平均，再從純雜訊一步步去噪走回一張圖，比較線性與餘弦排程，並量出取樣步數與品質、速度的關係。', 50),
+  // GEN-3 (batch 118): GEN08 is an llm-explorer lesson (embedding-space); its Python uses NumPy and pandas (PY1).
+  genFromBlueprint('GEN06', '把一個數字送過三層可逆的轉換再倒著走回來，用變數變換算出精確的密度；看懂速度場與 flow matching 用直線練習的方法，發現練習的線是直的、實際走的路卻會彎，再用 rectified flow 重新配對把路拉直，比較一步與多步的結果，判斷什麼時候該用流模型、什麼時候用擴散。', 55),
+  genFromBlueprint('GEN07', '分清楚取樣器、步數、排程與隨機種子各管什麼，比較 DDPM 與 DDIM 走的路，用 60 個種子驗證換了步數還是不是同一張圖，量出步數、品質與時間的取捨，列出重現一張圖要記下的設定，為快速預覽與定稿各選一組設定。', 45),
+  { ...llmFromBlueprint('GEN08', '看懂兩個編碼器如何用對比學習把圖片與文字放進同一個嵌入空間，用 NumPy 算出對比損失、完成零樣本分類，用一句話找圖片；再看圖裡的字、不在清單裡的東西與「沒有」如何騙過它，說明文字編碼器在文字生成圖像中的角色，並把正確率分組檢查偏誤。', 60), pythonEnvironment: 'science' },
 ];
 
 /** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */

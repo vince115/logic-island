@@ -63,6 +63,9 @@ const TrainingExplorerView = dynamic(() => import('./training-explorer').then(m 
 const LatentExplorerView = dynamic(() => import('./latent-explorer').then(m => m.LatentExplorerView));
 const DuelExplorerView = dynamic(() => import('./duel-explorer').then(m => m.DuelExplorerView));
 const DiffusionExplorerView = dynamic(() => import('./diffusion-explorer').then(m => m.DiffusionExplorerView));
+/** ENG-GEN3 (GE5): an invertible change of one number, and flows. */
+const WarpExplorerView = dynamic(() => import('./flow-explorer').then(m => m.WarpExplorerView));
+const FlowExplorerView = dynamic(() => import('./flow-explorer').then(m => m.FlowExplorerView));
 
 export type MlPartProps = { explorer: Exclude<MlExplorer, DeepExplorer | LearnExplorer | GenerateExplorer>; dataset: MlDataset } | { explorer: DeepExplorer | LearnExplorer | GenerateExplorer; dataset?: MlDataset } | { exercise: MlExercise };
 
@@ -77,6 +80,8 @@ export function MlPart(props: MlPartProps) {
     case 'latent': return <LatentExplorerView explorer={x}/>;
     case 'duel': return <DuelExplorerView explorer={x} dataset={dataset}/>;
     case 'diffusion': return <DiffusionExplorerView explorer={x}/>;
+    case 'warp': return <WarpExplorerView explorer={x}/>;
+    case 'flow': return <FlowExplorerView explorer={x}/>;
     case 'network': return <NetworkExplorerView explorer={x} dataset={props.dataset}/>;
     case 'activation': return <ActivationExplorerView explorer={x}/>;
     case 'surface': return <SurfaceExplorerView explorer={x} dataset={props.dataset}/>;
