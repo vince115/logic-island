@@ -108,6 +108,21 @@ export function growTree(X: readonly (readonly number[])[], y: readonly number[]
   };
   return node(orders, X.map((_, i) => i), 0);
 }
+/** The first node of a Gini classification tree where another question is as pure as the one asked, so that another program may ask that one (scikit-learn draws the order it looks in). */
+export function evenQuestion(X: readonly (readonly number[])[], y: readonly number[], classes: number, minLeaf: number, tree: TreeNode): TreeNode | undefined {
+  if (!tree.question) return undefined;
+  const { at, question: { left, right } } = tree, gini = (counts: readonly number[]) => impurity(counts, 'gini'), asked = (left.at.length * gini(left.counts) + right.at.length * gini(right.counts)) / at.length;
+  let even = 0;
+  for (let j = 0; j < X[0].length; j++) {
+    const order = [...at].sort((a, b) => X[a][j] - X[b][j]), l = new Array<number>(classes).fill(0), r = [...tree.counts];
+    for (let m = 1; m < order.length; m++) {
+      l[y[order[m - 1]]]++; r[y[order[m - 1]]]--;
+      if (X[order[m - 1]][j] === X[order[m]][j] || m < minLeaf || order.length - m < minLeaf) continue;
+      if (Math.abs((m * gini(l) + (order.length - m) * gini(r)) / order.length - asked) <= 1e-9) even++;
+    }
+  }
+  return even > 1 ? tree : evenQuestion(X, y, classes, minLeaf, left) ?? evenQuestion(X, y, classes, minLeaf, right);
+}
 /** The nodes from the root to the leaf that a point ends in. */
 export function pathOf(tree: TreeNode, x: readonly number[]): TreeNode[] {
   const path = [tree];

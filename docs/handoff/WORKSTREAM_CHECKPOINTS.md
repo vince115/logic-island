@@ -252,7 +252,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 負責 Session：課程主 Session（e6aa096c），UX 線；分類由 coordinator 2026-12-12 同意，由 coordinator 合併。
 - 分支與 worktree：`fix/load-gates`，從 main `fb9ee48a`（395 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
 - 內容：水合之前操作會遺失或算錯的控制項（A）停用；無害的（B）與純導覽（C）不停用；ML 探索器（D）屬於 ML 線，沒有改 `ml-parts.tsx`。既有的版面位移不在這個 PR。
-- 共用檔案：`src/components/curriculum/hydration-gate.tsx`（新的 `LoadingGate`、`PageLoadingNote`；`HydrationGate` 的用法不變）、`curriculum.module.css`、`lesson-page.tsx`、`progress.tsx`，以及 19 個範例與探索器元件檔。新增 `tests/load-gates.test.tsx`、`tests/loading-gate-dom.test.tsx`、`e2e/load-gates.spec.ts`。
+- 共用檔案：`src/components/curriculum/hydration-gate.tsx`（新的 `LoadingGate`、`PageLoadingNote`；`HydrationGate` 的用法不變）、`curriculum.module.css`、`lesson-page.tsx`、`progress.tsx`，以及 18 個範例與探索器元件檔。新增 `tests/load-gates.test.tsx`、`tests/loading-gate-dom.test.tsx`、`e2e/load-gates.spec.ts`。
   - 其他工作線要注意：課程頁新增的輸入欄位、選單、滑桿或核取方塊，在伺服器的 HTML 裡必須停用，否則 `tests/load-gates.test.tsx` 會失敗。做法是在元件的最外層包 `LoadingGate`（練習用 `HydrationGate`）。不停用的按鈕要在該測試的清單寫出種類與理由。
 - 下一步：ENG-MD7（從那時的 main 開分支，只搬 MD7 自己的 commit）→ UX10–UX15 → UX 結案後才開 CLD-3b。
 
