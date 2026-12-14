@@ -1,6 +1,6 @@
 # 待決策登記（DECISION-REGISTER）
 
-> 更新日期：2026-12-12（Asia/Taipei）｜驗證基準：`origin/main` `16c8c42f`｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、使用者 2026-12-10、2026-12-11 的指示。
+> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `16c8c42f`｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、使用者 2026-12-10、2026-12-11 的指示。
 >
 > 只列需要使用者（產品負責人）決定的事。Agent 不代為決定；決定後記錄日期與內容，後續動作移到 DEVELOPMENT-QUEUE。
 
@@ -19,6 +19,8 @@
 | D-15 | 啟用 `main` 的 Ruleset（GOV-01） | 2026-12-11 正式批准：必須經 PR、`gates` 必須通過且跟上 main、禁止 force push 與刪除、討論串要解決；不要求核准、簽章、linear history、Merge Queue；不得 bypass；維持 merge commit | 已啟用（id `29255722`）並驗收；#170 是第一次正常整合。[BRANCH_PROTECTION_PROPOSAL](../exam-system/governance/BRANCH_PROTECTION_PROPOSAL.md) §3.2 |
 | D-17 | 下一階段排程（2026-12-12） | 主線改為 ML、SA、UX，DSY 結案；每條線一個主要待整合 PR 加最多一個後續批次；CI 長測試並行（#190）；main 更新後執行完整 E2E 但不列為必要檢查（#191）；MD7 由 UX 線做精簡規格；UX 島完成後優先評估 CLD-3b | 已執行；見 DEVELOPMENT-QUEUE §2、TEST-COVERAGE |
 | D-18 | 75% 里程碑與共用引擎品質收斂（2026-12-12） | GOV-CI-01 結案；搶焦點的問題獨立成小 PR，排在 MD7 之前；issue #36 在 CS 區結案後交給 SA 線；達到 390 堂做里程碑驗收；維持 ML、SA、UX 三條線，不新增 Session；CS、Design、SYS 完成後把較多資源移到 AI | 執行中；見 DEVELOPMENT-QUEUE §2、§3 與 [MILESTONE-75](MILESTONE-75.md) |
+| D-20 | 正式站移到 Cloudflare（INFRA-CF-01，2026-12-12） | 批准 Workers Static Assets 為主要平台；Token 只有 Workers Scripts 編輯、只限本帳號、只存 GitHub Secrets；main 通過必要 CI 才部署；正式站穩定後停止 Vercel 自動部署並保留專案；不升級付費方案。自訂網域與 DNS 另外確認 | 2026-12-14 上線；[INFRA_CF_01](../planning/INFRA_CF_01.md) |
+| D-21 | 3D 兩層檢查（issue #36，2026-12-12） | 第一層在 GitHub CI 驗證功能，並保留不依賴 GPU 的旋轉時間與角度測試；第二層在 Mac 的 GPU 上驗證 FPS ≥ 50、旋轉誤差 ≤ 5%，且能抓到 −30% 與 +40% 的速度錯誤，沒有 GPU 就失敗。**涉及 3D 渲染、模型、相機、動畫或效能的 PR，沒有對應 commit SHA 的 Mac GPU 紀錄不得合併** | 規則見 TEST-COVERAGE §5；由 #217 實作 |
 
 ## 待決定
 
@@ -26,6 +28,7 @@
 |---|---|---|---|---|
 | D-03 | P9 世界與首頁切換是否啟用 | 改變 Production 首頁與全部 3D 地圖；程式在 Vercel Production 也會強制關閉，啟用需要一個程式 PR | 先在本機看過比較再決定是否做實機驗收／維持關閉 | 維持關閉；比較見 §A |
 | D-04 | A1-P Preview 驗收 | Preview 被 Vercel 登入擋住 | 改用本機與區網實機驗收並收掉 A1-P／開放 Preview | 收掉 A1-P：P9 已取代它驗收的 P8 畫面 |
+| D-22 | 正式站的自訂網域 | 目前是 workers.dev 網址；換網址後，存在瀏覽器裡的學習進度不會跟著移動，越晚換影響越多人 | 維持 workers.dev／指定一個網域（DNS 由使用者操作） | 有網域就盡早換 |
 | D-07（使用者 2026-12-11：暫時維持待決） | #7、#35 與三個 P9 原型分支 | 見 §A | 逐項處理 | 整合 #35、#7 與 P9.7 報告；其餘四個分支以 bundle 備份後刪除 |
 | D-05 | 試煉（Exam Engine）何時公開 | 發布題目是產品決定 | 完成 §B 的條件後再決定／維持關閉 | 維持關閉，保留程式 |
 | D-06 | 在線人口 #44 何時啟用 | 需要第三方儲存與隱私說明 | 完成 §C 的條件後再決定／維持 Draft | 維持 Draft |
