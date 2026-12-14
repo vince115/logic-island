@@ -5,7 +5,7 @@ import { Check, RotateCcw, X } from 'lucide-react';
 import { planRestore, simulateReplication } from '@/lib/ops/sim';
 import { checkOpsAnswer, OPS_FIELDS } from '@/lib/ops/check';
 import type { BackupExample, OpsExercise, ReplicationExample } from '@/content/curriculum/schema';
-import { HydrationGate } from './hydration-gate';
+import { HydrationGate, LoadingGate } from './hydration-gate';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
 import styles from './db-activities.module.css';
@@ -49,7 +49,7 @@ export function ReplicationExplorer({ example }: { example: ReplicationExample }
   const [failover, setFailover] = useState(base0.failoverAt !== undefined);
   const scenario = { ...base0, mode, lag, ...(failover ? {} : { failoverAt: undefined }) };
   const r = simulateReplication(scenario);
-  return <div className={base.example}>
+  return <LoadingGate><div className={base.example}>
     <h3>{example.title}</h3>
     <p className={base.muted}><Rich text={example.description}/></p>
     <div className={styles.builder}>
@@ -72,7 +72,7 @@ export function ReplicationExplorer({ example }: { example: ReplicationExample }
       {r.afterFailover && <p className={styles.row} aria-live="polite">切換後的新主機：{Object.entries(r.afterFailover).map(([k, v]) => `${k} = ${v}`).join('、')}；
         {r.lost.length ? `遺失 ${r.lost.length} 筆已提交的寫入（${r.lost.map(w => `第 ${w.at} 秒 ${w.key} = ${w.value}`).join('；')}）` : '沒有遺失已提交的寫入'}</p>}
     </div>
-  </div>;
+  </div></LoadingGate>;
 }
 
 export function BackupPlanner({ example }: { example: BackupExample }) {
@@ -84,7 +84,7 @@ export function BackupPlanner({ example }: { example: BackupExample }) {
   const r = planRestore(plan, failureAt);
   const end = Math.max(...example.plan.fullAt, ...example.plan.incrementalAt, example.failureAt) + 120;
   const at = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-  return <div className={base.example}>
+  return <LoadingGate><div className={base.example}>
     <h3>{example.title}</h3>
     <p className={base.muted}><Rich text={example.description}/></p>
     <div className={styles.builder}>
@@ -103,7 +103,7 @@ export function BackupPlanner({ example }: { example: BackupExample }) {
         <div><strong>還原時間估計</strong><br/>約 {r.restoreMinutes} 分鐘（RTO 還要加上偵測故障與切換的時間）</div>
       </div> : <p className={styles.feedback}>故障前還沒有任何完整備份：無法還原。</p>}</div>
     </div>
-  </div>;
+  </div></LoadingGate>;
 }
 
 export function OpsExerciseBox({ exercise }: { exercise: OpsExercise }) {

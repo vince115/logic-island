@@ -1,4 +1,4 @@
-import type { WebCheck, WebRawResult, WebTestReport } from './lesson';
+import { LATE_MESSAGE, type WebCheck, type WebRawResult, type WebTestReport } from './lesson';
 
 /*
  * W13 (FE-3): a test runner in the frame, for a page whose modules include test files (`*.test.ts`, `*.test.tsx`). This
@@ -25,9 +25,10 @@ import type { WebCheck, WebRawResult, WebTestReport } from './lesson';
  *   - Time: the tests run on the page's virtual clock (a live preview gets one for the duration of the tests). Whenever
  *     a test waits and nothing else is going on (no user action in progress, React idle), the clock moves to the next
  *     timer or the next waitFor retry, so a timer, a server delay or findBy needs no real time. A test fails when it
- *     needs more than 5000 ms of virtual time, runs for more than 2000 ms of real time, or waits for 500 ms of real time
- *     with nothing left on the clock (a promise that never settles). All the tests share 4000 ms of real time; a test not
- *     started by then fails as not run (the check's frame itself stops at 6 seconds).
+ *     needs more than 5000 ms of virtual time, or is found waiting 50 times in a row, 10 ms apart, with nothing left on
+ *     the clock (a promise that never settles). A test may run for 2000 ms of real time, and all of them for 4000 ms: one
+ *     stopped by that, or not started by then, is reported as failed and `late`, and a check that hangs on it is
+ *     unfinished, neither passed nor wrong (the check's frame itself stops at 6 seconds).
  *   - React: render, rerender, unmount and cleanup do React's work at once, as Testing Library's act does: the
  *     scheduler's tasks and React's microtasks scheduled meanwhile are run before render returns (effects included, and
  *     the updates they cause). An error React reports while rendering is thrown by render.
@@ -40,7 +41,7 @@ import type { WebCheck, WebRawResult, WebTestReport } from './lesson';
  */
 const TESTS_SOURCE = String.raw`
 (function () {
-  var TEST_FILE = /\.test\.tsx?$/, VIRTUAL_MS = 5000, REAL_MS = 2000, IDLE_MS = 500, RUN_MS = 4000, WAIT_TIMEOUT = 1000, WAIT_INTERVAL = 50, VIRTUAL_ID = 1000000000;
+  var TEST_FILE = /\.test\.tsx?$/, VIRTUAL_MS = 5000, REAL_MS = 2000, IDLE_LOOKS = 50, RUN_MS = 4000, WAIT_TIMEOUT = 1000, WAIT_INTERVAL = 50, VIRTUAL_ID = 1000000000;
   var testReport = null, runStarted = 0, collecting = null, current = null, testing = null, waiters = [], busy = 0, spies = [], mounted = [];
 
   // ---- act: React's work done at once ----------------------------------------------------------------------------------
@@ -456,21 +457,28 @@ const TESTS_SOURCE = String.raw`
     waiters = waiters.filter(function (w) { return w.at > clock; });
     due.forEach(function (w) { w.wake(); });
   }
-  // One function of a test (a hook, or the test itself) run to its end: { error } or { timeout } or {}.
+  // One function of a test (a hook, or the test itself) run to its end: { error } or { timeout } or {}. late: it used up
+  // its real time, which says as much about the device as about the test. That a test waits for something that never
+  // happens is counted in looks (10 ms apart) at which nothing has moved, not in time: a page whose thread was busy in
+  // between may still answer. A message sent to a port since the last look is a move: code that cuts its work into small
+  // tasks sends them, and they are not on the clock.
+  var sent = 0, realSend = MessagePort.prototype.postMessage;
+  MessagePort.prototype.postMessage = function () { sent += 1; return realSend.apply(this, arguments); };
   function drive(fn) {
     return new Promise(function (resolve) {
-      var over = false, failed = false, error, idle = 0;
+      var over = false, failed = false, error, idle = 0, seen = sent;
       try { Promise.resolve(fn()).then(function () { over = true; }, function (x) { over = true; failed = true; error = x; }); }
       catch (x) { resolve({ error: x }); return; }
       (function step() {
         tick().then(function () {
           if (over) { resolve(failed ? { error: error } : {}); return; }
-          if (Date.now() - testing.began > REAL_MS) { resolve({ timeout: 'Error: Test timed out: still running after ' + REAL_MS + ' ms of real time' }); return; }
+          if (Date.now() - testing.began > REAL_MS) { resolve({ timeout: 'Error: Test timed out: still running after ' + REAL_MS + ' ms of real time', late: true }); return; }
           if (busy > 0) { idle = 0; step(); return; }
           var next = nextWake();
           if (next === Infinity) {
-            if (!idle) idle = Date.now();
-            if (Date.now() - idle > IDLE_MS) { resolve({ timeout: 'Error: Test timed out: it waits for something that never happens (nothing is left on the clock: no timer, no waitFor)' }); return; }
+            idle = seen === sent ? idle + 1 : 0;
+            seen = sent;
+            if (idle > IDLE_LOOKS) { resolve({ timeout: 'Error: Test timed out: it waits for something that never happens (nothing is left on the clock: no timer, no waitFor)' }); return; }
             realSetTimeout(step, 10);
             return;
           }
@@ -784,15 +792,15 @@ const TESTS_SOURCE = String.raw`
     var entry = { name: t.name, state: 'skip' };
     file.tests.push(entry);
     if (t.skip) return Promise.resolve();
-    if (Date.now() - runStarted > RUN_MS) { entry.state = 'fail'; entry.message = 'Not run: the tests used up their ' + RUN_MS + ' ms of real time'; return Promise.resolve(); }
+    if (Date.now() - runStarted > RUN_MS) { entry.state = 'fail'; entry.late = true; entry.message = 'Not run: the tests used up their ' + RUN_MS + ' ms of real time'; return Promise.resolve(); }
     testing = { began: Date.now(), clock: clock, uncaught: '' };
-    var failure = '', chain = Promise.resolve(), befores = [], afters = [];
+    var failure = '', late = false, chain = Promise.resolve(), befores = [], afters = [];
     t.suites.forEach(function (s) { befores = befores.concat(s.before); });
     t.suites.slice().reverse().forEach(function (s) { afters = afters.concat(s.after.slice().reverse()); });
     function stepOf(fn, always) {
       return function () {
         if (failure && !always) return;
-        return drive(fn).then(function (r) { if (!failure) failure = r.timeout || ('error' in r ? failureOf(r.error) : ''); });
+        return drive(fn).then(function (r) { if (!failure) { failure = r.timeout || ('error' in r ? failureOf(r.error) : ''); late = !!r.late; } });
       };
     }
     befores.forEach(function (fn) { chain = chain.then(stepOf(fn, false)); });
@@ -803,6 +811,7 @@ const TESTS_SOURCE = String.raw`
       if (!failure && testing.uncaught) failure = testing.uncaught;
       entry.state = failure ? 'fail' : 'pass';
       if (failure) entry.message = failure;
+      if (late) entry.late = true;
       testing = null;
       waiters = [];
       busy = 0;
@@ -872,11 +881,11 @@ const TESTS_SOURCE = String.raw`
 export const HARNESS_TESTS = TESTS_SOURCE.split('\n').filter(line => !/^\s*\/\//.test(line)).map(line => line.trim()).filter(Boolean).join(' ');
 
 type TestsCheck = Extract<WebCheck, { check: 'tests' }>;
-/** 「3 個測試：2 個通過、1 個失敗」 (and the skipped ones, and the files that could not run). */
+/** 「3 個測試：2 個通過、1 個失敗」 (and those that ran out of time, the skipped ones, and the files that could not run). */
 export function testsSummary(report: WebTestReport): string {
-  const all = report.files.flatMap(f => f.tests), count = (state: string) => all.filter(t => t.state === state).length;
-  const broken = report.files.filter(f => f.error).length, skipped = count('skip');
-  return (all.length ? `${all.length} 個測試：${count('pass')} 個通過、${count('fail')} 個失敗${skipped ? `、${skipped} 個略過` : ''}` : '沒有任何測試')
+  const all = report.files.flatMap(f => f.tests), count = (state: string) => all.filter(t => t.state === state && !t.late).length;
+  const broken = report.files.filter(f => f.error).length, skipped = count('skip'), late = all.filter(t => t.late).length;
+  return (all.length ? `${all.length} 個測試：${count('pass')} 個通過、${count('fail')} 個失敗${late ? `、${late} 個沒有跑完` : ''}${skipped ? `、${skipped} 個略過` : ''}` : '沒有任何測試')
     + (broken ? `；${broken} 個測試檔無法執行` : '');
 }
 const firstLine = (text = '') => text.split('\n')[0];
@@ -885,7 +894,8 @@ const firstLine = (text = '') => text.split('\n')[0];
  * A tests check's raw result, from the run's report. `pass: true`: every test (or every test whose name includes `name`)
  * ran and passed, at least `min` of them (1 by default), and no test file failed to load. `pass: false`: at least one of
  * them failed, or (without `name`) a test file failed to load: the run fails, which is how a check sees that the
- * learner's tests catch a bug. No report (the tests did not run) or a runner that crashed fails either way.
+ * learner's tests catch a bug. A test that ran out of real time neither passed nor caught anything: when the answer hangs
+ * on it, the check is unfinished (FIX-CHECK-TURNS). No report (the tests did not run) or a runner that crashed fails either way.
  */
 export function testsResult(step: TestsCheck, report: WebTestReport | null | undefined): WebRawResult {
   if (!report) return { ok: false, detail: '測試沒有執行（頁面沒有測試檔，或測試沒有在時間內執行完）。' };
@@ -896,7 +906,8 @@ export function testsResult(step: TestsCheck, report: WebTestReport | null | und
     const names = all.slice(0, 5).map(t => `「${t.name}」`).join('、') + (all.length > 5 ? '…' : '');
     return { ok: false, detail: `找不到名稱包含「${step.name}」的測試${all.length ? `（目前的測試：${names}）` : ''}${broken.length ? `；${broken[0].file} 無法執行：${firstLine(broken[0].error)}` : ''}。` };
   }
-  const failed = chosen.find(t => t.state === 'fail');
+  const failed = chosen.find(t => t.state === 'fail' && !t.late), late = chosen.find(t => t.late);
+  const unfinished = late && { ok: false, late: true as const, detail: `「${late.name}」${LATE_MESSAGE}` };
   if (step.pass) {
     if (failed) return { ok: false, detail: `${summary}。「${failed.name}」失敗：${firstLine(failed.message)}` };
     if (step.name === undefined && broken.length) return { ok: false, detail: `${summary}。${broken[0].file} 無法執行：${firstLine(broken[0].error)}` };
@@ -904,8 +915,10 @@ export function testsResult(step: TestsCheck, report: WebTestReport | null | und
     if (skipped) return { ok: false, detail: `${summary}：「${skipped.name}」被略過（.skip 或 .only），檢查要每個測試都執行並通過。` };
     const need = step.min ?? 1;
     if (chosen.length < need) return { ok: false, detail: chosen.length ? `只有 ${chosen.length} 個測試，至少要 ${need} 個。` : '沒有任何測試。' };
+    if (unfinished) return unfinished;
     return { ok: true, actual: summary };
   }
   if (failed || (step.name === undefined && broken.length)) return { ok: true, actual: summary };
+  if (unfinished) return unfinished;
   return { ok: false, detail: step.name === undefined ? `${summary}：沒有任何測試失敗，這些測試沒有抓到這個錯誤。` : `「${chosen[0].name}」沒有失敗：它沒有抓到這個錯誤。` };
 }

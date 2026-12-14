@@ -54,10 +54,12 @@ async function middle(page: Page) {
   const box = (await page.locator('canvas').boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
+/** Five moves, not more: each one waits for several frames, which takes long without a graphics card (issue #36). */
+const DRAG_MOVES = 5;
 async function mouseDrag(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  for (let i = 1; i <= 15; i++) await page.mouse.move(from.x + dx * i / 15, from.y + dy * i / 15);
+  for (let i = 1; i <= DRAG_MOVES; i++) await page.mouse.move(from.x + dx * i / DRAG_MOVES, from.y + dy * i / DRAG_MOVES);
   await page.mouse.up();
 }
 /** One finger (or two, spreading apart by `spread` px each) moving across the screen through CDP touch events. */
@@ -132,7 +134,7 @@ test('D.3-5a：滑鼠拖曳旋轉，不會聚焦或離開頁面；從名牌開�
   await expect(label(page, '資料結構島')).toHaveCount(0);
 });
 
-test('D.3-5a：滾輪縮放與俯仰都停在上下限，滾輪不捲動頁面，低角度拉遠時畫面邊緣不露底色', async ({ page }) => {
+test('D.3-5a：滾輪縮放停在上下限，不捲動頁面', async ({ page }) => {
   test.skip(phone(), '滑鼠與滾輪');
   const start = await open(page);
   const center = await middle(page);
@@ -143,6 +145,15 @@ test('D.3-5a：滾輪縮放與俯仰都停在上下限，滾輪不捲動頁面�
   for (let i = 0; i < 24; i++) await page.mouse.wheel(0, 400);
   expect((await settled(page)).zoom).toBeCloseTo(start.minZoom, 3);
   expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+});
+
+test('D.3-5a：俯仰停在上下限，低角度拉遠時畫面邊緣不露底色', async ({ page }) => {
+  test.skip(phone(), '滑鼠與滾輪');
+  const start = await open(page);
+  const center = await middle(page);
+  await page.mouse.move(center.x, center.y);
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 400);
+  expect((await settled(page)).zoom).toBeCloseTo(start.minZoom, 3);
   // Tilt both ways past the limits: the camera stays 28°–60° above the water.
   await mouseDrag(page, center, 0, 260);
   expect((await settled(page)).elevation).toBeCloseTo(60, 3);
@@ -219,7 +230,7 @@ test('D.3-5a：視窗尺寸改變時保留目前方位角', async ({ page }) => 
   expect(resized.elevation).toBeCloseTo(turned.elevation, 2);
 });
 
-test('D.3-5a：觸控（Chromium 模擬）水平滑動旋轉、垂直滑動捲頁、雙指縮放，仰角固定，短按名牌仍可聚焦', async ({ page }) => {
+test('D.3-5a：觸控（Chromium 模擬）水平滑動旋轉、垂直滑動捲頁，仰角固定', async ({ page }) => {
   test.skip(!phone(), '需要觸控');
   const start = await open(page);
   const cdp = await page.context().newCDPSession(page);
@@ -241,15 +252,17 @@ test('D.3-5a：觸控（Chromium 模擬）水平滑動旋轉、垂直滑動捲�
   const after = await settled(page);
   expect(after.azimuth).toBeCloseTo(slanted.azimuth, 3);
   expect(after.elevation).toBeCloseTo(start.elevation, 3);
-  // Two fingers spreading apart zoom in, without scrolling. The vertical swipe's scroll momentum is let run out first
-  // (it moved the page by a pixel or two after the pinch began in about half the runs, at 0cfb146 too).
-  await page.locator('canvas').scrollIntoViewIfNeeded();
-  let last = -1;
-  await expect.poll(async () => { const now = await page.evaluate(() => scrollY), same = now === last; last = now; return same; }, { intervals: [300] }).toBe(true);
+});
+
+test('D.3-5a：觸控（Chromium 模擬）雙指縮放不捲頁，短按名牌仍可聚焦', async ({ page }) => {
+  test.skip(!phone(), '需要觸控');
+  const start = await open(page);
+  const cdp = await page.context().newCDPSession(page);
+  // Two fingers spreading apart zoom in, without scrolling.
   const pinchFrom = await middle(page), held = await page.evaluate(() => scrollY);
   await touch(cdp, pinchFrom, 0, 0, 80);
   const zoomed = await settled(page);
-  expect(zoomed.zoom).toBeGreaterThan(after.zoom * 1.05);
+  expect(zoomed.zoom).toBeGreaterThan(start.zoom * 1.05);
   expect(zoomed.zoom).toBeLessThanOrEqual(zoomed.maxZoom + 1e-6);
   expect(await page.evaluate(() => scrollY)).toBe(held);
   await label(page, '資料結構島').tap();
@@ -291,6 +304,49 @@ test('D.3-5c：候選頁改用同一套自由相機（拖曳旋轉、滾輪縮�
 // D.3-5b Auto Orbit.
 const orbitToggle = (page: Page) => page.getByRole('button', { name: '自動旋轉', exact: true });
 /** Turns Auto Orbit on (keyboard on desktop, a tap on phones) and waits until the camera has turned a little. */
+/** Issue #36: when each frame of the map was drawn (the page's own clock) and where the camera pointed in it. */
+interface Drawn { t: number; azimuth: number }
+function recordFrames() {
+  const frames: Drawn[] = [], proto = WebGL2RenderingContext.prototype;
+  (window as unknown as { __drawn: Drawn[] }).__drawn = frames;
+  let at = 0;
+  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'] as const) {
+    const draw = proto[name] as (...args: unknown[]) => void;
+    (proto as unknown as Record<string, unknown>)[name] = function (this: WebGL2RenderingContext, ...args: unknown[]) { at ||= performance.now(); return draw.apply(this, args); };
+  }
+  const tick = () => {
+    const canvas = document.querySelector('canvas') as unknown as { __hexCamera?: () => { azimuth: number } } | null;
+    if (at && canvas?.__hexCamera) { frames.push({ t: at, azimuth: canvas.__hexCamera().azimuth }); at = 0; }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+/**
+ * Auto Orbit's speed, judged by every frame that was drawn, so it holds at any drawing speed. Frames under 45 ms: 6° a
+ * second of real time, within 5 %. Longer ones: .3° each and no more, so a pause never makes the map jump; there the
+ * map turns slower than 6° a second, which is the behaviour as it is (tests/auto-orbit.test.ts has it at fixed frame
+ * times). Near 50 ms the two clocks may differ by a few ms, so one frame may be a little short of .3°. What a visitor
+ * sees in real time is measured with a graphics card (perf/orbit.perf.ts).
+ */
+async function expectOrbitSpeed(page: Page) {
+  const drawn = () => page.evaluate(() => (window as unknown as { __drawn: Drawn[] }).__drawn.slice());
+  const from = (await drawn()).length;
+  const steps = async () => { const f = (await drawn()).slice(from); return f.slice(1).map((s, i) => ({ ms: s.t - f[i].t, degrees: Math.abs(turn(s.azimuth, f[i].azimuth)) })); };
+  const sorted = (all: Awaited<ReturnType<typeof steps>>) => ({ quick: all.filter(s => s.ms < 45), long: all.filter(s => s.ms >= 45) });
+  await page.waitForTimeout(2000);
+  await expect.poll(async () => { const { quick, long } = sorted(await steps()); return Math.max(quick.length, long.length); }, '可以判定的格數').toBeGreaterThanOrEqual(10);
+  const { quick, long } = sorted(await steps());
+  if (quick.length >= 10) {
+    const rate = quick.reduce((sum, s) => sum + s.degrees, 0) / quick.reduce((sum, s) => sum + s.ms, 0) * 1000;
+    expect(rate, '45 毫秒內的格：每秒轉的角度').toBeGreaterThan(5.7);
+    expect(rate, '45 毫秒內的格：每秒轉的角度').toBeLessThan(6.3);
+  }
+  for (const s of long) {
+    const what = `${s.ms.toFixed(0)} 毫秒的一格轉的角度`;
+    expect(s.degrees, what).toBeLessThan(.315);
+    expect(s.degrees, what).toBeGreaterThan(s.ms < 70 ? .24 : .285);
+  }
+}
 async function startOrbit(page: Page) {
   const before = await camera(page);
   if (phone()) await orbitToggle(page).tap();
@@ -310,24 +366,21 @@ async function expectStopped(page: Page) {
   return later;
 }
 
-test('D.3-5b：自動旋轉預設關閉（含 reduced motion），可用鍵盤開關，約每秒 6° 且保持仰角與縮放，只在全景提供', async ({ page }) => {
-  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-    await page.emulateMedia({ reducedMotion });
-    const start = await open(page);
-    await expect(orbitToggle(page)).toHaveAttribute('aria-pressed', 'false');
-    await page.waitForTimeout(1000);
-    expect((await camera(page)).azimuth, reducedMotion).toBeCloseTo(start.azimuth, 6);
-  }
+for (const reducedMotion of ['reduce', 'no-preference'] as const) test(`D.3-5b：自動旋轉預設關閉（${reducedMotion === 'reduce' ? '減少動態' : '一般動態'}）`, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion });
+  const start = await open(page);
+  await expect(orbitToggle(page)).toHaveAttribute('aria-pressed', 'false');
+  await page.waitForTimeout(1000);
+  expect((await camera(page)).azimuth, reducedMotion).toBeCloseTo(start.azimuth, 6);
+});
+
+test('D.3-5b：自動旋轉可用鍵盤開關，轉速正確且保持仰角與縮放，只在全景提供', async ({ page }) => {
+  await page.addInitScript(recordFrames);
   // Reduced motion (the suite's default): the user may still turn it on.
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   const start = await open(page);
   await startOrbit(page);
-  const [a, t0] = [await camera(page), await page.evaluate(() => performance.now())];
-  await page.waitForTimeout(2000);
-  const [b, t1] = [await camera(page), await page.evaluate(() => performance.now())];
-  const rate = Math.abs(turn(b.azimuth, a.azimuth)) / ((t1 - t0) / 1000);
-  expect(rate).toBeGreaterThan(3);
-  expect(rate).toBeLessThan(9);
+  await expectOrbitSpeed(page);
+  const b = await camera(page);
   expect(b.elevation).toBeCloseTo(start.elevation, 3);
   expect(b.zoom).toBeCloseTo(start.zoom, 6);
   await expect(back(page)).toBeEnabled();
@@ -341,12 +394,17 @@ test('D.3-5b：自動旋轉預設關閉（含 reduced motion），可用鍵盤�
   await expect(orbitToggle(page)).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('D.3-5b：拖曳與滾輪立即停止，停止後不自動恢復', async ({ page }) => {
+test('D.3-5b：拖曳立即停止自動旋轉，停止後不自動恢復', async ({ page }) => {
   test.skip(phone(), '滑鼠與滾輪');
   await open(page);
   await startOrbit(page);
   await mouseDrag(page, await middle(page), 40, 0);
   await expectStopped(page);
+});
+
+test('D.3-5b：滾輪立即停止自動旋轉並縮放，停止後不自動恢復', async ({ page }) => {
+  test.skip(phone(), '滑鼠與滾輪');
+  await open(page);
   await startOrbit(page);
   const before = await camera(page);
   await page.mouse.move((await middle(page)).x, (await middle(page)).y);
@@ -355,15 +413,12 @@ test('D.3-5b：拖曳與滾輪立即停止，停止後不自動恢復', async ({
   expect(after.zoom).toBeGreaterThan(before.zoom);
 });
 
-test('D.3-5b：單指滑動與雙指縮放立即停止（Chromium 觸控模擬）', async ({ page }) => {
+for (const [name, dx, spread] of [['單指滑動', 60, 0], ['雙指縮放', 0, 40]] as const) test(`D.3-5b：${name}立即停止自動旋轉（Chromium 觸控模擬）`, async ({ page }) => {
   test.skip(!phone(), '需要觸控');
   await open(page);
   const cdp = await page.context().newCDPSession(page);
   await startOrbit(page);
-  await touch(cdp, await middle(page), 60, 0);
-  await expectStopped(page);
-  await startOrbit(page);
-  await touch(cdp, await middle(page), 0, 0, 40);
+  await touch(cdp, await middle(page), dx, 0, spread);
   await expectStopped(page);
 });
 
@@ -422,7 +477,7 @@ test('D.3-5b：分頁隱藏、切換清單模式、返回全景都會停止；�
   expect(again.azimuth).toBeCloseTo(start.azimuth, 3);
 });
 
-test('D.3-5b：自動旋轉與鏡頭飛行不互搶：飛行途中開啟會等降落才轉，旋轉中聚焦由飛行接手', async ({ page }) => {
+test('D.3-5b：自動旋轉與鏡頭飛行不互搶：飛行途中開啟會等降落才轉', async ({ page }) => {
   // Animated flights (the suite otherwise runs with reduced motion, where flights are instant).
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const start = await open(page);
@@ -450,9 +505,14 @@ test('D.3-5b：自動旋轉與鏡頭飛行不互搶：飛行途中開啟會等�
   const landed = await camera(page);
   expect(landed.elevation).toBeCloseTo(start.elevation, 3);
   expect(landed.zoom).toBeCloseTo(start.zoom, 3);
-  const a = await camera(page);
-  await page.waitForTimeout(1000);
-  expect(Math.abs(turn((await camera(page)).azimuth, a.azimuth))).toBeGreaterThan(2);
+  // And it keeps turning (how fast: expectOrbitSpeed and perf/orbit.perf.ts).
+  await expect.poll(async () => Math.abs(turn((await camera(page)).azimuth, landed.azimuth))).toBeGreaterThan(2);
+});
+
+test('D.3-5b：自動旋轉與鏡頭飛行不互搶：旋轉中聚焦由飛行接手', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const start = await open(page);
+  await startOrbit(page);
   // Focusing while it turns: the orbit stops and the focus flight lands and stays.
   await page.getByRole('group', { name: '選擇學習島嶼' }).getByRole('button', { name: /基礎程式島/ }).click();
   await expect(focused(page).getByText('基礎程式島', { exact: true })).toBeVisible();
@@ -474,9 +534,9 @@ test('D.3-5b：環繞時持續重畫但不重畫陰影；停止後閒置重畫�
   const frames = () => page.evaluate(() => (window as unknown as { __perfEntries: Entry[] }).__perfEntries.slice());
   await startOrbit(page);
   const before = await frames();
-  await page.waitForTimeout(1500);
+  // It keeps drawing; how many frames a second is measured with a graphics card (perf/orbit.perf.ts).
+  await expect.poll(async () => (await frames()).length - before.length).toBeGreaterThan(15);
   const during = await frames();
-  expect(during.length - before.length).toBeGreaterThan(15);
   expect(during.at(-1)!.offscreen - before.at(-1)!.offscreen, '陰影 pass').toBe(0);
   if (phone()) await orbitToggle(page).tap(); else await orbitToggle(page).click();
   await expectStopped(page);

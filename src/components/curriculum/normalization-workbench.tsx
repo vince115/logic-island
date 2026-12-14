@@ -5,7 +5,7 @@ import { Check, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { analyzeDecomposition, candidateKeys, closure, isSuperkey, showSet, type Attr } from '@/lib/normalization/fd';
 import { checkDecomposition, checkKeys, type NfCheck } from '@/lib/normalization/check';
 import type { NfExercise, NfRelation } from '@/content/curriculum/schema';
-import { HydrationGate } from './hydration-gate';
+import { HydrationGate, LoadingGate } from './hydration-gate';
 import { DecompositionSummary, PartAnalysis } from './normalization-view';
 import base from './curriculum.module.css';
 import styles from './db-activities.module.css';
@@ -46,7 +46,7 @@ export function NfExplorer({ relation }: { relation: NfRelation }) {
   const minimal = superkey && keys.some(k => k.length === chosen.length && k.every(a => chosen.includes(a)));
   const filled = parts.filter(p => p.length);
   const analysis = filled.length ? analyzeDecomposition(relation.attributes, filled, relation.fds) : undefined;
-  return <div className={styles.builder}>
+  return <LoadingGate><div className={styles.builder}>
     <h3>1. 屬性閉包</h3>
     <AttributePicker legend="選幾個屬性，看它們決定了什麼" attributes={relation.attributes} value={chosen} onChange={setChosen}/>
     <p className={styles.row} aria-live="polite">{chosen.length ? <>
@@ -63,7 +63,7 @@ export function NfExplorer({ relation }: { relation: NfRelation }) {
       }}/>
     <div aria-live="polite">{analysis && filled.length > 1 && <DecompositionSummary analysis={analysis}/>}</div>
     <div className={base.vizControls}><button type="button" onClick={() => { setChosen([]); setParts([relation.attributes]); }}><RotateCcw size={14} aria-hidden/>回到原始的表</button></div>
-  </div>;
+  </div></LoadingGate>;
 }
 
 /** One DB10 exercise: enter the candidate keys, or a decomposition; checked when the learner asks. */
