@@ -61,6 +61,8 @@
 
 既有的 `cloud-vm`、`cloud-key`、`cloud-disk`、`file`、`http` 檢查照用。變體換掉帳號的種子資源或 `.tfvars` 的值，抄下來的答案不會通過。
 
+E25 的 `branch` 檢查新增 `never`（檔案或資料夾的相對路徑）：分支的整段歷史裡，沒有任何 commit 有這些檔案。「state 不放進公開的 Git」要看歷史，不能只看最新的 commit，因為之後刪掉的檔案仍然讀得到。
+
 ## 7. 邊界與測試
 
 - `TERRAFORM_PROFILE`（RANK 42）。以下的 profile：`terraform: command not found`；E1–E41 的行為與所有已發布的終端機課重播後逐位元組相同。

@@ -432,6 +432,28 @@ describe('the checks branch, worktree and tag', () => {
   });
 });
 
+describe('CLD-4: a file that must never have been committed', () => {
+  const run = (checks: TerminalCheck[], ...commands: string[]) => checkTerminalExercise({ ...tagExercise, checks, solution: commands }, [gitLab], commands).results.filter(r => !r.ok).map(r => r.message);
+  const never: TerminalCheck = { kind: 'branch', repo: '/home/learner/notes', name: 'main', never: ['secret.txt', '.cache'] };
+  const commit = (file: string) => [`mkdir -p ${file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '.'}`, `echo x > ${file}`, `git add ${file}`, `git commit -qm 'Add ${file}'`];
+  it('looks at the whole history, not only the last commit: deleting the file later does not take it out', () => {
+    expect(run([never], 'cd notes')).toEqual([]);
+    expect(run([never], 'cd notes', ...commit('other.txt'))).toEqual([]);
+    expect(run([never], 'cd notes', ...commit('secret.txt'))).toEqual(['/home/learner/notes 應該有分支 main（從來沒有提交過 secret.txt、.cache），但它的歷史裡有 secret.txt']);
+    expect(run([never], 'cd notes', ...commit('secret.txt'), 'git rm -q secret.txt', "git commit -qm 'Remove it'")[0]).toMatch(/，但它的歷史裡有 secret\.txt$/);
+    expect(run([never], 'cd notes', ...commit('secret.txt'), 'git reset -q --hard HEAD~1')).toEqual([]);
+  });
+  it('a folder counts with everything in it, a longer name does not', () => {
+    expect(run([never], 'cd notes', ...commit('.cache/a/b.bin'))[0]).toMatch(/，但它的歷史裡有 \.cache\/a\/b\.bin$/);
+    expect(run([never], 'cd notes', ...commit('.cache-list'), ...commit('secret.txt.example'))).toEqual([]);
+  });
+  it('needs relative paths', () => {
+    const problems = (list: string[]) => terminalContentProblems({ machines: [gitLab], examples: [], exercises: [{ ...tagExercise, checks: [{ ...never, never: list }] }] }).filter(p => p.includes('never'));
+    expect(problems(['secret.txt'])).toEqual([]);
+    for (const bad of [[], ['/etc/passwd'], [''], ['.cache/']]) expect(problems(bad)).toEqual(["exercise tag: a branch check's never is a list of relative paths, without / at the end"]);
+  });
+});
+
 describe('lesson data', () => {
   const bad = (git: TerminalMachine['git']) => machineProblems({ ...gitLab, git }).map(p => p.replace('machine dev-01: ', ''));
   const commits = gitLab.git!.commits!;
