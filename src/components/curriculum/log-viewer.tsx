@@ -8,6 +8,7 @@ import { EMPTY_FILTER, LogFilterFields, readFilter, type FilterFields } from './
 import { MaskingEditor } from './log-masking';
 import { GroupTable, LogResults, TraceView } from './log-tables';
 import { Rich } from './rich';
+import { LoadingGate } from './hydration-gate';
 import base from './curriculum.module.css';
 import styles from './devops-explorer.module.css';
 
@@ -37,7 +38,7 @@ export function LogViewer({ explorer }: { explorer: LogsExplorer }) {
   const set = (k: keyof FilterFields, v: string) => { setValues(old => ({ ...old, [k]: v })); setPage(0); };
   const first = records[0], last = records[records.length - 1];
   const levels = LOG_LEVELS.map(l => `${LEVEL_LABEL[l]} ${records.filter(r => r.level === l).length}`).join('、');
-  return <div className={base.example} data-devops-explorer="logs">
+  return <LoadingGate><div className={base.example} data-devops-explorer="logs">
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>{ILLUSTRATIVE}</p>
@@ -67,5 +68,5 @@ export function LogViewer({ explorer }: { explorer: LogsExplorer }) {
     </> : null}
     <p className={styles.subhead}>遮蔽敏感資料</p>
     <MaskingEditor id={id} records={records} raw={set0.raw ?? []} initial={explorer.masking ?? []} checks={explorer.checks}/>
-  </div>;
+  </div></LoadingGate>;
 }

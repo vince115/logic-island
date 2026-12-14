@@ -43,6 +43,13 @@
   padding: 0;
   min-inline-size: 0;
 }
+/* FIX-LOAD-GATES: the same for an example or an explorer. No box at all, so its contents lay out as without it. */
+.loadingGate {
+  display: contents;
+}
+.loadingGate:disabled :is(button, input, select, textarea) {
+  cursor: progress;
+}
 /* Phase E.5: the brief introduction on /curriculum (Think · Visualize · Code) and where to start. */
 .approach {
   margin: 22px 0 6px;
