@@ -437,6 +437,9 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 改過的檢查仍抓得到真的錯誤：在三堂課（UX14、CLD06、CLD01）把個案表格的最小欄寬拿掉，每一堂都會報告被擠的儲存格，而且不會報告課文的表格。
   - `e2e/text-tables.spec.ts` 在手機 WebKit、桌機 Firefox 與桌機 WebKit：93 passed、0 failed。
 - 沒有涵蓋：真機、正式版的 Safari 與 Firefox、螢幕閱讀器。
+- **正式站抽驗**（#230 合併後，main `284a5c5d`，Cloudflare 2026-12-14 23:33:37 部署完成；手機寬度 375 px，Chromium 與 WebKit 各一次）：
+  - 六堂課 D02、D10、PL19、UX06、KUB01、CLD06：會捲動的表都有名稱、可以用 Tab 移到並用方向鍵捲動；沒有捲動的表維持原樣（UX06 的 6 張都沒有 `region`）；頁面沒有水平溢出，沒有 console 錯誤。另外跑 `text-tables.spec.ts` 的 D10 鍵盤測試與 D02 的陰影（淺色、深色）。23:35:30 執行，18 passed、0 failed，前後的 `/version.json` 都是這個 commit。
+  - **第一次執行有 4 項失敗**，時間是部署完成後的 26 秒內。原因是新版本還沒到達每個節點，HTML 與雜湊檔案來自不同的版本，不是表格的問題；這是部署方式的已知限制，記在 KNOWN_ISSUES。
 
 ### UX-4：UX 研究島 UX13–UX15（批次 114，2026-12-14，`ux/4-batch`，接在 `ux/3-batch` 之後，+3）
 
