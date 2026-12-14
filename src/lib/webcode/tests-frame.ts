@@ -459,10 +459,14 @@ const TESTS_SOURCE = String.raw`
   }
   // One function of a test (a hook, or the test itself) run to its end: { error } or { timeout } or {}. late: it used up
   // its real time, which says as much about the device as about the test. That a test waits for something that never
-  // happens is counted in looks (10 ms apart), not in time: a page whose thread was busy in between may still answer.
+  // happens is counted in looks (10 ms apart) at which nothing has moved, not in time: a page whose thread was busy in
+  // between may still answer. A message sent to a port since the last look is a move: code that cuts its work into small
+  // tasks sends them, and they are not on the clock.
+  var sent = 0, realSend = MessagePort.prototype.postMessage;
+  MessagePort.prototype.postMessage = function () { sent += 1; return realSend.apply(this, arguments); };
   function drive(fn) {
     return new Promise(function (resolve) {
-      var over = false, failed = false, error, idle = 0;
+      var over = false, failed = false, error, idle = 0, seen = sent;
       try { Promise.resolve(fn()).then(function () { over = true; }, function (x) { over = true; failed = true; error = x; }); }
       catch (x) { resolve({ error: x }); return; }
       (function step() {
@@ -472,7 +476,8 @@ const TESTS_SOURCE = String.raw`
           if (busy > 0) { idle = 0; step(); return; }
           var next = nextWake();
           if (next === Infinity) {
-            idle += 1;
+            idle = seen === sent ? idle + 1 : 0;
+            seen = sent;
             if (idle > IDLE_LOOKS) { resolve({ timeout: 'Error: Test timed out: it waits for something that never happens (nothing is left on the clock: no timer, no waitFor)' }); return; }
             realSetTimeout(step, 10);
             return;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Check, ClipboardCopy, RotateCcw, Undo2 } from 'lucide-react';
 import { cssValue, designCss, formatValue, isHtmlFragment, isPanel, rangeText } from '@/lib/webcode/controls';
 import { withLiveCss } from '@/lib/webcode/live-css';
@@ -86,16 +86,15 @@ function CategoryLegend({ steps, shell }: { steps: WebStep[]; shell: WebDesignSh
 // ---- the panel's one source of truth -----------------------------------------------------------------------------
 /**
  * The panel's state, and the CSS hand-written instead in the advanced mode (`text`, until the learner goes back to the
- * controls). The page's CSS is derived from it, never stored beside it. `edits` counts the changes, so that a check
- * that finishes after one is not shown as the result of the page as it is now.
+ * controls). The page's CSS is derived from it, never stored beside it. Every change is told (`onChange`): a check that
+ * runs meanwhile is of a page that is no more.
  */
 function useDesign(design: WebDesignPanel, onChange: () => void) {
   const [source, setSource] = useState<{ state: WebDesignState; text?: string }>(() => ({ state: design.initial }));
-  const edits = useRef(0);
   const css = useMemo(() => source.text ?? designCss(design, source.state), [design, source]);
-  const edit = (next: (s: { state: WebDesignState; text?: string }) => { state: WebDesignState; text?: string }) => { edits.current += 1; setSource(next); onChange(); };
+  const edit = (next: (s: { state: WebDesignState; text?: string }) => { state: WebDesignState; text?: string }) => { setSource(next); onChange(); };
   return {
-    state: source.state, text: source.text, css, edits,
+    state: source.state, text: source.text, css,
     set: (id: string, value: WebDesignValue) => edit(s => s.text !== undefined ? s : { state: { ...s.state, [id]: value } }),
     write: (text: string) => edit(s => ({ state: s.state, text })),
     back: () => edit(s => ({ state: s.state })),

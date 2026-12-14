@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkTypeScript, libraryFileNames } from '@/lib/webcode/typescript-check';
 import { checkModules } from '@/lib/webcode/typescript-modules-check';
-import { checkWebExercise, HIDDEN_TIMEOUT_MESSAGE, judge, TIMEOUT_MESSAGE, TS_UNAVAILABLE, TS_UNAVAILABLE_MESSAGE, treeLines, webBehaviourProblems, webContentProblems, webDocument, WEB_SANDBOX, WEB_VIEWPORT, type WebCheck, type WebExercise, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
+import { checkWebExercise, HIDDEN_TIMEOUT_MESSAGE, judge, TIMEOUT_MESSAGE, TS_UNAVAILABLE, TS_UNAVAILABLE_MESSAGE, treeLines, webBehaviourProblems, webContentProblems, webDocument, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT, type WebCheck, type WebExercise, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
 import { HARNESS_ANCHOR, HARNESS_MODULES, moduleSupport } from '@/lib/webcode/modules-frame';
 import { HARNESS_STREAM } from '@/lib/webcode/stream-frame';
 import { reactRuntime } from '@/lib/webcode/react-runtime';
@@ -1651,6 +1651,35 @@ describe('a test runner in the frame (FE-3: W13)', () => {
       { name: 'b', state: 'fail', late: true, message: 'Error: Test timed out: still running after 2000 ms of real time' },
       { name: 'c', state: 'fail', late: true, message: 'Not run: the tests used up their 4000 ms of real time' }]);
     expect(judge([...PASS, ...CAUGHT], late.results).map(x => [x.ok, x.unfinished])).toEqual([[false, true], [false, true]]);
+  }, 60_000);
+
+  inBrowser('a test that waits is told apart from one that works: work in small slices is never taken for silence, and neither goes on for ever (FIX-CHECK-TURNS)', async () => {
+    // Work cut into tasks of 1 ms, as code that keeps a page responsive does: none of it is on the test's clock.
+    const slices = lines(
+      "import { expect, it } from 'vitest';",
+      'const slice = () => new Promise<void>(next => {',
+      '  const { port1, port2 } = new MessageChannel();',
+      '  port1.onmessage = () => { const end = performance.now() + 1; while (performance.now() < end) {} next(); };',
+      '  port2.postMessage(0);',
+      '});');
+    const one = async (name: string, body: string) => {
+      const started = Date.now(), r = await run({ 'a.test.ts': `${slices}\nit('${name}', ${body});\nit('runs after it', () => { expect(1).toBe(1); });` }, [...PASS, ...CAUGHT]);
+      expect(Date.now() - started).toBeLessThan(WEB_LIMITS.timeoutMs);
+      expect(r.tests!.files[0].tests[1]).toEqual({ name: 'runs after it', state: 'pass' });
+      return { test: r.tests!.files[0].tests[0], judged: judge([...PASS, ...CAUGHT], r.results).map(x => [x.ok, x.unfinished]) };
+    };
+    // Still at work after 1.5 s: it is waited for, and passes.
+    expect((await one('works', 'async () => { const end = performance.now() + 1500; while (performance.now() < end) await slice(); expect(1).toBe(1); }')).test).toEqual({ name: 'works', state: 'pass' });
+    // Reads that the browser does out of sight, for 0.3 s: the looks leave them time.
+    expect((await one('reads', "async () => { const end = performance.now() + 300; while (performance.now() < end) await new Blob(['x']).text(); expect(1).toBe(1); }")).test).toEqual({ name: 'reads', state: 'pass' });
+    // Nothing happens and nothing will: it is stopped, as a failure of the test, not as a slow device.
+    const silent = await one('waits', '() => new Promise<void>(() => {})');
+    expect(silent.test).toEqual({ name: 'waits', state: 'fail', message: 'Error: Test timed out: it waits for something that never happens (nothing is left on the clock: no timer, no waitFor)' });
+    expect(silent.judged).toEqual([[false, undefined], [true, undefined]]);
+    // At work without an end: it is stopped when its real time is used up. Whether it would have passed is not known.
+    const endless = await one('never ends', 'async () => { for (;;) await slice(); }');
+    expect(endless.test).toEqual({ name: 'never ends', state: 'fail', late: true, message: 'Error: Test timed out: still running after 2000 ms of real time' });
+    expect(endless.judged).toEqual([[false, true], [false, true]]);
   }, 60_000);
 
   inBrowser('.skip and .only; a tests check by name and with a minimum', async () => {

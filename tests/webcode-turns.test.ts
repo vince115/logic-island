@@ -5,7 +5,7 @@ import { greetExercise } from './support/webcode-fixture';
 
 /*
  * FIX-CHECK-TURNS: the frames of a lesson page share one thread, and a check's 6 s run on the wall clock, so a check
- * that runs while nine previews load can run out of time on a slow device (FE15 on GitHub, 2026-12-12). These are the
+ * that runs while nine previews load can run out of time on a slow device (FE15 slowed down 30 times). These are the
  * rules of who waits for whom (lib/webcode/turns.ts); the components are in tests/webcode-lesson-dom.test.tsx and the
  * real browser in e2e/preview-focus.spec.ts and e2e/check-turns.spec.ts.
  */

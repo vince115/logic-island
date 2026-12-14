@@ -4,7 +4,7 @@ import { checkWebExercise, WEB_LIMITS, type WebExercise, type WebFilesPart, type
 /*
  * FIX-CHECK-TURNS: who waits for whom among the frames of a lesson page. They all share the page's one thread, and the
  * 6 s a check has run on the wall clock, so on a slow device a check that ran while nine previews loaded ran out of time
- * with a correct answer (FE15 on GitHub, 2026-12-12: in that time the check's own page was hardly ever at work).
+ * with a correct answer (FE15 slowed down 30 times, 2026-12-12: 2 of 5; none of 5 with these rules).
  *
  * - A check has the page to itself, from the press (or from the end of the check before it). The previews that are still
  *   loading are stopped, and start over when it ends; those that have not begun begin after them. It does not wait for
@@ -15,6 +15,7 @@ import { checkWebExercise, WEB_LIMITS, type WebExercise, type WebFilesPart, type
  * - Every other preview begins at once, together with the others, unless a check runs.
  * - Every turn has a limit of its own, so a page whose tests never end holds up the next one for one turn at most, and a
  *   check that never ends gives the page back.
+ * - A check that its learner overtakes (an edit, 「重設」, leaving the lesson) is over at once: checkInTurn's `signal`.
  */
 export const TURN_MS = 10_000;
 export type TurnKind = 'check' | 'tests' | 'page';
