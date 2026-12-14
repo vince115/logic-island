@@ -1,0 +1,126 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BackpropExplorerView } from '@/components/curriculum/backprop-explorer';
+import { GraphExplorerView } from '@/components/curriculum/graph-explorer';
+import { TrainingExplorerView } from '@/components/curriculum/training-explorer';
+import type { LearnExplorer } from '@/lib/ml/learn';
+import { BACKPROP, GRAPH, TRAINING, XOR_DATA } from './support/learn-examples';
+
+/*
+ * ENG-DL2: the graph, backpropagation and training explorers. Every control is labelled; every chart has a name and its
+ * numbers in a table or the status line; what they show is what is worked out by hand or by src/lib/ml/.
+ */
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+const view = (x: LearnExplorer) => x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={XOR_DATA}/>;
+const show = (x: LearnExplorer, v: string) => render(view({ ...x, views: [v] } as LearnExplorer));
+const rows = (name: string) => [...screen.getByRole('region', { name }).querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('th, td')].map(c => c.textContent!));
+const status = () => screen.getAllByRole('status').map(s => s.textContent).join(' ');
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const set = (name: string, value: string | number) => fireEvent.change(screen.getByLabelText(name), { target: { value: String(value) } });
+
+describe('every view', () => {
+  it('renders the same on the server, with every control labelled, every chart named and no broken number', () => {
+    for (const x of [GRAPH, BACKPROP, TRAINING]) for (const v of x.views) {
+      const shown = view({ ...x, views: [v] } as LearnExplorer), what = `${x.id} ${v}`;
+      expect(renderToString(shown), what).toBe(renderToString(shown));
+      const { container, unmount } = render(shown);
+      for (const c of container.querySelectorAll('input, select')) expect(c.closest('label') ?? container.querySelector(`label[for="${c.id}"]`), `${what} ${c.outerHTML}`).toBeTruthy();
+      for (const svg of container.querySelectorAll('svg')) expect(svg.getAttribute('aria-label') ?? svg.getAttribute('aria-hidden') ?? svg.parentElement!.closest('svg'), what).toBeTruthy();
+      for (const th of container.querySelectorAll('th')) expect(th.getAttribute('scope'), what).toBeTruthy();
+      expect(container.innerHTML, what).not.toMatch(/NaN|Infinity|undefined/);
+      unmount();
+    }
+  });
+});
+
+describe('GraphExplorerView', () => {
+  it('works out the values and local slopes again when an input moves', () => {
+    show(GRAPH, 'values');
+    expect(rows('每個節點的值').map(r => r[2])).toEqual(['2', '3', '6', '8', '64']);
+    expect(rows('每條線的局部梯度')).toEqual([['a', 'ab', '3'], ['b', 'ab', '2'], ['ab', 's', '1'], ['a', 's', '1'], ['s', 'y', '16']]);
+    set('a', 1); expect(status()).toContain('y ＝ 16');
+  });
+  it('sends the slope back one edge at a time, and adds up the two paths to a', () => {
+    show(GRAPH, 'backward');
+    expect(status()).toContain('y 對自己的梯度是 1');
+    press('往回走一條線'); expect(rows('走過的線')).toEqual([['1', 'y', 's', '1', '16', '16']]);
+    press('走到底');
+    expect(rows('每個輸入的梯度')).toEqual([['a', '2', '64', '2'], ['b', '3', '32', '1']]);
+    expect(rows('走過的線')).toHaveLength(5); expect(screen.getByRole<HTMLButtonElement>('button', { name: '走到底' }).disabled).toBe(true);
+    press('重來'); expect(status()).toContain('y 對自己的梯度是 1');
+  });
+  it('carries one input’s slope forward, to the same answer', () => {
+    show(GRAPH, 'forward');
+    expect(status()).toContain('y 對 a 的梯度是 64'); expect(status()).toContain('2 個輸入要走 2 趟');
+    set('追蹤哪一個輸入', '1'); expect(status()).toContain('y 對 b 的梯度是 32'); expect(rows('每個節點對 b 的梯度')[0]).toEqual(['a', '不受影響：0', '0']);
+  });
+  it('differs less from the differences as they narrow', () => {
+    show(GRAPH, 'check'); const gapOf = () => Number(rows('計算圖的梯度與差分')[0][4]);
+    set('往兩邊各移多少（h）', '0.5'); const wide = gapOf(); set('往兩邊各移多少（h）', '0.01');
+    expect(gapOf()).toBeLessThanOrEqual(wide); expect(status()).toContain('一共 4 次');
+  });
+  it('changes the graph, and goes back to the first', () => {
+    show(GRAPH, 'values'); set('計算圖', '1'); expect(status()).toContain('d ＝ -3'); press('恢復預設設定'); expect(status()).toContain('y ＝ 64');
+  });
+});
+
+describe('BackpropExplorerView', () => {
+  it('goes through the two passes', () => {
+    show(BACKPROP, 'passes');
+    expect(rows('前向').map(r => r[3])).toEqual(['1', '2']); expect(screen.queryByRole('region', { name: '誤差訊號' })).toBeNull();
+    press('下一步'); expect(document.body.textContent).toContain('平方誤差是 9');
+    press('下一步'); expect(rows('誤差訊號').map(r => [r[0], r[2]])).toEqual([['第 2 層之 1', '-6'], ['第 1 層之 1', '-18']]);
+    press('下一步'); expect(rows('每個權重的梯度').map(r => r[2])).toEqual(['-18', '-36', '-18', '-6', '-6']);
+    set('哪一列資料', '1'); expect(status()).toContain('第 1 步');
+  });
+  it('finds the program that leaves out a slope', () => {
+    // With a tanh, whose slope is nowhere 1; a relu that is on would hide the mistake.
+    show({ ...BACKPROP, net: { ...BACKPROP.net, layers: [{ ...BACKPROP.net.layers[0], activation: 'tanh' }, BACKPROP.net.layers[1]] } }, 'check');
+    expect(status()).toContain('5 個梯度都和差分吻合');
+    fireEvent.click(screen.getByLabelText('故意漏乘隱藏層激活函數的斜率')); expect(status()).toContain('3 個梯度和差分對不上');
+  });
+  it('updates by the mean gradient, and back to the start', () => {
+    show({ ...BACKPROP, rows: [BACKPROP.rows[0]] }, 'update');
+    press('走 1 步'); expect(rows('權重')[0].slice(1)).toEqual(['2', '-18', '2.18']); expect(status()).toContain('損失從 9 變成');
+    set('學習率', '0.02'); expect(status()).toContain('走了 0 步');
+  });
+  it('counts the multiplications of any size', () => {
+    show(BACKPROP, 'work'); expect(rows('一列資料要做幾次權重的乘法').map(r => r[1])).toEqual(['3', '4', '7', '30']);
+    set('隱藏層的神經元', 100); expect(status()).toContain('2-100-1 的網路有 401 個參數');
+  });
+});
+
+describe('TrainingExplorerView', () => {
+  /** Lets the slices run, however many it takes on this machine. */
+  const finish = async () => { for (let i = 0; i < 2000 && screen.queryByRole('button', { name: '暫停' }); i++) await act(async () => { await new Promise(r => setTimeout(r, 5)); }); };
+  it('trains in slices to the end, and starts anew with other choices', async () => {
+    show(TRAINING, 'train'); expect(status()).toContain('看過 0 輪');
+    press('開始訓練'); await finish();
+    expect(status()).toContain('看過 400 輪'); expect(status()).toContain('4 列裡對了 4 列'); expect(screen.getByRole<HTMLButtonElement>('button', { name: '訓練完了' }).disabled).toBe(true);
+    set('亂數種子', 5); expect(status()).toContain('看過 0 輪');
+  });
+  it('stops when paused, and when it leaves the page', async () => {
+    const { unmount } = show({ ...TRAINING, choices: { ...TRAINING.choices, hidden: [Array(8).fill(16)], epochs: 2000 } }, 'train'); // seconds of work, so it cannot be over before the pause
+    press('開始訓練'); await act(async () => { await new Promise(r => setTimeout(r, 20)); }); press('暫停');
+    const at = status(); expect(at).not.toContain('看過 0 輪'); expect(at).not.toContain('看過 2000 輪'); await act(async () => { await new Promise(r => setTimeout(r, 60)); }); expect(status()).toBe(at);
+    press('繼續訓練'); unmount(); await new Promise(r => setTimeout(r, 30));
+  });
+  it('compares the ways to start', async () => {
+    show(TRAINING, 'inits'); press('開始訓練'); await finish();
+    const t = rows('每種初始權重的結果'); expect(t.map(r => r.slice(0, 2))).toEqual([['Xavier', '400'], ['全部是 0', '400'], ['很大（±2）', '400']]);
+    // From zeros all the rows get the same answer, 0.5, and the loss stays at ln 2.
+    expect(t[1].slice(2, 4)).toEqual(['0.6931', '0.6931']); expect(Number(t[0][3])).toBeLessThan(0.1);
+  });
+  it('shows the gradient of every layer fade before any training', () => {
+    show(TRAINING, 'sizes'); set('隱藏層', '1'); set('激活函數', '1');
+    expect(rows('每一層的梯度大小')).toHaveLength(6); expect(status()).toMatch(/Xavier：輸出層的梯度是第 1 層的 [\d,.]+ 倍/); expect(status()).toContain('全部是 0：第 1 層的梯度是 0');
+    expect(screen.queryByLabelText('學習率')).toBeNull();
+  });
+  it('shows neurons that stay the same', async () => {
+    show({ ...TRAINING, choices: { ...TRAINING.choices, inits: ['zero' as const, 'xavier' as const], batches: [1, 4] } }, 'weights'); press('開始訓練'); await finish();
+    expect(status()).toContain('4 個神經元裡，有 1 種不同的權重');
+    set('初始權重', '1'); press('開始訓練'); await finish(); expect(status()).toContain('有 4 種不同的權重');
+  });
+});

@@ -193,7 +193,7 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   const rows = tree.locator('[aria-disabled="true"]');
   await expect(rows).toHaveCount(25 - openOn('large-language-models'));
   await expect(tree.locator('a[href*="prompt-engineering"]')).toHaveCount(0);
-  // GEN-1: under 生成式 AI 島, GEN01–GEN02 are written (links under 入門); the other 18 lessons are disabled rows.
+  // GEN-1: under 生成式 AI 島, GEN01–GEN02 are links under 入門, GEN03–GEN05 (GEN-2) under 中級; the other lessons are disabled rows.
   const genButton = tree.getByRole('button', { name: /^生成式 AI 島/ });
   await genButton.click();
   const gen = tree.locator(`#${await genButton.getAttribute('aria-controls')}`);
@@ -316,7 +316,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-large-language-models');
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).getByRole('link')).toContainText(`${openOn('large-language-models')} 堂已開放`);
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).locator('details')).toHaveCount(0);
-  // GEN-1: 生成式 AI 島 is open with 2 of its 20 lessons, the same way.
+  // GEN-1: 生成式 AI 島 is open with 2 of its 20 lessons (5 since GEN-2), the same way.
   await expect(main.getByRole('article', { name: /生成式 AI 島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-generative-ai');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toContainText(`${openOn('generative-ai')} 堂已開放`);
@@ -332,7 +332,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-machine-learning');
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toContainText(`${openOn('machine-learning')} 堂已開放`);
   await expect(main.getByRole('article', { name: /機器學習島/ }).locator('details')).toHaveCount(0);
-  // DL-1: 深度學習島 is open with 3 of its 25 lessons, the same way; AG stays planned (50 − 25 = 25 folded).
+  // DL-1: 深度學習島 is open with 3 of its 25 lessons (7 since DL-2), the same way; AG stays planned (50 − 25 = 25 folded).
   await expect(main.getByRole('article', { name: /深度學習島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /深度學習島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-deep-learning');
   await expect(main.getByRole('article', { name: /深度學習島/ }).getByRole('link')).toContainText(`${openOn('deep-learning')} 堂已開放`);
@@ -397,7 +397,7 @@ test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${op
   await expect(main.getByRole('article', { name: /Docker 容器島/ }).locator('details')).toHaveCount(0);
   await expect(main.getByRole('article', { name: /DevOps 與 CI\/CD 島/ }).locator('details')).toHaveCount(0);
   await expect(main.getByRole('article', { name: /Kubernetes 與可靠性工程島/ }).locator('details')).toHaveCount(0);
-  // CLD-1: 雲端基礎設施島 is open with 2 of its 15 lessons (CLD-2: 5; CLD-3a: 7): its card says 部分開放 and leads to its syllabus, with no folded
+  // CLD-1: 雲端基礎設施島 is open with 2 of its 15 lessons (CLD-2: 5; CLD-3a: 7; CLD-3b: 8): its card says 部分開放 and leads to its syllabus, with no folded
   // outline; no island of the region is planned any more.
   await expect(main.getByRole('article', { name: /雲端基礎設施島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /雲端基礎設施島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-cloud-infrastructure');

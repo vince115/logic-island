@@ -79,12 +79,35 @@ export async function focusReady(control: Locator) {
 }
 
 /**
+ * WebKit does not count a space as part of a type-ahead: on macOS the key opens the system's menu, outside the page, where
+ * Playwright's keys do not reach; a person goes on with the arrow keys and Return (done on CLD08 in the system's WebKit,
+ * 2026-12-14, TESTING_STATUS). So typing picks an option only with what comes before the first space. This follows WebKit's
+ * search for those letters: the first one looks from the option after the chosen one, round the end, and each further one
+ * from where it is. True when that ends on another option than `value`: 「Cloud Run functions」 from an empty choice
+ * stays on 「Cloud DNS」. Chromium and Firefox count the space.
+ */
+const behindASpace = (select: Locator, typed: string, value: string) => select.evaluate((el, { word, value }) => {
+  const { options, selectedIndex } = el as HTMLSelectElement; let at = selectedIndex;
+  for (let n = 1; n <= word.length; n++) for (let k = n === 1 ? 1 : 0; k < options.length + 1; k++) {
+    const i = (at + k) % options.length;
+    if (!options[i].disabled && options[i].text.toLowerCase().startsWith(word.slice(0, n))) { at = i; break; }
+  }
+  return options[at]?.value !== value;
+}, { word: typed.split(' ')[0].toLowerCase(), value });
+
+/**
  * Picks `value` in a focused select by typing `typed` (type-ahead). Where the engine has no key events for those
- * characters (see typeKeys), it sets the value with selectOption instead and records `keyboard-not-covered`, so the
- * rest of the test still runs and the report shows that this pick was not keyboard input.
+ * characters (see typeKeys), or typing cannot tell the option from an earlier one (behindASpace), it sets the value with
+ * selectOption instead and records `keyboard-not-covered`, so the rest of the test still runs and the report shows that
+ * this pick was not keyboard input.
  */
 export async function pickByTyping(page: Page, select: Locator, typed: string, value: string) {
   await focusReady(select);
+  if (engineOf(page) === 'webkit' && typed.includes(' ') && [...typed].every(ch => US_PRINTABLE.test(ch)) && await behindASpace(select, typed, value)) {
+    notKeyboard(page, `type-ahead 「${typed}」 in a select (the letters before the space pick another option, and the space opens the system's menu), set with selectOption`);
+    await select.selectOption(value);
+    return;
+  }
   const timed = engineOf(page) !== 'chromium', ago = timed ? await keysTypedAgo(select) : null;
   if (ago !== null && ago < TYPE_AHEAD_MS) await page.waitForTimeout(TYPE_AHEAD_MS - ago);
   if (await typeKeys(page, typed)) {

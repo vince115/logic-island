@@ -93,7 +93,7 @@ const UNMARKED: Record<string, string> = {
   // Boxes, cells, rows and trees.
   terms: 'boxes, each with a menu', rows: 'the parts of a diagram, each with its controls', members: 'the members of a class, each with a button', nodes: 'the columns of a message diagram',
   parts: 'boxes, a table each', analysis: 'lines of a box, each begins with what it is', frames: 'the call stack, a box a call', loops: 'the running loops, a box each', branches: 'the branches of a condition, a box each', models: 'boxes',
-  dsRow: 'the cells of a structure', chain: 'the nodes of a chain', adjList: 'a line a vertex, each begins with it', tree: 'the rows of a B+ tree; a decision tree, with lines', treeRow: 'the nodes of a level', 'tree>ul': 'the branches of a decision tree, with lines',
+  lampRow: 'small pictures side by side, each with its caption', dsRow: 'the cells of a structure', chain: 'the nodes of a chain', adjList: 'a line a vertex, each begins with it', tree: 'the rows of a B+ tree; a decision tree, with lines', treeRow: 'the nodes of a level', 'tree>ul': 'the branches of a decision tree, with lines',
   tokens: 'the tokens, in boxes', bars: 'a bar each', chips: 'boxes', waterfall: 'a bar each', requests: 'a framed log: each begins with the request or the place', 'diagnostics>ol': 'the compiler\'s messages, each begins with its line',
 };
 

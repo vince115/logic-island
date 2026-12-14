@@ -26,11 +26,30 @@ describe('the deployment', () => {
   });
   it('the token reaches only the steps of Wrangler, in the job that installs nothing of the site', () => {
     expect(decide + build).not.toContain('secrets.');
-    expect([...workflow.matchAll(/secrets\.(\w+)/g)].map(m => m[1])).toEqual(['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_TOKEN']);
+    expect([...workflow.matchAll(/secrets\.(\w+)/g)].map(m => m[1])).toEqual(Array(4).fill('CLOUDFLARE_API_TOKEN'));
     for (const step of deploy.split(/\n {6}- /)) if (step.includes('secrets.')) expect(step).toContain('tools/deploy/node_modules/.bin/wrangler');
     expect([...deploy.matchAll(/pnpm install.*\n\s+(.*)/g)].map(m => m[1])).toEqual(['working-directory: tools/deploy']);
     expect(workflow).toMatch(/^permissions:\n {2}contents: read\n\n/m);
     expect(workflow.match(/^\s*permissions:/gm)).toHaveLength(1);
+  });
+  it('builds what is online again, without a secret, and uploads nothing before both sites are found complete', () => {
+    expect(build).toContain('matrix:\n        version: ${{ fromJSON(needs.decide.outputs.versions) }}\n');
+    expect(build).toContain('ref: ${{ matrix.version.commit }}\n');
+    const order = ['Give both sites the files of both versions', 'Compare with the pages that are online', 'First step', 'Wait until the new files are there', 'Second step', 'Visit the site while it changes', 'Check the deployed site'].map(name => deploy.indexOf(`- name: ${name}`));
+    expect(order.every(at => at > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(deploy.indexOf('wrangler deploy ')).toBeGreaterThan(order[1]);
+  });
+  it('can stop after the first step or go back to it only on the test site, when asked by hand', () => {
+    const inputs = workflow.slice(workflow.indexOf('  workflow_dispatch:'), workflow.indexOf('\npermissions:'));
+    expect([...inputs.matchAll(/^ {10}- (.*)$/gm)].map(m => m[1])).toEqual(['both steps', 'stop after the first step', 'both steps and back to the first']);
+    // A run that follows main has no inputs: it does both steps, and none of the rehearsals.
+    const rules = [...deploy.matchAll(/ if: (.*inputs\..*)/g)].map(m => m[1]);
+    expect(rules).toHaveLength(6);
+    for (const rule of rules) expect(rule).toMatch(/inputs\.rehearse != 'stop after the first step'$|^github\.event_name == 'workflow_dispatch' && inputs\.rehearse == '/);
+    expect(decide + build).not.toContain('inputs.');
+    expect(deploy.match(/bin\/wrangler rollback/g)).toHaveLength(1);
+    expect(deploy.slice(deploy.lastIndexOf('- name:', deploy.indexOf('bin/wrangler rollback')), deploy.indexOf('bin/wrangler rollback'))).toContain("if: github.event_name == 'workflow_dispatch' && inputs.rehearse == 'both steps and back to the first'");
   });
   it('uses only pinned actions that ACTION_PINS.md records', () => {
     const uses = [...workflow.matchAll(/uses: (\S+)@([0-9a-f]{40}) # (v[\d.]+)/g)];
@@ -58,15 +77,62 @@ describe('decide.mjs: is there anything to deploy', () => {
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterAll(() => { server.close(); rmSync(repo, { recursive: true, force: true }); });
+  // What the workflow reads: whether to deploy, the commit that is online and is built again for its files, and what to build.
+  const says = (deploy: boolean, sha: string, online = '') => `deploy=${deploy}\nonline=${online}\nversions=${JSON.stringify(deploy ? [{ name: 'site', commit: sha }, ...online ? [{ name: 'online', commit: online }] : []] : [])}`;
   it('yes for the first one and for a change of the site; no for the same commit or documents only; a failure for an older commit', async () => {
     const first = commit('src/a.ts'), docs = commit('docs/b.md'), site = commit('src/c.ts');
-    online = undefined; expect(await run(first)).toEqual([0, 'deploy=true']);
-    online = first; expect(await run(first)).toEqual([0, 'deploy=false']);
-    expect(await run(docs)).toEqual([0, 'deploy=false']);
-    expect(await run(site)).toEqual([0, 'deploy=true']);
+    online = undefined; expect(await run(first)).toEqual([0, says(true, first)]);
+    online = first; expect(await run(first)).toEqual([0, says(false, first)]);
+    expect(await run(docs)).toEqual([0, says(false, docs)]);
+    expect(await run(site)).toEqual([0, says(true, site, first)]);
     online = site; expect(await run(docs)).toEqual([1, '']);
     online = 'f'.repeat(40); expect(await run(site)).toEqual([1, '']);
-    expect(await run(docs, 'staging')).toEqual([0, 'deploy=true']);
+    // The test site may show any commit: it is built again when this repository has it, and is another one.
+    expect(await run(docs, 'staging')).toEqual([0, says(true, docs)]);
+    online = site; expect(await run(docs, 'staging')).toEqual([0, says(true, docs, site)]);
+    expect(await run(site, 'staging')).toEqual([0, says(true, site)]);
+    online = 'not a commit"}]'; expect(await run(docs, 'staging')).toEqual([0, says(true, docs)]);
+    expect(await run(site)).toEqual([1, '']);
+  });
+  it('carries no old file when the commit, or one before it that is not online yet, says that something is taken down', async () => {
+    const before = commit('src/d.ts'), gone = commit('scripts/deploy/TAKEN_DOWN.md'), later = commit('src/e.ts'), after = commit('src/f.ts');
+    online = before; expect(await run(gone)).toEqual([0, says(true, gone)]);
+    expect(await run(later)).toEqual([0, says(true, later)]);
+    online = later; expect(await run(after)).toEqual([0, says(true, after, later)]);
+  });
+});
+
+describe('smoke.mjs: the check after a deployment', () => {
+  const ASK = 'public, max-age=0, must-revalidate', YEAR = 'public, max-age=31536000, immutable';
+  let server: Server, origin = '', found = ASK, missing = ASK, missingStatus = 404;
+  const PAGE = /^\/($|curriculum$|learn$|learn\/bfs$|islands|regions\/|curriculum\/(frontend-testing|logistic-regression|mis-capstone)$)/;
+  const run = () => new Promise<[number, string]>(done => execFile(process.execPath, [path.join(ROOT, 'scripts/deploy/smoke.mjs'), origin], (e, out, err) => done([e ? Number(e.code) : 0, (out + err).trim()])));
+  beforeAll(async () => {
+    server = createServer((q, r) => {
+      const url = q.url!, send = (status: number, body: string | Buffer = '', headers = {}) => { r.writeHead(status, { 'strict-transport-security': 'x', 'x-content-type-options': 'nosniff', 'referrer-policy': 'x', ...headers }); r.end(body); };
+      if (url.startsWith('/visualize')) return send(308, '', { location: url.replace('/visualize', '/learn') });
+      if (url === '/_next/static/chunks/a.js' || url === '/_next/static/chunks/a.css') return send(200, 'x', { 'cache-control': found });
+      if (url.startsWith('/_next/static/')) return send(missingStatus, 'x', missing ? { 'cache-control': missing } : {});
+      if (url.endsWith('.glb')) return send(200, Buffer.alloc(500_001));
+      return PAGE.test(url) ? send(200, '<link href="/_next/static/chunks/a.css"/><script src="/_next/static/chunks/a.js"></script></html>') : send(404);
+    });
+    await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  afterAll(() => { server.close(); });
+  it('passes a site whose files, and whose 404s for files, are asked for again', async () => {
+    const [code, said] = await run();
+    expect(said).toMatch(/\nok$/); expect(code).toBe(0);
+  });
+  it('fails when a browser may keep a file, or the 404 of a missing one, for long; and when a missing file is not a 404', async () => {
+    found = YEAR; let [code, said] = await run(); found = ASK;
+    expect([code, said.match(/a\.(js|css): 200 public, max-age=31536000, immutable/g)]).toEqual([1, ['a.js: 200 public, max-age=31536000, immutable', 'a.css: 200 public, max-age=31536000, immutable']]);
+    for (const bad of [YEAR, 'public, max-age=3600', '']) {
+      missing = bad; [code, said] = await run(); missing = ASK;
+      expect(code).toBe(1); expect(said.split('\n').slice(1)).toEqual([expect.stringContaining(`a missing file: 404 ${bad || 'null'}`)]);
+    }
+    missingStatus = 200; [code, said] = await run(); missingStatus = 404;
+    expect(code).toBe(1); expect(said).toContain('a missing file: 200');
   });
 });
 
