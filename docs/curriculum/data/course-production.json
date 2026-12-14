@@ -1600,7 +1600,18 @@
       ],
       "commit": "407d29d",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 GEN-2（批次 117）一節。",
-      "notes": "GEN-2：生成式 AI 島再發布 GEN03 自編碼器與 VAE、GEN04 GAN 生成對抗網路、GEN05 擴散模型（各 50 分，中級，沒有 Python）。ml-explorer 能力多了兩個活動：latent-space（latent 探索器）與 diffusion-steps（diffusion 探索器）；GEN04 用既有的 training-curves 與新的 duel 探索器。引擎階段 ENG-GEN2（src/lib/ml/latent.ts、gan.ts、diffusion.ts、generate.ts，規格 GEN2_GENERATIVE_ENGINES.md）：自編碼器、VAE 與 GAN 以固定種子在瀏覽器訓練；擴散直接算出最好的猜測，不訓練網路。每個探索器都標明是示意模型。新單元「潛在空間、對抗與擴散」。藍圖建議的 DL08 尚未發布，課文不假設學過，也不連過去。"
+      "notes": "GEN-2：生成式 AI 島再發布 GEN03 自編碼器與 VAE、GEN04 GAN 生成對抗網路、GEN05 擴散模型（各 50 分，中級，沒有 Python）。ml-explorer 能力多了兩個活動：latent-space（latent 探索器）與 diffusion-steps（diffusion 探索器）；GEN04 用既有的 training-curves 與新的 duel 探索器。引擎階段 ENG-GEN2（src/lib/ml/latent.ts、gan.ts、diffusion.ts、generate.ts，規格 GEN2_GENERATIVE_ENGINES.md）：自編碼器、VAE 與 GAN 以固定種子在瀏覽器訓練；擴散直接算出最好的猜測，不訓練網路。每個探索器都標明是示意模型。新單元「潛在空間、對抗與擴散」。藍圖建議的 DL08 尚未發布，課文不假設學過，也不連過去。",
+      "merged": "06d35c7"
+    },
+    {
+      "id": 121,
+      "date": "2026-12-14",
+      "lessons": [
+        "CLD08"
+      ],
+      "commit": "8a8e362",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-3b（批次 121）一節。",
+      "notes": "CLD-3b：CLD08 AWS 與 GCP 服務對照（case-analysis，45 分，中級：服務類別的對照、VPC 與子網路的範圍、帳號與專案、依需求選運算與儲存的類型、專有介面與資料的鎖定風險，CA1、CA2，5 個練習，8 題）。新單元「供應商的服務對照」。唯一寫真實供應商名稱的課：只寫類別、名稱與範圍，不寫價格、版本與規格，2026-12-15 逐一對照官方文件（CLD0_CLOUD_CAPABILITY.md §5、§7）。不需要新引擎。附上 E42 terraform 的規格（CLD0_E42_TERRAFORM.md），還沒有實作；CLD09 起等 E42 與 E43。"
     }
   ]
 }

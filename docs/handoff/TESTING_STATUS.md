@@ -374,6 +374,37 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 每個改過的元件各一堂（上面六堂，加上 MIS10 供應鏈、MIS07 圖表、SA10 狀態表）：個案表格在 320、375、390、1440 px 沒有一行兩個字以下的欄位，頁面沒有橫向捲動，沒有 console 錯誤。UX10 與 UX11 的手機畫面看過，地圖與表格清楚可讀。
   - 驗收時多量了課文裡的表格，發現同樣的問題還在，是既有問題，記在 KNOWN_ISSUES。
 
+### CLD-3b：雲端基礎設施島 CLD08（批次 121，2026-12-14，`cld/3b-batch`，接在 `fix/text-tables` 之後，+1）
+
+- **範圍**：發布 CLD08 AWS 與 GCP 服務對照（416 → 417），雲端基礎設施島 8／15，系統與雲端工程群島 82／89。個案分析 CA1、CA2，沒有新的能力、活動或引擎階段。E42 只有規格草案，沒有程式。
+- **服務名稱**：2026-12-15 逐一查 AWS 與 Google Cloud 的官方文件（第一次是 2026-12-14），來源列在 CLD0_CLOUD_CAPABILITY §7。只寫類別、名稱與範圍；沒有價格、版本與規格。
+  - 審查 #235 時改了兩處：補上 AWS App Runner 不再接受新客戶；DynamoDB 的對應不再寫成「兩個服務」。測試先改，失敗後才改課文。
+- **先失敗的測試**：登錄課程之前，`cloud-capability` 與 `curriculum` 的 4 項失敗，原因都是課程不存在；登錄後通過。`cloud-capability.test.ts` 新增 2 項：
+  - CLD08 寫出查證日期與「以官方文件為準」、沒有價格與規格，而且配對練習的答案都和課文的對照表一致。
+  - 本島其他的課沒有真實供應商的名稱。
+- 網址清單（`route-contract`）只多了 `aws-and-gcp-service-map`。
+- **實際畫面**：桌機 1440 px 與手機 320、375、390 px（Chromium 與 WebKit）、淺色與深色都載入過；沒有水平溢出、沒有露出的反引號與星號、沒有 console 錯誤。桌機與 375 px 的淺色截圖全部看過，深色看過「依需求選服務類型」一段；據此補上一句「受管就是 CLD07 的託管」。
+  - 看截圖時發現全站的課文清單都沒有編號與項目符號，是既有問題，記在 KNOWN_ISSUES，這一批沒有改。
+- **完整檢查**（隔離副本，這台 Mac，同步 main `06d35c77` 之後，417 堂，2026-12-15）：
+  - TypeScript 與 ESLint 通過（0 個錯誤、12 個既有的警告）；進度文件的一致性檢查通過。
+  - 單元測試 311 個檔案、9,452 passed、0 failed、296 skipped。
+  - 開旗標的建置（463 頁）與發布前檢查通過；預設建置 449 頁。初始 JavaScript：首頁 221,393 B、課綱 207,157 B、數位設計區 204,130 B、課程頁 939,722 B。
+  - 課程相關的 E2E（24 個檔案）：手機 Chromium 615 passed、9 skipped，桌機 Chromium 616 passed、8 skipped，都沒有失敗。`text-tables.spec.ts` 在手機 WebKit、桌機 Firefox 與桌機 WebKit 93 passed。
+  - CLD08 的練習在手機 WebKit 與桌機 Firefox 通過；課文表格在手機 Chromium、手機 WebKit 與桌機 Firefox，四種寬度都沒有被擠的欄位。審查後改的兩段在 375 px 看過畫面。
+- **之後再同步 main `dbff3b79`**（#236 兩步部署，沒有改網站內容，也沒有衝突）：TypeScript、ESLint、進度文件與預設建置通過；受影響的單元測試 11 個檔案 572 passed。沒有重跑完整的單元測試與 E2E，由 CI 執行必要檢查。
+- **前一次同步（main `ea8b0d24`，414 堂）單元測試有 1 項失敗**：8,752 passed，`dl07-facts.test.ts` 的「the same over the seeds 1 to 8」超過 5 秒的上限（7.5 秒）。
+  - 原因是這一項在一個測試裡訓練 24 個網路，本身就接近上限：單獨執行三次都是 2.1 秒；GitHub 上 #231 的 PR 是 4.5 秒、main 是 3.0 秒。它來自 #231，這個分支沒有改到它用到的程式，所以回報給 DL 線，沒有放寬上限或重試。
+  - DL 線在 #234 把它拆成三項並加快訓練。這次各是 0.25 秒。
+- **WebKit 先失敗一項，原因是瀏覽器的按鍵慣例，不是產品缺陷**：CLD08 的配對練習有五個以「Cloud」開頭的選項，測試用「逐字輸入選項名稱」來選，要打到空白之後才分得出來。
+  - **使用者按空白鍵會發生什麼事**：在 macOS 的 WebKit（Safari 的引擎），焦點在選單上時，空白鍵會打開系統的選單，不會加進逐字輸入；接著用方向鍵移動、Return 選取。Chromium 與 Firefox 在逐字輸入途中把空白算成名稱的一部分。
+  - **確認使用者選得到**：在這台 Mac（macOS 27.2.1）的系統 WebKit（`WKWebView`，用系統真正的選單）打開建置後的 CLD08 頁面，只送鍵盤事件：Option＋Tab 移動、空白鍵打開選單、方向鍵、Return。十題全部選對，檢查的結果是「全部通過」，選單打開 10 次。沒有用 Safari 本身測，也沒有測 iPhone 外接鍵盤。
+  - **為什麼測試不能照做**：Playwright 的按鍵只送到頁面，送不到系統的選單。
+  - `e2e/browser-input.ts` 的 `pickByTyping` 補上這種情況：照 WebKit 的規則推算只輸入空白之前的字會選到哪一項，到不了時才改用 `selectOption`，並標註 `keyboard-not-covered`。只在 WebKit 生效。
+  - **影響的測試**：用到 `pickByTyping` 的三個檔案（`case-analysis`、`webcode-lessons`、`model-diagram`）在手機 WebKit 全部跑過，只有「CLD08 每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過」這一項被標註，共 4 步（Cloud Run functions、Cloud Storage、Cloud SQL、Cloud Load Balancing）。第一版的條件比較寬，會多標註 UI07 與 UI15 的 3 步，它們原本就能用鍵盤選到，已經改正。
+  - `case-analysis.spec.ts` 在手機 WebKit 全部通過。另外兩個檔案共 11 項失敗，都和這項修改無關：
+    - 8 項在 main 的 `browser-input.ts` 上也失敗，是 CROSS_BROWSER_ACCEPTANCE 已記錄的差異（WEB02、RWD10、MOB09、UI12，以及 IXD14、DSY12、UX15、UI15 的「重來」）。FE15 第五關的測試頁是已記錄的偶發（5 個測試中 1 個超過 2 秒）。
+    - WEB03 與 FE09 各 1 項是新看到的偶發：按了「檢查」沒有開始檢查。這兩項測試沒有用到修改的函式。各重複 40 次，WEB03 再出現 1 次，記在 KNOWN_ISSUES。
+
 ### 課文的表格：手機上不再把文字擠成一行一兩個字（2026-12-14，`fix/text-tables`，+0）
 
 - **範圍**：每一課課文裡的表格（`lesson-page.tsx` 畫的 2,006 張，409 堂）。個案表格已由 #226 修正，不在這裡。課數、內容、字級都沒有改。
@@ -416,6 +447,9 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 改過的檢查仍抓得到真的錯誤：在三堂課（UX14、CLD06、CLD01）把個案表格的最小欄寬拿掉，每一堂都會報告被擠的儲存格，而且不會報告課文的表格。
   - `e2e/text-tables.spec.ts` 在手機 WebKit、桌機 Firefox 與桌機 WebKit：93 passed、0 failed。
 - 沒有涵蓋：真機、正式版的 Safari 與 Firefox、螢幕閱讀器。
+- **正式站抽驗**（#230 合併後，main `284a5c5d`，Cloudflare 2026-12-14 23:33:37 部署完成；手機寬度 375 px，Chromium 與 WebKit 各一次）：
+  - 六堂課 D02、D10、PL19、UX06、KUB01、CLD06：會捲動的表都有名稱、可以用 Tab 移到並用方向鍵捲動；沒有捲動的表維持原樣（UX06 的 6 張都沒有 `region`）；頁面沒有水平溢出，沒有 console 錯誤。另外跑 `text-tables.spec.ts` 的 D10 鍵盤測試與 D02 的陰影（淺色、深色）。23:35:30 執行，18 passed、0 failed，前後的 `/version.json` 都是這個 commit。
+  - **第一次執行有 4 項失敗**，時間是部署完成後的 26 秒內。原因是新版本還沒到達每個節點，HTML 與雜湊檔案來自不同的版本，不是表格的問題；這是部署方式的已知限制，記在 KNOWN_ISSUES。
 
 ### UX-4：UX 研究島 UX13–UX15（批次 114，2026-12-14，`ux/4-batch`，接在 `ux/3-batch` 之後，+3）
 
