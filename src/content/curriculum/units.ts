@@ -108,12 +108,14 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // CLD-1 (2026-12-09): the cloud-infrastructure island opens with CLD01–CLD02 (case-analysis); CLD03 needs the E41 cloud stage.
   // CLD-3a: 儲存與資料庫 covers CLD06 (case-analysis) and CLD07 (architecture-diagram + network-protocol).
   // CLD-3b: 供應商的服務對照 holds CLD08 (case-analysis), the one lesson that names real vendors (CLD0_CLOUD_CAPABILITY.md §5).
+  // CLD-4: 基礎設施即程式碼 covers CLD09 and CLD10 (terminal, E42 terraform); CLD11 joins with E43.
   // CLD-2: 運算、網路與身分 covers CLD03 (terminal, E41), CLD04 (network-protocol) and CLD05 (case-analysis).
   'cloud-infrastructure': [
     { title: '雲端的基本概念', summary: '隨需與彈性、IaaS、PaaS 與 SaaS、共同責任模型、公有、私有與混合雲、按用量計費與固定成本的比較；區域與可用區、依延遲、資料落地與可用服務選擇區域、帳號與專案、開發、測試與正式環境的隔離', lessonIds: range('CLD', 1, 2) },
     { title: '運算、網路與身分', summary: '依工作負載選擇機型與映像、金鑰對與 SSH 登入、以初始化腳本自動設定新主機、停止與終止對資料、IP 與費用的影響；VPC 與子網路、路由表、網際網路閘道與 NAT、安全群組；使用者、群組與角色、政策的評估順序、最小權限與存取金鑰的輪替', lessonIds: range('CLD', 3, 5) },
     { title: '儲存與資料庫', summary: '物件儲存與檔案系統、儲存類別與取回費、生命週期規則、版本控制、封鎖公開存取、儲存桶政策與 ACL、預簽章網址；託管與自建資料庫的責任、自動備份與還原點、讀取複本與複寫延遲、多可用區的切換與遺失的寫入、維護時段、私有的連線端點', lessonIds: range('CLD', 6, 7) },
     { title: '供應商的服務對照', summary: '以類別讀懂 AWS 與 Google Cloud 的服務名稱：運算與受管容器、儲存與資料庫、網路與身分；範圍不同的 VPC 與子網路、帳號與專案；依需求選服務類型；專有介面與資料造成的鎖定風險', lessonIds: ['CLD08'] },
+    { title: '基礎設施即程式碼', summary: '手動設定的風險、命令式與宣告式、冪等、組態漂移的偵測、以 Git 與計畫審查修改、可重建的環境；Terraform 的 provider、resource、variable 與 output，計畫的新增、修改、重建與刪除，相依關係決定的順序，以變數區分環境', lessonIds: range('CLD', 9, 10) },
   ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
