@@ -60,6 +60,10 @@
   - 已修正：候選頁的截圖比對、旋轉中點名牌、超時的長測試（包括 P1-32 那一項），以及 `hex-camera.spec.ts` 裡超時或接近上限的測試。
   - 轉速與每秒格數改成兩層檢查（使用者批准）：CI 驗證計算與每一格轉的角度，每秒格數與真實時間的轉速在 Mac 的顯示卡上量。CI 因此不會發現每秒格數變低，要靠 3D 相關的 PR 附上 Mac 紀錄。
   - 相關的產品行為：自動旋轉每格最多轉 50 毫秒的量，所以每秒低於 20 格的裝置會轉得比 6°/秒慢。這次沒有改。
+- （2026-12-14，issue #36 調查時發現，**既有，未修正**）首頁地圖上，每座島的名牌旁邊有一塊陸地沒有反應：滑鼠移上去不會點亮名牌，點下去也不會選取那座島。
+  - 原因：名牌用 CSS `transform` 從海岸往外移（`.hexLabelCompact[data-side]`），但外層的透明方框留在原位，仍然接收滑鼠事件，擋住下面的地圖。
+  - 範圍：五座島各一塊，大小和名牌相同（約 105–129 × 32 px）。只在桌機 1440×1000 的首頁量過，其他頁面與手機沒有量。
+  - 名牌本身、清單與其餘的陸地都正常。`e2e/home-databases.spec.ts` 的滑鼠測試避開這幾塊，所以不會發現它。
 - （2026-12-12，issue #36 調查時發現；**2026-12-14 已隨 ENG-MD7 修正**）網站沒有 favicon，完整版 Chrome 載入時有一個 `/favicon.ico` 404 的 console 錯誤（E2E 用的精簡版 Chromium 不請求它，所以測不到）。現在有 `public/favicon.ico`（16、32、48 px）與 `public/icon.svg`，用頁首既有的品牌圖形與強調色，沒有新的外部資源，由 `src/app/layout.tsx` 的 metadata 連結。不能放在 `src/app/`：Next.js 會替那裡的圖示建 route handler，發布檢查（`trials:preflight`）不允許任何 route handler。`tests/site-icon.test.tsx` 檢查圖形與頁首相同，`e2e/navigation.spec.ts` 檢查首頁、課程頁與 404 頁連到它，而且都載得到。
 - （2026-12-12，SA09 的調查發現；**圖的部分已由 FIX-HYDRATION 在 `globals.css` 修正，HTML 元素維持原規則**，前後量測見 TESTING_STATUS〈FIX-HYDRATION〉）`src/app/globals.css` 的減少動態效果規則給每個元素 0.01 ms、所有屬性的轉場。改變之後、下一個畫面之前量位置或大小的程式（包括測試）會讀到舊的值；SVG 的方框、圓與路徑都是這樣。建模圖與 ER 圖（`.erSvg`）已在 `db-activities.module.css` 關掉，導覽列本來就自己關掉（`nav.module.css`）；其他探索器的圖表仍會晚一個畫面。學習者看不出來（一個畫面），但量幾何的測試可能偶發失敗。
   - FIX-HYDRATION 在 `globals.css` 加一條：減少動態時，SVG（`svg` 與裡面的所有元素）的轉場時間是 `0s`。圖裡的方框、圓與線改變之後立刻到位，不再產生轉場。動畫與其他規則沒有改。`.erSvg` 自己的規則保留（現在多餘，但無害）。

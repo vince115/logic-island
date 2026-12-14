@@ -282,7 +282,7 @@ test('Linux Terminal Simulator：指令改變虛擬檔案系統、任務依結�
 
 // R6: AI 人工智慧群島 has a way in from the home map, /curriculum and the sidebar; its overview shows the seven islands
 // under their three groups, every one 規劃中, and links to no lesson.
-test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，AI 基礎島全部開放、大型語言模型島、生成式 AI 島與 AI 工程與 MLOps 島部分開放、其餘三座規劃中；側欄標示目前群島', async ({ page }, info) => {
+test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，AI 基礎島與機器學習島全部開放、大型語言模型島、生成式 AI 島與 AI 工程與 MLOps 島部分開放、其餘兩座規劃中；側欄標示目前群島', async ({ page }, info) => {
   const phone = info.project.name.startsWith('mobile');
   await page.goto('/');
   if (P9) {
@@ -326,8 +326,9 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-ai-engineering');
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toContainText(`${openOn('ai-engineering')} 堂已開放`);
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).locator('details')).toHaveCount(0);
-  // ML-1: 機器學習島 is open with 4 of its 25 lessons, the same way; DL and AG stay planned (75 − 25 = 50 folded).
-  await expect(main.getByRole('article', { name: /機器學習島/ })).toContainText('部分開放');
+  // ML-7c: 機器學習島 is complete with its 25 lessons, so its card says 已開放 (部分開放 from ML-1 until ML25); DL and AG stay planned (75 − 25 = 50 folded).
+  await expect(main.getByRole('article', { name: /機器學習島/ })).toContainText('已開放');
+  await expect(main.getByRole('article', { name: /機器學習島/ })).not.toContainText('部分開放');
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-machine-learning');
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toContainText(`${openOn('machine-learning')} 堂已開放`);
   await expect(main.getByRole('article', { name: /機器學習島/ }).locator('details')).toHaveCount(0);
