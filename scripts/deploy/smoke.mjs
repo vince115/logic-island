@@ -3,11 +3,12 @@
  *   node scripts/deploy/smoke.mjs <origin> [--commit <sha>] [--site production|staging] [/curriculum/<changed lesson> ...]
  * Prints what it cost (requests, bytes, seconds) for the acceptance record. Exits 1 when anything differs.
  */
+import { SAMPLE_PAGES } from './pages.mjs';
+
 const [origin, ...rest] = process.argv.slice(2), option = name => { const at = rest.indexOf(name); return at >= 0 ? rest.splice(at, 2)[1] : undefined; };
 const commit = option('--commit'), site = option('--site');
 if (!/^https?:\/\/[^/]+$/.test(origin ?? '')) { console.error('usage: smoke.mjs <origin> [--commit <sha>] [paths]'); process.exit(2); }
-const PAGES = ['/', '/curriculum', '/learn', '/learn/bfs', '/islands', '/islands/hex', '/regions/cs', '/regions/ai', '/regions/design', '/regions/web', '/regions/sys',
-  '/curriculum/frontend-testing', '/curriculum/logistic-regression', '/curriculum/mis-capstone', ...rest];
+const PAGES = [...SAMPLE_PAGES, ...rest];
 // Behind a flag that is off, or no page at all.
 const GONE = ['/trials', '/trials/review', '/world', '/world/cs', '/cs', '/p9', '/preview/network-protocol', '/off', '/curriculum/no-such-lesson',
   // Their payloads for client navigation, which a static host would serve by name.
@@ -24,7 +25,10 @@ for (const p of PAGES) { const a = await ask(p); expect(a.r.status === 200 && a.
 for (const p of GONE) { const a = await ask(p); expect(a.r.status === 404, `${p}: ${a.r.status}, not 404`); }
 for (const [from, to] of REDIRECTS) { const a = await ask(from), where = a.r.headers.get('location') ?? ''; expect(a.r.status === 308 && where.replace(origin, '') === to, `${from}: ${a.r.status} ${where}`); }
 expect(assets.length > 0, 'no script found on a lesson page');
-for (const p of [assets.find(a => a.endsWith('.js')), assets.find(a => a.endsWith('.css'))].filter(Boolean)) { const a = await ask(p); expect(a.r.status === 200 && /immutable/.test(a.r.headers.get('cache-control') ?? ''), `${p}: ${a.r.status} ${a.r.headers.get('cache-control')}`); }
+// A browser must ask again, above all for a file it was told is missing: with a long time it keeps that 404 (static-site.ts, headersFile).
+const asksAgain = r => r.headers.get('cache-control') === 'public, max-age=0, must-revalidate';
+for (const p of [assets.find(a => a.endsWith('.js')), assets.find(a => a.endsWith('.css'))].filter(Boolean)) { const a = await ask(p); expect(a.r.status === 200 && asksAgain(a.r), `${p}: ${a.r.status} ${a.r.headers.get('cache-control')}`); }
+const none = await ask('/_next/static/chunks/no-such-file.js'); expect(none.r.status === 404 && asksAgain(none.r), `a missing file: ${none.r.status} ${none.r.headers.get('cache-control')}`);
 const glb = await ask('/models/islands/basics-island.v2.1.glb'); expect(glb.r.status === 200 && glb.bytes > 500_000, `GLB: ${glb.r.status}, ${glb.bytes} bytes`);
 for (const h of ['strict-transport-security', 'x-content-type-options', 'referrer-policy']) expect(lessonHeaders.get(h), `no ${h} header`);
 const robots = await ask('/robots.txt'), sitemap = await ask('/sitemap.xml'), noindex = /noindex/.test(lessonHeaders.get('x-robots-tag') ?? ''), canonical = /<link rel="canonical" href="([^"]+)"/.exec(lesson)?.[1];

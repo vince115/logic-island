@@ -496,11 +496,16 @@ export function mlFromBlueprint(lessonId: string, summary: string, minutes: numb
  * and its blueprint's own activity; one with Python (`python`) pairs it with python-code in the science environment. A
  * lesson without a row waits for its engine stage (DE1–DE7).
  */
-type DlShape = { activity: 'nn-forward' | 'gradient-descent'; python: boolean };
+type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves'; python: boolean };
 export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   DL01: { activity: 'nn-forward', python: false },
   DL02: { activity: 'nn-forward', python: false },
   DL03: { activity: 'gradient-descent', python: false },
+  // DL-2: computational graphs, backpropagation and training (DE3, DE4).
+  DL04: { activity: 'backprop-graph', python: false },
+  DL05: { activity: 'backprop-graph', python: false },
+  DL06: { activity: 'training-curves', python: true },
+  DL07: { activity: 'training-curves', python: false },
 };
 export function dlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = DL_SHAPES[lessonId];
@@ -511,6 +516,24 @@ export function dlFromBlueprint(lessonId: string, summary: string, minutes: numb
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
     status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: shape.python ? ['python-code', 'ml-explorer'] : ['ml-explorer'],
     ...(shape.python ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
+}
+/**
+ * GEN-2 (batch 117): a generative-ai lesson on the ml-explorer capability's generative engines, from its blueprint
+ * outline (docs/curriculum/GEN2_GENERATIVE_ENGINES.md). Lessons on the llm-explorer capability stay with llmFromBlueprint.
+ */
+export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 'training-curves' | 'diffusion-steps' }>> = {
+  GEN03: { activity: 'latent-space' },
+  GEN04: { activity: 'training-curves' },
+  GEN05: { activity: 'diffusion-steps' },
+};
+export function genFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = GEN_SHAPES[lessonId];
+  if (!b || b.islandId !== 'generative-ai') throw new Error(`${lessonId} is not a generative-ai lesson of the blueprint`);
+  if (!shape) throw new Error(`${lessonId}: no generative engine lesson shape yet`);
+  if (b.activity !== shape.activity) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: ['ml-explorer'], blueprintId: lessonId };
 }
 /**
  * CICD-0 (2026-11-23): a lesson of the devops-cicd island written from its blueprint outline (slug, title, objectives,
@@ -1553,6 +1576,11 @@ const deepLearning: Outline[] = [
   dlFromBlueprint('DL01', '公寓的樓梯燈由兩個開關控制，一個神經元怎麼調都最多對三列。親手調權重與偏差，看它為什麼只能畫一條直線；把三個神經元接成兩層，燈就亮對了；再用咖啡店的來客數走一次前向傳播，把一整層寫成一次矩陣乘法，並數清楚網路有多少參數。', 60),
   dlFromBlueprint('DL02', '沒有激活函數，疊五層也等於一層。比較 sigmoid、tanh、ReLU 與 GELU 的曲線和斜率，看斜率穿過十層之後剩下多少；用 softmax 把海龜、水母、魟魚的分數變成機率；最後比較均方誤差與交叉熵，看模型很有把握地答錯時，哪一種損失拉得動它。', 60),
   dlFromBlueprint('DL03', '探測器在濁水裡靠腳下的斜率找港灣最深的地方。手算每一步，看六種學習率怎麼收斂、震盪與發散，學習率的界線又在哪裡；從不同起點走進深谷、淺谷與馬鞍；最後用渡輪的過港時間，比較一步看全部、8 列或 1 列資料的差別。', 60),
+  // DL-2 (2026-12-14): the gradients themselves, and training a network with them (ENG-DL2, DL2A_GRAPH_TRAINING_ENGINE.md).
+  dlFromBlueprint('DL04', '咖啡漲價一元，利潤會多還是少？把算式拆成一步一步的計算圖，替每條線找出局部梯度；同一條路相乘，不同的路相加；比較往回走與往前走各要幾趟，說明訓練為什麼一律往回走，再用差分檢查自己有沒有算錯。', 60),
+  dlFromBlueprint('DL05', '取書機器人把 13 分鐘猜成 11 分鐘，網路裡的 9 個數字該怪誰？從輸出層的誤差訊號開始，一層一層往回問，算出每個權重的梯度；數一數為什麼一趟就夠，用差分抓出寫錯的程式，再一步一步更新，看學習率太大時 ReLU 怎麼死掉。', 60),
+  dlFromBlueprint('DL06', '只用 NumPy，把前向、損失、反向、更新寫成大約三十行的程式：先教會一個小網路樓梯燈的 XOR，再用 300 筆不太準的手機定位分辨兩條彎彎的步道；認識矩陣的形狀、小批次與打亂順序，並學會讀損失曲線，知道什麼時候該停、什麼時候還不能停。', 90),
+  dlFromBlueprint('DL07', '溫室主人把一開始的權重全部設成 0，網路就再也學不會。看四個神經元怎麼永遠一模一樣；量一量八層網路裡每一層收到多少梯度；算出 Xavier 與 He 的範圍，比較三種起點的訓練；最後用裁剪擋住太大的梯度。', 60),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
@@ -1566,6 +1594,10 @@ const largeLanguageModels: Outline[] = [
 const generativeAi: Outline[] = [
   llmFromBlueprint('GEN01', '分清判別式與生成式模型，用玩具旋律看懂「學習資料分布、再取樣」與一段樣本的似然，比較自回歸、VAE、GAN、流模型與擴散模型產生新樣本的方式及其在品質、速度、多樣性與訓練穩定性上的取捨，並指出文字、圖像與音訊常用的模型家族。', 45),
   llmFromBlueprint('GEN02', '以機率連鎖律把整串 token 的機率拆成逐步的條件機率，用 Python 寫出字元級的自回歸取樣器，比較 greedy、temperature、top-k 與 top-p 並看 greedy 陷入重複的原因，以 log 機率替序列打分數並避開連乘的下溢，區分訓練時的 teacher forcing 與推論時的 exposure bias，再說明圖像與音訊如何先離散化成 token 再自回歸生成，以及一次一個 token 的生成延遲與品質取捨。', 55),
+  // GEN-2 (batch 117): the generative engines of the ml-explorer capability.
+  genFromBlueprint('GEN03', '把 25 盞燈的圖案壓成 2 個數字再畫回來，看懂編碼器、潛在向量與解碼器；比較一般自編碼器有洞的潛在空間與 VAE 把每張圖變成一小團雲的做法，用重參數化讓梯度穿過亂數，算出 KL 散度並看它和重建損失如何拉扯，再在兩張圖案之間做潛在插值。', 50),
+  genFromBlueprint('GEN04', '讓生成器與判別器兩個小網路在瀏覽器裡當場比賽，看懂極小極大目標與兩條損失，比較勢均力敵、模式崩潰與失控三種訓練結果，學會先看產出再看曲線，用條件 GAN 指定要生成的類別，並和擴散模型比較速度、品質、多樣性與穩定性。', 50),
+  genFromBlueprint('GEN05', '用四張小圖案看前向加噪如何把圖變成雜訊，弄清楚網路在每一級猜的是雜訊、為什麼猜出來的是平均，再從純雜訊一步步去噪走回一張圖，比較線性與餘弦排程，並量出取樣步數與品質、速度的關係。', 50),
 ];
 
 /** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */
@@ -1750,6 +1782,7 @@ const cloudInfrastructure: Outline[] = [
   { ...cloudFromBlueprint('CLD05', '以「燈塔書房」在白鷺雲的正式帳號為情境：分清使用者、群組與角色，讀懂一份 JSON 政策允許了什麼，以決策表走過明確拒絕、允許與預設拒絕的評估順序與 MFA 條件，用角色 × 動作的矩陣依最小權限縮小過寬的權限，並以規則盤點存取金鑰清單，找出該輪替、該停用或該改用角色與暫時憑證的長期金鑰。', 50), version: '1.0.1' },
   cloudFromBlueprint('CLD06', '以「燈塔書房」在白鷺雲物件儲存「鷺倉」的儲存桶為情境：比較物件儲存與虛擬機上的檔案系統各適合放什麼，依存放量、讀取量與取回費選擇儲存類別，以生命週期規則把舊備份移到低頻存取與封存、保存期滿後刪除並試算規則前後的帳單，用版本控制救回誤刪與誤蓋的物件，以決策表判斷封鎖公開存取、儲存桶政策與物件 ACL 合起來是否讓物件公開，並以預簽章網址的到期時間把私有檔案暫時分享給外部的人（價格都是教學用的虛構數字）。', 50),
   cloudFromBlueprint('CLD07', '以「燈塔書房」把訂單與會員資料庫搬到白鷺雲的託管資料庫為情境：比較託管與在虛擬機上自建資料庫的責任分工，以自動備份、保留期與每 5 分鐘上傳的交易日誌算出故障時能還原到哪一刻、遺失多少資料，用讀取複本分擔報表與搜尋並處理複寫延遲造成的舊資料，比較多可用區的同步備用與提升非同步複本時遺失的寫入，安排維護時段，再以私有的連線端點與安全群組讓資料庫只接受私有子網路裡應用主機的連線（服務的設定與時間都是本課虛構的教學模型）。', 50),
+  cloudFromBlueprint('CLD08', '以燈塔書房和兩家夥伴（一家在 AWS、一家在 Google Cloud）的合作為情境：先把白鷺雲學過的服務類別對應到 AWS 與 Google Cloud 的運算、儲存、資料庫、網路與受管容器服務，指出名字相近而範圍不同的地方（VPC、子網路、帳號與專案），再以決策表依需求選出服務類型，最後依介面是否專有、有沒有必須搬走的資料估計八個元件的鎖定風險（只寫類別與名稱，2026-12-15 對照官方文件，不含價格、版本與規格）。', 45),
 ];
 const devopsCicd: Outline[] = [
   cicdFromBlueprint('CICD01', '從開發與維運的隔閡說明 DevOps 要解決的問題與共同責任、自動化的做法，用同一週八個變更的一次上線與分開上線比較小批量與快速回饋如何縮短前置時間、縮小故障範圍並加快復原，再以兩個團隊同一季的部署紀錄算出 deployment frequency、change lead time、change fail rate 與 failed deployment recovery time 四個 DORA 指標，並說明指標該怎麼讀、為什麼不能拿來排名。', 45),

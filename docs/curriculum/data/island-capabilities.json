@@ -47,9 +47,9 @@
       "note": "ENG-ML1a (#170) built data-explorer, PY1 (#177) the science environment; ML-1 opened the island with ML01–ML04 (mlFromBlueprint, ML_SHAPES); ENG-ML2a built regression-explorer (ME1, ML2A_REGRESSION_EXPLORER.md), and ML-2 wrote ML05–ML07; ENG-ML3a built classification-explorer (ME2, ML3A_CLASSIFICATION_EXPLORER.md), and ML-3 wrote ML08–ML10; ENG-ML4a built decision-tree-explorer (ME3's trees, ML4A_TREE_EXPLORER.md), and ML-4 wrote ML11–ML13; ML14 on need later stages (ML0_MACHINE_LEARNING_CAPABILITY.md §2)"
     },
     "deep-learning": {
-      "capability": "ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; all computed in the browser); PyTorch lessons need the dl-python environment (DL0B_PYTORCH_CI.md), not built",
+      "capability": "ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); PyTorch lessons need the dl-python environment (DL0B_PYTORCH_CI.md), not built",
       "status": "prepared",
-      "note": "ENG-DL1 (DL1A_NETWORK_SURFACE_ENGINE.md) built nn-forward and gradient-descent; DL-1 opened the island with DL01–DL03 (dlFromBlueprint, DL_SHAPES). DL04 on need the later stages of DL0_DEEP_LEARNING_CAPABILITY.md, and DL08 a CPU PyTorch job in CI"
+      "note": "ENG-DL1 (DL1A_NETWORK_SURFACE_ENGINE.md) built nn-forward and gradient-descent; DL-1 opened the island with DL01–DL03 (dlFromBlueprint, DL_SHAPES). ENG-DL2 (DL2A_GRAPH_TRAINING_ENGINE.md) built backprop-graph and training-curves, and DL-2 published DL04–DL07 (DL06 with NumPy in the science environment). DL08 needs a CPU PyTorch job in CI"
     },
     "large-language-models": {
       "capability": "llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code",
@@ -57,9 +57,9 @@
       "note": "LLM-0 built the capability and prepared the island (llmFromBlueprint, LLM0_LANGUAGE_MODEL_CAPABILITY.md): LLM01–LLM03 can be written; LLM04 needs DL18 and attention-explorer, LLM05 needs LLM04; prompt-lab, rag-explorer, attention-explorer and the other activities are not built"
     },
     "generative-ai": {
-      "capability": "llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); precomputed pipeline steps (T3) for the rest",
+      "capability": "llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); ml-explorer for GEN03–GEN05 (latent-space: a small autoencoder and VAE; training-curves: a generator against a discriminator; diffusion-steps: noise, the best guess and sampling; all computed in the browser); precomputed pipeline steps (T3) for the rest",
       "status": "prepared",
-      "note": "LLM-0 prepared the island: GEN01 (quiz-only, a sampling explorer) can be written; GEN02 needs LLM01; diffusion-steps, latent-space, multimodal-pipeline and the other activities are not built"
+      "note": "LLM-0 prepared the island and GEN-1 published GEN01–GEN02; ENG-GEN2 (GEN2_GENERATIVE_ENGINES.md) built latent-space and diffusion-steps, and GEN-2 published GEN03–GEN05 (genFromBlueprint, GEN_SHAPES); multimodal-pipeline and the other activities are not built"
     },
     "ai-agents": {
       "capability": "agent trace (tool calls and memory as fixed transcripts)",
@@ -128,7 +128,7 @@
     "cloud-infrastructure": {
       "capability": "case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES)",
       "status": "missing",
-      "note": "CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); CLD-3a published CLD06 (case-analysis) and CLD07 (architecture-diagram with DB19's ops simulations, plus a network-protocol firewall task); E42, E43 and the RTO field are not built yet, so the status stays missing until they are"
+      "note": "CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); CLD-3a published CLD06 (case-analysis) and CLD07 (architecture-diagram with DB19's ops simulations, plus a network-protocol firewall task); CLD-3b published CLD08 (case-analysis; the one lesson with real vendor names, CLD0_CLOUD_CAPABILITY.md §5); E42, E43 and the RTO field are not built yet, so the status stays missing until they are"
     },
     "devops-cicd": {
       "capability": "devops-explorer (D1 deployment histories and DORA metrics, D2 the deployment-simulator: rollouts, gates, migrations, feature flags; then D3 dashboards, D4 logs) + terminal (engine stages E25 git, E26 forge, E27 workflows, E28 actions, E29 artifacts, E30 environments, E31 deploy-hosts); a per-lesson mapping (CICD_SHAPES)",
