@@ -1,0 +1,27 @@
+import type { MlDataset } from '@/lib/ml/data';
+import type { BackpropExplorer, GraphExplorer, TrainingExplorer } from '@/lib/ml/learn';
+
+/* ENG-DL2: small made-up explorers, so that the engine is tested apart from what any lesson says. */
+export const XOR_DATA: MlDataset = {
+  id: 'xor', title: '兩個開關', note: '測試用的四列。',
+  columns: [{ id: 'a', label: '開關甲', type: 'number' }, { id: 'b', label: '開關乙', type: 'number' }, { id: 'lamp', label: '燈', type: 'category', values: ['暗', '亮'] }],
+  rows: [[0, 0, '暗'], [0, 1, '亮'], [1, 0, '亮'], [1, 1, '暗']],
+};
+/** y = (a × b + a)²: a is used twice, so two paths lead back to it. */
+export const GRAPH: GraphExplorer = {
+  type: 'graph', id: 'graph-x', title: '計算圖', description: '測試用。', views: ['values', 'backward', 'forward', 'check'],
+  graphs: [
+    { label: '平方', graph: { nodes: [{ id: 'a', value: 2 }, { id: 'b', value: 3 }, { id: 'ab', op: 'mul', from: ['a', 'b'] }, { id: 's', op: 'add', from: ['ab', 'a'] }, { id: 'y', op: 'square', from: ['s'] }] },
+      places: { a: [0, 0], b: [0, 2], ab: [1, 2], s: [2, 1], y: [3, 1] }, input: { a: { min: -3, max: 3, step: 0.5 }, b: { min: -3, max: 3, step: 0.5 } } },
+    { label: '差', graph: { nodes: [{ id: 'p', value: 1 }, { id: 'q', value: 4 }, { id: 'd', op: 'sub', from: ['p', 'q'] }] }, places: { p: [0, 0], q: [0, 1], d: [1, 0.5] }, input: { p: { min: 0, max: 5, step: 1 }, q: { min: 0, max: 5, step: 1 } } },
+  ],
+};
+/** z = 2·1 − 1·2 + 1 = 1, relu 1; answer 3·1 − 1 = 2, target 5: worked out by hand in ml-train.test.ts. */
+export const BACKPROP: BackpropExplorer = {
+  type: 'backprop', id: 'backprop-x', title: '反向傳播', description: '測試用。', views: ['passes', 'check', 'update', 'work'], loss: 'squared', rates: [0.01, 0.02],
+  net: { inputs: ['x1', 'x2'], layers: [{ weights: [[2, -1]], bias: [1], activation: 'relu' }, { weights: [[3]], bias: [-1], activation: 'identity' }] }, rows: [{ x: [1, 2], t: [5] }, { x: [2, 1], t: [10] }],
+};
+export const TRAINING: TrainingExplorer = {
+  type: 'training', id: 'training-x', title: '訓練', description: '測試用。', views: ['train', 'inits', 'sizes', 'weights', 'table'], dataset: 'xor', columns: ['a', 'b'], target: 'lamp',
+  choices: { hidden: [[4], [4, 4, 4, 4]], activations: ['tanh', 'sigmoid'], inits: ['xavier', 'zero', 'large'], rates: [0.5, 0.1], batches: [4, 1], clips: [null, 1], epochs: 400, seed: 3 },
+};

@@ -79,13 +79,19 @@ export interface NetRun { layers: LayerRun[]; /** The last layer's answers, afte
 export function forward(net: NetSpec, x: readonly number[]): NetRun {
   if (x.length !== net.inputs.length) throw new Error(`the network takes ${net.inputs.length} inputs`);
   const layers: LayerRun[] = [];
-  let a = [...x];
+  let a = x;
+  // Plain loops: a training runs this tens of thousands of times.
   for (const { weights, bias, activation } of net.layers) {
-    const sums = weights.map((row, i) => row.reduce((sum, w, j) => sum + w * a[j], 0) + bias[i]);
-    a = sums.map(z => activate(activation, z));
-    layers.push({ sums, answers: a });
+    const sums: number[] = [], answers: number[] = [];
+    for (let i = 0; i < weights.length; i++) {
+      const row = weights[i]; let sum = 0;
+      for (let j = 0; j < row.length; j++) sum += row[j] * a[j];
+      sums.push(sum + bias[i]); answers.push(activate(activation, sums[i]));
+    }
+    a = answers; layers.push({ sums, answers });
   }
-  return { layers, output: net.softmax ? softmax(a) : a };
+  const last = layers.length ? layers[layers.length - 1].answers : [...x];
+  return { layers, output: net.softmax ? softmax(last) : last };
 }
 /** Weights and biases. */
 export const parameterCount = (net: NetSpec) => net.layers.reduce((n, l) => n + l.weights.length * l.weights[0].length + l.bias.length, 0);

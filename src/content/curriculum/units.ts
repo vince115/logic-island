@@ -107,11 +107,13 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   ],
   // CLD-1 (2026-12-09): the cloud-infrastructure island opens with CLD01–CLD02 (case-analysis); CLD03 needs the E41 cloud stage.
   // CLD-3a: 儲存與資料庫 covers CLD06 (case-analysis) and CLD07 (architecture-diagram + network-protocol).
+  // CLD-3b: 供應商的服務對照 holds CLD08 (case-analysis), the one lesson that names real vendors (CLD0_CLOUD_CAPABILITY.md §5).
   // CLD-2: 運算、網路與身分 covers CLD03 (terminal, E41), CLD04 (network-protocol) and CLD05 (case-analysis).
   'cloud-infrastructure': [
     { title: '雲端的基本概念', summary: '隨需與彈性、IaaS、PaaS 與 SaaS、共同責任模型、公有、私有與混合雲、按用量計費與固定成本的比較；區域與可用區、依延遲、資料落地與可用服務選擇區域、帳號與專案、開發、測試與正式環境的隔離', lessonIds: range('CLD', 1, 2) },
     { title: '運算、網路與身分', summary: '依工作負載選擇機型與映像、金鑰對與 SSH 登入、以初始化腳本自動設定新主機、停止與終止對資料、IP 與費用的影響；VPC 與子網路、路由表、網際網路閘道與 NAT、安全群組；使用者、群組與角色、政策的評估順序、最小權限與存取金鑰的輪替', lessonIds: range('CLD', 3, 5) },
     { title: '儲存與資料庫', summary: '物件儲存與檔案系統、儲存類別與取回費、生命週期規則、版本控制、封鎖公開存取、儲存桶政策與 ACL、預簽章網址；託管與自建資料庫的責任、自動備份與還原點、讀取複本與複寫延遲、多可用區的切換與遺失的寫入、維護時段、私有的連線端點', lessonIds: range('CLD', 6, 7) },
+    { title: '供應商的服務對照', summary: '以類別讀懂 AWS 與 Google Cloud 的服務名稱：運算與受管容器、儲存與資料庫、網路與身分；範圍不同的 VPC 與子網路、帳號與專案；依需求選服務類型；專有介面與資料造成的鎖定風險', lessonIds: ['CLD08'] },
   ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
@@ -134,13 +136,16 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // DL-1 (2026-12-14): 深度學習島 opens with DL01–DL03.
   'deep-learning': [
     { title: '一個網路怎麼計算、怎麼變好', summary: '感知器、權重、偏差與門檻，XOR 與隱藏層，前向傳播與矩陣乘法；sigmoid、tanh、ReLU 與 GELU，飽和與斜率，softmax、均方誤差與交叉熵；斜率與學習率，收斂、震盪與發散，局部最小與鞍點，批次、隨機與小批次', lessonIds: ['DL01', 'DL02', 'DL03'] },
+    // DL-2 (2026-12-14): DL04–DL07.
+    { title: '梯度從哪裡來，網路怎麼練', summary: '計算圖、局部梯度與連鎖律，路上相乘、路和路相加，前向模式與反向模式，差分檢查；誤差訊號與反向傳播，梯度檢查，死掉的 ReLU；用 NumPy 寫出訓練迴圈、小批次、損失曲線；對稱的起點、梯度消失與爆炸、Xavier 與 He、梯度裁剪', lessonIds: ['DL04', 'DL05', 'DL06', 'DL07'] },
   ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },
   ],
-  // GEN-1: GEN01–GEN02; GEN03 and GEN04 need the deep learning island, GEN05 a diffusion-steps capability.
+  // GEN-1: GEN01–GEN02; GEN-2 (batch 117): GEN03–GEN05, on the generative engines.
   'generative-ai': [
     { title: '生成模型與自回歸生成', summary: '判別式與生成式模型、學習資料分布再取樣、似然、自回歸、VAE、GAN、流模型與擴散模型的家族地圖；機率連鎖律、生成迴圈、greedy 與取樣、log 機率與下溢、teacher forcing 與 exposure bias、圖像與音訊的離散化', lessonIds: range('GEN', 1, 2) },
+    { title: '潛在空間、對抗與擴散', summary: '自編碼器與 VAE、潛在向量、重參數化、KL 散度與後驗崩潰、潛在插值；生成器與判別器、極小極大目標、訓練不穩定、模式崩潰、條件 GAN；前向加噪、雜訊預測、反向去噪、雜訊排程與取樣步數', lessonIds: range('GEN', 3, 5) },
   ],
   // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background; OPS05 waits on the deep learning island.
   'ai-engineering': [

@@ -19,6 +19,7 @@ import { agglomerate, cut, dbscan, densityDoubt, hierarchyDoubt, kDistances, LIN
 import { derive, filterRanking, forwardPath, type FeatureStep } from '@/lib/ml/features';
 import { activate, forward, scoresLoss, slopeOf, softmax, type NetSpec } from '@/lib/ml/net';
 import { batchWalk, walk, type SurfaceSpec } from '@/lib/ml/surface';
+import { drawNet, meanGradient, meanLoss, train } from '@/lib/ml/train';
 import { interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock } from './support/python-environment';
 import { runProcess } from './support/run-program';
 import { LIBSVM, libsvm, runScience, science } from './support/science-programs';
@@ -75,6 +76,56 @@ for name, value, slope in [("sigmoid", p, p * (1 - p)), ("tanh", np.tanh(z), 1 /
     check({ layers: net.layers, at, outputs: at.map(x => forward(net, x).output) }, `first, last = engine["layers"]
 hidden = np.tanh(np.array(engine["at"]) @ np.array(first["weights"]).T + first["bias"])
 same(engine["outputs"], softmax(hidden @ np.array(last["weights"]).T + last["bias"], axis=1))`);
+  }, PROGRAMS_MS);
+  science('backpropagation through every activation, with both losses', () => {
+    const net = (activation: 'sigmoid' | 'tanh' | 'relu', last: 'identity' | 'sigmoid'): NetSpec => ({ inputs: ['x', 'y'], layers: [{ weights: [[0.5, -1], [2, 0.25], [-1, 1]], bias: [0.5, -1, 0.25], activation }, { weights: [[1, 0.5, -2], [0.5, 1.5, 1]], bias: [0.25, -0.5], activation }, { weights: [[1.5, -0.75]], bias: [0.125], activation: last }] });
+    const rows = [[2, 1, 1], [-1.5, 0.25, 0], [0.5, -2, 1], [1, 3, 0]].map(([x, y, t]) => ({ x: [x, y], t: [t] }));
+    const runs = (['sigmoid', 'tanh', 'relu'] as const).flatMap(a => ([['identity', 'squared'], ['sigmoid', 'entropy']] as const).map(([last, loss]) => ({ a, loss, layers: net(a, last).layers, value: meanLoss(net(a, last), rows, loss), ...meanGradient(net(a, last), rows, loss) })));
+    check({ rows, runs }, `X, t = np.array([r["x"] for r in engine["rows"]], float), np.array([r["t"] for r in engine["rows"]], float)
+shape = {"sigmoid": (expit, lambda z: expit(z) * expit(-z)), "tanh": (np.tanh, lambda z: 1 / np.cosh(z) ** 2), "relu": (lambda z: np.maximum(z, 0), lambda z: (z > 0) * 1.0)}
+for run in engine["runs"]:
+    f, slope = shape[run["a"]]
+    W, b = [np.array(l["weights"], float).T for l in run["layers"]], [np.array(l["bias"], float) for l in run["layers"]]
+    kept, sums = [X], []
+    for i in range(3):
+        sums.append(kept[-1] @ W[i] + b[i])
+        kept.append(f(sums[-1]) if i < 2 else sums[-1])
+    z = sums[-1]
+    squared = run["loss"] == "squared"
+    same(run["value"], ((z - t) ** 2).mean() if squared else (np.logaddexp(0, z) - t * z).mean())
+    d = (2 * (z - t) if squared else expit(z) - t) / len(X)
+    for i in (2, 1, 0):
+        np.testing.assert_allclose(run["weights"][i], (kept[i].T @ d).T, rtol=1e-10, atol=1e-13)
+        np.testing.assert_allclose(run["bias"][i], d.sum(axis=0), rtol=1e-10, atol=1e-13)
+        if i:
+            d = (d @ W[i].T) * slope(sums[i - 1])`);
+  }, PROGRAMS_MS);
+  science('training on the whole batch, with and without clipping', () => {
+    // Every pass sees all the rows, so their order does not matter; the rounding of 60 passes may, a little.
+    const xor = [[0, 0], [0, 1], [1, 0], [1, 1]].map(x => ({ x, t: [x[0] ^ x[1]] })), start = drawNet({ inputs: ['a', 'b'], hidden: [4], activation: 'tanh', outputs: 1, loss: 'entropy' }, 'xavier', 3);
+    const runs = [undefined, 0.05].map(clip => { const t = train(start, xor, 'entropy', { rate: 0.5, batch: 4, epochs: 60, seed: 3, ...clip ? { clip } : {} }); return { clip: clip ?? null, losses: t.losses, layers: t.net.layers }; });
+    expect(runs[0].losses).not.toEqual(runs[1].losses);
+    check({ start: start.layers, runs }, `X, t = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], float), np.array([[0], [1], [1], [0]], float)
+near = lambda ours, theirs: np.testing.assert_allclose(ours, theirs, rtol=1e-9, atol=1e-11)
+for run in engine["runs"]:
+    W1, W2 = [np.array(l["weights"], float).T for l in engine["start"]]
+    b1, b2 = [np.array(l["bias"], float) for l in engine["start"]]
+    for step, loss in enumerate(run["losses"]):
+        h = np.tanh(X @ W1 + b1)
+        z = h @ W2 + b2
+        near(loss, (np.logaddexp(0, z) - t * z).mean())
+        if step == len(run["losses"]) - 1:
+            break
+        d2 = (expit(z) - t) / 4
+        d1 = (d2 @ W2.T) * (1 - h ** 2)
+        grads = [X.T @ d1, d1.sum(axis=0), h.T @ d2, d2.sum(axis=0)]
+        length = np.sqrt(sum((g ** 2).sum() for g in grads))
+        shrink = min(1, run["clip"] / length) if run["clip"] else 1
+        W1, b1, W2, b2 = [v - 0.5 * shrink * g for v, g in zip([W1, b1, W2, b2], grads)]
+    for (W, b), layer in zip([(W1, b1), (W2, b2)], run["layers"]):
+        near(layer["weights"], W.T)
+        near(layer["bias"], b)
+assert len(engine["runs"][0]["losses"]) == 61`);
   }, PROGRAMS_MS);
   science('a descent on a surface, and a line fitted on every row at once', () => {
     const valley: SurfaceSpec = { axes: [{ name: 'a', min: -6, max: 6 }, { name: 'b', min: -3, max: 3 }], terms: [{ c: 0.5, i: 2 }, { c: 5, i: 0, j: 2 }] };

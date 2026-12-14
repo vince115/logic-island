@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -95,17 +95,44 @@ describe('what may not be uploaded', () => {
   });
 });
 
+describe('the names of the hashed files', () => {
+  it('carry one salt in every build, set in next.config.ts alone: without it the names that browsers hold a 404 for come back', async () => {
+    const salt = async (env: Record<string, string>) => { vi.resetModules(); for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value); const config = (await import('../next.config')).default; return [config.output, config.outputHashSalt]; };
+    const plain = await salt({ LOGIC_ISLAND_STATIC_EXPORT: '', LOGIC_ISLAND_DEPLOY_ENV: '' }), test = await salt({ LOGIC_ISLAND_STATIC_EXPORT: '1' }), live = await salt({ LOGIC_ISLAND_STATIC_EXPORT: '1', LOGIC_ISLAND_DEPLOY_ENV: 'production' });
+    expect(plain[1]).toMatch(/^\d{4}-\d\d-\d\d$/);
+    expect([plain, test, live]).toEqual([[undefined, plain[1]], ['export', plain[1]], ['export', plain[1]]]);
+    // Next.js would add this variable to the salt: a build of the same commit elsewhere would then have other names.
+    for (const f of ['package.json', ...readdirSync('.github/workflows').map(w => `.github/workflows/${w}`)]) expect(readFileSync(f, 'utf8'), f).not.toContain('NEXT_HASH_SALT');
+  });
+});
+
+describe('the build id', () => {
+  it('is the commit when the workflow names it, so that a second build of what is online is the same site; else Next.js makes one', async () => {
+    const id = async (commit: string) => { vi.resetModules(); vi.stubEnv('LOGIC_ISLAND_SITE_COMMIT', commit); return (await import('../next.config')).default.generateBuildId?.(); };
+    expect(await id('c'.repeat(40))).toBe('c'.repeat(40));
+    expect(await id('')).toBeUndefined();
+  });
+});
+
 describe('the finished site', () => {
   it('carries the redirects of next.config.ts, the headers and its version', () => {
     vi.stubEnv('LOGIC_ISLAND_P9_PROTOTYPE', '');
     const report = finishSite(out, { commit: 'c'.repeat(40), environment: 'preview' }, siteRedirects());
     expect(report.problems).toEqual([]);
     expect(readFileSync(path.join(out, '_redirects'), 'utf8')).toBe('/visualize /learn 308\n/visualize/:slug /learn/:slug 308\n');
-    expect(readFileSync(path.join(out, '_headers'), 'utf8')).toContain('/_next/static/*\n  Cache-Control: public, max-age=31536000, immutable');
+    expect(readFileSync(path.join(out, '_headers'), 'utf8')).toContain('/_next/static/*\n  Cache-Control: public, max-age=0, must-revalidate\n');
     expect([headersFile('preview'), headersFile('production')].map(h => h.includes('X-Robots-Tag: noindex'))).toEqual([true, false]);
     expect(JSON.parse(readFileSync(path.join(out, 'version.json'), 'utf8'))).toEqual({ commit: 'c'.repeat(40), environment: 'preview' });
     vi.stubEnv('LOGIC_ISLAND_P9_PROTOTYPE', '1'); vi.stubEnv('VERCEL_ENV', ''); vi.stubEnv('LOGIC_ISLAND_DEPLOY_ENV', '');
     expect(redirectsFile(siteRedirects())).toContain('/p9 / 307\n/p9/cs /cs 307\n');
+  });
+  it('lets no browser keep an answer without asking again: the rule of a path is also the rule of its 404', () => {
+    for (const site of ['preview', 'production'] as const) {
+      const rules = headersFile(site).match(/Cache-Control: .*/g) ?? [];
+      expect(rules).toHaveLength(2);
+      for (const rule of rules) expect(rule).toMatch(/no-store|max-age=0, must-revalidate/);
+      expect(headersFile(site)).not.toContain('immutable');
+    }
   });
   it('is refused over the host\'s limits, with a private file, or without its main pages', () => {
     put({ 'private/questions.json': '{}', 'a/.env.local': 'x', 'models/world.blend': 'x' });

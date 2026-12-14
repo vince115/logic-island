@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { forward, parameterCount, type Activation, type NetSpec } from '@/lib/ml/net';
+import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lengthOf, lossProblems, meanGradient, meanLoss, measuredGradient, shapeProblems, train, training, trainProblems, updated, workOf, type Example, type Loss, type Place } from '@/lib/ml/train';
+
+// DE3 and DE4 (docs/curriculum/DL2A_GRAPH_TRAINING_ENGINE.md)
+const XOR: Example[] = [[0, 0], [0, 1], [1, 0], [1, 1]].map(x => ({ x, t: [x[0] ^ x[1]] }));
+const placesOf = (net: NetSpec): Place[] => net.layers.flatMap((l, layer) => l.weights.flatMap((r, neuron) => [-1, ...r.keys()].map(input => ({ layer, neuron, input }))));
+/** The largest gap between a gradient and the one measured by differences. */
+const gap = (net: NetSpec, rows: Example[], loss: Loss, g = meanGradient(net, rows, loss)) => Math.max(...placesOf(net).map(p => Math.abs(measuredGradient(net, rows, loss, p) - (p.input < 0 ? g.bias[p.layer][p.neuron] : g.weights[p.layer][p.neuron][p.input]))));
+
+describe('backpropagation', () => {
+  it('gives what is worked out by hand', () => {
+    // z = 2·1 − 1·2 + 1 = 1, relu 1; answer 3·1 − 1 = 2; target 5: loss 9, signal 2·(2 − 5) = −6, back −6·3 = −18
+    const net: NetSpec = { inputs: ['a', 'b'], layers: [{ weights: [[2, -1]], bias: [1], activation: 'relu' }, { weights: [[3]], bias: [-1], activation: 'identity' }] };
+    const b = backprop(net, { x: [1, 2], t: [5] }, 'squared');
+    expect([b.loss, b.signals, b.gradient]).toEqual([9, [[-18], [-6]], { weights: [[[-18, -36]], [[-6]]], bias: [[-18], [-6]] }]);
+    expect(updated(net, b.gradient, 0.01).layers.map(l => l.bias[0])).toEqual([1.18, -0.94]);
+    expect(workOf(net)).toEqual({ forward: 3, backward: 4, measured: 30, parameters: 5 });
+    expect(parameterCount(net)).toBe(5);
+  });
+  it('agrees with differences for every weight and bias, every bending function and both losses', () => {
+    for (const activation of ['identity', 'sigmoid', 'tanh', 'relu', 'gelu'] as Activation[]) for (const [loss, outputs] of [['squared', 2], ['entropy', 1], ['entropy', 3]] as [Loss, number][]) {
+      const net = drawNet({ inputs: ['a', 'b', 'c'], hidden: [4, 3], activation, outputs, loss }, 'he', 5);
+      const rows: Example[] = [[0.3, -1.2, 0.8], [1.1, 0.4, -0.7], [-0.6, 0.9, 1.3]].map((x, i) => ({ x, t: outputs === 1 ? [i % 2] : loss === 'entropy' ? [0, 1, 2].map(k => +(k === i)) : [i - 1, 0.5] }));
+      expect(lossProblems(net, loss)).toEqual([]);
+      expect(gap(net, rows, loss), `${activation} ${loss} ${outputs}`).toBeLessThan(1e-7);
+    }
+  });
+  it('is caught when the signals skip a layer’s slope', () => {
+    const net = drawNet({ inputs: ['a', 'b'], hidden: [3], activation: 'tanh', outputs: 1, loss: 'entropy' }, 'xavier', 2), g = meanGradient(net, XOR, 'entropy');
+    expect(gap(net, XOR, 'entropy', { ...g, weights: g.weights.map((l, i) => i ? l : l.map(r => r.map(v => v * 1.01))) })).toBeGreaterThan(1e-5);
+    expect(gap(net, XOR, 'entropy', meanGradient(net, XOR, 'entropy', true))).toBeGreaterThan(1e-2);
+  });
+  it('keeps the entropy finite where the share itself rounds to 0 or 1', () => {
+    const net: NetSpec = { inputs: ['a'], layers: [{ weights: [[1]], bias: [0], activation: 'sigmoid' }] };
+    expect(forward(net, [800]).output[0]).toBe(1);
+    expect(backprop(net, { x: [800], t: [0] }, 'entropy').loss).toBe(800);
+    expect(backprop(net, { x: [-800], t: [1] }, 'entropy').loss).toBe(800);
+  });
+});
+
+describe('the first weights', () => {
+  it('stay inside their limits, and repeat with the seed', () => {
+    const shape = { inputs: ['a', 'b'], hidden: [16, 16], activation: 'relu' as const, outputs: 1, loss: 'entropy' as const };
+    for (const init of INITS) {
+      const net = drawNet(shape, init, 9);
+      expect(drawNet(shape, init, 9)).toEqual(net);
+      net.layers.forEach((l, i) => { const limit = initLimit(init, [2, 16, 16][i], [16, 16, 1][i]), all = l.weights.flat(); expect(all.every(w => Math.abs(w) <= limit)).toBe(true); if (limit && all.length > 100) expect(Math.max(...all.map(Math.abs))).toBeGreaterThan(limit * 0.9); expect(l.bias.every(b => b === 0)).toBe(true); });
+    }
+    expect([initLimit('xavier', 2, 4), initLimit('he', 6, 99)]).toEqual([1, 1]);
+  });
+  it('of nothing but zeros leave the neurons of a layer the same for ever', () => {
+    const shape = { inputs: ['a', 'b'], hidden: [4], activation: 'sigmoid' as const, outputs: 1, loss: 'entropy' as const };
+    const same = (net: NetSpec) => net.layers[0].weights.every((r, i) => r.every((w, j) => w === net.layers[0].weights[0][j]) && net.layers[0].bias[i] === net.layers[0].bias[0]);
+    const rows: Example[] = [...XOR, { x: [0.3, 0.9], t: [1] }], spec = { rate: 0.5, batch: 2, epochs: 60, seed: 3 };
+    const zero = train(drawNet(shape, 'zero', 1), rows, 'entropy', spec).net;
+    expect(same(zero)).toBe(true); expect(zero.layers[0].weights[0].some(w => w !== 0)).toBe(true);
+    expect(same(train(drawNet(shape, 'xavier', 1), rows, 'entropy', spec).net)).toBe(false);
+  });
+});
+
+describe('training', () => {
+  const shape = { inputs: ['a', 'b'], hidden: [4], activation: 'tanh' as const, outputs: 1, loss: 'entropy' as const };
+  it('learns XOR from most seeds, and its loss falls', () => {
+    const right = (net: NetSpec) => XOR.filter(r => +(forward(net, r.x).output[0] >= 0.5) === r.t[0]).length;
+    const ends = [1, 2, 3, 4, 5, 6].map(seed => train(drawNet(shape, 'xavier', seed), XOR, 'entropy', { rate: 0.5, batch: 4, epochs: 800, seed }));
+    expect(ends.filter(t => right(t.net) === 4).length).toBeGreaterThanOrEqual(5);
+    for (const t of ends) { expect(t.losses).toHaveLength(801); expect(t.losses[800]).toBeLessThan(t.losses[0]); expect(t.diverged).toBe(false); }
+  });
+  it('goes the same way a few passes at a time as all at once', () => {
+    const spec = { rate: 0.3, batch: 3, epochs: 50, seed: 8 }, start = drawNet(shape, 'xavier', 4), whole = train(start, XOR, 'entropy', spec), parts = training(start, XOR, 'entropy', spec);
+    while (!parts.done) parts.go(7);
+    expect(parts.losses).toEqual(whole.losses); expect(parts.net).toEqual(whole.net);
+  });
+  it('takes one step of the whole data as the mean gradient says', () => {
+    const start = drawNet(shape, 'he', 4);
+    expect(train(start, XOR, 'entropy', { rate: 0.1, batch: 4, epochs: 1, seed: 1 }).net).toEqual(updated(start, meanGradient(start, XOR, 'entropy'), 0.1));
+  });
+  it('stops out of control, unless the gradient is cut', () => {
+    const deep = drawNet({ inputs: ['a', 'b'], hidden: [8, 8, 8, 8], activation: 'relu', outputs: 1, loss: 'squared' }, 'large', 3), spec = { rate: 0.01, batch: 4, epochs: 30, seed: 1 };
+    expect(train(deep, XOR, 'squared', spec).diverged).toBe(true);
+    expect(train(deep, XOR, 'squared', { ...spec, clip: 1 }).diverged).toBe(false);
+    const g = meanGradient(deep, XOR, 'squared'), short = clipped(g, 1), k = lengthOf(g);
+    expect(k).toBeGreaterThan(1); expect(lengthOf(short)).toBeCloseTo(1, 12);
+    expect(short.weights[2][1][3] * k).toBeCloseTo(g.weights[2][1][3], 9); expect(clipped(g, k + 1)).toBe(g);
+  });
+  it('shows the gradient fading towards the first layers of a deep sigmoid network', () => {
+    const net = drawNet({ inputs: ['a', 'b'], hidden: Array(8).fill(8), activation: 'sigmoid', outputs: 1, loss: 'entropy' }, 'xavier', 1), sizes = layerSizes(meanGradient(net, XOR, 'entropy'));
+    expect(sizes).toHaveLength(9); expect(sizes[0]).toBeLessThan(sizes[7] / 1000);
+  });
+  it('refuses a training that makes no sense', () => {
+    expect(trainProblems({ rate: 0, batch: 9, epochs: 0, seed: 1, clip: 0 }, 4)).toHaveLength(4);
+    expect(shapeProblems({ ...shape, activation: 'step' })).toHaveLength(1);
+    expect(lossProblems(drawNet({ ...shape, loss: 'squared' }, 'he', 1), 'entropy')).toHaveLength(1);
+    expect(meanLoss(drawNet(shape, 'zero', 1), XOR, 'entropy')).toBeCloseTo(Math.log(2), 14);
+  });
+});
