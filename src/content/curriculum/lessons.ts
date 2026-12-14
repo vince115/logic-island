@@ -518,6 +518,24 @@ export function dlFromBlueprint(lessonId: string, summary: string, minutes: numb
     ...(shape.python ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
 }
 /**
+ * GEN-2 (batch 117): a generative-ai lesson on the ml-explorer capability's generative engines, from its blueprint
+ * outline (docs/curriculum/GEN2_GENERATIVE_ENGINES.md). Lessons on the llm-explorer capability stay with llmFromBlueprint.
+ */
+export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 'training-curves' | 'diffusion-steps' }>> = {
+  GEN03: { activity: 'latent-space' },
+  GEN04: { activity: 'training-curves' },
+  GEN05: { activity: 'diffusion-steps' },
+};
+export function genFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = GEN_SHAPES[lessonId];
+  if (!b || b.islandId !== 'generative-ai') throw new Error(`${lessonId} is not a generative-ai lesson of the blueprint`);
+  if (!shape) throw new Error(`${lessonId}: no generative engine lesson shape yet`);
+  if (b.activity !== shape.activity) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: ['ml-explorer'], blueprintId: lessonId };
+}
+/**
  * CICD-0 (2026-11-23): a lesson of the devops-cicd island written from its blueprint outline (slug, title, objectives,
  * concepts, difficulty, prerequisites), docs/curriculum/CICD0_DEVOPS_CAPABILITY.md §2. Unlike the other islands, the
  * shape is chosen per lesson, because the blueprint's case-study-board needs different tools at CICD01 (DORA metrics from
@@ -1576,6 +1594,10 @@ const largeLanguageModels: Outline[] = [
 const generativeAi: Outline[] = [
   llmFromBlueprint('GEN01', '分清判別式與生成式模型，用玩具旋律看懂「學習資料分布、再取樣」與一段樣本的似然，比較自回歸、VAE、GAN、流模型與擴散模型產生新樣本的方式及其在品質、速度、多樣性與訓練穩定性上的取捨，並指出文字、圖像與音訊常用的模型家族。', 45),
   llmFromBlueprint('GEN02', '以機率連鎖律把整串 token 的機率拆成逐步的條件機率，用 Python 寫出字元級的自回歸取樣器，比較 greedy、temperature、top-k 與 top-p 並看 greedy 陷入重複的原因，以 log 機率替序列打分數並避開連乘的下溢，區分訓練時的 teacher forcing 與推論時的 exposure bias，再說明圖像與音訊如何先離散化成 token 再自回歸生成，以及一次一個 token 的生成延遲與品質取捨。', 55),
+  // GEN-2 (batch 117): the generative engines of the ml-explorer capability.
+  genFromBlueprint('GEN03', '把 25 盞燈的圖案壓成 2 個數字再畫回來，看懂編碼器、潛在向量與解碼器；比較一般自編碼器有洞的潛在空間與 VAE 把每張圖變成一小團雲的做法，用重參數化讓梯度穿過亂數，算出 KL 散度並看它和重建損失如何拉扯，再在兩張圖案之間做潛在插值。', 50),
+  genFromBlueprint('GEN04', '讓生成器與判別器兩個小網路在瀏覽器裡當場比賽，看懂極小極大目標與兩條損失，比較勢均力敵、模式崩潰與失控三種訓練結果，學會先看產出再看曲線，用條件 GAN 指定要生成的類別，並和擴散模型比較速度、品質、多樣性與穩定性。', 50),
+  genFromBlueprint('GEN05', '用四張小圖案看前向加噪如何把圖變成雜訊，弄清楚網路在每一級猜的是雜訊、為什麼猜出來的是平均，再從純雜訊一步步去噪走回一張圖，比較線性與餘弦排程，並量出取樣步數與品質、速度的關係。', 50),
 ];
 
 /** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */
