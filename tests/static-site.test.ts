@@ -101,11 +101,19 @@ describe('the finished site', () => {
     const report = finishSite(out, { commit: 'c'.repeat(40), environment: 'preview' }, siteRedirects());
     expect(report.problems).toEqual([]);
     expect(readFileSync(path.join(out, '_redirects'), 'utf8')).toBe('/visualize /learn 308\n/visualize/:slug /learn/:slug 308\n');
-    expect(readFileSync(path.join(out, '_headers'), 'utf8')).toContain('/_next/static/*\n  Cache-Control: public, max-age=31536000, immutable');
+    expect(readFileSync(path.join(out, '_headers'), 'utf8')).toContain('/_next/static/*\n  Cache-Control: public, max-age=0, must-revalidate\n');
     expect([headersFile('preview'), headersFile('production')].map(h => h.includes('X-Robots-Tag: noindex'))).toEqual([true, false]);
     expect(JSON.parse(readFileSync(path.join(out, 'version.json'), 'utf8'))).toEqual({ commit: 'c'.repeat(40), environment: 'preview' });
     vi.stubEnv('LOGIC_ISLAND_P9_PROTOTYPE', '1'); vi.stubEnv('VERCEL_ENV', ''); vi.stubEnv('LOGIC_ISLAND_DEPLOY_ENV', '');
     expect(redirectsFile(siteRedirects())).toContain('/p9 / 307\n/p9/cs /cs 307\n');
+  });
+  it('lets no browser keep an answer without asking again: the rule of a path is also the rule of its 404', () => {
+    for (const site of ['preview', 'production'] as const) {
+      const rules = headersFile(site).match(/Cache-Control: .*/g) ?? [];
+      expect(rules).toHaveLength(2);
+      for (const rule of rules) expect(rule).toMatch(/no-store|max-age=0, must-revalidate/);
+      expect(headersFile(site)).not.toContain('immutable');
+    }
   });
   it('is refused over the host\'s limits, with a private file, or without its main pages', () => {
     put({ 'private/questions.json': '{}', 'a/.env.local': 'x', 'models/world.blend': 'x' });
