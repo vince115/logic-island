@@ -1,6 +1,11 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { Vector3 } from 'three';
 import { UNITS } from '../src/content/curriculum/units';
 import { getLessonById } from '../src/content/curriculum';
+import { HEX_EDGES, hexDistance, hexKey, hexNeighbor, hexSpiral, hexToWorld, type Axial } from '../src/lib/islands/hex';
+import { VIEW, captionPoint } from '../src/lib/islands/hex-framing';
+import { LAND_TOP, WATER_LEVEL, tileHeight } from '../src/lib/islands/hex-world';
+import { islandsHomeWorld } from '../src/lib/islands/islands-world';
 import { chooseIsland, withoutWebGL } from './fallbacks';
 
 /*
@@ -88,18 +93,72 @@ test('鍵盤：名牌可以聚焦並以 Enter 選取資料庫應用島，返回�
   for (const name of ISLANDS) await expect(label(page, name)).toBeVisible();
 });
 
-test('滑鼠 hover：資料庫應用島上顯示可點擊游標並點亮它的名牌', async ({ page }) => {
+/** The label of each island on the home map, written out here so that a label on the wrong island is noticed. */
+const LABEL_OF: Record<string, string> = { foundations: '基礎程式島', structures: '資料結構島', algorithms: '演算法島', labs: '互動實驗島', databases: '資料庫應用島' };
+const { world } = islandsHomeWorld;
+/**
+ * Where a point of the map is on the screen. The camera looks along VIEW without perspective, so two labels give the
+ * scale and the position; the other three must agree. A label hangs off its point by a CSS transform, taken off here.
+ */
+async function mapOnScreen(page: Page) {
+  const right = new Vector3().crossVectors(new Vector3(0, 1, 0), VIEW).normalize(), up = new Vector3().crossVectors(VIEW, right);
+  const flat = (x: number, y: number, z: number) => { const p = new Vector3(x, y, z); return [p.dot(right), -p.dot(up)]; };
+  const read = () => Promise.all(world.settlements.map(s => label(page, LABEL_OF[s.islandId]).evaluate(button => {
+    const box = button.getBoundingClientRect(), own = new DOMMatrix(getComputedStyle(button).transform);
+    return [box.x + box.width / 2 - own.e, box.y + box.height / 2 - own.f];
+  })));
+  let shown = await read();
+  await expect.poll(async () => { const before = shown; shown = await read(); return JSON.stringify(shown) === JSON.stringify(before); }, { message: '名牌停在定位', intervals: [100] }).toBe(true);
+  const points = world.settlements.map(s => { const [x, z] = captionPoint(world, s).point; return flat(x, WATER_LEVEL, z); });
+  const scale = Math.hypot(shown[1][0] - shown[0][0], shown[1][1] - shown[0][1]) / Math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]);
+  const onScreen = (x: number, y: number, z: number) => flat(x, y, z).map((v, i) => shown[0][i] + scale * (v - points[0][i]));
+  for (const [i, s] of world.settlements.entries()) {
+    const [x, z] = captionPoint(world, s).point, [px, py] = onScreen(x, WATER_LEVEL, z);
+    expect(Math.hypot(px - shown[i][0], py - shown[i][1]), `${LABEL_OF[s.islandId]}的名牌在它的島旁邊`).toBeLessThan(2);
+  }
+  return { shown, onScreen };
+}
+/** What the mouse does where it is now: the lit labels, and whether the map shows that a click would act. */
+const pointerState = (page: Page) => page.evaluate(async () => {
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  return {
+    lit: [...document.querySelectorAll('button[data-hovered="true"]')].map(b => b.getAttribute('aria-label')),
+    clickable: getComputedStyle(document.querySelector('canvas')!).cursor === 'pointer',
+  };
+});
+
+/*
+ * Issue #36: this test used to sweep 264 points of the canvas, a frame each, which took up to 28 of its 30 s where the
+ * map is drawn without a graphics card. It now goes where the islands are. Every tile with land on all six sides lights
+ * the label of its own island and no other; the open sea (three steps from any land) lights none. One island at a time,
+ * then some sea: the map is drawn again only when the lit label changes, and that is what takes long there.
+ * Not checked, then or now: that all of an island's land answers; some next to each label does not (KNOWN_ISSUES, 2026-12-14).
+ */
+test('滑鼠 hover：每座島只點亮自己的名牌並顯示可點擊游標，移到海面就熄滅', async ({ page }) => {
   test.skip(phone(), '觸控沒有 hover');
   await load(page);
-  const canvas = (await page.locator('canvas').boundingBox())!;
+  const { shown, onScreen } = await mapOnScreen(page);
+  const at = (hex: Axial, y: number) => { const [x, z] = hexToWorld(hex, world.size); return onScreen(x, y, z); };
+  const tiles = world.settlements.flatMap(s => s.tiles), land = new Set(tiles.map(hexKey));
+  const inland = (s: typeof world.settlements[number]) => s.tiles.filter(t => HEX_EDGES.every(edge => land.has(hexKey(hexNeighbor(t, edge)))));
+  // Only between the labels, so it is the map that is under the mouse and not the header or the island list.
+  const [xs, ys] = [0, 1].map(i => shown.map(point => point[i]));
+  const sea = hexSpiral({ q: 0, r: 0 }, Math.max(...tiles.map(t => hexDistance(t, { q: 0, r: 0 }))))
+    .filter(hex => Math.min(...tiles.map(t => hexDistance(t, hex))) === 3).map(hex => at(hex, WATER_LEVEL))
+    .filter(([x, y]) => x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys));
+  expect(sea.length, '每座島之後都有海面可以移過去').toBeGreaterThanOrEqual(world.settlements.length);
+  const hover = async ([x, y]: number[], where: string, expected: { lit: string[]; clickable: boolean }) => {
+    await page.mouse.move(x, y);
+    await expect.poll(() => pointerState(page), `${where} (${Math.round(x)}, ${Math.round(y)})`).toEqual(expected);
+  };
   const lit = new Set<string>();
-  for (let i = 0; i < 22; i++) for (let j = 0; j < 12; j++) {
-    await page.mouse.move(canvas.x + canvas.width * (i + .5) / 22, canvas.y + canvas.height * (j + .5) / 12);
-    const names = await page.evaluate(async () => {
-      await new Promise(resolve => requestAnimationFrame(resolve));
-      return [...document.querySelectorAll('button[data-hovered="true"]')].map(b => b.getAttribute('aria-label'));
-    });
-    names.forEach(name => lit.add(name!));
+  for (const [i, s] of world.settlements.entries()) {
+    const name = LABEL_OF[s.islandId];
+    for (const tile of inland(s)) {
+      await hover(at(tile, LAND_TOP + tileHeight(tile)), name, { lit: [`聚焦${name}`], clickable: true });
+      lit.add(`聚焦${name}`);
+    }
+    for (const point of sea.filter((_, k) => k % world.settlements.length === i)) await hover(point, `離開${name}，海面`, { lit: [], clickable: false });
   }
   expect([...lit].sort()).toEqual(ISLANDS.map(name => `聚焦${name}`).sort());
 });
