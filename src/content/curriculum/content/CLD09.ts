@@ -186,11 +186,11 @@ export const CLD09: LessonContent = {
         { type: 'p', text: '設定是純文字，所以可以用 Git（版本控制工具）保存每一次修改。流程和改應用程式一樣：改檔案、看差異、請同事審查、合併，最後才套用。先決定哪些檔案要進 Git。下面的 `~/infra` 已經是一個 Git 儲存庫，也套用過一次：' },
         { type: 'example', id: 'cld09-git' },
         { type: 'p', text: '`git status` 把 `.terraform/` 與 `terraform.tfstate` 列為未追蹤的檔案，順手 `git add .` 就會一起提交。`.gitignore` 列出不要追蹤的檔案，寫好之後它們就不再出現。`git diff` 的 `-` 與 `+` 各一行，審查的人一眼就看到這次修改是把 std-2 換成 std-4；再附上 `terraform plan` 的結果，就知道它會原地修改一台主機，公有 IP 會換。程式碼的差異說明「改了什麼」，計畫說明「會發生什麼」，審查時兩個都要看。' },
-        { type: 'table', head: ['檔案', '進 Git 嗎', '原因'], rows: [
-          ['`*.tf`、`init-web.sh`', '要', '設定本身；初始化腳本也是主機設定的一部分'],
-          ['`.terraform.lock.hcl`', '要', '記著選定的 provider 版本，讓每個人用同一版'],
-          ['`.terraform/`', '不要', '`init` 下載的外掛，檔案很大，隨時可以重新產生'],
-          ['`terraform.tfstate`、`terraform.tfstate.backup`', '不要', '以明文保存資源的值，而且每次套用都會變'],
+        { type: 'table', head: ['檔案', '要不要進 Git'], rows: [
+          ['`*.tf`、`init-web.sh`', '要：設定本身；初始化腳本也是主機設定的一部分'],
+          ['`.terraform.lock.hcl`', '要：記著選定的 provider 版本，讓每個人用同一版'],
+          ['`.terraform/`', '不要：`init` 下載的外掛，檔案很大，隨時可以重新產生'],
+          ['`terraform.tfstate` 與它的備份 `.backup`', '不要：以明文保存資源的值，而且每次套用都會變'],
         ] },
         { type: 'callout', tone: 'warning', title: 'state 裡的值都是明文', text: '範例最後在 `terraform.tfstate` 裡找到整份初始化腳本與公鑰。公鑰可以公開，但如果腳本裡寫了資料庫密碼，或資源的屬性有存取金鑰，它們也會原封不動出現在 state。Terraform 的官方文件（Manage sensitive data）因此要求把 state 當成敏感資料保護。提交到公開的 Git 之後，就算下一個 commit 刪掉，歷史裡仍然讀得到，只能當作已經外洩，更換那些密碼。多人共用 state 的正確做法（遠端 state 與鎖定）是 CLD11 的主題。' },
       ],
