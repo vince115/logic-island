@@ -123,7 +123,7 @@ function WeightsView({ x, rows, names, picks }: ViewProps) {
   const kinds = new Set(now.weights.map((r, i) => JSON.stringify([...r, now.bias[i]]))).size, limit = initLimit(picks.init, names.length, start.bias.length);
   return <>
     <Buttons {...run} some={passesOf(t) > 0}/>
-    <Table name="第一層每個神經元的權重" caption={`看過 ${passesOf(t)} 輪之後；初始權重在 ±${shownNumber(limit, 2)} 之間`} head={['神經元', ...names.map(n => `${n}：開始`), ...names.map(n => `${n}：現在`), '偏差：現在']} rows={now.weights.map((r, i) => [`第 1 層之 ${i + 1}`, ...start.weights[i].map(v => shownNumber(v, 2)), ...r.map(v => shownNumber(v, 2)), shownNumber(now.bias[i], 2)])}/>
+    <Table name="第一層每個神經元的權重" caption={`看過 ${passesOf(t)} 輪之後；初始權重${limit ? `在 ±${shownNumber(limit, 2)} 之間` : '全部是 0'}`} head={['神經元', ...names.map(n => `${n}：開始`), ...names.map(n => `${n}：現在`), '偏差：現在']} rows={now.weights.map((r, i) => [`第 1 層之 ${i + 1}`, ...start.weights[i].map(v => shownNumber(v, 2)), ...r.map(v => shownNumber(v, 2)), shownNumber(now.bias[i], 2)])}/>
     <p className={styles.note} role="status" aria-live={run.going ? 'off' : 'polite'}>看過 {passesOf(t)} 輪：{now.weights.length} 個神經元裡，有 <strong>{kinds}</strong> 種不同的權重。{kinds === 1 && now.weights.length > 1 ? '全部一樣，等於只有一個神經元。' : ''}平均損失 {shownLoss(lossNow(t))}，{rows.length} 列裡對了 {rightOf(t.net, rows)} 列。</p>
   </>;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DL07 } from '@/content/curriculum/content/DL07';
 import { examplesOf, rightOf, shapeOfRows, type TrainingExplorer } from '@/lib/ml/learn';
 import { datasetOf } from '@/lib/ml/lesson';
-import type { Activation } from '@/lib/ml/net';
+import { forward, type Activation } from '@/lib/ml/net';
 import { clipped, drawNet, initLimit, layerSizes, lengthOf, meanGradient, train, type Init } from '@/lib/ml/train';
 
 /* DL07's prose against the engine: the numbers its tables and sentences quote. The exercises' answers are recomputed by mlContentProblems. */
@@ -48,5 +48,8 @@ describe('DL07 says what the engine computes', () => {
     expect([clipped({ weights: [[[3, 4]]], bias: [[0]] }, 1).weights[0][0].map(four), clipped({ weights: [[[3, 4]]], bias: [[0]] }, 10).weights[0][0]]).toEqual([[0.6, 0.8], [3, 4]]);
     const at = (clip?: number) => { const t = run(three, 'relu', 'large', 1, 150, 1, clip); return [...[1, 10, 150].map(k => four(t.losses[k])), rightOf(t.net, rows)]; };
     expect([at(), at(1), at(0.5)]).toEqual([[0.6726, 0.6603, 0.659, 63], [1.1065, 0.5522, 0.0126, 100], [0.7843, 0.6106, 0.0252, 98]]);
+    // Without clipping the ReLUs are dead soon: some layer sends 0 for every tray, so every tray gets the same answer.
+    const dead = (epochs: number, clip?: number) => { const net = run(three, 'relu', 'large', 1, epochs, 1, clip).net, outs = rows.map(r => forward(net, r.x)); return [three.some((_, l) => outs.every(o => o.layers[l].answers.every(v => v === 0))), new Set(outs.map(o => o.output[0])).size === 1]; };
+    expect([dead(5), dead(150), dead(150, 1)]).toEqual([[true, true], [true, true], [false, false]]);
   });
 });
