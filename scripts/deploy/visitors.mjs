@@ -49,8 +49,9 @@ if (mode === 'known') {
   console.log(`new files there on ${clean} visits in a row, ${since(lastMiss).toFixed(0)} s since the last miss (${misses} misses, ${requests} requests)`);
 } else {
   const problems = [], pages = own.pages?.length ? own.pages : SAMPLE_PAGES, got = { before: 0, new: 0, neither: 0 }; let visits = 0, last = '', changes = 0, changed = 0;
-  // A page is of the version whose own files it names.
-  const note = html => { const files = named(html), which = files.some(f => own.online.includes(f.slice(1))) ? 'before' : files.some(f => own.next.includes(f.slice(1))) ? 'new' : 'neither'; got[which]++; if (which !== 'neither') { if (last && which !== last) { changes++; changed = since(start); } last = which; } };
+  // A page holds the build id of its version, also when the deployment renames no file.
+  const id = files => /^_next\/static\/([^/]+)\/_buildManifest\.js$/m.exec(files.join('\n'))?.[1], ids = { before: id(own.online), new: id(own.next) };
+  const note = html => { const which = ['before', 'new'].find(v => ids[v] && html.includes(ids[v])) ?? 'neither'; got[which]++; if (which !== 'neither') { if (last && which !== last) { changes++; changed = since(start); } last = which; } };
   while (visits < CLEAN || since(start) < SECONDS) {
     const p = pages[visits++ % pages.length], at = since(start).toFixed(1);
     await visit(async agent => { const a = await ask('GET', p, agent); if (a.status !== 200) problems.push(`${at} s ${p}: ${a.status}`); else { note(a.text); for (const lost of await missing(named(a.text).filter(f => differ.has(f)), agent)) problems.push(`${at} s ${p} ${lost}`); } });

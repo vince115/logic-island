@@ -64,13 +64,14 @@ describe('visitors.mjs: what visitors get while a deployment reaches the site\'s
     server = createServer((q, r) => {
       if (!places.has(q.socket)) places.set(q.socket, place(seen++));
       asked.add(q.url!); const here = places.get(q.socket)!, has = here.has.some(v => FILES[v].includes(q.url!));
-      r.statusCode = q.url!.startsWith('/_next/') && !has ? 404 : 200; r.end(q.url!.startsWith('/_next/') ? '' : uses(`${here.page}.js`) + '</html>');
+      r.statusCode = q.url!.startsWith('/_next/') && !has ? 404 : 200; r.end(q.url!.startsWith('/_next/') ? '' : `${uses(`${here.page}.js`)}<script>self.__next_f.push([1,"{\\"b\\":\\"id-of-${here.page}\\"}"])</script></html>`);
     });
     await new Promise<void>(done => server.listen(0, '127.0.0.1', done)); origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterAll(() => { server.close(); });
+  let own: { online?: string[]; next?: string[] } = {};
   const visit = (mode: string, where: typeof place, ...more: string[]) => new Promise<[number, string]>(done => {
-    seen = 0; asked.clear(); place = where; writeFileSync(path.join(dir, 'own.json'), JSON.stringify({ pages: ['/learn/changed', '/curriculum/changed'], online: ['_next/static/chunks/old.js'], next: ['_next/static/chunks/new.js'] }));
+    seen = 0; asked.clear(); place = where; writeFileSync(path.join(dir, 'own.json'), JSON.stringify({ pages: ['/learn/changed', '/curriculum/changed'], online: ['_next/static/chunks/old.js', '_next/static/id-of-old/_buildManifest.js'], next: ['_next/static/chunks/new.js', '_next/static/id-of-new/_buildManifest.js'], ...own }));
     execFile(process.execPath, [path.join(ROOT, 'scripts/deploy/visitors.mjs'), mode, origin, path.join(dir, 'own.json'), '--every', '0.005', ...more], (e, out, err) => done([e ? Number(e.code) : 0, out + err]));
   });
   const BOTH: ('old' | 'new')[] = ['old', 'new'];
@@ -92,6 +93,10 @@ describe('visitors.mjs: what visitors get while a deployment reaches the site\'s
     expect(changing).toMatch(/pages: 3 of the version before, 17 of the new one; the version changed 5 times, the last time after \d+ s/);
     const [, settled] = await visit('watch', () => ({ page: 'new', has: BOTH }), '--clean', '20', '--seconds', '0');
     expect(settled).toContain('pages: 0 of the version before, 20 of the new one; the version never changed');
+    // A deployment that renames no file: only the build id tells the versions apart.
+    own = { online: ['_next/static/id-of-old/_buildManifest.js'], next: ['_next/static/id-of-new/_buildManifest.js'] };
+    const [, same] = await visit('watch', n => ({ page: n < 4 ? 'old' : 'new', has: BOTH }), '--clean', '20', '--seconds', '0'); own = {};
+    expect(same).toMatch(/pages: 4 of the version before, 16 of the new one; the version changed 1 times/);
   });
   it('watch: one missing file is a failure, in either direction', async () => {
     for (const [page, has, file] of [['new', 'old', 'new.js'], ['old', 'new', 'old.js']] as const) {
