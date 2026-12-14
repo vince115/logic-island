@@ -16,6 +16,7 @@ import { CaseChartView, DecisionGridView, QualityRulesView } from './case-chart'
 import { PlanView } from './case-schedule';
 import { SupplyInputs, SupplyWorked } from './case-supply';
 import { CaseDataTable, DecisionTableGrid, ScrollTable } from './case-tables';
+import { columnWidth } from './column-width';
 import { CaseExerciseBox } from './case-lazy';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
@@ -58,8 +59,8 @@ function FinanceView({ finance, label }: { finance: CaseFinance; label?: string 
   return <>
     <ScrollTable label={label ? `「${label}」的現金流量表` : '現金流量表'}><table className={styles.table}>
       <caption>{label ? `「${label}」的現金流量` : '現金流量'}（單位：元；第 0 年是期初投資；折現率 {rateText(finance.rateBasisPoints)}）</caption>
-      <thead><tr><th scope="col">年</th><th scope="col">成本</th><th scope="col">效益</th>
-        {f && <><th scope="col">淨現金流量</th><th scope="col">累計</th><th scope="col">折現值</th></>}</tr></thead>
+      <thead><tr><th scope="col" style={columnWidth(['第 0 年'])}>年</th><th scope="col">成本</th><th scope="col">效益</th>
+        {f && <><th scope="col" style={columnWidth(['淨現金流量'])}>淨現金流量</th><th scope="col">累計</th><th scope="col">折現值</th></>}</tr></thead>
       <tbody>{finance.years.map((y, i) => <tr key={i}><th scope="row">第 {i} 年</th><td>{money(String(y.cost))}</td><td>{money(String(y.benefit))}</td>
         {f && <><td>{whole(f.net[i])}</td><td>{whole(f.cumulative[i])}</td><td>{whole(f.discounted[i])}</td></>}</tr>)}</tbody>
     </table></ScrollTable>
@@ -77,7 +78,7 @@ function Expanded({ table }: { table: DecisionTable }) {
     <p className={styles.muted}>展開所有條件組合：共 {a.combinations.length} 種；沒有規則涵蓋的 {a.uncovered.length} 種，規則互相矛盾的 {a.contradictions.length} 種。</p>
     <ScrollTable label={`${table.title}：所有組合`}><table className={styles.table}>
       <caption>{table.title}：所有條件組合</caption>
-      <thead><tr>{table.conditions.map(c => <th key={c.id} scope="col">{c.label}</th>)}<th scope="col">符合的規則</th><th scope="col">動作</th></tr></thead>
+      <thead><tr>{table.conditions.map(c => <th key={c.id} scope="col" style={columnWidth([c.label, ...c.values])}>{c.label}</th>)}<th scope="col" style={columnWidth(['符合的規則'])}>符合的規則</th><th scope="col" style={columnWidth(['矛盾：規則的動作不同'])}>動作</th></tr></thead>
       <tbody>{a.combinations.map((x, i) => <tr key={i}>{table.conditions.map(c => <td key={c.id}>{x.combo[c.id]}</td>)}
         <td>{x.rules.join('、') || '（沒有）'}</td><td>{!x.rules.length ? '沒有規則：表不完整' : x.contradiction ? '矛盾：規則的動作不同' : actionsText(table, x.actions!)}</td></tr>)}</tbody>
     </table></ScrollTable>
@@ -163,11 +164,14 @@ function Reference({ exercise, scenario }: { exercise: CaseExercise; scenario: C
     }
     case 'order': return <><ol className={styles.list}>{(referenceOrder(exercise) ?? []).map(i => <li key={i}><Rich text={cardText(scenario, i)}/></li>)}</ol>
       <p className={styles.muted}>其他符合同樣先後關係的排法也正確。</p></>;
-    case 'matrix': return <ScrollTable label={`${exercise.title}：參考答案`}><table className={styles.table}>
+    case 'matrix': {
+      const placed = (row: string, column: string) => exercise.values.find(v => v.id === exercise.reference[matrixKey(row, column)])?.label ?? '';
+      return <ScrollTable label={`${exercise.title}：參考答案`}><table className={styles.table}>
       <caption>參考答案（其他符合規則的填法也正確）</caption>
-      <thead><tr><th scope="col">列＼欄</th>{exercise.columns.map(c => <th key={c.id} scope="col">{c.label}</th>)}</tr></thead>
-      <tbody>{exercise.rows.map(r => <tr key={r.id}><th scope="row">{r.label}</th>{exercise.columns.map(c => <td key={c.id}>{exercise.values.find(v => v.id === exercise.reference[matrixKey(r.id, c.id)])?.label ?? ''}</td>)}</tr>)}</tbody>
+      <thead><tr><th scope="col" style={columnWidth(['列＼欄', ...exercise.rows.map(r => r.label)])}>列＼欄</th>{exercise.columns.map(c => <th key={c.id} scope="col" style={columnWidth([c.label, ...exercise.rows.map(r => placed(r.id, c.id))])}>{c.label}</th>)}</tr></thead>
+      <tbody>{exercise.rows.map(r => <tr key={r.id}><th scope="row">{r.label}</th>{exercise.columns.map(c => <td key={c.id}>{placed(r.id, c.id)}</td>)}</tr>)}</tbody>
     </table></ScrollTable>;
+    }
     case 'choice': return <p>答案：<Rich text={exercise.options[correctOption(exercise, scenario)].label}/></p>;
     case 'decision-table': {
       const t = decisionTableById(scenario, exercise.table), a = analyzeDecisionTable(t);

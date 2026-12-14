@@ -1,6 +1,7 @@
 import { kindLabel, type NotationProfile } from '@/lib/model/profiles';
 import { stateTable } from '@/lib/model/state';
 import type { ModelDiagram } from '@/lib/model/types';
+import { columnWidth } from './column-width';
 import base from './curriculum.module.css';
 import styles from './db-activities.module.css';
 
@@ -15,7 +16,7 @@ export function StateTableView({ diagram, title }: { diagram: ModelDiagram; titl
   if (!events.length || !rows.length) return null;
   return <div className={base.tableWrap} role="region" aria-label={`${title}的狀態表（可左右捲動）`} tabIndex={0}><table className={base.table}>
     <caption>狀態表：列是狀態，欄是收到的事件（「—」是沒有轉移在等它）</caption>
-    <thead><tr><th scope="col">狀態</th>{events.map(e => <th key={e} scope="col">{e}</th>)}</tr></thead>
+    <thead><tr><th scope="col" style={columnWidth(['狀態', ...rows.map(r => r.state.name)])}>狀態</th>{events.map((e, i) => <th key={e} scope="col" style={columnWidth([e, ...rows.flatMap(r => r.cells[i].transitions.map(t => `→ ${t.to}`))])}>{e}</th>)}</tr></thead>
     <tbody>{rows.map(({ state, cells }) => <tr key={state.id}><th scope="row">{state.name}</th>{cells.map((c, i) => <td key={events[i]}>
       {c.transitions.map(({ edge, to }) => <div key={edge.id}>{edge.guard ? `[${edge.guard}] ` : ''}→ {to}{edge.action ? ` / ${edge.action}` : ''}</div>)}
       {c.ignored ? '忽略' : c.transitions.length ? '' : '—'}
