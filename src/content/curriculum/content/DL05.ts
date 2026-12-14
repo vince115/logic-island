@@ -196,7 +196,7 @@ export const DL05: LessonContent = {
       },
       {
         id: 'dl05-m-bugs', kind: 'classify', title: '練習五：這個症狀，錯在哪一步？',
-        statement: '四位同學各自寫反向傳播，六個症狀分別最可能錯在哪裡？',
+        statement: '寫反向傳播時遇到下面六個症狀，分別最可能錯在哪裡？',
         categories: ['誤差訊號算錯', '權重的梯度算錯，訊號是對的', '更新的步驟錯了'],
         items: [
           { id: 'dl05-b-slope', text: '輸出層的梯度都對，隱藏層的權重和偏差全部對不上', answer: 0, why: '隱藏層的偏差梯度就是誤差訊號，它錯了，表示訊號本身就錯。' },
