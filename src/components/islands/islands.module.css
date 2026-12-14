@@ -939,6 +939,10 @@
 }
 
 /* Hex World preview labels: full names on desktop, colored pins on phones. */
+.hexLabel {
+  /* The box drei puts around it lets the pointer through (hex-world-scene.tsx); the label takes it. */
+  pointer-events: auto;
+}
 .hexLabelText {
   font-weight: inherit;
 }
