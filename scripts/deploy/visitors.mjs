@@ -48,12 +48,15 @@ if (mode === 'known') {
   }
   console.log(`new files there on ${clean} visits in a row, ${since(lastMiss).toFixed(0)} s since the last miss (${misses} misses, ${requests} requests)`);
 } else {
-  const problems = [], pages = own.pages?.length ? own.pages : SAMPLE_PAGES; let visits = 0;
+  const problems = [], pages = own.pages?.length ? own.pages : SAMPLE_PAGES, got = { before: 0, new: 0, neither: 0 }; let visits = 0, last = '', changes = 0, changed = 0;
+  // A page is of the version whose own files it names.
+  const note = html => { const files = named(html), which = files.some(f => own.online.includes(f.slice(1))) ? 'before' : files.some(f => own.next.includes(f.slice(1))) ? 'new' : 'neither'; got[which]++; if (which !== 'neither') { if (last && which !== last) { changes++; changed = since(start); } last = which; } };
   while (visits < CLEAN || since(start) < SECONDS) {
     const p = pages[visits++ % pages.length], at = since(start).toFixed(1);
-    await visit(async agent => { const a = await ask('GET', p, agent); if (a.status !== 200) problems.push(`${at} s ${p}: ${a.status}`); else for (const lost of await missing(named(a.text).filter(f => differ.has(f)), agent)) problems.push(`${at} s ${p} ${lost}`); });
+    await visit(async agent => { const a = await ask('GET', p, agent); if (a.status !== 200) problems.push(`${at} s ${p}: ${a.status}`); else { note(a.text); for (const lost of await missing(named(a.text).filter(f => differ.has(f)), agent)) problems.push(`${at} s ${p} ${lost}`); } });
     await wait(EVERY);
   }
   console.log(`${visits} visits in ${since(start).toFixed(0)} s, ${requests} requests, ${problems.length} files missing`);
+  console.log(`pages: ${got.before} of the version before, ${got.new} of the new one${got.neither ? `, ${got.neither} that do not tell` : ''}; the version ${changes ? `changed ${changes} times, the last time after ${changed.toFixed(0)} s` : 'never changed'}`);
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 }

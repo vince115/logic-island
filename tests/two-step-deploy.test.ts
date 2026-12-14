@@ -87,6 +87,12 @@ describe('visitors.mjs: what visitors get while a deployment reaches the site\'s
     expect(said).toMatch(/\d\d visits .* 0 files missing/); expect(code).toBe(0);
     expect([...asked].filter(u => !u.startsWith('/_next/')).sort()).toEqual(['/curriculum/changed', '/learn/changed']);
   });
+  it('watch: says how many visits got a page of each version, and when the version changed for the last time', async () => {
+    const [, changing] = await visit('watch', n => ({ page: n < 9 && n % 3 === 0 ? 'old' : 'new', has: BOTH }), '--clean', '20', '--seconds', '0');
+    expect(changing).toMatch(/pages: 3 of the version before, 17 of the new one; the version changed 5 times, the last time after \d+ s/);
+    const [, settled] = await visit('watch', () => ({ page: 'new', has: BOTH }), '--clean', '20', '--seconds', '0');
+    expect(settled).toContain('pages: 0 of the version before, 20 of the new one; the version never changed');
+  });
   it('watch: one missing file is a failure, in either direction', async () => {
     for (const [page, has, file] of [['new', 'old', 'new.js'], ['old', 'new', 'old.js']] as const) {
       const [code, said] = await visit('watch', n => n === 11 ? { page, has: [has] } : { page: 'new', has: BOTH }, '--clean', '20', '--seconds', '0.1');
