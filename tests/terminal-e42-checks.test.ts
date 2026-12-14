@@ -49,6 +49,11 @@ describe('the check tf-plan', () => {
 });
 
 describe('the checks tf-resource and tf-config', () => {
+  it('says so when part of the configuration is a file the simulation cannot read', () => {
+    const start = tfLab({ ...FILES, 'extra.tf.json': '{}' });
+    expect(run([config('egret_vm.web', 'key', 'egret_keypair.me.name')], [], start)).toEqual(['設定檔有錯誤：模擬環境不支援 extra.tf.json']);
+    expect(run([plan()], [], start)).toEqual(['terraform plan 失敗：模擬環境不支援 extra.tf.json']);
+  });
   it('finds a resource and its attributes in the state', () => {
     const web = (attributes: object) => resource('egret_vm.web', { attributes });
     expect(run([web({ type: 'std-2', disk_size: 20, keep_disk: false, tags: { env: 'dev' } }), resource('egret_keypair.me'), resource('egret_vm.api', { absent: true })], [INIT, APPLY])).toEqual(['ok', 'ok', 'ok']);

@@ -207,6 +207,7 @@ export const CLD10: LessonContent = {
         { type: 'example', id: 'cld10-saved' },
         { type: 'p', text: '`terraform apply web.tfplan` 不再詢問，因為計畫檔代表已經看過的內容。同一份計畫不能用第二次：套用之後 state 已經改變，Terraform 會以 `Saved plan is stale` 拒絕。計畫檔裡同樣有資源的值，不要放進 Git。' },
         { type: 'p', text: '套用到一半也可能失敗，例如名稱重複、權限不足、超過帳號的上限。Terraform 不會把已經完成的部分復原：完成的留在帳號與 state 裡，相依於失敗資源的就不執行。修正原因之後再執行一次 `apply`，只會做剩下的部分，這就是上一課說的冪等。' },
+        { type: 'p', text: '單一資源也可能只做到一半，例如固定 IP 已經配置，綁定到主機時卻失敗。真實的 Terraform 會把只建立了一部分的資源標成 tainted（受損），下一次計畫就把它刪掉重建。模擬環境沒有這一段：一個資源不是全部完成，就是完全沒有改變。所以在真實的帳號遇到失敗時，先看下一次的計畫，不要假設沒有留下東西。' },
       ],
     },
     {

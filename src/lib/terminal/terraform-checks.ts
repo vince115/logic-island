@@ -2,7 +2,7 @@ import { can, groupsOf, resolvePath, type FsState } from './fs';
 import { isList, isMap, isUnknown, refsOf, same, type Value } from './hcl-eval';
 import { HclFault, type Diag } from './hcl-lex';
 import type { Attr } from './hcl-parse';
-import { loadConfig, type Config } from './tf-config';
+import { isConfigFile, loadConfig, type Config } from './tf-config';
 import { isEmpty, type Action } from './tf-plan';
 import { RESOURCES } from './tf-provider';
 import { readState } from './tf-state';
@@ -119,7 +119,7 @@ export function terraformCheckFailure(c: TerraformCheck, end: FsState): string |
       return no && `它的 ${no}`;
     }
     case 'tf-config': {
-      const files = new Map([...end.nodes.keys()].filter(p => p.startsWith(`${c.dir}/`) && p.endsWith('.tf') && !p.slice(c.dir.length + 1).includes('/')).sort().map(p => { const r = read(p); return [p.slice(c.dir.length + 1), 'text' in r ? r.text : ''] as const; }));
+      const files = new Map([...end.nodes.keys()].filter(p => p.startsWith(`${c.dir}/`) && isConfigFile(p) && !p.slice(c.dir.length + 1).includes('/')).sort().map(p => { const r = read(p); return [p.slice(c.dir.length + 1), 'text' in r ? r.text : ''] as const; }));
       const { config, diags } = loadConfig(files), bad = diags.find(d => d.severity === 'error');
       if (bad) return `設定檔有錯誤：${where(bad)}`;
       const output = c.address.startsWith('output.') ? config.outputs.get(c.address.slice(7)) : undefined, of = config.resources.get(c.address);

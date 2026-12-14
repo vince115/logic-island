@@ -30,6 +30,7 @@
 - 區塊：`terraform`（`required_version`、`required_providers`）、`provider`、`resource`、`variable`（`type`、`default`、`description`、`validation`）、`locals`、`output`、`depends_on`。
 - 值：字串與 `${…}`、數字、布林、清單、map、`<<-EOT`；參照 `var.x`、`local.x`、`egret_vm.web.public_ip`；條件式；函式只有 `file`、`upper`、`lower`、`join`、`length`。
 - 不支援的寫法（`count`、`for_each`、`module`、`data`、`dynamic`、`lifecycle`、`provisioner`、`backend`、`sensitive`、算術、`for` 運算式、`[*]`、`%{ … }`、其他函式與型別）一律回報「模擬環境不支援」與行號，不默默忽略。
+- 只讀 `.tf` 與 `.tfvars`。資料夾裡有真實的 Terraform 會自動讀取的 JSON 檔時，回報「模擬環境不支援」與檔名：`.tf.json`（`init`、`validate`、`plan`、`apply`、`destroy`）、`terraform.tfvars.json` 與 `*.auto.tfvars.json`（`plan`、`apply`、`destroy`）；用 `-var-file` 指定 `.json` 檔也一樣。
 - provider 是虛構的：`source = "registry.example/shirasagi/egret"`。不連線、不下載；登錄檔有 1.2.0、1.3.1、1.4.0、1.4.2、1.5.0 五個版本，行為相同，只用來教版本條件與 lock 檔。
 
 ## 4. 資源（只用 E41 已有的帳號資料）
@@ -111,6 +112,9 @@ E25 的 `branch` 檢查新增 `never`（檔案或資料夾的相對路徑）：�
 | HCL 語法錯誤：`Attribute redefined`、`Unclosed configuration block`、`Missing newline after argument`、`Invalid expression`、`Argument or block definition required`、`Unterminated template string`、`Extra characters after interpolation expression`、`Invalid multi-line string`、`Invalid character` | hcl `hclsyntax/parser.go`、`parser_template.go`、`token.go` |
 | `Not enough function arguments`、`Incorrect condition type`、`Invalid template interpolation value` | hcl `hclsyntax/expression.go`、`expression_template.go` |
 | `file()`：`no file exists at …` | `internal/lang/funcs/filesystem.go` |
+| 自動讀取 `.tf.json` | [Files and configuration structure](https://developer.hashicorp.com/terraform/language/files) |
+| 自動讀取 `terraform.tfvars.json`、`*.auto.tfvars.json` | [Input variables](https://developer.hashicorp.com/terraform/language/values/variables) |
+| 只建立了一部分的資源會標成 tainted，下一次計畫重建 | [Recreate resources](https://developer.hashicorp.com/terraform/cli/state/taint) |
 | state 以明文保存值 | [Manage sensitive data](https://developer.hashicorp.com/terraform/language/state/sensitive-data) |
 
 **沒有查證到出處的訊息**（標題依一般的 Terraform 用語寫成，課文與測驗不引用它們的原文）：`Unsupported attribute`、`Unsupported argument`、`Unsupported block type`、`Invalid type specification`、`Value for unconfigurable attribute`、`Variables not allowed`、`Invalid index`、`Invalid operand`、`Invalid escape sequence`、`Unterminated comment`、`Cycle: …`、`Missing name for …`、lock 檔與版本條件不合時那一句的全文、空資料夾執行 `init` 的文字、讀寫檔案失敗的訊息。此外，`Missing item separator` 與 `Missing key/value separator` 只看到摘要；輸出不是終端機時的實際欄寬沒有確認，這裡固定用預設的 78 欄。
@@ -129,5 +133,6 @@ E25 的 `branch` 檢查新增 `never`（檔案或資料夾的相對路徑）：�
 | 一次列出所有檢查得到的錯誤 | 語法錯誤每個檔案只報第一個；其餘的錯誤大多一次列出 | 解析器不做錯誤復原 |
 | 支援全部的語言與子指令 | §2、§3 的子集，其他回報「模擬環境不支援」與行號 | 課程用不到；不默默忽略 |
 | `sensitive` 遮住畫面上的值 | 不支援，回報行號 | 同上；課文說明它不會加密 state |
+| 一個資源的建立或修改由好幾步組成時，中途失敗可能留下做到一半的結果；只建立了一部分的資源會標成 tainted，下一次計畫重建它 | 一個資源不是全部完成，就是完全沒有改變：固定 IP 配置成功但掛載失敗，帳號裡不會留下那個 IP；虛擬機已停止但改機型失敗，虛擬機仍在執行。沒有 tainted | 課程的練習用不到；課文說明真實的情況，不教成「失敗就會自動還原」 |
 | 執行時鎖定 state | 沒有鎖定 | 只有一個使用者；鎖定留給 E43 |
 | 讀取現況的 `Refreshing state...` 依完成的順序 | 依位址的順序 | 輸出相同 |

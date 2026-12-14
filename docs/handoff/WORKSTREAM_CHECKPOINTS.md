@@ -273,6 +273,16 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 下一步：CLD-4 → CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。PART-FAILURE（探索器載入失敗，`fix/part-failure`）由 coordinator 於 2026-12-15 改交 SA 線，等這一項合併後同步。
 - **已合併**：#240，main `d34d6ec8`（2026-12-15，課數不變，420 堂）。正式站抽驗通過：手機 WebKit 31 passed、1 skipped（「手機底部的安全區」在 WebKit 本來就略過），手機與桌機 Chromium 64 passed。
 
+### CLD-4（二）：雲端基礎設施島 CLD09、CLD10（批次 122）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`cld/4-lessons`，接在 `cld/4-terraform`（#242）之後，worktree `dsy`。課數 **＋2**（420 → 422）。批次 117–120 由 coordinator 分給 GEN 線，121 是 CLD08，所以這一批用 122。
+- 共用檔案：課程登錄（`index.ts`、`lessons.ts`、`units.ts`）、`course-production.json`、`island-capabilities.json`、兩份進度文件、COURSE_INVENTORY、`route-contract` 快照、`curriculum`、`world-paths` 與 `cloud-capability` 的測試、`navigation` 與 `curriculum` 的 E2E，以及 `terraform-checks.ts`（`tf-plan` 多了 `planned`）。
+- 其他工作線要注意：
+  - 路線 M（雲端與 DevOps 基礎）48 堂全部開放，`e2e/navigation.spec.ts` 不再能用它檢查「規劃中」的課。
+  - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
+- 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
+
 ### CLD-4（一）：終端機引擎階段 E42 `terraform`
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。規格由 coordinator 於 2026-12-15 審查通過。
