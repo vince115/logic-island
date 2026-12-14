@@ -125,7 +125,7 @@
 | 108 | 2026-12-12 | MIS20 | `3ccb20c` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 MIS-5（批次 108）一節。 |
 | 109 | 2026-12-12 | ML19 | `3b02498` | #208 | `22aac59` | 見 docs/handoff/TESTING_STATUS.md 的 ML-6a 一節。 |
 | 110 | 2026-12-12 | ML20、ML21 | `732bb48` | #211 | `af13498` | 見 docs/handoff/TESTING_STATUS.md 的 ML-6b、ML-6c 兩節。 |
-| 111 | 2026-12-12 | ML22、ML23 | `ecba5eb` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-6d、ML-7a 兩節。 |
+| 111 | 2026-12-12 | ML22、ML23 | `ecba5eb` | #215 | `a979384` | 見 docs/handoff/TESTING_STATUS.md 的 ML-6d、ML-7a 兩節。 |
 | 112 | 2026-12-12 | ML24、ML25 | `e2980e9` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-7b、ML-7c 兩節。 |
 
 ## 各區域與島嶼
@@ -416,8 +416,8 @@
 | ML19 | 模型評估指標 | 完成 | 100% | 活動 metric-explorer | 通過 | `3b02498` | 已發布 |
 | ML20 | 交叉驗證 | 完成 | 100% | 活動 metric-explorer | 通過 | `732bb48` | 已發布 |
 | ML21 | 不平衡資料處理 | 完成 | 100% | 活動 metric-explorer | 通過 | `732bb48` | 已發布 |
-| ML22 | 超參數調整 | 完成 | 100% | 活動 metric-explorer | 通過 | `ecba5eb` | 已完成（待合併） |
-| ML23 | scikit-learn Pipeline 與模型組合 | 完成 | 100% | 活動 metric-explorer | 通過 | `ecba5eb` | 已完成（待合併） |
+| ML22 | 超參數調整 | 完成 | 100% | 活動 metric-explorer | 通過 | `ecba5eb` | 已發布 |
+| ML23 | scikit-learn Pipeline 與模型組合 | 完成 | 100% | 活動 metric-explorer | 通過 | `ecba5eb` | 已發布 |
 | ML24 | 模型可解釋性 | 完成 | 100% | 活動 classification-explorer | 通過 | `e2980e9` | 已完成（待合併） |
 | ML25 | 機器學習島綜合專題 | 完成 | 100% | 活動 challenge-stages | 通過 | `e2980e9` | 已完成（待合併） |
 
