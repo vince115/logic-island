@@ -228,6 +228,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 其他課的畫面：IXD12 週報草稿的圖變寬，說明不再被切掉。課文沒有改。
 - 下一步（coordinator 2026-12-12 排定，都由這條工作線做）：FIX-SELECT（`fix/select-height`，選單在 WebKit 的高度，+0）→ MD6 合併 → FIX-HYDRATION（練習與觀念測驗在水合前先停用，+0）→ ENG-MD7（資訊架構樹，+0）→ UX10–UX15。
 
+### ENG-MD7：網站地圖（`model-diagram` 的引擎階段）
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。前兩個 commit 由 SA 線的 Session 寫在 `7f19dc2f`、`eea755de`，搬到目前的 main 後再改審閱列出的六項。
+- 分支與 worktree：`ux/md7-sitemap`，從 main `1ecb2b2d`（396 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程。
+- 共用檔案：`src/lib/model/`（新的 `sitemap-edit.ts`、`validate-sitemap.ts`）、`src/components/curriculum/model-editor.tsx`（網站地圖的控制項在新的 `model-editor-sitemap.tsx`）、`model-lesson.tsx`（編輯器上方的操作說明，只有網站地圖的不同）、`activities.ts`（`process-model` 的文字替代說明）。沒有改 `ml-parts.tsx` 與 `case-lesson.tsx` 的分類順序。
+- 能力相依：UX10、UX15 需要它。練習要限制三層時，以 `rules` 打開 `ia.depth`。
+- 下一步：UX10–UX12（批次編號由 coordinator 分配），在那一批的 `e2e/model-diagram.spec.ts` 加網站地圖的步驟，並改 `island-capabilities.json` 的 UX 說明。
+
 ### FIX-HYDRATION：練習與觀念測驗在水合之前停用（第一個 PR）
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；coordinator 於 2026-12-12 排定（MD6 合併之後、MD7 之前），由 coordinator 合併。FIX-SELECT（#195）與 MD6（#196）都已合併。
@@ -265,7 +273,8 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 和最初同意時不同的地方：原本是檢查等正在載入的預覽，最多一輪（10 秒）；慢的裝置上預覽的載入比一輪久，等完仍會同時進行，所以改成檢查不等、預覽讓出（coordinator 2026-12-12 原則同意，附四項條件）。
 - 共用檔案：`src/lib/webcode/lesson.ts`（結果多了 `unfinished`、`late`，`WebRunner` 多了 `signal`）、`frame.ts`、`tests-frame.ts`、`src/components/curriculum/webcode-lesson.tsx`、`webcode-controls.tsx`、`webcode-tests.tsx`、`e2e/preview-focus.spec.ts`、`e2e/webcode-lessons.spec.ts`。新增 `src/lib/webcode/turns.ts`、`tests/webcode-turns.test.ts`、`e2e/check-turns.spec.ts`。
   - 其他工作線要注意：課程頁上新的沙箱框架（預覽或檢查）要用 `askTurn`／`checkInTurn` 取得輪次，在框架開始之前的大量工作放進 `outsideChecks`。
-- 下一步：ENG-MD7（`ux/md7-sitemap`，PR 排在這個 PR 與 #220 之後）。
+- **已合併**：#221，main `afc47a72`（2026-12-14）。main 的完整 E2E 與正式站驗收都通過，FE15 由 coordinator 標為已解決（TESTING_STATUS〈FIX-CHECK-TURNS〉）。
+- 下一步：ENG-MD7（`ux/md7-sitemap`，PR 在 #220 之後）。
 
 ## 已完成的工作流（2026-12-08 以前）
 

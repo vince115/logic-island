@@ -3,6 +3,7 @@ import { layoutComponent } from '@/lib/model/component-layout';
 import { dfdNumbers } from '@/lib/model/dfd';
 import { layoutFlow, POOL_HEAD, type FlowEdgeLayout, type FlowNodeLayout } from '@/lib/model/flow-layout';
 import { kindLabel, profileOf } from '@/lib/model/profiles';
+import { layoutSiteMap } from '@/lib/model/sitemap-layout';
 import { lineText } from '@/lib/model/state';
 import { isDefaultFlow } from '@/lib/model/text';
 import type { ModelContext, ModelDiagram, ModelNode } from '@/lib/model/types';
@@ -22,7 +23,8 @@ import { BAD, INK, PAPER, SHAPE } from './model-style';
  * plain diamond a decision or a merge, a thick bar a fork or a join, and a partition a band like a lane. Their lines have
  * open arrows, with a flow's guard in brackets and a transition's 「事件 [守衛] / 動作」.
  * MD6, architecture diagrams: the shapes are model-component-view.tsx's; publishing and subscribing are dashed lines, a
- * pipe a thick one, and a layer a band like a lane (a dashed one is the system's boundary).
+ * pipe a thick one, and a layer a band like a lane (a dashed one is the system's boundary). MD7: a site map's pages are
+ * rounded boxes, with a tree's own places (sitemap-layout.ts).
  */
 
 const TEXT_BELOW = 13;
@@ -92,9 +94,10 @@ function NodeView({ n, s, number, kind }: { n: ModelNode; s: FlowNodeLayout; num
   }
 }
 
-/** The SVG of a BPMN, DFD, activity, state or architecture diagram; `context` holds the diagrams a DFD's numbers come from. */
+/** The SVG of a BPMN, DFD, activity, state or architecture diagram, or a site map; `context` holds the diagrams a DFD's numbers come from. */
 export function FlowDiagramSvg({ diagram, label, bad, context }: { diagram: ModelDiagram; label: string; bad: (id: string) => boolean; context?: ModelContext }) {
-  const component = diagram.notation === 'component', layout = component ? layoutComponent(diagram) : layoutFlow(diagram), p = profileOf(diagram);
+  const component = diagram.notation === 'component', p = profileOf(diagram);
+  const layout = component ? layoutComponent(diagram) : diagram.notation === 'sitemap' ? layoutSiteMap(diagram) : layoutFlow(diagram);
   const numbers = dfdNumbers(diagram, context ?? {}), uml = component || diagram.notation === 'activity' || diagram.notation === 'state';
   return <svg viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height} role="img" aria-label={label} className={styles.erSvg}>
     {layout.pools.filter(q => q.lanes).map(q => <g key={q.id}>

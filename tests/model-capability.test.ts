@@ -29,7 +29,7 @@ describe('registration: the model-diagram capability and its activity', () => {
     expect(MODEL_ACTIVITIES).toEqual(['uml-designer', 'process-model']);
     // UI-1 registered visual-hierarchy (web-code's, UI0 UI-0c record) after uml-designer; MD2 appends process-model.
     expect(LESSON_ACTIVITIES.slice(-3)).toEqual(['uml-designer', 'visual-hierarchy', 'process-model']);
-    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4', 'MD5', 'MD6']);
+    expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4', 'MD5', 'MD6', 'MD7']);
   });
   it('binds capability and content both ways', () => {
     expect(validateContent(meta, modelLesson(), curriculum.visualizations)).toEqual([]);
@@ -83,7 +83,7 @@ describe('the SA06 row and the stages that are not built', () => {
       prerequisites: ['SA05'], activity: 'uml-designer', capabilities: ['model-diagram', 'case-analysis'], visualization: 'none', status: 'complete', version: '1.0.0', blueprintId: 'SA06' });
     expect(meta).toMatchObject({ lessonId: 'SA06', capabilities: ['model-diagram', 'case-analysis'], activity: 'uml-designer', supportedLanguages: [] });
   });
-  it('maps SA07 (MD2), SA08 (MD3), SA09 (MD4), SA10 (MD5), SA11 (MD3, SA-3), SA12 (MD6), SA-4\'s SA13–SA16 and SA-6\'s SA20, and throws for the model-diagram stage after MD6', () => {
+  it('maps SA07 (MD2), SA08 (MD3), SA09 (MD4), SA10 (MD5), SA11 (MD3, SA-3), SA12 (MD6), SA-4\'s SA13–SA16 and SA-6\'s SA20, and throws for the model-diagram stage after MD7', () => {
     expect(Object.keys(SA_SHAPES).at(-1)).toBe('SA20');
     expect(SA_SHAPES.SA07).toEqual({ blueprint: 'process-model', activity: 'process-model', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', 'MD2'] });
     // MD3: class diagrams alone, or with the same classes as programs (†), as SA-2c writes it.
@@ -106,7 +106,7 @@ describe('the SA06 row and the stages that are not built', () => {
     expect(SA_SHAPES.SA20).toEqual({ blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['model-diagram', 'case-analysis', 'visualization'], visualization: 'challenge-stages', stages: ['MD1', 'MD3', 'MD4', 'MD5', 'MD6', 'CA1'] });
     const rows = SA_SHAPES as Record<string, (typeof SA_SHAPES)[string]>, sa20 = rows.SA20;
     try {
-      for (const stage of ['MD7']) {
+      for (const stage of ['MD8']) {
         rows.SA20 = { blueprint: 'challenge-stages', activity: 'uml-designer', capabilities: ['model-diagram'], visualization: 'none', stages: ['MD1', stage] };
         expect(() => saFromBlueprint('SA20', 's', 45), stage).toThrow(`SA20: the model-diagram stage ${stage} is not built yet (the lesson needs MD1, ${stage})`);
       }
