@@ -295,8 +295,12 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **瀏覽器**（隔離副本，Chromium 桌機與模擬手機）：`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`model-diagram`、`phone-controls`，結果見〈最後一次檢查〉。
   - 三堂課在 320、375、390、1440 px，淺色與深色各載入一次：沒有橫向捲動，練習可以作答，完成紀錄重新整理後仍在。UX11 圖表的文字都在圖框之內。
   - 401 堂課在 375 與 320 px：6,800 個控制項的文字都不小於 16 px。UX01、UX09–UX12 的主控台沒有錯誤。
-- **初始 JS 不變**（gzip）：首頁 221,375 B、課綱 207,138 B、數位設計群島 204,128 B、課程頁 938,441 B。
-- **完整檢查**（隔離副本）：`tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；build 433 頁；Vitest 的數字見〈最後一次檢查〉；洩題掃描 clean。
+- **初始 JS 不變**（gzip）：首頁 221,375 B、課綱 207,138 B、數位設計群島 204,128 B；課程頁 939,687 → 939,689 B。
+- **最後一次檢查**（併入 MD7 與 main `69d909b5` 之後，403 堂，包含表格的修正）：
+  - `tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；Vitest 286 個檔案 8,516 passed、0 failed、283 skipped（需要鎖定版本的 Python 科學套件或私有題庫，由 CI 執行）。
+  - 上面六個 E2E 檔案：手機 218 passed、6 skipped、1 failed；桌機 221 passed、3 skipped、1 failed。失敗的是〈AI 群島入口〉，main 也失敗（ENG-MD7 的紀錄有說明）。`case-analysis` 與 `model-diagram` 在兩種裝置全部通過。
+  - 手機 WebKit 與桌機 Firefox 抽驗 UX10–UX12、MIS08、MIS10、SA17、SA20、CLD05、DSY08：26／26。
+  - 之後只多了圖示改放 `public/`：照 CI 的步驟開旗標建置 449 頁，發布檢查與執行期探測通過；洩題掃描 clean。
 - 沒有涵蓋：真機、正式版的 Safari 與 Firefox、螢幕閱讀器。內容沒有領域專家審閱。
 
 ### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點（2026-12-12，`fix/focus`，從 main `3f2c4372` 開始，+0）
