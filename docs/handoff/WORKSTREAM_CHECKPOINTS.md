@@ -269,7 +269,8 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`curriculum.module.css`、`db-activities.module.css`、`devops-explorer.module.css`、`sql.module.css`（只有清單的樣式）。新增 `e2e/lesson-lists.spec.ts`。
 - 其他工作線要注意：
   - 課程頁的清單現在預設有記號。課文用 `ordered: true` 的清單會顯示 1、2、3，項目的文字不要再自己寫編號；沒有先後的清單不要設 `ordered`。
-  - 新元件的清單若不該有記號（方框、圖例、自帶編號），請在樣式寫 `list-style: none`，並在 `e2e/lesson-lists.spec.ts` 的 `UNMARKED` 加一行理由，否則測試會失敗。
+  - 新元件的清單若不該有記號（方框、圖例、自帶編號），請在樣式寫 `list-style: none`，並在 `e2e/lesson-lists.spec.ts` 的 `UNMARKED` 加一行理由。
+  - 漏掉時，**PR 的檢查不會失敗**：完整 E2E 只在合併後的 main 上執行，到那時才會失敗。所以新增或修改清單的 PR，推送前請在本機跑 `e2e/lesson-lists.spec.ts`。
 
 ### CLD-3b：雲端基礎設施島 CLD08（批次 121）
 
