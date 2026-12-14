@@ -302,6 +302,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - `tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；build 434 頁（當時圖示還在 `src/app/`，見下一項）；Vitest 285 個檔案 8,500 passed、0 failed、283 skipped（需要鎖定版本的 Python 科學套件或私有題庫，由 CI 執行）；正式站用的靜態匯出成功，`out/` 有 `favicon.ico` 與 `icon.svg`，首頁與 404 頁連到它們；洩題掃描 clean。
   - 瀏覽器（桌機與手機 Chromium）：`navigation`、`curriculum`、`island-interactions`、`model-diagram`、`phone-controls` 255 passed、9 skipped、2 failed。失敗的是同一項在兩個裝置：〈AI 群島入口〉仍期待機器學習島「部分開放」，該島在 #220 已經全部開放。main 自己的 E2E（run 49259248937）也失敗在同一行，和這個分支無關，已通知 coordinator。
   - **圖示改放 `public/`**（同日）：第一版放在 `src/app/`，本機沒有跑發布檢查，PR 的 CI 失敗（run 49263315087，`Runtime route exposure`）：Next.js 替那兩個圖示建了 route handler，檢查不允許任何 route handler。檢查沒有改；圖示改成 `public/` 的檔案，由 metadata 連結。照 CI 的步驟重跑：舊的建置失敗在同兩行，新的建置通過，執行期探測也通過。靜態匯出的首頁與 404 頁連到兩個檔案；`e2e/navigation.spec.ts` 在桌機與手機 Chromium、手機 WebKit、桌機 Firefox 60 passed、4 skipped，失敗的 4 項是上面那一項。一般建置 432 頁，首頁、課綱、區域頁的初始 JS 不變。
+- **併入 main `10d86d17`（#222、#223 之後，400 堂）再檢查一次**（2026-12-14）：`tsc` 0；ESLint 0 errors、12 warnings；build 432 頁；CI 的發布檢查與執行期探測在本機都通過；Vitest 288 個檔案 8,505 passed、0 failed、283 skipped；`navigation`、`curriculum`、`model-diagram` 手機 Chromium 90 passed、3 skipped，桌機 Chromium 93 passed，〈AI 群島入口〉也通過（#222 已修正）。
 
 ### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點（2026-12-12，`fix/focus`，從 main `3f2c4372` 開始，+0）
 
