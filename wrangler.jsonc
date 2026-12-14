@@ -1,0 +1,14 @@
+// INFRA-CF-01 (docs/planning/INFRA_CF_01.md): the static site (out/) on Cloudflare Workers Static Assets, the successor of
+// Pages. There is no `main`: no code runs, and requests to assets are free. Never add a secret here.
+// `wrangler deploy --env staging` is the test site, `--env production` the public one: two Workers, so a test deployment
+// cannot touch the public site. Both want the site finished first (pnpm site:build, pnpm site:finish).
+{
+  "$schema": "./tools/deploy/node_modules/wrangler/config-schema.json",
+  "name": "logic-island-unset",
+  "compatibility_date": "2026-12-08",
+  "assets": { "directory": "./out", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+  "env": {
+    "staging": { "name": "logic-island-staging", "workers_dev": true, "preview_urls": false },
+    "production": { "name": "logic-island", "workers_dev": true, "preview_urls": false }
+  }
+}

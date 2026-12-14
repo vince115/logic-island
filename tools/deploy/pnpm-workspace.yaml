@@ -1,0 +1,5 @@
+# A package of its own, not part of the site's. Neither install script is needed to upload files.
+packages: ['.']
+allowBuilds:
+  esbuild: false
+  workerd: false

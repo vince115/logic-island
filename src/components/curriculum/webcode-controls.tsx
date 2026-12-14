@@ -6,7 +6,7 @@ import { cssValue, designCss, formatValue, isHtmlFragment, isPanel, rangeText } 
 import { withLiveCss } from '@/lib/webcode/live-css';
 import { checkWebExercise, isWebCheck, mergeFiles, WEB_VIEWPORT, type DesignCategory, type TsCompiler, type WebCheck, type WebControl, type WebDesignMode, type WebDesignPanel, type WebDesignState, type WebDesignValue,
   type WebExample, type WebExercise, type WebFilesPart, type WebModulesLoader, type WebRunner, type WebStep, type WebVerdict } from '@/lib/webcode/lesson';
-import { HydrationGate } from './hydration-gate';
+import { HydrationGate, LoadingGate } from './hydration-gate';
 import type { WebDesignShell, WebTokens } from './webcode-lesson';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
@@ -180,7 +180,8 @@ function Workbench({ id, title, design, d, files, reloads, height, setup, widths
 }) {
   const hand = d.text !== undefined, { LivePage, Editor, styles: lesson } = shell;
   return <div className={styles.workbench}>
-    <div className={styles.panel}>
+    {/* Not the whole workbench: copying the CSS and the preview's width stay usable while the page loads. */}
+    <LoadingGate><div className={styles.panel}>
       <fieldset className={styles.controls} disabled={hand}>
         <legend>設計控制項</legend>
         {/* Keyed by the reloads as well: a reset also drops what was being typed into a field. */}
@@ -192,7 +193,7 @@ function Workbench({ id, title, design, d, files, reloads, height, setup, widths
           <div className={base.vizControls}><button type="button" onClick={onBack}><Undo2 size={14} aria-hidden/>回到控制項（放棄手寫的修改）</button></div>
         </div>}
       </div>
-    </div>
+    </div></LoadingGate>
     <div className={styles.preview}>
       <LivePage files={files} title={title} height={height} run={reloads} setup={setup} widths={widths} compile={compile} modules={modules} live={{ part: withLiveCss, css: d.css }} states={states}/>
     </div>
@@ -203,7 +204,7 @@ function Workbench({ id, title, design, d, files, reloads, height, setup, widths
         <CopyText text={d.css} label="複製 CSS"/>
       </div>
       {design.mode === 'advanced'
-        ? <Editor id={`${id}-css`} name="style.css" kind="CSS" label={`${title}：CSS`} value={d.css} onChange={d.write}/>
+        ? <LoadingGate><Editor id={`${id}-css`} name="style.css" kind="CSS" label={`${title}：CSS`} value={d.css} onChange={d.write}/></LoadingGate>
         // A scrolling region the keyboard can reach (and scroll); never a live region.
         : <pre className={lesson.code} tabIndex={0} aria-label={`${title}：控制項產生的 CSS`}><code>{d.css}</code></pre>}
     </details>
@@ -279,9 +280,9 @@ function DesignExampleView({ example, design, tokens, shell, compile, modules }:
     <ModeNote mode={design.mode}/>
     <Workbench id={id} title={example.title} design={design} d={d} files={example.files} reloads={reloads} height={example.height} setup={example.setup} widths={example.widths} states={example.states} shell={shell} compile={compile} modules={modules}
       onBack={() => { d.back(); setAnnounce('已回到控制項：CSS 再由控制項產生，手寫的修改已放棄。'); }}/>
-    <div className={base.vizControls}>
+    <LoadingGate><div className={base.vizControls}>
       <button type="button" onClick={() => { d.reset(); setReloads(n => n + 1); setAnnounce('已重設：控制項回到範例一開始的值，頁面重新載入。'); }}><RotateCcw size={14} aria-hidden/>重設</button>
-    </div>
+    </div></LoadingGate>
     <div aria-live="polite">{announce && <p className={lesson.note}>{announce}</p>}</div>
     <PageFiles files={example.files} tokens={tokens} shell={shell}/>
     <details className={lesson.facts}>

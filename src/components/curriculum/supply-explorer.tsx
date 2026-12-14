@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import type { ExplorerData } from '@/lib/case/supply';
 import { Stepper } from './visualizations';
+import { LoadingGate } from './hydration-gate';
 import styles from './curriculum.module.css';
 
 /*
@@ -32,7 +33,7 @@ export function SupplyExplorer({ data, title }: { data: ExplorerData; title: str
     const w = t.weeks[week];
     return `${t.label}收到 ${w.received}、到貨 ${w.arrival}、訂 ${w.order}${w.cut ? '（算出的訂單小於 0，訂 0）' : ''}、庫存 ${w.inventory}`;
   }).join('；') + '。';
-  return <section className={styles.example} aria-labelledby={`${id}-h`}>
+  return <LoadingGate><section className={styles.example} aria-labelledby={`${id}-h`}>
     <h4 id={`${id}-h`}>逐週探索器：{title}</h4>
     <p className={styles.muted}>改變資訊分享或預測方式，再一週一週往前，看每一層的訂單怎麼變。下方表格是這組設定的完整結果。</p>
     <div className={styles.vizControls}>
@@ -67,5 +68,5 @@ export function SupplyExplorer({ data, title }: { data: ExplorerData; title: str
       </table>
     </div>
     <p>這組設定下，終端需求的全距是 {run.demandRange}；{run.tiers.map(t => `${t.label}的訂單全距 ${t.range}（放大 ${t.amplification} 倍）`).join('、')}。</p>
-  </section>;
+  </section></LoadingGate>;
 }
