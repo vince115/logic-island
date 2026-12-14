@@ -334,6 +334,10 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 之後只多了圖示改放 `public/`：照 CI 的步驟開旗標建置 449 頁，發布檢查與執行期探測通過；洩題掃描 clean。
 - 沒有涵蓋：真機、正式版的 Safari 與 Firefox、螢幕閱讀器。內容沒有領域專家審閱。
 - **併入 main `d99b26d7`（#224 之後）再檢查一次**（2026-12-14，403 堂）：`tsc` 0；ESLint 0 errors、12 warnings；build 435 頁；CI 的發布檢查與執行期探測在本機通過；Vitest 289 個檔案 8,521 passed、0 failed、283 skipped。`navigation`、`curriculum`、`island-interactions`、`case-analysis`、`model-diagram`、`phone-controls`、`webcode-lessons`：手機 Chromium 353 passed、6 skipped，桌機 Chromium 356 passed、3 skipped，沒有失敗（〈AI 群島入口〉已由 #222 修正）。
+- **合併與正式站驗收**（#226，2026-12-14，main `0d3e65e2`，403 堂）：
+  - UX10、UX11、UX12、SA17、MIS08、CLD06 的個案與建模練習，加上「網站地圖只用鍵盤移動一頁」：桌機與手機 Chromium 20 passed、0 failed。
+  - 每個改過的元件各一堂（上面六堂，加上 MIS10 供應鏈、MIS07 圖表、SA10 狀態表）：個案表格在 320、375、390、1440 px 沒有一行兩個字以下的欄位，頁面沒有橫向捲動，沒有 console 錯誤。UX10 與 UX11 的手機畫面看過，地圖與表格清楚可讀。
+  - 驗收時多量了課文裡的表格，發現同樣的問題還在，是既有問題，記在 KNOWN_ISSUES。
 
 ### UX-4：UX 研究島 UX13–UX15（批次 114，2026-12-14，`ux/4-batch`，接在 `ux/3-batch` 之後，+3）
 
@@ -358,7 +362,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **瀏覽器**：
   - 手機與桌機 Chromium（`navigation`、`curriculum`、`island-interactions`、`case-analysis`、`model-diagram`、`phone-controls`、`webcode-lessons`）：359 passed、6 skipped、1 failed；362 passed、3 skipped、1 failed。失敗的是〈AI 群島入口〉，這個分支當時還沒有併入 #222。修正之後，所有用到步驟控制的 spec 再跑一次：325 與 328 passed，失敗的仍是同一項。
   - UX 研究島 15 堂 × 320、375、390、1440 px × 淺色與深色，共 120 次：沒有橫向捲動、沒有頁面的 console 錯誤。15 堂依序做完測驗並確認讀完，進度顯示 15／15「UX 研究島全部完成！」。
-  - 全部個案課程在 320、375、390 px 沒有一行兩個字以下的表格欄位；全部 406 堂課在 375 px 的 7,104 個輸入欄與選單都至少 16 px。
+  - 全部個案課程的**個案表格**（範例、練習與探索器，有自己的捲動框）在 320、375、390 px 沒有一行兩個字以下的欄位。課文裡的表格不在這次的範圍，仍有這種情形（KNOWN_ISSUES）。全部 406 堂課在 375 px 的 7,104 個輸入欄與選單都至少 16 px。
   - UX10–UX15 在手機 WebKit 與桌機 Firefox：21 passed、1 failed。失敗的是 UX15 用 Shift＋Tab 移到「重來」：WebKit 依 macOS 的預設，Tab 會跳過按鈕，UI15 與 IXD14 也是這樣（`docs/planning/CROSS_BROWSER_ACCEPTANCE.md` §4.2）。改按 Option＋Shift＋Tab，整個測試在手機與桌機 WebKit 都通過。
 - 沒有涵蓋：真機、正式版的 Safari 與 Firefox、螢幕閱讀器（只看了瀏覽器提供給輔助技術的表格結構）。內容沒有領域專家審閱。
 
