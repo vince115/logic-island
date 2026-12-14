@@ -9,6 +9,7 @@ import { clusterProblems, clusteringDoubt, elbow, elbowSpec, finalOf, kMeans, MA
 import { bestStep, derive, featureProblems, filterRanking, forwardPath, learns, trainCorrelation, type FeatureSet } from './features';
 import { BALANCES, classWeights, type Balance } from './balance';
 import { classAtOf, crossValidate, cvDoubt, cvProblems, foldAucs, foldProblems, foldsBalanceDoubt, foldsOf, betterBy, learningRows, metricsFor, cvParts, outOfFold, resampledFirst, trainedOn, type CvMetric, type CvModel, type Fold, type FoldSpec, type Scores } from './cv';
+import { deepExplorerProblems, deepQueryValue, deepShapeOf, isDeep, isDeepQuery, type DeepExplorer, type DeepQuery } from './deep';
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
 import { PARTS, prepare, prepProblems, score, splitRows, type Part, type PrepSpec } from './prep';
 import { isSeed } from '@/lib/llm/prng';
@@ -398,7 +399,8 @@ export interface ExplainExplorer {
 }
 /** How often a feature is shuffled; how many values of a number feature are asked about. */
 export const SHUFFLES = 10, DEPEND_STEPS = 14;
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer | TuneExplorer | PipeExplorer | ExplainExplorer;
+/** ENG-DL1: the deep-learning explorers (deep.ts) are among them; most of those show no dataset. */
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer | TuneExplorer | PipeExplorer | ExplainExplorer | DeepExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2, and ME7's explanations of a classifier). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer | ExplainExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin' || x.type === 'explain';
@@ -411,7 +413,7 @@ export const isClustering = (x: MlExplorer): x is ClusterExplorer | HierarchyExp
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
 /** Where an answer comes from: a computation on one of the lesson's datasets. Rows and bins count from 1, as on the page. */
-export type MlQuery = { dataset: string } & (
+export type MlQuery = DeepQuery | { dataset: string } & (
   | { of: 'rows'; where?: Condition[] }
   | { of: 'stat'; column: string; stat: Stat; where?: Condition[] }
   | { of: 'correlation'; x: string; y: string; where?: Condition[] }
@@ -656,10 +658,11 @@ export function datasetOf(c: Pick<MlLessonContent, 'datasets' | 'derived'>, id: 
 const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns', 'zero-weights', 'neighbors', 'support-rows'];
 const TEXTS: readonly MlQuery['of'][] = ['most-common', 'best-group', 'class', 'text-class', 'best-feature', 'tree-class', 'label-at', 'filter-rank', 'forward-feature', 'pca-top-feature'];
 /** Whether the query gives a number, a text or a set: known without the data. */
-export const shapeOf = (q: MlQuery): MlValue['type'] => SETS.includes(q.of) ? 'set' : TEXTS.includes(q.of) ? 'text' : 'number';
+export const shapeOf = (q: MlQuery): MlValue['type'] => isDeepQuery(q) ? deepShapeOf(q) : SETS.includes(q.of) ? 'set' : TEXTS.includes(q.of) ? 'text' : 'number';
 
 /** A query's value; throws when it names something the data does not have, or when there is no answer. */
 export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | 'derived'>): MlValue {
+  if (isDeepQuery(q)) return deepQueryValue(q, id => datasetOf(c, id));
   const d = datasetOf(c, q.dataset), unfit = checkedQuery(q);
   if (unfit.length) throw new Error(unfit.join('; '));
   const number = (value: number): MlValue => { if (!Number.isFinite(value)) throw new Error('the data gives no number'); return { type: 'number', value }; };
@@ -1213,6 +1216,7 @@ export function referenceAnswer(e: MlExercise): Record<string, string> {
 
 // ---- validation ---------------------------------------------------------------------------------------------------
 function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
+  if (isDeep(x)) return deepExplorerProblems(x, id => datasetOf(c, id));
   const problems: string[] = [];
   if (!x.title.trim() || !x.description.trim()) problems.push('needs a title and a description');
   let d: MlDataset;
@@ -1512,7 +1516,7 @@ function featureExplorerProblems(x: FeatureExplorer, base: MlDataset): string[] 
 const splitsIn = (x: unknown): PrepSpec['split'][] => !x || typeof x !== 'object' ? [] : Array.isArray(x) ? x.flatMap(splitsIn)
   : Object.entries(x).flatMap(([k, v]) => k === 'split' && v && typeof v === 'object' && 'seed' in v ? [v as PrepSpec['split']] : splitsIn(v));
 /** On a derived table whose steps learned from the training rows, a model must split the rows the same way, or its test rows would be some of those. */
-function splitProblems(x: unknown, dataset: string, c: MlLessonContent): string[] {
+function splitProblems(x: unknown, dataset: string | undefined, c: MlLessonContent): string[] {
   const set = c.derived?.find(k => k.id === dataset)?.features;
   if (!set || set.fitOn !== 'train' || !learns(set)) return [];
   const same = (s: PrepSpec['split']) => s.test === set.split.test && (s.validation ?? 0) === (set.split.validation ?? 0) && s.seed === set.split.seed;

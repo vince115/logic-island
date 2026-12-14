@@ -17,19 +17,20 @@ const openOnIsland = (islandId: string) => openIn(l => l.islandId === islandId);
 const openInRegion = (regionId: string) => openIn(l => getIsland(l.islandId)?.regionId === regionId);
 const openOnPath = (pathId: string) => getLearningPath(pathId)!.lessons.filter(id => getCatalogLesson(id)?.lessonStatus === 'complete').length;
 describe('region overview', () => {
-  it('AI 人工智慧群島: seven islands under its three groups, 160 outlined lessons; AIF complete since AIF-5, LLM open since LLM-1, GEN open since GEN-1, OPS open since OPS-1, ML complete since ML-7c, the rest planned', () => {
+  it('AI 人工智慧群島: seven islands under its three groups, 160 outlined lessons; AIF complete since AIF-5, LLM open since LLM-1, GEN open since GEN-1, OPS open since OPS-1, ML complete since ML-7c, DL open since DL-1, AG planned', () => {
     const ai = regionOverview('ai');
-    // AIF01–AIF20, since LLM-1 LLM01–LLM03, since GEN-1 GEN01–GEN02 since OPS-1 OPS01–OPS04 and since ML-1 ML01–ML04.
+    // AIF01–AIF20, since LLM-1 LLM01–LLM03, since GEN-1 GEN01–GEN02 since OPS-1 OPS01–OPS04 and since ML-1 ML01–ML04; since DL-1 DL01–DL03.
     expect(ai).toMatchObject({ name: 'AI 人工智慧群島', status: 'available', islandCount: 7, lessonCount: 160, published: openInRegion('ai'), ungrouped: [] });
     expect(ai.groups.map(g => [g.label, g.islands.map(i => i.code)])).toEqual([
       ['AI 原理與模型', ['AIF', 'ML', 'DL']], ['生成式 AI 與大型語言模型', ['LLM', 'GEN']], ['AI 應用與系統工程', ['AG', 'OPS']]]);
     for (const island of ai.groups.flatMap(g => g.islands)) {
       if (island.code === 'AIF') { expect(island.status).toBe('complete'); expect(island.href).toBe('/curriculum#island-ai-foundations'); }
       else if (island.code === 'ML') { expect(island).toMatchObject({ status: 'complete', published: openOnIsland('machine-learning'), href: '/curriculum#island-machine-learning' }); }
+      else if (island.code === 'DL') { expect(island).toMatchObject({ status: 'available', published: openOnIsland('deep-learning'), href: '/curriculum#island-deep-learning' }); }
       else if (island.code === 'LLM') { expect(island).toMatchObject({ status: 'available', published: openOnIsland('large-language-models'), href: '/curriculum#island-large-language-models' }); }
       else if (island.code === 'GEN') { expect(island).toMatchObject({ status: 'available', published: openOnIsland('generative-ai'), href: '/curriculum#island-generative-ai' }); }
       else if (island.code === 'OPS') { expect(island).toMatchObject({ status: 'available', published: openOnIsland('ai-engineering'), href: '/curriculum#island-ai-engineering' }); }
-      else { expect(island.status, island.code).toBe('planned'); expect(island).not.toHaveProperty('href'); }
+      else { expect([island.code, island.status]).toEqual(['AG', 'planned']); expect(island).not.toHaveProperty('href'); }
     }
     // The design region was all outlines (planned, no links) until UI-1 opened UI 設計島 with UI01–UI04: the region is
     // available, UI links to its syllabus, and its three planned islands still read as planned, with no links.

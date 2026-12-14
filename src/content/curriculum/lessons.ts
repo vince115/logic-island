@@ -491,6 +491,28 @@ export function mlFromBlueprint(lessonId: string, summary: string, minutes: numb
     ...(shape.python ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
 }
 /**
+ * DL-1 (2026-12-14): a lesson of the deep-learning island written from its blueprint outline (slug, title, objectives,
+ * concepts, difficulty, prerequisites), docs/curriculum/DL0_DEEP_LEARNING_CAPABILITY.md. It has the ml-explorer capability
+ * and its blueprint's own activity; one with Python (`python`) pairs it with python-code in the science environment. A
+ * lesson without a row waits for its engine stage (DE1–DE7).
+ */
+type DlShape = { activity: 'nn-forward' | 'gradient-descent'; python: boolean };
+export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
+  DL01: { activity: 'nn-forward', python: false },
+  DL02: { activity: 'nn-forward', python: false },
+  DL03: { activity: 'gradient-descent', python: false },
+};
+export function dlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = DL_SHAPES[lessonId];
+  if (!b || b.islandId !== 'deep-learning') throw new Error(`${lessonId} is not a deep learning lesson of the blueprint`);
+  if (!shape) throw new Error(`${lessonId}: no deep learning lesson shape yet`);
+  if (b.activity !== shape.activity) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: shape.python ? ['python-code', 'ml-explorer'] : ['ml-explorer'],
+    ...(shape.python ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
+}
+/**
  * CICD-0 (2026-11-23): a lesson of the devops-cicd island written from its blueprint outline (slug, title, objectives,
  * concepts, difficulty, prerequisites), docs/curriculum/CICD0_DEVOPS_CAPABILITY.md §2. Unlike the other islands, the
  * shape is chosen per lesson, because the blueprint's case-study-board needs different tools at CICD01 (DORA metrics from
@@ -1506,6 +1528,13 @@ const machineLearning: Outline[] = [
   mlFromBlueprint('ML25', '港邊市有幾百輛共享單車，今晚先檢查哪些？把整座島走一遍：先寫清楚代價與不用模型的做法，鎖起測試集再看資料，用同樣的折比較模型，調參之後依代價選門檻；測試集只開一次，發現成績比交叉驗證差也照實寫；最後交出一份說得出限制與風險、別人重做得出來的模型報告。', 90),
 ];
 
+/** DL-1 (2026-12-14): the deep-learning island's first lessons, on the ml-explorer's networks and loss surfaces (DL1A_NETWORK_SURFACE_ENGINE.md). */
+const deepLearning: Outline[] = [
+  dlFromBlueprint('DL01', '公寓的樓梯燈由兩個開關控制，一個神經元怎麼調都最多對三列。親手調權重與偏差，看它為什麼只能畫一條直線；把三個神經元接成兩層，燈就亮對了；再用咖啡店的來客數走一次前向傳播，把一整層寫成一次矩陣乘法，並數清楚網路有多少參數。', 60),
+  dlFromBlueprint('DL02', '沒有激活函數，疊五層也等於一層。比較 sigmoid、tanh、ReLU 與 GELU 的曲線和斜率，看斜率穿過十層之後剩下多少；用 softmax 把海龜、水母、魟魚的分數變成機率；最後比較均方誤差與交叉熵，看模型很有把握地答錯時，哪一種損失拉得動它。', 60),
+  dlFromBlueprint('DL03', '探測器在濁水裡靠腳下的斜率找港灣最深的地方。手算每一步，看六種學習率怎麼收斂、震盪與發散，學習率的界線又在哪裡；從不同起點走進深谷、淺谷與馬鞍；最後用渡輪的過港時間，比較一步看全部、8 列或 1 列資料的差別。', 60),
+];
+
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
 const largeLanguageModels: Outline[] = [
   llmFromBlueprint('LLM01', '以玩具模型看懂大型語言模型如何逐一預測下一個 token 生成文字，比較 greedy、temperature、top-k 與 top-p 的取樣，區分基礎模型、指令模型與推理模型，認識上下文視窗、知識截止與幻覺的限制，並判斷需求該用直接提示、RAG 或微調。', 45),
@@ -1782,7 +1811,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'machine-learning': machineLearning, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'ux-research': uxResearch, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'machine-learning': machineLearning, 'deep-learning': deepLearning, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'ux-research': uxResearch, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

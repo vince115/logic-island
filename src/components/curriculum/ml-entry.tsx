@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import type { MlDataset } from '@/lib/ml/data';
+import type { DeepExplorer } from '@/lib/ml/deep';
 import type { MlExercise, MlExplorer } from '@/lib/ml/lesson';
 import { MlExerciseBox } from './ml-exercise';
 import './ml-explorer.module.css';
@@ -47,12 +48,21 @@ const TuneExplorerView = dynamic(() => import('./tune-explorer').then(m => m.Tun
 const PipelineExplorerView = dynamic(() => import('./pipeline-explorer').then(m => m.PipelineExplorerView));
 const ExplainExplorerView = dynamic(() => import('./explain-explorer').then(m => m.ExplainExplorerView));
 
-export type MlPartProps = { explorer: MlExplorer; dataset: MlDataset } | { exercise: MlExercise };
+/** ENG-DL1 (DE1, DE2): networks, activation functions and losses, and gradient descent on a surface. */
+const NetworkExplorerView = dynamic(() => import('./network-explorer').then(m => m.NetworkExplorerView));
+const ActivationExplorerView = dynamic(() => import('./activation-explorer').then(m => m.ActivationExplorerView));
+const SurfaceExplorerView = dynamic(() => import('./surface-explorer').then(m => m.SurfaceExplorerView));
+
+export type MlPartProps = { explorer: Exclude<MlExplorer, DeepExplorer>; dataset: MlDataset } | { explorer: DeepExplorer; dataset?: MlDataset } | { exercise: MlExercise };
 
 export function MlPart(props: MlPartProps) {
   if ('exercise' in props) return <MlExerciseBox exercise={props.exercise}/>;
-  const { explorer: x, dataset } = props;
+  // A deep-learning explorer may have no dataset; every other one has (the two shapes of MlPartProps).
+  const { explorer: x } = props, dataset = props.dataset!;
   switch (x.type) {
+    case 'network': return <NetworkExplorerView explorer={x} dataset={props.dataset}/>;
+    case 'activation': return <ActivationExplorerView explorer={x}/>;
+    case 'surface': return <SurfaceExplorerView explorer={x} dataset={props.dataset}/>;
     case 'regression': return <RegressionExplorerView explorer={x} dataset={dataset}/>;
     case 'classification': return <ClassificationExplorerView explorer={x} dataset={dataset}/>;
     case 'bayes': return <BayesExplorerView explorer={x} dataset={dataset}/>;

@@ -41,6 +41,9 @@ const LESSONS = [
   'ML23', // pipeline explorer
   'ML24', // explanation explorer
   'ML25', // the capstone: six explorers of the lessons before
+  'DL01', // network explorer
+  'DL02', // activation explorer
+  'DL03', // surface explorer
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;
