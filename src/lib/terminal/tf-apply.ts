@@ -71,5 +71,5 @@ export function applyPlan(s0: FsState, c: Config, vars: ReadonlyMap<string, Valu
     if ('error' in r) errors.push(r.error);
     else if (r.value !== null) outputs[o.name] = r.value;
   }
-  return { state: saveState(s, old, { outputs: plan.destroy && failed.size ? old?.outputs ?? {} : outputs, resources: [...have.values()] }), outputs, errors, counts: countsOf(plan) };
+  return { state: saveState(s, old, { outputs, resources: [...have.values()] }), outputs, errors, counts: countsOf(plan) };
 }

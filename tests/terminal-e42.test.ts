@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { terminalContentProblems, type TerminalMachine } from '@/lib/terminal/lesson';
 import { ALL_COMMANDS, CLOUD_PROFILE, E42_COMMANDS, PROFILES, TERRAFORM_PROFILE } from '@/lib/terminal/shell';
 import { session } from './support/cloud-fixture';
@@ -33,6 +33,17 @@ describe('the terraform profile and its boundary', () => {
     expect(s.log[4].status).toBe(127);
     expect(s.log[5]).toEqual({ out: [], err: ['Terraform has no command named "plna". Did you mean "plan"?', '', 'To see all of Terraform\'s top-level commands, run:', '  terraform -help', ''], status: 1 });
     expect(s.log[6]).toEqual({ out: [], err: ['terraform：模擬環境不支援 terraform import（支援：init、fmt、validate、plan、apply、destroy、output、show、version）'], status: 1 });
+  });
+});
+
+describe('the modules of the stage', () => {
+  it('load whichever of them a page asks for first (they and shell.ts import each other)', async () => {
+    const files = import.meta.glob('../src/lib/terminal/{hcl-*,tf-*,terraform*,egret*,shell,lesson}.ts');
+    expect(Object.keys(files).length).toBeGreaterThan(20);
+    for (const [name, load] of Object.entries(files)) {
+      vi.resetModules();
+      await expect(load().then(() => 'loaded', (e: unknown) => String(e)), name).resolves.toBe('loaded');
+    }
   });
 });
 
@@ -109,8 +120,8 @@ describe('terraform fmt and validate', () => {
     expect(at(vm(VM.replace('"web-1"', 'file("nope.txt")')))[0]).toBe('Error: Invalid function argument');
   });
   it('reports a cycle', () => {
-    const cycle = 'resource "egret_vm" "a" {\n  name  = egret_vm.b.name\n  image = "ubuntu-24.04"\n  type  = "std-2"\n}\nresource "egret_vm" "b" {\n  name  = local.n\n  image = "ubuntu-24.04"\n  type  = "std-2"\n}\nlocals {\n  n = egret_vm.a.name\n}\n';
-    expect(validate({ 'main.tf': `${PROVIDER}${cycle}`, 'outputs.tf': '' }).box.join(' ')).toMatch(/^Error: Cycle: .*egret_vm\.a.*egret_vm\.b/);
+    const cycle = 'resource "egret_vm" "a" {\n  name  = egret_vm.b.name\n  image = "ubuntu-24.04"\n  type  = "std-2"\n}\nresource "egret_vm" "b" {\n  name  = local.n\n  image = "ubuntu-24.04"\n  type  = "std-2"\n}\nlocals {\n  n = egret_vm.a.name\n}\nresource "egret_static_ip" "a" {\n  vm = egret_vm.a.id\n}\n';
+    expect(validate({ 'main.tf': `${PROVIDER}${cycle}`, 'outputs.tf': '' }).box[0]).toBe('Error: Cycle: egret_vm.a, egret_vm.b');
   });
   it('names what the simulation does not have, with the line, instead of skipping it', () => {
     const one = (line: string) => validate({ 'main.tf': `${PROVIDER}\n${KEYPAIR}\n${VM.replace('  tags', `  ${line}\n  tags`)}` }).box;

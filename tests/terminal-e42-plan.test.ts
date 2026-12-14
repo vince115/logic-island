@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setTags } from '@/lib/terminal/egret-account';
 import { KEY } from './support/cloud-fixture';
 import { APPLY, edit, FILES, OUTPUTS, STATIC_IP, tf, tfLab, unbox, VM } from './support/terraform-fixture';
 
@@ -45,6 +46,7 @@ describe('a first plan and apply', () => {
     ]);
     expect(s.log[4].out).toEqual(['<h1>lighthouse web-1</h1>']);
     expect(vms(s.state)).toEqual(['web-1 std-2']);
+    for (const answer of ['y', 'YES', '']) expect(tf(FILES, INIT, `echo "${answer}" | terraform apply`).last).toMatchObject({ status: 1, out: expect.arrayContaining(['Apply cancelled.']) });
   });
   it('is idempotent: the next plan has nothing to do', () => {
     const s = tf(up, 'terraform plan', 'terraform plan -detailed-exitcode', APPLY, 'terraform plan -detailed-exitcode -var type=std-4', 'terraform plan -detailed-exitcode -var nope=1');
@@ -72,6 +74,15 @@ describe('changes', () => {
     expect(s.log[1].out.at(-1)).toBe('ip = "203.0.113.11"');
     expect(s.state.cloud!.vms[0]).toMatchObject({ id: 'vm-0001', type: 'std-4', tags: [['env', 'prod']], status: 'running' });
     expect(s.state.cloud!.vms[0].events.map(e => e.what)).toEqual(['created', 'stopped', 'resized', 'started']);
+  });
+  it('knows the public IP beforehand when the new type does not change it: a stopped VM has none, a static IP stays', () => {
+    const stopped = tf(up, 'egret vm stop web-1', 'terraform plan -var type=std-4').last.out;
+    expect(stopped).toContain('      ~ type       = "std-2" -> "std-4"');
+    expect(stopped.slice(stopped.indexOf('Terraform will perform the following actions:')).filter(l => l.includes('public_ip') || l.includes('(known after apply)'))).toEqual([]);
+    const fixed = tf({ ...FILES, 'ip.tf': STATIC_IP }, INIT, APPLY, APPLY, 'terraform plan -var type=std-4', `${APPLY} -var type=std-4`);
+    expect(fixed.log[3].out.filter(l => l.includes('(known after apply)'))).toEqual([]);
+    expect(fixed.last.out.at(-1)).toBe('ip = "198.51.100.20"');
+    expect(fixed.state.cloud!.vms[0]).toMatchObject({ type: 'std-4', staticIp: '198.51.100.20' });
   });
   it('replaces a VM when an argument cannot change in place, and says which one', () => {
     const later = edit(up, 'main.tf', FILES['main.tf'].replace('ubuntu-24.04', 'ubuntu-22.04')), s = tf(later, 'terraform plan', APPLY);
@@ -107,6 +118,7 @@ describe('changes', () => {
     expect(s.log[0].out.slice(2)).toEqual(['', 'Changes to Outputs:', '  + url = "http://203.0.113.10/"', '', 'You can apply this plan to save these new output values to the Terraform', 'state, without changing any real infrastructure.', ...NOTE]);
     expect(s.log[0].status).toBe(2);
     expect(s.log[2].out).toEqual(['http://203.0.113.10/']);
+    expect(tf({ 'main.tf': 'output "a" {\n  value = 1\n}\n' }, APPLY, 'terraform output', APPLY).log.map(l => [l.status, l.out.at(-1)])).toEqual([[0, 'a = 1'], [0, 'a = 1'], [0, 'a = 1']]);
   });
 });
 
@@ -256,6 +268,14 @@ describe('the account', () => {
     expect(unbox(wrong.err)[0]).toBe('Error: the account lighthouse-dev has no region egret-south-9');
     const s = tf(up, 'ssh -o StrictHostKeyChecking=accept-new ubuntu@203.0.113.10 hostname');
     expect(s.last.out.at(-1)).toBe('web-1');
+  });
+  it('accepts the VM of a static IP by its name too, without a change in every plan', () => {
+    const s = tf({ ...FILES, 'ip.tf': STATIC_IP.replace('egret_vm.web.id', 'egret_vm.web.name'), 'outputs.tf': '' }, INIT, APPLY, 'terraform plan');
+    expect(s.state.cloud!.addresses).toEqual([{ address: '198.51.100.20', vm: 'vm-0001' }]);
+    expect(summary(s.last.out)).toMatch(/^No changes/);
+  });
+  it('refuses new tags for a terminated VM', () => {
+    expect(setTags(tf(up, 'egret vm terminate web-1').state, 'vm-0001', [['env', 'x']])).toEqual({ error: 'vm-0001 (web-1) is terminated' });
   });
   it('keeps a static IP attached to a VM that an output names by its public IP', () => {
     const s = tf(tfLab({ ...FILES, 'ip.tf': STATIC_IP }), INIT, APPLY, 'terraform plan');

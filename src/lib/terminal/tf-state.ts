@@ -18,7 +18,6 @@ export type Reader = (name: string) => { text: string } | { error: string };
 
 const bytes = (text: string) => sha256(new TextEncoder().encode(text));
 export const hexOf = (text: string) => [...bytes(text)].map(b => b.toString(16).padStart(2, '0')).join('');
-const providerRef = `provider["${PROVIDER_SOURCE}"]`;
 
 /** Terraform's type of an output value, as the state writes it. */
 export const typeJson = (v: Value): unknown => isList(v) ? ['tuple', v.map(typeJson)] : isMap(v) ? ['object', Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeJson(x)]))] : typeof v === 'boolean' ? 'bool' : typeof v === 'number' ? 'number' : 'string';
@@ -41,7 +40,7 @@ export function stateText(s: TfState): string {
     version: 4, terraform_version: TERRAFORM_VERSION, serial: s.serial, lineage: s.lineage,
     outputs: Object.fromEntries(Object.entries(s.outputs).sort(([a], [b]) => a < b ? -1 : 1).map(([k, value]) => [k, { value, type: typeJson(value) }])),
     resources: [...s.resources].sort((a, b) => a.address < b.address ? -1 : 1).map(r => ({
-      mode: 'managed', type: r.type, name: r.name, provider: providerRef,
+      mode: 'managed', type: r.type, name: r.name, provider: `provider["${PROVIDER_SOURCE}"]`,
       instances: [{ schema_version: 0, attributes: Object.fromEntries(Object.entries(r.attrs).sort(([a], [b]) => a < b ? -1 : 1)), sensitive_attributes: [], ...r.dependencies.length ? { dependencies: r.dependencies } : {} }],
     })),
     check_results: null,
@@ -93,4 +92,5 @@ export function lockedVersion(read: Reader): string | undefined {
   const r = read(LOCK_FILE);
   return 'error' in r ? undefined : /^provider "registry\.example\/shirasagi\/egret" \{\n\s*version\s*=\s*"([\d.]+)"/m.exec(r.text)?.[1];
 }
-export const signature = hexOf('shirasagi/signing-key').slice(0, 16).toUpperCase();
+/** The made-up developer's signing key (a function: ssh.ts and this module may still be loading each other). */
+export const signature = () => hexOf('shirasagi/signing-key').slice(0, 16).toUpperCase();
