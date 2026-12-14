@@ -82,6 +82,8 @@ ML01、ML23 的藍圖活動 `pipeline-diagram` 與 ML10 的 `probability-explore
 
 ## 結案驗收（2026-12-14）
 
+協調 Session 於 2026-12-14 宣布機器學習島正式結案，依據是下面兩次正式站驗收。
+
 在正式站 https://logic-island.vince115.workers.dev 進行，分兩次。
 
 | 次 | 版本 | 範圍 | 結果 |
@@ -92,6 +94,10 @@ ML01、ML23 的藍圖活動 `pipeline-diagram` 與 ML10 的 `probability-explore
 - 第一次驗收發現一個全站問題：課程頁把部分行內程式碼的反引號直接印出來，ML 有 15 課。已在批次 115 修正，並由 `tests/load-gates.test.tsx` 檢查每一堂已發布的課。
 - 第一輪有兩類失敗來自測試設定，重跑後通過：Firefox 沒有可寫的設定資料夾；WebKit 要用 Option+Tab 才走得到按鈕。慢速載入那一項在驗收副本裡等待 30 秒，因為每個檔案都經由這台機器轉送。
 - 部署檔案的私有題庫掃描由協調 Session 執行，乾淨。
-- 沒有測：真機、螢幕閱讀器、手機 Firefox，以及其餘 20 堂的 Firefox 與 WebKit。
+- main `97794a28` 的完整 E2E（GitHub Actions run 49291859214，八個分片）：1,345 通過、0 失敗、309 略過。
+- 沒有測：
+  - 真機、螢幕閱讀器、手機 Firefox。
+  - 第一次驗收的 Firefox 與 WebKit 只涵蓋上述五堂，其餘 20 堂沒有測。
+  - 第二次（抽查）沒有跑 Firefox 與 WebKit。
 
 課程狀態與 3D 地景分離：機器學習島的 `mapState` 仍是 `'planned'`，沒有改 3D 模型、座標或 Production 旗標。
