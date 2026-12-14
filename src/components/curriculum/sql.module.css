@@ -80,7 +80,9 @@
   margin-top: 8px;
   font-size: var(--text-sm);
 }
+/* No bullets on purpose (LIST-MARKERS): a table's columns, not sentences. */
 .schemaTables ul {
+  list-style: none;
   margin: 4px 0 0;
   padding-left: 18px;
   line-height: 1.7;
@@ -162,7 +164,9 @@
 .verdict[data-ok='true'] {
   color: var(--green);
 }
+/* No numbers on purpose (LIST-MARKERS): a hidden test is called by its own number. */
 .checks {
+  list-style: none;
   margin: 8px 0 0;
   padding-left: 20px;
   font-size: var(--text-sm);

@@ -19,6 +19,16 @@
 .lesson {
   max-width: 900px;
 }
+/* LIST-MARKERS (2026-12-15): Tailwind's reset takes the marks of every list away. In a lesson they are back: 1, 2, 3
+   where the order counts, a bullet otherwise. A list that must not have them (a row of boxes, marks of its own, links)
+   says `list-style: none` itself, and e2e/lesson-lists.spec.ts knows it by name, with the reason. These two rules weigh
+   nothing, so any class wins over them. The room for the mark (padding-left) is the list's own. */
+:where(.lesson ul) {
+  list-style: disc;
+}
+:where(.lesson ol) {
+  list-style: decimal;
+}
 .catalog h1,
 .lessonHeader h1 {
   font-size: var(--text-3xl);
@@ -34,6 +44,11 @@
 .muted {
   color: var(--cur-muted);
   font-size: var(--text-sm);
+}
+/* The text version of a decision table: one rule per line. */
+figcaption.muted > ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
 }
 /* FIX-HYDRATION: the fieldset that keeps an exercise's or a quiz's controls disabled until hydrated (hydration-gate.tsx);
    it adds nothing to the layout. */
@@ -325,10 +340,14 @@
   border-radius: 4px;
   padding: 0 4px;
 }
+/* A numbered list has room for 「10.」. */
 .list {
   font-size: var(--text-md);
   line-height: 1.85;
   padding-left: 22px;
+}
+ol.list {
+  padding-left: 30px;
 }
 .concepts {
   display: flex;
@@ -363,7 +382,9 @@
   padding: 12px 16px;
   margin-top: 28px;
 }
+/* No numbers here on purpose (LIST-MARKERS): these are links to the page's sections, and a number would read as a lesson's. */
 .toc ol {
+  list-style: none;
   margin: 0;
   padding-left: 20px;
   font-size: var(--text-base);
@@ -1103,6 +1124,13 @@
 }
 .details[open] summary {
   margin-bottom: 8px;
+}
+/* Hints, common mistakes, the points of an answer; numbered: how an answer is checked, step by step. */
+.details > ul:not([class]) {
+  padding-left: 22px;
+}
+.details > ol:not([class]) {
+  padding-left: 30px;
 }
 
 /* completion and pager */
