@@ -13,12 +13,13 @@ const problems = (m: TerminalMachine) => terminalContentProblems({ machines: [m]
 const cells = (line: string) => line.trim().split(/\s{2,}/);
 
 describe('the cloud profile and its boundary', () => {
-  it('adds egret above autoscaling, and only there', () => {
+  it('adds egret above autoscaling; no profile below has it, and the stages built on cloud keep it', () => {
     expect(E41_COMMANDS).toEqual(['egret']);
     expect([...CLOUD_PROFILE.commands].filter(c => !AUTOSCALING_PROFILE.commands.includes(c))).toEqual(['egret']);
     expect(CLOUD_PROFILE.features).toEqual([...AUTOSCALING_PROFILE.features!, 'cloud']);
     expect(ALL_COMMANDS).toContain('egret');
-    for (const p of Object.values(PROFILES)) if (p !== CLOUD_PROFILE) expect(p.commands, p.id).not.toContain('egret');
+    // E42 (CLD-4): the terraform profile is cloud with one more command.
+    expect(Object.values(PROFILES).filter(p => p.commands.includes('egret')).map(p => p.id)).toEqual(['cloud', 'terraform']);
   });
   it('is "command not found" below the cloud profile, and the data and checks name E41', () => {
     const below = session({ ...cloudLab, profile: 'autoscaling', cloud: undefined }, AUTOSCALING_PROFILE, 'egret vm list');
