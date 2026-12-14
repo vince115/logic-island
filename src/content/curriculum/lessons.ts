@@ -671,7 +671,7 @@ export function opsFromBlueprint(lessonId: string, summary: string, minutes: num
  * stay planned names. Case studies, IAM decisions, storage and cost tables are case-analysis scenarios (CA1, CA2, CA7–CA9;
  * CASE_STAGES_BUILT); the VPC is a network-protocol packet journey (subnet, route table and firewall tasks); the managed
  * database and disaster recovery lessons are the database island's architecture-diagram (DB19's backup, replication and
- * failover simulations). The virtual machine and Terraform lessons need terminal engine stages that do not exist yet:
+ * failover simulations). The virtual machine and Terraform lessons need terminal engine stages of their own:
  * E41 cloud (a made-up provider's CLI over a simulated account), E42 terraform (an HCL subset with init, plan, apply and
  * destroy against it) and E43 tf-state (remote state, locking, modules, import); CLD14 needs the restore simulation's
  * recovery-time field (RTO). A lesson whose stages are not in CLOUD_STAGES_BUILT, or a lesson without a row, is refused.
@@ -698,8 +698,8 @@ export const CLD_SHAPES: Readonly<Record<string, CloudShape>> = {
   CLD14: { blueprint: 'decision-simulation', activity: 'architecture-diagram', capabilities: ['architecture-diagram'], visualization: 'none', stages: ['RTO'] },
   CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43'] },
 };
-/** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: none yet (E41–E43 and the restore simulation's RTO field come with CLD-2, CLD-4, CLD-5 and CLD-6). */
-export const CLOUD_STAGES_BUILT: readonly string[] = ['E41'];
+/** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: E41 (CLD-2) and E42 (CLD-4); E43 and the restore simulation's RTO field come with CLD-5 and CLD-6. */
+export const CLOUD_STAGES_BUILT: readonly string[] = ['E41', 'E42'];
 const CLOUD_STAGE = /^(E4[1-3]|RTO)$/;
 export function cloudFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
