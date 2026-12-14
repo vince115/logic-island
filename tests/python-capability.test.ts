@@ -8,7 +8,7 @@ import { hasProgramCode, ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS, validat
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
-import { runProcess } from './support/run-program';
+import { runProcess, startProcess } from './support/run-program';
 import { validateTerminalLessonsFirst } from './support/terminal-replays';
 
 /*
@@ -108,6 +108,15 @@ function runPython(code: string, stdin: string, seed: string) {
   try { writeFileSync(join(dir, 'main.py'), code); return runProcess('python3', [join(dir, 'main.py')], stdin, undefined, { PYTHONHASHSEED: seed }).stdout; }
   finally { rmSync(dir, { recursive: true, force: true }); }
 }
+/** The program's output under each hash seed. The runs are independent, so they go side by side. */
+async function outputsOf(code: string, stdin: string, seeds: readonly string[]) {
+  const dir = mkdtempSync(join(tmpdir(), 'logic-island-py-'));
+  try {
+    writeFileSync(join(dir, 'main.py'), code);
+    const runs = await Promise.allSettled(seeds.map(seed => startProcess('python3', [join(dir, 'main.py')], stdin, undefined, { PYTHONHASHSEED: seed })));
+    return runs.map(r => { if (r.status === 'rejected') throw r.reason; return r.value.stdout; });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
 const stdlib = (() => {
   try { return new Set(runProcess('python3', ['-c', 'import sys; print("\\n".join(sorted(sys.stdlib_module_names)))']).stdout.split('\n').filter(Boolean)); }
   catch { return undefined; }
@@ -126,9 +135,10 @@ describe('Python lessons are deterministic and use the standard library only', (
   // AIF-2 (2026-11-22): one test per program (example, solution or starter), so each run gets the usual time however
   // many Python lessons there are.
   const programs = pythonLessons.flatMap(pythonCode);
-  it.skipIf(!stdlib).each(programs)('%s prints the same output under two hash seeds and imports only the standard library', (at, code, stdin) => {
+  it.skipIf(!stdlib).each(programs)('%s prints the same output under two hash seeds and imports only the standard library', async (at, code, stdin) => {
     expect(imported(code).filter(m => !stdlib!.has(m)), at).toEqual([]);
-    expect(runPython(code, stdin, '0'), at).toBe(runPython(code, stdin, '1'));
+    const [zero, one] = await outputsOf(code, stdin, ['0', '1']);
+    expect(zero, at).toBe(one);
   });
   it('covers every python-code lesson', () => {
     expect(pythonLessons.length).toBeGreaterThanOrEqual(5);

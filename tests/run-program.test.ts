@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ProgramError, runProcess } from './support/run-program';
+import { ProgramError, runProcess, startProcess } from './support/run-program';
 
 // Phase F.1c: the program runner of the code tests (tests/support/run-program.ts).
 const node = (code: string, stdin?: string, timeoutMs?: number) => runProcess(process.execPath, ['-e', code], stdin, timeoutMs);
@@ -53,5 +55,29 @@ describe('program runner (F.1c)', () => {
     const done = node('console.log(1)');
     expect(alive(done.pid)).toBe(false);
     expect(() => node('console.error("bad input"); process.exit(3)')).toThrow(/exit 3\nbad input/);
+  });
+});
+
+// GEN-3: the same runner without blocking, for two independent runs side by side. The same protections.
+describe('program runner, not blocking', () => {
+  const start = (code: string, stdin?: string, timeoutMs?: number, env?: Record<string, string>) => startProcess(process.execPath, ['-e', code], stdin, timeoutMs, env);
+  it('gives the input as a file, the variables and the whole output, as the blocking one does', async () => {
+    const big = `${'x'.repeat(400_000)}\n`;
+    expect((await start(READ_ALL, big)).stdout).toBe(node(READ_ALL, big).stdout);
+    expect((await start(READ_ALL)).stdout.trim()).toBe('""');
+    expect((await start('console.log(process.env.SEED, "學")', '', undefined, { SEED: '7' })).stdout).toBe('7 學\n');
+  });
+  it('runs two at the same time', async () => {
+    // Each waits until the other has begun, so one after the other would never end.
+    const wait = (me: string, other: string) => `const fs = require("fs"), d = process.env.MEET; fs.writeFileSync(d + "/${me}", ""); const t = setInterval(() => { if (fs.existsSync(d + "/${other}")) { clearInterval(t); console.log("${me}"); } }, 5);`;
+    const dir = mkdtempSync(join(tmpdir(), 'logic-island-meet-'));
+    try { expect((await Promise.all([start(wait('a', 'b'), '', 4_000, { MEET: dir }), start(wait('b', 'a'), '', 4_000, { MEET: dir })])).map(r => r.stdout)).toEqual(['a\n', 'b\n']); }
+    finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  it('kills a program that runs too long, and reports a failed one and a missing one', async () => {
+    const late = await start('setInterval(() => {}, 1000)', '', 300).then(() => undefined, (e: ProgramError) => e);
+    expect(late).toBeInstanceOf(ProgramError); expect(late!.timedOut).toBe(true); expect(alive(late!.pid!)).toBe(false);
+    await expect(start('console.error("bad input"); process.exit(3)')).rejects.toThrow(/exit 3\nbad input/);
+    await expect(startProcess('no-such-program-here', [])).rejects.toThrow(/ENOENT/);
   });
 });
