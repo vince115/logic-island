@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   // going back to an earlier value, brings the old names back, and the fault with them. Change it, to the date of the change,
   // only when browsers hold wrong answers for the present names again: every visitor then downloads every file once more.
   outputHashSalt: '2026-12-15',
+  // INFRA-CF-02: the workflow builds what is online once more for its files. With the commit as build id, both builds agree.
+  ...(process.env.LOGIC_ISLAND_SITE_COMMIT ? { generateBuildId: () => process.env.LOGIC_ISLAND_SITE_COMMIT! } : {}),
   // T.3J (docs/exam-system/34): the private question bank is read from disk at build time, never shipped with a route.
   outputFileTracingExcludes: { '*': ['private/**'] },
   // FE-0 (W11, docs/curriculum/FE0_FRONTEND_CAPABILITY.md): the TypeScript library declarations the lesson pages' compiler
