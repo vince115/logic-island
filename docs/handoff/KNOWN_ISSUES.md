@@ -64,7 +64,7 @@
   - 原因：名牌用 CSS `transform` 從海岸往外移（`.hexLabelCompact[data-side]`），但外層的透明方框留在原位，仍然接收滑鼠事件，擋住下面的地圖。
   - 範圍：五座島各一塊，大小和名牌相同（約 105–129 × 32 px）。只在桌機 1440×1000 的首頁量過，其他頁面與手機沒有量。
   - 名牌本身、清單與其餘的陸地都正常。`e2e/home-databases.spec.ts` 的滑鼠測試避開這幾塊，所以不會發現它。
-- （2026-12-12，issue #36 調查時發現，**既有，未修正**）網站沒有 favicon。完整版 Chrome 載入時會有一個 `/favicon.ico` 404 的 console 錯誤；E2E 用的精簡版 Chromium 不會請求它，所以測不到。
+- （2026-12-12，issue #36 調查時發現；**2026-12-14 已隨 ENG-MD7 修正**）網站沒有 favicon，完整版 Chrome 載入時有一個 `/favicon.ico` 404 的 console 錯誤（E2E 用的精簡版 Chromium 不請求它，所以測不到）。現在有 `public/favicon.ico`（16、32、48 px）與 `public/icon.svg`，用頁首既有的品牌圖形與強調色，沒有新的外部資源，由 `src/app/layout.tsx` 的 metadata 連結。不能放在 `src/app/`：Next.js 會替那裡的圖示建 route handler，發布檢查（`trials:preflight`）不允許任何 route handler。`tests/site-icon.test.tsx` 檢查圖形與頁首相同，`e2e/navigation.spec.ts` 檢查首頁、課程頁與 404 頁連到它，而且都載得到。
 - （2026-12-12，SA09 的調查發現；**圖的部分已由 FIX-HYDRATION 在 `globals.css` 修正，HTML 元素維持原規則**，前後量測見 TESTING_STATUS〈FIX-HYDRATION〉）`src/app/globals.css` 的減少動態效果規則給每個元素 0.01 ms、所有屬性的轉場。改變之後、下一個畫面之前量位置或大小的程式（包括測試）會讀到舊的值；SVG 的方框、圓與路徑都是這樣。建模圖與 ER 圖（`.erSvg`）已在 `db-activities.module.css` 關掉，導覽列本來就自己關掉（`nav.module.css`）；其他探索器的圖表仍會晚一個畫面。學習者看不出來（一個畫面），但量幾何的測試可能偶發失敗。
   - FIX-HYDRATION 在 `globals.css` 加一條：減少動態時，SVG（`svg` 與裡面的所有元素）的轉場時間是 `0s`。圖裡的方框、圓與線改變之後立刻到位，不再產生轉場。動畫與其他規則沒有改。`.erSvg` 自己的規則保留（現在多餘，但無害）。
   - HTML 元素仍是 0.01 ms。原本把所有元素統一改成 `0s`，但完整 E2E 發現 3D 候選頁的 D.3-5b（「旋轉中點名牌」那一步）因此失敗，main 通過（兩個建置各跑兩次，結果相同）。原因：地圖旋轉時島名牌每個畫面都被移動，0.01 ms 的轉場讓它每兩個畫面才移動一次（相鄰畫面位置相同：main 89 組中 45 組，統一改成 0s 之後 0 組）。Playwright 只點連續兩個畫面位置相同的元素，所以那一步只在舊規則下點得到。
@@ -113,7 +113,7 @@
   - （FIX-HYDRATION 量測時發現，**既有，未修正**；coordinator 2026-12-12 決定不放進 FIX-LOAD-GATES）FE15 在手機載入時，範例區（範例的說明、「瀏覽器建立的 DOM 樹」「事實」「動手改這個範例」）偶爾讓版面位移 0.26～0.50（main 20 次中 5 次），每次也有 0.018。和水合說明無關。量測見 TESTING_STATUS〈FIX-HYDRATION〉。
     - 另一個證據（2026-12-12，手機 WebKit，MOB09）：載入約 0.6 秒時，上方的預覽還在長到最後的高度，頁面的捲動位置從 33,412 變成 33,496 px；同一時刻對準「檢查」的一下落在 84 px 之外的 sw.js 編輯器，檢查沒有開始。13 次中 1 次（另外 12 次，修正前後的建置各 6 次，都正常）。學習者在載入的第一秒點按也可能點到旁邊。
   - 測試不改成等待水合，否則會蓋住這個缺口；練習修好之後，Playwright 的 `fill`、`click` 會等控制項可以用，這是產品的行為（學習者也要等）。WebKit 的 WEB15、FE01 這一步的結果見 TESTING_STATUS〈FIX-HYDRATION〉；A08–A10 已由 FIX-LOAD-GATES 處理。
-- （2026-12-12，#210 合併後 main 的 E2E 發現，`fix/check-turns`）（**尚未標為已解決**：等這個 PR 合併、main 的 E2E 在桌機與手機都通過之後才標）**FE15 第五關的「檢查」在 E2E 逾時，答案是正確的**（`preview-focus.spec.ts`，CPU 降速 6 倍，GitHub）。
+- （2026-12-12，#210 合併後 main 的 E2E 發現，`fix/check-turns`）（**2026-12-14 已解決**，coordinator 依 main 的完整 E2E〔run 49253604710，`afc47a72`〕與正式站驗收標記，見 TESTING_STATUS〈FIX-CHECK-TURNS〉）**FE15 第五關的「檢查」在 E2E 逾時，答案是正確的**（`preview-focus.spec.ts`，CPU 降速 6 倍，GitHub）。
   - 直接原因在測試：它用 `expect(…).toBeVisible()` 等結果，Playwright 1.64.1 在條件成立之前，每看一次就替整頁做一份無障礙快照，用的是檢查也需要的那條執行緒。GitHub 上改用 `waitFor` 的同一項測試，桌機與手機各 16 次全部通過，修正前的程式也是。證據在 TESTING_STATUS〈FIX-CHECK-TURNS〉。
   - 查的時候找到真的問題，都已修正：慢的裝置上，課程自己的測試用完真實時間（每個 2 秒、全部 4 秒）會被算成「失敗」，正確答案因此「還沒通過」，要求「測試抓到錯誤」的項目則被算成抓到；檢查時頁面上的其他預覽仍在載入，佔掉檢查的時間（本機降速 30 倍，5 次中 2 次逾時）；學習者自己的程式把工作用 `MessageChannel` 切成小段、做了約 1 秒以上時，會被誤判為「等不到」。
   - 現在逾時一律寫「沒有檢查完」，不算通過也不算未通過。所有上限都沒有調高。

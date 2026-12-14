@@ -4,6 +4,7 @@ import { dfdLevel, dfdNumbers, dfdWho } from './dfd';
 import { groupMap, nodeMap } from './graph';
 import { kindLabel, profileOf, quote, spaced } from './profiles';
 import { sequenceLines } from './sequence-text';
+import { siteMapLines } from './sitemap';
 import type { ModelContext, ModelDiagram, ModelEdge, ModelNode } from './types';
 
 /*
@@ -15,7 +16,8 @@ import type { ModelContext, ModelDiagram, ModelEdge, ModelNode } from './types';
  * other diagrams a DFD's level and numbers come from. MD3: a class says its members, and an association how many of
  * each end correspond to one of the other. MD4: a sequence diagram's is sequence-text.ts's. MD5: a state machine also
  * says which events each state ignores; its state table is drawn beside this text (model-state-view.tsx). MD6: a C4
- * diagram starts with which of the two views it is, and a layer says where it stands.
+ * diagram starts with which of the two views it is, and a layer says where it stands. MD7: a site map's pages are listed
+ * level by level (sitemap.ts).
  */
 
 /** MD2: an exclusive split's branch without a condition (its default flow). */
@@ -38,6 +40,7 @@ export function describeModel(d: ModelDiagram, violations: ReadonlyMap<string, r
   if (d.notation === 'sequence') return sequenceLines(d, violations).map(x => x.text);
   const p = profileOf(d), nodes = nodeMap(d), groups = groupMap(d), numbers = dfdNumbers(d, ctx);
   const mark = (id: string) => violations.get(id)?.length ? `（違反：${violations.get(id)!.join('；')}）` : '';
+  if (d.notation === 'sitemap') return siteMapLines(d, mark).map(spaced);
   const who = (n: ModelNode | undefined, id: string) => n ? `${kindLabel(p, n.kind)}${numbers.has(n.id) ? ` ${numbers.get(n.id)}` : ''}${quote(n.name)}` : quote(id);
   const lines: string[] = [...dfdHeading(d, ctx), ...c4Heading(d, ctx)];
   for (const g of d.groups ?? []) {

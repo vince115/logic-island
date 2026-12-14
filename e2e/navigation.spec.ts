@@ -89,6 +89,22 @@ test('完整課綱開頭的簡介：Think · Visualize · Code，從 F01 開始�
   await expect(page).toHaveURL(`/curriculum/${F01.slug}`);
 });
 
+// 2026-12-14: the site had no icon, so every full browser logged a 404 for /favicon.ico (KNOWN_ISSUES); the small Chromium
+// these tests use does not ask for it by itself.
+test('網站圖示：首頁、課程頁與 404 頁都連到圖示，兩個檔案都讀得到，/favicon.ico 不再是 404', async ({ page, request }) => {
+  for (const path of ['/', `/curriculum/${F01.slug}`, '/nowhere']) {
+    await page.goto(path);
+    const icons = await page.locator('head link[rel="icon"]').evaluateAll(all => all.map(l => (l as HTMLLinkElement).getAttribute('href')!));
+    expect(icons.map(h => h.split('?')[0]).sort(), path).toEqual(['/favicon.ico', '/icon.svg']);
+    for (const href of icons) {
+      const res = await request.get(href);
+      expect(res.status(), href).toBe(200);
+      expect(res.headers()['content-type'], href).toMatch(href.startsWith('/icon.svg') ? /^image\/svg\+xml/ : /^image\/(x-icon|vnd\.microsoft\.icon)/);
+    }
+  }
+  expect((await request.get('/favicon.ico')).status()).toBe(200);
+});
+
 test('404 頁指向完整課綱與互動實驗島', async ({ page }) => {
   const res = await page.goto('/no-such-page');
   expect(res?.status()).toBe(404);
