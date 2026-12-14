@@ -1,7 +1,7 @@
 import { mulberry32 } from '@/lib/llm/prng';
 import { forward, type NetSpec } from './net';
 import { exp, normal } from './strict';
-import { addGradient, drawNet, noGradient, pullBack, scaled, updated, type Gradient } from './train';
+import { drawNet, noGradient, pullInto, scaled, updated, type Gradient } from './train';
 
 /*
  * GE1 (ENG-GEN2, docs/curriculum/GEN2_GENERATIVE_ENGINES.md): small pictures squeezed into two numbers and drawn again.
@@ -43,22 +43,28 @@ export function costs(c: Coder, pictures: readonly Picture[]): { redraw: number;
 }
 /** The slopes of one picture's cost by the weights of both halves. `draw` is the normal draw for each number of the code. */
 export function pictureGradient(c: Coder, pixels: readonly number[], beta: number, draw: readonly number[]): { encoder: Gradient; decoder: Gradient; cost: number } {
+  const encoder = noGradient(c.encoder), decoder = noGradient(c.decoder); return { encoder, decoder, cost: addPicture(encoder, decoder, c, pixels, beta, draw) };
+}
+/** The same slopes added into the two sums, in place; gives back the cost. */
+function addPicture(encoder: Gradient, decoder: Gradient, c: Coder, pixels: readonly number[], beta: number, draw: readonly number[]): number {
   const up = forward(c.encoder, pixels), mean = up.output.slice(0, LATENT), logs = up.output.slice(LATENT), spread = logs.map(v => exp(v / 2));
   const z = mean.map((m, i) => c.cloudy ? m + spread[i] * draw[i] : m), down = forward(c.decoder, z), out = down.output;
-  const back = pullBack(c.decoder, z, down, out.map((a, i) => 2 * (a - pixels[i]) * a * (1 - a)));
-  const signal = c.cloudy ? [...back.input.map((s, i) => s + beta * mean[i]), ...back.input.map((s, i) => s * spread[i] * draw[i] / 2 + beta * (exp(logs[i]) - 1) / 2)] : back.input;
-  return { decoder: back.gradient, encoder: pullBack(c.encoder, pixels, up, signal).gradient, cost: squares(out, pixels) + (c.cloudy ? beta * divergence(mean, logs) : 0) };
+  const back = pullInto(decoder, c.decoder, z, down, out.map((a, i) => 2 * (a - pixels[i]) * a * (1 - a))).input;
+  pullInto(encoder, c.encoder, pixels, up, c.cloudy ? [...back.map((s, i) => s + beta * mean[i]), ...back.map((s, i) => s * spread[i] * draw[i] / 2 + beta * (exp(logs[i]) - 1) / 2)] : back);
+  return squares(out, pixels) + (c.cloudy ? beta * divergence(mean, logs) : 0);
 }
 export interface Coding { coder: Coder; redraws: number[]; divergences: number[]; /** The numbers ran away: the last cost is no number, or far above the first. */ diverged: boolean; done: boolean; go: (passes: number) => void }
 export function coding(pictures: readonly Picture[], spec: CoderSpec): Coding {
   const next = mulberry32(spec.seed + 2), order = pictures.map((_, i) => i), start = drawCoder(pictures[0].pixels.length, spec), first = costs(start, pictures);
   const t: Coding = { coder: start, redraws: [first.redraw], divergences: [first.divergence], diverged: false, done: false, go(passes) {
     for (let p = 0; p < passes && !t.done; p++) {
+      // The steps shrink evenly towards the end, or the draws would keep the costs jumping and the last pass would be a matter of luck.
+      const rate = spec.rate * (1 - (t.redraws.length - 1) / spec.epochs);
       for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
       for (let from = 0; from < order.length; from += spec.batch) {
         const rows = order.slice(from, from + spec.batch), up = noGradient(t.coder.encoder), down = noGradient(t.coder.decoder);
-        for (const i of rows) { const g = pictureGradient(t.coder, pictures[i].pixels, spec.beta ?? 0, Array.from({ length: LATENT }, () => t.coder.cloudy ? normal(next) : 0)); addGradient(up, g.encoder); addGradient(down, g.decoder); }
-        t.coder = { ...t.coder, encoder: updated(t.coder.encoder, scaled(up, 1 / rows.length), spec.rate), decoder: updated(t.coder.decoder, scaled(down, 1 / rows.length), spec.rate) };
+        for (const i of rows) addPicture(up, down, t.coder, pictures[i].pixels, spec.beta ?? 0, Array.from({ length: LATENT }, () => t.coder.cloudy ? normal(next) : 0));
+        t.coder = { ...t.coder, encoder: updated(t.coder.encoder, scaled(up, 1 / rows.length), rate), decoder: updated(t.coder.decoder, scaled(down, 1 / rows.length), rate) };
       }
       const now = costs(t.coder, pictures); t.redraws.push(now.redraw); t.divergences.push(now.divergence); t.diverged = !(now.redraw + now.divergence <= OUT_OF_CONTROL * (1 + first.redraw + first.divergence)); t.done = t.diverged || t.redraws.length > spec.epochs;
     }

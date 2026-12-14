@@ -50,6 +50,10 @@ describe('the latent space', () => {
     const [a, b, c] = [0, 0.1, 1].map(beta => { const t = coding(pictures, { ...spec, beta, rate: 0.1, epochs: 600 }); t.go(600); expect(t.diverged).toBe(false); return costs(t.coder, pictures); });
     expect(a.divergence).toBeGreaterThan(b.divergence); expect(b.divergence).toBeGreaterThan(c.divergence); expect(a.redraw).toBeLessThan(c.redraw); expect(b.redraw).toBeLessThan(c.redraw);
   });
+  it('settles: the steps shrink to nothing, so the last passes agree although every pass draws again', () => {
+    const t = coding(pictures, { ...spec, rate: 0.1, epochs: 600 }); t.go(600); const spread = (l: number[]) => Math.max(...l) - Math.min(...l), costly = t.redraws.map((r, i) => r + t.divergences[i]);
+    expect(spread(costly.slice(-6))).toBeLessThan(spread(costly.slice(290, 310)) / 5);
+  });
   it('stops when the numbers run away', () => { const t = coding(pictures, { ...spec, beta: 5 }); t.go(200); expect([t.diverged, t.done]).toEqual([true, true]); expect(t.redraws.length).toBeLessThan(201); });
 });
 

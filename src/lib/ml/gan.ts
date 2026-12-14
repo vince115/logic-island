@@ -1,7 +1,7 @@
 import { mulberry32 } from '@/lib/llm/prng';
 import { activate, forward, type NetSpec } from './net';
 import { log, normal } from './strict';
-import { addGradient, drawNet, noGradient, pullBack, scaled, updated, type Gradient } from './train';
+import { drawNet, noGradient, pullBack, pullInto, scaled, updated, type Gradient } from './train';
 
 /*
  * GE2 (ENG-GEN2, docs/curriculum/GEN2_GENERATIVE_ENGINES.md): two networks trained against each other on one number. The
@@ -25,14 +25,17 @@ export const judge = (g: Gan, x: number, kind = 0) => forward(g.discriminator, t
 const soft = (x: number) => x > 0 ? x - log(activate('sigmoid', x)) : -log(1 - activate('sigmoid', x));
 
 /** One example for the discriminator: its loss and slopes. */
-export function judgeGradient(d: NetSpec, x: readonly number[], real: boolean): { loss: number; gradient: Gradient } {
-  const run = forward(d, x), score = run.layers[run.layers.length - 1].sums[0];
-  return { loss: real ? soft(-score) : soft(score), gradient: pullBack(d, x, run, [run.output[0] - (real ? 1 : 0)]).gradient };
-}
+export function judgeGradient(d: NetSpec, x: readonly number[], real: boolean): { loss: number; gradient: Gradient } { const gradient = noGradient(d); return { loss: addJudged(gradient, d, x, real), gradient }; }
 /** One draw for the generator: the slope goes back through the discriminator, whose weights stay, and then through the generator. */
-export function makeGradient(g: Gan, z: number, kind: number): { loss: number; gradient: Gradient } {
+export function makeGradient(g: Gan, z: number, kind: number): { loss: number; gradient: Gradient } { const gradient = noGradient(g.generator); return { loss: addMade(gradient, g, z, kind), gradient }; }
+// The same two, their slopes added into a sum in place; they give back the loss.
+function addJudged(sum: Gradient, d: NetSpec, x: readonly number[], real: boolean): number {
+  const run = forward(d, x), score = run.layers[run.layers.length - 1].sums[0];
+  pullInto(sum, d, x, run, [run.output[0] - (real ? 1 : 0)]); return real ? soft(-score) : soft(score);
+}
+function addMade(sum: Gradient, g: Gan, z: number, kind: number): number {
   const seed = told(z, kind, g.kinds), run = forward(g.generator, seed), x = told(run.output[0], kind, g.kinds), seen = forward(g.discriminator, x), score = seen.layers[seen.layers.length - 1].sums[0];
-  return { loss: soft(-score), gradient: pullBack(g.generator, seed, run, [pullBack(g.discriminator, x, seen, [seen.output[0] - 1]).input[0]]).gradient };
+  pullInto(sum, g.generator, seed, run, [pullBack(g.discriminator, x, seen, [seen.output[0] - 1]).input[0]]); return soft(-score);
 }
 export interface Duel { gan: Gan; /** Before each round's steps. */ losses: { generator: number; discriminator: number }[]; diverged: boolean; done: boolean; go: (rounds: number) => void }
 export function duel(real: readonly Real[], spec: GanSpec): Duel {
@@ -43,13 +46,13 @@ export function duel(real: readonly Real[], spec: GanSpec): Duel {
         const sum = noGradient(t.gan.discriminator); let loss = 0;
         for (let i = 0; i < spec.batch; i++) {
           const a = real[Math.floor(next() * real.length)], kind = spec.kinds ? Math.floor(next() * spec.kinds) : 0;
-          for (const g of [judgeGradient(t.gan.discriminator, told(a.value, a.kind, spec.kinds), true), judgeGradient(t.gan.discriminator, told(make(t.gan, normal(next), kind), kind, spec.kinds), false)]) { addGradient(sum, g.gradient); loss += g.loss / spec.batch; }
+          loss += addJudged(sum, t.gan.discriminator, told(a.value, a.kind, spec.kinds), true) / spec.batch; loss += addJudged(sum, t.gan.discriminator, told(make(t.gan, normal(next), kind), kind, spec.kinds), false) / spec.batch;
         }
         if (!look) now.discriminator = loss;
         t.gan = { ...t.gan, discriminator: updated(t.gan.discriminator, scaled(sum, 1 / spec.batch), spec.rates[1]) };
       }
       const sum = noGradient(t.gan.generator);
-      for (let i = 0; i < spec.batch; i++) { const g = makeGradient(t.gan, normal(next), spec.kinds ? Math.floor(next() * spec.kinds) : 0); addGradient(sum, g.gradient); now.generator += g.loss / spec.batch; }
+      for (let i = 0; i < spec.batch; i++) now.generator += addMade(sum, t.gan, normal(next), spec.kinds ? Math.floor(next() * spec.kinds) : 0) / spec.batch;
       t.gan = { ...t.gan, generator: updated(t.gan.generator, scaled(sum, 1 / spec.batch), spec.rates[0]) };
       t.losses.push(now); t.diverged = !Number.isFinite(now.generator + now.discriminator); t.done = t.diverged || t.losses.length >= spec.rounds;
     }

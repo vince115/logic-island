@@ -99,7 +99,7 @@ export type GenerateQuery =
   /** Part of the way from one number to another: 0 the first, 1 the second. */
   | { of: 'between'; from: number; to: number; share: number; dataset?: undefined }
   /** What a training ends with: the cost of redrawing, the divergence, or how far new pictures are from the nearest example. */
-  | { of: 'latent-end'; pictures: Drawn[]; choices: LatentChoices; beta: number | null; what: 'redraw' | 'divergence' | 'new'; dataset?: undefined }
+  | { of: 'latent-end'; pictures: Drawn[]; choices: LatentChoices; beta: number | null; what: 'redraw' | 'divergence' | 'total' | 'new'; dataset?: undefined }
   /** The two losses from the discriminator's answers: for real ones and for made ones. */
   | { of: 'judge-loss'; real: number[]; made: number[]; dataset?: undefined }
   | { of: 'make-loss'; made: number[]; dataset?: undefined }
@@ -143,7 +143,8 @@ export function generateQueryValue(q: GenerateQuery, dataset: (id: string) => Ml
     case 'latent-end': {
       sound([...drawnProblems(q.pictures), ...choiceProblems(q.choices, q.pictures.length)]);
       const pictures = picturesOf(q.pictures), t = once(['latent', q.pictures, q.choices, q.beta], () => ended(coding(pictures, coderSpec(q.choices, q.beta, q.choices.seed)), q.choices.epochs));
-      return number(q.what === 'redraw' ? t.redraws[t.redraws.length - 1] : q.what === 'divergence' ? t.divergences[t.divergences.length - 1] : meanNearest(t.coder, pictures, q.choices.seed));
+      const redraw = t.redraws[t.redraws.length - 1], divergence = t.divergences[t.divergences.length - 1];
+      return number(q.what === 'redraw' ? redraw : q.what === 'divergence' ? divergence : q.what === 'total' ? redraw + (q.beta ?? 0) * divergence : meanNearest(t.coder, pictures, q.choices.seed));
     }
     case 'judge-loss': sound([...chances(q.real), ...chances(q.made)]); return number(meanLog(q.real) + meanLog(q.made.map(p => 1 - p)));
     case 'make-loss': sound(chances(q.made)); return number(meanLog(q.made));

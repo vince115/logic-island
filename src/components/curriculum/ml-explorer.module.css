@@ -711,6 +711,7 @@
   width: 100%;
   max-width: 132px;
   height: auto;
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
 }
 .board {

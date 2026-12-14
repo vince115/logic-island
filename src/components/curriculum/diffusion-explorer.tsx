@@ -27,7 +27,7 @@ export function DiffusionExplorerView({ explorer: x }: { explorer: DiffusionExpl
   return <ExplorerFrame kind="diffusion" {...x} labels={VIEW_LABEL} view={view} setView={setView} restore={() => setPicks(first)}>
     <ToyNote/>
     <div className={styles.controls}>
-      {view !== 'schedules' && x.schedules.length > 1 && <Choose label="雜訊排程" value={picks.schedule} options={x.schedules.map(s => ({ id: s, label: SCHEDULE_LABEL[s] }))} set={s => set('schedule')(s as ScheduleName)}/>}
+      {view !== 'schedules' && view !== 'counts' && x.schedules.length > 1 && <Choose label="雜訊排程" value={picks.schedule} options={x.schedules.map(s => ({ id: s, label: SCHEDULE_LABEL[s] }))} set={s => set('schedule')(s as ScheduleName)}/>}
       {one && <Choose label="範例" value={String(picks.example)} options={source.examples.map((_, i) => ({ id: String(i), label: nameOf(x, i) }))} set={i => set('example')(Number(i))}/>}
       {view === 'steps' && x.steps.length > 1 && <Choose label="一共走幾步" value={String(picks.steps)} options={inOrder(x.steps).map(s => ({ id: String(s), label: `${s} 步` }))} set={s => set('steps')(Number(s))}/>}
       {(view === 'steps' || view === 'counts') && x.stirs.length > 1 && <Choose label="每一步要不要加新雜訊" value={String(picks.stir)} options={x.stirs.map(s => ({ id: String(s), label: s === 0 ? '不加（DDIM）' : s === 1 ? '加（DDPM）' : `加 ${s} 倍` }))} set={s => set('stir')(Number(s))}/>}
@@ -84,7 +84,7 @@ function Steps({ x, source, levels, picks }: Props) {
     <Range label="走到第幾步" shown={`${at}／${picks.steps}`} min={0} max={picks.steps} value={at} set={setAt}/>
     <div className={base.vizControls}><button type="button" disabled={last} onClick={() => setAt(at + 1)}><StepForward size={14} aria-hidden/>下一步</button><button type="button" disabled={last} onClick={() => setAt(stops.length - 1)}>走到底</button><button type="button" disabled={!at} onClick={() => setAt(0)}>回到純雜訊</button></div>
     <Scene x={x} now={s.values} clean={s.guess?.clean} trail={stops.slice(0, at + 1).map(p => p.values)} nowName={last ? '最後的結果' : at ? '目前的樣子' : '純雜訊'}/>
-    <p className={styles.note} role="status" aria-live="polite">{last ? <>走完 {picks.steps} 步。{placeText(s.values) ? <>{placeText(s.values)}離最近的範例 <strong>{num(nearestExample(source, s.values))}</strong>。</> : <>最像範例「<strong>{closest(x, source, s.values)}</strong>」。</>}</> : <>第 {at} 步，在第 <strong>{s.level}</strong> 級：{levelText(level)}。{placeText(s.values)}</>}</p>
+    <p className={styles.note} role="status" aria-live="polite">{last ? <>走完 {picks.steps} 步。{placeText(s.values) ? <>停在 {placeText(s.values)}，離最近的範例 <strong>{num(nearestExample(source, s.values))}</strong>。</> : <>最像範例「<strong>{closest(x, source, s.values)}</strong>」。</>}</> : <>第 {at} 步，在第 <strong>{s.level}</strong> 級：{levelText(level)}。{placeText(s.values) && <>目前在 {placeText(s.values)}。</>}</>}</p>
     {s.guess && <Table name="這一步猜是哪一個" head={['範例', '可能性']} rows={sharesOf(x, source, s.guess.shares).map(k => [k.name, percent(k.share)])}/>}
   </>;
 }
