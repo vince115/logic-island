@@ -262,12 +262,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`lesson-page.tsx`（表格改用新的 `text-table.tsx`）、`column-width.ts`、`curriculum.module.css`（新的 `.squeezable`）。新增 `tests/text-table-width.test.tsx`、`e2e/text-tables.spec.ts`。
   - 其他工作線要注意：會捲動的課文表格現在是有名稱的 `region`（「表格：…（可左右捲動）」）。用 `getByRole('region')` 找個案表格的測試要寫明名稱。`e2e/case-analysis.spec.ts` 的表格檢查原本把所有 `region` 裡的表都當成個案表格，已改成只選個案表格，標準不變。
 
-### LIST-MARKERS：課文的清單顯示編號與項目符號
+### LIST-MARKERS：課程頁的清單顯示編號與項目符號
 
-- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併，排在 CLD-3b 之後。
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併，排在 CLD-3b 之後。範圍由 coordinator 於 2026-12-15 決定（加上完成標準、圖表文字版、提示、常見錯誤、參考解答、限制、事實）。
 - 分支與 worktree：`fix/list-markers`，從 main `284a5c5d`（409 堂）開始，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
-- 共用檔案：只有 `curriculum.module.css` 的 `.list`。新增 `e2e/lesson-lists.spec.ts`（每座島自動抽一堂，新課不用登記）。
-- 其他工作線要注意：課文用 `ordered: true` 的清單現在會顯示 1、2、3。項目的文字不要再自己寫編號；沒有先後的清單不要設 `ordered`。
+- 共用檔案：`curriculum.module.css`、`db-activities.module.css`、`devops-explorer.module.css`、`sql.module.css`（只有清單的樣式）。新增 `e2e/lesson-lists.spec.ts`。
+- 其他工作線要注意：
+  - 課程頁的清單現在預設有記號。課文用 `ordered: true` 的清單會顯示 1、2、3，項目的文字不要再自己寫編號；沒有先後的清單不要設 `ordered`。
+  - 新元件的清單若不該有記號（方框、圖例、自帶編號），請在樣式寫 `list-style: none`，並在 `e2e/lesson-lists.spec.ts` 的 `UNMARKED` 加一行理由，否則測試會失敗。
 
 ### FIX-HYDRATION：練習與觀念測驗在水合之前停用（第一個 PR）
 
