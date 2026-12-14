@@ -140,6 +140,13 @@ describe('Python lessons are deterministic and use the standard library only', (
     const [zero, one] = await outputsOf(code, stdin, ['0', '1']);
     expect(zero, at).toBe(one);
   });
+  it.skipIf(!stdlib)('catches an output that follows the hash seed, and a program that fails under only one of the two', async () => {
+    const [zero, one] = await outputsOf('print(hash("a"))', '', ['0', '1']);
+    expect(zero).not.toBe(one);
+    const fails = 'import os, sys\nif os.environ["PYTHONHASHSEED"] == sys.stdin.read().strip(): sys.exit("stopped here")\nprint("fine")';
+    expect(await outputsOf(fails, '2', ['0', '1'])).toEqual(['fine\n', 'fine\n']);
+    for (const seed of ['0', '1']) await expect(outputsOf(fails, seed, ['0', '1']), seed).rejects.toThrow(/exit 1\nstopped here/);
+  });
   it('covers every python-code lesson', () => {
     expect(pythonLessons.length).toBeGreaterThanOrEqual(5);
     for (const id of pythonLessons) expect(programs.filter(([at]) => at.startsWith(`${id} `)).length, id).toBeGreaterThan(0);
