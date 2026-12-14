@@ -90,9 +90,9 @@ CLD08「AWS 與 GCP 服務對照」的標題和「課程資料只用虛構名稱
 - **其餘課程的盤點**：CLD05（政策的分類與決策表）、CLD08（服務對照的分類）、CLD12（錯誤設定的分類，計數用「個」「項」）幾乎沒有數字欄位；CLD06 的儲存費用以元計（`CASE_UNIT` 有），容量（GB、TB）只出現在欄位名稱；CLD13 的成本、比例與閒置資源數是元、%、個（都有），延遲或 IOPS 若出現在表格只作為條件欄；CLD14 的 RPO、RTO 以分鐘、小時計（都有）；CLD04 是 `network-protocol` 練習，CLD03、CLD09–CLD11 是終端機練習，都不經過 `CASE_UNIT`。
 - **結論**：目前核准的課程不需要擴充 `CASE_UNIT`，不為 CLD02 單獨修改引擎。若之後的課真的要學習者打出 GB、Mbps、ms 之類的單位，另開一個工作項目提出向後相容的引擎改動（例如逐欄指定可接受的單位），不放在課程批次裡。
 
-## 7. CLD08 的服務名稱與來源（2026-12-14 查證）
+## 7. CLD08 的服務名稱與來源（2026-12-15 查證）
 
-只採用官方文件。Google 的對照頁用的詞是 similar or comparable（相近或可比），不是相等，課文也照這個意思寫。
+只採用官方文件。下表每一頁都在 2026-12-15 重新讀過（第一次查是 2026-12-14）。Google 的對照頁用的詞是 similar or comparable（相近或可比），不是相等，課文也照這個意思寫。
 
 | 內容 | 來源 |
 |---|---|
@@ -101,15 +101,22 @@ CLD08「AWS 與 GCP 服務對照」的標題和「課程資料只用虛構名稱
 | AWS 的子網路只在一個可用區 | [Subnets for your VPC](https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html) |
 | Google Cloud 的 VPC 網路是全球的、子網路屬於一個區域 | [VPC networks](https://docs.cloud.google.com/vpc/docs/vpc) |
 | AWS Fargate 和 Amazon ECS 一起用，不必管理伺服器 | [AWS Fargate for Amazon ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html) |
-| AWS 帳號是放資源的容器（2026-12-15 補列） | [What is an AWS account?](https://docs.aws.amazon.com/accounts/latest/reference/accounts-welcome.html) |
-| 多個 AWS 帳號用 AWS Organizations 一起管理（2026-12-15 補列） | [What is AWS Organizations?](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html) |
-| Google Cloud 的資源建在專案裡，上面是資料夾與組織（2026-12-15 補列） | [Resource hierarchy](https://docs.cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy) |
-| Amazon RDS 的資料庫引擎（2026-12-15 補列） | [What is Amazon RDS?](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) |
-| Cloud SQL 的資料庫引擎（2026-12-15 補列） | [Cloud SQL overview](https://docs.cloud.google.com/sql/docs/introduction) |
-| Google 建議使用 Hyperdisk；最新的機型不支援 Persistent Disk（2026-12-15 補列） | [Choose a disk type](https://docs.cloud.google.com/compute/docs/disks) |
-| DynamoDB 支援鍵值與文件兩種資料模型（2026-12-15 補列） | [What is Amazon DynamoDB?](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html) |
+| AWS Fargate 也可以和 Amazon EKS 一起用 | [AWS Fargate for Amazon EKS](https://docs.aws.amazon.com/eks/latest/userguide/fargate.html) |
+| AWS App Runner 不再接受新客戶，建議改用 Amazon ECS Express Mode | [What is AWS App Runner?](https://docs.aws.amazon.com/apprunner/latest/dg/what-is-apprunner.html) |
+| Cloud Functions 改名為 Cloud Run functions | [Cloud Run functions release notes](https://docs.cloud.google.com/functions/docs/release-notes) |
+| AWS 帳號是放資源的容器 | [What is an AWS account?](https://docs.aws.amazon.com/accounts/latest/reference/accounts-welcome.html) |
+| 多個 AWS 帳號用 AWS Organizations 一起管理 | [What is AWS Organizations?](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html) |
+| Google Cloud 的資源建在專案裡，上面是資料夾與組織 | [Resource hierarchy](https://docs.cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy) |
+| Amazon RDS 的資料庫引擎 | [What is Amazon RDS?](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) |
+| Cloud SQL 的資料庫引擎 | [Cloud SQL overview](https://docs.cloud.google.com/sql/docs/introduction) |
+| Google 建議使用 Hyperdisk；最新的機型不支援 Persistent Disk | [Choose a disk type](https://docs.cloud.google.com/compute/docs/disks) |
+| DynamoDB 支援鍵值與文件兩種資料模型 | [What is Amazon DynamoDB?](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html) |
 
-- 一對多的情況照官方文件寫：Firestore 與 Bigtable 都和 Amazon DynamoDB 相近，Hyperdisk 與 Persistent Disk 都和 Amazon EBS 相近。
+- 一對多的情況照對照頁寫。寫出數目之前，要把整張表查完，不能只看一列：
+  - Amazon DynamoDB 出現在 Firestore（Native 與 Datastore 兩種模式各一列）、Bigtable 與 Spanner，所以課文寫「好幾個服務，例如 Firestore 與 Bigtable」，不寫數目。
+  - Cloud Run 那一列有三個：AWS App Runner、AWS Fargate、AWS Lambda。AWS App Runner 已經不再接受新客戶，課文有說明；官方頁面沒有寫從哪一天開始，課文也不寫日期。
+  - Amazon CloudFront 有兩列：Cloud CDN 與 Media CDN。
+  - 對照頁只把 Hyperdisk 列在 Amazon EBS 旁邊，沒有列 Persistent Disk。課文把兩者放在同一類，依據是 Compute Engine 的磁碟文件：兩者都是 Google Cloud 的區塊儲存。
 - Amazon RDS 與 Cloud SQL 共同支援的引擎只寫 MySQL、PostgreSQL 與 SQL Server。Cloud SQL 的文件只列這三種，沒有明寫「只有」。
-- 2026-12-15 開 PR 前再核對一次，課文的名稱與範圍都和文件相符，課文沒有修改，查證日期仍寫 2026-12-14。
+- 2026-12-15 審查 #235 時改了兩處：補上 AWS App Runner 不再接受新客戶；DynamoDB 的對應不再寫成「兩個服務」。查證日期改為 2026-12-15（課文兩處、測試與本節一致）。
 - 名稱改變時，先改 `content/CLD08.ts`，再更新這張表與課文裡的查證日期。

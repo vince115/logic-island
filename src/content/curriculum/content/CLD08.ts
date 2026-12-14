@@ -6,7 +6,7 @@ import type { CaseOption, CaseScenario } from '@/lib/case/types';
  * running on the made-up 「白鷺雲」 and now has to read the service lists of two partners: one on AWS, one on Google Cloud.
  * The one lesson of the island that names real vendors (the naming rule and its exception: CLD0_CLOUD_CAPABILITY.md §5):
  * only service categories, service names and the differences in scope the text states; no price, version, quota or size.
- * Every name was checked against the vendors' own documentation on 2026-12-14 (Google's page 「Compare AWS and Azure
+ * Every name was checked against the vendors' own documentation on 2026-12-15 (Google's page 「Compare AWS and Azure
  * services to Google Cloud」 and each service's overview page); the list of pages is in CLD0_CLOUD_CAPABILITY.md §7.
  * Names change: check them again when the lesson is edited.
  * Scenarios: ten AWS services of 聽海錄音室 to match with Google Cloud's; eight statements about scope and terms; the
@@ -20,7 +20,7 @@ import type { CaseOption, CaseScenario } from '@/lib/case/types';
 /** Sections 1–4: the partner's list, matched with Google Cloud's names. */
 const partner: CaseScenario = {
   id: 'cld08-partner', title: '聽海錄音室的 AWS 服務清單',
-  description: '燈塔書房要和兩家夥伴合作：「聽海錄音室」製作有聲書，系統在 AWS；「數帆顧問」分析銷售資料，系統在 Google Cloud。三家公司都是虛構的，服務名稱是真實的。聽海錄音室寄來一份清單，列出它在 AWS 用了哪些服務、拿來做什麼；數帆顧問的工程師只熟悉 Google Cloud，想知道每一項在自己這邊叫什麼。對照以 2026 年 12 月 14 日查到的官方文件為準。',
+  description: '燈塔書房要和兩家夥伴合作：「聽海錄音室」製作有聲書，系統在 AWS；「數帆顧問」分析銷售資料，系統在 Google Cloud。三家公司都是虛構的，服務名稱是真實的。聽海錄音室寄來一份清單，列出它在 AWS 用了哪些服務、拿來做什麼；數帆顧問的工程師只熟悉 Google Cloud，想知道每一項在自己這邊叫什麼。對照以 2026 年 12 月 15 日查到的官方文件為準。',
   cards: [
     { id: 'a-ec2', text: 'Amazon EC2：開虛擬機，安裝錄音剪輯的批次程式。' },
     { id: 'a-lambda', text: 'AWS Lambda：新檔案上傳後執行一小段程式，檢查檔名與長度。' },
@@ -166,7 +166,7 @@ export const CLD08: LessonContent = {
           ['虛擬網路', '鷺網', 'Amazon VPC', 'Virtual Private Cloud（VPC）'],
         ] },
         { type: 'p', text: '表裡的「受管」就是 CLD07 說的「託管」：由供應商代為安裝、備份與更新。GCP 是 Google Cloud Platform 的簡稱，現在的文件多半寫 Google Cloud，指的是同一個平台。名字本身也有規律可循：AWS 的服務常以 Amazon 或 AWS 開頭，再加上全名的縮寫（EC2 是 Elastic Compute Cloud、S3 是 Simple Storage Service）；Google Cloud 的服務名稱比較常直接寫出用途（Compute Engine、Cloud Storage、Cloud DNS），也有 BigQuery 這樣的專有名稱。縮寫和用途對不上時，回到服務的說明文件讀第一段，通常就會寫明它屬於哪一類。' },
-        { type: 'callout', tone: 'note', title: '名稱會改，以官方文件為準', text: '本課的服務名稱在 2026 年 12 月 14 日對照過 AWS 與 Google Cloud 的官方文件，包括 Google Cloud 文件中比較 AWS、Azure 與 Google Cloud 服務的對照頁。雲端服務會改名、合併、停止提供，例如舊的文章裡常見的 Cloud Functions，現在的文件寫作 Cloud Run functions。實際使用前，請到該供應商的文件再查一次。本課不寫價格、版本與規格，因為它們變得更快。' },
+        { type: 'callout', tone: 'note', title: '名稱會改，以官方文件為準', text: '本課的服務名稱在 2026 年 12 月 15 日對照過 AWS 與 Google Cloud 的官方文件，包括 Google Cloud 文件中比較 AWS、Azure 與 Google Cloud 服務的對照頁。雲端服務會改名、合併、停止提供，也可能不再接受新客戶：舊的文章裡常見的 Cloud Functions，現在的文件寫作 Cloud Run functions；下一節提到的 AWS App Runner，則已經不開放給新客戶。實際使用前，請到該供應商的文件再查一次。本課不寫價格、版本與規格，因為它們變得更快。' },
         { type: 'callout', tone: 'warning', title: '「對照表上的兩個服務就是同一個東西」', text: 'Google Cloud 的對照頁用的說法是「相似或可以比較」的服務，不是「相同」。同一類的兩個服務，功能的範圍、設定的方式、限制與 API 都可能不同：把程式裡的服務名稱換掉，並不會讓它在另一家跑起來。對照表的用途是幫你找到該讀哪一份文件，不是直接替換的清單。' },
       ],
     },
@@ -181,7 +181,7 @@ export const CLD08: LessonContent = {
           ['函式', 'AWS Lambda', 'Cloud Run functions', '一段處理事件的程式'],
           ['容器映像的登錄庫', 'Amazon ECR', 'Artifact Registry', '建置好的容器映像'],
         ] },
-        { type: 'p', text: '注意「免管伺服器的容器」這一列。AWS Fargate 不是單獨使用的服務，而是替 Amazon ECS（AWS 自己的容器管理服務）或 Amazon EKS 提供執行容器的運算能力，讓你不必管理虛擬機；Cloud Run 則是一個可以直接部署容器的平台。Google Cloud 的對照頁把 Cloud Run 同時對應到 AWS 的三個服務：AWS App Runner、AWS Fargate 與 AWS Lambda。一個服務對到好幾個，是因為兩家切分產品的方式不同，不是對照表寫錯。' },
+        { type: 'p', text: '注意「免管伺服器的容器」這一列。AWS Fargate 不是單獨使用的服務，而是替 Amazon ECS（AWS 自己的容器管理服務）或 Amazon EKS 提供執行容器的運算能力，讓你不必管理虛擬機；Cloud Run 則是一個可以直接部署容器的平台。Google Cloud 的對照頁把 Cloud Run 同時對應到 AWS 的三個服務：AWS App Runner、AWS Fargate 與 AWS Lambda。一個服務對到好幾個，是因為兩家切分產品的方式不同，不是對照表寫錯。不過，列在對照表上的服務不一定還能選：AWS 的文件寫明 AWS App Runner 已經不再接受新客戶，原有的客戶可以繼續使用，新客戶則建議改用 Amazon ECS Express Mode。找到名字之後，還要到供應商自己的文件確認它的現況。' },
         { type: 'p', text: '兩家的受管 Kubernetes 執行的都是 Kubernetes，所以在 EKS 寫好的 Deployment 與 Service 設定檔，大部分可以用在 GKE。不同的是周邊：建立叢集的指令、節點的權限、負載平衡器與磁碟怎麼接上來，仍然是各家自己的設定。' },
         { type: 'callout', tone: 'warning', title: '「函式服務最省事，所以什麼都寫成函式」', text: '函式適合短時間、由事件觸發的工作，例如檔案上傳後檢查格式。需要一直保持連線、要很久才做完，或要裝特別的系統套件的程式，放進函式反而要繞過許多限制。先看程式的樣子，再選服務；下面第五節會把這個判斷寫成決策表。' },
       ],
@@ -200,7 +200,7 @@ export const CLD08: LessonContent = {
           ['資料倉儲', 'Amazon Redshift', 'BigQuery', '大量歷史資料的統計與報表'],
         ] },
         { type: 'p', text: '受管關聯式資料庫是最容易對照的一類，因為裡面跑的是同樣的資料庫引擎：Amazon RDS 與 Cloud SQL 都提供 MySQL、PostgreSQL 與 SQL Server。Amazon RDS 另外提供 MariaDB、Oracle Database 與 IBM Db2，Cloud SQL 沒有。所以一個使用 PostgreSQL 的系統兩家都有對應；使用 Oracle Database 的系統，在 Cloud SQL 就找不到同樣的引擎。' },
-        { type: 'p', text: 'NoSQL 則相反。Google Cloud 的對照頁把 Amazon DynamoDB 對應到 Firestore 與 Bigtable 兩個服務。DynamoDB 支援鍵值與文件兩種資料模型；Firestore 是文件資料庫，Bigtable 是為大量鍵值資料設計的資料庫。該對到哪一個，要看你用 DynamoDB 存什麼、怎麼查，不能只看表格上的第一個名字。磁碟也有兩個名字：Google Cloud 的文件建議使用 Hyperdisk，Persistent Disk 仍然提供，但最新的機型不支援它。' },
+        { type: 'p', text: 'NoSQL 則相反。Google Cloud 的對照頁把 Amazon DynamoDB 對應到好幾個服務，例如 Firestore 與 Bigtable。DynamoDB 支援鍵值與文件兩種資料模型；Firestore 是文件資料庫，Bigtable 是為大量鍵值資料設計的資料庫。該對到哪一個，要看你用 DynamoDB 存什麼、怎麼查，不能只看表格上的第一個名字。磁碟也有兩個名字：Google Cloud 的文件建議使用 Hyperdisk，Persistent Disk 仍然提供，但最新的機型不支援它。' },
         { type: 'callout', tone: 'warning', title: '「資料倉儲也能用 SQL，所以拿來當網站的資料庫」', text: '資料倉儲與關聯式資料庫都能用 SQL，但設計的目的不同。倉儲適合一次掃過幾百萬筆做統計，不適合每秒幾百次、每次只改一筆的結帳；關聯式資料庫正好相反，拿它跑三年明細的統計，會拖慢正在結帳的顧客。常見的做法是兩個都用：訂單寫進關聯式資料庫，每晚再匯入倉儲做報表。' },
       ],
     },
@@ -276,10 +276,10 @@ export const CLD08: LessonContent = {
       answer: 1, explanation: '先知道服務屬於哪一類（虛擬機、物件儲存、資料庫……），才能用已經學過的概念理解它，再看名字與細節（第二個選項）。第一個選項太早：不知道它做什麼，價格沒有比較的對象。第三個選項把「可以比較」當成「相同」，兩家的 API 與設定不同，換了名稱程式也不會動。第四個選項既記不住，名稱也會改。',
     },
     {
-      id: 'cld08-q-dynamo', prompt: 'Google Cloud 的對照頁把 Amazon DynamoDB 對應到 Firestore 與 Bigtable 兩個服務。這代表什麼？',
+      id: 'cld08-q-dynamo', prompt: 'Google Cloud 的對照頁把 Amazon DynamoDB 對應到好幾個服務，例如 Firestore 與 Bigtable。這代表什麼？',
       options: [
         '對照頁寫錯了，一個服務只能對應到一個服務',
-        '搬到 Google Cloud 時，兩個服務一定都要使用，才能取代 DynamoDB',
+        '搬到 Google Cloud 時，這些服務一定都要使用，才能取代 DynamoDB',
         'Firestore 與 Bigtable 是同一個服務的新舊名稱，選哪個都一樣',
         '兩家切分產品的方式不同，要看資料的樣子與查詢方式決定對到哪一個',
       ],

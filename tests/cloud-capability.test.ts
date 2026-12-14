@@ -145,7 +145,10 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02),
     const c = curriculum.contents.CLD08!, text = JSON.stringify(c);
     expect(c.cases!.exercises.map(e => [e.id, e.kind])).toEqual([['cld08-x-match', 'classify'], ['cld08-x-scope', 'classify'], ['cld08-x-compute', 'decision-table'], ['cld08-x-needs', 'classify'], ['cld08-x-lockin', 'classify']]);
     // Coordinator's decision of 2026-12-14 (CLD0_CLOUD_CAPABILITY.md §5): categories and names only, with the date of the check.
-    expect(text).toContain('2026 年 12 月 14 日');
+    expect(text.match(/2026 年 \d+ 月 \d+ 日/g)).toEqual(['2026 年 12 月 15 日', '2026 年 12 月 15 日']);
+    // Review of #235: a service that is closed to new customers says so, and a one-to-many row is not given a number it does not have.
+    expect(text).toMatch(/App Runner[^。]*不再接受新客戶/);
+    expect(text).not.toMatch(/DynamoDB 對應到[^。]*兩個服務/);
     expect(text).toContain('以官方文件為準');
     expect(text).not.toMatch(/US\$|\$\d|\d+(?:\.\d+)? ?(?:美元|元|GB|TB|GiB|vCPU|IOPS)|\bv\d+(?:\.\d+)*\b/);
     // The lesson's own tables hold the same pairs as the reference answer of the matching exercise.

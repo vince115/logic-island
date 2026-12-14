@@ -269,7 +269,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`lessons.ts`（CLD07 之後加一堂）、`units.ts`（新單元「供應商的服務對照」）、`index.ts`、`course-production.json`、`island-capabilities.json`、兩個進度文件、COURSE_INVENTORY。
   - 測試清單：cloud、curriculum、sa、mis、ui、island-registry、route-contract 的快照。E2E：case-analysis、curriculum、navigation（後兩個只改註解），以及共用的 `e2e/browser-input.ts`（WebKit 的空白鍵；Chromium 與 Firefox 的行為不變）。
 - 新發布的課：CLD08；課數 **＋1**。
-- 附上 E42 `terraform` 的規格草案（CLD0_E42_TERRAFORM.md），有三個決定等 coordinator 審閱；審閱前不實作。CLD09 起等 E42 與 E43。
+- 附上 E42 `terraform` 的規格（CLD0_E42_TERRAFORM.md）：coordinator 於 2026-12-15 審查通過，三個建議都同意，另加四點要求（§8）；這個 PR 沒有實作。CLD09 起等 E42 與 E43。
 
 ### FIX-HYDRATION：練習與觀念測驗在水合之前停用（第一個 PR）
 
