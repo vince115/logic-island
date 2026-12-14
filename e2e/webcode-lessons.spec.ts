@@ -1342,7 +1342,7 @@ test('UI 課的強制狀態（UI12 一個按鈕的五種狀態）：用方向鍵
   await expect.poll(async () => (await look()).state).toBeNull();
   const start = await look();
   expect(start.background).not.toBe(rgbOf(String(design.initial['buy-hover'])));
-  await group.getByRole('radio', { name: '預設' }).focus();
+  await focusReady(group.getByRole('radio', { name: '預設' }));
   // The colours the panel gives each state (its starting values), and a solid outline for the keyboard focus.
   const expected: Record<string, Partial<Awaited<ReturnType<typeof look>>>> = {
     滑過: { background: rgbOf(String(design.initial['buy-hover'])), state: 'hover' },
