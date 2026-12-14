@@ -101,7 +101,15 @@ CLD08「AWS 與 GCP 服務對照」的標題和「課程資料只用虛構名稱
 | AWS 的子網路只在一個可用區 | [Subnets for your VPC](https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html) |
 | Google Cloud 的 VPC 網路是全球的、子網路屬於一個區域 | [VPC networks](https://docs.cloud.google.com/vpc/docs/vpc) |
 | AWS Fargate 和 Amazon ECS 一起用，不必管理伺服器 | [AWS Fargate for Amazon ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html) |
+| AWS 帳號是放資源的容器（2026-12-15 補列） | [What is an AWS account?](https://docs.aws.amazon.com/accounts/latest/reference/accounts-welcome.html) |
+| 多個 AWS 帳號用 AWS Organizations 一起管理（2026-12-15 補列） | [What is AWS Organizations?](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html) |
+| Google Cloud 的資源建在專案裡，上面是資料夾與組織（2026-12-15 補列） | [Resource hierarchy](https://docs.cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy) |
+| Amazon RDS 的資料庫引擎（2026-12-15 補列） | [What is Amazon RDS?](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) |
+| Cloud SQL 的資料庫引擎（2026-12-15 補列） | [Cloud SQL overview](https://docs.cloud.google.com/sql/docs/introduction) |
+| Google 建議使用 Hyperdisk；最新的機型不支援 Persistent Disk（2026-12-15 補列） | [Choose a disk type](https://docs.cloud.google.com/compute/docs/disks) |
+| DynamoDB 支援鍵值與文件兩種資料模型（2026-12-15 補列） | [What is Amazon DynamoDB?](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html) |
 
 - 一對多的情況照官方文件寫：Firestore 與 Bigtable 都和 Amazon DynamoDB 相近，Hyperdisk 與 Persistent Disk 都和 Amazon EBS 相近。
-- Amazon RDS 與 Cloud SQL 共同支援的引擎只寫 MySQL、PostgreSQL 與 SQL Server。
+- Amazon RDS 與 Cloud SQL 共同支援的引擎只寫 MySQL、PostgreSQL 與 SQL Server。Cloud SQL 的文件只列這三種，沒有明寫「只有」。
+- 2026-12-15 開 PR 前再核對一次，課文的名稱與範圍都和文件相符，課文沒有修改，查證日期仍寫 2026-12-14。
 - 名稱改變時，先改 `content/CLD08.ts`，再更新這張表與課文裡的查證日期。
