@@ -74,7 +74,7 @@ describe('the explorers', () => {
   const status = () => box.querySelector('[role=status]')!.textContent!, table = () => [...box.querySelectorAll('tbody tr')].map(r => [...r.children].map(c => c.textContent));
   it('guide: the mix, the ends and the scales agree with the engine', async () => {
     await show(<GuideExplorerView explorer={guide}/>);
-    expect(box.textContent).toContain(TOY); expect(status()).toContain('越過乙'); await pick('引導強度', '1'); expect(status()).toContain('正好是乙'); expect(table()[1][1]).toBe(table()[2][1]);
+    expect(box.textContent).toContain(TOY); expect(status()).toContain('越過 B'); expect([...box.querySelectorAll('svg g > text')].map(t => t.textContent).filter(t => /^[AB用]$/.test(t!))).toEqual(['A', 'B', '用']); await pick('引導強度', '1'); expect(status()).toContain('正好是 B'); expect(table()[1][1]).toBe(table()[2][1]);
     await press('走到哪裡'); await pick('引導強度', '2'); expect(status()).toContain('60／60');
     await press('比較強度'); expect(table().map(r => r[0])).toEqual(['0', '1', '2', '5']); expect(table()[2][1]).toBe('60／60'); expect(box.textContent).not.toContain('…');
     // Asking for the kind that was to be avoided takes the avoiding back.

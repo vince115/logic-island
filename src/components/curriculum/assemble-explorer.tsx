@@ -41,12 +41,14 @@ function Cost({ x, settings }: { x: StagesExplorer; settings: Settings }) {
 
 // ---- GE7: attention -------------------------------------------------------------------------------------------------
 const ATTENTION_LABEL: Record<AttentionView, string> = { words: '一個詞看哪裡', patches: '一塊看哪些詞' };
+/** Every place with the largest share: equal ones are told as equal. */
+const tops = (list: readonly number[]) => { const top = high(list); return list.flatMap((v, i) => top - v < 1e-9 ? [i] : []); };
 export function AttentionExplorerView({ explorer: x }: { explorer: AttentionExplorer }) {
   const first = { word: 0, patch: 0, without: -1 }, side = Math.round(Math.sqrt(x.patches.length));
   const [view, setView] = useState<AttentionView>(x.views[0]), [picks, setPicks] = useState(first), words = x.words.filter((_, i) => i !== picks.without);
   const rows = useMemo(() => { const keys = x.words.filter((_, i) => i !== picks.without).map(w => w.key); return x.patches.map(p => attend(p.query, keys)); }, [x, picks.without]);
   const set = (p: Partial<typeof first>) => setPicks(now => ({ ...now, ...p })), word = words.includes(x.words[picks.word]) ? x.words[picks.word] : words[0], at = words.indexOf(word), place = (i: number) => `第 ${Math.floor(i / side) + 1} 列第 ${i % side + 1} 塊`;
-  const mine = rows.map(r => r[at]), most = mine.indexOf(high(mine)), shares = rows[picks.patch], top = shares.indexOf(high(shares));
+  const mine = rows.map(r => r[at]), most = tops(mine), shares = rows[picks.patch], top = tops(shares);
   return <ExplorerFrame kind="attention" {...x} labels={ATTENTION_LABEL} view={view} setView={setView} restore={() => setPicks(first)}>
     <p className={styles.illustrative}>示意資料：每個詞與每一塊的向量由課程撰寫，用來說明算法，不是真正模型的權重。</p>
     <div className={styles.controls}>
@@ -57,10 +59,10 @@ export function AttentionExplorerView({ explorer: x }: { explorer: AttentionExpl
     <p className={base.muted}>提示詞：{words.map(w => w.label).join('、')}</p>
     {view === 'words' ? <>
       <div className={styles.lampRow}><Lamps pixels={mine} label={`每一塊分給「${word.label}」多少注意力；數字見下方表格`}/></div>
-      <p className={styles.note} role="status" aria-live="polite">愈亮，分給「<strong>{word.label}</strong>」的注意力愈多。最多的是{place(most)}（{x.patches[most].label}），<strong>{percent(mine[most])}</strong>。</p>
+      <p className={styles.note} role="status" aria-live="polite">愈亮，分給「<strong>{word.label}</strong>」的注意力愈多。{most.length === mine.length ? '每一塊都一樣多' : <>最多的是{most.map(i => `${place(i)}（${x.patches[i].label}）`).join('、')}</>}，<strong>{percent(mine[most[0]])}</strong>。</p>
       <Table name={`每一塊分給「${word.label}」多少`} head={['哪一塊', '畫面的內容', '注意力']} rows={x.patches.map((p, i) => [place(i), p.label, percent(mine[i])])}/>
     </> : <>
-      <p className={styles.note} role="status" aria-live="polite">{place(picks.patch)}（{x.patches[picks.patch].label}）最注意「<strong>{words[top].label}</strong>」，<strong>{percent(shares[top])}</strong>。每一塊分給所有詞的注意力加起來是 100%。</p>
+      <p className={styles.note} role="status" aria-live="polite">{place(picks.patch)}（{x.patches[picks.patch].label}）{top.length === words.length ? '沒有特別注意哪個詞，平均分給每一個' : <>最注意{top.map(i => `「${words[i].label}」`).join('與')}</>}，<strong>{percent(shares[top[0]])}</strong>。每一塊分給所有詞的注意力加起來是 100%。</p>
       <Table name="這一塊分給每個詞多少" head={['詞', '注意力']} rows={words.map((w, i) => [w.label, percent(shares[i])])}/>
     </>}
   </ExplorerFrame>;

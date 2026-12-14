@@ -80,7 +80,7 @@ describe('the explorers', () => {
   it('attention: a word over the picture, a part over the words, and a word taken away', async () => {
     await show(<AttentionExplorerView explorer={attention}/>);
     expect(status()).toContain('第 1 列第 2 塊（貓臉）'); await pick('從提示詞拿掉', '貓'); expect(status()).toContain('帽子'); expect(box.textContent).toContain('提示詞：帽子、草地');
-    await press('一塊看哪些詞'); await pick('看哪一塊', '第 2 列第 2 塊：沒有特別的內容'); expect(table()).toEqual([['帽子', '50%'], ['草地', '50%']]);
+    await press('一塊看哪些詞'); await pick('看哪一塊', '第 2 列第 2 塊：沒有特別的內容'); expect(table()).toEqual([['帽子', '50%'], ['草地', '50%']]); expect(status()).toContain('平均分給每一個'); expect(status()).not.toContain('最注意');
   });
   it('control: the ends and the weights agree with the engine', async () => {
     await show(<ControlExplorerView explorer={control}/>);
