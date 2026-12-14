@@ -142,7 +142,7 @@ describe('world registry (F.0)', () => {
     // DSY-4 published DSY11–DSY12, the last of 12: the design systems island is complete; its map stays planned too.
     expect(subjectIslands.filter(i => i.status === 'available').map(i => i.id)).toEqual(['machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ux-research', 'cloud-infrastructure']);
     expect(getIsland('design-systems')).toMatchObject({ status: 'complete', mapState: 'planned' });
-    // UX-1 published UX01–UX04 of 15 UX-2 UX05–UX09 and UX-3 UX10–UX12: the UX research island is open (available), the design region's last; its map stays planned.
+    // UX-1 published UX01–UX04 of 15, UX-2 UX05–UX09 and UX-3 UX10–UX12: the UX research island is open (available), the design region's last; its map stays planned.
     expect(getIsland('ux-research')).toMatchObject({ status: 'available', mapState: 'planned' });
     // ML-1 published ML01–ML04 of 25: the machine-learning island is open (available) in the ai region; its map stays planned.
     expect(getIsland('machine-learning')).toMatchObject({ status: 'available', mapState: 'planned' });

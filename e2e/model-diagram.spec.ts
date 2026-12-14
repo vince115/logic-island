@@ -8,11 +8,11 @@ import { describeModel } from '@/lib/model/text';
 import { MEMBER_LABELS, memberText, sameMember, VISIBILITY_NAMES } from '@/lib/model/class';
 import { expand, lifelineText } from '@/lib/model/sequence';
 import { eventsOf, guardsUsed, playMachine, stepText } from '@/lib/model/state';
-import { activeRules, fixedContext } from '@/lib/model/check';
+import { activeRules, checkModel, fixedContext } from '@/lib/model/check';
 import { siteLevels } from '@/lib/model/sitemap';
-import { pageAbove, placeUnder, removePage } from '@/lib/model/sitemap-edit';
-import { exampleContext } from '@/lib/model/validate';
-import type { ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelMember, ModelNode, ModelVisibility } from '@/lib/model/types';
+import { pageAbove, pagesUnder, placeUnder, removePage } from '@/lib/model/sitemap-edit';
+import { exampleContext, exampleViolations } from '@/lib/model/validate';
+import type { ModelContext, ModelDiagram, ModelDiagramExample, ModelEdge, ModelExercise, ModelGroup, ModelMember, ModelNode, ModelVisibility } from '@/lib/model/types';
 
 /*
  * SA-2a: the model-diagram capability (MD1, SA0_MODEL_DIAGRAM_CAPABILITY.md §9–§11 and §18) on its lesson pages, desktop
@@ -336,16 +336,17 @@ for (const lesson of modelLessons) {
     // with its text version, described with the diagrams it can refer to (a level-1 DFD opens with the process it
     // decomposes): the lesson's examples for an example, the exercise's fixed diagrams for an exercise. A deliberate
     // mistake lists the engine's rules.
-    const drawn = async (d: { id: string; title: string; diagram: ModelDiagram }, ctx: ModelContext) => {
+    const drawn = async (d: Pick<ModelDiagramExample, 'id' | 'title' | 'diagram' | 'shows'>, ctx: ModelContext) => {
       const p = PROFILES[d.diagram.notation];
       const drawing = page.getByRole('img', { name: `${d.title}（${p.name}，文字版在圖下方）`, exact: true });
       await expectDrawn(page, drawing, d.diagram.notation, d.id);
       if (['class', 'sequence', 'activity', 'state', 'component'].includes(d.diagram.notation) && !narrow(page)) expect(await misplacedTexts(drawing), `${d.id}：圖上的文字`).toEqual([]);
       const lines = page.locator('figcaption', { has: page.getByText(`${d.title}（文字版）`, { exact: true }) }).locator('li');
-      const expected = describeModel(d.diagram, new Map(), ctx);
-      await expect(lines, d.id).toHaveCount(expected.length);
-      const shown = await lines.allTextContents();
-      for (const [i, line] of expected.entries()) expect(shown[i].startsWith(line), `${d.id}: ${line}`).toBe(true);
+      // Word for word, with 「（違反：…）」 at every element that breaks a rule and nowhere else: at the end of its line, or
+      // on a site map, whose line lists several pages (MD7), beside the page itself.
+      const broken = new Map<string, string[]>();
+      for (const f of exampleViolations({ ...d, description: '' }, ctx)) for (const id of f.elements ?? []) broken.set(id, [...broken.get(id) ?? [], ruleLabel(d.diagram.notation, f.rule)]);
+      await expect(lines, d.id).toHaveText(describeModel(d.diagram, broken, ctx));
     };
     for (const e of models.exercises) for (const f of e.fixed ?? []) await drawn(f, fixedContext(e));
     const examples = exampleContext(models.diagrams);
@@ -508,6 +509,49 @@ test('容器圖（SA15）：只用鍵盤把一個容器移出系統邊界後不�
   await expect(position).toBeFocused();
   await press(check, 'Enter');
   await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+});
+
+test('網站地圖（UX10）：只用鍵盤把一頁連同底下的頁移到別處，太深就不通過並標在那些頁上，移回來就通過；選單不列出自己與底下的頁；重設回到起始圖', async ({ page }) => {
+  test.setTimeout(180_000);
+  // The first published exercise on a site map whose levels are limited.
+  const lesson = modelLessons.find(l => curriculum.contents[l.lessonId]!.models!.exercises.some(e => e.solution.notation === 'sitemap' && e.rules?.includes('ia.depth')))!;
+  const e = curriculum.contents[lesson.lessonId]!.models!.exercises.find(x => x.solution.notation === 'sitemap' && x.rules?.includes('ia.depth'))!;
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = page.getByRole('article', { name: e.title, exact: true }), status = box.getByRole('status'), check = box.getByRole('button', { name: '檢查', exact: true });
+  const lines = box.locator('figcaption', { has: page.getByText('你的網站地圖（文字版）', { exact: true }) }).locator('li');
+  await expect(check).toBeVisible();
+  const start = await lines.allTextContents();
+  expect(start.length).toBeGreaterThan(0);
+  const built = await buildReference(page, box, e), named = (id: string) => built.nodes.find(n => n.id === id)!.name;
+  await press(check, 'Enter');
+  await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+  // An entry with pages under it goes under another entry, and they go along: a level too deep.
+  const level = siteLevels(built), [one, other] = built.nodes.filter(n => level.get(n.id) === 2 && pagesUnder(built, n.id).length), under = pagesUnder(built, one.id);
+  const menu = box.getByRole('combobox', { name: `${quote(one.name)}的上一層`, exact: true }), home = named(pageAbove(built, one.id)!);
+  // No circle can be drawn: neither the page itself nor a page under it is in its menu; every other page is.
+  expect((await menu.locator('option').allTextContents()).sort()).toEqual(['（沒有上一層）', ...built.nodes.filter(n => n !== one && !under.includes(n.id)).map(n => n.name)].sort());
+  await choose(page, menu, other.name);
+  await expect(menu).toBeFocused();
+  const moved = placeUnder(built, one.id, other.id);
+  await expect(lines).toHaveText(describeModel(moved));
+  await press(check, 'Enter');
+  await expect(status).toHaveText(/^還有 \d+ 項不符合/);
+  await expect(check).toBeFocused();
+  const result = checkModel(e, moved), marks = new Map<string, string[]>();
+  for (const r of result.results) for (const f of r.failures) for (const id of f.elements ?? []) marks.set(id, [...marks.get(id) ?? [], r.label]);
+  expect(under.map(id => marks.get(id)), '太深的是底下的每一頁').toEqual(under.map(() => [ruleLabel('sitemap', 'ia.depth')]));
+  await expect(lines).toHaveText(describeModel(moved, marks));
+  await expect(box.getByRole('list', { name: '檢查結果' })).toContainText(`${quote(named(under[0]))}在第 4 層`);
+  await choose(page, menu, home);
+  await expect(menu).toBeFocused();
+  await press(check, 'Enter');
+  await expect(status).toHaveText('全部通過：每一條規則與需求都符合。');
+  // 「重設」: the starting map again, with no result, and it fails as it did at first.
+  await press(box.getByRole('button', { name: '重設', exact: true }), 'Enter');
+  await expect(lines).toHaveText(start);
+  await expect(box.getByRole('list', { name: '檢查結果' })).toHaveCount(0);
+  await press(check, 'Enter');
+  await expect(status).toHaveText(/^還有 \d+ 項不符合/);
 });
 
 test('減少動態效果時，建模圖的方框和文字同時更新：新增成員的同一刻，每個方框量到的位置與大小就是它的屬性', async ({ page }) => {
