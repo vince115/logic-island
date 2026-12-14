@@ -36,7 +36,7 @@ export const workOf = (s: Stage, settings: Settings) => numbersOf(s.out, setting
 /** words: where in the picture a word is looked at; patches: which words one part looks at. */
 export const ATTENTION_VIEWS = ['words', 'patches'] as const;
 export type AttentionView = typeof ATTENTION_VIEWS[number];
-export interface AttentionExplorer { type: 'attention'; id: string; title: string; description: string; views: AttentionView[]; dataset?: undefined; words: { label: string; key: number[] }[]; /** Row by row, as many rows as columns. */ patches: { label: string; query: number[] }[] }
+export interface AttentionExplorer { type: 'attention'; id: string; title: string; description: string; views: AttentionView[]; dataset?: undefined; words: { label: string; key: number[] }[]; /** Row by row, as many rows as columns; several parts may show the same thing. */ patches: { label: string; query: number[] }[] }
 /** softmax of query · key ÷ √d over the words: how much of each word a part takes. */
 export function attend(query: readonly number[], keys: readonly (readonly number[])[]): number[] {
   const root = Math.sqrt(query.length), scores = keys.map(k => { let sum = 0; for (let i = 0; i < query.length; i++) sum += query[i] * k[i]; return sum / root; });
@@ -126,6 +126,6 @@ function controlProblems(x: Controlled): string[] {
 export function assembleProblems(x: AssembleExplorer): string[] {
   const problems: string[] = !x.title.trim() || !x.description.trim() ? ['needs a title and a description'] : [];
   if (x.type === 'stages') return [...problems, ...viewsOk(x.views, STAGES_VIEWS), ...stagesProblems(x, x.versus?.out), ...x.stages[x.heavy] ? [] : ['an unknown heavy stage']];
-  if (x.type === 'attention') return [...problems, ...viewsOk(x.views, ATTENTION_VIEWS), ...vectorsOk([...x.words.map(w => w.key), ...x.patches.map(p => p.query)]), ...x.words.length < 2 ? ['two words or more'] : [], ...distinct(x.words.map(w => w.label), 'words'), ...distinct(x.patches.map(p => p.label), 'parts'), ...Number.isInteger(Math.sqrt(x.patches.length)) && x.patches.length <= 64 ? [] : ['as many rows of parts as columns, up to 8']];
+  if (x.type === 'attention') return [...problems, ...viewsOk(x.views, ATTENTION_VIEWS), ...vectorsOk([...x.words.map(w => w.key), ...x.patches.map(p => p.query)]), ...x.words.length < 2 ? ['two words or more'] : [], ...distinct(x.words.map(w => w.label), 'words'), ...Number.isInteger(Math.sqrt(x.patches.length)) && x.patches.length <= 64 ? [] : ['as many rows of parts as columns, up to 8']];
   return [...problems, ...viewsOk(x.views, CONTROL_VIEWS), ...controlProblems(x), ...distinct(x.weights, 'weights'), ...x.weights.every(weightOk) ? [] : ['a weight is 0…2'], ...x.start.length === x.conditions.length && x.start.every(w => x.weights.includes(w)) ? [] : ['every condition starts with one of the weights'], ...isSeed(x.seed) ? [] : ['a seed must be an integer 0…4294967295']];
 }

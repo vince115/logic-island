@@ -8,6 +8,8 @@ GEN03–GEN05 用 `ml-explorer` 能力的三種生成探索器（[GEN2_GENERATIV
 
 GEN06 用新的引擎階段 ENG-GEN3（`flow.ts`）：可逆的一維轉換與精確密度、flow matching 與 rectified flow；GEN07 沿用 GEN05 的擴散探索器，多了「同一個種子」的檢視。兩課都不訓練網路。GEN08 用 `llm-explorer` 的嵌入空間，圖片以文字描述代替，向量是課程手寫的示意資料；Python 用 NumPy 與 pandas（`science` 環境），由 CI 實際執行。
 
+GEN09–GEN12 用引擎階段 ENG-GEN4（`assemble.ts` 與 `generate.ts` 的 `guide`、`edit`）。GEN09、GEN11 的活動是 `multimodal-pipeline`：管線每一站的大小與執行次數（只做乘法，不宣稱時間）、交叉注意力、多個條件的權重；GEN10、GEN12 是 `diffusion-steps`。藍圖的 GEN09 要「比較預先生成的結果」：本站不連任何生圖服務，也不放生成的圖，課文改教怎麼用同一組種子公平比較，並用注意力探索器看改動提示詞的影響。
+
 ## 已撰寫的課
 
 | ID | 課程 | 難度 | 時間 | 先修 | 探索器與程式 | 內容 | 狀態 |
@@ -20,8 +22,12 @@ GEN06 用新的引擎階段 ENG-GEN3（`flow.ts`）：可逆的一維轉換與�
 | GEN06 | 流模型與 Flow Matching<br>`flow-models-and-flow-matching` | 高級 | 55 分 | GEN05 | 1 個可逆轉換探索器（三層可逆的轉換）、2 個流探索器（12 條直線會不會打架、四種走法誰的路最直） | 7 段、4 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
 | GEN07 | 擴散取樣器與排程<br>`diffusion-samplers-and-schedulers` | 中級 | 45 分 | GEN05 | 3 個擴散探索器（同一個起點兩種走法、換了步數還是同一座島嗎、步數排程與距離） | 7 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
 | GEN08 | CLIP 與圖文對齊<br>`clip-image-text-alignment` | 中級 | 60 分 | GEN01、LLM03 | 2 個嵌入空間探索器（六張圖片四個標籤、用一句話找圖片）＋ 3 個 NumPy 範例 | 7 段、2 個 Python 練習（會說「不確定」的零樣本分類、分組看正確率）與 3 個探索練習、6 題 | **完整 v1.0.0** |
+| GEN09 | 文字生成圖像：潛在擴散<br>`text-to-image-latent-diffusion` | 中級 | 50 分 | GEN07、GEN08 | 1 個管線探索器（一句提示詞走完整條管線）、2 個注意力探索器（畫面的每一塊在聽哪個詞、顏色會不會配錯） | 6 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
+| GEN10 | 條件生成與 Classifier-Free Guidance<br>`classifier-free-guidance` | 中級 | 45 分 | GEN09 | 3 個引導探索器（從 A 出發，往 B 推多遠、引導強度的取捨、負面提示往反方向推） | 7 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
+| GEN11 | ControlNet 與結構控制<br>`controlnet-and-adapters` | 高級 | 50 分 | GEN10 | 1 個管線探索器（多了一條控制分支）、2 個控制探索器（姿勢圖與風格各給多少力、兩個條件互相矛盾） | 7 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
+| GEN12 | 圖像編輯與修補<br>`image-editing-and-inpainting` | 中級 | 45 分 | GEN10 | 3 個編輯探索器（加多少雜訊，就放掉多少原圖、保留一部分重畫其他部分、一次往外擴多少） | 7 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
 
-藍圖建議但尚未發布的 DL08（GEN03–GEN05）與 DL18（GEN08），各課都不需要；課文沒有假設學過，也沒有連過去。
+藍圖建議但尚未發布的 DL08（GEN03–GEN05）、DL18（GEN08、GEN09）與 LLM10（GEN09），各課都不需要；課文沒有假設學過，也沒有連過去。
 
 ## 單元
 
@@ -30,9 +36,10 @@ GEN06 用新的引擎階段 ENG-GEN3（`flow.ts`）：可逆的一維轉換與�
 | 生成模型與自回歸生成 | GEN01–GEN02 |
 | 潛在空間、對抗與擴散 | GEN03–GEN05 |
 | 流模型、取樣與圖文對齊 | GEN06–GEN08 |
+| 文字生圖、控制與編輯 | GEN09–GEN12 |
 
 ## 後續批次
 
-已排定兩批：GEN09–GEN12（批次 119）、GEN13–GEN15（批次 120）。擴散的共用介面已經替 GEN10、GEN12、GEN13 留好（起點、引導、保留區域、取樣步數），見引擎規格。
+已排定一批：GEN13–GEN15（批次 120）。管線探索器的每一站都是資料，GEN14 可以直接用；擴散的共用介面已經替 GEN13 留好，見引擎規格。
 
 課程狀態與 3D 地景分離：生成式 AI 島的 `mapState` 仍是 `'planned'`。
