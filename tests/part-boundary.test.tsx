@@ -4,7 +4,7 @@ import { act, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { alone, PART_FAILED } from '@/components/curriculum/part-boundary';
+import { alone, PART_FAILED, PartFailed } from '@/components/curriculum/part-boundary';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ''; });
@@ -46,6 +46,12 @@ describe('every part of a lesson that has a file of its own fails alone', () => 
       expect(inside + answered, `${f}: wrap each dynamic() with alone() (part-boundary.tsx), or a missing file takes the whole lesson with it`).toBe(all);
     }
     expect(seen).toEqual(expect.arrayContaining(['case-lazy.tsx', 'db-lazy.tsx', 'ml-lazy.tsx', 'model-lazy.tsx', 'sql-lazy.tsx', 'webcode-lesson.tsx']));
+  });
+  it('there is one notice: whoever answers a failure with words of their own puts them in PartFailed', async () => {
+    const reload = files.filter(f => /window\.location\.reload\(\)/.test(source(f)));
+    expect(reload).toEqual(['part-boundary.tsx']);
+    const c = await show(<PartFailed>這個練習沒有載入成功。</PartFailed>);
+    expect(c.querySelector('[role=alert]')?.textContent).toBe('這個練習沒有載入成功。重新整理頁面');
   });
   it('the machine learning explorers come by way of ml-lazy.tsx only', () => {
     for (const f of files) if (f !== 'ml-lazy.tsx') expect(source(f), f).not.toMatch(/['"]\.\/ml-entry['"]/);

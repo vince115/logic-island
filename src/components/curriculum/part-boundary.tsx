@@ -18,8 +18,8 @@ import styles from './curriculum.module.css';
  */
 export const PART_FAILED = '這個部分沒有載入成功（可能是網路中斷），課文與這一課的其他部分照常可以使用。';
 
-/** What stands in the place of a part that did not arrive. */
-export const PartFailed = () => <div role="alert" className={styles.vizControls}><p>{PART_FAILED}</p>
+/** What stands in the place of a part that did not arrive; the case boards say it in words of their own (case-lazy.tsx). */
+export const PartFailed = ({ children = PART_FAILED }: { children?: string }) => <div role="alert" className={styles.vizControls}><p>{children}</p>
   <button type="button" className={styles.secondaryButton} onClick={() => window.location.reload()}>重新整理頁面</button></div>;
 
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {

@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import type { ComponentType } from 'react';
 import type { CaseExercise, CaseScenario } from '@/lib/case/types';
 import type { ExplorerProps } from './case-explorer';
+import { PartFailed } from './part-boundary';
 import styles from './curriculum.module.css';
 
 /*
@@ -19,9 +20,7 @@ import styles from './curriculum.module.css';
  * measured. It keeps the height of the smallest board (155 px), so it is never taller than the board that replaces it.
  */
 type Props = { exercise: CaseExercise; scenario: CaseScenario };
-const Failed = ({ children }: { children: string }) => <div role="alert" className={styles.vizControls}><p>{children}</p>
-  <button type="button" className={styles.secondaryButton} onClick={() => window.location.reload()}>重新整理頁面</button></div>;
-const CaseBoardFailed: ComponentType<Props> = () => <Failed>這個練習沒有載入成功（可能是網路中斷）。</Failed>;
+const CaseBoardFailed: ComponentType<Props> = () => <PartFailed>這個練習沒有載入成功（可能是網路中斷）。</PartFailed>;
 export const CaseExerciseBox = dynamic<Props>(() => import('./case-board').then(m => m.CaseExerciseBox, () => CaseBoardFailed),
   { loading: () => <p className={styles.muted} style={{ minHeight: 155 }}>練習正在載入…</p> });
 
@@ -32,7 +31,7 @@ export const CaseExerciseBox = dynamic<Props>(() => import('./case-board').then(
  * explorer (§5.4). So its loading and failure lines say that, in its own words (never the exercise board's). It is here
  * and not in a file of its own because every module of the shared lesson chunk costs every lesson a few bytes.
  */
-export const ExplorerFailed: ComponentType<ExplorerProps> = () => <Failed>探索器沒有載入成功（可能是網路中斷）。上方的表格已列出這個範例的完整結果。</Failed>;
+export const ExplorerFailed: ComponentType<ExplorerProps> = () => <PartFailed>探索器沒有載入成功（可能是網路中斷）。上方的表格已列出這個範例的完整結果。</PartFailed>;
 export const ExplorerLoading = () => <p className={styles.muted}>探索器正在載入…上方的表格已列出這個範例的完整結果。</p>;
 export const CaseExplorer = dynamic<ExplorerProps>(() => import('./case-explorer').then(m => m.CaseExplorer, () => ExplorerFailed),
   { loading: ExplorerLoading });
