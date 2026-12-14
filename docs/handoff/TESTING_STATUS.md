@@ -389,11 +389,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 開旗標的建置（456 頁）與發布前檢查通過；預設建置 442 頁。初始 JavaScript 和 409 堂時相同：首頁 221,388 B、課綱 207,155 B、數位設計區 204,128 B、課程頁 939,713 B。
   - 課程相關的 E2E（24 個檔案）：手機 Chromium 587 passed、9 skipped，桌機 Chromium 588 passed、8 skipped，都沒有失敗。`text-tables.spec.ts` 在手機 WebKit、桌機 Firefox 與桌機 WebKit 93 passed。
   - CLD08 的課文表格在手機 Chromium、手機 WebKit 與桌機 Firefox，四種寬度都沒有被擠的欄位。
-- **WebKit 先失敗一項，原因是瀏覽器的按鍵慣例**：CLD08 的配對練習有五個以「Cloud」開頭的選項，鍵盤逐字選取時要打到空白之後才分得出來。
-  - 用最小頁面量過：WebKit 的空白鍵不算逐字輸入的一部分（macOS 上是打開選單），之後的字母不會改變選到的項目；Chromium 與 Firefox 會繼續比對。
-  - `e2e/browser-input.ts` 的 `pickByTyping` 補上這種情況：改用 `selectOption`，並標註 `keyboard-not-covered`。條件是「前面有選項以同一個字開頭」，不是「失敗就換方法」；只影響 WebKit。
-  - 修正後 `case-analysis.spec.ts` 在手機 WebKit 93 passed、0 failed；只有 CLD08 的 4 個選項被標註，其他課的鍵盤覆蓋沒有減少。**這 4 個選項在 WebKit 沒有用鍵盤驗證過**；在 Safari 打開選單之後逐字選取，是系統畫的選單，自動測試操作不到。
-- 沒有涵蓋：真機、正式版的 Safari 與 Firefox、螢幕閱讀器、雲端專業人士審閱。
+- **WebKit 先失敗一項，原因是瀏覽器的按鍵慣例，不是產品缺陷**：CLD08 的配對練習有五個以「Cloud」開頭的選項，測試用「逐字輸入選項名稱」來選，要打到空白之後才分得出來。
+  - **使用者按空白鍵會發生什麼事**：在 macOS 的 WebKit（Safari 的引擎），焦點在選單上時，空白鍵會打開系統的選單，不會加進逐字輸入；接著用方向鍵移動、Return 選取。Chromium 與 Firefox 在逐字輸入途中把空白算成名稱的一部分。
+  - **確認使用者選得到**：在這台 Mac（macOS 27.2.1）的系統 WebKit（`WKWebView`，用系統真正的選單）打開建置後的 CLD08 頁面，只送鍵盤事件：Option＋Tab 移動、空白鍵打開選單、方向鍵、Return。十題全部選對，檢查的結果是「全部通過」，選單打開 10 次。沒有用 Safari 本身測，也沒有測 iPhone 外接鍵盤。
+  - **為什麼測試不能照做**：Playwright 的按鍵只送到頁面，送不到系統的選單。
+  - `e2e/browser-input.ts` 的 `pickByTyping` 補上這種情況：照 WebKit 的規則推算只輸入空白之前的字會選到哪一項，到不了時才改用 `selectOption`，並標註 `keyboard-not-covered`。只在 WebKit 生效。
+  - **影響的測試**：用到 `pickByTyping` 的三個檔案（`case-analysis`、`webcode-lessons`、`model-diagram`）在手機 WebKit 全部跑過，只有「CLD08 每個練習的起始狀態未通過，只用鍵盤填入參考解答後全部通過」這一項被標註，共 4 步（Cloud Run functions、Cloud Storage、Cloud SQL、Cloud Load Balancing）。第一版的條件比較寬，會多標註 UI07 與 UI15 的 3 步，它們原本就能用鍵盤選到，已經改正。
+  - `case-analysis.spec.ts` 在手機 WebKit 全部通過。另外兩個檔案共 11 項失敗，都和這項修改無關：
+    - 8 項在 main 的 `browser-input.ts` 上也失敗，是 CROSS_BROWSER_ACCEPTANCE 已記錄的差異（WEB02、RWD10、MOB09、UI12，以及 IXD14、DSY12、UX15、UI15 的「重來」）。FE15 第五關的測試頁是已記錄的偶發（5 個測試中 1 個超過 2 秒）。
+    - WEB03 與 FE09 各 1 項是新看到的偶發：按了「檢查」沒有開始檢查。這兩項測試沒有用到修改的函式。各重複 40 次，WEB03 再出現 1 次，記在 KNOWN_ISSUES。
 
 ### 課文的表格：手機上不再把文字擠成一行一兩個字（2026-12-14，`fix/text-tables`，+0）
 

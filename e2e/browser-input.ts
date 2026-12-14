@@ -79,14 +79,21 @@ export async function focusReady(control: Locator) {
 }
 
 /**
- * WebKit does not count a space as part of a type-ahead: on macOS the key opens the menu, which is drawn outside the page,
- * and the letters after it pick nothing (measured 2026-12-14: 「Cloud Run」 stays on 「Cloud DNS」; Chromium and Firefox go on
- * to 「Cloud Run functions」). So typing cannot reach an option there when an earlier one starts with the same first word.
+ * WebKit does not count a space as part of a type-ahead: on macOS the key opens the system's menu, outside the page, where
+ * Playwright's keys do not reach; a person goes on with the arrow keys and Return (done on CLD08 in the system's WebKit,
+ * 2026-12-14, TESTING_STATUS). So typing picks an option only with what comes before the first space. This follows WebKit's
+ * search for those letters: the first one looks from the option after the chosen one, round the end, and each further one
+ * from where it is. True when that ends on another option than `value`: 「Cloud Run functions」 from an empty choice
+ * stays on 「Cloud DNS」. Chromium and Firefox count the space.
  */
-const behindASpace = (select: Locator, typed: string, value: string) => typed.includes(' ') && [...typed].every(ch => US_PRINTABLE.test(ch)) ? select.evaluate((el, { word, value }) => {
-  const options = [...(el as HTMLSelectElement).options];
-  return options.slice(0, options.findIndex(o => o.value === value)).some(o => o.text.toLowerCase().startsWith(word));
-}, { word: typed.split(' ')[0].toLowerCase(), value }) : Promise.resolve(false);
+const behindASpace = (select: Locator, typed: string, value: string) => select.evaluate((el, { word, value }) => {
+  const { options, selectedIndex } = el as HTMLSelectElement; let at = selectedIndex;
+  for (let n = 1; n <= word.length; n++) for (let k = n === 1 ? 1 : 0; k < options.length + 1; k++) {
+    const i = (at + k) % options.length;
+    if (!options[i].disabled && options[i].text.toLowerCase().startsWith(word.slice(0, n))) { at = i; break; }
+  }
+  return options[at]?.value !== value;
+}, { word: typed.split(' ')[0].toLowerCase(), value });
 
 /**
  * Picks `value` in a focused select by typing `typed` (type-ahead). Where the engine has no key events for those
@@ -96,8 +103,8 @@ const behindASpace = (select: Locator, typed: string, value: string) => typed.in
  */
 export async function pickByTyping(page: Page, select: Locator, typed: string, value: string) {
   await focusReady(select);
-  if (engineOf(page) === 'webkit' && await behindASpace(select, typed, value)) {
-    notKeyboard(page, `type-ahead 「${typed}」 in a select (an earlier option starts with the same word, and the space is not typed into the type-ahead), set with selectOption`);
+  if (engineOf(page) === 'webkit' && typed.includes(' ') && [...typed].every(ch => US_PRINTABLE.test(ch)) && await behindASpace(select, typed, value)) {
+    notKeyboard(page, `type-ahead 「${typed}」 in a select (the letters before the space pick another option, and the space opens the system's menu), set with selectOption`);
     await select.selectOption(value);
     return;
   }

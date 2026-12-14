@@ -133,7 +133,7 @@ web-code 的檢查在一個看不見的沙箱 iframe 裡執行（`src/lib/webcod
 | 工具 | Chromium | WebKit、Firefox | 測試報告 |
 |---|---|---|---|
 | `typeKeys(page, text)`：對取得焦點的元素逐字送出按鍵 | 每個字元一個 DevTools protocol 的按鍵事件（任何字元，含中文） | Playwright 自己的鍵盤：只有美式鍵盤上的字元會送出真的按鍵事件（keydown、keypress、input）；其他字元 Playwright 只會插入文字、沒有按鍵事件，`select` 不理會。所以文字裡有這種字元時**什麼都不送**並回傳 `false`，由呼叫的地方決定 | — |
-| `pickByTyping(page, select, typed, value)`：以逐字輸入（type-ahead）選選項 | 同上，必定是鍵盤 | 美式鍵盤的字元：真的鍵盤輸入；其他（中文選項名稱、全形括號）：改用 `selectOption`，並在測試上記一筆 `keyboard-not-covered`。WebKit 另有一種情況也這樣做：前面有選項以同一個字開頭、要打到空白之後才分得出來（例如「Cloud DNS」與「Cloud Run functions」）。WebKit 的空白鍵不算逐字輸入的一部分，macOS 上是打開選單；2026-12-14 量到，空白之後的字母不會改變選到的項目 | 附註 `keyboard-not-covered` |
+| `pickByTyping(page, select, typed, value)`：以逐字輸入（type-ahead）選選項 | 同上，必定是鍵盤 | 美式鍵盤的字元：真的鍵盤輸入；其他（中文選項名稱、全形括號）：改用 `selectOption`，並在測試上記一筆 `keyboard-not-covered`。WebKit 另有一種情況也這樣做：只輸入空白之前的字會停在別的選項（例如從「請選擇」輸入「Cloud Run functions」，會停在「Cloud DNS」）。WebKit 的空白鍵不算逐字輸入的一部分，macOS 上是打開系統的選單，Playwright 的按鍵送不到那裡；使用者接著用方向鍵與 Return 就能選到（2026-12-14 以系統的 WebKit 確認，TESTING_STATUS〈CLD-3b〉） | 附註 `keyboard-not-covered` |
 | `notKeyboard`、`notCovered` | 不會用到 | 記錄沒有用鍵盤做的步驟、沒有檢查的項目與原因 | 附註 `keyboard-not-covered`、`not-covered` |
 | `chromiumOnly(page, tool)`：測試需要只有 Chromium 才有的工具 | 照常執行 | 以理由略過整個測試：CPU 節流（`Emulation.setCPUThrottlingRate`）、`page.route` 攔下已預先載入的 chunk（WebKit 攔不到，§4.2） | 略過，理由寫在報告 |
 | `trackNavigation(page)`：記錄頁面是否正在導覽 | 照常呼叫，沒有作用（Chromium 沒有引擎訊息規則） | 從主框架的導覽請求到新頁面的 `load` 事件之間算「正在導覽」；沒有呼叫它的頁面，§6.2 第 1–3 條永遠不適用 | — |
