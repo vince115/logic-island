@@ -1,6 +1,6 @@
 # 測試覆蓋矩陣（TEST-COVERAGE）
 
-> 更新日期：2026-12-12（Asia/Taipei）｜維護者：Project Coordinator｜依據：`.github/workflows/`、GitHub Actions 的實際執行、[CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md)、[TESTING_STATUS](../handoff/TESTING_STATUS.md)。
+> 更新日期：2026-12-14（Asia/Taipei）｜維護者：Project Coordinator｜依據：`.github/workflows/`、GitHub Actions 的實際執行、[CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md)、[TESTING_STATUS](../handoff/TESTING_STATUS.md)。
 >
 > **`gates` 通過只代表第 1 層通過。** 各層的結果分開講，不互相代替；`cancelled`、`skipped`、沒有執行都不是通過。
 
@@ -72,6 +72,9 @@
 | `af13498` | 1,162 | 5 | 無（5 項都是 issue #36） |
 | `fb9ee48` | 1,176 | 5 | 無（5 項都是 issue #36） |
 | `2ac1bc6` | 1,180 | 5 | `preview-focus.spec.ts:76`（FE15，CPU 降速 6 倍） |
+| `1ecb2b2` | 1,179 | 6 | 無 |
+| `1ab7df2` | 1,177 | 8 | 無（7 項是 issue #36，1 項是 FE15） |
+| `98f9041` | 1,180 | 5 | 無（3 項是 issue #36；FE15 桌機與手機各 1 項） |
 
 執行時間 17–40 分（8 份並行，最慢的一份決定）。
 
@@ -86,3 +89,16 @@
 | `webcode-lessons.spec.ts:280` WEB02「只用鍵盤也能操作」（1 次） | 測試問題，已重現證實：Playwright 的 `focus()` 不等控制項可用，練習還停用時焦點沒有進編輯器（慢速 20／20 重現）；預覽沒有拿走焦點（40 次 0 次）。DB08 與 `model-diagram` 有同類寫法 | 已修正（`focusReady`，#210） |
 | `candidate-integration.spec.ts`、`hex-camera.spec.ts` 的旋轉與自動環繞（2～5 項，每次不同） | 推定是軟體繪圖太慢，根本原因未證實；issue #36 | SA 線調查中（DEVELOPMENT-QUEUE §2 的 E2E-36） |
 | `model-diagram.spec.ts` SA09（本機偶發） | 減少動態效果的 0.01 ms 轉場讓量測讀到舊位置 | 已修正（#196；全站的 SVG 在 #204） |
+
+## 5. 3D 的兩層檢查（D-21，使用者 2026-12-12）
+
+| 層 | 在哪裡 | 內容 |
+|---|---|---|
+| 功能 | GitHub CI | 模型載入、相機、旋轉、重繪、互動；旋轉的時間與角度以固定的時間間隔驗證，不依賴 GPU |
+| 效能 | Mac 的 GPU（參考機 Mac mini M1 16 GB） | FPS ≥ 50、旋轉誤差 ≤ 5%；速度 −30% 與 +40% 必須被抓到；沒有 GPU 就失敗，不略過 |
+
+PR 涉及 3D 渲染、模型、相機、動畫或效能時，必須附對應 commit SHA 的紀錄，Coordinator 才能合併：硬體與 OS、瀏覽器版本、視窗與 DPR、場景與模型、暖機與量測時間、平均 FPS、每格時間的中位數與 P95、掉格、draw calls、旋轉與重繪結果。手機另外建立自己的基準。
+
+## 6. 正式站的驗收成本
+
+每次部署只跑 smoke（35 個請求）與受影響的課程；全站掃描只在里程碑或共用元件大改時做一次，由 Coordinator 執行。完整 E2E 在 GitHub 或本機跑，不對正式站重複執行。詳見 [INFRA_CF_01](../planning/INFRA_CF_01.md) §6。

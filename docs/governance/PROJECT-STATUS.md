@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-12（Asia/Taipei）｜驗證基準：`origin/main` `2ac1bc60`（396／520；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `98f9041c`（396／520；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -14,7 +14,7 @@
 
 ## 2. 五大區域的真實課程完成度
 
-計算依據：`src/content/curriculum/index.ts` 的 `lessons` 中 `lessonStatus === 'complete'` 的課。驗證器要求每堂已發布的課都有程式碼或互動活動，所以「已實作」＝「可完整操作的互動課」＝「已合併」。main 每次推送都由 Vercel 部署到 Production，合併後的 main 部署成功，所以「已部署」＝「已合併」（§4 的部署狀態）。分母是目錄（catalog）規劃的 520 堂。標題、Coming Soon、規劃中的課、只有頁面骨架的課都不計入。
+計算依據：`src/content/curriculum/index.ts` 的 `lessons` 中 `lessonStatus === 'complete'` 的課。驗證器要求每堂已發布的課都有程式碼或互動活動，所以「已實作」＝「可完整操作的互動課」＝「已合併」。main 的必要 CI 通過後自動部署到 Cloudflare 正式站，部署成功後「已部署」＝「已合併」（§4）。分母是目錄（catalog）規劃的 520 堂。標題、Coming Soon、規劃中的課、只有頁面骨架的課都不計入。
 
 | 區域 | 規劃 | 已實作＝可互動＝已合併＝已部署 | 尚未完成 | 完成% | 缺的引擎與依賴 |
 |---|---|---|---|---|---|
@@ -68,11 +68,13 @@
 | 島民與在線人口 | Draft PR #44（旗標關） | D-06 |
 | 行動裝置相容性 | 驗證：Chromium 手機寬度 E2E；課程頁的控制項在 760 px 以下或觸控時至少 16 px（#163：341 堂、4,328 個控制項量測）；真機部分 | `docs/handoff/TESTING_STATUS.md`、`DEVICE_ACCEPTANCE.md`；#35 未合併（D-07） |
 | 無障礙、效能與安全 | 部分：web-code 無障礙檢查、P8.5 效能熱修、試題洩漏掃描 | 無全站無障礙稽核；公開 Git 歷史洩漏掃描 2026-12-10 clean（BRANCH-INVENTORY §5） |
-| CI/CD 與正式部署 | 部署：GitHub Actions `trials-ci`（`gates`，GOV-01 起失敗封閉；`main` 受 Ruleset `main-protection` 保護，未通過 CI 或落後都不能合併；GOV-CI-01 起長測試並行）、`e2e`（每次 main 更新的完整瀏覽器測試，不擋合併）、Vercel main 自動部署 | §4、§6、[TEST-COVERAGE](TEST-COVERAGE.md)。2026-12-10 有一次 runner 的 apt 來源問題讓 Chromium 安裝失敗（#160 第一次執行），重跑通過；若再出現要改 workflow，不靠重跑 |
+| CI/CD 與正式部署 | 部署：GitHub Actions `trials-ci`（`gates`，GOV-01 起失敗封閉；`main` 受 Ruleset `main-protection` 保護，未通過 CI 或落後都不能合併；GOV-CI-01 起長測試並行）、`e2e`（每次 main 更新的完整瀏覽器測試，不擋合併）、`deploy`（main 的必要 CI 通過後部署到 Cloudflare Workers） | §4、§6、[TEST-COVERAGE](TEST-COVERAGE.md)。2026-12-10 有一次 runner 的 apt 來源問題讓 Chromium 安裝失敗（#160 第一次執行），重跑通過；若再出現要改 workflow，不靠重跑 |
 
 ## 4. Production 與 main
 
-- Production：https://logic-island-psi.vercel.app（Vercel 專案 `vince115s-projects/logic-island`，main 自動部署）。
+- **Production：https://logic-island.vince115.workers.dev**（Cloudflare Workers Static Assets，2026-12-14 起；線上版本看 `/version.json`）。流程、開關、成本與回滾見 [INFRA_CF_01](../planning/INFRA_CF_01.md)。測試站 https://logic-island-staging.vince115.workers.dev 手動部署，不給搜尋引擎索引。
+- **中斷紀錄**：舊網址 https://logic-island-psi.vercel.app 自 2026-12-12 約 16:49 起回應 402 `DEPLOYMENT_DISABLED`，Cloudflare 正式站上線前沒有公開網站可用。**根本原因未確認**：沒有取得 Vercel 的通知，請求量與 Deployment Storage 都只是假設。舊專案與部署保留，不升級付費方案；`vercel.json` 停止自動部署。
+- 下表的「Vercel」與「Production 驗收」是當時在 Vercel 上的結果。
 - 收斂期間的合併（2026-12-10～11，Coordinator 以 `--match-head-commit` 合併，每個 PR 都先同步前一個 main 並在新 head 上 gates 通過）：
 
 | PR | 內容 | 課數 | 合併後 main | main 的 gates | Vercel | Production 驗收（由負責 Session） |
@@ -127,6 +129,8 @@
 | #211 | ML20、ML21 | 395 | `af13498` | success | success | 通過；`fitLogistic` 改寫前後，ML09、ML19 共 181 個狀態相同 |
 | #210 | FIX-FOCUS：預覽不再搶走鍵盤焦點 | 395 | `fb9ee48` | success | success | 通過；全站 395 堂開啟後都停在頁首。保留一項：FE15 降速測試在 `2ac1bc6` 失敗一次，當時的焦點位置待確認（TEST-COVERAGE §4） |
 | #212 | MIS20；分類題的顯示順序 | 396 | `2ac1bc6` | success | success | 通過；CS 全區 160 堂 0 失敗 |
+| #216 | INFRA-CF-01：靜態輸出與 Cloudflare 部署流程 | 396 | `1ab7df2` | success | 停用 | 測試站通過 |
+| #218 | INFRA-CF-01：部署前檢查、SEO、不部署舊版 | 396 | `98f9041` | success | 停用 | Cloudflare 正式站首次部署；396 堂全站掃描通過 |
 
 - 2026-12-11 探測：`/`、`/curriculum`、`/regions/cs`、`/regions/ai`、`/regions/design`、`/regions/web`、`/regions/sys` 皆 200；`/trials` 404（旗標關，符合預期）。`45e0ef9` 的 gates 與 Vercel 都是 success。
 
