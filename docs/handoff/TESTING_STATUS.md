@@ -468,6 +468,39 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 手機 WebKit 把視窗從 390 縮到 320 px 時，MIS18 的練習標題（`legend`）沒有重新排版，頁面暫時寬出 9 px；直接以 320 px 開啟沒有。修正前後都一樣。
 - 沒有涵蓋：真機、Safari 本身、螢幕閱讀器怎麼念編號。
 
+### CLD-4（二）：CLD09、CLD10（批次 122，2026-12-15，`cld/4-lessons`，接在 #242 之後，+2）
+
+- **範圍**：發布 CLD09 基礎設施即程式碼（50 分，中級）與 CLD10 Terraform 入門（55 分，中級），420 → 422；雲端基礎設施島 10／15，系統與雲端工程群島 84／89。路線 M（雲端與 DevOps 基礎）48 堂全部開放。都是終端機課（`terraform` profile，E42），共 14 段範例、7 個練習、16 題測驗。
+- **檢查種類只加一項**：`tf-plan` 檢查多了 `planned`（計畫會把某個資源變成什麼值）。寫 CLD10 的變數練習時發現，原本只比較新增、修改、刪除的數量，`prod.tfvars` 的機型寫錯也會通過。測試先寫，看到失敗再改。
+- **#242 審查後一併處理的三項**：
+  - 資料夾裡有 `.tf.json`、`terraform.tfvars.json` 或 `*.auto.tfvars.json` 時，原本會默默略過，現在回報「模擬環境不支援」與檔名；`-var-file` 指定 `.json` 檔也一樣。新增 3 項測試，先看到失敗再改。
+  - 一個資源做到一半失敗時，模擬環境整個退回，真實的 Terraform 可能留下半成品並標成 tainted：列入規格 §10，CLD10 的課文也說明。
+  - KNOWN_ISSUES 的「終端機檔案占六成」寫明是哪一頁、怎麼量的。
+- **先失敗的測試**：登錄課程之前，`cloud-capability` 與 `curriculum` 的 5 項失敗，原因都是課程不存在；登錄後通過。`cloud-capability.test.ts` 新增 3 項：
+  - 練習機器上的 state 和帳號一致：七台「已經套用過」的機器，第一次計畫都不會說要新增資源，也沒有錯誤。
+  - CLD09 的 state 一旦提交過，之後刪掉也不通過。
+  - CLD10 的其他正確寫法通過（全部寫在一個檔案、經過 `local` 參照、用 `sed` 只刪一段）；主機重建過之後，再改回原來的映像也不通過，因為資料已經不在了。
+- 網址清單（`route-contract`）只多了 `infrastructure-as-code` 與 `terraform-basics`。
+- **獨立校對**：由沒有參與撰寫的子代理讀完兩課。16 題的答案都正確；指出 28 處不精確的說法，逐條對照程式或重播確認後都已修正。比較重要的：
+  - 「計畫的最後一行」其實是 `Plan:` 開頭的摘要，後面還有輸出值與提醒。
+  - 接受漂移時，改完檔案還要再執行一次 `apply`，輸出值才會更新。
+  - CLD10 的刪除練習會檢查 `site_ip` 還在，題目原本沒有說。
+- **實際畫面**：手機 320、375、390 px 與桌機 1440 px，淺色與深色：沒有水平溢出，沒有露出的反引號、星號與連結語法，主控台沒有錯誤；手機的輸入欄是 16 px。375 px 的淺色截圖全部看過，據此改寫三張表，因為指令與檔名被拆成兩行。改好後量過 320、375、390 px：沒有空格的名稱只剩 320 px 的 `terraform.tfstate.backup`，以及 375 px 的 `init-web.sh`（在連字號換行）會跨行。
+- **每一題都在瀏覽器裡用鍵盤做過**：起始狀態不通過、第一個常見錯誤不通過、重設後逐行輸入參考解答，全部通過；觀念測驗選標示的答案得到 8／8。
+- **完整檢查**（隔離副本，這台 Mac）：
+  - TypeScript 0；ESLint 0 個錯誤、12 個既有的警告；兩份進度文件的一致性檢查通過。
+  - 單元測試 320 個檔案：9,681 passed、0 failed、301 skipped。
+  - 打開旗標的建置與發布前檢查通過；預設建置 454 頁。
+  - 初始 JavaScript（gzip）：首頁 221,499、課綱 207,258、數位設計區 204,130 bytes，都和 main 相同；課程頁 967,954 → 968,263 bytes（+309）。
+  - 兩課的瀏覽器檢查（上面兩點）：手機與桌機 Chromium、手機與桌機 WebKit、桌機 Firefox 各 11 項，全部通過。
+  - 清單的 E2E（`lesson-lists`）：同樣五種瀏覽器各 74 passed。
+  - 其他 E2E（`curriculum`、`navigation`、`island-interactions`、`exercise-hydration`、`load-gates`、`text-tables`）：手機 Chromium 132 passed、6 skipped；桌機 Chromium 135 passed、3 skipped；沒有失敗。
+  - 以上跑完之後只改了 CLD09、CLD10 那兩張表的文字。改完重跑 TypeScript、三個課程測試檔（159 passed）、建置，以及兩課的檢查與 `text-tables`（五種瀏覽器各 42 passed）；沒有再跑整份，由 CI 執行。
+- **WebKit 的 4 項失敗不是課程的錯**：第一次跑時，「主控台沒有錯誤」這一項在手機與桌機 WebKit 失敗，訊息全是 `?_rsc=` 預先載入「due to access control checks」。
+  - 對照：同一頁載入後不離開是 0 則；桌機 WebKit 連續換頁時，既有的 CLD03 也有 13 則；等網路靜止再換頁是 0 則。這是 CROSS_BROWSER_ACCEPTANCE 已記錄的引擎行為。
+  - 這支臨時檢查原本自己監聽錯誤，改用專案的守門工具（`trackNavigation`），只在換頁期間略過這一種訊息。沒有改任何正式的測試。
+- 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對；沒有用真機、Safari 本身與螢幕閱讀器檢查。
+
 ### CLD-4（一）：終端機引擎階段 E42 `terraform`（2026-12-15，`cld/4-terraform`，從 main `d34d6ec8` 開始，+0）
 
 - **範圍**：終端機多了 `terraform` 指令，對 E41 的「白鷺雲」帳號計畫與套用；新的練習檢查 `tf-plan`、`tf-resource`、`tf-config`；Git 的 `branch` 檢查多了 `never`。沒有課程，課數不變（420）。規格、出處與刻意的偏差在 [CLD0_E42_TERRAFORM](../curriculum/CLD0_E42_TERRAFORM.md)。
@@ -484,6 +517,9 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 初始 JavaScript（gzip）：首頁 221,499、課綱 207,258、數位設計區 204,130 bytes，都和 main 相同。課程頁 939,942 → 967,954 bytes（+3.0%），每一堂課都會增加，原因與建議做法記在 KNOWN_ISSUES。
   - E2E（`phone-controls`、`navigation`、`exercise-hydration`、`explorer-hydration`、`island-interactions`）：手機 Chromium 69 passed、5 skipped；桌機 Chromium 71 passed、3 skipped；都沒有失敗。
 - 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對（沒有下載它）；輸出依官方原始碼寫成，沒有查證到出處的訊息列在規格 §9。
+- **正式站抽驗**（#242 上線 3 分鐘後，main `ad09639f`，2026-12-15）：CLD03、CLD04、CLD05 與 KUB04，手機 WebKit、手機與桌機 Chromium 共 33 passed、0 failed。
+  - CLD03 與 KUB04 的 7 個終端機練習：輸入參考解答後，畫面印出的每一行都和 #242 之前的引擎（main `d34d6ec8`）相同；起始狀態不通過，參考解答通過。
+  - 四課的測驗都能得滿分，沒有水平溢出、主控台錯誤與載入失敗的檔案。
 
 ### CLD-3b：雲端基礎設施島 CLD08（批次 121，2026-12-14，`cld/3b-batch`，接在 `fix/text-tables` 之後，+1）
 

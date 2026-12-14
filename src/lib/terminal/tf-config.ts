@@ -29,10 +29,13 @@ export const within = (b: Block): Pos => ({ ...b.at, col: b.at.col + 1 });
 const textOf = (e: Expr | undefined) => e?.k === 'lit' && typeof e.value === 'string' ? e.value : undefined;
 
 /** Reads the .tf files (name → text, in name order). The first problem of each file or block is reported. */
+/** The folder's configuration files, as Terraform chooses them: .tf and .tf.json. */
+export const isConfigFile = (name: string) => /\.tf(\.json)?$/.test(name);
 export function loadConfig(files: ReadonlyMap<string, string>): { config: Config; diags: Diag[] } {
   const bodies = new Map<string, Body>(), diags: Diag[] = [];
   const config: Config = { files, bodies, resources: new Map(), variables: new Map(), locals: new Map(), outputs: new Map() };
   for (const [name, text] of files) {
+    if (name.endsWith('.json')) { diags.push({ severity: 'error', summary: `模擬環境不支援 ${name}`, detail: '真正的 terraform 會把 .tf.json 和 .tf 一起當成設定讀取；模擬環境只讀 .tf。請改寫成 .tf 檔，或把它移出這個資料夾。' }); continue; }
     const r = parseHcl(name, text);
     if ('error' in r) { diags.push(r.error); continue; }
     bodies.set(name, r.body);

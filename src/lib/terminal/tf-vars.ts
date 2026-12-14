@@ -53,6 +53,7 @@ export function variablesOf(c: Config, from: VarSources): { values: Map<string, 
   const file = (name: string) => guard(() => {
     const r = from.read(name);
     if ('error' in r) throw new HclFault({ severity: 'error', summary: 'Failed to read variables file', detail: `Given variables file ${name} does not exist.` });
+    if (name.endsWith('.json')) throw new HclFault({ severity: 'error', summary: `模擬環境不支援 ${name}`, detail: '真正的 terraform 讀得懂 JSON 的變數檔；模擬環境只讀 .tfvars。請改寫成 .tfvars 檔，或把它移出這個資料夾。' });
     const p = parseHcl(name, r.text);
     if ('error' in p) throw new HclFault(p.error);
     for (const b of p.body.blocks) fault(b.at, 'Unexpected block', `Blocks of type "${b.type}" are not expected here.`);
@@ -65,7 +66,7 @@ export function variablesOf(c: Config, from: VarSources): { values: Map<string, 
   });
   const typed = (name: string, text: string, how: string) => { const v = c.variables.get(name)!; given.set(name, { value: literal(text, wanted(v.type)), from: how }); };
   for (const name of c.variables.keys()) if (Object.hasOwn(from.env, `TF_VAR_${name}`)) guard(() => typed(name, from.env[`TF_VAR_${name}`], `using the TF_VAR_${name} environment variable`));
-  for (const name of ['terraform.tfvars', ...from.names.filter(n => n.endsWith('.auto.tfvars')).sort()]) if (from.names.includes(name)) file(name);
+  for (const name of ['terraform.tfvars', 'terraform.tfvars.json', ...from.names.filter(n => /\.auto\.tfvars(\.json)?$/.test(n)).sort()]) if (from.names.includes(name)) file(name);
   for (const o of from.options) {
     if (o.kind === 'file') { file(o.name); continue; }
     guard(() => {
