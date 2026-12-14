@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync } from 'node:fs';
-import { act, type ComponentType } from 'react';
-import { createRoot } from 'react-dom/client';
+import { act, lazy, type ComponentType } from 'react';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { alone, PART_FAILED, PartFailed } from '@/components/curriculum/part-boundary';
@@ -12,7 +12,8 @@ afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ''; });
 const Missing: ComponentType<{ name: string }> = () => { throw new Error('Failed to load chunk'); };
 const There: ComponentType<{ name: string }> = ({ name }) => <p>探索器 {name}</p>;
 async function show(node: React.ReactNode) {
-  const c = document.body.appendChild(document.createElement('div')), root = createRoot(c, { onCaughtError: () => {} });
+  // React keeps the report of a failed hydration for the next root that draws: here that is another test's.
+  const c = document.body.appendChild(document.createElement('div')), root = createRoot(c, { onCaughtError: () => {}, onRecoverableError: () => {} });
   await act(async () => root.render(node));
   return c;
 }
@@ -20,7 +21,8 @@ async function show(node: React.ReactNode) {
 describe('a part that fails alone', () => {
   it('a part that is there is as it was, without an element around it', async () => {
     const Part = alone(There);
-    expect(renderToString(<Part name="甲"/>)).toBe(renderToString(<There name="甲"/>));
+    // In the server's HTML it stands where it always stood (seen without JavaScript too), between two comments.
+    expect(renderToString(<Part name="甲"/>)).toBe(`<!--&-->${renderToString(<There name="甲"/>)}<!--/&-->`);
     expect((await show(<Part name="甲"/>)).innerHTML).toBe('<p>探索器 甲</p>');
   });
   it('a part that fails says so in its place, and what is beside it stays', async () => {
@@ -30,6 +32,20 @@ describe('a part that fails alone', () => {
     expect(alert.querySelector('p')!.textContent).toBe(PART_FAILED);
     expect(alert.querySelector('button')!.textContent).toBe('重新整理頁面');
     expect(c.textContent).toContain('探索器 乙');
+  });
+  it('a file that fails late, on a page in use, changes nothing else: the same elements, the open hint, the focus', async () => {
+    const page = (Part: ComponentType<{ name: string }>) => { const A = alone(Part); return <main><h2>課文</h2><details><summary>提示</summary>想一想</details><A name="甲"/><button type="button">檢查</button></main>; };
+    const c = document.body.appendChild(document.createElement('div')); c.innerHTML = renderToString(page(There));
+    let fail = (reason: Error): void => { throw reason; };
+    const Late = lazy(() => new Promise<{ default: typeof There }>((_, no) => { fail = no; }));
+    await act(async () => { hydrateRoot(c, page(Late), { onCaughtError: () => {}, onRecoverableError: () => {} }); });
+    // The part's file is on its way: its HTML is there, and the rest of the page is the reader's.
+    expect(c.textContent).toContain('探索器 甲');
+    const h2 = c.querySelector('h2')!, hint = c.querySelector('details')!, button = [...c.querySelectorAll('button')].at(-1)!;
+    hint.open = true; button.focus();
+    await act(async () => { fail(new Error('Failed to load chunk')); await Promise.resolve(); });
+    expect(c.querySelector('[role=alert]')?.textContent).toContain(PART_FAILED); expect(c.textContent).not.toContain('探索器 甲');
+    expect(c.querySelector('h2')).toBe(h2); expect(c.querySelector('details')).toBe(hint); expect(hint.open).toBe(true); expect(document.activeElement).toBe(button);
   });
 });
 

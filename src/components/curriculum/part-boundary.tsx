@@ -1,6 +1,6 @@
 'use client';
 
-import { Component, type ComponentType, type ReactNode } from 'react';
+import { Activity, Component, type ComponentType, type ReactNode } from 'react';
 import styles from './curriculum.module.css';
 
 /*
@@ -8,9 +8,11 @@ import styles from './curriculum.module.css';
  * that file did not arrive, React had nobody to tell and Next's error page took the place of the whole lesson. Every such
  * part is now wrapped with alone(): it fails alone, and says so where it would have been, with a way to try again.
  *
- * It adds no element to the page. The server's HTML of the part stays until its file is known to be missing. A Suspense
- * boundary (as the case boards have, case-lazy.tsx) would also keep the rest of the page from being drawn again then, but
- * the server sends what is in one apart from the page, and without JavaScript the part would not be seen at all.
+ * It adds no element to the page. The server's HTML of the part stays until its file is known to be missing. <Activity> is
+ * there for the moment of the failure: without a boundary of its own for hydration, a part that fails makes React draw the
+ * whole page again, and someone who was reading found the hints closed, the focus gone and the text thousands of pixels
+ * away. A Suspense boundary (as the case boards have, case-lazy.tsx) does the same, but the server sends what is in one
+ * apart from the page, and without JavaScript the part would not be seen at all; what is in <Activity> stays in its place.
  *
  * dynamic() stays where it is, with its import(): Next reads the two together to know which files a page needs.
  * tests/part-boundary.test.tsx keeps every dynamic() of a lesson inside alone(), or with an answer of its own to a
@@ -29,4 +31,4 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 }
 
 /** The same part, which takes nothing else with it when it fails. */
-export const alone = <P extends object>(Part: ComponentType<P>): ComponentType<P> => function Alone(props: P) { return <Boundary><Part {...props}/></Boundary>; };
+export const alone = <P extends object>(Part: ComponentType<P>): ComponentType<P> => function Alone(props: P) { return <Boundary><Activity><Part {...props}/></Activity></Boundary>; };
