@@ -74,13 +74,14 @@ function FinanceView({ finance, label }: { finance: CaseFinance; label?: string 
 
 function Expanded({ table }: { table: DecisionTable }) {
   const a = analyzeDecisionTable(table);
+  const outcomes = a.combinations.map(x => !x.rules.length ? '沒有規則：表不完整' : x.contradiction ? '矛盾：規則的動作不同' : actionsText(table, x.actions!));
   return <>
     <p className={styles.muted}>展開所有條件組合：共 {a.combinations.length} 種；沒有規則涵蓋的 {a.uncovered.length} 種，規則互相矛盾的 {a.contradictions.length} 種。</p>
     <ScrollTable label={`${table.title}：所有組合`}><table className={styles.table}>
       <caption>{table.title}：所有條件組合</caption>
-      <thead><tr>{table.conditions.map(c => <th key={c.id} scope="col" style={columnWidth([c.label, ...c.values])}>{c.label}</th>)}<th scope="col" style={columnWidth(['符合的規則'])}>符合的規則</th><th scope="col" style={columnWidth(['矛盾：規則的動作不同'])}>動作</th></tr></thead>
+      <thead><tr>{table.conditions.map(c => <th key={c.id} scope="col" style={columnWidth([c.label, ...c.values])}>{c.label}</th>)}<th scope="col" style={columnWidth(['符合的規則'])}>符合的規則</th><th scope="col" style={columnWidth(['動作', ...outcomes])}>動作</th></tr></thead>
       <tbody>{a.combinations.map((x, i) => <tr key={i}>{table.conditions.map(c => <td key={c.id}>{x.combo[c.id]}</td>)}
-        <td>{x.rules.join('、') || '（沒有）'}</td><td>{!x.rules.length ? '沒有規則：表不完整' : x.contradiction ? '矛盾：規則的動作不同' : actionsText(table, x.actions!)}</td></tr>)}</tbody>
+        <td>{x.rules.join('、') || '（沒有）'}</td><td>{outcomes[i]}</td></tr>)}</tbody>
     </table></ScrollTable>
   </>;
 }

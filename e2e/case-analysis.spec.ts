@@ -112,15 +112,16 @@ const caseIslands = [...new Set(caseLessons.map(l => l.islandId))];
 const caseLessonsOf = (islandId: string) => caseLessons.filter(l => l.islandId === islandId);
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 /**
- * UX-3: cells of the case tables (in their own scrolling frames) squeezed narrower than their text needs: under four Chinese
- * characters a line, or under the whole text when it is shorter. A table that shrinks like that fits, so nothing overflows.
+ * UX-3: cells of the case tables (in their own scrolling frames) squeezed narrower than their text needs: the whole text up
+ * to four characters, half of it (four to eight characters a line) when it is longer. A table that shrinks like that fits,
+ * so nothing overflows.
  * A folded reference answer is unfolded first, as a learner reads it: after a resize Chromium's first reading inside a
  * closed <details> is 0.
  */
 const squeezedCells = (page: Page) => page.evaluate(() => (document.querySelectorAll('main details').forEach(d => d.setAttribute('open', '')), [...document.querySelectorAll<HTMLElement>('main [role="region"] > table :is(th, td)')].flatMap(cell => {
   const text = cell.textContent!.trim(), style = getComputedStyle(cell), size = parseFloat(style.fontSize);
-  if (!/[\u3400-\u9fff]/.test(text) || cell.querySelector('input, select')) return [];
-  const needs = Math.min(4, [...text].reduce((n, c) => n + (c.charCodeAt(0) < 0x300 ? 0.5 : 1), 0)), has = (cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / size;
+  if (!/[\u3400-\u9fff]|\s/.test(text) || cell.querySelector('input, select')) return [];
+  const long = [...text].reduce((n, c) => n + (c.charCodeAt(0) < 0x300 ? 0.5 : 1), 0), needs = long <= 4 ? long : Math.min(8, Math.max(4, long / 2)), has = (cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / size;
   return needs > 1 && has < needs - 0.1 ? [`${cell.closest('[role="region"]')!.getAttribute('aria-label')}「${text.slice(0, 12)}」: ${has.toFixed(1)}`] : [];
 })));
 // A control names its card as the board does (check.ts cardName: the text without its `code` marks, shortened to 24
@@ -313,7 +314,7 @@ for (const lesson of caseLessons) {
     // update; each control is still read once and the 16 px floor is unchanged.
     await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
     expect(await noOverflow(page), '375 px 沒有水平溢出').toBeLessThanOrEqual(0);
-    expect(await squeezedCells(page), '375 px 的表格：每一欄一行至少放得下四個字，放不下的在自己的框裡捲動').toEqual([]);
+    expect(await squeezedCells(page), '375 px 的表格：短的內容一行放得下，長句一行至少八個字，放不下的在自己的框裡捲動').toEqual([]);
     // SA-2a: no control of the board is under 16 px on a phone. iOS zooms only for a control you type or pick text in, so
     // radio buttons and (MIS-3, CA9's rule bank) checkboxes are left out: they carry no text. The floor itself is unchanged.
     for (const e of cases.exercises) {

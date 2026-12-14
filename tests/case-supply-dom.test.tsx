@@ -74,7 +74,7 @@ describe('the explorer', () => {
     expect(screen.getByText('第 1 週／共 6 週')).toBeTruthy();
     expect(live()).toBe('第 1 週（預測：本週收到的需求）：終端需求 10。零售商收到 10、到貨 10、訂 10、庫存 20；批發商收到 10、到貨 10、訂 10、庫存 30。');
     const table = screen.getByRole('table', { name: '這組設定的逐週結果（目前在第 1 週，以 ▶ 標出）' });
-    // UX-3: every column holds four characters a line, the mark of the current week included.
+    // UX-3: every column holds its whole text, at most four characters here, the mark of the current week included.
     expect([...table.querySelectorAll<HTMLElement>('thead th')].map(th => th.style.minWidth)).toEqual(Array(table.querySelectorAll('thead th').length).fill('calc(var(--text-base) * 4)'));
     expect(rowCells(table)).toEqual([['▶ 第 1 週', '10', '10', '20', '10', '30'], ['第 2 週', '10', '10', '20', '10', '30'], ['第 3 週', '14', '22', '16', '46', '18'],
       ['第 4 週', '10', '2', '28', '0', '62'], ['第 5 週', '10', '10', '20', '26', '52'], ['第 6 週', '10', '10', '20', '10', '68']]);
