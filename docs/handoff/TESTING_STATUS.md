@@ -388,7 +388,9 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 修正前 29 項全部失敗。五種瀏覽器設定各跑兩次，290 passed。
   - 抓得到真的錯誤：把記號改成透明、把左邊的空間改成 4 px、把編號拿掉，三種情況抽跑的 4 項都失敗。
 - **圖**：28 座島各一堂，375 px，手機 WebKit，左邊是修正前：[1](../planning/evidence/lesson-lists/lesson-lists-375-webkit-1.jpg)、[2](../planning/evidence/lesson-lists/lesson-lists-375-webkit-2.jpg)。
-- @LISTCHECK@
+- **完整檢查**（本機，`bfd0451a`）：tsc 0；eslint 0 errors、12 warnings；Vitest 298 個檔案，8,658 passed、0 failed、287 skipped；兩種建置（441 與 455 頁）與發布前檢查都通過；初始 JS 沒有改變。
+  - 課程 E2E：手機 Chromium 615 passed、9 skipped；桌機 Chromium 616 passed、8 skipped。
+  - 清單與表格的測試另外在手機 WebKit、桌機 WebKit、桌機 Firefox 跑：180 passed。其他課程測試這次沒有在 WebKit 與 Firefox 跑。
 - **同一個原因、這次沒有改的清單**：「本課目錄」（409 堂，`ol`）、「完成標準」（409 堂）、圖表的文字版與說明裡的清單。它們不是 `.list`，要不要一起改由 coordinator 決定。
 - **順便看到的既有現象，沒有修**：手機 WebKit 把視窗從 390 縮到 320 px 時，MIS18 的練習標題（`legend`）沒有重新排版，頁面暫時寬出 9 px；直接以 320 px 開啟沒有。修正前後都一樣。
 - 沒有涵蓋：真機、Safari 本身、螢幕閱讀器怎麼念編號。
