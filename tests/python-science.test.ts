@@ -7,11 +7,12 @@ import { supportDoubt } from '@/lib/ml/svm';
 import { fitRegression, scorePart, targetOf, type RegressionModel, type RegressionSpec } from '@/lib/ml/regression';
 import { accuracyByTrees, boostedAt, featuresOf, fitBoosting, fitForest, fitTree, leavesOf, leafOf, scoreTree, votesOf, type BoostSpec, type TreeNode, type TreeSpec } from '@/lib/ml/tree';
 import { bestOf, gridOf, nested, search, searchRows, type Space } from '@/lib/ml/tune';
-import { bend, boosting, chance, chancePipe, curve, forest, leaf, leaves, lunchShop, members, messages, parcels, rare, rareSpec, renewal, rent, ring, rooms, shopFeatures, shoppers, shopping, shopSplit, signupPipe, signups, spam, svm, tree, walkers } from './support/ml-fixture';
+import { bend, boosting, chance, chancePipe, curve, forest, leaf, leaves, lunchShop, members, messages, parcels, rare, rareSpec, renewal, rent, ring, rooms, shopFeatures, shoppers, shopping, shopSplit, signupPipe, signups, spam, svm, tree, walkers, loanPipe, loans } from './support/ml-fixture';
 import type { Balance } from '@/lib/ml/balance';
 import { crossValidate, foldAucs, foldsOf, learningRows, outOfFold, type CvModel, type FoldSpec } from '@/lib/ml/cv';
 import { clusteringDoubt, finalOf, kMeans, silhouettes, spaceOf, type ClusterSpec } from '@/lib/ml/cluster';
 import { fitPipe, fitTeam, learn, pipeDoubt, pipeFinal, pipeFolds, pipeParts, pipeScores, teamAnswers, teamDoubt, type PipeSpec } from '@/lib/ml/pipe';
+import { dependenceOf, explainRows, permutationImportances, treeImportances, weightsOf } from '@/lib/ml/explain';
 import { componentsFor, kept, pca, pcaDoubt, rebuiltUnits, shareDoubt } from '@/lib/ml/pca';
 import { aucOf, averagePrecision, curveOf, fBeta, RATES, rankDoubt, rateOf, thresholdDoubt, type Scored } from '@/lib/ml/metrics';
 import { agglomerate, cut, dbscan, densityDoubt, hierarchyDoubt, kDistances, LINKAGES, type Linkage } from '@/lib/ml/density';
@@ -580,6 +581,77 @@ for (a, b), o in zip(e["folds"], e["own"]):
 print("agrees")
 `)).toBe('agrees\n');
   }, PROGRAMS_MS);
+});
+
+describe('explanations agree with scikit-learn', () => {
+  /* ENG-ML9b. shap is not installed: tests/ml-explain.test.ts works the Shapley values out again as the mean over every order. */
+  const d = loans(), table = rowsOf(d), all = (s: PipeSpec) => [...s.numbers, ...s.categories].map(id => columnIndex(d, id));
+  const head = (s: PipeSpec, more: object) => { const { learning, held } = pipeParts(d, s); return `import json
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.inspection import partial_dependence, permutation_importance
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.tree import DecisionTreeClassifier
+
+e = json.loads('${JSON.stringify({ X: table.map(r => all(s).map(k => r[k])), names: [...s.numbers, ...s.categories], y: table.map((_, r) => classOf(d, s, r)), n: s.numbers.length, learning, held, ...more })}')
+X, y, n = pd.DataFrame(e["X"], columns=e["names"]), np.array(e["y"]), e["n"]
+numbers, names = e["names"][:n], e["names"][n:]
+X[numbers] = X[numbers].astype(float)
+train, test = e["learning"], e["held"]
+def made(model):
+    prepare = ColumnTransformer([("num", StandardScaler(), numbers), ("cat", OneHotEncoder(handle_unknown="ignore"), names)], sparse_threshold=0, verbose_feature_names_out=False)
+    return Pipeline([("prepare", prepare), ("model", model)]).fit(X.loc[train], y[train])
+`; };
+  science('a logistic regression: its coefficients and partial dependence with every row’s line', () => {
+    const s = loanPipe(), pipe = fitPipe(d, s, pipeParts(d, s).learning), held = explainRows(d, pipe, 'test'), w = weightsOf(pipe), at = { past: [0, 1, 2, 3, 4, 5], area: ['港區', '山區'] };
+    const dep = Object.fromEntries(Object.entries(at).map(([f, values]) => { const x = dependenceOf(d, pipe, f, values, held); return [f, { at: values, mean: x.mean, lines: x.lines.map(l => l.p) }]; }));
+    expect(run(`${head(s, { w: Object.fromEntries(w.columns.map(c => [c.id.replace('=', '_'), c.weight])), bias: w.bias, dep })}
+p = made(LogisticRegression(C=1, tol=1e-12, max_iter=5000))
+own = dict(zip(p[:-1].get_feature_names_out(), p["model"].coef_[0]))
+assert set(own) == set(e["w"])
+for k, v in own.items(): np.testing.assert_allclose(v, e["w"][k], rtol=1e-6, atol=1e-8)
+np.testing.assert_allclose(p["model"].intercept_[0], e["bias"], rtol=1e-6)
+for f, want in e["dep"].items():
+    got = partial_dependence(p, X.loc[test], [f], kind="both", method="brute", response_method="predict_proba", custom_values={f: np.array(want["at"], dtype=object if f in names else float)}, categorical_features=names)
+    np.testing.assert_allclose(got["average"][0], want["mean"], rtol=1e-6)
+    np.testing.assert_allclose(got["individual"][0], want["lines"], rtol=1e-6)
+print("agrees")
+`)).toBe('agrees\n');
+  });
+  /* A test for each feature: 100 shuffles of all five passed 5 s together on a slow runner. scikit-learn starts every
+   * feature from the same seed, so one column at a time, the others as they are, gives the numbers of all at once. */
+  science.each([...loanPipe().numbers, ...loanPipe().categories])('the score a logistic regression loses when %s is shuffled', feature => {
+    const s = loanPipe(), pipe = fitPipe(d, s, pipeParts(d, s).learning), { base, list } = permutationImportances(d, pipe, explainRows(d, pipe, 'test'), { repeats: 100, seed: 1, metric: 'auc' }), lost = list.find(x => x.feature === feature)!;
+    expect(run(`${head(s, { feature, base, lost: lost.mean, sd: lost.sd })}
+from sklearn.metrics import roc_auc_score
+p = made(LogisticRegression(C=1, tol=1e-12, max_iter=5000))
+def auc(model, one, truth):
+    return roc_auc_score(truth, model.predict_proba(X.loc[test].assign(**{e["feature"]: one[e["feature"]].to_numpy()}))[:, 1])
+np.testing.assert_allclose(auc(p, X.loc[test], y[test]), e["base"], rtol=1e-9)
+# Two programs shuffle differently: the means of 100 shuffles agree within their own errors.
+r = permutation_importance(p, X.loc[test, [e["feature"]]], y[test], scoring=auc, n_repeats=100, random_state=0)
+mean, sd = r.importances_mean[0], r.importances_std[0]
+error = np.sqrt((e["sd"] ** 2 + sd ** 2) / 100)
+assert abs(mean - e["lost"]) <= 4 * error + 1e-9, (mean, e["lost"], error)
+np.testing.assert_allclose(sd, e["sd"], rtol=0.35)
+print("agrees")
+`)).toBe('agrees\n');
+  });
+  science('a tree’s importances, a category’s columns added up', () => {
+    const s = loanPipe({ numbers: ['past', 'days'], model: { kind: 'tree', depth: 4, leaf: 4 } }), { learning, held } = pipeParts(d, s), pipe = fitPipe(d, s, learning);
+    expect(pipeDoubt(d, s, [{ train: learning, test: held }], 'inside')).toBeUndefined();
+    const list = treeImportances(pipe);
+    expect(list.every(v => v > 0.05)).toBe(true);
+    expect(run(`${head(s, { list })}
+p = made(DecisionTreeClassifier(max_depth=4, min_samples_leaf=4, random_state=0))
+got = p["model"].feature_importances_
+np.testing.assert_allclose([*got[:n], got[n:].sum()], e["list"], rtol=1e-9, atol=1e-12)
+print("agrees")
+`)).toBe('agrees\n');
+  });
 });
 
 // ENG-ML7c: the components with their signs, the variances and ratios, the scores, the rows rebuilt from k components and the
