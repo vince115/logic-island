@@ -124,7 +124,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'docker-containers').map(l => l.lessonId)).toEqual(ids('DKR', DKR_DONE));
     expect(LLM_DONE).toBeGreaterThanOrEqual(3);
     expect(lessons.filter(l => l.islandId === 'large-language-models').map(l => l.lessonId)).toEqual(ids('LLM', LLM_DONE));
-    expect(GEN_DONE).toBeGreaterThanOrEqual(5); // GEN-1: GEN01–GEN02; GEN-2: GEN03–GEN05
+    expect(GEN_DONE).toBeGreaterThanOrEqual(8); // GEN-1: GEN01–GEN02; GEN-2: GEN03–GEN05; GEN-3: GEN06–GEN08
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
     expect(UI_DONE).toBe(15); // UI-1: UI01–UI04; UI-2a: + UI05–UI06; UI-2b: + UI07–UI09; UI-3: + UI10–UI11; UI-4: + UI12–UI14; UI-5: + UI15 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(ids('UI', UI_DONE));
@@ -312,7 +312,7 @@ describe('curriculum (E.1)', () => {
         .toEqual([python ? ['python-code', 'llm-explorer'] : ['llm-explorer'], blueprint.get(l.lessonId), python ? ['Python'] : [], true]);
     }
     expect(lessons.filter(l => hasCapability(l, 'llm-explorer')).map(l => l.lessonId)).toEqual([...ids('LLM', LLM_DONE), ...ids('GEN', GEN_DONE).filter(id => !GEN_SHAPES[id])]);
-    expect(lessons.filter(l => l.islandId === 'generative-ai' && hasCapability(l, 'python-code')).map(l => l.lessonId)).toEqual(['GEN02']);
+    expect(lessons.filter(l => l.islandId === 'generative-ai' && hasCapability(l, 'python-code')).map(l => l.lessonId)).toEqual(['GEN02', 'GEN08']);
     // ML-1: the machine-learning lessons follow mlFromBlueprint's per-lesson table (ML_SHAPES): the data explorer in every
     // one, with Python in the science environment beside it where the row says so; no other lesson declares it yet.
     for (const l of lessons.filter(l => l.islandId === 'machine-learning')) {

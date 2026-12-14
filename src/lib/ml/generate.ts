@@ -30,7 +30,7 @@ export interface DuelSetting { label: string; rates: [generator: number, discrim
 export interface DuelExplorer { type: 'duel'; id: string; title: string; description: string; views: DuelView[]; dataset: string; value: string; kind: string; settings: DuelSetting[]; hidden: [number, number]; batch: number; rounds: number }
 
 /** noise: an example noised up to a level; guess: the clean example guessed from a noisy one; steps: from noise to an example, stop by stop; counts: how near the examples it ends by the number of steps; schedules: the signal and the noise of every level. */
-export const DIFFUSION_VIEWS = ['noise', 'guess', 'steps', 'counts', 'schedules'] as const;
+export const DIFFUSION_VIEWS = ['noise', 'guess', 'steps', 'counts', 'seeds', 'schedules'] as const;
 export type DiffusionView = typeof DIFFUSION_VIEWS[number];
 export interface DiffusionExplorer {
   type: 'diffusion'; id: string; title: string; description: string; views: DiffusionView[]; dataset?: undefined;
@@ -102,6 +102,13 @@ export function missBy(s: Source, spec: Omit<SampleSpec, 'seed'>, seed: number, 
   return sum / runs;
 }
 
+/** Which kind of example a place belongs to: that of the nearest one. */
+export const kindAt = (s: Source, x: readonly number[]) => { const far = s.examples.map(e => squares(x, e.values)); return s.examples[far.indexOf(far.reduce((a, b) => Math.min(a, b), Infinity))].kind ?? 0; };
+export const endOf = (s: Source, spec: SampleSpec) => { const stops = sample(s, spec); return stops[stops.length - 1].values; };
+/** Of `runs` seeds, how many end at the same kind of example with this many steps as with `against` steps. */
+export const sameEnds = (s: Source, spec: Omit<SampleSpec, 'seed'>, against: number, seed: number, runs = RUNS) =>
+  Array.from({ length: runs }, (_, k) => kindAt(s, endOf(s, { ...spec, seed: seed + k })) === kindAt(s, endOf(s, { ...spec, steps: against, seed: seed + k }))).filter(Boolean).length;
+
 // ---- flows --------------------------------------------------------------------------------------------------------
 /** The ways from `runs` noises, from a seed on, and how near the examples they end. */
 export const waysFrom = (s: Source, pairs: readonly Pair[], way: Way, steps: number, seed: number, runs = RUNS) => Array.from({ length: runs }, (_, k) => pathOf(s, pairs, way, steps, seed + k));
@@ -133,6 +140,8 @@ export type GenerateQuery =
   /** The level visited at a stop (0: the start). */
   | { of: 'visited'; steps: number; levels: number; stop: number; dataset?: undefined }
   | { of: 'miss'; explorer: Pick<DiffusionExplorer, 'source' | 'spread' | 'levels' | 'seed'>; schedule: ScheduleName; steps: number; stir: number; dataset?: undefined }
+  /** Of RUNS seeds, how many end at the same kind of example with `steps` steps as with `against` steps. */
+  | { of: 'same-end'; explorer: Pick<DiffusionExplorer, 'source' | 'spread' | 'levels' | 'seed'>; schedule: ScheduleName; steps: number; against: number; stir: number; dataset?: undefined }
   /** Through invertible layers: where a number goes, how much it is stretched there, the density it has afterwards; or the number behind one. */
   | { of: 'warped'; layers: Layer[]; z: number; what: 'value' | 'slope' | 'density'; dataset?: undefined }
   | { of: 'unwarped'; layers: Layer[]; x: number; dataset?: undefined }
@@ -140,7 +149,7 @@ export type GenerateQuery =
   | { of: 'flowed'; x: number; velocity: number; time: number; dataset?: undefined }
   /** Over RUNS noises: the mean distance from the nearest example at the end, or how much longer the way is than a straight one. */
   | { of: 'way'; explorer: Pick<FlowExplorer, 'source' | 'spread' | 'seed'>; way: Way; steps: number; what: 'miss' | 'detour'; dataset?: undefined };
-const GENERATE: Record<GenerateQuery['of'], 'number'> = { divergence: 'number', 'drawn-code': 'number', between: 'number', 'latent-end': 'number', 'judge-loss': 'number', 'make-loss': 'number', 'duel-end': 'number', level: 'number', noised: 'number', cleaned: 'number', stepped: 'number', 'best-guess': 'number', visited: 'number', miss: 'number', warped: 'number', unwarped: 'number', flowed: 'number', way: 'number' };
+const GENERATE: Record<GenerateQuery['of'], 'number'> = { divergence: 'number', 'drawn-code': 'number', between: 'number', 'latent-end': 'number', 'judge-loss': 'number', 'make-loss': 'number', 'duel-end': 'number', level: 'number', noised: 'number', cleaned: 'number', stepped: 'number', 'best-guess': 'number', visited: 'number', miss: 'number', 'same-end': 'number', warped: 'number', unwarped: 'number', flowed: 'number', way: 'number' };
 export const isGenerateQuery = (q: { of: string }): q is GenerateQuery => Object.hasOwn(GENERATE, q.of);
 export const generateShapeOf = (q: GenerateQuery) => GENERATE[q.of];
 
@@ -187,6 +196,7 @@ export function generateQueryValue(q: GenerateQuery, dataset: (id: string) => Ml
     case 'unwarped': sound(layersOk(q.layers)); return number(unwarp(q.layers, q.x));
     case 'flowed': sound(q.time > 0 && q.time <= 1 ? [] : ['a step takes a time above 0, up to 1']); return number(q.x - q.velocity * q.time);
     case 'way': { sound([...stepsOk(q.steps, 100), ...WAYS.includes(q.way) ? [] : ['an unknown way']]); const s = sourceOf(q.explorer), paths = waysFrom(s, q.way === 'rectified' ? pairsOf(s) : [], q.way, q.steps, q.explorer.seed); return number(q.what === 'miss' ? missOf(s, paths) : detour(paths)); }
+    case 'same-end': sound([...stepsOk(q.steps, q.explorer.levels), ...stepsOk(q.against, q.explorer.levels)]); return number(sameEnds(sourceOf(q.explorer), { schedule: { name: q.schedule, levels: q.explorer.levels }, steps: q.steps, stir: q.stir }, q.against, q.explorer.seed));
     case 'miss': sound(stepsOk(q.steps, q.explorer.levels)); return number(missBy(sourceOf(q.explorer), { schedule: { name: q.schedule, levels: q.explorer.levels }, steps: q.steps, stir: q.stir }, q.explorer.seed));
   }
 }
@@ -221,7 +231,7 @@ export function generateExplorerProblems(x: GenerateExplorer, dataset: (id: stri
   }
   if (x.type === 'warp') return [...problems, ...viewsOk(x.views, WARP_VIEWS), ...layersOk(x.layers.map(l => l.layer)), ...distinct(x.layers.map(l => l.label), 'names of layers'), ...Math.abs(x.start) <= 3 ? [] : ['starts within ±3']];
   if (x.type === 'flow') return [...problems, ...viewsOk(x.views, FLOW_VIEWS), ...distinct(x.ways, 'ways'), ...x.ways.some(w => !WAYS.includes(w)) ? [`the ways are ${WAYS.join(', ')}`] : [], ...distinct(x.steps, 'numbers of steps'), ...x.steps.flatMap(n => stepsOk(n, 100)), ...x.spread > 0 && x.spread <= 1 ? [] : ['the spread is above 0'], ...isSeed(x.seed) ? [] : ['a seed must be an integer 0…4294967295'], ...pointsOk(x.source)];
-  problems.push(...viewsOk(x.views, DIFFUSION_VIEWS), ...distinct(x.schedules, 'schedules'), ...x.schedules.some(s => !SCHEDULES.includes(s)) ? [`the schedules are ${SCHEDULES.join(', ')}`] : [], ...distinct(x.steps, 'numbers of steps'), ...x.steps.flatMap(n => stepsOk(n, x.levels)), ...distinct(x.stirs, 'amounts of new noise'),
+  problems.push(...viewsOk(x.views, DIFFUSION_VIEWS), ...distinct(x.schedules, 'schedules'), ...x.schedules.some(s => !SCHEDULES.includes(s)) ? [`the schedules are ${SCHEDULES.join(', ')}`] : [], ...distinct(x.steps, 'numbers of steps'), ...x.steps.flatMap(n => stepsOk(n, x.levels)), ...distinct(x.stirs, 'amounts of new noise'), ...x.views.includes('seeds') && x.steps.length < 2 ? ['comparing ends by seed needs two numbers of steps'] : [],
     ...x.stirs.some(s => !(s >= 0 && s <= 1)) ? ['new noise is 0…1'] : [], // DDPM's new noise is worked out for levels whose signal² + noise² is 1; the straight schedule's is not. The distance from a picture is mostly the examples' own spread over its many numbers, so it says nothing about steps.
     ...x.schedules.includes('straight') && x.stirs.some(s => s > 0) ? ['the straight schedule has no new noise'] : [], ...x.views.includes('counts') && 'pictures' in x.source ? ['counts steps on points, not on pictures'] : [], ...x.spread > 0 && x.spread <= 1 ? [] : ['the spread is above 0'], ...isSeed(x.seed) ? [] : ['a seed must be an integer 0…4294967295']);
   if ('pictures' in x.source) return [...problems, ...drawnProblems(x.source.pictures), ...x.source.pictures.length > 6 ? ['at most 6 pictures'] : []];

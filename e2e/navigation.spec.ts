@@ -193,7 +193,7 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   const rows = tree.locator('[aria-disabled="true"]');
   await expect(rows).toHaveCount(25 - openOn('large-language-models'));
   await expect(tree.locator('a[href*="prompt-engineering"]')).toHaveCount(0);
-  // GEN-1: under 生成式 AI 島, GEN01–GEN02 are links under 入門, GEN03–GEN05 (GEN-2) under 中級; the other lessons are disabled rows.
+  // GEN-1: under 生成式 AI 島, GEN01–GEN02 are links under 入門, GEN03–GEN05 (GEN-2), GEN07 and GEN08 (GEN-3) under 中級, GEN06 under 高級; the other lessons are disabled rows.
   const genButton = tree.getByRole('button', { name: /^生成式 AI 島/ });
   await genButton.click();
   const gen = tree.locator(`#${await genButton.getAttribute('aria-controls')}`);

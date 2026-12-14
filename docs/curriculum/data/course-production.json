@@ -1603,6 +1603,17 @@
       "notes": "GEN-2：生成式 AI 島再發布 GEN03 自編碼器與 VAE、GEN04 GAN 生成對抗網路、GEN05 擴散模型（各 50 分，中級，沒有 Python）。ml-explorer 能力多了兩個活動：latent-space（latent 探索器）與 diffusion-steps（diffusion 探索器）；GEN04 用既有的 training-curves 與新的 duel 探索器。引擎階段 ENG-GEN2（src/lib/ml/latent.ts、gan.ts、diffusion.ts、generate.ts，規格 GEN2_GENERATIVE_ENGINES.md）：自編碼器、VAE 與 GAN 以固定種子在瀏覽器訓練；擴散直接算出最好的猜測，不訓練網路。每個探索器都標明是示意模型。新單元「潛在空間、對抗與擴散」。藍圖建議的 DL08 尚未發布，課文不假設學過，也不連過去。",
       "pr": "#234",
       "merged": "06d35c7"
+    },
+    {
+      "id": 118,
+      "date": "2026-12-15",
+      "lessons": [
+        "GEN06",
+        "GEN07",
+        "GEN08"
+      ],
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 GEN-3（批次 118）一節。",
+      "notes": "GEN-3：生成式 AI 島再發布 GEN06 流模型與 Flow Matching（55 分，高級）、GEN07 擴散取樣器與排程（45 分，中級）與 GEN08 CLIP 與圖文對齊（60 分，中級，3 個 NumPy 範例與 2 題程式練習，由 CI 的科學環境實際執行）。引擎階段 ENG-GEN3（src/lib/ml/flow.ts，規格 GEN2_GENERATIVE_ENGINES.md §6）：一維可逆轉換與變數變換、flow matching、用第一個流的配對做 rectified flow、路徑長度與交叉次數；diffusion 探索器多了 seeds 檢視，比較同一個種子在不同步數的終點。嵌入空間探索器可以標示圖片與文字兩種媒介。新單元「流模型、取樣與圖文對齊」。藍圖建議的 DL18 尚未發布，課文不假設學過，也不連過去。"
     }
   ]
 }
