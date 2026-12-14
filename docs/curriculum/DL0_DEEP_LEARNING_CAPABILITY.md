@@ -1,7 +1,7 @@
-# DL-0 深度學習島：盤點與 PyTorch（D-16 已批准）
+# DL-0 深度學習島：盤點與 PyTorch（D-16 確認中）
 
 > 日期 2026-12-12，2026-12-14 更新（網站改為靜態輸出、批次 112 的 CI 時間）。依使用者 2026-12-12 的指示：機器學習島寫完後，盤點 DL 課程與引擎依賴；PyTorch 先提案。
-> 狀態：**D-16 於 2026-12-14 由使用者批准**（§4）。尚未安裝任何套件，也沒有改 CI。
+> 狀態：**D-16 由使用者 2026-12-14 在 UX Session 的指示中批准，協調 Session 確認中；確認前不安裝、不改 CI**（§4）。
 
 ## 1. 結論
 
@@ -113,9 +113,9 @@ D-14 只批准 NumPy、pandas、scikit-learn，而且明文不批准 PyTorch。�
 
 Production 或瀏覽器執行 Python、Pyodide、GPU、付費服務、下載模型權重、大型資料集、TensorFlow。
 
-## 4. D-16 的批准與條件（使用者，2026-12-14）
+## 4. D-16 的批准與條件（使用者在 UX Session 的指示，2026-12-14；協調 Session 確認中）
 
-批准 GitHub CI 安裝鎖定版本的 CPU 版 PyTorch，**只用來驗證深度學習課程的程式**。條件：
+指示的內容：批准 GitHub CI 安裝鎖定版本的 CPU 版 PyTorch，**只用來驗證深度學習課程的程式**。條件：
 
 1. 鎖定 Python、PyTorch 與必要相依套件的版本，使用官方的 CPU wheel 來源。
 2. 不裝 CUDA、GPU Runtime 或 NVIDIA 套件；不預先安裝還沒用到的套件（torchvision、TensorFlow、Transformers 等）。
