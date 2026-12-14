@@ -464,7 +464,7 @@ export const editableFiles = (files: WebFilesPart): string[] => [...fileKinds(fi
  * UI-0 (W15, W16): `measured` is what the frame's design part measured for a design step; design.ts judges it (ok,
  * detail) and gives the step's `category` (A, B or C).
  */
-export interface WebRawResult { ok: boolean; actual?: string; missing?: boolean; absent?: boolean; from?: boolean; sent?: boolean; error?: string; detail?: string; measured?: unknown; category?: DesignCategory }
+export interface WebRawResult { ok: boolean; actual?: string; missing?: boolean; absent?: boolean; from?: boolean; sent?: boolean; error?: string; detail?: string; late?: true; measured?: unknown; category?: DesignCategory }
 export interface WebConsoleLine { kind: 'log' | 'warn' | 'error'; text: string }
 /** One element of the page's outline: depth, tag, id, classes, other attributes and its own text. */
 export interface WebTreeRow { d: number; t: string; i: string; c: string[]; a: [string, string][]; x: string }
@@ -493,8 +493,11 @@ export interface WebReport {
   /** W14: what the Next.js model built and did (a page that is not a Next app page has none). */
   next?: NextReport | null;
 }
-/** W13: one test of a page: its name (its describes and its own, joined by ` > `), whether it passed, and why not. */
-export interface WebTestCase { name: string; state: 'pass' | 'fail' | 'skip'; message?: string }
+/**
+ * W13: one test of a page: its name (its describes and its own, joined by ` > `), whether it passed, and why not.
+ * FIX-CHECK-TURNS: `late`, it did not pass because its real time ran out, so it says nothing about the code it tests.
+ */
+export interface WebTestCase { name: string; state: 'pass' | 'fail' | 'skip'; late?: true; message?: string }
 /** W13: one test file: its tests in order, or the error that kept it from running (then it has none). */
 export interface WebTestFile { file: string; error?: string; tests: WebTestCase[] }
 /** W13: what the frame's test runner reports: every test file in the lesson's order; `crashed` when the runner itself failed. */
@@ -506,8 +509,9 @@ export interface WebRun extends WebReport { results: WebRawResult[] }
 /**
  * Loads a page at a viewport, runs the steps and resolves with what the frame reports (rejects on a timeout).
  * UI-0: `design` adds the design part to the frame's harness (webDocument), for a run with design steps (withDesignChecks).
+ * FIX-CHECK-TURNS: `signal`, once aborted, takes the page away; the run then rejects (turns.ts).
  */
-export type WebRunner = (page: { files: WebFiles; steps: WebStep[]; viewport: WebViewport; setup?: WebSetup; build?: WebBuild; design?: (harness: string) => string }) => Promise<WebRun>;
+export type WebRunner = (page: { files: WebFiles; steps: WebStep[]; viewport: WebViewport; setup?: WebSetup; build?: WebBuild; design?: (harness: string) => string; signal?: AbortSignal }) => Promise<WebRun>;
 
 /** The page's outline as indented text: `tag#id.class [attr="value"]  "text"`. */
 export function treeLines(tree: WebTreeRow[]): string[] {
@@ -609,6 +613,7 @@ export function judge(steps: WebStep[], raw: WebRawResult[]): WebCheckResult[] {
       return;
     }
     const ok = r.ok && !unsized;
+    if (r.late && !unsized && !blocked) { results.push({ label: step.label, ok: false, unfinished: true, message: r.detail ?? '' }); return; }
     results.push({ label: step.label, ok, message: ok ? '' : unsized || blocked || failure(step, r) });
   });
   return results;
@@ -634,7 +639,8 @@ export async function checkWebExercise(exercise: WebExercise, edited: WebFilesPa
   for (const variant of exercise.variants ?? []) {
     try {
       const r = await run({ files: mergeFiles(mergeFiles(exercise.fixed, variant.fixed ?? {}), edited), steps: variant.steps, viewport, setup: variant.setup ?? exercise.setup });
-      hidden.push({ title: variant.title, ok: judge(variant.steps, r.results).every(c => c.ok) });
+      const checks = judge(variant.steps, r.results), ok = checks.every(c => c.ok);
+      hidden.push({ title: variant.title, ok, ...(!ok && checks.every(c => c.ok || c.unfinished) ? { unfinished: true, message: `換了頁面資料之後，有測試${LATE_MESSAGE}` } : {}) });
     } catch (x) { hidden.push({ title: variant.title, ok: false, unfinished: true, message: tsFailureMessage(x) ?? HIDDEN_TIMEOUT_MESSAGE }); }
   }
   return { ok: results.every(r => r.ok) && hidden.every(h => h.ok), results, hidden, console: lines };
@@ -644,6 +650,8 @@ export async function checkWebExercise(exercise: WebExercise, edited: WebFilesPa
  * cause is possible, so the message names both: a program that does not stop, or a device too busy at the time.
  */
 export const TIMEOUT_MESSAGE = `頁面沒有在 ${WEB_LIMITS.timeoutMs / 1000} 秒內完成載入與檢查。可能是程式停不下來（例如不會結束的迴圈），也可能是這台裝置當時太忙；確認程式會結束之後，再按一次「檢查」。`;
+/** FIX-CHECK-TURNS: what follows the name of a test that ran out of real time (tests-frame.ts). */
+export const LATE_MESSAGE = '沒有在時間內跑完，所以這項沒有檢查完：可能是程式停不下來（例如不會結束的迴圈），也可能是這台裝置當時太忙；確認程式會結束之後，再按一次「檢查」。';
 /** The same for a hidden variant, which otherwise shows pass or fail only. */
 export const HIDDEN_TIMEOUT_MESSAGE = `換了頁面資料之後，頁面沒有在 ${WEB_LIMITS.timeoutMs / 1000} 秒內完成載入與檢查，所以這項沒有檢查完：可能是程式在這份資料下停不下來，也可能是這台裝置當時太忙。`;
 /** W11: the compiler could not be loaded (no connection the first time it is needed). The error a TsCompiler rejects with carries this name. */

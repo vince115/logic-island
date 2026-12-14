@@ -5,9 +5,9 @@ import { isWebCheck, moduleNames, WEB_LIMITS, type WebExercise } from '@/lib/web
 
 /*
  * FIX-CHECK-TURNS (2026-12-12): a check has the lesson page's one thread to itself (lib/webcode/turns.ts; its rules are
- * in tests/webcode-turns.test.ts). FE15 on GitHub ran out of its 6 s with a correct answer, because nine previews loaded
- * beside its check. This looks at the frames themselves, so it fails without the turns on a fast computer too, where the
- * check passes either way. The slow one is FE15's test in preview-focus.spec.ts.
+ * in tests/webcode-turns.test.ts): the previews that loaded beside it took up to half of its 6 s on a slow one. This looks
+ * at the frames themselves, so it fails without the turns on a fast computer too, where the check passes either way. The
+ * slow one is FE15's test in preview-focus.spec.ts.
  */
 interface Seen { at: number; what: 'preview' | 'reported' | 'stopped' | 'check' | 'checked' | 'again' | 'compiled' }
 /**
@@ -69,7 +69,7 @@ test('FE15：檢查時沒有別的預覽在載入，之後每一個預覽都會�
     watch.observe(document.body, { childList: true, subtree: true });
   }, tested.id);
   await page.keyboard.press('Enter');
-  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 60_000 });
+  await box.getByText('全部通過。').waitFor({ timeout: 60_000 });
   await expect(check).toBeFocused();
   // Every preview is made and reports: none was left waiting.
   const all = page.locator('iframe[title$="：頁面預覽"]'), wanted = curriculum.contents.FE15!.webCode!.examples.length + curriculum.contents.FE15!.webCode!.exercises.length;
@@ -197,4 +197,94 @@ test('頁面沒有在時限內回答時寫「沒有檢查完」，不算通過�
   await focusReady(check);
   await page.keyboard.press('Enter');
   await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 30_000 });
+});
+
+// A check the learner overtakes. The answer it checks sends its page away, so it would run for its whole 6 s: however
+// fast the computer is, it is still running when the learner goes on.
+const KIND = { html: 'HTML', css: 'CSS', js: 'JavaScript' } as const;
+async function checkThatHangs(page: Page) {
+  const exercise = plainWeb.exercises.find(once)!, errors = await watchFrames(page);
+  await page.goto(`/curriculum/${plain.slug}`);
+  const box = page.locator(`[data-web-exercise="${exercise.id}"]`), check = box.getByRole('button', { name: /^檢查/ });
+  const field = (kind: keyof typeof KIND) => box.getByRole('textbox', { name: `${exercise.title}：${KIND[kind]}`, exact: true });
+  for (const kind of ['html', 'css'] as const) if (exercise.starter[kind] !== undefined) await field(kind).fill(exercise.solution[kind]!);
+  await field('js').fill(LEFT);
+  await focusReady(check);
+  await allLoaded(page, plainWeb);
+  const from = (await frames(page)).length;
+  // The example is run again at the press, so one preview is still loading: the check stops it, and it has to come back.
+  await page.evaluate(([id, own]) => {
+    const button = (box: string, name: string) => [...document.querySelectorAll(`${box} button`)].find(b => b.textContent === name) as HTMLElement;
+    new MutationObserver((list, me) => { if (list.some(m => [...m.addedNodes].some(x => x instanceof HTMLIFrameElement))) { me.disconnect(); button(`[data-web-exercise="${own}"]`, '檢查').click(); } }).observe(document.querySelector(`[data-web-example="${id}"]`)!, { childList: true, subtree: true });
+    button(`[data-web-example="${id}"]`, '執行').click();
+  }, [plainWeb.examples[0].id, exercise.id]);
+  await expect(page.locator('iframe[title="check"]')).toHaveCount(1);
+  await expect(check).toHaveText('檢查中…');
+  const since = async () => (await frames(page)).slice(from);
+  /** The check was stopped there and then, not at the end of its 6 s, and the preview it had stopped has loaded. */
+  const stoppedAtOnce = async () => {
+    await expect(page.locator('iframe[title="check"]')).toHaveCount(0);
+    const seen = await since(), began = seen.find(x => x.what === 'check')!.at, ended = seen.find(x => x.what === 'checked')!.at;
+    expect(ended - began, '檢查的框架留了多久').toBeLessThan(WEB_LIMITS.timeoutMs - 500);
+    await expect(page.getByText(/這個預覽先暫停/)).toHaveCount(0);
+  };
+  return { exercise, errors, box, check, field, since, stoppedAtOnce, verdict: box.getByText(/^(全部通過。|還沒通過：.*|沒有檢查完：.*)$/) };
+}
+
+test('檢查途中改了答案再按一次：前一次立刻停下，只看新的答案，晚到的結果不會蓋過它；焦點與輸入都在', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { exercise, errors, check, field, since, stoppedAtOnce, verdict } = await checkThatHangs(page), answer = exercise.solution.js!;
+  await field('js').fill(answer);
+  await expect(check).toHaveText('檢查');
+  await stoppedAtOnce();
+  await expect(field('js')).toBeFocused();
+  await expect(field('js')).toHaveValue(answer);
+  await expect(verdict).toHaveCount(0);
+  await check.focus();
+  await page.keyboard.press('Enter');
+  await expect(verdict).toHaveText('全部通過。', { timeout: 30_000 });
+  // The first check's time runs out only now: nothing comes of it.
+  const first = (await since()).find(x => x.what === 'check')!.at;
+  await page.waitForFunction(until => performance.now() > until, first + WEB_LIMITS.timeoutMs + 1000);
+  await expect(verdict).toHaveText('全部通過。');
+  await expect(check).toBeFocused();
+  await expect(field('js')).toHaveValue(answer);
+  expect((await since()).filter(x => x.what === 'check'), '兩次按下，兩次檢查').toHaveLength(2);
+  await expect.poll(async () => loadingIn(await frames(page)), { timeout: 20_000 }).toBe(0);
+  expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
+});
+
+test('檢查途中按「重設」：檢查立刻停下，不留下結果，被暫停的預覽載入到完成', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { exercise, errors, box, check, field, since, stoppedAtOnce, verdict } = await checkThatHangs(page);
+  await box.getByRole('button', { name: '重設' }).click();
+  await expect(check).toHaveText('檢查');
+  await stoppedAtOnce();
+  await expect(field('js')).toHaveValue(exercise.starter.js!);
+  await expect.poll(async () => loadingIn(await frames(page)), { timeout: 20_000 }).toBe(0);
+  const first = (await since()).find(x => x.what === 'check')!.at;
+  await page.waitForFunction(until => performance.now() > until, first + WEB_LIMITS.timeoutMs + 1000);
+  await expect(verdict).toHaveCount(0);
+  expect((await since()).filter(x => x.what === 'check')).toHaveLength(1);
+  expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
+});
+
+test('檢查途中離開這一課：檢查跟著結束，下一課的預覽照常載入，回來之後也能再檢查', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { exercise, errors, box, check, field, stoppedAtOnce, verdict } = await checkThatHangs(page);
+  const others = new Map(lessons.filter(l => l.lessonId !== plain.lessonId && curriculum.contents[l.lessonId]?.webCode).map(l => [`/curriculum/${l.slug}`, l]));
+  const href = (await page.locator('a[href^="/curriculum/"]:visible').evaluateAll(all => all.map(a => a.getAttribute('href')!))).find(h => others.has(h))!, next = curriculum.contents[others.get(href)!.lessonId]!.webCode!;
+  const from = (await frames(page)).length;
+  await page.locator(`a[href="${href}"]:visible`).first().click();
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
+  await stoppedAtOnce();
+  const count = next.examples.length + next.exercises.length;
+  await expect.poll(async () => (await frames(page)).slice(from).filter(x => x.what === 'reported').length, { message: '下一課的預覽都載入了', timeout: 30_000 }).toBe(count);
+  await page.goBack();
+  for (const kind of Object.keys(KIND) as (keyof typeof KIND)[]) if (exercise.starter[kind] !== undefined) await field(kind).fill(exercise.solution[kind]!);
+  await focusReady(check);
+  await page.keyboard.press('Enter');
+  await expect(verdict).toHaveText('全部通過。', { timeout: 30_000 });
+  await expect(box.getByRole('button', { name: '檢查', exact: true })).toBeFocused();
+  expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
 });

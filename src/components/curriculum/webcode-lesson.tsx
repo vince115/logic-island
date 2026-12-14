@@ -335,12 +335,13 @@ function WebFilesExerciseBox({ exercise, tokens, run = runInFrame, compile = com
   const [shown, setShown] = useState<WebFiles>(() => mergeFiles(exercise.fixed, exercise.starter));
   const [runs, setRuns] = useState(0);
   const [verdict, setVerdict] = useState<WebVerdict>();
-  const [busy, setBusy] = useState(false);
   const [announce, setAnnounce] = useState('');
-  const latest = useRef(edited), shows = useRef(0), checkInTurn = useCheckInTurn();
+  const latest = useRef(edited), shows = useRef(0), turn = useCheckInTurn(), busy = turn.busy;
   const viewport = exercise.viewport ?? WEB_VIEWPORT;
 
   function change(edit: WebFilesPart) {
+    // The answer being checked is not the learner's any more.
+    turn.cancel();
     latest.current = { ...latest.current, ...edit };
     setEdited(latest.current);
     setVerdict(undefined);
@@ -357,17 +358,17 @@ function WebFilesExerciseBox({ exercise, tokens, run = runInFrame, compile = com
   }
   async function check() {
     if (busy) return;
-    setBusy(true); setAnnounce(''); setVerdict(undefined);
-    const answer = latest.current, before = shows.current;
-    const result = await checkInTurn(exercise, answer, run);
-    // An edit made while the check ran makes its result stale.
-    if (latest.current === answer) setVerdict(result);
-    setBusy(false);
+    setAnnounce(''); setVerdict(undefined);
+    const answer = latest.current, before = shows.current, result = await turn.check(exercise, answer, run);
+    // Stopped by an edit or 「重設」, or the press came while a check ran.
+    if (!result) return;
+    setVerdict(result);
     // The preview would have to wait for the check, so it keeps showing its page until then, and shows the checked one
     // now, unless the learner has run or reset the page since.
     if (shows.current === before) show(answer);
   }
   function reset() {
+    turn.cancel();
     latest.current = exercise.starter;
     setEdited(exercise.starter); setVerdict(undefined);
     show(exercise.starter);

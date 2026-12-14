@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { runFrameJob } from '@/lib/webcode/frame';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebExampleView, WebExerciseBox, WebSolution } from '@/components/curriculum/webcode-lesson';
 import { HIDDEN_TIMEOUT_MESSAGE, TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebExercise, type WebModulesLoader, type WebReport, type WebRun, type WebRunner, type WebTestReport } from '@/lib/webcode/lesson';
@@ -455,7 +456,7 @@ describe('WebExerciseBox', () => {
     expect(document.activeElement).toBe(check);
     await act(async () => { finish(result([true, true, true])); });
     expect(await screen.findByText('全部通過。')).toBeTruthy();
-    // A second check, edited while it runs: its result is not shown.
+    // A second check, edited while it runs: it is stopped, and its result is not shown.
     previewsLoaded();
     fireEvent.click(screen.getByRole('button', { name: '檢查' }));
     await screen.findByRole('button', { name: '檢查中…' });
@@ -463,6 +464,91 @@ describe('WebExerciseBox', () => {
     await act(async () => { finish(result([true, true, true])); });
     await screen.findByRole('button', { name: '檢查' });
     expect(screen.queryByText('全部通過。')).toBeNull();
+  });
+  describe('a check that the learner overtakes', () => {
+    /** An exercise beside an example whose preview is still loading, and a runner that answers when told. */
+    const setting = (exercise = greetExercise()) => {
+      const asked: { page: Parameters<WebRunner>[0]; answer: (oks: boolean[]) => Promise<void> }[] = [];
+      const run: WebRunner = page => new Promise(resolve => { asked.push({ page, answer: async oks => { await act(async () => resolve(result(oks))); } }); });
+      const view = render(<><WebExampleView example={styledExample()}/><WebExerciseBox exercise={exercise} run={run}/></>);
+      const check = screen.getByRole('button', { name: '檢查' }) as HTMLButtonElement, editor = screen.getByRole('textbox', { name: '打招呼：JavaScript' }) as HTMLTextAreaElement;
+      return { asked, ...view, check, editor, previews: () => view.container.querySelectorAll('iframe').length, verdict: () => screen.queryByText(/^(全部通過。|還沒通過：.*|沒有檢查完：.*)$/)?.textContent };
+    };
+    const single = () => ({ ...greetExercise(), variants: [] });
+    const all = (ok: boolean) => greetExercise().steps.map(() => ok);
+    it('runs once for two presses that come together', async () => {
+      const { asked, check } = setting(single());
+      act(() => { check.click(); check.click(); });
+      await act(async () => {});
+      expect(asked).toHaveLength(1);
+      await asked[0].answer(all(true));
+      expect([asked.length, check.textContent]).toEqual([1, '檢查']);
+    });
+    it.each([['before', [0, 1]], ['after', [1, 0]]] as const)('is stopped by an edit; the answer is checked anew on the next press, and the old result, %s the new one, is dropped', async (_, order) => {
+      const { asked, check, editor, previews, verdict } = setting(single());
+      fireEvent.change(editor, { target: { value: 'first();' } });
+      editor.focus(); fireEvent.click(check);
+      expect([asked.length, previews(), check.textContent]).toEqual([1, 0, '檢查中…']);
+      fireEvent.change(editor, { target: { value: 'second();' } });
+      // At once: the frame is told to go, the button is ready, the previews are back, and the learner is where they were.
+      expect([asked[0].page.signal?.aborted, check.textContent, check.getAttribute('aria-disabled'), previews(), verdict()]).toEqual([true, '檢查', null, 2, undefined]);
+      expect([document.activeElement, editor.value]).toEqual([editor, 'second();']);
+      fireEvent.click(check);
+      expect([asked.length, asked[1].page.files.js, asked[1].page.signal?.aborted]).toEqual([2, 'second();', false]);
+      for (const i of order) {
+        await asked[i].answer(all(i === 0));
+        // The first answer passes, the second does not: what is shown is never the first's.
+        expect(verdict() ?? '').not.toContain('全部通過');
+      }
+      expect(verdict()).toMatch(/^還沒通過：/);
+      expect([asked.length, check.textContent, previews(), editor.value]).toEqual([2, '檢查', 2, 'second();']);
+    });
+    it('is stopped by 「重設」, also when nothing was edited: no verdict follows, and the previews are back', async () => {
+      const { asked, check, editor, previews, verdict } = setting(single());
+      fireEvent.click(check);
+      fireEvent.click(screen.getByRole('button', { name: '重設' }));
+      expect([asked[0].page.signal?.aborted, check.textContent, previews()]).toEqual([true, '檢查', 2]);
+      await asked[0].answer(all(true));
+      expect([verdict(), editor.value]).toEqual([undefined, greetExercise().starter.js]);
+      previewsLoaded();
+      expect(screen.queryByText(/這個預覽先暫停/)).toBeNull();
+    });
+    it('is stopped when the learner leaves the lesson: none of its other runs starts, and the next lesson\'s previews load', async () => {
+      const { asked, check, unmount } = setting();
+      expect(greetExercise().variants!.length).toBeGreaterThan(0);
+      fireEvent.click(check);
+      unmount();
+      expect(asked[0].page.signal?.aborted).toBe(true);
+      const next = render(<WebExampleView example={styledExample()}/>);
+      expect(next.container.querySelectorAll('iframe')).toHaveLength(1);
+      await asked[0].answer(all(true));
+      expect(asked).toHaveLength(1);
+    });
+    it('takes its frame off the page at once, and rejects', async () => {
+      const cancel = new AbortController(), job = { sandbox: 'allow-scripts', srcdoc: '<p>x</p>', nonce: 'n', steps: [], width: 300, height: 200, timeoutMs: 6000 };
+      const ran = runFrameJob({ ...job, signal: cancel.signal });
+      const said = expect(ran).rejects.toThrow('cancelled');
+      expect(document.querySelectorAll('iframe[title="check"]')).toHaveLength(1);
+      cancel.abort();
+      expect(document.querySelectorAll('iframe')).toHaveLength(0);
+      await said;
+      // One asked for afterwards is never made.
+      await expect(runFrameJob({ ...job, signal: cancel.signal })).rejects.toThrow('cancelled');
+      expect(document.querySelectorAll('iframe')).toHaveLength(0);
+    });
+    it('that runs out of time after it was overtaken says nothing either', async () => {
+      const failed: ((x: Error) => void)[] = [], run: WebRunner = () => new Promise((_, reject) => { failed.push(reject); });
+      render(<WebExerciseBox exercise={single()} run={run}/>);
+      const check = screen.getByRole('button', { name: '檢查' });
+      fireEvent.click(check);
+      fireEvent.change(screen.getByRole('textbox', { name: '打招呼：JavaScript' }), { target: { value: 'second();' } });
+      fireEvent.click(check);
+      await act(async () => failed[0](new Error('timeout')));
+      expect([screen.queryByText(/沒有檢查完/), check.textContent]).toEqual([null, '檢查中…']);
+      await act(async () => failed[1](new Error('timeout')));
+      expect(screen.getAllByText(/沒有檢查完/).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/全部通過|還沒通過/)).toBeNull();
+    });
   });
   it('lists a resize as a step and offers its preview at the exercise\'s widths (RWD-0)', () => {
     const exercise = headingExercise();
@@ -627,6 +713,11 @@ describe('pages with test files (FE-3: W13)', () => {
     await waitFor(() => expect(screen.getByRole('status', { name: '加法：測試結果' }).textContent).toBe('正在執行測試…'));
     post(next, { li: nonceOf(next), kind: 'ready', ...report(), tests: { files: [{ file: 'sum.test.ts', tests: [{ name: 'adds', state: 'fail', message: 'm' }] }] } });
     expect(screen.getByRole('status', { name: '加法：測試結果' }).textContent).toBe('1 個測試：0 個通過、1 個失敗sum.test.ts✗ 失敗：addsm');
+  });
+  it('the panel says a test did not finish, not that it failed, when it ran out of real time', () => {
+    const { container } = render(<TEST_SUPPORT.Panel title="加法" report={{ tests: { files: [{ file: 'sum.test.ts', tests: [{ name: 'slow', state: 'fail', late: true, message: 'm' }, { name: 'adds', state: 'pass' }] }] } }}/>);
+    expect(screen.getByText('2 個測試：1 個通過、0 個失敗、1 個沒有跑完')).toBeTruthy();
+    expect([...container.querySelectorAll('li[data-state]')].map(li => [li.getAttribute('data-state'), li.textContent])).toEqual([['late', '○ 沒有跑完：slowm'], ['pass', '✓ 通過：adds']]);
   });
   it('a module page without test files has no test panel and never loads the test support; an exercise\'s Check runs the preview again, so its panel follows', async () => {
     const { tools, loads } = fakeTools();

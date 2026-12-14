@@ -1633,6 +1633,26 @@ describe('a test runner in the frame (FE-3: W13)', () => {
     expect(report(loop)[0][2]).toEqual([['loops', 'fail', 'Error: 迴圈執行太久，已被停止（可能是不會結束的迴圈）（loop.test.ts 第 3 行）'], ['next', 'pass', '']]);
   }, 60_000);
 
+  inBrowser('a page that is slow to answer is not one that never does; a test that uses up its real time is marked as such, not as a failure (FIX-CHECK-TURNS)', async () => {
+    // Each hop is a task of its own that keeps the thread busy for 30 ms, as a slow device or a busy page does.
+    const hops = lines(
+      "import { expect, it } from 'vitest';",
+      'const hop = () => new Promise<void>(next => {',
+      '  const { port1, port2 } = new MessageChannel();',
+      '  port1.onmessage = () => { const end = performance.now() + 30; while (performance.now() < end) {} next(); };',
+      '  port2.postMessage(0);',
+      '});',
+      'const work = async (n: number) => { for (let i = 0; i < n; i++) await hop(); };');
+    const slow = await run({ 'slow.test.ts': `${hops}\nit('answers after 0.9 s', async () => { await work(30); expect(1).toBe(1); });` }, [...PASS, ...CAUGHT]);
+    expect(report(slow)).toEqual([['slow.test.ts', '', [['answers after 0.9 s', 'pass', '']]]]);
+    const late = await run({ 'late.test.ts': `${hops}\nit('a', async () => { await work(90); });\nit('b', async () => { await work(90); });\nit('c', () => { expect(1).toBe(2); });` }, [...PASS, ...CAUGHT]);
+    expect(late.tests!.files[0].tests).toEqual([
+      { name: 'a', state: 'fail', late: true, message: 'Error: Test timed out: still running after 2000 ms of real time' },
+      { name: 'b', state: 'fail', late: true, message: 'Error: Test timed out: still running after 2000 ms of real time' },
+      { name: 'c', state: 'fail', late: true, message: 'Not run: the tests used up their 4000 ms of real time' }]);
+    expect(judge([...PASS, ...CAUGHT], late.results).map(x => [x.ok, x.unfinished])).toEqual([[false, true], [false, true]]);
+  }, 60_000);
+
   inBrowser('.skip and .only; a tests check by name and with a minimum', async () => {
     const test = lines(
       "import { describe, expect, it, test } from 'vitest';",

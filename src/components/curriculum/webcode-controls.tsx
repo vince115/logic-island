@@ -228,25 +228,22 @@ function DesignExerciseBox({ exercise, design, tokens, shell, run, compile, modu
   const { ExerciseSteps, ExerciseVerdict } = shell;
   const id = useId();
   const [verdict, setVerdict] = useState<WebVerdict>();
-  const [busy, setBusy] = useState(false);
   const [announce, setAnnounce] = useState('');
   const [reloads, setReloads] = useState(0);
-  const checkInTurn = useCheckInTurn();
-  const d = useDesign(design, () => { setVerdict(undefined); setAnnounce(''); });
+  const turn = useCheckInTurn(), busy = turn.busy;
+  // A change while a check runs: the CSS being checked is not the learner's any more.
+  const d = useDesign(design, () => { turn.cancel(); setVerdict(undefined); setAnnounce(''); });
   // The preview's document is the page as it opens; the panel's CSS reaches it live (LivePage `live`).
   const files = useMemo(() => mergeFiles(exercise.fixed, exercise.starter), [exercise]);
   const viewport = exercise.viewport ?? WEB_VIEWPORT;
   async function check() {
     if (busy) return;
-    setBusy(true); setAnnounce(''); setVerdict(undefined);
-    const at = d.edits.current;
-    try {
-      const result = await checkInTurn(exercise, { css: d.css }, run);
-      // A change made while the check ran makes its result stale.
-      if (d.edits.current === at) setVerdict(result);
-    } finally { setBusy(false); }
+    setAnnounce(''); setVerdict(undefined);
+    const result = await turn.check(exercise, { css: d.css }, run);
+    if (result) setVerdict(result);
   }
   function reset() {
+    turn.cancel();
     d.reset();
     setReloads(n => n + 1);
     setAnnounce('已重設：控制項回到練習開始時的值，頁面重新載入。');

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { checkWebExercise, WEB_LIMITS, type WebExercise, type WebFilesPart, type WebRunner, type WebVerdict } from './lesson';
 
 /*
@@ -84,25 +84,46 @@ export function outsideChecks(work: () => void): () => void {
 
 /**
  * Checks an exercise in a turn of its own: the page as edited and then its variants, with no preview beside them.
- * `asked` is given the function that ends the turn early.
+ * Once `signal` is aborted the check is over: its turn ends at once (or its request is taken back), its frame goes, none
+ * of its other runs starts, and it answers undefined.
  */
-export async function checkInTurn(exercise: WebExercise, edited: WebFilesPart, run: WebRunner, asked?: (end: () => void) => void): Promise<WebVerdict> {
+export async function checkInTurn(exercise: WebExercise, edited: WebFilesPart, run: WebRunner, signal?: AbortSignal): Promise<WebVerdict | undefined> {
   // As long as its runs may take one after another, and a turn's time for what comes before them (the compiler).
   const ms = WEB_LIMITS.timeoutMs * (1 + (exercise.variants?.length ?? 0)) + TURN_MS;
-  let over!: () => void, begun = false;
-  const turn = new Promise<void>(begin => { over = askTurn('check', () => { begun = true; begin(); }, { ms }); });
-  asked?.(over);
-  // With no other check under way, this one begins with the press, as it did before there were turns.
-  if (!begun) await turn;
-  try { return await checkWebExercise(exercise, edited, run); } finally { over(); }
+  let over!: () => void, begun = false, go!: () => void;
+  const turn = new Promise<void>(begin => { go = begin; over = askTurn('check', () => { begun = true; begin(); }, { ms }); });
+  const cancel = () => { over(); go(); };
+  signal?.addEventListener('abort', cancel);
+  try {
+    // With no other check under way, this one begins with the press, as it did before there were turns.
+    if (!begun) await turn;
+    if (signal?.aborted) return undefined;
+    const verdict = await checkWebExercise(exercise, edited, page => signal?.aborted ? Promise.reject(new Error('cancelled')) : run({ ...page, signal }));
+    return signal?.aborted ? undefined : verdict;
+  } finally { signal?.removeEventListener('abort', cancel); over(); }
 }
 
 /**
- * `checkInTurn` for an exercise on the page. Its turn ends with the exercise: a learner who goes on to another lesson
- * while a check runs, or waits, does not leave the previews there waiting for it.
+ * The checks of one exercise on the page, one at a time: a press while one runs does nothing. `cancel` stops the one that
+ * runs or waits, for an answer that has changed since (`check` then answers undefined, however late its page is, so an
+ * old result is never shown for a new answer); so does leaving the lesson, which leaves no preview there waiting.
  */
 export function useCheckInTurn() {
-  const end = useRef<(() => void) | undefined>(undefined);
-  useLayoutEffect(() => () => end.current?.(), []);
-  return (exercise: WebExercise, edited: WebFilesPart, run: WebRunner) => checkInTurn(exercise, edited, run, over => { end.current = over; });
+  const current = useRef<AbortController | undefined>(undefined), [busy, setBusy] = useState(false);
+  useLayoutEffect(() => () => { current.current?.abort(); current.current = undefined; }, []);
+  return {
+    busy,
+    cancel() {
+      if (!current.current) return;
+      current.current.abort(); current.current = undefined;
+      setBusy(false);
+    },
+    async check(exercise: WebExercise, edited: WebFilesPart, run: WebRunner): Promise<WebVerdict | undefined> {
+      if (current.current) return undefined;
+      const mine = current.current = new AbortController();
+      setBusy(true);
+      try { return await checkInTurn(exercise, edited, run, mine.signal); }
+      finally { if (current.current === mine) { current.current = undefined; setBusy(false); } }
+    },
+  };
 }

@@ -199,14 +199,14 @@ describe('checking an exercise in its turn', () => {
     const checked = checkInTurn(exercise, exercise.solution, run);
     expect(began).toEqual(['loading', 'run']);
     ask('waiting', 'page');
-    expect((await checked).ok).toBe(true);
+    expect((await checked)!.ok).toBe(true);
     expect(began).toEqual(['loading', 'run', 'run', 'loading', 'waiting']);
   });
   it('gives the page back when its runs fail too', async () => {
     const { began, ask } = asker(), exercise = greetExercise();
     const checked = checkInTurn(exercise, exercise.solution, () => Promise.reject(new Error('timeout')));
     ask('waiting', 'page');
-    expect((await checked).ok).toBe(false);
+    expect((await checked)!.ok).toBe(false);
     expect(began).toEqual(['waiting']);
   });
   it('keeps its turn as long as its runs may take, and gives the page back should one never answer', async () => {
@@ -217,6 +217,35 @@ describe('checking an exercise in its turn', () => {
     expect(began).toEqual([]);
     await vi.advanceTimersByTimeAsync(TURN_MS);
     expect(began).toEqual(['waiting']);
+  });
+});
+
+describe('a check that is cancelled', () => {
+  it('ends its turn at once, starts none of its other runs, and answers nothing', async () => {
+    const { began, ask } = asker(), exercise = { ...greetExercise(), variants: [...greetExercise().variants!, ...greetExercise().variants!] };
+    expect(exercise.variants.length).toBeGreaterThan(1);
+    const given: (AbortSignal | undefined)[] = [], cancel = new AbortController();
+    let late!: (r: WebRun) => void;
+    const checked = checkInTurn(exercise, exercise.solution, page => { began.push('run'); given.push(page.signal); return new Promise(r => { late = r; }); }, cancel.signal);
+    ask('waiting', 'page');
+    expect(began).toEqual(['run']);
+    cancel.abort();
+    expect(began).toEqual(['run', 'waiting']);
+    expect(given.map(s => s?.aborted)).toEqual([true]);
+    // Its page answers all the same, too late.
+    late({ results: [] } as unknown as WebRun);
+    expect(await checked).toBeUndefined();
+    expect(began).toEqual(['run', 'waiting']);
+  });
+  it('never begins when it was still waiting for another check, and holds up nothing', async () => {
+    const { began, ask } = asker(), cancel = new AbortController(), exercise = greetExercise();
+    const end = ask('check', 'check');
+    const waited = checkInTurn(exercise, exercise.solution, () => { began.push('run'); return new Promise(() => {}); }, cancel.signal);
+    ask('page', 'page');
+    cancel.abort();
+    expect(await waited).toBeUndefined();
+    end();
+    expect(began).toEqual(['check', 'page']);
   });
 });
 
