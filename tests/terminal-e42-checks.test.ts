@@ -31,6 +31,15 @@ describe('the check tf-plan', () => {
     expect(run([plan({ varFile: 'prod.tfvars' })], [INIT, APPLY], files)).toEqual(['terraform plan -var-file=prod.tfvars 還有變更：egret_vm.web 要修改']);
     expect(run([plan()], [INIT, 'export TF_VAR_env=prod', APPLY], files)).toEqual(['terraform plan 還有變更：egret_vm.web 要修改']);
   });
+  it('compares what the plan would make of a resource: the values of an environment nobody applies', () => {
+    const files = { ...FILES, 'prod.tfvars': 'type = "std-4"\nenv  = "prod"\n', 'half.tfvars': 'env = "prod"\n' }, done = [INIT, APPLY];
+    const prod = (attributes: object, varFile = 'prod.tfvars') => run([plan({ varFile, change: 1, planned: { address: 'egret_vm.web', attributes } })], done, tfLab(files));
+    expect(prod({ type: 'std-4', tags: { env: 'prod' } })).toEqual(['ok']);
+    expect(prod({ type: 'std-4' }, 'half.tfvars')).toEqual(['計畫裡 egret_vm.web 的 type 是 "std-2"']);
+    expect(prod({ tags: { env: 'live' } })).toEqual(['計畫裡 egret_vm.web 的 tags 的 env 是 "prod"']);
+    expect(prod({ public_ip: '203.0.113.10' })).toEqual(['計畫裡 egret_vm.web 的 public_ip 要套用之後才知道']);
+    expect(run([plan({ planned: { address: 'egret_vm.db', attributes: { type: 'std-2' } } })], done, tfLab(files))).toEqual(['計畫裡沒有 egret_vm.db']);
+  });
   it('says why there is no plan', () => {
     expect(run([plan()], [])).toEqual(['terraform plan 失敗：Inconsistent dependency lock file']);
     expect(run([plan()], [INIT, APPLY, 'echo "x = 1" >> main.tf'])).toEqual(['terraform plan 失敗：Unsupported argument（main.tf 第 29 行）']);
@@ -61,6 +70,7 @@ describe('the checks tf-resource and tf-config', () => {
   it('describes what it wants', () => {
     expect(describeCheck(plan())).toBe('在 /home/mei/infra 執行 terraform plan，應該沒有變更');
     expect(describeCheck(plan({ varFile: 'prod.tfvars', add: 1, replace: 2 }))).toBe('在 /home/mei/infra 執行 terraform plan -var-file=prod.tfvars，應該是新增 1、修改 0、重建 2、刪除 0');
+    expect(describeCheck(plan({ planned: { address: 'egret_vm.web', attributes: { type: 'std-4' } } }))).toBe('在 /home/mei/infra 執行 terraform plan，應該沒有變更，egret_vm.web 的 type 是 "std-4"');
     expect(describeCheck(resource('egret_vm.web', { attributes: { type: 'std-4', tags: { env: 'prod' } } }))).toBe('/home/mei/infra 的 state 應該有 egret_vm.web（type 是 "std-4"、tags 有 env = "prod"）');
     expect(describeCheck(resource('egret_vm.web', { absent: true }))).toBe('/home/mei/infra 的 state 應該沒有 egret_vm.web');
     expect(describeCheck(config('egret_vm.web', 'key', 'egret_keypair.me.name'))).toBe('/home/mei/infra 的設定裡，egret_vm.web 的 key 應該用 egret_keypair.me.name，不是把值寫死');
@@ -71,6 +81,8 @@ describe('the checks tf-resource and tf-config', () => {
     expect(problems(plan({ add: -1 }))).toContain(COUNT);
     expect(problems(plan({ add: '2' }))).toContain(COUNT);
     expect(problems(plan({ dir: 'infra' }))).toContain('exercise x: a tf-plan check needs dir: the absolute path of the folder with the .tf files');
+    expect(problems(plan({ planned: { address: 'web', attributes: {} } }))).toContain('exercise x: a tf-plan check\'s planned needs the address of a resource, like egret_vm.web');
+    expect(problems(plan({ planned: { address: 'egret_vm.web', attributes: { size: 'x' } } }))).toContain('exercise x: a tf-plan check\'s attributes are attributes of egret_vm with a text, a number, true, false or a map of texts');
     expect(problems(plan({ varFile: '../x.tfvars' }))).toContain('exercise x: a tf-plan check\'s varFile is a .tfvars file of the folder');
     expect(problems(resource('egret_vm'))).toContain(ADDRESS);
     expect(problems(resource('egret_lb.web'))).toContain(ADDRESS);

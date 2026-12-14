@@ -7,6 +7,7 @@ import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, PREPARED_ISLAND_IDS } fro
 import { UNITS } from '@/content/curriculum/units';
 import { CASE_UNIT, checkCaseAnswer, referenceCaseAnswer, scenarioOf } from '@/lib/case/check';
 import { resolveScenario } from '@/lib/case/derive';
+import { checkTerminalExercise, replay } from '@/lib/terminal/lesson';
 import { caseQueryValue } from '@/lib/case/query';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
@@ -66,15 +67,15 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
   });
 });
 
-describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05), CLD-3a (CLD06–CLD07) and CLD-3b (CLD08)', () => {
-  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD08 written in id order and in their units; the rest stay planned outlines without a page', () => {
+describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05), CLD-3a (CLD06–CLD07), CLD-3b (CLD08) and CLD-4 (CLD09–CLD10)', () => {
+  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD10 written in id order and in their units; the rest stay planned outlines without a page', () => {
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.indexOf('cloud-infrastructure')).toBe(ISLAND_IDS.indexOf('network-servers') + 1);
     expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('cloud-infrastructure') + 1);
     expect(ISLAND_PREFIX['cloud-infrastructure']).toBe('CLD');
     const written = lessons.filter(l => l.islandId === 'cloud-infrastructure');
-    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05', 'CLD06', 'CLD07', 'CLD08']);
-    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }, { title: '儲存與資料庫', lessonIds: ['CLD06', 'CLD07'] }, { title: '供應商的服務對照', lessonIds: ['CLD08'] }]);
+    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05', 'CLD06', 'CLD07', 'CLD08', 'CLD09', 'CLD10']);
+    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }, { title: '儲存與資料庫', lessonIds: ['CLD06', 'CLD07'] }, { title: '供應商的服務對照', lessonIds: ['CLD08'] }, { title: '基礎設施即程式碼', lessonIds: ['CLD09', 'CLD10'] }]);
     expect(UNITS['cloud-infrastructure'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     for (const l of written) {
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
@@ -84,8 +85,8 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02),
     }
     const planned = lessonsOfIsland('cloud-infrastructure');
     expect(planned.map(l => l.lessonId)).toEqual(ids);
-    expect(planned.slice(0, 8).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
-    for (const l of planned.slice(8)) {
+    expect(planned.slice(0, 10).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
+    for (const l of planned.slice(10)) {
       expect(l.lessonStatus, l.lessonId).toBe('planned');
       expect(l.href, l.lessonId).toBeUndefined();
       expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();
@@ -164,5 +165,35 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02),
     for (const l of lessons.filter(x => x.islandId === 'cloud-infrastructure' && x.lessonId !== 'CLD08')) {
       expect(JSON.stringify(curriculum.contents[l.lessonId]), l.lessonId).not.toMatch(/\b(?:AWS|Amazon|GCP|Google Cloud|Azure|EC2|Lambda|BigQuery)\b/);
     }
+  });
+
+  it('CLD09 and CLD10 (CLD-4): a folder that was applied before has a state that matches its account and its provider', () => {
+    let applied = 0;
+    for (const id of ['CLD09', 'CLD10']) for (const m of curriculum.contents[id]!.terminal!.machines) {
+      if (!m.files.some(f => f.path.endsWith('/terraform.tfstate'))) continue;
+      applied++;
+      const [plan, output] = replay(m, ['terraform plan', 'terraform output']).steps;
+      // The learner's first plan may find the change the exercise is about, but never a resource the state or the account lacks.
+      expect(plan.output, m.id).not.toMatch(/will be created|Error:/);
+      expect(output.output, m.id).toMatch(/_ip = "\d+\.\d+\.\d+\.\d+"/);
+    }
+    expect(applied).toBe(7);
+  });
+  it('CLD09 (CLD-4): the state never enters Git — committing it and deleting it later does not pass', () => {
+    const t = curriculum.contents.CLD09!.terminal!, x = t.exercises.find(e => e.id === 'cld09-ex-review')!;
+    const late = ["sed -i 's/std-2/std-4/' main.tf", 'git add .', "git commit -qm 'Move web-1'", "printf '.terraform/\nterraform.tfstate*\n' > .gitignore", 'terraform apply -auto-approve',
+      'git rm -r -q --cached .terraform terraform.tfstate', 'git add .', "git commit -qm 'Ignore the state'"];
+    expect(checkTerminalExercise(x, t.machines, late).results.filter(r => !r.ok).map(r => r.message.split('，但')[1])).toEqual([expect.stringMatching(/^它的歷史裡有 \.terraform\//)]);
+    // The same end without the detour is right, also with one pattern for the state and its backup.
+    expect(checkTerminalExercise(x, t.machines, [late[3], late[0], 'git add .', late[2], late[4]]).ok).toBe(true);
+  });
+  it('CLD10 (CLD-4): other right answers pass — one file or many, an IP attached by a local value, a state reached after a detour', () => {
+    const t = curriculum.contents.CLD10!.terminal!, find = (id: string) => t.exercises.find(e => e.id === id)!, ok = (id: string, commands: string[]) => checkTerminalExercise(find(id), t.machines, commands).results.filter(r => !r.ok).map(r => r.message);
+    const [write] = find('cld10-ex-write').solution;
+    expect(ok('cld10-ex-write', [write.replace('cat > web.tf', 'cat >> keypair.tf'), 'terraform init', 'echo yes | terraform apply'])).toEqual([]);
+    expect(ok('cld10-ex-write', [write.replace('vm = egret_vm.web.id', 'vm = local.web').replace("<<'EOF'\n", "<<'EOF'\nlocals {\n  web = egret_vm.web.id\n}\n\n"), 'terraform init', 'terraform apply -auto-approve'])).toEqual([]);
+    expect(ok('cld10-ex-remove', ["sed -i '/report_ip/,$d' outputs.tf", 'rm report.tf', 'terraform apply -auto-approve'])).toEqual([]);
+    // Once the machine was replaced its data is gone: putting the old image back builds an empty one.
+    expect(ok('cld10-ex-plan', ['terraform apply -auto-approve', "sed -i 's/ubuntu-24.04/ubuntu-22.04/' web.tf", 'terraform apply -auto-approve'])[0]).toMatch(/，但它的磁碟上沒有 \/srv\/orders\.csv/);
   });
 });
