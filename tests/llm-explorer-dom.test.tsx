@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { EmbeddingSpaceView, LlmExerciseBox, placeLabels, SamplingExplorerView, TokenExplorerView } from '@/components/curriculum/llm-explorer';
+import { GEN08 } from '@/content/curriculum/content/GEN08';
 import { documentSpace, exercises, sampler, tokenizer, tokenSpace } from './support/llm-fixture';
 
 /*
@@ -154,5 +155,17 @@ describe('scatter plot labels', () => {
     // No label covers another point's marker (蘋果's dot under 香蕉's label was the bug seen in the browser).
     const [cl, cr, ct, cb] = box(at.b, 22);
     expect(cr <= 154 || cl >= 166 || cb <= 54 || ct >= 66).toBe(true);
+  });
+  it('moves a long label near the edge to one side when the four usual places are taken (GEN08\'s bus)', () => {
+    const at = placeLabels([{ id: 'a', x: 36, y: 200, label: '一張公車的照片' }, { id: 'b', x: 44, y: 195, label: '雨中的公車' }]);
+    expect(at.a).toEqual({ x: 30, y: 217, anchor: 'start' });
+    expect(at.b).not.toEqual(at.a);
+  });
+  it('names the two media of a shared space: pictures and texts, not files and queries', () => {
+    const { container } = render(<EmbeddingSpaceView explorer={GEN08.llm!.embeddings![0]}/>);
+    expect([...container.querySelectorAll('optgroup')].map(g => g.label)).toEqual(['圖片', '文字']);
+    expect(container.textContent).toContain('圓點是文字，方塊是圖片');
+    expect(container.textContent).toContain('不是任何真實模型的輸出');
+    expect(container.textContent).not.toContain('文件');
   });
 });

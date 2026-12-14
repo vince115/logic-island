@@ -35,13 +35,21 @@ export function levelsOf({ name, levels }: Schedule): Level[] {
 export interface Source { examples: { values: number[]; kind?: number }[]; spread: number }
 /** `shares`: how likely each example is to be the one behind it. `clean` and `noise` say the same thing: x = signal × clean + noise level × noise. */
 export interface Guess { clean: number[]; noise: number[]; shares: number[] }
-/** The best guess at a level. With `kind`, only the examples of that kind count. */
+/** An example whose part is below e^-FAR of the largest adds nothing to a sum of doubles (2^-53 is e^-37), so it is left out. */
+export const FAR = 60;
+/** The best guess at a level. With `kind`, only the examples of that kind count. Plain loops: a page takes thousands of these at once. */
 export function guess({ examples, spread }: Source, x: readonly number[], { signal, noise }: Level, kind?: number): Guess {
   const wide = signal * signal * spread * spread + noise * noise;
   if (!(wide > 0)) throw new Error('needs some noise or a spread');
-  const scores = examples.map(e => kind !== undefined && e.kind !== kind ? -Infinity : -e.values.reduce((sum, v, i) => sum + (x[i] - signal * v) * (x[i] - signal * v), 0) / (2 * wide));
-  let top = -Infinity; for (const s of scores) if (s > top) top = s;
-  const parts = scores.map(s => s === -Infinity ? 0 : exp(s - top)), all = parts.reduce((a, b) => a + b, 0), shares = parts.map(p => p / all);
+  const shares: number[] = []; let top = -Infinity, all = 0;
+  for (const e of examples) {
+    let score = -Infinity;
+    if (kind === undefined || e.kind === kind) { let sum = 0; for (let i = 0; i < e.values.length; i++) { const d = x[i] - signal * e.values[i]; sum += d * d; } score = -sum / (2 * wide); }
+    if (score > top) top = score;
+    shares.push(score);
+  }
+  for (let k = 0; k < shares.length; k++) { const part = shares[k] < top - FAR ? 0 : exp(shares[k] - top); shares[k] = part; all += part; }
+  for (let k = 0; k < shares.length; k++) shares[k] /= all;
   const pull = signal * spread * spread / wide;
   const clean = x.map((v, i) => examples.reduce((sum, e, k) => shares[k] ? sum + shares[k] * (e.values[i] + pull * (v - signal * e.values[i])) : sum, 0));
   return { clean, noise: noise ? x.map((v, i) => (v - signal * clean[i]) / noise) : x.map(() => 0), shares };
@@ -71,8 +79,8 @@ export interface SampleSpec {
 export function visits(steps: number, top: number): number[] { return Array.from({ length: steps + 1 }, (_, i) => Math.round(top * (steps - i) / steps)); }
 /** One stop: the noisy example at a level, and the guess made there (none at the end). */
 export interface Stop { level: number; values: number[]; guess?: Guess }
-export function sample(source: Source, spec: SampleSpec): Stop[] {
-  const levels = levelsOf(spec.schedule), next = mulberry32(spec.seed), size = source.examples[0].values.length, draw = () => Array.from({ length: size }, () => normal(next));
+export function sample(source: Source, spec: SampleSpec, levels: readonly Level[] = levelsOf(spec.schedule)): Stop[] {
+  const next = mulberry32(spec.seed), size = source.examples[0].values.length, draw = () => Array.from({ length: size }, () => normal(next));
   const path = visits(spec.steps, spec.start?.level ?? spec.schedule.levels), first = levels[path[0]];
   const keep = (x: number[], at: Level) => { if (!spec.given) return x; const { values, mask } = spec.given, put = noised(values, at, draw()); return x.map((v, i) => mask[i] ? put[i] : v); };
   let x = keep(spec.start ? noised(spec.start.values, first, draw()) : draw().map(v => v * first.noise), first); const stops: Stop[] = [];

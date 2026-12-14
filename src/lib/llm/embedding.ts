@@ -17,10 +17,12 @@
  */
 
 export interface TokenEmbedding { id: string; token: string; tokenId?: number; vector: number[]; group?: string }
+/** GEN08: a space shared by pictures and texts. Which of the two the items are, and which the queries. The pictures are words about a picture: a page shows no real one. */
+export type Medium = '圖片' | '文字';
 export interface DocumentEmbedding { id: string; text: string; vector: number[]; group?: string }
 export type EmbeddingSpace =
   | { kind: 'token'; dimensions?: string[]; items: TokenEmbedding[] }
-  | { kind: 'document'; dimensions?: string[]; items: DocumentEmbedding[]; queries?: DocumentEmbedding[] };
+  | { kind: 'document'; dimensions?: string[]; items: DocumentEmbedding[]; queries?: DocumentEmbedding[]; media?: { items: Medium; queries: Medium } };
 export type EmbeddingItem = TokenEmbedding | DocumentEmbedding;
 
 export const MIN_DIMENSIONS = 2, MAX_DIMENSIONS = 16;
@@ -143,6 +145,7 @@ export function embeddingSpaceProblems(space: EmbeddingSpace): string[] {
   if (space.items.length < 3) problems.push('needs at least three items');
   const all: EmbeddingItem[] = [...space.items, ...(space.kind === 'document' ? space.queries ?? [] : [])];
   if ('queries' in space && space.kind !== 'document') problems.push('only a document space has queries');
+  if (space.kind === 'document' && space.media && (space.media.items === space.media.queries || !space.queries?.length)) problems.push('a space of two media has items of one and queries of the other');
   const d = space.items[0]?.vector.length ?? 0;
   if (d < MIN_DIMENSIONS || d > MAX_DIMENSIONS) problems.push(`vectors have ${MIN_DIMENSIONS}–${MAX_DIMENSIONS} dimensions, not ${d}`);
   if (space.dimensions && space.dimensions.length !== d) problems.push(`names ${space.dimensions.length} dimensions for vectors of ${d}`);

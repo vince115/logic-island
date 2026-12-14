@@ -1,4 +1,4 @@
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { spawn, spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { closeSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -47,7 +47,29 @@ export function runProcess(command: string, args: readonly string[], stdin = '',
   }
 }
 
-function finish(command: string, args: readonly string[], timeoutMs: number, result: SpawnSyncReturns<string>): ProgramRun {
+/** The same run without blocking, so that two independent runs of a program can go side by side (GEN-3: the hash-seed check). */
+export async function startProcess(command: string, args: readonly string[], stdin = '', timeoutMs = PROGRAM_TIMEOUT_MS, env?: Record<string, string>): Promise<ProgramRun> {
+  const dir = stdin ? mkdtempSync(join(tmpdir(), 'logic-island-stdin-')) : undefined;
+  let fd: number | undefined;
+  try {
+    if (dir) { writeFileSync(join(dir, 'input.txt'), stdin); fd = openSync(join(dir, 'input.txt'), 'r'); }
+    return finish(command, args, timeoutMs, await new Promise<Outcome>(resolve => {
+      const child = spawn(command, args, { stdio: [fd ?? 'ignore', 'pipe', 'pipe'], ...env ? { env: { ...process.env, ...env } } : {} });
+      const out = { stdout: '', stderr: '' };
+      let error: NodeJS.ErrnoException | undefined;
+      const timer = setTimeout(() => { error = Object.assign(new Error('timed out'), { code: 'ETIMEDOUT' }); child.kill('SIGKILL'); }, timeoutMs);
+      for (const stream of ['stdout', 'stderr'] as const) child[stream]!.setEncoding('utf8').on('data', (text: string) => { out[stream] += text; });
+      child.on('error', e => { error ??= e; if (child.pid === undefined) { clearTimeout(timer); resolve({ ...out, pid: 0, status: null, signal: null, error }); } });
+      child.on('close', (status, signal) => { clearTimeout(timer); resolve({ ...out, pid: child.pid ?? 0, status, signal, error }); });
+    }));
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+type Outcome = Pick<SpawnSyncReturns<string>, 'stdout' | 'stderr' | 'pid' | 'status' | 'signal' | 'error'>;
+function finish(command: string, args: readonly string[], timeoutMs: number, result: Outcome): ProgramRun {
   const name = [command, ...args.slice(0, 1)].join(' ').slice(0, 80);
   const code = (result.error as NodeJS.ErrnoException | undefined)?.code;
   if (code === 'ETIMEDOUT') throw new ProgramError(`${name}: no result within ${timeoutMs} ms (killed)`, result.pid, true);
