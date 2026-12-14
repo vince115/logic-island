@@ -671,7 +671,7 @@ export function opsFromBlueprint(lessonId: string, summary: string, minutes: num
  * stay planned names. Case studies, IAM decisions, storage and cost tables are case-analysis scenarios (CA1, CA2, CA7–CA9;
  * CASE_STAGES_BUILT); the VPC is a network-protocol packet journey (subnet, route table and firewall tasks); the managed
  * database and disaster recovery lessons are the database island's architecture-diagram (DB19's backup, replication and
- * failover simulations). The virtual machine and Terraform lessons need terminal engine stages that do not exist yet:
+ * failover simulations). The virtual machine and Terraform lessons need terminal engine stages of their own:
  * E41 cloud (a made-up provider's CLI over a simulated account), E42 terraform (an HCL subset with init, plan, apply and
  * destroy against it) and E43 tf-state (remote state, locking, modules, import); CLD14 needs the restore simulation's
  * recovery-time field (RTO). A lesson whose stages are not in CLOUD_STAGES_BUILT, or a lesson without a row, is refused.
@@ -698,8 +698,8 @@ export const CLD_SHAPES: Readonly<Record<string, CloudShape>> = {
   CLD14: { blueprint: 'decision-simulation', activity: 'architecture-diagram', capabilities: ['architecture-diagram'], visualization: 'none', stages: ['RTO'] },
   CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43'] },
 };
-/** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: none yet (E41–E43 and the restore simulation's RTO field come with CLD-2, CLD-4, CLD-5 and CLD-6). */
-export const CLOUD_STAGES_BUILT: readonly string[] = ['E41'];
+/** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: E41 (CLD-2) and E42 (CLD-4); E43 and the restore simulation's RTO field come with CLD-5 and CLD-6. */
+export const CLOUD_STAGES_BUILT: readonly string[] = ['E41', 'E42'];
 const CLOUD_STAGE = /^(E4[1-3]|RTO)$/;
 export function cloudFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1790,6 +1790,8 @@ const cloudInfrastructure: Outline[] = [
   cloudFromBlueprint('CLD06', '以「燈塔書房」在白鷺雲物件儲存「鷺倉」的儲存桶為情境：比較物件儲存與虛擬機上的檔案系統各適合放什麼，依存放量、讀取量與取回費選擇儲存類別，以生命週期規則把舊備份移到低頻存取與封存、保存期滿後刪除並試算規則前後的帳單，用版本控制救回誤刪與誤蓋的物件，以決策表判斷封鎖公開存取、儲存桶政策與物件 ACL 合起來是否讓物件公開，並以預簽章網址的到期時間把私有檔案暫時分享給外部的人（價格都是教學用的虛構數字）。', 50),
   cloudFromBlueprint('CLD07', '以「燈塔書房」把訂單與會員資料庫搬到白鷺雲的託管資料庫為情境：比較託管與在虛擬機上自建資料庫的責任分工，以自動備份、保留期與每 5 分鐘上傳的交易日誌算出故障時能還原到哪一刻、遺失多少資料，用讀取複本分擔報表與搜尋並處理複寫延遲造成的舊資料，比較多可用區的同步備用與提升非同步複本時遺失的寫入，安排維護時段，再以私有的連線端點與安全群組讓資料庫只接受私有子網路裡應用主機的連線（服務的設定與時間都是本課虛構的教學模型）。', 50),
   cloudFromBlueprint('CLD08', '以燈塔書房和兩家夥伴（一家在 AWS、一家在 Google Cloud）的合作為情境：先把白鷺雲學過的服務類別對應到 AWS 與 Google Cloud 的運算、儲存、資料庫、網路與受管容器服務，指出名字相近而範圍不同的地方（VPC、子網路、帳號與專案），再以決策表依需求選出服務類型，最後依介面是否專有、有沒有必須搬走的資料估計八個元件的鎖定風險（只寫類別與名稱，2026-12-15 對照官方文件，不含價格、版本與規格）。', 45),
+  cloudFromBlueprint('CLD09', '在虛構的「白鷺雲」開發帳號，把「燈塔書房」手動建立的網站主機改成以設定檔管理：比較兩台手動建立的主機差在哪裡，對照命令式的腳本與宣告式的 Terraform 設定檔執行第二次的結果（冪等），用 plan 與 -detailed-exitcode 找出有人私下改過的組態漂移並決定改實際或改設定，以 .gitignore 讓明文的 state 不進 Git、用 git diff 與計畫審查修改，再全部刪除重建一次，找出只存在主機上的手動步驟。', 50),
+  cloudFromBlueprint('CLD10', '從空的帳號開始，用 Terraform 描述「燈塔書房」的金鑰對、虛擬機與固定 IP：寫 provider 與版本條件、以參照連接資源並由相依關係決定順序，讀懂計畫的新增、原地修改、重建與刪除，找出造成重建的參數，存下並套用看過的計畫，把寫死的值改成變數，用 .tfvars 區分測試與正式環境，以 output 把固定 IP 交給腳本，再只刪除其中一台不再使用的主機。', 55),
 ];
 const devopsCicd: Outline[] = [
   cicdFromBlueprint('CICD01', '從開發與維運的隔閡說明 DevOps 要解決的問題與共同責任、自動化的做法，用同一週八個變更的一次上線與分開上線比較小批量與快速回饋如何縮短前置時間、縮小故障範圍並加快復原，再以兩個團隊同一季的部署紀錄算出 deployment frequency、change lead time、change fail rate 與 failed deployment recovery time 四個 DORA 指標，並說明指標該怎麼讀、為什麼不能拿來排名。', 45),

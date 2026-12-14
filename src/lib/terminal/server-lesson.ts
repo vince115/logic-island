@@ -39,6 +39,7 @@ import { describeHelmCheck, helmCheckFailure, helmCheckProblems, type HelmCheck 
 import { describeHpaCheck, hpaCheckFailure, hpaCheckProblems, type HpaCheck } from './kube-hpa-checks';
 import { cloudCheckFailure, cloudCheckProblems, describeCloudCheck, type CloudCheck } from './egret-checks';
 import { cloudProblems } from './egret-lesson';
+import { describeTerraformCheck, terraformCheckFailure, terraformCheckProblems, type TerraformCheck } from './terraform-checks';
 
 /*
  * Engine stages E10–E12 as lesson data (docs/curriculum/SRV0_SERVER_CAPABILITY.md §9). A machine of the sockets profile is
@@ -60,7 +61,7 @@ export interface TerminalZone { zone: string; text: string }
 export type TerminalListen = Listen;
 export type TerminalResponder = Responder;
 /** Which of the stages a machine's profile has. */
-export interface ServerLevels { sockets: boolean; dns: boolean; http: boolean; tls: boolean; nginx: boolean; proxy: boolean; firewall: boolean; tunnels: boolean; edge: boolean; diagnostics: boolean; containers: boolean; images: boolean; storageNet: boolean; compose?: boolean; runtime?: boolean; git?: boolean; forge?: boolean; workflows?: boolean; actions?: boolean; artifacts?: boolean; environments?: boolean; deployHosts?: boolean; cluster?: boolean; probes?: boolean; workloads?: boolean; kubeNet?: boolean; kubeConfig?: boolean; ingress?: boolean; kubeStorage?: boolean; helm?: boolean; autoscaling?: boolean; cloud?: boolean }
+export interface ServerLevels { sockets: boolean; dns: boolean; http: boolean; tls: boolean; nginx: boolean; proxy: boolean; firewall: boolean; tunnels: boolean; edge: boolean; diagnostics: boolean; containers: boolean; images: boolean; storageNet: boolean; compose?: boolean; runtime?: boolean; git?: boolean; forge?: boolean; workflows?: boolean; actions?: boolean; artifacts?: boolean; environments?: boolean; deployHosts?: boolean; cluster?: boolean; probes?: boolean; workloads?: boolean; kubeNet?: boolean; kubeConfig?: boolean; ingress?: boolean; kubeStorage?: boolean; helm?: boolean; autoscaling?: boolean; cloud?: boolean; terraform?: boolean }
 
 /** E10–E12 (lesson checks). */
 export type ServerCheck =
@@ -100,7 +101,9 @@ export type ServerCheck =
   /** E40: kube-hpa (kube-hpa-checks.ts). */
   | HpaCheck
   /** E41: cloud-vm, cloud-disk, cloud-key (egret-checks.ts). */
-  | CloudCheck;
+  | CloudCheck
+  /** E42: tf-plan, tf-resource, tf-config (terraform-checks.ts). */
+  | TerraformCheck;
 
 export const RESOLV_CONF = '# This is /run/systemd/resolve/stub-resolv.conf managed by man:systemd-resolved(8).\n# Do not edit.\n\nnameserver 127.0.0.53\noptions edns0 trust-ad\nsearch .\n';
 const NAMED_CONF = '// This is the primary configuration file for the BIND DNS server named.\n\ninclude "/etc/bind/named.conf.options";\ninclude "/etc/bind/named.conf.local";\n';
@@ -359,6 +362,7 @@ export function serverCheckProblems(c: ServerCheck, lv: ServerLevels, known: (ho
     case 'helm-release': return helmCheckProblems(c, !!lv.helm);
     case 'kube-hpa': return hpaCheckProblems(c, !!lv.autoscaling);
     case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return cloudCheckProblems(c, !!lv.cloud);
+    case 'tf-plan': case 'tf-resource': case 'tf-config': return terraformCheckProblems(c, !!lv.terraform);
     case 'kube-service': return serviceCheckProblems(c, !!lv.kubeNet);
     case 'kube-config': return configCheckProblems(c, !!lv.kubeConfig);
     case 'secret': case 'variable': return artifactsCheckProblems(c, !!lv.artifacts);
@@ -400,6 +404,7 @@ export function describeServerCheck(c: ServerCheck): string {
     case 'helm-release': return describeHelmCheck(c);
     case 'kube-hpa': return describeHpaCheck(c);
     case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return describeCloudCheck(c);
+    case 'tf-plan': case 'tf-resource': case 'tf-config': return describeTerraformCheck(c);
     case 'kube-service': return describeServiceCheck(c);
     case 'kube-config': return describeConfigCheck(c);
     case 'reach': return 'container' in c ? describeDockerCheck(c) : c.pod !== undefined ? describeNetCheck({ ...c, from: `Pod ${c.pod}` }) : describeNetCheck(c);
@@ -453,6 +458,7 @@ export function serverFailure(c: ServerCheck, end: FsState, hostState: (host: st
     case 'helm-release': return helmCheckFailure(c, end);
     case 'kube-hpa': return hpaCheckFailure(c, end);
     case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return cloudCheckFailure(c, end, resolve);
+    case 'tf-plan': case 'tf-resource': case 'tf-config': return terraformCheckFailure(c, end);
     case 'kube-service': return serviceCheckFailure(c, end);
     case 'kube-config': return configCheckFailure(c, end);
     case 'reach': return 'container' in c ? dockerFailure(c, end) : end.kube?.net ? kubeReachFailure(c, end) : netFailure(c, end);

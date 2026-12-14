@@ -23,6 +23,8 @@ export type GitCheck =
     linear?: boolean;
     /** The branch contains this commit (label or ref). */
     includes?: string;
+    /** Files and folders no commit of the branch's history may hold (a secret stays readable after a later commit deletes it). */
+    never?: readonly string[];
   }
   | { kind: 'worktree'; repo: string; /** git status says working tree clean (no staged, unstaged, unmerged or untracked files, no merge or rebase in progress). */ clean?: boolean; /** HEAD is on this branch. */ branch?: string }
   | { kind: 'tag'; repo: string; name: string; /** The commit it points at (label or ref). */ at?: string; remote?: boolean; annotated?: boolean; absent?: true };
@@ -52,7 +54,7 @@ export function describeGitCheck(c: GitCheck): string {
     case 'branch': {
       if (c.absent) return `${where}應該沒有分支 ${c.name}`;
       const parts = [c.file ? `${c.file.path} ${c.file.content !== undefined ? '的內容符合題目' : `包含「${c.file.includes}」`}` : '', c.message !== undefined ? '最新 commit 的訊息符合題目' : '',
-        c.parents !== undefined ? `最新 commit 有 ${c.parents} 個父 commit` : '', c.linear === true ? '歷史是一直線（沒有合併 commit）' : c.linear === false ? '歷史有合併 commit' : '', c.includes ? `包含 ${c.includes}` : ''].filter(Boolean);
+        c.parents !== undefined ? `最新 commit 有 ${c.parents} 個父 commit` : '', c.linear === true ? '歷史是一直線（沒有合併 commit）' : c.linear === false ? '歷史有合併 commit' : '', c.includes ? `包含 ${c.includes}` : '', c.never ? `從來沒有提交過 ${c.never.join('、')}` : ''].filter(Boolean);
       return `${where}應該有分支 ${c.name}${parts.length ? `（${parts.join('，')}）` : ''}`;
     }
     case 'worktree': return `${c.repo} ${[c.clean === true ? '應該沒有未提交的變更' : c.clean === false ? '應該有未提交的變更' : '', c.branch ? `應該在分支 ${c.branch} 上` : ''].filter(Boolean).join('，') || '應該是 Git 儲存庫'}`;
@@ -109,6 +111,10 @@ export function gitFailure(c: GitCheck, end: FsState): string | null {
     if (!c.linear && !merges) return '它的歷史沒有合併 commit';
   }
   if (c.includes !== undefined) { const want = resolveRef(g, labels, w, c.includes); if (!want) return `找不到 ${c.includes}`; if (!isAncestor(g.store, want, tip)) return `它沒有包含 ${c.includes}`; }
+  if (c.never) for (const id of reachable(g.store, [tip])) {
+    const held = [...g.files(id).keys()].find(path => c.never!.some(n => path === n || path.startsWith(`${n}/`)));
+    if (held) return `它的歷史裡有 ${held}`;
+  }
   return null;
 }
 
@@ -123,6 +129,7 @@ export function gitCheckProblems(c: GitCheck, git: boolean): string | null {
     if (c.message !== undefined) { try { new RegExp(c.message); } catch { return 'a branch check\'s message is not a regular expression'; } }
     if (c.file && (typeof c.file.path !== 'string' || !c.file.path || c.file.path.startsWith('/') || (c.file.content === undefined) === (c.file.includes === undefined))) return 'a branch check\'s file needs a relative path and content or includes';
     if (c.parents !== undefined && (!Number.isInteger(c.parents) || c.parents < 0 || c.parents > 2)) return 'a branch check\'s parents must be 0, 1 or 2';
+    if (c.never !== undefined && !(Array.isArray(c.never) && c.never.length && c.never.every(n => typeof n === 'string' && n && !n.startsWith('/') && !n.endsWith('/')))) return 'a branch check\'s never is a list of relative paths, without / at the end';
   }
   return null;
 }

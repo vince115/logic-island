@@ -144,6 +144,15 @@ export function resizeVm(s: FsState, ref: string, type: string): Op<{ vm: CloudV
   return { state: put(s, withVm(c, vm)), vm, from: v.type };
 }
 
+/** Replaces a VM's tags (E42: Terraform changes them in place). */
+export function setTags(s: FsState, ref: string, tags: readonly (readonly [string, string])[]): Op<{ vm: CloudVm }> {
+  const f = vmOf(s, ref);
+  if ('error' in f) return f;
+  if (f.v.status === 'terminated') return { error: `${label(f.v)} is terminated` };
+  const vm: CloudVm = { ...f.v, tags: [...tags] };
+  return { state: put(s, withVm(f.c, vm)), vm };
+}
+
 /** Imports a public key (an OpenSSH ed25519 line) as a key pair. */
 export function importKey(s: FsState, name: string, line: string): Op<{ key: CloudKey }> {
   const c = s.cloud;

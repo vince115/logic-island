@@ -1625,6 +1625,17 @@
       "commit": "8a8e362",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-3b（批次 121）一節。",
       "notes": "CLD-3b：CLD08 AWS 與 GCP 服務對照（case-analysis，45 分，中級：服務類別的對照、VPC 與子網路的範圍、帳號與專案、依需求選運算與儲存的類型、專有介面與資料的鎖定風險，CA1、CA2，5 個練習，8 題）。新單元「供應商的服務對照」。唯一寫真實供應商名稱的課：只寫類別、名稱與範圍，不寫價格、版本與規格，2026-12-15 逐一對照官方文件（CLD0_CLOUD_CAPABILITY.md §5、§7）。不需要新引擎。附上 E42 terraform 的規格（CLD0_E42_TERRAFORM.md），還沒有實作；CLD09 起等 E42 與 E43。"
+    },
+    {
+      "id": 122,
+      "date": "2026-12-15",
+      "lessons": [
+        "CLD09",
+        "CLD10"
+      ],
+      "commit": "d23a64f",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-4（二）一節。",
+      "notes": "CLD-4：CLD09 基礎設施即程式碼（終端機，50 分，中級：手動設定的風險、命令式與宣告式、冪等、組態漂移、Git 與計畫的審查、可重建的環境；3 個練習，8 題）與 CLD10 Terraform 入門（終端機，55 分，中級：provider、參照與順序、計畫的四種動作、存下的計畫、變數與環境、輸出值；4 個練習，8 題）。用終端機引擎階段 E42 terraform（前一個 PR）；這一批讓 tf-plan 檢查能比對計畫裡某個資源的值。新單元「基礎設施即程式碼」。路線 M 全部開放。CLD11 起等 E43。"
     }
   ]
 }
