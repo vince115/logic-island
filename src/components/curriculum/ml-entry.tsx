@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import type { MlDataset } from '@/lib/ml/data';
 import type { DeepExplorer } from '@/lib/ml/deep';
+import type { GenerateExplorer } from '@/lib/ml/generate';
 import type { LearnExplorer } from '@/lib/ml/learn';
 import type { MlExercise, MlExplorer } from '@/lib/ml/lesson';
 import { MlExerciseBox } from './ml-exercise';
@@ -58,7 +59,12 @@ const GraphExplorerView = dynamic(() => import('./graph-explorer').then(m => m.G
 const BackpropExplorerView = dynamic(() => import('./backprop-explorer').then(m => m.BackpropExplorerView));
 const TrainingExplorerView = dynamic(() => import('./training-explorer').then(m => m.TrainingExplorerView));
 
-export type MlPartProps = { explorer: Exclude<MlExplorer, DeepExplorer | LearnExplorer>; dataset: MlDataset } | { explorer: DeepExplorer | LearnExplorer; dataset?: MlDataset } | { exercise: MlExercise };
+/** ENG-GEN2 (GE1–GE3): latent spaces, two networks against each other, and diffusion. */
+const LatentExplorerView = dynamic(() => import('./latent-explorer').then(m => m.LatentExplorerView));
+const DuelExplorerView = dynamic(() => import('./duel-explorer').then(m => m.DuelExplorerView));
+const DiffusionExplorerView = dynamic(() => import('./diffusion-explorer').then(m => m.DiffusionExplorerView));
+
+export type MlPartProps = { explorer: Exclude<MlExplorer, DeepExplorer | LearnExplorer | GenerateExplorer>; dataset: MlDataset } | { explorer: DeepExplorer | LearnExplorer | GenerateExplorer; dataset?: MlDataset } | { exercise: MlExercise };
 
 export function MlPart(props: MlPartProps) {
   if ('exercise' in props) return <MlExerciseBox exercise={props.exercise}/>;
@@ -68,6 +74,9 @@ export function MlPart(props: MlPartProps) {
     case 'graph': return <GraphExplorerView explorer={x}/>;
     case 'backprop': return <BackpropExplorerView explorer={x}/>;
     case 'training': return <TrainingExplorerView explorer={x} dataset={dataset}/>;
+    case 'latent': return <LatentExplorerView explorer={x}/>;
+    case 'duel': return <DuelExplorerView explorer={x} dataset={dataset}/>;
+    case 'diffusion': return <DiffusionExplorerView explorer={x}/>;
     case 'network': return <NetworkExplorerView explorer={x} dataset={props.dataset}/>;
     case 'activation': return <ActivationExplorerView explorer={x}/>;
     case 'surface': return <SurfaceExplorerView explorer={x} dataset={props.dataset}/>;

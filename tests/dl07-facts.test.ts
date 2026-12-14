@@ -36,11 +36,12 @@ describe('DL07 says what the engine computes', () => {
     // Where a network that says the same of every tray stops: the entropy of 37 good trays in 100.
     expect(four(-(0.37 * Math.log(0.37) + 0.63 * Math.log(0.63)))).toBe(0.659);
   });
-  it('the same over the seeds 1 to 8', () => {
-    const all = (init: Init) => [1, 2, 3, 4, 5, 6, 7, 8].map(seed => { const t = run(three, 'relu', init, 0.3, 150, seed); return { first: t.losses[0], last: four(t.losses[150]), right: rightOf(t.net, rows) }; });
-    const large = all('large');
-    expect(all('small').every(r => r.last === 0.659)).toBe(true);
-    expect(Math.min(...all('he').map(r => r.right))).toBe(99);
+  // One test a start: eight trainings each, so that no single test comes near the time limit.
+  const overSeeds = (init: Init) => [1, 2, 3, 4, 5, 6, 7, 8].map(seed => { const t = run(three, 'relu', init, 0.3, 150, seed); return { first: t.losses[0], last: four(t.losses[150]), right: rightOf(t.net, rows) }; });
+  it('the seeds 1 to 8, from small weights: every one stops at 0.659', () => { expect(overSeeds('small').map(r => r.last)).toEqual(Array<number>(8).fill(0.659)); });
+  it('the seeds 1 to 8, from He: at least 99 trays right', () => { expect(Math.min(...overSeeds('he').map(r => r.right))).toBe(99); });
+  it('the seeds 1 to 8, from large weights: where they begin and how many trays they get right', () => {
+    const large = overSeeds('large');
     expect([Math.min(...large.map(r => r.first)).toFixed(1), Math.max(...large.map(r => r.first)).toFixed(1)]).toEqual(['2.4', '15.3']);
     expect(large.map(r => r.right).sort((a, b) => a - b)).toEqual([92, 98, 98, 99, 99, 99, 100, 100]);
   });

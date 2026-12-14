@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
-import { llmFromBlueprint } from '@/content/curriculum/lessons';
+import { GEN_SHAPES, llmFromBlueprint } from '@/content/curriculum/lessons';
 import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
@@ -342,16 +342,20 @@ describe('the llm-explorer capability in the curriculum schema', () => {
     expect(validateContent(python, content, curriculum.visualizations)).toEqual([]);
     expect(validateContent(python, { ...content, examples: [] }, curriculum.visualizations).join('\n')).toMatch(/LLM11: needs at least 3 code examples/);
     expect(validateContent(python, { ...content, llm: { ...llmContent(), exercises: [{ ...exercises()[0], id: 'py-x' }] } }, curriculum.visualizations)).toContain('LLM11: duplicate id py-x');
-    // The pairing rules, on a published lesson's place (A14): llm-explorer is python-code's only companion.
-    const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: lessons.map(l => l.lessonId === 'A14' ? { ...l, ...patch } : l) }).join('\n');
-    expect(swap({ capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'], activity: 'token-explorer' })).not.toMatch(/A14: python-code stands alone|A14: an llm-explorer lesson|A14: a python-code lesson offers/);
-    expect(swap({ capabilities: ['python-code', 'visualization'], supportedLanguages: ['Python'] })).toMatch(/A14: python-code stands alone/);
-    expect(swap({ capabilities: ['python-code', 'llm-explorer', 'visualization'], supportedLanguages: ['Python'], activity: 'token-explorer' })).toMatch(/A14: python-code stands alone/);
-    expect(swap({ capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'] })).toMatch(/A14: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space as its activity/);
-    expect(swap({ capabilities: ['program-code', 'llm-explorer'], activity: 'token-explorer' })).toMatch(/A14: program-code stands alone/);
-    expect(swap({ capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['C++', 'Java', 'Python'], activity: 'token-explorer' })).toMatch(/A14: a python-code lesson offers Python only/);
-    expect(swap({ capabilities: ['terminal'], activity: 'token-explorer', supportedLanguages: [] })).toMatch(/A14: activity token-explorer needs the llm-explorer capability/);
   });
+  // The pairing rules, on a published lesson's place (A14): llm-explorer is python-code's only companion. One validation of the whole curriculum a test.
+  const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: lessons.map(l => l.lessonId === 'A14' ? { ...l, ...patch } : l) }).join('\n');
+  it('python-code with llm-explorer breaks no pairing rule', () => {
+    expect(swap({ capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'], activity: 'token-explorer' })).not.toMatch(/A14: python-code stands alone|A14: an llm-explorer lesson|A14: a python-code lesson offers/);
+  });
+  it.each<[string, Partial<LessonMeta>, RegExp]>([
+    ['python-code with visualization', { capabilities: ['python-code', 'visualization'], supportedLanguages: ['Python'] }, /A14: python-code stands alone/],
+    ['a third capability', { capabilities: ['python-code', 'llm-explorer', 'visualization'], supportedLanguages: ['Python'], activity: 'token-explorer' }, /A14: python-code stands alone/],
+    ['an llm-explorer lesson without its activity', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'] }, /A14: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space as its activity/],
+    ['program-code with llm-explorer', { capabilities: ['program-code', 'llm-explorer'], activity: 'token-explorer' }, /A14: program-code stands alone/],
+    ['other languages beside Python', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['C++', 'Java', 'Python'], activity: 'token-explorer' }, /A14: a python-code lesson offers Python only/],
+    ['token-explorer without llm-explorer', { capabilities: ['terminal'], activity: 'token-explorer', supportedLanguages: [] }, /A14: activity token-explorer needs the llm-explorer capability/],
+  ])('refuses %s', (_, patch, message) => { expect(swap(patch)).toMatch(message); });
 });
 
 describe('the large-language-models island: prepared in LLM-0, written in batches from LLM-1', () => {
@@ -370,7 +374,8 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
       expect(curriculum.contents[l.lessonId]?.llm, l.lessonId).toBeDefined();
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     }
-    const generative = lessons.filter(l => l.islandId === 'generative-ai');
+    // GEN-2: the lessons of GEN_SHAPES have the ml-explorer capability instead.
+    const generative = lessons.filter(l => l.islandId === 'generative-ai' && !GEN_SHAPES[l.lessonId]);
     expect(lessons.filter(l => l.capabilities.includes('llm-explorer')).map(l => l.lessonId)).toEqual([...written, ...generative].map(l => l.lessonId));
     const outline = lessonsOfIsland('large-language-models');
     expect(outline.map(l => l.lessonId)).toEqual(Array.from({ length: 25 }, (_, i) => `LLM${String(i + 1).padStart(2, '0')}`));
@@ -401,12 +406,13 @@ describe('the generative-ai island: prepared in LLM-0, published from GEN-1', ()
     const written = lessons.filter(l => l.islandId === 'generative-ai');
     expect(written.map(l => l.lessonId)).toEqual(written.map((_, i) => `GEN${String(i + 1).padStart(2, '0')}`));
     expect(written.length).toBeGreaterThanOrEqual(2);
-    // GEN-1: one unit, GEN01–GEN02.
+    // GEN-1: one unit, GEN01–GEN02; GEN-2: a second one, GEN03–GEN05.
     expect(UNITS['generative-ai'][0]).toMatchObject({ title: '生成模型與自回歸生成', lessonIds: ['GEN01', 'GEN02'] });
+    expect(UNITS['generative-ai'][1]).toMatchObject({ title: '潛在空間、對抗與擴散', lessonIds: ['GEN03', 'GEN04', 'GEN05'] });
     expect(UNITS['generative-ai'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its content and its page; GEN02's blueprint exercise is code-python, so it pairs Python with its explorer.
     for (const l of written) {
-      expect(curriculum.contents[l.lessonId]?.llm, l.lessonId).toBeDefined();
+      expect(curriculum.contents[l.lessonId]?.[GEN_SHAPES[l.lessonId] ? 'ml' : 'llm'], l.lessonId).toBeDefined();
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     }
     expect(written.slice(0, 2).map(l => [l.lessonId, l.capabilities, l.activity, l.supportedLanguages])).toEqual([

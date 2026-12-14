@@ -1587,7 +1587,20 @@
       "commit": "98a1971",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-2（批次 116）一節。",
       "notes": "DL-2：深度學習島再發布 DL04 計算圖與連鎖律、DL05 反向傳播、DL07 權重初始化與梯度消失（各 60 分，沒有 Python）與 DL06 從零實作多層感知器（90 分，4 個 NumPy 範例與 3 題程式練習，由 CI 的科學環境實際執行）；都是中級。ml-explorer 能力多了兩個活動：backprop-graph（graph 與 backprop 探索器）與 training-curves（training 探索器），引擎階段 ENG-DL2（src/lib/ml/graph.ts、train.ts、learn.ts）：值與局部梯度、反向與前向模式、差分檢查、誤差訊號、更新、五種初始化、小批次訓練、各層梯度與裁剪；反向傳播與整批訓練在 CI 與 NumPy 對照。新單元「梯度從哪裡來，網路怎麼練」。DL08 等 CPU 版 PyTorch 的 CI。",
-      "pr": "#231"
+      "pr": "#231",
+      "merged": "ea8b0d2"
+    },
+    {
+      "id": 117,
+      "date": "2026-12-14",
+      "lessons": [
+        "GEN03",
+        "GEN04",
+        "GEN05"
+      ],
+      "commit": "407d29d",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 GEN-2（批次 117）一節。",
+      "notes": "GEN-2：生成式 AI 島再發布 GEN03 自編碼器與 VAE、GEN04 GAN 生成對抗網路、GEN05 擴散模型（各 50 分，中級，沒有 Python）。ml-explorer 能力多了兩個活動：latent-space（latent 探索器）與 diffusion-steps（diffusion 探索器）；GEN04 用既有的 training-curves 與新的 duel 探索器。引擎階段 ENG-GEN2（src/lib/ml/latent.ts、gan.ts、diffusion.ts、generate.ts，規格 GEN2_GENERATIVE_ENGINES.md）：自編碼器、VAE 與 GAN 以固定種子在瀏覽器訓練；擴散直接算出最好的猜測，不訓練網路。每個探索器都標明是示意模型。新單元「潛在空間、對抗與擴散」。藍圖建議的 DL08 尚未發布，課文不假設學過，也不連過去。"
     }
   ]
 }
