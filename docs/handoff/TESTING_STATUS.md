@@ -208,7 +208,8 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - **鍵盤的範圍**：只有 Chromium 用真正的按鍵在選單裡打字選取。WebKit 與 Firefox 送不出中文的按鍵事件，選單用程式設定，其餘（移到控制項、按 Enter）是鍵盤。
   - 沒有測：實機、真正的 Safari 與 Firefox、螢幕閱讀器。
 - **和 main 比較建置**：428 頁的文字完全相同；每一頁的初始 JavaScript 與 CSS 大小相同（396 堂課的頁面壓縮後差 2 B）；延後載入的建模編輯器 200,605 → 209,188 B（gzip 60,652 → 63,198）。
-- **全套檢查**（只有提交的檔案的隔離副本）：`tsc` 0；ESLint 0 errors、12 warnings（和 main 相同）；Vitest 266 個檔案 7,862 passed、0 failed、254 skipped（需要 Python 科學套件或私有題庫的檢查，由 CI 執行）；build 428 頁。既有的建圖 E2E：@@E2E@@；洩題掃描 @@LEAK@@。
+- **全套檢查**（只有提交的檔案的隔離副本）：`tsc` 0；ESLint 0 errors、12 warnings（和 main 相同）；Vitest 266 個檔案 7,862 passed、0 failed、254 skipped（需要 Python 科學套件或私有題庫的檢查，由 CI 執行）；build 428 頁。洩題掃描 clean。
+- **併入 main `e558bb12`（#217 之後，398 堂）再檢查一次**（2026-12-14）：`tsc` 0；ESLint 0 errors、12 warnings；build 430 頁；Vitest 278 個檔案 8,401 passed、0 failed、271 skipped；既有的建圖 E2E（`e2e/model-diagram.spec.ts`，不含網站地圖的步驟）桌機與手機 Chromium、桌機與手機 WebKit、桌機 Firefox 100／100；洩題掃描 clean。
 
 ### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點（2026-12-12，`fix/focus`，從 main `3f2c4372` 開始，+0）
 
