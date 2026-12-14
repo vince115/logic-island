@@ -49,6 +49,15 @@ async function still(page: Page) {
     { intervals: [250], timeout: 15_000 }).toBe(true);
   return last!;
 }
+/**
+ * The map is back where it started, with the same labels, and stays there. Not `still` alone: on a slow machine its two
+ * equal readings can both come before the first frame after the click (issue #36).
+ */
+async function expectHome(page: Page, start: Pins) {
+  await expect.poll(async () => { const now = await pins(page); return Object.keys(now).length === Object.keys(start).length && moved(start, now) < .5; },
+    { message: '回到載入時的視角' }).toBe(true);
+  expect(moved(start, await still(page))).toBeLessThan(.5);
+}
 async function open(page: Page) {
   await page.goto(CANDIDATE);
   await expect(label(page, '基礎程式島')).toHaveAttribute('data-model-source', 'glb', { timeout: 30_000 });
@@ -56,10 +65,15 @@ async function open(page: Page) {
   return still(page);
 }
 const middle = async (page: Page) => { const b = (await page.locator('canvas').boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+/**
+ * Five moves, not more: each one waits for several frames of the map, and a CI runner without a graphics card draws
+ * about 8 a second (issue #36). The distance, and so the turn, does not depend on the number of moves.
+ */
+const DRAG_MOVES = 5;
 async function mouseDrag(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  for (let i = 1; i <= 15; i++) await page.mouse.move(from.x + dx * i / 15, from.y + dy * i / 15);
+  for (let i = 1; i <= DRAG_MOVES; i++) await page.mouse.move(from.x + dx * i / DRAG_MOVES, from.y + dy * i / DRAG_MOVES);
   await page.mouse.up();
 }
 /** One finger (or two, spreading apart by `spread` px each) moving across the screen through CDP touch events. */
@@ -85,11 +99,20 @@ async function zoomIn(page: Page, steps = 3) {
 }
 const press = async (page: Page, target: ReturnType<typeof orbit>) => { if (phone()) await target.tap(); else await target.click(); };
 /**
+ * A click (a tap on phones) where the label is now. `click()` and `tap()` first wait for the element to stand still,
+ * which a label of a turning map never does: they run into the time limit wherever the map is drawn fast (issue #36).
+ */
+async function pressMoving(page: Page, target: ReturnType<typeof label>) {
+  const b = (await target.boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2;
+  if (phone()) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+}
+/**
  * The 3D picture alone: the canvas with every HTML overlay on the map hidden for the shot (labels, caption, the bottom
- * bar with its focus rings, hover-lit labels), so only what WebGL drew is compared.
+ * bar with its focus rings, hover-lit labels), so only what WebGL drew is compared. The candidate's bottom bar is not
+ * inside [data-environment] but after it (issue #36: its rounded corners were in the shot).
  */
 async function mapShot(page: Page) {
-  const style = await page.addStyleTag({ content: '[data-environment] *{visibility:hidden!important}[data-environment] canvas{visibility:visible!important}' });
+  const style = await page.addStyleTag({ content: '[data-environment] *{visibility:hidden!important}[data-environment] canvas{visibility:visible!important}[data-environment]~*,[data-environment]~* *{visibility:hidden!important}' });
   // Only the canvas's own whole pixels: it sits at a fractional y, and an element shot also takes in one row of whatever
   // lies below it (the page background or, since D.3-7a, the button row's border on phones, depending on the scroll).
   const canvas = page.locator('canvas');
@@ -122,8 +145,8 @@ test('候選頁（D.3-5c）：自由相機上線，預設全景不變、載入�
   expect(await page.locator('canvas').evaluate(canvas => '__hexPerf' in canvas || '__hexCamera' in canvas)).toBe(false);
 });
 
-test('候選頁（D.3-5c）：滑鼠拖曳旋轉 360°（不聚焦、從名牌拖曳也不聚焦）、滾輪縮放不捲頁，點名牌仍可聚焦', async ({ page }) => {
-  test.skip(phone(), '滑鼠與滾輪');
+test('候選頁（D.3-5c）：滑鼠拖曳旋轉 360°，不聚焦', async ({ page }) => {
+  test.skip(phone(), '滑鼠');
   // Five full drags, each waited out until the labels stop.
   test.setTimeout(60_000);
   const start = await open(page);
@@ -140,16 +163,33 @@ test('候選頁（D.3-5c）：滑鼠拖曳旋轉 360°（不聚焦、從名牌�
     expect(moved(last, next), `第 ${i + 1} 次`).toBeGreaterThan(5);
     last = next;
   }
+  await expect(focused(page)).toHaveCount(0);
+});
+
+test('候選頁（D.3-5c）：從名牌開始拖曳會旋轉、不聚焦，單純點名牌才聚焦', async ({ page }) => {
+  test.skip(phone(), '滑鼠');
+  const start = await open(page);
   // From a label, past 6 px: turns, no focus.
   const box = (await label(page, '資料結構島').boundingBox())!;
   await mouseDrag(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, 120, 0);
-  expect(moved(last, await still(page))).toBeGreaterThan(5);
+  expect(moved(start, await still(page))).toBeGreaterThan(5);
+  await expect(focused(page)).toHaveCount(0);
+  // After a short drag the label is still under the pointer, so letting go is a click on it: no focus either.
+  const before = await still(page), near = (await label(page, '資料結構島').boundingBox())!;
+  await mouseDrag(page, { x: near.x + near.width / 2, y: near.y + near.height / 2 }, 12, 0);
+  expect(moved(before, await still(page))).toBeGreaterThan(1);
   await expect(focused(page)).toHaveCount(0);
   // A plain click still focuses.
   await label(page, '資料結構島').click();
   await expect(focused(page)).toHaveCount(1);
   await expect.poll(() => toolbarName(page)).toBe('資料結構島');
   await back(page).click();
+  await expectHome(page, start);
+});
+
+test('候選頁（D.3-5c）：滾輪縮放地圖，不捲動頁面', async ({ page }) => {
+  test.skip(phone(), '滾輪');
+  await open(page);
   // The wheel zooms the map and leaves the page where it is.
   const scrolled = await page.evaluate(() => scrollY), before = await still(page);
   await zoomIn(page);
@@ -176,19 +216,18 @@ test('候選頁（D.3-5c）：觸控單指水平旋轉、垂直捲頁、雙指�
   await expect.poll(() => toolbarName(page)).toBe('演算法島');
 });
 
-test('候選頁（D.3-5c）：旋轉後聚焦保留目前方位、聚焦後仍可旋轉；返回全景回到原本的中午畫面', async ({ page }) => {
+test('候選頁（D.3-5c）：旋轉後聚焦保留目前方位、聚焦後仍可旋轉', async ({ page }) => {
   const start = await open(page);
-  const home = await mapShot(page);
   // Focus from the default view, as a reference.
   await press(page, label(page, '基礎程式島'));
   await expect.poll(() => toolbarName(page)).toBe('基礎程式島');
   await page.waitForTimeout(800);
   const straight = await mapShot(page);
   await press(page, back(page));
-  expect(moved(start, await still(page))).toBeLessThan(.5);
+  await expectHome(page, start);
   // Turned first: the flight keeps that azimuth, so the focused view differs from the straight one.
   await turnMap(page, 160);
-  await still(page);
+  expect(moved(start, await still(page))).toBeGreaterThan(5);
   await press(page, label(page, '基礎程式島'));
   await expect.poll(() => toolbarName(page)).toBe('基礎程式島');
   await page.waitForTimeout(800);
@@ -198,23 +237,42 @@ test('候選頁（D.3-5c）：旋轉後聚焦保留目前方位、聚焦後仍�
   await turnMap(page, 120);
   await page.waitForTimeout(1200);
   expect((await mapShot(page)).equals(kept)).toBe(false);
+});
+
+test('候選頁（D.3-5c）：旋轉、聚焦、再旋轉之後，返回全景回到原本的中午畫面', async ({ page }) => {
+  const start = await open(page);
+  const home = await mapShot(page);
+  await turnMap(page, 160);
+  expect(moved(start, await still(page))).toBeGreaterThan(5);
+  await press(page, label(page, '基礎程式島'));
+  await expect.poll(() => toolbarName(page)).toBe('基礎程式島');
+  await page.waitForTimeout(800);
+  await turnMap(page, 120);
   // 返回全景: back to the default overview, the same picture as on load.
   await press(page, back(page));
-  expect(moved(start, await still(page))).toBeLessThan(.5);
+  await expectHome(page, start);
   await expect(back(page)).toBeDisabled();
   await page.waitForTimeout(500);
   expect((await mapShot(page)).equals(home), '返回全景後的畫面與載入時相同').toBe(true);
 });
 
-test('候選頁（D.3-5b）：自動旋轉預設關閉、可用鍵盤開啟；拖曳、縮放、點名牌、清單、返回全景、分頁隱藏都會停止', async ({ page }) => {
-  const start = await open(page);
+/** Auto Orbit, as a visitor switches it on and sees it turn or stand still. */
+function orbiting(page: Page) {
   const turning = async () => { const a = await pins(page); await page.waitForTimeout(600); return moved(a, await pins(page)) > 2; };
-  const on = async () => {
-    if (phone()) await orbit(page).tap(); else { await orbit(page).focus(); await page.keyboard.press('Enter'); }
-    await expect(orbit(page)).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(turning).toBe(true);
+  return {
+    turning,
+    on: async () => {
+      if (phone()) await orbit(page).tap(); else { await orbit(page).focus(); await page.keyboard.press('Enter'); }
+      await expect(orbit(page)).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(turning).toBe(true);
+    },
+    stopped: async () => { await expect(orbit(page)).toHaveAttribute('aria-pressed', 'false'); await still(page); expect(await turning()).toBe(false); },
   };
-  const stopped = async () => { await expect(orbit(page)).toHaveAttribute('aria-pressed', 'false'); await still(page); expect(await turning()).toBe(false); };
+}
+
+test('候選頁（D.3-5b）：自動旋轉預設關閉、可用鍵盤開啟；拖曳、縮放都會停止', async ({ page }) => {
+  await open(page);
+  const { turning, on, stopped } = orbiting(page);
   expect(await turning()).toBe(false);
   await on();
   await turnMap(page, 80);
@@ -222,6 +280,11 @@ test('候選頁（D.3-5b）：自動旋轉預設關閉、可用鍵盤開啟；�
   await on();
   await zoomIn(page);
   await stopped();
+});
+
+test('候選頁（D.3-5b）：分頁隱藏會停止自動旋轉；返回全景會停止並重設視角', async ({ page }) => {
+  const start = await open(page);
+  const { on, stopped } = orbiting(page);
   // Hidden tab.
   await on();
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
@@ -231,14 +294,25 @@ test('候選頁（D.3-5b）：自動旋轉預設關閉、可用鍵盤開啟；�
   await on();
   await press(page, back(page));
   await expect(orbit(page)).toHaveAttribute('aria-pressed', 'false');
-  expect(moved(start, await still(page))).toBeLessThan(.5);
+  await expectHome(page, start);
+});
+
+test('候選頁（D.3-5b）：旋轉中點名牌會聚焦那座島，並停止自動旋轉', async ({ page }) => {
+  await open(page);
+  const { on } = orbiting(page);
   // A label click while turning focuses that island (the flight takes over) and the toggle leaves (overview only).
   await on();
-  await press(page, label(page, '演算法島'));
+  await pressMoving(page, label(page, '演算法島'));
   await expect.poll(() => toolbarName(page)).toBe('演算法島');
   await expect(orbit(page)).toHaveCount(0);
   await press(page, back(page));
   await still(page);
+  await expect(orbit(page)).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('候選頁（D.3-5b）：切換到清單會停止自動旋轉，回到 3D 後仍是關閉', async ({ page }) => {
+  await open(page);
+  const { on } = orbiting(page);
   // List mode stops it.
   await on();
   await modes(page).getByRole('button', { name: '清單' }).click();
