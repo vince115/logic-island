@@ -3,11 +3,12 @@
  *   node scripts/deploy/smoke.mjs <origin> [--commit <sha>] [--site production|staging] [/curriculum/<changed lesson> ...]
  * Prints what it cost (requests, bytes, seconds) for the acceptance record. Exits 1 when anything differs.
  */
+import { SAMPLE_PAGES } from './pages.mjs';
+
 const [origin, ...rest] = process.argv.slice(2), option = name => { const at = rest.indexOf(name); return at >= 0 ? rest.splice(at, 2)[1] : undefined; };
 const commit = option('--commit'), site = option('--site');
 if (!/^https?:\/\/[^/]+$/.test(origin ?? '')) { console.error('usage: smoke.mjs <origin> [--commit <sha>] [paths]'); process.exit(2); }
-const PAGES = ['/', '/curriculum', '/learn', '/learn/bfs', '/islands', '/islands/hex', '/regions/cs', '/regions/ai', '/regions/design', '/regions/web', '/regions/sys',
-  '/curriculum/frontend-testing', '/curriculum/logistic-regression', '/curriculum/mis-capstone', ...rest];
+const PAGES = [...SAMPLE_PAGES, ...rest];
 // Behind a flag that is off, or no page at all.
 const GONE = ['/trials', '/trials/review', '/world', '/world/cs', '/cs', '/p9', '/preview/network-protocol', '/off', '/curriculum/no-such-lesson',
   // Their payloads for client navigation, which a static host would serve by name.

@@ -106,6 +106,14 @@ describe('the names of the hashed files', () => {
   });
 });
 
+describe('the build id', () => {
+  it('is the commit when the workflow names it, so that a second build of what is online is the same site; else Next.js makes one', async () => {
+    const id = async (commit: string) => { vi.resetModules(); vi.stubEnv('LOGIC_ISLAND_SITE_COMMIT', commit); return (await import('../next.config')).default.generateBuildId?.(); };
+    expect(await id('c'.repeat(40))).toBe('c'.repeat(40));
+    expect(await id('')).toBeUndefined();
+  });
+});
+
 describe('the finished site', () => {
   it('carries the redirects of next.config.ts, the headers and its version', () => {
     vi.stubEnv('LOGIC_ISLAND_P9_PROTOTYPE', '');
