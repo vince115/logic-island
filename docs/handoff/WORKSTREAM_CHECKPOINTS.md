@@ -252,7 +252,15 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`lessons.ts`（`UX_SHAPES` 加三列、`uxResearch` 加三堂）、`units.ts`（兩個新單元）、`index.ts`、`course-production.json`、`island-capabilities.json`、兩個進度文件、COURSE_INVENTORY／SPEC。
   - 測試清單：curriculum、ux、ui、mis、sa、model、webcode、world、world-catalog、region-overview、route-contract 的快照。E2E：case-analysis、model-diagram、webcode-lessons（UX13 的面板、UX15 的五關）、curriculum（320／375／390 px）。
 - 新發布的課：UX13、UX14、UX15；課數 **＋3**（UX 研究島 12 → 15／15；數位設計群島 53 → 56／56，兩者的課全部寫完）。
-- 下一步：合併並部署之後，在正式站做 UX 研究島與數位設計群島的結案驗收；通過後通知 coordinator，由 coordinator 安排結案與 CLD-3b 的交接。
+- **已合併**：#228，main `57e098fd`（2026-12-14）。UX 研究島 15 課與數位設計群島 56 課的正式站結案驗收完成（TESTING_STATUS〈正式站結案驗收〉），main 的完整 E2E 通過後，coordinator 宣布兩者結案。這條線接著做 FIX-TEXT-TABLES 與 CLD-3b。
+
+### FIX-TEXT-TABLES：課文的表格在手機上不再擠成一行一兩個字
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。和 ML 的批次 116 排同一段時間：先完成檢查的先合併，後面的再同步。
+- 分支與 worktree：`fix/text-tables`，從 main `57e098fd`（409 堂）開始，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 內容：估計會被擠的表，在外框比估計寬度窄時，每一欄至少放得下三個字，放不下就在自己的框裡捲動；會捲動的框可以用鍵盤移到。做法與數字見 TESTING_STATUS〈課文的表格〉。
+- 共用檔案：`lesson-page.tsx`（表格改用新的 `text-table.tsx`）、`column-width.ts`、`curriculum.module.css`（新的 `.squeezable`）。新增 `tests/text-table-width.test.tsx`、`e2e/text-tables.spec.ts`。
+  - 其他工作線要注意：會捲動的課文表格現在是有名稱的 `region`（「表格：…（可左右捲動）」）。用 `getByRole('region')` 找個案表格的測試要寫明名稱。`e2e/case-analysis.spec.ts` 的表格檢查原本把所有 `region` 裡的表都當成個案表格，已改成只選個案表格，標準不變。
 
 ### FIX-HYDRATION：練習與觀念測驗在水合之前停用（第一個 PR）
 

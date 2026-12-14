@@ -393,6 +393,30 @@
   overflow-x: auto;
   margin: 14px 0;
 }
+/* A table of the lesson text: a shadow on the side that has more to scroll to, since a phone hides the scrollbar and a frame
+   can end exactly between two columns. The first two layers move with the table (local) and cover the shadow at either end. */
+.textTable {
+  --cue: color-mix(in srgb, var(--text) 26%, transparent);
+  background:
+    linear-gradient(to right, var(--panel) 14px, transparent) left / 36px 100% no-repeat local,
+    linear-gradient(to left, var(--panel) 14px, transparent) right / 36px 100% no-repeat local,
+    linear-gradient(to right, var(--cue), transparent) left / 12px 100% no-repeat scroll,
+    linear-gradient(to left, var(--cue), transparent) right / 12px 100% no-repeat scroll,
+    var(--panel);
+}
+.textTable .table {
+  background: none;
+}
+/* A table of the lesson text that a narrow frame would squeeze to one or two characters a line (text-table.tsx). Below
+   --squeezed-below, in characters, each column holds --least characters and the frame scrolls; above it the second part
+   of min() is 0 and nothing changes. */
+.squeezable {
+  container-type: inline-size;
+}
+.squeezable thead th {
+  box-sizing: content-box;
+  min-width: min(var(--text-base) * var(--least), max(0px, (var(--text-base) * var(--squeezed-below) - 100cqw) * 99));
+}
 .table {
   border-collapse: collapse;
   width: 100%;

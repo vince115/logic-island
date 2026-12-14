@@ -70,6 +70,40 @@ describe('decide.mjs: is there anything to deploy', () => {
   });
 });
 
+describe('smoke.mjs: the check after a deployment', () => {
+  const ASK = 'public, max-age=0, must-revalidate', YEAR = 'public, max-age=31536000, immutable';
+  let server: Server, origin = '', found = ASK, missing = ASK, missingStatus = 404;
+  const PAGE = /^\/($|curriculum$|learn$|learn\/bfs$|islands|regions\/|curriculum\/(frontend-testing|logistic-regression|mis-capstone)$)/;
+  const run = () => new Promise<[number, string]>(done => execFile(process.execPath, [path.join(ROOT, 'scripts/deploy/smoke.mjs'), origin], (e, out, err) => done([e ? Number(e.code) : 0, (out + err).trim()])));
+  beforeAll(async () => {
+    server = createServer((q, r) => {
+      const url = q.url!, send = (status: number, body: string | Buffer = '', headers = {}) => { r.writeHead(status, { 'strict-transport-security': 'x', 'x-content-type-options': 'nosniff', 'referrer-policy': 'x', ...headers }); r.end(body); };
+      if (url.startsWith('/visualize')) return send(308, '', { location: url.replace('/visualize', '/learn') });
+      if (url === '/_next/static/chunks/a.js' || url === '/_next/static/chunks/a.css') return send(200, 'x', { 'cache-control': found });
+      if (url.startsWith('/_next/static/')) return send(missingStatus, 'x', missing ? { 'cache-control': missing } : {});
+      if (url.endsWith('.glb')) return send(200, Buffer.alloc(500_001));
+      return PAGE.test(url) ? send(200, '<link href="/_next/static/chunks/a.css"/><script src="/_next/static/chunks/a.js"></script></html>') : send(404);
+    });
+    await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  afterAll(() => { server.close(); });
+  it('passes a site whose files, and whose 404s for files, are asked for again', async () => {
+    const [code, said] = await run();
+    expect(said).toMatch(/\nok$/); expect(code).toBe(0);
+  });
+  it('fails when a browser may keep a file, or the 404 of a missing one, for long; and when a missing file is not a 404', async () => {
+    found = YEAR; let [code, said] = await run(); found = ASK;
+    expect([code, said.match(/a\.(js|css): 200 public, max-age=31536000, immutable/g)]).toEqual([1, ['a.js: 200 public, max-age=31536000, immutable', 'a.css: 200 public, max-age=31536000, immutable']]);
+    for (const bad of [YEAR, 'public, max-age=3600', '']) {
+      missing = bad; [code, said] = await run(); missing = ASK;
+      expect(code).toBe(1); expect(said.split('\n').slice(1)).toEqual([expect.stringContaining(`a missing file: 404 ${bad || 'null'}`)]);
+    }
+    missingStatus = 200; [code, said] = await run(); missingStatus = 404;
+    expect(code).toBe(1); expect(said).toContain('a missing file: 200');
+  });
+});
+
 describe('wrangler.jsonc', () => {
   const config = JSON.parse(file('wrangler.jsonc').replace(/^\s*\/\/.*$/gm, ''));
   it('serves files only: no code, no binding, no variable, no domain', () => {

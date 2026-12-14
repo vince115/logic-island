@@ -116,10 +116,11 @@ const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.
  * UX-3: cells of the case tables (in their own scrolling frames) squeezed narrower than their text needs: the whole text up
  * to four characters, half of it (four to eight characters a line) when it is longer. A table that shrinks like that fits,
  * so nothing overflows.
+ * The tables of the lesson text (named 「表格：…」 where they scroll) keep three characters a line: text-tables.spec.ts.
  * A folded reference answer is unfolded first, as a learner reads it: after a resize Chromium's first reading inside a
  * closed <details> is 0.
  */
-const squeezedCells = (page: Page) => page.evaluate(() => (document.querySelectorAll('main details').forEach(d => d.setAttribute('open', '')), [...document.querySelectorAll<HTMLElement>('main [role="region"] > table :is(th, td)')].flatMap(cell => {
+const squeezedCells = (page: Page) => page.evaluate(() => (document.querySelectorAll('main details').forEach(d => d.setAttribute('open', '')), [...document.querySelectorAll<HTMLElement>('main [role="region"]:not([aria-label^="表格："]) > table :is(th, td)')].flatMap(cell => {
   const text = cell.textContent!.trim(), style = getComputedStyle(cell), size = parseFloat(style.fontSize);
   if (!/[\u3400-\u9fff]|\s/.test(text) || cell.querySelector('input, select')) return [];
   const long = [...text].reduce((n, c) => n + (c.charCodeAt(0) < 0x300 ? 0.5 : 1), 0), needs = long <= 4 ? long : Math.min(8, Math.max(4, long / 2)), has = (cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / size;
