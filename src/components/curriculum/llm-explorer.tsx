@@ -198,7 +198,8 @@ const shortLabel = (label: string) => label.length > 8 ? `${label.slice(0, 8)}�
 const labelWidth = (text: string) => [...text].reduce((w, c) => w + (/[\u2E80-\uFFFF]/.test(c) ? 11 : 6.6), 0);
 type Placed = { x: number; y: number; anchor: 'middle' | 'start' | 'end' };
 /**
- * Where each point's label goes: above the point, else below, right or left — the first place that overlaps no point
+ * Where each point's label goes: above the point, else below, right or left, else above or below and moved to one side
+ * (a long label near the edge) — the first place that overlaps no point
  * and no label placed before it and stays inside the plot (deterministic: points in the given order; above when nothing fits).
  */
 export function placeLabels(points: { id: string; x: number; y: number; label: string }[], width = W, height = H): Record<string, Placed> {
@@ -214,6 +215,8 @@ export function placeLabels(points: { id: string; x: number; y: number; label: s
     const tries: Placed[] = [
       { x: pt.x, y: pt.y - 9, anchor: 'middle' }, { x: pt.x, y: pt.y + 17, anchor: 'middle' },
       { x: pt.x + 9, y: pt.y + 4, anchor: 'start' }, { x: pt.x - 9, y: pt.y + 4, anchor: 'end' },
+      { x: pt.x - 6, y: pt.y + 17, anchor: 'start' }, { x: pt.x + 6, y: pt.y + 17, anchor: 'end' },
+      { x: pt.x - 6, y: pt.y - 9, anchor: 'start' }, { x: pt.x + 6, y: pt.y - 9, anchor: 'end' },
     ];
     const fits = (p: Placed) => {
       const b = box(p, w);

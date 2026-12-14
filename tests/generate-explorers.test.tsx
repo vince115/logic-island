@@ -4,12 +4,15 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DiffusionExplorerView } from '@/components/curriculum/diffusion-explorer';
 import { DuelExplorerView } from '@/components/curriculum/duel-explorer';
+import { FlowExplorerView, WarpExplorerView } from '@/components/curriculum/flow-explorer';
 import { LatentExplorerView } from '@/components/curriculum/latent-explorer';
 import { TOY } from '@/components/curriculum/picture-parts';
 import { GEN03 } from '@/content/curriculum/content/GEN03';
 import { GEN04 } from '@/content/curriculum/content/GEN04';
 import { GEN05 } from '@/content/curriculum/content/GEN05';
-import { generateExplorerProblems, generateQueryValue, type DiffusionExplorer, type DuelExplorer, type GenerateQuery, type LatentExplorer } from '@/lib/ml/generate';
+import { GEN06 } from '@/content/curriculum/content/GEN06';
+import { GEN07 } from '@/content/curriculum/content/GEN07';
+import { generateExplorerProblems, generateQueryValue, type DiffusionExplorer, type DuelExplorer, type FlowExplorer, type GenerateQuery, type LatentExplorer, type WarpExplorer } from '@/lib/ml/generate';
 
 /* ENG-GEN2: what generate.ts refuses, its queries, and the three explorers in a page. */
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -93,5 +96,25 @@ describe('the explorers', () => {
     await show(<DiffusionExplorerView explorer={diffusions[3]}/>);
     await press('要走幾步'); expect([...box.querySelectorAll('tbody th')].map(h => h.textContent)).toEqual(['1 步', '2 步', '3 步', '5 步', '10 步', '20 步', '50 步']);
     await press('雜訊排程'); expect(box.querySelector('[aria-label="每一級的訊號與雜訊量"]')!.textContent).toContain('0.272');
+  });
+  it('seeds (GEN07): the same seed ends on the same island without new noise, and the query counts what the table shows', async () => {
+    const x = GEN07.ml!.explorers.find(e => e.id === 'gen07-x-seed') as DiffusionExplorer;
+    await show(<DiffusionExplorerView explorer={x}/>);
+    expect(box.textContent).toContain(TOY);
+    const rows = [...box.querySelectorAll('tbody tr')].map(r => [...r.children].map(c => c.textContent));
+    expect(rows).toContainEqual(['20 步', '60／60', '25／60']);
+    const before = box.textContent;
+    await pick('雜訊排程', '餘弦'); expect(box.textContent).not.toBe(before);
+    await act(async () => button('恢復預設設定').click()); expect(box.textContent).toBe(before);
+  });
+  it('warp and flow (GEN06): each view says what it computes', async () => {
+    const [warp, lines, ways] = GEN06.ml!.explorers as [WarpExplorer, FlowExplorer, FlowExplorer];
+    await show(<WarpExplorerView explorer={warp}/>);
+    expect(box.textContent).toContain(TOY); expect(status()).toContain('0.391');
+    await show(<FlowExplorerView key="lines" explorer={lines}/>);
+    expect(status()).toContain('相交 16 次'); await pick('雜訊和終點怎麼配對', '用第一個流重新配對'); expect(status()).toContain('相交 1 次');
+    await show(<FlowExplorerView key="ways" explorer={ways}/>);
+    expect(status()).toContain('1.673'); await press('要走幾步');
+    expect([...box.querySelectorAll('tbody tr')][0].textContent).toBe('1 步0.880.1850.880.88');
   });
 });
