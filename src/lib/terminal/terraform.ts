@@ -28,12 +28,18 @@ export interface TerraformIo {
 export interface TerraformResult { state: FsState; status: number }
 interface Options { pos: string[]; on: Set<string>; vars: VarOption[]; out?: string }
 const FLAGS: Readonly<Record<string, readonly string[]>> = {
-  init: ['upgrade'], fmt: ['check', 'diff'], validate: [], plan: ['destroy', 'detailed-exitcode'], apply: ['auto-approve', 'destroy'], destroy: ['auto-approve'], output: ['raw', 'json'], show: [], version: [],
+  init: ['upgrade'], fmt: ['check'], validate: [], plan: ['destroy', 'detailed-exitcode'], apply: ['auto-approve', 'destroy'], destroy: ['auto-approve'], output: ['raw', 'json'], show: [], version: [],
 };
 const MOST: Readonly<Record<string, number>> = { apply: 1, output: 1, show: 1 };
+/** Options that the real subcommands have (v1.17.3) and the simulation does not: named as such, never ignored. */
+const RUN = ['allow-deferral', 'backup', 'invoke', 'json', 'minimal-refresh', 'parallelism', 'policies', 'refresh', 'refresh-only', 'replace', 'state', 'state-out', 'target'];
+const MISSING: Readonly<Record<string, readonly string[]>> = {
+  init: ['backend', 'backend-config', 'cloud', 'force-copy', 'from-module', 'get', 'ignore-remote-version', 'json', 'lockfile', 'migrate-state', 'plugin-dir', 'policies', 'reconfigure', 'state-provider-lock-file', 'target', 'test-directory', 'var', 'var-file'],
+  fmt: ['diff', 'list', 'recursive', 'write'], validate: ['json', 'no-tests', 'query', 'test-directory', 'var', 'var-file'], plan: [...RUN, 'generate-config-out'], apply: RUN, destroy: [...RUN, 'destroy'], output: ['state'], show: ['json', 'var', 'var-file'], version: ['json'],
+};
 const HAS_VARS = ['plan', 'apply', 'destroy'];
 
-function options(command: string, args: readonly string[]): Options | { bad: string } {
+function options(command: string, args: readonly string[]): Options | { bad: string } | { missing: string } {
   const o: Options = { pos: [], on: new Set(), vars: [] };
   for (let i = 0; i < args.length; i++) {
     const m = /^--?([a-z-]+)(?:=([\s\S]*))?$/.exec(args[i]);
@@ -45,7 +51,8 @@ function options(command: string, args: readonly string[]): Options | { bad: str
       o.vars.push(name === 'var' ? { kind: 'var', text: v } : { kind: 'file', name: v });
     } else if (name === 'out' && command === 'plan') { o.out = value(); if (!o.out) return { bad: 'flag needs an argument: -out' }; }
     else if (FLAGS[command].includes(name) && (inline === undefined || inline === 'true')) o.on.add(name);
-    else if (['input', 'no-color', 'compact-warnings', 'lock'].includes(name)) continue; // accepted, and they change nothing here
+    else if (['input', 'no-color', 'compact-warnings', 'lock', 'lock-timeout'].includes(name)) continue; // accepted, and they change nothing here
+    else if (MISSING[command].includes(name)) return { missing: name };
     else return { bad: `flag provided but not defined: -${name}` };
   }
   return o;
@@ -56,6 +63,7 @@ export function terraform(s0: FsState, args: readonly string[], io: TerraformIo)
   const [command, ...rest] = args, read: Reader = name => io.read(s, name), result = (status: number): TerraformResult => ({ state: s, status });
   if (command === undefined) { TERRAFORM_HELP[''].forEach(io.out); return result(127); }
   if (/^--?(help|h)$/.test(command) || command === 'help') { TERRAFORM_HELP[''].forEach(io.out); return result(0); }
+  if (/^--?chdir\b/.test(command)) { io.err('terraform：模擬環境不支援選項 -chdir（請先用 cd 換到那個資料夾）'); return result(1); }
   const name = /^--?(version|v)$/.test(command) ? 'version' : command;
   if (!COMMANDS.includes(name)) {
     if (UNSUPPORTED.includes(name)) { io.err(`terraform：模擬環境不支援 terraform ${name}（支援：${COMMANDS.join('、')}）`); return result(1); }
@@ -65,6 +73,7 @@ export function terraform(s0: FsState, args: readonly string[], io: TerraformIo)
   }
   if (rest.some(a => /^--?(help|h)$/.test(a))) { TERRAFORM_HELP[name].forEach(io.out); return result(0); }
   const o = options(name, rest);
+  if ('missing' in o) { io.err(`terraform ${name}：模擬環境不支援選項 -${o.missing}（支援的選項：terraform ${name} -help）`); return result(1); }
   if ('bad' in o) { boxLines({ severity: 'error', summary: 'Failed to parse command-line flags', detail: o.bad }).forEach(io.err); return result(1); }
 
   const w = new Workspace(s0, { env: io.env, vars: o.vars, read: io.read, warn: diags => say(diags) });
@@ -124,7 +133,7 @@ export function terraform(s0: FsState, args: readonly string[], io: TerraformIo)
         planLines(plan).forEach(io.out);
         if (o.out !== undefined) {
           if (!writable(s, o.out)) stop('Failed to write plan file', `The plan file could not be written: open ${o.out}: permission denied.`);
-s = write(s, [[o.out, planFileText({ files: Object.fromEntries(config.files), read: w.used, vars: Object.fromEntries(vars), state, plan })]]);
+          s = write(s, [[o.out, planFileText({ files: Object.fromEntries(config.files), read: w.used, vars: Object.fromEntries(vars), state, plan })]]);
         }
         if (o.out !== undefined) ['', RULE, '', `Saved the plan to: ${o.out}`, '', 'To perform exactly these actions, run the following command to apply:', `    terraform apply ${JSON.stringify(o.out)}`].forEach(io.out);
         else if (!isEmpty(plan)) ['', RULE, '', ...wrap('Note: You didn\'t use the -out option to save this plan, so Terraform can\'t guarantee to take exactly these actions if you run "terraform apply" now.')].forEach(io.out);

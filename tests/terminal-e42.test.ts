@@ -85,6 +85,19 @@ describe('terraform init', () => {
   });
 });
 
+describe('options', () => {
+  const one = (line: string) => tf(FILES, 'terraform init', line).last;
+  it('says that the simulation lacks an option of the real tool, and never ignores it silently', () => {
+    for (const [line, name] of [['terraform fmt -diff', '-diff'], ['terraform fmt -recursive', '-recursive'], ['terraform plan -target=egret_vm.web', '-target'], ['terraform plan -refresh-only', '-refresh-only'], ['terraform apply -auto-approve -replace egret_vm.web', '-replace'], ['terraform validate -json', '-json'], ['terraform validate -var type=micro-1', '-var'], ['terraform init -backend-config=x', '-backend-config']])
+      expect(one(line), line).toEqual({ out: [], err: [`terraform ${line.split(' ')[1]}：模擬環境不支援選項 ${name}（支援的選項：terraform ${line.split(' ')[1]} -help）`], status: 1 });
+    expect(one('terraform -chdir=infra plan')).toEqual({ out: [], err: ['terraform：模擬環境不支援選項 -chdir（請先用 cd 換到那個資料夾）'], status: 1 });
+  });
+  it('refuses an option that the real tool does not have either', () => {
+    expect(unbox(one('terraform plan -fast').err)).toEqual(['Error: Failed to parse command-line flags', '', 'flag provided but not defined: -fast']);
+    expect(unbox(one('terraform output -target=x').err)[2]).toBe('flag provided but not defined: -target');
+  });
+});
+
 describe('terraform fmt and validate', () => {
   it('rewrites the files that need it and prints their names; -check only says so', () => {
     const ugly = { ...FILES, 'outputs.tf': 'output "ip" {\nvalue=egret_vm.web.public_ip\n}\n' };
