@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -8,14 +8,17 @@ import { installCommand, PYTHON_ENVIRONMENT_IDS, PYTHON_ENVIRONMENTS } from '@/c
 import { validateCurriculum, type LessonMeta } from '@/content/curriculum/schema';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { PYTHON_ZEROS } from './support/python-zeros';
-import { environmentFolder, environmentPrograms, importedModules, lockedVersions, negativeZeros, pinnedPython, programProblems, readLock, standardLibrary } from './support/python-environment';
+import { environmentFolder, environmentPrograms, importedModules, lockedVersions, negativeZeros, OTHER_PROCESSOR, pinnedPython, programProblems, readLock, runPythonProgram, standardLibrary } from './support/python-environment';
+import { partProblems, PROGRAM_PARTS, programPart } from './support/science-programs';
 
 /*
  * PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the parts that need no installed package, so they run everywhere: the
  * lock is exact and hashed, what the site says matches it, nothing of it reaches the site's dependencies, and lessons
- * import only what their environment has. The programs themselves run in tests/python-science.test.ts.
+ * import only what their environment has. The programs themselves run in tests/python-programs-N.test.ts.
  */
 const root = join(__dirname, '..');
+/** What the ml-python job runs, four at a time (docs/curriculum/ML1C_PYTHON_CI_TIME.md). */
+const PART_FILES = Array.from({ length: PROGRAM_PARTS }, (_, i) => `tests/python-programs-${i + 1}.test.ts`), SCIENCE_FILES = ['tests/python-science.test.ts', ...PART_FILES];
 
 describe.each(PYTHON_ENVIRONMENT_IDS)('the %s environment', id => {
   const lock = readLock(id), versions = lockedVersions(lock), environment = PYTHON_ENVIRONMENTS[id];
@@ -104,11 +107,44 @@ describe('the CI job', () => {
     expect(job).toContain('python-version-file: python/environments/science/.python-version');
     expect(job).toMatch(/pip install [^\n]*--no-deps --require-hashes --only-binary :all: -r python\/environments\/science\/requirements\.txt\n/);
     expect(workflow.match(/pip install/g)).toHaveLength(1);
-    expect(job).toContain('run: LOGIC_ISLAND_SCIENCE_PYTHON="$RUNNER_TEMP/science/bin/python" pnpm exec vitest run tests/python-science.test.ts');
+    expect(job).toContain('run: LOGIC_ISLAND_SCIENCE_PYTHON="$RUNNER_TEMP/science/bin/python" pnpm exec vitest run ' + SCIENCE_FILES.join(' ') + ' --maxWorkers=4\n');
     expect(job).not.toMatch(/pnpm build|next build/);
   });
   it('is the only place they run: the full suite leaves them to it', () => {
-    expect(verify).toContain('--exclude tests/python-science.test.ts');
+    for (const file of SCIENCE_FILES) expect(verify).toContain(`--exclude ${file} `);
     expect(verify).not.toMatch(/LOGIC_ISLAND_SCIENCE_PYTHON|setup-python/);
+  });
+});
+
+describe('the programs, shared out over the part files', () => {
+  it('each program is told to use one thread, whatever the machine or this process says', () => {
+    const before = { ...process.env }, show = 'import os\nprint(os.environ.get("OMP_NUM_THREADS"), os.environ.get("OPENBLAS_NUM_THREADS"))';
+    try {
+      process.env.OMP_NUM_THREADS = process.env.OPENBLAS_NUM_THREADS = '8';
+      expect(runPythonProgram(show, { python: 'python3' })).toBe('1 1\n');
+      expect(runPythonProgram(show, { python: 'python3', env: OTHER_PROCESSOR })).toBe('1 1\n');
+    } finally { for (const k of ['OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS']) if (before[k] === undefined) delete process.env[k]; else process.env[k] = before[k]; }
+  });
+  const all = environmentPrograms('science').map(p => p.at), parts = Array.from({ length: PROGRAM_PARTS }, (_, i) => programPart(all, i + 1));
+  it('are all there, each in one part', () => {
+    expect(all.length).toBeGreaterThan(100);
+    expect(new Set(all).size).toBe(all.length);
+    expect(partProblems(all, parts)).toEqual([]);
+    for (const part of parts) expect(Math.abs(part.length - all.length / PROGRAM_PARTS)).toBeLessThan(1);
+  });
+  it('one left out, one there twice and one nobody knows are noticed', () => {
+    const [first, ...others] = parts, at = first[0];
+    expect(partProblems(all, [first.slice(1), ...others])).toEqual([`${at}: in no part`]);
+    expect(partProblems(all, [first, [...others[0], at], ...others.slice(1)])).toEqual([`${at}: 2 times`]);
+    expect(partProblems(all, [[...first, 'ML99 x'], ...others])).toEqual(['ML99 x: not a program']);
+    expect(partProblems(all, parts.slice(1))).toHaveLength(first.length);
+    expect(partProblems(all, [first, first, ...others.slice(1)])).toHaveLength(first.length + others[0].length);
+  });
+  it('each part has its own file, and the file runs that part and nothing else', () => {
+    expect(readdirSync(__dirname).filter(f => /^python-programs/.test(f)).map(f => `tests/${f}`).sort()).toEqual(PART_FILES);
+    PART_FILES.forEach((file, i) => {
+      const code = readFileSync(join(root, file), 'utf8').replace(/^\/\/.*\n/gm, '').trim();
+      expect(code, file).toBe(`import { describePrograms } from './support/science-programs';\n\ndescribePrograms(${i + 1});`);
+    });
   });
 });
