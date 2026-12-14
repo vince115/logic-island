@@ -29,7 +29,7 @@ const ask = async (method, url, agent) => { const a = await once(method, url, ag
 const visit = async f => { const agent = new lib.Agent({ keepAlive: true, maxSockets: 1 }); try { return await f(agent); } finally { agent.destroy(); } };
 const named = html => [...new Set([...html.matchAll(/\/_next\/static\/[\w./~-]+\.(?:js|css)/g)].map(m => m[0]))];
 const missing = async (files, agent) => { const out = []; for (const f of files) { const { status } = await ask('HEAD', f, agent); if (status !== 200) out.push(`${f}: ${status}`); } return out; };
-const next = own.next.filter(f => !f.endsWith('Manifest.js')).map(f => `/${f}`), differ = new Set([...own.online, ...own.next].map(f => `/${f}`));
+const real = files => files.filter(f => !f.endsWith('Manifest.js')).map(f => `/${f}`), next = real(own.next), differ = new Set([...own.online, ...own.next].map(f => `/${f}`));
 const start = Date.now(), since = t => (Date.now() - t) / 1000;
 
 if (mode === 'known') {
@@ -37,9 +37,12 @@ if (mode === 'known') {
   for (const p of SAMPLE_PAGES) { const a = await visit(agent => ask('GET', p, agent)); if (a.status === 200) for (const f of named(a.text)) if (!existsSync(path.join(site, f))) problems.push(`${p} names ${f}, which the rebuilt site does not have`); }
   if (problems.length) { console.error([...new Set(problems)].join('\n')); process.exit(1); }
   console.log(`the pages online name no hashed file that the rebuilt site does not have (${requests} requests)`);
+} else if (mode === 'arrived' && !next.length) {
+  // A lesson of text only changes pages, but no script or style (#235).
+  console.log(`No script or style has a new name: there is nothing to wait for${real(own.online).length ? '' : ', and nothing in this deployment that a visitor could miss'}.`);
 } else if (mode === 'arrived') {
   let clean = 0, lastMiss = start, misses = 0, at = 0;
-  while (next.length && (clean < CLEAN || since(lastMiss) < SECONDS)) {
+  while (clean < CLEAN || since(lastMiss) < SECONDS) {
     if (since(start) > LIMIT) { console.error(`the first step has not reached every place after ${LIMIT} s (${misses} visits missed a new file): the second step does not start, and the site online is complete`); process.exit(1); }
     const some = [...new Set([0, 1, 2].map(i => next[(at + i) % next.length]))]; at += 3;
     const lost = await visit(agent => missing(some, agent));

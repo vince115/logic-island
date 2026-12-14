@@ -83,6 +83,11 @@ describe('visitors.mjs: what visitors get while a deployment reaches the site\'s
     const [code, said] = await visit('arrived', n => ({ page: 'old', has: n % 4 ? BOTH : ['old'] }), '--clean', '5', '--seconds', '0.1', '--limit', '0.6');
     expect(code).toBe(1); expect(said).toContain('the first step has not reached every place');
   });
+  it('arrived: says that there is nothing to wait for when no file has a new name, and asks for nothing (#235)', async () => {
+    own = { online: ['_next/static/id-of-old/_buildManifest.js'], next: ['_next/static/id-of-new/_buildManifest.js'] };
+    let asked = 0; const [code, said] = await visit('arrived', () => { asked++; return { page: 'old', has: BOTH }; }, '--seconds', '60'); own = {};
+    expect([code, said.trim(), asked]).toEqual([0, 'No script or style has a new name: there is nothing to wait for, and nothing in this deployment that a visitor could miss.', 0]);
+  });
   it('watch: passes while places change from the first step to the second, in any order', async () => {
     const [code, said] = await visit('watch', n => ({ page: n % 2 ? 'new' : 'old', has: BOTH }), '--clean', '20', '--seconds', '0.1');
     expect(said).toMatch(/\d\d visits .* 0 files missing/); expect(code).toBe(0);
