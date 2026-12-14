@@ -69,6 +69,10 @@ const FlowExplorerView = dynamic(() => import('./flow-explorer').then(m => m.Flo
 /** ENG-GEN4: steering to a kind, and editing a picture. */
 const GuideExplorerView = dynamic(() => import('./steer-explorer').then(m => m.GuideExplorerView));
 const EditExplorerView = dynamic(() => import('./steer-explorer').then(m => m.EditExplorerView));
+/** ENG-GEN4: the stages of a system, attention, and several conditions. */
+const StagesExplorerView = dynamic(() => import('./assemble-explorer').then(m => m.StagesExplorerView));
+const AttentionExplorerView = dynamic(() => import('./assemble-explorer').then(m => m.AttentionExplorerView));
+const ControlExplorerView = dynamic(() => import('./assemble-explorer').then(m => m.ControlExplorerView));
 
 export type MlPartProps = { explorer: Exclude<MlExplorer, DeepExplorer | LearnExplorer | GenerateExplorer>; dataset: MlDataset } | { explorer: DeepExplorer | LearnExplorer | GenerateExplorer; dataset?: MlDataset } | { exercise: MlExercise };
 
@@ -87,6 +91,9 @@ export function MlPart(props: MlPartProps) {
     case 'flow': return <FlowExplorerView explorer={x}/>;
     case 'guide': return <GuideExplorerView explorer={x}/>;
     case 'edit': return <EditExplorerView explorer={x}/>;
+    case 'stages': return <StagesExplorerView explorer={x}/>;
+    case 'attention': return <AttentionExplorerView explorer={x}/>;
+    case 'control': return <ControlExplorerView explorer={x}/>;
     case 'network': return <NetworkExplorerView explorer={x} dataset={props.dataset}/>;
     case 'activation': return <ActivationExplorerView explorer={x}/>;
     case 'surface': return <SurfaceExplorerView explorer={x} dataset={props.dataset}/>;

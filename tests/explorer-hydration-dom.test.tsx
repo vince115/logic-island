@@ -14,6 +14,7 @@ import { CvExplorerView } from '@/components/curriculum/cv-explorer';
 import { DensityExplorerView } from '@/components/curriculum/density-explorer';
 import { DiffusionExplorerView } from '@/components/curriculum/diffusion-explorer';
 import { FlowExplorerView, WarpExplorerView } from '@/components/curriculum/flow-explorer';
+import { AttentionExplorerView, ControlExplorerView, StagesExplorerView } from '@/components/curriculum/assemble-explorer';
 import { EditExplorerView, GuideExplorerView } from '@/components/curriculum/steer-explorer';
 import { DuelExplorerView } from '@/components/curriculum/duel-explorer';
 import { EnsembleExplorerView } from '@/components/curriculum/ensemble-explorer';
@@ -56,7 +57,7 @@ function view(x: MlExplorer, of: (id: string) => MlDataset) {
     return x.type === 'network' ? <NetworkExplorerView explorer={x} dataset={dataset}/> : x.type === 'activation' ? <ActivationExplorerView explorer={x}/> : <SurfaceExplorerView explorer={x} dataset={dataset}/>;
   }
   if (isLearn(x)) return x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={of(x.dataset)}/>;
-  if (isGenerate(x)) return x.type === 'latent' ? <LatentExplorerView explorer={x}/> : x.type === 'duel' ? <DuelExplorerView explorer={x} dataset={of(x.dataset)}/> : x.type === 'diffusion' ? <DiffusionExplorerView explorer={x}/> : x.type === 'warp' ? <WarpExplorerView explorer={x}/> : x.type === 'flow' ? <FlowExplorerView explorer={x}/> : x.type === 'guide' ? <GuideExplorerView explorer={x}/> : <EditExplorerView explorer={x}/>;
+  if (isGenerate(x)) return x.type === 'latent' ? <LatentExplorerView explorer={x}/> : x.type === 'duel' ? <DuelExplorerView explorer={x} dataset={of(x.dataset)}/> : x.type === 'diffusion' ? <DiffusionExplorerView explorer={x}/> : x.type === 'warp' ? <WarpExplorerView explorer={x}/> : x.type === 'flow' ? <FlowExplorerView explorer={x}/> : x.type === 'guide' ? <GuideExplorerView explorer={x}/> : x.type === 'edit' ? <EditExplorerView explorer={x}/> : x.type === 'stages' ? <StagesExplorerView explorer={x}/> : x.type === 'attention' ? <AttentionExplorerView explorer={x}/> : <ControlExplorerView explorer={x}/>;
   const dataset = of(x.dataset);
   switch (x.type) {
     case 'regression': return <RegressionExplorerView explorer={x} dataset={dataset}/>;
