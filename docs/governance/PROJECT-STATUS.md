@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `57e098fd`（409／520；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `d34d6ec8`（420／520；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -19,11 +19,11 @@
 | 區域 | 規劃 | 已實作＝可互動＝已合併＝已部署 | 尚未完成 | 完成% | 缺的引擎與依賴 |
 |---|---|---|---|---|---|
 | 程式與資訊群島（CS） | 160 | 160 | 0 | 100% | —（2026-12-12 結案；限制見 [CS-REGION-CLOSURE](CS-REGION-CLOSURE.md) §4） |
-| AI 人工智慧群島（AI） | 160 | 57 | 103 | 35.6% | DL08 起需 PyTorch（D-16）；AG：agent trace（需 LLM10）；LLM04 需 DL18；GEN03 起的先修已滿足；OPS05 需 DL08 |
+| AI 人工智慧群島（AI） | 160 | 67 | 93 | 41.9% | DL08 起需 PyTorch（D-16）；AG：agent trace（需 LLM10）；LLM04 需 DL18；OPS05 需 DL08 |
 | 數位設計群島（Design） | 56 | 56 | 0 | 100% | —（2026-12-14 結案；限制見 §2.1） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
-| 系統與雲端工程群島（SYS） | 89 | 81 | 8 | 91.0% | CLD08–CLD15：E42 terraform、E43 tf-state、RTO 欄位 |
-| **合計** | **520** | **409** | **111** | **78.7%** | |
+| 系統與雲端工程群島（SYS） | 89 | 82 | 7 | 92.1% | CLD09–CLD15：E42 terraform、E43 tf-state、RTO 欄位 |
+| **合計** | **520** | **420** | **100** | **80.8%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
 
 ### 島嶼數的計法
 
@@ -38,9 +38,9 @@
 | CS | 管理資訊系統（MIS） | 20／20 | 0 | 全島完成（2026-12-12）；MIS16 標示「待專業人士審閱」（D-19） |
 | AI | AI 基礎（AIF） | 20／20 | 0 | 全島完成 |
 | AI | 機器學習（ML） | 25／25 | 0 | 全島完成，2026-12-14 結案（§2.1） |
-| AI | 深度學習（DL） | 3／25 | DL04–DL25（22） | 2026-12-14 開放；DL04–DL07 製作中，不需要 PyTorch；DL08 起需要（D-16） |
+| AI | 深度學習（DL） | 7／25 | DL08–DL25（18） | DL08 起需要 PyTorch（D-16，等使用者確認） |
 | AI | 大型語言模型（LLM） | 3／25 | 22 | llm-explorer 已備妥；LLM04 需 DL18 |
-| AI | 生成式 AI（GEN） | 2／20 | 18 | GEN03 的先修已滿足（DL01–DL03 已發布），等名額 |
+| AI | 生成式 AI（GEN） | 8／20 | GEN09–GEN20（12） | GEN09–GEN12 製作中（批次 119），不需要 PyTorch |
 | AI | AI 代理（AG） | 0／25 | 25 | 缺 agent trace；AG01 需 LLM10 |
 | AI | AI 工程與 MLOps（OPS） | 4／20 | 16 | OPS05 需 DL08 |
 | Design | UI 設計（UI） | 15／15 | 0 | 全島完成 |
@@ -49,7 +49,7 @@
 | Design | 設計系統（DSY） | 12／12 | 0 | 全島完成 |
 | Web | 網頁基礎（WEB）15、前端開發（FE）15、響應式設計（RWD）12、行動應用（MOB）13 | 全部完成 | 0 | 全島完成 |
 | SYS | Linux（LNX）15、Docker（DKR）15、網路與伺服器（SRV）14、CI/CD（CICD）15、Kubernetes（KUB）15 | 全部完成 | 0 | 全島完成 |
-| SYS | 雲端基礎設施（CLD） | 7／15 | CLD08–CLD15（8） | CLD08 的命名已定（D-23），不需要新引擎；CLD09 起缺 E42、E43、RTO 欄位 |
+| SYS | 雲端基礎設施（CLD） | 8／15 | CLD09–CLD15（7） | E42（terraform）製作中，供 CLD09、CLD10；之後缺 E43、RTO 欄位 |
 
 學習路線：可完整學完 6／12 條（APCS／資訊科學基礎、軟體工程、網路與系統、企業資訊系統、前端工程、全端部署）。尚未完成的課號與阻礙以 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md)〈島嶼狀態〉與〈能力缺口〉為準（產生的，`--check` 通過）。
 
@@ -61,7 +61,7 @@
 | UX 研究島 15 堂、數位設計群島 56 堂 | `57e098fd` | 正式站 224 次頁面檢查通過（桌機與手機尺寸、淺色與深色）；練習、鍵盤與完成狀態 252 通過、0 失敗；抽 16 堂跑桌機 Firefox 與手機尺寸 WebKit：68 通過、4 失敗；main 完整 E2E 1,383 通過、0 失敗（有 1 份因安裝問題補跑，TEST-COVERAGE §4） | 真機、正式版 Safari 與 Firefox、螢幕閱讀器、專業審閱 |
 
 - 那 4 項失敗都是 WebKit 的鍵盤操作：IXD14、DSY12、UX15（Shift＋Tab 移到「重來」）與 UI12（方向鍵切換狀態）。前三項中的兩項與 UI12 早有紀錄（CROSS_BROWSER_ACCEPTANCE），UX15 同一類。
-- 結案時仍未解決：課文裡的表格在手機寬度會擠成窄欄，全站都有（375 px 時 Chromium 約 337 張、WebKit 572 張）。修正見 DEVELOPMENT-QUEUE 的 TEXT-TABLES。
+- 結案時仍未解決的手機表格窄欄，已由 #230 修正（TEXT-TABLES）。
 
 ## 3. 共用平台
 
@@ -154,6 +154,17 @@
 | #227 | DL01–DL03，第 28 座島；課文的反引號顯示 | 406 | `97794a2` | success | 停用 | 通過（72／72） |
 | #225 | 地圖名牌旁邊點不到的陸地 | 406 | `a097f78` | success | 停用 | 通過（32／32）；Mac GPU 紀錄在 PR 內文 |
 | #228 | UX13–UX15；步驟按鈕的焦點 | 409 | `57e098f` | success | 停用 | 通過（§2.1） |
+| #229 | CI：安裝 Chromium 前移除用不到的 apt 來源；409 堂的治理紀錄 | 409 | `b84ab9f` | success | 停用 | —（CI 與文件） |
+| #230 | TEXT-TABLES：課文表格的手機欄寬 | 409 | `284a5c5` | success | 停用 | 抽驗通過；同時發現部署期間的新舊混用（INFRA-CF-02） |
+| #232、#233 | INFRA-CF-02：雜湊檔案的 404 不再長期快取；全部換一次檔名 | 409 | `f20583d`、`4e04664` | success | 停用 | 見 [INFRA_CF_02](../planning/INFRA_CF_02.md) |
+| #231 | DL04–DL07 | 413 | `ea8b0d2` | success | 停用 | 通過（12／12） |
+| #234 | GEN03–GEN05；課綱測試先逐課檢查。**80% 里程碑** | 416 | `06d35c7` | success | 停用 | 通過（9／9）。PR 第一次 CI 的 `unit` 有 1 項超過 5 秒，找到原因並修正後才合併，沒有重跑或放寬 |
+| #236 | INFRA-CF-02：部署分兩步 | 416 | `dbff3b7` | success | 停用 | 測試站演練 4 次通過；它自己的部署只走了一步 |
+| #235 | CLD08（命名依 D-23）；E42 規格 | 417 | `959b347` | success | 停用 | 通過（Chromium） |
+| #237 | INFRA-CF-02：部署紀錄與摘要 | 417 | `8dc3a0d` | success | 停用 | 部署後檢查通過 |
+| #238 | GEN06–GEN08 | 420 | `6383a4a` | success | 停用 | 通過（9／9）；第一次有檔案改名的兩步部署，0 缺檔 |
+| #239 | LIST-MARKERS：清單的編號與項目符號 | 420 | `3c47b08` | success | 停用 | 通過（66／66） |
+| #240 | CLICK-LOST-A：載入說明不再佔用版面 | 420 | `d34d6ec` | success | 停用 | 通過（95 項通過、1 項略過；手機 WebKit、手機與桌機 Chromium） |
 
 - 2026-12-11 探測：`/`、`/curriculum`、`/regions/cs`、`/regions/ai`、`/regions/design`、`/regions/web`、`/regions/sys` 皆 200；`/trials` 404（旗標關，符合預期）。`45e0ef9` 的 gates 與 Vercel 都是 success。
 

@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `57e098fd`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `d34d6ec8`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -30,20 +30,27 @@
 |---|---|---|---|---|---|---|
 | ML-6 | AI／ML | P1 | ML22–ML25 | ML20、ML21 | v2 fork（`local_b8da6c79`） | **完成**（#215、#220）；ML 島 2026-12-14 結案 |
 | DL-1 | AI／DL | P1 | DL01–DL03（批次 115）與反引號顯示修正 | ML 島 | v2 fork | **完成**（#227） |
-| DL-2 | AI／DL | P1 | DL04–DL07（批次 116，+4 → 413）；不需要 PyTorch | DL-1 | v2 fork | 本機開發，`dl/2-graph-training` |
-| TEXT-TABLES | Platform／手機 | P1 | 課文表格在手機寬度擠成窄欄。規則：只調整估計會被擠的表，每欄至少 3 個字。條件：375 px 剩下的不超過 10 張，否則改成全部的表都套用 | #228 | v2（`local_69365bc6`） | 完整檢查中，`fix/text-tables` |
-| CLD-3b | SYS／CLD | P1 | CLD08（+1），命名依 D-23；同時交 E42 的精簡規格，審過才實作 | TEXT-TABLES | v2 | 待開始 |
+| DL-2 | AI／DL | P1 | DL04–DL07（批次 116，+4 → 413）；不需要 PyTorch | DL-1 | v2 fork | **完成**（#231，413 堂） |
+| GEN-2、GEN-3 | AI／GEN | P1 | GEN03–GEN05（批次 117）、GEN06–GEN08（批次 118） | DL-1、DL-2 | v2 fork | **完成**（#234、#238，420 堂） |
+| GEN-4 | AI／GEN | P1 | GEN09–GEN12（批次 119，+4 → 424）；不需要 PyTorch | GEN-3 | v2 fork | 本機開發，`gen/4-conditioning-editing` |
+| TEXT-TABLES | Platform／手機 | P1 | 課文表格在手機寬度擠成窄欄。規則：只調整估計會被擠的表，每欄至少 3 個字。條件：375 px 剩下的不超過 10 張，否則改成全部的表都套用 | #228 | v2（`local_69365bc6`） | **完成**（#230） |
+| CLD-3b | SYS／CLD | P1 | CLD08（+1），命名依 D-23；同時交 E42 的精簡規格，審過才實作 | TEXT-TABLES | v2 | **完成**（#235，417 堂）；E42 規格通過 |
+| LIST-MARKERS | Platform／UX | P1 | 課文清單的編號與項目符號；新清單的規則在 `e2e/lesson-lists.spec.ts`，PR 的檢查不會跑它，改到清單時推送前要在本機跑 | CLD-3b | v2 | **完成**（#239） |
+| CLICK-LOST-A | Platform／UX | P1 | 載入說明消失時下面的內容往上移，按下的按鈕沒有反應 | LIST-MARKERS | v2 | **完成**（#240） |
+| CLD-4 | SYS／CLD | P1 | E42（terraform，+0）先開一個 PR；CLD09、CLD10（批次 122，+2）接著另開一個 | CLD-3b | v2 | E42 完整檢查中，`cld/4-terraform`；兩堂課已寫好 |
+| PART-FAILURE | Platform／UX | P1 | 探索器自己的程式檔載入失敗時，整頁變成英文錯誤、課文看不到。改成只有那個元件顯示中文說明。3D 場景只列清單、不修改 | CLICK-LOST-A | md2-engine（`local_9e4c6903`） | 本機已有修正，待同步與完整檢查，`fix/part-failure` |
+| CLICK-LOST-B | Platform／UX | P2 | 95 堂有網頁預覽的課，預覽載入後長高。方案與 5 項條件見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md) | CLD-4 | v2 | 方案已同意，未實作 |
 | E2E-36 | Platform／3D | P1 | issue #36：Main Full E2E 的 3D 地圖失敗，含 `hex-camera.spec.ts:313` 的自動旋轉速度。先找根本原因；可以改正不合理的時間契約，但要證明效能要求沒有變弱；不得只靠加長逾時、重試、略過或刪除測試。若是 CI 環境的限制，提出有證據的測試分層。目標：可信的綠色 Main Full E2E | CS 區結案（完成） | md2-engine（`local_9e4c6903`） | **完成**（2026-12-14，#217；main E2E 連續 3 次通過，issue 已關閉）。後續：#222 讓首頁 hover 測試離上限遠一點；HOME-DEADZONE 見下 |
 | HOME-DEADZONE | 3D 地圖 | P2 | 名牌旁邊的陸地滑鼠移上去不亮、點了沒反應：名牌外層的透明方框擋住地圖；手機另有點擊位置的判斷問題 | #222 | md2-engine | **完成**（#225），正式站 32／32 |
 | FIX-LOAD-GATES | Platform／UX | P1 | 載入完成前就能操作的控制項：全站 14,339 個，A 必修 2,803（輸入 1,662、同區按鈕 746、「我已讀完」395）、B 無害 3,994、C 導覽與外觀 7,542、D ML 探索器 0。只改共用元件，規則測試涵蓋全部課程，停用說明不得造成位移。一併查 FE15 檢查在慢速裝置超過 6 秒、正確答案被列為「未通過」的原因（不得只加長上限） | #210（已合併） | v2（`local_69365bc6`） | **完成**（#214；FE15 在 #221） |
 
-**整合順序（2026-12-14，正式站已部署，合併恢復）**：#215（ML22、ML23，已合併）→ #214（FIX-LOAD-GATES，已合併）→ #217（E2E-36，已合併）→ #219（治理與停用 Vercel，已合併）→ #221（FE15，已合併）→ ML24、ML25（#220，已合併）→ #222 → #223 → MD7（#224）→ UX10–UX12（#226）→ DL01–DL03（#227）→ HOME-DEADZONE（#225）→ UX13–UX15（#228），以上都已合併。**接下來**：DL-2 與 TEXT-TABLES，誰先備妥誰先合併；再來 CLD-3b。依賴、CI 或衝突不同時由 Coordinator 調整。FE15 的逾時問題已解決（2026-12-14）：main 完整 E2E 與正式站驗收在桌機、手機都通過。
+**整合順序（2026-12-14，正式站已部署，合併恢復）**：#215（ML22、ML23，已合併）→ #214（FIX-LOAD-GATES，已合併）→ #217（E2E-36，已合併）→ #219（治理與停用 Vercel，已合併）→ #221（FE15，已合併）→ ML24、ML25（#220，已合併）→ #222 → #223 → MD7（#224）→ UX10–UX12（#226）→ DL01–DL03（#227）→ HOME-DEADZONE（#225）→ UX13–UX15（#228），→ #229 → #230 → #232 → #233 → #231 → #234 → #236 → #235 → #237 → #238 → #239 → #240，以上都已合併。**接下來**：PART-FAILURE、GEN-4、CLD-4，誰先備妥誰先合併；兩次部署之間要隔開，前一次部署結束才合併下一個。依賴、CI 或衝突不同時由 Coordinator 調整。FE15 的逾時問題已解決（2026-12-14）：main 完整 E2E 與正式站驗收在桌機、手機都通過。
 
 各線之後的順序：
 
-- **SA**：目前沒有指派。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
-- **UX**：TEXT-TABLES → CLD-3b → E42（規格審過才實作）。
-- **ML**：DL-2 → DL08 之前的 PyTorch 檢查（D-16，等使用者確認）→ DL08 起。D-16 還沒確認時，可以先做 GEN03 起的課。
+- **SA**：PART-FAILURE。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **UX**：CLD-4 → CLICK-LOST-B → CLD-5 起。
+- **ML**：GEN-4 → GEN13–GEN15（批次 120）→ DL08 之前的 PyTorch 檢查（D-16，等使用者確認）→ DL08 起。確認之前不安裝 PyTorch、不改 workflow。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
 
@@ -59,6 +66,7 @@
 |---|---|---|
 | GOV-01 | Main Branch Protection & CI Enforcement（[BRANCH_PROTECTION_PROPOSAL](../exam-system/governance/BRANCH_PROTECTION_PROPOSAL.md)） | **完成**（2026-12-11）：#169 合併、`main-protection` 啟用並驗收、#170 正常整合 |
 | INFRA-CF-01 | 正式站移到 Cloudflare Workers（[INFRA_CF_01](../planning/INFRA_CF_01.md)） | **正式站已上線**（#216、#218；2026-12-14）；自訂網域見 D-22 |
+| INFRA-CF-02 | 部署期間新舊檔案混用（[INFRA_CF_02](../planning/INFRA_CF_02.md)）：404 不長期快取、換檔名、部署分兩步 | **結案**（#232、#233、#236、#237；#238、#239、#240 三次有檔案改名的部署都是 0 缺檔，其中 #239、#240 的等待步驟先擋下 4 次與 1 次缺檔）。沒有證實的是新舊長時間來回的情況。雜湊檔案的長快取維持不恢復 |
 | GOV-CI-01 | CI 效能（PROJECT-STATUS §6） | **結案**（使用者 2026-12-12）；只繼續統計 |
 | GOV-MS75 | 75% 里程碑驗收與歷史批次紀錄補齊 | **完成**：[MILESTONE-75](MILESTONE-75.md) |
 | FIX-VALMEMO | 課綱驗證不重算已檢查的內容（測試隨課程數變慢而逾時） | **完成**（#207） |
@@ -85,7 +93,7 @@ ML 這條線的順序（使用者 2026-12-11）：規格 #168 → PY1（CI 的�
 
 | Task ID | 內容 | 開始條件 | 負責 |
 |---|---|---|---|
-| CLD-4～CLD-6 | E42 terraform、E43 tf-state、RTO 欄位與 CLD09–CLD15 | CLD-3b、E42 規格通過 | v2 |
+| CLD-5、CLD-6 | E43 tf-state、RTO 欄位與 CLD11–CLD15 | CLD-4 | v2 |
 | DL-3 起 | DL08–DL25；盤點見 `docs/curriculum/DL0_DEEP_LEARNING_CAPABILITY.md` | DL-2、D-16 | v2 fork |
 
 等待使用者產品決定，不排入：PLAT-P9（D-03／D-04）、EXAM-1（D-05 的驗收條件）、PLAT-PRES（D-06 的驗收條件）、UI-TINT（D-13 時段配色，`wip/site-time-tint`）。
