@@ -440,6 +440,30 @@ describe('test files (FE-3: W13)', () => {
       expect(at({ pass }, { files: [], crashed: 'TypeError: x' })).toEqual([false, '測試執行器出錯，這次沒有結果：TypeError: x']);
     }
   });
+  it('a test that ran out of real time is neither a failure nor a catch: the check is unfinished, unless another test settles it (FIX-CHECK-TURNS)', async () => {
+    const timedOut = 'Error: Test timed out: still running after 2000 ms of real time';
+    const withLate = (...tests: [string, 'pass' | 'fail' | 'skip' | 'late'][]): WebTestReport => ({ files: [{ file: 'x.test.ts', tests: tests.map(([name, state]) => state === 'late' ? { name, state: 'fail' as const, late: true as const, message: timedOut } : { name, state }) }] });
+    const tested = (step: Partial<Extract<WebStep, { check: 'tests' }>>, r: WebTestReport) => { const full = { check: 'tests' as const, pass: true, label: 'l', ...step }, [x] = judge([full], [testsResult(full, r)]); return x.unfinished ? 'unfinished' : x.ok; };
+    const some = withLate(['a > adds', 'pass'], ['b > slow', 'late']);
+    expect(testsSummary(some)).toBe('2 個測試：1 個通過、0 個失敗、1 個沒有跑完');
+    expect([tested({}, some), tested({ pass: false }, some), tested({ name: 'b >' }, some), tested({ name: 'b >', pass: false }, some)]).toEqual(Array(4).fill('unfinished'));
+    expect(judge([{ check: 'tests', pass: true, label: 'l' }], [testsResult({ check: 'tests', pass: true, label: 'l' }, some)])).toEqual([{ label: 'l', ok: false, unfinished: true, message: '「b > slow」沒有在時間內跑完，所以這項沒有檢查完：可能是程式停不下來（例如不會結束的迴圈），也可能是這台裝置當時太忙；確認程式會結束之後，再按一次「檢查」。' }]);
+    // What does not depend on the slow test is settled as before.
+    expect([tested({ name: 'a >' }, some), tested({ name: 'a >', pass: false }, some), tested({ min: 3 }, some), tested({ name: 'c' }, some)]).toEqual([true, false, false, false]);
+    const both = withLate(['b > slow', 'late'], ['c > wrong', 'fail']);
+    expect([tested({}, both), tested({ pass: false }, both)]).toEqual([false, true]);
+    expect(tested({}, withLate(['b > slow', 'late'], ['c > later', 'skip']))).toBe(false);
+
+    // An exercise: the variants too, whichever way they ask. Nothing that ran out of time passes.
+    const tests = (pass: boolean): WebStep[] => [{ check: 'tests', pass, label: 'l' }];
+    const exercise = { ...webContent().exercises[0], steps: tests(true), variants: [{ title: 'caught', steps: tests(false) }, { title: 'kept', steps: tests(true) }, { title: 'two', steps: [...tests(false), { check: 'count' as const, selector: 'p', count: 1, label: 'p' }] }] };
+    const check = (...reports: WebTestReport[]) => { let n = 0; return checkWebExercise(exercise, {}, async page => { const r = reports[n++]; return { results: page.steps.map(s => isWebCheck(s) && s.check === 'tests' ? testsResult(s, r) : { ok: false, actual: '0' }), console: [] } as unknown as WebRun; }); };
+    const good = withLate(['a', 'pass']), caught = withLate(['a', 'fail']), slow = withLate(['a', 'late']);
+    const said = async (...reports: WebTestReport[]) => { const v = await check(...reports); return [v.ok, ...[...v.results, ...v.hidden].map(x => x.unfinished ? 'unfinished' : x.ok)]; };
+    expect(await said(good, caught, good, caught)).toEqual([false, true, true, true, false]);
+    expect(await said(slow, slow, slow, slow)).toEqual([false, 'unfinished', 'unfinished', 'unfinished', false]);
+    expect((await check(good, slow, slow, slow)).hidden[0].message).toMatch(/^換了頁面資料之後，有測試沒有在時間內跑完，所以這項沒有檢查完：/);
+  });
   it('validates test files and tests checks', () => {
     const tested = { 'sum.ts': sum, 'sum.test.ts': sumTest };
     const example = (patch: Partial<WebExample>): string[] => { const d = webContent(); d.examples = [{ ...d.examples[0], files: { html: '', modules: tested }, observe: [{ check: 'tests', pass: true, label: 't' }], ...patch }]; d.exercises = []; return webContentProblems(d); };

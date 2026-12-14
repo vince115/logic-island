@@ -355,3 +355,22 @@ export const chance = (seed = 5): MlDataset => ({
   recipe: { seed, count: 40, columns: { ...Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`c${i + 1}`, { kind: 'normal' as const, mean: 50, sd: 10 }])), won: { kind: 'pick', weights: { 否: 1, 是: 1 } } } },
 });
 export const chancePipe = (over: Partial<PipeSpec> = {}): PipeSpec => ({ target: 'won', split: { test: 0.2, seed: 1 }, numbers: Array.from({ length: 11 }, (_, i) => `c${i + 1}`), fill: 'mean', scale: 'standard', categories: [], keep: 2, model: { kind: 'logistic', c: 1 }, ...over });
+/** ENG-ML9b: 160 loans of a tool library. ticket is a random number that means nothing, call is made after a tool is late (a leak), elder is not a feature but goes with area. */
+export const loans = (over: Partial<MlDataset> = {}): MlDataset => ({
+  id: 'loans', title: '工具借用', note: '每一列是一次借用。',
+  columns: [
+    { id: 'past', label: '過去逾期', type: 'number', unit: '次' }, { id: 'days', label: '借用天數', type: 'number', unit: '天' }, { id: 'price', label: '工具價格', type: 'number', unit: '元' }, { id: 'ticket', label: '借用單號', type: 'number' },
+    { id: 'area', label: '住處', type: 'category', values: ['港區', '山區'] }, { id: 'elder', label: '年齡層', type: 'category', values: ['未滿 65', '65 以上'] }, { id: 'late', label: '歸還', type: 'category', values: ['準時', '逾期'] }, { id: 'call', label: '催還電話', type: 'category', values: ['沒打', '打過'] },
+  ],
+  recipe: {
+    seed: 6, count: 160,
+    columns: {
+      past: { kind: 'uniform', min: 0, max: 5 }, days: { kind: 'uniform', min: 1, max: 14 }, price: { kind: 'normal', mean: 1800, sd: 700, min: 200 }, ticket: { kind: 'uniform', min: 1000, max: 9999 }, area: { kind: 'pick', weights: { 港區: 60, 山區: 40 } },
+      elder: { kind: 'threshold', at: 0, above: '65 以上', below: '未滿 65', intercept: -0.85, terms: { area: { 港區: 0, 山區: 1.25 } }, noise: 1 },
+      late: { kind: 'threshold', at: 0, above: '逾期', below: '準時', intercept: -3.1, terms: { past: 0.5, days: 0.13, area: { 港區: 0, 山區: 1.1 } }, noise: 0.8 },
+      call: { kind: 'threshold', at: 0, above: '打過', below: '沒打', intercept: -1.6, terms: { late: { 準時: 0, 逾期: 3.4 } }, noise: 1 },
+    },
+  },
+  ...over,
+});
+export const loanPipe = (over: Partial<PipeSpec> = {}): PipeSpec => ({ target: 'late', split: { test: 0.3, seed: 1 }, numbers: ['past', 'days', 'price', 'ticket'], fill: 'median', scale: 'standard', categories: ['area'], model: { kind: 'logistic', c: 1 }, ...over });
