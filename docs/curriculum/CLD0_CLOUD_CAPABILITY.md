@@ -29,8 +29,8 @@
 | CLD06 物件儲存 | cost-calculator | `case-analysis` | CA1（物件儲存或檔案系統的分類）、CA7（儲存類別 × 容量 × 價格、生命週期）、CA8（圖）、CA2（封鎖公開存取 × 政策 → 是否公開） | CLD-3a |
 | CLD07 託管資料庫 | architecture-diagram | `architecture-diagram` + `network-protocol`／`architecture-diagram` | DB19 的 `content.ops`（備份還原、讀取複本），network 的 firewall 任務（私有連線） | CLD-3a（保留期與 RTO 只在課文與測驗） |
 | CLD08 AWS 與 GCP 服務對照 | case-study-board | `case-analysis` | CA1（服務 → 類別）、CA2（需求 → 服務類型） | CLD-3b（真實的服務名稱，規則見 §5，來源見 §7） |
-| CLD09 基礎設施即程式碼 | pipeline-diagram | `terminal`／`terminal-sim` | E41、**E42**（第二次 plan 沒有變更＝冪等；以 CLI 改過的資源出現在 plan＝漂移） | CLD-4（引擎已完成，課程在下一個 PR） |
-| CLD10 Terraform 入門 | deployment-simulator | `terminal`／`terminal-sim` | E41、**E42 terraform** | CLD-4（同上） |
+| CLD09 基礎設施即程式碼 | pipeline-diagram | `terminal`／`terminal-sim` | E41、**E42**（第二次 plan 沒有變更＝冪等；以 CLI 改過的資源出現在 plan＝漂移） | **CLD-4 已發布** |
+| CLD10 Terraform 入門 | deployment-simulator | `terminal`／`terminal-sim` | E41、**E42 terraform** | **CLD-4 已發布** |
 | CLD11 Terraform State 與模組 | deployment-simulator | `terminal`／`terminal-sim` | E42、**E43 tf-state** | 等 E43 |
 | CLD12 雲端安全基礎 | case-study-board | `case-analysis` | CA9（資源清單的安全基準規則）、CA1（嚴重度分類） | 可寫 |
 | CLD13 雲端成本管理 | cost-calculator | `case-analysis`／`kpi-dashboard` | CA7（時數 × 單價、依標籤加總、預留與隨需的損益平衡）、CA8、CA9（必要標籤） | 可寫 |

@@ -55,7 +55,7 @@
 
 | 種類 | 意義 |
 |---|---|
-| `tf-plan`：`dir`、`varFile?`、`add?`、`change?`、`replace?`、`destroy?` | 用學習者最後的檔案重新計畫，比對數量；都不寫就是「已經一致，沒有變更」（輸出值也要套用過）。以 `-var`、`TF_VAR_` 給的值不算，因為沒有寫在檔案裡 |
+| `tf-plan`：`dir`、`varFile?`、`add?`、`change?`、`replace?`、`destroy?`、`planned?` | 用學習者最後的檔案重新計畫，比對數量；都不寫就是「已經一致，沒有變更」（輸出值也要套用過）。`planned`（`address`、`attributes`）再比對計畫裡這個資源的值，用來檢查沒有套用的環境，例如 `prod.tfvars`。以 `-var`、`TF_VAR_` 給的值不算，因為沒有寫在檔案裡 |
 | `tf-resource`：`dir`、`address`、`attributes?`、`absent?` | state 裡有（沒有）這個資源，屬性相符；`tags` 之類的 map 只比對寫出來的鍵 |
 | `tf-config`：`dir`、`address`、`argument`、`uses` | 這個資源（或 `output.名稱`）的參數用了參照，例如 `var.type`、`egret_keypair.me.name`，直接或經過 `local` 都算，不是把值寫死 |
 
