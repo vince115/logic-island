@@ -8,11 +8,12 @@ import { Breadcrumbs } from '@/components/nav/breadcrumbs';
 import { examFamilyLabel, examLabel } from '@/lib/nav/exam-nav';
 import { paperView } from '@/lib/trials/views';
 import styles from '@/components/trials/trials.module.css';
+import { exportableParams } from '@/lib/deploy/static-export';
 
 /* T.0: a session's result, `?session=<id>`, read from this browser on the client (the page itself is static). */
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return trialsEnabled() ? trialBank.papers.map(p => ({ exam: examOfSubject(p.subjectId)!.id, paper: p.id })) : [];
+  return exportableParams(trialsEnabled() ? trialBank.papers.map(p => ({ exam: examOfSubject(p.subjectId)!.id, paper: p.id })) : [], 'exam', 'paper');
 }
 export const metadata: Metadata = { title: '成績報告（試煉原型）', robots: { index: false, follow: false } };
 
