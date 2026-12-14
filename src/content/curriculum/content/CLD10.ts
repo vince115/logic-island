@@ -161,10 +161,10 @@ export const CLD10: LessonContent = {
       blocks: [
         { type: 'p', text: 'Terraform 讀取資料夾裡所有的 `.tf` 檔案，檔名與順序都沒有影響，分成幾個檔案是為了好找。語言叫 HCL，基本單位是區塊：開頭的字是種類，後面引號裡的字是區塊標籤（和資源的 `tags` 參數是兩回事），大括號裡是「參數 = 值」。下面兩個檔案包含了三種區塊：' },
         { type: 'example', id: 'cld10-blocks' },
-        { type: 'table', head: ['區塊', '作用與範例裡的內容'], rows: [
-          ['`terraform`', '這個資料夾對 Terraform 本身的要求：需要名為 `egret` 的 provider，以及它的來源與版本條件'],
-          ['`provider "egret"`', '設定這個 provider：在哪一個區域建立資源'],
-          ['`resource "egret_keypair" "mei"`', '要有的一個資源：種類是 `egret_keypair`，本地名稱是 `mei`'],
+        { type: 'table', head: ['區塊與作用', '範例裡的內容'], rows: [
+          ['`terraform`：這個資料夾對 Terraform 本身的要求', '需要名為 `egret` 的 provider，以及它的來源與版本條件'],
+          ['`provider`：設定這個 provider', '`provider "egret"` 寫在哪一個區域建立資源'],
+          ['`resource`：要有的一個資源', '`resource "egret_keypair" "mei"` 的種類是 `egret_keypair`，本地名稱是 `mei`'],
         ] },
         { type: 'p', text: 'provider 是讓 Terraform 認識某一家服務的外掛：`egret_` 開頭的資源種類，都由白鷺雲的 provider 提供。換成真實的雲端，資源的種類與參數都不同，語法與流程則相同。`~> 1.4.0` 的意思是「1.4 系列裡 1.4.0 以上的版本」，所以 `terraform init` 選了 1.4.2，不會自動跳到 1.5.0；選定的版本記在 `.terraform.lock.hcl`。' },
         { type: 'callout', tone: 'note', title: '資源有兩個名字', text: '`mei` 是本地名稱，只有 Terraform 認得（設定檔、計畫與 state），雲端帳號裡看不到，完整的寫法是 `egret_keypair.mei`。`name = "mei-laptop"` 是參數，是雲端帳號裡看得到的名稱。改本地名稱，Terraform 會當成「舊的不要了、要一個新的」；改 `name` 則要看 provider 支不支援改名。兩個名字可以相同，但不要混為一談。' },

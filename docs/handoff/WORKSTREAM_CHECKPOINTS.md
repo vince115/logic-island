@@ -276,7 +276,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### CLD-4（二）：雲端基礎設施島 CLD09、CLD10（批次 122）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
-- 分支與 worktree：`cld/4-lessons`，接在 `cld/4-terraform`（#242）之後，worktree `dsy`。課數 **＋2**（420 → 422）。批次 117–120 由 coordinator 分給 GEN 線，121 是 CLD08，所以這一批用 122。
+- 分支與 worktree：`cld/4-lessons`，接在 `cld/4-terraform` 之後，2026-12-15 同步 main `ad09639f`（#242 合併後，420 堂），worktree `dsy`。課數 **＋2**（420 → 422）。批次 117–120 由 coordinator 分給 GEN 線，121 是 CLD08，所以這一批用 122。
 - 共用檔案：課程登錄（`index.ts`、`lessons.ts`、`units.ts`）、`course-production.json`、`island-capabilities.json`、兩份進度文件、COURSE_INVENTORY、`route-contract` 快照、`curriculum`、`world-paths` 與 `cloud-capability` 的測試、`navigation` 與 `curriculum` 的 E2E，以及 `terraform-checks.ts`（`tf-plan` 多了 `planned`）。
 - 其他工作線要注意：
   - 路線 M（雲端與 DevOps 基礎）48 堂全部開放，`e2e/navigation.spec.ts` 不再能用它檢查「規劃中」的課。
@@ -292,6 +292,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 之後的終端機階段要接在 `terraform`（RANK 42）之上。
   - Git 練習若要求「某個檔案從來沒有提交過」，用 `branch` 檢查的 `never`，不要只看最新的 commit。
 - 下一步：CLD09、CLD10（`cld/4-lessons`，＋2，接在這個分支之後）→ CLICK-LOST-B。
+- **已合併**：#242，main `ad09639f`（2026-12-15，課數不變，420 堂）。正式站抽驗通過（CLD03–CLD05 與 KUB04，33 passed）。
 
 ### LIST-MARKERS：課程頁的清單顯示編號與項目符號
 

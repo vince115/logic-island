@@ -134,7 +134,7 @@
 | 117 | 2026-12-14 | GEN03、GEN04、GEN05 | `407d29d` | #234 | `06d35c7` | 見 docs/handoff/TESTING_STATUS.md 的 GEN-2（批次 117）一節。 |
 | 118 | 2026-12-15 | GEN06、GEN07、GEN08 | `5602e79` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 GEN-3（批次 118）一節。 |
 | 121 | 2026-12-14 | CLD08 | `8a8e362` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 CLD-3b（批次 121）一節。 |
-| 122 | 2026-12-15 | CLD09、CLD10 | `d23a64f` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 CLD-4（批次 122）一節。 |
+| 122 | 2026-12-15 | CLD09、CLD10 | `d23a64f` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 CLD-4（二）一節。 |
 
 ## 各區域與島嶼
 
