@@ -303,6 +303,37 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 瀏覽器（桌機與手機 Chromium）：`navigation`、`curriculum`、`island-interactions`、`model-diagram`、`phone-controls` 255 passed、9 skipped、2 failed。失敗的是同一項在兩個裝置：〈AI 群島入口〉仍期待機器學習島「部分開放」，該島在 #220 已經全部開放。main 自己的 E2E（run 49259248937）也失敗在同一行，和這個分支無關，已通知 coordinator。
   - **圖示改放 `public/`**（同日）：第一版放在 `src/app/`，本機沒有跑發布檢查，PR 的 CI 失敗（run 49263315087，`Runtime route exposure`）：Next.js 替那兩個圖示建了 route handler，檢查不允許任何 route handler。檢查沒有改；圖示改成 `public/` 的檔案，由 metadata 連結。照 CI 的步驟重跑：舊的建置失敗在同兩行，新的建置通過，執行期探測也通過。靜態匯出的首頁與 404 頁連到兩個檔案；`e2e/navigation.spec.ts` 在桌機與手機 Chromium、手機 WebKit、桌機 Firefox 60 passed、4 skipped，失敗的 4 項是上面那一項。一般建置 432 頁，首頁、課綱、區域頁的初始 JS 不變。
 - **併入 main `10d86d17`（#222、#223 之後，400 堂）再檢查一次**（2026-12-14）：`tsc` 0；ESLint 0 errors、12 warnings；build 432 頁；CI 的發布檢查與執行期探測在本機都通過；Vitest 288 個檔案 8,505 passed、0 failed、283 skipped；`navigation`、`curriculum`、`model-diagram` 手機 Chromium 90 passed、3 skipped，桌機 Chromium 93 passed，〈AI 群島入口〉也通過（#222 已修正）。
+- **合併與正式站驗收**（#224，2026-12-14，main `d99b26d7`）：`/favicon.ico` 與 `/icon.svg` 都是 200、類型正確，首頁、區域頁、404 頁都連到它們。SA06、SA09、SA14、MIS08、UX02、DSY11 的建模練習，加上網站圖示與〈AI 群島入口〉，桌機與手機 Chromium 18 passed、0 failed。正式站還沒有課程用到網站地圖，它的驗收在批次 113（UX10）部署之後。
+
+### UX-3：UX 研究島 UX10–UX12（批次 113，2026-12-14，`ux/3-batch`，接在 `ux/md7-sitemap` 之後，+3）
+
+- **範圍**：發布 UX10、UX11、UX12（400 → 403；開發時的基準還沒有 #220，下面寫 401 堂的量測是那時做的）。沒有新的能力、活動或引擎階段；UX10 是第一堂用網站地圖（MD7）的課。
+- **內容的自動檢查**（`tests/ux-capability.test.ts`）：
+  - UX11 每個任務的正確位置都在 UX10 的參考地圖上，選錯的第一步都是地圖的第一層；直接成功人數不超過成功人數，也不超過選對第一步的人數。
+  - UX10 的兩張地圖與 UX12 的「已經註冊過」都有另一種算對的畫法，逐一批改通過；課文與提示沒有寫出練習要算的數字，也沒有寫出地圖的答案。
+  - UX12 輸入錯誤與驗證碼過期回到不同的步驟；把人送回首頁的畫法不通過。
+- **網站地圖的瀏覽器步驟**（`e2e/model-diagram.spec.ts`，ENG-MD7 留給這一批）：UX10 的兩個練習，起始圖不通過；只用鍵盤新增、移動、刪除頁面做到參考圖後通過，文字版和參考圖一致。
+  - 另一項只用鍵盤：把底下有頁面的一頁移到別處，底下的頁面一起走，選單不列出自己與底下的頁面；到了第 4 層就不通過，而且標在太深的那幾頁；移回來就通過；「重設」回到起始圖並清除結果。
+  - 範例圖文字版的測試第一次在 UX10 失敗，桌機與手機都一樣：測試假設「違反」的標記在每一行的最後，網站地圖把它放在那一頁的旁邊。頁面的文字是對的。測試改成**連標記一起逐字比對**，每一種圖都是，不再只比開頭。
+  - 故意把 UX10 的文字版改錯 7 種（沒有標記、少一個標記、標在別頁、規則寫錯、少一頁、層數寫錯、頁名改掉），新的比對 7 種都失敗。只去掉標記再比的話，前 4 種會漏掉，所以沒有採用。
+- **看畫面找到的問題：手機上的表格被擠成一行一兩個字**（既有，不只 UX11）。瀏覽器可以在任何兩個中文字之間換行，欄多的表格會一直縮到剛好塞進框裡，所以不會溢出，自動檢查也沒有發現。量測 320、375、390 px，個案分析的課共 402 張次（同一張表在三種寬度各算一次）有欄位一行放不下兩個字。
+  - 修正（`src/components/curriculum/column-width.ts`）：一欄最長的內容在四個字以內，就整段放在一行；更長的內容，一行至少放得下一半，最少四個字、最多八個字。字級不變，放不下的表格在自己的框裡左右捲動，仍是有欄名、列名的表格。練習藏起來的格子以「？」計算，欄寬不會洩漏答案。
+  - 第一版每一欄都是四個字。比對每一張表的前後高度，發現它把旁邊的長句擠得更窄：97 張表變高，其中 23 張多 100 px 以上。在同一個建置上比較六種規則（393 張表）之後，採用現在的規則：總高度比原本少 22%，變高 100 px 以上的剩 3 張。
+  - 修正前（正式站 `69d909b5`）與修正後，375 px，79 堂個案課的 375 張表：71 堂課的 324 張表改變；有欄位一行最多兩個字的表 113 → 0；在框裡捲動的表 29 → 194；所有表的總高度 202,232 → 158,034 px；變高的 38 張，最多 162 px（DSY08 的規格摘要）。前後對照見 [case-tables-375-before-after.png](../planning/evidence/ux3-tables/case-tables-375-before-after.png)。
+  - 沒有改變的個案課：SA06、UI03、UI11、UI14、IXD01、IXD09、DSY02、DSY03。其他島的探索器有自己的表格，這次沒有量，也沒有改。DSY08 那張表裡的標籤名稱（程式碼）仍會在字中間換行，和之前相同。
+  - 換成新規則之後，瀏覽器測試在 SA17、SA18、SA20、MIS13 又找到三種表：欄寬用名稱計算，畫面上卻多了「★」、引號或轉移的動作。現在都用實際顯示的文字計算，單元測試也改成拿畫面上的每一格比對。
+  - 測試：`tests/case-table-width.test.tsx`、`tests/case-supply-dom.test.tsx`；`e2e/case-analysis.spec.ts` 在每一堂個案課的 375 px 用同一條規則檢查每一格。舊的建置上 UX10、UX11、MIS08 都失敗。
+- **瀏覽器**（隔離副本，Chromium 桌機與模擬手機）：`curriculum`、`navigation`、`island-interactions`、`case-analysis`、`model-diagram`、`phone-controls`，結果見〈最後一次檢查〉。
+  - 三堂課在 320、375、390、1440 px，淺色與深色各載入一次：沒有橫向捲動，練習可以作答，完成紀錄重新整理後仍在。UX11 圖表的文字都在圖框之內。
+  - 401 堂課在 375 與 320 px：6,800 個控制項的文字都不小於 16 px。UX01、UX09–UX12 的主控台沒有錯誤。
+- **初始 JS 不變**（gzip）：首頁 221,375 B、課綱 207,138 B、數位設計群島 204,128 B；課程頁 939,687 → 939,689 B。
+- **最後一次檢查**（併入 MD7 與 main `69d909b5` 之後，403 堂，包含表格的修正）：
+  - `tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；Vitest 286 個檔案 8,516 passed、0 failed、283 skipped（需要鎖定版本的 Python 科學套件或私有題庫，由 CI 執行）。
+  - 上面六個 E2E 檔案：手機 218 passed、6 skipped、1 failed；桌機 221 passed、3 skipped、1 failed。失敗的是〈AI 群島入口〉，main 也失敗（ENG-MD7 的紀錄有說明）。`case-analysis` 與 `model-diagram` 在兩種裝置全部通過。
+  - 手機 WebKit 與桌機 Firefox 抽驗 UX10–UX12、MIS08、MIS10、SA17、SA20、CLD05、DSY08：26／26。
+  - 之後只多了圖示改放 `public/`：照 CI 的步驟開旗標建置 449 頁，發布檢查與執行期探測通過；洩題掃描 clean。
+- 沒有涵蓋：真機、正式版的 Safari 與 Firefox、螢幕閱讀器。內容沒有領域專家審閱。
+- **併入 main `d99b26d7`（#224 之後）再檢查一次**（2026-12-14，403 堂）：`tsc` 0；ESLint 0 errors、12 warnings；build 435 頁；CI 的發布檢查與執行期探測在本機通過；Vitest 289 個檔案 8,521 passed、0 failed、283 skipped。`navigation`、`curriculum`、`island-interactions`、`case-analysis`、`model-diagram`、`phone-controls`、`webcode-lessons`：手機 Chromium 353 passed、6 skipped，桌機 Chromium 356 passed、3 skipped，沒有失敗（〈AI 群島入口〉已由 #222 修正）。
 
 ### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點（2026-12-12，`fix/focus`，從 main `3f2c4372` 開始，+0）
 

@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import type { ExplorerData } from '@/lib/case/supply';
 import { Stepper } from './visualizations';
 import { LoadingGate } from './hydration-gate';
+import { columnWidth } from './column-width';
 import styles from './curriculum.module.css';
 
 /*
@@ -59,8 +60,8 @@ export function SupplyExplorer({ data, title }: { data: ExplorerData; title: str
     <div className={styles.tableWrap} role="region" aria-label={`${title}：這組設定的逐週結果（可左右捲動）`} tabIndex={0}>
       <table className={styles.table}>
         <caption>這組設定的逐週結果（目前在{weekLabel(week + 1)}，以 ▶ 標出）</caption>
-        <thead><tr><th scope="col">週</th><th scope="col">終端需求</th>
-          {run.tiers.map(t => [<th key={`${t.id}-o`} scope="col">{t.label}的訂單</th>, <th key={`${t.id}-i`} scope="col">{t.label}的庫存</th>])}</tr></thead>
+        <thead><tr><th scope="col" style={columnWidth([`▶ ${weekLabel(run.demand.length)}`])}>週</th><th scope="col" style={columnWidth(['終端需求'])}>終端需求</th>
+          {run.tiers.map(t => ['訂單', '庫存'].map(h => <th key={`${t.id}-${h}`} scope="col" style={columnWidth([`${t.label}的${h}`])}>{t.label}的{h}</th>))}</tr></thead>
         <tbody>{run.demand.map((d, i) => <tr key={i} aria-current={i === week ? 'step' : undefined} style={i === week ? { fontWeight: 700 } : undefined}>
           <th scope="row">{i === week ? '▶ ' : ''}{weekLabel(i + 1)}</th><td style={RIGHT}>{d}</td>
           {run.tiers.map(t => [<td key={`${t.id}-o`} style={RIGHT}>{t.weeks[i].order}</td>, <td key={`${t.id}-i`} style={RIGHT}>{t.weeks[i].inventory}</td>])}

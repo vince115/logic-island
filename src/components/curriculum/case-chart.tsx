@@ -4,6 +4,7 @@ import { tableById } from '@/lib/case/query';
 import { qualityRuleText } from '@/lib/case/quality';
 import type { CaseChart, CaseScenario, DecisionTable } from '@/lib/case/types';
 import { decisionRuleText, ScrollTable } from './case-tables';
+import { columnWidth } from './column-width';
 import base from './curriculum.module.css';
 import styles from './case-chart.module.css';
 
@@ -73,7 +74,7 @@ export function DecisionGridView({ table }: { table: DecisionTable }) {
   return <figure className={base.example}>
     <ScrollTable label={table.title}><table className={base.table}>
       <caption>{table.title}（格狀檢視：列是「{rows.label}」，欄是「{columns.label}」）</caption>
-      <thead><tr><th scope="col">{rows.label}＼{columns.label}</th>{columns.values.map(v => <th key={v} scope="col">{v}</th>)}</tr></thead>
+      <thead><tr><th scope="col" style={columnWidth([rows.label, ...rows.values])}>{rows.label}＼{columns.label}</th>{columns.values.map(v => <th key={v} scope="col" style={columnWidth([v, ...rows.values.map(r => cell(r, v))])}>{v}</th>)}</tr></thead>
       <tbody>{rows.values.map(r => <tr key={r}><th scope="row">{r}</th>{columns.values.map(c => <td key={c}>{cell(r, c)}</td>)}</tr>)}</tbody>
     </table></ScrollTable>
     <figcaption className={base.muted}>
@@ -87,7 +88,7 @@ export function DecisionGridView({ table }: { table: DecisionTable }) {
 export function QualityRulesView({ scenario }: { scenario: CaseScenario }) {
   return <ScrollTable label="資料品質規則庫"><table className={base.table}>
     <caption>資料品質規則庫（空白的格子只由「不可空白」的規則判斷，其他規則跳過它）</caption>
-    <thead><tr><th scope="col">規則</th><th scope="col">品質維度</th><th scope="col">檢查</th></tr></thead>
+    <thead><tr>{['規則', '品質維度', '檢查'].map((h, i) => <th key={h} scope="col" style={columnWidth([h, ...scenario.rules!.map(r => [r.label, r.dimension, qualityRuleText(r, scenario)][i])])}>{h}</th>)}</tr></thead>
     <tbody>{scenario.rules!.map(r => <tr key={r.id}><th scope="row">{r.label}</th><td>{r.dimension}</td><td>{qualityRuleText(r, scenario)}</td></tr>)}</tbody>
   </table></ScrollTable>;
 }

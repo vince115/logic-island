@@ -13,19 +13,19 @@
 
 ## 總覽
 
-已發布 **400／520**（76.9%）；規劃中 120。
+已發布 **403／520**（77.5%）；規劃中 117。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 160 | 0 | 100.0% |
 | AI 人工智慧群島 | 54 | 106 | 33.8% |
-| 數位設計群島 | 50 | 6 | 89.3% |
+| 數位設計群島 | 53 | 3 | 94.6% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 81 | 8 | 91.0% |
 
 ## 下一批（自動選擇）
 
-目前沒有能力已備妥、先修已滿足的島嶼；先處理「能力缺口」的第一項。
+**UX 研究島（UX）**：UX13 Wireframe：從低擬真到中擬真、UX14 可用性測試與嚴重度評估、UX15 UX 研究島綜合專題：一個功能的研究報告。島嶼能力：可用；這幾堂解鎖其他島的 0 堂。
 
 能力缺口中最優先的是 **深度學習島（DL）**：需要 python-code + precomputed training curves (T3)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 13 堂。
 
@@ -51,7 +51,7 @@
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 4／20 | network-protocol (OPS01) + python-code (OPS02, OPS03: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | — | 缺少課程能力；OPS05 需要尚未發布的 DL08 |
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
-| 數位設計群島 | UX 研究島（UX） | 9／15 | case-analysis (CA1, CA2; CA7, CA8 for the surveys and journeys of UX05 and UX09), with model-diagram's BPMN (MD1, MD2) beside it in UX02 | 缺少 | UX10–UX15（6 堂） | 缺少課程能力 |
+| 數位設計群島 | UX 研究島（UX） | 12／15 | case-analysis (CA1, CA2; CA7, CA8 for the surveys, journeys and tree tests of UX05, UX09 and UX11), with model-diagram beside it: BPMN (MD1, MD2) in UX02 and UX12, site maps (MD7) in UX10 | 可用 | UX13–UX15（3 堂） | — |
 | 數位設計群島 | 互動設計島（IXD） | 14／14 | web-code pages with the W18 design panel in the progressive model the owner approved for D1 (beginner: the controls, no HTML to edit; intermediate: the controls with the page's HTML readable; advanced: the relevant HTML fragment edited in the editor, W18c; challenge: an independent implementation in the capstone), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes) and W17's forced states, paired with case-analysis (CA1, CA2, CA7, CA8) for the judgements a page cannot check; IXD11's reduced motion as approved for D2 (the system preference by default, a labelled page-level simulation); the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES) | 可用 | 全島完成 | — |
 | 數位設計群島 | 設計系統島（DSY） | 12／12 | web-code pages set with the W18 design panel (W18d, #152: token references written as var(--name) and tokens scoped to a selector, for aliases, themes and brands) beside case-analysis (CA1, CA2, CA7), or case-analysis first with fixed pages; DSY11 pairs model-diagram's BPMN (MD1, MD2, process-model) with case-analysis | 可用 | 全島完成 | — |
 | 網頁與應用開發群島 | 網頁基礎島（WEB） | 15／15 | web-code (HTML, CSS and JavaScript pages in a sandboxed frame beside the DOM the browser built; exercises checked by steps on that page, verified in Chromium) | 可用 | 全島完成 | — |
@@ -72,7 +72,6 @@
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
 | 深度學習島（DL） | python-code + precomputed training curves (T3) | 25 | 13 | — |
-| UX 研究島（UX） | case-analysis (CA1, CA2; CA7, CA8 for the surveys and journeys of UX05 and UX09), with model-diagram's BPMN (MD1, MD2) beside it in UX02 | 6 | 0 | UX-0 (2026-12-09, UX0_UX_RESEARCH_CAPABILITY.md) audited UX01–UX15 one by one. UX-1 (batch 92, 2026-12-11) registered the island between ui-design and interaction-design (uxFromBlueprint, UX_SHAPES) and published UX01–UX04 on built stages. UX-2 (batch 97, 2026-12-11) published UX05–UX09 on case-analysis alone. UX10 needs a new model-diagram stage, MD7 (the sitemap tree), and UX11 on follow it by number, so the status stays missing until MD7 is built. |
 | 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 8 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); CLD-3a published CLD06 (case-analysis) and CLD07 (architecture-diagram with DB19's ops simulations, plus a network-protocol firewall task); E42, E43 and the RTO field are not built yet, so the status stays missing until they are |
 
 ## 學習路線
@@ -86,7 +85,7 @@
 | AI 研究 | 87／142 | 否 |
 | AI 應用工程 | 39／89 | 否 |
 | 前端工程 | 62／62 | 是 |
-| 產品設計 | 50／56 | 否 |
+| 產品設計 | 53／56 | 否 |
 | AI 架構 | 31／66 | 否 |
 | 全端部署 | 62／62 | 是 |
 | AI 基礎設施 | 58／60 | 否 |
@@ -528,12 +527,12 @@
 | UX07 | 研究資料整理：親和圖 | 已發布（閘門通過） | UX04 | case-analysis | — |
 | UX08 | 人物誌與待完成工作（JTBD） | 已發布（閘門通過） | UX07 | case-analysis | — |
 | UX09 | 使用者旅程地圖 | 已發布（閘門通過） | UX08 | case-analysis | — |
-| UX10 | 資訊架構：分類、標籤、導覽 | 待能力 | UX08 | process-model | 課程能力 |
-| UX11 | 卡片分類與樹狀測試 | 待能力 | UX10 | data-explorer | 課程能力、先修 UX10 |
-| UX12 | User Flow 與任務流程 | 待能力 | UX10 | process-model | 課程能力、先修 UX10 |
-| UX13 | Wireframe：從低擬真到中擬真 | 待能力 | UX12 | case-study-board | 課程能力、先修 UX12 |
-| UX14 | 可用性測試與嚴重度評估 | 待能力 | UX13 | case-study-board | 課程能力、先修 UX13 |
-| UX15 | UX 研究島綜合專題：一個功能的研究報告 | 待能力 | UX09、UX11、UX14 | challenge-stages | 課程能力、先修 UX11、UX14 |
+| UX10 | 資訊架構：分類、標籤、導覽 | 已發布（閘門通過） | UX08 | case-analysis | — |
+| UX11 | 卡片分類與樹狀測試 | 已發布（閘門通過） | UX10 | case-analysis | — |
+| UX12 | User Flow 與任務流程 | 已發布（閘門通過） | UX10 | case-analysis | — |
+| UX13 | Wireframe：從低擬真到中擬真 | 大綱 | UX12 | case-study-board | — |
+| UX14 | 可用性測試與嚴重度評估 | 待先修 | UX13 | case-study-board | 先修 UX13 |
+| UX15 | UX 研究島綜合專題：一個功能的研究報告 | 待先修 | UX09、UX11、UX14 | challenge-stages | 先修 UX14 |
 
 ### 數位設計群島 · 互動設計島（IXD）
 
