@@ -282,8 +282,17 @@ jobs:
           python -m venv "$RUNNER_TEMP/science"
           "$RUNNER_TEMP/science/bin/python" -m pip install --disable-pip-version-check --no-deps --require-hashes --only-binary :all: -r python/environments/science/requirements.txt
           "$RUNNER_TEMP/science/bin/python" -m pip check
+      # How much memory four programs at once need (docs/curriculum/ML1C_PYTHON_CI_TIME.md). Only a number: neither step
+      # can fail the job, and the tests do not wait for them.
+      - name: Start noting the free memory
+        run: |
+          (while sleep 1; do awk '/^MemAvailable/ { print $2 }' /proc/meminfo; done > "$RUNNER_TEMP/free-memory" 2>/dev/null &) || true
       - name: Scientific Python programs
         run: LOGIC_ISLAND_SCIENCE_PYTHON="$RUNNER_TEMP/science/bin/python" pnpm exec vitest run tests/python-science.test.ts tests/python-programs-1.test.ts tests/python-programs-2.test.ts tests/python-programs-3.test.ts --maxWorkers=4
+      - name: The least free memory
+        if: always()
+        run: |
+          (awk 'NR == 1 { first = low = $1 } $1 < low { low = $1 } END { if (NR) printf "free memory before the tests %d MiB, at least %d MiB during them: %d MiB used (%d samples)\n", first / 1024, low / 1024, (first - low) / 1024, NR }' "$RUNNER_TEMP/free-memory") || true
 
   # GOV-01: fails closed. It runs after every job whatever became of it, and passes only when each one succeeded.
   gates:

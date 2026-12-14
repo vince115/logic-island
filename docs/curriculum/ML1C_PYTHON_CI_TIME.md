@@ -71,7 +71,7 @@ CI 的 4 顆 CPU 比這台 Mac 少，省下的比例可能較小；GitHub 的文
 ## 4. 實作
 
 1. `tests/python-science.test.ts` 留下環境檢查與引擎對照；課程的程式依序輪流分到 `tests/python-programs-1`、`-2`、`-3`（`programPart`，`tests/support/science-programs.ts`）。執行的內容一字不改。
-2. workflow 只改兩行指令：`ml-python` 指名 4 個檔、`--maxWorkers=4`；`unit` 多排除 3 個檔。
+2. workflow 只改兩行指令：`ml-python` 指名 4 個檔、`--maxWorkers=4`；`unit` 多排除 3 個檔。另外加兩個只記錄記憶體的步驟，失敗時不影響工作的結果。
 3. `tests/python-environment.test.tsx` 加 4 項：
    - 三份合起來正好是全部程式，各一次；
    - 故意漏掉一支、重複一支、放進不存在的、整份漏掉、整份重複，都會被指出來；
