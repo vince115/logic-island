@@ -139,7 +139,7 @@ export function classesOf(d: MlDataset, spec: Pick<ClassificationSpec, 'target'>
   return c.values;
 }
 const cellsOf = (d: MlDataset, spec: ClassificationSpec, row: number) => spec.features.map(f => rowsOf(d)[row][columnIndex(d, f)] as number);
-export const classOf = (d: MlDataset, spec: ClassificationSpec, row: number) => classesOf(d, spec).indexOf(rowsOf(d)[row][columnIndex(d, spec.target)] as string);
+export const classOf = (d: MlDataset, spec: Pick<ClassificationSpec, 'target'>, row: number) => classesOf(d, spec).indexOf(rowsOf(d)[row][columnIndex(d, spec.target)] as string);
 
 /** The classifier trained on `on` (by default the split's training rows); throws when they do not decide one. */
 export function fitClassifier(d: MlDataset, spec: ClassificationSpec, on?: readonly number[]): Classifier {
@@ -223,9 +223,10 @@ export function decisionAt(clf: Classifier, x: readonly number[]): number {
 export function classify(clf: Classifier, x: readonly number[]): Verdict {
   const m = clf.spec.model;
   if (m.kind === 'knn') {
-    const kept = keepNearest(m.k), near = () => Array.from(kept.index.subarray(0, kept.count()), i => clf.train[i].y);
+    const kept = keepNearest(m.k), votes = clf.classes.map(() => 0);
     findNearest(clf, scale(clf, x), m.metric, kept);
-    return { said: vote(clf, kept), probabilities: clf.classes.map((_, k) => near().filter(y => y === k).length / kept.count()) };
+    for (let i = 0; i < kept.count(); i++) votes[clf.train[kept.index[i]].y]++;
+    return { said: vote(clf, kept), probabilities: votes.map(n => n / kept.count()) };
   }
   if (m.kind === 'svm') { const decision = decisionAt(clf, x); return { said: decision > 0 ? 1 : 0, decision }; }
   const probabilities = softmax(scoresOf(clf, x));
