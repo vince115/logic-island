@@ -134,6 +134,8 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // DL-1 (2026-12-14): 深度學習島 opens with DL01–DL03.
   'deep-learning': [
     { title: '一個網路怎麼計算、怎麼變好', summary: '感知器、權重、偏差與門檻，XOR 與隱藏層，前向傳播與矩陣乘法；sigmoid、tanh、ReLU 與 GELU，飽和與斜率，softmax、均方誤差與交叉熵；斜率與學習率，收斂、震盪與發散，局部最小與鞍點，批次、隨機與小批次', lessonIds: ['DL01', 'DL02', 'DL03'] },
+    // DL-2 (2026-12-14): DL04–DL07.
+    { title: '梯度從哪裡來，網路怎麼練', summary: '計算圖、局部梯度與連鎖律，路上相乘、路和路相加，前向模式與反向模式，差分檢查；誤差訊號與反向傳播，梯度檢查，死掉的 ReLU；用 NumPy 寫出訓練迴圈、小批次、損失曲線；對稱的起點、梯度消失與爆炸、Xavier 與 He、梯度裁剪', lessonIds: ['DL04', 'DL05', 'DL06', 'DL07'] },
   ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },

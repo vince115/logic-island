@@ -1,7 +1,7 @@
 # ENG-DL2：計算圖、反向傳播與小網路的訓練（DE3、DE4 的第一部分）
 
 > 日期 2026-12-14，給 DL-2（DL04–DL07）。階段規劃在 [DL0_DEEP_LEARNING_CAPABILITY](DL0_DEEP_LEARNING_CAPABILITY.md) §2.2，前一個階段是 [DL1A_NETWORK_SURFACE_ENGINE](DL1A_NETWORK_SURFACE_ENGINE.md)。
-> 狀態：引擎、查詢、驗證與三個探索器已完成並有測試；課文（DL04–DL07）還沒做。
+> 狀態：完成。引擎、查詢、驗證、三個探索器與四堂課（DL04–DL07，批次 116）都有測試。
 
 ## 1. 先盤點共用需求
 

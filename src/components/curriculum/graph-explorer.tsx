@@ -39,10 +39,10 @@ function OneGraph({ g, view }: { g: NamedGraph; view: GraphView }) {
 interface ViewProps { g: NamedGraph; graph: GraphSpec; run: GraphRun }
 
 // ---- the drawing --------------------------------------------------------------------------------------------------
-const NODE_W = 54, NODE_H = 38, ROW = 66;
+const NODE_H = 38, ROW = 66;
 function Drawing({ g: { places }, graph, run, slopes, on, label }: ViewProps & { slopes?: (string | undefined)[]; /** Edges and nodes drawn strong. */ on?: { edges: number[]; nodes: number[] }; label: string }) {
-  const at = graph.nodes.map(n => places[n.id]), columns = Math.max(...at.map(p => p[0])), top = Math.min(...at.map(p => p[1])), rows = Math.max(...at.map(p => p[1])) - top, H = rows * ROW + NODE_H + 30;
-  const cx = (i: number) => NODE_W / 2 + 4 + (W - NODE_W - 8) * at[i][0] / Math.max(1, Math.min(columns, GRAPH_COLUMNS - 1)), cy = (i: number) => NODE_H / 2 + 6 + (at[i][1] - top) * ROW;
+  const at = graph.nodes.map(n => places[n.id]), last = Math.max(1, ...at.map(p => p[0])), NODE_W = last < GRAPH_COLUMNS - 1 ? 54 : 46, top = Math.min(...at.map(p => p[1])), rows = Math.max(...at.map(p => p[1])) - top, H = rows * ROW + NODE_H + 30;
+  const cx = (i: number) => NODE_W / 2 + 4 + (W - NODE_W - 8) * at[i][0] / last, cy = (i: number) => NODE_H / 2 + 6 + (at[i][1] - top) * ROW;
   return <svg className={styles.chart} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
     {run.edges.map((e, k) => <line key={k} x1={cx(e.from) + NODE_W / 2} y1={cy(e.from)} x2={cx(e.to) - NODE_W / 2} y2={cy(e.to)} className={styles.wire} data-on={on?.edges.includes(k) || undefined}/>)}
     {graph.nodes.map((n, i) => <g key={n.id}>

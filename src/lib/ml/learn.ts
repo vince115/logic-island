@@ -17,7 +17,7 @@ export interface NamedGraph { label: string; graph: GraphSpec; places: Record<st
 export const GRAPH_VIEWS = ['values', 'backward', 'forward', 'check'] as const;
 export type GraphView = typeof GRAPH_VIEWS[number];
 export interface GraphExplorer { type: 'graph'; id: string; title: string; description: string; views: GraphView[]; graphs: NamedGraph[]; dataset?: undefined }
-/** LONGEST_NAME: of a node, in Latin letters; a Chinese character counts for two. */
+/** LONGEST_NAME: of a node, in Latin letters; a Chinese character counts for two. With every column used the nodes are narrower: 6. */
 export const GRAPH_COLUMNS = 5, GRAPH_ROWS = 5, LONGEST_NAME = 8;
 
 /** passes: forward, loss, signals and gradient; check: every slope against differences; update: step by step on these rows; work: how many multiplications. */
@@ -146,11 +146,11 @@ const viewsOk = (views: readonly string[], all: readonly string[]) => !views.len
 const distinct = (list: readonly unknown[], what: string) => !list.length || new Set(list.map(v => JSON.stringify(v))).size !== list.length ? [`needs distinct ${what}`] : [];
 /** Every node in a cell of its own, an edge always to the right, and no edge over a node it does not join. */
 export function placesProblems({ graph, places }: Pick<NamedGraph, 'graph' | 'places'>): string[] {
-  const problems: string[] = [], cells = new Set<string>();
+  const problems: string[] = [], cells = new Set<string>(), longest = Object.values(places).some(p => p[0] === GRAPH_COLUMNS - 1) ? 6 : LONGEST_NAME;
   for (const { id } of graph.nodes) {
     const p = places[id]; if (!p) { problems.push(`${id} has no place`); continue; }
     if (!(Number.isInteger(p[0]) && p[0] >= 0 && p[0] < GRAPH_COLUMNS && p[1] >= 0 && p[1] <= GRAPH_ROWS - 1)) problems.push(`${id} is outside ${GRAPH_COLUMNS} columns and ${GRAPH_ROWS} rows`);
-    if ([...id].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e7f ? 2 : 1), 0) > LONGEST_NAME) problems.push(`${id} is too long a name to draw`);
+    if ([...id].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e7f ? 2 : 1), 0) > longest) problems.push(`${id} is too long a name to draw`);
     if (cells.has(p.join())) problems.push(`${id} lies on another node`); cells.add(p.join());
   }
   if (Object.keys(places).length > graph.nodes.length) problems.push('a place is for a node that is not there');
