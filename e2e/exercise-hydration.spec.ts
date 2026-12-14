@@ -57,10 +57,13 @@ test('FE15 載入很慢：載入前編輯器、按鈕與觀念測驗都停用並
     for (const editor of editors) { await expect(editor).toBeDisabled(); await expect(editor).not.toBeEditable(); }
     await expect(check).toBeDisabled();
     await expect(page.getByText(EXERCISE_LOADING)).toHaveCount(web.length);
-    await expect(box.getByText(EXERCISE_LOADING)).toBeVisible();
+    // The note is for screen readers; what one sees is the bar at the bottom of the window (CLICK-LOST-A).
+    await expect(box.getByText(EXERCISE_LOADING)).toHaveCount(1);
+    await expect(box.locator('[data-loading-bar]')).toBeInViewport();
     await expect(box.locator('fieldset[data-hydration-gate]')).toHaveAccessibleDescription(EXERCISE_LOADING);
     // The quiz: every question and 「提交答案」 disabled, described by the quiz's note.
-    await expect(quiz.getByText(QUIZ_LOADING)).toBeVisible();
+    await expect(quiz.getByText(QUIZ_LOADING)).toHaveCount(1);
+    await expect(quiz.locator('[data-loading-bar]')).toBeInViewport();
     await expect(quiz.getByRole('radio').and(page.locator(':enabled'))).toHaveCount(0);
     await expect(quiz.getByRole('button', { name: '提交答案' })).toBeDisabled();
     await expect(quiz.locator('fieldset').first()).toHaveAccessibleDescription(QUIZ_LOADING);
@@ -97,7 +100,8 @@ test('SQL 練習的程式載入很慢：載入前輸入框與按鈕停用並說�
     await expect.poll(gate.held, { message: 'the SQL chunk is being held' }).toBeGreaterThan(0);
     await expect(input).toBeDisabled();
     await expect(check).toBeDisabled();
-    await expect(article.getByText(EXERCISE_LOADING)).toBeVisible();
+    await expect(article.getByText(EXERCISE_LOADING)).toHaveCount(1);
+    await expect(article.locator('[data-loading-bar]')).toBeInViewport();
   } finally {
     gate.release();
   }

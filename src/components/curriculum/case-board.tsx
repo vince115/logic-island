@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, RotateCcw, X } from 'lucide-react';
 import { cardName, cardText, checkCaseAnswer, chosenRules, classifyTotals, decisionBlanks, filledTable, matrixKey, parseOrder, ruleLabel, type CaseCheck, type CaseFailure } from '@/lib/case/check';
 import { groupedText, portfolioTotals, scoreText } from '@/lib/case/portfolio';
@@ -9,6 +9,7 @@ import { decisionTableById } from '@/lib/case/query';
 import type { CaseAnswer, CaseExercise, CaseScenario } from '@/lib/case/types';
 import { DecisionTableGrid } from './case-tables';
 import { Rich } from './rich';
+import { LoadingNote, useHydrated } from './hydration-gate';
 import base from './curriculum.module.css';
 import activities from './db-activities.module.css';
 import styles from './case-board.module.css';
@@ -207,8 +208,6 @@ function Values({ e, answer, set, id }: { e: Kind<'number' | 'field' | 'table' |
 // shown but not be React's state (「檢查」 would grade the starting answer) and 「檢查」 and 「重設」 would do nothing, so every
 // control is in one disabled fieldset until then, with a note that says why (useHydrated: false on the server and during
 // hydration, true afterwards; a board mounted without hydration, after a client-side navigation, is enabled at once).
-const noSubscription = () => () => {};
-const useHydrated = () => useSyncExternalStore(noSubscription, () => true, () => false);
 
 export function CaseExerciseBox({ exercise: e, scenario: s }: { exercise: CaseExercise; scenario: CaseScenario }) {
   const id = useId();
@@ -218,7 +217,7 @@ export function CaseExerciseBox({ exercise: e, scenario: s }: { exercise: CaseEx
   const set = (k: string, v: string) => { setAnswer(a => ({ ...a, [k]: v })); setResult(undefined); };
   const failures = result?.failures;
   return <div className={activities.builder}>
-    <fieldset className={styles.controls} disabled={!hydrated} aria-describedby={hydrated ? undefined : `${id}-loading`}>
+    <fieldset className={styles.controls} data-hydration-gate="" disabled={!hydrated} aria-describedby={hydrated ? undefined : `${id}-loading`}>
       {e.kind === 'classify' ? <Classify e={e} s={s} answer={answer} set={set} failures={failures} id={id}/>
         : e.kind === 'order' ? <Order e={e} s={s} answer={answer} setOrder={ids => set('order', ids.join(','))} failures={failures}/>
         : e.kind === 'matrix' ? <Matrix e={e} answer={answer} set={set} failures={failures}/>
@@ -232,7 +231,7 @@ export function CaseExerciseBox({ exercise: e, scenario: s }: { exercise: CaseEx
         <button type="button" onClick={() => { setAnswer(startOf(e)); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>重設</button>
       </div>
     </fieldset>
-    {!hydrated && <p id={`${id}-loading`} className={base.muted}>練習正在載入：載入完成前不能作答，「檢查」與「重設」也還不能使用。如果一直停在這裡，請重新整理頁面。</p>}
+    {!hydrated && <LoadingNote id={`${id}-loading`}>練習正在載入：載入完成前不能作答，「檢查」與「重設」也還不能使用。如果一直停在這裡，請重新整理頁面。</LoadingNote>}
     <div role="status">
       {result && <p className={activities.verdict} data-ok={result.ok}>{result.ok
         ? <><Check size={16} aria-hidden/>全部通過：每一條規則都符合。</>
