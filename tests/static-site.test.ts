@@ -2,10 +2,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { productionDeployment } from '@/lib/deploy/env';
+import { productionDeployment, siteOrigin } from '@/lib/deploy/env';
 import { siteRedirects } from '@/lib/deploy/redirects';
 import { exportableParams } from '@/lib/deploy/static-export';
-import { filesIn, finishSite, headersFile, inspectSite, HOST_LIMITS, redirectsFile, removeNotFoundPages } from '@/lib/deploy/static-site';
+import { filesIn, finishSite, headersFile, inspectSite, robotsFile, sitePages, HOST_LIMITS, redirectsFile, removeNotFoundPages } from '@/lib/deploy/static-site';
 import { networkPreviewEnabled } from '@/lib/network/preview';
 import { p9PrototypeEnabled } from '@/lib/p9/flag';
 import { worldReviewEnabled } from '@/lib/world/flag';
@@ -46,6 +46,52 @@ describe('the public deployment', () => {
     expect(on()).toEqual([true, false, false, false]);
     vi.stubEnv('LOGIC_ISLAND_DEPLOY_ENV', ''); vi.stubEnv('VERCEL_ENV', 'production');
     expect(on()).toEqual([true, false, false, false]);
+  });
+});
+
+describe('what a search engine sees', () => {
+  const O = 'https://example.test', page = (p: string) => `<link rel="canonical" href="${O}${p}"/>`;
+  beforeEach(() => put({ 'index.html': page(''), 'curriculum.html': page('/curriculum'), 'curriculum/a.html': page('/curriculum/a'), 'islands/old.html': '<meta name="robots" content="noindex, nofollow"/>' }));
+  const finish = (environment: 'production' | 'preview', origin?: string) => finishSite(out, { commit: 'c'.repeat(40), environment }, [], origin);
+  it('the public site lists its pages, without those that say noindex, and each names itself', () => {
+    expect(finish('production', O).problems).toEqual([]);
+    expect(sitePages(out)).toEqual(['/', '/curriculum', '/curriculum/a']);
+    expect(readFileSync(path.join(out, 'sitemap.xml'), 'utf8').match(/<loc>.*?<\/loc>/g)).toEqual([`<loc>${O}/</loc>`, `<loc>${O}/curriculum</loc>`, `<loc>${O}/curriculum/a</loc>`]);
+    expect(readFileSync(path.join(out, 'robots.txt'), 'utf8')).toBe(`User-agent: *\nAllow: /\n\nSitemap: ${O}/sitemap.xml\n`);
+    put({ 'curriculum/a.html': page('/curriculum/b') });
+    expect(finish('production', O).problems).toEqual(['/curriculum/a: its canonical link does not name it']);
+  });
+  it('a test site has no sitemap and says noindex; the public site is refused without its address', () => {
+    expect(finish('preview', O).problems).toEqual([]);
+    expect(filesIn(out)).not.toContain('sitemap.xml');
+    expect(robotsFile()).not.toContain('Sitemap');
+    expect(finish('production').problems).toEqual(['the public site needs LOGIC_ISLAND_SITE_ORIGIN']);
+  });
+  it('the address is a bare https origin', () => {
+    vi.stubEnv('LOGIC_ISLAND_SITE_ORIGIN', ''); expect(siteOrigin()).toBeUndefined();
+    vi.stubEnv('LOGIC_ISLAND_SITE_ORIGIN', O); expect(siteOrigin()).toBe(O);
+    for (const bad of [`${O}/`, 'http://example.test', `${O}/a`]) { vi.stubEnv('LOGIC_ISLAND_SITE_ORIGIN', bad); expect(() => siteOrigin()).toThrow(); }
+  });
+});
+
+describe('what may not be uploaded', () => {
+  it('a secret is refused by name, never shown; a lesson\'s made-up key is not one', () => {
+    // Put together here, so that no token-like text is in the repository.
+    const token = ['ghp', 'a'.repeat(36)].join('_'), key = ['sk', 'b'.repeat(32)].join('-');
+    put({ 'a.html': `x ${token}`, 'b.txt': `"${key}"`, '_next/c.js': '"/Users/someone/site"', 'd.html': "'sk-test-0000-FAKE-KEY-FOR-LESSON' /home/runner/work" });
+    const { problems } = inspectSite(out);
+    expect(problems.sort()).toEqual(["_next/c.js: holds a path of a builder's machine", 'a.html: holds a GitHub token', 'b.txt: holds an API key']);
+    expect(problems.join()).not.toContain(token);
+  });
+  it('the public site has no page, payload or data of a feature that is not released', () => {
+    const left = ['trials/review.html', 'trials.txt', 'world/cs/__next._tree.txt', 'preview/network-protocol.html', 'off.html', 'cs.html'];
+    put(Object.fromEntries(left.map(f => [f, 'x'])));
+    expect(inspectSite(out, 'production').problems.sort()).toEqual(left.map(f => `${f}: a page that is not released`).sort());
+    expect(inspectSite(out).problems).toEqual([]);
+  });
+  it('a source map with sources', () => {
+    put({ '_next/a.js.map': '{"version":3,"sources":[],"sections":[]}', '_next/b.js.map': '{"version":3,"sources":["x.ts"]}' });
+    expect(inspectSite(out).problems).toEqual(['_next/b.js.map: a source map with sources']);
   });
 });
 

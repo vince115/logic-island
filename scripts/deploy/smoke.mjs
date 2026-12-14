@@ -1,27 +1,43 @@
 /**
  * The check after a deployment (docs/planning/INFRA_CF_01.md): some thirty requests, not a scan.
- *   node scripts/deploy/smoke.mjs <origin> [--commit <sha>] [/curriculum/<changed lesson> ...]
+ *   node scripts/deploy/smoke.mjs <origin> [--commit <sha>] [--site production|staging] [/curriculum/<changed lesson> ...]
  * Prints what it cost (requests, bytes, seconds) for the acceptance record. Exits 1 when anything differs.
  */
-const [origin, ...rest] = process.argv.slice(2), at = rest.indexOf('--commit'), commit = at >= 0 ? rest.splice(at, 2)[1] : undefined;
+const [origin, ...rest] = process.argv.slice(2), option = name => { const at = rest.indexOf(name); return at >= 0 ? rest.splice(at, 2)[1] : undefined; };
+const commit = option('--commit'), site = option('--site');
 if (!/^https?:\/\/[^/]+$/.test(origin ?? '')) { console.error('usage: smoke.mjs <origin> [--commit <sha>] [paths]'); process.exit(2); }
 const PAGES = ['/', '/curriculum', '/learn', '/learn/bfs', '/islands', '/islands/hex', '/regions/cs', '/regions/ai', '/regions/design', '/regions/web', '/regions/sys',
   '/curriculum/frontend-testing', '/curriculum/logistic-regression', '/curriculum/mis-capstone', ...rest];
 // Behind a flag that is off, or no page at all.
-const GONE = ['/trials', '/trials/review', '/world', '/world/cs', '/cs', '/p9', '/preview/network-protocol', '/off', '/curriculum/no-such-lesson'];
+const GONE = ['/trials', '/trials/review', '/world', '/world/cs', '/cs', '/p9', '/preview/network-protocol', '/off', '/curriculum/no-such-lesson',
+  // Their payloads for client navigation, which a static host would serve by name.
+  '/trials.txt', '/world.txt', '/trials/review/__next._full.txt', '/preview/network-protocol.txt'];
 const REDIRECTS = [['/visualize?a=1', '/learn?a=1'], ['/visualize/bfs', '/learn/bfs']];
 const problems = [], cost = { requests: 0, bytes: 0 }, start = Date.now();
 const ask = async url => { const r = await fetch(origin + url, { redirect: 'manual' }), body = await r.arrayBuffer(); cost.requests++; cost.bytes += body.byteLength; return { r, text: () => new TextDecoder().decode(body), bytes: body.byteLength }; };
 const expect = (ok, text) => { if (!ok) problems.push(text); };
 
-let assets = [];
-for (const p of PAGES) { const a = await ask(p); expect(a.r.status === 200 && a.text().includes('</html>'), `${p}: ${a.r.status}`); if (p === '/curriculum/frontend-testing') assets = [...a.text().matchAll(/(?:src|href)="(\/_next\/static\/[^"]+\.(?:js|css))"/g)].map(m => m[1]); }
+// A new version takes some seconds to reach every place it is served from.
+if (commit) for (let i = 0; i < 12; i++) { const r = await fetch(`${origin}/version.json`, { redirect: 'manual' }); if (r.ok && (await r.json()).commit === commit) break; await new Promise(done => setTimeout(done, 5000)); }
+let assets = [], lesson = '', lessonHeaders;
+for (const p of PAGES) { const a = await ask(p); expect(a.r.status === 200 && a.text().includes('</html>'), `${p}: ${a.r.status}`); if (p === '/curriculum/frontend-testing') { lesson = a.text(); lessonHeaders = a.r.headers; assets = [...a.text().matchAll(/(?:src|href)="(\/_next\/static\/[^"]+\.(?:js|css))"/g)].map(m => m[1]); } }
 for (const p of GONE) { const a = await ask(p); expect(a.r.status === 404, `${p}: ${a.r.status}, not 404`); }
 for (const [from, to] of REDIRECTS) { const a = await ask(from), where = a.r.headers.get('location') ?? ''; expect(a.r.status === 308 && where.replace(origin, '') === to, `${from}: ${a.r.status} ${where}`); }
 expect(assets.length > 0, 'no script found on a lesson page');
 for (const p of [assets.find(a => a.endsWith('.js')), assets.find(a => a.endsWith('.css'))].filter(Boolean)) { const a = await ask(p); expect(a.r.status === 200 && /immutable/.test(a.r.headers.get('cache-control') ?? ''), `${p}: ${a.r.status} ${a.r.headers.get('cache-control')}`); }
 const glb = await ask('/models/islands/basics-island.v2.1.glb'); expect(glb.r.status === 200 && glb.bytes > 500_000, `GLB: ${glb.r.status}, ${glb.bytes} bytes`);
+for (const h of ['strict-transport-security', 'x-content-type-options', 'referrer-policy']) expect(lessonHeaders.get(h), `no ${h} header`);
+const robots = await ask('/robots.txt'), sitemap = await ask('/sitemap.xml'), noindex = /noindex/.test(lessonHeaders.get('x-robots-tag') ?? ''), canonical = /<link rel="canonical" href="([^"]+)"/.exec(lesson)?.[1];
+if (site === 'production') {
+  expect(!noindex, 'the public site says noindex');
+  expect(canonical === `${origin}/curriculum/frontend-testing`, `canonical ${canonical}`);
+  expect(robots.r.status === 200 && robots.text().includes(`Sitemap: ${origin}/sitemap.xml`) && !/^Disallow: \/\s*$/m.test(robots.text()), 'robots.txt does not name the sitemap, or forbids the site');
+  const listed = (sitemap.text().match(/<loc>/g) ?? []).length;
+  expect(sitemap.r.status === 200 && listed > 400, `sitemap.xml: ${sitemap.r.status}, ${listed} pages`);
+}
+if (site === 'staging') expect(noindex && !canonical && sitemap.r.status === 404, 'the test site can be indexed');
 const version = await ask('/version.json'), said = version.r.ok ? JSON.parse(version.text()) : {};
+expect(!site || said.environment === (site === 'production' ? 'production' : 'preview'), `built for ${said.environment}`);
 expect(!commit || said.commit === commit, `version ${said.commit}, not ${commit}`);
 console.log(`${origin} ${said.commit ?? 'no version'}: ${cost.requests} requests, ${(cost.bytes / 1e6).toFixed(1)} MB uncompressed, ${((Date.now() - start) / 1000).toFixed(1)} s`);
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
