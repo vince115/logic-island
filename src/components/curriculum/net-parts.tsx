@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, type ReactElement } from 'react';
 import { axisFor, shownNumber, type Axis } from '@/lib/ml/chart';
 import { columnOf, type MlDataset } from '@/lib/ml/data';
 import type { Activation, Labelled, NetSpec } from '@/lib/ml/net';
@@ -14,7 +14,7 @@ export const ACTIVATION_LABEL: Record<Activation, string> = { identity: '不彎�
 export const num = (v: number) => shownNumber(v, 2), factor = (v: number) => v < 0 ? `(${num(v)})` : num(v);
 /** The weighted sum written out: 0.5 × 2 + (-1) × 1 + 0.5. */
 export const sumOf = (weights: readonly number[], x: readonly number[], bias: number) => `${weights.map((w, j) => `${factor(w)} × ${factor(x[j])}`).join(' + ')} + ${factor(bias)}`;
-export const Table = ({ name, caption = name, head, rows }: { name: string; caption?: string; head: string[]; rows: (string | number)[][] }) => <div className={styles.tableWrap} data-tall={rows.length > 10 || undefined} tabIndex={0} role="region" aria-label={name}><table className={styles.table}>
+export const Table = ({ name, caption = name, head, rows }: { name: string; caption?: string; head: string[]; /** An element: a cell that works its own number out. */ rows: (string | number | ReactElement)[][] }) => <div className={styles.tableWrap} data-tall={rows.length > 10 || undefined} tabIndex={0} role="region" aria-label={name}><table className={styles.table}>
   <caption>{caption}</caption><thead><tr>{head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
   <tbody>{rows.map((r, i) => <tr key={i}>{r.map((v, j) => j ? <td key={j} data-number={typeof v === 'number' || undefined}>{typeof v === 'number' ? num(v) : v}</td> : <th key={j} scope="row">{v}</th>)}</tr>)}</tbody></table></div>;
 

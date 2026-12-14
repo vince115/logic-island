@@ -92,7 +92,9 @@ describe('a lesson that names an environment', () => {
     expect(swap({ pythonEnvironment: 'science', capabilities: ['terminal'], supportedLanguages: [] })).toMatch(/AIF04: only a python-code lesson names a Python environment/);
   });
   it('is never one of the lessons that keep to the standard library', () => {
-    for (const l of lessons.filter(l => ['ai-foundations', 'generative-ai', 'ai-engineering'].includes(l.islandId))) expect(l.pythonEnvironment, l.lessonId).toBeUndefined();
+    // GEN-3: GEN08 compares whole tables of vectors, so it uses NumPy and pandas.
+    expect(lessons.find(l => l.lessonId === 'GEN08')!.pythonEnvironment).toBe('science');
+    for (const l of lessons.filter(l => ['ai-foundations', 'generative-ai', 'ai-engineering'].includes(l.islandId) && l.lessonId !== 'GEN08')) expect(l.pythonEnvironment, l.lessonId).toBeUndefined();
   });
   it('tells the four kinds apart: the browser, the examples, what CI ran, the learner\'s own computer', () => {
     const page = renderToStaticMarkup(<><PythonEnvironmentNotice id="science"/><PythonExampleLabel id="science"/><PythonExerciseNotice id="science"/></>);

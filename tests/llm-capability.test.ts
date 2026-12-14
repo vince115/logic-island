@@ -406,9 +406,10 @@ describe('the generative-ai island: prepared in LLM-0, published from GEN-1', ()
     const written = lessons.filter(l => l.islandId === 'generative-ai');
     expect(written.map(l => l.lessonId)).toEqual(written.map((_, i) => `GEN${String(i + 1).padStart(2, '0')}`));
     expect(written.length).toBeGreaterThanOrEqual(2);
-    // GEN-1: one unit, GEN01–GEN02; GEN-2: a second one, GEN03–GEN05.
+    // GEN-1: one unit, GEN01–GEN02; GEN-2: a second one, GEN03–GEN05; GEN-3: a third, GEN06–GEN08.
     expect(UNITS['generative-ai'][0]).toMatchObject({ title: '生成模型與自回歸生成', lessonIds: ['GEN01', 'GEN02'] });
     expect(UNITS['generative-ai'][1]).toMatchObject({ title: '潛在空間、對抗與擴散', lessonIds: ['GEN03', 'GEN04', 'GEN05'] });
+    expect(UNITS['generative-ai'][2]).toMatchObject({ title: '流模型、取樣與圖文對齊', lessonIds: ['GEN06', 'GEN07', 'GEN08'] });
     expect(UNITS['generative-ai'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its content and its page; GEN02's blueprint exercise is code-python, so it pairs Python with its explorer.
     for (const l of written) {

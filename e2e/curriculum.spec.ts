@@ -85,7 +85,7 @@ test('課綱目錄：二十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(llm.locator('ol a')).toHaveCount(openOn('large-language-models'));
   for (const l of lessons.filter(l => l.islandId === 'large-language-models')) await expect(llm.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(llm.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(25 - openOn('large-language-models'));
-  // GEN-1: 生成式 AI 島 lists its 20 lessons: GEN01–GEN05 are links since GEN-2, the rest are marked 規劃中 and not linked.
+  // GEN-1: 生成式 AI 島 lists its 20 lessons: GEN01–GEN05 are links since GEN-2, GEN06–GEN08 since GEN-3, the rest are marked 規劃中 and not linked.
   const gen = page.getByRole('region', { name: /生成式 AI 島/ });
   await expect(gen.getByRole('listitem')).toHaveCount(20);
   await expect(gen.locator('ol a')).toHaveCount(openOn('generative-ai'));

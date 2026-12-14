@@ -13,6 +13,7 @@ import { BalanceExplorerView } from '@/components/curriculum/balance-explorer';
 import { CvExplorerView } from '@/components/curriculum/cv-explorer';
 import { DensityExplorerView } from '@/components/curriculum/density-explorer';
 import { DiffusionExplorerView } from '@/components/curriculum/diffusion-explorer';
+import { FlowExplorerView, WarpExplorerView } from '@/components/curriculum/flow-explorer';
 import { DuelExplorerView } from '@/components/curriculum/duel-explorer';
 import { EnsembleExplorerView } from '@/components/curriculum/ensemble-explorer';
 import { FeatureExplorerView } from '@/components/curriculum/feature-explorer';
@@ -54,7 +55,7 @@ function view(x: MlExplorer, of: (id: string) => MlDataset) {
     return x.type === 'network' ? <NetworkExplorerView explorer={x} dataset={dataset}/> : x.type === 'activation' ? <ActivationExplorerView explorer={x}/> : <SurfaceExplorerView explorer={x} dataset={dataset}/>;
   }
   if (isLearn(x)) return x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={of(x.dataset)}/>;
-  if (isGenerate(x)) return x.type === 'latent' ? <LatentExplorerView explorer={x}/> : x.type === 'duel' ? <DuelExplorerView explorer={x} dataset={of(x.dataset)}/> : <DiffusionExplorerView explorer={x}/>;
+  if (isGenerate(x)) return x.type === 'latent' ? <LatentExplorerView explorer={x}/> : x.type === 'duel' ? <DuelExplorerView explorer={x} dataset={of(x.dataset)}/> : x.type === 'diffusion' ? <DiffusionExplorerView explorer={x}/> : x.type === 'warp' ? <WarpExplorerView explorer={x}/> : <FlowExplorerView explorer={x}/>;
   const dataset = of(x.dataset);
   switch (x.type) {
     case 'regression': return <RegressionExplorerView explorer={x} dataset={dataset}/>;
@@ -78,7 +79,7 @@ function view(x: MlExplorer, of: (id: string) => MlDataset) {
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
 }
-const ML = lessons.filter(l => /^(ML(0[1-9]|1[0-9]|2[0-5])|DL0[1-7]|GEN0[3-5])$/.test(l.lessonId));
+const ML = lessons.filter(l => /^(ML(0[1-9]|1[0-9]|2[0-5])|DL0[1-7]|GEN0[3-7])$/.test(l.lessonId));
 const explorers = ML.flatMap(l => { const ml = curriculum.contents[l.lessonId]!.ml!; return ml.explorers.map(x => ({ lesson: l.lessonId, id: x.id, type: x.type ?? 'data', box: () => view(x, id => datasetOf(ml, id)) })); });
 
 const mounted: { root?: Root; container: HTMLElement }[] = [];
@@ -90,10 +91,10 @@ const container = (html: string) => { const c = document.createElement('div'); c
 const controlsOf = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('select, input, button, textarea')];
 const notesOf = (c: HTMLElement) => [...c.querySelectorAll('p')].filter(p => p.textContent === EXPLORER_LOADING);
 
-it('covers ML01–ML25, DL01–DL07, GEN03–GEN05 and every kind of explorer they use', () => {
-  expect(ML).toHaveLength(35);
-  expect(new Set(explorers.map(x => x.lesson)).size).toBe(35);
-  expect(new Set(explorers.map(x => x.type))).toEqual(new Set(['data', 'regression', 'classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain', 'network', 'activation', 'surface', 'graph', 'backprop', 'training', 'latent', 'duel', 'diffusion']));
+it('covers ML01–ML25, DL01–DL07, GEN03–GEN07 and every kind of explorer they use', () => {
+  expect(ML).toHaveLength(37);
+  expect(new Set(explorers.map(x => x.lesson)).size).toBe(37);
+  expect(new Set(explorers.map(x => x.type))).toEqual(new Set(['data', 'regression', 'classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain', 'network', 'activation', 'surface', 'graph', 'backprop', 'training', 'latent', 'duel', 'diffusion', 'warp', 'flow']));
 });
 
 it('almost every one has something to operate', () => {

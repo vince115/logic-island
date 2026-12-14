@@ -29,7 +29,8 @@ const ask = async (method, url, agent) => { const a = await once(method, url, ag
 const visit = async f => { const agent = new lib.Agent({ keepAlive: true, maxSockets: 1 }); try { return await f(agent); } finally { agent.destroy(); } };
 const named = html => [...new Set([...html.matchAll(/\/_next\/static\/[\w./~-]+\.(?:js|css)/g)].map(m => m[0]))];
 const missing = async (files, agent) => { const out = []; for (const f of files) { const { status } = await ask('HEAD', f, agent); if (status !== 200) out.push(`${f}: ${status}`); } return out; };
-const next = own.next.filter(f => !f.endsWith('Manifest.js')).map(f => `/${f}`), differ = new Set([...own.online, ...own.next].map(f => `/${f}`));
+// The three manifests in the folder of the build id are never loaded by this site's pages (INFRA_CF_02.md §4).
+const real = files => files.filter(f => !f.endsWith('Manifest.js')).map(f => `/${f}`), next = real(own.next), differ = new Set([...own.online, ...own.next].map(f => `/${f}`));
 const start = Date.now(), since = t => (Date.now() - t) / 1000;
 
 if (mode === 'known') {
@@ -37,9 +38,12 @@ if (mode === 'known') {
   for (const p of SAMPLE_PAGES) { const a = await visit(agent => ask('GET', p, agent)); if (a.status === 200) for (const f of named(a.text)) if (!existsSync(path.join(site, f))) problems.push(`${p} names ${f}, which the rebuilt site does not have`); }
   if (problems.length) { console.error([...new Set(problems)].join('\n')); process.exit(1); }
   console.log(`the pages online name no hashed file that the rebuilt site does not have (${requests} requests)`);
+} else if (mode === 'arrived' && !next.length) {
+  // A lesson of text only changes pages, but no script or style (#235).
+  console.log(`No script or style has a new name: there is nothing to wait for${real(own.online).length ? '' : ', and nothing in this deployment that a visitor could miss'}.`);
 } else if (mode === 'arrived') {
   let clean = 0, lastMiss = start, misses = 0, at = 0;
-  while (next.length && (clean < CLEAN || since(lastMiss) < SECONDS)) {
+  while (clean < CLEAN || since(lastMiss) < SECONDS) {
     if (since(start) > LIMIT) { console.error(`the first step has not reached every place after ${LIMIT} s (${misses} visits missed a new file): the second step does not start, and the site online is complete`); process.exit(1); }
     const some = [...new Set([0, 1, 2].map(i => next[(at + i) % next.length]))]; at += 3;
     const lost = await visit(agent => missing(some, agent));
@@ -49,8 +53,9 @@ if (mode === 'known') {
   console.log(`new files there on ${clean} visits in a row, ${since(lastMiss).toFixed(0)} s since the last miss (${misses} misses, ${requests} requests)`);
 } else {
   const problems = [], pages = own.pages?.length ? own.pages : SAMPLE_PAGES, got = { before: 0, new: 0, neither: 0 }; let visits = 0, last = '', changes = 0, changed = 0;
-  // A page is of the version whose own files it names.
-  const note = html => { const files = named(html), which = files.some(f => own.online.includes(f.slice(1))) ? 'before' : files.some(f => own.next.includes(f.slice(1))) ? 'new' : 'neither'; got[which]++; if (which !== 'neither') { if (last && which !== last) { changes++; changed = since(start); } last = which; } };
+  // A page holds the build id of its version, also when the deployment renames no file.
+  const id = files => /^_next\/static\/([^/]+)\/_buildManifest\.js$/m.exec(files.join('\n'))?.[1], ids = { before: id(own.online), new: id(own.next) };
+  const note = html => { const which = ['before', 'new'].find(v => ids[v] && html.includes(ids[v])) ?? 'neither'; got[which]++; if (which !== 'neither') { if (last && which !== last) { changes++; changed = since(start); } last = which; } };
   while (visits < CLEAN || since(start) < SECONDS) {
     const p = pages[visits++ % pages.length], at = since(start).toFixed(1);
     await visit(async agent => { const a = await ask('GET', p, agent); if (a.status !== 200) problems.push(`${at} s ${p}: ${a.status}`); else { note(a.text); for (const lost of await missing(named(a.text).filter(f => differ.has(f)), agent)) problems.push(`${at} s ${p} ${lost}`); } });

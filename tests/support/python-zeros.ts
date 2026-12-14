@@ -21,6 +21,8 @@ export const PYTHON_ZEROS: Record<string, Record<string, string>> = {
   'ML14 ml14-x-slack': { si: 'np.maximum(0, 1 - y * f): the integer 0 when 1 - y·f is negative, and 1 - 1 is +0 when it is not' },
   'ML15 ml15-x-bins': { v: 'a value read from the input: float("0") is +0, and the program prints it as it was read' },
   'ML22 ml22-p-pick': { 'values.std()': 'the standard deviation of equal scores, whose mean is exact; a standard deviation is never negative' },
+  'GEN08 gen08-x-zero': { 'cosine[best]': 'a sum of products in each of which one factor is +0 and the other is not negative, divided by lengths above 0' },
+  'GEN08 gen08-x-groups': { rate: 'the share of 0 right answers', '100 * (rates.max() - rates.min())': 'one group: a number less itself, which is +0 when rounding to nearest' },
   'DL06 dl06-x-curve': { loss: 'a value read from the input: float("0") is +0, and the program prints it as it was read' },
   'ML10 ml10-x-choose': { "(test['kind'] == most).mean()": 'the share of 0 right answers' },
 };

@@ -5,7 +5,7 @@ import { StepForward } from 'lucide-react';
 import { mulberry32 } from '@/lib/llm/prng';
 import { axisFor, shownNumber, type Axis } from '@/lib/ml/chart';
 import { guess, levelsOf, noised, sample, type Level, type ScheduleName, type Source } from '@/lib/ml/diffusion';
-import { missBy, nearestExample, RUNS, sourceOf, type DiffusionExplorer, type DiffusionView } from '@/lib/ml/generate';
+import { endOf, kindAt, missBy, nearestExample, RUNS, sameEnds, sourceOf, type DiffusionExplorer, type DiffusionView } from '@/lib/ml/generate';
 import { normal } from '@/lib/ml/strict';
 import { Choose, ExplorerFrame, Legend, low, MARKERS, percent, Plot, polyline, Range, Seed } from './ml-parts';
 import { Table } from './net-parts';
@@ -14,7 +14,7 @@ import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
 
 /* ENG-GEN2 (GE3, docs/curriculum/GEN2_GENERATIVE_ENGINES.md): diffusion on points or small pictures. Nothing is trained: the best guess is worked out from the examples. Nothing plays by itself either: the reader takes every step. */
-const VIEW_LABEL: Record<DiffusionView, string> = { noise: '加雜訊', guess: '猜回來', steps: '一步步去雜訊', counts: '要走幾步', schedules: '雜訊排程' };
+const VIEW_LABEL: Record<DiffusionView, string> = { noise: '加雜訊', guess: '猜回來', steps: '一步步去雜訊', counts: '要走幾步', seeds: '同一個種子', schedules: '雜訊排程' };
 export const SCHEDULE_LABEL: Record<ScheduleName, string> = { linear: '線性', cosine: '餘弦', straight: '直線' };
 /** Levels and distances have three decimals; a place on the plane has two. */
 const num = (v: number) => shownNumber(v, 1), two = (v: number) => shownNumber(v, 0), inOrder = (list: readonly number[]) => [...list].sort((a, b) => a - b);
@@ -34,7 +34,7 @@ export function DiffusionExplorerView({ explorer: x }: { explorer: DiffusionExpl
       {one && <Range label="第幾級雜訊" shown={`${picks.level}`} min={0} max={x.levels} value={picks.level} set={set('level')}/>}
       {view !== 'schedules' && <Seed label="亂數種子" seed={picks.seed} set={set('seed')}/>}
     </div>
-    {one ? <One {...props} back={view === 'guess'}/> : view === 'steps' ? <Steps key={JSON.stringify(picks)} {...props}/> : view === 'counts' ? <Counts {...props}/> : <Schedules x={x}/>}
+    {one ? <One {...props} back={view === 'guess'}/> : view === 'steps' ? <Steps key={JSON.stringify(picks)} {...props}/> : view === 'counts' ? <Counts {...props}/> : view === 'seeds' ? <Seeds {...props}/> : <Schedules x={x}/>}
   </ExplorerFrame>;
 }
 interface Props { x: DiffusionExplorer; source: Source; levels: Level[]; picks: Picks }
@@ -95,6 +95,21 @@ function Counts({ x, source, picks }: Props) {
   return <>
     <p className={base.muted}>每一格從 {RUNS} 份不同的純雜訊開始走到底，算結果離最近的範例平均多遠。走幾步，就要呼叫幾次模型。</p>
     <Table name="走幾步，離範例多遠" head={['步數', ...x.schedules.map(s => `${SCHEDULE_LABEL[s]}排程`)]} rows={rows}/>
+  </>;
+}
+
+// ---- one seed, other numbers of steps ------------------------------------------------------------------------------
+const stirName = (s: number) => s === 0 ? 'DDIM' : s === 1 ? 'DDPM' : `加 ${s} 倍`;
+function Seeds({ x, source, picks: { schedule: name, seed } }: Props) {
+  const { ends, same, most } = useMemo(() => {
+    const steps = inOrder(x.steps), most = steps[steps.length - 1], names = kindsOf(x), schedule = { name, levels: x.levels }, counts = x.stirs.map(stir => sameEnds(source, { schedule, stir }, steps.slice(0, -1), most, seed));
+    return { most, ends: steps.map(n => [`${n} 步`, ...x.stirs.map(stir => { const end = endOf(source, { schedule, steps: n, stir, seed }); return `${names[kindAt(source, end)]}${placeText(end)}`; })]),
+      same: steps.slice(0, -1).map((n, i) => [`${n} 步`, ...counts.map(c => `${c[i]}／${RUNS}`)]) };
+  }, [source, x, name, seed]);
+  return <>
+    <Table name={`種子 ${seed} 走到哪裡`} head={['步數', ...x.stirs.map(stirName)]} rows={ends}/>
+    <Table name={`${RUNS} 個種子，有幾個和走 ${most} 步時到同一處`} head={['步數', ...x.stirs.map(stirName)]} rows={same}/>
+    <p className={base.muted}>第二張表從種子 {seed} 起，連續試 {RUNS} 個種子。隨便猜也會有一部分碰巧相同。</p>
   </>;
 }
 
