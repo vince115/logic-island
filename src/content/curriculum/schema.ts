@@ -859,6 +859,13 @@ function replayedTerminalProblems(terminal: TerminalLessonContent): readonly str
   if (!problems) terminalReplays.set(terminal, problems = terminalContentProblems(terminal));
   return problems;
 }
+/** GEN-3: the same for a machine-learning lesson, whose exercises train models to check the answers. */
+const mlChecks = new WeakMap<MlLessonContent, readonly string[]>();
+function knownMlProblems(ml: MlLessonContent): readonly string[] {
+  let problems = mlChecks.get(ml);
+  if (!problems) mlChecks.set(ml, problems = mlContentProblems(ml));
+  return problems;
+}
 
 /**
  * Phase F.1a/F.1b: the checks on a database lesson's content: sections and quiz as for every lesson, at least
@@ -1034,7 +1041,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   // MD1: the diagrams' shape, the examples' rules (`shows` exactly), the exercises' references, starters and mistakes.
   if (content.models) for (const p of modelContentProblems(content.models)) fail(p);
   // ENG-ML1a: the datasets, the explorers over them and the exercises' answers, recomputed from the data.
-  if (content.ml) for (const p of mlContentProblems(content.ml)) fail(p);
+  if (content.ml) for (const p of knownMlProblems(content.ml)) fail(p);
   // ENG-ML2a: a regression lesson shows a regression explorer, and only such a lesson does. ML-7c: a capstone uses any of them.
   const mlCapstone = lesson.activity === 'challenge-stages';
   if (content.ml && !mlCapstone && content.ml.explorers.some(isRegression) !== (lesson.activity === 'regression-explorer')) fail('has a regression explorer exactly when its activity is regression-explorer');

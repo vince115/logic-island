@@ -25,11 +25,11 @@ describe('GEN04', () => {
     expect(tableAt(GEN04, 'gen04-trouble', 0)).toEqual([even, strong, hasty].map(s => { const l = lastLosses(after(s)); return [`${s.label}（種子 ${s.seed}）`, s.rates.join('、'), two(l.generator), two(l.discriminator), ...shares(s).map(v => `${shownNumber(100 * v)}%`)]; }));
     expect(shares(strong)[1] * SHOWN).toBe(199);
   });
-  it('tells how the same setting ends with other seeds', () => {
-    for (const seed of [1, 2]) expect(Math.min(...shares(strong, seed)), `${seed}`).toBeGreaterThan(0.4);
-    expect(shares(strong, 4)).toEqual([1, 0]); expect(Math.max(...shares(strong, 5))).toBeLessThan(0.05);
-    expect(shares(even, 5)[1]).toBeGreaterThan(3 * shares(even, 5)[0]);
-  });
+  // One training a test, so that no single test comes near the time limit.
+  it.each([1, 2])('the strong judge from seed %s: both sizes still get their share', seed => { expect(Math.min(...shares(strong, seed))).toBeGreaterThan(0.4); });
+  it('the strong judge from seed 4: every orange is small', () => { expect(shares(strong, 4)).toEqual([1, 0]); });
+  it('the strong judge from seed 5: almost none is of either size', () => { expect(Math.max(...shares(strong, 5))).toBeLessThan(0.05); });
+  it('the even pair from seed 5: far more large ones', () => { const [small, large] = shares(even, 5); expect(large).toBeGreaterThan(3 * small); });
   it('does what it is asked once both are told the size', () => {
     const t = after(told.settings[0]);
     expect(told.settings[0].told).toBe(true); expect([0, 1].map(k => reached(madeBy(t.gan, k), real, 2))).toEqual([[1, 0], [0, 1]]);

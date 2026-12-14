@@ -342,16 +342,20 @@ describe('the llm-explorer capability in the curriculum schema', () => {
     expect(validateContent(python, content, curriculum.visualizations)).toEqual([]);
     expect(validateContent(python, { ...content, examples: [] }, curriculum.visualizations).join('\n')).toMatch(/LLM11: needs at least 3 code examples/);
     expect(validateContent(python, { ...content, llm: { ...llmContent(), exercises: [{ ...exercises()[0], id: 'py-x' }] } }, curriculum.visualizations)).toContain('LLM11: duplicate id py-x');
-    // The pairing rules, on a published lesson's place (A14): llm-explorer is python-code's only companion.
-    const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: lessons.map(l => l.lessonId === 'A14' ? { ...l, ...patch } : l) }).join('\n');
-    expect(swap({ capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'], activity: 'token-explorer' })).not.toMatch(/A14: python-code stands alone|A14: an llm-explorer lesson|A14: a python-code lesson offers/);
-    expect(swap({ capabilities: ['python-code', 'visualization'], supportedLanguages: ['Python'] })).toMatch(/A14: python-code stands alone/);
-    expect(swap({ capabilities: ['python-code', 'llm-explorer', 'visualization'], supportedLanguages: ['Python'], activity: 'token-explorer' })).toMatch(/A14: python-code stands alone/);
-    expect(swap({ capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'] })).toMatch(/A14: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space as its activity/);
-    expect(swap({ capabilities: ['program-code', 'llm-explorer'], activity: 'token-explorer' })).toMatch(/A14: program-code stands alone/);
-    expect(swap({ capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['C++', 'Java', 'Python'], activity: 'token-explorer' })).toMatch(/A14: a python-code lesson offers Python only/);
-    expect(swap({ capabilities: ['terminal'], activity: 'token-explorer', supportedLanguages: [] })).toMatch(/A14: activity token-explorer needs the llm-explorer capability/);
   });
+  // The pairing rules, on a published lesson's place (A14): llm-explorer is python-code's only companion. One validation of the whole curriculum a test.
+  const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: lessons.map(l => l.lessonId === 'A14' ? { ...l, ...patch } : l) }).join('\n');
+  it('python-code with llm-explorer breaks no pairing rule', () => {
+    expect(swap({ capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'], activity: 'token-explorer' })).not.toMatch(/A14: python-code stands alone|A14: an llm-explorer lesson|A14: a python-code lesson offers/);
+  });
+  it.each<[string, Partial<LessonMeta>, RegExp]>([
+    ['python-code with visualization', { capabilities: ['python-code', 'visualization'], supportedLanguages: ['Python'] }, /A14: python-code stands alone/],
+    ['a third capability', { capabilities: ['python-code', 'llm-explorer', 'visualization'], supportedLanguages: ['Python'], activity: 'token-explorer' }, /A14: python-code stands alone/],
+    ['an llm-explorer lesson without its activity', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'] }, /A14: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space as its activity/],
+    ['program-code with llm-explorer', { capabilities: ['program-code', 'llm-explorer'], activity: 'token-explorer' }, /A14: program-code stands alone/],
+    ['other languages beside Python', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['C++', 'Java', 'Python'], activity: 'token-explorer' }, /A14: a python-code lesson offers Python only/],
+    ['token-explorer without llm-explorer', { capabilities: ['terminal'], activity: 'token-explorer', supportedLanguages: [] }, /A14: activity token-explorer needs the llm-explorer capability/],
+  ])('refuses %s', (_, patch, message) => { expect(swap(patch)).toMatch(message); });
 });
 
 describe('the large-language-models island: prepared in LLM-0, written in batches from LLM-1', () => {
