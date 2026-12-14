@@ -31,6 +31,7 @@ const uncovered = (page: Page) => labels(page).evaluateAll(all => all.map(button
   const inset = Math.min(8, now.width / 6), along = (size: number, moved: number) => moved && Math.sign(moved) * (size / 2 - inset);
   return { name: button.getAttribute('aria-label')!, x: now.x + now.width / 2 - own.e - along(now.width, own.e), y: now.y + now.height / 2 - own.f - along(now.height, own.f) };
 }));
+const middle = (page: Page, name: string) => labels(page).and(page.locator(`[aria-label="${name}"]`)).evaluate(button => { const r = button.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
 /** The labels there are, whatever their order in the page. */
 const names = (page: Page) => labels(page).evaluateAll(all => all.map(b => b.getAttribute('aria-label')!).sort());
 const pointerState = (page: Page) => page.evaluate(async () => {
@@ -53,15 +54,15 @@ for (const map of MAPS) {
   });
 }
 
-test('首頁：點名牌旁邊的陸地會選取那座島', async ({ page }) => {
+test('首頁：點名牌、點名牌旁邊的陸地，都選取那座島，不會選到別座', async ({ page }) => {
   await load(page, MAPS[0]);
   expect((await uncovered(page)).map(point => point.name)).toEqual(HOME);
-  for (const name of HOME) {
+  for (const name of HOME) for (const where of ['名牌', '旁邊的陸地']) {
     // Looked up each time: on a phone the page has scrolled a little after an island was open.
-    const { x, y } = (await uncovered(page)).find(point => point.name === name)!;
+    const { x, y } = where === '名牌' ? await middle(page, name) : (await uncovered(page)).find(point => point.name === name)!;
     if (phone()) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
     // The chosen island's own label gives way; the other four stay.
-    await expect.poll(() => names(page), `${name} (${Math.round(x)}, ${Math.round(y)})`).toEqual(HOME.filter(other => other !== name).sort());
+    await expect.poll(() => names(page), `${name}，${where} (${Math.round(x)}, ${Math.round(y)})`).toEqual(HOME.filter(other => other !== name).sort());
     await page.getByRole('button', { name: '返回全景' }).click();
     await expect(labels(page)).toHaveCount(5);
     await settled(page);
@@ -87,21 +88,61 @@ test('首頁：名牌本身照常接收滑鼠與觸控，Tab 依序聚焦，Ente
   await expect(page).toHaveURL(/island=databases$/);
 });
 
-test('首頁：手指從名牌橫向拖 12 px 是轉動地圖，不會選取；放開在名牌旁邊的短按仍然會', async ({ page }) => {
-  test.skip(!phone(), '觸控操作（滑鼠的短距離拖曳在 candidate-integration.spec.ts）');
-  await load(page, MAPS[0]);
-  const box = (await labels(page).first().boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
-  const before = JSON.stringify(await uncovered(page));
+/** Fingers on the screen, through the browser's own touch handling: `down` and `move` give where each one is, `up` lifts the rest. */
+async function fingers(page: Page) {
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [{ x: at, y }] });
-  await touch('touchStart', x);
-  for (const moved of [4, 8, 12]) await touch('touchMove', x + moved);
-  await touch('touchEnd');
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd') => (...at: { x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at.map((point, id) => ({ ...point, id })) });
+  return { down: send('touchStart'), move: send('touchMove'), up: send('touchEnd') };
+}
+/** Nothing was chosen: every label is still there, and the address names no island. */
+async function nothingChosen(page: Page, what: string) {
   await settled(page);
-  await expect(labels(page)).toHaveCount(5);
-  expect(JSON.stringify(await uncovered(page))).not.toBe(before);
-  // A tap beside the pin, not on it: the browser hands it to the pin, 8 px away, and that is a tap and not a drag.
-  const now = (await labels(page).first().boundingBox())!;
-  await page.touchscreen.tap(now.x + now.width + 6, now.y + now.height / 2);
+  expect(await names(page), what).toEqual([...HOME].sort());
+  expect(new URL(page.url()).search, what).toBe('');
+}
+const places = async (page: Page) => JSON.stringify(await uncovered(page));
+
+test('首頁：從名牌橫向拖超過 6 px 是轉動地圖，不會選取；之後點名牌仍會選取', async ({ page }) => {
+  await load(page, MAPS[0]);
+  const touch = phone() ? await fingers(page) : undefined;
+  for (const far of [8, 12, 40]) {
+    const { x, y } = await middle(page, HOME[0]), before = await places(page), steps = [.25, .5, .75, 1].map(part => ({ x: x + far * part, y }));
+    if (touch) { await touch.down({ x, y }); for (const at of steps) await touch.move(at); await touch.up(); }
+    else { await page.mouse.move(x, y); await page.mouse.down(); for (const at of steps) await page.mouse.move(at.x, at.y); await page.mouse.up(); }
+    await nothingChosen(page, `拖 ${far} px`);
+    expect(await places(page), `拖 ${far} px 會轉動地圖`).not.toBe(before);
+  }
+  const { x, y } = await middle(page, HOME[0]);
+  if (phone()) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+  await expect(page).toHaveURL(/island=foundations$/);
+});
+
+test('首頁：按在名牌旁邊 6 px，瀏覽器把點擊移到名牌上，仍然會選取', async ({ page }) => {
+  test.skip(!phone(), '只有觸控會移動點擊的位置');
+  await load(page, MAPS[0]);
+  const box = (await labels(page).first().boundingBox())!;
+  await page.touchscreen.tap(box.x + box.width + 6, box.y + box.height / 2);
+  await expect(page).toHaveURL(/island=foundations$/);
+});
+
+// Finger A rests on the label or beside it while finger B moves away; then B is lifted first, A first, or both at once.
+for (const start of ['名牌', '名牌旁邊的陸地']) test(`首頁：一指在${start}上，雙指縮放後放開不會選取；之後點名牌仍會選取`, async ({ page }) => {
+  test.skip(!phone(), '觸控操作');
+  await load(page, MAPS[0]);
+  const touch = await fingers(page);
+  for (const lift of ['另一指先放開', '這一指先放開', '同時放開']) {
+    const before = await places(page);
+    const a = start === '名牌' ? await middle(page, HOME[0]) : (await uncovered(page)).find(point => point.name === HOME[0])!, b = (moved: number) => ({ x: a.x + 90 + moved, y: a.y });
+    await touch.down(a); await touch.down(a, b(0));
+    for (const moved of [10, 20, 30, 40]) await touch.move(a, b(moved));
+    if (lift === '另一指先放開') await touch.up(a); else if (lift === '這一指先放開') await touch.up(b(40));
+    await touch.up();
+    await nothingChosen(page, lift);
+    expect(await places(page), `${lift}：會縮放地圖`).not.toBe(before);
+    await page.getByRole('button', { name: '返回全景' }).click();
+    await settled(page);
+  }
+  const { x, y } = await middle(page, HOME[0]);
+  await page.touchscreen.tap(x, y);
   await expect(page).toHaveURL(/island=foundations$/);
 });
