@@ -54,15 +54,16 @@ for (const map of MAPS) {
   });
 }
 
-test('首頁：點名牌、點名牌旁邊的陸地，都選取那座島，不會選到別座', async ({ page }) => {
+// One test for each island, and one for each distance below: every redraw is slow on a runner without a graphics card.
+for (const name of HOME) test(`首頁：點${name.slice(2)}的名牌、點名牌旁邊的陸地，都選取那座島，不會選到別座`, async ({ page }) => {
   await load(page, MAPS[0]);
   expect((await uncovered(page)).map(point => point.name)).toEqual(HOME);
-  for (const name of HOME) for (const where of ['名牌', '旁邊的陸地']) {
+  for (const where of ['名牌', '旁邊的陸地']) {
     // Looked up each time: on a phone the page has scrolled a little after an island was open.
     const { x, y } = where === '名牌' ? await middle(page, name) : (await uncovered(page)).find(point => point.name === name)!;
     if (phone()) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
     // The chosen island's own label gives way; the other four stay.
-    await expect.poll(() => names(page), `${name}，${where} (${Math.round(x)}, ${Math.round(y)})`).toEqual(HOME.filter(other => other !== name).sort());
+    await expect.poll(() => names(page), `${where} (${Math.round(x)}, ${Math.round(y)})`).toEqual(HOME.filter(other => other !== name).sort());
     await page.getByRole('button', { name: '返回全景' }).click();
     await expect(labels(page)).toHaveCount(5);
     await settled(page);
@@ -102,18 +103,15 @@ async function nothingChosen(page: Page, what: string) {
 }
 const places = async (page: Page) => JSON.stringify(await uncovered(page));
 
-test('首頁：從名牌橫向拖超過 6 px 是轉動地圖，不會選取；之後點名牌仍會選取', async ({ page }) => {
+for (const far of [8, 12, 40]) test(`首頁：從名牌橫向拖 ${far} px（超過 6 px）是轉動地圖，不會選取；之後點名牌仍會選取`, async ({ page }) => {
   await load(page, MAPS[0]);
-  const touch = phone() ? await fingers(page) : undefined;
-  for (const far of [8, 12, 40]) {
-    const { x, y } = await middle(page, HOME[0]), before = await places(page), steps = [.25, .5, .75, 1].map(part => ({ x: x + far * part, y }));
-    if (touch) { await touch.down({ x, y }); for (const at of steps) await touch.move(at); await touch.up(); }
-    else { await page.mouse.move(x, y); await page.mouse.down(); for (const at of steps) await page.mouse.move(at.x, at.y); await page.mouse.up(); }
-    await nothingChosen(page, `拖 ${far} px`);
-    expect(await places(page), `拖 ${far} px 會轉動地圖`).not.toBe(before);
-  }
-  const { x, y } = await middle(page, HOME[0]);
-  if (phone()) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+  const { x, y } = await middle(page, HOME[0]), before = await places(page), steps = [.25, .5, .75, 1].map(part => ({ x: x + far * part, y }));
+  if (phone()) { const touch = await fingers(page); await touch.down({ x, y }); for (const at of steps) await touch.move(at); await touch.up(); }
+  else { await page.mouse.move(x, y); await page.mouse.down(); for (const at of steps) await page.mouse.move(at.x, at.y); await page.mouse.up(); }
+  await nothingChosen(page, `拖 ${far} px`);
+  expect(await places(page), `拖 ${far} px 會轉動地圖`).not.toBe(before);
+  const now = await middle(page, HOME[0]);
+  if (phone()) await page.touchscreen.tap(now.x, now.y); else await page.mouse.click(now.x, now.y);
   await expect(page).toHaveURL(/island=foundations$/);
 });
 
