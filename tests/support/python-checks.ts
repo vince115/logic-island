@@ -1,3 +1,4 @@
+import { DL06 } from './python-checks/DL06';
 import { ML02 } from './python-checks/ML02';
 import { ML03 } from './python-checks/ML03';
 import { ML04 } from './python-checks/ML04';
@@ -25,4 +26,4 @@ import { ML25 } from './python-checks/ML25';
  * Keyed "<lesson> <example>"; every example of such a lesson has an entry, with at least one assert. Never in the site.
  * One file per lesson, in python-checks/.
  */
-export const PYTHON_CHECKS: Record<string, string> = { ...ML02, ...ML03, ...ML04, ...ML05, ...ML07, ...ML08, ...ML09, ...ML10, ...ML12, ...ML13, ...ML14, ...ML15, ...ML16, ...ML17, ...ML18, ...ML20, ...ML21, ...ML22, ...ML23, ...ML25 };
+export const PYTHON_CHECKS: Record<string, string> = { ...DL06, ...ML02, ...ML03, ...ML04, ...ML05, ...ML07, ...ML08, ...ML09, ...ML10, ...ML12, ...ML13, ...ML14, ...ML15, ...ML16, ...ML17, ...ML18, ...ML20, ...ML21, ...ML22, ...ML23, ...ML25 };

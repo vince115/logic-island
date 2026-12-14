@@ -5,6 +5,12 @@ import { staticExport } from './src/lib/deploy/static-export';
 const nextConfig: NextConfig = {
   // INFRA-CF-01 (docs/planning/INFRA_CF_01.md): every page is prerendered, so the site can also be built as plain files.
   ...(staticExport() ? { output: 'export' as const } : {}),
+  // INFRA-CF-02 (docs/planning/INFRA_CF_02.md): part of the name of every hashed file (scripts, styles, fonts, wasm, workers).
+  // Leave it as it is. Until 2026-12-15 a 404 for such a file came with a one-year cache time, and Chromium browsers that got
+  // one during a deployment never ask for that name again: new names are what brings their lessons back. Removing the salt, or
+  // going back to an earlier value, brings the old names back, and the fault with them. Change it, to the date of the change,
+  // only when browsers hold wrong answers for the present names again: every visitor then downloads every file once more.
+  outputHashSalt: '2026-12-15',
   // T.3J (docs/exam-system/34): the private question bank is read from disk at build time, never shipped with a route.
   outputFileTracingExcludes: { '*': ['private/**'] },
   // FE-0 (W11, docs/curriculum/FE0_FRONTEND_CAPABILITY.md): the TypeScript library declarations the lesson pages' compiler

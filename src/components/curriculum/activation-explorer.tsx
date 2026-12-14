@@ -6,7 +6,7 @@ import { DEEPEST, throughLayers, type ActivationExplorer, type ActivationView } 
 import { activate, crossEntropy, scoresLoss, slopeOf, softmax, type Activation } from '@/lib/ml/net';
 import { exp, log10 } from '@/lib/ml/strict';
 import { Choose, ExplorerFrame, high, Legend, low, MARKERS, Plot, polyline, Range, W, within } from './ml-parts';
-import { ACTIVATION_LABEL } from './network-explorer';
+import { ACTIVATION_LABEL } from './net-parts';
 import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
 

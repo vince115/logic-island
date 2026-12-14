@@ -44,6 +44,10 @@ const LESSONS = [
   'DL01', // network explorer
   'DL02', // activation explorer
   'DL03', // surface explorer
+  'DL04', // graph explorer
+  'DL05', // backpropagation explorer
+  'DL06', // training explorer beside Python
+  'DL07', // training explorer: starts, layer sizes, clipping
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;
