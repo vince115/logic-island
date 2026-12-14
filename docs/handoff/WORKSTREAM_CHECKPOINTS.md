@@ -267,7 +267,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。coordinator 在 2026-12-14 把 CLD-3b 交給這條線，並決定 CLD08 的命名（CLD0_CLOUD_CAPABILITY §5）。
 - 分支與 worktree：`cld/3b-batch`，接在 `fix/text-tables`（#230）之後，worktree `dsy`。#230 合併後同步 main 再開 PR。批次 116 是深度學習的 DL04–DL07；117–120 由 coordinator 分給 GEN 線，所以這一批跳號。
 - 共用檔案：`lessons.ts`（CLD07 之後加一堂）、`units.ts`（新單元「供應商的服務對照」）、`index.ts`、`course-production.json`、`island-capabilities.json`、兩個進度文件、COURSE_INVENTORY。
-  - 測試清單：cloud、curriculum、sa、mis、ui、island-registry、route-contract 的快照。E2E：case-analysis、curriculum、navigation（後兩個只改註解）。
+  - 測試清單：cloud、curriculum、sa、mis、ui、island-registry、route-contract 的快照。E2E：case-analysis、curriculum、navigation（後兩個只改註解），以及共用的 `e2e/browser-input.ts`（WebKit 的空白鍵；Chromium 與 Firefox 的行為不變）。
 - 新發布的課：CLD08；課數 **＋1**。
 - 附上 E42 `terraform` 的規格草案（CLD0_E42_TERRAFORM.md），有三個決定等 coordinator 審閱；審閱前不實作。CLD09 起等 E42 與 E43。
 

@@ -79,12 +79,28 @@ export async function focusReady(control: Locator) {
 }
 
 /**
+ * WebKit does not count a space as part of a type-ahead: on macOS the key opens the menu, which is drawn outside the page,
+ * and the letters after it pick nothing (measured 2026-12-14: 「Cloud Run」 stays on 「Cloud DNS」; Chromium and Firefox go on
+ * to 「Cloud Run functions」). So typing cannot reach an option there when an earlier one starts with the same first word.
+ */
+const behindASpace = (select: Locator, typed: string, value: string) => typed.includes(' ') && [...typed].every(ch => US_PRINTABLE.test(ch)) ? select.evaluate((el, { word, value }) => {
+  const options = [...(el as HTMLSelectElement).options];
+  return options.slice(0, options.findIndex(o => o.value === value)).some(o => o.text.toLowerCase().startsWith(word));
+}, { word: typed.split(' ')[0].toLowerCase(), value }) : Promise.resolve(false);
+
+/**
  * Picks `value` in a focused select by typing `typed` (type-ahead). Where the engine has no key events for those
- * characters (see typeKeys), it sets the value with selectOption instead and records `keyboard-not-covered`, so the
- * rest of the test still runs and the report shows that this pick was not keyboard input.
+ * characters (see typeKeys), or typing cannot tell the option from an earlier one (behindASpace), it sets the value with
+ * selectOption instead and records `keyboard-not-covered`, so the rest of the test still runs and the report shows that
+ * this pick was not keyboard input.
  */
 export async function pickByTyping(page: Page, select: Locator, typed: string, value: string) {
   await focusReady(select);
+  if (engineOf(page) === 'webkit' && await behindASpace(select, typed, value)) {
+    notKeyboard(page, `type-ahead 「${typed}」 in a select (an earlier option starts with the same word, and the space is not typed into the type-ahead), set with selectOption`);
+    await select.selectOption(value);
+    return;
+  }
   const timed = engineOf(page) !== 'chromium', ago = timed ? await keysTypedAgo(select) : null;
   if (ago !== null && ago < TYPE_AHEAD_MS) await page.waitForTimeout(TYPE_AHEAD_MS - ago);
   if (await typeKeys(page, typed)) {

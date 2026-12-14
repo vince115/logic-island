@@ -384,7 +384,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 網址清單（`route-contract`）只多了 `aws-and-gcp-service-map`。
 - **實際畫面**：桌機 1440 px 與手機 320、375、390 px（Chromium 與 WebKit）、淺色與深色都載入過；沒有水平溢出、沒有露出的反引號與星號、沒有 console 錯誤。桌機與 375 px 的淺色截圖全部看過，深色看過「依需求選服務類型」一段；據此補上一句「受管就是 CLD07 的託管」。
   - 看截圖時發現全站的課文清單都沒有編號與項目符號，是既有問題，記在 KNOWN_ISSUES，這一批沒有改。
-@CHECK@
+- **完整檢查**（隔離副本，這台 Mac，#231 合併之前的樹，410 堂）：
+  - TypeScript 與 ESLint 通過（0 個錯誤、12 個既有的警告）；單元測試 298 個檔案、8,662 passed、0 failed；進度文件的一致性檢查通過。
+  - 開旗標的建置（456 頁）與發布前檢查通過；預設建置 442 頁。初始 JavaScript 和 409 堂時相同：首頁 221,388 B、課綱 207,155 B、數位設計區 204,128 B、課程頁 939,713 B。
+  - 課程相關的 E2E（24 個檔案）：手機 Chromium 587 passed、9 skipped，桌機 Chromium 588 passed、8 skipped，都沒有失敗。`text-tables.spec.ts` 在手機 WebKit、桌機 Firefox 與桌機 WebKit 93 passed。
+  - CLD08 的課文表格在手機 Chromium、手機 WebKit 與桌機 Firefox，四種寬度都沒有被擠的欄位。
+- **WebKit 先失敗一項，原因是瀏覽器的按鍵慣例**：CLD08 的配對練習有五個以「Cloud」開頭的選項，鍵盤逐字選取時要打到空白之後才分得出來。
+  - 用最小頁面量過：WebKit 的空白鍵不算逐字輸入的一部分（macOS 上是打開選單），之後的字母不會改變選到的項目；Chromium 與 Firefox 會繼續比對。
+  - `e2e/browser-input.ts` 的 `pickByTyping` 補上這種情況：改用 `selectOption`，並標註 `keyboard-not-covered`。條件是「前面有選項以同一個字開頭」，不是「失敗就換方法」；只影響 WebKit。
+  - 修正後 `case-analysis.spec.ts` 在手機 WebKit 93 passed、0 failed；只有 CLD08 的 4 個選項被標註，其他課的鍵盤覆蓋沒有減少。**這 4 個選項在 WebKit 沒有用鍵盤驗證過**；在 Safari 打開選單之後逐字選取，是系統畫的選單，自動測試操作不到。
 - 沒有涵蓋：真機、正式版的 Safari 與 Firefox、螢幕閱讀器、雲端專業人士審閱。
 
 ### 課文的表格：手機上不再把文字擠成一行一兩個字（2026-12-14，`fix/text-tables`，+0）
