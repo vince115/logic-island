@@ -34,24 +34,34 @@ export function lossOf(net: NetSpec, run: NetRun, t: readonly number[], loss: Lo
 }
 export const meanLoss = (net: NetSpec, rows: readonly Example[], loss: Loss) => rows.reduce((sum, r) => sum + lossOf(net, forward(net, r.x), r.t, loss), 0) / rows.length;
 
-export interface Backprop { run: NetRun; loss: number; /** The slope of the loss by what each neuron added up, layer by layer. */ signals: number[][]; gradient: Gradient }
-/** One forward pass, whose sums and answers are kept, and one back: each layer's signals come from the next layer's. `slip` leaves out the slopes of the hidden layers, the mistake a check by differences finds. */
-export function backprop(net: NetSpec, { x, t }: Example, loss: Loss, slip = false): Backprop {
-  const run = forward(net, x), { layers } = net, last = layers.length - 1, signals: number[][] = [];
-  signals[last] = run.layers[last].answers.map((a, i) => loss === 'entropy' ? run.output[i] - t[i] : 2 * (a - t[i]) * slopeOf(layers[last].activation, run.layers[last].sums[i]));
-  for (let l = last - 1; l >= 0; l--) signals[l] = run.layers[l].sums.map((z, i) => layers[l + 1].weights.reduce((sum, row, k) => sum + row[i] * signals[l + 1][k], 0) * (slip ? 1 : slopeOf(layers[l].activation, z)));
-  return { run, loss: lossOf(net, run, t, loss), signals, gradient: {
+/** What comes back through a network: the slope of some loss by what each neuron added up, by each weight, and by each input. */
+export interface Pull { signals: number[][]; gradient: Gradient; input: number[] }
+/** `signal` is the slope of the loss by what the last layer added up; whoever asks knows the loss. `slip` leaves out the slopes of the hidden layers, the mistake a check by differences finds. */
+export function pullBack({ layers }: NetSpec, x: readonly number[], run: NetRun, signal: number[], slip = false): Pull {
+  const last = layers.length - 1, signals: number[][] = [], into = (l: number, i: number) => layers[l].weights.reduce((sum, row, k) => sum + row[i] * signals[l][k], 0);
+  signals[last] = signal;
+  for (let l = last - 1; l >= 0; l--) signals[l] = run.layers[l].sums.map((z, i) => into(l + 1, i) * (slip ? 1 : slopeOf(layers[l].activation, z)));
+  return { signals, input: x.map((_, i) => into(0, i)), gradient: {
     weights: signals.map((s, l) => { const before = l ? run.layers[l - 1].answers : x; return s.map(d => before.map(a => d * a)); }), bias: signals.map(s => [...s]) } };
+}
+export interface Backprop { run: NetRun; loss: number; /** The slope of the loss by what each neuron added up, layer by layer. */ signals: number[][]; gradient: Gradient }
+/** One forward pass, whose sums and answers are kept, and one back: each layer's signals come from the next layer's. */
+export function backprop(net: NetSpec, { x, t }: Example, loss: Loss, slip = false): Backprop {
+  const run = forward(net, x), last = net.layers.length - 1;
+  const { signals, gradient } = pullBack(net, x, run, run.layers[last].answers.map((a, i) => loss === 'entropy' ? run.output[i] - t[i] : 2 * (a - t[i]) * slopeOf(net.layers[last].activation, run.layers[last].sums[i])), slip);
+  return { run, loss: lossOf(net, run, t, loss), signals, gradient };
 }
 /** The mean of the rows' gradients. */
 export function meanGradient(net: NetSpec, rows: readonly Example[], loss: Loss, slip = false): Gradient {
   if (!rows.length) throw new Error('needs a row');
-  const sum: Gradient = { weights: net.layers.map(l => l.weights.map(r => r.map(() => 0))), bias: net.layers.map(l => l.bias.map(() => 0)) };
-  for (const row of rows) {
-    const { gradient } = backprop(net, row, loss, slip);
-    gradient.weights.forEach((layer, l) => layer.forEach((w, i) => { w.forEach((g, j) => { sum.weights[l][i][j] += g; }); sum.bias[l][i] += gradient.bias[l][i]; }));
-  }
+  const sum = noGradient(net);
+  for (const row of rows) addGradient(sum, backprop(net, row, loss, slip).gradient);
   return scaled(sum, 1 / rows.length);
+}
+export const noGradient = (net: NetSpec): Gradient => ({ weights: net.layers.map(l => l.weights.map(r => r.map(() => 0))), bias: net.layers.map(l => l.bias.map(() => 0)) });
+/** Into `sum`, in place: a training adds up many. */
+export function addGradient(sum: Gradient, g: Gradient): void {
+  g.weights.forEach((layer, l) => layer.forEach((w, i) => { w.forEach((v, j) => { sum.weights[l][i][j] += v; }); sum.bias[l][i] += g.bias[l][i]; }));
 }
 export const scaled = (g: Gradient, by: number): Gradient => ({ weights: g.weights.map(l => l.map(r => r.map(v => v * by))), bias: g.bias.map(l => l.map(v => v * by)) });
 /** A new network, one step against the gradient. */

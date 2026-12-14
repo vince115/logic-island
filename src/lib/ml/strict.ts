@@ -51,6 +51,14 @@ export function gaussian(uniform: () => number): number {
   return sum;
 }
 
+/** A standard normal draw by Marsaglia's polar method: only +, −, ×, ÷, a square root and ln. It takes two uniform draws, or more when they fall outside the circle. */
+export function normal(uniform: () => number): number {
+  for (;;) {
+    const a = 2 * uniform() - 1, b = 2 * uniform() - 1, s = a * a + b * b;
+    if (s > 0 && s < 1) return a * Math.sqrt(-2 * log(s) / s);
+  }
+}
+
 const SCALES = [1, 10, 100, 1000, 10000, 100000, 1000000];
 export const MAX_DECIMALS = SCALES.length - 1;
 /** x rounded to `decimals` places (0…6), halves towards +∞. */
