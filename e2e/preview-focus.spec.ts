@@ -84,8 +84,17 @@ test('FE15，CPU 降速 6 倍：打完答案就用鍵盤按「檢查」，會開
   for (const name of moduleNames(exercise.starter))
     await box.getByRole('textbox', { name: `${exercise.title}：${name}`, exact: true }).fill(exercise.solution.modules![name], { timeout: 60_000 });
   await check.focus();
+  const pressed = Date.now();
   await page.keyboard.press('Enter');
-  await expect(box.getByText('全部通過。')).toBeVisible({ timeout: 6 * checkTime });
+  // Whatever the verdict is, it is written down with the time it took (the limits are the product's; nothing is judged by
+  // this number). Only 「全部通過」 is a pass: an unfinished check fails here like a wrong one, and says so.
+  // waitFor, not expect(…).toBeVisible(): until it holds, Playwright's expect takes an accessibility snapshot of the whole
+  // page at every look, on the thread the check needs. On this long page, slowed down 6 times, that alone made the check
+  // two to three times as long, and run out of its 6 s on GitHub (docs/handoff/TESTING_STATUS.md, FIX-CHECK-TURNS).
+  const verdict = box.getByText(/^(全部通過。|還沒通過：|沒有檢查完：\d+ 項)/);
+  await verdict.waitFor({ timeout: 6 * checkTime });
+  console.log(`FE15 檢查，CPU 降速 6 倍：按下後 ${Date.now() - pressed} ms ${await verdict.textContent()}`);
+  await expect(verdict).toHaveText('全部通過。');
   await expect(check).toBeFocused();
   expect((await seen(page)).taken).toEqual([]);
 });

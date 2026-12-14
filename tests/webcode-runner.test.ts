@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkTypeScript, libraryFileNames } from '@/lib/webcode/typescript-check';
 import { checkModules } from '@/lib/webcode/typescript-modules-check';
-import { checkWebExercise, HIDDEN_TIMEOUT_MESSAGE, judge, TIMEOUT_MESSAGE, TS_UNAVAILABLE, TS_UNAVAILABLE_MESSAGE, treeLines, webBehaviourProblems, webContentProblems, webDocument, WEB_SANDBOX, WEB_VIEWPORT, type WebCheck, type WebExercise, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
+import { checkWebExercise, HIDDEN_TIMEOUT_MESSAGE, judge, TIMEOUT_MESSAGE, TS_UNAVAILABLE, TS_UNAVAILABLE_MESSAGE, treeLines, webBehaviourProblems, webContentProblems, webDocument, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT, type WebCheck, type WebExercise, type WebFiles, type WebRun, type WebSetup, type WebStep } from '@/lib/webcode/lesson';
 import { HARNESS_ANCHOR, HARNESS_MODULES, moduleSupport } from '@/lib/webcode/modules-frame';
 import { HARNESS_STREAM } from '@/lib/webcode/stream-frame';
 import { reactRuntime } from '@/lib/webcode/react-runtime';
@@ -1633,6 +1633,55 @@ describe('a test runner in the frame (FE-3: W13)', () => {
     expect(report(loop)[0][2]).toEqual([['loops', 'fail', 'Error: 迴圈執行太久，已被停止（可能是不會結束的迴圈）（loop.test.ts 第 3 行）'], ['next', 'pass', '']]);
   }, 60_000);
 
+  inBrowser('a page that is slow to answer is not one that never does; a test that uses up its real time is marked as such, not as a failure (FIX-CHECK-TURNS)', async () => {
+    // Each hop is a task of its own that keeps the thread busy for 30 ms, as a slow device or a busy page does.
+    const hops = lines(
+      "import { expect, it } from 'vitest';",
+      'const hop = () => new Promise<void>(next => {',
+      '  const { port1, port2 } = new MessageChannel();',
+      '  port1.onmessage = () => { const end = performance.now() + 30; while (performance.now() < end) {} next(); };',
+      '  port2.postMessage(0);',
+      '});',
+      'const work = async (n: number) => { for (let i = 0; i < n; i++) await hop(); };');
+    const slow = await run({ 'slow.test.ts': `${hops}\nit('answers after 0.9 s', async () => { await work(30); expect(1).toBe(1); });` }, [...PASS, ...CAUGHT]);
+    expect(report(slow)).toEqual([['slow.test.ts', '', [['answers after 0.9 s', 'pass', '']]]]);
+    const late = await run({ 'late.test.ts': `${hops}\nit('a', async () => { await work(90); });\nit('b', async () => { await work(90); });\nit('c', () => { expect(1).toBe(2); });` }, [...PASS, ...CAUGHT]);
+    expect(late.tests!.files[0].tests).toEqual([
+      { name: 'a', state: 'fail', late: true, message: 'Error: Test timed out: still running after 2000 ms of real time' },
+      { name: 'b', state: 'fail', late: true, message: 'Error: Test timed out: still running after 2000 ms of real time' },
+      { name: 'c', state: 'fail', late: true, message: 'Not run: the tests used up their 4000 ms of real time' }]);
+    expect(judge([...PASS, ...CAUGHT], late.results).map(x => [x.ok, x.unfinished])).toEqual([[false, true], [false, true]]);
+  }, 60_000);
+
+  inBrowser('a test that waits is told apart from one that works: work in small slices is never taken for silence, and neither goes on for ever (FIX-CHECK-TURNS)', async () => {
+    // Work cut into tasks of 1 ms, as code that keeps a page responsive does: none of it is on the test's clock.
+    const slices = lines(
+      "import { expect, it } from 'vitest';",
+      'const slice = () => new Promise<void>(next => {',
+      '  const { port1, port2 } = new MessageChannel();',
+      '  port1.onmessage = () => { const end = performance.now() + 1; while (performance.now() < end) {} next(); };',
+      '  port2.postMessage(0);',
+      '});');
+    const one = async (name: string, body: string) => {
+      const started = Date.now(), r = await run({ 'a.test.ts': `${slices}\nit('${name}', ${body});\nit('runs after it', () => { expect(1).toBe(1); });` }, [...PASS, ...CAUGHT]);
+      expect(Date.now() - started).toBeLessThan(WEB_LIMITS.timeoutMs);
+      expect(r.tests!.files[0].tests[1]).toEqual({ name: 'runs after it', state: 'pass' });
+      return { test: r.tests!.files[0].tests[0], judged: judge([...PASS, ...CAUGHT], r.results).map(x => [x.ok, x.unfinished]) };
+    };
+    // Still at work after 1.5 s: it is waited for, and passes.
+    expect((await one('works', 'async () => { const end = performance.now() + 1500; while (performance.now() < end) await slice(); expect(1).toBe(1); }')).test).toEqual({ name: 'works', state: 'pass' });
+    // Reads that the browser does out of sight, for 0.3 s: the looks leave them time.
+    expect((await one('reads', "async () => { const end = performance.now() + 300; while (performance.now() < end) await new Blob(['x']).text(); expect(1).toBe(1); }")).test).toEqual({ name: 'reads', state: 'pass' });
+    // Nothing happens and nothing will: it is stopped, as a failure of the test, not as a slow device.
+    const silent = await one('waits', '() => new Promise<void>(() => {})');
+    expect(silent.test).toEqual({ name: 'waits', state: 'fail', message: 'Error: Test timed out: it waits for something that never happens (nothing is left on the clock: no timer, no waitFor)' });
+    expect(silent.judged).toEqual([[false, undefined], [true, undefined]]);
+    // At work without an end: it is stopped when its real time is used up. Whether it would have passed is not known.
+    const endless = await one('never ends', 'async () => { for (;;) await slice(); }');
+    expect(endless.test).toEqual({ name: 'never ends', state: 'fail', late: true, message: 'Error: Test timed out: still running after 2000 ms of real time' });
+    expect(endless.judged).toEqual([[false, true], [false, true]]);
+  }, 60_000);
+
   inBrowser('.skip and .only; a tests check by name and with a minimum', async () => {
     const test = lines(
       "import { describe, expect, it, test } from 'vitest';",
@@ -1982,18 +2031,18 @@ describe('isolation', () => {
     await expect(browser!.job(job)).rejects.toThrow(/timeout/);
     expect((await page({ html: '<p>x</p>' }, [{ check: 'count', selector: 'p', count: 1, label: 'p' }])).results[0].ok).toBe(true);
   });
-  // FIX-HYDRATION: a timeout is still a fail, and the 6 s limit is unchanged; the message names both causes (a program
+  // FIX-HYDRATION: a timeout never passes, and the 6 s limit is unchanged; the message names both causes (a program
   // that does not stop, or a device too busy at the time), and a hidden variant that timed out says so too.
   it('the timeout messages name the limit and both causes', () => {
     expect(TIMEOUT_MESSAGE).toBe('頁面沒有在 6 秒內完成載入與檢查。可能是程式停不下來（例如不會結束的迴圈），也可能是這台裝置當時太忙；確認程式會結束之後，再按一次「檢查」。');
-    expect(HIDDEN_TIMEOUT_MESSAGE).toBe('換了頁面資料之後，頁面沒有在 6 秒內完成載入與檢查，所以這項算未通過：可能是程式在這份資料下停不下來，也可能是這台裝置當時太忙。');
+    expect(HIDDEN_TIMEOUT_MESSAGE).toBe('換了頁面資料之後，頁面沒有在 6 秒內完成載入與檢查，所以這項沒有檢查完：可能是程式在這份資料下停不下來，也可能是這台裝置當時太忙。');
   });
-  it('a run that times out fails every check of the exercise with that reason, and its variants', async () => {
+  it('a run that times out passes no check of the exercise: each one is unfinished, with that reason, and so are its variants', async () => {
     const verdict = await checkWebExercise(greetExercise(), greetExercise().solution, () => Promise.reject(new Error('timeout')));
     expect(verdict.ok).toBe(false);
     expect(verdict.results.map(c => c.label)).toEqual(['按下之前是空的', '按下之後向輸入框裡的名字打招呼', '改了名字再按，招呼跟著改']);
-    expect(verdict.results.every(c => !c.ok && c.message === TIMEOUT_MESSAGE)).toBe(true);
-    expect(verdict.hidden).toEqual([{ title: '另一個預設名字', ok: false, message: HIDDEN_TIMEOUT_MESSAGE }]);
+    expect(verdict.results.every(c => !c.ok && c.unfinished && c.message === TIMEOUT_MESSAGE)).toBe(true);
+    expect(verdict.hidden).toEqual([{ title: '另一個預設名字', ok: false, unfinished: true, message: HIDDEN_TIMEOUT_MESSAGE }]);
   });
   it('a variant that times out says so; one that fails a check or cannot be compiled does not', async () => {
     const exercise = greetExercise(), shown = exercise.solution;
@@ -2001,14 +2050,14 @@ describe('isolation', () => {
     const answered = (steps: WebStep[], ok: boolean) => Promise.resolve({ results: steps.map(() => ({ ok })), console: [] } as unknown as WebRun);
     let n = 0;
     const timesOut = await checkWebExercise(exercise, shown, page => n++ === 0 ? answered(page.steps, true) : Promise.reject(new Error('timeout')));
-    expect(timesOut).toMatchObject({ ok: false, hidden: [{ ok: false, message: HIDDEN_TIMEOUT_MESSAGE }] });
-    expect(timesOut.results.every(c => c.ok)).toBe(true);
+    expect(timesOut).toMatchObject({ ok: false, hidden: [{ ok: false, unfinished: true, message: HIDDEN_TIMEOUT_MESSAGE }] });
+    expect(timesOut.results.every(c => c.ok && !c.unfinished)).toBe(true);
     n = 0;
     const fails = await checkWebExercise(exercise, shown, page => answered(page.steps, n++ === 0));
     expect(fails.results.every(c => c.ok)).toBe(true);
     expect(fails.hidden).toEqual([{ title: '另一個預設名字', ok: false }]);
     const noCompiler = await checkWebExercise(exercise, shown, () => Promise.reject(new Error(TS_UNAVAILABLE)));
-    expect(noCompiler.hidden).toEqual([{ title: '另一個預設名字', ok: false, message: TS_UNAVAILABLE_MESSAGE }]);
+    expect(noCompiler.hidden).toEqual([{ title: '另一個預設名字', ok: false, unfinished: true, message: TS_UNAVAILABLE_MESSAGE }]);
   });
 });
 
