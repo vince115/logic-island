@@ -397,7 +397,7 @@ test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${op
   await expect(main.getByRole('article', { name: /Docker 容器島/ }).locator('details')).toHaveCount(0);
   await expect(main.getByRole('article', { name: /DevOps 與 CI\/CD 島/ }).locator('details')).toHaveCount(0);
   await expect(main.getByRole('article', { name: /Kubernetes 與可靠性工程島/ }).locator('details')).toHaveCount(0);
-  // CLD-1: 雲端基礎設施島 is open with 2 of its 15 lessons (CLD-2: 5; CLD-3a: 7; CLD-3b: 8): its card says 部分開放 and leads to its syllabus, with no folded
+  // CLD-1: 雲端基礎設施島 is open with 2 of its 15 lessons (CLD-2: 5; CLD-3a: 7; CLD-3b: 8; CLD-4: 10): its card says 部分開放 and leads to its syllabus, with no folded
   // outline; no island of the region is planned any more.
   await expect(main.getByRole('article', { name: /雲端基礎設施島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /雲端基礎設施島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-cloud-infrastructure');
@@ -411,7 +411,8 @@ test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${op
   await expect(paths.filter({ hasText: '全端部署' })).toContainText(pathLine('K-fullstack-deployment', 62)); // FE-1: + FE01; FE-2: + FE05, FE06; FE-4: + FE10; CLD-1: + CLD01, CLD02; CLD-2: + CLD03 (all open)
   await expect(paths.filter({ hasText: '全端部署' })).not.toContainText('規劃中'); // CLD-2: fully open, so no planned tail
   await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText(pathLine('L-ai-infrastructure', 60)); // SA-1: + SA01; OPS-1: + OPS01, OPS02; CLD-1: + CLD01, CLD02; CLD-2: + one of CLD03
-  await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText(pathLine('M-cloud-devops-foundations', 48)); // CLD-1: + CLD01, CLD02; CLD-2: + two of CLD03–CLD05
+  await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText(pathLine('M-cloud-devops-foundations', 48)); // CLD-1: + CLD01, CLD02; CLD-2: + two of CLD03–CLD05; CLD-4: + CLD09, CLD10 (all open)
+  await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).not.toContainText('規劃中'); // CLD-4: fully open, so no planned tail
   // The sidebar: the region says its open count of 89 堂 and Docker 容器島 15 堂; all fifteen lessons are links under 入門, 中級 and 進階, no disabled row.
   const sidebar = page.locator('#site-sidebar');
   if (phone) { await page.getByRole('button', { name: '選單' }).click(); await expect(sidebar).toBeVisible(); }

@@ -1,7 +1,7 @@
 import { baseName, childrenOf, type FsState } from './fs';
 import { evaluate, UNKNOWN, type Scope, type Value } from './hcl-eval';
 import type { Diag } from './hcl-lex';
-import { loadConfig, problemsOf, scopeOf, type Config } from './tf-config';
+import { isConfigFile, loadConfig, problemsOf, scopeOf, type Config } from './tf-config';
 import { makePlan, refresh, type Plan } from './tf-plan';
 import { PROVIDER_SOURCE } from './tf-provider';
 import { lockedVersion, meets, pluginFile, readState, TERRAFORM_VERSION, type Reader, type StateResource, type TfState } from './tf-state';
@@ -50,7 +50,7 @@ export class Workspace {
 
   load(): Config {
     const files = new Map<string, string>();
-    for (const n of this.names.filter(x => x.endsWith('.tf'))) { const r = this.read(n); files.set(n, 'text' in r ? r.text : stop('Failed to read file', `The file "${n}" could not be read.`)); }
+    for (const n of this.names.filter(isConfigFile)) { const r = this.read(n); files.set(n, 'text' in r ? r.text : stop('Failed to read file', `The file "${n}" could not be read.`)); }
     const { config, diags } = loadConfig(files), wants = config.requiredVersion;
     this.config = config;
     this.check(diags);

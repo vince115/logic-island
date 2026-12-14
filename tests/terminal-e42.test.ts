@@ -150,6 +150,26 @@ describe('terraform fmt and validate', () => {
     expect(top('variable "k" {\n  sensitive = true\n}\n')[0]).toBe('Error: 模擬環境不支援 sensitive');
     expect(top('resorce "egret_vm" "x" {\n}\n')[0]).toBe('Error: Unsupported block type');
   });
+  it('refuses the JSON files that Terraform reads by itself, instead of leaving them out', () => {
+    // terraform.io: a module is a collection of .tf and .tf.json files; terraform.tfvars.json and *.auto.tfvars.json load by themselves.
+    const commands = ['terraform init', 'terraform validate', 'terraform plan', 'terraform apply -auto-approve', 'terraform destroy -auto-approve'];
+    const s = tf({ ...FILES, 'extra.tf.json': '{}' }, ...commands);
+    for (const [i, l] of s.log.entries()) {
+      expect(l.status, commands[i]).toBe(1);
+      expect(unbox(l.err).join(''), commands[i]).toBe('Error: 模擬環境不支援 extra.tf.json真正的 terraform 會把 .tf.json 和 .tf 一起當成設定讀取；模擬環境只讀 .tf。請改寫成 .tf 檔，或把它移出這個資料夾。');
+    }
+    for (const name of ['terraform.tfvars.json', 'a.auto.tfvars.json']) {
+      const v = tf({ ...FILES, [name]: '{ "type": "std-4" }' }, 'terraform init', 'terraform validate', 'terraform plan', 'terraform apply -auto-approve');
+      expect(v.log.map(l => l.status), name).toEqual([0, 0, 1, 1]);
+      for (const l of v.log.slice(2)) expect(unbox(l.err).join(''), name).toBe(`Error: 模擬環境不支援 ${name}真正的 terraform 讀得懂 JSON 的變數檔；模擬環境只讀 .tfvars。請改寫成 .tfvars 檔，或把它移出這個資料夾。`);
+    }
+  });
+  it('refuses a JSON file given with -var-file, and leaves alone the ones Terraform does not read', () => {
+    const s = tf({ ...FILES, 'prod.tfvars.json': '{ "type": "std-4" }', 'package.json': '{}' }, 'terraform init', 'terraform plan', 'terraform plan -var-file=prod.tfvars.json', 'terraform plan -var-file=no.tfvars.json');
+    expect(s.log.map(l => l.status)).toEqual([0, 0, 1, 1]);
+    expect(unbox(s.log[2].err)[0]).toBe('Error: 模擬環境不支援 prod.tfvars.json');
+    expect(unbox(s.log[3].err)).toEqual(['Error: Failed to read variables file', '', 'Given variables file no.tfvars.json does not exist.']);
+  });
 });
 
 describe('where a variable\'s value comes from', () => {
