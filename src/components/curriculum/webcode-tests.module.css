@@ -10,6 +10,7 @@
 .cases li[data-state='pass'] > .mark { color: var(--cur-ok); }
 .cases li[data-state='fail'] > .mark,
 .broken > .mark { color: var(--cur-bad); }
+.cases li[data-state='late'] > .mark,
 .cases li[data-state='skip'] > .mark { color: var(--cur-muted, var(--muted)); }
 .broken { margin: 4px 0 0 12px; }
 .message {

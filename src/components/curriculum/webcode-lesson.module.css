@@ -44,6 +44,8 @@
   color-scheme: light;
 }
 .room { min-width: 0; overflow: hidden; }
+/* On the frame's white page, in both themes. */
+.frame > .held { margin: 0; padding: 10px 14px; font-size: var(--text-sm); line-height: 1.6; color: #44526a; }
 .widths { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
 .widths button { min-height: 44px; min-width: 44px; padding: 2px 12px; cursor: pointer; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--panel); color: var(--text); font-size: var(--text-sm); }
 .widths button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
