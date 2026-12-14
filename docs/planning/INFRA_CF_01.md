@@ -152,6 +152,19 @@ Leak scan：上傳前對 `out/` 2,648 個文字檔比對 380 題未公開題目�
 - 未公開題庫比對：同一個 commit 的建置輸出 2,649 個文字檔，乾淨。
 - 未測：Safari 與手機真機、正式站的 WebKit 與 Firefox（測試站抽查過）。
 
+### 結案核對（2026-12-14，`05c3c617`）
+
+| 條件 | 結果 |
+|---|---|
+| 線上版本等於 main 的 commit | `/version.json` 是 `05c3c617`，environment `production`；deploy run 49251067228，version `0d2715f0-cf28-492d-84bb-3e9c6854dc76` |
+| 部署後檢查 | 35 個請求全部通過（canonical、sitemap、robots、安全標頭、未公開頁面與其資料的 404） |
+| 測試站 | `X-Robots-Tag: noindex` |
+| 私有題庫比對對得上部署版本 | 下載該次執行上傳的產物（不是重新建置）比對 380 題：2,665 個文字檔，乾淨。產物的檔案雜湊清單之 SHA-256：`85954bbdb5e4c0d0b8d2e81d5528aecc46f1bc291e342e3c2765927b2ee6ea9a`。隨機 40 個線上檔案與產物逐位元相同 |
+| main 的保護 | Ruleset 啟用，必要檢查只有 `gates`，沒有 bypass；Vercel 的狀態不是必要檢查 |
+| Vercel | 專案保留；`vercel.json` 停止自動部署。帳號封鎖期間每個 commit 仍有「Account is blocked」的失敗狀態，**所以設定是否生效還無法實測**。中斷原因未確認 |
+
+題庫比對的做法（產物保留 1 天，要在期限內做）：`gh run download <deploy run> -n site -D <空目錄>`，再以 `LOGIC_ISLAND_PRIVATE_BANK` 執行 `pnpm trials:leak-scan --dir <空目錄>`，記下 run、commit 與結果。共用程式、試煉或部署流程有改動，以及每個里程碑都要做。
+
 ## 9. 切換步驟
 
 1. 使用者確認測試站。
