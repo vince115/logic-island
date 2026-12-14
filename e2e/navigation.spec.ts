@@ -89,6 +89,22 @@ test('完整課綱開頭的簡介：Think · Visualize · Code，從 F01 開始�
   await expect(page).toHaveURL(`/curriculum/${F01.slug}`);
 });
 
+// 2026-12-14: the site had no icon, so every full browser logged a 404 for /favicon.ico (KNOWN_ISSUES); the small Chromium
+// these tests use does not ask for it by itself.
+test('網站圖示：首頁、課程頁與 404 頁都連到圖示，兩個檔案都讀得到，/favicon.ico 不再是 404', async ({ page, request }) => {
+  for (const path of ['/', `/curriculum/${F01.slug}`, '/nowhere']) {
+    await page.goto(path);
+    const icons = await page.locator('head link[rel="icon"]').evaluateAll(all => all.map(l => (l as HTMLLinkElement).getAttribute('href')!));
+    expect(icons.map(h => h.split('?')[0]).sort(), path).toEqual(['/favicon.ico', '/icon.svg']);
+    for (const href of icons) {
+      const res = await request.get(href);
+      expect(res.status(), href).toBe(200);
+      expect(res.headers()['content-type'], href).toMatch(href.startsWith('/icon.svg') ? /^image\/svg\+xml/ : /^image\/(x-icon|vnd\.microsoft\.icon)/);
+    }
+  }
+  expect((await request.get('/favicon.ico')).status()).toBe(200);
+});
+
 test('404 頁指向完整課綱與互動實驗島', async ({ page }) => {
   const res = await page.goto('/no-such-page');
   expect(res?.status()).toBe(404);
@@ -310,14 +326,19 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-ai-engineering');
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toContainText(`${openOn('ai-engineering')} 堂已開放`);
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).locator('details')).toHaveCount(0);
-  // ML-7c: 機器學習島 is complete with its 25 lessons, so its card says 已開放 (部分開放 from ML-1 until ML25); DL and AG stay planned (75 − 25 = 50 folded).
+  // ML-7c: 機器學習島 is complete with its 25 lessons, so its card says 已開放 (部分開放 from ML-1 until ML25).
   await expect(main.getByRole('article', { name: /機器學習島/ })).toContainText('已開放');
   await expect(main.getByRole('article', { name: /機器學習島/ })).not.toContainText('部分開放');
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-machine-learning');
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toContainText(`${openOn('machine-learning')} 堂已開放`);
   await expect(main.getByRole('article', { name: /機器學習島/ }).locator('details')).toHaveCount(0);
-  await expect(main.locator('article > div:first-child').getByText('規劃中', { exact: true })).toHaveCount(2);
-  await expect(main.locator('article details').getByText('規劃中', { exact: true })).toHaveCount(50);
+  // DL-1: 深度學習島 is open with 3 of its 25 lessons, the same way; AG stays planned (50 − 25 = 25 folded).
+  await expect(main.getByRole('article', { name: /深度學習島/ })).toContainText('部分開放');
+  await expect(main.getByRole('article', { name: /深度學習島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-deep-learning');
+  await expect(main.getByRole('article', { name: /深度學習島/ }).getByRole('link')).toContainText(`${openOn('deep-learning')} 堂已開放`);
+  await expect(main.getByRole('article', { name: /深度學習島/ }).locator('details')).toHaveCount(0);
+  await expect(main.locator('article > div:first-child').getByText('規劃中', { exact: true })).toHaveCount(1);
+  await expect(main.locator('article details').getByText('規劃中', { exact: true })).toHaveCount(25);
   await expect(main.locator('a[href^="/curriculum/"]')).toHaveCount(0);
   // The learning paths through the region, path J (AI 架構) among them, still 規劃中.
   const paths = main.locator('section[aria-labelledby="region-paths"] li');

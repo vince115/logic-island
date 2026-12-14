@@ -29,7 +29,7 @@ test('every published island\'s syllabus anchor exists on /curriculum and lands 
   // DSY-1 opened the design systems island, the design region's third (after IXD); CLD-1 the cloud infrastructure island,
   // between the server and DevOps islands.
   // ML-1 opened the machine learning island, between the AI foundations and large language models islands.
-  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
+  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'deep-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
   for (const island of published) {
     await page.goto(`/curriculum#island-${island.id}`);
     const heading = page.locator(`#island-${island.id}`);
@@ -110,8 +110,8 @@ test.describe('region map (flag on)', () => {
     // CLD-1 opened cloud-infrastructure, the systems region's last planned island.
     expect(islandsInRegion('sys').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
     expect(islandsInRegion('design').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
-    // ML-1 opened machine-learning, the AI region's example before: deep-learning (still planned) stands in for it.
-    for (const [region, island] of [['ai', 'deep-learning']] as const) {
+    // ML-1 opened machine-learning and DL-1 deep-learning, the AI region's examples before: ai-agents (still planned) stands in.
+    for (const [region, island] of [['ai', 'ai-agents']] as const) {
       expect(islandsInRegion(region).find(i => i.id === island)?.status, island).toBe('planned');
       await openRegion(page, `/world/${region}?island=${island}`);
       await expect(page.getByRole('region', { name: /地點$/ })).toHaveCount(0);

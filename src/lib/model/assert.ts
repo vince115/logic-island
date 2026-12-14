@@ -6,6 +6,7 @@ import { sameMultiplicity } from './multiplicity';
 import { kindLabel, normName, profileOf, quote, spaced } from './profiles';
 import { ruleFailures } from './rules';
 import { fragmentProblem, messageProblem, orderProblem, sequenceReference } from './sequence-assert';
+import { depthProblem } from './sitemap';
 import { runProblem, transitionProblem } from './state-assert';
 import type { ModelAssertion, ModelContext, ModelDiagram, ModelEdge, ModelExercise, ModelGroup, ModelMemberTerm, ModelNode, ModelTerm } from './types';
 
@@ -20,7 +21,7 @@ import type { ModelAssertion, ModelContext, ModelDiagram, ModelEdge, ModelExerci
  * reference's classes have and how many each class has, and the member bank's distractors become no-member checks.
  * MD4: messages, their order in a scenario and the fragments around them (sequence-assert.ts). MD5: a transition's
  * guard and action, and what a state machine does with a sequence of events (state-assert.ts). MD6: what a change
- * affects (impact.ts).
+ * affects (impact.ts). MD7: how deep a site map's page is (sitemap.ts).
  */
 
 const unit = (of: 'node' | 'edge' | 'group' | 'member', edge = '條') => of === 'edge' ? edge : '個';
@@ -137,6 +138,7 @@ function rawMessage(a: ModelAssertion, d: ModelDiagram, ctx: ModelContext): stri
     }
     case 'run': return runProblem(a, d);
     case 'impact': return impactProblem(a, d);
+    case 'depth': return depthProblem(a, d);
     case 'order': return orderProblem(a, d);
     case 'fragment': return fragmentProblem(a, d);
     case 'path': case 'no-path': {

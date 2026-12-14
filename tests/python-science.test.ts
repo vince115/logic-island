@@ -17,6 +17,8 @@ import { componentsFor, kept, pca, pcaDoubt, rebuiltUnits, shareDoubt } from '@/
 import { aucOf, averagePrecision, curveOf, fBeta, RATES, rankDoubt, rateOf, thresholdDoubt, type Scored } from '@/lib/ml/metrics';
 import { agglomerate, cut, dbscan, densityDoubt, hierarchyDoubt, kDistances, LINKAGES, type Linkage } from '@/lib/ml/density';
 import { derive, filterRanking, forwardPath, type FeatureStep } from '@/lib/ml/features';
+import { activate, forward, scoresLoss, slopeOf, softmax, type NetSpec } from '@/lib/ml/net';
+import { batchWalk, walk, type SurfaceSpec } from '@/lib/ml/surface';
 import { interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock } from './support/python-environment';
 import { runProcess } from './support/run-program';
 import { LIBSVM, libsvm, runScience, science } from './support/science-programs';
@@ -39,6 +41,54 @@ describe('the installed science environment', () => {
     const pinned = pinnedPython('science');
     if (process.env.CI) expect(said.python).toBe(pinned); else expect(said.python.startsWith(`${PYTHON_ENVIRONMENTS.science.python}.`), said.python).toBe(true);
   });
+});
+
+// ENG-DL1: the networks, activation functions, losses and descents of the deep-learning explorers against NumPy and SciPy.
+describe('the deep-learning engine agrees with NumPy and SciPy', () => {
+  const check = (engine: object, lines: string) => expect(run(`import json
+import numpy as np
+from scipy.special import expit, log_softmax, softmax
+from scipy.stats import norm
+
+engine = json.loads('${JSON.stringify(engine)}')
+same = lambda ours, theirs: np.testing.assert_allclose(ours, theirs, rtol=1e-12, atol=1e-14)
+${lines}
+print("agrees")
+`)).toBe('agrees\n');
+  science('the activation functions and their slopes', () => {
+    const z = Array.from({ length: 49 }, (_, i) => -6 + i / 4).filter(v => v !== 0), kinds = ['sigmoid', 'tanh', 'relu', 'gelu'] as const;
+    check({ z, ...Object.fromEntries(kinds.map(k => [k, [z.map(v => activate(k, v)), z.map(v => slopeOf(k, v))]])) }, `z = np.array(engine["z"])
+p = expit(z)
+for name, value, slope in [("sigmoid", p, p * (1 - p)), ("tanh", np.tanh(z), 1 / np.cosh(z) ** 2), ("relu", np.maximum(z, 0), (z > 0) * 1.0), ("gelu", z * norm.cdf(z), norm.cdf(z) + z * norm.pdf(z))]:
+    same(engine[name][0], value)
+    same(engine[name][1], slope)`);
+  }, PROGRAMS_MS);
+  science('softmax and cross-entropy, with large scores too', () => {
+    const scores = [[2, 1, -1], [0, 0, 0], [-8, 3.5, 9], [700, 710, 690]];
+    check({ scores, shares: scores.map(softmax), losses: scores.map(s => s.map((_, k) => scoresLoss(s, k))) }, `for scores, shares, losses in zip(engine["scores"], engine["shares"], engine["losses"]):
+    same(shares, softmax(scores))
+    same(losses, -log_softmax(scores))`);
+  }, PROGRAMS_MS);
+  science('a forward pass', () => {
+    const net: NetSpec = { inputs: ['x', 'y'], softmax: true, layers: [{ weights: [[0.5, -1], [2, 0.25], [-1, 1]], bias: [0.5, -1, 0], activation: 'tanh' }, { weights: [[1, 0, -2], [0.5, 1.5, 1]], bias: [0.25, -0.5], activation: 'identity' }] };
+    const at = [[2, 1], [-1.5, 0.25], [0, 0]];
+    check({ layers: net.layers, at, outputs: at.map(x => forward(net, x).output) }, `first, last = engine["layers"]
+hidden = np.tanh(np.array(engine["at"]) @ np.array(first["weights"]).T + first["bias"])
+same(engine["outputs"], softmax(hidden @ np.array(last["weights"]).T + last["bias"], axis=1))`);
+  }, PROGRAMS_MS);
+  science('a descent on a surface, and a line fitted on every row at once', () => {
+    const valley: SurfaceSpec = { axes: [{ name: 'a', min: -6, max: 6 }, { name: 'b', min: -3, max: 3 }], terms: [{ c: 0.5, i: 2 }, { c: 5, i: 0, j: 2 }] };
+    const xs = Array.from({ length: 20 }, (_, i) => i / 10), ys = xs.map((x, i) => 3 - 2 * x + (i % 3) / 4);
+    const path = walk(valley, [5, 2], 0.15, 30), line = batchWalk(xs, ys, { rate: 0.2, batch: 20, epochs: 40, seed: 1 });
+    check({ path: path.map(p => [...p.at, p.loss]), xs, ys, line: line.map(p => [p.slope, p.intercept, p.loss]) }, `at = np.array([5.0, 2.0])
+for a, b, loss in engine["path"]:
+    same([a, b, loss], [*at, at[0] ** 2 / 2 + 5 * at[1] ** 2])
+    at = at - 0.15 * at * [1, 10]
+X, y, w = np.column_stack([engine["xs"], np.ones(20)]), np.array(engine["ys"]), np.zeros(2)
+for slope, intercept, loss in engine["line"]:
+    same([slope, intercept, loss], [*w, np.mean((X @ w - y) ** 2)])
+    w = w - 0.2 * 2 / 20 * X.T @ (X @ w - y)`);
+  }, PROGRAMS_MS);
 });
 
 // ENG-ML2a: what the regression explorers compute in the browser is what scikit-learn computes from the same rows.

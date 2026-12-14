@@ -9,11 +9,12 @@
  * MD3 (class diagrams: members, multiplicities at both ends, the class grid, "MD3 實作紀錄") and MD4 (sequence diagrams:
  * lifelines, messages in order, combined fragments, scenarios, "MD4 實作紀錄") and MD5 (activity diagrams on the flow
  * core; state machines: events, guards, actions, ignored events, runs, the state table, "MD5 實作紀錄") and MD6
- * (architecture diagrams with layers, C4's context and container views, and what a change affects, "MD6 實作紀錄").
+ * (architecture diagrams with layers, C4's context and container views, and what a change affects, "MD6 實作紀錄") and MD7
+ * (site maps: pages as a tree, and how deep a page is, "MD7 實作紀錄").
  */
 
-/** The notations (MD1: use-case; MD2: bpmn, dfd; MD3: class; MD4: sequence; MD5: activity, state; MD6: component, architecture diagrams). */
-export const MODEL_NOTATIONS = ['use-case', 'bpmn', 'dfd', 'class', 'sequence', 'activity', 'state', 'component'] as const;
+/** The notations (MD1: use-case; MD2: bpmn, dfd; MD3: class; MD4: sequence; MD5: activity, state; MD6: component, architecture diagrams; MD7: sitemap). */
+export const MODEL_NOTATIONS = ['use-case', 'bpmn', 'dfd', 'class', 'sequence', 'activity', 'state', 'component', 'sitemap'] as const;
 export type ModelNotation = typeof MODEL_NOTATIONS[number];
 
 /** MD3: what a class holds: attributes and operations; an enumeration holds its values (`literal`). */
@@ -85,7 +86,8 @@ export type ModelRuleScope = 'standard' | 'lesson';
  * and the labelled messages it covers. MD5: edge may ask for a transition's `guard` and `action` ('' for none); run:
  * the state machine takes these events one by one and ends in the state named `ends`, or refuses the event number
  * `refuses` (from 1) after taking those before it (`hidden`: the sequence is not told when it fails). MD6: impact: a
- * change of the element `of` affects exactly the elements `is`, or none of `spares` (impact.ts: who depends on it).
+ * change of the element `of` affects exactly the elements `is`, or none of `spares` (impact.ts: who depends on it). MD7: depth: a site
+ * map's page is on the level `is`, or no deeper than `max` (from 1, the page at the top).
  */
 export type ModelAssertion = { id: string; label: string; hint?: string } & (
   | { check: 'node'; name: string; kind?: string; in?: string }
@@ -103,6 +105,7 @@ export type ModelAssertion = { id: string; label: string; hint?: string } & (
   | { check: 'fragment'; kind: string; parts: readonly { guard: string; messages?: readonly string[] }[] }
   | { check: 'run'; events: readonly ModelEvent[]; ends?: string; refuses?: number; hidden?: boolean }
   | { check: 'impact'; of: string; is?: readonly string[]; spares?: readonly string[] }
+  | { check: 'depth'; name: string; is?: number; max?: number }
 );
 export type ModelAssertionKind = ModelAssertion['check'];
 

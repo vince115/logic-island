@@ -6,6 +6,7 @@ import { checkList, checkModel, fixedContext, type ModelCheck } from '@/lib/mode
 import { kindLabel, normName, PROFILES, quote, spaced } from '@/lib/model/profiles';
 import { lifelineText } from '@/lib/model/sequence';
 import { keepMessages } from '@/lib/model/sequence-edit';
+import { placeUnder, removePage } from '@/lib/model/sitemap-edit';
 import type { ModelDiagram, ModelExercise, ModelGroup } from '@/lib/model/types';
 import { HydrationGate } from './hydration-gate';
 import { ModelDiagramView, ModelLegend } from './model-diagram';
@@ -13,6 +14,7 @@ import { KindSelect, kindsOf, MemberForm, MemberList, nextId, offeredKinds } fro
 import { GroupMove } from './model-editor-component';
 import { RelationParts } from './model-editor-edges';
 import { SequenceParts } from './model-editor-sequence';
+import { leftBehind, NewPageAbove, newPageAbove, PageAbove } from './model-editor-sitemap';
 import { IgnoredEvents } from './model-editor-state';
 import { SequencePlayer } from './model-sequence-player';
 import { StatePlayer } from './model-state-player';
@@ -33,7 +35,8 @@ import styles from './model-editor.module.css';
  * MD4 (model-editor-sequence.tsx): messages in order and the fragments around them take the place of relationships.
  * MD5: the relationships are model-editor-edges.tsx; model-editor-state.tsx has a transition's guard and action and the
  * events a state ignores. MD6: an architecture's kinds are only those the exercise's terms may be, and its layers move
- * up and down (model-editor-component.tsx).
+ * up and down (model-editor-component.tsx). MD7 (model-editor-sitemap.tsx): a site map's pages each choose the page
+ * above them, in place of the relationships.
  */
 
 /** The exercise's diagrams are plain data: a copy, so editing never touches the lesson's own. */
@@ -84,6 +87,7 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
   const groupText = (g: ModelGroup) => `在${kindLabel(p, g.kind)}${quote(g.name)}內`;
   const outsideText = (kind: string) => `不在任何${[...new Set((within(kind) ? [within(kind)!] : Object.keys(p.groups).filter(k => elementKinds.includes(k))).map(k => kindLabel(p, k)))].join('或')}裡`;
   const places = p.placeOnAdd ? holders(addKind) : [];
+  const above = newPageAbove(diagram, addWhere);
   const place = addWhere === '' ? undefined : places.find(g => g.id === addWhere) ?? (Object.hasOwn(p.groups, addKind) || p.insideByDefault.includes(addKind) ? places[0] : undefined);
   function addElement() {
     if (!term) return;
@@ -91,6 +95,9 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
     if (Object.hasOwn(p.groups, addKind)) {
       const g: ModelGroup = { id: nextId('g', groups), kind: addKind, name: term.name, ...place ? { in: place.id } : {} };
       change({ ...diagram, groups: [...groups, g] }, `已新增${kind}${quote(term.name)}${place ? `（${groupText(place)}）` : ''}。`, `row:${g.id}`);
+    } else if (diagram.notation === 'sitemap') {
+      const n = { id: nextId('n', diagram.nodes), kind: addKind, name: term.name };
+      change(placeUnder({ ...diagram, nodes: [...diagram.nodes, n] }, n.id, above), `已新增${kind}${quote(term.name)}，${above ? `上一層是${quote(diagram.nodes.find(x => x.id === above)!.name)}` : '還沒有上一層'}。`, `row:${n.id}`);
     } else {
       const holder = p.placeOnAdd ? place : p.insideByDefault.includes(addKind) ? groups[0] : undefined;
       const n = { id: nextId('n', diagram.nodes), kind: addKind, name: term.name, ...holder ? { in: holder.id } : {}, ...addKind === 'lifeline' && term.type ? { type: term.type } : {} };
@@ -107,6 +114,8 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
     if (row.group) {
       change({ ...diagram, groups: groups.filter(g => g.id !== rowId).map(g => g.in === rowId ? { id: g.id, kind: g.kind, name: g.name } : g), nodes: diagram.nodes.map(n => n.in === rowId ? { id: n.id, kind: n.kind, name: n.name } : n) },
         `已刪除${kindLabel(p, row.kind)}${quote(row.name)}，原本在裡面的元素移到外面。`, focus);
+    } else if (diagram.notation === 'sitemap') {
+      change(removePage(diagram, rowId), `已刪除${kindLabel(p, row.kind)}${quote(row.name)}${leftBehind(diagram, rowId)}。`, focus);
     } else {
       const lost = diagram.edges.filter(e => e.from === rowId || e.to === rowId).length;
       change(keepMessages({ ...diagram, nodes: diagram.nodes.filter(n => n.id !== rowId), ...diagram.ignores ? { ignores: diagram.ignores.filter(x => x.node !== rowId) } : {} }, e => e.from !== rowId && e.to !== rowId),
@@ -140,7 +149,7 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
       <summary>檢查的項目（{list.length}）</summary>
       <ul className={activities.results} aria-label="檢查的項目">{list.map(x => <li key={x.id}>{x.label}</li>)}</ul>
       {notes.length > 0 && <>
-        <p className={base.muted}>標明「本課的規則」的，是本站為了教學與自動檢查而加上的限制，比 {p.standard} 本身的規定嚴格，不是所有場合都必須遵守：</p>
+        <p className={base.muted}>標明「本課的規則」的，是本站為了教學與自動檢查而加上的限制，{spaced(`比${p.standard}本身的規定嚴格`)}，不是所有場合都必須遵守：</p>
         <ul className={activities.results}>{notes.map(x => <li key={x.id}>{x.label}：{x.note}</li>)}</ul>
       </>}
     </details>
@@ -162,6 +171,7 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
             {places.map(g => <option key={g.id} value={g.id}>{groupText(g)}</option>)}
             <option value="">{outsideText(addKind)}</option>
           </select></label>}
+        <NewPageAbove diagram={diagram} value={above} onChange={setAddWhere}/>
         <button type="button" className={styles.button} onClick={addElement} disabled={!term}><Plus size={16} aria-hidden/>新增元素</button>
       </fieldset>
       <MemberForm exercise={exercise} diagram={diagram} change={change}/>
@@ -171,7 +181,7 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
         const group = r.group ? groups.find(g => g.id === r.id) : undefined, pools = group && within(group.kind) ? holders(group.kind) : [];
         // An element's places: its notation's holders (and wherever it already is).
         const nodePlaces = node ? groups.filter(g => holders(node.kind).includes(g) || g.id === node.in) : [];
-        const placed = nodePlaces.length > 0 || pools.length > 0 || (!!node && kindsOf(exercise, diagram, node).length > 0);
+        const placed = diagram.notation === 'sitemap' || nodePlaces.length > 0 || pools.length > 0 || (!!node && kindsOf(exercise, diagram, node).length > 0);
         return <li key={r.id}><fieldset className={activities.term} data-ok={result ? !bad : undefined}>
           <legend>{kindLabel(p, r.kind)}：{node ? lifelineText(node) : r.name}</legend>
           {node && <MemberList exercise={exercise} diagram={diagram} node={node} change={change}/>}
@@ -188,6 +198,7 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
                 {pools.map(g => <option key={g.id} value={g.id}>{groupText(g)}</option>)}
                 <option value="">{outsideText(group.kind)}</option>
               </select></label>}
+            {node && <PageAbove diagram={diagram} node={node} change={change}/>}
             {group && <GroupMove diagram={diagram} group={group} change={change}/>}
             <button type="button" className={styles.button} data-focus={placed ? undefined : `row:${r.id}`} aria-label={`刪除元素：${r.name}`} onClick={() => removeElement(r.id)}>
               <Trash2 size={16} aria-hidden/>刪除</button>
@@ -197,7 +208,7 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
       })}</ul>
     </section>
 
-    {p.layout === 'sequence' ? <SequenceParts exercise={exercise} diagram={diagram} change={change} violations={violations} checked={!!result} id={id}/> : <RelationParts exercise={exercise} diagram={diagram} change={change} violations={violations} checked={!!result} id={id}/>}
+    {p.layout === 'sequence' ? <SequenceParts exercise={exercise} diagram={diagram} change={change} violations={violations} checked={!!result} id={id}/> : diagram.notation !== 'sitemap' && <RelationParts exercise={exercise} diagram={diagram} change={change} violations={violations} checked={!!result} id={id}/>}
 
     <p className="visually-hidden" aria-live="polite">{said}</p>
     {preview}

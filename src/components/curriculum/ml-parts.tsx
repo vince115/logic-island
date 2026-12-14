@@ -26,6 +26,8 @@ export function Choose({ label, value, options, set }: { label: string; value: s
 }
 export const asOptions = (columns: readonly MlColumn[]) => columns.map(c => ({ id: c.id, label: named(c) }));
 
+/** A name in the middle of a sentence: one in Latin letters stands between spaces, one in Chinese does not. */
+export const within = (name: string) => /^[\x21-\x7e]/.test(name) ? ` ${name} ` : name;
 export function Seed({ seed, set, label = '切分的亂數種子' }: { seed: number; set: (seed: number) => void; label?: string }) {
   const id = useId(), [text, setText] = useState(String(seed)), good = (t: string) => /^\d+$/.test(t.trim()) && isSeed(Number(t));
   return <div className={styles.control}><label htmlFor={id}>{label}</label>
@@ -73,19 +75,19 @@ export const ExplorerGate = ({ bare, children }: { bare?: boolean; children: Rea
 /** One view that has no controls of its own: a summary, or a table short enough to show whole. */
 export const isBare = (dataset: MlDataset, views: readonly string[]) => views.length === 1 && (views[0] === 'summary' || views[0] === 'table' && rowsOf(dataset).length <= FIRST_ROWS);
 
-/** A regression, classification or naive Bayes explorer around its open view: what it is, the data's note, the views, and a way back to the lesson's settings. */
+/** An explorer around its open view: what it is, the data's note (ENG-DL1: if it has any data), the views, and a way back to the lesson's settings. */
 export function ExplorerFrame<V extends string>({ kind, title, description, dataset, fresh, views, labels, view, setView, restore, children }:
-  { kind: string; title: string; description: string; dataset: MlDataset; fresh?: string[]; views: V[]; labels: Record<V, string>; view: V; setView: (v: V) => void; restore: () => void; children: React.ReactNode }) {
+  { kind: string; title: string; description: string; dataset?: MlDataset; fresh?: string[]; views: V[]; labels: Record<V, string>; view: V; setView: (v: V) => void; restore: () => void; children: React.ReactNode }) {
   const [restored, setRestored] = useState(0);
   return <div className={base.example} data-ml-explorer={kind}>
     <h3>{title}</h3>
     <p className={base.muted}><Rich text={description}/></p>
-    <p className={styles.illustrative}><strong>{dataset.title}</strong>：<Rich text={dataset.note}/>共 {rowsOf(dataset).length} 列、{dataset.columns.length} 欄。{ILLUSTRATIVE}</p>
+    {dataset && <p className={styles.illustrative}><strong>{dataset.title}</strong>：<Rich text={dataset.note}/>共 {rowsOf(dataset).length} 列、{dataset.columns.length} 欄。{ILLUSTRATIVE}</p>}
     <ExplorerGate>
       {views.length > 1 && <div className={styles.views} role="group" aria-label="檢視方式">
         {views.map(v => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>{labels[v]}</button>)}
       </div>}
-      {view === 'table' ? <TableView dataset={dataset} fresh={fresh}/> : <div key={restored}>
+      {view === 'table' && dataset ? <TableView dataset={dataset} fresh={fresh}/> : <div key={restored}>
         {children}
         <div className={base.vizControls}><button type="button" onClick={() => { restore(); setRestored(n => n + 1); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
       </div>}

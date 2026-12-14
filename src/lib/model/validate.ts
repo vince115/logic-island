@@ -8,6 +8,7 @@ import { alwaysRules, isRuleOf, optionalRules, ruleDef, ruleFailures } from './r
 import { MODEL_LIMITS, MODEL_NOTATIONS, type ModelAssertion, type ModelContext, type ModelDiagram, type ModelDiagramExample, type ModelExercise, type ModelLessonContent, type ModelTerm } from './types';
 import { bankProblems, classProblems } from './validate-class';
 import { fixedNotations, sequenceAssertionProblems, sequenceExerciseProblems, sequenceProblems } from './validate-sequence';
+import { sitemapExerciseProblems } from './validate-sitemap';
 import { runAssertionProblems, stateExerciseProblems, stateProblems, transitionAssertionProblems } from './validate-state';
 
 /*
@@ -26,7 +27,8 @@ import { runAssertionProblems, stateExerciseProblems, stateProblems, transitionA
  * and scenarios of sequence diagrams (validate-sequence.ts); a sequence diagram may be fixed beside a class diagram, and
  * the other way round. MD5: a state machine's events, guards, actions and ignored events, and the runs an exercise
  * checks (validate-state.ts); a state machine example may say `play`. MD6: C4's views, the context diagram a container
- * diagram opens, and what a change affects (validate-component.ts).
+ * diagram opens, and what a change affects (validate-component.ts). MD7: the level a check asks of a site map's page,
+ * and maps the editor can draw (validate-sitemap.ts).
  */
 
 function diagramProblems(d: ModelDiagram, where: string): string[] {
@@ -162,6 +164,11 @@ function assertionProblems(c: ModelAssertion, e: ModelExercise, fail: (what: str
       break;
     case 'run': runAssertionProblems(c, e, what => fail(`${at}${what}`)); break;
     case 'impact': impactAssertionProblems(c, e, what => fail(`${at}${what}`)); break;
+    case 'depth':
+      if (e.solution.notation !== 'sitemap') { fail(`${at}: only a site map has levels`); break; }
+      term(c.name);
+      if ((c.is === undefined) === (c.max === undefined) || !Number.isInteger(c.is ?? c.max) || (c.is ?? c.max)! < 1) fail(`${at} needs one level, is or max: a whole number from 1`);
+      break;
     case 'order': case 'fragment': sequenceAssertionProblems(c, e, p, what => fail(`${at}${what}`)); break;
     case 'path': case 'no-path':
       if (!p.pathEdges?.length) { fail(`${at}: the ${e.solution.notation} notation has no flows to follow`); break; }
@@ -212,6 +219,7 @@ function exerciseProblems(e: ModelExercise): string[] {
   bankProblems(e, diagrams, p, fail);
   sequenceExerciseProblems(e, diagrams, p, fail);
   stateExerciseProblems(e, diagrams, fail);
+  sitemapExerciseProblems(e, fail);
   if ((e.alternatives?.length ?? 0) > MODEL_LIMITS.alternatives) fail(`has more than ${MODEL_LIMITS.alternatives} alternatives`);
   const rules = e.rules ?? [];
   for (const id of rules) if (!optionalRules(notation).includes(id)) fail(`turns on ${id}, which is not an optional rule of the ${notation} notation`);
