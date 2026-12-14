@@ -325,10 +325,16 @@
   border-radius: 4px;
   padding: 0 4px;
 }
+/* Tailwind's reset takes the marks of every list away (LIST-MARKERS, 2026-12-14). A numbered list has room for 「10.」. */
 .list {
   font-size: var(--text-md);
   line-height: 1.85;
   padding-left: 22px;
+  list-style: disc;
+}
+ol.list {
+  padding-left: 30px;
+  list-style: decimal;
 }
 .concepts {
   display: flex;
