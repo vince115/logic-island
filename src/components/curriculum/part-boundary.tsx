@@ -1,0 +1,32 @@
+'use client';
+
+import { Component, type ComponentType, type ReactNode } from 'react';
+import styles from './curriculum.module.css';
+
+/*
+ * PART-FAILURE (2026-12-15): an explorer, an editor or a checker of a lesson comes in a file of its own (dynamic()). When
+ * that file did not arrive, React had nobody to tell and Next's error page took the place of the whole lesson. Every such
+ * part is now wrapped with alone(): it fails alone, and says so where it would have been, with a way to try again.
+ *
+ * It adds no element to the page. The server's HTML of the part stays until its file is known to be missing. A Suspense
+ * boundary (as the case boards have, case-lazy.tsx) would also keep the rest of the page from being drawn again then, but
+ * the server sends what is in one apart from the page, and without JavaScript the part would not be seen at all.
+ *
+ * dynamic() stays where it is, with its import(): Next reads the two together to know which files a page needs.
+ * tests/part-boundary.test.tsx keeps every dynamic() of a lesson inside alone(), or with an answer of its own to a
+ * failure: import(…).then(m => m.Part, () => PartFailed).
+ */
+export const PART_FAILED = '這個部分沒有載入成功（可能是網路中斷），課文與這一課的其他部分照常可以使用。';
+
+/** What stands in the place of a part that did not arrive. */
+export const PartFailed = () => <div role="alert" className={styles.vizControls}><p>{PART_FAILED}</p>
+  <button type="button" className={styles.secondaryButton} onClick={() => window.location.reload()}>重新整理頁面</button></div>;
+
+class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? <PartFailed/> : this.props.children; }
+}
+
+/** The same part, which takes nothing else with it when it fails. */
+export const alone = <P extends object>(Part: ComponentType<P>): ComponentType<P> => function Alone(props: P) { return <Boundary><Part {...props}/></Boundary>; };

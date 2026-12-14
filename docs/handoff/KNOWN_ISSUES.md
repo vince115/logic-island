@@ -56,6 +56,8 @@
 
 ## P2：可延後但需有記錄
 
+- （2026-12-15，PART-FAILURE，**`fix/part-failure` 已修正**，等合併）課程頁的探索器、編輯器或檢查器各有自己的程式檔。其中一個沒有載入（網路中斷，或部署後舊檔已不在）時，整頁變成 Next 的英文錯誤頁「This page couldn’t load」，課文也看不到。把 417 堂課分開載入的 67 個檔案逐一攔下，有 43 個會這樣，影響 110 堂（ML 25、DB 20、UI 15、IXD 12、SA 11、DSY 8、DL 7、UX 5、MIS 3、GEN 3、CLD 1）。修正後只有那個部分說明，並有「重新整理頁面」。見 [TESTING_STATUS](TESTING_STATUS.md) 的 PART-FAILURE。
+  - 沒有測：WebKit（Playwright 攔不住已預先載入的檔案）、Firefox、真機。首頁與 3D 地圖的分開載入檔案不在這次範圍。
 - （2026-12-12，issue #36，**2026-12-14 已修正**，等 main 的完整 E2E 連續通過後再關閉 issue）3D 地圖的 E2E 在 GitHub runner 上失敗。原因是 runner 用軟體繪圖（每秒約 7–9 格）與測試寫法，地圖本身沒有變慢，見 [TESTING_STATUS](TESTING_STATUS.md) 的 issue #36。
   - 已修正：候選頁的截圖比對、旋轉中點名牌、超時的長測試（包括 P1-32 那一項），以及 `hex-camera.spec.ts` 裡超時或接近上限的測試。
   - 轉速與每秒格數改成兩層檢查（使用者批准）：CI 驗證計算與每一格轉的角度，每秒格數與真實時間的轉速在 Mac 的顯示卡上量。CI 因此不會發現每秒格數變低，要靠 3D 相關的 PR 附上 Mac 紀錄。
