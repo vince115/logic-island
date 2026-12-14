@@ -29,6 +29,7 @@ const ask = async (method, url, agent) => { const a = await once(method, url, ag
 const visit = async f => { const agent = new lib.Agent({ keepAlive: true, maxSockets: 1 }); try { return await f(agent); } finally { agent.destroy(); } };
 const named = html => [...new Set([...html.matchAll(/\/_next\/static\/[\w./~-]+\.(?:js|css)/g)].map(m => m[0]))];
 const missing = async (files, agent) => { const out = []; for (const f of files) { const { status } = await ask('HEAD', f, agent); if (status !== 200) out.push(`${f}: ${status}`); } return out; };
+// The three manifests in the folder of the build id are never loaded by this site's pages (INFRA_CF_02.md §4).
 const real = files => files.filter(f => !f.endsWith('Manifest.js')).map(f => `/${f}`), next = real(own.next), differ = new Set([...own.online, ...own.next].map(f => `/${f}`));
 const start = Date.now(), since = t => (Date.now() - t) / 1000;
 
