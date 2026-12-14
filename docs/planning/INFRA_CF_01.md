@@ -1,7 +1,7 @@
 # INFRA-CF-01：把部署移到 Cloudflare
 
 - 日期：2026-12-12。分支：`infra/cloudflare-migration`，以 main `1ecb2b2d`（396 課）為基準。負責：Coordinator。
-- 狀態：使用者 2026-12-12 批准採用 Workers Static Assets；#216 已合併（`1ab7df2d`）。正式站尚未部署。沒有修改 DNS、沒有刪除 Vercel 專案、沒有開通付費服務。
+- 狀態：使用者 2026-12-12 批准採用 Workers Static Assets；#216 已合併（`1ab7df2d`）。正式站 2026-12-14 上線（`98f9041c`）：https://logic-island.vince115.workers.dev 。沒有修改 DNS、沒有刪除 Vercel 專案、沒有開通付費服務。
 - 測試站：<https://logic-island-staging.vince115.workers.dev>（回應帶 `X-Robots-Tag: noindex`）。
 
 ## 1. 為什麼
@@ -99,7 +99,7 @@ SEO：正式站的建置知道自己的網址（`LOGIC_ISLAND_SITE_ORIGIN`），
 | 每個 PR | `trials-ci`（不變） | GitHub |
 | 每次合併 | 完整 E2E（不變） | GitHub |
 | 交付新課 | 新課與共用引擎的掃描 | 各線的本機建置 |
-| 每次部署 | smoke（29 個請求）＋受影響課程 | 正式站，Coordinator |
+| 每次部署 | smoke（35 個請求）＋受影響課程 | 正式站，Coordinator |
 | 里程碑或共用元件大改 | 全站掃描 | 先在本機建置；正式站最多一次，Coordinator |
 
 三條線不自行掃描線上網站。每次驗收記錄請求數、傳輸量與時間。測試涵蓋範圍沒有減少，只是改在不計費的地方跑。
@@ -142,6 +142,16 @@ Leak scan：上傳前對 `out/` 2,648 個文字檔比對 380 題未公開題目�
 
 更新與回滾演練：增量部署約 9 秒、回滾約 2 秒，前後以 `version.json` 確認。
 
+### 正式站（2026-12-14，`98f9041c`）
+
+由 GitHub Actions 部署（run 49230203668，version `c0266c8d-2461-43e1-a7e2-4e8ebd790aff`）；同一個 workflow 先部署測試站通過。
+
+- smoke：35 個請求、4.5 MB，全部通過。
+- 全站掃描：sitemap 的 417 頁加 13 個未公開路由，Chromium 桌機亮色與手機深色各一次。417 頁 200（含 396 課全部）、13 個 404；沒有水平溢出或自行捲動；深色模式每頁生效；課程頁的 console 錯誤只有已登錄的 4 課。
+- 互動測試（18 個檔案、958 項）：929 通過、18 失敗、11 略過。失敗都不是網站問題：8 項是上面說的攔截網路測試，等待放寬到 30 秒（臨時設定，未提交）後全部通過；10 項是 `device-tool.spec.ts`，它測的是本機量測用的 proxy，只支援 http，不該對線上網站執行。
+- 未公開題庫比對：同一個 commit 的建置輸出 2,649 個文字檔，乾淨。
+- 未測：Safari 與手機真機、正式站的 WebKit 與 Firefox（測試站抽查過）。
+
 ## 9. 切換步驟
 
 1. 使用者確認測試站。
@@ -149,7 +159,8 @@ Leak scan：上傳前對 `out/` 2,648 個文字檔比對 380 題未公開題目�
 3. 使用者設定第 5 節的環境與 Token；手動部署測試站，確認 workflow 可用。
 4. 開啟 `CLOUDFLARE_PRODUCTION`，下一次 main 的 `trials-ci` 成功後部署 `logic-island`；跑 smoke 與一次全站掃描。
 5. 使用者決定對外網址：workers.dev 或自訂網域（DNS 由使用者操作或另行批准）。
-6. 停止 Vercel 自動部署（另行提案）；專案保留，不刪除。
+6. 停止 Vercel 自動部署：根目錄的 `vercel.json`（`git.deploymentEnabled: false`）。專案、部署與設定都保留。
+   若舊網址恢復服務，它會是 2026-12-12 的舊內容而且沒有 canonical，可能與正式站重複索引；屆時在 Vercel 專案設定轉址到正式站，或加密碼保護，由使用者操作。
 7. 依序恢復合併：#215 → #214 → FE15 修正、批次 112。
 
 網址不同等於不同來源：學習者存在瀏覽器裡的進度不會從 vercel.app 帶到新網址。
