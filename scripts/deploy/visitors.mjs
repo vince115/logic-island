@@ -4,6 +4,7 @@
  *   visitors.mjs known   <origin> <own.json> --site <dir>   before: every hashed file the pages online name is in the rebuilt site
  *   visitors.mjs arrived <origin> <own.json>                after the first step: until the new files are there on visit after visit
  *   visitors.mjs watch   <origin> <own.json>                after the second step, at once: no visit may miss a file
+ * The longest change recorded took 37 s (#231): hence 120 s without a miss before the second step, and 90 s of visits after it.
  * own.json is written by two-step.ts. Options: --clean <visits> --seconds <n> --every <seconds> --limit <seconds>.
  * Only reads; some 60 to 200 requests. Exits 1 when a visitor missed a file, or the first step did not arrive in time.
  */
@@ -15,7 +16,7 @@ import { SAMPLE_PAGES } from './pages.mjs';
 
 const [mode, origin, list, ...rest] = process.argv.slice(2), option = (name, otherwise) => { const at = rest.indexOf(name); return at >= 0 ? rest[at + 1] : otherwise; };
 if (!['known', 'arrived', 'watch'].includes(mode) || !/^https?:\/\/[^/]+$/.test(origin ?? '') || !list) { console.error('usage: visitors.mjs known|arrived|watch <origin> <own.json> [options]'); process.exit(2); }
-const own = JSON.parse(readFileSync(list, 'utf8')), CLEAN = Number(option('--clean', 20)), SECONDS = Number(option('--seconds', mode === 'arrived' ? 60 : 45)), EVERY = Number(option('--every', mode === 'arrived' ? 3 : 1.5)), LIMIT = Number(option('--limit', 300));
+const own = JSON.parse(readFileSync(list, 'utf8')), CLEAN = Number(option('--clean', 20)), SECONDS = Number(option('--seconds', mode === 'arrived' ? 120 : 90)), EVERY = Number(option('--every', mode === 'arrived' ? 3 : 1.5)), LIMIT = Number(option('--limit', 300));
 const lib = origin.startsWith('https') ? https : http, wait = s => new Promise(done => setTimeout(done, s * 1000));
 let requests = 0;
 const once = (method, url, agent) => new Promise(done => {
