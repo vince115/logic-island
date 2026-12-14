@@ -14,6 +14,7 @@ import phone from './phone-controls.module.css';
 import { IslandProgress, LessonCompletion, ProgressBadge } from './progress';
 import { Quiz } from './quiz';
 import { Rich } from './rich';
+import { TextTable } from './text-table';
 import { shownText } from './pre-text';
 import { DatabaseLessonBody, databaseExamples } from './database-lesson';
 import { CaseExerciseView, caseExamples, caseExerciseNotice } from './case-lesson';
@@ -205,10 +206,7 @@ function BlockView({ block, examples, activityExamples, environment }: { block: 
       return block.ordered ? <ol className={styles.list}>{items}</ol> : <ul className={styles.list}>{items}</ul>;
     }
     case 'callout': return <aside className={styles.callout} data-tone={block.tone}><strong><Rich text={block.title}/></strong><p><Rich text={block.text}/></p></aside>;
-    case 'table': return <div className={styles.tableWrap}><table className={styles.table}>
-      <thead><tr>{block.head.map(h => <th key={h} scope="col"><Rich text={h}/></th>)}</tr></thead>
-      <tbody>{block.rows.map((row, r) => <tr key={r}>{row.map((cell, c) => c === 0 ? <th key={c} scope="row"><Rich text={cell}/></th> : <td key={c}><Rich text={cell}/></td>)}</tr>)}</tbody>
-    </table></div>;
+    case 'table': return <TextTable head={block.head} rows={block.rows}/>;
     case 'example': {
       if (activityExamples?.has(block.id)) return activityExamples.get(block.id);
       const example = examples.get(block.id)!;

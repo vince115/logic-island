@@ -374,6 +374,49 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 每個改過的元件各一堂（上面六堂，加上 MIS10 供應鏈、MIS07 圖表、SA10 狀態表）：個案表格在 320、375、390、1440 px 沒有一行兩個字以下的欄位，頁面沒有橫向捲動，沒有 console 錯誤。UX10 與 UX11 的手機畫面看過，地圖與表格清楚可讀。
   - 驗收時多量了課文裡的表格，發現同樣的問題還在，是既有問題，記在 KNOWN_ISSUES。
 
+### 課文的表格：手機上不再把文字擠成一行一兩個字（2026-12-14，`fix/text-tables`，+0）
+
+- **範圍**：每一課課文裡的表格（`lesson-page.tsx` 畫的 2,006 張，409 堂）。個案表格已由 #226 修正，不在這裡。課數、內容、字級都沒有改。
+- **做法**（規則 C，coordinator 選定）：只處理估計會被擠的表，而且只在外框比估計的寬度窄時生效；每一欄至少放得下三個字（內容較短就是它的長度），放不下的表在自己的框裡左右捲動。
+  - 估計（`column-width.ts` 的 `squeezedBelow`，建置時計算，瀏覽器不用執行程式）：每一欄最窄是不能換行的最長片段，最寬是整段文字排成一行。Chromium 與 Firefox 按「還差多少」分配剩下的寬度，WebKit 按「整段文字的長度」分配整個寬度；取兩者之中較寬的那個界線。
+  - 樣式（`.squeezable`）用容器的寬度比較，夠寬時最小欄寬是 0，和沒有這條規則時相同。
+  - 沒有為個別課程寫例外。
+- **先量三個瀏覽器的實際欄寬，再比較估計**：第一次的原型只看 Chromium。改用 WebKit 量，才發現 iPhone 上被擠的表比較多，公式也不同；只用 Chromium 的公式，WebKit 會漏掉 100 張以上。
+- **結果**（同一個建置、同一頁，規則開與關各量一次；每格是「修正前 → 修正後」）：
+
+| 瀏覽器 | 寬度 | 有欄位一行兩個字以下的表 | 要左右捲動的表 | 原本不用捲動、改後要捲動 | 原本沒有被擠、欄寬卻改變 |
+|---|---|---|---|---|---|
+| Chromium | 320 | 569 → 5 | 331 → 503 | 172 | 618 |
+| Chromium | 375 | 338 → 3 | 142 → 216 | 74 | 560 |
+| Chromium | 390 | 286 → 1 | 111 → 176 | 65 | 537 |
+| Chromium | 1440 | 4 → 1 | 0 → 0 | 0 | 53 |
+| Firefox | 320 | 568 → 6 | 324 → 506 | 182 | 619 |
+| Firefox | 375 | 338 → 4 | 138 → 214 | 76 | 563 |
+| Firefox | 390 | 291 → 1 | 105 → 170 | 65 | 533 |
+| Firefox | 1440 | 5 → 1 | 0 → 0 | 0 | 52 |
+| WebKit | 320 | 805 → 14 | 335 → 511 | 176 | 320 |
+| WebKit | 375 | 572 → 6 | 144 → 216 | 72 | 285 |
+| WebKit | 390 | 525 → 5 | 111 → 175 | 64 | 260 |
+| WebKit | 1440 | 33 → 1 | 0 → 0 | 0 | 20 |
+
+  - 修正後仍被擠的（375 px）：Chromium D10、KUB08、ML20；Firefox 再加 SA05；WebKit 再加 DB06、MOB04、SA05。都是有一欄剛好兩個字寬；D10 是欄名「槽 3」分成兩行。
+  - 頁面沒有水平捲動（409 堂 × 4 種寬度 × 3 個瀏覽器）。
+  - **為什麼比原型多捲動**（375 px，Chromium：原型 +53，現在 +74）：原型把「一行不到 2.4 個字」當成被擠，漏掉 17 張。正式版依「寧可多套用，不要漏掉」改成 2.6 個字，漏掉的剩 3 張。原本以為是加上 WebKit 的公式造成的，逐張比對後不是，只有 2 張。
+    - 這 74 張裡，43 張在 Chromium 原本就被擠；8 張只在另外兩個瀏覽器被擠；23 張在三個瀏覽器都沒有被擠，但最窄的欄只有兩個多字，補到三個字之後，總寬超出外框。
+    - 和「每一欄都至少三個字」（規則 A，+73）幾乎是同一批，差別在於規則 A 會改變 1,316 張原本正常的表，現在是 560 張，而且 1440 px 只有 53 張。
+- **看得出還能往右捲**：375 px 要捲動的表約 216 張，其中 68 張（Chromium）、73 張（WebKit）的外框剛好停在兩欄之間，看不出右邊還有內容；手機又不顯示捲軸。所以在還有內容的那一側加上陰影，捲到底就消失；只用 CSS 背景，沒有程式。深色與淺色都看得到。
+- **鍵盤**：375 px，用 Tab 與方向鍵操作一張要捲動的表。Chromium 與 Firefox 本來就可以；**WebKit 移不到**，加上 `tabindex` 之後可以移到也可以捲動。所以在手機上會捲動的表（2,006 張中的 655 張）加上 `tabindex`、`role="region"` 與名稱（「表格：…（可左右捲動）」）；其他的表不增加停留點。
+- **測試**：`tests/text-table-width.test.tsx` 9 項（估計、每一欄的寬度、不需要處理的表原封不動、鍵盤與名稱）；`e2e/text-tables.spec.ts` 每種瀏覽器 31 項（28 座島各一堂，320、375、390、1440 px；D10 的鍵盤操作；D02 的陰影，淺色與深色）。舊的建置上，手機 Chromium 的版面與鍵盤 29 項全部失敗，陰影 2 項也失敗。
+- **圖**：28 座島各一堂，375 px，手機 WebKit，左邊是修正前：[1](../planning/evidence/text-tables/text-tables-375-webkit-1.png)、[2](../planning/evidence/text-tables/text-tables-375-webkit-2.png)。
+- **完整檢查**（隔離副本，這台 Mac）：
+  - TypeScript 與 ESLint 通過（0 個錯誤、12 個既有的警告）；單元測試 298 個檔案、8,658 passed、0 failed；課數與進度文件的一致性檢查通過。
+  - 開旗標的建置（455 頁）與發布前檢查通過；預設建置 441 頁。初始 JavaScript 和修正前差不到 20 B：首頁 221,388 B、課綱 207,155 B、數位設計區 204,128 B、課程頁 939,713 B。
+  - 所有課程相關的 E2E（24 個檔案）：桌機 Chromium 587 passed、8 skipped、0 failed；手機 Chromium 546 passed、9 skipped、40 failed，原因見下一項，修正後這 40 項都通過。
+  - 手機的 40 項失敗是同一個測試、同一個原因：`e2e/case-analysis.spec.ts` 的表格檢查把所有 `region` 裡的表都當成個案表格，會捲動的課文表格現在也是 `region`，卻是另一條規則（至少三個字）。選取範圍改成只選個案表格，標準不變；整個檔案的相關測試重跑 92 passed。
+  - 改過的檢查仍抓得到真的錯誤：在三堂課（UX14、CLD06、CLD01）把個案表格的最小欄寬拿掉，每一堂都會報告被擠的儲存格，而且不會報告課文的表格。
+  - `e2e/text-tables.spec.ts` 在手機 WebKit、桌機 Firefox 與桌機 WebKit：93 passed、0 failed。
+- 沒有涵蓋：真機、正式版的 Safari 與 Firefox、螢幕閱讀器。
+
 ### UX-4：UX 研究島 UX13–UX15（批次 114，2026-12-14，`ux/4-batch`，接在 `ux/3-batch` 之後，+3）
 
 - **範圍**：發布 UX13、UX14、UX15（403 → 406），UX 研究島 15／15，數位設計群島 56／56。沒有新的能力、活動或引擎階段。結案驗收要等合併、部署之後在正式站做，這裡沒有宣告結案。
@@ -405,6 +448,21 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 用到步驟控制的所有 E2E 檔案，加上 `navigation`、`curriculum`、`island-interactions`、`case-analysis`、`model-diagram`、`phone-controls`、`webcode-lessons`：手機 Chromium 390 passed、9 skipped，桌機 Chromium 393 passed、6 skipped，沒有失敗。
   - UX13–UX15 在手機 WebKit 與桌機 Firefox：11 passed、1 failed，是上面說明過的 UX15 Shift＋Tab（WebKit）。
   - 檢查在 #225 合併之前開始，用的是「main 加 #225」的試合併。合併後比對 `src`、`tests`、`e2e`、`scripts`、`public` 與設定檔，內容完全相同，所以沒有重跑。
+  - 區域世界：開旗標的建置（446 頁）跑 `regional-world`、`world-topology`、`island-interactions`、`navigation`，108 passed、24 skipped；預設建置跑 `regional-world`、`world-topology`、`home-databases`，15 passed、87 skipped；都沒有失敗。
+
+### UX 研究島 15 課與數位設計群島 56 課：正式站結案驗收（2026-12-14，main `57e098fd`，409 課）
+
+- **結案**：coordinator 在 2026-12-14 宣布 UX 研究島（15／15）與數位設計群島（56／56）結案，版本 `57e098fd`。下面列出的失敗與沒有測的項目在結案時仍然存在。
+- **main 的完整 E2E**（[run 49300316657](https://github.com/vince115/logic-island/actions/runs/49300316657)，8 份）：1,383 passed、0 failed、321 skipped。第一次執行有 1 份因為 apt 來源回應 403 而沒有開始測試，只補跑那一份。
+- **版本**：開始前與結束後 `/version.json` 都是 `57e098fddcb005875330fb1293c16c6356cd97eb`。56 課全部在這一版檢查，沒有沿用先前的紀錄。
+- **頁面**：56 課 × 桌機與手機 × 淺色與深色，224 次全部通過：沒有水平溢出（手機 320、375、390 px，桌機 1440 px）、文字裡沒有露出的反引號與星號、沒有新的 console 與 Hydration 錯誤（IXD04 有 1 則先前已接受的訊息）、側欄標出目前的課。
+- **數量**：課綱、區域頁、學習路線與側欄都是 56／56；UI 15、UX 15、互動設計 14、設計系統 12。
+  - 這一項先失敗兩次，都是檢查程式的錯：`#island-…` 是標題不是整個區塊；「已完成 0／15 堂」寫在課綱頁，側欄寫的是「15 堂」。改正檢查程式後通過，網站沒有改。
+- **Repository 的 E2E**（`case-analysis`、`curriculum`、`load-gates`、`model-diagram`、`select-height`、`webcode-lessons`、`exercise-hydration`、`reduced-motion` 裡名稱有 UI、UX、IXD、DSY 課號的測試）：桌機與手機 Chromium 共 252 passed、0 failed。包含練習、鍵盤操作、重設，以及四堂綜合專題做完後的「島全部完成」。
+- **Firefox 與 WebKit**：抽 16 課（UI09、UI12、UI14、UX02、UX05、UX10、UX13–UX15、IXD04、IXD09、IXD14、DSY02、DSY07、DSY11、DSY12），桌機 Firefox 與手機 WebKit 共 68 passed、4 failed。
+  - 失敗的都在 WebKit，是 macOS 的鍵盤慣例（`docs/planning/CROSS_BROWSER_ACCEPTANCE.md` §4.2）：IXD14、DSY12、UX15 用 Shift＋Tab 移到「重來」，UI12 用方向鍵切換狀態。UX15 是這次新增的同類項目，其餘先前已有紀錄。
+- **未解決**：課文裡的表格在手機上擠成一行一兩個字（結案時的版本仍有這個問題；由 `fix/text-tables` 修正，見上面〈課文的表格〉）。
+- **沒有測**：真機、正式版的 Safari 與 Firefox、螢幕閱讀器；其餘 40 課沒有跑 Firefox 與 WebKit；內容沒有領域專家審閱。
 
 ### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點（2026-12-12，`fix/focus`，從 main `3f2c4372` 開始，+0）
 
