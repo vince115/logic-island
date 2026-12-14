@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `2b4940c0`（398／520；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `e558bb12`（398／520；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -131,8 +131,9 @@
 | #212 | MIS20；分類題的顯示順序 | 396 | `2ac1bc6` | success | success | 通過；CS 全區 160 堂 0 失敗 |
 | #216 | INFRA-CF-01：靜態輸出與 Cloudflare 部署流程 | 396 | `1ab7df2` | success | 停用 | 測試站通過 |
 | #218 | INFRA-CF-01：部署前檢查、SEO、不部署舊版 | 396 | `98f9041` | success | 停用 | Cloudflare 正式站首次部署；396 堂全站掃描通過 |
-| #215 | ML22、ML23 | 398 | `a979384` | success | 停用 | 自動部署成功；課程驗收由 ML 線進行 |
-| #214 | FIX-LOAD-GATES：載入完成前停用控制項 | 398 | `2b4940c` | 見 GitHub | 停用 | 由 UX 線進行 |
+| #215 | ML22、ML23 | 398 | `a979384` | success | 停用 | 通過；第一次由合併自動部署 |
+| #214 | FIX-LOAD-GATES：載入完成前停用控制項 | 398 | `2b4940c` | success | 停用 | 通過（52／52，桌機與手機 Chromium） |
+| #217 | issue #36：3D 地圖的 E2E 與兩層檢查 | 398 | `e558bb1` | 見 GitHub | 停用 | Mac GPU 紀錄在 PR 內文 |
 
 - 2026-12-11 探測：`/`、`/curriculum`、`/regions/cs`、`/regions/ai`、`/regions/design`、`/regions/web`、`/regions/sys` 皆 200；`/trials` 404（旗標關，符合預期）。`45e0ef9` 的 gates 與 Vercel 都是 success。
 
