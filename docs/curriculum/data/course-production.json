@@ -1573,6 +1573,16 @@
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-1（批次 115）一節。",
       "notes": "DL-1：深度學習島開放（deep-learning，前綴 DL，在 machine-learning 之後；AI 群島第六座開放的島）。ml-explorer 能力多了兩個活動：nn-forward（network 與 activation 探索器）與 gradient-descent（surface 探索器），引擎階段 ENG-DL1（src/lib/ml/net.ts、surface.ts、deep.ts），權重由課程給定或由學習者親手調，沒有訓練網路，也沒有預先存好的結果。DL01 神經網路基礎、DL02 激活函數與損失函數、DL03 梯度下降（各 60 分，入門），都沒有 Python；引擎在 CI 的科學環境與 NumPy、SciPy 對照。dlFromBlueprint 與 DL_SHAPES；DL04 起等後面的引擎階段，DL08 等 CPU 版 PyTorch 的 CI。",
       "pr": "#227"
+    },
+    {
+      "id": 117,
+      "date": "2026-12-14",
+      "lessons": [
+        "CLD08"
+      ],
+      "commit": "@COMMIT@",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-3b（批次 117）一節。",
+      "notes": "CLD-3b：CLD08 AWS 與 GCP 服務對照（case-analysis，45 分，中級：服務類別的對照、VPC 與子網路的範圍、帳號與專案、依需求選運算與儲存的類型、專有介面與資料的鎖定風險，CA1、CA2，5 個練習，8 題）。新單元「供應商的服務對照」。唯一寫真實供應商名稱的課：只寫類別、名稱與範圍，不寫價格、版本與規格，2026-12-14 逐一對照官方文件（CLD0_CLOUD_CAPABILITY.md §5、§7）。不需要新引擎。附上 E42 terraform 的規格草案（CLD0_E42_TERRAFORM.md），還沒有實作；CLD09 起等 E42 與 E43。"
     }
   ]
 }

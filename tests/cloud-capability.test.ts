@@ -35,6 +35,7 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
     expect(row('CLD03')).toEqual(['terminal-sim', ['terminal'], ['E7', 'E8', 'E41']]);
     expect(row('CLD04')).toEqual(['packet-journey', ['network-protocol'], []]);
     expect(row('CLD07')).toEqual(['architecture-diagram', ['architecture-diagram', 'network-protocol'], []]);
+    expect(row('CLD08')).toEqual(['case-analysis', ['case-analysis'], ['CA1', 'CA2']]);
     expect(row('CLD13')).toEqual(['kpi-dashboard', ['case-analysis'], ['CA7', 'CA8', 'CA9']]);
     expect(row('CLD14')).toEqual(['architecture-diagram', ['architecture-diagram'], ['RTO']]);
     expect(row('CLD15')).toEqual(['challenge-stages', ['terminal', 'visualization'], ['E41', 'E42', 'E43']]);
@@ -65,15 +66,15 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
   });
 });
 
-describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05) and CLD-3a (CLD06–CLD07)', () => {
-  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD07 written in id order and in their units; the rest stay planned outlines without a page', () => {
+describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05), CLD-3a (CLD06–CLD07) and CLD-3b (CLD08)', () => {
+  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD08 written in id order and in their units; the rest stay planned outlines without a page', () => {
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.indexOf('cloud-infrastructure')).toBe(ISLAND_IDS.indexOf('network-servers') + 1);
     expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('cloud-infrastructure') + 1);
     expect(ISLAND_PREFIX['cloud-infrastructure']).toBe('CLD');
     const written = lessons.filter(l => l.islandId === 'cloud-infrastructure');
-    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05', 'CLD06', 'CLD07']);
-    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }, { title: '儲存與資料庫', lessonIds: ['CLD06', 'CLD07'] }]);
+    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05', 'CLD06', 'CLD07', 'CLD08']);
+    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }, { title: '儲存與資料庫', lessonIds: ['CLD06', 'CLD07'] }, { title: '供應商的服務對照', lessonIds: ['CLD08'] }]);
     expect(UNITS['cloud-infrastructure'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     for (const l of written) {
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
@@ -83,8 +84,8 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02),
     }
     const planned = lessonsOfIsland('cloud-infrastructure');
     expect(planned.map(l => l.lessonId)).toEqual(ids);
-    expect(planned.slice(0, 7).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
-    for (const l of planned.slice(7)) {
+    expect(planned.slice(0, 8).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
+    for (const l of planned.slice(8)) {
       expect(l.lessonStatus, l.lessonId).toBe('planned');
       expect(l.href, l.lessonId).toBeUndefined();
       expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();
@@ -139,5 +140,26 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02),
       for (const m of e.mistakes) expect(checkOpsAnswer(e, m.answer).ok, `${e.id} mistake: ${m.why}`).toBe(false);
     }
     expect(c.network!.exercises.map(e => e.task)).toEqual(['firewall']);
+  });
+  it('CLD08 (CLD-3b): the one lesson that names real vendors says when its names were checked, sends the reader to the official documentation, and gives no price, version or size', () => {
+    const c = curriculum.contents.CLD08!, text = JSON.stringify(c);
+    expect(c.cases!.exercises.map(e => [e.id, e.kind])).toEqual([['cld08-x-match', 'classify'], ['cld08-x-scope', 'classify'], ['cld08-x-compute', 'decision-table'], ['cld08-x-needs', 'classify'], ['cld08-x-lockin', 'classify']]);
+    // Coordinator's decision of 2026-12-14 (CLD0_CLOUD_CAPABILITY.md §5): categories and names only, with the date of the check.
+    expect(text).toContain('2026 年 12 月 14 日');
+    expect(text).toContain('以官方文件為準');
+    expect(text).not.toMatch(/US\$|\$\d|\d+(?:\.\d+)? ?(?:美元|元|GB|TB|GiB|vCPU|IOPS)|\bv\d+(?:\.\d+)*\b/);
+    // The lesson's own tables hold the same pairs as the reference answer of the matching exercise.
+    const tables = c.sections.flatMap(s => s.blocks).flatMap(b => b.type === 'table' ? b.rows : []), match = c.cases!.exercises[0];
+    if (match.kind !== 'classify') throw new Error('cld08-x-match is a classify exercise');
+    const cards = c.cases!.scenarios.find(s => s.id === match.scenario)!.cards!;
+    for (const card of cards) {
+      const aws = card.text.split('：')[0], google = match.categories.find(x => x.id === match.answer[card.id])!.label;
+      expect(tables.some(r => r.some(cell => cell === aws) && r.some(cell => cell === google)), `${aws} ↔ ${google}`).toBe(true);
+    }
+  });
+  it('real vendor names stay in CLD08: the island\'s other lessons use the made-up 白鷺雲 only', () => {
+    for (const l of lessons.filter(x => x.islandId === 'cloud-infrastructure' && x.lessonId !== 'CLD08')) {
+      expect(JSON.stringify(curriculum.contents[l.lessonId]), l.lessonId).not.toMatch(/\b(?:AWS|Amazon|GCP|Google Cloud|Azure|EC2|Lambda|BigQuery)\b/);
+    }
   });
 });

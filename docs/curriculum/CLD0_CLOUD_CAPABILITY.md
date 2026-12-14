@@ -4,7 +4,8 @@
 >
 > - 本階段把島嶼登錄在 `network-servers` 與 `devops-cicd` 之間（系統與雲端工程群島的順序），並建立逐課的對應（`CLD_SHAPES`、`cloudFromBlueprint`）。
 > - 第一批 CLD-1 同時發布 CLD01–CLD02，兩堂只用已經存在的 `case-analysis`。
-> - CLD-3a 發布 CLD06（個案分析 CA1、CA2、CA7、CA8）與 CLD07（DB19 的系統模擬加上防火牆任務），不需要新引擎；CLD08 的命名待負責人決定（§5），所以 CLD-3 拆成 CLD-3a 與 CLD-3b。
+> - CLD-3a 發布 CLD06（個案分析 CA1、CA2、CA7、CA8）與 CLD07（DB19 的系統模擬加上防火牆任務），不需要新引擎；CLD08 的命名當時還沒有決定（§5），所以 CLD-3 拆成 CLD-3a 與 CLD-3b。
+> - CLD-3b 發布 CLD08（個案分析 CA1、CA2），依 §5 的決定寫真實的服務名稱，不需要新引擎；同一個 PR 附上 E42 的規格草案 [CLD0_E42_TERRAFORM](CLD0_E42_TERRAFORM.md)，等審閱，還沒有實作。
 > - 第二批 CLD-2 建好 E41 `cloud`（[CLD0_E41_CLOUD](CLD0_E41_CLOUD.md)，`CLOUD_STAGES_BUILT = ['E41']`），同時發布 CLD03（終端機）、CLD04（封包旅程）與 CLD05（個案分析）。
 > - 其餘需要新引擎階段的課，由 `CLOUD_STAGES_BUILT` 擋住，直到階段建好。
 > - 進度由 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 計算；課程內容見 [CLOUD_INFRASTRUCTURE_ISLAND](CLOUD_INFRASTRUCTURE_ISLAND.md)。
@@ -27,7 +28,7 @@
 | CLD05 IAM 身分與權限 | decision-simulation | `case-analysis` | CA1（角色 × 動作的最小權限矩陣）、CA2（明確拒絕 > 允許 > 預設拒絕，MFA 條件）、CA9（金鑰輪替） | CLD-2；學員不寫 JSON 政策，課文以表格與行內程式碼說明 |
 | CLD06 物件儲存 | cost-calculator | `case-analysis` | CA1（物件儲存或檔案系統的分類）、CA7（儲存類別 × 容量 × 價格、生命週期）、CA8（圖）、CA2（封鎖公開存取 × 政策 → 是否公開） | CLD-3a |
 | CLD07 託管資料庫 | architecture-diagram | `architecture-diagram` + `network-protocol`／`architecture-diagram` | DB19 的 `content.ops`（備份還原、讀取複本），network 的 firewall 任務（私有連線） | CLD-3a（保留期與 RTO 只在課文與測驗） |
-| CLD08 AWS 與 GCP 服務對照 | case-study-board | `case-analysis` | CA1（服務 → 類別）、CA2（需求 → 服務類型） | **等負責人決定命名**（§5） |
+| CLD08 AWS 與 GCP 服務對照 | case-study-board | `case-analysis` | CA1（服務 → 類別）、CA2（需求 → 服務類型） | CLD-3b（真實的服務名稱，規則見 §5，來源見 §7） |
 | CLD09 基礎設施即程式碼 | pipeline-diagram | `terminal`／`terminal-sim` | E41、**E42**（第二次 plan 沒有變更＝冪等；以 CLI 改過的資源出現在 plan＝漂移） | 等 E42 |
 | CLD10 Terraform 入門 | deployment-simulator | `terminal`／`terminal-sim` | E41、**E42 terraform** | 等 E42 |
 | CLD11 Terraform State 與模組 | deployment-simulator | `terminal`／`terminal-sim` | E42、**E43 tf-state** | 等 E43 |
@@ -63,19 +64,22 @@
 |---|---|
 | CLD-0 + CLD-1 | 登錄島嶼、`CLD_SHAPES`、本文件；發布 CLD01–CLD02（不需要新引擎） |
 | CLD-2 | 建 E41（[CLD0_E41_CLOUD](CLD0_E41_CLOUD.md)）；發布 CLD03–CLD05 |
-| CLD-3a、CLD-3b | CLD-3a 發布 CLD06–CLD07；CLD-3b 發布 CLD08（等 §5 的決定）；都不需要新引擎 |
-| CLD-4 | 建 E42；發布 CLD09–CLD10 |
+| CLD-3a、CLD-3b | CLD-3a 發布 CLD06–CLD07；CLD-3b 發布 CLD08（§5 的決定）；都不需要新引擎 |
+| CLD-4 | 建 E42（規格草案 [CLD0_E42_TERRAFORM](CLD0_E42_TERRAFORM.md)，等審閱）；發布 CLD09–CLD10 |
 | CLD-5 | 建 E43；發布 CLD11–CLD13 |
 | CLD-6 | RTO 欄位；發布 CLD14–CLD15 |
 
 批次編號在合併時取下一個空號。批次 80（DSY-1）與 81（MIS-4b）已由其他工作線預定。
 
-## 5. 待負責人決定
+## 5. CLD08 的命名（2026-12-14 決定）
 
-- **CLD08「AWS 與 GCP 服務對照」與本專案的命名規則衝突。** 課程資料只用虛構名稱，商業供應商不模擬也不標價。可以考慮兩個做法：
-  - 保留標題，只寫服務類別層級的名稱，不寫價格、版本或規格，並註明名稱可能改變；
-  - 改名為「跨雲服務對照」之類的標題，以兩家虛構供應商教，課文只在說明中提到真實供應商的名稱。
-- 這個決定只影響 CLD08（CLD-3）。在決定之前，本島其他課都用虛構的「白鷺雲」。
+CLD08「AWS 與 GCP 服務對照」的標題和「課程資料只用虛構名稱、商業供應商不模擬也不標價」的規則衝突。專案協調者依使用者 2026-12-12 的授權範圍決定採第一個做法；這不是使用者逐字指定的，使用者有不同意見時再改。
+
+- 標題、課號與 slug 不變，課綱不變。
+- **只有 CLD08** 寫真實的供應商與服務名稱，而且只寫服務的類別、名稱與範圍（例如子網路屬於一個可用區或一個區域）。不寫價格、版本、規格、限額，也不比較哪一家比較好。
+- 課文註明查證日期，並說明名稱可能改變、以官方文件為準。每一個名稱都逐一查過官方文件（§7）。
+- 沒有採用的做法：改名為「跨雲服務對照」，用兩家虛構的供應商教。
+- 本島其他的課仍只用虛構的「白鷺雲」。`tests/cloud-capability.test.ts` 檢查這兩條規則：CLD08 沒有價格與規格，其他的課沒有真實供應商的名稱。
 
 ## 6. 數字欄位的單位（CLD-1 整合時的檢查）
 
@@ -85,3 +89,19 @@
 - **回歸測試**：`tests/cloud-capability.test.ts` 對本島每個數字欄位檢查：只填數字通過、錯的數字是 `value.wrong`、加上 `次/秒`、`ms`、`rps`、`Mbps`、`GB`、`IOPS`、`機器小時` 是 `value.format`；每個 `unit` 都必須屬於 `CASE_UNIT`。
 - **其餘課程的盤點**：CLD05（政策的分類與決策表）、CLD08（服務對照的分類）、CLD12（錯誤設定的分類，計數用「個」「項」）幾乎沒有數字欄位；CLD06 的儲存費用以元計（`CASE_UNIT` 有），容量（GB、TB）只出現在欄位名稱；CLD13 的成本、比例與閒置資源數是元、%、個（都有），延遲或 IOPS 若出現在表格只作為條件欄；CLD14 的 RPO、RTO 以分鐘、小時計（都有）；CLD04 是 `network-protocol` 練習，CLD03、CLD09–CLD11 是終端機練習，都不經過 `CASE_UNIT`。
 - **結論**：目前核准的課程不需要擴充 `CASE_UNIT`，不為 CLD02 單獨修改引擎。若之後的課真的要學習者打出 GB、Mbps、ms 之類的單位，另開一個工作項目提出向後相容的引擎改動（例如逐欄指定可接受的單位），不放在課程批次裡。
+
+## 7. CLD08 的服務名稱與來源（2026-12-14 查證）
+
+只採用官方文件。Google 的對照頁用的詞是 similar or comparable（相近或可比），不是相等，課文也照這個意思寫。
+
+| 內容 | 來源 |
+|---|---|
+| 兩家服務的類別對照 | [AWS, Azure, and Google Cloud service comparison](https://docs.cloud.google.com/docs/get-started/aws-azure-gcp-service-comparison)（頁面標示最後更新 2026-12-08） |
+| AWS 的 VPC 涵蓋一個區域的所有可用區 | [VPC basics](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-subnet-basics.html) |
+| AWS 的子網路只在一個可用區 | [Subnets for your VPC](https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html) |
+| Google Cloud 的 VPC 網路是全球的、子網路屬於一個區域 | [VPC networks](https://docs.cloud.google.com/vpc/docs/vpc) |
+| AWS Fargate 和 Amazon ECS 一起用，不必管理伺服器 | [AWS Fargate for Amazon ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html) |
+
+- 一對多的情況照官方文件寫：Firestore 與 Bigtable 都和 Amazon DynamoDB 相近，Hyperdisk 與 Persistent Disk 都和 Amazon EBS 相近。
+- Amazon RDS 與 Cloud SQL 共同支援的引擎只寫 MySQL、PostgreSQL 與 SQL Server。
+- 名稱改變時，先改 `content/CLD08.ts`，再更新這張表與課文裡的查證日期。
