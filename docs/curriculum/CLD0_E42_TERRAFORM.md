@@ -67,7 +67,7 @@ E25 的 `branch` 檢查新增 `never`（檔案或資料夾的相對路徑）：�
 
 - `TERRAFORM_PROFILE`（RANK 42）。以下的 profile：`terraform: command not found`；E1–E41 的行為與所有已發布的終端機課重播後逐位元組相同。
 - 程式的分工（每個檔案不超過 230 行）：`hcl-lex`、`hcl-parse`、`hcl-eval`、`hcl-fmt`（語言）；`tf-provider`（三種資源）、`tf-config`（讀取與驗證）、`tf-graph`（相依順序與型別轉換）、`tf-vars`、`tf-state`（state、lock 檔、版本條件）、`tf-plan`、`tf-render`（畫面）、`tf-apply`、`tf-workspace`（一個資料夾從檔案到計畫）；`terraform`（CLI）、`terraform-help`、`terraform-checks`。
-- 只在終端機課載入；首頁、課綱、區域頁的初始 JavaScript 不變。
+- 初始 JavaScript：首頁、課綱、區域頁不變。每一堂課的頁面都增加約 28 KB（gzip 939,942 → 967,954，+3.0%），不只終端機課，因為 E1 以來終端機引擎就在課程頁共用的程式裡（KNOWN_ISSUES）。審查時的規格寫成「只在終端機課載入」，不正確，2026-12-15 量測後更正。
 - 測試：`tests/terminal-e42-hcl.test.ts`（語法、求值、排版）、`terminal-e42.test.ts`（分界、載入順序、選項、`init`、`fmt`、`validate` 的錯誤與行號）、`-plan`（四種動作、漂移、冪等、順序、過期的計畫檔、途中失敗、state）、`-checks`（每個失敗訊息，以及一題 CLD10 形式的練習）。
 - 這一階段自己一個 PR，不含課程（課數 ＋0）；CLD09 與 CLD10 在下一個 PR（＋2）。
 
