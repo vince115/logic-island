@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect } from 'vitest';
 import { PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
 import { columnIndex, rowsOf, type MlDataset } from '@/lib/ml/data';
 import { fitBayes, readText, wordProbability } from '@/lib/ml/bayes';
@@ -17,26 +17,19 @@ import { componentsFor, kept, pca, pcaDoubt, rebuiltUnits, shareDoubt } from '@/
 import { aucOf, averagePrecision, curveOf, fBeta, RATES, rankDoubt, rateOf, thresholdDoubt, type Scored } from '@/lib/ml/metrics';
 import { agglomerate, cut, dbscan, densityDoubt, hierarchyDoubt, kDistances, LINKAGES, type Linkage } from '@/lib/ml/density';
 import { derive, filterRanking, forwardPath, type FeatureStep } from '@/lib/ml/features';
-import { PYTHON_CHECKS } from './support/python-checks';
-import { environmentPrograms, interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock, runPythonProgram } from './support/python-environment';
-import { PYTHON_ZEROS } from './support/python-zeros';
+import { interpreter, lockedVersions, OTHER_PROCESSOR, pinnedPython, readLock } from './support/python-environment';
 import { runProcess } from './support/run-program';
+import { LIBSVM, libsvm, runScience, science } from './support/science-programs';
 
 /*
- * PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the scientific Python lessons' programs, really run with the locked
- * NumPy, pandas and scikit-learn: printed output, the examples' checks, every sample and test of the exercises, twice
- * under different hash seeds, the second time as on another processor, and with no printed number that a processor
- * could change (support/python-probe.py). A program with an SVC runs twice more, on libsvm's other paths. CI's ml-python job installs the environment and names its interpreter. With CI set and no
- * interpreter everything here fails; on a machine without the environment it is skipped (Not Executed).
+ * PY1 (docs/curriculum/ML1B_SCIENTIFIC_PYTHON.md): the installed environment is the locked one, and the engines the
+ * explorers run agree with scikit-learn. The lessons' programs run in tests/python-programs-N.test.ts. CI's ml-python job
+ * installs the environment and names its interpreter. With CI set and no interpreter everything here fails; on a machine
+ * without the environment it is skipped (Not Executed).
  */
-const python = interpreter('science');
-const science = it.skipIf(!python && !process.env.CI);
+const python = interpreter('science'), run = runScience;
 /** As tests/curriculum-code.test.ts allows its programs: each run starts an interpreter and imports the packages. */
 const PROGRAMS_MS = 30_000;
-const run = (code: string, options: Omit<Parameters<typeof runPythonProgram>[1], 'python'> = {}) => {
-  if (!python) throw new Error('LOGIC_ISLAND_SCIENCE_PYTHON is not set: the science environment is not installed');
-  return runPythonProgram(code, { ...options, python });
-};
 
 describe('the installed science environment', () => {
   science('is the locked one', () => {
@@ -868,8 +861,6 @@ model = make_pipeline(StandardScaler(), SVC(kernel="rbf", gamma=1${tol})).fit(X_
 print(model[-1].n_iter_[0])
 print(raw.n_support_.sum(), model[-1].n_support_.sum(), model[-1].support_[:4].tolist(), model.score(X_test, y_test))
 `;
-const LIBSVM = ['shuffle', 'exact'] as const;
-const libsvm = (mode: string) => ({ zeros: [], env: { LOGIC_ISLAND_LIBSVM: mode } });
 const steps = (output: string) => Number(output.split('\n')[0]);
 describe('libsvm\'s other paths', () => {
   science('exact takes more steps than the default tol', () => {
@@ -886,19 +877,6 @@ describe('libsvm\'s other paths', () => {
   science('and nothing else', () => {
     for (const mode of ['faster', 'shuffle:x', 'exact:1']) expect(() => run('print(1)', libsvm(mode)), mode).toThrow(/is shuffle, shuffle:N or exact, not/);
   }, PROGRAMS_MS);
-});
-
-describe('the lessons\' programs', () => {
-  const programs = environmentPrograms('science');
-  it.runIf(programs.length === 0)('there is none yet: the first comes with ML02', () => { expect(Object.keys(PYTHON_CHECKS)).toEqual([]); });
-  for (const p of programs) science(`${p.at}: the printed output, the checks, the same under two hash seeds and on another processor`, () => {
-    for (const [i, { input, output }] of p.runs.entries()) {
-      const first = run(p.code, { stdin: input, seed: '0', checks: PYTHON_CHECKS[p.at], zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) });
-      if (output !== undefined) expect(first.trimEnd(), input).toBe(output.trimEnd());
-      if (i === 0) expect(run(p.code, { stdin: input, seed: '1', env: OTHER_PROCESSOR }), input).toBe(first);
-      if (/\bSVC\(/.test(p.code)) for (const mode of LIBSVM) expect(run(p.code, { stdin: input, ...libsvm(mode), zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) }), `${mode}: ${input}`).toBe(first);
-    }
-  }, 60_000);
 });
 
 describe('balanced training agrees with scikit-learn', () => {
