@@ -1191,6 +1191,17 @@ export const UX_SHAPES: Readonly<Record<string, UxShape>> = {
   // One person's way through a task: the parts of a flow and its needless steps (CA1), what to do after an error (CA2),
   // and the sign-up flow with its errors and ways back in UX02's BPMN subset (MD1, MD2; §4 D1 stays: no second notation).
   UX12: uxCase('process-model', ['CA1', 'CA2', 'MD1', 'MD2'], ['case-analysis', 'model-diagram']),
+  // Content first (CA1 order), low-fidelity layouts matched to situations, the flow's steps set against the screens (CA1),
+  // annotations sorted; the wireframes are fixed grey pages (W1) and one mid-fidelity page is repaired on the beginner
+  // panel (W16, W18). No drawing canvas (UX0 §4 D4 as revised in §8): IXD08's pairing, case-analysis first.
+  UX13: { blueprint: 'case-study-board', activity: 'case-analysis', capabilities: ['case-analysis', 'web-code'], visualization: 'none', stages: ['CA1', 'W1', 'W16', 'W18'], modes: ['beginner'] },
+  // Task wordings and a moderator's lines sorted, the order of fixing (CA1), severity by a rule (CA2), completion rates and
+  // how many people met each problem (CA7).
+  UX14: uxCase('case-study-board', ['CA1', 'CA2', 'CA7']),
+  // The capstone (challenge-stages, as SA20): one feature, 候補與退費, from the research plan to the report: methods and notes
+  // sorted, recommendations set against evidence (CA1), the waiting scored (CA7), its pages placed on the site map (MD7)
+  // and its flow drawn (MD1, MD2).
+  UX15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['case-analysis', 'model-diagram', 'visualization'], visualization: 'challenge-stages', stages: ['CA1', 'CA7', 'MD1', 'MD2', 'MD7'], modes: [] },
 };
 export function uxFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   return designFromBlueprint('ux-research', 'a UX research', UX_SHAPES, lessonId, summary, minutes, false, DSY_STAGE_FAMILIES);
@@ -1667,6 +1678,9 @@ const uxResearch: Outline[] = [
   uxFromBlueprint('UX10', '以港灣運動中心的改版網站為例，把內容依主題、任務或對象分類，為導覽項目取看得懂的標籤，分辨全域、區域與頁尾的連結，畫出不超過三層的網站地圖，再修好一張層級太深、放錯位置的地圖。', 55),
   uxFromBlueprint('UX11', '以港灣運動中心的新導覽為例，準備卡片並依問題選擇開放式、封閉式卡片分類或樹狀測試，從配對比率看出哪些內容該放在一起，以成功率與直接成功率找出找不到的內容，再決定改標籤、搬位置還是加連結。', 50),
   uxFromBlueprint('UX12', '以港灣運動中心的會員註冊為例，分辨畫面、使用者的動作、決策點與系統的處理，畫出包含錯誤與返回路徑的 User Flow，補好沒有下一步的死路，找出多餘或容易出錯的步驟，決定出錯之後該留在原畫面還是離開。', 55),
+  uxFromBlueprint('UX13', '以港灣運動中心的會員註冊為例，先決定畫面上要有什麼，再用灰階的方塊與線條快速比較幾種版面，把流程的每一步對應到畫面，調整中擬真線框的字級與間距讓主要動作最明顯，並用標註寫清楚行為、內容與限制。', 50),
+  uxFromBlueprint('UX14', '以港灣運動中心新網站原型的五人測試為例，寫出不洩漏答案的測試任務與腳本，用中性的話主持放聲思考，算出任務完成率與每個問題遇到的人數，依影響、恢復與人數評定嚴重度，再排出修正的先後。', 60),
+  uxFromBlueprint('UX15', '以港灣運動中心的候補與退費為題，走完一個功能的研究：訂出研究計畫、整理訪談與觀察、找出等待中最低的階段、把新頁面放進網站地圖、畫出候補的流程、評定測試問題的嚴重度，最後寫出每一條建議都有證據的研究報告。', 100),
 ];
 
 /**

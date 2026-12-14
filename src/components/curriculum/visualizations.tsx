@@ -16,7 +16,7 @@ const MARKS: Record<Mark, string> = { read: '讀取', write: '寫入', bad: '越
 
 /** Step buttons shared by the step-through visualizations; every button says what it does. */
 export function Stepper({ at, count, set, unit = '步驟', label }: { at: number; count: number; set: (n: number) => void; unit?: string; /** The position as shown, when position 0 is a starting state rather than a step (LLM-1). */ label?: (at: number, count: number) => string }) {
-  const group = useRef<HTMLDivElement>(null), hadFocus = useRef(false);
+  const group = useRef<HTMLDivElement>(null), focusAt = useRef<number | null>(null);
   // With focus on any of the buttons, the arrow keys step too (Home / End jump to the first / last step).
   const key = (e: KeyboardEvent) => {
     const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: count - 1 }[e.key];
@@ -27,14 +27,16 @@ export function Stepper({ at, count, set, unit = '步驟', label }: { at: number
   // A step change can disable the focused button (下一步 on the last step, 上一步 and 重來 on the first), and the browser
   // then drops focus to the page, so the arrow keys and Home stop working. Keep focus in the group: move it to the
   // button that still works (2026-11-22: the network preview's keyboard E2E lost Home after End this way under load).
+  // The step asked for is noted, not only 「had focus」: a key right after hydration comes before the first effect, which
+  // must leave the note for the effect of that step (2026-12-14: 7 of 80 fresh WebKit pages lost focus this way).
   const move = (n: number) => {
-    hadFocus.current = !!group.current?.contains(document.activeElement);
+    focusAt.current = group.current?.contains(document.activeElement) ? n : null;
     set(n);
   };
   useEffect(() => {
     const el = group.current;
-    if (!hadFocus.current || !el) return;
-    hadFocus.current = false;
+    if (focusAt.current !== at || !el) return;
+    focusAt.current = null;
     // Focus is fine if it is still on a working control of the group (some browsers leave it on the disabled button).
     const active = document.activeElement;
     if (active && el.contains(active) && !(active instanceof HTMLButtonElement && active.disabled)) return;

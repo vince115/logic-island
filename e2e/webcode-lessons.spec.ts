@@ -952,6 +952,13 @@ test('DSY 的挑戰（DSY12 第四關）：用文字標示挑戰模式、沒有�
     ['B 本課規範', 'A 標準', 'A 標準', 'B 本課規範', 'A 標準', 'A 標準']);
 });
 
+// UX-4: UX13 is the UX research island's one lesson with pages: fixed wireframes, and one beginner panel on the screen its flow starts with.
+test('UX 課的面板在 375 px（UX13）：控制項、預覽、產生的 CSS 上下排列，都在畫面寬度之內；頁面不水平捲動', async ({ page }) => {
+  const list = webLessons.filter(l => l.islandId === 'ux-research');
+  expect(list.map(l => l.lessonId)).toEqual(['UX13']);
+  await panelsAt375(page, list);
+});
+
 /**
  * An island's capstone (the last lesson of `list`) on the shared challenge stepper, and its island's completion (IXD-4's
  * test, its body moved here; DSY-4: DSY12's runs it too).
@@ -1044,6 +1051,14 @@ test('設計系統島綜合專題（DSY12）：五個關卡用鍵盤依序前進
   const stages = [['token 架構', ['DSY02', 'DSY03', 'DSY04']], ['元件規格', ['DSY05', 'DSY06', 'DSY07']], ['標記契約', ['DSY07']],
     ['自己做元件', ['DSY04', 'DSY05', 'DSY07']], ['文件與版本計畫', ['DSY08', 'DSY09']]] as const;
   await capstone(page, dsyLessons, stages);
+});
+
+// UX-4 (2026-12-14): UX15 is the UX research island's capstone, on the same stepper (case-analysis and diagrams, no page);
+// with it every island of 數位設計群島 is complete.
+test('UX 研究島綜合專題（UX15）：五個關卡用鍵盤依序前進並列出用到的課程，目標與說明不出現反引號；UX15 是本島最後一堂；15 堂都完成後顯示 UX 研究島全部完成', async ({ page }) => {
+  const stages = [['研究計畫', ['UX03', 'UX04', 'UX11']], ['研究整理', ['UX06', 'UX07', 'UX08']], ['旅程與架構', ['UX05', 'UX09', 'UX10']],
+    ['流程與測試', ['UX12', 'UX14']], ['設計建議與報告', ['UX03', 'UX07', 'UX13']]] as const;
+  await capstone(page, lessons.filter(l => l.islandId === 'ux-research'), stages);
 });
 
 /*
