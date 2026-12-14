@@ -11,7 +11,7 @@ import { evaluateRedact } from '@/lib/devops/logs-check';
 import type { SamplingResult } from '@/lib/devops/sampling';
 import { evaluateSamplingPlan, samplingConstraintTexts } from '@/lib/devops/sampling-check';
 import { evaluateBurnPlan, inMinutes, sloById } from '@/lib/devops/slo-check';
-import { HydrationGate } from './hydration-gate';
+import { HydrationGate, LoadingGate } from './hydration-gate';
 import { BurnFields } from './burn-form';
 import type { DevopsExercise, DevopsLessonContent, HistoryExplorer, RolloutExplorer } from '@/lib/devops/types';
 import { AlertRuleFields } from './alert-rule-fields';
@@ -55,7 +55,7 @@ export function DeploymentHistoryView({ explorer }: { explorer: HistoryExplorer 
   const every = Math.max(1, Math.ceil(h.days / 14));
   const leadOf = (c: number) => d.deployedAt - c;
   const mid = m.leadTimes.length % 2 ? [m.leadTimes.length >> 1] : [(m.leadTimes.length >> 1) - 1, m.leadTimes.length >> 1];
-  return <div className={base.example} data-devops-explorer="history">
+  return <LoadingGate><div className={base.example} data-devops-explorer="history">
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>{ILLUSTRATIVE}</p>
@@ -106,7 +106,7 @@ export function DeploymentHistoryView({ explorer }: { explorer: HistoryExplorer 
         <td>{dep.failure ? dep.failure.detectedAt - failureStart(dep) : '—'}</td><td>{dep.failure ? dep.failure.restoredAt - failureStart(dep) : '—'}</td>
       </tr>)}</tbody>
     </table></div>
-  </div>;
+  </div></LoadingGate>;
 }
 
 // ---- D2: rollout simulator ----------------------------------------------------------------------------------------
@@ -187,7 +187,7 @@ export function RolloutSimulatorView({ explorer }: { explorer: RolloutExplorer }
   const v = (x: typeof s0.from) => `${x.label}：錯誤率 ${x.errorPermille}‰、p95 ${x.p95Ms} ms、啟動 ${x.startSeconds} 秒${x.requires?.length ? `、需要欄位 ${x.requires.join('、')}` : ''}`;
   const gateText = s0.gate ? `${s0.gate.metric === 'error-rate' ? `新版本錯誤率 ≤ ${s0.gate.max}‰` : `新版本 p95 ≤ ${s0.gate.max} ms`}，至少 ${n0(s0.gate.minRequests)} 個請求` : '';
   const row = result?.rows[at];
-  return <div className={base.example} data-devops-explorer="rollout">
+  return <LoadingGate><div className={base.example} data-devops-explorer="rollout">
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>{ILLUSTRATIVE}以整分鐘為單位逐步模擬，規則見課程說明，不代表任何調度系統或負載平衡器的實際行為。</p>
@@ -265,7 +265,7 @@ export function RolloutSimulatorView({ explorer }: { explorer: RolloutExplorer }
         </table></div>
       </details>
     </>}
-  </div>;
+  </div></LoadingGate>;
 }
 
 // ---- exercises ----------------------------------------------------------------------------------------------------

@@ -10,6 +10,7 @@ import { CardinalityCalculator } from './trace-cardinality';
 import { TraceWaterfall } from './trace-waterfall';
 import { SamplingExplorer } from './sampling-form';
 import { Rich } from './rich';
+import { LoadingGate } from './hydration-gate';
 import base from './curriculum.module.css';
 import styles from './devops-explorer.module.css';
 
@@ -47,7 +48,7 @@ export function TracesExplorerView({ explorer, content }: { explorer: TracesExpl
   const linked = linkedRecords(explorer, content, trace.id);
   const dashboard = explorer.links?.dashboard ? content.dashboards?.find(d => d.id === explorer.links!.dashboard)?.dashboard : undefined;
   const seriesLabel = (sid: string) => dashboard?.series.find(s => s.id === sid)?.label ?? sid;
-  return <div className={base.example} data-devops-explorer="traces">
+  return <LoadingGate><div className={base.example} data-devops-explorer="traces">
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>{ILLUSTRATIVE}</p>
@@ -84,5 +85,5 @@ export function TracesExplorerView({ explorer, content }: { explorer: TracesExpl
     <SamplingExplorer id={id} traces={traces} perDay={set.perDay}/>
     <p className={styles.subhead}>基數：一個指標會有幾條序列</p>
     <CardinalityCalculator id={id} traces={traces} initial={explorer.labels}/>
-  </div>;
+  </div></LoadingGate>;
 }

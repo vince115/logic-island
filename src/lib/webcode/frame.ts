@@ -7,7 +7,7 @@ import { compileLazily, loadModulesLazily } from './typescript-lazy';
  * out of sight, and a picture's source or an image's sizes would then stay as they were when the page loaded); when its harness reports ready the steps are sent, and the frame is removed when the results come
  * back or the time runs out. A fresh frame per run means a check never sees what the learner did in the preview.
  */
-export interface FrameJob { sandbox: string; srcdoc: string; nonce: string; steps: unknown[]; width: number; height: number; timeoutMs: number }
+export interface FrameJob { sandbox: string; srcdoc: string; nonce: string; steps: unknown[]; width: number; height: number; timeoutMs: number; signal?: AbortSignal }
 
 /**
  * Self-contained on purpose (no reference to anything outside its body): the tests run this same function inside
@@ -15,18 +15,21 @@ export interface FrameJob { sandbox: string; srcdoc: string; nonce: string; step
  */
 export function runFrameJob(job: FrameJob): Promise<WebRun> {
   return new Promise(function (resolve, reject) {
+    if (job.signal && job.signal.aborted) { reject(new Error('cancelled')); return; }
     const frame = document.createElement('iframe');
     const focused = document.activeElement as HTMLElement | null;
     let timer = 0;
     function done() {
       window.clearTimeout(timer);
       window.removeEventListener('message', onMessage);
+      if (job.signal) job.signal.removeEventListener('abort', cancel);
       // FIX-FOCUS: a page keeps its focus in the frame (focus-frame.ts). Should it have taken the window's all the same,
       // that goes back to where the learner was; a learner who has moved on since the check began stays where they are.
       const taken = document.activeElement === frame;
       if (frame.parentNode) frame.parentNode.removeChild(frame);
       if (taken && focused && focused.isConnected && typeof focused.focus === 'function') focused.focus({ preventScroll: true });
     }
+    function cancel() { done(); reject(new Error('cancelled')); }
     function onMessage(event: MessageEvent) {
       const data = event.data;
       if (event.source !== frame.contentWindow || !data || data.li !== job.nonce) return;
@@ -51,6 +54,7 @@ export function runFrameJob(job: FrameJob): Promise<WebRun> {
     // for reduced motion) would otherwise delay each change of its size.
     frame.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;border:0;opacity:0;pointer-events:none;background:#fff;color-scheme:light;transition-property:none;animation-name:none;box-sizing:content-box;width:' + job.width + 'px;height:' + job.height + 'px';
     window.addEventListener('message', onMessage);
+    if (job.signal) job.signal.addEventListener('abort', cancel);
     timer = window.setTimeout(function () { done(); reject(new Error('timeout')); }, job.timeoutMs);
     frame.srcdoc = job.srcdoc;
     document.body.appendChild(frame);
@@ -68,9 +72,9 @@ export function newNonce(): string {
 }
 
 /** The runner the lesson page uses: the learner's own browser. */
-const frameRunner: WebRunner = ({ files, steps, viewport, setup, build, design }) => {
+const frameRunner: WebRunner = ({ files, steps, viewport, setup, build, design, signal }) => {
   const nonce = newNonce();
-  return runFrameJob({ sandbox: WEB_SANDBOX, srcdoc: webDocument(files, nonce, false, setup, build, design), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs });
+  return runFrameJob({ sandbox: WEB_SANDBOX, srcdoc: webDocument(files, nonce, false, setup, build, design), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs, signal });
 };
 /** UI-0 (W15, W16): the design support (design-frame.ts with design.ts), a chunk loaded the first time a page has design steps. */
 const loadDesignLazily: WebDesignLoader = () => import('./design-frame').then(m => m.withDesign, () => { throw new Error(DESIGN_UNAVAILABLE); });
