@@ -46,15 +46,18 @@ describe('lesson catalog (F.0)', () => {
     expect(getCatalogLesson('DSY11')).toMatchObject({ islandId: 'design-systems', lessonStatus: 'complete', href: '/curriculum/governance-and-contribution', activity: 'process-model' });
     expect(getCatalogLesson('DSY12')).toMatchObject({ islandId: 'design-systems', lessonStatus: 'complete', href: '/curriculum/design-systems-capstone', activity: 'challenge-stages' });
     expect(lessonsOfIsland('design-systems').filter(l => l.lessonStatus !== 'complete')).toEqual([]);
-    // UX-1: UX01–UX04 are published (UX02's process-model and UX03's requirements-board are the curriculum's case-analysis),
-    // so UX15, the island's capstone, is the design region's planned example (the blueprint's activity, no link).
+    // UX-1: UX01–UX04 are published (UX02's process-model and UX03's requirements-board are the curriculum's case-analysis).
     expect(getCatalogLesson('UX02')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'complete', href: '/curriculum/user-centered-design-process', activity: 'case-analysis' });
-    expect(getCatalogLesson('UX15')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'planned', activity: 'challenge-stages' });
-    expect(getCatalogLesson('UX15')?.href).toBeUndefined();
     // UX-2: UX05–UX09 are published; UX05's data-explorer is case-analysis in the curriculum, as MIS06's is.
     expect(getCatalogLesson('UX05')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'complete', href: '/curriculum/surveys-and-quantitative-research', activity: 'case-analysis' });
     // UX-3: UX10–UX12 are published; UX10's process-model is case-analysis in the curriculum, beside its site maps.
     expect(getCatalogLesson('UX10')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'complete', href: '/curriculum/information-architecture', activity: 'case-analysis' });
+    // UX-4: UX15, the capstone, is published (challenge-stages, as the blueprint's), and with it every lesson of the design
+    // region: its planned example moves to the ai region's next island (the blueprint's activity, no link).
+    expect(getCatalogLesson('UX15')).toMatchObject({ islandId: 'ux-research', lessonStatus: 'complete', href: '/curriculum/ux-research-capstone', activity: 'challenge-stages' });
+    expect(lessonsOfIsland('ux-research').filter(l => l.lessonStatus !== 'complete')).toEqual([]);
+    expect(getCatalogLesson('DL01')).toMatchObject({ islandId: 'deep-learning', lessonStatus: 'planned' });
+    expect(getCatalogLesson('DL01')?.href).toBeUndefined();
     expect(lessonsOfIsland('machine-learning')).toHaveLength(25);
     expect(getCatalogLesson('DB01')).toMatchObject({ islandId: 'databases', lessonStatus: 'complete', href: '/curriculum/database-concepts', activity: 'sql-playground' });
     // F.1d: the database island is written to the end; DB19 keeps its blueprint gap (cloud platforms) once written.

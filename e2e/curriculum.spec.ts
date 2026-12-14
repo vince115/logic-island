@@ -151,7 +151,7 @@ test('課綱目錄：二十七座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(ui.locator('ol a')).toHaveCount(15);
   for (const l of lessons.filter(l => l.islandId === 'ui-design')) await expect(ui.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(ui.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(0);
-  // UX-1: UX 研究島 lists its 15 lessons: the published ones (UX01–UX04 at UX-1, + UX05–UX09 at UX-2, + UX10–UX12 at UX-3) are links, the rest are marked 規劃中.
+  // UX-1: UX 研究島 lists its 15 lessons: the published ones (UX01–UX04 at UX-1, + UX05–UX09 at UX-2, + UX10–UX12 at UX-3, + UX13–UX15 at UX-4) are links; nothing is 規劃中 any more.
   const ux = page.getByRole('region', { name: /UX 研究島/ });
   await expect(ux.getByRole('listitem')).toHaveCount(15);
   await expect(ux.locator('ol a')).toHaveCount(openOn('ux-research'));
@@ -642,9 +642,9 @@ test('互動設計島 IXD04–IXD14 在 320、375、390 px：頁面不水平捲�
   await boardsFitPhones(page, ixd);
 });
 
-test('UX 研究島 UX01–UX12 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
+test('UX 研究島 UX01–UX15 在 320、375、390 px：頁面不水平捲動，個案分析練習的每個選單、選項、欄位與移動按鈕都在畫面寬度之內', async ({ page }) => {
   const ux = lessons.filter(l => l.islandId === 'ux-research');
-  expect(ux.map(l => l.lessonId)).toEqual(['UX01', 'UX02', 'UX03', 'UX04', 'UX05', 'UX06', 'UX07', 'UX08', 'UX09', 'UX10', 'UX11', 'UX12']);
+  expect(ux.map(l => l.lessonId)).toEqual(['UX01', 'UX02', 'UX03', 'UX04', 'UX05', 'UX06', 'UX07', 'UX08', 'UX09', 'UX10', 'UX11', 'UX12', 'UX13', 'UX14', 'UX15']);
   test.setTimeout(90_000 * ux.length);
   await boardsFitPhones(page, ux);
 });

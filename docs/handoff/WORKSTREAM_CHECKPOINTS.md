@@ -243,7 +243,16 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`lessons.ts`（`UX_SHAPES` 加三列、`uxResearch` 加三堂）、`units.ts`（新單元「資訊架構與流程」）、`index.ts`、`course-production.json`、`island-capabilities.json`（`ux-research` 改為 `ready`）、兩個進度文件、COURSE_INVENTORY／SPEC。
   - 測試清單：curriculum、ux、ui、mis、model、world、world-catalog、region-overview、route-contract 的快照。E2E：case-analysis、model-diagram（網站地圖的鍵盤步驟）、curriculum（320／375／390 px）。
 - 新發布的課：UX10、UX11、UX12；課數 **＋3**（UX 研究島 9 → 12／15；數位設計群島 50 → 53／56）。
-- 下一步：UX-4（UX13–UX15），規格在 UX0 §8；完成後 UX 研究島與數位設計群島結案，這條工作線轉往 CLD-3b。
+- 下一步：UX-4（見下）。
+
+### UX-4：UX 研究島 UX13–UX15（批次 114）
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
+- 分支與 worktree：`ux/4-batch`，接在 `ux/3-batch` 之後，worktree `dsy`。
+- 共用檔案：`lessons.ts`（`UX_SHAPES` 加三列、`uxResearch` 加三堂）、`units.ts`（兩個新單元）、`index.ts`、`course-production.json`、`island-capabilities.json`、兩個進度文件、COURSE_INVENTORY／SPEC。
+  - 測試清單：curriculum、ux、ui、mis、sa、model、webcode、world、world-catalog、region-overview、route-contract 的快照。E2E：case-analysis、model-diagram、webcode-lessons（UX13 的面板、UX15 的五關）、curriculum（320／375／390 px）。
+- 新發布的課：UX13、UX14、UX15；課數 **＋3**（UX 研究島 12 → 15／15；數位設計群島 53 → 56／56，**兩者結案**）。
+- 下一步：CLD-3b（雲端島剩下的課），由 coordinator 確認後開始。
 
 ### FIX-HYDRATION：練習與觀念測驗在水合之前停用（第一個 PR）
 

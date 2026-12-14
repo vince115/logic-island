@@ -312,6 +312,10 @@ import { UX09 } from './content/UX09';
 import { UX10 } from './content/UX10';
 import { UX11 } from './content/UX11';
 import { UX12 } from './content/UX12';
+// UX-4 (2026-12-14): wireframes (fixed grey pages and one panel exercise), usability testing, and the capstone.
+import { UX13 } from './content/UX13';
+import { UX14 } from './content/UX14';
+import { UX15 } from './content/UX15';
 // IXD-1a (2026-12-07): 互動設計島's first lessons (IXD01, IXD02 on beginner design panels; IXD03 case-analysis first).
 import { IXD01 } from './content/IXD01';
 import { IXD02 } from './content/IXD02';
@@ -463,7 +467,7 @@ export const curriculum: Curriculum = {
     ML01, ML02, ML03, ML04, ML05, ML06, ML07, ML08, ML09, ML10, ML11, ML12, ML13, ML14, ML15, ML16, ML17, ML18, ML19, ML20, ML21, ML22, ML23, ML24, ML25,
     LLM01, LLM02, LLM03, GEN01, GEN02, OPS01, OPS02, OPS03, OPS04,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
-    UX01, UX02, UX03, UX04, UX05, UX06, UX07, UX08, UX09, UX10, UX11, UX12,
+    UX01, UX02, UX03, UX04, UX05, UX06, UX07, UX08, UX09, UX10, UX11, UX12, UX13, UX14, UX15,
     IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10, IXD11, IXD12, IXD13, IXD14,
     DSY01, DSY02, DSY03, DSY04, DSY05, DSY06, DSY07, DSY08, DSY09, DSY10, DSY11, DSY12,
     WEB01, WEB02, WEB03, WEB04, WEB05, WEB06, WEB07,
