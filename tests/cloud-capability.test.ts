@@ -15,8 +15,8 @@ import planning from '@/content/world/planning-data.json';
 /*
  * CLD-0 (docs/curriculum/CLD0_CLOUD_CAPABILITY.md): the cloud-infrastructure island's per-lesson mapping (cloudFromBlueprint,
  * CLD_SHAPES) onto capabilities that exist (case-analysis, network-protocol, the database island's architecture-diagram,
- * the terminal) and the engine stages it still needs (E41 cloud, E42 terraform, E43 tf-state, the restore simulation's RTO
- * field), which CLOUD_STAGES_BUILT guards. CLD-1 publishes CLD01–CLD02; the island joins ISLAND_IDS after network-servers.
+ * the terminal) and the cloud stages (E41 cloud and E42 terraform are built; E43 tf-state and the restore simulation's RTO
+ * field are not), which CLOUD_STAGES_BUILT guards. CLD-1 publishes CLD01–CLD02; the island joins ISLAND_IDS after network-servers.
  */
 const outline = (id: string) => cloudFromBlueprint(id, 's', 45);
 const ids = Array.from({ length: 15 }, (_, i) => `CLD${String(i + 1).padStart(2, '0')}`);
@@ -50,10 +50,10 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
     expect(outline('CLD04').prerequisites).toEqual(['CLD02', 'SRV01']);
   });
   it('refuses a lesson whose cloud stage is not built, and lessons of other islands', () => {
-    expect(CLOUD_STAGES_BUILT).toEqual(['E41']);
+    expect(CLOUD_STAGES_BUILT).toEqual(['E41', 'E42']);
     expect(outline('CLD03')).toMatchObject({ blueprintId: 'CLD03', activity: CLD_SHAPES.CLD03.activity });
-    expect(() => outline('CLD10')).toThrow('CLD10: the cloud stage E42 is not built yet');
-    expect(() => outline('CLD11')).toThrow(/E42, E43 is not built yet/);
+    for (const id of ['CLD09', 'CLD10']) expect(outline(id)).toMatchObject({ blueprintId: id, activity: 'terminal-sim' });
+    expect(() => outline('CLD11')).toThrow('CLD11: the cloud stage E43 is not built yet');
     expect(() => outline('CLD14')).toThrow('CLD14: the cloud stage RTO is not built yet');
     expect(() => outline('KUB12')).toThrow(/not a cloud infrastructure lesson/);
     expect(() => outline('OPS01')).toThrow(/not a cloud infrastructure lesson/);

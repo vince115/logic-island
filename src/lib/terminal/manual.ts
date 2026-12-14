@@ -623,13 +623,29 @@ export const CLOUD_MANUAL: Record<'egret', ManualEntry> = {
   },
 };
 
+/** E42 (docs/curriculum/CLD0_E42_TERRAFORM.md): terraform over the 白鷺雲 account. */
+export const TERRAFORM_MANUAL: Record<'terraform', ManualEntry> = {
+  terraform: {
+    usage: 'terraform init | fmt | validate | plan | apply | destroy | output | show | version [選項]',
+    summary: '依 .tf 設定檔建立、修改與刪除雲端資源（模擬環境：provider shirasagi/egret 與白鷺雲是虛構的，指令與輸出格式比照 Terraform）',
+    description: [
+      '在放 .tf 檔案的資料夾執行：terraform init 安裝 provider 並寫出 .terraform.lock.hcl，terraform plan 列出會有哪些變更，terraform apply 顯示計畫並在回答 yes 之後執行。模擬環境沒有鍵盤，請寫成 echo yes | terraform apply。',
+      'resource 的種類：egret_keypair（name、public_key）、egret_vm（name、image、type、key、user_data、disk_size、keep_disk、tags）、egret_static_ip（vm）。type 與 tags 可以就地修改，其他參數改變時會刪除再重建。',
+      'state 記在 terraform.tfstate，是一般的 JSON 檔案：所有的值都是明文，包括寫在 user_data 裡的密碼，不要放進 Git。',
+      '輸入變數的優先順序，後面的蓋過前面的：default、TF_VAR_名稱、terraform.tfvars、*.auto.tfvars、-var 與 -var-file。',
+      '模擬環境不處理 module、data、count、for_each、lifecycle、provisioner、backend、workspace、import 與 sensitive；寫了會指出是哪一行。',
+    ],
+    options: [['-help', '每個子指令的說明，例如 terraform plan -help']],
+  },
+};
+
 /** The manual of a command in a profile with these features. */
 export function manualEntry(cmd: CommandName, features: Iterable<ShellFeature> = []): ManualEntry {
   const have = new Set(features);
   const special = FEATURE_MANUAL.find(([f, c]) => c === cmd && have.has(f));
   if (special) return special[2];
   return (MANUAL as Partial<Record<CommandName, ManualEntry>>)[cmd] ?? (STREAM_MANUAL as Partial<Record<CommandName, ManualEntry>>)[cmd] ?? (USER_MANUAL as Partial<Record<CommandName, ManualEntry>>)[cmd]
-    ?? (SYSTEM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (LATER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (SERVER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (DIAG_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (STORAGE_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (GIT_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (GH_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (KUBE_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (HELM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (CLOUD_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (BASE64_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (CONTAINER_MANUAL as Record<string, ManualEntry>)[cmd];
+    ?? (SYSTEM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (LATER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (SERVER_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (DIAG_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (STORAGE_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (GIT_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (GH_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (KUBE_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (HELM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (CLOUD_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (TERRAFORM_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (BASE64_MANUAL as Partial<Record<string, ManualEntry>>)[cmd] ?? (CONTAINER_MANUAL as Record<string, ManualEntry>)[cmd];
 }
 
 const optionLines = (options: [string, string][], indent: string, width: number) => options.map(([flag, text]) => `${indent}${flag.padEnd(width)}${text}`);

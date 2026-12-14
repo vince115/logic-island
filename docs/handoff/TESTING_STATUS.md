@@ -468,6 +468,23 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 手機 WebKit 把視窗從 390 縮到 320 px 時，MIS18 的練習標題（`legend`）沒有重新排版，頁面暫時寬出 9 px；直接以 320 px 開啟沒有。修正前後都一樣。
 - 沒有涵蓋：真機、Safari 本身、螢幕閱讀器怎麼念編號。
 
+### CLD-4（一）：終端機引擎階段 E42 `terraform`（2026-12-15，`cld/4-terraform`，從 main `d34d6ec8` 開始，+0）
+
+- **範圍**：終端機多了 `terraform` 指令，對 E41 的「白鷺雲」帳號計畫與套用；新的練習檢查 `tf-plan`、`tf-resource`、`tf-config`；Git 的 `branch` 檢查多了 `never`。沒有課程，課數不變（420）。規格、出處與刻意的偏差在 [CLD0_E42_TERRAFORM](../curriculum/CLD0_E42_TERRAFORM.md)。
+- **實作時更正規格的三處**，前兩處改成和真實的 Terraform 相同：
+  - 套用途中失敗時，只有相依於失敗資源的不執行，其他獨立的資源照樣完成（原本寫「其餘不執行」）。
+  - 存下的計畫只有在 state 變過時才過期；只改了帳號不會被拒絕（原本寫帳號變過也拒絕）。
+  - 終端機程式在每一堂課都會載入，不是只在終端機課載入。
+- **先失敗的測試**：語言、計畫、套用、選項與檢查都先看到測試失敗，再寫程式；之後補的邊界測試有一部分一寫就通過。新增 4 個測試檔 73 項，`terminal-e25.test.ts` 加 3 項（`never`）。
+- **既有課程不變**：E1–E41 的測試與所有已發布終端機課的重播都通過。完整單元測試有 2 項失敗，都是測試裡寫死的 profile 清單：`terminal-e41.test.ts` 的「只有 cloud 有 `egret`」與 `terminal-e1.test.ts` 的全部 profile。前者改成逐一列出有 `egret` 的兩個 profile（`cloud`、`terraform`），後者加上 `terraform`；對其他 profile 的要求沒有放寬。
+- **完整檢查**（隔離副本，這台 Mac，提交 `59ba5b58`）：
+  - TypeScript 0；ESLint 0 個錯誤、12 個既有的警告；兩份進度文件的一致性檢查通過。
+  - 單元測試 320 個檔案：9,636 passed、301 skipped、2 failed（上一點的兩項）。修正後重跑全部終端機測試與兩個清單測試，68 個檔案 1,349 passed、0 failed；之後只改了測試與文件，沒有再跑整份，由 CI 執行。
+  - 打開旗標的建置與發布前檢查通過；預設建置 452 頁。
+  - 初始 JavaScript（gzip）：首頁 221,499、課綱 207,258、數位設計區 204,130 bytes，都和 main 相同。課程頁 939,942 → 967,954 bytes（+3.0%），每一堂課都會增加，原因與建議做法記在 KNOWN_ISSUES。
+  - E2E（`phone-controls`、`navigation`、`exercise-hydration`、`explorer-hydration`、`island-interactions`）：手機 Chromium 69 passed、5 skipped；桌機 Chromium 71 passed、3 skipped；都沒有失敗。
+- 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對（沒有下載它）；輸出依官方原始碼寫成，沒有查證到出處的訊息列在規格 §9。
+
 ### CLD-3b：雲端基礎設施島 CLD08（批次 121，2026-12-14，`cld/3b-batch`，接在 `fix/text-tables` 之後，+1）
 
 - **範圍**：發布 CLD08 AWS 與 GCP 服務對照（416 → 417），雲端基礎設施島 8／15，系統與雲端工程群島 82／89。個案分析 CA1、CA2，沒有新的能力、活動或引擎階段。E42 只有規格草案，沒有程式。

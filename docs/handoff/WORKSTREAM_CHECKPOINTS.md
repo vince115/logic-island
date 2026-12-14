@@ -278,6 +278,17 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 「正在載入」的說明現在只給朗讀軟體讀，看得見的是畫面底部的一條提示。測試要檢查看得見的提示時，用 `LOADING_BAR` 與 `[data-loading-bar]`，不要對說明用 `toBeVisible()`。
   - 新的停用區塊照舊用 `LoadingGate` 或 `HydrationGate`，提示會自動出現，不用另外加。
 - 下一步：CLD-4 → CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。PART-FAILURE（探索器載入失敗，`fix/part-failure`）由 coordinator 於 2026-12-15 改交 SA 線，等這一項合併後同步。
+- **已合併**：#240，main `d34d6ec8`（2026-12-15，課數不變，420 堂）。正式站抽驗通過：手機 WebKit 31 passed、1 skipped（「手機底部的安全區」在 WebKit 本來就略過），手機與桌機 Chromium 64 passed。
+
+### CLD-4（一）：終端機引擎階段 E42 `terraform`
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。規格由 coordinator 於 2026-12-15 審查通過。
+- 分支與 worktree：`cld/4-terraform`，從 main `d34d6ec8`（#240 合併後，420 堂）開始，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`src/lib/terminal/` 的 `shell.ts`（新的 profile）、`lesson.ts` 與 `server-lesson.ts`（新的檢查種類）、`manual.ts`、`egret-account.ts`（`setTags`）、`git-checks.ts`（`never`），以及 `lessons.ts`（E42 列入已完成的階段）。其餘都是新檔案（`hcl-*`、`tf-*`、`terraform*`）。
+- 其他工作線要注意：
+  - 之後的終端機階段要接在 `terraform`（RANK 42）之上。
+  - Git 練習若要求「某個檔案從來沒有提交過」，用 `branch` 檢查的 `never`，不要只看最新的 commit。
+- 下一步：CLD09、CLD10（`cld/4-lessons`，＋2，接在這個分支之後）→ CLICK-LOST-B。
 
 ### LIST-MARKERS：課程頁的清單顯示編號與項目符號
 
