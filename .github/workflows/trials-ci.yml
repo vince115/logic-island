@@ -246,6 +246,10 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Chromium's system libraries come from Ubuntu alone. The runner image also lists Microsoft's apt repository, and when
+      # that one refuses (403, 2026-12-10 and 2026-12-14) apt stops and no browser test runs; nothing here needs it.
+      - name: Leave out the apt repository no test needs
+        run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -v
       # WEB-0: the web-code lessons' pages are checked in a real browser (tests/curriculum-webcode.test.ts,
       # tests/webcode-runner.test.ts and tests/webcode-focus.test.ts): Playwright's headless Chromium and the system
       # libraries it needs. With CI set, those tests fail instead of skipping when the browser is missing.

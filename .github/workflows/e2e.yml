@@ -41,6 +41,10 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Chromium's system libraries come from Ubuntu alone. The runner image also lists Microsoft's apt repository, and when
+      # that one refuses (403, 2026-12-10 and 2026-12-14) apt stops and no browser test runs; nothing here needs it.
+      - name: Leave out the apt repository no test needs
+        run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -v
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm build
       # No retry (playwright.config.ts): a test that passes on a second try has still failed.
