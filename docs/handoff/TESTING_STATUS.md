@@ -384,11 +384,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - 網址清單（`route-contract`）只多了 `aws-and-gcp-service-map`。
 - **實際畫面**：桌機 1440 px 與手機 320、375、390 px（Chromium 與 WebKit）、淺色與深色都載入過；沒有水平溢出、沒有露出的反引號與星號、沒有 console 錯誤。桌機與 375 px 的淺色截圖全部看過，深色看過「依需求選服務類型」一段；據此補上一句「受管就是 CLD07 的託管」。
   - 看截圖時發現全站的課文清單都沒有編號與項目符號，是既有問題，記在 KNOWN_ISSUES，這一批沒有改。
-- **完整檢查**（隔離副本，這台 Mac，#231 合併之前的樹，410 堂）：
-  - TypeScript 與 ESLint 通過（0 個錯誤、12 個既有的警告）；單元測試 298 個檔案、8,662 passed、0 failed；進度文件的一致性檢查通過。
-  - 開旗標的建置（456 頁）與發布前檢查通過；預設建置 442 頁。初始 JavaScript 和 409 堂時相同：首頁 221,388 B、課綱 207,155 B、數位設計區 204,128 B、課程頁 939,713 B。
-  - 課程相關的 E2E（24 個檔案）：手機 Chromium 587 passed、9 skipped，桌機 Chromium 588 passed、8 skipped，都沒有失敗。`text-tables.spec.ts` 在手機 WebKit、桌機 Firefox 與桌機 WebKit 93 passed。
-  - CLD08 的課文表格在手機 Chromium、手機 WebKit 與桌機 Firefox，四種寬度都沒有被擠的欄位。
+- **完整檢查**（隔離副本，這台 Mac，同步 main `ea8b0d24` 之後，414 堂，2026-12-15）：
+  - TypeScript 與 ESLint 通過（0 個錯誤、12 個既有的警告）；進度文件的一致性檢查通過。
+  - 單元測試 306 個檔案、8,752 passed、**1 failed**：`dl07-facts.test.ts` 的「the same over the seeds 1 to 8」超過 5 秒的上限（7.5 秒）。
+    - 原因是這一項在一個測試裡訓練 24 個網路，測試本身就接近上限：單獨執行三次都是 2.1 秒並通過；GitHub 上 #231 的 PR 是 4.5 秒、main 是 3.0 秒。
+    - 它來自 #231，這個分支沒有改到它用到的程式。沒有放寬上限或重試，已回報給 DL 線處理。
+  - 開旗標的建置（460 頁）與發布前檢查通過；預設建置 446 頁。初始 JavaScript：首頁 221,393 B、課綱 207,157 B、數位設計區 204,130 B、課程頁 939,712 B。同步前（410 堂）是 221,388、207,155、204,128、939,713 B。
+  - 課程相關的 E2E（24 個檔案）：手機 Chromium 603 passed、9 skipped，桌機 Chromium 604 passed、8 skipped，都沒有失敗。`text-tables.spec.ts` 在手機 WebKit、桌機 Firefox 與桌機 WebKit 93 passed。
+  - CLD08 的練習在手機 WebKit 與桌機 Firefox 通過；課文表格在手機 Chromium、手機 WebKit 與桌機 Firefox，四種寬度都沒有被擠的欄位。
 - **WebKit 先失敗一項，原因是瀏覽器的按鍵慣例，不是產品缺陷**：CLD08 的配對練習有五個以「Cloud」開頭的選項，測試用「逐字輸入選項名稱」來選，要打到空白之後才分得出來。
   - **使用者按空白鍵會發生什麼事**：在 macOS 的 WebKit（Safari 的引擎），焦點在選單上時，空白鍵會打開系統的選單，不會加進逐字輸入；接著用方向鍵移動、Return 選取。Chromium 與 Firefox 在逐字輸入途中把空白算成名稱的一部分。
   - **確認使用者選得到**：在這台 Mac（macOS 27.2.1）的系統 WebKit（`WKWebView`，用系統真正的選單）打開建置後的 CLD08 頁面，只送鍵盤事件：Option＋Tab 移動、空白鍵打開選單、方向鍵、Return。十題全部選對，檢查的結果是「全部通過」，選單打開 10 次。沒有用 Safari 本身測，也沒有測 iPhone 外接鍵盤。
