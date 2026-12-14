@@ -16,6 +16,7 @@ import { checkNetworkAnswer, expectedNetworkAnswer, LAYER_MODELS, networkScenePr
 import type { SqlValue } from '@/lib/sql/engine';
 import { terminalContentProblems, type TerminalLessonContent } from '@/lib/terminal/lesson';
 import { llmContentProblems, llmExplorers, type LlmLessonContent } from '@/lib/llm/lesson';
+import { isNetwork, isSurface } from '@/lib/ml/deep';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
 import { devopsContentProblems } from '@/lib/devops/check';
@@ -79,7 +80,9 @@ export const PYTHON_LANGUAGES = ['Python'] as const satisfies readonly Language[
 // UX-1 (2026-12-11): the ux-research island (UX 研究島) joins with UX01–UX04 between ui-design and interaction-design (the
 // design region's order), docs/curriculum/UX0_UX_RESEARCH_CAPABILITY.md: case-analysis, with BPMN (MD2) in UX02. It
 // registers and publishes in one step, as OPS and DSY did. Every island of the design region is open.
-export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability'] as const;
+// DL-1 (2026-12-14): the deep-learning island joins with DL01–DL03 (ml-explorer, its network and loss-surface explorers,
+// ENG-DL1) between machine-learning and large-language-models (the AI region's order), docs/curriculum/DEEP_LEARNING_ISLAND.md.
+export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'deep-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability'] as const;
 /**
  * CN-0 (2026-11-21): islands registered for authoring before their first lesson is written. Their prefix and lesson
  * capability are known (so their lessons can be written and validated), but they are not curriculum islands yet: no
@@ -139,13 +142,13 @@ export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[nu
  * the type too (it was any string, so DB01 or AG01 type-checked as a D or A lesson); IDs of every island, planned ones
  * included, are AnyLessonId in src/content/world/lesson-id.ts and are always parsed with their whole prefix.
  */
-export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA' | 'MIS' | 'UI' | 'UX' | 'IXD' | 'OPS' | 'CLD' | 'DSY' | 'ML';
+export type LessonPrefixWritten = 'F' | 'D' | 'A' | 'DB' | 'PL' | 'CN' | 'AIF' | 'LNX' | 'SRV' | 'LLM' | 'GEN' | 'WEB' | 'RWD' | 'MOB' | 'DKR' | 'CICD' | 'KUB' | 'FE' | 'SA' | 'MIS' | 'UI' | 'UX' | 'IXD' | 'OPS' | 'CLD' | 'DSY' | 'ML' | 'DL';
 export type LessonId = `${LessonPrefixWritten}${LessonNumber}`;
 /** 2026-11-20 (course production, batch 1): the programming-languages island (PL) joins with its first written lessons. */
 export const ISLAND_PREFIX: Record<IslandId, LessonPrefixWritten> = { foundations: 'F', structures: 'D', algorithms: 'A', databases: 'DB', 'programming-languages': 'PL', networks: 'CN', 'ai-foundations': 'AIF', 'linux-systems': 'LNX',
   'network-servers': 'SRV', 'large-language-models': 'LLM', 'generative-ai': 'GEN', 'web-foundations': 'WEB', frontend: 'FE', 'responsive-design': 'RWD', 'mobile-apps': 'MOB', 'docker-containers': 'DKR', 'devops-cicd': 'CICD',
   'kubernetes-reliability': 'KUB', 'systems-analysis': 'SA', 'information-systems': 'MIS', 'ui-design': 'UI',
-  'ux-research': 'UX', 'interaction-design': 'IXD', 'ai-engineering': 'OPS', 'cloud-infrastructure': 'CLD', 'design-systems': 'DSY', 'machine-learning': 'ML' };
+  'ux-research': 'UX', 'interaction-design': 'IXD', 'ai-engineering': 'OPS', 'cloud-infrastructure': 'CLD', 'design-systems': 'DSY', 'machine-learning': 'ML', 'deep-learning': 'DL' };
 
 /**
  * Phase F.1a: a lesson taught in a query language instead of the four programming languages. A SQL lesson has no program
@@ -172,6 +175,8 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   // ENG-ML3a: classification (ME2): k-NN, logistic regression, softmax, naive Bayes.
   // ENG-ML4a: trees (ME3). ENG-ML7a: clustering (ME5). ENG-ML8a: evaluation metrics (ME6).
   'data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer',
+  // ENG-DL1: the same capability's network and activation explorers (DE1) and loss surfaces (DE2), the deep-learning island's.
+  'nn-forward', 'gradient-descent',
   // MD1 (SA-0b): the model-diagram capability's first activity (process-model comes with MD2).
   // UI-0c: the UI design island's hierarchy and grouping lessons (UI02, UI03): pages whose design values the learner sets.
   'uml-designer', 'visual-hierarchy',
@@ -271,12 +276,14 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   // ENG-ML7a: the same capability's k-means explorer (ME5).
   'clustering-explorer': 'ml-explorer',
   // ENG-ML8a: the same capability's metric and error explorers (ME6).
-  'metric-explorer': 'ml-explorer' };
+  'metric-explorer': 'ml-explorer',
+  // ENG-DL1: the same capability's network, activation and loss-surface explorers (DE1, DE2).
+  'nn-forward': 'ml-explorer', 'gradient-descent': 'ml-explorer' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
-/** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md). */
-export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer'] as const satisfies readonly LessonActivity[];
+/** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md; DE1 and DE2: nn-forward and gradient-descent, DL1A_NETWORK_SURFACE_ENGINE.md). */
+export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent'] as const satisfies readonly LessonActivity[];
 /** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a); otherwise it stands alone. */
 const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer'];
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
@@ -1028,6 +1035,9 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.ml && !mlCapstone && content.ml.explorers.some(isClustering) !== (lesson.activity === 'clustering-explorer')) fail('has a cluster explorer exactly when its activity is clustering-explorer');
   // ENG-ML8a: likewise for the metric and error explorers.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isMetric) !== (lesson.activity === 'metric-explorer')) fail('has a metric or error explorer exactly when its activity is metric-explorer');
+  // ENG-DL1: likewise for networks and for loss surfaces.
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isNetwork) !== (lesson.activity === 'nn-forward')) fail('has a network or activation explorer exactly when its activity is nn-forward');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isSurface) !== (lesson.activity === 'gradient-descent')) fail('has a surface explorer exactly when its activity is gradient-descent');
   if (content.ml && !mlCapstone && content.ml.explorers.some(isTree) !== (lesson.activity === 'decision-tree-explorer')) fail('has a tree or ensemble explorer exactly when its activity is decision-tree-explorer');
   if (!hasProgramCode(lesson)) return [...problems, ...validateDatabaseContent(lesson, content)];
   // AIF-0: a trace shows a language the lesson teaches (PL15's JavaScript trace is one of its languages).

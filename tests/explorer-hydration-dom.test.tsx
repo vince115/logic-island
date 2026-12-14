@@ -3,6 +3,7 @@ import { act } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ActivationExplorerView } from '@/components/curriculum/activation-explorer';
 import { BayesExplorerView } from '@/components/curriculum/bayes-explorer';
 import { ClassificationExplorerView } from '@/components/curriculum/classification-explorer';
 import { ClusterExplorerView } from '@/components/curriculum/cluster-explorer';
@@ -16,25 +17,34 @@ import { HierarchyExplorerView } from '@/components/curriculum/hierarchy-explore
 import { MarginExplorerView } from '@/components/curriculum/margin-explorer';
 import { EXPLORER_LOADING } from '@/components/curriculum/ml-parts';
 import { ErrorExplorerView, MetricExplorerView } from '@/components/curriculum/metric-explorer';
+import { NetworkExplorerView } from '@/components/curriculum/network-explorer';
 import { PcaExplorerView } from '@/components/curriculum/pca-explorer';
 import { ExplainExplorerView } from '@/components/curriculum/explain-explorer';
 import { PipelineExplorerView } from '@/components/curriculum/pipeline-explorer';
 import { RegressionExplorerView } from '@/components/curriculum/regression-explorer';
+import { SurfaceExplorerView } from '@/components/curriculum/surface-explorer';
 import { TreeExplorerView } from '@/components/curriculum/tree-explorer';
 import { TuneExplorerView } from '@/components/curriculum/tune-explorer';
 import { curriculum, lessons } from '@/content/curriculum';
+import { isDeep } from '@/lib/ml/deep';
 import { datasetOf, type MlExplorer } from '@/lib/ml/lesson';
 import type { MlDataset } from '@/lib/ml/data';
 
 /*
  * The machine-learning explorers before hydration (docs/curriculum/ML7C_PCA_EXPLORER.md §3). Every explorer of
- * ML01–ML25: the server HTML has its charts, tables and text, and every control disabled by one fieldset that a note
+ * ML01–ML25 and DL01–DL03: the server HTML has its charts, tables and text, and every control disabled by one fieldset that a note
  * describes; hydrating keeps the server's nodes, raises no recoverable error, enables the controls, removes the note
  * and leaves the keyboard focus where it was. ml-entry.tsx loads each explorer on demand, so they are rendered directly.
  */
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-function view(x: MlExplorer, dataset: MlDataset) {
+function view(x: MlExplorer, of: (id: string) => MlDataset) {
+  // A network or a surface is the lesson's own: its explorer may have no dataset.
+  if (isDeep(x)) {
+    const dataset = x.dataset === undefined ? undefined : of(x.dataset);
+    return x.type === 'network' ? <NetworkExplorerView explorer={x} dataset={dataset}/> : x.type === 'activation' ? <ActivationExplorerView explorer={x}/> : <SurfaceExplorerView explorer={x} dataset={dataset}/>;
+  }
+  const dataset = of(x.dataset);
   switch (x.type) {
     case 'regression': return <RegressionExplorerView explorer={x} dataset={dataset}/>;
     case 'classification': return <ClassificationExplorerView explorer={x} dataset={dataset}/>;
@@ -57,8 +67,8 @@ function view(x: MlExplorer, dataset: MlDataset) {
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
 }
-const ML = lessons.filter(l => /^ML(0[1-9]|1[0-9]|2[0-5])$/.test(l.lessonId));
-const explorers = ML.flatMap(l => { const ml = curriculum.contents[l.lessonId]!.ml!; return ml.explorers.map(x => ({ lesson: l.lessonId, id: x.id, type: x.type ?? 'data', box: () => view(x, datasetOf(ml, x.dataset)) })); });
+const ML = lessons.filter(l => /^(ML(0[1-9]|1[0-9]|2[0-5])|DL0[1-3])$/.test(l.lessonId));
+const explorers = ML.flatMap(l => { const ml = curriculum.contents[l.lessonId]!.ml!; return ml.explorers.map(x => ({ lesson: l.lessonId, id: x.id, type: x.type ?? 'data', box: () => view(x, id => datasetOf(ml, id)) })); });
 
 const mounted: { root?: Root; container: HTMLElement }[] = [];
 afterEach(() => {
@@ -69,10 +79,10 @@ const container = (html: string) => { const c = document.createElement('div'); c
 const controlsOf = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('select, input, button, textarea')];
 const notesOf = (c: HTMLElement) => [...c.querySelectorAll('p')].filter(p => p.textContent === EXPLORER_LOADING);
 
-it('covers ML01–ML25 and every kind of explorer they use', () => {
-  expect(ML).toHaveLength(25);
-  expect(new Set(explorers.map(x => x.lesson)).size).toBe(25);
-  expect(new Set(explorers.map(x => x.type))).toEqual(new Set(['data', 'regression', 'classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain']));
+it('covers ML01–ML25, DL01–DL03 and every kind of explorer they use', () => {
+  expect(ML).toHaveLength(28);
+  expect(new Set(explorers.map(x => x.lesson)).size).toBe(28);
+  expect(new Set(explorers.map(x => x.type))).toEqual(new Set(['data', 'regression', 'classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain', 'network', 'activation', 'surface']));
 });
 
 it('almost every one has something to operate', () => {

@@ -159,6 +159,23 @@
   stroke: var(--text);
   stroke-width: 2;
 }
+/* ENG-DL1: a network's neurons and the weights between them; the bands of a loss surface, one hue that deepens. */
+.wire {
+  stroke: var(--muted);
+  stroke-width: 1.4;
+}
+.wire[data-negative] {
+  stroke-dasharray: 5 4;
+}
+.unit {
+  fill: var(--panel);
+  stroke: var(--ml-1);
+  stroke-width: 2;
+}
+.band {
+  fill: var(--ml-1);
+  shape-rendering: crispEdges;
+}
 .outlier {
   fill: var(--panel);
   stroke: var(--cur-bad);

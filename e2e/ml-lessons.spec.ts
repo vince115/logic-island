@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { hasCapability } from '@/content/curriculum/schema';
+import type { ActivationView, NetworkView, SurfaceView } from '@/lib/ml/deep';
 import { isRegression, referenceAnswer, type BayesView, type ClassificationView, type ClusterView, type DataView, type DensityView, type EnsembleView, type FeatureView, type HierarchyView, type MarginView, type PcaView, type CvView, type BalanceView, type TuneView, type PipeView, type ExplainView, type MetricView, type ErrorView, type MlExercise, type RegressionView, type TreeView } from '@/lib/ml/lesson';
 
 /*
@@ -38,6 +39,10 @@ async function fill(page: Page, e: MlExercise, answer: Record<string, string>) {
   return box;
 }
 
+// DL-1: the deep-learning lessons use the same capability, with explorers of their own.
+const NETWORK_LABEL: Record<NetworkView, string> = { neuron: '調一個神經元', forward: '逐層計算', matrix: '寫成矩陣', boundary: '把平面切開', table: '資料表' };
+const ACTIVATION_LABEL: Record<ActivationView, string> = { shape: '曲線與斜率', deep: '穿過很多層', softmax: 'softmax', loss: '兩種損失' };
+const SURFACE_LABEL: Record<SurfaceView, string> = { slope: '一點的斜率', path: '一步一步走', rates: '比較學習率', batches: '比較批次大小', table: '資料表' };
 test('機器學習島有已發布的課', () => { expect(mlLessons.map(l => l.lessonId).slice(0, 4)).toEqual(['ML01', 'ML02', 'ML03', 'ML04']); });
 
 // ENG-ML4a: the explorers come behind one lazy entry, and Next links the style sheets of that entry only. Without them the
@@ -62,10 +67,10 @@ for (const lesson of mlLessons) {
     const explorers = page.locator('[data-ml-explorer]');
     await expect(explorers).toHaveCount(ml.explorers.length);
     await expect(page.locator('[data-ml-explorer="regression"]')).toHaveCount(ml.explorers.filter(isRegression).length);
-    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
+    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain', 'network', 'activation', 'surface']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
     const shown = content.sections.flatMap(s => s.blocks).flatMap(b => b.type === 'example' ? ml.explorers.filter(x => x.id === b.id) : []);
     for (const [i, x] of shown.entries()) for (const view of x.views.length > 1 ? x.views : []) {
-      const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: x.type === 'cv' ? CV_LABEL[view as CvView] : x.type === 'balance' ? BALANCE_LABEL[view as BalanceView] : x.type === 'tune' ? TUNE_LABEL[view as TuneView] : x.type === 'pipeline' ? PIPE_LABEL[view as PipeView] : x.type === 'explain' ? EXPLAIN_LABEL[view as ExplainView] : x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view as keyof typeof VIEW_LABEL], exact: true });
+      const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: x.type === 'network' ? NETWORK_LABEL[view as NetworkView] : x.type === 'activation' ? ACTIVATION_LABEL[view as ActivationView] : x.type === 'surface' ? SURFACE_LABEL[view as SurfaceView] : x.type === 'cv' ? CV_LABEL[view as CvView] : x.type === 'balance' ? BALANCE_LABEL[view as BalanceView] : x.type === 'tune' ? TUNE_LABEL[view as TuneView] : x.type === 'pipeline' ? PIPE_LABEL[view as PipeView] : x.type === 'explain' ? EXPLAIN_LABEL[view as ExplainView] : x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view as keyof typeof VIEW_LABEL], exact: true });
       await button.click();
       await expect(button, `${x.id} ${view}`).toHaveAttribute('aria-pressed', 'true');
       expect(await overflow(page), `${x.id} ${view}`).toBeLessThanOrEqual(0);

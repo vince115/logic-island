@@ -326,14 +326,19 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-ai-engineering');
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toContainText(`${openOn('ai-engineering')} 堂已開放`);
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).locator('details')).toHaveCount(0);
-  // ML-7c: 機器學習島 is complete with its 25 lessons, so its card says 已開放 (部分開放 from ML-1 until ML25); DL and AG stay planned (75 − 25 = 50 folded).
+  // ML-7c: 機器學習島 is complete with its 25 lessons, so its card says 已開放 (部分開放 from ML-1 until ML25).
   await expect(main.getByRole('article', { name: /機器學習島/ })).toContainText('已開放');
   await expect(main.getByRole('article', { name: /機器學習島/ })).not.toContainText('部分開放');
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-machine-learning');
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toContainText(`${openOn('machine-learning')} 堂已開放`);
   await expect(main.getByRole('article', { name: /機器學習島/ }).locator('details')).toHaveCount(0);
-  await expect(main.locator('article > div:first-child').getByText('規劃中', { exact: true })).toHaveCount(2);
-  await expect(main.locator('article details').getByText('規劃中', { exact: true })).toHaveCount(50);
+  // DL-1: 深度學習島 is open with 3 of its 25 lessons, the same way; AG stays planned (50 − 25 = 25 folded).
+  await expect(main.getByRole('article', { name: /深度學習島/ })).toContainText('部分開放');
+  await expect(main.getByRole('article', { name: /深度學習島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-deep-learning');
+  await expect(main.getByRole('article', { name: /深度學習島/ }).getByRole('link')).toContainText(`${openOn('deep-learning')} 堂已開放`);
+  await expect(main.getByRole('article', { name: /深度學習島/ }).locator('details')).toHaveCount(0);
+  await expect(main.locator('article > div:first-child').getByText('規劃中', { exact: true })).toHaveCount(1);
+  await expect(main.locator('article details').getByText('規劃中', { exact: true })).toHaveCount(25);
   await expect(main.locator('a[href^="/curriculum/"]')).toHaveCount(0);
   // The learning paths through the region, path J (AI 架構) among them, still 規劃中.
   const paths = main.locator('section[aria-labelledby="region-paths"] li');

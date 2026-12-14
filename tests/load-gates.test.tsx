@@ -6,6 +6,7 @@ import { PAGE_LOADING } from '@/components/curriculum/hydration-gate';
 import { LessonPage } from '@/components/curriculum/lesson-page';
 import { lessons } from '@/content/curriculum';
 import type { LessonMeta } from '@/content/curriculum/schema';
+import { literalBackticks } from './support/literal-backtick';
 
 /*
  * FIX-LOAD-GATES (2026-12-12): what a learner can operate before the page's scripts have run (KNOWN_ISSUES 「水合之前的
@@ -48,7 +49,7 @@ async function served(lesson: LessonMeta) {
 const named = (el: Element) => `${el.tagName.toLowerCase()} 「${(el.getAttribute('aria-label') ?? (el as HTMLInputElement).labels?.[0]?.textContent ?? el.textContent!).trim().slice(0, 40)}」`;
 
 describe('a lesson before its scripts have run', () => {
-  it.each(lessons.map(l => [l.lessonId, l] as const))('%s: no field can be used, and a usable button does no harm', { timeout: 30_000 }, async (_, lesson) => {
+  it.each(lessons.map(l => [l.lessonId, l] as const))('%s: no field can be used, a usable button does no harm, and no inline code shows its backticks', { timeout: 30_000 }, async (_, lesson) => {
     const page = await served(lesson);
     const fields = [...page.querySelectorAll<HTMLElement>('input:not([type="hidden"]), select, textarea')].filter(el => !el.matches(':disabled'));
     expect(fields.map(named)).toEqual([]);
@@ -56,6 +57,7 @@ describe('a lesson before its scripts have run', () => {
     expect(buttons.filter(b => !USABLE.some(k => k.is(b))).map(named)).toEqual([]);
     for (const k of USABLE) if (buttons.some(k.is)) seen.add(k.kind);
     expect([...page.querySelectorAll('p')].filter(p => p.textContent === PAGE_LOADING)).toHaveLength(1);
+    expect(literalBackticks(page)).toEqual([]);
   });
   afterAll(() => { expect([...seen].sort(), 'each kind that stays usable is on some lesson').toEqual(USABLE.map(k => k.kind).sort()); });
 });

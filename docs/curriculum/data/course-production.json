@@ -1529,7 +1529,9 @@
       ],
       "commit": "e2980e9",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 ML-7b、ML-7c 兩節。",
-      "notes": "ML-7b：機器學習島再開放 ML24，用新的引擎階段 ENG-ML9b（ME7 的第二部分，src/lib/ml/explain.ts）：係數、樹的重要性、排列重要性、精確的 Shapley 值（最多 8 個特徵）、部分依賴與分組比較。classification-explorer 多了 explain 探索器。ML24 模型可解釋性（75 分，進階，沒有 Python；shap 套件只在課文提到）。ML-7c：ML25 機器學習島綜合專題（90 分，進階，challenge-stages 六個關卡），沿用既有的六種探索器，沒有新的引擎；3 個範例與 2 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行。驗證規則只讓專題在 python-code 與 ml-explorer 之外多一個 visualization。機器學習島 25 堂全部寫完。"
+      "notes": "ML-7b：機器學習島再開放 ML24，用新的引擎階段 ENG-ML9b（ME7 的第二部分，src/lib/ml/explain.ts）：係數、樹的重要性、排列重要性、精確的 Shapley 值（最多 8 個特徵）、部分依賴與分組比較。classification-explorer 多了 explain 探索器。ML24 模型可解釋性（75 分，進階，沒有 Python；shap 套件只在課文提到）。ML-7c：ML25 機器學習島綜合專題（90 分，進階，challenge-stages 六個關卡），沿用既有的六種探索器，沒有新的引擎；3 個範例與 2 題程式練習由 CI 用固定版本的 NumPy、pandas、scikit-learn 實際執行。驗證規則只讓專題在 python-code 與 ml-explorer 之外多一個 visualization。機器學習島 25 堂全部寫完。",
+      "pr": "#220",
+      "merged": "69d909b"
     },
     {
       "id": 113,
@@ -1542,7 +1544,8 @@
       "commit": "2dd0754",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 UX-3 一節。",
       "notes": "UX-3：UX 研究島再發布 UX10–UX12，用既有的階段（case-analysis 的 CA1、CA2、CA7、CA8；model-diagram 的 MD2 與先前建好的 MD7 網站地圖）。UX10 資訊架構：分類、標籤、導覽（55 分：內容盤點、分類的五種依據、標籤的毛病、全域與區域導覽和頁尾、畫出三層的網站地圖、修好一張圖書館的地圖、廣度與深度）；UX11 卡片分類與樹狀測試（50 分：開放式、封閉式與樹狀測試各回答什麼問題、準備卡片、配對比率、成功率與直接成功率、從第一步決定怎麼改）；UX12 User Flow 與任務流程（55 分：一條路與所有的路、四種零件、進入點與出口、決策點、錯誤與死路、多餘的步驟，畫出會員註冊的兩張流程圖）；都是中級。三堂接成一條線，UX11 測試的就是 UX10 的地圖。新單元「資訊架構與流程」。已發布 +3（UX 研究島 9 → 12／15）。",
-      "pr": "#226"
+      "pr": "#226",
+      "merged": "0d3e65e"
     },
     {
       "id": 114,
@@ -1556,6 +1559,19 @@
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 UX-4 一節。",
       "notes": "UX-4：UX 研究島的最後三堂，用既有的階段（case-analysis 的 CA1、CA2、CA7；web-code 的 W1、W16、W18；model-diagram 的 MD2 與 MD7）。UX13 Wireframe：從低擬真到中擬真（50 分：內容優先、三張低擬真草圖、從流程到畫面與狀態、中擬真、標註、窄的畫面；線框是灰階的固定頁面，另有一個初階面板練習）；UX14 可用性測試與嚴重度評估（60 分：測試任務、腳本與主持、放聲思考、從紀錄到問題、完成率、嚴重度的教學模型、修正的先後）；UX15 綜合專題：一個功能的研究報告（100 分，challenge-stages 五關：候補與退費的研究計畫、整理、旅程與網站地圖、流程與測試、有證據的建議）。新單元「線框與可用性測試」與「綜合專題」。UX 研究島 15／15，數位設計群島 56／56。",
       "pr": "TBD"
+    },
+    {
+      "id": 115,
+      "date": "2026-12-14",
+      "lessons": [
+        "DL01",
+        "DL02",
+        "DL03"
+      ],
+      "commit": "9a314b5",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-1（批次 115）一節。",
+      "notes": "DL-1：深度學習島開放（deep-learning，前綴 DL，在 machine-learning 之後；AI 群島第六座開放的島）。ml-explorer 能力多了兩個活動：nn-forward（network 與 activation 探索器）與 gradient-descent（surface 探索器），引擎階段 ENG-DL1（src/lib/ml/net.ts、surface.ts、deep.ts），權重由課程給定或由學習者親手調，沒有訓練網路，也沒有預先存好的結果。DL01 神經網路基礎、DL02 激活函數與損失函數、DL03 梯度下降（各 60 分，入門），都沒有 Python；引擎在 CI 的科學環境與 NumPy、SciPy 對照。dlFromBlueprint 與 DL_SHAPES；DL04 起等後面的引擎階段，DL08 等 CPU 版 PyTorch 的 CI。",
+      "pr": "#227"
     }
   ]
 }
