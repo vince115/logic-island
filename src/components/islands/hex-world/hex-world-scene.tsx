@@ -216,7 +216,8 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
     setView(current=>{const next=azimuth===null||polar===null?base:viewAt(azimuth,polar);return next.distanceTo(current)<1e-3?current:next;});
     onViewChange?.(changed);
   },[onViewChange,base]);
-  const press=useRef<[number,number]|null>(null);
+  // Where the pointer went down on a label, and how far from there it was lifted.
+  const press=useRef<{from:[number,number];moved?:number}|null>(null);
   const hand=Boolean(pointer);
   useEffect(()=>{onPointerChange?.(hand);},[hand,onPointerChange]);
   return <>
@@ -252,15 +253,19 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
             {layout?<HexGlbBuildings world={world} layout={layout} interactions={island&&pageInteractions(island)} selected={selected} fallback={placeholders}
               onSourceChange={sourceSetters[layout.islandId]} onNavigate={onNavigate} anchorStyle={options.anchorStyle} targets={targets}/>:placeholders}
             {/* A focused settlement hands its space to the anchor labels; the toolbar still names it. */}
-            {island&&!selected&&<group position={[x,0,z]}><SceneHtml position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]}>
+            {/* The box around a label stays on the coast when CSS moves a compact label off it: it lets the mouse and touch through
+              to the land there, and only the label itself takes them (.hexLabel). */}
+            {island&&!selected&&<group position={[x,0,z]}><SceneHtml position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]} style={{pointerEvents:'none'}}>
               <button type="button" className={`${styles.islandLabel} ${styles.hexLabel}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
                 style={{'--island-accent':island.accent} as React.CSSProperties} title={options.pins?island.name:undefined}
                 aria-pressed={false} aria-label={`聚焦${island.name}${island.planned?'（規劃中）':''}`} data-model-source={layout?sources[island.id]??'loading':'geometry'} data-side={caption?.side}
                 data-hovered={lit===island.id?'true':undefined}
-                onPointerDown={free?event=>{press.current=[event.clientX,event.clientY];}:undefined}
+                onPointerDown={free?event=>{press.current={from:[event.clientX,event.clientY]};}:undefined}
+                onPointerUp={free?event=>{const p=press.current;if(p) p.moved=Math.hypot(event.clientX-p.from[0],event.clientY-p.from[1]);}:undefined}
                 onClick={event=>{event.stopPropagation();
                   // The same 6 px as a click on the map: further, the pointer turned the map (a keyboard click has detail 0).
-                  if(free&&event.detail>0&&press.current&&Math.hypot(event.clientX-press.current[0],event.clientY-press.current[1])>=6) return;
+                  // Measured where the pointer was lifted: the browser moves a tap beside a label onto it, so a click's own place can be further.
+                  if(free&&event.detail>0&&(press.current?.moved??0)>=6) return;
                   onSelect(island.id);}}>
                 <span/>{island.planned
                   // M3.1: the name with「規劃中」under it (a narrower label); on phones a hollow pin, the words in the list.
