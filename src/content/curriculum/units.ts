@@ -131,6 +131,10 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '解釋：模型為什麼這樣答', summary: '全域與局部解釋；係數、樹的重要性與排列重要性；SHAP 值把一筆答案拆成貢獻；部分依賴圖；用重要性抓出洩漏的欄；沒有用敏感特徵，也要分組比較犯的錯；解釋的是模型，不是因果', lessonIds: ['ML24'] },
     { title: '專題：從問題到報告', summary: '一個專案六個關卡：定義問題與代價、切開並探索、比較模型、調參與門檻、測試集只開一次、寫出可重現的模型報告。', lessonIds: ['ML25'] },
   ],
+  // DL-1 (2026-12-14): 深度學習島 opens with DL01–DL03.
+  'deep-learning': [
+    { title: '一個網路怎麼計算、怎麼變好', summary: '感知器、權重、偏差與門檻，XOR 與隱藏層，前向傳播與矩陣乘法；sigmoid、tanh、ReLU 與 GELU，飽和與斜率，softmax、均方誤差與交叉熵；斜率與學習率，收斂、震盪與發散，局部最小與鞍點，批次、隨機與小批次', lessonIds: ['DL01', 'DL02', 'DL03'] },
+  ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },
   ],

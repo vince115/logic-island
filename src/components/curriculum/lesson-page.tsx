@@ -204,9 +204,9 @@ function BlockView({ block, examples, activityExamples, environment }: { block: 
       const items = block.items.map((item, i) => <li key={i}><Rich text={item}/></li>);
       return block.ordered ? <ol className={styles.list}>{items}</ol> : <ul className={styles.list}>{items}</ul>;
     }
-    case 'callout': return <aside className={styles.callout} data-tone={block.tone}><strong>{block.title}</strong><p><Rich text={block.text}/></p></aside>;
+    case 'callout': return <aside className={styles.callout} data-tone={block.tone}><strong><Rich text={block.title}/></strong><p><Rich text={block.text}/></p></aside>;
     case 'table': return <div className={styles.tableWrap}><table className={styles.table}>
-      <thead><tr>{block.head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+      <thead><tr>{block.head.map(h => <th key={h} scope="col"><Rich text={h}/></th>)}</tr></thead>
       <tbody>{block.rows.map((row, r) => <tr key={r}>{row.map((cell, c) => c === 0 ? <th key={c} scope="row"><Rich text={cell}/></th> : <td key={c}><Rich text={cell}/></td>)}</tr>)}</tbody>
     </table></div>;
     case 'example': {
@@ -214,10 +214,10 @@ function BlockView({ block, examples, activityExamples, environment }: { block: 
       const example = examples.get(block.id)!;
       const output = example.outputByLanguage ? { 'C++': example.output, Python: example.output, Java: example.output, JavaScript: example.output, ...example.outputByLanguage } : example.output;
       return <div className={styles.example}>
-        <h3>{example.title}</h3>
-        <p className={styles.muted}>{example.description}</p>
+        <h3><Rich text={example.title}/></h3>
+        <p className={styles.muted}><Rich text={example.description}/></p>
         {environment && <PythonExampleLabel id={environment}/>}
-        <CodeTabs code={example.code} tokens={highlightAll(example.code)} label={example.title} input={example.stdin} output={output}/>
+        <CodeTabs code={example.code} tokens={highlightAll(example.code)} label={example.title.replaceAll('`', '')} input={example.stdin} output={output}/>
       </div>;
     }
   }
@@ -242,18 +242,18 @@ function ExerciseView({ exercise }: { exercise: Exercise }) {
     <dl className={styles.spec}>
       <dt>輸入</dt><dd><Rich text={exercise.inputFormat}/></dd>
       <dt>輸出</dt><dd><Rich text={exercise.outputFormat}/></dd>
-      <dt>限制</dt><dd><ul>{exercise.constraints.map(c => <li key={c}>{c}</li>)}</ul></dd>
+      <dt>限制</dt><dd><ul>{exercise.constraints.map(c => <li key={c}><Rich text={c}/></li>)}</ul></dd>
     </dl>
     <h4>範例</h4>
-    {exercise.samples.map((s, i) => <div key={i} className={styles.sample}><div><span>輸入</span><pre>{shownText(s.input)}</pre></div><div><span>輸出</span><pre>{shownText(s.output)}</pre></div><p className={styles.muted}>{s.note}</p></div>)}
+    {exercise.samples.map((s, i) => <div key={i} className={styles.sample}><div><span>輸入</span><pre>{shownText(s.input)}</pre></div><div><span>輸出</span><pre>{shownText(s.output)}</pre></div><p className={styles.muted}><Rich text={s.note}/></p></div>)}
     {exercise.starter && <><h4>起始程式碼</h4><CodeTabs code={exercise.starter} tokens={highlightAll(exercise.starter)} label={`${exercise.title} 起始程式碼`}/></>}
     <details className={styles.details}><summary>提示（{exercise.hints.length}）</summary><ul>{exercise.hints.map(h => <li key={h}><Rich text={h}/></li>)}</ul></details>
     <details className={styles.details}><summary>測資（{exercise.tests.length} 組：一般、邊界{exercise.tests.some(t => t.kind === 'error') ? '、錯誤輸入' : ''}）</summary>
       <div className={styles.tableWrap}><table className={styles.table}>
         <thead><tr><th scope="col">類型</th><th scope="col">輸入</th><th scope="col">預期輸出</th><th scope="col">說明</th></tr></thead>
-        <tbody>{exercise.tests.map((t, i) => <tr key={i}><td>{kinds[t.kind]}</td><td><TestText text={t.input}/></td><td><TestText text={t.output}/></td><td>{t.note}</td></tr>)}</tbody>
+        <tbody>{exercise.tests.map((t, i) => <tr key={i}><td>{kinds[t.kind]}</td><td><TestText text={t.input}/></td><td><TestText text={t.output}/></td><td><Rich text={t.note}/></td></tr>)}</tbody>
       </table></div>
-      {exercise.errorPolicy && <p className={styles.muted}>錯誤輸入：{exercise.errorPolicy}</p>}
+      {exercise.errorPolicy && <p className={styles.muted}>錯誤輸入：<Rich text={exercise.errorPolicy}/></p>}
     </details>
     <details className={styles.details}><summary>參考解答</summary><CodeTabs code={exercise.solution} tokens={highlightAll(exercise.solution)} label={`${exercise.title} 參考解答`}/></details>
   </article>;

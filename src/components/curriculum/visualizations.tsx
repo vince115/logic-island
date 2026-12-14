@@ -211,7 +211,7 @@ export function Complexity({ config }: { config: Of<'complexity'> }) {
       <span className={styles.modelName}>{LABEL[c.model]}</span>
       <span className={styles.modelBar} aria-hidden><span style={{ width: `${Math.max(0.5, c.count / top * 100)}%` }}/></span>
       <span className={styles.modelCount}>{c.count.toLocaleString('en-US')} 次</span>
-      <span className={styles.modelExample}>{c.example}</span>
+      <span className={styles.modelExample}><Rich text={c.example}/></span>
     </li>)}</ul>
     <p className={styles.vizNote} aria-live="polite">n = {n.toLocaleString('en-US')} 時，最多的是 {LABEL[counts.reduce((a, b) => b.count > a.count ? b : a).model]}：{top.toLocaleString('en-US')} 次{counts.length > 1 ? `，是最少的 ${Math.round(top / Math.min(...counts.map(c => c.count))).toLocaleString('en-US')} 倍` : ''}。</p>
   </div></LoadingGate>;

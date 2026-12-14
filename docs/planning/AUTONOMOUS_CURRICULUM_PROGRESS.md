@@ -13,12 +13,12 @@
 
 ## 總覽
 
-已發布 **403／520**（77.5%）；規劃中 117。
+已發布 **406／520**（78.1%）；規劃中 114。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 160 | 0 | 100.0% |
-| AI 人工智慧群島 | 54 | 106 | 33.8% |
+| AI 人工智慧群島 | 57 | 103 | 35.6% |
 | 數位設計群島 | 53 | 3 | 94.6% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 81 | 8 | 91.0% |
@@ -27,7 +27,7 @@
 
 **UX 研究島（UX）**：UX13 Wireframe：從低擬真到中擬真、UX14 可用性測試與嚴重度評估、UX15 UX 研究島綜合專題：一個功能的研究報告。島嶼能力：可用；這幾堂解鎖其他島的 0 堂。
 
-能力缺口中最優先的是 **深度學習島（DL）**：需要 python-code + precomputed training curves (T3)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 13 堂。
+能力缺口中最優先的是 **雲端基礎設施島（CLD）**：需要 case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES)；先修已滿足、可依序撰寫的有 8 堂，前 5 堂解鎖其他島的 0 堂。
 
 選擇規則：島嶼的課程能力已可用或已備妥 → 先修已滿足（編號即位置，只能從下一個未發布的編號連續往後）→ 解鎖其他島的課程較多 → 區域與島嶼順序。
 
@@ -45,9 +45,9 @@
 | 程式與資訊群島 | 管理資訊系統島（MIS） | 20／20 | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09, CA7–CA10 for MIS10 and MIS12–MIS16, MIS18 and MIS19, and CA11 for MIS17 and MIS20 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 25／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | 全島完成 | — |
-| AI 人工智慧群島 | 深度學習島（DL） | 0／25 | python-code + precomputed training curves (T3) | 缺少 | DL01–DL25（25 堂） | 缺少課程能力 |
+| AI 人工智慧群島 | 深度學習島（DL） | 3／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; all computed in the browser); PyTorch lessons need the dl-python environment (DL0B_PYTORCH_CI.md), not built | 已備妥（可開始撰寫） | DL04–DL25（22 堂） | — |
 | AI 人工智慧群島 | 大型語言模型島（LLM） | 3／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code | 已備妥（可開始撰寫） | — | LLM04 需要尚未發布的 DL18 |
-| AI 人工智慧群島 | 生成式 AI 島（GEN） | 2／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN03 需要尚未發布的 DL01 |
+| AI 人工智慧群島 | 生成式 AI 島（GEN） | 2／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | GEN03–GEN15（13 堂） | GEN16 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 4／20 | network-protocol (OPS01) + python-code (OPS02, OPS03: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | — | 缺少課程能力；OPS05 需要尚未發布的 DL08 |
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
@@ -71,7 +71,6 @@
 
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
-| 深度學習島（DL） | python-code + precomputed training curves (T3) | 25 | 13 | — |
 | 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 8 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); CLD-3a published CLD06 (case-analysis) and CLD07 (architecture-diagram with DB19's ops simulations, plus a network-protocol firewall task); E42, E43 and the RTO field are not built yet, so the status stays missing until they are |
 
 ## 學習路線
@@ -82,7 +81,7 @@
 | 軟體工程 | 86／86 | 是 |
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 84／84 | 是 |
-| AI 研究 | 87／142 | 否 |
+| AI 研究 | 90／142 | 否 |
 | AI 應用工程 | 39／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 53／56 | 否 |
@@ -358,31 +357,31 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| DL01 | 神經網路基礎 | 待能力 | ML09 | nn-forward | 課程能力 |
-| DL02 | 激活函數與損失函數 | 待能力 | DL01 | nn-forward | 課程能力、先修 DL01 |
-| DL03 | 梯度下降 | 待能力 | DL02 | gradient-descent | 課程能力、先修 DL02 |
-| DL04 | 計算圖與連鎖律 | 待能力 | DL03 | backprop-graph | 課程能力、先修 DL03 |
-| DL05 | 反向傳播 | 待能力 | DL04 | backprop-graph | 課程能力、先修 DL04 |
-| DL06 | 從零實作多層感知器 | 待能力 | DL05、ML02 | training-curves | 課程能力、先修 DL05 |
-| DL07 | 權重初始化與梯度消失 | 待能力 | DL06 | training-curves | 課程能力、先修 DL06 |
-| DL08 | PyTorch 入門 | 待能力 | DL05、ML02 | backprop-graph | 課程能力、先修 DL05 |
-| DL09 | PyTorch 模型與訓練迴圈 | 待能力 | DL08 | training-curves | 課程能力、先修 DL08 |
-| DL10 | PyTorch 資料集與 DataLoader | 待能力 | DL09 | pipeline-diagram | 課程能力、先修 DL09 |
-| DL11 | 最佳化器：SGD、Momentum 與 Adam | 待能力 | DL09 | gradient-descent | 課程能力、先修 DL09 |
-| DL12 | 深度學習正則化：Dropout 與 Batch Norm | 待能力 | DL11 | training-curves | 課程能力、先修 DL11 |
-| DL13 | 卷積神經網路 CNN | 待能力 | DL09 | conv-visualizer | 課程能力、先修 DL09 |
-| DL14 | CNN 經典架構與殘差網路 | 待能力 | DL13 | architecture-diagram | 課程能力、先修 DL13 |
-| DL15 | 循環神經網路：RNN、LSTM 與 GRU | 待能力 | DL09 | sequence-model | 課程能力、先修 DL09 |
-| DL16 | 注意力機制 | 待能力 | DL15 | attention-explorer | 課程能力、先修 DL15 |
-| DL17 | 多頭注意力與位置編碼 | 待能力 | DL16 | attention-explorer | 課程能力、先修 DL16 |
-| DL18 | Transformer 架構 | 待能力 | DL17 | architecture-diagram | 課程能力、先修 DL17 |
-| DL19 | 遷移學習與微調 | 待能力 | DL14 | training-curves | 課程能力、先修 DL14 |
-| DL20 | 序列建模實務 | 待能力 | DL15、DL18 | sequence-model | 課程能力、先修 DL15、DL18 |
-| DL21 | 深度學習訓練管線 | 待能力 | DL10、DL12 | pipeline-diagram | 課程能力、先修 DL10、DL12 |
-| DL22 | 訓練除錯與視覺化 | 待能力 | DL21 | training-curves | 課程能力、先修 DL21 |
-| DL23 | 神經網路可解釋性 | 待能力 | DL13 | conv-visualizer | 課程能力、先修 DL13 |
-| DL24 | 模型匯出與推論準備 | 待能力 | DL21 | deployment-simulator | 課程能力、先修 DL21 |
-| DL25 | 深度學習島綜合專題 | 待能力 | DL19、DL22、DL24 | challenge-stages | 課程能力、先修 DL19、DL22、DL24 |
+| DL01 | 神經網路基礎 | 已發布（閘門通過） | ML09 | nn-forward | — |
+| DL02 | 激活函數與損失函數 | 已發布（閘門通過） | DL01 | nn-forward | — |
+| DL03 | 梯度下降 | 已發布（閘門通過） | DL02 | gradient-descent | — |
+| DL04 | 計算圖與連鎖律 | 大綱 | DL03 | backprop-graph | — |
+| DL05 | 反向傳播 | 待先修 | DL04 | backprop-graph | 先修 DL04 |
+| DL06 | 從零實作多層感知器 | 待先修 | DL05、ML02 | training-curves | 先修 DL05 |
+| DL07 | 權重初始化與梯度消失 | 待先修 | DL06 | training-curves | 先修 DL06 |
+| DL08 | PyTorch 入門 | 待先修 | DL05、ML02 | backprop-graph | 先修 DL05 |
+| DL09 | PyTorch 模型與訓練迴圈 | 待先修 | DL08 | training-curves | 先修 DL08 |
+| DL10 | PyTorch 資料集與 DataLoader | 待先修 | DL09 | pipeline-diagram | 先修 DL09 |
+| DL11 | 最佳化器：SGD、Momentum 與 Adam | 待先修 | DL09 | gradient-descent | 先修 DL09 |
+| DL12 | 深度學習正則化：Dropout 與 Batch Norm | 待先修 | DL11 | training-curves | 先修 DL11 |
+| DL13 | 卷積神經網路 CNN | 待先修 | DL09 | conv-visualizer | 先修 DL09 |
+| DL14 | CNN 經典架構與殘差網路 | 待先修 | DL13 | architecture-diagram | 先修 DL13 |
+| DL15 | 循環神經網路：RNN、LSTM 與 GRU | 待先修 | DL09 | sequence-model | 先修 DL09 |
+| DL16 | 注意力機制 | 待先修 | DL15 | attention-explorer | 先修 DL15 |
+| DL17 | 多頭注意力與位置編碼 | 待先修 | DL16 | attention-explorer | 先修 DL16 |
+| DL18 | Transformer 架構 | 待先修 | DL17 | architecture-diagram | 先修 DL17 |
+| DL19 | 遷移學習與微調 | 待先修 | DL14 | training-curves | 先修 DL14 |
+| DL20 | 序列建模實務 | 待先修 | DL15、DL18 | sequence-model | 先修 DL15、DL18 |
+| DL21 | 深度學習訓練管線 | 待先修 | DL10、DL12 | pipeline-diagram | 先修 DL10、DL12 |
+| DL22 | 訓練除錯與視覺化 | 待先修 | DL21 | training-curves | 先修 DL21 |
+| DL23 | 神經網路可解釋性 | 待先修 | DL13 | conv-visualizer | 先修 DL13 |
+| DL24 | 模型匯出與推論準備 | 待先修 | DL21 | deployment-simulator | 先修 DL21 |
+| DL25 | 深度學習島綜合專題 | 待先修 | DL19、DL22、DL24 | challenge-stages | 先修 DL19、DL22、DL24 |
 
 ### AI 人工智慧群島 · 大型語言模型島（LLM）
 
@@ -420,8 +419,8 @@
 |---|---|---|---|---|---|
 | GEN01 | 生成模型概觀 | 已發布（閘門通過） | AIF01 | sampling-explorer | — |
 | GEN02 | 自回歸生成模型 | 已發布（閘門通過） | GEN01、LLM01 | sampling-explorer | — |
-| GEN03 | 自編碼器與 VAE | 待先修 | GEN01、DL01 | latent-space | 先修 DL01 |
-| GEN04 | GAN 生成對抗網路 | 待先修 | GEN01、DL03 | training-curves | 先修 DL03 |
+| GEN03 | 自編碼器與 VAE | 大綱 | GEN01、DL01 | latent-space | — |
+| GEN04 | GAN 生成對抗網路 | 大綱 | GEN01、DL03 | training-curves | — |
 | GEN05 | 擴散模型 | 大綱 | GEN01 | diffusion-steps | — |
 | GEN06 | 流模型與 Flow Matching | 待先修 | GEN05 | diffusion-steps | 先修 GEN05 |
 | GEN07 | 擴散取樣器與排程 | 待先修 | GEN05 | diffusion-steps | 先修 GEN05 |
