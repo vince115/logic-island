@@ -39,6 +39,7 @@
 | CLICK-LOST-A | Platform／UX | P1 | 載入說明消失時下面的內容往上移，按下的按鈕沒有反應 | LIST-MARKERS | v2 | **完成**（#240） |
 | CLD-4 | SYS／CLD | P1 | E42（terraform，+0）先開一個 PR；CLD09、CLD10（批次 122，+2）接著另開一個 | CLD-3b | v2 | E42 完整檢查中，`cld/4-terraform`；兩堂課已寫好 |
 | PART-FAILURE | Platform／UX | P1 | 探索器自己的程式檔載入失敗時，整頁變成英文錯誤、課文看不到。改成只有那個元件顯示中文說明。3D 場景只列清單、不修改 | CLICK-LOST-A | md2-engine（`local_9e4c6903`） | 本機已有修正，待同步與完整檢查，`fix/part-failure` |
+| TERMINAL-LAZY | Platform／效能 | P1 | 每一堂課的頁面都下載整個終端機引擎（壓縮後約 581 KB），沒有終端機的課也是。改成需要時才載入；獨立一個 PR | PART-FAILURE | md2-engine | 待開始 |
 | CLICK-LOST-B | Platform／UX | P2 | 95 堂有網頁預覽的課，預覽載入後長高。方案與 5 項條件見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md) | CLD-4 | v2 | 方案已同意，未實作 |
 | E2E-36 | Platform／3D | P1 | issue #36：Main Full E2E 的 3D 地圖失敗，含 `hex-camera.spec.ts:313` 的自動旋轉速度。先找根本原因；可以改正不合理的時間契約，但要證明效能要求沒有變弱；不得只靠加長逾時、重試、略過或刪除測試。若是 CI 環境的限制，提出有證據的測試分層。目標：可信的綠色 Main Full E2E | CS 區結案（完成） | md2-engine（`local_9e4c6903`） | **完成**（2026-12-14，#217；main E2E 連續 3 次通過，issue 已關閉）。後續：#222 讓首頁 hover 測試離上限遠一點；HOME-DEADZONE 見下 |
 | HOME-DEADZONE | 3D 地圖 | P2 | 名牌旁邊的陸地滑鼠移上去不亮、點了沒反應：名牌外層的透明方框擋住地圖；手機另有點擊位置的判斷問題 | #222 | md2-engine | **完成**（#225），正式站 32／32 |
@@ -48,7 +49,7 @@
 
 各線之後的順序：
 
-- **SA**：PART-FAILURE。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **SA**：PART-FAILURE → TERMINAL-LAZY。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
 - **UX**：CLD-4 → CLICK-LOST-B → CLD-5 起。
 - **ML**：GEN-4 → GEN13–GEN15（批次 120）→ DL08 之前的 PyTorch 檢查（D-16，等使用者確認）→ DL08 起。確認之前不安裝 PyTorch、不改 workflow。
 
