@@ -98,16 +98,19 @@ export const nearestExample = (s: Source, x: readonly number[]) => Math.sqrt(s.e
 /** The mean distance from the nearest example after so many steps, over `runs` seeds from `seed` on. */
 export const RUNS = 60;
 export function missBy(s: Source, spec: Omit<SampleSpec, 'seed'>, seed: number, runs = RUNS): number {
-  let sum = 0; for (let k = 0; k < runs; k++) { const stops = sample(s, { ...spec, seed: seed + k }); sum += nearestExample(s, stops[stops.length - 1].values); }
+  const levels = levelsOf(spec.schedule); let sum = 0; for (let k = 0; k < runs; k++) { const stops = sample(s, { ...spec, seed: seed + k }, levels); sum += nearestExample(s, stops[stops.length - 1].values); }
   return sum / runs;
 }
 
 /** Which kind of example a place belongs to: that of the nearest one. */
 export const kindAt = (s: Source, x: readonly number[]) => { const far = s.examples.map(e => squares(x, e.values)); return s.examples[far.indexOf(far.reduce((a, b) => Math.min(a, b), Infinity))].kind ?? 0; };
-export const endOf = (s: Source, spec: SampleSpec) => { const stops = sample(s, spec); return stops[stops.length - 1].values; };
-/** Of `runs` seeds, how many end at the same kind of example with this many steps as with `against` steps. */
-export const sameEnds = (s: Source, spec: Omit<SampleSpec, 'seed'>, against: number, seed: number, runs = RUNS) =>
-  Array.from({ length: runs }, (_, k) => kindAt(s, endOf(s, { ...spec, seed: seed + k })) === kindAt(s, endOf(s, { ...spec, steps: against, seed: seed + k }))).filter(Boolean).length;
+export const endOf = (s: Source, spec: SampleSpec, levels?: readonly Level[]) => { const stops = sample(s, spec, levels); return stops[stops.length - 1].values; };
+/** Of `runs` seeds, how many end at the same kind of example with each of these numbers of steps as with `against` steps. */
+export function sameEnds(s: Source, spec: Omit<SampleSpec, 'seed' | 'steps'>, steps: readonly number[], against: number, seed: number, runs = RUNS): number[] {
+  const levels = levelsOf(spec.schedule), counts = steps.map(() => 0);
+  for (let k = 0; k < runs; k++) { const kind = (n: number) => kindAt(s, endOf(s, { ...spec, steps: n, seed: seed + k }, levels)), long = kind(against); steps.forEach((n, i) => { if (kind(n) === long) counts[i]++; }); }
+  return counts;
+}
 
 // ---- flows --------------------------------------------------------------------------------------------------------
 /** The ways from `runs` noises, from a seed on, and how near the examples they end. */
@@ -196,7 +199,7 @@ export function generateQueryValue(q: GenerateQuery, dataset: (id: string) => Ml
     case 'unwarped': sound(layersOk(q.layers)); return number(unwarp(q.layers, q.x));
     case 'flowed': sound(q.time > 0 && q.time <= 1 ? [] : ['a step takes a time above 0, up to 1']); return number(q.x - q.velocity * q.time);
     case 'way': { sound([...stepsOk(q.steps, 100), ...WAYS.includes(q.way) ? [] : ['an unknown way']]); const s = sourceOf(q.explorer), paths = waysFrom(s, q.way === 'rectified' ? pairsOf(s) : [], q.way, q.steps, q.explorer.seed); return number(q.what === 'miss' ? missOf(s, paths) : detour(paths)); }
-    case 'same-end': sound([...stepsOk(q.steps, q.explorer.levels), ...stepsOk(q.against, q.explorer.levels)]); return number(sameEnds(sourceOf(q.explorer), { schedule: { name: q.schedule, levels: q.explorer.levels }, steps: q.steps, stir: q.stir }, q.against, q.explorer.seed));
+    case 'same-end': sound([...stepsOk(q.steps, q.explorer.levels), ...stepsOk(q.against, q.explorer.levels)]); return number(sameEnds(sourceOf(q.explorer), { schedule: { name: q.schedule, levels: q.explorer.levels }, stir: q.stir }, [q.steps], q.against, q.explorer.seed)[0]);
     case 'miss': sound(stepsOk(q.steps, q.explorer.levels)); return number(missBy(sourceOf(q.explorer), { schedule: { name: q.schedule, levels: q.explorer.levels }, steps: q.steps, stir: q.stir }, q.explorer.seed));
   }
 }

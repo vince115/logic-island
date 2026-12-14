@@ -1,5 +1,5 @@
 import { mulberry32 } from '@/lib/llm/prng';
-import { sample, type Source } from './diffusion';
+import { FAR, levelsOf, sample, type Source } from './diffusion';
 import { exp, normal } from './strict';
 
 /*
@@ -28,17 +28,26 @@ export type Way = typeof WAYS[number];
 export interface Pair { noise: number[]; end: number[] }
 /** The first flow's pairs: this many starts, taken to the end in so many steps. WIDTH: how near a pair must be to count. */
 export const PAIRS = 400, PAIR_STEPS = 20, PAIR_SEED = 1000, WIDTH = 0.1;
-export const pairsOf = (source: Source, count = PAIRS, seed = PAIR_SEED): Pair[] => Array.from({ length: count }, (_, k) => {
-  const stops = sample(source, { schedule: { name: 'straight', levels: 100 }, steps: PAIR_STEPS, stir: 0, seed: seed + k }); return { noise: stops[0].values, end: stops[stops.length - 1].values };
-});
+export function pairsOf(source: Source, count = PAIRS, seed = PAIR_SEED): Pair[] {
+  const schedule = { name: 'straight', levels: 100 } as const, levels = levelsOf(schedule);
+  return Array.from({ length: count }, (_, k) => { const stops = sample(source, { schedule, steps: PAIR_STEPS, stir: 0, seed: seed + k }, levels); return { noise: stops[0].values, end: stops[stops.length - 1].values }; });
+}
 /** A noise and an example that have nothing to do with each other: what flow matching is first trained on. */
 export const randomPairs = (source: Source, count: number, seed = PAIR_SEED): Pair[] => { const next = mulberry32(seed); return Array.from({ length: count }, () => { const end = source.examples[Math.min(source.examples.length - 1, Math.floor(next() * source.examples.length))].values; return { noise: end.map(() => normal(next)), end }; }); };
 /** The velocity at x and time t (1 noise, 0 clean): the mean of noise − end over the pairs whose straight line passes near x at t. */
 export function pairVelocity(pairs: readonly Pair[], x: readonly number[], t: number, width = WIDTH): number[] {
-  const scores = pairs.map(p => -x.reduce((sum, v, i) => { const d = v - (1 - t) * p.end[i] - t * p.noise[i]; return sum + d * d; }, 0) / (2 * width * width));
-  let top = -Infinity; for (const s of scores) if (s > top) top = s;
-  const parts = scores.map(s => exp(s - top)), all = parts.reduce((a, b) => a + b, 0);
-  return x.map((_, i) => pairs.reduce((sum, p, k) => parts[k] ? sum + parts[k] * (p.noise[i] - p.end[i]) : sum, 0) / all);
+  const scores = new Float64Array(pairs.length), sums = x.map(() => 0); let top = -Infinity, all = 0;
+  for (let k = 0; k < pairs.length; k++) {
+    const { noise, end } = pairs[k]; let sum = 0;
+    for (let i = 0; i < x.length; i++) { const d = x[i] - (1 - t) * end[i] - t * noise[i]; sum += d * d; }
+    scores[k] = -sum / (2 * width * width); if (scores[k] > top) top = scores[k];
+  }
+  for (let k = 0; k < pairs.length; k++) {
+    if (scores[k] < top - FAR) continue;
+    const part = exp(scores[k] - top), { noise, end } = pairs[k]; all += part;
+    for (let i = 0; i < x.length; i++) sums[i] += part * (noise[i] - end[i]);
+  }
+  return sums.map(s => s / all);
 }
 /** Every place on the way from the noise of a seed to the end, in so many steps. All ways start from the same noise. */
 export function pathOf(source: Source, pairs: readonly Pair[], way: Way, steps: number, seed: number): number[][] {

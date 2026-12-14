@@ -102,9 +102,9 @@ function Counts({ x, source, picks }: Props) {
 const stirName = (s: number) => s === 0 ? 'DDIM' : s === 1 ? 'DDPM' : `加 ${s} 倍`;
 function Seeds({ x, source, picks: { schedule: name, seed } }: Props) {
   const { ends, same, most } = useMemo(() => {
-    const steps = inOrder(x.steps), most = steps[steps.length - 1], names = kindsOf(x), schedule = { name, levels: x.levels };
+    const steps = inOrder(x.steps), most = steps[steps.length - 1], names = kindsOf(x), schedule = { name, levels: x.levels }, counts = x.stirs.map(stir => sameEnds(source, { schedule, stir }, steps.slice(0, -1), most, seed));
     return { most, ends: steps.map(n => [`${n} 步`, ...x.stirs.map(stir => { const end = endOf(source, { schedule, steps: n, stir, seed }); return `${names[kindAt(source, end)]}${placeText(end)}`; })]),
-      same: steps.slice(0, -1).map(n => [`${n} 步`, ...x.stirs.map(stir => `${sameEnds(source, { schedule, steps: n, stir }, most, seed)}／${RUNS}`)]) };
+      same: steps.slice(0, -1).map((n, i) => [`${n} 步`, ...counts.map(c => `${c[i]}／${RUNS}`)]) };
   }, [source, x, name, seed]);
   return <>
     <Table name={`種子 ${seed} 走到哪裡`} head={['步數', ...x.stirs.map(stirName)]} rows={ends}/>

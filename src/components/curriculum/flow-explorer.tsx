@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { axisFor, shownNumber, type Axis } from '@/lib/ml/chart';
 import type { Source } from '@/lib/ml/diffusion';
 import { crossings, detour, lengthOf, pairsOf, randomPairs, unwarp, warp, warpedDensity, type Pair, type Way } from '@/lib/ml/flow';
@@ -92,8 +92,14 @@ function Paths({ x, source, picks }: { x: FlowExplorer; source: Source; picks: P
     <Table name="每一條路" head={['起點', '終點', '走了多長', '直線距離', '離最近的範例']} rows={ways.map(w => { const l = lengthOf(w), end = w[w.length - 1]; return [place(w[0]), place(end), num(l.walked), num(l.apart), num(nearestExample(source, end))]; })}/>
   </>;
 }
+/** One cell of the table. Each is a component, so that the page stays answerable between two of them. */
+function Miss({ source, pairs, way, steps, seed }: { source: Source; pairs: readonly Pair[]; way: Way; steps: number; seed: number }) {
+  return <>{useMemo(() => num(missOf(source, waysFrom(source, pairs, way, steps, seed))), [source, pairs, way, steps, seed])}</>;
+}
+/** The view answers the press at once with empty cells, and fills them as they are ready: all of them take a slow phone most of a second. */
 function Counts({ x, source, seed }: { x: FlowExplorer; source: Source; seed: number }) {
-  const rows = useMemo(() => { const pairs = x.ways.map(w => pairsFor(source, w)); return inOrder(x.steps).map(steps => [`${steps} 步`, ...x.ways.map((w, i) => num(missOf(source, waysFrom(source, pairs[i], w, steps, seed))))]); }, [x, source, seed]);
+  const late = useDeferredValue<number | null>(seed, null), begun = late !== null, pairs = useMemo(() => begun && x.ways.includes('rectified') ? pairsOf(source) : [], [begun, x, source]);
+  const rows = inOrder(x.steps).map(steps => [`${steps} 步`, ...x.ways.map(way => late === seed ? <Miss key={way} source={source} pairs={pairs} way={way} steps={steps} seed={seed}/> : '…')]);
   return <>
     <p className={base.muted}>每一格從 {RUNS} 份不同的純雜訊開始走到底，算終點離最近的範例平均多遠。走幾步，就要呼叫幾次模型。</p>
     <Table name="走幾步，離範例多遠" head={['步數', ...x.ways.map(w => WAY_LABEL[w])]} rows={rows}/>

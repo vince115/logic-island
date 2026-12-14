@@ -17,10 +17,10 @@ describe('GEN07', () => {
   });
   it('has the ends of seed 1, and how many of 60 seeds keep their island', () => {
     expect(tableAt(GEN07, 'gen07-seed', 0)).toEqual([5, 10, 20, 50].map(steps => [`${steps} 步`, ...[0, 1].map(stir => { const e = endOf(source, { schedule: schedule('linear'), steps, stir, seed: 1 }); return `${names[kindAt(source, e)]}（${two(e[0])}，${two(e[1])}）`; })]));
-    expect(tableAt(GEN07, 'gen07-seed', 1)).toEqual([5, 10, 20].map(steps => [`${steps} 步`, ...[0, 1].map(stir => `${sameEnds(source, { schedule: schedule('linear'), steps, stir }, 50, 1)}／60`)]));
+    expect(tableAt(GEN07, 'gen07-seed', 1)).toEqual([5, 10, 20].map(steps => [`${steps} 步`, ...[0, 1].map(stir => `${sameEnds(source, { schedule: schedule('linear'), stir }, [steps], 50, 1)[0]}／60`)]));
   });
   it.each([1, 100, 200, 300, 400])('from seed %s: DDIM keeps the island when the steps change, DDPM does no better than about half', seed => {
-    for (const steps of [5, 10, 20]) { const same = (stir: number) => sameEnds(source, { schedule: schedule('linear'), steps, stir }, 50, seed); expect(same(0), `${steps}`).toBeGreaterThanOrEqual(54); expect(same(1), `${steps}`).toBeLessThanOrEqual(36); }
+    for (const steps of [5, 10, 20]) { const same = (stir: number) => sameEnds(source, { schedule: schedule('linear'), stir }, [steps], 50, seed)[0]; expect(same(0), `${steps}`).toBeGreaterThanOrEqual(54); expect(same(1), `${steps}`).toBeLessThanOrEqual(36); }
   });
   it('repeats a DDPM run exactly from its seed', () => {
     const run = () => sample(source, { schedule: schedule('linear'), steps: 20, stir: 1, seed: 9 }); expect(run()).toEqual(run());

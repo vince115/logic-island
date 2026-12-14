@@ -115,6 +115,13 @@ describe('the explorers', () => {
     expect(status()).toContain('相交 16 次'); await pick('雜訊和終點怎麼配對', '用第一個流重新配對'); expect(status()).toContain('相交 1 次');
     await show(<FlowExplorerView key="ways" explorer={ways}/>);
     expect(status()).toContain('1.673'); await press('要走幾步');
-    expect([...box.querySelectorAll('tbody tr')][0].textContent).toBe('1 步0.880.1850.880.88');
+    const first = () => box.querySelector('tbody tr')!.textContent;
+    expect(first()).toBe('1 步0.880.1850.880.88');
+    // Another seed answers at once with empty cells, never with the old seed's numbers, and then fills them.
+    const added: string[] = [], note = (all: MutationRecord[]) => { for (const r of all) for (const n of r.addedNodes) added.push(n.textContent!); }, watch = new MutationObserver(note); watch.observe(box, { subtree: true, childList: true });
+    const seed = box.querySelector<HTMLInputElement>('input[inputmode=numeric]')!;
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(seed, '2'); seed.dispatchEvent(new Event('input', { bubbles: true })); });
+    note(watch.takeRecords()); watch.disconnect(); expect(added.filter(t => t.includes('…'))).toHaveLength(28);
+    expect(first()).toMatch(/^1 步0\.\d/); expect(first()).not.toBe('1 步0.880.1850.880.88'); expect(box.querySelector('tbody')!.textContent).not.toContain('…');
   });
 });
