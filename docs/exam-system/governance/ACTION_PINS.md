@@ -13,6 +13,12 @@
 | `actions/upload-artifact` | `@v4` | `v4.6.2` | `ea165f8d65b6e75b540449e92b4886f43607fa02` |
 | `actions/setup-python` | `@v6` | `v6.3.0` | `ece7cb06caefa5fff74198d8649806c4678c61a1` |
 
+`.github/workflows/deploy.yml`（INFRA-CF-01，`tests/deploy-workflow.test.ts` 比對）另外使用，其餘與上表相同：
+
+| Action repository | 固定的版本標籤 | Commit SHA | 使用處 |
+|---|---|---|---|
+| `actions/download-artifact` | `v4.3.0` | `d3f86a106a0bac45b974a628896c90dbdf5c8093` | deploy.yml；2026-12-12 由下述兩個來源查得，結果相同 |
+
 ## 2. SHA 的來源
 
 - 查詢時間：2026-11-10（UTC 11:33）。
