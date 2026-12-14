@@ -1614,7 +1614,9 @@
       ],
       "commit": "5602e79",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 GEN-3（批次 118）一節。",
-      "notes": "GEN-3：生成式 AI 島再發布 GEN06 流模型與 Flow Matching（55 分，高級）、GEN07 擴散取樣器與排程（45 分，中級）與 GEN08 CLIP 與圖文對齊（60 分，中級，3 個 NumPy 範例與 2 題程式練習，由 CI 的科學環境實際執行）。引擎階段 ENG-GEN3（src/lib/ml/flow.ts，規格 GEN2_GENERATIVE_ENGINES.md §6）：一維可逆轉換與變數變換、flow matching、用第一個流的配對做 rectified flow、路徑長度與交叉次數；diffusion 探索器多了 seeds 檢視，比較同一個種子在不同步數的終點。嵌入空間探索器可以標示圖片與文字兩種媒介。新單元「流模型、取樣與圖文對齊」。藍圖建議的 DL18 尚未發布，課文不假設學過，也不連過去。"
+      "notes": "GEN-3：生成式 AI 島再發布 GEN06 流模型與 Flow Matching（55 分，高級）、GEN07 擴散取樣器與排程（45 分，中級）與 GEN08 CLIP 與圖文對齊（60 分，中級，3 個 NumPy 範例與 2 題程式練習，由 CI 的科學環境實際執行）。引擎階段 ENG-GEN3（src/lib/ml/flow.ts，規格 GEN2_GENERATIVE_ENGINES.md §6）：一維可逆轉換與變數變換、flow matching、用第一個流的配對做 rectified flow、路徑長度與交叉次數；diffusion 探索器多了 seeds 檢視，比較同一個種子在不同步數的終點。嵌入空間探索器可以標示圖片與文字兩種媒介。新單元「流模型、取樣與圖文對齊」。藍圖建議的 DL18 尚未發布，課文不假設學過，也不連過去。",
+      "pr": "#238",
+      "merged": "6383a4a"
     },
     {
       "id": 121,
