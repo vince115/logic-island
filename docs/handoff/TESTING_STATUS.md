@@ -303,6 +303,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 瀏覽器（桌機與手機 Chromium）：`navigation`、`curriculum`、`island-interactions`、`model-diagram`、`phone-controls` 255 passed、9 skipped、2 failed。失敗的是同一項在兩個裝置：〈AI 群島入口〉仍期待機器學習島「部分開放」，該島在 #220 已經全部開放。main 自己的 E2E（run 49259248937）也失敗在同一行，和這個分支無關，已通知 coordinator。
   - **圖示改放 `public/`**（同日）：第一版放在 `src/app/`，本機沒有跑發布檢查，PR 的 CI 失敗（run 49263315087，`Runtime route exposure`）：Next.js 替那兩個圖示建了 route handler，檢查不允許任何 route handler。檢查沒有改；圖示改成 `public/` 的檔案，由 metadata 連結。照 CI 的步驟重跑：舊的建置失敗在同兩行，新的建置通過，執行期探測也通過。靜態匯出的首頁與 404 頁連到兩個檔案；`e2e/navigation.spec.ts` 在桌機與手機 Chromium、手機 WebKit、桌機 Firefox 60 passed、4 skipped，失敗的 4 項是上面那一項。一般建置 432 頁，首頁、課綱、區域頁的初始 JS 不變。
 - **併入 main `10d86d17`（#222、#223 之後，400 堂）再檢查一次**（2026-12-14）：`tsc` 0；ESLint 0 errors、12 warnings；build 432 頁；CI 的發布檢查與執行期探測在本機都通過；Vitest 288 個檔案 8,505 passed、0 failed、283 skipped；`navigation`、`curriculum`、`model-diagram` 手機 Chromium 90 passed、3 skipped，桌機 Chromium 93 passed，〈AI 群島入口〉也通過（#222 已修正）。
+- **合併與正式站驗收**（#224，2026-12-14，main `d99b26d7`）：`/favicon.ico` 與 `/icon.svg` 都是 200、類型正確，首頁、區域頁、404 頁都連到它們。SA06、SA09、SA14、MIS08、UX02、DSY11 的建模練習，加上網站圖示與〈AI 群島入口〉，桌機與手機 Chromium 18 passed、0 failed。正式站還沒有課程用到網站地圖，它的驗收在批次 113（UX10）部署之後。
 
 ### UX-3：UX 研究島 UX10–UX12（批次 113，2026-12-14，`ux/3-batch`，接在 `ux/md7-sitemap` 之後，+3）
 
@@ -332,6 +333,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 手機 WebKit 與桌機 Firefox 抽驗 UX10–UX12、MIS08、MIS10、SA17、SA20、CLD05、DSY08：26／26。
   - 之後只多了圖示改放 `public/`：照 CI 的步驟開旗標建置 449 頁，發布檢查與執行期探測通過；洩題掃描 clean。
 - 沒有涵蓋：真機、正式版的 Safari 與 Firefox、螢幕閱讀器。內容沒有領域專家審閱。
+- **併入 main `d99b26d7`（#224 之後）再檢查一次**（2026-12-14，403 堂）：`tsc` 0；ESLint 0 errors、12 warnings；build 435 頁；CI 的發布檢查與執行期探測在本機通過；Vitest 289 個檔案 8,521 passed、0 failed、283 skipped。`navigation`、`curriculum`、`island-interactions`、`case-analysis`、`model-diagram`、`phone-controls`、`webcode-lessons`：手機 Chromium 353 passed、6 skipped，桌機 Chromium 356 passed、3 skipped，沒有失敗（〈AI 群島入口〉已由 #222 修正）。
 
 ### FIX-FOCUS：預覽與檢查不再拿走學習者的焦點（2026-12-12，`fix/focus`，從 main `3f2c4372` 開始，+0）
 
