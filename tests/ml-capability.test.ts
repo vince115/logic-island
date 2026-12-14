@@ -98,7 +98,7 @@ describe('mlContentProblems', () => {
 describe('the ml-explorer capability in the curriculum schema', () => {
   it('registers the capability and its activity; ML-1 opened the island after AI foundations, and DL-1 deep learning after it', () => {
     expect(LESSON_CAPABILITIES).toContain('ml-explorer');
-    expect(ML_ACTIVITIES).toEqual(['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves']);
+    expect(ML_ACTIVITIES).toEqual(['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'latent-space', 'diffusion-steps']);
     for (const a of ML_ACTIVITIES) expect(LESSON_ACTIVITIES).toContain(a);
     expect(ISLAND_IDS.indexOf('machine-learning')).toBe(ISLAND_IDS.indexOf('ai-foundations') + 1);
     expect(ISLAND_IDS.indexOf('deep-learning')).toBe(ISLAND_IDS.indexOf('machine-learning') + 1);
@@ -168,7 +168,7 @@ describe('the ml-explorer capability in the curriculum schema', () => {
     const python = { supportedLanguages: ['Python'] as LessonMeta['supportedLanguages'], activity: 'data-explorer' as const };
     expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'] })).not.toMatch(/stands alone|ml-explorer lesson|combined/);
     expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer', 'llm-explorer'] })).toMatch(/A14: python-code stands alone \(llm-explorer or ml-explorer is its only companion\)/);
-    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'], activity: undefined })).toMatch(/A14: an ml-explorer lesson names one of data-explorer, regression-explorer, classification-explorer, decision-tree-explorer, clustering-explorer, metric-explorer, nn-forward, gradient-descent, backprop-graph, training-curves as its activity/);
+    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'], activity: undefined })).toMatch(/A14: an ml-explorer lesson names one of data-explorer, regression-explorer, classification-explorer, decision-tree-explorer, clustering-explorer, metric-explorer, nn-forward, gradient-descent, backprop-graph, training-curves, latent-space, diffusion-steps as its activity/);
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['ml-explorer', 'visualization'] })).toMatch(/A14: ml-explorer is combined with python-code only/);
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['terminal'] })).toMatch(/A14: activity data-explorer needs the ml-explorer capability/);
   });
@@ -185,5 +185,32 @@ describe('the ml-explorer capability in the curriculum schema', () => {
     const capstone = lessons.find(l => l.lessonId === 'ML25')!, content = curriculum.contents.ML25!;
     expect(validateContent(capstone, content, curriculum.visualizations)).toEqual([]);
     expect(validateContent(capstone, { ...content, visualization: undefined }, curriculum.visualizations).join('\n')).toMatch(/visualization/);
+  });
+});
+
+/* schema.ts remembers the checks of a machine-learning content object, and of a lesson with its content. Neither may hide an error. */
+describe('what has been checked once', () => {
+  const lesson = lessons.find(l => l.lessonId === 'GEN05')!, content = curriculum.contents.GEN05!, ml = content.ml!;
+  // Only this lesson's content is given, so that the other lessons are not checked here; what is said of them is left out.
+  const whole = (l: LessonMeta, c: LessonContent) => validateCurriculum({ ...curriculum, lessons: lessons.map(x => x === lesson ? l : x), contents: { GEN05: c } }).filter(p => p.startsWith('GEN05')).join('\n');
+  it('the same content under another activity or capability is refused: only the content is remembered', () => {
+    expect(validate(content, lesson)).toEqual([]);
+    expect(validate(content, { ...lesson, activity: 'latent-space' }).join('\n')).toMatch(/GEN05: has a latent explorer exactly when its activity is latent-space/);
+    expect(validate(content, { ...lesson, activity: 'latent-space' }).join('\n')).toMatch(/GEN05: has a diffusion explorer exactly when its activity is diffusion-steps/);
+    expect(validate(content, { ...lesson, capabilities: ['python-code'] })).toContain('GEN05: has ml-explorer content without the ml-explorer capability');
+    expect(validate(content, lesson)).toEqual([]);
+  });
+  it('another content is checked again: a wrong answer, then the right one', () => {
+    const wrong: LessonContent = { ...content, ml: { ...ml, exercises: ml.exercises.map(e => e.kind === 'table' ? { ...e, blanks: e.blanks.map((b, i) => i ? b : { ...b, answer: 77, tolerance: 0.001 }) } : e) } };
+    expect(validate(content, lesson)).toEqual([]);
+    expect(validate(wrong, lesson).join('\n')).toMatch(/the answer 77 does not follow/);
+    expect(validate(content, lesson)).toEqual([]);
+  });
+  it('the same in validateCurriculum, after it has been checked: another lesson object, another content', () => {
+    expect(whole(lesson, content)).toBe('');
+    expect(whole({ ...lesson, activity: 'latent-space' }, content)).toMatch(/has a latent explorer exactly when/);
+    expect(whole({ ...lesson, supportedLanguages: ['Python'] }, content)).toMatch(/only a program-code or python-code lesson has program languages/);
+    expect(whole(lesson, { ...content, ml: { ...ml, explorers: [] } })).toMatch(/at least one explorer/);
+    expect(whole(lesson, content)).toBe('');
   });
 });

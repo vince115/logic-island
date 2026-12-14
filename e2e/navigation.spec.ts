@@ -193,7 +193,7 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   const rows = tree.locator('[aria-disabled="true"]');
   await expect(rows).toHaveCount(25 - openOn('large-language-models'));
   await expect(tree.locator('a[href*="prompt-engineering"]')).toHaveCount(0);
-  // GEN-1: under 生成式 AI 島, GEN01–GEN02 are written (links under 入門); the other 18 lessons are disabled rows.
+  // GEN-1: under 生成式 AI 島, GEN01–GEN02 are links under 入門, GEN03–GEN05 (GEN-2) under 中級; the other lessons are disabled rows.
   const genButton = tree.getByRole('button', { name: /^生成式 AI 島/ });
   await genButton.click();
   const gen = tree.locator(`#${await genButton.getAttribute('aria-controls')}`);
@@ -316,7 +316,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-large-language-models');
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).getByRole('link')).toContainText(`${openOn('large-language-models')} 堂已開放`);
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).locator('details')).toHaveCount(0);
-  // GEN-1: 生成式 AI 島 is open with 2 of its 20 lessons, the same way.
+  // GEN-1: 生成式 AI 島 is open with 2 of its 20 lessons (5 since GEN-2), the same way.
   await expect(main.getByRole('article', { name: /生成式 AI 島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-generative-ai');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toContainText(`${openOn('generative-ai')} 堂已開放`);

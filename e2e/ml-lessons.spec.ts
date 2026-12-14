@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { hasCapability } from '@/content/curriculum/schema';
 import type { ActivationView, NetworkView, SurfaceView } from '@/lib/ml/deep';
+import type { DiffusionView, DuelView, LatentView } from '@/lib/ml/generate';
 import type { BackpropView, GraphView, TrainingView } from '@/lib/ml/learn';
 import { isRegression, referenceAnswer, type BayesView, type ClassificationView, type ClusterView, type DataView, type DensityView, type EnsembleView, type FeatureView, type HierarchyView, type MarginView, type PcaView, type CvView, type BalanceView, type TuneView, type PipeView, type ExplainView, type MetricView, type ErrorView, type MlExercise, type RegressionView, type TreeView } from '@/lib/ml/lesson';
 
@@ -47,6 +48,10 @@ const SURFACE_LABEL: Record<SurfaceView, string> = { slope: '一點的斜率', p
 // DL-2: computational graphs, backpropagation and training.
 const GRAPH_LABEL: Record<GraphView, string> = { values: '值與局部梯度', backward: '往回傳', forward: '往前傳', check: '用差分檢查' };
 const BACKPROP_LABEL: Record<BackpropView, string> = { passes: '前向與反向', check: '用差分檢查', update: '更新權重', work: '要算多少次' };
+// GEN-2: latent spaces, two networks against each other, and diffusion.
+const LATENT_LABEL: Record<LatentView, string> = { pictures: '範例', train: '重建', space: '潛在空間', walk: '插值', draws: '抽新圖' };
+const DUEL_LABEL: Record<DuelView, string> = { losses: '兩條損失', numbers: '做出來的數字', table: '資料表' };
+const DIFFUSION_LABEL: Record<DiffusionView, string> = { noise: '加雜訊', guess: '猜回來', steps: '一步步去雜訊', counts: '要走幾步', schedules: '雜訊排程' };
 const TRAINING_LABEL: Record<TrainingView, string> = { train: '訓練', inits: '比較初始化', sizes: '各層的梯度', weights: '第一層的權重', table: '資料表' };
 test('機器學習島有已發布的課', () => { expect(mlLessons.map(l => l.lessonId).slice(0, 4)).toEqual(['ML01', 'ML02', 'ML03', 'ML04']); });
 
@@ -72,10 +77,10 @@ for (const lesson of mlLessons) {
     const explorers = page.locator('[data-ml-explorer]');
     await expect(explorers).toHaveCount(ml.explorers.length);
     await expect(page.locator('[data-ml-explorer="regression"]')).toHaveCount(ml.explorers.filter(isRegression).length);
-    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain', 'network', 'activation', 'surface', 'graph', 'backprop', 'training']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
+    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain', 'network', 'activation', 'surface', 'graph', 'backprop', 'training', 'latent', 'duel', 'diffusion']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
     const shown = content.sections.flatMap(s => s.blocks).flatMap(b => b.type === 'example' ? ml.explorers.filter(x => x.id === b.id) : []);
     for (const [i, x] of shown.entries()) for (const view of x.views.length > 1 ? x.views : []) {
-      const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: x.type === 'network' ? NETWORK_LABEL[view as NetworkView] : x.type === 'activation' ? ACTIVATION_LABEL[view as ActivationView] : x.type === 'surface' ? SURFACE_LABEL[view as SurfaceView] : x.type === 'graph' ? GRAPH_LABEL[view as GraphView] : x.type === 'backprop' ? BACKPROP_LABEL[view as BackpropView] : x.type === 'training' ? TRAINING_LABEL[view as TrainingView] : x.type === 'cv' ? CV_LABEL[view as CvView] : x.type === 'balance' ? BALANCE_LABEL[view as BalanceView] : x.type === 'tune' ? TUNE_LABEL[view as TuneView] : x.type === 'pipeline' ? PIPE_LABEL[view as PipeView] : x.type === 'explain' ? EXPLAIN_LABEL[view as ExplainView] : x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view as keyof typeof VIEW_LABEL], exact: true });
+      const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name: x.type === 'network' ? NETWORK_LABEL[view as NetworkView] : x.type === 'activation' ? ACTIVATION_LABEL[view as ActivationView] : x.type === 'surface' ? SURFACE_LABEL[view as SurfaceView] : x.type === 'graph' ? GRAPH_LABEL[view as GraphView] : x.type === 'backprop' ? BACKPROP_LABEL[view as BackpropView] : x.type === 'training' ? TRAINING_LABEL[view as TrainingView] : x.type === 'latent' ? LATENT_LABEL[view as LatentView] : x.type === 'duel' ? DUEL_LABEL[view as DuelView] : x.type === 'diffusion' ? DIFFUSION_LABEL[view as DiffusionView] : x.type === 'cv' ? CV_LABEL[view as CvView] : x.type === 'balance' ? BALANCE_LABEL[view as BalanceView] : x.type === 'tune' ? TUNE_LABEL[view as TuneView] : x.type === 'pipeline' ? PIPE_LABEL[view as PipeView] : x.type === 'explain' ? EXPLAIN_LABEL[view as ExplainView] : x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view as keyof typeof VIEW_LABEL], exact: true });
       await button.click();
       await expect(button, `${x.id} ${view}`).toHaveAttribute('aria-pressed', 'true');
       expect(await overflow(page), `${x.id} ${view}`).toBeLessThanOrEqual(0);
