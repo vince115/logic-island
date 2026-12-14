@@ -264,10 +264,10 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明
 
-- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併，排在 CLICK-LOST-A 之後、CLD-4 之前。
-- 分支與 worktree：`fix/part-failure`，接在 `fix/steady-notes` 之後，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
-- 共用檔案：`db-lazy.tsx`、`sql-lazy.tsx`、`model-lazy.tsx`、`ml-lazy.tsx`、`webcode-lesson.tsx`（兩個分開載入的部分）。新增 `part-boundary.tsx`、`e2e/part-failure.spec.ts`、`tests/part-boundary.test.tsx`。
-- 其他工作線要注意：課程元件新增 `dynamic()` 時要包在 `alone()` 裡（`part-boundary.tsx`），或在 `import()` 的第二個參數自己處理失敗，否則單元測試會失敗。新的機器學習與生成式 AI 探索器照舊放在 `ml-entry.tsx`，不用另外處理。
+- 負責 Session：SA 線（side session）。修正由 UX 線（課程主 Session，e6aa096c）完成，coordinator 於 2026-12-15 改交 SA 線補足與推送；由 coordinator 合併，排在 CLICK-LOST-A（#240）之後。
+- 分支與 worktree：`fix/part-failure`，2026-12-15 同步 main `d34d6ec8`（420 堂），worktree `part-failure`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`db-lazy.tsx`、`sql-lazy.tsx`、`model-lazy.tsx`、`ml-lazy.tsx`、`webcode-lesson.tsx`（兩個分開載入的部分）、`case-lazy.tsx`（改用共用的說明）。新增 `part-boundary.tsx`、`e2e/part-failure.spec.ts`、`tests/part-boundary.test.tsx`。
+- 其他工作線要注意：課程元件新增 `dynamic()` 時要包在 `alone()` 裡（`part-boundary.tsx`），或在 `import()` 的第二個參數自己處理失敗，否則單元測試會失敗。新的機器學習與生成式 AI 探索器照舊放在 `ml-entry.tsx`，不用另外處理。要自己寫失敗的文字時，用 `<PartFailed>文字</PartFailed>`，不要另寫一份說明與按鈕。
 
 ### CLICK-LOST-A：載入說明不再佔用版面
 
