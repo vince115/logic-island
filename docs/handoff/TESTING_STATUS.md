@@ -104,6 +104,35 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 併入 main `7d63b60`（DKR-2，#85）之後重跑（隔離副本，旗標關）：TypeScript 通過；ESLint 0 個錯誤（4 個既有警告）；Vitest **138 檔、4056 passed／9 skipped**；Production build 通過；E2E 桌機＋手機 **532 passed／3 failed／297 skipped**：兩個是 #36，第三個是負載敏感的 D.3-5b（手機），單獨重跑通過；洩漏掃描（四個資料夾與 `origin/main..mob/3-capstone` 的歷史）clean。
 
+### issue #36：首頁的滑鼠 hover 測試不再掃整張地圖（2026-12-14，`fix/home-hover`，+0）
+
+只改 `e2e/home-databases.spec.ts` 的一個測試，網站程式沒有改，所以不需要 Mac 的顯示卡紀錄。
+
+- **原因**：原本在整個畫面掃 264 個點，每點等一格畫面。GitHub runner 沒有顯示卡，10 次執行用了 17.2–28.3 秒，上限是 30 秒。
+- **做法**：
+  - 從五個名牌的位置算出地圖在畫面上的位置，再把真正的滑鼠移到島上。
+  - 四周都是陸地的 38 格，每一格都要點亮自己那座島的名牌，而且只有那一個，游標要變成可點擊。
+  - 每座島之後移到離陸地三格的海面（共 12 點），名牌要熄滅，游標要恢復。
+  - 只有點亮的名牌改變時地圖才重畫，所以一座島的格子連續走完，重畫約 10 次。
+  - 上限仍是 30 秒，沒有新增 retry 或 skip。
+- **比原本嚴格**：在暫存副本植入錯誤，新舊測試各跑一次。
+
+| 植入的錯誤 | 原本 | 現在 |
+|---|---|---|
+| 資料庫應用島沒有反應 | 失敗 | 失敗 |
+| 兩座島點亮對方的名牌 | 通過 | 失敗 |
+| 離開後名牌不熄滅 | 通過 | 失敗 |
+| 游標不變成可點擊 | 通過 | 失敗 |
+| 島上有一格沒有反應 | 通過 | 失敗 |
+| hover 區域偏移約 90 px（六個方向） | 通過 | 失敗 |
+
+- **測不到的**：
+  - 較小的偏移。往右偏 40 px 仍然通過；依島的輪廓計算，偏移 83 px 以上在任何方向都會失敗，原本的測試約要 390 px。
+  - 海岸邊的格子有沒有反應。原本的測試也沒有檢查這件事：只要每座島有一個點亮過就通過。名牌旁邊確實有沒反應的陸地，見 [KNOWN_ISSUES](KNOWN_ISSUES.md)（2026-12-14）。
+- **本機驗證**（隔離副本，軟體繪圖）：這個測試由 13.8 秒降為 4.3–5.0 秒，連續 8 次通過；整個檔案在桌機與手機共 13 通過、1 略過；TypeScript 與 ESLint 通過。
+- **GitHub**（run 49257883954，`ff5ccd84`）：桌機 5.4 秒，是上限的 18%；完整 E2E 1,273 通過、0 失敗、309 略過。同一天 main 的舊測試用了 23.0 秒（run 49259248937）。
+- **一併更新過期的檢查**（`e2e/navigation.spec.ts`）：#220 之後機器學習島 25 堂全部開放，群島總覽的卡片寫「已開放」，測試仍預期「部分開放」，main 的完整 E2E 因此失敗（桌機、手機各 1 個）。現在檢查「已開放」而且沒有「部分開放」。搜尋其他測試，沒有找到因機器學習島完成而過期的檢查。併入 main `69d909b5` 之後，`navigation`、`curriculum`、`ml-lessons`、`home-databases` 在桌機與手機共 306 通過、4 略過、0 失敗。
+
 ### FIX-CHECK-TURNS：檢查獨佔課程頁，逾時是「沒有檢查完」，學習者往下走時檢查就結束（2026-12-12～14，`fix/check-turns`，從 `fix/load-gates` `3306e088` 開始，+0）
 
 - **起因**：#210 合併後，main 的 E2E 裡 FE15 的「檢查」（`preview-focus.spec.ts`，CPU 降速 6 倍）沒有得到「全部通過。」，答案是正確的。
@@ -273,6 +302,8 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - `tsc` 0；ESLint 0 errors、12 warnings（和之前相同）；build 434 頁（當時圖示還在 `src/app/`，見下一項）；Vitest 285 個檔案 8,500 passed、0 failed、283 skipped（需要鎖定版本的 Python 科學套件或私有題庫，由 CI 執行）；正式站用的靜態匯出成功，`out/` 有 `favicon.ico` 與 `icon.svg`，首頁與 404 頁連到它們；洩題掃描 clean。
   - 瀏覽器（桌機與手機 Chromium）：`navigation`、`curriculum`、`island-interactions`、`model-diagram`、`phone-controls` 255 passed、9 skipped、2 failed。失敗的是同一項在兩個裝置：〈AI 群島入口〉仍期待機器學習島「部分開放」，該島在 #220 已經全部開放。main 自己的 E2E（run 49259248937）也失敗在同一行，和這個分支無關，已通知 coordinator。
   - **圖示改放 `public/`**（同日）：第一版放在 `src/app/`，本機沒有跑發布檢查，PR 的 CI 失敗（run 49263315087，`Runtime route exposure`）：Next.js 替那兩個圖示建了 route handler，檢查不允許任何 route handler。檢查沒有改；圖示改成 `public/` 的檔案，由 metadata 連結。照 CI 的步驟重跑：舊的建置失敗在同兩行，新的建置通過，執行期探測也通過。靜態匯出的首頁與 404 頁連到兩個檔案；`e2e/navigation.spec.ts` 在桌機與手機 Chromium、手機 WebKit、桌機 Firefox 60 passed、4 skipped，失敗的 4 項是上面那一項。一般建置 432 頁，首頁、課綱、區域頁的初始 JS 不變。
+- **併入 main `10d86d17`（#222、#223 之後，400 堂）再檢查一次**（2026-12-14）：`tsc` 0；ESLint 0 errors、12 warnings；build 432 頁；CI 的發布檢查與執行期探測在本機都通過；Vitest 288 個檔案 8,505 passed、0 failed、283 skipped；`navigation`、`curriculum`、`model-diagram` 手機 Chromium 90 passed、3 skipped，桌機 Chromium 93 passed，〈AI 群島入口〉也通過（#222 已修正）。
+- **合併與正式站驗收**（#224，2026-12-14，main `d99b26d7`）：`/favicon.ico` 與 `/icon.svg` 都是 200、類型正確，首頁、區域頁、404 頁都連到它們。SA06、SA09、SA14、MIS08、UX02、DSY11 的建模練習，加上網站圖示與〈AI 群島入口〉，桌機與手機 Chromium 18 passed、0 failed。正式站還沒有課程用到網站地圖，它的驗收在批次 113（UX10）部署之後。
 
 ### UX-3：UX 研究島 UX10–UX12（批次 113，2026-12-14，`ux/3-batch`，接在 `ux/md7-sitemap` 之後，+3）
 
@@ -302,6 +333,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 手機 WebKit 與桌機 Firefox 抽驗 UX10–UX12、MIS08、MIS10、SA17、SA20、CLD05、DSY08：26／26。
   - 之後只多了圖示改放 `public/`：照 CI 的步驟開旗標建置 449 頁，發布檢查與執行期探測通過；洩題掃描 clean。
 - 沒有涵蓋：真機、正式版的 Safari 與 Firefox、螢幕閱讀器。內容沒有領域專家審閱。
+- **併入 main `d99b26d7`（#224 之後）再檢查一次**（2026-12-14，403 堂）：`tsc` 0；ESLint 0 errors、12 warnings；build 435 頁；CI 的發布檢查與執行期探測在本機通過；Vitest 289 個檔案 8,521 passed、0 failed、283 skipped。`navigation`、`curriculum`、`island-interactions`、`case-analysis`、`model-diagram`、`phone-controls`、`webcode-lessons`：手機 Chromium 353 passed、6 skipped，桌機 Chromium 356 passed、3 skipped，沒有失敗（〈AI 群島入口〉已由 #222 修正）。
 
 ### UX-4：UX 研究島 UX13–UX15（批次 114，2026-12-14，`ux/4-batch`，接在 `ux/3-batch` 之後，+3）
 

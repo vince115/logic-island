@@ -127,8 +127,8 @@
 | 110 | 2026-12-12 | ML20、ML21 | `732bb48` | #211 | `af13498` | 見 docs/handoff/TESTING_STATUS.md 的 ML-6b、ML-6c 兩節。 |
 | 111 | 2026-12-12 | ML22、ML23 | `ecba5eb` | #215 | `a979384` | 見 docs/handoff/TESTING_STATUS.md 的 ML-6d、ML-7a 兩節。 |
 | 112 | 2026-12-12 | ML24、ML25 | `e2980e9` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 ML-7b、ML-7c 兩節。 |
-| 113 | 2026-12-14 | UX10、UX11、UX12 | `2dd0754` | TBD | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 UX-3 一節。 |
-| 114 | 2026-12-14 | UX13、UX14、UX15 | `TBD` | TBD | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 UX-4 一節。 |
+| 113 | 2026-12-14 | UX10、UX11、UX12 | `2dd0754` | #226 | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 UX-3 一節。 |
+| 114 | 2026-12-14 | UX13、UX14、UX15 | `4a240c32` | TBD | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 UX-4 一節。 |
 
 ## 各區域與島嶼
 
@@ -539,9 +539,9 @@
 | UX10 | 資訊架構：分類、標籤、導覽 | 完成 | 100% | 活動 case-analysis | 通過 | `2dd0754` | 已完成（待合併） |
 | UX11 | 卡片分類與樹狀測試 | 完成 | 100% | 活動 case-analysis | 通過 | `2dd0754` | 已完成（待合併） |
 | UX12 | User Flow 與任務流程 | 完成 | 100% | 活動 case-analysis | 通過 | `2dd0754` | 已完成（待合併） |
-| UX13 | Wireframe：從低擬真到中擬真 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
-| UX14 | 可用性測試與嚴重度評估 | 完成 | 100% | 活動 case-analysis | 通過 | `TBD` | 已完成（待合併） |
-| UX15 | UX 研究島綜合專題：一個功能的研究報告 | 完成 | 100% | 活動 challenge-stages | 通過 | `TBD` | 已完成（待合併） |
+| UX13 | Wireframe：從低擬真到中擬真 | 完成 | 100% | 活動 case-analysis | 通過 | `4a240c32` | 已完成（待合併） |
+| UX14 | 可用性測試與嚴重度評估 | 完成 | 100% | 活動 case-analysis | 通過 | `4a240c32` | 已完成（待合併） |
+| UX15 | UX 研究島綜合專題：一個功能的研究報告 | 完成 | 100% | 活動 challenge-stages | 通過 | `4a240c32` | 已完成（待合併） |
 
 ### 數位設計群島 · 互動設計島（IXD）
 
