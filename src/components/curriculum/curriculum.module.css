@@ -65,6 +65,57 @@ figcaption.muted > ul {
 .loadingGate:disabled :is(button, input, select, textarea) {
   cursor: progress;
 }
+/* CLICK-LOST-A: why a part is still off (LoadingNote in hydration-gate.tsx). The notes are there for screen readers and
+   take no room, so nothing moves when they go. What one sees is the bar: every note has one, all with the same words in
+   the same place, so together they are one, for as long as any part is loading. (A <div>: every box has rules of its
+   own for the <p> in it.) It waits a second, so that it does not flash on a page that is ready at once. A press goes
+   through it to what is below. */
+.loadingNote {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.loadingBar {
+  position: fixed;
+  z-index: 40; /* over the sidebar (30), under the phone's menu (55) */
+  inset: auto 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  width: fit-content;
+  margin: 0 auto;
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  pointer-events: none;
+  animation: loadingBar 1ms 1s backwards;
+}
+@keyframes loadingBar {
+  from {
+    visibility: hidden;
+  }
+}
+/* What gets the keyboard's focus is scrolled to above the bar, not under it. This moves nothing by itself. */
+:root:has(.loadingBar) {
+  scroll-padding-bottom: 34vh;
+}
+/* Without JavaScript the notes never go away, so they stand in the page, next to what they are about, as any muted line. */
+@media (scripting: none) {
+  .loadingNote {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+  }
+  .loadingBar {
+    display: none;
+  }
+}
 /* Phase E.5: the brief introduction on /curriculum (Think · Visualize · Code) and where to start. */
 .approach {
   margin: 22px 0 6px;

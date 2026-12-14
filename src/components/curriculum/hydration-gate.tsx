@@ -15,6 +15,16 @@ export const EXERCISE_LOADING = '練習正在載入：載入完成前不能作�
 export const QUIZ_LOADING = '觀念測驗正在載入：載入完成前不能作答，也還不能提交答案。如果一直停在這裡，請重新整理頁面。';
 
 /*
+ * CLICK-LOST-A (2026-12-15): the notes of the exercises, the explorers and the quiz take no room either. They stood in
+ * the page and went away once it was ready, and whatever was below them moved up (111 px for an exercise): someone who
+ * was pressing a button just then let go of something else, and the press did nothing. Each note keeps its words and its
+ * place for screen readers, and what one sees is a bar at the bottom of the window, the same for all of them. Without
+ * JavaScript nothing ever goes away, so there the notes do stand in the page and there is no bar (curriculum.module.css).
+ */
+/** What one sees while any of the page's parts is loading: one line on a phone of 375 px, so it covers little of the page. */
+export const LOADING_BAR = '互動區載入中，完成後才能操作。等太久請重新整理。';
+
+/*
  * FIX-LOAD-GATES (2026-12-12): the same for what is not an exercise, the examples and explorers with a field, a menu, a
  * slider or a box (LoadingGate), and 「我已讀完本課內容」. A page has up to a dozen of them, so they have no note of their
  * own: the page has one (PageLoadingNote), for screen readers only, and it takes no room. Nothing moves when they come on.
@@ -28,6 +38,12 @@ const noSubscription = () => () => {};
 /** False while the server renders and during hydration, true in the browser afterwards. */
 export const useHydrated = () => useSyncExternalStore(noSubscription, () => true, () => false);
 
+/** Why a part is off until it is hydrated: `id` is what its controls are described by. */
+export const LoadingNote = ({ id, children }: { id: string; children: ReactNode }) => <>
+  <p id={id} className={`${styles.muted} ${styles.loadingNote}`}>{children}</p>
+  <div className={styles.loadingBar} aria-hidden data-loading-bar="">{LOADING_BAR}</div>
+</>;
+
 /** Whether a gate is already around this part: an exercise shows some of the same parts as an example. */
 const Gated = createContext(false);
 
@@ -38,7 +54,7 @@ export function HydrationGate({ note = EXERCISE_LOADING, children }: { note?: st
     <fieldset className={styles.hydrationGate} disabled={!hydrated} aria-describedby={hydrated ? undefined : id} data-hydration-gate="">
       <Gated value>{children}</Gated>
     </fieldset>
-    {!hydrated && <p id={id} className={styles.muted}>{note}</p>}
+    {!hydrated && <LoadingNote id={id}>{note}</LoadingNote>}
   </>;
 }
 
