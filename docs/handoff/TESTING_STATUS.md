@@ -402,7 +402,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 文字 200% 時，捲到頁面最底，提示會蓋住頁尾的一部分。連結仍然按得到，頁首與選單也有同樣的連結。
   - 95 堂有網頁預覽的課，預覽載入後仍會長高，那是 CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)已同意，排在 CLD-4 之後）。修正後重量 409 堂，其他 314 堂載入時不移動。
 - **測缺檔時看到的既有問題，這次沒有改**：機器學習等課程的探索器，如果自己的程式檔載入失敗，整頁會換成 Next.js 內建的英文訊息「This page couldn’t load」，課文也看不到（ML07 的 5 個檔案、DB05 的 1 個檔案）。個案練習已經有自己的中文提醒，不會這樣。另開一個 PR 處理（PART-FAILURE）。
-- @ACHECK@
+- **同步 main `3c47b08d`（420 堂）之後的完整檢查**：型別檢查、ESLint 0 errors（12 warnings，與 main 相同的既有警告）；Vitest 316 個檔案，9,562 passed、0 failed、301 skipped；一般建置 452 頁，開啟旗標的建置 466 頁並通過發布前檢查；26 個 E2E 檔案在手機 Chromium 729 passed、9 skipped，桌機 Chromium 730 passed、8 skipped；清單、文字表格、載入提示與三種載入測試在手機 WebKit、桌機 WebKit、桌機 Firefox 共 420 passed、24 skipped（每種瀏覽器 8 項：安全區 1 項，以及個案、練習、探索器「載入很慢／失敗」的 7 項，這 7 項用既有的 `chromiumOnly` 只在 Chromium 執行，因為其他瀏覽器攔不住已預先載入的程式檔；載入中的情況在這三種瀏覽器由 `steady-notes` 測）。首次載入的 JavaScript（gzip）：首頁 +106 B、課程列表 +101 B、Design 區 +0、UX 課程頁 +102 B。
 
 ### LIST-MARKERS：課程頁的清單顯示編號與項目符號（2026-12-15，`fix/list-markers`，+0）
 
