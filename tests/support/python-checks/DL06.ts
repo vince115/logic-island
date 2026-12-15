@@ -27,15 +27,32 @@ h, z = forward(net, X)
 d2 = 1 / (1 + np.exp(-z)) - t
 wrong = [X.T @ (d2 @ net["W2"].T) / 4, X.T @ ((d2 @ net["W2"].T) * (1 - h ** 2)), X.T @ ((d2 @ (net["W2"] - 0.5 * grads["W2"]).T) * (1 - h ** 2)) / 4]
 assert all(np.abs(w - slopes("W1")).max() > 1e-4 for w in wrong)`,
-  'DL06 dl06-e-xor': `assert len(losses) == 1001 and losses[1000] < 0.01 < losses[200] < losses[100] < losses[50] < losses[0]
+  'DL06 dl06-e-xor': `assert losses.shape == (1001, 1) and losses[1000, 0] < 0.01 < losses[200, 0] < losses[100, 0] < losses[50, 0] < losses[0, 0]
 # Flat first, then down: fifty steps win less than the next fifty.
-assert losses[0] - losses[50] < losses[50] - losses[100]
-assert ((p > 0.5) == t).all() and np.abs(p - t).max() < 0.02
+assert losses[0, 0] - losses[50, 0] < losses[50, 0] - losses[100, 0]
+first = train(4, 0.5, 1000, [1])[1][0]
+assert ((first > 0.5) == t).all() and np.abs(first - t).max() < 0.02
+# Stacking changes nothing: each seed trained alone ends where it ends in the stack.
+def alone(hidden, seed, steps):
+    W1, W2 = start(hidden, seed)
+    b1, b2 = np.zeros((1, hidden)), np.zeros((1, 1))
+    for _ in range(steps):
+        h = np.tanh(X @ W1 + b1)
+        d2 = 1 / (1 + np.exp(-(h @ W2 + b2))) - t
+        d1 = (d2 @ W2.T) * (1 - h ** 2)
+        W2 -= 0.5 * h.T @ d2 / 4
+        b2 -= 0.5 * d2.mean(axis=0, keepdims=True)
+        W1 -= 0.5 * X.T @ d1 / 4
+        b1 -= 0.5 * d1.mean(axis=0, keepdims=True)
+    return 1 / (1 + np.exp(-(np.tanh(X @ W1 + b1) @ W2 + b2)))
+stack = train(2, 0.5, 300, [3, 7, 11])[1]
+assert all(np.abs(stack[i] - alone(2, s, 300)).max() < 1e-12 for i, s in enumerate([3, 7, 11]))
+# The seed's axis is not mixed in: a seed's result does not depend on the seeds beside it.
+assert np.abs(train(2, 0.5, 300, [7])[1][0] - stack[1]).max() < 1e-12
 # One hidden neuron never does it, four or more nearly always; two are enough only from some starts.
 def solved_by(hidden):
-    return sum(((train(hidden, 0.5, 2000, s)[1] > 0.5) == t).all() for s in range(20))
+    return ((train(hidden, 0.5, 2000, range(20))[1] > 0.5) == t).all(axis=(1, 2)).sum()
 assert solved_by(1) == 0 and 5 <= solved_by(2) <= 17 and solved_by(4) >= 18
-# The same training from zeros learns nothing but the average.
 assert solved == solved_by(8) >= 18`,
   'DL06 dl06-e-trails': `assert X_train.shape == (200, 2) and X_test.shape == (100, 2) and [w.shape for w in net.W] == [(2, 8), (8, 1)]
 assert right(b, t_test) >= 0.95 and loss(a, t_train) < 0.1
