@@ -6,7 +6,7 @@ import { ACTIONS_PROFILE, ARTIFACTS_PROFILE, CLUSTER_PROFILE, PROBES_PROFILE, WO
 import {
   checkTerminalExercise, machineProblems, machineState, profileOf, replay, terminalContentProblems, type TerminalLessonContent, type TerminalMachine,
 } from '@/lib/terminal/lesson';
-import { machineTree } from '@/components/curriculum/terminal-lesson';
+import { machineTree } from '@/lib/terminal/tree';
 import { archiveExercise, filesContent, filesMachine, linkExercise, readAllExercise, terminalContent, webMachine } from './support/terminal-fixture';
 
 /*

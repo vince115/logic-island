@@ -4,7 +4,8 @@ import { act, lazy, type ComponentType } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { again, alone, PART_FAILED, PartFailed } from '@/components/curriculum/part-boundary';
+import { again } from '@/components/curriculum/part-alone';
+import { alone, PART_FAILED, PartFailed } from '@/components/curriculum/part-boundary';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); document.body.innerHTML = ''; document.head.innerHTML = ''; });
@@ -49,6 +50,36 @@ describe('a part that fails alone', () => {
   });
 });
 
+/*
+ * TERMINAL-LAZY: the terminal is the largest part by far. Followed by a link, a page waited for the files of its parts
+ * before it showed at all, and the page before it stayed, with no sign of anything.
+ */
+describe('a part that says it is on its way', () => {
+  const words = '終端機正在載入…', late = () => { let arrive = () => {}; const Part = lazy(() => new Promise<{ default: typeof There }>(yes => { arrive = () => yes({ default: There }); })); return { Part, arrive: () => arrive() }; };
+  it('after a link: the words stand where it will be, the rest of the page is there, and then the part', async () => {
+    const { Part, arrive } = late(), A = alone(Part, { words, height: 300 }), c = await show(<><h2>課文</h2><A name="甲"/></>);
+    expect(c.querySelector('h2')?.textContent).toBe('課文');
+    const note = c.querySelector<HTMLElement>('[role=status]')!;
+    expect(note.textContent).toBe(words); expect(note.style.minHeight).toBe('300px');
+    await act(async () => { arrive(); await Promise.resolve(); });
+    expect(c.innerHTML).toBe('<h2>課文</h2><p>探索器 甲</p>');
+  });
+  it('a page opened directly has the part itself in its HTML, as without the words, before and after its file arrives', async () => {
+    const Plain = alone(There), html = renderToString(<Plain name="甲"/>), A = alone(There, { words, height: 300 });
+    expect(renderToString(<A name="甲"/>)).toBe(html);
+    const c = document.body.appendChild(document.createElement('div')); c.innerHTML = html;
+    const { Part, arrive } = late(), B = alone(Part, { words, height: 300 }), problems: unknown[] = [], p = c.querySelector('p');
+    await act(async () => { hydrateRoot(c, <B name="甲"/>, { onRecoverableError: e => problems.push(e) }); });
+    expect(c.textContent).toBe('探索器 甲');
+    await act(async () => { arrive(); await Promise.resolve(); });
+    expect(c.querySelector('p')).toBe(p); expect(c.textContent).toBe('探索器 甲'); expect(problems).toEqual([]);
+  });
+  it('a file that does not arrive after a link is said in its place', async () => {
+    const A = alone(Missing, { words, height: 300 }), c = await show(<><A name="甲"/><h2>課文</h2></>);
+    expect(c.querySelector('[role=alert]')?.textContent).toContain(PART_FAILED); expect(c.querySelector('h2')).not.toBeNull();
+  });
+});
+
 describe('「重新整理頁面」', () => {
   const FILES = ['/_next/static/chunks/a.js', '/_next/static/chunks/b.js'], asked = () => vi.mocked(fetch).mock.calls.map(c => new URL(String(c[0])).pathname);
   const preloads = () => { document.head.innerHTML = FILES.map(f => `<link rel="preload" as="script" href="${f}">`).join('') + '<link rel="preload" as="font" href="/f.woff2">'; };
@@ -87,7 +118,7 @@ describe('every part of a lesson that has a file of its own fails alone', () => 
   });
   it('there is one notice: whoever answers a failure with words of their own puts them in PartFailed', async () => {
     const reload = files.filter(f => /window\.location\.reload\(\)/.test(source(f)));
-    expect(reload).toEqual(['part-boundary.tsx']);
+    expect(reload).toEqual(['part-alone.tsx']);
     const c = await show(<PartFailed>這個練習沒有載入成功。</PartFailed>);
     expect(c.querySelector('[role=alert]')?.textContent).toBe('這個練習沒有載入成功。重新整理頁面');
   });

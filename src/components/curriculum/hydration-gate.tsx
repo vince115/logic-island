@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useContext, useId, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useId, type ReactNode } from 'react';
+import { useHydrated } from './part-alone';
 import styles from './curriculum.module.css';
 
 /*
@@ -34,9 +35,7 @@ export const LOADING_BAR = '互動區載入中，完成後才能操作。等太�
  */
 export const PAGE_LOADING = '這一頁的互動區還在載入：欄位與按鈕要等載入完成才能操作，文字、圖表與預覽現在就能看。如果一直停在這裡，請重新整理頁面。';
 
-const noSubscription = () => () => {};
-/** False while the server renders and during hydration, true in the browser afterwards. */
-export const useHydrated = () => useSyncExternalStore(noSubscription, () => true, () => false);
+export { useHydrated };
 
 /** Why a part is off until it is hydrated: `id` is what its controls are described by. */
 export const LoadingNote = ({ id, children }: { id: string; children: ReactNode }) => <>

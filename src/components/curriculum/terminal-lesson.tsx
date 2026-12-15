@@ -2,14 +2,14 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
-import { baseName, childrenOf, groupOf, LIMITS, modeString, type FsState } from '@/lib/terminal/fs';
+import { LIMITS } from '@/lib/terminal/fs';
 import { prompt, run, type Line } from '@/lib/terminal/shell';
 import { activeState } from '@/lib/terminal/ssh';
 import { closesHeredoc, openHeredocs, type OpenHeredoc } from '@/lib/terminal/heredoc-input';
-import { checkTerminalExercise, machineState, profileOf, replay, TERMINAL_LIMITS, type TerminalExample, type TerminalExercise, type TerminalMachine, type TerminalVerdict } from '@/lib/terminal/lesson';
+import { checkTerminalExercise, machineState, profileOf, TERMINAL_LIMITS, type TerminalExercise, type TerminalMachine, type TerminalVerdict } from '@/lib/terminal/lesson';
+import { machineTree } from '@/lib/terminal/tree';
 import { HydrationGate } from './hydration-gate';
 import { shownText } from './pre-text';
-import { Rich } from './rich';
 import base from './curriculum.module.css';
 import activities from './db-activities.module.css';
 import styles from './terminal-lesson.module.css';
@@ -21,51 +21,6 @@ import styles from './terminal-lesson.module.css';
  * replays everything typed since the last reset on the exercise's machine (and its variants) and announces the result of
  * each check; Reset restores the machine. Nothing animates, so there is nothing to reduce for prefers-reduced-motion.
  */
-
-/** Every node of the machine as an indented text tree, folders first, with mode and owner:group (E1: a link as name -> target); the working directory is marked. */
-export function machineTree(state: FsState): string[] {
-  const rows: [string, string][] = [];
-  const walk = (path: string, depth: number) => {
-    const node = state.nodes.get(path)!;
-    const name = path === '/' ? '/' : `${baseName(path)}${node.kind === 'dir' ? '/' : node.kind === 'link' ? ` -> ${node.target ?? ''}` : ''}`;
-    rows.push([`${modeString(node)} ${node.owner}:${groupOf(node)}`, `${'  '.repeat(depth)}${name}${path === state.cwd ? '  ← 目前位置' : ''}`]);
-    if (node.kind !== 'dir') return;
-    const kids = childrenOf(state.nodes, path);
-    // Folders first, then files and (E1) symbolic links.
-    for (const kid of [...kids.filter(k => state.nodes.get(k)!.kind === 'dir'), ...kids.filter(k => state.nodes.get(k)!.kind !== 'dir')]) walk(kid, depth + 1);
-  };
-  walk('/', 0);
-  const width = Math.max(...rows.map(([meta]) => meta.length));
-  return rows.map(([meta, name]) => `${meta.padEnd(width)}  ${name}`);
-}
-
-export function TerminalExampleView({ example, machine }: { example: TerminalExample; machine: TerminalMachine }) {
-  const { steps } = replay(machine, example.steps.map(s => s.command));
-  return <div className={base.example} data-terminal-example={example.id}>
-    <h3>{example.title}</h3>
-    <p className={base.muted}><Rich text={example.description}/></p>
-    <div className={styles.split}>
-      <figure className={styles.figure}>
-        <figcaption>終端機紀錄（{machine.title}）</figcaption>
-        <pre className={styles.transcript}>{example.steps.map((s, i) => <span key={i}>
-          <span className={styles.prompt}>{shownText(steps[i].prompt)}</span> <span className={styles.command}>{shownText(s.command)}</span>{'\n'}
-          {s.output ? <span className={styles.output}>{shownText(s.output)}{'\n'}</span> : null}
-        </span>)}</pre>
-      </figure>
-      <figure className={styles.figure}>
-        <figcaption>執行前的檔案（權限、擁有者:群組）</figcaption>
-        <pre className={styles.tree}>{shownText(machineTree(machineState(machine)).join('\n'))}</pre>
-      </figure>
-    </div>
-  </div>;
-}
-
-/** A reference solution's commands, one per line after a $ (the prompt is left out: it depends on where each runs). */
-export function TerminalCommands({ commands }: { commands: string[] }) {
-  return <pre className={styles.transcript}>{commands.map((c, i) => <span key={i}>
-    <span className={styles.prompt} aria-hidden>$</span> <span className={styles.command}>{shownText(c)}</span>{'\n'}
-  </span>)}</pre>;
-}
 
 interface Entry { id: number; prompt?: string; text: string; kind: Line['kind'] | 'cmd' }
 const MAX_LOG = 300, MAX_HISTORY = 50;

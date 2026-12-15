@@ -1,0 +1,113 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { curriculum, lessons } from '@/content/curriculum';
+import type { LessonMeta } from '@/content/curriculum/schema';
+
+/*
+ * TERMINAL-LAZY (2026-12-15): what the browser really asks for. Every request of the page is recorded, whoever makes it
+ * (the HTML's scripts, preload and modulepreload links, Next's prefetches, import(), workers), each script among them is
+ * read, and none may have anything of the simulated terminal in it, on a page without one.
+ *
+ * A script is recognized by its text, not its name, which changes with every build: for each source file of the terminal,
+ * the strings no other code of src has (the lessons' texts aside: those are on the page, not in a script). So one module of the engine that the bundler puts into a shared file
+ * is found too, not just the engine's own file. Only what reads like a sentence counts (20 characters and more, from a letter on, with a space or
+ * Chinese): 「PathPrefix」, the alphabet and a row of hyphens are also in React, Next and the TypeScript compiler.
+ * tests/terminal-lazy.test.ts follows the imports in the source.
+ */
+const SOURCE = ['src/components/curriculum/terminal-lesson.tsx', 'src/components/labs/terminal-lab.tsx'], LAB = '/learn/linux-terminal';
+const filesIn = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? filesIn(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []);
+
+let marks: Map<string, string> | undefined;
+/** The strings only one source file of the terminal has, and no other code: string → that file. */
+function terminalMarks() {
+  if (marks) return marks;
+  const owner = new Map<string, string | null>();
+  for (const path of filesIn('src')) {
+    const file = path.split('\\').join('/'); if (file.startsWith('src/content/curriculum/content/')) continue;
+    for (const [, , text] of readFileSync(path, 'utf8').matchAll(/(["'`])(\p{L}[^"'`\\\n$]{19,})\1/gu)) if (/[ \p{sc=Han}]/u.test(text)) owner.set(text, owner.has(text) && owner.get(text) !== file ? null : file);
+  }
+  return marks = new Map([...owner].filter((e): e is [string, string] => !!e[1] && (e[1].startsWith('src/lib/terminal/') || SOURCE.includes(e[1]))));
+}
+
+/** Every address the browser has asked for since, in any tab or worker of the context. */
+function record(context: BrowserContext) {
+  const urls = new Set<string>(); context.on('request', r => urls.add(r.url()));
+  return { urls, asked: (path: string) => [...urls].some(u => { const p = new URL(u).pathname; return p === path || p.startsWith(`${path}/`) || p.startsWith(`${path}.`); }) };
+}
+const known = new Map<string, string[]>();
+/** Of the scripts asked for, those with code of the terminal: script → the terminal's source files in it. */
+async function terminalScripts(page: Page, urls: Iterable<string>) {
+  const found: Record<string, string[]> = {};
+  for (const url of urls) {
+    if (!/\.m?js$/.test(new URL(url).pathname)) continue;
+    if (!known.has(url)) {
+      const r = await page.request.get(url); expect(r.ok(), url).toBe(true); const text = await r.text();
+      known.set(url, [...new Set([...terminalMarks()].filter(([mark]) => text.includes(mark)).map(([, file]) => file))]);
+    }
+    const from = known.get(url)!; if (from.length) found[new URL(url).pathname] = from;
+  }
+  return found;
+}
+const settled = (page: Page) => page.waitForLoadState('networkidle');
+/** Reads the page to its end, as a learner does: links that come into view, and those pointed at, are fetched ahead. */
+async function readThrough(page: Page) {
+  await expect(page.locator('main fieldset[data-hydration-gate]:disabled')).toHaveCount(0, { timeout: 30_000 });
+  const height = await page.evaluate(() => document.documentElement.scrollHeight), step = page.viewportSize()!.height;
+  for (let y = 0; y < height; y += step) { await page.evaluate(top => window.scrollTo(0, top), y); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); }
+  for (const rel of ['prev', 'next']) { const link = page.locator(`main a[rel="${rel}"]`); if (await link.count()) { await link.hover(); await link.focus(); } }
+  await settled(page);
+}
+
+const open = lessons.filter(l => l.lessonStatus === 'complete'), hasTerminal = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.terminal;
+/** The first lesson of each kind without a terminal: what it is made of (its capabilities, its activity, links to the labs, whose page has the terminal lab too). */
+const kinds = new Map<string, LessonMeta>();
+for (const l of open) if (!hasTerminal(l)) { const kind = [...[...l.capabilities].sort(), l.activity, l.labs?.length && '連到互動實驗'].filter(Boolean).join('、') || '只有課文與視覺化'; if (!kinds.has(kind)) kinds.set(kind, l); }
+/** And the last one of each island, which uses most of what the island has (FE15: the TypeScript compiler, React and Next). */
+for (const id of new Set(open.map(l => l.islandId))) { const last = open.filter(l => l.islandId === id && !hasTerminal(l)).at(-1); if (last && ![...kinds.values()].includes(last)) kinds.set(`${id} 的最後一堂`, last); }
+/** And one whose next lesson has a terminal: its page is fetched ahead. */
+const before = open.find((l, i) => !hasTerminal(l) && open[i + 1]?.islandId === l.islandId && hasTerminal(open[i + 1]))!;
+const lesson = open.find(hasTerminal)!;
+
+test.describe('TERMINAL-LAZY：不用終端機的頁面，瀏覽器沒有要過終端機的任何程式', () => {
+  for (const [kind, l] of kinds) test(`${l.lessonId}（${kind}）`, async ({ page, context }) => {
+    const { urls } = record(context);
+    await page.goto(`/curriculum/${l.slug}`);
+    await readThrough(page);
+    expect([...urls].filter(u => /\.js$/.test(new URL(u).pathname)).length, '看得到這一頁要的程式檔').toBeGreaterThan(5);
+    expect(await terminalScripts(page, urls)).toEqual({});
+  });
+
+  test(`${before.lessonId}：下一堂是終端機課，先取了那一頁的資料，沒有先取終端機`, async ({ page, context }) => {
+    const { urls, asked } = record(context), next = open[open.indexOf(before) + 1];
+    await page.goto(`/curriculum/${before.slug}`);
+    await readThrough(page);
+    expect(asked(`/curriculum/${next.slug}`), '下一堂的資料已經先取').toBe(true);
+    expect(await terminalScripts(page, urls)).toEqual({});
+  });
+
+  for (const [name, list, target] of [['完整課綱連到終端機課', '/curriculum', `/curriculum/${lesson.slug}`], ['實驗列表連到終端機實驗', '/learn', LAB]] as const) test(`${name}：先取的是那一頁的資料；按下去之後才要終端機，而且可以用`, async ({ page, context }) => {
+    const { urls, asked } = record(context);
+    await page.goto(list);
+    const link = page.locator(`main a[href="${target}"]`).first();
+    await link.scrollIntoViewIfNeeded(); await link.hover(); await link.focus();
+    await expect.poll(() => asked(target), { message: '那一頁的資料已經先取' }).toBe(true);
+    await settled(page);
+    expect(await terminalScripts(page, urls)).toEqual({});
+
+    await link.click();
+    await expect(page).toHaveURL(target);
+    const input = page.locator('main form input[autocapitalize]').first();
+    await input.fill('pwd'); await input.press('Enter');
+    await expect(page.locator('main [role=log]').first()).toContainText('/home/');
+    expect(Object.values(await terminalScripts(page, urls)).flat()).toContain('src/lib/terminal/shell.ts');
+  });
+});
+
+test('TERMINAL-LAZY：有終端機的頁面要了終端機的程式，上面的檢查認得出來', async ({ page, context }) => {
+  const { urls } = record(context);
+  for (const path of [`/curriculum/${lesson.slug}`, LAB]) { await page.goto(path); await expect(page.locator('main form input[autocapitalize]').first()).toBeEnabled(); await settled(page); }
+  const found = new Set(Object.values(await terminalScripts(page, urls)).flat());
+  expect([...found]).toEqual(expect.arrayContaining([...SOURCE, ...['shell', 'git-cli', 'nginx', 'docker', 'kubectl', 'terraform'].map(f => `src/lib/terminal/${f}.ts`)]));
+  expect(found.size).toBeGreaterThan(150);
+});

@@ -147,10 +147,14 @@ test('底部的說明出現與消失：版面、捲動位置與焦點都不變',
   const link = page.locator('main a[href]').nth(3);
   await link.focus();
   const look = () => page.evaluate(() => ({ height: document.documentElement.scrollHeight, width: document.documentElement.scrollWidth, at: scrollY, focus: document.activeElement?.textContent }));
-  // The bar's second is an animation, so it can be put back to before it and after it: no waiting.
-  const second = (end: boolean) => page.evaluate(e => { for (const b of document.querySelectorAll('[data-loading-bar]')) for (const a of b.getAnimations()) if (e) a.finish(); else { a.pause(); a.currentTime = 0; } }, end);
-  // An animation that has ended is not among the animations any more.
-  if (await bar(page).count()) await page.evaluate(() => { for (const b of document.querySelectorAll<HTMLElement>('[data-loading-bar]')) { b.style.display = 'none'; void b.offsetWidth; b.style.display = ''; } });
+  // The bar's second is an animation, so it can be put back to before it and after it: no waiting. One that has ended is
+  // not among the animations any more, and it may end between two looks at the page: so each bar is drawn anew, and its
+  // animation stopped, in one go.
+  const second = (end: boolean) => page.evaluate(e => {
+    const bars = [...document.querySelectorAll<HTMLElement>('[data-loading-bar]')];
+    if (!e) for (const b of bars) { b.style.display = 'none'; void b.offsetWidth; b.style.display = ''; }
+    for (const b of bars) for (const a of b.getAnimations()) if (e) a.finish(); else { a.pause(); a.currentTime = 0; }
+  }, end);
   await second(false);
   await expect(bar(page)).toHaveCount(0);
   const before = await look();
