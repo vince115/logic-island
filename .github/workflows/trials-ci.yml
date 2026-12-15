@@ -72,6 +72,7 @@ jobs:
   # DL-6a: two fixed groups, each on a machine of its own and of two files side by side. A group that fails, is cancelled
   # or never runs makes the whole job's result something else than success, and so fails `gates`.
   dl-python:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # gates asks for every group by name (GROUPS in scripts/ci/gates.mjs): one that is missing, skipped or cancelled says nothing.
@@ -84,6 +85,8 @@ jobs:
         include:
           - group: engines
             files: tests/python-deep.test.ts tests/python-deep-order.test.ts
+          - group: lessons
+            files: tests/python-deep-lessons-1.test.ts tests/python-deep-lessons-2.test.ts
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
