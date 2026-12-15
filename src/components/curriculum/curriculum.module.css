@@ -456,6 +456,9 @@ ol.list {
 }
 .callout strong {
   font-size: var(--text-base);
+  /* The title stands outside the callout's paragraph, so `.lesson p` does not reach it: a long name such as
+     proxy_ignore_headers breaks at the edge like the paragraph's text (SRV11, PL18, KUB15 at 320 px with 200% text). */
+  overflow-wrap: break-word;
 }
 .callout p {
   margin: 4px 0 0;
@@ -1461,6 +1464,15 @@ ol.list {
 }
 .pgArg label {
   white-space: nowrap;
+}
+/* A label beside a number field of fixed width: when both do not fit, the field moves under the label and a label
+   wider than the row wraps, instead of the field being squeezed and pushed off the screen (A18 「背包容量（0～12）」 at
+   320 px with 200% text). Not the data field, whose width follows the row: it stays beside its label. */
+.pgArg:has(> input[type='number']) {
+  flex-wrap: wrap;
+}
+.pgArg:has(> input[type='number']) label {
+  white-space: normal;
 }
 .pgLog {
   margin: 10px 0;
