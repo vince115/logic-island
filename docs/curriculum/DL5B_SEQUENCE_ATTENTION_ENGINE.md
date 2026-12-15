@@ -1,6 +1,6 @@
 # DL-5b、DL-5c：循環網路、注意力與 Transformer（DL15～DL18）
 
-> 日期 2026-12-15。狀態：DL-5b 的引擎、探索器與 DL15、DL16 課文已寫好，協調 Session 2026-12-15 審過並同意規格；DL-5c 還沒動工，§2.3 依審查意見改寫，等它再看一次。整體規劃見 [DL-0](DL0_DEEP_LEARNING_CAPABILITY.md)，PyTorch 的 CI 見 [DL-0b](DL0B_PYTORCH_CI.md)，上一份規格見 [DL-5a](DL5A_CONVOLUTION_ENGINE.md)。
+> 日期 2026-12-15。狀態：DL-5b 的引擎、探索器與 DL15、DL16 課文已寫好，協調 Session 2026-12-15 審過並同意規格；DL-5c 還沒動工，§2.3 依審查意見改寫，也已同意。整體規劃見 [DL-0](DL0_DEEP_LEARNING_CAPABILITY.md)，PyTorch 的 CI 見 [DL-0b](DL0B_PYTORCH_CI.md)，上一份規格見 [DL-5a](DL5A_CONVOLUTION_ENGINE.md)。
 
 ## 1. 批次與能力
 
@@ -72,7 +72,8 @@
 | 10 | 測試與驗收 | 同 2.1，`dl18-facts` |
 
 - DL18 的頁面至少有一個 `transformer-block` 與一個 `self-attention` 探索器。
-- 整個模型的參數量（例如疊 6 層）寫成課文的表，由 `dl18-facts` 用引擎核對。
+- 前饋層的激活函數用 `relu`，和 `nn.TransformerEncoderLayer` 的預設相同；課文提到很多模型用 `gelu`，但畫面不提供切換。正規化的 `eps` 是 1e-5，也是 PyTorch 的預設。比對時兩邊都明寫這兩個設定，不靠預設值。
+- 整個模型的參數量（例如疊 6 層）寫成課文的表，由 `dl18-facts` 用引擎核對。表分開列出：詞嵌入、各層區塊、最後的正規化、輸出層；正弦位置編碼沒有參數。總數同時寫出「輸出層和詞嵌入共用權重」與「不共用」兩種，並註明輸出層有沒有偏差。
 - 固定不放 dropout：課文說明它在訓練時的位置，畫面算的是推論。
 
 ### 2.4 活動的登錄
