@@ -1,39 +1,44 @@
 import { fault, HclFault, unsupported, type Diag, type Pos } from './hcl-lex';
 import { parseHcl, type Attr, type Block, type Body, type Expr } from './hcl-parse';
-import { evaluate, refsOf, UNKNOWN, type Scope, type Value } from './hcl-eval';
-import { convert, graphOf } from './tf-graph';
-import { RESOURCES, type Attrs } from './tf-provider';
+import { refsOf } from './hcl-eval';
 
 /*
  * Engine stage E42 (docs/curriculum/CLD0_E42_TERRAFORM.md §3, §5): the configuration of a folder's .tf files — its
- * resources, variables, locals and outputs, what is wrong with them (undeclared names, arguments, types, cycles), and the
- * order their references give. Blocks and meta-arguments the simulation does not have are reported with their line.
+ * resources, variables, locals and outputs (what is wrong with them: tf-scope.ts). Blocks and meta-arguments the simulation
+ * does not have are reported with their line. E43 (docs/curriculum/CLD0_E43_STATE.md §3): module blocks, one level deep, and
+ * sensitive, from the tf-state profile on; below it both are reported like the rest.
  */
 export interface Resource { address: string; type: string; name: string; block: Block; attrs: readonly Attr[]; dependsOn?: Attr }
-export interface Variable { name: string; block: Block; type?: Expr; default?: Expr; description?: string; rules: { condition: Expr; message: string; at: Pos }[] }
-export interface Output { name: string; value: Expr; block: Block; dependsOn?: Attr }
+export interface Variable { name: string; block: Block; type?: Expr; default?: Expr; description?: string; rules: { condition: Expr; message: string; at: Pos }[]; sensitive?: true }
+export interface Output { name: string; value: Expr; block: Block; dependsOn?: Attr; sensitive?: true }
+/** A module block: where the module is, the values of its variables, and (once it is read) the module's own configuration. */
+export interface ModuleCall { name: string; block: Block; source: string; args: readonly Attr[]; dependsOn?: Attr; child?: Config }
 export interface Config {
   /** The files' texts (a diagnostic shows its source line) and top-level blocks (and names the one it is in). */
   files: ReadonlyMap<string, string>; bodies: ReadonlyMap<string, Body>;
   resources: Map<string, Resource>; variables: Map<string, Variable>; locals: Map<string, Attr>; outputs: Map<string, Output>;
   provider?: { source: string; constraint?: string }; region?: Attr; requiredVersion?: string;
+  /** E43: the module blocks (undefined below the tf-state profile), and whose module this configuration is. */
+  modules?: Map<string, ModuleCall>; within?: { parent: Config; call: ModuleCall; dir: string };
 }
+/** What a configuration is read as: with what E43 adds, and as the module of a call. */
+export interface Reading { modules?: boolean; within?: Config['within'] }
 
 const META = ['count', 'for_each', 'provider'];
 const NOT_HERE = ['module', 'data', 'moved', 'import', 'removed', 'check', 'ephemeral', 'action'];
 const FLAGS = ['sensitive', 'ephemeral', 'nullable', 'precondition'];
-const attr = (b: Block, name: string) => b.attrs.find(a => a.name === name);
+export const attr = (b: Block, name: string) => b.attrs.find(a => a.name === name);
 const range = (at: Pos, text: string) => `${at.file}:${at.line},${at.col}-${at.col + text.length}`;
 /** A place inside a block's header: the error names the block it is in. */
 export const within = (b: Block): Pos => ({ ...b.at, col: b.at.col + 1 });
-const textOf = (e: Expr | undefined) => e?.k === 'lit' && typeof e.value === 'string' ? e.value : undefined;
+export const textOf = (e: Expr | undefined) => e?.k === 'lit' && typeof e.value === 'string' ? e.value : undefined;
 
 /** The folder's configuration files, as Terraform chooses them: .tf and .tf.json. */
 export const isConfigFile = (name: string) => /\.tf(\.json)?$/.test(name);
 /** Reads the .tf files (name → text, in name order). The first problem of each file or block is reported. */
-export function loadConfig(files: ReadonlyMap<string, string>): { config: Config; diags: Diag[] } {
+export function loadConfig(files: ReadonlyMap<string, string>, as: Reading = {}): { config: Config; diags: Diag[] } {
   const bodies = new Map<string, Body>(), diags: Diag[] = [];
-  const config: Config = { files, bodies, resources: new Map(), variables: new Map(), locals: new Map(), outputs: new Map() };
+  const config: Config = { files, bodies, resources: new Map(), variables: new Map(), locals: new Map(), outputs: new Map(), ...as.modules ? { modules: new Map() } : {}, ...as.within ? { within: as.within } : {} };
   for (const [name, text] of files) {
     if (name.endsWith('.json')) { diags.push({ severity: 'error', summary: `模擬環境不支援 ${name}`, detail: '真正的 terraform 會把 .tf.json 和 .tf 一起當成設定讀取；模擬環境只讀 .tf。請改寫成 .tf 檔，或把它移出這個資料夾。' }); continue; }
     const r = parseHcl(name, text);
@@ -58,7 +63,18 @@ const extra = (at: Pos, name: string) => fault(at, 'Unsupported argument', `An a
 const extraBlock = (at: Pos, type: string) => fault(at, 'Unsupported block type', `Blocks of type "${type}" are not expected here.`);
 const needed = (b: Block, name: string): Attr => attr(b, name) ?? fault(within(b), 'Missing required argument', `The argument "${name}" is required, but no definition was found.`);
 
+/** sensitive = true (E43); below the tf-state profile only() reports the argument. */
+function marked(c: Config, b: Block): { sensitive?: true } {
+  const e = c.modules && attr(b, 'sensitive')?.expr;
+  if (!e) return {};
+  if (refsOf(e).length) fault(refsOf(e)[0].at, 'Variables not allowed', 'Variables may not be used here.');
+  if (e.k !== 'lit' || ![true, false, 'true', 'false'].includes(e.value as boolean)) fault(e.at, 'Unsuitable value type', 'Unsuitable value: a bool is required');
+  return String((e as { value: unknown }).value) === 'true' ? { sensitive: true } : {};
+}
+
 function top(c: Config, b: Block) {
+  const more = c.modules ? ['sensitive'] : [];
+  if (c.within && ['module', 'provider'].includes(b.type)) unsupported(b.at, `模組裡的 ${b.type} 區塊${b.type === 'module' ? '（只有一層模組）' : ''}`);
   switch (b.type) {
     case 'terraform': {
       labels(b);
@@ -100,9 +116,10 @@ function top(c: Config, b: Block) {
       const type = attr(b, 'type')?.expr, value = attr(b, 'default')?.expr;
       c.variables.set(name, {
         name, block: b, ...type ? { type } : {}, ...value ? { default: value } : {}, description: textOf(attr(b, 'description')?.expr),
+        ...marked(c, b),
         rules: b.blocks.filter(x => x.type === 'validation').map(x => { only(x, ['condition', 'error_message']); return { condition: needed(x, 'condition').expr, message: textOf(needed(x, 'error_message').expr) ?? '', at: x.at }; }),
       });
-      only(b, ['type', 'default', 'description'], ['validation']);
+      only(b, ['type', 'default', 'description', ...more], ['validation']);
       for (const r of value ? refsOf(value) : []) fault(r.at, 'Variables not allowed', 'Variables may not be used here.');
       return;
     }
@@ -119,91 +136,22 @@ function top(c: Config, b: Block) {
       labels(b, 'name');
       const name = b.labels[0], old = c.outputs.get(name);
       if (old) fault(b.at, 'Duplicate output definition', `An output named "${name}" was already defined at ${range(old.block.at, `output "${name}"`)}. Output names must be unique within a module.`);
-      c.outputs.set(name, { name, value: needed(b, 'value').expr, block: b, ...attr(b, 'depends_on') ? { dependsOn: attr(b, 'depends_on') } : {} });
-      only(b, ['value', 'description', 'depends_on']);
+      c.outputs.set(name, { name, value: needed(b, 'value').expr, block: b, ...attr(b, 'depends_on') ? { dependsOn: attr(b, 'depends_on') } : {}, ...marked(c, b) });
+      only(b, ['value', 'description', 'depends_on', ...more]);
+      return;
+    }
+    case 'module': {
+      if (!c.modules) return unsupported(b.at, b.type);
+      labels(b, 'name');
+      const name = b.labels[0], old = c.modules.get(name), source = needed(b, 'source').expr;
+      if (old) fault(b.at, 'Duplicate module call', `A module call named "${name}" was already defined at ${range(old.block.at, `module "${name}"`)}. Module calls must have unique names within a module.`);
+      for (const a of b.attrs) if (['count', 'for_each', 'providers', 'version'].includes(a.name)) unsupported(a.at, a.name);
+      for (const x of b.blocks) extraBlock(x.at, x.type);
+      const from = textOf(source) ?? unsupported(source.at, '用運算式寫的 source（請直接寫路徑）');
+      if (!/^\.\.?\//.test(from)) unsupported(source.at, `${from} 這個來源（只有 ./ 或 ../ 開頭的本機路徑）`);
+      c.modules.set(name, { name, block: b, source: from, args: b.attrs.filter(a => !['source', 'depends_on'].includes(a.name)), ...attr(b, 'depends_on') ? { dependsOn: attr(b, 'depends_on') } : {} });
       return;
     }
     default: (NOT_HERE.includes(b.type) ? unsupported : extraBlock)(b.at, b.type);
   }
-}
-
-/** What references mean: the variables' values, a resource's attributes (undefined: not known yet) and the files. */
-export interface Env { vars: ReadonlyMap<string, Value>; resource(address: string): Attrs | undefined; file: Scope['file'] }
-export function scopeOf(c: Config, env: Env): Scope {
-  const busy = new Set<string>();
-  const scope: Scope = {
-    file: env.file,
-    ref(path, at) {
-      try {
-        const [kind, name] = path;
-        if (['each', 'count', 'self', 'module', 'data', 'terraform'].includes(kind)) unsupported(at, `${kind} 的參照`);
-        if (path.length < 2) fault(at, 'Invalid reference', 'A reference to a resource type must be followed by at least one attribute access, specifying the resource name.');
-        if (kind === 'path') return { value: '.' };
-        if (kind === 'var') {
-          if (!c.variables.has(name)) fault(at, 'Reference to undeclared input variable', `An input variable with the name "${name}" has not been declared. This variable can be declared with a variable "${name}" {} block.`);
-          return { value: env.vars.get(name) ?? (env.vars.has(name) ? null : UNKNOWN) };
-        }
-        if (kind === 'local') {
-          const l = c.locals.get(name) ?? fault(at, 'Reference to undeclared local value', `A local value with the name "${name}" has not been declared.`);
-          if (busy.has(name)) fault(undefined, `Cycle: ${[...busy].map(n => `local.${n}`).join(', ')}`);
-          busy.add(name);
-          const r = evaluate(l.expr, scope);
-          busy.delete(name);
-          return r;
-        }
-        const address = `${kind}.${name}`, spec = RESOURCES[kind];
-        if (!c.resources.has(address)) fault(at, 'Reference to undeclared resource', `A managed resource "${kind}" "${name}" has not been declared in the root module.`);
-        if (path.length > 2 && spec && !Object.hasOwn(spec.attributes, path[2])) fault(at, 'Unsupported attribute', `This object has no argument, nested block, or exported attribute named "${path[2]}".`);
-        const of = env.resource(address);
-        return { value: !of ? UNKNOWN : path.length > 2 ? of[path[2]] ?? null : { ...of } };
-      } catch (e) {
-        if (e instanceof HclFault) return { error: e.diag };
-        throw e;
-      }
-    },
-  };
-  return scope;
-}
-
-/** A resource's arguments with the values its expressions have now; missing ones get their default. */
-export function argumentsOf(r: Resource, scope: Scope): { attrs: Record<string, Value> } | { error: Diag } {
-  const spec = RESOURCES[r.type], attrs: Record<string, Value> = {};
-  for (const [name, a] of Object.entries(spec.attributes)) if (a.use === 'optional') attrs[name] = a.default ?? null;
-  for (const a of r.attrs) {
-    const got = evaluate(a.expr, scope);
-    if ('error' in got) return got;
-    const as = convert(got.value, spec.attributes[a.name].type);
-    if ('error' in as) return { error: { severity: 'error', summary: 'Incorrect attribute value type', detail: `Inappropriate value for attribute "${a.name}": ${as.error}.`, at: a.expr.at } };
-    if (as.value !== null) attrs[a.name] = as.value;
-  }
-  return { attrs };
-}
-
-/** What is wrong with a configuration before any value is known (terraform validate; plan and apply check it first). */
-export function problemsOf(c: Config, file: Scope['file']): Diag[] {
-  const diags: Diag[] = [], scope = scopeOf(c, { vars: new Map(), resource: () => undefined, file });
-  const error = (at: Pos, summary: string, detail: string) => { diags.push({ severity: 'error', summary, detail, at }); };
-  const check = (e: Expr) => { const r = evaluate(e, scope); if ('error' in r) diags.push(r.error); return r; };
-  for (const r of c.resources.values()) {
-    const spec = RESOURCES[r.type];
-    if (!spec) { error(within(r.block), 'Invalid resource type', `The provider registry.example/shirasagi/egret does not support resource type "${r.type}".`); continue; }
-    for (const [name, a] of Object.entries(spec.attributes)) if (a.use === 'required' && !r.attrs.some(x => x.name === name)) error(within(r.block), 'Missing required argument', `The argument "${name}" is required, but no definition was found.`);
-    const unknown = r.attrs.filter(a => !Object.hasOwn(spec.attributes, a.name)), fixed = r.attrs.filter(a => spec.attributes[a.name]?.use === 'computed');
-    for (const a of unknown) error(a.at, 'Unsupported argument', `An argument named "${a.name}" is not expected here.`);
-    for (const a of fixed) error(a.at, 'Value for unconfigurable attribute', `Can't configure a value for "${a.name}": its value will be decided automatically based on the result of applying this configuration.`);
-    if (unknown.length || fixed.length) continue;
-    for (const a of r.attrs) { const got = argumentsOf({ ...r, attrs: [a] }, scope); if ('error' in got) diags.push(got.error); }
-  }
-  for (const a of c.locals.values()) check(a.expr);
-  for (const o of c.outputs.values()) check(o.value);
-  if (c.region) check(c.region.expr);
-  for (const v of c.variables.values()) for (const rule of v.rules) check(rule.condition);
-  for (const r of [...c.resources.values(), ...c.outputs.values()]) if (r.dependsOn) {
-    const e = r.dependsOn.expr;
-    if (e.k !== 'list' || e.items.some(x => x.k !== 'ref')) error(e.at, 'Invalid expression', 'A static list expression is required.');
-    else for (const x of e.items) check(x);
-  }
-  const { cycle } = graphOf(c);
-  if (cycle.length) diags.push({ severity: 'error', summary: `Cycle: ${cycle.join(', ')}` });
-  return [...new Map(diags.map(d => [`${d.summary}|${d.at?.file}|${d.at?.line}|${d.at?.col}`, d])).values()];
 }

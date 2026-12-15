@@ -5,6 +5,7 @@ import type { Expr } from './hcl-parse';
  * Engine stage E42 (docs/curriculum/CLD0_E42_TERRAFORM.md §3): the values of HCL expressions. A value that only an apply
  * can tell (a new VM's public IP) is UNKNOWN, and so is everything computed from it; a plan prints "(known after apply)".
  * The functions are file, join, length, lower and upper; any other name is reported as not simulated.
+ * E43 (docs/curriculum/CLD0_E43_STATE.md §3): a value made from a sensitive one is sensitive as a whole.
  */
 export interface Unknown { readonly unknown: true }
 export const UNKNOWN: Unknown = Object.freeze({ unknown: true as const });
@@ -22,14 +23,16 @@ export function same(a: Value, b: Value): boolean {
 }
 export const typeName = (v: Value) => v === null ? 'null' : isList(v) ? 'tuple' : isMap(v) ? 'object' : typeof v === 'boolean' ? 'bool' : typeof v;
 
-/** Where references and files come from. ref gets a whole object's path (var.name, local.name, path.module or type.name.attribute). */
+/** A value; sensitive: it, or something it was made from, is marked so. */
+export interface Found { value: Value; sensitive?: true }
+/** Where references and files come from. ref gets a whole object's path (var.name, local.name, path.module, module.name.output or type.name.attribute). */
 export interface Scope {
-  ref(path: readonly string[], at: Pos): { value: Value } | { error: Diag };
+  ref(path: readonly string[], at: Pos): Found | { error: Diag };
   file(name: string): { text: string } | { error: string };
 }
 export interface Ref { path: string[]; at: Pos }
-const TWO_PARTS = ['var', 'local', 'path', 'each', 'count', 'self', 'terraform', 'module'];
-/** The part of a reference that names an object of the configuration: two names, or a resource's type, name and attribute. */
+const TWO_PARTS = ['var', 'local', 'path', 'each', 'count', 'self', 'terraform'];
+/** The part of a reference that names an object of the configuration: two names, or a resource's type, name and attribute (a module's name and output). */
 const baseOf = (path: readonly string[]) => path.slice(0, TWO_PARTS.includes(path[0]) ? 2 : 3);
 
 /** Every reference in an expression, in order. */
@@ -48,9 +51,12 @@ export function refsOf(e: Expr): Ref[] {
   }
 }
 
-export function evaluate(e: Expr, scope: Scope): { value: Value } | { error: Diag } {
+export function evaluate(e: Expr, scope: Scope): Found | { error: Diag } {
+  let secret = false;
+  const noting: Scope = { file: scope.file, ref: (path, at) => { const r = scope.ref(path, at); if ('value' in r && r.sensitive) secret = true; return r; } };
   try {
-    return { value: run(e, scope) };
+    const value = run(e, noting);
+    return secret ? { value, sensitive: true } : { value };
   } catch (x) {
     if (x instanceof HclFault) return { error: x.diag };
     throw x;

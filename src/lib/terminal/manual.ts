@@ -502,7 +502,23 @@ export const RUNTIME_MANUAL: ManualEntry = {
 };
 
 /** The pages a feature changes: cat reads standard input and echo has -n with pipes; chmod has -R with accounts. */
+/** E43 (docs/curriculum/CLD0_E43_STATE.md): what terraform has from the tf-state profile on. */
+const TF_STATE_MANUAL: ManualEntry = {
+  usage: 'terraform init | fmt | validate | plan | apply | destroy | output | show | state | import | version [選項]',
+  summary: '依 .tf 設定檔建立、修改與刪除雲端資源，並管理 state 與本機模組（模擬環境：provider shirasagi/egret 與白鷺雲是虛構的，指令與輸出格式比照 Terraform）',
+  description: [
+    '在放 .tf 檔案的資料夾執行：terraform init 安裝模組與 provider，terraform plan 列出會有哪些變更，terraform apply 顯示計畫並在回答 yes 之後執行。模擬環境沒有鍵盤，請寫成 echo yes | terraform apply。',
+    'module 區塊呼叫一個本機資料夾（source 以 ./ 或 ../ 開頭），參數是那個資料夾宣告的變數，外面只讀得到它的 output。加入模組或改了 source 之後要重新執行 terraform init。',
+    'terraform state list 列出 state 裡的資源，terraform state mv 換位址，terraform state rm 讓 state 忘記資源，terraform state pull 印出整份 state；terraform import 把已經存在的資源接進 state。這些指令都不會改變雲端上的資源。',
+    'variable 與 output 的 sensitive = true 讓 plan、apply 與 show 不印出值；state、計畫檔與 terraform output -json 裡仍然是明文，不要放進 Git。',
+    'resource 的種類：egret_keypair（name、public_key）、egret_vm（name、image、type、key、user_data、disk_size、keep_disk、tags）、egret_static_ip（vm）。type 與 tags 可以就地修改，其他參數改變時會刪除再重建。',
+    '輸入變數的優先順序，後面的蓋過前面的：default、TF_VAR_名稱、terraform.tfvars、*.auto.tfvars、-var 與 -var-file。',
+    '模擬環境不處理 data、count、for_each、lifecycle、provisioner、moved、import 區塊、workspace、兩層以上的模組，以及登錄檔或 Git 上的模組；寫了會指出是哪一行。',
+  ],
+  options: [['-help', '每個子指令的說明，例如 terraform state mv -help']],
+};
 const FEATURE_MANUAL: [ShellFeature, CommandName, ManualEntry][] = [
+  ['tf-state', 'terraform', TF_STATE_MANUAL],
   ['runtime', 'docker', RUNTIME_MANUAL],
   ['compose', 'docker', COMPOSE_MANUAL],
   ['storage-net', 'docker', STORAGE_NET_MANUAL],

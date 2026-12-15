@@ -522,6 +522,35 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
     - `webcode-lessons` 在手機 WebKit 8 項、桌機 WebKit 7 項、Firefox 2 項失敗，逐項比對就是 P1-43 列的那些，**不是已通過**，也沒有新增。
 - **沒有測**：實機、macOS 安裝版的 Safari、iOS 27.2 以外的版本。
 
+### FE-NARROW：窄螢幕、大字時不再比畫面寬的 14 堂課（2026-12-15，`fix/fe-narrow`，從 main `bf7f6bb7`，437 堂，+0）
+
+- **問題**：320 px 寬、文字 200% 時，頁面比畫面寬。
+  - 每一種瀏覽器：FE09、FE10、FE11、FE12、FE13、FE15，5–168 px。打開「動手改這個範例」等收合的部分後最多 190 px。
+  - 只有 Firefox：F05、F06、F19、A01、SA16、AIF01 寬 95 px，DB19、CLD07 寬 23 px。
+- **是誰的問題**：網站的樣式，和裝置或測試環境無關。前 6 堂在 Chromium 與 WebKit 的數字完全相同。後 8 堂是瀏覽器規則不同：Firefox 的滑桿預設寬度跟著文字變大，Chromium 與 WebKit 的不會。
+- **原因**：四個地方，都是內容的最小寬度撐寬了欄位。
+  - 程式上方的檔名（`components/Recommendations.tsx`）沒有可以斷行的地方。
+  - 編輯框的格線沒有寫明欄寬，跟著上方的檔名變寬。
+  - Next.js 模型面板的格線也沒有寫明欄寬，跟著網址列變寬。
+  - 滑桿（`input[type=range]`）：其他輸入欄早就寫了 `min-width: 0`，只有滑桿沒有。8 堂 Firefox 的課都是這一個原因。
+- **修正**：檔名放不下時可以斷行；兩個格線的欄寬寫成 `minmax(0, 1fr)`；滑桿也寫 `min-width: 0`。改了 `webcode-lesson.module.css`、`webcode-next.module.css`、`globals.css`。
+- **測試先失敗**：從 `e2e/large-text.spec.ts` 拿掉 6 堂的預期失敗（手機與桌機共 12 項），手機 Chromium 與手機 WebKit 各 6 項失敗，數字和 KNOWN_ISSUES 相同。修正後這 12 項都真的通過。
+- **大字（`large-text.spec.ts`，437 堂，沒有預期失敗的課）**：桌機 Chromium、WebKit、Firefox 與手機 Chromium、WebKit 五種設定，各 437 堂全部通過（修正前桌機 Firefox 有 8 堂失敗）。
+- **全部 95 堂網頁課程，把收合的部分都打開**（320 px；手機 Chromium 與手機 WebKit）：文字 200% 比畫面寬的課 6 → 0 堂；文字 100% 前後都是 0 堂。
+- **一般字級沒有改變**：
+  - 同樣 95 堂，320、375、1440 px，比較檔名、編輯框、表單共 62,745 個方框的位置與大小，只有 1 個標籤不同：FE15 在 320 px 的「components/ConfirmDialog.tsx」原本寬 0.2 px，現在「TSX」移到第二行。
+  - 滑桿：全部課程與實驗室的滑桿，寬 320、375、768、1280 px，有沒有這條新樣式的位置與大小都相同（桌機 Chromium、WebKit、Firefox 各比較 1,180 個方框，0 個不同）。
+- **預覽預留的高度**：全部 718 個預覽用 18 種寬度重新量。只有 Next.js 模型的 27 個（FE10、FE11、FE15）在寬 144、160、181 px 變高 30–494 px，因為面板的文字現在在框內換行；208 px 以上、以及其他 691 個預覽完全相同。
+  - 量測工具原本先看的兩種寬度（279、408 px）看不出這個改變，會說「高度都一樣」。現在也先看最窄的 144 px（`QUICK_LOOK`，測試先失敗）。
+- **完整檢查**（2026-12-15，437 堂）：
+  - TypeScript 0；ESLint 0 errors、12 個既有的警告；兩份產生的文件一致。
+  - Vitest 353 個檔案、10,557 passed、0 failed、378 skipped。
+  - 開啟旗標的建置與發布檢查、靜態匯出、預設建置都通過。
+  - 瀏覽器（預設建置）：預覽高度與預覽錯誤的說明（`preview-heights`、`preview-errors`）在桌機 Chromium、WebKit、Firefox 與手機 Chromium、WebKit 各 35 passed；`webcode-lessons`、`lesson-lists`、`preview-focus`、`check-turns` 在桌機與手機 Chromium 各 227 passed。都沒有失敗。
+- **同步 main `b7514e2a` 之後**（#267，多了 DL15、DL16，439 堂）：TypeScript 0，ESLint 0 errors，文件一致，Vitest 359 個檔案、10,693 passed、0 failed、389 skipped，預設建置通過。大字檢查跑 20 堂（DL15、DL16、上面的 14 堂，以及 SA01、AIF05、AIF06、AIF19），同樣五種設定各 20 passed；其他 419 堂沒有重跑。
+- **CI 看不到滑桿的問題**：CI 只用 Chromium 跑這份測試。Firefox 的結果是在這台 Mac 以 Playwright 的 Firefox 跑的；改到輸入欄的共用樣式時，要在本機用 Firefox 再跑一次。
+- **沒有驗證**：未在實機驗證；安裝版的 Safari 與 Firefox 也沒有測。完整的 E2E 等合併後在 main 執行。
+
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明（2026-12-15，`fix/part-failure`，從 main `c45f06f6` 同步，422 堂，+0）
 
 - **問題**：`next/dynamic` 分開載入的部分，檔案沒有到就往上丟錯誤，課程頁沒有人接，整頁換成 Next 的英文錯誤頁。個案的練習板（`case-lazy.tsx`）從 SA-0a 起自己處理，不受影響。
@@ -650,6 +679,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 對照：同一頁載入後不離開是 0 則；桌機 WebKit 連續換頁時，既有的 CLD03 也有 13 則；等網路靜止再換頁是 0 則。這是 CROSS_BROWSER_ACCEPTANCE 已記錄的引擎行為。
   - 這支臨時檢查原本自己監聽錯誤，改用專案的守門工具（`trackNavigation`），只在換頁期間略過這一種訊息。沒有改任何正式的測試。
 - 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對；沒有用真機、Safari 本身與螢幕閱讀器檢查。
+
+### CLD-5（一）：終端機引擎階段 E43a，模組、`state`、`import` 與 `sensitive`（2026-12-15，`cld/5a-state`，從 main `b7514e2a` 開始，439 堂，+0）
+
+- **範圍**：新的終端機設定檔 `tf-state`，接在 E42 `terraform` 之上：本機模組、`terraform state list／mv／rm／pull`、`terraform import`、變數與輸出的 `sensitive`；新的練習檢查 `tf-module`，`tf-plan`、`tf-resource`、`tf-config` 讀得懂模組裡的位址。沒有課程，課數不變。遠端 state 與鎖定是 E43b，另一個 PR。規格、出處與刻意的偏差在 [CLD0_E43_STATE](../curriculum/CLD0_E43_STATE.md)。
+- **先失敗的測試**：模組、`state`、`import`、`sensitive` 與檢查都先看到測試失敗，再寫程式。新增 4 個測試檔 67 項，`terminal-e42-plan.test.ts` 加 1 項（相依關係要包含間接的）。
+- **測試抓得到真正的錯誤**：在程式裡逐一放進 26 個錯誤（例如 `state mv` 不檢查目的地是否已經有資源、`-dry-run` 照樣修改、模組少給必要的變數也不報錯、敏感的值沒有標記、改 state 之前沒有留備份），每一個都至少有一項測試失敗。
+- **既有課程不變**：73 堂終端機課的範例，以及每一題的起始狀態、參考解答與錯誤做法，共 8,004 個指令，在修改前後的引擎上重播，指令的輸出與檢查結果逐位元組相同（5,724,181 bytes）。
+- **完整檢查**（隔離副本，這台 Mac，提交 `f063d29c`）：
+  - TypeScript 0；ESLint 0 個錯誤、12 個既有的警告；兩份產生的文件一致。
+  - Vitest 363 個檔案、10,761 passed、0 failed、389 skipped。
+  - 打開旗標的建置（485 頁）與發布前檢查通過；預設建置 471 頁。
+  - 初始 JavaScript：首頁、課綱、區域頁與課程頁的檔案大小都和修改前相同。只有終端機課會下載的引擎檔案 573,127 → 581,539 bytes（gzip，+1.5%）。
+  - 瀏覽器（預設建置）：`phone-controls`、`navigation`、`exercise-hydration`、`explorer-hydration`、`island-interactions`、`terminal-files`、`part-failure` 在手機 Chromium 180 passed、桌機 Chromium 182 passed；`exercise-hydration`、`phone-controls`、`terminal-files` 在手機與桌機 WebKit 各 147 passed。都沒有失敗（各有 3–5 項依裝置略過）。
+- 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對（沒有下載它），輸出依官方原始碼 v1.17.3 寫成。這一階段還沒有課程使用，長輸出在 320、375、390 px 的畫面、200% 文字與鍵盤操作，等 CLD11 有畫面時再檢查。規格 §7 的錯誤隔離在 E43b 的 PR。
 
 ### CLD-4（一）：終端機引擎階段 E42 `terraform`（2026-12-15，`cld/4-terraform`，從 main `d34d6ec8` 開始，+0）
 
