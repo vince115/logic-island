@@ -137,6 +137,9 @@
 }
 .panels {
   display: grid;
+  /* One column as wide as the page, not as the packet's narrowest width: seven nested layers add 22 px each, which at
+     320 px with 200% text is wider than the screen (CN01). The layers' text then wraps inside them. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
 }
