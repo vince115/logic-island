@@ -49,7 +49,7 @@
     "deep-learning": {
       "capability": "ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); python-code in the deep environment, CPU PyTorch run by CI's dl-python job (DL0B_PYTORCH_CI.md)",
       "status": "prepared",
-      "note": "ENG-DL1 (DL1A_NETWORK_SURFACE_ENGINE.md) built nn-forward and gradient-descent; DL-1 opened the island with DL01–DL03 (dlFromBlueprint, DL_SHAPES). ENG-DL2 (DL2A_GRAPH_TRAINING_ENGINE.md) built backprop-graph and training-curves, and DL-2 published DL04–DL07 (DL06 with NumPy in the science environment). DL-3 published DL08 on the same activity with PyTorch in the deep environment. DL-4a added validation rows to training-curves and published DL09 and DL10 (DL10 is python-code alone, DL_PROGRAMS_ONLY)"
+      "note": "ENG-DL1 (DL1A_NETWORK_SURFACE_ENGINE.md) built nn-forward and gradient-descent; DL-1 opened the island with DL01–DL03 (dlFromBlueprint, DL_SHAPES). ENG-DL2 (DL2A_GRAPH_TRAINING_ENGINE.md) built backprop-graph and training-curves, and DL-2 published DL04–DL07 (DL06 with NumPy in the science environment). DL-3 published DL08 on the same activity with PyTorch in the deep environment. DL-4a added validation rows to training-curves and published DL09 and DL10 (DL10 is python-code alone, DL_PROGRAMS_ONLY). DL-4b added optimizers and schedules to gradient-descent, weight decay, dropout and patience to training-curves, and the normalization explorer, and published DL11 and DL12"
     },
     "large-language-models": {
       "capability": "llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code",
@@ -66,9 +66,9 @@
       "status": "missing"
     },
     "ai-engineering": {
-      "capability": "network-protocol (OPS01) + python-code (OPS02, OPS03: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island",
+      "capability": "network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island",
       "status": "missing",
-      "note": "OPS-0 + OPS-1 mapped and published OPS01-OPS04 on existing capabilities (OPS0_AI_ENGINEERING_CAPABILITY.md); OPS05 needs DL08 and the later lessons come after it in island order, so the island waits on the deep learning island; the status stays missing until OPS05 onwards have rows"
+      "note": "OPS-0 + OPS-1 mapped and published OPS01-OPS04 on existing capabilities (OPS0_AI_ENGINEERING_CAPABILITY.md); OPS-2 published OPS05 in standard-library Python once DL08 was out. OPS06 onwards mostly need new engines and screens; the status stays missing until they have rows"
     },
     "ui-design": {
       "capability": "web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES)",
