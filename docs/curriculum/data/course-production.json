@@ -1683,6 +1683,17 @@
       "commit": "c8a32ff",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 GEN-6 一節。",
       "notes": "GEN-6（原稱批次 120b）：生成式 AI 島發布 GEN15 音樂與音訊生成（模擬，55 分，高級：一次接一個音的旋律模型、上下文長度與長程結構、條件與開頭、頻譜擴散、照抄與授權；3 個探索器、3 個互動練習、6 題）。新活動 sequence-model 與引擎 ENG-GEN6（src/lib/ml/sequence.ts）：數次數的條件機率加上固定種子的抽樣，不訓練；旋律探索器的聲音由瀏覽器當場產生，按了才出聲，不載入音檔。抽樣迴圈接受任何給出下一步機率的模型，DL15、DL20 之後可以沿用；這一批不做它們的功能。"
+    },
+    {
+      "id": 125,
+      "date": "2026-12-15",
+      "lessons": [
+        "DL09",
+        "DL10"
+      ],
+      "commit": "73e1cc0",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-4a 一節。",
+      "notes": "DL-4a：深度學習島發布 DL09 PyTorch 模型與訓練迴圈（90 分，中級，活動 training-curves）與 DL10 PyTorch 資料集與 DataLoader（80 分，中級）。DL09：nn.Module、損失函數物件與最佳化器、五行的訓練迴圈與漏掉一行的後果、驗證集、train 與 eval、state_dict；3 個探索器、6 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題。DL10：Dataset、DataLoader、正規化與擴增、切分與資料洩漏、collate_fn；6 個 PyTorch 範例、4 題程式練習、7 題，沒有探索器（DL_PROGRAMS_ONLY，測試固定為這一堂）。引擎：訓練探索器可以留驗證資料（DL4A_TRAINING_LOOP_OPTIMIZERS.md 的 DE4），沒有使用的舊課逐位元相同；頁面自己的訓練第一次在 dl-python 和 PyTorch 逐輪比對。範例與練習由 CI 的 dl-python 用 CPU 版 PyTorch 執行，沒有新增套件。"
     }
   ]
 }
