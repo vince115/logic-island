@@ -73,9 +73,9 @@ export const OPS07: LessonContent = {
           ['張量平行（tensor parallelism）', '每一層的大矩陣切開，幾張卡各算一部分，每一步都要交換結果', '一張放不下的模型', '卡之間的通訊要時間；壞一張，整份就停了'],
           ['多副本（replicas）', '每張卡（或每組卡）都放一份完整的模型，由負載平衡器把請求分給各份', '人太多', '每一份都要放得下；只有一個人用的時候不會變快'],
         ] },
-        { type: 'p', text: '加上量化，選擇就更多了。下面比較同一個 70B 模型（也是虛構的：80 層、8 個 KV 的頭）的六種放法。80 GB 的卡留一成，可用 72 GB；每一步至少要把權重讀一遍，所以「至少幾毫秒」是用每張卡分到的權重（權重 ÷ 合起來的張數）除以每秒 2,000 GB 的讀取速度；幾張卡合起來時，每一步再加 5 毫秒交換結果。2,000 GB 和 5 毫秒都是假設的數字：' },
+        { type: 'p', text: '加上量化，選擇就更多了。下面比較同一個 70B 模型（也是虛構的：80 層、8 個 KV 的頭）的六種放法。80 GB 的卡留一成，可用 72 GB；每一步至少要把權重讀一遍，所以每個 token 至少幾毫秒（表裡的 `min ms`），是用每張卡分到的權重（權重 ÷ 合起來的張數）除以每秒 2,000 GB 的讀取速度；幾張卡合起來時，每一步再加 5 毫秒交換結果。2,000 GB 和 5 毫秒都是假設的數字。`chats` 是能同時服務幾個對話，`1 down` 是壞一張卡之後剩幾個：' },
         { type: 'example', id: 'ops07-e-cards' },
-        { type: 'p', text: '因為讀取速度和交換結果的時間是假設的，「至少幾毫秒」那一欄也是模擬值；記憶體和對話數是用算式算出來的。逐列看：一張卡放不下 16 位元；兩張合起來放得下權重，卻只剩兩個對話的空間；四張合起來才夠用，有 110 個。後三列改用 4 位元，一張卡就能跑，而且要讀的權重少了，照這個算法，每個 token 的下限也比較低。實際會不會變快，要看量化方法和推論程式，得量過才知道。' },
+        { type: 'p', text: '因為讀取速度和交換結果的時間是假設的，`min ms` 那一欄也是模擬值；記憶體和對話數是用算式算出來的。逐列看：一張卡放不下 16 位元；兩張合起來放得下權重，卻只剩兩個對話的空間；四張合起來才夠用，有 110 個。後三列改用 4 位元，一張卡就能跑，而且要讀的權重少了，照這個算法，每個 token 的下限也比較低。實際會不會變快，要看量化方法和推論程式，得量過才知道。' },
         { type: 'p', text: '最後兩列同樣是四張卡。兩張一組，兩份，共 162 個對話，因為兩張卡合起來只放一份權重，空間用得比較省。四份各自獨立，則是 108 個。任何一張卡壞掉時，兩種都剩 81 個，而四張合成一份的做法會全部停掉。' },
         { type: 'p', text: '4 位元看起來樣樣都好，所以要記得表裡沒有的那一欄：答案的品質。量化是用比較少的位數記每個權重，多少會失真。失真多少和模型、量化方法、題目都有關，沒有公式可以算，只能用自己的題目重新評估一次。' },
         { type: 'p', text: '最後把整件事走一次。回到圖書館的例子，改用 KV 頭只有 8 個的那個 7B 模型，每台伺服器放一張卡。尖峰有 100 個人同時使用，服務目標和前面一樣（第一個 token 500 毫秒、之後平均每個 token 50 毫秒），答案的品質至少要 80 分。分數是用圖書館自己的題目評估出來的，滿分 100。四種設定的測試結果、品質與每張卡每小時的費用，都是假設的數字：' },
@@ -105,18 +105,19 @@ usable = gpu * (1 - reserve)
 context = 4096                      # 每個對話最多 4,096 個 token
 print(f"usable {usable:.1f} GB, one token needs {kv_gb(1, 32, 32, 128) * 1000:.3f} MB")
 
+print(f"{'':19} weights   1 chat fits")
 for label, bits, kv_heads in [("16-bit, 32 KV heads", 16, 32), ("16-bit,  8 KV heads", 16, 8),
                               (" 4-bit,  8 KV heads", 4, 8)]:
     weights, chat = weights_gb(7, bits), kv_gb(context, 32, kv_heads, 128)
     chats = int((usable - weights) // chat)
-    print(f"{label}: weights {weights:4.1f} GB, one chat {chat:.2f} GB, {chats:2} chats at once")` }, output: "usable 21.6 GB, one token needs 0.524 MB\n16-bit, 32 KV heads: weights 14.0 GB, one chat 2.15 GB,  3 chats at once\n16-bit,  8 KV heads: weights 14.0 GB, one chat 0.54 GB, 14 chats at once\n 4-bit,  8 KV heads: weights  3.5 GB, one chat 0.54 GB, 33 chats at once" },
+    print(f"{label} {weights:>4.1f} GB {chat:>5.2f} GB {chats:>4}")` }, output: "usable 21.6 GB, one token needs 0.524 MB\n                    weights   1 chat fits\n16-bit, 32 KV heads 14.0 GB  2.15 GB    3\n16-bit,  8 KV heads 14.0 GB  0.54 GB   14\n 4-bit,  8 KV heads  3.5 GB  0.54 GB   33" },
     { id: 'ops07-e-step', title: '批次越大：大家加起來更快，自己更慢', description: '照「20 毫秒加上每個對話 1 毫秒」的規則計算，不是量到的數字。', code: { Python: code`def step_ms(batch):                 # 模擬值：一步固定花 20 毫秒，每個對話再加 1 毫秒
     return 20 + batch
 
-print("batch  one step  each user      all users")
+print("batch    step  token/s: each     all")
 for batch in [1, 2, 4, 8, 16, 32, 64]:
     ms = step_ms(batch)
-    print(f"{batch:>5}  {ms:>5} ms  {1000 / ms:>4.1f} token/s  {batch * 1000 / ms:>6.1f} token/s")` }, output: "batch  one step  each user      all users\n    1     21 ms  47.6 token/s    47.6 token/s\n    2     22 ms  45.5 token/s    90.9 token/s\n    4     24 ms  41.7 token/s   166.7 token/s\n    8     28 ms  35.7 token/s   285.7 token/s\n   16     36 ms  27.8 token/s   444.4 token/s\n   32     52 ms  19.2 token/s   615.4 token/s\n   64     84 ms  11.9 token/s   761.9 token/s" },
+    print(f"{batch:>5}  {ms:>3} ms  {1000 / ms:>13.1f}  {batch * 1000 / ms:>6.1f}")` }, output: "batch    step  token/s: each     all\n    1   21 ms           47.6    47.6\n    2   22 ms           45.5    90.9\n    4   24 ms           41.7   166.7\n    8   28 ms           35.7   285.7\n   16   36 ms           27.8   444.4\n   32   52 ms           19.2   615.4\n   64   84 ms           11.9   761.9" },
     { id: 'ops07-e-queue', title: '靜態批次與連續批次', description: '同樣五個請求、最多三個一起算，只差在什麼時候讓下一個人進來。時間是模擬值。', code: { Python: code`# 五個請求：(到達的時間, 要生成幾個 token)。時間是模擬值：一步 20 毫秒，每個對話再加 1 毫秒。
 requests = [(0, 4), (0, 12), (0, 3), (0, 5), (40, 2)]
 LIMIT = 3                           # 最多三個對話一起算
@@ -141,8 +142,8 @@ def serve(continuous):
 
 for name, continuous in [("static", False), ("continuous", True)]:
     waits, finished = serve(continuous)
-    print(f"{name:<11}each request took {waits} ms, average {sum(waits) / len(waits):.0f},"
-          f" all done at {finished}")` }, output: "static     each request took [91, 259, 69, 366, 263] ms, average 210, all done at 366\ncontinuous each request took [92, 266, 69, 182, 98] ms, average 141, all done at 266" },
+    print(f"{name}: average {sum(waits) / len(waits):.0f}, all done at {finished}")
+    print(f"  each took {waits}")` }, output: "static: average 210, all done at 366\n  each took [91, 259, 69, 366, 263]\ncontinuous: average 141, all done at 266\n  each took [92, 266, 69, 182, 98]" },
     { id: 'ops07-e-bench', title: '人數從 1 加到 32 的模擬測試', description: '暖機之後才開始記錄，分開看第一個 token、每個 token 與總吞吐量。時間是模擬值。', code: { Python: code`PROMPTS = [200, 300, 400, 300, 3000, 200, 500, 300, 400, 200]     # 大多很短，十個裡有一個很長
 ANSWERS = [80, 120, 60, 150, 100, 90, 200, 70, 110, 130, 100]
 
@@ -151,7 +152,7 @@ def run(users, requests=220, warm_up=55):
     now, sent, running, done = 0.0, 0, [], []
     waiting = [0.0] * users                          # 每個人送出問題的時間
     while len(done) < requests:
-        for start in waiting:                        # 讀提示：1,000 個 token 花 100 毫秒，其他人要等
+        for start in waiting:                   # 讀提示：1,000 個 token 花 100 毫秒，其他人要等
             now += PROMPTS[sent % len(PROMPTS)] * 0.1
             size = ANSWERS[sent % len(ANSWERS)]
             running.append({"start": start, "first": None, "size": size, "made": 0})
@@ -171,15 +172,16 @@ def run(users, requests=220, warm_up=55):
 def percentile(values, p):                           # 由小到大排好，取第 p% 個
     return sorted(values)[-(-len(values) * p // 100) - 1]
 
-print("users  token/s  first token: average   p50   p95   each token p95")
+print("               first token (ms)     each")
+print("users token/s  avg  p50  p95  token p95")
 for users in [1, 2, 4, 8, 16, 32]:
     kept, seconds = run(users)
     first = [r["first"] - r["start"] for r in kept]
     each = [(r["end"] - r["first"]) / (r["size"] - 1) for r in kept]
     tokens = sum(r['size'] for r in kept) / seconds
-    print(f"{users:>5}  {tokens:>7.0f}  {sum(first) / len(first):>20.0f}"
-          f" {percentile(first, 50):>5.0f} {percentile(first, 95):>5.0f}"
-          f" {percentile(each, 95):>13.1f} ms")` }, output: "users  token/s  first token: average   p50   p95   each token p95\n    1       46                    78    51   321          21.0 ms\n    2       87                    84    52   322          24.2 ms\n    4      153                    91    64   324          28.4 ms\n    8      248                   112    78   348          33.3 ms\n   16      360                   160   106   406          45.9 ms\n   32      472                   243   172   472          68.9 ms" },
+    print(f"{users:>5} {tokens:>7.0f} {sum(first) / len(first):>4.0f}"
+          f" {percentile(first, 50):>4.0f} {percentile(first, 95):>4.0f}"
+          f" {percentile(each, 95):>7.1f} ms")` }, output: "               first token (ms)     each\nusers token/s  avg  p50  p95  token p95\n    1      46   78   51  321    21.0 ms\n    2      87   84   52  322    24.2 ms\n    4     153   91   64  324    28.4 ms\n    8     248  112   78  348    33.3 ms\n   16     360  160  106  406    45.9 ms\n   32     472  243  172  472    68.9 ms" },
     { id: 'ops07-e-cards', title: '70B 模型的六種放法', description: '量化、張量平行與多副本，各能服務幾個對話，壞一張卡之後剩幾個。毫秒數是模擬值。', code: { Python: code`import math
 
 USABLE, BANDWIDTH = 72, 2000        # 一張 80 GB 的卡，留一成；假設記憶體每秒讀 2,000 GB
@@ -191,17 +193,20 @@ def plan(bits, joined, replicas):
     weights = 70 * bits / 8                        # 700 億個參數
     room = USABLE * joined - weights
     if room < CHAT:
-        return f"does not fit: {weights:.0f} GB of weights, {USABLE * joined} GB usable"
+        return f" {weights:.0f} GB, does not fit"
     chats = math.floor(room / CHAT)
-    step = weights / joined / BANDWIDTH * 1000 + (TALK if joined > 1 else 0)     # 每一步至少把權重讀一遍
+    step = weights / joined / BANDWIDTH * 1000     # 每一步至少把權重讀一遍
+    if joined > 1:
+        step += TALK
     left = chats * (replicas - 1)
-    return (f"{chats * replicas:>3} chats, at least {step:>4.1f} ms a token,"
-            f" {left:>2} chats if one card fails")
+    return f"{chats * replicas:>6}{step:>7.1f}{left:>7}"
 
+print(f"{'':20} chats min ms 1 down")
 for label, bits, joined, replicas in [
-        ("16-bit, 1 card", 16, 1, 1), ("16-bit, 2 joined", 16, 2, 1), ("16-bit, 4 joined", 16, 4, 1),
-        (" 4-bit, 1 card", 4, 1, 1), (" 4-bit, 2 x 2 joined", 4, 2, 2), (" 4-bit, 4 copies", 4, 1, 4)]:
-    print(f"{label:<21}{plan(bits, joined, replicas)}")` }, output: "16-bit, 1 card       does not fit: 140 GB of weights, 72 GB usable\n16-bit, 2 joined       2 chats, at least 40.0 ms a token,  0 chats if one card fails\n16-bit, 4 joined     110 chats, at least 22.5 ms a token,  0 chats if one card fails\n 4-bit, 1 card        27 chats, at least 17.5 ms a token,  0 chats if one card fails\n 4-bit, 2 x 2 joined 162 chats, at least 13.8 ms a token, 81 chats if one card fails\n 4-bit, 4 copies     108 chats, at least 17.5 ms a token, 81 chats if one card fails" },
+        ("16-bit, 1 card", 16, 1, 1), ("16-bit, 2 joined", 16, 2, 1),
+        ("16-bit, 4 joined", 16, 4, 1), (" 4-bit, 1 card", 4, 1, 1),
+        (" 4-bit, 2 x 2 joined", 4, 2, 2), (" 4-bit, 4 copies", 4, 1, 4)]:
+    print(f"{label:<20}{plan(bits, joined, replicas)}")` }, output: "                     chats min ms 1 down\n16-bit, 1 card       140 GB, does not fit\n16-bit, 2 joined         2   40.0      0\n16-bit, 4 joined       110   22.5      0\n 4-bit, 1 card          27   17.5      0\n 4-bit, 2 x 2 joined   162   13.8     81\n 4-bit, 4 copies       108   17.5     81" },
   ],
   exercises: [
     {
