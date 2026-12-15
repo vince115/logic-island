@@ -23,7 +23,10 @@ with torch.inference_mode():
     assert not torch.allclose(model(example), before) and torch.allclose(loaded(example), before)`,
   'DL24 dl24-e-time': `# The percentiles are the page's: the smallest that at least so many of a hundred do not go over.
 assert [percentile(list(range(1, n + 1)), share) for n, share in ((40, 50), (40, 95), (20, 95), (1, 95))] == [20, 38, 19, 1]
-assert len(measure(2, warm=1, times=3)) == 3 and one_by_one.shape == together.shape == (64, 2)`,
+# Two readings for each batch, also for those not kept; what is kept is what the script says.
+read = []
+assert [round(ms, 6) for ms in measure(lambda: read.append(1) or len(read) ** 2 / 1000, 1, 2)] == [7, 11] and len(read) == 6
+assert one_by_one.shape == together.shape == (64, 2)`,
   'DL24 dl24-e-serve': `# Alone or with others, the same; it records nothing; the edge of the range is inside it.
 assert predict([[150, 30]])[0] == predict([[150, 30], [60, 12], [200, 8]])[0]
 assert len(predict([[0, 0], [255, 40]])) == 2 and not model.training
