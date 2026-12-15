@@ -4,19 +4,20 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { RecurrentExplorerView } from '@/components/curriculum/recurrent-explorer';
 import { SelfAttentionExplorerView } from '@/components/curriculum/self-attention-explorer';
+import { TransformerBlockExplorerView } from '@/components/curriculum/transformer-block-explorer';
 import type { SequentialExplorer } from '@/lib/ml/sequential';
-import { HEADS, RECURRENT, SELF_ATTENTION } from './support/sequential-examples';
+import { BLOCK, HEADS, RECURRENT, SELF_ATTENTION } from './support/sequential-examples';
 
 /* ENG-DL6: the recurrent and self-attention explorers. Every control is labelled, every chart named with its numbers in a table, and what they show is worked out by hand. */
 afterEach(cleanup);
-const view = (x: SequentialExplorer) => x.type === 'recurrent' ? <RecurrentExplorerView explorer={x}/> : <SelfAttentionExplorerView explorer={x}/>;
+const view = (x: SequentialExplorer) => x.type === 'recurrent' ? <RecurrentExplorerView explorer={x}/> : x.type === 'transformer-block' ? <TransformerBlockExplorerView explorer={x}/> : <SelfAttentionExplorerView explorer={x}/>;
 const show = (x: SequentialExplorer, v: string) => render(view({ ...x, views: [v] } as SequentialExplorer));
 const rows = (name: string) => [...screen.getByRole('region', { name }).querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('th, td')].map(c => c.textContent!));
 const status = () => screen.getAllByRole('status').map(s => s.textContent).join(' ');
 const set = (name: string, value: string | number) => fireEvent.change(screen.getByLabelText(name), { target: { value: String(value) } });
 
 it('every view renders the same on the server, with every control labelled, every chart named and no broken number', () => {
-  for (const x of [RECURRENT, SELF_ATTENTION, HEADS]) for (const v of x.views) {
+  for (const x of [RECURRENT, SELF_ATTENTION, HEADS, BLOCK]) for (const v of x.views) {
     const shown = view({ ...x, views: [v] } as SequentialExplorer), what = `${x.id} ${v}`; expect(renderToString(shown), what).toBe(renderToString(shown));
     const { container, unmount } = render(shown);
     for (const c of container.querySelectorAll('input, select')) expect(c.closest('label') ?? container.querySelector(`label[for="${c.id}"]`), `${what} ${c.outerHTML}`).toBeTruthy();
@@ -69,5 +70,23 @@ describe('SelfAttentionExplorerView', () => {
     show(HEADS, 'positions'); expect(rows('位置編碼')[0]).toEqual(['1. 貓 ●', '0', '0', '1']); expect(Number(rows('位置編碼')[1][2])).toBeCloseTo(Math.sin(1), 3);
     const p = rows('位置編碼的內積').map(r => r.slice(1)); for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) expect(p[a][b]).toBe(p[a + 1][b + 1]); expect(p[0][0]).toBe('1'); expect(status()).toContain('「貓」在位置 0：(2, 0) 加上編碼 (0, 1) 是 (2, 1)'); cleanup();
     show(HEADS, 'one'); const at = (i: number) => { set('從哪個位置看', i); return status().split('整個輸出是')[1]; }; expect(at(0)).toBe(at(2)); set('位置編碼', 'added'); expect(at(0)).not.toBe(at(2)); fireEvent.click(screen.getByRole('button', { name: '恢復預設設定' })); expect((screen.getByLabelText('位置編碼') as HTMLSelectElement).value).toBe('none');
+  });
+});
+
+describe('TransformerBlockExplorerView', () => {
+  const steps = () => screen.getAllByRole('listitem').map(l => l.textContent!), go = (name: string) => fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^\\d+\\. ${name}`) })[0]);
+  it('lists every step with its shape and parameters, says which is looked at, and the order moves the norms', () => {
+    show(BLOCK, 'steps'); expect(steps()).toEqual(['1. 正規化（正在看）3 × 2，4 個參數', '2. 自注意力3 × 2，24 個參數', '3. 加回輸入3 × 2', '4. 正規化3 × 2，4 個參數', '5. 交叉注意力3 × 2，24 個參數', '6. 加回輸入3 × 2', '7. 正規化3 × 2，4 個參數', '8. 前饋層3 × 2，12 個參數', '9. 加回輸入3 × 2', '10. 正規化3 × 2，4 個參數', '11. 輸出層3 × 3，6 個參數', '12. softmax3 × 3']);
+    expect(screen.getByText(/^全部 82 個參數/)).toBeTruthy(); go('前饋層'); set('正規化放在哪裡', 'post'); expect(steps()[0]).toBe('1. 自注意力3 × 2，24 個參數'); expect(steps()[6]).toContain('前饋層（正在看）');
+  });
+  it('works out each step: a norm, the maps with what is masked, the feed-forward part, the sum, and the next word', () => {
+    show(BLOCK, 'steps'); expect(rows('第 1 步：正規化')[0]).toEqual(['1. 貓 ●', '(3, 1)', '2', '1', '(1, -1)']); expect(status()).toContain('「貓」的第 1 個數：(3 − 2) ÷ 1 = 1'); go('自注意力'); set('遮罩', 'causal');
+    expect(rows('第 1 個頭的權重').map(r => r.slice(1).map(c => c === '遮住'))).toEqual([[false, true, true], [false, false, true], [false, false, false]]); go('交叉注意力'); expect(rows('第 1 個頭的權重').map(r => r.length)).toEqual([3, 3, 3]); expect(rows('第 1 個頭的權重').flat()).not.toContain('遮住'); expect(status()).toContain('最注意「cat」');
+    go('前饋層'); expect(status()).toContain('「貓」先變成 2 個數字'); go('加回輸入'); const [, around, part, sum] = rows('第 3 步：加回輸入')[0].map(c => c.replace(/[()]/g, '').split(', ').map(Number)); sum.forEach((v, i) => expect(v).toBeCloseTo(around[i] + part[i], 1));
+    go('softmax'); for (const r of rows('第 12 步：softmax')) expect(r.slice(1).reduce((a, v) => a + Number(v), 0)).toBeCloseTo(1, 1); expect(status()).toMatch(/看到「貓」為止，下一個詞最可能是「貓」，機率 0\.\d+/);
+  });
+  it('without the shortcuts the input is lost, in words; padding is masked; the button puts everything back', () => {
+    show(BLOCK, 'steps'); const before = steps(); go('加回輸入'); set('殘差連接', 'off'); expect(steps()[2]).toContain('加回輸入（已關掉）（正在看）'); expect(rows('第 3 步：加回輸入')[0][1]).toBe('沒有加'); expect(status()).toContain('殘差連接關掉了');
+    set('哪一句', 1); set('遮罩', 'padding'); go('自注意力'); expect(rows('第 1 個頭的權重').map(r => r[3])).toEqual(['遮住', '遮住', '遮住']); fireEvent.click(screen.getByRole('button', { name: '恢復預設設定' })); expect(steps()).toEqual(before);
   });
 });

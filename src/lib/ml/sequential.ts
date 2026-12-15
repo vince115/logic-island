@@ -1,10 +1,11 @@
 import { attended, headProblems, maskProblems, MASKS, positionCode, togetherProblems, tokenProblems, withPositions, type Head, type Mask, type Matrix } from './attend';
+import { attentionParameters, blockParameters, blockProblems, blockSteps, feedParameters, modelParameters, normParameters, ORDERS, type BlockRun, type BlockSpec, type ModelSize, type Order } from './block';
 import type { MlValue } from './lesson';
 import { CELL_KINDS, cellProblems, GATES, inputSlopes, inputsProblems, MAX_STEPS, unrolled, type CellSpec, type GateName } from './recurrent';
 
 /*
  * ENG-DL6 (docs/curriculum/DL5B_SEQUENCE_ATTENTION_ENGINE.md): what the lessons on sequences put in `content.ml`: an
- * explorer of recurrent cells, one of self-attention, and the queries their exercises are checked by. No dataset: the
+ * explorer of recurrent cells, one of self-attention, one of a whole Transformer block, and the queries their exercises are checked by. No dataset: the
  * cells, sequences and token vectors are the lesson's own. lesson.ts takes them in beside its own.
  */
 export interface NamedCell { label: string; cell: CellSpec }
@@ -36,10 +37,25 @@ export interface SelfAttentionExplorer {
   /** The sine codes can be added to the vectors; not at first. With the positions view, always. */
   positions?: true;
 }
-export type SequentialExplorer = RecurrentExplorer | SelfAttentionExplorer;
+/** steps: every step of the block in order; one chosen is worked out. */
+export const BLOCK_VIEWS = ['steps'] as const;
+export const MAX_BLOCK_TOKENS = 6;
+export interface TransformerBlockExplorer {
+  type: 'transformer-block'; id: string; title: string; description: string; views: (typeof BLOCK_VIEWS[number])[]; dataset?: undefined;
+  sentences: Sentence[];
+  block: BlockSpec;
+  /** What the encoder's tokens are called, exactly with a cross-attention; and the words that are scored, exactly with an output layer. */
+  memory?: string[]; words?: string[];
+  /** The first of each is the one at first. */
+  masks: Mask[]; orders: Order[];
+  /** Whether the shortcuts can be cut, to see what they do. */
+  cut?: true;
+}
+export type SequentialExplorer = RecurrentExplorer | SelfAttentionExplorer | TransformerBlockExplorer;
 export const isRecurrent = (x: { type?: string }): x is RecurrentExplorer => x.type === 'recurrent';
 export const isSelfAttention = (x: { type?: string }): x is SelfAttentionExplorer => x.type === 'self-attention';
-export const isSequential = (x: { type?: string }): x is SequentialExplorer => isRecurrent(x) || isSelfAttention(x);
+export const isBlock = (x: { type?: string }): x is TransformerBlockExplorer => x.type === 'transformer-block';
+export const isSequential = (x: { type?: string }): x is SequentialExplorer => isRecurrent(x) || isSelfAttention(x) || isBlock(x);
 export const fadeInputs = ({ first, rest }: NonNullable<RecurrentExplorer['fade']>, length: number): number[] => Array.from({ length }, (_, t) => t ? rest : first);
 
 // ---- queries ------------------------------------------------------------------------------------------------------
@@ -54,13 +70,20 @@ export type SequentialQuery =
   /** One number of a place's sine code. The place counts from 0, as in the formula; the column from 1. */
   | { of: 'position-code'; place: number; wide: number; column: number; dataset?: undefined }
   /** nn.MultiheadAttention of this width: how long a head's query is, how many scores there are for a text, and its parameters, biases too or not. */
-  | { of: 'heads-count'; wide: number; heads: number; length: number; what: 'head-width' | 'scores' | 'weights' | 'parameters'; dataset?: undefined };
-const SEQUENTIAL: Record<SequentialQuery['of'], 'number'> = { 'recurrent-step': 'number', 'recurrent-slope': 'number', 'attention-share': 'number', 'attention-output': 'number', 'position-code': 'number', 'heads-count': 'number' };
+  | { of: 'heads-count'; wide: number; heads: number; length: number; what: 'head-width' | 'scores' | 'weights' | 'parameters'; dataset?: undefined }
+  /** One number of what a step of a block gives; steps count from 1, as listed. The last step of one with an output layer is each word's probability. */
+  | BlockRun & { of: 'block-value'; tokens: number[][]; block: BlockSpec; step: number; row: number; column: number; dataset?: undefined }
+  /** Parameters with every bias; a decoder's block has a second attention and a third norm. */
+  | { of: 'block-count'; wide: number; hidden: number; decoder?: true; what: 'attention' | 'feed' | 'norm' | 'block'; dataset?: undefined }
+  /** A model of one kind of block, with sine positions and an output layer without bias. */
+  | ModelSize & { of: 'model-count'; what: 'embedding' | 'blocks' | 'norm' | 'output' | 'total'; dataset?: undefined };
+const SEQUENTIAL: Record<SequentialQuery['of'], 'number'> = { 'recurrent-step': 'number', 'recurrent-slope': 'number', 'attention-share': 'number', 'attention-output': 'number', 'position-code': 'number', 'heads-count': 'number', 'block-value': 'number', 'block-count': 'number', 'model-count': 'number' };
 export const isSequentialQuery = (q: { of: string }): q is SequentialQuery => Object.hasOwn(SEQUENTIAL, q.of);
 export const sequentialShapeOf = (q: SequentialQuery) => SEQUENTIAL[q.of];
 
 const sound = (problems: string[]) => { if (problems.length) throw new Error(problems.join('; ')); };
 const within = (n: number, size: number, what: string) => { if (!Number.isInteger(n) || n < 1 || n > size) throw new Error(`the ${what} is 1…${size}`); return n - 1; };
+const counts = (...sizes: number[]) => { if (!sizes.every(n => Number.isInteger(n) && n >= 1)) throw new Error('every size is a whole number from 1'); };
 const lookOf = ({ tokens, head = {}, mask = 'none', real, positions }: Looked, row: number) => {
   sound(tokenProblems(tokens)); sound([...headProblems(tokens, head), ...maskProblems(tokens, mask, real)]);
   return attended(positions ? withPositions(tokens) : tokens, head, mask, real).looks[within(row, tokens.length, 'row')];
@@ -83,8 +106,14 @@ export function sequentialQueryValue(q: SequentialQuery): MlValue {
     case 'position-code': if (!Number.isInteger(q.place) || q.place < 0 || q.place > 10_000 || !Number.isInteger(q.wide) || q.wide < 2 || q.wide > 1024) throw new Error('the place is 0…10000 and the width 2…1024'); return number(positionCode(q.place, q.wide)[within(q.column, q.wide, 'column')]);
     case 'heads-count': {
       const { wide, heads, length } = q; if (![wide, heads, length].every(n => Number.isInteger(n) && n >= 1) || wide % heads) throw new Error('the width divides by the number of heads');
-      return number({ 'head-width': wide / heads, scores: heads * length ** 2, weights: 4 * wide ** 2, parameters: 4 * wide * (wide + 1) }[q.what]);
+      return number({ 'head-width': wide / heads, scores: heads * length * length, weights: 4 * wide * wide, parameters: 4 * wide * (wide + 1) }[q.what]);
     }
+    case 'block-value': {
+      sound([...blockProblems(q.tokens, q.block, q.real), ...maskProblems(q.tokens, q.mask ?? 'none', q.real)]); const steps = blockSteps(q.tokens, q.block, q), { output } = steps[within(q.step, steps.length, 'step')];
+      return number(output[within(q.row, output.length, 'row')][within(q.column, output[0].length, 'column')]);
+    }
+    case 'block-count': counts(q.wide, q.hidden); return number({ attention: attentionParameters(q.wide), feed: feedParameters(q.wide, q.hidden), norm: normParameters(q.wide), block: blockParameters(q.wide, q.hidden, q.decoder) }[q.what]);
+    case 'model-count': counts(q.wide, q.hidden, q.layers, q.words); return number(modelParameters(q)[q.what]);
     case 'attention-output': { const { output } = lookOf(q, q.row); return number(output[within(q.column, output.length, 'column')]); }
   }
 }
@@ -92,6 +121,10 @@ export function sequentialQueryValue(q: SequentialQuery): MlValue {
 // ---- validation ---------------------------------------------------------------------------------------------------
 const viewsOk = (views: readonly string[], all: readonly string[]) => !views.length || new Set(views).size !== views.length || views.some(v => !all.includes(v)) ? [`needs distinct views of ${all.join(', ')}`] : [];
 const named = (labels: string[], what: string) => new Set(labels).size !== labels.length || labels.some(l => !l.trim()) ? [`needs ${what} with names of their own`] : [];
+const masksOk = ({ masks, sentences }: { masks: readonly Mask[]; sentences: readonly Sentence[] }) => [
+  ...!masks.length || new Set(masks).size !== masks.length || masks.some(m => !MASKS.includes(m)) ? [`needs distinct masks of ${MASKS.join(', ')}`] : [],
+  ...masks.includes('padding') !== sentences.some(s => s.real !== undefined && s.real < s.tokens.length) ? ['has a padding mask exactly when a sentence has padding'] : [],
+];
 export function sequentialExplorerProblems(x: SequentialExplorer): string[] {
   const problems = !x.title.trim() || !x.description.trim() ? ['needs a title and a description'] : [], only = (needed: boolean, has: boolean, what: string) => { if (needed !== has) problems.push(`has ${what} exactly when a view needs it`); };
   if (x.type === 'recurrent') {
@@ -105,10 +138,15 @@ export function sequentialExplorerProblems(x: SequentialExplorer): string[] {
       // The chart's axis is in powers of ten: a slope of 0 has no place on it.
       else if (!unsound.length) for (const { label, cell } of x.cells) if (lengths.some(n => inputsProblems(fadeInputs(x.fade!, n)).length || inputSlopes(cell, fadeInputs(x.fade!, n)).some(s => !(Math.abs(s) > 1e-300)))) problems.push(`${label}: a slope is 0, or an input is not allowed`);
     }
+  } else if (x.type === 'transformer-block') {
+    problems.push(...viewsOk(x.views, BLOCK_VIEWS), ...named(x.sentences.map(s => s.label), 'sentences'), ...masksOk(x)); if (!x.sentences.length) problems.push('needs a sentence');
+    if (!x.orders.length || new Set(x.orders).size !== x.orders.length || x.orders.some(o => !ORDERS.includes(o))) problems.push(`needs distinct orders of ${ORDERS.join(', ')}`);
+    for (const [names, rows, what] of [[x.memory, x.block.cross?.memory.length, 'token of the encoder'], [x.words, x.block.words?.[0]?.length, 'word scored']] as const) if (names?.length !== rows || names?.some(n => !n.trim()) || what.startsWith('word') && new Set(names).size !== (names?.length ?? 0)) problems.push(`needs a name for every ${what}, and none without any`);
+    for (const s of x.sentences) { const unsound = blockProblems(s.tokens.map(t => t.vector), x.block, s.real); if (s.tokens.length > MAX_BLOCK_TOKENS) unsound.push(`needs at most ${MAX_BLOCK_TOKENS} tokens`); if (s.tokens.some(t => !t.label.trim())) unsound.push('every token has a name'); problems.push(...unsound.map(p => `${s.label}: ${p}`)); }
   } else {
     problems.push(...viewsOk(x.views, SELF_ATTENTION_VIEWS), ...named(x.sentences.map(s => s.label), 'sentences'), ...named(x.heads.map(h => h.label), 'weights'));
     if (!x.sentences.length || !x.heads.length) problems.push('needs a sentence and weights');
-    if (!x.masks.length || new Set(x.masks).size !== x.masks.length || x.masks.some(m => !MASKS.includes(m))) problems.push(`needs distinct masks of ${MASKS.join(', ')}`);
+    problems.push(...masksOk(x));
     for (const s of x.sentences) {
       const tokens: Matrix = s.tokens.map(t => t.vector), unsound = tokenProblems(tokens); if (s.tokens.some(t => !t.label.trim())) unsound.push('every token has a name');
       if (!unsound.length) unsound.push(...x.heads.flatMap(h => headProblems(tokens, h)), ...maskProblems(tokens, 'padding', s.real), ...x.views.includes('heads') ? togetherProblems(tokens, x.heads, x.out) : []);
@@ -116,7 +154,6 @@ export function sequentialExplorerProblems(x: SequentialExplorer): string[] {
     }
     if (x.out && !x.views.includes('heads')) problems.push('has output weights only with the heads view');
     if (x.views.includes('positions') && !x.positions) problems.push('a positions view needs positions');
-    if (x.masks.includes('padding') !== x.sentences.some(s => s.real !== undefined && s.real < s.tokens.length)) problems.push('has a padding mask exactly when a sentence has padding');
   }
   return problems;
 }

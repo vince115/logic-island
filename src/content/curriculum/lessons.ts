@@ -520,6 +520,9 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   // DL-5b: recurrent cells and scaled dot-product attention (DE6, DL5B_SEQUENCE_ATTENTION_ENGINE.md).
   DL15: { activity: 'sequence-model', python: 'deep' },
   DL16: { activity: 'attention-explorer', python: false },
+  // DL-5c: several heads, positions and masks, and whole Transformer blocks (DE6, the same document).
+  DL17: { activity: 'attention-explorer', python: 'deep' },
+  DL18: { activity: 'attention-explorer', blueprint: 'architecture-diagram', python: 'deep' },
 };
 /**
  * The one lesson of the island without an explorer (DL4A_TRAINING_LOOP_OPTIMIZERS.md, approved 2026-12-15): DL10's
@@ -1635,6 +1638,9 @@ const deepLearning: Outline[] = [
   // DL-5b (2026-12-15): DL15, DL16.
   dlFromBlueprint('DL15', '纜車控制室的無線電整天響，換班的人只想知道最後一則指令。一步一步追蹤 RNN 的隱藏狀態，看第一步的影響走 40 步之後剩下百萬分之七；打開 LSTM 與 GRU 的門，看它們怎麼決定記什麼、忘什麼；最後用 PyTorch 訓練三種單元記住指令，再用編碼器與解碼器把數字倒過來寫。', 80),
   dlFromBlueprint('DL16', '「垃圾車七點到，它不等人」，翻譯時怎麼知道該看原文的哪裡？用小數字一步一步算出縮放點積注意力：分數、除以 √d、softmax、加權平均；讀懂熱圖裡誰在看誰；再看自注意力怎麼讓每個字一步就看到整句，以及它為什麼分不出狗追貓和貓追狗。', 65),
+  // DL-5c (2026-12-15): DL17, DL18.
+  dlFromBlueprint('DL17', '動物救援隊收到「巷口有黑狗追白貓」，要派車救被追的那一隻。讓兩個頭同時問兩個問題，追蹤切頭與接回來的形狀；用正弦位置編碼讓注意力看得到順序，和可學習的位置編碼、RoPE 比一比；用 padding mask 與 causal mask 管好不該看的地方；最後訓練同一個模型兩次，看少了位置差多少。', 80),
+  dlFromBlueprint('DL18', '山上的民宿要把訊息分類、起草回覆、翻譯外文，三件事用同一種區塊。一步一步走過正規化、多頭注意力、殘差與前饋層；看拿掉殘差之後，疊兩層每個字就變得一樣；分清楚 encoder-only、decoder-only 與 encoder-decoder；用 PyTorch 組出區塊和迷你模型，再算出參數都花在哪裡。', 90),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

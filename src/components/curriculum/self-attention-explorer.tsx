@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { codeProducts, manyHeads, positionCode, withPositions, type Attended, type Mask } from '@/lib/ml/attend';
+import { codeProducts, manyHeads, positionCode, withPositions, type Mask } from '@/lib/ml/attend';
 import type { SelfAttentionExplorer, SelfAttentionView } from '@/lib/ml/sequential';
+import { MASK_LABEL, mostOf, options, Shares, vector } from './attention-parts';
 import { Choose, ExplorerFrame } from './ml-parts';
 import { factor, num, Table } from './net-parts';
-import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
 
 /*
@@ -14,17 +14,6 @@ import styles from './ml-explorer.module.css';
  * so in words, so nothing is told by colour alone.
  */
 const VIEW_LABEL: Record<SelfAttentionView, string> = { one: '算一個位置', map: '整張熱圖', heads: '每個頭並排', positions: '位置編碼' };
-const MASK_LABEL: Record<Mask, string> = { none: '不遮', causal: '只看自己和前面', padding: '不看補的位置' };
-const options = (labels: readonly string[]) => labels.map((label, i) => ({ id: String(i), label }));
-const vector = (v: readonly number[]) => `(${v.map(num).join(', ')})`;
-/** Every token's shares, a row each. */
-const Shares = ({ name, caption, names, looks, at }: { name: string; caption: string; names: readonly string[]; looks: Attended['looks']; at: number }) =>
-  <div className={styles.tableWrap} tabIndex={0} role="region" aria-label={name}><table className={`${styles.table} ${styles.heat}`}>
-    <caption>{caption}</caption>
-    <thead><tr><th scope="col">誰在看＼看誰</th>{names.map((n, i) => <th key={i} scope="col">{i + 1}. {n}</th>)}</tr></thead>
-    <tbody>{looks.map((l, r) => <tr key={r}><th scope="row">{r + 1}. {names[r]}{r === at && <span className={base.srOnly}>（選的列）</span>}</th>{l.weights.map((w, c) => <td key={c} data-number data-best={r === at || undefined} style={{ '--heat': `${Math.round(w * 45)}%` } as React.CSSProperties}>{l.seen[c] ? num(w) : '遮住'}</td>)}</tr>)}</tbody></table></div>;
-/** Whom a look looks at most, all that share the largest weight. */
-const mostOf = ({ weights }: Attended['looks'][number], names: readonly string[]) => { const top = Math.max(...weights); return { top, most: names.filter((_, i) => top - weights[i] < 1e-12).map(n => `「${n}」`).join('和') }; };
 
 export function SelfAttentionExplorerView({ explorer: x }: { explorer: SelfAttentionExplorer }) {
   const [view, setView] = useState<SelfAttentionView>(x.views[0]), [sentence, setSentence] = useState(0), [head, setHead] = useState(0), [mask, setMask] = useState<Mask>(x.masks[0]), [row, setRow] = useState(0), [placed, setPlaced] = useState(false);

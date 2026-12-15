@@ -4,7 +4,8 @@ import { describe, expect } from 'vitest';
 import { curriculum } from '@/content/curriculum';
 import { examplesOf, partsOf, shapeOfRows, type TrainingExplorer } from '@/lib/ml/learn';
 import { drawStack, gradientSizes, layerRuns, type ArchitectureSpec } from '@/lib/ml/architecture';
-import { attended, manyHeads, MASKS } from '@/lib/ml/attend';
+import { attended, manyHeads, MASKS, type Mask } from '@/lib/ml/attend';
+import { blockParameters, blockSteps, ORDERS, type BlockSpec } from '@/lib/ml/block';
 import { featureMap, pooled, POOLS, stacked, type Grid } from '@/lib/ml/conv';
 import { CELL_KINDS, inputSlopes, unrolled, type CellSpec } from '@/lib/ml/recurrent';
 import { afterBatch, atStart, byKept, normalized, type NormWay } from '@/lib/ml/norm';
@@ -436,6 +437,44 @@ for c in ${JSON.stringify(cases)}:
     y, shares = many(x[None], x[None], x[None], attn_mask=~seen, average_attn_weights=False)
     print(near(c["one"], F.scaled_dot_product_attention(q, k, v, attn_mask=seen)), near(c["two"], y[0]), near(c["shares"], shares[0, 0]), near(c["one"], F.scaled_dot_product_attention(q * math.sqrt(2), k, v, attn_mask=seen)))
 `)).trim().split('\n')).toEqual(cases.map(() => 'True True True False'));
+  }, PROGRAM_MS);
+});
+
+describe('the page\'s Transformer block', () => {
+  deep('is torch\'s encoder layer and decoder layer, the norm first or last, under every mask, with as many parameters; the orders exchanged and a shortcut left out are told', async () => {
+    const next = mulberry32(88), drawn = (rows: number, columns: number) => Array.from({ length: rows }, () => Array.from({ length: columns }, () => 3 * next() - 1.5)), heads = () => ({ heads: [0, 1].map(() => ({ query: drawn(4, 2), key: drawn(4, 2), value: drawn(4, 2) })), out: drawn(4, 4) });
+    const cases = [false, true].flatMap(decoder => ORDERS.flatMap(order => (decoder ? ['none', 'causal'] : MASKS).map(mask => {
+      const tokens = drawn(5, 4), spec: BlockSpec = { self: heads(), up: drawn(4, 6), down: drawn(6, 4), ...decoder ? { cross: { ...heads(), memory: drawn(3, 4) } } : {} };
+      const out = (by: typeof order, shortcut = true) => blockSteps(tokens, spec, { order: by, mask: mask as Mask, real: 3, shortcut }).at(-1)!.output;
+      return { decoder: Number(decoder), pre: Number(order === 'pre'), mask, tokens, ...spec, page: out(order), wrong: out(order === 'pre' ? 'post' : 'pre'), cut: out(order, false), count: blockParameters(4, 6, decoder) };
+    })));
+    expect((await run(`import torch
+from torch import nn
+t = lambda v: torch.tensor(v, dtype=torch.float64)
+near = lambda page, theirs: bool((t(page) - theirs.detach()).abs().max() <= 1e-11)
+def fill(layer, spec):
+    layer.in_proj_weight.copy_(torch.cat([torch.cat([t(one[n]) for one in spec["heads"]], 1).T for n in ("query", "key", "value")]))
+    layer.out_proj.weight.copy_(t(spec["out"]).T)
+for c in ${JSON.stringify(cases)}:
+    # Both settings are written out, though they are torch's own when nothing is said.
+    kind = nn.TransformerDecoderLayer if c["decoder"] else nn.TransformerEncoderLayer
+    block = kind(4, 2, 6, dropout=0.0, activation="relu", layer_norm_eps=1e-5, batch_first=True, norm_first=c["pre"] == 1, dtype=torch.float64)
+    with torch.no_grad():
+        for name, p in block.named_parameters():
+            if name.endswith("bias"):
+                p.zero_()
+        fill(block.self_attn, c["self"])
+        if c["decoder"]:
+            fill(block.multihead_attn, c["cross"])
+        block.linear1.weight.copy_(t(c["up"]).T)
+        block.linear2.weight.copy_(t(c["down"]).T)
+    x = t(c["tokens"])[None]
+    # Here True is where a token may not look.
+    later = torch.ones(5, 5, dtype=torch.bool).triu(1) if c["mask"] == "causal" else None
+    padding = torch.tensor([[False] * 3 + [True] * 2]) if c["mask"] == "padding" else None
+    y = block(x, t(c["cross"]["memory"])[None], tgt_mask=later) if c["decoder"] else block(x, src_mask=later, src_key_padding_mask=padding)
+    print(near(c["page"], y[0]), near(c["wrong"], y[0]), near(c["cut"], y[0]), sum(p.numel() for p in block.parameters()) == c["count"])
+`)).trim().split('\n')).toEqual(cases.map(() => 'True False False True'));
   }, PROGRAM_MS);
 });
 
