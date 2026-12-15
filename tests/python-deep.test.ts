@@ -1,0 +1,174 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { lockedVersions, runPythonProgram } from './support/python-environment';
+import { runProcess } from './support/run-program';
+
+/*
+ * DL-0b (docs/curriculum/DL0B_PYTORCH_CI.md): the deep-learning environment, installed by CI's dl-python job alone, really
+ * computes. No lesson uses it yet, so the programs are this file's own: tensors, autograd against central differences,
+ * a short training with its output checked word for word, and the mistakes a learner makes, each caught. With CI set and
+ * no interpreter everything here fails; on a machine without the environment it is skipped (Not Executed).
+ *
+ * Numbers: exact where the arithmetic is exact (small integers in float64), a tolerance where it is not, set by what the
+ * computation can err by, and invariants (a loss that falls, an accuracy) that hold for five seeds. Printed numbers are
+ * rounded to digits far from a rounding boundary, worked out with NumPy (the same float64 arithmetic).
+ */
+const python = process.env.LOGIC_ISLAND_DEEP_PYTHON || undefined;
+const deep = it.skipIf(!python && !process.env.CI);
+const folder = join(__dirname, '../python/environments/deep');
+/** An interpreter starts and imports torch on every run; a training of a hundred steps takes well under a second. */
+const PROGRAM_MS = 30_000;
+/** Every program: one thread, deterministic algorithms, as a lesson's program will be told. */
+const PRELUDE = 'import torch\ntorch.set_num_threads(1)\ntorch.use_deterministic_algorithms(True)\n';
+const run = (code: string) => {
+  if (!python) throw new Error('LOGIC_ISLAND_DEEP_PYTHON is not set: the deep environment is not installed');
+  return runPythonProgram(PRELUDE + code, { python });
+};
+
+describe('the installed deep environment', () => {
+  deep('is the locked one, and nothing else', () => {
+    expect(python, 'LOGIC_ISLAND_DEEP_PYTHON').toBeTruthy();
+    const said = JSON.parse(runProcess(python!, ['-c', 'import importlib.metadata as m, json, platform; print(json.dumps({"python": platform.python_version(), "packages": {d.metadata["Name"].lower(): d.version for d in m.distributions()}}))']).stdout) as { python: string; packages: Record<string, string> };
+    const locked = new Map([...lockedVersions(readFileSync(join(folder, 'torch.txt'), 'utf8')), ...lockedVersions(readFileSync(join(folder, 'requirements.txt'), 'utf8'))]);
+    // A distribution may write its own name with _ or . where the lock has -; pip treats them as one.
+    const named = (name: string) => name.replace(/[-_.]+/g, '-');
+    // The venv's own pip is the only thing not in a lock.
+    expect(Object.fromEntries(Object.entries(said.packages).map(([name, version]) => [named(name), version] as const).filter(([name]) => name !== 'pip')))
+      .toEqual(Object.fromEntries([...locked].map(([name, version]) => [named(name), version])));
+    expect(said.python).toBe(readFileSync(join(folder, '.python-version'), 'utf8').trim());
+  }, PROGRAM_MS);
+  deep('is PyTorch for the processor alone: no CUDA built in, none found', () => {
+    expect(run('print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.backends.mps.is_available())')).toBe('2.15.0+cpu None False False\n');
+  }, PROGRAM_MS);
+});
+
+describe('tensors', () => {
+  deep('broadcast, multiply and reduce exactly as by hand and as NumPy does', () => {
+    expect(run(`import numpy as np
+a = torch.tensor([[1., 2., 3.], [4., 5., 6.]], dtype=torch.float64)
+b = torch.tensor([10., 20., 30.], dtype=torch.float64)
+s = a + b
+assert s.shape == (2, 3) and s.tolist() == [[11., 22., 33.], [14., 25., 36.]]
+assert (a @ a.T).tolist() == [[14., 32.], [32., 77.]]
+assert a.sum(dim=0).tolist() == [5., 7., 9.] and a.sum(dim=1).tolist() == [6., 15.] and a.mean().item() == 3.5
+assert a.reshape(3, 2).tolist() == [[1., 2.], [3., 4.], [5., 6.]] and a.T.shape == (3, 2)
+# Small integers in float64: NumPy and PyTorch must agree to the last bit.
+x = np.arange(12, dtype=np.float64).reshape(3, 4); y = np.arange(8, dtype=np.float64).reshape(4, 2)
+assert np.array_equal((torch.from_numpy(x) @ torch.from_numpy(y)).numpy(), x @ y)
+assert np.array_equal((torch.from_numpy(x) * torch.from_numpy(x[0])).numpy(), x * x[0])
+try:
+    a @ a
+except RuntimeError:
+    print("shape error caught")
+`)).toBe('shape error caught\n');
+  }, PROGRAM_MS);
+});
+
+/** A small network and its loss; GRADIENT_CHECK compares every parameter's gradient with a central difference. */
+const NETWORK = `torch.manual_seed(1)
+net = torch.nn.Sequential(torch.nn.Linear(3, 4), torch.nn.Tanh(), torch.nn.Linear(4, 1)).double()
+x = torch.randn(5, 3, dtype=torch.float64); y = torch.randn(5, 1, dtype=torch.float64)
+loss_of = lambda: ((net(x) - y) ** 2).mean()
+`;
+/**
+ * The central difference errs by about h²·f'''/6 (here below 1e-11) plus the rounding of two losses over 2h (about
+ * 1e-16 / 1e-6 = 1e-10): a gradient right to 1e-7 is right, and a wrong one misses by far more.
+ */
+const GRADIENT_CHECK = `def worst_error():
+    h, worst = 1e-6, 0.0
+    with torch.no_grad():
+        for p in net.parameters():
+            assert p.grad is not None, "no gradient: backward() was not called"
+            flat, grad = p.view(-1), p.grad.view(-1)
+            for i in range(flat.numel()):
+                old = flat[i].item()
+                flat[i] = old + h; up = loss_of().item()
+                flat[i] = old - h; down = loss_of().item()
+                flat[i] = old
+                worst = max(worst, abs((up - down) / (2 * h) - grad[i].item()))
+    return worst
+`;
+
+describe('autograd', () => {
+  deep('every parameter\'s gradient agrees with a central difference, and a second backward() adds the same again', () => {
+    expect(run(`${NETWORK}${GRADIENT_CHECK}
+net.zero_grad(); loss_of().backward()
+assert worst_error() < 1e-7, worst_error()
+first = [p.grad.clone() for p in net.parameters()]
+loss_of().backward()
+# g + g is exact in floating point.
+assert all(torch.equal(p.grad, 2 * g) for p, g in zip(net.parameters(), first))
+print("gradients agree")
+`)).toBe('gradients agree\n');
+  }, PROGRAM_MS);
+  deep('the check catches a missing zero_grad() and a missing backward()', () => {
+    expect(run(`${NETWORK}${GRADIENT_CHECK}
+net.zero_grad(); loss_of().backward(); loss_of().backward()
+print("without zero_grad", "caught" if worst_error() > 1e-3 else "missed")
+net.zero_grad(set_to_none=True)
+try:
+    worst_error()
+    print("without backward missed")
+except AssertionError:
+    print("without backward caught")
+`)).toBe('without zero_grad caught\nwithout backward caught\n');
+  }, PROGRAM_MS);
+});
+
+/**
+ * Logistic regression by gradient descent, as a lesson would write it. The data comes from NumPy's seeded Generator and
+ * the weights start at zero, so the same float64 arithmetic in NumPy alone gave the expected numbers: each printed digit
+ * is at least 0.06 of a unit away from where rounding would change it. A step of 0.5 is under 2/L for these data (L, the
+ * largest curvature, is at most 2.5 for seeds 0–4), so the loss falls at every step, by at least 4e-5.
+ */
+const TRAINING = (seed: number, { shuffle = false, sign = 1 } = {}) => `import numpy as np
+torch.manual_seed(${seed})
+rng = np.random.default_rng(${seed})
+n = 50
+a = rng.normal(loc=(-2.0, -2.0), scale=1.0, size=(n, 2)); b = rng.normal(loc=(2.0, 2.0), scale=1.0, size=(n, 2))
+x = torch.from_numpy(np.vstack([a, b])); y = torch.cat([torch.zeros(n, dtype=torch.float64), torch.ones(n, dtype=torch.float64)])
+${shuffle ? 'y = torch.from_numpy(rng.permutation(y.numpy()))\n' : ''}w = torch.zeros(2, dtype=torch.float64, requires_grad=True)
+c = torch.zeros((), dtype=torch.float64, requires_grad=True)
+losses = []
+for step in range(101):
+    loss = torch.nn.functional.binary_cross_entropy_with_logits(x @ w + c, y)
+    losses.append(loss.item())
+    if step == 100:
+        break
+    loss.backward()
+    with torch.no_grad():
+        w -= ${sign} * 0.5 * w.grad; c -= ${sign} * 0.5 * c.grad
+        w.grad.zero_(); c.grad.zero_()
+right = int(((x @ w + c > 0) == (y == 1)).sum())
+`;
+
+describe('a short training', () => {
+  deep('prints what the lesson would say, word for word', () => {
+    expect(run(`${TRAINING(7)}
+for step in (0, 10, 100):
+    print(f"step {step:3d} loss {losses[step]:.3f}")
+print(f"accuracy {right}/100")
+print(f"w = [{w[0].item():.2f}, {w[1].item():.2f}], c = {c.item():.2f}")
+`)).toBe('step   0 loss 0.693\nstep  10 loss 0.034\nstep 100 loss 0.005\naccuracy 100/100\nw = [1.69, 1.61], c = 0.11\n');
+  }, PROGRAM_MS);
+  deep.each([0, 1, 2, 3, 4])('from seed %i: the loss falls, every point is classed right, and the same seed gives the same weights', seed => {
+    expect(run(`${TRAINING(seed)}
+assert abs(losses[0] - np.log(2)) < 1e-12, losses[0]
+assert all(later <= earlier for earlier, later in zip(losses, losses[1:])), "the loss went up"
+assert losses[100] < 0.05 * losses[0], losses[100]
+assert right == 100, right
+first = (w.detach().clone(), c.detach().clone())
+${TRAINING(seed).replace('import numpy as np\n', '')}
+assert torch.equal(w, first[0]) and torch.equal(c, first[1])
+print("ok")
+`)).toBe('ok\n');
+  }, PROGRAM_MS);
+  deep('catches the mistakes: labels that mean nothing are not learned, and a step the wrong way makes the loss climb', () => {
+    expect(run(`${TRAINING(0, { shuffle: true })}
+print("shuffled", "caught" if right < 75 else f"missed {right}")
+${TRAINING(0, { sign: -1 }).replace('import numpy as np\n', '')}
+print("wrong sign", "caught" if losses[100] > losses[0] else "missed")
+`)).toBe('shuffled caught\nwrong sign caught\n');
+  }, PROGRAM_MS);
+});
