@@ -41,12 +41,15 @@ export function framePageTests(inBrowser: (name: string, fn: () => Promise<void>
   });
 
   describe('tests in a page whose timers are slow', () => {
-    const slowly = async ({ files, setup }: Pick<WebExample, 'files' | 'setup'>) => {
+    const slowly = async ({ files, setup }: Pick<WebExample, 'files' | 'setup'>, timers = SLOW_TIMERS) => {
       const { build } = await moduleSupport({ compile: checkModulesInNode, runtime: async () => reactRuntime() }).prepare(files.modules!, [], setup);
-      const page = webDocument(files, 'slow', true, setup, build), slow = page.replace('<script data-li-harness>', () => `${SLOW_TIMERS}<script data-li-harness>`);
-      expect(slow).not.toBe(page);
-      const { results } = await job({ srcdoc: slow }, 'slow', [{ check: 'tests', pass: true, label: 'tests' }]);
-      return (results[0] as { report?: WebTestReport }).report!.files.flatMap(f => f.tests);
+      const page = webDocument(files, 'slow', true, setup, build), slow = page.replace('<script data-li-harness>', () => `${timers}<script data-li-harness>`);
+      expect(slow === page).toBe(!timers);
+      // As both kinds of page: a `data:` page is where these waits are used (WebKit), and neither may go on for longer.
+      const of = async (given: { srcdoc: string } | { src: string }) => (((await job(given, 'slow', [{ check: 'tests', pass: true, label: 'tests' }])).results[0]) as { report?: WebTestReport }).report!.files.flatMap(f => f.tests);
+      const tests = await of({ srcdoc: slow });
+      expect(await of({ src: pageAddress(slow) })).toEqual(tests);
+      return tests;
     };
     for (const id of ['fe12-ex-coupon', 'fe12-ex-reviews']) inBrowser(`${id}: all its tests end and pass`, async () => {
       const tests = await slowly(curriculum.contents.FE12!.webCode!.examples.find(e => e.id === id)!);
@@ -58,6 +61,20 @@ export function framePageTests(inBrowser: (name: string, fn: () => Promise<void>
       expect(tests).toEqual([
         { name: 'waits', state: 'fail', message: 'Error: Test timed out: it waits for something that never happens (nothing is left on the clock: no timer, no waitFor)' },
         { name: 'runs after it', state: 'pass' }]);
+    });
+    // The waits between a test's steps are messages now. None of the limits counts them: each reads the real time. (Work
+    // that goes on after its test is over leaves the slow timers above no time for the rest of the check: ordinary ones.)
+    const one = (body: string, late?: boolean) => slowly({ files: { html: '', modules: { 'a.test.ts': `import { it, vi } from 'vitest';\nconst slice = () => new Promise<void>(next => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => next(); port2.postMessage(0); });\nit('it', ${body});\nit('runs after it', () => {});` } } }, late ? '' : SLOW_TIMERS);
+    const LOOP = 'Error: 迴圈執行太久，已被停止（可能是不會結束的迴圈）（a.test.ts 第 3 行）', LATE = 'Error: Test timed out: still running after 2000 ms of real time', SILENT = 'Error: Test timed out: it waits for something that never happens (nothing is left on the clock: no timer, no waitFor)';
+    for (const [name, body, message, late] of [
+      ['an endless loop', '() => { while (true) {} }', LOOP],
+      ['an endless loop after a wait', 'async () => { await slice(); for (;;) {} }', LOOP],
+      ['work without an end, a message at a time', 'async () => { for (;;) await slice(); }', LATE, true],
+      ['waiting in vain with a clock that the test has stopped', "() => { vi.spyOn(Date, 'now').mockReturnValue(0); return new Promise<void>(() => {}); }", SILENT],
+      ['work without an end with a clock that the test has stopped', "async () => { vi.spyOn(Date, 'now').mockReturnValue(0); for (;;) await slice(); }", LATE, true],
+      ['an endless loop with a clock that the test has stopped', "() => { vi.spyOn(Date, 'now').mockReturnValue(0); while (true) {} }", LOOP],
+    ] as const) inBrowser(`${name} is stopped, and the next test runs`, async () => {
+      expect(await one(body, late)).toEqual([{ name: 'it', state: 'fail', message, ...(late ? { late } : {}) }, { name: 'runs after it', state: 'pass' }]);
     });
   });
 }

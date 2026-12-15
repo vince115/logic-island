@@ -57,6 +57,28 @@ for (const id of ['fe12-ex-coupon', 'fe12-ex-reviews']) test(`${id}：三個測�
   if (id === 'fe12-ex-reviews') await expect(box(page, id).getByText('GET /api/books/8/reviews').locator('..')).toContainText(/reviews → 500/);
 });
 
+test('學習者自己寫的測試停不下來時：照樣停掉並說明，下一個測試照跑，把時鐘停住也一樣', async ({ page }) => {
+  // The waits between a test's steps are messages now, not timers: no limit may depend on either (2000 ms for a test, 1500 ms for a loop).
+  test.setTimeout(90_000);
+  await page.goto(at('FE12'));
+  await settled(page);
+  const x = box(page, 'fe12-x-cart-total'), code = x.getByRole('textbox', { name: /cart\.test\.ts/ });
+  const slice = 'const slice = () => new Promise<void>(next => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => next(); port2.postMessage(0); });';
+  for (const [body, message] of [
+    ['() => { while (true) {} }', '迴圈執行太久，已被停止'],
+    ['async () => { for (;;) await slice(); }', 'still running after 2000 ms of real time'],
+    ["() => { vi.spyOn(Date, 'now').mockReturnValue(0); while (true) {} }", '迴圈執行太久，已被停止'],
+    ["() => { vi.spyOn(Date, 'now').mockReturnValue(0); return new Promise<void>(() => {}); }", 'it waits for something that never happens'],
+  ] as const) {
+    await code.fill(`import { it, vi } from 'vitest';\n${slice}\nit('停不下來', ${body});\nit('下一個', () => { void vi; void slice; });`);
+    await x.getByRole('button', { name: '執行' }).click();
+    const tests = x.locator('[data-web-preview] li[data-state]');
+    await expect(tests.first(), body).toContainText(message, { timeout: 20_000 });
+    await expect(tests.first(), body).toContainText('停不下來');
+    await expect(tests.nth(1), body).toHaveText(/通過：下一個/);
+  }
+});
+
 test('每按一次「執行」是新的一頁，瀏覽器的「上一頁」仍然回到課程之前的那一頁', async ({ page }) => {
   await page.goto('/curriculum');
   await page.goto(at('WEB08'));

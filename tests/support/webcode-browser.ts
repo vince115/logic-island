@@ -25,6 +25,8 @@ export interface WebBrowser {
   hostStorage: () => Promise<{ local: number; cookie: string }>;
   /** Uncaught errors the browser reported against the page that hosts the frames (a lesson page must stay clean). */
   hostErrors: () => string[];
+  /** A page of its own with a network, for what a learner's page must not reach (webcode-isolation.ts); the caller closes its context. */
+  online: () => Promise<Page>;
   close: () => Promise<void>;
 }
 
@@ -78,5 +80,5 @@ export async function openWebBrowser(launch: LaunchOptions = {}): Promise<WebBro
   // UI-0 (W15, W16): a run with design steps goes through the design support, as on the lesson page (frame.ts runInFrame);
   // W17: and a run with a state step through the states support.
   const run = withDesignChecks(withStateSteps(withTypeScript(inFrame, async (source, probes) => checkInNode(source, probes), async () => modules), async () => withStates), async () => withDesign);
-  return { run, job, evaluate: <T>(code: string) => page.evaluate(code) as Promise<T>, hostErrors: () => [...hostErrors], hostStorage, close: () => browser.close() };
+  return { run, job, evaluate: <T>(code: string) => page.evaluate(code) as Promise<T>, hostErrors: () => [...hostErrors], hostStorage, online: async () => (await browser.newContext()).newPage(), close: () => browser.close() };
 }
