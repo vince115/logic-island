@@ -67,7 +67,7 @@
 
 各線之後的順序：
 
-- **SA**：DEVOPS-LAZY（#270）→ HOME-FIRST-FRAME → OPS-ENGINES（OPS06–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。TERMINAL-PREFETCH 只評估，不開 PR。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **SA**：DEVOPS-LAZY（#270）→ HOME-FIRST-FRAME → OPS-ENGINES（OPS06–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。TERMINAL-PREFETCH（終端機還沒準備好時，側欄先不預先下載其他課；慢速網路下快約 1.5 秒）在 OPS06 開始後用等 CI 的空檔做，不排在課程之前。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
 - **UX**：CLD11 → CLD12、CLD13 → CLD14、CLD15 → SYS 區結案驗收；等 CI 的空檔做 PREVIEW-MOVE 與 FRAME-EGRESS。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
 - **ML**：DL17、DL18（批次 130）→ DL19–DL25。DL18 發布後解除 LLM04。整合順序由 Coordinator 依依賴安排。路線見 [PLAN-90](PLAN-90.md)。
 
