@@ -209,6 +209,13 @@ describe('CheckpointExplorerView', () => {
 // ENG-DL9
 describe('ClinicExplorerView', () => {
   const data = keptRows(CLINIC, HELD_DATA, CLINIC.held), worked = (ill: Ill | 'healthy') => visit(['開關甲', '開關乙'], data, CLINIC.spec, ill), name = '這個訓練的紀錄';
+  it('every line stays inside its chart, with numbers never scaled too (a first loss near a thousand)', () => {
+    for (const v of ['curves', 'batch', 'fix'] as const) {
+      const { container, unmount } = render(view({ ...CLINIC, views: [v] })), charts = [...container.querySelectorAll('svg[role="img"]')]; expect(charts.length).toBeGreaterThan(0);
+      for (const c of charts) { const ys = [...c.querySelectorAll('line[x1]')].map(l => Number(l.getAttribute('y1'))), line = [...c.querySelectorAll('polyline')].flatMap(l => l.getAttribute('points')!.split(' ').map(p => Number(p.split(',')[1]))); expect(Math.min(...line), `${v} ${c.getAttribute('aria-label')}`).toBeGreaterThanOrEqual(Math.min(...ys)); }
+      unmount();
+    }
+  });
   it('shows a patient\'s record as clinic.ts works it out', () => {
     show(CLINIC, 'curves');
     for (const [i, { ill, name: who }] of CLINIC.patients.entries()) { set('看哪一個訓練', i); const v = worked(ill); expect(status()).toContain(`「${who}」`); expect(rows(name).slice(2).map(r => r[1])).toEqual([String(v.jumps), shownSmall(v.lengths[0]), shownSmall(v.lengths[19]), `${v.still}／6`]); }

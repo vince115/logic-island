@@ -19,6 +19,8 @@ const VIEW_LABEL: Record<ClinicView, string> = { curves: '看訓練紀錄', batc
 interface Picks { patient: number; fix: Fix; seed: number }
 const atFirst = (x: ClinicExplorer): Picks => ({ patient: 0, fix: FIXES[0], seed: x.spec.seed });
 
+/** Numbers that were never scaled start with a loss in the hundreds or thousands; the charts reach as far. */
+const FAR = 1e6;
 export function ClinicExplorerView({ explorer: x, dataset: d }: { explorer: ClinicExplorer; dataset: MlDataset }) {
   const [view, setView] = useState<ClinicView>(x.views[0]), [picks, setPicks] = useState(() => atFirst(x)), set = (some: Partial<Picks>) => setPicks(old => ({ ...old, ...some }));
   const rows = useMemo(() => keptRows(x, d, x.held), [x, d]), names = useMemo(() => x.columns.map(c => columnOf(d, c).label), [x, d]), spec = useMemo(() => ({ ...x.spec, seed: picks.seed }), [x, picks.seed]), { name, ill } = x.patients[picks.patient];
@@ -32,16 +34,16 @@ export function ClinicExplorerView({ explorer: x, dataset: d }: { explorer: Clin
       {view === 'fix' && <Choose label="改哪一個地方" value={picks.fix} options={FIXES.map(f => ({ id: f, label: fixes[f] }))} set={v => set({ fix: v as Fix })}/>}<Seed label="亂數種子" seed={picks.seed} set={seed => set({ seed })}/></div>
     {view === 'curves' ? <>
       <p className={styles.note} role="status" aria-live="polite">「{name}」練了 {epochs} 輪：訓練損失從 {shownLoss(was.losses[0])} 變成 <strong>{shownLoss(end(was))}</strong>，驗證損失是 <strong>{shownLoss(was.held[epochs])}</strong>。</p>
-      <Losses lines={[was.losses, was.held]} epochs={epochs} label={`「${name}」的損失：訓練從 ${shownLoss(was.losses[0])} 變成 ${shownLoss(end(was))}，驗證從 ${shownLoss(was.held[0])} 變成 ${shownLoss(was.held[epochs])}`}/>
+      <Losses lines={[was.losses, was.held]} epochs={epochs} most={FAR} label={`「${name}」的損失：訓練從 ${shownLoss(was.losses[0])} 變成 ${shownLoss(end(was))}，驗證從 ${shownLoss(was.held[0])} 變成 ${shownLoss(was.held[epochs])}`}/>
       <Legend label="損失的圖例" items={[{ name: '訓練資料', kind: 0, line: true }, { name: '驗證資料', kind: 1, line: true }]}/>
-      <Losses lines={[[was.lengths[0], ...was.lengths]]} epochs={epochs} yName="梯度長度（對數刻度）" most={1e6} label={`「${name}」每一輪平均的梯度長度：第 1 輪 ${shownSmall(was.lengths[0])}，第 ${epochs} 輪 ${shownSmall(was.lengths[epochs - 1])}`}/>
+      <Losses lines={[[was.lengths[0], ...was.lengths]]} epochs={epochs} yName="梯度長度（對數刻度）" most={FAR} label={`「${name}」每一輪平均的梯度長度：第 1 輪 ${shownSmall(was.lengths[0])}，第 ${epochs} 輪 ${shownSmall(was.lengths[epochs - 1])}`}/>
       <Table name="這個訓練的紀錄" caption="停住的神經元：對訓練用的每一列都給同樣答案。換一份資料，可能又會動。" head={['量什麼', '結果']} rows={signs(was).map((s, i) => [SIGNS[i], s])}/>
     </> : view === 'batch' ? few && <>
       <p className={styles.note} role="status" aria-live="polite">「{name}」的模型和訓練程式，只拿前 {x.test.rows} 列反覆練 {x.test.passes} 輪：這幾列的損失從 {shownLoss(few[0])} 變成 <strong>{shownLoss(few[x.test.passes])}</strong>。</p>
-      <Losses lines={[few]} epochs={x.test.passes} label={`「${name}」只練 ${x.test.rows} 列的損失：從 ${shownLoss(few[0])} 變成 ${shownLoss(few[x.test.passes])}`}/>
+      <Losses lines={[few]} epochs={x.test.passes} most={FAR} label={`「${name}」只練 ${x.test.rows} 列的損失：從 ${shownLoss(few[0])} 變成 ${shownLoss(few[x.test.passes])}`}/>
     </> : now && <>
       <p className={styles.note} role="status" aria-live="polite">「{name}」{fixes[picks.fix]}之後：訓練損失 {shownLoss(end(was))} → <strong>{shownLoss(end(now))}</strong>，驗證損失 {shownLoss(was.held[epochs])} → <strong>{shownLoss(now.held[epochs])}</strong>。{same(was, now) && '每個數字都和原來一樣：問題不在這裡。'}</p>
-      <Losses lines={[was.losses, now.losses]} epochs={epochs} label={`「${name}」的訓練損失：原來最後是 ${shownLoss(end(was))}，改了之後是 ${shownLoss(end(now))}`}/>
+      <Losses lines={[was.losses, now.losses]} epochs={epochs} most={FAR} label={`「${name}」的訓練損失：原來最後是 ${shownLoss(end(was))}，改了之後是 ${shownLoss(end(now))}`}/>
       <Legend label="訓練損失的圖例" items={[{ name: '原來', kind: 0, line: true }, { name: '改了之後', kind: 1, line: true }]}/>
       <Table name="改之前和改之後" head={['量什麼', '原來', '改了之後']} rows={signs(was).map((s, i) => [SIGNS[i], s, signs(now)[i]])}/>
     </>}
