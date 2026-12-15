@@ -35,6 +35,18 @@ describe('programs from one interpreter', () => {
     expect(words(after).at(-1)).not.toBe(words(before).at(-1));
   });
 
+  it('gives a program the variables, folder, standard input and exit code it has when started by itself', async () => {
+    const show = 'import json, os, stat, sys\nprint(json.dumps([dict(sorted(os.environ.items())), os.getcwd(), stat.S_ISREG(os.fstat(0).st_mode), os.isatty(0), sys.stdin.read(), sys.stdin.read()]))';
+    for (const stdin of ['', 'one\ntwo']) expect(JSON.parse(await fork.run(show, { stdin }))).toEqual(JSON.parse(runPythonProgram(show, { python, stdin })));
+    const exit = (message: string) => /exit \S+/.exec(message)?.[0];
+    for (const end of ['import sys\nsys.exit(7)', 'import sys\nsys.exit("why")', 'import os\nos._exit(5)', 'raise KeyError(1)', 'import atexit, os\natexit.register(lambda: os._exit(9))']) {
+      let alone = '';
+      try { runPythonProgram(end, { python }); } catch (e) { alone = (e as Error).message; }
+      expect(exit(alone), end).toBeDefined();
+      expect(exit((await failure(fork.run(end))).message), end).toBe(exit(alone));
+    }
+  });
+
   it('runs the checks in the program\'s scope, and the probe', async () => {
     expect(await fork.run('x = 2\nprint(x)', { checks: 'assert x == 2' })).toBe('2\n');
     expect((await failure(fork.run('x = 2\nprint(x)', { checks: 'assert x == 3, "not three"' }))).message).toContain('not three');

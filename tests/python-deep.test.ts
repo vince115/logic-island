@@ -323,6 +323,12 @@ for o in cases:
 describe('the lessons\' programs', () => {
   const programs = environmentPrograms('deep');
   it('there are some', () => { expect(programs.length).toBeGreaterThan(0); });
+  // The interpreter they are forked from has imported torch and done nothing with it: no seed set, no number drawn, no thread started.
+  deep('start from the state torch has when it has just been imported', async () => {
+    const state = 'import torch\nprint(torch.initial_seed(), torch.get_rng_state().sum().item(), torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), torch.get_default_dtype(), torch.rand(3).tolist())';
+    expect(await installed(here).run(state)).toBe(runPythonProgram(state, { python: python! }));
+    expect(await installed(other).run(state)).toBe(runPythonProgram(state, { python: python!, ...OTHER }));
+  }, 60_000);
   // The fork may save time and nothing else. This one trains, draws its batches at random and prints three decimals.
   deep('print the same when they are started by themselves, as a learner starts them', async () => {
     const { code } = programs.find(p => p.at === 'DL09 dl09-e-full')!;
