@@ -356,6 +356,24 @@ for state in (random.getstate(), (name, keys.tolist(), rest), (torch.initial_see
       for (const [k, s] of starts.entries()) expect(startFaults(s, starts.slice(0, k))).toEqual([]);
     }
   }, 60_000);
+  // At the very start of a seed of its own. The positions are those of a Python that has just started (measured: NumPy's is
+  // 624 only after a seed that was given, 623 after one it took itself); one number drawn moves either of them.
+  deep('start where nothing has been drawn, as a Python that has just started, after a program that set seeds and drew', async () => {
+    const digests = 'print(*(hashlib.sha256(repr(s).encode()).hexdigest() for s in (random.getstate(), [np.random.get_state()[1].tolist(), np.random.get_state()[2]], torch.get_rng_state().tolist())))\n', imports = 'import hashlib, random, numpy as np, torch\n';
+    const look = `${imports}print(torch.equal(torch.get_rng_state(), torch.Generator().manual_seed(torch.initial_seed()).get_state()), np.random.get_state()[2], random.getstate()[1][-1])
+print(torch.initial_seed())\n${digests}`;
+    const use = (seed: number) => `${imports}random.seed(${seed}); np.random.seed(${seed}); torch.manual_seed(${seed})\n${digests}random.random(); np.random.rand(); torch.rand(1)\n${look.slice(imports.length)}`;
+    expect(runPythonProgram(look, { python: python! }).split('\n')[0]).toBe('True 623 624');
+    for (const fork of [here, other]) {
+      const before = [await installed(fork).run(use(5)), await installed(fork).run(use(6))].map(o => o.trimEnd().split('\n'));
+      // The same look tells a generator that has drawn.
+      for (const [, drawn] of before) expect(drawn).toBe('False 2 2');
+      const [fresh, seed, digest] = (await installed(fork).run(look)).split('\n');
+      expect(fresh).toBe('True 623 624'); expect(['5', '6']).not.toContain(seed);
+      const left = before.flatMap(([start, , , end]) => [...start.split(' '), ...end.split(' ')]);
+      for (const d of digest.split(' ')) expect(left).not.toContain(d);
+    }
+  }, 60_000);
   const SETTINGS = `import decimal, random, numpy as np, torch
 print(torch.get_default_dtype(), torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), torch.is_inference_mode_enabled(), torch.is_anomaly_enabled(), hasattr(torch, "left"))
 print(np.geterr(), np.get_printoptions()["precision"], decimal.getcontext().prec, torch.nn.Linear(1, 1).training)
