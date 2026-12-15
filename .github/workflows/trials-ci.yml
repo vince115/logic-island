@@ -199,8 +199,9 @@ jobs:
         # Two workers on the 4-core runner: the CPU-bound files (highlight, curriculum) must not starve each other.
         # WEB-3, GEN-1, GOV-CI-01: the files that start a browser or a program for each test run in jobs of their own;
         # beside two busy workers they pushed other tests past their 5 s limit.
-        # PY1: python-science and python-programs-N need installed packages, so they run in the ml-python job.
-        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/webcode-focus.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts --exclude tests/python-programs-1.test.ts --exclude tests/python-programs-2.test.ts --exclude tests/python-programs-3.test.ts --exclude tests/curriculum-code.test.ts
+        # PY1, DL-0b: python-science, python-programs-N and python-deep need installed packages, so they run in the
+        # ml-python and dl-python jobs.
+        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/webcode-focus.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts --exclude tests/python-programs-1.test.ts --exclude tests/python-programs-2.test.ts --exclude tests/python-programs-3.test.ts --exclude tests/python-deep.test.ts --exclude tests/curriculum-code.test.ts
 
   # The lessons' programs in four languages, compiled and run: one file of the suite, and by itself a third of its time.
   programs:
@@ -298,9 +299,54 @@ jobs:
         run: |
           (awk 'NR == 1 { first = low = $1 } $1 < low { low = $1 } END { if (NR) printf "free memory before the tests %d MiB, at least %d MiB during them: %d MiB used (%d samples)\n", first / 1024, low / 1024, (first - low) / 1024, NR }' "$RUNNER_TEMP/free-memory") || true
 
+  # DL-0b (docs/curriculum/DL0B_PYTORCH_CI.md): the deep-learning environment, PyTorch for the processor alone, installed
+  # and really run. A job of its own beside ml-python: its locks change apart from science's, and the packages reach nothing
+  # else (no build, no other test). The steps that only take measurements cannot fail the job.
+  dl-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0; pnpm version from package.json "packageManager"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The downloaded wheels are cached by both locks; pip checks every file against its hash, cached or not.
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        id: python
+        with:
+          python-version-file: python/environments/deep/.python-version
+          cache: pip
+          cache-dependency-path: python/environments/deep/*.txt
+      - name: Start noting the free memory
+        run: |
+          (while sleep 1; do awk '/^MemAvailable/ { print $2 }' /proc/meminfo; done > "$RUNNER_TEMP/free-memory" 2>/dev/null &) || true
+      # PyTorch only from its official CPU index (the +cpu build has no CUDA packages); everything else from PyPI.
+      - name: Install PyTorch from its CPU index
+        run: |
+          python -m venv "$RUNNER_TEMP/deep"
+          "$RUNNER_TEMP/deep/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu --no-deps --require-hashes --only-binary :all: -r python/environments/deep/torch.txt
+      - name: Install the rest from PyPI
+        run: |
+          "$RUNNER_TEMP/deep/bin/python" -m pip install --disable-pip-version-check --no-deps --require-hashes --only-binary :all: -r python/environments/deep/requirements.txt
+          "$RUNNER_TEMP/deep/bin/python" -m pip check
+      - name: PyTorch for the processor alone
+        run: |
+          "$RUNNER_TEMP/deep/bin/python" -W error -c 'import torch; assert torch.version.cuda is None and not torch.cuda.is_available(), torch.__version__; print(torch.__version__)'
+      - name: Deep-learning programs
+        run: LOGIC_ISLAND_DEEP_PYTHON="$RUNNER_TEMP/deep/bin/python" pnpm exec vitest run tests/python-deep.test.ts --maxWorkers=1
+      - name: What it took
+        if: always()
+        run: |
+          (echo "pip cache hit: ${{ steps.python.outputs.cache-hit }}"; du -sm "$(pip cache dir)" "$RUNNER_TEMP/deep" 2>/dev/null | awk '{ printf "%s MiB  %s\n", $1, $2 }'; awk 'NR == 1 { first = low = $1 } $1 < low { low = $1 } END { if (NR) printf "free memory before the install %d MiB, at least %d MiB after: %d MiB used at most (%d samples)\n", first / 1024, low / 1024, (first - low) / 1024, NR }' "$RUNNER_TEMP/free-memory") || true
+
   # GOV-01: fails closed. It runs after every job whatever became of it, and passes only when each one succeeded.
   gates:
-    needs: [verify, unit, programs, webcode, ml-python]
+    needs: [verify, unit, programs, webcode, ml-python, dl-python]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
