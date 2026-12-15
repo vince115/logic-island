@@ -10,7 +10,7 @@ import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
 
 /*
- * ENG-DL9 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.1): small networks learn from pictures in the reader's
+ * ENG-DL10 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.1): small networks learn from pictures in the reader's
  * browser, and maps say where a score comes from. Beside every map stands what really happens when the stamp or the mark
  * is emptied: a map is a hint, the change is the test. Nothing learned is stored: src/lib/ml/picture-net.ts.
  */

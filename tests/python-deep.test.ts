@@ -490,7 +490,7 @@ for layer in layers:
 });
 
 describe('the page\'s picture network', () => {
-  // ENG-DL9 (DL6C_INTERPRET_SERVING_ENGINE.md §2.1): the same weights and pictures in float64. The sums are added in another order, so a tolerance; a pass is one batch, so that no order of pictures is asked of torch.
+  // ENG-DL10 (DL6C_INTERPRET_SERVING_ENGINE.md §2.1): the same weights and pictures in float64. The sums are added in another order, so a tolerance; a pass is one batch, so that no order of pictures is asked of torch.
   const pictures = drawPictures({ side: 8, count: 12, noise: 0.1, ink: [0.5, 1], mark: 2, marking: 'plus', seed: 41 }), spec = { passes: 25, batch: 12, rate: 0.05, momentum: 0.9, seed: 1 };
   // Trained a little first: at its start every bias is 0, and a wrong one would not be told.
   const net = learned(drawPictureNet(8, 6, 3), pictures, { ...spec, passes: 8 });

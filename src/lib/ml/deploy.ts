@@ -3,7 +3,7 @@ import type { MlValue } from './lesson';
 import { arrivals, capacity, load, MAX_REQUESTS, measures, ruleProblems, serve, type Costs, type Measures, type Rules, type Served } from './serving';
 
 /*
- * ENG-DL9 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.2): what the lesson on getting a model ready for use puts
+ * ENG-DL10 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.2): what the lesson on getting a model ready for use puts
  * in `content.ml`: requests that arrive one by one at a worker that answers in batches. No dataset and no network: every
  * time is a number the lesson sets. lesson.ts takes it in beside its own.
  */

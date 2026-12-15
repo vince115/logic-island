@@ -1,7 +1,7 @@
 import type { ServingExplorer } from '@/lib/ml/deploy';
 import type { HeatmapExplorer, PictureClass } from '@/lib/ml/inspect';
 
-/* ENG-DL9: the explorers of DL23 and DL24, for the engine tests and the page tests. */
+/* ENG-DL10: the explorers of DL23 and DL24, for the engine tests and the page tests. */
 export const CLASS: PictureClass = { pictures: { side: 8, count: 80, noise: 0.1, ink: [0.5, 1], mark: 2, seed: 100 }, maps: 6, learn: { passes: 60, batch: 8, rate: 0.05, momentum: 0.9, seed: 1 }, exam: { count: 200, seed: 200 } };
 export const HEATMAP: HeatmapExplorer = {
   type: 'heatmap', id: 'x-heatmap', title: '分數從哪裡來', description: '三個網路看同樣的圖章，只有亮點放的地方不同。', views: ['maps', 'check'], ...CLASS,

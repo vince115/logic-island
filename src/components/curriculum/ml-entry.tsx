@@ -75,7 +75,7 @@ const SelfAttentionExplorerView = dynamic(() => import('./self-attention-explore
 const TransformerBlockExplorerView = dynamic(() => import('./transformer-block-explorer').then(m => m.TransformerBlockExplorerView));
 const ConvExplorerView = dynamic(() => import('./conv-explorer').then(m => m.ConvExplorerView));
 const ArchitectureExplorerView = dynamic(() => import('./architecture-explorer').then(m => m.ArchitectureExplorerView));
-/** ENG-DL9: where a network's score comes from, and requests answered in batches. */
+/** ENG-DL10: where a network's score comes from, and requests answered in batches. */
 const HeatmapExplorerView = dynamic(() => import('./heatmap-explorer').then(m => m.HeatmapExplorerView));
 const ServingExplorerView = dynamic(() => import('./serving-explorer').then(m => m.ServingExplorerView));
 

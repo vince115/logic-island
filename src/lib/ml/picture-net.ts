@@ -2,7 +2,7 @@ import { isSeed, mulberry32 } from '@/lib/llm/prng';
 import { exp, log, normal } from './strict';
 
 /*
- * ENG-DL9 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.1): a small network for pictures, trained in the page, and
+ * ENG-DL10 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.1): a small network for pictures, trained in the page, and
  * the maps that say what its score follows. Pictures of two stamps; some have a bright mark in a corner, which a training
  * can take for the answer. The network: 3 × 3 kernels with a border of 0s → ReLU → the mean of each map → one score, above
  * 0 for the plus. tests/python-deep.test.ts compares it with torch.nn.Conv2d and autograd. A picture is a flat list of

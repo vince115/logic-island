@@ -2,7 +2,7 @@ import { blockAround, drawPictureNet, drawPictures, emptied, heatOf, HEATS, lear
 import type { MlValue } from './lesson';
 
 /*
- * ENG-DL9 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.1): what the lesson on looking into a network puts in
+ * ENG-DL10 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.1): what the lesson on looking into a network puts in
  * `content.ml`: networks that learned from pictures with the mark in different places, the maps of what their scores
  * follow, and exams that tell whether one took the mark for the answer. The lesson gives settings; nothing learned is
  * stored. vision.ts takes it in beside its own.

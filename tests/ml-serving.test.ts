@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '@/lib/llm/prng';
 import { arrivals, capacity, load, measures, percentile, serve, type Rules } from '@/lib/ml/serving';
 
-/* ENG-DL9: the worker against five requests worked out by hand, and against one that goes through the time tick by tick. */
+/* ENG-DL10: the worker against five requests worked out by hand, and against one that goes through the time tick by tick. */
 const rules: Rules = { fixed: 8, each: 1, most: 3, wait: 0 };
 describe('the worker', () => {
   it('serves five requests as by hand', () => {

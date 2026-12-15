@@ -10,7 +10,7 @@ import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
 
 /*
- * ENG-DL9 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.2): requests arrive one by one, and one worker answers them
+ * ENG-DL10 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.2): requests arrive one by one, and one worker answers them
  * in batches. The costs are numbers the lesson sets, and the page says so. src/lib/ml/serving.ts works out every time.
  */
 const VIEW_LABEL: Record<ServingView, string> = { queue: '排隊與分批' };

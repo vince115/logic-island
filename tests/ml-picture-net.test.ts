@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { featureMap } from '@/lib/ml/conv';
 import { blockAround, drawPictureNet, drawPictures, emptied, heatOf, learned, learning, learnProblems, look, markBlock, markCells, pictureGradient, pictureLoss, pictureSpecProblems, rightOf, slopes, sumOver, type LearnSpec, type PictureNet, type PictureSpec } from '@/lib/ml/picture-net';
 
-/* ENG-DL9: the network for pictures against conv.ts, against differences, and what its maps must add up to. */
+/* ENG-DL10: the network for pictures against conv.ts, against differences, and what its maps must add up to. */
 const spec: PictureSpec = { side: 8, count: 80, noise: 0.1, ink: [0.5, 1], mark: 2, marking: 'plus', seed: 100 }, teach: LearnSpec = { passes: 60, batch: 8, rate: 0.05, momentum: 0.9, seed: 1 };
 const grid = (cells: readonly number[], side: number) => Array.from({ length: side }, (_, r) => cells.slice(r * side, (r + 1) * side));
 const some = drawPictures({ ...spec, count: 6 }), start = drawPictureNet(8, 6, 1), partly = learned(start, drawPictures(spec), { ...teach, passes: 5 });

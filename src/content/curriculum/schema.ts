@@ -182,7 +182,7 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'backprop-graph', 'training-curves',
   // ENG-DL5: the same capability's convolution and architecture explorers (DE5).
   'conv-visualizer',
-  // ENG-DL9: the same capability's requests answered in batches (DL24); the blueprint's deployment-simulator, which is devops-explorer's name for a rollout.
+  // ENG-DL10: the same capability's requests answered in batches (DL24); the blueprint's deployment-simulator, which is devops-explorer's name for a rollout.
   'inference-queue',
   // ENG-DL6: scaled dot-product attention over a few tokens (DL16, DL17).
   'attention-explorer',
@@ -298,7 +298,7 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   'backprop-graph': 'ml-explorer', 'training-curves': 'ml-explorer',
   // ENG-DL5: the same capability's convolution and architecture explorers (DE5).
   'conv-visualizer': 'ml-explorer', 'attention-explorer': 'ml-explorer',
-  // ENG-DL9: the same capability's serving explorer.
+  // ENG-DL10: the same capability's serving explorer.
   'inference-queue': 'ml-explorer',
   // ENG-GEN2: the same capability's latent-space and diffusion explorers (GE1, GE3).
   'latent-space': 'ml-explorer', 'diffusion-steps': 'ml-explorer',
@@ -1074,7 +1074,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.ml && !mlCapstone && content.ml.explorers.some(x => isTraining(x) || isDuel(x) || isTransfer(x) || isCheckpoint(x) || isClinic(x)) !== (lesson.activity === 'training-curves')) fail('has a training, duel, transfer, checkpoint or clinic explorer exactly when its activity is training-curves');
   // ENG-DL5: likewise for convolution and architectures.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isVision) !== (lesson.activity === 'conv-visualizer')) fail('has a convolution, architecture or heatmap explorer exactly when its activity is conv-visualizer');
-  // ENG-DL9: likewise for requests answered in batches.
+  // ENG-DL10: likewise for requests answered in batches.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isServing) !== (lesson.activity === 'inference-queue')) fail('has a serving explorer exactly when its activity is inference-queue');
   // ENG-GEN2: likewise for latent spaces and for diffusion.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isLatent) !== (lesson.activity === 'latent-space')) fail('has a latent explorer exactly when its activity is latent-space');

@@ -2,7 +2,7 @@ import { isSeed, mulberry32 } from '@/lib/llm/prng';
 import { log } from './strict';
 
 /*
- * ENG-DL9 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.2): one worker that answers requests in batches. Its two
+ * ENG-DL10 (docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.2): one worker that answers requests in batches. Its two
  * costs are numbers the lesson sets, not measured ones. Pure arithmetic over a list of times, with nothing of a network in
  * it: a lesson on serving can use it as it is. Times are in milliseconds.
  */

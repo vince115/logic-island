@@ -6,7 +6,7 @@ import { blockAround, drawPictureNet, drawPictures, learned, look, markBlock, ri
 import { arrivals } from '@/lib/ml/serving';
 import { CLASS, HEATMAP, SERVING } from './support/heatmap-serving-examples';
 
-/* ENG-DL9: what DL23 and DL24 put in content.ml: the explorers' settings, the queries their exercises are checked by, and what is refused. */
+/* ENG-DL10: what DL23 and DL24 put in content.ml: the explorers' settings, the queries their exercises are checked by, and what is refused. */
 const value = (q: unknown) => { const v = mlQueryValue(q as MlQuery, { datasets: [] }); if (v.type !== 'number') throw new Error(v.type); expect(shapeOf(q as MlQuery)).toBe('number'); return v.value; };
 const net = learned(drawPictureNet(8, 6, 1), drawPictures({ ...CLASS.pictures, marking: 'plus' }), CLASS.learn), base = { ...CLASS, net: 'plus' as const, on: 'cross' as const };
 

@@ -10,7 +10,7 @@ import { look, rightOf } from '@/lib/ml/picture-net';
 import { arrivals } from '@/lib/ml/serving';
 import { CLASS, HEATMAP, SERVING } from './support/heatmap-serving-examples';
 
-/* ENG-DL9: the two explorers of DL23 and DL24. What they show is compared with the engine, and what the conditions of the spec's §7 ask for is on the page. */
+/* ENG-DL10: the two explorers of DL23 and DL24. What they show is compared with the engine, and what the conditions of the spec's §7 ask for is on the page. */
 afterEach(cleanup);
 const rows = (name: string) => [...screen.getByRole('region', { name }).querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('th, td')].map(c => c.textContent!));
 const status = () => screen.getAllByRole('status').map(s => s.textContent).join(' ');
