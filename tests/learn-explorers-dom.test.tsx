@@ -6,14 +6,14 @@ import { BackpropExplorerView } from '@/components/curriculum/backprop-explorer'
 import { GraphExplorerView } from '@/components/curriculum/graph-explorer';
 import { TrainingExplorerView } from '@/components/curriculum/training-explorer';
 import type { LearnExplorer } from '@/lib/ml/learn';
-import { BACKPROP, GRAPH, TRAINING, XOR_DATA } from './support/learn-examples';
+import { BACKPROP, GRAPH, HELD, HELD_DATA, TRAINING, XOR_DATA } from './support/learn-examples';
 
 /*
  * ENG-DL2: the graph, backpropagation and training explorers. Every control is labelled; every chart has a name and its
  * numbers in a table or the status line; what they show is what is worked out by hand or by src/lib/ml/.
  */
 afterEach(() => { cleanup(); vi.useRealTimers(); });
-const view = (x: LearnExplorer) => x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={XOR_DATA}/>;
+const view = (x: LearnExplorer) => x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={x.dataset === 'held' ? HELD_DATA : XOR_DATA}/>;
 const show = (x: LearnExplorer, v: string) => render(view({ ...x, views: [v] } as LearnExplorer));
 const rows = (name: string) => [...screen.getByRole('region', { name }).querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('th, td')].map(c => c.textContent!));
 const status = () => screen.getAllByRole('status').map(s => s.textContent).join(' ');
@@ -22,7 +22,7 @@ const set = (name: string, value: string | number) => fireEvent.change(screen.ge
 
 describe('every view', () => {
   it('renders the same on the server, with every control labelled, every chart named and no broken number', () => {
-    for (const x of [GRAPH, BACKPROP, TRAINING]) for (const v of x.views) {
+    for (const x of [GRAPH, BACKPROP, TRAINING, HELD]) for (const v of x.views) {
       const shown = view({ ...x, views: [v] } as LearnExplorer), what = `${x.id} ${v}`;
       expect(renderToString(shown), what).toBe(renderToString(shown));
       const { container, unmount } = render(shown);
@@ -107,6 +107,16 @@ describe('TrainingExplorerView', () => {
     const at = status(); expect(at).not.toContain('看過 0 輪'); expect(at).not.toContain('看過 2000 輪'); await act(async () => { await new Promise(r => setTimeout(r, 60)); }); expect(status()).toBe(at);
     press('繼續訓練'); unmount(); await new Promise(r => setTimeout(r, 30));
   });
+  it('keeps rows back: a second line, the counts of both parts, and those rows as outlines', async () => {
+    const { container } = show(HELD, 'train'), points = () => container.querySelectorAll('svg [data-hollow]');
+    expect(points()).toHaveLength(8); expect(container.querySelectorAll('polyline')).toHaveLength(2);
+    expect(screen.getByRole('list', { name: '損失曲線的圖例' }).textContent).toBe('訓練資料（16 列）驗證資料（8 列）');
+    press('開始訓練'); await finish();
+    expect(status()).toMatch(/看過 150 輪。訓練資料：平均損失 [\d.]+，16 列裡對了 \d+ 列。驗證資料：平均損失 [\d.]+，8 列裡對了 \d 列；到目前為止，驗證損失最低的是第 \d+ 輪的 [\d.]+。/);
+    expect([...screen.getByLabelText<HTMLSelectElement>('一批幾列').options].map(o => o.text)).toEqual(['4 列', '全部 16 列']);
+    expect(screen.getByRole('img', { name: /驗證資料的從/ })).toBeTruthy(); expect(container.textContent).toContain('空心的是驗證資料');
+  });
+  it('says nothing of validation rows where there are none', () => { const { container } = show(TRAINING, 'train'); expect(container.textContent).not.toContain('驗證'); expect(container.querySelectorAll('[data-hollow], polyline')).toHaveLength(1); });
   it('compares the ways to start', async () => {
     show(TRAINING, 'inits'); press('開始訓練'); await finish();
     const t = rows('每種初始權重的結果'); expect(t.map(r => r.slice(0, 2))).toEqual([['Xavier', '400'], ['全部是 0', '400'], ['很大（±2）', '400']]);

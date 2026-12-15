@@ -2,8 +2,9 @@ import { columnOf, type MlDataset } from './data';
 import { labelledRows, type Slider } from './deep';
 import { backwardGraph, graphProblems, isInput, placeOf, runGraph, type GraphSpec } from './graph';
 import type { MlValue } from './lesson';
+import { splitRows } from './prep';
 import { forward, netProblems, saysDoubt, saysOf, type Activation, type NetSpec } from './net';
-import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lossProblems, meanGradient, meanLoss, shapeProblems, train, trainProblems, updated, workOf, type Example, type Init, type Loss, type Shape, type TrainSpec } from './train';
+import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lossProblems, lowestAt, meanGradient, meanLoss, shapeProblems, train, trainProblems, updated, workOf, type Example, type Init, type Loss, type Shape, type TrainSpec } from './train';
 import { isSeed } from '@/lib/llm/prng';
 
 /*
@@ -34,7 +35,9 @@ export interface TrainChoices { hidden: number[][]; activations: Activation[]; i
 /** train: the loss falls and the plane is cut as it learns; inits: the loss by the way the first weights are drawn; sizes: the gradient of every layer before the first step; weights: the first layer's neurons after some passes. */
 export const TRAINING_VIEWS = ['train', 'inits', 'sizes', 'weights', 'table'] as const;
 export type TrainingView = typeof TRAINING_VIEWS[number];
-export interface TrainingExplorer extends RowsOf { type: 'training'; id: string; title: string; description: string; views: TrainingView[]; dataset: string; choices: TrainChoices }
+/** How many rows are kept back for validation, drawn with a seed of their own; the network learns from the others alone. */
+export interface Held { rows: number; seed: number }
+export interface TrainingExplorer extends RowsOf { type: 'training'; id: string; title: string; description: string; views: TrainingView[]; dataset: string; held?: Held; choices: TrainChoices }
 export type LearnExplorer = GraphExplorer | BackpropExplorer | TrainingExplorer;
 export const isGraph = (x: { type?: string }): x is GraphExplorer | BackpropExplorer => x.type === 'graph' || x.type === 'backprop';
 export const isTraining = (x: { type?: string }): x is TrainingExplorer => x.type === 'training';
@@ -43,10 +46,19 @@ export const isLearn = (x: { type?: string }): x is LearnExplorer => isGraph(x) 
 /** The entropy loss of one sigmoid output: what every training here learns by. */
 export const shapeOfRows = (inputs: string[], hidden: number[], activation: Activation): Shape => ({ inputs, hidden, activation, outputs: 1, loss: 'entropy' });
 export const examplesOf = (d: MlDataset, { columns, target }: RowsOf): Example[] => labelledRows(d, columns, target).map(p => ({ x: p.x, t: [p.label] }));
+/** The places of the rows in two parts, each in the order of the table. Without `held` every row is learned from. */
+export function partsOf(count: number, held?: Held): { learned: number[]; held: number[] } {
+  const all = Array.from({ length: count }, (_, i) => i);
+  if (!held) return { learned: all, held: [] };
+  const kept = new Set(splitRows(all, { test: held.rows / count, seed: held.seed }).test);
+  return { learned: all.filter(i => !kept.has(i)), held: all.filter(i => kept.has(i)) };
+}
+const heldProblems = (held: Held | undefined, rows: number) => !held ? [] : [
+  ...Number.isInteger(held.rows) && held.rows >= 1 && held.rows < rows ? [] : [`1…${rows - 1} rows are kept back`], ...isSeed(held.seed) ? [] : ['a seed must be an integer 0…4294967295']];
 export const rightOf = (net: NetSpec, rows: readonly Example[]) => rows.filter(r => saysOf(forward(net, r.x).output) === r.t[0]).length;
 
 // ---- queries ------------------------------------------------------------------------------------------------------
-interface Trained extends RowsOf { hidden: number[]; activation: Activation; init: Init; weightSeed: number; dataset: string }
+interface Trained extends RowsOf { hidden: number[]; activation: Activation; init: Init; weightSeed: number; dataset: string; held?: Held }
 /** Layers, neurons and inputs count from 1, as on the page; input 0 is the bias. */
 export type LearnQuery =
   | { of: 'graph-value'; graph: GraphSpec; node: string; dataset?: undefined }
@@ -62,8 +74,8 @@ export type LearnQuery =
   | { of: 'init-limit'; init: Init; inputs: number; outputs: number; dataset?: undefined }
   /** One number of a gradient after it is cut to a length. */
   | { of: 'clip'; gradient: number[]; most: number; at: number; dataset?: undefined }
-  /** Of a training from the drawn weights: the loss or the rows right at the end. */
-  | Trained & { of: 'trained'; spec: TrainSpec; what: 'loss' | 'right' }
+  /** Of a training from the drawn weights: the loss or the rows right at the end; with rows kept back, the same of those, or the pass after which their loss is the lowest. */
+  | Trained & { of: 'trained'; spec: TrainSpec; what: 'loss' | 'right' | 'held-loss' | 'held-right' | 'held-best' }
   /** How many times the gradient of the last layer's weights is that of the first's, before the first step. */
   | Trained & { of: 'fading' };
 const LEARN: Record<LearnQuery['of'], 'number'> = { 'graph-value': 'number', 'graph-local': 'number', 'graph-slope': 'number', 'net-loss': 'number', signal: 'number', 'weight-slope': 'number', 'new-weight': 'number', work: 'number', 'init-limit': 'number', clip: 'number', trained: 'number', fading: 'number' };
@@ -92,7 +104,9 @@ export function learnQueryValue(q: LearnQuery, dataset: (id: string) => MlDatase
   const start = (t: Trained) => {
     const d = dataset(t.dataset), shape = shapeOfRows([...t.columns], t.hidden, t.activation);
     sound([...shapeProblems(shape), ...INITS.includes(t.init) ? [] : [`unknown init ${t.init}`], ...isSeed(t.weightSeed) ? [] : ['a seed must be an integer 0…4294967295']]);
-    return { rows: examplesOf(d, t), net: drawNet(shape, t.init, t.weightSeed) };
+    const all = examplesOf(d, t); sound(heldProblems(t.held, all.length));
+    const parts = partsOf(all.length, t.held);
+    return { rows: parts.learned.map(i => all[i]), held: parts.held.map(i => all[i]), net: drawNet(shape, t.init, t.weightSeed) };
   };
   switch (q.of) {
     case 'graph-value': case 'graph-local': case 'graph-slope': {
@@ -119,11 +133,18 @@ export function learnQueryValue(q: LearnQuery, dataset: (id: string) => MlDatase
     case 'init-limit': sound([q.inputs, q.outputs].every(n => Number.isInteger(n) && n > 0) && INITS.includes(q.init) ? [] : ['a layer has inputs and neurons']); return number(initLimit(q.init, q.inputs, q.outputs));
     case 'clip': sound(q.most > 0 && q.gradient.every(Number.isFinite) ? [] : ['a gradient is cut to a length above 0']); return number(clipped({ weights: [], bias: [q.gradient] }, q.most).bias[0][within(q.at, q.gradient.length, 'place')]);
     case 'trained': {
-      const { rows, net } = start(q); sound(trainProblems(q.spec, rows.length));
-      const end = train(net, rows, 'entropy', q.spec); if (end.diverged) throw new Error('it is out of control before the last pass');
+      const { rows, held, net } = start(q); sound([...trainProblems(q.spec, rows.length), ...held.length || q.what === 'loss' || q.what === 'right' ? [] : ['no rows are kept back']]);
+      const end = train(net, rows, 'entropy', q.spec, held); if (end.diverged) throw new Error('it is out of control before the last pass');
       if (q.what === 'loss') return number(end.losses[end.losses.length - 1]);
-      for (const r of rows) { const doubt = saysDoubt(forward(end.net, r.x).output); if (doubt) throw new Error(doubt); }
-      return number(rightOf(end.net, rows));
+      if (q.what === 'held-loss') return number(end.held[end.held.length - 1]);
+      if (q.what === 'held-best') {
+        const best = lowestAt(end.held), low = end.held[best];
+        if (end.held.some((v, k) => k !== best && v - low <= 1e-9 * low)) throw new Error('two passes are as good as each other');
+        return number(best);
+      }
+      const asked = q.what === 'right' ? rows : held;
+      for (const r of asked) { const doubt = saysDoubt(forward(end.net, r.x).output); if (doubt) throw new Error(doubt); }
+      return number(rightOf(end.net, asked));
     }
     case 'fading': { const { rows, net } = start(q), sizes = layerSizes(meanGradient(net, rows, 'entropy')); if (sizes.length < 2 || !(sizes[0] > 0)) throw new Error('needs two layers with a slope'); return number(sizes[sizes.length - 1] / sizes[0]); }
   }
@@ -193,8 +214,10 @@ export function learnExplorerProblems(x: LearnExplorer, dataset: (id: string) =>
   if (x.views.includes('inits') && c.inits.length < 2 || c.inits.length > 3) problems.push('compares two or three ways to draw the weights');
   if (!isSeed(c.seed)) problems.push('a seed must be an integer 0…4294967295');
   try {
-    const rows = examplesOf(d, x).length;
-    if (!new Set(examplesOf(d, x).map(r => r.t[0])).has(1)) problems.push('the rows have both classes');
+    const all = examplesOf(d, x), wrong = heldProblems(x.held, all.length), parts = partsOf(all.length, wrong.length ? undefined : x.held), rows = parts.learned.length;
+    problems.push(...wrong);
+    for (const part of x.held ? [parts.learned, parts.held] : [parts.learned]) if (![0, 1].every(t => part.some(i => all[i].t[0] === t))) problems.push('the rows have both classes');
+    if (x.held && x.views.includes('inits')) problems.push('the comparison of first weights has no validation line');
     for (const hidden of c.hidden) for (const activation of c.activations) problems.push(...shapeProblems(shapeOfRows(x.columns.map(k => columnOf(d, k).label), hidden, activation)));
     for (const rate of c.rates) for (const batch of c.batches) for (const clip of c.clips ?? [null]) problems.push(...trainProblems({ rate, batch, epochs: c.epochs, seed: c.seed, ...clip === null ? {} : { clip } }, rows));
   } catch (err) { problems.push((err as Error).message); }
