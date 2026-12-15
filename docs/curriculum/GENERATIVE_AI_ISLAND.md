@@ -46,6 +46,6 @@ GEN09–GEN12 用引擎階段 ENG-GEN4（`assemble.ts` 與 `generate.ts` 的 `gu
 
 ## 後續批次
 
-已排定一批：GEN13–GEN15（批次 120）。管線探索器的每一站都是資料，GEN14 可以直接用；擴散的共用介面已經替 GEN13 留好，見引擎規格。
+GEN01–GEN15 已撰寫。GEN16 起的先修包含 DL18，還沒排定批次。
 
 課程狀態與 3D 地景分離：生成式 AI 島的 `mapState` 仍是 `'planned'`。
