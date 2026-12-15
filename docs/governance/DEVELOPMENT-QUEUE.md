@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `d34d6ec8`｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `e4037289`（435／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -39,28 +39,30 @@
 | CLICK-LOST-A | Platform／UX | P1 | 載入說明消失時下面的內容往上移，按下的按鈕沒有反應 | LIST-MARKERS | v2 | **完成**（#240） |
 | CLD-4 | SYS／CLD | P1 | E42（terraform，+0）先開一個 PR；CLD09、CLD10（批次 122，+2）接著另開一個 | CLD-3b | v2 | **完成**（#242、#243，422 堂） |
 | PART-FAILURE | Platform／UX | P1 | 探索器自己的程式檔載入失敗時，整頁變成英文錯誤、課文看不到。改成只有那個元件顯示中文說明。3D 場景只列清單、不修改 | CLICK-LOST-A | md2-engine（`local_9e4c6903`） | **完成**（#244）；SA06 的 76 px 溢出另由 #247 修正 |
-| TERMINAL-LAZY | Platform／效能 | P1 | 每一堂課的頁面都下載整個終端機引擎（壓縮後約 581 KB），沒有終端機的課也是。改成需要時才載入；獨立一個 PR | PART-FAILURE | md2-engine | 待開始；在 CLICK-LOST-B 合併後才改 `database-lesson.tsx` |
-| CLICK-LOST-B | Platform／UX | P2 | 95 堂有網頁預覽的課，預覽載入後長高。方案與 5 項條件見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md) | CLD-4、PART-FAILURE | v2 | 本機開發。預留高度改成一直保留（按「執行」時按鈕原本會自己移走 322–332 px），Coordinator 已同意並附 4 個條件 |
-| WEBKIT-PREVIEW | Web／UX | P1 | 只在 WebKit（iPhone 上的所有瀏覽器）：一般 .js 檔的錯誤只顯示「Script error.」，WEB08 的兩個預覽、FE02 看不到教學要用的錯誤訊息；FE12 兩題的測試跑不完。先查原因，不拉長逾時 | CLICK-LOST-B | v2 | 待開始（CLICK-LOST-B 的 PR 開出後） |
-| NARROW-200 | Platform／無障礙 | P1 | 320 px、文字 200% 時比畫面寬的 7 堂：CN01、CN06 的封包面板，SRV11、PL18、KUB15 提醒框的粗體長字，A18 參數輸入框，DSY10。逐堂找原因，不縮字、不藏內容、不全站加 `overflow-wrap:anywhere`；E2E 擴大到全部課程 | #247 | md2-engine | 本機開發，`fix/narrow-200` |
-| GPU-BASELINE-V2 | 3D／驗收 | P1 | 依 D-24 建立 M6／32 GB Mac 的基準文件；舊 M1 基線保留 | D-24 | md2-engine | 待開始（NARROW-200 之後） |
-| GEN-5 | AI／GEN | P1 | GEN13 影片、GEN14 語音（批次 120，+2 → 428）；引擎 ENG-GEN5 | GEN-4 | v2 fork | 本機完成，待同步 main 後開 PR |
-| DL-0b | AI／CI | P1 | `dl-python`：CI 安裝鎖定版本的 CPU 版 PyTorch（D-16），方案見 `docs/curriculum/DL0B_PYTORCH_CI.md`；量安裝容量、冷暖快取、時間、Runner 分鐘與記憶體；納入 gates | GEN-5 的 PR 開出 | v2 fork | 待開始 |
-| GEN-6 | AI／GEN | P1 | sequence-model 活動（ml-explorer）＋ GEN15（批次 120b）；只做 GEN15 需要的能力，留 DL15／DL20 的擴充點 | GEN-5 | v2 fork | 待開始；Coordinator 2026-12-15 選方案 A |
-| FE-NARROW | Web／無障礙 | P2 | FE09–FE13、FE15 的網頁預覽編輯框在 320 px、文字 200% 時過寬（最多 90 px） | MOB13 | v2 | 待開始 |
-| OPS-ENGINES | AI／共用引擎 | P1 | 90% 路線的段落 E：pipeline-diagram、eval-dashboard、cost-calculator、decision-simulation（先評估 case-analysis 與 devops-explorer 能承接多少），接著 OPS05–OPS20 分批發布。只做 OPS 用得到的能力，留給 LLM／AG 的擴充點寫在規格裡。見 [PLAN-90](PLAN-90.md) | TERMINAL-LAZY；課程發布要等 DL08 | md2-engine | 規劃中（先寫規格，審過才實作） |
-| INFRA-CF-03 | Platform／部署 | P2 | 兩步部署的補充驗證：真的 Safari 與 Edge 在切換時的行為、可取得的跨地區節點、延遲載入的互動引擎檔案在切換時仍在、兩版合併後的檔案數與容量、部署失敗與回滾在測試站可重現的紀錄。拿不到真實裝置或其他地區時，寫明限制，不用模擬冒充 | — | Coordinator | 待開始；不阻塞課程發布 |
+| TERMINAL-LAZY | Platform／效能 | P1 | 沒有終端機的課也下載整個終端機引擎；改成需要時才載入，含「載入完成前按 Enter」的修正。驗收：真實瀏覽器的 Network 紀錄證明沒有終端機的課完全不下載它（含預先載入與間接相依）；未壓縮大小、實際傳輸量、初始 JS、請求數、第一次操作的等待時間分開記錄 | PART-FAILURE、CLICK-LOST-B | md2-engine | 本機完成，檢查中。終端機自己的跨版本延遲載入，等下一次改到該引擎時才驗證，**目前不算通過** |
+| CLICK-LOST-B | Platform／UX | P2 | 網頁預覽先留好高度，按鈕不再移走。方案見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md) | CLD-4、PART-FAILURE | v2 | **完成**（#259）。剩下：FE11 的一個預覽因延遲的模擬回應移動 243 px（718 個預覽中 1 個），由 WEBKIT-PREVIEW 修正並加防回歸測試；位移上限由 3 次 main 完整 E2E 決定，不得拿這個缺陷的數值當門檻，期限 2026-12-22 |
+| WEBKIT-PREVIEW | Web／UX | P1 | WebKit 看不到一般 .js 檔的錯誤訊息（WEB08、FE02）、FE12 的測試跑不完；併入 FE11 的位移。**必要合併條件**：實測學生程式讀不到上層頁面的 DOM、Cookie 與儲存空間，也不能用網路請求、postMessage、頂層導航、彈出視窗或表單突破隔離；不得為相容性放寬沙盒。真實 iPhone Safari 沒有驗證，照實標示 | CLICK-LOST-B | v2 | 本機檢查中，`fix/webkit-preview` |
+| NARROW-200 | Platform／無障礙 | P1 | 320 px、文字 200% 時比畫面寬的 7 堂；E2E 擴大到全部課程 | #247 | md2-engine | **完成**（#250） |
+| GPU-BASELINE-V2 | 3D／驗收 | P1 | 依 D-24 建立 M6／32 GB Mac 的基準文件 | D-24 | md2-engine | **完成**（#250，[GPU_BASELINE_V2](../planning/GPU_BASELINE_V2.md)） |
+| GEN-5 | AI／GEN | P1 | GEN13 影片、GEN14 語音（批次 120） | GEN-4 | v2 fork | **完成**（#248，428 堂） |
+| DL-0b | AI／CI | P1 | `dl-python`：CPU 版 PyTorch，納入 gates（D-16） | — | v2 fork | **完成**（#249） |
+| GEN-6 | AI／GEN | P1 | sequence-model 活動＋ GEN15 | GEN-5 | v2 fork | **完成**（#256，431 堂） |
+| DL-3、DL-4 | AI／DL | P1 | DL08（#252）、DL09 與 DL10（#258）、DL11 與 DL12（#260）已發布；#260 同時讓 `dl-python` 的各程式共用一次載入：相同的 28 支程式 141.3 → 48.9 秒，整個工作 251 → 222 秒（多了 9 支課文程式與 10 項隔離測試；前後各一次，處理器可能不同）。隔離契約（使用者 2026-12-15）：設相同 seed 可重現；沒設 seed 不繼承上一支的亂數；Python、NumPy、PyTorch 的全域狀態隔離；改變執行順序不影響結果；模型、梯度模式、預設型別不互相污染；直接驗證契約，不只比兩次輸出不同 | DL-0b | v2 fork | **完成**（#252、#258、#260，435 堂） |
+| FE-NARROW | Web／無障礙 | P1 | FE09–FE13、FE15 的編輯框在 320 px、文字 200% 時過寬（E2E 的 12 項預期失敗，未解決）；併入桌機 Firefox 過寬的 F05、F06、F19、A01、SA16、AIF01、DB19、CLD07。修好就移除 `UX_EDITORS` 標記 | WEBKIT-PREVIEW | v2 | 待開始 |
+| OPS-ENGINES | AI／共用引擎 | P1 | 90% 路線的段落 E：OPS06–OPS14（OPS05 已發布，#254、#255），引擎 pipeline-diagram；之前先把 devops-explorer 改成按需載入（P0）。只做用得到的能力。見 [PLAN-90](PLAN-90.md) | TERMINAL-LAZY | md2-engine | OPS07、OPS10 草稿完成 |
+| LLM-2 | AI／LLM | P1 | 90% 路線的段落 F（D-27）：LLM04–LLM09，引擎 cost-calculator、prompt-lab（attention-explorer 由 ML 線在 DL16、DL17 做）。規格、教材與測試可以提前平行準備，不得延誤 OPS-ENGINES；LLM09 用錄好的回應，不呼叫付費 API | 發布要等 DL18 | md2-engine | 待開始 |
+| INFRA-CF-03 | Platform／部署 | P2 | 兩步部署的補充驗證，結果記在 [INFRA_CF_02](../planning/INFRA_CF_02.md) §9。拿不到真實裝置或其他地區時，寫明限制，不用模擬冒充 | — | Coordinator | 進行中；延遲載入的舊檔在切換後仍在，已在正式站確認。其餘待做；不阻塞課程發布 |
 | E2E-36 | Platform／3D | P1 | issue #36：Main Full E2E 的 3D 地圖失敗，含 `hex-camera.spec.ts:313` 的自動旋轉速度。先找根本原因；可以改正不合理的時間契約，但要證明效能要求沒有變弱；不得只靠加長逾時、重試、略過或刪除測試。若是 CI 環境的限制，提出有證據的測試分層。目標：可信的綠色 Main Full E2E | CS 區結案（完成） | md2-engine（`local_9e4c6903`） | **完成**（2026-12-14，#217；main E2E 連續 3 次通過，issue 已關閉）。後續：#222 讓首頁 hover 測試離上限遠一點；HOME-DEADZONE 見下 |
 | HOME-DEADZONE | 3D 地圖 | P2 | 名牌旁邊的陸地滑鼠移上去不亮、點了沒反應：名牌外層的透明方框擋住地圖；手機另有點擊位置的判斷問題 | #222 | md2-engine | **完成**（#225），正式站 32／32 |
 | FIX-LOAD-GATES | Platform／UX | P1 | 載入完成前就能操作的控制項：全站 14,339 個，A 必修 2,803（輸入 1,662、同區按鈕 746、「我已讀完」395）、B 無害 3,994、C 導覽與外觀 7,542、D ML 探索器 0。只改共用元件，規則測試涵蓋全部課程，停用說明不得造成位移。一併查 FE15 檢查在慢速裝置超過 6 秒、正確答案被列為「未通過」的原因（不得只加長上限） | #210（已合併） | v2（`local_69365bc6`） | **完成**（#214；FE15 在 #221） |
 
-**整合順序（2026-12-14，正式站已部署，合併恢復）**：#215（ML22、ML23，已合併）→ #214（FIX-LOAD-GATES，已合併）→ #217（E2E-36，已合併）→ #219（治理與停用 Vercel，已合併）→ #221（FE15，已合併）→ ML24、ML25（#220，已合併）→ #222 → #223 → MD7（#224）→ UX10–UX12（#226）→ DL01–DL03（#227）→ HOME-DEADZONE（#225）→ UX13–UX15（#228），→ #229 → #230 → #232 → #233 → #231 → #234 → #236 → #235 → #237 → #238 → #239 → #240 → #242 → #243 → #244 → #245 → #247 → #246，以上都已合併（2026-12-15，426 堂）。**接下來**：CLICK-LOST-B、NARROW-200、GEN-5，誰先備妥誰先合併；兩次部署之間要隔開，前一次部署結束才合併下一個。依賴、CI 或衝突不同時由 Coordinator 調整。FE15 的逾時問題已解決（2026-12-14）：main 完整 E2E 與正式站驗收在桌機、手機都通過。
+**整合順序（2026-12-14，正式站已部署，合併恢復）**：#215（ML22、ML23，已合併）→ #214（FIX-LOAD-GATES，已合併）→ #217（E2E-36，已合併）→ #219（治理與停用 Vercel，已合併）→ #221（FE15，已合併）→ ML24、ML25（#220，已合併）→ #222 → #223 → MD7（#224）→ UX10–UX12（#226）→ DL01–DL03（#227）→ HOME-DEADZONE（#225）→ UX13–UX15（#228），→ #229 → #230 → #232 → #233 → #231 → #234 → #236 → #235 → #237 → #238 → #239 → #240 → #242 → #243 → #244 → #245 → #247 → #246 → #241 → #248 → #249 → #252 → #250 → #254 → #255 → #256 → #257 → #259 → #258 → #261 → #260 → #263，以上都已合併（2026-12-15，435 堂）。**接下來**：TERMINAL-LAZY、WEBKIT-PREVIEW，誰先備妥誰先合併；兩次部署之間要隔開，前一次部署結束才合併下一個。依賴、CI 或衝突不同時由 Coordinator 調整。FE15 的逾時問題已解決（2026-12-14）：main 完整 E2E 與正式站驗收在桌機、手機都通過。
 
 各線之後的順序：
 
-- **SA**：NARROW-200 → GPU-BASELINE-V2 →（等 UX 的 CLICK-LOST-B 合併）→ TERMINAL-LAZY → OPS-ENGINES（90% 路線的段落 E）。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
-- **UX**：CLICK-LOST-B → WEBKIT-PREVIEW → MOB13 的表格測試 → FE-NARROW → CLD-5、CLD-6（CLD11–CLD15）→ SYS 區結案驗收。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
-- **ML**：GEN-5 → DL-0b（D-16 已批准）→ DL08 起，GEN-6 要在 DL15 之前（sequence-model 共用）；整合順序由 Coordinator 依依賴安排，兩者不同時開 PR。路線見 [PLAN-90](PLAN-90.md)。
+- **SA**：TERMINAL-LAZY → devops-explorer 按需載入 → OPS-ENGINES（OPS06–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **UX**：WEBKIT-PREVIEW（#262）→ FE-NARROW → CLD-5、CLD-6（CLD11–CLD15）→ SYS 區結案驗收。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
+- **ML**：DL13、DL14（批次 128）→ DL15–DL25。DL18 發布後解除 LLM04。整合順序由 Coordinator 依依賴安排。路線見 [PLAN-90](PLAN-90.md)。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
 
@@ -104,7 +106,7 @@ ML 這條線的順序（使用者 2026-12-11）：規格 #168 → PY1（CI 的�
 | Task ID | 內容 | 開始條件 | 負責 |
 |---|---|---|---|
 | CLD-5、CLD-6 | E43 tf-state、RTO 欄位與 CLD11–CLD15 | CLD-4 | v2 |
-| DL-3 起 | DL08–DL25；盤點見 `docs/curriculum/DL0_DEEP_LEARNING_CAPABILITY.md` | DL-2、DL-0b | v2 fork |
+| DL-5 起 | DL13–DL25；盤點見 `docs/curriculum/DL0_DEEP_LEARNING_CAPABILITY.md` | DL-4（#260） | v2 fork |
 
 等待使用者產品決定，不排入：PLAT-P9（D-03／D-04）、EXAM-1（D-05 的驗收條件）、PLAT-PRES（D-06 的驗收條件）、UI-TINT（D-13 時段配色，`wip/site-time-tint`）。
 

@@ -8,7 +8,7 @@ import { examplesOf, partsOf, rightOf, shapeOfRows, thinned, type TrainingExplor
 import { forward, saysOf, type Activation } from '@/lib/ml/net';
 import { log10 } from '@/lib/ml/strict';
 import { drawNet, initLimit, layerSizes, lengthOf, lowestAt, meanGradient, training, type Example, type Init, type Training } from '@/lib/ml/train';
-import { Choose, ExplorerFrame, high, Legend, low, MARKERS, Plot, polyline, Seed } from './ml-parts';
+import { Choose, ExplorerFrame, high, Legend, low, MARKERS, percent, Plot, polyline, Seed } from './ml-parts';
 import { ACTIVATION_LABEL, Cut, Table } from './net-parts';
 import { RunButtons, useRuns } from './training-run';
 import base from './curriculum.module.css';
@@ -25,10 +25,10 @@ const FLOOR = 1e-4;
 /** While it trains: the cells along a side of the plane. Measured at a 6× slower processor (DL2A_GRAPH_TRAINING_ENGINE.md). */
 const COARSE = 24;
 
-interface Picks { hidden: number[]; activation: Activation; init: Init; rate: number; batch: number; clip: number | null; seed: number }
-const atFirst = ({ choices: c }: TrainingExplorer): Picks => ({ hidden: c.hidden[0], activation: c.activations[0], init: c.inits[0], rate: c.rates[0], batch: c.batches[0], clip: c.clips?.[0] ?? null, seed: c.seed });
+interface Picks { hidden: number[]; activation: Activation; init: Init; rate: number; batch: number; clip: number | null; decay: number; dropout: number; patience: number | null; seed: number }
+const atFirst = ({ choices: c }: TrainingExplorer): Picks => ({ hidden: c.hidden[0], activation: c.activations[0], init: c.inits[0], rate: c.rates[0], batch: c.batches[0], clip: c.clips?.[0] ?? null, decay: c.decays?.[0] ?? 0, dropout: c.dropouts?.[0] ?? 0, patience: c.patiences?.[0] ?? null, seed: c.seed });
 const trainingOf = (x: TrainingExplorer, rows: Example[], names: string[], p: Picks, held?: Example[]) =>
-  training(drawNet(shapeOfRows(names, p.hidden, p.activation), p.init, p.seed), rows, 'entropy', { rate: p.rate, batch: p.batch, epochs: x.choices.epochs, seed: p.seed, ...p.clip === null ? {} : { clip: p.clip } }, held);
+  training(drawNet(shapeOfRows(names, p.hidden, p.activation), p.init, p.seed), rows, 'entropy', { rate: p.rate, batch: p.batch, epochs: x.choices.epochs, seed: p.seed, decay: p.decay, dropout: p.dropout, ...p.clip === null ? {} : { clip: p.clip }, ...p.patience === null ? {} : { patience: p.patience } }, held);
 
 export function TrainingExplorerView({ explorer: x, dataset: d }: { explorer: TrainingExplorer; dataset: MlDataset }) {
   const [view, setView] = useState<TrainingView>(x.views[0]), [picks, setPicks] = useState(() => atFirst(x)), { rows, held, heldAt } = useMemo(() => { const all = examplesOf(d, x), parts = partsOf(all.length, x.held); return { rows: parts.learned.map(i => all[i]), held: parts.held.map(i => all[i]), heldAt: new Set(parts.held) }; }, [d, x]), names = useMemo(() => x.columns.map(c => columnOf(d, c).label), [d, x]);
@@ -38,7 +38,9 @@ export function TrainingExplorerView({ explorer: x, dataset: d }: { explorer: Tr
     {choose('隱藏層', c.hidden, picks.hidden, shownHidden, set('hidden'))}{choose('激活函數', c.activations, picks.activation, a => ACTIVATION_LABEL[a], set('activation'))}
     {(view === 'train' || view === 'weights') && choose('初始權重', c.inits, picks.init, i => INIT_LABEL[i], set('init'))}
     {start && choose('學習率', c.rates, picks.rate, String, set('rate'))}{start && choose('一批幾列', c.batches, picks.batch, b => b === rows.length ? `全部 ${b} 列` : `${b} 列`, set('batch'))}
-    {start && c.clips && choose('梯度裁剪', c.clips, picks.clip, v => v === null ? '不裁剪' : `長度最多 ${v}`, set('clip'))}<Seed label="亂數種子" seed={picks.seed} set={set('seed')}/></div>;
+    {start && c.clips && choose('梯度裁剪', c.clips, picks.clip, v => v === null ? '不裁剪' : `長度最多 ${v}`, set('clip'))}
+    {start && c.decays && choose('權重衰減 λ', c.decays, picks.decay, v => v ? String(v) : '不用', set('decay'))}{start && c.dropouts && choose('dropout', c.dropouts, picks.dropout, v => v ? `關掉 ${percent(v)}` : '不用', set('dropout'))}
+    {start && c.patiences && choose('提早停止', c.patiences, picks.patience, v => v === null ? '不用，練完全部' : `等 ${v} 輪`, set('patience'))}<Seed label="亂數種子" seed={picks.seed} set={set('seed')}/></div>;
   const props = { x, d, rows, held, heldAt, names, picks };
   return <ExplorerFrame kind="training" {...x} dataset={d} labels={VIEW_LABEL} view={view} setView={setView} restore={() => setPicks(atFirst(x))}>
     {controls}
@@ -60,16 +62,18 @@ function Losses({ lines, epochs, label }: { lines: number[][]; epochs: number; l
 
 // ---- one training -------------------------------------------------------------------------------------------------
 function TrainView({ x, d, rows, held, heldAt, names, picks }: ViewProps) {
-  const run = useRuns(() => [trainingOf(x, rows, names, picks, held)]), [t] = run.list, right = rightOf(t.net, rows), done = passesOf(t), net = t.net, points = useMemo(() => labelledRows(d, x.columns, x.target), [d, x]);
-  const best = lowestAt(t.held);
+  const run = useRuns(() => [trainingOf(x, rows, names, picks, held)]), [t] = run.list, done = passesOf(t), keeps = picks.patience !== null, net = keeps ? t.best.net : t.net, right = rightOf(net, rows), points = useMemo(() => labelledRows(d, x.columns, x.target), [d, x]);
+  // With a patience the network used is the best pass's, not the last one's: so are the plane and the rows right.
+  const best = lowestAt(t.held), used = keeps ? t.best.pass : done;
   return <>
     <RunButtons {...run} some={done > 0}/>
-    <p className={styles.note} role="status" aria-live={run.going ? 'off' : 'polite'}>{t.diverged ? <>第 {done} 輪之後失控了（發散）：損失比起點高出太多。</> : held.length
+    <p className={styles.note} role="status" aria-live={run.going ? 'off' : 'polite'}>{t.diverged ? <>第 {done} 輪之後失控了（發散）：損失比起點高出太多。</> : keeps
+      ? <>{t.early ? <>第 <strong>{done}</strong> 輪停下來：驗證損失連續 {picks.patience} 輪沒有更低。</> : <>看過 <strong>{done}</strong> 輪。</>}留下的是驗證損失最低的第 <strong>{used}</strong> 輪的權重。訓練資料：平均損失 <strong>{shownLoss(t.losses[used])}</strong>，{rows.length} 列裡對了 <strong>{right}</strong> 列。驗證資料：平均損失 <strong>{shownLoss(t.held[used])}</strong>，{held.length} 列裡對了 <strong>{rightOf(net, held)}</strong> 列。</> : held.length
       ? <>看過 <strong>{done}</strong> 輪。訓練資料：平均損失 <strong>{shownLoss(lossNow(t))}</strong>，{rows.length} 列裡對了 <strong>{right}</strong> 列。驗證資料：平均損失 <strong>{shownLoss(t.held[done])}</strong>，{held.length} 列裡對了 <strong>{rightOf(t.net, held)}</strong> 列；到目前為止，驗證損失最低的是第 <strong>{best}</strong> 輪的 {shownLoss(t.held[best])}。</>
       : <>看過 <strong>{done}</strong> 輪：平均損失 <strong>{shownLoss(lossNow(t))}</strong>，{rows.length} 列裡對了 <strong>{right}</strong> 列。</>}</p>
     <Losses lines={held.length ? [t.losses, t.held] : [t.losses]} epochs={x.choices.epochs} label={`看過 ${done} 輪，${held.length ? '訓練資料的' : ''}平均損失從 ${shownLoss(t.losses[0])} 變成 ${shownLoss(lossNow(t))}${held.length ? `，驗證資料的從 ${shownLoss(t.held[0])} 變成 ${shownLoss(t.held[done])}` : ''}`}/>
     {held.length > 0 && <Legend label="損失曲線的圖例" items={[{ name: `訓練資料（${rows.length} 列）`, kind: 0, line: true }, { name: `驗證資料（${held.length} 列）`, kind: 1, line: true }]}/>}
-    <Cut columns={x.columns} d={d} target={x.target} points={points} cells={run.going ? COARSE : undefined} says={at => saysOf(forward(net, at).output)} label={`網路目前把平面切開的樣子；${held.length ? '訓練資料 ' : ''}${rows.length} 列裡對了 ${right} 列`} hollow={held.length ? { rows: heldAt, name: '驗證資料' } : undefined}/>
+    <Cut columns={x.columns} d={d} target={x.target} points={points} cells={run.going ? COARSE : undefined} says={at => saysOf(forward(net, at).output)} label={`${keeps ? `第 ${used} 輪的網路` : '網路目前'}把平面切開的樣子；${held.length ? '訓練資料 ' : ''}${rows.length} 列裡對了 ${right} 列`} hollow={held.length ? { rows: heldAt, name: '驗證資料' } : undefined}/>
   </>;
 }
 

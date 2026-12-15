@@ -3,6 +3,7 @@ import { columnOf, rowsOf, type MlDataset } from './data';
 import type { MlValue } from './lesson';
 import { ACTIVATIONS, activate, asOneLayer, crossEntropy, forward, meanSquaredError, netProblems, parameterCount, saysDoubt, saysOf, scoresLoss, separable, slopeOf, softmax, stepDoubt, type Activation, type Labelled, type NetSpec } from './net';
 import { pairsOf } from './stats';
+import { optimize, optimizerProblems, scheduleProblems, shareAt, type Optimizer, type OptimizerSpec, type Schedule } from './optimize';
 import { batchWalk, gradientAt, kindOfFlat, lossAt, MAX_DESCENT, outcomeOf, startProblems, surfaceProblems, updatesPerEpoch, walk, type BatchSpec, type Outcome, type SurfaceSpec } from './surface';
 
 /*
@@ -42,18 +43,22 @@ export interface ActivationExplorer {
   scores?: { classes: string[]; start: number[]; truth: number };
   dataset?: undefined;
 }
-/** slope: the tangent at a place on a curve; path: step by step down a curve or a map; rates: learning rates compared; batches: batch sizes compared, on a line through a dataset. */
-export const SURFACE_VIEWS = ['slope', 'path', 'rates', 'batches', 'table'] as const;
+/** slope: the tangent at a place on a curve; path: step by step down a curve or a map; rates: learning rates compared; batches: batch sizes compared, on a line through a dataset; optimizers: ways of taking a step compared on one map; schedule: learning rates that change on the way (DL4A_TRAINING_LOOP_OPTIMIZERS.md §2.2). */
+export const SURFACE_VIEWS = ['slope', 'path', 'rates', 'optimizers', 'schedule', 'batches', 'table'] as const;
 export type SurfaceView = typeof SURFACE_VIEWS[number];
 export interface NamedSurface { label: string; surface: SurfaceSpec; start: number[] }
 export interface SurfaceExplorer {
   type: 'surface'; id: string; title: string; description: string;
   views: SurfaceView[];
-  /** The slope view offers those of one parameter. Surfaces and rates exactly with the slope, path or rates view. */
+  /** The slope view offers those of one parameter. Surfaces exactly with a view that draws one; rates exactly with the slope, path or rates view. */
   surfaces: NamedSurface[];
   rates: number[];
   /** Exactly with the batches view: the two number columns, the sizes compared, the passes and the seed. */
   batches?: { x: string; y: string; sizes: number[]; rates: number[]; epochs: number; seed: number };
+  /** Exactly with the optimizers view, which needs two parameters: the walks compared, and the λ of a weight decay to choose from (none: no decay). */
+  optimizers?: { kinds: Optimizer[]; rates: number[]; steps: number; decays?: number[] };
+  /** Exactly with the schedule view: optimizers with their full learning rate to choose from, and the schedules compared. */
+  schedules?: { runs: { kind: Optimizer; rate: number }[]; steps: number; choices: { label: string; schedule: Schedule }[] };
   dataset?: string;
 }
 export type DeepExplorer = NetworkExplorer | ActivationExplorer | SurfaceExplorer;
@@ -89,11 +94,17 @@ export type DeepQuery =
   | { of: 'surface-outcome'; surface: SurfaceSpec; start: number[]; rate: number; steps: number; dataset?: undefined }
   /** 極小值, 極大值 or 鞍點. */
   | { of: 'surface-flat'; surface: SurfaceSpec; at: number[]; dataset?: undefined }
+  /** After so many steps: the loss, or where it is along an axis. */
+  | { of: 'optimized'; surface: SurfaceSpec; start: number[]; optimizer: OptimizerSpec; steps: number; what: 'loss' | number; dataset?: undefined }
+  /** How far step `step` goes along an axis, whichever way. */
+  | { of: 'optimizer-move'; surface: SurfaceSpec; start: number[]; optimizer: OptimizerSpec; step: number; axis: number; dataset?: undefined }
+  /** The learning rate that step `step` uses. */
+  | { of: 'scheduled-rate'; rate: number; schedule: Schedule; step: number; dataset?: undefined }
   | { of: 'updates'; rows: number; batch: number; epochs: number; dataset?: undefined }
   /** The line after the last batch, its loss over every row. */
   | { of: 'batch-end'; x: string; y: string; batches: BatchSpec; what: 'loss' | 'slope' | 'intercept'; dataset: string };
 const DEEP: Record<DeepQuery['of'], 'number' | 'text'> = { neuron: 'number', 'net-output': 'number', 'net-parameters': 'number', 'one-layer': 'number', 'net-right': 'number', separable: 'text', activation: 'number', softmax: 'number', 'scores-loss': 'number',
-  'cross-entropy': 'number', 'mean-squared': 'number', 'surface-at': 'number', 'surface-step': 'number', 'surface-outcome': 'text', 'surface-flat': 'text', updates: 'number', 'batch-end': 'number' };
+  'cross-entropy': 'number', 'mean-squared': 'number', 'surface-at': 'number', 'surface-step': 'number', 'surface-outcome': 'text', 'surface-flat': 'text', optimized: 'number', 'optimizer-move': 'number', 'scheduled-rate': 'number', updates: 'number', 'batch-end': 'number' };
 export const isDeepQuery = (q: { of: string }): q is DeepQuery => Object.hasOwn(DEEP, q.of);
 export const deepShapeOf = (q: DeepQuery) => DEEP[q.of];
 export const OUTCOME_NAMES: Record<Outcome, string> = { settled: '收斂', swinging: '震盪', diverged: '發散', moving: '還在路上' };
@@ -144,6 +155,14 @@ export function deepQueryValue(q: DeepQuery, dataset: (id: string) => MlDataset)
       if (path.length <= q.steps) throw new Error('it is out of control before the last step');
       const last = path[path.length - 1]; return number(q.what === 'loss' ? last.loss : last.at[within(q.what, q.surface.axes.length, 'axis')]);
     }
+    case 'optimized': case 'optimizer-move': {
+      sound([...surfaceProblems(q.surface), ...optimizerProblems(q.optimizer)]); sound(startProblems(q.surface, q.start));
+      const steps = q.of === 'optimized' ? q.steps : q.step; stepsOk(q.optimizer.rate, steps); if (q.of === 'optimizer-move' && steps < 1) throw new Error('steps count from 1');
+      const path = optimize(q.surface, q.start, q.optimizer, steps); if (path.length <= steps) throw new Error('it is out of control before the last step');
+      const last = path[steps]; if (q.of === 'optimized') return number(q.what === 'loss' ? last.loss : last.at[within(q.what, q.surface.axes.length, 'axis')]);
+      const k = within(q.axis, q.surface.axes.length, 'axis'); return number(Math.abs(last.at[k] - path[steps - 1].at[k]));
+    }
+    case 'scheduled-rate': sound(scheduleProblems(q.schedule)); stepsOk(q.rate, q.step); if (q.step < 1) throw new Error('steps count from 1'); return number(q.rate * shareAt(q.schedule, q.step));
     case 'updates': sound(batchProblems({ rate: 1, batch: q.batch, epochs: q.epochs, seed: 0 }, q.rows)); return number(updatesPerEpoch(q.rows, q.batch) * q.epochs);
     case 'batch-end': {
       const pairs = pairsOf(dataset(q.dataset), q.x, q.y); sound(batchProblems(q.batches, pairs.length));
@@ -191,13 +210,29 @@ export function deepExplorerProblems(x: DeepExplorer, dataset: (id: string) => M
     }
   } else {
     const has = (v: SurfaceView) => x.views.includes(v);
-    const drawn = has('slope') || has('path') || has('rates');
+    const rated = has('slope') || has('path') || has('rates'), drawn = rated || has('optimizers') || has('schedule');
     problems.push(...viewsOk(x.views, SURFACE_VIEWS), ...drawn ? named(x.surfaces.map(s => s.label), 'surfaces') : []);
     only(drawn, x.surfaces.length > 0, 'a surface');
-    only(drawn, x.rates.length > 0, 'learning rates');
+    only(rated, x.rates.length > 0, 'learning rates');
     for (const { label, surface, start } of x.surfaces) { const p = surfaceProblems(surface); problems.push(...(p.length ? p : startProblems(surface, start)).map(m => `${label}: ${m}`)); }
     if (new Set(x.rates).size !== x.rates.length || x.rates.some(r => !(r > 0))) problems.push('the learning rates are distinct and above 0');
     if (has('slope') && !x.surfaces.some(s => s.surface.axes.length === 1)) problems.push('the slope view needs a surface of one parameter');
+    only(has('optimizers'), !!x.optimizers, 'optimizers'); only(has('schedule'), !!x.schedules, 'schedules');
+    const walks = (steps: number) => Number.isInteger(steps) && steps >= 1 && steps <= MAX_DESCENT ? [] : [`walks 1…${MAX_DESCENT} steps`];
+    if (x.optimizers) {
+      const { kinds, rates, steps, decays = [] } = x.optimizers;
+      if (x.surfaces.some(s => s.surface.axes.length !== 2)) problems.push('optimizers are compared on a map: two parameters');
+      if (!kinds.length || new Set(kinds).size !== kinds.length) problems.push('compares distinct optimizers');
+      if (!rates.length || new Set(rates).size !== rates.length) problems.push('offers distinct learning rates');
+      if (decays.length === 1 || new Set(decays).size !== decays.length) problems.push('offers two weight decays or more, or none');
+      problems.push(...walks(steps), ...new Set(kinds.flatMap(kind => rates.flatMap(rate => optimizerProblems({ kind, rate })))), ...decays.flatMap(decay => optimizerProblems({ kind: 'sgd', rate: 1, decay })));
+    }
+    if (x.schedules) {
+      const { runs, steps, choices } = x.schedules;
+      if (choices.length < 2) problems.push('compares two schedules or more');
+      if (!runs.length || new Set(runs.map(r => `${r.kind} ${r.rate}`)).size !== runs.length) problems.push('offers distinct optimizers and rates');
+      problems.push(...walks(steps), ...named(choices.map(c => c.label), 'schedules'), ...runs.flatMap(r => optimizerProblems(r)), ...choices.flatMap(c => scheduleProblems(c.schedule)));
+    }
     only(has('batches'), !!x.batches, 'batches');
     only(has('batches') || has('table'), !!d, 'a dataset');
     if (x.batches && d) {

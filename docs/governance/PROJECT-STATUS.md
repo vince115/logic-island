@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `97e6c246`（426／520；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `e4037289`（435／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -19,11 +19,11 @@
 | 區域 | 規劃 | 已實作＝可互動＝已合併＝已部署 | 尚未完成 | 完成% | 缺的引擎與依賴 |
 |---|---|---|---|---|---|
 | 程式與資訊群島（CS） | 160 | 160 | 0 | 100% | —（2026-12-12 結案；限制見 [CS-REGION-CLOSURE](CS-REGION-CLOSURE.md) §4） |
-| AI 人工智慧群島（AI） | 160 | 71 | 89 | 44.4% | DL08 起需 `dl-python`（D-16 已批准，DL-0b）；GEN15 需 sequence-model（GEN-6）；AG：agent trace（需 LLM10）；LLM04 需 DL18；OPS05 需 DL08 |
+| AI 人工智慧群島（AI） | 160 | 80 | 80 | 50.0% | DL13、DL14 本機檢查中；OPS09–OPS12 需 pipeline-diagram；LLM04 需 DL18；OPS15 需 LLM20（D-27）；GEN16 與 AG01 需 LLM10 |
 | 數位設計群島（Design） | 56 | 56 | 0 | 100% | —（2026-12-14 結案；限制見 §2.1） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
 | 系統與雲端工程群島（SYS） | 89 | 84 | 5 | 94.4% | CLD11–CLD15：E43 tf-state、RTO 欄位 |
-| **合計** | **520** | **426** | **94** | **81.9%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
+| **合計** | **520** | **435** | **85** | **83.7%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
 
 ### 島嶼數的計法
 
@@ -38,11 +38,11 @@
 | CS | 管理資訊系統（MIS） | 20／20 | 0 | 全島完成（2026-12-12）；MIS16 標示「待專業人士審閱」（D-19） |
 | AI | AI 基礎（AIF） | 20／20 | 0 | 全島完成 |
 | AI | 機器學習（ML） | 25／25 | 0 | 全島完成，2026-12-14 結案（§2.1） |
-| AI | 深度學習（DL） | 7／25 | DL08–DL25（18） | DL08 起需要 `dl-python`（D-16 2026-12-15 確認批准，DL-0b 實作中） |
-| AI | 大型語言模型（LLM） | 3／25 | 22 | llm-explorer 已備妥；LLM04 需 DL18 |
-| AI | 生成式 AI（GEN） | 12／20 | GEN13–GEN20（8） | GEN09–GEN12 已發布（#246）；GEN13、GEN14 本機完成（批次 120）；GEN15 需 sequence-model（GEN-6） |
+| AI | 深度學習（DL） | 12／25 | DL13–DL25（13） | DL08（#252）、DL09 與 DL10（#258）、DL11 與 DL12（#260）已發布；DL13、DL14 本機檢查中 |
+| AI | 大型語言模型（LLM） | 3／25 | 22 | llm-explorer 已備妥；LLM04 需 DL18。LLM04–LLM09 是 90% 的最後六堂（D-27） |
+| AI | 生成式 AI（GEN） | 15／20 | GEN16–GEN20（5） | GEN13、GEN14（#248）、GEN15（#256）已發布；GEN16 需 LLM10 |
 | AI | AI 代理（AG） | 0／25 | 25 | 缺 agent trace；AG01 需 LLM10 |
-| AI | AI 工程與 MLOps（OPS） | 4／20 | 16 | OPS05 需 DL08 |
+| AI | AI 工程與 MLOps（OPS） | 5／20 | 15 | OPS05 已發布（#255）；OPS06–OPS14 進行中；OPS15 需 LLM20，移到 90% 之後（D-27） |
 | Design | UI 設計（UI） | 15／15 | 0 | 全島完成 |
 | Design | UX 研究（UX） | 15／15 | 0 | 全島完成，2026-12-14 結案（§2.1） |
 | Design | 互動設計（IXD） | 14／14 | 0 | 全島完成 |
@@ -71,7 +71,7 @@
 |---|---|---|
 | 3D 世界與區域地圖 | 部署：首頁世界、`/regions/*`。多區域世界（P8）與 P9.3–P9.8c 視覺升級：合併、旗標關閉 | P9.8c #38；啟用依 `docs/planning/P9_8C_RELEASE_GATE.md`（D-03）。A1-P Preview 被 Vercel SSO 擋住（D-04）。P9 文件 #17、#19 已於 2026-12-10 合併 |
 | 課程導覽與 Sidebar | 部署 | `a8f5917`（2026-11-12）；R6 區域概覽 |
-| 互動實驗引擎 | 部署：program-code、python-code、sql 系列、network-protocol、terminal E1–E42（E41 `cloud`，#159；E42 `terraform`，#242）、web-code W1–W18d、devops-explorer D1–D6、llm-explorer、case-analysis CA1–CA4、CA6–CA11、ml-explorer（ML 島全部，加上 DL 的網路、激活函數與損失曲面）、model-diagram MD1–MD7（MIS04、MIS08 也已用 BPMN，#162）。練習、觀念測驗（#204）與 ML 探索器（#205）在頁面載入完成前停用，新的互動元件一律用共用的 `hydration-gate.tsx` | 缺：DL 的反向傳播與訓練曲線、AG agent trace、CA5（選用）、E42／E43。載入前保護已完成（FIX-LOAD-GATES，#214） |
+| 互動實驗引擎 | 部署：program-code、python-code、sql 系列、network-protocol、terminal E1–E42（E41 `cloud`，#159；E42 `terraform`，#242）、web-code W1–W18d、devops-explorer D1–D6、llm-explorer、case-analysis CA1–CA4、CA6–CA11、ml-explorer（ML 島全部，加上 DL 的網路、激活函數與損失曲面）、model-diagram MD1–MD7（MIS04、MIS08 也已用 BPMN，#162）。練習、觀念測驗（#204）與 ML 探索器（#205）在頁面載入完成前停用，新的互動元件一律用共用的 `hydration-gate.tsx` | 缺：E43、pipeline-diagram、cost-calculator、prompt-lab、AG agent trace、CA5（選用）。載入前保護已完成（FIX-LOAD-GATES，#214） |
 | 學習進度與解鎖 | 部署 | 先修＝編號順序（`curriculum-queue.ts` 的規則）；完成狀態存在瀏覽器 |
 | 試煉與 Exam Engine | 骨架＋互動，**Production 未啟用**（`LOGIC_ISLAND_TRIALS=1` 才建置；Production `/trials` 404） | main 上 53 題可作答；5 個考試（APCS、MOEX、銀行 IT、iPAS AIAP、CCAR-F）皆 `planned` |
 | 題庫發布與模擬考 | 部分在分支上 | 結構檢查、免費練習、自動發布工具在 `origin/trials/mvp`（`8c36677`，未合併，D-05）。私有題庫只在 `../logic-island-private/question-bank` |
@@ -171,6 +171,22 @@
 | #245 | DL06 一次訓練 20 個種子（#243 失敗的根本修正） | 422 | `320df6b` | success | 停用 | 部署後檢查通過；CI 中 DL06 1.8 秒；main 完整 E2E 1,753 通過、0 失敗 |
 | #247 | LEGEND-WRAP：SA06、SA20 在 320 px、文字 200% 時不溢出 | 422 | `d6439bf` | success | 停用 | 部署後檢查通過；main 完整 E2E 1,797 通過、0 失敗 |
 | #246 | GEN09–GEN12（批次 119） | 426 | `97e6c24` | success | 停用 | 部署後檢查通過；main 完整 E2E 1,829 通過、0 失敗；里程碑驗收見 MILESTONE-80 |
+| #241 | MILESTONE-80 結案、到 468 堂的規劃 | 426 | `2699c58` | success | 停用 | —（只有文件）；E2E 1,829 |
+| #248 | GEN13、GEN14（批次 120） | 428 | `15ba8cc` | success | 停用 | 部署後檢查通過；E2E 1,841 |
+| #249 | DL-0b：`dl-python`（D-16） | 428 | `5f5463e` | success | 停用 | —（CI）；E2E 1,841 |
+| #252 | DL08 | 429 | `4900006` | success | 停用 | 部署後檢查通過；E2E 1,849 |
+| #250 | NARROW-200；每堂課的大字測試；GPU-BASELINE-V2 | 429 | `aea8194` | success | 停用 | 部署後檢查通過；E2E 2,651，另有 12 項預期失敗 |
+| #254 | OPS-ENGINES：devops-explorer 的新能力（+0） | 429 | `37c0cd7` | success | 停用 | 部署後檢查通過；E2E 2,651 |
+| #255 | OPS05 | 430 | `f331207` | success | 停用 | 部署後檢查通過；E2E 2,653 |
+| #256 | GEN15（sequence-model） | 431 | `b5735f5` | success | 停用 | 通過（Chromium，桌機與手機尺寸；聲音沒有由人聽過）；E2E 被較新的 main 取代，由下一列涵蓋 |
+| #257 | 完整 E2E 分成 11 組 | 431 | `2dfb62f` | success | 停用 | —（測試）；E2E 2,661 |
+| #259 | CLICK-LOST-B：網頁預覽先留好高度 | 431 | `c68b019` | success | 停用 | 部署後檢查通過；E2E 2,711。FE11 的一個預覽仍會移動 243 px，由 WEBKIT-PREVIEW 修正 |
+| #258 | DL09、DL10（批次 126） | 433 | `60d27a5` | success | 停用 | 部署後檢查通過（56 次造訪，0 缺檔）；E2E 2,723 |
+| #261 | 方案 A（D-27）、D-28、E2E 結果分類 | 433 | `7873c11` | 沒有結果（GitHub 內部錯誤） | 停用 | —（只有文件，沒有部署） |
+| #260 | DL11、DL12（批次 127）；`dl-python` 共用一次載入與隔離檢查 | 435 | `e403728` | success | 停用 | 通過（Chromium，桌機與手機尺寸，8 個探索器）；55 次造訪，0 缺檔；E2E 2,742 通過、1 項失敗（測試問題，TEST-COVERAGE §4） |
+| #263 | MOB13 表格測試的工具問題 | 435 | `4c87611` | 見 GitHub | 停用 | —（只有測試） |
+
+#250 起的 E2E 欄只算真正通過的項目；每次都另有 12 項預期失敗、321 項略過、0 項非預期失敗（[TEST-COVERAGE](TEST-COVERAGE.md) §3.1、§4）。
 
 - 2026-12-11 探測：`/`、`/curriculum`、`/regions/cs`、`/regions/ai`、`/regions/design`、`/regions/web`、`/regions/sys` 皆 200；`/trials` 404（旗標關，符合預期）。`45e0ef9` 的 gates 與 Vercel 都是 success。
 

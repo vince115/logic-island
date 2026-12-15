@@ -20,6 +20,18 @@ export const engineOf = (page: Page) => page.context().browser()?.browserType().
  */
 export const drawn = (page: Page) => page.evaluate(async () => { for (let frame = 0; frame < 2; frame++) await new Promise(next => requestAnimationFrame(next)); });
 
+/**
+ * Adds a style sheet to the page and returns once the page is drawn with it. Not page.addStyleTag: while that waits, it
+ * takes every console error that names the Content Security Policy for its own and throws, so on a lesson whose example
+ * logs a blocked picture on purpose (MOB13) it gave up at random. Here the page says whether it took the sheet: one that
+ * its policy blocks has none.
+ */
+export async function addStyle(page: Page, css: string) {
+  const taken = await page.evaluate(css => { const style = document.createElement('style'); style.textContent = css; document.head.append(style); return style.sheet !== null; }, css);
+  expect(taken, 'the page took the style sheet').toBe(true);
+  await drawn(page);
+}
+
 /** Printable characters of the US layout: Playwright's own keyboard sends these as real key events in every engine. */
 const US_PRINTABLE = /^[\x20-\x7e]$/;
 

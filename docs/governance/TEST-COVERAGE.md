@@ -1,6 +1,6 @@
 # 測試覆蓋矩陣（TEST-COVERAGE）
 
-> 更新日期：2026-12-14（Asia/Taipei）｜維護者：Project Coordinator｜依據：`.github/workflows/`、GitHub Actions 的實際執行、[CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md)、[TESTING_STATUS](../handoff/TESTING_STATUS.md)。
+> 更新日期：2026-12-15（Asia/Taipei）｜維護者：Project Coordinator｜依據：`.github/workflows/`、GitHub Actions 的實際執行、[CROSS_BROWSER_ACCEPTANCE](../planning/CROSS_BROWSER_ACCEPTANCE.md)、[TESTING_STATUS](../handoff/TESTING_STATUS.md)。
 >
 > **`gates` 通過只代表第 1 層通過。** 各層的結果分開講，不互相代替；`cancelled`、`skipped`、沒有執行都不是通過。
 
@@ -8,7 +8,7 @@
 
 | 層 | 何時執行 | 擋合併 | 內容 | 沒有涵蓋 |
 |---|---|---|---|---|
-| 1. PR gates（`trials-ci` → `gates`） | 每個 PR、每次 main 更新 | **是**（唯一的必要檢查） | `verify`：型別、ESLint、題庫防護與洩漏檢查、正式建置、路由探測；`unit`：全部單元與 DOM 測試；`programs`：課程四語言程式；`webcode`：網頁課程在 Chromium 的判定；`ml-python`：科學 Python 程式 | 課程頁在瀏覽器裡的操作、版面、3D、其他瀏覽器 |
+| 1. PR gates（`trials-ci` → `gates`） | 每個 PR、每次 main 更新 | **是**（唯一的必要檢查） | `verify`：型別、ESLint、題庫防護與洩漏檢查、正式建置、路由探測；`unit`：全部單元與 DOM 測試；`programs`：課程四語言程式；`webcode`：網頁課程在 Chromium 的判定；`ml-python`：科學 Python 程式；`dl-python`：PyTorch 程式（CPU 版，#249 起） | 課程頁在瀏覽器裡的操作、版面、3D、其他瀏覽器 |
 | 2. Main Full E2E（`e2e`） | 每次 main 更新 | 否 | `e2e/` 全部，桌機與手機尺寸，Chromium，旗標與正式站相同（全關） | 旗標開啟的功能（測試自行略過）、其他瀏覽器 |
 | 3. 開發者本機 E2E | 開 PR 前，由負責的工作線 | 否（交接訊息要附結果） | 與自己改動相關的 spec，或全套 | 同第 2 層 |
 | 4. 跨瀏覽器 | 手動，依 CROSS_BROWSER_ACCEPTANCE；新增互動引擎時必做 | 否 | Playwright 的 Firefox 與 WebKit：代表性課程、建圖、3D 首頁、導覽 | **不是 Safari，也不是 iPhone 真機** |
@@ -29,7 +29,7 @@
 | WebKit 的控制項高度 | 沒有 | 沒有 | 4（FIX-SELECT 的防回歸測試見該 PR） |
 | 旗標關閉中的功能（試煉、P9、在線人口） | 部分 | 略過 | 3（負責的工作線在本機開旗標執行） |
 
-第 1 層沒有放入完整 E2E 的原因：單次約 20 分鐘、8 台機器，放進每個 PR 會抵消 GOV-CI-01 的改善。
+第 1 層沒有放入完整 E2E 的原因：單次約 25 分鐘、11 台機器，放進每個 PR 會抵消 GOV-CI-01 的改善。
 
 ## 3. Main Full E2E 的規則
 
@@ -43,6 +43,28 @@
 | 測試的時機或寫法問題 | 修測試的等待與量測契約；不增加 retry、不放寬誤差、不略過 |
 | 環境問題（機器太慢、下載失敗） | 記在 §4，附證據；同一項連續出現就要處理 |
 | `cancelled`／沒有執行 | 視為沒有結果，等最新的 main 跑完 |
+
+### 3.1 結果分四類，不合併計算（使用者 2026-12-15）
+
+Playwright 印出的 `passed` 包含**預期失敗**（`test.fail`：缺陷還在，所以那一項確實失敗）。回報時讀各組的 `report.json` 分開寫：通過、預期失敗、略過、非預期失敗。#250 起的六次都已重新分類（§4）。
+
+**預期失敗 12 項**：FE09–FE13、FE15 各在桌機與手機，320 px、文字 200% 時頁面水平捲動。這是**未解決的缺陷**，不算驗收完成。修好的同一個 PR 要移除 `e2e/large-text.spec.ts` 的 `UX_EDITORS` 標記（FE-NARROW）。
+
+**略過 321 項**（`c68b019a` 與 `60d27a5b` 的報告相同，每一項都有寫明原因）：
+
+| 原因 | 項數 | 測試檔 | 開啟或發布之前 |
+|---|---|---|---|
+| 要以 `LOGIC_ISLAND_P9_PROTOTYPE=1` 建置 | 96 | `p9-prototype`、`p9-continuity`、`island-interactions` | D-03 |
+| 再加上 `LOGIC_ISLAND_P9_SHARED_CANVAS=1` | 18 | `p9-shared-canvas` | D-03 |
+| 要以 `LOGIC_ISLAND_REGIONAL_WORLD=1` 建置 | 93 | `regional-world`、`world-topology`、`map-labels`、`island-interactions` | D-03 |
+| 要以 `LOGIC_ISLAND_TRIALS=1` 建置（其中 2 項也要區域世界） | 16 | `trials`、`trials-history` | D-05 |
+| 要用試煉的測試資料建置（`CCARF_FIXTURE`、`IPAS_FIXTURE` 各 12，`RETIREMENT_FIXTURE`、`PAPER_POLICY_FIXTURE` 各 6） | 36 | `trials-ccarf-mock`、`trials-ipas-mock`、`trials-fixed-paper-retirement`、`trials-paper-policy` | D-05 |
+| 要以 `LOGIC_ISLAND_NETWORK_PREVIEW=1` 建置 | 6 | `network-protocol` | 該預覽頁開啟時 |
+| **小計：需要特殊版本** | **265** | | |
+| 只適用桌機或手機其中一種（觸控、滑鼠、鍵盤、寬度），或同一份資料跑一次就夠 | **56** | `candidate-integration`、`hex-camera`、`islands-*` 等 | 正常，維持原狀 |
+
+- 這 265 項**沒有經過瀏覽器驗證**。`trials-ci` 的 `verify` 會以試煉與區域世界的旗標建置並探測路由，但不執行這些瀏覽器測試。
+- **D-28**：開啟任何一個旗標之前，要先以那個版本執行上表對應的測試，結果寫進那個 PR；沒有執行就不開啟。現在不需要開啟。
 
 ## 4. Main Full E2E 的已知失敗（不在這張表上的都是新的）
 
@@ -95,10 +117,22 @@
 | `6383a4a` | 1,519 | **0** | — |
 | `3c47b08` | 1,667 | **0** | —（#239 加入每一堂課的清單測試） |
 | `d34d6ec` | 1,731 | **0** | — |
+| `ad09639`、`c45f06f`、`58ae349`／`320df6b`、`d6439bf`、`97e6c24` | 1,731、1,733、各 1,753、1,797、1,829 | **0** | — |
+| `2699c58` | 1,829 | **0** | — |
+| `15ba8cc`、`5f5463e` | 各 1,841 | **0** | — |
+| `4900006` | 1,849 | **0** | — |
+| `aea8194`、`37c0cd7` | 各 2,651 | **0** | #250 起每一堂課都測 320 px、文字 200%；另有 12 項預期失敗（§3.1），以下各列相同 |
+| `f331207` | 2,653 | **0** | — |
+| `b5735f5` | — | — | 被較新的 main 取代而取消，沒有結果；內容由下一列涵蓋 |
+| `2dfb62f` | 2,661 | **0** | — |
+| `c68b019` | 2,711 | **0** | — |
+| `60d27a5` | 2,723 | **0** | — |
+| `7873c11` | — | — | GitHub Actions 內部錯誤，所有執行中的工作同時中斷，沒有結果；這個版本只有文件 |
+| `e403728` | 2,742 | 1 | `steady-notes.spec.ts:145`「底部的說明出現與消失」（桌機）。**測試問題，已重現證實**：測試先看說明是否出現，再另外停住它的一秒動畫，動畫可能剛好在兩步之間結束。在兩步之間加 1.2 秒，舊寫法 4 次失敗 4 次，症狀相同；改成同一步完成後 4 次都通過。網站沒有改 |
 
-最近幾次都另有 321 項依設定略過（例如只在特定瀏覽器或尺寸執行的測試），不算通過。
+每次都另有 321 項略過，原因見 §3.1，不算通過。
 
-執行時間 17–40 分（8 份並行，最慢的一份決定）。
+執行時間由最慢的一組決定：#250 加入全部課程的大字測試後最慢 37–43 分；#257 分成 11 組後 23–25 分。
 
 第三次試跑（`7299769`，內容等於 main `52b0e39`，2026-12-12）：964 通過、7 失敗。
 
@@ -117,11 +151,11 @@
 | 層 | 在哪裡 | 內容 |
 |---|---|---|
 | 功能 | GitHub CI | 模型載入、相機、旋轉、重繪、互動；旋轉的時間與角度以固定的時間間隔驗證，不依賴 GPU |
-| 效能 | Mac 的 GPU（參考機 Mac mini M1 16 GB） | FPS ≥ 50、旋轉誤差 ≤ 5%；速度 −30% 與 +40% 必須被抓到；沒有 GPU 就失敗，不略過 |
+| 效能 | Mac 的 GPU（參考機 Mac mini M6 32 GB，[GPU_BASELINE_V2](../planning/GPU_BASELINE_V2.md)，D-24） | FPS ≥ 50、旋轉誤差 ≤ 5%；速度 −30% 與 +40% 必須被抓到；沒有 GPU 就失敗，不略過 |
 
 PR 涉及 3D 渲染、模型、相機、動畫或效能時，必須附對應 commit SHA 的紀錄，Coordinator 才能合併：硬體與 OS、瀏覽器版本、視窗與 DPR、場景與模型、暖機與量測時間、平均 FPS、每格時間的中位數與 P95、掉格、draw calls、旋轉與重繪結果。手機另外建立自己的基準。
 
-第一份紀錄是 #217 的 `4dff2bb3`：桌機與手機設定都是每秒 6.00°、60 格、沒有掉格。**量測的電腦是 Apple M6、32 GB，不是指定的參考機 Mac mini M1 16 GB**，所以不能證明 M1 也達到 50 FPS；在 M1 上的基準還沒有量。
+第一份紀錄是 #217 的 `4dff2bb3`：桌機與手機設定都是每秒 6.00°、60 格、沒有掉格。量測的電腦是 Apple M6、32 GB，D-24 之後就是參考機。原本指定的 Mac mini M1 16 GB **從來沒有量過**，所以不能宣稱 M1 也達到 50 FPS。
 
 ## 6. 正式站的驗收成本
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DL01 } from '@/content/curriculum/content/DL01';
 import { DL02 } from '@/content/curriculum/content/DL02';
 import { DL03 } from '@/content/curriculum/content/DL03';
+import { DL11 } from '@/content/curriculum/content/DL11';
 import type { MlDataset } from '@/lib/ml/data';
 import { deepExplorerProblems, deepQueryValue, deepShapeOf, isDeepQuery, throughLayers, type ActivationExplorer, type DeepExplorer, type DeepQuery, type NetworkExplorer, type SurfaceExplorer } from '@/lib/ml/deep';
 import { mlQueryValue } from '@/lib/ml/lesson';
@@ -69,9 +70,9 @@ describe('deepQueryValue', () => {
 });
 
 describe('deepExplorerProblems', () => {
-  const all = [DL01, DL02, DL03].flatMap(l => l.ml!.explorers) as DeepExplorer[], problems = (x: DeepExplorer) => deepExplorerProblems(x, dataset).join('\n');
+  const all = [DL01, DL02, DL03, DL11].flatMap(l => l.ml!.explorers) as DeepExplorer[], problems = (x: DeepExplorer) => deepExplorerProblems(x, dataset).join('\n');
   const of = <T extends DeepExplorer>(id: string, over: Partial<T> = {}) => ({ ...all.find(x => x.id === id) as T, ...over });
-  it('accepts every explorer of DL01–DL03', () => { expect(all.length).toBeGreaterThan(10); for (const x of all) expect(problems(x), x.id).toBe(''); });
+  it('accepts every explorer of DL01–DL03 and DL11', () => { expect(all.length).toBeGreaterThan(10); for (const x of all) expect(problems(x), x.id).toBe(''); });
   it.each<[string, DeepExplorer, RegExp]>([
     ['a view twice', of<NetworkExplorer>('dl01-x-cafe', { views: ['forward', 'forward'] }), /distinct views/],
     ['an unknown dataset', of<NetworkExplorer>('dl01-x-neuron', { dataset: 'none' }), /no dataset none/],
@@ -87,5 +88,13 @@ describe('deepExplorerProblems', () => {
     ['a slope view of two parameters', of<SurfaceExplorer>('dl03-x-valley', { views: ['slope'] }), /one parameter/],
     ['a rate twice', of<SurfaceExplorer>('dl03-x-slope', { rates: [0.1, 0.1] }), /distinct and above 0/],
     ['a batch above the rows', of<SurfaceExplorer>('dl03-x-batches', { batches: { x: 'wind', y: 'minutes', sizes: [65], rates: [0.05], epochs: 1, seed: 1 } }), /1…64 rows/],
+    ['optimizers without their view', of<SurfaceExplorer>('dl11-x-walks', { views: ['schedule'] }), /optimizers exactly when/],
+    ['optimizers on a curve', of<SurfaceExplorer>('dl11-x-walks', { surfaces: [{ label: '曲線', surface: bowl, start: [0] }] }), /two parameters/],
+    ['an optimizer twice', of<SurfaceExplorer>('dl11-x-walks', { optimizers: { kinds: ['sgd', 'sgd'], rates: [0.1], steps: 5 } }), /distinct optimizers/],
+    ['one weight decay to choose from', of<SurfaceExplorer>('dl11-x-walks', { optimizers: { kinds: ['sgd'], rates: [0.1], steps: 5, decays: [0.1] } }), /two weight decays/],
+    ['a decay below 0', of<SurfaceExplorer>('dl11-x-walks', { optimizers: { kinds: ['sgd'], rates: [0.1], steps: 5, decays: [0, -1] } }), /./],
+    ['no steps', of<SurfaceExplorer>('dl11-x-walks', { optimizers: { kinds: ['sgd'], rates: [0.1], steps: 0 } }), /walks 1…/],
+    ['one schedule', of<SurfaceExplorer>('dl11-x-schedule', { schedules: { runs: [{ kind: 'sgd', rate: 0.1 }], steps: 5, choices: [{ label: '固定', schedule: { kind: 'constant' } }] } }), /two schedules/],
+    ['a run twice', of<SurfaceExplorer>('dl11-x-schedule', { schedules: { ...(all.find(x => x.id === 'dl11-x-schedule') as SurfaceExplorer).schedules!, runs: [1, 2].map(() => ({ kind: 'sgd' as const, rate: 0.1 })) } }), /distinct optimizers and rates/],
   ])('reports %s', (_, x, message) => { expect(problems(x)).toMatch(message); });
 });

@@ -41,6 +41,10 @@ export function log(x: number): number {
   return k * LN2_HI + (2 * f * s + k * LN2_LO);
 }
 
+export const HALF_PI = 1.5707963267948966;
+/** sin(x) for 0 ≤ x ≤ π/2, by its Taylor series. */
+export const sine = (x: number) => { let term = x, sum = x; for (let k = 1; k < 14; k++) { term = -term * x * x / ((2 * k) * (2 * k + 1)); sum += term; } return sum; };
+
 const LN10 = 2.302585092994046;
 export const log10 = (x: number) => log(x) / LN10;
 

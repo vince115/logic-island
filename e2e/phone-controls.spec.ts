@@ -50,6 +50,8 @@ const LESSONS = [
   'DL07', // training explorer: starts, layer sizes, clipping
   'DL08', // graph and backpropagation explorers beside PyTorch
   'DL09', // a training with validation rows beside PyTorch
+  'DL11', // the surface explorer's optimizers and schedules
+  'DL12', // weight decay, dropout and patience; normalization
   'GEN03', // latent explorer
   'GEN04', // duel explorer
   'GEN05', // diffusion explorer
