@@ -1,7 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '../src/content/curriculum';
 import { hasCapability } from '../src/content/curriculum/schema';
-import { expectedOpsAnswer, OPS_FIELDS } from '../src/lib/ops/check';
+import { expectedOpsAnswer, opsFields, type OpsAnswer } from '../src/lib/ops/check';
 import { lessonNavigation } from '../src/content/world/navigation';
 
 /*
@@ -135,8 +135,8 @@ test('備份與複寫練習：答案由模擬器算出；錯的答案得到提�
   await page.goto(`/curriculum/${opsLesson!.slug}`);
   for (const e of content(opsLesson!.lessonId).ops!.exercises) {
     const article = page.getByRole('article', { name: e.title });
-    const fill = async (answer: Record<string, number>) => {
-      for (const [k, v] of Object.entries(answer)) await article.getByLabel(OPS_FIELDS[e.task][k]).fill(String(v));
+    const fill = async (answer: OpsAnswer) => {
+      for (const [k, v] of Object.entries(answer)) await article.getByLabel(opsFields(e)[k]).fill(String(v));
     };
     await fill(e.mistakes[0].answer);
     await article.getByRole('button', { name: '檢查答案' }).click();
