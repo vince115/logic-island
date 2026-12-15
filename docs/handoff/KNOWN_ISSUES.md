@@ -52,11 +52,39 @@
 | P1-40 | （2026-12-08，跨瀏覽器驗收發現；**2026-12-12 已由 FIX-FOCUS 修正**，見 `docs/planning/CROSS_BROWSER_ACCEPTANCE.md` §8）web-code 的焦點檢查在 WebKit（Safari 與所有 iOS 瀏覽器）把正確的答案判為不通過：檢查在不透明來源的沙箱 iframe 裡以 `element.focus()` 模擬 Tab 與點按，WebKit 不讓這種 iframe 在沒有使用者手勢時取得焦點（點按後約 1 秒內才可以），`focus` 檢查讀到「目前沒有元素取得焦點」。Playwright 的 WebKit 對 Production `b9aeed6`：17 堂課的練習（IXD04、IXD05、IXD08、IXD09、IXD14、WEB13、WEB15、FE01、FE07、FE12、FE13、FE15、RWD11、RWD12、MOB02、MOB05、MOB11）與 IXD 的進階片段、挑戰在桌機與手機都失敗；引擎層級 22 項失敗中 20 項是這個原因。見 `docs/planning/CROSS_BROWSER_ACCEPTANCE.md` §4.4 | 修正前，學習者在 Safari／iOS 上做這些練習會卡住（Firefox 也有同樣的問題，修正時才發現）。修法：在檢查的執行環境維護「虛擬焦點」（harness 記錄 Tab、點按與輸入讓哪個元素取得焦點，只在 `document.activeElement` 沒有跟上時使用），**不放寬沙箱**、不加 `allow-same-origin`；改的是 web-code 的檢查引擎，要另開任務，修好後在 WebKit 重跑 §4.2、§4.3。驗證用的是 Playwright 的 WebKit 與 Firefox，真正的 Safari 與 iPhone 還沒有測 |
 | P1-41 | （2026-12-15，**已修正**，WEBKIT-PREVIEW，`fix/webkit-preview`，PR 待合併；iOS 27.2 模擬器的 Mobile Safari 確認過，**未在實機驗證**）**在 WebKit 裡，網頁預覽看不到程式的錯誤訊息**：只顯示 `Uncaught Script error.`，沒有種類、訊息與行號。<br>**原因是 WebKit 瀏覽器的規則**：它要先確認頁面可以讀取腳本的網址，才說出錯誤；用 `srcdoc` 放進框架的頁面，網址是 `about:srcdoc`，WebKit 一律當成不能讀。用不含本站程式的小頁面重現，和沙盒、測試環境無關。模組只有載入當下的錯誤例外，計時器與點擊裡的錯誤一樣被隱藏，所以原本寫「TypeScript 檔的錯誤在 WebKit 也完整」並不對。 | **影響範圍**：有程式的預覽都會遇到，共 62 堂 398 個（一般 `.js`／`.ts` 檔 50 堂 286 個，模組 12 堂 112 個），學習者自己寫錯時也是。打開課程就看得到的有 4 個：`web08-too-early`、`web08-x-debug`、`web15-x-launch`、`fe02-x-find`。<br>**修正**：會隱藏錯誤的瀏覽器，改用 `data:` 網址把同一份頁面放進框架（`src/lib/webcode/frame-page.ts`）。看到的是瀏覽器自己的訊息與行號，沒有用 try/catch 拼出來。測試與數字見 [TESTING_STATUS](TESTING_STATUS.md) 的 WEBKIT-PREVIEW |
 | P1-42 | （2026-12-15，**已修正**，WEBKIT-PREVIEW，同上；iOS 27.2 模擬器的 Mobile Safari 確認過，**未在實機驗證**）**FE12 的兩個範例在 WebKit 測試跑不完**：`fe12-ex-coupon` 2 個、`fe12-ex-reviews` 1 個「沒有跑完」。<br>**原因是 WebKit 瀏覽器的規則加上我們的做法**：框架不在畫面裡時，WebKit 讓一個接一個的計時器從第 11 個起，每個等 1,000 ms（在畫面裡是 30 ms）。測試的每一步都用一個 0 ms 的計時器，等兩三次就用完 2,000 ms。模擬伺服器其實有回應，只是還沒輪到它。用不含本站程式的小頁面重現；Chromium 與 Firefox 不會這樣。 | **更正**：這裡原本寫「視窗高 800 px 與 9,000 px 結果相同，所以不是預覽不在畫面裡時被放慢」，這個判斷是錯的。<br>**修正**：測試執行時，步驟之間改用訊息（`MessageChannel`）接續，WebKit 不會放慢它。2,000 ms 與 4,000 ms 的上限都沒有改。「等不到的東西」也改用同樣的方式等，所以在 WebKit 仍然說得出真正的原因，不會寫成「沒有跑完」 |
-| P1-43 | （2026-12-15，CLICK-LOST-B 的完整檢查時發現，**既有的失敗，未修正，不是已通過**）**`e2e/webcode-lessons.spec.ts` 在 WebKit 與 Firefox 有測試失敗**。main `37c0cd72` 與 `fix/preview-heights`（`18ce1f2f`）各跑一次，失敗的項目相同。<br>WebKit，手機與桌機都失敗的 7 項：「網頁課的練習（WEB02）：只用鍵盤也能操作…」（焦點不在「執行」）；「RWD10 響應式圖片與媒體：每個練習的起始內容未通過，填入參考解答後全部通過」（`rwd10-ex-sizes`）；「互動設計島綜合專題（IXD14）：五個關卡…」、「設計系統島綜合專題（DSY12）：五個關卡…」、「UX 研究島綜合專題（UX15）：五個關卡…」、「UI 設計島綜合專題（UI15）：五個關卡…」（焦點不在「重來」）；「UI 課的強制狀態（UI12 一個按鈕的五種狀態）…」（「預設」沒有選取）。<br>只有手機 WebKit 失敗的 1 項：「行動課的 Service Worker（MOB09）…」（按不到預覽裡的「店家資訊」）。<br>Firefox 桌機 2 項，各重複 3 次：「WEB03 文字、連結、圖片與媒體：每個練習的起始內容未通過，填入參考解答後全部通過」（字幕檔的主控台錯誤；兩邊都 3 次失敗）；「RWD11 響應式導覽與表格：每個練習的起始內容未通過，填入參考解答後全部通過」（`rwd11-ex-reflow`；main 失敗 2 次，分支 3 次） | 這份測試在 CI 只用 Chromium 跑，Chromium 全部通過。**原因還沒查**：還沒有分清楚是課程、瀏覽器還是測試的問題，未在實機驗證。WEBKIT-PREVIEW（2026-12-15）修正 P1-41、P1-42 之後重跑，失敗的項目相同，所以不是那兩個原因 |
-| P1-44 | （2026-12-15，WEBKIT-PREVIEW 的沙盒隔離實測時確認；**既有的限制，未修正**，main 就是這樣，`srcdoc` 與 `data:` 兩種頁面相同）**網頁預覽與檢查的框架，有三條路仍然可以向外送出要求**：<br>1. **框架自己換網址**：程式寫 `location = '…'`、插入 `<meta http-equiv="refresh">`，或繞過 harness 的連結點擊，框架就會連到那個網址。CSP 管不到框架自己的導覽，沙盒也沒有這個開關。課程頁留在原處，不會開新視窗。<br>2. **寫在 `<head>` 之前的 `<script>`**：它在頁面的 CSP 生效之前執行，可以載入外部檔案。<br>3. **WebRTC**：`RTCPeerConnection` 可以向指定的 STUN 位址送出封包（Chromium、WebKit）。頁面的 CSP 管不到它。Firefox 在測試裡連對照組也沒有送出，不能下結論。 | **送得出去的只有學習者自己寫的內容**：框架讀不到課程頁、Cookie 與任何儲存，網站也不儲存或分享學習者的程式，所以沒有本站或別人的資料可送。<br>依據：`tests/support/webcode-isolation.ts` 的「known limits」，兩種頁面在 Chromium、WebKit、Firefox 的結果相同。<br>第 2 項可以把 CSP 放到文件最前面來關閉；第 1、3 項要另外評估。**都要另開一項處理，不在 WEBKIT-PREVIEW 裡** |
+| P1-43 | （2026-12-15，CLICK-LOST-B 的完整檢查時發現，**既有的失敗，未修正，不是已通過**）**`e2e/webcode-lessons.spec.ts` 在 WebKit 與 Firefox 有測試失敗**。main `37c0cd72` 與 `fix/preview-heights`（`18ce1f2f`）各跑一次，失敗的項目相同。<br>WebKit，手機與桌機都失敗的 7 項：「網頁課的練習（WEB02）：只用鍵盤也能操作…」（焦點不在「執行」）；「RWD10 響應式圖片與媒體：每個練習的起始內容未通過，填入參考解答後全部通過」（`rwd10-ex-sizes`）；「互動設計島綜合專題（IXD14）：五個關卡…」、「設計系統島綜合專題（DSY12）：五個關卡…」、「UX 研究島綜合專題（UX15）：五個關卡…」、「UI 設計島綜合專題（UI15）：五個關卡…」（焦點不在「重來」）；「UI 課的強制狀態（UI12 一個按鈕的五種狀態）…」（「預設」沒有選取）。<br>只有手機 WebKit 失敗的 1 項：「行動課的 Service Worker（MOB09）…」（按不到預覽裡的「店家資訊」）。<br>Firefox 桌機 2 項，各重複 3 次：「WEB03 文字、連結、圖片與媒體：每個練習的起始內容未通過，填入參考解答後全部通過」（字幕檔的主控台錯誤；兩邊都 3 次失敗）；「RWD11 響應式導覽與表格：每個練習的起始內容未通過，填入參考解答後全部通過」（`rwd11-ex-reflow`；main 失敗 2 次，分支 3 次） | 這份測試在 CI 只用 Chromium 跑，Chromium 全部通過。**原因還沒查**：還沒有分清楚是課程、瀏覽器還是測試的問題，未在實機驗證。WEBKIT-PREVIEW（2026-12-15）修正 P1-41、P1-42 之後重跑，失敗的項目相同，所以不是那兩個原因。P1-44（2026-12-16）修正後再跑，WebKit 失敗的項目相同。<br>**另外一項與電腦的負載有關**：Firefox 的 `preview-errors.spec.ts`「學習者自己寫的測試停不下來時…」，電腦忙的時候，永遠等不到結果的測試會先碰到 2 秒的真實時間上限，訊息變成「still running after 2000 ms of real time」。測試照樣停掉，下一個也照跑，只是說明的原因不同。單獨跑 6 次都通過；同時開 10 個瀏覽器時，沒有 P1-44 修正與有修正的建置各跑 40 次，都失敗 4 次。未修正 |
+| P1-44 | （2026-12-15 發現；2026-12-16 `fix/preview-network` **兩條路已擋住，WebRTC 與預先連線仍擋不住**，PR 待合併；**未在實機驗證**）**網頁預覽與檢查的框架，有幾條路可以向外連線**：<br>1. **框架自己換網址**（`location = '…'`、refresh、繞過 harness 的連結）：**已擋住**。有網頁預覽的課程頁加上 `frame-src data:`。外面的網址不會載入，課程頁留在原處；Chromium 的預覽變成空白，再按「執行」或「重設」就恢復。<br>2. **寫在 `<head>` 之前的程式**：**已擋住**。頁面的 CSP 放到任何會執行或載入的東西之前（`pageFront`）。<br>3. **WebRTC：擋不住，而且能送出任意文字**（原本只寫「送出 STUN 封包」，低估了）。詳見下方〈P1-44 的 WebRTC 評估〉。<br>4. **預先連線：擋不住**（這次新發現）。`preconnect` 在 WebKit 與 Firefox 會建立空的 TCP 連線，沒有 HTTP 請求；`dns-prefetch` 在 Firefox 會送出 DNS 查詢，主機名稱可以夾帶文字。Chromium 在這台電腦上連一般頁面都沒有動作，WebKit 的 DNS 查詢測不到，這兩格不能下結論。 | **送得出去的只有學習者自己寫的內容，以及連線本身的 IP 位址**：頁面本身與它做出來的每一種文件，都讀不到課程頁、Cookie 與任何儲存；網站也不儲存或分享學習者的程式，所以沒有本站或別人的資料可送。**文件與頁面都不能寫成「完全不能連線」。**<br>依據：`tests/support/webcode-isolation.ts`（CI 用 Chromium 跑；WebKit、Firefox 在本機用 `e2e/preview-isolation.spec.ts` 跑），判斷的標準是外部伺服器收到什麼。每一組都有對照組：沒有沙盒與規則時，同樣的嘗試必須送得出去。 |
 | P1-13 | 燈塔／碼頭說明只能透過 3D 點擊觸發，鍵盤與螢幕閱讀器無對應入口 | 教材入口（工坊→`/learn`）在側欄有等價連結；說明內容屬補充資訊。若要完整等價，需在側欄或清單補說明，屬後續決定 |
 | P1-09 | 原型基礎島 catalogEntry=/learn；Blender Workshop metadata route=/learn | 不存在「基礎程式島專屬課程」路由。人工確認 lighthouse／learn／entry 的產品行為，不能自創教材或錯導所有點擊 |
 | P1-10 | .gitignore 不排除 .env*、沒有二進位策略 | 當前無秘密 env 檔，但未來建立 Git 前要審查 ignore／LFS／來源歸屬；不要把1.2G node_modules、298M .next 或整個 Codex folder 放入版控 |
+
+### P1-44 的 WebRTC 評估（2026-12-16）
+
+**送得出去什麼。** 封閉的預覽框架可以用 `RTCPeerConnection` 指定任何 STUN／TURN 伺服器。用一個最小的 TURN 伺服器實測：頁面把文字放進 TURN 的使用者名稱，伺服器一次就收到 417 個字，可以重複送。對方也看得到連線的 IP 位址。用 DataChannel 雙向傳輸沒有測，應視為做得到。內容只能是學習者自己寫的：頁面讀不到本站與別人的資料。
+
+Playwright 1.64.1 的瀏覽器，`srcdoc` 與 `data:` 兩種頁面結果相同：
+
+| 做法 | Chromium | WebKit | Firefox |
+|---|---|---|---|
+| 現在的預覽 | 文字送出 | 文字送出 | 文字送出 |
+| 頁面的 CSP 加 `webrtc 'block'` | 文字送出（不認得這個指令） | 文字送出（同左） | 文字送出（同左） |
+| harness 拿掉 `RTCPeerConnection` | 沒有送出 | 沒有送出 | 沒有送出 |
+| 同上，頁面再自己建一個 `srcdoc` 子框架 | 文字送出 | 文字送出 | 文字送出 |
+
+Firefox 要允許連到本機位址（`media.peerconnection.ice.loopback`）才測得到。之前的紀錄「Firefox 不能下結論」是這個原因，連到外面的位址沒有這個限制。
+
+**可以怎麼緩解，漏洞在哪裡：**
+
+| 做法 | 漏洞或代價 |
+|---|---|
+| `webrtc 'block'` | 規格有，三種瀏覽器都還沒有實作。將來有瀏覽器支援時，加上去就能用 |
+| harness 拿掉建構子 | 子框架、或框架自己換成的 `data:` 頁面，都有全新的一份。只能防無心使用，不能寫成已擋住 |
+| 不准頁面建立子框架 | CSP 的 `frame-src` 管不到 `srcdoc`；`data:` 是 WebKit 顯示預覽的方式，不能拿掉 |
+| 預覽不執行 JavaScript | 唯一完全有效的做法，但 95 堂網頁課的互動與檢查都會失去作用 |
+
+**目前的決定**：列為已知限制，不加擋不住的做法。`tests/support/webcode-isolation.ts` 的「known limits」寫死每種瀏覽器的預期值，將來瀏覽器的行為改變時測試會失敗，就知道要回來更新。
+
+**什麼情況要重新評估**：網站開始儲存、分享或顯示別人寫的程式；預覽框架拿得到任何本站資料；或瀏覽器支援 `webrtc 'block'`。
 
 ## P2：可延後但需有記錄
 

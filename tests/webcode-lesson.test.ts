@@ -46,6 +46,21 @@ describe('webDocument', () => {
     expect(webDocument({ html: '<body><p>x</p></body>' }, 'n').startsWith('<head><meta data-li-harness')).toBe(true);
     expect(webDocument({ html: '<!doctype html><p>x</p>' }, 'n').startsWith('<!doctype html><head><meta data-li-harness')).toBe(true);
   });
+  it('lets nothing but plain markup stand before the policy (P1-44): it holds for what comes after it only', () => {
+    const before = (html: string) => { const doc = webDocument({ html: `${html}<script>go()</script></body></html>` }, 'n'); return doc.slice(0, doc.indexOf('<meta data-li-harness')); };
+    // A page as one writes it: right behind its <head>, whatever plain markup comes first.
+    for (const html of ['<!DOCTYPE html><html><head>', '<!-- a -->\n<!doctype html>\r\n<!-- <p> -->\n<html lang="zh-Hant" class=a>\n\t<head data-a=\'b\'>', '<html>\n<head>'])
+      expect(before(html), html).toBe(html);
+    // Without a <head> there it opens one.
+    for (const html of ['<!DOCTYPE html>\n<html>\n', '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">'])
+      expect(before(`${html}<body>`), html).toBe(`${html}<head>`);
+    // Anything else stays behind it: what runs or loads, what ends the head, and what only looks like a comment or a tag.
+    const rest: [plain: string, then: string][] = [['<!DOCTYPE html><html>', '<script>early()</script><head>'], ['', '<img src="a"><!DOCTYPE html><html><head>'], ['<!DOCTYPE html>', '</p><html><head>'],
+      ['<!DOCTYPE html><html><!-- <head> -->', '<script>early()</script><head>'], ['<!DOCTYPE html>', '<!--><script>early()</script>--><html><head>'], ['<!DOCTYPE html>', '<!-- a --!><script>early()</script>--><html><head>'],
+      ['<!DOCTYPE html>', '<?a ><html><head>'], ['<!DOCTYPE html>', ' <html><head>'], ['<!DOCTYPE html><html>', '﻿<head>'], ['<!DOCTYPE html>', '\u000b<html><head>'], ['<!DOCTYPE html>', '<html a><head>'],
+      ['<!DOCTYPE html><html>', '<head a="b>c">'], ['<!DOCTYPE html>', '<html a="<head>"><head>'], ['<!DOCTYPE html "a>', 'b"><html><head>'], ['<!DOCTYPE html><html>', '<html><head>']];
+    for (const [plain, then] of rest) expect(before(plain + then), plain + then).toBe(`${plain}<head>`);
+  });
   it('puts the style sheet and the script where the page links style.css and script.js', () => {
     const page = (script: string) => `<!DOCTYPE html><html><head><link rel="stylesheet" href="style.css"><title>T</title></head><body>${script}<p>x</p></body></html>`;
     const doc = webDocument({ html: page('<script src="./script.js"></script>'), css: 'p{}', js: 'go()' }, 'n');
