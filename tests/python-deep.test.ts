@@ -1,9 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, lockedVersions, OTHER_TORCH_PROCESSOR, runPythonProgram } from './support/python-environment';
 import { PYTHON_ZEROS } from './support/python-zeros';
+import { TRIALS } from './support/pytorch-trials';
 import { runProcess } from './support/run-program';
 
 /*
@@ -187,4 +190,25 @@ describe('the lessons\' programs', () => {
       if (i === 0) expect(runPythonProgram(p.code, { python, stdin: input, seed: '1', env: OTHER_TORCH_PROCESSOR }), input).toBe(first);
     }
   }, 60_000);
+});
+
+// DL4A §4, a trial that is never merged: each program is run the way a lesson's is, and what it said is in the log.
+describe('trials', () => {
+  const DRIVER = 'import runpy, sys\nrunpy.run_path(sys.argv[1], run_name="__main__")\n';
+  const tried = (code: string, env: Record<string, string>, probe: boolean) => {
+    const dir = mkdtempSync(join(tmpdir(), 'logic-island-trial-')), main = join(dir, 'main.py'), start = Date.now();
+    try {
+      writeFileSync(join(dir, 'driver.py'), DRIVER); writeFileSync(main, code);
+      const r = spawnSync(python!, ['-W', 'error', ...probe ? [join(__dirname, 'support/python-probe.py'), main, '[]'] : [join(dir, 'driver.py'), main]],
+        { encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL', env: { ...process.env, PYTHONHASHSEED: '0', PYTHONUTF8: '1', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1', ...env } });
+      return { out: r.stdout, rest: `exit ${r.status ?? r.signal}, ${Date.now() - start} ms\n${r.stderr.slice(-1800)}` };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  for (const [name, code] of Object.entries(TRIALS)) deep(name, () => {
+    if (!python) throw new Error('LOGIC_ISLAND_DEEP_PYTHON is not set: the deep environment is not installed');
+    const plain = tried(code, {}, false), other = tried(code, { PYTHONHASHSEED: '1', ...OTHER_TORCH_PROCESSOR }, false);
+    const lines = [`TRIAL ${name}`, plain.out, plain.rest, other.out === plain.out ? 'OTHER PROCESSOR: the same' : `OTHER PROCESSOR: differs\n${other.out}\n${other.rest}`];
+    if (name.startsWith('workers')) { const probe = tried(code, {}, true); lines.push(`PROBE: ${probe.out === plain.out ? 'the same' : `differs\n${probe.out}`}\n${probe.rest}`); }
+    process.stdout.write(`${lines.join('\n')}\n`);
+  }, 240_000);
 });
