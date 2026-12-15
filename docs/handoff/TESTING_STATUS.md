@@ -666,6 +666,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 六堂課 D02、D10、PL19、UX06、KUB01、CLD06：會捲動的表都有名稱、可以用 Tab 移到並用方向鍵捲動；沒有捲動的表維持原樣（UX06 的 6 張都沒有 `region`）；頁面沒有水平溢出，沒有 console 錯誤。另外跑 `text-tables.spec.ts` 的 D10 鍵盤測試與 D02 的陰影（淺色、深色）。23:35:30 執行，18 passed、0 failed，前後的 `/version.json` 都是這個 commit。
   - **第一次執行有 4 項失敗**，時間是部署完成後的 26 秒內。原因是新版本還沒到達每個節點，HTML 與雜湊檔案來自不同的版本，不是表格的問題；這是部署方式的已知限制，記在 KNOWN_ISSUES。
 
+- **MOB13 有時失敗，原因是測試工具**（2026-12-15，`fix/mob13-tables`，從 main `60d27a5b` 開始，433 堂，+0，只改測試）：
+  - 原因：`page.addStyleTag` 在等待期間聽頁面的主控台，任何一則提到 Content Security Policy 的錯誤都讓它中止（Playwright 1.64.1 的 `_raceWithCSPError`）。MOB13 的範例刻意擋下一張圖片，會印出這種訊息，所以看哪一個先發生。
+  - 修正前重複 16 次：靜態網站桌機 Chromium 失敗 6 次，一般建置手機 Chromium 失敗 2 次；手機 Chromium、手機 WebKit、桌機 Firefox 對靜態網站這次沒有失敗。
+  - 修正：新的 `addStyle`（`e2e/browser-input.ts`）自己加入樣式，再由頁面回答有沒有採用。`large-text.ts` 原本有同樣的寫法，改用同一個。沒有重試、固定延遲或放寬檢查。
+  - 修正後對靜態網站重複 40 次，五種瀏覽器設定都是 40 次通過；整份 `text-tables.spec.ts` 五種設定各 31 項通過，靜態網站在手機與桌機 Chromium 也各 31 項通過。`large-text.spec.ts` 在手機與桌機 Chromium 各 433 項通過（含 6 項預期失敗）。
+  - 仍抓得到真的錯誤：把表格的最小欄寬關掉，MOB13、F04、CLD06 都報告被擠的儲存格；頁面的政策真的擋下樣式時，`addStyle` 會失敗（五種瀏覽器設定各試一次）。
+  - `steady-notes.spec.ts` 也用 `addStyleTag`，但那時課程的程式還被擋著，預覽沒有執行，不會有這種訊息，所以沒有改。
+
 ### UX-4：UX 研究島 UX13–UX15（批次 114，2026-12-14，`ux/4-batch`，接在 `ux/3-batch` 之後，+3）
 
 - **範圍**：發布 UX13、UX14、UX15（403 → 406），UX 研究島 15／15，數位設計群島 56／56。沒有新的能力、活動或引擎階段。結案驗收要等合併、部署之後在正式站做，這裡沒有宣告結案。
