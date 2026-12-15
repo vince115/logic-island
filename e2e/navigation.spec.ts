@@ -332,7 +332,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-machine-learning');
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toContainText(`${openOn('machine-learning')} 堂已開放`);
   await expect(main.getByRole('article', { name: /機器學習島/ }).locator('details')).toHaveCount(0);
-  // DL-1: 深度學習島 is open with 3 of its 25 lessons (12 since DL-4b), the same way; AG stays planned (50 − 25 = 25 folded).
+  // DL-1: 深度學習島 is open with 3 of its 25 lessons (14 since DL-5a), the same way; AG stays planned (50 − 25 = 25 folded).
   await expect(main.getByRole('article', { name: /深度學習島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /深度學習島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-deep-learning');
   await expect(main.getByRole('article', { name: /深度學習島/ }).getByRole('link')).toContainText(`${openOn('deep-learning')} 堂已開放`);

@@ -8,9 +8,9 @@
 
 | 種類 | 目前在哪裡 |
 |---|---|
-| 瀏覽器即時互動 | 七種探索器與全部互動練習（DL01–DL09、DL11、DL12） |
-| 經 CI 驗證的 Python／PyTorch | DL06：4 個範例與 3 題練習，只用 NumPy 等現有套件，在 `ml-python` 工作執行。DL08：6 個 PyTorch 範例與 3 題練習，在 `dl-python` 工作用 CPU 版 PyTorch 執行（[DL0B_PYTORCH_CI](DL0B_PYTORCH_CI.md)）。DL09：6 個範例與 3 題練習，DL10：6 個範例與 4 題練習，DL12：6 個範例與 3 題練習，同樣在 `dl-python` 執行；頁面自己的訓練（含驗證損失、權重衰減、dropout 的前向與反向）和標準化也在那裡和 PyTorch 比對，DL11 的五種最佳化器與排程和 `torch.optim` 逐步比對。其他課的藍圖不含程式；引擎本身在 CI 與 NumPy、SciPy 對照 |
-| 學習者在自己電腦執行的實作 | DL06 的 matplotlib 損失曲線（只有說明）；DL08–DL10、DL12 的程式練習 |
+| 瀏覽器即時互動 | 九種探索器與全部互動練習（DL01–DL09、DL11–DL14） |
+| 經 CI 驗證的 Python／PyTorch | DL06：4 個範例與 3 題練習，只用 NumPy 等現有套件，在 `ml-python` 工作執行。DL08：6 個 PyTorch 範例與 3 題練習，在 `dl-python` 工作用 CPU 版 PyTorch 執行（[DL0B_PYTORCH_CI](DL0B_PYTORCH_CI.md)）。DL09：6 個範例與 3 題練習，DL10：6 個範例與 4 題練習，DL12：6 個範例與 3 題練習，DL13：6 個範例與 3 題練習，同樣在 `dl-python` 執行；頁面自己的訓練（含驗證損失、權重衰減、dropout 的前向與反向）和標準化也在那裡和 PyTorch 比對，DL11 的五種最佳化器與排程和 `torch.optim` 逐步比對，DL13 的卷積、池化、感受野與 DL14 的參數量、各層梯度和 `torch.nn` 比對。其他課的藍圖不含程式；引擎本身在 CI 與 NumPy、SciPy 對照 |
+| 學習者在自己電腦執行的實作 | DL06 的 matplotlib 損失曲線（只有說明）；DL08–DL10、DL12、DL13 的程式練習 |
 | 需要 GPU 的內容 | DL08 最後一節說明怎麼搬到 GPU：只有說明，頁面寫明沒有執行過 |
 
 ## 已撰寫的課
@@ -29,6 +29,8 @@
 | DL10 | PyTorch 資料集與 DataLoader<br>`pytorch-datasets-and-dataloaders` | 中級 | 80 分 | DL09 | 沒有探索器（這座島唯一的例外，`DL_PROGRAMS_ONLY`） | 6 段、6 個 PyTorch 範例、4 題程式練習（一批一批拿、只用訓練資料正規化、檢查別人的切分、補齊長短不一的資料）、7 題。不裝 torchvision；多個工作程序只有說明，寫明沒有執行過 | **完整 v1.0.0** |
 | DL11 | 最佳化器：SGD、Momentum 與 Adam<br>`deep-learning-optimizers` | 中級 | 65 分 | DL09 | 4 個探索器（四種走法，同一條谷、Adam 的兩個平均、固定、暖身與餘弦下降、鬆脫的旋鈕） | 7 段、3 個互動練習（第一步走多遠、這一步的學習率是多少、L2 還是解耦）、7 題；沒有 Python。公式在 `dl-python` 和 `torch.optim` 逐步比對 | **完整 v1.0.0** |
 | DL12 | 深度學習正則化：Dropout 與 Batch Norm<br>`deep-learning-regularization` | 中級 | 75 分 | DL11 | 4 個探索器（權重衰減：換 λ、Dropout：換關掉的比例、提早停止：換耐心、同一張表，兩個方向） | 7 段、6 個 PyTorch 範例、3 題程式練習（自己寫 dropout、沿著欄還是沿著列、提早停止的小幫手）、2 個互動練習（手算兩種標準化、耐心的代價）、7 題。dropout 每次關掉誰是隨機的，範例只印不隨亂數改變的性質 | **完整 v1.0.0** |
+| DL13 | 卷積神經網路 CNN<br>`convolutional-neural-networks` | 中級 | 80 分 | DL09 | 4 個探索器（一格一格滑過去、走幾步補幾圈、最大與平均並排比較、一層一層看得愈來愈廣） | 7 段、6 個 PyTorch 範例、3 題程式練習（自己寫卷積、兩種池化、尺寸與感受野計算機）、3 個互動練習（手算特徵圖、尺寸與感受野、最大還是平均）、7 題。數字圖由程式用固定樣板產生，頁面寫明不是真人手寫；寫得更歪時小 CNN 也不及格，照實寫出 | **完整 v1.0.0** |
+| DL14 | CNN 經典架構與殘差網路<br>`cnn-architectures` | 進階 | 65 分 | DL13 | 4 個探索器（三個經典架構逐層看、算一層的參數、有捷徑和沒有捷徑、ResNet-18 逐層看） | 7 段、3 個互動練習（參數量、讀架構表、這是誰的想法）、7 題；沒有 Python。形狀與參數量都由引擎算，總數與 torchvision、d2l.ai 公開的數字相同；捷徑的示範是小網路，頁面寫明不是論文的結論 | **完整 v1.0.0** |
 
 ## 單元
 
@@ -38,5 +40,6 @@
 | 梯度從哪裡來，網路怎麼練 | DL04–DL07 |
 | 用 PyTorch 做一樣的事 | DL08–DL10 |
 | 讓訓練又快又穩 | DL11、DL12 |
+| 看懂圖片 | DL13、DL14 |
 
 其餘的課在頁面上標示「規劃中」。

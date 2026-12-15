@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { curriculum } from '@/content/curriculum';
 import { examplesOf, partsOf, shapeOfRows, type TrainingExplorer } from '@/lib/ml/learn';
+import { drawStack, gradientSizes, layerRuns, type ArchitectureSpec } from '@/lib/ml/architecture';
+import { featureMap, pooled, POOLS, stacked, type Grid } from '@/lib/ml/conv';
 import { afterBatch, atStart, byKept, normalized, type NormWay } from '@/lib/ml/norm';
 import { optimize, OPTIMIZERS, type OptimizerSpec } from '@/lib/ml/optimize';
 import type { SurfaceSpec } from '@/lib/ml/surface';
@@ -317,6 +319,78 @@ for o in cases:
   deep('are told apart when a formula is another one: L2 for a decoupled decay, a schedule for none, RMSProp for Adam', async () => {
     expect(await compared([{ torch: { kind: 'adamw', rate: 0.05, decay: 0.1 }, page: { kind: 'adam', rate: 0.05, decay: 0.1 } }, { torch: { kind: 'sgd', rate: 0.1 }, page: { kind: 'sgd', rate: 0.1, schedule: { kind: 'warmup', warmup: 2 } } },
       { torch: { kind: 'adam', rate: 0.1 }, page: { kind: 'rmsprop', rate: 0.1 } }])).toEqual(['differ', 'differ', 'differ']);
+  }, PROGRAM_MS);
+});
+
+describe('the page\'s convolution', () => {
+  const next = mulberry32(21), drawn = (rows: number, columns = rows) => Array.from({ length: rows }, () => Array.from({ length: columns }, () => (next() - 0.5) * 6));
+  const cases = [1, 2, 3].flatMap(size => [1, 2, 3].flatMap(stride => [0, 1, 2].map(padding => ({ stride, padding, bias: next() - 0.5, g: drawn(7, 5), kernel: drawn(size) }))));
+  const SAME = `import torch
+import torch.nn.functional as F
+def same(page, theirs):
+    page = torch.tensor(page, dtype=torch.float64)
+    return page.shape == theirs.shape and torch.all((page - theirs).abs() <= 1e-12 + 1e-12 * torch.maximum(page.abs(), theirs.abs())).item()
+`;
+  const agree = (kernelOf: (k: Grid) => Grid) => run(`${SAME}cases = ${JSON.stringify(cases.map(c => ({ ...c, page: featureMap(c.g, kernelOf(c.kernel), c, c.bias) })))}
+one = lambda g: torch.tensor(g, dtype=torch.float64)[None, None]
+print(*(same(c["page"], F.conv2d(one(c["g"]), one(c["kernel"]), torch.tensor([c["bias"]], dtype=torch.float64), c["stride"], c["padding"])[0, 0]) for c in cases))
+`).then(out => out.trim().split(' '));
+  deep('is torch\'s for every size, stride and padding, and a flipped kernel is told', async () => {
+    expect(await agree(k => k)).toEqual(cases.map(() => 'True'));
+    const flipped = await agree(k => k.map(r => [...r].reverse()).reverse());
+    expect(flipped).toEqual(cases.map(c => c.kernel.length === 1 ? 'True' : 'False'));
+  }, PROGRAM_MS);
+  deep('pools as torch does, and sees as far as torch\'s gradient reaches', async () => {
+    const pools = [[2, 2], [2, 1], [3, 2], [3, 3]].flatMap(([size, stride]) => POOLS.map(kind => { const g = drawn(7, 6); return { g, size, stride, kind, page: pooled(g, kind, { size, stride }) }; }));
+    const three = { size: 3, stride: 1, padding: 1 }, two = { size: 2, stride: 2, padding: 0 }, stacks = [[three], [three, three], [three, two, three, two], [{ size: 5, stride: 2, padding: 2 }, three, two]].map(layers => ({ layers, page: stacked(48, layers).map(l => [l.side, l.sees]) }));
+    expect((await run(`${SAME}for c in ${JSON.stringify(pools)}:
+    g = torch.tensor(c["g"], dtype=torch.float64)[None, None]
+    print(same(c["page"], (F.max_pool2d if c["kind"] == "max" else F.avg_pool2d)(g, c["size"], c["stride"])[0, 0]))
+for c in ${JSON.stringify(stacks)}:
+    got = []
+    for n in range(1, len(c["layers"]) + 1):
+        x = torch.ones(1, 1, 48, 48, dtype=torch.float64, requires_grad=True)
+        y = x
+        for l in c["layers"][:n]:
+            y = F.conv2d(y, torch.ones(1, 1, l["size"], l["size"], dtype=torch.float64), None, l["stride"], l["padding"])
+        middle = y.shape[-1] // 2
+        y[0, 0, middle, middle].backward()
+        got.append([y.shape[-1], int((x.grad[0, 0] != 0).any(0).sum())])
+    print(got == c["page"])
+`)).trim().split('\n')).toEqual([...pools, ...stacks].map(() => 'True'));
+  }, PROGRAM_MS);
+  deep('counts the shapes and parameters of torch\'s own layers', async () => {
+    const slide = (size: number, stride = 1, padding = 0) => ({ size, stride, padding });
+    const spec: ArchitectureSpec = { label: '各種層', input: { channels: 3, side: 32 }, layers: [{ kind: 'conv', name: 'a', out: 8, slide: slide(5, 2, 2) }, { kind: 'conv', name: 'b', out: 6, slide: slide(3, 1, 1), norm: true }, { kind: 'pool', name: 'c', slide: slide(3, 2, 1) },
+      { kind: 'residual', name: 'd', out: 6, stride: 1 }, { kind: 'residual', name: 'e', out: 12, stride: 2 }, { kind: 'conv', name: 'f', out: 5, slide: slide(1) }, { kind: 'dense', name: 'g', out: 7 }] };
+    const expected = layerRuns(spec).map(r => `${r.to.channels} ${r.to.side} ${r.parameters}`);
+    expect((await run(`from torch import nn
+class Block(nn.Module):
+    def __init__(self, a, b, stride):
+        super().__init__()
+        self.body = nn.Sequential(nn.Conv2d(a, b, 3, stride, 1, bias=False), nn.BatchNorm2d(b), nn.ReLU(), nn.Conv2d(b, b, 3, 1, 1, bias=False), nn.BatchNorm2d(b))
+        self.short = nn.Sequential(nn.Conv2d(a, b, 1, stride, bias=False), nn.BatchNorm2d(b)) if a != b or stride != 1 else nn.Identity()
+    def forward(self, x):
+        return torch.relu(self.body(x) + self.short(x))
+layers = [nn.Conv2d(3, 8, 5, 2, 2), nn.Sequential(nn.Conv2d(8, 6, 3, 1, 1, bias=False), nn.BatchNorm2d(6)), nn.MaxPool2d(3, 2, 1), Block(6, 6, 1), Block(6, 12, 2), nn.Conv2d(12, 5, 1), nn.Sequential(nn.Flatten(), nn.Linear(80, 7))]
+x = torch.ones(2, 3, 32, 32)
+for layer in layers:
+    x = layer(x)
+    print(x.shape[1], x.shape[2] if x.dim() == 4 else 1, sum(p.numel() for p in layer.parameters()))
+`)).trim().split('\n')).toEqual(expected);
+  }, PROGRAM_MS);
+  deep('has torch\'s gradient through a deep stack, with shortcuts and without, and a shortcut left out is told', async () => {
+    const stacks = [2, 12, 30].flatMap(depth => [false, true].map(shortcut => { const d = drawStack({ depth, width: 8, spread: 0.3, seed: 7 }); return { ...d, shortcut: Number(shortcut), page: gradientSizes(d, shortcut), wrong: gradientSizes(d, !shortcut) }; }));
+    expect((await run(`for c in ${JSON.stringify(stacks)}:
+    weights = [torch.tensor(w, dtype=torch.float64, requires_grad=True) for w in c["weights"]]
+    x = torch.tensor(c["input"], dtype=torch.float64)
+    for w in weights:
+        x = torch.tanh(w @ x) + (x if c["shortcut"] else 0)
+    x.sum().backward()
+    sizes = [w.grad.norm().item() for w in weights]
+    agree = lambda page: all(abs(a - b) <= 1e-11 * max(a, b) for a, b in zip(page, sizes))
+    print(agree(c["page"]), agree(c["wrong"]))
+`)).trim().split('\n')).toEqual(stacks.map(() => 'True False'));
   }, PROGRAM_MS);
 });
 
