@@ -521,7 +521,7 @@ export function dlFromBlueprint(lessonId: string, summary: string, minutes: numb
  * GEN-2 (batch 117): a generative-ai lesson on the ml-explorer capability's generative engines, from its blueprint
  * outline (docs/curriculum/GEN2_GENERATIVE_ENGINES.md). Lessons on the llm-explorer capability stay with llmFromBlueprint.
  */
-export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 'training-curves' | 'diffusion-steps' | 'multimodal-pipeline' }>> = {
+export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 'training-curves' | 'diffusion-steps' | 'multimodal-pipeline' | 'sequence-model' }>> = {
   GEN03: { activity: 'latent-space' },
   GEN04: { activity: 'training-curves' },
   GEN05: { activity: 'diffusion-steps' },
@@ -536,6 +536,8 @@ export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 't
   // GEN-5 (batch 120): video, speech and audio.
   GEN13: { activity: 'diffusion-steps' },
   GEN14: { activity: 'multimodal-pipeline' },
+  // GEN-5b (batch 120b): the sequence-model activity.
+  GEN15: { activity: 'sequence-model' },
 };
 export function genFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = GEN_SHAPES[lessonId];
@@ -1620,6 +1622,7 @@ const generativeAi: Outline[] = [
   genFromBlueprint('GEN12', '從加了一部分雜訊的原圖開始，看強度如何決定留下多少原圖；用遮罩只重畫一部分，比較修補與外擴為什麼難度不同；學會檢查接縫、光影與保留區，比較遮罩修補與指令式編輯，為一次局部修改選對工具與設定。', 45),
   genFromBlueprint('GEN13', '影片為什麼不能一格一格各自生成：比較各格分開、只看前面幾格與整段一起生成，看閃爍、跳格與中途轉彎從哪裡來；認識時空潛在表示與 Diffusion Transformer，比較文字生成影片、圖像生成影片與影片編輯，估算長度與解析度讓注意力變貴多少，並學會檢查一段生成影片的時間一致性。', 50),
   genFromBlueprint('GEN14', '跟著一句話走過文字前處理、聲學模型與聲碼器，看梅爾頻譜為什麼比波形少得多；把數字、日期與多音字念對；用神經音訊編解碼器把聲音變成 token，算出位元率與語言模型要猜幾次；比較串流合成開口前要算多少與語調的取捨，並判斷語音複製何時需要本人同意。', 50),
+  genFromBlueprint('GEN15', '用數次數的示意模型一次接一個音，看上下文長短如何決定長度與結構、又如何變成照抄範例；用條件、開頭與溫度改變下一個音的機率；比較音訊 token 自回歸與一次畫出整張頻譜的擴散，聽出長程結構與音質的常見問題，並在使用生成音樂之前確認授權與相似度。', 55),
 ];
 
 /** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */
