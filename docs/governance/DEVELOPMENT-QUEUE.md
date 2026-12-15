@@ -74,7 +74,7 @@
 
 各線之後的順序：
 
-- **SA**：LOAD-PRESS（#284，已合併）→ OPS06（批次 137，規格已審） → HOME-FIRST-FRAME 再做一輪 → OPS-ENGINES（OPS07–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。TERMINAL-PREFETCH（終端機還沒準備好時，側欄先不預先下載其他課；慢速網路下快約 1.5 秒）在 OPS06 開始後用等 CI 的空檔做，不排在課程之前。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **SA**：PRESS-KEPT（#284，已合併）→ OPS06（批次 137，規格已審） → HOME-FIRST-FRAME 再做一輪 → OPS-ENGINES（OPS07–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。TERMINAL-PREFETCH（終端機還沒準備好時，側欄先不預先下載其他課；慢速網路下快約 1.5 秒）在 OPS06 開始後用等 CI 的空檔做，不排在課程之前。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
 - **UX**：E44，並行修正 49 堂舊課被拉寬的單選鈕與勾選框（+0） → CLD15 → SYS 區結案驗收。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
 - **ML**：DL-6c（DL23、DL24）→ DL25（同時或之前把 `dl-python` 再分一組）→ 深度學習島結案。DL18 已合併，LLM04 的先修已滿足。整合順序由 Coordinator 依依賴安排。路線見 [PLAN-90](PLAN-90.md)。
 
