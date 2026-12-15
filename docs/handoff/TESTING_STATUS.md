@@ -677,6 +677,29 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### GEN-5（GEN13 影片生成、GEN14 語音合成與 TTS，批次 120，2026-12-15）
+
+分支 `gen/5-video-speech-audio`，commit `b4398379` 在隔離副本從頭執行（尚未併入 #246 合併後的 main，合併後再測一次）。引擎規格見 [GEN2 §8](../curriculum/GEN2_GENERATIVE_ENGINES.md)。GEN15 另開批次 120b。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest 全部（單獨跑） | 330 個檔案：10,195 項通過、10 項略過、0 失敗 |
+| 引擎（ENG-GEN5） | 沒有先驗時與先驗 0 相同；密度加起來是 1；給定第一格的條件機率逐項相符；60 個種子裡遮罩法至少跳格一次 |
+| 課文數字 | `tests/gen13-facts`、`gen14-facts` 用引擎重算課文的每張表；課文的說法在種子 1、100、200、300、400 都要成立 |
+| 建置（分區世界旗標開） | 成功；`.next` 與靜態輸出的私有題庫掃描都乾淨 |
+| Release preflight | 照 `trials-ci.yml` 的三個步驟與旗標執行（不含私有題庫），三步都成功 |
+| E2E（桌機與手機 Chromium，15 份，含 `navigation`、`curriculum`、`case-analysis`、`regional-world`、`text-tables`、`lesson-lists`） | 1,017 項通過、25 項略過、2 項失敗（GEN13 檢視切換，見下）；修正後 GEN13、GEN14 的 `ml-lessons`、`explorer-hydration`、`phone-controls` 12 項通過 |
+| WebKit 桌機與手機尺寸、Firefox 桌機（GEN03～GEN14、DL01～DL07、ML24、ML25） | 各 78 項通過、1 項失敗（同一個原因）；修正後 GEN13、GEN14 各 6 項通過（本機建置；WebKit 不是 Safari） |
+| 初始 JavaScript 對照 main `c45f06f6` | 共有的 459 頁：37 頁相同，422 頁各少 33 位元組（批次 119 的規則變更）；多出的六頁是 GEN09～GEN14 |
+| 頁面（靜態輸出） | 1280、375、320 px 沒有水平溢出與主控台訊息，每課三個探索器；降速 6 倍時，點擊後最慢 97 ms（GEN13 比較做法換種子），GEN14 最慢 21 ms |
+
+- **過程中發現並修正**：
+  - E2E 的檢視名稱表沒有影片探索器，名稱變成空的，一次對到兩個按鈕（`7ee3b165` 補上）。
+  - 全部 Vitest 抓到路由快照少了兩課、能力測試比對舊的規則訊息（`b4398379`）。
+  - GEN13 課文原本說給定第一格一定有幫助；種子 100 由 24 段變成 22 段，已改寫，測試改檢查範圍。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+
 ### GEN-4（GEN09 文字生成圖像：潛在擴散、GEN10 條件生成與 Classifier-Free Guidance、GEN11 ControlNet 與結構控制、GEN12 圖像編輯與修補，批次 119，2026-12-15）
 
 分支 `gen/4-conditioning-editing`，commit `dd093caa`（已併入 main `c45f06f6`）在隔離副本從頭執行，426 堂。之後只改 `docs/`，以及併入更新的 main（結果見表後）。引擎規格見 [GEN2 §7](../curriculum/GEN2_GENERATIVE_ENGINES.md)。
