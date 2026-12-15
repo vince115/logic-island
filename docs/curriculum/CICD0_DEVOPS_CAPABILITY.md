@@ -7,7 +7,7 @@
 | 部分 | 內容 |
 |---|---|
 | CICD-0（登錄） | `PREPARED_ISLAND_IDS = ['devops-cicd']`、前綴 `CICD`、`UNITS['devops-cicd'] = []`、`cicdFromBlueprint` 與逐課的 `CICD_SHAPES`；沒有課程、頁面、旗標、3D、GLB 或 `mapState` 的改動 |
-| 新能力 `devops-explorer` | `content.devops`（`src/lib/devops/types.ts`）、`devopsContentProblems`（`check.ts`，由 `validateContent` 呼叫）、元件 `src/components/curriculum/devops-explorer.tsx` 與 `devops-lesson.tsx`；可以和 `terminal`、`visualization` 一起宣告，不和其他能力配對 |
+| 新能力 `devops-explorer` | `content.devops`（`src/lib/devops/types.ts`）、`devopsContentProblems`（`check.ts`，由 `validateContent` 呼叫）、元件在 `src/components/curriculum/`：`devops-lesson.tsx`，以及由 `devops-lazy.tsx` 按需載入的探索器與練習框（§8）；可以和 `terminal`、`visualization` 一起宣告，不和其他能力配對 |
 | D1 `history`（已完成，§5） | 課程撰寫的部署紀錄（每次部署的變更提交時間、上線時間、是否造成故障、偵測與恢復時間），算出四個 DORA 指標；時間軸圖與等效表格 |
 | D2 `rollout`（已完成，§6） | 部署模擬：一組相同的執行個體從舊版本換到新版本，逐分鐘模擬重建、滾動更新、藍綠部署、金絲雀發布（含閘門與中止）、資料庫的擴充與收縮、功能旗標；三張圖與逐分鐘的表格 |
 | D3 `dashboards`（已完成，§10.3） | 監控儀表板（`monitoring-dashboard`）：每分鐘的時間序列（標註黃金訊號，可由種子產生器產生）、事故期間、告警規則逐分鐘評估（未觸發、等待中、觸發中、已恢復）、偵測延遲、漏掉的事故、誤報與通知數；事故時間線與嚴重等級矩陣 |
@@ -213,7 +213,9 @@ v2 改成 50‰ 的金絲雀：第 1 步觀察第 2–3 分鐘，500 個請求�
 
 比對規則（`checkDevopsAnswer`）：數字接受全形數字、千分位逗號與後面的單位（分鐘、%、‰、個、次…），必須**恰好等於**答案在它的小數位數上的值（`2.5` 與 `2.50` 通過，`2.46` 不通過）；時間一律以分鐘作答。文字去掉前後空白、不分大小寫，比對答案與它的別名。錯誤訊息只指出哪一格不對、該回去看什麼，不透露答案；規劃題的訊息寫出模擬結果違反了哪個條件（例如「丟棄的請求有 800，超過上限 0。」）。
 
-## 8. UI（`src/components/curriculum/devops-explorer.tsx`）
+## 8. UI（`src/components/curriculum/`）
+
+P0（2026-12-15）起，每種探索器與練習框各一個檔案，由 `devops-lazy.tsx` 按需載入，課程頁只下載自己用到的：`deployment-history.tsx`（D1）、`rollout-simulator.tsx`（D2）、`dashboard-view.tsx`（D3）、`log-viewer.tsx`（D4）、`trace-view.tsx`（D5）、`slo-view.tsx`（D6）、`devops-exercise.tsx`（練習框）。原本的 `devops-explorer.tsx` 已拆開，樣式檔 `devops-explorer.module.css` 照舊。新的階段也照這個做法加。
 
 - **部署紀錄**：四個指標卡片（每張寫出算式，例如「5 次 × 7 ÷ 14 天」）、SVG 時間軸（圓點是部署，方塊與紅色橫條是造成故障的部署與故障持續的時間，選取部署的變更以線連到上線時刻）、以下拉選單選一次部署（`aria-live` 說明它的變更與故障）、前置時間的排序清單並標出中位數、等效的表格（每次部署的上線時間、變更數、各變更的前置時間、結果、偵測與復原分鐘）。
 - **部署模擬**：策略選單與參數欄位（參數有誤時欄位 `aria-invalid`，錯誤以 `role="alert"` 列出，不畫圖）、閘門開關、恢復課程設定；總計卡片（`aria-live`）；三張 SVG 長條圖（執行個體、請求、錯誤，同一條時間軸，選取的分鐘有底色），每張有 `<title>`；圖例；共用的步進器（方向鍵、Home、End）逐分鐘移動並以 `aria-live` 說明這一分鐘；閘門判定表；「逐分鐘的表格（三張圖的文字版）」。
