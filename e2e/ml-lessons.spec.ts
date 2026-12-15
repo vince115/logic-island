@@ -48,7 +48,7 @@ async function fill(page: Page, e: MlExercise, answer: Record<string, string>) {
 // DL-1: the deep-learning lessons use the same capability, with explorers of their own.
 const NETWORK_LABEL: Record<NetworkView, string> = { neuron: '調一個神經元', forward: '逐層計算', matrix: '寫成矩陣', boundary: '把平面切開', table: '資料表' };
 const ACTIVATION_LABEL: Record<ActivationView, string> = { shape: '曲線與斜率', deep: '穿過很多層', softmax: 'softmax', loss: '兩種損失' };
-const SURFACE_LABEL: Record<SurfaceView, string> = { slope: '一點的斜率', path: '一步一步走', rates: '比較學習率', batches: '比較批次大小', table: '資料表' };
+const SURFACE_LABEL: Record<SurfaceView, string> = { slope: '一點的斜率', path: '一步一步走', rates: '比較學習率', optimizers: '比較最佳化器', schedule: '學習率排程', batches: '比較批次大小', table: '資料表' };
 // DL-2: computational graphs, backpropagation and training.
 const GRAPH_LABEL: Record<GraphView, string> = { values: '值與局部梯度', backward: '往回傳', forward: '往前傳', check: '用差分檢查' };
 const BACKPROP_LABEL: Record<BackpropView, string> = { passes: '前向與反向', check: '用差分檢查', update: '更新權重', work: '要算多少次' };

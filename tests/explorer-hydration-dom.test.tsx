@@ -46,7 +46,7 @@ import type { MlDataset } from '@/lib/ml/data';
 
 /*
  * The machine-learning explorers before hydration (docs/curriculum/ML7C_PCA_EXPLORER.md §3). Every explorer of
- * ML01–ML25 and DL01–DL09: the server HTML has its charts, tables and text, and every control disabled by one fieldset that a note
+ * ML01–ML25 and DL01–DL09 and DL11: the server HTML has its charts, tables and text, and every control disabled by one fieldset that a note
  * describes; hydrating keeps the server's nodes, raises no recoverable error, enables the controls, removes the note
  * and leaves the keyboard focus where it was. ml-entry.tsx loads each explorer on demand, so they are rendered directly.
  */
@@ -83,7 +83,7 @@ function view(x: MlExplorer, of: (id: string) => MlDataset) {
     default: return <DataExplorerView explorer={x} dataset={dataset}/>;
   }
 }
-const ML = lessons.filter(l => /^(ML(0[1-9]|1[0-9]|2[0-5])|DL0[1-9]|GEN0[3-7]|GEN09|GEN1[0-5])$/.test(l.lessonId));
+const ML = lessons.filter(l => /^(ML(0[1-9]|1[0-9]|2[0-5])|DL0[1-9]|DL11|GEN0[3-7]|GEN09|GEN1[0-5])$/.test(l.lessonId));
 const explorers = ML.flatMap(l => { const ml = curriculum.contents[l.lessonId]!.ml!; return ml.explorers.map(x => ({ lesson: l.lessonId, id: x.id, type: x.type ?? 'data', box: () => view(x, id => datasetOf(ml, id)) })); });
 
 const mounted: { root?: Root; container: HTMLElement }[] = [];
@@ -95,9 +95,9 @@ const container = (html: string) => { const c = document.createElement('div'); c
 const controlsOf = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('select, input, button, textarea')];
 const notesOf = (c: HTMLElement) => [...c.querySelectorAll('p')].filter(p => p.textContent === EXPLORER_LOADING);
 
-it('covers ML01–ML25, DL01–DL09, GEN03–GEN07, GEN09–GEN15 and every kind of explorer they use', () => {
-  expect(ML).toHaveLength(46);
-  expect(new Set(explorers.map(x => x.lesson)).size).toBe(46);
+it('covers ML01–ML25, DL01–DL09, DL11, GEN03–GEN07, GEN09–GEN15 and every kind of explorer they use', () => {
+  expect(ML).toHaveLength(47);
+  expect(new Set(explorers.map(x => x.lesson)).size).toBe(47);
   expect(new Set(explorers.map(x => x.type))).toEqual(new Set(['data', 'regression', 'classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain', 'network', 'activation', 'surface', 'graph', 'backprop', 'training', 'latent', 'duel', 'diffusion', 'warp', 'flow', 'guide', 'edit', 'stages', 'attention', 'control', 'video', 'melody']));
 });
 
