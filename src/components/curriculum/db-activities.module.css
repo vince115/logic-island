@@ -106,6 +106,12 @@
   font-size: var(--text-sm);
   color: var(--muted);
 }
+/* A line may hold a run with no break point, such as 「頭：«include»、«extend»（箭」: at 320 px with 200% text it breaks
+   inside its own line instead of making the editor, and the page, wider than the screen. `ul` outranks the lesson
+   page's `.lesson li { overflow-wrap: break-word }`, whichever stylesheet comes later. */
+ul.erLegend li {
+  overflow-wrap: anywhere;
+}
 .erLegend span {
   display: inline-block;
   min-width: 1.6em;
