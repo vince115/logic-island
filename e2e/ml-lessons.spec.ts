@@ -5,7 +5,7 @@ import { hasCapability } from '@/content/curriculum/schema';
 import type { ActivationView, NetworkView, SurfaceView } from '@/lib/ml/deep';
 import type { AttentionView, ControlView, StagesView } from '@/lib/ml/assemble';
 import type { DiffusionView, DuelView, EditView, FlowView, GuideView, LatentView, WarpView } from '@/lib/ml/generate';
-import type { BackpropView, GraphView, TrainingView } from '@/lib/ml/learn';
+import type { BackpropView, GraphView, NormView, TrainingView } from '@/lib/ml/learn';
 import type { VideoView } from '@/lib/ml/video';
 import type { MelodyView } from '@/lib/ml/sequence';
 import { isRegression, referenceAnswer, type BayesView, type ClassificationView, type ClusterView, type DataView, type DensityView, type EnsembleView, type FeatureView, type HierarchyView, type MarginView, type PcaView, type CvView, type BalanceView, type TuneView, type PipeView, type ExplainView, type MetricView, type ErrorView, type MlExercise, type RegressionView, type TreeView } from '@/lib/ml/lesson';
@@ -17,6 +17,7 @@ import { isRegression, referenceAnswer, type BayesView, type ClassificationView,
  * the page at phone widths. Desktop and phone projects both run it.
  */
 const mlLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapability(l, 'ml-explorer'));
+const NORM_LABEL: Record<NormView, string> = { by: '沿著欄或沿著列', kept: '累積的平均' };
 const CV_LABEL: Record<CvView, string> = { folds: '怎麼切', scores: '每一折的分數', seeds: '換種子看看', compare: '比較模型', table: '資料表' };
 const BALANCE_LABEL: Record<BalanceView, string> = { points: '訓練資料變成什麼樣', compare: '比較做法', leak: '折內或折外', table: '資料表' };
 const TUNE_LABEL: Record<TuneView, string> = { grid: '網格搜尋', random: '網格與隨機', progress: '越試越多', nested: '分數可信嗎', table: '資料表' };
@@ -48,7 +49,7 @@ async function fill(page: Page, e: MlExercise, answer: Record<string, string>) {
 // DL-1: the deep-learning lessons use the same capability, with explorers of their own.
 const NETWORK_LABEL: Record<NetworkView, string> = { neuron: '調一個神經元', forward: '逐層計算', matrix: '寫成矩陣', boundary: '把平面切開', table: '資料表' };
 const ACTIVATION_LABEL: Record<ActivationView, string> = { shape: '曲線與斜率', deep: '穿過很多層', softmax: 'softmax', loss: '兩種損失' };
-const SURFACE_LABEL: Record<SurfaceView, string> = { slope: '一點的斜率', path: '一步一步走', rates: '比較學習率', batches: '比較批次大小', table: '資料表' };
+const SURFACE_LABEL: Record<SurfaceView, string> = { slope: '一點的斜率', path: '一步一步走', rates: '比較學習率', optimizers: '比較最佳化器', schedule: '學習率排程', batches: '比較批次大小', table: '資料表' };
 // DL-2: computational graphs, backpropagation and training.
 const GRAPH_LABEL: Record<GraphView, string> = { values: '值與局部梯度', backward: '往回傳', forward: '往前傳', check: '用差分檢查' };
 const BACKPROP_LABEL: Record<BackpropView, string> = { passes: '前向與反向', check: '用差分檢查', update: '更新權重', work: '要算多少次' };
@@ -92,10 +93,10 @@ for (const lesson of mlLessons) {
     const explorers = page.locator('[data-ml-explorer]');
     await expect(explorers).toHaveCount(ml.explorers.length);
     await expect(page.locator('[data-ml-explorer="regression"]')).toHaveCount(ml.explorers.filter(isRegression).length);
-    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain', 'network', 'activation', 'surface', 'graph', 'backprop', 'training', 'latent', 'duel', 'diffusion', 'warp', 'flow', 'guide', 'edit', 'stages', 'attention', 'control', 'video', 'melody']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
+    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain', 'network', 'activation', 'surface', 'graph', 'backprop', 'training', 'latent', 'duel', 'diffusion', 'warp', 'flow', 'guide', 'edit', 'stages', 'attention', 'control', 'video', 'melody', 'normalize']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
     const shown = content.sections.flatMap(s => s.blocks).flatMap(b => b.type === 'example' ? ml.explorers.filter(x => x.id === b.id) : []);
     for (const [i, x] of shown.entries()) for (const view of x.views.length > 1 ? x.views : []) {
-      const name = x.type === 'network' ? NETWORK_LABEL[view as NetworkView] : x.type === 'activation' ? ACTIVATION_LABEL[view as ActivationView] : x.type === 'surface' ? SURFACE_LABEL[view as SurfaceView] : x.type === 'graph' ? GRAPH_LABEL[view as GraphView] : x.type === 'backprop' ? BACKPROP_LABEL[view as BackpropView] : x.type === 'training' ? TRAINING_LABEL[view as TrainingView] : x.type === 'latent' ? LATENT_LABEL[view as LatentView] : x.type === 'duel' ? DUEL_LABEL[view as DuelView] : x.type === 'diffusion' ? DIFFUSION_LABEL[view as DiffusionView] : x.type === 'warp' ? WARP_LABEL[view as WarpView] : x.type === 'flow' ? FLOW_LABEL[view as FlowView] : x.type === 'guide' ? GUIDE_LABEL[view as GuideView] : x.type === 'edit' ? EDIT_LABEL[view as EditView] : x.type === 'stages' ? STAGES_LABEL[view as StagesView] : x.type === 'attention' ? ATTENTION_LABEL[view as AttentionView] : x.type === 'control' ? CONTROL_LABEL[view as ControlView] : x.type === 'video' ? VIDEO_LABEL[view as VideoView] : x.type === 'melody' ? MELODY_LABEL[view as MelodyView] : x.type === 'cv' ? CV_LABEL[view as CvView] : x.type === 'balance' ? BALANCE_LABEL[view as BalanceView] : x.type === 'tune' ? TUNE_LABEL[view as TuneView] : x.type === 'pipeline' ? PIPE_LABEL[view as PipeView] : x.type === 'explain' ? EXPLAIN_LABEL[view as ExplainView] : x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view as keyof typeof VIEW_LABEL];
+      const name = x.type === 'network' ? NETWORK_LABEL[view as NetworkView] : x.type === 'activation' ? ACTIVATION_LABEL[view as ActivationView] : x.type === 'surface' ? SURFACE_LABEL[view as SurfaceView] : x.type === 'graph' ? GRAPH_LABEL[view as GraphView] : x.type === 'backprop' ? BACKPROP_LABEL[view as BackpropView] : x.type === 'training' ? TRAINING_LABEL[view as TrainingView] : x.type === 'latent' ? LATENT_LABEL[view as LatentView] : x.type === 'duel' ? DUEL_LABEL[view as DuelView] : x.type === 'diffusion' ? DIFFUSION_LABEL[view as DiffusionView] : x.type === 'warp' ? WARP_LABEL[view as WarpView] : x.type === 'flow' ? FLOW_LABEL[view as FlowView] : x.type === 'guide' ? GUIDE_LABEL[view as GuideView] : x.type === 'edit' ? EDIT_LABEL[view as EditView] : x.type === 'stages' ? STAGES_LABEL[view as StagesView] : x.type === 'attention' ? ATTENTION_LABEL[view as AttentionView] : x.type === 'control' ? CONTROL_LABEL[view as ControlView] : x.type === 'video' ? VIDEO_LABEL[view as VideoView] : x.type === 'melody' ? MELODY_LABEL[view as MelodyView] : x.type === 'normalize' ? NORM_LABEL[view as NormView] : x.type === 'cv' ? CV_LABEL[view as CvView] : x.type === 'balance' ? BALANCE_LABEL[view as BalanceView] : x.type === 'tune' ? TUNE_LABEL[view as TuneView] : x.type === 'pipeline' ? PIPE_LABEL[view as PipeView] : x.type === 'explain' ? EXPLAIN_LABEL[view as ExplainView] : x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view as keyof typeof VIEW_LABEL];
       // A view with no name here would match every button of the group (GEN13 did, before its names were added).
       expect(name, `${x.id} ${view} 的檢視名稱`).toBeTruthy();
       const button = explorers.nth(i).getByRole('group', { name: '檢視方式' }).getByRole('button', { name, exact: true });

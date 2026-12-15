@@ -1703,6 +1703,17 @@
       "commit": "73e1cc0",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-4a 一節。",
       "notes": "DL-4a：深度學習島發布 DL09 PyTorch 模型與訓練迴圈（90 分，中級，活動 training-curves）與 DL10 PyTorch 資料集與 DataLoader（80 分，中級）。DL09：nn.Module、損失函數物件與最佳化器、五行的訓練迴圈與漏掉一行的後果、驗證集、train 與 eval、state_dict；3 個探索器、6 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題。DL10：Dataset、DataLoader、正規化與擴增、切分與資料洩漏、collate_fn；6 個 PyTorch 範例、4 題程式練習、7 題，沒有探索器（DL_PROGRAMS_ONLY，測試固定為這一堂）。引擎：訓練探索器可以留驗證資料（DL4A_TRAINING_LOOP_OPTIMIZERS.md 的 DE4），沒有使用的舊課逐位元相同；頁面自己的訓練第一次在 dl-python 和 PyTorch 逐輪比對。範例與練習由 CI 的 dl-python 用 CPU 版 PyTorch 執行，沒有新增套件。"
+    },
+    {
+      "id": 127,
+      "date": "2026-12-15",
+      "lessons": [
+        "DL11",
+        "DL12"
+      ],
+      "commit": "1af8435",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-4b 一節。",
+      "notes": "DL-4b：深度學習島發布 DL11 最佳化器：SGD、Momentum 與 Adam（65 分，中級，活動 gradient-descent，沒有 Python；4 個探索器、3 個互動練習、7 題）與 DL12 深度學習正則化：Dropout 與 Batch Norm（75 分，中級，活動 training-curves；權重衰減、dropout、提早停止、batch norm 與 layer norm、資料擴增；4 個探索器、6 個 PyTorch 範例、3 題程式練習、2 個互動練習、7 題）。引擎：五種最佳化器與學習率排程、訓練的權重衰減、dropout 與耐心、標準化（DL4A_TRAINING_LOOP_OPTIMIZERS.md §2），不用新選項時，舊的訓練逐位元相同。"
     }
   ]
 }

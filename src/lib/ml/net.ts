@@ -76,7 +76,8 @@ export function meanSquaredError(answers: readonly number[], truths: readonly nu
 /** What a neuron added up, and what it answered. */
 export interface LayerRun { sums: number[]; answers: number[] }
 export interface NetRun { layers: LayerRun[]; /** The last layer's answers, after the softmax if there is one. */ output: number[] }
-export function forward(net: NetSpec, x: readonly number[]): NetRun {
+/** `after` may change a layer's answers in place before the next layer takes them: dropout does (train.ts). */
+export function forward(net: NetSpec, x: readonly number[], after?: (answers: number[], layer: number) => void): NetRun {
   if (x.length !== net.inputs.length) throw new Error(`the network takes ${net.inputs.length} inputs`);
   const layers: LayerRun[] = [];
   let a = x;
@@ -88,7 +89,7 @@ export function forward(net: NetSpec, x: readonly number[]): NetRun {
       for (let j = 0; j < row.length; j++) sum += row[j] * a[j];
       sums.push(sum + bias[i]); answers.push(activate(activation, sums[i]));
     }
-    a = answers; layers.push({ sums, answers });
+    after?.(answers, layers.length); a = answers; layers.push({ sums, answers });
   }
   const last = layers.length ? layers[layers.length - 1].answers : [...x];
   return { layers, output: net.softmax ? softmax(last) : last };
