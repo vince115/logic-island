@@ -67,8 +67,8 @@ export function staleMessage(lesson?: Pick<LessonMeta, 'lessonId' | 'title'> | '
   return `${what}。請執行 \`pnpm preview-heights ${which}\`，並提交 \`${HEIGHTS_FILE}\`。`;
 }
 
-/** After a change of the code that draws the previews, `--all` first measures every lesson at these two of the widths, a phone's and a computer's, and measures all again only if a height there changed. */
-export const QUICK_LOOK = [279, 408] as const;
+/** After a change of the code that draws the previews, `--all` first measures every lesson at these of the widths, the narrowest, a phone's and a computer's, and measures all again only if a height there changed. */
+export const QUICK_LOOK = [144, 279, 408] as const;
 
 /** preview-heights.json: the mark of the code that draws the previews, the widths it was measured at, and each preview's mark and heights, by its id. */
 export interface HeightsFile { shared: string; widths: number[]; previews: Record<string, PreviewHeight & { mark: string }> }
