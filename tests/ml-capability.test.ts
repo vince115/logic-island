@@ -5,7 +5,7 @@ import { UNITS } from '@/content/curriculum/units';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { checkMlAnswer, matchesValue, mlContentProblems, mlQueryValue, referenceAnswer, type DataExplorer, type MlExercise, type MlLessonContent, type MlQuery } from '@/lib/ml/lesson';
 import { classificationContent, mlContent, mlLesson, mlMeta, prep, regressionContent, treeContent } from './support/ml-fixture';
-import { TRANSFER } from './support/learn-examples';
+import { CHECKPOINT, CLINIC, TRANSFER } from './support/learn-examples';
 import { BLOCK, SELF_ATTENTION, WINDOW } from './support/sequential-examples';
 
 /*
@@ -205,8 +205,8 @@ describe('what has been checked once', () => {
     const at = (id: 'DL09' | 'DL15' | 'DL19' | 'DL20', explorers: unknown[], keep = true) => { const l = lessons.find(x => x.lessonId === id)!, c = curriculum.contents[id]!; return validate({ ...c, ml: { ...c.ml!, explorers: [...keep ? c.ml!.explorers : [], ...explorers] as typeof ml.explorers } }, l).join('\n'); };
     it('DL19 as it is', () => { expect(at('DL19', [])).toBe(''); });
     it('DL20 as it is', () => { expect(at('DL20', [])).toBe(''); });
-    it('without its explorer', () => { expect(at('DL19', [], false)).toMatch(/DL19: has a training, duel or transfer explorer exactly when its activity is training-curves/); expect(at('DL20', [], false)).toMatch(/DL20: has a melody, a recurrent or a window explorer exactly when its activity is sequence-model/); });
-    it('with one of another kind', () => { expect(at('DL20', [TRANSFER])).toMatch(/DL20: has a training, duel or transfer explorer exactly when/); expect(at('DL09', [WINDOW])).toMatch(/DL09: has a melody, a recurrent or a window explorer exactly when/); expect(at('DL15', [WINDOW])).toMatch(/DL15: has only one of a melody, a recurrent and a window explorer/); });
+    it('without its explorer', () => { expect(at('DL19', [], false)).toMatch(/DL19: has a training, duel, transfer, checkpoint or clinic explorer exactly when its activity is training-curves/); expect(at('DL20', [], false)).toMatch(/DL20: has a melody, a recurrent or a window explorer exactly when its activity is sequence-model/); });
+    it('with one of another kind', () => { expect(at('DL20', [TRANSFER])).toMatch(/DL20: has a training, duel, transfer, checkpoint or clinic explorer exactly when/); for (const x of [CHECKPOINT, CLINIC]) expect(at('DL20', [x])).toMatch(/DL20: has a training, duel, transfer, checkpoint or clinic explorer exactly when/); expect(at('DL09', [WINDOW])).toMatch(/DL09: has a melody, a recurrent or a window explorer exactly when/); expect(at('DL15', [WINDOW])).toMatch(/DL15: has only one of a melody, a recurrent and a window explorer/); });
   });
   it('the same content under another activity or capability is refused: only the content is remembered', () => {
     expect(validate(content, lesson)).toEqual([]);
