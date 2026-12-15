@@ -775,6 +775,14 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | 受影響的 Vitest（26 個檔案） | 757 項通過、1 項失敗：`curriculum.test.ts` 的 CICD13 花了 5,117 ms，超過 5 秒上限，當時同一台 Mac 正在建置。單獨重跑 CICD13 通過；時限沒有改 |
 | E2E（Chromium：`large-text` 的 ML、DL、GEN 課，`case-analysis`、`model-diagram`、`navigation`、`curriculum`、`lesson-lists`、`text-tables`） | 685 項通過、3 項略過、0 失敗 |
 
+main 又前進到 `37c0cd72`（#254，只有 OPS 的引擎和測試，和 GEN15 沒有共用的檔案），再合併一次（`88bb17ba`）並重跑：
+
+| 項目 | 結果 |
+|---|---|
+| TypeScript、ESLint、建置、`.next` 的私有題庫掃描 | 0 個錯誤；12 個原有的警告；成功；乾淨 |
+| Vitest 全部 | 340 個檔案：9,935 項通過、481 項略過、0 失敗。略過的比上次多 450 項，因為這次漏了把 Java 放進 `PATH`。把用到 Java 的 4 個檔案加上 Java 重跑：1,966 項全部通過，沒有略過 |
+| E2E（Chromium：GEN14、GEN15 的探索器、練習與手機寬度） | 18 項通過 |
+
 - 沒有測：真正聽聲音、真機、Safari、螢幕閱讀器、正式站（合併後再測）。
 
 ### GEN-5（GEN13 影片生成、GEN14 語音合成與 TTS，批次 120，2026-12-15）
