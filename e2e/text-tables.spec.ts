@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { lessons } from '../src/content/curriculum';
+import { addStyle } from './browser-input';
 
 /*
  * The tables of the lesson text on a phone (2026-12-14, docs/handoff/TESTING_STATUS.md 〈課文的表格〉). A browser breaks Chinese
@@ -11,7 +12,7 @@ const SAMPLE = ['F04', 'D17', 'A10', 'PL19', 'DB10', 'CN20', 'SA18', 'MIS14', 'A
 const open = async (page: Page, id: string) => {
   await page.goto(`/curriculum/${lessons.find(l => l.lessonId === id)!.slug}`);
   // With reduced motion every property changes through a transition of 0.01 ms, so a width read right after a resize is the old one.
-  await page.addStyleTag({ content: '*{transition:none!important}' });
+  await addStyle(page, '*{transition:none!important}');
 };
 /** Each table of the lesson text: the cells with room for two characters a line or fewer, and how its least widths are set. */
 const tables = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLTableElement>('main section > div > table')].filter(t => !t.closest('article') && !t.caption).map(t => {
