@@ -108,6 +108,9 @@ describe('the dl-python job', () => {
     // The parts are every program of the environment, each once, whichever file they go to; the third file takes the examples backwards.
     const all = environmentPrograms('deep').map(p => p.at), parts = Array.from({ length: DEEP_PARTS }, (_, i) => deepPart(all, i + 1));
     expect(new Set(all).size).toBe(all.length); expect(partProblems(all, parts)).toEqual([]); expect(partProblems(all, parts.slice(1))).toHaveLength(parts[0].length);
+    // The same list straight from the lessons' content, not by way of the function that also registers the tests: a new lesson has to be in it.
+    const written = lessons.filter(l => l.pythonEnvironment === 'deep').flatMap(l => { const c = curriculum.contents[l.lessonId]!; return [...c.examples, ...c.exercises].map(x => `${l.lessonId} ${x.id}`); });
+    expect([...parts.flat()].sort()).toEqual([...written].sort());
     parts.forEach((_, i) => { const text = read(`python-deep-lessons-${i + 1}.test.ts`); expect(text.match(/describeDeepPrograms\((\d+)\)/g)).toEqual([`describeDeepPrograms(${i + 1})`]); expect(text).not.toMatch(/\.(?:skip|only|todo)/); });
     expect(read('python-deep-order.test.ts')).toContain("environmentPrograms('deep').filter(p => p.example).reverse()"); expect(read('python-deep.test.ts')).not.toContain('for (const p of programs');
   });

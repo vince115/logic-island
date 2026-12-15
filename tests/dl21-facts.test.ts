@@ -36,6 +36,11 @@ it('the parts of a batch: three times too long, a tenth off, and right by rows',
   expect(of(12, 4, 'none').times).toBeCloseTo(3, 9); says('梯度是 3 倍'); expect(two(of(10, 4, 'parts').off)).toBe('0.10'); says('除以份數就不對了，差了 10%'); expect([parts.parts!.batches, parts.parts!.sizes]).toEqual([[12, 10], [4, 5]]);
   for (const seed of STARTS) for (const batch of [12, 10]) for (const size of [4, 5]) { expect(of(batch, size, 'rows', seed).off).toBeLessThan(1e-9); if (batch % size === 0) expect(of(batch, size, 'parts', seed).off).toBeLessThan(1e-9); else expect(of(batch, size, 'parts', seed).off).toBeGreaterThan(0.01); }
 });
+it('names the six things to take up again, and what the explorer\'s random state stands for', () => {
+  for (const part of ['模型的權重', '最佳化器的狀態', '排程的狀態', '訓練進度', '亂數的狀態', '讀資料的順序']) says(`["${part}",`); says('「亂數的狀態」影響的就只有讀資料的順序');
+  // Here it can be nothing else: the first weights are drawn already, and without the state the next passes read other rows.
+  for (const seed of STARTS) expect(run(15, { ...ALL, rng: false }, seed).first).toBe(16);
+});
 it('the wrong answers are what the mistakes give', () => {
   const [first, times] = ml.exercises; if (first.kind !== 'table' || times.kind !== 'table') throw new Error('tables');
   // The second counts from the pass that ended with the checkpoint, one too early; the first takes a lost order for a lost schedule.

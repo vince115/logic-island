@@ -38,6 +38,22 @@ describe('the patients', () => {
     expect([hi('few loss') < lo('healthy loss'), lo('few held') > hi('healthy held'), lo('small batch') > hi('labels batch'), lo('labels loss') > hi('healthy loss'), lo('labels loss') > hi('few loss')]).toEqual([true, true, true, true, true]);
   });
   it('only the one right fix changes a patient, and then it is the healthy one', () => { for (const ill of ILLS) { const hits = FIXES.filter(f => treated(ill, f) !== ill); expect(hits, ill).toHaveLength(1); expect(treated(ill, hits[0])).toBe('healthy'); } });
+  it('the seven mistakes: what was changed, and the sign seen here at seed 1', () => {
+    const row = (...cells: string[]) => says(JSON.stringify(cells)), { raw, big, small, few: rowsLeft } = spec.wrong; expect(ILLS).toHaveLength(7);
+    expect([rows.learned.length, spec.hidden, spec.rate, spec.batch, spec.epochs, spec.seed]).toEqual([48, [8], 0.1, 8, 60, 1]); says('每個訓練都用同樣的 48 列資料、8 個神經元、學習率 0.1、每批 8 列、練 60 輪，起始權重和順序都用種子 1');
+    const v = Object.fromEntries(ILLS.map(i => [i, see(i)])) as Record<Ill, ReturnType<typeof see>>, end = (list: number[]) => two(list[list.length - 1]);
+    row('忘了清梯度', '每一步都加上之前所有的梯度', `第 60 輪的梯度長度是 ${v.uncleared.lengths[59].toFixed(1)}，正常是 ${end(see('healthy').lengths)}`);
+    row('學習率太大', `${spec.rate} 改成 ${big}`, `損失上升超過 0.1 的有 ${v.big.jumps} 次，但第 60 輪的梯度長度只有 ${v.big.lengths[59].toFixed(1)}`);
+    row('學習率太小', `${spec.rate} 改成 ${small}`, `練了 60 輪，訓練損失只從 ${two(v.small.losses[0])} 降到 ${end(v.small.losses)}`);
+    expect([raw.column, raw.times, raw.plus]).toEqual([2, 40, 1200]); row('輸入沒有縮放', '窯溫差換回溫度計的讀數（× 40 ＋ 1,200）', '第 1 輪的梯度長度超過 7,000'); expect(v.raw.lengths[0]).toBeGreaterThan(7000);
+    row('權重全部從 0', '起始權重都設成 0', `第 1 輪的梯度長度只有 ${two(v.zero.lengths[0])}，損失停在 ${end(v.zero.losses)}`);
+    row('標籤對不上', '用固定的亂數，把訓練資料的標籤換位置', `訓練損失停在 ${end(v.labels.losses)}，只練 8 列卻背得起來`); for (const seed of STARTS) expect(few('labels', seed)).toBeLessThan(0.2);
+    row('資料太少', `48 列只留前 ${rowsLeft} 列`, `訓練損失 ${end(v.few.losses)}，驗證損失 ${end(v.few.held)}`);
+  });
+  it('observe, suppose, change one thing, check: the prediction about 甲 comes true, and only for the right change', () => {
+    for (const step of ['觀察', '假設', '只改一個地方', '驗證']) says(`["${step}",`);
+    expect(see('uncleared').lengths[59]).toBeGreaterThan(1); for (const f of FIXES) { const after = visit(names, rows, spec, treated('uncleared', f)); if (f === 'clear') { expect(two(after.lengths[59])).toBe('0.38'); expect(after.jumps).toBe(0); } else expect(after).toEqual(see('uncleared')); }
+  });
   it('戊 still comes down at the end, 庚 hardly moves after pass 10', () => { const [e, g] = [see('small').losses, see('labels').losses]; expect(e[50] - e[60]).toBeGreaterThan(0.04); expect(g[0] - g[10]).toBeGreaterThan(0.5); expect(g[10] - g[60]).toBeLessThan(0.06); says('庚從第 10 輪起就幾乎不動'); });
 });
 describe('the exercises', () => {

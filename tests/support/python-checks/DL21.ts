@@ -21,11 +21,11 @@ assert not model.training and all(p.requires_grad for p in model.parameters())`,
 with tempfile.TemporaryDirectory() as folder:
     path = os.path.join(folder, "checkpoint.pt")
     p = parts()
-    train(p, 15)
-    save(p, path)
+    train(p, 0, 15)
+    save(p, 15, path)
     assert os.listdir(folder) == ["checkpoint.pt"]
     saved = torch.load(path, weights_only=True)
-    assert set(saved) == {"model", "optimizer", "schedule", "random"}
+    assert set(saved) == {"model", "optimizer", "schedule", "passes", "random"} and saved["passes"] == 15
     model = nn.Sequential(nn.Linear(2, 8), nn.Tanh(), nn.Linear(8, 1))
     late = torch.optim.SGD(model.parameters(), lr=0.2, momentum=0.9)
     late.load_state_dict(saved["optimizer"])
@@ -35,9 +35,9 @@ with tempfile.TemporaryDirectory() as folder:
     torch.optim.lr_scheduler.LambdaLR(late, lambda n: 0.5 ** (n // 10))
     assert late.param_groups[0]["lr"] == 0.2
     def halved(without):
-        p, seen = resume(path, without), []
-        for _ in range(15):
-            train(p, 1)
+        (p, done), seen = resume(path, without), []
+        for n in range(done, 30):
+            train(p, n, n + 1)
             seen.append(p["optimizer"].param_groups[0]["lr"])
         return seen.index(0.05) + 1
     assert halved(None) == 5 and halved("schedule") == 10

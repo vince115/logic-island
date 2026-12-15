@@ -63,22 +63,24 @@ export const DL21: LessonContent = {
       blocks: [
         { type: 'p', text: '把訓練到一半的狀態存成檔案，叫做檢查點。最直覺的做法是只存權重。下面的網路用動量，學習率從 0.2 開始，每 10 輪減半。它在第 15 輪結束時中斷，再從檢查點接著練到第 30 輪，和從來沒有中斷的那一次比：' },
         { type: 'example', id: 'dl21-x-stop' },
-        { type: 'p', text: '一開始四樣裡只存了權重。從第 16 輪起，兩邊就不同了，練完 30 輪，權重最多差 0.45。把三個方塊都勾起來，每一輪才會完全相同。它們各自記著一件事：' },
-        { type: 'table', head: ['少了什麼', '接著練的時候會怎樣'], rows: [
-          ['最佳化器的狀態', '動量從 0 開始累積，前面幾步走得不一樣；Adam 的兩個平均也在這裡'], ['排程的狀態', '不知道自己練到第幾輪，學習率的步調就錯了'], ['亂數的狀態', '之後每一輪讀資料的順序都不同'],
+        { type: 'p', text: '一開始只存了權重。從第 16 輪起，兩邊就不同了，練完 30 輪，權重最多差 0.45。把三個方塊都勾起來，每一輪才會完全相同。要接得回去，一共有六件事要對上，各管各的：' },
+        { type: 'table', head: ['要接上的事', '沒接上會怎樣'], rows: [
+          ['模型的權重', '等於從頭練起'], ['最佳化器的狀態', '動量從 0 開始累積，前面幾步走得不一樣；Adam 的兩個平均也在這裡'], ['排程的狀態', '學習率減半的時間錯了'], ['訓練進度', '不知道已經練完幾輪，會多練或少練'], ['亂數的狀態', '之後抽到的數字都不同，例如 dropout 要關掉哪些神經元'], ['讀資料的順序', '每一批是不同的列。順序如果由亂數決定，接上亂數的狀態就接上了順序'],
         ] },
+        { type: 'p', text: '探索器一定會存權重，也一定記得練到第幾輪，所以只讓你選另外三樣。這個網路沒有 dropout，起始權重也早就抽好了，所以在這裡，「亂數的狀態」影響的就只有讀資料的順序。' },
         { type: 'p', text: '有趣的是，只存權重的這一次，最後的驗證損失是 0.25，比沒中斷的 0.27 還低。換 16 個種子來看，有的變好，有的變差。所以少存東西的問題不是成績一定會變差，而是同一個實驗再也重現不出來。' },
         { type: 'p', text: '再試一個：改成第 5 輪中斷，勾選最佳化器和亂數，只漏掉排程。第 6 到第 10 輪全都相同，到第 11 輪才分開。因為前 10 輪的學習率本來就是 0.2，從頭算起也是 0.2，看不出錯。接著跑沒有報錯、前幾輪也都對，還不能證明恢復得正確。' },
-        { type: 'p', text: '在 PyTorch 裡，這些東西都有 `state_dict()`，亂數則用 `get_rng_state()`。下面把四樣存進同一個檔案，再輪流漏掉一樣：' },
+        { type: 'p', text: '在 PyTorch 裡，模型、最佳化器和排程都有 `state_dict()`，亂數用 `get_rng_state()`，練完幾輪則是自己記的一個數字。讀資料的順序不用另外存，因為每一輪都用 `torch.randperm` 重抽。下面把五樣存進同一個檔案，再輪流漏掉一樣：' },
         { type: 'example', id: 'dl21-e-resume' },
-        { type: 'p', text: '漏掉排程的那一列，學習率是 0.1，看起來是對的。這是因為 `StepLR` 把目前的學習率寫在最佳化器裡，而最佳化器有存。錯的是它以為自己才剛開始，下一次減半會晚 5 輪。探索器的學習率則是從第幾輪直接算出來的，漏掉之後就從頭算起，回到 0.2。PyTorch 的 `LambdaLR` 屬於後面這一種。' },
+        { type: 'p', text: '只有漏掉亂數的那一列，第一輪的順序就不同。漏掉訓練進度的那一列，順序和學習率都對，卻又練了 30 輪，總共 45 輪。漏掉最佳化器的那一列，學習率變回 0.2，因為目前的學習率就存在最佳化器裡。' },
+        { type: 'p', text: '漏掉排程的那一列，學習率是 0.1，看起來是對的。這也是因為最佳化器有存。錯的是 `StepLR` 以為自己才剛開始，下一次減半會晚 5 輪。探索器的學習率則是從第幾輪直接算出來的，漏掉之後就從頭算起，回到 0.2。PyTorch 的 `LambdaLR` 屬於後面這一種。' },
         { type: 'callout', tone: 'warning', title: '恢復的順序', text: '先把模型、最佳化器和排程都建好，再載入它們的狀態。有些排程在建立的時候，會把起始的學習率寫進最佳化器，`LambdaLR` 就是這樣。如果先載入最佳化器才建立它，剛載入的學習率就被蓋掉了。`StepLR` 不會蓋掉，但照同樣的順序寫，換排程時就不用擔心。' },
         { type: 'list', items: [
           '先寫到另一個檔名，寫完再用 `os.replace` 換上去。寫到一半斷電，舊的檢查點還在。',
           '用 `weights_only=True` 讀檔。舊式的檢查點可以夾帶程式碼，打開來路不明的檔案，等於執行別人的程式。',
           '留兩種檢查點：最近的一個用來接著練，驗證成績最好的一個用來交出去。',
         ] },
-        { type: 'callout', tone: 'note', title: '這裡只在一輪結束時存檔', text: '如果一輪要跑好幾個小時，就得在一輪的中間存檔。那還要記得這一輪的順序，以及讀到第幾批，這一課沒有示範。有用 GPU 的話，它的亂數狀態也要另外存。' },
+        { type: 'callout', tone: 'note', title: '這裡只在一輪結束時存檔', text: '如果一輪要跑好幾個小時，就得在一輪的中間存檔。那還要存這一輪的順序，以及讀到第幾批，這一課沒有示範。有用 GPU 的話，它的亂數狀態也要另外存。' },
       ],
     },
     {
@@ -168,7 +170,7 @@ model.load_state_dict(best)
 print(f"學的 {len(learned)} 列，挑選用的 {len(held)} 列，最後才看的 {len(kept)} 列")
 print("交出去的是驗證損失最低的那一輪:", evaluate(held) == min(log))
 print("測試集看了 1 次，是一個有限的數字:", 0 < evaluate(kept) < 10)` }, output: '學的 120 列，挑選用的 40 列，最後才看的 40 列\n交出去的是驗證損失最低的那一輪: True\n測試集看了 1 次，是一個有限的數字: True' },
-    { id: 'dl21-e-resume', title: '四樣東西，漏掉一樣會怎樣', description: '第 15 輪存檔、讀回來接著練，和沒有中斷的比較最後的權重。', code: { Python: code`import os
+    { id: 'dl21-e-resume', title: '五樣東西，漏掉一樣會怎樣', description: '第 15 輪存檔、讀回來接著練，和沒有中斷的比較最後的權重。', code: { Python: code`import os
 import tempfile
 import torch
 from torch import nn
@@ -184,19 +186,23 @@ def parts():
     schedule = torch.optim.lr_scheduler.StepLR(optimizer, step_size=10, gamma=0.5)
     return {"model": model, "optimizer": optimizer, "schedule": schedule}
 
-def train(p, passes):
-    for _ in range(passes):
-        for rows in torch.randperm(48).split(8):
+def train(p, done, until):
+    """從練完第 done 輪接著練到第 until 輪，傳回每一輪讀資料的順序。"""
+    orders = []
+    for _ in range(done, until):
+        orders.append(torch.randperm(48))
+        for rows in orders[-1].split(8):
             loss = nn.functional.binary_cross_entropy_with_logits(p["model"](x[rows]), y[rows])
             p["optimizer"].zero_grad()
             loss.backward()
             p["optimizer"].step()
         p["schedule"].step()
+    return orders
 
-def save(p, path):
+def save(p, done, path):
     """先寫到別的檔名，寫完才換上去：寫到一半斷電，舊的檢查點還在。"""
     state = {name: part.state_dict() for name, part in p.items()}
-    torch.save({**state, "random": torch.get_rng_state()}, path + ".new")
+    torch.save({**state, "passes": done, "random": torch.get_rng_state()}, path + ".new")
     os.replace(path + ".new", path)
 
 def resume(path, without=None):
@@ -206,20 +212,21 @@ def resume(path, without=None):
             p[name].load_state_dict(saved[name])
     if without != "random":
         torch.set_rng_state(saved["random"])
-    return p
+    return p, 0 if without == "passes" else saved["passes"]
 
 with tempfile.TemporaryDirectory() as folder:
     path = os.path.join(folder, "checkpoint.pt")
     whole = parts()
-    train(whole, 15)
-    save(whole, path)
-    train(whole, 15)
-    for without in (None, "optimizer", "schedule", "random"):
-        p = resume(path, without)
+    train(whole, 0, 15)
+    save(whole, 15, path)
+    later = train(whole, 15, 30)
+    for without in (None, "optimizer", "schedule", "passes", "random"):
+        p, done = resume(path, without)
         rate = p["optimizer"].param_groups[0]["lr"]
-        train(p, 15)
+        orders = train(p, done, 30)
         same = all(map(torch.equal, whole["model"].parameters(), p["model"].parameters()))
-        print(f"少了 {without or '（沒有少）'}：接著練的學習率 {rate}，最後和沒中斷的相同 {same}")` }, output: '少了 （沒有少）：接著練的學習率 0.1，最後和沒中斷的相同 True\n少了 optimizer：接著練的學習率 0.2，最後和沒中斷的相同 False\n少了 schedule：接著練的學習率 0.1，最後和沒中斷的相同 False\n少了 random：接著練的學習率 0.1，最後和沒中斷的相同 False' },
+        print(f"少了 {without or '（沒有少）'}：再練 {len(orders)} 輪，學習率 {rate}，"
+              f"第一輪的順序相同 {torch.equal(orders[0], later[0])}，最後的權重相同 {same}")` }, output: '少了 （沒有少）：再練 15 輪，學習率 0.1，第一輪的順序相同 True，最後的權重相同 True\n少了 optimizer：再練 15 輪，學習率 0.2，第一輪的順序相同 True，最後的權重相同 False\n少了 schedule：再練 15 輪，學習率 0.1，第一輪的順序相同 True，最後的權重相同 False\n少了 passes：再練 30 輪，學習率 0.1，第一輪的順序相同 True，最後的權重相同 False\n少了 random：再練 15 輪，學習率 0.1，第一輪的順序相同 False，最後的權重相同 False' },
     { id: 'dl21-e-parts', title: '梯度累積什麼時候等於大批次', description: '10 列分成兩種份法，比較除以份數與依列數加權，再加上 batch norm 試一次。', code: { Python: code`import copy
 import torch
 from torch import nn
@@ -493,19 +500,20 @@ else:
       },
       {
         id: 'dl21-m-which', kind: 'classify', title: '練習三：檢查點漏了什麼？',
-        statement: '四個人接著訓練之後，都和沒中斷的結果不同。從線索判斷各漏了什麼。',
-        categories: ['亂數的狀態', '最佳化器的狀態', '排程的狀態', '最好的那一輪'],
+        statement: '五個人接著訓練之後，都和沒中斷的結果不同。從線索判斷各漏了什麼。',
+        categories: ['亂數的狀態', '最佳化器的狀態', '排程的狀態', '最好的那一輪', '訓練進度'],
         items: [
           { id: 'dl21-c-lr', text: '學習率是從第幾輪算出來的。中斷前是 0.05，恢復之後印出來是 0.2', answer: 2, why: '排程不知道自己練到第幾輪，從頭算起，學習率就回到起點。' },
           { id: 'dl21-c-order', text: '學習率和動量都對，但恢復之後的第一批，讀到的是不同的列', answer: 0, why: '每一輪的順序由亂數決定，亂數的狀態沒有接上。' },
+          { id: 'dl21-c-passes', text: '說好練 30 輪。在第 15 輪中斷，恢復之後每一步都對，最後卻總共練了 45 輪', answer: 4, why: '程式不知道已經練完 15 輪，又從頭數了 30 輪。' },
           { id: 'dl21-c-speed', text: '讀到的列和學習率都對，恢復之後的第一步卻走得比較短', answer: 1, why: '動量從 0 開始累積，第一步少了之前累積的那一段。' },
           { id: 'dl21-c-best', text: '接著練的過程完全相同，交出去的模型卻只考慮了恢復之後的那幾輪', answer: 3, why: '目前最低的驗證損失與那一輪的權重也要存，不然恢復之後會從頭挑起。' },
         ],
         hints: ['先問：哪一個數字不對？學習率、讀到的列，還是走的距離？', '過程相同、結果不同，問題就在挑選的那一步。'],
-        explanation: '接著訓練需要權重、最佳化器、排程與亂數；接著挑選，還需要目前為止最好的成績與那一輪的權重。',
+        explanation: '接著訓練需要權重、最佳化器、排程、訓練進度與亂數；接著挑選，還需要目前為止最好的成績與那一輪的權重。',
         mistakes: [
-          { answer: { 'dl21-c-lr': '1', 'dl21-c-order': '0', 'dl21-c-speed': '1', 'dl21-c-best': '3' }, why: '這裡的學習率是從第幾輪算出來的，記得第幾輪的是排程。' },
-          { answer: { 'dl21-c-lr': '2', 'dl21-c-order': '0', 'dl21-c-speed': '2', 'dl21-c-best': '3' }, why: '學習率已經對了，走得比較短是因為少了累積的動量。' },
+          { answer: { 'dl21-c-lr': '1', 'dl21-c-order': '0', 'dl21-c-passes': '4', 'dl21-c-speed': '1', 'dl21-c-best': '3' }, why: '這裡的學習率是排程從第幾輪算出來的，不是最佳化器決定的。' },
+          { answer: { 'dl21-c-lr': '2', 'dl21-c-order': '0', 'dl21-c-passes': '4', 'dl21-c-speed': '2', 'dl21-c-best': '3' }, why: '學習率已經對了，走得比較短是因為少了累積的動量。' },
         ],
       },
     ],
