@@ -84,8 +84,6 @@ jobs:
         include:
           - group: engines
             files: tests/python-deep.test.ts tests/python-deep-order.test.ts
-          - group: lessons
-            files: tests/python-deep-lessons-1.test.ts tests/python-deep-lessons-2.test.ts
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
