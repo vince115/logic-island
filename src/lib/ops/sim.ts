@@ -10,6 +10,9 @@
  *   the primary. Synchronous: the commit waits until the replica has it, so the replica is never behind (the cost is
  *   commit latency, which the lesson discusses in words). A failover at time f promotes the replica: asynchronous writes
  *   that had not reached it are lost.
+ * - Recovery (CLD14): the service is away for longer than the restore takes (finding the failure, deciding, checking,
+ *   switching the traffic), and a plan is chosen by what it survives, the most data it can lose, how long it takes and
+ *   what it costs a month. The prices are made up for teaching.
  */
 
 export interface BackupPlan {
@@ -38,6 +41,51 @@ export function planRestore(plan: BackupPlan, failureAt: number): RestoreResult 
   const restoreMinutes = plan.restore.full + incrementals.length * plan.restore.incremental
     + (log ? Math.ceil((log.to - log.from) / 60 * plan.restore.logPerHour) : 0);
   return { steps, recoveryPoint, dataLoss: failureAt - recoveryPoint, restoreMinutes };
+}
+
+export interface RecoveryStep { label: string; minutes: number }
+/** What else passes between the failure and the service being back, besides the restore itself. */
+export interface RecoverySteps { before: RecoveryStep[]; after: RecoveryStep[] }
+const total = (steps: readonly RecoveryStep[]) => steps.reduce((sum, s) => sum + s.minutes, 0);
+
+/** Minutes from the failure until the service is back: every step and the restore. */
+export function downtime(plan: BackupPlan, failureAt: number, steps: RecoverySteps): number | undefined {
+  const r = planRestore(plan, failureAt);
+  return r && total(steps.before) + r.restoreMinutes + total(steps.after);
+}
+
+/** What a failure takes away: one machine, a zone, a whole region, rows that someone deleted by mistake, or everything an administrator's account can delete. */
+export type Failure = 'host' | 'zone' | 'region' | 'delete' | 'account';
+export interface RecoveryOption {
+  id: string; name: string;
+  /** 元 a month. */
+  monthly: number;
+  /** A copy of the data is made every this many minutes (0: all the time), and can be used `arrives` minutes after it was made. */
+  every: number; arrives: number;
+  /** The failures after which its copy is still there and right. */
+  survives: Failure[];
+  /** Everything from the failure until the service is back, in order. */
+  steps: RecoveryStep[];
+}
+export interface RecoveryTarget { rpo: number; rto: number; against: Failure[] }
+
+/** The most data (minutes) a plan can lose: the failure is tried at every minute of two rounds of copies. A copy that arrives in the minute of the failure is too late. */
+export function worstLoss({ every, arrives }: Pick<RecoveryOption, 'every' | 'arrives'>): number {
+  if (!every) return arrives;
+  let worst = 0;
+  for (let failure = arrives + 1; failure <= arrives + 2 * every; failure++) worst = Math.max(worst, failure - Math.floor((failure - arrives - 1) / every) * every);
+  return worst;
+}
+
+export interface PlanVerdict { loss: number; time: number; unprotected: Failure[]; tooMuchLoss: boolean; tooSlow: boolean; meets: boolean }
+export function judgePlan(o: RecoveryOption, target: RecoveryTarget): PlanVerdict {
+  const loss = worstLoss(o), time = total(o.steps), unprotected = target.against.filter(f => !o.survives.includes(f)), tooMuchLoss = loss > target.rpo, tooSlow = time > target.rto;
+  return { loss, time, unprotected, tooMuchLoss, tooSlow, meets: !unprotected.length && !tooMuchLoss && !tooSlow };
+}
+/** The cheapest of the plans that meet the targets: none, one, or several that cost the same. */
+export function cheapestPlans(options: readonly RecoveryOption[], target: RecoveryTarget): RecoveryOption[] {
+  const good = options.filter(o => judgePlan(o, target).meets), least = Math.min(...good.map(o => o.monthly));
+  return good.filter(o => o.monthly === least);
 }
 
 export interface ReplicationScenario {

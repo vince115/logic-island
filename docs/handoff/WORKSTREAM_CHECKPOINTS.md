@@ -379,6 +379,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
+### CLD-6（一）：CLD14 備份與災難復原（批次 136，448 → 449）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`cld/6a-recovery`，worktree `dsy`。課數 **＋1**：雲端基礎設施島 14／15，系統與雲端工程群島 88／89。
+- 共用檔案：`src/lib/ops/`（還原前後的步驟、選方案）、`schema.ts`（`OpsLessonContent.plans`）、`ops-explorer.tsx`、`db-activities.module.css`、`db-lazy.tsx`、`database-lesson.tsx`（只加一列對照），以及 `e2e/browser-input.ts` 的 `drawn()`（等轉場，許多 E2E 共用）。DB19 與 CLD07 的勾選框和「重設」按鈕外觀有變。
+- 寫 E2E 時：`drawn()` 與 `enlargeText()` 的用法不變。
+- 下一步：E44 `tf-network`（規格已送 coordinator 審查，審完前不寫引擎）→ CLD15 → SYS 區結案驗收。
+
 ### CLD-5（四）：CLD12 雲端安全基礎、CLD13 雲端成本管理（批次 132，444 → 446）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併，接在 CLD11 之後。

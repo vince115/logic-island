@@ -118,6 +118,8 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '供應商的服務對照', summary: '以類別讀懂 AWS 與 Google Cloud 的服務名稱：運算與受管容器、儲存與資料庫、網路與身分；範圍不同的 VPC 與子網路、帳號與專案；依需求選服務類型；專有介面與資料造成的鎖定風險', lessonIds: ['CLD08'] },
     { title: '基礎設施即程式碼', summary: '手動設定的風險、命令式與宣告式、冪等、組態漂移的偵測、以 Git 與計畫審查修改、可重建的環境；Terraform 的 provider、resource、variable 與 output，計畫的新增、修改、重建與刪除，相依關係決定的順序，以變數區分環境；遠端 state 與鎖定、import、本機模組，以及不重建主機的整理', lessonIds: range('CLD', 9, 11) },
     { title: '安全與成本', summary: '共同責任與常見的錯誤設定、依暴露程度與影響排先後、傳輸中與靜態加密、金鑰管理、安全基準與核准清單、稽核日誌與外洩的處理順序；計量單位與架構的費用估算、隨需、預留與 Spot、標籤、預算與預測告警、閒置與過大的資源', lessonIds: range('CLD', 12, 13) },
+    // CLD-6: 災難復原 covers CLD14 (architecture-diagram: the restore simulation with the recovery time and the choice of a plan).
+    { title: '災難復原', summary: 'RPO 與 RTO 由業務決定、每一種故障會帶走哪些副本、跨區域與獨立帳號的備份、從故障到恢復服務的每一步、四種復原方案的費用與速度、還原演練與一頁的復原計畫', lessonIds: ['CLD14'] },
   ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
