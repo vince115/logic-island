@@ -1,5 +1,5 @@
 import type { LessonContent } from '../schema';
-import type { AttentionExplorer, StagesExplorer } from '@/lib/ml/assemble';
+import type { StagesExplorer } from '@/lib/ml/assemble';
 
 /**
  * GEN09 文字生成圖像：潛在擴散. A simulation lesson on the stages and attention explorers (ENG-GEN4, GE6 and GE7). Without
