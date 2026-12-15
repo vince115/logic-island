@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
+import { enlargeText } from './large-text';
+import { settled } from './web-previews';
 
 /*
  * Every published lesson at 320 px with 200% text (TESTING_STATUS: the four text sizes doubled) does not scroll
@@ -12,7 +14,6 @@ import { curriculum, lessons } from '@/content/curriculum';
  * Known exception: the web-code lessons' program editors are wider than the screen (FE09–FE13, FE15). The UX line
  * fixes them (KNOWN_ISSUES); until then their tests are expected to fail, and whoever fixes them removes them here.
  */
-const LARGE_TEXT = ':root{--text-xs:24px!important;--text-sm:26px!important;--text-base:28px!important;--text-md:32px!important}';
 const UX_EDITORS = new Set(['FE09', 'FE10', 'FE11', 'FE12', 'FE13', 'FE15']);
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -25,7 +26,8 @@ for (const lesson of lessons.filter(l => l.lessonStatus === 'complete')) test(`$
   await page.waitForLoadState('networkidle');
   await expect(page.locator('fieldset[data-hydration-gate]:disabled')).toHaveCount(0);
   for (const e of curriculum.contents[lesson.lessonId]?.models?.exercises ?? []) await expect(page.getByRole('article', { name: e.title, exact: true }).getByRole('list', { name: /符號說明$/ })).not.toHaveCount(0);
-  // Not page.addStyleTag: on a page whose own examples log a blocked style (MOB13), Playwright gives up adding it.
-  await page.evaluate(css => { const s = document.createElement('style'); s.textContent = css; document.head.append(s); }, LARGE_TEXT);
+  // A web preview's page adds parts of its own once it runs: an address bar, the tests' results, the console.
+  if (curriculum.contents[lesson.lessonId]?.webCode) await settled(page);
+  await enlargeText(page);
   expect(await noOverflow(page), '320 px、文字 200% 沒有水平溢出').toBeLessThanOrEqual(0);
 });

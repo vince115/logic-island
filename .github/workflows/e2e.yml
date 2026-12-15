@@ -25,12 +25,27 @@ env:
 jobs:
   # The site as it is in production: no feature flag is on. The specs of features that are off skip themselves.
   browser:
+    name: browser (${{ matrix.group }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        # Playwright counts tests, not minutes, and never splits a file. large-text has a short test for every lesson, more than
+        # a group's share: the group after it got no test, and its own took 43 of the 45 minutes (2026-12-15). So it has groups of
+        # its own. --grep selects the tests that match its name and --grep-invert all the others: every test runs exactly once.
+        include:
+          - { group: rest-1, select: --grep-invert, shard: 1/9 }
+          - { group: rest-2, select: --grep-invert, shard: 2/9 }
+          - { group: rest-3, select: --grep-invert, shard: 3/9 }
+          - { group: rest-4, select: --grep-invert, shard: 4/9 }
+          - { group: rest-5, select: --grep-invert, shard: 5/9 }
+          - { group: rest-6, select: --grep-invert, shard: 6/9 }
+          - { group: rest-7, select: --grep-invert, shard: 7/9 }
+          - { group: rest-8, select: --grep-invert, shard: 8/9 }
+          - { group: rest-9, select: --grep-invert, shard: 9/9 }
+          - { group: large-text-1, select: --grep, shard: 1/2 }
+          - { group: large-text-2, select: --grep, shard: 2/2 }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -50,15 +65,18 @@ jobs:
       # No retry (playwright.config.ts): a test that passes on a second try has still failed.
       # One test at a time: the 3D maps are drawn by the processor here, and two at once starve each other (2026-12-12).
       - name: Browser tests
-        run: pnpm exec playwright test --workers=1 --shard=${{ matrix.shard }}/8 --reporter=list,json
+        run: pnpm exec playwright test --workers=1 ${{ matrix.select }} 'large-text\.spec\.ts' --shard=${{ matrix.shard }} --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/report.json
+      # Playwright passes a group that has no test. Then the groups are uneven again: see the matrix above.
+      - name: The group had tests
+        run: jq -e '.stats | .expected + .unexpected + .flaky + .skipped > 0' test-results/report.json
       # The report of every run, and the screenshots and traces of the tests that failed, under the commit they ran on.
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: e2e-${{ github.sha }}-${{ matrix.shard }}
+          name: e2e-${{ github.sha }}-${{ matrix.group }}
           path: test-results
           if-no-files-found: ignore
           retention-days: 14
