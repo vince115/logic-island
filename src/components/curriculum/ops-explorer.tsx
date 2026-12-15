@@ -130,7 +130,7 @@ export function PlanComparer({ example }: { example: RecoveryPlansExample }) {
         {(Object.keys(FAILURES) as Failure[]).map(f => <label key={f}><input type="checkbox" checked={target.against.includes(f)} onChange={() => toggle(f)}/>{FAILURES[f]}</label>)}
       </fieldset>
       <div className={base.vizControls}><button type="button" onClick={() => setTarget(example.target)}><RotateCcw size={14} aria-hidden/>重設</button></div>
-      <p className={styles.planBest} role="status">{best.length ? `最便宜的達標方案：${best.map(o => o.name).join('、')}，${money(best[0].monthly)}${best.length > 1 ? '（月費相同）' : ''}` : '沒有方案達標：放寬其中一個目標，或規劃更貴的方案。'}</p>
+      <p className={styles.planBest} role="status">{best.length ? `最便宜的達標方案：${best.map(o => o.name).join('、')}，${money(best[0].monthly)}${best.length > 1 ? '（月費相同）' : ''}` : '沒有方案達標：放寬其中一個目標、縮短最花時間的步驟，或同時採用兩個方案。'}</p>
       <div className={styles.tableScroll} role="region" aria-label={`${example.title}：比較表`} tabIndex={0}><table className={`${styles.timeline} ${styles.planTable}`}>
         <thead><tr><th scope="col">方案</th><th scope="col">結果</th><th scope="col">最多遺失</th><th scope="col">恢復要多久</th><th scope="col">費用</th><th scope="col">資料的副本</th></tr></thead>
         <tbody>{example.options.map(o => { const v = judgePlan(o, target); return <tr key={o.id}><th scope="row">{o.name}</th><td>{why(v)}</td><td>{span(v.loss)}</td><td>{span(v.time)}</td><td>{money(o.monthly)}</td><td>{copies(o)}</td></tr>; })}</tbody>

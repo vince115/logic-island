@@ -87,7 +87,8 @@ describe('the comparison of plans', () => {
     expect(screen.getByRole('status').textContent).toContain('最便宜的達標方案：跨區待命，每月 9,000 元');
     expect(row('跨區快照').textContent).toContain('遺失的資料超過 RPO');
     fireEvent.click(screen.getByRole('checkbox', { name: '資料被誤刪' }));
-    expect(screen.getByRole('status').textContent).toContain('沒有方案達標'); expect(row('跨區待命').textContent).toContain('應付不了資料被誤刪');
+    // The three ways out that CLD14's section 5 teaches; a dearer plan is not one: a standby copies the deletion as well.
+    expect(screen.getByRole('status').textContent).toBe('沒有方案達標：放寬其中一個目標、縮短最花時間的步驟，或同時採用兩個方案。'); expect(row('跨區待命').textContent).toContain('應付不了資料被誤刪');
     fireEvent.click(screen.getByRole('button', { name: '重設' }));
     expect(screen.getByRole('status').textContent).toContain('跨區快照、跨區匯出檔');
   });
