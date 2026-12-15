@@ -17,7 +17,8 @@ import type { SqlValue } from '@/lib/sql/engine';
 import { terminalContentProblems, type TerminalLessonContent } from '@/lib/terminal/lesson';
 import { llmContentProblems, llmExplorers, type LlmLessonContent } from '@/lib/llm/lesson';
 import { isNetwork, isSurface } from '@/lib/ml/deep';
-import { isAssemble } from '@/lib/ml/assemble';
+import { isAssemble, isStages } from '@/lib/ml/assemble';
+import { isVideo } from '@/lib/ml/video';
 import { isDiffusion, isDuel, isEdit, isFlow, isGuide, isLatent } from '@/lib/ml/generate';
 import { isGraph, isTraining } from '@/lib/ml/learn';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
@@ -1065,8 +1066,9 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.ml && !mlCapstone && content.ml.explorers.some(x => isTraining(x) || isDuel(x)) !== (lesson.activity === 'training-curves')) fail('has a training or duel explorer exactly when its activity is training-curves');
   // ENG-GEN2: likewise for latent spaces and for diffusion.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isLatent) !== (lesson.activity === 'latent-space')) fail('has a latent explorer exactly when its activity is latent-space');
-  if (content.ml && !mlCapstone && content.ml.explorers.some(x => isDiffusion(x) || isFlow(x) || isGuide(x) || isEdit(x)) !== (lesson.activity === 'diffusion-steps')) fail('has a diffusion, flow, guide or edit explorer exactly when its activity is diffusion-steps');
-  if (content.ml && !mlCapstone && content.ml.explorers.some(isAssemble) !== (lesson.activity === 'multimodal-pipeline')) fail('has a stages, attention or control explorer exactly when its activity is multimodal-pipeline');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(x => isDiffusion(x) || isFlow(x) || isGuide(x) || isEdit(x) || isVideo(x)) !== (lesson.activity === 'diffusion-steps')) fail('has a diffusion, flow, guide, edit or video explorer exactly when its activity is diffusion-steps');
+  // ENG-GEN5: a diffusion lesson may count what its stages cost (GEN13); attention and several conditions stay with the pipeline.
+  if (content.ml && !mlCapstone && (lesson.activity === 'multimodal-pipeline' ? !content.ml.explorers.some(isAssemble) : content.ml.explorers.some(x => isAssemble(x) && !(isStages(x) && lesson.activity === 'diffusion-steps')))) fail('has a stages, attention or control explorer when its activity is multimodal-pipeline, and otherwise at most a stages explorer in a diffusion-steps lesson');
   if (content.ml && !mlCapstone && content.ml.explorers.some(isTree) !== (lesson.activity === 'decision-tree-explorer')) fail('has a tree or ensemble explorer exactly when its activity is decision-tree-explorer');
   if (!hasProgramCode(lesson)) return [...problems, ...validateDatabaseContent(lesson, content)];
   // AIF-0: a trace shows a language the lesson teaches (PL15's JavaScript trace is one of its languages).
