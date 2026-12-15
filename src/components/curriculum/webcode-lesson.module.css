@@ -15,8 +15,10 @@
 .files { display: grid; gap: 10px; min-width: 0; margin-bottom: 10px; }
 .split > .files { margin-bottom: 0; }
 .file { margin: 0; min-width: 0; }
+/* FE-NARROW: a module's path (components/Recommendations.tsx) has no place to break: with large text on a phone it breaks
+   anywhere, above its code and above its editor, or it would make the page wider than the screen. */
 .file figcaption,
-.preview figcaption { font-size: var(--text-sm); font-weight: 650; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.preview figcaption { font-size: var(--text-sm); font-weight: 650; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; overflow-wrap: anywhere; }
 .code {
   margin: 0;
   padding: 10px 12px;
@@ -133,8 +135,8 @@
   min-width: 0;
 }
 
-.editor { display: grid; gap: 6px; margin-top: 10px; min-width: 0; }
-.editor label { font-size: var(--text-sm); font-weight: 650; display: flex; gap: 8px; align-items: baseline; }
+.editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; min-width: 0; }
+.editor label { font-size: var(--text-sm); font-weight: 650; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; overflow-wrap: anywhere; }
 .kind { font-weight: 400; font-size: var(--text-xs); color: var(--cur-muted, var(--muted)); }
 .editor textarea {
   width: 100%;

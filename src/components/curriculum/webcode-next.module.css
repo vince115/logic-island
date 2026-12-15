@@ -1,7 +1,7 @@
 /* W14 (FE-4): the Next.js model's panel beside a Next app page's preview (webcode-next.tsx), loaded with it. A route's
    kind is said in words beside its symbol (○ ● ƒ); colours only repeat what the text says. Long paths and messages wrap
    inside the panel, so a phone never scrolls sideways. Nothing animates. */
-.next { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: var(--text-sm); overflow-wrap: anywhere; display: grid; gap: 10px; min-width: 0; }
+.next { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: var(--text-sm); overflow-wrap: anywhere; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .next p { margin: 0; }
 .next code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .next h5 { margin: 0 0 4px; font-size: var(--text-sm); font-weight: 650; }

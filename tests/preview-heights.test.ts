@@ -59,9 +59,11 @@ describe('which lessons to measure again', () => {
   it('say so in a way that asks for all of them', () => {
     expect(staleMessage('widths')).toContain('pnpm preview-heights --all');
   });
-  it('first look at widths that are measured, a phone’s and a computer’s, after a change of the code that draws them', () => {
+  it('first look at widths that are measured, the narrowest, a phone’s and a computer’s, after a change of the code that draws them', () => {
     // Another width would be compared with the height of the measured one before it, and differ.
-    expect(QUICK_LOOK.length).toBe(2);
+    expect(QUICK_LOOK).toHaveLength(3);
+    // A change that shows only where the place is narrow (FE-NARROW: 27 previews, at 144 to 181 px) is seen there.
+    expect(QUICK_LOOK[0]).toBe(PREVIEW_WIDTHS[0]);
     for (const w of QUICK_LOOK) expect(PREVIEW_WIDTHS).toContain(w);
   });
 });
