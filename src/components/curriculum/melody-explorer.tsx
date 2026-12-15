@@ -41,7 +41,7 @@ function Make({ x, chosen }: Props) {
   const given = opening === null ? 0 : x.opening;
   return <>
     <p className={styles.note} role="status" aria-live="polite">做出 <strong>{made.notes.length}</strong> 個音：{made.notes.join(' ')}。{!made.ended ? <>到 {x.longest} 個音還沒選到「結束」，<strong>停不下來</strong>。</> : read.copy >= 0 ? <>整段和範例「<strong>{x.tunes[read.copy].label}</strong>」一模一樣。</> : <>這是<strong>新的一段</strong>，最長有 {read.longest} 個音連續和某段範例相同。</>}</p>
-    <Play notes={made.notes}/>
+    <Play key={made.notes.join(' ')} notes={made.notes}/>
     <Table name="每一步怎麼選" head={['第幾個音', '前面看到', '候選與機率', '選了']} rows={made.steps.map((s, k) => [String(given + k + 1), s.context.length ? s.context.map(shown).join(' ') : '（不看）', s.chances.map(c => `${shown(c.token)} ${percent(c.chance)}`).join('、'), shown(s.token)])}/>
     {given > 0 && <p className={base.muted}>前 {given} 個音是給定的開頭，不用選。</p>}
     <Table name="範例" head={['範例', '條件', '音']} rows={x.tunes.map(t => [t.label, t.tag, t.notes.join(' ')])}/>
@@ -69,8 +69,8 @@ type Audio = typeof AudioContext;
 function Play({ notes }: { notes: readonly string[] }) {
   const context = useRef<AudioContext | null>(null), timer = useRef<ReturnType<typeof setTimeout> | null>(null), [state, setState] = useState<'idle' | 'playing' | 'none'>('idle');
   const stop = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; void context.current?.close(); context.current = null; setState(s => s === 'none' ? s : 'idle'); };
-  // A new melody, or leaving the page, stops the old one.
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); void context.current?.close(); context.current = null; }, [notes]);
+  // Another melody is another player (its key), so this stops the sound then, and on leaving the page.
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); void context.current?.close(); context.current = null; }, []);
   const play = () => {
     const w = window as unknown as { AudioContext?: Audio; webkitAudioContext?: Audio }, Made = w.AudioContext ?? w.webkitAudioContext;
     if (!Made) { setState('none'); return; }
