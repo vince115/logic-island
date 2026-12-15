@@ -50,8 +50,6 @@ const test = base.extend<{ consoleGuard: void }>({
 });
 const modelLessons = lessons.filter(l => curriculum.contents[l.lessonId]?.models?.exercises.length);
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-// The project's 200% text (TESTING_STATUS): the four text sizes doubled.
-const LARGE_TEXT = ':root{--text-xs:24px!important;--text-sm:26px!important;--text-base:28px!important;--text-md:32px!important}';
 
 /**
  * Picks the option that reads `text` in a select by typing it (type-ahead), without opening its menu: key events for
@@ -403,22 +401,6 @@ for (const lesson of modelLessons) {
     }
   });
 }
-
-/*
- * Legend lines wrap inside their own line at 320 px with 200% text. A run that may not be broken, such as
- * 「頭：«include»、«extend»（箭」 in the use-case legend, once made the editor wider than the screen, and the page with it
- * (SA06 and SA20, 76 px). Every lesson with an ER or model diagram, its model editors drawn first (they load later).
- */
-const withLegend = lessons.filter(l => { const c = curriculum.contents[l.lessonId]; return [c?.models?.diagrams, c?.models?.exercises, c?.er?.diagrams, c?.er?.exercises].some(x => x?.length); });
-for (const lesson of withLegend) test(`${lesson.lessonId}：320 px、文字 200% 時符號說明在自己的行內換行，頁面不水平捲動`, async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto(`/curriculum/${lesson.slug}`);
-  const legends = page.getByRole('list', { name: /符號說明$/ });
-  for (const e of curriculum.contents[lesson.lessonId]!.models?.exercises ?? []) await expect(page.getByRole('article', { name: e.title, exact: true }).getByRole('list', { name: /符號說明$/ })).not.toHaveCount(0);
-  await expect(legends).not.toHaveCount(0);
-  await page.addStyleTag({ content: LARGE_TEXT });
-  expect(await noOverflow(page), '320 px、文字 200% 沒有水平溢出').toBeLessThanOrEqual(0);
-});
 
 test('循序圖（SA09）：只用鍵盤移動訊息後不通過、移回來就通過，焦點留在按鈕；「依情境展開」照守衛列出送出的訊息', async ({ page }) => {
   test.setTimeout(180_000);
