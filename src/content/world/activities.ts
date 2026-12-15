@@ -119,6 +119,8 @@ const PLANNED: Record<string, [ActivityTier, ActivityInput[]]> = {
   'rag-explorer': ['T3', ['preset', 'parameters']], 'eval-dashboard': ['T3', ['preset', 'parameters']],
   // T1: deterministic simulations in the browser.
   'token-explorer': ['T1', ['text']], 'attention-explorer': ['T1', ['preset', 'parameters']], 'sampling-explorer': ['T1', ['parameters']],
+  // ENG-GEN6: the melody explorer counts and samples in the browser (GEN15).
+  'sequence-model': ['T1', ['preset', 'parameters']],
   'erd-builder': ['T1', ['diagram']], 'uml-designer': ['T1', ['diagram']], 'architecture-diagram': ['T1', ['parameters']] /* F.1d: DB19's system simulations; drawing an architecture is not implemented */,
   'process-model': ['T1', ['diagram']], 'requirements-board': ['T1', ['diagram', 'text']], 'case-study-board': ['T1', ['text']],
   'ast-explorer': ['T1', ['preset', 'text']], 'type-checker': ['T1', ['preset', 'text']], 'compiler-pipeline': ['T1', ['preset', 'text']],

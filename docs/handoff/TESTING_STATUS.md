@@ -768,6 +768,44 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 - 完整 Vitest、建置與 E2E 由 PR 的 CI 執行；這個 PR 沒有改網站的程式。
 
+### GEN-6（GEN15 音樂與音訊生成，批次 125，2026-12-15）
+
+分支 `gen/6-music-audio`，commit `ed97996a`（已含 main `49000061`）在隔離副本從頭執行；之後併入 main `aea81946`（#250），結果見表後。引擎規格見 [GEN2 §9](../curriculum/GEN2_GENERATIVE_ENGINES.md)。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest 全部（單獨跑，含科學環境） | 336 個檔案：10,285 項通過、31 項略過、0 失敗。略過的是 PyTorch 程式，由 CI 的 `dl-python` 執行 |
+| 引擎（ENG-GEN6，`tests/ml-sequence.test.ts`） | 每一步的機率加起來是 1；次數可以用手數出來；同一個種子每次相同 |
+| 課文數字 | `tests/gen15-facts.test.ts` 用引擎重算課文的表 |
+| 播放（`tests/melody-play-dom.test.tsx`） | 按了才出聲，一個音一個聲音，唱完自己停；換一段旋律時，正在播的會停 |
+| 建置（分區世界旗標開） | 成功；`.next` 與靜態輸出的私有題庫掃描都乾淨 |
+| Release preflight | 照 `trials-ci.yml` 的三個步驟與旗標執行（不含私有題庫），三步都成功 |
+| E2E（桌機與手機 Chromium，含 `navigation`、`curriculum`、`case-analysis`、`regional-world`、`text-tables`、`lesson-lists`） | 1,033 項通過、25 項略過、0 失敗 |
+| WebKit 桌機與手機尺寸、Firefox 桌機（GEN03～GEN15、DL01～DL08、ML24、ML25） | 各 86 項通過（本機建置；WebKit 不是 Safari） |
+| 初始 JavaScript 對照 main `49000061` | 共有的 466 頁大小全部相同；多出的一頁是 GEN15 |
+| 頁面（靜態輸出） | 1280、375、320 px 沒有水平溢出與主控台訊息，三個探索器；降速 6 倍時 38 次操作，最慢是「播放這段」135 ms（第一次建立聲音），其他最慢 24 ms |
+
+上表在合併 main `aea81946`（#250、#251）之前跑。合併之後（`b07053e9`）再跑：
+
+| 項目 | 結果 |
+|---|---|
+| TypeScript、建置、`.next` 的私有題庫掃描 | 0 個錯誤；成功；乾淨 |
+| 受影響的 Vitest（26 個檔案） | 757 項通過、1 項失敗：`curriculum.test.ts` 的 CICD13 花了 5,117 ms，超過 5 秒上限，當時同一台 Mac 正在建置。單獨重跑 CICD13 通過；時限沒有改 |
+| E2E（Chromium：`large-text` 的 ML、DL、GEN 課，`case-analysis`、`model-diagram`、`navigation`、`curriculum`、`lesson-lists`、`text-tables`） | 685 項通過、3 項略過、0 失敗 |
+
+main 又前進到 `37c0cd72`（#254，只有 OPS 的引擎和測試，和 GEN15 沒有共用的檔案），再合併一次（`88bb17ba`）並重跑：
+
+| 項目 | 結果 |
+|---|---|
+| TypeScript、ESLint、建置、`.next` 的私有題庫掃描 | 0 個錯誤；12 個原有的警告；成功；乾淨 |
+| Vitest 全部 | 340 個檔案：9,935 項通過、481 項略過、0 失敗。略過的比上次多 450 項，因為這次漏了把 Java 放進 `PATH`。把用到 Java 的 4 個檔案加上 Java 重跑：1,966 項全部通過，沒有略過 |
+| E2E（Chromium：GEN14、GEN15 的探索器、練習與手機寬度） | 18 項通過 |
+
+main 再前進到 `f3312071`（#255，OPS05）。OPS05 先用了批次編號 124，所以 GEN15 改成 125。合併後：TypeScript 0 個錯誤、ESLint 只有 12 個原有的警告；受影響的 13 個測試檔 720 項全部通過；兩份進度報告重新產生，`--check` 通過。這一次沒有在本機重跑建置、E2E 與 Vitest 全部，由 PR 的 CI 執行。
+
+- 沒有測：真正聽聲音、真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+
 ### GEN-5（GEN13 影片生成、GEN14 語音合成與 TTS，批次 120，2026-12-15）
 
 分支 `gen/5-video-speech-audio`，commit `b4398379` 在隔離副本從頭執行；之後只改 E2E 的一個檢視名稱表、`docs/`，以及併入 main（結果見表後）。引擎規格見 [GEN2 §8](../curriculum/GEN2_GENERATIVE_ENGINES.md)。GEN15 另開批次 120b。

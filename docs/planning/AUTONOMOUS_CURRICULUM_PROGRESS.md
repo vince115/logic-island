@@ -13,12 +13,12 @@
 
 ## 總覽
 
-已發布 **430／520**（82.7%）；規劃中 90。
+已發布 **431／520**（82.9%）；規劃中 89。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 160 | 0 | 100.0% |
-| AI 人工智慧群島 | 75 | 85 | 46.9% |
+| AI 人工智慧群島 | 76 | 84 | 47.5% |
 | 數位設計群島 | 56 | 0 | 100.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 84 | 5 | 94.4% |
@@ -47,7 +47,7 @@
 | AI 人工智慧群島 | 機器學習島（ML） | 25／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | 全島完成 | — |
 | AI 人工智慧群島 | 深度學習島（DL） | 8／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); python-code in the deep environment, CPU PyTorch run by CI's dl-python job (DL0B_PYTORCH_CI.md) | 已備妥（可開始撰寫） | DL09–DL25（17 堂） | — |
 | AI 人工智慧群島 | 大型語言模型島（LLM） | 3／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code | 已備妥（可開始撰寫） | — | LLM04 需要尚未發布的 DL18 |
-| AI 人工智慧群島 | 生成式 AI 島（GEN） | 14／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); ml-explorer for GEN03–GEN07 and GEN09–GEN12 (latent-space: a small autoencoder and VAE; training-curves: a generator against a discriminator; diffusion-steps: noise, the best guess and sampling, invertible flows, flow matching and rectified flow, guidance and editing; multimodal-pipeline: the stages of a system, attention and several conditions; all computed in the browser); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | GEN15–GEN15（1 堂） | GEN16 需要尚未發布的 LLM10 |
+| AI 人工智慧群島 | 生成式 AI 島（GEN） | 15／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); ml-explorer for GEN03–GEN07 and GEN09–GEN12 (latent-space: a small autoencoder and VAE; training-curves: a generator against a discriminator; diffusion-steps: noise, the best guess and sampling, invertible flows, flow matching and rectified flow, guidance and editing; multimodal-pipeline: the stages of a system, attention and several conditions; all computed in the browser); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN16 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 5／20 | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | OPS06–OPS14（9 堂） | 缺少課程能力；OPS15 需要尚未發布的 LLM20 |
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
@@ -82,7 +82,7 @@
 | 軟體工程 | 86／86 | 是 |
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 84／84 | 是 |
-| AI 研究 | 107／142 | 否 |
+| AI 研究 | 108／142 | 否 |
 | AI 應用工程 | 39／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 56／56 | 是 |
@@ -432,7 +432,7 @@
 | GEN12 | 圖像編輯與修補 | 已發布（閘門通過） | GEN10 | diffusion-steps | — |
 | GEN13 | 影片生成 | 已發布（閘門通過） | GEN09 | diffusion-steps | — |
 | GEN14 | 語音合成 TTS | 已發布（閘門通過） | GEN02 | multimodal-pipeline | — |
-| GEN15 | 音樂與音訊生成 | 大綱 | GEN05、GEN14 | sequence-model | — |
+| GEN15 | 音樂與音訊生成 | 已發布（閘門通過） | GEN05、GEN14 | sequence-model | — |
 | GEN16 | 視覺語言模型 | 待先修 | GEN08、LLM10 | multimodal-pipeline | 先修 LLM10 |
 | GEN17 | 生成結果評估 | 待先修 | GEN09、LLM20 | eval-dashboard | 先修 LLM20 |
 | GEN18 | 生成式創作工作流程 | 待先修 | GEN12、GEN16 | pipeline-diagram | 先修 GEN16 |
