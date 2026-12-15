@@ -188,6 +188,45 @@ test('練習改短、改長、重設後再執行：「執行」「檢查」「�
   expect(Math.abs((await tops(steps))[0] - top), '重設之後，檢查的步驟').toBeLessThanOrEqual(1);
 });
 
+test('FE11：推薦晚 1.5 秒才到，預覽下面的按鈕從預覽出現起就沒有移動', async ({ page, browserName }) => {
+  // This one's height was measured before its answer was in, and everything below it moved when the answer came (2026-12-15).
+  const id = 'fe11-x-stream';
+  await page.addInitScript(id => {
+    if (window.top !== window) return;
+    const seen = { looks: 0, moves: new Map<Element, { name: string; from: number; least: number; most: number }>(), reports: [] as { at: number; answered: boolean }[] };
+    (window as unknown as { __seen: () => unknown }).__seen = () => ({ looks: seen.looks, reports: seen.reports, moves: [...seen.moves.values()] });
+    const preview = () => document.querySelector(`[data-web-exercise="${id}"] [data-web-preview]`), frame = () => preview()?.querySelector('iframe');
+    addEventListener('message', e => {
+      const tree = (e.data as { tree?: unknown } | null)?.tree;
+      if (tree && e.source === frame()?.contentWindow) seen.reports.push({ at: performance.now(), answered: JSON.stringify(tree).includes('星空觀察手冊') });
+    });
+    (function look() {
+      if (frame()) {
+        const above = preview()!;
+        seen.looks++;
+        for (const b of document.querySelectorAll('main button, main summary, main input')) {
+          if (above.contains(b) || !(above.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) || !b.checkVisibility()) continue;
+          const top = b.getBoundingClientRect().top + scrollY, was = seen.moves.get(b);
+          if (!was) seen.moves.set(b, { name: (b.textContent!.trim() || b.getAttribute('aria-label') || b.tagName).slice(0, 20), from: top, least: top, most: top });
+          else { was.least = Math.min(was.least, top); was.most = Math.max(was.most, top); }
+        }
+      }
+      requestAnimationFrame(look);
+    })();
+  }, id);
+  await page.goto(at('FE11'));
+  await expect(page.locator(`[data-web-exercise="${id}"] iframe`).contentFrame().locator('#recs li')).toHaveText(['海風與燈塔', '星空觀察手冊'], { timeout: 30_000 });
+  await settled(page);
+  const { looks, moves, reports } = await page.evaluate(() => (window as unknown as { __seen: () => { looks: number; moves: { name: string; least: number; most: number }[]; reports: { at: number; answered: boolean }[] } }).__seen());
+  const first = reports[0], late = reports.find(r => r.answered);
+  expect(first.answered, '預覽先出現，那時推薦還沒到').toBe(false);
+  expect(late!.at - first.at, '推薦真的晚了 1.5 秒').toBeGreaterThan(1300);
+  expect(moves.length, '預覽下面真的有按鈕').toBeGreaterThan(3);
+  const most = moves.map(m => ({ name: m.name, by: Math.round((m.most - m.least) * 10) / 10 })).sort((a, b) => b.by - a.by)[0];
+  test.info().annotations.push({ type: 'preview-move', description: JSON.stringify({ test: 'late answer', browser: browserName, moved: [most.by], buttons: moves.length, looks }) });
+  expect(most.by, `預覽下面移動最多的是「${most.name}」`).toBeLessThanOrEqual(near(browserName));
+});
+
 test('視窗變寬、變窄、手機轉向：依新的寬度決定高度，不留著舊的', async ({ page }) => {
   test.setTimeout(60_000);
   const heights = kept();

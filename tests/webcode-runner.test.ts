@@ -16,6 +16,8 @@ import { aliasExercise, aliasLesson, breakExercise, buttonStatesExercise, design
 import { designCss, KEYWORD_VALUES } from '@/lib/webcode/controls';
 import { withLiveCss } from '@/lib/webcode/live-css';
 import { withStatesPart } from '@/lib/webcode/states-frame';
+import { framePageTests } from './support/webcode-frame-page';
+import { isolationTests, openIsolation } from './support/webcode-isolation';
 import { checkModulesInNode, tsModuleEnvironment } from './support/webcode-typescript';
 
 /*
@@ -3601,4 +3603,14 @@ describe('forced element states (UI-0: W17)', () => {
     })()`;
     expect(await browser!.evaluate<[string, number, number][]>(code)).toEqual([['ready', 500, 0], ['update', 700, 0], ['update', 900, 0], ['update', 500, 0], ['update', 900, 0]]);
   });
+});
+
+framePageTests(inBrowser, () => browser!);
+
+// The same attempts run in WebKit and Firefox by hand (e2e/preview-isolation.spec.ts); here in Chromium for every change.
+describe('a learner\'s page stays in its frame', () => {
+  isolationTests((name, fn) => inBrowser(name, async () => {
+    const page = await browser!.online(), isolation = await openIsolation(page);
+    try { await fn(isolation); } finally { await isolation.close(); await page.context().close(); }
+  }, 60_000), expect);
 });

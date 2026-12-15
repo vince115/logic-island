@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import type { LessonMeta } from '@/content/curriculum/schema';
-import { mergeFiles, type WebExample, type WebExercise, type WebLessonContent } from '@/lib/webcode/lesson';
+import { mergeFiles, type WebExample, type WebExercise, type WebLessonContent, type WebResponse } from '@/lib/webcode/lesson';
 import { PREVIEW_WIDTHS, type PreviewHeight } from '@/lib/webcode/preview-heights';
 
 /*
@@ -15,7 +15,7 @@ const hash = (text: string) => createHash('sha256').update(text).digest('hex').s
 const WEBCODE = 'src/lib/webcode/', VIEW = 'src/components/curriculum/';
 /** The files a preview is drawn by: its frame's document and what runs in it, and the parts of the lesson page around the frame. */
 export const DRAWING_FILES = [
-  ...['focus-frame', 'harness', 'lesson', 'live-css', 'loop-guard', 'module-entries', 'modules-frame', 'next-frame', 'next-model', 'preview-heights', 'react-runtime', 'states-frame', 'stream-frame',
+  ...['focus-frame', 'frame-page', 'harness', 'lesson', 'live-css', 'loop-guard', 'module-entries', 'modules-frame', 'next-frame', 'next-model', 'preview-heights', 'react-runtime', 'states-frame', 'stream-frame',
     'tests-frame', 'typescript', 'typescript-check', 'typescript-libs', 'typescript-modules-check', 'typescript-modules-libs', 'typescript-next-libs', 'typescript-tests-libs', 'widen-frame'].map(f => `${WEBCODE}${f}.ts`),
   ...['webcode-lesson.tsx', 'webcode-lesson.module.css', 'webcode-next.tsx', 'webcode-next.module.css', 'webcode-states.tsx', 'webcode-states.module.css', 'webcode-tests.tsx', 'webcode-tests.module.css'].map(f => VIEW + f),
 ];
@@ -52,6 +52,13 @@ export function previewMark(of: WebExample | WebExercise): string {
   return hash(JSON.stringify([files, of.setup ?? null, of.height ?? null, of.widths ?? null, of.states ?? null, versions(files)]));
 }
 export const previewsOf = (content: WebLessonContent) => [...content.examples, ...content.exercises].map(p => ({ id: p.id, widths: p.widths, mark: previewMark(p) }));
+
+/** How long the pretend server of a lesson's pages takes for its slowest answer (ms): until then a page may be waiting for it. */
+export function slowestAnswer(content: WebLessonContent): number {
+  const after = (a: { delay?: number }) => a.delay ?? 100;
+  const takes = (a: WebResponse) => a.stream ? a.stream.reduce((ms, piece) => ms + after(piece), 0) : after(a);
+  return Math.max(0, ...[...content.examples, ...content.exercises].flatMap(p => p.setup?.api ?? []).flatMap(route => (route.responses ?? [route]).map(takes)));
+}
 
 /** What a test says when the heights are older than the preview (no lesson: than the code that draws them all). */
 export function staleMessage(lesson?: Pick<LessonMeta, 'lessonId' | 'title'> | 'widths'): string {

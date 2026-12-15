@@ -472,14 +472,14 @@ const TESTS_SOURCE = String.raw`
       (function step() {
         tick().then(function () {
           if (over) { resolve(failed ? { error: error } : {}); return; }
-          if (Date.now() - testing.began > REAL_MS) { resolve({ timeout: 'Error: Test timed out: still running after ' + REAL_MS + ' ms of real time', late: true }); return; }
+          if (realNow() - testing.began > REAL_MS) { resolve({ timeout: 'Error: Test timed out: still running after ' + REAL_MS + ' ms of real time', late: true }); return; }
           if (busy > 0) { idle = 0; step(); return; }
           var next = nextWake();
           if (next === Infinity) {
             idle = seen === sent ? idle + 1 : 0;
             seen = sent;
             if (idle > IDLE_LOOKS) { resolve({ timeout: 'Error: Test timed out: it waits for something that never happens (nothing is left on the clock: no timer, no waitFor)' }); return; }
-            realSetTimeout(step, 10);
+            rest(realNow() + 10).then(step);
             return;
           }
           idle = 0;
@@ -782,6 +782,15 @@ const TESTS_SOURCE = String.raw`
   });
 
   // ---- running ---------------------------------------------------------------------------------------------------------
+  // WEBKIT-PREVIEW: while a test runs, a step waits for a message, not for a timer, and so does the time between two looks.
+  // A test takes dozens of steps, and in a frame that is out of view WebKit makes every nested timer after the tenth wait
+  // for a second (30 ms in view). These messages are not the page's: they go past the count of what it sends.
+  var timedTick = tick, turns = [], channel = new MessageChannel();
+  channel.port1.onmessage = function () { turns.shift()(); };
+  function turn() { return new Promise(function (r) { turns.push(r); realSend.call(channel.port2, 0); }); }
+  function rest(until) { return turn().then(function () { if (realNow() < until) return rest(until); }); }
+  function reactTurn(since) { return turn().then(function () { if (reactTasks > 0 && realNow() - since < 1000) return reactTurn(since); }); }
+  tick = function () { return testing ? reactTurn(realNow()) : timedTick(); };
   // A test that throws, rejects, times out, or has an uncaught error while it runs fails with that message.
   var plainRecord = record;
   record = function (kind, text) {
@@ -792,8 +801,8 @@ const TESTS_SOURCE = String.raw`
     var entry = { name: t.name, state: 'skip' };
     file.tests.push(entry);
     if (t.skip) return Promise.resolve();
-    if (Date.now() - runStarted > RUN_MS) { entry.state = 'fail'; entry.late = true; entry.message = 'Not run: the tests used up their ' + RUN_MS + ' ms of real time'; return Promise.resolve(); }
-    testing = { began: Date.now(), clock: clock, uncaught: '' };
+    if (realNow() - runStarted > RUN_MS) { entry.state = 'fail'; entry.late = true; entry.message = 'Not run: the tests used up their ' + RUN_MS + ' ms of real time'; return Promise.resolve(); }
+    testing = { began: realNow(), clock: clock, uncaught: '' };
     var failure = '', late = false, chain = Promise.resolve(), befores = [], afters = [];
     t.suites.forEach(function (s) { befores = befores.concat(s.before); });
     t.suites.slice().reverse().forEach(function (s) { afters = afters.concat(s.after.slice().reverse()); });
@@ -841,7 +850,7 @@ const TESTS_SOURCE = String.raw`
     var files = learners.filter(function (n) { return TEST_FILE.test(n); });
     if (!files.length) return Promise.resolve();
     testReport = { files: [] };
-    runStarted = Date.now();
+    runStarted = realNow();
     var body = document.body, kept = document.createDocumentFragment(), pageMade = {}, real = null, k;
     for (k in made) if (learner(k)) pageMade[k] = made[k];
     while (body.firstChild) kept.appendChild(body.firstChild);

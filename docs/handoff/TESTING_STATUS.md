@@ -442,7 +442,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - `tests/preview-heights.test.ts`（122 項）：每個預覽都有量過的高度，內容指紋和現在一樣，樣式的寬度就是量過的寬度，尺寸容器只包住空白元素。忘記重量時失敗，訊息寫出要執行的指令。
   - `e2e/preview-heights.spec.ts`（25 項）：第一次繪製就有預留的高度；預覽長高時按住按鈕；改短、改長、重設；視窗改寬、改窄與轉向；留白不會被讀出來；沒有 JavaScript 時不留空白；八座島各一堂檢查框的外面沒有尺寸容器；可切換寬度的預覽不會誤寫「縮小」。其中十項只記錄每一課還移動多少，門檻最晚 2026-12-22 訂出。
 - **測試抓得到真正的錯誤**：改 WEB03 的頁面、改預覽的樣式、從資料檔拿掉一個預覽、加一個沒有列入的共用檔案，測試都會失敗；只改說明文字或註解不會。
-- **結果**：`preview-heights.spec.ts` 在手機與桌機的 Chromium、WebKit，以及桌機 Firefox，各 25 項全部通過。載入時 95 課在 Chromium 與 WebKit 移動 0 px；Firefox 沒有量高度，17 課超過 22 px，最多 71 px。一般視窗裡留白超過 100 px 的預覽有 5 個，原因列在方案文件。
+- **結果**：`preview-heights.spec.ts` 在手機與桌機的 Chromium、WebKit，以及桌機 Firefox，各 25 項全部通過。載入時 95 課在 Chromium 與 WebKit 移動 0 px（更正：FE11 的 `fe11-x-stream` 在載入 1.5 秒後還會移動，WEBKIT-PREVIEW 已修正，見下一節）；Firefox 沒有量高度，17 課超過 22 px，最多 71 px。一般視窗裡留白超過 100 px 的預覽有 5 個，原因列在方案文件。
 - **WEB03「檢查」在手機 WebKit 按 200 次**：200 次都有反應，按鈕移動 0 次。修正前的版本這一輪也都有反應，但有 9 次在按下後移動，最多 1,498 px。
 - **載入前後的畫面**（手機 WebKit，WEB03 的「檢查」）：修正前[載入中](../planning/evidence/click-lost-b/web03-loading-before-1.jpg)、[載入完成](../planning/evidence/click-lost-b/web03-loading-before-2.jpg)（正式站，按鈕往下移 1,498 px，畫面變成觀念測驗）；修正後[載入中](../planning/evidence/click-lost-b/web03-loading-after-1.jpg)、[載入完成](../planning/evidence/click-lost-b/web03-loading-after-2.jpg)（按鈕不動）。
 - **完整檢查**：
@@ -462,6 +462,65 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 改正：先等 `drawn()` 再讀。修正前 6 輪都失敗（每輪 2～3 項），修正後 6 輪都通過。
 - **既有的失敗**：`webcode-lessons.spec.ts` 在 WebKit 手機 8 項、桌機 7 項，Firefox 2 項失敗；main `37c0cd72` 失敗的項目相同，**不是已通過**。測試名稱見 KNOWN_ISSUES P1-43。
 - **沒有測**：真機、iOS Safari、安裝版的 Safari 與 Firefox；GitHub 的 Linux 字型（由十項記錄測試收集）。
+
+### WEBKIT-PREVIEW：在 WebKit 看得到網頁預覽的錯誤，FE12 的測試跑得完（2026-12-15，`fix/webkit-preview`，+0）
+
+- **兩個問題都是 WebKit 瀏覽器的行為，不是測試環境的問題**。依據：兩個都用不含本站程式的小頁面重現；Chromium 與 Firefox 不會這樣。自動測試的 WebKit 是 Playwright 1.64.1 附的 27.2，手機是 iPhone 13 模擬。
+- **iOS 模擬器的 Mobile Safari 也一樣**（iPhone 17、iOS 27.2，2026-12-15 人工看過兩個範例）：正式站 `60d27a5b` 的 WEB08 只顯示「Uncaught Script error.」（[修正前](../planning/evidence/webkit-preview/web08-before-ios-simulator.jpg)），FE12 有 2 個「沒有跑完」（[修正前](../planning/evidence/webkit-preview/fe12-before-ios-simulator.jpg)）。修正後的建置顯示 `TypeError` 與「script.js 第 3 行」（[修正後](../planning/evidence/webkit-preview/web08-after-ios-simulator.jpg)），FE12 三個測試都通過（[修正後](../planning/evidence/webkit-preview/fe12-after-ios-simulator.jpg)）。模擬器不是實機，**實機仍未驗證**。
+- **錯誤訊息（P1-41）**：
+  - 原因：WebKit 先確認頁面可以讀取腳本的網址，才說出錯誤。用 `srcdoc` 放進框架的頁面，網址是 `about:srcdoc`，一律當成不能讀，只剩「Script error.」。拿掉沙盒也一樣。
+  - 一般 `.js` 檔與 TypeScript 檔的差別：後者是模組，WebKit 只在模組載入當下說出錯誤；計時器與點擊裡的錯誤同樣被隱藏。
+  - 修正：`src/lib/webcode/frame-page.ts` 先用一個空白框架看錯誤有沒有被隱藏。有的話，再用一個小頁面確認 `data:` 網址的頁面說得出正確的種類與行號，才改用它；不行就維持 `srcdoc`。Chromium 與 Firefox 沒有改變。訊息與行號都是瀏覽器自己給的。
+- **FE12（P1-42）**：
+  - 原因：框架不在畫面裡時，WebKit 讓接續的計時器從第 11 個起各等 1,000 ms。測試的每一步用一個 0 ms 的計時器，等兩三次就用完 2,000 ms。模擬伺服器有回應，只是還沒輪到。
+  - 修正：測試執行時，步驟之間與「還有沒有動靜」的觀察，都改用訊息接續。時間上限沒有改。
+  - 修正途中抓到自己的一個錯：接續用的訊息一度被算成頁面自己的動靜，「等不到的東西」因此變成「沒有跑完」。既有的 `webcode-runner` 測試會失敗，已改正，並加了計時器很慢時的同一項檢查。
+- **測試（先確認修正前會失敗）**：
+  - `e2e/preview-errors.spec.ts`（8 項）：WEB08 兩個、FE02 一個預覽的錯誤種類、內容與行號；學習者自己寫錯的五種情況（載入時、計時器裡、點擊時、自己丟出、語法錯誤）；「檢查」的訊息；FE12 兩個範例三個測試都通過，500 回應有送到；按「執行」不會讓「上一頁」失效。修正前手機與桌機 WebKit 各 7 項失敗（第 8 項是後來加的），修正後五種瀏覽器設定全部通過。
+  - `tests/support/webcode-frame-page.ts`（9 項，由 `webcode-runner.test.ts` 執行，CI 的 Chromium 也會跑）、`tests/webcode-frame-page-dom.test.ts`（5 項）：四種寫法的頁面用 `data:` 網址與 `srcdoc` 的結果完全相同；頁面一樣不能連線；計時器很慢時 FE12 仍全部通過；要用哪一種的五種判斷。
+- **沙盒隔離實測**（使用者指定的合併條件，2026-12-15；`tests/support/webcode-isolation.ts`，`srcdoc` 與 `data:` 兩種頁面各做一次）：
+  - 做法：另開一個網站當課程頁，放進假的文字、Cookie、`localStorage`、`sessionStorage`；另一台伺服器記下收到的每一個要求。學習者的頁面用瀏覽器**自己的**函式（不是 harness 的模擬版）去試，也在自己做出來的空白框架裡再試一次。**標準是伺服器收到什麼，不是程式有沒有丟出錯誤。**
+  - 對照組：同一份頁面拿掉沙盒與 CSP，所有嘗試都要成功，否則測試失敗。這樣才知道「擋下來了」不是因為測試寫錯。兩個例外：WebKit 的 `prefetch` 與 Firefox 的 STUN，對照組也沒有送出，所以在那個瀏覽器裡不能說是被擋下來的。
+
+  | 試了什麼 | `srcdoc` | `data:` |
+  |---|---|---|
+  | 讀 `parent`、`top` 的文件與網址、`frameElement` | 讀不到 | 讀不到 |
+  | 讀與寫 Cookie；讀 `localStorage`、`sessionStorage`、`indexedDB`（自己的頁面與空白框架） | 讀不到，網站的 Cookie 沒有多 | 同左 |
+  | 19 種連線：`fetch`、XHR、`sendBeacon`、EventSource、WebSocket、圖片、指令稿、模組、動態 `import`、CSS、`@import`、背景圖、字型、影片、`iframe`、`object`、`prefetch`、`preload`、Worker | 伺服器收到 0 個要求 | 0 個 |
+  | 14 種離開的方法，都有真的點擊：改 `top`／`parent` 的網址、`_top`／`_parent`／`_blank` 的連結與表單、`window.open`、一般表單、繞過 `submit` 事件的送出 | 課程頁沒有換、沒有新視窗、0 個要求 | 同左 |
+  | `postMessage`：錯的代號；代號正確但來自另一個框架 | 檢查與預覽都不採信 | 同左 |
+  | 頁面印出的 HTML 與分頁標題 | 只顯示成文字 | 同左 |
+
+  - **`data:` 沒有比 `srcdoc` 多出任何能力**：全域物件、`navigator`、權限政策、來源（`null`）逐項比對，多出來的是空的。Chromium 的 `data:` 頁面反而少了約 300 個（不算安全環境），但 Chromium 不用這條路。沙盒屬性沒有改，仍是 `allow-scripts allow-forms`。
+  - **網站的 CSP 沒有放寬**：正式站的回應沒有 CSP 標頭，這個 PR 也沒有加。限制寫在頁面自己裡面。另外確認：`data:` 頁面會沿用網站的 CSP；網站以後如果加上不含 `data:` 的 `frame-src`，WebKit 會退回 `srcdoc`，預覽照樣執行，只是又看不到錯誤內容（有測試）。
+  - **網址長度**：718 個預覽裡最長的是 `fe15-x-review-form`，131.7 萬個字元。WebKit 與 Firefox 用 2,710 萬個字元的網址仍完整載入。Chromium 的上限在 190 萬到 910 萬之間，超過就是空白，但它用 `srcdoc`。
+  - **故意改壞，測試都會失敗**（11 種，一次改一種）：沙盒多開 `allow-same-origin`、`allow-popups`、`allow-top-navigation-by-user-activation`；CSP 放行 `img-src *`、`connect-src *`、拿掉 `form-action`；`data:` 頁面不帶 CSP；檢查與預覽各自不看訊息來自哪個框架、不看代號。預覽的那兩種一開始沒有抓到：冒充的標題只顯示約 0.1 秒，就被頁面自己的下一次回報蓋掉。測試改成記下預覽顯示過的每一個標題之後，三種瀏覽器各 3 次都抓到。
+  - **既有的限制，這個 PR 沒有改變**（KNOWN_ISSUES P1-44）：框架自己換網址、寫在 `<head>` 之前的指令稿、WebRTC 的 STUN 封包仍然送得出去。兩種頁面的結果相同，main 也是這樣。
+- **時間上限不會被訊息接續繞過**（`webcode-frame-page.ts` 6 項，`preview-errors.spec.ts` 1 項）：不會結束的迴圈、等一下才開始的迴圈、一直有動靜的測試、等不到的東西，都照原本的 1,500 ms 與 2,000 ms 停下並說明，下一個測試照跑。
+  - **這裡抓到這個分支自己的一個錯**：測試把 `Date.now` 換成固定值時（`vi.spyOn(Date, 'now')`，常見的寫法），兩步之間的等待永遠不會結束。main 沒有這個問題。已修正：時間上限改讀瀏覽器自己的時鐘。
+  - 同一個修正也關掉兩個 main 就有的漏洞：時鐘被換掉時，2,000 ms 的上限不會作用；不會結束的迴圈停不下來，整個分頁當掉。
+- **FE11 晚到的回應**（使用者指定的合併條件；`preview-heights.spec.ts`）：從 `fe11-x-stream` 的預覽一出現，每個畫格都記下預覽下面所有按鈕的位置；確認推薦真的晚了 1.5 秒才到；移動不超過原本的 1 px（Firefox 沿用原本的 22 px）。
+  - **換回舊的高度資料（只換這一個預覽），五種瀏覽器設定都失敗**：「提示」移動 189～215 px。第一版測試看的是「執行」「檢查」「重設」，它們在預覽上面，舊資料也會通過；改看預覽下面的按鈕後才有作用。
+- **全部網頁課程的比較（WebKit）**：
+  - 95 堂課的範例、解答與常見錯誤共 2,841 次執行，`srcdoc` 與 `data:` 各跑一次：25 次（9 堂：WEB01、WEB08、WEB12、WEB15、FE02、FE05、FE08、MOB07、MOB12）的錯誤原本被隱藏，現在全部說得出來。其他只有 3 次不同：2 次是檢查裡引用的同一則錯誤訊息；1 次是 WEB13 的焦點檢查，另外重複 65 次都沒有再出現，原因沒有查到。
+  - 718 個預覽的畫面：716 個逐像素相同；另外 2 個是頁面自己在計時，修正前也一樣。
+- **預覽高度重量**：改變的有 8 個，見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md)。FE12 的留白在寬 279 px 以上降到 1 px。順便更正一個量測的漏洞：工具現在會等模擬伺服器最慢的回應（`fe11-x-stream`）。
+- **完整檢查**（main `b5735f50`，431 堂為底）：
+  - TypeScript、ESLint（0 errors）、兩份進度報告、三種建置、preflight 與靜態站收尾都通過；首頁、課程總覽與 Design 區的初始 JavaScript 沒有變多。
+  - 全部單元測試 10,249 通過、322 略過、1 失敗：`ci-gates` 指出新的瀏覽器測試檔不在 CI 有瀏覽器的 job 裡。測試改由 `webcode-runner.test.ts` 執行後，這一項與相關的 177 項都通過。
+  - 有網頁預覽的 10 份 E2E：手機 Chromium 380 通過、1 略過；桌機 Chromium 381 通過。
+  - 同一組在 WebKit 與 Firefox 有失敗，**修正前的建置失敗的項目相同，不是已通過**：
+    - `webcode-lessons` 的失敗就是 P1-43 列的那些：手機 WebKit 8 項、桌機 WebKit 7 項、Firefox 2 項。所以 P1-43 不是這兩個問題造成的，仍待處理。
+    - `curriculum` 的 D05、A11／A12（手機與桌機 WebKit）與 A14／A15（手機 WebKit）。
+    - `curriculum`「所有完整教材」：WebKit 在第 301 堂起的那一組，離開頁面時中斷的檔案被記成錯誤（本機建置的檔案路徑和正式站不同，測試的過濾規則不認得）；Firefox 在第 241 堂起的那一組，是 WEB03 的字幕檔訊息，3 次失敗 2 次。
+  - 合併 main `60d27a5b`（433 堂）之後再檢查：TypeScript、ESLint（0 errors）、相關單元測試 1,306 項、三種建置與 preflight 通過；`preview-errors` 與 `preview-heights` 在五種瀏覽器設定各 33 項通過；`lesson-lists` 與 `webcode-lessons` 在手機與桌機 Chromium 各 211 項通過。
+  - 其餘通過：手機 WebKit 354、桌機 WebKit 357、桌機 Firefox 364。200% 文字的 WEB08、WEB15、FE02、FE08、FE11、FE12 在五種瀏覽器設定通過。
+  - **補上兩項合併條件、合併 main `09428dec`（435 堂）之後的完整檢查**（2026-12-15）：
+    - TypeScript、ESLint（0 errors）、兩份進度報告、全部單元測試 10,434 通過、365 略過、0 失敗；靜態站與收尾、旗標建置與 preflight、一般建置都通過。
+    - `preview-isolation`、`preview-heights`、`preview-errors` 在五種瀏覽器設定（手機與桌機的 Chromium、WebKit，桌機 Firefox）各 48 項通過、0 失敗。
+    - `webcode-lessons`、`lesson-lists`、`preview-focus`、`check-turns`、`exercise-hydration`、`part-failure`、`steady-notes` 在手機與桌機 Chromium 各 272 項通過。
+    - `webcode-lessons` 在手機 WebKit 8 項、桌機 WebKit 7 項、Firefox 2 項失敗，逐項比對就是 P1-43 列的那些，**不是已通過**，也沒有新增。
+- **沒有測**：實機、macOS 安裝版的 Safari、iOS 27.2 以外的版本。
 
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明（2026-12-15，`fix/part-failure`，從 main `c45f06f6` 同步，422 堂，+0）
 
