@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { curriculum } from '@/content/curriculum';
 import { examplesOf, partsOf, shapeOfRows, type TrainingExplorer } from '@/lib/ml/learn';
+import { optimize, OPTIMIZERS, type OptimizerSpec } from '@/lib/ml/optimize';
+import type { SurfaceSpec } from '@/lib/ml/surface';
 import { drawNet, train } from '@/lib/ml/train';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, lockedVersions, OTHER_TORCH_PROCESSOR, runPythonProgram } from './support/python-environment';
@@ -208,6 +210,52 @@ print("agree" if agree else "differ")
 `);
   deep('has the losses torch finds, pass by pass, for the rows it learns from and those kept back', () => { expect(compared('sgd.zero_grad()')).toBe('agree\n'); }, PROGRAM_MS);
   deep('is told from a training that forgets to clear its gradients', () => { expect(compared('pass')).toBe('differ\n'); }, PROGRAM_MS);
+});
+
+/**
+ * DL4A section 3: the page's optimizers and schedules over a long valley, step by step, against torch.optim and
+ * torch.optim.lr_scheduler in float64. Near the bottom the numbers go to 0, so the tolerance has an absolute part; the
+ * trial's largest difference was 5e-15 in 60 steps. A slip is a wrong formula the comparison has to tell.
+ */
+describe('the page\'s optimizers', () => {
+  const valley: SurfaceSpec = { terms: [{ c: 0.2, i: 2 }, { c: 5, i: 0, j: 2 }], axes: [{ name: 'a', min: -10, max: 10 }, { name: 'b', min: -3, max: 3 }] }, start = [-8, 2], STEPS = 60;
+  // One program for every case: to import torch takes longer than all the steps.
+  const compared = (cases: { torch: OptimizerSpec; page: OptimizerSpec }[]) => run(`import json
+from torch.optim.lr_scheduler import CosineAnnealingLR, LinearLR
+cases = json.loads(${JSON.stringify(JSON.stringify(cases.map(c => ({ ...c.torch, path: optimize(valley, start, c.page, STEPS).map(p => p.at) }))))})
+make = {"sgd": torch.optim.SGD, "momentum": lambda w, **k: torch.optim.SGD(w, momentum=0.9, **k), "rmsprop": torch.optim.RMSprop, "adam": torch.optim.Adam, "adamw": torch.optim.AdamW}
+same = lambda a, b: abs(a - b) <= 1e-12 + 1e-12 * max(abs(a), abs(b))
+for o in cases:
+    w = torch.tensor(${JSON.stringify(start)}, dtype=torch.float64, requires_grad=True)
+    optimizer, plan = make[o["kind"]]([w], lr=o["rate"], weight_decay=o.get("decay", 0)), o.get("schedule", {})
+    up, rise, fall = plan.get("warmup", 0), None, None
+    if up:
+        rise = LinearLR(optimizer, start_factor=1 / up, total_iters=up - 1)
+    agree = len(o["path"]) == ${STEPS + 1}
+    for t, at in enumerate(o["path"][1:], start=1):
+        if plan.get("kind") == "cosine" and t == up + 1:
+            fall = CosineAnnealingLR(optimizer, T_max=plan["total"] - up)
+        loss = 0.2 * w[0] ** 2 + 5 * w[1] ** 2
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+        if fall:
+            fall.step()
+        elif rise and t < up:
+            rise.step()
+        agree = agree and all(same(a, b) for a, b in zip(w.tolist(), at))
+    print("agree" if agree else "differ")
+`).trimEnd().split('\n');
+  const alike = (specs: OptimizerSpec[]) => specs.map(o => ({ torch: o, page: o }));
+  deep('are at every step where torch goes: five optimizers, with and without a weight decay, and three schedules', () => {
+    const cases = alike([...OPTIMIZERS.map(kind => ({ kind, rate: 0.1 })), ...OPTIMIZERS.map(kind => ({ kind, rate: 0.05, decay: 0.1 })),
+      { kind: 'sgd', rate: 0.1, schedule: { kind: 'warmup', warmup: 10 } }, { kind: 'adam', rate: 0.3, schedule: { kind: 'cosine', warmup: 0, total: STEPS } }, { kind: 'adamw', rate: 0.3, decay: 0.05, schedule: { kind: 'cosine', warmup: 10, total: STEPS } }]);
+    expect(compared(cases)).toEqual(cases.map(() => 'agree'));
+  }, PROGRAM_MS);
+  deep('are told apart when a formula is another one: L2 for a decoupled decay, a schedule for none, RMSProp for Adam', () => {
+    expect(compared([{ torch: { kind: 'adamw', rate: 0.05, decay: 0.1 }, page: { kind: 'adam', rate: 0.05, decay: 0.1 } }, { torch: { kind: 'sgd', rate: 0.1 }, page: { kind: 'sgd', rate: 0.1, schedule: { kind: 'warmup', warmup: 2 } } },
+      { torch: { kind: 'adam', rate: 0.1 }, page: { kind: 'rmsprop', rate: 0.1 } }])).toEqual(['differ', 'differ', 'differ']);
+  }, PROGRAM_MS);
 });
 
 describe('the lessons\' programs', () => {
