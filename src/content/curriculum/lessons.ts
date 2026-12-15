@@ -692,7 +692,8 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * (OPS04, pipeline-diagram) is the terminal on the runtime profile (E20–E24, the DKR island's simulated Docker). The
  * blueprint's activities stay planned names (INTERACTIVE_LAB_ROADMAP). OPS-2 (AI_ENGINEERING_ISLAND.md): the model
  * artifact (OPS05, pipeline-diagram) is standard-library Python that really writes, hashes and checks the files. OPS-3: the
- * deployment patterns (OPS06) are the devops-explorer's rollouts with a shadow before them (D2a, OPS5_ENGINES.md). The lessons
+ * deployment patterns (OPS06) are the devops-explorer's rollouts with a shadow before them (D2a, OPS5_ENGINES.md). OPS-4: GPU
+ * inference (OPS07, deployment-simulator) is standard-library Python: memory is arithmetic, times come from a stated rule. The lessons
  * after it are not mapped here yet: the builder refuses a lesson without a row.
  */
 type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
@@ -703,6 +704,7 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS04: { blueprint: 'pipeline-diagram', activity: 'terminal-sim', capabilities: ['terminal'], visualization: 'none' },
   OPS05: { blueprint: 'pipeline-diagram', capabilities: ['python-code'], visualization: 'none' },
   OPS06: { blueprint: 'deployment-simulator', activity: 'deployment-simulator', capabilities: ['devops-explorer'], visualization: 'none' },
+  OPS07: { blueprint: 'deployment-simulator', capabilities: ['python-code'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1697,6 +1699,8 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS05', '取書機器人的 9 個權重傳給了做服務的同事，卻沒有人說明距離的單位，300 公尺的路程算成 1,199 分鐘。把權重、輸入輸出規格、套件版本、模型卡與校驗碼整理成一份產出物：看懂 pickle 為什麼會執行程式、自己寫出並讀回一個 safetensors 檔、用 SHA-256 找出錯了一個位元的權重、依規格檢查並換算輸入、決定該升哪一級版本，最後讓服務在啟動時自己檢查一遍。', 60),
   // OPS-3 (2026-12-16): OPS06, on the rollout simulator with a shadow before the strategy (D2a).
   opsFromBlueprint('OPS06', '包裹客服要把模型 A 換成模型 B，卻不知道它遇到真實流量會怎樣。讓同一個有問題的模型走過藍綠部署、金絲雀發布與影子部署，逐分鐘比較有多少客人碰到錯誤、多花多少機器與推論；看懂樣本不足為什麼連正常的模型也會擋下，以及影子看不到的事（內容對不對、工具呼叫、個人資料）；再替只改提示的發布設計一份兩種情況都成立的計畫，並分辨即時、批次與邊緣推論各適合什麼。', 60),
+  // OPS-4 (2026-12-16): OPS07, standard-library Python with a made-up clock; no inference server runs.
+  opsFromBlueprint('OPS07', '圖書館借到一張 24 GB 的顯示卡，跑 14 GB 的模型，第四個人一來記憶體就不夠了。用算式估出權重與 KV cache 各占多少、一張卡放得下幾個對話；用假時鐘比較靜態批次與連續批次，看吞吐量變高時每個人為什麼變慢；學會看 p50 與 p95，並在真的 GPU 上照步驟量測；比較張量平行與多副本；最後從幾種量化與顯示卡的設定裡，選出品質合格、達到服務目標而且總費用最低的一種。', 70),
 ];
 
 /**
