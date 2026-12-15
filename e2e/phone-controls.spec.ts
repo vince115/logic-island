@@ -63,6 +63,7 @@ const LESSONS = [
   'DL21', // the checkpoint explorer
   'DL22', // the clinic explorer
   'DL23', // the heatmap explorer
+  'DL24', // the serving explorer
   'GEN03', // latent explorer
   'GEN04', // duel explorer
   'GEN05', // diffusion explorer

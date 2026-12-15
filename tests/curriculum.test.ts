@@ -146,7 +146,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
     expect(ML_DONE).toBe(25); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10; ML-4: ML11–ML13; ML-4b: ML14; ML-4c: ML15; ML-5a: ML16; ML-5b: ML17; ML-5c: ML18; ML-6a: ML19; ML-6b: ML20; ML-6c: ML21; ML-6d: ML22; ML-7a: ML23; ML-7b: ML24; ML-7c: ML25, the whole island
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
-    expect(DL_DONE).toBe(23); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10; DL-4b: DL11, DL12; DL-5a: DL13, DL14; DL-5b: DL15, DL16; DL-5c: DL17, DL18; DL-6a: DL19, DL20; DL-6b: DL21, DL22; DL-6c: DL23
+    expect(DL_DONE).toBe(24); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10; DL-4b: DL11, DL12; DL-5a: DL13, DL14; DL-5b: DL15, DL16; DL-5c: DL17, DL18; DL-6a: DL19, DL20; DL-6b: DL21, DL22; DL-6c: DL23, DL24
     expect(lessons.filter(l => l.islandId === 'deep-learning').map(l => l.lessonId)).toEqual(ids('DL', DL_DONE));
     expect(OPS_DONE).toBe(5); // OPS-1: OPS01–OPS04; OPS-2: OPS05
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
@@ -324,7 +324,7 @@ describe('curriculum (E.1)', () => {
     // DL-1: the deep-learning lessons follow DL_SHAPES the same way, with the blueprint's own activity. A row without Python
     // where the blueprint's exercise is code would be a lesson that skips its outcome.
     // DL-5a, DL-5c: DL14 and DL18 state another name in the blueprint: architecture-diagram is already DB19's simulation.
-    expect(Object.entries(DL_SHAPES).filter(([, s]) => s.blueprint).map(([id, s]) => [id, s.activity, s.blueprint])).toEqual([['DL14', 'conv-visualizer', 'architecture-diagram'], ['DL18', 'attention-explorer', 'architecture-diagram'], ['DL21', 'training-curves', 'pipeline-diagram']]);
+    expect(Object.entries(DL_SHAPES).filter(([, s]) => s.blueprint).map(([id, s]) => [id, s.activity, s.blueprint])).toEqual([['DL14', 'conv-visualizer', 'architecture-diagram'], ['DL18', 'attention-explorer', 'architecture-diagram'], ['DL21', 'training-curves', 'pipeline-diagram'], ['DL24', 'inference-queue', 'deployment-simulator']]);
     // DL-4a: DL10 alone has no explorer (DL_PROGRAMS_ONLY): programs, no activity, and no ml content it would not show.
     expect(Object.keys(DL_PROGRAMS_ONLY)).toEqual(['DL10']);
     expect(Object.keys(DL_PROGRAMS_ONLY).filter(id => id in DL_SHAPES)).toEqual([]);
