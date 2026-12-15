@@ -142,7 +142,7 @@ coordinator 同意保留高度時另外要求的四件事：
 
 單一預覽在一般視窗超過 22 px 的有 4 個：`fe05-jsx-rules` 24、`mob08-ex-manifest` 32、`mob08-x-icons` 31、`mob08-x-full` 45。7,898 個讀數裡 7,829 個是 0。剩下的都是一般的句子在窄欄多折一行，沒有一條樣式可以修。MOB08 試過把標籤與內容上下排列，預覽在一般手機上反而高出 40～110 px，所以沒有採用。
 
-**測試。** 原本十項只記錄的測試改成會擋：每一頁的累計位移超過 22 px 就失敗，並列出課程與預覽；沒有任何課例外。22 px 通過、23 px 失敗由 `tests/preview-heights.test.ts` 固定；也在瀏覽器裡確認過：把 `ui03-x-cart` 的保留高度減 23 px，測試失敗並指出 UI03，減 22 px 通過。用替代字型開 190 頁，位移全部是 0 px。@@LINUX@@
+**測試。** 原本十項只記錄的測試改成會擋：每一頁的累計位移超過 22 px 就失敗，並列出課程與預覽；沒有任何課例外。22 px 通過、23 px 失敗由 `tests/preview-heights.test.ts` 固定；也在瀏覽器裡確認過：把 `ui03-x-cart` 的保留高度減 23 px，測試失敗並指出 UI03，減 22 px 通過。用替代字型開 190 頁，位移全部是 0 px。GitHub 的 Linux 上的結果見 [TESTING_STATUS](../handoff/TESTING_STATUS.md)〈PREVIEW-MOVE〉。
 
 **範圍。** 只量過 Mac 與 GitHub 的 Linux。Windows 與 Android 沒有實測，未驗證。
 
