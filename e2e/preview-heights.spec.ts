@@ -22,8 +22,8 @@ const kept = () => existsSync(HEIGHTS_FILE) ? (JSON.parse(readFileSync(HEIGHTS_F
 /** Half of a 44 px button: a press in its middle is still on it when the page has moved less than this. */
 const HALF_A_BUTTON = 22;
 /**
- * How far a button may move when a page is run again. The heights are the taller of Chromium's and WebKit's (the plan's
- * §2): there nothing moves. Firefox, not measured, sets some text a few px taller than both, so a preview there can be
+ * How far a button may move when a page is run again. The heights are the tallest of what was measured (the plan's
+ * §2): there nothing moves. Firefox, not measured, sets some text a few px taller than those, so a preview there can be
  * that much over its room; what holds there is that a press still lands. How far it was is written on the test.
  */
 const near = (browser: string) => browser === 'firefox' ? HALF_A_BUTTON : 1;
@@ -336,10 +336,11 @@ test.describe('沒有 JavaScript', () => {
  * runs on: all its previews together no more than half a button, and no lesson is let off. Until 2026-12-16 this was only
  * written down. The heights were measured with a Mac's fonts alone, and on the workflow's Linux seven of the 190 pages
  * moved by 23 to 54 px; they are now measured with fonts as wide as Linux's too (scripts/preview-heights/linux-fonts.ts).
- * The numbers are still in the run's text, as `preview-move`.
+ * The numbers are still in the run's text, as `preview-move`. Firefox is the one browser whose heights are not measured: there
+ * they are written down and not judged (the plan's 「剩下的情況」).
  */
 const PARTS = 10;
-for (let part = 0; part < PARTS; part++) test(`每一課載入時，預覽推開下面的內容不超過半個按鈕（第 ${part + 1} 組）`, async ({ page }) => {
+for (let part = 0; part < PARTS; part++) test(`每一課載入時，預覽推開下面的內容不超過半個按鈕（第 ${part + 1} 組）`, async ({ page, browserName }) => {
   test.setTimeout(180_000);
   const far: string[] = [];
   for (const l of web.filter((_, i) => i % PARTS === part)) {
@@ -351,7 +352,7 @@ for (let part = 0; part < PARTS; part++) test(`每一課載入時，預覽推開
     expect(now.length, l.lessonId).toBeGreaterThan(0);
     if (moved > HALF_A_BUTTON) far.push(line);
   }
-  expect(far, '這幾課的預覽比預留的高度高：請執行 `pnpm preview-heights` 加上課程代號').toEqual([]);
+  if (browserName !== 'firefox') expect(far, '這幾課的預覽比預留的高度高：請執行 `pnpm preview-heights` 加上課程代號').toEqual([]);
 });
 
 test('記錄這台機器的字型：預覽頁面用的通用字型各是哪一套、一行多高、標點多寬', async ({ page, browserName }) => {

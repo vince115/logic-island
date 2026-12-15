@@ -11,7 +11,8 @@ import { combine, engineDifferences, heightsText } from './combine';
  * pnpm preview-heights --all             after a change of the code that draws the previews (tests/preview-heights.test.ts)
  *
  * Builds the site, serves it on this computer alone, measures the previews in Chromium and WebKit (each must be installed:
- * pnpm exec playwright install chromium webkit) and writes preview-heights.json. With --all it first looks at three widths:
+ * pnpm exec playwright install chromium webkit) and in Chromium with fonts as wide as Linux's (linux-fonts.ts, which needs
+ * a Mac's), and writes preview-heights.json. With --all it first looks at three widths:
  * when no preview is another height there, the code changed nothing that one sees, and only its mark is written. `--full`
  * measures every width whatever the three say. `--base-url http://127.0.0.1:3000` measures a site that is already running,
  * which must be a build of these files.

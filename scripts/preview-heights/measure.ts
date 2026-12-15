@@ -1,6 +1,6 @@
 import { chromium, devices, webkit, type Browser, type Page } from '@playwright/test';
 import { PREVIEW_WIDTHS } from '@/lib/webcode/preview-heights';
-import { linuxFonts } from './linux-fonts';
+import { checkLinuxFonts, linuxFonts } from './linux-fonts';
 
 /*
  * CLICK-LOST-B: measures the previews of a running site. Every preview's place is given the width in question before the
@@ -42,7 +42,13 @@ async function measurePage(page: Page, url: string, answers: number): Promise<{ 
 
 /** `answers`: how long the slowest answer of the lesson's pretend servers takes (ms). Measures `lessons` at `widths` in all three, `workers` pages at a time. `drawn` says which previews have chosen widths. */
 export async function measure({ base, lessons, widths = PREVIEW_WIDTHS, drawn, workers = 5, log }: { base: string; lessons: { id: string; path: string; answers: number }[]; widths?: readonly number[]; drawn: (id: string) => boolean; workers?: number; log: (line: string) => void }): Promise<Measured[]> {
-  const out: Measured[] = [];
+  const out: Measured[] = [], first = await ENGINES.linux.launch();
+  try {
+    const page = await first.newPage();
+    await page.addInitScript(linuxFonts());
+    await page.goto(base);
+    await checkLinuxFonts(page);
+  } finally { await first.close(); }
   for (const engine of Object.keys(ENGINES) as Engine[]) {
     const browser: Browser = await ENGINES[engine].launch();
     try {
