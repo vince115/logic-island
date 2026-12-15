@@ -423,7 +423,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 **PREVIEW-MOVE 的「190 頁最多 1 px」沒有包含這一項**：那個測試只比對預留的高度和最後的高度，沒有看載入途中的高度。
 
-- **問題**（瀏覽器的排版，不是真機、也不是測試環境造成的；手機 Chromium 與手機 WebKit 幾乎一樣；桌機只有 WEB10）：
+- **問題**（瀏覽器的排版，不是真機、也不是測試環境造成的；手機 Chromium 與手機 WebKit 幾乎一樣；桌機的按鈕不會移動）：
   - TypeScript 的課在手機上載入後 0.4～2.1 秒，頁面往上縮：FE14 123 px、FE06 90、FE07 82、FE05 48、FE13 46、FE08 30、FE04 24。「正在載入 TypeScript 編譯器並檢查頁面的模組…」佔兩行，結果「沒有型別錯誤。」只有一行。
   - MOB09 縮 11～21 px：Service Worker 的狀態從兩行變成一行。
   - WEB10 在 2.7 秒時往下移 20 px：範例的最後一行在 2.5 秒後才印出，量高度的工具沒有等頁面自己的計時器。
@@ -431,15 +431,16 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **做法**：
   - 載入中的文字改成和結果差不多長：「正在檢查型別…」。Service Worker 的兩種狀態改成「已控制這個頁面」「尚未控制這個頁面」。
   - `pnpm preview-heights` 多等頁面自己的 `setTimeout`（`slowestTimer`）。WEB10、MOB09、MOB13 重新量過；`--all` 比對其他課，三個寬度的高度都沒有變。
-- **測試抓得到真正的錯誤**：`preview-heights.spec.ts` 的十項多記每個預覽載入後的最高高度，縮超過 22 px 就失敗，並等到頁面的計時器結束。在修正前的建置上，手機 Chromium 與手機 WebKit 各有 6 項失敗，指出的正好是上面 7 課。門檻仍是 22 px，沒有例外。
+- **新的量法**：`preview-heights.spec.ts` 的十項改成盯住**整頁最後一個按鈕的實際位置**，從課文就位到所有預覽（含頁面的計時器）完成，每個畫格記一次；離最後位置超過 22 px 就失敗。原本的「預覽比預留的高」也保留。門檻沒有變，沒有例外。
+- **測試抓得到真正的錯誤**：在修正前的建置上，手機 Chromium 與手機 WebKit 各有 6 項失敗，指出的正好是上面 7 堂 FE 課（按鈕往上 24～123 px）；MOB09（−22）與 WEB10（＋20）也量得到，在門檻內。桌機沒有失敗，因為程式碼和預覽並排，按鈕沒有移動。
 - **瀏覽器結果（修正後）**：
-  - `preview-heights.spec.ts`：手機與桌機 Chromium 各 29 項通過；手機與桌機 WebKit、桌機 Firefox 各 28 項通過、1 項略過。95 課在手機與桌機的 Chromium 與 WebKit，往下與往上都是 0 px。
-  - 桌機 Firefox 仍只記錄：往上 0；往下 27 課不移動、15 課超過 22 px、最多 50（和 PREVIEW-MOVE 相同，沒有變差）。
+  - `preview-heights.spec.ts`：手機與桌機 Chromium 各 29 項通過；手機與桌機 WebKit、桌機 Firefox 各 28 項通過、1 項略過。95 課在手機與桌機的 Chromium 與 WebKit，最後一個按鈕都移動 0 px。
+  - 桌機 Firefox 仍只記錄：按鈕最多移動 41 px（WEB02），修正前也是 41。
   - 回歸（手機與桌機 Chromium）：`webcode-lessons` 各 137、`navigation` 17 與 19、`preview-isolation` 各 26、`steady-notes` 各 32 項通過。
   - 手機 WebKit 的「行動課的 Service Worker（MOB09）」失敗，是 P1-43 已記錄的既有失敗，修正前的建置也失敗。
   - **順便修正一項不穩定的測試**：「重新載入」按鈕的測試在桌機 Firefox 20 次失敗 20 次，修正前的建置也是。按鈕 1～2 秒就出現；原因是測試用 `expect(getByRole…)` 反覆計算整頁的無障礙樹，FE15 很長，把型別檢查拖到 4.6～7.9 秒。改成先等預覽載入完再找按鈕，沒有加長上限；之後三種瀏覽器各 20 次通過
 - **完整檢查**：單元測試 11,342 項通過、502 項略過、0 失敗；TypeScript 0、ESLint 0 errors、建置通過
-- **沒有修正的兩項**（KNOWN_ISSUES）：每 10 秒輪詢的三課；開啟「減少動態效果」時 WebKit 的測驗選項。
+- **沒有修正的三項**（KNOWN_ISSUES）：每 10 秒輪詢的三課；開啟「減少動態效果」時 WebKit 的測驗選項（REDUCED-MOTION）；有個案練習的課，WebKit 先畫出「練習正在載入…」約 0.1 秒才換上個案，這一段沒有算在上面的 0 px 裡。
 - **範圍**：WebKit 是 Playwright 的版本，未在實機驗證。Windows 與 Android 未驗證。
 
 ### PREVIEW-MOVE：網頁預覽的位移有門檻，Linux 的字型也量（2026-12-16，`fix/preview-move`，+0）

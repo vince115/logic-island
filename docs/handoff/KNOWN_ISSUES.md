@@ -203,6 +203,7 @@ Firefox 要允許連到本機位址（`media.peerconnection.ice.loopback`）才�
     - **CLICK-LOST 的兩個來源與現況**（2026-12-15）：
       - **A：載入說明消失，下面的內容往上移**（每一堂課都有；Chromium、WebKit 與 Firefox 都會發生）。已由 #240 修正並合併，見 TESTING_STATUS〈CLICK-LOST-A〉。
       - **B：網頁課程的預覽載入後長高**（95 堂）。`fix/preview-heights` 已修正，等合併，見 TESTING_STATUS〈CLICK-LOST-B〉與 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md)。上面 MOB09、WEB03 與 FE09 的三筆紀錄都屬於 B。
+        - （2026-12-16，LATE-MOVE 量測時發現，**既有，未修正**；個案練習的載入屬於 SA 線）**直接開網址時，WebKit 會先畫出「練習正在載入…」，再換上個案練習**，下面的內容往下移 590～6,500 px。伺服器把個案的 HTML 排在頁面後面，React 再把它放回原位；`case-lazy.tsx` 說這在第一次繪製之前完成，Chromium 幾乎都是（95 課只有 DSY08 一次例外），WebKit 不一定：95 課中手機 18 課、桌機 12 課先畫出說明，量 7 課都在第一次繪製後 38～107 ms 換好。那時按鈕還沒有啟用，幾乎不可能按得到，所以沒有當成 CLICK-LOST；`preview-heights.spec.ts` 從個案就位之後才開始量。慢速網路（Chromium，1.6 Mbps、150 ms、CPU 放慢 4 倍）最久的是 UI15，第一次繪製後約 0.35 秒。未在實機驗證。
         - （2026-12-16，LATE-MOVE 量測時發現，**既有，未修正**）**每 10 秒輪詢的範例會一直推動下面的內容**：每次回應在「網路請求」多一行。手機 Chromium 開著一分鐘：MOB10 累計 236 px、MOB13 189 px、MOB01 47 px（兩次後停止），每次 23～48 px。按鈕不會在載入時移動，但是剛好在那一刻按下可能落空。可能的做法：「網路請求」比照主控台，超過一定高度就在裡面捲動，並預留那個高度。
         - 仍然存在的限制：學習者把頁面改得比預留的長時，預覽下面的內容（包括範例的「執行」「還原」）照樣往下移；只放大文字（200%）時，每個預覽都比預留的高，會移動差額；Firefox 沒有量，可能差幾個到幾十個 px。真機與 iOS Safari 沒有測。
   - 測試不改成等待水合，否則會蓋住這個缺口；練習修好之後，Playwright 的 `fill`、`click` 會等控制項可以用，這是產品的行為（學習者也要等）。WebKit 的 WEB15、FE01 這一步的結果見 TESTING_STATUS〈FIX-HYDRATION〉；A08–A10 已由 FIX-LOAD-GATES 處理。

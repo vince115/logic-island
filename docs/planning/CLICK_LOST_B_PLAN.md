@@ -153,7 +153,7 @@ coordinator 同意保留高度時另外要求的四件事：
 1. **載入中的文字和結果差不多長**，在手機上佔一樣多行。
 2. **量高度時，等頁面自己的 `setTimeout` 都跑完**（`slowestTimer`）。`setInterval` 沒有「最後一次」，不算。
 
-`e2e/preview-heights.spec.ts` 同時檢查兩個方向，門檻都是 22 px。
+`e2e/preview-heights.spec.ts` 量整頁最後一個按鈕從課文就位到載入完成實際移動多少，往上往下都不能超過 22 px。
 
 ## 剩下的情況
 
