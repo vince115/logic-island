@@ -373,15 +373,42 @@ export const WEB_LIMITS = { file: 20_000, steps: 60, waitStep: 10_000, waitTotal
 export const WEB_SANDBOX = 'allow-scripts allow-forms';
 /** No network at all from the page: only inline styles and scripts and data: images, media and fonts. */
 const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; form-action 'none'; base-uri 'none'";
+/**
+ * The rule of the lesson's own page (lesson-page.tsx): where its frames may go. Neither the sandbox nor the page's policy
+ * keeps a frame from going somewhere else itself (`location = …`, a refresh, a link), so the page around it says so. A
+ * `srcdoc` page is always allowed, `data:` is how a page gets into WebKit's frame (frame-page.ts); a page that the learner
+ * makes out of their own keeps the policy of the page that made it. (tests/support/webcode-isolation.ts tries it all.)
+ */
+export const WEB_FRAMES = 'frame-src data:';
 
 const isDocument = (html: string) => /<!doctype|<html[\s>]|<head[\s>]|<body[\s>]/i.test(html);
 const LINK = /<link\b[^>]*\bhref\s*=\s*(["'])(?:\.\/)?style\.css\1[^>]*>/i;
 const SCRIPT = /<script\b[^>]*\bsrc\s*=\s*(["'])(?:\.\/)?script\.js\1[^>]*>\s*<\/script\s*>/i;
 
+/** What a browser takes for white space between tags; a no-break space or a byte order mark is text, and ends the head. */
+const GAP = '[\\t\\n\\f\\r ]', TAG = String.raw`(?:${GAP}+[\w:.-]+(?:${GAP}*=${GAP}*(?:"[^"<>]*"|'[^'<>]*'|[\w:.,;/#%+-]+))?)*${GAP}*>`;
+const BEFORE = new RegExp(String.raw`^(?:${GAP}+|<!--(?!-?>)(?:(?!--!?>|<!--)[^])*-->|<!doctype(?:${GAP}+[\w"'/.:\t\n\f\r -]*)?>)`, 'i');
+const ROOT = new RegExp(`^<html${TAG}`, 'i'), HEAD = new RegExp(`^<head${TAG}`, 'i');
 /**
- * The document a page becomes in the frame. The harness goes first (after the doctype, at the start of the head) and
- * removes itself, so the tree is the page's own. The style sheet takes the place of `<link rel="stylesheet"
- * href="style.css">` and the script of `<script src="script.js"></script>` where the HTML has them; otherwise the style
+ * Where the policy and the harness go into a whole document: before the first thing in it that could run or load
+ * anything, as a policy holds for what comes after it only. Passed over are white space, a plain doctype, plain comments,
+ * one plain <html> tag and one plain <head> tag (`head`: they go right behind it). Whatever is not plainly one of these
+ * stays behind them: a browser opens the head for them by itself, and takes the page's own tags as they come.
+ */
+export function pageFront(html: string): { at: number; head: boolean } {
+  let at = 0;
+  for (let root = false; ;) {
+    const rest = html.slice(at), before = BEFORE.exec(rest) ?? (root ? null : ROOT.exec(rest));
+    if (!before) { const head = HEAD.exec(rest); return { at: at + (head?.[0].length ?? 0), head: !!head }; }
+    root ||= /^<html/i.test(before[0]);
+    at += before[0].length;
+  }
+}
+
+/**
+ * The document a page becomes in the frame. The policy and the harness go first (pageFront: for a page as one writes it,
+ * at the start of the head); the harness removes itself, so the tree is the page's own. The style sheet takes the place
+ * of `<link rel="stylesheet" href="style.css">` and the script of `<script src="script.js"></script>` where the HTML has them; otherwise the style
  * sheet is added at the start of the head and the script at the end of the body. An HTML fragment (no doctype, html,
  * head or body tag) is wrapped in a document with a doctype; a whole document is kept as written, doctype or not (the
  * frame cannot show quirks mode: the HTML standard puts every srcdoc document in standards mode).
@@ -425,11 +452,8 @@ export function webDocument(files: WebFiles, nonce: string, live = false, setup:
   let doc: string;
   if (!isDocument(html)) doc = `<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>${first}</head>\n<body>\n${html}\n${last}</body>\n</html>`;
   else {
-    const head = /<head\b[^>]*>/i.exec(html), root = /<html\b[^>]*>/i.exec(html), doctype = /<!doctype[^>]*>/i.exec(html);
-    if (head) html = `${html.slice(0, head.index + head[0].length)}${first}${html.slice(head.index + head[0].length)}`;
-    else if (root) html = `${html.slice(0, root.index + root[0].length)}<head>${first}</head>${html.slice(root.index + root[0].length)}`;
-    else if (doctype) html = `${html.slice(0, doctype.index + doctype[0].length)}<head>${first}</head>${html.slice(doctype.index + doctype[0].length)}`;
-    else html = `<head>${first}</head>${html}`;
+    const { at, head } = pageFront(html);
+    html = `${html.slice(0, at)}${head ? first : `<head>${first}</head>`}${html.slice(at)}`;
     const end = html.toLowerCase().lastIndexOf('</body');
     doc = !last ? html : end < 0 ? `${html}\n${last}` : `${html.slice(0, end)}${last}\n${html.slice(end)}`;
   }
