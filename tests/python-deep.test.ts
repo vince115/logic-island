@@ -329,22 +329,29 @@ describe('the lessons\' programs', () => {
     expect(await installed(here).run(state)).toBe(runPythonProgram(state, { python: python! }));
     expect(await installed(other).run(state)).toBe(runPythonProgram(state, { python: python!, ...OTHER }));
   }, 60_000);
-  // Without a seed torch starts from another one each time it is imported. Two forks of one interpreter share that start, so
-  // a forgotten seed shows only against the other interpreter: what every program below is compared with.
-  deep('are told when they set no seed: the two interpreters draw other numbers, as two programs started by themselves do', async () => {
-    const unseeded = 'import torch\nprint(torch.rand(3).tolist())', alone = () => runPythonProgram(unseeded, { python: python! });
-    expect(alone()).not.toBe(alone());
-    expect(await installed(other).run(unseeded)).not.toBe(await installed(here).run(unseeded));
+  // Without a seed torch and NumPy start from another one in every Python, and so must every fork: a program that forgot its seed may not look repeatable.
+  deep.each([['torch', 'import torch\nprint(torch.rand(3).tolist())'], ['NumPy', 'import numpy as np\nprint(np.random.rand(3).tolist())']])('draw other numbers every time when they set no seed: %s', async (_, unseeded) => {
+    const alone = () => runPythonProgram(unseeded, { python: python! }), ran = [alone(), alone()];
+    for (const fork of [here, other]) for (let i = 0; i < 2; i++) ran.push(await installed(fork).run(unseeded));
+    expect(new Set(ran).size).toBe(ran.length);
   }, 60_000);
-  deep('leave torch as they found it for the next: the seed, the numbers drawn, the default dtype, the threads, the modes', async () => {
-    const state = 'import torch\nprint(torch.initial_seed(), torch.get_rng_state().sum().item(), torch.get_default_dtype(), torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), hasattr(torch, "left"), torch.rand(3).tolist())';
-    const before = await installed(here).run(state);
-    expect(await installed(here).run(`import torch
-torch.manual_seed(5); torch.rand(4)
+  deep('leave torch as they found it for the next: the default dtype, the threads, the modes, and no seed', async () => {
+    const state = 'print(torch.get_default_dtype(), torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), hasattr(torch, "left"))\n';
+    const drawn = 'print(torch.initial_seed(), torch.rand(3).tolist(), np.random.rand(3).tolist())\n', look = `import numpy as np, torch\n${state}${drawn}`;
+    const seeds = 'torch.manual_seed(5); np.random.seed(5)\n', lines = async (code: string) => (await installed(here).run(code)).trimEnd().split('\n');
+    const [before] = await lines(look);
+    const [changed, seeded] = await lines(`import numpy as np, torch
 torch.set_default_dtype(torch.float64); torch.set_num_threads(2); torch.use_deterministic_algorithms(True); torch.set_grad_enabled(False)
 torch.left = 1
-${state}`)).not.toBe(before);
-    expect(await installed(here).run(state)).toBe(before);
+${state}torch.set_default_dtype(torch.float32)\n${seeds}${drawn}`);
+    expect(changed).not.toBe(before);
+    const [after, next] = await lines(look);
+    expect(after).toBe(before);
+    // What seed 5 draws is the same wherever it is set; the next program, which sets none, draws something else.
+    expect((await lines(`import numpy as np, torch\n${seeds}${drawn}`))[0]).toBe(seeded);
+    const [seed, ...numbers] = next.split(' ['), [five, ...known] = seeded.split(' [');
+    expect(five).toBe('5'); expect(seed).not.toBe('5');
+    for (const [k, n] of numbers.entries()) expect(n).not.toBe(known[k]);
   }, 60_000);
   deep('leave no model, optimizer or name of theirs for the next', async () => {
     const look = `import gc, sys, torch

@@ -29,6 +29,18 @@ def streams(request):
     sys.stderr = sys.__stderr__ = open(2, "w", encoding="utf-8", errors="backslashreplace", buffering=1, closefd=False)
 
 
+def other_numbers():
+    """
+    A Python started by itself draws other random numbers every time, until a program sets a seed. The children of one
+    process would all draw the same ones, and a program that forgot its seed would look repeatable: each takes a new
+    start from the system, never a fixed one. (Python's own random does this by itself after a fork.)
+    """
+    if "torch" in sys.modules:
+        sys.modules["torch"].default_generator.seed()
+    if "numpy.random" in sys.modules:
+        sys.modules["numpy.random"].seed()
+
+
 for module in sys.argv[1].split(","):
     importlib.import_module(module)
 # A fork copies only the thread that calls it: what another thread held would stay locked for ever.
@@ -47,6 +59,7 @@ while line := requests.readline():
         signal.signal(signal.SIGALRM, signal.SIG_DFL)
         signal.setitimer(signal.ITIMER_REAL, request["timeout"] / 1000)
         streams(request)
+        other_numbers()
         sys.argv = request["arguments"]
         sys.path[0] = os.path.dirname(sys.argv[0])
         break

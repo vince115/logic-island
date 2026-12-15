@@ -47,6 +47,14 @@ describe('programs from one interpreter', () => {
     }
   });
 
+  it('gives every program other random numbers until it sets a seed, as a Python started by itself does', async () => {
+    const other = new PythonFork(python, ['random']), draw = 'import random\nprint(random.random())', seeded = 'import random\nrandom.seed(5)\nprint(random.random())';
+    try {
+      const ran = [await other.run(draw), await other.run(seeded), await other.run(draw), await other.run(draw)];
+      expect(new Set(ran).size).toBe(4); expect(await other.run(seeded)).toBe(ran[1]); expect(runPythonProgram(seeded, { python })).toBe(ran[1]);
+    } finally { await other.close(); }
+  });
+
   it('runs the checks in the program\'s scope, and the probe', async () => {
     expect(await fork.run('x = 2\nprint(x)', { checks: 'assert x == 2' })).toBe('2\n');
     expect((await failure(fork.run('x = 2\nprint(x)', { checks: 'assert x == 3, "not three"' }))).message).toContain('not three');
