@@ -10,7 +10,7 @@ import { drawKept, drawNet, droppedGradient, meanGradient, train } from '@/lib/m
 import { mulberry32 } from '@/lib/llm/prng';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, lockedVersions, OTHER_TORCH_PROCESSOR, runPythonProgram } from './support/python-environment';
-import { PythonFork } from './support/python-fork';
+import { PythonFork, startFaults } from './support/python-fork';
 import { PYTHON_ZEROS } from './support/python-zeros';
 import { runProcess } from './support/run-program';
 
@@ -335,23 +335,57 @@ describe('the lessons\' programs', () => {
     for (const fork of [here, other]) for (let i = 0; i < 2; i++) ran.push(await installed(fork).run(unseeded));
     expect(new Set(ran).size).toBe(ran.length);
   }, 60_000);
-  deep('leave torch as they found it for the next: the default dtype, the threads, the modes, and no seed', async () => {
-    const state = 'print(torch.get_default_dtype(), torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), hasattr(torch, "left"))\n';
-    const drawn = 'print(torch.initial_seed(), torch.rand(3).tolist(), np.random.rand(3).tolist())\n', look = `import numpy as np, torch\n${state}${drawn}`;
-    const seeds = 'torch.manual_seed(5); np.random.seed(5)\n', lines = async (code: string) => (await installed(here).run(code)).trimEnd().split('\n');
-    const [before] = await lines(look);
-    const [changed, seeded] = await lines(`import numpy as np, torch
-torch.set_default_dtype(torch.float64); torch.set_num_threads(2); torch.use_deterministic_algorithms(True); torch.set_grad_enabled(False)
-torch.left = 1
-${state}torch.set_default_dtype(torch.float32)\n${seeds}${drawn}`);
-    expect(changed).not.toBe(before);
-    const [after, next] = await lines(look);
-    expect(after).toBe(before);
-    // What seed 5 draws is the same wherever it is set; the next program, which sets none, draws something else.
-    expect((await lines(`import numpy as np, torch\n${seeds}${drawn}`))[0]).toBe(seeded);
-    const [seed, ...numbers] = next.split(' ['), [five, ...known] = seeded.split(' [');
-    expect(five).toBe('5'); expect(seed).not.toBe('5');
-    for (const [k, n] of numbers.entries()) expect(n).not.toBe(known[k]);
+  // Not by what they print: the states themselves, read before the program's first line, and again by the program.
+  deep('take a new start for all three generators before the program runs: not the interpreter\'s, not an earlier program\'s', async () => {
+    const look = `import hashlib, random, numpy as np, torch
+name, keys, *rest = np.random.get_state()
+for state in (random.getstate(), (name, keys.tolist(), rest), (torch.initial_seed(), torch.get_rng_state().tolist())):
+    print(hashlib.sha256(repr(state).encode()).hexdigest())
+`, use = 'import random, numpy as np, torch\nrandom.seed(5); np.random.seed(5); torch.manual_seed(5)\nrandom.random(); np.random.rand(9); torch.rand(9)\n';
+    for (const fork of [here, other]) {
+      const { starts } = installed(fork), from = starts.length, seen = [await installed(fork).run(look), (await installed(fork).run(use), await installed(fork).run(look))];
+      const [first, seeded, next] = starts.slice(from);
+      for (const [i, s] of [first, next].entries()) {
+        const [python_, numpy, torch] = seen[i].trimEnd().split('\n');
+        // NumPy's generator may not be imported yet: then it takes its start inside the program.
+        expect([s.program.random, s.program['numpy.random'] ?? numpy, s.program.torch]).toEqual([python_, numpy, torch]);
+      }
+      expect(new Set([first, seeded, next].flatMap(s => [s.program.torch, s.program.random])).size).toBe(6);
+      // The interpreter itself never moves, whatever its programs draw.
+      expect(new Set(starts.map(s => JSON.stringify(s.parent))).size).toBe(1);
+      for (const [k, s] of starts.entries()) expect(startFaults(s, starts.slice(0, k))).toEqual([]);
+    }
+  }, 60_000);
+  const SETTINGS = `import decimal, random, numpy as np, torch
+print(torch.get_default_dtype(), torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), torch.is_inference_mode_enabled(), torch.is_anomaly_enabled(), hasattr(torch, "left"))
+print(np.geterr(), np.get_printoptions()["precision"], decimal.getcontext().prec, torch.nn.Linear(1, 1).training)
+`;
+  deep('read the settings a program started by itself reads, whatever the one before changed or drew', async () => {
+    const alone = runPythonProgram(SETTINGS, { python: python! });
+    expect(await installed(here).run(SETTINGS)).toBe(alone);
+    const changed = await installed(here).run(`import decimal, random, numpy as np, torch
+random.seed(5); np.random.seed(5); torch.manual_seed(5)
+random.random(); np.random.rand(9); torch.rand(9)
+torch.set_default_dtype(torch.float64); torch.set_num_threads(2); torch.use_deterministic_algorithms(True); torch.set_grad_enabled(False); torch.set_anomaly_enabled(True)
+np.seterr(all="raise"); np.set_printoptions(precision=2); decimal.getcontext().prec = 5; torch.left = 1
+${SETTINGS}`);
+    for (const [i, line] of changed.trimEnd().split('\n').entries()) expect(line).not.toBe(alone.split('\n')[i]);
+    expect(await installed(here).run(SETTINGS)).toBe(alone);
+    expect(await installed(other).run(SETTINGS)).toBe(runPythonProgram(SETTINGS, { python: python!, ...OTHER }));
+  }, 60_000);
+  deep('print the same from the same seeds: in this order, in the opposite one, after one that sets none, and started by themselves', async () => {
+    const seeded = [1, 2, 3].map(seed => `import random, numpy as np, torch
+random.seed(${seed}); np.random.seed(${seed}); torch.manual_seed(${seed})
+print([random.random() for _ in range(3)], random.sample(range(9), 9))
+print(np.random.rand(3).tolist(), np.random.permutation(9).tolist())
+print(torch.rand(3).tolist(), torch.randperm(9).tolist(), torch.initial_seed())
+`), none = 'import random, numpy as np, torch\nrandom.random(); np.random.rand(9); torch.rand(9)\n';
+    const alone = seeded.map(code => runPythonProgram(code, { python: python! }));
+    expect(new Set(alone).size).toBe(3);
+    const inOrder = [], opposite = [];
+    for (const code of seeded) inOrder.push(await installed(here).run(code));
+    for (const code of [...seeded].reverse()) { await installed(here).run(none); opposite.unshift(await installed(here).run(code)); }
+    expect(inOrder).toEqual(alone); expect(opposite).toEqual(alone);
   }, 60_000);
   deep('leave no model, optimizer or name of theirs for the next', async () => {
     const look = `import gc, sys, torch

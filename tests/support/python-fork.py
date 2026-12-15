@@ -10,6 +10,7 @@ opens or changes reaches the next one, with its own standard input, output and e
 What holds for the whole process (the hash seed, the variables PyTorch reads once) is set when this one starts: programs
 that need other values need another of these.
 """
+import hashlib
 import importlib
 import json
 import os
@@ -33,12 +34,28 @@ def other_numbers():
     """
     A Python started by itself draws other random numbers every time, until a program sets a seed. The children of one
     process would all draw the same ones, and a program that forgot its seed would look repeatable: each takes a new
-    start from the system, never a fixed one. (Python's own random does this by itself after a fork.)
+    start from the system, never a fixed one.
     """
+    if "random" in sys.modules:
+        sys.modules["random"].seed()
     if "torch" in sys.modules:
         sys.modules["torch"].default_generator.seed()
     if "numpy.random" in sys.modules:
         sys.modules["numpy.random"].seed()
+
+
+def generators():
+    """Where each global generator stands, as a digest. One that is not imported yet takes its own start when it is."""
+    states = {}
+    if "random" in sys.modules:
+        states["random"] = sys.modules["random"].getstate()
+    if "numpy.random" in sys.modules:
+        name, keys, *rest = sys.modules["numpy.random"].get_state()
+        states["numpy.random"] = name, keys.tolist(), rest
+    if "torch" in sys.modules:
+        torch = sys.modules["torch"]
+        states["torch"] = torch.initial_seed(), torch.get_rng_state().tolist()
+    return {name: hashlib.sha256(repr(state).encode()).hexdigest() for name, state in states.items()}
 
 
 for module in sys.argv[1].split(","):
@@ -51,6 +68,7 @@ requests, replies = os.fdopen(os.dup(0), "rb", buffering=0), os.fdopen(os.dup(1)
 print(json.dumps({"ready": os.getpid()}), file=replies, flush=True)
 while line := requests.readline():
     request = json.loads(line)
+    parent = generators()
     child = os.fork()
     if child == 0:
         requests.close()
@@ -60,6 +78,9 @@ while line := requests.readline():
         signal.setitimer(signal.ITIMER_REAL, request["timeout"] / 1000)
         streams(request)
         other_numbers()
+        # Read again, not assumed: python-fork.ts refuses a run that starts where this process or an earlier program stood.
+        with open(request["start"], "w", encoding="utf-8") as start:
+            json.dump({"parent": parent, "program": generators()}, start)
         sys.argv = request["arguments"]
         sys.path[0] = os.path.dirname(sys.argv[0])
         break

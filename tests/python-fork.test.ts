@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PythonFork } from './support/python-fork';
+import { PythonFork, startFaults } from './support/python-fork';
 import { runPythonProgram } from './support/python-environment';
 import { ProgramError } from './support/run-program';
 
@@ -47,12 +47,23 @@ describe('programs from one interpreter', () => {
     }
   });
 
-  it('gives every program other random numbers until it sets a seed, as a Python started by itself does', async () => {
+  it('starts every program from a random state of its own, and keeps a seed repeatable', async () => {
     const other = new PythonFork(python, ['random']), draw = 'import random\nprint(random.random())', seeded = 'import random\nrandom.seed(5)\nprint(random.random())';
     try {
       const ran = [await other.run(draw), await other.run(seeded), await other.run(draw), await other.run(draw)];
       expect(new Set(ran).size).toBe(4); expect(await other.run(seeded)).toBe(ran[1]); expect(runPythonProgram(seeded, { python })).toBe(ran[1]);
+      expect(other.starts).toHaveLength(5);
+      expect(new Set(other.starts.map(s => s.parent.random)).size).toBe(1);
+      expect(new Set(other.starts.flatMap(s => [s.parent.random, s.program.random])).size).toBe(6);
     } finally { await other.close(); }
+  });
+  it('tells a start that is the interpreter\'s, an earlier program\'s, or not read', () => {
+    const parent = { random: 'a', torch: 'b' }, first = { parent, program: { random: 'c', torch: 'd' } };
+    expect(startFaults(first, [])).toEqual([]);
+    expect(startFaults({ parent, program: { random: 'e', torch: 'f' } }, [first])).toEqual([]);
+    expect(startFaults({ parent, program: { random: 'e', torch: 'b' } }, [first])).toEqual(['torch: the interpreter\'s own state']);
+    expect(startFaults({ parent, program: { random: 'c', torch: 'f' } }, [first])).toEqual(['random: the state an earlier program started from']);
+    expect(startFaults({ parent, program: { random: 'e' } }, [first])).toEqual(['torch: not read']);
   });
 
   it('runs the checks in the program\'s scope, and the probe', async () => {
