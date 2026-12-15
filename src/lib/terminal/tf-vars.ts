@@ -1,6 +1,6 @@
 import { fault, HclFault, type Diag, type Pos } from './hcl-lex';
 import { parseExpr, parseHcl, type Expr } from './hcl-parse';
-import { evaluate, isList, isMap, type Scope, type Value } from './hcl-eval';
+import { evaluate, isList, isMap, isUnknown, type Scope, type Value } from './hcl-eval';
 import { convert } from './tf-graph';
 import type { Config, Variable } from './tf-config';
 
@@ -11,14 +11,17 @@ import type { Config, Variable } from './tf-config';
  */
 export type VarOption = { kind: 'var'; text: string } | { kind: 'file'; name: string };
 export interface VarSources { env: Readonly<Record<string, string>>; options: readonly VarOption[]; names: readonly string[]; read(name: string): { text: string } | { error: string } }
-interface Given { value: Value; at?: Pos; from?: string }
+interface Given { value: Value; at?: Pos; from?: string; text?: string }
 
-const NOTHING: Scope = { ref: (_path, at) => ({ error: { severity: 'error', summary: 'Variables not allowed', detail: 'Variables may not be used here.', at } }), file: () => ({ error: 'functions may not be called here' }) };
-const declared = (v: Variable) => `${v.block.at.file}:${v.block.at.line},${v.block.at.col}-${v.block.at.col + `variable "${v.name}"`.length}`;
+export const NOTHING: Scope = { ref: (_path, at) => ({ error: { severity: 'error', summary: 'Variables not allowed', detail: 'Variables may not be used here.', at } }), file: () => ({ error: 'functions may not be called here' }) };
+export const declaredAt = (v: Variable) => `${v.block.at.file}:${v.block.at.line},${v.block.at.col}-${v.block.at.col + `variable "${v.name}"`.length}`;
 
-type Wanted = { of: 'string' | 'number' | 'bool' | 'any' } | { of: 'list' | 'map'; each: 'string' | 'number' | 'bool' };
+/** The place of a value that ends with its line, as file:line,column-column. */
+export const spanOf = (text: string | undefined, at: Pos) => `${at.file}:${at.line},${at.col}-${Math.max(at.col, ((text ?? '').split('\n')[at.line - 1] ?? '').trimEnd().length + 1)}`;
+
+export type Wanted = { of: 'string' | 'number' | 'bool' | 'any' } | { of: 'list' | 'map'; each: 'string' | 'number' | 'bool' };
 /** A type constraint: string, number, bool, any, list(…) or map(…) of those; others are reported as not simulated. */
-function wanted(e: Expr | undefined): Wanted {
+export function wanted(e: Expr | undefined): Wanted {
   if (!e) return { of: 'any' };
   if (e.k === 'ref' && e.path.length === 1 && ['string', 'number', 'bool', 'any'].includes(e.path[0])) return { of: e.path[0] as 'string' };
   if (e.k === 'call' && ['list', 'map'].includes(e.name) && e.args.length === 1) {
@@ -28,8 +31,9 @@ function wanted(e: Expr | undefined): Wanted {
   if (e.k === 'call' && ['list', 'map', 'set', 'object', 'tuple'].includes(e.name)) fault(e.at, `模擬環境不支援型別 ${e.name}(…)（只有 string、number、bool，以及它們的 list(…) 與 map(…)）`);
   return fault(e.at, 'Invalid type specification', 'A type specification is either a primitive type keyword (bool, number, string) or a complex type constructor call, like list(string).');
 }
-function fit(v: Value, to: Wanted): { value: Value } | { error: string } {
-  if (to.of === 'any' || v === null) return { value: v };
+/** A value as a type constraint has it. */
+export function fit(v: Value, to: Wanted): { value: Value } | { error: string } {
+  if (to.of === 'any' || v === null || isUnknown(v)) return { value: v };
   if (to.of === 'list' || to.of === 'map') {
     if (to.of === 'list' ? !isList(v) : !isMap(v)) return { error: `${to.of} of ${to.each} required` };
     const entries = Object.entries(v as Value[]).map(([k, x]) => [k, convert(x, to.each)] as const), wrong = entries.find(([, x]) => 'error' in x);
@@ -60,7 +64,7 @@ export function variablesOf(c: Config, from: VarSources): { values: Map<string, 
     for (const a of p.body.attrs) {
       const v = evaluate(a.expr, NOTHING);
       if ('error' in v) diags.push(v.error);
-      else if (c.variables.has(a.name)) given.set(a.name, { value: v.value, at: a.expr.at });
+      else if (c.variables.has(a.name)) given.set(a.name, { value: v.value, at: a.expr.at, text: r.text });
       else diags.push({ severity: 'warning', summary: 'Value for undeclared variable', detail: `The root module does not declare a variable named "${a.name}" but a value was found in file "${name}". If you meant to use this value, add a "variable" block to the configuration.` });
     }
   });
@@ -84,7 +88,8 @@ export function variablesOf(c: Config, from: VarSources): { values: Map<string, 
     const r = fit(g ? g.value : (d as { value: Value }).value, to);
     if ('error' in r) {
       if (!g) return fault(v.default!.at, 'Invalid default value for variable', `This default value is not compatible with the variable's type constraint: ${r.error}.`);
-      return g.at ? fault(g.at, 'Invalid value for input variable', `The given value is not suitable for var.${v.name} declared at ${declared(v)}: ${r.error}.`)
+      if (g.at && v.sensitive) return fault(at, 'Invalid value for input variable', `The given value is not suitable for var.${v.name}, which is sensitive: ${r.error}. Invalid value defined at ${spanOf(g.text, g.at)}.`);
+      return g.at ? fault(g.at, 'Invalid value for input variable', `The given value is not suitable for var.${v.name} declared at ${declaredAt(v)}: ${r.error}.`)
         : fault(at, 'Invalid value for input variable', `Unsuitable value for var.${v.name} set ${g.from}: ${r.error}.`);
     }
     values.set(v.name, r.value);
@@ -92,13 +97,14 @@ export function variablesOf(c: Config, from: VarSources): { values: Map<string, 
   return { values, diags, missing };
 }
 
-/** The validation rules that a value breaks. */
+/** The validation rules that a value breaks (a module's variable got its value where the module is called). */
 export function brokenRules(c: Config, scope: Scope): Diag[] {
   return [...c.variables.values()].flatMap(v => v.rules.flatMap((rule): Diag[] => {
     const r = evaluate(rule.condition, scope);
     if ('error' in r) return [r.error];
     if (r.value !== false) return [];
-    const value = scope.ref(['var', v.name], rule.at), shown = 'value' in value && typeof value.value !== 'object' ? [`var.${v.name} is ${JSON.stringify(value.value)}`] : [];
-    return [{ severity: 'error', summary: 'Invalid value for variable', at: v.block.at, values: shown, detail: `${rule.message}\n\nThis was checked by the validation rule at ${rule.at.file}:${rule.at.line},${rule.at.col}-${rule.at.col + 'validation'.length}.` }];
+    const value = scope.ref(['var', v.name], rule.at), shown = 'value' in value && !value.sensitive && typeof value.value !== 'object' ? [`var.${v.name} is ${JSON.stringify(value.value)}`] : [];
+    const at = c.within?.call.args.find(a => a.name === v.name)?.expr.at ?? v.block.at;
+    return [{ severity: 'error', summary: 'Invalid value for variable', at, values: shown, detail: `${rule.message}\n\nThis was checked by the validation rule at ${rule.at.file}:${rule.at.line},${rule.at.col}-${rule.at.col + 'validation'.length}.` }];
   }));
 }

@@ -230,6 +230,10 @@ describe('the state file', () => {
     expect(now.resources[1]).toMatchObject({ mode: 'managed', type: 'egret_vm', name: 'web', provider: 'provider["registry.example/shirasagi/egret"]', instances: [{ attributes: { id: 'vm-0001', name: 'web-1', tags: { env: 'prod' } }, dependencies: ['egret_keypair.me'] }] });
     expect(before).toMatchObject({ serial: 1 });
   });
+  it('keeps everything a resource depends on, through other resources too', () => {
+    const { resources } = stateOf(tf({ ...FILES, 'ip.tf': STATIC_IP }, INIT, APPLY).state);
+    expect(resources.map((r: { type: string; instances: { dependencies?: string[] }[] }) => [r.type, r.instances[0].dependencies])).toEqual([['egret_keypair', undefined], ['egret_static_ip', ['egret_keypair.me', 'egret_vm.web']], ['egret_vm', ['egret_keypair.me']]]);
+  });
   it('is what Terraform knows: without it, the same configuration wants to build everything again', () => {
     const s = tf(up, 'rm terraform.tfstate', 'terraform plan', APPLY);
     expect(summary(s.log[1].out)).toBe('Plan: 2 to add, 0 to change, 0 to destroy.');

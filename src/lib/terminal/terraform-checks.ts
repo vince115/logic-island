@@ -2,8 +2,10 @@ import { can, groupsOf, resolvePath, type FsState } from './fs';
 import { isList, isMap, isUnknown, refsOf, same, type Value } from './hcl-eval';
 import { HclFault, type Diag } from './hcl-lex';
 import type { Attr } from './hcl-parse';
-import { isConfigFile, loadConfig, type Config } from './tf-config';
-import { isEmpty, type Action } from './tf-plan';
+import type { Config } from './tf-config';
+import { placedResources } from './tf-graph';
+import { cleaned } from './tf-module';
+import { isEmpty, type Action, type Plan } from './tf-plan';
 import { RESOURCES } from './tf-provider';
 import { readState } from './tf-state';
 import { Stop, Workspace } from './tf-workspace';
@@ -15,21 +17,26 @@ import { Stop, Workspace } from './tf-workspace';
  *                the plan would make of one resource (the values of an environment that nobody applies here);
  *   tf-resource  the state has (or has not) a resource, with these attributes;
  *   tf-config    an argument refers to something (directly or through a local value) instead of repeating its value.
+ * E43 (docs/curriculum/CLD0_E43_STATE.md §6), from the tf-state profile on: resources of a module (module.web.egret_vm.main),
+ * a module block's own arguments in tf-config (module.web), and
+ *   tf-module    the folder calls this local module, and init has installed it.
  */
 type Wanted = string | number | boolean | Readonly<Record<string, string>>;
 type Attributes = Readonly<Record<string, Wanted>>;
 export type TerraformCheck =
   | { kind: 'tf-plan'; dir: string; varFile?: string; add?: number; change?: number; replace?: number; destroy?: number; planned?: { address: string; attributes: Attributes } }
   | { kind: 'tf-resource'; dir: string; address: string; absent?: true; attributes?: Attributes }
-  | { kind: 'tf-config'; dir: string; address: string; argument: string; uses: string };
+  | { kind: 'tf-config'; dir: string; address: string; argument: string; uses: string }
+  | { kind: 'tf-module'; dir: string; name: string; source: string };
 
 const COUNTS = ['add', 'change', 'replace', 'destroy'] as const;
 const WORD = { create: '新增', update: '修改', replace: '重建', delete: '刪除', noop: '' } as const satisfies Record<Action, string>;
-const TFVARS = /^[\w.-]+\.tfvars$/, REFERENCE = /^(?:var|local|egret_[a-z_]+)\.[A-Za-z_][\w-]*(?:\.[a-z_]+)*$/;
-const specOf = (address: string) => { const m = /^(egret_[a-z_]+)\.[A-Za-z_][\w-]*$/.exec(address); return m && Object.hasOwn(RESOURCES, m[1]) ? { type: m[1], spec: RESOURCES[m[1]] } : undefined; };
+const TFVARS = /^[\w.-]+\.tfvars$/, REFERENCE = /^(?:var|local|module|egret_[a-z_]+)\.[A-Za-z_][\w-]*(?:\.[a-z_]+)*$/;
+const NAME = '[A-Za-z_][\\w-]*', RESOURCE = new RegExp(`^(module\\.${NAME}\\.)?(egret_[a-z_]+)\\.${NAME}$`), MODULE = new RegExp(`^module\\.${NAME}$`);
+const specOf = (address: string, modules: boolean) => { const m = RESOURCE.exec(address); return m && (modules || !m[1]) && Object.hasOwn(RESOURCES, m[2]) ? { type: m[2], spec: RESOURCES[m[2]] } : undefined; };
 const isText = (v: unknown) => typeof v === 'string' && v.length <= 200;
 
-export function terraformCheckProblems(c: TerraformCheck, terraform: boolean): string | null {
+export function terraformCheckProblems(c: TerraformCheck, terraform: boolean, modules: boolean): string | null {
   const a = `a ${c.kind} check`;
   if (!terraform) return `${a} needs a terraform machine (engine stage E42)`;
   if (typeof c.dir !== 'string' || !c.dir.startsWith('/') || c.dir.length > 200 || c.dir.split('/').includes('..')) return `${a} needs dir: the absolute path of the folder with the .tf files`;
@@ -40,21 +47,26 @@ export function terraformCheckProblems(c: TerraformCheck, terraform: boolean): s
     case 'tf-plan': {
       if (c.varFile !== undefined && !TFVARS.test(c.varFile)) return `${a}'s varFile is a .tfvars file of the folder`;
       if (!COUNTS.every(k => c[k] === undefined || (Number.isInteger(c[k]) && c[k]! >= 0))) return `${a}'s add, change, replace and destroy are whole numbers`;
-      const of = c.planned && specOf(c.planned.address);
+      const of = c.planned && specOf(c.planned.address, modules);
       return !c.planned ? null : of ? wrong(of, c.planned.attributes) : `${a}'s planned needs the address of a resource, like egret_vm.web`;
     }
     case 'tf-resource': {
-      const of = specOf(c.address);
+      const of = specOf(c.address, modules);
       if (!of) return `${a} needs the address of a resource, like egret_vm.web`;
       if (c.absent && c.attributes !== undefined) return `${a} with absent checks nothing else`;
       return wrong(of, c.attributes);
     }
     case 'tf-config': {
-      const of = specOf(c.address), output = /^output\.[A-Za-z_][\w-]*$/.test(c.address);
+      if (modules && MODULE.test(c.address)) return !new RegExp(`^${NAME}$`).test(c.argument) || ['source', 'depends_on'].includes(c.argument) ? `${a} needs the name of one of the module's variables` : REFERENCE.test(c.uses) ? null : `${a}'s uses is a reference, like var.type, local.name or egret_keypair.me.name`;
+      const of = specOf(c.address, modules), output = /^output\.[A-Za-z_][\w-]*$/.test(c.address);
       if (!of && !output) return `${a} needs the address of a resource or an output, like egret_vm.web or output.ip`;
       if (of ? !Object.hasOwn(of.spec.attributes, c.argument) || of.spec.attributes[c.argument].use === 'computed' : c.argument !== 'value') return `${a} needs an argument of the resource (value for an output)`;
       return REFERENCE.test(c.uses) ? null : `${a}'s uses is a reference, like var.type, local.name or egret_keypair.me.name`;
     }
+    case 'tf-module':
+      if (!modules) return `${a} needs a tf-state machine (engine stage E43)`;
+      if (!new RegExp(`^${NAME}$`).test(c.name)) return `${a} needs the name of a module block`;
+      return /^\.\.?\//.test(c.source) ? null : `${a}'s source is a local path that starts with ./ or ../`;
   }
 }
 
@@ -80,6 +92,7 @@ export function describeTerraformCheck(c: TerraformCheck): string {
     case 'tf-plan': return `在 ${c.dir} 執行 ${planCommand(c)}，應該${COUNTS.some(k => c[k]) ? `是新增 ${c.add ?? 0}、修改 ${c.change ?? 0}、重建 ${c.replace ?? 0}、刪除 ${c.destroy ?? 0}` : '沒有變更'}${c.planned ? `，${c.planned.address} 的 ${listed(c.planned.attributes)}` : ''}`;
     case 'tf-resource': return `${c.dir} 的 state 應該${c.absent ? '沒有' : '有'} ${c.address}${listed(c.attributes) && `（${listed(c.attributes)}）`}`;
     case 'tf-config': return `${c.dir} 的設定裡，${c.address} 的 ${c.argument} 應該用 ${c.uses}，不是把值寫死`;
+    case 'tf-module': return `${c.dir} 應該用 module "${c.name}" 呼叫 ${c.source}，而且已經執行過 terraform init`;
   }
 }
 
@@ -90,23 +103,24 @@ function reader(s: FsState, name: string): { text: string } | { error: string } 
   return !node ? { error: 'ENOENT' } : node.kind === 'dir' ? { error: 'EISDIR' } : !can(node, s.user, 'r', groupsOf(s)) ? { error: 'EACCES' } : { text: node.content ?? '' };
 }
 
+/** The folder the way terraform reads it, without any value typed on a command line. */
+const workspace = (s: FsState, varFile?: string) => new Workspace(s, { env: {}, vars: varFile ? [{ kind: 'file', name: varFile }] : [], read: reader, warn: () => {}, modules: true });
+/** What went wrong in go (null: nothing did). */
+function failing<T>(go: () => T): { ok: T } | { wrong: string } {
+  try { return { ok: go() }; } catch (e) {
+    if (!(e instanceof Stop) && !(e instanceof HclFault)) throw e;
+    const d = e instanceof Stop ? e.diags.find(x => x.severity === 'error')! : e.diag;
+    return { wrong: d.summary !== 'Module not installed' ? where(d) : /not yet installed/.test(d.detail ?? '') ? '還沒有安裝模組（沒有執行過 terraform init）' : '讀不到模組的資料夾' };
+  }
+}
+
 export function terraformCheckFailure(c: TerraformCheck, end: FsState): string | null {
   if (end.nodes.get(c.dir)?.kind !== 'dir') return `沒有 ${c.dir} 這個資料夾`;
   const s: FsState = { ...end, cwd: c.dir }, read = (name: string) => reader(s, name);
   switch (c.kind) {
     case 'tf-plan': {
-      let plan;
-      try { plan = new Workspace(s, { env: {}, vars: c.varFile ? [{ kind: 'file', name: c.varFile }] : [], read: reader, warn: () => {} }).plan(false).plan; } catch (e) {
-        if (!(e instanceof Stop) && !(e instanceof HclFault)) throw e;
-        return `${planCommand(c)} 失敗：${where(e instanceof Stop ? e.diags.find(d => d.severity === 'error')! : e.diag)}`;
-      }
-      const todo = plan.changes.filter(x => x.action !== 'noop'), each = todo.map(x => `${x.address} 要${WORD[x.action]}`).join('、'), n = (a: Action) => todo.filter(x => x.action === a).length;
-      const got = { add: n('create'), change: n('update'), replace: n('replace'), destroy: n('delete') };
-      if (!COUNTS.some(k => c[k])) { if (!isEmpty(plan)) return each ? `${planCommand(c)} 還有變更：${each}` : `輸出值還沒有套用：${plan.outputs.map(o => o.name).join('、')}`; }
-      else if (!COUNTS.every(k => got[k] === (c[k] ?? 0))) return `計畫是新增 ${got.add}、修改 ${got.change}、重建 ${got.replace}、刪除 ${got.destroy}${each ? `（${each}）` : ''}`;
-      if (!c.planned) return null;
-      const after = plan.changes.find(x => x.address === c.planned!.address)?.after, no = after && differs(after, c.planned.attributes);
-      return !after ? `計畫裡沒有 ${c.planned.address}` : no ? `計畫裡 ${c.planned.address} 的 ${no}` : null;
+      const got = failing(() => workspace(s, c.varFile).plan(false).plan);
+      return 'wrong' in got ? `${planCommand(c)} 失敗：${got.wrong}` : planFailure(c, got.ok);
     }
     case 'tf-resource': {
       const r = readState(read);
@@ -119,16 +133,39 @@ export function terraformCheckFailure(c: TerraformCheck, end: FsState): string |
       return no && `它的 ${no}`;
     }
     case 'tf-config': {
-      const files = new Map([...end.nodes.keys()].filter(p => p.startsWith(`${c.dir}/`) && isConfigFile(p) && !p.slice(c.dir.length + 1).includes('/')).sort().map(p => { const r = read(p); return [p.slice(c.dir.length + 1), 'text' in r ? r.text : ''] as const; }));
-      const { config, diags } = loadConfig(files), bad = diags.find(d => d.severity === 'error');
-      if (bad) return `設定檔有錯誤：${where(bad)}`;
-      const output = c.address.startsWith('output.') ? config.outputs.get(c.address.slice(7)) : undefined, of = config.resources.get(c.address);
-      if (!output && !of) return `設定裡沒有 ${c.address}`;
-      const expr = output ? output.value : of!.attrs.find(a => a.name === c.argument)?.expr;
-      if (!expr) return `它沒有寫 ${c.argument}`;
-      return uses(config, { name: c.argument, expr, at: expr.at }, c.uses.split('.')) ? null : `它的 ${c.argument} 沒有用到 ${c.uses}`;
+      const got = failing(() => /^module\./.test(c.address) && !MODULE.test(c.address) ? workspace(s).load() : workspace(s).root());
+      if ('wrong' in got) return `設定檔有錯誤：${got.wrong}`;
+      const { config: at, attrs } = argumentsAt(got.ok, c.address) ?? {};
+      if (!at || !attrs) return `設定裡沒有 ${c.address}`;
+      const a = attrs.find(x => x.name === c.argument);
+      return !a ? `它沒有寫 ${c.argument}` : uses(at, a, c.uses.split('.')) ? null : `它的 ${c.argument} 沒有用到 ${c.uses}`;
+    }
+    case 'tf-module': {
+      const w = workspace(s), root = failing(() => w.root());
+      if ('wrong' in root) return `設定檔有錯誤：${root.wrong}`;
+      const call = root.ok.modules!.get(c.name);
+      if (!call) return `設定裡沒有 module "${c.name}"`;
+      if (cleaned(call.source) !== cleaned(c.source)) return `它的 source 是 ${call.source}`;
+      const all = failing(() => w.load());
+      return 'ok' in all ? null : /^(還沒有安裝|讀不到)模組/.test(all.wrong) ? all.wrong : `設定檔有錯誤：${all.wrong}`;
     }
   }
+}
+function planFailure(c: Extract<TerraformCheck, { kind: 'tf-plan' }>, plan: Plan): string | null {
+  const todo = plan.changes.filter(x => x.action !== 'noop'), each = todo.map(x => `${x.address} 要${WORD[x.action]}`).join('、'), n = (a: Action) => todo.filter(x => x.action === a).length;
+  const got = { add: n('create'), change: n('update'), replace: n('replace'), destroy: n('delete') };
+  if (!COUNTS.some(k => c[k])) { if (!isEmpty(plan)) return each ? `${planCommand(c)} 還有變更：${each}` : `輸出值還沒有套用：${plan.outputs.map(o => o.name).join('、')}`; }
+  else if (!COUNTS.every(k => got[k] === (c[k] ?? 0))) return `計畫是新增 ${got.add}、修改 ${got.change}、重建 ${got.replace}、刪除 ${got.destroy}${each ? `（${each}）` : ''}`;
+  if (!c.planned) return null;
+  const after = plan.changes.find(x => x.address === c.planned!.address)?.after, no = after && differs(after, c.planned.attributes);
+  return !after ? `計畫裡沒有 ${c.planned.address}` : no ? `計畫裡 ${c.planned.address} 的 ${no}` : null;
+}
+/** The arguments of a resource, an output or a module block, with the configuration they are written in. */
+function argumentsAt(root: Config, address: string): { config: Config; attrs: readonly Attr[] } | undefined {
+  if (MODULE.test(address)) { const call = root.modules?.get(address.slice(7)); return call && { config: root, attrs: call.args }; }
+  if (address.startsWith('output.')) { const o = root.outputs.get(address.slice(7)); return o && { config: root, attrs: [{ name: 'value', expr: o.value, at: o.value.at }] }; }
+  const of = placedResources(root).get(address);
+  return of && { config: of.config, attrs: of.resource.attrs };
 }
 function uses(c: Config, a: Attr, path: readonly string[], seen = new Set<string>()): boolean {
   return refsOf(a.expr).some(r => {
