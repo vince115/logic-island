@@ -1068,6 +1068,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - **`dl-python` 分成兩組**（`engines`、`lessons`），`scripts/ci/gates.mjs` 的 `GROUPS` 逐組點名：少一組、跳過或取消都不過（`2ab436a9`，`tests/ci-gates` 有反例）。測試項目與容差沒有變；原本一個測試跑完所有範例的「相反順序」改成一個範例一個測試，因為它在 #273 用了 60 秒上限中的 49 秒。
 - **一個測試拆成四個**（`tests/ml-capability`，兩種新探索器只能放在哪些課）：機器忙碌時超過 Vitest 的 5 秒。檢查內容與時間上限沒有變。
 - **合併 main `ab711147` 之後**（`59d0f33d`）重跑：TypeScript、ESLint、兩份進度報告、建置、`.next` 掃描、初始 JavaScript；Vitest 83 個檔案 2,138 項通過；Chromium E2E：`large-text` 與 `ml-lessons` 的 DL 課 40 與 114 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes`、`curriculum`、`case-analysis`、`regional-world` 共 785 項通過（11 項跳過）。其餘 E2E、WebKit、Firefox、release preflight 與靜態輸出在合併後**未重跑**。
+- **再合併 main `8c8c48a7`（島嶼封面）之後**（`eaa0696f`）重跑：TypeScript、ESLint、建置、Vitest 233 項，E2E 的 `navigation`、`curriculum`、`regional-world` 191 項通過（11 項跳過）。其餘未重跑。
 - 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
 
 ### DL-5c（DL17 多頭注意力與位置編碼、DL18 Transformer 架構，批次 130，2026-12-15）
