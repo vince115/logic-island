@@ -22,6 +22,11 @@ import { roundHalfUp } from './history';
  *   errors = ⌊(served × ‰ + carry) ÷ 1000⌋, carry = (served × ‰ + carry) mod 1000. The totals are therefore exact
  *   (⌊Σserved × ‰ ÷ 1000⌋ for a constant rate). A version that needs a column the schema does not have fails every request
  *   it serves (1000 ‰); requests on a flagged feature path use the flag's error rate.
+ * - D2a (docs/curriculum/OPS5_ENGINES.md §4), a shadow before the strategy: ⌈instances × percent ÷ 100⌉ of the new version start at
+ *   minute 0; once they are ready they get a copy of `percent` % of the requests for `minutes` minutes. The users are answered by the
+ *   old version alone, so the copies, their errors and those beyond the new instances' capacity are counted apart. The gate judges
+ *   the copies at the end (without a gate they are only watched): the next minute the strategy begins, with the instances that are
+ *   there, or the new version is removed and the strategy never begins (rolled back).
  */
 
 export const MAX_INSTANCES = 20;
@@ -72,12 +77,17 @@ export interface Migration { at: number; kind: 'expand' | 'contract'; columns: s
 /** A feature flag in a version's code: `percent` of that version's requests take the feature's path from minute `at`. */
 export interface FeatureFlag { id: string; label: string; version: string; errorPermille: number; exposure: { at: number; percent: number }[] }
 
+/** A copy of `percent` % (1–100) of the requests for `minutes` minutes. */
+export interface Shadow { percent: number; minutes: number }
+
 export interface RolloutScenario {
   fleet: Fleet;
   from: AppVersion;
   to: AppVersion;
   strategy: Strategy;
   gate?: Gate;
+  /** D2a: before the strategy, the new version gets a copy of some of the requests and its answers are thrown away. */
+  shadow?: Shadow;
   /** The columns the database has at minute 0. */
   schema?: string[];
   migrations?: Migration[];
@@ -108,6 +118,16 @@ export interface MinuteRow {
   exposure: Record<string, number>;
   /** What happened at the start of the minute (and a gate's verdict at its end), in words. */
   events: string[];
+  /** D2a: the copies the new version answered this minute, their errors, and those it had no capacity for. No user sees them. */
+  shadow?: { requests: number; errors: number; dropped: number };
+}
+export interface ShadowResult {
+  /** The minutes the copies were sent, both included. */
+  from: number; to: number;
+  requests: number; errors: number; dropped: number;
+  permille: number; p95Ms: number; verdict: GateResult['verdict'];
+  /** The minute the new version was removed, when the copies did not pass. */
+  stoppedAt?: number;
 }
 export interface GateResult {
   /** The canary step (1-based), or 0 for the blue-green watch. */
@@ -135,6 +155,8 @@ export interface RolloutResult {
   /** canary: the step (1-based) whose gate failed. */
   abortedStep?: number;
   gates: GateResult[];
+  /** D2a: what the shadow showed, once it is judged. */
+  shadow?: ShadowResult;
   totals: {
     requests: number; served: number; dropped: number;
     errors: number; errorsBy: Record<Side, number>;
@@ -186,6 +208,7 @@ export function splitByWeights(total: number, weights: readonly number[]): numbe
 }
 
 interface Instance { side: Side; readyAt: number }
+const VERDICT_TEXT: Record<GateResult['verdict'], string> = { pass: '通過', fail: '未通過', insufficient: '樣本不足（視同未通過）' };
 
 /** Simulates the scenario minute by minute (validate it with rolloutProblems first). */
 export function simulateRollout(s: RolloutScenario): RolloutResult {
@@ -218,7 +241,16 @@ export function simulateRollout(s: RolloutScenario): RolloutResult {
   let window: { step: number; from: number; to: number; requests: number; errors: number } | undefined;
   let verdictAt: number | undefined, lastVerdict: GateResult['verdict'] | undefined;
   let stepIndex = 0, weightAt: number | undefined;
+  /** blue-green: the minute all of green is ready. */
+  let greenAt = 0;
   const gates: GateResult[] = [];
+
+  // D2a: the strategy begins at minute 0, or the minute after the shadow.
+  const shadowFrom = start.to, begin = s.shadow ? shadowFrom + s.shadow.minutes : 0;
+  let shadow: ShadowResult | undefined;
+  const copies = { requests: 0, errors: 0, dropped: 0 };
+  const judge = (g: Gate, requests: number, errors: number): GateResult['verdict'] => requests < g.minRequests ? 'insufficient'
+    : g.metric === 'error-rate' ? (errors * 1000 <= g.max * requests ? 'pass' : 'fail') : (s.to.p95Ms <= g.max ? 'pass' : 'fail');
 
   const schema = new Set(s.schema ?? []);
   const migrations = [...(s.migrations ?? [])].map((m, i) => ({ m, i })).sort((a, b) => a.m.at - b.m.at || a.i - b.i).map(x => x.m);
@@ -245,10 +277,18 @@ export function simulateRollout(s: RolloutScenario): RolloutResult {
       if (t === 0 ? now > 0 : now !== exposureAt(f, t - 1)) events.push(`功能旗標「${f.label}」開放 ${now}%`);
     }
 
+    if (s.shadow) {
+      if (t === 0) add('to', Math.ceil(N * s.shadow.percent / 100), t, events);
+      if (t === shadowFrom) events.push(`影子階段：複製 ${s.shadow.percent}% 的請求給 ${s.to.label}，回應丟棄，觀察 ${s.shadow.minutes} 分鐘`);
+      if (t === begin && shadow && shadow.verdict !== 'pass') {
+        remove('to', count('to', t, false), events, true); rolledBackAt = shadow.stoppedAt = t; events.push('影子階段未通過：不開始部署，新版本沒有回答過任何使用者');
+      }
+    }
+
     // The strategy acts.
-    if (!done()) {
+    if (t >= begin && !done()) {
       if (kind === 'recreate') {
-        if (t === 0) { remove('from', N, events); add('to', N, t, events); }
+        if (t === begin) { remove('from', N, events); add('to', N - count('to', t, false), t, events); }
       } else if (kind === 'rolling') {
         const { surge, unavailable } = rolling!;
         const old = count('from', t, false), newReady = count('to', t, true);
@@ -258,8 +298,8 @@ export function simulateRollout(s: RolloutScenario): RolloutResult {
         add('to', c, t, events);
       } else if (kind === 'blue-green' && s.strategy.kind === 'blue-green') {
         const { verifyMinutes, keepBlueMinutes } = s.strategy;
-        if (t === 0) add('to', N, t, events);
-        if (t === start.to + verifyMinutes) {
+        if (t === begin) { const more = N - count('to', t, false); greenAt = more ? t + start.to : t; add('to', more, t, events); }
+        if (t === greenAt + verifyMinutes) {
           weight = 100; switchAt = t; events.push(`流量全部切到 ${s.to.label}`);
           if (s.gate) window = { step: 0, from: t, to: t + keepBlueMinutes - 1, requests: 0, errors: 0 };
         }
@@ -274,7 +314,7 @@ export function simulateRollout(s: RolloutScenario): RolloutResult {
           add('to', target - have, at, events);
           weightAt = target > have ? at + start.to : at;
         };
-        if (t === 0) startStep(0);
+        if (t === begin) startStep(t);
         if (verdictAt === t) {
           verdictAt = undefined;
           if (lastVerdict && lastVerdict !== 'pass') {
@@ -302,8 +342,9 @@ export function simulateRollout(s: RolloutScenario): RolloutResult {
     const ready = { from: count('from', t, true), to: count('to', t, true) };
     const served = { from: 0, to: 0 };
     if (weight === undefined) {
-      const total = Math.min(R, (ready.from + ready.to) * cap);
-      [served.from, served.to] = splitByWeights(total, [ready.from, ready.to]);
+      // During a shadow the new version's instances answer no user.
+      const answering = [ready.from, t < begin ? 0 : ready.to], total = Math.min(R, (answering[0] + answering[1]) * cap);
+      [served.from, served.to] = splitByWeights(total, answering);
     } else {
       const [aFrom, aTo] = splitByWeights(R, [100 - weight, weight]);
       served.from = Math.min(aFrom, ready.from * cap);
@@ -322,12 +363,25 @@ export function simulateRollout(s: RolloutScenario): RolloutResult {
       const rate = (path: number) => incompatible[side] ? 1000 : path;
       errors[side] = errorsOf(side, plain, rate(version[side].errorPermille)) + (f ? errorsOf(`${side}#${f.id}`, flagged, rate(f.errorPermille)) : 0);
     }
+    let copied: MinuteRow['shadow'];
+    if (s.shadow && t >= shadowFrom && t < begin) {
+      const sent = splitByWeights(R, [100 - s.shadow.percent, s.shadow.percent])[1], requests = Math.min(sent, ready.to * cap);
+      const f = flagOf.to, [plain, flagged] = f ? splitByWeights(requests, [100 - exposureAt(f, t), exposureAt(f, t)]) : [requests, 0];
+      copied = { requests, dropped: sent - requests, errors: errorsOf('shadow', plain, incompatible.to ? 1000 : s.to.errorPermille)
+        + (f ? errorsOf(`shadow#${f.id}`, flagged, incompatible.to ? 1000 : f.errorPermille) : 0) };
+      copies.requests += copied.requests; copies.errors += copied.errors; copies.dropped += copied.dropped;
+      if (t === begin - 1) {
+        const verdict = s.gate ? judge(s.gate, copies.requests, copies.errors) : 'pass';
+        shadow = { from: shadowFrom, to: t, ...copies, permille: copies.requests ? roundHalfUp(copies.errors * 1000, copies.requests) : 0, p95Ms: s.to.p95Ms, verdict };
+        if (s.gate) events.push(`閘門（影子階段）：${VERDICT_TEXT[verdict]}`);
+      }
+    }
     const instances = {
       from: { ready: ready.from, starting: count('from', t, false) - ready.from },
       to: { ready: ready.to, starting: count('to', t, false) - ready.to },
     };
     const row: MinuteRow = { minute: t, instances, running: pool.length, ...(weight !== undefined ? { weight } : {}), requests: R, served, feature, errors, dropped,
-      incompatible, schema: [...schema].sort(), exposure, events };
+      incompatible, schema: [...schema].sort(), exposure, events, ...copied ? { shadow: copied } : {} };
     rows.push(row);
 
     // A gate window collects the new version's requests; judged at the end of its last minute.
@@ -335,13 +389,11 @@ export function simulateRollout(s: RolloutScenario): RolloutResult {
       window.requests += served.to; window.errors += errors.to;
       if (t === window.to) {
         const g = s.gate!;
-        const verdict: GateResult['verdict'] = window.requests < g.minRequests ? 'insufficient'
-          : g.metric === 'error-rate' ? (window.errors * 1000 <= g.max * window.requests ? 'pass' : 'fail')
-          : (s.to.p95Ms <= g.max ? 'pass' : 'fail');
+        const verdict = judge(g, window.requests, window.errors);
         lastVerdict = verdict;
         gates.push({ step: window.step, from: window.from, to: window.to, requests: window.requests, errors: window.errors,
           permille: window.requests ? roundHalfUp(window.errors * 1000, window.requests) : 0, p95Ms: s.to.p95Ms, verdict });
-        events.push(`閘門${window.step ? `（第 ${window.step} 步）` : ''}：${verdict === 'pass' ? '通過' : verdict === 'fail' ? '未通過' : '樣本不足（視同未通過）'}`);
+        events.push(`閘門${window.step ? `（第 ${window.step} 步）` : ''}：${VERDICT_TEXT[verdict]}`);
         window = undefined;
       }
     }
@@ -355,7 +407,7 @@ export function simulateRollout(s: RolloutScenario): RolloutResult {
     outcome: completedAt !== undefined ? 'completed' : rolledBackAt !== undefined ? 'rolled-back' : 'in-progress',
     ...(completedAt !== undefined ? { completedAt } : {}), ...(rolledBackAt !== undefined ? { rolledBackAt } : {}),
     ...(switchAt !== undefined ? { switchAt } : {}), ...(abortedStep !== undefined ? { abortedStep } : {}),
-    gates,
+    gates, ...(shadow ? { shadow } : {}),
     totals: {
       requests: sum(r => r.requests), served: sum(r => r.served.from + r.served.to), dropped,
       errors: errorsBy.from + errorsBy.to, errorsBy, affected: errorsBy.from + errorsBy.to + dropped,
@@ -401,6 +453,11 @@ export function strategyIssues(st: Strategy, instances: number): { en: string; z
   }
   return issues;
 }
+/** The same for a shadow's two numbers. */
+export function shadowIssues(x: Shadow): { en: string; zh: string }[] {
+  return [...whole(x.percent, 1, 100) ? [] : [{ en: 'shadow: percent is a whole number 1…100', zh: '複製的比例要填 1 到 100 的整數（%）。' }],
+    ...whole(x.minutes, 1, MAX_MINUTES) ? [] : [{ en: `shadow: minutes is a whole number 1…${MAX_MINUTES}`, zh: '影子階段的時間要填 1 以上的整數分鐘。' }]];
+}
 export const strategyProblems = (st: Strategy, instances: number) => strategyIssues(st, instances).map(i => i.en);
 
 /** Everything that makes a scenario unusable (the declared strategy must also finish, or roll back, within the timeline). */
@@ -420,6 +477,7 @@ export function rolloutProblems(s: RolloutScenario): string[] {
   if (s.from.id === s.to.id) problems.push('the two versions need different ids');
   if (problems.length) return problems;
   problems.push(...strategyProblems(s.strategy, fleet.instances));
+  if (s.shadow) problems.push(...shadowIssues(s.shadow).map(i => i.en));
   if (s.gate) {
     if (s.gate.metric !== 'error-rate' && s.gate.metric !== 'p95') problems.push(`unknown gate metric ${s.gate.metric}`);
     if (!whole(s.gate.max, 0, s.gate.metric === 'error-rate' ? 1000 : 600_000)) problems.push('the gate max is a whole number (‰ for error-rate, ms for p95)');

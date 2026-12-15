@@ -119,7 +119,7 @@ function Order({ e, s, answer, setOrder, failures }: { e: Kind<'order'>; s: Case
     <ol className={styles.order} aria-label="目前的順序">{order.map((item, i) => {
       const name = cardName(s, item), mine = failures?.filter(f => f.key === item) ?? [];
       return <li key={item} className={styles.orderItem} data-ok={failures ? !mine.length : undefined}>
-        <span className={styles.orderText}><span className={styles.position} aria-hidden>{i + 1}</span><CardText s={s} id={item}/></span>
+        <span className={styles.orderText}><span className={styles.position} aria-hidden>{i + 1}</span><span><CardText s={s} id={item}/></span></span>
         <span className={styles.orderButtons}>
           <button type="button" ref={el => { buttons.current.set(`${item}:up`, el); }} aria-label={`上移「${name}」`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={16} aria-hidden/>上移</button>
           <button type="button" ref={el => { buttons.current.set(`${item}:down`, el); }} aria-label={`下移「${name}」`} disabled={i === order.length - 1} onClick={() => move(i, 1)}><ArrowDown size={16} aria-hidden/>下移</button>
