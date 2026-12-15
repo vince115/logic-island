@@ -644,6 +644,31 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### GEN-4（GEN09 文字生成圖像：潛在擴散、GEN10 條件生成與 Classifier-Free Guidance、GEN11 ControlNet 與結構控制、GEN12 圖像編輯與修補，批次 119，2026-12-15）
+
+分支 `gen/4-conditioning-editing`，commit `dd093caa`（已併入 main `c45f06f6`）在隔離副本從頭執行，426 堂。之後只改 `docs/`，以及併入更新的 main（結果見表後）。引擎規格見 [GEN2 §7](../curriculum/GEN2_GENERATIVE_ENGINES.md)。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；只有原有的警告 |
+| Vitest 全部（單獨跑） | 326 個檔案：10,115 項通過、10 項略過、0 失敗 |
+| 引擎 | 注意力每一塊加起來是 1；條件的權重是 0 時與沒有這個條件相同；強度 1 時不看原圖；遮罩外的燈在每一步都保留 |
+| 課文數字 | `tests/gen09-facts`～`gen12-facts` 用引擎重算課文的每張表；課文的說法在種子 1、100、200、300、400 都要成立 |
+| 建置（分區世界旗標開） | 成功；`.next` 與靜態輸出的私有題庫掃描都乾淨 |
+| Release preflight | 照 `trials-ci.yml` 的三個步驟與旗標執行（不含私有題庫），三步都成功 |
+| E2E（桌機與手機 Chromium，15 份，含 `navigation`、`curriculum`、`case-analysis`、`regional-world`、`text-tables`、`lesson-lists`） | 1,007 項通過、25 項略過 |
+| WebKit 桌機與手機尺寸、Firefox 桌機（GEN03～GEN12、DL01～DL07、ML24、ML25） | 各 73 項通過（本機建置；WebKit 不是 Safari） |
+| 初始 JavaScript 對照 main `c45f06f6` | 共有的 459 頁：37 頁相同，422 頁各少 33 位元組（拿掉一條課程格式規則）；多出的四頁是 GEN09～GEN12 |
+| 頁面（靜態輸出） | 1280、375（深色）、320 px 沒有水平溢出與主控台訊息，每個檢視都截圖；降速 6 倍時，點擊後最慢 104 ms（GEN12 換原圖，另一次量是 87 ms），其餘三課最慢 34 ms |
+
+- **過程中發現並修正**：
+  - GEN11 矛盾條件表的第一列原稿寫成 59／1／0，引擎算出 60／0／0；`gen11-facts` 抓到，已改正。
+  - 模擬類課程至少要三個探索器；GEN09、GEN10、GEN12 各加了第三個（顏色配錯、負面提示、往外擴）。
+  - GEN12 一題觀念測驗的解析沒有說明理由，格式檢查擋下，已改寫。
+- **與藍圖不同**：GEN09 藍圖要比較預先生成的結果。本站不連任何生圖服務，課文不放生成的圖，改教用同一組種子公平比較兩份提示；畫面與課文都寫明是示意模型。
+- **事實核對**：ControlNet、IP-Adapter、CFG、潛在擴散、img2img 的強度與步數、修補遮罩的說法，對照論文摘要與官方文件。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+
 ### GEN-3（GEN06 流模型與 Flow Matching、GEN07 擴散取樣器與排程、GEN08 CLIP 與圖文對齊，批次 118，2026-12-15）
 
 分支 `gen/3-flow-samplers-clip`，commit `5602e79c`（已併入 main `959b3477`，批次 121 與 #236 之後）在隔離副本從頭執行，420 堂。之後只改 `docs/`。引擎規格見 [GEN2 §6](../curriculum/GEN2_GENERATIVE_ENGINES.md)。
