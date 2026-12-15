@@ -258,7 +258,7 @@ export const CLD11: LessonContent = {
     {
       id: 'cld11-s-lock', title: '鎖定：一次只有一個人能改',
       blocks: [
-        { type: 'p', text: '兩個人同時套用時，兩邊都讀到同一份舊的 state，各自修改，後寫入的就蓋掉先寫入的：帳號裡多了一台主機，state 卻沒有記錄。鎖定可以避免這種情況。backend 設定了 `lock_address` 與 `unlock_address` 之後，會寫入 state 的指令在開始時先上鎖，結束時解鎖，其他人這段時間會被擋下：' },
+        { type: 'p', text: '兩個人同時套用時，兩邊都讀到同一份舊的 state，各自修改，後寫入的就蓋掉先寫入的：帳號裡多了一台主機，state 卻沒有記錄。鎖定可以避免這種情況。backend 設定了 `lock_address` 與 `unlock_address` 之後，`apply`、`import`、`state mv` 這類會寫入 state 的指令在開始時先上鎖，結束時解鎖，其他人這段時間會被擋下。`plan` 不會修改資源，但也會上鎖，以免依照別人正在修改的 state 計算：' },
         { type: 'example', id: 'cld11-locked' },
         { type: 'p', text: '訊息裡的 `Lock Info` 說明是誰（`Who`）、在做什麼（`Operation`）、從什麼時候開始（`Created`，世界標準時間）。`state list` 與 `output` 只讀取資料，不需要鎖，所以照常可以執行。大部分的時候，正確的做法就是等對方做完。' },
         { type: 'p', text: '如果執行 Terraform 的程式突然中斷，例如 CI 的執行機器被關掉，就沒有人來解鎖，鎖會一直留著。這時才用 `terraform force-unlock 鎖的ID`。它不會檢查對方是不是還在執行，所以動手之前，依序確認三件事：' },
@@ -267,6 +267,7 @@ export const CLD11: LessonContent = {
           ['2. 那個工作真的已經停了嗎？', '看工作的記錄，或直接問本人；只看鎖存在多久並不可靠，大型的變更可能要一個小時'],
           ['3. 如果判斷錯了會怎樣？', '兩邊同時寫入 state，後寫的蓋掉先寫的，帳號裡的資源從此沒有記錄。承擔不起就繼續等'],
         ] },
+        { type: 'p', text: '指令裡的 ID 不是保險。本課用的 `http` backend 不核對 ID，決定解開哪一個鎖的是你所在的資料夾：在 `prod` 的資料夾貼上 `dev` 的 ID，解開的是 `prod` 的鎖。有些 backend 會核對，例如 S3，ID 不符就拒絕。所以先用 `pwd` 確認自己在哪個資料夾，再確認上面三件事。' },
         { type: 'callout', tone: 'warning', title: '沒有設定鎖定，也不會提醒你', text: '`http` backend 只有寫了 `lock_address` 才會鎖定；沒有寫就不鎖，而且不會有任何訊息。其他種類的 backend 也不是每一種都支援，要看各自的文件。另外，鎖只擋得住同樣會上鎖的人：同事的設定少了這一行，或是在指令加上 `-lock=false`，一樣寫得進去。所以 backend 的設定要一起放在 Git，讓每個人與 CI 用同一份。' },
       ],
     },
@@ -574,7 +575,7 @@ export const CLD11: LessonContent = {
       id: 'cld11-q5', prompt: '`terraform apply` 被鎖擋下，`Created` 顯示鎖是兩小時前建立的。執行 `force-unlock` 之前，哪一件事最重要？',
       options: ['確認鎖的 ID 沒有抄錯', '確認鎖已經超過一小時', '確認上鎖的那個工作真的已經停止', '確認自己有權限執行 `force-unlock`'],
       answer: 2,
-      explanation: '鎖存在多久不能證明沒有人在用，大型的變更本來就可能執行很久。要查那個工作的記錄，或直接問本人。ID 抄對只代表你解開的是你想解的那一個，不代表它可以解。',
+      explanation: '鎖存在多久不能證明沒有人在用，大型的變更本來就可能執行很久。要查那個工作的記錄，或直接問本人。ID 也不是保險：`http` backend 不核對它，解開的是目前資料夾所用的那個鎖；會核對 ID 的 backend，也只能確認是哪一個鎖，不能確認它可以解。',
     },
     {
       id: 'cld11-q6', prompt: '團隊的 `http` backend 只寫了 `address`，沒有 `lock_address`。兩個人同時套用時會發生什麼？',
