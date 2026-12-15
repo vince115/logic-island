@@ -467,6 +467,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
     - `webcode-lessons` 的失敗就是 P1-43 列的那些：手機 WebKit 8 項、桌機 WebKit 7 項、Firefox 2 項。所以 P1-43 不是這兩個問題造成的，仍待處理。
     - `curriculum` 的 D05、A11／A12（手機與桌機 WebKit）與 A14／A15（手機 WebKit）。
     - `curriculum`「所有完整教材」：WebKit 在第 301 堂起的那一組，離開頁面時中斷的檔案被記成錯誤（本機建置的檔案路徑和正式站不同，測試的過濾規則不認得）；Firefox 在第 241 堂起的那一組，是 WEB03 的字幕檔訊息，3 次失敗 2 次。
+  - 合併 main `60d27a5b`（433 堂）之後再檢查：TypeScript、ESLint（0 errors）、相關單元測試 1,306 項、三種建置與 preflight 通過；`preview-errors` 與 `preview-heights` 在五種瀏覽器設定各 33 項通過；`lesson-lists` 與 `webcode-lessons` 在手機與桌機 Chromium 各 211 項通過。
   - 其餘通過：手機 WebKit 354、桌機 WebKit 357、桌機 Firefox 364。200% 文字的 WEB08、WEB15、FE02、FE08、FE11、FE12 在五種瀏覽器設定通過。
 - **沒有測**：實機、macOS 安裝版的 Safari、iOS 27.2 以外的版本。
 

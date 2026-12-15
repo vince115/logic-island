@@ -296,7 +296,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### WEBKIT-PREVIEW：在 WebKit 看得到網頁預覽的錯誤，FE12 的測試跑得完
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
-- 分支與 worktree：`fix/webkit-preview`，從 `fix/preview-heights`（#259）開出，#259 合併後同步 main 再開 PR；worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 分支與 worktree：`fix/webkit-preview`，從 `fix/preview-heights`（#259，已合併）開出，已同步 main `60d27a5b`；worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
 - 共用檔案：`src/lib/webcode/frame.ts`、`tests-frame.ts`、`webcode-lesson.tsx`、`preview-heights.json`、`scripts/preview-heights/`、`e2e/browser-input.ts`。新增 `src/lib/webcode/frame-page.ts`。
 - 其他工作線要注意：
   - 預覽頁的網址在 WebKit 是 `data:text/html`，其他瀏覽器是 `about:srcdoc`。測試要分辨預覽頁自己的訊息時，用 `browser-input.ts` 的 `isSiteConsoleError`，不要自己比對 `about:srcdoc`。
