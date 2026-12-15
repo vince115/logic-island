@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `50c155da`（442／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `14a1442f`（448／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -50,16 +50,18 @@
 | DL-3、DL-4 | AI／DL | P1 | DL08（#252）、DL09 與 DL10（#258）、DL11 與 DL12（#260）已發布；#260 同時讓 `dl-python` 的各程式共用一次載入：相同的 28 支程式 141.3 → 48.9 秒，整個工作 251 → 222 秒（多了 9 支課文程式與 10 項隔離測試；前後各一次，處理器可能不同）。隔離契約（使用者 2026-12-15）：設相同 seed 可重現；沒設 seed 不繼承上一支的亂數；Python、NumPy、PyTorch 的全域狀態隔離；改變執行順序不影響結果；模型、梯度模式、預設型別不互相污染；直接驗證契約，不只比兩次輸出不同 | DL-0b | v2 fork | **完成**（#252、#258、#260，435 堂） |
 | FE-NARROW | Web／無障礙 | P1 | FE09–FE13、FE15 的編輯框在 320 px、文字 200% 時過寬（E2E 原本的 12 項預期失敗）；併入桌機 Firefox 過寬的 F05、F06、F19、A01、SA16、AIF01、DB19、CLD07。修好就移除 `UX_EDITORS` 標記 | WEBKIT-PREVIEW | v2 | **完成**（#268）。12 項預期失敗都實際通過，標記已移除 |
 | DL-5 | AI／DL | P1 | DL13、DL14（批次 128）、DL15、DL16（批次 129）、DL17、DL18（批次 130，分支 `dl/7-transformer`） | DL-4 | v2 fork | #266、#267 已發布；DL17、DL18（#273）已發布（441 堂） |
-| DL-6a | AI／DL | P1 | DL19、DL20（批次 133）：`遷移` 與 `滑動視窗` 兩個探索器；不下載外部的預訓練權重，課文註明。驗證答案的洩漏與輸入用到舊數字要分開計算。同一個 PR 把 `dl-python` 分組（#273 的 PR 上 274 秒，接近 5 分鐘），每組都進 `gates`，測試項目、容差與時間上限不變 | DL-5 | v2 fork | 本機完成，最後檢查中；`gates` 逐組點名。合併前以 GitHub 的結果確認：任一組失敗、取消、略過或不存在都擋下合併，每支程式剛好分配一次 |
+| DL-6a | AI／DL | P1 | DL19、DL20（批次 133）：`遷移` 與 `滑動視窗` 兩個探索器；不下載外部的預訓練權重，課文註明。驗證答案的洩漏與輸入用到舊數字要分開計算。同一個 PR 把 `dl-python` 分組（#273 的 PR 上 274 秒，接近 5 分鐘），每組都進 `gates`，測試項目、容差與時間上限不變 | DL-5 | v2 fork | **完成**（#277）。草稿 #278 以 GitHub 的結果確認：一組失敗、取消、略過或不存在，`gates` 都失敗；87 支程式各分配一次 |
+| DL-6b | AI／DL | P1 | DL21、DL22（批次 134）：檢查點與診斷兩個探索器 | DL-6a | v2 fork | **完成**（#281）。第一輪真正的 PyTorch 抓到一題參考解答的錯（兩個最佳化器共用動量），已修正 |
+| DL-6c | AI／DL | P1 | DL23、DL24（批次 135）：熱圖與批次服務兩個探索器，活動 `inference-queue` 對應藍圖的 `deployment-simulator`。量時間的程式要有足夠差距才印是非，否則不計時 | DL-6b | v2 fork | 規格已審，進行中 |
 | CLD-5 | SYS／CLD | P1 | E43a（#269）、E43b（#271）各 +0，之後 CLD11（+1）。CLD11 的合併條件：一題鎖可以解、一題不該解；解鎖與搬移之後按「重設」的測試；長輸出在 320–390 px、200% 文字與鍵盤操作 | CLD-4 | v2 | 引擎**已上線**；CLD11（#274）**已合併**（442 堂） |
-| CLD-6 | SYS／CLD | P1 | CLD12、CLD13（+2，批次 132；成本計算用 case-analysis，不和 LLM06 共用）→ CLD14 連同 RTO 欄位與「選方案」（+1）→ E44 `tf-network`（+0）→ CLD15（+1）→ SYS 區結案。E44 是課綱「以 Terraform 描述一個三層式架構」所需，只做 CLD15 用到的資源，規格先審再動工 | CLD11 | v2 | 規劃已同意；CLD12、CLD13 在本機完成，等 FRAME-EGRESS |
+| CLD-6 | SYS／CLD | P1 | CLD12、CLD13（+2，批次 132；成本計算用 case-analysis，不和 LLM06 共用）→ CLD14 連同 RTO 欄位與「選方案」（+1）→ E44 `tf-network`（+0）→ CLD15（+1）→ SYS 區結案。E44 是課綱「以 Terraform 描述一個三層式架構」所需，只做 CLD15 用到的資源，規格先審再動工 | CLD11 | v2 | CLD12、CLD13（#280）**完成**；CLD14 用批次 136；E44 規格已審（六種資源，負載平衡器不轉送流量），在 CLD14 之後實作 |
 | PREVIEW-MOVE | Platform／UX | P1 | 修好載入時累計位移超過 22 px 的 7 組，再讓測試開始擋（TEST-COVERAGE §3.3）。原因是 Linux 的字型較寬。先改排版的根因，剩下的才預留高度；不用固定高度、大量留白、縮小文字或隱藏內容；記錄 Linux 與 macOS 的位移與多出的空白，Windows、Android 標未驗證。期限 2026-12-22 | CLICK-LOST-B | v2 | 進行中 |
-| FRAME-EGRESS | Web／安全 | **P1** | P1-44，使用者 2026-12-16 提前到 CLD12 之前。CSP 放在第一個其他內容之前；有預覽的課程頁加 `frame-src data:`。必要驗收：開頭的指令稿、框架自行導航、自製頁面與衍生文件都不能向外要求；既有隔離契約不變；Chromium、Firefox、WebKit 實測；1,035 份既有預覽的內容與功能相容。WebRTC 沒有瀏覽器支援的擋法，另外評估風險並留在已知限制，不寫成「已禁止所有對外連線」。確認學生程式拿得到本站資料就立即回報並提出暫停方案 | WEBKIT-PREVIEW | v2 | 評估完成、做法已同意；進行中 |
+| FRAME-EGRESS | Web／安全 | **P1** | P1-44，使用者 2026-12-16 提前到 CLD12 之前。CSP 放在第一個其他內容之前；有預覽的課程頁加 `frame-src data:`。必要驗收：開頭的指令稿、框架自行導航、自製頁面與衍生文件都不能向外要求；既有隔離契約不變；Chromium、Firefox、WebKit 實測；1,035 份既有預覽的內容與功能相容。WebRTC 沒有瀏覽器支援的擋法，另外評估風險並留在已知限制，不寫成「已禁止所有對外連線」。確認學生程式拿得到本站資料就立即回報並提出暫停方案 | WEBKIT-PREVIEW | v2 | **完成**（#279）。合併前在 Chromium、Firefox、WebKit 各自實測；開頭的指令稿、自行導航與衍生文件都送不出去。**WebRTC 仍送得出學生程式自己的文字**（三種瀏覽器都是），讀不到本站資料；是否加提醒由使用者決定 |
 | DEVOPS-LAZY | Platform／效能 | P1 | DevOps 探索器只在用到的課下載，每一堂初始 JS 308 → 259 KB；同時修正 FE15 的請求測試 | TERMINAL-LAZY | md2-engine | #270 修正後**已合併**（`037c47c`）：`next start` 重跑 338 項全部通過。上線後補量一般課與 DevOps 課、終端機課首次操作的時間，寫進 TESTING_STATUS |
 | HOME-FIRST-FRAME | 3D 地圖 | P1 | 首頁地圖畫第一張時頁面停住，按下的連結要等（M6 Mac 第一次造訪 0.9–1.4 秒；Windows 與手機沒有量）。只改畫布外殼：先在背景編譯著色器。必須附該 SHA 的 Mac GPU 紀錄、畫面逐像素相同、消除 WebGL 錯誤而不是過濾；測試上限維持 5 秒 | DEVOPS-LAZY | md2-engine | 進行中 |
 | OPS-ENGINES | AI／共用引擎 | P1 | 90% 路線的段落 E：OPS06–OPS14（OPS05 已發布，#254、#255），引擎 pipeline-diagram；之前先完成 DEVOPS-LAZY 與 HOME-FIRST-FRAME。只做用得到的能力。見 [PLAN-90](PLAN-90.md) | TERMINAL-LAZY | md2-engine | OPS07、OPS10 草稿完成 |
 | LLM-2 | AI／LLM | P1 | 90% 路線的段落 F（D-27）：LLM04–LLM09，引擎 cost-calculator、prompt-lab（attention-explorer 由 ML 線在 DL16、DL17 做）。規格、教材與測試可以提前平行準備，不得延誤 OPS-ENGINES；LLM09 用錄好的回應，不呼叫付費 API | 發布要等 DL18 | md2-engine | 待開始 |
-| ISLAND-COVERS | 課綱頁／UI | P2 | `/curriculum` 有 24 座學科島沒有封面圖，卡片版面不一致（使用者 2026-12-16 提出）。先唯讀盤點並分成四類，再由 Coordinator 分派給既有工作線；只有映射、截圖與卡片版面可以直接修。沒有公開場景的島不放 3D 入口，不開旗標；需要大量建模時先提方案。+0，不中斷 MILESTONE-90 | — | 一次性，另一個 Session | 盤點完成：29 座都有場景，4 座正常、25 座只缺截圖，不需要新建模型。#276 已審查，等 CI |
+| ISLAND-COVERS | 課綱頁／UI | P2 | `/curriculum` 有 24 座學科島沒有封面圖，卡片版面不一致（使用者 2026-12-16 提出）。先唯讀盤點並分成四類，再由 Coordinator 分派給既有工作線；只有映射、截圖與卡片版面可以直接修。沒有公開場景的島不放 3D 入口，不開旗標；需要大量建模時先提方案。+0，不中斷 MILESTONE-90 | — | 一次性，另一個 Session | 盤點完成：29 座都有場景，4 座正常、25 座只缺截圖，不需要新建模型。**完成**（#276），正式站驗收通過 |
 | INFRA-CF-03 | Platform／部署 | P2 | 兩步部署的補充驗證，結果記在 [INFRA_CF_02](../planning/INFRA_CF_02.md) §9。拿不到真實裝置或其他地區時，寫明限制，不用模擬冒充 | — | Coordinator | 進行中；舊檔在切換後仍在、舊頁面在切換後才載入終端機，都已在正式站確認。真的 Safari 與 Edge、其他地區、測試站的回滾演練待做；不阻塞課程發布。**連線延遲**（2026-12-16）：從一條台灣網路量，正式站走 BOS、慢在網路路由，不是網站本身；影響範圍未知，換時段與網路再量（§9.1）。不換平台、不改 DNS、不付費 |
 | E2E-36 | Platform／3D | P1 | issue #36：Main Full E2E 的 3D 地圖失敗，含 `hex-camera.spec.ts:313` 的自動旋轉速度。先找根本原因；可以改正不合理的時間契約，但要證明效能要求沒有變弱；不得只靠加長逾時、重試、略過或刪除測試。若是 CI 環境的限制，提出有證據的測試分層。目標：可信的綠色 Main Full E2E | CS 區結案（完成） | md2-engine（`local_9e4c6903`） | **完成**（2026-12-14，#217；main E2E 連續 3 次通過，issue 已關閉）。後續：#222 讓首頁 hover 測試離上限遠一點；HOME-DEADZONE 見下 |
 | HOME-DEADZONE | 3D 地圖 | P2 | 名牌旁邊的陸地滑鼠移上去不亮、點了沒反應：名牌外層的透明方框擋住地圖；手機另有點擊位置的判斷問題 | #222 | md2-engine | **完成**（#225），正式站 32／32 |
@@ -69,9 +71,9 @@
 
 各線之後的順序：
 
-- **SA**：HOME-FIRST-FRAME → OPS-ENGINES（OPS06–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。TERMINAL-PREFETCH（終端機還沒準備好時，側欄先不預先下載其他課；慢速網路下快約 1.5 秒）在 OPS06 開始後用等 CI 的空檔做，不排在課程之前。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
-- **UX**：FRAME-EGRESS → CLD12、CLD13 → CLD14 → E44 → CLD15 → SYS 區結案驗收；等 CI 的空檔做 PREVIEW-MOVE。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
-- **ML**：DL19、DL20（批次 133）→ DL21–DL25。DL18 已合併，LLM04 的先修已滿足。整合順序由 Coordinator 依依賴安排。路線見 [PLAN-90](PLAN-90.md)。
+- **SA**：LOAD-PRESS（按住「載入中」下方的按鈕時內容剛好到，那一下會掉；同一個 PR 修正 DevOps 的測試，+0）→ HOME-FIRST-FRAME → OPS-ENGINES（OPS06–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。TERMINAL-PREFETCH（終端機還沒準備好時，側欄先不預先下載其他課；慢速網路下快約 1.5 秒）在 OPS06 開始後用等 CI 的空檔做，不排在課程之前。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **UX**：PREVIEW-MOVE → CLD14 → E44 → CLD15 → SYS 區結案驗收。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
+- **ML**：DL-6c（DL23、DL24）→ DL25（同時或之前把 `dl-python` 再分一組）→ 深度學習島結案。DL18 已合併，LLM04 的先修已滿足。整合順序由 Coordinator 依依賴安排。路線見 [PLAN-90](PLAN-90.md)。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
 
