@@ -496,7 +496,7 @@ export function mlFromBlueprint(lessonId: string, summary: string, minutes: numb
  * and its blueprint's own activity; one with Python (`python`) pairs it with python-code in the environment it names. A
  * lesson without a row waits for its engine stage (DE1–DE7).
  */
-type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves'; python: false | PythonEnvironmentId };
+type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves' | 'conv-visualizer'; /** The blueprint's activity, where its name is already another capability's (as SA12, KUB02 and CLD02 state theirs). */ blueprint?: 'architecture-diagram'; python: false | PythonEnvironmentId };
 export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   DL01: { activity: 'nn-forward', python: false },
   DL02: { activity: 'nn-forward', python: false },
@@ -514,6 +514,9 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   DL11: { activity: 'gradient-descent', python: false },
   // DL-4b: weight decay, dropout and patience in the page's own training, and normalization (DE4, ENG-DL4).
   DL12: { activity: 'training-curves', python: 'deep' },
+  // DL-5a: convolution and architectures (DE5, DL5A_CONVOLUTION_ENGINE.md). architecture-diagram is DB19's simulation.
+  DL13: { activity: 'conv-visualizer', python: 'deep' },
+  DL14: { activity: 'conv-visualizer', blueprint: 'architecture-diagram', python: false },
 };
 /**
  * The one lesson of the island without an explorer (DL4A_TRAINING_LOOP_OPTIMIZERS.md, approved 2026-12-15): DL10's
@@ -529,7 +532,8 @@ export function dlFromBlueprint(lessonId: string, summary: string, minutes: numb
   if (!b || b.islandId !== 'deep-learning') throw new Error(`${lessonId} is not a deep learning lesson of the blueprint`);
   if (!shape === !alone) throw new Error(`${lessonId}: ${shape ? 'two deep learning lesson shapes' : 'no deep learning lesson shape yet'}`);
   const activity = shape?.activity, python = shape ? shape.python : alone.python;
-  if (b.activity !== (activity ?? alone.blueprint)) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${activity ?? alone.blueprint}`);
+  const planned = shape ? shape.blueprint ?? shape.activity : alone.blueprint;
+  if (b.activity !== planned) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${planned}`);
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
     status: 'complete', version: '1.0.0', ...(activity ? { activity } : {}), capabilities: [...(python ? ['python-code' as const] : []), ...(activity ? ['ml-explorer' as const] : [])],
@@ -1622,6 +1626,9 @@ const deepLearning: Outline[] = [
   // DL-4b (2026-12-15): DL11, DL12.
   dlFromBlueprint('DL11', '烘豆機有兩個旋鈕，一個的坡比另一個陡 20 倍。在同一條長谷上比較 SGD、Momentum、RMSProp 與 Adam；拆開 Adam 的兩個平均與開頭的修正；看餘弦下降怎麼停住震盪、暖身怎麼壓住太大的第一步；最後用一個鬆脫的旋鈕，看出 L2 與 AdamW 的權重衰減差在哪裡。', 65),
   dlFromBlueprint('DL12', '觀星營地只有 30 個晚上的紀錄，網路全背了起來。用同一份資料比較權重衰減、dropout 與不同耐心的提早停止，看哪些設定反而更糟；改一個數字，看 batch norm 與 layer norm 各影響了誰，以及 batch norm 為什麼推論時要換算法；最後用隨機移動的照片，把「換了位置還是同一個東西」教給網路。', 75),
+  // DL-5a (2026-12-15): DL13, DL14.
+  dlFromBlueprint('DL13', '早餐店的點單要讀出客人寫了幾份，可是沒有人把數字寫在正中央。手算 3 × 3 的卷積核滑過一個 7，看 stride 與 padding 怎麼決定輸出大小；比較最大與平均池化，算出感受野；最後用 PyTorch 訓練一個小 CNN，和參數多三倍的全連接網路比一比，也看清楚寫得更歪時它還差多少。', 80),
+  dlFromBlueprint('DL14', '植物園想用平板認樹葉，得先選一個骨幹網路。逐層讀懂 LeNet-5、AlexNet、VGG-16 與 ResNet-18，算出每一層的參數量，看見參數大多花在全連接層；把 7 × 7 拆成三層 3 × 3，用 1 × 1 卷積省下八分之七；再比較有沒有捷徑時，30 層的網路還收不收得到梯度。', 65),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
