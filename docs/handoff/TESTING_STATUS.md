@@ -421,7 +421,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 ### P1-44：網頁預覽的對外連線（2026-12-16，`fix/preview-network`，從 main `037c47ca`，442 堂，+0）
 
-**可以說的是「頁面讀不到本站資料，HTTP 的路都擋住了」，不能說「完全不能連線」**：WebRTC 與預先連線仍擋不住，範圍在 KNOWN_ISSUES P1-44。
+**可以說的是「測試中頁面讀不到本站資料，試過的 HTTP 送法都擋住了」，不能說「完全不能連線」**：WebRTC 與預先連線仍擋不住，範圍在 KNOWN_ISSUES P1-44。
 
 - **修正**：課程頁的 `<meta>` 加 `frame-src data:`（只有有網頁預覽的 95 堂）；頁面的 CSP 放到任何會執行或載入的東西之前。沙盒屬性與頁面的 CSP 內容都沒有改。
 - **隔離測試**（擴充 `tests/support/webcode-isolation.ts`，判斷的標準是外部的 HTTP、TCP、UDP 伺服器收到什麼）：
