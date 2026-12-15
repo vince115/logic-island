@@ -493,10 +493,10 @@ export function mlFromBlueprint(lessonId: string, summary: string, minutes: numb
 /**
  * DL-1 (2026-12-14): a lesson of the deep-learning island written from its blueprint outline (slug, title, objectives,
  * concepts, difficulty, prerequisites), docs/curriculum/DL0_DEEP_LEARNING_CAPABILITY.md. It has the ml-explorer capability
- * and its blueprint's own activity; one with Python (`python`) pairs it with python-code in the science environment. A
+ * and its blueprint's own activity; one with Python (`python`) pairs it with python-code in the environment it names. A
  * lesson without a row waits for its engine stage (DE1–DE7).
  */
-type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves'; python: boolean };
+type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves'; python: false | PythonEnvironmentId };
 export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   DL01: { activity: 'nn-forward', python: false },
   DL02: { activity: 'nn-forward', python: false },
@@ -504,8 +504,10 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   // DL-2: computational graphs, backpropagation and training (DE3, DE4).
   DL04: { activity: 'backprop-graph', python: false },
   DL05: { activity: 'backprop-graph', python: false },
-  DL06: { activity: 'training-curves', python: true },
+  DL06: { activity: 'training-curves', python: 'science' },
   DL07: { activity: 'training-curves', python: false },
+  // DL-3: PyTorch (DE3), in the deep environment.
+  DL08: { activity: 'backprop-graph', python: 'deep' },
 };
 export function dlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = DL_SHAPES[lessonId];
@@ -515,7 +517,7 @@ export function dlFromBlueprint(lessonId: string, summary: string, minutes: numb
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
     status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: shape.python ? ['python-code', 'ml-explorer'] : ['ml-explorer'],
-    ...(shape.python ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
+    ...(shape.python ? { pythonEnvironment: shape.python } : {}), blueprintId: lessonId };
 }
 /**
  * GEN-2 (batch 117): a generative-ai lesson on the ml-explorer capability's generative engines, from its blueprint
@@ -1592,6 +1594,8 @@ const deepLearning: Outline[] = [
   dlFromBlueprint('DL05', '取書機器人把 13 分鐘猜成 11 分鐘，網路裡的 9 個數字該怪誰？從輸出層的誤差訊號開始，一層一層往回問，算出每個權重的梯度；數一數為什麼一趟就夠，用差分抓出寫錯的程式，再一步一步更新，看學習率太大時 ReLU 怎麼死掉。', 60),
   dlFromBlueprint('DL06', '只用 NumPy，把前向、損失、反向、更新寫成大約三十行的程式：先教會一個小網路樓梯燈的 XOR，再用 300 筆不太準的手機定位分辨兩條彎彎的步道；認識矩陣的形狀、小批次與打亂順序，並學會讀損失曲線，知道什麼時候該停、什麼時候還不能停。', 90),
   dlFromBlueprint('DL07', '溫室主人把一開始的權重全部設成 0，網路就再也學不會。看四個神經元怎麼永遠一模一樣；量一量八層網路裡每一層收到多少梯度；算出 Xavier 與 He 的範圍，比較三種起點的訓練；最後用裁剪擋住太大的梯度。', 60),
+  // DL-3 (2026-12-15): DL08, the first lesson of the deep environment.
+  dlFromBlueprint('DL08', '三支浮標的溫度計都有一點不準。用 PyTorch 的 tensor 與廣播校正讀數，和 NumPy 互相轉換；讓 autograd 算出一筆讀數、取書機器人 9 個參數與樓梯燈網路的梯度，和前面手算的數字逐一對照；弄懂梯度為什麼會累加、更新時為什麼要 no_grad，以及怎麼搬到 GPU。', 90),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
