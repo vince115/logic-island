@@ -1,5 +1,6 @@
 import type { FsNode, FsState } from './fs';
 import type { Seconds } from './clock';
+import type { StateServer } from './tf-remote';
 
 /*
  * Engine stage E41 (docs/curriculum/CLD0_E41_CLOUD.md): the account of the made-up provider 白鷺雲 that the egret CLI
@@ -51,6 +52,8 @@ export interface CloudState {
   counters: { vm: number; disk: number; publicIp: number; staticIp: number };
   /** A new VM's machine before its first boot (built from the lesson machine by egret-lesson.ts). */
   template: FsState;
+  /** E43: the states and locks on https://state.shirasagi.example. */
+  states?: StateServer;
 }
 
 export const DEFAULT_REGION = 'egret-north-1';

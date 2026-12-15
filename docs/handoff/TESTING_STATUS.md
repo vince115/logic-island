@@ -680,6 +680,21 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 這支臨時檢查原本自己監聽錯誤，改用專案的守門工具（`trackNavigation`），只在換頁期間略過這一種訊息。沒有改任何正式的測試。
 - 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對；沒有用真機、Safari 本身與螢幕閱讀器檢查。
 
+### CLD-5（二）：終端機引擎階段 E43b，遠端 state、搬移與鎖定（2026-12-15，`cld/5b-remote-state`，接在 E43a 之後，+0）
+
+- **範圍**：`tf-state` 設定檔加上 `backend "http"`（只連到虛構的 `state.shirasagi.example`）、`init` 的搬移（`-migrate-state`、`-reconfigure`）、鎖定與 `terraform force-unlock`；新的練習檢查 `tf-backend`、`tf-lock`。課程的機器可以預先放好遠端的 state 與別人的鎖。`CLOUD_STAGES_BUILT` 加入 `E43`，CLD11 可以開始登錄。沒有課程，課數不變。規格在 [CLD0_E43_STATE](../curriculum/CLD0_E43_STATE.md)。
+- **錯誤隔離**（使用者補充的要求，適用每一堂終端機課）：模擬器的某個指令出錯時，只有那一個終端機說明，機器維持原狀，那個指令不計入檢查，其他練習照常；「檢查」途中出錯會說明沒有結果。原本是指令消失、畫面沒有任何反應。`tests/terminal-isolation-dom.test.tsx` 5 項，其中 3 項在修改前失敗。錯誤仍寫進瀏覽器的主控台，測試與回報看得到。
+- **先失敗的測試**：遠端、鎖定與檢查都先看到測試失敗，再寫程式。新增 3 個測試檔 54 項；`cloud-capability.test.ts` 的階段清單先改，失敗後才改程式。
+- **測試抓得到真正的錯誤**：逐一放進 39 個錯誤。第一次有 8 個沒有被發現：7 個是少了測試，已經補上；1 個是沒有作用的程式，已經刪掉。其餘 38 個現在都會讓測試失敗。
+- **既有課程不變**：73 堂終端機課的範例與練習，共 8,004 個指令，在 main（E43a 之前）與這個版本的引擎上重播，輸出與檢查結果逐位元組相同（5,724,181 位元組）。
+- **完整檢查**（隔離副本，這台 Mac，提交 `59294a07`）：
+  - TypeScript 0；ESLint 0 errors、13 個警告，比 main 多的 1 個是沒有用到的匯入，隨後在 `f9f6da97` 移除，並重跑那個測試檔、TypeScript 與 ESLint；文件產生器與檔案一致。
+  - Vitest 367 個測試檔，10,820 passed、0 failed、389 skipped（原有的）。
+  - 開啟旗標的建置 485 頁與發布前檢查通過；預設建置 471 頁。
+  - 首頁、課綱、區域頁與課程頁的初始 JavaScript 不變；只有終端機課會下載的引擎檔案，壓縮後 581,539 → 588,060 位元組（＋1.1%）。
+  - Playwright：mobile-chromium 180、desktop-chromium 182、mobile-webkit 147、desktop-webkit 147 passed，0 failed。Playwright 的 WebKit 不等於 iPhone 的 Safari，未在實機驗證。
+- 沒有涵蓋：沒有和真實的 `terraform` 執行檔或真實的 state 伺服器比對，輸出依官方原始碼 v1.17.3 寫成。長輸出（鎖的訊息、state 的 JSON）在 320、375、390 px、200% 文字與鍵盤操作，等 CLD11 有畫面時再檢查。
+
 ### CLD-5（一）：終端機引擎階段 E43a，模組、`state`、`import` 與 `sensitive`（2026-12-15，`cld/5a-state`，從 main `b7514e2a` 開始，439 堂，+0）
 
 - **範圍**：新的終端機設定檔 `tf-state`，接在 E42 `terraform` 之上：本機模組、`terraform state list／mv／rm／pull`、`terraform import`、變數與輸出的 `sensitive`；新的練習檢查 `tf-module`，`tf-plan`、`tf-resource`、`tf-config` 讀得懂模組裡的位址。沒有課程，課數不變。遠端 state 與鎖定是 E43b，另一個 PR。規格、出處與刻意的偏差在 [CLD0_E43_STATE](../curriculum/CLD0_E43_STATE.md)。

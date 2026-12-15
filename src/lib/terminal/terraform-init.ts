@@ -3,29 +3,56 @@ import { configsOf, placeOf } from './tf-graph';
 import { installModules, providerOf } from './tf-module';
 import { PROVIDER_SOURCE } from './tf-provider';
 import { LOCK_FILE, lockedVersion, lockText, meets, newestFor, pluginFile, signature, writable, write, type Reader } from './tf-state';
-import { stop, type Workspace } from './tf-workspace';
+import { loadState, savedBackend, storeOf } from './tf-backend';
+import { HclFault } from './hcl-lex';
+import { setUpBackend, type Asking, type InitMode } from './terraform-backend';
+import { Stop, stop, type Workspace } from './tf-workspace';
 
 /*
  * Engine stage E42 (docs/curriculum/CLD0_E42_TERRAFORM.md §2, §5): terraform init — the provider under .terraform/ and the
- * version in .terraform.lock.hcl. E43 (docs/curriculum/CLD0_E43_STATE.md §3): the modules before it.
+ * version in .terraform.lock.hcl. E43 (docs/curriculum/CLD0_E43_STATE.md §3, §4): the backend and the modules before it.
  */
 const DONE = ['', 'Terraform has been successfully initialized!', '', 'You may now begin working with Terraform. Try running "terraform plan" to see', 'any changes that are required for your infrastructure. All Terraform commands', 'should now work.', '',
   'If you ever set or change modules or backend configuration for Terraform,', 'rerun this command to reinitialize your working directory. If you forget, other', 'commands will detect it and remind you to do so if necessary.'];
 const EMPTY = ['Terraform initialized in an empty directory!', '', 'The directory has no Terraform configuration files. You may begin working', 'with Terraform immediately by creating Terraform configuration files.'];
 
-export function init(s: FsState, w: Workspace, upgrade: boolean, out: (line: string) => void): FsState {
-  const c = w.root(), read = w.read;
+/** keep: told about the state after each step, since a later step may fail. */
+export function init(s0: FsState, w: Workspace, mode: InitMode, io: Asking, keep: (s: FsState) => void): FsState {
+  if (mode.migrate && mode.reconfigure) stop('Invalid init options', 'The -migrate-state and -reconfigure options are mutually-exclusive.');
+  const c = w.root(), read = w.read, { upgrade } = mode, out = io.out;
+  let s = s0;
   if (!c.files.size) { EMPTY.forEach(out); return s; }
   w.version(c);
   if (!writable(s, LOCK_FILE)) stop('Failed to save dependency lock file', `open ${LOCK_FILE}: permission denied`);
   out('Initializing the backend...');
+  const wrong = backendStep(() => {
+    const r = setUpBackend(s, c, read, mode, io);
+    s = r.state;
+    keep(s);
+    if (r.said) out('');
+  });
+  if (!wrong && c.backend) {
+    const got = loadState(s, storeOf(savedBackend(name => w.readAt(s, name))!, io.env), read);
+    if ('failed' in got) stop(`Error loading state: ${got.failed}`);
+  }
   const modules = installModules(s, read, c, upgrade, out);
   w.check(modules.diags);
+  keep(s = write(s, modules.files));
+  if (wrong) throw wrong;
   w.version(c);
   out('Initializing provider plugins...');
-  const next = write(s, [...modules.files, ...providerFiles(w, upgrade, read, out)]);
+  const next = write(s, providerFiles(w, upgrade, read, out));
   DONE.forEach(out);
   return next;
+}
+
+/** What is wrong with the backend is shown after the modules have been installed; a question that nobody answers ends init at once. */
+function backendStep(run: () => void): Stop | undefined {
+  try { run(); return undefined; } catch (e) {
+    if (e instanceof HclFault) return new Stop([e.diag]);
+    if (e instanceof Stop && e.diags.length) return e;
+    throw e;
+  }
 }
 
 function providerFiles(w: Workspace, upgrade: boolean, read: Reader, out: (line: string) => void): (readonly [string, string])[] {

@@ -102,7 +102,7 @@ export type ServerCheck =
   | HpaCheck
   /** E41: cloud-vm, cloud-disk, cloud-key (egret-checks.ts). */
   | CloudCheck
-  /** E42: tf-plan, tf-resource, tf-config; E43: tf-module (terraform-checks.ts). */
+  /** E42: tf-plan, tf-resource, tf-config; E43: tf-module, tf-backend, tf-lock (terraform-checks.ts). */
   | TerraformCheck;
 
 export const RESOLV_CONF = '# This is /run/systemd/resolve/stub-resolv.conf managed by man:systemd-resolved(8).\n# Do not edit.\n\nnameserver 127.0.0.53\noptions edns0 trust-ad\nsearch .\n';
@@ -234,7 +234,7 @@ const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$/;
 
 /** E10–E12: the problems of a machine's (expanded) server data; `own` is whether listen addresses are checked against it. */
 export function serverProblems(m: TerminalMachine, lv: ServerLevels, names?: readonly string[]): string[] {
-  const problems: string[] = [...webProblems(m, lv), ...netProblems(m, lv, () => machineState(m)), ...edgeProblems(m, lv, names), ...dockerProblems(m, lv), ...gitProblems(m, !!lv.git), ...forgeProblems(m, !!lv.forge), ...workflowProblems(m, !!lv.workflows), ...actionsProblems(m, !!lv.actions), ...artifactsProblems(m, !!lv.artifacts), ...environmentsProblems(m, !!lv.environments), ...deployProblems(m, !!lv.deployHosts), ...kubeProblems(m, !!lv.cluster, !!lv.probes, !!lv.workloads, !!lv.kubeNet, !!lv.kubeConfig, !!lv.ingress, !!lv.kubeStorage, !!lv.helm, !!lv.autoscaling), ...cloudProblems(m, !!lv.cloud)], fail = (what: string) => problems.push(what);
+  const problems: string[] = [...webProblems(m, lv), ...netProblems(m, lv, () => machineState(m)), ...edgeProblems(m, lv, names), ...dockerProblems(m, lv), ...gitProblems(m, !!lv.git), ...forgeProblems(m, !!lv.forge), ...workflowProblems(m, !!lv.workflows), ...actionsProblems(m, !!lv.actions), ...artifactsProblems(m, !!lv.artifacts), ...environmentsProblems(m, !!lv.environments), ...deployProblems(m, !!lv.deployHosts), ...kubeProblems(m, !!lv.cluster, !!lv.probes, !!lv.workloads, !!lv.kubeNet, !!lv.kubeConfig, !!lv.ingress, !!lv.kubeStorage, !!lv.helm, !!lv.autoscaling), ...cloudProblems(m, !!lv.cloud, !!lv.tfState)], fail = (what: string) => problems.push(what);
   const listens = [...(m.processes ?? []).flatMap(p => p.listen ?? []), ...(m.programs ?? []).flatMap(p => p.listen ?? [])];
   if (!lv.sockets && (m.interfaces !== undefined || m.gateway !== undefined || m.connections !== undefined || m.resolved !== undefined || listens.length))
     fail('interfaces, gateway, connections, resolved and listen need the sockets profile (engine stage E10)');
@@ -362,7 +362,7 @@ export function serverCheckProblems(c: ServerCheck, lv: ServerLevels, known: (ho
     case 'helm-release': return helmCheckProblems(c, !!lv.helm);
     case 'kube-hpa': return hpaCheckProblems(c, !!lv.autoscaling);
     case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return cloudCheckProblems(c, !!lv.cloud);
-    case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': return terraformCheckProblems(c, !!lv.terraform, !!lv.tfState);
+    case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': case 'tf-backend': case 'tf-lock': return terraformCheckProblems(c, !!lv.terraform, !!lv.tfState);
     case 'kube-service': return serviceCheckProblems(c, !!lv.kubeNet);
     case 'kube-config': return configCheckProblems(c, !!lv.kubeConfig);
     case 'secret': case 'variable': return artifactsCheckProblems(c, !!lv.artifacts);
@@ -404,7 +404,7 @@ export function describeServerCheck(c: ServerCheck): string {
     case 'helm-release': return describeHelmCheck(c);
     case 'kube-hpa': return describeHpaCheck(c);
     case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return describeCloudCheck(c);
-    case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': return describeTerraformCheck(c);
+    case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': case 'tf-backend': case 'tf-lock': return describeTerraformCheck(c);
     case 'kube-service': return describeServiceCheck(c);
     case 'kube-config': return describeConfigCheck(c);
     case 'reach': return 'container' in c ? describeDockerCheck(c) : c.pod !== undefined ? describeNetCheck({ ...c, from: `Pod ${c.pod}` }) : describeNetCheck(c);
@@ -458,7 +458,7 @@ export function serverFailure(c: ServerCheck, end: FsState, hostState: (host: st
     case 'helm-release': return helmCheckFailure(c, end);
     case 'kube-hpa': return hpaCheckFailure(c, end);
     case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return cloudCheckFailure(c, end, resolve);
-    case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': return terraformCheckFailure(c, end);
+    case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': case 'tf-backend': case 'tf-lock': return terraformCheckFailure(c, end);
     case 'kube-service': return serviceCheckFailure(c, end);
     case 'kube-config': return configCheckFailure(c, end);
     case 'reach': return 'container' in c ? dockerFailure(c, end) : end.kube?.net ? kubeReachFailure(c, end) : netFailure(c, end);
