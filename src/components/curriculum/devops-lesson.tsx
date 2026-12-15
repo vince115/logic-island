@@ -10,11 +10,7 @@ import { policyText } from '@/lib/devops/sampling';
 import { sampleForTask, samplingConstraintTexts } from '@/lib/devops/sampling-check';
 import { burnConditionText, evaluateBurn } from '@/lib/devops/burn';
 import { inMinutes, sloById } from '@/lib/devops/slo-check';
-import { SloExplorerView } from './slo-view';
-import { MonitoringDashboardView } from './dashboard-view';
-import { LogViewer } from './log-viewer';
-import { TracesExplorerView } from './trace-view';
-import { DeploymentHistoryView, DevopsExerciseBox, RolloutSimulatorView } from './devops-explorer';
+import { DeploymentHistoryView, DevopsExerciseBox, LogViewer, MonitoringDashboardView, RolloutSimulatorView, SloExplorerView, TracesExplorerView } from './devops-lazy';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 

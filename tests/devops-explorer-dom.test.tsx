@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DeploymentHistoryView, DevopsExerciseBox, RolloutSimulatorView } from '@/components/curriculum/devops-explorer';
+import { DeploymentHistoryView } from '@/components/curriculum/deployment-history';
+import { DevopsExerciseBox } from '@/components/curriculum/devops-exercise';
+import { RolloutSimulatorView } from '@/components/curriculum/rollout-simulator';
 import { DEVOPS_EXERCISE_NOTICE, DEVOPS_LOGS_NOTICE, devopsExerciseNotice, DevopsExerciseView, devopsExamples } from '@/components/curriculum/devops-lesson';
 import { devopsContent, devopsLesson, exercises, histories, rollouts } from './support/devops-fixture';
 import { MonitoringDashboardView } from '@/components/curriculum/dashboard-view';
