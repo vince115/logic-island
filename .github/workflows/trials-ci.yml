@@ -199,9 +199,9 @@ jobs:
         # Two workers on the 4-core runner: the CPU-bound files (highlight, curriculum) must not starve each other.
         # WEB-3, GEN-1, GOV-CI-01: the files that start a browser or a program for each test run in jobs of their own;
         # beside two busy workers they pushed other tests past their 5 s limit.
-        # PY1, DL-0b: python-science, python-programs-N and python-deep need installed packages, so they run in the
+        # PY1, DL-0b: python-science, python-programs-N and the two python-deep files need installed packages, so they run in the
         # ml-python and dl-python jobs.
-        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/webcode-focus.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts --exclude tests/python-programs-1.test.ts --exclude tests/python-programs-2.test.ts --exclude tests/python-programs-3.test.ts --exclude tests/python-deep.test.ts --exclude tests/curriculum-code.test.ts
+        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/webcode-focus.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts --exclude tests/python-programs-1.test.ts --exclude tests/python-programs-2.test.ts --exclude tests/python-programs-3.test.ts --exclude tests/python-deep.test.ts --exclude tests/python-deep-lessons.test.ts --exclude tests/curriculum-code.test.ts
 
   # The lessons' programs in four languages, compiled and run: one file of the suite, and by itself a third of its time.
   programs:
@@ -337,8 +337,9 @@ jobs:
       - name: PyTorch for the processor alone
         run: |
           "$RUNNER_TEMP/deep/bin/python" -W error -c 'import torch; assert torch.version.cuda is None and not torch.cuda.is_available(), torch.__version__; print(torch.__version__)'
+      # Two fixed groups side by side: the environment with the page's engines, and the lessons' programs. Every program uses one thread.
       - name: Deep-learning programs
-        run: LOGIC_ISLAND_DEEP_PYTHON="$RUNNER_TEMP/deep/bin/python" pnpm exec vitest run tests/python-deep.test.ts --maxWorkers=1
+        run: LOGIC_ISLAND_DEEP_PYTHON="$RUNNER_TEMP/deep/bin/python" pnpm exec vitest run tests/python-deep.test.ts tests/python-deep-lessons.test.ts --maxWorkers=2
       - name: What it took
         if: always()
         run: |

@@ -1725,6 +1725,17 @@
       "commit": "f842528",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-5a 一節。",
       "notes": "DL-5a：深度學習島發布 DL13 卷積神經網路 CNN（80 分，中級，活動 conv-visualizer；4 個探索器、6 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題）與 DL14 CNN 經典架構與殘差網路（65 分，進階，活動 conv-visualizer，沒有 Python；4 個探索器、3 個互動練習、7 題）。引擎：卷積、池化、感受野、架構的形狀與參數量、有無捷徑的梯度（DL5A_CONVOLUTION_ENGINE.md），和 torch.nn 比對。"
+    },
+    {
+      "id": 129,
+      "date": "2026-12-15",
+      "lessons": [
+        "DL15",
+        "DL16"
+      ],
+      "commit": "99ea6d4",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-5b 一節。",
+      "notes": "DL-5b：深度學習島發布 DL15 循環神經網路：RNN、LSTM 與 GRU（80 分，進階，活動 sequence-model；3 個探索器、6 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題）與 DL16 注意力機制（65 分，進階，活動 attention-explorer，沒有 Python；3 個探索器、3 個互動練習、7 題）。引擎：三種循環單元與沿時間的梯度、縮放點積注意力（DL5B_SEQUENCE_ATTENTION_ENGINE.md），和 torch.nn 比對；dl-python 的測試分成兩個固定的檔平行跑。"
     }
   ]
 }

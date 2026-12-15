@@ -146,6 +146,8 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '讓訓練又快又穩', summary: '同一條長谷上的 SGD、Momentum、RMSProp 與 Adam，Adam 的兩個平均與開頭的修正，學習率的暖身與餘弦下降，L2 與 AdamW 的權重衰減；資料不夠時的 dropout、提早停止、標準化與資料擴增', lessonIds: ['DL11', 'DL12'] },
     // DL-5a (2026-12-15): DL13, DL14.
     { title: '看懂圖片', summary: '卷積核怎麼滑過一張圖，stride、padding 與輸出大小，共用權重，最大與平均池化，感受野；從 LeNet、AlexNet、VGG 到 ResNet 的設計想法、參數量、1 × 1 卷積與殘差連接，以及怎麼選骨幹網路', lessonIds: ['DL13', 'DL14'] },
+    // DL-5b (2026-12-15): DL15, DL16; DL17 and DL18 join this unit.
+    { title: '讀懂序列', summary: '隱藏狀態怎麼一步一步往下傳，沿時間的反向傳播與梯度消失，LSTM 與 GRU 的門，編碼器與解碼器；query、key、value 與縮放點積注意力，怎麼讀注意力熱圖，以及自注意力為什麼看不到順序', lessonIds: ['DL15', 'DL16'] },
   ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },

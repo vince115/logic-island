@@ -11,6 +11,7 @@ import { BALANCES, classWeights, type Balance } from './balance';
 import { classAtOf, crossValidate, cvDoubt, cvProblems, foldAucs, foldProblems, foldsBalanceDoubt, foldsOf, betterBy, learningRows, metricsFor, cvParts, outOfFold, resampledFirst, trainedOn, type CvMetric, type CvModel, type Fold, type FoldSpec, type Scores } from './cv';
 import { deepExplorerProblems, deepQueryValue, deepShapeOf, isDeep, isDeepQuery, type DeepExplorer, type DeepQuery } from './deep';
 import { isLearn, isLearnQuery, learnExplorerProblems, learnQueryValue, learnShapeOf, type LearnExplorer, type LearnQuery } from './learn';
+import { isSequential, isSequentialQuery, sequentialExplorerProblems, sequentialQueryValue, sequentialShapeOf, type SequentialExplorer, type SequentialQuery } from './sequential';
 import { isVision, isVisionQuery, visionExplorerProblems, visionQueryValue, visionShapeOf, type VisionExplorer, type VisionQuery } from './vision';
 import { generateExplorerProblems, generateQueryValue, generateShapeOf, isGenerate, isGenerateQuery, type GenerateExplorer, type GenerateQuery } from './generate';
 import { columnIndex, columnOf, datasetProblems, numberColumn, rowsOf, rowsWhere, type Condition, type MlDataset } from './data';
@@ -403,7 +404,7 @@ export interface ExplainExplorer {
 /** How often a feature is shuffled; how many values of a number feature are asked about. */
 export const SHUFFLES = 10, DEPEND_STEPS = 14;
 /** ENG-DL1 and ENG-DL2: the deep-learning explorers (deep.ts, learn.ts) are among them; most of those show no dataset. */
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer | TuneExplorer | PipeExplorer | ExplainExplorer | DeepExplorer | LearnExplorer | VisionExplorer | GenerateExplorer;
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer | TuneExplorer | PipeExplorer | ExplainExplorer | DeepExplorer | LearnExplorer | VisionExplorer | SequentialExplorer | GenerateExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2, and ME7's explanations of a classifier). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer | ExplainExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin' || x.type === 'explain';
@@ -416,7 +417,7 @@ export const isClustering = (x: MlExplorer): x is ClusterExplorer | HierarchyExp
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
 /** Where an answer comes from: a computation on one of the lesson's datasets. Rows and bins count from 1, as on the page. */
-export type MlQuery = DeepQuery | LearnQuery | VisionQuery | GenerateQuery | { dataset: string } & (
+export type MlQuery = DeepQuery | LearnQuery | VisionQuery | SequentialQuery | GenerateQuery | { dataset: string } & (
   | { of: 'rows'; where?: Condition[] }
   | { of: 'stat'; column: string; stat: Stat; where?: Condition[] }
   | { of: 'correlation'; x: string; y: string; where?: Condition[] }
@@ -661,13 +662,14 @@ export function datasetOf(c: Pick<MlLessonContent, 'datasets' | 'derived'>, id: 
 const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns', 'zero-weights', 'neighbors', 'support-rows'];
 const TEXTS: readonly MlQuery['of'][] = ['most-common', 'best-group', 'class', 'text-class', 'best-feature', 'tree-class', 'label-at', 'filter-rank', 'forward-feature', 'pca-top-feature'];
 /** Whether the query gives a number, a text or a set: known without the data. */
-export const shapeOf = (q: MlQuery): MlValue['type'] => isDeepQuery(q) ? deepShapeOf(q) : isLearnQuery(q) ? learnShapeOf(q) : isVisionQuery(q) ? visionShapeOf(q) : isGenerateQuery(q) ? generateShapeOf(q) : SETS.includes(q.of) ? 'set' : TEXTS.includes(q.of) ? 'text' : 'number';
+export const shapeOf = (q: MlQuery): MlValue['type'] => isDeepQuery(q) ? deepShapeOf(q) : isLearnQuery(q) ? learnShapeOf(q) : isVisionQuery(q) ? visionShapeOf(q) : isSequentialQuery(q) ? sequentialShapeOf(q) : isGenerateQuery(q) ? generateShapeOf(q) : SETS.includes(q.of) ? 'set' : TEXTS.includes(q.of) ? 'text' : 'number';
 
 /** A query's value; throws when it names something the data does not have, or when there is no answer. */
 export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | 'derived'>): MlValue {
   if (isDeepQuery(q)) return deepQueryValue(q, id => datasetOf(c, id));
   if (isLearnQuery(q)) return learnQueryValue(q, id => datasetOf(c, id));
   if (isVisionQuery(q)) return visionQueryValue(q);
+  if (isSequentialQuery(q)) return sequentialQueryValue(q);
   if (isGenerateQuery(q)) return generateQueryValue(q, id => datasetOf(c, id));
   const d = datasetOf(c, q.dataset), unfit = checkedQuery(q);
   if (unfit.length) throw new Error(unfit.join('; '));
@@ -1225,6 +1227,7 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   if (isDeep(x)) return deepExplorerProblems(x, id => datasetOf(c, id));
   if (isLearn(x)) return learnExplorerProblems(x, id => datasetOf(c, id));
   if (isVision(x)) return visionExplorerProblems(x);
+  if (isSequential(x)) return sequentialExplorerProblems(x);
   if (isGenerate(x)) return generateExplorerProblems(x, id => datasetOf(c, id));
   const problems: string[] = [];
   if (!x.title.trim() || !x.description.trim()) problems.push('needs a title and a description');

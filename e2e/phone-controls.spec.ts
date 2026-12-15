@@ -54,6 +54,8 @@ const LESSONS = [
   'DL12', // weight decay, dropout and patience; normalization
   'DL13', // the convolution explorer
   'DL14', // the architecture explorer
+  'DL15', // the recurrent explorer
+  'DL16', // the self-attention explorer
   'GEN03', // latent explorer
   'GEN04', // duel explorer
   'GEN05', // diffusion explorer
