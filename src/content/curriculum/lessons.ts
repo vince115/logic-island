@@ -1853,6 +1853,7 @@ const cloudInfrastructure: Outline[] = [
   cloudFromBlueprint('CLD08', '以燈塔書房和兩家夥伴（一家在 AWS、一家在 Google Cloud）的合作為情境：先把白鷺雲學過的服務類別對應到 AWS 與 Google Cloud 的運算、儲存、資料庫、網路與受管容器服務，指出名字相近而範圍不同的地方（VPC、子網路、帳號與專案），再以決策表依需求選出服務類型，最後依介面是否專有、有沒有必須搬走的資料估計八個元件的鎖定風險（只寫類別與名稱，2026-12-15 對照官方文件，不含價格、版本與規格）。', 45),
   cloudFromBlueprint('CLD09', '在虛構的「白鷺雲」開發帳號，把「燈塔書房」手動建立的網站主機改成以設定檔管理：比較兩台手動建立的主機差在哪裡，對照命令式的腳本與宣告式的 Terraform 設定檔執行第二次的結果（冪等），用 plan 與 -detailed-exitcode 找出有人私下改過的組態漂移並決定改實際或改設定，以 .gitignore 讓明文的 state 不進 Git、用 git diff 與計畫審查修改，再全部刪除重建一次，找出只存在主機上的手動步驟。', 50),
   cloudFromBlueprint('CLD10', '從空的帳號開始，用 Terraform 描述「燈塔書房」的金鑰對、虛擬機與固定 IP：寫 provider 與版本條件、以參照連接資源並由相依關係決定順序，讀懂計畫的新增、原地修改、重建與刪除，找出造成重建的參數，存下並套用看過的計畫，把寫死的值改成變數，用 .tfvars 區分測試與正式環境，以 output 把固定 IP 交給腳本，再只刪除其中一台不再使用的主機。', 55),
+  cloudFromBlueprint('CLD11', '「燈塔書房」的基礎設施開始由好幾個人與 CI 一起維護：看懂 state 記了什麼、弄丟之後怎麼用 import 接回來，把含有密碼明文的 state 從筆電搬到團隊的伺服器，並確認筆電與 Git 都沒有留下；遇到別人的鎖時，先查出是誰、工作是否還在執行，再決定等待或解開；把測試與正式環境重複的設定抽成模組、各用自己的 state，最後用 state mv 整理設定，主機一台都不重建。', 75),
 ];
 const devopsCicd: Outline[] = [
   cicdFromBlueprint('CICD01', '從開發與維運的隔閡說明 DevOps 要解決的問題與共同責任、自動化的做法，用同一週八個變更的一次上線與分開上線比較小批量與快速回饋如何縮短前置時間、縮小故障範圍並加快復原，再以兩個團隊同一季的部署紀錄算出 deployment frequency、change lead time、change fail rate 與 failed deployment recovery time 四個 DORA 指標，並說明指標該怎麼讀、為什麼不能拿來排名。', 45),

@@ -66,15 +66,15 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
   });
 });
 
-describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05), CLD-3a (CLD06–CLD07), CLD-3b (CLD08) and CLD-4 (CLD09–CLD10)', () => {
-  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD10 written in id order and in their units; the rest stay planned outlines without a page', () => {
+describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05), CLD-3a (CLD06–CLD07), CLD-3b (CLD08), CLD-4 (CLD09–CLD10) and CLD-5 (CLD11)', () => {
+  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD11 written in id order and in their units; the rest stay planned outlines without a page', () => {
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.indexOf('cloud-infrastructure')).toBe(ISLAND_IDS.indexOf('network-servers') + 1);
     expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('cloud-infrastructure') + 1);
     expect(ISLAND_PREFIX['cloud-infrastructure']).toBe('CLD');
     const written = lessons.filter(l => l.islandId === 'cloud-infrastructure');
-    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05', 'CLD06', 'CLD07', 'CLD08', 'CLD09', 'CLD10']);
-    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }, { title: '儲存與資料庫', lessonIds: ['CLD06', 'CLD07'] }, { title: '供應商的服務對照', lessonIds: ['CLD08'] }, { title: '基礎設施即程式碼', lessonIds: ['CLD09', 'CLD10'] }]);
+    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05', 'CLD06', 'CLD07', 'CLD08', 'CLD09', 'CLD10', 'CLD11']);
+    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }, { title: '儲存與資料庫', lessonIds: ['CLD06', 'CLD07'] }, { title: '供應商的服務對照', lessonIds: ['CLD08'] }, { title: '基礎設施即程式碼', lessonIds: ['CLD09', 'CLD10', 'CLD11'] }]);
     expect(UNITS['cloud-infrastructure'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     for (const l of written) {
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
@@ -84,8 +84,8 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02),
     }
     const planned = lessonsOfIsland('cloud-infrastructure');
     expect(planned.map(l => l.lessonId)).toEqual(ids);
-    expect(planned.slice(0, 10).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
-    for (const l of planned.slice(10)) {
+    expect(planned.slice(0, 11).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
+    for (const l of planned.slice(11)) {
       expect(l.lessonStatus, l.lessonId).toBe('planned');
       expect(l.href, l.lessonId).toBeUndefined();
       expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();
@@ -185,6 +185,42 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02),
     expect(checkTerminalExercise(x, t.machines, late).results.filter(r => !r.ok).map(r => r.message.split('，但')[1])).toEqual([expect.stringMatching(/^它的歷史裡有 \.terraform\//)]);
     // The same end without the detour is right, also with one pattern for the state and its backup.
     expect(checkTerminalExercise(x, t.machines, [late[3], late[0], 'git add .', late[2], late[4]]).ok).toBe(true);
+  });
+  it('CLD11 (CLD-5): a folder that was applied before has a state that matches its account, on the laptop or on the server', () => {
+    const plans: Record<string, string> = {};
+    for (const m of curriculum.contents.CLD11!.terminal!.machines) {
+      const [, plan, valid, format] = replay(m, ['source ~/state.env', "terraform plan -lock=false | grep -E '^Plan|^No changes'", 'terraform validate', 'terraform fmt -check']).steps;
+      plans[m.id] = plan.output; expect([valid.output, format.output], m.id).toEqual([expect.stringContaining('Success!'), '']);
+    }
+    const none = 'No changes. Your infrastructure matches the configuration.';
+    // The lock lab's configuration is one change ahead (the job that was cancelled); the lost lab has no state at all.
+    expect(plans).toEqual({ 'cld11-site': none, 'cld11-team-lab': none, 'cld11-lock-lab': 'Plan: 0 to add, 1 to change, 0 to destroy.', 'cld11-module-lab': none, 'cld11-lost-lab': 'Plan: 3 to add, 0 to change, 0 to destroy.', 'cld11-move-lab': none });
+  });
+  it('CLD11 (CLD-5): every password says that it is made up, and the lesson has no real server or cloud', () => {
+    const t = curriculum.contents.CLD11!.terminal!, text = JSON.stringify(t);
+    const given = [...text.matchAll(/(?:PASSWORD=|password\s*=\s*(?:\\+")?)([^\s"\\]+)/gi)].map(m => m[1]);
+    expect(given.length).toBeGreaterThan(3);
+    for (const p of given) expect(p).toMatch(/^(FAKE-|var\.|\$\{var\.)/);
+    for (const [, host] of text.matchAll(/https?:\/\/([\w.-]+)/g)) expect(host).toMatch(/\.example$/);
+  });
+  it('CLD11 (CLD-5): other right answers pass, and the lock of a job at work has to stay', () => {
+    const t = curriculum.contents.CLD11!.terminal!, find = (id: string) => t.exercises.find(e => e.id === id)!;
+    const wrong = (id: string, commands: string[]) => checkTerminalExercise(find(id), t.machines, ['source ~/state.env', ...commands]).results.filter(r => !r.ok).map(r => r.message);
+    const solution = (id: string) => find(id).solution;
+    // Forgetting the two resources and importing them at their new addresses is as good as moving them.
+    const moves = solution('cld11-ex-move').filter(c => c.startsWith('terraform state mv'));
+    const rest = solution('cld11-ex-move').filter(c => !moves.includes(c)), init = rest.findIndex(c => c.startsWith('terraform init'));
+    expect(moves).toHaveLength(2);
+    expect(wrong('cld11-ex-move', [...rest.slice(0, init + 1), 'terraform state rm egret_vm.web egret_static_ip.web', 'terraform import module.web.egret_vm.main vm-0001', 'terraform import module.web.egret_static_ip.main 198.51.100.20'])).toEqual([]);
+    // The lock: -force asks nothing; with the plan read first or not.
+    const id = solution('cld11-ex-unlock').join('\n').match(/force-unlock ([0-9a-f-]{36})/)![1];
+    expect(wrong('cld11-ex-unlock', [`terraform force-unlock -force ${id}`, 'echo yes | terraform apply'])).toEqual([]);
+    // prod's job is at work: unlocking it fails both exercises, whatever else is right.
+    const prod = t.machines.find(m => m.id === 'cld11-lock-lab')!, held = replay(prod, ['source ~/state.env', 'cd ../prod', 'terraform plan 2>&1 | grep ID=']).steps[2].output.match(/ID=([0-9a-f-]{36})/)![1];
+    expect(held).not.toBe(id);
+    for (const x of ['cld11-ex-unlock', 'cld11-ex-wait']) expect(wrong(x, [...solution(x), 'cd ~/infra/prod', `terraform force-unlock -force ${held}`]), x).toEqual([expect.stringContaining('lighthouse/prod 這份 state 應該還鎖著')]);
+    // A state backup that enters Git with its password does not pass, also when it is deleted later.
+    expect(wrong('cld11-ex-remote', [...solution('cld11-ex-remote').filter(c => !/gitignore|^rm /.test(c)), "printf 'terraform.tfstate*\\n' >> .gitignore", 'git rm -q --cached terraform.tfstate.backup terraform.tfstate', 'git add .', "git commit -qm 'Ignore the state'"])).toEqual([expect.stringContaining('它的歷史裡有 terraform.tfstate')]);
   });
   it('CLD10 (CLD-4): other right answers pass — one file or many, an IP attached by a local value, a state reached after a detour', () => {
     const t = curriculum.contents.CLD10!.terminal!, find = (id: string) => t.exercises.find(e => e.id === id)!, ok = (id: string, commands: string[]) => checkTerminalExercise(find(id), t.machines, commands).results.filter(r => !r.ok).map(r => r.message);
