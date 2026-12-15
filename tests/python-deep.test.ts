@@ -339,6 +339,21 @@ torch.left = 1
 ${state}`)).not.toBe(before);
     expect(await installed(here).run(state)).toBe(before);
   }, 60_000);
+  deep('leave no model, optimizer or name of theirs for the next', async () => {
+    const look = `import gc, sys, torch
+count = lambda kind: sum(issubclass(type(o), kind) for o in gc.get_objects())
+print([n for n in ("model", "optimizer", "best", "evaluate") if n in globals()], count(torch.nn.Module), count(torch.optim.Optimizer), count(torch.Tensor), len(sys.modules))
+`, before = await installed(here).run(look), { code } = programs.find(p => p.at === 'DL09 dl09-e-full')!;
+    const during = await installed(here).run(`${code}\n${look}`.replace('print([n for', 'print("seen", [n for'));
+    const [, names, ...counts] = /seen (\[.*\]) (\d+) (\d+)/.exec(during)!, [, none, ...fresh] = /^(\[.*\]) (\d+) (\d+)/.exec(before)!;
+    expect([names, none]).toEqual(["['model', 'optimizer', 'best', 'evaluate']", '[]']);
+    for (const [i, n] of counts.entries()) expect(Number(n)).toBeGreaterThan(Number(fresh[i]));
+    expect(await installed(here).run(look)).toBe(before);
+  }, 60_000);
+  // The tests below run them in the lessons' order; here the last comes first.
+  deep('print the same in the opposite order', async () => {
+    for (const p of programs.filter(p => p.example).reverse()) expect((await installed(here).run(p.code, { stdin: p.runs[0].input })).trimEnd(), p.at).toBe(p.runs[0].output!.trimEnd());
+  }, 60_000);
   // The fork may save time and nothing else. This one trains, draws its batches at random and prints three decimals.
   deep('print the same when they are started by themselves, as a learner starts them', async () => {
     const { code } = programs.find(p => p.at === 'DL09 dl09-e-full')!;
