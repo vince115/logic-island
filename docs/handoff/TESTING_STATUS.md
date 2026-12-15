@@ -419,6 +419,28 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **外觀沒有其他改變**：22 堂每一行符號說明的位置與大小，修正前後比對。Chromium 與 WebKit 在 1280、375、320 px（文字 100%）22／22 相同；320 px、文字 200% 時 20／22 相同，不同的只有 SA06（30 行中 9 行）與 SA20（34 行中 5 行），也就是原本超出畫面的那些行。
 - **沒有測**：Firefox（這次的測試環境啟動不了，訊息「Could not find profile folder」）、真機。
 
+### P1-44：網頁預覽的對外連線（2026-12-16，`fix/preview-network`，從 main `037c47ca`，442 堂，+0）
+
+**可以說的是「測試中頁面讀不到本站資料，試過的 HTTP 送法都擋住了」，不能說「完全不能連線」**：WebRTC 與預先連線仍擋不住，範圍在 KNOWN_ISSUES P1-44。
+
+- **修正**：課程頁的 `<meta>` 加 `frame-src data:`（只有有網頁預覽的 95 堂）；頁面的 CSP 放到任何會執行或載入的東西之前。沙盒屬性與頁面的 CSP 內容都沒有改。
+- **隔離測試**（擴充 `tests/support/webcode-isolation.ts`，判斷的標準是外部的 HTTP、TCP、UDP 伺服器收到什麼）：
+
+  | 測什麼 | 修正前 | 修正後 |
+  |---|---|---|
+  | 20 種頁面開頭，各放一段立刻連線的程式 | 18 種送得出去 | 0 種 |
+  | 框架用 14 種寫法換到外面的網址 | 11 種到得了 | 0 種 |
+  | 13 種衍生文件（`data:`、`blob:`、空白頁、`srcdoc`、巢狀、`document.write`、重新載入），各試讀取與 27 種送法 | 沒有 HTTP 請求，讀不到本站資料 | 相同 |
+  | 已知限制（寫死預期值） | — | STUN 與 TURN 文字：三種瀏覽器都送得出去；空的 TCP 連線：WebKit、Firefox |
+
+- **反例**：每一組都有對照組，拿掉沙盒與規則時同樣的嘗試必須成功。另外實際拿掉修正：課程頁沒有規則時 `tests/lesson-page-frames.test.tsx` 95 項失敗；CSP 放回原來的位置時，單元測試 1 項與 Chromium 隔離測試 3 項失敗。
+- **真實課程頁**（`e2e/preview-isolation.spec.ts`，WEB08）：直接開啟與從站內連結過去，每個預覽一執行就立刻換網址，外面都沒有收到；拿掉規則的對照組收得到。之後重設、再執行、檢查都恢復。五種瀏覽器設定（桌機與手機尺寸的 Chromium、WebKit，桌機 Firefox）各 26 項通過。`next start` 與靜態輸出都跑過，靜態輸出跑的是課程頁的 8 項、三種桌機瀏覽器。
+- **相容性**：95 堂、1,035 份文件與 main 的 `webDocument` 逐字相同；718 個預覽的高度不變（三種寬度，Chromium 與 WebKit）。預覽的六個 E2E 檔案在五種設定各跑一次：Chromium 各 191 項通過；WebKit 桌機 7 項、手機 8 項與 Firefox 2 項失敗，都是 KNOWN_ISSUES P1-43 既有的；Firefox 另有 1 項與負載有關，也記在 P1-43。
+- **主控台**：95 堂在三種瀏覽器各開一次，有規則與沒有規則的訊息相同。Firefox 的「Layout was forced」是瀏覽器自己的載入時序警告，每次次數都不同，不列入比較。
+- **大小**：執行網頁課程的那個程式檔多 194 bytes（壓縮後 206）。CI 的 `webcode` 工作多約 60 秒（本機 35 → 97 秒）。
+- **只在本機跑過**：WebKit 與 Firefox。CI 的 PR 檢查只有 Chromium。
+- **沒有涵蓋**：真機（**未在實機驗證**，Playwright 的 WebKit 不等於 iPhone Safari）、Chromium 的預先連線與 DNS 預先查詢（對照組也沒有動作，不能下結論）、WebKit 的 DNS 查詢（測不到）、DataChannel 的雙向傳輸（沒有測，應視為做得到）。
+
 ### TERMINAL-LAZY：終端機引擎只在有終端機的頁面下載（2026-12-15，`fix/terminal-lazy`，同步 main `718b2aec`，435 堂，+0）
 
 - **先失敗的測試**：`tests/terminal-lazy.test.ts` 沿著 import 檢查課程頁與實驗頁，對修改前的程式失敗，列出 10 條帶進模擬 Shell 的路徑；`tests/terminal-lab-dom.test.tsx` 與 `e2e/exercise-hydration.spec.ts` 的終端機實驗一項，在加上停用之前都失敗。
