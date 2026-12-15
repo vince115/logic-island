@@ -71,8 +71,8 @@ export const DL21: LessonContent = {
         { type: 'p', text: '再試一個：改成第 5 輪中斷，勾選最佳化器和亂數，只漏掉排程。第 6 到第 10 輪全都相同，到第 11 輪才分開。因為前 10 輪的學習率本來就是 0.2，從頭算起也是 0.2，看不出錯。接著跑沒有報錯、前幾輪也都對，還不能證明恢復得正確。' },
         { type: 'p', text: '在 PyTorch 裡，這些東西都有 `state_dict()`，亂數則用 `get_rng_state()`。下面把四樣存進同一個檔案，再輪流漏掉一樣：' },
         { type: 'example', id: 'dl21-e-resume' },
-        { type: 'p', text: '漏掉排程的那一列，學習率是 0.1，看起來是對的。這是因為 `StepLR` 把目前的學習率寫在最佳化器裡，而最佳化器有存。錯的是它以為自己才剛開始，下一次減半會晚 5 輪。探索器的學習率則是從第幾輪直接算出來的，漏掉之後會跳回 0.2。PyTorch 的 `LambdaLR` 屬於後面這一種。' },
-        { type: 'callout', tone: 'warning', title: '恢復的順序', text: '先建好模型、最佳化器和排程，再載入它們的狀態。排程在建立的時候，會把起始的學習率寫進最佳化器。如果先載入最佳化器才建立排程，剛載入的學習率就被蓋掉了。' },
+        { type: 'p', text: '漏掉排程的那一列，學習率是 0.1，看起來是對的。這是因為 `StepLR` 把目前的學習率寫在最佳化器裡，而最佳化器有存。錯的是它以為自己才剛開始，下一次減半會晚 5 輪。探索器的學習率則是從第幾輪直接算出來的，漏掉之後就從頭算起，回到 0.2。PyTorch 的 `LambdaLR` 屬於後面這一種。' },
+        { type: 'callout', tone: 'warning', title: '恢復的順序', text: '先把模型、最佳化器和排程都建好，再載入它們的狀態。有些排程在建立的時候，會把起始的學習率寫進最佳化器，`LambdaLR` 就是這樣。如果先載入最佳化器才建立它，剛載入的學習率就被蓋掉了。`StepLR` 不會蓋掉，但照同樣的順序寫，換排程時就不用擔心。' },
         { type: 'list', items: [
           '先寫到另一個檔名，寫完再用 `os.replace` 換上去。寫到一半斷電，舊的檢查點還在。',
           '用 `weights_only=True` 讀檔。舊式的檢查點可以夾帶程式碼，打開來路不明的檔案，等於執行別人的程式。',
@@ -362,7 +362,7 @@ else:
       tests: [
         { kind: 'normal', input: '0.1 0.9\n6 3\n0 10\nyes\n', output: 'stopped at 5.1400\nnever stopped 12.5661\nwent on 12.5661\nsame', note: '存了動量，完全相同' },
         { kind: 'edge', input: '0.1 0\n6 3\n0 10\nno\n', output: 'stopped at 2.7100\nnever stopped 4.6856\nwent on 4.6856\nsame', note: '動量是 0，沒有東西可以漏掉' },
-        { kind: 'edge', input: '0.1 0.9\n6 0\n0 10\nno\n', output: 'stopped at 0.0000\nnever stopped 12.5661\nwent on 12.5661\nsame', note: '還沒開始就中斷' },
+        { kind: 'edge', input: '0.1 0.9\n6 0\n1 10\nno\n', output: 'stopped at 1.0000\nnever stopped 12.3095\nwent on 12.3095\nsame', note: '還沒開始就中斷' },
         { kind: 'error', input: '0.1 0.9\n6 7\n0 10\nno\n', output: 'cannot stop there', note: '只練 6 步，不會在第 7 步之後中斷' },
       ],
       hints: [

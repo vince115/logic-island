@@ -1768,6 +1768,17 @@
       "commit": "058d1f9",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-6a 一節。",
       "notes": "DL-6a：深度學習島發布 DL19 遷移學習與微調（85 分，進階，活動 training-curves；3 個探索器、5 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題）與 DL20 序列建模實務（90 分，進階，活動 sequence-model；3 個探索器、7 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題），新單元「用在自己的資料」。引擎：凍結前幾層的訓練、四種做法的比較、滑動視窗與切分（DL6A_TRANSFER_WINDOWS_ENGINE.md）；凍結的訓練和 PyTorch 比對。dl-python 分成兩組，各在自己的機器上跑。"
+    },
+    {
+      "id": 134,
+      "date": "2026-12-16",
+      "lessons": [
+        "DL21",
+        "DL22"
+      ],
+      "commit": "64d4580",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-6b 一節。",
+      "notes": "DL-6b：深度學習島發布 DL21 深度學習訓練管線（85 分，進階，活動 training-curves，藍圖的名稱是 pipeline-diagram；3 個探索器、5 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題）與 DL22 訓練除錯與視覺化（85 分，進階，活動 training-curves，藍圖的練習類型是分析，另附 PyTorch 程式；4 個探索器、4 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題），新單元「把訓練管好」。引擎：中斷與接著練、梯度累積（ENG-DL8），八種訓練的診斷（ENG-DL9，DL6B_PIPELINE_CLINIC_ENGINE.md）。"
     }
   ]
 }

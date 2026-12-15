@@ -17,7 +17,7 @@ assert torch.equal(alias, model[0].weight) and not torch.equal(copied, model[0].
 assert model.training
 evaluate(held)
 assert not model.training and all(p.requires_grad for p in model.parameters())`,
-  'DL21 dl21-e-resume': `# The order of the restoring matters, as the callout says; StepLR's own count is what is lost without it.
+  'DL21 dl21-e-resume': `# The order of the restoring matters to LambdaLR and not to StepLR, as the callout says; StepLR's own count is what is lost without it.
 with tempfile.TemporaryDirectory() as folder:
     path = os.path.join(folder, "checkpoint.pt")
     p = parts()
@@ -31,6 +31,8 @@ with tempfile.TemporaryDirectory() as folder:
     late.load_state_dict(saved["optimizer"])
     assert late.param_groups[0]["lr"] == 0.1
     torch.optim.lr_scheduler.StepLR(late, step_size=10, gamma=0.5)
+    assert late.param_groups[0]["lr"] == 0.1
+    torch.optim.lr_scheduler.LambdaLR(late, lambda n: 0.5 ** (n // 10))
     assert late.param_groups[0]["lr"] == 0.2
     def halved(without):
         p, seen = resume(path, without), []
@@ -40,8 +42,12 @@ with tempfile.TemporaryDirectory() as folder:
         return seen.index(0.05) + 1
     assert halved(None) == 5 and halved("schedule") == 10
     # A schedule that works its rate out from the pass goes back to the beginning.
-    p = resume(path)
+    p = parts()
     rule = torch.optim.lr_scheduler.LambdaLR(p["optimizer"], lambda n: 0.5 ** (n // 10))
+    p["optimizer"].load_state_dict(saved["optimizer"])
+    assert p["optimizer"].param_groups[0]["lr"] == 0.1
+    p["optimizer"].step()
+    rule.step()
     assert p["optimizer"].param_groups[0]["lr"] == 0.2`,
   'DL21 dl21-e-parts': `# Only adding makes it as many times too long as there are parts; layer norm does not mind the parts.
 whole = gradient(plain, 10, by_rows)
