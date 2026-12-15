@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { forward, parameterCount, type Activation, type NetSpec } from '@/lib/ml/net';
-import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lengthOf, lossProblems, meanGradient, meanLoss, measuredGradient, shapeProblems, train, training, trainProblems, updated, workOf, type Example, type Loss, type Place } from '@/lib/ml/train';
+import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lengthOf, lossProblems, lowestAt, meanGradient, meanLoss, measuredGradient, shapeProblems, train, training, trainProblems, updated, workOf, type Example, type Loss, type Place } from '@/lib/ml/train';
 
 // DE3 and DE4 (docs/curriculum/DL2A_GRAPH_TRAINING_ENGINE.md)
 const XOR: Example[] = [[0, 0], [0, 1], [1, 0], [1, 1]].map(x => ({ x, t: [x[0] ^ x[1]] }));
@@ -88,6 +88,15 @@ describe('training', () => {
     const net = drawNet({ inputs: ['a', 'b'], hidden: Array(8).fill(8), activation: 'sigmoid', outputs: 1, loss: 'entropy' }, 'xavier', 1), sizes = layerSizes(meanGradient(net, XOR, 'entropy'));
     expect(sizes).toHaveLength(9); expect(sizes[0]).toBeLessThan(sizes[7] / 1000);
   });
+  it('only looks at validation rows: the same network and losses as without them', () => {
+    const start = drawNet(shape, 'xavier', 4), spec = { rate: 0.3, batch: 2, epochs: 60, seed: 8 }, held = [{ x: [0.2, 0.1], t: [1] }, { x: [0.9, 0.2], t: [1] }];
+    const alone = train(start, XOR, 'entropy', spec), seen = train(start, XOR, 'entropy', spec, held);
+    expect(seen.net).toEqual(alone.net); expect(seen.losses).toEqual(alone.losses); expect(alone.held).toEqual([]);
+    expect(seen.held).toHaveLength(61); expect([seen.held[0], seen.held[60]]).toEqual([meanLoss(start, held, 'entropy'), meanLoss(seen.net, held, 'entropy')]);
+    // Learning from them as well, the mistake a validation set is there to avoid, is another network.
+    expect(train(start, [...XOR, ...held], 'entropy', spec).losses).not.toEqual(alone.losses);
+  });
+  it('finds the lowest loss, the first of equals', () => { expect([lowestAt([3, 1, 2]), lowestAt([2, 1, 1]), lowestAt([1]), lowestAt([1, Infinity])]).toEqual([1, 1, 0, 0]); });
   it('refuses a training that makes no sense', () => {
     expect(trainProblems({ rate: 0, batch: 9, epochs: 0, seed: 1, clip: 0 }, 4)).toHaveLength(4);
     expect(shapeProblems({ ...shape, activation: 'step' })).toHaveLength(1);
