@@ -31,7 +31,7 @@ import type { CaseLessonContent } from '@/lib/case/types';
 import { modelContentProblems } from '@/lib/model/validate';
 import type { ModelLessonContent } from '@/lib/model/types';
 import { unsetMarkup } from './prose';
-import { PYTHON_ENVIRONMENT_IDS, type PythonEnvironmentId } from './python-environments';
+import { PYTHON_ENVIRONMENT_IDS, PYTHON_ENVIRONMENTS, type PythonEnvironmentId } from './python-environments';
 
 /*
  * Phase E curriculum: the shape of the 60 lessons and of a lesson's full content, and the checks every lesson must
@@ -801,6 +801,7 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     if (python && lesson.supportedLanguages.join() !== PYTHON_LANGUAGES.join()) fail(at, 'a python-code lesson offers Python only');
     if (lesson.pythonEnvironment && !python) fail(at, 'only a python-code lesson names a Python environment');
     if (lesson.pythonEnvironment && !PYTHON_ENVIRONMENT_IDS.includes(lesson.pythonEnvironment)) fail(at, `unknown Python environment ${lesson.pythonEnvironment}`);
+    else if (lesson.pythonEnvironment && !(PYTHON_ENVIRONMENTS[lesson.pythonEnvironment].lessons ?? [lesson.lessonId]).includes(lesson.lessonId)) fail(at, `is not one of the lessons of the ${lesson.pythonEnvironment} environment`);
     if (!program && !python && lesson.supportedLanguages.length) fail(at, 'only a program-code or python-code lesson has program languages');
     if (capabilities.includes('sql') !== (lesson.queryLanguage === 'SQL')) fail(at, 'a lesson is taught in SQL exactly when it has the sql capability');
     if (lesson.queryLanguage && !QUERY_LANGUAGES.includes(lesson.queryLanguage)) fail(at, `unknown query language ${lesson.queryLanguage}`);

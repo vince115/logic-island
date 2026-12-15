@@ -12,7 +12,7 @@ import { PROGRAM_TIMEOUT_MS, runProcess } from './run-program';
  * CI job that installs it is the only place these tests run), and anywhere else the programs are skipped.
  */
 export const environmentFolder = (id: PythonEnvironmentId) => join(__dirname, '../../python/environments', id);
-export const INTERPRETER_VARIABLE: Record<PythonEnvironmentId, string> = { science: 'LOGIC_ISLAND_SCIENCE_PYTHON' };
+export const INTERPRETER_VARIABLE: Record<PythonEnvironmentId, string> = { science: 'LOGIC_ISLAND_SCIENCE_PYTHON', deep: 'LOGIC_ISLAND_DEEP_PYTHON' };
 export const interpreter = (id: PythonEnvironmentId) => process.env[INTERPRETER_VARIABLE[id]] || undefined;
 /** The versions the lock names, by distribution. */
 export function lockedVersions(text: string): Map<string, string> {
@@ -28,6 +28,8 @@ const PROBE = join(__dirname, 'python-probe.py');
  * would take on a processor without AVX. Elsewhere, such as NumPy on macOS, the variable does nothing.
  */
 export const OTHER_PROCESSOR = { OPENBLAS_CORETYPE: 'Nehalem' };
+/** The same for PyTorch, whose CPU build has its own kernels, MKL and oneDNN. */
+export const OTHER_TORCH_PROCESSOR = { ...OTHER_PROCESSOR, ATEN_CPU_CAPABILITY: 'default', MKL_ENABLE_INSTRUCTIONS: 'SSE4_2', ONEDNN_MAX_CPU_ISA: 'SSE41' };
 /** Runs the program as a script, then the checks with the program's own variables in scope. */
 const DRIVER = 'import runpy, sys\nscope = runpy.run_path(sys.argv[1], run_name="__main__")\nif len(sys.argv) > 2:\n    exec(compile(open(sys.argv[2], encoding="utf-8").read(), "checks.py", "exec"), scope)\n';
 /** `zeros`: run under the probe, with the expressions that may print a 0. `env`: variables to add. */
@@ -59,6 +61,8 @@ const UNREPEATABLE: [RegExp, string][] = [
   [/\bfetch_\w+\(/, 'a dataset from the network'],
   [/\b(?:urllib|requests|httpx|socket)\b/, 'the network'],
   [/\b(?:time|perf_counter|datetime\.now)\(/, 'the clock'],
+  [/^(?![\s\S]*\btorch\.manual_seed\()[\s\S]*\btorch\.(?:rand\w*|normal|bernoulli|multinomial|nn\.(?:Linear|Bilinear|Conv\w*|Embedding|RNN|LSTM|GRU|Dropout\w*|MultiheadAttention|Transformer\w*))\(/, 'PyTorch\'s random state without torch.manual_seed(seed)'],
+  [/\b(?:cuda|mps|accelerator)\b/, 'a GPU, which CI does not have'],
 ];
 export function unrepeatable(code: string): string[] { return UNREPEATABLE.filter(([re]) => re.test(code)).map(([, why]) => why); }
 
