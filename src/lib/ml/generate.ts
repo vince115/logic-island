@@ -1,6 +1,7 @@
 import { isSeed, mulberry32 } from '@/lib/llm/prng';
+import { ASSEMBLE_QUERIES, assembleProblems, assembleQueryValue, isAssemble, isAssembleQuery, type AssembleExplorer, type AssembleQuery } from './assemble';
 import { columnOf, rowsOf, type MlDataset } from './data';
-import { guess, levelsOf, noised, sample, SCHEDULES, stepDown, visits, type Level, type SampleSpec, type Schedule, type ScheduleName, type Source, type Stop } from './diffusion';
+import { guess, levelsOf, noised, sample, SCHEDULES, stepDown, visits, type Level, type SampleSpec, type Schedule, type ScheduleName, type Source, type Steer, type Stop } from './diffusion';
 import { detour, pairsOf, pathOf, unwarp, warp, warpedDensity, WAYS, type Layer, type Pair, type Way } from './flow';
 import { duel, judge, make, type Duel, type Gan, type GanSpec, type Real } from './gan';
 import { coding, decode, divergence, encode, squares, type Coder, type CoderSpec, type Coding, type Picture } from './latent';
@@ -47,13 +48,25 @@ export interface WarpExplorer { type: 'warp'; id: string; title: string; descrip
 export const FLOW_VIEWS = ['lines', 'paths', 'counts'] as const;
 export type FlowView = typeof FLOW_VIEWS[number];
 export interface FlowExplorer { type: 'flow'; id: string; title: string; description: string; views: FlowView[]; dataset?: undefined; source: { points: { at: [number, number]; kind: number }[]; kinds: string[] }; spread: number; ways: Way[]; steps: number[]; seed: number }
-export type GenerateExplorer = LatentExplorer | DuelExplorer | DiffusionExplorer | WarpExplorer | FlowExplorer;
+/** mix: one step's two guesses and what a scale makes of them; ends: where RUNS noises end; scales: the same counted for every scale. */
+export const GUIDE_VIEWS = ['mix', 'ends', 'scales'] as const;
+export type GuideView = typeof GUIDE_VIEWS[number];
+/** ENG-GEN4 (GEN2 §7): a kind is asked for, `scales` times as far from no kind at all or from a kind to avoid. The first scale and, if there is one, `avoid` are the ones at first. */
+export interface GuideExplorer { type: 'guide'; id: string; title: string; description: string; views: GuideView[]; dataset?: undefined; source: FlowExplorer['source']; spread: number; schedule: ScheduleName; levels: number; steps: number; scales: number[]; /** The kinds that may be avoided; none: the choice is not shown. */ avoid: number[]; seed: number }
+/** strength: a picture noised up to a level and brought back; mask: a part is given and the rest is made. */
+export const EDIT_VIEWS = ['strength', 'mask'] as const;
+export type EditView = typeof EDIT_VIEWS[number];
+/** A mask is drawn like a picture: 1 is made anew, 0 is given. */
+export interface EditExplorer { type: 'edit'; id: string; title: string; description: string; views: EditView[]; dataset?: undefined; source: { pictures: Drawn[] }; spread: number; schedule: ScheduleName; levels: number; steps: number; strengths: number[]; masks: Drawn[]; seed: number }
+export type GenerateExplorer = LatentExplorer | DuelExplorer | DiffusionExplorer | WarpExplorer | FlowExplorer | GuideExplorer | EditExplorer | AssembleExplorer;
 export const isLatent = (x: { type?: string }): x is LatentExplorer => x.type === 'latent';
 export const isDuel = (x: { type?: string }): x is DuelExplorer => x.type === 'duel';
 export const isDiffusion = (x: { type?: string }): x is DiffusionExplorer => x.type === 'diffusion';
 export const isWarp = (x: { type?: string }): x is WarpExplorer => x.type === 'warp';
 export const isFlow = (x: { type?: string }): x is FlowExplorer => x.type === 'flow';
-export const isGenerate = (x: { type?: string }): x is GenerateExplorer => isLatent(x) || isDuel(x) || isDiffusion(x) || isWarp(x) || isFlow(x);
+export const isGuide = (x: { type?: string }): x is GuideExplorer => x.type === 'guide';
+export const isEdit = (x: { type?: string }): x is EditExplorer => x.type === 'edit';
+export const isGenerate = (x: { type?: string }): x is GenerateExplorer => isLatent(x) || isDuel(x) || isDiffusion(x) || isWarp(x) || isFlow(x) || isGuide(x) || isEdit(x) || isAssemble(x);
 
 // ---- the latent space ---------------------------------------------------------------------------------------------
 export const picturesOf = (list: readonly Drawn[]): Picture[] => list.map(d => ({ label: d.label, pixels: pixelsOf(d) }));
@@ -91,7 +104,7 @@ export { judge };
 
 // ---- diffusion ------------------------------------------------------------------------------------------------------
 /** Pictures from −1 (dark) to 1 (bright), as diffusion models take them: noise goes both ways from the middle. */
-export function sourceOf({ source: s, spread }: Pick<DiffusionExplorer, 'source' | 'spread'>): Source {
+export function sourceOf({ source: s, spread }: { source: DiffusionExplorer['source']; spread: number }): Source {
   return { spread, examples: 'pictures' in s ? s.pictures.map((p, kind) => ({ kind, values: pixelsOf(p).map(v => 2 * v - 1) })) : s.points.map(p => ({ kind: p.kind, values: [...p.at] })) };
 }
 export const nearestExample = (s: Source, x: readonly number[]) => Math.sqrt(s.examples.reduce((best, e) => Math.min(best, squares(x, e.values)), Infinity));
@@ -117,8 +130,38 @@ export function sameEnds(s: Source, spec: Omit<SampleSpec, 'seed' | 'steps'>, st
 export const waysFrom = (s: Source, pairs: readonly Pair[], way: Way, steps: number, seed: number, runs = RUNS) => Array.from({ length: runs }, (_, k) => pathOf(s, pairs, way, steps, seed + k));
 export const missOf = (s: Source, paths: readonly number[][][]) => paths.reduce((sum, p) => sum + nearestExample(s, p[p.length - 1]), 0) / paths.length;
 
+// ---- steering and editing -------------------------------------------------------------------------------------------
+type Guided = Pick<GuideExplorer, 'source' | 'spread' | 'schedule' | 'levels' | 'steps' | 'seed'>;
+/** Where `runs` noises, from a seed on, end when a kind is asked for. Without new noise. */
+export function guidedEnds(x: Guided, steer: Steer, seed = x.seed, runs = RUNS): number[][] {
+  const s = sourceOf(x), schedule = { name: x.schedule, levels: x.levels }, levels = levelsOf(schedule);
+  return Array.from({ length: runs }, (_, k) => endOf(s, { schedule, steps: x.steps, stir: 0, seed: seed + k, steer }, levels));
+}
+/** How far numbers are from their mean, as a rule: the standard deviation. */
+const deviation = (v: readonly number[]) => { const mean = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - mean) * (b - mean), 0) / v.length); };
+/** right: ends whose nearest example is of the kind; spread: the two directions' standard deviations added up; miss: the mean distance from the nearest example. */
+export function endsSummary(s: Source, ends: readonly (readonly number[])[], kind: number) {
+  return { right: ends.filter(e => kindAt(s, e) === kind).length, spread: deviation(ends.map(e => e[0])) + deviation(ends.map(e => e[1])), miss: ends.reduce((sum, e) => sum + nearestExample(s, e), 0) / ends.length };
+}
+type Edited = Pick<EditExplorer, 'source' | 'spread' | 'schedule' | 'levels' | 'steps'>;
+/** What is done to a picture: noised up to a level, or all but a part of it made anew (`made`: true where it is). */
+export type Edit = { level: number } | { made: boolean[] };
+export const madeOf = (d: Drawn) => [...d.art.replaceAll('/', '')].map(c => c !== '0');
+export function edited(x: Edited, picture: number, edit: Edit, seed: number, s: Source = sourceOf(x)): Stop[] {
+  const values = s.examples[picture].values;
+  return sample(s, { schedule: { name: x.schedule, levels: x.levels }, steps: x.steps, stir: 0, seed, ...'level' in edit ? { start: { values, level: edit.level } } : { given: { values, mask: edit.made.map(m => !m) } } });
+}
+/** The lamps on one side of the middle in one picture and on the other side in the other. */
+export const turned = (a: readonly number[], b: readonly number[]) => a.filter((v, i) => v > 0 !== b[i] > 0).length;
+/** Of `runs` seeds: which picture each edit is most like at the end, counted, and the mean number of lamps turned. */
+export function editSummary(x: Edited, picture: number, edit: Edit, seed: number, runs = RUNS) {
+  const s = sourceOf(x), counts = s.examples.map(() => 0); let lamps = 0;
+  for (let k = 0; k < runs; k++) { const stops = edited(x, picture, edit, seed + k, s), end = stops[stops.length - 1].values; counts[kindAt(s, end)]++; lamps += turned(end, s.examples[picture].values); }
+  return { counts, turned: lamps / runs };
+}
+
 // ---- queries ------------------------------------------------------------------------------------------------------
-export type GenerateQuery =
+export type GenerateQuery = AssembleQuery
   /** KL of a cloud from the standard normal one, given its means and spreads (σ). */
   | { of: 'divergence'; mean: number[]; spread: number[]; dataset?: undefined }
   /** mean + spread × draw. */
@@ -151,8 +194,14 @@ export type GenerateQuery =
   /** One step of a flow: x − velocity × the time it takes. */
   | { of: 'flowed'; x: number; velocity: number; time: number; dataset?: undefined }
   /** Over RUNS noises: the mean distance from the nearest example at the end, or how much longer the way is than a straight one. */
-  | { of: 'way'; explorer: Pick<FlowExplorer, 'source' | 'spread' | 'seed'>; way: Way; steps: number; what: 'miss' | 'detour'; dataset?: undefined };
-const GENERATE: Record<GenerateQuery['of'], 'number'> = { divergence: 'number', 'drawn-code': 'number', between: 'number', 'latent-end': 'number', 'judge-loss': 'number', 'make-loss': 'number', 'duel-end': 'number', level: 'number', noised: 'number', cleaned: 'number', stepped: 'number', 'best-guess': 'number', visited: 'number', miss: 'number', 'same-end': 'number', warped: 'number', unwarped: 'number', flowed: 'number', way: 'number' };
+  | { of: 'way'; explorer: Pick<FlowExplorer, 'source' | 'spread' | 'seed'>; way: Way; steps: number; what: 'miss' | 'detour'; dataset?: undefined }
+  /** from + scale × (to − from): what guidance makes of the guess without a condition (or with the one to avoid) and the guess with it. */
+  | { of: 'guided'; from: number; to: number; scale: number; dataset?: undefined }
+  /** Of RUNS noises guided to a kind: how many end at it, how spread out they are, how far from the nearest example. */
+  | { of: 'guided-end'; explorer: Guided; steer: Steer; what: 'right' | 'spread' | 'miss'; dataset?: undefined }
+  /** Of RUNS edits of a picture: how many are most like a picture at the end, or the mean number of lamps turned. */
+  | { of: 'edited-end'; explorer: Edited; picture: number; /** A level to start from, or a mask drawn like a picture. */ edit: number | Drawn; seed: number; what: 'turned' | { like: number }; dataset?: undefined };
+const GENERATE: Record<GenerateQuery['of'], 'number'> = { divergence: 'number', 'drawn-code': 'number', between: 'number', 'latent-end': 'number', 'judge-loss': 'number', 'make-loss': 'number', 'duel-end': 'number', level: 'number', noised: 'number', cleaned: 'number', stepped: 'number', 'best-guess': 'number', visited: 'number', miss: 'number', 'same-end': 'number', warped: 'number', unwarped: 'number', flowed: 'number', way: 'number', guided: 'number', 'guided-end': 'number', 'edited-end': 'number', ...ASSEMBLE_QUERIES };
 export const isGenerateQuery = (q: { of: string }): q is GenerateQuery => Object.hasOwn(GENERATE, q.of);
 export const generateShapeOf = (q: GenerateQuery) => GENERATE[q.of];
 
@@ -172,6 +221,7 @@ function once<T extends Coding | Duel>(of: unknown, train: () => T): T {
 /** A query's value; throws when it names something that is not there. */
 export function generateQueryValue(q: GenerateQuery, dataset: (id: string) => MlDataset): MlValue {
   const number = (value: number): MlValue => { if (!Number.isFinite(value)) throw new Error('it gives no number'); return { type: 'number', value }; };
+  if (isAssembleQuery(q)) return number(assembleQueryValue(q));
   switch (q.of) {
     case 'divergence': sound(q.mean.length && q.mean.length === q.spread.length && q.spread.every(s => s > 0) ? [] : ['needs a spread above 0 for every mean']); return number(divergence(q.mean, q.spread.map(s => 2 * log(s))));
     case 'drawn-code': return number(q.mean + q.spread * q.draw);
@@ -199,6 +249,13 @@ export function generateQueryValue(q: GenerateQuery, dataset: (id: string) => Ml
     case 'unwarped': sound(layersOk(q.layers)); return number(unwarp(q.layers, q.x));
     case 'flowed': sound(q.time > 0 && q.time <= 1 ? [] : ['a step takes a time above 0, up to 1']); return number(q.x - q.velocity * q.time);
     case 'way': { sound([...stepsOk(q.steps, 100), ...WAYS.includes(q.way) ? [] : ['an unknown way']]); const s = sourceOf(q.explorer), paths = waysFrom(s, q.way === 'rectified' ? pairsOf(s) : [], q.way, q.steps, q.explorer.seed); return number(q.what === 'miss' ? missOf(s, paths) : detour(paths)); }
+    case 'guided': return number(q.from + q.scale * (q.to - q.from));
+    case 'guided-end': { sound([...stepsOk(q.explorer.steps, q.explorer.levels), ...steerOk(q.steer, q.explorer.source.kinds.length)]); return number(endsSummary(sourceOf(q.explorer), guidedEnds(q.explorer, q.steer), q.steer.kind)[q.what]); }
+    case 'edited-end': {
+      const { pictures } = q.explorer.source, like = typeof q.what === 'string' ? 0 : q.what.like;
+      sound([...drawnProblems(pictures), ...stepsOk(q.explorer.steps, q.explorer.levels), ...typeof q.edit === 'number' ? whole(q.edit, q.explorer.steps, q.explorer.levels) ? [] : ['starts at a level no lower than the number of steps'] : maskOk(q.edit, pictures), ...[q.picture, like].every(i => whole(i, 0, pictures.length - 1)) ? [] : ['an unknown picture']]);
+      const end = editSummary(q.explorer, q.picture, typeof q.edit === 'number' ? { level: q.edit } : { made: madeOf(q.edit) }, q.seed); return number(typeof q.what === 'string' ? end.turned : end.counts[like]);
+    }
     case 'same-end': sound([...stepsOk(q.steps, q.explorer.levels), ...stepsOk(q.against, q.explorer.levels)]); return number(sameEnds(sourceOf(q.explorer), { schedule: { name: q.schedule, levels: q.explorer.levels }, stir: q.stir }, [q.steps], q.against, q.explorer.seed)[0]);
     case 'miss': sound(stepsOk(q.steps, q.explorer.levels)); return number(missBy(sourceOf(q.explorer), { schedule: { name: q.schedule, levels: q.explorer.levels }, steps: q.steps, stir: q.stir }, q.explorer.seed));
   }
@@ -215,6 +272,8 @@ const whole = (n: number, from: number, to: number) => Number.isInteger(n) && n 
 const stepsOk = (steps: number, levels: number) => whole(levels, 2, 1000) && whole(steps, 1, levels) ? [] : ['takes 1 step or more, and no more than there are levels'];
 const pointsOk = ({ points, kinds }: FlowExplorer['source']) => [...distinct(kinds, 'kinds'), ...kinds.length > 3 ? ['at most three kinds'] : [], ...points.length < 2 || points.some(p => !p.at.every(v => Math.abs(v) <= 3) || !whole(p.kind, 0, kinds.length - 1)) ? ['needs points within ±3, each of a kind'] : []];
 const layersOk = (layers: readonly Layer[]) => layers.length && layers.every(l => l.bend === undefined ? l.scale > 0 : l.below > 0 && l.above > 0) ? [] : ['needs layers whose slopes are above 0, so that there is a way back'];
+const steerOk = ({ kind, scale, against }: Steer, kinds: number) => [...[kind, against ?? (kind ? 0 : 1)].every(k => whole(k, 0, kinds - 1)) && kind !== against ? [] : ['asks for one kind and avoids another, or none'], ...scale >= 0 && scale <= 20 ? [] : ['a scale is 0…20']];
+const maskOk = ({ label, art }: Drawn, pictures: readonly Drawn[]) => label.trim() && pictures.length && art.length === pictures[0].art.length && /^[01/]+$/.test(art) && [...art].every((c, i) => (c === '/') === (pictures[0].art[i] === '/')) && art.includes('0') && art.includes('1') ? [] : ['a mask is as large as the pictures, in 0 (given) and 1 (made), with some of both'];
 const drawnProblems = (list: readonly Drawn[]): string[] => {
   const side = list.length ? sideOf(list[0]) : 0;
   return [...list.length >= 2 && whole(side, 3, MAX_SIDE) && list.every(d => d.label.trim() && sideOf(d) === side && d.art.split('/').every(r => r.length === side && /^\d+$/.test(r))) ? [] : [`needs two pictures or more, square and of one size up to ${MAX_SIDE}, in digits`], ...distinct(list.map(d => d.art), 'pictures')];
@@ -224,6 +283,7 @@ const choiceProblems = (c: LatentChoices, pictures: number): string[] => [...dis
 const ganProblems = (s: GanSpec): string[] => [...s.hidden.every(n => whole(n, 1, 16)) ? [] : ['1…16 hidden neurons'], ...s.rates.every(r => r > 0 && r <= 10) ? [] : ['the learning rates are above 0'], ...whole(s.looks, 1, 10) ? [] : ['1…10 steps of the discriminator in a round'],
   ...whole(s.batch, 1, 64) ? [] : ['a batch of 1…64'], ...whole(s.rounds, 1, 5000) ? [] : ['1…5000 rounds'], ...isSeed(s.seed) ? [] : ['a seed must be an integer 0…4294967295']];
 export function generateExplorerProblems(x: GenerateExplorer, dataset: (id: string) => MlDataset): string[] {
+  if (isAssemble(x)) return assembleProblems(x);
   const problems: string[] = !x.title.trim() || !x.description.trim() ? ['needs a title and a description'] : [];
   if (x.type === 'latent') return [...problems, ...viewsOk(x.views, LATENT_VIEWS), ...drawnProblems(x.pictures), ...choiceProblems(x.choices, x.pictures.length), ...x.walk.every(i => whole(i, 0, x.pictures.length - 1)) && x.walk[0] !== x.walk[1] ? [] : ['walks between two of its pictures']];
   if (x.type === 'duel') {
@@ -234,6 +294,13 @@ export function generateExplorerProblems(x: GenerateExplorer, dataset: (id: stri
   }
   if (x.type === 'warp') return [...problems, ...viewsOk(x.views, WARP_VIEWS), ...layersOk(x.layers.map(l => l.layer)), ...distinct(x.layers.map(l => l.label), 'names of layers'), ...Math.abs(x.start) <= 3 ? [] : ['starts within ±3']];
   if (x.type === 'flow') return [...problems, ...viewsOk(x.views, FLOW_VIEWS), ...distinct(x.ways, 'ways'), ...x.ways.some(w => !WAYS.includes(w)) ? [`the ways are ${WAYS.join(', ')}`] : [], ...distinct(x.steps, 'numbers of steps'), ...x.steps.flatMap(n => stepsOk(n, 100)), ...x.spread > 0 && x.spread <= 1 ? [] : ['the spread is above 0'], ...isSeed(x.seed) ? [] : ['a seed must be an integer 0…4294967295'], ...pointsOk(x.source)];
+  if (x.type === 'guide' || x.type === 'edit') {
+    problems.push(...SCHEDULES.includes(x.schedule) ? [] : [`the schedules are ${SCHEDULES.join(', ')}`], ...stepsOk(x.steps, x.levels), ...x.spread > 0 && x.spread <= 1 ? [] : ['the spread is above 0'], ...isSeed(x.seed) ? [] : ['a seed must be an integer 0…4294967295']);
+    if (x.type === 'guide') return [...problems, ...viewsOk(x.views, GUIDE_VIEWS), ...pointsOk(x.source), ...x.source.kinds.length < 2 ? ['two kinds or more'] : [], ...distinct(x.scales, 'scales'), ...x.scales.flatMap(scale => steerOk({ kind: 0, scale }, x.source.kinds.length)), ...x.avoid.length ? distinct(x.avoid, 'kinds to avoid') : [], ...x.avoid.every(k => whole(k, 0, x.source.kinds.length - 1)) ? [] : ['an unknown kind to avoid']];
+    return [...problems, ...viewsOk(x.views, EDIT_VIEWS), ...drawnProblems(x.source.pictures), ...x.source.pictures.length > 6 ? ['at most 6 pictures'] : [],
+      // Fewer levels than steps would visit some level twice.
+      ...x.views.includes('strength') ? [...distinct(x.strengths, 'strengths'), ...x.strengths.every(l => whole(l, x.steps, x.levels)) ? [] : ['a strength is a level no lower than the number of steps']] : [], ...x.views.includes('mask') ? [...distinct(x.masks.map(m => m.label), 'masks'), ...x.masks.flatMap(m => maskOk(m, x.source.pictures))] : []];
+  }
   problems.push(...viewsOk(x.views, DIFFUSION_VIEWS), ...distinct(x.schedules, 'schedules'), ...x.schedules.some(s => !SCHEDULES.includes(s)) ? [`the schedules are ${SCHEDULES.join(', ')}`] : [], ...distinct(x.steps, 'numbers of steps'), ...x.steps.flatMap(n => stepsOk(n, x.levels)), ...distinct(x.stirs, 'amounts of new noise'), ...x.views.includes('seeds') && x.steps.length < 2 ? ['comparing ends by seed needs two numbers of steps'] : [],
     ...x.stirs.some(s => !(s >= 0 && s <= 1)) ? ['new noise is 0…1'] : [], // DDPM's new noise is worked out for levels whose signal² + noise² is 1; the straight schedule's is not. The distance from a picture is mostly the examples' own spread over its many numbers, so it says nothing about steps.
     ...x.schedules.includes('straight') && x.stirs.some(s => s > 0) ? ['the straight schedule has no new noise'] : [], ...x.views.includes('counts') && 'pictures' in x.source ? ['counts steps on points, not on pictures'] : [], ...x.spread > 0 && x.spread <= 1 ? [] : ['the spread is above 0'], ...isSeed(x.seed) ? [] : ['a seed must be an integer 0…4294967295']);

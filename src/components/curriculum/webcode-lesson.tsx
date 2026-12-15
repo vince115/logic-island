@@ -14,6 +14,8 @@ import { compileLazily, loadModulesLazily } from '@/lib/webcode/typescript-lazy'
 import { HydrationGate, LoadingGate } from './hydration-gate';
 import { shownText } from './pre-text';
 import { Rich } from './rich';
+import { alone, PartFailed } from './part-boundary';
+import type { StateSwitcherProps } from './webcode-states';
 import base from './curriculum.module.css';
 import activities from './db-activities.module.css';
 import styles from './webcode-lesson.module.css';
@@ -69,7 +71,12 @@ function giveFocusBack(frame: HTMLIFrameElement | null) {
   if (frame && document.activeElement === frame && lastFocus?.isConnected) lastFocus.focus({ preventScroll: true });
 }
 /** W17: the preview's state switcher (webcode-states.tsx), a chunk of its own that only a page listing `states` loads. */
-const StateSwitcher = dynamic(() => import('./webcode-states').then(m => m.StateSwitcher));
+const StateSwitcher = dynamic(() => import('./webcode-states').then(m => m.StateSwitcher, () => StatesFailed));
+/** PART-FAILURE: the preview waits for the switcher's part of the harness. Without the switcher it goes on with none. */
+function StatesFailed({ onPart }: StateSwitcherProps) {
+  useEffect(() => onPart({ part: harness => harness }), [onPart]);
+  return <PartFailed/>;
+}
 /** In the place of a run's nonce: a check has the page, and the preview is made when it has ended. */
 const HELD = 'held';
 /**
@@ -283,7 +290,7 @@ function ModuleEditors({ id, title, files, onChange }: { id: string; title: stri
  * importing it: a lazy chunk that imports a module of the lesson page makes the bundler move that module out of the
  * page's chunks into one more, shared chunk.
  */
-const WebDesignView = dynamic(() => import('./webcode-controls').then(m => m.WebDesignView));
+const WebDesignView = alone(dynamic(() => import('./webcode-controls').then(m => m.WebDesignView)));
 
 export function WebExampleView(props: { example: WebExample; tokens?: WebTokens; compile?: TsCompiler; modules?: WebModulesLoader }) {
   return props.example.design ? <WebDesignView {...props} shell={WEB_DESIGN_SHELL}/> : <WebFilesExampleView {...props}/>;
