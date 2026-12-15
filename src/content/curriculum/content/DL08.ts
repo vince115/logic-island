@@ -72,7 +72,7 @@ export const DL08: LessonContent = {
         { type: 'example', id: 'dl08-x-twice' },
         { type: 'p', text: '為了做到這件事，PyTorch 的每一份梯度都是「加進」`.grad`。可是它不知道你什麼時候開始新的一輪，所以連續呼叫三次 `backward`，三次的梯度會全部疊在一起：' },
         { type: 'example', id: 'dl08-e-accumulate' },
-        { type: 'p', text: '正確的梯度一直是 16，`w.grad` 卻變成 16、32、48。訓練時忘了清掉，等於每一步都把以前所有的梯度再走一次，損失會亂跳，程式卻不會報錯。清掉的方法是 `w.grad = None`；下一課的最佳化器有 `zero_grad()`，做的是同一件事。' },
+        { type: 'p', text: '正確的梯度一直是 16，`w.grad` 卻變成 16、32、48。訓練時忘了清掉，等於每一步都把以前所有的梯度再走一次，損失會亂跳，程式卻不會報錯。清掉的方法是 `w.grad = None`；PyTorch 的最佳化器有 `zero_grad()`，做的是同一件事。' },
         { type: 'p', text: '最後一行是另一個常見的錯誤。`backward` 走完，計算圖的紀錄就釋放了，同一張圖不能再走一次。每一輪都要重新做一次前向，得到一張新的圖。' },
       ],
     },
@@ -105,7 +105,7 @@ export const DL08: LessonContent = {
         { type: 'table', head: ['規則', '忘了會怎樣'], rows: [
           ['一起計算的 tensor 要在同一個地方', '一個在 GPU、一個在 CPU，會報錯'], ['`.to()` 回傳新的 tensor，要存起來：`x = x.to(device)`', '只寫 `x.to(device)`，x 還留在原處'], ['先把權重搬過去，再標 `requires_grad`', '搬過去的是計算的結果，不是起點，`.grad` 會是 None'], ['要給 NumPy，先搬回來：`x.detach().cpu().numpy()`', 'NumPy 只看得到 CPU 的記憶體，會報錯'],
         ] },
-        { type: 'p', text: '小網路不一定要用 GPU。把資料搬過去、再把結果搬回來都要時間，像樓梯燈這種只有 4 列資料的網路，在 CPU 上反而比較快。' },
+        { type: 'p', text: '小網路不一定要用 GPU。把資料搬過去、再把結果搬回來都要時間，像樓梯燈這種只有 4 列資料的網路，在 CPU 上通常反而比較快。' },
         { type: 'callout', tone: 'note', title: '這一節的程式沒有自動測試', text: '這一課的 Python 範例都在 CPU 上實際執行過，輸出經過核對。自動測試的機器沒有 GPU，所以這一節提到的 `cuda` 與 `mps` 只有說明，沒有執行過。不同 GPU 的最後幾位小數也可能和 CPU 不一樣。' },
       ],
     },
