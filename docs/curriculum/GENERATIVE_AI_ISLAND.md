@@ -46,6 +46,6 @@ GEN09–GEN12 用引擎階段 ENG-GEN4（`assemble.ts` 與 `generate.ts` 的 `gu
 
 ## 後續批次
 
-GEN01–GEN15 已撰寫。GEN16 起的先修包含 DL18，還沒排定批次。
+GEN01–GEN15 已撰寫。GEN16 的先修 LLM10 還沒發布，之後的課照編號順序等它；還沒排定批次。
 
 課程狀態與 3D 地景分離：生成式 AI 島的 `mapState` 仍是 `'planned'`。
