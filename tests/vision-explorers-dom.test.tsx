@@ -35,14 +35,19 @@ describe('ConvExplorerView', () => {
     show(CONV, 'slide');
     expect(rows('特徵圖')).toEqual([['1', '0（選的格子）', '5', '0'], ['2', '-1', '-1', '2'], ['3', '3', '-1', '3']]);
     expect(rows('圖')).toEqual([['1', '1（蓋住）', '2（蓋住）', '0', '1'], ['2', '0（蓋住）', '1（蓋住）', '3', '1'], ['3', '2', '0', '1', '0'], ['4', '1', '1', '0', '2']]);
-    set('輸出的欄', 1); expect(status()).toContain('第 1 列第 2 欄：2 × 1 + 0 × (-1) + 1 × 0 + 3 × 1 = 5。'); expect(status()).toContain('⌊(4 + 2 × 0 − 2) ÷ 1⌋ + 1 = 3'); expect(status()).not.toContain('沒有被蓋到過');
+    set('輸出的欄', 1); expect(status()).toContain('第 1 列第 2 欄：2 × 1 + 0 × (-1) + 1 × 0 + 3 × 1 = 5。'); expect(status()).toContain('⌊(4 + 2 × 0 − 2) ÷ 1⌋ + 1 = 3'); expect(status()).toContain('原圖的每一格都蓋到了。'); expect(status()).not.toContain('沒蓋到');
     expect(rows('圖')[0]).toEqual(['1', '1', '2（蓋住）', '0（蓋住）', '1']);
   });
   it('shows the padding and what is left over, and keeps the chosen cell inside a smaller map', () => {
     show(CONV, 'slide'); set('輸出的列', 2); set('輸出的欄', 2); set(STRIDE, 3);
-    expect(rows('特徵圖')).toEqual([['1', '0（選的格子）']]); expect(status()).toContain('最下面 2 列、最右邊 2 欄沒有被蓋到過');
+    expect(rows('特徵圖')).toEqual([['1', '0（選的格子）']]); expect(status()).toContain('原圖的第 3、4 列、第 3、4 欄從來沒有被蓋到，這些數字漏掉了。'); expect(status()).not.toContain('補上去的 0');
     set(STRIDE, 1); set(PADDING, 1); set('用哪個卷積核', 1);
     expect(caption('圖')).toContain('外圍補了 1 圈 0'); expect(rows('圖')[0]).toEqual(['補上1', '0', '0', '0', '0', '0', '0']); expect(rows('圖')).toHaveLength(6); expect(rows('特徵圖')).toHaveLength(4);
+  });
+  it('tells the picture’s own cells that no place covers from the 0s of the padding', () => {
+    show(CONV, 'slide'); set(STRIDE, 2); set(PADDING, 1); set('用哪個卷積核', 1);
+    expect(status()).toContain('原圖的每一格都蓋到了。補上去的 0 有「補下1」列、「補右1」欄沒蓋到，不影響原圖。'); expect(status()).not.toContain('漏掉');
+    set(STRIDE, 3); set('用哪個卷積核', 0); expect(status()).toContain('原圖的第 2 列、第 2 欄從來沒有被蓋到，這些數字漏掉了。補上去的 0 有「補下1」列、「補右1」欄沒蓋到。');
   });
   it('frames the covered cells and tints by the number, so a stroke can be seen', () => {
     const { container } = show(CONV, 'slide'), cells = [...container.querySelectorAll<HTMLElement>('[aria-label="圖"] td')]; expect(cells.map(c => c.dataset.best !== undefined)).toEqual([true, true, false, false, true, true, ...Array(10).fill(false)]); expect(cells.slice(4, 8).map(c => c.style.getPropertyValue('--heat'))).toEqual(['0%', '15%', '45%', '15%']);

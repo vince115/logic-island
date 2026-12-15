@@ -861,6 +861,10 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | 併入 main `09428dec` 之後（`9220bfd7`） | TypeScript、ESLint、兩份進度報告的 `--check`、建置與 `.next` 的私有題庫掃描都通過；受影響的 49 個測試檔 1,279 項通過；Chromium：`large-text` 的 DL 課 28 項、`ml-lessons` 的 DL 課 78 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes` 432 項通過、2 項略過、0 失敗；初始 JavaScript 對照 `09428dec`，共有的 472 頁大小全部相同 |
 | DL13 的 9 支 PyTorch 程式，卷積、池化、感受野、參數量、殘差梯度和 `torch.nn` 的比對 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
 
+- **審查後的修正**（`1f3316f1` 之後，PR #266 的第二次推送）：
+  - DL13「走幾步、補幾圈」寫錯了：6 × 6 補一圈、stride 2 時，沒蓋到的是補上去的 0，不是資料。課文改正，另舉 padding 0 真的漏掉原圖第 6 列與第 6 欄的例子。引擎的 `leftOver` 換成 `missed`，分開回報原圖與補邊；探索器照著說。
+  - 兩個常見錯誤的值寫錯：DL13 練習一（翻轉卷積核）的第二格應是 2，DL14 練習一的第一格應是 156。兩課練習一和 DL13 練習二的常見錯誤，現在由測試用引擎重算。
+  - 這次修正在本機只跑 TypeScript、ESLint 與受影響的測試檔，沒有重新建置或跑 E2E，由 PR 的 CI 驗證。
 - **CICD13 的失敗**（`tests/kube-capability.test.ts`）：5,178 ms，超過 5 秒的時限，當時三個工作同時執行。單獨重跑 1,046 ms，整份 130 項通過。測試與時限都沒有改。
 - **殘差示範不是某個種子的特例**：種子 1～200 重算 30 層，沒有捷徑的梯度全部小於 1e-7；有捷徑的 188 組比 5 層時大，最大 103。課文寫明捷徑也可能讓梯度太大。
 - **全連接與卷積的比較照實寫**：沒有為了結果調資料。數字歪得比訓練時多，小 CNN 也不及格，課文寫出原因。

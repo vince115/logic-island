@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { coveredAt, featureMap, fitProblems, leftOver, MAX_PADDING, MAX_STRIDE, outputSide, pooled, products, stacked, type Grid, type Slide } from '@/lib/ml/conv';
+import { coveredAt, featureMap, fitProblems, MAX_PADDING, MAX_STRIDE, missed, outputSide, pooled, products, stacked, type Grid, type Slide } from '@/lib/ml/conv';
 import type { ConvExplorer, ConvView } from '@/lib/ml/vision';
 import { Choose, ExplorerFrame, Range } from './ml-parts';
 import { factor, num, Table } from './net-parts';
@@ -49,7 +49,9 @@ function SlideView({ x, start }: { x: ConvExplorer; start: NonNullable<ConvExplo
   const map = featureMap(g, k, slide), [high, wide] = [map.length, map[0].length], r = Math.min(row, high - 1), c = Math.min(column, wide - 1);
   const covered = coveredAt(g, slide, r, c), parts = products(covered, k);
   const padded = Array.from({ length: g.length + 2 * padding }, (_, i) => i - padding), across = Array.from({ length: g[0].length + 2 * padding }, (_, j) => j - padding), inside = (a: number, b: number) => a >= 0 && a < g.length && b >= 0 && b < g[0].length;
-  const [below, right] = [leftOver(g.length, slide), leftOver(g[0].length, slide)], left = [below && `最下面 ${below} 列`, right && `最右邊 ${right} 欄`].filter(Boolean).join('、');
+  const [rows, columns] = [missed(g.length, slide), missed(g[0].length, slide)], list = (a: string[], b: string[]) => [a.length && `${a.join('、')}列`, b.length && `${b.join('、')}欄`].filter(Boolean).join('、');
+  const data = list(rows.picture.length ? [`第 ${rows.picture.map(i => i + 1).join('、')} `] : [], columns.picture.length ? [`第 ${columns.picture.map(i => i + 1).join('、')} `] : []);
+  const zeros = list(rows.padding.map(i => `「${edge(i, g.length, '上', '下')}」`), columns.padding.map(i => `「${edge(i, g[0].length, '左', '右')}」`));
   return <>
     {controls}
     <div className={styles.controls}><Choose label="輸出的列" value={String(r)} options={places(high, '列')} set={v => setRow(Number(v))}/><Choose label="輸出的欄" value={String(c)} options={places(wide, '欄')} set={v => setColumn(Number(v))}/></div>
@@ -57,7 +59,7 @@ function SlideView({ x, start }: { x: ConvExplorer; start: NonNullable<ConvExplo
     <Cells name="卷積核" g={k}/>
     <Cells name="特徵圖" caption={`特徵圖：${high} 列、${wide} 欄（粗框是選的那一格）`} g={map} on={(a, b) => a === r && b === c} what="選的格子"/>
     <p className={styles.note} role="status" aria-live="polite">第 {r + 1} 列第 {c + 1} 欄：{covered.map((v, i) => `${factor(v.value)} × ${factor(k.flat()[i])}`).join(' + ')} = <strong>{num(parts.reduce((a, b) => a + b, 0))}</strong>。
-      輸出的列數是 ⌊({g.length} + 2 × {padding} − {k.length}) ÷ {stride}⌋ + 1 = {high}，欄數是 ⌊({g[0].length} + 2 × {padding} − {k.length}) ÷ {stride}⌋ + 1 = {wide}。{left && `補完之後，${left}沒有被蓋到過。`}</p>
+      輸出的列數是 ⌊({g.length} + 2 × {padding} − {k.length}) ÷ {stride}⌋ + 1 = {high}，欄數是 ⌊({g[0].length} + 2 × {padding} − {k.length}) ÷ {stride}⌋ + 1 = {wide}。{data ? `原圖的${data}從來沒有被蓋到，這些數字漏掉了。` : '原圖的每一格都蓋到了。'}{zeros && `補上去的 0 有${zeros}沒蓋到${data ? '。' : '，不影響原圖。'}`}</p>
   </>;
 }
 
