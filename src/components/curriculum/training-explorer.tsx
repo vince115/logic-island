@@ -4,10 +4,10 @@ import { useMemo, useState } from 'react';
 import { axisFor, logAxisFor, shownNumber, shownSmall } from '@/lib/ml/chart';
 import { columnOf, type MlDataset } from '@/lib/ml/data';
 import { labelledRows } from '@/lib/ml/deep';
-import { examplesOf, rightOf, shapeOfRows, thinned, type TrainingExplorer, type TrainingView } from '@/lib/ml/learn';
+import { examplesOf, partsOf, rightOf, shapeOfRows, thinned, type TrainingExplorer, type TrainingView } from '@/lib/ml/learn';
 import { forward, saysOf, type Activation } from '@/lib/ml/net';
 import { log10 } from '@/lib/ml/strict';
-import { drawNet, initLimit, layerSizes, lengthOf, meanGradient, training, type Example, type Init, type Training } from '@/lib/ml/train';
+import { drawNet, initLimit, layerSizes, lengthOf, lowestAt, meanGradient, training, type Example, type Init, type Training } from '@/lib/ml/train';
 import { Choose, ExplorerFrame, high, Legend, low, MARKERS, Plot, polyline, Seed } from './ml-parts';
 import { ACTIVATION_LABEL, Cut, Table } from './net-parts';
 import { RunButtons, useRuns } from './training-run';
@@ -27,11 +27,11 @@ const COARSE = 24;
 
 interface Picks { hidden: number[]; activation: Activation; init: Init; rate: number; batch: number; clip: number | null; seed: number }
 const atFirst = ({ choices: c }: TrainingExplorer): Picks => ({ hidden: c.hidden[0], activation: c.activations[0], init: c.inits[0], rate: c.rates[0], batch: c.batches[0], clip: c.clips?.[0] ?? null, seed: c.seed });
-const trainingOf = (x: TrainingExplorer, rows: Example[], names: string[], p: Picks) =>
-  training(drawNet(shapeOfRows(names, p.hidden, p.activation), p.init, p.seed), rows, 'entropy', { rate: p.rate, batch: p.batch, epochs: x.choices.epochs, seed: p.seed, ...p.clip === null ? {} : { clip: p.clip } });
+const trainingOf = (x: TrainingExplorer, rows: Example[], names: string[], p: Picks, held?: Example[]) =>
+  training(drawNet(shapeOfRows(names, p.hidden, p.activation), p.init, p.seed), rows, 'entropy', { rate: p.rate, batch: p.batch, epochs: x.choices.epochs, seed: p.seed, ...p.clip === null ? {} : { clip: p.clip } }, held);
 
 export function TrainingExplorerView({ explorer: x, dataset: d }: { explorer: TrainingExplorer; dataset: MlDataset }) {
-  const [view, setView] = useState<TrainingView>(x.views[0]), [picks, setPicks] = useState(() => atFirst(x)), rows = useMemo(() => examplesOf(d, x), [d, x]), names = useMemo(() => x.columns.map(c => columnOf(d, c).label), [d, x]);
+  const [view, setView] = useState<TrainingView>(x.views[0]), [picks, setPicks] = useState(() => atFirst(x)), { rows, held, heldAt } = useMemo(() => { const all = examplesOf(d, x), parts = partsOf(all.length, x.held); return { rows: parts.learned.map(i => all[i]), held: parts.held.map(i => all[i]), heldAt: new Set(parts.held) }; }, [d, x]), names = useMemo(() => x.columns.map(c => columnOf(d, c).label), [d, x]);
   const set = <K extends keyof Picks>(k: K) => (v: Picks[K]) => setPicks(old => ({ ...old, [k]: v })), { choices: c } = x, key = JSON.stringify(picks);
   const choose = <T,>(label: string, list: readonly T[], value: T, shown: (v: T) => string, put: (v: T) => void) => list.length > 1 && <Choose label={label} value={String(list.findIndex(v => JSON.stringify(v) === JSON.stringify(value)))} options={list.map((v, i) => ({ id: String(i), label: shown(v) }))} set={i => put(list[Number(i)])}/>;
   const start = view !== 'sizes', controls = <div className={styles.controls}>
@@ -39,33 +39,37 @@ export function TrainingExplorerView({ explorer: x, dataset: d }: { explorer: Tr
     {(view === 'train' || view === 'weights') && choose('初始權重', c.inits, picks.init, i => INIT_LABEL[i], set('init'))}
     {start && choose('學習率', c.rates, picks.rate, String, set('rate'))}{start && choose('一批幾列', c.batches, picks.batch, b => b === rows.length ? `全部 ${b} 列` : `${b} 列`, set('batch'))}
     {start && c.clips && choose('梯度裁剪', c.clips, picks.clip, v => v === null ? '不裁剪' : `長度最多 ${v}`, set('clip'))}<Seed label="亂數種子" seed={picks.seed} set={set('seed')}/></div>;
-  const props = { x, d, rows, names, picks };
+  const props = { x, d, rows, held, heldAt, names, picks };
   return <ExplorerFrame kind="training" {...x} dataset={d} labels={VIEW_LABEL} view={view} setView={setView} restore={() => setPicks(atFirst(x))}>
     {controls}
     {view === 'train' ? <TrainView key={key} {...props}/> : view === 'inits' ? <InitsView key={key} {...props}/> : view === 'sizes' ? <SizesView {...props}/> : <WeightsView key={key} {...props}/>}
   </ExplorerFrame>;
 }
 const shownHidden = (h: readonly number[]) => !h.length ? '沒有隱藏層' : h.length > 3 && h.every(n => n === h[0]) ? `${h.length} 層，各 ${h[0]} 個` : `${h.join('、')} 個`;
-interface ViewProps { x: TrainingExplorer; d: MlDataset; rows: Example[]; names: string[]; picks: Picks }
+interface ViewProps { x: TrainingExplorer; d: MlDataset; /** What is learned from. */ rows: Example[]; /** The validation rows, and their places in the table. */ held: Example[]; heldAt: ReadonlySet<number>; names: string[]; picks: Picks }
 const passesOf = (t: Training) => t.losses.length - 1, lossNow = (t: Training) => t.losses[t.losses.length - 1], shownLoss = (v: number) => Number.isFinite(v) ? shownSmall(v) : '太大了';
 /** Loss against passes, on a scale of powers of ten; one line strong, or each with a colour of its own. */
-function Losses({ runs, epochs, label }: { runs: Training[]; epochs: number; label: string }) {
-  const seen = runs.flatMap(t => t.losses).filter(Number.isFinite), floor = Math.max(FLOOR, low(seen)), y = logAxisFor(floor, Math.max(1, Math.min(100, high(seen))));
-  return <Plot x={axisFor(0, epochs)} y={y} xName="看過幾輪資料" yName="平均損失（對數刻度）" label={label}>{(px, py) => runs.map((t, i) => {
+function Losses({ lines, epochs, label }: { lines: number[][]; epochs: number; label: string }) {
+  const seen = lines.flat().filter(Number.isFinite), floor = Math.max(FLOOR, low(seen)), y = logAxisFor(floor, Math.max(1, Math.min(100, high(seen))));
+  return <Plot x={axisFor(0, epochs)} y={y} xName="看過幾輪資料" yName="平均損失（對數刻度）" label={label}>{(px, py) => lines.map((losses, i) => {
     // Some 300 points a line: more cannot be told apart on a phone.
-    const points = thinned(t.losses, 300).map(p => ({ x: p.x, y: Number.isFinite(p.y) ? log10(Math.max(p.y, floor)) : y.hi + 1 })), end = points[points.length - 1];
+    const points = thinned(losses, 300).map(p => ({ x: p.x, y: Number.isFinite(p.y) ? log10(Math.max(p.y, floor)) : y.hi + 1 })), end = points[points.length - 1];
     return <g key={i}><polyline points={polyline(points, px, py)} className={styles.series} data-series={i}/><g className={styles.point} data-series={i}>{MARKERS[i](px(end.x), Math.max(-20, py(end.y)))}</g></g>;
   })}</Plot>;
 }
 
 // ---- one training -------------------------------------------------------------------------------------------------
-function TrainView({ x, d, rows, names, picks }: ViewProps) {
-  const run = useRuns(() => [trainingOf(x, rows, names, picks)]), [t] = run.list, right = rightOf(t.net, rows), done = passesOf(t), net = t.net, points = useMemo(() => labelledRows(d, x.columns, x.target), [d, x]);
+function TrainView({ x, d, rows, held, heldAt, names, picks }: ViewProps) {
+  const run = useRuns(() => [trainingOf(x, rows, names, picks, held)]), [t] = run.list, right = rightOf(t.net, rows), done = passesOf(t), net = t.net, points = useMemo(() => labelledRows(d, x.columns, x.target), [d, x]);
+  const best = lowestAt(t.held);
   return <>
     <RunButtons {...run} some={done > 0}/>
-    <p className={styles.note} role="status" aria-live={run.going ? 'off' : 'polite'}>{t.diverged ? <>第 {done} 輪之後失控了（發散）：損失比起點高出太多。</> : <>看過 <strong>{done}</strong> 輪：平均損失 <strong>{shownLoss(lossNow(t))}</strong>，{rows.length} 列裡對了 <strong>{right}</strong> 列。</>}</p>
-    <Losses runs={[t]} epochs={x.choices.epochs} label={`看過 ${done} 輪，平均損失從 ${shownLoss(t.losses[0])} 變成 ${shownLoss(lossNow(t))}`}/>
-    <Cut columns={x.columns} d={d} target={x.target} points={points} cells={run.going ? COARSE : undefined} says={at => saysOf(forward(net, at).output)} label={`網路目前把平面切開的樣子；${rows.length} 列裡對了 ${right} 列`}/>
+    <p className={styles.note} role="status" aria-live={run.going ? 'off' : 'polite'}>{t.diverged ? <>第 {done} 輪之後失控了（發散）：損失比起點高出太多。</> : held.length
+      ? <>看過 <strong>{done}</strong> 輪。訓練資料：平均損失 <strong>{shownLoss(lossNow(t))}</strong>，{rows.length} 列裡對了 <strong>{right}</strong> 列。驗證資料：平均損失 <strong>{shownLoss(t.held[done])}</strong>，{held.length} 列裡對了 <strong>{rightOf(t.net, held)}</strong> 列；到目前為止，驗證損失最低的是第 <strong>{best}</strong> 輪的 {shownLoss(t.held[best])}。</>
+      : <>看過 <strong>{done}</strong> 輪：平均損失 <strong>{shownLoss(lossNow(t))}</strong>，{rows.length} 列裡對了 <strong>{right}</strong> 列。</>}</p>
+    <Losses lines={held.length ? [t.losses, t.held] : [t.losses]} epochs={x.choices.epochs} label={`看過 ${done} 輪，${held.length ? '訓練資料的' : ''}平均損失從 ${shownLoss(t.losses[0])} 變成 ${shownLoss(lossNow(t))}${held.length ? `，驗證資料的從 ${shownLoss(t.held[0])} 變成 ${shownLoss(t.held[done])}` : ''}`}/>
+    {held.length > 0 && <Legend label="損失曲線的圖例" items={[{ name: `訓練資料（${rows.length} 列）`, kind: 0, line: true }, { name: `驗證資料（${held.length} 列）`, kind: 1, line: true }]}/>}
+    <Cut columns={x.columns} d={d} target={x.target} points={points} cells={run.going ? COARSE : undefined} says={at => saysOf(forward(net, at).output)} label={`網路目前把平面切開的樣子；${held.length ? '訓練資料 ' : ''}${rows.length} 列裡對了 ${right} 列`} hollow={held.length ? { rows: heldAt, name: '驗證資料' } : undefined}/>
   </>;
 }
 
@@ -74,7 +78,7 @@ function InitsView({ x, rows, names, picks }: ViewProps) {
   const inits = x.choices.inits, run = useRuns(() => inits.map(init => trainingOf(x, rows, names, { ...picks, init })));
   return <>
     <RunButtons {...run} some={passesOf(run.list[0]) > 0}/>
-    <Losses runs={run.list} epochs={x.choices.epochs} label="每種初始權重的平均損失；數字見下方表格"/>
+    <Losses lines={run.list.map(t => t.losses)} epochs={x.choices.epochs} label="每種初始權重的平均損失；數字見下方表格"/>
     <Legend label="初始權重的圖例" items={inits.map((init, kind) => ({ name: INIT_LABEL[init], kind, line: true }))}/>
     <Table name="每種初始權重的結果" head={['初始權重', '看過幾輪', '開始的損失', '目前的損失', `${rows.length} 列裡對了`]} rows={run.list.map((t, i) => [INIT_LABEL[inits[i]], String(passesOf(t)), shownLoss(t.losses[0]), t.diverged ? '發散了' : shownLoss(lossNow(t)), String(rightOf(t.net, rows))])}/>
   </>;

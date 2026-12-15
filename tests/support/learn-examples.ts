@@ -21,6 +21,15 @@ export const BACKPROP: BackpropExplorer = {
   type: 'backprop', id: 'backprop-x', title: '反向傳播', description: '測試用。', views: ['passes', 'check', 'update', 'work'], loss: 'squared', rates: [0.01, 0.02],
   net: { inputs: ['x1', 'x2'], layers: [{ weights: [[2, -1]], bias: [1], activation: 'relu' }, { weights: [[3]], bias: [-1], activation: 'identity' }] }, rows: [{ x: [1, 2], t: [5] }, { x: [2, 1], t: [10] }],
 };
+/** 24 places on a grid, lit to the right but for three rows told wrong: enough rows to keep some back. */
+export const HELD_DATA: MlDataset = {
+  ...XOR_DATA, id: 'held', title: '右邊的燈', note: '測試用的 24 列。',
+  rows: Array.from({ length: 24 }, (_, i) => [i % 6, Math.floor(i / 6), i % 6 >= 3 !== [4, 13, 21].includes(i) ? '亮' : '暗']),
+};
+export const HELD: TrainingExplorer = {
+  type: 'training', id: 'held-x', title: '留一些當驗證', description: '測試用。', views: ['train', 'weights', 'table'], dataset: 'held', columns: ['a', 'b'], target: 'lamp', held: { rows: 8, seed: 2 },
+  choices: { hidden: [[6]], activations: ['tanh'], inits: ['xavier'], rates: [0.3], batches: [4, 16], epochs: 150, seed: 3 },
+};
 export const TRAINING: TrainingExplorer = {
   type: 'training', id: 'training-x', title: '訓練', description: '測試用。', views: ['train', 'inits', 'sizes', 'weights', 'table'], dataset: 'xor', columns: ['a', 'b'], target: 'lamp',
   choices: { hidden: [[4], [4, 4, 4, 4]], activations: ['tanh', 'sigmoid'], inits: ['xavier', 'zero', 'large'], rates: [0.5, 0.1], batches: [4, 1], clips: [null, 1], epochs: 400, seed: 3 },

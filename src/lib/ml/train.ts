@@ -136,12 +136,12 @@ export const trainProblems = (s: TrainSpec, rows: number): string[] => [
   ...Number.isInteger(s.batch) && s.batch >= 1 && s.batch <= rows ? [] : [`a batch has 1…${rows} rows`],
   ...Number.isInteger(s.epochs) && s.epochs >= 1 && s.epochs <= MAX_EPOCHS ? [] : [`1…${MAX_EPOCHS} passes`],
   ...s.clip === undefined || s.clip > 0 ? [] : ['a gradient is cut to a length above 0']];
-/** A training that can stop and go on: the page runs a few passes at a time. `losses[k]` is over every row, after k passes. */
-export interface Training { net: NetSpec; losses: number[]; diverged: boolean; done: boolean; go: (passes: number) => void }
-export function training(start: NetSpec, rows: readonly Example[], loss: Loss, spec: TrainSpec): Training {
+/** A training that can stop and go on: the page runs a few passes at a time. `losses[k]` is over every row, after k passes; `held[k]` over the validation rows, which no step is taken on (none: empty). */
+export interface Training { net: NetSpec; losses: number[]; held: number[]; diverged: boolean; done: boolean; go: (passes: number) => void }
+export function training(start: NetSpec, rows: readonly Example[], loss: Loss, spec: TrainSpec, held: readonly Example[] = []): Training {
   const next = mulberry32(spec.seed), n = rows.length, first = meanLoss(start, rows, loss), limit = OUT_OF_CONTROL * (1 + first);
   const order = rows.map((_, i) => i);
-  const t: Training = { net: start, losses: [first], diverged: false, done: false, go(passes) {
+  const t: Training = { net: start, losses: [first], held: held.length ? [meanLoss(start, held, loss)] : [], diverged: false, done: false, go(passes) {
     for (let p = 0; p < passes && !t.done; p++) {
       // Every row at once: their order says nothing, and none is drawn.
       if (spec.batch < n) for (let i = n - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
@@ -150,9 +150,12 @@ export function training(start: NetSpec, rows: readonly Example[], loss: Loss, s
         t.net = updated(t.net, spec.clip === undefined ? g : clipped(g, spec.clip), spec.rate);
       }
       const now = meanLoss(t.net, rows, loss);
+      if (held.length) t.held.push(meanLoss(t.net, held, loss));
       t.losses.push(now); t.diverged = !(now <= limit); t.done = t.diverged || t.losses.length > spec.epochs;
     }
   } };
   return t;
 }
-export function train(start: NetSpec, rows: readonly Example[], loss: Loss, spec: TrainSpec): Training { const t = training(start, rows, loss, spec); t.go(spec.epochs); return t; }
+export function train(start: NetSpec, rows: readonly Example[], loss: Loss, spec: TrainSpec, held: readonly Example[] = []): Training { const t = training(start, rows, loss, spec, held); t.go(spec.epochs); return t; }
+/** After which pass a loss is the lowest; the first of equals. */
+export const lowestAt = (losses: readonly number[]) => losses.reduce((best, v, k) => v < losses[best] ? k : best, 0);
