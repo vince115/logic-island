@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { EXERCISE_LOADING, LOADING_BAR, QUIZ_LOADING } from '@/components/curriculum/hydration-gate';
+import { enlargeText } from './large-text';
 
 /*
  * CLICK-LOST-A (2026-12-15): the notes that say why an exercise and the quiz are still disabled stood in the page and
@@ -102,11 +103,10 @@ test('按住「參考解答」的同時載入完成：放開之後照樣展開',
 });
 
 /** Text at 200 %, as a phone's own text size does it: the words grow, the window does not. */
-const LARGE = ':root{--text-xs:24px!important;--text-sm:26px!important;--text-base:28px!important;--text-md:32px!important}';
 for (const [width, height] of [[320, 568], [375, 667], [568, 320], [844, 390]]) for (const size of [100, 200]) test(`還沒載入時，畫面底部說明原因：${width}×${height} px、文字 ${size}%`, async ({ page }) => {
   await page.setViewportSize({ width, height });
   const release = await openHeld(page, at('ML07'));
-  if (size !== 100) await page.addStyleTag({ content: LARGE });
+  if (size !== 100) await enlargeText(page);
   // Wherever one is in the lesson.
   for (const part of [0, .5, 1]) {
     await page.evaluate(p => scrollTo({ top: document.documentElement.scrollHeight * p, behavior: 'instant' }), part);
