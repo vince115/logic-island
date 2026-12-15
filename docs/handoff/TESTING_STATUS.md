@@ -422,13 +422,21 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **結果**：`preview-heights.spec.ts` 在手機與桌機的 Chromium、WebKit，以及桌機 Firefox，各 25 項全部通過。載入時 95 課在 Chromium 與 WebKit 移動 0 px；Firefox 沒有量高度，17 課超過 22 px，最多 71 px。一般視窗裡留白超過 100 px 的預覽有 5 個，原因列在方案文件。
 - **WEB03「檢查」在手機 WebKit 按 200 次**：200 次都有反應，按鈕移動 0 次。修正前的版本這一輪也都有反應，但有 9 次在按下後移動，最多 1,498 px。
 - **載入前後的畫面**（手機 WebKit，WEB03 的「檢查」）：修正前[載入中](../planning/evidence/click-lost-b/web03-loading-before-1.jpg)、[載入完成](../planning/evidence/click-lost-b/web03-loading-before-2.jpg)（正式站，按鈕往下移 1,498 px，畫面變成觀念測驗）；修正後[載入中](../planning/evidence/click-lost-b/web03-loading-after-1.jpg)、[載入完成](../planning/evidence/click-lost-b/web03-loading-after-2.jpg)（按鈕不動）。
-- **完整檢查**：@FULL@
+- **完整檢查**：
+  - 完整的單元測試在 main `aea81946` 為底時跑過：10,065 通過、322 略過、0 失敗。之後同步的 #254、#255、#256 沒有改預覽相關的程式，所以每次只重跑相關的測試。
+  - main `b5735f50`（431 堂）為底：TypeScript、ESLint（0 errors）、兩份進度報告、相關單元測試 966 項、三種建置、preflight 與靜態站收尾都通過；首頁、課程總覽與 Design 區的初始 JavaScript 沒有變多。
+  - 相關的 E2E（`webcode-lessons`、`preview-focus`、`check-turns`、`exercise-hydration`、`load-gates`、`text-tables`、`part-failure`、`curriculum`、`navigation`、`case-analysis` 等）：手機 Chromium 517 通過、3 略過，桌機 Chromium 520 通過（main `aea81946` 為底）。
+  - `preview-heights`、`steady-notes` 與 430 堂的 `large-text` 一起跑：手機與桌機 Chromium 各 487 通過；手機與桌機 WebKit 各 486 通過、1 略過；桌機 Firefox 478 通過、1 略過、**8 失敗**。Firefox 的 8 項都是 `large-text`：F05、F06、F19、A01、SA16、AIF01、DB19、CLD07 有一個輸入框比畫面寬，main `37c0cd72` 的數字相同，是既有的問題（KNOWN_ISSUES）。GEN15 另外在五種瀏覽器設定通過。
+  - `large-text` 的「通過」包含 6 堂預期失敗的 FE 課：它們確實過寬，還沒有修。
 - **順便改正 200% 文字的測試**（`e2e/large-text.spec.ts`，NARROW-200）：FE 課有時「預期失敗卻通過」，沒有這次改動的 main 也會。
   - 原因一：減少動態效果時，`globals.css` 讓每個屬性有 0.01 ms 的轉場。剛換成兩倍字級的那一刻，429 堂課讀到的都還是原來的大小，兩個畫格後才全部是兩倍。測試有時在那之前就量。
   - 原因二：沒有等網頁預覽跑完，預覽自己的網址列還沒出現（Firefox）。
-  - 改正：`e2e/large-text.ts` 等兩個畫格，並確認文字真的是兩倍；`e2e/web-previews.ts` 等預覽跑完。`steady-notes.spec.ts` 的 200% 也改用它。修正前那項確認 17 項全部失敗。
+  - 改正：`browser-input.ts` 的 `drawn()` 等兩個畫格，`e2e/large-text.ts` 用它並確認文字真的是兩倍；`e2e/web-previews.ts` 等預覽跑完。`steady-notes.spec.ts` 的 200% 也改用它。修正前那項確認 17 項全部失敗。
   - 所以 main `aea81946` 的 E2E 報告（2,663 passed）裡，這份測試的通過不能單獨當成「已在放大後量過」的證據。
   - 依據是另外重量的一次：commit `18ce1f2f`（以 `aea81946` 為底，429 堂），手機 Chromium（Playwright 1.64.1），320×568 px。等文字真的變成兩倍（16 → 32 px）後量，再過 1 秒又量一次，兩次結果相同：過寬的只有 FE09 8、FE10 144、FE11 135、FE12 5、FE13 7、FE15 168 px，其他 423 堂都是 0。NARROW-200 的結論不變。
+- **同一個原因也讓這份測試自己出過錯**：手機 WebKit 的「還沒載入時…載入後不縮小」在 FE10、FE12、RWD02 失敗。剛啟動的 WebKit 在第一個畫格之前，`<html>` 還有瀏覽器預設的 3 px 框線，預覽窄了幾 px，測試拿窄的高度比寬的高度。
+  - 依據：40 個剛啟動的手機 WebKit，第一個畫格起寬度都正確；不減少動態效果時，40 次一開始就正確；桌機 WebKit、手機 Chromium、桌機 Firefox 各 40 次也都正確。所以不會畫給人看到，網站沒有改。未在實機驗證。
+  - 改正：先等 `drawn()` 再讀。修正前 6 輪都失敗（每輪 2～3 項），修正後 6 輪都通過。
 - **既有的失敗**：`webcode-lessons.spec.ts` 在 WebKit 手機 8 項、桌機 7 項，Firefox 2 項失敗；main `37c0cd72` 失敗的項目相同，**不是已通過**。測試名稱見 KNOWN_ISSUES P1-43。
 - **沒有測**：真機、iOS Safari、安裝版的 Safari 與 Firefox；GitHub 的 Linux 字型（由十項記錄測試收集）。
 

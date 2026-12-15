@@ -283,8 +283,9 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### CLICK-LOST-B：網頁課程的預覽先留好高度
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
-- 分支與 worktree：`fix/preview-heights`，2026-12-15 同步 main `37c0cd72`，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 分支與 worktree：`fix/preview-heights`，2026-12-15 同步 main `b5735f50`（431 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
 - 共用檔案：`webcode-lesson.tsx`、`webcode-lesson.module.css`、`database-lesson.tsx`（只加預留的高度）、`package.json`（新指令 `preview-heights`）。新增 `src/lib/webcode/preview-heights.ts`、`src/content/curriculum/preview-heights.json`、`scripts/preview-heights/`、`tests/preview-heights.test.ts`、`e2e/preview-heights.spec.ts`。改了 SA 線的 `e2e/large-text.spec.ts`（等文字真的放大才量），共用的等待放在 `e2e/large-text.ts` 與 `e2e/web-previews.ts`。
+- 寫 E2E 時：換樣式或剛載入之後要量畫面，先呼叫 `browser-input.ts` 的 `drawn()`。測試都開著「減少動態效果」，`globals.css` 的 0.01 ms 轉場讓新樣式到下一個畫格才生效。
 - 其他工作線要注意：
   - 新增或修改網頁預覽（範例或練習的檔案、起始內容、`widths`、`height`、`setup`）之後，執行 `pnpm preview-heights <課號>` 並提交 `preview-heights.json`，否則單元測試失敗。
   - 改到畫預覽的共用程式（`scripts/preview-heights/marks.ts` 的 `DRAWING_FILES`）時，執行 `pnpm preview-heights --all`。
