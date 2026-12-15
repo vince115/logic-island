@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { answerKeys, checkDevopsAnswer, constraintTexts, devopsContentProblems, devopsQueryValue, matchesDevopsValue, referenceAnswer, simulatePlan } from '@/lib/devops/check';
-import { type AppVersion, type Gate, type RolloutScenario, type Strategy } from '@/lib/devops/rollout';
+import { MAX_MINUTES, type AppVersion, type Gate, type RolloutScenario, type Strategy } from '@/lib/devops/rollout';
+import { shadowIssues } from '@/lib/devops/shadow';
 import type { DevopsExercise, DevopsLessonContent, RolloutMetric, RolloutPlanTask } from '@/lib/devops/types';
 
 /*
@@ -63,6 +64,7 @@ describe('設計題填影子的參數', () => {
  * against a version that fails real users. A canary is then more than a formality after the shadow.
  */
 describe('影子看不到的問題', () => {
+  it('影子最長和金絲雀的一步一樣長', () => { expect([shadowIssues({ percent: 100, minutes: MAX_MINUTES }), shadowIssues({ percent: 1, minutes: MAX_MINUTES + 1 }).length]).toEqual([[], 1]); });
   const p1: AppVersion = { ...a, startSeconds: 60 }, p2: AppVersion = { ...p1, id: 'b', label: '提示 v2', errorPermille: 5 }, rolling = { ...base, from: p1, gate, shadow: undefined };
   const both: DevopsLessonContent = { rollouts: [rollout('good', { ...rolling, to: p2 }), rollout('tools', { ...rolling, to: { ...p2, errorPermille: 40 } })], exercises: [] };
   const reference: Strategy = { kind: 'canary', steps: [{ weight: 20, holdMinutes: 3 }, { weight: 50, holdMinutes: 3 }, { weight: 100, holdMinutes: 3 }] };

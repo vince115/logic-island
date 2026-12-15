@@ -1,4 +1,5 @@
-import { shadowIssues, type Shadow } from './rollout';
+import type { Shadow } from './rollout';
+import { shadowIssues } from './shadow';
 
 /* OPS-ENGINES D2a (docs/curriculum/OPS5_ENGINES.md §4): the shadow phase as the rollout simulator's fields hold it. */
 export interface ShadowFieldValues { on: boolean; percent: string; minutes: string }

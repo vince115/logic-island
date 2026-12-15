@@ -7,7 +7,8 @@ import { tracesExplorerProblems, tracesQueryValue } from './traces-check';
 import { burnAlertProblems, burnAnswer, BURN_FIELDS, checkBurnAlert, sloQueryValue } from './slo-check';
 import { sloProblems } from './slo';
 import { doraMetrics, historyProblems, type DoraMetrics } from './history';
-import { rolloutProblems, shadowIssues, simulateRollout, strategyIssues, strategyProblems, strategyText, type RolloutResult, type RolloutScenario, type Shadow, type Strategy } from './rollout';
+import { rolloutProblems, simulateRollout, strategyIssues, strategyProblems, strategyText, type RolloutResult, type RolloutScenario, type Shadow, type Strategy } from './rollout';
+import { shadowIssues } from './shadow';
 import { parsePlan, parsePlanShadow, planAnswer, planFields, scenarioFor } from './rollout-check';
 import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RANKED, type DevopsBlank, type DevopsExercise, type DevopsLessonContent, type DevopsQuery, type DoraMetric, type PlanConstraints, type RolloutPlanTask } from './types';
 

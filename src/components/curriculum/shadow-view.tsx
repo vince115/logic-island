@@ -23,7 +23,7 @@ export function ShadowFields({ fields, set, newer }: { fields: ShadowFieldValues
   };
   return <>
     <div className={styles.controls}>
-      <label className={`${styles.check} ${styles.wide}`}><input type="checkbox" checked={fields.on} onChange={e => set({ ...fields, on: e.target.checked })}/>影子階段：正式部署之前，先複製一部分請求給 {newer}，它的回答會丟棄</label>
+      <label className={`${styles.check} ${styles.wide}`}><input type="checkbox" checked={fields.on} onChange={e => set({ ...fields, on: e.target.checked })}/>影子階段：正式部署之前，先複製一部分請求給 {newer}，它的回答不會送給使用者</label>
       {input('percent', '複製多少請求（%）')}{input('minutes', '觀察幾分鐘')}
     </div>
     {issues.length > 0 && <ul id={`${id}-issues`} className={styles.issues} role="alert">{issues.map(i => <li key={i.field}>{i.text}</li>)}</ul>}
