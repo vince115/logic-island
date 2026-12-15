@@ -265,7 +265,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### NARROW-200：七堂在 320 px、文字 200% 時不再水平捲動
 
 - 負責 Session：SA 線（side session）；由 coordinator 合併。coordinator 於 2026-12-15 指派（LEGEND-WRAP 量到的 13 堂中，網頁預覽 6 堂歸 UX 線，其餘 7 堂歸這裡）。
-- 分支與 worktree：`fix/narrow-200`，從 main `d6439bfd`（#247 之後）開始，2026-12-15 同步 main `97e6c246`（#246 之後，426 堂），worktree `part-failure`（沿用）。課數 **＋0**，沒有改任何課程內容。
+- 分支與 worktree：`fix/narrow-200`，從 main `d6439bfd`（#247 之後）開始，2026-12-15 同步 main `5f5463ea`（#249 之後，428 堂，含 #251 的分支），worktree `part-failure`（沿用）。課數 **＋0**，沒有改任何課程內容。
 - 共用檔案：`network-protocol.module.css`（`.panels` 的欄寬）、`curriculum.module.css`（`.callout strong` 的斷行、`.pgArg` 有數字欄位時可換行）、`case-board.tsx`（排序卡片的文字包成一個 `span`）。新增 `e2e/large-text.spec.ts`（每一堂已發布的課），LEGEND-WRAP 在 `e2e/model-diagram.spec.ts` 的測試併入這裡。
 - 其他工作線要注意：
   - 新的課會自動進入 `e2e/large-text.spec.ts`：在 320 px、文字 200% 時頁面不能水平捲動。寬的表格、終端機紀錄放在自己會捲動的框裡就可以。
