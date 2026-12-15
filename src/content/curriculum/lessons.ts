@@ -496,7 +496,7 @@ export function mlFromBlueprint(lessonId: string, summary: string, minutes: numb
  * and its blueprint's own activity; one with Python (`python`) pairs it with python-code in the environment it names. A
  * lesson without a row waits for its engine stage (DE1–DE7).
  */
-type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves' | 'conv-visualizer' | 'sequence-model' | 'attention-explorer'; /** The blueprint's activity, where its name is already another capability's (as SA12, KUB02 and CLD02 state theirs). */ blueprint?: 'architecture-diagram'; python: false | PythonEnvironmentId };
+type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves' | 'conv-visualizer' | 'sequence-model' | 'attention-explorer'; /** The blueprint's activity, where its name is already another capability's (as SA12, KUB02 and CLD02 state theirs). */ blueprint?: 'architecture-diagram' | 'pipeline-diagram'; python: false | PythonEnvironmentId };
 export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   DL01: { activity: 'nn-forward', python: false },
   DL02: { activity: 'nn-forward', python: false },
@@ -526,6 +526,10 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   // DL-6a: what a network has learned used on another task, and windows cut from a series (DL6A_TRANSFER_WINDOWS_ENGINE.md).
   DL19: { activity: 'training-curves', python: 'deep' },
   DL20: { activity: 'sequence-model', python: 'deep' },
+  // DL-6b: a training that stops and goes on, and trainings with one thing wrong (DL6B_PIPELINE_CLINIC_ENGINE.md). The blueprint's
+  // pipeline-diagram for DL21 is the operations lessons' to build: whether a training goes on as it was shows in a training, not in boxes.
+  DL21: { activity: 'training-curves', blueprint: 'pipeline-diagram', python: 'deep' },
+  DL22: { activity: 'training-curves', python: 'deep' },
 };
 /**
  * The one lesson of the island without an explorer (DL4A_TRAINING_LOOP_OPTIMIZERS.md, approved 2026-12-15): DL10's
@@ -1647,6 +1651,9 @@ const deepLearning: Outline[] = [
   // DL-6a (2026-12-15): DL19, DL20.
   dlFromBlueprint('DL19', '蘭花溫室換了新品種，標好的紀錄只有 20 天，舊品種卻有 200 天。比較直接沿用、從零開始、凍結骨幹、全部微調四種做法，看微調之後舊任務退步多少；把學習率調到太大，再換一個規則不同的任務，看遷移什麼時候幫不上忙；用 PyTorch 換掉分類頭、快取特徵、分層學習率，以及管好 BatchNorm。', 85),
   dlFromBlueprint('DL20', '溫泉接駁車的站長想知道明天會來多少人，手上只有一長串每天的乘客數。把序列切成視窗，分清楚答案洩漏和用到過去；照時間切分、處理一次猜好幾天；標準化只看訓練期間；用打包與遮罩處理長短不一的序列；最後在同樣的條件下比較線性模型、GRU、1D CNN 與 Transformer。', 90),
+  // DL-6b (2026-12-16): DL21, DL22.
+  dlFromBlueprint('DL21', '無人燈塔的電腦靠太陽能供電，訓練到一半就斷電，接著跑的結果又每次不同。用種子和一行設定讓實驗能重跑；分清楚訓練、驗證與測試三段程式；看檢查點漏掉動量、排程或亂數會從第幾輪開始走樣；再把放不下的一批分成幾份累積梯度，並試一次混合精度。', 85),
+  dlFromBlueprint('DL22', '陶器工坊的學徒按下訓練，損失停在 0.69 一動也不動。從兩條曲線認出過擬合、欠擬合與學習率的問題；用一小批資料測試程式學不學得會；靠梯度長度與停住的神經元，分開看起來一樣的毛病；找出第一個 NaN，最後診斷三個故意弄壞的訓練。', 85),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
