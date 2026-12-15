@@ -1736,6 +1736,16 @@
       "commit": "99ea6d4",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-5b 一節。",
       "notes": "DL-5b：深度學習島發布 DL15 循環神經網路：RNN、LSTM 與 GRU（80 分，進階，活動 sequence-model；3 個探索器、6 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題）與 DL16 注意力機制（65 分，進階，活動 attention-explorer，沒有 Python；3 個探索器、3 個互動練習、7 題）。引擎：三種循環單元與沿時間的梯度、縮放點積注意力（DL5B_SEQUENCE_ATTENTION_ENGINE.md），和 torch.nn 比對；dl-python 的測試分成兩個固定的檔平行跑。"
+    },
+    {
+      "id": 131,
+      "date": "2026-12-15",
+      "lessons": [
+        "CLD11"
+      ],
+      "commit": "a62aec9",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-5（三）一節。",
+      "notes": "CLD-5：CLD11 Terraform State 與模組（終端機，75 分，進階：state 的用途與遺失、import、sensitive 不是加密、遠端 state 與留在筆電上的明文備份、鎖定與解鎖前的三件事、模組與各環境的 state、state mv；6 個練習，8 題）。用終端機引擎階段 E43 tf-state（前兩個 PR）。"
     }
   ]
 }

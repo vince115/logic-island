@@ -13,7 +13,7 @@
 
 ## 總覽
 
-已發布 **439／520**（84.4%）；規劃中 81。
+已發布 **440／520**（84.6%）；規劃中 80。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
@@ -21,7 +21,7 @@
 | AI 人工智慧群島 | 84 | 76 | 52.5% |
 | 數位設計群島 | 56 | 0 | 100.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
-| 系統與雲端工程群島 | 84 | 5 | 94.4% |
+| 系統與雲端工程群島 | 85 | 4 | 95.5% |
 
 ## 下一批（自動選擇）
 
@@ -61,7 +61,7 @@
 | 系統與雲端工程群島 | Linux 系統島（LNX） | 15／15 | terminal (machines as data, transcripts replayed to their exact output, exercises checked by replaying the learner's commands in the simulated shell) | 可用 | 全島完成 | — |
 | 系統與雲端工程群島 | Docker 容器島（DKR） | 15／15 | terminal (engine stage E20 containers: images, the container lifecycle, a simulated Docker Hub, published ports, the docker group; then E21-E24) + network-protocol scenes; container-playground and case-study-board map to terminal-sim, architecture-diagram and pipeline-diagram to network-sequence | 已備妥（可開始撰寫） | 全島完成 | — |
 | 系統與雲端工程群島 | 網路與伺服器島（SRV） | 14／14 | terminal (engine stages E10 sockets, E11 dns, E12 http, then E13-E19) + network-protocol scenes; request-path and architecture-diagram map to network-sequence | 可用 | 全島完成 | — |
-| 系統與雲端工程群島 | 雲端基礎設施島（CLD） | 10／15 | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 缺少 | CLD11–CLD15（5 堂） | 缺少課程能力 |
+| 系統與雲端工程群島 | 雲端基礎設施島（CLD） | 11／15 | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 缺少 | CLD12–CLD15（4 堂） | 缺少課程能力 |
 | 系統與雲端工程群島 | DevOps 與 CI/CD 島（CICD） | 15／15 | devops-explorer (D1 deployment histories and DORA metrics, D2 the deployment-simulator: rollouts, gates, migrations, feature flags; then D3 dashboards, D4 logs) + terminal (engine stages E25 git, E26 forge, E27 workflows, E28 actions, E29 artifacts, E30 environments, E31 deploy-hosts); a per-lesson mapping (CICD_SHAPES) | 已備妥（可開始撰寫） | 全島完成 | — |
 | 系統與雲端工程群島 | Kubernetes 與可靠性工程島（KUB） | 15／15 | terminal (engine stages E32 cluster, E33 probes, E34 workloads, E35 kube-net, E36 kube-config, E37 ingress, E38 kube-storage, E39 helm, E40 autoscaling: a simulated cluster driven with kubectl and helm) + network-protocol (KUB02, KUB07) + devops-explorer (monitoring-dashboard with D3-D6 for KUB12-KUB14); a per-lesson mapping (KUB_SHAPES) | 已備妥（可開始撰寫） | 全島完成 | — |
 
@@ -72,7 +72,7 @@
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
 | AI 工程與 MLOps 島（OPS） | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 9 | 0 | OPS-0 + OPS-1 mapped and published OPS01-OPS04 on existing capabilities (OPS0_AI_ENGINEERING_CAPABILITY.md); OPS-2 published OPS05 in standard-library Python once DL08 was out. OPS06 onwards mostly need new engines and screens; the status stays missing until they have rows |
-| 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 5 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); CLD-3a published CLD06 (case-analysis) and CLD07 (architecture-diagram with DB19's ops simulations, plus a network-protocol firewall task); CLD-3b published CLD08 (case-analysis; the one lesson with real vendor names, CLD0_CLOUD_CAPABILITY.md §5); CLD-4 built E42 terraform (CLD0_E42_TERRAFORM.md) and published CLD09 and CLD10 (terminal); E43 and the RTO field are not built yet, so the status stays missing until they are |
+| 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 4 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); CLD-3a published CLD06 (case-analysis) and CLD07 (architecture-diagram with DB19's ops simulations, plus a network-protocol firewall task); CLD-3b published CLD08 (case-analysis; the one lesson with real vendor names, CLD0_CLOUD_CAPABILITY.md §5); CLD-4 built E42 terraform (CLD0_E42_TERRAFORM.md) and published CLD09 and CLD10 (terminal); CLD-5 built E43 tf-state (CLD0_E43_STATE.md) and published CLD11 (terminal); the RTO field is not built yet, so the status stays missing until it is |
 
 ## 學習路線
 
@@ -718,11 +718,11 @@
 | CLD08 | AWS 與 GCP 服務對照 | 已發布（閘門通過） | CLD03、CLD06、CLD07 | case-analysis | — |
 | CLD09 | 基礎設施即程式碼 | 已發布（閘門通過） | CLD04、CLD05 | terminal-sim | — |
 | CLD10 | Terraform 入門 | 已發布（閘門通過） | CLD09 | terminal-sim | — |
-| CLD11 | Terraform State 與模組 | 待能力 | CLD10 | deployment-simulator | 課程能力 |
+| CLD11 | Terraform State 與模組 | 已發布（閘門通過） | CLD10 | terminal-sim | — |
 | CLD12 | 雲端安全基礎 | 待能力 | CLD04、CLD05 | case-study-board | 課程能力 |
 | CLD13 | 雲端成本管理 | 待能力 | CLD08 | cost-calculator | 課程能力 |
 | CLD14 | 備份與災難復原 | 待能力 | CLD06、CLD07 | decision-simulation | 課程能力 |
-| CLD15 | 雲端基礎設施島綜合專題：設計一套雲端架構 | 待能力 | CLD11、CLD12、CLD13、CLD14 | challenge-stages | 課程能力、先修 CLD11、CLD12、CLD13、CLD14 |
+| CLD15 | 雲端基礎設施島綜合專題：設計一套雲端架構 | 待能力 | CLD11、CLD12、CLD13、CLD14 | challenge-stages | 課程能力、先修 CLD12、CLD13、CLD14 |
 
 ### 系統與雲端工程群島 · DevOps 與 CI/CD 島（CICD）
 
