@@ -1746,6 +1746,17 @@
       "commit": "a62aec9",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-5（三）一節。",
       "notes": "CLD-5：CLD11 Terraform State 與模組（終端機，75 分，進階：state 的用途與遺失、import、sensitive 不是加密、遠端 state 與留在筆電上的明文備份、鎖定與解鎖前的三件事、模組與各環境的 state、state mv；6 個練習，8 題）。用終端機引擎階段 E43 tf-state（前兩個 PR）。"
+    },
+    {
+      "id": 132,
+      "date": "2026-12-15",
+      "lessons": [
+        "CLD12",
+        "CLD13"
+      ],
+      "commit": "ac3207db",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-5（四）一節。",
+      "notes": "CLD-5：CLD12 雲端安全基礎（個案分析 CA1、CA2、CA9，60 分，進階：錯誤設定與核准清單、嚴重度、傳輸中與靜態加密、安全基準、稽核日誌、外洩的處理順序；6 個練習，9 題）與 CLD13 雲端成本管理（kpi-dashboard，CA1、CA7、CA8、CA9，60 分，中級：用量估算、計價模型、預留幾台、標籤、預算告警、閒置與過大；6 個練習，9 題）。沒有新引擎。"
     }
   ]
 }
