@@ -30,5 +30,10 @@ describe('DL15 says what the page computes', () => {
   it('the comparison is told as it is printed, the poor results too', () => {
     expect(output('dl15-e-train').match(/True|False/g)).toEqual(['False', 'True', 'True']); expect(output('dl15-e-seq2seq').match(/True|False/g)).toEqual(['True', 'False']); expect(text).toContain('就不到八成了'); expect(text).toContain('不是保證');
   });
-  it('the wrong answer that starts over at every step', () => { const slope = 1 - Math.tanh(2) ** 2; expect([Math.tanh(1), Math.tanh(2), slope].map(v => v.toFixed(3))).toEqual(['0.762', '0.964', '0.071']); expect(DL15.ml!.exercises[0].mistakes[0].answer).toEqual({ one: '0.762', two: '0', three: '0.964', slope: '0.071' }); });
+  it('the wrong answers are what the mistakes give', () => {
+    const [steps, half] = DL15.ml!.exercises, { tanh } = Math, sure = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, `${Number(v.toFixed(3))}`]));
+    expect(steps.mistakes.map(m => m.answer)).toEqual([sure({ one: tanh(1), two: tanh(0), three: tanh(2), slope: 1 - tanh(2) ** 2 }), sure({ one: 1, two: 0.5 * 1, three: 2 + 0.5 * 0.5, slope: 1 })]);
+    // The memory shown as the state; and gates that are 0, so that the LSTM writes nothing and the GRU keeps nothing.
+    const memory = 0.5 * tanh(1), [first, shut] = half.mistakes.map(m => m.answer); expect(first).toEqual(sure({ gate: 0.5, memory, state: memory, later: 0.5 * memory, gru: memory })); expect(shut).toEqual(sure({ gate: 0, memory: 0, state: 0, later: 0, gru: tanh(1) }));
+  });
 });

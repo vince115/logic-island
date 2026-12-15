@@ -32,7 +32,10 @@ describe('DL16 says what the page computes', () => {
     for (const [d, bare, scaled] of table.rows.map(r => r.map(Number))) for (const seed of d > 64 ? [1] : [1, 2, 3]) { const [b, s] = mean(d, seed); expect(Math.abs(b - bare), `${d} ${b}`).toBeLessThan(0.02); expect(Math.abs(s - scaled), `${d} ${s}`).toBeLessThan(0.02); }
   });
   it('the alignment is said to be drawn by hand, and each row adds up to 1', () => { const t = DL16.sections[0].blocks.find(b => b.type === 'table')!; if (t.type !== 'table') throw new Error('no table'); for (const r of t.rows) expect(r.slice(1).reduce((s, v) => s + Number(v), 0)).toBeCloseTo(1, 12); expect(text).toContain('手寫的示意，不是訓練出來的'); });
-  it('the wrong answers: without ÷ √d, and shares of the scores themselves', () => {
-    const e = [4, 0, 2].map(Math.exp), all = e.reduce((a, b) => a + b); expect([e[0] / all, e[1] / all, (2 * e[0] + e[2]) / all].map(v => v.toFixed(3))).toEqual(['0.867', '0.016', '1.851']); expect([4 / 6, (2 * 4 + 2) / 6].map(v => v.toFixed(3))).toEqual(['0.667', '1.667']);
+  it('the wrong answers are what the mistakes give', () => {
+    const [one, read] = DL16.ml!.exercises, scores = [4, 0, 2], first = [2, 0, 1], sum = (v: number[]) => v.reduce((a, b) => a + b, 0), shown = (v: number) => `${Number(v.toFixed(3))}`;
+    const row = (scaled: number, powers: number[]) => { const w = powers.map(p => p / sum(powers)); return { score: '2', scaled: `${scaled}`, most: shown(w[0]), least: shown(w[1]), output: shown(sum(w.map((v, i) => v * first[i]))) }; };
+    expect(one.mistakes.map(m => m.answer)).toEqual([row(4, scores.map(Math.exp)), row(2, scores)]);
+    const looks = look('dl16-x-map', 0, 1), at = (r: number, c: number) => shown(looks[r - 1].weights[c - 1]); expect(read.mistakes[0].answer).toEqual({ it: at(1, 4), comes: at(1, 3), back: at(3, 1), time: at(2, 2) });
   });
 });

@@ -1,6 +1,6 @@
 # DL-5b、DL-5c：循環網路、注意力與 Transformer（DL15～DL18）
 
-> 日期 2026-12-15。狀態：DL-5b 的引擎、探索器與 DL15、DL16 課文已寫好，規格待協調 Session 審；DL-5c 還沒動工。整體規劃見 [DL-0](DL0_DEEP_LEARNING_CAPABILITY.md)，PyTorch 的 CI 見 [DL-0b](DL0B_PYTORCH_CI.md)，上一份規格見 [DL-5a](DL5A_CONVOLUTION_ENGINE.md)。
+> 日期 2026-12-15。狀態：DL-5b 的引擎、探索器與 DL15、DL16 課文已寫好，協調 Session 2026-12-15 審過並同意規格；DL-5c 還沒動工，§2.3 依審查意見改寫，等它再看一次。整體規劃見 [DL-0](DL0_DEEP_LEARNING_CAPABILITY.md)，PyTorch 的 CI 見 [DL-0b](DL0B_PYTORCH_CI.md)，上一份規格見 [DL-5a](DL5A_CONVOLUTION_ENGINE.md)。
 
 ## 1. 批次與能力
 
@@ -9,7 +9,7 @@
 | DL-5b | DL15 循環神經網路 | `sequence-model` | `python-code`（`deep`）＋`ml-explorer` | 新的「循環」探索器 |
 | DL-5b | DL16 注意力機制 | `attention-explorer` | `ml-explorer`（藍圖是計算，沒有程式） | 新的「自注意力」探索器 |
 | DL-5c | DL17 多頭注意力與位置編碼 | `attention-explorer` | `python-code`（`deep`）＋`ml-explorer` | 同一個探索器，加多頭、遮罩、位置 |
-| DL-5c | DL18 Transformer 架構 | `architecture-diagram` | `python-code`（`deep`）＋`ml-explorer` | 沿用「架構」探索器，加 Transformer 區塊 |
+| DL-5c | DL18 Transformer 架構 | `architecture-diagram` | `python-code`（`deep`）＋`ml-explorer` | 新的 `transformer-block` 探索器，加上 2.2 的熱圖 |
 
 一次最多一個 PR 等待整合，所以 DL-5c 在 DL-5b 的 PR 開出之後才做。DL18 合併時要通知協調 Session：LLM04～LLM09 在等它。
 
@@ -55,15 +55,32 @@
 - 遮住的分數是 −∞，softmax 之後權重**剛好是 0**，其餘的和仍是 1。整列都被遮住時，PyTorch 得到 NaN；引擎拒絕這種資料，課文說明原因。
 - RoPE 只講概念（藍圖寫「概念」），不做互動畫面。
 
-### 2.3 Transformer 區塊（DL18）
+### 2.3 Transformer 區塊探索器（DL18）
 
-架構探索器的層加一種 `transformer` 區塊：序列長度、寬度、頭數、前饋寬度、有沒有交叉注意力。形狀與參數量由引擎算，和 `nn.TransformerEncoderLayer`、`nn.TransformerDecoderLayer` 的參數總數核對。pre-norm 與 post-norm 的參數量相同，差別只在順序，用區塊的流程列出。
+原本打算在「架構」探索器加一種層。協調 Session 審過後要求頁面同時看得到資料流與熱圖，不能只有參數表，所以改成**自己一種探索器** `transformer-block`，沿用 `attend.ts` 的注意力。
+
+| # | 項目 | 內容 |
+|---|---|---|
+| 1 | 服務的課 | DL18；LLM04 直接使用（見 §4） |
+| 2 | 教學目標 | 看一句話怎麼走過一個完整的區塊：遮罩、多頭注意力、殘差、正規化、前饋層；看見每一步的形狀不變；分得出 pre-norm 與 post-norm、編碼器與解碼器 |
+| 3 | 資料契約 | 2–6 個 token，寬度 2–4，一或兩個頭；query、key、value、輸出與前饋層的權重由作者寫。遮罩：沒有、`causal`、`padding`。順序：`pre` 或 `post`。可以多一段編碼器的輸出，有它就多一步交叉注意力。可以多一個輸出層（詞彙 2–6 個），有它就算到下一個詞的機率。每一步的數字由引擎算，作者不填 |
+| 4 | 互動 | 一個畫面：上面依序列出區塊的每一步（名稱、形狀、參數量），選一步，下面顯示那一步的數字表與算式。選到注意力時就是熱圖，遮住的格子寫「遮住」；選到殘差時並排輸入、這一步算出的值與相加的結果。可以換 pre-norm／post-norm、換遮罩、關掉殘差 |
+| 5 | 評分與重設 | 查詢：某一步某個位置的一個數、某一步的形狀、某一步的參數量、下一個詞的機率。「恢復預設設定」回到作者的起點 |
+| 6 | 驗證 | 用相同的權重和 `nn.TransformerEncoderLayer`、`nn.TransformerDecoderLayer` 比對輸出（`norm_first` 兩種、有無遮罩）與參數總數；反例：殘差漏加、正規化沿錯的軸、pre 與 post 對調、遮罩放在 softmax 之後 |
+| 7 | 手機與無障礙 | 資料流是有順序的清單，目前那一步用文字標示，不只靠顏色；表格在自己的框裡捲動；320 px 不溢出 |
+| 8–9 | 載入、隔離 | 同 2.1，自己一個檔案，所以 DL16、DL17 的頁面不會多下載 |
+| 10 | 測試與驗收 | 同 2.1，`dl18-facts` |
+
+- DL18 的頁面至少有一個 `transformer-block` 與一個 `self-attention` 探索器。
+- 整個模型的參數量（例如疊 6 層）寫成課文的表，由 `dl18-facts` 用引擎核對。
+- 固定不放 dropout：課文說明它在訓練時的位置，畫面算的是推論。
 
 ### 2.4 活動的登錄
 
 - `sequence-model` 現在規定一定要有旋律探索器（GEN15）。改成：旋律或循環，兩者恰好有一種。GEN15 的內容與測試不變。
 - `attention-explorer` 是新實作的活動，對應 `ml-explorer`；它和自注意力探索器互相要求。
-- DL18 的藍圖活動名稱 `architecture-diagram` 已是 DB19 的模擬，處理方式和 DL14 相同，用 `attention-explorer` 或 `conv-visualizer` 之一，在 `DL_SHAPES` 明寫藍圖的名稱。**請協調 Session 決定**：建議 `attention-explorer`，因為 DL18 也會放熱圖。
+- DL18 的藍圖活動名稱 `architecture-diagram` 已是 DB19 的模擬，處理方式和 DL14 相同：用 `attention-explorer`，在 `DL_SHAPES` 明寫藍圖的名稱（協調 Session 2026-12-15 同意）。
+- DL18 不用「架構」探索器，所以「有卷積或架構探索器就必須是 `conv-visualizer`」這條規則**不改、不開例外**。`transformer-block` 只能出現在 `attention-explorer` 的課，測試要有一個放錯活動的反例。
 
 ### 2.5 DL-5b 實作後的調整
 
@@ -98,11 +115,11 @@
 | LLM04 要的 | 誰有 |
 |---|---|
 | 因果遮罩的熱圖 | 2.2 的 `map` 檢視，`causal` |
-| 從 token 到 logits 的形狀 | 2.3 的區塊，加上既有的全連接層 |
-| logits 經 softmax 變成機率、抽下一個 token | LLM 島既有的取樣探索器 |
+| 從 token 到 logits 的形狀 | 2.3 的區塊，`causal` 遮罩加上輸出層 |
+| logits 經 softmax 變成機率 | 2.3 的輸出層；抽下一個 token 用 LLM 島既有的取樣探索器 |
 | 小型 decoder-only 模型逐 token 生成 | LLM04 自己的 PyTorch 程式 |
 
-所以這裡不另外替 LLM04 做任何東西。LLM04 由 SA 線負責；如果它還需要別的，由該線在自己的規格提出。
+輸出層是 DL18 自己要教的（解碼器最後的線性層與 softmax），不是只為 LLM04 加的。`transformer-block` 目前規劃給 `attention-explorer` 的課；LLM04 的活動若不同，由 SA 線在登錄時加上自己的一行，引擎不必改。LLM04 還需要別的，由該線在自己的規格提出。
 
 ## 5. `dl-python` 的時間
 
