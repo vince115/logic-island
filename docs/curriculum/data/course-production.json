@@ -1810,6 +1810,16 @@
       "commit": "9a3b67f3",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-3 一節。",
       "notes": "OPS-3：OPS06 部署模式（deployment-simulator，60 分，中級：藍綠、金絲雀與影子碰到同一個有問題的模型，影子開太小，影子看不到的事，只改提示的發布，即時、批次與邊緣；4 個練習，8 題）。引擎：部署模擬的影子階段接上查詢、設計題與畫面，設計題可以用第二個情境檢查影子看不到的問題。"
+    },
+    {
+      "id": 139,
+      "date": "2026-12-16",
+      "lessons": [
+        "OPS07"
+      ],
+      "commit": "5c8f6524",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-4 一節。",
+      "notes": "OPS-4：OPS07 GPU 推論與批次處理（deployment-simulator，70 分，進階：權重與 KV cache 的記憶體、對話上限、靜態與連續批次、p50 與 p95 和真的 GPU 上的量測步驟、張量平行與多副本、依品質、服務目標與總費用選設定；3 個練習，8 題）。只用 Python 標準函式庫，時間是假時鐘的模擬值。138 是 DL25。"
     }
   ]
 }
