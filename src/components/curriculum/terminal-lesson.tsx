@@ -25,6 +25,12 @@ import styles from './terminal-lesson.module.css';
 interface Entry { id: number; prompt?: string; text: string; kind: Line['kind'] | 'cmd' }
 const MAX_LOG = 300, MAX_HISTORY = 50;
 const WELCOME = '這是模擬的終端機，不是真實的 Shell。輸入指令後按 Enter 執行；完成後按「檢查」。';
+const FAULT = '這個指令在模擬環境出錯，沒有執行。機器維持原來的樣子，可以換一種寫法，或按「重設」重新開始。';
+
+/** A fault in the simulated shell (CLD-5) stays in its console: undefined, with the error in the browser's console. */
+function attempt<T>(work: () => T): T | undefined {
+  try { return work(); } catch (fault) { console.error(fault); return undefined; }
+}
 
 export function TerminalExerciseBox({ exercise, machines }: { exercise: TerminalExercise; machines: TerminalMachine[] }) {
   const machine = machines.find(m => m.id === exercise.machine)!;
@@ -51,9 +57,13 @@ export function TerminalExerciseBox({ exercise, machines }: { exercise: Terminal
       return;
     }
     // E1: the console runs the machine's profile (the lab's commands unless the machine says files).
-    const from = current.current, result = run(from, command, profileOf(machine));
+    const from = current.current, echo: Entry = { id: nextId.current++, prompt: prompt(from), text: command, kind: 'cmd' };
+    const result = attempt(() => run(from, command, profileOf(machine)));
+    if (!result) {
+      setLog(lines => [...lines, ...echoed ? [] : [echo], { id: nextId.current++, text: FAULT, kind: 'err' as const }].slice(-MAX_LOG));
+      return;
+    }
     executed.current = [...executed.current, command];
-    const echo: Entry = { id: nextId.current++, prompt: prompt(from), text: command, kind: 'cmd' };
     const printed = result.lines.map(l => ({ id: nextId.current++, text: l.text, kind: l.kind }));
     setLog(lines => result.clear ? [] : [...lines, ...echoed ? [] : [echo], ...printed].slice(-MAX_LOG));
     current.current = result.state;
@@ -103,8 +113,9 @@ export function TerminalExerciseBox({ exercise, machines }: { exercise: Terminal
   }
 
   function check() {
-    setVerdict(checkTerminalExercise(exercise, machines, executed.current));
-    setAnnounce('');
+    const found = attempt(() => checkTerminalExercise(exercise, machines, executed.current));
+    setVerdict(found);
+    setAnnounce(found ? '' : '檢查時模擬環境出錯，沒有結果。請按「重設」重新開始。');
   }
 
   function reset() {

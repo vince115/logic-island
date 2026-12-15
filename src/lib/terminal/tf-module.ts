@@ -20,7 +20,8 @@ export function cleaned(path: string): string {
   for (const p of path.split('/')) if (p === '..' && out.length && out.at(-1) !== '..') out.pop(); else if (p && p !== '.') out.push(p);
   return out.join('/') || '.';
 }
-const manifest = (calls: readonly ModuleCall[]) => JSON.stringify({ Modules: [{ Key: '', Source: '', Dir: '.' }, ...calls.map((m): Installed => ({ Key: m.name, Source: m.source, Dir: cleaned(m.source) }))] });
+/** What init writes about the modules; for lessons whose folder was set up before, too. */
+export const manifest = (calls: readonly Pick<ModuleCall, 'name' | 'source'>[]) => JSON.stringify({ Modules: [{ Key: '', Source: '', Dir: '.' }, ...calls.map((m): Installed => ({ Key: m.name, Source: m.source, Dir: cleaned(m.source) }))] });
 function installed(read: Reader): Map<string, Installed> {
   const r = read(MODULES_FILE);
   try { return new Map('text' in r ? (JSON.parse(r.text).Modules as Installed[]).map(m => [m.Key, m]) : []); } catch { return new Map(); }

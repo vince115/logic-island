@@ -356,6 +356,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
+### CLD-5（二）：終端機引擎階段 E43b（遠端 state、搬移、鎖定、`force-unlock`）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併，接在 E43a 之後。
+- 分支與 worktree：`cld/5b-remote-state`，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`terminal-lesson.tsx`（每一堂終端機課：指令出錯時只影響那一個終端機）、`lessons.ts`（`CLOUD_STAGES_BUILT` 加入 `E43`）、`src/lib/terminal/` 的 `egret-model.ts`、`egret-lesson.ts`（帳號可以存放遠端 state）、`lesson.ts`、`server-lesson.ts`、`manual.ts`。
+- 其他工作線要注意：檢查遠端 state 用 `tf-backend` 與 `tf-lock`，不要比對指令的輸出。
+- 下一步：CLD11（＋1）→ CLD12、CLD13 → CLD-6（RTO 欄位，CLD14、CLD15）。
+
 ### CLD-5（一）：終端機引擎階段 E43a（模組、`state`、`import`、`sensitive`）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。規格由使用者於 2026-12-15 核准（coordinator 轉達），分成 E43a、E43b 兩個 ＋0 的 PR。

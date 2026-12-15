@@ -6,7 +6,7 @@ import { refsOf } from './hcl-eval';
  * Engine stage E42 (docs/curriculum/CLD0_E42_TERRAFORM.md §3, §5): the configuration of a folder's .tf files — its
  * resources, variables, locals and outputs (what is wrong with them: tf-scope.ts). Blocks and meta-arguments the simulation
  * does not have are reported with their line. E43 (docs/curriculum/CLD0_E43_STATE.md §3): module blocks, one level deep, and
- * sensitive, from the tf-state profile on; below it both are reported like the rest.
+ * sensitive, and a backend block, from the tf-state profile on; below it they are reported like the rest.
  */
 export interface Resource { address: string; type: string; name: string; block: Block; attrs: readonly Attr[]; dependsOn?: Attr }
 export interface Variable { name: string; block: Block; type?: Expr; default?: Expr; description?: string; rules: { condition: Expr; message: string; at: Pos }[]; sensitive?: true }
@@ -18,8 +18,8 @@ export interface Config {
   files: ReadonlyMap<string, string>; bodies: ReadonlyMap<string, Body>;
   resources: Map<string, Resource>; variables: Map<string, Variable>; locals: Map<string, Attr>; outputs: Map<string, Output>;
   provider?: { source: string; constraint?: string }; region?: Attr; requiredVersion?: string;
-  /** E43: the module blocks (undefined below the tf-state profile), and whose module this configuration is. */
-  modules?: Map<string, ModuleCall>; within?: { parent: Config; call: ModuleCall; dir: string };
+  /** E43: the module blocks (undefined below the tf-state profile), where the state is kept, and whose module this configuration is. */
+  modules?: Map<string, ModuleCall>; backend?: { type: string; block: Block }; within?: { parent: Config; call: ModuleCall; dir: string };
 }
 /** What a configuration is read as: with what E43 adds, and as the module of a call. */
 export interface Reading { modules?: boolean; within?: Config['within'] }
@@ -72,6 +72,18 @@ function marked(c: Config, b: Block): { sensitive?: true } {
   return String((e as { value: unknown }).value) === 'true' ? { sensitive: true } : {};
 }
 
+/** Terraform's other backends; any other name is an error of terraform init. */
+const BACKENDS = ['azurerm', 'consul', 'cos', 'gcs', 'inmem', 'kubernetes', 'local', 'oci', 'oss', 'pg', 'remote', 's3'];
+function backend(c: Config, b: Block) {
+  if (c.within) unsupported(b.at, '模組裡的 backend 區塊（state 放在哪裡由根模組決定）');
+  labels(b, 'type');
+  const type = b.labels[0], old = c.backend?.block;
+  if (old) fault(b.at, "Duplicate 'backend' configuration block", `A module may have only one 'backend' configuration block. The backend was previously configured at ${range(old.at, `backend "${old.labels[0]}"`)}.`);
+  if (BACKENDS.includes(type)) unsupported(b.at, `backend "${type}"（只有 backend "http"，或不寫 backend 區塊）`);
+  for (const x of b.blocks) extraBlock(x.at, x.type);
+  c.backend = { type, block: b };
+}
+
 function top(c: Config, b: Block) {
   const more = c.modules ? ['sensitive'] : [];
   if (c.within && ['module', 'provider'].includes(b.type)) unsupported(b.at, `模組裡的 ${b.type} 區塊${b.type === 'module' ? '（只有一層模組）' : ''}`);
@@ -79,6 +91,7 @@ function top(c: Config, b: Block) {
     case 'terraform': {
       labels(b);
       for (const x of b.blocks) {
+        if (x.type === 'backend' && c.modules) { backend(c, x); continue; }
         if (['backend', 'cloud', 'provider_meta'].includes(x.type)) unsupported(x.at, x.type);
         if (x.type !== 'required_providers') extraBlock(x.at, x.type);
         for (const a of x.attrs) {
