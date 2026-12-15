@@ -76,6 +76,8 @@ Playwright 印出的 `passed` 包含**預期失敗**（`test.fail`：缺陷還�
 
 **上限：每一頁累計 22 px**，也就是按鈕高度 44 px 的一半（[CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md) 原本的依據），沒有例外的課。**2026-12-16（#282）起由測試執行**：超過就失敗。修正後在 GitHub 的 Linux 上，190 頁裡 188 頁是 0，另外兩頁各 1 px（run 49640075220）。
 
+**這個數字有漏洞**（UX 線 2026-12-16 發現）：測試只比對預覽高過預留高度的部分。FE04–FE08、FE13、FE14 在手機上，型別檢查的「正在載入」佔兩行、結果只有一行，載入後往上縮 24–123 px，測試沒有量到；#282 之前就有。修正與新的量法在 LOADING-LINE。
+
 範圍：這是 main 的完整 E2E，不是 `gates`，所以在合併後才擋得到。只跑 Chromium；Firefox 只記錄（桌機最多 50 px）。預覽高度只量過 Mac 與 GitHub 的 Linux；Windows 與 Android 未驗證。
 
 ## 4. Main Full E2E 的已知失敗（不在這張表上的都是新的）
