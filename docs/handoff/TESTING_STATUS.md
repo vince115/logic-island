@@ -968,9 +968,38 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | 靜態檢查（不需安裝，每次都跑） | `deep-environment`、`python-environment`、`ci-gates`、`trials-ci-workflow`、`e2e-workflow`、`trials-private-runner` 87 項通過：鎖定檔逐檔有雜湊、torch 只從官方 CPU 索引、套件清單是核准的 11 個、`gates` 等 `dl-python` 且失敗、取消、略過或沒有結果都不通過 |
 | PyTorch 程式（`tests/python-deep.test.ts`，12 項） | 本機沒有安裝 PyTorch，略過（未執行）；12 支程式的語法先用 Python 解析過，預期的數字先用 NumPy 以相同的 float64 運算算出。由 GitHub 的 `dl-python` 實際執行：run 49447819871（`6c942e15`）兩次都是 12 項通過，第二次 `pip cache hit: true`。整個工作兩次都是 108 秒，記憶體最多約 1.1 GiB；各步驟的數字在 [DL0B §4](../curriculum/DL0B_PYTORCH_CI.md) |
 
-- 完整 Vitest、建置與 E2E 由 PR 的 CI 執行；這個 PR 沒有改網站的程式。
+- 完整 Vitest 與建置由 PR 的 CI 執行；E2E 沒有跑（更正：PR 的 CI 不跑 E2E，只在合併進 main 之後執行）。這個 PR 沒有改網站的程式。
+
+### DL-5c（DL17 多頭注意力與位置編碼、DL18 Transformer 架構，批次 130，2026-12-15）
+
+分支 `dl/7-transformer`。完整檢查的版本是 `38d12d0d`（已含 main `b7514e2a`），在隔離副本從頭執行；之後改了 DL15、DL16 各一句課文，併入 main `4d934a14`（#268、#269），再重跑受影響的部分。引擎規格見 [DL5B](../curriculum/DL5B_SEQUENCE_ATTENTION_ENGINE.md) §2.3、§2.7。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest 全部（含科學環境與 Java） | 366 個檔案：11,076 項通過、113 項略過、0 失敗 |
+| 略過的項目 | 其中 103 項需要 PyTorch，本機沒有安裝，由 CI 的 `dl-python` 執行 |
+| 課文數字與練習的常見錯誤值 | `tests/dl17-facts`、`dl18-facts` 用引擎重算 |
+| 建置、`.next` 與靜態輸出的私有題庫掃描 | 成功；乾淨（靜態輸出 2,958 個檔案，最大的區塊 3.31 MiB） |
+| Release preflight | 三個步驟都成功 |
+| E2E（Chromium，含 `large-text` 與必跑的各份） | 1,989 項通過、25 項略過、0 失敗 |
+| WebKit 桌機與手機尺寸、Firefox 桌機（GEN13～GEN15、DL01～DL18、ML24、ML25） | 各 86 項通過（WebKit 不是 Safari） |
+| 頁面（靜態輸出） | 1280、375、320 px 沒有水平溢出與主控台訊息；DL17 三個、DL18 四個探索器；降速 6 倍時最慢都是 27 ms |
+| 初始 JavaScript 對照 main | 共有的 476 頁大小全部相同；多出的兩頁是 DL17、DL18 |
+| 併入 main `4d934a14` 之後（`1b699022`） | TypeScript、ESLint、兩份進度報告的 `--check`、建置與 `.next` 的私有題庫掃描都通過；受影響的 64 個測試檔 1,645 項通過；Chromium：`large-text` 的 DL 課 36 項、`ml-lessons` 的 DL 課 102 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes` 440 項通過、2 項略過、0 失敗；初始 JavaScript 對照 `4d934a14`，共有的 476 頁大小全部相同 |
+| 兩課的 14 支 PyTorch 程式，Transformer 區塊和 `nn.TransformerEncoderLayer`、`nn.TransformerDecoderLayer` 的比對 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；替身的這兩層也是自己寫的。真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
+
+- **推送前又併入 main `b32e08fc`**（#271，只動終端機引擎）：TypeScript、ESLint、進度報告的 `--check` 與 98 個受影響的測試檔（3,545 項）通過；建置與 E2E 沒有在本機重跑。PR 的 CI 會重新建置，但不跑 E2E（`e2e.yml` 只在合併進 main 之後執行）。
+- **`dl-python` 第一次執行抓到一個錯**（`caa818fa`，104 項中 1 項失敗，`dl17-e-masks`）：課文和檢查都寫「整列被遮住就得到 nan」，替身也照這樣寫，所以本機沒發現。PyTorch 2.15 的 `F.scaled_dot_product_attention` 和 `nn.MultiheadAttention(need_weights=False)` 會把那一列的權重當成 0，只有 `nn.MultiheadAttention` 的預設才是 nan（已對照 v2.15.0 的原始碼）。課文、測驗說明、檢查、規格與替身都已改正，檢查多了 `need_weights=False` 一項。
+- **協調 Session 的瀏覽器測試**（`caa818fa`，修正前的版本）：六個檔案、桌機與手機，747 項通過、3 項略過、0 失敗。修正後只重跑 DL17（見下）。
+- **課文的說法先試過才寫**（都在替身上，數字見規格 §2.7）：殘差的說法用 12～16 個起點；迷你模型原本的學習率在 16 個起點裡有一個達不到課文的九成五，所以調低，不放寬說法。
+- **引擎的 `**`**：「每個頭並排」的計數用了次方運算子，`ml-engine` 的規則不允許，改成乘法。
+- **DL15、DL16 的小修**（#267 的審查意見）：DL16 的「softmax 很平」改成「已經飽和」；DL15 的「和亂猜差不了多少」改成檢查能證明的「還不到八成」。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
 
 ### DL-5b（DL15 循環神經網路、DL16 注意力機制，批次 129，2026-12-15）
+
+**正式站**（2026-12-15，`b7514e2a`，Chromium，1280 與 375 px）：DL15、DL16 都回應 200，沒有橫向溢出、主控台訊息或缺檔。每課三個探索器，控制項操作後畫面都會更新，「恢復預設設定」都回到起點。真正的 PyTorch：`dl-python` 在 PR 與合併後的 main 各跑一次，兩次都是 89 項通過（194 秒，AMD EPYC 9V74；246 秒，Intel Xeon Platinum 8573C）。沒有測：練習題作答、真機、Safari、螢幕報讀軟體。
 
 分支 `dl/6-sequence`。完整檢查的版本是 `c2042753`，在隔離副本從頭執行；之後併入 #266 的內容修正與 main `bf7f6bb7`（#262），再重跑受影響的部分。引擎規格見 [DL5B](../curriculum/DL5B_SEQUENCE_ATTENTION_ENGINE.md)。
 
@@ -1019,7 +1048,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - **審查後的修正**（`1f3316f1` 之後，PR #266 的第二次推送）：
   - DL13「走幾步、補幾圈」寫錯了：6 × 6 補一圈、stride 2 時，沒蓋到的是補上去的 0，不是資料。課文改正，另舉 padding 0 真的漏掉原圖第 6 列與第 6 欄的例子。引擎的 `leftOver` 換成 `missed`，分開回報原圖與補邊；探索器照著說。
   - 兩個常見錯誤的值寫錯：DL13 練習一（翻轉卷積核）的第二格應是 2，DL14 練習一的第一格應是 156。兩課練習一和 DL13 練習二的常見錯誤，現在由測試用引擎重算。
-  - 這次修正在本機只跑 TypeScript、ESLint 與受影響的測試檔，沒有重新建置或跑 E2E，由 PR 的 CI 驗證。
+  - 這次修正在本機只跑 TypeScript、ESLint 與受影響的測試檔，沒有重新建置，也沒有重跑 E2E（更正：PR 的 CI 會重新建置，但不跑 E2E）。
 - **CICD13 的失敗**（`tests/kube-capability.test.ts`）：5,178 ms，超過 5 秒的時限，當時三個工作同時執行。單獨重跑 1,046 ms，整份 130 項通過。測試與時限都沒有改。
 - **殘差示範不是某個種子的特例**：種子 1～200 重算 30 層，沒有捷徑的梯度全部小於 1e-7；有捷徑的 188 組比 5 層時大，最大 103。課文寫明捷徑也可能讓梯度太大。
 - **全連接與卷積的比較照實寫**：沒有為了結果調資料。數字歪得比訓練時多，小 CNN 也不及格，課文寫出原因。

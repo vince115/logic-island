@@ -20,7 +20,7 @@ import { isRegression, referenceAnswer, type BayesView, type ClassificationView,
  */
 const mlLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapability(l, 'ml-explorer'));
 const RECURRENT_LABEL: Record<RecurrentView, string> = { steps: '一步一步算', fade: '還記得多少' };
-const SELF_ATTENTION_LABEL: Record<SelfAttentionView, string> = { one: '算一個位置', map: '整張熱圖' };
+const SELF_ATTENTION_LABEL: Record<SelfAttentionView, string> = { one: '算一個位置', map: '整張熱圖', heads: '每個頭並排', positions: '位置編碼' };
 const CONV_LABEL: Record<ConvView, string> = { slide: '滑動', pool: '池化', stack: '疊起來' };
 const ARCHITECTURE_LABEL: Record<ArchitectureView, string> = { layers: '逐層看', count: '算一層的參數', residual: '捷徑與梯度' };
 const NORM_LABEL: Record<NormView, string> = { by: '沿著欄或沿著列', kept: '累積的平均' };
@@ -99,7 +99,7 @@ for (const lesson of mlLessons) {
     const explorers = page.locator('[data-ml-explorer]');
     await expect(explorers).toHaveCount(ml.explorers.length);
     await expect(page.locator('[data-ml-explorer="regression"]')).toHaveCount(ml.explorers.filter(isRegression).length);
-    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain', 'network', 'activation', 'surface', 'graph', 'backprop', 'training', 'latent', 'duel', 'diffusion', 'warp', 'flow', 'guide', 'edit', 'stages', 'attention', 'control', 'video', 'melody', 'normalize', 'conv', 'architecture', 'recurrent', 'self-attention']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
+    for (const type of ['classification', 'bayes', 'tree', 'ensemble', 'margin', 'feature', 'cluster', 'hierarchy', 'density', 'pca', 'metric', 'errors', 'cv', 'balance', 'tune', 'pipeline', 'explain', 'network', 'activation', 'surface', 'graph', 'backprop', 'training', 'latent', 'duel', 'diffusion', 'warp', 'flow', 'guide', 'edit', 'stages', 'attention', 'control', 'video', 'melody', 'normalize', 'conv', 'architecture', 'recurrent', 'self-attention', 'transformer-block']) await expect(page.locator(`[data-ml-explorer="${type}"]`)).toHaveCount(ml.explorers.filter(x => x.type === type).length);
     const shown = content.sections.flatMap(s => s.blocks).flatMap(b => b.type === 'example' ? ml.explorers.filter(x => x.id === b.id) : []);
     for (const [i, x] of shown.entries()) for (const view of x.views.length > 1 ? x.views : []) {
       const name = x.type === 'network' ? NETWORK_LABEL[view as NetworkView] : x.type === 'activation' ? ACTIVATION_LABEL[view as ActivationView] : x.type === 'surface' ? SURFACE_LABEL[view as SurfaceView] : x.type === 'graph' ? GRAPH_LABEL[view as GraphView] : x.type === 'backprop' ? BACKPROP_LABEL[view as BackpropView] : x.type === 'training' ? TRAINING_LABEL[view as TrainingView] : x.type === 'latent' ? LATENT_LABEL[view as LatentView] : x.type === 'duel' ? DUEL_LABEL[view as DuelView] : x.type === 'diffusion' ? DIFFUSION_LABEL[view as DiffusionView] : x.type === 'warp' ? WARP_LABEL[view as WarpView] : x.type === 'flow' ? FLOW_LABEL[view as FlowView] : x.type === 'guide' ? GUIDE_LABEL[view as GuideView] : x.type === 'edit' ? EDIT_LABEL[view as EditView] : x.type === 'stages' ? STAGES_LABEL[view as StagesView] : x.type === 'attention' ? ATTENTION_LABEL[view as AttentionView] : x.type === 'control' ? CONTROL_LABEL[view as ControlView] : x.type === 'video' ? VIDEO_LABEL[view as VideoView] : x.type === 'melody' ? MELODY_LABEL[view as MelodyView] : x.type === 'normalize' ? NORM_LABEL[view as NormView] : x.type === 'recurrent' ? RECURRENT_LABEL[view as RecurrentView] : x.type === 'self-attention' ? SELF_ATTENTION_LABEL[view as SelfAttentionView] : x.type === 'conv' ? CONV_LABEL[view as ConvView] : x.type === 'architecture' ? ARCHITECTURE_LABEL[view as ArchitectureView] : x.type === 'cv' ? CV_LABEL[view as CvView] : x.type === 'balance' ? BALANCE_LABEL[view as BalanceView] : x.type === 'tune' ? TUNE_LABEL[view as TuneView] : x.type === 'pipeline' ? PIPE_LABEL[view as PipeView] : x.type === 'explain' ? EXPLAIN_LABEL[view as ExplainView] : x.type === 'margin' && view === 'boundary' ? '決策邊界與街' : VIEW_LABEL[view as keyof typeof VIEW_LABEL];
@@ -115,6 +115,17 @@ for (const lesson of mlLessons) {
       if (x.views.length > 1) await explorers.nth(i).getByRole('button', { name: TUNE_LABEL.grid, exact: true }).click();
       const tints = await explorers.nth(i).getByRole('region', { name: '每一組設定的平均分數' }).locator('td').evaluateAll(cells => cells.map(c => getComputedStyle(c).backgroundColor));
       expect(new Set(tints).size, `${x.id}：底色隨分數變化`).toBeGreaterThan(3);
+    }
+    // DL-5c: a Transformer block has one view, so the loop above passes it by; its steps are its buttons, with each order of the norms.
+    for (const [i, x] of shown.entries()) if (x.type === 'transformer-block') for (const order of x.orders) {
+      if (x.orders.length > 1) await explorers.nth(i).getByLabel('正規化放在哪裡').selectOption(order);
+      const steps = explorers.nth(i).getByRole('list', { name: '區塊的每一步' }).getByRole('button'), count = await steps.count();
+      expect(count, `${x.id} 的步驟`).toBeGreaterThanOrEqual(6);
+      for (let s = 0; s < count; s++) {
+        await steps.nth(s).click();
+        await expect(steps.nth(s), `${x.id} ${order} 第 ${s + 1} 步`).toHaveAttribute('aria-pressed', 'true');
+        expect(await overflow(page), `${x.id} ${order} 第 ${s + 1} 步`).toBeLessThanOrEqual(0);
+      }
     }
     for (const e of ml.exercises) {
       for (const wrong of e.mistakes) await expect((await fill(page, e, wrong.answer)).getByText('還沒通過：'), `${e.id}: ${wrong.why}`).toBeVisible();

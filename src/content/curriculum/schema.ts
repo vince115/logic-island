@@ -23,7 +23,7 @@ import { isMelody } from '@/lib/ml/sequence';
 import { isVideo } from '@/lib/ml/video';
 import { isDiffusion, isDuel, isEdit, isFlow, isGuide, isLatent } from '@/lib/ml/generate';
 import { isGraph, isTraining } from '@/lib/ml/learn';
-import { isRecurrent, isSelfAttention } from '@/lib/ml/sequential';
+import { isBlock, isRecurrent, isSelfAttention } from '@/lib/ml/sequential';
 import { isVision } from '@/lib/ml/vision';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
@@ -1077,6 +1077,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.ml && !mlCapstone && (content.ml.explorers.some(isMelody) || content.ml.explorers.some(isRecurrent)) !== (lesson.activity === 'sequence-model')) fail('has a melody or a recurrent explorer exactly when its activity is sequence-model');
   if (content.ml && content.ml.explorers.some(isMelody) && content.ml.explorers.some(isRecurrent)) fail('has a melody explorer or a recurrent one, not both');
   if (content.ml && !mlCapstone && content.ml.explorers.some(isSelfAttention) !== (lesson.activity === 'attention-explorer')) fail('has a self-attention explorer exactly when its activity is attention-explorer');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isBlock) && lesson.activity !== 'attention-explorer') fail('has a transformer-block explorer only when its activity is attention-explorer');
   if (content.ml && !mlCapstone && lesson.activity !== 'sequence-model' && content.ml.explorers.some(x => isDiffusion(x) || isFlow(x) || isGuide(x) || isEdit(x) || isVideo(x)) !== (lesson.activity === 'diffusion-steps')) fail('has a diffusion, flow, guide, edit or video explorer exactly when its activity is diffusion-steps');
   // ENG-GEN5: a diffusion lesson may count what its stages cost (GEN13); attention and several conditions stay with the pipeline.
   if (content.ml && !mlCapstone && (lesson.activity === 'multimodal-pipeline' ? !content.ml.explorers.some(isAssemble) : content.ml.explorers.some(x => isAssemble(x) && !(isStages(x) && lesson.activity === 'diffusion-steps')))) fail('has a stages, attention or control explorer when its activity is multimodal-pipeline, and otherwise at most a stages explorer in a diffusion-steps lesson');
