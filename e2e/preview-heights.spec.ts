@@ -344,7 +344,29 @@ for (let part = 0; part < PARTS; part++) test(`記錄每一課載入時移動多
     await page.goto(at(l.lessonId));
     await settled(page);
     const heights = kept(), now = await places(page), over = now.map(p => Math.round(p.height - heightAt(heights[p.id], p.width)));
-    test.info().annotations.push({ type: 'preview-move', description: JSON.stringify({ id: l.lessonId, width: page.viewportSize()!.width, page: over.reduce((a, b) => a + Math.max(0, b), 0), previews: Object.fromEntries(now.map((p, i) => [p.id, over[i]]).filter(([, d]) => Number(d) > 2)) }) });
+    const line = JSON.stringify({ id: l.lessonId, width: page.viewportSize()!.width, page: over.reduce((a, b) => a + Math.max(0, b), 0), previews: Object.fromEntries(now.map((p, i) => [p.id, over[i]]).filter(([, d]) => Number(d) > 2)) });
+    test.info().annotations.push({ type: 'preview-move', description: line });
+    // Also in the run's text, so that nobody has to fetch the report to read it: every preview's width, how far it is over (or under) its room, and its frame.
+    const frames = await page.locator('[data-web-preview] iframe').evaluateAll(all => all.map(f => (f as HTMLIFrameElement).offsetHeight));
+    console.log(`preview-move ${line} all ${now.map((p, i) => `${p.id}:${Math.round(p.width)}:${over[i]}:${frames[i]}`).join(' ')}`);
     expect(now.length).toBeGreaterThan(0);
+  }
+});
+
+test('記錄這台機器的字型：預覽頁面用的通用字型各是哪一套、一行多高、標點多寬', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', '字型名稱要用 Chromium 的開發工具讀');
+  await page.setContent('<!DOCTYPE html><html lang="zh-Hant"><body></body></html>');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+  for (const family of ['serif', 'sans-serif', 'system-ui', 'monospace', 'ui-monospace, SFMono-Regular, Menlo, monospace']) {
+    const texts = { latin: 'The quick brown fox 0123456789', han: '永和書店借閱須知海風燈塔', marks: '「永」，（和）。「書」：「店」、' }, seen: Record<string, unknown> = {};
+    for (const [name, text] of Object.entries(texts)) {
+      await page.evaluate(({ family, text }) => { document.body.innerHTML = '<span id="t" style="display:inline-block;white-space:nowrap;font-size:16px"></span>'; const t = document.getElementById('t')!; t.style.fontFamily = family; t.textContent = text; }, { family, text });
+      const { root } = await cdp.send('DOM.getDocument'), { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#t' });
+      const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId }), box = (await page.locator('#t').boundingBox())!;
+      seen[name] = [fonts.map(f => f.familyName).join('+'), Math.round(box.width * 10) / 10, box.height];
+    }
+    console.log(`preview-fonts ${JSON.stringify({ family, ...seen })}`);
+    expect(Object.keys(seen)).toHaveLength(3);
   }
 });
