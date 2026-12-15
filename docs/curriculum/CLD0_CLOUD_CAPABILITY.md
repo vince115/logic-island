@@ -31,7 +31,7 @@
 | CLD08 AWS 與 GCP 服務對照 | case-study-board | `case-analysis` | CA1（服務 → 類別）、CA2（需求 → 服務類型） | CLD-3b（真實的服務名稱，規則見 §5，來源見 §7） |
 | CLD09 基礎設施即程式碼 | pipeline-diagram | `terminal`／`terminal-sim` | E41、**E42**（第二次 plan 沒有變更＝冪等；以 CLI 改過的資源出現在 plan＝漂移） | **CLD-4 已發布** |
 | CLD10 Terraform 入門 | deployment-simulator | `terminal`／`terminal-sim` | E41、**E42 terraform** | **CLD-4 已發布** |
-| CLD11 Terraform State 與模組 | deployment-simulator | `terminal`／`terminal-sim` | E42、**E43 tf-state** | 可寫 |
+| CLD11 Terraform State 與模組 | deployment-simulator | `terminal`／`terminal-sim` | E42、**E43 tf-state** | **CLD-5 已發布** |
 | CLD12 雲端安全基礎 | case-study-board | `case-analysis` | CA9（資源清單的安全基準規則）、CA1（嚴重度分類） | 可寫 |
 | CLD13 雲端成本管理 | cost-calculator | `case-analysis`／`kpi-dashboard` | CA7（時數 × 單價、依標籤加總、預留與隨需的損益平衡）、CA8、CA9（必要標籤） | 可寫 |
 | CLD14 備份與災難復原 | decision-simulation | `architecture-diagram` | restore（快照與日誌的 RPO）、failover（非同步跨區複寫會掉資料，同步多可用區不會），加上 **RTO** 欄位 | 等 RTO |
