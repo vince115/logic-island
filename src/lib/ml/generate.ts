@@ -5,6 +5,7 @@ import { guess, levelsOf, noised, sample, SCHEDULES, stepDown, visits, type Leve
 import { detour, pairsOf, pathOf, unwarp, warp, warpedDensity, WAYS, type Layer, type Pair, type Way } from './flow';
 import { duel, judge, make, type Duel, type Gan, type GanSpec, type Real } from './gan';
 import { coding, decode, divergence, encode, squares, type Coder, type CoderSpec, type Coding, type Picture } from './latent';
+import { isVideo, isVideoQuery, VIDEO_QUERIES, videoProblems, videoQueryValue, type VideoExplorer, type VideoQuery } from './video';
 import type { MlValue } from './lesson';
 import { log, normal } from './strict';
 
@@ -58,7 +59,7 @@ export const EDIT_VIEWS = ['strength', 'mask'] as const;
 export type EditView = typeof EDIT_VIEWS[number];
 /** A mask is drawn like a picture: 1 is made anew, 0 is given. */
 export interface EditExplorer { type: 'edit'; id: string; title: string; description: string; views: EditView[]; dataset?: undefined; source: { pictures: Drawn[] }; spread: number; schedule: ScheduleName; levels: number; steps: number; strengths: number[]; masks: Drawn[]; seed: number }
-export type GenerateExplorer = LatentExplorer | DuelExplorer | DiffusionExplorer | WarpExplorer | FlowExplorer | GuideExplorer | EditExplorer | AssembleExplorer;
+export type GenerateExplorer = LatentExplorer | DuelExplorer | DiffusionExplorer | WarpExplorer | FlowExplorer | GuideExplorer | EditExplorer | AssembleExplorer | VideoExplorer;
 export const isLatent = (x: { type?: string }): x is LatentExplorer => x.type === 'latent';
 export const isDuel = (x: { type?: string }): x is DuelExplorer => x.type === 'duel';
 export const isDiffusion = (x: { type?: string }): x is DiffusionExplorer => x.type === 'diffusion';
@@ -66,7 +67,7 @@ export const isWarp = (x: { type?: string }): x is WarpExplorer => x.type === 'w
 export const isFlow = (x: { type?: string }): x is FlowExplorer => x.type === 'flow';
 export const isGuide = (x: { type?: string }): x is GuideExplorer => x.type === 'guide';
 export const isEdit = (x: { type?: string }): x is EditExplorer => x.type === 'edit';
-export const isGenerate = (x: { type?: string }): x is GenerateExplorer => isLatent(x) || isDuel(x) || isDiffusion(x) || isWarp(x) || isFlow(x) || isGuide(x) || isEdit(x) || isAssemble(x);
+export const isGenerate = (x: { type?: string }): x is GenerateExplorer => isLatent(x) || isDuel(x) || isDiffusion(x) || isWarp(x) || isFlow(x) || isGuide(x) || isEdit(x) || isAssemble(x) || isVideo(x);
 
 // ---- the latent space ---------------------------------------------------------------------------------------------
 export const picturesOf = (list: readonly Drawn[]): Picture[] => list.map(d => ({ label: d.label, pixels: pixelsOf(d) }));
@@ -161,7 +162,7 @@ export function editSummary(x: Edited, picture: number, edit: Edit, seed: number
 }
 
 // ---- queries ------------------------------------------------------------------------------------------------------
-export type GenerateQuery = AssembleQuery
+export type GenerateQuery = AssembleQuery | VideoQuery
   /** KL of a cloud from the standard normal one, given its means and spreads (σ). */
   | { of: 'divergence'; mean: number[]; spread: number[]; dataset?: undefined }
   /** mean + spread × draw. */
@@ -201,7 +202,7 @@ export type GenerateQuery = AssembleQuery
   | { of: 'guided-end'; explorer: Guided; steer: Steer; what: 'right' | 'spread' | 'miss'; dataset?: undefined }
   /** Of RUNS edits of a picture: how many are most like a picture at the end, or the mean number of lamps turned. */
   | { of: 'edited-end'; explorer: Edited; picture: number; /** A level to start from, or a mask drawn like a picture. */ edit: number | Drawn; seed: number; what: 'turned' | { like: number }; dataset?: undefined };
-const GENERATE: Record<GenerateQuery['of'], 'number'> = { divergence: 'number', 'drawn-code': 'number', between: 'number', 'latent-end': 'number', 'judge-loss': 'number', 'make-loss': 'number', 'duel-end': 'number', level: 'number', noised: 'number', cleaned: 'number', stepped: 'number', 'best-guess': 'number', visited: 'number', miss: 'number', 'same-end': 'number', warped: 'number', unwarped: 'number', flowed: 'number', way: 'number', guided: 'number', 'guided-end': 'number', 'edited-end': 'number', ...ASSEMBLE_QUERIES };
+const GENERATE: Record<GenerateQuery['of'], 'number'> = { divergence: 'number', 'drawn-code': 'number', between: 'number', 'latent-end': 'number', 'judge-loss': 'number', 'make-loss': 'number', 'duel-end': 'number', level: 'number', noised: 'number', cleaned: 'number', stepped: 'number', 'best-guess': 'number', visited: 'number', miss: 'number', 'same-end': 'number', warped: 'number', unwarped: 'number', flowed: 'number', way: 'number', guided: 'number', 'guided-end': 'number', 'edited-end': 'number', ...ASSEMBLE_QUERIES, ...VIDEO_QUERIES };
 export const isGenerateQuery = (q: { of: string }): q is GenerateQuery => Object.hasOwn(GENERATE, q.of);
 export const generateShapeOf = (q: GenerateQuery) => GENERATE[q.of];
 
@@ -222,6 +223,7 @@ function once<T extends Coding | Duel>(of: unknown, train: () => T): T {
 export function generateQueryValue(q: GenerateQuery, dataset: (id: string) => MlDataset): MlValue {
   const number = (value: number): MlValue => { if (!Number.isFinite(value)) throw new Error('it gives no number'); return { type: 'number', value }; };
   if (isAssembleQuery(q)) return number(assembleQueryValue(q));
+  if (isVideoQuery(q)) return number(videoQueryValue(q));
   switch (q.of) {
     case 'divergence': sound(q.mean.length && q.mean.length === q.spread.length && q.spread.every(s => s > 0) ? [] : ['needs a spread above 0 for every mean']); return number(divergence(q.mean, q.spread.map(s => 2 * log(s))));
     case 'drawn-code': return number(q.mean + q.spread * q.draw);
@@ -284,6 +286,7 @@ const ganProblems = (s: GanSpec): string[] => [...s.hidden.every(n => whole(n, 1
   ...whole(s.batch, 1, 64) ? [] : ['a batch of 1…64'], ...whole(s.rounds, 1, 5000) ? [] : ['1…5000 rounds'], ...isSeed(s.seed) ? [] : ['a seed must be an integer 0…4294967295']];
 export function generateExplorerProblems(x: GenerateExplorer, dataset: (id: string) => MlDataset): string[] {
   if (isAssemble(x)) return assembleProblems(x);
+  if (isVideo(x)) return videoProblems(x);
   const problems: string[] = !x.title.trim() || !x.description.trim() ? ['needs a title and a description'] : [];
   if (x.type === 'latent') return [...problems, ...viewsOk(x.views, LATENT_VIEWS), ...drawnProblems(x.pictures), ...choiceProblems(x.choices, x.pictures.length), ...x.walk.every(i => whole(i, 0, x.pictures.length - 1)) && x.walk[0] !== x.walk[1] ? [] : ['walks between two of its pictures']];
   if (x.type === 'duel') {
