@@ -1,6 +1,6 @@
 /*
  * Engine stage E42 (docs/curriculum/CLD0_E42_TERRAFORM.md §2): terraform -help and the help of every subcommand, in
- * Chinese like egret's (the real tool prints English). E43: state and import, from the tf-state profile on.
+ * Chinese like egret's (the real tool prints English). E43: state, import and force-unlock, from the tf-state profile on.
  */
 const COMMANDS: readonly string[] = ['init', 'fmt', 'validate', 'plan', 'apply', 'destroy', 'output', 'show', 'version'];
 /** Subcommands that Terraform has and the simulation does not. */
@@ -21,12 +21,18 @@ export const TERRAFORM_HELP: Readonly<Record<string, readonly string[]>> = {
   version: ['用法：terraform version', '顯示 Terraform 與已選定的 provider 版本。'],
   import: ['用法：terraform import [-var 名稱=值] [-var-file=檔案] 位址 ID', '把雲端上已經存在的資源接進 state，不會改變那個資源。要先在 .tf 檔寫好這個位址的 resource 區塊，接完之後用 terraform plan 確認設定和資源一致。', 'ID：egret_vm 用 VM 的 id（vm-0001），egret_keypair 用名稱，egret_static_ip 用 IP 位址。', '', '選項：', ...VARS],
   state: ['用法：terraform state 子指令 [選項] [參數]', '查看與修改 state。這些指令只改 state，不會動到雲端上的資源。', '', '子指令：', '  list        列出 state 裡的資源', '  mv          把資源換到另一個位址，例如改名，或移進模組', '  rm          讓 state 忘記資源，雲端上的資源還在', '  pull        印出整份 state（JSON）', '', '每個子指令都可以加 -help，例如 terraform state mv -help。'],
+  'force-unlock': ['用法：terraform force-unlock [-force] 鎖的ID', '解開遠端 state 的鎖，不會改變 state 或資源。鎖的 ID 在取得鎖失敗的錯誤訊息裡。', '先確認持有鎖的那個人或那次 CI 已經結束。它如果還在執行，解開之後兩邊會同時寫入同一份 state。', '模擬環境沒有鍵盤，請寫成 echo yes | terraform force-unlock 鎖的ID。', '', '選項：', '  -force              不詢問就解開'],
   'state list': ['用法：terraform state list [位址...]', '列出 state 裡的資源；有位址時只列出那個模組或資源。'],
   'state mv': ['用法：terraform state mv [-dry-run] 來源 目的', '把 state 裡的資源或整個模組換到另一個位址，資源本身不會重建。要和 .tf 檔的修改一起做。', '改之前的 state 會留在 terraform.tfstate.時間.backup。', '', '選項：', '  -dry-run            只顯示會移動什麼，不修改 state'],
   'state rm': ['用法：terraform state rm [-dry-run] 位址...', '讓 state 忘記資源，不會刪除雲端上的資源。設定裡還有它的話，下一次 apply 會另外建立一個新的。', '改之前的 state 會留在 terraform.tfstate.時間.backup。', '', '選項：', '  -dry-run            只顯示會移除什麼，不修改 state'],
   'state pull': ['用法：terraform state pull', '把目前的 state 印到標準輸出，可以用 > 存成檔案。內容是明文，包括 sensitive 的值。'],
 };
-const E43 = ['import', 'state'], LATER = ['  import      把已經存在的資源接進 state', '  state       查看與修改 state：list、mv、rm、pull'];
+const E43 = ['import', 'state', 'force-unlock'], LATER = ['  import      把已經存在的資源接進 state', '  state       查看與修改 state：list、mv、rm、pull', '  force-unlock  解開遠端 state 上沒有解開的鎖'];
+/** terraform init from the tf-state profile on. */
+const INIT = ['用法：terraform init [-upgrade] [-migrate-state | -reconfigure]', '準備資料夾：設定 backend（state 放在哪裡），安裝 module 區塊呼叫的模組與 required_providers 的 provider，並把選定的版本寫進 .terraform.lock.hcl。可以重複執行。',
+  '第一次寫 backend 區塊而且本機已經有 state 時，會詢問要不要複製過去。模擬環境沒有鍵盤，請寫成 echo yes | terraform init。', '', '選項：', '  -upgrade            不管 lock 檔，改選符合版本條件的最新版本', '  -migrate-state      backend 改了之後，詢問要不要把 state 複製到新的地方', '  -reconfigure        backend 改了之後，只記住新的設定，不複製 state'];
+/** The help page of a subcommand. */
+export const pageOf = (name: string, modules: boolean): readonly string[] => modules && name === 'init' ? INIT : TERRAFORM_HELP[name];
 /** The help, the subcommands and the ones that are not simulated, below the tf-state profile and from it on. */
 export const helpOf = (modules: boolean): { help: readonly string[]; commands: readonly string[]; missing: readonly string[] } => !modules ? { help: TERRAFORM_HELP[''], commands: COMMANDS, missing: UNSUPPORTED }
   : { help: TERRAFORM_HELP[''].flatMap(l => l.startsWith('  version ') ? [...LATER, l] : [l]), commands: [...COMMANDS.slice(0, -1), ...E43, 'version'], missing: UNSUPPORTED.filter(x => !E43.includes(x)) };

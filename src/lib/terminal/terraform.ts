@@ -1,5 +1,5 @@
 import type { FsState } from './fs';
-import { HclFault, type Diag } from './hcl-lex';
+import { fault, HclFault, type Diag } from './hcl-lex';
 import type { Value } from './hcl-eval';
 import { formatHcl } from './hcl-fmt';
 import { parseHcl } from './hcl-parse';
@@ -12,16 +12,19 @@ import { boxLines, formatValue, outputLines, planLines, RULE, stateLines, wrap }
 import { PROVIDER_SOURCE } from './tf-provider';
 import { lockedVersion, STATE_FILE, TERRAFORM_VERSION, typeJson, writable, write, type Reader, type StateResource, type TfState } from './tf-state';
 import { planFileText, Stop, stop, Workspace, type Planned } from './tf-workspace';
-import { helpOf, TERRAFORM_HELP } from './terraform-help';
+import { acquire, LOCAL, release, releaseFailed, savedBackend, storeOf } from './tf-backend';
+import { forceUnlock } from './terraform-backend';
+import { helpOf, pageOf, TERRAFORM_HELP } from './terraform-help';
 import { init } from './terraform-init';
-import { importCommand, STATE_COMMANDS, stateCommand } from './terraform-state';
+import { importCommand, STATE_COMMANDS, stateCommand, type Holding } from './terraform-state';
 import type { ShellProfile } from './shell';
 
 /*
  * Engine stage E42 (docs/curriculum/CLD0_E42_TERRAFORM.md §2): terraform — init, fmt, validate, plan, apply, destroy,
  * output and show over the .tf files of the current folder and the machine's 白鷺雲 account. Output, errors and exit
  * statuses follow hashicorp/terraform v1.17.3; the spec lists the sources and every deliberate difference. E43
- * (docs/curriculum/CLD0_E43_STATE.md §2): state, import, modules and sensitive, from the tf-state profile on.
+ * (docs/curriculum/CLD0_E43_STATE.md §2): state, import, modules, sensitive and a state on a server, from the tf-state
+ * profile on.
  */
 export interface TerraformIo {
   out(line: string): void; raw(text: string): void; err(line: string): void; stdin: string | null; profile: ShellProfile; env: Readonly<Record<string, string>>;
@@ -31,9 +34,11 @@ export interface TerraformIo {
 export interface TerraformResult { state: FsState; status: number }
 interface Options { pos: string[]; on: Set<string>; vars: VarOption[]; out?: string }
 const FLAGS: Readonly<Record<string, readonly string[]>> = {
-  init: ['upgrade'], fmt: ['check'], validate: [], plan: ['destroy', 'detailed-exitcode'], apply: ['auto-approve', 'destroy'], destroy: ['auto-approve'], output: ['raw', 'json'], show: [], version: [], import: [], state: [], 'state list': [], 'state mv': ['dry-run'], 'state rm': ['dry-run'], 'state pull': [],
+  init: ['upgrade'], fmt: ['check'], validate: [], plan: ['destroy', 'detailed-exitcode'], apply: ['auto-approve', 'destroy'], destroy: ['auto-approve'], output: ['raw', 'json'], show: [], version: [], import: [], state: [], 'state list': [], 'state mv': ['dry-run'], 'state rm': ['dry-run'], 'state pull': [], 'force-unlock': ['force'],
 };
-const ANY = ['import', 'state list', 'state mv', 'state rm']; // they count their arguments themselves
+/** Options from the tf-state profile on. */
+const MORE: Readonly<Record<string, readonly string[]>> = { init: ['migrate-state', 'reconfigure'] };
+const ANY = ['import', 'state list', 'state mv', 'state rm', 'force-unlock']; // they count their arguments themselves
 const MOST: Readonly<Record<string, number>> = { apply: 1, output: 1, show: 1 };
 /** Options that the real subcommands have (v1.17.3) and the simulation does not: named as such, never ignored. */
 const RUN = ['allow-deferral', 'backup', 'invoke', 'json', 'minimal-refresh', 'parallelism', 'policies', 'refresh', 'refresh-only', 'replace', 'state', 'state-out', 'target'];
@@ -41,11 +46,11 @@ const MISSING: Readonly<Record<string, readonly string[]>> = {
   init: ['backend', 'backend-config', 'cloud', 'force-copy', 'from-module', 'get', 'ignore-remote-version', 'json', 'lockfile', 'migrate-state', 'plugin-dir', 'policies', 'reconfigure', 'state-provider-lock-file', 'target', 'test-directory', 'var', 'var-file'],
   fmt: ['diff', 'list', 'recursive', 'write'], validate: ['json', 'no-tests', 'query', 'test-directory', 'var', 'var-file'], plan: [...RUN, 'generate-config-out'], apply: RUN, destroy: [...RUN, 'destroy'], output: ['state'], show: ['json', 'var', 'var-file'], version: ['json'],
   import: ['backup', 'config', 'ignore-remote-version', 'parallelism', 'state', 'state-out', 'target'], state: [], 'state list': ['id', 'state', 'var', 'var-file'], 'state mv': ['backup', 'backup-out', 'ignore-remote-version', 'state', 'state-out', 'var', 'var-file'],
-  'state rm': ['backup', 'ignore-remote-version', 'state', 'var', 'var-file'], 'state pull': ['var', 'var-file'],
+  'state rm': ['backup', 'ignore-remote-version', 'state', 'var', 'var-file'], 'state pull': ['var', 'var-file'], 'force-unlock': [],
 };
 const HAS_VARS = ['plan', 'apply', 'destroy', 'import'];
 
-function options(command: string, args: readonly string[]): Options | { bad: string } | { missing: string } {
+function options(command: string, args: readonly string[], modules: boolean): Options | { bad: string } | { missing: string } {
   const o: Options = { pos: [], on: new Set(), vars: [] };
   for (let i = 0; i < args.length; i++) {
     const m = /^--?([a-z-]+)(?:=([\s\S]*))?$/.exec(args[i]);
@@ -56,7 +61,8 @@ function options(command: string, args: readonly string[]): Options | { bad: str
       if (v === undefined) return { bad: `flag needs an argument: -${name}` };
       o.vars.push(name === 'var' ? { kind: 'var', text: v } : { kind: 'file', name: v });
     } else if (name === 'out' && command === 'plan') { o.out = value(); if (!o.out) return { bad: 'flag needs an argument: -out' }; }
-    else if (FLAGS[command].includes(name) && (inline === undefined || inline === 'true')) o.on.add(name);
+    else if ((FLAGS[command].includes(name) || (modules && MORE[command]?.includes(name))) && (inline === undefined || inline === 'true')) o.on.add(name);
+    else if (name === 'lock' && inline === 'false') o.on.add('no-lock');
     else if (['input', 'no-color', 'compact-warnings', 'lock', 'lock-timeout'].includes(name)) continue; // accepted, and they change nothing here
     else if (MISSING[command].includes(name)) return { missing: name };
     else return { bad: `flag provided but not defined: -${name}` };
@@ -84,8 +90,8 @@ export function terraform(s0: FsState, args: readonly string[], io: TerraformIo)
     if (known) { name = `state ${sub}`; rest.shift(); }
     else if (!rest.some(a => /^--?(help|h)$/.test(a))) { TERRAFORM_HELP.state.forEach(io.err); return result(1); } // hashicorp/cli: a command that only has subcommands
   }
-  if (rest.some(a => /^--?(help|h)$/.test(a))) { TERRAFORM_HELP[name].forEach(io.out); return result(0); }
-  const o = options(name, rest);
+  if (rest.some(a => /^--?(help|h)$/.test(a))) { pageOf(name, modules).forEach(io.out); return result(0); }
+  const o = options(name, rest, modules);
   if ('missing' in o) { io.err(`terraform ${name}：模擬環境不支援選項 -${o.missing}（支援的選項：terraform ${name} -help）`); return result(1); }
   if ('bad' in o) { boxLines({ severity: 'error', summary: 'Failed to parse command-line flags', detail: o.bad }).forEach(io.err); return result(1); }
 
@@ -93,14 +99,30 @@ export function terraform(s0: FsState, args: readonly string[], io: TerraformIo)
   const say = (diags: readonly Diag[]) => diags.forEach(d => boxLines(d, w.config && sourcesOf(w.config)).forEach(d.severity === 'error' ? io.err : io.out));
   const refreshing = (r: StateResource) => io.out(`${r.address}: Refreshing state... [id=${r.attrs.id}]`);
   const carryOut = ({ config, vars, state, plan }: Planned, file: Workspace['file'], word: 'Apply' | 'Destroy') => {
-    if (!writable(s, STATE_FILE) || !writable(s, `${STATE_FILE}.backup`)) stop('Failed to save state', `open ${STATE_FILE}: permission denied`);
-    const r = applyPlan(s, config, vars, file, state, plan, io.profile, io.out), { add, change, destroy } = r.counts;
+    if (w.store().type === 'local' && (!writable(s, STATE_FILE) || !writable(s, `${STATE_FILE}.backup`))) stop('Failed to save state', `open ${STATE_FILE}: permission denied`);
+    const r = applyPlan(s, w.store(), config, vars, file, state, plan, io.profile, io.out), { add, change, destroy } = r.counts;
     s = r.state;
     if (r.errors.length) throw new Stop(r.errors);
     io.out('');
     io.out(word === 'Destroy' ? `Destroy complete! Resources: ${destroy} destroyed.` : `Apply complete! Resources: ${add} added, ${change} changed, ${destroy} destroyed.`);
     if (word === 'Apply' && Object.keys(r.outputs).length) ['', 'Outputs:', '', ...outputLines(r.outputs, r.sensitive)].forEach(io.out);
     return result(0);
+  };
+  /** Runs a command that may change the state: the backend, the state, its lock, then the command; the lock is released also after an error. */
+  const holding: Holding = (operation, run) => {
+    if (!modules) return run(s);
+    const store = w.store();
+    w.state();
+    if (o.on.has('no-lock')) return run(s);
+    const lock = acquire(s, store, operation);
+    s = lock.state;
+    const free = () => { const r = release(s, store, lock.id); if ('failed' in r) return releaseFailed(r.failed); s = r.state; return undefined; };
+    let done: TerraformResult;
+    try { done = run(s); } catch (e) { const wrong = free(); if (wrong && e instanceof Stop) throw new Stop([...e.diags, ...wrong.diags], e.note); throw e; }
+    s = done.state;
+    const wrong = free();
+    if (wrong) throw wrong;
+    return result(done.status);
   };
 
   try {
@@ -111,9 +133,10 @@ export function terraform(s0: FsState, args: readonly string[], io: TerraformIo)
         [`Terraform v${TERRAFORM_VERSION}`, 'on linux_amd64', ...v ? [`+ provider ${PROVIDER_SOURCE} v${v}`] : []].forEach(io.out);
         return result(0);
       }
-      case 'init': { s = init(s, w, o.on.has('upgrade'), io.out); return result(0); }
-      case 'import': return importCommand(s, w, o.pos, io);
-      case 'state list': case 'state mv': case 'state rm': case 'state pull': return stateCommand(s, w, name.slice(6) as typeof STATE_COMMANDS[number], o.pos, o.on.has('dry-run'), io);
+      case 'init': { s = init(s, w, { upgrade: o.on.has('upgrade'), migrate: o.on.has('migrate-state'), reconfigure: o.on.has('reconfigure'), lock: !o.on.has('no-lock') }, io, next => { s = next; }); return result(0); }
+      case 'import': return importCommand(s, w, o.pos, io, holding);
+      case 'force-unlock': return forceUnlock(s, w, o.pos, o.on.has('force'), pageOf(name, modules), io);
+      case 'state list': case 'state mv': case 'state rm': case 'state pull': return stateCommand(s, w, name.slice(6) as typeof STATE_COMMANDS[number], o.pos, o.on.has('dry-run'), io, holding);
       case 'fmt': {
         const changed: [string, string][] = [];
         for (const n of w.names.filter(x => /\.(tf|tfvars)$/.test(x))) {
@@ -131,42 +154,49 @@ export function terraform(s0: FsState, args: readonly string[], io: TerraformIo)
         const c = w.load();
         w.initialized(c, false);
         w.validate(c);
+        if (c.backend && c.backend.type !== 'http') fault({ ...c.backend.block.at, col: c.backend.block.at.col + 'backend '.length }, 'Unsupported backend type', `There is no backend type named "${c.backend.type}".`);
         io.out('Success! The configuration is valid.');
         io.out('');
         return result(0);
       }
-      case 'plan': {
+      case 'plan': return holding('OperationTypePlan', () => {
         const { config, vars, state, plan } = w.plan(o.on.has('destroy'), 'plan', refreshing);
         planLines(plan).forEach(io.out);
         if (o.out !== undefined) {
           if (!writable(s, o.out)) stop('Failed to write plan file', `The plan file could not be written: open ${o.out}: permission denied.`);
-          s = write(s, [[o.out, planFileText({ files: Object.fromEntries(config.files), ...config.modules?.size ? { modules: Object.fromEntries([...config.modules.values()].map(m => [m.name, { dir: m.child!.within!.dir, files: Object.fromEntries(m.child!.files) }])) } : {}, read: w.used, vars: Object.fromEntries(vars), state, plan })]]);
+          s = write(s, [[o.out, planFileText({ ...w.store().type === 'http' ? { backend: savedBackend(read) } : {}, files: Object.fromEntries(config.files), ...config.modules?.size ? { modules: Object.fromEntries([...config.modules.values()].map(m => [m.name, { dir: m.child!.within!.dir, files: Object.fromEntries(m.child!.files) }])) } : {}, read: w.used, vars: Object.fromEntries(vars), state, plan })]]);
         }
         if (o.out !== undefined) ['', RULE, '', `Saved the plan to: ${o.out}`, '', 'To perform exactly these actions, run the following command to apply:', `    terraform apply ${JSON.stringify(o.out)}`].forEach(io.out);
         else if (!isEmpty(plan)) ['', RULE, '', ...wrap('Note: You didn\'t use the -out option to save this plan, so Terraform can\'t guarantee to take exactly these actions if you run "terraform apply" now.')].forEach(io.out);
         return result(o.on.has('detailed-exitcode') && !isEmpty(plan) ? 2 : 0);
-      }
+      });
       case 'apply': case 'destroy': {
         if (o.pos.length) {
-          const f = w.saved(o.pos[0]), now = w.state();
-          if (o.vars.length) stop('Can\'t set variables when applying a saved plan', 'The -var and -var-file options cannot be used when applying a saved plan file, because a saved plan includes the variable values that were set when it was created.');
-          if (now?.serial !== f.state?.serial || now?.lineage !== f.state?.lineage) stop('Saved plan is stale', 'The given plan file can no longer be applied because the state was changed by another operation after the plan was created.');
-          w.config = Workspace.configOf(f, modules);
-          return carryOut({ config: w.config, vars: new Map(Object.entries(f.vars)), state: now, plan: f.plan }, p => Object.hasOwn(f.read, p) ? { text: f.read[p] } : w.file(p), 'Apply');
+          const f = w.saved(o.pos[0]);
+          if (modules) w.use(f.backend ? storeOf(f.backend, io.env) : LOCAL); // the plan knows where its state is
+          return holding('OperationTypeApply', () => {
+            const now = w.state();
+            if (o.vars.length) stop('Can\'t set variables when applying a saved plan', 'The -var and -var-file options cannot be used when applying a saved plan file, because a saved plan includes the variable values that were set when it was created.');
+            if (now?.serial !== f.state?.serial || now?.lineage !== f.state?.lineage) stop('Saved plan is stale', 'The given plan file can no longer be applied because the state was changed by another operation after the plan was created.');
+            w.config = Workspace.configOf(f, modules);
+            return carryOut({ config: w.config, vars: new Map(Object.entries(f.vars)), state: now, plan: f.plan }, p => Object.hasOwn(f.read, p) ? { text: f.read[p] } : w.file(p), 'Apply');
+          });
         }
-        const gone = name === 'destroy' || o.on.has('destroy'), p = w.plan(gone, 'apply', refreshing);
-        planLines(p.plan).forEach(io.out);
-        if (!isEmpty(p.plan) && !o.on.has('auto-approve')) {
-          (gone ? ['', 'Do you really want to destroy all resources?', '  Terraform will destroy all your managed infrastructure, as shown above.', '  There is no undo. Only \'yes\' will be accepted to confirm.'] : ['', 'Do you want to perform these actions?', '  Terraform will perform the actions described above.', '  Only \'yes\' will be accepted to approve.']).forEach(io.out);
-          ['', '  Enter a value: '].forEach(io.out);
-          if (io.stdin === null) { io.err(`（模擬環境沒有鍵盤可以回答；請寫成 echo yes | terraform ${name}，或加上 -auto-approve）`); return result(1); }
-          if (io.stdin.split('\n')[0].trim() !== 'yes') { io.out(gone ? 'Destroy cancelled.' : 'Apply cancelled.'); return result(1); }
-        }
-        return carryOut(p, w.file, gone ? 'Destroy' : 'Apply');
+        return holding('OperationTypeApply', () => {
+          const gone = name === 'destroy' || o.on.has('destroy'), p = w.plan(gone, 'apply', refreshing);
+          planLines(p.plan).forEach(io.out);
+          if (!isEmpty(p.plan) && !o.on.has('auto-approve')) {
+            (gone ? ['', 'Do you really want to destroy all resources?', '  Terraform will destroy all your managed infrastructure, as shown above.', '  There is no undo. Only \'yes\' will be accepted to confirm.'] : ['', 'Do you want to perform these actions?', '  Terraform will perform the actions described above.', '  Only \'yes\' will be accepted to approve.']).forEach(io.out);
+            ['', '  Enter a value: '].forEach(io.out);
+            if (io.stdin === null) { io.err(`（模擬環境沒有鍵盤可以回答；請寫成 echo yes | terraform ${name}，或加上 -auto-approve）`); return result(1); }
+            if (io.stdin.split('\n')[0].trim() !== 'yes') { io.out(gone ? 'Destroy cancelled.' : 'Apply cancelled.'); return result(1); }
+          }
+          return carryOut(p, w.file, gone ? 'Destroy' : 'Apply');
+        });
       }
-      case 'output': return output(w.state(), o, io, result);
+      case 'output': return output(w.state('Failed to load state'), o, io, result);
       default: {
-        if (!o.pos.length) { stateLines(w.state()).forEach(io.out); return result(0); }
+        if (!o.pos.length) { stateLines(w.state('Failed to load state manager')).forEach(io.out); return result(0); }
         planLines(w.saved(o.pos[0]).plan).forEach(io.out);
         return result(0);
       }

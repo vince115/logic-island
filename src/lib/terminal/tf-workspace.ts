@@ -7,31 +7,33 @@ import { openModules, providerOf } from './tf-module';
 import { makePlan, refresh, type Plan } from './tf-plan';
 import { PROVIDER_SOURCE } from './tf-provider';
 import { problemsOf, scopesOf, type Env } from './tf-scope';
-import { lockedVersion, meets, pluginFile, readState, TERRAFORM_VERSION, type Reader, type StateResource, type TfState } from './tf-state';
+import { lockedVersion, meets, pluginFile, TERRAFORM_VERSION, type Reader, type StateResource, type TfState } from './tf-state';
+import { LOCAL, loadState, storeFor, type Settings, type Store } from './tf-backend';
+import { Stop, stop } from './tf-stop';
 import { brokenRules, variablesOf, type VarOption } from './tf-vars';
 
 /*
  * Engine stage E42 (docs/curriculum/CLD0_E42_TERRAFORM.md §5): a folder with .tf files, read the way every subcommand needs
  * it — its configuration, whether init has run, the variables' values, the state and the plan. The practice checks
  * (terraform-checks.ts) use the same code, so a check never judges a plan that terraform itself would not show. E43: with
- * the folders of the modules it calls (tf-module.ts).
+ * the folders of the modules it calls (tf-module.ts), and with its state on a server (tf-backend.ts).
  */
-/** What ends a command: the errors (and the warnings before them), with a remark of the simulation. */
-export class Stop { constructor(readonly diags: readonly Diag[], readonly note?: string) {} }
-export const stop = (summary: string, detail?: string): never => { throw new Stop([{ severity: 'error', summary, ...detail ? { detail } : {} }]); };
+export { Stop, stop };
 
 export interface WorkspaceIo {
   env: Readonly<Record<string, string>>; vars: readonly VarOption[];
   /** Reads a file of a state as the session's user. */
   read(s: FsState, name: string): { text: string } | { error: string };
   warn(diags: readonly Diag[]): void;
-  /** E43: module blocks and sensitive are simulated (the tf-state profile). */
+  /** E43: module blocks, sensitive and the http backend are simulated (the tf-state profile). */
   modules?: boolean;
+  /** For the practice checks: the state server answers without a password. */
+  trusted?: true;
 }
 export interface Planned { config: Config; vars: Map<string, Value>; state: TfState | null; plan: Plan }
 
 /** A saved plan: the configuration's files, the variables and the state it was made from, so applying it does the same actions. */
-export interface PlanFile { files: Record<string, string>; modules?: Record<string, { dir: string; files: Record<string, string> }>; read: Record<string, string>; vars: Record<string, Value>; state: TfState | null; plan: Plan }
+export interface PlanFile { backend?: Settings; files: Record<string, string>; modules?: Record<string, { dir: string; files: Record<string, string> }>; read: Record<string, string>; vars: Record<string, Value>; state: TfState | null; plan: Plan }
 const PLAN_HEAD = '（模擬環境的計畫檔。真正的計畫檔是壓縮檔，而且和 state 一樣含有明文的值，不要放進公開的 Git。）';
 /** How a plan file writes a value that only the apply can tell. */
 const LATER = '\u0000known after apply';
@@ -43,10 +45,16 @@ export class Workspace {
   readonly names: readonly string[];
   readonly used: Record<string, string> = {};
   readonly read: Reader;
+  /** Whether config has been read without an error (root). */
+  private sound = false;
+  private at?: Store;
+  private got?: ReturnType<typeof loadState>;
   constructor(private readonly s: FsState, private readonly io: WorkspaceIo) {
     this.names = childrenOf(s.nodes, s.cwd).filter(p => s.nodes.get(p)!.kind !== 'dir').map(baseName).sort();
     this.read = name => io.read(s, name);
   }
+  /** Reads a file of a later state. */
+  readAt(s: FsState, name: string) { return this.io.read(s, name); }
   readonly file: Scope['file'] = path => {
     const r = this.read(path);
     if ('text' in r) { this.used[path] = r.text; return r; }
@@ -56,11 +64,13 @@ export class Workspace {
 
   /** The folder's own files; load also reads the modules that init has installed. */
   root(): Config {
+    if (this.sound) return this.config!;
     const files = new Map<string, string>();
     for (const n of this.names.filter(isConfigFile)) { const r = this.read(n); files.set(n, 'text' in r ? r.text : stop('Failed to read file', `The file "${n}" could not be read.`)); }
     const { config, diags } = loadConfig(files, { modules: this.io.modules });
     this.config = config;
     this.check(diags);
+    this.sound = true;
     return config;
   }
   load(): Config {
@@ -83,7 +93,12 @@ export class Workspace {
   }
   /** Reports what is wrong with the configuration, whatever the variables' values are. */
   validate(c: Config) { this.check(problemsOf(c, this.file)); }
-  state(): TfState | null { const r = readState(this.read); if ('error' in r) throw new Stop([r.error]); return r.state; }
+  /** Where the state is kept; stops when terraform init has not set up what the files say now. */
+  store(): Store { return this.at ??= this.io.modules ? storeFor(this.root(), this.read, this.io.env, this.io.trusted) : LOCAL; }
+  use(store: Store) { this.at = store; }
+  /** The state, or what the server answered instead of giving it. */
+  fetch() { return this.got ??= loadState(this.s, this.store(), this.read); }
+  state(words = 'error loading state'): TfState | null { const r = this.fetch(); return 'failed' in r ? stop(`${words}: ${r.failed}`) : r.state; }
 
   /** The names before anything is planned. */
   private early(vars: Env['vars']): Env { return { vars, file: this.file, resource: () => undefined }; }

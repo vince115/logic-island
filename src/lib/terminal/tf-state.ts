@@ -30,8 +30,13 @@ interface Written { module?: string; type: string; name: string; instances: { at
 export function readState(read: Reader, name = STATE_FILE): { state: TfState | null } | { error: Diag } {
   const r = read(name);
   if ('error' in r) return r.error === 'ENOENT' ? { state: null } : { error: { severity: 'error', summary: 'Error loading state', detail: `cannot read ${name}` } };
+  return parseState(r.text, name);
+}
+/** A state's text; an empty one is no state (a state that has been moved to a server leaves an empty file). */
+export function parseState(text: string, name: string): { state: TfState | null } | { error: Diag } {
+  if (!text) return { state: null };
   try {
-    const j = JSON.parse(r.text), resources = j.resources.map((x: Written): StateResource =>
+    const j = JSON.parse(text), resources = j.resources.map((x: Written): StateResource =>
       ({ address: [x.module, x.type, x.name].filter(Boolean).join('.'), type: x.type, name: x.name, attrs: x.instances[0].attributes, dependencies: x.instances[0].dependencies ?? [], ...names('sensitive', x.instances[0].sensitive_attributes.map(p => p[0].value)) }));
     if (j.version !== 4 || typeof j.serial !== 'number' || typeof j.lineage !== 'string') throw new Error();
     const outputs = Object.entries(j.outputs as Record<string, { value: Value; sensitive?: boolean }>);
@@ -51,11 +56,12 @@ export function stateText(s: TfState): string {
     check_results: null,
   }, null, 2)}\n`;
 }
-/** A new state's lineage: an id that tells this state apart from any other (made from the machine and the folder, so a lesson replays the same). */
-export function newLineage(s: FsState): string {
-  const h = hexOf(`lineage/${s.cloud?.account}/${s.host}/${s.cwd}`);
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
-}
+/** An id in the form of a UUID, made from a text: a lesson replays the same. */
+export const idOf = (text: string) => { const h = hexOf(text); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20, 32)].join('-'); };
+/** A new state's lineage: an id that tells this state apart from any other (made from the machine and the folder, or the address on a server). */
+export const newLineage = (s: FsState, address = '') => idOf(`lineage/${s.cloud?.account}/${s.host}/${s.cwd}${address && `/${address}`}`);
+/** Whether a state holds nothing: no resources and no outputs. */
+export const isBare = (s: Pick<TfState, 'resources' | 'outputs'>) => !s.resources.length && !Object.keys(s.outputs).length;
 /** Whether the session's user may create or change a file of the folder. */
 export function writable(s: FsState, name: string): boolean {
   const path = resolvePath(s, name), node = s.nodes.get(path), parent = s.nodes.get(parentOf(path));
@@ -66,7 +72,7 @@ export const write = (s: FsState, files: readonly (readonly [string, string])[])
 export function saveState(s: FsState, before: TfState | null, after: Omit<TfState, 'serial' | 'lineage'>): FsState {
   const base = before ?? { serial: 0, lineage: newLineage(s), outputs: {}, resources: [] }, next = { ...base, sensitive: undefined, ...after };
   if (Object.values(next.outputs).some(hasUnknown)) throw new Error('a state holds only known values');
-  if (before ? stateText(next) === stateText(before) : !after.resources.length && !Object.keys(after.outputs).length) return s;
+  if (before ? stateText(next) === stateText(before) : isBare(after)) return s;
   return write(s, [...before ? [[`${STATE_FILE}.backup`, stateText(before)] as const] : [], [STATE_FILE, stateText({ ...next, serial: base.serial + 1 })]]);
 }
 

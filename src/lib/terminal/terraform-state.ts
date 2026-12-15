@@ -1,8 +1,10 @@
 import type { FsState } from './fs';
 import type { Diag } from './hcl-lex';
+import type { Config } from './tf-config';
 import { partsOf, placedResources } from './tf-graph';
 import { RESOURCES } from './tf-provider';
-import { STATE_FILE, stateText, saveState, writable, write, type StateResource, type TfState } from './tf-state';
+import { post, storeState, type Store } from './tf-backend';
+import { STATE_FILE, stateText, writable, write, type StateResource, type TfState } from './tf-state';
 import { Stop, stop, type Workspace } from './tf-workspace';
 
 /*
@@ -36,18 +38,33 @@ function addressOf(text: string, where?: string): Address {
 const inside = (address: string, module: string) => address.startsWith(`${module}.`);
 const matching = (s: TfState, a: Address) => s.resources.map(r => r.address).filter(x => isResource(a) ? x === a.address : inside(x, a.module)).sort();
 
-/** Saves a state that a command has changed; the one before goes into a file with the time in its name. */
-function save(s: FsState, old: TfState, resources: readonly StateResource[]): FsState {
+/** Saves a state that a command has changed; the one before goes into a file with the time in its name (a server keeps none). */
+function save(s: FsState, store: Store, old: TfState, resources: readonly StateResource[]): FsState {
+  if (store.type === 'http') return post(s, store, { ...old, resources }, old);
   const backup = `${STATE_FILE}.${s.clock?.now ?? 0}.backup`;
   for (const name of [STATE_FILE, backup]) if (!writable(s, name)) stop('Failed to save state', `open ${name}: permission denied`);
   return write(s, [[backup, stateText(old)], [STATE_FILE, stateText({ ...old, resources, serial: old.serial + 1 })]]);
 }
 
-export function stateCommand(s: FsState, w: Workspace, command: typeof STATE_COMMANDS[number], args: readonly string[], dry: boolean, io: Printer): Outcome {
-  const done = (status: number, state = s): Outcome => ({ state, status }), error = (summary: string, detail: string): Diag => ({ severity: 'error', summary, detail });
+/** Runs with the state's lock held: terraform.ts. */
+export type Holding = (operation: string, run: (s: FsState) => Outcome) => Outcome;
+const loading = (why: string) => [...`Error loading the state: ${why}`.split('\n'), '', 'Please ensure that your Terraform state exists and that you\'ve', 'configured it properly. You can use the "-state" flag to point', 'Terraform at another state file.'];
+
+export function stateCommand(s0: FsState, w: Workspace, command: typeof STATE_COMMANDS[number], args: readonly string[], dry: boolean, io: Printer, holding: Holding): Outcome {
   if (command === 'mv' && args.length !== 2) stop('Required argument missing', 'Exactly two arguments expected: the source and destination addresses.');
   if (command === 'rm' && !args.length) stop('Required argument missing', 'At least one address is required.');
-  const state = w.state();
+  const failed = (why: string): Outcome => { loading(why).forEach(io.err); return { state: s0, status: 1 }; }, writes = command === 'mv' || command === 'rm';
+  try { w.store(); } catch (e) {
+    if (!writes || !(e instanceof Stop) || e.diags.length !== 1 || e.diags[0].at) throw e;
+    return failed([e.diags[0].summary, e.diags[0].detail].filter(Boolean).join(': ')); // these two put every error of the backend into their own words
+  }
+  const got = w.fetch();
+  if ('failed' in got) return failed(got.failed);
+  return writes ? holding(`state-${command}`, s => run(s, w, command, args, dry, io)) : run(s0, w, command, args, dry, io);
+}
+function run(s: FsState, w: Workspace, command: typeof STATE_COMMANDS[number], args: readonly string[], dry: boolean, io: Printer): Outcome {
+  const done = (status: number, state = s): Outcome => ({ state, status }), error = (summary: string, detail: string): Diag => ({ severity: 'error', summary, detail });
+  const state = w.state(), store = w.store();
   if (command === 'pull') { if (state) stateText(state).split('\n').forEach(io.out); return done(0); } // the file's text and one more line end
   if (!state) { NO_STATE.forEach(io.err); return done(1); }
   switch (command) {
@@ -66,15 +83,15 @@ export function stateCommand(s: FsState, w: Workspace, command: typeof STATE_COM
       gone.forEach(a => io.out(`${dry ? 'Would remove' : 'Removed'} ${a}`));
       if (dry) { if (!gone.length) io.out('Would have removed nothing.'); return done(0); }
       if (!gone.length) stop('Invalid target address', 'No matching objects found. To view the available instances, use "terraform state list". Please modify the address to reference a specific instance.');
-      const next = save(s, state, state.resources.filter(r => !what.has(r.address)));
+      const next = save(s, store, state, state.resources.filter(r => !what.has(r.address)));
       io.out(`Successfully removed ${gone.length} resource instance(s).`);
       return done(0, next);
     }
-    default: return move(s, state, addressOf(args[0]), addressOf(args[1]), dry, io, done, error);
+    default: return move(s, store, state, addressOf(args[0]), addressOf(args[1]), dry, io, done, error);
   }
 }
 
-function move(s: FsState, state: TfState, from: Address, to: Address, dry: boolean, io: Printer, done: (status: number, state?: FsState) => Outcome, error: (summary: string, detail: string) => Diag): Outcome {
+function move(s: FsState, store: Store, state: TfState, from: Address, to: Address, dry: boolean, io: Printer, done: (status: number, state?: FsState) => Outcome, error: (summary: string, detail: string) => Diag): Outcome {
   const sources = matching(state, from), cannot = `Cannot move ${from.address}`;
   if (!sources.length) stop('Invalid source address', `${cannot}: does not match anything in the current state.`);
   if (!isResource(from) && isResource(to)) stop('Invalid target address', `${cannot} to ${to.address}: the target must also be a module.`);
@@ -92,7 +109,7 @@ function move(s: FsState, state: TfState, from: Address, to: Address, dry: boole
   io.out(`${dry ? 'Would move' : 'Move'} "${from.address}" to "${to.address}"`);
   if (dry) return done(0);
   const moved = new Set(sources), named = (address: string) => { const { type, name } = partsOf(address); return { address, type, name }; };
-  const next = save(s, state, state.resources.map(r => ({
+  const next = save(s, store, state, state.resources.map(r => ({
     ...r, ...moved.has(r.address) ? named(to.address + r.address.slice(from.address.length)) : {},
     dependencies: r.dependencies.some(d => moved.has(d)) ? [] : r.dependencies, // Terraform drops them, and the next apply writes them again
   })));
@@ -108,27 +125,30 @@ function resourceAddress(text: string, io: Printer) {
   } catch (e) { ['For information on valid syntax, see:', 'https://developer.hashicorp.com/terraform/cli/state/resource-addressing'].forEach(io.out); throw e; }
 }
 /** terraform import: an object that the account already has becomes the resource of an address. */
-export function importCommand(s: FsState, w: Workspace, args: readonly string[], io: Printer): Outcome {
+export function importCommand(s0: FsState, w: Workspace, args: readonly string[], io: Printer, holding: Holding): Outcome {
   if (args.length !== 2) stop('Wrong number of arguments', 'The import command expects two arguments: ADDR and ID.');
   const [text, id] = args, a = resourceAddress(text, io);
   const c = w.root();
-  if (!c.files.size) stop('No Terraform configuration files', `The directory ${s.cwd} does not contain any Terraform configuration files (.tf or .tf.json). To specify a different configuration directory, use the -config="..." command line option.`);
+  if (!c.files.size) stop('No Terraform configuration files', `The directory ${s0.cwd} does not contain any Terraform configuration files (.tf or .tf.json). To specify a different configuration directory, use the -config="..." command line option.`);
   const config = w.load(), at = placedResources(config).get(a.address);
   if (a.module && !config.modules?.has(a.module.split('.').slice(1).join('.'))) stop('Import to non-existent module', `${a.module} is not defined in the configuration. Please add configuration for this module before importing into it.`);
   if (!at) {
     [`Error: resource address "${a.address}" does not exist in the configuration.`, '', `Before importing this resource, please create its configuration in ${a.module ?? 'the root module'}. For example:`, '', `resource "${a.type}" "${a.name}" {`, '  # (resource arguments)', '}', ''].forEach(io.err);
-    return { state: s, status: 1 };
+    return { state: s0, status: 1 };
   }
+  return holding('OperationTypeInvalid', s => bring(s, w, config, a, id, io));
+}
+function bring(s: FsState, w: Workspace, config: Config, a: ReturnType<typeof resourceAddress>, id: string, io: Printer): Outcome {
   w.ready(config);
-  const state = w.state();
+  const state = w.state(), store = w.store();
   if (state?.resources.some(r => r.address === a.address)) stop('Resource already managed by Terraform', `Terraform is already managing a remote object for ${a.address}. To import to this address you must first remove the existing object from the state.`);
   [`Importing from ID "${id}"...`, 'Import prepared!'].forEach(l => io.out(`${a.address}: ${l}`));
   io.out(`  Prepared ${a.type} for import`);
   io.out(`${a.address}: Refreshing state... [id=${id}]`);
   const attrs = RESOURCES[a.type].read(s, { id });
   if (!attrs) return stop('Cannot import non-existent remote object', `While attempting to import an existing object to "${a.address}", the provider detected that no object exists with the given id. Only pre-existing objects can be imported; check that the id is correct and that it is associated with the provider's configured region or endpoint, or use "terraform apply" to create a new remote object for this resource.`);
-  for (const name of [STATE_FILE, `${STATE_FILE}.backup`]) if (!writable(s, name)) stop('Failed to save state', `open ${name}: permission denied`);
-  const next = saveState(s, state, { outputs: state?.outputs ?? {}, ...state?.sensitive ? { sensitive: state.sensitive } : {}, resources: [...state?.resources ?? [], { address: a.address, type: a.type, name: a.name, attrs, dependencies: [] }] });
+  if (store.type === 'local') for (const name of [STATE_FILE, `${STATE_FILE}.backup`]) if (!writable(s, name)) stop('Failed to save state', `open ${name}: permission denied`);
+  const next = storeState(s, store, state, { outputs: state?.outputs ?? {}, ...state?.sensitive ? { sensitive: state.sensitive } : {}, resources: [...state?.resources ?? [], { address: a.address, type: a.type, name: a.name, attrs, dependencies: [] }] });
   ['', 'Import successful!', '', 'The resources that were imported are shown above. These resources are now in', 'your Terraform state and will henceforth be managed by Terraform.', ''].forEach(io.out);
   return { state: next, status: 0 };
 }
