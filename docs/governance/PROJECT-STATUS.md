@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `14a1442f`（448／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `19c469a4`（449／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -22,8 +22,8 @@
 | AI 人工智慧群島（AI） | 160 | 90 | 70 | 56.3% | OPS09–OPS12 需 pipeline-diagram；LLM04 的先修 DL18 已合併；OPS15 需 LLM20（D-27）；GEN16 與 AG01 需 LLM10 |
 | 數位設計群島（Design） | 56 | 56 | 0 | 100% | —（2026-12-14 結案；限制見 §2.1） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
-| 系統與雲端工程群島（SYS） | 89 | 87 | 2 | 97.8% | CLD14 還缺 RTO 欄位；CLD15 還缺 E44（規格已審） |
-| **合計** | **520** | **448** | **72** | **86.2%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
+| 系統與雲端工程群島（SYS） | 89 | 88 | 1 | 98.9% | CLD15 還缺 E44（規格已審） |
+| **合計** | **520** | **449** | **71** | **86.3%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
 
 ### 島嶼數的計法
 
@@ -49,7 +49,7 @@
 | Design | 設計系統（DSY） | 12／12 | 0 | 全島完成 |
 | Web | 網頁基礎（WEB）15、前端開發（FE）15、響應式設計（RWD）12、行動應用（MOB）13 | 全部完成 | 0 | 全島完成 |
 | SYS | Linux（LNX）15、Docker（DKR）15、網路與伺服器（SRV）14、CI/CD（CICD）15、Kubernetes（KUB）15 | 全部完成 | 0 | 全島完成 |
-| SYS | 雲端基礎設施（CLD） | 13／15 | CLD14、CLD15（2） | CLD11（#274）、CLD12、CLD13（#280）已發布；RTO 欄位與 E44（`tf-network`，CLD15 用）未做；路線 M（雲端與 DevOps 基礎，48 堂）已全部開放 |
+| SYS | 雲端基礎設施（CLD） | 14／15 | CLD15（1） | CLD11（#274）、CLD12、CLD13（#280）、CLD14（#283）已發布；E44（`tf-network`，CLD15 用）未做；路線 M（雲端與 DevOps 基礎，48 堂）已全部開放 |
 
 學習路線：可完整學完 6／12 條（APCS／資訊科學基礎、軟體工程、網路與系統、企業資訊系統、前端工程、全端部署）。尚未完成的課號與阻礙以 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md)〈島嶼狀態〉與〈能力缺口〉為準（產生的，`--check` 通過）。
 
@@ -200,9 +200,11 @@
 | #275 | 治理：442 堂 | 442 | `ab71114` | success | 停用 | —（只有文件） |
 | #276 | ISLAND-COVERS：29 張島嶼封面、卡片版面 | 442 | `8c8c48a` | success | 停用 | 46 次造訪，0 缺檔；正式站驗收通過（29／29，Chromium）；E2E 3,052，1 失敗（TEST-COVERAGE §4） |
 | #277 | DL19、DL20（批次 133）；`dl-python` 分組 | 444 | `31618eb` | success | 停用 | Cloudflare API 故障（10013），第四次才部署成功；49 次造訪，0 缺檔；正式站驗收通過（Chromium）；E2E 3,072，同一項失敗 |
-| #279 | FRAME-EGRESS：預覽的沙盒（P1-44） | 444 | `2f88fc3` | success | 停用 | 53 次造訪，0 缺檔；95 堂網頁課的頁面都有新規則；E2E 3,099 |
+| #279 | FRAME-EGRESS：預覽的沙盒（P1-44） | 444 | `2f88fc3` | success | 停用 | 53 次造訪，0 缺檔；95 堂網頁課的頁面都有新規則；正式站隔離實測 35 項通過（Chromium、WebKit 桌機與手機，Firefox 桌機）；E2E 3,099 |
 | #280 | CLD12、CLD13（批次 132） | 446 | `7254715` | success | 停用 | 部署後檢查通過；E2E 3,107 |
-| #281 | DL21、DL22（批次 134） | 448 | `14a1442` | success | 停用 | 46 次造訪，0 缺檔；部署後檢查通過；E2E 3,127 |
+| #281 | DL21、DL22（批次 134） | 448 | `14a1442` | success | 停用 | 46 次造訪，0 缺檔；部署後檢查通過；E2E 3,127；正式站驗收通過（Chromium） |
+| #282 | PREVIEW-MOVE：預覽位移有門檻（22 px） | 448 | `7f70e31` | success | 停用 | 46 次造訪，0 缺檔；部署後檢查通過；E2E 3,137，2 失敗（同一項測試的桌機與手機，TEST-COVERAGE §4） |
+| #283 | CLD14（批次 136） | 449 | `19c469a` | success | 停用 | @283@ |
 
 #250 起的 E2E 欄只算真正通過的項目；每次另有 321 項略過，到 #267 為止每次還有 12 項預期失敗（#268 修正）；非預期失敗除了表中寫明的都是 0（[TEST-COVERAGE](TEST-COVERAGE.md) §3.1、§4）。
 

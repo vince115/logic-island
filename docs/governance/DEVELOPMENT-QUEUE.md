@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `14a1442f`（448／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `19c469a4`（449／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -54,8 +54,8 @@
 | DL-6b | AI／DL | P1 | DL21、DL22（批次 134）：檢查點與診斷兩個探索器 | DL-6a | v2 fork | **完成**（#281）。第一輪真正的 PyTorch 抓到一題參考解答的錯（兩個最佳化器共用動量），已修正 |
 | DL-6c | AI／DL | P1 | DL23、DL24（批次 135）：熱圖與批次服務兩個探索器，活動 `inference-queue` 對應藍圖的 `deployment-simulator`。量時間的程式要有足夠差距才印是非，否則不計時 | DL-6b | v2 fork | 規格已審，進行中 |
 | CLD-5 | SYS／CLD | P1 | E43a（#269）、E43b（#271）各 +0，之後 CLD11（+1）。CLD11 的合併條件：一題鎖可以解、一題不該解；解鎖與搬移之後按「重設」的測試；長輸出在 320–390 px、200% 文字與鍵盤操作 | CLD-4 | v2 | 引擎**已上線**；CLD11（#274）**已合併**（442 堂） |
-| CLD-6 | SYS／CLD | P1 | CLD12、CLD13（+2，批次 132；成本計算用 case-analysis，不和 LLM06 共用）→ CLD14 連同 RTO 欄位與「選方案」（+1）→ E44 `tf-network`（+0）→ CLD15（+1）→ SYS 區結案。E44 是課綱「以 Terraform 描述一個三層式架構」所需，只做 CLD15 用到的資源，規格先審再動工 | CLD11 | v2 | CLD12、CLD13（#280）**完成**；CLD14 用批次 136；E44 規格已審（六種資源，負載平衡器不轉送流量），在 CLD14 之後實作 |
-| PREVIEW-MOVE | Platform／UX | P1 | 修好載入時累計位移超過 22 px 的 7 組，再讓測試開始擋（TEST-COVERAGE §3.3）。原因是 Linux 的字型較寬。先改排版的根因，剩下的才預留高度；不用固定高度、大量留白、縮小文字或隱藏內容；記錄 Linux 與 macOS 的位移與多出的空白，Windows、Android 標未驗證。期限 2026-12-22 | CLICK-LOST-B | v2 | 進行中 |
+| CLD-6 | SYS／CLD | P1 | CLD12、CLD13（+2，批次 132；成本計算用 case-analysis，不和 LLM06 共用）→ CLD14 連同 RTO 欄位與「選方案」（+1）→ E44 `tf-network`（+0）→ CLD15（+1）→ SYS 區結案。E44 是課綱「以 Terraform 描述一個三層式架構」所需，只做 CLD15 用到的資源，規格先審再動工 | CLD11 | v2 | CLD12、CLD13（#280）、CLD14（#283，批次 136）**完成**；E44 規格已審（六種資源，負載平衡器不轉送流量），進行中 |
+| PREVIEW-MOVE | Platform／UX | P1 | 修好載入時累計位移超過 22 px 的 7 組，再讓測試開始擋（TEST-COVERAGE §3.3）。原因是 Linux 的字型較寬。先改排版的根因，剩下的才預留高度；不用固定高度、大量留白、縮小文字或隱藏內容；記錄 Linux 與 macOS 的位移與多出的空白，Windows、Android 標未驗證。期限 2026-12-22 | CLICK-LOST-B | v2 | **完成**（#282）。GitHub 的 Linux：190 頁裡 188 頁 0 px，兩頁各 1 px（修正前最多 54）。窄手機上 4 個預覽多留 24–45 px 空白，已知的取捨 |
 | FRAME-EGRESS | Web／安全 | **P1** | P1-44，使用者 2026-12-16 提前到 CLD12 之前。CSP 放在第一個其他內容之前；有預覽的課程頁加 `frame-src data:`。必要驗收：開頭的指令稿、框架自行導航、自製頁面與衍生文件都不能向外要求；既有隔離契約不變；Chromium、Firefox、WebKit 實測；1,035 份既有預覽的內容與功能相容。WebRTC 沒有瀏覽器支援的擋法，另外評估風險並留在已知限制，不寫成「已禁止所有對外連線」。確認學生程式拿得到本站資料就立即回報並提出暫停方案 | WEBKIT-PREVIEW | v2 | **完成**（#279）。合併前在 Chromium、Firefox、WebKit 各自實測；開頭的指令稿、自行導航與衍生文件都送不出去。**WebRTC 仍送得出學生程式自己的文字**（三種瀏覽器都是），讀不到本站資料；是否加提醒由使用者決定 |
 | DEVOPS-LAZY | Platform／效能 | P1 | DevOps 探索器只在用到的課下載，每一堂初始 JS 308 → 259 KB；同時修正 FE15 的請求測試 | TERMINAL-LAZY | md2-engine | #270 修正後**已合併**（`037c47c`）：`next start` 重跑 338 項全部通過。上線後補量一般課與 DevOps 課、終端機課首次操作的時間，寫進 TESTING_STATUS |
 | HOME-FIRST-FRAME | 3D 地圖 | P1 | 首頁地圖畫第一張時頁面停住，按下的連結要等（M6 Mac 第一次造訪 0.9–1.4 秒；Windows 與手機沒有量）。只改畫布外殼：先在背景編譯著色器。必須附該 SHA 的 Mac GPU 紀錄、畫面逐像素相同、消除 WebGL 錯誤而不是過濾；測試上限維持 5 秒 | DEVOPS-LAZY | md2-engine | 進行中 |
@@ -72,7 +72,7 @@
 各線之後的順序：
 
 - **SA**：LOAD-PRESS（按住「載入中」下方的按鈕時內容剛好到，那一下會掉；同一個 PR 修正 DevOps 的測試，+0）→ HOME-FIRST-FRAME → OPS-ENGINES（OPS06–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。TERMINAL-PREFETCH（終端機還沒準備好時，側欄先不預先下載其他課；慢速網路下快約 1.5 秒）在 OPS06 開始後用等 CI 的空檔做，不排在課程之前。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
-- **UX**：PREVIEW-MOVE → CLD14 → E44 → CLD15 → SYS 區結案驗收。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
+- **UX**：E44，並行修正 49 堂舊課被拉寬的單選鈕與勾選框（+0） → CLD15 → SYS 區結案驗收。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
 - **ML**：DL-6c（DL23、DL24）→ DL25（同時或之前把 `dl-python` 再分一組）→ 深度學習島結案。DL18 已合併，LLM04 的先修已滿足。整合順序由 Coordinator 依依賴安排。路線見 [PLAN-90](PLAN-90.md)。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
