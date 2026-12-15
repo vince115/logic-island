@@ -379,7 +379,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
-### CLD-6（一）：CLD14 備份與災難復原（批次 135，448 → 449）
+### CLD-6（一）：CLD14 備份與災難復原（批次 136，448 → 449）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
 - 分支與 worktree：`cld/6a-recovery`，worktree `dsy`。課數 **＋1**：雲端基礎設施島 14／15，系統與雲端工程群島 88／89。
