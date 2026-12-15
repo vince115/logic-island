@@ -224,7 +224,7 @@ describe('the page\'s regularization', () => {
   const x = curriculum.contents.DL09!.ml!.explorers.find(e => e.id === 'dl09-x-few') as TrainingExplorer, rows = examplesOf(curriculum.contents.DL09!.ml!.datasets.find(d => d.id === x.dataset)!, x).slice(0, 30), start = drawNet(shapeOfRows(['a', 'b'], [8], 'tanh'), 'xavier', 1);
   const spec = { rate: 0.3, batch: rows.length, epochs: 60, seed: 1 }, next = mulberry32(5), kept = rows.map(() => drawKept(start, 0.4, next)), flat = (g: ReturnType<typeof meanGradient>) => g.weights.flatMap((l, k) => [...l.flat(), ...g.bias[k]]);
   const tables = [0, 1, 2].map(() => Array.from({ length: 5 }, () => Array.from({ length: 3 }, (_, j) => (next() - 0.4) * 10 ** j)));
-  const told = { start: start.layers.map(l => [l.weights, l.bias]), data: rows, kept: kept.map(k => k[0]), decayed: train(start, rows, 'entropy', { ...spec, decay: 0.02 }).losses, plain: train(start, rows, 'entropy', spec).losses, dropped: flat(droppedGradient(start, rows, 'entropy', 0.4, kept)), whole: flat(meanGradient(start, rows, 'entropy')),
+  const told = { start: start.layers.map(l => [l.weights, l.bias]), data: rows, kept: kept.map(k => k[0]), decayed: train(start, rows, 'entropy', { ...spec, decay: 0.02 }).losses, plain: train(start, rows, 'entropy', spec).losses, frozen: train(start, rows, 'entropy', { ...spec, frozen: 1, decay: 0.02, clip: 0.05 }).losses, dropped: flat(droppedGradient(start, rows, 'entropy', 0.4, kept)), whole: flat(meanGradient(start, rows, 'entropy')),
     tables, ...Object.fromEntries((['columns', 'rows'] as NormWay[]).map(way => [way, normalized(tables[0], way, 1.5, -0.5).out])), keeps: tables.reduce(afterBatch, atStart(3)).flatMap(s => [s.mean, s.variance]), later: byKept(tables[0][0], tables.reduce(afterBatch, atStart(3))) };
   deep('is torch\'s: weight decay, dropout by the same masks, batch norm and layer norm; and each slip is told', async () => {
     expect(await run(`import json
@@ -245,6 +245,29 @@ for k in range(61):
     losses.append(loss.item())
     sgd.zero_grad(); loss.backward(); sgd.step()
 print("decay", same(losses, page["decayed"]), same(losses, page["plain"]))
+# A frozen first layer is neither counted in the length the gradient is cut to nor decayed; each slip does one of the two.
+# The cut is written out: clip_grad_norm_ adds 1e-6 to the length, the page does not.
+for slip in (None, "counted", "decayed"):
+    net, losses = network(), []
+    if slip is None:
+        net[0].requires_grad_(False)
+    sgd = torch.optim.SGD(net.parameters(), lr=0.3, weight_decay=0.02)
+    for k in range(61):
+        loss = loss_of(net(X), y)
+        losses.append(loss.item())
+        sgd.zero_grad(); loss.backward()
+        if slip == "decayed":
+            for p in net[0].parameters():
+                p.grad = torch.zeros_like(p)
+        learns = [p for p in net.parameters() if p.grad is not None]
+        length = sum((p.grad ** 2).sum().item() for p in learns) ** 0.5
+        for p in learns:
+            p.grad = p.grad * min(1.0, 0.05 / length)
+        if slip == "counted":
+            for p in net[0].parameters():
+                p.grad = None
+        sgd.step()
+    print("frozen", same(losses, page["frozen"]))
 net = network()
 mask = f64([[1.0 if k else 0.0 for k in row] for row in page["kept"]])
 loss_of(net[2](net[1](net[0](X)) * mask / (1 - 0.4)), y).backward()
@@ -264,7 +287,7 @@ for batch in page["tables"]:
 keeps = [v for pair in zip(layer.running_mean.tolist(), layer.running_var.tolist()) for v in pair]
 layer.eval()
 print("kept", same(keeps, page["keeps"]), same(layer(rows[:1]).tolist()[0], page["later"]))
-`)).toBe('decay True False\ndropout True False\ncolumns True False\nrows True False\nkept True True\n');
+`)).toBe('decay True False\nfrozen True\nfrozen False\nfrozen False\ndropout True False\ncolumns True False\nrows True False\nkept True True\n');
   }, PROGRAM_MS);
 });
 

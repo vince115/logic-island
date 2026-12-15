@@ -155,9 +155,13 @@ export interface TrainSpec {
   dropout?: number;
   /** Stops when the validation loss has not been below its lowest for this many passes. */
   patience?: number;
+  /** The first so many layers keep their weights and biases: transfer learning (DL6A_TRANSFER_WINDOWS_ENGINE.md). */
+  frozen?: number;
 }
 export const MOST_DROPOUT = 0.8;
-export const trainProblems = (s: TrainSpec, rows: number): string[] => [
+/** `layers`: how many the network has, where it is known. */
+export const trainProblems = (s: TrainSpec, rows: number, layers = MAX_DEPTH): string[] => [
+  ...s.frozen === undefined || Number.isInteger(s.frozen) && s.frozen >= 0 && s.frozen < layers ? [] : ['the frozen layers leave a layer that learns'],
   ...s.rate > 0 && Number.isFinite(s.rate) ? [] : ['the learning rate is above 0'],
   ...Number.isInteger(s.batch) && s.batch >= 1 && s.batch <= rows ? [] : [`a batch has 1…${rows} rows`],
   ...Number.isInteger(s.epochs) && s.epochs >= 1 && s.epochs <= MAX_EPOCHS ? [] : [`1…${MAX_EPOCHS} passes`],
@@ -165,11 +169,14 @@ export const trainProblems = (s: TrainSpec, rows: number): string[] => [
   ...s.decay === undefined || s.decay >= 0 && s.decay <= 1 ? [] : ['a weight decay is 0…1'],
   ...s.dropout === undefined || s.dropout >= 0 && s.dropout <= MOST_DROPOUT ? [] : [`dropout is 0…${MOST_DROPOUT}`],
   ...s.patience === undefined || Number.isInteger(s.patience) && s.patience >= 1 && s.patience <= s.epochs ? [] : ['the patience is a pass or more, and no longer than the training']];
+/** No slope in the first `frozen` layers: what torch has after requires_grad_(False), whose gradients are neither cut nor decayed. */
+const thawed = (g: Gradient, frozen: number): Gradient => frozen ? { weights: g.weights.map((l, k) => k < frozen ? l.map(r => r.map(() => 0)) : l), bias: g.bias.map((l, k) => k < frozen ? l.map(() => 0) : l) } : g;
 /** A training that can stop and go on: the page runs a few passes at a time. `losses[k]` is over every row, after k passes; `held[k]` over the validation rows, which no step is taken on (none: empty). `best`: the network after the pass with the lowest validation loss so far, the first of equals (no validation rows: the start). */
 export interface Training { net: NetSpec; losses: number[]; held: number[]; best: { net: NetSpec; pass: number }; diverged: boolean; /** The patience ran out. */ early: boolean; done: boolean; go: (passes: number) => void }
 export function training(start: NetSpec, rows: readonly Example[], loss: Loss, spec: TrainSpec, held: readonly Example[] = []): Training {
   // Dropout draws from a generator of its own: the batches are the same with it and without.
-  const next = mulberry32(spec.seed), drop = mulberry32((spec.seed ^ 0x5bd1e995) >>> 0), { dropout = 0, decay = 0 } = spec, n = rows.length, first = meanLoss(start, rows, loss), limit = OUT_OF_CONTROL * (1 + first);
+  const next = mulberry32(spec.seed), drop = mulberry32((spec.seed ^ 0x5bd1e995) >>> 0), { dropout = 0, decay = 0, frozen = 0 } = spec, n = rows.length, first = meanLoss(start, rows, loss), limit = OUT_OF_CONTROL * (1 + first);
+  if (!(frozen < start.layers.length)) throw new Error('the frozen layers leave a layer that learns');
   const order = rows.map((_, i) => i);
   const t: Training = { net: start, losses: [first], held: held.length ? [meanLoss(start, held, loss)] : [], best: { net: start, pass: 0 }, diverged: false, early: false, done: false, go(passes) {
     for (let p = 0; p < passes && !t.done; p++) {
@@ -177,8 +184,8 @@ export function training(start: NetSpec, rows: readonly Example[], loss: Loss, s
       if (spec.batch < n) for (let i = n - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
       for (let from = 0; from < n; from += spec.batch) {
         const part = order.slice(from, from + spec.batch).map(i => rows[i]), net = t.net;
-        const g = dropout ? droppedGradient(net, part, loss, dropout, part.map(() => drawKept(net, dropout, drop))) : meanGradient(net, part, loss), cut = spec.clip === undefined ? g : clipped(g, spec.clip);
-        t.net = updated(net, decay ? withDecay(cut, net, decay) : cut, spec.rate);
+        const g = thawed(dropout ? droppedGradient(net, part, loss, dropout, part.map(() => drawKept(net, dropout, drop))) : meanGradient(net, part, loss), frozen), cut = spec.clip === undefined ? g : clipped(g, spec.clip);
+        t.net = updated(net, decay ? thawed(withDecay(cut, net, decay), frozen) : cut, spec.rate);
       }
       const now = meanLoss(t.net, rows, loss);
       if (held.length) { const v = meanLoss(t.net, held, loss), pass = t.held.length; t.held.push(v); if (v < t.held[t.best.pass]) t.best = { net: t.net, pass }; t.early = spec.patience !== undefined && pass - t.best.pass >= spec.patience; }
