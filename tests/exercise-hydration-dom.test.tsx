@@ -3,7 +3,7 @@ import { act, type ReactElement } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DevopsExerciseBox } from '@/components/curriculum/devops-explorer';
+import { DevopsExerciseBox } from '@/components/curriculum/devops-exercise';
 import { ErBuilder } from '@/components/curriculum/er-builder';
 import { EXERCISE_LOADING, LOADING_BAR, QUIZ_LOADING } from '@/components/curriculum/hydration-gate';
 import { LlmExerciseBox } from '@/components/curriculum/llm-explorer';

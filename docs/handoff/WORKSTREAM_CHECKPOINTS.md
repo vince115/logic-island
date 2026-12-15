@@ -285,12 +285,25 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 - 負責 Session：SA 線（side session）；由 coordinator 合併。
 - 分支與 worktree：`fix/terminal-lazy`，2026-12-15 同步 main `718b2aec`（435 堂），worktree `part-failure`。課數 **＋0**，沒有改任何課程內容。
+- **已合併並上線**：#265，main `09428dec`（2026-12-15）。正式站的結果在 TESTING_STATUS〈TERMINAL-LAZY〉。
 - 共用檔案：`database-lesson.tsx`、`code.tsx`、`visualizations.tsx`、`part-boundary.tsx`、`hydration-gate.tsx`、`terminal-lesson.tsx`、`schema.ts`（常數移到 `page-values.ts` 並照樣轉出）、`tool-lab-page.tsx`、`terminal-lab.tsx`。新增 `part-alone.tsx`、`terminal-lazy.tsx`、`terminal-view.tsx`、`terminal-lab-lazy.tsx`、`page-values.ts`、`src/lib/terminal/tree.ts`。
 - 其他工作線要注意：
   - 課程頁的瀏覽器元件需要 `schema.ts` 的常數時，放進 `page-values.ts` 再從那裡拿；直接從 `schema.ts` 拿值會把所有引擎帶回每一堂課，單元測試會失敗。
   - 很大的部分可以用 `alone(dynamic(…), { words, height })` 加上載入提示；`height` 不要超過那個部分本身的高度。
   - 實驗頁用 `part-alone.tsx` 的 `aloneWith()` 和自己的樣式，不要引入 `part-boundary.tsx` 或 `hydration-gate.tsx`。
-- 下一步：P0（`devops-explorer` 改成按需載入），之後是 OPS06–OPS14 與 LLM04–LLM09（方案 A）。另列後續 TERMINAL-PREFETCH（KNOWN_ISSUES）。
+- 下一步：見下面的 P0。
+
+### P0：DevOps 探索器只在用到的課下載
+
+- 負責 Session：SA 線（side session）；由 coordinator 合併。
+- 分支與 worktree：`perf/devops-lazy`，2026-12-15 同步 main `c018246f`（441 堂），worktree `part-failure`。課數 **＋0**，沒有改任何課程內容。規格在 [OPS5_ENGINES](../curriculum/OPS5_ENGINES.md) 的 P0。
+- 共用檔案：`devops-lesson.tsx`（改從 `devops-lazy.tsx` 拿元件）、`e2e/terminal-files.spec.ts`（也檢查 DevOps 的檔案，並改了讀頁面與等待的方法）、`tests/terminal-lazy.test.ts`（共用的函式搬到 `tests/support/client-parts.ts`）。`devops-explorer.tsx` 拆成 `deployment-history.tsx`、`rollout-simulator.tsx` 與 `devops-exercise.tsx`，新增 `devops-lazy.tsx`。部署模擬的三個函式從 `src/lib/devops/check.ts` 搬到 `rollout-check.ts`（`check.ts` 照樣轉出）。
+- 其他工作線要注意：
+  - 新的 DevOps 探索器（D2a、D7–D9）在 `devops-lazy.tsx` 加一行，不要從 `devops-lesson.tsx` 直接引入；`tests/devops-lazy.test.ts` 會擋下。探索器也不要引入 `check.ts`，它檢查每一個階段，會和練習框的那一份重複。
+  - 元件改成按需載入時，它的樣式檔會排到最後，和課程頁同權重的規則會改成它贏。在 `*-lazy.tsx` 裡先引入那個樣式檔，再引入 `part-boundary`，先後就和原來一樣。
+  - 寫 E2E 時不要用 `networkidle` 代表「頁面要完了」：慢的機器上它可能在頁面的程式開始前就發生，之後立刻回傳。`terminal-files.spec.ts` 的 `settled` 是自己數請求。
+  - 先取的網址在兩種建置不同：靜態輸出是 `/x/__next.….__PAGE__.txt`，`next start` 是 `/x`。要認出先取，看請求的 `next-router-segment-prefetch` 標頭。看請求的 E2E 兩種建置都要跑，main 的完整 E2E 用的是 `next start`，PR 的 gates 不跑瀏覽器測試。
+- 下一步（coordinator 2026-12-15 決定）：首頁地圖的停頓（「AI 群島入口」按下後沒有反應的原因：地圖畫第一張時頁面停下來等顯示卡）→ OPS06，等 CI 的空檔做 TERMINAL-PREFETCH → OPS07–OPS14 → LLM04–LLM09（方案 A）。
 
 ### CLICK-LOST-B：網頁課程的預覽先留好高度
 

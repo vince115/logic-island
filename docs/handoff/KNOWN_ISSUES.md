@@ -74,9 +74,10 @@
   - （2026-12-15，同上，**既有，未修正**）Next.js 模型面板的「重新載入」按鈕沒有框線與底色，任何字級都像一般文字（FE10、FE11、FE15）。
   - **已由 FE-NARROW 修正**（`fix/fe-narrow`，PR 待合併）只有桌機 Firefox 的 8 堂：F05、F06、F19、A01、SA16、AIF01 寬 95 px，DB19、CLD07 寬 23 px。原因是同一個：Firefox 的滑桿預設寬度跟著文字變大，而 `globals.css` 只有滑桿沒有寫 `min-width: 0`。CI 只用 Chromium 跑，看不到這個問題；結果以本機的 Playwright Firefox 為準，安裝版的 Firefox 沒有測（TESTING_STATUS〈FE-NARROW〉）。
 - （2026-12-15，PART-FAILURE 測試時發現，**已修正**，`fix/mob13-tables`，PR 待合併）`e2e/text-tables.spec.ts` 的 MOB13 有時失敗，表格還沒有檢查就中止。是**測試工具的問題**，網站沒有錯：Playwright 的 `page.addStyleTag` 等待期間，頁面上任何一則提到 Content Security Policy 的主控台錯誤都會讓它中止，而 MOB13 的範例刻意印出這種訊息。測試改用 `e2e/browser-input.ts` 的 `addStyle`（TESTING_STATUS〈課文的表格〉）。
-- **每一堂課都會下載整個終端機引擎，包含沒有終端機的課**（2026-12-15，E42 量測時確認；E1 以來就是這樣，不是 E42 造成的）。**已由 TERMINAL-LAZY 修正**（`fix/terminal-lazy`）：只有有終端機的頁面才下載，每一堂課的初始 JavaScript 約少 631 KB。量測記在 TESTING_STATUS〈TERMINAL-LAZY〉。
+- **每一堂課都會下載整個終端機引擎，包含沒有終端機的課**（2026-12-15，E42 量測時確認；E1 以來就是這樣，不是 E42 造成的）。**已由 TERMINAL-LAZY 修正**（#265，main `09428dec`，已上線）：只有有終端機的頁面才下載，每一堂課的初始 JavaScript 約少 631 KB。量測記在 TESTING_STATUS〈TERMINAL-LAZY〉。
   - 原因有三個，不只原本寫的那一個：`database-lesson.tsx` 直接引入 `terminal-lesson.tsx`；`code.tsx` 與 `visualizations.tsx` 從 `schema.ts` 拿常數，而 `schema.ts` 的驗證帶進所有引擎；實驗頁 `tool-lab-page.tsx` 直接引入終端機實驗，連到 `/learn/…` 的課會預先載入它。
   - 之後要注意：課程頁的瀏覽器元件不要從 `schema.ts` 拿值（型別可以），常數放在 `page-values.ts`。實驗頁不要引入 `curriculum.module.css`，或任何會帶進它的檔案（包含 `part-boundary.tsx` 與 `hydration-gate.tsx`）：建置會把全站的樣式檔重新分組，首頁也會多下載。兩件事都由 `tests/terminal-lazy.test.ts` 擋下。
+- **沒有網頁預覽、也沒有語言模型探索器的課，仍然下載它們的程式**（2026-12-15，P0 量測時發現，既有，**未修正**）。F05 的初始 JS 約 259 KB，其中約 55 KB 是 `webcode-lesson.tsx`、它的檢查工具（`src/lib/webcode/`）與 `llm-explorer.tsx`（兩個檔案 31 KB 與 24 KB，傳輸量；第二個還包含其他共用的程式）。可以用 TERMINAL-LAZY 與 P0 的做法處理；還沒有排入。
 - **慢速網路下，直接開啟終端機課，終端機約晚 2.5 秒才能用**（2026-12-15，TERMINAL-LAZY 造成；本機限速模擬 1.6 Mbps、150 ms、CPU 放慢 4 倍，10 次的中位數 5.8 → 8.3 秒）。後續 **TERMINAL-PREFETCH**。
   - 原因：頁面較早可以操作，Next 這時預先下載連到的課（約 410 KB），和引擎搶頻寬。
   - 試過：把引擎的 preload 改成高優先序，只回到 7.9 秒。
