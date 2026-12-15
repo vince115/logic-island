@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import type { LessonMeta } from '@/content/curriculum/schema';
+import { record } from './requests';
 
 /*
  * TERMINAL-LAZY (2026-12-15): what the browser really asks for. Every request of the page is recorded, whoever makes it
@@ -43,37 +44,6 @@ function ownMarks() {
   return marks = new Map([...owner].filter((e): e is [string, string] => !!e[1] && (inTerminal(e[1]) || inDevops(e[1]))));
 }
 
-/** Every address the browser has asked for since, in any tab or worker of the context. */
-function record(context: BrowserContext) {
-  const urls = new Set<string>(), ahead = new Set<string>(), under = new Set<Request>(); let last = Date.now();
-  context.on('request', r => {
-    urls.add(r.url()); under.add(r); last = Date.now();
-    if (r.headers()['next-router-segment-prefetch']?.endsWith('/__PAGE__')) ahead.add(new URL(r.url()).pathname.replace(/\/__next\.[^/]*$/, '') || '/');
-  });
-  for (const end of ['requestfinished', 'requestfailed'] as const) context.on(end as 'requestfinished', r => { under.delete(r); last = Date.now(); });
-  const paths = () => [...urls].map(u => new URL(u).pathname);
-  return {
-    urls, asked: (path: string) => paths().some(p => p === path || p.startsWith(`${path}/`) || p.startsWith(`${path}.`)),
-    /**
-     * Whether Next has fetched the page itself ahead, not just the list of its parts. A header of the request says which
-     * part it wants, on both kinds of site; the address says so only on the static one (`/x/__next.….__PAGE__.txt`), and
-     * is the page's own with `next start`, which main's E2E uses.
-     */
-    fetched: (path: string) => ahead.has(path),
-    /**
-     * Until the page has asked for all it will: nothing under way, nothing new for half a second, and the page with nothing
-     * to do. Not 'networkidle': with the browser slowed six times, FE15 had it when 24 of its 85 requests had been made, and
-     * in half of the runs of this test it never came.
-     */
-    async settled(page: Page) {
-      for (let seen = -1; seen !== urls.size;) {
-        seen = urls.size;
-        await expect.poll(() => under.size ? [...under].map(r => r.url()) : Date.now() - last < 500 ? ['剛剛才要過'] : [], { message: '沒有進行中的請求', intervals: [100], timeout: 20_000 }).toEqual([]);
-        await page.evaluate(() => new Promise<void>(done => { if ('requestIdleCallback' in window) requestIdleCallback(() => done(), { timeout: 5000 }); else setTimeout(done, 100); }));
-      }
-    },
-  };
-}
 const known = new Map<string, string[]>();
 /** Of the scripts asked for, those with code of the files that `which` names: script → those source files. */
 async function scriptsWith(which: (file: string) => boolean, page: Page, urls: Iterable<string>) {
@@ -153,9 +123,10 @@ test.describe('TERMINAL-LAZY：不用終端機的頁面，瀏覽器沒有要過�
 
     await link.click();
     await expect(page).toHaveURL(target);
-    const input = page.locator('main form input[autocapitalize]').first();
+    // By its name where there are several: they come one after another, and 「the first」 is another one a moment later.
+    const terminal = target === LAB ? page.locator('main') : page.locator(`main [data-terminal-exercise="${curriculum.contents[lesson.lessonId]!.terminal!.exercises[0].id}"]`), input = terminal.locator('form input[autocapitalize]');
     await input.fill('pwd'); await input.press('Enter');
-    await expect(page.locator('main [role=log]').first()).toContainText('/home/');
+    await expect(terminal.locator('[role=log]')).toContainText('/home/');
     expect(Object.values(await scriptsWith(inTerminal, page, urls)).flat()).toContain('src/lib/terminal/shell.ts');
   });
 });
@@ -194,7 +165,8 @@ test.describe('P0：DevOps 探索器只給用到的課', () => {
 
     await link.click();
     await expect(page).toHaveURL(path);
-    const rollout = page.locator('main [data-devops-explorer="rollout"]').first();
+    // By its name: this lesson has eight, they come in two goes when the browser is slow, and 「the first」 was the third one when it was pressed and another when it was looked at.
+    const rollout = page.locator('main [data-devops-explorer="rollout"]').filter({ has: page.getByRole('heading', { name: curriculum.contents[target.lessonId]!.devops!.rollouts![0].title, exact: true }) });
     await rollout.getByRole('button', { name: '下一步' }).click();
     await expect(rollout).toContainText('第 1 分鐘（共');
     await page.locator('main').getByRole('button', { name: '檢查答案' }).first().click();
