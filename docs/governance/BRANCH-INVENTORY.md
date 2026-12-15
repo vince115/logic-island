@@ -1,6 +1,6 @@
 # 分支、PR 與 Worktree 盤點（BRANCH-INVENTORY）
 
-> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `97e6c246`（§3.1 為 2026-12-15 的例行清理；其他節的數字是 2026-12-12 的）｜維護者：Project Coordinator｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 head、檔案內容比對、`gh pr view`、`git wt list`、`leak-scan.ts --history --all`。
+> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `97e6c246`（§3.1 為 2026-12-15 的兩輪例行清理，第二輪的基準是 `f872a836`；其他節的數字是 2026-12-12 的）｜維護者：Project Coordinator｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 head、檔案內容比對、`gh pr view`、`git wt list`、`leak-scan.ts --history --all`。
 >
 > 判定規則：落後 main **不等於**無效。分支只有在下列任一成立時才算已整合：(1) 是 `origin/main` 的祖先；(2) `git cherry` 沒有 `+`；(3) 對應 PR 已合併且分支 HEAD 是 PR head 的祖先；(4) 由已合併 PR 的標題與檔案內容逐一確認被取代。
 
@@ -82,6 +82,19 @@
   - `main`。
 - **保留的本機分支（31）**：上面那些，加上 D-08 隔離清冊的 12 個本機分支（其中 `m3/mobile-marker-occlusion-fix` 是 worktree `m3-ring`）；7 個 worktree 的 checkout（`fix/narrow-200`、`fix/preview-heights`、`gen/5-video-speech-audio`、`governance/2026-12-15-420`、`infra/deploy-result`、`p9/phone-layout-fix`、`presence/visitor-population`）；以及 ML 線的本機分支 `dl/1-foundations`（不推送）、`gen/6-music-audio`，和 `trials/practice-structural`（D-05）。這些都沒有動。
 - **Worktree**：沒有移除任何 worktree，也沒有動其他 Session 的工作目錄。`deploy-result` 的內容已在 #241，等它合併後由 Coordinator 移除。
+
+#### 第二輪（2026-12-15，已合併的遠端分支達 21 個）
+
+條件、備份與刪除方式和上一輪相同。
+
+| 項目 | 清理前 | 清理後 |
+|---|---|---|
+| 本機分支（含 main） | 53 | 30 |
+| 遠端分支（含 main） | 36 | 15 |
+
+- **備份**：`~/dev-hub/backups/logic-island/20261215-d02-routine-2/`（`merged-branches.bundle`、`remote-deleted.txt`、`local-deleted.txt`、`SHA256SUMS`）。還原到空的 repository 後，44 個 ref 的 SHA 與刪除前逐一相同，fsck 0 錯誤。
+- **刪除**：21 個遠端、23 個本機分支，都是 `origin/main` 的祖先。沒有移除 worktree，沒有動進行中的工作。
+- **上一輪留下的判定**：`dl/0-inventory` 有 3 個、`sa/md7-sitemap` 有 2 個不等價於 main 的 commit，`trial/dl-4-pytorch` 有 1 個註明不合併的試驗 commit。三者都不符合刪除條件，保留；是否已被取代，下一輪逐一比對內容。
 
 ## 4. Worktree
 
