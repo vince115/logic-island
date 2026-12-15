@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { again, aloneWith, type OnItsWay } from '@/components/curriculum/part-alone';
+import { usePressKept } from '@/components/curriculum/press-kept';
 import styles from './terminal-lab.module.css';
 
 /*
@@ -16,7 +17,8 @@ export const TerminalLabFailed = () => <div className={styles.lab}><div role="al
   <div className={styles.actions}><button type="button" onClick={() => void again()}>重新整理頁面</button></div>
 </div></div>;
 
-const OnTheWay = ({ words, height }: OnItsWay) => <p role="status" className={styles.help} style={{ minHeight: height }}>{words}</p>;
+/** What is pressed below it stays in its place when the lab, higher than this, arrives (press-kept.ts). */
+function OnTheWay({ words, height }: OnItsWay) { usePressKept(); return <p role="status" className={styles.help} style={{ minHeight: height }}>{words}</p>; }
 
 const alone = aloneWith({ Failed: TerminalLabFailed, OnTheWay });
 export const TerminalLab = alone(dynamic(() => import('./terminal-lab').then(m => m.TerminalLab)), { words: '終端機正在載入…', height: 400 });

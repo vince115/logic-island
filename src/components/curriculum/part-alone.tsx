@@ -1,7 +1,6 @@
 'use client';
 
 import { Activity, Component, Suspense, useState, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
-import { usePressKept } from './press-kept';
 
 /*
  * TERMINAL-LAZY: how a part that has a file of its own fails alone and arrives late, without saying how that looks. A
@@ -37,11 +36,9 @@ class Boundary extends Component<{ Failed: ComponentType; children: ReactNode },
  * `height` (px) is no more than the part's own, so that what is below moves little.
  */
 export interface OnItsWay { words: string; height: number }
-/** The words, and what is pressed below them stays in its place when the part arrives. */
-function Waiting({ OnTheWay, ...note }: OnItsWay & { OnTheWay: ComponentType<OnItsWay> }) { usePressKept(); return <OnTheWay {...note}/>; }
 function Arriving({ note, OnTheWay, children }: { note: OnItsWay; OnTheWay: ComponentType<OnItsWay>; children: ReactNode }) {
   const hydrated = useHydrated(), [linked] = useState(hydrated);
-  return linked ? <Suspense fallback={<Waiting OnTheWay={OnTheWay} {...note}/>}>{children}</Suspense> : children;
+  return linked ? <Suspense fallback={<OnTheWay {...note}/>}>{children}</Suspense> : children;
 }
 
 /** alone(), for pages that say it in these ways: `Failed` in the place of a part that did not arrive, `OnTheWay` of one that has not yet. */

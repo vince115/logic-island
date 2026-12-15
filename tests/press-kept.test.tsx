@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { lazy, act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -56,4 +57,11 @@ describe('按著按鈕時，上面的部分載入完成', () => {
     await act(async () => { arrive(); await Promise.resolve(); });
     fire('pointerdown'); await change(40); expect(scrollBy).not.toHaveBeenCalled();
   });
+});
+
+it('comes only with what shows 「正在載入」: part-alone.tsx, which the home page has for useHydrated(), does not bring it', () => {
+  const source = (file: string) => readFileSync(`src/components/${file}.tsx`, 'utf8'), words = /正在載入…/;
+  expect(source('curriculum/part-alone')).not.toContain('press-kept');
+  for (const file of ['curriculum/part-boundary', 'curriculum/case-lazy', 'labs/terminal-lab-lazy']) expect(source(file), file).toContain('usePressKept();');
+  for (const file of ['curriculum/case-lazy', 'labs/terminal-lab-lazy', 'curriculum/devops-lazy', 'curriculum/terminal-lazy']) expect(source(file), file).toMatch(words);
 });
