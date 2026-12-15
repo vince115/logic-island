@@ -419,6 +419,29 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **外觀沒有其他改變**：22 堂每一行符號說明的位置與大小，修正前後比對。Chromium 與 WebKit 在 1280、375、320 px（文字 100%）22／22 相同；320 px、文字 200% 時 20／22 相同，不同的只有 SA06（30 行中 9 行）與 SA20（34 行中 5 行），也就是原本超出畫面的那些行。
 - **沒有測**：Firefox（這次的測試環境啟動不了，訊息「Could not find profile folder」）、真機。
 
+### LATE-MOVE：預覽載入中比載入後高，下面的內容被往上拉（2026-12-16，`fix/late-moves`，從 main `19c469a4`，449 堂，+0）
+
+**PREVIEW-MOVE 的「190 頁最多 1 px」沒有包含這一項**：那個測試只比對預留的高度和最後的高度，沒有看載入途中的高度。
+
+- **問題**（瀏覽器的排版，不是真機、也不是測試環境造成的；手機 Chromium 與手機 WebKit 幾乎一樣；桌機只有 WEB10）：
+  - TypeScript 的課在手機上載入後 0.4～2.1 秒，頁面往上縮：FE14 123 px、FE06 90、FE07 82、FE05 48、FE13 46、FE08 30、FE04 24。「正在載入 TypeScript 編譯器並檢查頁面的模組…」佔兩行，結果「沒有型別錯誤。」只有一行。
+  - MOB09 縮 11～21 px：Service Worker 的狀態從兩行變成一行。
+  - WEB10 在 2.7 秒時往下移 20 px：範例的最後一行在 2.5 秒後才印出，量高度的工具沒有等頁面自己的計時器。
+  - 直接開網址和從課程頁點連結進入，結果相同（95 課都量過兩種方式）。
+- **做法**：
+  - 載入中的文字改成和結果差不多長：「正在檢查型別…」。Service Worker 的兩種狀態改成「已控制這個頁面」「尚未控制這個頁面」。
+  - `pnpm preview-heights` 多等頁面自己的 `setTimeout`（`slowestTimer`）。WEB10、MOB09、MOB13 重新量過；`--all` 比對其他課，三個寬度的高度都沒有變。
+- **測試抓得到真正的錯誤**：`preview-heights.spec.ts` 的十項多記每個預覽載入後的最高高度，縮超過 22 px 就失敗，並等到頁面的計時器結束。在修正前的建置上，手機 Chromium 與手機 WebKit 各有 6 項失敗，指出的正好是上面 7 課。門檻仍是 22 px，沒有例外。
+- **瀏覽器結果（修正後）**：
+  - `preview-heights.spec.ts`：手機與桌機 Chromium 各 29 項通過；手機與桌機 WebKit、桌機 Firefox 各 28 項通過、1 項略過。95 課在手機與桌機的 Chromium 與 WebKit，往下與往上都是 0 px。
+  - 桌機 Firefox 仍只記錄：往上 0；往下 27 課不移動、15 課超過 22 px、最多 50（和 PREVIEW-MOVE 相同，沒有變差）。
+  - 回歸（手機與桌機 Chromium）：`webcode-lessons` 各 137、`navigation` 17 與 19、`preview-isolation` 各 26、`steady-notes` 各 32 項通過。
+  - 手機 WebKit 的「行動課的 Service Worker（MOB09）」失敗，是 P1-43 已記錄的既有失敗，修正前的建置也失敗。
+  - **順便修正一項不穩定的測試**：「重新載入」按鈕的測試在桌機 Firefox 20 次失敗 20 次，修正前的建置也是。按鈕 1～2 秒就出現；原因是測試用 `expect(getByRole…)` 反覆計算整頁的無障礙樹，FE15 很長，把型別檢查拖到 4.6～7.9 秒。改成先等預覽載入完再找按鈕，沒有加長上限；之後三種瀏覽器各 20 次通過
+- **完整檢查**：單元測試 11,342 項通過、502 項略過、0 失敗；TypeScript 0、ESLint 0 errors、建置通過
+- **沒有修正的兩項**（KNOWN_ISSUES）：每 10 秒輪詢的三課；開啟「減少動態效果」時 WebKit 的測驗選項。
+- **範圍**：WebKit 是 Playwright 的版本，未在實機驗證。Windows 與 Android 未驗證。
+
 ### PREVIEW-MOVE：網頁預覽的位移有門檻，Linux 的字型也量（2026-12-16，`fix/preview-move`，+0）
 
 **門檻：每一頁所有預覽累計最多移動 22 px（半個按鈕），沒有任何課例外，超過就失敗。** 原因、改法與完整數字見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md) 的〈Linux 的字型〉。
