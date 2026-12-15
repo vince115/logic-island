@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, describe, expect, it } from 'vitest';
+import { RecurrentExplorerView } from '@/components/curriculum/recurrent-explorer';
+import { SelfAttentionExplorerView } from '@/components/curriculum/self-attention-explorer';
+import type { SequentialExplorer } from '@/lib/ml/sequential';
+import { RECURRENT, SELF_ATTENTION } from './support/sequential-examples';
+
+/* ENG-DL6: the recurrent and self-attention explorers. Every control is labelled, every chart named with its numbers in a table, and what they show is worked out by hand. */
+afterEach(cleanup);
+const view = (x: SequentialExplorer) => x.type === 'recurrent' ? <RecurrentExplorerView explorer={x}/> : <SelfAttentionExplorerView explorer={x}/>;
+const show = (x: SequentialExplorer, v: string) => render(view({ ...x, views: [v] } as SequentialExplorer));
+const rows = (name: string) => [...screen.getByRole('region', { name }).querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('th, td')].map(c => c.textContent!));
+const status = () => screen.getAllByRole('status').map(s => s.textContent).join(' ');
+const set = (name: string, value: string | number) => fireEvent.change(screen.getByLabelText(name), { target: { value: String(value) } });
+
+it('every view renders the same on the server, with every control labelled, every chart named and no broken number', () => {
+  for (const x of [RECURRENT, SELF_ATTENTION]) for (const v of x.views) {
+    const shown = view({ ...x, views: [v] } as SequentialExplorer), what = `${x.id} ${v}`; expect(renderToString(shown), what).toBe(renderToString(shown));
+    const { container, unmount } = render(shown);
+    for (const c of container.querySelectorAll('input, select')) expect(c.closest('label') ?? container.querySelector(`label[for="${c.id}"]`), `${what} ${c.outerHTML}`).toBeTruthy();
+    for (const svg of container.querySelectorAll('svg')) expect(svg.getAttribute('aria-label') ?? svg.getAttribute('aria-hidden') ?? svg.parentElement!.closest('svg'), what).toBeTruthy();
+    for (const th of container.querySelectorAll('th')) expect(th.getAttribute('scope'), what).toBeTruthy();
+    expect(container.innerHTML, what).not.toMatch(/NaN|Infinity|undefined/); unmount();
+  }
+});
+
+describe('RecurrentExplorerView', () => {
+  it('an RNN step by step: tanh(x + 0.5 × the state before)', () => {
+    show(RECURRENT, 'steps'); const h = [Math.tanh(1), Math.tanh(0.5 * Math.tanh(1))]; expect(rows('每一步').map(r => r[0])).toEqual(['第 1 步 ●', '第 2 步', '第 3 步']); expect(rows('每一步').slice(0, 2).map(r => Number(r[2]))).toEqual(h.map(v => Number(v.toFixed(4)))); expect(status()).toContain('第 1 步：tanh(1 × 1 + 0.5 × 0 + 0) = ');
+    set('看哪一步', 1); expect(rows('每一步')[1][0]).toBe('第 2 步 ●'); expect(status()).toContain('前一步的狀態是 0.76');
+  });
+  it('an LSTM shows its three gates, the candidate, the memory and the state, and a GRU its two gates', () => {
+    show(RECURRENT, 'steps'); const head = () => [...screen.getByRole('region', { name: '每一步' }).querySelectorAll('thead th')].map(c => c.textContent);
+    set('哪一種單元', 1); expect(head()).toEqual(['步', '輸入', '遺忘門', '輸入門', '輸出門', '候選值', '記憶', '狀態']); expect(status()).toMatch(/記憶 = 遺忘門 0\.98\d* × 舊的記憶 0 \+ 輸入門 0\.5 × 候選值 0\.76\d* = 0\.38/);
+    set('哪一種單元', 2); expect(head()).toEqual(['步', '輸入', '更新門', '重設門', '候選值', '狀態']); expect(status()).not.toContain('重設門'); set('看哪一步', 1); expect(status()).toContain('重設門 0.5 決定');
+  });
+  it('a shorter sequence keeps the step inside it', () => { show(RECURRENT, 'steps'); set('輸入的序列', 1); set('看哪一步', 3); expect(rows('每一步')).toHaveLength(4); set('輸入的序列', 0); expect(rows('每一步')[2][0]).toBe('第 3 步 ●'); });
+  it('the influence of the first input: a line and a column for each cell, and the LSTM that forgets little keeps the most', () => {
+    const { container } = show(RECURRENT, 'fade'); expect(rows('每一步的影響')).toHaveLength(5); expect(container.querySelectorAll('svg polyline')).toHaveLength(3); set('序列多長', 20); expect(rows('每一步的影響')).toHaveLength(20);
+    expect(status()).toMatch(/20 步之後.*RNN 是 .* × 10⁻.*LSTM 是 0\.0/); expect(status()).toContain('不是訓練出來的');
+  });
+});
+
+describe('SelfAttentionExplorerView', () => {
+  it('one token worked out, with the same words alike', () => {
+    show(SELF_ATTENTION, 'one'); const shown = rows('一個位置的注意力'); expect(shown.map(r => r[0])).toEqual(['1. 貓', '2. 追', '3. 狗']); expect(shown.map(r => r[2])).toEqual(['1', '0', '1']); expect(shown[0][4]).toBe(shown[2][4]); expect(shown[0][3]).toMatch(/^0\.71?/);
+    expect(status()).toContain('「貓」最注意「貓」和「狗」，權重'); set('從哪個位置看', 1); expect(status()).toContain('「追」最注意「追」');
+  });
+  it('a masked place says so, and its share is 0', () => {
+    show(SELF_ATTENTION, 'one'); set('遮罩', 'causal'); expect(rows('一個位置的注意力').map(r => r.slice(3, 5))).toEqual([[expect.any(String), '1'], ['遮住', '0'], ['遮住', '0']]); expect(status()).toContain('有 2 個位置被遮住，權重剛好是 0');
+  });
+  it('the map masks what comes later, or the padding, in words', () => {
+    show(SELF_ATTENTION, 'map'); set('遮罩', 'causal'); expect(rows('注意力權重').map(r => r.slice(1).map(c => c === '遮住'))).toEqual([[false, true, true], [false, false, true], [false, false, false]]);
+    set('哪一句', 1); set('遮罩', 'padding'); expect(rows('注意力權重').map(r => r[3])).toEqual(['遮住', '遮住', '遮住']); set('遮罩', 'none'); expect(rows('注意力權重').flat()).not.toContain('遮住'); expect(rows('注意力權重')[0][0]).toBe('1. 貓（選的列）');
+  });
+  it('other weights change the shares and the length of the values; the button puts everything back', () => {
+    show(SELF_ATTENTION, 'one'); const before = rows('一個位置的注意力'); set('用哪一組權重', 1); expect(rows('一個位置的注意力')[1][5]).toBe('(3)'); fireEvent.click(screen.getByRole('button', { name: '恢復預設設定' })); expect(rows('一個位置的注意力')).toEqual(before);
+  });
+});

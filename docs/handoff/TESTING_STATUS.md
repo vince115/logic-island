@@ -906,7 +906,34 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 - 完整 Vitest、建置與 E2E 由 PR 的 CI 執行；這個 PR 沒有改網站的程式。
 
+### DL-5b（DL15 循環神經網路、DL16 注意力機制，批次 129，2026-12-15）
+
+分支 `dl/6-sequence`。完整檢查的版本是 `c2042753`，在隔離副本從頭執行；之後併入 #266 的內容修正與 main `bf7f6bb7`（#262），再重跑受影響的部分。引擎規格見 [DL5B](../curriculum/DL5B_SEQUENCE_ATTENTION_ENGINE.md)。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest 全部（含科學環境與 Java） | 363 個檔案：10,949 項通過、98 項略過、1 項失敗（KUB12，見下） |
+| 略過的項目 | 其中 88 項需要 PyTorch，本機沒有安裝，由 CI 的 `dl-python` 執行 |
+| 課文數字與練習的常見錯誤值 | `tests/dl15-facts`、`dl16-facts` 用引擎重算 |
+| 建置、`.next` 與靜態輸出的私有題庫掃描 | 成功；乾淨（靜態輸出 2,945 個檔案，最大的區塊 3.31 MiB） |
+| Release preflight | 三個步驟都成功 |
+| E2E（Chromium，含 `large-text` 與必跑的各份） | 1,968 項通過、25 項略過、1 項失敗（地圖鍵盤操作，見下） |
+| WebKit 桌機與手機尺寸、Firefox 桌機（GEN13～GEN15、DL01～DL16、ML24、ML25） | 各 78 項通過（WebKit 不是 Safari） |
+| 頁面（靜態輸出） | 1280、375、320 px 沒有水平溢出與主控台訊息，每課三個探索器；降速 6 倍時最慢 24 ms（DL15）與 23 ms（DL16） |
+| 併入 #266 的修正與 main `bf7f6bb7` 之後（`b3127f75`） | TypeScript、ESLint、兩份進度報告的 `--check`、建置與 `.next` 的私有題庫掃描都通過；受影響的 59 個測試檔 1,557 項通過；Chromium：`large-text` 的 DL 課 32 項、`ml-lessons` 的 DL 課 90 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes` 436 項通過、2 項略過、0 失敗 |
+| 初始 JavaScript 對照 main `bf7f6bb7` | 共有的 474 頁大小全部相同；多出的兩頁是 DL15、DL16 |
+| DL15 的 9 支 PyTorch 程式，循環單元、沿時間的梯度與注意力和 `torch.nn` 的比對 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
+
+- **KUB12 的失敗**（`tests/devops-capability.test.ts`）：5,543 ms，超過 5 秒的時限，當時這台電腦同時在跑別的測試。在 `b3127f75` 上單獨重跑，整份 232 項通過。測試與時限都沒有改。
+- **地圖鍵盤操作的失敗**（`regional-world.spec.ts:332`，桌機）：整個測試用完 30 秒，停在等畫布的位置。在 `b3127f75` 上單獨重複 5 次都通過（手機的 5 次本來就略過）。測試與時限都沒有改。
+- **課文的說法先試過才寫**：比較 RNN 與 LSTM 的任務、門檻與例外，都用 12～60 個種子試過（規格 §2.6）。「多練就學會」在 16 個種子裡有 2 個不成立，所以課文寫成「也可能學會」。
+- **`dl-python` 分成兩個固定的檔**，在同一個工作裡平行跑；分組前的 78 項都還在（[DL0B](../curriculum/DL0B_PYTORCH_CI.md) §4）。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+
 ### DL-5a（DL13 卷積神經網路、DL14 經典架構與殘差網路，批次 128，2026-12-15）
+
+**正式站**（2026-12-15，`e7699699`，Chromium，1280 與 375 px）：DL13、DL14 都回應 200，沒有橫向溢出、主控台訊息或缺檔。8 個探索器中 7 個有控制項，操作後畫面會更新，「恢復預設設定」會回到起點；DL14 的 ResNet-18 表沒有控制項。DL13 的說明分得出原圖漏掉的列欄與補上去的 0。沒有測：練習題作答、真機、Safari、螢幕報讀軟體。
 
 分支 `dl/5-vision`，已含 main `e4037289`（#260）。完整檢查的版本是 `d442f762`，在隔離副本從頭執行；之後加了這份紀錄，並併入 main `09428dec`（#263、#264、#265）。引擎規格見 [DL5A](../curriculum/DL5A_CONVOLUTION_ENGINE.md)。
 

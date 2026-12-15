@@ -2,6 +2,7 @@ import type { LessonContent } from '@/content/curriculum/schema';
 import { isDeep } from '@/lib/ml/deep';
 import { isGenerate } from '@/lib/ml/generate';
 import { isLearn } from '@/lib/ml/learn';
+import { isSequential } from '@/lib/ml/sequential';
 import { isVision } from '@/lib/ml/vision';
 import { blanksOf, datasetOf, type MlExercise } from '@/lib/ml/lesson';
 import { MlPart } from './ml-lazy';
@@ -14,7 +15,7 @@ import styles from './curriculum.module.css';
  */
 export function mlExamples(content: LessonContent): [string, React.ReactNode][] {
   const ml = content.ml;
-  return ml ? ml.explorers.map(x => [x.id, isDeep(x) || isLearn(x) || isVision(x) || isGenerate(x) ? <MlPart key={x.id} explorer={x} dataset={x.dataset === undefined ? undefined : datasetOf(ml, x.dataset)}/> : <MlPart key={x.id} explorer={x} dataset={datasetOf(ml, x.dataset)}/>]) : [];
+  return ml ? ml.explorers.map(x => [x.id, isDeep(x) || isLearn(x) || isVision(x) || isSequential(x) || isGenerate(x) ? <MlPart key={x.id} explorer={x} dataset={x.dataset === undefined ? undefined : datasetOf(ml, x.dataset)}/> : <MlPart key={x.id} explorer={x} dataset={datasetOf(ml, x.dataset)}/>]) : [];
 }
 
 /** What the exercises check, said once above them. */
