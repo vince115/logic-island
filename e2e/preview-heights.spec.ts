@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
+import { drawn } from './browser-input';
 import { settled } from './web-previews';
 import { heightAt, HEIGHTS_FILE, type HeightsFile } from '../scripts/preview-heights/marks';
 
@@ -67,6 +68,7 @@ for (const id of KINDS) test(`${id}：還沒載入時，每個預覽就是預留
   await page.route('**/_next/static/**/*.js', async route => { await released; await route.continue(); });
   await page.goto(at(id), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].every(l => l.sheet));
+  await drawn(page);
   const before = await places(page), heights = kept(), content = curriculum.contents[id]!.webCode!;
   expect(before.map(p => p.id).sort()).toEqual([...content.examples, ...content.exercises].map(p => p.id).sort());
   for (const p of before) expect(Math.abs(p.height - heightAt(heights[p.id], p.width)), `${p.id}：寬 ${p.width} px 時高 ${p.height} px`).toBeLessThanOrEqual(1.5);
