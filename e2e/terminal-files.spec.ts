@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import type { LessonMeta } from '@/content/curriculum/schema';
 
@@ -45,8 +45,27 @@ function ownMarks() {
 
 /** Every address the browser has asked for since, in any tab or worker of the context. */
 function record(context: BrowserContext) {
-  const urls = new Set<string>(); context.on('request', r => urls.add(r.url()));
-  return { urls, asked: (path: string) => [...urls].some(u => { const p = new URL(u).pathname; return p === path || p.startsWith(`${path}/`) || p.startsWith(`${path}.`); }) };
+  const urls = new Set<string>(), under = new Set<Request>(); let last = Date.now();
+  context.on('request', r => { urls.add(r.url()); under.add(r); last = Date.now(); });
+  for (const end of ['requestfinished', 'requestfailed'] as const) context.on(end as 'requestfinished', r => { under.delete(r); last = Date.now(); });
+  const paths = () => [...urls].map(u => new URL(u).pathname);
+  return {
+    urls, asked: (path: string) => paths().some(p => p === path || p.startsWith(`${path}/`) || p.startsWith(`${path}.`)),
+    /** Whether Next has fetched the page itself ahead, not just the list of its parts. */
+    fetched: (path: string) => paths().some(p => p.startsWith(`${path === '/' ? '' : path}/__next.`) && p.includes('__PAGE__')),
+    /**
+     * Until the page has asked for all it will: nothing under way, nothing new for half a second, and the page with nothing
+     * to do. Not 'networkidle': that comes once, on a slow machine in the pause before the page's own code has started, with
+     * most still to be asked for, and returns at once from then on; or it did not come at all (FE15, slowed six times).
+     */
+    async settled(page: Page) {
+      for (let seen = -1; seen !== urls.size;) {
+        seen = urls.size;
+        await expect.poll(() => under.size ? [...under].map(r => r.url()) : Date.now() - last < 500 ? ['剛剛才要過'] : [], { message: '沒有進行中的請求', intervals: [100], timeout: 20_000 }).toEqual([]);
+        await page.evaluate(() => new Promise<void>(done => { if ('requestIdleCallback' in window) requestIdleCallback(() => done(), { timeout: 5000 }); else setTimeout(done, 100); }));
+      }
+    },
+  };
 }
 const known = new Map<string, string[]>();
 /** Of the scripts asked for, those with code of the files that `which` names: script → those source files. */
@@ -62,12 +81,28 @@ async function scriptsWith(which: (file: string) => boolean, page: Page, urls: I
   }
   return found;
 }
-const settled = (page: Page) => page.waitForLoadState('networkidle');
-/** Reads the page to its end, as a learner does: links that come into view, and those pointed at, are fetched ahead. */
-async function readThrough(page: Page) {
+/**
+ * Reads the page to its end, as a learner does: links that come into view, and those pointed at, are fetched ahead.
+ *
+ * Nothing else of the site waits to be seen, so this goes from link to link, and on only when every page linked to in the
+ * window has been fetched: Next gives up a fetch whose link has left the window. Screen by screen, the same page asked for
+ * one thing or another from run to run, and FE15, 130 screens on a phone, took 25 of CI's 30 seconds to scroll.
+ */
+async function readThrough(page: Page, { fetched, settled }: ReturnType<typeof record>) {
   await expect(page.locator('main fieldset[data-hydration-gate]:disabled')).toHaveCount(0, { timeout: 30_000 });
-  const height = await page.evaluate(() => document.documentElement.scrollHeight), step = page.viewportSize()!.height;
-  for (let y = 0; y < height; y += step) { await page.evaluate(top => window.scrollTo(0, top), y); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); }
+  const done = new Set<string>();
+  for (;;) {
+    const inView = await page.evaluate(done => {
+      const path = (a: HTMLAnchorElement) => new URL(a.href).pathname, links = [...document.querySelectorAll<HTMLAnchorElement>('main a[href^="/"]')].filter(a => a.getClientRects().length);
+      const next = links.find(a => !done.includes(path(a))); if (!next) return undefined;
+      next.scrollIntoView({ block: 'center', behavior: 'instant' });
+      return [...new Set([next, ...links.filter(a => { const r = a.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })].map(path))];
+    }, [...done]);
+    if (!inView) break;
+    await expect.poll(() => inView.filter(p => !fetched(p)), { message: '看得到的連結，它們的頁面都已經先取', intervals: [50] }).toEqual([]);
+    inView.forEach(p => done.add(p));
+  }
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   for (const rel of ['prev', 'next']) { const link = page.locator(`main a[rel="${rel}"]`); if (await link.count()) { await link.hover(); await link.focus(); } }
   await settled(page);
 }
@@ -84,24 +119,24 @@ const lesson = open.find(hasTerminal)!;
 
 test.describe('TERMINAL-LAZY：不用終端機的頁面，瀏覽器沒有要過終端機的任何程式', () => {
   for (const [kind, l] of kinds) test(`${l.lessonId}（${kind}）`, async ({ page, context }) => {
-    const { urls } = record(context);
+    const asked = record(context), { urls } = asked;
     await page.goto(`/curriculum/${l.slug}`);
-    await readThrough(page);
+    await readThrough(page, asked);
     expect([...urls].filter(u => /\.js$/.test(new URL(u).pathname)).length, '看得到這一頁要的程式檔').toBeGreaterThan(5);
     expect(await scriptsWith(inTerminal, page, urls)).toEqual({});
     expect(await scriptsWith(notItsDevops(l), page, urls), 'P0：也沒有這一課用不到的 DevOps 探索器').toEqual({});
   });
 
   test(`${before.lessonId}：下一堂是終端機課，先取了那一頁的資料，沒有先取終端機`, async ({ page, context }) => {
-    const { urls, asked } = record(context), next = open[open.indexOf(before) + 1];
+    const asked = record(context), { urls, fetched } = asked, next = open[open.indexOf(before) + 1];
     await page.goto(`/curriculum/${before.slug}`);
-    await readThrough(page);
-    expect(asked(`/curriculum/${next.slug}`), '下一堂的資料已經先取').toBe(true);
+    await readThrough(page, asked);
+    expect(fetched(`/curriculum/${next.slug}`), '下一堂的資料已經先取').toBe(true);
     expect(await scriptsWith(inTerminal, page, urls)).toEqual({});
   });
 
   for (const [name, list, target] of [['完整課綱連到終端機課', '/curriculum', `/curriculum/${lesson.slug}`], ['實驗列表連到終端機實驗', '/learn', LAB]] as const) test(`${name}：先取的是那一頁的資料；按下去之後才要終端機，而且可以用`, async ({ page, context }) => {
-    const { urls, asked } = record(context);
+    const { urls, asked, settled } = record(context);
     await page.goto(list);
     const link = page.locator(`main a[href="${target}"]`).first();
     await link.scrollIntoViewIfNeeded(); await link.hover(); await link.focus();
@@ -119,7 +154,7 @@ test.describe('TERMINAL-LAZY：不用終端機的頁面，瀏覽器沒有要過�
 });
 
 test('TERMINAL-LAZY：有終端機的頁面要了終端機的程式，上面的檢查認得出來', async ({ page, context }) => {
-  const { urls } = record(context);
+  const { urls, settled } = record(context);
   for (const path of [`/curriculum/${lesson.slug}`, LAB]) { await page.goto(path); await expect(page.locator('main form input[autocapitalize]').first()).toBeEnabled(); await settled(page); }
   const found = new Set(Object.values(await scriptsWith(inTerminal, page, urls)).flat());
   expect([...found]).toEqual(expect.arrayContaining([...SOURCE, ...['shell', 'git-cli', 'nginx', 'docker', 'kubectl', 'terraform'].map(f => `src/lib/terminal/${f}.ts`)]));
@@ -133,7 +168,7 @@ test.describe('P0：DevOps 探索器只給用到的課', () => {
     const left = new Set(LISTS);
     for (const l of devops) {
       const own = LISTS.filter(k => has(l, k)); if (!own.some(k => left.has(k))) continue;
-      const { urls } = record(context);
+      const { urls, settled } = record(context);
       await page.goto(`/curriculum/${l.slug}`); await settled(page);
       expect(Object.values(await scriptsWith(inDevops, page, urls)).flat(), l.lessonId).toEqual(expect.arrayContaining([...own.map(explorer), BOX, 'src/lib/devops/check.ts']));
       own.forEach(k => left.delete(k));
@@ -142,7 +177,7 @@ test.describe('P0：DevOps 探索器只給用到的課', () => {
   });
 
   test('從課綱按連結進入：先取的是那一頁的資料；按下去之後才要探索器，練習可以檢查', async ({ page, context }) => {
-    const { urls, asked } = record(context), target = devops.find(l => has(l, 'rollouts'))!, path = `/curriculum/${target.slug}`;
+    const { urls, asked, settled } = record(context), target = devops.find(l => has(l, 'rollouts'))!, path = `/curriculum/${target.slug}`;
     await page.goto('/curriculum');
     const link = page.locator(`main a[href="${path}"]`).first();
     await link.scrollIntoViewIfNeeded(); await link.hover(); await link.focus();
