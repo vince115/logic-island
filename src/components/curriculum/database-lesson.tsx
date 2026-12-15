@@ -10,7 +10,7 @@ import { highlightAll } from '@/lib/highlight/server';
 import { buildModel } from '@/lib/er/model';
 import { analyzeDecomposition, showSet } from '@/lib/normalization/fd';
 import { highlight } from '@/lib/highlight/server';
-import { BackupPlanner, BPlusExplorer, ErBuilder, NfExerciseBox, NfExplorer, OpsExerciseBox, ReplicationExplorer, ScheduleExplorer, SequenceExplorer, TimelineExplorer, TxExerciseBox } from './db-lazy';
+import { BackupPlanner, BPlusExplorer, ErBuilder, NfExerciseBox, NfExplorer, OpsExerciseBox, PlanComparer, ReplicationExplorer, ScheduleExplorer, SequenceExplorer, TimelineExplorer, TxExerciseBox } from './db-lazy';
 import { CodeTabs, LessonLanguages } from './code';
 import { NetworkExerciseBox, NetworkSceneView } from './network-protocol';
 import { TerminalExerciseBox } from './terminal-lazy';
@@ -52,6 +52,7 @@ export function databaseExamples(content: LessonContent): Map<string, React.Reac
     ...(content.sequences ?? []).map(e => [e.id, <SequenceExplorer key={e.id} example={e}/>] as const),
     ...(content.ops?.replication ?? []).map(e => [e.id, <ReplicationExplorer key={e.id} example={e}/>] as const),
     ...(content.ops?.backups ?? []).map(e => [e.id, <BackupPlanner key={e.id} example={e}/>] as const),
+    ...(content.ops?.plans ?? []).map(e => [e.id, <PlanComparer key={e.id} example={e}/>] as const),
     ...(content.network?.scenes ?? []).map(s => [s.id, <NetworkSceneView key={s.id} scene={s}/>] as const),
     // LNX-0: a transcript replayed on its machine (the validator guarantees the machine exists).
     ...(content.terminal?.examples ?? []).map(e => [e.id,
