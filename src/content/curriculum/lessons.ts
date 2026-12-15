@@ -496,7 +496,7 @@ export function mlFromBlueprint(lessonId: string, summary: string, minutes: numb
  * and its blueprint's own activity; one with Python (`python`) pairs it with python-code in the environment it names. A
  * lesson without a row waits for its engine stage (DE1–DE7).
  */
-type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves' | 'conv-visualizer'; /** The blueprint's activity, where its name is already another capability's (as SA12, KUB02 and CLD02 state theirs). */ blueprint?: 'architecture-diagram'; python: false | PythonEnvironmentId };
+type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves' | 'conv-visualizer' | 'sequence-model' | 'attention-explorer'; /** The blueprint's activity, where its name is already another capability's (as SA12, KUB02 and CLD02 state theirs). */ blueprint?: 'architecture-diagram'; python: false | PythonEnvironmentId };
 export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   DL01: { activity: 'nn-forward', python: false },
   DL02: { activity: 'nn-forward', python: false },
@@ -517,6 +517,9 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   // DL-5a: convolution and architectures (DE5, DL5A_CONVOLUTION_ENGINE.md). architecture-diagram is DB19's simulation.
   DL13: { activity: 'conv-visualizer', python: 'deep' },
   DL14: { activity: 'conv-visualizer', blueprint: 'architecture-diagram', python: false },
+  // DL-5b: recurrent cells and scaled dot-product attention (DE6, DL5B_SEQUENCE_ATTENTION_ENGINE.md).
+  DL15: { activity: 'sequence-model', python: 'deep' },
+  DL16: { activity: 'attention-explorer', python: false },
 };
 /**
  * The one lesson of the island without an explorer (DL4A_TRAINING_LOOP_OPTIMIZERS.md, approved 2026-12-15): DL10's
@@ -1629,6 +1632,9 @@ const deepLearning: Outline[] = [
   // DL-5a (2026-12-15): DL13, DL14.
   dlFromBlueprint('DL13', '早餐店的點單要讀出客人寫了幾份，可是沒有人把數字寫在正中央。手算 3 × 3 的卷積核滑過一個 7，看 stride 與 padding 怎麼決定輸出大小；比較最大與平均池化，算出感受野；最後用 PyTorch 訓練一個小 CNN，和參數多三倍的全連接網路比一比，也看清楚寫得更歪時它還差多少。', 80),
   dlFromBlueprint('DL14', '植物園想用平板認樹葉，得先選一個骨幹網路。逐層讀懂 LeNet-5、AlexNet、VGG-16 與 ResNet-18，算出每一層的參數量，看見參數大多花在全連接層；把 7 × 7 拆成三層 3 × 3，用 1 × 1 卷積省下八分之七；再比較有沒有捷徑時，30 層的網路還收不收得到梯度。', 65),
+  // DL-5b (2026-12-15): DL15, DL16.
+  dlFromBlueprint('DL15', '纜車控制室的無線電整天響，換班的人只想知道最後一則指令。一步一步追蹤 RNN 的隱藏狀態，看第一步的影響走 40 步之後剩下百萬分之七；打開 LSTM 與 GRU 的門，看它們怎麼決定記什麼、忘什麼；最後用 PyTorch 訓練三種單元記住指令，再用編碼器與解碼器把數字倒過來寫。', 80),
+  dlFromBlueprint('DL16', '「垃圾車七點到，它不等人」，翻譯時怎麼知道該看原文的哪裡？用小數字一步一步算出縮放點積注意力：分數、除以 √d、softmax、加權平均；讀懂熱圖裡誰在看誰；再看自注意力怎麼讓每個字一步就看到整句，以及它為什麼分不出狗追貓和貓追狗。', 65),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

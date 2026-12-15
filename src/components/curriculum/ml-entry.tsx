@@ -6,6 +6,7 @@ import type { DeepExplorer } from '@/lib/ml/deep';
 import type { GenerateExplorer } from '@/lib/ml/generate';
 import type { LearnExplorer } from '@/lib/ml/learn';
 import type { MlExercise, MlExplorer } from '@/lib/ml/lesson';
+import type { SequentialExplorer } from '@/lib/ml/sequential';
 import type { VisionExplorer } from '@/lib/ml/vision';
 import { MlExerciseBox } from './ml-exercise';
 import './ml-explorer.module.css';
@@ -62,6 +63,8 @@ const TrainingExplorerView = dynamic(() => import('./training-explorer').then(m 
 /** ENG-DL4: batch and layer normalization. */
 const NormalizeExplorerView = dynamic(() => import('./normalize-explorer').then(m => m.NormalizeExplorerView));
 /** ENG-DL5 (DE5): convolution and pooling, and the architectures made of them. */
+const RecurrentExplorerView = dynamic(() => import('./recurrent-explorer').then(m => m.RecurrentExplorerView));
+const SelfAttentionExplorerView = dynamic(() => import('./self-attention-explorer').then(m => m.SelfAttentionExplorerView));
 const ConvExplorerView = dynamic(() => import('./conv-explorer').then(m => m.ConvExplorerView));
 const ArchitectureExplorerView = dynamic(() => import('./architecture-explorer').then(m => m.ArchitectureExplorerView));
 
@@ -83,7 +86,7 @@ const ControlExplorerView = dynamic(() => import('./assemble-explorer').then(m =
 const VideoExplorerView = dynamic(() => import('./video-explorer').then(m => m.VideoExplorerView));
 const MelodyExplorerView = dynamic(() => import('./melody-explorer').then(m => m.MelodyExplorerView));
 
-export type MlPartProps = { explorer: Exclude<MlExplorer, DeepExplorer | LearnExplorer | VisionExplorer | GenerateExplorer>; dataset: MlDataset } | { explorer: DeepExplorer | LearnExplorer | VisionExplorer | GenerateExplorer; dataset?: MlDataset } | { exercise: MlExercise };
+export type MlPartProps = { explorer: Exclude<MlExplorer, DeepExplorer | LearnExplorer | VisionExplorer | SequentialExplorer | GenerateExplorer>; dataset: MlDataset } | { explorer: DeepExplorer | LearnExplorer | VisionExplorer | SequentialExplorer | GenerateExplorer; dataset?: MlDataset } | { exercise: MlExercise };
 
 export function MlPart(props: MlPartProps) {
   if ('exercise' in props) return <MlExerciseBox exercise={props.exercise}/>;
@@ -94,6 +97,8 @@ export function MlPart(props: MlPartProps) {
     case 'backprop': return <BackpropExplorerView explorer={x}/>;
     case 'training': return <TrainingExplorerView explorer={x} dataset={dataset}/>;
     case 'normalize': return <NormalizeExplorerView explorer={x}/>;
+    case 'recurrent': return <RecurrentExplorerView explorer={x}/>;
+    case 'self-attention': return <SelfAttentionExplorerView explorer={x}/>;
     case 'conv': return <ConvExplorerView explorer={x}/>;
     case 'architecture': return <ArchitectureExplorerView explorer={x}/>;
     case 'latent': return <LatentExplorerView explorer={x}/>;

@@ -23,6 +23,7 @@ import { isMelody } from '@/lib/ml/sequence';
 import { isVideo } from '@/lib/ml/video';
 import { isDiffusion, isDuel, isEdit, isFlow, isGuide, isLatent } from '@/lib/ml/generate';
 import { isGraph, isTraining } from '@/lib/ml/learn';
+import { isRecurrent, isSelfAttention } from '@/lib/ml/sequential';
 import { isVision } from '@/lib/ml/vision';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
@@ -180,6 +181,8 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'backprop-graph', 'training-curves',
   // ENG-DL5: the same capability's convolution and architecture explorers (DE5).
   'conv-visualizer',
+  // ENG-DL6: scaled dot-product attention over a few tokens (DL16, DL17).
+  'attention-explorer',
   // ENG-GEN2: the same capability's latent spaces (GE1) and diffusion (GE3), the generative-AI island's; its GAN (GE2) is a training-curves activity.
   'latent-space', 'diffusion-steps',
   // ENG-GEN4: how the parts of a generative system fit together (stages, attention, several conditions).
@@ -291,7 +294,7 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   // ENG-DL2: the same capability's graph, backpropagation and training explorers (DE3, DE4).
   'backprop-graph': 'ml-explorer', 'training-curves': 'ml-explorer',
   // ENG-DL5: the same capability's convolution and architecture explorers (DE5).
-  'conv-visualizer': 'ml-explorer',
+  'conv-visualizer': 'ml-explorer', 'attention-explorer': 'ml-explorer',
   // ENG-GEN2: the same capability's latent-space and diffusion explorers (GE1, GE3).
   'latent-space': 'ml-explorer', 'diffusion-steps': 'ml-explorer',
   // ENG-GEN4: the same capability's stages, attention and control explorers (GE6–GE8).
@@ -302,7 +305,7 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
 /** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md; DE1 and DE2: nn-forward and gradient-descent, DL1A_NETWORK_SURFACE_ENGINE.md; DE3 and DE4: backprop-graph and training-curves, DL2A_GRAPH_TRAINING_ENGINE.md; GE1 and GE3: latent-space and diffusion-steps, GEN2_GENERATIVE_ENGINES.md). */
-export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'conv-visualizer', 'latent-space', 'diffusion-steps', 'multimodal-pipeline', 'sequence-model'] as const satisfies readonly LessonActivity[];
+export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'conv-visualizer', 'attention-explorer', 'latent-space', 'diffusion-steps', 'multimodal-pipeline', 'sequence-model'] as const satisfies readonly LessonActivity[];
 /** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a); otherwise it stands alone. */
 const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer'];
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
@@ -1070,7 +1073,10 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.ml && !mlCapstone && content.ml.explorers.some(isLatent) !== (lesson.activity === 'latent-space')) fail('has a latent explorer exactly when its activity is latent-space');
   // ENG-GEN6: a sequence-model lesson may make spectrograms with GE3's diffusion (GEN15), and no other diffusion explorer.
   if (content.ml && !mlCapstone && lesson.activity === 'sequence-model' && content.ml.explorers.some(x => isFlow(x) || isGuide(x) || isEdit(x) || isVideo(x))) fail('has no flow, guide, edit or video explorer when its activity is sequence-model (a diffusion explorer may make its spectrograms)');
-  if (content.ml && !mlCapstone && content.ml.explorers.some(isMelody) !== (lesson.activity === 'sequence-model')) fail('has a melody explorer exactly when its activity is sequence-model');
+  // ENG-DL6: a sequence is made note by note (a melody, GEN15) or read step by step (a recurrent cell, DL15): one of the two.
+  if (content.ml && !mlCapstone && (content.ml.explorers.some(isMelody) || content.ml.explorers.some(isRecurrent)) !== (lesson.activity === 'sequence-model')) fail('has a melody or a recurrent explorer exactly when its activity is sequence-model');
+  if (content.ml && content.ml.explorers.some(isMelody) && content.ml.explorers.some(isRecurrent)) fail('has a melody explorer or a recurrent one, not both');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isSelfAttention) !== (lesson.activity === 'attention-explorer')) fail('has a self-attention explorer exactly when its activity is attention-explorer');
   if (content.ml && !mlCapstone && lesson.activity !== 'sequence-model' && content.ml.explorers.some(x => isDiffusion(x) || isFlow(x) || isGuide(x) || isEdit(x) || isVideo(x)) !== (lesson.activity === 'diffusion-steps')) fail('has a diffusion, flow, guide, edit or video explorer exactly when its activity is diffusion-steps');
   // ENG-GEN5: a diffusion lesson may count what its stages cost (GEN13); attention and several conditions stay with the pipeline.
   if (content.ml && !mlCapstone && (lesson.activity === 'multimodal-pipeline' ? !content.ml.explorers.some(isAssemble) : content.ml.explorers.some(x => isAssemble(x) && !(isStages(x) && lesson.activity === 'diffusion-steps')))) fail('has a stages, attention or control explorer when its activity is multimodal-pipeline, and otherwise at most a stages explorer in a diffusion-steps lesson');
