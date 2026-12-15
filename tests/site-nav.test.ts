@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { courses } from '@/content/courses';
-import { lessons } from '@/content/curriculum';
+import { islands, lessons } from '@/content/curriculum';
+import { getIsland, subjectIslands } from '@/content/world';
 import { examStatus, papersOfExam, trialBank } from '@/content/trials';
-import { courseTree, islandPreviews, isDisabled, isGroup, labTree, lessonPlace, OVERVIEW_PREVIEW, type NavNode } from '@/lib/nav/site-nav';
+import { courseTree, islandCover, islandPreviews, isDisabled, isGroup, labTree, lessonPlace, OVERVIEW_PREVIEW, type NavNode } from '@/lib/nav/site-nav';
 import { CONTENT_STATUS_LABELS, catalogLessons, contentStatusOf } from '@/content/world/catalog';
 import { examTree } from '@/lib/nav/exam-nav';
 import { isOpen, parseNav } from '@/components/nav/nav-store';
@@ -95,19 +97,38 @@ describe('exam tree', () => {
 });
 
 describe('island previews', () => {
-  it('use the screenshots taken from the 3D map and open the map on that island', () => {
+  it('are one per open island, and open the map only on an island the home map shows', () => {
     const previews = islandPreviews();
-    expect(Object.keys(previews).sort()).toEqual(['algorithms', 'databases', 'foundations', 'labs', 'structures']);
+    expect(Object.keys(previews).sort()).toEqual([...islands.map(i => i.id), 'labs'].sort());
+    expect(Object.values(previews).filter(p => p.onMap).map(p => p.id).sort()).toEqual(['algorithms', 'databases', 'foundations', 'labs', 'structures']);
     for (const p of [...Object.values(previews), OVERVIEW_PREVIEW]) {
       expect(existsSync(`public${p.image}`), p.image).toBe(true);
-      expect(p.mapHref).toBe(p.id === 'overview' ? '/' : `/?island=${p.id}`);
+      expect(p.mapHref).toBe(p.id === 'overview' || !p.onMap ? '/' : `/?island=${p.id}`);
     }
+    expect(previews.networks).toMatchObject({ name: getIsland('networks')!.name, accent: getIsland('networks')!.theme.accent, region: '程式與資訊群島' });
     expect(previews.labs.lessonIds).toBeUndefined();
     // Each card says which level its picture stands for, so the lab island's picture is never read as a subject island.
     expect(previews.labs.level).toBe('tool');
     expect(previews.foundations).toMatchObject({ level: 'island', region: '程式與資訊群島' });
     expect(OVERVIEW_PREVIEW.level).toBe('world');
     expect(previews.foundations.lessonIds).toHaveLength(lessons.filter(l => l.islandId === 'foundations').length);
+  });
+});
+
+describe('island covers', () => {
+  const files = subjectIslands.map(i => ({ id: i.id, bytes: readFileSync(`public${islandCover(i.id)}`) }));
+  it('are there for every subject island, planned ones too, each its own picture', () => {
+    expect(files).toHaveLength(29);
+    expect(new Set(files.map(f => createHash('sha256').update(f.bytes).digest('hex'))).size).toBe(files.length);
+  });
+  it('are 960 × 540 WebP files under 60 KB, so every card crops them the same way', () => {
+    for (const { id, bytes } of files) {
+      expect([bytes.toString('latin1', 0, 4), bytes.toString('latin1', 8, 12)], id).toEqual(['RIFF', 'WEBP']);
+      // Lossy WebP (VP8): 14-bit width and height after the frame's start code. An extended file has them in VP8X.
+      const kind = bytes.toString('latin1', 12, 16), size = kind === 'VP8X' ? [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1] : [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
+      expect(size, id).toEqual([960, 540]);
+      expect(bytes.length, id).toBeLessThan(60_000);
+    }
   });
 });
 

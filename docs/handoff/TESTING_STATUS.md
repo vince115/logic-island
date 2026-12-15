@@ -10,6 +10,14 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 島嶼封面與課綱卡片（2026-12-16，`feat/island-covers`）
+
+- **根因**：`/curriculum` 只替首頁地圖上的島顯示封面（`site-nav.ts`，2026-11-20 的決定），所以 28 座已開放的島只有 4 座有圖。沒有圖檔遺失，也沒有路徑錯誤。
+- **封面來源**：另外 25 座島（含規劃中的 AI 代理島）在 P9 區域地圖（旗標關閉）都有自己的 3D 場景。封面由 `pnpm island-covers` 從那些場景拍攝，視角與首頁地圖相同、中午光照、960 × 540；用法寫在 `scripts/covers/run.ts`。島的 3D 場景改了要重拍。首頁地圖上的 4 座島保留原圖，因為它們的「3D 島嶼」連到首頁地圖，樣子和 P9 不同。
+- **3D 入口**：只有首頁地圖上的島才有「3D 島嶼」。其餘的島在側欄顯示自己的封面，連結寫「返回 3D 世界」。P9 開放之後，改 `site-nav.ts` 的 `onMap` 與 `mapHref`。
+- **自動測試**：`tests/site-nav.test.ts`（29 張都在、內容不重複、960 × 540、小於 60 KB）；`e2e/navigation.spec.ts`（29 張都載入、比例 16:9、同一列的標題與連結對齊、3D 入口只有 4 個）。
+- **量測**（Chromium，1440／820／390 px，淺色與深色共 6 種）：封面 29／29，同一列的錯位從 9 處變 0，沒有橫向捲動、失敗的請求或 console 錯誤，版面位移 0。課程頁 HTML 從 219 KB 變 230 KB（gzip 44.7 → 47.0 KB），因為側欄多了 24 座島的資料。沒有測真機、Safari 與 Firefox。
+
 ## 3D 地圖的兩層檢查（2026-12-12，issue #36，使用者批准）
 
 **規則：改到 3D 渲染、模型、相機、動畫或效能的 PR，必須附上該 commit SHA 的 Mac 顯示卡紀錄，否則不合併。** GitHub runner 沒有顯示卡，用處理器繪圖，每秒約 7–9 格，量不出訪客看到的速度與流暢度。
@@ -1039,7 +1047,33 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 - 完整 Vitest 與建置由 PR 的 CI 執行；E2E 沒有跑（更正：PR 的 CI 不跑 E2E，只在合併進 main 之後執行）。這個 PR 沒有改網站的程式。
 
+### DL-6a（DL19 遷移學習與微調、DL20 序列建模實務，批次 133，2026-12-16）
+
+分支 `dl/8-transfer-windows`。完整檢查的版本是 `9c6bb0e7`（含 main `c018246f`），在隔離副本從頭執行；之後合併 main `ab711147` 成為 `59d0f33d`，重跑了受影響的部分（見表格下方）。引擎規格與試驗數字見 [DL6A](../curriculum/DL6A_TRANSFER_WINDOWS_ENGINE.md)。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest 全部（含科學環境與 Java） | 379 個檔案、11,344 項通過，0 失敗；2 個檔案、186 項跳過（真正的 PyTorch，只在 CI） |
+| 課文數字與練習的常見錯誤值 | `tests/dl19-facts`、`dl20-facts` 用引擎重算 |
+| 建置、`.next` 與靜態輸出的私有題庫掃描 | 建置成功；兩次掃描都沒有私有題庫內容（`.next` 5,282 份、靜態輸出 2,965 份文字） |
+| Release preflight | CI 的旗標建置、資料與探測都通過 |
+| E2E（Chromium，含 `large-text` 與必跑的各份） | 2,009 項通過，25 項跳過，0 失敗 |
+| WebKit 桌機與手機尺寸、Firefox 桌機 | `ml-lessons` 各 94 項通過（WebKit 不是 Safari） |
+| 頁面（靜態輸出） | DL19、DL20 在 1280、375、320 px 都沒有橫向溢出，主控台沒有錯誤，恢復預設設定後畫面回到起點 |
+| 初始 JavaScript 對照 main | 37 頁的檔案完全相同；442 個課程頁各多 33 位元組，是載入清單多了一個「需要時才下載」的檔名，沒有新增程式碼（對照 `ab711147`） |
+| 兩課的 18 支 PyTorch 程式 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
+
+- **第一次的完整 Vitest 作廢**：執行到一半時，系統在 00:03 清掉暫存區的舊檔案，本機 Python 環境裡的 NumPy 不見了，所有科學 Python 程式都失敗（`No module named 'numpy'`）。依鎖定檔離線重建環境後，從頭重跑整條檢查鏈；上表是重跑的結果。和教材無關。
+- **`dl-python` 分成兩組**（`engines`、`lessons`），`scripts/ci/gates.mjs` 的 `GROUPS` 逐組點名：少一組、跳過或取消都不過（`2ab436a9`，`tests/ci-gates` 有反例）。測試項目與容差沒有變；原本一個測試跑完所有範例的「相反順序」改成一個範例一個測試，因為它在 #273 用了 60 秒上限中的 49 秒。
+- **一個測試拆成四個**（`tests/ml-capability`，兩種新探索器只能放在哪些課）：機器忙碌時超過 Vitest 的 5 秒。檢查內容與時間上限沒有變。
+- **合併 main `ab711147` 之後**（`59d0f33d`）重跑：TypeScript、ESLint、兩份進度報告、建置、`.next` 掃描、初始 JavaScript；Vitest 83 個檔案 2,138 項通過；Chromium E2E：`large-text` 與 `ml-lessons` 的 DL 課 40 與 114 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes`、`curriculum`、`case-analysis`、`regional-world` 共 785 項通過（11 項跳過）。其餘 E2E、WebKit、Firefox、release preflight 與靜態輸出在合併後**未重跑**。
+- **再合併 main `8c8c48a7`（島嶼封面）之後**（`eaa0696f`）重跑：TypeScript、ESLint、建置、Vitest 233 項，E2E 的 `navigation`、`curriculum`、`regional-world` 191 項通過（11 項跳過）。其餘未重跑。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+
 ### DL-5c（DL17 多頭注意力與位置編碼、DL18 Transformer 架構，批次 130，2026-12-15）
+
+**正式站**（2026-12-15，`c018246f`，Chromium，1280 與 375 px）：DL17、DL18 都回應 200，沒有橫向溢出、主控台訊息或缺檔。DL17 三個、DL18 四個探索器，控制項操作後畫面都會更新，「恢復預設設定」都回到起點。真正的 PyTorch：`dl-python` 在合併後的 main 104 項通過（AMD EPYC 9V45）。沒有測：練習題作答、真機、Safari、螢幕報讀軟體。
 
 分支 `dl/7-transformer`。完整檢查的版本是 `38d12d0d`（已含 main `b7514e2a`），在隔離副本從頭執行；之後改了 DL15、DL16 各一句課文，併入 main `4d934a14`（#268、#269），再重跑受影響的部分。引擎規格見 [DL5B](../curriculum/DL5B_SEQUENCE_ATTENTION_ENGINE.md) §2.3、§2.7。
 
