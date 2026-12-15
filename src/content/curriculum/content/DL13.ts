@@ -51,7 +51,8 @@ export const DL13: LessonContent = {
         ] },
         { type: 'p', text: '輸入一邊是 n，卷積核大小 k，stride 是 s，padding 是 p，輸出的一邊是：⌊(n ＋ 2p − k) ÷ s⌋ ＋ 1。⌊ ⌋ 是無條件捨去。想法很簡單：補完之後一邊有 n ＋ 2p 格，第一個位置用掉 k 格，剩下的每 s 格可以再放一次。' },
         { type: 'example', id: 'dl13-x-size' },
-        { type: 'p', text: '這裡一開始是 stride 2、補一圈：⌊(6 ＋ 2 − 3) ÷ 2⌋ ＋ 1 ＝ 3。5 ÷ 2 除不盡，補完之後最下面一列和最右邊一欄沒有被蓋到過，資料就這樣漏掉了，PyTorch 不會提醒你。把 stride 改成 1，輸出變回 6 × 6。' },
+        { type: 'p', text: '這裡一開始是 stride 2、補一圈：⌊(6 ＋ 2 − 3) ÷ 2⌋ ＋ 1 ＝ 3。補完一邊是 8 格，5 ÷ 2 除不盡，卷積核只蓋到前 7 格。沒蓋到的是補上去的 0，原圖的每一格都用到了。' },
+        { type: 'p', text: '把 padding 改成 0 就不同了：⌊(6 − 3) ÷ 2⌋ ＋ 1 ＝ 2，原圖的第 6 列和第 6 欄從來沒有被蓋到。那裡寫什麼都不影響輸出，PyTorch 也不會提醒你。把 stride 改成 1、補一圈，輸出就變回 6 × 6。' },
         { type: 'example', id: 'dl13-e-size' },
         { type: 'table', head: ['想要的結果', '常用的設定'], rows: [
           ['大小不變', '3 × 3、stride 1、padding 1；5 × 5 就補 2 圈'], ['長寬減半', '3 × 3、stride 2、padding 1，或 2 × 2 的池化'], ['把每個位置的通道重新混合', '1 × 1，不必補'],
@@ -458,7 +459,7 @@ for number, line in enumerate(lines[1:], start=1):
       },
       {
         type: 'conv', id: 'dl13-x-size', title: '走幾步、補幾圈', views: ['slide'],
-        description: '換 stride 和 padding，看輸出有幾列幾欄，有沒有格子從來沒被蓋到。',
+        description: '換 stride 和 padding，看輸出有幾列幾欄，原圖有沒有格子從來沒被蓋到。',
         pictures: [{ label: '7', cells: SEVEN }], kernels: [{ label: '3 × 3 橫線', cells: ACROSS }, { label: '2 × 2 角落', cells: CORNER }], start: { stride: 2, padding: 1 }, stacks: [],
       },
       {
@@ -485,7 +486,7 @@ for number, line in enumerate(lines[1:], start=1):
         hints: ['第 1 列第 2 欄蓋住的是 2 0、1 3。', 'stride 是 2 的時候，第 2 列第 2 欄從圖的第 3 列第 3 欄開始蓋。', '對應的位置相乘，四個乘積加起來。'],
         explanation: '第 1 列第 2 欄：2 × 1 ＋ 0 × (−1) ＋ 1 × 0 ＋ 3 × 1 ＝ 5。第 2 列第 2 欄蓋住 1 3、0 1：1 − 3 ＋ 0 ＋ 1 ＝ −1。stride 2 的第 2 列第 2 欄蓋住 1 0、0 2：1 ＋ 0 ＋ 0 ＋ 2 ＝ 3。4 格的邊可以放 4 − 2 ＋ 1 ＝ 3 次。',
         mistakes: [
-          { answer: { first: '4', second: '0', third: '3', count: '3' }, why: '這是先把卷積核轉 180 度的結果。深度學習的卷積不轉，照原樣對應相乘。' },
+          { answer: { first: '4', second: '2', third: '3', count: '3' }, why: '這是先把卷積核轉 180 度的結果。深度學習的卷積不轉，照原樣對應相乘。' },
           { answer: { first: '5', second: '-1', third: '-1', count: '3' }, why: 'stride 2 一次走兩格，第 2 列第 2 欄要從圖的第 3 列第 3 欄開始，不是第 2 列第 2 欄。' },
         ],
       },

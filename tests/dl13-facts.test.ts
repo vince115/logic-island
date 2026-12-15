@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DL13 } from '@/content/curriculum/content/DL13';
 import { convParameters, denseParameters } from '@/lib/ml/architecture';
-import { featureMap, leftOver, outputSide, pooled, stacked } from '@/lib/ml/conv';
+import { featureMap, missed, outputSide, pooled, stacked } from '@/lib/ml/conv';
 import type { ConvExplorer } from '@/lib/ml/vision';
 
 /* DL13's prose against the page's own convolution and the programs' printed output. The dl-python job runs the programs. */
@@ -19,9 +19,19 @@ describe('DL13 says what the page computes', () => {
     const map = featureMap(seven, slanted, start), at = map.flatMap((r, i) => r.flatMap((v, j) => v === highest(map) ? [[i, j]] : [])); expect(at).toEqual([[2, 2]]);
     const stem = featureMap(one, down, start), foot = featureMap(one, across, start); for (const r of stem) expect(Math.max(...r)).toBe(r[1]); expect(highest(foot.slice(0, 3))).toBeLessThan(highest(foot.slice(3)));
   });
-  it('the sides: stride 2 with one ring misses a row and a column', () => {
-    const { stride, padding } = x('dl13-x-size').start!, s = { size: 3, stride, padding }; expect([stride, padding, outputSide(6, s), leftOver(6, s)]).toEqual([2, 1, 3, 1]); expect(outputSide(6, { ...s, stride: 1 })).toBe(6); expect(text).toContain('⌊(6 ＋ 2 − 3) ÷ 2⌋ ＋ 1 ＝ 3');
+  it('the sides: stride 2 with one ring misses only the padding, and with no ring the picture’s last row and column', () => {
+    const { stride, padding } = x('dl13-x-size').start!, s = { size: 3, stride, padding }; expect([stride, padding, outputSide(6, s)]).toEqual([2, 1, 3]); expect([seven.length, seven[0].length]).toEqual([6, 6]); expect(missed(6, s)).toEqual({ picture: [], padding: [6] }); expect(outputSide(6, { ...s, stride: 1 })).toBe(6); expect(text).toContain('⌊(6 ＋ 2 − 3) ÷ 2⌋ ＋ 1 ＝ 3'); expect(text).toContain('沒蓋到的是補上去的 0，原圖的每一格都用到了');
+    const bare = { ...s, padding: 0 }; expect(outputSide(6, bare)).toBe(2); expect(missed(6, bare)).toEqual({ picture: [5], padding: [] }); expect(text).toContain('⌊(6 − 3) ÷ 2⌋ ＋ 1 ＝ 2，原圖的第 6 列和第 6 欄從來沒有被蓋到');
+    // What the picture's last row and column hold changes the output only when they are covered.
+    const other = seven.map((r, i) => r.map((v, j) => i === 5 || j === 5 ? v + 7 : v)); expect(featureMap(other, across, bare)).toEqual(featureMap(seven, across, bare)); expect(featureMap(other, across, s)).not.toEqual(featureMap(seven, across, s));
     for (const line of output('dl13-e-size').split('\n').slice(1, -1)) { const [size, st, p, formula, made] = line.trim().split(/\s+/).map(Number); expect([formula, made], line).toEqual([outputSide(12, { size, stride: st, padding: p }), formula]); }
+  });
+  it('the wrong answers are what the mistakes give', () => {
+    const [cell, size] = DL13.ml!.exercises, g = [[1, 2, 0, 1], [0, 1, 3, 1], [2, 0, 1, 0], [1, 1, 0, 2]], k = [[1, -1], [0, 1]], turned = [...k].reverse().map(r => [...r].reverse()), at = (kernel: number[][], stride: number, r: number, c: number) => featureMap(g, kernel, { stride, padding: 0 })[r - 1][c - 1];
+    const answers = (kernel: number[][], third: number) => ({ first: `${at(kernel, 1, 1, 2)}`, second: `${at(kernel, 1, 2, 2)}`, third: `${third}`, count: `${outputSide(4, { size: 2, stride: 1, padding: 0 })}` }); expect(cell.statement).toContain(g.map(r => r.join(' ')).join('、'));
+    expect(cell.mistakes.map(m => m.answer)).toEqual([answers(turned, at(turned, 2, 2, 2)), answers(k, at(k, 1, 2, 2))]);
+    const layers = x('dl13-x-stack').stacks[0].layers, sides = [[12, 5, 1, 0], [13, 3, 2, 0], [28, 5, 1, 2]].map(([n, s, stride, padding]) => outputSide(n, { size: s, stride, padding })), sees = stacked(12, layers).slice(2).map(l => l.sees), flat = [3, 4].map(n => layers.slice(0, n).reduce((s, l) => s + l.size - 1, 1));
+    expect(size.mistakes.map(m => Object.values(m.answer).map(Number))).toEqual([[...sides.map(v => v - 1), ...sees], [...sides, ...flat]]);
   });
   it('the parameters', () => {
     expect([denseParameters(144, 64), convParameters(3, 1, 8), convParameters(3, 8, 16)]).toEqual(output('dl13-e-share').split('\n').slice(0, 3).map(l => Number(l.split(': ')[1]))); expect(text).toContain('共 9,280 個參數'); expect(text).toContain('(3 × 3 × 1 ＋ 1) × 8 ＝ 80'); expect(1e6 * 64).toBe(64e6);

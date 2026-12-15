@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '@/lib/llm/prng';
-import { coveredAt, featureMap, fitProblems, kernelProblems, leftOver, outputSide, pictureProblems, pooled, products, slideProblems, stacked, stackProblems, type Grid, type Slide } from '@/lib/ml/conv';
+import { coveredAt, featureMap, fitProblems, kernelProblems, missed, outputSide, pictureProblems, pooled, products, slideProblems, stacked, stackProblems, type Grid, type Slide } from '@/lib/ml/conv';
 
 // ENG-DL5, docs/curriculum/DL5A_CONVOLUTION_ENGINE.md §2.1. tests/python-deep.test.ts compares it with torch.nn.functional.
 const next = mulberry32(13), drawn = (rows: number, columns = rows): number[][] => Array.from({ length: rows }, () => Array.from({ length: columns }, () => Math.floor(next() * 19) - 9));
@@ -24,10 +24,14 @@ describe('a kernel slid over a picture', () => {
   it('has as many cells as places it fits, and says what is left out', () => {
     for (const s of SLIDES) for (let n = 3; n <= 8; n++) {
       let places = 0; while (places * s.stride + s.size <= n + 2 * s.padding) places++;
-      expect(outputSide(n, s)).toBe(places); expect(leftOver(n, s)).toBe(n + 2 * s.padding - ((places - 1) * s.stride + s.size));
+      expect(outputSide(n, s)).toBe(places); // A row is missed when no place covers any of its cells; whether it is the picture's is what the caller needs to know.
+      const all = Array.from({ length: n + 2 * s.padding }, (_, i) => i - s.padding), seen = (i: number) => Array.from({ length: places }, (_, r) => r * s.stride - s.padding).some(first => i >= first && i < first + s.size);
+      expect(missed(n, s), JSON.stringify([n, s])).toEqual({ picture: all.filter(i => !seen(i) && i >= 0 && i < n), padding: all.filter(i => !seen(i) && (i < 0 || i >= n)) });
     }
     // Rounded up, or not at all, the side is another.
-    expect(outputSide(6, { size: 3, stride: 2, padding: 0 })).toBe(2); expect(leftOver(6, { size: 3, stride: 2, padding: 0 })).toBe(1);
+    expect(outputSide(6, { size: 3, stride: 2, padding: 0 })).toBe(2); expect(missed(6, { size: 3, stride: 2, padding: 0 })).toEqual({ picture: [5], padding: [] }); expect(missed(6, { size: 3, stride: 2, padding: 1 })).toEqual({ picture: [], padding: [6] });
+    // A step longer than the kernel leaves gaps between the places, too.
+    expect(missed(6, { size: 2, stride: 3, padding: 0 })).toEqual({ picture: [2, 5], padding: [] });
   });
   it('says which cells it covers: those in the padding are 0 and outside', () => {
     const covered = coveredAt([[1, 2, 3], [4, 5, 6], [7, 8, 9]], { size: 3, stride: 1, padding: 1 }, 0, 0);

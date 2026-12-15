@@ -11,8 +11,12 @@ export const MIN_SIDE = 3, MAX_SIDE = 8, MAX_KERNEL = 3, MAX_STRIDE = 3, MAX_PAD
 
 /** How many places the kernel takes along a side of `n`; 0 or less when it does not fit at all. */
 export const outputSide = (n: number, { size, stride, padding }: Slide) => Math.floor((n + 2 * padding - size) / stride) + 1;
-/** The last rows or columns (of the padded side) that no place covers. */
-export const leftOver = (n: number, s: Slide) => n + 2 * s.padding - s.size - (outputSide(n, s) - 1) * s.stride;
+/** The rows or columns no place covers, counted from 0 in the picture: those of the picture are numbers left unused, those of the padding only its 0s. */
+export function missed(n: number, s: Slide): { picture: number[]; padding: number[] } {
+  const seen = new Set(Array.from({ length: Math.max(0, outputSide(n, s)) * s.size }, (_, k) => Math.floor(k / s.size) * s.stride - s.padding + k % s.size));
+  const not = Array.from({ length: n + 2 * s.padding }, (_, i) => i - s.padding).filter(i => !seen.has(i)), inside = (i: number) => i >= 0 && i < n;
+  return { picture: not.filter(inside), padding: not.filter(i => !inside(i)) };
+}
 
 const whole = (v: number, low: number, high: number) => Number.isInteger(v) && v >= low && v <= high;
 export const slideProblems = ({ size, stride, padding }: Slide, most = MAX_KERNEL): string[] => [

@@ -27,6 +27,11 @@ describe('DL14 says what the page computes', () => {
     const first = layerRuns(vgg).find(r => r.name === '全連接 1')!; expect([first.from.channels, first.from.side, whole(first.parameters)]).toEqual([512, 7, '102,764,544']); expect(first.parameters / totalParameters(vgg) * 100).toBeCloseTo(74.3, 1);
     const last = layerRuns(lenet).find(r => r.name === '池化 2')!; expect([last.to.channels, last.to.side]).toEqual([16, 5]);
   });
+  it('the wrong answers are what the mistakes give', () => {
+    const [count] = DL14.ml!.exercises, layers = [[5, 1, 6, false], [3, 64, 128, false], [1, 256, 64, false], [3, 64, 64, true]] as const, last = layerRuns(lenet).find(r => r.name === '全連接 1')!, flat = last.from.channels * last.from.side ** 2, answers = (n: number[]) => n.map(String);
+    expect(Object.values(count.mistakes[0].answer)).toEqual(answers([...layers.map(([k, from, to]) => k * k * from * to), flat * last.to.channels]));
+    expect(Object.values(count.mistakes[1].answer)).toEqual(answers([...layers.map(([k, , to, norm]) => convParameters(k, 1, to, norm)), last.parameters]));
+  });
   it('the counts worked out in the text', () => {
     for (const [n, said] of [[convParameters(3, 64, 64), '36,928'], [convParameters(3, 128, 128), '147,584'], [convParameters(7, 64, 64), '200,768'], [3 * convParameters(3, 64, 64), '110,784'], [convParameters(3, 256, 256), '590,080'], [convParameters(1, 256, 64), '16,448'], [convParameters(1, 64, 256), '16,640'], [convParameters(1, 256, 64) + convParameters(3, 64, 64) + convParameters(1, 64, 256), '70,016'], [denseParameters(512, 1000), '513,000'], [denseParameters(512, 40), '20,520']] as const) { expect(whole(n)).toBe(said); expect(text).toContain(said); }
     const slide = { stride: 1, padding: 1 }; expect(stacked(12, [3, 3, 3].map(size => ({ size, ...slide }))).at(-1)!.sees).toBe(stacked(12, [{ size: 7, stride: 1, padding: 3 }])[0].sees); expect(110784 / 200768).toBeLessThan(0.6); expect(590080 / 70016).toBeGreaterThan(8);
