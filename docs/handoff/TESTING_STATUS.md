@@ -419,6 +419,28 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **外觀沒有其他改變**：22 堂每一行符號說明的位置與大小，修正前後比對。Chromium 與 WebKit 在 1280、375、320 px（文字 100%）22／22 相同；320 px、文字 200% 時 20／22 相同，不同的只有 SA06（30 行中 9 行）與 SA20（34 行中 5 行），也就是原本超出畫面的那些行。
 - **沒有測**：Firefox（這次的測試環境啟動不了，訊息「Could not find profile folder」）、真機。
 
+### P1-44：網頁預覽的對外連線（2026-12-16，`fix/preview-network`，從 main `037c47ca`，442 堂，+0）
+
+**可以說的是「測試中頁面讀不到本站資料，試過的 HTTP 送法都擋住了」，不能說「完全不能連線」**：WebRTC 與預先連線仍擋不住，範圍在 KNOWN_ISSUES P1-44。
+
+- **修正**：課程頁的 `<meta>` 加 `frame-src data:`（只有有網頁預覽的 95 堂）；頁面的 CSP 放到任何會執行或載入的東西之前。沙盒屬性與頁面的 CSP 內容都沒有改。
+- **隔離測試**（擴充 `tests/support/webcode-isolation.ts`，判斷的標準是外部的 HTTP、TCP、UDP 伺服器收到什麼）：
+
+  | 測什麼 | 修正前 | 修正後 |
+  |---|---|---|
+  | 20 種頁面開頭，各放一段立刻連線的程式 | 18 種送得出去 | 0 種 |
+  | 框架用 14 種寫法換到外面的網址 | 11 種到得了 | 0 種 |
+  | 13 種衍生文件（`data:`、`blob:`、空白頁、`srcdoc`、巢狀、`document.write`、重新載入），各試讀取與 27 種送法 | 沒有 HTTP 請求，讀不到本站資料 | 相同 |
+  | 已知限制（寫死預期值） | — | STUN 與 TURN 文字：三種瀏覽器都送得出去；空的 TCP 連線：WebKit、Firefox |
+
+- **反例**：每一組都有對照組，拿掉沙盒與規則時同樣的嘗試必須成功。另外實際拿掉修正：課程頁沒有規則時 `tests/lesson-page-frames.test.tsx` 95 項失敗；CSP 放回原來的位置時，單元測試 1 項與 Chromium 隔離測試 3 項失敗。
+- **真實課程頁**（`e2e/preview-isolation.spec.ts`，WEB08）：直接開啟與從站內連結過去，每個預覽一執行就立刻換網址，外面都沒有收到；拿掉規則的對照組收得到。之後重設、再執行、檢查都恢復。五種瀏覽器設定（桌機與手機尺寸的 Chromium、WebKit，桌機 Firefox）各 26 項通過。`next start` 與靜態輸出都跑過，靜態輸出跑的是課程頁的 8 項、三種桌機瀏覽器。
+- **相容性**：95 堂、1,035 份文件與 main 的 `webDocument` 逐字相同；718 個預覽的高度不變（三種寬度，Chromium 與 WebKit）。預覽的六個 E2E 檔案在五種設定各跑一次：Chromium 各 191 項通過；WebKit 桌機 7 項、手機 8 項與 Firefox 2 項失敗，都是 KNOWN_ISSUES P1-43 既有的；Firefox 另有 1 項與負載有關，也記在 P1-43。
+- **主控台**：95 堂在三種瀏覽器各開一次，有規則與沒有規則的訊息相同。Firefox 的「Layout was forced」是瀏覽器自己的載入時序警告，每次次數都不同，不列入比較。
+- **大小**：執行網頁課程的那個程式檔多 194 bytes（壓縮後 206）。CI 的 `webcode` 工作多約 60 秒（本機 35 → 97 秒）。
+- **只在本機跑過**：WebKit 與 Firefox。CI 的 PR 檢查只有 Chromium。
+- **沒有涵蓋**：真機（**未在實機驗證**，Playwright 的 WebKit 不等於 iPhone Safari）、Chromium 的預先連線與 DNS 預先查詢（對照組也沒有動作，不能下結論）、WebKit 的 DNS 查詢（測不到）、DataChannel 的雙向傳輸（沒有測，應視為做得到）。
+
 ### TERMINAL-LAZY：終端機引擎只在有終端機的頁面下載（2026-12-15，`fix/terminal-lazy`，同步 main `718b2aec`，435 堂，+0）
 
 - **先失敗的測試**：`tests/terminal-lazy.test.ts` 沿著 import 檢查課程頁與實驗頁，對修改前的程式失敗，列出 10 條帶進模擬 Shell 的路徑；`tests/terminal-lab-dom.test.tsx` 與 `e2e/exercise-hydration.spec.ts` 的終端機實驗一項，在加上停用之前都失敗。
@@ -757,7 +779,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 這支臨時檢查原本自己監聽錯誤，改用專案的守門工具（`trackNavigation`），只在換頁期間略過這一種訊息。沒有改任何正式的測試。
 - 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對；沒有用真機、Safari 本身與螢幕閱讀器檢查。
 
-### CLD-5（三）：CLD11 Terraform State 與模組（2026-12-15，批次 131，`cld/5c-lesson`，接在 E43b 之後，439 → 440）
+### CLD-5（四）：CLD12 雲端安全基礎、CLD13 雲端成本管理（2026-12-15，批次 132，`cld/5d-lessons`，接在 CLD11 之後，444 → 446）
+
+- **內容**：CLD12（個案分析，進階，60 分，6 個練習、9 題）：錯誤設定與核准清單、嚴重度、傳輸中與靜態加密各擋住什麼、安全基準、從稽核日誌查出是誰、外洩後的處理順序。CLD13（`kpi-dashboard`，中級，60 分，6 個練習、9 題）：估算架構的每月費用、隨需／預留／Spot、該預留幾台、標籤、實際與預測告警、閒置與過大的資源。沒有改引擎。價格都是教學用的虛構數字，沒有提真實的雲端業者。
+- **內容的檢查**：每一題的參考解答由引擎計算並通過；48 個常見錯誤都不通過，違反的規則與說明一致；測驗的正確選項沒有固定是最長的。
+- **讀過畫面之後改的**：CLD12 的情境照正確順序列出八件事，等於把排序題的答案印在題目上面，已經打散（`case-order-lists.test.ts` 也會抓到）；CLD12 有一個常見錯誤是「漏掉一項」，但畫面上的排序題永遠列出每一項，學習者做不出來，換成另一個；CLD13 的課文有三處先說出練習的答案，一處標籤的說法前後矛盾。
+- **外部事實**（2026-12-15 查官方文件）：物件的讀寫事件預設不記錄、另外收費（AWS CloudTrail）；Data Access 稽核日誌除了 BigQuery 預設關閉（Google Cloud）；既有的未加密 RDS 執行個體不能直接改成加密，要複製快照再還原。課文用虛構的白鷺雲說明，不寫業者名稱。
+- **畫面**（預設建置，探測檔不在 repo 裡）：手機與桌機 Chromium、手機與桌機 WebKit、桌機 Firefox 五種設定：每一個常見錯誤與參考解答都從畫面輸入一次，重設回到起始狀態；320、375、390、1440 px、淺色與深色、文字 100% 與 200% 沒有頁面橫向捲動，沒有露出的標記，沒有主控台錯誤，手機的控制項 16 px 以上；測驗 9／9。
+- **完整檢查**（本機，接在 CLD11 的 `bbb6a50f` 之後）：TypeScript 0；ESLint 0 errors、12 warnings（都是原有的）；進度文件是最新的；預設建置 474 頁、開啟旗標的建置 488 頁，發布前檢查通過；首頁、課綱、Design 區與課程頁的初始 JavaScript 和 CLD11 相同。瀏覽器回歸：手機 Chromium 337、桌機 Chromium 340、手機 WebKit 147、桌機 WebKit 147，共 971 passed、0 failed，另有 15 項依測試原本的條件略過。
+- **Vitest 第一次有 1 項失敗**（10,845 passed、1 failed、389 skipped）：`ui-capability.test.ts` 把使用個案分析的課寫成固定清單，沒有跟著加 CLD12、CLD13。差異只有這兩課，補上清單之後重跑這個檔案與相關的九個檔案，1,085 passed、0 failed；沒有再重跑整套 Vitest，因為只改了這一行測試。
+- **同步 main `31618eb6` 之後**（2026-12-16，444 → 446）：只有產生的統計有衝突，兩條線的批次都保留。TypeScript 0、ESLint 0 errors、建置通過；相關的 9 個單元測試檔 1,104 passed；兩課的畫面探測在五種瀏覽器設定各 6 項通過；課綱、導覽與個案分析的 E2E 在 Chromium 桌機 171 passed、手機 168 passed（3 項原有的略過）。整套單元測試由 CI 執行。
+- **沒有涵蓋**：選單的中文選項只有 Chromium 是用鍵盤輸入；Playwright 的 WebKit 與 Firefox 送不出中文按鍵，選單由測試程式設定，其他欄位與按鈕仍用鍵盤。沒有用螢幕閱讀器實際操作。未在實機驗證。
+
+### CLD-5（三）：CLD11 Terraform State 與模組（2026-12-15，批次 131，`cld/5c-lesson`，接在 E43b 之後，441 → 442）
 
 - **內容**：CLD11（終端機，進階，75 分，8 題測驗）：state 記了什麼、弄丟之後用 `import` 接回來；`sensitive` 只藏畫面、不加密；把 state 搬到遠端，並確認筆電與 Git 都沒有留下明文；別人的鎖該等待或解開；模組與各環境自己的 state；`state mv` 改名而不重建。沒有改引擎。
 - **其中一個練習的鎖不能解開**（使用者的要求）：正式環境的工作還在執行，解開它的做法在兩個練習都不會通過，有測試。
@@ -767,6 +801,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **完整檢查**（隔離副本，這台 Mac，提交 `a62aec90`）：TypeScript 0；ESLint 0 errors、12 個既有的警告；文件產生器與檔案一致。Vitest 367 個測試檔，10,841 passed、0 failed、389 skipped（原有的）。預設建置 472 頁；開啟旗標的建置 486 頁與發布前檢查通過。Playwright：mobile-chromium 236、desktop-chromium 239、mobile-webkit 147、desktop-webkit 147 passed，0 failed；`large-text` 的 CLD11 在五種設定都通過。初始 JavaScript 和 E43b 相同。
 - **審查後修正的文字**（coordinator，2026-12-15）：課文補上 `http` backend 的 `force-unlock` 不核對 ID，解開哪一個鎖由所在的資料夾決定，其他 backend（例如 S3）會核對；測驗第 5 題的說明原本寫「ID 抄對代表解開的是你想解的那一個」，在這一種 backend 不成立，已改正；補上 `plan` 也會上鎖。依據是 Terraform v1.17.3 的 `internal/backend/remote-state/http/client.go` 與 `s3/client.go`。新增一項測試：在 prod 資料夾用 dev 的 ID 執行 `force-unlock`，解開的是 prod 的鎖、dev 的鎖還在，兩個鎖的練習都不通過；把引擎改成核對 ID 時，這項測試會失敗。只改文字與測試，重跑了 CLD11 相關的單元測試、TypeScript、ESLint 與文件產生器，沒有重跑全部 E2E。
 - 沒有涵蓋：終端機視窗裡的字級是固定的，200% 文字時不會跟著放大（每一堂終端機課都一樣，不是這次造成的；瀏覽器的縮放可以放大）。沒有用螢幕閱讀器實際操作。未在實機驗證。
+- **正式站**（2026-12-16，版本 `8c8c48a7`，#274 已合併）：手機與桌機 Chromium、手機 WebKit 各 14 項通過。6 個練習都從畫面輸入過：起始狀態與常見錯誤不通過，重設後參考解答通過；320、375、390、1440 px、淺色與深色沒有橫向捲動與主控台錯誤。未在實機驗證。
 
 ### CLD-5（二）：終端機引擎階段 E43b，遠端 state、搬移與鎖定（2026-12-15，`cld/5b-remote-state`，接在 E43a 之後，+0）
 

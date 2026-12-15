@@ -740,8 +740,8 @@ export const CLD_SHAPES: Readonly<Record<string, CloudShape>> = {
   CLD09: cloudTerminal('pipeline-diagram', ['E41', 'E42']),
   CLD10: cloudTerminal('deployment-simulator', ['E41', 'E42']),
   CLD11: cloudTerminal('deployment-simulator', ['E42', 'E43']),
-  CLD12: board('case-study-board', ['CA1', 'CA9']),
-  CLD13: board('cost-calculator', ['CA7', 'CA8', 'CA9'], 'kpi-dashboard'),
+  CLD12: board('case-study-board', ['CA1', 'CA2', 'CA9']),
+  CLD13: board('cost-calculator', ['CA1', 'CA7', 'CA8', 'CA9'], 'kpi-dashboard'),
   CLD14: { blueprint: 'decision-simulation', activity: 'architecture-diagram', capabilities: ['architecture-diagram'], visualization: 'none', stages: ['RTO'] },
   CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43'] },
 };
@@ -1873,6 +1873,8 @@ const cloudInfrastructure: Outline[] = [
   cloudFromBlueprint('CLD09', '在虛構的「白鷺雲」開發帳號，把「燈塔書房」手動建立的網站主機改成以設定檔管理：比較兩台手動建立的主機差在哪裡，對照命令式的腳本與宣告式的 Terraform 設定檔執行第二次的結果（冪等），用 plan 與 -detailed-exitcode 找出有人私下改過的組態漂移並決定改實際或改設定，以 .gitignore 讓明文的 state 不進 Git、用 git diff 與計畫審查修改，再全部刪除重建一次，找出只存在主機上的手動步驟。', 50),
   cloudFromBlueprint('CLD10', '從空的帳號開始，用 Terraform 描述「燈塔書房」的金鑰對、虛擬機與固定 IP：寫 provider 與版本條件、以參照連接資源並由相依關係決定順序，讀懂計畫的新增、原地修改、重建與刪除，找出造成重建的參數，存下並套用看過的計畫，把寫死的值改成變數，用 .tfvars 區分測試與正式環境，以 output 把固定 IP 交給腳本，再只刪除其中一台不再使用的主機。', 55),
   cloudFromBlueprint('CLD11', '「燈塔書房」的基礎設施開始由好幾個人與 CI 一起維護：看懂 state 記了什麼、弄丟之後怎麼用 import 接回來，把含有密碼明文的 state 從筆電搬到團隊的伺服器，並確認筆電與 Git 都沒有留下；遇到別人的鎖時，先查出是誰、工作是否還在執行，再決定等待或解開；把測試與正式環境重複的設定抽成模組、各用自己的 state，最後用 state mv 整理設定，主機一台都不重建。', 75),
+  cloudFromBlueprint('CLD12', '檢查「燈塔書房」在白鷺雲的正式帳號：分清楚哪些設定是服務需要的、哪些是錯誤設定，以決策表依暴露程度與影響排出處理的先後，弄懂傳輸中與靜態加密各擋住什麼、擋不住什麼，用六條安全基準檢查十二個資源並和核准清單比對，再從一天的稽核日誌查出是誰在什麼時候公開了一份訂單匯出檔、被讀取了幾次，最後排出止住外洩、保存證據、通知與修正的順序。', 60),
+  cloudFromBlueprint('CLD13', '看懂「燈塔書房」在白鷺雲的帳單並把花費管起來：依時間、容量與流量估算一個架構的每月費用，依工作能不能中斷、確不確定選擇隨需、預留或 Spot，從每個時段需要的台數算出該預留幾台，以標籤規則找出分不到團隊的費用，用累計花費比較實際與預測兩種預算告警，再從三十天的監控數字分辨閒置、過大與其實不能關的資源（價格都是教學用的虛構數字）。', 60),
 ];
 const devopsCicd: Outline[] = [
   cicdFromBlueprint('CICD01', '從開發與維運的隔閡說明 DevOps 要解決的問題與共同責任、自動化的做法，用同一週八個變更的一次上線與分開上線比較小批量與快速回饋如何縮短前置時間、縮小故障範圍並加快復原，再以兩個團隊同一季的部署紀錄算出 deployment frequency、change lead time、change fail rate 與 failed deployment recovery time 四個 DORA 指標，並說明指標該怎麼讀、為什麼不能拿來排名。', 45),

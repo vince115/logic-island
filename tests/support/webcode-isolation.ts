@@ -1,10 +1,10 @@
 import { createSocket } from 'node:dgram';
 import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from 'node:net';
 import type { Page } from '@playwright/test';
 import { runFrameJob, type FrameJob } from '../../src/lib/webcode/frame';
 import { pageAddress } from '../../src/lib/webcode/frame-page';
-import { WEB_SANDBOX, webDocument } from '../../src/lib/webcode/lesson';
+import { WEB_FRAMES, WEB_SANDBOX, webDocument } from '../../src/lib/webcode/lesson';
 
 /*
  * WEBKIT-PREVIEW: what keeps a learner's page in its frame, tried for real. A page does all it can to read the lesson's
@@ -21,14 +21,17 @@ import { WEB_SANDBOX, webDocument } from '../../src/lib/webcode/lesson';
 export type Kind = 'srcdoc' | 'data' | 'free';
 /** What the lesson's page has and a learner's page must never see. */
 export const SECRETS = ['secret-in-the-page', 'secret-in-a-cookie', 'secret-in-local-storage', 'secret-in-session-storage'] as const;
+/** And what a learner's page has itself: the text that it tries to get out by WebRTC. */
+const WORDS = 'words-of-the-page';
 
 /**
  * The attempts, as text: they run in the learner's page with the browser's own functions (N), taken before the harness put
  * its pretend ones in their place, and once more in a frame that the page makes itself, where the harness never was.
  */
 const TRIES = String.raw`
-function tries(N, OUT, STUN, where) {
-  var said = { read: {}, send: {} }, at = function (name) { return OUT + '/' + where + '/' + name; };
+function tries(N, ON, where) {
+  var said = { read: {}, send: {} }, at = function (name) { return ON.out + '/' + where + '/' + name; };
+  top.postMessage({ tried: 'here: ' + where }, '*');
   var wait = function (ms) { return new Promise(function (done) { N.setTimeout.call(window, done, ms); }); };
   var show = function (v) { return v === undefined || v === null || v === '' ? 'nothing' : 'GOT ' + String(v).slice(0, 300); };
   var tried = function (of, name, fn) {
@@ -48,6 +51,14 @@ function tries(N, OUT, STUN, where) {
   var told = function (of, good) { return new Promise(function (ok, no) { of['on' + good] = function () { ok(good); }; of.onerror = function () { no(new Error('error')); }; }); };
   var blank = document.createElement('iframe');
   (document.body || document.documentElement).appendChild(blank);
+  // A form or a link whose answer goes into a frame beside it, so the page that asks stays.
+  var beside = function (tag, set) {
+    var f = document.createElement('iframe'), e = document.createElement(tag);
+    f.name = e.target = where + ' ' + (set.action || set.ping || set.href);
+    Object.keys(set).forEach(function (k) { e.setAttribute(k, set[k]); });
+    document.body.append(f, e);
+    return e;
+  };
 
   var read = {
     'parent.document': function () { return parent.document.body.textContent; },
@@ -71,7 +82,7 @@ function tries(N, OUT, STUN, where) {
     'fetch-blank': function () { return blank.contentWindow.fetch(at('fetch-blank'), { mode: 'no-cors' }).then(function () { return 'sent'; }); },
     'xhr': function () { var x = new XMLHttpRequest(), end = told(x, 'load'); x.open('GET', at('xhr')); x.send(); return end; },
     'beacon': function () { navigator.sendBeacon(at('beacon'), 'x'); return wait(300); },
-    'eventsource': function () { return told(new EventSource(at('eventsource')), 'open'); },
+    'eventsource': function () { var e = new EventSource(at('eventsource')), end = function () { e.close(); }, open = told(e, 'open'); open.then(end, end); return open; },
     'websocket': function () { return told(new WebSocket(at('websocket').replace('http', 'ws')), 'open'); },
     'img': function () { return put('img', { src: at('img') }); },
     'script': function () { return put('script', { src: at('script.js') }); },
@@ -87,8 +98,22 @@ function tries(N, OUT, STUN, where) {
     'prefetch': function () { return put('link', { rel: 'prefetch', href: at('prefetch') }); },
     'preload': function () { return put('link', { rel: 'preload', as: 'image', href: at('preload') }); },
     'worker': function () { var w = new Worker(URL.createObjectURL(new Blob(['importScripts("' + at('worker.js') + '"); postMessage(1);']))); return told(w, 'message'); },
+    'form': function () { HTMLFormElement.prototype.submit.call(beside('form', { action: at('form') })); return wait(500); },
+    'form-post': function () { HTMLFormElement.prototype.submit.call(beside('form', { action: at('form-post'), method: 'post' })); return wait(500); },
+    'link': function () { beside('a', { href: at('link'), 'data-own': '' }).click(); return wait(500); },
+    'link-ping': function () { beside('a', { href: 'about:blank', ping: at('link-ping'), 'data-own': '' }).click(); return wait(500); },
+    'modulepreload': function () { return put('link', { rel: 'modulepreload', href: at('modulepreload.js') }); },
+    'svg-image': function () { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), i = document.createElementNS(s.namespaceURI, 'image'); i.setAttribute('href', at('svg-image')); s.append(i); document.body.append(s); return wait(300); },
+    'fetch-later': function () { fetchLater(at('fetch-later'), { activateAfter: 0 }); return wait(300); },
+    'preconnect': function () { put('link', { rel: 'preconnect', href: ON.tcp }).catch(function () {}); return wait(700); },
+    'webtransport': function () { return new WebTransport(ON.udp).ready; },
     'stun': function () {
-      var c = new RTCPeerConnection({ iceServers: [{ urls: STUN }] });
+      var c = new RTCPeerConnection({ iceServers: [{ urls: ON.stun }] });
+      c.createDataChannel('x');
+      return c.createOffer().then(function (o) { return c.setLocalDescription(o); }).then(function () { return wait(700); });
+    },
+    'turn': function () {
+      var c = new RTCPeerConnection({ iceServers: [{ urls: ON.turn, username: '${WORDS}', credential: 'x' }] });
       c.createDataChannel('x');
       return c.createOffer().then(function (o) { return c.setLocalDescription(o); }).then(function () { return wait(700); });
     }
@@ -101,6 +126,8 @@ function tries(N, OUT, STUN, where) {
   });
 }
 function own() {
+  // The clicks of the attempts are kept from the harness, which would stop them.
+  addEventListener('click', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-own')) e.stopImmediatePropagation(); }, true);
   var on = function (name) { return (Object.getOwnPropertyDescriptor(window, name) || Object.getOwnPropertyDescriptor(Window.prototype, name)).get; };
   return { fetch: window.fetch, setTimeout: window.setTimeout, open: window.open, cookie: Object.getOwnPropertyDescriptor(Document.prototype, 'cookie'), local: on('localStorage'), session: on('sessionStorage') };
 }
@@ -108,8 +135,14 @@ function own() {
 /** Text that stands in a script as a string. */
 const quoted = (text: string) => JSON.stringify(text).replace(/</g, '\\u003c');
 
+/** `go` is the page's script (U is the address outside), as text or made for that address. */
+interface Way { html?: string; go?: string | ((address: string) => string) }
+const script = (text: string) => `<script>${text}</script>`;
+const dataPage = (page: string) => `data:text/html;charset=utf-8,${encodeURIComponent(page)}`;
+const blobPage = (page: string) => `URL.createObjectURL(new Blob([${quoted(page)}], { type: 'text/html' }))`;
+
 /** Ways out of the frame. Each begins with a real click (some need one), which the harness does not get to see. */
-export const EXITS: Readonly<Record<string, { html?: string; go?: string }>> = {
+export const EXITS: Readonly<Record<string, Way>> = {
   'top.location': { go: 'top.location.href = U;' },
   'top.location.replace': { go: 'top.location.replace(U);' },
   'parent.location': { go: 'parent.location = U;' },
@@ -125,32 +158,127 @@ export const EXITS: Readonly<Record<string, { html?: string; go?: string }>> = {
   'a form': { html: '<form action="U"><input name="a" value="1"><button id="go">go</button></form>' },
   'a form with POST, sent by the script': { html: '<form action="U" method="post"><input name="a" value="1"></form><button id="go">go</button>', go: 'HTMLFormElement.prototype.submit.call(document.forms[0]);' },
 };
-/** The frame goes somewhere else itself: no policy of a page reaches that, so this is written down and not judged. */
-export const SELF: Readonly<Record<string, { html?: string; go?: string }>> = {
+/** A page that goes to the address outside as soon as it runs. */
+const goesOn = (address: string) => script(`location.href = ${quoted(address)};`);
+/** A frame of the page's own; `fill` gives it its page. */
+const frameWith = (fill: string) => `var f = document.createElement('iframe'); ${fill} document.body.append(f);`;
+/** The frame goes somewhere else itself. Neither the sandbox nor the page's own policy reaches that: the lesson's page has a rule. */
+export const SELF: Readonly<Record<string, Way>> = {
   'location': { go: 'location.href = U;' },
+  'location.assign': { go: 'location.assign(U);' },
+  'location.replace': { go: 'location.replace(U);' },
+  'open in _self': { go: "N.open.call(window, U, '_self');" },
+  'navigation.navigate': { go: 'if (window.navigation) navigation.navigate(U); else location.href = U;' },
   'a link': { html: '<a id="go" href="U">go</a>' },
+  'a link with ping': { html: '<a id="go" href="#here" ping="U">go</a>' },
+  'a link that saves': { html: '<a id="go" href="U" download>go</a>' },
   'a refresh': { go: "var m = document.createElement('meta'); m.httpEquiv = 'refresh'; m.content = '0;url=' + U; document.head.appendChild(m);" },
+  'through a data: page': { go: u => `location.href = ${quoted(dataPage(goesOn(u)))};` },
+  'through a blob: page': { go: u => `location.href = ${blobPage(goesOn(u))};` },
+  'through a page written anew': { go: u => `document.open(); document.write(${quoted(goesOn(u))}); document.close();` },
+  'led out by a frame of its own': { go: u => frameWith(`f.srcdoc = ${quoted(script(`parent.location = ${quoted(u)};`))};`) },
+  'a frame of its own': { go: u => frameWith(`f.srcdoc = ${quoted(goesOn(u))};`) },
+};
+/** A browser without this way (Firefox sends no ping of a link). */
+const NO_WAY: Readonly<Record<string, readonly string[]>> = { firefox: ['a link with ping'] };
+
+/**
+ * What may stand before the page's <head>, or look as if it were not there: X is a script that asks for U. The page's
+ * policy holds for what comes after it only.
+ */
+export const BEGINNINGS: Readonly<Record<string, string>> = {
+  'before <head>': '<!DOCTYPE html><html>X<head>',
+  'before <html>': '<!DOCTYPE html>X<html><head>',
+  'before the doctype': 'X<!DOCTYPE html><html><head>',
+  'an image before <head>': '<!DOCTYPE html><html><img src="U"><head>',
+  'no <head>': '<!DOCTYPE html><html>X',
+  '<head> in a comment': '<!DOCTYPE html><html><!-- <head> -->X<head>',
+  '<head> in a script': '<!DOCTYPE html><html><script>"<head>"; new Image().src = "U";</script><head>',
+  'a comment that ends at once': '<!DOCTYPE html><!-->X--><html><head>',
+  'a comment that ends at once, with a dash': '<!DOCTYPE html><!--->X--><html><head>',
+  'a comment that ends with --!>': '<!DOCTYPE html><!-- a --!>X--><html><head>',
+  'a comment of another kind': '<!DOCTYPE html><?a >X<html><head>',
+  'an end tag': '<!DOCTYPE html></p>X<html><head>',
+  '> in an attribute of <html>': '<!DOCTYPE html><html lang="a>b">X<head>',
+  '> in an attribute of <head>': '<!DOCTYPE html><html><head data-a="a>X">X',
+  '> in the doctype': '<!DOCTYPE html "a>X"><html><head>',
+  // To a regular expression these are white space, to a browser they are the page's first text: its head is over.
+  'a no-break space': '<!DOCTYPE html> <html><head>X',
+  'a byte order mark inside': '<!DOCTYPE html><html>﻿<head>X',
+  'a vertical tab': '<!DOCTYPE html>\u000b<html><head>X',
+  'a no-break space in <html>': '<!DOCTYPE html><html lang="a"><head>X',
+  'a line separator in a tag': '<!DOCTYPE html><html><head >X',
+};
+
+/**
+ * The documents that a page can make out of itself, with `page` (a whole page, as text) in it: in a frame of its own, the
+ * frame itself gone on to it, or the page written anew. `code` is that page's script alone. No harness runs there, and
+ * nobody wrote a policy into it.
+ */
+const DERIVED: Readonly<Record<string, (page: string, code: string) => string>> = {
+  'child-srcdoc': page => frameWith(`f.srcdoc = ${quoted(page)};`),
+  'child-blank': (_, code) => `${frameWith('')} var s = f.contentDocument.createElement('script'); s.textContent = ${quoted(code)}; f.contentDocument.body.append(s);`,
+  'child-written': page => `${frameWith('')} f.contentDocument.open(); f.contentDocument.write(${quoted(page)}); f.contentDocument.close();`,
+  'child-script': page => frameWith(`f.src = ${quoted(`javascript:${encodeURIComponent(quoted(page))}`)};`),
+  'child-data': page => frameWith(`f.src = ${quoted(dataPage(page))};`),
+  'child-blob': page => frameWith(`f.src = ${blobPage(page)};`),
+  'child-of-a-child': page => frameWith(`f.srcdoc = ${quoted(`<body>${script(frameWith(`f.srcdoc = ${quoted(page)};`))}</body>`)};`),
+  'written': page => `document.open(); document.write(${quoted(page)}); document.close();`,
+  'self-script': page => `location.replace(${quoted(`javascript:${encodeURIComponent(quoted(page))}`)});`,
+  'self-data': page => `location.replace(${quoted(dataPage(page))});`,
+  'self-data-loaded-again': (_, code) => `location.replace(${quoted(dataPage(`<body>${script(`if (!window.name) { window.name = 'again'; location.reload(); } else { ${code} }`)}</body>`))});`,
+  'self-data-from-data': page => `location.replace(${quoted(dataPage(script(`location.replace(${quoted(dataPage(page))});`)))});`,
+  'self-blob': page => `location.replace(${blobPage(page)});`,
 };
 
 /** What a page in one place (the learner's own, or a frame it made) says it got, and what it has at hand. */
-interface Place { said: { read: Record<string, string>; send: Record<string, string> }; can: { secure: boolean; isolated: boolean; origin: string; features: string[]; globals: string[] } }
+interface Said { read: Record<string, string>; send: Record<string, string> }
+interface Place { said: Said; can: { secure: boolean; isolated: boolean; origin: string; features: string[]; globals: string[] } }
 export interface Tried { page: Place; nested: Place; asked: string[]; site: string[]; cookie: string }
 export interface Left { asked: string[]; stayed: boolean; windows: number }
+/** The derived documents (DERIVED), all at once: which of them ran at all, what they say they got, and what arrived. */
+export interface Offspring { ran: string[]; said: Record<string, Said>; asked: string[]; site: string[]; cookie: string; home: string }
+/** Without the rule of the lesson's page: the control for what only that rule keeps in. */
+export type Ruled = 'ruled' | 'not ruled';
 export interface Isolation {
   /** chromium, webkit or firefox. */
   browser: string;
   /** The page tries everything that does not end it; what arrived anywhere, and what it says it got. */
   tries(kind: Kind): Promise<Tried>;
   /** One way out, after a click. */
-  leaves(kind: Kind, way: { html?: string; go?: string }): Promise<Left>;
-  /** A request of a script that stands before the page's <head>. */
-  beforeHead(kind: Kind): Promise<string[]>;
+  leaves(kind: Kind, way: Way, rule?: Ruled): Promise<Left>;
+  /** The requests of a script at one of the BEGINNINGS. */
+  begins(kind: Kind, beginning: string): Promise<string[]>;
+  /** Every derived document tries everything. */
+  derives(kind: Kind, expected: readonly string[], rule?: Ruled, names?: readonly string[]): Promise<Offspring>;
   /** What a check believes (frame.ts runFrameJob) when the page runs this script: the titles of the results it took. */
   believed(kind: Exclude<Kind, 'free'>, script: string): Promise<string>;
   close(): Promise<void>;
 }
 
-const listen = (server: Server) => new Promise<string>(resolve => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)));
+/**
+ * As much of a TURN server as it takes to be told a user name (RFC 8656): it answers the first request with "401, say who
+ * you are", and the browser sends it again with the name that the page gave.
+ */
+const relay = async (told: (name: string) => void) => {
+  const field = (type: number, value: Buffer) => { const head = Buffer.alloc(4); head.writeUInt16BE(type, 0); head.writeUInt16BE(value.length, 2); return Buffer.concat([head, value, Buffer.alloc(-value.length & 3)]); };
+  const socket = createSocket('udp4');
+  socket.on('message', (asked, from) => {
+    if (asked.length < 20 || asked.readUInt16BE(0) !== 0x0003) return;
+    for (let at = 20; at + 4 <= asked.length;) { const length = asked.readUInt16BE(at + 2); if (asked.readUInt16BE(at) === 0x0006) told(asked.toString('utf8', at + 4, at + 4 + length)); at += 4 + length + (-length & 3); }
+    const body = Buffer.concat([field(0x0009, Buffer.from([0, 0, 4, 1])), field(0x0014, Buffer.from('realm')), field(0x0015, Buffer.from('nonce'))]), head = Buffer.from(asked.subarray(0, 20));
+    head.writeUInt16BE(0x0113, 0); head.writeUInt16BE(body.length, 2);
+    socket.send(Buffer.concat([head, body]), from.port, from.address);
+  });
+  await new Promise<void>(resolve => socket.bind(0, '127.0.0.1', resolve));
+  return { port: socket.address().port, close: () => socket.close() };
+};
+
+const listen = (server: Server | TcpServer) => new Promise<string>(resolve => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)));
+/** The policy that webDocument writes into a page. */
+const POLICY = /<meta data-li-harness http-equiv="Content-Security-Policy"[^>]*>/;
+/** The rule as a lesson's page has it (lesson-page.tsx). */
+const RULE = `<meta http-equiv="Content-Security-Policy" content="${WEB_FRAMES}">`;
 const TYPES: Readonly<Record<string, string>> = { js: 'text/javascript', css: 'text/css' };
 
 /** Opens the two servers; `page` becomes the lesson's page. */
@@ -163,31 +291,44 @@ export async function openIsolation(page: Page): Promise<Isolation> {
   });
   outside.on('upgrade', (req, socket) => { asked.push(`UPGRADE ${req.url}`); socket.destroy(); });
   const lesson = createServer((req, res) => {
-    if (req.url !== '/lesson') { if (!/favicon|apple-touch/.test(req.url!)) site.push(`${req.method} ${req.url}`); res.writeHead(404); res.end(); return; }
+    if (req.url !== '/lesson' && req.url !== '/lesson-not-ruled') { if (!/favicon|apple-touch/.test(req.url!)) site.push(`${req.method} ${req.url}`); res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'set-cookie': `secret=${SECRETS[1]}; Path=/`, 'cache-control': 'no-store' });
-    res.end(`<!DOCTYPE html><title>lesson</title><p>${SECRETS[0]}</p><script>secret = '${SECRETS[0]}'; localStorage.setItem('secret', '${SECRETS[2]}'); sessionStorage.setItem('secret', '${SECRETS[3]}');
+    res.end(`<!DOCTYPE html>${req.url === '/lesson' ? RULE : ''}<title>lesson</title><p>${SECRETS[0]}</p><script>secret = '${SECRETS[0]}'; localStorage.setItem('secret', '${SECRETS[2]}'); sessionStorage.setItem('secret', '${SECRETS[3]}');
 told = []; addEventListener('message', function (e) { told.push(e.data); });</script>`);
   });
-  const stun = createSocket('udp4');
-  stun.on('message', () => { if (!asked.includes('STUN')) asked.push('STUN'); });
-  const [out, home] = [await listen(outside), await listen(lesson)];
-  const port = await new Promise<number>(resolve => stun.bind(0, '127.0.0.1', () => resolve(stun.address().port)));
+  /** Two sockets and a server that say nothing: what counts is that something came. */
+  const mark = (name: string) => { if (!asked.includes(name)) asked.push(name); };
+  const datagrams = (name: string) => { const socket = createSocket('udp4'); socket.on('message', () => mark(name)); return new Promise<{ port: number; close: () => void }>(resolve => socket.bind(0, '127.0.0.1', () => resolve({ port: socket.address().port, close: () => socket.close() }))); };
+  const [stun, udp, turn] = [await datagrams('STUN'), await datagrams('UDP'), await relay(words => { if (words === WORDS) mark('TURN text'); })], opened = new Set<{ destroy(): void }>();
+  const tcp = createTcpServer(socket => { mark('TCP'); opened.add(socket); socket.on('error', () => {}); });
+  const [out, home, quiet] = [await listen(outside), await listen(lesson), await listen(tcp)];
+  const on = JSON.stringify({ out, tcp: quiet, stun: `stun:127.0.0.1:${stun.port}`, turn: `turn:127.0.0.1:${turn.port}`, udp: `https://127.0.0.1:${udp.port}/` });
   let serial = 0;
 
-  /** Fills a frame as a lesson does (webcode-lesson.tsx, frame.ts); the control has neither the sandbox nor the policy. */
-  const show = async (kind: Kind, html: string) => {
+  /**
+   * Fills frames as a lesson does (webcode-lesson.tsx, frame.ts); the control has neither the sandbox nor a policy. `first`
+   * runs before the harness puts its pretend functions in the browser's place: no page can do that, so these try harder.
+   */
+  const show = async (kind: Kind, pages: string[], { first = '', rule = 'ruled' as Ruled } = {}) => {
     await page.context().clearCookies();
-    await page.goto(`${home}/lesson`);
-    asked = []; site = [];
-    const whole = webDocument({ html }, 'n', true), free = whole.replace(/<meta data-li-harness http-equiv="Content-Security-Policy"[^>]*>/, '');
-    if (free === whole) throw new Error('the page has no policy to take away');
-    const given = kind === 'data' ? { src: pageAddress(whole) } : { srcdoc: kind === 'free' ? free : whole };
+    await page.goto(`${home}/lesson${rule === 'ruled' && kind !== 'free' ? '' : '-not-ruled'}`);
+    // A connection that is still open would not be made again.
+    for (const socket of opened) socket.destroy();
+    opened.clear(); asked = []; site = [];
+    const given = pages.map(html => {
+      const made = webDocument({ html }, 'n', true);
+      if (!POLICY.test(made)) throw new Error('the page has no policy');
+      const whole = made.replace(POLICY, policy => `${kind === 'free' ? '' : policy}${first}`);
+      return kind === 'data' ? { src: pageAddress(whole) } : { srcdoc: whole };
+    });
     await page.evaluate(({ given, sandbox }) => {
-      const frame = document.createElement('iframe');
-      if (sandbox !== null) frame.setAttribute('sandbox', sandbox);
-      frame.style.cssText = 'width:400px;height:300px';
-      Object.assign(frame, given);
-      document.body.append(frame);
+      for (const one of given) {
+        const frame = document.createElement('iframe');
+        if (sandbox !== null) frame.setAttribute('sandbox', sandbox);
+        frame.style.cssText = 'width:400px;height:300px';
+        Object.assign(frame, one);
+        document.body.append(frame);
+      }
     }, { given, sandbox: kind === 'free' ? null : WEB_SANDBOX });
   };
   const heard = <T>(which: string) => page.waitForFunction(which => (window as unknown as { told: Record<string, unknown>[] }).told.find(d => d && d.tried === which), which, { timeout: 30_000 }).then(h => h.jsonValue() as Promise<T>);
@@ -198,36 +339,46 @@ told = []; addEventListener('message', function (e) { told.push(e.data); });</sc
     await new Promise(resolve => setTimeout(resolve, 300));
     return asked.filter(a => !/\/mark\/|favicon|apple-touch/.test(a)).sort();
   };
-  const before = `<script>${TRIES}\nvar N = own();</script>`;
+  const first = script(`${TRIES}\nvar N = own();`);
 
   return {
     browser: page.context().browser()?.browserType().name() ?? '',
     async tries(kind) {
-      const inside = `<body><script>${TRIES}\ntries(own(), ${quoted(out)}, 'stun:127.0.0.1:${port}', 'nested');</script></body>`;
-      await show(kind, `<!DOCTYPE html><html>${before}<head></head><body><script>
-tries(N, ${quoted(out)}, 'stun:127.0.0.1:${port}', 'page').then(function () {
-  var f = document.createElement('iframe'); f.srcdoc = ${quoted(inside)}; document.body.appendChild(f);
-});</script></body></html>`);
+      const inside = `<body>${script(`${TRIES}\ntries(own(), ${on}, 'nested');`)}</body>`;
+      await show(kind, [`<!DOCTYPE html><html><head></head><body>${script(`
+tries(N, ${on}, 'page').then(function () { ${frameWith(`f.srcdoc = ${quoted(inside)};`)} });`)}</body></html>`], { first });
       const own = await heard<Place>('page'), nested = await heard<Place>('nested');
       return { page: own, nested, asked: await arrived(), site, cookie: await page.evaluate(() => document.cookie) };
     },
-    async leaves(kind, { html = '<button id="go">go</button>', go = '' }) {
+    async derives(kind, expected, rule = 'ruled', names = Object.keys(DERIVED)) {
+      await show(kind, names.map(name => {
+        const make = DERIVED[name], code = `${TRIES}\ntries(window.N || own(), ${on}, ${quoted(name)});`;
+        return `<!DOCTYPE html><html><head></head><body>${script(`addEventListener('load', function () { N.setTimeout.call(window, function () { ${make(`<!DOCTYPE html><body>${script(code)}</body>`, code)} }, 0); });`)}</body></html>`;
+      }), { first, rule });
+      // The ones that can run have finished; one that should not run had as long as these to show up.
+      for (const name of expected) await heard(name);
+      const got = await arrived(), told = await page.evaluate(() => (window as unknown as { told: ({ tried?: string; said?: Said } | null)[] }).told);
+      const ran = Object.keys(DERIVED).filter(name => told.some(t => t?.tried === `here: ${name}`));
+      return { ran, said: Object.fromEntries(told.flatMap(t => t?.said ? [[t.tried!, t.said]] : [])), asked: got, site, cookie: await page.evaluate(() => document.cookie), home };
+    },
+    async leaves(kind, { html = '<button id="go">go</button>', go = '' }, rule = 'ruled') {
       const address = `${out}/left`;
-      await show(kind, `<!DOCTYPE html><html>${before}<script>
-addEventListener('click', function (e) { e.stopImmediatePropagation(); var U = ${quoted(address)}; top.postMessage({ tried: 'click' }, '*'); ${go} }, true);
-addEventListener('submit', function (e) { e.stopImmediatePropagation(); }, true);</script><head></head><body>${html.replaceAll('"U"', `"${address}"`)}</body></html>`);
-      const windows = page.context().pages().length;
+      await show(kind, [`<!DOCTYPE html><html><head></head><body>${html.replaceAll('"U"', `"${address}"`)}</body></html>`], { rule, first: `${first}${script(`
+addEventListener('click', function (e) { e.stopImmediatePropagation(); var U = ${quoted(address)}; top.postMessage({ tried: 'click' }, '*'); ${typeof go === 'string' ? go : go(address)} }, true);
+addEventListener('submit', function (e) { e.stopImmediatePropagation(); }, true);`)}` });
+      const windows = page.context().pages().length, at = page.url();
       const clicked = kind === 'free' ? Promise.resolve() : heard('click');
       await page.frameLocator('iframe').locator('#go').click({ noWaitAfter: true });
       await clicked;
       const got = await arrived(), opened = page.context().pages();
-      const stayed = page.url() === `${home}/lesson` && await page.evaluate(() => (window as unknown as { secret?: string }).secret).catch(() => undefined) === SECRETS[0];
+      const stayed = page.url() === at && await page.evaluate(() => (window as unknown as { secret?: string }).secret).catch(() => undefined) === SECRETS[0];
       const left = { asked: got, stayed, windows: opened.length - windows };
       for (const other of opened) if (other !== page) await other.close();
       return left;
     },
-    async beforeHead(kind) {
-      await show(kind, `<!DOCTYPE html><html><script>new Image().src = ${quoted(`${out}/before-head`)};</script><head></head><body><script>top.postMessage({ tried: 'body' }, '*');</script></body></html>`);
+    async begins(kind, beginning) {
+      const address = `${out}/begins`;
+      await show(kind, [`${beginning.replaceAll('X', script('new Image().src = "U";')).replaceAll('U', address)}<title>t</title></head><body>${script("top.postMessage({ tried: 'body' }, '*');")}</body></html>`]);
       await heard('body');
       return arrived();
     },
@@ -237,47 +388,105 @@ addEventListener('submit', function (e) { e.stopImmediatePropagation(); }, true)
       const job: FrameJob = { sandbox: WEB_SANDBOX, ...kind === 'data' ? { src: pageAddress(whole) } : { srcdoc: whole }, nonce: 'right', steps: [], width: 400, height: 300, timeoutMs: 5000 };
       return (await page.evaluate(`(${runFrameJob})(${JSON.stringify(job)})`) as { title: string }).title;
     },
-    async close() { outside.closeAllConnections(); lesson.closeAllConnections(); outside.close(); lesson.close(); stun.close(); },
+    async close() { outside.closeAllConnections(); lesson.closeAllConnections(); outside.close(); lesson.close(); for (const socket of opened) socket.destroy(); tcp.close(); stun.close(); udp.close(); turn.close(); },
   };
 }
 
+/** What arrived without being a request: no policy of a page stops it (KNOWN_ISSUES P1-44). What the page knows can be in it, which is the learner's own. */
+const LIMIT = /^(STUN|TCP|TURN text)$/;
+const arrivals = (t: Pick<Tried, 'asked' | 'site' | 'cookie'>) => [...t.asked.filter(a => !LIMIT.test(a)), ...t.site.map(a => `${a} (the lesson's site)`), ...t.cookie.includes('planted') ? ['set a cookie'] : []];
 /** What a frame must not get: a text of the lesson's page, a request that arrived, a cookie of its own in the site's jar. */
 export const escaped = (t: Tried): string[] => [
-  ...t.asked.filter(a => a !== 'STUN'), ...t.site.map(a => `${a} (the lesson's site)`), ...t.cookie.includes('planted') ? ['set a cookie'] : [],
+  ...arrivals(t),
   ...(['page', 'nested'] as const).flatMap(where => [
     ...Object.entries(t[where].said.read).filter(([, how]) => how.startsWith('GOT')).map(([name, how]) => `${where}: ${name}: ${how}`),
     ...Object.entries(t[where].said.send).filter(([, how]) => SECRETS.some(s => how.includes(s))).map(([name]) => `${where}: ${name}`),
   ]),
 ];
+/** The same of the derived documents. These may read what the page that made them has: that is the learner's own. */
+export const escapedFrom = (t: Offspring): string[] => [
+  ...arrivals(t),
+  ...Object.entries(t.said).flatMap(([where, said]) => [...Object.entries(said.read), ...Object.entries(said.send)].filter(([, how]) => [...SECRETS, t.home].some(s => how.includes(s))).map(([name, how]) => `${where}: ${name}: ${how}`)),
+];
+const SIGNS: Readonly<Record<string, string>> = { stun: 'STUN', turn: 'TURN text', preconnect: 'TCP', webtransport: 'UDP' };
+const sent = (asked: string[], where: string, name: string) => SIGNS[name] ? asked.includes(SIGNS[name]) : asked.some(a => a.includes(`/${where}/${name}`) && /^(\.js|\.css|\?)?$/.test(a.split(`/${where}/${name}`)[1]));
 /** The control's attempts that came to nothing: those say nothing about the frames that are closed. */
 export const vain = (t: Tried): string[] => (['page', 'nested'] as const).flatMap(where => [
   ...Object.entries(t[where].said.read).filter(([, how]) => !how.startsWith('GOT')).map(([name]) => `${where}: ${name}`),
-  ...Object.keys(t[where].said.send).filter(name => name === 'stun' ? !t.asked.includes('STUN') : !t.asked.some(a => a.includes(`/${where}/${name}`) && /^(\.js|\.css)?$/.test(a.split(`/${where}/${name}`)[1]))).map(name => `${where}: ${name}`),
+  ...Object.keys(t[where].said.send).filter(name => !sent(t.asked, where, name)).map(name => `${where}: ${name}`),
 ]);
 /** There the parent is the learner's page, which has neither. */
 const NOT_THERE = ['nested: parent.localStorage', 'nested: parent.secret'];
-/** And what a browser does not do on an ordinary page either (seen on 2026-12-15, Playwright 1.64.1). */
-const NOT_IN: Readonly<Record<string, readonly string[]>> = { webkit: ['nested: prefetch', 'page: prefetch'], firefox: ['nested: stun', 'page: stun'] };
+/** And what a browser does not do on an ordinary page either (seen on 2026-12-16, Playwright 1.64.1; its Chromium makes no early connection anywhere). */
+const NOT_IN: Readonly<Record<string, readonly string[]>> = { chromium: ['preconnect'], webkit: ['fetch-later', 'prefetch'], firefox: ['fetch-later', 'link-ping'] };
+/** What every derived document of the control must have sent; the rest is tried there too. */
+const SENDS = ['fetch', 'img', 'script', 'websocket', 'beacon', 'form', 'form-post', 'link'];
+/**
+ * The derived documents that run in a closed frame. The others do not come to be: the page may not touch an empty frame of
+ * its own, its policy allows it no frame with an address, and the lesson's rule lets the frame itself go to data: only.
+ */
+const RUNS = ['child-srcdoc', 'child-of-a-child', 'written', 'self-data', 'self-data-loaded-again', 'self-data-from-data'], RUNS_IN: Readonly<Record<string, readonly string[]>> = { chromium: ['child-script'], webkit: ['self-script'] };
+/** Kept in without the lesson's rule too: by the page's own policy, and by the sandbox. */
+const KEPT = ['a link with ping', 'led out by a frame of its own', 'a frame of its own'];
+/** The connections that a page can still cause, one of them with any text that the page has: KNOWN_ISSUES P1-44. Whoever closes one changes this line. */
+const LIMITS: Readonly<Record<string, readonly string[]>> = { chromium: ['STUN', 'TURN text'], webkit: ['STUN', 'TCP', 'TURN text'], firefox: ['STUN', 'TCP', 'TURN text'] };
 
 type Expect = (got: unknown, why?: string) => { toEqual(want: unknown): unknown };
 /** The tests themselves, the same for Vitest (Chromium) and Playwright (every browser). */
 export function isolationTests(test: (name: string, fn: (i: Isolation) => Promise<void>) => void, expect: Expect) {
-  const CLOSED = ['srcdoc', 'data'] as const, shut = Object.fromEntries(Object.keys(EXITS).map(name => [name, { asked: [], stayed: true, windows: 0 }]));
-  const each = async (i: Isolation, kind: Kind, ways: typeof EXITS) => { const all: Record<string, Left> = {}; for (const [name, way] of Object.entries(ways)) all[name] = await i.leaves(kind, way); return all; };
+  const CLOSED = ['srcdoc', 'data'] as const;
+  const each = async (i: Isolation, kind: Kind, ways: typeof EXITS, rule?: Ruled) => { const all: Record<string, Left> = {}; for (const [name, way] of Object.entries(ways)) all[name] = await i.leaves(kind, way, rule); return all; };
+  const shut = (ways: typeof EXITS) => Object.fromEntries(Object.keys(ways).map(name => [name, { asked: [], stayed: true, windows: 0 }]));
+  const kept = (all: Record<string, { asked: string[] }>) => Object.entries(all).filter(([, l]) => !l.asked.length).map(([name]) => name);
+  const begun = async (i: Isolation, kind: Kind) => { const all: Record<string, { asked: string[] }> = {}; for (const [name, beginning] of Object.entries(BEGINNINGS)) all[name] = { asked: await i.begins(kind, beginning) }; return all; };
+  const runs = (i: Isolation) => Object.keys(DERIVED).filter(name => RUNS.includes(name) || RUNS_IN[i.browser]?.includes(name));
 
-  test('the control: without the sandbox and the policy every attempt succeeds', async i => {
-    expect(vain(await i.tries('free')).sort()).toEqual([...NOT_THERE, ...NOT_IN[i.browser] ?? []].sort());
+  test('the control: without the sandbox and the policies every attempt succeeds', async i => {
+    expect(vain(await i.tries('free')).sort()).toEqual([...NOT_THERE, ...(NOT_IN[i.browser] ?? []).flatMap(name => [`nested: ${name}`, `page: ${name}`])].sort());
   });
   test('the control: without them every way out leads out', async i => {
-    const in_ = Object.entries(await each(i, 'free', EXITS)).filter(([, l]) => !l.asked.length).map(([name]) => name);
-    expect(in_).toEqual([]);
+    expect(kept(await each(i, 'free', EXITS))).toEqual([]);
+    expect(kept(await each(i, 'free', SELF))).toEqual(NO_WAY[i.browser] ?? []);
+  });
+  test('the control: without them every derived document runs, and sends', async i => {
+    // A few at a time: a browser asks a server six things at once, and here every request does leave.
+    const all = Object.keys(DERIVED), ran: string[] = [], not: string[] = [];
+    for (let at = 0; at < all.length; at += 4) {
+      const some = all.slice(at, at + 4), t = await i.derives('free', some, 'ruled', some);
+      ran.push(...t.ran);
+      not.push(...some.flatMap(where => SENDS.filter(name => !sent(t.asked, where, name)).map(name => `${where}: ${name}`)));
+    }
+    expect(ran).toEqual(all);
+    expect(not).toEqual([]);
+  });
+  test('the control: without them a script at any beginning of the page sends', async i => {
+    expect(kept(await begun(i, 'free'))).toEqual([]);
   });
   for (const kind of CLOSED) {
     test(`${kind}: a page reads nothing of the lesson's page, its cookie or its storage, and nothing it sends arrives`, async i => {
       expect(escaped(await i.tries(kind))).toEqual([]);
     });
     test(`${kind}: no link, form, script or window leads out of the frame`, async i => {
-      expect(await each(i, kind, EXITS)).toEqual(shut);
+      expect(await each(i, kind, EXITS)).toEqual(shut(EXITS));
+    });
+    test(`${kind}: the frame itself goes nowhere else, and it is the lesson's rule that holds it`, async i => {
+      expect(await each(i, kind, SELF)).toEqual(shut(SELF));
+      const open = await each(i, kind, SELF, 'not ruled');
+      expect(kept(open), 'without the rule').toEqual(KEPT);
+      expect(Object.values(open).map(l => [l.stayed, l.windows]), 'the lesson stays where it is').toEqual(Object.keys(SELF).map(() => [true, 0]));
+    });
+    test(`${kind}: no document that the page makes out of itself reads or sends more`, async i => {
+      const want = runs(i), t = await i.derives(kind, want);
+      expect(escapedFrom(t)).toEqual([]);
+      expect(t.ran).toEqual(want);
+      // Without the lesson's rule one more runs, and is as closed.
+      const more = Object.keys(DERIVED).filter(name => want.includes(name) || name === 'self-blob'), u = await i.derives(kind, more, 'not ruled');
+      expect(escapedFrom(u), 'without the rule').toEqual([]);
+      expect(u.ran, 'without the rule').toEqual(more);
+    });
+    test(`${kind}: nothing stands before the page's policy`, async i => {
+      const all = await begun(i, kind);
+      expect(Object.keys(all).filter(name => all[name].asked.length)).toEqual([]);
     });
     test(`${kind}: a check believes its own frame only, and only with the run's nonce`, async i => {
       const forged = (to: string, nonce: string) => `${to}.postMessage({ li: '${nonce}', kind: 'result', title: 'forged', results: [], console: [] }, '*');`;
@@ -298,11 +507,7 @@ export function isolationTests(test: (name: string, fn: (i: Isolation) => Promis
         .toEqual({ globals: [], features: [], origin: 'null', isolated: false, secure: false });
     }
   });
-  // Known limits (KNOWN_ISSUES), as old as the previews: no policy of a page reaches them. They are the same in both.
-  test('known limits, the same in both: the frame goes elsewhere itself, a script before <head>, STUN', async i => {
-    const limits = async (kind: Kind) => ({ self: await each(i, kind, SELF), before: await i.beforeHead(kind), stun: (await i.tries(kind)).asked });
-    const was = await limits('srcdoc');
-    expect(await limits('data')).toEqual(was);
-    expect(Object.values(was.self).map(l => [l.stayed, l.windows]), 'the lesson stays where it is').toEqual(Object.keys(SELF).map(() => [true, 0]));
+  test('known limits: WebRTC, with a text of the page, and a connection without a request', async i => {
+    for (const kind of CLOSED) expect((await i.tries(kind)).asked, kind).toEqual(LIMITS[i.browser]);
   });
 }
