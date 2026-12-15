@@ -1,6 +1,7 @@
 import { isSeed } from '@/lib/llm/prng';
 import { architectureProblems, convParameters, drawStack, gradientSizes, layerRuns, stackedProblems, totalParameters, type ArchitectureSpec, type DeepStack } from './architecture';
 import { featureMap, fitProblems, kernelProblems, outputSide, pictureProblems, pooled, POOLS, slideProblems, stacked, stackProblems, type Grid, type Pool, type Slide } from './conv';
+import { heatmapProblems, inspectQueryValue, isHeatmap, isInspectQuery, type HeatmapExplorer, type InspectQuery } from './inspect';
 import type { MlValue } from './lesson';
 
 /*
@@ -34,15 +35,15 @@ export interface ArchitectureExplorer {
   /** Exactly with the residual view: the stack, and the depths to choose from. */
   residual?: Omit<DeepStack, 'depth'> & { depths: number[] };
 }
-export type VisionExplorer = ConvExplorer | ArchitectureExplorer;
-/** Both belong to the conv-visualizer activity. */
-export const isVision = (x: { type?: string }): x is VisionExplorer => x.type === 'conv' || x.type === 'architecture';
+export type VisionExplorer = ConvExplorer | ArchitectureExplorer | HeatmapExplorer;
+/** All belong to the conv-visualizer activity. */
+export const isVision = (x: { type?: string }): x is VisionExplorer => x.type === 'conv' || x.type === 'architecture' || isHeatmap(x);
 /** The sizes and channels the count view offers. */
 export const COUNT_SIZES = [1, 3, 5, 7], COUNT_CHANNELS = [1, 3, 8, 16, 32, 64, 128, 256, 512];
 
 // ---- queries ------------------------------------------------------------------------------------------------------
 /** Rows, columns and layers count from 1, as on the page. */
-export type VisionQuery =
+export type VisionQuery = InspectQuery
   | { of: 'feature'; picture: number[][]; kernel: number[][]; stride: number; padding: number; bias?: number; row: number; column: number; dataset?: undefined }
   | { of: 'output-side'; side: number; slide: Slide; dataset?: undefined }
   | { of: 'pooled'; picture: number[][]; kind: Pool; size: number; stride: number; row: number; column: number; dataset?: undefined }
@@ -53,9 +54,10 @@ export type VisionQuery =
   | { of: 'architecture'; architecture: ArchitectureSpec; layer?: string; what: 'parameters' | 'channels' | 'side' | 'share'; dataset?: undefined }
   /** The length of the gradient of a layer's weights. */
   | { of: 'deep-gradient'; stack: DeepStack; shortcut: boolean; layer: number; dataset?: undefined };
-const VISION: Record<VisionQuery['of'], 'number'> = { feature: 'number', 'output-side': 'number', pooled: 'number', stacked: 'number', 'conv-parameters': 'number', architecture: 'number', 'deep-gradient': 'number' };
-export const isVisionQuery = (q: { of: string }): q is VisionQuery => Object.hasOwn(VISION, q.of);
-export const visionShapeOf = (q: VisionQuery) => VISION[q.of];
+const VISION: Record<Exclude<VisionQuery, InspectQuery>['of'], 'number'> = { feature: 'number', 'output-side': 'number', pooled: 'number', stacked: 'number', 'conv-parameters': 'number', architecture: 'number', 'deep-gradient': 'number' };
+export const isVisionQuery = (q: { of: string }): q is VisionQuery => Object.hasOwn(VISION, q.of) || isInspectQuery(q);
+/** Every one of them gives a number. */
+export const visionShapeOf = (q: VisionQuery) => isInspectQuery(q) ? 'number' as const : VISION[q.of];
 
 const sound = (problems: string[]) => { if (problems.length) throw new Error(problems.join('; ')); };
 const within = (n: number, size: number, what: string) => { if (!Number.isInteger(n) || n < 1 || n > size) throw new Error(`the ${what} is 1…${size}`); return n - 1; };
@@ -64,6 +66,7 @@ const counts = (...values: number[]) => values.every(v => Number.isInteger(v) &&
 
 /** A query's value; throws when it names something that is not there. */
 export function visionQueryValue(q: VisionQuery): MlValue {
+  if (isInspectQuery(q)) return inspectQueryValue(q);
   const number = (value: number): MlValue => { if (!Number.isFinite(value)) throw new Error('it gives no number'); return { type: 'number', value }; };
   switch (q.of) {
     case 'feature': {
@@ -93,6 +96,7 @@ export function visionQueryValue(q: VisionQuery): MlValue {
 const viewsOk = (views: readonly string[], all: readonly string[]) => !views.length || new Set(views).size !== views.length || views.some(v => !all.includes(v)) ? [`needs distinct views of ${all.join(', ')}`] : [];
 const named = (labels: string[], what: string) => new Set(labels).size !== labels.length || labels.some(l => !l.trim()) ? [`needs ${what} with names of their own`] : [];
 export function visionExplorerProblems(x: VisionExplorer): string[] {
+  if (isHeatmap(x)) return heatmapProblems(x);
   const problems = !x.title.trim() || !x.description.trim() ? ['needs a title and a description'] : [], only = (needed: boolean, has: boolean, what: string) => { if (needed !== has) problems.push(`has ${what} exactly when a view needs it`); };
   if (x.type === 'conv') {
     const has = (v: ConvView) => x.views.includes(v);
