@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `c45f06f6`（422／520；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `97e6c246`（426／520；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -19,11 +19,11 @@
 | 區域 | 規劃 | 已實作＝可互動＝已合併＝已部署 | 尚未完成 | 完成% | 缺的引擎與依賴 |
 |---|---|---|---|---|---|
 | 程式與資訊群島（CS） | 160 | 160 | 0 | 100% | —（2026-12-12 結案；限制見 [CS-REGION-CLOSURE](CS-REGION-CLOSURE.md) §4） |
-| AI 人工智慧群島（AI） | 160 | 67 | 93 | 41.9% | DL08 起需 PyTorch（D-16）；AG：agent trace（需 LLM10）；LLM04 需 DL18；OPS05 需 DL08 |
+| AI 人工智慧群島（AI） | 160 | 71 | 89 | 44.4% | DL08 起需 `dl-python`（D-16 已批准，DL-0b）；GEN15 需 sequence-model（GEN-6）；AG：agent trace（需 LLM10）；LLM04 需 DL18；OPS05 需 DL08 |
 | 數位設計群島（Design） | 56 | 56 | 0 | 100% | —（2026-12-14 結案；限制見 §2.1） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
 | 系統與雲端工程群島（SYS） | 89 | 84 | 5 | 94.4% | CLD11–CLD15：E43 tf-state、RTO 欄位 |
-| **合計** | **520** | **422** | **98** | **81.2%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
+| **合計** | **520** | **426** | **94** | **81.9%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
 
 ### 島嶼數的計法
 
@@ -38,9 +38,9 @@
 | CS | 管理資訊系統（MIS） | 20／20 | 0 | 全島完成（2026-12-12）；MIS16 標示「待專業人士審閱」（D-19） |
 | AI | AI 基礎（AIF） | 20／20 | 0 | 全島完成 |
 | AI | 機器學習（ML） | 25／25 | 0 | 全島完成，2026-12-14 結案（§2.1） |
-| AI | 深度學習（DL） | 7／25 | DL08–DL25（18） | DL08 起需要 PyTorch（D-16，等使用者確認） |
+| AI | 深度學習（DL） | 7／25 | DL08–DL25（18） | DL08 起需要 `dl-python`（D-16 2026-12-15 確認批准，DL-0b 實作中） |
 | AI | 大型語言模型（LLM） | 3／25 | 22 | llm-explorer 已備妥；LLM04 需 DL18 |
-| AI | 生成式 AI（GEN） | 8／20 | GEN09–GEN20（12） | GEN09–GEN12 製作中（批次 119），不需要 PyTorch |
+| AI | 生成式 AI（GEN） | 12／20 | GEN13–GEN20（8） | GEN09–GEN12 已發布（#246）；GEN13、GEN14 本機完成（批次 120）；GEN15 需 sequence-model（GEN-6） |
 | AI | AI 代理（AG） | 0／25 | 25 | 缺 agent trace；AG01 需 LLM10 |
 | AI | AI 工程與 MLOps（OPS） | 4／20 | 16 | OPS05 需 DL08 |
 | Design | UI 設計（UI） | 15／15 | 0 | 全島完成 |
@@ -165,6 +165,12 @@
 | #238 | GEN06–GEN08 | 420 | `6383a4a` | success | 停用 | 通過（9／9）；第一次有檔案改名的兩步部署，0 缺檔 |
 | #239 | LIST-MARKERS：清單的編號與項目符號 | 420 | `3c47b08` | success | 停用 | 通過（66／66） |
 | #240 | CLICK-LOST-A：載入說明不再佔用版面 | 420 | `d34d6ec` | success | 停用 | 通過（95 項通過、1 項略過；手機 WebKit、手機與桌機 Chromium） |
+| #242 | E42：終端機加入 terraform | 420 | `ad09639` | success | 停用 | 通過（UX 線 CLD03–05、KUB04 39 項）；main 完整 E2E 1,731 通過、0 失敗 |
+| #243 | CLD09、CLD10（批次 122） | 422 | `c45f06f` | 第一次 failure（DL06 範例超過 20 秒）；重跑失敗的工作一次後 success | 停用 | 通過（36／36）；部署晚約 30 分鐘；main 完整 E2E 1,733 通過、0 失敗 |
+| #244 | PART-FAILURE | 422 | `58ae349` | success | 停用 | 部署後檢查通過；main 完整 E2E 1,753 通過、0 失敗 |
+| #245 | DL06 一次訓練 20 個種子（#243 失敗的根本修正） | 422 | `320df6b` | success | 停用 | 部署後檢查通過；CI 中 DL06 1.8 秒；main 完整 E2E 1,753 通過、0 失敗 |
+| #247 | LEGEND-WRAP：SA06、SA20 在 320 px、文字 200% 時不溢出 | 422 | `d6439bf` | success | 停用 | 部署後檢查通過；main 完整 E2E 1,797 通過、0 失敗 |
+| #246 | GEN09–GEN12（批次 119） | 426 | `97e6c24` | success | 停用 | 部署後檢查通過；里程碑驗收見 MILESTONE-80 |
 
 - 2026-12-11 探測：`/`、`/curriculum`、`/regions/cs`、`/regions/ai`、`/regions/design`、`/regions/web`、`/regions/sys` 皆 200；`/trials` 404（旗標關，符合預期）。`45e0ef9` 的 gates 與 Vercel 都是 success。
 
