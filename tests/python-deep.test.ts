@@ -323,11 +323,18 @@ for o in cases:
 describe('the lessons\' programs', () => {
   const programs = environmentPrograms('deep');
   it('there are some', () => { expect(programs.length).toBeGreaterThan(0); });
-  // The interpreter they are forked from has imported torch and done nothing with it: no seed set, no number drawn, no thread started.
+  // The interpreter they are forked from has imported torch and done nothing with it: no number drawn, no thread started, no mode set.
   deep('start from the state torch has when it has just been imported', async () => {
-    const state = 'import torch\nprint(torch.initial_seed(), torch.get_rng_state().sum().item(), torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), torch.get_default_dtype(), torch.rand(3).tolist())';
+    const state = 'import torch\nprint(torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), torch.get_default_dtype())\ntorch.manual_seed(0)\nprint(torch.initial_seed(), torch.get_rng_state().sum().item(), torch.rand(3).tolist())';
     expect(await installed(here).run(state)).toBe(runPythonProgram(state, { python: python! }));
     expect(await installed(other).run(state)).toBe(runPythonProgram(state, { python: python!, ...OTHER }));
+  }, 60_000);
+  // Without a seed torch starts from another one each time it is imported. Two forks of one interpreter share that start, so
+  // a forgotten seed shows only against the other interpreter: what every program below is compared with.
+  deep('are told when they set no seed: the two interpreters draw other numbers, as two programs started by themselves do', async () => {
+    const unseeded = 'import torch\nprint(torch.rand(3).tolist())', alone = () => runPythonProgram(unseeded, { python: python! });
+    expect(alone()).not.toBe(alone());
+    expect(await installed(other).run(unseeded)).not.toBe(await installed(here).run(unseeded));
   }, 60_000);
   deep('leave torch as they found it for the next: the seed, the numbers drawn, the default dtype, the threads, the modes', async () => {
     const state = 'import torch\nprint(torch.initial_seed(), torch.get_rng_state().sum().item(), torch.get_default_dtype(), torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), hasattr(torch, "left"), torch.rand(3).tolist())';
