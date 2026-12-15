@@ -261,6 +261,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 內容：估計會被擠的表，在外框比估計寬度窄時，每一欄至少放得下三個字，放不下就在自己的框裡捲動；會捲動的框可以用鍵盤移到。做法與數字見 TESTING_STATUS〈課文的表格〉。
 - 共用檔案：`lesson-page.tsx`（表格改用新的 `text-table.tsx`）、`column-width.ts`、`curriculum.module.css`（新的 `.squeezable`）。新增 `tests/text-table-width.test.tsx`、`e2e/text-tables.spec.ts`。
   - 其他工作線要注意：會捲動的課文表格現在是有名稱的 `region`（「表格：…（可左右捲動）」）。用 `getByRole('region')` 找個案表格的測試要寫明名稱。`e2e/case-analysis.spec.ts` 的表格檢查原本把所有 `region` 裡的表都當成個案表格，已改成只選個案表格，標準不變。
+  - 測試要在課程頁加樣式時，用 `e2e/browser-input.ts` 的 `addStyle`，不要用 `page.addStyleTag`：範例刻意印出 CSP 訊息的課（MOB13）會讓它隨機中止（`fix/mob13-tables`，2026-12-15）。
 
 ### NARROW-200：七堂在 320 px、文字 200% 時不再水平捲動
 
