@@ -40,6 +40,8 @@ import { ExplainExplorerView } from '@/components/curriculum/explain-explorer';
 import { PipelineExplorerView } from '@/components/curriculum/pipeline-explorer';
 import { RegressionExplorerView } from '@/components/curriculum/regression-explorer';
 import { SurfaceExplorerView } from '@/components/curriculum/surface-explorer';
+import { TransferExplorerView } from '@/components/curriculum/transfer-explorer';
+import { WindowExplorerView } from '@/components/curriculum/window-explorer';
 import { TrainingExplorerView } from '@/components/curriculum/training-explorer';
 import { TreeExplorerView } from '@/components/curriculum/tree-explorer';
 import { TuneExplorerView } from '@/components/curriculum/tune-explorer';
@@ -66,8 +68,8 @@ function view(x: MlExplorer, of: (id: string) => MlDataset) {
     const dataset = x.dataset === undefined ? undefined : of(x.dataset);
     return x.type === 'network' ? <NetworkExplorerView explorer={x} dataset={dataset}/> : x.type === 'activation' ? <ActivationExplorerView explorer={x}/> : <SurfaceExplorerView explorer={x} dataset={dataset}/>;
   }
-  if (isLearn(x)) return x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : x.type === 'normalize' ? <NormalizeExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={of(x.dataset)}/>;
-  if (isSequential(x)) return x.type === 'recurrent' ? <RecurrentExplorerView explorer={x}/> : x.type === 'transformer-block' ? <TransformerBlockExplorerView explorer={x}/> : <SelfAttentionExplorerView explorer={x}/>;
+  if (isLearn(x)) return x.type === 'transfer' ? <TransferExplorerView explorer={x} dataset={of(x.dataset)}/> : x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : x.type === 'normalize' ? <NormalizeExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={of(x.dataset)}/>;
+  if (isSequential(x)) return x.type === 'window' ? <WindowExplorerView explorer={x}/> : x.type === 'recurrent' ? <RecurrentExplorerView explorer={x}/> : x.type === 'transformer-block' ? <TransformerBlockExplorerView explorer={x}/> : <SelfAttentionExplorerView explorer={x}/>;
   if (isVision(x)) return x.type === 'conv' ? <ConvExplorerView explorer={x}/> : <ArchitectureExplorerView explorer={x}/>;
   if (isGenerate(x)) return x.type === 'latent' ? <LatentExplorerView explorer={x}/> : x.type === 'duel' ? <DuelExplorerView explorer={x} dataset={of(x.dataset)}/> : x.type === 'diffusion' ? <DiffusionExplorerView explorer={x}/> : x.type === 'warp' ? <WarpExplorerView explorer={x}/> : x.type === 'flow' ? <FlowExplorerView explorer={x}/> : x.type === 'guide' ? <GuideExplorerView explorer={x}/> : x.type === 'edit' ? <EditExplorerView explorer={x}/> : x.type === 'stages' ? <StagesExplorerView explorer={x}/> : x.type === 'attention' ? <AttentionExplorerView explorer={x}/> : x.type === 'control' ? <ControlExplorerView explorer={x}/> : x.type === 'video' ? <VideoExplorerView explorer={x}/> : <MelodyExplorerView explorer={x}/>;
   const dataset = of(x.dataset);

@@ -14,15 +14,15 @@ export interface Window { /** The first place of the input. */ from: number; /**
 export type SplitSpec = { way: 'random'; share: number; seed: number } | { way: 'time'; share: number; gap: number };
 export type WindowPart = 'train' | 'held' | 'unused';
 export interface WindowSplit {
-  parts: WindowPart[]; train: number; held: number; unused: number;
+  parts: WindowPart[]; /** For every place, whether a training window has it, in its input or its answer. */ seen: boolean[]; train: number; held: number; unused: number;
   /** Validation windows with an answer that some training window has, in its input or its answer. */
   leaked: number;
   /** Validation windows with an input that some training window has. No fault. */
   past: number;
   /** Split by time: the first place that is no longer for training. */
   cut?: number;
-  /** For every window, whether its answer leaks. */
-  leaks: boolean[];
+  /** For every window, whether its answer leaks, and whether its input reaches into the training numbers. */
+  leaks: boolean[]; reaches: boolean[];
 }
 export const MIN_SERIES = 12, MAX_SERIES = 60;
 
@@ -39,8 +39,8 @@ export function splitWindows(length: number, spec: WindowSpec, split: SplitSpec)
   const seen = Array.from({ length }, () => false);
   all.forEach((w, i) => { if (parts[i] === 'train') seen.fill(true, w.from, w.answer + ahead); });
   const some = (from: number, count: number) => seen.slice(from, from + count).includes(true), count = (part: WindowPart) => parts.filter(p => p === part).length;
-  const leaks = all.map((w, i) => parts[i] === 'held' && some(w.answer, ahead));
-  return { parts, train: count('train'), held: count('held'), unused: count('unused'), leaked: leaks.filter(Boolean).length, past: all.filter((w, i) => parts[i] === 'held' && some(w.from, size)).length, leaks, ...cut === undefined ? {} : { cut } };
+  const leaks = all.map((w, i) => parts[i] === 'held' && some(w.answer, ahead)), reaches = all.map((w, i) => parts[i] === 'held' && some(w.from, size));
+  return { parts, seen, train: count('train'), held: count('held'), unused: count('unused'), leaked: leaks.filter(Boolean).length, past: reaches.filter(Boolean).length, leaks, reaches, ...cut === undefined ? {} : { cut } };
 }
 export function splitProblems(length: number, spec: WindowSpec, split: SplitSpec): string[] {
   const problems = windowProblems(length, spec); if (problems.length) return problems;

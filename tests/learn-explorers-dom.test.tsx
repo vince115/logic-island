@@ -1,20 +1,22 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BackpropExplorerView } from '@/components/curriculum/backprop-explorer';
 import { NormalizeExplorerView } from '@/components/curriculum/normalize-explorer';
 import { GraphExplorerView } from '@/components/curriculum/graph-explorer';
 import { TrainingExplorerView } from '@/components/curriculum/training-explorer';
-import type { LearnExplorer } from '@/lib/ml/learn';
-import { BACKPROP, GRAPH, HELD, HELD_DATA, NORM, TRAINING, XOR_DATA } from './support/learn-examples';
+import { TransferExplorerView, WAY_LABEL } from '@/components/curriculum/transfer-explorer';
+import { transferRows, type LearnExplorer } from '@/lib/ml/learn';
+import { mostRight, resultOf, transfer, WAYS, type Way } from '@/lib/ml/transfer';
+import { BACKPROP, GRAPH, HELD, HELD_DATA, NORM, TRAINING, TRANSFER, XOR_DATA } from './support/learn-examples';
 
 /*
  * ENG-DL2: the graph, backpropagation and training explorers. Every control is labelled; every chart has a name and its
  * numbers in a table or the status line; what they show is what is worked out by hand or by src/lib/ml/.
  */
 afterEach(() => { cleanup(); vi.useRealTimers(); });
-const view = (x: LearnExplorer) => x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : x.type === 'normalize' ? <NormalizeExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={x.dataset === 'held' ? HELD_DATA : XOR_DATA}/>;
+const view = (x: LearnExplorer) => x.type === 'transfer' ? <TransferExplorerView explorer={x} dataset={HELD_DATA}/> : x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : x.type === 'normalize' ? <NormalizeExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={x.dataset === 'held' ? HELD_DATA : XOR_DATA}/>;
 const show = (x: LearnExplorer, v: string) => render(view({ ...x, views: [v] } as LearnExplorer));
 const rows = (name: string) => [...screen.getByRole('region', { name }).querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('th, td')].map(c => c.textContent!));
 const status = () => screen.getAllByRole('status').map(s => s.textContent).join(' ');
@@ -23,7 +25,7 @@ const set = (name: string, value: string | number) => fireEvent.change(screen.ge
 
 describe('every view', () => {
   it('renders the same on the server, with every control labelled, every chart named and no broken number', () => {
-    for (const x of [GRAPH, BACKPROP, TRAINING, HELD, NORM]) for (const v of x.views) {
+    for (const x of [GRAPH, BACKPROP, TRAINING, HELD, NORM, TRANSFER]) for (const v of x.views) {
       const shown = view({ ...x, views: [v] } as LearnExplorer), what = `${x.id} ${v}`;
       expect(renderToString(shown), what).toBe(renderToString(shown));
       const { container, unmount } = render(shown);
@@ -158,5 +160,23 @@ describe('NormalizeExplorerView', () => {
     show(NORM, 'kept'); expect(rows('推論時的一筆資料')[1][1]).toBe('1'); press('再看 1 批'); expect(rows('累積的平均與變異數')[0]).toEqual(['高', '1', '0.1', '2', '1.1']);
     press('再看 1 批'); expect(rows('累積的平均與變異數')[0]).toEqual(['高', '5', '0.59', '2', '1.19']); press('再看 10 批'); expect(status()).toContain('看過 12 批'); expect(screen.getByRole<HTMLButtonElement>('button', { name: '再看 1 批' }).disabled).toBe(true);
     press('從頭開始'); expect(status()).toContain('還沒看過資料');
+  });
+});
+
+// ENG-DL7: every number shown is transfer.ts's, and nothing is there before it has been worked out.
+describe('TransferExplorerView', () => {
+  const name = '四種做法的結果', finish = () => waitFor(() => expect(screen.getByRole('button', { name: '訓練完了' })).toBeTruthy());
+  const worked = (task: number, size: number, tuneRate: number) => { const data = transferRows(TRANSFER, HELD_DATA, TRANSFER.tasks[task].data, TRANSFER.held, size), t = transfer(['a', 'b'], { ...TRANSFER.spec, tuneRate }, data); t.go(Infinity); return { data, of: (w: Way) => resultOf(t, w, data)! }; };
+  it('has no result before the training, then the four ways beside always guessing', async () => {
+    show(TRANSFER, 'ways'); expect(rows(name).map(r => r[3])).toEqual([expect.stringMatching(/^\d+$/), '還沒練', '還沒練', '還沒練', '還沒練']); expect(status()).toContain('第 0 輪，共 40 輪'); expect(screen.getByText(/骨幹練好之後/)).toBeTruthy();
+    press('開始訓練'); await finish(); const { data, of } = worked(0, 8, 0.1);
+    expect(rows(name).map(r => [r[0], r[1], r[3], r[4]])).toEqual([['一律猜多數', '—', String(mostRight(data)), '—'], ...WAYS.map(w => [WAY_LABEL[w], String(of(w).learns), String(of(w).heldRight), String(of(w).oldRight)])]);
+    expect(rows(name).map(r => r[2]).slice(0, 4)).toEqual(['—', '0', '—', '0']); expect(Number(rows(name)[4][2])).toBeGreaterThan(0);
+    const best = Math.max(...WAYS.map(w => of(w).heldRight)); expect(status()).toContain(`，${best} 列。`); for (const w of WAYS) expect(status().includes(`「${WAY_LABEL[w]}」`)).toBe(of(w).heldRight === best);
+    expect(screen.getByRole('img', { name: new RegExp(`「全部微調」把平面切開的樣子；12 列驗證資料裡對了 ${of('tune').heldRight} 列`) })).toBeTruthy(); set('看哪一種做法的答案', 'asis'); expect(screen.getByRole('img', { name: new RegExp(`「直接沿用」.*對了 ${of('asis').heldRight} 列`) })).toBeTruthy();
+  });
+  it('another task, size or rate starts anew, and the settings come back', async () => {
+    show(TRANSFER, 'ways'); press('開始訓練'); await finish(); set('新任務', 1); expect(rows(name)[4][3]).toBe('還沒練'); set('新任務有幾列可以學', 12); set('微調的學習率', 5); press('開始訓練'); await finish();
+    const { of } = worked(1, 12, 5); expect(rows(name)[4][3].replace('（發散了）', '')).toBe(String(of('tune').heldRight)); press('恢復預設設定'); expect((screen.getByLabelText('新任務') as HTMLSelectElement).value).toBe('0'); expect(rows(name)[4][3]).toBe('還沒練');
   });
 });
