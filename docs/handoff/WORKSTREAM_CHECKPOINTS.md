@@ -319,12 +319,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 改到沙盒屬性、頁面的 CSP 或訊息的檢查時，跑 `webcode-runner.test.ts`（CI 的 Chromium）與 `e2e/preview-isolation.spec.ts`（五種瀏覽器設定）。
   - 既有的限制（框架自己換網址、`<head>` 之前的指令稿、WebRTC）記在 KNOWN_ISSUES P1-44，這個 PR 沒有處理。
 
-### FE-NARROW：網頁課程的檔名與編輯框在窄螢幕、大字時不再比畫面寬
+### FE-NARROW：窄螢幕、大字時不再比畫面寬的 14 堂課
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
-- 分支與 worktree：`fix/fe-narrow`，從 `fix/webkit-preview`（#262）與 `fix/mob13-tables`（#263）開出，兩者合併後同步 main 再開 PR；worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
-- 共用檔案：`webcode-lesson.module.css`、`webcode-next.module.css`、`preview-heights.json`、`e2e/large-text.spec.ts`。
-- 下一步：CLD-5（E43 `tf-state`，CLD11–CLD13）→ CLD-6（RTO 欄位，CLD14、CLD15）→ SYS 區結案驗收。
+- 分支與 worktree：`fix/fe-narrow`，2026-12-15 同步 main `bf7f6bb7`（#262 之後，437 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`globals.css`（每一頁的滑桿可以變窄）、`webcode-lesson.module.css`、`webcode-next.module.css`、`preview-heights.json`、`scripts/preview-heights/`、`e2e/large-text.spec.ts`。
+- 其他工作線要注意：`large-text.spec.ts` 不再有預期失敗的課，新課在 320 px、文字 200% 比畫面寬就會失敗。CI 只用 Chromium，改到輸入欄的共用樣式時要在本機用 Firefox 再跑一次。
+- 下一步：E43a → E43b → CLD11 → CLD12、CLD13 → CLD-6（RTO 欄位，CLD14、CLD15）→ SYS 區結案驗收。
 
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明
 
