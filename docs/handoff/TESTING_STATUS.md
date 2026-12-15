@@ -770,6 +770,23 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 - 完整 Vitest、建置與 E2E 由 PR 的 CI 執行；這個 PR 沒有改網站的程式。
 
+### DL-4a（DL09、DL10 訓練迴圈與 DataLoader，批次 126，2026-12-15）
+
+分支 `dl/4a-training-loop`。第一次完整檢查的版本是 `26e4cbfe`；之後改了 DL10 的一支程式，並併入 main `f3312071`。**這一節還沒寫完，標「待補」的項目沒有結果，不能當成通過。**
+
+| 檢查 | 結果 |
+|---|---|
+| Vitest 全部（`26e4cbfe`，含科學環境與 Java） | 342 個檔案：10,422 項通過、52 項略過、1 項失敗（見下） |
+| 建置、`.next` 的私有題庫掃描（`26e4cbfe`） | 成功；乾淨 |
+| 併入 main `f3312071` 之後（`e0c6d044`） | TypeScript 0 個錯誤；受影響的 12 個測試檔 691 項通過；兩份進度報告的 `--check` 通過 |
+| E2E（Chromium，`26e4cbfe`） | 待補 |
+| WebKit、Firefox、preflight、靜態輸出、初始 JavaScript、頁面 | 待補 |
+| 最後版本的 Vitest 全部、建置與 DL 課的 E2E | 待補 |
+| 課文的 PyTorch 程式 | 待補：以 CI 的 `dl-python` 為準。本機只用 NumPy 寫的替身試跑過，不能證明 PyTorch 的行為 |
+
+- **找到並修正**：DL10 切分的程式用自己的 `torch.Generator` 設種子，`tests/python-environment.test.tsx` 卻要求用 `torch.manual_seed` 才能呼叫 `torch.randperm`。改成用同一個 `random_split` 抽出要留下的箭頭；檢查沒有放寬。
+- **既有的測試問題，9 項**：`large-text` 的 FE 課（桌機 FE10、FE13、FE15；手機 FE09～FE13、FE15）出現「Expected to fail, but passed」。UX 線已找到原因：減少動態效果時仍有 0.01 ms 的轉場，測試有時在文字放大之前就量寬度，也沒有等網頁預覽跑完。和這一批無關，修正在 CLICK-LOST-B 的 PR；這裡不改測試，也不算通過。合併後要用新版測試再跑 DL09、DL10。
+
 ### GEN-6（GEN15 音樂與音訊生成，批次 125，2026-12-15）
 
 分支 `gen/6-music-audio`，commit `ed97996a`（已含 main `49000061`）在隔離副本從頭執行；之後併入 main `aea81946`（#250），結果見表後。引擎規格見 [GEN2 §9](../curriculum/GEN2_GENERATIVE_ENGINES.md)。
