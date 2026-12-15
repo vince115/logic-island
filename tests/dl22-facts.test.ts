@@ -42,13 +42,16 @@ describe('the patients', () => {
     const row = (...cells: string[]) => says(JSON.stringify(cells)), { raw, big, small, few: rowsLeft } = spec.wrong; expect(ILLS).toHaveLength(7);
     expect([rows.learned.length, spec.hidden, spec.rate, spec.batch, spec.epochs, spec.seed]).toEqual([48, [8], 0.1, 8, 60, 1]); says('每個訓練都用同樣的 48 列資料、8 個神經元、學習率 0.1、每批 8 列、練 60 輪，起始權重和順序都用種子 1');
     const v = Object.fromEntries(ILLS.map(i => [i, see(i)])) as Record<Ill, ReturnType<typeof see>>, end = (list: number[]) => two(list[list.length - 1]);
-    row('忘了清梯度', '每一步都加上之前所有的梯度', `第 60 輪的梯度長度是 ${v.uncleared.lengths[59].toFixed(1)}，正常是 ${end(see('healthy').lengths)}`);
-    row('學習率太大', `${spec.rate} 改成 ${big}`, `損失上升超過 0.1 的有 ${v.big.jumps} 次，但第 60 輪的梯度長度只有 ${v.big.lengths[59].toFixed(1)}`);
-    row('學習率太小', `${spec.rate} 改成 ${small}`, `練了 60 輪，訓練損失只從 ${two(v.small.losses[0])} 降到 ${end(v.small.losses)}`);
-    expect([raw.column, raw.times, raw.plus]).toEqual([2, 40, 1200]); row('輸入沒有縮放', '窯溫差換回溫度計的讀數（× 40 ＋ 1,200）', '第 1 輪的梯度長度超過 7,000'); expect(v.raw.lengths[0]).toBeGreaterThan(7000);
-    row('權重全部從 0', '起始權重都設成 0', `第 1 輪的梯度長度只有 ${two(v.zero.lengths[0])}，損失停在 ${end(v.zero.losses)}`);
-    row('標籤對不上', '用固定的亂數，把訓練資料的標籤換位置', `訓練損失停在 ${end(v.labels.losses)}，只練 8 列卻背得起來`); for (const seed of STARTS) expect(few('labels', seed)).toBeLessThan(0.2);
-    row('資料太少', `48 列只留前 ${rowsLeft} 列`, `訓練損失 ${end(v.few.losses)}，驗證損失 ${end(v.few.held)}`);
+    row('甲：忘了清梯度', '每一步都加上之前所有的梯度', `第 60 輪的梯度長度是 ${v.uncleared.lengths[59].toFixed(1)}，正常是 ${end(see('healthy').lengths)}`);
+    row('乙：學習率太大', `${spec.rate} 改成 ${big}`, `損失上升超過 0.1 的有 ${v.big.jumps} 次，但第 60 輪的梯度長度只有 ${v.big.lengths[59].toFixed(1)}`);
+    // The learner is to find the other three: what was changed and its sign stand in the exercise's explanations, and nowhere before them.
+    const which = ml.exercises[2]; if (which.kind !== 'classify') throw new Error('classify'); const why = which.items.map(i => i.why), prose = JSON.stringify([DL22.sections, DL22.examples, DL22.quiz]);
+    const hidden = (k: number, ...parts: string[]) => { for (const part of parts) { expect(why[k]).toContain(part); expect(prose).not.toContain(part); } };
+    hidden(0, `學習率從 ${spec.rate} 改成 ${small}`, `訓練損失只從 ${two(v.small.losses[0])} 降到 ${end(v.small.losses)}`);
+    expect([raw.column, raw.times, raw.plus]).toEqual([2, 40, 1200]); row('丙：輸入沒有縮放', '窯溫差換回溫度計的讀數（× 40 ＋ 1,200）', '第 1 輪的梯度長度超過 7,000'); expect(v.raw.lengths[0]).toBeGreaterThan(7000);
+    row('丁：權重全部從 0', '起始權重都設成 0', `第 1 輪的梯度長度只有 ${two(v.zero.lengths[0])}，損失停在 ${end(v.zero.losses)}`);
+    hidden(2, '標籤用固定的亂數換了位置', `訓練損失停在 ${end(v.labels.losses)}，只練 8 列卻背得起來`); for (const seed of STARTS) expect(few('labels', seed)).toBeLessThan(0.2);
+    hidden(1, `48 列只留前 ${rowsLeft} 列`, `訓練損失 ${end(v.few.losses)}，驗證損失卻有 ${end(v.few.held)}`);
   });
   it('observe, suppose, change one thing, check: the prediction about 甲 comes true, and only for the right change', () => {
     for (const step of ['觀察', '假設', '只改一個地方', '驗證']) says(`["${step}",`);
