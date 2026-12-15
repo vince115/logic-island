@@ -474,7 +474,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 網站裡只有連結會在進入畫面時觸發下載，所以改成逐一捲到每個連結，等那個畫面裡所有連結的頁面都先取了再往下，最後到頁底。
   - 不再等 `networkidle`。把瀏覽器放慢 6 倍時，它在 85 個請求只送出 24 個時就已經發生；用它的測試 8 次裡有 4 次一直等不到。改成自己數進行中的請求。
   - **第一版只能在靜態輸出上用，已改正**：它從網址認出「這個連結的頁面已經先取」，而只有靜態輸出的網址會寫出要哪一部分（`/x/__next.….__PAGE__.txt`）。main 的完整 E2E 用 `next start`，網址就是那一頁自己，所以每個連結都白等：coordinator 在本機跑 212 項，170 項失敗。我原本只在靜態輸出上跑過。現在看請求的 `next-router-segment-prefetch` 標頭，兩種建置都有；認不出來時測試仍然失敗。
-  - 兩種建置各跑一次（`next start` 用 `playwright.config.ts`，和 `e2e.yml` 相同）：
+  - 兩種建置各跑一次（Chromium 在 `next start` 用 `playwright.config.ts`，和 `e2e.yml` 相同；WebKit 用暫時的設定檔）：
 
     | `terminal-files.spec.ts` | `next start` | 靜態輸出 |
     |---|---|---|
