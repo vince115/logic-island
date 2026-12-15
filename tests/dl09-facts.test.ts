@@ -15,7 +15,7 @@ const trained = (id: string) => {
 
 describe('DL09 says what the page computes', () => {
   it('120 pieces: 108 right with 8 hidden neurons, and a straight line does not do', () => {
-    const { right, sizes } = trained('dl09-x-first'); expect([right, ...sizes]).toEqual([108, 120, 0]); expect(text).toContain('120 件裡對了 108 件');
+    const { right, sizes } = trained('dl09-x-first'); expect([right, ...sizes]).toEqual([108, 120, 0]); expect(text).toContain('120 件裡對了 108 件'); expect(text).toContain('剛好也是 108'); expect(output('dl09-e-loop')).toMatch(/epoch 300: .* 108 of 120 right$/);
     const x = ml.explorers.find(e => e.id === 'dl09-x-first') as TrainingExplorer, rows = examplesOf(kiln, x), c = x.choices;
     const line = train(drawNet(shapeOfRows(['a', 'b'], [], 'tanh'), 'xavier', c.seed), rows, 'entropy', { rate: 0.3, batch: 20, epochs: c.epochs, seed: c.seed });
     expect(rightOf(line.net, rows)).toBeLessThan(75);
