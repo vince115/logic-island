@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { DIFFICULTY_LABELS } from '@/content/curriculum/registry';
 import { islandsInRegion, orderedRegions, regionCountZh, regionStatus } from '@/content/world';
 import { CONTENT_STATUS_LABELS, contentStatusOf, lessonsOfIsland } from '@/content/world/catalog';
 import type { IslandConfig, Region, RegionId } from '@/content/world/types';
-import { regionHint } from '@/lib/nav/site-nav';
+import { islandCover, regionHint } from '@/lib/nav/site-nav';
 import { REGION_ACCENT } from '@/lib/world/region-accents';
 import { trialsEnabled } from '@/lib/trials/flag';
 import overview from './catalog-overview.module.css';
@@ -35,10 +36,11 @@ export function RegionStrip() {
   </nav>;
 }
 
-/** A planned island: what it will teach, how many lessons, and its outline folded away, every lesson 規劃中. */
-export function PlannedIsland({ island }: { island: IslandConfig }) {
+/** A planned island: what it will teach, how many lessons, and its outline folded away, every lesson 規劃中. `cover`: with its picture (/curriculum). */
+export function PlannedIsland({ island, cover = false }: { island: IslandConfig; cover?: boolean }) {
   const outline = lessonsOfIsland(island.id);
   return <article id={`island-${island.id}`} className={overview.planned} style={{ '--island-accent': island.theme.accent } as CSSProperties} aria-labelledby={`planned-${island.id}`}>
+    {cover && <div className={overview.plannedImage}><Image src={islandCover(island.id)} alt="" width={480} height={270} sizes="(max-width: 700px) 100vw, 400px" unoptimized/></div>}
     <div className={overview.plannedHead}>
       <span className={overview.plannedCode}>{island.code}</span>
       <h4 id={`planned-${island.id}`}>{island.name}<small>{island.nameEn}</small></h4>
@@ -69,7 +71,7 @@ export function PlannedIslandsOf({ region }: { region: RegionId }) {
   if (!list.length) return null;
   return <section className={overview.plannedSection} aria-labelledby={`planned-${region}`}>
     <h3 id={`planned-${region}`}>規劃中的主題島<span>{list.length} 座 · {list.reduce((n, i) => n + i.lessonCount, 0)} 堂大綱</span></h3>
-    <div className={overview.plannedGrid}>{list.map(i => <PlannedIsland key={i.id} island={i}/>)}</div>
+    <div className={overview.plannedGrid}>{list.map(i => <PlannedIsland key={i.id} island={i} cover/>)}</div>
   </section>;
 }
 
@@ -97,9 +99,9 @@ export function PlannedRegion({ region }: { region: Region }) {
     <RegionExams region={region.id}/>
     {groups.map(g => <div key={g.id} className={overview.group}>
       <h3>{g.label}<span>{g.islandIds.length} 座島</span></h3>
-      <div className={overview.plannedGrid}>{g.islandIds.map(id => list.find(i => i.id === id)).filter(Boolean).map(i => <PlannedIsland key={i!.id} island={i!}/>)}</div>
+      <div className={overview.plannedGrid}>{g.islandIds.map(id => list.find(i => i.id === id)).filter(Boolean).map(i => <PlannedIsland key={i!.id} island={i!} cover/>)}</div>
     </div>)}
-    {ungrouped.length > 0 && <div className={overview.plannedGrid}>{ungrouped.map(i => <PlannedIsland key={i.id} island={i}/>)}</div>}
+    {ungrouped.length > 0 && <div className={overview.plannedGrid}>{ungrouped.map(i => <PlannedIsland key={i.id} island={i} cover/>)}</div>}
   </section>;
 }
 
