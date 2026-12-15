@@ -348,6 +348,16 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
+### CLD-5（一）：終端機引擎階段 E43a（模組、`state`、`import`、`sensitive`）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。規格由使用者於 2026-12-15 核准（coordinator 轉達），分成 E43a、E43b 兩個 ＋0 的 PR。
+- 分支與 worktree：`cld/5a-state`，從 main `b7514e2a`（#267 合併後，439 堂）開始，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`src/lib/terminal/` 的 `shell.ts`（新的 profile）、`lesson.ts` 與 `server-lesson.ts`（新的檢查種類）、`manual.ts`。其餘是 E42 的檔案（`hcl-*`、`tf-*`、`terraform*`）與四個新檔案（`tf-module`、`tf-scope`、`terraform-init`、`terraform-state`）。
+- 其他工作線要注意：
+  - 之後的終端機階段要接在 `tf-state`（RANK 43）之上。
+  - `lessons.ts` 的 `CLOUD_STAGES_BUILT` 還沒有 `E43`，等 E43b 完成才加入，所以 CLD11 現在登錄不了。
+- 下一步：E43b（遠端 state、搬移、鎖定、`force-unlock`）→ CLD11 → CLD12、CLD13。
+
 ### CLD-4（一）：終端機引擎階段 E42 `terraform`
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。規格由 coordinator 於 2026-12-15 審查通過。

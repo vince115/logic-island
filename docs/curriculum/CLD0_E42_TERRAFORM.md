@@ -117,7 +117,9 @@ E25 的 `branch` 檢查新增 `never`（檔案或資料夾的相對路徑）：�
 | 只建立了一部分的資源會標成 tainted，下一次計畫重建 | [Recreate resources](https://developer.hashicorp.com/terraform/cli/state/taint) |
 | state 以明文保存值 | [Manage sensitive data](https://developer.hashicorp.com/terraform/language/state/sensitive-data) |
 
-**沒有查證到出處的訊息**（標題依一般的 Terraform 用語寫成，課文與測驗不引用它們的原文）：`Unsupported attribute`、`Unsupported argument`、`Unsupported block type`、`Invalid type specification`、`Value for unconfigurable attribute`、`Variables not allowed`、`Invalid index`、`Invalid operand`、`Invalid escape sequence`、`Unterminated comment`、`Cycle: …`、`Missing name for …`、lock 檔與版本條件不合時那一句的全文、空資料夾執行 `init` 的文字、讀寫檔案失敗的訊息。此外，`Missing item separator` 與 `Missing key/value separator` 只看到摘要；輸出不是終端機時的實際欄寬沒有確認，這裡固定用預設的 78 欄。
+**沒有查證到出處的訊息**（標題依一般的 Terraform 用語寫成，課文與測驗不引用它們的原文）：`Unsupported block type`、`Invalid type specification`、`Value for unconfigurable attribute`、`Invalid index`、`Invalid operand`、`Invalid escape sequence`、`Unterminated comment`、`Cycle: …`、`Missing name for …`、lock 檔與版本條件不合時那一句的全文、空資料夾執行 `init` 的文字、讀寫檔案失敗的訊息。此外，`Missing item separator` 與 `Missing key/value separator` 只看到摘要；輸出不是終端機時的實際欄寬沒有確認，這裡固定用預設的 78 欄。
+
+2026-12-15 更正：`Unsupported attribute`、`Unsupported argument`、`Variables not allowed` 原本也列在這裡。做 E43 時在 hcl v2.24.0 找到了出處（`ops.go`、`hclsyntax/structure.go`、`traversal.go`），連同 `Missing required argument` 一起記在 [CLD0_E43_STATE](CLD0_E43_STATE.md) §9。
 
 ## 10. 刻意的偏差
 
