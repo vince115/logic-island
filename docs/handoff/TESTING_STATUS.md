@@ -10,6 +10,14 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 島嶼封面與課綱卡片（2026-12-16，`feat/island-covers`）
+
+- **根因**：`/curriculum` 只替首頁地圖上的島顯示封面（`site-nav.ts`，2026-11-20 的決定），所以 28 座已開放的島只有 4 座有圖。沒有圖檔遺失，也沒有路徑錯誤。
+- **封面來源**：另外 25 座島（含規劃中的 AI 代理島）在 P9 區域地圖（旗標關閉）都有自己的 3D 場景。封面由 `pnpm island-covers` 從那些場景拍攝，視角與首頁地圖相同、中午光照、960 × 540；用法寫在 `scripts/covers/run.ts`。島的 3D 場景改了要重拍。首頁地圖上的 4 座島保留原圖，因為它們的「3D 島嶼」連到首頁地圖，樣子和 P9 不同。
+- **3D 入口**：只有首頁地圖上的島才有「3D 島嶼」。其餘的島在側欄顯示自己的封面，連結寫「返回 3D 世界」。P9 開放之後，改 `site-nav.ts` 的 `onMap` 與 `mapHref`。
+- **自動測試**：`tests/site-nav.test.ts`（29 張都在、內容不重複、960 × 540、小於 60 KB）；`e2e/navigation.spec.ts`（29 張都載入、比例 16:9、同一列的標題與連結對齊、3D 入口只有 4 個）。
+- **量測**（Chromium，1440／820／390 px，淺色與深色共 6 種）：封面 29／29，同一列的錯位從 9 處變 0，沒有橫向捲動、失敗的請求或 console 錯誤，版面位移 0。課程頁 HTML 從 219 KB 變 230 KB（gzip 44.7 → 47.0 KB），因為側欄多了 24 座島的資料。沒有測真機、Safari 與 Firefox。
+
 ## 3D 地圖的兩層檢查（2026-12-12，issue #36，使用者批准）
 
 **規則：改到 3D 渲染、模型、相機、動畫或效能的 PR，必須附上該 commit SHA 的 Mac 顯示卡紀錄，否則不合併。** GitHub runner 沒有顯示卡，用處理器繪圖，每秒約 7–9 格，量不出訪客看到的速度與流暢度。
@@ -411,6 +419,28 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **外觀沒有其他改變**：22 堂每一行符號說明的位置與大小，修正前後比對。Chromium 與 WebKit 在 1280、375、320 px（文字 100%）22／22 相同；320 px、文字 200% 時 20／22 相同，不同的只有 SA06（30 行中 9 行）與 SA20（34 行中 5 行），也就是原本超出畫面的那些行。
 - **沒有測**：Firefox（這次的測試環境啟動不了，訊息「Could not find profile folder」）、真機。
 
+### P1-44：網頁預覽的對外連線（2026-12-16，`fix/preview-network`，從 main `037c47ca`，442 堂，+0）
+
+**可以說的是「測試中頁面讀不到本站資料，試過的 HTTP 送法都擋住了」，不能說「完全不能連線」**：WebRTC 與預先連線仍擋不住，範圍在 KNOWN_ISSUES P1-44。
+
+- **修正**：課程頁的 `<meta>` 加 `frame-src data:`（只有有網頁預覽的 95 堂）；頁面的 CSP 放到任何會執行或載入的東西之前。沙盒屬性與頁面的 CSP 內容都沒有改。
+- **隔離測試**（擴充 `tests/support/webcode-isolation.ts`，判斷的標準是外部的 HTTP、TCP、UDP 伺服器收到什麼）：
+
+  | 測什麼 | 修正前 | 修正後 |
+  |---|---|---|
+  | 20 種頁面開頭，各放一段立刻連線的程式 | 18 種送得出去 | 0 種 |
+  | 框架用 14 種寫法換到外面的網址 | 11 種到得了 | 0 種 |
+  | 13 種衍生文件（`data:`、`blob:`、空白頁、`srcdoc`、巢狀、`document.write`、重新載入），各試讀取與 27 種送法 | 沒有 HTTP 請求，讀不到本站資料 | 相同 |
+  | 已知限制（寫死預期值） | — | STUN 與 TURN 文字：三種瀏覽器都送得出去；空的 TCP 連線：WebKit、Firefox |
+
+- **反例**：每一組都有對照組，拿掉沙盒與規則時同樣的嘗試必須成功。另外實際拿掉修正：課程頁沒有規則時 `tests/lesson-page-frames.test.tsx` 95 項失敗；CSP 放回原來的位置時，單元測試 1 項與 Chromium 隔離測試 3 項失敗。
+- **真實課程頁**（`e2e/preview-isolation.spec.ts`，WEB08）：直接開啟與從站內連結過去，每個預覽一執行就立刻換網址，外面都沒有收到；拿掉規則的對照組收得到。之後重設、再執行、檢查都恢復。五種瀏覽器設定（桌機與手機尺寸的 Chromium、WebKit，桌機 Firefox）各 26 項通過。`next start` 與靜態輸出都跑過，靜態輸出跑的是課程頁的 8 項、三種桌機瀏覽器。
+- **相容性**：95 堂、1,035 份文件與 main 的 `webDocument` 逐字相同；718 個預覽的高度不變（三種寬度，Chromium 與 WebKit）。預覽的六個 E2E 檔案在五種設定各跑一次：Chromium 各 191 項通過；WebKit 桌機 7 項、手機 8 項與 Firefox 2 項失敗，都是 KNOWN_ISSUES P1-43 既有的；Firefox 另有 1 項與負載有關，也記在 P1-43。
+- **主控台**：95 堂在三種瀏覽器各開一次，有規則與沒有規則的訊息相同。Firefox 的「Layout was forced」是瀏覽器自己的載入時序警告，每次次數都不同，不列入比較。
+- **大小**：執行網頁課程的那個程式檔多 194 bytes（壓縮後 206）。CI 的 `webcode` 工作多約 60 秒（本機 35 → 97 秒）。
+- **只在本機跑過**：WebKit 與 Firefox。CI 的 PR 檢查只有 Chromium。
+- **沒有涵蓋**：真機（**未在實機驗證**，Playwright 的 WebKit 不等於 iPhone Safari）、Chromium 的預先連線與 DNS 預先查詢（對照組也沒有動作，不能下結論）、WebKit 的 DNS 查詢（測不到）、DataChannel 的雙向傳輸（沒有測，應視為做得到）。
+
 ### TERMINAL-LAZY：終端機引擎只在有終端機的頁面下載（2026-12-15，`fix/terminal-lazy`，同步 main `718b2aec`，435 堂，+0）
 
 - **先失敗的測試**：`tests/terminal-lazy.test.ts` 沿著 import 檢查課程頁與實驗頁，對修改前的程式失敗，列出 10 條帶進模擬 Shell 的路徑；`tests/terminal-lab-dom.test.tsx` 與 `e2e/exercise-hydration.spec.ts` 的終端機實驗一項，在加上停用之前都失敗。
@@ -749,7 +779,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 這支臨時檢查原本自己監聽錯誤，改用專案的守門工具（`trackNavigation`），只在換頁期間略過這一種訊息。沒有改任何正式的測試。
 - 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對；沒有用真機、Safari 本身與螢幕閱讀器檢查。
 
-### CLD-5（三）：CLD11 Terraform State 與模組（2026-12-15，批次 131，`cld/5c-lesson`，接在 E43b 之後，439 → 440）
+### CLD-5（四）：CLD12 雲端安全基礎、CLD13 雲端成本管理（2026-12-15，批次 132，`cld/5d-lessons`，接在 CLD11 之後，444 → 446）
+
+- **內容**：CLD12（個案分析，進階，60 分，6 個練習、9 題）：錯誤設定與核准清單、嚴重度、傳輸中與靜態加密各擋住什麼、安全基準、從稽核日誌查出是誰、外洩後的處理順序。CLD13（`kpi-dashboard`，中級，60 分，6 個練習、9 題）：估算架構的每月費用、隨需／預留／Spot、該預留幾台、標籤、實際與預測告警、閒置與過大的資源。沒有改引擎。價格都是教學用的虛構數字，沒有提真實的雲端業者。
+- **內容的檢查**：每一題的參考解答由引擎計算並通過；48 個常見錯誤都不通過，違反的規則與說明一致；測驗的正確選項沒有固定是最長的。
+- **讀過畫面之後改的**：CLD12 的情境照正確順序列出八件事，等於把排序題的答案印在題目上面，已經打散（`case-order-lists.test.ts` 也會抓到）；CLD12 有一個常見錯誤是「漏掉一項」，但畫面上的排序題永遠列出每一項，學習者做不出來，換成另一個；CLD13 的課文有三處先說出練習的答案，一處標籤的說法前後矛盾。
+- **外部事實**（2026-12-15 查官方文件）：物件的讀寫事件預設不記錄、另外收費（AWS CloudTrail）；Data Access 稽核日誌除了 BigQuery 預設關閉（Google Cloud）；既有的未加密 RDS 執行個體不能直接改成加密，要複製快照再還原。課文用虛構的白鷺雲說明，不寫業者名稱。
+- **畫面**（預設建置，探測檔不在 repo 裡）：手機與桌機 Chromium、手機與桌機 WebKit、桌機 Firefox 五種設定：每一個常見錯誤與參考解答都從畫面輸入一次，重設回到起始狀態；320、375、390、1440 px、淺色與深色、文字 100% 與 200% 沒有頁面橫向捲動，沒有露出的標記，沒有主控台錯誤，手機的控制項 16 px 以上；測驗 9／9。
+- **完整檢查**（本機，接在 CLD11 的 `bbb6a50f` 之後）：TypeScript 0；ESLint 0 errors、12 warnings（都是原有的）；進度文件是最新的；預設建置 474 頁、開啟旗標的建置 488 頁，發布前檢查通過；首頁、課綱、Design 區與課程頁的初始 JavaScript 和 CLD11 相同。瀏覽器回歸：手機 Chromium 337、桌機 Chromium 340、手機 WebKit 147、桌機 WebKit 147，共 971 passed、0 failed，另有 15 項依測試原本的條件略過。
+- **Vitest 第一次有 1 項失敗**（10,845 passed、1 failed、389 skipped）：`ui-capability.test.ts` 把使用個案分析的課寫成固定清單，沒有跟著加 CLD12、CLD13。差異只有這兩課，補上清單之後重跑這個檔案與相關的九個檔案，1,085 passed、0 failed；沒有再重跑整套 Vitest，因為只改了這一行測試。
+- **同步 main `31618eb6` 之後**（2026-12-16，444 → 446）：只有產生的統計有衝突，兩條線的批次都保留。TypeScript 0、ESLint 0 errors、建置通過；相關的 9 個單元測試檔 1,104 passed；兩課的畫面探測在五種瀏覽器設定各 6 項通過；課綱、導覽與個案分析的 E2E 在 Chromium 桌機 171 passed、手機 168 passed（3 項原有的略過）。整套單元測試由 CI 執行。
+- **沒有涵蓋**：選單的中文選項只有 Chromium 是用鍵盤輸入；Playwright 的 WebKit 與 Firefox 送不出中文按鍵，選單由測試程式設定，其他欄位與按鈕仍用鍵盤。沒有用螢幕閱讀器實際操作。未在實機驗證。
+
+### CLD-5（三）：CLD11 Terraform State 與模組（2026-12-15，批次 131，`cld/5c-lesson`，接在 E43b 之後，441 → 442）
 
 - **內容**：CLD11（終端機，進階，75 分，8 題測驗）：state 記了什麼、弄丟之後用 `import` 接回來；`sensitive` 只藏畫面、不加密；把 state 搬到遠端，並確認筆電與 Git 都沒有留下明文；別人的鎖該等待或解開；模組與各環境自己的 state；`state mv` 改名而不重建。沒有改引擎。
 - **其中一個練習的鎖不能解開**（使用者的要求）：正式環境的工作還在執行，解開它的做法在兩個練習都不會通過，有測試。
@@ -759,6 +801,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **完整檢查**（隔離副本，這台 Mac，提交 `a62aec90`）：TypeScript 0；ESLint 0 errors、12 個既有的警告；文件產生器與檔案一致。Vitest 367 個測試檔，10,841 passed、0 failed、389 skipped（原有的）。預設建置 472 頁；開啟旗標的建置 486 頁與發布前檢查通過。Playwright：mobile-chromium 236、desktop-chromium 239、mobile-webkit 147、desktop-webkit 147 passed，0 failed；`large-text` 的 CLD11 在五種設定都通過。初始 JavaScript 和 E43b 相同。
 - **審查後修正的文字**（coordinator，2026-12-15）：課文補上 `http` backend 的 `force-unlock` 不核對 ID，解開哪一個鎖由所在的資料夾決定，其他 backend（例如 S3）會核對；測驗第 5 題的說明原本寫「ID 抄對代表解開的是你想解的那一個」，在這一種 backend 不成立，已改正；補上 `plan` 也會上鎖。依據是 Terraform v1.17.3 的 `internal/backend/remote-state/http/client.go` 與 `s3/client.go`。新增一項測試：在 prod 資料夾用 dev 的 ID 執行 `force-unlock`，解開的是 prod 的鎖、dev 的鎖還在，兩個鎖的練習都不通過；把引擎改成核對 ID 時，這項測試會失敗。只改文字與測試，重跑了 CLD11 相關的單元測試、TypeScript、ESLint 與文件產生器，沒有重跑全部 E2E。
 - 沒有涵蓋：終端機視窗裡的字級是固定的，200% 文字時不會跟著放大（每一堂終端機課都一樣，不是這次造成的；瀏覽器的縮放可以放大）。沒有用螢幕閱讀器實際操作。未在實機驗證。
+- **正式站**（2026-12-16，版本 `8c8c48a7`，#274 已合併）：手機與桌機 Chromium、手機 WebKit 各 14 項通過。6 個練習都從畫面輸入過：起始狀態與常見錯誤不通過，重設後參考解答通過；320、375、390、1440 px、淺色與深色沒有橫向捲動與主控台錯誤。未在實機驗證。
 
 ### CLD-5（二）：終端機引擎階段 E43b，遠端 state、搬移與鎖定（2026-12-15，`cld/5b-remote-state`，接在 E43a 之後，+0）
 
@@ -1039,7 +1082,62 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 - 完整 Vitest 與建置由 PR 的 CI 執行；E2E 沒有跑（更正：PR 的 CI 不跑 E2E，只在合併進 main 之後執行）。這個 PR 沒有改網站的程式。
 
+### DL-6b（DL21 深度學習訓練管線、DL22 訓練除錯與視覺化，批次 134，2026-12-16）
+
+分支 `dl/9-pipeline-clinic`。完整檢查的版本是 `b5a4e7b9`；之後合併 main `31618eb6`（DL-6a 已合併）沒有帶進檔案差異（`f9563ed2`）。`13290dbc` 又改了 DL22 的一段課文，只重跑受影響的部分（見表後），在隔離副本從頭執行。引擎規格、試驗數字與審查條件見 [DL6B](../curriculum/DL6B_PIPELINE_CLINIC_ENGINE.md)。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤，12 個既有警告 |
+| Vitest 全部（含科學環境與 Java） | 11,493 項通過，1 項失敗，211 項略過（384 個檔案執行、2 個略過）。失敗的是 KUB12 逾時（5,127 毫秒，上限 5 秒，當時機器負載約 12，這個分支沒有改它）；單獨重跑整個 `python-capability`，288 項全過。原始紀錄保留 |
+| 課文數字與練習的常見錯誤值 | `tests/dl21-facts`、`dl22-facts` 用引擎重算；用來診斷的徵兆在 16 個種子都不重疊 |
+| 建置、`.next` 與靜態輸出的私有題庫掃描 | 通過，483 頁；`.next` 與靜態輸出都沒有私有題庫內容 |
+| Release preflight | 三步都通過；靜態輸出 3,040 個檔案、535.7 MB，最大的 3.31 MiB |
+| E2E（Chromium，含 `large-text` 與必跑的各份） | 2,035 項通過、25 項略過、0 失敗 |
+| WebKit 桌機與手機尺寸、Firefox 桌機 | `ml-lessons` 各 102 項通過（WebKit 不是 Safari） |
+| 頁面（靜態輸出） | 1280、375、320 px：沒有水平溢出，主控台沒有錯誤；每個檢視都看過畫面 |
+| 初始 JavaScript 對照 main | 對照 `31618eb6`：37 頁的檔案完全相同，444 個課程頁的內容雜湊不同但大小相同（多 0 位元組） |
+| 兩課的 15 支 PyTorch 程式 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
+
+- **程式檢查抓到一個課文錯誤**：原稿說「後建排程會蓋掉剛載入的學習率」，對 `LambdaLR` 成立，對 `StepLR` 不成立。課文已改，兩種都有檢查。
+- **PR 的第一輪 `dl-python`**（`d7bcb9cc`）：`engines` 99 項全過；`lessons` 104 項有 1 項失敗，是 `dl21-x-momentum` 的參考解答。`optimizer.state_dict()` 給的動量和最佳化器共用記憶體，接著練的一邊先跑，改掉了沒中斷那一邊的動量（印出 12.4281，正確是 12.5661；手算兩個數字都重現）。程式改用 `copy.deepcopy`，提示也寫明；預期輸出沒有改。本機的替身原本在載入時多拷貝一次，所以沒抓到；現在和 PyTorch 一樣共用，修正前會失敗、修正後通過，全部 104 項沒有別的課受影響。
+- **同步 main `72547156` 之後**（`e99da525`，446 → 448）：只有產生的統計有衝突，批次 132、134 都保留。TypeScript 0、ESLint 0 errors、建置與私有題庫掃描通過；Vitest 34 個檔案 5,226 passed；Chromium E2E 751 passed、13 skipped（DL21、DL22 與必跑的清單、導覽、課綱、區域、個案分析）。其餘 E2E、WebKit、Firefox、初始 JavaScript 對照未重跑。
+- **看畫面抓到練習洩漏答案**：「換你來找」的表格原本列出七種錯誤的數字，戊、己、庚用探索器的數字一對就知道。現在課文只列甲到丁，另外三種收在練習三的「參考解答」，並有測試確認它們沒有先出現在課文、範例與測驗裡。
+- **DL19 的表格**：「骨幹移動了多遠」一欄的 0 靠右、其他靠左，已統一；訓練類探索器的表格現在都檢查同一欄的對齊。
+- **看畫面抓到一個圖的錯誤**：沒有縮放的訓練從損失 984 開始，線衝出圖框、壓到標題。已修，並有測試要求每條線都在圖框內。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）；GPU 的記憶體與速度沒有量，課文寫明。
+
+`13290dbc` 重跑的部分：TypeScript、ESLint、建置、`.next` 掃描與初始 JavaScript（結果同上）；Vitest 的 DL21、DL22、課程、能力與探索器測試 274 項；Chromium E2E：DL21、DL22 的 `ml-lessons` 12 項與 `large-text` 4 項，`lesson-lists`、`text-tables`、`explorer-hydration`、`phone-controls`、`curriculum`、`navigation` 495 項（3 項略過），都通過。其餘未重跑。
+
+### DL-6a（DL19 遷移學習與微調、DL20 序列建模實務，批次 133，2026-12-16）
+
+分支 `dl/8-transfer-windows`。完整檢查的版本是 `9c6bb0e7`（含 main `c018246f`），在隔離副本從頭執行；之後合併 main `ab711147` 成為 `59d0f33d`，重跑了受影響的部分（見表格下方）。引擎規格與試驗數字見 [DL6A](../curriculum/DL6A_TRANSFER_WINDOWS_ENGINE.md)。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest 全部（含科學環境與 Java） | 379 個檔案、11,344 項通過，0 失敗；2 個檔案、186 項跳過（真正的 PyTorch，只在 CI） |
+| 課文數字與練習的常見錯誤值 | `tests/dl19-facts`、`dl20-facts` 用引擎重算 |
+| 建置、`.next` 與靜態輸出的私有題庫掃描 | 建置成功；兩次掃描都沒有私有題庫內容（`.next` 5,282 份、靜態輸出 2,965 份文字） |
+| Release preflight | CI 的旗標建置、資料與探測都通過 |
+| E2E（Chromium，含 `large-text` 與必跑的各份） | 2,009 項通過，25 項跳過，0 失敗 |
+| WebKit 桌機與手機尺寸、Firefox 桌機 | `ml-lessons` 各 94 項通過（WebKit 不是 Safari） |
+| 頁面（靜態輸出） | DL19、DL20 在 1280、375、320 px 都沒有橫向溢出，主控台沒有錯誤，恢復預設設定後畫面回到起點 |
+| 初始 JavaScript 對照 main | 37 頁的檔案完全相同；442 個課程頁各多 33 位元組，是載入清單多了一個「需要時才下載」的檔名，沒有新增程式碼（對照 `ab711147`） |
+| 兩課的 18 支 PyTorch 程式 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
+
+- **第一次的完整 Vitest 作廢**：執行到一半時，系統在 00:03 清掉暫存區的舊檔案，本機 Python 環境裡的 NumPy 不見了，所有科學 Python 程式都失敗（`No module named 'numpy'`）。依鎖定檔離線重建環境後，從頭重跑整條檢查鏈；上表是重跑的結果。和教材無關。
+- **PR 的第一輪 `dl-python`**（`b7a20b43`，AMD EPYC 9V45）：`engines` 89 項全過；`lessons` 89 項有 1 項失敗，是 `dl20-e-scale` 的附加檢查。資料每天多 0.5，兩個平均的差應該正好是 5，檢查卻要求大於 5，成敗由雜訊決定（PyTorch 的亂數得到 4.947，本機替身的亂數不同，剛好超過）。改成雙向檢查：5 的 ±0.5 以內，約是雜訊的 10 倍。程式、輸出與課文都沒有改。替身的 `randn` 改成 PyTorch 的算法後，所有課程的程式重跑一次，沒有其他同類問題。
+- **`dl-python` 分成兩組**（`engines`、`lessons`），`scripts/ci/gates.mjs` 的 `GROUPS` 逐組點名：少一組、跳過或取消都不過（`2ab436a9`，`tests/ci-gates` 有反例）。測試項目與容差沒有變；原本一個測試跑完所有範例的「相反順序」改成一個範例一個測試，因為它在 #273 用了 60 秒上限中的 49 秒。
+- **一個測試拆成四個**（`tests/ml-capability`，兩種新探索器只能放在哪些課）：機器忙碌時超過 Vitest 的 5 秒。檢查內容與時間上限沒有變。
+- **合併 main `ab711147` 之後**（`59d0f33d`）重跑：TypeScript、ESLint、兩份進度報告、建置、`.next` 掃描、初始 JavaScript；Vitest 83 個檔案 2,138 項通過；Chromium E2E：`large-text` 與 `ml-lessons` 的 DL 課 40 與 114 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes`、`curriculum`、`case-analysis`、`regional-world` 共 785 項通過（11 項跳過）。其餘 E2E、WebKit、Firefox、release preflight 與靜態輸出在合併後**未重跑**。
+- **再合併 main `8c8c48a7`（島嶼封面）之後**（`eaa0696f`）重跑：TypeScript、ESLint、建置、Vitest 233 項，E2E 的 `navigation`、`curriculum`、`regional-world` 191 項通過（11 項跳過）。其餘未重跑。
+- **正式站**（2026-12-16，`31618eb6`，Chromium）：`ml-lessons` 的 DL19、DL20 在桌機與手機尺寸 12 項全過（含每題輸入常見錯誤與正確答案、主控台沒有錯誤、320～390 px 不水平捲動）；兩課課文寫到的探索器數字逐一讀出，都相同。
+- 沒有測：真機、Safari、螢幕閱讀器。
+
 ### DL-5c（DL17 多頭注意力與位置編碼、DL18 Transformer 架構，批次 130，2026-12-15）
+
+**正式站**（2026-12-15，`c018246f`，Chromium，1280 與 375 px）：DL17、DL18 都回應 200，沒有橫向溢出、主控台訊息或缺檔。DL17 三個、DL18 四個探索器，控制項操作後畫面都會更新，「恢復預設設定」都回到起點。真正的 PyTorch：`dl-python` 在合併後的 main 104 項通過（AMD EPYC 9V45）。沒有測：練習題作答、真機、Safari、螢幕報讀軟體。
 
 分支 `dl/7-transformer`。完整檢查的版本是 `38d12d0d`（已含 main `b7514e2a`），在隔離副本從頭執行；之後改了 DL15、DL16 各一句課文，併入 main `4d934a14`（#268、#269），再重跑受影響的部分。引擎規格見 [DL5B](../curriculum/DL5B_SEQUENCE_ATTENTION_ENGINE.md) §2.3、§2.7。
 

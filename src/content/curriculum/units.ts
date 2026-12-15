@@ -109,6 +109,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   // CLD-3a: 儲存與資料庫 covers CLD06 (case-analysis) and CLD07 (architecture-diagram + network-protocol).
   // CLD-3b: 供應商的服務對照 holds CLD08 (case-analysis), the one lesson that names real vendors (CLD0_CLOUD_CAPABILITY.md §5).
   // CLD-4: 基礎設施即程式碼 covers CLD09 and CLD10 (terminal, E42 terraform); CLD-5 adds CLD11 (terminal, E43 tf-state).
+  // CLD-5: 安全與成本 covers CLD12 (case-analysis) and CLD13 (kpi-dashboard, on case-analysis).
   // CLD-2: 運算、網路與身分 covers CLD03 (terminal, E41), CLD04 (network-protocol) and CLD05 (case-analysis).
   'cloud-infrastructure': [
     { title: '雲端的基本概念', summary: '隨需與彈性、IaaS、PaaS 與 SaaS、共同責任模型、公有、私有與混合雲、按用量計費與固定成本的比較；區域與可用區、依延遲、資料落地與可用服務選擇區域、帳號與專案、開發、測試與正式環境的隔離', lessonIds: range('CLD', 1, 2) },
@@ -116,6 +117,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '儲存與資料庫', summary: '物件儲存與檔案系統、儲存類別與取回費、生命週期規則、版本控制、封鎖公開存取、儲存桶政策與 ACL、預簽章網址；託管與自建資料庫的責任、自動備份與還原點、讀取複本與複寫延遲、多可用區的切換與遺失的寫入、維護時段、私有的連線端點', lessonIds: range('CLD', 6, 7) },
     { title: '供應商的服務對照', summary: '以類別讀懂 AWS 與 Google Cloud 的服務名稱：運算與受管容器、儲存與資料庫、網路與身分；範圍不同的 VPC 與子網路、帳號與專案；依需求選服務類型；專有介面與資料造成的鎖定風險', lessonIds: ['CLD08'] },
     { title: '基礎設施即程式碼', summary: '手動設定的風險、命令式與宣告式、冪等、組態漂移的偵測、以 Git 與計畫審查修改、可重建的環境；Terraform 的 provider、resource、variable 與 output，計畫的新增、修改、重建與刪除，相依關係決定的順序，以變數區分環境；遠端 state 與鎖定、import、本機模組，以及不重建主機的整理', lessonIds: range('CLD', 9, 11) },
+    { title: '安全與成本', summary: '共同責任與常見的錯誤設定、依暴露程度與影響排先後、傳輸中與靜態加密、金鑰管理、安全基準與核准清單、稽核日誌與外洩的處理順序；計量單位與架構的費用估算、隨需、預留與 Spot、標籤、預算與預測告警、閒置與過大的資源', lessonIds: range('CLD', 12, 13) },
   ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
@@ -148,6 +150,10 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '看懂圖片', summary: '卷積核怎麼滑過一張圖，stride、padding 與輸出大小，共用權重，最大與平均池化，感受野；從 LeNet、AlexNet、VGG 到 ResNet 的設計想法、參數量、1 × 1 卷積與殘差連接，以及怎麼選骨幹網路', lessonIds: ['DL13', 'DL14'] },
     // DL-5b (2026-12-15): DL15, DL16. DL-5c: DL17, DL18.
     { title: '讀懂序列', summary: '隱藏狀態怎麼一步一步往下傳，沿時間的反向傳播與梯度消失，LSTM 與 GRU 的門，編碼器與解碼器；query、key、value 與縮放點積注意力，怎麼讀注意力熱圖，以及自注意力為什麼看不到順序；多頭注意力、位置編碼與遮罩，Transformer 區塊的零件，以及編碼器與解碼器的三種架構', lessonIds: ['DL15', 'DL16', 'DL17', 'DL18'] },
+    // DL-6a (2026-12-15): DL19, DL20.
+    { title: '用在自己的資料', summary: '把學過別的任務的網路拿來用：凍結骨幹、全部微調、分層學習率與什麼時候幫不上忙；把序列切成視窗，照時間分訓練與驗證，padding、打包與遮罩，1D 卷積，以及公平地比較幾種序列模型', lessonIds: ['DL19', 'DL20'] },
+    // DL-6b (2026-12-16): DL21, DL22.
+    { title: '把訓練管好', summary: '種子與實驗紀錄，訓練、驗證、測試的程式結構，檢查點與接著訓練，梯度累積與混合精度；從曲線、單一批次、梯度長度與停住的神經元找出訓練哪裡出錯，以及 NaN 的來源', lessonIds: ['DL21', 'DL22'] },
   ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },

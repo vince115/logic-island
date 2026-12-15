@@ -73,7 +73,7 @@ test('課綱目錄：二十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(ml.locator('ol a')).toHaveCount(openOn('machine-learning'));
   for (const l of lessons.filter(l => l.islandId === 'machine-learning')) await expect(ml.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(ml.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(25 - openOn('machine-learning'));
-  // DL-1: 深度學習島 lists its 25 lessons the same way (DL01–DL18 are links since DL-5c).
+  // DL-1: 深度學習島 lists its 25 lessons the same way (DL01–DL22 are links since DL-6b).
   const dl = page.getByRole('region', { name: /深度學習島/ });
   await expect(dl.getByRole('listitem')).toHaveCount(25);
   await expect(dl.locator('ol a')).toHaveCount(openOn('deep-learning'));
@@ -91,7 +91,7 @@ test('課綱目錄：二十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(gen.locator('ol a')).toHaveCount(openOn('generative-ai'));
   for (const l of lessons.filter(l => l.islandId === 'generative-ai')) await expect(gen.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(gen.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(20 - openOn('generative-ai'));
-  // CLD-1: 雲端基礎設施島 lists its 15 lessons: the published ones (CLD01–CLD02 at CLD-1, CLD01–CLD05 at CLD-2, CLD01–CLD07 at CLD-3a, + CLD08 at CLD-3b, CLD09–CLD10 at CLD-4, CLD11 at CLD-5, counted from the catalog) are links,
+  // CLD-1: 雲端基礎設施島 lists its 15 lessons: the published ones (CLD01–CLD02 at CLD-1, CLD01–CLD05 at CLD-2, CLD01–CLD07 at CLD-3a, + CLD08 at CLD-3b, CLD09–CLD10 at CLD-4, CLD11–CLD13 at CLD-5, counted from the catalog) are links,
   // the rest are marked 規劃中 and not linked.
   const cld = page.getByRole('region', { name: /雲端基礎設施島/ });
   await expect(cld.getByRole('listitem')).toHaveCount(15);

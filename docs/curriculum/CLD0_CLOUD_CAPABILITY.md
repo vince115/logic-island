@@ -32,8 +32,8 @@
 | CLD09 基礎設施即程式碼 | pipeline-diagram | `terminal`／`terminal-sim` | E41、**E42**（第二次 plan 沒有變更＝冪等；以 CLI 改過的資源出現在 plan＝漂移） | **CLD-4 已發布** |
 | CLD10 Terraform 入門 | deployment-simulator | `terminal`／`terminal-sim` | E41、**E42 terraform** | **CLD-4 已發布** |
 | CLD11 Terraform State 與模組 | deployment-simulator | `terminal`／`terminal-sim` | E42、**E43 tf-state** | **CLD-5 已發布** |
-| CLD12 雲端安全基礎 | case-study-board | `case-analysis` | CA9（資源清單的安全基準規則）、CA1（嚴重度分類） | 可寫 |
-| CLD13 雲端成本管理 | cost-calculator | `case-analysis`／`kpi-dashboard` | CA7（時數 × 單價、依標籤加總、預留與隨需的損益平衡）、CA8、CA9（必要標籤） | 可寫 |
+| CLD12 雲端安全基礎 | case-study-board | `case-analysis` | CA9（資源清單的安全基準規則）、CA1（嚴重度與加密的分類、稽核日誌的查詢、處理順序）、CA2（嚴重度的決策表，給學習者查） | **CLD-5 已發布** |
+| CLD13 雲端成本管理 | cost-calculator | `case-analysis`／`kpi-dashboard` | CA7（數量 × 用量 × 單價、依標籤加總、預留與隨需的比較、預測月底）、CA8、CA9（標籤規則）、CA1（計價模型、閒置與過大的分類） | **CLD-5 已發布** |
 | CLD14 備份與災難復原 | decision-simulation | `architecture-diagram` | restore（快照與日誌的 RPO）、failover（非同步跨區複寫會掉資料，同步多可用區不會），加上 **RTO** 欄位 | 等 RTO |
 | CLD15 綜合專題 | challenge-stages | `terminal` + `visualization`／`challenge-stages` | E41–E43 | 等 E41–E43 |
 

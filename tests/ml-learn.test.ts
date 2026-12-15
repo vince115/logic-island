@@ -1,10 +1,18 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { GRAPH_COLUMNS, isLearn, learnExplorerProblems, learnQueryValue, learnShapeOf, isLearnQuery, partsOf, placesProblems, thinned, type LearnExplorer, type LearnQuery, type NamedGraph } from '@/lib/ml/learn';
+import { resumed } from '@/lib/ml/checkpoint';
+import { examined, visit } from '@/lib/ml/clinic';
+import { isDeepQuery } from '@/lib/ml/deep';
+import { isGenerateQuery } from '@/lib/ml/generate';
+import { GRAPH_COLUMNS, isLearn, keptRows, learnExplorerProblems, learnQueryValue, learnShapeOf, isLearnQuery, partsOf, placesProblems, shapeOfRows, thinned, transferRows, type LearnExplorer, type LearnQuery, type NamedGraph } from '@/lib/ml/learn';
+import { isSequentialQuery } from '@/lib/ml/sequential';
 import { drawNet, lowestAt, train } from '@/lib/ml/train';
-import { BACKPROP, GRAPH, HELD, HELD_DATA, TRAINING, XOR_DATA } from './support/learn-examples';
+import { mostRight, resultOf, transfer, WAYS } from '@/lib/ml/transfer';
+import { isVisionQuery } from '@/lib/ml/vision';
+import { BACKPROP, CHECKPOINT, CLINIC, GRAPH, HELD, HELD_DATA, TRAINING, TRANSFER, TRANSFER_DATA, XOR_DATA } from './support/learn-examples';
 
 // ENG-DL2 (docs/curriculum/DL2A_GRAPH_TRAINING_ENGINE.md): the queries and the checks of what a lesson may ask for.
-const dataset = (id: string) => { const d = [XOR_DATA, HELD_DATA].find(d => d.id === id); if (!d) throw new Error(`there is no dataset ${id}`); return d; };
+const dataset = (id: string) => { const d = [XOR_DATA, ...TRANSFER_DATA].find(d => d.id === id); if (!d) throw new Error(`there is no dataset ${id}`); return d; };
 const ask = (q: LearnQuery) => { const v = learnQueryValue(q, dataset); if (v.type !== 'number') throw new Error('a number'); return v.value; };
 const problems = (x: LearnExplorer) => learnExplorerProblems(x, dataset);
 const graph = GRAPH.graphs[0].graph, { net, rows } = BACKPROP;
@@ -155,4 +163,58 @@ describe('what an explorer may be', () => {
     expect(with_({ seed: -1 })).toContain('a seed must be an integer 0…4294967295');
     expect(problems({ ...TRAINING, target: 'a' })).toContain('needs two number columns and a category column of two values');
   });
+});
+
+// ENG-DL7 (DL6A_TRANSFER_WINDOWS_ENGINE.md §2.1)
+describe('a new task after an old one', () => {
+  type Asked = Extract<LearnQuery, { of: 'transfer' }>;
+  const of = 'transfer' as const, { columns, target, held, spec, tasks } = TRANSFER, q = { of, columns, target, dataset: 'held', task: 'like', held, size: 8, spec: { ...spec, tuneRate: 0.1 } }, asked = (way: Asked['way'], what: Asked['what'], size = 8) => ask({ ...q, size, way, what }), rows = transferRows(TRANSFER, HELD_DATA, tasks[0].data, held, 8);
+  const end = () => { const t = transfer([...columns], q.spec, rows); t.go(Infinity); return t; };
+  it('asks for what transfer works out, and what a guess has right', () => {
+    const t = end(); for (const way of WAYS) { const r = resultOf(t, way, rows)!; expect(asked(way, 'held-right')).toBe(r.heldRight); expect(asked(way, 'old-right')).toBe(r.oldRight); expect(asked(way, 'learns')).toBe(r.learns); if (way !== 'scratch') expect(asked(way, 'moved')).toBe(r.moved); }
+    expect(asked('most', 'held-right')).toBe(mostRight(rows)); expect(() => asked('scratch', 'moved')).toThrow('no old layers'); expect(() => asked('most', 'learns')).toThrow('a guess only');
+    expect(() => asked('tune', 'held-right', 13)).toThrow('not so many rows');
+  });
+  it('a larger table to learn from keeps the smaller one, and never a validation row', () => {
+    const more = transferRows(TRANSFER, HELD_DATA, tasks[0].data, held, 12); expect(more.learned.slice(0, 8)).toEqual(rows.learned); expect(more.held).toEqual(rows.held); expect(more.learned.length + more.held.length).toBe(24); expect(new Set([...more.learned, ...more.held].map(r => r.x.join())).size).toBe(24);
+  });
+  it('accepts the example, and finds what is wrong', () => {
+    expect(problems(TRANSFER)).toEqual([]); const with_ = (over: Partial<typeof TRANSFER>) => problems({ ...TRANSFER, ...over }).join('\n');
+    expect(with_({ tasks: [{ label: '抄', data: { ...tasks[0].data } }] })).toContain('抄: is a table of the lesson'); expect(with_({ sizes: [13] })).toContain('cannot learn from 13 rows'); expect(with_({ sizes: [8, 8] })).toContain('distinct sizes'); expect(with_({ tuneRates: [0] })).toContain('the learning rate is above 0');
+    expect(with_({ spec: { ...spec, hidden: [] } })).toContain('a backbone has a hidden layer'); expect(with_({ dataset: 'none' })).toContain('no dataset none'); expect(with_({ held: { rows: 24, seed: 1 } })).toContain('rows are kept back');
+  });
+});
+
+// ENG-DL8, ENG-DL9 (DL6B_PIPELINE_CLINIC_ENGINE.md §2)
+describe('a training that stops, and trainings with one thing wrong', () => {
+  type Stop = Extract<LearnQuery, { of: 'resumed' }>; type Parts = Extract<LearnQuery, { of: 'accumulated' }>; type Sick = Extract<LearnQuery, { of: 'patient' }>;
+  const { columns, target, held, hidden, activation, spec } = CHECKPOINT, from = { columns, target, dataset: 'held', held }, all = { optim: true, sched: true, rng: true };
+  it('asks for what checkpoint.ts works out', () => {
+    const rows = keptRows(CHECKPOINT, HELD_DATA, held), net = drawNet(shapeOfRows([...columns], hidden, activation), 'xavier', 3), stop = (kept: Stop['kept'], what: Stop['what'], cut = 6) => ask({ of: 'resumed', ...from, hidden, activation, spec, cut, kept, what });
+    expect([stop(all, 'first'), stop(all, 'gap')]).toEqual([0, 0]);
+    const r = resumed(net, rows, spec, 6, { ...all, optim: false }); expect([stop({ ...all, optim: false }, 'first'), stop({ ...all, optim: false }, 'gap')]).toEqual([7, r.gap]);
+    expect(() => stop(all, 'first', 12)).toThrow('1…11');
+    const part = (batch: number, size: number, share: Parts['share'], what: Parts['what']) => ask({ of: 'accumulated', ...from, hidden, activation, seed: 3, batch, size, share, what }) as number;
+    expect(part(12, 4, 'none', 'times')).toBeCloseTo(3, 12); expect(part(12, 4, 'rows', 'times')).toBeCloseTo(1, 12); expect(part(10, 4, 'parts', 'off')).toBeGreaterThan(0.01); expect(() => part(17, 4, 'rows', 'times')).toThrow('1…16 rows');
+  });
+  it('asks for a patient\'s signs', () => {
+    const rows = keptRows(CLINIC, HELD_DATA, held), sick = (ill: Sick['ill'], what: Sick['what']) => ask({ of: 'patient', ...from, spec: CLINIC.spec, ill, what });
+    for (const ill of ['healthy', 'raw', 'uncleared'] as const) { const v = visit(['a', 'b'], rows, CLINIC.spec, ill); expect([sick(ill, 'loss'), sick(ill, 'held-loss'), sick(ill, 'first-length'), sick(ill, 'last-length'), sick(ill, 'jumps'), sick(ill, 'still')]).toEqual([v.losses[20], v.held[20], v.lengths[0], v.lengths[19], v.jumps, v.still]); }
+    expect(sick('zero', { rows: 6, passes: 50 })).toBe(examined(['a', 'b'], rows, CLINIC.spec, 'zero', 6, 50)[50]); expect(() => sick('few', { rows: 7, passes: 50 })).toThrow('1…6 rows'); expect(() => sick('none' as 'raw', 'loss')).toThrow('unknown patient');
+  });
+  it('accepts the examples, and finds what is wrong', () => {
+    expect(problems(CHECKPOINT)).toEqual([]); expect(problems(CLINIC)).toEqual([]);
+    const c = (over: Partial<typeof CHECKPOINT>) => problems({ ...CHECKPOINT, ...over }).join('\n'), k = (over: Partial<typeof CLINIC>) => problems({ ...CLINIC, ...over }).join('\n');
+    expect(c({ cuts: [12] })).toContain('1…11'); expect(c({ cuts: [6, 6] })).toContain('distinct passes'); expect(c({ parts: undefined })).toContain('exactly when'); expect(c({ parts: { batches: [17], sizes: [4] } })).toContain('2…16 rows'); expect(c({ parts: { batches: [12], sizes: [13] } })).toContain('no larger'); expect(c({ spec: { ...spec, momentum: 1 } })).toContain('a momentum');
+    expect(c({ held: { rows: 24, seed: 1 } })).toContain('rows are kept back'); expect(c({ dataset: 'none' })).toContain('no dataset none');
+    expect(k({ patients: [{ name: '甲', ill: 'raw' }, { name: '甲', ill: 'zero' }] })).toContain('distinct names'); expect(k({ patients: [{ name: '甲', ill: 'raw' }, { name: '乙', ill: 'raw' }] })).toContain('distinct patients'); expect(k({ patients: [{ name: '甲', ill: 'flu' as 'raw' }] })).toContain('healthy or one of');
+    expect(k({ test: { rows: 7, passes: 50 } })).toContain('which every patient has'); expect(k({ spec: { ...CLINIC.spec, wrong: { ...CLINIC.spec.wrong, big: 0.01 } } })).toContain('one above');
+  });
+});
+
+// lesson.ts asks these five modules, one after another, whether they know a query's name (generate.ts asks its own parts in turn): a name two of them know would go to the first, and only a lesson would show it.
+it('no two modules know a query by the same name', () => {
+  const names = new Set(readdirSync('src/lib/ml').flatMap(f => [...readFileSync(`src/lib/ml/${f}`, 'utf8').matchAll(/\bof: '([\w-]+)'/g)].map(m => m[1]))), guards = { isLearnQuery, isDeepQuery, isGenerateQuery, isVisionQuery, isSequentialQuery };
+  const known = [...names].map(of => [of, Object.entries(guards).filter(([, is]) => is({ of })).map(([name]) => name)] as const);
+  expect(known.filter(([, by]) => by.length > 1)).toEqual([]); for (const name of Object.keys(guards)) expect(known.some(([, by]) => by.includes(name)), name).toBe(true);
 });

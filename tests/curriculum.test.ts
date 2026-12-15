@@ -146,11 +146,11 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
     expect(ML_DONE).toBe(25); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10; ML-4: ML11–ML13; ML-4b: ML14; ML-4c: ML15; ML-5a: ML16; ML-5b: ML17; ML-5c: ML18; ML-6a: ML19; ML-6b: ML20; ML-6c: ML21; ML-6d: ML22; ML-7a: ML23; ML-7b: ML24; ML-7c: ML25, the whole island
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
-    expect(DL_DONE).toBe(18); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10; DL-4b: DL11, DL12; DL-5a: DL13, DL14; DL-5b: DL15, DL16; DL-5c: DL17, DL18
+    expect(DL_DONE).toBe(22); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10; DL-4b: DL11, DL12; DL-5a: DL13, DL14; DL-5b: DL15, DL16; DL-5c: DL17, DL18; DL-6a: DL19, DL20; DL-6b: DL21, DL22
     expect(lessons.filter(l => l.islandId === 'deep-learning').map(l => l.lessonId)).toEqual(ids('DL', DL_DONE));
     expect(OPS_DONE).toBe(5); // OPS-1: OPS01–OPS04; OPS-2: OPS05
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
-    expect(CLD_DONE).toBe(11); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram); CLD-3b: CLD08; CLD-4: CLD09, CLD10 (terminal, E42); CLD-5: CLD11 (terminal, E43)
+    expect(CLD_DONE).toBe(13); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram); CLD-3b: CLD08; CLD-4: CLD09, CLD10 (terminal, E42); CLD-5: CLD11 (terminal, E43), CLD12, CLD13 (kpi-dashboard)
     expect(lessons.filter(l => l.islandId === 'cloud-infrastructure').map(l => l.lessonId)).toEqual(ids('CLD', CLD_DONE));
     expect(KUB_DONE).toBe(15); // KUB-5: the capstone KUB15, the island complete
     expect(lessons.filter(l => l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(ids('KUB', KUB_DONE));
@@ -299,7 +299,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'design-systems' && l.capabilities[0] !== 'web-code').map(l => [l.lessonId, l.capabilities[0], l.activity])).toEqual([['DSY01', 'case-analysis', 'case-analysis'], ['DSY06', 'case-analysis', 'case-analysis'], ['DSY08', 'case-analysis', 'case-analysis'], ['DSY09', 'case-analysis', 'case-analysis'], ['DSY11', 'model-diagram', 'process-model']]);
     // SA-2b: SA07 (model-diagram alone) is written without case-analysis; SA-2c: so are SA08 (with program-code) and SA09. SA-3: SA10 and SA11 (both with program-code). SA-4: SA13 (with program-code).
     // MIS-4b: MIS11 is the information-systems island's one SQL lesson (sql and er-diagram, MIS0 §9.1a item 2), not case-analysis.
-    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE).filter(id => !['SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA13'].includes(id)), ...ids('MIS', MIS_DONE).filter(id => id !== 'MIS11'), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('UX', UX_DONE), ...ids('IXD', IXD_DONE), ...ids('DSY', DSY_DONE), 'CLD01', 'CLD02', 'CLD05', 'CLD06', 'CLD08']); // CLD-1: CLD01–CLD02; CLD-2: CLD05 (CLD03 is terminal, CLD04 network-protocol); CLD-3a: CLD06 (CLD07 is architecture-diagram)
+    expect(lessons.filter(l => hasCapability(l, 'case-analysis')).map(l => l.lessonId)).toEqual([...ids('SA', SA_DONE).filter(id => !['SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA13'].includes(id)), ...ids('MIS', MIS_DONE).filter(id => id !== 'MIS11'), 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', ...ids('UX', UX_DONE), ...ids('IXD', IXD_DONE), ...ids('DSY', DSY_DONE), 'CLD01', 'CLD02', 'CLD05', 'CLD06', 'CLD08', 'CLD12', 'CLD13']); // CLD-1: CLD01–CLD02; CLD-2: CLD05 (CLD03 is terminal, CLD04 network-protocol); CLD-3a: CLD06 (CLD07 is architecture-diagram)
     // LLM-1: the language-model lessons are taught with the llm-explorer capability (its explorer is the blueprint's
     // activity), with Python beside it only where the blueprint's exercise is code-python; no other lesson declares it.
     // GEN-1: the generative-ai lessons follow the same mapping (GEN02's exercise is code-python).
@@ -324,7 +324,7 @@ describe('curriculum (E.1)', () => {
     // DL-1: the deep-learning lessons follow DL_SHAPES the same way, with the blueprint's own activity. A row without Python
     // where the blueprint's exercise is code would be a lesson that skips its outcome.
     // DL-5a, DL-5c: DL14 and DL18 state another name in the blueprint: architecture-diagram is already DB19's simulation.
-    expect(Object.entries(DL_SHAPES).filter(([, s]) => s.blueprint).map(([id, s]) => [id, s.activity, s.blueprint])).toEqual([['DL14', 'conv-visualizer', 'architecture-diagram'], ['DL18', 'attention-explorer', 'architecture-diagram']]);
+    expect(Object.entries(DL_SHAPES).filter(([, s]) => s.blueprint).map(([id, s]) => [id, s.activity, s.blueprint])).toEqual([['DL14', 'conv-visualizer', 'architecture-diagram'], ['DL18', 'attention-explorer', 'architecture-diagram'], ['DL21', 'training-curves', 'pipeline-diagram']]);
     // DL-4a: DL10 alone has no explorer (DL_PROGRAMS_ONLY): programs, no activity, and no ml content it would not show.
     expect(Object.keys(DL_PROGRAMS_ONLY)).toEqual(['DL10']);
     expect(Object.keys(DL_PROGRAMS_ONLY).filter(id => id in DL_SHAPES)).toEqual([]);
@@ -336,7 +336,9 @@ describe('curriculum (E.1)', () => {
       const shape = DL_SHAPES[l.lessonId];
       expect([l.capabilities, l.activity, blueprint.get(l.lessonId), l.supportedLanguages, l.pythonEnvironment, !!curriculum.contents[l.lessonId]?.ml], l.lessonId)
         .toEqual([[...shape.python ? ['python-code'] : [], 'ml-explorer'], shape.activity, shape.blueprint ?? shape.activity, shape.python ? ['Python'] : [], shape.python || undefined, true]);
-      expect(!!shape.python, l.lessonId).toBe(exerciseType.get(l.lessonId) === 'code-python');
+      // DL22's blueprint says analysis; its objectives (the one-batch test, hooks, comparing runs) are programs too, so it has both (DL6B §1).
+      if (l.lessonId === 'DL22') expect([shape.python, exerciseType.get('DL22')]).toEqual(['deep', 'analysis']);
+      else expect(!!shape.python, l.lessonId).toBe(exerciseType.get(l.lessonId) === 'code-python');
     }
     expect(lessons.filter(l => hasCapability(l, 'ml-explorer')).map(l => l.lessonId)).toEqual([...ids('ML', ML_DONE), ...ids('DL', DL_DONE).filter(id => !(id in DL_PROGRAMS_ONLY)), ...Object.keys(GEN_SHAPES)]);
     // ML-7c: the capstone alone has stages, six of them, each naming lessons of the island.

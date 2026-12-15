@@ -96,6 +96,7 @@ export function SiteSidebar({ area, tree, previews, overview, trials, children }
   const islandGroup = found.path.find(g => g.kind === 'island') ?? (area === 'curriculum' ? undefined : found.path[0]);
   const islandId = area === 'labs' ? 'labs' : area === 'curriculum' ? islandGroup?.id.slice(2) : undefined;
   const island = (islandId && previews[islandId]) || overview;
+  const mapName = island.onMap ? island.name : overview.name;
   const here = found.leaf ? [islandGroup?.label, 'code' in found.leaf && found.leaf.code ? found.leaf.code : found.leaf.label].filter(Boolean).join(' · ') : AREAS.find(a => a.id === area)!.label;
   const collapsed = nav.collapsed === undefined ? 'auto' : String(nav.collapsed);
   const areas = AREAS.filter(a => a.id !== 'trials' || trials);
@@ -109,7 +110,7 @@ export function SiteSidebar({ area, tree, previews, overview, trials, children }
       <div className={styles.rail}>
         <button type="button" className={styles.railButton} onClick={() => setCollapsed(false)} aria-label="展開側欄" title="展開側欄"><PanelLeftOpen size={18}/></button>
         <Link className={styles.railButton} href="/" aria-label="Logic Island 世界地圖" title="世界地圖"><Globe2 size={18}/></Link>
-        <Link className={styles.railButton} href={island.mapHref} aria-label={`返回 3D：${island.name}`} title={`返回 3D：${island.name}`}><MapIcon size={18}/></Link>
+        <Link className={styles.railButton} href={island.mapHref} aria-label={`返回 3D：${mapName}`} title={`返回 3D：${mapName}`}><MapIcon size={18}/></Link>
         {areas.map(({ id, label, href, Icon }) => <Link key={id} className={styles.railButton} href={href} aria-label={label} title={label} aria-current={id === area ? 'true' : undefined}><Icon size={18}/></Link>)}
       </div>
       <div className={styles.panel}>
@@ -145,13 +146,16 @@ export function SiteSidebar({ area, tree, previews, overview, trials, children }
   </div>;
 }
 
-/** The island card: the screenshot from the map, its name, this learner's progress, and the way back to the map. */
+/**
+ * The island card: its picture, its name, this learner's progress, and the way back to the map. An island that the map
+ * does not show yet says 返回 3D 世界, and its picture leads to its lessons.
+ */
 function IslandCard({ island }: { island: IslandPreview }) {
   const { progress } = useProgress();
   const ids = island.lessonIds ?? [];
   const done = ids.filter(id => statusOf(progress.lessons[id]) === 'completed').length;
   return <div className={styles.card} style={{ '--island-accent': island.accent } as CSSProperties}>
-    <Link href={island.mapHref} className={styles.cardImage} tabIndex={-1} aria-hidden>
+    <Link href={island.onMap ? island.mapHref : `/curriculum#island-${island.id}`} className={styles.cardImage} tabIndex={-1} aria-hidden>
       <Image src={island.image} alt="" width={480} height={270} sizes="240px" loading="lazy" unoptimized/>
     </Link>
     <div className={styles.cardBody}>
@@ -162,7 +166,7 @@ function IslandCard({ island }: { island: IslandPreview }) {
         <span>已完成 {done}／{ids.length} 堂</span>
         <span className={styles.bar} aria-hidden><span style={{ width: `${done / ids.length * 100}%` }}/></span>
       </span>}
-      <Link href={island.mapHref} className={styles.cardLink}><MapIcon size={14} aria-hidden/>{island.level === 'world' ? '返回 3D 世界' : '在 3D 世界中查看'}</Link>
+      <Link href={island.mapHref} className={styles.cardLink}><MapIcon size={14} aria-hidden/>{island.level === 'world' || !island.onMap ? '返回 3D 世界' : '在 3D 世界中查看'}</Link>
     </div>
   </div>;
 }

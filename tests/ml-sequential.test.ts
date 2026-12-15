@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isSequentialQuery, sequentialExplorerProblems, sequentialQueryValue, isSequential, type RecurrentExplorer, type SelfAttentionExplorer, type SequentialExplorer, type SequentialQuery, type TransformerBlockExplorer } from '@/lib/ml/sequential';
-import { BLOCK, HEADS, RECURRENT, SELF_ATTENTION } from './support/sequential-examples';
+import { isSequentialQuery, sequentialExplorerProblems, sequentialQueryValue, isSequential, type RecurrentExplorer, type SelfAttentionExplorer, type SequentialExplorer, type SequentialQuery, type TransformerBlockExplorer, type WindowExplorer } from '@/lib/ml/sequential';
+import { BLOCK, HEADS, RECURRENT, SELF_ATTENTION, WINDOW } from './support/sequential-examples';
 
 /* ENG-DL6: the queries and rules of the recurrent and self-attention explorers; the mathematics is tested in ml-recurrent and ml-attend. */
 const value = (q: SequentialQuery) => { const v = sequentialQueryValue(q); return v.type === 'number' ? v.value : NaN; };
@@ -41,8 +41,14 @@ describe('the queries', () => {
   it('are told apart from the others', () => { expect(['recurrent-step', 'attention-output', 'attention', 'toString'].map(of => isSequentialQuery({ of }))).toEqual([true, true, false, false]); });
 });
 
+describe('the queries on windows', () => {
+  const window = { size: 4, ahead: 2, stride: 3 }, values = WINDOW.series.values;
+  it('how many, and a number of one, counted from 1', () => { expect(value({ of: 'window-count', length: 20, window })).toBe(5); expect(value({ of: 'window-value', values, window, at: 2, part: 'input', place: 1 })).toBe(4); expect(value({ of: 'window-value', values, window, at: 5, part: 'answer', place: 2 })).toBe(18); });
+  it('a split: the two counts are asked one by one', () => { const of = 'window-split', one = { size: 4, ahead: 1, stride: 1 }, split = { way: 'time' as const, share: 0.3, gap: 0 }; expect((['train', 'held', 'unused', 'leaked', 'past'] as const).map(what => value({ of, length: 20, window: one, split, what }))).toEqual([10, 6, 0, 0, 4]); });
+  it('refuse what is not there', () => { expect(() => value({ of: 'window-value', values, window, at: 6, part: 'input', place: 1 })).toThrow('window is 1…5'); expect(() => value({ of: 'window-value', values, window, at: 1, part: 'answer', place: 3 })).toThrow('place is 1…2'); expect(() => value({ of: 'window-count', length: 5, window })).toThrow('no window fits'); });
+});
 describe('the rules of the explorers', () => {
-  it('accept the examples, and ask for no dataset', () => { for (const x of [RECURRENT, SELF_ATTENTION, HEADS, BLOCK]) { expect(sequentialExplorerProblems(x)).toEqual([]); expect(isSequential(x)).toBe(true); expect(x.dataset).toBeUndefined(); } expect(isSequential({ type: 'attention' })).toBe(false); });
+  it('accept the examples, and ask for no dataset', () => { for (const x of [RECURRENT, SELF_ATTENTION, HEADS, BLOCK, WINDOW]) { expect(sequentialExplorerProblems(x)).toEqual([]); expect(isSequential(x)).toBe(true); expect(x.dataset).toBeUndefined(); } expect(isSequential({ type: 'attention' })).toBe(false); });
   const r = (change: Partial<RecurrentExplorer>) => ({ ...RECURRENT, ...change }), s = (change: Partial<SelfAttentionExplorer>) => ({ ...SELF_ATTENTION, ...change }), b = (change: Partial<TransformerBlockExplorer>) => ({ ...BLOCK, ...change }), [one, two] = SELF_ATTENTION.sentences;
   const wrong: [string, SequentialExplorer, RegExp][] = [
     ['no title', r({ title: ' ' }), /title/], ['an unknown view', r({ views: ['other' as never] }), /distinct views/], ['two cells of a kind', r({ cells: [RECURRENT.cells[0], { ...RECURRENT.cells[0], label: '又一個' }] }), /at most one each/],
@@ -53,5 +59,10 @@ describe('the rules of the explorers', () => {
     ['an order twice', b({ orders: ['pre', 'pre'] }), /distinct orders/], ['words without names', b({ words: ['貓', '狗'] }), /name for every word/], ['an encoder’s token without a name', b({ memory: ['cat', ' '] }), /name for every token of the encoder/], ['names without an encoder', b({ block: { ...BLOCK.block, cross: undefined } }), /none without any/], ['seven tokens', b({ masks: ['none'], sentences: [{ label: '長', tokens: Array.from({ length: 7 }, () => ({ label: '詞', vector: [1, 2] })) }] }), /長: needs at most 6/], ['a block that does not fit', b({ block: { ...BLOCK.block, up: [[1], [1], [1]] } }), /feed-forward/], ['a block’s padding without its mask', b({ masks: ['none'] }), /padding mask exactly/],
     ['uneven vectors', s({ sentences: [two, { label: '亂', tokens: [{ label: 'a', vector: [1] }, { label: 'b', vector: [1, 2] }] }] }), /亂: 2…8 tokens/], ['weights that do not fit', s({ heads: [{ label: '壞', query: [[1]] }] }), /rows of 1…4/], ['a token without a name', s({ sentences: [two, { label: '無', tokens: [{ label: ' ', vector: [1, 0] }, { label: 'b', vector: [1, 2] }] }] }), /every token has a name/],
   ];
+  const w = (change: Partial<WindowExplorer>) => ({ ...WINDOW, ...change });
+  it.each<[string, SequentialExplorer, RegExp]>([
+    ['a split without its view', w({ views: ['cut'] }), /a split exactly/], ['a split view without one', w({ split: undefined }), /a split exactly/], ['a short series', w({ series: { ...WINDOW.series, values: [1, 2, 3] } }), /12 numbers or more/], ['a series without a unit', w({ series: { ...WINDOW.series, unit: ' ' } }), /a unit/],
+    ['a length twice', w({ sizes: [4, 4] }), /distinct window lengths/], ['a window that does not fit', w({ sizes: [4, 20] }), /20, 1, 1: no window fits/], ['only splits with a gap', w({ split: { ...WINDOW.split!, gaps: [2] } }), /begins without a gap/], ['a gap that leaves nothing', w({ split: { ...WINDOW.split!, gaps: [0, 9] } }), /windows on both sides/],
+  ])('refuse %s', (_, x, why) => { expect(sequentialExplorerProblems(x).join('\n')).toMatch(why); });
   it.each(wrong)('refuse %s', (_, x, why) => { expect(sequentialExplorerProblems(x).join('\n')).toMatch(why); });
 });

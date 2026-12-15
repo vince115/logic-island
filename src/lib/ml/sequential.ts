@@ -1,6 +1,7 @@
 import { attended, headProblems, maskProblems, MASKS, positionCode, togetherProblems, tokenProblems, withPositions, type Head, type Mask, type Matrix } from './attend';
 import { attentionParameters, blockParameters, blockProblems, blockSteps, feedParameters, modelParameters, normParameters, ORDERS, type BlockRun, type BlockSpec, type ModelSize, type Order } from './block';
 import type { MlValue } from './lesson';
+import { cutWindows, MIN_SERIES, splitProblems, splitWindows, windowProblems, type SplitSpec, type WindowSpec } from './windows';
 import { CELL_KINDS, cellProblems, GATES, inputSlopes, inputsProblems, MAX_STEPS, unrolled, type CellSpec, type GateName } from './recurrent';
 
 /*
@@ -51,11 +52,24 @@ export interface TransformerBlockExplorer {
   /** Whether the shortcuts can be cut, to see what they do. */
   cut?: true;
 }
-export type SequentialExplorer = RecurrentExplorer | SelfAttentionExplorer | TransformerBlockExplorer;
+/** DL6A_TRANSFER_WINDOWS_ENGINE.md §2.2. cut: a series cut into windows, one of them shown; split: which windows are for validation, and what training has seen of them. */
+export const WINDOW_VIEWS = ['cut', 'split'] as const;
+export type WindowView = typeof WINDOW_VIEWS[number];
+export interface WindowExplorer {
+  type: 'window'; id: string; title: string; description: string; views: WindowView[]; dataset?: undefined;
+  /** `step`: what a place is, as in 第 3 天. */
+  series: { label: string; unit: string; step: string; values: number[] };
+  /** The first of each is the one at first. */
+  sizes: number[]; aheads: number[]; strides: number[];
+  /** Exactly with the split view: the share for validation, the seed of the random split, and the gaps a split by time can leave. */
+  split?: { share: number; seed: number; gaps: number[] };
+}
+export type SequentialExplorer = RecurrentExplorer | SelfAttentionExplorer | TransformerBlockExplorer | WindowExplorer;
 export const isRecurrent = (x: { type?: string }): x is RecurrentExplorer => x.type === 'recurrent';
 export const isSelfAttention = (x: { type?: string }): x is SelfAttentionExplorer => x.type === 'self-attention';
 export const isBlock = (x: { type?: string }): x is TransformerBlockExplorer => x.type === 'transformer-block';
-export const isSequential = (x: { type?: string }): x is SequentialExplorer => isRecurrent(x) || isSelfAttention(x) || isBlock(x);
+export const isWindow = (x: { type?: string }): x is WindowExplorer => x.type === 'window';
+export const isSequential = (x: { type?: string }): x is SequentialExplorer => isRecurrent(x) || isSelfAttention(x) || isBlock(x) || isWindow(x);
 export const fadeInputs = ({ first, rest }: NonNullable<RecurrentExplorer['fade']>, length: number): number[] => Array.from({ length }, (_, t) => t ? rest : first);
 
 // ---- queries ------------------------------------------------------------------------------------------------------
@@ -76,8 +90,14 @@ export type SequentialQuery =
   /** Parameters with every bias; a decoder's block has a second attention and a third norm. */
   | { of: 'block-count'; wide: number; hidden: number; decoder?: true; what: 'attention' | 'feed' | 'norm' | 'block'; dataset?: undefined }
   /** A model of one kind of block, with sine positions and an output layer without bias. */
-  | ModelSize & { of: 'model-count'; what: 'embedding' | 'blocks' | 'norm' | 'output' | 'total'; dataset?: undefined };
-const SEQUENTIAL: Record<SequentialQuery['of'], 'number'> = { 'recurrent-step': 'number', 'recurrent-slope': 'number', 'attention-share': 'number', 'attention-output': 'number', 'position-code': 'number', 'heads-count': 'number', 'block-value': 'number', 'block-count': 'number', 'model-count': 'number' };
+  | ModelSize & { of: 'model-count'; what: 'embedding' | 'blocks' | 'norm' | 'output' | 'total'; dataset?: undefined }
+  /** How many windows a series of this length gives. */
+  | { of: 'window-count'; length: number; window: WindowSpec; dataset?: undefined }
+  /** One number of a window; windows and places count from 1. */
+  | { of: 'window-value'; values: number[]; window: WindowSpec; at: number; part: 'input' | 'answer'; place: number; dataset?: undefined }
+  /** Of the windows of a split: for training, for validation, unused; validation windows whose answer leaks, and those whose input reaches into the training rows' numbers. */
+  | { of: 'window-split'; length: number; window: WindowSpec; split: SplitSpec; what: 'train' | 'held' | 'unused' | 'leaked' | 'past'; dataset?: undefined };
+const SEQUENTIAL: Record<SequentialQuery['of'], 'number'> = { 'recurrent-step': 'number', 'recurrent-slope': 'number', 'attention-share': 'number', 'attention-output': 'number', 'position-code': 'number', 'heads-count': 'number', 'block-value': 'number', 'block-count': 'number', 'model-count': 'number', 'window-count': 'number', 'window-value': 'number', 'window-split': 'number' };
 export const isSequentialQuery = (q: { of: string }): q is SequentialQuery => Object.hasOwn(SEQUENTIAL, q.of);
 export const sequentialShapeOf = (q: SequentialQuery) => SEQUENTIAL[q.of];
 
@@ -114,6 +134,12 @@ export function sequentialQueryValue(q: SequentialQuery): MlValue {
     }
     case 'block-count': counts(q.wide, q.hidden); return number({ attention: attentionParameters(q.wide), feed: feedParameters(q.wide, q.hidden), norm: normParameters(q.wide), block: blockParameters(q.wide, q.hidden, q.decoder) }[q.what]);
     case 'model-count': counts(q.wide, q.hidden, q.layers, q.words); return number(modelParameters(q)[q.what]);
+    case 'window-count': sound(windowProblems(q.length, q.window)); return number(cutWindows(q.length, q.window).length);
+    case 'window-value': {
+      sound(windowProblems(q.values.length, q.window)); const all = cutWindows(q.values.length, q.window), w = all[within(q.at, all.length, 'window')];
+      return number(q.values[q.part === 'input' ? w.from + within(q.place, q.window.size, 'place') : w.answer + within(q.place, q.window.ahead, 'place')]);
+    }
+    case 'window-split': sound(splitProblems(q.length, q.window, q.split)); return number(splitWindows(q.length, q.window, q.split)[q.what]);
     case 'attention-output': { const { output } = lookOf(q, q.row); return number(output[within(q.column, output.length, 'column')]); }
   }
 }
@@ -138,6 +164,16 @@ export function sequentialExplorerProblems(x: SequentialExplorer): string[] {
       // The chart's axis is in powers of ten: a slope of 0 has no place on it.
       else if (!unsound.length) for (const { label, cell } of x.cells) if (lengths.some(n => inputsProblems(fadeInputs(x.fade!, n)).length || inputSlopes(cell, fadeInputs(x.fade!, n)).some(s => !(Math.abs(s) > 1e-300)))) problems.push(`${label}: a slope is 0, or an input is not allowed`);
     }
+  } else if (x.type === 'window') {
+    const { values } = x.series, lists = [[x.sizes, 'window lengths'], [x.aheads, 'steps ahead'], [x.strides, 'strides'], ...x.split ? [[x.split.gaps, 'gaps'] as const] : []] as const;
+    problems.push(...viewsOk(x.views, WINDOW_VIEWS)); only(x.views.includes('split'), !!x.split, 'a split');
+    if (![x.series.label, x.series.unit, x.series.step].every(s => s.trim())) problems.push('needs a name, a unit and what a place is');
+    if (values.length < MIN_SERIES || !values.every(Number.isFinite)) problems.push(`needs ${MIN_SERIES} numbers or more`);
+    for (const [list, what] of lists) if (!list.length || new Set(list).size !== list.length) problems.push(`needs distinct ${what}`);
+    const s = x.split, splits: SplitSpec[] = s ? [{ way: 'random', share: s.share, seed: s.seed }, ...s.gaps.map(gap => ({ way: 'time' as const, share: s.share, gap }))] : [];
+    if (s && s.gaps[0] !== 0) problems.push('a split by time begins without a gap');
+    for (const size of x.sizes) for (const ahead of x.aheads) for (const stride of x.strides) { const w = { size, ahead, stride }, say = `${size}, ${ahead}, ${stride}`; problems.push(...(splits.length ? splits.flatMap(one => splitProblems(values.length, w, one)) : windowProblems(values.length, w)).map(p => `${say}: ${p}`)); }
+    return [...new Set(problems)];
   } else if (x.type === 'transformer-block') {
     problems.push(...viewsOk(x.views, BLOCK_VIEWS), ...named(x.sentences.map(s => s.label), 'sentences'), ...masksOk(x)); if (!x.sentences.length) problems.push('needs a sentence');
     if (!x.orders.length || new Set(x.orders).size !== x.orders.length || x.orders.some(o => !ORDERS.includes(o))) problems.push(`needs distinct orders of ${ORDERS.join(', ')}`);

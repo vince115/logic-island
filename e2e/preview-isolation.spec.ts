@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { lessons } from '../src/content/curriculum';
+import { expect, test, type Page } from '@playwright/test';
+import { getContent, lessons } from '../src/content/curriculum';
 import { WEB_FILE_LABELS } from '../src/lib/webcode/lesson';
 import { isolationTests, openIsolation, SECRETS } from '../tests/support/webcode-isolation';
 import { drawn } from './browser-input';
@@ -10,6 +10,8 @@ import { settled } from './web-previews';
  * `data:` where WebKit would hide the page's errors). The attempts are in tests/support/webcode-isolation.ts, which
  * tests/webcode-runner.test.ts runs in Chromium for every pull request. (This WebKit is Playwright's, not an iPhone.)
  */
+// Playwright's Firefox makes no early connection and sends no STUN packet to this machine; people's Firefox does both.
+test.use({ launchOptions: { firefoxUserPrefs: { 'network.http.speculative-parallel-limit': 6, 'media.peerconnection.ice.loopback': true } } });
 isolationTests((name, fn) => test(name, async ({ page }) => {
   test.setTimeout(90_000);
   const isolation = await openIsolation(page);
@@ -80,6 +82,106 @@ addEventListener('DOMContentLoaded', () => {
   // The last one is the control: the frame itself, with the right nonce, is heard. A page speaks for itself only.
   const { shown } = await record();
   expect(titles.map(title => shown.includes(title))).toEqual([false, false, true]);
+});
+
+const WEB08 = `/curriculum/${lessons.find(l => l.lessonId === 'WEB08')!.slug}`, OUTSIDE = 'https://outside.example/left';
+/** What reaches the address outside. */
+async function outside(page: Page) {
+  const asked: string[] = [];
+  await page.route('https://outside.example/**', route => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/html', body: '<p>outside</p>' }); });
+  return asked;
+}
+/** The lesson's rule taken out of what the site sends: the document, and the page data of a link within the site. */
+const withoutRule = (page: Page) => page.route(url => url.pathname.startsWith(WEB08), async route => {
+  const response = await route.fetch();
+  await route.fulfill({ response, body: (await response.text()).replaceAll('Content-Security-Policy', 'x-nothing') });
+});
+/**
+ * Every preview's page goes to the address outside before anything else in it runs: the earliest that a page can. The
+ * lesson's page counts them (`__gone`).
+ */
+const goAtOnce = (page: Page) => page.addInitScript(to => {
+  if (top !== window) return;
+  const w = window as unknown as { __gone: number }, set = Element.prototype.setAttribute;
+  w.__gone = 0;
+  addEventListener('message', e => { if (e.data === 'gone') w.__gone++; });
+  const first = (html: string) => html.replace(/<meta data-li-harness http-equiv="Content-Security-Policy"[^>]*>/, policy => `${policy}<script>parent.postMessage('gone', '*'); location.replace('${to}');</${'script'}>`);
+  const data = 'data:text/html;charset=utf-8,';
+  Element.prototype.setAttribute = function (name, value) {
+    const text = String(value), of = this instanceof HTMLIFrameElement ? name.toLowerCase() : '';
+    set.call(this, name, of === 'srcdoc' ? first(text) : of === 'src' && text.startsWith(data) ? data + encodeURIComponent(first(decodeURIComponent(text.slice(data.length)))) : text);
+  };
+}, OUTSIDE);
+/** All of the lesson's previews have gone, and a request of the test's own, asked for after that, is through. */
+async function allGone(page: Page) {
+  await expect.poll(() => page.evaluate(() => { const all = document.querySelectorAll('[data-web-preview]').length; return all > 0 && (window as unknown as { __gone: number }).__gone >= all; }), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(() => fetch('/version.json').catch(() => undefined));
+  await drawn(page);
+}
+/** To the lesson by a link of the site: the page around it stays, and had no rule until now. */
+async function bySiteLink(page: Page) {
+  await page.goto('/curriculum');
+  await page.evaluate(() => { (window as unknown as { __same: boolean }).__same = true; });
+  await page.locator(`a[href="${WEB08}"]`).first().evaluate(a => (a as HTMLElement).click());
+  await page.waitForURL(`**${WEB08}`);
+  expect(await page.evaluate(() => (window as unknown as { __same?: boolean }).__same), '沒有重新載入整頁').toBe(true);
+}
+for (const [how, go] of [['直接開啟', (page: Page) => page.goto(WEB08)], ['從站內連結換過來', bySiteLink]] as const) {
+  test(`課程頁本身：${how}，每個預覽一開始就把自己換到外面，外面什麼也沒收到`, async ({ page }) => {
+    const asked = await outside(page);
+    await goAtOnce(page);
+    await go(page);
+    await allGone(page);
+    expect(asked).toEqual([]);
+    expect(page.url()).toContain(WEB08);
+  });
+  test(`對照：${how}，拿掉課程頁的規則，同樣的預覽就到得了外面`, async ({ page }) => {
+    const asked = await outside(page);
+    await withoutRule(page);
+    await goAtOnce(page);
+    await go(page);
+    await allGone(page);
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+}
+
+test('課程頁本身：程式想離開預覽之後，再執行、重設與檢查都照常', async ({ page }) => {
+  // A check of a page that has gone waits for its whole time limit.
+  test.setTimeout(90_000);
+  const asked = await outside(page);
+  await page.goto(WEB08);
+  await settled(page);
+  const x = page.locator('[data-web-exercise="web08-x-debug"]'), code = x.getByRole('textbox', { name: `：${WEB_FILE_LABELS.js}` });
+  const exercise = getContent('WEB08')!.webCode!.exercises.find(e => e.id === 'web08-x-debug')!, shown = x.locator('[data-web-preview]'), lines = shown.locator('[data-kind="log"]');
+  // The page says when it goes, so the next thing here comes after that.
+  await page.evaluate(() => { const w = window as unknown as { __gone: number }; w.__gone = 0; addEventListener('message', e => { if (e.data === 'gone') w.__gone++; }); });
+  const gone = () => page.evaluate(() => (window as unknown as { __gone: number }).__gone), goes = `parent.postMessage('gone', '*'); location.href = '${OUTSIDE}';`;
+  const leave = async () => {
+    const before = await gone();
+    await code.fill(goes);
+    await x.getByRole('button', { name: '執行' }).click();
+    await expect.poll(gone).toBeGreaterThan(before);
+    await drawn(page);
+  };
+  await leave();
+  await code.fill("console.log('back');");
+  await x.getByRole('button', { name: '執行' }).click();
+  await expect(lines).toHaveText(['back']);
+  await leave();
+  await x.getByRole('button', { name: '重設' }).click();
+  await expect(code).toHaveValue(exercise.starter.js!);
+  await expect(shown.locator('[data-kind="error"]')).toContainText(['TypeError']);
+  // A check of code that leaves ends, and the next one is a check like any other.
+  const check = x.getByRole('button', { name: '檢查' });
+  await code.fill(goes);
+  await check.click();
+  await expect(x.getByText(/^(還沒通過|沒有檢查完)：\d+ 項/)).toBeVisible({ timeout: 30_000 });
+  await code.fill(exercise.solution.js!);
+  await x.getByRole('textbox', { name: `：${WEB_FILE_LABELS.html}` }).fill(exercise.solution.html!);
+  await check.click();
+  await expect(x.getByText('全部通過。')).toBeVisible({ timeout: 30_000 });
+  expect(asked).toEqual([]);
 });
 
 test('網站如果加上不含 data: 的 frame-src：預覽照樣執行（WebKit 退回 srcdoc，又看不到錯誤的內容）', async ({ page, browserName }) => {

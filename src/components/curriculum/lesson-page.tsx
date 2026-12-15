@@ -8,6 +8,7 @@ import { hasProgramCode, hasCapability, type Block, type CodeExample, type Exerc
 import { catalogCounts, getCatalogLesson, unopenedCount } from '@/content/world/catalog';
 import { lessonNavigation, type LessonNavigation } from '@/content/world/navigation';
 import { lessonPlace } from '@/lib/nav/site-nav';
+import { WEB_FRAMES } from '@/lib/webcode/lesson';
 import { CodeTabs, LessonLanguages } from './code';
 import { highlight, highlightAll } from '@/lib/highlight/server';
 import phone from './phone-controls.module.css';
@@ -37,6 +38,9 @@ export function LessonPage({ lesson }: { lesson: LessonMeta }) {
   const nav = lessonNavigation(lesson.lessonId), { previous, next, plannedNext } = nav;
   // 2026-12-11: phone.floor keeps every control of the lesson at 16 px or more on phones (phone-controls.module.css).
   return <main id="main" className={`container ${styles.lesson} ${phone.floor}`}>
+    {/* P1-44: where the previews' frames may go. React puts it into the page's <head>, in the document and after a link
+        within the site alike; the previews are made later, in an effect. A policy stays for as long as the document does. */}
+    {content?.webCode && <meta httpEquiv="Content-Security-Policy" content={WEB_FRAMES}/>}
     {/* 2026-11-12: 探索群島 / island (its part of the curriculum) / level / this lesson. */}
     {/* Multi-archipelago v2: World / Region / Island / Level / Lesson. */}
     <Breadcrumbs items={[{ label: '探索群島', href: '/' }, ...place ? [{ label: place.region.name, href: place.regionHref }] : [], { label: island.name, href: `/curriculum#island-${island.id}` }, { label: DIFFICULTY_LABELS[lesson.difficulty] }, { label: `${lesson.lessonId} ${lesson.title}` }]}/>

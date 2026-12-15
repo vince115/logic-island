@@ -7,6 +7,7 @@ import { drawStack, gradientSizes, layerRuns, type ArchitectureSpec } from '@/li
 import { attended, manyHeads, MASKS, type Mask } from '@/lib/ml/attend';
 import { blockParameters, blockSteps, ORDERS, type BlockSpec } from '@/lib/ml/block';
 import { featureMap, pooled, POOLS, stacked, type Grid } from '@/lib/ml/conv';
+import { resumed } from '@/lib/ml/checkpoint';
 import { CELL_KINDS, inputSlopes, unrolled, type CellSpec } from '@/lib/ml/recurrent';
 import { afterBatch, atStart, byKept, normalized, type NormWay } from '@/lib/ml/norm';
 import { optimize, OPTIMIZERS, type OptimizerSpec } from '@/lib/ml/optimize';
@@ -20,7 +21,7 @@ import { runProcess } from './support/run-program';
 
 /*
  * DL-0b (docs/curriculum/DL0B_PYTORCH_CI.md): the deep-learning environment, installed by CI's dl-python job alone, really
- * computes. These programs are this file's own (the lessons' programs are in python-deep-lessons.test.ts): tensors, autograd against central differences,
+ * computes. These programs are this file's own (the lessons' programs are in python-deep-lessons-N.test.ts, in the opposite order in python-deep-order.test.ts): tensors, autograd against central differences,
  * a short training with its output checked word for word, and the mistakes a learner makes, each caught. With CI set and
  * no interpreter everything here fails; on a machine without the environment it is skipped (Not Executed).
  *
@@ -216,6 +217,84 @@ print("agree" if agree else "differ")
 });
 
 /**
+ * DL6B section 3, for DL21: momentum and a rate that halves, pass by pass, and going on from a file with all of it or
+ * without a part, each against torch doing the same. The rate is worked out from the pass (LambdaLR), as on the page. The
+ * file goes through torch.save and torch.load(weights_only=True). StepLR is another matter: the rate it has come to is in
+ * the optimizer's state too, so without the schedule's own state it stays low and halves later; DL21 must not say otherwise.
+ */
+describe('going on from a checkpoint', () => {
+  const next = mulberry32(21), table = Array.from({ length: 72 }, () => { const x = [2 * next() - 1, 2 * next() - 1]; return { x, t: [x[0] * x[0] + x[1] * x[1] < 0.5 ? 1 : 0] }; }), learned = table.slice(0, 48), held = table.slice(48);
+  const start = drawNet(shapeOfRows(['a', 'b'], [8], 'tanh'), 'xavier', 1), spec = { rate: 0.2, half: 10, momentum: 0.9, batch: 48, epochs: 40, seed: 1 };
+  const page = Object.fromEntries(([['all', true, true], ['no optim', false, true], ['no sched', true, false], ['neither', false, false]] as const).map(([name, optim, sched]) => [name, resumed(start, { learned, held }, spec, 15, { optim, sched, rng: true }).again]));
+  deep('is torch\'s with everything in the file, and without the optimizer, the schedule or both; and StepLR keeps its rate in the optimizer', async () => {
+    expect(new Set(Object.values(page).map(c => JSON.stringify(c))).size).toBe(4);
+    expect(await run(`import io, json
+page = json.loads(${JSON.stringify(JSON.stringify({ start: start.layers.map(l => [l.weights, l.bias]), learned, held, page }))})
+f64 = lambda v: torch.tensor(v, dtype=torch.float64)
+table = lambda part: (f64([r["x"] for r in part]), f64([r["t"] for r in part]))
+(X, y), (Xv, yv), loss_of = table(page["learned"]), table(page["held"]), torch.nn.BCEWithLogitsLoss()
+from torch.optim.lr_scheduler import LambdaLR, StepLR
+halving = lambda sgd: LambdaLR(sgd, lambda k: 0.5 ** (k // 10))
+def network():
+    net = torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.Tanh(), torch.nn.Linear(8, 1)).double()
+    with torch.no_grad():
+        for layer, (weights, bias) in zip([net[0], net[2]], page["start"]):
+            layer.weight.copy_(f64(weights)); layer.bias.copy_(f64(bias))
+    return net, torch.optim.SGD(net.parameters(), lr=0.2, momentum=0.9)
+def held(net):
+    with torch.no_grad():
+        return loss_of(net(Xv), yv).item()
+def go(net, sgd, sched, passes):
+    losses, rates = [], []
+    for _ in range(passes):
+        rates.append(sgd.param_groups[0]["lr"])
+        sgd.zero_grad(); loss_of(net(X), y).backward(); sgd.step(); sched.step()
+        losses.append(held(net))
+    return losses, rates
+def resumed(kind, optim, sched):
+    net, sgd = network(); plan = kind(sgd); losses = [held(net)]
+    losses += go(net, sgd, plan, 15)[0]
+    file = io.BytesIO(); torch.save({"model": net.state_dict(), "optim": sgd.state_dict(), "sched": plan.state_dict()}, file); file.seek(0)
+    saved = torch.load(file, weights_only=True)
+    net, sgd = network(); net.load_state_dict(saved["model"])
+    # A schedule writes its first rate into the optimizer when it is made: make both, then load both.
+    plan = kind(sgd) if sched else None
+    if optim:
+        sgd.load_state_dict(saved["optim"])
+    if plan is None:
+        plan = kind(sgd)
+    else:
+        plan.load_state_dict(saved["sched"])
+        if not optim:
+            sgd.param_groups[0]["lr"] = plan.get_last_lr()[0]
+    more, rates = go(net, sgd, plan, 25)
+    return losses + more, rates
+same = lambda a, b: len(a) == len(b) and all(abs(p - q) <= 1e-12 + 1e-12 * max(abs(p), abs(q)) for p, q in zip(a, b))
+for name, optim, sched in [("all", True, True), ("no optim", False, True), ("no sched", True, False), ("neither", False, False)]:
+    losses, rates = resumed(halving, optim, sched)
+    print(name, [k for k in page["page"] if same(losses, page["page"][k])], rates[0], rates[5])
+net, sgd = network(); plan = halving(sgd); whole = [held(net)] + go(net, sgd, plan, 40)[0]
+print("to the last bit:", resumed(halving, True, True)[0] == whole)
+step = lambda sgd: StepLR(sgd, step_size=10, gamma=0.5)
+for sched in (True, False):
+    rates = resumed(step, True, sched)[1]
+    print("StepLR", sched, rates[0], rates[5], rates[10])
+net, sgd = network(); plan = halving(sgd); go(net, sgd, plan, 15); file = sgd.state_dict(), plan.state_dict()
+net, sgd = network(); sgd.load_state_dict(file[0]); plan = halving(sgd); plan.load_state_dict(file[1])
+print("schedule made after the optimizer was loaded:", sgd.param_groups[0]["lr"])
+`)).toBe(`all ['all'] 0.1 0.05
+no optim ['no optim'] 0.1 0.05
+no sched ['no sched'] 0.2 0.2
+neither ['neither'] 0.2 0.2
+to the last bit: True
+StepLR True 0.1 0.05 0.05
+StepLR False 0.1 0.1 0.05
+schedule made after the optimizer was loaded: 0.2
+`);
+  }, PROGRAM_MS);
+});
+
+/**
  * DL4A section 3, for DL12: a weight decay as torch.optim.SGD adds it, the gradient with given neurons switched off (the
  * masks are the page's: torch draws its own from another generator), and the two normalizations, what batch
  * normalization keeps included. One program for all of it; every line that has a slip must differ.
@@ -224,7 +303,7 @@ describe('the page\'s regularization', () => {
   const x = curriculum.contents.DL09!.ml!.explorers.find(e => e.id === 'dl09-x-few') as TrainingExplorer, rows = examplesOf(curriculum.contents.DL09!.ml!.datasets.find(d => d.id === x.dataset)!, x).slice(0, 30), start = drawNet(shapeOfRows(['a', 'b'], [8], 'tanh'), 'xavier', 1);
   const spec = { rate: 0.3, batch: rows.length, epochs: 60, seed: 1 }, next = mulberry32(5), kept = rows.map(() => drawKept(start, 0.4, next)), flat = (g: ReturnType<typeof meanGradient>) => g.weights.flatMap((l, k) => [...l.flat(), ...g.bias[k]]);
   const tables = [0, 1, 2].map(() => Array.from({ length: 5 }, () => Array.from({ length: 3 }, (_, j) => (next() - 0.4) * 10 ** j)));
-  const told = { start: start.layers.map(l => [l.weights, l.bias]), data: rows, kept: kept.map(k => k[0]), decayed: train(start, rows, 'entropy', { ...spec, decay: 0.02 }).losses, plain: train(start, rows, 'entropy', spec).losses, dropped: flat(droppedGradient(start, rows, 'entropy', 0.4, kept)), whole: flat(meanGradient(start, rows, 'entropy')),
+  const told = { start: start.layers.map(l => [l.weights, l.bias]), data: rows, kept: kept.map(k => k[0]), decayed: train(start, rows, 'entropy', { ...spec, decay: 0.02 }).losses, plain: train(start, rows, 'entropy', spec).losses, frozen: train(start, rows, 'entropy', { ...spec, frozen: 1, decay: 0.02, clip: 0.05 }).losses, dropped: flat(droppedGradient(start, rows, 'entropy', 0.4, kept)), whole: flat(meanGradient(start, rows, 'entropy')),
     tables, ...Object.fromEntries((['columns', 'rows'] as NormWay[]).map(way => [way, normalized(tables[0], way, 1.5, -0.5).out])), keeps: tables.reduce(afterBatch, atStart(3)).flatMap(s => [s.mean, s.variance]), later: byKept(tables[0][0], tables.reduce(afterBatch, atStart(3))) };
   deep('is torch\'s: weight decay, dropout by the same masks, batch norm and layer norm; and each slip is told', async () => {
     expect(await run(`import json
@@ -245,6 +324,29 @@ for k in range(61):
     losses.append(loss.item())
     sgd.zero_grad(); loss.backward(); sgd.step()
 print("decay", same(losses, page["decayed"]), same(losses, page["plain"]))
+# A frozen first layer is neither counted in the length the gradient is cut to nor decayed; each slip does one of the two.
+# The cut is written out: clip_grad_norm_ adds 1e-6 to the length, the page does not.
+for slip in (None, "counted", "decayed"):
+    net, losses = network(), []
+    if slip is None:
+        net[0].requires_grad_(False)
+    sgd = torch.optim.SGD(net.parameters(), lr=0.3, weight_decay=0.02)
+    for k in range(61):
+        loss = loss_of(net(X), y)
+        losses.append(loss.item())
+        sgd.zero_grad(); loss.backward()
+        if slip == "decayed":
+            for p in net[0].parameters():
+                p.grad = torch.zeros_like(p)
+        learns = [p for p in net.parameters() if p.grad is not None]
+        length = sum((p.grad ** 2).sum().item() for p in learns) ** 0.5
+        for p in learns:
+            p.grad = p.grad * min(1.0, 0.05 / length)
+        if slip == "counted":
+            for p in net[0].parameters():
+                p.grad = None
+        sgd.step()
+    print("frozen", same(losses, page["frozen"]))
 net = network()
 mask = f64([[1.0 if k else 0.0 for k in row] for row in page["kept"]])
 loss_of(net[2](net[1](net[0](X)) * mask / (1 - 0.4)), y).backward()
@@ -264,7 +366,7 @@ for batch in page["tables"]:
 keeps = [v for pair in zip(layer.running_mean.tolist(), layer.running_var.tolist()) for v in pair]
 layer.eval()
 print("kept", same(keeps, page["keeps"]), same(layer(rows[:1]).tolist()[0], page["later"]))
-`)).toBe('decay True False\ndropout True False\ncolumns True False\nrows True False\nkept True True\n');
+`)).toBe('decay True False\nfrozen True\nfrozen False\nfrozen False\ndropout True False\ncolumns True False\nrows True False\nkept True True\n');
   }, PROGRAM_MS);
 });
 
@@ -572,10 +674,6 @@ print([n for n in ("model", "optimizer", "best", "evaluate") if n in globals()],
     expect([names, none]).toEqual(["['model', 'optimizer', 'best', 'evaluate']", '[]']);
     for (const [i, n] of counts.entries()) expect(Number(n)).toBeGreaterThan(Number(fresh[i]));
     expect(await here().run(look)).toBe(before);
-  }, 60_000);
-  // python-deep-lessons.test.ts runs them in the lessons' order; here the last comes first.
-  deep('print the same in the opposite order', async () => {
-    for (const p of programs.filter(p => p.example).reverse()) expect((await here().run(p.code, { stdin: p.runs[0].input })).trimEnd(), p.at).toBe(p.runs[0].output!.trimEnd());
   }, 60_000);
   // The fork may save time and nothing else. This one trains, draws its batches at random and prints three decimals.
   deep('print the same when they are started by themselves, as a learner starts them', async () => {
