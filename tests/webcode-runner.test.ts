@@ -16,6 +16,7 @@ import { aliasExercise, aliasLesson, breakExercise, buttonStatesExercise, design
 import { designCss, KEYWORD_VALUES } from '@/lib/webcode/controls';
 import { withLiveCss } from '@/lib/webcode/live-css';
 import { withStatesPart } from '@/lib/webcode/states-frame';
+import { framePageTests } from './support/webcode-frame-page';
 import { checkModulesInNode, tsModuleEnvironment } from './support/webcode-typescript';
 
 /*
@@ -3602,3 +3603,5 @@ describe('forced element states (UI-0: W17)', () => {
     expect(await browser!.evaluate<[string, number, number][]>(code)).toEqual([['ready', 500, 0], ['update', 700, 0], ['update', 900, 0], ['update', 500, 0], ['update', 900, 0]]);
   });
 });
+
+framePageTests(inBrowser, () => browser!);

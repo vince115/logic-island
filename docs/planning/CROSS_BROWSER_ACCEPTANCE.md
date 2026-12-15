@@ -137,7 +137,7 @@ web-code 的檢查在一個看不見的沙箱 iframe 裡執行（`src/lib/webcod
 | `notKeyboard`、`notCovered` | 不會用到 | 記錄沒有用鍵盤做的步驟、沒有檢查的項目與原因 | 附註 `keyboard-not-covered`、`not-covered` |
 | `chromiumOnly(page, tool)`：測試需要只有 Chromium 才有的工具 | 照常執行 | 以理由略過整個測試：CPU 節流（`Emulation.setCPUThrottlingRate`）、`page.route` 攔下已預先載入的 chunk（WebKit 攔不到，§4.2） | 略過，理由寫在報告 |
 | `trackNavigation(page)`：記錄頁面是否正在導覽 | 照常呼叫，沒有作用（Chromium 沒有引擎訊息規則） | 從主框架的導覽請求到新頁面的 `load` 事件之間算「正在導覽」；沒有呼叫它的頁面，§6.2 第 1–3 條永遠不適用 | — |
-| `isSiteConsoleError`、`isSitePageError`：console 守門 | 與之前相同（只排除 `about:srcdoc`） | 另外排除 §6.2 列出的 WebKit 訊息，每一則都記在測試上 | 附註 `engine-noise` |
+| `isSiteConsoleError`、`isSitePageError`：console 守門 | 與之前相同（只排除預覽頁自己的訊息：`about:srcdoc`；2026-12-15 起 WebKit 的預覽頁網址是 `data:text/html`，一樣排除） | 另外排除 §6.2 列出的 WebKit 訊息，每一則都記在測試上 | 附註 `engine-noise` |
 
 **`selectOption` 不是鍵盤覆蓋。** 標了 `keyboard-not-covered` 的步驟，在那個引擎只驗證了「選到這個值之後」的行為；逐字選取在那個引擎沒有驗證。鍵盤的覆蓋仍以 Chromium 為準。
 

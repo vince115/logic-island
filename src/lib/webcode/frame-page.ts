@@ -18,7 +18,7 @@ import { WEB_SANDBOX } from './lesson';
 /** A `srcdoc` page is in standards mode without a doctype too. Here it gets one for that, and loses it at once. */
 const STANDARDS = '<!DOCTYPE html><script data-li-harness>document.doctype.remove(); document.currentScript.remove();</script>';
 /** The page as an address. (Half a surrogate pair cannot be in one.) */
-export const pageAddress = (page: string) => `data:text/html;charset=utf-8,${encodeURIComponent(`${/^(?:\s|<!--[^]*?-->)*<!doctype/i.test(page) ? '' : STANDARDS}${page}`.replace(/[\ud800-\udfff]/gu, '�'))}`;
+export const pageAddress = (page: string) => `data:text/html;charset=utf-8,${encodeURIComponent(`${/^(?:\s|<!--[^]*?-->)*<!doctype/i.test(page) ? '' : STANDARDS}${page}`.replace(/[\ud800-\udfff]/gu, '\ufffd'))}`;
 
 /** Are the errors of a page without an address of its own hidden here? A script in an empty frame runs, and tells, at once. */
 function hidesErrors(): boolean {
