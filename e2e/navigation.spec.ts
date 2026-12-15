@@ -136,6 +136,36 @@ test('六個實驗與所有課綱頁（含資料庫應用島已開放的課）�
   expect(broken).toEqual([]);
 });
 
+// 2026-12-16: every island of /curriculum has its own picture, planned ones too, and a row's cards line up.
+test('完整課綱：每座島都有自己的封面，同一列對齊，只有地圖上的島有 3D 入口', async ({ page }) => {
+  const missing: string[] = [];
+  page.on('response', r => { if (r.url().includes('/images/islands/') && r.status() !== 200) missing.push(`${r.status()} ${r.url()}`); });
+  await page.goto('/curriculum');
+  const pictures = page.locator('main article img');
+  await expect(pictures).toHaveCount(29);
+  for (const picture of await pictures.all()) { await picture.scrollIntoViewIfNeeded(); await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(960); }
+  expect(missing).toEqual([]);
+  expect(new Set(await pictures.evaluateAll(all => all.map(i => i.getAttribute('src')))).size).toBe(29);
+  const seen = await page.locator('main article').filter({ has: page.locator('img') }).evaluateAll(all => all.map(a => {
+    const box = a.querySelector('img')!.parentElement!, top = (q: string) => { const e = a.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; };
+    return { ratio: box.clientWidth / box.clientHeight, card: a.getAttribute('aria-labelledby')!, row: Math.round(a.getBoundingClientRect().top + scrollY), title: top('h3'), link: top('a[href^="#island-"]:not([aria-hidden])') };
+  }));
+  for (const s of seen) expect(Math.abs(s.ratio - 16 / 9), s.card).toBeLessThan(.02);
+  const rows = Map.groupBy(seen.filter(s => s.card.startsWith('card-')), s => s.row);
+  for (const row of rows.values()) for (const part of ['title', 'link'] as const)
+    expect(Math.max(...row.map(s => s[part]!)) - Math.min(...row.map(s => s[part]!)), `${part}: ${row.map(s => s.card)}`).toBeLessThanOrEqual(1);
+  expect(await page.locator('main article a[href^="/?island="]').evaluateAll(all => all.map(a => a.getAttribute('href')!.split('=')[1]).sort())).toEqual(['algorithms', 'databases', 'foundations', 'structures']);
+});
+
+test('側欄：不在 3D 地圖上的島顯示自己的封面，不假稱有 3D 島嶼', async ({ page }, info) => {
+  await page.goto(`/curriculum/${lessons.find(l => l.islandId === 'networks')!.slug}`);
+  if (info.project.name.startsWith('mobile')) await page.getByRole('button', { name: '選單' }).click();
+  const sidebar = page.locator('#site-sidebar');
+  await expect(sidebar.locator('img')).toHaveAttribute('src', '/images/islands/networks.webp');
+  await expect(sidebar.getByRole('link', { name: '返回 3D 世界' })).toHaveAttribute('href', '/');
+  await expect(sidebar.getByRole('link', { name: '在 3D 世界中查看' })).toHaveCount(0);
+});
+
 // 2026-11-12 unified sidebar: the tree opens the way to the current lesson, the island card leads back to its 3D island,
 // and on phones the menu is a drawer that Escape closes.
 test('側欄：目前課程所在的島與難度自動展開並標示，島嶼卡片回到 3D 島嶼；手機版是可用 Escape 關閉的抽屜', async ({ page }, info) => {
@@ -332,7 +362,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-machine-learning');
   await expect(main.getByRole('article', { name: /機器學習島/ }).getByRole('link')).toContainText(`${openOn('machine-learning')} 堂已開放`);
   await expect(main.getByRole('article', { name: /機器學習島/ }).locator('details')).toHaveCount(0);
-  // DL-1: 深度學習島 is open with 3 of its 25 lessons (18 since DL-5c), the same way; AG stays planned (50 − 25 = 25 folded).
+  // DL-1: 深度學習島 is open with 3 of its 25 lessons (20 since DL-6a), the same way; AG stays planned (50 − 25 = 25 folded).
   await expect(main.getByRole('article', { name: /深度學習島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /深度學習島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-deep-learning');
   await expect(main.getByRole('article', { name: /深度學習島/ }).getByRole('link')).toContainText(`${openOn('deep-learning')} 堂已開放`);
@@ -397,7 +427,7 @@ test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${op
   await expect(main.getByRole('article', { name: /Docker 容器島/ }).locator('details')).toHaveCount(0);
   await expect(main.getByRole('article', { name: /DevOps 與 CI\/CD 島/ }).locator('details')).toHaveCount(0);
   await expect(main.getByRole('article', { name: /Kubernetes 與可靠性工程島/ }).locator('details')).toHaveCount(0);
-  // CLD-1: 雲端基礎設施島 is open with 2 of its 15 lessons (CLD-2: 5; CLD-3a: 7; CLD-3b: 8; CLD-4: 10): its card says 部分開放 and leads to its syllabus, with no folded
+  // CLD-1: 雲端基礎設施島 is open with 2 of its 15 lessons (CLD-2: 5; CLD-3a: 7; CLD-3b: 8; CLD-4: 10; CLD-5: 11): its card says 部分開放 and leads to its syllabus, with no folded
   // outline; no island of the region is planned any more.
   await expect(main.getByRole('article', { name: /雲端基礎設施島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /雲端基礎設施島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-cloud-infrastructure');

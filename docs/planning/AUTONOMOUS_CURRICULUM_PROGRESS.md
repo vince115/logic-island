@@ -13,19 +13,19 @@
 
 ## 總覽
 
-已發布 **441／520**（84.8%）；規劃中 79。
+已發布 **444／520**（85.4%）；規劃中 76。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 160 | 0 | 100.0% |
-| AI 人工智慧群島 | 86 | 74 | 53.8% |
+| AI 人工智慧群島 | 88 | 72 | 55.0% |
 | 數位設計群島 | 56 | 0 | 100.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
-| 系統與雲端工程群島 | 84 | 5 | 94.4% |
+| 系統與雲端工程群島 | 85 | 4 | 95.5% |
 
 ## 下一批（自動選擇）
 
-**深度學習島（DL）**：DL19 遷移學習與微調、DL20 序列建模實務、DL21 深度學習訓練管線、DL22 訓練除錯與視覺化、DL23 神經網路可解釋性。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 1 堂。
+**深度學習島（DL）**：DL21 深度學習訓練管線、DL22 訓練除錯與視覺化、DL23 神經網路可解釋性、DL24 模型匯出與推論準備、DL25 深度學習島綜合專題。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
 
 能力缺口中最優先的是 **AI 工程與 MLOps 島（OPS）**：需要 network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island；先修已滿足、可依序撰寫的有 9 堂，前 5 堂解鎖其他島的 0 堂。
 
@@ -45,8 +45,8 @@
 | 程式與資訊群島 | 管理資訊系統島（MIS） | 20／20 | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09, CA7–CA10 for MIS10 and MIS12–MIS16, MIS18 and MIS19, and CA11 for MIS17 and MIS20 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 25／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | 全島完成 | — |
-| AI 人工智慧群島 | 深度學習島（DL） | 18／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); python-code in the deep environment, CPU PyTorch run by CI's dl-python job (DL0B_PYTORCH_CI.md) | 已備妥（可開始撰寫） | DL19–DL25（7 堂） | — |
-| AI 人工智慧群島 | 大型語言模型島（LLM） | 3／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code | 已備妥（可開始撰寫） | LLM04–LLM20（17 堂） | LLM21 需要尚未發布的 DL19 |
+| AI 人工智慧群島 | 深度學習島（DL） | 20／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); python-code in the deep environment, CPU PyTorch run by CI's dl-python job (DL0B_PYTORCH_CI.md) | 已備妥（可開始撰寫） | DL21–DL25（5 堂） | — |
+| AI 人工智慧群島 | 大型語言模型島（LLM） | 3／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code | 已備妥（可開始撰寫） | LLM04–LLM25（22 堂） | — |
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 15／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); ml-explorer for GEN03–GEN07 and GEN09–GEN12 (latent-space: a small autoencoder and VAE; training-curves: a generator against a discriminator; diffusion-steps: noise, the best guess and sampling, invertible flows, flow matching and rectified flow, guidance and editing; multimodal-pipeline: the stages of a system, attention and several conditions; all computed in the browser); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN16 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 5／20 | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | OPS06–OPS14（9 堂） | 缺少課程能力；OPS15 需要尚未發布的 LLM20 |
@@ -61,7 +61,7 @@
 | 系統與雲端工程群島 | Linux 系統島（LNX） | 15／15 | terminal (machines as data, transcripts replayed to their exact output, exercises checked by replaying the learner's commands in the simulated shell) | 可用 | 全島完成 | — |
 | 系統與雲端工程群島 | Docker 容器島（DKR） | 15／15 | terminal (engine stage E20 containers: images, the container lifecycle, a simulated Docker Hub, published ports, the docker group; then E21-E24) + network-protocol scenes; container-playground and case-study-board map to terminal-sim, architecture-diagram and pipeline-diagram to network-sequence | 已備妥（可開始撰寫） | 全島完成 | — |
 | 系統與雲端工程群島 | 網路與伺服器島（SRV） | 14／14 | terminal (engine stages E10 sockets, E11 dns, E12 http, then E13-E19) + network-protocol scenes; request-path and architecture-diagram map to network-sequence | 可用 | 全島完成 | — |
-| 系統與雲端工程群島 | 雲端基礎設施島（CLD） | 10／15 | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 缺少 | CLD11–CLD15（5 堂） | 缺少課程能力 |
+| 系統與雲端工程群島 | 雲端基礎設施島（CLD） | 11／15 | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 缺少 | CLD12–CLD15（4 堂） | 缺少課程能力 |
 | 系統與雲端工程群島 | DevOps 與 CI/CD 島（CICD） | 15／15 | devops-explorer (D1 deployment histories and DORA metrics, D2 the deployment-simulator: rollouts, gates, migrations, feature flags; then D3 dashboards, D4 logs) + terminal (engine stages E25 git, E26 forge, E27 workflows, E28 actions, E29 artifacts, E30 environments, E31 deploy-hosts); a per-lesson mapping (CICD_SHAPES) | 已備妥（可開始撰寫） | 全島完成 | — |
 | 系統與雲端工程群島 | Kubernetes 與可靠性工程島（KUB） | 15／15 | terminal (engine stages E32 cluster, E33 probes, E34 workloads, E35 kube-net, E36 kube-config, E37 ingress, E38 kube-storage, E39 helm, E40 autoscaling: a simulated cluster driven with kubectl and helm) + network-protocol (KUB02, KUB07) + devops-explorer (monitoring-dashboard with D3-D6 for KUB12-KUB14); a per-lesson mapping (KUB_SHAPES) | 已備妥（可開始撰寫） | 全島完成 | — |
 
@@ -72,7 +72,7 @@
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
 | AI 工程與 MLOps 島（OPS） | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 9 | 0 | OPS-0 + OPS-1 mapped and published OPS01-OPS04 on existing capabilities (OPS0_AI_ENGINEERING_CAPABILITY.md); OPS-2 published OPS05 in standard-library Python once DL08 was out. OPS06 onwards mostly need new engines and screens; the status stays missing until they have rows |
-| 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 5 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); CLD-3a published CLD06 (case-analysis) and CLD07 (architecture-diagram with DB19's ops simulations, plus a network-protocol firewall task); CLD-3b published CLD08 (case-analysis; the one lesson with real vendor names, CLD0_CLOUD_CAPABILITY.md §5); CLD-4 built E42 terraform (CLD0_E42_TERRAFORM.md) and published CLD09 and CLD10 (terminal); E43 and the RTO field are not built yet, so the status stays missing until they are |
+| 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 4 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); CLD-3a published CLD06 (case-analysis) and CLD07 (architecture-diagram with DB19's ops simulations, plus a network-protocol firewall task); CLD-3b published CLD08 (case-analysis; the one lesson with real vendor names, CLD0_CLOUD_CAPABILITY.md §5); CLD-4 built E42 terraform (CLD0_E42_TERRAFORM.md) and published CLD09 and CLD10 (terminal); CLD-5 built E43 tf-state (CLD0_E43_STATE.md) and published CLD11 (terminal); the RTO field is not built yet, so the status stays missing until it is |
 
 ## 學習路線
 
@@ -82,7 +82,7 @@
 | 軟體工程 | 86／86 | 是 |
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 84／84 | 是 |
-| AI 研究 | 118／142 | 否 |
+| AI 研究 | 120／142 | 否 |
 | AI 應用工程 | 39／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 56／56 | 是 |
@@ -376,13 +376,13 @@
 | DL16 | 注意力機制 | 已發布（閘門通過） | DL15 | attention-explorer | — |
 | DL17 | 多頭注意力與位置編碼 | 已發布（閘門通過） | DL16 | attention-explorer | — |
 | DL18 | Transformer 架構 | 已發布（閘門通過） | DL17 | attention-explorer | — |
-| DL19 | 遷移學習與微調 | 大綱 | DL14 | training-curves | — |
-| DL20 | 序列建模實務 | 大綱 | DL15、DL18 | sequence-model | — |
+| DL19 | 遷移學習與微調 | 已發布（閘門通過） | DL14 | training-curves | — |
+| DL20 | 序列建模實務 | 已發布（閘門通過） | DL15、DL18 | sequence-model | — |
 | DL21 | 深度學習訓練管線 | 大綱 | DL10、DL12 | pipeline-diagram | — |
 | DL22 | 訓練除錯與視覺化 | 待先修 | DL21 | training-curves | 先修 DL21 |
 | DL23 | 神經網路可解釋性 | 大綱 | DL13 | conv-visualizer | — |
 | DL24 | 模型匯出與推論準備 | 待先修 | DL21 | deployment-simulator | 先修 DL21 |
-| DL25 | 深度學習島綜合專題 | 待先修 | DL19、DL22、DL24 | challenge-stages | 先修 DL19、DL22、DL24 |
+| DL25 | 深度學習島綜合專題 | 待先修 | DL19、DL22、DL24 | challenge-stages | 先修 DL22、DL24 |
 
 ### AI 人工智慧群島 · 大型語言模型島（LLM）
 
@@ -408,7 +408,7 @@
 | LLM18 | 幻覺與安全 | 待先修 | LLM14 | guardrail-sim | 先修 LLM14 |
 | LLM19 | 偏好對齊：RLHF 與 DPO | 待先修 | LLM08 | pipeline-diagram | 先修 LLM08 |
 | LLM20 | LLM 評估 | 待先修 | LLM10 | eval-dashboard | 先修 LLM10 |
-| LLM21 | 微調與 LoRA | 待先修 | LLM08、DL19 | training-curves | 先修 LLM08、DL19 |
+| LLM21 | 微調與 LoRA | 待先修 | LLM08、DL19 | training-curves | 先修 LLM08 |
 | LLM22 | 推論與 KV Cache | 待先修 | LLM04、LLM07 | attention-explorer | 先修 LLM04、LLM07 |
 | LLM23 | 模型量化 | 待先修 | LLM22 | cost-calculator | 先修 LLM22 |
 | LLM24 | LLM 應用評估 | 待先修 | LLM17、LLM20 | eval-dashboard | 先修 LLM17、LLM20 |
@@ -718,11 +718,11 @@
 | CLD08 | AWS 與 GCP 服務對照 | 已發布（閘門通過） | CLD03、CLD06、CLD07 | case-analysis | — |
 | CLD09 | 基礎設施即程式碼 | 已發布（閘門通過） | CLD04、CLD05 | terminal-sim | — |
 | CLD10 | Terraform 入門 | 已發布（閘門通過） | CLD09 | terminal-sim | — |
-| CLD11 | Terraform State 與模組 | 待能力 | CLD10 | deployment-simulator | 課程能力 |
+| CLD11 | Terraform State 與模組 | 已發布（閘門通過） | CLD10 | terminal-sim | — |
 | CLD12 | 雲端安全基礎 | 待能力 | CLD04、CLD05 | case-study-board | 課程能力 |
 | CLD13 | 雲端成本管理 | 待能力 | CLD08 | cost-calculator | 課程能力 |
 | CLD14 | 備份與災難復原 | 待能力 | CLD06、CLD07 | decision-simulation | 課程能力 |
-| CLD15 | 雲端基礎設施島綜合專題：設計一套雲端架構 | 待能力 | CLD11、CLD12、CLD13、CLD14 | challenge-stages | 課程能力、先修 CLD11、CLD12、CLD13、CLD14 |
+| CLD15 | 雲端基礎設施島綜合專題：設計一套雲端架構 | 待能力 | CLD11、CLD12、CLD13、CLD14 | challenge-stages | 課程能力、先修 CLD12、CLD13、CLD14 |
 
 ### 系統與雲端工程群島 · DevOps 與 CI/CD 島（CICD）
 

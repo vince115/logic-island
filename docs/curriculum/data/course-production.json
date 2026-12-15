@@ -1747,6 +1747,27 @@
       "commit": "c4a8502",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-5c 一節。",
       "notes": "DL-5c：深度學習島發布 DL17 多頭注意力與位置編碼（80 分，進階，活動 attention-explorer；3 個探索器、4 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題）與 DL18 Transformer 架構（90 分，進階，活動 attention-explorer，藍圖的名稱是 architecture-diagram；4 個探索器、4 個 PyTorch 範例、3 題程式練習、4 個互動練習、7 題）。引擎：多頭、位置編碼、Transformer 區塊與參數量（DL5B_SEQUENCE_ATTENTION_ENGINE.md），區塊和 torch.nn 的編碼器、解碼器層比對。"
+    },
+    {
+      "id": 131,
+      "date": "2026-12-15",
+      "lessons": [
+        "CLD11"
+      ],
+      "commit": "a62aec9",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-5（三）一節。",
+      "notes": "CLD-5：CLD11 Terraform State 與模組（終端機，75 分，進階：state 的用途與遺失、import、sensitive 不是加密、遠端 state 與留在筆電上的明文備份、鎖定與解鎖前的三件事、模組與各環境的 state、state mv；6 個練習，8 題）。用終端機引擎階段 E43 tf-state（前兩個 PR）。"
+    },
+    {
+      "id": 133,
+      "date": "2026-12-15",
+      "lessons": [
+        "DL19",
+        "DL20"
+      ],
+      "commit": "058d1f9",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-6a 一節。",
+      "notes": "DL-6a：深度學習島發布 DL19 遷移學習與微調（85 分，進階，活動 training-curves；3 個探索器、5 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題）與 DL20 序列建模實務（90 分，進階，活動 sequence-model；3 個探索器、7 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題），新單元「用在自己的資料」。引擎：凍結前幾層的訓練、四種做法的比較、滑動視窗與切分（DL6A_TRANSFER_WINDOWS_ENGINE.md）；凍結的訓練和 PyTorch 比對。dl-python 分成兩組，各在自己的機器上跑。"
     }
   ]
 }

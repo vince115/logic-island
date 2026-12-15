@@ -4,7 +4,7 @@
 
 本島教雲端的概念、架構、成本與營運，是系統與雲端工程群島的第六座島（在網路與伺服器島與 DevOps 與 CI/CD 島之間）。第一批（CLD01、CLD02）是個案分析課（`case-analysis`），只用已經建好的引擎階段 CA1、CA2、CA7，沒有新的能力、活動、控制項或引擎階段。第二批（CLD-2）建好終端機引擎階段 E41 `cloud`（[CLD0_E41_CLOUD](CLD0_E41_CLOUD.md)：虛構的 CLI `egret`、VM 是 E7 的遠端主機、user data 由 E8 執行），寫成 CLD03（終端機），CLD04 用既有的封包旅程（`network-protocol`），CLD05 用個案分析（CA1、CA2、CA9）。之後的 Terraform 與狀態檔的課需要 E42、E43（§3 的計畫）。
 
-情境是虛構的網路書店「燈塔書房」與虛構的雲端業者「白鷺雲」（服務名稱：鷺機、鷺碟、鷺網、鷺台、鷺庫、鷺信、鷺倉；區域 `egret-*`、帳號 `lighthouse-*`）。除了 CLD08，課程不提任何真實的雲端業者（CLD09、CLD10 的 Terraform 是真實的工具，它的 provider 與登錄檔是虛構的；CLD08 的規則見 [CLD0_CLOUD_CAPABILITY](CLD0_CLOUD_CAPABILITY.md) §5）；價格、延遲與法規條件都是教學用的虛構數字，課文都已標示。
+情境是虛構的網路書店「燈塔書房」與虛構的雲端業者「白鷺雲」（服務名稱：鷺機、鷺碟、鷺網、鷺台、鷺庫、鷺信、鷺倉；區域 `egret-*`、帳號 `lighthouse-*`）。除了 CLD08，課程不提任何真實的雲端業者（CLD09–CLD11 的 Terraform 是真實的工具，它的 provider 與登錄檔是虛構的；CLD08 的規則見 [CLD0_CLOUD_CAPABILITY](CLD0_CLOUD_CAPABILITY.md) §5）；價格、延遲與法規條件都是教學用的虛構數字，課文都已標示。
 
 ## 已撰寫的課
 
@@ -21,6 +21,7 @@
 | CLD08 | AWS 與 GCP 服務對照<br>`aws-and-gcp-service-map` | 中級 | 45 分 | CLD03、CLD06、CLD07 | 燈塔書房要和兩家夥伴合作，一家在 AWS、一家在 Google Cloud：把白鷺雲學過的類別對應到兩家的服務名稱、名字相近而範圍不同的地方（VPC、子網路、帳號與專案）、依需求選運算與儲存的類型、專有介面與資料造成的鎖定風險；只寫類別與名稱，註明 2026-12-15 查證 | 6 段、5 個個案練習（服務名稱的配對、範圍的分類、選運算類型的決策表、需求到服務類型、八個元件的鎖定風險，CA1、CA2）、8 題 | **完整 v1.0.0** |
 | CLD09 | 基礎設施即程式碼<br>`infrastructure-as-code` | 中級 | 50 分 | CLD04、CLD05（建議先讀 SA18） | 梅把手動建立的 web-1 改成以 `~/infra` 的設定檔管理：兩台手動建立的主機差在哪裡、腳本與設定檔執行第二次的差別（冪等）、有人用 `egret` 私下換了機型時計畫怎麼指出漂移、`-detailed-exitcode` 的巡檢、哪些檔案進 Git（state 是明文，不進）、全部刪除再建回來時少了什麼 | 6 段、7 段終端機範例、3 個終端機練習（找出漂移並回到設定、機型升級經過 Git 再套用、把 ssh 手動放的頁面補進初始化腳本並重建；E42）、8 題 | **完整 v1.0.0** |
 | CLD10 | Terraform 入門<br>`terraform-basics` | 中級 | 55 分 | CLD09 | 從空的帳號寫出金鑰對、虛擬機與固定 IP：provider 與版本條件、本地名稱與參照、由相依關係決定的順序、計畫的四種動作與造成重建的參數、存下的計畫檔、變數與 `.tfvars`（一份 state 只代表一個環境）、輸出值與常見的錯誤訊息 | 6 段、7 段終端機範例、4 個終端機練習（寫出主機與固定 IP、升級機型但不能重建、把寫死的值換成變數、只刪除一台主機；E42）、8 題 | **完整 v1.0.0** |
+| CLD11 | Terraform State 與模組<br>`terraform-state-and-modules` | 進階 | 75 分 | CLD10 | 凱與 CI 也要能修改基礎設施：state 記了什麼、弄丟之後計畫會想全部重建、用 `import` 接回來；`sensitive` 只藏畫面不加密；把 state 搬到團隊的伺服器後，筆電上的 `.backup` 仍是明文；鎖定與解鎖前要確認的三件事；兩個環境共用模組、各用自己的 state；用 `state mv` 把資源搬進模組而不重建。課文說明 `moved`、`import`、`removed` 區塊與官方說明的位置 | 6 段、7 段終端機範例、6 個終端機練習（接回弄丟的 state、搬到遠端且密碼不進 Git、解開沒有人用的鎖、**不該解的鎖**、用模組建立正式環境、抽成模組而不重建；E43）、8 題 | **完整 v1.0.0** |
 
 - 兩堂的數字都設計成「捷徑會得到錯的答案」：CLD01 的損益兩平點在練習與課文的範例不同；CLD02 最便宜的區域在境外、境內最便宜的區域缺少託管資料庫、延遲最低的不是允許的區域中最便宜的、簡單平均（55.0 ms）和加權平均不同、方案甲平常撐得住尖峰但一個可用區故障後是 0。
 - CLD02 的權限矩陣只用計數規則，不用逐格規則，避免規則本身洩漏答案（同 MIS05）。
@@ -33,8 +34,8 @@
 | 運算、網路與身分 | CLD03–CLD05 |
 | 儲存與資料庫 | CLD06–CLD07 |
 | 供應商的服務對照 | CLD08 |
-| 基礎設施即程式碼 | CLD09–CLD10 |
+| 基礎設施即程式碼 | CLD09–CLD11 |
 
 ## 尚未撰寫
 
-依 [CLD0_CLOUD_CAPABILITY](CLD0_CLOUD_CAPABILITY.md) §4：CLD-3a 已發布 CLD06–CLD07；CLD-3b 已發布 CLD08；CLD-4 建好 E42 `terraform` 並發布 CLD09–CLD10；CLD-5 建 E43 `tf-state` 並寫 CLD11–CLD13；CLD-6 加上 RTO 欄位並寫 CLD14 與綜合專題 CLD15。CLD11 起的課都需要新的引擎階段。
+依 [CLD0_CLOUD_CAPABILITY](CLD0_CLOUD_CAPABILITY.md) §4：CLD-3a 已發布 CLD06–CLD07；CLD-3b 已發布 CLD08；CLD-4 建好 E42 `terraform` 並發布 CLD09–CLD10；CLD-5 建好 E43 `tf-state` 並發布 CLD11，接著寫 CLD12、CLD13（都不需要新引擎）；CLD-6 加上 RTO 欄位並寫 CLD14 與綜合專題 CLD15。

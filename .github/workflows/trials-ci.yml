@@ -199,9 +199,9 @@ jobs:
         # Two workers on the 4-core runner: the CPU-bound files (highlight, curriculum) must not starve each other.
         # WEB-3, GEN-1, GOV-CI-01: the files that start a browser or a program for each test run in jobs of their own;
         # beside two busy workers they pushed other tests past their 5 s limit.
-        # PY1, DL-0b: python-science, python-programs-N and the two python-deep files need installed packages, so they run in the
+        # PY1, DL-0b: python-science, python-programs-N and the python-deep files need installed packages, so they run in the
         # ml-python and dl-python jobs.
-        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/webcode-focus.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts --exclude tests/python-programs-1.test.ts --exclude tests/python-programs-2.test.ts --exclude tests/python-programs-3.test.ts --exclude tests/python-deep.test.ts --exclude tests/python-deep-lessons.test.ts --exclude tests/curriculum-code.test.ts
+        run: pnpm exec vitest run --maxWorkers=2 --exclude tests/webcode-runner.test.ts --exclude tests/webcode-focus.test.ts --exclude tests/curriculum-webcode.test.ts --exclude tests/python-capability.test.ts --exclude tests/python-science.test.ts --exclude tests/python-programs-1.test.ts --exclude tests/python-programs-2.test.ts --exclude tests/python-programs-3.test.ts --exclude tests/python-deep.test.ts --exclude tests/python-deep-order.test.ts --exclude tests/python-deep-lessons-1.test.ts --exclude tests/python-deep-lessons-2.test.ts --exclude tests/curriculum-code.test.ts
 
   # The lessons' programs in four languages, compiled and run: one file of the suite, and by itself a third of its time.
   programs:
@@ -302,9 +302,23 @@ jobs:
   # DL-0b (docs/curriculum/DL0B_PYTORCH_CI.md): the deep-learning environment, PyTorch for the processor alone, installed
   # and really run. A job of its own beside ml-python: its locks change apart from science's, and the packages reach nothing
   # else (no build, no other test). The steps that only take measurements cannot fail the job.
+  # DL-6a: two fixed groups, each on a machine of its own and of two files side by side. A group that fails, is cancelled
+  # or never runs makes the whole job's result something else than success, and so fails `gates`.
   dl-python:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # gates asks for every group by name (GROUPS in scripts/ci/gates.mjs): one that is missing, skipped or cancelled says nothing.
+    outputs:
+      engines: ${{ steps.passed.outputs.engines }}
+      lessons: ${{ steps.passed.outputs.lessons }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: engines
+            files: tests/python-deep.test.ts tests/python-deep-order.test.ts
+          - group: lessons
+            files: tests/python-deep-lessons-1.test.ts tests/python-deep-lessons-2.test.ts
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -337,9 +351,12 @@ jobs:
       - name: PyTorch for the processor alone
         run: |
           "$RUNNER_TEMP/deep/bin/python" -W error -c 'import torch; assert torch.version.cuda is None and not torch.cuda.is_available(), torch.__version__; print(torch.__version__)'
-      # Two fixed groups side by side: the environment with the page's engines, and the lessons' programs. Every program uses one thread.
+      # The group's two files side by side: the environment, the page's engines and the opposite order; or the lessons' programs. Every program uses one thread.
       - name: Deep-learning programs
-        run: LOGIC_ISLAND_DEEP_PYTHON="$RUNNER_TEMP/deep/bin/python" pnpm exec vitest run tests/python-deep.test.ts tests/python-deep-lessons.test.ts --maxWorkers=2
+        run: LOGIC_ISLAND_DEEP_PYTHON="$RUNNER_TEMP/deep/bin/python" pnpm exec vitest run ${{ matrix.files }} --maxWorkers=2
+      - name: This group passed
+        id: passed
+        run: echo "${{ matrix.group }}=success" >> "$GITHUB_OUTPUT"
       - name: What it took
         if: always()
         run: |
