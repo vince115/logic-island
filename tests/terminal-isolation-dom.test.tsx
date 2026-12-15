@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TerminalExerciseBox } from '@/components/curriculum/terminal-lesson';
 import { backupExercise, reportExercise, webMachine } from './support/terminal-fixture';
