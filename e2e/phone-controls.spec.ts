@@ -52,6 +52,8 @@ const LESSONS = [
   'DL09', // a training with validation rows beside PyTorch
   'DL11', // the surface explorer's optimizers and schedules
   'DL12', // weight decay, dropout and patience; normalization
+  'DL13', // the convolution explorer
+  'DL14', // the architecture explorer
   'GEN03', // latent explorer
   'GEN04', // duel explorer
   'GEN05', // diffusion explorer
