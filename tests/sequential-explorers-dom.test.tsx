@@ -45,6 +45,10 @@ describe('RecurrentExplorerView', () => {
 });
 
 describe('SelfAttentionExplorerView', () => {
+  it('a head that tells nothing apart is said to look at every place alike, not to look most at all of them', () => {
+    show(HEADS, 'heads'); set('從哪個位置看', 1); expect(status()).toContain('第 1 個頭裡，「追」平均看每個位置，權重 0.25。'); expect(status()).toContain('第 2 個頭裡，「追」最注意「追」和「跑」');
+    set('遮罩', 'causal'); set('從哪個位置看', 2); expect(status()).toContain('第 2 個頭裡，「狗」平均看沒被遮住的每個位置，權重 0.3333。'); set('從哪個位置看', 0); expect(status()).toContain('第 1 個頭裡，「貓」最注意「貓」，權重 1。');
+  });
   it('one token worked out, with the same words alike', () => {
     show(SELF_ATTENTION, 'one'); const shown = rows('一個位置的注意力'); expect(shown.map(r => r[0])).toEqual(['1. 貓', '2. 追', '3. 狗']); expect(shown.map(r => r[2])).toEqual(['1', '0', '1']); expect(shown[0][4]).toBe(shown[2][4]); expect(shown[0][3]).toMatch(/^0\.71?/);
     expect(status()).toContain('「貓」最注意「貓」和「狗」，權重'); set('從哪個位置看', 1); expect(status()).toContain('「追」最注意「追」');

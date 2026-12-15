@@ -15,5 +15,8 @@ export const Shares = ({ name, caption, names, seen = names, looks, at }: { name
     <caption>{caption}</caption>
     <thead><tr><th scope="col">誰在看＼看誰</th>{seen.map((n, i) => <th key={i} scope="col">{i + 1}. {n}</th>)}</tr></thead>
     <tbody>{looks.map((l, r) => <tr key={r}><th scope="row">{r + 1}. {names[r]}{r === at && <span className={base.srOnly}>（選的列）</span>}</th>{l.weights.map((w, c) => <td key={c} data-number data-best={r === at || undefined} style={{ '--heat': `${Math.round(w * 45)}%` } as React.CSSProperties}>{l.seen[c] ? num(w) : '遮住'}</td>)}</tr>)}</tbody></table></div>;
-/** Whom a look looks at most, all that share the largest weight. */
-export const mostOf = ({ weights }: Attended['looks'][number], names: readonly string[]) => { const top = Math.max(...weights); return { top, most: names.filter((_, i) => top - weights[i] < 1e-12).map(n => `「${n}」`).join('和') }; };
+/** Whom a look looks at most: all that share the largest weight, or that it looks at every place alike. */
+export const mostOf = ({ weights, seen }: Attended['looks'][number], names: readonly string[]) => {
+  const top = Math.max(...weights), first = names.filter((_, i) => top - weights[i] < 1e-12), open = seen.filter(Boolean).length;
+  return { top, most: first.length === open && open > 2 ? `平均看${open < names.length ? '沒被遮住的' : ''}每個位置` : `最注意${first.map(n => `「${n}」`).join('和')}` };
+};

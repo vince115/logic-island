@@ -31,7 +31,7 @@ const normed = (row: number, column: number) => ({ of: 'block-value' as const, t
 
 export const DL18: LessonContent = {
   lessonId: 'DL18',
-  motivation: '山上的民宿只有一位老闆，訊息卻整天進來。有三件事他想交給模型：把訊息分成訂房、取消和詢問；幫他起草回覆；把外國客人的訊息翻成中文。三件事都要讀懂句子，DL17 的多頭注意力、位置編碼和遮罩都準備好了，可是只把注意力一層一層疊起來，很快就壞掉。這一課補上缺的零件，組成一個 Transformer 區塊，再看同一種區塊怎麼排成三種架構，各做一件事。',
+  motivation: '山上的民宿只有一位老闆，訊息卻整天進來。有三件事他想交給模型：把訊息分成訂房、取消和詢問；幫他起草回覆；和外國客人往來時，幫他翻譯。三件事都要讀懂句子，DL17 的多頭注意力、位置編碼和遮罩都準備好了，可是只把注意力一層一層疊起來，很快就壞掉。這一課補上缺的零件，組成一個 Transformer 區塊，再看同一種區塊怎麼排成三種架構，各做一件事。',
   sections: [
     {
       id: 'dl18-why', title: '只有注意力，還缺什麼',
@@ -233,7 +233,7 @@ def texts(count, rng):
 torch.manual_seed(0)
 rng = np.random.default_rng(0)
 model, loss_of = Writer(), nn.CrossEntropyLoss()
-optimizer = torch.optim.Adam(model.parameters(), lr=0.005)
+optimizer = torch.optim.Adam(model.parameters(), lr=0.003)
 for _ in range(300):
     text = texts(64, rng)
     scores = model(text[:, :-1])[:, LENGTH:]              # 只算答案的部分

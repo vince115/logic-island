@@ -29,10 +29,10 @@ export function SelfAttentionExplorerView({ explorer: x }: { explorer: SelfAtten
     {view === 'one' ? <>
       <Table name="一個位置的注意力" caption={`「${names[at]}」的 query 是 ${vector(run.queries[at])}`} head={['看誰', 'key', '分數', `÷ √${wide}`, '權重', 'value']}
         rows={names.map((n, i) => [`${i + 1}. ${n}`, vector(run.keys[i]), num(look.scores[i]), look.seen[i] ? num(look.scaled[i]) : '遮住', look.seen[i] ? num(look.weights[i]) : '0', vector(run.values[i])])}/>
-      <p className={styles.note} role="status" aria-live="polite">「{names[at]}」最注意{most}，權重 {num(top)}。輸出的第 1 個數是 {look.weights.map((w, i) => look.seen[i] ? `${num(w)} × ${factor(run.values[i][0])}` : '').filter(Boolean).join(' + ')} = <strong>{num(look.output[0])}</strong>，整個輸出是 {vector(look.output)}。{hidden > 0 && `有 ${hidden} 個位置被遮住，權重剛好是 0。`}</p>
+      <p className={styles.note} role="status" aria-live="polite">「{names[at]}」{most}，權重 {num(top)}。輸出的第 1 個數是 {look.weights.map((w, i) => look.seen[i] ? `${num(w)} × ${factor(run.values[i][0])}` : '').filter(Boolean).join(' + ')} = <strong>{num(look.output[0])}</strong>，整個輸出是 {vector(look.output)}。{hidden > 0 && `有 ${hidden} 個位置被遮住，權重剛好是 0。`}</p>
     </> : view === 'map' ? <>
       <Shares name="注意力權重" caption="每列加起來是 1（粗框是選的列）" names={names} looks={run.looks} at={at}/>
-      <p className={styles.note} role="status" aria-live="polite">「{names[at]}」最注意{most}，權重 <strong>{num(top)}</strong>。{hidden > 0 && `它有 ${hidden} 個位置被遮住，其餘的權重仍然加起來是 1。`}</p>
+      <p className={styles.note} role="status" aria-live="polite">「{names[at]}」{most}，權重 <strong>{num(top)}</strong>。{hidden > 0 && `它有 ${hidden} 個位置被遮住，其餘的權重仍然加起來是 1。`}</p>
     </> : view === 'heads' ? <Heads x={x} all={all} names={names} at={at} wide={vectors[0].length}/> : <Positions vectors={bare} names={names} at={at}/>}
   </ExplorerFrame>;
 }
@@ -45,7 +45,7 @@ function Heads({ x, all, names, at, wide }: { x: SelfAttentionExplorer; all: Ret
     <Table name="形狀" caption="每一步的形狀" head={['步驟', '形狀', '意思']} rows={[
       ['輸入', `${n} × ${wide}`, '幾個字 × 每個字幾個數字'], ['query、key', `${h} × ${n} × ${asks}`, '幾個頭 × 幾個字 × 每個頭分到幾個數字'], ['value', `${h} × ${n} × ${gives}`, '同上'],
       ['分數、權重', `${h} × ${n} × ${n}`, '每個頭各有一張熱圖'], ['每個頭的輸出', `${h} × ${n} × ${gives}`, '照權重混合 value'], ['接起來', `${n} × ${h * gives}`, '同一個字的輸出排成一排'], ...x.out ? [['乘上輸出矩陣', `${n} × ${wide}`, '把各個頭混合，回到輸入的形狀']] : []]}/>
-    <p className={styles.note} role="status" aria-live="polite">{all.heads.map((a, i) => { const { top, most } = mostOf(a.looks[at], names); return `第 ${i + 1} 個頭裡，「${names[at]}」最注意${most}，權重 ${num(top)}。`; }).join('')}接起來是 <strong>{vector(all.joined[at])}</strong>{x.out ? <>，乘上輸出矩陣是 <strong>{vector(all.output[at])}</strong></> : ''}。</p>
+    <p className={styles.note} role="status" aria-live="polite">{all.heads.map((a, i) => { const { top, most } = mostOf(a.looks[at], names); return `第 ${i + 1} 個頭裡，「${names[at]}」${most}，權重 ${num(top)}。`; }).join('')}接起來是 <strong>{vector(all.joined[at])}</strong>{x.out ? <>，乘上輸出矩陣是 <strong>{vector(all.output[at])}</strong></> : ''}。</p>
   </>;
 }
 

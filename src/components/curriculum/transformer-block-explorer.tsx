@@ -50,7 +50,7 @@ function Step({ x, step: s, names, at, title }: { x: TransformerBlockExplorer; s
       const heads = s.heads!, seen = s.kind === 'cross' ? x.memory! : names;
       return <><div className={styles.panes}>{heads.map((h, i) => <Shares key={i} name={`第 ${i + 1} 個頭的權重`} caption={`${title}，第 ${i + 1} 個頭${s.kind === 'cross' ? '（看編碼器的輸出）' : ''}`} names={names} seen={seen} looks={h.looks} at={at}/>)}</div>
         <Table name={`${title}的輸出`} head={['位置', ...heads.map((_, i) => `第 ${i + 1} 個頭`), '接起來再乘輸出矩陣']} rows={names.map((_, i) => [label(i), ...heads.map(h => vector(h.looks[i].output)), vector(s.output[i])])}/>
-        {say(<>{heads.map((h, i) => { const { top, most } = mostOf(h.looks[at], seen); return `第 ${i + 1} 個頭裡，「${who}」最注意${most}，權重 ${num(top)}。`; }).join('')}這一步的輸出是 <strong>{vector(to)}</strong>。</>)}</>;
+        {say(<>{heads.map((h, i) => { const { top, most } = mostOf(h.looks[at], seen); return `第 ${i + 1} 個頭裡，「${who}」${most}，權重 ${num(top)}。`; }).join('')}這一步的輸出是 <strong>{vector(to)}</strong>。</>)}</>;
     }
     case 'feed': return <><Table name={title} caption={`${title}（每個位置各自算，用同一組權重）`} head={['位置', '輸入', '中間層（relu 之後）', '輸出']} rows={s.input.map((r, i) => [label(i), vector(r), vector(s.hidden![i]), vector(s.output[i])])}/>
       {say(<>「{who}」先變成 {s.hidden![at].length} 個數字 {vector(s.hidden![at])}，再變回 {to.length} 個：<strong>{vector(to)}</strong>。</>)}</>;
