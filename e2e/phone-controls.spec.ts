@@ -58,6 +58,8 @@ const LESSONS = [
   'DL16', // the self-attention explorer
   'DL17', // every head side by side, and the positions
   'DL18', // the Transformer block explorer
+  'DL19', // the transfer explorer
+  'DL20', // the window explorer
   'GEN03', // latent explorer
   'GEN04', // duel explorer
   'GEN05', // diffusion explorer

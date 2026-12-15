@@ -63,7 +63,10 @@ describe('the workflow gives the verdict every job', () => {
     expect(workflow).toContain("group: trials-ci-${{ github.event_name == 'push' && github.sha || github.ref }}");
   });
   it('every test file runs: what the full run leaves out, another job runs by name', () => {
-    const commands = [...workflow.matchAll(/^ {8}run: (.*pnpm exec vitest run.*)$/gm)].map(m => m[1]);
+    // A job with fixed groups (dl-python) runs its one command once for each group's files.
+    const commands = [...jobs.values()].flatMap(job => [...job.matchAll(/^ {8}run: (.*pnpm exec vitest run.*)$/gm)].flatMap(([, command]) =>
+      command.includes('${{ matrix.files }}') ? [...job.matchAll(/^ {12}files: (.+)$/gm)].map(m => command.replace('${{ matrix.files }}', m[1])) : [command]));
+    expect(commands.join('\n')).not.toContain('${{ matrix');
     const full = commands.filter(c => c.includes('--exclude'));
     expect(full).toHaveLength(1);
     expect(jobs.get('unit')).toContain(full[0]);

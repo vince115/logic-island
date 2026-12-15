@@ -10,7 +10,7 @@ import { bestStep, derive, featureProblems, filterRanking, forwardPath, learns, 
 import { BALANCES, classWeights, type Balance } from './balance';
 import { classAtOf, crossValidate, cvDoubt, cvProblems, foldAucs, foldProblems, foldsBalanceDoubt, foldsOf, betterBy, learningRows, metricsFor, cvParts, outOfFold, resampledFirst, trainedOn, type CvMetric, type CvModel, type Fold, type FoldSpec, type Scores } from './cv';
 import { deepExplorerProblems, deepQueryValue, deepShapeOf, isDeep, isDeepQuery, type DeepExplorer, type DeepQuery } from './deep';
-import { isLearn, isLearnQuery, learnExplorerProblems, learnQueryValue, learnShapeOf, type LearnExplorer, type LearnQuery } from './learn';
+import { isLearn, isLearnQuery, learnExplorerProblems, learnQueryValue, learnShapeOf, isTransfer, type LearnExplorer, type LearnQuery } from './learn';
 import { isSequential, isSequentialQuery, sequentialExplorerProblems, sequentialQueryValue, sequentialShapeOf, type SequentialExplorer, type SequentialQuery } from './sequential';
 import { isVision, isVisionQuery, visionExplorerProblems, visionQueryValue, visionShapeOf, type VisionExplorer, type VisionQuery } from './vision';
 import { generateExplorerProblems, generateQueryValue, generateShapeOf, isGenerate, isGenerateQuery, type GenerateExplorer, type GenerateQuery } from './generate';
@@ -1563,7 +1563,8 @@ export function mlContentProblems(c: MlLessonContent): string[] {
   for (const d of c.datasets) {
     unique(d.id);
     problems.push(...datasetProblems(d).map(p => `dataset ${d.id}: ${p}`));
-    if (!c.explorers.some(x => x.dataset === d.id)) problems.push(`dataset ${d.id}: no explorer shows it`);
+    // A transfer explorer draws the rows of its new tasks too.
+    if (!c.explorers.some(x => x.dataset === d.id || (isTransfer(x) && x.tasks.some(t => t.data === d)))) problems.push(`dataset ${d.id}: no explorer shows it`);
   }
   if (problems.length) return problems;
   for (const x of c.derived ?? []) {

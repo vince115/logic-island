@@ -20,7 +20,7 @@ import { runProcess } from './support/run-program';
 
 /*
  * DL-0b (docs/curriculum/DL0B_PYTORCH_CI.md): the deep-learning environment, installed by CI's dl-python job alone, really
- * computes. These programs are this file's own (the lessons' programs are in python-deep-lessons.test.ts): tensors, autograd against central differences,
+ * computes. These programs are this file's own (the lessons' programs are in python-deep-lessons-N.test.ts, in the opposite order in python-deep-order.test.ts): tensors, autograd against central differences,
  * a short training with its output checked word for word, and the mistakes a learner makes, each caught. With CI set and
  * no interpreter everything here fails; on a machine without the environment it is skipped (Not Executed).
  *
@@ -595,10 +595,6 @@ print([n for n in ("model", "optimizer", "best", "evaluate") if n in globals()],
     expect([names, none]).toEqual(["['model', 'optimizer', 'best', 'evaluate']", '[]']);
     for (const [i, n] of counts.entries()) expect(Number(n)).toBeGreaterThan(Number(fresh[i]));
     expect(await here().run(look)).toBe(before);
-  }, 60_000);
-  // python-deep-lessons.test.ts runs them in the lessons' order; here the last comes first.
-  deep('print the same in the opposite order', async () => {
-    for (const p of programs.filter(p => p.example).reverse()) expect((await here().run(p.code, { stdin: p.runs[0].input })).trimEnd(), p.at).toBe(p.runs[0].output!.trimEnd());
   }, 60_000);
   // The fork may save time and nothing else. This one trains, draws its batches at random and prints three decimals.
   deep('print the same when they are started by themselves, as a learner starts them', async () => {
