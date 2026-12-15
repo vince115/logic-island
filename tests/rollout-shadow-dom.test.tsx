@@ -2,7 +2,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DevopsExerciseBox } from '@/components/curriculum/devops-exercise';
+import { DevopsExerciseView } from '@/components/curriculum/devops-lesson';
 import { RolloutSimulatorView } from '@/components/curriculum/rollout-simulator';
+import { OPS06 } from '@/content/curriculum/content/OPS06';
 import type { RolloutScenario } from '@/lib/devops/rollout';
 import type { DevopsExercise } from '@/lib/devops/types';
 
@@ -49,5 +51,10 @@ describe('設計題', () => {
     const { container } = render(<DevopsExerciseBox exercise={both} content={{ ...content, rollouts: [...content.rollouts, { ...explorer(faulty), id: 'tools' }] }}/>);
     expect(container.textContent).toContain('如果新版本有影子看不到的問題，同樣的步驟要做到：錯誤的請求最多 165。'); expect(container.textContent).toContain('把這次部署模擬兩次（新版本正常、有影子看不到的問題），兩次的條件都要符合'); expect(container.textContent).not.toContain('重新模擬一次'); fill('50');
     expect(container.textContent).toContain('影子看不到的問題：回滾，錯誤 162。');
+  });
+  it('參考解答寫出影子，數字是有影子的模擬，也說第二次的結果', () => {
+    const { container } = render(<DevopsExerciseView exercise={OPS06.devops!.exercises.at(-1)!} content={OPS06.devops!}/>);
+    expect(container.textContent).toContain('其中一種設定：影子複製 40%、觀察 2 分鐘；金絲雀發布（20%／3 分 → 50%／3 分 → 100%／3 分）；模擬結果：');
+    expect(container.textContent).toContain('額外的執行個體分鐘 34，第 13 分鐘完成；影子複製 720 個請求。影子看不到的問題：回滾，錯誤 162。');
   });
 });
