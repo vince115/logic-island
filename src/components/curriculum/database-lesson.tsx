@@ -1,9 +1,11 @@
 import { islands, lessons } from '@/content/curriculum';
+import { previewHeights } from '@/content/curriculum/preview-heights';
 import { unopenedCount } from '@/content/world/catalog';
 import { hasCapability, type DriverExample, type ErDiagramExample, type LessonCode, type ErExercise, type LessonContent, type LessonMeta, type NetworkExercise, type NfExercise, type OpsExercise, type TxExercise } from '@/content/curriculum/schema';
 import type { NetworkScene } from '@/lib/network/model';
 import type { TerminalExercise, TerminalMachine } from '@/lib/terminal/lesson';
 import { mergeFiles, type WebExercise, type WebFilesPart } from '@/lib/webcode/lesson';
+import { previewPlace } from '@/lib/webcode/preview-heights';
 import { highlightAll } from '@/lib/highlight/server';
 import { buildModel } from '@/lib/er/model';
 import { analyzeDecomposition, showSet } from '@/lib/normalization/fd';
@@ -57,7 +59,7 @@ export function databaseExamples(content: LessonContent): Map<string, React.Reac
     ...llmExamples(content),
     ...mlExamples(content),
     // WEB-0: a page, its files highlighted here on the server, running in a sandboxed frame in the browser.
-    ...(content.webCode?.examples ?? []).map(e => [e.id, <WebExampleView key={e.id} example={e} tokens={webTokens(e.files)}/>] as const),
+    ...(content.webCode?.examples ?? []).map(e => [e.id, <div key={e.id} style={previewPlace(previewHeights[e.id])}><WebExampleView example={e} tokens={webTokens(e.files)}/></div>] as const),
     // CICD-0: deployment histories and rollout simulations.
     ...devopsExamples(content),
     // SA-0a: case-analysis scenarios (tables, cards, decision tables, cash flows), drawn here on the server.
@@ -203,7 +205,7 @@ function TerminalExerciseView({ exercise, machines }: { exercise: TerminalExerci
 const WEB_DESIGN_NOTICE = '設計練習的頁面在這個瀏覽器的沙盒框架裡顯示：框架不能讀取這個網站的資料，也不能連線到網路。用控制項調整顏色、字級、字重、行高與間距，程式依你的設定產生頁面的 CSS（進階的練習也可以直接修改這份 CSS，挑戰的練習由你自己寫）。按「檢查」時，這份 CSS 會載入一份全新、固定大小的頁面，量測瀏覽器實際畫出的結果，所以不同的正確設計都會通過。每一項檢查都標出它的性質：A 標準（客觀、可量測，例如 WCAG 的對比）、B 本課規範（這一課設定的設計限制）、C 設計指引（常見的做法，不代表唯一正確的設計）；通過檢查是好介面的必要條件，不是證明。';
 
 function WebExerciseView({ exercise }: { exercise: WebExercise }) {
-  return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
+  return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`} style={previewPlace(previewHeights[exercise.id])}>
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
     <p><Rich text={exercise.statement}/></p>
     <WebExerciseBox exercise={exercise} tokens={webTokens(exercise.fixed ?? {})}/>
