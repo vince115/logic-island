@@ -25,6 +25,8 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 const view = (x: LearnExplorer) => x.type === 'checkpoint' ? <CheckpointExplorerView explorer={x} dataset={HELD_DATA}/> : x.type === 'clinic' ? <ClinicExplorerView explorer={x} dataset={HELD_DATA}/> : x.type === 'transfer' ? <TransferExplorerView explorer={x} dataset={HELD_DATA}/> : x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : x.type === 'normalize' ? <NormalizeExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={x.dataset === 'held' ? HELD_DATA : XOR_DATA}/>;
 const show = (x: LearnExplorer, v: string) => render(view({ ...x, views: [v] } as LearnExplorer));
 const rows = (name: string) => [...screen.getByRole('region', { name }).querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('th, td')].map(c => c.textContent!));
+/** Numbers stand at the right, text at the left: a column with both has its figures in two places. */
+const uneven = (box: ParentNode) => [...box.querySelectorAll('table')].flatMap(t => [...t.querySelectorAll('thead th')].flatMap((h, j) => new Set([...t.querySelectorAll('tbody tr')].map(row => row.children[j]?.hasAttribute('data-number'))).size > 1 ? [`${t.caption?.textContent}: ${h.textContent}`] : []));
 const status = () => screen.getAllByRole('status').map(s => s.textContent).join(' ');
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const set = (name: string, value: string | number) => fireEvent.change(screen.getByLabelText(name), { target: { value: String(value) } });
@@ -38,7 +40,7 @@ describe('every view', () => {
       for (const c of container.querySelectorAll('input, select')) expect(c.closest('label') ?? container.querySelector(`label[for="${c.id}"]`), `${what} ${c.outerHTML}`).toBeTruthy();
       for (const svg of container.querySelectorAll('svg')) expect(svg.getAttribute('aria-label') ?? svg.getAttribute('aria-hidden') ?? svg.parentElement!.closest('svg'), what).toBeTruthy();
       for (const th of container.querySelectorAll('th')) expect(th.getAttribute('scope'), what).toBeTruthy();
-      expect(container.innerHTML, what).not.toMatch(/NaN|Infinity|undefined/);
+      expect(container.innerHTML, what).not.toMatch(/NaN|Infinity|undefined/); expect(uneven(container), what).toEqual([]);
       unmount();
     }
   });
@@ -177,7 +179,7 @@ describe('TransferExplorerView', () => {
     show(TRANSFER, 'ways'); expect(rows(name).map(r => r[3])).toEqual([expect.stringMatching(/^\d+$/), '還沒練', '還沒練', '還沒練', '還沒練']); expect(status()).toContain('第 0 輪，共 40 輪'); expect(screen.getByText(/骨幹練好之後/)).toBeTruthy();
     press('開始訓練'); await finish(); const { data, of } = worked(0, 8, 0.1);
     expect(rows(name).map(r => [r[0], r[1], r[3], r[4]])).toEqual([['一律猜多數', '—', String(mostRight(data)), '—'], ...WAYS.map(w => [WAY_LABEL[w], String(of(w).learns), String(of(w).heldRight), String(of(w).oldRight)])]);
-    expect(rows(name).map(r => r[2]).slice(0, 4)).toEqual(['—', '0', '—', '0']); expect(Number(rows(name)[4][2])).toBeGreaterThan(0);
+    expect(rows(name).map(r => r[2]).slice(0, 4)).toEqual(['—', '0', '—', '0']); expect(Number(rows(name)[4][2])).toBeGreaterThan(0); expect(uneven(document)).toEqual([]);
     const best = Math.max(...WAYS.map(w => of(w).heldRight)); expect(status()).toContain(`，${best} 列。`); for (const w of WAYS) expect(status().includes(`「${WAY_LABEL[w]}」`)).toBe(of(w).heldRight === best);
     expect(screen.getByRole('img', { name: new RegExp(`「全部微調」把平面切開的樣子；12 列驗證資料裡對了 ${of('tune').heldRight} 列`) })).toBeTruthy(); set('看哪一種做法的答案', 'asis'); expect(screen.getByRole('img', { name: new RegExp(`「直接沿用」.*對了 ${of('asis').heldRight} 列`) })).toBeTruthy();
   });
