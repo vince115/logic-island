@@ -1663,6 +1663,16 @@
       "commit": "d23a64f",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-4（二）一節。",
       "notes": "CLD-4：CLD09 基礎設施即程式碼（終端機，50 分，中級：手動設定的風險、命令式與宣告式、冪等、組態漂移、Git 與計畫的審查、可重建的環境；3 個練習，8 題）與 CLD10 Terraform 入門（終端機，55 分，中級：provider、參照與順序、計畫的四種動作、存下的計畫、變數與環境、輸出值；4 個練習，8 題）。用終端機引擎階段 E42 terraform（前一個 PR）；這一批讓 tf-plan 檢查能比對計畫裡某個資源的值。新單元「基礎設施即程式碼」。路線 M 全部開放。CLD11 起等 E43。"
+    },
+    {
+      "id": 123,
+      "date": "2026-12-15",
+      "lessons": [
+        "DL08"
+      ],
+      "commit": "020de3f",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-3 一節。",
+      "notes": "DL-3：深度學習島再發布 DL08 PyTorch 入門（90 分，中級，Python 練習，活動 backprop-graph）：tensor 與 dtype、和 NumPy 共用記憶體、autograd 與計算圖、梯度會累加、用 autograd 做 DL05 的九個梯度與 DL06 的 XOR 訓練、no_grad 與裝置；4 個探索器、6 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題測驗。第一堂使用 deep 環境（CPU 版 PyTorch，DL-0b）的課：python-environments.ts 登錄 deep，只有列在 lessons 的課可以使用；範例與練習由 CI 的 dl-python 用真正的 PyTorch 執行，網站不執行 Python、也不含 PyTorch。需要 GPU 的程式只用文字說明，並寫明沒有執行過。新單元「用 PyTorch 做一樣的事」。"
     }
   ]
 }

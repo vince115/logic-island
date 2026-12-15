@@ -701,6 +701,29 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### DL-3（DL08 PyTorch 入門，批次 123，2026-12-15）
+
+分支 `dl/3-pytorch`。第一堂使用 `deep` 環境（CPU 版 PyTorch，[DL-0b](../curriculum/DL0B_PYTORCH_CI.md)）的課。commit `020de3f7` 在隔離副本從頭執行；之後只改一項 E2E 檢查、兩句課文、`docs/`，以及併入 main `5f5463ea`。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest 全部（單獨跑，含科學環境） | 330 個檔案：10,163 項通過、31 項略過、0 失敗。略過的包含所有 PyTorch 程式（本機沒有安裝 PyTorch） |
+| 課文的 PyTorch 程式（`tests/python-deep.test.ts` 最後一節，6 個範例與 3 題的參考解答） | 由 CI 的 `dl-python` 用真正的 PyTorch 2.15.0（CPU）執行，結果見 PR。**本機只用 NumPy 寫的替身試跑過**：替身能確認算術，不能證明 PyTorch 的行為 |
+| 課文數字 | `tests/dl08-facts.test.ts`：課文印出的 9 個梯度與網站自己的引擎相同；樓梯燈的 7 個損失與 4 個機率與 DL06 的輸出相同 |
+| 建置（分區世界旗標開） | 成功；`.next` 與靜態輸出的私有題庫掃描都乾淨 |
+| Release preflight | 照 `trials-ci.yml` 的三個步驟與旗標執行（不含私有題庫），三步都成功 |
+| E2E（桌機與手機 Chromium，15 份，含 `navigation`、`curriculum`、`case-analysis`、`regional-world`、`text-tables`、`lesson-lists`） | 1,013 項通過、25 項略過、2 項失敗（同一項檢查，見下） |
+| WebKit 桌機與手機尺寸、Firefox 桌機（GEN03～GEN12、DL01～DL08、ML24、ML25） | 各 76 項通過、1 項失敗（同一項檢查；本機建置；WebKit 不是 Safari） |
+| 初始 JavaScript 對照批次的起點 | 共有的 463 頁全部相同；多出的一頁是 DL08。PyTorch 不在網站裡 |
+| 頁面（靜態輸出） | 1280、375、320 px 沒有水平溢出與主控台訊息，四個探索器；降速 6 倍時 76 次操作最慢 29 ms |
+
+- **印出的數字怎麼核對**：`dl-python` 把每個範例照頁面的樣子執行，輸出要和頁面逐字相同，再跑 `tests/support/python-checks/DL08.ts` 的檢查。換一個雜湊種子，並要求 PyTorch、MKL、oneDNN 與 NumPy 改用較舊的指令集（`OTHER_TORCH_PROCESSOR`）再跑一次，輸出也要相同。印出的小數若太靠近進位的界線，檢查會拒絕。
+- **在哪些處理器上執行過**：只有 GitHub 的 x86_64 Linux（預設與較舊的指令集）。Apple 晶片、Windows 與 GPU 都沒有執行過；課文的 GPU 一節寫明只有說明、沒有執行過。
+- **過程中發現並修正**：E2E 的「說明程式在哪裡執行」只認 `science` 環境，所以 DL08 正確顯示說明反而失敗。改成任何 Python 環境都要有說明，並多檢查安裝指令寫出每個套件的版本。頁面沒有改。
+- 併入 main `5f5463ea` 後：TypeScript 0 個錯誤、ESLint 0 個錯誤；受影響的 9 個測試檔 647 項通過；兩份進度報告的 `--check` 通過。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+
 ### DL-0b（`dl-python`：CPU 版 PyTorch 的 CI 環境，2026-12-15）
 
 分支 `dl/0b-dl-python`（從 main `2699c581`，已併入 main `15ba8ccb`；併入後 TypeScript 0 個錯誤、下表的 87 項與兩份進度報告的 `--check` 都通過）。只有環境、測試與 CI 工作，沒有課程，也沒有改 `src/`，所以網站的 bundle 不變。方案與設計見 [DL0B](../curriculum/DL0B_PYTORCH_CI.md)。

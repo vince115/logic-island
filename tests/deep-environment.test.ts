@@ -1,6 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { curriculum, lessons } from '@/content/curriculum';
+import type { LessonId } from '@/content/curriculum/schema';
+import { PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
 import { lockedVersions, readLock } from './support/python-environment';
 
 /*
@@ -40,11 +43,18 @@ describe('the deep environment', () => {
     expect(restVersions.get('numpy')).toBe(lockedVersions(readLock('science')).get('numpy'));
     expect(read('.python-version')).toBe(readFileSync(join(root, 'python/environments/science/.python-version'), 'utf8'));
   });
-  it('stays out of the site: no dependency, nothing the build runs, no lesson that names it', () => {
+  it('is what the site tells the learner, and only the listed lessons use it', () => {
+    const { packages, python, lessons: listed } = PYTHON_ENVIRONMENTS.deep;
+    expect(packages.map(p => [p.pip, p.version, p.index])).toEqual([['torch', torchVersions.get('torch')!.replace('+cpu', ''), CPU_INDEX], ['numpy', restVersions.get('numpy'), undefined]]);
+    expect(read('.python-version').startsWith(`${python}.`)).toBe(true);
+    expect(lessons.filter(l => l.pythonEnvironment === 'deep').map(l => l.lessonId)).toEqual(listed);
+    // A lesson that needs a GPU says that nothing here ran it.
+    for (const id of listed!) { const text = JSON.stringify(curriculum.contents[id as LessonId]!.sections); if (/cuda|mps/.test(text)) expect(text, id).toContain('沒有執行過'); }
+  });
+  it('stays out of the site: no dependency, nothing the build runs', () => {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Record<string, Record<string, string>>;
     expect(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).join(' ')).not.toMatch(/torch|onnx|tensorflow/i);
     expect(Object.values(pkg.scripts).join(' ')).not.toMatch(/python|pip /);
-    expect(readFileSync(join(root, 'src/content/curriculum/python-environments.ts'), 'utf8')).not.toMatch(/\bdeep\b|torch/);
     const deploy = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8');
     expect(deploy).not.toMatch(/setup-python|pip install|environments\/deep/);
   });

@@ -48,6 +48,7 @@ const LESSONS = [
   'DL05', // backpropagation explorer
   'DL06', // training explorer beside Python
   'DL07', // training explorer: starts, layer sizes, clipping
+  'DL08', // graph and backpropagation explorers beside PyTorch
   'GEN03', // latent explorer
   'GEN04', // duel explorer
   'GEN05', // diffusion explorer

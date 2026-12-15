@@ -5,6 +5,7 @@
  * Keyed as python-checks is; the expression as ast.unparse writes it. Never in the site.
  */
 export const PYTHON_ZEROS: Record<string, Record<string, string>> = {
+  'DL08 dl08-e-robot': { 'weight.grad.tolist()': 'two trips that cancel out: 4 and -4, small whole numbers that every processor adds exactly, and 4 - 4 is +0' },
   'ML04 ml04-x-scale': { sd: 'the standard deviation of equal whole numbers, whose mean is exact; a standard deviation is never negative' },
   'ML04 ml04-x-overlap': { 'sum(clean) / len(clean)': 'a count of 0 divided by a count' },
   'ML05 ml05-x-least': { mse: 'a mean of squares, which is never negative' },

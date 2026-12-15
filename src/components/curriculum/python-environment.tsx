@@ -1,4 +1,5 @@
-import { installCommand, PYTHON_ENVIRONMENTS, type PythonEnvironmentId } from '@/content/curriculum/python-environments';
+import { Fragment } from 'react';
+import { installCommands, PYTHON_ENVIRONMENTS, type PythonEnvironmentId } from '@/content/curriculum/python-environments';
 import styles from './curriculum.module.css';
 
 /*
@@ -25,5 +26,5 @@ export function PythonExampleLabel({ id }: { id: PythonEnvironmentId }) {
 }
 
 export function PythonExerciseNotice({ id }: { id: PythonEnvironmentId }) {
-  return <p className={styles.judgeNotice} role="note"><span className={styles.chip}>本機練習</span> 需要 Python {PYTHON_ENVIRONMENTS[id].python} 與這一課的套件。先建立虛擬環境，再安裝：<code>{installCommand(id)}</code></p>;
+  return <p className={styles.judgeNotice} role="note"><span className={styles.chip}>本機練習</span> 需要 Python {PYTHON_ENVIRONMENTS[id].python} 與這一課的套件。先建立虛擬環境，再安裝：{installCommands(id).map((c, i) => <Fragment key={c}>{i > 0 && '，再執行 '}<code>{c}</code></Fragment>)}</p>;
 }

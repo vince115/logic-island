@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { lockedVersions, runPythonProgram } from './support/python-environment';
+import { PYTHON_CHECKS } from './support/python-checks';
+import { environmentPrograms, lockedVersions, OTHER_TORCH_PROCESSOR, runPythonProgram } from './support/python-environment';
+import { PYTHON_ZEROS } from './support/python-zeros';
 import { runProcess } from './support/run-program';
 
 /*
  * DL-0b (docs/curriculum/DL0B_PYTORCH_CI.md): the deep-learning environment, installed by CI's dl-python job alone, really
- * computes. No lesson uses it yet, so the programs are this file's own: tensors, autograd against central differences,
+ * computes. These programs are this file's own, and the lessons' programs follow at the end: tensors, autograd against central differences,
  * a short training with its output checked word for word, and the mistakes a learner makes, each caught. With CI set and
  * no interpreter everything here fails; on a machine without the environment it is skipped (Not Executed).
  *
@@ -171,4 +173,18 @@ ${TRAINING(0, { sign: -1 }).replace('import numpy as np\n', '')}
 print("wrong sign", "caught" if losses[100] > losses[0] else "missed")
 `)).toBe('shuffled caught\nwrong sign caught\n');
   }, PROGRAM_MS);
+});
+
+// DL-3: what support/science-programs.ts does for the science lessons. The program runs as the page shows it, without PRELUDE.
+describe('the lessons\' programs', () => {
+  const programs = environmentPrograms('deep');
+  it('there are some', () => { expect(programs.length).toBeGreaterThan(0); });
+  for (const p of programs) deep(`${p.at}: the printed output, the checks, the same under two hash seeds and on another processor`, () => {
+    if (!python) throw new Error('LOGIC_ISLAND_DEEP_PYTHON is not set: the deep environment is not installed');
+    for (const [i, { input, output }] of p.runs.entries()) {
+      const first = runPythonProgram(p.code, { python, stdin: input, checks: PYTHON_CHECKS[p.at], zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) });
+      if (output !== undefined) expect(first.trimEnd(), input).toBe(output.trimEnd());
+      if (i === 0) expect(runPythonProgram(p.code, { python, stdin: input, seed: '1', env: OTHER_TORCH_PROCESSOR }), input).toBe(first);
+    }
+  }, 60_000);
 });
