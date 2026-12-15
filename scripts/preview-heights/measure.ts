@@ -11,7 +11,7 @@ export type Engine = keyof typeof ENGINES;
 /** One preview at one width: its place without the frame where the frame is drawn smaller, else all of it. */
 export interface Measured { id: string; engine: Engine; width: number; height: number; drawn?: [height: number, width: number] }
 
-const style = (width: number) => `[data-web-preview]{width:${width}px!important}[data-web-preview]>*{min-height:0!important}`;
+const style = (width: number) => `[data-web-preview]{width:${width}px!important}[data-kept]{display:none!important}`;
 /** A phone's window for the widths of phones, a computer's for the others: a preview's page may ask which it is on. */
 const windowFor = (width: number) => width < 400 ? { ...devices['iPhone 13'], defaultBrowserType: undefined } : { viewport: { width: 1440, height: 1000 } };
 

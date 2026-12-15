@@ -37,32 +37,39 @@
    here the widest one that fits is taken. A page of a chosen width is drawn smaller in a narrow place, so its frame's height
    (--pf; --pr: for each pixel of width) follows from the place's width. The height is a least one: what is taller still
    grows, and a page the learner made shorter leaves the room, so the buttons below it stay where they are. */
-.place { min-width: 0; container: web-preview / inline-size; }
-.live { --q0: var(--ph0, 0px); --ph: var(--q0); min-width: 0; min-height: calc(var(--ph) + min(var(--pf, 0px), 100cqw * var(--pr, 0))); display: grid; align-content: start; gap: 8px; }
+.place { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+/* The preview, and in the same cell the height it keeps: the place is as tall as the taller of the two. The size container
+   is beside the preview, not around it: WebKit at times lays out a frame inside one at no width first, and a grid in its
+   page keeps the rows of that layout (RWD06's first page 448 px instead of 340 in 11 of 160 loads, 2026-12-15). The ruler
+   draws nothing and takes no presses. */
+.live, .ruler { grid-area: 1 / 1; }
+.live { min-width: 0; display: grid; align-content: start; gap: 8px; }
+.ruler { align-self: start; pointer-events: none; container: web-preview / inline-size; }
+.kept { --q0: var(--ph0, 0px); --ph: var(--q0); height: calc(var(--ph) + min(var(--pf, 0px), 100cqw * var(--pr, 0))); }
 /* Under reduced motion globals.css gives every element a 0.01 ms transition of every property, so a height would stay the
    old one until the next frame. Firefox settles a container query after a first pass without it: its first frame would
    keep the narrowest width's room. These heights never move gradually. */
-.live, .room { transition-property: none; }
+.kept, .room { transition-property: none; }
 /* A width whose height is the same as the one before is not sent: --q carries the last one sent. */
-@container web-preview (min-width: 160px) { .live { --q1: var(--ph1, var(--q0)); --ph: var(--q1); } }
-@container web-preview (min-width: 181px) { .live { --q2: var(--ph2, var(--q1)); --ph: var(--q2); } }
-@container web-preview (min-width: 208px) { .live { --q3: var(--ph3, var(--q2)); --ph: var(--q3); } }
-@container web-preview (min-width: 224px) { .live { --q4: var(--ph4, var(--q3)); --ph: var(--q4); } }
-@container web-preview (min-width: 256px) { .live { --q5: var(--ph5, var(--q4)); --ph: var(--q5); } }
-@container web-preview (min-width: 264px) { .live { --q6: var(--ph6, var(--q5)); --ph: var(--q6); } }
-@container web-preview (min-width: 279px) { .live { --q7: var(--ph7, var(--q6)); --ph: var(--q7); } }
-@container web-preview (min-width: 294px) { .live { --q8: var(--ph8, var(--q7)); --ph: var(--q8); } }
-@container web-preview (min-width: 316px) { .live { --q9: var(--ph9, var(--q8)); --ph: var(--q9); } }
-@container web-preview (min-width: 328px) { .live { --q10: var(--ph10, var(--q9)); --ph: var(--q10); } }
-@container web-preview (min-width: 343px) { .live { --q11: var(--ph11, var(--q10)); --ph: var(--q11); } }
-@container web-preview (min-width: 358px) { .live { --q12: var(--ph12, var(--q11)); --ph: var(--q12); } }
-@container web-preview (min-width: 376px) { .live { --q13: var(--ph13, var(--q12)); --ph: var(--q13); } }
-@container web-preview (min-width: 380px) { .live { --q14: var(--ph14, var(--q13)); --ph: var(--q14); } }
-@container web-preview (min-width: 408px) { .live { --q15: var(--ph15, var(--q14)); --ph: var(--q15); } }
-@container web-preview (min-width: 660px) { .live { --q16: var(--ph16, var(--q15)); --ph: var(--q16); } }
-@container web-preview (min-width: 764px) { .live { --q17: var(--ph17, var(--q16)); --ph: var(--q17); } }
+@container web-preview (min-width: 160px) { .kept { --q1: var(--ph1, var(--q0)); --ph: var(--q1); } }
+@container web-preview (min-width: 181px) { .kept { --q2: var(--ph2, var(--q1)); --ph: var(--q2); } }
+@container web-preview (min-width: 208px) { .kept { --q3: var(--ph3, var(--q2)); --ph: var(--q3); } }
+@container web-preview (min-width: 224px) { .kept { --q4: var(--ph4, var(--q3)); --ph: var(--q4); } }
+@container web-preview (min-width: 256px) { .kept { --q5: var(--ph5, var(--q4)); --ph: var(--q5); } }
+@container web-preview (min-width: 264px) { .kept { --q6: var(--ph6, var(--q5)); --ph: var(--q6); } }
+@container web-preview (min-width: 279px) { .kept { --q7: var(--ph7, var(--q6)); --ph: var(--q7); } }
+@container web-preview (min-width: 294px) { .kept { --q8: var(--ph8, var(--q7)); --ph: var(--q8); } }
+@container web-preview (min-width: 316px) { .kept { --q9: var(--ph9, var(--q8)); --ph: var(--q9); } }
+@container web-preview (min-width: 328px) { .kept { --q10: var(--ph10, var(--q9)); --ph: var(--q10); } }
+@container web-preview (min-width: 343px) { .kept { --q11: var(--ph11, var(--q10)); --ph: var(--q11); } }
+@container web-preview (min-width: 358px) { .kept { --q12: var(--ph12, var(--q11)); --ph: var(--q12); } }
+@container web-preview (min-width: 376px) { .kept { --q13: var(--ph13, var(--q12)); --ph: var(--q13); } }
+@container web-preview (min-width: 380px) { .kept { --q14: var(--ph14, var(--q13)); --ph: var(--q14); } }
+@container web-preview (min-width: 408px) { .kept { --q15: var(--ph15, var(--q14)); --ph: var(--q15); } }
+@container web-preview (min-width: 660px) { .kept { --q16: var(--ph16, var(--q15)); --ph: var(--q16); } }
+@container web-preview (min-width: 764px) { .kept { --q17: var(--ph17, var(--q16)); --ph: var(--q17); } }
 /* Without JavaScript no preview runs: no room is kept. */
-@media (scripting: none) { .live { min-height: 0; } }
+@media (scripting: none) { .kept { height: 0; } }
 .preview { margin: 0; min-width: 0; }
 .pageTitle { font-weight: 400; color: var(--cur-muted, var(--muted)); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .frame {
@@ -73,7 +80,8 @@
   background: #fff;
   color-scheme: light;
 }
-.room { min-width: 0; overflow: hidden; }
+/* As wide as its column, said outright: left to itself, the limit on its height narrows it too (aspect-ratio). */
+.room { width: 100%; min-width: 0; overflow: hidden; }
 /* On the frame's white page, in both themes. */
 .frame > .held { margin: 0; padding: 10px 14px; font-size: var(--text-sm); line-height: 1.6; color: #44526a; }
 .widths { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }

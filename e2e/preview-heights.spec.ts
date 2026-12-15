@@ -207,7 +207,7 @@ test('視窗變寬、變窄、手機轉向：依新的寬度決定高度，不�
     for (const [width, height] of [[320, 568], [568, 320], [1440, 900], [375, 667], [320, 568]]) {
       await page.setViewportSize({ width, height });
       await settled(page);
-      const now = await page.locator('[data-web-preview]').evaluateAll(all => all.map(p => ({ least: parseFloat(getComputedStyle(p.firstElementChild!).minHeight), height: p.getBoundingClientRect().height, content: p.firstElementChild!.lastElementChild!.getBoundingClientRect().bottom - p.getBoundingClientRect().top })));
+      const now = await page.locator('[data-web-preview]').evaluateAll(all => all.map(p => ({ least: p.querySelector('[data-kept]')!.getBoundingClientRect().height, height: p.getBoundingClientRect().height, content: p.firstElementChild!.lastElementChild!.getBoundingClientRect().bottom - p.getBoundingClientRect().top })));
       (await places(page)).forEach((p, i) => {
         widths.add(p.width);
         expect(Math.abs(now[i].least - heightAt(heights[p.id], p.width)), `${p.id}，視窗 ${width} px，寬 ${p.width} px：預留 ${now[i].least} px`).toBeLessThanOrEqual(1.5);
@@ -228,15 +228,63 @@ test('改短之後的留白只是空白：沒有東西、沒有底色，螢幕�
   const { height, content } = await inside(box);
   expect(height - content, '有留白').toBeGreaterThan(50);
   expect(await place.evaluate(p => {
-    const live = p.firstElementChild as HTMLElement, last = live.lastElementChild!.getBoundingClientRect(), paint = [p, live].flatMap(e => [null, '::before', '::after'].map(x => getComputedStyle(e, x)));
-    // What a closed <details> holds is not drawn, though Chromium gives it a place.
-    return { below: [...p.querySelectorAll('*')].filter(e => e !== live && e.checkVisibility() && e.getBoundingClientRect().bottom > last.bottom + 1).map(e => e.tagName), busy: p.querySelectorAll('[aria-busy], progress, [role="progressbar"]').length,
+    const live = p.firstElementChild as HTMLElement, last = live.lastElementChild!.getBoundingClientRect(), kept = [...p.querySelectorAll('[data-kept], [data-kept] *')];
+    const paint = [p, live, ...kept].flatMap(e => [null, '::before', '::after'].map(x => getComputedStyle(e, x)));
+    // What a closed <details> holds is not drawn, though Chromium gives it a place. The kept height is drawn by nothing (paint).
+    return { below: [...p.querySelectorAll('*')].filter(e => e !== live && !kept.includes(e) && e.checkVisibility() && e.getBoundingClientRect().bottom > last.bottom + 1).map(e => e.tagName), busy: p.querySelectorAll('[aria-busy], progress, [role="progressbar"]').length,
       painted: paint.filter((s, i) => (i % 3 ? !['none', 'normal'].includes(s.content) : s.backgroundImage !== 'none' || s.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(s.borderBottomWidth) > 0 || s.boxShadow !== 'none')).length };
   })).toEqual({ below: [], busy: 0, painted: 0 });
   const read = await place.ariaSnapshot();
-  await place.evaluate(p => { const live = p.firstElementChild as HTMLElement; live.style.setProperty('transition', 'none', 'important'); live.style.setProperty('min-height', '0', 'important'); });
+  await place.evaluate(p => p.querySelector<HTMLElement>('[data-kept]')!.style.setProperty('display', 'none', 'important'));
   expect((await inside(box)).height).toBeLessThan(height - 50);
   expect(await place.ariaSnapshot()).toBe(read);
+});
+
+test('預覽的框不在尺寸容器裡，框裡的頁面照自己的寬度排版', async ({ page }) => {
+  // WebKit at times lays out a frame inside a size container at no width first, and a grid in its page keeps the rows of
+  // that layout: RWD06's first page (four blocks, 50 + 60 + 160 + 40 px and three 10 px gaps) was 448 px instead of 340
+  // in 11 of 160 loads, in none without the container (2026-12-15).
+  // Every island with previews has one lesson here: they all draw them with the same component.
+  test.setTimeout(120_000);
+  const each = ['WEB03', 'FE01', 'MOB05', 'UI05', 'UX13', 'DSY05', 'IXD10', 'RWD06'], island = (id: string) => id.replace(/\d+$/, '');
+  expect(each.map(island).sort(), '每一座有網頁預覽的島各一堂').toEqual([...new Set(web.map(l => island(l.lessonId)))].sort());
+  for (const id of each) {
+    await page.goto(at(id));
+    await settled(page);
+    const around = await page.locator('[data-web-preview] iframe').evaluateAll(all => all.flatMap(f => {
+      const found: string[] = [];
+      for (let e = f.parentElement; e; e = e.parentElement) if (getComputedStyle(e).containerType !== 'normal') found.push(`${(f as HTMLIFrameElement).title}：${e.tagName}.${e.className}`);
+      return found;
+    }));
+    expect(around, `${id}：框外面的尺寸容器`).toEqual([]);
+  }
+  const frame = page.locator('[data-web-example="rwd06-areas-responsive"] iframe');
+  expect(await frame.evaluate(f => (f as HTMLIFrameElement).offsetHeight), 'RWD06 第一個範例的框：頁面 340 px 加上框線').toBe(342);
+});
+
+test('可切換寬度的預覽：外框和欄位一樣寬，放得下時不寫「縮小」', async ({ page }) => {
+  // The room's height follows from its width (aspect-ratio) up to the frame's height. WebKit let that limit narrow the
+  // room too, to a hair under the frame's width, and the page then said 「縮小成 100% 顯示」: a line more (2026-12-15).
+  test.setTimeout(120_000);
+  let fits = 0;
+  for (const width of [412, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const id of ['MOB02', 'MOB03', 'RWD06', 'UI05']) {
+      await page.goto(at(id));
+      await settled(page);
+      const all = await page.locator('[data-web-preview] figure:has([role="group"] button[aria-pressed="true"])').evaluateAll(all => all.flatMap(f => {
+        const frame = f.querySelector('iframe')!, own = frame.offsetWidth, room = frame.parentElement!.getBoundingClientRect().width, column = f.getBoundingClientRect().width, note = f.textContent!.match(/頁面寬 \d+px(，縮小成 \d+% 顯示)?/);
+        return note ? [{ title: frame.title, own, room, column, small: !!note[1] }] : [];
+      }));
+      expect(all.length, `${id}：可切換寬度的預覽`).toBeGreaterThan(0);
+      for (const p of all) {
+        expect(Math.abs(p.room - p.column), `${id}「${p.title}」，視窗 ${width} px：外框 ${p.room}，欄位 ${p.column}`).toBeLessThanOrEqual(0.1);
+        expect(p.small, `${id}「${p.title}」，視窗 ${width} px：框寬 ${p.own}，欄位 ${p.column}`).toBe(p.column < p.own);
+        if (p.column >= p.own) fits++;
+      }
+    }
+  }
+  expect(fits, '真的有放得下的').toBeGreaterThan(5);
 });
 
 test.describe('沒有 JavaScript', () => {
@@ -245,10 +293,10 @@ test.describe('沒有 JavaScript', () => {
     await page.goto(at('WEB03'));
     const all = await page.locator('[data-web-preview]').evaluateAll(all => all.map(p => {
       const live = p.firstElementChild!, last = live.lastElementChild!.getBoundingClientRect();
-      return { least: getComputedStyle(live).minHeight, blank: Math.abs(Math.round(live.getBoundingClientRect().bottom - last.bottom)) };
+      return { least: p.querySelector('[data-kept]')!.getBoundingClientRect().height, blank: Math.abs(Math.round(live.getBoundingClientRect().bottom - last.bottom)) };
     }));
     expect(all.length).toBeGreaterThan(5);
-    for (const p of all) expect(p).toEqual({ least: '0px', blank: 0 });
+    for (const p of all) expect(p).toEqual({ least: 0, blank: 0 });
   });
 });
 

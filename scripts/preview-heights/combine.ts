@@ -5,6 +5,13 @@ import type { Engine, Measured } from './measure';
 /** Further apart than half of a 44 px button: look at the preview before taking the taller of the two. */
 const APART = 22;
 const ENGINE_NAMES: readonly Engine[] = ['chromium', 'webkit'];
+/**
+ * A frame drawn smaller is laid out at its own width, so in one browser it is as tall at every width of its place; WebKit
+ * on a computer's window rounds it 1 to 2 px differently. More than that is a fault to find, not a height to keep: a frame
+ * in a size container was at times 72 to 136 px taller in WebKit, and the tallest of those would have been kept for every
+ * width and browser (2026-12-15).
+ */
+const FRAME_SAME = 2;
 
 /** One height per width, the taller of the two browsers: room left over moves nothing, too little does. */
 export function combine(rows: readonly Measured[], widths: readonly number[]): Record<string, PreviewHeight> {
@@ -16,6 +23,10 @@ export function combine(rows: readonly Measured[], widths: readonly number[]): R
       return r;
     }));
     const heights = all.map(pair => Math.max(...pair.map(r => r.height))), frames = all.flat().flatMap(r => r.drawn ? [r.drawn] : []);
+    for (const engine of ENGINE_NAMES) {
+      const tall = all.flat().filter(r => r.engine === engine && r.drawn).map(r => r.drawn![0]), low = Math.min(...tall), high = Math.max(...tall);
+      if (high - low > FRAME_SAME) throw new Error(`${id}：${engine} 量到縮小顯示的框不是每個寬度都一樣高（${low}～${high} px）。框照自己的寬度排版，高度不該跟著預覽的寬度改變：請先查出原因。`);
+    }
     while (heights.length > 1 && heights.at(-1) === heights.at(-2)) heights.pop();
     out[id] = { heights, ...(frames.length ? { drawn: [Math.max(...frames.map(f => f[0])), frames[0][1]] } : {}) };
   }

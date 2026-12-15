@@ -121,9 +121,15 @@ describe('the room a preview gets', () => {
   it('is read by the styles at the widths that were measured, a width without its own height taking the one before', () => {
     const css = readFileSync('src/components/curriculum/webcode-lesson.module.css', 'utf8');
     expect([...css.matchAll(/@container web-preview \(min-width: (\d+)px\)/g)].map(m => Number(m[1]))).toEqual(PREVIEW_WIDTHS.slice(1));
-    expect(css).toContain('.live { --q0: var(--ph0, 0px); --ph: var(--q0);');
+    expect(css).toContain('.kept { --q0: var(--ph0, 0px); --ph: var(--q0);');
     for (const [i, w] of PREVIEW_WIDTHS.entries()) if (i)
-      expect(css).toContain(`@container web-preview (min-width: ${w}px) { .live { --q${i}: var(--ph${i}, var(--q${i - 1})); --ph: var(--q${i}); } }`);
+      expect(css).toContain(`@container web-preview (min-width: ${w}px) { .kept { --q${i}: var(--ph${i}, var(--q${i - 1})); --ph: var(--q${i}); } }`);
+  });
+  it('is kept beside the preview, not around it: the only size container holds nothing but the height', () => {
+    // WebKit at times lays out a frame inside a size container at no width first, and a grid in its page keeps the rows
+    // of that layout: RWD06's frame was 108 px too tall in 11 of 160 loads, in none without the container (2026-12-15).
+    const css = readFileSync('src/components/curriculum/webcode-lesson.module.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect([...css.matchAll(/([^{}]+)\{[^}]*\bcontainer(?:-type)?\s*:/g)].map(m => m[1].trim())).toEqual(['.ruler']);
   });
 });
 
@@ -134,6 +140,10 @@ describe('the heights from what was measured', () => {
   });
   it('have the frame of a preview that is drawn smaller once, for every width', () => {
     expect(combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [408, 800])], [224])).toEqual({ a: { heights: [62], drawn: [408, 800] } });
+  });
+  it('refuse a frame drawn smaller that is not as tall at every width in one browser: it is drawn at its own width', () => {
+    expect(combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [402, 800]), row('chromium', 264, 58, [403, 800]), row('webkit', 264, 60, [404, 800])], [224, 264])).toEqual({ a: { heights: [62, 60], drawn: [404, 800] } });
+    expect(() => combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [402, 800]), row('chromium', 264, 58, [402, 800]), row('webkit', 264, 60, [474, 800])], [224, 264])).toThrow(/a.*webkit.*402.*474/);
   });
   it('refuse a width that one browser did not measure', () => {
     expect(() => combine([row('chromium', 224, 300)], [224])).toThrow('a');

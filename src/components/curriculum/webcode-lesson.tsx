@@ -195,7 +195,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
       </div>}
       {states && <LoadingGate><StateSwitcher targets={states} title={title} frame={frame} nonce={nonce} loaded={loaded} onPart={setForcing}/></LoadingGate>}
       {/* The room's height from its own width, in the styles: right before the scripts have run too (CLICK-LOST-B). */}
-      <div ref={room} className={styles.room} style={width ? { height: `min(${shownHeight}px, ${(shownHeight / (width + 2)).toFixed(5)} * 100cqw)` } : undefined}>
+      <div ref={room} className={styles.room} style={width ? { aspectRatio: `${width + 2} / ${shownHeight}`, maxHeight: shownHeight } : undefined}>
         {inBrowser && ready && turn === nonce ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
           style={width ? { boxSizing: 'content-box', height: shownHeight - 2, width, transform: `scale(${scale})`, transformOrigin: '0 0', transitionProperty: 'none' } : { height: shownHeight }}/>
           : <div className={styles.frame} style={{ height: shownHeight }}>{ready && turn === HELD && <p className={styles.held}>正在檢查答案，這個預覽先暫停，檢查完會自動載入。</p>}</div>}
@@ -258,7 +258,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
       {/* A srcdoc frame is always in standards mode, so the note is about the file opened on its own. */}
       {report && !report.standards && <p className={styles.note}>這份文件沒有 <code>&lt;!DOCTYPE html&gt;</code>：直接用瀏覽器開啟這樣的檔案時，會以相容模式（quirks mode）顯示；這裡的預覽一律是標準模式。</p>}
     </details>
-  </div></div>;
+  </div><div className={styles.ruler} data-kept><div className={styles.kept}/></div></div>;
 }
 
 /**
