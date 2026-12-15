@@ -1,4 +1,5 @@
-import type { InstanceAmount, RolloutScenario, Strategy } from './rollout';
+import type { InstanceAmount, RolloutScenario, Shadow, Strategy } from './rollout';
+import { readShadow } from './shadow-form';
 import type { RolloutPlanTask } from './types';
 
 /*
@@ -20,6 +21,16 @@ export const PLAN_FIELDS: Record<RolloutPlanTask['strategy'], Record<string, str
   'blue-green': { verifyMinutes: '切換前驗證幾分鐘', keepBlueMinutes: '切換後保留藍色環境幾分鐘' },
   canary: { steps: '各步驟（流量%/觀察分鐘，用逗號分開，例如 10/5, 50/5, 100/5）' },
 };
+
+/** The two fields more of a plan that sets a shadow (OPS06). */
+export const SHADOW_FIELDS = { shadowPercent: '影子：複製多少請求（%）', shadowMinutes: '影子：觀察幾分鐘' } as const;
+export const planFields = (task: RolloutPlanTask): Record<string, string> => task.shadow ? { ...PLAN_FIELDS[task.strategy], ...SHADOW_FIELDS } : PLAN_FIELDS[task.strategy];
+/** The learner's shadow, or the reasons it cannot be read; a plan without one has neither. */
+export function parsePlanShadow(task: RolloutPlanTask, answer: Record<string, string>): { shadow?: Shadow; messages: string[] } {
+  if (!task.shadow) return { messages: [] };
+  const { shadow, issues } = readShadow({ on: true, percent: answer.shadowPercent ?? '', minutes: answer.shadowMinutes ?? '' });
+  return { shadow, messages: issues.map(i => i.text.replace('「', '「影子')) };
+}
 
 /** A plan's parameters as the learner types them. */
 export function planAnswer(st: Strategy): Record<string, string> {

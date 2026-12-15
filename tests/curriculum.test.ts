@@ -44,7 +44,7 @@ const LLM_DONE = lessons.filter(l => l.islandId === 'large-language-models').len
 const GEN_DONE = lessons.filter(l => l.islandId === 'generative-ai').length;
 // UI-1 (2026-12-06): the ui-design island (UI 設計島, the design region's first) is written in batches on web-code's design
 // panel (W15, W16 checks, the W18 panel), after generative-ai in the world's order.
-// OPS-1 (2026-12-09): the ai-engineering island opens with OPS01–OPS04; OPS-2 (2026-12-15): OPS05, after DL08.
+// OPS-1 (2026-12-09): the ai-engineering island opens with OPS01–OPS04; OPS-2 (2026-12-15): OPS05, after DL08; OPS-3 (2026-12-16): OPS06.
 /** ML-1 (2026-12-11): the machine-learning island joins with ML01–ML04. */
 const ML_DONE = lessons.filter(l => l.islandId === 'machine-learning').length;
 /** DL-1 (2026-12-14): the deep-learning island joins with DL01–DL03. */
@@ -148,7 +148,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
     expect(DL_DONE).toBe(22); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10; DL-4b: DL11, DL12; DL-5a: DL13, DL14; DL-5b: DL15, DL16; DL-5c: DL17, DL18; DL-6a: DL19, DL20; DL-6b: DL21, DL22
     expect(lessons.filter(l => l.islandId === 'deep-learning').map(l => l.lessonId)).toEqual(ids('DL', DL_DONE));
-    expect(OPS_DONE).toBe(5); // OPS-1: OPS01–OPS04; OPS-2: OPS05
+    expect(OPS_DONE).toBe(6); // OPS-1: OPS01–OPS04; OPS-2: OPS05; OPS-3: OPS06
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
     expect(CLD_DONE).toBe(13); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram); CLD-3b: CLD08; CLD-4: CLD09, CLD10 (terminal, E42); CLD-5: CLD11 (terminal, E43), CLD12, CLD13 (kpi-dashboard)
     expect(lessons.filter(l => l.islandId === 'cloud-infrastructure').map(l => l.lessonId)).toEqual(ids('CLD', CLD_DONE));
@@ -208,7 +208,8 @@ describe('curriculum (E.1)', () => {
     }
     // KUB-4: the devops-explorer is also on kubernetes-reliability's monitoring-dashboard lessons KUB12–KUB14; KUB-5: and on
     // the capstone KUB15 (D3, D5, D6); no other island declares it.
-    expect(lessons.filter(l => hasCapability(l, 'devops-explorer')).every(l => l.islandId === 'devops-cicd' || l.islandId === 'kubernetes-reliability')).toBe(true);
+    // OPS-3: and the ai-engineering island's deployment patterns, OPS06 alone (deployment-simulator, like CICD10).
+    expect(lessons.filter(l => hasCapability(l, 'devops-explorer') && l.islandId !== 'devops-cicd' && l.islandId !== 'kubernetes-reliability').map(l => l.lessonId)).toEqual(['OPS06']);
     expect(lessons.filter(l => hasCapability(l, 'devops-explorer') && l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(['KUB12', 'KUB13', 'KUB14', 'KUB15']);
     // KUB-1: the Kubernetes lessons follow kubeFromBlueprint's per-lesson table (KUB_SHAPES); KUB01, KUB03 and KUB04 are
     // the terminal with a simulated cluster (terminal-sim), KUB02 pairs it with a network-protocol scene (network-sequence).

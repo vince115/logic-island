@@ -4,8 +4,10 @@ import { Fragment, useId, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { parsePlan, planAnswer, scenarioFor } from '@/lib/devops/rollout-check';
 import { simulateRollout, STRATEGY_KINDS, STRATEGY_LABEL, strategyIssues, strategyText, type MinuteRow, type RolloutResult, type RolloutScenario, type Strategy, type StrategyKind } from '@/lib/devops/rollout';
+import { readShadow, shadowFieldsOf } from '@/lib/devops/shadow-form';
 import type { RolloutExplorer } from '@/lib/devops/types';
 import { Rich } from './rich';
+import { ShadowFields, ShadowReport } from './shadow-view';
 import { Stepper } from './visualizations';
 import { LoadingGate } from './hydration-gate';
 import base from './curriculum.module.css';
@@ -85,12 +87,14 @@ export function RolloutSimulatorView({ explorer }: { explorer: RolloutExplorer }
   const [kind, setKind] = useState<StrategyKind>(s0.strategy.kind);
   const [params, setParams] = useState(() => initialParams(s0.strategy));
   const [gateOn, setGateOn] = useState(!!s0.gate);
+  const own = s0.shadow && shadowFieldsOf(s0.shadow), [shadow, setShadow] = useState(own);
   const [minute, setMinute] = useState(0);
   const read = readStrategy(kind, params[kind], N);
   // A few thousand integer operations: simulated on every render, no cache needed.
-  const result: RolloutResult | undefined = read.strategy ? simulateRollout(scenarioFor(s0, read.strategy, gateOn ? undefined : null)) : undefined;
+  const copied = shadow && readShadow(shadow), s: RolloutScenario | undefined = read.strategy && !copied?.issues.length ? { ...scenarioFor(s0, read.strategy, gateOn ? undefined : null), shadow: copied?.shadow } : undefined;
+  const result: RolloutResult | undefined = s && simulateRollout(s);
   const at = Math.min(minute, s0.minutes - 1);
-  const reset = () => { setKind(s0.strategy.kind); setParams(initialParams(s0.strategy)); setGateOn(!!s0.gate); setMinute(0); };
+  const reset = () => { setKind(s0.strategy.kind); setParams(initialParams(s0.strategy)); setGateOn(!!s0.gate); setShadow(own); setMinute(0); };
   const set = (k: string, v: string) => setParams(p => ({ ...p, [kind]: { ...p[kind], [k]: v } }));
   const fields = kind === 'recreate' ? {} : { rolling: { maxSurge: 'maxSurge（個數或 %）', maxUnavailable: 'maxUnavailable（個數或 %）' },
     'blue-green': { verifyMinutes: '切換前驗證（分鐘）', keepBlueMinutes: '切換後保留藍色（分鐘）' }, canary: { steps: '步驟（流量%/觀察分鐘）' } }[kind];
@@ -118,8 +122,9 @@ export function RolloutSimulatorView({ explorer }: { explorer: RolloutExplorer }
           aria-invalid={read.issues.length ? true : undefined} aria-describedby={read.issues.length ? `${id}-issues` : undefined} onChange={e => set(k, e.target.value)}/>
       </Fragment>)}
       {s0.gate && <label className={`${styles.check} ${styles.wide}`}><input type="checkbox" checked={gateOn} onChange={e => setGateOn(e.target.checked)}/>
-        啟用閘門（{gateText}；只用於金絲雀與藍綠）</label>}
+        啟用閘門（{gateText}；只用於{s0.shadow && '影子階段、'}金絲雀與藍綠）</label>}
     </div>
+    {shadow && <ShadowFields fields={shadow} set={setShadow} newer={s0.to.label}/>}
     <div className={base.vizControls}><button type="button" onClick={reset}><RotateCcw size={14} aria-hidden/>恢復課程的設定</button></div>
     {read.issues.length > 0 && <ul id={`${id}-issues`} className={styles.issues} role="alert">{read.issues.map(m => <li key={m}>{m}</li>)}</ul>}
     {result && row && <>
@@ -133,6 +138,7 @@ export function RolloutSimulatorView({ explorer }: { explorer: RolloutExplorer }
           <div><dt>額外的執行個體分鐘</dt><dd>{n0(result.totals.extraInstanceMinutes)}<small>超過 {N} 個的部分逐分鐘加總</small></dd></div>
         </dl>
       </div>
+      {s?.shadow && <ShadowReport scenario={s} result={result}/>}
       <p className={styles.chartTitle}>執行個體</p>
       <StackedChart title={`每分鐘執行中的執行個體（${s0.from.label} 與 ${s0.to.label}，就緒與啟動中）；虛線是平常的 ${N} 個，尖峰 ${result.totals.peakInstances} 個。數字見下方表格`}
         rows={result.rows} minute={at} unit="個" max={Math.max(N, result.totals.peakInstances)} target={N}
