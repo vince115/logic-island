@@ -6,6 +6,12 @@ import { pathToFileURL } from 'node:url';
 
 /** Every job of .github/workflows/trials-ci.yml except `gates`. tests/ci-gates.test.ts holds the two together. */
 export const REQUIRED = ['verify', 'unit', 'programs', 'webcode', 'ml-python', 'dl-python'];
+/**
+ * The jobs that run in fixed groups (a matrix), with every group. GitHub reports such a job as `success` when the groups
+ * that ran succeeded, also after one was taken out; so each group says by its own name that it passed, and all are asked for.
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+export const GROUPS = { 'dl-python': ['engines', 'lessons'] };
 
 /**
  * @param {unknown} needs the `needs` context of the gates job
@@ -18,8 +24,9 @@ export function problems(needs, required = REQUIRED) {
   const results = new Map(Object.entries(needs));
   return [
     ...required.flatMap(job => {
-      const result = results.get(job)?.result;
-      return result === 'success' ? [] : [`${job}: ${result ?? 'no result'}`];
+      const { result, outputs } = results.get(job) ?? {};
+      if (result !== 'success') return [`${job}: ${result ?? 'no result'}`];
+      return (GROUPS[job] ?? []).filter(group => outputs?.[group] !== 'success').map(group => `${job}: the group ${group} did not say that it passed`);
     }),
     ...[...results.keys()].filter(job => !required.includes(job)).map(job => `${job}: not declared in scripts/ci/gates.mjs`),
   ];

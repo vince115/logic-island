@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
 import type { LessonId } from '@/content/curriculum/schema';
 import { PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
-import { lockedVersions, readLock } from './support/python-environment';
+import { DEEP_PARTS, deepPart } from './support/deep-programs';
+import { environmentPrograms, lockedVersions, readLock } from './support/python-environment';
+import { partProblems } from './support/science-programs';
 
 /*
  * DL-0b (docs/curriculum/DL0B_PYTORCH_CI.md): the parts of the deep-learning environment that need nothing installed, so
  * they run everywhere. PyTorch is the CPU build from its official index, everything else is from PyPI, every file is
- * locked by hash, and none of it reaches the site. tests/python-deep.test.ts and python-deep-lessons.test.ts run it, in the dl-python job alone.
+ * locked by hash, and none of it reaches the site. tests/python-deep*.test.ts run it, in the dl-python job alone.
  */
 const root = join(__dirname, '..'), folder = join(root, 'python/environments/deep');
 const read = (file: string) => readFileSync(join(folder, file), 'utf8');
@@ -60,6 +62,9 @@ describe('the deep environment', () => {
   });
 });
 
+/** The files of the dl-python job's two groups, two and two. */
+const DEEP_FILES = ['tests/python-deep.test.ts', 'tests/python-deep-order.test.ts', 'tests/python-deep-lessons-1.test.ts', 'tests/python-deep-lessons-2.test.ts'];
+
 describe('the dl-python job', () => {
   const workflow = readFileSync(join(root, '.github/workflows/trials-ci.yml'), 'utf8');
   const jobs = new Map(workflow.slice(workflow.indexOf('\njobs:\n') + 7).split(/^(?= {2}[\w-]+:\n)/m).flatMap(b => { const m = /^ {2}([\w-]+):\n/.exec(b); return m ? [[m[1], b] as const] : []; }));
@@ -76,18 +81,33 @@ describe('the dl-python job', () => {
   });
   it('runs the deep tests and nothing else, after a check that this is PyTorch for the processor alone', () => {
     expect(job).toContain('torch.version.cuda is None');
-    expect(job).toContain('run: LOGIC_ISLAND_DEEP_PYTHON="$RUNNER_TEMP/deep/bin/python" pnpm exec vitest run tests/python-deep.test.ts tests/python-deep-lessons.test.ts --maxWorkers=2\n');
+    expect(job).toContain('run: LOGIC_ISLAND_DEEP_PYTHON="$RUNNER_TEMP/deep/bin/python" pnpm exec vitest run ${{ matrix.files }} --maxWorkers=2\n');
+  });
+  it('in two fixed groups, each file in one of them, and neither may fail, stop the other or be left out quietly', () => {
+    // The whole of `strategy`: no exclude, no max-parallel, nothing worked out while it runs. `needs` reports success when the groups that ran did; that none is missing, gates asks by name (tests/ci-gates.test.ts).
+    expect(/^ {4}strategy:\n((?: {6}.*\n)+)/m.exec(job)?.[1]).toBe(`      fail-fast: false
+      matrix:
+        include:
+          - group: engines
+            files: ${DEEP_FILES[0]} ${DEEP_FILES[1]}
+          - group: lessons
+            files: ${DEEP_FILES[2]} ${DEEP_FILES[3]}
+`);
+    expect(job).not.toMatch(/continue-on-error|^ {4}if:/m);
+    expect(job.match(/matrix\.\w+/g)).toEqual(['matrix.files', 'matrix.group']);
   });
   it('is the only job that installs it, and the full suite leaves its tests to it', () => {
     for (const [id, text] of jobs) if (id !== 'dl-python') expect(text, id).not.toMatch(/environments\/deep|LOGIC_ISLAND_DEEP_PYTHON/);
-    for (const file of ['python-deep', 'python-deep-lessons']) expect(jobs.get('unit')).toContain(`--exclude tests/${file}.test.ts `);
+    for (const file of DEEP_FILES) expect(jobs.get('unit')).toContain(`--exclude ${file} `);
   });
-  it('only those two run PyTorch, and between them every lesson\'s program and everything else once', () => {
-    const read = (file: string) => readFileSync(join(__dirname, file), 'utf8'), asks = (text: string) => text.includes("from './support/deep-python'") || text.includes('LOGIC_ISLAND_DEEP_PYTHON');
+  it('only those four run PyTorch, and between them every lesson\'s program and everything else once', () => {
+    const read = (file: string) => readFileSync(join(__dirname, file), 'utf8'), asks = (text: string) => /from '\.\/support\/deep-(?:python|programs)'/.test(text) || text.includes('LOGIC_ISLAND_DEEP_PYTHON');
     const users = readdirSync(__dirname).filter(f => /\.test\.tsx?$/.test(f) && asks(read(f)));
-    expect(users.sort()).toEqual(['deep-environment.test.ts', 'python-deep-lessons.test.ts', 'python-deep.test.ts']);
-    // The lessons' file takes every program of the environment, and the other leaves them to it.
-    const lesson = /for \(const p of programs\) deep\(`\$\{p\.at\}/;
-    expect(read('python-deep-lessons.test.ts')).toMatch(lesson); expect(read('python-deep-lessons.test.ts')).toContain("const programs = environmentPrograms('deep');"); expect(read('python-deep.test.ts')).not.toMatch(lesson);
+    expect(users.sort()).toEqual(['deep-environment.test.ts', ...DEEP_FILES.map(f => f.slice('tests/'.length))].sort());
+    // The parts are every program of the environment, each once, whichever file they go to; the third file takes the examples backwards.
+    const all = environmentPrograms('deep').map(p => p.at), parts = Array.from({ length: DEEP_PARTS }, (_, i) => deepPart(all, i + 1));
+    expect(new Set(all).size).toBe(all.length); expect(partProblems(all, parts)).toEqual([]); expect(partProblems(all, parts.slice(1))).toHaveLength(parts[0].length);
+    parts.forEach((_, i) => { const text = read(`python-deep-lessons-${i + 1}.test.ts`); expect(text.match(/describeDeepPrograms\((\d+)\)/g)).toEqual([`describeDeepPrograms(${i + 1})`]); expect(text).not.toMatch(/\.(?:skip|only|todo)/); });
+    expect(read('python-deep-order.test.ts')).toContain("environmentPrograms('deep').filter(p => p.example).reverse()"); expect(read('python-deep.test.ts')).not.toContain('for (const p of programs');
   });
 });

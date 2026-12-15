@@ -25,25 +25,27 @@ import type { IslandPreview, NavGroup, NavLeaf, NavNode, PreviewLevel } from './
 
 const mapIsland = (id: string) => [...mapIslands, labIsland, databaseIsland].find(i => i.id === id);
 const regionName = (id: string) => orderedRegions.find(r => r.id === getIsland(id)?.regionId)?.name;
+/** Every subject island's cover: a picture of its own 3D scene (scripts/covers/run.ts), 960 × 540; a test holds the files to it. */
+export const islandCover = (id: string) => `/images/islands/${id}.webp`;
 const preview = (id: string, level: PreviewLevel, lessonIds?: string[]): IslandPreview => {
-  const island = mapIsland(id);
-  if (!island) throw new Error(`Unknown map island: ${id}`);
+  const onMap = mapIsland(id), record = getIsland(id);
+  const island = onMap ?? (record && { name: record.name, englishName: record.nameEn, accent: record.theme.accent });
+  if (!island) throw new Error(`Unknown island: ${id}`);
   const region = level === 'island' ? regionName(id) : undefined;
-  return { id, name: island.name, nameEn: island.englishName, image: `/images/islands/${id}.webp`, accent: island.accent, level,
-    mapHref: `/?island=${id}`, ...region ? { region } : {}, ...lessonIds ? { lessonIds } : {} };
+  return { id, name: island.name, nameEn: island.englishName, image: islandCover(id), accent: island.accent, level,
+    mapHref: onMap ? `/?island=${id}` : '/', onMap: Boolean(onMap), ...region ? { region } : {}, ...lessonIds ? { lessonIds } : {} };
 };
 /** The whole world, for pages that belong to no single island (the curriculum overview, the trials). */
-export const OVERVIEW_PREVIEW: IslandPreview = { id: 'overview', name: 'Logic Island 世界', nameEn: 'THE WORLD', image: '/images/islands/overview.webp', accent: '#2563c5', level: 'world', mapHref: '/' };
+export const OVERVIEW_PREVIEW: IslandPreview = { id: 'overview', name: 'Logic Island 世界', nameEn: 'THE WORLD', image: '/images/islands/overview.webp', accent: '#2563c5', level: 'world', mapHref: '/', onMap: true };
 
 export const lessonIdsOfIsland = (islandId: string) => lessons.filter(l => l.islandId === islandId && l.lessonStatus === 'complete').map(l => l.lessonId);
 /**
- * Every island the sidebar can show a picture of, by map id: the islands with written lessons (each has a screenshot
- * of the 3D map) and the lab island. Planned islands have no model and no picture, and get none.
+ * Every island the sidebar can show a picture of, by id: the islands with written lessons and the lab island.
+ * 2026-12-16: an island that the home map does not show has its picture too, taken from its region's map (built, not
+ * public yet). `onMap` is false for it, and it gets no 3D link of its own.
  */
 export const islandPreviews = (): Record<string, IslandPreview> => Object.fromEntries([
-  // 2026-11-20: an island with written lessons but no 3D model yet (programming-languages) has no picture: it gets no
-  // card here, and the sidebar shows the world's.
-  ...curriculumIslands.filter(i => mapIsland(i.id)).map(i => [i.id, preview(i.id, 'island', lessonIdsOfIsland(i.id))] as const),
+  ...curriculumIslands.map(i => [i.id, preview(i.id, 'island', lessonIdsOfIsland(i.id))] as const),
   [labIsland.id, preview(labIsland.id, 'tool')] as const,
 ]);
 

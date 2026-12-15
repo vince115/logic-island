@@ -145,3 +145,26 @@ describe('weight decay, dropout and early stopping', () => {
   });
   it('refuses what makes no sense', () => { for (const more of [{ decay: -0.1 }, { decay: 2 }, { dropout: 0.9 }, { dropout: NaN }, { patience: 0 }, { patience: 41 }, { patience: 1.5 }]) expect(trainProblems({ ...spec, ...more }, 4), JSON.stringify(more)).toHaveLength(1); expect(trainProblems({ ...spec, decay: 1, dropout: 0.8, patience: 40 }, 4)).toEqual([]); });
 });
+// DL6A_TRANSFER_WINDOWS_ENGINE.md §2.1
+describe('frozen layers', () => {
+  const shape = { inputs: ['a', 'b'], hidden: [5, 4], activation: 'tanh' as const, outputs: 1, loss: 'entropy' as const }, start = drawNet(shape, 'xavier', 4);
+  const spec: TrainSpec = { rate: 0.3, batch: 2, epochs: 40, seed: 8 }, run = (more: Partial<TrainSpec>) => train(start, XOR, 'entropy', { ...spec, ...more });
+  it('none change nothing, not even the last bit', () => { const plain = run({}), none = run({ frozen: 0 }); expect([none.net, none.losses]).toEqual([plain.net, plain.losses]); });
+  it('keep every weight and bias, weight decay or not, while the layers after them learn', () => {
+    for (const frozen of [1, 2]) for (const more of [{}, { decay: 0.1 }, { clip: 0.05 }, { dropout: 0.3 }]) {
+      const { net } = run({ frozen, ...more });
+      expect(net.layers.slice(0, frozen), JSON.stringify(more)).toEqual(start.layers.slice(0, frozen));
+      for (let l = frozen; l < 3; l++) { expect(net.layers[l].weights).not.toEqual(start.layers[l].weights); expect(net.layers[l].bias).not.toEqual(start.layers[l].bias); }
+    }
+  });
+  it('learn as the layers after them would alone, fed with what the frozen ones answer', () => {
+    const fed = XOR.map(r => ({ x: forward(start, r.x).layers[1].answers, t: r.t })), head: NetSpec = { inputs: ['a', 'b', 'c', 'd'], layers: [start.layers[2]] };
+    // The gradient is cut to a length: the frozen layers' part of it must not count.
+    for (const more of [{}, { decay: 0.1 }, { clip: 0.05 }]) { const whole = run({ frozen: 2, ...more }), alone = train(head, fed, 'entropy', { ...spec, ...more }); expect(whole.net.layers[2]).toEqual(alone.net.layers[0]); expect(whole.losses).toEqual(alone.losses); }
+  });
+  it('are fewer than the layers there are', () => {
+    for (const frozen of [-1, 1.5, NaN]) expect(trainProblems({ ...spec, frozen }, 4), String(frozen)).toHaveLength(1);
+    expect(trainProblems({ ...spec, frozen: 2 }, 4, 3)).toEqual([]); expect(trainProblems({ ...spec, frozen: 3 }, 4, 3)).toHaveLength(1);
+    expect(() => run({ frozen: 3 })).toThrow('a layer that learns');
+  });
+});

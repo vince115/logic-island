@@ -1,5 +1,5 @@
 import type { MlDataset } from '@/lib/ml/data';
-import type { BackpropExplorer, GraphExplorer, NormExplorer, TrainingExplorer } from '@/lib/ml/learn';
+import type { BackpropExplorer, GraphExplorer, NormExplorer, TrainingExplorer, TransferExplorer } from '@/lib/ml/learn';
 
 /* ENG-DL2: small made-up explorers, so that the engine is tested apart from what any lesson says. */
 export const XOR_DATA: MlDataset = {
@@ -29,6 +29,13 @@ export const HELD_DATA: MlDataset = {
 export const HELD: TrainingExplorer = {
   type: 'training', id: 'held-x', title: '留一些當驗證', description: '測試用。', views: ['train', 'weights', 'table'], dataset: 'held', columns: ['a', 'b'], target: 'lamp', held: { rows: 8, seed: 2 },
   choices: { hidden: [[6]], activations: ['tanh'], inits: ['xavier'], rates: [0.3], batches: [4, 16], epochs: 150, seed: 3 },
+};
+/** The same places, lit from one column further on: a like task. Lit by the row: another one. */
+const lit = (id: string, on: (i: number) => boolean): MlDataset => ({ ...HELD_DATA, id, title: id, rows: Array.from({ length: 24 }, (_, i) => [i % 6, Math.floor(i / 6), on(i) ? '亮' : '暗']) });
+export const TRANSFER_DATA = [HELD_DATA, lit('like', i => i % 6 >= 4), lit('other', i => i >= 12)];
+export const TRANSFER: TransferExplorer = {
+  type: 'transfer', id: 'transfer-x', title: '遷移', description: '測試用。', views: ['ways', 'table'], dataset: 'held', columns: ['a', 'b'], target: 'lamp', held: { rows: 12, seed: 2 },
+  tasks: [{ label: '相近', data: TRANSFER_DATA[1] }, { label: '不相干', data: TRANSFER_DATA[2] }], sizes: [8, 12], tuneRates: [0.1, 5], spec: { hidden: [4, 4], activation: 'tanh', before: { rate: 0.3, batch: 8, epochs: 40 }, rate: 0.1, epochs: 30, seed: 3 },
 };
 export const TRAINING: TrainingExplorer = {
   type: 'training', id: 'training-x', title: '訓練', description: '測試用。', views: ['train', 'inits', 'sizes', 'weights', 'table'], dataset: 'xor', columns: ['a', 'b'], target: 'lamp',

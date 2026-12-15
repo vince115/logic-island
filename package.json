@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "preview-heights": "node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/preview-heights/run.ts",
+    "island-covers": "node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/covers/run.ts",
     "site:build": "LOGIC_ISLAND_STATIC_EXPORT=1 next build",
     "site:finish": "node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/deploy/static-site.ts",
     "trials:import": "node --experimental-transform-types --no-warnings --import ./scripts/trials/register.mjs scripts/trials/import.ts",

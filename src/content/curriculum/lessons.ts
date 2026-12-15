@@ -520,6 +520,12 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   // DL-5b: recurrent cells and scaled dot-product attention (DE6, DL5B_SEQUENCE_ATTENTION_ENGINE.md).
   DL15: { activity: 'sequence-model', python: 'deep' },
   DL16: { activity: 'attention-explorer', python: false },
+  // DL-5c: several heads, positions and masks, and whole Transformer blocks (DE6, the same document).
+  DL17: { activity: 'attention-explorer', python: 'deep' },
+  DL18: { activity: 'attention-explorer', blueprint: 'architecture-diagram', python: 'deep' },
+  // DL-6a: what a network has learned used on another task, and windows cut from a series (DL6A_TRANSFER_WINDOWS_ENGINE.md).
+  DL19: { activity: 'training-curves', python: 'deep' },
+  DL20: { activity: 'sequence-model', python: 'deep' },
 };
 /**
  * The one lesson of the island without an explorer (DL4A_TRAINING_LOOP_OPTIMIZERS.md, approved 2026-12-15): DL10's
@@ -1635,6 +1641,12 @@ const deepLearning: Outline[] = [
   // DL-5b (2026-12-15): DL15, DL16.
   dlFromBlueprint('DL15', '纜車控制室的無線電整天響，換班的人只想知道最後一則指令。一步一步追蹤 RNN 的隱藏狀態，看第一步的影響走 40 步之後剩下百萬分之七；打開 LSTM 與 GRU 的門，看它們怎麼決定記什麼、忘什麼；最後用 PyTorch 訓練三種單元記住指令，再用編碼器與解碼器把數字倒過來寫。', 80),
   dlFromBlueprint('DL16', '「垃圾車七點到，它不等人」，翻譯時怎麼知道該看原文的哪裡？用小數字一步一步算出縮放點積注意力：分數、除以 √d、softmax、加權平均；讀懂熱圖裡誰在看誰；再看自注意力怎麼讓每個字一步就看到整句，以及它為什麼分不出狗追貓和貓追狗。', 65),
+  // DL-5c (2026-12-15): DL17, DL18.
+  dlFromBlueprint('DL17', '動物救援隊收到「巷口有黑狗追白貓」，要派車救被追的那一隻。讓兩個頭同時問兩個問題，追蹤切頭與接回來的形狀；用正弦位置編碼讓注意力看得到順序，和可學習的位置編碼、RoPE 比一比；用 padding mask 與 causal mask 管好不該看的地方；最後訓練同一個模型兩次，看少了位置差多少。', 80),
+  dlFromBlueprint('DL18', '山上的民宿要把訊息分類、起草回覆、翻譯外文，三件事用同一種區塊。一步一步走過正規化、多頭注意力、殘差與前饋層；看拿掉殘差之後，疊兩層每個字就變得一樣；分清楚 encoder-only、decoder-only 與 encoder-decoder；用 PyTorch 組出區塊和迷你模型，再算出參數都花在哪裡。', 90),
+  // DL-6a (2026-12-15): DL19, DL20.
+  dlFromBlueprint('DL19', '蘭花溫室換了新品種，標好的紀錄只有 20 天，舊品種卻有 200 天。比較直接沿用、從零開始、凍結骨幹、全部微調四種做法，看微調之後舊任務退步多少；把學習率調到太大，再換一個規則不同的任務，看遷移什麼時候幫不上忙；用 PyTorch 換掉分類頭、快取特徵、分層學習率，以及管好 BatchNorm。', 85),
+  dlFromBlueprint('DL20', '溫泉接駁車的站長想知道明天會來多少人，手上只有一長串每天的乘客數。把序列切成視窗，分清楚答案洩漏和用到過去；照時間切分、處理一次猜好幾天；標準化只看訓練期間；用打包與遮罩處理長短不一的序列；最後在同樣的條件下比較線性模型、GRU、1D CNN 與 Transformer。', 90),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

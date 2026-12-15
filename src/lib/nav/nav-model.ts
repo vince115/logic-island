@@ -28,8 +28,10 @@ export interface IslandPreview {
   id: string; name: string; nameEn: string; image: string; accent: string; level: PreviewLevel;
   /** The region the island belongs to (islands only). */
   region?: string;
-  /** The home map, focused on this island (`/?island=`), or the whole archipelago. */
+  /** The home map, focused on this island (`/?island=`); the whole home map for an island that is not on it. */
   mapHref: string;
+  /** Whether the public 3D map shows this island. Without it no link may promise the island in 3D. */
+  onMap: boolean;
   /** This island's lessons with a page, for the learner's progress; none for the lab island (it keeps no record). */
   lessonIds?: string[];
 }

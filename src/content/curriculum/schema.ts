@@ -22,8 +22,8 @@ import { isAssemble, isStages } from '@/lib/ml/assemble';
 import { isMelody } from '@/lib/ml/sequence';
 import { isVideo } from '@/lib/ml/video';
 import { isDiffusion, isDuel, isEdit, isFlow, isGuide, isLatent } from '@/lib/ml/generate';
-import { isGraph, isTraining } from '@/lib/ml/learn';
-import { isRecurrent, isSelfAttention } from '@/lib/ml/sequential';
+import { isGraph, isTraining, isTransfer } from '@/lib/ml/learn';
+import { isBlock, isRecurrent, isSelfAttention, isWindow } from '@/lib/ml/sequential';
 import { isVision } from '@/lib/ml/vision';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
@@ -1066,17 +1066,18 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.ml && !mlCapstone && content.ml.explorers.some(isSurface) !== (lesson.activity === 'gradient-descent')) fail('has a surface explorer exactly when its activity is gradient-descent');
   // ENG-DL2: likewise for graphs and for trainings.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isGraph) !== (lesson.activity === 'backprop-graph')) fail('has a graph or backpropagation explorer exactly when its activity is backprop-graph');
-  if (content.ml && !mlCapstone && content.ml.explorers.some(x => isTraining(x) || isDuel(x)) !== (lesson.activity === 'training-curves')) fail('has a training or duel explorer exactly when its activity is training-curves');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(x => isTraining(x) || isDuel(x) || isTransfer(x)) !== (lesson.activity === 'training-curves')) fail('has a training, duel or transfer explorer exactly when its activity is training-curves');
   // ENG-DL5: likewise for convolution and architectures.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isVision) !== (lesson.activity === 'conv-visualizer')) fail('has a convolution or architecture explorer exactly when its activity is conv-visualizer');
   // ENG-GEN2: likewise for latent spaces and for diffusion.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isLatent) !== (lesson.activity === 'latent-space')) fail('has a latent explorer exactly when its activity is latent-space');
   // ENG-GEN6: a sequence-model lesson may make spectrograms with GE3's diffusion (GEN15), and no other diffusion explorer.
   if (content.ml && !mlCapstone && lesson.activity === 'sequence-model' && content.ml.explorers.some(x => isFlow(x) || isGuide(x) || isEdit(x) || isVideo(x))) fail('has no flow, guide, edit or video explorer when its activity is sequence-model (a diffusion explorer may make its spectrograms)');
-  // ENG-DL6: a sequence is made note by note (a melody, GEN15) or read step by step (a recurrent cell, DL15): one of the two.
-  if (content.ml && !mlCapstone && (content.ml.explorers.some(isMelody) || content.ml.explorers.some(isRecurrent)) !== (lesson.activity === 'sequence-model')) fail('has a melody or a recurrent explorer exactly when its activity is sequence-model');
-  if (content.ml && content.ml.explorers.some(isMelody) && content.ml.explorers.some(isRecurrent)) fail('has a melody explorer or a recurrent one, not both');
+  // ENG-DL6: a sequence is made note by note (a melody, GEN15), read step by step (a recurrent cell, DL15) or cut into windows (DL20): one of the three.
+  if (content.ml && !mlCapstone && content.ml.explorers.some(x => isMelody(x) || isRecurrent(x) || isWindow(x)) !== (lesson.activity === 'sequence-model')) fail('has a melody, a recurrent or a window explorer exactly when its activity is sequence-model');
+  if (content.ml && [isMelody, isRecurrent, isWindow].filter(is => content.ml!.explorers.some(x => is(x))).length > 1) fail('has only one of a melody, a recurrent and a window explorer');
   if (content.ml && !mlCapstone && content.ml.explorers.some(isSelfAttention) !== (lesson.activity === 'attention-explorer')) fail('has a self-attention explorer exactly when its activity is attention-explorer');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isBlock) && lesson.activity !== 'attention-explorer') fail('has a transformer-block explorer only when its activity is attention-explorer');
   if (content.ml && !mlCapstone && lesson.activity !== 'sequence-model' && content.ml.explorers.some(x => isDiffusion(x) || isFlow(x) || isGuide(x) || isEdit(x) || isVideo(x)) !== (lesson.activity === 'diffusion-steps')) fail('has a diffusion, flow, guide, edit or video explorer exactly when its activity is diffusion-steps');
   // ENG-GEN5: a diffusion lesson may count what its stages cost (GEN13); attention and several conditions stay with the pipeline.
   if (content.ml && !mlCapstone && (lesson.activity === 'multimodal-pipeline' ? !content.ml.explorers.some(isAssemble) : content.ml.explorers.some(x => isAssemble(x) && !(isStages(x) && lesson.activity === 'diffusion-steps')))) fail('has a stages, attention or control explorer when its activity is multimodal-pipeline, and otherwise at most a stages explorer in a diffusion-steps lesson');

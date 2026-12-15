@@ -763,3 +763,43 @@
 .heap[data-series='1'] {
   fill: var(--ml-2);
 }
+/* ENG-DL6: the steps of a Transformer block, in order; each has its number in its words. The one looked at says so too. */
+.flow {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.flow button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.flow button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--soft);
+  font-weight: 700;
+}
+.flow button:disabled {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: default;
+}
+.flow small {
+  font-weight: 400;
+}

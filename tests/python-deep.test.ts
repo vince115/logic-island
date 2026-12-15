@@ -4,7 +4,8 @@ import { describe, expect } from 'vitest';
 import { curriculum } from '@/content/curriculum';
 import { examplesOf, partsOf, shapeOfRows, type TrainingExplorer } from '@/lib/ml/learn';
 import { drawStack, gradientSizes, layerRuns, type ArchitectureSpec } from '@/lib/ml/architecture';
-import { attended, manyHeads, MASKS } from '@/lib/ml/attend';
+import { attended, manyHeads, MASKS, type Mask } from '@/lib/ml/attend';
+import { blockParameters, blockSteps, ORDERS, type BlockSpec } from '@/lib/ml/block';
 import { featureMap, pooled, POOLS, stacked, type Grid } from '@/lib/ml/conv';
 import { CELL_KINDS, inputSlopes, unrolled, type CellSpec } from '@/lib/ml/recurrent';
 import { afterBatch, atStart, byKept, normalized, type NormWay } from '@/lib/ml/norm';
@@ -19,7 +20,7 @@ import { runProcess } from './support/run-program';
 
 /*
  * DL-0b (docs/curriculum/DL0B_PYTORCH_CI.md): the deep-learning environment, installed by CI's dl-python job alone, really
- * computes. These programs are this file's own (the lessons' programs are in python-deep-lessons.test.ts): tensors, autograd against central differences,
+ * computes. These programs are this file's own (the lessons' programs are in python-deep-lessons-N.test.ts, in the opposite order in python-deep-order.test.ts): tensors, autograd against central differences,
  * a short training with its output checked word for word, and the mistakes a learner makes, each caught. With CI set and
  * no interpreter everything here fails; on a machine without the environment it is skipped (Not Executed).
  *
@@ -223,7 +224,7 @@ describe('the page\'s regularization', () => {
   const x = curriculum.contents.DL09!.ml!.explorers.find(e => e.id === 'dl09-x-few') as TrainingExplorer, rows = examplesOf(curriculum.contents.DL09!.ml!.datasets.find(d => d.id === x.dataset)!, x).slice(0, 30), start = drawNet(shapeOfRows(['a', 'b'], [8], 'tanh'), 'xavier', 1);
   const spec = { rate: 0.3, batch: rows.length, epochs: 60, seed: 1 }, next = mulberry32(5), kept = rows.map(() => drawKept(start, 0.4, next)), flat = (g: ReturnType<typeof meanGradient>) => g.weights.flatMap((l, k) => [...l.flat(), ...g.bias[k]]);
   const tables = [0, 1, 2].map(() => Array.from({ length: 5 }, () => Array.from({ length: 3 }, (_, j) => (next() - 0.4) * 10 ** j)));
-  const told = { start: start.layers.map(l => [l.weights, l.bias]), data: rows, kept: kept.map(k => k[0]), decayed: train(start, rows, 'entropy', { ...spec, decay: 0.02 }).losses, plain: train(start, rows, 'entropy', spec).losses, dropped: flat(droppedGradient(start, rows, 'entropy', 0.4, kept)), whole: flat(meanGradient(start, rows, 'entropy')),
+  const told = { start: start.layers.map(l => [l.weights, l.bias]), data: rows, kept: kept.map(k => k[0]), decayed: train(start, rows, 'entropy', { ...spec, decay: 0.02 }).losses, plain: train(start, rows, 'entropy', spec).losses, frozen: train(start, rows, 'entropy', { ...spec, frozen: 1, decay: 0.02, clip: 0.05 }).losses, dropped: flat(droppedGradient(start, rows, 'entropy', 0.4, kept)), whole: flat(meanGradient(start, rows, 'entropy')),
     tables, ...Object.fromEntries((['columns', 'rows'] as NormWay[]).map(way => [way, normalized(tables[0], way, 1.5, -0.5).out])), keeps: tables.reduce(afterBatch, atStart(3)).flatMap(s => [s.mean, s.variance]), later: byKept(tables[0][0], tables.reduce(afterBatch, atStart(3))) };
   deep('is torch\'s: weight decay, dropout by the same masks, batch norm and layer norm; and each slip is told', async () => {
     expect(await run(`import json
@@ -244,6 +245,29 @@ for k in range(61):
     losses.append(loss.item())
     sgd.zero_grad(); loss.backward(); sgd.step()
 print("decay", same(losses, page["decayed"]), same(losses, page["plain"]))
+# A frozen first layer is neither counted in the length the gradient is cut to nor decayed; each slip does one of the two.
+# The cut is written out: clip_grad_norm_ adds 1e-6 to the length, the page does not.
+for slip in (None, "counted", "decayed"):
+    net, losses = network(), []
+    if slip is None:
+        net[0].requires_grad_(False)
+    sgd = torch.optim.SGD(net.parameters(), lr=0.3, weight_decay=0.02)
+    for k in range(61):
+        loss = loss_of(net(X), y)
+        losses.append(loss.item())
+        sgd.zero_grad(); loss.backward()
+        if slip == "decayed":
+            for p in net[0].parameters():
+                p.grad = torch.zeros_like(p)
+        learns = [p for p in net.parameters() if p.grad is not None]
+        length = sum((p.grad ** 2).sum().item() for p in learns) ** 0.5
+        for p in learns:
+            p.grad = p.grad * min(1.0, 0.05 / length)
+        if slip == "counted":
+            for p in net[0].parameters():
+                p.grad = None
+        sgd.step()
+    print("frozen", same(losses, page["frozen"]))
 net = network()
 mask = f64([[1.0 if k else 0.0 for k in row] for row in page["kept"]])
 loss_of(net[2](net[1](net[0](X)) * mask / (1 - 0.4)), y).backward()
@@ -263,7 +287,7 @@ for batch in page["tables"]:
 keeps = [v for pair in zip(layer.running_mean.tolist(), layer.running_var.tolist()) for v in pair]
 layer.eval()
 print("kept", same(keeps, page["keeps"]), same(layer(rows[:1]).tolist()[0], page["later"]))
-`)).toBe('decay True False\ndropout True False\ncolumns True False\nrows True False\nkept True True\n');
+`)).toBe('decay True False\nfrozen True\nfrozen False\nfrozen False\ndropout True False\ncolumns True False\nrows True False\nkept True True\n');
   }, PROGRAM_MS);
 });
 
@@ -439,6 +463,44 @@ for c in ${JSON.stringify(cases)}:
   }, PROGRAM_MS);
 });
 
+describe('the page\'s Transformer block', () => {
+  deep('is torch\'s encoder layer and decoder layer, the norm first or last, under every mask, with as many parameters; the orders exchanged and a shortcut left out are told', async () => {
+    const next = mulberry32(88), drawn = (rows: number, columns: number) => Array.from({ length: rows }, () => Array.from({ length: columns }, () => 3 * next() - 1.5)), heads = () => ({ heads: [0, 1].map(() => ({ query: drawn(4, 2), key: drawn(4, 2), value: drawn(4, 2) })), out: drawn(4, 4) });
+    const cases = [false, true].flatMap(decoder => ORDERS.flatMap(order => (decoder ? ['none', 'causal'] : MASKS).map(mask => {
+      const tokens = drawn(5, 4), spec: BlockSpec = { self: heads(), up: drawn(4, 6), down: drawn(6, 4), ...decoder ? { cross: { ...heads(), memory: drawn(3, 4) } } : {} };
+      const out = (by: typeof order, shortcut = true) => blockSteps(tokens, spec, { order: by, mask: mask as Mask, real: 3, shortcut }).at(-1)!.output;
+      return { decoder: Number(decoder), pre: Number(order === 'pre'), mask, tokens, ...spec, page: out(order), wrong: out(order === 'pre' ? 'post' : 'pre'), cut: out(order, false), count: blockParameters(4, 6, decoder) };
+    })));
+    expect((await run(`import torch
+from torch import nn
+t = lambda v: torch.tensor(v, dtype=torch.float64)
+near = lambda page, theirs: bool((t(page) - theirs.detach()).abs().max() <= 1e-11)
+def fill(layer, spec):
+    layer.in_proj_weight.copy_(torch.cat([torch.cat([t(one[n]) for one in spec["heads"]], 1).T for n in ("query", "key", "value")]))
+    layer.out_proj.weight.copy_(t(spec["out"]).T)
+for c in ${JSON.stringify(cases)}:
+    # Both settings are written out, though they are torch's own when nothing is said.
+    kind = nn.TransformerDecoderLayer if c["decoder"] else nn.TransformerEncoderLayer
+    block = kind(4, 2, 6, dropout=0.0, activation="relu", layer_norm_eps=1e-5, batch_first=True, norm_first=c["pre"] == 1, dtype=torch.float64)
+    with torch.no_grad():
+        for name, p in block.named_parameters():
+            if name.endswith("bias"):
+                p.zero_()
+        fill(block.self_attn, c["self"])
+        if c["decoder"]:
+            fill(block.multihead_attn, c["cross"])
+        block.linear1.weight.copy_(t(c["up"]).T)
+        block.linear2.weight.copy_(t(c["down"]).T)
+    x = t(c["tokens"])[None]
+    # Here True is where a token may not look.
+    later = torch.ones(5, 5, dtype=torch.bool).triu(1) if c["mask"] == "causal" else None
+    padding = torch.tensor([[False] * 3 + [True] * 2]) if c["mask"] == "padding" else None
+    y = block(x, t(c["cross"]["memory"])[None], tgt_mask=later) if c["decoder"] else block(x, src_mask=later, src_key_padding_mask=padding)
+    print(near(c["page"], y[0]), near(c["wrong"], y[0]), near(c["cut"], y[0]), sum(p.numel() for p in block.parameters()) == c["count"])
+`)).trim().split('\n')).toEqual(cases.map(() => 'True False False True'));
+  }, PROGRAM_MS);
+});
+
 describe('the forks the lessons\' programs run in', () => {
   const programs = environmentPrograms('deep');
   // The interpreter they are forked from has imported torch and done nothing with it: no number drawn, no thread started, no mode set.
@@ -533,10 +595,6 @@ print([n for n in ("model", "optimizer", "best", "evaluate") if n in globals()],
     expect([names, none]).toEqual(["['model', 'optimizer', 'best', 'evaluate']", '[]']);
     for (const [i, n] of counts.entries()) expect(Number(n)).toBeGreaterThan(Number(fresh[i]));
     expect(await here().run(look)).toBe(before);
-  }, 60_000);
-  // python-deep-lessons.test.ts runs them in the lessons' order; here the last comes first.
-  deep('print the same in the opposite order', async () => {
-    for (const p of programs.filter(p => p.example).reverse()) expect((await here().run(p.code, { stdin: p.runs[0].input })).trimEnd(), p.at).toBe(p.runs[0].output!.trimEnd());
   }, 60_000);
   // The fork may save time and nothing else. This one trains, draws its batches at random and prints three decimals.
   deep('print the same when they are started by themselves, as a learner starts them', async () => {

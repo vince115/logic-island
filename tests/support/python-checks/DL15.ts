@@ -40,7 +40,7 @@ assert h.shape == (1, 50, 16)
 some = torch.rand(4, 30, 2)
 states, (h, c) = lstm(some)
 assert torch.equal(states[:, -1], h[0]) and c.shape == h.shape`,
-  'DL15 dl15-e-train': `# In words: both with gates all but perfect, the plain one not far from a guess.
+  'DL15 dl15-e-train': `# In words: both with gates all but perfect, the plain one under eight in ten, as the text says.
 assert min(right["GRU"], right["LSTM"]) > 0.98 and 0.4 < right["RNN"] < 0.8, right
 x, y = days(2000, np.random.default_rng(9))
 assert set(x[:, :, 0].flatten().tolist()) == {-1.0, 1.0} and 0.11 < x[:, :, 1].mean().item() < 0.15
