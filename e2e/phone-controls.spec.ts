@@ -60,6 +60,8 @@ const LESSONS = [
   'DL18', // the Transformer block explorer
   'DL19', // the transfer explorer
   'DL20', // the window explorer
+  'DL21', // the checkpoint explorer
+  'DL22', // the clinic explorer
   'GEN03', // latent explorer
   'GEN04', // duel explorer
   'GEN05', // diffusion explorer

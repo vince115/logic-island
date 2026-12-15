@@ -22,7 +22,7 @@ import { isAssemble, isStages } from '@/lib/ml/assemble';
 import { isMelody } from '@/lib/ml/sequence';
 import { isVideo } from '@/lib/ml/video';
 import { isDiffusion, isDuel, isEdit, isFlow, isGuide, isLatent } from '@/lib/ml/generate';
-import { isGraph, isTraining, isTransfer } from '@/lib/ml/learn';
+import { isCheckpoint, isClinic, isGraph, isTraining, isTransfer } from '@/lib/ml/learn';
 import { isBlock, isRecurrent, isSelfAttention, isWindow } from '@/lib/ml/sequential';
 import { isVision } from '@/lib/ml/vision';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
@@ -1066,7 +1066,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.ml && !mlCapstone && content.ml.explorers.some(isSurface) !== (lesson.activity === 'gradient-descent')) fail('has a surface explorer exactly when its activity is gradient-descent');
   // ENG-DL2: likewise for graphs and for trainings.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isGraph) !== (lesson.activity === 'backprop-graph')) fail('has a graph or backpropagation explorer exactly when its activity is backprop-graph');
-  if (content.ml && !mlCapstone && content.ml.explorers.some(x => isTraining(x) || isDuel(x) || isTransfer(x)) !== (lesson.activity === 'training-curves')) fail('has a training, duel or transfer explorer exactly when its activity is training-curves');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(x => isTraining(x) || isDuel(x) || isTransfer(x) || isCheckpoint(x) || isClinic(x)) !== (lesson.activity === 'training-curves')) fail('has a training, duel, transfer, checkpoint or clinic explorer exactly when its activity is training-curves');
   // ENG-DL5: likewise for convolution and architectures.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isVision) !== (lesson.activity === 'conv-visualizer')) fail('has a convolution or architecture explorer exactly when its activity is conv-visualizer');
   // ENG-GEN2: likewise for latent spaces and for diffusion.
