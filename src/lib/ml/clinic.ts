@@ -61,7 +61,7 @@ function course(net: NetSpec, { rows: { learned, held }, rate, clears }: Setting
 }
 const netOf = (inputs: string[], s: ClinicSpec, init: Init) => drawNet({ inputs, hidden: s.hidden, activation: s.activation, outputs: 1, loss: 'entropy' }, init, s.seed);
 export function visit(inputs: string[], rows: ClinicRows, s: ClinicSpec, ill: Ill | 'healthy'): Visit { const set = settingOf(rows, s, ill); return course(netOf(inputs, s, set.init), set, s.batch, s.epochs, s.seed); }
-/** The loss over the first `size` rows after learning them alone, all at once, again and again: can this model and this loop learn at all? */
-export function examined(inputs: string[], rows: ClinicRows, s: ClinicSpec, ill: Ill | 'healthy', size: number, passes: number): number {
-  const set = settingOf(rows, s, ill), learned = set.rows.learned.slice(0, size), { losses } = course(netOf(inputs, s, set.init), { ...set, rows: { learned, held: learned } }, learned.length, passes, s.seed); return losses[losses.length - 1];
+/** The loss over the first `size` rows, after 0, 1, 2… passes of learning them alone, all at once: can this model and this loop learn at all? */
+export function examined(inputs: string[], rows: ClinicRows, s: ClinicSpec, ill: Ill | 'healthy', size: number, passes: number): number[] {
+  const set = settingOf(rows, s, ill), learned = set.rows.learned.slice(0, size); return course(netOf(inputs, s, set.init), { ...set, rows: { learned, held: learned } }, learned.length, passes, s.seed).losses;
 }

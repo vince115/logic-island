@@ -3,20 +3,26 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BackpropExplorerView } from '@/components/curriculum/backprop-explorer';
+import { CheckpointExplorerView, PART_LABEL, SHARE_LABEL } from '@/components/curriculum/checkpoint-explorer';
+import { ClinicExplorerView } from '@/components/curriculum/clinic-explorer';
 import { NormalizeExplorerView } from '@/components/curriculum/normalize-explorer';
 import { GraphExplorerView } from '@/components/curriculum/graph-explorer';
 import { TrainingExplorerView } from '@/components/curriculum/training-explorer';
 import { TransferExplorerView, WAY_LABEL } from '@/components/curriculum/transfer-explorer';
-import { transferRows, type LearnExplorer } from '@/lib/ml/learn';
+import { shownSmall } from '@/lib/ml/chart';
+import { resumed } from '@/lib/ml/checkpoint';
+import { ILLS, visit, type Ill } from '@/lib/ml/clinic';
+import { keptRows, shapeOfRows, transferRows, type LearnExplorer } from '@/lib/ml/learn';
+import { drawNet } from '@/lib/ml/train';
 import { mostRight, resultOf, transfer, WAYS, type Way } from '@/lib/ml/transfer';
-import { BACKPROP, GRAPH, HELD, HELD_DATA, NORM, TRAINING, TRANSFER, XOR_DATA } from './support/learn-examples';
+import { BACKPROP, CHECKPOINT, CLINIC, GRAPH, HELD, HELD_DATA, NORM, TRAINING, TRANSFER, XOR_DATA } from './support/learn-examples';
 
 /*
  * ENG-DL2: the graph, backpropagation and training explorers. Every control is labelled; every chart has a name and its
  * numbers in a table or the status line; what they show is what is worked out by hand or by src/lib/ml/.
  */
 afterEach(() => { cleanup(); vi.useRealTimers(); });
-const view = (x: LearnExplorer) => x.type === 'transfer' ? <TransferExplorerView explorer={x} dataset={HELD_DATA}/> : x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : x.type === 'normalize' ? <NormalizeExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={x.dataset === 'held' ? HELD_DATA : XOR_DATA}/>;
+const view = (x: LearnExplorer) => x.type === 'checkpoint' ? <CheckpointExplorerView explorer={x} dataset={HELD_DATA}/> : x.type === 'clinic' ? <ClinicExplorerView explorer={x} dataset={HELD_DATA}/> : x.type === 'transfer' ? <TransferExplorerView explorer={x} dataset={HELD_DATA}/> : x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : x.type === 'normalize' ? <NormalizeExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={x.dataset === 'held' ? HELD_DATA : XOR_DATA}/>;
 const show = (x: LearnExplorer, v: string) => render(view({ ...x, views: [v] } as LearnExplorer));
 const rows = (name: string) => [...screen.getByRole('region', { name }).querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('th, td')].map(c => c.textContent!));
 const status = () => screen.getAllByRole('status').map(s => s.textContent).join(' ');
@@ -25,7 +31,7 @@ const set = (name: string, value: string | number) => fireEvent.change(screen.ge
 
 describe('every view', () => {
   it('renders the same on the server, with every control labelled, every chart named and no broken number', () => {
-    for (const x of [GRAPH, BACKPROP, TRAINING, HELD, NORM, TRANSFER]) for (const v of x.views) {
+    for (const x of [GRAPH, BACKPROP, TRAINING, HELD, NORM, TRANSFER, CHECKPOINT, CLINIC]) for (const v of x.views) {
       const shown = view({ ...x, views: [v] } as LearnExplorer), what = `${x.id} ${v}`;
       expect(renderToString(shown), what).toBe(renderToString(shown));
       const { container, unmount } = render(shown);
@@ -178,5 +184,47 @@ describe('TransferExplorerView', () => {
   it('another task, size or rate starts anew, and the settings come back', async () => {
     show(TRANSFER, 'ways'); press('開始訓練'); await finish(); set('新任務', 1); expect(rows(name)[4][3]).toBe('還沒練'); set('新任務有幾列可以學', 12); set('微調的學習率', 5); press('開始訓練'); await finish();
     const { of } = worked(1, 12, 5); expect(rows(name)[4][3].replace('（發散了）', '')).toBe(String(of('tune').heldRight)); press('恢復預設設定'); expect((screen.getByLabelText('新任務') as HTMLSelectElement).value).toBe('0'); expect(rows(name)[4][3]).toBe('還沒練');
+  });
+});
+
+// ENG-DL8: what is shown is checkpoint.ts's; nothing but the weights is in the file at first.
+describe('CheckpointExplorerView', () => {
+  const data = keptRows(CHECKPOINT, HELD_DATA, CHECKPOINT.held), net = drawNet(shapeOfRows(['開關甲', '開關乙'], [4], 'tanh'), 'xavier', 3), name = '每一輪的學習率與驗證損失', tick = (label: string) => fireEvent.click(screen.getByLabelText(label));
+  it('says from which pass the two differ, until everything is saved', () => {
+    show(CHECKPOINT, 'resume'); const none = resumed(net, data, CHECKPOINT.spec, 6, { optim: false, sched: false, rng: false });
+    expect(status()).toContain(`從第 ${none.first} 輪起`); expect(status()).toContain(`權重最多差 ${shownSmall(none.gap)}`); expect(rows(name).map(r => r[5])).toEqual(['相同', ...rows(name).slice(1).map(() => '不同')]);
+    // Stopped after pass 6: the rate would have halved for pass 5 and again for pass 9; from the beginning of the schedule it is 0.1 again.
+    expect(rows(name).map(r => r.slice(0, 3))).toEqual([['6（中斷）', '0.05', '0.05'], ['7', '0.05', '0.1'], ['8', '0.05', '0.1'], ['9', '0.025', '0.1'], ['10', '0.025', '0.1'], ['12', '0.025', '0.05']]);
+    tick(PART_LABEL.sched); expect(rows(name).every(r => r[1] === r[2])).toBe(true); expect(status()).toContain('的不同'); tick(PART_LABEL.optim); expect(status()).toContain('的不同'); tick(PART_LABEL.rng);
+    expect(status()).toContain('完全相同'); expect(rows(name).every(r => r[5] === '相同')).toBe(true); set('練完第幾輪時中斷', 2); expect(status()).toContain('完全相同'); expect(screen.getByRole('img', { name: /第 2 輪中斷後接著練/ })).toBeTruthy();
+    press('恢復預設設定'); expect(screen.getByLabelText<HTMLInputElement>(PART_LABEL.rng).checked).toBe(false); expect(status()).toContain('從第');
+  });
+  it('a batch in equal parts and with a smaller last one', () => {
+    show(CHECKPOINT, 'accumulate'); const all = () => rows('三種累積的做法');
+    expect(status()).toContain('分成 3 份：4 列、4 列、4 列'); expect(all()).toEqual([[SHARE_LABEL.none, '3 倍', '200%'], [SHARE_LABEL.parts, '1 倍', '相同'], [SHARE_LABEL.rows, '1 倍', '相同']]);
+    set('一批有幾列', 10); expect(status()).toContain('4 列、4 列、2 列'); expect(all().map(r => r[2] === '相同')).toEqual([false, false, true]); set('一次最多算幾列', 5); expect(all().map(r => r[2] === '相同')).toEqual([false, true, true]);
+  });
+});
+
+// ENG-DL9
+describe('ClinicExplorerView', () => {
+  const data = keptRows(CLINIC, HELD_DATA, CLINIC.held), worked = (ill: Ill | 'healthy') => visit(['開關甲', '開關乙'], data, CLINIC.spec, ill), name = '這個訓練的紀錄';
+  it('shows a patient\'s record as clinic.ts works it out', () => {
+    show(CLINIC, 'curves');
+    for (const [i, { ill, name: who }] of CLINIC.patients.entries()) { set('看哪一個訓練', i); const v = worked(ill); expect(status()).toContain(`「${who}」`); expect(rows(name).slice(2).map(r => r[1])).toEqual([String(v.jumps), shownSmall(v.lengths[0]), shownSmall(v.lengths[19]), `${v.still}／6`]); }
+    expect(screen.getByText(/對訓練用的每一列都給同樣答案。換一份資料，可能又會動/)).toBeTruthy();
+  });
+  it('a fix that hits makes it the healthy one, another changes nothing and the page says so', () => {
+    show(CLINIC, 'fix'); expect(status()).toContain('問題不在這裡'); set('改哪一個地方', 'scale'); expect(status()).not.toContain('問題不在這裡');
+    const v = worked('healthy'); expect(rows('改之前和改之後').slice(2).map(r => r[2])).toEqual([String(v.jumps), shownSmall(v.lengths[0]), shownSmall(v.lengths[19]), `${v.still}／6`]);
+  });
+  it('does not tell what is wrong: the page is the same for every illness but for what was measured', () => {
+    for (const v of ['curves', 'batch', 'fix'] as const) {
+      // Numbers and drawings out, what is left must not depend on the patient.
+      const bare = (ill: Ill | 'healthy') => { const { container, unmount } = render(view({ ...CLINIC, views: [v], patients: [{ name: '甲', ill }] })); for (const s of container.querySelectorAll('svg g, svg text, svg svg')) s.remove(); for (const c of container.querySelectorAll('[id], [for]')) { c.removeAttribute('id'); c.removeAttribute('for'); } const html = container.innerHTML.replace(/每個數字都和原來一樣：問題不在這裡。/g, '').replace(/太大了|[\d.]+(?: × 10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/g, '#').replace(/-#/g, '#'); unmount(); return html; };
+      for (const ill of ILLS) { expect(bare(ill), `${v} ${ill}`).toBe(bare('healthy')); }
+    }
+    // The list of patients offers their names and places, and nothing of what they have.
+    show(CLINIC, 'curves'); expect([...screen.getByLabelText<HTMLSelectElement>('看哪一個訓練').options].map(o => [o.value, o.text])).toEqual([['0', '甲'], ['1', '乙'], ['2', '丙']]);
   });
 });

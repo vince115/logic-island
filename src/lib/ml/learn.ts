@@ -5,14 +5,16 @@ import type { MlValue } from './lesson';
 import { splitRows } from './prep';
 import { afterBatches, byKept, MAX_NORM_FEATURES, normalized, normProblems, type NormWay, type Rows } from './norm';
 import { forward, netProblems, saysDoubt, saysOf, type Activation, type NetSpec } from './net';
-import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lossProblems, lowestAt, meanGradient, meanLoss, shapeProblems, train, trainProblems, updated, workOf, type Example, type Init, type Loss, type Shape, type TrainSpec } from './train';
+import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lossProblems, lowestAt, MAX_EPOCHS, meanGradient, meanLoss, shapeProblems, train, trainProblems, updated, workOf, type Example, type Init, type Loss, type Shape, type TrainSpec } from './train';
 import { mostRight, resultOf, transfer, WAYS, type TransferRows, type TransferSpec, type Way } from './transfer';
+import { accumulated, comparedWith, resumed, runProblems, SHARES, type Kept, type RunSpec, type Share } from './checkpoint';
+import { clinicProblems, examined, ILLS, JUMP, visit, type ClinicSpec, type Ill } from './clinic';
 import { isSeed } from '@/lib/llm/prng';
 
 /*
  * ENG-DL2 (docs/curriculum/DL2A_GRAPH_TRAINING_ENGINE.md): what the lessons on computational graphs, backpropagation and
  * training put in `content.ml`: three explorers and the queries their exercises are checked by; DL-4 (DL4A_TRAINING_LOOP_OPTIMIZERS.md) added
- * normalization. lesson.ts takes them in beside its own and deep.ts's.
+ * normalization, DL-6a transfer, DL-6b (DL6B_PIPELINE_CLINIC_ENGINE.md) checkpoints and the clinic. lesson.ts takes them in beside its own and deep.ts's.
  */
 /** A graph, and where each node is drawn: its column from the left and row from the top, from 0. */
 export interface NamedGraph { label: string; graph: GraphSpec; places: Record<string, [number, number]>; /** What each input can be set to. */ input: Record<string, Slider> }
@@ -60,12 +62,31 @@ export interface TransferExplorer extends RowsOf {
   /** Of a new task's table; the rows to learn from are the first of the others. */
   held: Held; sizes: number[]; tuneRates: number[]; spec: Omit<TransferSpec, 'tuneRate'>;
 }
-export type LearnExplorer = GraphExplorer | BackpropExplorer | TrainingExplorer | NormExplorer | TransferExplorer;
+/** DL6B_PIPELINE_CLINIC_ENGINE.md §2.1. resume: a training stopped and gone on with from what was saved; accumulate: a batch's gradient in parts. */
+export const CHECKPOINT_VIEWS = ['resume', 'accumulate', 'table'] as const;
+export type CheckpointView = typeof CHECKPOINT_VIEWS[number];
+export interface CheckpointExplorer extends RowsOf {
+  type: 'checkpoint'; id: string; title: string; description: string; views: CheckpointView[]; dataset: string; held: Held;
+  hidden: number[]; activation: Activation; spec: RunSpec;
+  /** After which passes it can stop. */ cuts: number[];
+  /** Exactly with the accumulate view: the rows of a batch, and of a part of it, to choose from. */ parts?: { batches: number[]; sizes: number[] };
+}
+/** §2.2. curves: a patient's losses, gradients and neurons; batch: a few rows over and over; fix: one thing put right, beside what it was. */
+export const CLINIC_VIEWS = ['curves', 'batch', 'fix', 'table'] as const;
+export type ClinicView = typeof CLINIC_VIEWS[number];
+export interface ClinicExplorer extends RowsOf {
+  type: 'clinic'; id: string; title: string; description: string; views: ClinicView[]; dataset: string; held: Held; spec: ClinicSpec;
+  /** The page shows the names, and never what is wrong. */ patients: { name: string; ill: Ill | 'healthy' }[];
+  /** Of the batch view: how many rows, how many times over. */ test: { rows: number; passes: number };
+}
+export type LearnExplorer = GraphExplorer | BackpropExplorer | TrainingExplorer | NormExplorer | TransferExplorer | CheckpointExplorer | ClinicExplorer;
 export const isGraph = (x: { type?: string }): x is GraphExplorer | BackpropExplorer => x.type === 'graph' || x.type === 'backprop';
 export const isTraining = (x: { type?: string }): x is TrainingExplorer => x.type === 'training';
 export const isNorm = (x: { type?: string }): x is NormExplorer => x.type === 'normalize';
 export const isTransfer = (x: { type?: string }): x is TransferExplorer => x.type === 'transfer';
-export const isLearn = (x: { type?: string }): x is LearnExplorer => isGraph(x) || isTraining(x) || isNorm(x) || isTransfer(x);
+export const isCheckpoint = (x: { type?: string }): x is CheckpointExplorer => x.type === 'checkpoint';
+export const isClinic = (x: { type?: string }): x is ClinicExplorer => x.type === 'clinic';
+export const isLearn = (x: { type?: string }): x is LearnExplorer => isGraph(x) || isTraining(x) || isNorm(x) || isTransfer(x) || isCheckpoint(x) || isClinic(x);
 
 /** The entropy loss of one sigmoid output: what every training here learns by. */
 export const shapeOfRows = (inputs: string[], hidden: number[], activation: Activation): Shape => ({ inputs, hidden, activation, outputs: 1, loss: 'entropy' });
@@ -79,6 +100,8 @@ export function partsOf(count: number, held?: Held): { learned: number[]; held: 
 }
 const heldProblems = (held: Held | undefined, rows: number) => !held ? [] : [
   ...Number.isInteger(held.rows) && held.rows >= 1 && held.rows < rows ? [] : [`1…${rows - 1} rows are kept back`], ...isSeed(held.seed) ? [] : ['a seed must be an integer 0…4294967295']];
+/** The rows of a table learned from and those kept back. */
+export function keptRows(of: RowsOf, d: MlDataset, held: Held): { learned: Example[]; held: Example[] } { const all = examplesOf(d, of), parts = partsOf(all.length, held); return { learned: parts.learned.map(i => all[i]), held: parts.held.map(i => all[i]) }; }
 /** What the four ways learn from and are judged by. */
 export function transferRows(of: RowsOf, old: MlDataset, task: MlDataset, held: Held, size: number): TransferRows {
   const all = examplesOf(task, of), parts = partsOf(all.length, held); return { source: examplesOf(old, of), learned: parts.learned.slice(0, size).map(i => all[i]), held: parts.held.map(i => all[i]) };
@@ -115,9 +138,15 @@ export type LearnQuery =
   | { of: 'kept'; batches: number[][][]; times: number; column: number; what: 'mean' | 'variance' | { row: number[] }; dataset?: undefined }
   /** A new task after an old one: validation or old rows right, parameters that learn, or how far the old layers moved; `most`: always saying what most learned rows are. */
   | RowsOf & { of: 'transfer'; dataset: string; task: string; held: Held; size: number; spec: TransferSpec; way: Way | 'most'; what: 'held-right' | 'old-right' | 'learns' | 'moved' }
+  /** A training stopped after pass `cut` and gone on with from a file: the first pass that differs (0: none does), or the largest difference of a weight at the end. */
+  | RowsOf & { of: 'resumed'; dataset: string; held: Held; hidden: number[]; activation: Activation; spec: RunSpec; cut: number; kept: Kept; what: 'first' | 'gap' }
+  /** The gradient of the first `batch` rows learned from, worked out `size` rows at a time. */
+  | RowsOf & { of: 'accumulated'; dataset: string; held: Held; hidden: number[]; activation: Activation; seed: number; batch: number; size: number; share: Share; what: 'times' | 'off' }
+  /** A patient's signs; `batch`: the loss at the end of learning the first rows alone. */
+  | RowsOf & { of: 'patient'; dataset: string; held: Held; spec: ClinicSpec; ill: Ill | 'healthy'; what: 'loss' | 'held-loss' | 'first-length' | 'last-length' | 'jumps' | 'still' | { rows: number; passes: number } }
   /** How many times the gradient of the last layer's weights is that of the first's, before the first step. */
   | Trained & { of: 'fading' };
-const LEARN: Record<LearnQuery['of'], 'number'> = { 'graph-value': 'number', 'graph-local': 'number', 'graph-slope': 'number', 'net-loss': 'number', signal: 'number', 'weight-slope': 'number', 'new-weight': 'number', work: 'number', 'init-limit': 'number', clip: 'number', trained: 'number', transfer: 'number', normed: 'number', kept: 'number', fading: 'number' };
+const LEARN: Record<LearnQuery['of'], 'number'> = { 'graph-value': 'number', 'graph-local': 'number', 'graph-slope': 'number', 'net-loss': 'number', signal: 'number', 'weight-slope': 'number', 'new-weight': 'number', work: 'number', 'init-limit': 'number', clip: 'number', trained: 'number', transfer: 'number', resumed: 'number', accumulated: 'number', patient: 'number', normed: 'number', kept: 'number', fading: 'number' };
 export const isLearnQuery = (q: { of: string }): q is LearnQuery => Object.hasOwn(LEARN, q.of);
 export const learnShapeOf = (q: LearnQuery) => LEARN[q.of];
 
@@ -140,9 +169,12 @@ export const MOST_BATCHES = 60;
 const batchesProblems = (batches: readonly Rows[], times: number) => !batches.length ? ['needs a batch'] : [...batches.flatMap(normProblems), ...batches.some(b => b[0]?.length !== batches[0][0]?.length) ? ['every batch has the same features'] : [], ...Number.isInteger(times) && times >= 1 && times <= MOST_BATCHES ? [] : [`1…${MOST_BATCHES} batches are seen`]];
 const rateOk = (rate: number) => rate > 0 && Number.isFinite(rate) ? [] : ['the learning rate is above 0'];
 
+const testProblems = (t: { rows: number; passes: number }, s: ClinicSpec, rows: number) => [...Number.isInteger(t.rows) && t.rows >= 1 && t.rows <= Math.min(rows, s.wrong.few) ? [] : [`a test batch has 1…${Math.min(rows, s.wrong.few)} rows, which every patient has`], ...Number.isInteger(t.passes) && t.passes >= 1 && t.passes <= MAX_EPOCHS ? [] : [`1…${MAX_EPOCHS} passes`]];
+
 /** A query's value; throws when it names something that is not there, or when rounding could decide the answer. */
 export function learnQueryValue(q: LearnQuery, dataset: (id: string) => MlDataset): MlValue {
   const number = (value: number): MlValue => { if (!Number.isFinite(value)) throw new Error('it gives no number'); return { type: 'number', value }; };
+  const keptOf = (t: RowsOf & { dataset: string; held: Held }) => { const d = dataset(t.dataset); sound(heldProblems(t.held, examplesOf(d, t).length)); return keptRows(t, d, t.held); };
   const start = (t: Trained) => {
     const d = dataset(t.dataset), shape = shapeOfRows([...t.columns], t.hidden, t.activation);
     sound([...shapeProblems(shape), ...INITS.includes(t.init) ? [] : [`unknown init ${t.init}`], ...isSeed(t.weightSeed) ? [] : ['a seed must be an integer 0…4294967295']]);
@@ -204,6 +236,18 @@ export function learnQueryValue(q: LearnQuery, dataset: (id: string) => MlDatase
       if (q.what === 'moved') { if (end.moved === undefined) throw new Error('it has no old layers'); return number(end.moved); }
       for (const r of q.what === 'held-right' ? rows.held : rows.source) { const doubt = saysDoubt(forward(end.net, r.x).output); if (doubt) throw new Error(doubt); }
       return number(q.what === 'held-right' ? end.heldRight : end.oldRight);
+    }
+    case 'resumed': { const rows = keptOf(q), names = [...q.columns]; sound([...shapeProblems(shapeOfRows(names, q.hidden, q.activation)), ...runProblems(q.spec, rows.learned.length)]); return number(resumed(drawNet(shapeOfRows(names, q.hidden, q.activation), 'xavier', q.spec.seed), rows, q.spec, q.cut, q.kept)[q.what]); }
+    case 'accumulated': {
+      const { learned } = keptOf(q), shape = shapeOfRows([...q.columns], q.hidden, q.activation); sound([...shapeProblems(shape), ...isSeed(q.seed) ? [] : ['a seed must be an integer 0…4294967295'], ...SHARES.includes(q.share) ? [] : [`unknown share ${q.share}`], ...Number.isInteger(q.batch) && q.batch >= 1 && q.batch <= learned.length ? [] : [`a batch has 1…${learned.length} rows`]]);
+      const net = drawNet(shape, 'xavier', q.seed), batch = learned.slice(0, q.batch); return number(comparedWith(meanGradient(net, batch, 'entropy'), accumulated(net, batch, q.size, q.share))[q.what]);
+    }
+    case 'patient': {
+      const rows = keptOf(q), names = [...q.columns]; sound([...clinicProblems(q.spec, rows), ...q.ill === 'healthy' || ILLS.includes(q.ill) ? [] : [`unknown patient ${q.ill}`]]);
+      if (typeof q.what !== 'string') { sound(testProblems(q.what, q.spec, rows.learned.length)); return number(examined(names, rows, q.spec, q.ill, q.what.rows, q.what.passes)[q.what.passes]); }
+      const v = visit(names, rows, q.spec, q.ill), last = v.lengths.length - 1;
+      if (q.what === 'jumps' && v.losses.some((l, k) => k && Math.abs(l - v.losses[k - 1] - JUMP) < 1e-9)) throw new Error('a rise is right at what counts as a jump');
+      return number(q.what === 'loss' ? v.losses[last + 1] : q.what === 'held-loss' ? v.held[last + 1] : q.what === 'first-length' ? v.lengths[0] : q.what === 'last-length' ? v.lengths[last] : v[q.what]);
     }
     case 'normed': sound(normProblems(q.rows)); return number(normalized(q.rows, q.way, q.scale, q.shift).out[within(q.row, q.rows.length, 'row')][within(q.column, q.rows[0].length, 'column')]);
     case 'kept': {
@@ -288,6 +332,23 @@ export function learnExplorerProblems(x: LearnExplorer, dataset: (id: string) =>
         if (JSON.stringify([...x.columns, x.target].map(c => columnOf(data, c))) !== JSON.stringify([...x.columns, x.target].map(c => columnOf(old, c)))) problems.push(`${label}: has the columns of the old task`);
         const wrong = heldProblems(x.held, examplesOf(data, x).length); problems.push(...wrong); if (wrong.length) continue;
         for (const size of x.sizes) { const rows = transferRows(x, old, data, x.held, size); if (!Number.isInteger(size) || size < 2 || rows.learned.length !== size) { problems.push(`${label}: cannot learn from ${size} rows`); continue; } for (const tuneRate of x.tuneRates) problems.push(...transferProblems({ ...x.spec, tuneRate }, rows).map(p => `${label}: ${p}`)); }
+      }
+    } catch (err) { problems.push((err as Error).message); }
+    return [...new Set(problems)];
+  }
+  if (x.type === 'checkpoint' || x.type === 'clinic') {
+    const { views, ...is } = x; problems.push(...is.type === 'checkpoint' ? viewsOk(views, CHECKPOINT_VIEWS) : viewsOk(views, CLINIC_VIEWS));
+    try {
+      const d = dataset(x.dataset), wrong = heldProblems(x.held, examplesOf(d, x).length); if (wrong.length) return [...problems, ...wrong];
+      const rows = keptRows(x, d, x.held), n = rows.learned.length, names = x.columns.map(c => columnOf(d, c).label);
+      for (const part of [rows.learned, rows.held]) if (![0, 1].every(t => part.some(r => r.t[0] === t))) problems.push('the rows have both classes');
+      if (x.type === 'checkpoint') {
+        problems.push(...shapeProblems(shapeOfRows(names, x.hidden, x.activation)), ...runProblems(x.spec, n), ...distinct(x.cuts, 'passes to stop after'), ...x.cuts.some(c => !Number.isInteger(c) || c < 1 || c >= x.spec.epochs) ? [`stops after pass 1…${x.spec.epochs - 1}`] : []);
+        if (x.views.includes('accumulate') !== !!x.parts) problems.push('has batches in parts exactly when it has the accumulate view');
+        if (x.parts) problems.push(...distinct(x.parts.batches, 'batch sizes'), ...distinct(x.parts.sizes, 'sizes of a part'), ...x.parts.batches.some(b => !Number.isInteger(b) || b < 2 || b > n) ? [`a batch has 2…${n} rows`] : [], ...x.parts.sizes.some(s => !Number.isInteger(s) || s < 1 || x.parts!.batches.some(b => s > b)) ? ['a part is no larger than any batch'] : []);
+      } else {
+        problems.push(...clinicProblems(x.spec, rows), ...testProblems(x.test, x.spec, n), ...distinct(x.patients.map(p => p.name), 'names'), ...distinct(x.patients.map(p => p.ill), 'patients'));
+        if (x.patients.some(p => p.ill !== 'healthy' && !ILLS.includes(p.ill))) problems.push(`a patient is healthy or one of ${ILLS.join(', ')}`);
       }
     } catch (err) { problems.push((err as Error).message); }
     return [...new Set(problems)];

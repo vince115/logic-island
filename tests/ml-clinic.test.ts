@@ -29,7 +29,7 @@ describe('the signs that tell two patients apart do so from all 16 starts', () =
 });
 
 describe('one batch, over and over', () => {
-  const batch = (ill: Ill | 'healthy') => STARTS.map(seed => examined(['a', 'b'], rows, spec(seed), ill, 8, 400)), worst = (ill: Ill | 'healthy') => Math.max(...batch(ill)), best = (ill: Ill | 'healthy') => Math.min(...batch(ill));
+  const batch = (ill: Ill | 'healthy') => STARTS.map(seed => examined(['a', 'b'], rows, spec(seed), ill, 8, 400)[400]), worst = (ill: Ill | 'healthy') => Math.max(...batch(ill)), best = (ill: Ill | 'healthy') => Math.min(...batch(ill));
   it('a healthy training learns it by heart, and so does the one whose gradients are never cleared: the test does not see that', () => { expect(worst('healthy')).toBeLessThan(0.05); expect(worst('uncleared')).toBeLessThan(0.05); });
   it('raw inputs, weights of 0 and a rate too small or too big do not', () => { for (const ill of ['raw', 'zero', 'small', 'big'] as const) expect(best(ill), ill).toBeGreaterThan(0.2); });
 });
