@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
+import { PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
 import { hasCapability } from '@/content/curriculum/schema';
 import type { ActivationView, NetworkView, SurfaceView } from '@/lib/ml/deep';
 import type { AttentionView, ControlView, StagesView } from '@/lib/ml/assemble';
@@ -112,10 +113,14 @@ for (const lesson of mlLessons) {
 
   test(`${lesson.lessonId}：${lesson.pythonEnvironment ? '說明程式在哪裡執行，每個 Python 範例都標示' : '沒有 Python，也沒有 Python 的說明'}，320、375、390 px 不水平捲動`, async ({ page }) => {
     await page.goto(`/curriculum/${lesson.slug}`, { waitUntil: 'networkidle' });
-    const science = lesson.pythonEnvironment === 'science';
-    await expect(page.getByRole('complementary', { name: '這一課的程式在哪裡執行' })).toHaveCount(science ? 1 : 0);
-    await expect(page.getByText('CI 驗證', { exact: true }).and(page.locator('span'))).toHaveCount(science ? content.examples.length : 0);
-    if (science) await expect(page.getByRole('note').filter({ hasText: '本機練習' })).toContainText('python');
+    const packages = lesson.pythonEnvironment && PYTHON_ENVIRONMENTS[lesson.pythonEnvironment].packages;
+    await expect(page.getByRole('complementary', { name: '這一課的程式在哪裡執行' })).toHaveCount(packages ? 1 : 0);
+    await expect(page.getByText('CI 驗證', { exact: true }).and(page.locator('span'))).toHaveCount(packages ? content.examples.length : 0);
+    if (packages) {
+      const notice = page.getByRole('note').filter({ hasText: '本機練習' });
+      await expect(notice).toContainText('python');
+      for (const p of packages) await expect(notice).toContainText(`${p.pip}==${p.version}`);
+    }
     await expect(page.getByRole('button', { name: /執行/ })).toHaveCount(0);
     for (const width of [320, 375, 390]) {
       await page.setViewportSize({ width, height: 812 });
