@@ -133,7 +133,7 @@
 | 116 | 2026-12-14 | DL04、DL05、DL06、DL07 | `98a1971` | #231 | `ea8b0d2` | 見 docs/handoff/TESTING_STATUS.md 的 DL-2（批次 116）一節。 |
 | 117 | 2026-12-14 | GEN03、GEN04、GEN05 | `407d29d` | #234 | `06d35c7` | 見 docs/handoff/TESTING_STATUS.md 的 GEN-2（批次 117）一節。 |
 | 118 | 2026-12-15 | GEN06、GEN07、GEN08 | `5602e79` | #238 | `6383a4a` | 見 docs/handoff/TESTING_STATUS.md 的 GEN-3（批次 118）一節。 |
-| 119 | 2026-12-15 | GEN09、GEN10、GEN11、GEN12 | `undefined` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 GEN-4（批次 119）一節。 |
+| 119 | 2026-12-15 | GEN09、GEN10、GEN11、GEN12 | `dd093ca` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 GEN-4（批次 119）一節。 |
 | 121 | 2026-12-14 | CLD08 | `8a8e362` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 CLD-3b（批次 121）一節。 |
 | 122 | 2026-12-15 | CLD09、CLD10 | `d23a64f` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 CLD-4（二）一節。 |
 
@@ -502,10 +502,10 @@
 | GEN06 | 流模型與 Flow Matching | 完成 | 100% | 活動 diffusion-steps | 通過 | `5602e79` | 已發布 |
 | GEN07 | 擴散取樣器與排程 | 完成 | 100% | 活動 diffusion-steps | 通過 | `5602e79` | 已發布 |
 | GEN08 | CLIP 與圖文對齊 | 完成 | 100% | 活動 embedding-space | 通過 | `5602e79` | 已發布 |
-| GEN09 | 文字生成圖像：潛在擴散 | 完成 | 100% | 活動 multimodal-pipeline | 通過 | `undefined` | 已完成（待合併） |
-| GEN10 | 條件生成與 Classifier-Free Guidance | 完成 | 100% | 活動 diffusion-steps | 通過 | `undefined` | 已完成（待合併） |
-| GEN11 | ControlNet 與結構控制 | 完成 | 100% | 活動 multimodal-pipeline | 通過 | `undefined` | 已完成（待合併） |
-| GEN12 | 圖像編輯與修補 | 完成 | 100% | 活動 diffusion-steps | 通過 | `undefined` | 已完成（待合併） |
+| GEN09 | 文字生成圖像：潛在擴散 | 完成 | 100% | 活動 multimodal-pipeline | 通過 | `dd093ca` | 已完成（待合併） |
+| GEN10 | 條件生成與 Classifier-Free Guidance | 完成 | 100% | 活動 diffusion-steps | 通過 | `dd093ca` | 已完成（待合併） |
+| GEN11 | ControlNet 與結構控制 | 完成 | 100% | 活動 multimodal-pipeline | 通過 | `dd093ca` | 已完成（待合併） |
+| GEN12 | 圖像編輯與修補 | 完成 | 100% | 活動 diffusion-steps | 通過 | `dd093ca` | 已完成（待合併） |
 | GEN13 | 影片生成 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | GEN14 | 語音合成 TTS | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | GEN15 | 音樂與音訊生成 | 規劃中 | 大綱 | — | — | — | 規劃中 |
