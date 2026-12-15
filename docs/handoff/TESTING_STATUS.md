@@ -749,6 +749,17 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 這支臨時檢查原本自己監聽錯誤，改用專案的守門工具（`trackNavigation`），只在換頁期間略過這一種訊息。沒有改任何正式的測試。
 - 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對；沒有用真機、Safari 本身與螢幕閱讀器檢查。
 
+### CLD-5（三）：CLD11 Terraform State 與模組（2026-12-15，批次 131，`cld/5c-lesson`，接在 E43b 之後，439 → 440）
+
+- **內容**：CLD11（終端機，進階，75 分，8 題測驗）：state 記了什麼、弄丟之後用 `import` 接回來；`sensitive` 只藏畫面、不加密；把 state 搬到遠端，並確認筆電與 Git 都沒有留下明文；別人的鎖該等待或解開；模組與各環境自己的 state；`state mv` 改名而不重建。沒有改引擎。
+- **其中一個練習的鎖不能解開**（使用者的要求）：正式環境的工作還在執行，解開它的做法在兩個練習都不會通過，有測試。
+- **內容的測試**（`cloud-capability.test.ts`）：每一台機器的起始 state 與帳號一致；每一個密碼都標明是假的（`FAKE-`），每一個網址都是 `.example`；另一種正確做法（`state rm` 後重新 `import`）也會通過；把含密碼的備份提交進 Git，之後再刪除也不會通過。
+- **畫面**（預設建置，`zz` 探測，不在 repo 裡）：手機與桌機 Chromium、手機與桌機 WebKit、桌機 Firefox 五種設定各 14 項，都通過：320、375、390、1440 px、淺色與深色沒有頁面橫向捲動，沒有露出的標記，沒有主控台錯誤，手機的輸入欄 16 px 以上；每個練習只用鍵盤做過「起始不通過、常見錯誤不通過、重設、參考做法通過」；測驗 8／8；重設後鎖與遠端 state 回到原狀，同樣的指令印出同樣的結果。
+- **長輸出**：鎖的訊息與 `state pull` 的 JSON 在 320、375、390、1440 px、文字 100% 與 200%，都可以捲動看完，沒有撐寬頁面。第一次執行時 200% 沒有真的放大（改的是根元素的字級，而網站的字級用變數設定），改用 `enlargeText` 後重跑，五種設定都通過。
+- **完整檢查**（隔離副本，這台 Mac，提交 `a62aec90`）：TypeScript 0；ESLint 0 errors、12 個既有的警告；文件產生器與檔案一致。Vitest 367 個測試檔，10,841 passed、0 failed、389 skipped（原有的）。預設建置 472 頁；開啟旗標的建置 486 頁與發布前檢查通過。Playwright：mobile-chromium 236、desktop-chromium 239、mobile-webkit 147、desktop-webkit 147 passed，0 failed；`large-text` 的 CLD11 在五種設定都通過。初始 JavaScript 和 E43b 相同。
+- **審查後修正的文字**（coordinator，2026-12-15）：課文補上 `http` backend 的 `force-unlock` 不核對 ID，解開哪一個鎖由所在的資料夾決定，其他 backend（例如 S3）會核對；測驗第 5 題的說明原本寫「ID 抄對代表解開的是你想解的那一個」，在這一種 backend 不成立，已改正；補上 `plan` 也會上鎖。依據是 Terraform v1.17.3 的 `internal/backend/remote-state/http/client.go` 與 `s3/client.go`。新增一項測試：在 prod 資料夾用 dev 的 ID 執行 `force-unlock`，解開的是 prod 的鎖、dev 的鎖還在，兩個鎖的練習都不通過；把引擎改成核對 ID 時，這項測試會失敗。只改文字與測試，重跑了 CLD11 相關的單元測試、TypeScript、ESLint 與文件產生器，沒有重跑全部 E2E。
+- 沒有涵蓋：終端機視窗裡的字級是固定的，200% 文字時不會跟著放大（每一堂終端機課都一樣，不是這次造成的；瀏覽器的縮放可以放大）。沒有用螢幕閱讀器實際操作。未在實機驗證。
+
 ### CLD-5（二）：終端機引擎階段 E43b，遠端 state、搬移與鎖定（2026-12-15，`cld/5b-remote-state`，接在 E43a 之後，+0）
 
 - **範圍**：`tf-state` 設定檔加上 `backend "http"`（只連到虛構的 `state.shirasagi.example`）、`init` 的搬移（`-migrate-state`、`-reconfigure`）、鎖定與 `terraform force-unlock`；新的練習檢查 `tf-backend`、`tf-lock`。課程的機器可以預先放好遠端的 state 與別人的鎖。`CLOUD_STAGES_BUILT` 加入 `E43`，CLD11 可以開始登錄。沒有課程，課數不變。規格在 [CLD0_E43_STATE](../curriculum/CLD0_E43_STATE.md)。
