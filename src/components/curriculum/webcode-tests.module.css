@@ -7,6 +7,8 @@
 .files { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .files code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .cases { list-style: none; margin: 4px 0 0; padding: 0 0 0 12px; display: grid; gap: 4px; }
+/* One width for all three: ✗ is 9 px wide in one system's font and 13 in another's, and the name after it wrapped there. */
+.mark { display: inline-block; min-width: 1em; }
 .cases li[data-state='pass'] > .mark { color: var(--cur-ok); }
 .cases li[data-state='fail'] > .mark,
 .broken > .mark { color: var(--cur-bad); }

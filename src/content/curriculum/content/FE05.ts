@@ -290,7 +290,7 @@ const examples: WebExample[] = [
   {
     id: 'fe05-jsx-rules', title: 'JSX 的規則',
     description: '一個用 Fragment 當根的元件：`className`、`htmlFor`、大括號裡的運算式、自己關閉的 `<input />`，以及一段含有角括號的讀者書評。',
-    files: { html: ROOT_HTML, css: BASE_CSS, modules: { 'App.tsx': RULES_APP, 'main.tsx': MAIN } },
+    files: { html: ROOT_HTML, css: lines(BASE_CSS, 'blockquote { margin: 12px 0 0; padding-left: 8px; border-left: 4px solid #c9d3e0; }'), modules: { 'App.tsx': RULES_APP, 'main.tsx': MAIN } },
     observe: [
       { check: 'count', selector: '#root > h1', count: 1, label: '`<>…</>`（Fragment）沒有留下任何元素：`h1` 直接在 `#root` 底下' },
       { check: 'attr', selector: 'h1', name: 'class', value: 'title', label: 'JSX 的 `className` 在 DOM 裡變成 `class="title"`' },
