@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `19c469a4`（449／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `91129344`（449／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -74,7 +74,7 @@
 
 各線之後的順序：
 
-- **SA**：LOAD-PRESS（按住「載入中」下方的按鈕時內容剛好到，那一下會掉；同一個 PR 修正 DevOps 的測試，+0）→ OPS06 → HOME-FIRST-FRAME 再做一輪 → OPS-ENGINES（OPS07–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。TERMINAL-PREFETCH（終端機還沒準備好時，側欄先不預先下載其他課；慢速網路下快約 1.5 秒）在 OPS06 開始後用等 CI 的空檔做，不排在課程之前。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **SA**：LOAD-PRESS（#284，已合併）→ OPS06（批次 137，規格已審） → HOME-FIRST-FRAME 再做一輪 → OPS-ENGINES（OPS07–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。TERMINAL-PREFETCH（終端機還沒準備好時，側欄先不預先下載其他課；慢速網路下快約 1.5 秒）在 OPS06 開始後用等 CI 的空檔做，不排在課程之前。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
 - **UX**：E44，並行修正 49 堂舊課被拉寬的單選鈕與勾選框（+0） → CLD15 → SYS 區結案驗收。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
 - **ML**：DL-6c（DL23、DL24）→ DL25（同時或之前把 `dl-python` 再分一組）→ 深度學習島結案。DL18 已合併，LLM04 的先修已滿足。整合順序由 Coordinator 依依賴安排。路線見 [PLAN-90](PLAN-90.md)。
 
