@@ -627,7 +627,7 @@ function show(report) {
   put('#card-display', report.display);
   put('#card-start', report.startUrl || '（沒有設定）');
   const sizes = report.icons.map((icon) => (icon.sizes || '沒寫尺寸') + '（' + purposeOf(icon).join(' ') + '）');
-  put('#card-icons', sizes.join('、') || '（沒有圖示）');
+  put('#card-icons', sizes.join('\n') || '（沒有圖示）');
   put('#card-maskable', report.icons.some((icon) => purposeOf(icon).includes('maskable')) ? '有' : '沒有');
   // 上方色條是主題色，中間色塊是啟動畫面的背景色；沒寫或寫錯就維持灰色
   document.querySelector('#card-bar').style.backgroundColor = report.theme;
@@ -689,9 +689,9 @@ h1 {
 #card dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 12px;
+  gap: 4px 8px;
   margin: 0;
-  padding: 12px;
+  padding: 8px;
 }
 #card dt {
   color: #636e72;
@@ -699,6 +699,9 @@ h1 {
 #card dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+#card-icons {
+  white-space: pre-line;
 }`;
 const HEAD_REPORT = [
   '<p id="page-head"></p>',

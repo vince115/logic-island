@@ -419,6 +419,23 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **外觀沒有其他改變**：22 堂每一行符號說明的位置與大小，修正前後比對。Chromium 與 WebKit 在 1280、375、320 px（文字 100%）22／22 相同；320 px、文字 200% 時 20／22 相同，不同的只有 SA06（30 行中 9 行）與 SA20（34 行中 5 行），也就是原本超出畫面的那些行。
 - **沒有測**：Firefox（這次的測試環境啟動不了，訊息「Could not find profile folder」）、真機。
 
+### PREVIEW-MOVE：網頁預覽的位移有門檻，Linux 的字型也量（2026-12-16，`fix/preview-move`，+0）
+
+**門檻：每一頁所有預覽累計最多移動 22 px（半個按鈕），沒有任何課例外，超過就失敗。** 原因、改法與完整數字見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md) 的〈Linux 的字型〉。
+
+- **問題與依據**：main 的 E2E（GitHub 的 Linux）有 7 頁超過 22 px，最多 54。這是測試環境的字型和 Mac 不同，不是載入順序；用 Linux 的學習者也會遇到。Mac 的 Chromium 與 WebKit 原本就是 0。
+- **做法**：先改版面，讓兩種字型排出一樣的行數（WEB09、WEB11、FE05、FE07、FE09、FE10、FE15、IXD06、MOB08、MOB13 與共用的測試結果清單），再把 718 個預覽重量一次，量法多一種「和 Linux 一樣寬的字型」。教學內容、練習的要求與判定沒有改。
+- **會擋的測試**：`e2e/preview-heights.spec.ts` 的十項從「只記錄」改成判定。Firefox 沒有量高度，仍只記錄；CI 只跑 Chromium。
+- **測試抓得到真正的錯誤**：把 `ui03-x-cart` 的保留高度減 23 px 再建置，測試失敗並指出 UI03；減 22 px 通過。新增的三項（✓✗○ 一樣寬、「重新載入」看得出是按鈕、200% 時「選單」在同一行）在修正前的建置都失敗。
+- **瀏覽器結果**：
+  - `preview-heights.spec.ts`：手機與桌機 Chromium 各 29 項通過；手機與桌機 WebKit、桌機 Firefox 各 28 項通過、1 項略過（讀字型名稱只能用 Chromium）。
+  - 用替代字型開 95 課 × 手機與桌機共 190 頁：位移全部 0 px。
+  - `large-text.spec.ts`：手機與桌機 Chromium、手機 WebKit 各 447 項通過，包含預期失敗的 FE 課。改到的 10 課的練習（`webcode-lessons.spec.ts`）在同樣三種設定各 11 項通過。
+  - **GitHub 的 Linux：還沒有修正後的數字**，由這個分支的 E2E 補上。
+- **完整單元測試**：併入 main `72547156`（446 堂）之後 11,203 項通過、477 項略過、0 失敗。TypeScript 0、ESLint 0 errors、建置通過；`navigation` 與 `preview-isolation` 在手機與桌機 Chromium、手機 WebKit 通過。main 的 P1-44 改了預覽的共用程式，所以用 `pnpm preview-heights --all` 比對過：95 課在三個寬度的高度都沒有變
+- **Mac 上多出的空白**：寬 358 px 以上的預覽每頁最多 22 px；更窄時最多 88 px（MOB08，寬 328），手機頁面放大時最多 158 px。各課的數字在方案文件。
+- **範圍：只量過 Mac 與 GitHub 的 Linux。Windows 與 Android 未驗證；WebKit 是 Playwright 的版本，未在實機驗證。**
+
 ### P1-44：網頁預覽的對外連線（2026-12-16，`fix/preview-network`，從 main `037c47ca`，442 堂，+0）
 
 **可以說的是「測試中頁面讀不到本站資料，試過的 HTTP 送法都擋住了」，不能說「完全不能連線」**：WebRTC 與預先連線仍擋不住，範圍在 KNOWN_ISSUES P1-44。
