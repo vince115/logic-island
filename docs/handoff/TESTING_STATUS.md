@@ -825,6 +825,8 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | E2E（Chromium，含 `large-text` 與必跑的各份） | 1,916 項通過、25 項略過、11 項失敗（見下） |
 | WebKit 桌機與手機尺寸、Firefox 桌機（GEN13～GEN15、DL01～DL12、ML24、ML25） | 各 61 項通過、1 項失敗（DL12，同一個原因，見下；WebKit 不是 Safari） |
 | 修正後重新建置，重跑失敗的項目 | DL 課的 `ml-lessons`（Chromium 桌機與手機）66 項通過；DL12 在 WebKit 兩種尺寸與 Firefox 各 3 項通過；`regional-world` 的兩項各重複 5 次，15 次通過、5 次略過（`:332` 在手機本來就略過）、0 失敗 |
+| 併入 main `60d27a5b`（#258）之後（`c645ce14`） | TypeScript、ESLint、兩份進度報告的 `--check`、建置與 `.next` 的私有題庫掃描都通過；受影響的 19 個測試檔 882 項通過；Chromium：`large-text` 的 DL 課 24 項、`ml-lessons` 的 DL 課 66 項通過，`explorer-hydration`、`exercise-hydration`、`phone-controls`、`navigation`、`lesson-lists` 300 項通過、2 項略過、0 失敗 |
+| `python-deep` 在設定 `CI`、但沒有 PyTorch（或直譯器不存在）時 | 57 項全部失敗，沒有略過；通過的 1 項只檢查課文程式的清單不是空的 |
 | 初始 JavaScript 對照 DL-4a（`8a5a4485`） | 共有的 470 頁大小全部相同；多出的兩頁是 DL11、DL12 |
 | 頁面（靜態輸出） | 1280、375、320 px 沒有水平溢出與主控台訊息，每課四個探索器；降速 6 倍時最慢 26 ms（DL11）與 41 ms（DL12） |
 | DL12 的 PyTorch 程式、DL11 與 DL12 引擎和 PyTorch 的比對 | 待補：以 CI 的 `dl-python` 為準 |
