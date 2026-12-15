@@ -959,7 +959,34 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 - 完整 Vitest、建置與 E2E 由 PR 的 CI 執行；這個 PR 沒有改網站的程式。
 
+### DL-5c（DL17 多頭注意力與位置編碼、DL18 Transformer 架構，批次 130，2026-12-15）
+
+分支 `dl/7-transformer`。完整檢查的版本是 `38d12d0d`（已含 main `b7514e2a`），在隔離副本從頭執行；之後改了 DL15、DL16 各一句課文，併入 main `4d934a14`（#268、#269），再重跑受影響的部分。引擎規格見 [DL5B](../curriculum/DL5B_SEQUENCE_ATTENTION_ENGINE.md) §2.3、§2.7。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest 全部（含科學環境與 Java） | 366 個檔案：11,076 項通過、113 項略過、0 失敗 |
+| 略過的項目 | 其中 103 項需要 PyTorch，本機沒有安裝，由 CI 的 `dl-python` 執行 |
+| 課文數字與練習的常見錯誤值 | `tests/dl17-facts`、`dl18-facts` 用引擎重算 |
+| 建置、`.next` 與靜態輸出的私有題庫掃描 | 成功；乾淨（靜態輸出 2,958 個檔案，最大的區塊 3.31 MiB） |
+| Release preflight | 三個步驟都成功 |
+| E2E（Chromium，含 `large-text` 與必跑的各份） | 1,989 項通過、25 項略過、0 失敗 |
+| WebKit 桌機與手機尺寸、Firefox 桌機（GEN13～GEN15、DL01～DL18、ML24、ML25） | 各 86 項通過（WebKit 不是 Safari） |
+| 頁面（靜態輸出） | 1280、375、320 px 沒有水平溢出與主控台訊息；DL17 三個、DL18 四個探索器；降速 6 倍時最慢都是 27 ms |
+| 初始 JavaScript 對照 main | 共有的 476 頁大小全部相同；多出的兩頁是 DL17、DL18 |
+| 併入 main `4d934a14` 之後（`1b699022`） | TypeScript、ESLint、兩份進度報告的 `--check`、建置與 `.next` 的私有題庫掃描都通過；受影響的 64 個測試檔 1,645 項通過；Chromium：`large-text` 的 DL 課 36 項、`ml-lessons` 的 DL 課 102 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes` 440 項通過、2 項略過、0 失敗；初始 JavaScript 對照 `4d934a14`，共有的 476 頁大小全部相同 |
+| 兩課的 14 支 PyTorch 程式，Transformer 區塊和 `nn.TransformerEncoderLayer`、`nn.TransformerDecoderLayer` 的比對 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；替身的這兩層也是自己寫的。真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
+
+- **推送前又併入 main `b32e08fc`**（#271，只動終端機引擎）：TypeScript、ESLint、進度報告的 `--check` 與 98 個受影響的測試檔（3,545 項）通過；建置與 E2E 沒有重跑，由 PR 的 CI 執行。
+- **課文的說法先試過才寫**（都在替身上，數字見規格 §2.7）：殘差的說法用 12～16 個起點；迷你模型原本的學習率在 16 個起點裡有一個達不到課文的九成五，所以調低，不放寬說法。
+- **引擎的 `**`**：「每個頭並排」的計數用了次方運算子，`ml-engine` 的規則不允許，改成乘法。
+- **DL15、DL16 的小修**（#267 的審查意見）：DL16 的「softmax 很平」改成「已經飽和」；DL15 的「和亂猜差不了多少」改成檢查能證明的「還不到八成」。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+
 ### DL-5b（DL15 循環神經網路、DL16 注意力機制，批次 129，2026-12-15）
+
+**正式站**（2026-12-15，`b7514e2a`，Chromium，1280 與 375 px）：DL15、DL16 都回應 200，沒有橫向溢出、主控台訊息或缺檔。每課三個探索器，控制項操作後畫面都會更新，「恢復預設設定」都回到起點。真正的 PyTorch：`dl-python` 在 PR 與合併後的 main 各跑一次，兩次都是 89 項通過（194 秒，AMD EPYC 9V74；246 秒，Intel Xeon Platinum 8573C）。沒有測：練習題作答、真機、Safari、螢幕報讀軟體。
 
 分支 `dl/6-sequence`。完整檢查的版本是 `c2042753`，在隔離副本從頭執行；之後併入 #266 的內容修正與 main `bf7f6bb7`（#262），再重跑受影響的部分。引擎規格見 [DL5B](../curriculum/DL5B_SEQUENCE_ATTENTION_ENGINE.md)。
 
