@@ -329,6 +329,16 @@ describe('the lessons\' programs', () => {
     expect(await installed(here).run(state)).toBe(runPythonProgram(state, { python: python! }));
     expect(await installed(other).run(state)).toBe(runPythonProgram(state, { python: python!, ...OTHER }));
   }, 60_000);
+  deep('leave torch as they found it for the next: the seed, the numbers drawn, the default dtype, the threads, the modes', async () => {
+    const state = 'import torch\nprint(torch.initial_seed(), torch.get_rng_state().sum().item(), torch.get_default_dtype(), torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), hasattr(torch, "left"), torch.rand(3).tolist())';
+    const before = await installed(here).run(state);
+    expect(await installed(here).run(`import torch
+torch.manual_seed(5); torch.rand(4)
+torch.set_default_dtype(torch.float64); torch.set_num_threads(2); torch.use_deterministic_algorithms(True); torch.set_grad_enabled(False)
+torch.left = 1
+${state}`)).not.toBe(before);
+    expect(await installed(here).run(state)).toBe(before);
+  }, 60_000);
   // The fork may save time and nothing else. This one trains, draws its batches at random and prints three decimals.
   deep('print the same when they are started by themselves, as a learner starts them', async () => {
     const { code } = programs.find(p => p.at === 'DL09 dl09-e-full')!;
