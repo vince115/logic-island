@@ -2,6 +2,8 @@
 
 > 2026-12-15，Project Coordinator。基準：main `97e6c246`（426／520）。課程清單、先修與藍圖活動取自產生的 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md)〈各課程〉；不新增 520 堂以外的課程。
 >
+> **2026-12-15 更正（D-27，方案 A）**：原本的段落 E 排到 OPS20，漏看了 OPS15 必須先有 LLM20，而 LLM20 不在這次範圍。OPS 依編號發布，所以 OPS15–OPS20 都會卡住，原路線最多只到 462 堂。使用者批准以 **LLM04–LLM09 取代 OPS15–OPS20**；OPS15 的先修、課程總數與順序都不變，OPS15–OPS20 移到 90% 之後。§2 是更正後的路線；§1 與 §3 的清單仍是 `97e6c246` 當時的 94 堂，供查先修與活動。進度看 [PROJECT-STATUS](PROJECT-STATUS.md) §2。
+>
 > 規則：同一島依編號發布（「編號即位置」）。所以一堂課被擋住時，同島後面的課也一起等。
 
 ## 1. 剩下 94 堂的分類
@@ -18,14 +20,15 @@
 
 | 活動 | 使用的課（剩下的） | 建議負責 |
 |---|---|---|
-| pipeline-diagram | DL10、DL21、OPS05、OPS09–OPS12、LLM19、GEN18 | SA（平台與共用引擎） |
-| eval-dashboard | LLM20、LLM24、GEN17、AG20、AG21、OPS15 | SA |
-| cost-calculator | LLM06、LLM23、AG23、OPS16 | SA |
-| decision-simulation、case-study-board | OPS17、OPS18、GEN19（可先評估 case-analysis 能否承接，如 CLD 的做法） | SA |
+| pipeline-diagram | DL10、DL21、OPS05、OPS09–OPS12、LLM19、GEN18 | SA；90% 之前要有（OPS09–OPS12） |
+| eval-dashboard | LLM20、LLM24、GEN17、AG20、AG21、OPS15 | 90% 之後 |
+| cost-calculator | LLM06、LLM23、AG23、OPS16、CLD13 | SA；90% 之前要有（LLM06）。和 CLD13 共用，先評估 case-analysis 能否承接 |
+| decision-simulation、case-study-board | OPS17、OPS18、GEN19（可先評估 case-analysis 能否承接，如 CLD 的做法） | 90% 之後 |
 | conv-visualizer | DL13、DL23 | ML |
-| attention-explorer | DL16、DL17、LLM04、LLM22（GEN-4 已有 attention 探索器，先評估重用） | ML |
+| attention-explorer | DL16、DL17、LLM04、LLM22（GEN-4 已有 attention 探索器，先評估重用） | ML；LLM04 的需要由 SA 線提出 |
 | sequence-model | GEN15、DL15、DL20 | ML（GEN-6 先做，DL15 前要有） |
-| prompt-lab、rag-explorer、guardrail-sim、tool-call-trace | LLM07–LLM18、AG | 90% 之後 |
+| prompt-lab | LLM08–LLM10、LLM12、AG02 | SA；90% 之前只做 LLM08、LLM09 用到的 |
+| rag-explorer、guardrail-sim、tool-call-trace | LLM13–LLM18、AG | 90% 之後 |
 | agent-workflow、memory-inspector、multi-agent-board | AG | 90% 之後 |
 
 `deployment-simulator`、`monitoring-dashboard` 已在 devops-explorer（CICD 島），OPS06–OPS08、OPS13、OPS14、OPS19 與 DL24 先評估重用。
@@ -38,11 +41,13 @@
 | B | CLD11–CLD15（CLD-5、CLD-6），完成後 SYS 89／89 做區域結案驗收 | 5 | 433 | UX（品質修正之後） | E43、RTO 欄位 |
 | C | DL08–DL25，分 5–6 批 | 18 | 451 | ML | DL-0b（dl-python）；DL15 前要有 sequence-model |
 | D | GEN15（GEN-6） | 1 | 452 | ML | sequence-model |
-| E | OPS05–OPS20，分 4–5 批 | 16 | 468 | SA（TERMINAL-LAZY 之後轉 AI 共用引擎） | DL08 已發布；pipeline-diagram、eval-dashboard、cost-calculator、decision-simulation |
+| E | OPS05–OPS14，分 3–4 批 | 10 | 462 | SA（TERMINAL-LAZY 之後轉 AI 共用引擎） | DL08 已發布；pipeline-diagram |
+| F | LLM04–LLM09（D-27） | 6 | 468 | SA（段落 E 之後；規格、教材與測試可以提前準備） | **DL18 已發布**；attention-explorer（DL16、DL17 做）、cost-calculator、prompt-lab |
 
 - **平行**：B 與 C 互不依賴，可同時做；E 的引擎（pipeline-diagram 等）可以在 DL08 發布前先開發，課程在 DL08 之後才能依序發布。
-- **最大風險**：C 是關鍵路徑，DL-0b 延誤會同時延誤 C 與 E。若 C 或 E 延誤，可提早做 LLM04 起（需要 DL18）作為後備，但那時新引擎也要先完成。
-- **之後**：LLM04–LLM25、GEN16–GEN20、AG01–AG25（52 堂）屬於 90% 之後，依 D-25 由 AI 課程線 B 接手。
+- **最大風險**：C 是關鍵路徑，DL18 延誤會同時延誤 C 與 F。F 的準備工作不得延誤 E。
+- **F 的先修核對**（`src/content/curriculum` 的先修）：LLM04 需要 LLM03、DL18；LLM05 需要 LLM04；LLM06、LLM08 需要 LLM05；LLM07 需要 LLM02；LLM09 需要 LLM01、CN14。除了 DL18 與同段的課，其他都已發布。LLM09 不呼叫真實付費 API，用錄好的回應。不新增第四條長期工作線。
+- **之後**：LLM10–LLM25、GEN16–GEN20、AG01–AG25、OPS15–OPS20（52 堂）屬於 90% 之後，依 D-25 由 AI 課程線 B 接手。
 - 工作線配置與順序寫在 DEVELOPMENT-QUEUE §2；每個 PR 照常走 gates、合併與正式站檢查。
 
 ## 3. 94 堂明細
@@ -132,7 +137,7 @@
 | OPS12 | 持續訓練與再訓練 | OPS09、OPS10、OPS11 | pipeline-diagram | 3 新共用引擎 | 依序在 OPS05 之後，OPS05 需要 DL08；新活動 pipeline-diagram |
 | OPS13 | AI 系統可觀測性 | OPS02 | monitoring-dashboard | 3 新共用引擎 | 依序在 OPS05 之後，OPS05 需要 DL08；沿用 devops-explorer 的 monitoring-dashboard |
 | OPS14 | 資料漂移與品質監控 | OPS13 | monitoring-dashboard | 3 新共用引擎 | 依序在 OPS05 之後，OPS05 需要 DL08；沿用 devops-explorer 的 monitoring-dashboard |
-| OPS15 | 上線後評估管線 | OPS13、LLM20 | eval-dashboard | 3 新共用引擎 | 依序在 OPS05 之後，OPS05 需要 DL08；新活動 eval-dashboard |
+| OPS15 | 上線後評估管線 | OPS13、LLM20 | eval-dashboard | 3 新共用引擎 | **需要 LLM20**，所以 OPS15–OPS20 都在 90% 之後（D-27）；新活動 eval-dashboard |
 | OPS16 | AI 成本最佳化 | OPS03 | cost-calculator | 3 新共用引擎 | 依序在 OPS05 之後，OPS05 需要 DL08；新活動 cost-calculator |
 | OPS17 | AI 系統安全與法規遵循 | OPS11、CN18 | case-study-board | 3 新共用引擎 | 依序在 OPS05 之後，OPS05 需要 DL08；新活動 case-study-board |
 | OPS18 | AI 系統事故應變 | OPS06、OPS13 | decision-simulation | 3 新共用引擎 | 依序在 OPS05 之後，OPS05 需要 DL08；新活動 decision-simulation |
