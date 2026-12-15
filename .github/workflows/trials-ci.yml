@@ -342,7 +342,7 @@ jobs:
       - name: What it took
         if: always()
         run: |
-          (echo "pip cache hit: ${{ steps.python.outputs.cache-hit }}"; du -sm "$(pip cache dir)" "$RUNNER_TEMP/deep" 2>/dev/null | awk '{ printf "%s MiB  %s\n", $1, $2 }'; awk 'NR == 1 { first = low = $1 } $1 < low { low = $1 } END { if (NR) printf "free memory before the install %d MiB, at least %d MiB after: %d MiB used at most (%d samples)\n", first / 1024, low / 1024, (first - low) / 1024, NR }' "$RUNNER_TEMP/free-memory") || true
+          (echo "pip cache hit: ${{ steps.python.outputs.cache-hit }}"; grep -m1 "model name" /proc/cpuinfo; du -sm "$(pip cache dir)" "$RUNNER_TEMP/deep" 2>/dev/null | awk '{ printf "%s MiB  %s\n", $1, $2 }'; awk 'NR == 1 { first = low = $1 } $1 < low { low = $1 } END { if (NR) printf "free memory before the install %d MiB, at least %d MiB after: %d MiB used at most (%d samples)\n", first / 1024, low / 1024, (first - low) / 1024, NR }' "$RUNNER_TEMP/free-memory") || true
 
   # GOV-01: fails closed. It runs after every job whatever became of it, and passes only when each one succeeded.
   gates:
