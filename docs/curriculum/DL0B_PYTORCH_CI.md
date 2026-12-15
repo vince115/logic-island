@@ -35,7 +35,7 @@
 | `gates` | 加進 `needs` 與 `scripts/ci/gates.mjs` 的 `REQUIRED`。`tests/ci-gates.test.ts` 在兩邊不一致時會失敗；失敗、取消、略過、沒有結果都不通過 |
 | 部署 | `deploy.yml` 不安裝 Python；`package.json` 與 build 都不碰它。`tests/python-environment.test.tsx` 現有的規則會延伸到新的環境 |
 
-課程用 `pythonEnvironment: 'deep'` 宣告，從 DL08 的 PR 開始：這個 PR 不改 `src/`，所以網站的 bundle 一個位元組都不變（`tests/deep-environment.test.ts` 檢查 `src/` 的環境清單還沒有它、部署工作不安裝 Python、`package.json` 沒有相關相依）。在那之前任何課程 `import torch` 都會被擋下，因為 `science` 沒有 torch。
+課程用 `pythonEnvironment: 'deep'` 宣告，從 DL08 的 PR 開始。第一個 PR 不改 `src/`，所以網站的 bundle 一個位元組都不變（`tests/deep-environment.test.ts` 檢查部署工作不安裝 Python、`package.json` 沒有相關相依）。DL08 的 PR 起，只有 `python-environments.ts` 的 `lessons` 列出的課能宣告它；`science` 的課 `import torch` 仍然會被擋下。課程的程式由 `tests/python-deep.test.ts` 最後一段執行：輸出逐字比對、檢查、兩個 hash 種子，以及限制 CPU 指令集再跑一次。
 
 ## 3. 第一個 PR 驗證什麼
 

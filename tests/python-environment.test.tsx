@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PythonEnvironmentNotice, PythonExampleLabel, PythonExerciseNotice } from '@/components/curriculum/python-environment';
 import { curriculum, lessons } from '@/content/curriculum';
-import { installCommand, PYTHON_ENVIRONMENT_IDS, PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
+import { installCommands, PYTHON_ENVIRONMENT_IDS, PYTHON_ENVIRONMENTS } from '@/content/curriculum/python-environments';
 import { validateCurriculum, type LessonMeta } from '@/content/curriculum/schema';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { PYTHON_ZEROS } from './support/python-zeros';
@@ -20,7 +20,8 @@ const root = join(__dirname, '..');
 /** What the ml-python job runs, four at a time (docs/curriculum/ML1C_PYTHON_CI_TIME.md). */
 const PART_FILES = Array.from({ length: PROGRAM_PARTS }, (_, i) => `tests/python-programs-${i + 1}.test.ts`), SCIENCE_FILES = ['tests/python-science.test.ts', ...PART_FILES];
 
-describe.each(PYTHON_ENVIRONMENT_IDS)('the %s environment', id => {
+// The deep environment's two locks are read in tests/deep-environment.test.ts.
+describe.each(['science'] as const)('the %s environment', id => {
   const lock = readLock(id), versions = lockedVersions(lock), environment = PYTHON_ENVIRONMENTS[id];
   it('locks every package to one version and every file to a hash', () => {
     const entries = lock.split('\n').filter(l => l && !/^\s*#/.test(l) && !/^\s+--hash=/.test(l));
@@ -46,20 +47,23 @@ describe.each(PYTHON_ENVIRONMENT_IDS)('the %s environment', id => {
     expect(names).not.toMatch(/pyodide|numpy|pandas|scikit/i);
     expect(Object.values(pkg.scripts).join(' ')).not.toMatch(/python|pip /);
   });
+});
+
+describe.each(PYTHON_ENVIRONMENT_IDS)('the lessons of the %s environment', id => {
   it('every program of its lessons imports only that, and would print the same tomorrow', () => {
     const stdlib = standardLibrary();
     if (!stdlib) return;
     for (const p of environmentPrograms(id)) expect(programProblems(p.code, id, stdlib), p.at).toEqual([]);
   });
   it('every example of its lessons has checks, and no check is left over', () => {
-    const examples = environmentPrograms(id).filter(p => p.example).map(p => p.at);
-    expect(Object.keys(PYTHON_CHECKS).filter(k => !examples.includes(k))).toEqual([]);
+    const examples = environmentPrograms(id).filter(p => p.example).map(p => p.at), everywhere = PYTHON_ENVIRONMENT_IDS.flatMap(environmentPrograms).filter(p => p.example).map(p => p.at);
+    expect(Object.keys(PYTHON_CHECKS).filter(k => !everywhere.includes(k))).toEqual([]);
     for (const at of examples) expect(PYTHON_CHECKS[at] ?? '', at).toMatch(/^\s*assert /m);
   });
   it('no output of its lessons has a negative zero, and every zero that is allowed has a program and a reason', () => {
-    const programs = environmentPrograms(id);
+    const programs = environmentPrograms(id), everywhere = PYTHON_ENVIRONMENT_IDS.flatMap(environmentPrograms);
     for (const p of programs) for (const r of p.runs) expect(negativeZeros(r.output ?? ''), p.at).toEqual([]);
-    expect(Object.keys(PYTHON_ZEROS).filter(k => !programs.some(p => p.at === k))).toEqual([]);
+    expect(Object.keys(PYTHON_ZEROS).filter(k => !everywhere.some(p => p.at === k))).toEqual([]);
     for (const [at, zeros] of Object.entries(PYTHON_ZEROS)) for (const why of Object.values(zeros)) expect(why.length, at).toBeGreaterThan(10);
   });
 });
@@ -74,6 +78,13 @@ describe('the static checks', () => {
     expect(programProblems('import numpy as np\nrng = np.random.default_rng(7)', 'science', stdlib)).toEqual([]);
     expect(programProblems('import numpy as np\nnp.random.seed(0)\nrng = np.random.default_rng()', 'science', stdlib)).toHaveLength(2);
     expect(programProblems('from sklearn.datasets import fetch_openml\nX = fetch_openml("x")', 'science', stdlib)).toEqual(['a dataset from the network']);
+    expect(programProblems('import torch\nfrom torch import nn', 'deep', stdlib)).toEqual([]);
+    expect(programProblems('import pandas', 'deep', stdlib)).toEqual(['imports pandas, which the deep environment does not offer']);
+    for (const line of ['x = torch.randn(3)', 'x = torch.randperm(3)', 'net = torch.nn.Linear(2, 1)']) {
+      expect(programProblems(`import torch\n${line}`, 'deep', stdlib), line).toEqual(['PyTorch\'s random state without torch.manual_seed(seed)']);
+      expect(programProblems(`import torch\ntorch.manual_seed(1)\n${line}`, 'deep', stdlib), line).toEqual([]);
+    }
+    expect(programProblems('import torch\nx = torch.zeros(2).to("cuda")', 'deep', stdlib)).toEqual(['a GPU, which CI does not have']);
   });
 });
 
@@ -88,6 +99,7 @@ describe('a lesson that names an environment', () => {
   const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, contents: {}, lessons: lessons.map(l => l.lessonId === 'AIF04' ? { ...l, ...patch } : l) }).filter(p => p.startsWith('AIF04')).join('\n');
   it('is a python-code lesson, and the environment exists', () => {
     expect(swap({ pythonEnvironment: 'science' })).not.toMatch(/environment/);
+    expect(swap({ pythonEnvironment: 'deep' })).toMatch(/AIF04: is not one of the lessons of the deep environment/);
     expect(swap({ pythonEnvironment: 'torch' as never })).toMatch(/AIF04: unknown Python environment torch/);
     expect(swap({ pythonEnvironment: 'science', capabilities: ['terminal'], supportedLanguages: [] })).toMatch(/AIF04: only a python-code lesson names a Python environment/);
   });
@@ -98,8 +110,12 @@ describe('a lesson that names an environment', () => {
   });
   it('tells the four kinds apart: the browser, the examples, what CI ran, the learner\'s own computer', () => {
     const page = renderToStaticMarkup(<><PythonEnvironmentNotice id="science"/><PythonExampleLabel id="science"/><PythonExerciseNotice id="science"/></>);
-    for (const words of ['瀏覽器互動', 'Python 範例', 'CI 驗證', '本機練習', '這個網站不能執行 Python', installCommand('science')]) expect(page).toContain(words);
-    expect(installCommand('science')).toBe('python -m pip install numpy==2.5.5 pandas==3.1.1 scikit-learn==1.9.1');
+    for (const words of ['瀏覽器互動', 'Python 範例', 'CI 驗證', '本機練習', '這個網站不能執行 Python', ...installCommands('science')]) expect(page).toContain(words);
+    expect(installCommands('science')).toEqual(['python -m pip install numpy==2.5.5 pandas==3.1.1 scikit-learn==1.9.1']);
+    // PyTorch for the processor alone comes from its own index, so it is a command of its own.
+    expect(installCommands('deep')).toEqual(['python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu', 'python -m pip install numpy==2.5.5']);
+    const deep = renderToStaticMarkup(<><PythonExampleLabel id="deep"/><PythonExerciseNotice id="deep"/></>);
+    for (const words of ['PyTorch 2.15.0、NumPy 2.5.5', ...installCommands('deep').map(c => `<code>${c}</code>`)]) expect(deep).toContain(words);
   });
 });
 
