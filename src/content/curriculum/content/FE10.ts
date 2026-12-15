@@ -173,7 +173,7 @@ export default function BooksLayout({ children }: { children: React.ReactNode })
           <Link href="/books">全部</Link>｜<Link href="/books/novels">小說</Link>｜<Link href="/books/travel">旅行</Link>
         </nav>
         <label>
-          購書筆記 <input id="note" />
+          購書筆記 <input id="note" size={16} />
         </label>
       </aside>
       {children}

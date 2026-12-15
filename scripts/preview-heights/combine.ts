@@ -1,10 +1,10 @@
 import type { PreviewHeight } from '@/lib/webcode/preview-heights';
-import type { HeightsFile } from './marks';
+import { HALF_A_BUTTON, type HeightsFile } from './marks';
 import type { Engine, Measured } from './measure';
 
-/** Further apart than half of a 44 px button: look at the preview before taking the taller of the two. */
-const APART = 22;
-const ENGINE_NAMES: readonly Engine[] = ['chromium', 'webkit'];
+/** Further apart than half of a button: look at the preview before taking the taller of the two. */
+const APART = HALF_A_BUTTON;
+const ENGINE_NAMES: readonly Engine[] = ['chromium', 'webkit', 'linux'];
 /**
  * A frame drawn smaller is laid out at its own width, so in one browser it is as tall at every width of its place; WebKit
  * on a computer's window rounds it 1 to 2 px differently. More than that is a fault to find, not a height to keep: a frame
@@ -13,7 +13,7 @@ const ENGINE_NAMES: readonly Engine[] = ['chromium', 'webkit'];
  */
 const FRAME_SAME = 2;
 
-/** One height per width, the taller of the two browsers: room left over moves nothing, too little does. */
+/** One height per width, the tallest of the three: room left over moves nothing, too little does. */
 export function combine(rows: readonly Measured[], widths: readonly number[]): Record<string, PreviewHeight> {
   const at = new Map(rows.map(r => [`${r.id} ${r.engine} ${r.width}`, r])), out: Record<string, PreviewHeight> = {};
   for (const id of new Set(rows.map(r => r.id))) {
@@ -42,6 +42,22 @@ export function engineDifferences(rows: readonly Measured[]) {
     if (w && Math.abs(all(c) - all(w)) > APART) apart.set(c.id, [...apart.get(c.id) ?? [], { width: c.width, chromium: all(c), webkit: all(w) }]);
   }
   return [...apart].map(([id, widths]) => ({ id, most: Math.max(...widths.map(w => Math.abs(w.chromium - w.webkit))), widths: widths.toSorted((a, b) => a.width - b.width) }))
+    .sort((a, b) => b.most - a.most);
+}
+
+/**
+ * The previews that the fonts of Linux make taller than this computer's do, by more than half a button: the furthest first.
+ * The room is kept, but a Mac's reader sees it as a blank, and a system with other fonts may need more. So the lesson's
+ * layout comes first: a text field without a width, or a column that a long word only just fits (docs/planning/CLICK_LOST_B_PLAN.md).
+ */
+export function fontDifferences(rows: readonly Measured[]) {
+  const all = (r?: Measured) => r ? r.height + (r.drawn?.[0] ?? 0) : 0, at = new Map(rows.map(r => [`${r.id} ${r.engine} ${r.width}`, r]));
+  const apart = new Map<string, { width: number; here: number; linux: number }[]>();
+  for (const l of rows.filter(r => r.engine === 'linux')) {
+    const here = Math.max(...(['chromium', 'webkit'] as const).map(e => all(at.get(`${l.id} ${e} ${l.width}`))));
+    if (all(l) - here > APART) apart.set(l.id, [...apart.get(l.id) ?? [], { width: l.width, here, linux: all(l) }]);
+  }
+  return [...apart].map(([id, widths]) => ({ id, most: Math.max(...widths.map(w => w.linux - w.here)), widths: widths.toSorted((a, b) => a.width - b.width) }))
     .sort((a, b) => b.most - a.most);
 }
 

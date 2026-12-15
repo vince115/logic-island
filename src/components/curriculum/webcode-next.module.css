@@ -8,10 +8,12 @@
 .address { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .address label { font-weight: 650; }
 .address input { flex: 1 1 12em; min-width: 0; font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: inherit; }
+.address button { min-height: 36px; padding: 2px 12px; cursor: pointer; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--panel); color: var(--text); font-size: var(--text-sm); }
+.address button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .status { font-variant-numeric: tabular-nums; }
 .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .route { display: grid; gap: 2px; min-width: 0; }
 .symbol { display: inline-block; min-width: 1.4em; font-weight: 700; }
 .paths { margin: 0; padding: 0 0 0 1.6em; list-style: none; }
 .errors li { color: var(--cur-bad); }
-@media (max-width: 760px) { .address input { font-size: 16px; } }
+@media (max-width: 760px) { .address input { font-size: 16px; } .address button { min-height: 44px; } }
