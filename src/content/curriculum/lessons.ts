@@ -735,8 +735,8 @@ export const CLD_SHAPES: Readonly<Record<string, CloudShape>> = {
   CLD14: { blueprint: 'decision-simulation', activity: 'architecture-diagram', capabilities: ['architecture-diagram'], visualization: 'none', stages: ['RTO'] },
   CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43'] },
 };
-/** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: E41 (CLD-2) and E42 (CLD-4); E43 and the restore simulation's RTO field come with CLD-5 and CLD-6. */
-export const CLOUD_STAGES_BUILT: readonly string[] = ['E41', 'E42'];
+/** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: E41 (CLD-2), E42 (CLD-4) and E43 (CLD-5); the restore simulation's RTO field comes with CLD-6. */
+export const CLOUD_STAGES_BUILT: readonly string[] = ['E41', 'E42', 'E43'];
 const CLOUD_STAGE = /^(E4[1-3]|RTO)$/;
 export function cloudFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);

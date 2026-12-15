@@ -7,6 +7,9 @@ import type { TerminalFile, TerminalMachine, TerminalPackages, TerminalProcess, 
 import type { ShellProfile } from './shell';
 import { allocateIp, attachIp, createVm, importKey, stopVm, terminateVm } from './egret-account';
 import { userDataProblem } from './egret';
+import { parseTime } from './clock';
+import { isStateAddress, STATE_SERVER, type StateServer } from './tf-remote';
+import { idOf, parseState, TERRAFORM_VERSION } from './tf-state';
 import {
   DEFAULT_DISK, DEFAULT_IMAGES, DEFAULT_REGION, DEFAULT_TYPES, KEY_NAME, MAX_DISK, MIN_DISK, NAME,
   type CloudImage, type CloudState, type CloudType,
@@ -44,7 +47,11 @@ export interface TerminalCloud {
   vms?: TerminalCloudVm[];
   /** Static IPs, allocated in order (198.51.100.20, .21 …); vm: attached to that seeded VM. */
   addresses?: { vm?: string }[];
+  /** E43: the state server https://state.shirasagi.example/ — its user name and (made-up, FAKE-…) password, and what it has at the start. */
+  states?: { username?: string; password?: string; at: TerminalState[] };
 }
+/** A path on the state server: the state there (a state file's text), and a lock that somebody holds (created: UTC). */
+export interface TerminalState { path: string; state?: string; lock?: { operation: string; who: string; created: string; id?: string; info?: string; version?: string } }
 
 const MIRROR = { name: 'egret-mirror', url: 'http://mirror.egret-north-1.example/ubuntu', suite: 'noble', components: ['main', 'universe'] };
 /** nginx's package: the files an E14 machine has for it (expandWeb), but the enable link (Debian's postinst makes it). */
@@ -96,13 +103,14 @@ const keyText = (state: FsState, k: string) => k.startsWith('/') ? state.nodes.g
  * The machine's state with its account: the template (built by the caller from templateRemote and templatePackages),
  * then the seeded key pairs, VMs and static IPs through the same operations egret uses.
  */
-export function cloudState(m: TerminalMachine, state: FsState, template: FsState, profile: ShellProfile): FsState {
+export function cloudState(m: TerminalMachine, state: FsState, template: FsState, profile: ShellProfile, tfState = false): FsState {
   const c = m.cloud;
-  if (!c || cloudProblems(m, true).length) return state;
+  if (!c || cloudProblems(m, true, tfState).length) return state;
   const region = c.region ?? DEFAULT_REGION;
   const account: CloudState = {
     account: c.account, region, zone: c.zone ?? `${region}a`, types: c.types ?? DEFAULT_TYPES, images: c.images?.map(imageOf) ?? DEFAULT_IMAGES,
     keys: [], vms: [], disks: [], addresses: [], counters: { vm: 0, disk: 0, publicIp: 0, staticIp: 0 }, template,
+    ...c.states ? { states: serverStates(c.states) } : {},
   };
   let s: FsState = { ...state, cloud: account };
   const step = (r: { state: FsState } | { error: string }) => { if ('state' in r) s = r.state; };
@@ -127,10 +135,37 @@ export function cloudState(m: TerminalMachine, state: FsState, template: FsState
   return s;
 }
 
+/** E43: what the state server has when the lesson starts. */
+function serverStates({ username, password, at }: NonNullable<TerminalCloud['states']>): StateServer {
+  return {
+    ...username !== undefined ? { username, password } : {},
+    at: at.map(({ path, state, lock }) => ({
+      address: STATE_SERVER + path, ...state !== undefined ? { text: state } : {},
+      ...lock ? { lock: { id: lock.id ?? idOf(`lesson/${path}/${lock.who}/${lock.created}`), operation: lock.operation, who: lock.who, version: lock.version ?? TERRAFORM_VERSION, created: parseTime(lock.created)!, info: lock.info ?? '' } } : {},
+    })),
+  };
+}
+const OPERATIONS = ['OperationTypePlan', 'OperationTypeApply', 'OperationTypeInvalid', 'state-mv', 'state-rm', 'migration source state', 'migration destination state'];
+function stateProblems(c: NonNullable<TerminalCloud['states']>): string[] {
+  const problems: string[] = [];
+  if ((c.username === undefined) !== (c.password === undefined) || (c.username !== undefined && !/^[a-z][a-z0-9-]{0,30}$/.test(c.username))) problems.push('states: username and password come together, and the name has lowercase letters, digits and hyphens');
+  if (c.password !== undefined && !/^FAKE-[\x21-\x7e]{1,60}$/.test(c.password)) problems.push('states: the password is made up and starts with FAKE-');
+  if (!Array.isArray(c.at) || c.at.length > 8) return [...problems, 'states: at is a list of at most 8 states'];
+  if (new Set(c.at.map(x => x.path)).size !== c.at.length) problems.push('states: paths must be unique');
+  for (const { path, state, lock } of c.at) {
+    const at = `states ${String(path)}`;
+    if (typeof path !== 'string' || !isStateAddress(STATE_SERVER + path)) problems.push(`${at}: path is like lighthouse/dev (lowercase names, not a lock)`);
+    if (state !== undefined && (typeof state !== 'string' || !state || 'error' in parseState(state, path))) problems.push(`${at}: state is the text of a state file (format version 4)`);
+    if (lock !== undefined && (!OPERATIONS.includes(lock.operation) || !/^[\w.-]+@[\w.-]+$/.test(lock.who) || !/ \d\d:\d\d:\d\d$/.test(lock.created) || parseTime(lock.created) === undefined
+      || (lock.id !== undefined && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(lock.id)) || (lock.version !== undefined && !/^\d+\.\d+\.\d+$/.test(lock.version)) || (lock.info !== undefined && !LINE(lock.info)))) problems.push(`${at}: lock needs one of Terraform's operations (${OPERATIONS.slice(0, 2).join(', ')} …), who (user@host) and created (YYYY-MM-DD HH:MM:SS)`);
+  }
+  return problems;
+}
+
 const LINE = (t: unknown, max = 200) => typeof t === 'string' && t.length >= 1 && t.length <= max && !t.includes('\n');
 const ZONE = /^[a-z][a-z0-9-]{0,30}[a-z0-9]$/;
-/** E41: the problems of a machine's cloud data (cloud: whether its profile has engine stage E41). */
-export function cloudProblems(m: TerminalMachine, cloud: boolean): string[] {
+/** E41: the problems of a machine's cloud data (cloud, tfState: whether its profile has engine stages E41 and E43). */
+export function cloudProblems(m: TerminalMachine, cloud: boolean, tfState = false): string[] {
   const c = m.cloud;
   if (c === undefined) return [];
   if (!cloud) return ['cloud needs the cloud profile (engine stage E41)'];
@@ -174,6 +209,7 @@ export function cloudProblems(m: TerminalMachine, cloud: boolean): string[] {
   const attached = addresses.flatMap(a => a.vm === undefined ? [] : [a.vm]);
   unique('attached VM', attached);
   for (const name of attached) if (!live.includes(name)) fail(`a static IP is attached to ${name}, which is not a running or stopped seeded VM`);
+  if (c.states !== undefined) (tfState ? stateProblems(c.states) : ['states needs the tf-state profile (engine stage E43)']).forEach(fail);
   return problems;
 }
 

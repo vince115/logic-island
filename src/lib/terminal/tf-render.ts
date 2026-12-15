@@ -143,5 +143,5 @@ export function boxLines(d: Diag, c?: Pick<Config, 'files' | 'bodies'>): string[
     if (d.values?.length) out.push('    ├────────────────', ...d.values.map(v => `    │ ${v}`));
   }
   out.push('', ...d.detail ? wrap(d.detail, WIDTH - 3) : []);
-  return ['╷', ...out.map(l => `│ ${l}`), '╵'];
+  return ['╷', ...out.flatMap(l => l.split('\n')).map(l => `│ ${l}`), '╵'];
 }

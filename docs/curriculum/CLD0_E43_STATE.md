@@ -1,6 +1,6 @@
 # CLD-5 引擎階段 E43：`tf-state` profile（遠端 state、鎖定、本機模組、`import`、`state` 子指令、`sensitive`）
 
-> 2026-12-15，**規格已核准，E43a 已實作，E43b 尚未**（coordinator 轉達使用者的決定與補充，見 §8）。E43a 是本機模組、`state` 子指令、`import` 與 `sensitive`；E43b 是遠端 state、搬移、鎖定與 `force-unlock`。給 CLD11（之後 CLD15）的終端機階段，在 E42（[CLD0_E42_TERRAFORM](CLD0_E42_TERRAFORM.md)）之上。輸出、錯誤訊息與結束狀態比照 hashicorp/terraform **v1.17.3**：出處在 §9，刻意的偏差在 §10。
+> 2026-12-15，**規格已核准，E43a 與 E43b 都已實作**（coordinator 轉達使用者的決定與補充，見 §8）。E43a 是本機模組、`state` 子指令、`import` 與 `sensitive`；E43b 是遠端 state、搬移、鎖定與 `force-unlock`。給 CLD11（之後 CLD15）的終端機階段，在 E42（[CLD0_E42_TERRAFORM](CLD0_E42_TERRAFORM.md)）之上。輸出、錯誤訊息與結束狀態比照 hashicorp/terraform **v1.17.3**：出處在 §9，刻意的偏差在 §10。
 
 ## 1. 要教得出來的事
 
@@ -48,6 +48,9 @@
 
 - 虛構的 `https://state.shirasagi.example/…`，資料放在模擬的白鷺雲帳號裡（`cloud.states`）：每個位址一份 state 文字、目前的鎖，以及需要的帳號密碼。課程的機器可以預先放好 state 與鎖。
 - 真實的 `http` backend 只有在設定了 `lock_address` 時才會鎖定，**沒有設定就不鎖，也沒有提示**。模擬環境照做，這是課文要講的陷阱。
+- **只設定 `lock_address`、沒有設定 `unlock_address`，鎖會留著**：指令成功，也沒有提示，下一個指令卻被自己上一次的鎖擋下。`force-unlock` 在這種設定下也印出成功，鎖還在。
+- **伺服器不替你檢查鎖**：鎖只是另一個位址上的記錄，沒有設定鎖定的人（或用 `-lock=false` 的人）照樣寫得進去。這是「同事沒設定鎖，我設定了也沒用」的原因。
+- 伺服器的回應：沒有帳號是 `HTTP remote state endpoint requires auth`，密碼錯誤是 `HTTP remote state endpoint invalid auth`；上鎖或解鎖的位址不是 `…/lock` 是 `Unexpected HTTP response code 404`；解開不存在的鎖是 409。任何路徑都能放 state，第一次寫入時建立。用 `curl` 連不到這台主機：看內容用 `terraform state pull`。
 - 密碼建議放在 `TF_HTTP_PASSWORD`。寫進 `.tf` 也能用，和真實工具相同；課文說明它會跟著進 Git，也會寫進 `.terraform/terraform.tfstate`。
 - 會鎖的：`plan`、`apply`、`destroy`、`import`、`state mv`、`state rm`、搬移 state 的 `init`。不鎖的：`state list`、`state pull`、`output`、`show`、`validate`。
 - 鎖不會自己解開。機器預先放好的鎖代表別人的工作，內容（`Who`、`Operation`、`Created`）就是判斷的依據；練習再附上 CI 的記錄檔，讓學習者分辨「已經取消的工作留下的鎖」與「還在執行的工作」。
@@ -56,10 +59,16 @@
   2. 那個工作是不是還在執行（CI 的記錄檔、問本人）。鎖很久了不代表沒有人在用。
   3. 解錯的後果：兩個人同時寫 state，後寫的蓋掉先寫的，帳號裡的資源從此沒有記錄。
 - 兩題配成一對：一題的鎖是取消的工作留下的，可以解；**另一題的工作還在執行，正確答案是不解**，等它完成再套用。解開就不通過（`tf-lock` 的 `held`）。
+- **`http` backend 的 `force-unlock` 不核對 ID**：它送出的解鎖要求是空的，所以寫錯 ID 一樣會解開。其他 backend（例如 S3）會核對。課文說明 ID 不是保險，要靠上面的三件事。
 
 ## 5. 其他行為
 
 - **搬移**：第一次加上 backend 而本機有 state 時，`init` 詢問是否複製，以 `echo yes | terraform init` 回答。搬完之後本機的 `terraform.tfstate` 變成空檔，`.backup` 保留。之後位址改變或拿掉 backend，`init` 要求 `-migrate-state` 或 `-reconfigure`。
+  - **第一次搬移回答 `no`，本機的 state 一樣被清空**：遠端是空的，完整的 state 只剩 `terraform.tfstate.backup`，`plan` 會想全部重建。沒有輸入、或兩次都不是 yes／no，也當作 `no`。
+  - 搬到沒有 state 的位址會開始新的 `lineage`，`serial` 從 1 開始；搬到已經有 state 的位址是原本的 `lineage`、`serial` 加 1。搬回本機則原封不動。
+  - 舊位址的 state 不會被刪除。
+  - 拿掉 backend 區塊之後用 `-reconfigure` 沒有作用，下一個指令仍要求 `init`；要用 `-migrate-state`。
+- **存好的計畫檔記得自己的 backend**：套用時用計畫裡的，不管資料夾現在的設定。
 - **沒有 `init`**：backend 改過，`plan`、`apply`、`state` 一律是 `Backend initialization required…`；模組沒有安裝，是 `Module not installed`。
 - **模組的相依**：相依順序穿過模組的變數與輸出。一個環境的 `plan` 只讀自己的 state。
 - **`state mv`、`state rm` 的備份檔只有本機 state 才有**（`terraform.tfstate.時間.backup`，時間用模擬環境的時鐘；沒有改變時不寫）。**遠端 state 不會留下備份**，所以課文教先執行 `terraform state pull > 備份檔`。**這個備份檔也有全部的明文，不能進 Git**：練習的 `.gitignore` 要擋住它，檢查沿用 `branch` 的 `never`。
@@ -70,19 +79,21 @@
 | 種類 | 意義 |
 |---|---|
 | `tf-plan`、`tf-resource`、`tf-config`（擴充） | 讀資料夾設定的 backend；位址可以是 `module.web.egret_vm.main`；`tf-config` 的對象可以是 `module.web`，`uses` 可以是 `module.web.site_ip`。`tf-resource` 的 `id` 用來確認主機沒有被重建 |
-| `tf-backend`：`dir`、`address`、`locking?` | state 在這個遠端位址，有設定鎖定，本機沒有留下有內容的 `terraform.tfstate` |
+| `tf-backend`：`dir`、`address`、`locking?` | state 在這個遠端位址（位址要寫在檔案裡，環境變數不算），有設定鎖定與解鎖，本機沒有留下有內容的 `terraform.tfstate`；`backend` 區塊裡寫了 `password` 也不通過，因為它會跟著設定檔進 Git |
 | `tf-lock`：`address`、`held` | 這個 state 現在有（沒有）鎖。「不該解的鎖」被解開就不通過 |
 | `tf-module`：`dir`、`name`、`source` | 這個資料夾用了指定的模組 |
+
+檢查讀遠端 state 時不需要密碼，也不受鎖影響：學習者忘了 `export` 或鎖還在，不會讓別的檢查一起失敗。
 
 「`.backup` 與 `state pull` 的備份檔不進 Git」沿用 E42 的 `branch` 檢查的 `never`。
 
 ## 7. 邊界、測試與 PR
 
 - `TF_STATE_PROFILE`（RANK 43）。在 `terraform`（RANK 42）以下，`module`、`backend`、`import`、`state` 仍回報「模擬環境不支援」，所以 CLD09、CLD10 與所有已發布的終端機課重播後**逐位元組相同**。
-- 新檔案（每個不超過 230 行）：`tf-module`（安裝、展開、範圍）、`tf-backend`（設定、搬移、鎖）、`terraform-init`（從 `terraform.ts` 移出）、`terraform-state`（`state`、`import`、`force-unlock`）。E42 的程式約 1,900 行，這一階段估計再增加 800 到 1,000 行（含 `sensitive`）。
+- 新檔案（每個不超過 230 行）：`tf-module`（安裝、展開）、`tf-scope`（範圍與 `sensitive`）、`terraform-init`（從 `terraform.ts` 移出）、`terraform-state`（`state`、`import`）；E43b 的 `tf-remote`（伺服器的回應）、`tf-backend`（設定、讀寫、鎖）、`terraform-backend`（`init` 的搬移、`force-unlock`）、`tf-stop`。
 - **重設**：「重設」把檔案、帳號、遠端 state 與鎖全部回到開始的樣子；再做一次，得到的輸出逐位元組相同。測試要涵蓋「解鎖或搬移 state 之後重設」。
 - **手機與無障礙**：不做新的元件，沿用終端機課的畫面。E43 的長輸出（鎖的訊息、JSON）在 320、375、390 px 只在終端機裡捲動，不撐寬頁面；200% 文字、只用鍵盤、深色模式與輸出的朗讀區都重新檢查。不以自動測試宣稱符合 WCAG。
-- **錯誤隔離**：模擬器的某個指令丟出例外時，只有那一個終端機說明「這個指令在模擬環境出錯」，其他範例、練習與整頁照常，並可以重設。載入失敗的說明沿用 SA 線的 PART-FAILURE 與 TERMINAL-LAZY，不另做。
+- **錯誤隔離**：模擬器的某個指令丟出例外時，只有那一個終端機說明「這個指令在模擬環境出錯」，其他範例、練習與整頁照常，並可以重設；出錯的指令不計入檢查。適用每一堂終端機課（`terminal-lesson.tsx`）。載入失敗的說明沿用 SA 線的 PART-FAILURE 與 TERMINAL-LAZY，不另做。
 - 初始 JavaScript：首頁、課綱、區域頁不變。終端機的程式只在終端機課載入（TERMINAL-LAZY，#265），所以增加的量只影響終端機課，數字在 TESTING_STATUS。
 - 測試先寫：每個指令的成功與錯誤訊息、每種搬移、鎖定的每個入口、模組的範圍與相依、重播逐位元組相同、每個檢查的失敗訊息，以及一題 CLD11 形式的練習。
 - 分成兩個 ＋0 的 PR，各自審得完：**E43a** 本機模組、`state` 子指令、`import`；**E43b** 遠端 state、搬移、鎖定、`force-unlock`。之後 CLD11 一個 PR（＋1）。
@@ -129,6 +140,10 @@
 |---|---|---|
 | `http` backend 連到任何伺服器 | 只有虛構的 `state.shirasagi.example`，其他位址回報「模擬環境不支援」 | 不連線 |
 | `-lock-timeout` 會等待並重試 | 立刻回報 | 模擬環境的時鐘不會自己走，預先放好的鎖不會解開 |
+| 搬移時讀不到**來源**的 state，訊息裡有一處格式錯誤（`%!s(BADINDEX)`） | 印出原因 | 那是 v1.17.3 的錯誤，不教 |
+| 搬移詢問時把兩份 state 寫到 `/tmp/terraform…/` | 只印出路徑，不寫檔 | 回答之後真實的檔案也會刪除，模擬環境看不到中間的時刻 |
+| `Initializing the backend...` 前後各有一行空白 | 只有 backend 有輸出時，後面才有一行空白 | 沿用 E42 的排版，CLD09、CLD10 的輸出不變 |
+| 沒有鍵盤輸入時會等待 | 印出改用 `echo yes \| …` 的寫法，什麼都不改 | 同 E42 |
 | 超過 0.4 秒才印出 `Acquiring state lock…` | 不印 | 模擬環境沒有延遲 |
 | 鎖的 ID 是隨機的 | 由位址與內容決定 | 重播必須相同 |
 | 模組可以有很多層，來源可以是 registry 或 Git | 一層，只有本機路徑 | 課程用不到；不默默忽略 |

@@ -6,7 +6,8 @@ import { ancestorsOf, dependenciesOf, graphOf, inOrder, placedResources } from '
 import { countsOf, type Plan } from './tf-plan';
 import { changedArguments, RESOURCES, type Attrs } from './tf-provider';
 import { argumentsOf, scopesOf } from './tf-scope';
-import { saveState, type StateResource, type TfState } from './tf-state';
+import { storeState, type Store } from './tf-backend';
+import type { StateResource, TfState } from './tf-state';
 import type { ShellProfile } from './shell';
 
 /*
@@ -16,7 +17,7 @@ import type { ShellProfile } from './shell';
  */
 export interface Applied { state: FsState; outputs: Readonly<Record<string, Value>>; sensitive: readonly string[]; errors: Diag[]; counts: { add: number; change: number; destroy: number } }
 
-export function applyPlan(s0: FsState, c: Config, vars: ReadonlyMap<string, Value>, file: Scope['file'], old: TfState | null, plan: Plan, profile: ShellProfile, out: (line: string) => void): Applied {
+export function applyPlan(s0: FsState, store: Store, c: Config, vars: ReadonlyMap<string, Value>, file: Scope['file'], old: TfState | null, plan: Plan, profile: ShellProfile, out: (line: string) => void): Applied {
   let s = s0;
   const have = new Map<string, StateResource>(plan.prior.map(r => [r.address, r])), failed = new Set<string>(), errors: Diag[] = [];
   const action = new Map(plan.changes.map(x => [x.address, x]));
@@ -73,5 +74,5 @@ export function applyPlan(s0: FsState, c: Config, vars: ReadonlyMap<string, Valu
     if ('error' in r) errors.push(r.error);
     else if (r.value !== null) keep(o.name, r.value, o.sensitive);
   }
-  return { state: saveState(s, old, { outputs, resources: [...have.values()], ...sensitive.length ? { sensitive } : {} }), outputs, sensitive, errors, counts: countsOf(plan) };
+  return { state: storeState(s, store, old, { outputs, resources: [...have.values()], ...sensitive.length ? { sensitive } : {} }), outputs, sensitive, errors, counts: countsOf(plan) };
 }
