@@ -97,12 +97,17 @@ export function logsQueryValue(q: LogsQuery, c: DevopsLessonContent): DevopsValu
     if (!xs.length) throw new Error(`no matching record has a number in ${f}`);
     return { f, xs, max: Math.max(...xs.map(r => r.fields[f] as number)) };
   };
+  if (q.metric === 'sum' && hits.some(r => { const v = r.fields[need('field')]; return v !== undefined && typeof v !== 'number'; })) throw new Error(`${q.field} is not a number in every matching record that has it`);
   switch (q.metric) {
     case 'count': return num(hits.length, '筆');
     case 'first-ts': case 'last-ts':
       if (!hits.length) throw new Error('no record matches the filter');
       return time(q.metric === 'first-ts' ? hits[0].ts : hits[hits.length - 1].ts);
     case 'max': { const { f, max } = numeric(); return num(max, f.endsWith('_ms') ? 'ms' : ''); }
+    case 'sum': {
+      const { f, xs } = numeric();
+      return num(xs.reduce((a, r) => a + (r.fields[f] as number), 0), f.endsWith('_ms') ? 'ms' : '');
+    }
     case 'max-by': {
       const { f, xs, max } = numeric(), top = xs.filter(r => r.fields[f] === max), report = q.report ?? correlationFieldOf(set);
       if (top.length > 1) throw new Error(`${top.length} records share the largest ${f} (${max})`);
