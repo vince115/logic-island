@@ -20,7 +20,7 @@ import { isRegression, referenceAnswer, type BayesView, type ClassificationView,
  */
 const mlLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapability(l, 'ml-explorer'));
 const RECURRENT_LABEL: Record<RecurrentView, string> = { steps: '一步一步算', fade: '還記得多少' };
-const SELF_ATTENTION_LABEL: Record<SelfAttentionView, string> = { one: '算一個位置', map: '整張熱圖' };
+const SELF_ATTENTION_LABEL: Record<SelfAttentionView, string> = { one: '算一個位置', map: '整張熱圖', heads: '每個頭並排', positions: '位置編碼' };
 const CONV_LABEL: Record<ConvView, string> = { slide: '滑動', pool: '池化', stack: '疊起來' };
 const ARCHITECTURE_LABEL: Record<ArchitectureView, string> = { layers: '逐層看', count: '算一層的參數', residual: '捷徑與梯度' };
 const NORM_LABEL: Record<NormView, string> = { by: '沿著欄或沿著列', kept: '累積的平均' };

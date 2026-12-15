@@ -1,4 +1,4 @@
-import { attended, headProblems, maskProblems, MASKS, tokenProblems, type Head, type Mask, type Matrix } from './attend';
+import { attended, headProblems, maskProblems, MASKS, positionCode, togetherProblems, tokenProblems, withPositions, type Head, type Mask, type Matrix } from './attend';
 import type { MlValue } from './lesson';
 import { CELL_KINDS, cellProblems, GATES, inputSlopes, inputsProblems, MAX_STEPS, unrolled, type CellSpec, type GateName } from './recurrent';
 
@@ -20,17 +20,21 @@ export interface RecurrentExplorer {
   /** Exactly with the fade view: a first input, the same one after it at every other step, and the lengths to choose from. */
   fade?: { first: number; rest: number; lengths: number[] };
 }
-/** one: a token's look at the others, worked out; map: every token's shares. */
-export const SELF_ATTENTION_VIEWS = ['one', 'map'] as const;
+/** one: a token's look at the others, worked out; map: every token's shares; heads: every head's map side by side, and the shapes; positions: the sine codes. */
+export const SELF_ATTENTION_VIEWS = ['one', 'map', 'heads', 'positions'] as const;
 export type SelfAttentionView = typeof SELF_ATTENTION_VIEWS[number];
 export interface Sentence { label: string; tokens: { label: string; vector: number[] }[]; /** How many, from the first, are not padding; none: all of them. */ real?: number }
 export interface SelfAttentionExplorer {
   type: 'self-attention'; id: string; title: string; description: string; views: SelfAttentionView[]; dataset?: undefined;
   sentences: Sentence[];
-  /** The weights to choose from; one without any uses the vectors themselves. */
+  /** The weights to choose from, and the heads of the heads view; one without any uses the vectors themselves. */
   heads: ({ label: string } & Head)[];
   /** The first is the one at first. */
   masks: Mask[];
+  /** Only with the heads view: what the heads give, side by side, times these. */
+  out?: Matrix;
+  /** The sine codes can be added to the vectors; not at first. With the positions view, always. */
+  positions?: true;
 }
 export type SequentialExplorer = RecurrentExplorer | SelfAttentionExplorer;
 export const isRecurrent = (x: { type?: string }): x is RecurrentExplorer => x.type === 'recurrent';
@@ -39,23 +43,27 @@ export const isSequential = (x: { type?: string }): x is SequentialExplorer => i
 export const fadeInputs = ({ first, rest }: NonNullable<RecurrentExplorer['fade']>, length: number): number[] => Array.from({ length }, (_, t) => t ? rest : first);
 
 // ---- queries ------------------------------------------------------------------------------------------------------
-interface Looked { tokens: number[][]; head?: Head; mask?: Mask; real?: number }
+interface Looked { tokens: number[][]; head?: Head; mask?: Mask; real?: number; /** The sine codes added first. */ positions?: true }
 /** Steps, tokens (`row` looks at `column`) and the numbers of a vector count from 1, as on the page. */
 export type SequentialQuery =
   | { of: 'recurrent-step'; cell: CellSpec; inputs: number[]; step: number; what: 'state' | 'memory' | 'candidate' | GateName; dataset?: undefined }
   /** The slope of the last state by the input of a step. */
   | { of: 'recurrent-slope'; cell: CellSpec; inputs: number[]; step: number; dataset?: undefined }
   | Looked & { of: 'attention-share'; row: number; column: number; what: 'score' | 'scaled' | 'weight'; dataset?: undefined }
-  | Looked & { of: 'attention-output'; row: number; column: number; dataset?: undefined };
-const SEQUENTIAL: Record<SequentialQuery['of'], 'number'> = { 'recurrent-step': 'number', 'recurrent-slope': 'number', 'attention-share': 'number', 'attention-output': 'number' };
+  | Looked & { of: 'attention-output'; row: number; column: number; dataset?: undefined }
+  /** One number of a place's sine code. The place counts from 0, as in the formula; the column from 1. */
+  | { of: 'position-code'; place: number; wide: number; column: number; dataset?: undefined }
+  /** nn.MultiheadAttention of this width: how long a head's query is, how many scores there are for a text, and its parameters, biases too or not. */
+  | { of: 'heads-count'; wide: number; heads: number; length: number; what: 'head-width' | 'scores' | 'weights' | 'parameters'; dataset?: undefined };
+const SEQUENTIAL: Record<SequentialQuery['of'], 'number'> = { 'recurrent-step': 'number', 'recurrent-slope': 'number', 'attention-share': 'number', 'attention-output': 'number', 'position-code': 'number', 'heads-count': 'number' };
 export const isSequentialQuery = (q: { of: string }): q is SequentialQuery => Object.hasOwn(SEQUENTIAL, q.of);
 export const sequentialShapeOf = (q: SequentialQuery) => SEQUENTIAL[q.of];
 
 const sound = (problems: string[]) => { if (problems.length) throw new Error(problems.join('; ')); };
 const within = (n: number, size: number, what: string) => { if (!Number.isInteger(n) || n < 1 || n > size) throw new Error(`the ${what} is 1…${size}`); return n - 1; };
-const lookOf = ({ tokens, head = {}, mask = 'none', real }: Looked, row: number) => {
+const lookOf = ({ tokens, head = {}, mask = 'none', real, positions }: Looked, row: number) => {
   sound(tokenProblems(tokens)); sound([...headProblems(tokens, head), ...maskProblems(tokens, mask, real)]);
-  return attended(tokens, head, mask, real).looks[within(row, tokens.length, 'row')];
+  return attended(positions ? withPositions(tokens) : tokens, head, mask, real).looks[within(row, tokens.length, 'row')];
 };
 
 /** A query's value; throws when it names something that is not there. */
@@ -71,6 +79,11 @@ export function sequentialQueryValue(q: SequentialQuery): MlValue {
     case 'attention-share': {
       const look = lookOf(q, q.row), at = within(q.column, q.tokens.length, 'column');
       return number({ score: look.scores, scaled: look.scaled, weight: look.weights }[q.what]?.[at]);
+    }
+    case 'position-code': if (!Number.isInteger(q.place) || q.place < 0 || q.place > 10_000 || !Number.isInteger(q.wide) || q.wide < 2 || q.wide > 1024) throw new Error('the place is 0…10000 and the width 2…1024'); return number(positionCode(q.place, q.wide)[within(q.column, q.wide, 'column')]);
+    case 'heads-count': {
+      const { wide, heads, length } = q; if (![wide, heads, length].every(n => Number.isInteger(n) && n >= 1) || wide % heads) throw new Error('the width divides by the number of heads');
+      return number({ 'head-width': wide / heads, scores: heads * length ** 2, weights: 4 * wide ** 2, parameters: 4 * wide * (wide + 1) }[q.what]);
     }
     case 'attention-output': { const { output } = lookOf(q, q.row); return number(output[within(q.column, output.length, 'column')]); }
   }
@@ -98,9 +111,11 @@ export function sequentialExplorerProblems(x: SequentialExplorer): string[] {
     if (!x.masks.length || new Set(x.masks).size !== x.masks.length || x.masks.some(m => !MASKS.includes(m))) problems.push(`needs distinct masks of ${MASKS.join(', ')}`);
     for (const s of x.sentences) {
       const tokens: Matrix = s.tokens.map(t => t.vector), unsound = tokenProblems(tokens); if (s.tokens.some(t => !t.label.trim())) unsound.push('every token has a name');
-      if (!unsound.length) unsound.push(...x.heads.flatMap(h => headProblems(tokens, h)), ...maskProblems(tokens, 'padding', s.real));
+      if (!unsound.length) unsound.push(...x.heads.flatMap(h => headProblems(tokens, h)), ...maskProblems(tokens, 'padding', s.real), ...x.views.includes('heads') ? togetherProblems(tokens, x.heads, x.out) : []);
       problems.push(...unsound.map(p => `${s.label}: ${p}`));
     }
+    if (x.out && !x.views.includes('heads')) problems.push('has output weights only with the heads view');
+    if (x.views.includes('positions') && !x.positions) problems.push('a positions view needs positions');
     if (x.masks.includes('padding') !== x.sentences.some(s => s.real !== undefined && s.real < s.tokens.length)) problems.push('has a padding mask exactly when a sentence has padding');
   }
   return problems;

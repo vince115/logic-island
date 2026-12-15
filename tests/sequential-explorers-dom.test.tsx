@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { RecurrentExplorerView } from '@/components/curriculum/recurrent-explorer';
 import { SelfAttentionExplorerView } from '@/components/curriculum/self-attention-explorer';
 import type { SequentialExplorer } from '@/lib/ml/sequential';
-import { RECURRENT, SELF_ATTENTION } from './support/sequential-examples';
+import { HEADS, RECURRENT, SELF_ATTENTION } from './support/sequential-examples';
 
 /* ENG-DL6: the recurrent and self-attention explorers. Every control is labelled, every chart named with its numbers in a table, and what they show is worked out by hand. */
 afterEach(cleanup);
@@ -16,7 +16,7 @@ const status = () => screen.getAllByRole('status').map(s => s.textContent).join(
 const set = (name: string, value: string | number) => fireEvent.change(screen.getByLabelText(name), { target: { value: String(value) } });
 
 it('every view renders the same on the server, with every control labelled, every chart named and no broken number', () => {
-  for (const x of [RECURRENT, SELF_ATTENTION]) for (const v of x.views) {
+  for (const x of [RECURRENT, SELF_ATTENTION, HEADS]) for (const v of x.views) {
     const shown = view({ ...x, views: [v] } as SequentialExplorer), what = `${x.id} ${v}`; expect(renderToString(shown), what).toBe(renderToString(shown));
     const { container, unmount } = render(shown);
     for (const c of container.querySelectorAll('input, select')) expect(c.closest('label') ?? container.querySelector(`label[for="${c.id}"]`), `${what} ${c.outerHTML}`).toBeTruthy();
@@ -57,5 +57,17 @@ describe('SelfAttentionExplorerView', () => {
   });
   it('other weights change the shares and the length of the values; the button puts everything back', () => {
     show(SELF_ATTENTION, 'one'); const before = rows('一個位置的注意力'); set('用哪一組權重', 1); expect(rows('一個位置的注意力')[1][5]).toBe('(3)'); fireEvent.click(screen.getByRole('button', { name: '恢復預設設定' })); expect(rows('一個位置的注意力')).toEqual(before);
+  });
+  it('every head has its own map, and the shapes lead from the input to the output', () => {
+    show(HEADS, 'heads'); // 貓's first number is 2: scores 4, 0, 4, 0 in the first head, all 0 in the second.
+    expect(rows('聽第一個數')[0].slice(1).map(Number)).toEqual([0.491, 0.009, 0.491, 0.009].map(v => expect.closeTo(v, 3))); expect(rows('聽第二個數')[0].slice(1)).toEqual(['0.25', '0.25', '0.25', '0.25']);
+    expect(rows('形狀').map(r => r[1])).toEqual(['4 × 2', '2 × 4 × 1', '2 × 4 × 1', '2 × 4 × 4', '2 × 4 × 1', '4 × 2', '4 × 2']);
+    expect(status()).toContain('第 1 個頭裡，「貓」最注意「貓」和「狗」'); expect(status()).toMatch(/接起來是 \(1\.96\d*, 1\)，乘上輸出矩陣是 \(1, 1\.96\d*\)/);
+    set('遮罩', 'causal'); expect(rows('聽第二個數')[1].slice(1)).toEqual(['0.018', '0.982', '遮住', '遮住'].map(v => v === '遮住' ? v : expect.stringMatching(new RegExp(`^${v.slice(0, 4)}`)))); expect(screen.queryByLabelText('用哪一組權重')).toBeNull();
+  });
+  it('the codes, their products by distance alone, and what they change', () => {
+    show(HEADS, 'positions'); expect(rows('位置編碼')[0]).toEqual(['1. 貓 ●', '0', '0', '1']); expect(Number(rows('位置編碼')[1][2])).toBeCloseTo(Math.sin(1), 3);
+    const p = rows('位置編碼的內積').map(r => r.slice(1)); for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) expect(p[a][b]).toBe(p[a + 1][b + 1]); expect(p[0][0]).toBe('1'); expect(status()).toContain('「貓」在位置 0：(2, 0) 加上編碼 (0, 1) 是 (2, 1)'); cleanup();
+    show(HEADS, 'one'); const at = (i: number) => { set('從哪個位置看', i); return status().split('整個輸出是')[1]; }; expect(at(0)).toBe(at(2)); set('位置編碼', 'added'); expect(at(0)).not.toBe(at(2)); fireEvent.click(screen.getByRole('button', { name: '恢復預設設定' })); expect((screen.getByLabelText('位置編碼') as HTMLSelectElement).value).toBe('none');
   });
 });

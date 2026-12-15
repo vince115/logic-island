@@ -15,3 +15,10 @@ export const SELF_ATTENTION: SelfAttentionExplorer = {
   heads: [{ label: '直接用向量' }, { label: '換一組', query: [[2, 0], [0, 2]], key: [[1, 0], [0, 1]], value: [[1], [3]] }],
   masks: ['none', 'causal', 'padding'],
 };
+/** Two heads of one number each over four tokens: one hears the first number, one the second; together they give both back, exchanged. */
+export const HEADS: SelfAttentionExplorer = {
+  type: 'self-attention', id: 'heads-x', title: '多頭', description: '測試用。', views: ['heads', 'positions', 'one'],
+  sentences: [{ label: '四個詞', tokens: [{ label: '貓', vector: [2, 0] }, { label: '追', vector: [0, 2] }, { label: '狗', vector: [2, 0] }, { label: '跑', vector: [0, 2] }] }],
+  heads: [{ label: '聽第一個數', query: [[1], [0]], key: [[1], [0]], value: [[1], [0]] }, { label: '聽第二個數', query: [[0], [1]], key: [[0], [1]], value: [[0], [1]] }],
+  masks: ['none', 'causal'], out: [[0, 1], [1, 0]], positions: true,
+};

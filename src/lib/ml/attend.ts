@@ -46,6 +46,8 @@ const sin = (x: number) => { const turns = Math.round(x / PI), rest = sine(x - t
 export const positionCode = (p: number, wide: number): number[] => Array.from({ length: wide }, (_, i) => {
   const angle = p * exp(-log(10000) * (i - i % 2) / wide); return i % 2 ? sin(angle + HALF_PI) : sin(angle);
 });
+/** Every place's code times every place's: it depends on how far apart they are, not on where. */
+export const codeProducts = (length: number, wide: number): number[][] => { const codes = Array.from({ length }, (_, p) => positionCode(p, wide)); return codes.map(a => codes.map(b => a.reduce((s, v, i) => s + v * b[i], 0))); };
 export const withPositions = (tokens: Matrix): number[][] => tokens.map((t, p) => { const code = positionCode(p, t.length); return t.map((v, i) => v + code[i]); });
 
 const isMatrix = (m: Matrix, rows: number) => m.length === rows && m.every(r => r.length === m[0].length && r.length >= 1 && r.length <= MAX_WIDE && r.every(Number.isFinite));
@@ -56,6 +58,13 @@ export function headProblems(tokens: Matrix, { query, key, value }: Head): strin
   const wide = tokens[0].length, all = [query, key, value].filter(m => m !== undefined);
   if (!all.every(m => isMatrix(m, wide))) return [`a head's weights have ${wide} rows of 1…${MAX_WIDE} numbers`];
   return (query?.[0].length ?? wide) === (key?.[0].length ?? wide) ? [] : ['queries and keys are equally long'];
+}
+/** Heads that can work side by side: equally long queries, equally long values, and weights for what they give together. */
+export function togetherProblems(tokens: Matrix, heads: readonly Head[], out?: Matrix): string[] {
+  const wide = tokens[0].length, asks = heads.map(h => h.query?.[0].length ?? wide), gives = heads.map(h => h.value?.[0].length ?? wide), joined = gives.reduce((a, b) => a + b, 0);
+  if (heads.length < 2 || heads.length > MAX_HEADS) return [`2…${MAX_HEADS} heads work side by side`];
+  if (new Set(asks).size > 1 || new Set(gives).size > 1) return ['the heads have equally long queries and equally long values'];
+  return !out || out.length === joined && out.every(row => row.length === wide && row.every(Number.isFinite)) ? [] : [`the output weights have ${joined} rows of ${wide} numbers`];
 }
 /** A padding mask leaves at least one token: with none, PyTorch's softmax gives nan. */
 export const maskProblems = (tokens: Matrix, mask: Mask, real = tokens.length): string[] => !MASKS.includes(mask) ? [`unknown mask ${mask}`] : Number.isInteger(real) && real >= 1 && real <= tokens.length ? [] : ['at least one token is not padding'];
