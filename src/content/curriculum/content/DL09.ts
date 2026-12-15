@@ -37,7 +37,7 @@ export const DL09: LessonContent = {
       blocks: [
         { type: 'p', text: '`nn.Module` 是 PyTorch 所有模型的共同基礎。自己的模型要寫兩個函式：`__init__` 說明有哪些層，`forward` 說明資料怎麼走過去。`nn.Linear(2, 8)` 就是一層全部相連的神經元：2 個輸入、8 個輸出，權重和偏差都幫你建好，也已經標上 `requires_grad`。' },
         { type: 'example', id: 'dl09-e-module' },
-        { type: 'p', text: '幾件事要會看。`super().__init__()` 一定要先寫，不然PyTorch 沒有地方登記裡面的層，設定第一層時就會報錯。呼叫模型時寫 `model(x)`，不要直接寫 `model.forward(x)`。`nn.Linear` 的權重形狀是（輸出, 輸入），所以是 (8, 2)，和 DL01 一樣一列是一個神經元，和 DL08 的 W1 剛好轉置。' },
+        { type: 'p', text: '幾件事要會看。`super().__init__()` 一定要先寫，不然 PyTorch 沒有地方登記裡面的層，設定第一層時就會報錯。呼叫模型時寫 `model(x)`，不要直接寫 `model.forward(x)`。`nn.Linear` 的權重形狀是（輸出, 輸入），所以是 (8, 2)，和 DL01 一樣一列是一個神經元，和 DL08 的 W1 剛好轉置。' },
         { type: 'p', text: '33 個參數這樣來：第一層 2 × 8 個權重加 8 個偏差，第二層 8 × 1 個權重加 1 個偏差。`model.parameters()` 會把它們全部列出來，等一下直接交給最佳化器。如果 `forward` 只是一層接一層，可以改用 `nn.Sequential(nn.Linear(2, 8), nn.Tanh(), nn.Linear(8, 1))`，不用自己寫類別，名字會變成 `0.weight`、`0.bias`、`2.weight`、`2.bias`；1 是 `nn.Tanh`，沒有參數。' },
         { type: 'callout', tone: 'note', title: '一開始的權重', text: '`nn.Linear` 會自己抽起始權重，範圍隨輸入個數變小，和 DL07 說的是同一個道理。先呼叫 `torch.manual_seed(0)`，每次執行才會抽到一樣的。' },
       ],
