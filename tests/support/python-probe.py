@@ -81,10 +81,22 @@ def digits(value, expression, line):
         found.append(f"line {line}: {expression} is {value!r}, printed with all its digits: the last ones may differ on another computer")
 
 
+def floats(tensor):
+    """The numbers of a PyTorch tensor of floats; none of another kind."""
+    array = tensor.detach().numpy()
+    return [float(v) for v in array.ravel()] if array.dtype.kind == "f" else []
+
+
 def printed(value, expression, line):
     """print(value): the floats in it, however deep."""
-    pandas, numpy = sys.modules.get("pandas"), sys.modules.get("numpy")
-    if is_float(value):
+    pandas, numpy, torch = sys.modules.get("pandas"), sys.modules.get("numpy"), sys.modules.get("torch")
+    if torch and isinstance(value, torch.Tensor):
+        # PyTorch prints 4 decimals.
+        for v in floats(value):
+            tie(expression, line, v, 4)
+            if math.isfinite(v) and abs(v) < NOISE:
+                zero(expression, line, v, repr(str(v)))
+    elif is_float(value):
         digits(float(value), expression, line)
     elif isinstance(value, dict):
         for k, v in value.items():
@@ -109,7 +121,11 @@ def rounded(value, decimals, expression, line):
     import numbers
     if isinstance(value, numbers.Integral):
         return value
-    if is_float(value):
+    torch = sys.modules.get("torch")
+    if torch and isinstance(value, torch.Tensor):
+        for v in floats(value):
+            tie(expression, line, v, int(decimals or 0))
+    elif is_float(value):
         tie(expression, line, float(value), int(decimals or 0))
     elif hasattr(value, "to_numpy") or hasattr(value, "dtype"):
         array = value.to_numpy() if hasattr(value, "to_numpy") else value
