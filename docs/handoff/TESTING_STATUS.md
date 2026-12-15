@@ -688,7 +688,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 ### GEN-5（GEN13 影片生成、GEN14 語音合成與 TTS，批次 120，2026-12-15）
 
-分支 `gen/5-video-speech-audio`，commit `b4398379` 在隔離副本從頭執行（尚未併入 #246 合併後的 main，合併後再測一次）。引擎規格見 [GEN2 §8](../curriculum/GEN2_GENERATIVE_ENGINES.md)。GEN15 另開批次 120b。
+分支 `gen/5-video-speech-audio`，commit `b4398379` 在隔離副本從頭執行；之後只改 E2E 的一個檢視名稱表、`docs/`，以及併入 main（結果見表後）。引擎規格見 [GEN2 §8](../curriculum/GEN2_GENERATIVE_ENGINES.md)。GEN15 另開批次 120b。
 
 | 檢查 | 結果 |
 |---|---|
@@ -707,6 +707,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
   - E2E 的檢視名稱表沒有影片探索器，名稱變成空的，一次對到兩個按鈕（`7ee3b165` 補上）。
   - 全部 Vitest 抓到路由快照少了兩課、能力測試比對舊的規則訊息（`b4398379`）。
   - GEN13 課文原本說給定第一格一定有幫助；種子 100 由 24 段變成 22 段，已改寫，測試改檢查範圍。
+- **併入 main `97e6c246`（#246、#247 之後）之後（`acff7c8b`）**：TypeScript 0 個錯誤；ESLint 0 個錯誤、13 個警告（都在既有檔案）；受影響的 13 個測試檔 593 項通過；建置成功；E2E 11 份（`ml-lessons`、`explorer-hydration`、`part-failure`、`phone-controls`、`lesson-lists`、`curriculum`、`navigation`、`model-diagram`、`text-tables`、`case-analysis`、`regional-world`）1,063 項通過、11 項略過；初始 JavaScript 對照 main `97e6c246`：共有的 463 頁大小都相同，多出的兩頁是 GEN13、GEN14。
 - 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
 
 ### GEN-4（GEN09 文字生成圖像：潛在擴散、GEN10 條件生成與 Classifier-Free Guidance、GEN11 ControlNet 與結構控制、GEN12 圖像編輯與修補，批次 119，2026-12-15）
