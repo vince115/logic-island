@@ -58,7 +58,7 @@
 | PREVIEW-MOVE | Platform／UX | P1 | 修好載入時累計位移超過 22 px 的 7 組，再讓測試開始擋（TEST-COVERAGE §3.3）。原因是 Linux 的字型較寬。先改排版的根因，剩下的才預留高度；不用固定高度、大量留白、縮小文字或隱藏內容；記錄 Linux 與 macOS 的位移與多出的空白，Windows、Android 標未驗證。期限 2026-12-22 | CLICK-LOST-B | v2 | **完成**（#282）。GitHub 的 Linux：190 頁裡 188 頁 0 px，兩頁各 1 px（修正前最多 54）。窄手機上 4 個預覽多留 24–45 px 空白，已知的取捨 |
 | FRAME-EGRESS | Web／安全 | **P1** | P1-44，使用者 2026-12-16 提前到 CLD12 之前。CSP 放在第一個其他內容之前；有預覽的課程頁加 `frame-src data:`。必要驗收：開頭的指令稿、框架自行導航、自製頁面與衍生文件都不能向外要求；既有隔離契約不變；Chromium、Firefox、WebKit 實測；1,035 份既有預覽的內容與功能相容。WebRTC 沒有瀏覽器支援的擋法，另外評估風險並留在已知限制，不寫成「已禁止所有對外連線」。確認學生程式拿得到本站資料就立即回報並提出暫停方案 | WEBKIT-PREVIEW | v2 | **完成**（#279）。合併前在 Chromium、Firefox、WebKit 各自實測；開頭的指令稿、自行導航與衍生文件都送不出去。**WebRTC 仍送得出學生程式自己的文字**（三種瀏覽器都是），讀不到本站資料；是否加提醒由使用者決定 |
 | DEVOPS-LAZY | Platform／效能 | P1 | DevOps 探索器只在用到的課下載，每一堂初始 JS 308 → 259 KB；同時修正 FE15 的請求測試 | TERMINAL-LAZY | md2-engine | #270 修正後**已合併**（`037c47c`）：`next start` 重跑 338 項全部通過。上線後補量一般課與 DevOps 課、終端機課首次操作的時間，寫進 TESTING_STATUS |
-| HOME-FIRST-FRAME | 3D 地圖 | P1 | 首頁地圖畫第一張時頁面停住，按下的連結要等（M6 Mac 第一次造訪 0.9–1.4 秒；Windows 與手機沒有量）。只改畫布外殼：先在背景編譯著色器。必須附該 SHA 的 Mac GPU 紀錄、畫面逐像素相同、消除 WebGL 錯誤而不是過濾；測試上限維持 5 秒 | DEVOPS-LAZY | md2-engine | 進行中 |
+| HOME-FIRST-FRAME | 3D 地圖 | P1 | 首頁地圖畫第一張時頁面停住，按下的連結要等（M6 Mac 第一次造訪 0.9–1.4 秒；Windows 與手機沒有量）。只改畫布外殼：先在背景編譯著色器。必須附該 SHA 的 Mac GPU 紀錄、畫面逐像素相同、消除 WebGL 錯誤而不是過濾；測試上限維持 5 秒 | DEVOPS-LAZY | md2-engine | **未達合併條件**（2026-12-16，軟體繪圖）：按下到開啟從 0.65–0.75 降到 0.05–0.08 秒，但最長停頓從 1.24–1.38 變成 1.65–2.02 秒，地圖晚 0.6–0.8 秒；四個瀏覽器同時跑時 40 次有 2 次超過 5 秒。OPS06 先走；之後補 main 的對照、查第一次畫圖的時間，只再做一輪 |
 | OPS-ENGINES | AI／共用引擎 | P1 | 90% 路線的段落 E：OPS06–OPS14（OPS05 已發布，#254、#255），引擎 pipeline-diagram；之前先完成 DEVOPS-LAZY 與 HOME-FIRST-FRAME。只做用得到的能力。見 [PLAN-90](PLAN-90.md) | TERMINAL-LAZY | md2-engine | OPS07、OPS10 草稿完成 |
 | LLM-2 | AI／LLM | P1 | 90% 路線的段落 F（D-27）：LLM04–LLM09，引擎 cost-calculator、prompt-lab（attention-explorer 由 ML 線在 DL16、DL17 做）。規格、教材與測試可以提前平行準備，不得延誤 OPS-ENGINES；LLM09 用錄好的回應，不呼叫付費 API | 發布要等 DL18 | md2-engine | 待開始 |
 | ISLAND-COVERS | 課綱頁／UI | P2 | `/curriculum` 有 24 座學科島沒有封面圖，卡片版面不一致（使用者 2026-12-16 提出）。先唯讀盤點並分成四類，再由 Coordinator 分派給既有工作線；只有映射、截圖與卡片版面可以直接修。沒有公開場景的島不放 3D 入口，不開旗標；需要大量建模時先提方案。+0，不中斷 MILESTONE-90 | — | 一次性，另一個 Session | 盤點完成：29 座都有場景，4 座正常、25 座只缺截圖，不需要新建模型。**完成**（#276），正式站驗收通過 |
@@ -71,7 +71,7 @@
 
 各線之後的順序：
 
-- **SA**：LOAD-PRESS（按住「載入中」下方的按鈕時內容剛好到，那一下會掉；同一個 PR 修正 DevOps 的測試，+0）→ HOME-FIRST-FRAME → OPS-ENGINES（OPS06–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。TERMINAL-PREFETCH（終端機還沒準備好時，側欄先不預先下載其他課；慢速網路下快約 1.5 秒）在 OPS06 開始後用等 CI 的空檔做，不排在課程之前。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **SA**：LOAD-PRESS（按住「載入中」下方的按鈕時內容剛好到，那一下會掉；同一個 PR 修正 DevOps 的測試，+0）→ OPS06 → HOME-FIRST-FRAME 再做一輪 → OPS-ENGINES（OPS07–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。TERMINAL-PREFETCH（終端機還沒準備好時，側欄先不預先下載其他課；慢速網路下快約 1.5 秒）在 OPS06 開始後用等 CI 的空檔做，不排在課程之前。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
 - **UX**：E44，並行修正 49 堂舊課被拉寬的單選鈕與勾選框（+0） → CLD15 → SYS 區結案驗收。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
 - **ML**：DL-6c（DL23、DL24）→ DL25（同時或之前把 `dl-python` 再分一組）→ 深度學習島結案。DL18 已合併，LLM04 的先修已滿足。整合順序由 Coordinator 依依賴安排。路線見 [PLAN-90](PLAN-90.md)。
 
