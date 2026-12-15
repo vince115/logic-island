@@ -688,13 +688,13 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 ### DL-0b（`dl-python`：CPU 版 PyTorch 的 CI 環境，2026-12-15）
 
-分支 `dl/0b-dl-python`（從 main `2699c581`）。只有環境、測試與 CI 工作，沒有課程，也沒有改 `src/`，所以網站的 bundle 不變。方案與設計見 [DL0B](../curriculum/DL0B_PYTORCH_CI.md)。
+分支 `dl/0b-dl-python`（從 main `2699c581`，已併入 main `15ba8ccb`；併入後 TypeScript 0 個錯誤、下表的 87 項與兩份進度報告的 `--check` 都通過）。只有環境、測試與 CI 工作，沒有課程，也沒有改 `src/`，所以網站的 bundle 不變。方案與設計見 [DL0B](../curriculum/DL0B_PYTORCH_CI.md)。
 
 | 檢查 | 結果 |
 |---|---|
 | TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
 | 靜態檢查（不需安裝，每次都跑） | `deep-environment`、`python-environment`、`ci-gates`、`trials-ci-workflow`、`e2e-workflow`、`trials-private-runner` 87 項通過：鎖定檔逐檔有雜湊、torch 只從官方 CPU 索引、套件清單是核准的 11 個、`gates` 等 `dl-python` 且失敗、取消、略過或沒有結果都不通過 |
-| PyTorch 程式（`tests/python-deep.test.ts`，12 項） | 本機沒有安裝 PyTorch，略過（未執行）；12 支程式的語法先用 Python 解析過，預期的數字先用 NumPy 以相同的 float64 運算算出。由 GitHub 的 `dl-python` 實際執行，結果與量測寫在 [DL0B §4](../curriculum/DL0B_PYTORCH_CI.md) |
+| PyTorch 程式（`tests/python-deep.test.ts`，12 項） | 本機沒有安裝 PyTorch，略過（未執行）；12 支程式的語法先用 Python 解析過，預期的數字先用 NumPy 以相同的 float64 運算算出。由 GitHub 的 `dl-python` 實際執行：run 49447819871（`6c942e15`）兩次都是 12 項通過，第二次 `pip cache hit: true`。整個工作兩次都是 108 秒，記憶體最多約 1.1 GiB；各步驟的數字在 [DL0B §4](../curriculum/DL0B_PYTORCH_CI.md) |
 
 - 完整 Vitest、建置與 E2E 由 PR 的 CI 執行；這個 PR 沒有改網站的程式。
 
