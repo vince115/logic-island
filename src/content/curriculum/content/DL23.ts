@@ -135,6 +135,7 @@ export const DL23: LessonContent = {
     { id: 'dl23-e-slope', title: '分數對每一格輸入的梯度', description: '同樣的章，有亮點和沒有亮點各算一次分數；有亮點的印出顯著圖。', code: { Python: code`import torch
 
 torch.set_num_threads(1)
+torch.manual_seed(0)
 torch.set_default_dtype(torch.float64)
 
 # Three kernels written by hand: a plus, a bright corner, a cross.
@@ -169,6 +170,7 @@ for name, lit in [("plus", False), ("plus", True), ("cross", False), ("cross", T
     { id: 'dl23-e-cam', title: '用 hook 取出特徵圖，算 Grad-CAM', description: '先留下負的，再照 Grad-CAM 的做法把負的改成 0。', code: { Python: code`import torch
 
 torch.set_num_threads(1)
+torch.manual_seed(0)
 torch.set_default_dtype(torch.float64)
 
 # Three kernels written by hand: a plus, a bright corner, a cross.

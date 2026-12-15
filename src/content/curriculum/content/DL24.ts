@@ -140,6 +140,7 @@ for training in (True, False):
 from torch import nn
 
 torch.set_num_threads(1)
+torch.manual_seed(0)
 
 
 class Ready(nn.Module):
@@ -271,6 +272,7 @@ print("same answers:", torch.allclose(one_by_one, together, atol=1e-5))` }, outp
 from torch import nn
 
 torch.set_num_threads(1)
+torch.manual_seed(0)
 
 LABELS = ["not a bear", "bear"]
 
@@ -529,7 +531,7 @@ else:
       {
         id: 'dl24-m-which', kind: 'classify', title: '練習三：哪一步出了錯？',
         statement: '每個情況都有一個最主要的原因，選出來。',
-        categories: ['忘了 `eval()`', '前處理和訓練時不同', '匯出時把大小固定了', '量時間的方法不對', '來不及處理'],
+        categories: ['忘了 eval()', '前處理和訓練時不同', '匯出時把大小固定了', '量時間的方法不對', '來不及處理'],
         items: [
           { id: 'dl24-c-twice', text: '同一張照片問十次，得到十個不同的分數', answer: 0, why: '網路裡還有隨機的部分，通常是 dropout 還開著。' },
           { id: 'dl24-c-unit', text: '研究站用攝氏溫度訓練，山屋的感測器送來華氏溫度，程式沒有報錯', answer: 1, why: '數字的意思變了，模型裡的平均與標準差就對不上。輸入的單位要寫清楚。' },
