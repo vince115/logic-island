@@ -11,7 +11,8 @@ import { normal, roundTo } from '@/lib/ml/strict';
  * example is mostly the examples' own spread. Every number in the prose is src/lib/ml/diffusion.ts's
  * (tests/gen05-facts.test.ts recomputes them).
  */
-const signs: Drawn[] = [
+/** Four pictures of 8×8 lamps; GEN12 edits the same ones. */
+export const SIGNS: Drawn[] = [
   { label: '0', art: '00000000/00999900/09000090/09000090/09000090/09000090/00999900/00000000' },
   { label: '1', art: '00099000/00909000/00009000/00009000/00009000/00009000/00999990/00000000' },
   { label: '5', art: '00000000/09999990/09000000/09999900/00000090/00000090/09999900/00000000' },
@@ -19,7 +20,7 @@ const signs: Drawn[] = [
 ];
 const HOMES = [[1.2, 0.4], [-1, 1.1], [0.1, -1.4]];
 const points = (() => { const next = mulberry32(7); return Array.from({ length: 24 }, (_, i) => ({ kind: i % 3, at: HOMES[i % 3].map(v => roundTo(v + 0.16 * normal(next), 2)) as [number, number] })); })();
-const pictures = { type: 'diffusion', source: { pictures: signs }, spread: 0.1, levels: 100, stirs: [0], seed: 1 } satisfies Partial<DiffusionExplorer>;
+const pictures = { type: 'diffusion', source: { pictures: SIGNS }, spread: 0.1, levels: 100, stirs: [0], seed: 1 } satisfies Partial<DiffusionExplorer>;
 const BOTH: ScheduleName[] = ['linear', 'cosine'];
 /** Three islands of points on a plane; GEN06 and GEN07 walk to the same ones. */
 export const ISLANDS = { source: { points, kinds: ['甲島', '乙島', '丙島'] }, spread: 0.1 };
