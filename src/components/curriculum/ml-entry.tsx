@@ -65,6 +65,7 @@ const NormalizeExplorerView = dynamic(() => import('./normalize-explorer').then(
 /** ENG-DL5 (DE5): convolution and pooling, and the architectures made of them. */
 const RecurrentExplorerView = dynamic(() => import('./recurrent-explorer').then(m => m.RecurrentExplorerView));
 const SelfAttentionExplorerView = dynamic(() => import('./self-attention-explorer').then(m => m.SelfAttentionExplorerView));
+const TransformerBlockExplorerView = dynamic(() => import('./transformer-block-explorer').then(m => m.TransformerBlockExplorerView));
 const ConvExplorerView = dynamic(() => import('./conv-explorer').then(m => m.ConvExplorerView));
 const ArchitectureExplorerView = dynamic(() => import('./architecture-explorer').then(m => m.ArchitectureExplorerView));
 
@@ -99,6 +100,7 @@ export function MlPart(props: MlPartProps) {
     case 'normalize': return <NormalizeExplorerView explorer={x}/>;
     case 'recurrent': return <RecurrentExplorerView explorer={x}/>;
     case 'self-attention': return <SelfAttentionExplorerView explorer={x}/>;
+    case 'transformer-block': return <TransformerBlockExplorerView explorer={x}/>;
     case 'conv': return <ConvExplorerView explorer={x}/>;
     case 'architecture': return <ArchitectureExplorerView explorer={x}/>;
     case 'latent': return <LatentExplorerView explorer={x}/>;

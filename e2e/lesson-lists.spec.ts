@@ -89,6 +89,7 @@ const UNMARKED: Record<string, string> = {
   // Numbers or marks of their own.
   order: 'the items of an exercise, in boxes with their place and buttons to move them', messages: 'each begins with its number', 'erText>ul[role=list]': 'a sequence diagram\'s messages, each with its number; indented by the fragment they are in',
   'part>ol[role=list]': 'the messages sent so far, each with its number', checks: 'what was checked: a tick or a cross, or the test\'s own number', 'steps>ol': 'the checks of an exercise: a tick, a cross or a circle before each',
+  flow: 'the steps of a Transformer block, a button each, with its number',
   steps: 'a decomposition, a box a step', hidden: 'the hidden checks, as the steps above them', stageList: 'the stages of a run, in a row; ▶ is before the current one',
   // Boxes, cells, rows and trees.
   terms: 'boxes, each with a menu', rows: 'the parts of a diagram, each with its controls', members: 'the members of a class, each with a button', nodes: 'the columns of a message diagram',

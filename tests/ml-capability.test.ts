@@ -5,6 +5,7 @@ import { UNITS } from '@/content/curriculum/units';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { checkMlAnswer, matchesValue, mlContentProblems, mlQueryValue, referenceAnswer, type DataExplorer, type MlExercise, type MlLessonContent, type MlQuery } from '@/lib/ml/lesson';
 import { classificationContent, mlContent, mlLesson, mlMeta, prep, regressionContent, treeContent } from './support/ml-fixture';
+import { BLOCK, SELF_ATTENTION } from './support/sequential-examples';
 
 /*
  * ENG-ML1a (docs/curriculum/ML1A_DATA_EXPLORER.md): the ml-explorer capability in the curriculum. Answers are recomputed
@@ -193,6 +194,11 @@ describe('what has been checked once', () => {
   const lesson = lessons.find(l => l.lessonId === 'GEN05')!, content = curriculum.contents.GEN05!, ml = content.ml!;
   // Only this lesson's content is given, so that the other lessons are not checked here; what is said of them is left out.
   const whole = (l: LessonMeta, c: LessonContent) => validateCurriculum({ ...curriculum, lessons: lessons.map(x => x === lesson ? l : x), contents: { GEN05: c } }).filter(p => p.startsWith('GEN05')).join('\n');
+  it('a Transformer block belongs to an attention-explorer lesson, beside a self-attention explorer', () => {
+    const at = (id: 'DL14' | 'DL16', explorers: unknown[]) => { const l = lessons.find(x => x.lessonId === id)!, c = curriculum.contents[id]!; return validate({ ...c, ml: { ...c.ml!, explorers: [...c.ml!.explorers, ...explorers] as typeof ml.explorers } }, l).join('\n'); };
+    expect(at('DL14', [BLOCK])).toMatch(/DL14: has a transformer-block explorer only when its activity is attention-explorer/); expect(at('DL16', [BLOCK])).not.toMatch(/transformer-block explorer only/); expect(at('DL14', [SELF_ATTENTION])).toMatch(/DL14: has a self-attention explorer exactly when/);
+    const l = lessons.find(x => x.lessonId === 'DL18')!, c = curriculum.contents.DL18!; expect(validate(c, l)).toEqual([]); expect(validate({ ...c, ml: { ...c.ml!, explorers: c.ml!.explorers.filter(x => x.type !== 'self-attention') } }, l).join('\n')).toMatch(/DL18: has a self-attention explorer exactly when/);
+  });
   it('the same content under another activity or capability is refused: only the content is remembered', () => {
     expect(validate(content, lesson)).toEqual([]);
     expect(validate(content, { ...lesson, activity: 'latent-space' }).join('\n')).toMatch(/GEN05: has a latent explorer exactly when its activity is latent-space/);

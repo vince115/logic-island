@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '@/lib/llm/prng';
-import { attended, headProblems, manyHeads, maskProblems, MASKS, positionCode, times, tokenProblems, withPositions, type Head, type Matrix } from '@/lib/ml/attend';
+import { attended, codeProducts, headProblems, manyHeads, maskProblems, MASKS, positionCode, times, tokenProblems, withPositions, type Head, type Matrix } from '@/lib/ml/attend';
 
 /* ENG-DL6: scaled dot-product attention. Independent here: the same written out with Math.exp, and what must hold whatever the numbers. */
 const drawn = (rows: number, columns: number, next: () => number) => Array.from({ length: rows }, () => Array.from({ length: columns }, () => 4 * next() - 2));
@@ -42,6 +42,7 @@ describe('attention', () => {
   });
   it('sine positions are the formula\'s, and every place has its own', () => {
     for (const wide of [2, 3, 4]) for (let p = 0; p < 60; p++) positionCode(p, wide).forEach((v, i) => { const angle = p / 10000 ** ((i - i % 2) / wide); expect(Math.abs(v - (i % 2 ? Math.cos(angle) : Math.sin(angle)))).toBeLessThan(1e-12); });
+    const products = codeProducts(8, 4); for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) expect(Math.abs(products[a][b] - products[a + 1][b + 1])).toBeLessThan(1e-12); expect(products[0][0]).toBeCloseTo(2, 12);
     expect(positionCode(0, 4)[0]).toBe(0); expect(new Set(Array.from({ length: 8 }, (_, p) => positionCode(p, 4).map(v => v.toFixed(6)).join())).size).toBe(8);
   });
   it('refuses what it cannot run', () => {
