@@ -714,6 +714,25 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### OPS-2（OPS05 模型產出物與打包，批次 124，2026-12-15）
+
+分支 `ops/2-artifact-packaging`，從 main `37c0cd72`（429 堂，含 #254）開始，+1。只用 `python-code`，沒有改引擎、元件或樣式。commit `4e65f1c8` 在隔離副本從頭執行；之後只改這份紀錄。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest（CI 的範圍，單獨跑） | 327 個檔案：7,525 項通過、19 項略過、0 失敗 |
+| 每一堂課的 Python 程式（`curriculum-code`、`python-capability`） | 1,741 項通過、440 項略過。OPS05 的 6 個範例與 3 題的參考解答、測資都真的執行並比對輸出 |
+| 建置、release preflight、正式站建置與檢查 | 分區世界旗標開與正式站兩種建置都成功；preflight 的兩個步驟與輸出檢查都通過（不含私有題庫） |
+| E2E（靜態輸出，桌機與手機 Chromium：`curriculum`、`navigation`、`explorer-hydration`、`phone-controls`、`text-tables`、`lesson-lists`） | 464 項通過、3 項略過、**1 項失敗**（MOB13，既有問題，見下） |
+| `large-text`（OPS01–OPS05，320 px、文字 200%） | 桌機與手機 Chromium 共 10 項通過 |
+| OPS05 的頁面 | Chromium 1280、390、320 px（文字 200%）與 WebKit 390、320 px（文字 200%）都沒有水平捲動與主控台訊息 |
+
+- **失敗的一項**：`text-tables.spec.ts` 的 MOB13（手機）。`page.addStyleTag` 遇到那一課刻意的 CSP 訊息就中止，還沒有檢查表格，和 [KNOWN_ISSUES](KNOWN_ISSUES.md) 記的相同。同一份建置重複 32 次：18 次失敗，全部是這個中止；14 次通過，表格的檢查都成立。測試沒有改。
+- **內容校對**：由沒有參與撰寫的檢查者獨立作答 8 題測驗、重算課文的數字，並自己寫三題練習的解答通過所有測資；沒有找到錯誤，只改了說法。safetensors 的格式與 `torch.load` 的預設值對照過官方文件。
+- **模擬的部分**：啟動檢查裡「裝好的 numpy 版本」是模擬的，課文、範例說明與程式註解都寫明。沒有執行 `safetensors` 套件，也沒有建映像或啟動容器。
+- 沒有測：Firefox（本機無法啟動）、真機、Safari（WebKit 不是 Safari）、螢幕閱讀器、正式站（合併後再測）。
+
 ### DL-3（DL08 PyTorch 入門，批次 123，2026-12-15）
 
 分支 `dl/3-pytorch`。第一堂使用 `deep` 環境（CPU 版 PyTorch，[DL-0b](../curriculum/DL0B_PYTORCH_CI.md)）的課。commit `020de3f7` 在隔離副本從頭執行；之後只改一項 E2E 檢查、兩句課文、`docs/`，以及併入 main `5f5463ea`。

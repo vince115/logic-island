@@ -655,8 +655,9 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * standard-library programs (a WSGI app called in-process, a gateway over fake providers) CI runs and compares, so the HTTP
  * exchange, the streamed frames and the fallback route are printed by real code, not written down; the containers lesson
  * (OPS04, pipeline-diagram) is the terminal on the runtime profile (E20–E24, the DKR island's simulated Docker). The
- * blueprint's activities stay planned names (INTERACTIVE_LAB_ROADMAP). OPS05 onwards need the ML and DL islands or stages not
- * mapped here: the builder refuses a lesson without a row.
+ * blueprint's activities stay planned names (INTERACTIVE_LAB_ROADMAP). OPS-2 (AI_ENGINEERING_ISLAND.md): the model
+ * artifact (OPS05, pipeline-diagram) is standard-library Python that really writes, hashes and checks the files. The lessons
+ * after it are not mapped here yet: the builder refuses a lesson without a row.
  */
 type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
 export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
@@ -664,6 +665,7 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS02: { blueprint: 'protocol-sequence', capabilities: ['python-code'], visualization: 'none' },
   OPS03: { blueprint: 'deployment-simulator', capabilities: ['python-code'], visualization: 'none' },
   OPS04: { blueprint: 'pipeline-diagram', activity: 'terminal-sim', capabilities: ['terminal'], visualization: 'none' },
+  OPS05: { blueprint: 'pipeline-diagram', capabilities: ['python-code'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1632,6 +1634,8 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS02', '以 Python 標準函式庫的 WSGI 把一個（虛構、決定性的）文字生成模型包成 HTTP 端點：定義 JSON 請求與回應的欄位並驗證輸入（缺欄位、型別錯誤、超長內容回 400 或 422），以 text/event-stream 的 data: 行逐段串流生成結果，設定逾時（504）與錯誤碼的格式，加上 /healthz 與 /readyz 健康檢查，並在同一支程式中直接呼叫應用程式、印出狀態列、標頭與內容，看懂一次推論請求的完整往返。', 55),
   opsFromBlueprint('OPS03', '在服務與多家（虛構的）模型供應商之間加一層閘道：把各家不同的請求格式、限流回應與錯誤統一成一種介面，集中保管金鑰並記錄每個團隊的請求與 token 用量、依配額拒絕超量請求，設計主要模型逾時、限流或故障時依序改走備援模型的路由與重試上限，以 Python 標準函式庫寫出這個閘道並在固定的故障情境下印出每個請求走過的路線，再比較託管 API 與自架開源模型在成本、延遲、資料控管與維運負擔上的取捨。', 55),
   opsFromBlueprint('OPS04', '在模擬的 Docker 終端機中把 OPS02 的 AI 服務打包成映像：撰寫以 python slim 為基礎的 Dockerfile、先複製 requirements.txt 再安裝套件以利用層快取，以多階段建置把建置工具留在第一階段並比較映像大小，以環境變數傳入設定、以掛載提供模型檔與機密而不寫進映像，用 docker run 的埠對應與 healthcheck 在本機啟動服務並以 curl 驗證，說明容器如何讓本機與正式環境執行相同的環境。', 45),
+  // OPS-2 (2026-12-15): OPS05, once DL08 was published.
+  opsFromBlueprint('OPS05', '取書機器人的 9 個權重傳給了做服務的同事，卻沒有人說明距離的單位，300 公尺的路程算成 1,199 分鐘。把權重、輸入輸出規格、套件版本、模型卡與校驗碼整理成一份產出物：看懂 pickle 為什麼會執行程式、自己寫出並讀回一個 safetensors 檔、用 SHA-256 找出錯了一個位元的權重、依規格檢查並換算輸入、決定該升哪一級版本，最後讓服務在啟動時自己檢查一遍。', 60),
 ];
 
 /**
