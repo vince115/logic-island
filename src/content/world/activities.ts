@@ -114,7 +114,7 @@ const PLANNED: Record<string, [ActivityTier, ActivityInput[]]> = {
   'protocol-sequence': ['T2', ['preset', 'parameters']],
   // T3: results made ahead of time (model outputs, recorded responses, projections).
   'diffusion-steps': ['T3', ['preset', 'parameters']], 'latent-space': ['T3', ['preset', 'parameters']],
-  'multimodal-pipeline': ['T3', ['preset']], 'training-curves': ['T3', ['preset', 'parameters']],
+  'multimodal-pipeline': ['T3', ['preset', 'parameters']], 'training-curves': ['T3', ['preset', 'parameters']],
   'embedding-space': ['T3', ['preset', 'text']], 'prompt-lab': ['T3', ['preset', 'parameters']],
   'rag-explorer': ['T3', ['preset', 'parameters']], 'eval-dashboard': ['T3', ['preset', 'parameters']],
   // T1: deterministic simulations in the browser.

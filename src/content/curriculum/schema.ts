@@ -17,7 +17,8 @@ import type { SqlValue } from '@/lib/sql/engine';
 import { terminalContentProblems, type TerminalLessonContent } from '@/lib/terminal/lesson';
 import { llmContentProblems, llmExplorers, type LlmLessonContent } from '@/lib/llm/lesson';
 import { isNetwork, isSurface } from '@/lib/ml/deep';
-import { isDiffusion, isDuel, isFlow, isLatent } from '@/lib/ml/generate';
+import { isAssemble } from '@/lib/ml/assemble';
+import { isDiffusion, isDuel, isEdit, isFlow, isGuide, isLatent } from '@/lib/ml/generate';
 import { isGraph, isTraining } from '@/lib/ml/learn';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
@@ -183,6 +184,8 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'backprop-graph', 'training-curves',
   // ENG-GEN2: the same capability's latent spaces (GE1) and diffusion (GE3), the generative-AI island's; its GAN (GE2) is a training-curves activity.
   'latent-space', 'diffusion-steps',
+  // ENG-GEN4: how the parts of a generative system fit together (stages, attention, several conditions).
+  'multimodal-pipeline',
   // MD1 (SA-0b): the model-diagram capability's first activity (process-model comes with MD2).
   // UI-0c: the UI design island's hierarchy and grouping lessons (UI02, UI03): pages whose design values the learner sets.
   'uml-designer', 'visual-hierarchy',
@@ -288,12 +291,14 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   // ENG-DL2: the same capability's graph, backpropagation and training explorers (DE3, DE4).
   'backprop-graph': 'ml-explorer', 'training-curves': 'ml-explorer',
   // ENG-GEN2: the same capability's latent-space and diffusion explorers (GE1, GE3).
-  'latent-space': 'ml-explorer', 'diffusion-steps': 'ml-explorer' };
+  'latent-space': 'ml-explorer', 'diffusion-steps': 'ml-explorer',
+  // ENG-GEN4: the same capability's stages, attention and control explorers (GE6–GE8).
+  'multimodal-pipeline': 'ml-explorer' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
 /** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md; DE1 and DE2: nn-forward and gradient-descent, DL1A_NETWORK_SURFACE_ENGINE.md; DE3 and DE4: backprop-graph and training-curves, DL2A_GRAPH_TRAINING_ENGINE.md; GE1 and GE3: latent-space and diffusion-steps, GEN2_GENERATIVE_ENGINES.md). */
-export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'latent-space', 'diffusion-steps'] as const satisfies readonly LessonActivity[];
+export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'latent-space', 'diffusion-steps', 'multimodal-pipeline'] as const satisfies readonly LessonActivity[];
 /** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a); otherwise it stands alone. */
 const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer'];
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
@@ -1060,7 +1065,8 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.ml && !mlCapstone && content.ml.explorers.some(x => isTraining(x) || isDuel(x)) !== (lesson.activity === 'training-curves')) fail('has a training or duel explorer exactly when its activity is training-curves');
   // ENG-GEN2: likewise for latent spaces and for diffusion.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isLatent) !== (lesson.activity === 'latent-space')) fail('has a latent explorer exactly when its activity is latent-space');
-  if (content.ml && !mlCapstone && content.ml.explorers.some(x => isDiffusion(x) || isFlow(x)) !== (lesson.activity === 'diffusion-steps')) fail('has a diffusion or flow explorer exactly when its activity is diffusion-steps');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(x => isDiffusion(x) || isFlow(x) || isGuide(x) || isEdit(x)) !== (lesson.activity === 'diffusion-steps')) fail('has a diffusion, flow, guide or edit explorer exactly when its activity is diffusion-steps');
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isAssemble) !== (lesson.activity === 'multimodal-pipeline')) fail('has a stages, attention or control explorer exactly when its activity is multimodal-pipeline');
   if (content.ml && !mlCapstone && content.ml.explorers.some(isTree) !== (lesson.activity === 'decision-tree-explorer')) fail('has a tree or ensemble explorer exactly when its activity is decision-tree-explorer');
   if (!hasProgramCode(lesson)) return [...problems, ...validateDatabaseContent(lesson, content)];
   // AIF-0: a trace shows a language the lesson teaches (PL15's JavaScript trace is one of its languages).
