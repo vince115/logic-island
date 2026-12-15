@@ -379,7 +379,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
-### CLD-5（三）：CLD11 Terraform State 與模組（批次 131，439 → 440）
+### CLD-5（四）：CLD12 雲端安全基礎、CLD13 雲端成本管理（批次 132，444 → 446）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併，接在 CLD11 之後。
+- 分支與 worktree：`cld/5d-lessons`，worktree `dsy`。課數 **＋2**：雲端基礎設施島 13／15，系統與雲端工程群島 87／89。
+- 共用檔案：`index.ts`、`lessons.ts`、`units.ts`（新單元「安全與成本」）、列出個案分析課程的四個測試、網址清單、生產文件。沒有改引擎。`kpi-dashboard` 第一次用在資訊管理島以外。
+- 下一步：CLD-6（RTO 欄位，CLD14、CLD15）→ SYS 區結案驗收。
+
+### CLD-5（三）：CLD11 Terraform State 與模組（批次 131，441 → 442）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併，接在 E43b 之後。
 - 分支與 worktree：`cld/5c-lesson`，worktree `dsy`。課數 **＋1**：雲端基礎設施島 11／15，系統與雲端工程群島 85／89。
