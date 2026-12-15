@@ -322,7 +322,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### FE-NARROW：窄螢幕、大字時不再比畫面寬的 14 堂課
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
-- 分支與 worktree：`fix/fe-narrow`，2026-12-15 同步 main `bf7f6bb7`（#262 之後，437 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 分支與 worktree：`fix/fe-narrow`，2026-12-15 同步 main `b7514e2a`（#267 之後，439 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
 - 共用檔案：`globals.css`（每一頁的滑桿可以變窄）、`webcode-lesson.module.css`、`webcode-next.module.css`、`preview-heights.json`、`scripts/preview-heights/`、`e2e/large-text.spec.ts`。
 - 其他工作線要注意：`large-text.spec.ts` 不再有預期失敗的課，新課在 320 px、文字 200% 比畫面寬就會失敗。CI 只用 Chromium，改到輸入欄的共用樣式時要在本機用 Firefox 再跑一次。
 - 下一步：E43a → E43b → CLD11 → CLD12、CLD13 → CLD-6（RTO 欄位，CLD14、CLD15）→ SYS 區結案驗收。

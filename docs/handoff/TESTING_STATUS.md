@@ -547,6 +547,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - Vitest 353 個檔案、10,557 passed、0 failed、378 skipped。
   - 開啟旗標的建置與發布檢查、靜態匯出、預設建置都通過。
   - 瀏覽器（預設建置）：預覽高度與預覽錯誤的說明（`preview-heights`、`preview-errors`）在桌機 Chromium、WebKit、Firefox 與手機 Chromium、WebKit 各 35 passed；`webcode-lessons`、`lesson-lists`、`preview-focus`、`check-turns` 在桌機與手機 Chromium 各 227 passed。都沒有失敗。
+- **同步 main `b7514e2a` 之後**（#267，多了 DL15、DL16，439 堂）：TypeScript 0，ESLint 0 errors，文件一致，Vitest 359 個檔案、10,693 passed、0 failed、389 skipped，預設建置通過。大字檢查跑 20 堂（DL15、DL16、上面的 14 堂，以及 SA01、AIF05、AIF06、AIF19），同樣五種設定各 20 passed；其他 419 堂沒有重跑。
 - **CI 看不到滑桿的問題**：CI 只用 Chromium 跑這份測試。Firefox 的結果是在這台 Mac 以 Playwright 的 Firefox 跑的；改到輸入欄的共用樣式時，要在本機用 Firefox 再跑一次。
 - **沒有驗證**：未在實機驗證；安裝版的 Safari 與 Firefox 也沒有測。完整的 E2E 等合併後在 main 執行。
 
