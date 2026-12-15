@@ -369,4 +369,16 @@ test('記錄這台機器的字型：預覽頁面用的通用字型各是哪一�
     console.log(`preview-fonts ${JSON.stringify({ family, ...seen })}`);
     expect(Object.keys(seen)).toHaveLength(3);
   }
+  // A text field without a width is as wide as its font says letters are; a symbol comes from whichever font has it.
+  const made = await page.evaluate(() => {
+    const size = (html: string, style: string) => { document.body.innerHTML = html; const e = document.body.firstElementChild as HTMLElement; e.style.cssText = style; const r = e.getBoundingClientRect(); return [Math.round(r.width * 100) / 100, Math.round(r.height * 100) / 100]; };
+    const SIZES = [13.3333, 14, 15, 16, 18], FAMILIES = ['Arial', 'sans-serif', 'system-ui', 'serif', 'monospace'], SITE = 'Arial,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    const of = (html: string) => Object.fromEntries(FAMILIES.map(f => [f, SIZES.map(px => size(html, `padding:0;border:0;font-family:${f};font-size:${px}px`)[0])]));
+    return {
+      controls: { text: of('<input>'), search: of('<input type="search">'), number: of('<input type="number">'), textarea: of('<textarea></textarea>'), date: of('<input type="date">') },
+      symbols: Object.fromEntries([SITE, 'sans-serif', 'system-ui'].map(f => [f === SITE ? 'site' : f, Object.fromEntries([...'✓✗○●★☆▾▍…—–×−→←↗↕◀▶▲▼☰✕♥♡⚑≡─・›'].map(c => [c, size(`<span>${c}</span>`, `display:inline-block;font-family:${f};font-size:16px`)]))])),
+    };
+  });
+  console.log(`preview-controls ${JSON.stringify(made.controls)}`);
+  console.log(`preview-symbols ${JSON.stringify(made.symbols)}`);
 });
