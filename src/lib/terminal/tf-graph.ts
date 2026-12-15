@@ -1,25 +1,51 @@
 import { isMap, isUnknown, refsOf, type Ref, type Value } from './hcl-eval';
 import type { Attr, Expr } from './hcl-parse';
-import type { Config } from './tf-config';
+import type { Config, Resource } from './tf-config';
 
 /*
  * Engine stage E42 (docs/curriculum/CLD0_E42_TERRAFORM.md §5): which resources an expression depends on, the order that
  * gives (Terraform works on independent resources at the same time; the simulation goes by address, so a run always
- * prints the same), and the conversions between Terraform's types.
+ * prints the same), and the conversions between Terraform's types. E43 (docs/curriculum/CLD0_E43_STATE.md §5): the same
+ * through a module's variables and outputs; a resource of a module has the module in its address.
  */
 
-/** The resources an expression depends on, through local values too. */
-export function resourcesOf(c: Config, refs: readonly Ref[], seen = new Set<string>()): string[] {
-  return [...new Set(refs.flatMap(r => {
-    if (r.path[0] !== 'local') return c.resources.has(`${r.path[0]}.${r.path[1]}`) ? [`${r.path[0]}.${r.path[1]}`] : [];
-    const l = c.locals.get(r.path[1]);
-    if (!l || seen.has(r.path[1])) return [];
-    seen.add(r.path[1]);
-    return resourcesOf(c, refsOf(l.expr), seen);
-  }))].sort();
+/** module.name for a module's configuration, nothing for the root module. */
+export const placeOf = (c: Config) => c.within ? `module.${c.within.call.name}` : '';
+export const addressIn = (c: Config, address: string) => c.within ? `${placeOf(c)}.${address}` : address;
+/** The configuration and those of the modules it calls. */
+export const configsOf = (c: Config): Config[] => [c, ...[...c.modules?.values() ?? []].flatMap(m => m.child ? [m.child] : [])];
+/** Every resource by its whole address, with the configuration it stands in. */
+export const placedResources = (c: Config) => new Map(configsOf(c).flatMap(config => [...config.resources.values()].map((resource): [string, { config: Config; resource: Resource }] => [addressIn(config, resource.address), { config, resource }])));
+/** The parts of a resource's address. */
+export function partsOf(address: string): { address: string; module?: string; type: string; name: string } {
+  const all = address.split('.'), [type, name] = all.slice(-2);
+  return { address, ...all.length > 2 ? { module: all.slice(0, -2).join('.') } : {}, type, name };
 }
-export const dependenciesOf = (c: Config, r: { attrs?: readonly Attr[]; value?: Expr; dependsOn?: Attr }) =>
-  resourcesOf(c, [...(r.attrs ?? []).map(a => a.expr), ...r.value ? [r.value] : [], ...r.dependsOn ? [r.dependsOn.expr] : []].flatMap(refsOf));
+
+/** The resources that references lead to — through local values, a module's variables and its outputs — and the attribute each names. */
+export function reached(c: Config, refs: readonly Ref[], seen = new Set<string>()): { address: string; attribute?: string }[] {
+  const once = (what: string, go: () => { address: string; attribute?: string }[]) => { const key = addressIn(c, what); if (seen.has(key)) return []; seen.add(key); return go(); };
+  return refs.flatMap(({ path: [kind, name, third] }) => {
+    if (kind === 'local') { const l = c.locals.get(name); return l ? once(`local.${name}`, () => reached(c, refsOf(l.expr), seen)) : []; }
+    if (kind === 'var') {
+      const { parent, call } = c.within ?? {}, a = call?.args.find(x => x.name === name);
+      return a ? once(`var.${name}`, () => reached(parent!, refsOf(a.expr), seen)) : [];
+    }
+    if (kind === 'module') {
+      const child = c.modules?.get(name)?.child;
+      return !child ? [] : [...child.outputs.values()].filter(o => third === undefined || o.name === third).flatMap(o => once(`module.${name}.${o.name}`, () => [...reached(child, refsOf(o.value), seen), ...waitsFor(child, o.dependsOn).map(address => ({ address }))]));
+    }
+    return c.resources.has(`${kind}.${name}`) ? [{ address: addressIn(c, `${kind}.${name}`), ...third ? { attribute: third } : {} }] : [];
+  });
+}
+/** What a depends_on names: resources, and everything in a module. */
+const waitsFor = (c: Config, a: Attr | undefined): string[] => (a ? refsOf(a.expr) : []).flatMap(r => {
+  const child = r.path[0] === 'module' ? c.modules?.get(r.path[1])?.child : undefined;
+  return child ? [...child.resources.keys()].map(x => addressIn(child, x)) : reached(c, [r]).map(x => x.address);
+});
+export const dependenciesOf = (c: Config, r: { attrs?: readonly Attr[]; value?: Expr; dependsOn?: Attr }) => [...new Set([
+  ...reached(c, [...(r.attrs ?? []).map(a => a.expr), ...r.value ? [r.value] : []].flatMap(refsOf)).map(x => x.address), ...waitsFor(c, r.dependsOn), ...c.within ? waitsFor(c.within.parent, c.within.call.dependsOn) : [],
+])].sort();
 
 /** Dependencies first; among those that are ready, by address. The addresses left over form a cycle. */
 export function inOrder(of: ReadonlyMap<string, readonly string[]>): { order: string[]; cycle: string[] } {
@@ -31,7 +57,14 @@ export function inOrder(of: ReadonlyMap<string, readonly string[]>): { order: st
   }
   return { order, cycle: [...left] };
 }
-export const graphOf = (c: Config) => inOrder(new Map([...c.resources.values()].map(r => [r.address, dependenciesOf(c, r)])));
+const needs = (c: Config) => new Map([...placedResources(c)].map(([address, { config, resource }]) => [address, dependenciesOf(config, resource)]));
+export const graphOf = (c: Config) => inOrder(needs(c));
+/** What each resource depends on directly or through others: that is what the state keeps (AttachDependenciesTransformer). */
+export function ancestorsOf(c: Config): Map<string, string[]> {
+  const direct = needs(c), all = new Map<string, string[]>();
+  for (const address of inOrder(direct).order) all.set(address, [...new Set(direct.get(address)!.flatMap(d => [d, ...all.get(d) ?? []]))].sort());
+  return all;
+}
 
 const NEEDS: Readonly<Record<string, string>> = { string: 'string', number: 'a number', bool: 'a bool', map: 'map of string' };
 /** A value as an argument's or variable's type has it (numbers and booleans become strings and back, as Terraform converts them). */

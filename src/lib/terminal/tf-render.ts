@@ -2,14 +2,15 @@ import { diffLines } from './git';
 import type { Diag } from './hcl-lex';
 import { isList, isMap, isUnknown, same, type Value } from './hcl-eval';
 import type { Config } from './tf-config';
-import { countsOf, isEmpty, type Action, type Change, type Drift, type Plan } from './tf-plan';
+import { partsOf } from './tf-graph';
+import { countsOf, isEmpty, type Action, type Change, type Drift, type Plan, type Secrets } from './tf-plan';
 import type { Attrs } from './tf-provider';
 import type { TfState } from './tf-state';
 
 /*
  * Engine stage E42 (docs/curriculum/CLD0_E42_TERRAFORM.md §5): what Terraform prints — a plan, a state, outputs and the
  * box of an error — laid out as hashicorp/terraform v1.17.3 does on a terminal of 78 columns (internal/command/jsonformat
- * and internal/command/format/diagnostic.go).
+ * and internal/command/format/diagnostic.go). E43: a sensitive value is never printed here.
  */
 /** A stream that is no terminal has 78 columns (internal/terminal/stream.go); text and rules keep one free, an error's box three. */
 const WIDTH = 78;
@@ -41,10 +42,11 @@ const changes = (a: readonly string[], b: readonly string[]): ['noop' | 'create'
 };
 
 /** One "name = value" of a plan: what it was and what it becomes (null: nothing), indented by some spaces plus the symbol's column. */
-function entry(indent: number, label: string, before: Value, after: Value, o: { tail?: string; all?: boolean; bare?: boolean } = {}): string[] {
-  const action: Action = same(before, after) ? 'noop' : before === null ? 'create' : after === null ? 'delete' : 'update', pad = ' '.repeat(indent);
+function entry(indent: number, label: string, before: Value, after: Value, o: { tail?: string; all?: boolean; bare?: boolean; hide?: boolean; remarked?: boolean } = {}): string[] {
+  const action: Action = same(before, after) ? o.remarked ? 'update' : 'noop' : before === null ? 'create' : after === null ? 'delete' : 'update', pad = ' '.repeat(indent);
   const head = `${pad}${SYMBOL[action]}${label}`, tail = o.tail ?? '', end = action === 'delete' && !o.bare ? ' -> null' : '', some = after ?? before;
   const inner = (what: 'noop' | 'create' | 'delete', v: string) => `${pad}    ${SYMBOL[what]}${v}`;
+  if (o.hide) return [`${head}(sensitive value)${end}${tail}`];
   if (isMap(some) && (before === null || isMap(before))) {
     const a = before ?? {}, b = (after ?? {}) as Record<string, Value>, keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort(), width = Math.max(0, ...keys.map(k => quote(k).length));
     if (!keys.length) return [`${head}{}${end}${tail}`];
@@ -63,15 +65,19 @@ function entry(indent: number, label: string, before: Value, after: Value, o: { 
 }
 
 const ALWAYS = ['id', 'name', 'tags'];
-function block(x: { type: string; name: string }, action: Action, before: Attrs | null, after: Attrs | null, forced: readonly string[], only?: readonly string[]): string[] {
+/** What stands above an attribute whose mark changes (not when the resource comes or goes). */
+const remark = (was: boolean, same: boolean) => [was ? '      # Warning: this attribute value will no longer be marked as sensitive' : '      # Warning: this attribute value will be marked as sensitive and will not',
+  `      # ${was ? 'after' : 'display in UI output after'} applying this change.${same ? ' The value is unchanged.' : ''}`];
+function block(x: { type: string; name: string }, action: Action, before: Attrs | null, after: Attrs | null, forced: readonly string[], secrets: Secrets = { before: [], after: [] }, only?: readonly string[]): string[] {
   const value = (of: Attrs | null, k: string): Value => of?.[k] ?? null;
   const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])].filter(k => value(before, k) !== null || value(after, k) !== null).sort(), width = Math.max(0, ...keys.map(k => k.length));
   const out = [`${SYMBOL[action]}resource "${x.type}" "${x.name}" {`];
   let hidden = 0;
   for (const k of keys) {
     const a = value(before, k), b = only && !only.includes(k) ? a : value(after, k);
-    if (same(a, b) && !ALWAYS.includes(k)) hidden++;
-    else out.push(...entry(4, `${k.padEnd(width)} = `, a, b, { all: ALWAYS.includes(k), ...forced.includes(k) ? { tail: ' # forces replacement' } : {} }));
+    const was = secrets.before.includes(k), is = secrets.after.includes(k), remarked = was !== is && a !== null && b !== null;
+    if (same(a, b) && !remarked && !ALWAYS.includes(k)) hidden++;
+    else out.push(...remarked ? remark(was, same(a, b)) : [], ...entry(4, `${k.padEnd(width)} = `, a, b, { all: ALWAYS.includes(k), hide: was || is, remarked, ...forced.includes(k) ? { tail: ' # forces replacement' } : {} }));
   }
   return [...out, ...hidden ? [`        # (${hidden} unchanged attribute${hidden > 1 ? 's' : ''} hidden)`] : [], '    }'];
 }
@@ -80,8 +86,8 @@ function block(x: { type: string; name: string }, action: Action, before: Attrs 
 
 const HEADER = { create: 'will be created', update: 'will be updated in-place', replace: 'must be replaced', delete: 'will be destroyed', noop: '' } as const satisfies Record<Action, string>;
 const LEGEND: readonly (readonly [Action, string])[] = [['create', '  + create'], ['update', '  ~ update in-place'], ['delete', '  - destroy'], ['replace', '-/+ destroy and then create replacement']];
-const change = (c: Change) => ['', `  # ${c.address} ${HEADER[c.action]}`, ...c.orphan ? [`  # (because ${c.address} is not in configuration)`] : [], ...block(c, c.action, c.before, c.after, c.forced)];
-const drifted = (d: Drift) => ['', `  # ${d.address} has ${d.after ? 'changed' : 'been deleted'}`, ...block(d, d.after ? 'update' : 'delete', d.before, d.after, [], d.relevant)];
+const change = (c: Change) => ['', `  # ${c.address} ${HEADER[c.action]}`, ...c.orphan ? [`  # (because ${c.orphan === 'module' ? partsOf(c.address).module : `${c.type}.${c.name}`} is not in configuration)`] : [], ...block(c, c.action, c.before, c.after, c.forced, c.secrets)];
+const drifted = (d: Drift) => ['', `  # ${d.address} has ${d.after ? 'changed' : 'been deleted'}`, ...block(d, d.after ? 'update' : 'delete', d.before, d.after, [], d.secrets, d.relevant)];
 
 export function planLines(p: Plan): string[] {
   if (isEmpty(p)) {
@@ -95,7 +101,7 @@ export function planLines(p: Plan): string[] {
     ...LEGEND.filter(([a]) => real.some(c => c.action === a)).map(([, text]) => text), '', 'Terraform will perform the following actions:', ...real.flatMap(change), '', `Plan: ${n.add} to add, ${n.change} to change, ${n.destroy} to destroy.`);
   if (p.outputs.length) {
     const width = Math.max(...p.outputs.map(o => o.name.length));
-    out.push('', 'Changes to Outputs:', ...p.outputs.flatMap(o => entry(0, `${o.name.padEnd(width)} = `, o.before ?? null, o.after ?? null)));
+    out.push('', 'Changes to Outputs:', ...p.outputs.flatMap(o => entry(0, `${o.name.padEnd(width)} = `, o.before ?? null, o.after ?? null, { hide: o.sensitive })));
   }
   if (!real.length) out.push('', ...wrap('You can apply this plan to save these new output values to the Terraform state, without changing any real infrastructure.'));
   return out;
@@ -112,14 +118,15 @@ export function formatValue(v: Value, indent = 0): string {
   return simple(v);
 }
 const byName = (outputs: Readonly<Record<string, Value>>) => Object.entries(outputs).sort(([a], [b]) => a < b ? -1 : 1);
-export const outputLines = (outputs: Readonly<Record<string, Value>>) => byName(outputs).flatMap(([k, v]) => `${k} = ${formatValue(v)}`.split('\n'));
+export const outputLines = (outputs: Readonly<Record<string, Value>>, sensitive: readonly string[] = []) => byName(outputs).flatMap(([k, v]) => `${k} = ${sensitive.includes(k) ? '<sensitive>' : formatValue(v)}`.split('\n'));
 export function stateLines(s: TfState | null): string[] {
   if (!s || (!s.resources.length && !Object.keys(s.outputs).length)) return [s ? 'The state file is empty. No resources are represented.' : 'No state.'];
-  const each = [...s.resources].sort((a, b) => a.address < b.address ? -1 : 1).map(r => {
+  const sorted = [...s.resources].sort((a, b) => a.address < b.address ? -1 : 1), placeAt = (i: number) => sorted[i] && partsOf(sorted[i].address).module;
+  const each = sorted.map(r => {
     const keys = Object.keys(r.attrs).filter(k => r.attrs[k] !== null).sort(), width = Math.max(...keys.map(k => k.length));
-    return [`# ${r.address}:`, `resource "${r.type}" "${r.name}" {`, ...keys.flatMap(k => entry(0, `${k.padEnd(width)} = `, r.attrs[k], r.attrs[k], { all: true })), '}'];
+    return [`# ${r.address}:`, `resource "${r.type}" "${r.name}" {`, ...keys.flatMap(k => entry(0, `${k.padEnd(width)} = `, r.attrs[k], r.attrs[k], { all: true, hide: r.sensitive?.includes(k) })), '}'];
   });
-  return [...each.flatMap((l, i) => i ? ['', ...l] : l), ...Object.keys(s.outputs).length ? ['', '', 'Outputs:', '', ...byName(s.outputs).flatMap(([k, v]) => entry(0, `${k} = `, v, v, { all: true }).map(l => l.slice(4)))] : []];
+  return [...each.flatMap((l, i) => i ? [...placeAt(i) === placeAt(i - 1) ? [] : [''], '', ...l] : l), ...Object.keys(s.outputs).length ? ['', '', 'Outputs:', '', ...byName(s.outputs).flatMap(([k, v]) => entry(0, `${k} = `, v, v, { all: true, hide: s.sensitive?.includes(k) }).map(l => l.slice(4)))] : []];
 }
 
 /** The box of an error or a warning: where it is, the source line, the values at fault and the explanation. */
@@ -128,10 +135,11 @@ export function boxLines(d: Diag, c?: Pick<Config, 'files' | 'bodies'>): string[
   if (d.address || at) out.push('');
   if (d.address) out.push(`  with ${d.address},`);
   if (at) {
-    const source = c?.files.get(at.file)?.split('\n')[at.line - 1], inside = c?.bodies.get(at.file)?.blocks.find(b => b.at.line <= at.line && at.line <= b.end);
+    const source = d.source ?? c?.files.get(at.file)?.split('\n')[at.line - 1], inside = c?.bodies.get(at.file)?.blocks.find(b => b.at.line <= at.line && at.line <= b.end);
     const context = inside && (at.line > inside.at.line || at.col > inside.at.col) ? inside : undefined; // none on the first character of a block (hcled.ContextString)
     out.push(`  on ${at.file} line ${at.line}${context ? `, in ${[context.type, ...context.labels.map(l => `"${l}"`)].join(' ')}` : ''}:`);
     if (source !== undefined) out.push(`${String(at.line).padStart(4)}: ${source}`);
+    else if (!at.file) out.push('  (source code not available)');
     if (d.values?.length) out.push('    ├────────────────', ...d.values.map(v => `    │ ${v}`));
   }
   out.push('', ...d.detail ? wrap(d.detail, WIDTH - 3) : []);

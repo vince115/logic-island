@@ -680,6 +680,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 這支臨時檢查原本自己監聽錯誤，改用專案的守門工具（`trackNavigation`），只在換頁期間略過這一種訊息。沒有改任何正式的測試。
 - 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對；沒有用真機、Safari 本身與螢幕閱讀器檢查。
 
+### CLD-5（一）：終端機引擎階段 E43a，模組、`state`、`import` 與 `sensitive`（2026-12-15，`cld/5a-state`，從 main `b7514e2a` 開始，439 堂，+0）
+
+- **範圍**：新的終端機設定檔 `tf-state`，接在 E42 `terraform` 之上：本機模組、`terraform state list／mv／rm／pull`、`terraform import`、變數與輸出的 `sensitive`；新的練習檢查 `tf-module`，`tf-plan`、`tf-resource`、`tf-config` 讀得懂模組裡的位址。沒有課程，課數不變。遠端 state 與鎖定是 E43b，另一個 PR。規格、出處與刻意的偏差在 [CLD0_E43_STATE](../curriculum/CLD0_E43_STATE.md)。
+- **先失敗的測試**：模組、`state`、`import`、`sensitive` 與檢查都先看到測試失敗，再寫程式。新增 4 個測試檔 67 項，`terminal-e42-plan.test.ts` 加 1 項（相依關係要包含間接的）。
+- **測試抓得到真正的錯誤**：在程式裡逐一放進 26 個錯誤（例如 `state mv` 不檢查目的地是否已經有資源、`-dry-run` 照樣修改、模組少給必要的變數也不報錯、敏感的值沒有標記、改 state 之前沒有留備份），每一個都至少有一項測試失敗。
+- **既有課程不變**：73 堂終端機課的範例，以及每一題的起始狀態、參考解答與錯誤做法，共 8,004 個指令，在修改前後的引擎上重播，指令的輸出與檢查結果逐位元組相同（5,724,181 bytes）。
+- **完整檢查**（隔離副本，這台 Mac，提交 `f063d29c`）：
+  - TypeScript 0；ESLint 0 個錯誤、12 個既有的警告；兩份產生的文件一致。
+  - Vitest 363 個檔案、10,761 passed、0 failed、389 skipped。
+  - 打開旗標的建置（485 頁）與發布前檢查通過；預設建置 471 頁。
+  - 初始 JavaScript：首頁、課綱、區域頁與課程頁的檔案大小都和修改前相同。只有終端機課會下載的引擎檔案 573,127 → 581,539 bytes（gzip，+1.5%）。
+  - 瀏覽器（預設建置）：`phone-controls`、`navigation`、`exercise-hydration`、`explorer-hydration`、`island-interactions`、`terminal-files`、`part-failure` 在手機 Chromium 180 passed、桌機 Chromium 182 passed；`exercise-hydration`、`phone-controls`、`terminal-files` 在手機與桌機 WebKit 各 147 passed。都沒有失敗（各有 3–5 項依裝置略過）。
+- 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對（沒有下載它），輸出依官方原始碼 v1.17.3 寫成。這一階段還沒有課程使用，長輸出在 320、375、390 px 的畫面、200% 文字與鍵盤操作，等 CLD11 有畫面時再檢查。規格 §7 的錯誤隔離在 E43b 的 PR。
+
 ### CLD-4（一）：終端機引擎階段 E42 `terraform`（2026-12-15，`cld/4-terraform`，從 main `d34d6ec8` 開始，+0）
 
 - **範圍**：終端機多了 `terraform` 指令，對 E41 的「白鷺雲」帳號計畫與套用；新的練習檢查 `tf-plan`、`tf-resource`、`tf-config`；Git 的 `branch` 檢查多了 `never`。沒有課程，課數不變（420）。規格、出處與刻意的偏差在 [CLD0_E42_TERRAFORM](../curriculum/CLD0_E42_TERRAFORM.md)。
