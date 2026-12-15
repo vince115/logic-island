@@ -116,9 +116,9 @@ const MODULES_SOURCE = String.raw`
   function reactDone() {
     if (!reactTasks) return Promise.resolve();
     return new Promise(function (r) {
-      var since = Date.now();
+      var since = realNow();
       (function look() {
-        if (reactTasks <= 0 || Date.now() - since > 1000) { r(); return; }
+        if (reactTasks <= 0 || realNow() - since > 1000) { r(); return; }
         realSetTimeout(look, 0);
       })();
     });

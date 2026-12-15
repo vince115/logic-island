@@ -1,6 +1,8 @@
 /* P7: Linux Terminal Simulator. The terminal keeps a dark screen in both themes (like a real terminal); everything else
    uses the site tokens (globals.css). Contrast on the screen: text #e2e8f0 14.48:1, errors #fca5a5 9.41:1, prompt
    #86efac 12.71:1 on #0f172a. */
+/* Every control is off until the terminal's file is there (terminal-lab.tsx); the fieldset itself is not seen. */
+.gate { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .lab { display: grid; gap: 18px; margin-top: 18px; }
 .panel { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); padding: 16px 18px; min-width: 0; }
 .panel h2 { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-lg); margin-bottom: 12px; }

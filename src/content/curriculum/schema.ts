@@ -1,6 +1,7 @@
 import type { Language } from '@/content/courses';
 import type { AlgorithmId } from '@/lib/engine';
 import { parseLessonId, type AnyLessonId, type LessonNumber } from '@/content/world/lesson-id';
+import { compare, LANGUAGES, OPTIONAL_LANGUAGES, PLAYGROUND_LIMIT, TRY_IT_LIMIT, type Comparison, type LessonLanguage } from './page-values';
 import { DATASET_IDS, type DatasetId } from '@/lib/sql/datasets';
 import type { SqlCheckSpec, SqlProbe, SqlTable } from '@/lib/sql/engine';
 import type { ErModel, ErRole, ErTerm } from '@/lib/er/model';
@@ -33,22 +34,14 @@ import type { ModelLessonContent } from '@/lib/model/types';
 import { unsetMarkup } from './prose';
 import { PYTHON_ENVIRONMENT_IDS, PYTHON_ENVIRONMENTS, type PythonEnvironmentId } from './python-environments';
 
+export * from './page-values';
+
 /*
  * Phase E curriculum: the shape of the 60 lessons and of a lesson's full content, and the checks every lesson must
  * pass (validateCurriculum). Lesson data lives in lessons.ts and content/*.ts; components only render it.
  * See docs/curriculum/LESSON_CONTENT_SCHEMA.md.
  */
 
-// 2026-11-02: tabs and lists show the languages in this order (was C++, Python, Java). Every lesson has all three.
-export const LANGUAGES = ['C++', 'Java', 'Python'] as const satisfies readonly Language[];
-/**
- * 2026-11-02 (JavaScript pilot, F05): a lesson may also offer JavaScript, run with Node.js. Only lessons that list it in
- * `supportedLanguages` show its tab, and then every example and reference solution must have it.
- */
-export type LessonLanguage = Language | 'JavaScript';
-export const OPTIONAL_LANGUAGES = ['JavaScript'] as const satisfies readonly LessonLanguage[];
-/** Tab order on a lesson page. */
-export const LESSON_LANGUAGES: readonly LessonLanguage[] = [...LANGUAGES, ...OPTIONAL_LANGUAGES];
 /** Code in the three languages every lesson has, plus JavaScript where the lesson offers it. */
 export type LessonCode = Record<Language, string> & Partial<Record<'JavaScript', string>> | PythonCode;
 /**
@@ -495,8 +488,6 @@ export interface TraceStep {
 /** How a step marks a cell, node or edge; every mark is also written out in words. */
 export type Mark = 'read' | 'write' | 'bad' | 'removed' | 'visited' | 'found' | 'current' | 'pending';
 export interface TreeNode { id: string; label: string; left?: string | null; right?: string | null; children?: string[] }
-/** Compares the value, or the value modulo `mod` (no eval). */
-export type Comparison = { op: '<' | '<=' | '>' | '>=' | '==' | '!='; value: number; mod?: number };
 export interface Branch { label: string; when: { any?: Comparison[]; all?: Comparison[] }; result: string }
 
 export type ComplexityModel = '1' | 'log n' | 'n' | 'n log n' | 'n^2';
@@ -517,7 +508,6 @@ export type VisualizationConfig =
  * elements), run by the same simulators as the lesson's steps (src/content/curriculum/simulate.ts).
  */
 export type Playground = { structure: 'stack' | 'queue' | 'deque' | 'dynamic-array' | 'list' | 'hash-set' | 'bst' | 'heap' | 'dsu'; buckets?: number; size?: number };
-export const PLAYGROUND_LIMIT = 10;
 /**
  * E.4: run the lesson's algorithm on the learner's own input (validated: at most TRY_IT_LIMIT integers in −99..99,
  * sorted where the algorithm requires it, non-negative for windows), stepping through the real steps of
@@ -528,7 +518,6 @@ export type TryIt =
       initial: number[]; target?: number }
   | { algorithm: 'bfs' | 'dfs' | 'dijkstra'; nodes: string[]; edges: { from: string; to: string; weight?: number }[]; directed: boolean; start: string }
   | { algorithm: 'knapsack'; items: { name: string; weight: number; value: number }[]; capacity: number };
-export const TRY_IT_LIMIT = 10;
 /** One structure's cost per operation (Big-O text) and whether it is a good fit for it. */
 export interface DsProfile { name: string; note: string; costs: Record<string, { cost: string; good: boolean }> }
 /**
@@ -1168,19 +1157,6 @@ function sharedVisualizationProblems(viz: VisualizationConfig): string[] {
   return problems;
 }
 
-/** Whether a comparison holds (the conditional-branch visualization, no eval). */
-export function compare(raw: number, { op, value: other, mod }: Comparison): boolean {
-  // Mathematical modulo, so a negative value behaves like Python's % (the lessons say which language they mean).
-  const value = mod ? ((raw % mod) + mod) % mod : raw;
-  switch (op) {
-    case '<': return value < other;
-    case '<=': return value <= other;
-    case '>': return value > other;
-    case '>=': return value >= other;
-    case '==': return value === other;
-    case '!=': return value !== other;
-  }
-}
 /** Whether a branch is taken: any of `any` and all of `all` (an empty side does not block). */
 export const branchTaken = (value: number, { when }: Branch) =>
   (!when.any?.length || when.any.some(c => compare(value, c))) && (!when.all?.length || when.all.every(c => compare(value, c)));

@@ -19,11 +19,13 @@
 
 （2026-12-15，WEBKIT-PREVIEW）WebKit 會隱藏 `srcdoc` 頁面的錯誤，只說「Script error.」。所以在會隱藏錯誤的瀏覽器裡，同一份文件改用 `data:` 網址放進框架（`src/lib/webcode/frame-page.ts`）；沙盒、不透明來源與文件自己的 CSP 都不變。用哪一種由實際試出來的結果決定，不看瀏覽器名稱；Chromium 與 Firefox 仍然用 `srcdoc`。
 
+兩種頁面的隔離由同一組測試確認（`tests/support/webcode-isolation.ts`）：程式真的去讀課程頁、Cookie 與儲存，真的用每一種方式連線、換掉上層頁面、開視窗、送表單、冒充訊息，判斷的標準是測試伺服器收到什麼。CI 用 Chromium 跑（`webcode-runner.test.ts`），WebKit 與 Firefox 用 `e2e/preview-isolation.spec.ts`。**`data:` 頁面會沿用網站自己的 CSP**（三種瀏覽器都是）：網站目前沒有 CSP 標頭；以後要加的話，`frame-src` 沒有 `data:` 時，WebKit 會退回 `srcdoc`，又看不到錯誤訊息。
+
 | 限制 | 做法 |
 |---|---|
 | 不能讀寫本站的資料 | 沒有 `allow-same-origin`：框架是不透明來源，讀不到父頁面、Cookie、`localStorage` |
-| 不能連線到網路 | 文件開頭的 CSP：`default-src 'none'`，只允許行內樣式、行內指令稿與 `data:` 的圖片、媒體、字型；`form-action 'none'`、`base-uri 'none'` |
-| 不會離開頁面 | 點擊連結不會導覽（記錄 `href`；`#片段` 在同一頁捲動）；送出表單只記錄資料（原生驗證與 `submit` 事件照常發生），不會真的送出 |
+| 不能連線到網路 | 文件開頭的 CSP：`default-src 'none'`，只允許行內樣式、行內指令稿與 `data:` 的圖片、媒體、字型；`form-action 'none'`、`base-uri 'none'`。已知的例外見 KNOWN_ISSUES P1-44 |
+| 點連結、送表單不會離開頁面 | 點擊連結不會導覽（記錄 `href`；`#片段` 在同一頁捲動）；送出表單只記錄資料（原生驗證與 `submit` 事件照常發生），不會真的送出。程式自己寫 `location = …` 擋不住，只會換掉框架裡的頁面（P1-44） |
 | 不能開新視窗、不能導覽上層頁面 | sandbox 未開放 `allow-popups`、`allow-top-navigation` |
 | 不會結束的迴圈不凍結分頁 | 迴圈保護（§5） |
 
@@ -146,7 +148,7 @@ webCode: {
 
 ## 4. 框架裡的 harness（`src/lib/webcode/harness.ts`）
 
-文件由 `webDocument(files, nonce)` 組成：harness 指令稿放在 `head` 的最前面（在 doctype 之後、在頁面任何程式之前），執行後把自己和 CSP 的 `<meta>` 從 DOM 移除，所以 DOM 樹就是頁面自己的樣子（`script` 的個數、`head` 的子元素都不受影響）。它負責：
+文件由 `webDocument(files, nonce)` 組成：harness 指令稿放在 `head` 的最前面（在 doctype 之後；只有寫在 `<head>` 之前的 `<script>` 比它早執行，P1-44），執行後把自己和 CSP 的 `<meta>` 從 DOM 移除，所以 DOM 樹就是頁面自己的樣子（`script` 的個數、`head` 的子元素都不受影響）。它負責：
 
 - 記錄 `console.log／info／warn／error`、未捕捉的錯誤與被拒絕的 Promise；值的顯示方式固定（字串原樣、物件與陣列以 JSON、元素以 `<tag#id.class>`）。未捕捉的錯誤與被拒絕的 Promise 會標成已處理（WEB-1）：它們是頁面自己的事，只顯示在頁面的主控台，不會算在承載框架的課程頁上（`console.log`、`console.error` 仍會出現在瀏覽器的開發者工具）。
 - 攔截連結與表單送出（§2）。
@@ -160,7 +162,7 @@ webCode: {
 
 ## 5. 迴圈保護（`src/lib/webcode/loop-guard.ts`）
 
-沙盒框架不一定在另一個行程：`while (true) {}` 會凍結整個分頁。指令稿放進框架之前，`while`、`do…while` 與傳統 `for` 的條件會被包起來：`while (cond)` 變成 `while (__liLoop()&&(cond))`。同一個工作（task）裡的迴圈共用 1.5 秒的額度，用完就丟出錯誤「迴圈執行太久，已被停止（可能是不會結束的迴圈）」，指令稿結束、頁面繼續可用。
+沙盒框架不一定在另一個行程：`while (true) {}` 會凍結整個分頁。指令稿放進框架之前，`while`、`do…while` 與傳統 `for` 的條件會被包起來：`while (cond)` 變成 `while (__liLoop()&&(cond))`。同一個工作（task）裡的迴圈共用 1.5 秒的額度（以瀏覽器自己的時鐘計算，頁面換掉 `Date.now` 也一樣），用完就丟出錯誤「迴圈執行太久，已被停止（可能是不會結束的迴圈）」，指令稿結束、頁面繼續可用。
 
 - 只在原位插入，不增減行，錯誤的行號不變；`for…of`、`for…in`、`for await` 不處理。
 - 處理 `script.js` 與 HTML 裡的行內 `<script>`（傳統與 module）；`onclick="…"` 這類行內事件屬性裡的迴圈不處理。

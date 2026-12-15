@@ -5,6 +5,7 @@ import { Check, Circle, RotateCcw, Eraser } from 'lucide-react';
 import { baseName, childrenOf, HOME, initialState, LIMITS, modeString, type FsState } from '@/lib/terminal/fs';
 import { prompt, run, type Line } from '@/lib/terminal/shell';
 import { TERMINAL_TASKS } from '@/lib/terminal/tasks';
+import { useHydrated } from '@/components/curriculum/part-alone';
 import styles from './terminal-lab.module.css';
 
 /*
@@ -13,6 +14,13 @@ import styles from './terminal-lab.module.css';
  * restores the starting machine. The output is a log region (role="log", polite) and the tree beside it is the text
  * equivalent of where things are.
  */
+
+/**
+ * TERMINAL-LAZY: this file comes after the page (terminal-lab-lazy.tsx). Until it is there the field is a plain form's:
+ * Enter made the browser submit it, which loaded the page again and lost the command. So everything is off until then,
+ * and the screen says why, where the welcome will be: nothing on the page moves when it goes.
+ */
+export const TERMINAL_LAB_LOADING = '終端機正在載入：載入完成前不能輸入指令。如果一直停在這裡，請重新整理頁面。';
 
 interface Entry { id: number; prompt?: string; text: string; kind: Line['kind'] | 'cmd' }
 const MAX_LOG = 300, MAX_HISTORY = 50;
@@ -35,6 +43,7 @@ function tree(state: FsState): string[] {
 }
 
 export function TerminalLab() {
+  const hydrated = useHydrated();
   const [fs, setFs] = useState(initialState);
   const [log, setLog] = useState<Entry[]>(WELCOME);
   const [input, setInput] = useState('');
@@ -87,13 +96,13 @@ export function TerminalLab() {
     field.current?.focus();
   }
 
-  return <div className={styles.lab}>
+  return <fieldset className={styles.gate} disabled={!hydrated} aria-describedby={hydrated ? undefined : 'terminal-loading'} data-hydration-gate=""><div className={styles.lab}>
     <section className={styles.panel} aria-labelledby="terminal-code">
       <h2 id="terminal-code"><span>02 · Visualize ／ 03 · Code</span>模擬終端機</h2>
       <div className={styles.workspace}>
         <div className={styles.terminal}>
           <div ref={screen} className={styles.screen} role="log" aria-live="polite" aria-label="終端機輸出">
-            {log.map(entry => <div key={entry.id} className={styles.line} data-kind={entry.kind}>
+            {!hydrated ? <div id="terminal-loading" className={styles.line}>{TERMINAL_LAB_LOADING}</div> : log.map(entry => <div key={entry.id} className={styles.line} data-kind={entry.kind}>
               {entry.prompt && <span className={styles.prompt}>{entry.prompt} </span>}{entry.text || ' '}
             </div>)}
           </div>
@@ -137,5 +146,5 @@ export function TerminalLab() {
         })}
       </ol>
     </section>
-  </div>;
+  </div></fieldset>;
 }

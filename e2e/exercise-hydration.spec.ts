@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { chromiumOnly, isSiteConsoleError, isSitePageError, trackNavigation } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
 import { EXERCISE_LOADING, QUIZ_LOADING } from '@/components/curriculum/hydration-gate';
+import { TERMINAL_LAB_LOADING } from '@/components/labs/terminal-lab';
 import { moduleNames, WEB_LIMITS, type WebExercise } from '@/lib/webcode/lesson';
 
 /*
@@ -12,6 +13,8 @@ import { moduleNames, WEB_LIMITS, type WebExercise } from '@/lib/webcode/lesson'
  * - FE15 (web-code, in the lesson's own bundle) and its quiz: everything disabled with the notes; once loaded, the
  *   editors take the reference answer (fill waits for them), 「檢查」 passes it, and 「提交答案」 is the quiz's own;
  * - an SQL exercise (its own chunk, next/dynamic): disabled with the note, then it checks a query.
+ * - the terminal lab (/learn/linux-terminal, its own chunk): the field is off, so Enter cannot make the browser submit the
+ *   form, which loaded the page again and lost the command; then it runs one.
  * page.route stops a chunk the page has already preloaded only in Chromium (CROSS_BROWSER_ACCEPTANCE §4.2).
  */
 const fe15 = lessons.find(l => l.lessonId === 'FE15')!, web = curriculum.contents.FE15!.webCode!.exercises;
@@ -20,6 +23,8 @@ const sqlLesson = lessons.find(l => curriculum.contents[l.lessonId]!.sql?.exerci
 const sqlExercise = curriculum.contents[sqlLesson.lessonId]!.sql!.exercises[0];
 /** Strings only these boxes' code has: a web-code exercise's hidden-check line, the SQL checker's verdict. */
 const WEB_MARK = '隱藏的檢查：換一份頁面資料', SQL_MARK = '全部通過：你的查詢在每組資料上都得到正確結果';
+/** TERMINAL-LAZY: and a string only the terminal lab's code has. */
+const LAB_MARK = '輸入 help 查看指令，或從下方的練習任務開始';
 const checkTime = (exercise: WebExercise) => WEB_LIMITS.timeoutMs * (1 + (exercise.variants?.length ?? 0));
 
 function watch(page: Page) {
@@ -110,6 +115,42 @@ test('SQL 練習的程式載入很慢：載入前輸入框與按鈕停用並說�
   await input.fill('SELECT 1;');
   await check.click();
   await expect(article.locator('[aria-live="polite"]').first()).not.toBeEmpty({ timeout: 30_000 });
+  await page.unrouteAll({ behavior: 'wait' });
+  expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
+});
+
+test('終端機實驗的程式載入很慢：載入前輸入框與按鈕停用並說明原因，按 Enter 不會重新載入頁面；載入後可以執行指令', async ({ page }) => {
+  chromiumOnly(page, 'page.route 攔下已預先載入的 chunk');
+  test.setTimeout(90_000);
+  const errors = watch(page);
+  const gate = await hold(page, LAB_MARK);
+  const input = page.getByRole('textbox', { name: /^輸入指令/ }), run = page.getByRole('button', { name: '執行', exact: true });
+  const loads: string[] = [];
+  page.on('request', r => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) loads.push(r.url()); });
+  try {
+    await page.goto('/learn/linux-terminal', { waitUntil: 'domcontentloaded' });
+    await expect(run).toBeVisible();
+    await expect.poll(gate.held, { message: 'the lab chunk is being held' }).toBeGreaterThan(0);
+    await run.click({ force: true });
+    await input.focus();
+    await page.keyboard.type('pwd');
+    await page.keyboard.press('Enter');
+    await expect(input).toBeDisabled();
+    await expect(run).toBeDisabled();
+    await expect(page.getByRole('button', { name: '重設環境' })).toBeDisabled();
+    await expect(page.locator('main fieldset[data-hydration-gate]')).toHaveAccessibleDescription(TERMINAL_LAB_LOADING);
+    await expect(page.getByRole('log', { name: '終端機輸出' })).toHaveText(TERMINAL_LAB_LOADING);
+  } finally {
+    gate.release();
+  }
+  await expect(input).toBeEnabled({ timeout: 60_000 });
+  await expect(page.getByText(TERMINAL_LAB_LOADING)).toHaveCount(0);
+  await input.fill('mkdir projects');
+  await input.press('Enter');
+  await input.fill('cd projects');
+  await input.press('Enter');
+  await expect(input).toHaveAccessibleName('輸入指令（目前位置 ~/projects）');
+  expect(loads, '頁面只載入一次').toHaveLength(1);
   await page.unrouteAll({ behavior: 'wait' });
   expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
 });

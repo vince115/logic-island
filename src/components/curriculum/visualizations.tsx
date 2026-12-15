@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import type { HlLines } from '@/lib/highlight/kinds';
 import { Highlighted } from '@/components/highlighted';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
-import { compare, PLAYGROUND_LIMIT, TRY_IT_LIMIT, type Comparison, type Mark, type Playground as PlaygroundConfig, type TraceKind, type TraceStep, type TreeNode, type TryIt as TryItConfig, type VisualizationConfig } from '@/content/curriculum/schema';
+import { compare, PLAYGROUND_LIMIT, TRY_IT_LIMIT } from '@/content/curriculum/page-values';
+import type { Comparison, Mark, Playground as PlaygroundConfig, TraceKind, TraceStep, TreeNode, TryIt as TryItConfig, VisualizationConfig } from '@/content/curriculum/schema';
 import { bfsSteps, binarySearchSteps, bubbleSortSteps, dfsSteps, dijkstraSteps, insertionSortSteps, knapsackSteps, linearSearchSteps, lowerBoundSteps, mergeSortSteps, minWindowSteps, prefixSumSteps, quickSortSteps, selectionSortSteps, twoSumSteps } from '@/content/curriculum/simulate-algorithms';
 import { bstSteps, containerSteps, dsuForest, dsuSteps, dynamicArraySteps, hashSteps, heapSteps, linkedListSteps } from '@/content/curriculum/simulate';
 import { Rich } from './rich';

@@ -281,6 +281,17 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - **已合併**：#247，main `d6439bfd`（2026-12-15，課數不變，422 堂）。
 - 其他工作線要注意：課程頁的 `.lesson li` 有自己的 `overflow-wrap`，和元件的 `.x li` 同一個權重時，誰贏要看樣式檔的先後；要確定生效就提高權重，並在正式建置上確認，不要只用測試時插入的樣式判斷。
 
+### TERMINAL-LAZY：終端機引擎只在有終端機的頁面下載
+
+- 負責 Session：SA 線（side session）；由 coordinator 合併。
+- 分支與 worktree：`fix/terminal-lazy`，2026-12-15 同步 main `718b2aec`（435 堂），worktree `part-failure`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`database-lesson.tsx`、`code.tsx`、`visualizations.tsx`、`part-boundary.tsx`、`hydration-gate.tsx`、`terminal-lesson.tsx`、`schema.ts`（常數移到 `page-values.ts` 並照樣轉出）、`tool-lab-page.tsx`、`terminal-lab.tsx`。新增 `part-alone.tsx`、`terminal-lazy.tsx`、`terminal-view.tsx`、`terminal-lab-lazy.tsx`、`page-values.ts`、`src/lib/terminal/tree.ts`。
+- 其他工作線要注意：
+  - 課程頁的瀏覽器元件需要 `schema.ts` 的常數時，放進 `page-values.ts` 再從那裡拿；直接從 `schema.ts` 拿值會把所有引擎帶回每一堂課，單元測試會失敗。
+  - 很大的部分可以用 `alone(dynamic(…), { words, height })` 加上載入提示；`height` 不要超過那個部分本身的高度。
+  - 實驗頁用 `part-alone.tsx` 的 `aloneWith()` 和自己的樣式，不要引入 `part-boundary.tsx` 或 `hydration-gate.tsx`。
+- 下一步：P0（`devops-explorer` 改成按需載入），之後是 OPS06–OPS14 與 LLM04–LLM09（方案 A）。另列後續 TERMINAL-PREFETCH（KNOWN_ISSUES）。
+
 ### CLICK-LOST-B：網頁課程的預覽先留好高度
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
@@ -297,12 +308,16 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### WEBKIT-PREVIEW：在 WebKit 看得到網頁預覽的錯誤，FE12 的測試跑得完
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
-- 分支與 worktree：`fix/webkit-preview`，從 `fix/preview-heights`（#259，已合併）開出，已同步 main `60d27a5b`；worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
-- 共用檔案：`src/lib/webcode/frame.ts`、`tests-frame.ts`、`webcode-lesson.tsx`、`preview-heights.json`、`scripts/preview-heights/`、`e2e/browser-input.ts`。新增 `src/lib/webcode/frame-page.ts`。
+- 分支與 worktree：`fix/webkit-preview`，從 `fix/preview-heights`（#259，已合併）開出，已同步 main `09428dec`；worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`src/lib/webcode/frame.ts`、`harness.ts`、`modules-frame.ts`、`tests-frame.ts`、`webcode-lesson.tsx`、`preview-heights.json`、`scripts/preview-heights/`、`e2e/browser-input.ts`、`tests/support/webcode-browser.ts`、`tests/webcode-runner.test.ts`。新增 `src/lib/webcode/frame-page.ts`、`tests/support/webcode-isolation.ts`、`e2e/preview-isolation.spec.ts`。
+- 使用者指定的兩項合併條件（沙盒隔離實測、FE11 晚到回應的瀏覽器測試）都已補上，結果在 [TESTING_STATUS](TESTING_STATUS.md)。
 - 其他工作線要注意：
   - 預覽頁的網址在 WebKit 是 `data:text/html`，其他瀏覽器是 `about:srcdoc`。測試要分辨預覽頁自己的訊息時，用 `browser-input.ts` 的 `isSiteConsoleError`，不要自己比對 `about:srcdoc`。
   - 預覽頁裡不要靠相對網址解析出完整網址：`data:` 網址的頁面沒有可用的基底網址。目前沒有課程這樣做。
   - 在框架裡執行的程式，不要用一連串 0 ms 的 `setTimeout` 接續很多步；框架不在畫面裡時，WebKit 每步會等 1 秒。
+  - 在框架裡算時間上限，用 harness 的 `realNow()`，不要用 `Date.now()`：學習者的測試可以把它換掉。
+  - 改到沙盒屬性、頁面的 CSP 或訊息的檢查時，跑 `webcode-runner.test.ts`（CI 的 Chromium）與 `e2e/preview-isolation.spec.ts`（五種瀏覽器設定）。
+  - 既有的限制（框架自己換網址、`<head>` 之前的指令稿、WebRTC）記在 KNOWN_ISSUES P1-44，這個 PR 沒有處理。
 
 ### FE-NARROW：網頁課程的檔名與編輯框在窄螢幕、大字時不再比畫面寬
 

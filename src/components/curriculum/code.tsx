@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useId, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { LANGUAGES, LESSON_LANGUAGES, type LessonCode, type LessonLanguage, type QueryLanguage, type WebLanguage } from '@/content/curriculum/schema';
+import { LANGUAGES, LESSON_LANGUAGES } from '@/content/curriculum/page-values';
+import type { LessonCode, LessonLanguage, QueryLanguage, WebLanguage } from '@/content/curriculum/schema';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { Highlighted } from '@/components/highlighted';
 import { shownText } from './pre-text';
