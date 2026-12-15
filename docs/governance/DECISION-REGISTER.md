@@ -1,6 +1,6 @@
 # 待決策登記（DECISION-REGISTER）
 
-> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `97e6c246`（426／520）｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、使用者 2026-12-10 至 2026-12-15 的指示。
+> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `60d27a5b`（433／520）｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、使用者 2026-12-10 至 2026-12-15 的指示。
 >
 > **唯一的決策來源**：各工作線開始新階段前先核對本表。已批准的事項不再重複向使用者確認；未批准的事項維持原狀，不擴大授權範圍。
 >
@@ -24,9 +24,11 @@
 | D-20 | 正式站移到 Cloudflare（INFRA-CF-01，2026-12-12） | 批准 Workers Static Assets 為主要平台；Token 只有 Workers Scripts 編輯、只限本帳號、只存 GitHub Secrets；main 通過必要 CI 才部署；正式站穩定後停止 Vercel 自動部署並保留專案；不升級付費方案。自訂網域與 DNS 另外確認 | 2026-12-14 上線；[INFRA_CF_01](../planning/INFRA_CF_01.md) |
 | D-21 | 3D 兩層檢查（issue #36，2026-12-12） | 第一層在 GitHub CI 驗證功能，並保留不依賴 GPU 的旋轉時間與角度測試；第二層在 Mac 的 GPU 上驗證 FPS ≥ 50、旋轉誤差 ≤ 5%，且能抓到 −30% 與 +40% 的速度錯誤，沒有 GPU 就失敗。**涉及 3D 渲染、模型、相機、動畫或效能的 PR，沒有對應 commit SHA 的 Mac GPU 紀錄不得合併** | 規則見 TEST-COVERAGE §5；由 #217 實作 |
 | D-23 | CLD08「AWS 與 GCP 服務對照」的命名（2026-12-14） | **由 Coordinator 決定**（使用者 2026-12-12 授權：除帳號授權、正式 DNS、付費服務、重大架構變更與資料安全外不需再等批准），已告知使用者，可以改。保留標題、課號與 slug；只寫服務類別與對應的服務名稱，逐一查官方文件並附查證日期；不寫價格、版本與規格。其他 CLD 課仍用虛構的「白鷺雲」 | 待 CLD-3b |
-| D-16 | CI 安裝 CPU 版 PyTorch | 2026-12-14 批准（使用者在 UX Session），2026-12-15 在 Coordinator Session 確認。明細見下方〈已批准決策明細〉 | DL-0b |
-| D-24 | GPU-BASELINE-V2 | 2026-12-14 批准（使用者在 UX Session），2026-12-15 在 Coordinator Session 確認。明細見下方 | GPU-BASELINE-V2 |
+| D-16 | CI 安裝 CPU 版 PyTorch | 2026-12-14 批准（使用者在 UX Session），2026-12-15 在 Coordinator Session 確認。明細見下方〈已批准決策明細〉 | 完成（#249） |
+| D-24 | GPU-BASELINE-V2 | 2026-12-14 批准（使用者在 UX Session），2026-12-15 在 Coordinator Session 確認。明細見下方 | 完成（#250，[GPU_BASELINE_V2](../planning/GPU_BASELINE_V2.md)） |
 | D-25 | 80% 里程碑後的配置（2026-12-15） | 維持三條功能線加 Coordinator，不新增第四條長期線，不增加 520 堂以外的課綱。品質修正與 SYS 區結案後，評估改為 AI 課程線 A（DL 與互動引擎）、AI 課程線 B（GEN、LLM、AG，依先修關係）、平台品質與共用引擎線。下一個里程碑 468／520（90%） | [MILESTONE-80](MILESTONE-80.md)；DEVELOPMENT-QUEUE §2 |
+| D-27 | MILESTONE-90 的最後六堂：方案 A（2026-12-15） | **LLM04–LLM09 取代 OPS15–OPS20**。保留 OPS15 對 LLM20 的必要先修，不改課程總數、順序與課綱；OPS15–OPS20 移到 90% 之後。LLM04–LLM09 的規格、教材與測試可以提前平行準備，正式發布仍要等 DL18 與各課的先修。LLM09 不呼叫真實付費 API。不新增第四條長期工作線，由 Coordinator 安排。沒有採用的方案 B 是把 LLM20 改成「建議先修」 | [PLAN-90](PLAN-90.md) §2；由 SA 線在 OPS14 之後接手 |
+| D-28 | 特殊版本的瀏覽器測試是發布前條件（2026-12-15） | 完整 E2E 略過的 265 項特殊版本測試，列為對應功能的發布前驗收條件：開啟相關 Feature Flag 之前，必須先以那個版本執行適用的瀏覽器測試。現在不需要全面開啟未發布的功能。56 項裝置適用性的略過維持原狀 | 清單見 [TEST-COVERAGE](TEST-COVERAGE.md) §3.1 |
 | D-26 | 兩步部署納入正式部署契約（2026-12-15） | Cloudflare 是唯一的主要正式平台；#232、#233、#236、#237 的兩步部署是正式契約；維持免費方案 | [MILESTONE-80](MILESTONE-80.md) §3 |
 
 ## 已批准決策明細
@@ -40,8 +42,8 @@
 | 適用工作線 | ML 線（v2 fork，`local_b8da6c79`） |
 | 執行限制 | 優先用獨立的 `dl-python` 工作，`ml-python` 的四份平行不變。鎖定 Python、PyTorch 與必要的相依版本，torch 只從官方 CPU 索引安裝。不安裝 CUDA 或 NVIDIA 的套件，不用付費 GPU Runner。不打包進網站，網站 JavaScript 不增加。不預先安裝還沒用到的 AI 套件（torchvision、torchaudio、Transformers 等），不下載大型模型或資料集。D-14 的其他限制照舊 |
 | 驗收條件 | 實際跑過 Tensor、Autograd、一小段模型訓練與預期輸出的檢查，使用固定種子、合理的容差與數學不變量。量測並記錄安裝容量、冷快取與暖快取的時間、整個工作的時間、Runner 分鐘數與記憶體。`dl-python` 列入 `gates` 的必要工作，失敗、取消、略過或沒有結果都不通過 |
-| 執行狀態 | 已批准；方案在 `docs/curriculum/DL0B_PYTORCH_CI.md`；排在 GEN-5 的 PR 之後實作（DL-0b）。合併後解除 DL08 起 85 堂的阻礙 |
-| 相關 PR | 待開（DL-0b） |
+| 執行狀態 | **完成**（2026-12-15）：`dl-python` 已是 `gates` 的必要工作。方案與量測在 `docs/curriculum/DL0B_PYTORCH_CI.md` |
+| 相關 PR | #249（CI）；#252、#258 的課程使用它；#260 讓各程式共用一次載入，尚未合併 |
 
 ### D-24：GPU-BASELINE-V2
 
@@ -50,10 +52,10 @@
 | 決策內容 | 用目前實際量測的 M6／32 GB Mac 作為新的主要 3D GPU 效能基準機 |
 | 批准日期 | 2026-12-14（使用者在 UX Session 批准）；2026-12-15 使用者在 Coordinator Session 確認 |
 | 適用工作線 | SA 線（md2-engine，`local_9e4c6903`）寫基準文件；所有 3D 相關 PR |
-| 執行限制 | 機型、GPU、記憶體、macOS 與瀏覽器版本要實際核對後才寫。舊的 M1 基線保留；不能拿兩台不同硬體的 FPS 當作版本改善的證據。D-21 的兩層檢查與 GitHub 上的功能測試、旋轉數學測試都不變 |
+| 執行限制 | 機型、GPU、記憶體、macOS 與瀏覽器版本要實際核對後才寫。批准時寫的「舊的 M1 基線保留」實際上沒有對應的量測：M1 從來沒有量過，第一份紀錄就是這台 M6；不能拿兩台不同硬體的 FPS 當作版本改善的證據。D-21 的兩層檢查與 GitHub 上的功能測試、旋轉數學測試都不變 |
 | 驗收條件 | 指定的桌面參考環境至少 50 FPS；旋轉速度誤差不超過 5%；正常版本通過；負向測試抓得到太快與太慢；沒有 GPU 就不能宣稱 GPU 驗收通過。3D 的 PR 仍然要附上該 commit SHA 的 GPU 紀錄 |
-| 執行狀態 | 已批准；排在 NARROW-200 之後（GPU-BASELINE-V2） |
-| 相關 PR | 待開 |
+| 執行狀態 | **完成**（2026-12-15）：[GPU_BASELINE_V2](../planning/GPU_BASELINE_V2.md)，門檻與合併規則沒有改變 |
+| 相關 PR | #250 |
 
 ## 待決定
 
