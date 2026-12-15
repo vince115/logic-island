@@ -219,7 +219,8 @@ export function isSitePageError(page: Page, error: Error) {
 export function isSiteConsoleError(page: Page, message: ConsoleMessage) {
   if (message.type() !== 'error') return false;
   const from = message.location().url;
-  // WEB-1: a web-code lesson's pages run the learner's code in sandboxed frames (about:srcdoc); what such a page logs (its
-  // own console.error, a blocked network resource) is the page's, not the site's.
-  return from !== 'about:srcdoc' && !isEngineNoise(page, 'console', message.text(), from);
+  // WEB-1: a web-code lesson's pages run the learner's code in sandboxed frames; what such a page logs (its own
+  // console.error, a blocked network resource) is the page's, not the site's. Such a page's address is about:srcdoc, or
+  // in WebKit the page itself (WEBKIT-PREVIEW, src/lib/webcode/frame-page.ts); the site has no other data: document.
+  return !/^(?:about:srcdoc$|data:text\/html[;,])/.test(from) && !isEngineNoise(page, 'console', message.text(), from);
 }

@@ -479,7 +479,7 @@ const TESTS_SOURCE = String.raw`
             idle = seen === sent ? idle + 1 : 0;
             seen = sent;
             if (idle > IDLE_LOOKS) { resolve({ timeout: 'Error: Test timed out: it waits for something that never happens (nothing is left on the clock: no timer, no waitFor)' }); return; }
-            realSetTimeout(step, 10);
+            rest(Date.now() + 10).then(step);
             return;
           }
           idle = 0;
@@ -782,6 +782,15 @@ const TESTS_SOURCE = String.raw`
   });
 
   // ---- running ---------------------------------------------------------------------------------------------------------
+  // WEBKIT-PREVIEW: while a test runs, a step waits for a message, not for a timer, and so does the time between two looks.
+  // A test takes dozens of steps, and in a frame that is out of view WebKit makes every nested timer after the tenth wait
+  // for a second (30 ms in view). These messages are not the page's: they go past the count of what it sends.
+  var timedTick = tick, turns = [], channel = new MessageChannel();
+  channel.port1.onmessage = function () { turns.shift()(); };
+  function turn() { return new Promise(function (r) { turns.push(r); realSend.call(channel.port2, 0); }); }
+  function rest(until) { return turn().then(function () { if (Date.now() < until) return rest(until); }); }
+  function reactTurn(since) { return turn().then(function () { if (reactTasks > 0 && Date.now() - since < 1000) return reactTurn(since); }); }
+  tick = function () { return testing ? reactTurn(Date.now()) : timedTick(); };
   // A test that throws, rejects, times out, or has an uncaught error while it runs fails with that message.
   var plainRecord = record;
   record = function (kind, text) {

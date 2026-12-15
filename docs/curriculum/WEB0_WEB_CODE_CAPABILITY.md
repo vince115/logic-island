@@ -17,6 +17,8 @@
 
 頁面在學習者自己的瀏覽器裡執行，放在 `<iframe sandbox="allow-scripts allow-forms" srcdoc="…">`：
 
+（2026-12-15，WEBKIT-PREVIEW）WebKit 會隱藏 `srcdoc` 頁面的錯誤，只說「Script error.」。所以在會隱藏錯誤的瀏覽器裡，同一份文件改用 `data:` 網址放進框架（`src/lib/webcode/frame-page.ts`）；沙盒、不透明來源與文件自己的 CSP 都不變。用哪一種由實際試出來的結果決定，不看瀏覽器名稱；Chromium 與 Firefox 仍然用 `srcdoc`。
+
 | 限制 | 做法 |
 |---|---|
 | 不能讀寫本站的資料 | 沒有 `allow-same-origin`：框架是不透明來源，讀不到父頁面、Cookie、`localStorage` |
