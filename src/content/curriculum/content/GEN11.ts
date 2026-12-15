@@ -27,7 +27,7 @@ export const CONTROL_PIPELINE = {
 const PLANE = {
   type: 'control', traits: [{ name: '姿勢', values: ['坐', '站', '跑'] }, { name: '風格', values: ['水彩', '素描', '像素'] }], spread: 0.3, schedule: 'cosine', levels: 100, steps: 20, seed: 1,
 } satisfies Partial<ControlExplorer>;
-export const POSE_STYLE = { ...PLANE, conditions: [{ label: '姿勢圖', trait: 0, value: 2 }, { label: '風格 LoRA', trait: 1, value: 0 }] } satisfies Partial<ControlExplorer>;
+export const POSE_STYLE = { ...PLANE, conditions: [{ label: '姿勢圖', trait: 0, value: 2 }, { label: 'LoRA 風格', trait: 1, value: 0 }] } satisfies Partial<ControlExplorer>;
 export const CONFLICT = { ...PLANE, conditions: [{ label: '提示詞', trait: 0, value: 0 }, { label: '姿勢圖', trait: 0, value: 2 }] } satisfies Partial<ControlExplorer>;
 
 export const GEN11: LessonContent = {
@@ -78,7 +78,7 @@ export const GEN11: LessonContent = {
     {
       id: 'gen11-weights', title: '兩個條件一起用，各給多少力',
       blocks: [
-        { type: 'p', text: '每個條件都有自己的權重：0 等於沒用，1 是原本的力道。下面把每張圖簡化成一個點，橫向是姿勢、縱向是風格。姿勢圖要「跑」，風格 LoRA 要「水彩」。調整兩個權重，看 60 份雜訊走到哪裡：' },
+        { type: 'p', text: '每個條件都有自己的權重：0 等於沒用，1 是原本的力道。下面把每張圖簡化成一個點，橫向是姿勢、縱向是風格。姿勢圖要「跑」，LoRA 風格 要「水彩」。調整兩個權重，看 60 份雜訊走到哪裡：' },
         { type: 'example', id: 'gen11-x-weights' },
         { type: 'table', head: ['姿勢圖的權重（種子 1 起）', '坐', '站', '跑', '水彩'], rows: [['0', '14', '28', '18', '58'], ['0.25', '6', '28', '26', '58'], ['0.5', '0', '14', '46', '58'], ['0.75', '0', '8', '52', '58'], ['1', '0', '0', '60', '58']] },
         { type: 'list', items: ['權重愈高，愈聽姿勢圖的話。0.5 時，60 次裡有 46 次是「跑」。', '姿勢的權重怎麼變，「水彩」都是 58 次。兩個條件管的事情不同，就不會互相干擾。'] },
@@ -187,7 +187,7 @@ export const GEN11: LessonContent = {
       },
       {
         id: 'gen11-m-weights', kind: 'table', title: '練習二：換一批種子，讀出權重的影響',
-        statement: '把亂數種子改成 100，讀出 60 次裡的次數。前兩格用「姿勢圖與風格，各給多少力」，風格 LoRA 的權重是 1；第三格用「提示詞說坐，姿勢圖說跑」，兩個權重都是 1。',
+        statement: '把亂數種子改成 100，讀出 60 次裡的次數。前兩格用「姿勢圖與風格，各給多少力」，LoRA 風格 的權重是 1；第三格用「提示詞說坐，姿勢圖說跑」，兩個權重都是 1。',
         blanks: [
           { id: 'half', label: '姿勢圖的權重 0.5，「跑」', query: { of: 'control-end', explorer: POSE_STYLE, weights: [0.5, 1], seed: 100, trait: 0, value: 2 }, answer: 39 },
           { id: 'style', label: '姿勢圖的權重 0.5，「水彩」', query: { of: 'control-end', explorer: POSE_STYLE, weights: [0.5, 1], seed: 100, trait: 1, value: 0 }, answer: 60 },

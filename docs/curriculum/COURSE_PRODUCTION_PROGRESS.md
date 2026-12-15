@@ -6,10 +6,10 @@
 
 | 項目 | 數量 |
 |---|---|
-| 已發布課程 | 422 |
-| 規劃中課程 | 98 |
+| 已發布課程 | 426 |
+| 規劃中課程 | 94 |
 | 課程總數 | 520 |
-| 整體覆蓋率 | 81.2% |
+| 整體覆蓋率 | 81.9% |
 | 最近一批（第 122 批）完成 | 2 堂（CLD09、CLD10） |
 | 可完整學完的學習路線 | 8 條（APCS／資訊科學基礎、軟體工程、網路與系統、企業資訊系統、前端工程、產品設計、全端部署、雲端與 DevOps 基礎）／12 條 |
 
@@ -132,7 +132,8 @@
 | 115 | 2026-12-14 | DL01、DL02、DL03 | `9a314b5` | #227 | `97794a2` | 見 docs/handoff/TESTING_STATUS.md 的 DL-1（批次 115）一節。 |
 | 116 | 2026-12-14 | DL04、DL05、DL06、DL07 | `98a1971` | #231 | `ea8b0d2` | 見 docs/handoff/TESTING_STATUS.md 的 DL-2（批次 116）一節。 |
 | 117 | 2026-12-14 | GEN03、GEN04、GEN05 | `407d29d` | #234 | `06d35c7` | 見 docs/handoff/TESTING_STATUS.md 的 GEN-2（批次 117）一節。 |
-| 118 | 2026-12-15 | GEN06、GEN07、GEN08 | `5602e79` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 GEN-3（批次 118）一節。 |
+| 118 | 2026-12-15 | GEN06、GEN07、GEN08 | `5602e79` | #238 | `6383a4a` | 見 docs/handoff/TESTING_STATUS.md 的 GEN-3（批次 118）一節。 |
+| 119 | 2026-12-15 | GEN09、GEN10、GEN11、GEN12 | `undefined` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 GEN-4（批次 119）一節。 |
 | 121 | 2026-12-14 | CLD08 | `8a8e362` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 CLD-3b（批次 121）一節。 |
 | 122 | 2026-12-15 | CLD09、CLD10 | `d23a64f` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 CLD-4（二）一節。 |
 
@@ -152,7 +153,7 @@
 | AI 人工智慧群島 | 機器學習島 | ML | 25 | 0 | 100.0% |
 | AI 人工智慧群島 | 深度學習島 | DL | 7 | 18 | 28.0% |
 | AI 人工智慧群島 | 大型語言模型島 | LLM | 3 | 22 | 12.0% |
-| AI 人工智慧群島 | 生成式 AI 島 | GEN | 8 | 12 | 40.0% |
+| AI 人工智慧群島 | 生成式 AI 島 | GEN | 12 | 8 | 60.0% |
 | AI 人工智慧群島 | AI 代理島 | AG | 0 | 25 | 0.0% |
 | AI 人工智慧群島 | AI 工程與 MLOps 島 | OPS | 4 | 16 | 20.0% |
 | 數位設計群島 | UI 設計島 | UI | 15 | 0 | 100.0% |
@@ -498,13 +499,13 @@
 | GEN03 | 自編碼器與 VAE | 完成 | 100% | 活動 latent-space | 通過 | `407d29d` | 已發布 |
 | GEN04 | GAN 生成對抗網路 | 完成 | 100% | 活動 training-curves | 通過 | `407d29d` | 已發布 |
 | GEN05 | 擴散模型 | 完成 | 100% | 活動 diffusion-steps | 通過 | `407d29d` | 已發布 |
-| GEN06 | 流模型與 Flow Matching | 完成 | 100% | 活動 diffusion-steps | 通過 | `5602e79` | 已完成（待合併） |
-| GEN07 | 擴散取樣器與排程 | 完成 | 100% | 活動 diffusion-steps | 通過 | `5602e79` | 已完成（待合併） |
-| GEN08 | CLIP 與圖文對齊 | 完成 | 100% | 活動 embedding-space | 通過 | `5602e79` | 已完成（待合併） |
-| GEN09 | 文字生成圖像：潛在擴散 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| GEN10 | 條件生成與 Classifier-Free Guidance | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| GEN11 | ControlNet 與結構控制 | 規劃中 | 大綱 | — | — | — | 規劃中 |
-| GEN12 | 圖像編輯與修補 | 規劃中 | 大綱 | — | — | — | 規劃中 |
+| GEN06 | 流模型與 Flow Matching | 完成 | 100% | 活動 diffusion-steps | 通過 | `5602e79` | 已發布 |
+| GEN07 | 擴散取樣器與排程 | 完成 | 100% | 活動 diffusion-steps | 通過 | `5602e79` | 已發布 |
+| GEN08 | CLIP 與圖文對齊 | 完成 | 100% | 活動 embedding-space | 通過 | `5602e79` | 已發布 |
+| GEN09 | 文字生成圖像：潛在擴散 | 完成 | 100% | 活動 multimodal-pipeline | 通過 | `undefined` | 已完成（待合併） |
+| GEN10 | 條件生成與 Classifier-Free Guidance | 完成 | 100% | 活動 diffusion-steps | 通過 | `undefined` | 已完成（待合併） |
+| GEN11 | ControlNet 與結構控制 | 完成 | 100% | 活動 multimodal-pipeline | 通過 | `undefined` | 已完成（待合併） |
+| GEN12 | 圖像編輯與修補 | 完成 | 100% | 活動 diffusion-steps | 通過 | `undefined` | 已完成（待合併） |
 | GEN13 | 影片生成 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | GEN14 | 語音合成 TTS | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | GEN15 | 音樂與音訊生成 | 規劃中 | 大綱 | — | — | — | 規劃中 |
