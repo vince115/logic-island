@@ -3,9 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { curriculum } from '@/content/curriculum';
 import { examplesOf, partsOf, shapeOfRows, type TrainingExplorer } from '@/lib/ml/learn';
+import { afterBatch, atStart, byKept, normalized, type NormWay } from '@/lib/ml/norm';
 import { optimize, OPTIMIZERS, type OptimizerSpec } from '@/lib/ml/optimize';
 import type { SurfaceSpec } from '@/lib/ml/surface';
-import { drawNet, train } from '@/lib/ml/train';
+import { drawKept, drawNet, droppedGradient, meanGradient, train } from '@/lib/ml/train';
+import { mulberry32 } from '@/lib/llm/prng';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, lockedVersions, OTHER_TORCH_PROCESSOR, runPythonProgram } from './support/python-environment';
 import { PYTHON_ZEROS } from './support/python-zeros';
@@ -210,6 +212,59 @@ print("agree" if agree else "differ")
 `);
   deep('has the losses torch finds, pass by pass, for the rows it learns from and those kept back', () => { expect(compared('sgd.zero_grad()')).toBe('agree\n'); }, PROGRAM_MS);
   deep('is told from a training that forgets to clear its gradients', () => { expect(compared('pass')).toBe('differ\n'); }, PROGRAM_MS);
+});
+
+/**
+ * DL4A section 3, for DL12: a weight decay as torch.optim.SGD adds it, the gradient with given neurons switched off (the
+ * masks are the page's: torch draws its own from another generator), and the two normalizations, what batch
+ * normalization keeps included. One program for all of it; every line that has a slip must differ.
+ */
+describe('the page\'s regularization', () => {
+  const x = curriculum.contents.DL09!.ml!.explorers.find(e => e.id === 'dl09-x-few') as TrainingExplorer, rows = examplesOf(curriculum.contents.DL09!.ml!.datasets.find(d => d.id === x.dataset)!, x).slice(0, 30), start = drawNet(shapeOfRows(['a', 'b'], [8], 'tanh'), 'xavier', 1);
+  const spec = { rate: 0.3, batch: rows.length, epochs: 60, seed: 1 }, next = mulberry32(5), kept = rows.map(() => drawKept(start, 0.4, next)), flat = (g: ReturnType<typeof meanGradient>) => g.weights.flatMap((l, k) => [...l.flat(), ...g.bias[k]]);
+  const tables = [0, 1, 2].map(() => Array.from({ length: 5 }, () => Array.from({ length: 3 }, (_, j) => (next() - 0.4) * 10 ** j)));
+  const told = { start: start.layers.map(l => [l.weights, l.bias]), data: rows, kept: kept.map(k => k[0]), decayed: train(start, rows, 'entropy', { ...spec, decay: 0.02 }).losses, plain: train(start, rows, 'entropy', spec).losses, dropped: flat(droppedGradient(start, rows, 'entropy', 0.4, kept)), whole: flat(meanGradient(start, rows, 'entropy')),
+    tables, ...Object.fromEntries((['columns', 'rows'] as NormWay[]).map(way => [way, normalized(tables[0], way, 1.5, -0.5).out])), keeps: tables.reduce(afterBatch, atStart(3)).flatMap(s => [s.mean, s.variance]), later: byKept(tables[0][0], tables.reduce(afterBatch, atStart(3))) };
+  deep('is torch\'s: weight decay, dropout by the same masks, batch norm and layer norm; and each slip is told', () => {
+    expect(run(`import json
+page = json.loads(${JSON.stringify(JSON.stringify(told))})
+same = lambda a, b: len(a) == len(b) and all(abs(p - q) <= 1e-12 + 1e-12 * max(abs(p), abs(q)) for p, q in zip(a, b))
+f64 = lambda v: torch.tensor(v, dtype=torch.float64)
+X, y, loss_of = f64([r["x"] for r in page["data"]]), f64([r["t"] for r in page["data"]]), torch.nn.BCEWithLogitsLoss()
+def network():
+    net = torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.Tanh(), torch.nn.Linear(8, 1)).double()
+    with torch.no_grad():
+        for layer, (weights, bias) in zip([net[0], net[2]], page["start"]):
+            layer.weight.copy_(f64(weights)); layer.bias.copy_(f64(bias))
+    return net
+net = network()
+sgd, losses = torch.optim.SGD(net.parameters(), lr=0.3, weight_decay=0.02), []
+for k in range(61):
+    loss = loss_of(net(X), y)
+    losses.append(loss.item())
+    sgd.zero_grad(); loss.backward(); sgd.step()
+print("decay", same(losses, page["decayed"]), same(losses, page["plain"]))
+net = network()
+mask = f64([[1.0 if k else 0.0 for k in row] for row in page["kept"]])
+loss_of(net[2](net[1](net[0](X)) * mask / (1 - 0.4)), y).backward()
+gradient = [v for p in net.parameters() for v in p.grad.reshape(-1).tolist()]
+print("dropout", same(gradient, page["dropped"]), same(gradient, page["whole"]))
+def scaled(layer):
+    with torch.no_grad():
+        layer.weight.copy_(f64([1.5] * 3)); layer.bias.copy_(f64([-0.5] * 3))
+    return layer
+rows = f64(page["tables"][0])
+for name, layer, other in [("columns", torch.nn.BatchNorm1d(3), "rows"), ("rows", torch.nn.LayerNorm(3), "columns")]:
+    out = [v for row in scaled(layer.double())(rows).tolist() for v in row]
+    print(name, same(out, sum(page[name], [])), same(out, sum(page[other], [])))
+layer = torch.nn.BatchNorm1d(3).double()
+for batch in page["tables"]:
+    layer(f64(batch))
+keeps = [v for pair in zip(layer.running_mean.tolist(), layer.running_var.tolist()) for v in pair]
+layer.eval()
+print("kept", same(keeps, page["keeps"]), same(layer(rows[:1]).tolist()[0], page["later"]))
+`)).toBe('decay True False\ndropout True False\ncolumns True False\nrows True False\nkept True True\n');
+  }, PROGRAM_MS);
 });
 
 /**

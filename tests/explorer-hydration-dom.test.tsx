@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ActivationExplorerView } from '@/components/curriculum/activation-explorer';
 import { BackpropExplorerView } from '@/components/curriculum/backprop-explorer';
+import { NormalizeExplorerView } from '@/components/curriculum/normalize-explorer';
 import { BayesExplorerView } from '@/components/curriculum/bayes-explorer';
 import { ClassificationExplorerView } from '@/components/curriculum/classification-explorer';
 import { ClusterExplorerView } from '@/components/curriculum/cluster-explorer';
@@ -58,7 +59,7 @@ function view(x: MlExplorer, of: (id: string) => MlDataset) {
     const dataset = x.dataset === undefined ? undefined : of(x.dataset);
     return x.type === 'network' ? <NetworkExplorerView explorer={x} dataset={dataset}/> : x.type === 'activation' ? <ActivationExplorerView explorer={x}/> : <SurfaceExplorerView explorer={x} dataset={dataset}/>;
   }
-  if (isLearn(x)) return x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={of(x.dataset)}/>;
+  if (isLearn(x)) return x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : x.type === 'normalize' ? <NormalizeExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={of(x.dataset)}/>;
   if (isGenerate(x)) return x.type === 'latent' ? <LatentExplorerView explorer={x}/> : x.type === 'duel' ? <DuelExplorerView explorer={x} dataset={of(x.dataset)}/> : x.type === 'diffusion' ? <DiffusionExplorerView explorer={x}/> : x.type === 'warp' ? <WarpExplorerView explorer={x}/> : x.type === 'flow' ? <FlowExplorerView explorer={x}/> : x.type === 'guide' ? <GuideExplorerView explorer={x}/> : x.type === 'edit' ? <EditExplorerView explorer={x}/> : x.type === 'stages' ? <StagesExplorerView explorer={x}/> : x.type === 'attention' ? <AttentionExplorerView explorer={x}/> : x.type === 'control' ? <ControlExplorerView explorer={x}/> : x.type === 'video' ? <VideoExplorerView explorer={x}/> : <MelodyExplorerView explorer={x}/>;
   const dataset = of(x.dataset);
   switch (x.type) {

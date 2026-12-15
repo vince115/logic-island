@@ -3,14 +3,15 @@ import { labelledRows, type Slider } from './deep';
 import { backwardGraph, graphProblems, isInput, placeOf, runGraph, type GraphSpec } from './graph';
 import type { MlValue } from './lesson';
 import { splitRows } from './prep';
+import { afterBatches, byKept, MAX_NORM_FEATURES, normalized, normProblems, type NormWay, type Rows } from './norm';
 import { forward, netProblems, saysDoubt, saysOf, type Activation, type NetSpec } from './net';
 import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lossProblems, lowestAt, meanGradient, meanLoss, shapeProblems, train, trainProblems, updated, workOf, type Example, type Init, type Loss, type Shape, type TrainSpec } from './train';
 import { isSeed } from '@/lib/llm/prng';
 
 /*
  * ENG-DL2 (docs/curriculum/DL2A_GRAPH_TRAINING_ENGINE.md): what the lessons on computational graphs, backpropagation and
- * training put in `content.ml`: three explorers and the queries their exercises are checked by. lesson.ts takes them in
- * beside its own and deep.ts's.
+ * training put in `content.ml`: three explorers and the queries their exercises are checked by; DL-4 (DL4A_TRAINING_LOOP_OPTIMIZERS.md) added
+ * normalization. lesson.ts takes them in beside its own and deep.ts's.
  */
 /** A graph, and where each node is drawn: its column from the left and row from the top, from 0. */
 export interface NamedGraph { label: string; graph: GraphSpec; places: Record<string, [number, number]>; /** What each input can be set to. */ input: Record<string, Slider> }
@@ -31,17 +32,28 @@ export interface BackpropExplorer {
 /** The rows of a dataset as a network learns them: two number columns and a category column of two values, the second being 1. */
 export interface RowsOf { columns: [string, string]; target: string }
 /** What can be chosen for a training; the first of each is the one at first. One choice is no choice, and is only told. */
-export interface TrainChoices { hidden: number[][]; activations: Activation[]; inits: Init[]; rates: number[]; batches: number[]; clips?: (number | null)[]; epochs: number; seed: number }
+export interface TrainChoices { hidden: number[][]; activations: Activation[]; inits: Init[]; rates: number[]; batches: number[]; clips?: (number | null)[]; /** λ; with 0 for none. */ decays?: number[]; /** The share switched off; with 0 for none. */ dropouts?: number[]; /** Passes to wait for a better validation loss; null: to the end. Needs rows kept back. */ patiences?: (number | null)[]; epochs: number; seed: number }
 /** train: the loss falls and the plane is cut as it learns; inits: the loss by the way the first weights are drawn; sizes: the gradient of every layer before the first step; weights: the first layer's neurons after some passes. */
 export const TRAINING_VIEWS = ['train', 'inits', 'sizes', 'weights', 'table'] as const;
 export type TrainingView = typeof TRAINING_VIEWS[number];
 /** How many rows are kept back for validation, drawn with a seed of their own; the network learns from the others alone. */
 export interface Held { rows: number; seed: number }
 export interface TrainingExplorer extends RowsOf { type: 'training'; id: string; title: string; description: string; views: TrainingView[]; dataset: string; held?: Held; choices: TrainChoices }
-export type LearnExplorer = GraphExplorer | BackpropExplorer | TrainingExplorer;
+/** by: along the columns or the rows, and what one changed number moves; kept: what batch normalization keeps from batch to batch, and how it treats one row later. */
+export const NORM_VIEWS = ['by', 'kept'] as const;
+export type NormView = typeof NORM_VIEWS[number];
+export interface NormExplorer {
+  type: 'normalize'; id: string; title: string; description: string; views: NormView[]; dataset?: undefined;
+  features: string[]; /** What a row is, and one name for each. */ rows: { label: string; values: number[] }[];
+  /** What a value can be set to. */ range: Slider;
+  /** Exactly with the kept view: the batches seen one after another, again and again, and the row to treat. */
+  later?: { batches: number[][][]; times: number; row: number[] };
+}
+export type LearnExplorer = GraphExplorer | BackpropExplorer | TrainingExplorer | NormExplorer;
 export const isGraph = (x: { type?: string }): x is GraphExplorer | BackpropExplorer => x.type === 'graph' || x.type === 'backprop';
 export const isTraining = (x: { type?: string }): x is TrainingExplorer => x.type === 'training';
-export const isLearn = (x: { type?: string }): x is LearnExplorer => isGraph(x) || isTraining(x);
+export const isNorm = (x: { type?: string }): x is NormExplorer => x.type === 'normalize';
+export const isLearn = (x: { type?: string }): x is LearnExplorer => isGraph(x) || isTraining(x) || isNorm(x);
 
 /** The entropy loss of one sigmoid output: what every training here learns by. */
 export const shapeOfRows = (inputs: string[], hidden: number[], activation: Activation): Shape => ({ inputs, hidden, activation, outputs: 1, loss: 'entropy' });
@@ -74,11 +86,15 @@ export type LearnQuery =
   | { of: 'init-limit'; init: Init; inputs: number; outputs: number; dataset?: undefined }
   /** One number of a gradient after it is cut to a length. */
   | { of: 'clip'; gradient: number[]; most: number; at: number; dataset?: undefined }
-  /** Of a training from the drawn weights: the loss or the rows right at the end; with rows kept back, the same of those, or the pass after which their loss is the lowest. */
-  | Trained & { of: 'trained'; spec: TrainSpec; what: 'loss' | 'right' | 'held-loss' | 'held-right' | 'held-best' }
+  /** Of a training from the drawn weights: the loss or the rows right at the end; with rows kept back, the same of those, or the pass after which their loss is the lowest, that loss, and the rows right with that pass's weights; `stopped`: the pass at which the patience ran out. */
+  | Trained & { of: 'trained'; spec: TrainSpec; what: 'loss' | 'right' | 'held-loss' | 'held-right' | 'held-best' | 'best-loss' | 'best-right' | 'stopped' }
+  /** One value of a table after normalization. */
+  | { of: 'normed'; rows: number[][]; way: NormWay; scale?: number; shift?: number; row: number; column: number; dataset?: undefined }
+  /** What batch normalization keeps of a feature after so many batches; with a row, what that row's value becomes by it. */
+  | { of: 'kept'; batches: number[][][]; times: number; column: number; what: 'mean' | 'variance' | { row: number[] }; dataset?: undefined }
   /** How many times the gradient of the last layer's weights is that of the first's, before the first step. */
   | Trained & { of: 'fading' };
-const LEARN: Record<LearnQuery['of'], 'number'> = { 'graph-value': 'number', 'graph-local': 'number', 'graph-slope': 'number', 'net-loss': 'number', signal: 'number', 'weight-slope': 'number', 'new-weight': 'number', work: 'number', 'init-limit': 'number', clip: 'number', trained: 'number', fading: 'number' };
+const LEARN: Record<LearnQuery['of'], 'number'> = { 'graph-value': 'number', 'graph-local': 'number', 'graph-slope': 'number', 'net-loss': 'number', signal: 'number', 'weight-slope': 'number', 'new-weight': 'number', work: 'number', 'init-limit': 'number', clip: 'number', trained: 'number', normed: 'number', kept: 'number', fading: 'number' };
 export const isLearnQuery = (q: { of: string }): q is LearnQuery => Object.hasOwn(LEARN, q.of);
 export const learnShapeOf = (q: LearnQuery) => LEARN[q.of];
 
@@ -96,6 +112,9 @@ export const backpropProblems = (net: NetSpec, loss: Loss, rows: readonly Exampl
   for (const check of [() => netProblems(net), () => lossProblems(net, loss), () => exampleProblems(net, loss, rows), () => cornerDoubt(net, rows)]) { const p = check(); if (p.length) return p; }
   return [];
 };
+/** Every batch is a table of its own, of the same features. */
+export const MOST_BATCHES = 60;
+const batchesProblems = (batches: readonly Rows[], times: number) => !batches.length ? ['needs a batch'] : [...batches.flatMap(normProblems), ...batches.some(b => b[0]?.length !== batches[0][0]?.length) ? ['every batch has the same features'] : [], ...Number.isInteger(times) && times >= 1 && times <= MOST_BATCHES ? [] : [`1…${MOST_BATCHES} batches are seen`]];
 const rateOk = (rate: number) => rate > 0 && Number.isFinite(rate) ? [] : ['the learning rate is above 0'];
 
 /** A query's value; throws when it names something that is not there, or when rounding could decide the answer. */
@@ -137,14 +156,26 @@ export function learnQueryValue(q: LearnQuery, dataset: (id: string) => MlDatase
       const end = train(net, rows, 'entropy', q.spec, held); if (end.diverged) throw new Error('it is out of control before the last pass');
       if (q.what === 'loss') return number(end.losses[end.losses.length - 1]);
       if (q.what === 'held-loss') return number(end.held[end.held.length - 1]);
-      if (q.what === 'held-best') {
+      if (q.what !== 'right' && q.what !== 'held-right') {
         const best = lowestAt(end.held), low = end.held[best];
         if (end.held.some((v, k) => k !== best && v - low <= 1e-9 * low)) throw new Error('two passes are as good as each other');
-        return number(best);
+        if (q.what === 'held-best') return number(best);
+        if (q.what === 'best-loss') return number(low);
       }
-      const asked = q.what === 'right' ? rows : held;
-      for (const r of asked) { const doubt = saysDoubt(forward(end.net, r.x).output); if (doubt) throw new Error(doubt); }
-      return number(rightOf(end.net, asked));
+      if (q.what === 'stopped') {
+        if (!end.early) throw new Error('the patience does not run out');
+        // Every time a pass was held against the lowest so far, one of them was clearly lower.
+        end.held.reduce((lowest, v, k) => { if (k && Math.abs(v - lowest) <= 1e-9 * lowest) throw new Error('two passes are as good as each other'); return Math.min(lowest, v); }, Infinity);
+        return number(end.held.length - 1);
+      }
+      const asked = q.what === 'right' ? rows : held, net1 = q.what === 'best-right' ? end.best.net : end.net;
+      for (const r of asked) { const doubt = saysDoubt(forward(net1, r.x).output); if (doubt) throw new Error(doubt); }
+      return number(rightOf(net1, asked));
+    }
+    case 'normed': sound(normProblems(q.rows)); return number(normalized(q.rows, q.way, q.scale, q.shift).out[within(q.row, q.rows.length, 'row')][within(q.column, q.rows[0].length, 'column')]);
+    case 'kept': {
+      sound(batchesProblems(q.batches, q.times)); const kept = afterBatches(q.batches, q.times), j = within(q.column, kept.length, 'column'); if (typeof q.what === 'string') return number(kept[j][q.what]);
+      if (q.what.row.length !== kept.length) throw new Error(`a row has ${kept.length} values`); return number(byKept(q.what.row, kept)[j]);
     }
     case 'fading': { const { rows, net } = start(q), sizes = layerSizes(meanGradient(net, rows, 'entropy')); if (sizes.length < 2 || !(sizes[0] > 0)) throw new Error('needs two layers with a slope'); return number(sizes[sizes.length - 1] / sizes[0]); }
   }
@@ -206,10 +237,20 @@ export function learnExplorerProblems(x: LearnExplorer, dataset: (id: string) =>
     if (x.net.layers.length > 3 || x.net.inputs.length > 4 || x.net.layers.some(l => l.weights.length > 4)) problems.push('a network drawn has at most 3 layers of 4 neurons');
     return problems;
   }
+  if (x.type === 'normalize') {
+    const values = x.rows.map(r => r.values), { min, max, step } = x.range;
+    problems.push(...viewsOk(x.views, NORM_VIEWS), ...normProblems(values), ...distinct(x.features, 'features'), ...distinct(x.rows.map(r => r.label), 'names of the rows'));
+    if (values[0]?.length !== x.features.length) problems.push(`a name for every feature, at most ${MAX_NORM_FEATURES}`);
+    if (!(max > min) || !(step > 0) || values.flat().some(v => !(v >= min && v <= max))) problems.push('needs a range with a step, and every value inside it');
+    if (x.views.includes('kept') !== !!x.later) problems.push('has batches to keep from exactly when it has the kept view');
+    if (x.later) { problems.push(...batchesProblems(x.later.batches, x.later.times)); if (x.later.batches[0]?.[0]?.length !== x.features.length || x.later.row.length !== x.features.length || !x.later.row.every(Number.isFinite)) problems.push('the batches and the row to treat have the same features'); }
+    return problems;
+  }
   const c = x.choices; let d: MlDataset;
   problems.push(...viewsOk(x.views, TRAINING_VIEWS));
   try { d = dataset(x.dataset); } catch { return [...problems, `there is no dataset ${x.dataset}`]; }
-  problems.push(...distinct(c.hidden, 'shapes'), ...distinct(c.activations, 'activations'), ...distinct(c.inits, 'ways to draw the weights'), ...distinct(c.rates, 'learning rates'), ...distinct(c.batches, 'batch sizes'), ...c.clips ? distinct(c.clips, 'lengths') : []);
+  problems.push(...distinct(c.hidden, 'shapes'), ...distinct(c.activations, 'activations'), ...distinct(c.inits, 'ways to draw the weights'), ...distinct(c.rates, 'learning rates'), ...distinct(c.batches, 'batch sizes'), ...c.clips ? distinct(c.clips, 'lengths') : [], ...c.decays ? distinct(c.decays, 'weight decays') : [], ...c.dropouts ? distinct(c.dropouts, 'shares switched off') : [], ...c.patiences ? distinct(c.patiences, 'patiences') : []);
+  if (c.patiences?.some(p => p !== null) && !x.held) problems.push('a patience needs rows kept back');
   if (c.inits.some(i => !INITS.includes(i))) problems.push(`draws the weights by ${INITS.join(', ')}`);
   if (x.views.includes('inits') && c.inits.length < 2 || c.inits.length > 3) problems.push('compares two or three ways to draw the weights');
   if (!isSeed(c.seed)) problems.push('a seed must be an integer 0…4294967295');
@@ -220,6 +261,7 @@ export function learnExplorerProblems(x: LearnExplorer, dataset: (id: string) =>
     if (x.held && x.views.includes('inits')) problems.push('the comparison of first weights has no validation line');
     for (const hidden of c.hidden) for (const activation of c.activations) problems.push(...shapeProblems(shapeOfRows(x.columns.map(k => columnOf(d, k).label), hidden, activation)));
     for (const rate of c.rates) for (const batch of c.batches) for (const clip of c.clips ?? [null]) problems.push(...trainProblems({ rate, batch, epochs: c.epochs, seed: c.seed, ...clip === null ? {} : { clip } }, rows));
+    for (const extra of [...(c.decays ?? []).map(decay => ({ decay })), ...(c.dropouts ?? []).map(dropout => ({ dropout })), ...(c.patiences ?? []).flatMap(p => p === null ? [] : [{ patience: p }])]) problems.push(...trainProblems({ rate: c.rates[0], batch: c.batches[0], epochs: c.epochs, seed: c.seed, ...extra }, rows));
   } catch (err) { problems.push((err as Error).message); }
   return [...new Set(problems)];
 }

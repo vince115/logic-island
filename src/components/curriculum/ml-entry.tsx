@@ -58,6 +58,8 @@ const SurfaceExplorerView = dynamic(() => import('./surface-explorer').then(m =>
 const GraphExplorerView = dynamic(() => import('./graph-explorer').then(m => m.GraphExplorerView));
 const BackpropExplorerView = dynamic(() => import('./backprop-explorer').then(m => m.BackpropExplorerView));
 const TrainingExplorerView = dynamic(() => import('./training-explorer').then(m => m.TrainingExplorerView));
+/** ENG-DL4: batch and layer normalization. */
+const NormalizeExplorerView = dynamic(() => import('./normalize-explorer').then(m => m.NormalizeExplorerView));
 
 /** ENG-GEN2 (GE1–GE3): latent spaces, two networks against each other, and diffusion. */
 const LatentExplorerView = dynamic(() => import('./latent-explorer').then(m => m.LatentExplorerView));
@@ -87,6 +89,7 @@ export function MlPart(props: MlPartProps) {
     case 'graph': return <GraphExplorerView explorer={x}/>;
     case 'backprop': return <BackpropExplorerView explorer={x}/>;
     case 'training': return <TrainingExplorerView explorer={x} dataset={dataset}/>;
+    case 'normalize': return <NormalizeExplorerView explorer={x}/>;
     case 'latent': return <LatentExplorerView explorer={x}/>;
     case 'duel': return <DuelExplorerView explorer={x} dataset={dataset}/>;
     case 'diffusion': return <DiffusionExplorerView explorer={x}/>;
