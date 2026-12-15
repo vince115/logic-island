@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
 import { PREVIEW_WIDTHS, previewPlace, type PreviewHeight } from '@/lib/webcode/preview-heights';
 import { combine, engineDifferences, heightsText } from '../scripts/preview-heights/combine';
-import { DRAWING_FILES, heightAt, NOT_DRAWN, plainCode, previewMark, previewsOf, sharedMark, staleMessage } from '../scripts/preview-heights/marks';
+import { changedLessons, DRAWING_FILES, heightAt, NOT_DRAWN, plainCode, previewMark, previewsOf, QUICK_LOOK, sharedMark, staleMessage } from '../scripts/preview-heights/marks';
 
 /*
  * CLICK-LOST-B (2026-12-15): a web-code preview is as tall from the start as it will be once its page has run, so nothing
@@ -14,8 +14,8 @@ import { DRAWING_FILES, heightAt, NOT_DRAWN, plainCode, previewMark, previewsOf,
 const FILE = 'src/content/curriculum/preview-heights.json';
 const web = lessons.filter(l => curriculum.contents[l.lessonId]?.webCode);
 const previews = web.flatMap(l => previewsOf(curriculum.contents[l.lessonId]!.webCode!).map(p => ({ lesson: l, ...p })));
-type Data = { shared: string; previews: Record<string, PreviewHeight & { mark: string }> };
-const data = (): Data => existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) as Data : { shared: '', previews: {} };
+type Data = { shared: string; widths: number[]; previews: Record<string, PreviewHeight & { mark: string }> };
+const data = (): Data => existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) as Data : { shared: '', widths: [], previews: {} };
 
 describe('the heights kept for the web-code previews', () => {
   it('are there for every preview and for nothing else', () => {
@@ -30,6 +30,10 @@ describe('the heights kept for the web-code previews', () => {
   it('none is from before a change of the code that draws the previews', () => {
     expect(data().shared, staleMessage()).toBe(sharedMark());
   });
+  it('were measured at the widths the styles pick from', () => {
+    // The heights are by position: with other widths each would be taken for another width's.
+    expect(data().widths, staleMessage('widths')).toEqual([...PREVIEW_WIDTHS]);
+  });
   it('are whole pixels, one for each width or fewer, and the frame of a preview that is drawn smaller', () => {
     for (const [id, p] of Object.entries(data().previews)) {
       expect(p.heights.length, id).toBeGreaterThan(0);
@@ -37,6 +41,26 @@ describe('the heights kept for the web-code previews', () => {
       for (const n of [...p.heights, ...(p.drawn ?? [])]) expect(Number.isInteger(n) && n > 0 && n < 8000, `${id}: ${n}`).toBe(true);
     }
     expect(previews.filter(p => p.widths?.length).map(p => p.id).filter(id => !data().previews[id]?.drawn), 'has `widths`, and no frame size').toEqual([]);
+  });
+});
+
+describe('which lessons to measure again', () => {
+  const kept = { shared: 's', widths: [...PREVIEW_WIDTHS], previews: { a1: { mark: 'm1', heights: [100] }, b1: { mark: 'm2', heights: [100] } } };
+  const now = [{ lesson: 'A', id: 'a1', mark: 'm1' }, { lesson: 'B', id: 'b1', mark: 'changed' }, { lesson: 'C', id: 'c1', mark: 'new' }];
+  it('those with a preview that changed or is new', () => {
+    expect([...changedLessons(kept, now)].sort()).toEqual(['B', 'C']);
+  });
+  it('all of them when the heights were measured at other widths', () => {
+    expect([...changedLessons({ ...kept, widths: [224, 650] }, now)].sort()).toEqual(['A', 'B', 'C']);
+    expect([...changedLessons({ shared: 's', previews: kept.previews } as never, now)].sort()).toEqual(['A', 'B', 'C']);
+  });
+  it('say so in a way that asks for all of them', () => {
+    expect(staleMessage('widths')).toContain('pnpm preview-heights --all');
+  });
+  it('first look at widths that are measured, a phone’s and a computer’s, after a change of the code that draws them', () => {
+    // Another width would be compared with the height of the measured one before it, and differ.
+    expect(QUICK_LOOK.length).toBe(2);
+    for (const w of QUICK_LOOK) expect(PREVIEW_WIDTHS).toContain(w);
   });
 });
 
@@ -94,9 +118,12 @@ describe('the room a preview gets', () => {
   it('is nothing for a preview without heights', () => {
     expect(previewPlace(undefined)).toBeUndefined();
   });
-  it('is read by the styles at the widths that were measured', () => {
+  it('is read by the styles at the widths that were measured, a width without its own height taking the one before', () => {
     const css = readFileSync('src/components/curriculum/webcode-lesson.module.css', 'utf8');
     expect([...css.matchAll(/@container web-preview \(min-width: (\d+)px\)/g)].map(m => Number(m[1]))).toEqual(PREVIEW_WIDTHS.slice(1));
+    expect(css).toContain('.live { --q0: var(--ph0, 0px); --ph: var(--q0);');
+    for (const [i, w] of PREVIEW_WIDTHS.entries()) if (i)
+      expect(css).toContain(`@container web-preview (min-width: ${w}px) { .live { --q${i}: var(--ph${i}, var(--q${i - 1})); --ph: var(--q${i}); } }`);
   });
 });
 
@@ -119,12 +146,13 @@ describe('the heights from what was measured', () => {
       .toEqual([{ id: 'a', most: 100, widths: [{ width: 224, chromium: 300, webkit: 330 }, { width: 264, chromium: 400, webkit: 300 }] }, { id: 'b', most: 40, widths: [{ width: 224, chromium: 300, webkit: 340 }] }]);
   });
   it('are written with one line for each preview', () => {
-    const file = { shared: 'x', previews: { a: { mark: 'm', heights: [310, 290] }, b: { mark: 'n', heights: [62], drawn: [408, 800] as [number, number] } } };
-    expect(heightsText(file).split('\n')).toHaveLength(7);
+    const file = { shared: 'x', widths: [224, 264], previews: { a: { mark: 'm', heights: [310, 290] }, b: { mark: 'n', heights: [62], drawn: [408, 800] as [number, number] } } };
+    expect(heightsText(file).split('\n')).toHaveLength(8);
     expect(JSON.parse(heightsText(file))).toEqual(file);
   });
   it('give the height at any width: that of the widest measured one that fits, and the drawn frame in proportion', () => {
-    expect([100, 224, 263.9, 264, 700].map(w => heightAt({ heights: [310, 290] }, w))).toEqual([310, 310, 310, 290, 290]);
+    const [first, second] = PREVIEW_WIDTHS;
+    expect([first - 40, first, second - 0.1, second, 900].map(w => heightAt({ heights: [310, 290] }, w))).toEqual([310, 310, 310, 290, 290]);
     expect(heightAt({ heights: [60], drawn: [400, 798] }, 400)).toBe(260);
     expect(heightAt({ heights: [60], drawn: [400, 798] }, 1000)).toBe(460);
   });

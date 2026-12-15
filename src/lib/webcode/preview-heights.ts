@@ -7,8 +7,13 @@
  * only the server reads. A preview's height depends on how wide it is, not on the window (from 768 px on the files stand
  * beside it), so there is one for each of these widths of the preview's own place, and webcode-lesson.module.css picks the
  * widest that is not wider than the place: a narrower page is usually taller, and room left over moves nothing.
+ *
+ * The widths are those of the places on real screens (the two kinds of place are 32 and 96 px narrower than a phone): phones
+ * of 320–412 px; phones whose larger system text zooms the page to 125–150 % (Android's page zoom follows it), laid out
+ * at 240–288 px; tablets; and computers from 1024 px, where the column stops growing (408, 376 and 764). A width between
+ * two of them takes the narrower one's height. How well that fits at 30 windows is in docs/planning/CLICK_LOST_B_PLAN.md.
  */
-export const PREVIEW_WIDTHS = [224, 264, 279, 328, 343, 398, 504, 650] as const;
+export const PREVIEW_WIDTHS = [144, 160, 181, 208, 224, 256, 264, 279, 294, 316, 328, 343, 358, 376, 380, 408, 660, 764] as const;
 
 /**
  * `heights`: one per width, in px; the last is also the height at the widths after it. `drawn`: a preview with `widths`

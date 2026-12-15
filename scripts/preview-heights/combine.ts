@@ -35,4 +35,4 @@ export function engineDifferences(rows: readonly Measured[]) {
 }
 
 /** The file's text: a line for each preview, so that a review shows which ones changed. */
-export const heightsText = (file: HeightsFile) => `{\n  "shared": ${JSON.stringify(file.shared)},\n  "previews": {\n${Object.entries(file.previews).map(([id, p]) => `    ${JSON.stringify(id)}: ${JSON.stringify(p)}`).join(',\n')}\n  }\n}`;
+export const heightsText = (file: HeightsFile) => `{\n  "shared": ${JSON.stringify(file.shared)},\n  "widths": ${JSON.stringify(file.widths)},\n  "previews": {\n${Object.entries(file.previews).map(([id, p]) => `    ${JSON.stringify(id)}: ${JSON.stringify(p)}`).join(',\n')}\n  }\n}`;

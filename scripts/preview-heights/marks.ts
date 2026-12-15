@@ -54,13 +54,23 @@ export function previewMark(of: WebExample | WebExercise): string {
 export const previewsOf = (content: WebLessonContent) => [...content.examples, ...content.exercises].map(p => ({ id: p.id, widths: p.widths, mark: previewMark(p) }));
 
 /** What a test says when the heights are older than the preview (no lesson: than the code that draws them all). */
-export function staleMessage(lesson?: Pick<LessonMeta, 'lessonId' | 'title'>): string {
-  const [what, which] = lesson ? [`${lesson.lessonId}「${lesson.title}」的預覽改過，預留的高度是舊的`, lesson.lessonId] : ['畫出預覽的共用程式改過，預留的高度可能是舊的', '--all'];
+export function staleMessage(lesson?: Pick<LessonMeta, 'lessonId' | 'title'> | 'widths'): string {
+  const [what, which] = lesson === 'widths' ? ['量測的寬度改過，預留的高度要全部重新量', '--all']
+    : lesson ? [`${lesson.lessonId}「${lesson.title}」的預覽改過，預留的高度是舊的`, lesson.lessonId] : ['畫出預覽的共用程式改過，預留的高度可能是舊的', '--all'];
   return `${what}。請執行 \`pnpm preview-heights ${which}\`，並提交 \`${HEIGHTS_FILE}\`。`;
 }
 
-/** preview-heights.json: the mark of the code that draws the previews, and each preview's mark and heights, by its id. */
-export interface HeightsFile { shared: string; previews: Record<string, PreviewHeight & { mark: string }> }
+/** After a change of the code that draws the previews, `--all` first measures every lesson at these two of the widths, a phone's and a computer's, and measures all again only if a height there changed. */
+export const QUICK_LOOK = [279, 408] as const;
+
+/** preview-heights.json: the mark of the code that draws the previews, the widths it was measured at, and each preview's mark and heights, by its id. */
+export interface HeightsFile { shared: string; widths: number[]; previews: Record<string, PreviewHeight & { mark: string }> }
+/** Whether the file's heights are for the widths the styles pick from: they are by position, so with other widths each would be taken for another width's. */
+export const sameWidths = (kept: Pick<HeightsFile, 'widths'>) => JSON.stringify(kept.widths) === JSON.stringify(PREVIEW_WIDTHS);
+/** The lessons with a preview that changed or is new since it was measured; all of them when it was measured at other widths. */
+export function changedLessons(kept: HeightsFile, now: readonly { lesson: string; id: string; mark: string }[]): Set<string> {
+  return new Set(now.filter(p => !sameWidths(kept) || kept.previews[p.id]?.mark !== p.mark).map(p => p.lesson));
+}
 /** How tall a preview's place is from the start when it is this wide: what the styles make of the kept heights. */
 export function heightAt(kept: PreviewHeight, width: number): number {
   const at = Math.max(0, PREVIEW_WIDTHS.findLastIndex(w => w <= width)), own = kept.heights[Math.min(at, kept.heights.length - 1)];
