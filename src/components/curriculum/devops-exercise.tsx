@@ -84,7 +84,7 @@ export function DevopsExerciseBox({ exercise, content }: { exercise: DevopsExerc
         <BurnFields id={id} values={values} set={set}/>
       </>
       : <div className={activities.row}><label htmlFor={`${id}-value`}><Rich text={exercise.blank.label}/></label>{input('value', exercise.kind === 'number')}</div>}
-    <p className={base.muted}>{exercise.kind === 'rollout-plan' ? '按「檢查」時，用你的參數把這次部署重新模擬一次，再檢查每個條件；符合條件的設定都會通過。'
+    <p className={base.muted}>{exercise.kind === 'rollout-plan' ? `按「檢查」時，用你的參數把這次部署${exercise.plan.missed ? '模擬兩次（新版本正常、有影子看不到的問題），兩次的條件都要符合' : '重新模擬一次，再檢查每個條件'}；符合條件的設定都會通過。`
       : exercise.kind === 'alert-rule' ? '按「檢查」時，用你的規則把儀表板的每一分鐘重新評估一次，再檢查每個條件；符合條件的規則都會通過。'
       : exercise.kind === 'redact' ? '按「檢查」時，把你的規則套用到課程的日誌，檢查必須隱藏的值都看不到、必須保留的值一個都沒有被遮掉；符合的規則都會通過。'
       : exercise.kind === 'sampling-plan' ? '按「檢查」時，用你的設定把課程的每個追蹤重新取樣一次，再檢查每個條件；符合條件的設定都會通過。比例填百分比（最多一位小數），時間填毫秒。'

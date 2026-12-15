@@ -41,13 +41,13 @@ describe('設計題', () => {
   const fill = (percent: string) => { for (const [label, value] of [[/各步驟/, '10/6, 100/5'], [/影子：複製多少請求/, percent], [/影子：觀察幾分鐘/, '3']] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } }); fireEvent.click(screen.getByRole('button', { name: '檢查答案' })); };
   it('填影子與金絲雀，結果會說影子複製了多少', () => {
     const { container } = render(<DevopsExerciseBox exercise={exercise} content={content}/>);
-    expect(container.textContent).toContain('影子複製的請求最多 1500'); fill('50'); expect(container.textContent).toContain('你的設定模擬的結果：完成（第 22 分鐘）'); expect(container.textContent).toContain('影子複製 1350 個請求');
+    expect(container.textContent).toContain('影子複製的請求最多 1500'); expect(container.textContent).toContain('把這次部署重新模擬一次，再檢查每個條件'); fill('50'); expect(container.textContent).toContain('你的設定模擬的結果：完成（第 22 分鐘）'); expect(container.textContent).toContain('影子複製 1350 個請求');
     fill('10'); expect(container.textContent).toContain('影子階段只複製了 270 個請求，樣本不足');
   });
   it('影子看不到的問題：條件與結果都寫出來', () => {
     const faulty = { ...scenario, shadow: undefined }, both = { ...exercise, plan: { ...exercise.plan, missed: { rollout: 'tools', constraints: { maxErrors: 165 } } } } as DevopsExercise;
     const { container } = render(<DevopsExerciseBox exercise={both} content={{ ...content, rollouts: [...content.rollouts, { ...explorer(faulty), id: 'tools' }] }}/>);
-    expect(container.textContent).toContain('如果新版本有影子看不到的問題，同樣的步驟要做到：錯誤的請求最多 165。'); fill('50');
+    expect(container.textContent).toContain('如果新版本有影子看不到的問題，同樣的步驟要做到：錯誤的請求最多 165。'); expect(container.textContent).toContain('把這次部署模擬兩次（新版本正常、有影子看不到的問題），兩次的條件都要符合'); expect(container.textContent).not.toContain('重新模擬一次'); fill('50');
     expect(container.textContent).toContain('影子看不到的問題：回滾，錯誤 162。');
   });
 });
