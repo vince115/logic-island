@@ -9,6 +9,8 @@ import { NormalizeExplorerView } from '@/components/curriculum/normalize-explore
 import { BayesExplorerView } from '@/components/curriculum/bayes-explorer';
 import { ClassificationExplorerView } from '@/components/curriculum/classification-explorer';
 import { ClusterExplorerView } from '@/components/curriculum/cluster-explorer';
+import { ArchitectureExplorerView } from '@/components/curriculum/architecture-explorer';
+import { ConvExplorerView } from '@/components/curriculum/conv-explorer';
 import { DataExplorerView } from '@/components/curriculum/data-explorer';
 import { BalanceExplorerView } from '@/components/curriculum/balance-explorer';
 import { CvExplorerView } from '@/components/curriculum/cv-explorer';
@@ -42,6 +44,7 @@ import { curriculum, lessons } from '@/content/curriculum';
 import { isDeep } from '@/lib/ml/deep';
 import { isGenerate } from '@/lib/ml/generate';
 import { isLearn } from '@/lib/ml/learn';
+import { isVision } from '@/lib/ml/vision';
 import { datasetOf, type MlExplorer } from '@/lib/ml/lesson';
 import type { MlDataset } from '@/lib/ml/data';
 
@@ -60,6 +63,7 @@ function view(x: MlExplorer, of: (id: string) => MlDataset) {
     return x.type === 'network' ? <NetworkExplorerView explorer={x} dataset={dataset}/> : x.type === 'activation' ? <ActivationExplorerView explorer={x}/> : <SurfaceExplorerView explorer={x} dataset={dataset}/>;
   }
   if (isLearn(x)) return x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : x.type === 'normalize' ? <NormalizeExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={of(x.dataset)}/>;
+  if (isVision(x)) return x.type === 'conv' ? <ConvExplorerView explorer={x}/> : <ArchitectureExplorerView explorer={x}/>;
   if (isGenerate(x)) return x.type === 'latent' ? <LatentExplorerView explorer={x}/> : x.type === 'duel' ? <DuelExplorerView explorer={x} dataset={of(x.dataset)}/> : x.type === 'diffusion' ? <DiffusionExplorerView explorer={x}/> : x.type === 'warp' ? <WarpExplorerView explorer={x}/> : x.type === 'flow' ? <FlowExplorerView explorer={x}/> : x.type === 'guide' ? <GuideExplorerView explorer={x}/> : x.type === 'edit' ? <EditExplorerView explorer={x}/> : x.type === 'stages' ? <StagesExplorerView explorer={x}/> : x.type === 'attention' ? <AttentionExplorerView explorer={x}/> : x.type === 'control' ? <ControlExplorerView explorer={x}/> : x.type === 'video' ? <VideoExplorerView explorer={x}/> : <MelodyExplorerView explorer={x}/>;
   const dataset = of(x.dataset);
   switch (x.type) {
