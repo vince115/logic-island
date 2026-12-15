@@ -1065,6 +1065,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | 兩課的 18 支 PyTorch 程式 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
 
 - **第一次的完整 Vitest 作廢**：執行到一半時，系統在 00:03 清掉暫存區的舊檔案，本機 Python 環境裡的 NumPy 不見了，所有科學 Python 程式都失敗（`No module named 'numpy'`）。依鎖定檔離線重建環境後，從頭重跑整條檢查鏈；上表是重跑的結果。和教材無關。
+- **PR 的第一輪 `dl-python`**（`b7a20b43`，AMD EPYC 9V45）：`engines` 89 項全過；`lessons` 89 項有 1 項失敗，是 `dl20-e-scale` 的附加檢查。資料每天多 0.5，兩個平均的差應該正好是 5，檢查卻要求大於 5，成敗由雜訊決定（PyTorch 的亂數得到 4.947，本機替身的亂數不同，剛好超過）。改成雙向檢查：5 的 ±0.5 以內，約是雜訊的 10 倍。程式、輸出與課文都沒有改。替身的 `randn` 改成 PyTorch 的算法後，所有課程的程式重跑一次，沒有其他同類問題。
 - **`dl-python` 分成兩組**（`engines`、`lessons`），`scripts/ci/gates.mjs` 的 `GROUPS` 逐組點名：少一組、跳過或取消都不過（`2ab436a9`，`tests/ci-gates` 有反例）。測試項目與容差沒有變；原本一個測試跑完所有範例的「相反順序」改成一個範例一個測試，因為它在 #273 用了 60 秒上限中的 49 秒。
 - **一個測試拆成四個**（`tests/ml-capability`，兩種新探索器只能放在哪些課）：機器忙碌時超過 Vitest 的 5 秒。檢查內容與時間上限沒有變。
 - **合併 main `ab711147` 之後**（`59d0f33d`）重跑：TypeScript、ESLint、兩份進度報告、建置、`.next` 掃描、初始 JavaScript；Vitest 83 個檔案 2,138 項通過；Chromium E2E：`large-text` 與 `ml-lessons` 的 DL 課 40 與 114 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes`、`curriculum`、`case-analysis`、`regional-world` 共 785 項通過（11 項跳過）。其餘 E2E、WebKit、Firefox、release preflight 與靜態輸出在合併後**未重跑**。
