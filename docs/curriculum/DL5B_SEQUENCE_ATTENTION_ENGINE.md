@@ -1,6 +1,6 @@
 # DL-5b、DL-5c：循環網路、注意力與 Transformer（DL15～DL18）
 
-> 日期 2026-12-15。狀態：**規格草稿，待協調 Session 審**；引擎與課文還沒動工。整體規劃見 [DL-0](DL0_DEEP_LEARNING_CAPABILITY.md)，PyTorch 的 CI 見 [DL-0b](DL0B_PYTORCH_CI.md)，上一份規格見 [DL-5a](DL5A_CONVOLUTION_ENGINE.md)。
+> 日期 2026-12-15。狀態：DL-5b 的引擎、探索器與 DL15、DL16 課文已寫好，規格待協調 Session 審；DL-5c 還沒動工。整體規劃見 [DL-0](DL0_DEEP_LEARNING_CAPABILITY.md)，PyTorch 的 CI 見 [DL-0b](DL0B_PYTORCH_CI.md)，上一份規格見 [DL-5a](DL5A_CONVOLUTION_ENGINE.md)。
 
 ## 1. 批次與能力
 
@@ -22,7 +22,7 @@
 | 1 | 服務的課 | DL15。DL20（序列實務）需要的是視窗切分與 padding，到時另寫規格，這一版不先做 |
 | 2 | 教學目標 | 一步一步追蹤隱藏狀態；看見 LSTM、GRU 的每個門放多少過去；看見梯度沿時間變小 |
 | 3 | 資料契約 | 輸入是 2–12 個數字的序列。記憶單元三種：`rnn`、`lstm`、`gru`，狀態都只有**一個數字**，權重由作者寫。每一步的門、候選值與狀態都由引擎算，作者不填 |
-| 4 | 互動 | `steps`：選單元與第幾步，看那一步的算式，表格列出全部步驟；`gradient`：選序列長度 5–40，三種單元的「最後的狀態對第 t 步**輸入**的梯度」並排（LSTM 有兩個狀態，改用輸入才能三種直接比較），縱軸是對數 |
+| 4 | 互動 | `steps`：選單元與第幾步，看那一步的算式，表格列出全部步驟；`fade`：選序列長度 5–40，三種單元的「最後的狀態對第 t 步**輸入**的梯度」並排（LSTM 有兩個狀態，改用輸入才能三種直接比較），縱軸是對數 |
 | 5 | 評分與重設 | 查詢：某一步的隱藏狀態、某一步的一個門、某一步的梯度。「恢復預設設定」回到作者的起點 |
 | 6 | 驗證 | 見 §3 |
 | 7 | 手機與無障礙 | 每一步都是表格的一列，圖只是輔助；線條除了顏色也用記號區分；320 px 不溢出 |
@@ -64,6 +64,21 @@
 - `sequence-model` 現在規定一定要有旋律探索器（GEN15）。改成：旋律或循環，兩者恰好有一種。GEN15 的內容與測試不變。
 - `attention-explorer` 是新實作的活動，對應 `ml-explorer`；它和自注意力探索器互相要求。
 - DL18 的藍圖活動名稱 `architecture-diagram` 已是 DB19 的模擬，處理方式和 DL14 相同，用 `attention-explorer` 或 `conv-visualizer` 之一，在 `DL_SHAPES` 明寫藍圖的名稱。**請協調 Session 決定**：建議 `attention-explorer`，因為 DL18 也會放熱圖。
+
+### 2.5 DL-5b 實作後的調整
+
+- **DL16 不用遮罩**：藍圖把 padding mask 與 causal mask 放在 DL17。引擎與探索器已經支援，DL16 的 `masks` 只有 `none`，頁面不出現遮罩的選單。
+- **DL16 多一個「對調之後」**：「狗追貓」與「貓追狗」兩句，「追」的輸出完全相同，說明自注意力看不到順序，接到 DL17 的位置編碼。
+- **查詢名稱**：`recurrent-step`、`recurrent-slope`、`attention-share`、`attention-output`。`attention` 已是 GEN-4 的名稱。
+- **`dl-python` 分成兩個固定的檔平行跑**，沒有另開工作（[DL0B_PYTORCH_CI](DL0B_PYTORCH_CI.md) §4）。
+
+### 2.6 教材的說法改了什麼
+
+原本想用「記住開頭的指令」比較 RNN 與 LSTM。用 12 個種子試，結果和常見的說法相反：普通的 RNN 多練就學會，預設起點的 LSTM 練不起來，因為遺忘門一開始只開一半。所以：
+
+- 主要的例子換成「有記號的才是指令，答案是最後一則」。這個任務真的需要門；68 個種子裡，GRU 與 LSTM 每次全對，普通的 RNN 最高 0.925，門檻訂在 0.95。
+- 提示框照實寫：普通的 RNN 多練也可能學會，有門不是保證，遺忘門的偏差可以調高。`python-checks/DL15.ts` 用幾個種子在真正的 PyTorch 上核對這三句話。
+- 以上種子試驗是在本機的替身上做的，只用來決定寫什麼；能不能成立，以 `dl-python` 的結果為準。
 
 ## 3. 數值怎麼驗證
 
