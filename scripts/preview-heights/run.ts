@@ -11,9 +11,9 @@ import { combine, engineDifferences, heightsText } from './combine';
  * pnpm preview-heights --all             after a change of the code that draws the previews (tests/preview-heights.test.ts)
  *
  * Builds the site, serves it on this computer alone, measures the previews in Chromium and WebKit (each must be installed:
- * pnpm exec playwright install chromium webkit) and writes preview-heights.json. With --all it first looks at two widths:
+ * pnpm exec playwright install chromium webkit) and writes preview-heights.json. With --all it first looks at three widths:
  * when no preview is another height there, the code changed nothing that one sees, and only its mark is written. `--full`
- * measures every width whatever the two say. `--base-url http://127.0.0.1:3000` measures a site that is already running,
+ * measures every width whatever the three say. `--base-url http://127.0.0.1:3000` measures a site that is already running,
  * which must be a build of these files.
  */
 const PORT = 3197, LOOK = QUICK_LOOK;
@@ -53,7 +53,7 @@ await withSite(async base => {
   if (all && !full) {
     const same = new Set([...todo].filter(id => !changed.has(id)));
     if (same.size) {
-      console.log(`先用兩種寬度看 ${same.size} 課有沒有變高或變矮…`);
+      console.log(`先用三種寬度看 ${same.size} 課有沒有變高或變矮…`);
       const seen = await measure({ base, lessons: pages(same), widths: LOOK, drawn, log: console.log }), looks = LOOK.map(w => [w, combine(seen.filter(r => r.width === w), [w])] as const);
       const other = now.filter(p => same.has(p.lesson) && looks.some(([w, at]) => Math.abs(heightAt(at[p.id], w) - heightAt(kept.previews[p.id], w)) > 2));
       todo = other.length ? todo : changed;

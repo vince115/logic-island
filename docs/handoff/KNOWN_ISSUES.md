@@ -68,7 +68,9 @@
 - （2026-12-15，PART-FAILURE 測試時發現，**已由 LEGEND-WRAP 修正**，`fix/legend-wrap`）SA06 與 SA20 在 320 px 寬、文字 200% 時，頁面比畫面寬 76 px。使用案例圖的符號說明有一段不能斷行的字「頭：«include»、«extend»（箭」，比畫面寬，建模編輯器與頁面跟著變寬。符號說明的每一行現在可以在自己的行內斷開（`ul.erLegend li { overflow-wrap: anywhere }`；課程頁本身的 `.lesson li` 也設了斷行方式，`ul` 讓這條規則不受樣式檔先後影響）。
 - （2026-12-15，LEGEND-WRAP 測試時發現）422 堂在 320 px 寬、文字 200% 時，另有 13 堂頁面比畫面寬。
   - **已由 NARROW-200 修正**（`fix/narrow-200`）7 堂，原因各自不同：CN01 50、CN06 6 px，封包面板的 grid 欄寬取自封包最窄能多窄，七層各加 22 px 的內距與框線；SRV11 15、PL18 46、KUB15 32 px，提醒框的標題在段落外，`.lesson p` 的斷行方式管不到，`proxy_ignore_headers`、`@Retention(RUNTIME)：` 這類長字不能斷（KUB15 的終端機紀錄在自己的框裡捲動，不是原因）；A18 14 px，數字欄位旁的標籤不能換行、欄位也不能移到下一行，被擠到 20 px 寬並推出畫面；DSY10 27 px，排序卡片的文字是 flex 列，每段文字與行內程式碼各自成一欄。
-  - **既有，未修正，由 UX 線處理**：網頁預覽的程式編輯框，FE09 8、FE10 144、FE11 135、FE12 5、FE13 7、FE15 168 px。`e2e/large-text.spec.ts` 把這 6 堂列為預期失敗（`test.fail`）；那項測試原本有時量得太早，會隨機變成「預期失敗卻通過」，已在 `fix/preview-heights` 改正（TESTING_STATUS〈CLICK-LOST-B〉）；修好的那一個 PR 要把它們從 `UX_EDITORS` 拿掉，否則這幾項會變成「預期失敗卻通過」。
+  - **已由 FE-NARROW 修正**（`fix/fe-narrow`，PR 待合併）網頁課程 6 堂：FE09 8、FE10 144、FE11 135、FE12 5、FE13 7、FE15 168 px。程式上方與編輯框上方的檔名（`components/Recommendations.tsx`）沒有可以斷行的地方，Next.js 模型的網址列也撐寬了面板。`e2e/large-text.spec.ts` 不再有預期失敗的課（TESTING_STATUS〈FE-NARROW〉）。
+  - （2026-12-15，FE-NARROW 看圖時發現，**既有，未修正**）同樣在 320 px、文字 200%：頁首的「選單」兩個字會直排，超出頁首，上緣看不到。每一堂課都一樣，按鈕仍可以按。頁面沒有變寬，所以 `large-text.spec.ts` 不會失敗。
+  - （2026-12-15，同上，**既有，未修正**）Next.js 模型面板的「重新載入」按鈕沒有框線與底色，任何字級都像一般文字（FE10、FE11、FE15）。
   - （2026-12-15，CLICK-LOST-B 用改正後的測試在 Firefox 跑 430 堂時發現，**既有，未修正**）只有桌機 Firefox：F05、F06、F19、A01、SA16、AIF01 寬 95 px，DB19、CLD07 寬 23 px，都是一個 `<input>` 比畫面寬。沒有這次改動的 main `37c0cd72` 數字相同；手機 Chromium 與手機 WebKit 都是 0。這份測試在 CI 只用 Chromium 跑，所以 CI 不會失敗。安裝版的 Firefox 沒有測。
 - （2026-12-15，PART-FAILURE 測試時發現，**已修正**，`fix/mob13-tables`，PR 待合併）`e2e/text-tables.spec.ts` 的 MOB13 有時失敗，表格還沒有檢查就中止。是**測試工具的問題**，網站沒有錯：Playwright 的 `page.addStyleTag` 等待期間，頁面上任何一則提到 Content Security Policy 的主控台錯誤都會讓它中止，而 MOB13 的範例刻意印出這種訊息。測試改用 `e2e/browser-input.ts` 的 `addStyle`（TESTING_STATUS〈課文的表格〉）。
 - **每一堂課都會下載整個終端機引擎，包含沒有終端機的課**（2026-12-15，E42 量測時確認；E1 以來就是這樣，不是 E42 造成的）。

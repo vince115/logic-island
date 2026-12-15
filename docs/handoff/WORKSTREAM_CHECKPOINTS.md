@@ -270,7 +270,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`network-protocol.module.css`（`.panels` 的欄寬）、`curriculum.module.css`（`.callout strong` 的斷行、`.pgArg` 有數字欄位時可換行）、`case-board.tsx`（排序卡片的文字包成一個 `span`）。新增 `e2e/large-text.spec.ts`（每一堂已發布的課），LEGEND-WRAP 在 `e2e/model-diagram.spec.ts` 的測試併入這裡。
 - 其他工作線要注意：
   - 新的課會自動進入 `e2e/large-text.spec.ts`：在 320 px、文字 200% 時頁面不能水平捲動。寬的表格、終端機紀錄放在自己會捲動的框裡就可以。
-  - FE09–FE13、FE15 在這個測試裡是預期失敗（`UX_EDITORS`）。UX 線修好編輯框時，同一個 PR 要從清單拿掉。
+  - FE09–FE13、FE15 原本在這個測試裡是預期失敗，已由 FE-NARROW 修正並拿掉（2026-12-15）。
   - 排序卡片的文字現在是一個 `span`：測試要找卡片文字時，對 `[class*=_orderText]` 的 `textContent` 不變。
 
 ### LEGEND-WRAP：符號說明在窄螢幕、大字時換行
@@ -303,6 +303,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 預覽頁的網址在 WebKit 是 `data:text/html`，其他瀏覽器是 `about:srcdoc`。測試要分辨預覽頁自己的訊息時，用 `browser-input.ts` 的 `isSiteConsoleError`，不要自己比對 `about:srcdoc`。
   - 預覽頁裡不要靠相對網址解析出完整網址：`data:` 網址的頁面沒有可用的基底網址。目前沒有課程這樣做。
   - 在框架裡執行的程式，不要用一連串 0 ms 的 `setTimeout` 接續很多步；框架不在畫面裡時，WebKit 每步會等 1 秒。
+
+### FE-NARROW：網頁課程的檔名與編輯框在窄螢幕、大字時不再比畫面寬
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
+- 分支與 worktree：`fix/fe-narrow`，從 `fix/webkit-preview`（#262）與 `fix/mob13-tables`（#263）開出，兩者合併後同步 main 再開 PR；worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`webcode-lesson.module.css`、`webcode-next.module.css`、`preview-heights.json`、`e2e/large-text.spec.ts`。
+- 下一步：CLD-5（E43 `tf-state`，CLD11–CLD13）→ CLD-6（RTO 欄位，CLD14、CLD15）→ SYS 區結案驗收。
 
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明
 
