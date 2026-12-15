@@ -1,0 +1,443 @@
+{
+ "CICD10 cicd10-recreate": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 39000,
+   "served": 35100,
+   "dropped": 3900,
+   "errors": 70,
+   "errorsBy": {
+    "from": 0,
+    "to": 70
+   },
+   "affected": 3970,
+   "peakInstances": 6,
+   "extraInstanceMinutes": 0,
+   "droppedMinutes": 3
+  },
+  "minutes": "be4475ae0faf8553",
+  "page": "8259f3d119fd9d1a"
+ },
+ "CICD10 cicd10-rolling": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 39000,
+   "served": 39000,
+   "dropped": 0,
+   "errors": 77,
+   "errorsBy": {
+    "from": 27,
+    "to": 50
+   },
+   "affected": 77,
+   "peakInstances": 7,
+   "extraInstanceMinutes": 18,
+   "droppedMinutes": 0
+  },
+  "minutes": "5e2db8fd83156d20",
+  "page": "b68df8fff1688715"
+ },
+ "CICD10 cicd10-blue-green": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 39000,
+   "served": 39000,
+   "dropped": 0,
+   "errors": 78,
+   "errorsBy": {
+    "from": 13,
+    "to": 65
+   },
+   "affected": 78,
+   "peakInstances": 12,
+   "extraInstanceMinutes": 60,
+   "droppedMinutes": 0
+  },
+  "minutes": "37f564db74da4555",
+  "page": "8b78ffe9b01feacb"
+ },
+ "CICD10 cicd10-canary-pass": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 39000,
+   "served": 39000,
+   "dropped": 0,
+   "errors": 77,
+   "errorsBy": {
+    "from": 29,
+    "to": 48
+   },
+   "affected": 77,
+   "peakInstances": 12,
+   "extraInstanceMinutes": 60,
+   "droppedMinutes": 0
+  },
+  "minutes": "cbb2a09441e2fea5",
+  "page": "3a8f9269602d92b5"
+ },
+ "CICD10 cicd10-canary-abort": {
+  "outcome": "rolled-back",
+  "totals": {
+   "requests": 39000,
+   "served": 39000,
+   "dropped": 0,
+   "errors": 105,
+   "errorsBy": {
+    "from": 76,
+    "to": 29
+   },
+   "affected": 105,
+   "peakInstances": 8,
+   "extraInstanceMinutes": 12,
+   "droppedMinutes": 0
+  },
+  "minutes": "88ca31f3060cfdb2",
+  "page": "9ac4971b83174680"
+ },
+ "CICD10 cicd10-schema-break": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 39000,
+   "served": 39000,
+   "dropped": 0,
+   "errors": 13700,
+   "errorsBy": {
+    "from": 13650,
+    "to": 50
+   },
+   "affected": 13700,
+   "peakInstances": 7,
+   "extraInstanceMinutes": 18,
+   "droppedMinutes": 0
+  },
+  "minutes": "0a8f02802e26f029",
+  "page": "98dcf5e476833067"
+ },
+ "CICD10 cicd10-schema-safe": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 39000,
+   "served": 39000,
+   "dropped": 0,
+   "errors": 77,
+   "errorsBy": {
+    "from": 27,
+    "to": 50
+   },
+   "affected": 77,
+   "peakInstances": 7,
+   "extraInstanceMinutes": 18,
+   "droppedMinutes": 0
+  },
+  "minutes": "fa7bd350d15d3f6d",
+  "page": "c7f96be518a6766f"
+ },
+ "CICD10 cicd10-flag": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 39000,
+   "served": 39000,
+   "dropped": 0,
+   "errors": 96,
+   "errorsBy": {
+    "from": 27,
+    "to": 69
+   },
+   "affected": 96,
+   "peakInstances": 7,
+   "extraInstanceMinutes": 18,
+   "droppedMinutes": 0
+  },
+  "minutes": "d729e800d30c7111",
+  "page": "0aa542c2c576c8e8"
+ },
+ "CICD10 cicd10-x-dropped": {
+  "answer": {
+   "recreate": "3900",
+   "r01": "900",
+   "r10": "0"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD10 cicd10-x-cost": {
+  "answer": {
+   "bg": "60",
+   "rolling": "18",
+   "peak": "12"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD10 cicd10-x-abort": {
+  "answer": {
+   "requests": "975",
+   "errors": "29",
+   "at": "6"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD10 cicd10-x-p95": {
+  "answer": {
+   "value": "877"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD10 cicd10-x-exposure": {
+  "answer": {
+   "choice": "2"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD10 cicd10-x-schema": {
+  "answer": {
+   "break": "13650",
+   "safe": "27"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD10 cicd10-x-bg-schema": {
+  "answer": {
+   "choice": "1"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD10 cicd10-x-plan-rolling": {
+  "answer": {
+   "maxSurge": "2",
+   "maxUnavailable": "0"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD10 cicd10-x-plan-canary": {
+  "answer": {
+   "steps": "10/3, 50/3, 100/3"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD13 cicd13-d-rollback": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 12000,
+   "served": 12000,
+   "dropped": 0,
+   "errors": 1014,
+   "errorsBy": {
+    "from": 1000,
+    "to": 14
+   },
+   "affected": 1014,
+   "peakInstances": 5,
+   "extraInstanceMinutes": 8,
+   "droppedMinutes": 0
+  },
+  "minutes": "4a9553746ae6d58c",
+  "page": "45a1a809e009c159"
+ },
+ "CICD13 cicd13-d-flag": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 12000,
+   "served": 12000,
+   "dropped": 0,
+   "errors": 222,
+   "errorsBy": {
+    "from": 208,
+    "to": 14
+   },
+   "affected": 222,
+   "peakInstances": 5,
+   "extraInstanceMinutes": 8,
+   "droppedMinutes": 0
+  },
+  "minutes": "26f09f15c1f49951",
+  "page": "cb2acbda7ce68372"
+ },
+ "CICD13 cicd13-d-db-down": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 12000,
+   "served": 12000,
+   "dropped": 0,
+   "errors": 5014,
+   "errorsBy": {
+    "from": 5000,
+    "to": 14
+   },
+   "affected": 5014,
+   "peakInstances": 5,
+   "extraInstanceMinutes": 8,
+   "droppedMinutes": 0
+  },
+  "minutes": "d5bf84944ffa7606",
+  "page": "cd6671881f9bf4e4"
+ },
+ "CICD13 cicd13-d-destructive": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 12000,
+   "served": 12000,
+   "dropped": 0,
+   "errors": 7010,
+   "errorsBy": {
+    "from": 10,
+    "to": 7000
+   },
+   "affected": 7010,
+   "peakInstances": 5,
+   "extraInstanceMinutes": 8,
+   "droppedMinutes": 0
+  },
+  "minutes": "76cdae3506cbaba7",
+  "page": "09497476aa03656c"
+ },
+ "CICD13 cicd13-d-expanded": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 12000,
+   "served": 12000,
+   "dropped": 0,
+   "errors": 24,
+   "errorsBy": {
+    "from": 10,
+    "to": 14
+   },
+   "affected": 24,
+   "peakInstances": 5,
+   "extraInstanceMinutes": 8,
+   "droppedMinutes": 0
+  },
+  "minutes": "42c40fde7c310d61",
+  "page": "858f7b4227406a78"
+ },
+ "CICD13 cicd13-x-flag": {
+  "answer": {
+   "rollback": "1014",
+   "flag": "222",
+   "done": "8"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD13 cicd13-x-db": {
+  "answer": {
+   "down": "5000",
+   "destructive": "7000",
+   "expanded": "14"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD13 cicd13-x-fast": {
+  "answer": {
+   "maxSurge": "4",
+   "maxUnavailable": "0"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD15 cicd15-d-canary160": {
+  "outcome": "rolled-back",
+  "totals": {
+   "requests": 32000,
+   "served": 32000,
+   "dropped": 0,
+   "errors": 110,
+   "errorsBy": {
+    "from": 30,
+    "to": 80
+   },
+   "affected": 110,
+   "peakInstances": 10,
+   "extraInstanceMinutes": 12,
+   "droppedMinutes": 0
+  },
+  "minutes": "9d8c809aa9b49aaa",
+  "page": "09f56d0d6b247d40"
+ },
+ "CICD15 cicd15-d-canary161": {
+  "outcome": "completed",
+  "totals": {
+   "requests": 32000,
+   "served": 32000,
+   "dropped": 0,
+   "errors": 48,
+   "errorsBy": {
+    "from": 15,
+    "to": 33
+   },
+   "affected": 48,
+   "peakInstances": 16,
+   "extraInstanceMinutes": 78,
+   "droppedMinutes": 0
+  },
+  "minutes": "186f2272aa28af9e",
+  "page": "6513043557b4da53"
+ },
+ "CICD15 cicd15-x-canary": {
+  "answer": {
+   "steps": "10/5, 50/5, 100/5"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD15 cicd15-x-alert": {
+  "answer": {
+   "series": "errors",
+   "op": ">",
+   "threshold": "12",
+   "agg": "none",
+   "window": "",
+   "for": "1"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ },
+ "CICD15 cicd15-x-times": {
+  "answer": {
+   "ttd": "1",
+   "tta": "3",
+   "ttm": "11",
+   "ttr": "13"
+  },
+  "taken": {
+   "ok": true,
+   "messages": []
+  }
+ }
+}

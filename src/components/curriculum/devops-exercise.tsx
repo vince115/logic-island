@@ -2,7 +2,7 @@
 
 import { Fragment, useId, useState } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
-import { blanksOf, checkDevopsAnswer, constraintTexts, outcomeText, parsePlan, PLAN_FIELDS, simulatePlan } from '@/lib/devops/check';
+import { blanksOf, checkDevopsAnswer, constraintTexts, outcomeText, parsePlan, parsePlanShadow, planFields, simulateMissed, simulatePlan } from '@/lib/devops/check';
 import { strategyIssues, type RolloutResult } from '@/lib/devops/rollout';
 import type { AlertRun } from '@/lib/devops/alerts';
 import { alertConstraintTexts, dashboardById, evaluatePlan } from '@/lib/devops/dashboard-check';
@@ -33,21 +33,21 @@ const SLO_TASKS: readonly string[] = ['slo', 'burn'];
 export function DevopsExerciseBox({ exercise, content }: { exercise: DevopsExercise; content: DevopsLessonContent }) {
   const id = useId();
   const [values, setValues] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<{ ok: boolean; messages: string[]; plan?: RolloutResult; alert?: AlertRun; masked?: number; sampled?: SamplingResult }>();
+  const [result, setResult] = useState<{ ok: boolean; messages: string[]; plan?: RolloutResult; missed?: RolloutResult; alert?: AlertRun; masked?: number; sampled?: SamplingResult }>();
   const set = (k: string, v: string) => { setValues(old => ({ ...old, [k]: v })); setResult(undefined); };
   const input = (key: string, numeric: boolean) => <input id={`${id}-${key}`} className={styles.input} value={values[key] ?? ''}
     inputMode={numeric ? 'decimal' : 'text'} spellCheck={false} autoCapitalize="off" autoComplete="off" onChange={e => set(key, e.target.value)}/>;
   const check = () => {
     const r = checkDevopsAnswer(exercise, content, values);
-    let plan: RolloutResult | undefined;
+    let plan: RolloutResult | undefined, missed: RolloutResult | undefined;
     if (exercise.kind === 'rollout-plan') {
-      const { strategy } = parsePlan(exercise.plan.strategy, values);
+      const { strategy } = parsePlan(exercise.plan.strategy, values), copied = parsePlanShadow(exercise.plan, values);
       const n = content.rollouts?.find(x => x.id === exercise.plan.rollout)?.scenario.fleet.instances ?? 0;
-      if (strategy && !strategyIssues(strategy, n).length) plan = simulatePlan(exercise.plan, content, strategy);
+      if (strategy && !strategyIssues(strategy, n).length && !copied.messages.length) { plan = simulatePlan(exercise.plan, content, strategy, copied.shadow); missed = simulateMissed(exercise.plan, content, strategy); }
     }
     const burned = exercise.kind === 'burn-alert' ? evaluateBurnPlan(exercise.burn, content, values) : undefined;
     const bucketMinutes = exercise.kind === 'burn-alert' ? sloById(content, exercise.burn.slo).bucketMinutes : 1;
-    setResult({ ...r, plan, ...exercise.kind === 'alert-rule' ? { alert: evaluatePlan(exercise.plan, content, values) } : {},
+    setResult({ ...r, plan, missed, ...exercise.kind === 'alert-rule' ? { alert: evaluatePlan(exercise.plan, content, values) } : {},
       ...burned ? { alert: inMinutes(burned, bucketMinutes) } : {},
       ...exercise.kind === 'redact' ? { masked: evaluateRedact(exercise.redact, content, values).outcome?.masked } : {},
       ...exercise.kind === 'sampling-plan' ? { sampled: evaluateSamplingPlan(exercise.sampling, content, values) } : {} });
@@ -63,8 +63,8 @@ export function DevopsExerciseBox({ exercise, content }: { exercise: DevopsExerc
         <tbody>{exercise.blanks.map(b => <tr key={b.id}><th scope="row"><label htmlFor={`${id}-${b.id}`}><Rich text={b.label}/></label></th><td>{input(b.id, false)}</td></tr>)}</tbody>
       </table></div>
       : exercise.kind === 'rollout-plan' ? <>
-        <p className={styles.facts}>條件：{constraintTexts(exercise.plan.constraints).join('；')}。</p>
-        <div className={styles.controls}>{Object.entries(PLAN_FIELDS[exercise.plan.strategy]).map(([k, label]) => <Fragment key={k}>
+        <p className={styles.facts}>條件：{constraintTexts(exercise.plan.constraints).join('；')}。{exercise.plan.missed && `如果新版本有影子看不到的問題，同樣的步驟要做到：${constraintTexts(exercise.plan.missed.constraints).join('；')}。`}</p>
+        <div className={styles.controls}>{Object.entries(planFields(exercise.plan)).map(([k, label]) => <Fragment key={k}>
           <label htmlFor={`${id}-${k}`}>{label}</label>{input(k, k !== 'steps')}</Fragment>)}</div>
       </>
       : exercise.kind === 'alert-rule' ? <>
@@ -84,7 +84,7 @@ export function DevopsExerciseBox({ exercise, content }: { exercise: DevopsExerc
         <BurnFields id={id} values={values} set={set}/>
       </>
       : <div className={activities.row}><label htmlFor={`${id}-value`}><Rich text={exercise.blank.label}/></label>{input('value', exercise.kind === 'number')}</div>}
-    <p className={base.muted}>{exercise.kind === 'rollout-plan' ? '按「檢查」時，用你的參數把這次部署重新模擬一次，再檢查每個條件；符合條件的設定都會通過。'
+    <p className={base.muted}>{exercise.kind === 'rollout-plan' ? `按「檢查」時，用你的參數把這次部署${exercise.plan.missed ? '模擬兩次（新版本正常、有影子看不到的問題），兩次的條件都要符合' : '重新模擬一次，再檢查每個條件'}；符合條件的設定都會通過。`
       : exercise.kind === 'alert-rule' ? '按「檢查」時，用你的規則把儀表板的每一分鐘重新評估一次，再檢查每個條件；符合條件的規則都會通過。'
       : exercise.kind === 'redact' ? '按「檢查」時，把你的規則套用到課程的日誌，檢查必須隱藏的值都看不到、必須保留的值一個都沒有被遮掉；符合的規則都會通過。'
       : exercise.kind === 'sampling-plan' ? '按「檢查」時，用你的設定把課程的每個追蹤重新取樣一次，再檢查每個條件；符合條件的設定都會通過。比例填百分比（最多一位小數），時間填毫秒。'
@@ -107,7 +107,7 @@ export function DevopsExerciseBox({ exercise, content }: { exercise: DevopsExerc
       {result.alert && <p className={styles.facts}>{exercise.kind === 'burn-alert' ? '你的告警' : '你的規則'}評估的結果：通知 {result.alert.notifications} 次、誤報 {result.alert.falseAlerts} 次、漏掉 {result.alert.missed} 個事故；偵測延遲 {result.alert.incidents.map(i => `${i.label} ${i.delay === undefined ? '漏掉' : `${i.delay} 分鐘`}`).join('、') || '—'}。</p>}
       {result.sampled && <SamplingResults result={result.sampled} caption="你的設定取樣的結果" tail={values.tail === 'on'}/>}
       {result.masked !== undefined && <p className={styles.facts}>你的規則改動了 {result.masked} 個值（訊息、欄位或原始行）。</p>}
-      {result.plan && <p className={styles.facts}>你的設定模擬的結果：{outcomeText(result.plan.outcome)}{result.plan.completedAt !== undefined ? `（第 ${result.plan.completedAt} 分鐘）` : ''}；錯誤 {result.plan.totals.errors}、丟棄 {result.plan.totals.dropped}、尖峰 {result.plan.totals.peakInstances} 個、額外的執行個體分鐘 {result.plan.totals.extraInstanceMinutes}。</p>}
+      {result.plan && <p className={styles.facts}>你的設定模擬的結果：{outcomeText(result.plan.outcome)}{result.plan.completedAt !== undefined ? `（第 ${result.plan.completedAt} 分鐘）` : ''}；錯誤 {result.plan.totals.errors}、丟棄 {result.plan.totals.dropped}、尖峰 {result.plan.totals.peakInstances} 個、額外的執行個體分鐘 {result.plan.totals.extraInstanceMinutes}{result.plan.shadow && `、影子複製 ${result.plan.shadow.requests} 個請求`}。{result.missed && `影子看不到的問題：${outcomeText(result.missed.outcome)}，錯誤 ${result.missed.totals.errors}。`}</p>}
     </>}</div>
   </div>;
 }
