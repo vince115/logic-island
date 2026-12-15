@@ -17,11 +17,12 @@ let waiting = 0;
 function press(e: PointerEvent) {
   const pressed = e.target instanceof Element && e.target.closest('button, a, summary, label, input, select'); if (!pressed) return;
   const now = () => pressed.getBoundingClientRect().top, over = new AbortController(), on = { capture: true, signal: over.signal };
-  let top = now();
-  const moved = new MutationObserver(() => { const by = now() - top; if (by && pressed.isConnected) scrollBy({ top: by, behavior: 'instant' }); });
+  // In whole pixels: WebKit scrolls no less than one, and a rest taken for its new place would add up from part to part.
+  let top = now(); const away = () => Math.trunc(now() - top);
+  const moved = new MutationObserver(() => { const by = away(); if (by && pressed.isConnected) scrollBy({ top: by, behavior: 'instant' }); });
   moved.observe(document.body, { subtree: true, childList: true });
   // Scrolled, by the reader or by us: that is its place from now on.
-  addEventListener('scroll', () => { top = now(); }, on);
+  addEventListener('scroll', () => { if (away()) top = now(); }, on);
   // The click comes after pointerup; a finger that begins to scroll is a pointercancel.
   for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { moved.disconnect(); over.abort(); }, on);
 }

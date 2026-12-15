@@ -60,7 +60,18 @@ test.describe('PRESS-KEPT：按著的時候，上面的部分載入完成', () =
     await did(page, it); expect(moved).toBeLessThanOrEqual(1);
   });
 
-  test('按著的時候分兩次載入完成：兩次都留在手指下', async ({ page }) => {
+  test('按著的時候按鈕被往下推兩次（先多一段內容，再載入完成）：兩次都補回來', async ({ page }) => {
+    // No lesson has two parts of different files in view above one button, so the first push is put there by the test.
+    const release = await followHeld(page, at('SA01')), it = hints(page);
+    const moved = await hold(page, it, 'end', async () => {
+      await waiting(page).first().evaluate(x => { const more = document.createElement('p'); more.style.height = '120px'; x.before(more); });
+      await release(); await expect(waiting(page)).toHaveCount(0);
+    });
+    await opened(page, it); expect(moved).toBeLessThanOrEqual(1); expect((await scrolled(page)).length).toBeGreaterThanOrEqual(2);
+  });
+
+  // The parts are above the window: there the browser's scroll anchoring keeps the place, and nothing may be added to it.
+  test('按著的時候分兩次載入完成，都在畫面上方：瀏覽器自己補，不會補兩次', async ({ page }) => {
     const release = await followHeld(page, at('CICD15')), read = page.getByRole('button', { name: '我已讀完本課內容' }), left = [await waiting(page).count()];
     const moved = await hold(page, read, 'center', async () => {
       // One file after another: this lesson's terminal and its explorers do not come in the same ones.

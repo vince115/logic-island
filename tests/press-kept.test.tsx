@@ -35,6 +35,11 @@ describe('按著按鈕時，上面的部分載入完成', () => {
     fire('pointerdown'); await change(40); await change(25); fire('scroll', window); await change(-10);
     expect(scrollBy.mock.calls.map(([to]) => to.top)).toEqual([40, 25, -10]); expect(top).toBe(500);
   });
+  it('a browser that scrolls whole pixels (WebKit): less than one is left alone, and what is left over does not add up', async () => {
+    let y = 1000; scrollBy.mockImplementation(({ top: by }: { top: number }) => { const to = Math.floor(y + by); top -= to - y; y = to; });
+    fire('pointerdown'); await change(-0.094); expect(scrollBy).not.toHaveBeenCalled();
+    for (const by of [421.7, 0.6, 310.4, -0.9, 12.8, 0.7]) { await change(by); fire('scroll', window); expect(Math.abs(top - 500), `after ${by}`).toBeLessThan(1); }
+  });
   it('does nothing when the button did not move, when nothing is pressed, or when what is pressed is no control', async () => {
     await change(40); fire('pointerdown', box); await change(40); fire('pointerup', box); fire('pointerdown'); await change(0);
     expect(scrollBy).not.toHaveBeenCalled();
