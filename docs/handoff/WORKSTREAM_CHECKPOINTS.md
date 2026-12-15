@@ -262,11 +262,22 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`lesson-page.tsx`（表格改用新的 `text-table.tsx`）、`column-width.ts`、`curriculum.module.css`（新的 `.squeezable`）。新增 `tests/text-table-width.test.tsx`、`e2e/text-tables.spec.ts`。
   - 其他工作線要注意：會捲動的課文表格現在是有名稱的 `region`（「表格：…（可左右捲動）」）。用 `getByRole('region')` 找個案表格的測試要寫明名稱。`e2e/case-analysis.spec.ts` 的表格檢查原本把所有 `region` 裡的表都當成個案表格，已改成只選個案表格，標準不變。
 
+### NARROW-200：七堂在 320 px、文字 200% 時不再水平捲動
+
+- 負責 Session：SA 線（side session）；由 coordinator 合併。coordinator 於 2026-12-15 指派（LEGEND-WRAP 量到的 13 堂中，網頁預覽 6 堂歸 UX 線，其餘 7 堂歸這裡）。
+- 分支與 worktree：`fix/narrow-200`，從 main `d6439bfd`（#247 之後）開始，2026-12-15 同步 main `97e6c246`（#246 之後，426 堂），worktree `part-failure`（沿用）。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`network-protocol.module.css`（`.panels` 的欄寬）、`curriculum.module.css`（`.callout strong` 的斷行、`.pgArg` 有數字欄位時可換行）、`case-board.tsx`（排序卡片的文字包成一個 `span`）。新增 `e2e/large-text.spec.ts`（每一堂已發布的課），LEGEND-WRAP 在 `e2e/model-diagram.spec.ts` 的測試併入這裡。
+- 其他工作線要注意：
+  - 新的課會自動進入 `e2e/large-text.spec.ts`：在 320 px、文字 200% 時頁面不能水平捲動。寬的表格、終端機紀錄放在自己會捲動的框裡就可以。
+  - FE09–FE13、FE15 在這個測試裡是預期失敗（`UX_EDITORS`）。UX 線修好編輯框時，同一個 PR 要從清單拿掉。
+  - 排序卡片的文字現在是一個 `span`：測試要找卡片文字時，對 `[class*=_orderText]` 的 `textContent` 不變。
+
 ### LEGEND-WRAP：符號說明在窄螢幕、大字時換行
 
 - 負責 Session：SA 線（side session）；由 coordinator 合併。PART-FAILURE 測試時發現，coordinator 於 2026-12-15 指派。
 - 分支與 worktree：`fix/legend-wrap`，2026-12-15 同步 main `58ae3498`（#244 之後，422 堂），worktree `part-failure`（沿用，沒有另開）。課數 **＋0**，沒有改任何課程內容。
 - 共用檔案：`db-activities.module.css`（`ul.erLegend li`，ER 圖與建模圖的符號說明共用）、`e2e/model-diagram.spec.ts`（新增一項，逐課執行）。
+- **已合併**：#247，main `d6439bfd`（2026-12-15，課數不變，422 堂）。
 - 其他工作線要注意：課程頁的 `.lesson li` 有自己的 `overflow-wrap`，和元件的 `.x li` 同一個權重時，誰贏要看樣式檔的先後；要確定生效就提高權重，並在正式建置上確認，不要只用測試時插入的樣式判斷。
 
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明
