@@ -9,6 +9,7 @@ import { blockParameters, blockSteps, ORDERS, type BlockSpec } from '@/lib/ml/bl
 import { featureMap, pooled, POOLS, stacked, type Grid } from '@/lib/ml/conv';
 import { resumed } from '@/lib/ml/checkpoint';
 import { CELL_KINDS, inputSlopes, unrolled, type CellSpec } from '@/lib/ml/recurrent';
+import { drawPictureNet, drawPictures, heatOf, HEATS, learned, look, pictureGradient, type PictureNet } from '@/lib/ml/picture-net';
 import { afterBatch, atStart, byKept, normalized, type NormWay } from '@/lib/ml/norm';
 import { optimize, OPTIMIZERS, type OptimizerSpec } from '@/lib/ml/optimize';
 import type { SurfaceSpec } from '@/lib/ml/surface';
@@ -485,6 +486,58 @@ for layer in layers:
     agree = lambda page: all(abs(a - b) <= 1e-11 * max(a, b) for a, b in zip(page, sizes))
     print(agree(c["page"]), agree(c["wrong"]))
 `)).trim().split('\n')).toEqual(stacks.map(() => 'True False'));
+  }, PROGRAM_MS);
+});
+
+describe('the page\'s picture network', () => {
+  // ENG-DL10 (DL6C_INTERPRET_SERVING_ENGINE.md §2.1): the same weights and pictures in float64. The sums are added in another order, so a tolerance; a pass is one batch, so that no order of pictures is asked of torch.
+  const pictures = drawPictures({ side: 8, count: 12, noise: 0.1, ink: [0.5, 1], mark: 2, marking: 'plus', seed: 41 }), spec = { passes: 25, batch: 12, rate: 0.05, momentum: 0.9, seed: 1 };
+  // Trained a little first: at its start every bias is 0, and a wrong one would not be told.
+  const net = learned(drawPictureNet(8, 6, 3), pictures, { ...spec, passes: 8 });
+  const page = (n: PictureNet) => ({ scores: pictures.map(p => look(n, p.cells).score), maps: pictures.map(p => look(n, p.cells).maps), heats: HEATS.map(h => pictures.map(p => heatOf(n, p.cells, h))), gradient: pictureGradient(n, pictures), after: learned(n, pictures, spec) });
+  const agree = (said: ReturnType<typeof page>) => run(`import torch.nn.functional as F
+torch.set_default_dtype(torch.float64)
+net, page = ${JSON.stringify(net)}, ${JSON.stringify(said)}
+of = lambda v: torch.tensor(v, dtype=torch.float64)
+def same(a, b, by=1e-11):
+    a = of(a).reshape(b.shape)
+    return torch.all((a - b.detach()).abs() <= by + by * b.detach().abs()).item()
+x, y = of(${JSON.stringify(pictures.map(p => p.cells))}).reshape(-1, 1, 8, 8), of(${JSON.stringify(pictures.map(p => Number(p.plus)))})
+conv, head = torch.nn.Conv2d(1, 6, 3, padding=1), torch.nn.Linear(6, 1)
+with torch.no_grad():
+    conv.weight[:], conv.bias[:] = of(net["kernels"]).reshape(6, 1, 3, 3), of(net["biases"])
+    head.weight[:], head.bias[:] = of(net["weights"])[None], of([net["offset"]])
+read = lambda maps: head(maps.mean((2, 3)))[:, 0]
+score = lambda x: read(torch.relu(conv(x)))
+def slope(x):
+    x = x.clone().requires_grad_()
+    return torch.autograd.grad(score(x).sum(), x)[0]
+maps = torch.relu(conv(x)).detach().requires_grad_()
+pull = torch.autograd.grad(read(maps).sum(), maps)[0].mean((2, 3), keepdim=True)
+signed = (pull * maps).sum(1)
+path = sum(slope(x * (s + 0.5) / 64) for s in range(64)) / 64 * x
+def covered(i):
+    z, r, c = x.clone(), i // 8, i % 8
+    z[:, :, max(r - 1, 0):r + 2, max(c - 1, 0):c + 2] = 0
+    return (score(x) - score(z)).detach()
+cover = torch.stack([covered(i) for i in range(64)], 1)
+print("scores", same(page["scores"], score(x)), same(page["maps"], maps))
+print("heats", *(same(a, b) for a, b in zip(page["heats"], [slope(x).abs(), torch.relu(signed), signed, path, cover])))
+sgd = torch.optim.SGD([*conv.parameters(), *head.parameters()], lr=0.05, momentum=0.9)
+parts = lambda n: [n["kernels"], n["biases"], n["weights"], [n["offset"]]]
+for step in range(${spec.passes}):
+    sgd.zero_grad()
+    F.binary_cross_entropy_with_logits(score(x), y).backward()
+    if not step:
+        print("gradient", *(same(a, p.grad) for a, p in zip(parts(page["gradient"]), [*conv.parameters(), *head.parameters()])))
+    sgd.step()
+print("after", *(same(a, p, 1e-9) for a, p in zip(parts(page["after"]), [*conv.parameters(), *head.parameters()])))
+`).then(out => out.trim().split('\n'));
+  const all = (yes: string) => [`scores ${yes} ${yes}`, `heats ${[1, 2, 3, 4, 5].map(() => yes).join(' ')}`, `gradient ${[1, 2, 3, 4].map(() => yes).join(' ')}`, `after ${[1, 2, 3, 4].map(() => yes).join(' ')}`];
+  deep('gives torch\'s scores, maps, gradients and training', async () => { expect(await agree(page(net))).toEqual(all('True')); }, PROGRAM_MS);
+  deep('a mirrored kernel and a training without momentum are told', async () => {
+    expect(await agree(page({ ...net, kernels: net.kernels.map(k => [...k].reverse()) }))).toEqual(all('False'));
+    expect((await agree({ ...page(net), after: learned(net, pictures, { ...spec, momentum: 0 }) })).at(-1)).toBe('after False False False False');
   }, PROGRAM_MS);
 });
 
