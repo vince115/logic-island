@@ -54,6 +54,9 @@ header a {
 header p {
   margin: 0;
 }
+header input {
+  width: 9em;
+}
 main {
   padding: 4px 12px 12px;
 }

@@ -326,7 +326,7 @@ const basketPage = (books: string[]) => lines(
   '<h1>借書籃</h1>',
   '<form id="add-form">',
   '  <label for="title">書名</label>',
-  '  <input id="title" name="title" required>',
+  '  <input id="title" name="title" size="12" required>',
   '  <button>放進籃子</button>',
   '</form>',
   '<ul id="basket">',

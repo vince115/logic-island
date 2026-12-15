@@ -4,14 +4,15 @@ import { curriculum, lessons } from '@/content/curriculum';
 import { PREVIEW_WIDTHS } from '@/lib/webcode/preview-heights';
 import { changedLessons, heightAt, HEIGHTS_FILE, previewsOf, QUICK_LOOK, sameWidths, sharedMark, slowestAnswer, staleMessage, type HeightsFile } from './marks';
 import { measure, type Measured } from './measure';
-import { combine, engineDifferences, heightsText } from './combine';
+import { combine, engineDifferences, fontDifferences, heightsText } from './combine';
 
 /*
  * pnpm preview-heights WEB03 [WEB04 …]   measures these lessons' previews again
  * pnpm preview-heights --all             after a change of the code that draws the previews (tests/preview-heights.test.ts)
  *
  * Builds the site, serves it on this computer alone, measures the previews in Chromium and WebKit (each must be installed:
- * pnpm exec playwright install chromium webkit) and writes preview-heights.json. With --all it first looks at three widths:
+ * pnpm exec playwright install chromium webkit) and in Chromium with fonts as wide as Linux's (linux-fonts.ts, which needs
+ * a Mac's), and writes preview-heights.json. With --all it first looks at three widths:
  * when no preview is another height there, the code changed nothing that one sees, and only its mark is written. `--full`
  * measures every width whatever the three say. `--base-url http://127.0.0.1:3000` measures a site that is already running,
  * which must be a build of these files.
@@ -68,4 +69,6 @@ await withSite(async base => {
   console.log(`寫好 ${HEIGHTS_FILE}：重新量了 ${todo.size} 課。`);
   for (const d of engineDifferences(rows))
     console.log(`兩種瀏覽器最多差 ${d.most} px，請看是不是預覽本身有問題：${d.id}（${d.widths.map(w => `寬 ${w.width}：Chromium ${w.chromium}、WebKit ${w.webkit}`).join('；')}）`);
+  for (const d of fontDifferences(rows))
+    console.log(`Linux 的字型讓預覽最多高 ${d.most} px，請先看版面（沒有寬度的文字欄位、剛好放得下一行的文字），再留空間：${d.id}（${d.widths.map(w => `寬 ${w.width}：這台 ${w.here}、Linux ${w.linux}`).join('；')}）`);
 });

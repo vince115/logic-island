@@ -125,7 +125,7 @@ a.leaf:hover { background: var(--soft); color: var(--text); }
 /* Mobile bar (below 1024px): the drawer button and where you are. */
 .mobileBar { display: none; }
 .menuButton {
-  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 8px;
+  display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 8px; white-space: nowrap;
   border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: var(--text-sm); font-weight: 650;
 }
 .here { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); color: var(--muted); }
