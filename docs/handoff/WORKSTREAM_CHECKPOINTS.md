@@ -262,11 +262,19 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`lesson-page.tsx`（表格改用新的 `text-table.tsx`）、`column-width.ts`、`curriculum.module.css`（新的 `.squeezable`）。新增 `tests/text-table-width.test.tsx`、`e2e/text-tables.spec.ts`。
   - 其他工作線要注意：會捲動的課文表格現在是有名稱的 `region`（「表格：…（可左右捲動）」）。用 `getByRole('region')` 找個案表格的測試要寫明名稱。`e2e/case-analysis.spec.ts` 的表格檢查原本把所有 `region` 裡的表都當成個案表格，已改成只選個案表格，標準不變。
 
+### LEGEND-WRAP：符號說明在窄螢幕、大字時換行
+
+- 負責 Session：SA 線（side session）；由 coordinator 合併。PART-FAILURE 測試時發現，coordinator 於 2026-12-15 指派。
+- 分支與 worktree：`fix/legend-wrap`，2026-12-15 同步 main `58ae3498`（#244 之後，422 堂），worktree `part-failure`（沿用，沒有另開）。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`db-activities.module.css`（`ul.erLegend li`，ER 圖與建模圖的符號說明共用）、`e2e/model-diagram.spec.ts`（新增一項，逐課執行）。
+- 其他工作線要注意：課程頁的 `.lesson li` 有自己的 `overflow-wrap`，和元件的 `.x li` 同一個權重時，誰贏要看樣式檔的先後；要確定生效就提高權重，並在正式建置上確認，不要只用測試時插入的樣式判斷。
+
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明
 
 - 負責 Session：SA 線（side session）。修正由 UX 線（課程主 Session，e6aa096c）完成，coordinator 於 2026-12-15 改交 SA 線補足與推送；由 coordinator 合併，排在 CLICK-LOST-A（#240）之後。
 - 分支與 worktree：`fix/part-failure`，2026-12-15 同步 main `d34d6ec8`（420 堂），worktree `part-failure`。課數 **＋0**，沒有改任何課程內容。
 - 共用檔案：`db-lazy.tsx`、`sql-lazy.tsx`、`model-lazy.tsx`、`ml-lazy.tsx`、`webcode-lesson.tsx`（兩個分開載入的部分）、`case-lazy.tsx`（改用共用的說明）。新增 `part-boundary.tsx`、`e2e/part-failure.spec.ts`、`tests/part-boundary.test.tsx`。
+- **已合併**：#244，main `58ae3498`（2026-12-15，課數不變，422 堂）。
 - 其他工作線要注意：課程元件新增 `dynamic()` 時要包在 `alone()` 裡（`part-boundary.tsx`），或在 `import()` 的第二個參數自己處理失敗，否則單元測試會失敗。新的機器學習與生成式 AI 探索器照舊放在 `ml-entry.tsx`，不用另外處理。要自己寫失敗的文字時，用 `<PartFailed>文字</PartFailed>`，不要另寫一份說明與按鈕。
 
 ### CLICK-LOST-A：載入說明不再佔用版面
