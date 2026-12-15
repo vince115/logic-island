@@ -44,7 +44,7 @@ const LLM_DONE = lessons.filter(l => l.islandId === 'large-language-models').len
 const GEN_DONE = lessons.filter(l => l.islandId === 'generative-ai').length;
 // UI-1 (2026-12-06): the ui-design island (UI 設計島, the design region's first) is written in batches on web-code's design
 // panel (W15, W16 checks, the W18 panel), after generative-ai in the world's order.
-// OPS-1 (2026-12-09): the ai-engineering island opens with OPS01–OPS04 (OPS05 waits on the deep learning island).
+// OPS-1 (2026-12-09): the ai-engineering island opens with OPS01–OPS04; OPS-2 (2026-12-15): OPS05, after DL08.
 /** ML-1 (2026-12-11): the machine-learning island joins with ML01–ML04. */
 const ML_DONE = lessons.filter(l => l.islandId === 'machine-learning').length;
 /** DL-1 (2026-12-14): the deep-learning island joins with DL01–DL03. */
@@ -148,7 +148,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
     expect(DL_DONE).toBe(10); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10
     expect(lessons.filter(l => l.islandId === 'deep-learning').map(l => l.lessonId)).toEqual(ids('DL', DL_DONE));
-    expect(OPS_DONE).toBe(4); // OPS-1: OPS01–OPS04
+    expect(OPS_DONE).toBe(5); // OPS-1: OPS01–OPS04; OPS-2: OPS05
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
     expect(CLD_DONE).toBe(10); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram); CLD-3b: CLD08; CLD-4: CLD09, CLD10 (terminal, E42)
     expect(lessons.filter(l => l.islandId === 'cloud-infrastructure').map(l => l.lessonId)).toEqual(ids('CLD', CLD_DONE));
