@@ -813,7 +813,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 ### DL-4a（DL09、DL10 訓練迴圈與 DataLoader，批次 126，2026-12-15）
 
-分支 `dl/4a-training-loop`。第一次完整檢查的版本是 `26e4cbfe`；之後改了 DL10 的一支程式，並併入 main `f3312071`。等 main 併入 #257、#259 後還要同步一次，並用新版的 `large-text` 重跑 DL09、DL10。
+分支 `dl/4a-training-loop`。第一次完整檢查的版本是 `26e4cbfe`；之後改了 DL10 的一支程式，並併入 main `f3312071`。最後併入 main `c68b019a`（#257、#259）。
 
 | 檢查 | 結果 |
 |---|---|
@@ -829,6 +829,8 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | 同一版本的 E2E（Chromium：`ml-lessons`、`explorer-hydration`、`exercise-hydration`、`phone-controls`、`curriculum`、`navigation`、`regional-world`、`case-analysis`、`text-tables`、`lesson-lists`） | 977 項通過、11 項略過、0 失敗；`large-text` 的 DL 課、GEN15、OPS05 另有 24 項通過 |
 | 同一版本的 TypeScript、ESLint、Vitest 全部（含科學環境與 Java） | 0 個錯誤；12 個原有的警告；342 個檔案：10,442 項通過、52 項略過、0 失敗。略過的大多是 PyTorch 程式，由 CI 的 `dl-python` 執行 |
 | 之後的兩處小修（DL09 的文字、DL10 `import` 的位置） | 兩課的課文數字測試與程式在替身上通過；真正的 PyTorch 待下一次 CI |
+| 併入 main `c68b019a` 之後（`cee4b48a`） | TypeScript 0 個錯誤、ESLint 12 個原有的警告；受影響的 11 個測試檔 781 項通過；兩份進度報告的 `--check` 通過；建置成功，`.next` 的私有題庫掃描乾淨 |
+| 同一版本的 E2E（桌機與手機 Chromium） | 新版 `large-text` 的 DL01～DL10、GEN15、OPS05 與 FE09～FE15：38 項通過，其中 12 項是預期失敗的 FE 課，它們仍然過寬；DL09、DL10 的 `ml-lessons` 6 項通過；`explorer-hydration`、`exercise-hydration`、`phone-controls`、`navigation`、`lesson-lists` 296 項通過、2 項略過、0 失敗 |
 | 課文的 PyTorch 程式（`1b3511e5`，CI 的 `dl-python`，[工作 152308989174](https://github.com/vince115/logic-island/actions/runs/49476417995/job/152308989174)） | 真正的 PyTorch 2.15.0+cpu 執行 43 項，全部通過、沒有略過：DL08 的 9 支、DL09 的 9 支、DL10 的 10 支課文程式，輸出都和頁面逐字相同 |
 | `dl-python` 的時間與資源 | 整個工作 267 秒（DL08 合併時是 131 秒，多 136 秒），其中課文程式的步驟 195 秒。最多用 1,377 MiB 記憶體，環境 1,020 MiB |
 
@@ -837,7 +839,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - **「第 142 輪最好」的餘裕**：驗證損失 0.275099，第二名是第 134 輪，高 6.7e-4。在本機替身上換指令集或整個改用 float64，最低損失只差約 1e-7，最好的都是第 142 輪；真正的 PyTorch 也印出第 142 輪。
 - **時間花在哪裡**：這三課的程式一共啟動 Python 97 次，共 151 秒；最短的一次約 1.35 秒，幾乎都在載入 PyTorch。離 5 分鐘的拆分線只剩 33 秒，所以下一批（DL11、DL12）要先減少重複載入。
 - **`regional-world.spec.ts:105`（手機）**：等網址更新超過 5 秒，當時同一台 Mac 很忙。之後單獨重跑，桌機與手機各 5 次全部通過；測試和時限都沒有改。
-- **既有的測試問題，9 項**：`large-text` 的 FE 課（桌機 FE10、FE13、FE15；手機 FE09～FE13、FE15）出現「Expected to fail, but passed」。UX 線已找到原因：減少動態效果時仍有 0.01 ms 的轉場，測試有時在文字放大之前就量寬度，也沒有等網頁預覽跑完。和這一批無關，修正在 CLICK-LOST-B 的 PR；這裡不改測試，也不算通過。合併後要用新版測試再跑 DL09、DL10。
+- **既有的測試問題，9 項**：`large-text` 的 FE 課（桌機 FE10、FE13、FE15；手機 FE09～FE13、FE15）出現「Expected to fail, but passed」。UX 線已找到原因：減少動態效果時仍有 0.01 ms 的轉場，測試有時在文字放大之前就量寬度，也沒有等網頁預覽跑完。和這一批無關，修正在 CLICK-LOST-B 的 PR；這裡不改測試，也不算通過。合併後要用新版測試再跑 DL09、DL10。 #259 合併後，同樣的課用新版測試不再誤報。
 
 ### GEN-6（GEN15 音樂與音訊生成，批次 125，2026-12-15）
 
