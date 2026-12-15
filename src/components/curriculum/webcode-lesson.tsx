@@ -6,6 +6,7 @@ import { Check, CircleDashed, Play, RotateCcw, X } from 'lucide-react';
 import { Highlighted } from '@/components/highlighted';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { runInFrame } from '@/lib/webcode/frame';
+import { pageAddress, whenKnown } from '@/lib/webcode/frame-page';
 import { describeAction, fileKinds, isWebCheck, mergeFiles, treeLines, webDocument, tsFailureMessage, TS_UNAVAILABLE_MESSAGE, WEB_FILE_LABELS, WEB_FILE_NAMES, WEB_LIMITS, WEB_SANDBOX, WEB_VIEWPORT,
   type TsCompiler, type WebBuild, type WebCheck, type WebExample, type WebExercise, type WebFileKind, type WebFiles, type WebFilesPart, type WebModulesLoader, type WebNextSupport, type WebReport, type WebRunner, type WebSetup, type WebStateTarget, type WebStored, type WebTestSupport, type WebVerdict, type WebViewport } from '@/lib/webcode/lesson';
 import { askTurn, outsideChecks, useCheckInTurn } from '@/lib/webcode/turns';
@@ -137,7 +138,11 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
   // The frame is made when its turn begins (turns.ts): at once, unless a check runs or, for a page with tests, another
   // page's tests do. A check takes away a frame that is still loading (HELD); it is made anew afterwards. A layout effect, so
   // that a frame with nothing to wait for is there at the first paint, as before.
-  const ready = !!pageFiles && !waiting, testing = !!outcome?.tests;
+  // WEBKIT-PREVIEW: where `srcdoc` hides a page's errors the frame is filled another way; known at once anywhere else.
+  const [asAddress, setAsAddress] = useState<boolean>();
+  useLayoutEffect(() => whenKnown(setAsAddress), []);
+  const page = useMemo(() => asAddress ? { src: pageAddress(html) } : { srcDoc: html }, [asAddress, html]);
+  const ready = !!pageFiles && !waiting && asAddress !== undefined, testing = !!outcome?.tests;
   const [turn, setTurn] = useState<string>();
   const endTurn = useRef<(() => void) | null>(null);
   useEffect(trackFocus, []);
@@ -196,7 +201,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
       {states && <LoadingGate><StateSwitcher targets={states} title={title} frame={frame} nonce={nonce} loaded={loaded} onPart={setForcing}/></LoadingGate>}
       {/* The room's height from its own width, in the styles: right before the scripts have run too (CLICK-LOST-B). */}
       <div ref={room} className={styles.room} style={width ? { aspectRatio: `${width + 2} / ${shownHeight}`, maxHeight: shownHeight } : undefined}>
-        {inBrowser && ready && turn === nonce ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
+        {inBrowser && ready && turn === nonce ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} {...page}
           style={width ? { boxSizing: 'content-box', height: shownHeight - 2, width, transform: `scale(${scale})`, transformOrigin: '0 0', transitionProperty: 'none' } : { height: shownHeight }}/>
           : <div className={styles.frame} style={{ height: shownHeight }}>{ready && turn === HELD && <p className={styles.held}>正在檢查答案，這個預覽先暫停，檢查完會自動載入。</p>}</div>}
       </div>

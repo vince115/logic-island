@@ -1,4 +1,5 @@
 import { DESIGN_UNAVAILABLE, WEB_LIMITS, WEB_SANDBOX, webDocument, withDesignChecks, withStateSteps, withTypeScript, type WebDesignLoader, type WebRun, type WebRunner } from './lesson';
+import { pageAddress, whenKnown } from './frame-page';
 import { compileLazily, loadModulesLazily } from './typescript-lazy';
 
 /*
@@ -7,7 +8,8 @@ import { compileLazily, loadModulesLazily } from './typescript-lazy';
  * out of sight, and a picture's source or an image's sizes would then stay as they were when the page loaded); when its harness reports ready the steps are sent, and the frame is removed when the results come
  * back or the time runs out. A fresh frame per run means a check never sees what the learner did in the preview.
  */
-export interface FrameJob { sandbox: string; srcdoc: string; nonce: string; steps: unknown[]; width: number; height: number; timeoutMs: number; signal?: AbortSignal }
+/** The page is `srcdoc`, or `src` where that would hide its errors (frame-page.ts). */
+export interface FrameJob { sandbox: string; srcdoc?: string; src?: string; nonce: string; steps: unknown[]; width: number; height: number; timeoutMs: number; signal?: AbortSignal }
 
 /**
  * Self-contained on purpose (no reference to anything outside its body): the tests run this same function inside
@@ -56,7 +58,7 @@ export function runFrameJob(job: FrameJob): Promise<WebRun> {
     window.addEventListener('message', onMessage);
     if (job.signal) job.signal.addEventListener('abort', cancel);
     timer = window.setTimeout(function () { done(); reject(new Error('timeout')); }, job.timeoutMs);
-    frame.srcdoc = job.srcdoc;
+    if (job.src) frame.src = job.src; else frame.srcdoc = job.srcdoc || '';
     document.body.appendChild(frame);
     // UI-0b: lay the frame out now. A page that is not rendering (a hidden or background tab) would otherwise leave the
     // sandboxed frame without a size until later, and the first check after a load would find nothing drawn.
@@ -72,9 +74,10 @@ export function newNonce(): string {
 }
 
 /** The runner the lesson page uses: the learner's own browser. */
-const frameRunner: WebRunner = ({ files, steps, viewport, setup, build, design, signal }) => {
-  const nonce = newNonce();
-  return runFrameJob({ sandbox: WEB_SANDBOX, srcdoc: webDocument(files, nonce, false, setup, build, design), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs, signal });
+const frameRunner: WebRunner = async ({ files, steps, viewport, setup, build, design, signal }) => {
+  const asAddress = await new Promise<boolean>(resolve => { whenKnown(resolve); });
+  const nonce = newNonce(), page = webDocument(files, nonce, false, setup, build, design);
+  return runFrameJob({ sandbox: WEB_SANDBOX, ...(asAddress ? { src: pageAddress(page) } : { srcdoc: page }), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs, signal });
 };
 /** UI-0 (W15, W16): the design support (design-frame.ts with design.ts), a chunk loaded the first time a page has design steps. */
 const loadDesignLazily: WebDesignLoader = () => import('./design-frame').then(m => m.withDesign, () => { throw new Error(DESIGN_UNAVAILABLE); });

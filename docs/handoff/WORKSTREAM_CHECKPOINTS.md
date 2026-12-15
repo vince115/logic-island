@@ -315,7 +315,21 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 改到畫預覽的共用程式（`scripts/preview-heights/marks.ts` 的 `DRAWING_FILES`）時，執行 `pnpm preview-heights --all`。
   - `[data-web-preview]` 裡最後一個元素（`[data-kept]`）是預留的空白。不要把 `container-type` 放在預覽 iframe 的任何一層外面。
   - TERMINAL-LAZY 也會改 `database-lesson.tsx`，等這一項合併後再同步。
-- 下一步：WEBKIT-PREVIEW（P1-41、P1-42）→ `text-tables.spec.ts` 的 MOB13 → FE09–FE13、FE15 的編輯框過寬 → CLD11–CLD15（SYS 區結案）。
+- 下一步：WEBKIT-PREVIEW（見下一節）→ `text-tables.spec.ts` 的 MOB13 → FE09–FE13、FE15 的編輯框過寬 → CLD11–CLD15（SYS 區結案）。
+
+### WEBKIT-PREVIEW：在 WebKit 看得到網頁預覽的錯誤，FE12 的測試跑得完
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
+- 分支與 worktree：`fix/webkit-preview`，從 `fix/preview-heights`（#259，已合併）開出，已同步 main `09428dec`；worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`src/lib/webcode/frame.ts`、`harness.ts`、`modules-frame.ts`、`tests-frame.ts`、`webcode-lesson.tsx`、`preview-heights.json`、`scripts/preview-heights/`、`e2e/browser-input.ts`、`tests/support/webcode-browser.ts`、`tests/webcode-runner.test.ts`。新增 `src/lib/webcode/frame-page.ts`、`tests/support/webcode-isolation.ts`、`e2e/preview-isolation.spec.ts`。
+- 使用者指定的兩項合併條件（沙盒隔離實測、FE11 晚到回應的瀏覽器測試）都已補上，結果在 [TESTING_STATUS](TESTING_STATUS.md)。
+- 其他工作線要注意：
+  - 預覽頁的網址在 WebKit 是 `data:text/html`，其他瀏覽器是 `about:srcdoc`。測試要分辨預覽頁自己的訊息時，用 `browser-input.ts` 的 `isSiteConsoleError`，不要自己比對 `about:srcdoc`。
+  - 預覽頁裡不要靠相對網址解析出完整網址：`data:` 網址的頁面沒有可用的基底網址。目前沒有課程這樣做。
+  - 在框架裡執行的程式，不要用一連串 0 ms 的 `setTimeout` 接續很多步；框架不在畫面裡時，WebKit 每步會等 1 秒。
+  - 在框架裡算時間上限，用 harness 的 `realNow()`，不要用 `Date.now()`：學習者的測試可以把它換掉。
+  - 改到沙盒屬性、頁面的 CSP 或訊息的檢查時，跑 `webcode-runner.test.ts`（CI 的 Chromium）與 `e2e/preview-isolation.spec.ts`（五種瀏覽器設定）。
+  - 既有的限制（框架自己換網址、`<head>` 之前的指令稿、WebRTC）記在 KNOWN_ISSUES P1-44，這個 PR 沒有處理。
 
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明
 

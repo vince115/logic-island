@@ -23,6 +23,7 @@ import { isMelody } from '@/lib/ml/sequence';
 import { isVideo } from '@/lib/ml/video';
 import { isDiffusion, isDuel, isEdit, isFlow, isGuide, isLatent } from '@/lib/ml/generate';
 import { isGraph, isTraining } from '@/lib/ml/learn';
+import { isVision } from '@/lib/ml/vision';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
 import { devopsContentProblems } from '@/lib/devops/check';
@@ -177,6 +178,8 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'nn-forward', 'gradient-descent',
   // ENG-DL2: the same capability's computational graphs and backpropagation (DE3), and training in the browser (DE4).
   'backprop-graph', 'training-curves',
+  // ENG-DL5: the same capability's convolution and architecture explorers (DE5).
+  'conv-visualizer',
   // ENG-GEN2: the same capability's latent spaces (GE1) and diffusion (GE3), the generative-AI island's; its GAN (GE2) is a training-curves activity.
   'latent-space', 'diffusion-steps',
   // ENG-GEN4: how the parts of a generative system fit together (stages, attention, several conditions).
@@ -287,6 +290,8 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   'nn-forward': 'ml-explorer', 'gradient-descent': 'ml-explorer',
   // ENG-DL2: the same capability's graph, backpropagation and training explorers (DE3, DE4).
   'backprop-graph': 'ml-explorer', 'training-curves': 'ml-explorer',
+  // ENG-DL5: the same capability's convolution and architecture explorers (DE5).
+  'conv-visualizer': 'ml-explorer',
   // ENG-GEN2: the same capability's latent-space and diffusion explorers (GE1, GE3).
   'latent-space': 'ml-explorer', 'diffusion-steps': 'ml-explorer',
   // ENG-GEN4: the same capability's stages, attention and control explorers (GE6–GE8).
@@ -297,7 +302,7 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
 /** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md; DE1 and DE2: nn-forward and gradient-descent, DL1A_NETWORK_SURFACE_ENGINE.md; DE3 and DE4: backprop-graph and training-curves, DL2A_GRAPH_TRAINING_ENGINE.md; GE1 and GE3: latent-space and diffusion-steps, GEN2_GENERATIVE_ENGINES.md). */
-export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'latent-space', 'diffusion-steps', 'multimodal-pipeline', 'sequence-model'] as const satisfies readonly LessonActivity[];
+export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'conv-visualizer', 'latent-space', 'diffusion-steps', 'multimodal-pipeline', 'sequence-model'] as const satisfies readonly LessonActivity[];
 /** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a); otherwise it stands alone. */
 const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer'];
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
@@ -1059,6 +1064,8 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   // ENG-DL2: likewise for graphs and for trainings.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isGraph) !== (lesson.activity === 'backprop-graph')) fail('has a graph or backpropagation explorer exactly when its activity is backprop-graph');
   if (content.ml && !mlCapstone && content.ml.explorers.some(x => isTraining(x) || isDuel(x)) !== (lesson.activity === 'training-curves')) fail('has a training or duel explorer exactly when its activity is training-curves');
+  // ENG-DL5: likewise for convolution and architectures.
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isVision) !== (lesson.activity === 'conv-visualizer')) fail('has a convolution or architecture explorer exactly when its activity is conv-visualizer');
   // ENG-GEN2: likewise for latent spaces and for diffusion.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isLatent) !== (lesson.activity === 'latent-space')) fail('has a latent explorer exactly when its activity is latent-space');
   // ENG-GEN6: a sequence-model lesson may make spectrograms with GE3's diffusion (GEN15), and no other diffusion explorer.

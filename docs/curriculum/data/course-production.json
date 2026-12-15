@@ -1714,6 +1714,17 @@
       "commit": "1af8435",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-4b 一節。",
       "notes": "DL-4b：深度學習島發布 DL11 最佳化器：SGD、Momentum 與 Adam（65 分，中級，活動 gradient-descent，沒有 Python；4 個探索器、3 個互動練習、7 題）與 DL12 深度學習正則化：Dropout 與 Batch Norm（75 分，中級，活動 training-curves；權重衰減、dropout、提早停止、batch norm 與 layer norm、資料擴增；4 個探索器、6 個 PyTorch 範例、3 題程式練習、2 個互動練習、7 題）。引擎：五種最佳化器與學習率排程、訓練的權重衰減、dropout 與耐心、標準化（DL4A_TRAINING_LOOP_OPTIMIZERS.md §2），不用新選項時，舊的訓練逐位元相同。"
+    },
+    {
+      "id": 128,
+      "date": "2026-12-15",
+      "lessons": [
+        "DL13",
+        "DL14"
+      ],
+      "commit": "f842528",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-5a 一節。",
+      "notes": "DL-5a：深度學習島發布 DL13 卷積神經網路 CNN（80 分，中級，活動 conv-visualizer；4 個探索器、6 個 PyTorch 範例、3 題程式練習、3 個互動練習、7 題）與 DL14 CNN 經典架構與殘差網路（65 分，進階，活動 conv-visualizer，沒有 Python；4 個探索器、3 個互動練習、7 題）。引擎：卷積、池化、感受野、架構的形狀與參數量、有無捷徑的梯度（DL5A_CONVOLUTION_ENGINE.md），和 torch.nn 比對。"
     }
   ]
 }

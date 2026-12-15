@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { curriculum, lessons } from '@/content/curriculum';
 import { PREVIEW_WIDTHS } from '@/lib/webcode/preview-heights';
-import { changedLessons, heightAt, HEIGHTS_FILE, previewsOf, QUICK_LOOK, sameWidths, sharedMark, staleMessage, type HeightsFile } from './marks';
+import { changedLessons, heightAt, HEIGHTS_FILE, previewsOf, QUICK_LOOK, sameWidths, sharedMark, slowestAnswer, staleMessage, type HeightsFile } from './marks';
 import { measure, type Measured } from './measure';
 import { combine, engineDifferences, heightsText } from './combine';
 
@@ -29,7 +29,7 @@ const kept: HeightsFile = existsSync(HEIGHTS_FILE) ? JSON.parse(readFileSync(HEI
 if (!all && !sameWidths(kept)) fail(staleMessage('widths'));
 const now = web.flatMap(l => previewsOf(curriculum.contents[l.lessonId]!.webCode!).map(p => ({ lesson: l.lessonId as string, ...p })));
 const chosen = new Set(now.filter(p => p.widths?.length).map(p => p.id)), drawn = (id: string) => chosen.has(id);
-const pages = (ids: ReadonlySet<string>) => web.filter(l => ids.has(l.lessonId)).map(l => ({ id: l.lessonId as string, path: `/curriculum/${l.slug}` }));
+const pages = (ids: ReadonlySet<string>) => web.filter(l => ids.has(l.lessonId)).map(l => ({ id: l.lessonId as string, path: `/curriculum/${l.slug}`, answers: slowestAnswer(curriculum.contents[l.lessonId]!.webCode!) }));
 
 async function withSite<T>(work: (base: string) => Promise<T>): Promise<T> {
   if (running) return work(running.replace(/\/$/, ''));
