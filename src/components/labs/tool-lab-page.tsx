@@ -3,7 +3,7 @@ import { Breadcrumbs } from '@/components/nav/breadcrumbs';
 import { CONTENT_STATUS_LABELS } from '@/content/world/catalog';
 import { APPROACH_STEPS, LAB_DOMAIN_LABELS, lessonsUsingLab, type LabEntry } from '@/content/world/labs';
 import { ContrastLab } from './contrast-lab';
-import { TerminalLab } from './terminal-lab';
+import { TerminalLab } from './terminal-lab-lazy';
 import { FlexboxLab } from './flexbox-lab';
 import { GridLab } from './grid-lab';
 import { ResponsiveLab } from './responsive-lab';

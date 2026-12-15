@@ -281,6 +281,17 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - **已合併**：#247，main `d6439bfd`（2026-12-15，課數不變，422 堂）。
 - 其他工作線要注意：課程頁的 `.lesson li` 有自己的 `overflow-wrap`，和元件的 `.x li` 同一個權重時，誰贏要看樣式檔的先後；要確定生效就提高權重，並在正式建置上確認，不要只用測試時插入的樣式判斷。
 
+### TERMINAL-LAZY：終端機引擎只在有終端機的頁面下載
+
+- 負責 Session：SA 線（side session）；由 coordinator 合併。
+- 分支與 worktree：`fix/terminal-lazy`，2026-12-15 同步 main `718b2aec`（435 堂），worktree `part-failure`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`database-lesson.tsx`、`code.tsx`、`visualizations.tsx`、`part-boundary.tsx`、`hydration-gate.tsx`、`terminal-lesson.tsx`、`schema.ts`（常數移到 `page-values.ts` 並照樣轉出）、`tool-lab-page.tsx`、`terminal-lab.tsx`。新增 `part-alone.tsx`、`terminal-lazy.tsx`、`terminal-view.tsx`、`terminal-lab-lazy.tsx`、`page-values.ts`、`src/lib/terminal/tree.ts`。
+- 其他工作線要注意：
+  - 課程頁的瀏覽器元件需要 `schema.ts` 的常數時，放進 `page-values.ts` 再從那裡拿；直接從 `schema.ts` 拿值會把所有引擎帶回每一堂課，單元測試會失敗。
+  - 很大的部分可以用 `alone(dynamic(…), { words, height })` 加上載入提示；`height` 不要超過那個部分本身的高度。
+  - 實驗頁用 `part-alone.tsx` 的 `aloneWith()` 和自己的樣式，不要引入 `part-boundary.tsx` 或 `hydration-gate.tsx`。
+- 下一步：P0（`devops-explorer` 改成按需載入），之後是 OPS06–OPS14 與 LLM04–LLM09（方案 A）。另列後續 TERMINAL-PREFETCH（KNOWN_ISSUES）。
+
 ### CLICK-LOST-B：網頁課程的預覽先留好高度
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。

@@ -71,12 +71,13 @@
   - **既有，未修正，由 UX 線處理**：網頁預覽的程式編輯框，FE09 8、FE10 144、FE11 135、FE12 5、FE13 7、FE15 168 px。`e2e/large-text.spec.ts` 把這 6 堂列為預期失敗（`test.fail`）；那項測試原本有時量得太早，會隨機變成「預期失敗卻通過」，已在 `fix/preview-heights` 改正（TESTING_STATUS〈CLICK-LOST-B〉）；修好的那一個 PR 要把它們從 `UX_EDITORS` 拿掉，否則這幾項會變成「預期失敗卻通過」。
   - （2026-12-15，CLICK-LOST-B 用改正後的測試在 Firefox 跑 430 堂時發現，**既有，未修正**）只有桌機 Firefox：F05、F06、F19、A01、SA16、AIF01 寬 95 px，DB19、CLD07 寬 23 px，都是一個 `<input>` 比畫面寬。沒有這次改動的 main `37c0cd72` 數字相同；手機 Chromium 與手機 WebKit 都是 0。這份測試在 CI 只用 Chromium 跑，所以 CI 不會失敗。安裝版的 Firefox 沒有測。
 - （2026-12-15，PART-FAILURE 測試時發現，**已修正**，`fix/mob13-tables`，PR 待合併）`e2e/text-tables.spec.ts` 的 MOB13 有時失敗，表格還沒有檢查就中止。是**測試工具的問題**，網站沒有錯：Playwright 的 `page.addStyleTag` 等待期間，頁面上任何一則提到 Content Security Policy 的主控台錯誤都會讓它中止，而 MOB13 的範例刻意印出這種訊息。測試改用 `e2e/browser-input.ts` 的 `addStyle`（TESTING_STATUS〈課文的表格〉）。
-- **每一堂課都會下載整個終端機引擎，包含沒有終端機的課**（2026-12-15，E42 量測時確認；E1 以來就是這樣，不是 E42 造成的）。
-  - 大小：終端機那一個檔案 gzip 581,345 bytes（未壓縮 1,677,381），占整頁初始 JavaScript（gzip 967,954）的 60.1%。E42 讓它增加 gzip 26,172 bytes。
-  - 量法：兩個數字是同一次建置、同一頁（UX01，`/curriculum/ux-and-usability`，沒有終端機的課）、同一種算法：頁面 HTML 裡每一個 `<script src>` 檔案各自以 gzip 等級 9 壓縮後相加。2026-12-15 在含 CLD09、CLD10 的建置再量一次，422 堂課的頁面全部載入這個檔案；首頁、課綱與區域頁沒有。
-  - 原因：`src/components/curriculum/database-lesson.tsx` 直接引入 `terminal-lesson.tsx`。資料庫與 ML 的探索器已經改成需要時才載入（`db-lazy.tsx`、`ml-entry.tsx`），終端機還沒有。
-  - 建議做法：比照 `db-lazy.tsx`，終端機練習改成需要時才載入，載入中沿用 `HydrationGate` 的說明與底部提示。載入失敗時的畫面要等 PART-FAILURE（SA 線）完成。課程頁的共用程式會動到，所以應該是獨立的 PR。
-  - 排程：coordinator 於 2026-12-15 同意，交給 SA 線，在 PART-FAILURE 之後做。
+- **每一堂課都會下載整個終端機引擎，包含沒有終端機的課**（2026-12-15，E42 量測時確認；E1 以來就是這樣，不是 E42 造成的）。**已由 TERMINAL-LAZY 修正**（`fix/terminal-lazy`）：只有有終端機的頁面才下載，每一堂課的初始 JavaScript 約少 631 KB。量測記在 TESTING_STATUS〈TERMINAL-LAZY〉。
+  - 原因有三個，不只原本寫的那一個：`database-lesson.tsx` 直接引入 `terminal-lesson.tsx`；`code.tsx` 與 `visualizations.tsx` 從 `schema.ts` 拿常數，而 `schema.ts` 的驗證帶進所有引擎；實驗頁 `tool-lab-page.tsx` 直接引入終端機實驗，連到 `/learn/…` 的課會預先載入它。
+  - 之後要注意：課程頁的瀏覽器元件不要從 `schema.ts` 拿值（型別可以），常數放在 `page-values.ts`。實驗頁不要引入 `curriculum.module.css`，或任何會帶進它的檔案（包含 `part-boundary.tsx` 與 `hydration-gate.tsx`）：建置會把全站的樣式檔重新分組，首頁也會多下載。兩件事都由 `tests/terminal-lazy.test.ts` 擋下。
+- **慢速網路下，直接開啟終端機課，終端機約晚 2.5 秒才能用**（2026-12-15，TERMINAL-LAZY 造成；本機限速模擬 1.6 Mbps、150 ms、CPU 放慢 4 倍，10 次的中位數 5.8 → 8.3 秒）。後續 **TERMINAL-PREFETCH**。
+  - 原因：頁面較早可以操作，Next 這時預先下載連到的課（約 410 KB），和引擎搶頻寬。
+  - 試過：把引擎的 preload 改成高優先序，只回到 7.9 秒。
+  - 建議做法：只在終端機課，等引擎到了再讓連結預先下載；不要改 Next 全站的行為。先在正式站量，HTTP/2 與 HTTP/3 的排序和本機不同。
 - （2026-12-15，批次 118 量測，**先不處理**）KUB12 的逐課檢查是目前較慢的單一測試：CI 約 2.7 秒，上限 5 秒。
   - 原因：第一次檢查時要重播這一課的終端機紀錄與指標面板。本機冷啟動約 630 ms，平均花在 Kubernetes 調和的模擬，最大的單一函式只占約 10%，沒有一處可以直接改快。時間只和這一課的內容有關，不會隨課程總數變慢。
   - 建議做法：記住每份終端機紀錄的重播結果，再把檢查分成每個練習一項測試。不放寬上限，也不減少檢查。
