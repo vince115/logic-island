@@ -8,7 +8,7 @@ GEN03–GEN05 用 `ml-explorer` 能力的三種生成探索器（[GEN2_GENERATIV
 
 GEN06 用新的引擎階段 ENG-GEN3（`flow.ts`）：可逆的一維轉換與精確密度、flow matching 與 rectified flow；GEN07 沿用 GEN05 的擴散探索器，多了「同一個種子」的檢視。兩課都不訓練網路。GEN08 用 `llm-explorer` 的嵌入空間，圖片以文字描述代替，向量是課程手寫的示意資料；Python 用 NumPy 與 pandas（`science` 環境），由 CI 實際執行。
 
-GEN13 用引擎階段 ENG-GEN5（`video.ts`）：每一格看前面幾格，用擴散的精確條件分布一格一格生成，或整段一起生成；成本用 GEN09 的管線探索器只做乘法。GEN14 的活動是 `multimodal-pipeline`，三個管線探索器（梅爾頻譜、音訊編解碼器的 token、串流的第一段）都只做乘法，不宣稱秒數；建議先修 LLM02 已發布，課文不需要它。
+GEN13 用引擎階段 ENG-GEN5（`video.ts`）：每一格看前面幾格，用擴散的精確條件分布一格一格生成，或整段一起生成；成本用 GEN09 的管線探索器只做乘法。GEN14 的活動是 `multimodal-pipeline`，三個管線探索器（梅爾頻譜、音訊編解碼器的 token、串流的第一段）都只做乘法，不宣稱秒數；建議先修 LLM02 已發布，課文不需要它。GEN15 的活動是新的 `sequence-model`（ENG-GEN6，`sequence.ts` 的旋律探索器）：數出固定長度上下文之後各個音的次數，用溫度與種子抽樣，不訓練網路；頻譜那一半沿用 GEN05 的擴散探索器。聲音只在按下「播放這段」後由瀏覽器當場產生，音名一律寫出來。
 
 GEN09–GEN12 用引擎階段 ENG-GEN4（`assemble.ts` 與 `generate.ts` 的 `guide`、`edit`）。GEN09、GEN11 的活動是 `multimodal-pipeline`：管線每一站的大小與執行次數（只做乘法，不宣稱時間）、交叉注意力、多個條件的權重；GEN10、GEN12 是 `diffusion-steps`。藍圖的 GEN09 要「比較預先生成的結果」：本站不連任何生圖服務，也不放生成的圖，課文改教怎麼用同一組種子公平比較，並用注意力探索器看改動提示詞的影響。
 
@@ -30,6 +30,7 @@ GEN09–GEN12 用引擎階段 ENG-GEN4（`assemble.ts` 與 `generate.ts` 的 `gu
 | GEN12 | 圖像編輯與修補<br>`image-editing-and-inpainting` | 中級 | 45 分 | GEN10 | 3 個編輯探索器（加多少雜訊，就放掉多少原圖、保留一部分重畫其他部分、一次往外擴多少） | 7 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
 | GEN13 | 影片生成<br>`video-generation` | 高級 | 50 分 | GEN09 | 2 個影片探索器（一個不動的鏡頭，也會閃、一盞燈往哪裡走）、1 個管線探索器（影片越長，注意力越貴） | 6 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
 | GEN14 | 語音合成 TTS<br>`speech-synthesis-tts` | 中級 | 50 分 | GEN02 | 3 個管線探索器（一句話走過三站、聲音變成幾個 token、開口之前要算多少） | 6 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
+| GEN15 | 音樂與音訊生成<br>`music-and-audio-generation` | 高級 | 55 分 | GEN05、GEN14 | 2 個旋律探索器（一次接一個音、給一個條件，或給開頭）、1 個擴散探索器（一次畫出整張頻譜） | 6 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
 
 藍圖建議但尚未發布的 DL08（GEN03–GEN05）、DL18（GEN08、GEN09、GEN13）與 LLM10（GEN09），各課都不需要；課文沒有假設學過，也沒有連過去。
 
@@ -41,10 +42,10 @@ GEN09–GEN12 用引擎階段 ENG-GEN4（`assemble.ts` 與 `generate.ts` 的 `gu
 | 潛在空間、對抗與擴散 | GEN03–GEN05 |
 | 流模型、取樣與圖文對齊 | GEN06–GEN08 |
 | 文字生圖、控制與編輯 | GEN09–GEN12 |
-| 影片、語音與音訊 | GEN13–GEN14 |
+| 影片、語音與音訊 | GEN13–GEN15 |
 
 ## 後續批次
 
-已排定一批：GEN13–GEN15（批次 120）。管線探索器的每一站都是資料，GEN14 可以直接用；擴散的共用介面已經替 GEN13 留好，見引擎規格。
+GEN01–GEN15 已撰寫。GEN16 的先修 LLM10 還沒發布，之後的課照編號順序等它；還沒排定批次。
 
 課程狀態與 3D 地景分離：生成式 AI 島的 `mapState` 仍是 `'planned'`。
