@@ -305,6 +305,16 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 先取的網址在兩種建置不同：靜態輸出是 `/x/__next.….__PAGE__.txt`，`next start` 是 `/x`。要認出先取，看請求的 `next-router-segment-prefetch` 標頭。看請求的 E2E 兩種建置都要跑，main 的完整 E2E 用的是 `next start`，PR 的 gates 不跑瀏覽器測試。
 - 下一步（coordinator 2026-12-15 決定）：首頁地圖的停頓（「AI 群島入口」按下後沒有反應的原因：地圖畫第一張時頁面停下來等顯示卡）→ OPS06，等 CI 的空檔做 TERMINAL-PREFETCH → OPS07–OPS14 → LLM04–LLM09（方案 A）。
 
+### PRESS-KEPT：按著按鈕時上面的部分載入完成，按下去照樣有作用
+
+- 負責 Session：SA 線（side session）；由 coordinator 合併。
+- 分支與 worktree：`fix/press-kept`，2026-12-16 同步 main `7f70e31c`，worktree `press-kept`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`part-boundary.tsx`、`case-lazy.tsx`、`terminal-lab-lazy.tsx`（載入說明各加一個 `usePressKept()`，文字與樣式不變；`part-alone.tsx` 沒有改）、`e2e/terminal-files.spec.ts`（記錄請求的函式搬到 `e2e/requests.ts`，原文不變）。新增 `press-kept.ts`。
+- 其他工作線要注意：
+  - 新的「正在載入」說明用 `alone(dynamic(…), { words, height })` 就有這個行為；自己寫載入說明的元件要呼叫 `usePressKept()`。
+  - 一頁有好幾個同類的部分時，E2E 不要用 `.first()` 又按又檢查：它們會分批出現，前後兩次的「第一個」可能不是同一個。用標題或 id 指名。
+- 下一步：首頁地圖的停頓（`fix/home-map-first-picture`）→ OPS06。
+
 ### CLICK-LOST-B：網頁課程的預覽先留好高度
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
