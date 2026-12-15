@@ -159,8 +159,9 @@
     - 另一個證據（2026-12-12，手機 WebKit，MOB09）：載入約 0.6 秒時，上方的預覽還在長到最後的高度，頁面的捲動位置從 33,412 變成 33,496 px；同一時刻對準「檢查」的一下落在 84 px 之外的 sw.js 編輯器，檢查沒有開始。13 次中 1 次（另外 12 次，修正前後的建置各 6 次，都正常）。學習者在載入的第一秒點按也可能點到旁邊。
     - 2026-12-14，手機 WebKit，電腦同時跑很多測試時：WEB03 與 FE09 也各出現一次「按了檢查卻沒有開始」。WEB03 單獨重複 40 次再出現 1 次，追蹤檔顯示點按在開始載入後約 0.7 秒（頁面載入完成後約 0.5 秒）。已編為 **CLICK-LOST**。2026-12-15 記錄 120 次點按後確認和上一項是同一個原因：7 次沒有開始（都在 WEB03），每次都是按下時在「檢查」上，15～31 毫秒後放開時，上方的預覽已經長高，按鈕往下移了 630～1,200 px，放開落在別的元素，所以瀏覽器沒有對按鈕送出點按。
     - **CLICK-LOST 的兩個來源與現況**（2026-12-15）：
-      - **A：載入說明消失，下面的內容往上移**（每一堂課都有；Chromium、WebKit 與 Firefox 都會發生）。`fix/steady-notes` 已修正，等合併，見 TESTING_STATUS〈CLICK-LOST-A〉。
-      - **B：網頁課程的預覽載入後長高**（95 堂，未修正）。方案已同意，排在 CLD-4 之後，見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md)。上面 MOB09、WEB03 與 FE09 的三筆紀錄都屬於 B，所以 A 合併之後仍可能再出現。
+      - **A：載入說明消失，下面的內容往上移**（每一堂課都有；Chromium、WebKit 與 Firefox 都會發生）。已由 #240 修正並合併，見 TESTING_STATUS〈CLICK-LOST-A〉。
+      - **B：網頁課程的預覽載入後長高**（95 堂）。`fix/preview-heights` 已修正，等合併，見 TESTING_STATUS〈CLICK-LOST-B〉與 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md)。上面 MOB09、WEB03 與 FE09 的三筆紀錄都屬於 B。
+        - 仍然存在的限制：學習者把頁面改得比預留的長時，預覽下面的內容（包括範例的「執行」「還原」）照樣往下移；只放大文字（200%）時，每個預覽都比預留的高，會移動差額；Firefox 沒有量，可能差幾個到幾十個 px。真機與 iOS Safari 沒有測。
   - 測試不改成等待水合，否則會蓋住這個缺口；練習修好之後，Playwright 的 `fill`、`click` 會等控制項可以用，這是產品的行為（學習者也要等）。WebKit 的 WEB15、FE01 這一步的結果見 TESTING_STATUS〈FIX-HYDRATION〉；A08–A10 已由 FIX-LOAD-GATES 處理。
 - （2026-12-12，#210 合併後 main 的 E2E 發現，`fix/check-turns`）（**2026-12-14 已解決**，coordinator 依 main 的完整 E2E〔run 49253604710，`afc47a72`〕與正式站驗收標記，見 TESTING_STATUS〈FIX-CHECK-TURNS〉）**FE15 第五關的「檢查」在 E2E 逾時，答案是正確的**（`preview-focus.spec.ts`，CPU 降速 6 倍，GitHub）。
   - 直接原因在測試：它用 `expect(…).toBeVisible()` 等結果，Playwright 1.64.1 在條件成立之前，每看一次就替整頁做一份無障礙快照，用的是檢查也需要的那條執行緒。GitHub 上改用 `waitFor` 的同一項測試，桌機與手機各 16 次全部通過，修正前的程式也是。證據在 TESTING_STATUS〈FIX-CHECK-TURNS〉。

@@ -383,6 +383,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **外觀沒有其他改變**：22 堂每一行符號說明的位置與大小，修正前後比對。Chromium 與 WebKit 在 1280、375、320 px（文字 100%）22／22 相同；320 px、文字 200% 時 20／22 相同，不同的只有 SA06（30 行中 9 行）與 SA20（34 行中 5 行），也就是原本超出畫面的那些行。
 - **沒有測**：Firefox（這次的測試環境啟動不了，訊息「Could not find profile folder」）、真機。
 
+### CLICK-LOST-B：網頁課程的預覽先留好高度（2026-12-15，`fix/preview-heights`，+0）
+
+- **問題**：95 堂有網頁預覽的課，預覽載入後才長到真正的高度，下面的內容一直往下移（中位數 650 px，最多 4,859 px）。按下「檢查」時按鈕如果移走，WebKit 不會送出點按。
+- **做法**：伺服器送出頁面時就寫上每個預覽載入完成後的高度。做法、和原方案不同的地方、全部數字與剩下的情況見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md)。
+- **測試**：
+  - `tests/preview-heights.test.ts`（122 項）：每個預覽都有量過的高度，內容指紋和現在一樣，樣式的寬度就是量過的寬度，尺寸容器只包住空白元素。忘記重量時失敗，訊息寫出要執行的指令。
+  - `e2e/preview-heights.spec.ts`（25 項）：第一次繪製就有預留的高度；預覽長高時按住按鈕；改短、改長、重設；視窗改寬、改窄與轉向；留白不會被讀出來；沒有 JavaScript 時不留空白；八座島各一堂檢查框的外面沒有尺寸容器；可切換寬度的預覽不會誤寫「縮小」。其中十項只記錄每一課還移動多少，門檻最晚 2026-12-22 訂出。
+- **測試抓得到真正的錯誤**：改 WEB03 的頁面、改預覽的樣式、從資料檔拿掉一個預覽、加一個沒有列入的共用檔案，測試都會失敗；只改說明文字或註解不會。
+- **結果**：@E2E@
+- **WEB03「檢查」在手機 WebKit 按 200 次**：@PRESS@
+- **載入前後的畫面**（手機 WebKit，WEB03 的「檢查」）：修正前[載入中](../planning/evidence/click-lost-b/web03-loading-before-1.jpg)、[載入完成](../planning/evidence/click-lost-b/web03-loading-before-2.jpg)（正式站，按鈕往下移 1,498 px，畫面變成觀念測驗）；修正後[載入中](../planning/evidence/click-lost-b/web03-loading-after-1.jpg)、[載入完成](../planning/evidence/click-lost-b/web03-loading-after-2.jpg)（按鈕不動）。
+- **完整檢查**：@FULL@
+- **沒有測**：真機、iOS Safari、安裝版的 Safari 與 Firefox；GitHub 的 Linux 字型（由十項記錄測試收集）。
+
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明（2026-12-15，`fix/part-failure`，從 main `c45f06f6` 同步，422 堂，+0）
 
 - **問題**：`next/dynamic` 分開載入的部分，檔案沒有到就往上丟錯誤，課程頁沒有人接，整頁換成 Next 的英文錯誤頁。個案的練習板（`case-lazy.tsx`）從 SA-0a 起自己處理，不受影響。
@@ -442,7 +456,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **限制**：
   - 沒有測真機，也沒有測 iOS Safari 的觸控與實際的安全區。GitHub 的 E2E 只跑 Chromium，WebKit 與 Firefox 是在這台 Mac 上跑的。
   - 文字 200% 時，捲到頁面最底，提示會蓋住頁尾的一部分。連結仍然按得到，頁首與選單也有同樣的連結。
-  - 95 堂有網頁預覽的課，預覽載入後仍會長高，那是 CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)已同意，排在 CLD-4 之後）。修正後重量 409 堂，其他 314 堂載入時不移動。
+  - 95 堂有網頁預覽的課，預覽載入後仍會長高，由 CLICK-LOST-B 處理（見上面〈CLICK-LOST-B〉）。修正後重量 409 堂，其他 314 堂載入時不移動。
 - **測缺檔時看到的既有問題，這次沒有改**：機器學習等課程的探索器，如果自己的程式檔載入失敗，整頁會換成 Next.js 內建的英文訊息「This page couldn’t load」，課文也看不到（ML07 的 5 個檔案、DB05 的 1 個檔案）。個案練習已經有自己的中文提醒，不會這樣。由 PART-FAILURE 處理。
 - **同步 main `3c47b08d`（420 堂）之後的完整檢查**：型別檢查、ESLint 0 errors（12 warnings，與 main 相同的既有警告）；Vitest 316 個檔案，9,562 passed、0 failed、301 skipped；一般建置 452 頁，開啟旗標的建置 466 頁並通過發布前檢查；26 個 E2E 檔案在手機 Chromium 729 passed、9 skipped，桌機 Chromium 730 passed、8 skipped；清單、文字表格、載入提示與三種載入測試在手機 WebKit、桌機 WebKit、桌機 Firefox 共 420 passed、24 skipped（每種瀏覽器 8 項：安全區 1 項，以及個案、練習、探索器「載入很慢／失敗」的 7 項，這 7 項用既有的 `chromiumOnly` 只在 Chromium 執行，因為其他瀏覽器攔不住已預先載入的程式檔；載入中的情況在這三種瀏覽器由 `steady-notes` 測）。首次載入的 JavaScript（gzip）：首頁 +106 B、課程列表 +101 B、Design 區 +0、UX 課程頁 +102 B。
 
