@@ -530,6 +530,8 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   // pipeline-diagram for DL21 is the operations lessons' to build: whether a training goes on as it was shows in a training, not in boxes.
   DL21: { activity: 'training-curves', blueprint: 'pipeline-diagram', python: 'deep' },
   DL22: { activity: 'training-curves', python: 'deep' },
+  // DL-6c: what a network's score follows (DL6C_INTERPRET_SERVING_ENGINE.md).
+  DL23: { activity: 'conv-visualizer', python: 'deep' },
 };
 /**
  * The one lesson of the island without an explorer (DL4A_TRAINING_LOOP_OPTIMIZERS.md, approved 2026-12-15): DL10's
@@ -1654,6 +1656,8 @@ const deepLearning: Outline[] = [
   // DL-6b (2026-12-16): DL21, DL22.
   dlFromBlueprint('DL21', '無人燈塔的電腦靠太陽能供電，訓練到一半就斷電，接著跑的結果又每次不同。用種子和一行設定讓實驗能重跑；分清楚訓練、驗證與測試三段程式；看檢查點漏掉動量、排程或亂數會從第幾輪開始走樣；再把放不下的一批分成幾份累積梯度，並試一次混合精度。', 85),
   dlFromBlueprint('DL22', '陶器工坊的學徒按下訓練，損失停在 0.69 一動也不動。從兩條曲線認出過擬合、欠擬合與學習率的問題；用一小批資料測試程式學不學得會；靠梯度長度與停住的神經元，分開看起來一樣的毛病；找出第一個 NaN，最後診斷三個故意弄壞的訓練。', 85),
+  // DL-6c (2026-12-16): DL23.
+  dlFromBlueprint('DL23', '郵局用網路分揀急件，考試全對，上線第一天卻整車送錯：它認的不是章，是早上的陽光。用顯著圖、Grad-CAM、積分梯度和蓋住一塊，看分數從哪裡來；分清楚熱圖能說什麼、不能說什麼；再用一份只改了陽光的考卷確認，並看注意力權重為什麼不能直接當作理由。', 85),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
