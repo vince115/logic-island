@@ -34,14 +34,18 @@ describe('DL19 says what the page computes', () => {
 
 describe('whatever the start: what the text says of 16 of them', () => {
   // One test a start, so that each has its own time; the counts come last.
-  const near: number[][] = [], unlike: number[][] = [], rough: number[] = [], again: number[][] = [];
-  const u = mulberry32(193), other: MlDataset = { ...fresh, rows: Array.from({ length: 200 }, () => { const [a, b] = [u(), u()].map(v => Math.round((v * 4 - 2) * 100) / 100); return [a, b, (a - 0.5) ** 2 + (b + 0.5) ** 2 < 1.2 ? '正常' : '要處理']; }) };
+  const near: number[][] = [], unlike: number[][] = [], rough: number[] = [], again: number[][] = [], dews: number[][][] = [[], []];
+  /** Another table by the same rule as one of the lesson's, which the rule gives back from its own seed. */
+  const table = (data: MlDataset, seed: number, well: (a: number, b: number) => boolean): MlDataset => { const u = mulberry32(seed); return { ...data, rows: Array.from({ length: 200 }, () => { const [a, b] = [u(), u()].map(v => Math.round((v * 4 - 2) * 100) / 100); return [a, b, well(a, b) ? '正常' : '要處理']; }) }; };
+  const round = (a: number, b: number) => (a - 0.5) ** 2 + (b + 0.5) ** 2 < 1.2, slope = (a: number, b: number) => a > b, other = table(fresh, 193, round), others = [193, 191].map(seed => table(dew, seed, slope));
+  it('the rules are the lesson\'s', () => { expect(table(fresh, 192, round)).toEqual(fresh); expect(table(dew, 192, slope)).toEqual(dew); });
   it.each(STARTS)('start %i, the new variety at two rates', seed => { near.push(run(fresh, { seed }).right); rough.push(run(fresh, { seed, tuneRate: 10 }).right[3]); });
   it.each(STARTS)('start %i, the dew and another table of the new variety', seed => { unlike.push(run(dew, { seed }).right); again.push(run(other, { seed }).right); });
+  it.each(STARTS)('start %i, two other tables of the dew', seed => { others.forEach((data, i) => dews[i].push(run(data, { seed }).right)); });
   it('are so', () => {
-    const wins = (list: number[][], a: number, b: number) => list.filter(r => r[a] > r[b]).length; expect([near, unlike, rough, again].map(l => l.length)).toEqual([16, 16, 16, 16]);
+    const wins = (list: number[][], a: number, b: number) => list.filter(r => r[a] > r[b]).length; expect([near, unlike, rough, again, ...dews].map(l => l.length)).toEqual([16, 16, 16, 16, 16, 16]);
     expect([0, 1, 2].map(b => wins(near, 3, b))).toEqual([16, 16, 16]); says('換 16 個不同的起點再比，微調每一次都勝過另外三種'); expect([wins(unlike, 3, 1), wins(unlike, 2, 1)]).toEqual([1, 0]); says('微調只贏了從零開始 1 次，凍結一次都沒贏');
-    expect(rough.filter((v, i) => v > near[i][1]).length).toBe(2); says('這樣的微調只有 2 次勝過從零開始'); expect([wins(again, 2, 1), wins(again, 3, 1)]).toEqual([2, 15]); says('凍結骨幹 16 次裡只有 2 次勝過從零開始，微調則是 15 次');
+    expect(rough.filter((v, i) => v > near[i][1]).length).toBe(2); says('這樣的微調只有 2 次勝過從零開始'); expect([wins(again, 2, 1), wins(again, 3, 1)]).toEqual([2, 15]); says('凍結骨幹 16 次裡只有 2 次勝過從零開始，微調則是 15 次'); expect(dews.map(d => wins(d, 3, 1))).toEqual([1, 13]); says('一批裡微調也只贏 1 次，另一批卻贏了 13 次');
   });
 });
 it('the wrong answers are what the mistakes give', () => {

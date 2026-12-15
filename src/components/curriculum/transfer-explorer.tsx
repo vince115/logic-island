@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { shownNumber } from '@/lib/ml/chart';
 import { columnOf, type MlDataset } from '@/lib/ml/data';
 import { transferRows, type TransferExplorer, type TransferView } from '@/lib/ml/learn';
 import { forward, saysOf } from '@/lib/ml/net';
@@ -46,7 +45,7 @@ function Ways({ x, d, picks, way, setWay }: { x: TransferExplorer; d: MlDataset;
     <p className={styles.note} role="status" aria-live={run.going ? 'off' : 'polite'}>{!t.ways ? <>先用 {old} 列舊任務的資料訓練骨幹：第 <strong>{done}</strong> 輪，共 {before.epochs} 輪。</> : !t.done ? <>骨幹練好了。現在用 {picks.size} 列新任務的資料，依序訓練三種做法。</>
       : <>{n} 列沒看過的新資料裡，對最多的是{WAYS.filter((_, i) => results[i]?.heldRight === best).map(w => `「${WAY_LABEL[w]}」`).join('、')}，<strong>{best}</strong> 列。不看輸入、一律猜比較多的那一類，也會對 <strong>{guess}</strong> 列。</>}</p>
     <Table name="四種做法的結果" caption={`新任務學 ${picks.size} 列，用另外 ${n} 列來看；舊任務有 ${old} 列`} head={['做法', '會學的參數', '骨幹移動了多遠', `新的 ${n} 列對了`, `舊的 ${old} 列對了`]}
-      rows={[['一律猜多數', '—', '—', String(guess), '—'], ...WAYS.map((w, i) => { const r = results[i], ready = r && (w !== 'asis' || t.backbone.done), off = w !== 'asis' && t.ways?.[w].diverged; return [WAY_LABEL[w], ready ? String(r.learns) : '—', ready && r.moved !== undefined ? shownNumber(r.moved, 2) : '—', ready ? `${r.heldRight}${off ? '（發散了）' : ''}` : '還沒練', ready ? String(r.oldRight) : '—']; })]}/>
+      rows={[['一律猜多數', '—', '—', String(guess), '—'], ...WAYS.map((w, i) => { const r = results[i], ready = r && (w !== 'asis' || t.backbone.done), off = w !== 'asis' && t.ways?.[w].diverged; return [WAY_LABEL[w], ready ? String(r.learns) : '—', ready && r.moved !== undefined ? r.moved && r.moved.toFixed(2) : '—', ready ? `${r.heldRight}${off ? '（發散了）' : ''}` : '還沒練', ready ? String(r.oldRight) : '—']; })]}/>
     {curves && <><Losses lines={curves.map(c => c.held)} epochs={spec.epochs} label={`新任務的驗證損失：${LEARNING.map((w, i) => `${WAY_LABEL[w]}從 ${shownLoss(curves[i].held[0])} 變成 ${shownLoss(curves[i].held[curves[i].held.length - 1])}`).join('，')}`}/>
       <Legend label="驗證損失的圖例" items={LEARNING.map((w, kind) => ({ name: WAY_LABEL[w], kind, line: true }))}/></>}
     <div className={styles.controls}><Choose label="看哪一種做法的答案" value={way} options={WAYS.map(w => ({ id: w, label: WAY_LABEL[w] }))} set={w => setWay(w as Way)}/></div>

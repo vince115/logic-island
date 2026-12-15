@@ -17,7 +17,7 @@ const days = (id: string, title: string, note: string, seed: number, well: (warm
   const u = mulberry32(seed);
   return {
     id, title, note,
-    columns: [{ id: 'warm', label: '溫度差', type: 'number', unit: '4 °C', decimals: 2 }, { id: 'damp', label: '濕度差', type: 'number', unit: '10%', decimals: 2 }, { id: 'state', label: '狀況', type: 'category', values: ['要處理', '正常'] }],
+    columns: [{ id: 'warm', label: '溫度差', type: 'number', unit: '× 4 °C', decimals: 2 }, { id: 'damp', label: '濕度差', type: 'number', unit: '× 10%', decimals: 2 }, { id: 'state', label: '狀況', type: 'category', values: ['要處理', '正常'] }],
     rows: Array.from({ length: 200 }, () => { const warm = roundTo(4 * u() - 2, 2), damp = roundTo(4 * u() - 2, 2); return [warm, damp, well(warm, damp) ? '正常' : '要處理']; }),
   };
 };
@@ -100,6 +100,7 @@ export const DL19: LessonContent = {
         { type: 'example', id: 'dl19-x-far' },
         { type: 'p', text: '這次從零開始對了 149 天，凍結骨幹 135 天，全部微調 140 天。直接沿用只有 93 天，但及格線是 83，這裡的及格線本來就低。換 16 個起點，微調只贏了從零開始 1 次，凍結一次都沒贏。' },
         { type: 'p', text: '舊的骨幹已經把力氣花在分辨圓的裡外，斜線卻是從零開始也很快學會的東西。舊資料和新資料差得越遠，叫做領域差距越大，遷移的好處就越少，甚至變成壞處。把學的天數換成 40 天，情況還是一樣。' },
+        { type: 'p', text: '這也不是定律。照同樣的規則另外產生兩批資料，一批裡微調也只贏 1 次，另一批卻贏了 13 次。像不像只能讓你先猜，還是要把從零開始一起跑過才知道。' },
         { type: 'p', text: '那麼什麼時候值得用？大致看兩件事：新任務和舊任務像不像，新任務的資料多不多。像又少，最值得；資料很多時，從零開始也練得起來，遷移主要是省時間。下面的表只是試驗的順序，不是答案：' },
         { type: 'table', head: ['', '新資料很少', '新資料很多'], rows: [
           ['任務很像', '先試凍結骨幹，再試微調後面幾層', '全部微調'], ['任務不太像', '只借用前面幾層，也要和從零開始比', '全部微調或從零開始，兩種都試'],
