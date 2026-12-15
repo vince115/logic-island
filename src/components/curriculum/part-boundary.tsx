@@ -1,6 +1,7 @@
 'use client';
 
 import { again, aloneWith, type OnItsWay } from './part-alone';
+import { usePressKept } from './press-kept';
 import styles from './curriculum.module.css';
 
 /*
@@ -24,7 +25,8 @@ export const PART_FAILED = '這個部分沒有載入成功（可能是網路中�
 export const PartFailed = ({ children = PART_FAILED }: { children?: string }) => <div role="alert" className={styles.vizControls}><p>{children}</p>
   <button type="button" className={styles.secondaryButton} onClick={() => void again()}>重新整理頁面</button></div>;
 
-const OnTheWay = ({ words, height }: OnItsWay) => <p role="status" className={styles.muted} style={{ minHeight: height }}>{words}</p>;
+/** What is pressed below it stays in its place when the part, higher than this, arrives (press-kept.ts). */
+function OnTheWay({ words, height }: OnItsWay) { usePressKept(); return <p role="status" className={styles.muted} style={{ minHeight: height }}>{words}</p>; }
 
 /** The same part, which takes nothing else with it when it fails; with a note, which says it is on its way (part-alone.tsx). */
 export const alone = aloneWith({ Failed: PartFailed, OnTheWay });
