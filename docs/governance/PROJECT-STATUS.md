@@ -170,7 +170,7 @@
 | #244 | PART-FAILURE | 422 | `58ae349` | success | 停用 | 部署後檢查通過；main 完整 E2E 1,753 通過、0 失敗 |
 | #245 | DL06 一次訓練 20 個種子（#243 失敗的根本修正） | 422 | `320df6b` | success | 停用 | 部署後檢查通過；CI 中 DL06 1.8 秒；main 完整 E2E 1,753 通過、0 失敗 |
 | #247 | LEGEND-WRAP：SA06、SA20 在 320 px、文字 200% 時不溢出 | 422 | `d6439bf` | success | 停用 | 部署後檢查通過；main 完整 E2E 1,797 通過、0 失敗 |
-| #246 | GEN09–GEN12（批次 119） | 426 | `97e6c24` | success | 停用 | 部署後檢查通過；里程碑驗收見 MILESTONE-80 |
+| #246 | GEN09–GEN12（批次 119） | 426 | `97e6c24` | success | 停用 | 部署後檢查通過；main 完整 E2E 1,829 通過、0 失敗；里程碑驗收見 MILESTONE-80 |
 
 - 2026-12-11 探測：`/`、`/curriculum`、`/regions/cs`、`/regions/ai`、`/regions/design`、`/regions/web`、`/regions/sys` 皆 200；`/trials` 404（旗標關，符合預期）。`45e0ef9` 的 gates 與 Vercel 都是 success。
 

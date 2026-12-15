@@ -48,6 +48,8 @@
 | DL-0b | AI／CI | P1 | `dl-python`：CI 安裝鎖定版本的 CPU 版 PyTorch（D-16），方案見 `docs/curriculum/DL0B_PYTORCH_CI.md`；量安裝容量、冷暖快取、時間、Runner 分鐘與記憶體；納入 gates | GEN-5 的 PR 開出 | v2 fork | 待開始 |
 | GEN-6 | AI／GEN | P1 | sequence-model 活動（ml-explorer）＋ GEN15（批次 120b）；只做 GEN15 需要的能力，留 DL15／DL20 的擴充點 | GEN-5 | v2 fork | 待開始；Coordinator 2026-12-15 選方案 A |
 | FE-NARROW | Web／無障礙 | P2 | FE09–FE13、FE15 的網頁預覽編輯框在 320 px、文字 200% 時過寬（最多 90 px） | MOB13 | v2 | 待開始 |
+| OPS-ENGINES | AI／共用引擎 | P1 | 90% 路線的段落 E：pipeline-diagram、eval-dashboard、cost-calculator、decision-simulation（先評估 case-analysis 與 devops-explorer 能承接多少），接著 OPS05–OPS20 分批發布。只做 OPS 用得到的能力，留給 LLM／AG 的擴充點寫在規格裡。見 [PLAN-90](PLAN-90.md) | TERMINAL-LAZY；課程發布要等 DL08 | md2-engine | 規劃中（先寫規格，審過才實作） |
+| INFRA-CF-03 | Platform／部署 | P2 | 兩步部署的補充驗證：真的 Safari 與 Edge 在切換時的行為、可取得的跨地區節點、延遲載入的互動引擎檔案在切換時仍在、兩版合併後的檔案數與容量、部署失敗與回滾在測試站可重現的紀錄。拿不到真實裝置或其他地區時，寫明限制，不用模擬冒充 | — | Coordinator | 待開始；不阻塞課程發布 |
 | E2E-36 | Platform／3D | P1 | issue #36：Main Full E2E 的 3D 地圖失敗，含 `hex-camera.spec.ts:313` 的自動旋轉速度。先找根本原因；可以改正不合理的時間契約，但要證明效能要求沒有變弱；不得只靠加長逾時、重試、略過或刪除測試。若是 CI 環境的限制，提出有證據的測試分層。目標：可信的綠色 Main Full E2E | CS 區結案（完成） | md2-engine（`local_9e4c6903`） | **完成**（2026-12-14，#217；main E2E 連續 3 次通過，issue 已關閉）。後續：#222 讓首頁 hover 測試離上限遠一點；HOME-DEADZONE 見下 |
 | HOME-DEADZONE | 3D 地圖 | P2 | 名牌旁邊的陸地滑鼠移上去不亮、點了沒反應：名牌外層的透明方框擋住地圖；手機另有點擊位置的判斷問題 | #222 | md2-engine | **完成**（#225），正式站 32／32 |
 | FIX-LOAD-GATES | Platform／UX | P1 | 載入完成前就能操作的控制項：全站 14,339 個，A 必修 2,803（輸入 1,662、同區按鈕 746、「我已讀完」395）、B 無害 3,994、C 導覽與外觀 7,542、D ML 探索器 0。只改共用元件，規則測試涵蓋全部課程，停用說明不得造成位移。一併查 FE15 檢查在慢速裝置超過 6 秒、正確答案被列為「未通過」的原因（不得只加長上限） | #210（已合併） | v2（`local_69365bc6`） | **完成**（#214；FE15 在 #221） |
@@ -56,9 +58,9 @@
 
 各線之後的順序：
 
-- **SA**：NARROW-200 → GPU-BASELINE-V2 →（等 UX 的 CLICK-LOST-B 合併）→ TERMINAL-LAZY；完成後由 Coordinator 評估是否轉做 AI 共用引擎。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
-- **UX**：CLICK-LOST-B → WEBKIT-PREVIEW → MOB13 的表格測試 → FE-NARROW → CLD-5 起（SYS 區結案）。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
-- **ML**：GEN-5 → DL-0b（D-16 已批准）→ DL08 起與 GEN-6，整合順序由 Coordinator 依依賴安排，兩者不同時開 PR。
+- **SA**：NARROW-200 → GPU-BASELINE-V2 →（等 UX 的 CLICK-LOST-B 合併）→ TERMINAL-LAZY → OPS-ENGINES（90% 路線的段落 E）。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **UX**：CLICK-LOST-B → WEBKIT-PREVIEW → MOB13 的表格測試 → FE-NARROW → CLD-5、CLD-6（CLD11–CLD15）→ SYS 區結案驗收。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
+- **ML**：GEN-5 → DL-0b（D-16 已批准）→ DL08 起，GEN-6 要在 DL15 之前（sequence-model 共用）；整合順序由 Coordinator 依依賴安排，兩者不同時開 PR。路線見 [PLAN-90](PLAN-90.md)。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
 
