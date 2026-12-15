@@ -1,5 +1,5 @@
 import { checkOpsAnswer, expectedOpsAnswer } from '@/lib/ops/check';
-import { planRestore, simulateReplication } from '@/lib/ops/sim';
+import { cheapestPlans, downtime, judgePlan, planRestore, simulateReplication } from '@/lib/ops/sim';
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
 import { CASE_STAGES_BUILT, CLD_SHAPES, CLOUD_STAGES_BUILT, cloudFromBlueprint, kubeFromBlueprint, opsFromBlueprint } from '@/content/curriculum/lessons';
@@ -16,8 +16,8 @@ import planning from '@/content/world/planning-data.json';
 /*
  * CLD-0 (docs/curriculum/CLD0_CLOUD_CAPABILITY.md): the cloud-infrastructure island's per-lesson mapping (cloudFromBlueprint,
  * CLD_SHAPES) onto capabilities that exist (case-analysis, network-protocol, the database island's architecture-diagram,
- * the terminal) and the cloud stages (E41 cloud, E42 terraform and E43 tf-state are built; the restore simulation's RTO
- * field is not), which CLOUD_STAGES_BUILT guards. CLD-1 publishes CLD01–CLD02; the island joins ISLAND_IDS after network-servers.
+ * the terminal) and the cloud stages (E41 cloud, E42 terraform, E43 tf-state and the restore simulation's
+ * recovery time, RTO, are built), which CLOUD_STAGES_BUILT guards. CLD-1 publishes CLD01–CLD02; the island joins ISLAND_IDS after network-servers.
  */
 const outline = (id: string) => cloudFromBlueprint(id, 's', 45);
 const ids = Array.from({ length: 15 }, (_, i) => `CLD${String(i + 1).padStart(2, '0')}`);
@@ -40,7 +40,7 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
     expect(row('CLD12')).toEqual(['case-analysis', ['case-analysis'], ['CA1', 'CA2', 'CA9']]);
     expect(row('CLD13')).toEqual(['kpi-dashboard', ['case-analysis'], ['CA1', 'CA7', 'CA8', 'CA9']]);
     expect(row('CLD14')).toEqual(['architecture-diagram', ['architecture-diagram'], ['RTO']]);
-    expect(row('CLD15')).toEqual(['challenge-stages', ['terminal', 'visualization'], ['E41', 'E42', 'E43']]);
+    expect(row('CLD15')).toEqual(['challenge-stages', ['terminal', 'visualization'], ['E41', 'E42', 'E43', 'E44']]);
     // Every case-analysis stage a row names is built (CA5 is not; CA6 and CA10 are not used).
     for (const id of ids) for (const st of CLD_SHAPES[id].stages.filter(x => x.startsWith('CA'))) expect(CASE_STAGES_BUILT, `${id} ${st}`).toContain(st);
   });
@@ -52,10 +52,11 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
     expect(outline('CLD04').prerequisites).toEqual(['CLD02', 'SRV01']);
   });
   it('refuses a lesson whose cloud stage is not built, and lessons of other islands', () => {
-    expect(CLOUD_STAGES_BUILT).toEqual(['E41', 'E42', 'E43']);
+    expect(CLOUD_STAGES_BUILT).toEqual(['E41', 'E42', 'E43', 'RTO']);
     expect(outline('CLD03')).toMatchObject({ blueprintId: 'CLD03', activity: CLD_SHAPES.CLD03.activity });
     for (const id of ['CLD09', 'CLD10', 'CLD11']) expect(outline(id)).toMatchObject({ blueprintId: id, activity: 'terminal-sim' });
-    expect(() => outline('CLD14')).toThrow('CLD14: the cloud stage RTO is not built yet');
+    expect(outline('CLD14')).toMatchObject({ blueprintId: 'CLD14', activity: 'architecture-diagram' });
+    expect(() => outline('CLD15')).toThrow('CLD15: the cloud stage E44 is not built yet');
     expect(() => outline('KUB12')).toThrow(/not a cloud infrastructure lesson/);
     expect(() => outline('OPS01')).toThrow(/not a cloud infrastructure lesson/);
     expect(() => kubeFromBlueprint('CLD03', 's', 40)).toThrow(/not a Kubernetes and reliability lesson/);
@@ -67,26 +68,27 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
   });
 });
 
-describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05), CLD-3a (CLD06–CLD07), CLD-3b (CLD08), CLD-4 (CLD09–CLD10) and CLD-5 (CLD11–CLD13)', () => {
-  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD13 written in id order and in their units; the rest stay planned outlines without a page', () => {
+describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05), CLD-3a (CLD06–CLD07), CLD-3b (CLD08), CLD-4 (CLD09–CLD10), CLD-5 (CLD11–CLD13) and CLD-6 (CLD14)', () => {
+  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD14 written in id order and in their units; the rest stay planned outlines without a page', () => {
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.indexOf('cloud-infrastructure')).toBe(ISLAND_IDS.indexOf('network-servers') + 1);
     expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('cloud-infrastructure') + 1);
     expect(ISLAND_PREFIX['cloud-infrastructure']).toBe('CLD');
     const written = lessons.filter(l => l.islandId === 'cloud-infrastructure');
-    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05', 'CLD06', 'CLD07', 'CLD08', 'CLD09', 'CLD10', 'CLD11', 'CLD12', 'CLD13']);
-    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }, { title: '儲存與資料庫', lessonIds: ['CLD06', 'CLD07'] }, { title: '供應商的服務對照', lessonIds: ['CLD08'] }, { title: '基礎設施即程式碼', lessonIds: ['CLD09', 'CLD10', 'CLD11'] }, { title: '安全與成本', lessonIds: ['CLD12', 'CLD13'] }]);
+    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05', 'CLD06', 'CLD07', 'CLD08', 'CLD09', 'CLD10', 'CLD11', 'CLD12', 'CLD13', 'CLD14']);
+    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }, { title: '儲存與資料庫', lessonIds: ['CLD06', 'CLD07'] }, { title: '供應商的服務對照', lessonIds: ['CLD08'] }, { title: '基礎設施即程式碼', lessonIds: ['CLD09', 'CLD10', 'CLD11'] }, { title: '安全與成本', lessonIds: ['CLD12', 'CLD13'] }, { title: '災難復原', lessonIds: ['CLD14'] }]);
     expect(UNITS['cloud-infrastructure'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     for (const l of written) {
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
       expect([l.capabilities, l.activity], l.lessonId).toEqual([CLD_SHAPES[l.lessonId].capabilities, CLD_SHAPES[l.lessonId].activity]);
-      const c = curriculum.contents[l.lessonId]!, kind = l.capabilities[0];
-      expect(kind === 'case-analysis' ? !!c.cases : kind === 'terminal' ? !!c.terminal : kind === 'architecture-diagram' ? !!c.ops && !!c.network : !!c.network, l.lessonId).toBe(true);
+      // Each declared capability has its content, and there is no other (CLD07 has the simulations and a firewall task, CLD14 the simulations only).
+      const c = curriculum.contents[l.lessonId]!, has = { 'case-analysis': !!c.cases, terminal: !!c.terminal, 'architecture-diagram': !!c.ops, 'network-protocol': !!c.network };
+      expect(Object.entries(has).filter(([, present]) => present).map(([capability]) => capability).sort(), l.lessonId).toEqual([...l.capabilities].sort());
     }
     const planned = lessonsOfIsland('cloud-infrastructure');
     expect(planned.map(l => l.lessonId)).toEqual(ids);
-    expect(planned.slice(0, 13).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
-    for (const l of planned.slice(13)) {
+    expect(planned.slice(0, 14).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
+    for (const l of planned.slice(14)) {
       expect(l.lessonStatus, l.lessonId).toBe('planned');
       expect(l.href, l.lessonId).toBeUndefined();
       expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();
@@ -141,6 +143,39 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02),
       for (const m of e.mistakes) expect(checkOpsAnswer(e, m.answer).ok, `${e.id} mistake: ${m.why}`).toBe(false);
     }
     expect(c.network!.exercises.map(e => e.task)).toEqual(['firewall']);
+  });
+  it('CLD14 (CLD-6): every number that the recovery lesson quotes is the simulator\'s, and its tasks cover one answer, two that cost the same, and none', () => {
+    const l = lessons.find(x => x.lessonId === 'CLD14')!;
+    expect([l.capabilities, l.activity]).toEqual([['architecture-diagram'], 'architecture-diagram']);
+    const c = curriculum.contents.CLD14!, ops = c.ops!, text = JSON.stringify(c.sections);
+    const [region] = ops.backups, at = (failureAt: number, logEvery = region.plan.logEvery) => { const plan = { ...region.plan, logEvery }, r = planRestore(plan, failureAt)!; return [r.recoveryPoint, r.dataLoss, r.restoreMinutes, downtime(plan, failureAt, region.steps!)]; };
+    expect([region.failureAt, region.plan.logEvery]).toEqual([2000, 15]);
+    expect(at(2000)).toEqual([1995, 5, 65, 185]); expect(at(1619)).toEqual([1605, 14, 135, 255]);
+    expect(planRestore({ ...region.plan, logEvery: undefined }, 2000)).toMatchObject({ dataLoss: 380, restoreMinutes: 40 });
+    expect(downtime({ ...region.plan, logEvery: undefined }, 2000, region.steps!)).toBe(160);
+    const [replica] = ops.replication;
+    expect(simulateReplication(replica.scenario)).toMatchObject({ lost: [{ at: 57 }, { at: 59 }], afterFailover: { orders: 122, points: 0 } });
+    expect(simulateReplication({ ...replica.scenario, mode: 'sync' })).toMatchObject({ lost: [], afterFailover: { orders: 123, points: 80 } });
+    // The changes of target that section 5 walks through, in its order.
+    const [p] = ops.plans!, best = (rpo: number, rto: number, ...against: typeof p.target.against) => cheapestPlans(p.options, { rpo, rto, against }).map(o => `${o.id} ${o.monthly}`);
+    expect(p.target).toEqual({ rpo: 60, rto: 240, against: ['region'] });
+    expect([best(60, 240, 'region'), best(1440, 240, 'region'), best(2880, 240, 'region'), best(60, 120, 'region'), best(60, 60, 'region'), best(60, 120, 'region', 'delete')])
+      .toEqual([['log 1900'], ['log 1900'], ['daily 1200'], ['pilot 11500'], ['warm 24000'], []]);
+    expect(p.options.map(o => [judgePlan(o, p.target).loss, judgePlan(o, p.target).time])).toEqual([[5, 180], [1530, 160], [1560, 160], [15, 240], [1, 90], [1, 45]]);
+    for (const n of ['185 分鐘', '255 分鐘', '160 分鐘', '380 分鐘', '25 小時 30 分鐘', '1,900 元', '1,200 元', '11,500 元', '24,000 元', '115,200 元', '60,000 元']) expect(text, n).toContain(n);
+    expect([(11500 - 1900) * 12, 2.5 * 40 * 600, 15 * 730]).toEqual([115200, 60000, 10950]);
+    for (const e of ops.exercises) {
+      expect(checkOpsAnswer(e, expectedOpsAnswer(e)).ok, e.id).toBe(true);
+      for (const m of e.mistakes) expect(checkOpsAnswer(e, m.answer).ok, `${e.id} mistake: ${m.why}`).toBe(false);
+      // Every plan that is not an answer has its reason among the typical mistakes.
+      if (e.task === 'choose-plan') expect([...e.mistakes.map(m => m.answer.plan), ...cheapestPlans(e.options, e.target).map(o => o.id)].sort(), e.id).toEqual([...new Set([...e.options.map(o => o.id), ...cheapestPlans(e.options, e.target).length ? ['none'] : []])].sort());
+    }
+    expect(ops.exercises.map(e => e.task === 'choose-plan' ? cheapestPlans(e.options, e.target).map(o => o.id) : expectedOpsAnswer(e)))
+      .toEqual([{ recoveryPoint: 1380, dataLoss: 7, downtime: 203 }, ['log-15'], ['twice', 'live'], [], { lost: 4 }]);
+    // The pair that the payments' solution proposes meets the targets, each plan for its own failure.
+    const pay = ops.exercises[3]; if (pay.task !== 'choose-plan') throw new Error('cld14-ex-payments is a choice');
+    const one = (id: string, f: 'region' | 'delete') => judgePlan(pay.options.find(o => o.id === id)!, { ...pay.target, against: [f] });
+    expect([one('pilot', 'region'), one('same', 'delete')]).toMatchObject([{ loss: 1, time: 90, meets: true }, { loss: 5, time: 110, meets: true }]);
   });
   it('CLD08 (CLD-3b): the one lesson that names real vendors says when its names were checked, sends the reader to the official documentation, and gives no price, version or size', () => {
     const c = curriculum.contents.CLD08!, text = JSON.stringify(c);

@@ -312,7 +312,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`webcode-lesson.tsx`、`webcode-lesson.module.css`、`database-lesson.tsx`（只加預留的高度）、`package.json`（新指令 `preview-heights`）。新增 `src/lib/webcode/preview-heights.ts`、`src/content/curriculum/preview-heights.json`、`scripts/preview-heights/`、`tests/preview-heights.test.ts`、`e2e/preview-heights.spec.ts`。改了 SA 線的 `e2e/large-text.spec.ts`（等文字真的放大才量），共用的等待放在 `e2e/large-text.ts` 與 `e2e/web-previews.ts`。
 - 寫 E2E 時：換樣式或剛載入之後要量畫面，先呼叫 `browser-input.ts` 的 `drawn()`。測試都開著「減少動態效果」，`globals.css` 的 0.01 ms 轉場讓新樣式到下一個畫格才生效。
 - 其他工作線要注意：
-  - 新增或修改網頁預覽（範例或練習的檔案、起始內容、`widths`、`height`、`setup`）之後，執行 `pnpm preview-heights <課號>` 並提交 `preview-heights.json`，否則單元測試失敗。
+  - 新增或修改網頁預覽（範例或練習的檔案、起始內容、`widths`、`height`、`setup`）之後，在 Mac 上執行 `pnpm preview-heights <課號>` 並提交 `preview-heights.json`，否則單元測試失敗。main 的 E2E 另外在 Linux 上擋：一頁累計移動超過 22 px 就失敗（2026-12-16 起）。
   - 改到畫預覽的共用程式（`scripts/preview-heights/marks.ts` 的 `DRAWING_FILES`）時，執行 `pnpm preview-heights --all`。
   - `[data-web-preview]` 裡最後一個元素（`[data-kept]`）是預留的空白。不要把 `container-type` 放在預覽 iframe 的任何一層外面。
   - TERMINAL-LAZY 也會改 `database-lesson.tsx`，等這一項合併後再同步。
@@ -378,6 +378,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 路線 M（雲端與 DevOps 基礎）48 堂全部開放，`e2e/navigation.spec.ts` 不再能用它檢查「規劃中」的課。
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
+
+### CLD-6（一）：CLD14 備份與災難復原（批次 136，448 → 449）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`cld/6a-recovery`，worktree `dsy`。課數 **＋1**：雲端基礎設施島 14／15，系統與雲端工程群島 88／89。
+- 共用檔案：`src/lib/ops/`（還原前後的步驟、選方案）、`schema.ts`（`OpsLessonContent.plans`）、`ops-explorer.tsx`、`db-activities.module.css`、`db-lazy.tsx`、`database-lesson.tsx`（只加一列對照），以及 `e2e/browser-input.ts` 的 `drawn()`（等轉場，許多 E2E 共用）。DB19 與 CLD07 的勾選框和「重設」按鈕外觀有變。
+- 寫 E2E 時：`drawn()` 與 `enlargeText()` 的用法不變。
+- 下一步：E44 `tf-network`（規格已送 coordinator 審查，審完前不寫引擎）→ CLD15 → SYS 區結案驗收。
 
 ### CLD-5（四）：CLD12 雲端安全基礎、CLD13 雲端成本管理（批次 132，444 → 446）
 

@@ -300,7 +300,7 @@ const loading = designExercise({
 const SEARCH = page('搜尋書目', `    body { margin: 0; padding: 16px; font-family: sans-serif; color: #1d2b42; background-color: #ffffff; }
     h1 { margin: 0 0 8px; font-size: 20px; line-height: 28px; }
     .search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
-    .search input { padding: 6px 8px; border: 1px solid #6b7280; border-radius: 6px; font-family: inherit; font-size: 15px; }
+    .search input { box-sizing: border-box; width: 184px; padding: 6px 8px; border: 1px solid #6b7280; border-radius: 6px; font-family: inherit; font-size: 15px; }
     .search button { padding: 6px 12px; border: 1px solid #1e5bb8; border-radius: 6px; background-color: #1e5bb8; color: #ffffff; font-family: inherit; font-size: 15px; cursor: pointer; }
     .status { min-height: 20px; margin: 0 0 8px; font-size: 14px; line-height: 20px; color: #4a5568; }
     .list { margin: 0; padding: 0 0 0 20px; line-height: 1.8; }

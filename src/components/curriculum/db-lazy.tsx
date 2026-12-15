@@ -19,4 +19,5 @@ export const TxExerciseBox = alone(dynamic(() => import('./txn-explorer').then(m
 export const SequenceExplorer = alone(dynamic(() => import('./sequence-explorer').then(m => m.SequenceExplorer)));
 export const ReplicationExplorer = alone(dynamic(() => import('./ops-explorer').then(m => m.ReplicationExplorer)));
 export const BackupPlanner = alone(dynamic(() => import('./ops-explorer').then(m => m.BackupPlanner)));
+export const PlanComparer = alone(dynamic(() => import('./ops-explorer').then(m => m.PlanComparer)));
 export const OpsExerciseBox = alone(dynamic(() => import('./ops-explorer').then(m => m.OpsExerciseBox)));

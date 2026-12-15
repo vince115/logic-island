@@ -28,3 +28,15 @@ for (const lesson of lessons.filter(l => l.lessonStatus === 'complete')) test(`$
   await enlargeText(page);
   expect(await noOverflow(page), '320 px、文字 200% 沒有水平溢出').toBeLessThanOrEqual(0);
 });
+
+// The header's button was as narrow as one character there, so its name stood on its end: 選 above 單.
+for (const id of ['FE15', 'SA06', 'CLD01'] as const) test(`${id}：320 px、文字 200% 時「選單」在同一行，按鈕包得住文字`, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(`/curriculum/${lessons.find(l => l.lessonId === id)!.slug}`);
+  const button = page.getByRole('button', { name: '選單', exact: true });
+  await expect(button).toBeVisible();
+  await enlargeText(page);
+  const at = await button.evaluate(b => { const range = document.createRange(); range.selectNodeContents([...b.childNodes].find(n => n.nodeType === Node.TEXT_NODE)!); const text = range.getBoundingClientRect(), box = b.getBoundingClientRect(); return { lines: range.getClientRects().length, inside: text.top >= box.top && text.bottom <= box.bottom && text.right <= box.right }; });
+  expect(at).toEqual({ lines: 1, inside: true });
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+});

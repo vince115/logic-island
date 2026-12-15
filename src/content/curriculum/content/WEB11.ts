@@ -358,7 +358,7 @@ const listJs = (...load: string[]) => lines(
 
 const FIND_HTML = lines(
   '<h1>查詢館藏</h1>',
-  '<label>館藏編號 <input id="number" value="1"></label>',
+  '<label>館藏編號 <input id="number" size="6" value="1"></label>',
   '<button id="find" type="button">查詢</button>',
   '<p id="book"></p>',
   '<p id="error" hidden></p>',
@@ -393,7 +393,7 @@ const FIND_FAILED = '查詢失敗（狀態碼 ${response.status}）';
 const searchHtml = (keyword: string) => lines(
   '<h1>館藏搜尋</h1>',
   '<form id="search">',
-  `  <label>關鍵字 <input id="q" name="q" value="${keyword}"></label>`,
+  `  <label>關鍵字 <input id="q" name="q" size="12" value="${keyword}"></label>`,
   '  <button>搜尋</button>',
   '</form>',
   '<p id="loading" hidden>搜尋中…</p>',
@@ -437,7 +437,7 @@ const SEARCH_ROUTES: WebRoute[] = [
 const WISH_HTML = lines(
   '<h1>許願書單</h1>',
   '<form id="wish-form">',
-  '  <label>想看的書 <input id="title" name="title" required></label>',
+  '  <label>想看的書 <input id="title" name="title" size="12" required></label>',
   '  <button>許願</button>',
   '</form>',
   '<p id="notice"></p>',
