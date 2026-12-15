@@ -431,7 +431,8 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - `preview-heights.spec.ts`：手機與桌機 Chromium 各 29 項通過；手機與桌機 WebKit、桌機 Firefox 各 28 項通過、1 項略過（讀字型名稱只能用 Chromium）。
   - 用替代字型開 95 課 × 手機與桌機共 190 頁：位移全部 0 px。
   - `large-text.spec.ts`：手機與桌機 Chromium、手機 WebKit 各 447 項通過，包含預期失敗的 FE 課。改到的 10 課的練習（`webcode-lessons.spec.ts`）在同樣三種設定各 11 項通過。
-  - **GitHub 的 Linux：還沒有修正後的數字**，由這個分支的 E2E 補上。
+  - **GitHub 的 Linux（Chromium），修正後**：95 堂課在 390 與 1440 px 共 190 頁，188 頁是 0，兩頁各 1 px（DSY08 手機、RWD12 桌機）。修正前最多 54。來源：這個分支手動執行的 E2E（run 49640075220，`2e4c7878`）。
+  - 同一次 E2E 的 11 個工作有 1 個失敗：`terminal-files.spec.ts:186`（桌機 Chromium，DevOps 探索器按「下一步」沒有前進）。這一項和預覽無關，main `31618eb6` 的 E2E（run 49608503309）也失敗過一次，原因未查明，交給負責的 SA 線。其餘全部通過。
 - **完整單元測試**：併入 main `72547156`（446 堂）之後 11,203 項通過、477 項略過、0 失敗。TypeScript 0、ESLint 0 errors、建置通過；`navigation` 與 `preview-isolation` 在手機與桌機 Chromium、手機 WebKit 通過。main 的 P1-44 改了預覽的共用程式，所以用 `pnpm preview-heights --all` 比對過：95 課在三個寬度的高度都沒有變
 - **Mac 上多出的空白**：寬 358 px 以上的預覽每頁最多 22 px；更窄時最多 88 px（MOB08，寬 328），手機頁面放大時最多 158 px。各課的數字在方案文件。
 - **範圍：只量過 Mac 與 GitHub 的 Linux。Windows 與 Android 未驗證；WebKit 是 Playwright 的版本，未在實機驗證。**
