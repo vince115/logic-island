@@ -979,6 +979,8 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | 兩課的 14 支 PyTorch 程式，Transformer 區塊和 `nn.TransformerEncoderLayer`、`nn.TransformerDecoderLayer` 的比對 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；替身的這兩層也是自己寫的。真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
 
 - **推送前又併入 main `b32e08fc`**（#271，只動終端機引擎）：TypeScript、ESLint、進度報告的 `--check` 與 98 個受影響的測試檔（3,545 項）通過；建置與 E2E 沒有在本機重跑。PR 的 CI 會重新建置，但不跑 E2E（`e2e.yml` 只在合併進 main 之後執行）。
+- **`dl-python` 第一次執行抓到一個錯**（`caa818fa`，104 項中 1 項失敗，`dl17-e-masks`）：課文和檢查都寫「整列被遮住就得到 nan」，替身也照這樣寫，所以本機沒發現。PyTorch 2.15 的 `F.scaled_dot_product_attention` 和 `nn.MultiheadAttention(need_weights=False)` 會把那一列的權重當成 0，只有 `nn.MultiheadAttention` 的預設才是 nan（已對照 v2.15.0 的原始碼）。課文、測驗說明、檢查、規格與替身都已改正，檢查多了 `need_weights=False` 一項。
+- **協調 Session 的瀏覽器測試**（`caa818fa`，修正前的版本）：六個檔案、桌機與手機，747 項通過、3 項略過、0 失敗。修正後只重跑 DL17（見下）。
 - **課文的說法先試過才寫**（都在替身上，數字見規格 §2.7）：殘差的說法用 12～16 個起點；迷你模型原本的學習率在 16 個起點裡有一個達不到課文的九成五，所以調低，不放寬說法。
 - **引擎的 `**`**：「每個頭並排」的計數用了次方運算子，`ml-engine` 的規則不允許，改成乘法。
 - **DL15、DL16 的小修**（#267 的審查意見）：DL16 的「softmax 很平」改成「已經飽和」；DL15 的「和亂猜差不了多少」改成檢查能證明的「還不到八成」。

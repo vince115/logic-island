@@ -83,7 +83,8 @@ export const DL17: LessonContent = {
         { type: 'p', text: '選「白貓不見了」，先不遮：「白貓」有 0.37 的注意力給了兩個「補」。換成「不看補的位置」，這 0.37 就還給了真正的字。再換成「只看自己和前面」：第一個字只能看自己，權重是 1。' },
         { type: 'example', id: 'dl17-e-masks' },
         { type: 'p', text: '程式用「改了不該看的地方，結果有沒有變」來檢查遮罩。這比印出熱圖可靠：改掉最後一個字，前面的輸出一個數字都不該動。' },
-        { type: 'callout', tone: 'warning', title: 'True 的意思，兩個函式剛好相反', text: '`nn.MultiheadAttention` 的遮罩，True 代表「不准看」；`F.scaled_dot_product_attention` 的遮罩，True 代表「可以看」。放反了不會報錯，模型反而只看不該看的地方。另外，如果一整列都被遮住，softmax 會變成 0 ÷ 0，得到 nan，再傳到整個模型。空的句子要先拿掉。' },
+        { type: 'callout', tone: 'warning', title: 'True 的意思，兩個函式剛好相反', text: '`nn.MultiheadAttention` 的遮罩，True 代表「不准看」；`F.scaled_dot_product_attention` 的遮罩，True 代表「可以看」。放反了不會報錯，模型反而只看不該看的地方。' },
+        { type: 'callout', tone: 'warning', title: '一整列都被遮住時', text: '自己寫的 softmax 會變成 0 ÷ 0，得到 nan；`nn.MultiheadAttention` 的預設也一樣，nan 再傳到整個模型。PyTorch 2.15 的 `F.scaled_dot_product_attention` 則把這一列的權重全部當成 0：沒有 nan，也沒有錯誤訊息，更難發現。兩種都不是想要的結果，空的句子要先拿掉。' },
       ],
     },
     {
@@ -388,7 +389,7 @@ else:
     {
       id: 'dl17-q-true', prompt: '你把 `nn.MultiheadAttention` 用的 causal mask（右上半邊是 True）直接交給 `F.scaled_dot_product_attention`。會怎樣？',
       options: ['每個位置只看得到後面，最後一個位置整列都被遮住', '結果一樣', '會報錯，說形狀不對', '遮罩被忽略'],
-      answer: 0, explanation: '後者的 True 是「可以看」。意思反過來，就變成只看後面；最後一個位置後面沒有字，得到 nan。',
+      answer: 0, explanation: '後者的 True 是「可以看」。意思反過來，就變成只看後面；最後一個位置後面沒有字，這個函式把它的權重全部當成 0，輸出也是 0。沒有 nan，也沒有錯誤訊息，所以很難發現。',
     },
   ],
   ml: {

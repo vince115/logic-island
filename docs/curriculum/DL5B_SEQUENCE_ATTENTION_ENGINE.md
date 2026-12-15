@@ -52,7 +52,7 @@
 | 8–9 | 載入、隔離 | 同 2.1，自己一個檔案 |
 | 10 | 測試與驗收 | 同 2.1，`dl16-facts`、`dl17-facts` |
 
-- 遮住的分數是 −∞，softmax 之後權重**剛好是 0**，其餘的和仍是 1。整列都被遮住時，PyTorch 得到 NaN；引擎拒絕這種資料，課文說明原因。
+- 遮住的分數是 −∞，softmax 之後權重**剛好是 0**，其餘的和仍是 1。整列都被遮住時，PyTorch 2.15 的兩個函式不一樣：`nn.MultiheadAttention` 的預設（`need_weights=True`）得到 NaN，`F.scaled_dot_product_attention` 與 `need_weights=False` 把權重當成 0（原始碼用 `_safe_softmax`；2026-12-15 由 `dl-python` 抓到，原本寫成都是 NaN）。引擎拒絕這種資料，課文說明兩種結果。
 - RoPE 只講概念（藍圖寫「概念」），不做互動畫面。
 
 ### 2.3 Transformer 區塊探索器（DL18）
