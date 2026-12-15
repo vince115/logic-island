@@ -27,6 +27,17 @@ describe('DL11 says what the page computes', () => {
     const { mean, square } = walked('adam', 0.3, 1)[1].memory; expect([mean[0], mean[1], square[0], square[1]].map(v => Number(v.toFixed(6)))).toEqual([-0.8, 4, 0.064, 1.6]);
     expect(shown(0.3 * 4 / (Math.sqrt(1.6) + TINY))).toBe('0.95');
   });
+  it('why rmsprop stops at a fixed rate and not after a warmup alone: the leap makes its divisor large', () => {
+    const { steps, choices } = x('dl11-x-schedule').schedules!, [fixed, warm, , both] = choices.map(c => walked('rmsprop', 0.5, steps, { schedule: c.schedule }));
+    expect([fixed, warm, both].map(p => shown(end(p).loss, 4))).toEqual(['0.0000', '5.2092', '0.0000']); expect([fixed, both].map(p => shown(Math.max(...p.map(q => q.loss)), 1))).toEqual(['94.5', '72.0']);
+    expect(fixed[1].at[1] * 20).toBeCloseTo(-60, 3);
+    const largest = (p: typeof fixed) => Math.max(...p.map(q => q.memory.square[1])); expect([fixed, warm].map(p => shown(largest(p), 0))).toEqual(['57', '28']);
+    // On a bowl of slope 20, a step multiplies the distance from the bottom by 1 − 20 × rate ÷ √s: past 2, each lands farther off than the last.
+    const reach = (p: typeof fixed) => p.slice(1).map(q => 20 * q.rate / Math.sqrt(q.memory.square[1]));
+    expect(Math.max(...reach(fixed).slice(1))).toBeLessThan(1.8); expect(Math.max(...reach(both))).toBeLessThan(2); expect(reach(warm).slice(20).every(r => r > 2)).toBe(true);
+    const fire = warm.map(q => Math.abs(q.at[1])); expect(Math.max(...fire.slice(8, 30))).toBeLessThan(0.001); expect(end(fire)).toBeGreaterThan(0.7);
+    for (const said of ['很快就停住，最後是 0.0000', '最後的損失反而是 5.2092', '斜率是 −60', '撐到 57 左右', '最多只有 28 左右', '最後的損失也是 0.0000', '並沒有比固定的學習率停得更好']) expect(text).toContain(said);
+  });
   it('the schedules: a cosine stops sgd\'s swinging, a warmup rmsprop\'s leap, and adam is better without on this smooth valley', () => {
     const { steps, choices } = x('dl11-x-schedule').schedules!, [fixed, warm, cosine, both] = choices.map(c => c.schedule), run = (kind: Optimizer, rate: number, schedule: Schedule) => walked(kind, rate, steps, { schedule }), top = (p: { loss: number }[]) => Math.max(...p.map(q => q.loss));
     expect(run('sgd', 0.1, fixed).slice(1).every((p, i, all) => !i || p.at[1] * all[i - 1].at[1] < 0)).toBe(true); expect([shown(end(run('sgd', 0.1, fixed)).loss, 0), shown(end(run('sgd', 0.1, cosine)).loss, 4)]).toEqual(['40', '0.0562']);
