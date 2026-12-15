@@ -20,9 +20,10 @@ assert np.mean([i + 24 in seen for i in order[360:]]) > 0.95
 said, came = compare(0.05, nearest)
 assert came > 1.3 * said`,
   'DL20 dl20-e-scale': `# Nothing of the future in the two numbers: change it, and they stay.
+# Half a guest more a day: the mean of 100 days is 10 days, 5 guests, above that of the first 80, give or take the noise (about 0.05).
 other = series.clone()
 other[80:] += 1000
-assert other[:80].mean() == mean and other[:80].std() == std and series.mean() > mean + 5`,
+assert other[:80].mean() == mean and other[:80].std() == std and abs(series.mean() - mean - 5) < 0.5`,
   'DL20 dl20-e-pack': `# What stands in the padding does not matter once it is packed; the packed steps are the real ones.
 noise = padded.clone()
 for i, n in enumerate(lengths.tolist()):
