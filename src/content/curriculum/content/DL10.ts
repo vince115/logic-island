@@ -227,7 +227,8 @@ check("by arrow", Subset(data, [i for i in range(12) if arrow[i].item() not in h
       Subset(data, [i for i in range(12) if arrow[i].item() in held.indices]))` }, output: 'by photo: train [0, 2, 3, 4, 5, 7, 8, 9, 10], valid [1, 6, 11]\n  photos in both: 0, arrows in both: [0, 2, 3]\nby arrow: train [0, 1, 2, 3, 4, 5, 9, 10, 11], valid [6, 7, 8]\n  photos in both: 0, arrows in both: []' },
     { id: 'dl10-e-full', title: '四種轉換，四次訓練', description: '同樣的模型、種子與輪數，只改變轉換，看驗證的 200 張對了多少。', code: { Python: code`import numpy as np
 import torch
-from torch.utils.data import Dataset
+from torch import nn
+from torch.utils.data import DataLoader, Dataset
 
 LEFT = ["..#..", ".#...", "#####", ".#...", "..#.."]
 
@@ -256,8 +257,7 @@ class Arrows(Dataset):
         if self.transform:
             x = self.transform(x)
         return x, torch.tensor([float(right)])
-from torch import nn
-from torch.utils.data import DataLoader
+
 
 records = photos(400, seed=3)
 train, valid = records[:200], records[200:]
