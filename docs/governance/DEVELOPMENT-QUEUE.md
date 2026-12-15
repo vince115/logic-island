@@ -32,15 +32,16 @@
 | DL-1 | AI／DL | P1 | DL01–DL03（批次 115）與反引號顯示修正 | ML 島 | v2 fork | **完成**（#227） |
 | DL-2 | AI／DL | P1 | DL04–DL07（批次 116，+4 → 413）；不需要 PyTorch | DL-1 | v2 fork | **完成**（#231，413 堂） |
 | GEN-2、GEN-3 | AI／GEN | P1 | GEN03–GEN05（批次 117）、GEN06–GEN08（批次 118） | DL-1、DL-2 | v2 fork | **完成**（#234、#238，420 堂） |
-| GEN-4 | AI／GEN | P1 | GEN09–GEN12（批次 119，+4 → 424）；不需要 PyTorch | GEN-3 | v2 fork | 本機開發，`gen/4-conditioning-editing` |
+| GEN-4 | AI／GEN | P1 | GEN09–GEN12（批次 119，+4 → 426）；不需要 PyTorch | GEN-3 | v2 fork | 本機開發，`gen/4-conditioning-editing` |
 | TEXT-TABLES | Platform／手機 | P1 | 課文表格在手機寬度擠成窄欄。規則：只調整估計會被擠的表，每欄至少 3 個字。條件：375 px 剩下的不超過 10 張，否則改成全部的表都套用 | #228 | v2（`local_69365bc6`） | **完成**（#230） |
 | CLD-3b | SYS／CLD | P1 | CLD08（+1），命名依 D-23；同時交 E42 的精簡規格，審過才實作 | TEXT-TABLES | v2 | **完成**（#235，417 堂）；E42 規格通過 |
 | LIST-MARKERS | Platform／UX | P1 | 課文清單的編號與項目符號；新清單的規則在 `e2e/lesson-lists.spec.ts`，PR 的檢查不會跑它，改到清單時推送前要在本機跑 | CLD-3b | v2 | **完成**（#239） |
 | CLICK-LOST-A | Platform／UX | P1 | 載入說明消失時下面的內容往上移，按下的按鈕沒有反應 | LIST-MARKERS | v2 | **完成**（#240） |
-| CLD-4 | SYS／CLD | P1 | E42（terraform，+0）先開一個 PR；CLD09、CLD10（批次 122，+2）接著另開一個 | CLD-3b | v2 | E42 完整檢查中，`cld/4-terraform`；兩堂課已寫好 |
+| CLD-4 | SYS／CLD | P1 | E42（terraform，+0）先開一個 PR；CLD09、CLD10（批次 122，+2）接著另開一個 | CLD-3b | v2 | **完成**（#242、#243，422 堂） |
 | PART-FAILURE | Platform／UX | P1 | 探索器自己的程式檔載入失敗時，整頁變成英文錯誤、課文看不到。改成只有那個元件顯示中文說明。3D 場景只列清單、不修改 | CLICK-LOST-A | md2-engine（`local_9e4c6903`） | 本機已有修正，待同步與完整檢查，`fix/part-failure` |
-| TERMINAL-LAZY | Platform／效能 | P1 | 每一堂課的頁面都下載整個終端機引擎（壓縮後約 581 KB），沒有終端機的課也是。改成需要時才載入；獨立一個 PR | PART-FAILURE | md2-engine | 待開始 |
-| CLICK-LOST-B | Platform／UX | P2 | 95 堂有網頁預覽的課，預覽載入後長高。方案與 5 項條件見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md) | CLD-4 | v2 | 方案已同意，未實作 |
+| TERMINAL-LAZY | Platform／效能 | P1 | 每一堂課的頁面都下載整個終端機引擎（壓縮後約 581 KB），沒有終端機的課也是。改成需要時才載入；獨立一個 PR | PART-FAILURE | md2-engine | 待開始；在 CLICK-LOST-B 合併後才改 `database-lesson.tsx` |
+| CLICK-LOST-B | Platform／UX | P2 | 95 堂有網頁預覽的課，預覽載入後長高。方案與 5 項條件見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md) | CLD-4、PART-FAILURE | v2 | 本機開發。預留高度改成一直保留（按「執行」時按鈕原本會自己移走 322–332 px），Coordinator 已同意並附 4 個條件 |
+| WEBKIT-PREVIEW | Web／UX | P1 | 只在 WebKit（iPhone 上的所有瀏覽器）：一般 .js 檔的錯誤只顯示「Script error.」，WEB08 的兩個預覽、FE02 看不到教學要用的錯誤訊息；FE12 兩題的測試跑不完。先查原因，不拉長逾時 | CLICK-LOST-B | v2 | 待開始（CLICK-LOST-B 的 PR 開出後） |
 | E2E-36 | Platform／3D | P1 | issue #36：Main Full E2E 的 3D 地圖失敗，含 `hex-camera.spec.ts:313` 的自動旋轉速度。先找根本原因；可以改正不合理的時間契約，但要證明效能要求沒有變弱；不得只靠加長逾時、重試、略過或刪除測試。若是 CI 環境的限制，提出有證據的測試分層。目標：可信的綠色 Main Full E2E | CS 區結案（完成） | md2-engine（`local_9e4c6903`） | **完成**（2026-12-14，#217；main E2E 連續 3 次通過，issue 已關閉）。後續：#222 讓首頁 hover 測試離上限遠一點；HOME-DEADZONE 見下 |
 | HOME-DEADZONE | 3D 地圖 | P2 | 名牌旁邊的陸地滑鼠移上去不亮、點了沒反應：名牌外層的透明方框擋住地圖；手機另有點擊位置的判斷問題 | #222 | md2-engine | **完成**（#225），正式站 32／32 |
 | FIX-LOAD-GATES | Platform／UX | P1 | 載入完成前就能操作的控制項：全站 14,339 個，A 必修 2,803（輸入 1,662、同區按鈕 746、「我已讀完」395）、B 無害 3,994、C 導覽與外觀 7,542、D ML 探索器 0。只改共用元件，規則測試涵蓋全部課程，停用說明不得造成位移。一併查 FE15 檢查在慢速裝置超過 6 秒、正確答案被列為「未通過」的原因（不得只加長上限） | #210（已合併） | v2（`local_69365bc6`） | **完成**（#214；FE15 在 #221） |
@@ -49,8 +50,8 @@
 
 各線之後的順序：
 
-- **SA**：PART-FAILURE → TERMINAL-LAZY。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
-- **UX**：CLD-4 → CLICK-LOST-B → CLD-5 起。
+- **SA**：PART-FAILURE →（等 UX 的 CLICK-LOST-B 合併）→ TERMINAL-LAZY。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
+- **UX**：CLICK-LOST-B → WEBKIT-PREVIEW → MOB13 的表格測試 → CLD-5 起。
 - **ML**：GEN-4 → GEN13–GEN15（批次 120）→ DL08 之前的 PyTorch 檢查（D-16，等使用者確認）→ DL08 起。確認之前不安裝 PyTorch、不改 workflow。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。

@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `d34d6ec8`（420／520；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `c45f06f6`（422／520；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -22,8 +22,8 @@
 | AI 人工智慧群島（AI） | 160 | 67 | 93 | 41.9% | DL08 起需 PyTorch（D-16）；AG：agent trace（需 LLM10）；LLM04 需 DL18；OPS05 需 DL08 |
 | 數位設計群島（Design） | 56 | 56 | 0 | 100% | —（2026-12-14 結案；限制見 §2.1） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
-| 系統與雲端工程群島（SYS） | 89 | 82 | 7 | 92.1% | CLD09–CLD15：E42 terraform、E43 tf-state、RTO 欄位 |
-| **合計** | **520** | **420** | **100** | **80.8%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
+| 系統與雲端工程群島（SYS） | 89 | 84 | 5 | 94.4% | CLD11–CLD15：E43 tf-state、RTO 欄位 |
+| **合計** | **520** | **422** | **98** | **81.2%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
 
 ### 島嶼數的計法
 
@@ -49,7 +49,7 @@
 | Design | 設計系統（DSY） | 12／12 | 0 | 全島完成 |
 | Web | 網頁基礎（WEB）15、前端開發（FE）15、響應式設計（RWD）12、行動應用（MOB）13 | 全部完成 | 0 | 全島完成 |
 | SYS | Linux（LNX）15、Docker（DKR）15、網路與伺服器（SRV）14、CI/CD（CICD）15、Kubernetes（KUB）15 | 全部完成 | 0 | 全島完成 |
-| SYS | 雲端基礎設施（CLD） | 8／15 | CLD09–CLD15（7） | E42（terraform）製作中，供 CLD09、CLD10；之後缺 E43、RTO 欄位 |
+| SYS | 雲端基礎設施（CLD） | 10／15 | CLD11–CLD15（5） | 缺 E43（tf-state）、RTO 欄位；路線 M（雲端與 DevOps 基礎，48 堂）已全部開放 |
 
 學習路線：可完整學完 6／12 條（APCS／資訊科學基礎、軟體工程、網路與系統、企業資訊系統、前端工程、全端部署）。尚未完成的課號與阻礙以 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md)〈島嶼狀態〉與〈能力缺口〉為準（產生的，`--check` 通過）。
 
@@ -71,7 +71,7 @@
 |---|---|---|
 | 3D 世界與區域地圖 | 部署：首頁世界、`/regions/*`。多區域世界（P8）與 P9.3–P9.8c 視覺升級：合併、旗標關閉 | P9.8c #38；啟用依 `docs/planning/P9_8C_RELEASE_GATE.md`（D-03）。A1-P Preview 被 Vercel SSO 擋住（D-04）。P9 文件 #17、#19 已於 2026-12-10 合併 |
 | 課程導覽與 Sidebar | 部署 | `a8f5917`（2026-11-12）；R6 區域概覽 |
-| 互動實驗引擎 | 部署：program-code、python-code、sql 系列、network-protocol、terminal E1–E41（E41 `cloud`，#159）、web-code W1–W18d、devops-explorer D1–D6、llm-explorer、case-analysis CA1–CA4、CA6–CA11、ml-explorer（ML 島全部，加上 DL 的網路、激活函數與損失曲面）、model-diagram MD1–MD7（MIS04、MIS08 也已用 BPMN，#162）。練習、觀念測驗（#204）與 ML 探索器（#205）在頁面載入完成前停用，新的互動元件一律用共用的 `hydration-gate.tsx` | 缺：DL 的反向傳播與訓練曲線、AG agent trace、CA5（選用）、E42／E43。載入前保護已完成（FIX-LOAD-GATES，#214） |
+| 互動實驗引擎 | 部署：program-code、python-code、sql 系列、network-protocol、terminal E1–E42（E41 `cloud`，#159；E42 `terraform`，#242）、web-code W1–W18d、devops-explorer D1–D6、llm-explorer、case-analysis CA1–CA4、CA6–CA11、ml-explorer（ML 島全部，加上 DL 的網路、激活函數與損失曲面）、model-diagram MD1–MD7（MIS04、MIS08 也已用 BPMN，#162）。練習、觀念測驗（#204）與 ML 探索器（#205）在頁面載入完成前停用，新的互動元件一律用共用的 `hydration-gate.tsx` | 缺：DL 的反向傳播與訓練曲線、AG agent trace、CA5（選用）、E42／E43。載入前保護已完成（FIX-LOAD-GATES，#214） |
 | 學習進度與解鎖 | 部署 | 先修＝編號順序（`curriculum-queue.ts` 的規則）；完成狀態存在瀏覽器 |
 | 試煉與 Exam Engine | 骨架＋互動，**Production 未啟用**（`LOGIC_ISLAND_TRIALS=1` 才建置；Production `/trials` 404） | main 上 53 題可作答；5 個考試（APCS、MOEX、銀行 IT、iPAS AIAP、CCAR-F）皆 `planned` |
 | 題庫發布與模擬考 | 部分在分支上 | 結構檢查、免費練習、自動發布工具在 `origin/trials/mvp`（`8c36677`，未合併，D-05）。私有題庫只在 `../logic-island-private/question-bank` |
