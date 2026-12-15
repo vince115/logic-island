@@ -273,12 +273,13 @@ test('可切換寬度的預覽：外框和欄位一樣寬，放得下時不寫�
       await page.goto(at(id));
       await settled(page);
       const all = await page.locator('[data-web-preview] figure:has([role="group"] button[aria-pressed="true"])').evaluateAll(all => all.flatMap(f => {
-        const frame = f.querySelector('iframe')!, own = frame.offsetWidth, room = frame.parentElement!.getBoundingClientRect().width, column = f.getBoundingClientRect().width, note = f.textContent!.match(/頁面寬 \d+px(，縮小成 \d+% 顯示)?/);
-        return note ? [{ title: frame.title, own, room, column, small: !!note[1] }] : [];
+        const frame = f.querySelector('iframe')!, own = frame.offsetWidth, at = frame.parentElement!.getBoundingClientRect(), room = at.width, under = at.height - frame.getBoundingClientRect().height, column = f.getBoundingClientRect().width, note = f.textContent!.match(/頁面寬 \d+px(，縮小成 \d+% 顯示)?/);
+        return note ? [{ title: frame.title, own, room, under, column, small: !!note[1] }] : [];
       }));
       expect(all.length, `${id}：可切換寬度的預覽`).toBeGreaterThan(0);
       for (const p of all) {
         expect(Math.abs(p.room - p.column), `${id}「${p.title}」，視窗 ${width} px：外框 ${p.room}，欄位 ${p.column}`).toBeLessThanOrEqual(0.1);
+        expect(Math.abs(p.under), `${id}「${p.title}」，視窗 ${width} px：外框和畫出來的框一樣高`).toBeLessThanOrEqual(1);
         expect(p.small, `${id}「${p.title}」，視窗 ${width} px：框寬 ${p.own}，欄位 ${p.column}`).toBe(p.column < p.own);
         if (p.column >= p.own) fits++;
       }

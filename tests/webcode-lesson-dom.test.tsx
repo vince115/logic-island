@@ -246,13 +246,15 @@ describe('WebExampleView', () => {
       fireEvent.click(within(group).getByRole('button', { name: '1024px' }));
       expect(pressed()).toEqual(['360px:false', '1024px:true', '填滿欄位:false']);
       expect([frame.style.width, frame.style.transform]).toEqual(['1024px', 'scale(0.5)']);
-      expect((frame.parentElement as HTMLElement).style.height).toBe('100px');
+      // The room's height comes from its width by the page's own shape, never more than the page at full size: 513px wide, 100px tall.
+      const room = (frame.parentElement as HTMLElement).style, [w, h] = room.aspectRatio.split('/').map(Number);
+      expect([513 * h / w, room.maxHeight]).toEqual([100, '200px']);
       expect(group.textContent).toContain('頁面寬 1024px，縮小成 50% 顯示');
       // The same frame: switching the width does not load the page again.
       expect(frameOf(container)).toBe(frame);
       fireEvent.click(within(group).getByRole('button', { name: '填滿欄位' }));
       expect(pressed()).toEqual(['360px:false', '1024px:false', '填滿欄位:true']);
-      expect([frame.style.width, frame.style.transform, (frame.parentElement as HTMLElement).style.height]).toEqual(['', '', '']);
+      expect([frame.style.width, frame.style.transform, room.aspectRatio, room.maxHeight]).toEqual(['', '', '', '']);
     } finally { globalThis.ResizeObserver = original; }
   });
   it('lets the learner edit the files and run the page again, then restore the original', async () => {
