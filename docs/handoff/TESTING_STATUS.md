@@ -1065,6 +1065,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | 兩課的 15 支 PyTorch 程式 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
 
 - **程式檢查抓到一個課文錯誤**：原稿說「後建排程會蓋掉剛載入的學習率」，對 `LambdaLR` 成立，對 `StepLR` 不成立。課文已改，兩種都有檢查。
+- **PR 的第一輪 `dl-python`**（`d7bcb9cc`）：`engines` 99 項全過；`lessons` 104 項有 1 項失敗，是 `dl21-x-momentum` 的參考解答。`optimizer.state_dict()` 給的動量和最佳化器共用記憶體，接著練的一邊先跑，改掉了沒中斷那一邊的動量（印出 12.4281，正確是 12.5661；手算兩個數字都重現）。程式改用 `copy.deepcopy`，提示也寫明；預期輸出沒有改。本機的替身原本在載入時多拷貝一次，所以沒抓到；現在和 PyTorch 一樣共用，修正前會失敗、修正後通過，全部 104 項沒有別的課受影響。
 - **看畫面抓到練習洩漏答案**：「換你來找」的表格原本列出七種錯誤的數字，戊、己、庚用探索器的數字一對就知道。現在課文只列甲到丁，另外三種收在練習三的「參考解答」，並有測試確認它們沒有先出現在課文、範例與測驗裡。
 - **DL19 的表格**：「骨幹移動了多遠」一欄的 0 靠右、其他靠左，已統一；訓練類探索器的表格現在都檢查同一欄的對齊。
 - **看畫面抓到一個圖的錯誤**：沒有縮放的訓練從損失 984 開始，線衝出圖框、壓到標題。已修，並有測試要求每條線都在圖框內。
@@ -1095,7 +1096,8 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - **一個測試拆成四個**（`tests/ml-capability`，兩種新探索器只能放在哪些課）：機器忙碌時超過 Vitest 的 5 秒。檢查內容與時間上限沒有變。
 - **合併 main `ab711147` 之後**（`59d0f33d`）重跑：TypeScript、ESLint、兩份進度報告、建置、`.next` 掃描、初始 JavaScript；Vitest 83 個檔案 2,138 項通過；Chromium E2E：`large-text` 與 `ml-lessons` 的 DL 課 40 與 114 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes`、`curriculum`、`case-analysis`、`regional-world` 共 785 項通過（11 項跳過）。其餘 E2E、WebKit、Firefox、release preflight 與靜態輸出在合併後**未重跑**。
 - **再合併 main `8c8c48a7`（島嶼封面）之後**（`eaa0696f`）重跑：TypeScript、ESLint、建置、Vitest 233 項，E2E 的 `navigation`、`curriculum`、`regional-world` 191 項通過（11 項跳過）。其餘未重跑。
-- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+- **正式站**（2026-12-16，`31618eb6`，Chromium）：`ml-lessons` 的 DL19、DL20 在桌機與手機尺寸 12 項全過（含每題輸入常見錯誤與正確答案、主控台沒有錯誤、320～390 px 不水平捲動）；兩課課文寫到的探索器數字逐一讀出，都相同。
+- 沒有測：真機、Safari、螢幕閱讀器。
 
 ### DL-5c（DL17 多頭注意力與位置編碼、DL18 Transformer 架構，批次 130，2026-12-15）
 

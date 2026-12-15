@@ -375,8 +375,10 @@ else:
       hints: [
         '接著練的那一邊要建立新的權重與新的最佳化器，再決定要不要載入狀態。',
         '`.item()` 取出目前的數字，之後原本的權重再怎麼改都不影響它。',
+        '最佳化器的 `state_dict()` 也是同一份記憶體。兩邊都在練的時候，一邊會改掉另一邊的動量，所以要用 `copy.deepcopy` 留下副本，或先存成檔案再讀回來。',
       ],
-      solution: { Python: code`import torch
+      solution: { Python: code`import copy
+import torch
 
 rate, momentum = map(float, input().split())
 steps, cut = map(int, input().split())
@@ -398,7 +400,7 @@ if not 0 <= cut <= steps:
 else:
     whole, optimizer = new(start)
     train(whole, optimizer, cut)
-    weight, state = whole.item(), optimizer.state_dict()
+    weight, state = whole.item(), copy.deepcopy(optimizer.state_dict())
     again, other = new(weight)
     if kept:
         other.load_state_dict(state)
