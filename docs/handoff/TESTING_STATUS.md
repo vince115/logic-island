@@ -779,12 +779,20 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | Vitest 全部（`26e4cbfe`，含科學環境與 Java） | 342 個檔案：10,422 項通過、52 項略過、1 項失敗（見下） |
 | 建置、`.next` 的私有題庫掃描（`26e4cbfe`） | 成功；乾淨 |
 | 併入 main `f3312071` 之後（`e0c6d044`） | TypeScript 0 個錯誤；受影響的 12 個測試檔 691 項通過；兩份進度報告的 `--check` 通過 |
-| E2E（Chromium，`26e4cbfe`） | 待補 |
-| WebKit、Firefox、preflight、靜態輸出、初始 JavaScript、頁面 | 待補 |
+| E2E（Chromium，`26e4cbfe`） | 1,895 項通過、25 項略過、10 項失敗（見下） |
+| WebKit 桌機與手機尺寸、Firefox 桌機（`26e4cbfe`；GEN03～GEN15、DL01～DL10、ML24、ML25） | 各 90 項通過（本機建置；WebKit 不是 Safari） |
+| Release preflight、靜態輸出（`26e4cbfe`） | 三個步驟都成功；2,896 個檔案，最大的區塊 3.31 MiB，私有題庫掃描乾淨 |
+| 初始 JavaScript 對照 GEN15（`f73518b8`） | 共有的 467 頁：37 頁相同，430 頁各多 33 位元組。原因是延後載入的清單多一個檔名；沒有新的程式在開頁時載入 |
+| 頁面（靜態輸出，`26e4cbfe`） | 1280、375、320 px 沒有水平溢出與主控台訊息；DL09 降速 6 倍時 46 次操作，最慢 37 ms。DL10 沒有探索器 |
 | 最後版本的 Vitest 全部、建置與 DL 課的 E2E | 待補 |
-| 課文的 PyTorch 程式 | 待補：以 CI 的 `dl-python` 為準。本機只用 NumPy 寫的替身試跑過，不能證明 PyTorch 的行為 |
+| 課文的 PyTorch 程式（`1b3511e5`，CI 的 `dl-python`，[工作 152308989174](https://github.com/vince115/logic-island/actions/runs/49476417995/job/152308989174)） | 真正的 PyTorch 2.15.0+cpu 執行 43 項，全部通過、沒有略過：DL08 的 9 支、DL09 的 9 支、DL10 的 10 支課文程式，輸出都和頁面逐字相同 |
+| `dl-python` 的時間與資源 | 整個工作 267 秒（DL08 合併時是 131 秒，多 136 秒），其中課文程式的步驟 195 秒。最多用 1,377 MiB 記憶體，環境 1,020 MiB |
 
 - **找到並修正**：DL10 切分的程式用自己的 `torch.Generator` 設種子，`tests/python-environment.test.tsx` 卻要求用 `torch.manual_seed` 才能呼叫 `torch.randperm`。改成用同一個 `random_split` 抽出要留下的箭頭；檢查沒有放寬。
+- **印出的數字怎麼核對**：每支程式的輸出和頁面逐字比對，再跑自己的檢查；第二次換雜湊種子，並讓 PyTorch、MKL、oneDNN 與 OpenBLAS 改用較舊的指令集，輸出要和第一次相同。兩次都在同一台 GitHub 的 x86_64 虛擬機，沒有在 ARM 的 PyTorch 上跑過；紀錄沒有處理器的型號。
+- **「第 142 輪最好」的餘裕**：驗證損失 0.275099，第二名是第 134 輪，高 6.7e-4。在本機替身上換指令集或整個改用 float64，最低損失只差約 1e-7，最好的都是第 142 輪；真正的 PyTorch 也印出第 142 輪。
+- **時間花在哪裡**：這三課的程式一共啟動 Python 97 次，共 151 秒；最短的一次約 1.35 秒，幾乎都在載入 PyTorch。離 5 分鐘的拆分線只剩 33 秒，所以下一批（DL11、DL12）要先減少重複載入。
+- **`regional-world.spec.ts:105`（手機）**：等網址更新超過 5 秒，當時同一台 Mac 很忙。之後單獨重跑，桌機與手機各 5 次全部通過；測試和時限都沒有改。
 - **既有的測試問題，9 項**：`large-text` 的 FE 課（桌機 FE10、FE13、FE15；手機 FE09～FE13、FE15）出現「Expected to fail, but passed」。UX 線已找到原因：減少動態效果時仍有 0.01 ms 的轉場，測試有時在文字放大之前就量寬度，也沒有等網頁預覽跑完。和這一批無關，修正在 CLICK-LOST-B 的 PR；這裡不改測試，也不算通過。合併後要用新版測試再跑 DL09、DL10。
 
 ### GEN-6（GEN15 音樂與音訊生成，批次 125，2026-12-15）
