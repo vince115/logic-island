@@ -36,5 +36,10 @@ describe('DL14 says what the page computes', () => {
     expect(shownNumber(at(5, false)[0], 2)).toBe('0.115'); expect(at(5, true)[0].toFixed(1)).toBe('7.1'); expect(shownSmall(at(30, false)[0])).toBe('8.92 × 10⁻⁹'); expect(Math.round(at(30, true)[0])).toBe(20); expect(at(30, false)[29]).toBeLessThan(1e-8); expect(depths).toContain(5);
     for (const said of ['收到 0.115，有捷徑的是 7.1', '只剩 8.92 × 10⁻⁹，有捷徑的仍有 20 左右', '整疊都學不動', '不太可能']) expect(text).toContain(said);
   });
+  it('holds for 200 other sets of weights, and a shortcut can make the gradient too large', () => {
+    const { width, spread } = x('dl14-x-residual').residual!, first = (depth: number, shortcut: boolean, seed: number) => gradientSizes(drawStack({ width, spread, depth, seed }), shortcut)[0], runs = Array.from({ length: 200 }, (_, i) => i + 1).map(seed => ({ plain: first(30, false, seed), five: first(5, true, seed), thirty: first(30, true, seed) }));
+    expect(runs.every(r => r.plain < 1e-7)).toBe(true); expect(runs.filter(r => r.thirty > r.five).length).toBeGreaterThan(150); expect(Math.max(...runs.map(r => r.thirty))).toBeGreaterThan(100);
+    for (const said of ['換 200 組權重重算，沒有捷徑的每一組在 30 層時都小於 10⁻⁷', '有捷徑的大多變大，最大的超過 100']) expect(text).toContain(said);
+  });
   it('a ResNet block that changes the shape holds its 1 × 1 shortcut', () => { const runs = layerRuns(resnet), first = runs.find(r => r.name === '區塊 2-1')!; expect([first.from, first.to]).toEqual([{ channels: 64, side: 56 }, { channels: 128, side: 28 }]); expect(first.parameters).toBe(convParameters(3, 64, 128, true) + convParameters(3, 128, 128, true) + convParameters(1, 64, 128, true)); });
 });
