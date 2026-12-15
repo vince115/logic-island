@@ -7,6 +7,7 @@ import { drawStack, gradientSizes, layerRuns, type ArchitectureSpec } from '@/li
 import { attended, manyHeads, MASKS, type Mask } from '@/lib/ml/attend';
 import { blockParameters, blockSteps, ORDERS, type BlockSpec } from '@/lib/ml/block';
 import { featureMap, pooled, POOLS, stacked, type Grid } from '@/lib/ml/conv';
+import { resumed } from '@/lib/ml/checkpoint';
 import { CELL_KINDS, inputSlopes, unrolled, type CellSpec } from '@/lib/ml/recurrent';
 import { afterBatch, atStart, byKept, normalized, type NormWay } from '@/lib/ml/norm';
 import { optimize, OPTIMIZERS, type OptimizerSpec } from '@/lib/ml/optimize';
@@ -213,6 +214,84 @@ print("agree" if agree else "differ")
 `);
   deep('has the losses torch finds, pass by pass, for the rows it learns from and those kept back', async () => { expect(await compared('sgd.zero_grad()')).toBe('agree\n'); }, PROGRAM_MS);
   deep('is told from a training that forgets to clear its gradients', async () => { expect(await compared('pass')).toBe('differ\n'); }, PROGRAM_MS);
+});
+
+/**
+ * DL6B section 3, for DL21: momentum and a rate that halves, pass by pass, and going on from a file with all of it or
+ * without a part, each against torch doing the same. The rate is worked out from the pass (LambdaLR), as on the page. The
+ * file goes through torch.save and torch.load(weights_only=True). StepLR is another matter: the rate it has come to is in
+ * the optimizer's state too, so without the schedule's own state it stays low and halves later; DL21 must not say otherwise.
+ */
+describe('going on from a checkpoint', () => {
+  const next = mulberry32(21), table = Array.from({ length: 72 }, () => { const x = [2 * next() - 1, 2 * next() - 1]; return { x, t: [x[0] * x[0] + x[1] * x[1] < 0.5 ? 1 : 0] }; }), learned = table.slice(0, 48), held = table.slice(48);
+  const start = drawNet(shapeOfRows(['a', 'b'], [8], 'tanh'), 'xavier', 1), spec = { rate: 0.2, half: 10, momentum: 0.9, batch: 48, epochs: 40, seed: 1 };
+  const page = Object.fromEntries(([['all', true, true], ['no optim', false, true], ['no sched', true, false], ['neither', false, false]] as const).map(([name, optim, sched]) => [name, resumed(start, { learned, held }, spec, 15, { optim, sched, rng: true }).again]));
+  deep('is torch\'s with everything in the file, and without the optimizer, the schedule or both; and StepLR keeps its rate in the optimizer', async () => {
+    expect(new Set(Object.values(page).map(c => JSON.stringify(c))).size).toBe(4);
+    expect(await run(`import io, json
+page = json.loads(${JSON.stringify(JSON.stringify({ start: start.layers.map(l => [l.weights, l.bias]), learned, held, page }))})
+f64 = lambda v: torch.tensor(v, dtype=torch.float64)
+table = lambda part: (f64([r["x"] for r in part]), f64([r["t"] for r in part]))
+(X, y), (Xv, yv), loss_of = table(page["learned"]), table(page["held"]), torch.nn.BCEWithLogitsLoss()
+from torch.optim.lr_scheduler import LambdaLR, StepLR
+halving = lambda sgd: LambdaLR(sgd, lambda k: 0.5 ** (k // 10))
+def network():
+    net = torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.Tanh(), torch.nn.Linear(8, 1)).double()
+    with torch.no_grad():
+        for layer, (weights, bias) in zip([net[0], net[2]], page["start"]):
+            layer.weight.copy_(f64(weights)); layer.bias.copy_(f64(bias))
+    return net, torch.optim.SGD(net.parameters(), lr=0.2, momentum=0.9)
+def held(net):
+    with torch.no_grad():
+        return loss_of(net(Xv), yv).item()
+def go(net, sgd, sched, passes):
+    losses, rates = [], []
+    for _ in range(passes):
+        rates.append(sgd.param_groups[0]["lr"])
+        sgd.zero_grad(); loss_of(net(X), y).backward(); sgd.step(); sched.step()
+        losses.append(held(net))
+    return losses, rates
+def resumed(kind, optim, sched):
+    net, sgd = network(); plan = kind(sgd); losses = [held(net)]
+    losses += go(net, sgd, plan, 15)[0]
+    file = io.BytesIO(); torch.save({"model": net.state_dict(), "optim": sgd.state_dict(), "sched": plan.state_dict()}, file); file.seek(0)
+    saved = torch.load(file, weights_only=True)
+    net, sgd = network(); net.load_state_dict(saved["model"])
+    # A schedule writes its first rate into the optimizer when it is made: make both, then load both.
+    plan = kind(sgd) if sched else None
+    if optim:
+        sgd.load_state_dict(saved["optim"])
+    if plan is None:
+        plan = kind(sgd)
+    else:
+        plan.load_state_dict(saved["sched"])
+        if not optim:
+            sgd.param_groups[0]["lr"] = plan.get_last_lr()[0]
+    more, rates = go(net, sgd, plan, 25)
+    return losses + more, rates
+same = lambda a, b: len(a) == len(b) and all(abs(p - q) <= 1e-12 + 1e-12 * max(abs(p), abs(q)) for p, q in zip(a, b))
+for name, optim, sched in [("all", True, True), ("no optim", False, True), ("no sched", True, False), ("neither", False, False)]:
+    losses, rates = resumed(halving, optim, sched)
+    print(name, [k for k in page["page"] if same(losses, page["page"][k])], rates[0], rates[5])
+net, sgd = network(); plan = halving(sgd); whole = [held(net)] + go(net, sgd, plan, 40)[0]
+print("to the last bit:", resumed(halving, True, True)[0] == whole)
+step = lambda sgd: StepLR(sgd, step_size=10, gamma=0.5)
+for sched in (True, False):
+    rates = resumed(step, True, sched)[1]
+    print("StepLR", sched, rates[0], rates[5], rates[10])
+net, sgd = network(); plan = halving(sgd); go(net, sgd, plan, 15); file = sgd.state_dict(), plan.state_dict()
+net, sgd = network(); sgd.load_state_dict(file[0]); plan = halving(sgd); plan.load_state_dict(file[1])
+print("schedule made after the optimizer was loaded:", sgd.param_groups[0]["lr"])
+`)).toBe(`all ['all'] 0.1 0.05
+no optim ['no optim'] 0.1 0.05
+no sched ['no sched'] 0.2 0.2
+neither ['neither'] 0.2 0.2
+to the last bit: True
+StepLR True 0.1 0.05 0.05
+StepLR False 0.1 0.1 0.05
+schedule made after the optimizer was loaded: 0.2
+`);
+  }, PROGRAM_MS);
 });
 
 /**

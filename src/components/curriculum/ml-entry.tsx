@@ -63,6 +63,9 @@ const TrainingExplorerView = dynamic(() => import('./training-explorer').then(m 
 /** ENG-DL7: what is learned on one task used on another, and a series cut into windows. */
 const TransferExplorerView = dynamic(() => import('./transfer-explorer').then(m => m.TransferExplorerView));
 const WindowExplorerView = dynamic(() => import('./window-explorer').then(m => m.WindowExplorerView));
+/** ENG-DL8, ENG-DL9: a training that stops and goes on, and trainings with one thing wrong. */
+const CheckpointExplorerView = dynamic(() => import('./checkpoint-explorer').then(m => m.CheckpointExplorerView));
+const ClinicExplorerView = dynamic(() => import('./clinic-explorer').then(m => m.ClinicExplorerView));
 /** ENG-DL4: batch and layer normalization. */
 const NormalizeExplorerView = dynamic(() => import('./normalize-explorer').then(m => m.NormalizeExplorerView));
 /** ENG-DL5 (DE5): convolution and pooling, and the architectures made of them. */
@@ -101,6 +104,8 @@ export function MlPart(props: MlPartProps) {
     case 'backprop': return <BackpropExplorerView explorer={x}/>;
     case 'training': return <TrainingExplorerView explorer={x} dataset={dataset}/>;
     case 'transfer': return <TransferExplorerView explorer={x} dataset={dataset}/>;
+    case 'checkpoint': return <CheckpointExplorerView explorer={x} dataset={dataset}/>;
+    case 'clinic': return <ClinicExplorerView explorer={x} dataset={dataset}/>;
     case 'window': return <WindowExplorerView explorer={x}/>;
     case 'normalize': return <NormalizeExplorerView explorer={x}/>;
     case 'recurrent': return <RecurrentExplorerView explorer={x}/>;

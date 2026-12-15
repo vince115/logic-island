@@ -1099,6 +1099,33 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 - 完整 Vitest 與建置由 PR 的 CI 執行；E2E 沒有跑（更正：PR 的 CI 不跑 E2E，只在合併進 main 之後執行）。這個 PR 沒有改網站的程式。
 
+### DL-6b（DL21 深度學習訓練管線、DL22 訓練除錯與視覺化，批次 134，2026-12-16）
+
+分支 `dl/9-pipeline-clinic`。完整檢查的版本是 `b5a4e7b9`；之後合併 main `31618eb6`（DL-6a 已合併）沒有帶進檔案差異（`f9563ed2`）。`13290dbc` 又改了 DL22 的一段課文，只重跑受影響的部分（見表後），在隔離副本從頭執行。引擎規格、試驗數字與審查條件見 [DL6B](../curriculum/DL6B_PIPELINE_CLINIC_ENGINE.md)。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤，12 個既有警告 |
+| Vitest 全部（含科學環境與 Java） | 11,493 項通過，1 項失敗，211 項略過（384 個檔案執行、2 個略過）。失敗的是 KUB12 逾時（5,127 毫秒，上限 5 秒，當時機器負載約 12，這個分支沒有改它）；單獨重跑整個 `python-capability`，288 項全過。原始紀錄保留 |
+| 課文數字與練習的常見錯誤值 | `tests/dl21-facts`、`dl22-facts` 用引擎重算；用來診斷的徵兆在 16 個種子都不重疊 |
+| 建置、`.next` 與靜態輸出的私有題庫掃描 | 通過，483 頁；`.next` 與靜態輸出都沒有私有題庫內容 |
+| Release preflight | 三步都通過；靜態輸出 3,040 個檔案、535.7 MB，最大的 3.31 MiB |
+| E2E（Chromium，含 `large-text` 與必跑的各份） | 2,035 項通過、25 項略過、0 失敗 |
+| WebKit 桌機與手機尺寸、Firefox 桌機 | `ml-lessons` 各 102 項通過（WebKit 不是 Safari） |
+| 頁面（靜態輸出） | 1280、375、320 px：沒有水平溢出，主控台沒有錯誤；每個檢視都看過畫面 |
+| 初始 JavaScript 對照 main | 對照 `31618eb6`：37 頁的檔案完全相同，444 個課程頁的內容雜湊不同但大小相同（多 0 位元組） |
+| 兩課的 15 支 PyTorch 程式 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
+
+- **程式檢查抓到一個課文錯誤**：原稿說「後建排程會蓋掉剛載入的學習率」，對 `LambdaLR` 成立，對 `StepLR` 不成立。課文已改，兩種都有檢查。
+- **PR 的第一輪 `dl-python`**（`d7bcb9cc`）：`engines` 99 項全過；`lessons` 104 項有 1 項失敗，是 `dl21-x-momentum` 的參考解答。`optimizer.state_dict()` 給的動量和最佳化器共用記憶體，接著練的一邊先跑，改掉了沒中斷那一邊的動量（印出 12.4281，正確是 12.5661；手算兩個數字都重現）。程式改用 `copy.deepcopy`，提示也寫明；預期輸出沒有改。本機的替身原本在載入時多拷貝一次，所以沒抓到；現在和 PyTorch 一樣共用，修正前會失敗、修正後通過，全部 104 項沒有別的課受影響。
+- **同步 main `72547156` 之後**（`e99da525`，446 → 448）：只有產生的統計有衝突，批次 132、134 都保留。TypeScript 0、ESLint 0 errors、建置與私有題庫掃描通過；Vitest 34 個檔案 5,226 passed；Chromium E2E 751 passed、13 skipped（DL21、DL22 與必跑的清單、導覽、課綱、區域、個案分析）。其餘 E2E、WebKit、Firefox、初始 JavaScript 對照未重跑。
+- **看畫面抓到練習洩漏答案**：「換你來找」的表格原本列出七種錯誤的數字，戊、己、庚用探索器的數字一對就知道。現在課文只列甲到丁，另外三種收在練習三的「參考解答」，並有測試確認它們沒有先出現在課文、範例與測驗裡。
+- **DL19 的表格**：「骨幹移動了多遠」一欄的 0 靠右、其他靠左，已統一；訓練類探索器的表格現在都檢查同一欄的對齊。
+- **看畫面抓到一個圖的錯誤**：沒有縮放的訓練從損失 984 開始，線衝出圖框、壓到標題。已修，並有測試要求每條線都在圖框內。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）；GPU 的記憶體與速度沒有量，課文寫明。
+
+`13290dbc` 重跑的部分：TypeScript、ESLint、建置、`.next` 掃描與初始 JavaScript（結果同上）；Vitest 的 DL21、DL22、課程、能力與探索器測試 274 項；Chromium E2E：DL21、DL22 的 `ml-lessons` 12 項與 `large-text` 4 項，`lesson-lists`、`text-tables`、`explorer-hydration`、`phone-controls`、`curriculum`、`navigation` 495 項（3 項略過），都通過。其餘未重跑。
+
 ### DL-6a（DL19 遷移學習與微調、DL20 序列建模實務，批次 133，2026-12-16）
 
 分支 `dl/8-transfer-windows`。完整檢查的版本是 `9c6bb0e7`（含 main `c018246f`），在隔離副本從頭執行；之後合併 main `ab711147` 成為 `59d0f33d`，重跑了受影響的部分（見表格下方）。引擎規格與試驗數字見 [DL6A](../curriculum/DL6A_TRANSFER_WINDOWS_ENGINE.md)。
@@ -1122,7 +1149,8 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - **一個測試拆成四個**（`tests/ml-capability`，兩種新探索器只能放在哪些課）：機器忙碌時超過 Vitest 的 5 秒。檢查內容與時間上限沒有變。
 - **合併 main `ab711147` 之後**（`59d0f33d`）重跑：TypeScript、ESLint、兩份進度報告、建置、`.next` 掃描、初始 JavaScript；Vitest 83 個檔案 2,138 項通過；Chromium E2E：`large-text` 與 `ml-lessons` 的 DL 課 40 與 114 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes`、`curriculum`、`case-analysis`、`regional-world` 共 785 項通過（11 項跳過）。其餘 E2E、WebKit、Firefox、release preflight 與靜態輸出在合併後**未重跑**。
 - **再合併 main `8c8c48a7`（島嶼封面）之後**（`eaa0696f`）重跑：TypeScript、ESLint、建置、Vitest 233 項，E2E 的 `navigation`、`curriculum`、`regional-world` 191 項通過（11 項跳過）。其餘未重跑。
-- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+- **正式站**（2026-12-16，`31618eb6`，Chromium）：`ml-lessons` 的 DL19、DL20 在桌機與手機尺寸 12 項全過（含每題輸入常見錯誤與正確答案、主控台沒有錯誤、320～390 px 不水平捲動）；兩課課文寫到的探索器數字逐一讀出，都相同。
+- 沒有測：真機、Safari、螢幕閱讀器。
 
 ### DL-5c（DL17 多頭注意力與位置編碼、DL18 Transformer 架構，批次 130，2026-12-15）
 
