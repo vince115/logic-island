@@ -1,6 +1,6 @@
 import { mulberry32 } from '@/lib/llm/prng';
 import { outputSide, type Slide } from './conv';
-import { activate, slopeOf } from './net';
+import { activate } from './net';
 
 /*
  * ENG-DL5 (docs/curriculum/DL5A_CONVOLUTION_ENGINE.md §2.2): the shapes and parameters of a network for pictures, worked out
@@ -68,17 +68,27 @@ export function drawStack({ depth, width, spread, seed }: DeepStack): DrawnStack
   const input = Array.from({ length: width }, () => 2 * next() - 1);
   return { input, weights: Array.from({ length: depth }, () => Array.from({ length: width }, () => Array.from({ length: width }, draw))) };
 }
+/**
+ * tanh that keeps its digits near 0, where the numbers of a deep stack end up: net.ts takes 1 from a number close to 1
+ * there, and at 1e-8 only half the digits are left. Here e^2x − 1 is added up by itself, and tanh x = (e^2x − 1) / (e^2x + 1).
+ */
+export function closeTanh(x: number): number {
+  if (Math.abs(x) >= 0.5) return activate('tanh', x);
+  let term = 2 * x, sum = term;
+  for (let i = 2; i <= 20; i++) { term = term * 2 * x / i; sum += term; }
+  return sum / (sum + 2);
+}
 /** The length of the gradient of every layer's weights, first layer first, when the loss is the sum of the last layer's answers. */
 export function gradientSizes({ weights, input }: DrawnStack, shortcut: boolean): number[] {
   const answers = [input], sums: number[][] = [];
   for (const w of weights) {
     const x = answers[answers.length - 1], z = w.map(row => row.reduce((s, v, j) => s + v * x[j], 0));
-    sums.push(z); answers.push(z.map((v, i) => activate('tanh', v) + (shortcut ? x[i] : 0)));
+    sums.push(z); answers.push(z.map((v, i) => closeTanh(v) + (shortcut ? x[i] : 0)));
   }
   const sizes: number[] = [];
   let signal = input.map(() => 1);
   for (let l = weights.length - 1; l >= 0; l--) {
-    const bent = signal.map((s, i) => s * slopeOf('tanh', sums[l][i])), x = answers[l];
+    const bent = signal.map((s, i) => { const t = closeTanh(sums[l][i]); return s * (1 - t * t); }), x = answers[l];
     sizes[l] = Math.sqrt(bent.reduce((s, b) => s + x.reduce((t, v) => t + b * v * (b * v), 0), 0));
     signal = x.map((_, j) => bent.reduce((s, b, i) => s + b * weights[l][i][j], 0) + (shortcut ? signal[j] : 0));
   }

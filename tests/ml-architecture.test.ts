@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { architectureProblems, convParameters, denseParameters, drawStack, gradientSizes, layerRuns, stackedProblems, totalParameters, type ArchitectureSpec, type DeepStack, type DrawnStack } from '@/lib/ml/architecture';
+import { architectureProblems, closeTanh, convParameters, denseParameters, drawStack, gradientSizes, layerRuns, stackedProblems, totalParameters, type ArchitectureSpec, type DeepStack, type DrawnStack } from '@/lib/ml/architecture';
 
 // ENG-DL5, docs/curriculum/DL5A_CONVOLUTION_ENGINE.md §2.2. tests/python-deep.test.ts builds the same networks in torch.nn.
 const slide = (size: number, stride = 1, padding = 0) => ({ size, stride, padding });
@@ -31,6 +31,9 @@ describe('the gradient through a deep stack', () => {
         expect(sizes[l]).toBeCloseTo(Math.sqrt(squares.reduce((a, b) => a + b, 0)), 7);
       });
     }
+  });
+  it('keeps its digits where the numbers are tiny', () => {
+    for (const x of [0, 1e-12, -1e-8, 3e-5, 0.01, -0.3, 0.4999, 0.5, -2, 9]) expect(Math.abs(closeTanh(x) - Math.tanh(x)), String(x)).toBeLessThanOrEqual(4e-15 * Math.abs(Math.tanh(x)));
   });
   it('almost disappears without shortcuts as the stack gets deeper, and not with them', () => {
     const first = (depth: number, shortcut: boolean) => gradientSizes(drawStack({ depth, width: 8, spread: 0.3, seed: 7 }), shortcut)[0];
