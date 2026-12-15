@@ -688,6 +688,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **畫面**（預設建置，`zz` 探測，不在 repo 裡）：手機與桌機 Chromium、手機與桌機 WebKit、桌機 Firefox 五種設定各 14 項，都通過：320、375、390、1440 px、淺色與深色沒有頁面橫向捲動，沒有露出的標記，沒有主控台錯誤，手機的輸入欄 16 px 以上；每個練習只用鍵盤做過「起始不通過、常見錯誤不通過、重設、參考做法通過」；測驗 8／8；重設後鎖與遠端 state 回到原狀，同樣的指令印出同樣的結果。
 - **長輸出**：鎖的訊息與 `state pull` 的 JSON 在 320、375、390、1440 px、文字 100% 與 200%，都可以捲動看完，沒有撐寬頁面。第一次執行時 200% 沒有真的放大（改的是根元素的字級，而網站的字級用變數設定），改用 `enlargeText` 後重跑，五種設定都通過。
 - **完整檢查**（隔離副本，這台 Mac，提交 `a62aec90`）：TypeScript 0；ESLint 0 errors、12 個既有的警告；文件產生器與檔案一致。Vitest 367 個測試檔，10,841 passed、0 failed、389 skipped（原有的）。預設建置 472 頁；開啟旗標的建置 486 頁與發布前檢查通過。Playwright：mobile-chromium 236、desktop-chromium 239、mobile-webkit 147、desktop-webkit 147 passed，0 failed；`large-text` 的 CLD11 在五種設定都通過。初始 JavaScript 和 E43b 相同。
+- **審查後修正的文字**（coordinator，2026-12-15）：課文補上 `http` backend 的 `force-unlock` 不核對 ID，解開哪一個鎖由所在的資料夾決定，其他 backend（例如 S3）會核對；測驗第 5 題的說明原本寫「ID 抄對代表解開的是你想解的那一個」，在這一種 backend 不成立，已改正；補上 `plan` 也會上鎖。依據是 Terraform v1.17.3 的 `internal/backend/remote-state/http/client.go` 與 `s3/client.go`。新增一項測試：在 prod 資料夾用 dev 的 ID 執行 `force-unlock`，解開的是 prod 的鎖、dev 的鎖還在，兩個鎖的練習都不通過；把引擎改成核對 ID 時，這項測試會失敗。只改文字與測試，重跑了 CLD11 相關的單元測試、TypeScript、ESLint 與文件產生器，沒有重跑全部 E2E。
 - 沒有涵蓋：終端機視窗裡的字級是固定的，200% 文字時不會跟著放大（每一堂終端機課都一樣，不是這次造成的；瀏覽器的縮放可以放大）。沒有用螢幕閱讀器實際操作。未在實機驗證。
 
 ### CLD-5（二）：終端機引擎階段 E43b，遠端 state、搬移與鎖定（2026-12-15，`cld/5b-remote-state`，接在 E43a 之後，+0）

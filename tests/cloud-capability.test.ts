@@ -219,6 +219,10 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02),
     const prod = t.machines.find(m => m.id === 'cld11-lock-lab')!, held = replay(prod, ['source ~/state.env', 'cd ../prod', 'terraform plan 2>&1 | grep ID=']).steps[2].output.match(/ID=([0-9a-f-]{36})/)![1];
     expect(held).not.toBe(id);
     for (const x of ['cld11-ex-unlock', 'cld11-ex-wait']) expect(wrong(x, [...solution(x), 'cd ~/infra/prod', `terraform force-unlock -force ${held}`]), x).toEqual([expect.stringContaining('lighthouse/prod 這份 state 應該還鎖著')]);
+    // The lesson says that the ID is no safeguard: the http backend does not compare it, the folder decides. dev's ID in prod's folder unlocks prod and leaves dev locked.
+    const mixed = replay(prod, ['source ~/state.env', 'cd ../prod', `terraform force-unlock -force ${id}`, 'terraform plan 2>&1 | grep -c ID=', 'cd ../dev', 'terraform plan 2>&1 | grep ID=']).steps;
+    expect(mixed[2].output).toContain('successfully unlocked'); expect(mixed[3].output.trim()).toBe('0'); expect(mixed[5].output).toContain(id);
+    for (const x of ['cld11-ex-unlock', 'cld11-ex-wait']) expect(wrong(x, [...solution(x), 'cd ~/infra/prod', `terraform force-unlock -force ${id}`]), x).toEqual([expect.stringContaining('lighthouse/prod 這份 state 應該還鎖著')]);
     // A state backup that enters Git with its password does not pass, also when it is deleted later.
     expect(wrong('cld11-ex-remote', [...solution('cld11-ex-remote').filter(c => !/gitignore|^rm /.test(c)), "printf 'terraform.tfstate*\\n' >> .gitignore", 'git rm -q --cached terraform.tfstate.backup terraform.tfstate', 'git add .', "git commit -qm 'Ignore the state'"])).toEqual([expect.stringContaining('它的歷史裡有 terraform.tfstate')]);
   });
