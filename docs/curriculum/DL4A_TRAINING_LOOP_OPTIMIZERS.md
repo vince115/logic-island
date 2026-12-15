@@ -73,7 +73,7 @@ DE4 的規則：
 
 | 內容 | 比對的對象 | 種類 |
 |---|---|---|
-| 五種最佳化器的路徑 | `dl-python` 的 `torch.optim`，float64，同一個曲面與起點 | 容差比對（相對 1e-9） |
+| 五種最佳化器的路徑 | `dl-python` 的 `torch.optim`，float64，同一個曲面與起點 | 容差比對（§3 的容差） |
 | 學習率排程 | `torch.optim.lr_scheduler` | 容差比對 |
 | Batch norm、layer norm，含推論時的累積值 | `torch.nn.BatchNorm1d`、`LayerNorm`，float64 | 容差比對 |
 | 權重衰減的訓練 | `torch.optim.SGD(weight_decay=…)`，整批訓練 | 容差比對 |
@@ -103,7 +103,7 @@ DE4 的規則：
 | 學習率排程 | 餘弦和公式相同。`LinearLR(start_factor=1/w, total_iters=w − 1)` 就是第 t 步乘 `(t＋1)／w` 的暖身 | DL11 的引擎用同一條規則 |
 | Batch norm、layer norm、dropout | 和 §2.3、§2.1 寫的規則相同，差距不超過 3e-16；一批 1 列時 batch norm 報錯 | 照規格 |
 | 之後的課：卷積、LSTM、注意力、Transformer 層 | 都能跑，換指令集只差最後幾個位元 | 同 `nn.Linear` 的規則 |
-| 之後的課：匯出 | `torch.export` 可以，約 1.2 秒。`torch.onnx.export` 需要 `onnxscript`，鎖定的套件裡沒有 | DL24 排到時再決定；加套件要先取得批准 |
+| 之後的課：匯出 | `torch.export` 可以，約 1.2 秒。`torch.onnx.export` 需要 `onnxscript`，鎖定的套件裡沒有 | DL24 照原定計畫用 `torch.export`，ONNX 只作概念比較 |
 
 資料轉換與擴增（DL10 的 transforms、DL12 的資料擴增）都在課程裡自己寫，不加 torchvision。`deep` 的套件維持已批准的鎖定檔，這幾課不新增任何套件。
 
