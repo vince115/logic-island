@@ -784,7 +784,9 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | Release preflight、靜態輸出（`26e4cbfe`） | 三個步驟都成功；2,896 個檔案，最大的區塊 3.31 MiB，私有題庫掃描乾淨 |
 | 初始 JavaScript 對照 GEN15（`f73518b8`） | 共有的 467 頁：37 頁相同，430 頁各多 33 位元組。原因是延後載入的清單多一個檔名；沒有新的程式在開頁時載入 |
 | 頁面（靜態輸出，`26e4cbfe`） | 1280、375、320 px 沒有水平溢出與主控台訊息；DL09 降速 6 倍時 46 次操作，最慢 37 ms。DL10 沒有探索器 |
-| 最後版本的 Vitest 全部、建置與 DL 課的 E2E | 待補 |
+| 併入 OPS05 之後的建置、私有題庫掃描（`8a5a4485`） | 成功；乾淨 |
+| 同一版本的 E2E（Chromium：`ml-lessons`、`explorer-hydration`、`exercise-hydration`、`phone-controls`、`curriculum`、`navigation`、`regional-world`、`case-analysis`、`text-tables`、`lesson-lists`） | 977 項通過、11 項略過、0 失敗；`large-text` 的 DL 課、GEN15、OPS05 另有 24 項通過 |
+| 最後版本的 Vitest 全部 | 待補 |
 | 課文的 PyTorch 程式（`1b3511e5`，CI 的 `dl-python`，[工作 152308989174](https://github.com/vince115/logic-island/actions/runs/49476417995/job/152308989174)） | 真正的 PyTorch 2.15.0+cpu 執行 43 項，全部通過、沒有略過：DL08 的 9 支、DL09 的 9 支、DL10 的 10 支課文程式，輸出都和頁面逐字相同 |
 | `dl-python` 的時間與資源 | 整個工作 267 秒（DL08 合併時是 131 秒，多 136 秒），其中課文程式的步驟 195 秒。最多用 1,377 MiB 記憶體，環境 1,020 MiB |
 
