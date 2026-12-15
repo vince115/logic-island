@@ -521,13 +521,21 @@ export function dlFromBlueprint(lessonId: string, summary: string, minutes: numb
  * GEN-2 (batch 117): a generative-ai lesson on the ml-explorer capability's generative engines, from its blueprint
  * outline (docs/curriculum/GEN2_GENERATIVE_ENGINES.md). Lessons on the llm-explorer capability stay with llmFromBlueprint.
  */
-export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 'training-curves' | 'diffusion-steps' }>> = {
+export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 'training-curves' | 'diffusion-steps' | 'multimodal-pipeline' }>> = {
   GEN03: { activity: 'latent-space' },
   GEN04: { activity: 'training-curves' },
   GEN05: { activity: 'diffusion-steps' },
   // GEN-3 (batch 118): flows, and the samplers of GEN05's explorer.
   GEN06: { activity: 'diffusion-steps' },
   GEN07: { activity: 'diffusion-steps' },
+  // GEN-4 (batch 119): conditions, control and editing.
+  GEN09: { activity: 'multimodal-pipeline' },
+  GEN10: { activity: 'diffusion-steps' },
+  GEN11: { activity: 'multimodal-pipeline' },
+  GEN12: { activity: 'diffusion-steps' },
+  // GEN-5 (batch 120): video, speech and audio.
+  GEN13: { activity: 'diffusion-steps' },
+  GEN14: { activity: 'multimodal-pipeline' },
 };
 export function genFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = GEN_SHAPES[lessonId];
@@ -1605,6 +1613,13 @@ const generativeAi: Outline[] = [
   genFromBlueprint('GEN06', '把一個數字送過三層可逆的轉換再倒著走回來，用變數變換算出精確的密度；看懂速度場與 flow matching 用直線練習的方法，發現練習的線是直的、實際走的路卻會彎，再用 rectified flow 重新配對把路拉直，比較一步與多步的結果，判斷什麼時候該用流模型、什麼時候用擴散。', 55),
   genFromBlueprint('GEN07', '分清楚取樣器、步數、排程與隨機種子各管什麼，比較 DDPM 與 DDIM 走的路，用 60 個種子驗證換了步數還是不是同一張圖，量出步數、品質與時間的取捨，列出重現一張圖要記下的設定，為快速預覽與定稿各選一組設定。', 45),
   { ...llmFromBlueprint('GEN08', '看懂兩個編碼器如何用對比學習把圖片與文字放進同一個嵌入空間，用 NumPy 算出對比損失、完成零樣本分類，用一句話找圖片；再看圖裡的字、不在清單裡的東西與「沒有」如何騙過它，說明文字編碼器在文字生成圖像中的角色，並把正確率分組檢查偏誤。', 60), pythonEnvironment: 'science' },
+  // GEN-4 (batch 119): the guide, edit, stages, attention and control explorers (ENG-GEN4).
+  genFromBlueprint('GEN09', '跟著一句提示詞走過文字編碼器、潛在空間的去雜訊網路與 VAE 解碼器，算出在潛在空間擴散每一步少處理多少數字；用交叉注意力看畫面的每一塊在聽哪個詞，拿掉一個詞會發生什麼；再學會把要求寫完整、用同一組種子公平比較兩份提示，並選對尺寸、長寬比與步數。', 50),
+  genFromBlueprint('GEN10', '看懂同一個網路如何學會「看條件」與「不看條件」兩種猜測，用引導強度決定往條件的方向推多遠；用 60 份雜訊量出貼合、多樣性與走樣的取捨，發現負面提示其實是換掉公式裡的起點，並為一組提示選出合適的強度。', 45),
+  genFromBlueprint('GEN11', '用邊緣、深度與姿勢圖指定文字說不清楚的構圖，看懂 ControlNet 如何在不改動原模型的情況下加一條控制分支；比較 ControlNet、LoRA 與參考圖適配器各管什麼，調整兩個條件的權重，看條件互相矛盾時會發生什麼，並判斷何時該加控制、何時改提示詞就好。', 50),
+  genFromBlueprint('GEN12', '從加了一部分雜訊的原圖開始，看強度如何決定留下多少原圖；用遮罩只重畫一部分，比較修補與外擴為什麼難度不同；學會檢查接縫、光影與保留區，比較遮罩修補與指令式編輯，為一次局部修改選對工具與設定。', 45),
+  genFromBlueprint('GEN13', '影片為什麼不能一格一格各自生成：比較各格分開、只看前面幾格與整段一起生成，看閃爍、跳格與中途轉彎從哪裡來；認識時空潛在表示與 Diffusion Transformer，比較文字生成影片、圖像生成影片與影片編輯，估算長度與解析度讓注意力變貴多少，並學會檢查一段生成影片的時間一致性。', 50),
+  genFromBlueprint('GEN14', '跟著一句話走過文字前處理、聲學模型與聲碼器，看梅爾頻譜為什麼比波形少得多；把數字、日期與多音字念對；用神經音訊編解碼器把聲音變成 token，算出位元率與語言模型要猜幾次；比較串流合成開口前要算多少與語調的取捨，並判斷語音複製何時需要本人同意。', 50),
 ];
 
 /** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */

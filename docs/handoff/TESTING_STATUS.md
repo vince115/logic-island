@@ -374,6 +374,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 每個改過的元件各一堂（上面六堂，加上 MIS10 供應鏈、MIS07 圖表、SA10 狀態表）：個案表格在 320、375、390、1440 px 沒有一行兩個字以下的欄位，頁面沒有橫向捲動，沒有 console 錯誤。UX10 與 UX11 的手機畫面看過，地圖與表格清楚可讀。
   - 驗收時多量了課文裡的表格，發現同樣的問題還在，是既有問題，記在 KNOWN_ISSUES。
 
+### LEGEND-WRAP：符號說明在窄螢幕、大字時換行（2026-12-15，`fix/legend-wrap`，從 main `58ae3498` 同步，422 堂，+0）
+
+- **問題**：SA06 與 SA20 在 320 px 寬、文字 200%（本專案的作法：四個字級變數加倍）時，頁面比畫面寬 76 px。使用案例圖的符號說明「虛線箭頭：«include»、«extend»（…）」有一段不能斷行的字（« » 前後與全形標點前後都不能斷），寬約 350 px；建模編輯器是一欄的 grid，這一欄跟著變寬，整個編輯器與頁面超出畫面。
+- **修正**：`db-activities.module.css` 加 `ul.erLegend li { overflow-wrap: anywhere }`，只在放不下時才在字中間斷開。第一版寫 `.erLegend li`，在正式建置上沒有作用：課程頁的 `.lesson li { overflow-wrap: break-word }` 權重相同、樣式檔在後；測試時插入的樣式排在最後，所以看起來有效。新的 E2E 在正式建置上抓到這一點。
+- **新測試**（`e2e/model-diagram.spec.ts`）：每一堂有 ER 圖或建模圖的課（22 堂），等建模編輯器畫好，在 320 px、文字 200% 時頁面不水平捲動。修正前 SA06、SA20 在桌機與手機 Chromium 失敗（76、77 px），其餘 40 項通過；修正後 44 passed。
+- **全部課程**：422 堂在 320 px、文字 200% 逐一量，修正前 15 堂頁面比畫面寬，修正後 13 堂，改變的只有 SA06、SA20（76 → 0）。其餘 13 堂原因不同，記在 KNOWN_ISSUES。
+- **外觀沒有其他改變**：22 堂每一行符號說明的位置與大小，修正前後比對。Chromium 與 WebKit 在 1280、375、320 px（文字 100%）22／22 相同；320 px、文字 200% 時 20／22 相同，不同的只有 SA06（30 行中 9 行）與 SA20（34 行中 5 行），也就是原本超出畫面的那些行。
+- **沒有測**：Firefox（這次的測試環境啟動不了，訊息「Could not find profile folder」）、真機。
+
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明（2026-12-15，`fix/part-failure`，從 main `c45f06f6` 同步，422 堂，+0）
 
 - **問題**：`next/dynamic` 分開載入的部分，檔案沒有到就往上丟錯誤，課程頁沒有人接，整頁換成 Next 的英文錯誤頁。個案的練習板（`case-lazy.tsx`）從 SA-0a 起自己處理，不受影響。
@@ -677,6 +686,57 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### GEN-5（GEN13 影片生成、GEN14 語音合成與 TTS，批次 120，2026-12-15）
+
+分支 `gen/5-video-speech-audio`，commit `b4398379` 在隔離副本從頭執行；之後只改 E2E 的一個檢視名稱表、`docs/`，以及併入 main（結果見表後）。引擎規格見 [GEN2 §8](../curriculum/GEN2_GENERATIVE_ENGINES.md)。GEN15 另開批次 120b。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest 全部（單獨跑） | 330 個檔案：10,195 項通過、10 項略過、0 失敗 |
+| 引擎（ENG-GEN5） | 沒有先驗時與先驗 0 相同；密度加起來是 1；給定第一格的條件機率逐項相符；60 個種子裡遮罩法至少跳格一次 |
+| 課文數字 | `tests/gen13-facts`、`gen14-facts` 用引擎重算課文的每張表；課文的說法在種子 1、100、200、300、400 都要成立 |
+| 建置（分區世界旗標開） | 成功；`.next` 與靜態輸出的私有題庫掃描都乾淨 |
+| Release preflight | 照 `trials-ci.yml` 的三個步驟與旗標執行（不含私有題庫），三步都成功 |
+| E2E（桌機與手機 Chromium，15 份，含 `navigation`、`curriculum`、`case-analysis`、`regional-world`、`text-tables`、`lesson-lists`） | 1,017 項通過、25 項略過、2 項失敗（GEN13 檢視切換，見下）；修正後 GEN13、GEN14 的 `ml-lessons`、`explorer-hydration`、`phone-controls` 12 項通過 |
+| WebKit 桌機與手機尺寸、Firefox 桌機（GEN03～GEN14、DL01～DL07、ML24、ML25） | 各 78 項通過、1 項失敗（同一個原因）；修正後 GEN13、GEN14 各 6 項通過（本機建置；WebKit 不是 Safari） |
+| 初始 JavaScript 對照 main `c45f06f6` | 共有的 459 頁：37 頁相同，422 頁各少 33 位元組（批次 119 的規則變更）；多出的六頁是 GEN09～GEN14 |
+| 頁面（靜態輸出） | 1280、375、320 px 沒有水平溢出與主控台訊息，每課三個探索器；降速 6 倍時，點擊後最慢 97 ms（GEN13 比較做法換種子），GEN14 最慢 21 ms |
+
+- **過程中發現並修正**：
+  - E2E 的檢視名稱表沒有影片探索器，名稱變成空的，一次對到兩個按鈕（`7ee3b165` 補上）。
+  - 全部 Vitest 抓到路由快照少了兩課、能力測試比對舊的規則訊息（`b4398379`）。
+  - GEN13 課文原本說給定第一格一定有幫助；種子 100 由 24 段變成 22 段，已改寫，測試改檢查範圍。
+- **併入 main `97e6c246`（#246、#247 之後）之後（`acff7c8b`）**：TypeScript 0 個錯誤；ESLint 0 個錯誤、13 個警告（都在既有檔案）；受影響的 13 個測試檔 593 項通過；建置成功；E2E 11 份（`ml-lessons`、`explorer-hydration`、`part-failure`、`phone-controls`、`lesson-lists`、`curriculum`、`navigation`、`model-diagram`、`text-tables`、`case-analysis`、`regional-world`）1,063 項通過、11 項略過；初始 JavaScript 對照 main `97e6c246`：共有的 463 頁大小都相同，多出的兩頁是 GEN13、GEN14。
+- **審查後（2026-12-15）**：GEN13 的測驗有 5 題答案在同一個位置，調整選項順序讓答案分散，GEN14 也調了兩題；題目、選項與解釋的文字沒有改。併入 main `2699c581`（只多了治理文件）。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+
+### GEN-4（GEN09 文字生成圖像：潛在擴散、GEN10 條件生成與 Classifier-Free Guidance、GEN11 ControlNet 與結構控制、GEN12 圖像編輯與修補，批次 119，2026-12-15）
+
+分支 `gen/4-conditioning-editing`，commit `dd093caa`（已併入 main `c45f06f6`）在隔離副本從頭執行，426 堂。之後只改 `docs/`，以及併入更新的 main（結果見表後）。引擎規格見 [GEN2 §7](../curriculum/GEN2_GENERATIVE_ENGINES.md)。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告（GEN09 一個沒用到的 import 已拿掉） |
+| Vitest 全部（單獨跑） | 326 個檔案：10,115 項通過、10 項略過、0 失敗 |
+| 引擎 | 注意力每一塊加起來是 1；條件的權重是 0 時與沒有這個條件相同；強度 1 時不看原圖；遮罩外的燈在每一步都保留 |
+| 課文數字 | `tests/gen09-facts`～`gen12-facts` 用引擎重算課文的每張表；課文的說法在種子 1、100、200、300、400 都要成立 |
+| 建置（分區世界旗標開） | 成功；`.next` 與靜態輸出的私有題庫掃描都乾淨 |
+| Release preflight | 照 `trials-ci.yml` 的三個步驟與旗標執行（不含私有題庫），三步都成功 |
+| E2E（桌機與手機 Chromium，15 份，含 `navigation`、`curriculum`、`case-analysis`、`regional-world`、`text-tables`、`lesson-lists`） | 1,007 項通過、25 項略過 |
+| WebKit 桌機與手機尺寸、Firefox 桌機（GEN03～GEN12、DL01～DL07、ML24、ML25） | 各 73 項通過（本機建置；WebKit 不是 Safari） |
+| 初始 JavaScript 對照 main `c45f06f6` | 共有的 459 頁：37 頁相同，422 頁各少 33 位元組（拿掉一條課程格式規則）；多出的四頁是 GEN09～GEN12 |
+| 頁面（靜態輸出） | 1280、375（深色）、320 px 沒有水平溢出與主控台訊息，每個檢視都截圖；降速 6 倍時，點擊後最慢 104 ms（GEN12 換原圖，另一次量是 87 ms），其餘三課最慢 34 ms |
+
+- **過程中發現並修正**：
+  - GEN11 矛盾條件表的第一列原稿寫成 59／1／0，引擎算出 60／0／0；`gen11-facts` 抓到，已改正。
+  - 模擬類課程至少要三個探索器；GEN09、GEN10、GEN12 各加了第三個（顏色配錯、負面提示、往外擴）。
+  - GEN12 一題觀念測驗的解析沒有說明理由，格式檢查擋下，已改寫。
+- **與藍圖不同**：GEN09 藍圖要比較預先生成的結果。本站不連任何生圖服務，課文不放生成的圖，改教用同一組種子公平比較兩份提示；畫面與課文都寫明是示意模型。
+- **事實核對**：ControlNet、IP-Adapter、CFG、潛在擴散、img2img 的強度與步數、修補遮罩的說法，對照論文摘要與官方文件。
+- **併入 main `58ae3498`（#244 改了探索器的載入）之後（`414957e8`）**：TypeScript、ESLint 0 個錯誤；受影響的 12 個測試檔 561 項通過；建置成功；E2E 7 份（`ml-lessons`、`explorer-hydration`、`part-failure`、`phone-controls`、`lesson-lists`、`curriculum`、`navigation`）669 項通過、3 項略過；初始 JavaScript 對照 main `58ae3498` 與上表相同（422 頁各少 33 位元組）。之後再併入 main `320df6b5`，只多了 #245 的 DL06 與文件。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+
 ### GEN-3（GEN06 流模型與 Flow Matching、GEN07 擴散取樣器與排程、GEN08 CLIP 與圖文對齊，批次 118，2026-12-15）
 
 分支 `gen/3-flow-samplers-clip`，commit `5602e79c`（已併入 main `959b3477`，批次 121 與 #236 之後）在隔離副本從頭執行，420 堂。之後只改 `docs/`。引擎規格見 [GEN2 §6](../curriculum/GEN2_GENERATIVE_ENGINES.md)。
@@ -700,8 +760,9 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - **過程中發現並修正**：
   - GEN06「要走幾步」在降速 6 倍時要 770 ms。取樣改成直接的迴圈、排程只算一次，表格先出現再逐格填入，點擊反應降到約 40 ms。GEN07 換排程 204 → 68 ms。新舊程式算出的位置逐位元相同，只有小於最大份量 e^−60 的份量現在直接當成 0。
   - 嵌入空間的散布圖在邊緣的長標籤會互相蓋住，多了四個可以放的位置。
-- **AIF06 的雜湊種子檢查**：同一個程式的兩個種子改成同時執行，兩份輸出仍然互相比對；任一次失敗、逾時或無法啟動都會讓測試失敗（有專門的測試）。本機 1,670 → 900 ms。CI 的時間在 PR 裡補。
-- 沒有測：真機、Safari、螢幕閱讀器、GEN08 在 WebKit 與 Firefox、其餘的 E2E、正式網站（尚未發布）。
+- **AIF06 的雜湊種子檢查**：同一個程式的兩個種子改成同時執行，兩份輸出仍然互相比對；任一次失敗、逾時或無法啟動都會讓測試失敗（有專門的測試）。本機 1,670 → 900 ms；CI 2,245～3,382 ms（之前三次 main）→ 1,279 ms（#238）。
+- **正式站（2026-12-14 21:44:55 UTC，main `6383a4a0`，部署結束後 2 分鐘）**：GEN06～GEN08 在桌機 Chromium、手機尺寸的 Chromium 與 WebKit 共 9 項通過：鍵盤切換每個檢視、每個選單換到最後一項、答一題、沒有主控台訊息、不搶焦點、320 與 375 px 沒有水平溢出；583 個請求沒有失敗。
+- 沒有測：真機、Safari、螢幕閱讀器、GEN08 在 Firefox、其餘的 E2E。
 
 ### GEN-2（GEN03 自編碼器與 VAE、GEN04 GAN、GEN05 擴散模型，批次 117，2026-12-15）
 

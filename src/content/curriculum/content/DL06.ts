@@ -59,7 +59,7 @@ export const DL06: LessonContent = {
         { type: 'p', text: '前向、損失、反向、更新，重複 1,000 次，就是訓練。有兩個小地方容易寫錯：要先算完 `d1` 再更新 W2，因為 `d1` 要用舊的 W2；以及更新要用減的。' },
         { type: 'example', id: 'dl06-e-xor' },
         { type: 'p', text: '前 50 步幾乎沒有進步，接著損失很快掉下來，1,000 步後是 0.0049，四個機率都很接近答案。這個「先平後降」的樣子，就是 DL03 說的平緩地帶。' },
-        { type: 'p', text: '下半段換 20 個種子重做。一個隱藏神經元從來沒有成功；兩個理論上就夠了（DL01 手調過），卻只有 12 次成功；四個以上幾乎每次都行。神經元多一點，起點比較不會全部落在不好的地方。所以實務上常用比「剛好夠」還大的網路。在頁面上換隱藏層與種子試試看：' },
+        { type: 'p', text: '下半段換 20 個種子重做。20 個網路不用一個一個訓練：每個權重前面多一個軸，一個種子一層，同一行程式一次更新全部。`X @ W1` 會自動對每一層做一次，`h.swapaxes(1, 2)` 則是每一層各自轉置，不能再用 `.T`，因為 `.T` 會把三個軸整個倒過來。結果和一個一個訓練完全相同，只是快很多。一個隱藏神經元從來沒有成功；兩個理論上就夠了（DL01 手調過），卻只有 12 次成功；四個以上幾乎每次都行。神經元多一點，起點比較不會全部落在不好的地方。所以實務上常用比「剛好夠」還大的網路。在頁面上換隱藏層與種子試試看：' },
         { type: 'example', id: 'dl06-x-lamp' },
         { type: 'table', head: ['隱藏層（種子 1，1,000 輪）', '平均損失', '四列裡對了'], rows: [['沒有隱藏層', '0.6931', '3'], ['2 個', '0.3498', '2'], ['4 個', '0.0038', '4']] },
         { type: 'p', text: '沒有隱藏層時，損失停在 0.6931，等於每列都說 50%；「對了 3 列」只是四個機率都貼著 0.5，剛好落在哪一邊，換一個種子就可能變成 1 列。看損失比看對幾列可靠。' },
@@ -159,37 +159,41 @@ print("gradient of W2:", grads["W2"].ravel().round(4).tolist())` }, output: 'W1 
 X = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=float)
 t = np.array([[0], [1], [1], [0]], dtype=float)
 
-def train(hidden, rate, steps, seed):
+def start(hidden, seed):
     rng = np.random.default_rng(seed)
-    W1, b1 = rng.uniform(-1, 1, (2, hidden)), np.zeros((1, hidden))
-    W2, b2 = rng.uniform(-1, 1, (hidden, 1)), np.zeros((1, 1))
+    return rng.uniform(-1, 1, (2, hidden)), rng.uniform(-1, 1, (hidden, 1))
+
+def train(hidden, rate, steps, seeds):
+    # one network per seed, stacked: the first axis says which seed
+    W1, W2 = (np.stack(w) for w in zip(*[start(hidden, s) for s in seeds]))
+    b1, b2 = np.zeros((len(seeds), 1, hidden)), np.zeros((len(seeds), 1, 1))
     losses = []
     for _ in range(steps + 1):
         # 1. forward
         h = np.tanh(X @ W1 + b1)
         z = h @ W2 + b2
         p = 1 / (1 + np.exp(-z))
-        # 2. loss
-        losses.append((np.logaddexp(0, z) - t * z).mean())
+        # 2. loss, one for each seed
+        losses.append((np.logaddexp(0, z) - t * z).mean(axis=(1, 2)))
         # 3. backward: every gradient before any update
         d2 = p - t
-        d1 = (d2 @ W2.T) * (1 - h ** 2)
+        d1 = (d2 @ W2.swapaxes(1, 2)) * (1 - h ** 2)
         # 4. update, in place
-        W2 -= rate * h.T @ d2 / 4
-        b2 -= rate * d2.mean(axis=0, keepdims=True)
+        W2 -= rate * h.swapaxes(1, 2) @ d2 / 4
+        b2 -= rate * d2.mean(axis=1, keepdims=True)
         W1 -= rate * X.T @ d1 / 4
-        b1 -= rate * d1.mean(axis=0, keepdims=True)
-    return losses, p
+        b1 -= rate * d1.mean(axis=1, keepdims=True)
+    return np.array(losses), p
 
-losses, p = train(hidden=4, rate=0.5, steps=1000, seed=1)
+losses, p = train(hidden=4, rate=0.5, steps=1000, seeds=[1])
 for step in [0, 10, 50, 100, 200, 500, 1000]:
-    print(f"step {step:4}: loss {losses[step]:.4f}")
-print("p =", p.ravel().round(3).tolist())
+    print(f"step {step:4}: loss {losses[step, 0]:.4f}")
+print("p =", p[0].ravel().round(3).tolist())
 
 print("hidden  solved out of 20 seeds")
 for hidden in [1, 2, 3, 4, 8]:
-    solved = sum(((train(hidden, 0.5, 2000, s)[1] > 0.5) == t).all()
-                 for s in range(20))
+    p = train(hidden, 0.5, 2000, range(20))[1]
+    solved = ((p > 0.5) == t).all(axis=(1, 2)).sum()
     print(f"{hidden:6}  {solved}")` }, output: 'step    0: loss 0.7268\nstep   10: loss 0.6915\nstep   50: loss 0.6154\nstep  100: loss 0.2883\nstep  200: loss 0.0495\nstep  500: loss 0.0116\nstep 1000: loss 0.0049\np = [0.001, 0.995, 0.993, 0.007]\nhidden  solved out of 20 seeds\n     1  0\n     2  12\n     3  19\n     4  20\n     8  20' },
     { id: 'dl06-e-trails', title: '小批次訓練，邊練邊看測試資料', description: '300 筆手機定位，200 筆訓練、100 筆測試，一批 20 筆。每一列後面的 `#` 是訓練損失的長條圖。', code: { Python: code`import numpy as np
 

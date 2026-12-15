@@ -98,7 +98,7 @@ describe('mlContentProblems', () => {
 describe('the ml-explorer capability in the curriculum schema', () => {
   it('registers the capability and its activity; ML-1 opened the island after AI foundations, and DL-1 deep learning after it', () => {
     expect(LESSON_CAPABILITIES).toContain('ml-explorer');
-    expect(ML_ACTIVITIES).toEqual(['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'latent-space', 'diffusion-steps']);
+    expect(ML_ACTIVITIES).toEqual(['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'latent-space', 'diffusion-steps', 'multimodal-pipeline']);
     for (const a of ML_ACTIVITIES) expect(LESSON_ACTIVITIES).toContain(a);
     expect(ISLAND_IDS.indexOf('machine-learning')).toBe(ISLAND_IDS.indexOf('ai-foundations') + 1);
     expect(ISLAND_IDS.indexOf('deep-learning')).toBe(ISLAND_IDS.indexOf('machine-learning') + 1);
@@ -168,7 +168,7 @@ describe('the ml-explorer capability in the curriculum schema', () => {
     const python = { supportedLanguages: ['Python'] as LessonMeta['supportedLanguages'], activity: 'data-explorer' as const };
     expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'] })).not.toMatch(/stands alone|ml-explorer lesson|combined/);
     expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer', 'llm-explorer'] })).toMatch(/A14: python-code stands alone \(llm-explorer or ml-explorer is its only companion\)/);
-    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'], activity: undefined })).toMatch(/A14: an ml-explorer lesson names one of data-explorer, regression-explorer, classification-explorer, decision-tree-explorer, clustering-explorer, metric-explorer, nn-forward, gradient-descent, backprop-graph, training-curves, latent-space, diffusion-steps as its activity/);
+    expect(swap({ ...python, capabilities: ['python-code', 'ml-explorer'], activity: undefined })).toMatch(/A14: an ml-explorer lesson names one of data-explorer, regression-explorer, classification-explorer, decision-tree-explorer, clustering-explorer, metric-explorer, nn-forward, gradient-descent, backprop-graph, training-curves, latent-space, diffusion-steps, multimodal-pipeline as its activity/);
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['ml-explorer', 'visualization'] })).toMatch(/A14: ml-explorer is combined with python-code only/);
     expect(swap({ supportedLanguages: [], activity: 'data-explorer', capabilities: ['terminal'] })).toMatch(/A14: activity data-explorer needs the ml-explorer capability/);
   });
@@ -196,7 +196,7 @@ describe('what has been checked once', () => {
   it('the same content under another activity or capability is refused: only the content is remembered', () => {
     expect(validate(content, lesson)).toEqual([]);
     expect(validate(content, { ...lesson, activity: 'latent-space' }).join('\n')).toMatch(/GEN05: has a latent explorer exactly when its activity is latent-space/);
-    expect(validate(content, { ...lesson, activity: 'latent-space' }).join('\n')).toMatch(/GEN05: has a diffusion or flow explorer exactly when its activity is diffusion-steps/);
+    expect(validate(content, { ...lesson, activity: 'latent-space' }).join('\n')).toMatch(/GEN05: has a diffusion, flow, guide, edit or video explorer exactly when its activity is diffusion-steps/);
     expect(validate(content, { ...lesson, capabilities: ['python-code'] })).toContain('GEN05: has ml-explorer content without the ml-explorer capability');
     expect(validate(content, lesson)).toEqual([]);
   });

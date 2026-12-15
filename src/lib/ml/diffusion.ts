@@ -31,8 +31,11 @@ export function levelsOf({ name, levels }: Schedule): Level[] {
   return out;
 }
 
-/** The examples, each a cloud as wide as `spread`. `kind` counts from 0: what a prompt or a class asks for. */
-export interface Source { examples: { values: number[]; kind?: number }[]; spread: number }
+/**
+ * The examples, each a cloud as wide as `spread`. `kind` counts from 0: what a prompt or a class asks for. `prior`: ln of how
+ * much more often an example is drawn than one without (ENG-GEN5: what part of a clip is already known says so); none: 0.
+ */
+export interface Source { examples: { values: number[]; kind?: number; prior?: number }[]; spread: number }
 /** `shares`: how likely each example is to be the one behind it. `clean` and `noise` say the same thing: x = signal × clean + noise level × noise. */
 export interface Guess { clean: number[]; noise: number[]; shares: number[] }
 /** An example whose part is below e^-FAR of the largest adds nothing to a sum of doubles (2^-53 is e^-37), so it is left out. */
@@ -44,7 +47,7 @@ export function guess({ examples, spread }: Source, x: readonly number[], { sign
   const shares: number[] = []; let top = -Infinity, all = 0;
   for (const e of examples) {
     let score = -Infinity;
-    if (kind === undefined || e.kind === kind) { let sum = 0; for (let i = 0; i < e.values.length; i++) { const d = x[i] - signal * e.values[i]; sum += d * d; } score = -sum / (2 * wide); }
+    if (kind === undefined || e.kind === kind) { let sum = 0; for (let i = 0; i < e.values.length; i++) { const d = x[i] - signal * e.values[i]; sum += d * d; } score = -sum / (2 * wide) + (e.prior ?? 0); }
     if (score > top) top = score;
     shares.push(score);
   }
@@ -93,7 +96,11 @@ export function sample(source: Source, spec: SampleSpec, levels: readonly Level[
 }
 /** ln of the chance density at x on a level: for checking the guess against a slope. */
 export function density({ examples, spread }: Source, x: readonly number[], { signal, noise }: Level): number {
-  const wide = signal * signal * spread * spread + noise * noise, scores = examples.map(e => -e.values.reduce((sum, v, i) => sum + (x[i] - signal * v) * (x[i] - signal * v), 0) / (2 * wide));
+  const wide = signal * signal * spread * spread + noise * noise, scores = examples.map(e => -e.values.reduce((sum, v, i) => sum + (x[i] - signal * v) * (x[i] - signal * v), 0) / (2 * wide) + (e.prior ?? 0));
   let top = -Infinity; for (const s of scores) if (s > top) top = s;
-  return top + log(scores.reduce((sum, s) => sum + exp(s - top), 0) / examples.length) - x.length / 2 * log(TWO_PI * wide);
+  const sum = scores.reduce((all, s) => all + exp(s - top), 0), gauss = x.length / 2 * log(TWO_PI * wide);
+  if (!examples.some(e => e.prior !== undefined)) return top + log(sum / examples.length) - gauss;
+  // With priors, each example is drawn in proportion to e^prior.
+  let most = -Infinity; for (const e of examples) if ((e.prior ?? 0) > most) most = e.prior ?? 0;
+  return top + log(sum) - most - log(examples.reduce((all, e) => all + exp((e.prior ?? 0) - most), 0)) - gauss;
 }

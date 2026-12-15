@@ -53,6 +53,10 @@ const LESSONS = [
   'GEN05', // diffusion explorer
   'GEN06', // warp and flow explorers
   'GEN08', // embedding space of pictures and texts, beside Python
+  'GEN09', // stages and attention explorers
+  'GEN10', // guide explorer
+  'GEN11', // control explorer
+  'GEN12', // edit explorer
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;
