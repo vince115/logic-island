@@ -57,7 +57,7 @@ export const SERIES_METRICS = ['value-at', 'max', 'min', 'max-at', 'signal'] as 
 export type SeriesMetric = typeof SERIES_METRICS[number];
 export const ALERT_METRICS = ['first-firing', 'first-resolved', 'notifications', 'false-alerts', 'missed', 'detected', 'detection-delay', 'firing-minutes', 'state-at', 'value-at'] as const;
 export type AlertMetric = typeof ALERT_METRICS[number];
-export const LOG_METRICS = ['count', 'first-ts', 'last-ts', 'max', 'max-by', 'top', 'distinct'] as const;
+export const LOG_METRICS = ['count', 'first-ts', 'last-ts', 'max', 'max-by', 'sum', 'top', 'distinct'] as const;
 export type LogMetric = typeof LOG_METRICS[number];
 export const CORRELATE_METRICS = ['services', 'elapsed', 'records', 'first-error-service', 'last-service'] as const;
 export type CorrelateMetric = typeof CORRELATE_METRICS[number];
@@ -98,6 +98,7 @@ export type DevopsQuery =
   /**
    * D4: a number or word from the records that meet `filter`: how many, the first or last time, the largest value of
    * `field` (max), the `report` field (default the correlation field) of the record with the largest `field` (max-by),
+   * the sum of `field` over the records that have it, a number in each of them (sum),
    * the most frequent value of `group` (service, level, host or a field; top), the number of distinct values of `field`.
    */
   | { task: 'logs'; logs: string; metric: LogMetric; filter?: LogFilter; field?: string; report?: string; group?: string }

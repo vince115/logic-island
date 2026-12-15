@@ -847,6 +847,9 @@ describe('D4 exercises: log queries, correlate, retention, structured lines and 
     expect(q({ task: 'logs', logs: 'small', metric: 'max-by', field: 'duration_ms', filter: { fields: [{ name: 'path', value: '/products' }] } })).toMatchObject({ value: 'r-2' });
     expect(q({ task: 'logs', logs: 'small', metric: 'max-by', field: 'duration_ms', report: 'user_id' })).toMatchObject({ value: 'u-7' });
     expect(q({ task: 'logs', logs: 'shop', metric: 'max-by', field: 'duration_ms' })).toMatchObject({ value: 'chk-501' });
+    // 900 + 2000 + 40 + 5000 + 35 + 15 + 60; two records have no duration. The gateway's: 900 + 40 + 5000 + 35 + 60.
+    expect(q({ task: 'logs', logs: 'small', metric: 'sum', field: 'duration_ms' })).toEqual({ type: 'number', value: 8050, decimals: 0, unit: 'ms' });
+    expect(q({ task: 'logs', logs: 'small', metric: 'sum', field: 'duration_ms', filter: { service: 'gateway' } })).toMatchObject({ value: 6035 });
     expect(q({ task: 'logs', logs: 'small', metric: 'top', group: 'user_id' })).toMatchObject({ value: 'u-7' });
     expect(matchesDevopsValue(q({ task: 'logs', logs: 'small', metric: 'top', group: 'level' }), '資訊')).toBe(true);
     expect(q({ task: 'logs', logs: 'small', metric: 'distinct', field: 'user_id' })).toMatchObject({ value: 3 });
@@ -874,6 +877,9 @@ describe('D4 exercises: log queries, correlate, retention, structured lines and 
       [{ task: 'logs', logs: 'small', metric: 'count', filter: { fields: [{ name: 'status', op: '>', value: '500' }] } }, /compares numbers/],
       [{ task: 'logs', logs: 'small', metric: 'first-ts', filter: { minLevel: 'error', service: 'auth' } }, /no record matches/],
       [{ task: 'logs', logs: 'small', metric: 'max' }, /max needs field/],
+      [{ task: 'logs', logs: 'small', metric: 'sum' }, /sum needs field/],
+      [{ task: 'logs', logs: 'small', metric: 'sum', field: 'path' }, /path is not a number in every matching record that has it/],
+      [{ task: 'logs', logs: 'small', metric: 'sum', field: 'duration_ms', filter: { service: 'orders' } }, /no matching record has a number in duration_ms/],
       [{ task: 'logs', logs: 'small', metric: 'max', field: 'path' }, /no matching record has a number in path/],
       [{ task: 'logs', logs: 'small', metric: 'max-by', field: 'status' }, /2 records share the largest status \(502\)/],
       [{ task: 'logs', logs: 'small', metric: 'top', group: 'service', filter: { minLevel: 'error' } }, /gateway and payments tie on the count/],
