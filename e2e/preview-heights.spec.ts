@@ -1,9 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
+import { WEB_TEST_NAME } from '@/lib/webcode/lesson';
 import { drawn } from './browser-input';
 import { settled } from './web-previews';
-import { heightAt, HEIGHTS_FILE, type HeightsFile } from '../scripts/preview-heights/marks';
+import { HALF_A_BUTTON, heightAt, HEIGHTS_FILE, movedBy, type HeightsFile } from '../scripts/preview-heights/marks';
 
 /*
  * CLICK-LOST-B (2026-12-15): a web-code preview began 122 px tall and grew to its page's height, with the test results,
@@ -19,8 +20,6 @@ import { heightAt, HEIGHTS_FILE, type HeightsFile } from '../scripts/preview-hei
 const at = (id: string) => `/curriculum/${lessons.find(l => l.lessonId === id)!.slug}`;
 const web = lessons.filter(l => curriculum.contents[l.lessonId]?.webCode);
 const kept = () => existsSync(HEIGHTS_FILE) ? (JSON.parse(readFileSync(HEIGHTS_FILE, 'utf8')) as HeightsFile).previews : {};
-/** Half of a 44 px button: a press in its middle is still on it when the page has moved less than this. */
-const HALF_A_BUTTON = 22;
 /**
  * How far a button may move when a page is run again. The heights are the tallest of what was measured (the plan's
  * §2): there nothing moves. Firefox, not measured, sets some text a few px taller than those, so a preview there can be
@@ -332,6 +331,36 @@ test.describe('沒有 JavaScript', () => {
 });
 
 /*
+ * What made seven pages taller with the fonts of another system was in their layout (2026-12-16), and it is held there:
+ * a mark in the list of test results is as wide whichever font has it (✗ is 9 px in one and 13 in another, and the name
+ * behind it went to a second line), in every lesson that has such a list.
+ */
+const tested = web.filter(l => { const { examples, exercises } = curriculum.contents[l.lessonId]!.webCode!; return [...examples.map(e => e.files), ...exercises.map(e => e.starter)].some(f => Object.keys(f.modules ?? {}).some(name => WEB_TEST_NAME.test(name))); });
+test('測試結果的清單：每一課的 ✓、✗、○ 一樣寬，後面的名稱對齊', async ({ page }) => {
+  test.setTimeout(120_000);
+  expect(tested.map(l => l.lessonId)).toContain('FE12');
+  const seen = new Set<string>();
+  for (const l of tested) {
+    await page.goto(at(l.lessonId));
+    await settled(page);
+    const marks = await page.locator('[data-web-preview] li[data-state] > span[aria-hidden]').evaluateAll(all => all.map(m => { const r = m.getBoundingClientRect(); return { text: m.textContent!, width: Math.round(r.width * 10) / 10, em: parseFloat(getComputedStyle(m).fontSize) }; }));
+    expect(marks.length, l.lessonId).toBeGreaterThan(0);
+    for (const m of marks) { seen.add(m.text); expect(m.width, `${l.lessonId} 的 ${m.text}`).toBeCloseTo(m.em, 0); }
+  }
+  expect([...seen]).toEqual(expect.arrayContaining(['✓', '✗']));
+});
+
+test('Next.js 模型的「重新載入」看得出是按鈕：有邊框與底色，手機上至少 44 px 高', async ({ page }) => {
+  await page.goto(at('FE15'));
+  const button = page.getByRole('button', { name: '重新載入', exact: true }).first();
+  await expect(button).toBeVisible();
+  await drawn(page);
+  const look = await button.evaluate(b => { const s = getComputedStyle(b), around = getComputedStyle(b.closest('[role="status"]')!); return { border: s.borderTopStyle + ' ' + s.borderTopWidth, filled: s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== around.backgroundColor, height: b.getBoundingClientRect().height }; });
+  expect(look).toMatchObject({ border: 'solid 1px', filled: true });
+  expect(look.height).toBeGreaterThanOrEqual(page.viewportSize()!.width <= 760 ? 44 : 24);
+});
+
+/*
  * How far each lesson moves between its first paint and when its previews are done, with the fonts of the machine the test
  * runs on: all its previews together no more than half a button, and no lesson is let off. Until 2026-12-16 this was only
  * written down. The heights were measured with a Mac's fonts alone, and on the workflow's Linux seven of the 190 pages
@@ -346,11 +375,11 @@ for (let part = 0; part < PARTS; part++) test(`每一課載入時，預覽推開
   for (const l of web.filter((_, i) => i % PARTS === part)) {
     await page.goto(at(l.lessonId));
     await settled(page);
-    const heights = kept(), now = await places(page), over = now.map(p => Math.round(p.height - heightAt(heights[p.id], p.width))), moved = over.reduce((a, b) => a + Math.max(0, b), 0);
-    const line = JSON.stringify({ id: l.lessonId, width: page.viewportSize()!.width, page: moved, previews: Object.fromEntries(now.map((p, i) => [p.id, over[i]]).filter(([, d]) => Number(d) > 2)) });
+    const now = await places(page), moved = movedBy(now, kept());
+    const line = JSON.stringify({ id: l.lessonId, width: page.viewportSize()!.width, page: moved.page, previews: Object.fromEntries(Object.entries(moved.previews).filter(([, d]) => d > 2)) });
     console.log(`preview-move ${line}`);
     expect(now.length, l.lessonId).toBeGreaterThan(0);
-    if (moved > HALF_A_BUTTON) far.push(line);
+    if (moved.page > HALF_A_BUTTON) far.push(line);
   }
   if (browserName !== 'firefox') expect(far, '這幾課的預覽比預留的高度高：請執行 `pnpm preview-heights` 加上課程代號').toEqual([]);
 });
@@ -377,7 +406,7 @@ test('記錄這台機器的字型：預覽頁面用的通用字型各是哪一�
     const SIZES = [13.3333, 14, 15, 16, 18], FAMILIES = ['Arial', 'sans-serif', 'system-ui', 'serif', 'monospace'], SITE = 'Arial,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
     const of = (html: string) => Object.fromEntries(FAMILIES.map(f => [f, SIZES.map(px => size(html, `padding:0;border:0;font-family:${f};font-size:${px}px`)[0])]));
     return {
-      controls: { text: of('<input>'), search: of('<input type="search">'), number: of('<input type="number">'), textarea: of('<textarea></textarea>'), date: of('<input type="date">') },
+      controls: { text: of('<input>'), text12: of('<input size="12">'), text16: of('<input size="16">'), search: of('<input type="search">'), number: of('<input type="number">'), textarea: of('<textarea></textarea>'), date: of('<input type="date">') },
       symbols: Object.fromEntries([SITE, 'sans-serif', 'system-ui'].map(f => [f === SITE ? 'site' : f, Object.fromEntries([...'✓✗○●★☆▾▍…—–×−→←↗↕◀▶▲▼☰✕♥♡⚑≡─・›'].map(c => [c, size(`<span>${c}</span>`, `display:inline-block;font-family:${f};font-size:16px`)]))])),
     };
   });

@@ -4,9 +4,9 @@ import { curriculum, lessons } from '@/content/curriculum';
 import type { LessonId } from '@/content/curriculum/schema';
 import type { WebLessonContent } from '@/lib/webcode/lesson';
 import { PREVIEW_WIDTHS, previewPlace, type PreviewHeight } from '@/lib/webcode/preview-heights';
-import { combine, engineDifferences, heightsText } from '../scripts/preview-heights/combine';
+import { combine, engineDifferences, fontDifferences, heightsText } from '../scripts/preview-heights/combine';
 import { asOnLinux, LINUX } from '../scripts/preview-heights/linux-fonts';
-import { changedLessons, DRAWING_FILES, heightAt, NOT_DRAWN, plainCode, previewMark, previewsOf, QUICK_LOOK, sharedMark, slowestAnswer, staleMessage } from '../scripts/preview-heights/marks';
+import { changedLessons, DRAWING_FILES, heightAt, HALF_A_BUTTON, movedBy, NOT_DRAWN, plainCode, previewMark, previewsOf, QUICK_LOOK, sharedMark, slowestAnswer, staleMessage } from '../scripts/preview-heights/marks';
 import type { Engine } from '../scripts/preview-heights/measure';
 
 /*
@@ -166,6 +166,13 @@ describe('the heights from what was measured', () => {
       b('chromium', 224, 300), b('webkit', 224, 340), b('chromium', 264, 300), b('webkit', 264, 300)]))
       .toEqual([{ id: 'a', most: 100, widths: [{ width: 224, chromium: 300, webkit: 330 }, { width: 264, chromium: 400, webkit: 300 }] }, { id: 'b', most: 40, widths: [{ width: 224, chromium: 300, webkit: 340 }] }]);
   });
+  it('say where the fonts of Linux make a preview taller than both browsers here by more than half a button', () => {
+    const of = (id: string, width: number, chromium: number, webkit: number, linux: number) => [row('chromium', width, chromium), row('webkit', width, webkit), row('linux', width, linux)].map(r => ({ ...r, id }));
+    expect(fontDifferences([...of('a', 224, 300, 310, 332), ...of('a', 264, 300, 310, 333), ...of('a', 279, 340, 300, 360), ...of('b', 224, 300, 300, 340), ...of('c', 224, 300, 300, 250)]))
+      .toEqual([{ id: 'b', most: 40, widths: [{ width: 224, here: 300, linux: 340 }] }, { id: 'a', most: 23, widths: [{ width: 264, here: 310, linux: 333 }] }]);
+    const frame = (engine: Engine, height: number) => row(engine, 224, 60, [height, 800]);
+    expect(fontDifferences([frame('chromium', 400), frame('webkit', 400), frame('linux', 423)])).toEqual([{ id: 'a', most: 23, widths: [{ width: 224, here: 460, linux: 483 }] }]);
+  });
   it('are written with one line for each preview', () => {
     const file = { shared: 'x', widths: [224, 264], previews: { a: { mark: 'm', heights: [310, 290] }, b: { mark: 'n', heights: [62], drawn: [408, 800] as [number, number] } } };
     expect(heightsText(file).split('\n')).toHaveLength(8);
@@ -176,6 +183,17 @@ describe('the heights from what was measured', () => {
     expect([first - 40, first, second - 0.1, second, 900].map(w => heightAt({ heights: [310, 290] }, w))).toEqual([310, 310, 310, 290, 290]);
     expect(heightAt({ heights: [60], drawn: [400, 798] }, 400)).toBe(260);
     expect(heightAt({ heights: [60], drawn: [400, 798] }, 1000)).toBe(460);
+  });
+});
+
+describe('how far a page moves', () => {
+  const heights = { a: { heights: [300] }, b: { heights: [200] } }, at = (a: number, b: number) => movedBy([{ id: 'a', width: 300, height: a }, { id: 'b', width: 300, height: b }], heights);
+  it('is what all its previews grew together, and half a button at the most: 22 px pass and 23 do not', () => {
+    expect(HALF_A_BUTTON).toBe(22);
+    expect([at(322, 200), at(323, 200), at(311, 211), at(312, 211)].map(m => [m.page, m.page > HALF_A_BUTTON])).toEqual([[22, false], [23, true], [22, false], [23, true]]);
+  });
+  it('is not made up for by a preview that is shorter than its room: that one leaves it', () => {
+    expect(at(330, 150)).toEqual({ page: 30, previews: { a: 30, b: -50 } });
   });
 });
 

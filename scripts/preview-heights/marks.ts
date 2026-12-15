@@ -83,3 +83,11 @@ export function heightAt(kept: PreviewHeight, width: number): number {
   const at = Math.max(0, PREVIEW_WIDTHS.findLastIndex(w => w <= width)), own = kept.heights[Math.min(at, kept.heights.length - 1)];
   return own + (kept.drawn ? kept.drawn[0] * Math.min(1, width / (kept.drawn[1] + 2)) : 0);
 }
+
+/** Half of a 44 px button: a press in its middle is still on it when the page has moved no more than this. */
+export const HALF_A_BUTTON = 22;
+/** How far a page's previews push what is below them, from their kept heights to those they have now. A shorter one leaves its room, so it gives nothing back. */
+export function movedBy(now: readonly { id: string; width: number; height: number }[], kept: Record<string, PreviewHeight>): { page: number; previews: Record<string, number> } {
+  const previews = Object.fromEntries(now.map(p => [p.id, Math.round(p.height - heightAt(kept[p.id], p.width))]));
+  return { page: Object.values(previews).reduce((sum, d) => sum + Math.max(0, d), 0), previews };
+}

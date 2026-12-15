@@ -410,7 +410,7 @@ export default function App() {
   return (
     <section>
       <label htmlFor="search">搜尋書名</label>
-      <input id="search" type="search" value={query} />
+      <input id="search" type="search" size={12} value={query} />
       <button type="button" onClick={clear}>清除</button>
       <ul>
         {results.map(book => <li key={book.id}>{book.title}</li>)}
@@ -434,7 +434,7 @@ export default function App() {
   return (
     <section>
       <label htmlFor="search">搜尋書名</label>
-      <input id="search" type="search" value={query} onChange={e => setQuery(e.target.value)} />
+      <input id="search" type="search" size={12} value={query} onChange={e => setQuery(e.target.value)} />
       <button type="button" onClick={clear}>清除</button>
       <ul>
         {results.map(book => <li key={book.id}>{book.title}</li>)}
@@ -462,7 +462,7 @@ export default function App() {
   return (
     <section>
       <label htmlFor="search">搜尋書名</label>
-      <input id="search" type="search" value={query} onChange={handleChange} />
+      <input id="search" type="search" size={12} value={query} onChange={handleChange} />
       <button type="button" onClick={clear}>清除</button>
       <ul>
         {results.map(book => <li key={book.id}>{book.title}</li>)}

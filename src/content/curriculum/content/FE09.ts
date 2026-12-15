@@ -1068,7 +1068,7 @@ export function ReviewForm() {
   return (
     <form onSubmit={handleSubmit}>
       <label htmlFor="review">島嶼植物圖鑑：你的書評</label>
-      <input id="review" value={text} onChange={e => setText(e.target.value)} />
+      <input id="review" size={16} value={text} onChange={e => setText(e.target.value)} />
       <button>送出書評</button>
       <p role="status">{message}</p>
     </form>

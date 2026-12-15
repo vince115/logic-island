@@ -15,8 +15,8 @@ export const LINUX = {
   han: 'LinuxHan',
   /** The first that a font list matches says what it is drawn with; none of these fonts: the browser's ordinary one. */
   lists: [['system-ui|-apple-system|BlinkMacSystemFont', 'Verdana'], ['monospace', 'Menlo'], ['sans-serif|Arial|Helvetica', 'Arial'], ['', '"Times New Roman"']] as [string, string][],
-  /** A text field without a width is 177 px wide there and 145 here (13.3 px Arial): so many of this Mac's letters, not 20. */
-  field: 25,
+  /** A text field is as wide as its `size` (20 without one) in letters: 177 px there and 145 here (13.3 px Arial). So many of this Mac's letters make one of Linux's. */
+  letter: 1.25,
 };
 
 /** What a font list becomes; nothing when the font comes from somewhere else (`inherit`, a variable), or it is done. */
@@ -27,7 +27,7 @@ export function asOnLinux(list: string, linux = LINUX): string | undefined {
 
 /** Runs in every page and frame before anything else does: the styles' font lists are changed as they come in. */
 function drawAsOnLinux(changed: typeof asOnLinux, linux: typeof LINUX) {
-  const sheet = new CSSStyleSheet(), done = new WeakSet<CSSRule>();
+  const sheet = new CSSStyleSheet(), done = new WeakSet<CSSRule>(), fields = new WeakSet<HTMLInputElement>();
   sheet.replaceSync(`@font-face { font-family: ${linux.han}; src: local("Arial Unicode MS"), local("ArialUnicodeMS"); }
 @font-face { font-family: ${linux.han}; src: local("Zapf Dingbats"), local("ZapfDingbatsITC"); unicode-range: U+2717; size-adjust: 142%; ascent-override: 75%; descent-override: 19%; }
 :where(:root) { font-family: "Times New Roman", ${linux.han}; } :where(input, select, textarea, button) { font-family: Arial, ${linux.han}; }`);
@@ -48,7 +48,7 @@ function drawAsOnLinux(changed: typeof asOnLinux, linux: typeof LINUX) {
   const draw = () => {
     if (!document.adoptedStyleSheets.includes(sheet)) document.adoptedStyleSheets = [sheet, ...document.adoptedStyleSheets];
     for (const s of document.styleSheets) visit(s.cssRules);
-    for (const field of document.querySelectorAll<HTMLInputElement>('input:not([size])')) if (/^(text|search|email|tel|url|password)$/.test(field.type)) field.size = linux.field;
+    for (const field of document.querySelectorAll<HTMLInputElement>('input')) if (!fields.has(field) && /^(text|search|email|tel|url|password)$/.test(field.type)) { fields.add(field); field.size = Math.round(field.size * linux.letter); }
   };
   new MutationObserver(draw).observe(document, { childList: true, subtree: true });
   addEventListener('load', draw);
