@@ -15,7 +15,7 @@ const style = (width: number) => `[data-web-preview]{width:${width}px!important}
 /** A phone's window for the widths of phones, a computer's for the others: a preview's page may ask which it is on. */
 const windowFor = (width: number) => width < 400 ? { ...devices['iPhone 13'], defaultBrowserType: undefined } : { viewport: { width: 1440, height: 1000 } };
 
-async function measurePage(page: Page, url: string): Promise<{ id: string; height: number; room: number; frame: [number, number] }[]> {
+async function measurePage(page: Page, url: string, answers: number): Promise<{ id: string; height: number; room: number; frame: [number, number] }[]> {
   await page.goto(url, { waitUntil: 'load' });
   const end = Date.now() + 60_000;
   let last = '', since = Date.now();
@@ -30,15 +30,16 @@ async function measurePage(page: Page, url: string): Promise<{ id: string; heigh
     });
     const key = JSON.stringify(now.rows);
     if (!now.done || key !== last) { last = key; since = Date.now(); }
-    // Its page has run, what it reported is shown, and nothing has changed for over a second (a page may fetch or wait first).
-    else if (Date.now() - since > 1200) return now.rows;
+    // Its page has run, what it reported is shown, and nothing has changed for over a second after the slowest answer of its
+    // pretend server could be there (a page may wait for it before it shows anything).
+    else if (Date.now() - since > 1200 + answers) return now.rows;
     if (Date.now() > end) throw new Error(`${url}：一分鐘後預覽還沒有載入完成，或高度還在變。`);
     await page.waitForTimeout(100);
   }
 }
 
-/** Measures `lessons` at `widths` in both engines, `workers` pages at a time. `drawn` says which previews have chosen widths. */
-export async function measure({ base, lessons, widths = PREVIEW_WIDTHS, drawn, workers = 5, log }: { base: string; lessons: { id: string; path: string }[]; widths?: readonly number[]; drawn: (id: string) => boolean; workers?: number; log: (line: string) => void }): Promise<Measured[]> {
+/** `answers`: how long the slowest answer of the lesson's pretend servers takes (ms). Measures `lessons` at `widths` in both engines, `workers` pages at a time. `drawn` says which previews have chosen widths. */
+export async function measure({ base, lessons, widths = PREVIEW_WIDTHS, drawn, workers = 5, log }: { base: string; lessons: { id: string; path: string; answers: number }[]; widths?: readonly number[]; drawn: (id: string) => boolean; workers?: number; log: (line: string) => void }): Promise<Measured[]> {
   const out: Measured[] = [];
   for (const engine of Object.keys(ENGINES) as Engine[]) {
     const browser: Browser = await ENGINES[engine].launch();
@@ -52,7 +53,7 @@ export async function measure({ base, lessons, widths = PREVIEW_WIDTHS, drawn, w
             const put = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.append(s); };
             if (document.documentElement) put(); else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); put(); } }).observe(document, { childList: true });
           }, style(width));
-          for (let l = queue.shift(); l; l = queue.shift()) for (const r of await measurePage(page, base + l.path))
+          for (let l = queue.shift(); l; l = queue.shift()) for (const r of await measurePage(page, base + l.path, l.answers))
             out.push(drawn(r.id) ? { id: r.id, engine, width, height: Math.ceil(r.height - r.room), drawn: r.frame } : { id: r.id, engine, width, height: Math.ceil(r.height) });
           await context.close();
         }));

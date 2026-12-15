@@ -1,9 +1,11 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
+import type { LessonId } from '@/content/curriculum/schema';
+import type { WebLessonContent } from '@/lib/webcode/lesson';
 import { PREVIEW_WIDTHS, previewPlace, type PreviewHeight } from '@/lib/webcode/preview-heights';
 import { combine, engineDifferences, heightsText } from '../scripts/preview-heights/combine';
-import { changedLessons, DRAWING_FILES, heightAt, NOT_DRAWN, plainCode, previewMark, previewsOf, QUICK_LOOK, sharedMark, staleMessage } from '../scripts/preview-heights/marks';
+import { changedLessons, DRAWING_FILES, heightAt, NOT_DRAWN, plainCode, previewMark, previewsOf, QUICK_LOOK, sharedMark, slowestAnswer, staleMessage } from '../scripts/preview-heights/marks';
 
 /*
  * CLICK-LOST-B (2026-12-15): a web-code preview is as tall from the start as it will be once its page has run, so nothing
@@ -165,5 +167,17 @@ describe('the heights from what was measured', () => {
     expect([first - 40, first, second - 0.1, second, 900].map(w => heightAt({ heights: [310, 290] }, w))).toEqual([310, 310, 310, 290, 290]);
     expect(heightAt({ heights: [60], drawn: [400, 798] }, 400)).toBe(260);
     expect(heightAt({ heights: [60], drawn: [400, 798] }, 1000)).toBe(460);
+  });
+});
+
+describe('when a preview is measured', () => {
+  const of = (id: string) => slowestAnswer(curriculum.contents[id as LessonId]!.webCode!);
+  it('only after its pretend server has had the time to answer: an answer, or the pieces of a stream, however late', () => {
+    // FE11: the page waits for the recommendations before it shows anything (WEBKIT-PREVIEW: it was measured without them).
+    expect(of('FE11')).toBe(1500);
+    expect(of('FE14')).toBe(3000);
+    expect(of('WEB03')).toBe(0);
+    const page = (api: unknown[]) => ({ examples: [{ id: 'a', setup: { api } }], exercises: [] }) as unknown as WebLessonContent;
+    expect(slowestAnswer(page([{ path: '/a', delay: 40 }, { path: '/b', responses: [{ body: 1 }, { stream: [{ text: 'x', delay: 200 }, { text: 'y' }] }] }]))).toBe(300);
   });
 });

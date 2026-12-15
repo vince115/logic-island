@@ -32,7 +32,8 @@ const SOURCE = String.raw`(function () {
 
   var lines = [], navigations = [], submissions = [], pending = 0, ready = false;
   var SCRIPT_AT = __LI_SCRIPT_AT__, SCRIPT_LINES = __LI_SCRIPT_LINES__;
-  var realSetTimeout = window.setTimeout.bind(window), realFrame = window.requestAnimationFrame.bind(window);
+  // realNow: what stops a page (the loops' budget, a test's time) goes by the real time; a page may put a Date.now of its own there.
+  var realNow = Date.now, realSetTimeout = window.setTimeout.bind(window), realFrame = window.requestAnimationFrame.bind(window);
 
   // FIX-FOCUS: while the learner is not in this frame, the focus the page moves stays in it (focus-frame.ts).
   __LI_WIDEN__
@@ -435,7 +436,7 @@ const SOURCE = String.raw`(function () {
   var loopCalls = 0, loopStart = 0;
   Object.defineProperty(window, '__LI_GUARD__', { value: function () {
     if (++loopCalls % 100) return true;
-    var now = Date.now();
+    var now = realNow();
     if (!loopStart) { loopStart = now; realSetTimeout(function () { loopStart = 0; loopCalls = 0; }, 0); return true; }
     if (now - loopStart > __LI_BUDGET__) throw new Error('__LI_LOOP_MESSAGE__');
     return true;
