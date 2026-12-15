@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { curriculum } from '@/content/curriculum';
 import { examplesOf, partsOf, shapeOfRows, type TrainingExplorer } from '@/lib/ml/learn';
-import { drawNet, train } from '@/lib/ml/train';
+import { afterBatch, atStart, byKept, normalized, type NormWay } from '@/lib/ml/norm';
+import { optimize, OPTIMIZERS, type OptimizerSpec } from '@/lib/ml/optimize';
+import type { SurfaceSpec } from '@/lib/ml/surface';
+import { drawKept, drawNet, droppedGradient, meanGradient, train } from '@/lib/ml/train';
+import { mulberry32 } from '@/lib/llm/prng';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, lockedVersions, OTHER_TORCH_PROCESSOR, runPythonProgram } from './support/python-environment';
+import { PythonFork, startFaults } from './support/python-fork';
 import { PYTHON_ZEROS } from './support/python-zeros';
 import { runProcess } from './support/run-program';
 
@@ -22,17 +27,23 @@ import { runProcess } from './support/run-program';
 const python = process.env.LOGIC_ISLAND_DEEP_PYTHON || undefined;
 const deep = it.skipIf(!python && !process.env.CI);
 const folder = join(__dirname, '../python/environments/deep');
-/** An interpreter starts and imports torch on every run; a training of a hundred steps takes well under a second. */
+/** A training of a hundred steps takes well under a second; the first run also waits for torch to be imported. */
 const PROGRAM_MS = 30_000;
 /** Every program: one thread, deterministic algorithms, as a lesson's program will be told. */
 const PRELUDE = 'import torch\ntorch.set_num_threads(1)\ntorch.use_deterministic_algorithms(True)\n';
-const run = (code: string) => {
-  if (!python) throw new Error('LOGIC_ISLAND_DEEP_PYTHON is not set: the deep environment is not installed');
-  return runPythonProgram(PRELUDE + code, { python });
+/** DL-4b: importing torch was most of this job's time, so it is imported twice, once for each processor, and every program is a fork. */
+const OTHER = { seed: '1', env: OTHER_TORCH_PROCESSOR };
+let here: PythonFork | undefined, other: PythonFork | undefined;
+beforeAll(() => { if (python) { here = new PythonFork(python, ['torch']); other = new PythonFork(python, ['torch'], OTHER); } });
+afterAll(async () => { await here?.close(); await other?.close(); });
+const installed = (fork: PythonFork | undefined) => {
+  if (!fork) throw new Error('LOGIC_ISLAND_DEEP_PYTHON is not set: the deep environment is not installed');
+  return fork;
 };
+const run = (code: string) => installed(here).run(PRELUDE + code);
 
 describe('the installed deep environment', () => {
-  deep('is the locked one, and nothing else', () => {
+  deep('is the locked one, and nothing else', async () => {
     expect(python, 'LOGIC_ISLAND_DEEP_PYTHON').toBeTruthy();
     const said = JSON.parse(runProcess(python!, ['-c', 'import importlib.metadata as m, json, platform; print(json.dumps({"python": platform.python_version(), "packages": {d.metadata["Name"].lower(): d.version for d in m.distributions()}}))']).stdout) as { python: string; packages: Record<string, string> };
     const locked = new Map([...lockedVersions(readFileSync(join(folder, 'torch.txt'), 'utf8')), ...lockedVersions(readFileSync(join(folder, 'requirements.txt'), 'utf8'))]);
@@ -43,14 +54,14 @@ describe('the installed deep environment', () => {
       .toEqual(Object.fromEntries([...locked].map(([name, version]) => [named(name), version])));
     expect(said.python).toBe(readFileSync(join(folder, '.python-version'), 'utf8').trim());
   }, PROGRAM_MS);
-  deep('is PyTorch for the processor alone: no CUDA built in, none found', () => {
-    expect(run('print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.backends.mps.is_available())')).toBe('2.15.0+cpu None False False\n');
+  deep('is PyTorch for the processor alone: no CUDA built in, none found', async () => {
+    expect(await run('print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.backends.mps.is_available())')).toBe('2.15.0+cpu None False False\n');
   }, PROGRAM_MS);
 });
 
 describe('tensors', () => {
-  deep('broadcast, multiply and reduce exactly as by hand and as NumPy does', () => {
-    expect(run(`import numpy as np
+  deep('broadcast, multiply and reduce exactly as by hand and as NumPy does', async () => {
+    expect(await run(`import numpy as np
 a = torch.tensor([[1., 2., 3.], [4., 5., 6.]], dtype=torch.float64)
 b = torch.tensor([10., 20., 30.], dtype=torch.float64)
 s = a + b
@@ -96,8 +107,8 @@ const GRADIENT_CHECK = `def worst_error():
 `;
 
 describe('autograd', () => {
-  deep('every parameter\'s gradient agrees with a central difference, and a second backward() adds the same again', () => {
-    expect(run(`${NETWORK}${GRADIENT_CHECK}
+  deep('every parameter\'s gradient agrees with a central difference, and a second backward() adds the same again', async () => {
+    expect(await run(`${NETWORK}${GRADIENT_CHECK}
 net.zero_grad(); loss_of().backward()
 assert worst_error() < 1e-7, worst_error()
 first = [p.grad.clone() for p in net.parameters()]
@@ -107,8 +118,8 @@ assert all(torch.equal(p.grad, 2 * g) for p, g in zip(net.parameters(), first))
 print("gradients agree")
 `)).toBe('gradients agree\n');
   }, PROGRAM_MS);
-  deep('the check catches a missing zero_grad() and a missing backward()', () => {
-    expect(run(`${NETWORK}${GRADIENT_CHECK}
+  deep('the check catches a missing zero_grad() and a missing backward()', async () => {
+    expect(await run(`${NETWORK}${GRADIENT_CHECK}
 net.zero_grad(); loss_of().backward(); loss_of().backward()
 print("without zero_grad", "caught" if worst_error() > 1e-3 else "missed")
 net.zero_grad(set_to_none=True)
@@ -149,16 +160,16 @@ right = int(((x @ w + c > 0) == (y == 1)).sum())
 `;
 
 describe('a short training', () => {
-  deep('prints what the lesson would say, word for word', () => {
-    expect(run(`${TRAINING(7)}
+  deep('prints what the lesson would say, word for word', async () => {
+    expect(await run(`${TRAINING(7)}
 for step in (0, 10, 100):
     print(f"step {step:3d} loss {losses[step]:.3f}")
 print(f"accuracy {right}/100")
 print(f"w = [{w[0].item():.2f}, {w[1].item():.2f}], c = {c.item():.2f}")
 `)).toBe('step   0 loss 0.693\nstep  10 loss 0.034\nstep 100 loss 0.005\naccuracy 100/100\nw = [1.69, 1.61], c = 0.11\n');
   }, PROGRAM_MS);
-  deep.each([0, 1, 2, 3, 4])('from seed %i: the loss falls, every point is classed right, and the same seed gives the same weights', seed => {
-    expect(run(`${TRAINING(seed)}
+  deep.each([0, 1, 2, 3, 4])('from seed %i: the loss falls, every point is classed right, and the same seed gives the same weights', async seed => {
+    expect(await run(`${TRAINING(seed)}
 assert abs(losses[0] - np.log(2)) < 1e-12, losses[0]
 assert all(later <= earlier for earlier, later in zip(losses, losses[1:])), "the loss went up"
 assert losses[100] < 0.05 * losses[0], losses[100]
@@ -169,8 +180,8 @@ assert torch.equal(w, first[0]) and torch.equal(c, first[1])
 print("ok")
 `)).toBe('ok\n');
   }, PROGRAM_MS);
-  deep('catches the mistakes: labels that mean nothing are not learned, and a step the wrong way makes the loss climb', () => {
-    expect(run(`${TRAINING(0, { shuffle: true })}
+  deep('catches the mistakes: labels that mean nothing are not learned, and a step the wrong way makes the loss climb', async () => {
+    expect(await run(`${TRAINING(0, { shuffle: true })}
 print("shuffled", "caught" if right < 75 else f"missed {right}")
 ${TRAINING(0, { sign: -1 }).replace('import numpy as np\n', '')}
 print("wrong sign", "caught" if losses[100] > losses[0] else "missed")
@@ -206,19 +217,220 @@ for k in range(61):
     loss.backward(); sgd.step()
 print("agree" if agree else "differ")
 `);
-  deep('has the losses torch finds, pass by pass, for the rows it learns from and those kept back', () => { expect(compared('sgd.zero_grad()')).toBe('agree\n'); }, PROGRAM_MS);
-  deep('is told from a training that forgets to clear its gradients', () => { expect(compared('pass')).toBe('differ\n'); }, PROGRAM_MS);
+  deep('has the losses torch finds, pass by pass, for the rows it learns from and those kept back', async () => { expect(await compared('sgd.zero_grad()')).toBe('agree\n'); }, PROGRAM_MS);
+  deep('is told from a training that forgets to clear its gradients', async () => { expect(await compared('pass')).toBe('differ\n'); }, PROGRAM_MS);
+});
+
+/**
+ * DL4A section 3, for DL12: a weight decay as torch.optim.SGD adds it, the gradient with given neurons switched off (the
+ * masks are the page's: torch draws its own from another generator), and the two normalizations, what batch
+ * normalization keeps included. One program for all of it; every line that has a slip must differ.
+ */
+describe('the page\'s regularization', () => {
+  const x = curriculum.contents.DL09!.ml!.explorers.find(e => e.id === 'dl09-x-few') as TrainingExplorer, rows = examplesOf(curriculum.contents.DL09!.ml!.datasets.find(d => d.id === x.dataset)!, x).slice(0, 30), start = drawNet(shapeOfRows(['a', 'b'], [8], 'tanh'), 'xavier', 1);
+  const spec = { rate: 0.3, batch: rows.length, epochs: 60, seed: 1 }, next = mulberry32(5), kept = rows.map(() => drawKept(start, 0.4, next)), flat = (g: ReturnType<typeof meanGradient>) => g.weights.flatMap((l, k) => [...l.flat(), ...g.bias[k]]);
+  const tables = [0, 1, 2].map(() => Array.from({ length: 5 }, () => Array.from({ length: 3 }, (_, j) => (next() - 0.4) * 10 ** j)));
+  const told = { start: start.layers.map(l => [l.weights, l.bias]), data: rows, kept: kept.map(k => k[0]), decayed: train(start, rows, 'entropy', { ...spec, decay: 0.02 }).losses, plain: train(start, rows, 'entropy', spec).losses, dropped: flat(droppedGradient(start, rows, 'entropy', 0.4, kept)), whole: flat(meanGradient(start, rows, 'entropy')),
+    tables, ...Object.fromEntries((['columns', 'rows'] as NormWay[]).map(way => [way, normalized(tables[0], way, 1.5, -0.5).out])), keeps: tables.reduce(afterBatch, atStart(3)).flatMap(s => [s.mean, s.variance]), later: byKept(tables[0][0], tables.reduce(afterBatch, atStart(3))) };
+  deep('is torch\'s: weight decay, dropout by the same masks, batch norm and layer norm; and each slip is told', async () => {
+    expect(await run(`import json
+page = json.loads(${JSON.stringify(JSON.stringify(told))})
+same = lambda a, b: len(a) == len(b) and all(abs(p - q) <= 1e-12 + 1e-12 * max(abs(p), abs(q)) for p, q in zip(a, b))
+f64 = lambda v: torch.tensor(v, dtype=torch.float64)
+X, y, loss_of = f64([r["x"] for r in page["data"]]), f64([r["t"] for r in page["data"]]), torch.nn.BCEWithLogitsLoss()
+def network():
+    net = torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.Tanh(), torch.nn.Linear(8, 1)).double()
+    with torch.no_grad():
+        for layer, (weights, bias) in zip([net[0], net[2]], page["start"]):
+            layer.weight.copy_(f64(weights)); layer.bias.copy_(f64(bias))
+    return net
+net = network()
+sgd, losses = torch.optim.SGD(net.parameters(), lr=0.3, weight_decay=0.02), []
+for k in range(61):
+    loss = loss_of(net(X), y)
+    losses.append(loss.item())
+    sgd.zero_grad(); loss.backward(); sgd.step()
+print("decay", same(losses, page["decayed"]), same(losses, page["plain"]))
+net = network()
+mask = f64([[1.0 if k else 0.0 for k in row] for row in page["kept"]])
+loss_of(net[2](net[1](net[0](X)) * mask / (1 - 0.4)), y).backward()
+gradient = [v for p in net.parameters() for v in p.grad.reshape(-1).tolist()]
+print("dropout", same(gradient, page["dropped"]), same(gradient, page["whole"]))
+def scaled(layer):
+    with torch.no_grad():
+        layer.weight.copy_(f64([1.5] * 3)); layer.bias.copy_(f64([-0.5] * 3))
+    return layer
+rows = f64(page["tables"][0])
+for name, layer, other in [("columns", torch.nn.BatchNorm1d(3), "rows"), ("rows", torch.nn.LayerNorm(3), "columns")]:
+    out = [v for row in scaled(layer.double())(rows).tolist() for v in row]
+    print(name, same(out, sum(page[name], [])), same(out, sum(page[other], [])))
+layer = torch.nn.BatchNorm1d(3).double()
+for batch in page["tables"]:
+    layer(f64(batch))
+keeps = [v for pair in zip(layer.running_mean.tolist(), layer.running_var.tolist()) for v in pair]
+layer.eval()
+print("kept", same(keeps, page["keeps"]), same(layer(rows[:1]).tolist()[0], page["later"]))
+`)).toBe('decay True False\ndropout True False\ncolumns True False\nrows True False\nkept True True\n');
+  }, PROGRAM_MS);
+});
+
+/**
+ * DL4A section 3: the page's optimizers and schedules over a long valley, step by step, against torch.optim and
+ * torch.optim.lr_scheduler in float64. Near the bottom the numbers go to 0, so the tolerance has an absolute part; the
+ * trial's largest difference was 5e-15 in 60 steps. A slip is a wrong formula the comparison has to tell.
+ */
+describe('the page\'s optimizers', () => {
+  const valley: SurfaceSpec = { terms: [{ c: 0.2, i: 2 }, { c: 5, i: 0, j: 2 }], axes: [{ name: 'a', min: -10, max: 10 }, { name: 'b', min: -3, max: 3 }] }, start = [-8, 2], STEPS = 60;
+  // One program for every case: to import torch takes longer than all the steps.
+  const compared = async (cases: { torch: OptimizerSpec; page: OptimizerSpec }[]) => (await run(`import json
+from torch.optim.lr_scheduler import CosineAnnealingLR, LinearLR
+cases = json.loads(${JSON.stringify(JSON.stringify(cases.map(c => ({ ...c.torch, path: optimize(valley, start, c.page, STEPS).map(p => p.at) }))))})
+make = {"sgd": torch.optim.SGD, "momentum": lambda w, **k: torch.optim.SGD(w, momentum=0.9, **k), "rmsprop": torch.optim.RMSprop, "adam": torch.optim.Adam, "adamw": torch.optim.AdamW}
+same = lambda a, b: abs(a - b) <= 1e-12 + 1e-12 * max(abs(a), abs(b))
+for o in cases:
+    w = torch.tensor(${JSON.stringify(start)}, dtype=torch.float64, requires_grad=True)
+    optimizer, plan = make[o["kind"]]([w], lr=o["rate"], weight_decay=o.get("decay", 0)), o.get("schedule", {})
+    up, rise, fall = plan.get("warmup", 0), None, None
+    if up:
+        rise = LinearLR(optimizer, start_factor=1 / up, total_iters=up - 1)
+    agree = len(o["path"]) == ${STEPS + 1}
+    for t, at in enumerate(o["path"][1:], start=1):
+        if plan.get("kind") == "cosine" and t == up + 1:
+            fall = CosineAnnealingLR(optimizer, T_max=plan["total"] - up)
+        loss = 0.2 * w[0] ** 2 + 5 * w[1] ** 2
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+        if fall:
+            fall.step()
+        elif rise and t < up:
+            rise.step()
+        agree = agree and all(same(a, b) for a, b in zip(w.tolist(), at))
+    print("agree" if agree else "differ")
+`)).trimEnd().split('\n');
+  const alike = (specs: OptimizerSpec[]) => specs.map(o => ({ torch: o, page: o }));
+  deep('are at every step where torch goes: five optimizers, with and without a weight decay, and three schedules', async () => {
+    const cases = alike([...OPTIMIZERS.map(kind => ({ kind, rate: 0.1 })), ...OPTIMIZERS.map(kind => ({ kind, rate: 0.05, decay: 0.1 })),
+      { kind: 'sgd', rate: 0.1, schedule: { kind: 'warmup', warmup: 10 } }, { kind: 'adam', rate: 0.3, schedule: { kind: 'cosine', warmup: 0, total: STEPS } }, { kind: 'adamw', rate: 0.3, decay: 0.05, schedule: { kind: 'cosine', warmup: 10, total: STEPS } }]);
+    expect(await compared(cases)).toEqual(cases.map(() => 'agree'));
+  }, PROGRAM_MS);
+  deep('are told apart when a formula is another one: L2 for a decoupled decay, a schedule for none, RMSProp for Adam', async () => {
+    expect(await compared([{ torch: { kind: 'adamw', rate: 0.05, decay: 0.1 }, page: { kind: 'adam', rate: 0.05, decay: 0.1 } }, { torch: { kind: 'sgd', rate: 0.1 }, page: { kind: 'sgd', rate: 0.1, schedule: { kind: 'warmup', warmup: 2 } } },
+      { torch: { kind: 'adam', rate: 0.1 }, page: { kind: 'rmsprop', rate: 0.1 } }])).toEqual(['differ', 'differ', 'differ']);
+  }, PROGRAM_MS);
 });
 
 describe('the lessons\' programs', () => {
   const programs = environmentPrograms('deep');
   it('there are some', () => { expect(programs.length).toBeGreaterThan(0); });
-  for (const p of programs) deep(`${p.at}: the printed output, the checks, the same under two hash seeds and on another processor`, () => {
-    if (!python) throw new Error('LOGIC_ISLAND_DEEP_PYTHON is not set: the deep environment is not installed');
+  // The interpreter they are forked from has imported torch and done nothing with it: no number drawn, no thread started, no mode set.
+  deep('start from the state torch has when it has just been imported', async () => {
+    const state = 'import torch\nprint(torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), torch.get_default_dtype())\ntorch.manual_seed(0)\nprint(torch.initial_seed(), torch.get_rng_state().sum().item(), torch.rand(3).tolist())';
+    expect(await installed(here).run(state)).toBe(runPythonProgram(state, { python: python! }));
+    expect(await installed(other).run(state)).toBe(runPythonProgram(state, { python: python!, ...OTHER }));
+  }, 60_000);
+  // Without a seed torch and NumPy start from another one in every Python, and so must every fork: a program that forgot its seed may not look repeatable.
+  deep.each([['torch', 'import torch\nprint(torch.rand(3).tolist())'], ['NumPy', 'import numpy as np\nprint(np.random.rand(3).tolist())']])('draw other numbers every time when they set no seed: %s', async (_, unseeded) => {
+    const alone = () => runPythonProgram(unseeded, { python: python! }), ran = [alone(), alone()];
+    for (const fork of [here, other]) for (let i = 0; i < 2; i++) ran.push(await installed(fork).run(unseeded));
+    expect(new Set(ran).size).toBe(ran.length);
+  }, 60_000);
+  // Not by what they print: the states themselves, read before the program's first line, and again by the program.
+  deep('take a new start for all three generators before the program runs: not the interpreter\'s, not an earlier program\'s', async () => {
+    const look = `import hashlib, random, numpy as np, torch
+name, keys, *rest = np.random.get_state()
+for state in (random.getstate(), (name, keys.tolist(), rest), (torch.initial_seed(), torch.get_rng_state().tolist())):
+    print(hashlib.sha256(repr(state).encode()).hexdigest())
+`, use = 'import random, numpy as np, torch\nrandom.seed(5); np.random.seed(5); torch.manual_seed(5)\nrandom.random(); np.random.rand(9); torch.rand(9)\n';
+    for (const fork of [here, other]) {
+      const { starts } = installed(fork), from = starts.length, seen = [await installed(fork).run(look), (await installed(fork).run(use), await installed(fork).run(look))];
+      const [first, seeded, next] = starts.slice(from);
+      for (const [i, s] of [first, next].entries()) {
+        const [python_, numpy, torch] = seen[i].trimEnd().split('\n');
+        // NumPy's generator may not be imported yet: then it takes its start inside the program.
+        expect([s.program.random, s.program['numpy.random'] ?? numpy, s.program.torch]).toEqual([python_, numpy, torch]);
+      }
+      expect(new Set([first, seeded, next].flatMap(s => [s.program.torch, s.program.random])).size).toBe(6);
+      // The interpreter itself never moves, whatever its programs draw.
+      expect(new Set(starts.map(s => JSON.stringify(s.parent))).size).toBe(1);
+      for (const [k, s] of starts.entries()) expect(startFaults(s, starts.slice(0, k))).toEqual([]);
+    }
+  }, 60_000);
+  // At the very start of a seed of its own. The positions are those of a Python that has just started (measured: NumPy's is
+  // 624 only after a seed that was given, 623 after one it took itself); one number drawn moves either of them.
+  deep('start where nothing has been drawn, as a Python that has just started, after a program that set seeds and drew', async () => {
+    const digests = 'print(*(hashlib.sha256(repr(s).encode()).hexdigest() for s in (random.getstate(), [np.random.get_state()[1].tolist(), np.random.get_state()[2]], torch.get_rng_state().tolist())))\n', imports = 'import hashlib, random, numpy as np, torch\n';
+    const look = `${imports}print(torch.equal(torch.get_rng_state(), torch.Generator().manual_seed(torch.initial_seed()).get_state()), np.random.get_state()[2], random.getstate()[1][-1])
+print(torch.initial_seed())\n${digests}`;
+    const use = (seed: number) => `${imports}random.seed(${seed}); np.random.seed(${seed}); torch.manual_seed(${seed})\n${digests}random.random(); np.random.rand(); torch.rand(1)\n${look.slice(imports.length)}`;
+    expect(runPythonProgram(look, { python: python! }).split('\n')[0]).toBe('True 623 624');
+    for (const fork of [here, other]) {
+      const before = [await installed(fork).run(use(5)), await installed(fork).run(use(6))].map(o => o.trimEnd().split('\n'));
+      // The same look tells a generator that has drawn.
+      for (const [, drawn] of before) expect(drawn).toBe('False 2 2');
+      const [fresh, seed, digest] = (await installed(fork).run(look)).split('\n');
+      expect(fresh).toBe('True 623 624'); expect(['5', '6']).not.toContain(seed);
+      const left = before.flatMap(([start, , , end]) => [...start.split(' '), ...end.split(' ')]);
+      for (const d of digest.split(' ')) expect(left).not.toContain(d);
+    }
+  }, 60_000);
+  const SETTINGS = `import decimal, random, numpy as np, torch
+print(torch.get_default_dtype(), torch.get_num_threads(), torch.are_deterministic_algorithms_enabled(), torch.is_grad_enabled(), torch.is_inference_mode_enabled(), torch.is_anomaly_enabled(), hasattr(torch, "left"))
+print(np.geterr(), np.get_printoptions()["precision"], decimal.getcontext().prec, torch.nn.Linear(1, 1).training)
+`;
+  deep('read the settings a program started by itself reads, whatever the one before changed or drew', async () => {
+    const alone = runPythonProgram(SETTINGS, { python: python! });
+    expect(await installed(here).run(SETTINGS)).toBe(alone);
+    const changed = await installed(here).run(`import decimal, random, numpy as np, torch
+random.seed(5); np.random.seed(5); torch.manual_seed(5)
+random.random(); np.random.rand(9); torch.rand(9)
+torch.set_default_dtype(torch.float64); torch.set_num_threads(2); torch.use_deterministic_algorithms(True); torch.set_grad_enabled(False); torch.set_anomaly_enabled(True)
+np.seterr(all="raise"); np.set_printoptions(precision=2); decimal.getcontext().prec = 5; torch.left = 1
+${SETTINGS}`);
+    for (const [i, line] of changed.trimEnd().split('\n').entries()) expect(line).not.toBe(alone.split('\n')[i]);
+    expect(await installed(here).run(SETTINGS)).toBe(alone);
+    expect(await installed(other).run(SETTINGS)).toBe(runPythonProgram(SETTINGS, { python: python!, ...OTHER }));
+  }, 60_000);
+  deep('print the same from the same seeds: in this order, in the opposite one, after one that sets none, and started by themselves', async () => {
+    const seeded = [1, 2, 3].map(seed => `import random, numpy as np, torch
+random.seed(${seed}); np.random.seed(${seed}); torch.manual_seed(${seed})
+print([random.random() for _ in range(3)], random.sample(range(9), 9))
+print(np.random.rand(3).tolist(), np.random.permutation(9).tolist())
+print(torch.rand(3).tolist(), torch.randperm(9).tolist(), torch.initial_seed())
+`), none = 'import random, numpy as np, torch\nrandom.random(); np.random.rand(9); torch.rand(9)\n';
+    const alone = seeded.map(code => runPythonProgram(code, { python: python! }));
+    expect(new Set(alone).size).toBe(3);
+    const inOrder = [], opposite = [];
+    for (const code of seeded) inOrder.push(await installed(here).run(code));
+    for (const code of [...seeded].reverse()) { await installed(here).run(none); opposite.unshift(await installed(here).run(code)); }
+    expect(inOrder).toEqual(alone); expect(opposite).toEqual(alone);
+  }, 60_000);
+  deep('leave no model, optimizer or name of theirs for the next', async () => {
+    const look = `import gc, sys, torch
+count = lambda kind: sum(issubclass(type(o), kind) for o in gc.get_objects())
+print([n for n in ("model", "optimizer", "best", "evaluate") if n in globals()], count(torch.nn.Module), count(torch.optim.Optimizer), count(torch.Tensor), len(sys.modules))
+`, before = await installed(here).run(look), { code } = programs.find(p => p.at === 'DL09 dl09-e-full')!;
+    const during = await installed(here).run(`${code}\n${look}`.replace('print([n for', 'print("seen", [n for'));
+    const [, names, ...counts] = /seen (\[.*\]) (\d+) (\d+)/.exec(during)!, [, none, ...fresh] = /^(\[.*\]) (\d+) (\d+)/.exec(before)!;
+    expect([names, none]).toEqual(["['model', 'optimizer', 'best', 'evaluate']", '[]']);
+    for (const [i, n] of counts.entries()) expect(Number(n)).toBeGreaterThan(Number(fresh[i]));
+    expect(await installed(here).run(look)).toBe(before);
+  }, 60_000);
+  // The tests below run them in the lessons' order; here the last comes first.
+  deep('print the same in the opposite order', async () => {
+    for (const p of programs.filter(p => p.example).reverse()) expect((await installed(here).run(p.code, { stdin: p.runs[0].input })).trimEnd(), p.at).toBe(p.runs[0].output!.trimEnd());
+  }, 60_000);
+  // The fork may save time and nothing else. This one trains, draws its batches at random and prints three decimals.
+  deep('print the same when they are started by themselves, as a learner starts them', async () => {
+    const { code } = programs.find(p => p.at === 'DL09 dl09-e-full')!;
+    expect(await installed(here).run(code)).toBe(runPythonProgram(code, { python: python! }));
+    expect(await installed(other).run(code)).toBe(runPythonProgram(code, { python: python!, ...OTHER }));
+  }, 60_000);
+  for (const p of programs) deep(`${p.at}: the printed output, the checks, the same under two hash seeds and on another processor`, async () => {
     for (const [i, { input, output }] of p.runs.entries()) {
-      const first = runPythonProgram(p.code, { python, stdin: input, checks: PYTHON_CHECKS[p.at], zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) });
+      const first = await installed(here).run(p.code, { stdin: input, checks: PYTHON_CHECKS[p.at], zeros: Object.keys(PYTHON_ZEROS[p.at] ?? {}) });
       if (output !== undefined) expect(first.trimEnd(), input).toBe(output.trimEnd());
-      if (i === 0) expect(runPythonProgram(p.code, { python, stdin: input, seed: '1', env: OTHER_TORCH_PROCESSOR }), input).toBe(first);
+      if (i === 0) expect(await installed(other).run(p.code, { stdin: input }), input).toBe(first);
     }
   }, 60_000);
 });

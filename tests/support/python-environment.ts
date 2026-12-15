@@ -34,19 +34,23 @@ export const OTHER_TORCH_PROCESSOR = { ...OTHER_PROCESSOR, ATEN_CPU_CAPABILITY: 
 const DRIVER = 'import runpy, sys\nscope = runpy.run_path(sys.argv[1], run_name="__main__")\nif len(sys.argv) > 2:\n    exec(compile(open(sys.argv[2], encoding="utf-8").read(), "checks.py", "exec"), scope)\n';
 /** `zeros`: run under the probe, with the expressions that may print a 0. `env`: variables to add. */
 export interface PythonRun { stdin?: string; seed?: string; checks?: string; zeros?: readonly string[]; env?: Record<string, string>; python: string }
+/** One thread (so that sums come out the same everywhere), and UTF-8 whatever the machine's language. */
+export const PROGRAM_ENVIRONMENT = { PYTHONUTF8: '1', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' };
+/** Writes the program into its folder; what Python is given to run it: under the probe when `zeros` is there. */
+export function programArguments(dir: string, code: string, { checks, zeros }: Pick<PythonRun, 'checks' | 'zeros'>): string[] {
+  writeFileSync(join(dir, 'driver.py'), DRIVER);
+  writeFileSync(join(dir, 'main.py'), code);
+  if (checks) writeFileSync(join(dir, 'checks.py'), checks);
+  return [...zeros ? [PROBE, join(dir, 'main.py'), JSON.stringify(zeros)] : [join(dir, 'driver.py'), join(dir, 'main.py')], ...checks ? [join(dir, 'checks.py')] : []];
+}
 /**
- * One program, in a folder of its own, on one thread (so that sums come out the same everywhere). Every warning is an
- * error: a lesson teaches nothing deprecated, and no model that failed to converge.
+ * One program, in a folder of its own. Every warning is an error: a lesson teaches nothing deprecated, and no model that
+ * failed to converge. support/python-fork.ts does the same for many programs that import the same slow packages.
  */
 export function runPythonProgram(code: string, { stdin = '', seed = '0', checks, zeros, env, python }: PythonRun): string {
   const dir = mkdtempSync(join(tmpdir(), 'logic-island-py-env-'));
   try {
-    writeFileSync(join(dir, 'driver.py'), DRIVER);
-    writeFileSync(join(dir, 'main.py'), code);
-    if (checks) writeFileSync(join(dir, 'checks.py'), checks);
-    const driver = zeros ? [PROBE, join(dir, 'main.py'), JSON.stringify(zeros)] : [join(dir, 'driver.py'), join(dir, 'main.py')];
-    return runProcess(python, ['-W', 'error', ...driver, ...checks ? [join(dir, 'checks.py')] : []], stdin, PROGRAM_TIMEOUT_MS,
-      { PYTHONHASHSEED: seed, PYTHONUTF8: '1', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1', ...env }).stdout;
+    return runProcess(python, ['-W', 'error', ...programArguments(dir, code, { checks, zeros })], stdin, PROGRAM_TIMEOUT_MS, { PYTHONHASHSEED: seed, ...PROGRAM_ENVIRONMENT, ...env }).stdout;
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 

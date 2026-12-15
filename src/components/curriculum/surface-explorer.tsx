@@ -7,6 +7,7 @@ import { columnOf, type MlDataset } from '@/lib/ml/data';
 import { OUTCOME_NAMES, RATE_STEPS, type SurfaceExplorer, type SurfaceView } from '@/lib/ml/deep';
 import { leastSquares } from '@/lib/ml/linalg';
 import { lineError } from '@/lib/ml/regression';
+import { optimize, OPTIMIZER_NAMES, shareAt, type OptimizedStep, type Optimizer } from '@/lib/ml/optimize';
 import { pairsOf } from '@/lib/ml/stats';
 import { log10 } from '@/lib/ml/strict';
 import { batchWalk, gradientAt, lossAt, MAX_DESCENT, outcomeOf, updatesPerEpoch, walk, type SurfaceSpec, type SurfaceStep } from '@/lib/ml/surface';
@@ -19,14 +20,14 @@ import styles from './ml-explorer.module.css';
  * ENG-DL1 (DE2, docs/curriculum/DL1A_NETWORK_SURFACE_ENGINE.md): gradient descent on a loss that can be drawn, and on the
  * rows of a dataset a batch at a time. Every number is worked out here by src/lib/ml/surface.ts.
  */
-const VIEW_LABEL: Record<SurfaceView, string> = { slope: '一點的斜率', path: '一步一步走', rates: '比較學習率', batches: '比較批次大小', table: '資料表' };
+const VIEW_LABEL: Record<SurfaceView, string> = { slope: '一點的斜率', path: '一步一步走', rates: '比較學習率', optimizers: '比較最佳化器', schedule: '學習率排程', batches: '比較批次大小', table: '資料表' };
 const num = (v: number) => Number.isFinite(v) ? shownLarge(v, 2) : '太大了';
 
 interface ViewProps { x: SurfaceExplorer; d?: MlDataset; index: number; setIndex: (i: number) => void }
 export function SurfaceExplorerView({ explorer: x, dataset: d }: { explorer: SurfaceExplorer; dataset?: MlDataset }) {
   const [view, setView] = useState<SurfaceView>(x.views[0]), [index, setIndex] = useState(0), props = { x, d, index, setIndex };
   return <ExplorerFrame kind="surface" {...x} dataset={d} labels={VIEW_LABEL} view={view} setView={setView} restore={() => setIndex(0)}>
-    {view === 'slope' ? <SlopeView {...props}/> : view === 'path' ? <PathView key={index} {...props}/> : view === 'rates' ? <RatesView {...props}/> : <BatchesView x={x} d={d!}/>}
+    {view === 'slope' ? <SlopeView {...props}/> : view === 'path' ? <PathView key={index} {...props}/> : view === 'rates' ? <RatesView {...props}/> : view === 'optimizers' ? <OptimizersView {...props}/> : view === 'schedule' ? <ScheduleView {...props}/> : <BatchesView x={x} d={d!}/>}
   </ExplorerFrame>;
 }
 const PickSurface = ({ x, index, setIndex, flat }: Omit<ViewProps, 'd'> & { flat?: boolean }) => {
@@ -117,6 +118,56 @@ function RatesView({ x, index, setIndex }: ViewProps) {
       <thead><tr>{['學習率', '走了幾步', ...s.axes.map(a => `最後的${within(a.name)}`.trimEnd()), '最後的損失', '結果'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
       <tbody>{list.map(({ rate, path }) => { const last = path[path.length - 1]; return <tr key={rate}><th scope="row">{rate}</th><td data-number>{path.length - 1}</td>{last.at.map((v, k) => <td key={k} data-number>{num(v)}</td>)}<td data-number>{num(last.loss)}</td><td>{OUTCOME_NAMES[outcomeOf(path)]}</td></tr>; })}</tbody></table></div>
     <p className={base.muted}>線衝出圖的上緣，表示損失比起點還高。</p>
+  </>;
+}
+
+// ---- optimizers ---------------------------------------------------------------------------------------------------
+/** What an optimizer keeps, in the words of the lesson; the two with one mean keep the other at 0. */
+const KEEPS: Record<Optimizer, ('mean' | 'square')[]> = { sgd: [], momentum: ['mean'], rmsprop: ['square'], adam: ['mean', 'square'], adamw: ['mean', 'square'] };
+const KEPT = { mean: '梯度的累積', square: '梯度平方的平均' };
+/** The last steps of one optimizer: where it was, the gradient there, what it kept after taking it in, and how far it went. */
+function Steps({ s, path, kind }: { s: SurfaceSpec; path: readonly OptimizedStep[]; kind: Optimizer }) {
+  const rows = path.slice(1).map((to, i) => ({ n: i + 1, from: path[i], to })).slice(-8), name = (k: number) => within(s.axes[k].name).trimStart();
+  return <div className={styles.tableWrap} tabIndex={0} role="region" aria-label={`${OPTIMIZER_NAMES[kind]} 最後幾步的數字`}><table className={styles.table}><caption>{OPTIMIZER_NAMES[kind]} 的最後 {rows.length} 步</caption>
+    <thead><tr>{['第幾步', ...s.axes.flatMap((_, k) => [`${name(k)}的斜率`, ...KEEPS[kind].map(w => `${name(k)}：${KEPT[w]}`), `${name(k)}走了`])].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+    <tbody>{rows.map(({ n, from, to }) => <tr key={n}><th scope="row">{n}</th>{s.axes.flatMap((_, k) => [from.gradient[k], ...KEEPS[kind].map(w => to.memory[w][k]), to.at[k] - from.at[k]].map((v, j) => <td key={`${k}-${j}`} data-number>{shownNumber(v, 3)}</td>))}</tr>)}</tbody></table></div>;
+}
+function OptimizersView({ x, index, setIndex }: ViewProps) {
+  const o = x.optimizers!, { surface: s, start } = x.surfaces[index], [rate, setRate] = useState(o.rates[0]), [decay, setDecay] = useState(o.decays?.[0] ?? 0), [chosen, setChosen] = useState<Optimizer>(o.kinds[0]), [steps, setSteps] = useState(o.steps);
+  const list = useMemo(() => o.kinds.map(kind => ({ kind, path: optimize(s, start, { kind, rate, decay }, steps) })), [o.kinds, s, start, rate, decay, steps]), now = list.find(l => l.kind === chosen)!, end = now.path[now.path.length - 1];
+  const inside = (at: readonly number[]) => s.axes.every((a, k) => at[k] >= a.min && at[k] <= a.max);
+  return <>
+    <div className={styles.controls}><PickSurface x={x} index={index} setIndex={setIndex}/><PickRate rates={o.rates} rate={rate} set={setRate}/>
+      {o.decays && <Choose label="權重衰減 λ" value={String(decay)} options={o.decays.map(v => ({ id: String(v), label: v ? String(v) : '不用' }))} set={v => setDecay(Number(v))}/>}
+      <Choose label="強調哪一個" value={chosen} options={o.kinds.map(kind => ({ id: kind, label: OPTIMIZER_NAMES[kind] }))} set={v => setChosen(v as Optimizer)}/>
+      <Range label="走幾步" shown={String(steps)} min={1} max={o.steps} step={1} value={steps} set={setSteps}/></div>
+    <Surface s={s} label={`從 ${placeOf(s, start)} 出發，每種最佳化器走 ${steps} 步；強調 ${OPTIMIZER_NAMES[chosen]}，走到 ${placeOf(s, end.at)}；數字見下方表格`}>{(px, py) => <>
+      {list.filter(l => l !== now).map(l => <polyline key={l.kind} points={trail(l.path, px, py)} className={styles.sample}/>)}
+      <polyline points={trail(now.path, px, py)} className={styles.fit}/>
+      {now.path.slice(0, -1).filter(p => inside(p.at)).map((p, i) => <circle key={i} cx={near(px(p.at[0]))} cy={near(py(p.at[1]))} r={2.5} className={styles.target}/>)}
+      {inside(end.at) && <Star x={near(px(end.at[0]))} y={near(py(end.at[1]))}/>}</>}</Surface>
+    <div className={styles.note} role="status" aria-live="polite"><p><strong>{OPTIMIZER_NAMES[chosen]}</strong> 走了 {now.path.length - 1} 步：{placeOf(s, end.at)}，損失 <strong>{num(end.loss)}</strong>，{OUTCOME_NAMES[outcomeOf(now.path)]}。{!inside(end.at) && '已經走出圖的範圍。'}</p></div>
+    <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每種最佳化器的結果"><table className={styles.table}><caption>都從 {placeOf(s, start)} 出發，學習率 {rate}，走 {steps} 步（發散時提早停）</caption>
+      <thead><tr>{['最佳化器', ...s.axes.map(a => `第一步，${within(a.name).trimStart()}走了`), ...s.axes.map(a => `最後的${within(a.name)}`.trimEnd()), '最後的損失', '結果'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+      <tbody>{list.map(({ kind, path }) => { const last = path[path.length - 1]; return <tr key={kind}><th scope="row">{OPTIMIZER_NAMES[kind]}</th>{s.axes.map((_, k) => <td key={`f${k}`} data-number>{num(path[1].at[k] - path[0].at[k])}</td>)}{last.at.map((v, k) => <td key={`l${k}`} data-number>{num(v)}</td>)}<td data-number>{num(last.loss)}</td><td>{OUTCOME_NAMES[outcomeOf(path)]}</td></tr>; })}</tbody></table></div>
+    <Steps s={s} path={now.path} kind={chosen}/>
+  </>;
+}
+
+// ---- learning rates that change -----------------------------------------------------------------------------------
+function ScheduleView({ x, index, setIndex }: ViewProps) {
+  const plan = x.schedules!, { surface: s, start } = x.surfaces[index], { steps } = plan, [run, setRun] = useState(0), { kind, rate } = plan.runs[run];
+  const list = useMemo(() => plan.choices.map(c => ({ ...c, path: optimize(s, start, { kind, rate, schedule: c.schedule }, plan.steps) })), [plan, s, start, kind, rate]);
+  const rateAt = (c: typeof list[number], t: number) => rate * shareAt(c.schedule, t), losses = list.flatMap(l => l.path.map(p => p.loss)).filter(v => Number.isFinite(v) && v > 0), floor = Math.max(low(losses), 1e-9), y = logAxisFor(floor, Math.min(high(losses), list[0].path[0].loss * 100));
+  return <>
+    <div className={styles.controls}><PickSurface x={x} index={index} setIndex={setIndex}/>{plan.runs.length > 1 && <Choose label="最佳化器與最高的學習率" value={String(run)} options={plan.runs.map((r, i) => ({ id: String(i), label: `${OPTIMIZER_NAMES[r.kind]}，${r.rate}` }))} set={v => setRun(Number(v))}/>}</div>
+    <p>{OPTIMIZER_NAMES[kind]} 從 {placeOf(s, start)} 出發，最高的學習率都是 {rate}，走 {steps} 步。上圖是每一步用的學習率，下圖是損失。</p>
+    <Plot x={axisFor(0, steps)} y={axisFor(0, rate)} xName="步數" yName="學習率" label="每種排程在每一步的學習率；數字見下方表格">{(px, py) => list.map((l, i) => <polyline key={l.label} points={polyline(Array.from({ length: steps }, (_, t) => ({ x: t + 1, y: rateAt(l, t + 1) })), px, py)} className={styles.series} data-series={i}/>)}</Plot>
+    <Plot x={axisFor(0, steps)} y={y} xName="步數" yName="損失（對數刻度）" label="每種排程的損失曲線；數字見下方表格">{(px, py) => list.map((l, i) => <polyline key={l.label} points={polyline(l.path.map((p, t) => ({ x: t, y: log10(Math.max(p.loss, floor)) })), px, py)} className={styles.series} data-series={i}/>)}</Plot>
+    <Legend label="排程的圖例" items={list.map((l, i) => ({ name: l.label, kind: i, line: true }))}/>
+    <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每種排程的結果"><table className={styles.table}><caption>走 {steps} 步（發散時提早停）</caption>
+      <thead><tr>{['排程', '第 1 步的學習率', `第 ${Math.ceil(steps / 2)} 步`, `第 ${steps} 步`, '途中最高的損失', '最後的損失'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+      <tbody>{list.map(l => <tr key={l.label}><th scope="row">{l.label}</th>{[1, Math.ceil(steps / 2), steps].map(t => <td key={t} data-number>{shownNumber(rateAt(l, t), 4)}</td>)}<td data-number>{num(high(l.path.map(p => p.loss)))}</td><td data-number>{shownNumber(l.path[l.path.length - 1].loss, 4)}</td></tr>)}</tbody></table></div>
   </>;
 }
 

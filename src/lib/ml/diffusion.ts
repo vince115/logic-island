@@ -1,5 +1,5 @@
 import { mulberry32 } from '@/lib/llm/prng';
-import { exp, log, normal } from './strict';
+import { exp, HALF_PI, log, normal, sine } from './strict';
 
 /*
  * GE3 (ENG-GEN2, docs/curriculum/GEN2_GENERATIVE_ENGINES.md): diffusion on examples a page can show: points of a plane or
@@ -15,9 +15,7 @@ export const SCHEDULES = ['linear', 'cosine', 'straight'] as const;
 export type ScheduleName = typeof SCHEDULES[number];
 export interface Schedule { name: ScheduleName; levels: number }
 export interface Level { signal: number; noise: number }
-/** sin(x) for 0 ≤ x ≤ π/2, by its Taylor series. */
-const sine = (x: number) => { let term = x, sum = x; for (let k = 1; k < 14; k++) { term = -term * x * x / ((2 * k) * (2 * k + 1)); sum += term; } return sum; };
-const HALF_PI = 1.5707963267948966, TWO_PI = 6.283185307179586;
+const TWO_PI = 6.283185307179586;
 export function levelsOf({ name, levels }: Schedule): Level[] {
   if (name === 'straight') return Array.from({ length: levels + 1 }, (_, i) => ({ signal: 1 - i / levels, noise: i / levels }));
   // cosine: signal² = cos²(…) with the usual small offset 0.008; the very last level keeps a trace, so that the clean part can still be told.

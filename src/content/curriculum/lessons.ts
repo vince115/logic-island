@@ -510,6 +510,10 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   DL08: { activity: 'backprop-graph', python: 'deep' },
   // DL-4a: the training loop, with validation rows in the page's own training (DE4, DL4A_TRAINING_LOOP_OPTIMIZERS.md).
   DL09: { activity: 'training-curves', python: 'deep' },
+  // DL-4b: optimizers and schedules on DL03's surfaces (DE2, the same document).
+  DL11: { activity: 'gradient-descent', python: false },
+  // DL-4b: weight decay, dropout and patience in the page's own training, and normalization (DE4, ENG-DL4).
+  DL12: { activity: 'training-curves', python: 'deep' },
 };
 /**
  * The one lesson of the island without an explorer (DL4A_TRAINING_LOOP_OPTIMIZERS.md, approved 2026-12-15): DL10's
@@ -1615,6 +1619,9 @@ const deepLearning: Outline[] = [
   // DL-4a (2026-12-15): DL09 and DL10.
   dlFromBlueprint('DL09', '陶藝教室想在開窯之前，從溫度差和時間差猜作品會不會裂。用 nn.Module 收好 33 個權重，寫出前向、損失、清梯度、反向、更新五行的訓練迴圈；故意漏掉一行，看哪一種最難發現；留一些作品當驗證集，看訓練損失下降、驗證損失回升；切換 train 與 eval，最後留下最好的權重並存檔。', 90),
   dlFromBlueprint('DL10', '停車場的小車要看懂地上的左右箭頭。把照片包成 Dataset，用 DataLoader 分批、洗牌；只用訓練照片算正規化的平均與標準差；隨機上下翻轉可以，左右翻轉卻會把答案弄反；照箭頭切分，確認同一個箭頭沒有同時出現在訓練和驗證；最後用 collate_fn 補齊長短不一的速度紀錄。', 80),
+  // DL-4b (2026-12-15): DL11, DL12.
+  dlFromBlueprint('DL11', '烘豆機有兩個旋鈕，一個的坡比另一個陡 20 倍。在同一條長谷上比較 SGD、Momentum、RMSProp 與 Adam；拆開 Adam 的兩個平均與開頭的修正；看餘弦下降怎麼停住震盪、暖身怎麼壓住太大的第一步；最後用一個鬆脫的旋鈕，看出 L2 與 AdamW 的權重衰減差在哪裡。', 65),
+  dlFromBlueprint('DL12', '觀星營地只有 30 個晚上的紀錄，網路全背了起來。用同一份資料比較權重衰減、dropout 與不同耐心的提早停止，看哪些設定反而更糟；改一個數字，看 batch norm 與 layer norm 各影響了誰，以及 batch norm 為什麼推論時要換算法；最後用隨機移動的照片，把「換了位置還是同一個東西」教給網路。', 75),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

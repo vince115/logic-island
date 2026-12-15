@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { mulberry32 } from '@/lib/llm/prng';
 import { forward, parameterCount, type Activation, type NetSpec } from '@/lib/ml/net';
-import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lengthOf, lossProblems, lowestAt, meanGradient, meanLoss, measuredGradient, shapeProblems, train, training, trainProblems, updated, workOf, type Example, type Loss, type Place } from '@/lib/ml/train';
+import { backprop, clipped, drawKept, drawNet, dropping, droppedGradient, initLimit, INITS, layerSizes, lengthOf, lossProblems, lowestAt, meanGradient, meanLoss, measuredGradient, shapeProblems, train, training, trainProblems, updated, withDecay, workOf, type Example, type Kept, type Loss, type Place, type TrainSpec } from '@/lib/ml/train';
 
 // DE3 and DE4 (docs/curriculum/DL2A_GRAPH_TRAINING_ENGINE.md)
 const XOR: Example[] = [[0, 0], [0, 1], [1, 0], [1, 1]].map(x => ({ x, t: [x[0] ^ x[1]] }));
@@ -103,4 +104,44 @@ describe('training', () => {
     expect(lossProblems(drawNet({ ...shape, loss: 'squared' }, 'he', 1), 'entropy')).toHaveLength(1);
     expect(meanLoss(drawNet(shape, 'zero', 1), XOR, 'entropy')).toBeCloseTo(Math.log(2), 14);
   });
+});
+
+// DL4A_TRAINING_LOOP_OPTIMIZERS.md §2.1
+describe('weight decay, dropout and early stopping', () => {
+  const shape = { inputs: ['a', 'b'], hidden: [5, 4], activation: 'tanh' as const, outputs: 1, loss: 'entropy' as const }, start = drawNet(shape, 'xavier', 4), held = [{ x: [0.2, 0.1], t: [1] }, { x: [0.9, 0.2], t: [0] }, { x: [0.1, 0.8], t: [0] }];
+  const spec: TrainSpec = { rate: 0.3, batch: 2, epochs: 40, seed: 8 }, run = (more: Partial<TrainSpec>) => train(start, XOR, 'entropy', { ...spec, ...more }, held);
+  it('of 0 change nothing, not even the last bit', () => { const plain = run({}); for (const more of [{ decay: 0 }, { dropout: 0 }, { decay: 0, dropout: 0, patience: 40 }]) { const t = run(more); expect([t.net, t.losses, t.held]).toEqual([plain.net, plain.losses, plain.held]); } });
+  it('decay adds λ times every weight and bias to its slope, after the gradient is cut', () => {
+    const g = meanGradient(start, XOR, 'entropy'), one = { ...spec, batch: 4, epochs: 1 }, biased = updated(start, g, 1);
+    expect(withDecay(g, biased, 0.5).bias[1][2]).toBe(g.bias[1][2] + 0.5 * biased.layers[1].bias[2]); expect(withDecay(g, start, 0.5).weights[0][1][1]).toBe(g.weights[0][1][1] + 0.5 * start.layers[0].weights[1][1]);
+    expect(train(start, XOR, 'entropy', { ...one, decay: 0.5, clip: 0.01 }).net).toEqual(updated(start, withDecay(clipped(g, 0.01), start, 0.5), 0.3));
+    const size = (net: NetSpec) => Math.sqrt(net.layers.flatMap(l => l.weights.flat()).reduce((s, w) => s + w * w, 0)); expect(size(run({ decay: 0.1 }).net)).toBeLessThan(size(run({}).net) * 0.7);
+  });
+  it('the gradient with some neurons off agrees with differences of the same network with the same neurons off', () => {
+    const next = mulberry32(3), kept: Kept[] = XOR.map(() => drawKept(start, 0.4, next)), g = droppedGradient(start, XOR, 'entropy', 0.4, kept), off = kept.flat(2).filter(k => !k).length; expect(off).toBeGreaterThan(5);
+    // The loss with those neurons off, written out: −ln of the share given to the truth.
+    const loss = (net: NetSpec) => XOR.reduce((s, r, i) => { const p = forward(net, r.x, dropping(kept[i], 0.4)).output[0]; return s - Math.log(r.t[0] ? p : 1 - p); }, 0) / 4;
+    const nudged = (p: Place, by: number): NetSpec => ({ ...start, layers: start.layers.map((l, k) => k !== p.layer ? l : { ...l, weights: l.weights.map((r, i) => r.map((w, j) => i === p.neuron && j === p.input ? w + by : w)), bias: l.bias.map((b, i) => i === p.neuron && p.input < 0 ? b + by : b) }) });
+    const apart = (one: typeof g) => Math.max(...placesOf(start).map(p => Math.abs((loss(nudged(p, 1e-5)) - loss(nudged(p, -1e-5))) / 2e-5 - (p.input < 0 ? one.bias[p.layer][p.neuron] : one.weights[p.layer][p.neuron][p.input]))));
+    expect(apart(g)).toBeLessThan(1e-8); expect(apart(meanGradient(start, XOR, 'entropy'))).toBeGreaterThan(0.01);
+    expect(droppedGradient(start, XOR, 'entropy', 0, kept.map(k => k.map(l => l.map(() => true))))).toEqual(meanGradient(start, XOR, 'entropy'));
+  });
+  it('switches off the share asked for, leaves the output alone, and keeps what a layer adds up on average', () => {
+    const next = mulberry32(7), draws = Array.from({ length: 4000 }, () => drawKept(start, 0.4, next)), share = draws.flat(2).filter(k => !k).length / (4000 * 9); expect(draws[0].map(l => l.length)).toEqual([5, 4]);
+    // 36000 draws: five standard deviations are 0.013.
+    expect(Math.abs(share - 0.4)).toBeLessThan(0.013);
+    const mean = draws.reduce((s, k) => { const v = [1, 1, 1, 1, 1]; dropping(k, 0.4)(v, 0); return s + v.reduce((a, b) => a + b, 0) / 5; }, 0) / 4000; expect(Math.abs(mean - 1)).toBeLessThan(0.03);
+    const last = [2]; dropping(draws[0], 0.4)(last, 2); expect(last).toEqual([2]);
+  });
+  it('works out both losses with every neuron, and draws the same batches', () => {
+    const t = run({ dropout: 0.5 }); expect(t.losses[40]).toBe(meanLoss(t.net, XOR, 'entropy')); expect(t.held[40]).toBe(meanLoss(t.net, held, 'entropy')); expect(t.losses).not.toEqual(run({}).losses); expect(run({ dropout: 0.5 }).losses).toEqual(t.losses);
+  });
+  it('stops when the patience runs out, and keeps the network of the best pass, not of the last', () => {
+    const long = run({ epochs: 400 }), best = lowestAt(long.held), t = run({ epochs: 400, patience: 10 }), at = t.held.length - 1; expect(best).toBeLessThan(380);
+    const first = long.held.findIndex((_, k) => k >= 10 && lowestAt(long.held.slice(0, k + 1)) <= k - 10);
+    expect([t.early, t.done, t.diverged, at]).toEqual([true, true, false, first]); expect(t.best.pass).toBe(lowestAt(t.held)); expect(at - t.best.pass).toBe(10); expect(t.held).toEqual(long.held.slice(0, at + 1));
+    expect(meanLoss(t.best.net, held, 'entropy')).toBe(t.held[t.best.pass]); expect(t.held[at]).toBeGreaterThan(t.held[t.best.pass]);
+    expect(run({ patience: 40 }).early).toBe(false); expect(train(start, XOR, 'entropy', spec).best).toEqual({ net: start, pass: 0 });
+  });
+  it('refuses what makes no sense', () => { for (const more of [{ decay: -0.1 }, { decay: 2 }, { dropout: 0.9 }, { dropout: NaN }, { patience: 0 }, { patience: 41 }, { patience: 1.5 }]) expect(trainProblems({ ...spec, ...more }, 4), JSON.stringify(more)).toHaveLength(1); expect(trainProblems({ ...spec, decay: 1, dropout: 0.8, patience: 40 }, 4)).toEqual([]); });
 });
