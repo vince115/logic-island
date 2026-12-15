@@ -75,6 +75,7 @@ const AttentionExplorerView = dynamic(() => import('./assemble-explorer').then(m
 const ControlExplorerView = dynamic(() => import('./assemble-explorer').then(m => m.ControlExplorerView));
 /** ENG-GEN5: a clip, frame by frame or all at once. */
 const VideoExplorerView = dynamic(() => import('./video-explorer').then(m => m.VideoExplorerView));
+const MelodyExplorerView = dynamic(() => import('./melody-explorer').then(m => m.MelodyExplorerView));
 
 export type MlPartProps = { explorer: Exclude<MlExplorer, DeepExplorer | LearnExplorer | GenerateExplorer>; dataset: MlDataset } | { explorer: DeepExplorer | LearnExplorer | GenerateExplorer; dataset?: MlDataset } | { exercise: MlExercise };
 
@@ -97,6 +98,7 @@ export function MlPart(props: MlPartProps) {
     case 'attention': return <AttentionExplorerView explorer={x}/>;
     case 'control': return <ControlExplorerView explorer={x}/>;
     case 'video': return <VideoExplorerView explorer={x}/>;
+    case 'melody': return <MelodyExplorerView explorer={x}/>;
     case 'network': return <NetworkExplorerView explorer={x} dataset={props.dataset}/>;
     case 'activation': return <ActivationExplorerView explorer={x}/>;
     case 'surface': return <SurfaceExplorerView explorer={x} dataset={props.dataset}/>;

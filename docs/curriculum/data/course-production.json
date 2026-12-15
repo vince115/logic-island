@@ -1682,6 +1682,16 @@
       "commit": "7c161df",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-2 一節。",
       "notes": "OPS-2：AI 工程與 MLOps 島再發布 OPS05 模型產出物與打包（60 分，中級，Python 練習，沒有活動）：同一組權重的三種餵法、pickle 讀檔時執行程式、自己寫出並讀回 safetensors 檔、SHA-256 找出錯一個位元的權重、照輸入輸出規格檢查並換算、版本規則與模型卡、啟動檢查與範例題；6 個 Python 範例、3 題程式練習、8 題測驗。只用標準函式庫的 python-code，沒有新引擎。裝好的套件版本是模擬值，課文已標明；沒有執行 safetensors 套件，也沒有建映像。新單元「模型的打包與交付」。"
+    },
+    {
+      "id": 125,
+      "date": "2026-12-15",
+      "lessons": [
+        "GEN15"
+      ],
+      "commit": "c8a32ff",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 GEN-6 一節。",
+      "notes": "GEN-6（原稱批次 120b）：生成式 AI 島發布 GEN15 音樂與音訊生成（模擬，55 分，高級：一次接一個音的旋律模型、上下文長度與長程結構、條件與開頭、頻譜擴散、照抄與授權；3 個探索器、3 個互動練習、6 題）。新活動 sequence-model 與引擎 ENG-GEN6（src/lib/ml/sequence.ts）：數次數的條件機率加上固定種子的抽樣，不訓練；旋律探索器的聲音由瀏覽器當場產生，按了才出聲，不載入音檔。抽樣迴圈接受任何給出下一步機率的模型，DL15、DL20 之後可以沿用；這一批不做它們的功能。"
     }
   ]
 }
