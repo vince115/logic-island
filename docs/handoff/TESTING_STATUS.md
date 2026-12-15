@@ -391,8 +391,8 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - `tests/preview-heights.test.ts`（122 項）：每個預覽都有量過的高度，內容指紋和現在一樣，樣式的寬度就是量過的寬度，尺寸容器只包住空白元素。忘記重量時失敗，訊息寫出要執行的指令。
   - `e2e/preview-heights.spec.ts`（25 項）：第一次繪製就有預留的高度；預覽長高時按住按鈕；改短、改長、重設；視窗改寬、改窄與轉向；留白不會被讀出來；沒有 JavaScript 時不留空白；八座島各一堂檢查框的外面沒有尺寸容器；可切換寬度的預覽不會誤寫「縮小」。其中十項只記錄每一課還移動多少，門檻最晚 2026-12-22 訂出。
 - **測試抓得到真正的錯誤**：改 WEB03 的頁面、改預覽的樣式、從資料檔拿掉一個預覽、加一個沒有列入的共用檔案，測試都會失敗；只改說明文字或註解不會。
-- **結果**：@E2E@
-- **WEB03「檢查」在手機 WebKit 按 200 次**：@PRESS@
+- **結果**：`preview-heights.spec.ts` 在手機與桌機的 Chromium、WebKit，以及桌機 Firefox，各 25 項全部通過。載入時 95 課在 Chromium 與 WebKit 移動 0 px；Firefox 沒有量高度，17 課超過 22 px，最多 71 px。一般視窗裡留白超過 100 px 的預覽有 5 個，原因列在方案文件。
+- **WEB03「檢查」在手機 WebKit 按 200 次**：200 次都有反應，按鈕移動 0 次。修正前的版本這一輪也都有反應，但有 9 次在按下後移動，最多 1,498 px。
 - **載入前後的畫面**（手機 WebKit，WEB03 的「檢查」）：修正前[載入中](../planning/evidence/click-lost-b/web03-loading-before-1.jpg)、[載入完成](../planning/evidence/click-lost-b/web03-loading-before-2.jpg)（正式站，按鈕往下移 1,498 px，畫面變成觀念測驗）；修正後[載入中](../planning/evidence/click-lost-b/web03-loading-after-1.jpg)、[載入完成](../planning/evidence/click-lost-b/web03-loading-after-2.jpg)（按鈕不動）。
 - **完整檢查**：@FULL@
 - **沒有測**：真機、iOS Safari、安裝版的 Safari 與 Firefox；GitHub 的 Linux 字型（由十項記錄測試收集）。
