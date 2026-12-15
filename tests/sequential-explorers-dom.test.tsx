@@ -46,7 +46,7 @@ describe('RecurrentExplorerView', () => {
 describe('SelfAttentionExplorerView', () => {
   it('one token worked out, with the same words alike', () => {
     show(SELF_ATTENTION, 'one'); const shown = rows('一個位置的注意力'); expect(shown.map(r => r[0])).toEqual(['1. 貓', '2. 追', '3. 狗']); expect(shown.map(r => r[2])).toEqual(['1', '0', '1']); expect(shown[0][4]).toBe(shown[2][4]); expect(shown[0][3]).toMatch(/^0\.71?/);
-    expect(status()).toContain('「貓」最注意「貓」'); set('從哪個位置看', 1); expect(status()).toContain('「追」最注意「追」');
+    expect(status()).toContain('「貓」最注意「貓」和「狗」，權重'); set('從哪個位置看', 1); expect(status()).toContain('「追」最注意「追」');
   });
   it('a masked place says so, and its share is 0', () => {
     show(SELF_ATTENTION, 'one'); set('遮罩', 'causal'); expect(rows('一個位置的注意力').map(r => r.slice(3, 5))).toEqual([[expect.any(String), '1'], ['遮住', '0'], ['遮住', '0']]); expect(status()).toContain('有 2 個位置被遮住，權重剛好是 0');
