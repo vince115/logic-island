@@ -770,6 +770,30 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 - 完整 Vitest、建置與 E2E 由 PR 的 CI 執行；這個 PR 沒有改網站的程式。
 
+### DL-4b（DL11 最佳化器、DL12 正則化，批次 127，2026-12-15）
+
+分支 `dl/4b-optimizers`，commit `4c1cc11a`（已含 DL-4a 與 main `b5735f50`）在隔離副本從頭執行。引擎規格見 [DL4A](../curriculum/DL4A_TRAINING_LOOP_OPTIMIZERS.md)。**標「待補」的項目沒有結果，不能當成通過。**
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest 全部（含科學環境與 Java） | 347 個檔案：10,557 項通過、66 項略過、0 失敗 |
+| 課文數字 | `tests/dl11-facts`、`dl12-facts` 用引擎重算課文的表與說法；引擎另和 PyTorch 逐步比對（由 `dl-python` 執行） |
+| 建置、`.next` 與靜態輸出的私有題庫掃描 | 成功；乾淨（靜態輸出 2,915 個檔案，最大的區塊 3.31 MiB） |
+| Release preflight | 三個步驟都成功 |
+| E2E（Chromium，含 `large-text` 與必跑的各份） | 1,916 項通過、25 項略過、11 項失敗（見下） |
+| WebKit 桌機與手機尺寸、Firefox 桌機（GEN13～GEN15、DL01～DL12、ML24、ML25） | 各 61 項通過、1 項失敗（DL12，同一個原因，見下；WebKit 不是 Safari） |
+| 修正後重跑失敗的項目 | 待補 |
+| 初始 JavaScript 對照 DL-4a（`8a5a4485`） | 共有的 470 頁大小全部相同；多出的兩頁是 DL11、DL12 |
+| 頁面（靜態輸出） | 1280、375、320 px 沒有水平溢出與主控台訊息，每課四個探索器；降速 6 倍時最慢 26 ms（DL11）與 41 ms（DL12） |
+| DL12 的 PyTorch 程式、DL11 與 DL12 引擎和 PyTorch 的比對 | 待補：以 CI 的 `dl-python` 為準 |
+| `dl-python` 只載入一次 PyTorch 之後的時間 | 待補：本機替身上同一份測試從 16 秒變 8 秒，不能代表真正的 PyTorch |
+
+- **DL12 的 E2E 失敗**：`ml-lessons.spec.ts` 沒有「正規化」探索器的檢視名稱，所以停在那裡，之後的練習沒有測到。補上名稱；頁面沒有改。
+- **`regional-world` 3 次**（`:186` 桌機與手機、`:332` 桌機）：都是 30 秒逾時，當時負載很高。待補：單獨重跑。
+- **既有的測試問題，6 項**：`large-text` 的 FE 課（桌機 FE09、FE11、FE13、FE15；手機 FE09、FE12）「Expected to fail, but passed」。和 DL-4a 的同一個原因，每次出現的課不同；由 CLICK-LOST-B 修正，不算通過。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+
 ### DL-4a（DL09、DL10 訓練迴圈與 DataLoader，批次 126，2026-12-15）
 
 分支 `dl/4a-training-loop`。第一次完整檢查的版本是 `26e4cbfe`；之後改了 DL10 的一支程式，並併入 main `f3312071`。等 main 併入 #257、#259 後還要同步一次，並用新版的 `large-text` 重跑 DL09、DL10。
