@@ -1,6 +1,6 @@
 # 分支、PR 與 Worktree 盤點（BRANCH-INVENTORY）
 
-> 更新日期：2026-12-12（Asia/Taipei）｜驗證基準：`origin/main` `16c8c42f`｜維護者：Project Coordinator｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 head、檔案內容比對、`gh pr view`、`git wt list`、`leak-scan.ts --history --all`。
+> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `97e6c246`（§3.1 為 2026-12-15 的例行清理；其他節的數字是 2026-12-12 的）｜維護者：Project Coordinator｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 head、檔案內容比對、`gh pr view`、`git wt list`、`leak-scan.ts --history --all`。
 >
 > 判定規則：落後 main **不等於**無效。分支只有在下列任一成立時才算已整合：(1) 是 `origin/main` 的祖先；(2) `git cherry` 沒有 `+`；(3) 對應 PR 已合併且分支 HEAD 是 PR head 的祖先；(4) 由已合併 PR 的標題與檔案內容逐一確認被取代。
 
@@ -62,6 +62,26 @@
   - 合計到 #164 為止：本機刪除 162、遠端刪除 159；之後以 `deleted-*.txt` 為準。
 - Worktree：`md2`、`mis4`、`logic-island-cn0`、`dsy` 在各自的 PR 合併後由負責 Session 以 `git wt remove` 移除（七項條件）。`logic-island-cn0` 移除前唯一的未追蹤檔 `playwright.iso.config.ts`：**已確認是可重建的暫時測試設定**（檔頭註明 scratch、用後刪除；與該 Session 的隔離測試副本位元組相同），而且移除前已由該 Session 另存；Coordinator 再備份到 `20261211-main-checkout-restore/cn0/`。不是治理例外。
 - 本機 `main` 已快轉到 `d4e0a12`（沒有檢出，`git fetch origin main:main`）。
+
+### 3.1 例行清理（2026-12-15，D-02）
+
+依使用者 2026-12-15 指示，安全的分支清理改為例行治理：每次里程碑結案，或已合併的遠端分支超過 10 個時，由 Coordinator 做一次，不再累積。
+
+| 項目 | 清理前 | 清理後 |
+|---|---|---|
+| 本機分支 | 60 | 31 |
+| 遠端分支（`origin`，不含 HEAD） | 49 | 15 |
+
+- **刪除條件**（每一個都要成立）：commit 是 `origin/main` 的祖先（只用 ancestry，這一輪不處理 patch 等價）；不是任何 worktree 的 checkout；不是開著的 PR 的 head；不在 D-08 隔離清冊；不是 main。分支名稱相似不算理由。
+- **備份**：`~/dev-hub/backups/logic-island/20261215-d02-routine/merged-branches.bundle`（63 個 ref，55 MB）。`git bundle verify` 通過；還原到空的 repository 後 fsck 0 錯誤，63 個 ref 的 SHA 與刪除前逐一相同；`SHA256SUMS` 通過。刪除清單與 SHA：同資料夾的 `remote-deleted.txt`、`local-deleted.txt`。這些分支都已在公開的 main 裡，備份不含未發布試題；只放在本機，不上傳。
+- **刪除方式**：遠端以 `--force-with-lease=<分支>:<SHA>` 刪除，SHA 不符就不刪；本機用 `git branch -d`。刪除 34 個遠端、29 個本機分支。沒有 force push，也沒有改寫歷史。
+- **保留的遠端分支（15）**：
+  - 開著的 PR：`governance/2026-12-15-420`（#241）、`presence/visitor-population`（#44，D-06）、`p9/phone-layout-fix`（#35，D-07）、`p6/release-record`（#7，D-07）。
+  - D-08 與 D-05：`trials/mvp`、`phase-d/basics-glb`。
+  - 未併入 main：`p8/a1p-preview-acceptance`、`preview/a1p-world`（D-04）；`p9/1-visual-prototype`、`p9/1c-camera-flight`、`p9/7-shared-canvas-proto`（D-03、D-07）；`wip/site-time-tint`（D-13）；`dl/0-inventory`、`sa/md7-sitemap`（有未併入的 commit，下一輪逐一判定是否 patch 等價）。
+  - `main`。
+- **保留的本機分支（31）**：上面那些，加上 D-08 隔離清冊的 12 個本機分支（其中 `m3/mobile-marker-occlusion-fix` 是 worktree `m3-ring`）；7 個 worktree 的 checkout（`fix/narrow-200`、`fix/preview-heights`、`gen/5-video-speech-audio`、`governance/2026-12-15-420`、`infra/deploy-result`、`p9/phone-layout-fix`、`presence/visitor-population`）；以及 ML 線的本機分支 `dl/1-foundations`（不推送）、`gen/6-music-audio`，和 `trials/practice-structural`（D-05）。這些都沒有動。
+- **Worktree**：沒有移除任何 worktree，也沒有動其他 Session 的工作目錄。`deploy-result` 的內容已在 #241，等它合併後由 Coordinator 移除。
 
 ## 4. Worktree
 
