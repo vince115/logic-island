@@ -1,5 +1,5 @@
 import type { MlDataset } from '@/lib/ml/data';
-import type { BackpropExplorer, GraphExplorer, TrainingExplorer } from '@/lib/ml/learn';
+import type { BackpropExplorer, GraphExplorer, NormExplorer, TrainingExplorer } from '@/lib/ml/learn';
 
 /* ENG-DL2: small made-up explorers, so that the engine is tested apart from what any lesson says. */
 export const XOR_DATA: MlDataset = {
@@ -33,4 +33,9 @@ export const HELD: TrainingExplorer = {
 export const TRAINING: TrainingExplorer = {
   type: 'training', id: 'training-x', title: '訓練', description: '測試用。', views: ['train', 'inits', 'sizes', 'weights', 'table'], dataset: 'xor', columns: ['a', 'b'], target: 'lamp',
   choices: { hidden: [[4], [4, 4, 4, 4]], activations: ['tanh', 'sigmoid'], inits: ['xavier', 'zero', 'large'], rates: [0.5, 0.1], batches: [4, 1], clips: [null, 1], epochs: 400, seed: 3 },
+};
+/** ENG-DL4: three rows of two features, by hand: the first column has mean 2 and variance 8/3, the first row mean 2 and variance 4. */
+export const NORM: NormExplorer = {
+  type: 'normalize', id: 'norm-x', title: '標準化', description: '測試用。', views: ['by', 'kept'], features: ['高', '寬'], range: { min: -10, max: 10, step: 1 },
+  rows: [{ label: '甲', values: [0, 4] }, { label: '乙', values: [2, 6] }, { label: '丙', values: [4, 2] }], later: { batches: [[[0, 4], [2, 6]], [[4, 2], [6, 2]]], times: 12, row: [1, 1] },
 };

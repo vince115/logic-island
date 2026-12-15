@@ -46,8 +46,8 @@ function before(weights: readonly number[][], signal: readonly number[]): number
 export function pullBack(net: NetSpec, x: readonly number[], run: NetRun, signal: number[], slip = false): Pull {
   const gradient = noGradient(net); return { ...pullInto(gradient, net, x, run, signal, slip), gradient };
 }
-/** The same, its gradient added into `sum` in place: a training adds up tens of thousands, and needs none of them alone. */
-export function pullInto(sum: Gradient, { layers }: NetSpec, x: readonly number[], run: NetRun, signal: number[], slip = false): Pick<Pull, 'signals' | 'input'> {
+/** The same, its gradient added into `sum` in place: a training adds up tens of thousands, and needs none of them alone. `after` is what forward() was given: what comes back to a layer goes through it too. */
+export function pullInto(sum: Gradient, { layers }: NetSpec, x: readonly number[], run: NetRun, signal: number[], slip = false, after?: (back: number[], layer: number) => void): Pick<Pull, 'signals' | 'input'> {
   const signals: number[][] = []; let d = signal;
   for (let l = layers.length - 1; ; l--) {
     signals[l] = d;
@@ -55,6 +55,7 @@ export function pullInto(sum: Gradient, { layers }: NetSpec, x: readonly number[
     for (let k = 0; k < d.length; k++) { const row = weights[k], v = d[k]; for (let i = 0; i < from.length; i++) row[i] += v * from[i]; bias[k] += v; }
     const back = before(layers[l].weights, d);
     if (!l) return { signals, input: back };
+    after?.(back, l - 1);
     if (!slip) { const { activation } = layers[l - 1], { sums } = run.layers[l - 1]; for (let i = 0; i < back.length; i++) back[i] *= slopeOf(activation, sums[i]); }
     d = back;
   }
@@ -74,6 +75,20 @@ export function meanGradient(net: NetSpec, rows: readonly Example[], loss: Loss,
   for (const { x, t } of rows) { const run = forward(net, x); pullInto(sum, net, x, run, lastSignal(net, run, t, loss), slip); }
   return scaled(sum, 1 / rows.length);
 }
+/** For every hidden layer, which neurons stay. */
+export type Kept = readonly (readonly boolean[])[];
+/** Dropout as PyTorch has it: the neurons that stay are divided by the share that stays, so that the next layer adds up as much as before on average. Only while learning: a loss is always worked out with every neuron. */
+export const dropping = (kept: Kept, dropout: number) => (values: number[], layer: number) => { const stay = kept[layer]; if (stay) for (let i = 0; i < values.length; i++) values[i] = stay[i] ? values[i] / (1 - dropout) : 0; };
+export const drawKept = (net: NetSpec, dropout: number, next: () => number): Kept => net.layers.slice(0, -1).map(l => l.bias.map(() => next() >= dropout));
+/** The mean of the rows' gradients, each row with neurons of its own switched off. */
+export function droppedGradient(net: NetSpec, rows: readonly Example[], loss: Loss, dropout: number, kept: readonly Kept[]): Gradient {
+  if (!rows.length) throw new Error('needs a row');
+  const sum = noGradient(net);
+  rows.forEach(({ x, t }, i) => { const drop = dropping(kept[i], dropout), run = forward(net, x, drop); pullInto(sum, net, x, run, lastSignal(net, run, t, loss), false, drop); });
+  return scaled(sum, 1 / rows.length);
+}
+/** λ times every weight and every bias added to its slope, as torch.optim.SGD(weight_decay=λ) does by itself. */
+export const withDecay = (g: Gradient, net: NetSpec, decay: number): Gradient => ({ weights: g.weights.map((l, k) => l.map((r, i) => r.map((v, j) => v + decay * net.layers[k].weights[i][j]))), bias: g.bias.map((l, k) => l.map((v, i) => v + decay * net.layers[k].bias[i])) });
 export const noGradient = (net: NetSpec): Gradient => ({ weights: net.layers.map(l => l.weights.map(r => r.map(() => 0))), bias: net.layers.map(l => l.bias.map(() => 0)) });
 export const scaled = (g: Gradient, by: number): Gradient => ({ weights: g.weights.map(l => l.map(r => r.map(v => v * by))), bias: g.bias.map(l => l.map(v => v * by)) });
 /** A new network, one step against the gradient. */
@@ -130,28 +145,44 @@ export function clipped(g: Gradient, most: number): Gradient { const length = le
 /** For every layer, the typical size (root of the mean square) of its weights' gradients. */
 export const layerSizes = (g: Gradient) => g.weights.map(l => { const all = l.flat(); return Math.sqrt(all.reduce((sum, v) => sum + v * v, 0) / all.length); });
 
-export interface TrainSpec { rate: number; batch: number; epochs: number; seed: number; /** The longest gradient taken. */ clip?: number }
+export interface TrainSpec {
+  rate: number; batch: number; epochs: number; seed: number;
+  /** The longest gradient taken. */
+  clip?: number;
+  /** λ of the weight decay, biases included. */
+  decay?: number;
+  /** The share of the hidden neurons switched off, drawn anew for every row of every step. */
+  dropout?: number;
+  /** Stops when the validation loss has not been below its lowest for this many passes. */
+  patience?: number;
+}
+export const MOST_DROPOUT = 0.8;
 export const trainProblems = (s: TrainSpec, rows: number): string[] => [
   ...s.rate > 0 && Number.isFinite(s.rate) ? [] : ['the learning rate is above 0'],
   ...Number.isInteger(s.batch) && s.batch >= 1 && s.batch <= rows ? [] : [`a batch has 1…${rows} rows`],
   ...Number.isInteger(s.epochs) && s.epochs >= 1 && s.epochs <= MAX_EPOCHS ? [] : [`1…${MAX_EPOCHS} passes`],
-  ...s.clip === undefined || s.clip > 0 ? [] : ['a gradient is cut to a length above 0']];
-/** A training that can stop and go on: the page runs a few passes at a time. `losses[k]` is over every row, after k passes; `held[k]` over the validation rows, which no step is taken on (none: empty). */
-export interface Training { net: NetSpec; losses: number[]; held: number[]; diverged: boolean; done: boolean; go: (passes: number) => void }
+  ...s.clip === undefined || s.clip > 0 ? [] : ['a gradient is cut to a length above 0'],
+  ...s.decay === undefined || s.decay >= 0 && s.decay <= 1 ? [] : ['a weight decay is 0…1'],
+  ...s.dropout === undefined || s.dropout >= 0 && s.dropout <= MOST_DROPOUT ? [] : [`dropout is 0…${MOST_DROPOUT}`],
+  ...s.patience === undefined || Number.isInteger(s.patience) && s.patience >= 1 && s.patience <= s.epochs ? [] : ['the patience is a pass or more, and no longer than the training']];
+/** A training that can stop and go on: the page runs a few passes at a time. `losses[k]` is over every row, after k passes; `held[k]` over the validation rows, which no step is taken on (none: empty). `best`: the network after the pass with the lowest validation loss so far, the first of equals (no validation rows: the start). */
+export interface Training { net: NetSpec; losses: number[]; held: number[]; best: { net: NetSpec; pass: number }; diverged: boolean; /** The patience ran out. */ early: boolean; done: boolean; go: (passes: number) => void }
 export function training(start: NetSpec, rows: readonly Example[], loss: Loss, spec: TrainSpec, held: readonly Example[] = []): Training {
-  const next = mulberry32(spec.seed), n = rows.length, first = meanLoss(start, rows, loss), limit = OUT_OF_CONTROL * (1 + first);
+  // Dropout draws from a generator of its own: the batches are the same with it and without.
+  const next = mulberry32(spec.seed), drop = mulberry32((spec.seed ^ 0x5bd1e995) >>> 0), { dropout = 0, decay = 0 } = spec, n = rows.length, first = meanLoss(start, rows, loss), limit = OUT_OF_CONTROL * (1 + first);
   const order = rows.map((_, i) => i);
-  const t: Training = { net: start, losses: [first], held: held.length ? [meanLoss(start, held, loss)] : [], diverged: false, done: false, go(passes) {
+  const t: Training = { net: start, losses: [first], held: held.length ? [meanLoss(start, held, loss)] : [], best: { net: start, pass: 0 }, diverged: false, early: false, done: false, go(passes) {
     for (let p = 0; p < passes && !t.done; p++) {
       // Every row at once: their order says nothing, and none is drawn.
       if (spec.batch < n) for (let i = n - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
       for (let from = 0; from < n; from += spec.batch) {
-        const g = meanGradient(t.net, order.slice(from, from + spec.batch).map(i => rows[i]), loss);
-        t.net = updated(t.net, spec.clip === undefined ? g : clipped(g, spec.clip), spec.rate);
+        const part = order.slice(from, from + spec.batch).map(i => rows[i]), net = t.net;
+        const g = dropout ? droppedGradient(net, part, loss, dropout, part.map(() => drawKept(net, dropout, drop))) : meanGradient(net, part, loss), cut = spec.clip === undefined ? g : clipped(g, spec.clip);
+        t.net = updated(net, decay ? withDecay(cut, net, decay) : cut, spec.rate);
       }
       const now = meanLoss(t.net, rows, loss);
-      if (held.length) t.held.push(meanLoss(t.net, held, loss));
-      t.losses.push(now); t.diverged = !(now <= limit); t.done = t.diverged || t.losses.length > spec.epochs;
+      if (held.length) { const v = meanLoss(t.net, held, loss), pass = t.held.length; t.held.push(v); if (v < t.held[t.best.pass]) t.best = { net: t.net, pass }; t.early = spec.patience !== undefined && pass - t.best.pass >= spec.patience; }
+      t.losses.push(now); t.diverged = !(now <= limit); t.done = t.diverged || t.early || t.losses.length > spec.epochs;
     }
   } };
   return t;

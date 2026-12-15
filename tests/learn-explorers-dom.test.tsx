@@ -3,17 +3,18 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BackpropExplorerView } from '@/components/curriculum/backprop-explorer';
+import { NormalizeExplorerView } from '@/components/curriculum/normalize-explorer';
 import { GraphExplorerView } from '@/components/curriculum/graph-explorer';
 import { TrainingExplorerView } from '@/components/curriculum/training-explorer';
 import type { LearnExplorer } from '@/lib/ml/learn';
-import { BACKPROP, GRAPH, HELD, HELD_DATA, TRAINING, XOR_DATA } from './support/learn-examples';
+import { BACKPROP, GRAPH, HELD, HELD_DATA, NORM, TRAINING, XOR_DATA } from './support/learn-examples';
 
 /*
  * ENG-DL2: the graph, backpropagation and training explorers. Every control is labelled; every chart has a name and its
  * numbers in a table or the status line; what they show is what is worked out by hand or by src/lib/ml/.
  */
 afterEach(() => { cleanup(); vi.useRealTimers(); });
-const view = (x: LearnExplorer) => x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={x.dataset === 'held' ? HELD_DATA : XOR_DATA}/>;
+const view = (x: LearnExplorer) => x.type === 'graph' ? <GraphExplorerView explorer={x}/> : x.type === 'backprop' ? <BackpropExplorerView explorer={x}/> : x.type === 'normalize' ? <NormalizeExplorerView explorer={x}/> : <TrainingExplorerView explorer={x} dataset={x.dataset === 'held' ? HELD_DATA : XOR_DATA}/>;
 const show = (x: LearnExplorer, v: string) => render(view({ ...x, views: [v] } as LearnExplorer));
 const rows = (name: string) => [...screen.getByRole('region', { name }).querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('th, td')].map(c => c.textContent!));
 const status = () => screen.getAllByRole('status').map(s => s.textContent).join(' ');
@@ -22,7 +23,7 @@ const set = (name: string, value: string | number) => fireEvent.change(screen.ge
 
 describe('every view', () => {
   it('renders the same on the server, with every control labelled, every chart named and no broken number', () => {
-    for (const x of [GRAPH, BACKPROP, TRAINING, HELD]) for (const v of x.views) {
+    for (const x of [GRAPH, BACKPROP, TRAINING, HELD, NORM]) for (const v of x.views) {
       const shown = view({ ...x, views: [v] } as LearnExplorer), what = `${x.id} ${v}`;
       expect(renderToString(shown), what).toBe(renderToString(shown));
       const { container, unmount } = render(shown);
@@ -116,6 +117,14 @@ describe('TrainingExplorerView', () => {
     expect([...screen.getByLabelText<HTMLSelectElement>('一批幾列').options].map(o => o.text)).toEqual(['4 列', '全部 16 列']);
     expect(screen.getByRole('img', { name: /驗證資料的從/ })).toBeTruthy(); expect(container.textContent).toContain('空心的是驗證資料');
   });
+  it('offers weight decay, dropout and a patience, stops early and uses the best pass', async () => {
+    const x = { ...HELD, choices: { ...HELD.choices, rates: [1], decays: [0, 0.05], dropouts: [0, 0.25], patiences: [null, 5], epochs: 400 } }; show(x, 'train');
+    expect(['權重衰減 λ', 'dropout', '提早停止'].map(n => [...screen.getByLabelText<HTMLSelectElement>(n).options].map(o => o.text))).toEqual([['不用', '0.05'], ['不用', '關掉 25%'], ['不用，練完全部', '等 5 輪']]);
+    set('提早停止', '1'); press('開始訓練'); await finish();
+    const said = status().match(/第 (\d+) 輪停下來：驗證損失連續 5 輪沒有更低。留下的是驗證損失最低的第 (\d+) 輪的權重。/); expect(said).toBeTruthy(); expect(Number(said![1]) - Number(said![2])).toBe(5); expect(Number(said![1])).toBeLessThan(400);
+    expect(screen.getByRole('img', { name: new RegExp(`第 ${said![2]} 輪的網路把平面切開`) })).toBeTruthy();
+    const stopped = status(); set('權重衰減 λ', '1'); press('開始訓練'); await finish(); expect(status()).not.toBe(stopped);
+  });
   it('says nothing of validation rows where there are none', () => { const { container } = show(TRAINING, 'train'); expect(container.textContent).not.toContain('驗證'); expect(container.querySelectorAll('[data-hollow], polyline')).toHaveLength(1); });
   it('compares the ways to start', async () => {
     show(TRAINING, 'inits'); press('開始訓練'); await finish();
@@ -132,5 +141,22 @@ describe('TrainingExplorerView', () => {
     show({ ...TRAINING, choices: { ...TRAINING.choices, inits: ['zero' as const, 'xavier' as const], batches: [1, 4] } }, 'weights'); press('開始訓練'); await finish();
     expect(status()).toContain('4 個神經元裡，有 1 種不同的權重');
     set('初始權重', '1'); press('開始訓練'); await finish(); expect(status()).toContain('有 4 種不同的權重');
+  });
+});
+
+describe('NormalizeExplorerView', () => {
+  it('along the columns one changed number moves its column, along the rows its row, and a sign says which', () => {
+    show(NORM, 'by'); expect(rows('每一欄的平均與標準差')).toEqual([['高', '2', '2.6667', '1.633'], ['寬', '4', '2.6667', '1.633']]); expect(rows('標準化之後').map(r => r[1])).toEqual(['-1.2247', '0', '1.2247']);
+    const marked = () => rows('標準化之後').map(r => r.slice(1).map(c => c.endsWith('●')));
+    set('改成', 1); expect(marked()).toEqual([[true, false], [true, false], [true, false]]); expect(status()).toContain('有 3 格不同'); expect(rows('原本的數字')[0]).toEqual(['甲', '1 ●', '4']);
+    set('方向', 'rows'); expect(marked()).toEqual([[false, false], [false, false], [false, false]]); expect(rows('每一列的平均與標準差')[0]).toEqual(['甲', '2.5', '2.25', '1.5']);
+  });
+  it('scales and moves what it normalized, and goes back to the lesson\'s table', () => {
+    show(NORM, 'by'); set('縮放 γ', 2); set('平移 β', 1); expect(rows('標準化之後').map(r => r[1])).toEqual(['-1.4495', '1', '3.4495']); press('恢復預設設定'); expect(rows('標準化之後')[1][1]).toBe('0');
+  });
+  it('keeps a tenth of every batch, and then treats one row alone', () => {
+    show(NORM, 'kept'); expect(rows('推論時的一筆資料')[1][1]).toBe('1'); press('再看 1 批'); expect(rows('累積的平均與變異數')[0]).toEqual(['高', '1', '0.1', '2', '1.1']);
+    press('再看 1 批'); expect(rows('累積的平均與變異數')[0]).toEqual(['高', '5', '0.59', '2', '1.19']); press('再看 10 批'); expect(status()).toContain('看過 12 批'); expect(screen.getByRole<HTMLButtonElement>('button', { name: '再看 1 批' }).disabled).toBe(true);
+    press('從頭開始'); expect(status()).toContain('還沒看過資料');
   });
 });
