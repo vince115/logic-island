@@ -13,21 +13,21 @@
 
 ## 總覽
 
-已發布 **449／520**（86.3%）；規劃中 71。
+已發布 **452／520**（86.9%）；規劃中 68。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 160 | 0 | 100.0% |
-| AI 人工智慧群島 | 90 | 70 | 56.3% |
+| AI 人工智慧群島 | 93 | 67 | 58.1% |
 | 數位設計群島 | 56 | 0 | 100.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 88 | 1 | 98.9% |
 
 ## 下一批（自動選擇）
 
-**深度學習島（DL）**：DL23 神經網路可解釋性、DL24 模型匯出與推論準備、DL25 深度學習島綜合專題。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
+**深度學習島（DL）**：DL25 深度學習島綜合專題。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
 
-能力缺口中最優先的是 **AI 工程與 MLOps 島（OPS）**：需要 network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island；先修已滿足、可依序撰寫的有 9 堂，前 5 堂解鎖其他島的 0 堂。
+能力缺口中最優先的是 **AI 工程與 MLOps 島（OPS）**：需要 network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24) + devops-explorer (OPS06: rollouts with a shadow, D2a); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island；先修已滿足、可依序撰寫的有 8 堂，前 5 堂解鎖其他島的 0 堂。
 
 選擇規則：島嶼的課程能力已可用或已備妥 → 先修已滿足（編號即位置，只能從下一個未發布的編號連續往後）→ 解鎖其他島的課程較多 → 區域與島嶼順序。
 
@@ -45,11 +45,11 @@
 | 程式與資訊群島 | 管理資訊系統島（MIS） | 20／20 | case-analysis CA1–CA3 for MIS01–MIS05, CA7–CA9 for MIS06–MIS09, CA7–CA10 for MIS10 and MIS12–MIS16, MIS18 and MIS19, and CA11 for MIS17 and MIS20 (SA's engine, no new capability or activity: scenarios as tables, cards and decision tables; classify, order, matrix, decision-table and value exercises checked by rule or by values computed from the data; a per-lesson mapping, MIS_SHAPES); then the case-analysis stages CA7 derived columns and totals, CA8 charts (registers kpi-dashboard), CA9 data quality rules, CA10 supply-chain runs and CA11 portfolios; MIS11 on sql + er-diagram with a warehouse dataset | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 25／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | 全島完成 | — |
-| AI 人工智慧群島 | 深度學習島（DL） | 22／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); python-code in the deep environment, CPU PyTorch run by CI's dl-python job (DL0B_PYTORCH_CI.md) | 已備妥（可開始撰寫） | DL23–DL25（3 堂） | — |
+| AI 人工智慧群島 | 深度學習島（DL） | 24／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); python-code in the deep environment, CPU PyTorch run by CI's dl-python job (DL0B_PYTORCH_CI.md) | 已備妥（可開始撰寫） | DL25–DL25（1 堂） | — |
 | AI 人工智慧群島 | 大型語言模型島（LLM） | 3／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code | 已備妥（可開始撰寫） | LLM04–LLM25（22 堂） | — |
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 15／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); ml-explorer for GEN03–GEN07 and GEN09–GEN12 (latent-space: a small autoencoder and VAE; training-curves: a generator against a discriminator; diffusion-steps: noise, the best guess and sampling, invertible flows, flow matching and rectified flow, guidance and editing; multimodal-pipeline: the stages of a system, attention and several conditions; all computed in the browser); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN16 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
-| AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 5／20 | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | OPS06–OPS14（9 堂） | 缺少課程能力；OPS15 需要尚未發布的 LLM20 |
+| AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 6／20 | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24) + devops-explorer (OPS06: rollouts with a shadow, D2a); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | OPS07–OPS14（8 堂） | 缺少課程能力；OPS15 需要尚未發布的 LLM20 |
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
 | 數位設計群島 | UX 研究島（UX） | 15／15 | case-analysis (CA1, CA2; CA7, CA8 for the surveys, journeys and tree tests of UX05, UX09 and UX11), with model-diagram beside it: BPMN (MD1, MD2) in UX02 and UX12, site maps (MD7) in UX10, both in the capstone UX15 (challenge-stages); web-code (W1, W16, W18) beside UX13's cases | 可用 | 全島完成 | — |
 | 數位設計群島 | 互動設計島（IXD） | 14／14 | web-code pages with the W18 design panel in the progressive model the owner approved for D1 (beginner: the controls, no HTML to edit; intermediate: the controls with the page's HTML readable; advanced: the relevant HTML fragment edited in the editor, W18c; challenge: an independent implementation in the capstone), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes) and W17's forced states, paired with case-analysis (CA1, CA2, CA7, CA8) for the judgements a page cannot check; IXD11's reduced motion as approved for D2 (the system preference by default, a labelled page-level simulation); the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES) | 可用 | 全島完成 | — |
@@ -71,7 +71,7 @@
 
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
-| AI 工程與 MLOps 島（OPS） | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 9 | 0 | OPS-0 + OPS-1 mapped and published OPS01-OPS04 on existing capabilities (OPS0_AI_ENGINEERING_CAPABILITY.md); OPS-2 published OPS05 in standard-library Python once DL08 was out. OPS06 onwards mostly need new engines and screens; the status stays missing until they have rows |
+| AI 工程與 MLOps 島（OPS） | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24) + devops-explorer (OPS06: rollouts with a shadow, D2a); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 8 | 0 | OPS-0 + OPS-1 mapped and published OPS01-OPS04 on existing capabilities (OPS0_AI_ENGINEERING_CAPABILITY.md); OPS-2 published OPS05 in standard-library Python once DL08 was out. OPS-3 published OPS06 on the rollout simulator with a shadow (D2a). OPS07 onwards mostly need new engines and screens; the status stays missing until they have rows |
 | 雲端基礎設施島（CLD） | case-analysis (CLD01, CLD02, CLD05, CLD06, CLD08, CLD12, CLD13 on CA1, CA2, CA7, CA8, CA9) + network-protocol (CLD04) + architecture-diagram (CLD07, CLD14) + terminal (CLD03, CLD09-CLD11: engine stages E41 cloud, E42 terraform, E43 tf-state) + the shared challenge-stages visualization for the capstone (CLD15); a per-lesson mapping (CLD_SHAPES) | 1 | 0 | CLD-0 + CLD-1 mapped all 15 lessons and published CLD01-CLD02 on case-analysis (CLD0_CLOUD_CAPABILITY.md); CLD-2 built E41 cloud (CLD0_E41_CLOUD.md) and published CLD03 (terminal), CLD04 (network-protocol) and CLD05 (case-analysis); CLD-3a published CLD06 (case-analysis) and CLD07 (architecture-diagram with DB19's ops simulations, plus a network-protocol firewall task); CLD-3b published CLD08 (case-analysis; the one lesson with real vendor names, CLD0_CLOUD_CAPABILITY.md §5); CLD-4 built E42 terraform (CLD0_E42_TERRAFORM.md) and published CLD09 and CLD10 (terminal); CLD-5 built E43 tf-state (CLD0_E43_STATE.md) and published CLD11 (terminal), CLD12 and CLD13 (case-analysis); CLD-6 built the recovery time and the choice of a plan (RTO) and published CLD14 (architecture-diagram); E44 tf-network is not built yet, so the status stays missing until it is |
 
 ## 學習路線
@@ -82,11 +82,11 @@
 | 軟體工程 | 86／86 | 是 |
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 84／84 | 是 |
-| AI 研究 | 122／142 | 否 |
-| AI 應用工程 | 39／89 | 否 |
+| AI 研究 | 124／142 | 否 |
+| AI 應用工程 | 40／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 56／56 | 是 |
-| AI 架構 | 31／66 | 否 |
+| AI 架構 | 32／66 | 否 |
 | 全端部署 | 62／62 | 是 |
 | AI 基礎設施 | 58／60 | 否 |
 | 雲端與 DevOps 基礎 | 48／48 | 是 |
@@ -380,9 +380,9 @@
 | DL20 | 序列建模實務 | 已發布（閘門通過） | DL15、DL18 | sequence-model | — |
 | DL21 | 深度學習訓練管線 | 已發布（閘門通過） | DL10、DL12 | training-curves | — |
 | DL22 | 訓練除錯與視覺化 | 已發布（閘門通過） | DL21 | training-curves | — |
-| DL23 | 神經網路可解釋性 | 大綱 | DL13 | conv-visualizer | — |
-| DL24 | 模型匯出與推論準備 | 大綱 | DL21 | deployment-simulator | — |
-| DL25 | 深度學習島綜合專題 | 待先修 | DL19、DL22、DL24 | challenge-stages | 先修 DL24 |
+| DL23 | 神經網路可解釋性 | 已發布（閘門通過） | DL13 | conv-visualizer | — |
+| DL24 | 模型匯出與推論準備 | 已發布（閘門通過） | DL21 | inference-queue | — |
+| DL25 | 深度學習島綜合專題 | 大綱 | DL19、DL22、DL24 | challenge-stages | — |
 
 ### AI 人工智慧群島 · 大型語言模型島（LLM）
 
@@ -478,19 +478,19 @@
 | OPS03 | 模型閘道與供應商整合 | 已發布（閘門通過） | OPS02 | none | — |
 | OPS04 | 容器與 Docker | 已發布（閘門通過） | OPS02 | terminal-sim | — |
 | OPS05 | 模型產出物打包 | 已發布（閘門通過） | OPS04、DL08 | none | — |
-| OPS06 | 部署模式 | 待能力 | OPS04 | deployment-simulator | 課程能力 |
+| OPS06 | 部署模式 | 已發布（閘門通過） | OPS04 | deployment-simulator | — |
 | OPS07 | GPU 推論與批次處理 | 待能力 | OPS02 | deployment-simulator | 課程能力 |
-| OPS08 | 自動擴展與負載管理 | 待能力 | OPS06 | deployment-simulator | 課程能力、先修 OPS06 |
+| OPS08 | 自動擴展與負載管理 | 待能力 | OPS06 | deployment-simulator | 課程能力 |
 | OPS09 | 模型註冊與版本管理 | 待能力 | OPS05、ML20 | pipeline-diagram | 課程能力 |
 | OPS10 | 資料與特徵管線 | 待能力 | OPS01、ML02 | pipeline-diagram | 課程能力 |
-| OPS11 | AI 系統的 CI／CD | 待能力 | OPS06、SA16 | pipeline-diagram | 課程能力、先修 OPS06 |
+| OPS11 | AI 系統的 CI／CD | 待能力 | OPS06、SA16 | pipeline-diagram | 課程能力 |
 | OPS12 | 持續訓練與再訓練 | 待能力 | OPS09、OPS10、OPS11 | pipeline-diagram | 課程能力、先修 OPS09、OPS10、OPS11 |
 | OPS13 | AI 系統可觀測性 | 待能力 | OPS02 | monitoring-dashboard | 課程能力 |
 | OPS14 | 資料漂移與品質監控 | 待能力 | OPS13 | monitoring-dashboard | 課程能力、先修 OPS13 |
 | OPS15 | 上線後評估管線 | 待能力 | OPS13、LLM20 | eval-dashboard | 課程能力、先修 OPS13、LLM20 |
 | OPS16 | AI 成本最佳化 | 待能力 | OPS03 | cost-calculator | 課程能力 |
 | OPS17 | AI 系統安全與法規遵循 | 待能力 | OPS11、CN18 | case-study-board | 課程能力、先修 OPS11 |
-| OPS18 | AI 系統事故應變 | 待能力 | OPS06、OPS13 | decision-simulation | 課程能力、先修 OPS06、OPS13 |
+| OPS18 | AI 系統事故應變 | 待能力 | OPS06、OPS13 | decision-simulation | 課程能力、先修 OPS13 |
 | OPS19 | SLO 與容量規劃 | 待能力 | OPS08、OPS13 | monitoring-dashboard | 課程能力、先修 OPS08、OPS13 |
 | OPS20 | AI 工程島綜合專題：上線一個 AI 系統 | 待能力 | OPS15、OPS17、OPS18 | challenge-stages | 課程能力、先修 OPS15、OPS17、OPS18 |
 

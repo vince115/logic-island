@@ -44,7 +44,7 @@ const LLM_DONE = lessons.filter(l => l.islandId === 'large-language-models').len
 const GEN_DONE = lessons.filter(l => l.islandId === 'generative-ai').length;
 // UI-1 (2026-12-06): the ui-design island (UI 設計島, the design region's first) is written in batches on web-code's design
 // panel (W15, W16 checks, the W18 panel), after generative-ai in the world's order.
-// OPS-1 (2026-12-09): the ai-engineering island opens with OPS01–OPS04; OPS-2 (2026-12-15): OPS05, after DL08.
+// OPS-1 (2026-12-09): the ai-engineering island opens with OPS01–OPS04; OPS-2 (2026-12-15): OPS05, after DL08; OPS-3 (2026-12-16): OPS06.
 /** ML-1 (2026-12-11): the machine-learning island joins with ML01–ML04. */
 const ML_DONE = lessons.filter(l => l.islandId === 'machine-learning').length;
 /** DL-1 (2026-12-14): the deep-learning island joins with DL01–DL03. */
@@ -146,9 +146,9 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
     expect(ML_DONE).toBe(25); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10; ML-4: ML11–ML13; ML-4b: ML14; ML-4c: ML15; ML-5a: ML16; ML-5b: ML17; ML-5c: ML18; ML-6a: ML19; ML-6b: ML20; ML-6c: ML21; ML-6d: ML22; ML-7a: ML23; ML-7b: ML24; ML-7c: ML25, the whole island
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
-    expect(DL_DONE).toBe(22); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10; DL-4b: DL11, DL12; DL-5a: DL13, DL14; DL-5b: DL15, DL16; DL-5c: DL17, DL18; DL-6a: DL19, DL20; DL-6b: DL21, DL22
+    expect(DL_DONE).toBe(24); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10; DL-4b: DL11, DL12; DL-5a: DL13, DL14; DL-5b: DL15, DL16; DL-5c: DL17, DL18; DL-6a: DL19, DL20; DL-6b: DL21, DL22; DL-6c: DL23, DL24
     expect(lessons.filter(l => l.islandId === 'deep-learning').map(l => l.lessonId)).toEqual(ids('DL', DL_DONE));
-    expect(OPS_DONE).toBe(5); // OPS-1: OPS01–OPS04; OPS-2: OPS05
+    expect(OPS_DONE).toBe(6); // OPS-1: OPS01–OPS04; OPS-2: OPS05; OPS-3: OPS06
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
     expect(CLD_DONE).toBe(14); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram); CLD-3b: CLD08; CLD-4: CLD09, CLD10 (terminal, E42); CLD-5: CLD11 (terminal, E43), CLD12, CLD13 (kpi-dashboard); CLD-6: CLD14 (architecture-diagram)
     expect(lessons.filter(l => l.islandId === 'cloud-infrastructure').map(l => l.lessonId)).toEqual(ids('CLD', CLD_DONE));
@@ -208,7 +208,8 @@ describe('curriculum (E.1)', () => {
     }
     // KUB-4: the devops-explorer is also on kubernetes-reliability's monitoring-dashboard lessons KUB12–KUB14; KUB-5: and on
     // the capstone KUB15 (D3, D5, D6); no other island declares it.
-    expect(lessons.filter(l => hasCapability(l, 'devops-explorer')).every(l => l.islandId === 'devops-cicd' || l.islandId === 'kubernetes-reliability')).toBe(true);
+    // OPS-3: and the ai-engineering island's deployment patterns, OPS06 alone (deployment-simulator, like CICD10).
+    expect(lessons.filter(l => hasCapability(l, 'devops-explorer') && l.islandId !== 'devops-cicd' && l.islandId !== 'kubernetes-reliability').map(l => l.lessonId)).toEqual(['OPS06']);
     expect(lessons.filter(l => hasCapability(l, 'devops-explorer') && l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(['KUB12', 'KUB13', 'KUB14', 'KUB15']);
     // KUB-1: the Kubernetes lessons follow kubeFromBlueprint's per-lesson table (KUB_SHAPES); KUB01, KUB03 and KUB04 are
     // the terminal with a simulated cluster (terminal-sim), KUB02 pairs it with a network-protocol scene (network-sequence).
@@ -324,7 +325,7 @@ describe('curriculum (E.1)', () => {
     // DL-1: the deep-learning lessons follow DL_SHAPES the same way, with the blueprint's own activity. A row without Python
     // where the blueprint's exercise is code would be a lesson that skips its outcome.
     // DL-5a, DL-5c: DL14 and DL18 state another name in the blueprint: architecture-diagram is already DB19's simulation.
-    expect(Object.entries(DL_SHAPES).filter(([, s]) => s.blueprint).map(([id, s]) => [id, s.activity, s.blueprint])).toEqual([['DL14', 'conv-visualizer', 'architecture-diagram'], ['DL18', 'attention-explorer', 'architecture-diagram'], ['DL21', 'training-curves', 'pipeline-diagram']]);
+    expect(Object.entries(DL_SHAPES).filter(([, s]) => s.blueprint).map(([id, s]) => [id, s.activity, s.blueprint])).toEqual([['DL14', 'conv-visualizer', 'architecture-diagram'], ['DL18', 'attention-explorer', 'architecture-diagram'], ['DL21', 'training-curves', 'pipeline-diagram'], ['DL24', 'inference-queue', 'deployment-simulator']]);
     // DL-4a: DL10 alone has no explorer (DL_PROGRAMS_ONLY): programs, no activity, and no ml content it would not show.
     expect(Object.keys(DL_PROGRAMS_ONLY)).toEqual(['DL10']);
     expect(Object.keys(DL_PROGRAMS_ONLY).filter(id => id in DL_SHAPES)).toEqual([]);
@@ -336,8 +337,8 @@ describe('curriculum (E.1)', () => {
       const shape = DL_SHAPES[l.lessonId];
       expect([l.capabilities, l.activity, blueprint.get(l.lessonId), l.supportedLanguages, l.pythonEnvironment, !!curriculum.contents[l.lessonId]?.ml], l.lessonId)
         .toEqual([[...shape.python ? ['python-code'] : [], 'ml-explorer'], shape.activity, shape.blueprint ?? shape.activity, shape.python ? ['Python'] : [], shape.python || undefined, true]);
-      // DL22's blueprint says analysis; its objectives (the one-batch test, hooks, comparing runs) are programs too, so it has both (DL6B §1).
-      if (l.lessonId === 'DL22') expect([shape.python, exerciseType.get('DL22')]).toEqual(['deep', 'analysis']);
+      // DL22's and DL23's blueprints say analysis; their objectives (the one-batch test, hooks, comparing runs; gradients by the input, Grad-CAM) are programs too, so they have both (DL6B §1, DL6C §1).
+      if (['DL22', 'DL23'].includes(l.lessonId)) expect([shape.python, exerciseType.get(l.lessonId)]).toEqual(['deep', 'analysis']);
       else expect(!!shape.python, l.lessonId).toBe(exerciseType.get(l.lessonId) === 'code-python');
     }
     expect(lessons.filter(l => hasCapability(l, 'ml-explorer')).map(l => l.lessonId)).toEqual([...ids('ML', ML_DONE), ...ids('DL', DL_DONE).filter(id => !(id in DL_PROGRAMS_ONLY)), ...Object.keys(GEN_SHAPES)]);

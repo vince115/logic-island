@@ -156,6 +156,8 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '用在自己的資料', summary: '把學過別的任務的網路拿來用：凍結骨幹、全部微調、分層學習率與什麼時候幫不上忙；把序列切成視窗，照時間分訓練與驗證，padding、打包與遮罩，1D 卷積，以及公平地比較幾種序列模型', lessonIds: ['DL19', 'DL20'] },
     // DL-6b (2026-12-16): DL21, DL22.
     { title: '把訓練管好', summary: '種子與實驗紀錄，訓練、驗證、測試的程式結構，檢查點與接著訓練，梯度累積與混合精度；從曲線、單一批次、梯度長度與停住的神經元找出訓練哪裡出錯，以及 NaN 的來源', lessonIds: ['DL21', 'DL22'] },
+    // DL-6c (2026-12-16): DL23, DL24.
+    { title: '看懂與交付', summary: '顯著圖、Grad-CAM、積分梯度與蓋住一塊，各自問的是什麼；用改過的考卷檢查網路有沒有靠捷徑，以及注意力權重當作理由的限制；把練好的網路匯出、包成推論函式，並調整批次與延遲', lessonIds: ['DL23', 'DL24'] },
   ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },
@@ -168,11 +170,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '文字生圖、控制與編輯', summary: '潛在擴散的管線、交叉注意力、圖像提示詞、解析度與長寬比；classifier-free guidance、引導強度與負面提示；ControlNet、LoRA 與參考圖適配器、控制權重；加噪強度、遮罩修補、外擴、接縫檢查與指令式編輯', lessonIds: range('GEN', 9, 12) },
     { title: '影片、語音與音訊', summary: '影格分開、只看前面幾格與整段一起生成，閃爍、跳格與時間一致性，時空潛在表示與 Diffusion Transformer，文字生成影片、圖像生成影片與影片編輯，長度與解析度的計算量；TTS 管線、文字正規化與多音字、梅爾頻譜與聲碼器、神經音訊編解碼器與位元率、串流合成的延遲與語調、語音複製的同意；一次接一個音的自回歸、上下文長短與長程結構、照抄範例、文字／旋律／節奏條件、頻譜擴散、音樂授權', lessonIds: range('GEN', 13, 15) },
   ],
-  // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05.
+  // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05. OPS-3 (2026-12-16): OPS06.
   'ai-engineering': [
     { title: '從原型到上線', summary: 'AI 系統的生命週期與元件地圖、一次請求經過 API、閘道、模型與檢索的路徑，傳統維運、MLOps 與 LLMOps 的差異、角色分工與「原型能跑」到「可以上線」的差距', lessonIds: range('OPS', 1, 1) },
     { title: '服務、閘道與容器', summary: '以 HTTP 端點提供推論：請求驗證、串流回應、逾時、錯誤碼與健康檢查；模型閘道的統一介面、金鑰與配額、備援路由與託管或自架的取捨；以 Dockerfile、層快取、多階段建置與掛載把 AI 服務打包成可重現的映像', lessonIds: range('OPS', 2, 4) },
     { title: '模型的打包與交付', summary: '一份產出物裡有什麼、pickle 與 safetensors、標頭與資料的排法、SHA-256 校驗碼與它擋不住的事、輸入輸出規格、版本與模型卡、寫進映像或掛載，以及啟動時的檢查與範例題', lessonIds: ['OPS05'] },
+    { title: '發布與回滾', summary: '換模型和換程式的差別、藍綠與金絲雀用在模型上、影子部署與它看不到的事、樣本夠不夠判定、提示的版本與回滾、即時、批次與邊緣推論，以及設計題', lessonIds: ['OPS06'] },
   ],
   // FE-1 (2026-11-23): the frontend island's first units; FE-2 (2026-12-04) adds modules and the React units; FE-5 the last unit.
   frontend: [

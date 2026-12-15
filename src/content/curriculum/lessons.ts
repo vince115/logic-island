@@ -496,7 +496,7 @@ export function mlFromBlueprint(lessonId: string, summary: string, minutes: numb
  * and its blueprint's own activity; one with Python (`python`) pairs it with python-code in the environment it names. A
  * lesson without a row waits for its engine stage (DE1–DE7).
  */
-type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves' | 'conv-visualizer' | 'sequence-model' | 'attention-explorer'; /** The blueprint's activity, where its name is already another capability's (as SA12, KUB02 and CLD02 state theirs). */ blueprint?: 'architecture-diagram' | 'pipeline-diagram'; python: false | PythonEnvironmentId };
+type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves' | 'conv-visualizer' | 'sequence-model' | 'attention-explorer' | 'inference-queue'; /** The blueprint's activity, where its name is already another capability's (as SA12, KUB02 and CLD02 state theirs). */ blueprint?: 'architecture-diagram' | 'pipeline-diagram' | 'deployment-simulator'; python: false | PythonEnvironmentId };
 export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   DL01: { activity: 'nn-forward', python: false },
   DL02: { activity: 'nn-forward', python: false },
@@ -530,6 +530,10 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   // pipeline-diagram for DL21 is the operations lessons' to build: whether a training goes on as it was shows in a training, not in boxes.
   DL21: { activity: 'training-curves', blueprint: 'pipeline-diagram', python: 'deep' },
   DL22: { activity: 'training-curves', python: 'deep' },
+  // DL-6c: what a network's score follows, and requests answered in batches (DL6C_INTERPRET_SERVING_ENGINE.md). The blueprint's
+  // deployment-simulator for DL24 is the operations lessons': it puts a new version out step by step, which is another matter (§2.3).
+  DL23: { activity: 'conv-visualizer', python: 'deep' },
+  DL24: { activity: 'inference-queue', blueprint: 'deployment-simulator', python: 'deep' },
 };
 /**
  * The one lesson of the island without an explorer (DL4A_TRAINING_LOOP_OPTIMIZERS.md, approved 2026-12-15): DL10's
@@ -691,7 +695,8 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * exchange, the streamed frames and the fallback route are printed by real code, not written down; the containers lesson
  * (OPS04, pipeline-diagram) is the terminal on the runtime profile (E20–E24, the DKR island's simulated Docker). The
  * blueprint's activities stay planned names (INTERACTIVE_LAB_ROADMAP). OPS-2 (AI_ENGINEERING_ISLAND.md): the model
- * artifact (OPS05, pipeline-diagram) is standard-library Python that really writes, hashes and checks the files. The lessons
+ * artifact (OPS05, pipeline-diagram) is standard-library Python that really writes, hashes and checks the files. OPS-3: the
+ * deployment patterns (OPS06) are the devops-explorer's rollouts with a shadow before them (D2a, OPS5_ENGINES.md). The lessons
  * after it are not mapped here yet: the builder refuses a lesson without a row.
  */
 type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
@@ -701,6 +706,7 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS03: { blueprint: 'deployment-simulator', capabilities: ['python-code'], visualization: 'none' },
   OPS04: { blueprint: 'pipeline-diagram', activity: 'terminal-sim', capabilities: ['terminal'], visualization: 'none' },
   OPS05: { blueprint: 'pipeline-diagram', capabilities: ['python-code'], visualization: 'none' },
+  OPS06: { blueprint: 'deployment-simulator', activity: 'deployment-simulator', capabilities: ['devops-explorer'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1654,6 +1660,9 @@ const deepLearning: Outline[] = [
   // DL-6b (2026-12-16): DL21, DL22.
   dlFromBlueprint('DL21', '無人燈塔的電腦靠太陽能供電，訓練到一半就斷電，接著跑的結果又每次不同。用種子和一行設定讓實驗能重跑；分清楚訓練、驗證與測試三段程式；看檢查點漏掉動量、排程或亂數會從第幾輪開始走樣；再把放不下的一批分成幾份累積梯度，並試一次混合精度。', 85),
   dlFromBlueprint('DL22', '陶器工坊的學徒按下訓練，損失停在 0.69 一動也不動。從兩條曲線認出過擬合、欠擬合與學習率的問題；用一小批資料測試程式學不學得會；靠梯度長度與停住的神經元，分開看起來一樣的毛病；找出第一個 NaN，最後診斷三個故意弄壞的訓練。', 85),
+  // DL-6c (2026-12-16): DL23, DL24.
+  dlFromBlueprint('DL23', '郵局用網路分揀急件，考試全對，上線第一天卻整車送錯：它認的不是章，是早上的陽光。用顯著圖、Grad-CAM、積分梯度和蓋住一塊，看分數從哪裡來；分清楚熱圖能說什麼、不能說什麼；再用一份只改了陽光的考卷確認，並看注意力權重為什麼不能直接當作理由。', 85),
+  dlFromBlueprint('DL24', '山屋的相機要在黑熊靠近時響鈴，練好的網路裝上去卻一聲不響。分清楚 eval() 與 inference_mode 各管什麼；把前處理的平均存進模型；匯出成不需要原本程式碼的檔案，並比對答案；看批次大小與等待怎麼影響 p50、p95 和每秒幾張；最後包成一個會檢查輸入的推論函式。', 85),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
@@ -1693,6 +1702,8 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS04', '在模擬的 Docker 終端機中把 OPS02 的 AI 服務打包成映像：撰寫以 python slim 為基礎的 Dockerfile、先複製 requirements.txt 再安裝套件以利用層快取，以多階段建置把建置工具留在第一階段並比較映像大小，以環境變數傳入設定、以掛載提供模型檔與機密而不寫進映像，用 docker run 的埠對應與 healthcheck 在本機啟動服務並以 curl 驗證，說明容器如何讓本機與正式環境執行相同的環境。', 45),
   // OPS-2 (2026-12-15): OPS05, once DL08 was published.
   opsFromBlueprint('OPS05', '取書機器人的 9 個權重傳給了做服務的同事，卻沒有人說明距離的單位，300 公尺的路程算成 1,199 分鐘。把權重、輸入輸出規格、套件版本、模型卡與校驗碼整理成一份產出物：看懂 pickle 為什麼會執行程式、自己寫出並讀回一個 safetensors 檔、用 SHA-256 找出錯了一個位元的權重、依規格檢查並換算輸入、決定該升哪一級版本，最後讓服務在啟動時自己檢查一遍。', 60),
+  // OPS-3 (2026-12-16): OPS06, on the rollout simulator with a shadow before the strategy (D2a).
+  opsFromBlueprint('OPS06', '包裹客服要把模型 A 換成模型 B，卻不知道它遇到真實流量會怎樣。讓同一個有問題的模型走過藍綠部署、金絲雀發布與影子部署，逐分鐘比較有多少客人碰到錯誤、多花多少機器與推論；看懂樣本不足為什麼連正常的模型也會擋下，以及影子看不到的事（內容對不對、工具呼叫、個人資料）；再替只改提示的發布設計一份兩種情況都成立的計畫，並分辨即時、批次與邊緣推論各適合什麼。', 60),
 ];
 
 /**
