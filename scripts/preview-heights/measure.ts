@@ -1,12 +1,14 @@
 import { chromium, devices, webkit, type Browser, type Page } from '@playwright/test';
 import { PREVIEW_WIDTHS } from '@/lib/webcode/preview-heights';
+import { linuxFonts } from './linux-fonts';
 
 /*
  * CLICK-LOST-B: measures the previews of a running site. Every preview's place is given the width in question before the
  * page draws anything, so one lesson page answers for a width whatever the window; the kept heights are taken away, so
  * that a preview is as tall as its page makes it.
  */
-export const ENGINES = { chromium, webkit } as const;
+/** The two browsers with the fonts of this computer, and Chromium with those of a Linux one (linux-fonts.ts). */
+export const ENGINES = { chromium, webkit, linux: chromium } as const;
 export type Engine = keyof typeof ENGINES;
 /** One preview at one width: its place without the frame where the frame is drawn smaller, else all of it. */
 export interface Measured { id: string; engine: Engine; width: number; height: number; drawn?: [height: number, width: number] }
@@ -38,7 +40,7 @@ async function measurePage(page: Page, url: string, answers: number): Promise<{ 
   }
 }
 
-/** `answers`: how long the slowest answer of the lesson's pretend servers takes (ms). Measures `lessons` at `widths` in both engines, `workers` pages at a time. `drawn` says which previews have chosen widths. */
+/** `answers`: how long the slowest answer of the lesson's pretend servers takes (ms). Measures `lessons` at `widths` in all three, `workers` pages at a time. `drawn` says which previews have chosen widths. */
 export async function measure({ base, lessons, widths = PREVIEW_WIDTHS, drawn, workers = 5, log }: { base: string; lessons: { id: string; path: string; answers: number }[]; widths?: readonly number[]; drawn: (id: string) => boolean; workers?: number; log: (line: string) => void }): Promise<Measured[]> {
   const out: Measured[] = [];
   for (const engine of Object.keys(ENGINES) as Engine[]) {
@@ -53,6 +55,7 @@ export async function measure({ base, lessons, widths = PREVIEW_WIDTHS, drawn, w
             const put = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.append(s); };
             if (document.documentElement) put(); else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); put(); } }).observe(document, { childList: true });
           }, style(width));
+          if (engine === 'linux') await page.addInitScript(linuxFonts());
           for (let l = queue.shift(); l; l = queue.shift()) for (const r of await measurePage(page, base + l.path, l.answers))
             out.push(drawn(r.id) ? { id: r.id, engine, width, height: Math.ceil(r.height - r.room), drawn: r.frame } : { id: r.id, engine, width, height: Math.ceil(r.height) });
           await context.close();

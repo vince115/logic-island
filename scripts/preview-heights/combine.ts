@@ -4,7 +4,7 @@ import type { Engine, Measured } from './measure';
 
 /** Further apart than half of a 44 px button: look at the preview before taking the taller of the two. */
 const APART = 22;
-const ENGINE_NAMES: readonly Engine[] = ['chromium', 'webkit'];
+const ENGINE_NAMES: readonly Engine[] = ['chromium', 'webkit', 'linux'];
 /**
  * A frame drawn smaller is laid out at its own width, so in one browser it is as tall at every width of its place; WebKit
  * on a computer's window rounds it 1 to 2 px differently. More than that is a fault to find, not a height to keep: a frame
@@ -13,7 +13,7 @@ const ENGINE_NAMES: readonly Engine[] = ['chromium', 'webkit'];
  */
 const FRAME_SAME = 2;
 
-/** One height per width, the taller of the two browsers: room left over moves nothing, too little does. */
+/** One height per width, the tallest of the three: room left over moves nothing, too little does. */
 export function combine(rows: readonly Measured[], widths: readonly number[]): Record<string, PreviewHeight> {
   const at = new Map(rows.map(r => [`${r.id} ${r.engine} ${r.width}`, r])), out: Record<string, PreviewHeight> = {};
   for (const id of new Set(rows.map(r => r.id))) {

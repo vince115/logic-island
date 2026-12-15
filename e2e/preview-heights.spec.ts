@@ -13,8 +13,8 @@ import { heightAt, HEIGHTS_FILE, type HeightsFile } from '../scripts/preview-hei
  * `pnpm preview-heights`; tests/preview-heights.test.ts says when one is out of date).
  *
  * Not from the fonts of the machine: that the kept height is there at the first paint, that nothing gives it back, and that
- * the buttons stay where they are when a page is run again. How far the pages still move depends on the fonts, so the last
- * tests write that down (see there).
+ * the buttons stay where they are when a page is run again. How far the pages still move depends on the fonts: the last
+ * tests hold every lesson to half a button with those of the machine they run on.
  */
 const at = (id: string) => `/curriculum/${lessons.find(l => l.lessonId === id)!.slug}`;
 const web = lessons.filter(l => curriculum.contents[l.lessonId]?.webCode);
@@ -332,25 +332,26 @@ test.describe('沒有 JavaScript', () => {
 });
 
 /*
- * How far each lesson still moves here, between its first paint and when its previews are done: written down on the test
- * (annotation `preview-move`; the workflow keeps report.json), not judged yet. The heights were measured with this Mac's
- * fonts, and how far Linux's are from them was not known on 2026-12-15. The limit is set from the first three runs on
- * main, in the pull request after them and no later than 2026-12-22 (docs/planning/CLICK_LOST_B_PLAN.md).
+ * How far each lesson moves between its first paint and when its previews are done, with the fonts of the machine the test
+ * runs on: all its previews together no more than half a button, and no lesson is let off. Until 2026-12-16 this was only
+ * written down. The heights were measured with a Mac's fonts alone, and on the workflow's Linux seven of the 190 pages
+ * moved by 23 to 54 px; they are now measured with fonts as wide as Linux's too (scripts/preview-heights/linux-fonts.ts).
+ * The numbers are still in the run's text, as `preview-move`.
  */
 const PARTS = 10;
-for (let part = 0; part < PARTS; part++) test(`記錄每一課載入時移動多少（第 ${part + 1} 組）`, async ({ page }) => {
+for (let part = 0; part < PARTS; part++) test(`每一課載入時，預覽推開下面的內容不超過半個按鈕（第 ${part + 1} 組）`, async ({ page }) => {
   test.setTimeout(180_000);
+  const far: string[] = [];
   for (const l of web.filter((_, i) => i % PARTS === part)) {
     await page.goto(at(l.lessonId));
     await settled(page);
-    const heights = kept(), now = await places(page), over = now.map(p => Math.round(p.height - heightAt(heights[p.id], p.width)));
-    const line = JSON.stringify({ id: l.lessonId, width: page.viewportSize()!.width, page: over.reduce((a, b) => a + Math.max(0, b), 0), previews: Object.fromEntries(now.map((p, i) => [p.id, over[i]]).filter(([, d]) => Number(d) > 2)) });
-    test.info().annotations.push({ type: 'preview-move', description: line });
-    // Also in the run's text, so that nobody has to fetch the report to read it: every preview's width, how far it is over (or under) its room, and its frame.
-    const frames = await page.locator('[data-web-preview] iframe').evaluateAll(all => all.map(f => (f as HTMLIFrameElement).offsetHeight));
-    console.log(`preview-move ${line} all ${now.map((p, i) => `${p.id}:${Math.round(p.width)}:${over[i]}:${frames[i]}`).join(' ')}`);
-    expect(now.length).toBeGreaterThan(0);
+    const heights = kept(), now = await places(page), over = now.map(p => Math.round(p.height - heightAt(heights[p.id], p.width))), moved = over.reduce((a, b) => a + Math.max(0, b), 0);
+    const line = JSON.stringify({ id: l.lessonId, width: page.viewportSize()!.width, page: moved, previews: Object.fromEntries(now.map((p, i) => [p.id, over[i]]).filter(([, d]) => Number(d) > 2)) });
+    console.log(`preview-move ${line}`);
+    expect(now.length, l.lessonId).toBeGreaterThan(0);
+    if (moved > HALF_A_BUTTON) far.push(line);
   }
+  expect(far, '這幾課的預覽比預留的高度高：請執行 `pnpm preview-heights` 加上課程代號').toEqual([]);
 });
 
 test('記錄這台機器的字型：預覽頁面用的通用字型各是哪一套、一行多高、標點多寬', async ({ page, browserName }) => {

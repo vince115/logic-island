@@ -5,7 +5,9 @@ import type { LessonId } from '@/content/curriculum/schema';
 import type { WebLessonContent } from '@/lib/webcode/lesson';
 import { PREVIEW_WIDTHS, previewPlace, type PreviewHeight } from '@/lib/webcode/preview-heights';
 import { combine, engineDifferences, heightsText } from '../scripts/preview-heights/combine';
+import { asOnLinux, LINUX } from '../scripts/preview-heights/linux-fonts';
 import { changedLessons, DRAWING_FILES, heightAt, NOT_DRAWN, plainCode, previewMark, previewsOf, QUICK_LOOK, sharedMark, slowestAnswer, staleMessage } from '../scripts/preview-heights/marks';
+import type { Engine } from '../scripts/preview-heights/measure';
 
 /*
  * CLICK-LOST-B (2026-12-15): a web-code preview is as tall from the start as it will be once its page has run, so nothing
@@ -138,23 +140,28 @@ describe('the room a preview gets', () => {
 });
 
 describe('the heights from what was measured', () => {
-  const row = (engine: 'chromium' | 'webkit', width: number, height: number, drawn?: [number, number]) => ({ id: 'a', engine, width, height, ...(drawn ? { drawn } : {}) });
-  it('are the taller of the two browsers at each width, without repeats at the end', () => {
-    expect(combine([row('chromium', 224, 300), row('webkit', 224, 310), row('webkit', 264, 280), row('chromium', 264, 290), row('chromium', 279, 290), row('webkit', 279, 288)], [224, 264, 279])).toEqual({ a: { heights: [310, 290] } });
+  const row = (engine: Engine, width: number, height: number, drawn?: [number, number]) => ({ id: 'a', engine, width, height, ...(drawn ? { drawn } : {}) });
+  it('are the tallest of the three at each width: the two browsers, and Chromium with the fonts of Linux', () => {
+    const at = (chromium: number, webkit: number, linux: number) => combine([row('chromium', 224, chromium), row('webkit', 224, webkit), row('linux', 224, linux)], [224]).a.heights;
+    expect([at(330, 300, 310), at(300, 330, 310), at(300, 310, 330)]).toEqual([[330], [330], [330]]);
+  });
+  it('are written without repeats at the end', () => {
+    expect(combine([row('chromium', 224, 300), row('webkit', 224, 310), row('webkit', 264, 280), row('chromium', 264, 290), row('chromium', 279, 290), row('webkit', 279, 288), row('linux', 224, 300), row('linux', 264, 280), row('linux', 279, 290)], [224, 264, 279])).toEqual({ a: { heights: [310, 290] } });
   });
   it('have the frame of a preview that is drawn smaller once, for every width', () => {
-    expect(combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [408, 800])], [224])).toEqual({ a: { heights: [62], drawn: [408, 800] } });
+    expect(combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [408, 800]), row('linux', 224, 61, [405, 800])], [224])).toEqual({ a: { heights: [62], drawn: [408, 800] } });
   });
   it('refuse a frame drawn smaller that is not as tall at every width in one browser: it is drawn at its own width', () => {
-    expect(combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [402, 800]), row('chromium', 264, 58, [403, 800]), row('webkit', 264, 60, [404, 800])], [224, 264])).toEqual({ a: { heights: [62, 60], drawn: [404, 800] } });
-    expect(() => combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [402, 800]), row('chromium', 264, 58, [402, 800]), row('webkit', 264, 60, [474, 800])], [224, 264])).toThrow(/a.*webkit.*402.*474/);
+    expect(combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [402, 800]), row('chromium', 264, 58, [403, 800]), row('webkit', 264, 60, [404, 800]), row('linux', 224, 60, [402, 800]), row('linux', 264, 58, [402, 800])], [224, 264])).toEqual({ a: { heights: [62, 60], drawn: [404, 800] } });
+    expect(() => combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [402, 800]), row('chromium', 264, 58, [402, 800]), row('webkit', 264, 60, [474, 800]), row('linux', 224, 60, [402, 800]), row('linux', 264, 58, [402, 800])], [224, 264])).toThrow(/a.*webkit.*402.*474/);
   });
-  it('refuse a width that one browser did not measure', () => {
+  it('refuse a width that one of the three did not measure', () => {
     expect(() => combine([row('chromium', 224, 300)], [224])).toThrow('a');
-    expect(() => combine([row('chromium', 224, 300), row('webkit', 224, 300)], [224, 264])).toThrow('264');
+    expect(() => combine([row('chromium', 224, 300), row('webkit', 224, 300)], [224])).toThrow(/linux.*224/);
+    expect(() => combine([row('chromium', 224, 300), row('webkit', 224, 300), row('linux', 224, 300)], [224, 264])).toThrow('264');
   });
   it('say, one preview at a time, where the two browsers are further apart than half a button, the furthest first', () => {
-    const b = (engine: 'chromium' | 'webkit', width: number, height: number) => ({ ...row(engine, width, height), id: 'b' });
+    const b = (engine: Engine, width: number, height: number) => ({ ...row(engine, width, height), id: 'b' });
     expect(engineDifferences([row('chromium', 224, 300), row('webkit', 224, 330), row('chromium', 264, 400), row('webkit', 264, 300), row('chromium', 279, 300), row('webkit', 279, 310),
       b('chromium', 224, 300), b('webkit', 224, 340), b('chromium', 264, 300), b('webkit', 264, 300)]))
       .toEqual([{ id: 'a', most: 100, widths: [{ width: 224, chromium: 300, webkit: 330 }, { width: 264, chromium: 400, webkit: 300 }] }, { id: 'b', most: 40, widths: [{ width: 224, chromium: 300, webkit: 340 }] }]);
@@ -169,6 +176,23 @@ describe('the heights from what was measured', () => {
     expect([first - 40, first, second - 0.1, second, 900].map(w => heightAt({ heights: [310, 290] }, w))).toEqual([310, 310, 310, 290, 290]);
     expect(heightAt({ heights: [60], drawn: [400, 798] }, 400)).toBe(260);
     expect(heightAt({ heights: [60], drawn: [400, 798] }, 1000)).toBe(460);
+  });
+});
+
+describe('the fonts of Linux, on another computer', () => {
+  it('stand in for what a font list means there, with the Chinese font behind every one', () => {
+    const han = `, ${LINUX.han}`;
+    expect(asOnLinux('system-ui, sans-serif')).toBe(`Verdana${han}`);
+    expect(asOnLinux('-apple-system, "Segoe UI", sans-serif')).toBe(`Verdana${han}`);
+    expect(asOnLinux('ui-monospace, SFMono-Regular, Menlo, monospace')).toBe(`Menlo${han}`);
+    expect(asOnLinux('sans-serif')).toBe(`Arial${han}`);
+    expect(asOnLinux('Arial,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif')).toBe(`Arial${han}`);
+    expect(asOnLinux('serif')).toBe(`"Times New Roman"${han}`);
+    // Linux has none of these, so its ordinary font is taken.
+    expect(asOnLinux('"PingFang TC", "Microsoft JhengHei"')).toBe(`"Times New Roman"${han}`);
+  });
+  it('leave alone what takes its font from somewhere else, and what is done already', () => {
+    for (const list of ['inherit', 'var(--font-family-sans)', '', asOnLinux('serif')!]) expect(asOnLinux(list)).toBeUndefined();
   });
 });
 
