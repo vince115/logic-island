@@ -146,11 +146,11 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
     expect(ML_DONE).toBe(25); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10; ML-4: ML11–ML13; ML-4b: ML14; ML-4c: ML15; ML-5a: ML16; ML-5b: ML17; ML-5c: ML18; ML-6a: ML19; ML-6b: ML20; ML-6c: ML21; ML-6d: ML22; ML-7a: ML23; ML-7b: ML24; ML-7c: ML25, the whole island
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
-    expect(DL_DONE).toBe(18); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10; DL-4b: DL11, DL12; DL-5a: DL13, DL14; DL-5b: DL15, DL16; DL-5c: DL17, DL18
+    expect(DL_DONE).toBe(20); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10; DL-4b: DL11, DL12; DL-5a: DL13, DL14; DL-5b: DL15, DL16; DL-5c: DL17, DL18; DL-6a: DL19, DL20
     expect(lessons.filter(l => l.islandId === 'deep-learning').map(l => l.lessonId)).toEqual(ids('DL', DL_DONE));
     expect(OPS_DONE).toBe(5); // OPS-1: OPS01–OPS04; OPS-2: OPS05
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
-    expect(CLD_DONE).toBe(10); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram); CLD-3b: CLD08; CLD-4: CLD09, CLD10 (terminal, E42)
+    expect(CLD_DONE).toBe(11); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram); CLD-3b: CLD08; CLD-4: CLD09, CLD10 (terminal, E42); CLD-5: CLD11 (terminal, E43)
     expect(lessons.filter(l => l.islandId === 'cloud-infrastructure').map(l => l.lessonId)).toEqual(ids('CLD', CLD_DONE));
     expect(KUB_DONE).toBe(15); // KUB-5: the capstone KUB15, the island complete
     expect(lessons.filter(l => l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(ids('KUB', KUB_DONE));

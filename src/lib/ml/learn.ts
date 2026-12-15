@@ -6,6 +6,7 @@ import { splitRows } from './prep';
 import { afterBatches, byKept, MAX_NORM_FEATURES, normalized, normProblems, type NormWay, type Rows } from './norm';
 import { forward, netProblems, saysDoubt, saysOf, type Activation, type NetSpec } from './net';
 import { backprop, clipped, drawNet, initLimit, INITS, layerSizes, lossProblems, lowestAt, meanGradient, meanLoss, shapeProblems, train, trainProblems, updated, workOf, type Example, type Init, type Loss, type Shape, type TrainSpec } from './train';
+import { mostRight, resultOf, transfer, WAYS, type TransferRows, type TransferSpec, type Way } from './transfer';
 import { isSeed } from '@/lib/llm/prng';
 
 /*
@@ -49,11 +50,22 @@ export interface NormExplorer {
   /** Exactly with the kept view: the batches seen one after another, again and again, and the row to treat. */
   later?: { batches: number[][][]; times: number; row: number[] };
 }
-export type LearnExplorer = GraphExplorer | BackpropExplorer | TrainingExplorer | NormExplorer;
+/** DL6A_TRANSFER_WINDOWS_ENGINE.md §2.1. ways: what a network learned on `dataset`, used in four ways on a few rows of another task. */
+export const TRANSFER_VIEWS = ['ways', 'table'] as const;
+export type TransferView = typeof TRANSFER_VIEWS[number];
+export interface TransferExplorer extends RowsOf {
+  type: 'transfer'; id: string; title: string; description: string; views: TransferView[]; /** The old task's table. */ dataset: string;
+  /** The new tasks to choose from: tables of the lesson, with the same columns as the old one's and the same two names for the classes. */
+  tasks: { label: string; data: MlDataset }[];
+  /** Of a new task's table; the rows to learn from are the first of the others. */
+  held: Held; sizes: number[]; tuneRates: number[]; spec: Omit<TransferSpec, 'tuneRate'>;
+}
+export type LearnExplorer = GraphExplorer | BackpropExplorer | TrainingExplorer | NormExplorer | TransferExplorer;
 export const isGraph = (x: { type?: string }): x is GraphExplorer | BackpropExplorer => x.type === 'graph' || x.type === 'backprop';
 export const isTraining = (x: { type?: string }): x is TrainingExplorer => x.type === 'training';
 export const isNorm = (x: { type?: string }): x is NormExplorer => x.type === 'normalize';
-export const isLearn = (x: { type?: string }): x is LearnExplorer => isGraph(x) || isTraining(x) || isNorm(x);
+export const isTransfer = (x: { type?: string }): x is TransferExplorer => x.type === 'transfer';
+export const isLearn = (x: { type?: string }): x is LearnExplorer => isGraph(x) || isTraining(x) || isNorm(x) || isTransfer(x);
 
 /** The entropy loss of one sigmoid output: what every training here learns by. */
 export const shapeOfRows = (inputs: string[], hidden: number[], activation: Activation): Shape => ({ inputs, hidden, activation, outputs: 1, loss: 'entropy' });
@@ -67,6 +79,15 @@ export function partsOf(count: number, held?: Held): { learned: number[]; held: 
 }
 const heldProblems = (held: Held | undefined, rows: number) => !held ? [] : [
   ...Number.isInteger(held.rows) && held.rows >= 1 && held.rows < rows ? [] : [`1…${rows - 1} rows are kept back`], ...isSeed(held.seed) ? [] : ['a seed must be an integer 0…4294967295']];
+/** What the four ways learn from and are judged by. */
+export function transferRows(of: RowsOf, old: MlDataset, task: MlDataset, held: Held, size: number): TransferRows {
+  const all = examplesOf(task, of), parts = partsOf(all.length, held); return { source: examplesOf(old, of), learned: parts.learned.slice(0, size).map(i => all[i]), held: parts.held.map(i => all[i]) };
+}
+export function transferProblems(s: TransferSpec, rows: TransferRows): string[] {
+  const { before } = s; return [...!s.hidden.length ? ['a backbone has a hidden layer'] : [], ...shapeProblems(shapeOfRows(['a', 'b'], s.hidden, s.activation)), ...isSeed(s.seed) ? [] : ['a seed must be an integer 0…4294967295'],
+    ...trainProblems({ ...before, seed: s.seed }, rows.source.length), ...[s.rate, s.tuneRate].flatMap(rate => trainProblems({ rate, batch: rows.learned.length, epochs: s.epochs, seed: s.seed }, rows.learned.length)),
+    ...[rows.source, rows.learned, rows.held].every(part => [0, 1].every(t => part.some(r => r.t[0] === t))) ? [] : ['the rows have both classes']];
+}
 export const rightOf = (net: NetSpec, rows: readonly Example[]) => rows.filter(r => saysOf(forward(net, r.x).output) === r.t[0]).length;
 
 // ---- queries ------------------------------------------------------------------------------------------------------
@@ -92,9 +113,11 @@ export type LearnQuery =
   | { of: 'normed'; rows: number[][]; way: NormWay; scale?: number; shift?: number; row: number; column: number; dataset?: undefined }
   /** What batch normalization keeps of a feature after so many batches; with a row, what that row's value becomes by it. */
   | { of: 'kept'; batches: number[][][]; times: number; column: number; what: 'mean' | 'variance' | { row: number[] }; dataset?: undefined }
+  /** A new task after an old one: validation or old rows right, parameters that learn, or how far the old layers moved; `most`: always saying what most learned rows are. */
+  | RowsOf & { of: 'transfer'; dataset: string; task: string; held: Held; size: number; spec: TransferSpec; way: Way | 'most'; what: 'held-right' | 'old-right' | 'learns' | 'moved' }
   /** How many times the gradient of the last layer's weights is that of the first's, before the first step. */
   | Trained & { of: 'fading' };
-const LEARN: Record<LearnQuery['of'], 'number'> = { 'graph-value': 'number', 'graph-local': 'number', 'graph-slope': 'number', 'net-loss': 'number', signal: 'number', 'weight-slope': 'number', 'new-weight': 'number', work: 'number', 'init-limit': 'number', clip: 'number', trained: 'number', normed: 'number', kept: 'number', fading: 'number' };
+const LEARN: Record<LearnQuery['of'], 'number'> = { 'graph-value': 'number', 'graph-local': 'number', 'graph-slope': 'number', 'net-loss': 'number', signal: 'number', 'weight-slope': 'number', 'new-weight': 'number', work: 'number', 'init-limit': 'number', clip: 'number', trained: 'number', transfer: 'number', normed: 'number', kept: 'number', fading: 'number' };
 export const isLearnQuery = (q: { of: string }): q is LearnQuery => Object.hasOwn(LEARN, q.of);
 export const learnShapeOf = (q: LearnQuery) => LEARN[q.of];
 
@@ -172,6 +195,16 @@ export function learnQueryValue(q: LearnQuery, dataset: (id: string) => MlDatase
       for (const r of asked) { const doubt = saysDoubt(forward(net1, r.x).output); if (doubt) throw new Error(doubt); }
       return number(rightOf(net1, asked));
     }
+    case 'transfer': {
+      const old = dataset(q.dataset), task = dataset(q.task); sound(heldProblems(q.held, examplesOf(task, q).length)); const rows = transferRows(q, old, task, q.held, q.size); if (rows.learned.length !== q.size) throw new Error('there are not so many rows to learn from');
+      sound(transferProblems(q.spec, rows)); if (q.way === 'most') { if (q.what !== 'held-right') throw new Error('a guess only has validation rows right'); return number(mostRight(rows)); }
+      const t = transfer([...q.columns], q.spec, rows); t.go(Infinity); if (!WAYS.includes(q.way)) throw new Error(`unknown way ${q.way}`);
+      if (t.backbone.diverged || q.way !== 'asis' && t.ways![q.way].diverged) throw new Error('it is out of control before the last pass');
+      const end = resultOf(t, q.way, rows)!; if (q.what === 'learns') return number(end.learns);
+      if (q.what === 'moved') { if (end.moved === undefined) throw new Error('it has no old layers'); return number(end.moved); }
+      for (const r of q.what === 'held-right' ? rows.held : rows.source) { const doubt = saysDoubt(forward(end.net, r.x).output); if (doubt) throw new Error(doubt); }
+      return number(q.what === 'held-right' ? end.heldRight : end.oldRight);
+    }
     case 'normed': sound(normProblems(q.rows)); return number(normalized(q.rows, q.way, q.scale, q.shift).out[within(q.row, q.rows.length, 'row')][within(q.column, q.rows[0].length, 'column')]);
     case 'kept': {
       sound(batchesProblems(q.batches, q.times)); const kept = afterBatches(q.batches, q.times), j = within(q.column, kept.length, 'column'); if (typeof q.what === 'string') return number(kept[j][q.what]);
@@ -245,6 +278,19 @@ export function learnExplorerProblems(x: LearnExplorer, dataset: (id: string) =>
     if (x.views.includes('kept') !== !!x.later) problems.push('has batches to keep from exactly when it has the kept view');
     if (x.later) { problems.push(...batchesProblems(x.later.batches, x.later.times)); if (x.later.batches[0]?.[0]?.length !== x.features.length || x.later.row.length !== x.features.length || !x.later.row.every(Number.isFinite)) problems.push('the batches and the row to treat have the same features'); }
     return problems;
+  }
+  if (x.type === 'transfer') {
+    problems.push(...viewsOk(x.views, TRANSFER_VIEWS), ...distinct(x.tasks.map(t => t.label), 'tasks'), ...distinct(x.sizes, 'sizes'), ...distinct(x.tuneRates, 'learning rates'));
+    try {
+      const old = dataset(x.dataset);
+      for (const { label, data } of x.tasks) {
+        if (dataset(data.id) !== data) problems.push(`${label}: is a table of the lesson`);
+        if (JSON.stringify([...x.columns, x.target].map(c => columnOf(data, c))) !== JSON.stringify([...x.columns, x.target].map(c => columnOf(old, c)))) problems.push(`${label}: has the columns of the old task`);
+        const wrong = heldProblems(x.held, examplesOf(data, x).length); problems.push(...wrong); if (wrong.length) continue;
+        for (const size of x.sizes) { const rows = transferRows(x, old, data, x.held, size); if (!Number.isInteger(size) || size < 2 || rows.learned.length !== size) { problems.push(`${label}: cannot learn from ${size} rows`); continue; } for (const tuneRate of x.tuneRates) problems.push(...transferProblems({ ...x.spec, tuneRate }, rows).map(p => `${label}: ${p}`)); }
+      }
+    } catch (err) { problems.push((err as Error).message); }
+    return [...new Set(problems)];
   }
   const c = x.choices; let d: MlDataset;
   problems.push(...viewsOk(x.views, TRAINING_VIEWS));

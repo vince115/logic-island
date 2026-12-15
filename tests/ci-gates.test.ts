@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { problems, REQUIRED } from '../scripts/ci/gates.mjs';
+import { GROUPS, problems, REQUIRED } from '../scripts/ci/gates.mjs';
 
 // GOV-01: `gates` is the one check a merge waits for, so it must not pass unless every required job did.
 const ROOT = path.join(__dirname, '..');
@@ -11,7 +11,8 @@ const workflow = readFileSync(path.join(ROOT, '.github/workflows/trials-ci.yml')
 const jobsOf = (text: string) => new Map(text.slice(text.indexOf('\njobs:\n') + 7).split(/^(?= {2}[\w-]+:\n)/m)
   .flatMap(block => { const m = /^ {2}([\w-]+):\n/.exec(block); return m ? [[m[1], block] as const] : []; }));
 const jobs = jobsOf(workflow), gates = jobs.get('gates') ?? '';
-const passed = Object.fromEntries(REQUIRED.map(job => [job, { result: 'success', outputs: {} }]));
+const said = (groups: readonly string[]) => Object.fromEntries(groups.map(g => [g, 'success']));
+const passed = Object.fromEntries(REQUIRED.map(job => [job, { result: 'success', outputs: said(GROUPS[job] ?? []) }]));
 const run = (NEEDS?: string) => spawnSync(process.execPath, [path.join(ROOT, 'scripts/ci/gates.mjs')], { env: { ...process.env, NEEDS }, encoding: 'utf8' });
 
 describe('the verdict fails closed', () => {
@@ -31,6 +32,21 @@ describe('the verdict fails closed', () => {
     for (const result of ['failure', 'cancelled', 'skipped']) expect(problems({ verify: { result: 'success' }, 'ml-python': { result } }, two)).toEqual([`ml-python: ${result}`]);
     expect(problems({ verify: { result: 'success' } }, two)).toEqual(['ml-python: no result']);
   });
+  it('a job in groups fails it when one group is missing, though the job itself reports success', () => {
+    expect(Object.keys(GROUPS)).toEqual(['dl-python']);
+    for (const [job, groups] of Object.entries(GROUPS)) for (const left of groups) {
+      // What GitHub hands over when a group is taken out of the matrix: the others succeeded, so the job did.
+      const needs = { ...passed, [job]: { result: 'success', outputs: said(groups.filter(g => g !== left)) } };
+      expect(problems(needs)).toEqual([`${job}: the group ${left} did not say that it passed`]);
+      const verdict = run(JSON.stringify(needs));
+      expect(verdict.status).toBe(1); expect(verdict.stdout).toContain('gates: FAILED');
+      // A group that was skipped, cancelled or failed has said nothing; whatever else it says is not a pass either.
+      for (const word of ['', 'failure', 'cancelled', 'skipped', 'SUCCESS', null, true]) expect(problems({ ...passed, [job]: { result: 'success', outputs: { ...said(groups), [left]: word } } }), String(word)).toHaveLength(1);
+      // And a group that passed does not make up for a job that did not.
+      for (const result of ['failure', 'cancelled', 'skipped']) expect(problems({ ...passed, [job]: { result, outputs: said(groups) } })).toEqual([`${job}: ${result}`]);
+    }
+    expect(problems({ ...passed, 'dl-python': { result: 'success' } })).toHaveLength(GROUPS['dl-python'].length);
+  });
   it('a missing, unreadable or undeclared result fails it', () => {
     for (const needs of [undefined, '', 'null', '[]', '{}', '{', '"success"']) expect(run(needs).status, String(needs)).toBe(1);
     expect(problems({ ...passed, extra: { result: 'success' } })).toEqual(['extra: not declared in scripts/ci/gates.mjs']);
@@ -43,6 +59,18 @@ describe('the workflow gives the verdict every job', () => {
     expect([...jobs.keys()].filter(id => id !== 'gates').sort()).toEqual([...REQUIRED].sort());
     const needs = /^ {4}needs: \[([^\]]*)\]$/m.exec(gates)?.[1].split(',').map(s => s.trim()) ?? [];
     expect([...needs].sort()).toEqual([...REQUIRED].sort());
+  });
+  it('every job in groups is declared with all of them, and each group says by its own name that it passed', () => {
+    const matrix = [...jobs].filter(([, job]) => /^ {4}strategy:$/m.test(job));
+    expect(matrix.map(([id]) => id)).toEqual(Object.keys(GROUPS));
+    for (const [id, job] of matrix) {
+      expect([...job.matchAll(/^ {10}- group: (.+)$/gm)].map(m => m[1]), id).toEqual(GROUPS[id]);
+      expect(/^ {4}outputs:\n((?: {6}.*\n)+)/m.exec(job)?.[1], id).toBe(GROUPS[id].map(g => `      ${g}: \${{ steps.passed.outputs.${g} }}\n`).join(''));
+      // Said in the step right after the tests, which runs only when every step before it succeeded.
+      const steps = job.split(/^(?= {6}- )/m).slice(1), tests = steps.findIndex(s => s.includes('pnpm exec vitest run'));
+      expect(steps[tests + 1], id).toBe('      - name: This group passed\n        id: passed\n        run: echo "${{ matrix.group }}=success" >> "$GITHUB_OUTPUT"\n');
+      expect(job.match(/GITHUB_OUTPUT/g), id).toHaveLength(1);
+    }
   });
   it('gates runs whatever became of the others, and reads their results', () => {
     expect(gates).toMatch(/^ {4}if: always\(\)$/m);
@@ -63,7 +91,10 @@ describe('the workflow gives the verdict every job', () => {
     expect(workflow).toContain("group: trials-ci-${{ github.event_name == 'push' && github.sha || github.ref }}");
   });
   it('every test file runs: what the full run leaves out, another job runs by name', () => {
-    const commands = [...workflow.matchAll(/^ {8}run: (.*pnpm exec vitest run.*)$/gm)].map(m => m[1]);
+    // A job with fixed groups (dl-python) runs its one command once for each group's files.
+    const commands = [...jobs.values()].flatMap(job => [...job.matchAll(/^ {8}run: (.*pnpm exec vitest run.*)$/gm)].flatMap(([, command]) =>
+      command.includes('${{ matrix.files }}') ? [...job.matchAll(/^ {12}files: (.+)$/gm)].map(m => command.replace('${{ matrix.files }}', m[1])) : [command]));
+    expect(commands.join('\n')).not.toContain('${{ matrix');
     const full = commands.filter(c => c.includes('--exclude'));
     expect(full).toHaveLength(1);
     expect(jobs.get('unit')).toContain(full[0]);

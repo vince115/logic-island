@@ -68,10 +68,10 @@ export function CurriculumCatalog() {
       <Link href={`/regions/${region.id}`} className={overview.regionLink}>{region.name}總覽<ArrowRight size={13} aria-hidden/></Link>
       <RegionExams region={region.id}/>
       <div className={overview.grid}>{open.map(island => {
-        // 2026-11-20: an island without a 3D model yet has no picture and no 3D link (its accent is the registry's).
-        const own = lessons.filter(l => l.islandId === island.id), card = previews[island.id] as typeof previews[string] | undefined;
-        return <article key={island.id} className={overview.card} style={{ '--island-accent': card?.accent ?? getIsland(island.id)?.theme.accent } as CSSProperties} aria-labelledby={`card-${island.id}`}>
-          {card && <a href={`#island-${island.id}`} className={overview.image} tabIndex={-1} aria-hidden><Image src={card.image} alt="" width={480} height={270} sizes="(max-width: 700px) 100vw, 300px" unoptimized/></a>}
+        // Every island has its picture; only one that the public map shows has a 3D link.
+        const own = lessons.filter(l => l.islandId === island.id), card = previews[island.id];
+        return <article key={island.id} className={overview.card} style={{ '--island-accent': card.accent } as CSSProperties} aria-labelledby={`card-${island.id}`}>
+          <a href={`#island-${island.id}`} className={overview.image} tabIndex={-1} aria-hidden><Image src={card.image} alt="" width={480} height={270} sizes="(max-width: 700px) 100vw, 300px" unoptimized/></a>
           <div className={overview.body}>
             <small>{island.englishName}</small>
             <h3 id={`card-${island.id}`}>{island.name}</h3>
@@ -79,7 +79,7 @@ export function CurriculumCatalog() {
             <IslandProgress name="我的進度" lessonIds={own.filter(l => l.lessonStatus === 'complete').map(l => l.lessonId)} unopened={unopenedCount(island.id)} completeText={`${island.name}全部完成！`}/>
             <div className={overview.actions}>
               <a href={`#island-${island.id}`}>查看課程<ArrowRight size={14} aria-hidden/></a>
-              {card && <Link href={card.mapHref}><MapIcon size={14} aria-hidden/>3D 島嶼</Link>}
+              {card.onMap && <Link href={card.mapHref}><MapIcon size={14} aria-hidden/>3D 島嶼</Link>}
             </div>
           </div>
         </article>;
