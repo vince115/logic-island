@@ -182,6 +182,23 @@ ul.erLegend li {
   align-items: center;
   gap: 4px;
 }
+/* The site-wide input rule (globals.css) makes every input as wide as its row: a box to tick is not a field to type in. */
+.row label > input[type='checkbox'],
+.plan > input,
+.planFailures input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.row label:has(> input[type='checkbox']) {
+  gap: 6px;
+  min-height: 32px;
+}
+/* With 200% text on a phone a target's list moves under its name instead of being cut beside it. */
+.planTargets label {
+  flex-wrap: wrap;
+}
 .feedback {
   margin: 0;
   color: var(--cur-bad);
@@ -326,6 +343,78 @@ ul.erLegend li {
 }
 .numInput {
   width: 6em;
+}
+/* CLD14: recovery plans to choose from, one under the other; a whole plan is its radio button's label. */
+.plans,
+.planFailures {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.plans {
+  display: grid;
+  gap: 8px;
+}
+.plans legend,
+.planFailures legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.plan {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  cursor: pointer;
+}
+.plan:has(:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.plan:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.plan > input {
+  margin-top: 0.2em;
+}
+.plan > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.planFailures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+  font-size: var(--text-sm);
+}
+.planFailures label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+/* Six columns do not fit a phone: the table keeps whole words and scrolls, with the plan and its result in view first. */
+.planTable {
+  min-width: 46em;
+}
+.planTable :is(thead th, td:nth-of-type(n + 2):nth-of-type(-n + 4)) {
+  white-space: nowrap;
+}
+.planBest {
+  margin: 12px 0 0;
+  font-weight: 700;
+  font-size: var(--text-sm);
 }
 .treeScroll {
   overflow-x: auto;

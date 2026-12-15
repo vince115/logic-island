@@ -11,8 +11,8 @@ import type { TimelineScript } from '@/lib/txn/recovery';
 import { MODEL_LEVELS, type Anomaly, type Level, type Model, type Schedule } from '@/lib/txn/schedule';
 import type { TxAnswer, TxTask } from '@/lib/txn/check';
 import type { SequenceStrategy } from '@/lib/sql/sequence';
-import type { BackupPlan, ReplicationScenario } from '@/lib/ops/sim';
-import type { OpsTask } from '@/lib/ops/check';
+import type { BackupPlan, RecoveryOption, RecoverySteps, RecoveryTarget, ReplicationScenario } from '@/lib/ops/sim';
+import { opsTaskProblems, type OpsAnswer, type OpsTask } from '@/lib/ops/check';
 import { checkNetworkAnswer, expectedNetworkAnswer, LAYER_MODELS, networkSceneProblems, type NetworkScene, type NetworkTask } from '@/lib/network/model';
 import type { SqlValue } from '@/lib/sql/engine';
 import { terminalContentProblems, type TerminalLessonContent } from '@/lib/terminal/lesson';
@@ -652,13 +652,16 @@ export interface DriverExample { id: string; title: string; description: string;
 /** The round trips of one task under several strategies, run on `dataset` (src/lib/sql/sequence.ts). */
 export interface SequenceExample { id: string; title: string; description: string; dataset: DatasetId; strategies: SequenceStrategy[] }
 export interface ReplicationExample { id: string; title: string; description: string; scenario: ReplicationScenario }
-export interface BackupExample { id: string; title: string; description: string; plan: BackupPlan; failureAt: number }
+/** `steps` (CLD14): also shows how long the service is away, with every step besides the restore. */
+export interface BackupExample { id: string; title: string; description: string; plan: BackupPlan; failureAt: number; steps?: RecoverySteps }
+/** CLD14: recovery plans side by side; the learner changes the targets (one of `rpos` and `rtos`, minutes) and the failures. */
+export interface RecoveryPlansExample { id: string; title: string; description: string; options: RecoveryOption[]; target: RecoveryTarget; rpos: number[]; rtos: number[] }
 /** A backup or replication exercise; its answer is computed by src/lib/ops/check.ts, never written here. */
-export type OpsExercise = OpsTask & { id: string; title: string; statement: string; hints: string[]; explanation: string; mistakes: { answer: Record<string, number>; why: string }[] };
+export type OpsExercise = OpsTask & { id: string; title: string; statement: string; hints: string[]; explanation: string; mistakes: { answer: OpsAnswer; why: string }[] };
 /** CN-0: an exercise answered from the lesson's scenes (or computed, subnet); a typical mistake must fail the check. */
 export type NetworkExercise = NetworkTask & { id: string; title: string; statement: string; hints: string[]; explanation: string; mistakes: { answer: Record<string, string>; why: string }[] };
 export interface NetworkLessonContent { scenes: NetworkScene[]; exercises: NetworkExercise[] }
-export interface OpsLessonContent { replication: ReplicationExample[]; backups: BackupExample[]; exercises: OpsExercise[] }
+export interface OpsLessonContent { replication: ReplicationExample[]; backups: BackupExample[]; plans?: RecoveryPlansExample[]; exercises: OpsExercise[] }
 export type { Anomaly };
 
 export interface LessonContent {
@@ -923,7 +926,7 @@ export function validateDatabaseContent(lesson: LessonMeta, content: LessonConte
   // exercises count as exercises (modelContentProblems).
   const examples = [...sql?.examples ?? [], ...er?.diagrams ?? [], ...normalization?.examples ?? [],
     ...queryPlan?.trees ?? [], ...transactions?.timelines ?? [], ...transactions?.schedules ?? [],
-    ...driverCode?.examples ?? [], ...sequences ?? [], ...ops?.replication ?? [], ...ops?.backups ?? [], ...network?.scenes ?? [], ...terminal?.examples ?? [],
+    ...driverCode?.examples ?? [], ...sequences ?? [], ...ops?.replication ?? [], ...ops?.backups ?? [], ...ops?.plans ?? [], ...network?.scenes ?? [], ...terminal?.examples ?? [],
     ...llm ? llmExplorers(llm) : [], ...webCode?.examples ?? [], ...devops ? devopsExplorers(devops) : [], ...cases?.scenarios ?? [], ...models?.diagrams ?? [], ...ml?.explorers ?? []];
   for (const scene of network?.scenes ?? []) for (const p of networkSceneProblems(scene)) fail(p);
   if (terminal) for (const p of replayedTerminalProblems(terminal)) fail(p);
@@ -1000,6 +1003,11 @@ export function validateDatabaseContent(lesson: LessonMeta, content: LessonConte
     if (!exercise.mistakes.length) fail(`exercise ${exercise.id} needs at least one typical mistake`);
   }
   for (const exercise of [...transactions?.exercises ?? [], ...ops?.exercises ?? []]) if (!exercise.mistakes.length) fail(`exercise ${exercise.id} needs at least one typical mistake`);
+  for (const exercise of ops?.exercises ?? []) for (const p of opsTaskProblems(exercise)) fail(`exercise ${exercise.id}: ${p}`);
+  for (const e of ops?.plans ?? []) {
+    for (const p of opsTaskProblems({ task: 'choose-plan', options: e.options, target: e.target })) fail(`example ${e.id}: ${p}`);
+    if (!e.rpos.includes(e.target.rpo) || !e.rtos.includes(e.target.rto)) fail(`example ${e.id}: the first target must be one of its choices`);
+  }
   for (const exercise of sql?.exercises ?? []) if (exercise.paramSets && !exercise.paramSets.some(p => !p.hidden)) fail(`exercise ${exercise.id} needs a visible parameter set`);
   for (const x of [...transactions?.schedules ?? [], ...(transactions?.exercises ?? []).filter(e => e.task === 'final' || e.task === 'anomalies')] as { id: string; model: Model; level: Level }[])
     if (!MODEL_LEVELS[x.model]?.includes(x.level)) fail(`${x.id}: the ${x.model} model has no ${x.level}`);

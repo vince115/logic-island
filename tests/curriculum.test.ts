@@ -150,7 +150,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'deep-learning').map(l => l.lessonId)).toEqual(ids('DL', DL_DONE));
     expect(OPS_DONE).toBe(5); // OPS-1: OPS01–OPS04; OPS-2: OPS05
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
-    expect(CLD_DONE).toBe(13); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram); CLD-3b: CLD08; CLD-4: CLD09, CLD10 (terminal, E42); CLD-5: CLD11 (terminal, E43), CLD12, CLD13 (kpi-dashboard)
+    expect(CLD_DONE).toBe(14); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram); CLD-3b: CLD08; CLD-4: CLD09, CLD10 (terminal, E42); CLD-5: CLD11 (terminal, E43), CLD12, CLD13 (kpi-dashboard); CLD-6: CLD14 (architecture-diagram)
     expect(lessons.filter(l => l.islandId === 'cloud-infrastructure').map(l => l.lessonId)).toEqual(ids('CLD', CLD_DONE));
     expect(KUB_DONE).toBe(15); // KUB-5: the capstone KUB15, the island complete
     expect(lessons.filter(l => l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(ids('KUB', KUB_DONE));

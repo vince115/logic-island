@@ -34,8 +34,8 @@
 | CLD11 Terraform State 與模組 | deployment-simulator | `terminal`／`terminal-sim` | E42、**E43 tf-state** | **CLD-5 已發布** |
 | CLD12 雲端安全基礎 | case-study-board | `case-analysis` | CA9（資源清單的安全基準規則）、CA1（嚴重度與加密的分類、稽核日誌的查詢、處理順序）、CA2（嚴重度的決策表，給學習者查） | **CLD-5 已發布** |
 | CLD13 雲端成本管理 | cost-calculator | `case-analysis`／`kpi-dashboard` | CA7（數量 × 用量 × 單價、依標籤加總、預留與隨需的比較、預測月底）、CA8、CA9（標籤規則）、CA1（計價模型、閒置與過大的分類） | **CLD-5 已發布** |
-| CLD14 備份與災難復原 | decision-simulation | `architecture-diagram` | restore（快照與日誌的 RPO）、failover（非同步跨區複寫會掉資料，同步多可用區不會），加上 **RTO** 欄位 | 等 RTO |
-| CLD15 綜合專題 | challenge-stages | `terminal` + `visualization`／`challenge-stages` | E41–E43 | 等 E41–E43 |
+| CLD14 備份與災難復原 | decision-simulation | `architecture-diagram` | `content.ops`：restore 加上前後的步驟（RPO 與 RTO）、failover（非同步跨區複本會掉資料）、`plans` 與 `choose-plan`（選方案） | **CLD-6 已發布** |
+| CLD15 綜合專題 | challenge-stages | `terminal` + `visualization`／`challenge-stages` | E41–E44 | 等 E44（規格審查中） |
 
 `validateCurriculum` 的配對規則限制了這些選擇：
 
@@ -52,7 +52,7 @@
 | E41 `cloud` | 虛構供應商「白鷺雲」的 CLI，操作模擬的帳號狀態：映像、機型（虛構價格）、金鑰對（沿用 E7）、`--user-data` 在第一次開機時由 E8 的腳本引擎執行；執行、停止、啟動、終止的生命週期，包括停止後公有 IP 改變、終止後根磁碟被刪除；新的虛擬機成為可以 ssh 進去的 E7 遠端機器 | CLD03、CLD09、CLD10、CLD15 |
 | E42 `terraform` | HCL 子集（provider、resource、variable、output、參照與 `depends_on`），`init`、`validate`、`plan`、`apply`、`destroy` 作用在 E41 的帳號上並寫出本機 state；原地更新與重建、相依順序 | CLD09、CLD10、CLD11、CLD15 |
 | E43 `tf-state` | 放在虛構 `*.example` 主機的遠端 state 與鎖定、本機模組、各環境的目錄、`import`、`state list／mv／rm` | CLD11、CLD15 |
-| RTO | DB19 的還原模擬加上選填的復原時間欄位（現在只問 recoveryPoint 與 dataLoss） | CLD14 |
+| RTO | DB19 的還原模擬加上選填的 `steps`（還原之前與之後的步驟），算出從故障到恢復服務的時間；`RecoveryOption` 與 `cheapestPlans`：把故障放在每一分鐘，取最壞的資料遺失，再選出符合 RPO、RTO 與故障種類的最便宜方案。沒有方案達標時答案是「沒有」，月費相同時兩個都對。沒有模擬：不同故障有不同的 RPO、人力與演練的費用、同時採用兩個方案（課文寫明） | CLD14 |
 
 - 每個階段有自己的 `tests/terminal-e4x.test.ts` 與說明文件，沿用 CICD、KUB 的慣例。
 - 所有已發布的終端機課在每個階段之後都要逐位元組重播相同。
@@ -67,7 +67,7 @@
 | CLD-3a、CLD-3b | CLD-3a 發布 CLD06–CLD07；CLD-3b 發布 CLD08（§5 的決定）；都不需要新引擎 |
 | CLD-4 | 建 E42（[CLD0_E42_TERRAFORM](CLD0_E42_TERRAFORM.md)，自己一個 PR）；發布 CLD09–CLD10 |
 | CLD-5 | 建 E43（[CLD0_E43_STATE](CLD0_E43_STATE.md)，分成 E43a、E43b 兩個 PR，都已完成）；發布 CLD11–CLD13 |
-| CLD-6 | RTO 欄位；發布 CLD14–CLD15 |
+| CLD-6 | RTO（已完成）並發布 CLD14；建 E44 `tf-network`（規格審查中），再發布 CLD15 |
 
 批次編號在合併時取下一個空號。批次 80（DSY-1）與 81（MIS-4b）已由其他工作線預定。
 

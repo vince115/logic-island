@@ -13,12 +13,17 @@ import { test, expect, type ConsoleMessage, type Locator, type Page } from '@pla
 export const engineOf = (page: Page) => page.context().browser()?.browserType().name() ?? 'unknown';
 
 /**
- * Returns once the page is as it is drawn: two frames later. Under reduced motion (as these tests run) globals.css gives
- * every element a 0.01 ms transition of every property, so a style that has just changed, or a stylesheet that has just
- * arrived, shows its old values until the next frame: text enlarged a moment ago still has its old size, and the first
- * page of a fresh WebKit has the browser's own 3 px border around <html>. Nobody sees that; a test that reads at once does.
+ * Returns once the page is as it is drawn: after two frames, and as long as a transition is on its way up to four more.
+ * Under reduced motion (as these tests run) globals.css gives every element a 0.01 ms transition of every property, so a
+ * style that has just changed, or a stylesheet that has just arrived, shows its old values for a frame or more: text
+ * enlarged a moment ago still has its old size, and the first page of a fresh WebKit has the browser's own 3 px border
+ * around <html>. Nobody sees that; a test that reads at once does. Two frames were not always enough: on a lesson loaded a
+ * moment ago the new size came with the third in 27 of 60 loads (Chromium, 2026-12-16). Not "until every transition has
+ * ended": Firefox starts some again in each frame, for ever, though the sizes are right after two.
  */
-export const drawn = (page: Page) => page.evaluate(async () => { for (let frame = 0; frame < 2; frame++) await new Promise(next => requestAnimationFrame(next)); });
+export const drawn = (page: Page) => page.evaluate(async () => {
+  for (let frame = 0; frame < 2 || (frame < 6 && document.getAnimations().some(a => a instanceof CSSTransition)); frame++) await new Promise(next => requestAnimationFrame(next));
+});
 
 /**
  * Adds a style sheet to the page and returns once the page is drawn with it. Not page.addStyleTag: while that waits, it

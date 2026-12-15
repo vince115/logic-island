@@ -7,7 +7,7 @@ const code = String.raw;
  * DL24 模型匯出與推論準備 (python-code in the deep environment, and ml-explorer: the serving explorer,
  * docs/curriculum/DL6C_INTERPRET_SERVING_ENGINE.md §2.2). A mountain hut whose camera should ring when a bear comes: the
  * steps between a network that learned and one that answers. The queue's times are set, never measured; the program that
- * measures prints none of its times, for they differ on every computer. tests/dl24-facts.test.ts holds the prose to the engine.
+ * measures is given a clock that follows a script, for real times differ on every computer. tests/dl24-facts.test.ts holds the prose to the engine.
  */
 const QUICK: ServingExplorer['costs'][number] = { label: '固定成本低', fixed: 8, each: 1 }, SLOW: typeof QUICK = { label: '固定成本高', fixed: 30, each: 1 };
 const HUT = { fixed: 8, each: 1, most: 3, wait: 0 }, CAME = [0, 4, 6, 7, 9, 40];
@@ -77,8 +77,9 @@ export const DL24: LessonContent = {
     {
       id: 'dl24-measure', title: '在自己的電腦上量',
       blocks: [
-        { type: 'p', text: '真的時間要在真的機器上量。下面的程式量了 1 張和 64 張兩種批次。毫秒數每台電腦都不同，所以這裡只印出檢查的結果；你執行時，照註解把 p50、p95 和每秒幾張印出來：' },
+        { type: 'p', text: '真的時間要在真的機器上量。毫秒數每台電腦都不同，所以下面的程式把「錶」當成參數傳進去。課文用的是一支照稿子走的錶，上面的時間是編的，每次都一樣；你執行時，換成真的錶 `perf_counter`，其他都不用改：' },
         { type: 'example', id: 'dl24-e-time' },
+        { type: 'p', text: '稿子裡的前兩次特別慢，分別是 90 ms 和 12 ms。把它們算進去，p50 只從 4.1 ms 變成 4.2 ms，p95 卻從 4.6 ms 變成 12 ms。要知道平常有多慢，就不能把剛啟動的那幾次混進來。' },
         { type: 'p', text: '後半段不看時間，只數呼叫了幾次：一張一張問要 64 次，一起問只要 1 次，答案相同。每一次呼叫都有固定的開銷，一起算就省下 63 次。這在你的電腦上省了多少時間，請用量到的數字回答。' },
         { type: 'list', items: [
           '前幾次不算。第一次執行要準備記憶體，通常特別慢，這叫做暖機。',
@@ -218,37 +219,48 @@ with torch.inference_mode():
     except (AssertionError, RuntimeError):
         print("exported without Dim: refuses a batch of 3")
 print("kept in the file:", sorted(free.state_dict))` }, output: 'batch of 4 | same as the model: True\nbatch of 1 | same as the model: True\nbatch of 3 | same as the model: True\nexported without Dim: refuses a batch of 3\nkept in the file: [\'body.0.bias\', \'body.0.weight\', \'body.3.bias\', \'body.3.weight\', \'mean\', \'std\']' },
-    { id: 'dl24-e-time', title: '量延遲的程式，以及呼叫的次數', description: '前 5 次暖機不算，量 40 次，再取 p50 與 p95。', code: { Python: code`import time
-
-import torch
+    { id: 'dl24-e-time', title: '量延遲的程式，以及呼叫的次數', description: '一批 64 張，量 22 次。前 2 次算不算進去，各算一遍 p50 與 p95；錶是照稿子走的，不是真的時間。', code: { Python: code`import torch
 from torch import nn
 
 torch.set_num_threads(1)
 torch.manual_seed(0)
 
 model = nn.Sequential(nn.Linear(64, 256), nn.ReLU(), nn.Linear(256, 2)).eval()
+photos = torch.randn(64, 64)
 
 
-def measure(size, warm=5, times=40):
-    photos, took = torch.randn(size, 64), []
+def measure(clock, warm, times):
+    """Milliseconds of each batch. The first few, as many as warm says, are run, but not kept."""
+    took = []
     with torch.inference_mode():
         for k in range(warm + times):
-            start = time.perf_counter()
+            start = clock()
             model(photos)
+            passed = clock() - start
             if k >= warm:
-                took.append((time.perf_counter() - start) * 1000)
-    return sorted(took)
+                took.append(passed * 1000)
+    return took
 
 
-def percentile(ordered, share):
-    return ordered[-(-share * len(ordered) // 100) - 1]
+def percentile(took, share):
+    return sorted(took)[-(-share * len(took) // 100) - 1]
 
 
-for size in (1, 64):
-    took = measure(size)
+def scripted():
+    """A clock that follows a script, so that this page prints the same every time."""
+    now = 0.0
+    for ms in [90, 12, 4.0, 4.2, 4.1, 3.9, 4.3, 4.1, 4.2, 4.0, 4.4, 4.1, 9.0,
+               4.2, 4.0, 4.1, 4.3, 4.2, 4.1, 4.0, 4.2, 4.6]:
+        yield now
+        now += ms / 1000
+        yield now
+
+
+# On your computer, use the real clock instead: from time import perf_counter
+for name, warm in (("all 22 kept", 0), ("2 to warm up", 2)):
+    took = measure(scripted().__next__, warm, 22 - warm)
     p50, p95 = percentile(took, 50), percentile(took, 95)
-    # On your computer, print these: p50, p95 and size / p50 * 1000 (photos a second).
-    print("batch of", size, "|", len(took), "timings | all above 0:", took[0] > 0, "| p50 is not above p95:", p50 <= p95)
+    print(f"{name:12} | p50 {p50:.1f} ms | p95 {p95:4.1f} ms | {64 / p50 * 1000:.0f} photos a second")
 
 calls = 0
 
@@ -259,7 +271,6 @@ def count(module, inputs, output):
 
 
 hook = model.register_forward_hook(count)
-photos = torch.randn(64, 64)
 with torch.inference_mode():
     one_by_one = torch.cat([model(photo[None]) for photo in photos])
     print("one by one:", calls, "calls")
@@ -267,7 +278,7 @@ with torch.inference_mode():
     together = model(photos)
     print("together:  ", calls, "call")
 hook.remove()
-print("same answers:", torch.allclose(one_by_one, together, atol=1e-5))` }, output: 'batch of 1 | 40 timings | all above 0: True | p50 is not above p95: True\nbatch of 64 | 40 timings | all above 0: True | p50 is not above p95: True\none by one: 64 calls\ntogether:   1 call\nsame answers: True' },
+print("same answers:", torch.allclose(one_by_one, together, atol=1e-5))` }, output: 'all 22 kept  | p50 4.2 ms | p95 12.0 ms | 15238 photos a second\n2 to warm up | p50 4.1 ms | p95  4.6 ms | 15610 photos a second\none by one: 64 calls\ntogether:   1 call\nsame answers: True' },
     { id: 'dl24-e-serve', title: '收清單、回答文字的推論函式', description: '檢查輸入、套用模型裡的前處理，再把分數翻成答案。', code: { Python: code`import torch
 from torch import nn
 

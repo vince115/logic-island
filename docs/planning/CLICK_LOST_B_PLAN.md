@@ -140,7 +140,7 @@ coordinator 同意保留高度時另外要求的四件事：
 | 279、294 | 寬 311～326 的手機 | WEB09 56、MOB08 38～40、WEB12 37、FE07 23 |
 | 144～264 | 手機頁面放大時 | 13 課，最多 158（MOB08，寬 256） |
 
-單一預覽在一般視窗超過 22 px 的有 4 個：`fe05-jsx-rules` 24、`mob08-ex-manifest` 32、`mob08-x-icons` 31、`mob08-x-full` 45。7,898 個讀數裡 7,829 個是 0。剩下的都是一般的句子在窄欄多折一行，沒有一條樣式可以修。MOB08 試過把標籤與內容上下排列，預覽在一般手機上反而高出 40～110 px，所以沒有採用。
+單一預覽在一般視窗超過 22 px 的有 4 個（括號是預覽的寬度）：`fe05-jsx-rules` 24（328、343）、`mob08-ex-manifest` 32（294）、`mob08-x-icons` 25（279）與 31（328、343）、`mob08-x-full` 45（328）與 26（343）。這是已知的取捨，coordinator 2026-12-16 同意照留。只在手機頁面放大時（寬 144～264）超過的另有 16 個，最多 86：`web04-first-form`、`web04-labels`、`web04-input-types`、`web11-post`、`fe01-ex-component`、`fe05-jsx-rules`、`fe05-index-keys`、`fe10-ex-layouts`、`fe11-ex-children`、`fe15-ex-account`、`mob08-ex-manifest`（86，寬 224）、`mob08-ex-broken`、`mob08-x-repair`、`mob08-x-icons`、`mob08-x-full`、`mob13-x-manifest`。7,898 個讀數裡 7,829 個是 0。剩下的都是一般的句子在窄欄多折一行，沒有一條樣式可以修。MOB08 試過把標籤與內容上下排列，預覽在一般手機上反而高出 40～110 px，所以沒有採用。
 
 **測試。** 原本十項只記錄的測試改成會擋：每一頁的累計位移超過 22 px 就失敗，並列出課程與預覽；沒有任何課例外。22 px 通過、23 px 失敗由 `tests/preview-heights.test.ts` 固定；也在瀏覽器裡確認過：把 `ui03-x-cart` 的保留高度減 23 px，測試失敗並指出 UI03，減 22 px 通過。用替代字型開 190 頁，位移全部是 0 px。GitHub 的 Linux 上的結果見 [TESTING_STATUS](../handoff/TESTING_STATUS.md)〈PREVIEW-MOVE〉。
 
@@ -151,7 +151,7 @@ coordinator 同意保留高度時另外要求的四件事：
 - **改長時會往下移**：學習者把頁面改得比預留的長，預覽下面的內容照樣往下移，包括範例的「執行」與「還原」。
 - **只放大文字時仍會移動**：移動的是超出預留的部分。
 - **很窄的預覽**：比 144 px 窄時（例如 375 px 的手機把頁面放大到 200%）沒有量，用 144 px 的高度。
-- **Firefox**：沒有量高度。95 課裡 30 課不移動，中位數 7 px，17 課超過 22 px，最多 71 px（MOB08）；單一預覽最多差 40 px。
+- **Firefox**：沒有量高度。95 課裡 30 課不移動，中位數 7 px，17 課超過 22 px，最多 71 px（MOB08）；單一預覽最多差 40 px。PREVIEW-MOVE 之後重量（桌機 1440 px，2026-12-16）：27 課不移動，15 課超過 22 px，最多 50 px（FE01）。
 - **兩種瀏覽器本來就不一樣高**：134 個預覽相差超過 22 px，37 個超過 50 px，9 個超過 100 px。預留較高的，所以比較矮的那一種瀏覽器會有留白。
 - **Windows 與 Android 的字型、真機與 iOS Safari 沒有量**，未驗證。只量過 Mac 與 GitHub 的 Linux（上一節）。
 
