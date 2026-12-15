@@ -31,7 +31,7 @@ OPS05 以後的課不在本階段：OPS05、OPS09、OPS10、OPS12 依藍圖需�
 
 ## 3. 檢查
 
-- `opsFromBlueprint` 只接受 `OPS_SHAPES` 有列、而且藍圖活動相符的課；OPS06 以後沒有列，建構器會拒絕。
+- `opsFromBlueprint` 只接受 `OPS_SHAPES` 有列、而且藍圖活動相符的課；OPS07 以後沒有列，建構器會拒絕。
 - Python 程式受 `tests/python-capability.test.ts` 約束：只用標準函式庫、在 `PYTHONHASHSEED=0` 與 `1` 下輸出相同、語法不超過 3.12；沒有 `time.sleep`、執行緒或真實時鐘，時間由注入的假時鐘推進。
 - OPS04 的終端機課受 `terminal-capability`、`docker-capability` 測試約束；`validateContent` 本機控制在約 1 秒內（CI 約慢 3 倍、單一測試上限 5 秒）。
 - `tests/ops-capability.test.ts`：對應表、建構器的拒絕、島嶼的課數與能力。
@@ -42,4 +42,5 @@ OPS05 以後的課不在本階段：OPS05、OPS09、OPS10、OPS12 依藍圖需�
 |---|---|---|
 | OPS-0＋OPS-1 | OPS01–OPS04 | 一次合併：登錄、對應與前四堂；島嶼開放（部分開放） |
 | OPS-2（2026-12-15） | OPS05 | DL08 發布之後：`pipeline-diagram`、沒有活動、`python-code`，和 OPS02、OPS03 相同 |
-| 之後 | OPS06 以後 | 依島內順序對應；需要新引擎與畫面的課等它們完成 |
+| OPS-3（2026-12-16） | OPS06 | `deployment-simulator`、`devops-explorer`：D2 加影子階段 D2a（[OPS5_ENGINES](OPS5_ENGINES.md) §4） |
+| 之後 | OPS07 以後 | 依島內順序對應；需要新引擎與畫面的課等它們完成 |

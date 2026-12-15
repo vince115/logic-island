@@ -1,4 +1,5 @@
 import { roundHalfUp } from './history';
+import { shadowIssues } from './shadow';
 
 /*
  * CICD-0 devops-explorer stage D2 (docs/curriculum/CICD0_DEVOPS_CAPABILITY.md §6): the deployment-simulator. A fleet of
@@ -452,11 +453,6 @@ export function strategyIssues(st: Strategy, instances: number): { en: string; z
     default: add(`unknown strategy ${(st as { kind: string }).kind}`, '不認得的部署策略。');
   }
   return issues;
-}
-/** The same for a shadow's two numbers. */
-export function shadowIssues(x: Shadow): { en: string; zh: string }[] {
-  return [...whole(x.percent, 1, 100) ? [] : [{ en: 'shadow: percent is a whole number 1…100', zh: '複製的比例要填 1 到 100 的整數（%）。' }],
-    ...whole(x.minutes, 1, MAX_MINUTES) ? [] : [{ en: `shadow: minutes is a whole number 1…${MAX_MINUTES}`, zh: '影子階段的時間要填 1 以上的整數分鐘。' }]];
 }
 export const strategyProblems = (st: Strategy, instances: number) => strategyIssues(st, instances).map(i => i.en);
 

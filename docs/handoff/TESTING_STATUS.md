@@ -510,6 +510,8 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 瀏覽器：`press-kept`、`terminal-files`、`part-failure`、`steady-notes`、`case-board-hydration`，`next start` 與靜態輸出各 301 passed、1 skipped、0 failed（Chromium 桌機與手機）；WebKit 的 `press-kept` 各 20 passed、2 skipped。
   - 上面「每項重複 4 次」與 396 次的量測，是在同步 `7f70e31c` 之前的 `8e949783`（main `14a1442f`）做的；中間只多了 #282（預覽高度與「選單」按鈕），沒有動到這裡的程式。同一個提交另跑相關的瀏覽器測試，兩種建置各 522 passed。
   - Firefox 在這台 Mac 上打不開，沒有跑。
+- **合併與正式站**（2026-12-16）：#284 → main `91129344`。main 的完整 E2E 3,172 passed、322 skipped、0 failed，`terminal-files.spec.ts:186` 桌機與手機都通過（coordinator 提供）。正式站 `/version.json` 為 `91129344` 時（colo LAX），SA01、LNX02、CICD11 與終端機實驗頁，Chromium 桌機、Chromium 手機與 WebKit 手機尺寸，「緊接在下面」與「頁面最底」各 3 次，共 72 次都有作用，按鈕移動 ≤ 1 px。
+  - 第一次跑時有許多次沒有按到：量測腳本太早擋住檔案，連那一頁自己的檔案也擋住了。按到的每一次都有作用；腳本改成等那一頁的檔案到齊再擋，重跑後是上面的 72 次。
 
 ### TERMINAL-LAZY：終端機引擎只在有終端機的頁面下載（2026-12-15，`fix/terminal-lazy`，同步 main `718b2aec`，435 堂，+0）
 
@@ -848,6 +850,22 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 對照：同一頁載入後不離開是 0 則；桌機 WebKit 連續換頁時，既有的 CLD03 也有 13 則；等網路靜止再換頁是 0 則。這是 CROSS_BROWSER_ACCEPTANCE 已記錄的引擎行為。
   - 這支臨時檢查原本自己監聽錯誤，改用專案的守門工具（`trackNavigation`），只在換頁期間略過這一種訊息。沒有改任何正式的測試。
 - 沒有涵蓋：沒有和真實的 `terraform` 執行檔逐字比對；沒有用真機、Safari 本身與螢幕閱讀器檢查。
+
+### OPS-3：OPS06 部署模式（2026-12-16，批次 137，`ops/6-deployment-patterns`，從 main `7f70e31c` 開始，同步 `bee2c40b`，449 → 450）
+
+- **內容**：OPS06（`deployment-simulator`，中級，60 分，4 個練習、8 題）。同一個有問題的模型 B 走過藍綠、金絲雀與影子，逐分鐘比較碰到錯誤的請求、機器與推論；影子開太小，正常的模型也會被擋下；影子看不到的事；只改提示的發布；即時、批次與邊緣推論。
+- **模擬器多了什麼**：部署模擬（D2）的影子階段 #254 已經會算，這次接上 4 個查詢、設計題的兩個欄位與畫面。設計題另加 `missed`：同樣的步驟、不含影子，再對「影子看不到的問題」模擬一次。少了它，「影子通過後直接開到 100%」也會通過。題目與按鈕旁的說明在作答前就寫明會模擬兩次；錯誤訊息以「影子看不到的問題：」開頭。
+- **設計題不會只填極端值就通過**：列舉 44,640 種計畫，420 種通過。反例附在題目的常見錯誤裡：影子太小（樣本不足）、影子 100%（機器與推論超過上限）、每一步都拖長（太慢也太貴）、影子之後直接 100%、第一步太短。
+- **沒有影子的舊情境和 main 相同**：全站用到部署模擬的舊課只有 CICD10（8 個情境）、CICD13（5 個）、CICD15（2 個）；KUB 的課沒有用到。`tests/rollout-as-before.test.tsx` 比對三堂的結果、每分鐘的數字、畫面與練習，基準 `tests/fixtures/rollout-main-7f70e31c.json` 由 main `7f70e31c` 自己的程式產生，不是改過的引擎。改引擎時不要重新產生這個基準。
+- **內容校對**：由沒有參與撰寫的檢查者重算全部數字並作答。改掉的錯誤：一組「其他答案」其實不通過；工具呼叫的例子和課文自己的規則矛盾；幾處說得太滿（時間、費用、邊緣裝置、Istio 與 KServe 各自提供的功能，後者對照過官方文件）。之後自己查出參考解答漏寫影子，已補測試並修正。
+- **模擬的限制，課文都寫明**：錯誤率是固定比例，真實流量會波動；500 個請求只是這個例子的門檻；模型 B 造成的錯誤是 0，不代表沒有任何錯誤，也不代表影子一定抓得到問題；提示可能改設定就生效，60 秒是為了沿用同一個模擬；批次與邊緣推論沒有模擬。
+- **大小**（靜態輸出，main `91129344` → 這個分支；`bee2c40b` 只多了治理文件）：沒有用到 DevOps 探索器的 438 堂課、課程列表、首頁、島嶼、區域、實驗頁與 404 的 JavaScript 都是 **0 B**，CSS 與檔案數不變。用到探索器的 11 堂：其中 8 堂多 2.9–3.1 KB（gzip 約 1.1 KB），CICD10、CICD13、CICD15 多 7.5–7.6 KB（gzip 約 2.4 KB）。
+  - 第一次量到 68 堂終端機課與終端機實驗頁各多 296 B（gzip 約 80 B）：終端機引擎也載入 `rollout.ts`，影子的範圍檢查跟著進了共用檔案。移到 `src/lib/devops/shadow.ts` 之後是 0。
+- **完整檢查**（`c470ee05`，之後只改文件）：TypeScript 0；ESLint 0 errors、12 warnings（和 main 相同）；Vitest 381 個檔案 8,793 passed、0 failed、19 skipped；發布前檢查、開旗標的建置、靜態建置與檢查都通過。
+  - 瀏覽器（`next start` 與靜態輸出各一次）：`shadow-rollout`、`press-kept`、`terminal-files`、`part-failure`、`curriculum`、`navigation`、`explorer-hydration`、`exercise-hydration`、`phone-controls`、`text-tables`、`lesson-lists`、`steady-notes`、`regional-world`、`load-gates`，各 846 passed、52 skipped、0 failed（Chromium 桌機與手機尺寸）；`large-text` 只跑 OPS01–OPS06 與部分 CICD 課，各 24 passed。
+  - OPS06 頁面（Chromium 與 WebKit；1280、390、320 px，以及 320 px 加 200% 文字；直接開啟，1280 與 390 px 另從連結進入）：沒有橫向捲動、主控台訊息、失敗的請求、過小或沒有名稱的控制項、被切掉的圖表文字。
+  - 完整 E2E 沒有在本機跑，合併後由 main 執行。
+- **沒有涵蓋**：Firefox（本機打不開）、真機、安裝版 Safari（Playwright 的 WebKit 不是 Safari）、螢幕報讀器、正式站（合併後再測）。
 
 ### CLD-6（一）：CLD14 備份與災難復原（2026-12-16，批次 136，`cld/6a-recovery`，從 main `72547156` 開始，448 → 449）
 
