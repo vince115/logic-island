@@ -185,7 +185,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
   const link = report?.navigations.at(-1), sent = report?.submissions.at(-1);
   const stored: [string, string, string][] = report ? [...Object.entries(report.storage.local).map(([k, v]): [string, string, string] => ['localStorage', k, v]),
     ...Object.entries(report.storage.session).map(([k, v]): [string, string, string] => ['sessionStorage', k, v]), ...Object.entries(report.storage.cookies).map(([k, v]): [string, string, string] => ['Cookie', k, v])] : [];
-  return <div className={styles.live}>
+  return <div className={styles.place} data-web-preview><div className={styles.live}>
     <figure className={styles.preview}>
       <figcaption>瀏覽器裡的結果{report?.title ? <span className={styles.pageTitle}>分頁標題：{report.title}</span> : null}</figcaption>
       {widths && <div className={styles.widths} role="group" aria-label={`${title}：預覽寬度`}>
@@ -194,7 +194,8 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
         {width !== undefined && <span className={styles.note}>頁面寬 {width}px{scale < 1 ? `，縮小成 ${Math.round(scale * 100)}% 顯示` : ''}</span>}
       </div>}
       {states && <LoadingGate><StateSwitcher targets={states} title={title} frame={frame} nonce={nonce} loaded={loaded} onPart={setForcing}/></LoadingGate>}
-      <div ref={room} className={styles.room} style={width ? { height: shownHeight * scale } : undefined}>
+      {/* The room's height from its own width, in the styles: right before the scripts have run too (CLICK-LOST-B). */}
+      <div ref={room} className={styles.room} style={width ? { aspectRatio: `${width + 2} / ${shownHeight}`, maxHeight: shownHeight } : undefined}>
         {inBrowser && ready && turn === nonce ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} srcDoc={html}
           style={width ? { boxSizing: 'content-box', height: shownHeight - 2, width, transform: `scale(${scale})`, transformOrigin: '0 0', transitionProperty: 'none' } : { height: shownHeight }}/>
           : <div className={styles.frame} style={{ height: shownHeight }}>{ready && turn === HELD && <p className={styles.held}>正在檢查答案，這個預覽先暫停，檢查完會自動載入。</p>}</div>}
@@ -257,7 +258,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
       {/* A srcdoc frame is always in standards mode, so the note is about the file opened on its own. */}
       {report && !report.standards && <p className={styles.note}>這份文件沒有 <code>&lt;!DOCTYPE html&gt;</code>：直接用瀏覽器開啟這樣的檔案時，會以相容模式（quirks mode）顯示；這裡的預覽一律是標準模式。</p>}
     </details>
-  </div>;
+  </div><div className={styles.ruler} data-kept><div className={styles.kept}/></div></div>;
 }
 
 /**

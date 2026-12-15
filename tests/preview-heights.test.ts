@@ -1,0 +1,169 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { curriculum, lessons } from '@/content/curriculum';
+import { PREVIEW_WIDTHS, previewPlace, type PreviewHeight } from '@/lib/webcode/preview-heights';
+import { combine, engineDifferences, heightsText } from '../scripts/preview-heights/combine';
+import { changedLessons, DRAWING_FILES, heightAt, NOT_DRAWN, plainCode, previewMark, previewsOf, QUICK_LOOK, sharedMark, staleMessage } from '../scripts/preview-heights/marks';
+
+/*
+ * CLICK-LOST-B (2026-12-15): a web-code preview is as tall from the start as it will be once its page has run, so nothing
+ * below it moves while the lesson loads. The heights are measured in browsers (pnpm preview-heights) and kept in
+ * preview-heights.json. These tests open no browser: they say whether a preview changed since it was measured, the same on
+ * every platform. Whether the heights are right is e2e/preview-heights.spec.ts.
+ */
+const FILE = 'src/content/curriculum/preview-heights.json';
+const web = lessons.filter(l => curriculum.contents[l.lessonId]?.webCode);
+const previews = web.flatMap(l => previewsOf(curriculum.contents[l.lessonId]!.webCode!).map(p => ({ lesson: l, ...p })));
+type Data = { shared: string; widths: number[]; previews: Record<string, PreviewHeight & { mark: string }> };
+const data = (): Data => existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) as Data : { shared: '', widths: [], previews: {} };
+
+describe('the heights kept for the web-code previews', () => {
+  it('are there for every preview and for nothing else', () => {
+    expect(previews.length).toBeGreaterThan(700);
+    expect(new Set(previews.map(p => p.id)).size, 'two previews with one id').toBe(previews.length);
+    expect(Object.keys(data().previews).sort()).toEqual(previews.map(p => p.id).sort());
+  });
+  it.each(web.map(l => [l.lessonId, l] as const))('%s: none is of a preview that has changed since', (_, lesson) => {
+    const kept = data().previews, changed = previews.filter(p => p.lesson === lesson && kept[p.id]?.mark !== p.mark);
+    expect(changed.length, staleMessage(lesson)).toBe(0);
+  });
+  it('none is from before a change of the code that draws the previews', () => {
+    expect(data().shared, staleMessage()).toBe(sharedMark());
+  });
+  it('were measured at the widths the styles pick from', () => {
+    // The heights are by position: with other widths each would be taken for another width's.
+    expect(data().widths, staleMessage('widths')).toEqual([...PREVIEW_WIDTHS]);
+  });
+  it('are whole pixels, one for each width or fewer, and the frame of a preview that is drawn smaller', () => {
+    for (const [id, p] of Object.entries(data().previews)) {
+      expect(p.heights.length, id).toBeGreaterThan(0);
+      expect(p.heights.length, id).toBeLessThanOrEqual(PREVIEW_WIDTHS.length);
+      for (const n of [...p.heights, ...(p.drawn ?? [])]) expect(Number.isInteger(n) && n > 0 && n < 8000, `${id}: ${n}`).toBe(true);
+    }
+    expect(previews.filter(p => p.widths?.length).map(p => p.id).filter(id => !data().previews[id]?.drawn), 'has `widths`, and no frame size').toEqual([]);
+  });
+});
+
+describe('which lessons to measure again', () => {
+  const kept = { shared: 's', widths: [...PREVIEW_WIDTHS], previews: { a1: { mark: 'm1', heights: [100] }, b1: { mark: 'm2', heights: [100] } } };
+  const now = [{ lesson: 'A', id: 'a1', mark: 'm1' }, { lesson: 'B', id: 'b1', mark: 'changed' }, { lesson: 'C', id: 'c1', mark: 'new' }];
+  it('those with a preview that changed or is new', () => {
+    expect([...changedLessons(kept, now)].sort()).toEqual(['B', 'C']);
+  });
+  it('all of them when the heights were measured at other widths', () => {
+    expect([...changedLessons({ ...kept, widths: [224, 650] }, now)].sort()).toEqual(['A', 'B', 'C']);
+    expect([...changedLessons({ shared: 's', previews: kept.previews } as never, now)].sort()).toEqual(['A', 'B', 'C']);
+  });
+  it('say so in a way that asks for all of them', () => {
+    expect(staleMessage('widths')).toContain('pnpm preview-heights --all');
+  });
+  it('first look at widths that are measured, a phone’s and a computer’s, after a change of the code that draws them', () => {
+    // Another width would be compared with the height of the measured one before it, and differ.
+    expect(QUICK_LOOK.length).toBe(2);
+    for (const w of QUICK_LOOK) expect(PREVIEW_WIDTHS).toContain(w);
+  });
+});
+
+describe('the mark of a preview', () => {
+  const example = curriculum.contents.WEB03!.webCode!.examples[0];
+  const mark = previewMark(example);
+  it('changes with what its page is made of', () => {
+    expect(previewMark({ ...example, files: { ...example.files, html: `${example.files.html} ` } })).not.toBe(mark);
+    expect(previewMark({ ...example, height: 333 })).not.toBe(mark);
+    expect(previewMark({ ...example, widths: [320] })).not.toBe(mark);
+    expect(previewMark({ ...example, setup: { storage: { a: '1' } } })).not.toBe(mark);
+  });
+  it('does not change with the words around it', () => {
+    expect(previewMark({ ...example, title: 'x', description: 'x', observe: [] })).toBe(mark);
+  });
+  it('takes an exercise as it is first shown: its fixed files and the starter, not the solution', () => {
+    const exercise = curriculum.contents.WEB03!.webCode!.exercises[0], first = previewMark(exercise);
+    expect(previewMark({ ...exercise, solution: { html: 'x' }, steps: [], mistakes: [], hints: [], statement: 'x' })).toBe(first);
+    expect(previewMark({ ...exercise, starter: { ...exercise.starter, html: 'x' } })).not.toBe(first);
+  });
+});
+
+describe('the mark of the code that draws the previews', () => {
+  it('is the same when only comments and spacing change', () => {
+    expect(plainCode('a.ts', '// one\nexport const a = 1; /* two */\n\n\nexport   const b = `x // y`;')).toBe(plainCode('a.ts', 'export const a = 1;\nexport const b = `x // y`;'));
+    expect(plainCode('a.css', '/* one */\n.a {\n  color: red;\n}')).toBe(plainCode('a.css', '.a { color: red; }'));
+    expect(plainCode('a.tsx', 'export const a = <p>{/* one */}x</p>;')).toBe(plainCode('a.tsx', 'export const a = <p>x</p>;'));
+  });
+  it('is another when the code changes', () => {
+    expect(plainCode('a.ts', 'export const a = 1;')).not.toBe(plainCode('a.ts', 'export const a = 2;'));
+    expect(plainCode('a.ts', 'export const b = `x // y`;')).not.toBe(plainCode('a.ts', 'export const b = `x // z`;'));
+    expect(plainCode('a.css', '.a { color: red; }')).not.toBe(plainCode('a.css', '.a { color: blue; }'));
+  });
+  it('covers every web-code file, or says why one draws nothing in a preview', () => {
+    const files = [...readdirSync('src/lib/webcode').map(f => `src/lib/webcode/${f}`), ...readdirSync('src/components/curriculum').filter(f => f.startsWith('webcode-')).map(f => `src/components/curriculum/${f}`)];
+    expect([...DRAWING_FILES, ...Object.keys(NOT_DRAWN)].sort()).toEqual(files.sort());
+    for (const why of Object.values(NOT_DRAWN)) expect(why.length).toBeGreaterThan(10);
+  });
+});
+
+describe('the message when a preview changed', () => {
+  it('names the lesson and the command', () => {
+    expect(staleMessage(web.find(l => l.lessonId === 'WEB03')!)).toBe('WEB03「文字、連結、圖片與媒體」的預覽改過，預留的高度是舊的。請執行 `pnpm preview-heights WEB03`，並提交 `src/content/curriculum/preview-heights.json`。');
+    expect(staleMessage()).toBe('畫出預覽的共用程式改過，預留的高度可能是舊的。請執行 `pnpm preview-heights --all`，並提交 `src/content/curriculum/preview-heights.json`。');
+  });
+});
+
+describe('the room a preview gets', () => {
+  it('is one number per width, and none where it repeats', () => {
+    expect(previewPlace({ heights: [812, 640, 640, 600] })).toEqual({ '--ph0': '812px', '--ph1': '640px', '--ph3': '600px' });
+  });
+  it('adds the frame of a preview that is drawn smaller: its height, and how tall it is for each pixel of width', () => {
+    expect(previewPlace({ heights: [200], drawn: [642, 1024] })).toEqual({ '--ph0': '200px', '--pf': '642px', '--pr': '0.6257' });
+  });
+  it('is nothing for a preview without heights', () => {
+    expect(previewPlace(undefined)).toBeUndefined();
+  });
+  it('is read by the styles at the widths that were measured, a width without its own height taking the one before', () => {
+    const css = readFileSync('src/components/curriculum/webcode-lesson.module.css', 'utf8');
+    expect([...css.matchAll(/@container web-preview \(min-width: (\d+)px\)/g)].map(m => Number(m[1]))).toEqual(PREVIEW_WIDTHS.slice(1));
+    expect(css).toContain('.kept { --q0: var(--ph0, 0px); --ph: var(--q0);');
+    for (const [i, w] of PREVIEW_WIDTHS.entries()) if (i)
+      expect(css).toContain(`@container web-preview (min-width: ${w}px) { .kept { --q${i}: var(--ph${i}, var(--q${i - 1})); --ph: var(--q${i}); } }`);
+  });
+  it('is kept beside the preview, not around it: the only size container holds nothing but the height', () => {
+    // WebKit at times lays out a frame inside a size container at no width first, and a grid in its page keeps the rows
+    // of that layout: RWD06's frame was 108 px too tall in 11 of 160 loads, in none without the container (2026-12-15).
+    const css = readFileSync('src/components/curriculum/webcode-lesson.module.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect([...css.matchAll(/([^{}]+)\{[^}]*\bcontainer(?:-type)?\s*:/g)].map(m => m[1].trim())).toEqual(['.ruler']);
+  });
+});
+
+describe('the heights from what was measured', () => {
+  const row = (engine: 'chromium' | 'webkit', width: number, height: number, drawn?: [number, number]) => ({ id: 'a', engine, width, height, ...(drawn ? { drawn } : {}) });
+  it('are the taller of the two browsers at each width, without repeats at the end', () => {
+    expect(combine([row('chromium', 224, 300), row('webkit', 224, 310), row('webkit', 264, 280), row('chromium', 264, 290), row('chromium', 279, 290), row('webkit', 279, 288)], [224, 264, 279])).toEqual({ a: { heights: [310, 290] } });
+  });
+  it('have the frame of a preview that is drawn smaller once, for every width', () => {
+    expect(combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [408, 800])], [224])).toEqual({ a: { heights: [62], drawn: [408, 800] } });
+  });
+  it('refuse a frame drawn smaller that is not as tall at every width in one browser: it is drawn at its own width', () => {
+    expect(combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [402, 800]), row('chromium', 264, 58, [403, 800]), row('webkit', 264, 60, [404, 800])], [224, 264])).toEqual({ a: { heights: [62, 60], drawn: [404, 800] } });
+    expect(() => combine([row('chromium', 224, 60, [402, 800]), row('webkit', 224, 62, [402, 800]), row('chromium', 264, 58, [402, 800]), row('webkit', 264, 60, [474, 800])], [224, 264])).toThrow(/a.*webkit.*402.*474/);
+  });
+  it('refuse a width that one browser did not measure', () => {
+    expect(() => combine([row('chromium', 224, 300)], [224])).toThrow('a');
+    expect(() => combine([row('chromium', 224, 300), row('webkit', 224, 300)], [224, 264])).toThrow('264');
+  });
+  it('say, one preview at a time, where the two browsers are further apart than half a button, the furthest first', () => {
+    const b = (engine: 'chromium' | 'webkit', width: number, height: number) => ({ ...row(engine, width, height), id: 'b' });
+    expect(engineDifferences([row('chromium', 224, 300), row('webkit', 224, 330), row('chromium', 264, 400), row('webkit', 264, 300), row('chromium', 279, 300), row('webkit', 279, 310),
+      b('chromium', 224, 300), b('webkit', 224, 340), b('chromium', 264, 300), b('webkit', 264, 300)]))
+      .toEqual([{ id: 'a', most: 100, widths: [{ width: 224, chromium: 300, webkit: 330 }, { width: 264, chromium: 400, webkit: 300 }] }, { id: 'b', most: 40, widths: [{ width: 224, chromium: 300, webkit: 340 }] }]);
+  });
+  it('are written with one line for each preview', () => {
+    const file = { shared: 'x', widths: [224, 264], previews: { a: { mark: 'm', heights: [310, 290] }, b: { mark: 'n', heights: [62], drawn: [408, 800] as [number, number] } } };
+    expect(heightsText(file).split('\n')).toHaveLength(8);
+    expect(JSON.parse(heightsText(file))).toEqual(file);
+  });
+  it('give the height at any width: that of the widest measured one that fits, and the drawn frame in proportion', () => {
+    const [first, second] = PREVIEW_WIDTHS;
+    expect([first - 40, first, second - 0.1, second, 900].map(w => heightAt({ heights: [310, 290] }, w))).toEqual([310, 310, 310, 290, 290]);
+    expect(heightAt({ heights: [60], drawn: [400, 798] }, 400)).toBe(260);
+    expect(heightAt({ heights: [60], drawn: [400, 798] }, 1000)).toBe(460);
+  });
+});

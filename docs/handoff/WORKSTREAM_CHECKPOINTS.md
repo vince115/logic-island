@@ -280,6 +280,19 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - **已合併**：#247，main `d6439bfd`（2026-12-15，課數不變，422 堂）。
 - 其他工作線要注意：課程頁的 `.lesson li` 有自己的 `overflow-wrap`，和元件的 `.x li` 同一個權重時，誰贏要看樣式檔的先後；要確定生效就提高權重，並在正式建置上確認，不要只用測試時插入的樣式判斷。
 
+### CLICK-LOST-B：網頁課程的預覽先留好高度
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
+- 分支與 worktree：`fix/preview-heights`，2026-12-15 同步 main `b5735f50`（431 堂），worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`webcode-lesson.tsx`、`webcode-lesson.module.css`、`database-lesson.tsx`（只加預留的高度）、`package.json`（新指令 `preview-heights`）。新增 `src/lib/webcode/preview-heights.ts`、`src/content/curriculum/preview-heights.json`、`scripts/preview-heights/`、`tests/preview-heights.test.ts`、`e2e/preview-heights.spec.ts`。改了 SA 線的 `e2e/large-text.spec.ts`（等文字真的放大才量），共用的等待放在 `e2e/large-text.ts` 與 `e2e/web-previews.ts`。
+- 寫 E2E 時：換樣式或剛載入之後要量畫面，先呼叫 `browser-input.ts` 的 `drawn()`。測試都開著「減少動態效果」，`globals.css` 的 0.01 ms 轉場讓新樣式到下一個畫格才生效。
+- 其他工作線要注意：
+  - 新增或修改網頁預覽（範例或練習的檔案、起始內容、`widths`、`height`、`setup`）之後，執行 `pnpm preview-heights <課號>` 並提交 `preview-heights.json`，否則單元測試失敗。
+  - 改到畫預覽的共用程式（`scripts/preview-heights/marks.ts` 的 `DRAWING_FILES`）時，執行 `pnpm preview-heights --all`。
+  - `[data-web-preview]` 裡最後一個元素（`[data-kept]`）是預留的空白。不要把 `container-type` 放在預覽 iframe 的任何一層外面。
+  - TERMINAL-LAZY 也會改 `database-lesson.tsx`，等這一項合併後再同步。
+- 下一步：WEBKIT-PREVIEW（P1-41、P1-42）→ `text-tables.spec.ts` 的 MOB13 → FE09–FE13、FE15 的編輯框過寬 → CLD11–CLD15（SYS 區結案）。
+
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明
 
 - 負責 Session：SA 線（side session）。修正由 UX 線（課程主 Session，e6aa096c）完成，coordinator 於 2026-12-15 改交 SA 線補足與推送；由 coordinator 合併，排在 CLICK-LOST-A（#240）之後。

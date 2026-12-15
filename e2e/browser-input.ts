@@ -12,6 +12,14 @@ import { test, expect, type ConsoleMessage, type Locator, type Page } from '@pla
 /** The engine a page runs in: 'chromium', 'webkit' or 'firefox'. */
 export const engineOf = (page: Page) => page.context().browser()?.browserType().name() ?? 'unknown';
 
+/**
+ * Returns once the page is as it is drawn: two frames later. Under reduced motion (as these tests run) globals.css gives
+ * every element a 0.01 ms transition of every property, so a style that has just changed, or a stylesheet that has just
+ * arrived, shows its old values until the next frame: text enlarged a moment ago still has its old size, and the first
+ * page of a fresh WebKit has the browser's own 3 px border around <html>. Nobody sees that; a test that reads at once does.
+ */
+export const drawn = (page: Page) => page.evaluate(async () => { for (let frame = 0; frame < 2; frame++) await new Promise(next => requestAnimationFrame(next)); });
+
 /** Printable characters of the US layout: Playwright's own keyboard sends these as real key events in every engine. */
 const US_PRINTABLE = /^[\x20-\x7e]$/;
 

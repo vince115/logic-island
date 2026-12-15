@@ -28,9 +28,9 @@ const range = (at: Pos, text: string) => `${at.file}:${at.line},${at.col}-${at.c
 export const within = (b: Block): Pos => ({ ...b.at, col: b.at.col + 1 });
 const textOf = (e: Expr | undefined) => e?.k === 'lit' && typeof e.value === 'string' ? e.value : undefined;
 
-/** Reads the .tf files (name → text, in name order). The first problem of each file or block is reported. */
 /** The folder's configuration files, as Terraform chooses them: .tf and .tf.json. */
 export const isConfigFile = (name: string) => /\.tf(\.json)?$/.test(name);
+/** Reads the .tf files (name → text, in name order). The first problem of each file or block is reported. */
 export function loadConfig(files: ReadonlyMap<string, string>): { config: Config; diags: Diag[] } {
   const bodies = new Map<string, Body>(), diags: Diag[] = [];
   const config: Config = { files, bodies, resources: new Map(), variables: new Map(), locals: new Map(), outputs: new Map() };

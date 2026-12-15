@@ -1,0 +1,311 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { curriculum, lessons } from '@/content/curriculum';
+import { drawn } from './browser-input';
+import { settled } from './web-previews';
+import { heightAt, HEIGHTS_FILE, type HeightsFile } from '../scripts/preview-heights/marks';
+
+/*
+ * CLICK-LOST-B (2026-12-15): a web-code preview began 122 px tall and grew to its page's height, with the test results,
+ * the console and the rest coming in below it, so everything under it moved while a lesson loaded: 650 px in the middle
+ * one of the 95 lessons with previews, 4,859 px in FE15. A press on 「檢查」 whose button moved away before it was let go
+ * did nothing in WebKit. Now each preview has the height it ends with from the start (preview-heights.json, measured by
+ * `pnpm preview-heights`; tests/preview-heights.test.ts says when one is out of date).
+ *
+ * Not from the fonts of the machine: that the kept height is there at the first paint, that nothing gives it back, and that
+ * the buttons stay where they are when a page is run again. How far the pages still move depends on the fonts, so the last
+ * tests write that down (see there).
+ */
+const at = (id: string) => `/curriculum/${lessons.find(l => l.lessonId === id)!.slug}`;
+const web = lessons.filter(l => curriculum.contents[l.lessonId]?.webCode);
+const kept = () => existsSync(HEIGHTS_FILE) ? (JSON.parse(readFileSync(HEIGHTS_FILE, 'utf8')) as HeightsFile).previews : {};
+/** Half of a 44 px button: a press in its middle is still on it when the page has moved less than this. */
+const HALF_A_BUTTON = 22;
+/**
+ * How far a button may move when a page is run again. The heights are the taller of Chromium's and WebKit's (the plan's
+ * §2): there nothing moves. Firefox, not measured, sets some text a few px taller than both, so a preview there can be
+ * that much over its room; what holds there is that a press still lands. How far it was is written on the test.
+ */
+const near = (browser: string) => browser === 'firefox' ? HALF_A_BUTTON : 1;
+
+/** Every preview's id, width and height now. */
+const places = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-web-preview]')].map(p => {
+  const of = p.closest<HTMLElement>('[data-web-example], [data-web-exercise]')!, r = p.getBoundingClientRect();
+  return { id: (of.dataset.webExample ?? of.dataset.webExercise)!, width: r.width, height: r.height };
+}));
+/** What the previews' pages report waits until release(): the lesson is ready, and its previews are as if still loading. */
+async function holdReports(page: Page) {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const w = window as unknown as { __held: MessageEvent[]; __open: boolean; __release: () => void };
+    w.__held = []; w.__open = false;
+    addEventListener('message', e => {
+      if (w.__open || !(e.data as { li?: string } | null)?.li) return;
+      e.stopImmediatePropagation(); w.__held.push(e);
+    }, true);
+    // Chromium keeps a dispatched event stopped, so a new one goes out; Firefox makes none with another window as its source,
+    // and there the held one is dispatched again (its first dispatch is over).
+    const again = (e: MessageEvent) => { try { return new MessageEvent('message', { data: e.data, origin: e.origin, source: e.source }); } catch { return e; } };
+    w.__release = () => { w.__open = true; for (const e of w.__held.splice(0)) dispatchEvent(again(e)); };
+  });
+  return { arrived: (n: number) => expect.poll(() => page.evaluate(() => (window as unknown as { __held: unknown[] }).__held.length), { timeout: 30_000 }).toBeGreaterThanOrEqual(n),
+    release: () => page.evaluate(() => (window as unknown as { __release: () => void }).__release()) };
+}
+
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
+/** A page with a console and links, one with test results, one with requests and stored data, one drawn smaller, one of a fixed height, a design panel. */
+const KINDS = ['WEB03', 'FE12', 'FE10', 'RWD02', 'MOB08', 'UI04', 'WEB12'] as const;
+for (const id of KINDS) test(`${id}：還沒載入時，每個預覽就是預留的高度，載入後不縮小`, async ({ page }) => {
+  test.setTimeout(90_000);
+  let release!: () => void; const released = new Promise<void>(r => { release = r; });
+  // As in steady-notes.spec.ts: the preloads are taken out of the document, since WebKit and Firefox do not hold a preloaded script.
+  await page.route('**/curriculum/*', async route => {
+    if (route.request().resourceType() !== 'document') return route.continue();
+    const response = await route.fetch(), headers = { ...response.headers() }; delete headers.link;
+    await route.fulfill({ response, headers, body: (await response.text()).replace(/<link\b[^>]*\bas="script"[^>]*>/g, '') });
+  });
+  await page.route('**/_next/static/**/*.js', async route => { await released; await route.continue(); });
+  await page.goto(at(id), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].every(l => l.sheet));
+  await drawn(page);
+  const before = await places(page), heights = kept(), content = curriculum.contents[id]!.webCode!;
+  expect(before.map(p => p.id).sort()).toEqual([...content.examples, ...content.exercises].map(p => p.id).sort());
+  for (const p of before) expect(Math.abs(p.height - heightAt(heights[p.id], p.width)), `${p.id}：寬 ${p.width} px 時高 ${p.height} px`).toBeLessThanOrEqual(1.5);
+  release();
+  await settled(page);
+  const after = await places(page);
+  after.forEach((p, i) => expect(p.height, p.id).toBeGreaterThanOrEqual(before[i].height - 1.5));
+});
+
+test('按住「檢查」的同時，上面的預覽都載入完成：放開之後照樣開始檢查', async ({ page, browserName }) => {
+  const held = await holdReports(page), content = curriculum.contents.WEB03!.webCode!, all = content.examples.length + content.exercises.length;
+  await page.goto(at('WEB03'));
+  const box = page.locator('[data-web-exercise="web03-ex-anchor"]'), button = box.getByRole('button', { name: '檢查' });
+  await expect(button).toBeEnabled();
+  await held.arrived(all);
+  await button.evaluate(b => b.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const tall = () => page.evaluate(() => document.documentElement.scrollHeight), before = await tall(), place = (await button.boundingBox())!;
+  await page.mouse.move(place.x + place.width / 2, place.y + place.height / 2);
+  await page.mouse.down();
+  await held.release();
+  await settled(page);
+  const moved = Math.round((await button.boundingBox())!.y - place.y), grew = await tall() - before;
+  await page.mouse.up();
+  await expect(box.getByText(/還沒通過：\d+ 項未通過。/)).toBeVisible({ timeout: 15_000 });
+  expect(Math.abs(moved), '按鈕移動的距離').toBeLessThanOrEqual(HALF_A_BUTTON);
+  // In Firefox the previews above may grow a few px each (see near()); it keeps the button in place by scrolling.
+  test.info().annotations.push({ type: 'preview-move', description: JSON.stringify({ test: 'held', browser: browserName, moved, grew }) });
+  if (browserName !== 'firefox') expect(grew, '整頁在按住時長高的距離').toBeLessThanOrEqual(HALF_A_BUTTON);
+});
+
+/** Where the buttons are in the page: a browser that keeps the place by scrolling would hide a move on the screen. */
+const tops = (...buttons: Locator[]) => Promise.all(buttons.map(b => b.evaluate(e => e.getBoundingClientRect().top + scrollY)));
+/** A preview's place: its height, how tall its content is by itself, and the frame in it. */
+const inside = (box: Locator) => box.locator('[data-web-preview]').evaluate(p => {
+  const live = p.firstElementChild as HTMLElement, frame = p.querySelector('iframe')!.getBoundingClientRect(), last = live.lastElementChild!.getBoundingClientRect(), r = live.getBoundingClientRect();
+  return { width: r.width, height: r.height, content: last.bottom - r.top, frame: frame.height, under: last.top - frame.bottom };
+});
+/** A page shorter than any of the lesson's, and one taller than its place but not than a preview may be (WEB_LIMITS.maxHeight). */
+const SHORT = '<p>短</p>', LONG = '<div style="height:540px">長</div><p id="end">結尾</p>';
+/** After a run: nothing is cut off, the frame is as tall as its page, and the end of the page can be seen in it. */
+async function expectWhole(box: Locator) {
+  const now = await inside(box), page = box.locator('iframe').contentFrame();
+  expect(now.content, '預覽下面的說明沒有超出').toBeLessThanOrEqual(now.height + 1);
+  expect(now.under, '說明沒有蓋到頁面').toBeGreaterThanOrEqual(0);
+  const end = await page.locator('#end').evaluate(e => ({ bottom: e.getBoundingClientRect().bottom, window: innerHeight, tall: document.documentElement.scrollHeight }));
+  expect(end.bottom, '頁面的結尾看得到').toBeLessThanOrEqual(end.window);
+  expect(end.tall, '頁面不必在框裡捲動').toBeLessThanOrEqual(end.window);
+}
+
+test('範例改短、改長、還原後再執行：改短時按鈕不移動，改長時內容完整，還原後和一開始一樣', async ({ page, browserName }) => {
+  test.setTimeout(60_000);
+  // The lowest one, so that the long page is sure to need more than its place.
+  const heights = kept(), example = curriculum.contents.WEB03!.webCode!.examples.toSorted((a, b) => (heights[a.id]?.heights[0] ?? 0) - (heights[b.id]?.heights[0] ?? 0))[0];
+  await page.goto(at('WEB03'));
+  await settled(page);
+  const box = page.locator(`[data-web-example="${example.id}"]`), html = box.getByRole('textbox', { name: 'HTML' });
+  await box.locator('summary', { hasText: '動手改這個範例' }).click();
+  const run = box.getByRole('button', { name: '執行' }), undo = box.getByRole('button', { name: '還原' });
+  await run.evaluate(b => b.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const first = await inside(box), start = await tops(run, undo);
+  // An editor is as many rows high as its text (6 at least), so where the buttons are is read once the text is in.
+  await html.fill(SHORT);
+  const before = await tops(run, undo);
+  await run.click(); await settled(page);
+  expect((await inside(box)).frame, '頁面真的變矮了').toBeLessThan(first.frame - 50);
+  const shorter = await tops(run, undo);
+  test.info().annotations.push({ type: 'preview-move', description: JSON.stringify({ test: 'example shorter', browser: browserName, moved: shorter.map((y, i) => y - before[i]) }) });
+  shorter.forEach((y, i) => expect(Math.abs(y - before[i]), '改短之後').toBeLessThanOrEqual(near(browserName)));
+
+  await html.fill(LONG); await run.click(); await settled(page);
+  expect((await inside(box)).frame, '頁面真的變高了').toBeGreaterThan(first.frame + 50);
+  await expectWhole(box);
+
+  await undo.click(); await settled(page);
+  const last = await inside(box);
+  expect([last.height, last.frame].map(Math.round), '還原之後').toEqual([first.height, first.frame].map(Math.round));
+  (await tops(run, undo)).forEach((y, i) => expect(Math.abs(y - start[i]), '還原之後').toBeLessThanOrEqual(1));
+});
+
+test('練習改短、改長、重設後再執行：「執行」「檢查」「重設」都不移動，下面的步驟只在改長時往下移', async ({ page, browserName }) => {
+  test.setTimeout(60_000);
+  await page.goto(at('WEB03'));
+  await settled(page);
+  const box = page.locator('[data-web-exercise="web03-ex-anchor"]'), html = box.getByRole('textbox').first(), [run, check, reset] = ['執行', '檢查', '重設'].map(name => box.getByRole('button', { name }));
+  const steps = box.getByRole('heading', { name: '檢查的步驟' });
+  await check.evaluate(b => b.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const first = await inside(box), start = await tops(run, check, reset), [top] = await tops(steps);
+  // As above, the editor's rows follow its text: the places are read with the text in.
+  let before: number[] = [], below = 0, seen = 0;
+  const typed = async (text: string) => { await html.fill(text); before = await tops(run, check, reset); [below] = await tops(steps); seen = (await check.boundingBox())!.y; };
+  const still = async (when: string) => {
+    const now = await tops(run, check, reset);
+    test.info().annotations.push({ type: 'preview-move', description: JSON.stringify({ test: `exercise ${when}`, browser: browserName, moved: now.map((y, i) => y - before[i]) }) });
+    now.forEach((y, i) => expect(Math.abs(y - before[i]), when).toBeLessThanOrEqual(near(browserName)));
+    expect(Math.abs((await check.boundingBox())!.y - seen), `${when}，在畫面上`).toBeLessThanOrEqual(near(browserName));
+  };
+
+  await typed(SHORT); await run.click(); await settled(page);
+  expect((await inside(box)).frame, '頁面真的變矮了').toBeLessThan(first.frame - 50);
+  await still('改短之後');
+  expect(Math.abs((await tops(steps))[0] - below), '改短之後，檢查的步驟').toBeLessThanOrEqual(near(browserName));
+  await check.click();
+  await expect(box.getByText(/還沒通過：\d+ 項未通過。/)).toBeVisible({ timeout: 15_000 });
+  await settled(page);
+  await still('檢查之後');
+
+  await typed(LONG); await run.click(); await settled(page);
+  expect((await inside(box)).frame, '頁面真的變高了').toBeGreaterThan(first.frame + 50);
+  await expectWhole(box);
+  await still('改長之後');
+  expect((await tops(steps))[0], '改長之後，檢查的步驟在預覽下面').toBeGreaterThan(below);
+
+  await reset.click(); await settled(page);
+  const last = await inside(box);
+  expect([last.height, last.frame].map(Math.round), '重設之後').toEqual([first.height, first.frame].map(Math.round));
+  (await tops(run, check, reset)).forEach((y, i) => expect(Math.abs(y - start[i]), '重設之後').toBeLessThanOrEqual(1));
+  expect(Math.abs((await tops(steps))[0] - top), '重設之後，檢查的步驟').toBeLessThanOrEqual(1);
+});
+
+test('視窗變寬、變窄、手機轉向：依新的寬度決定高度，不留著舊的', async ({ page }) => {
+  test.setTimeout(60_000);
+  const heights = kept();
+  for (const id of ['WEB03', 'RWD02']) {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(at(id));
+    const widths = new Set<number>();
+    for (const [width, height] of [[320, 568], [568, 320], [1440, 900], [375, 667], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await settled(page);
+      const now = await page.locator('[data-web-preview]').evaluateAll(all => all.map(p => ({ least: p.querySelector('[data-kept]')!.getBoundingClientRect().height, height: p.getBoundingClientRect().height, content: p.firstElementChild!.lastElementChild!.getBoundingClientRect().bottom - p.getBoundingClientRect().top })));
+      (await places(page)).forEach((p, i) => {
+        widths.add(p.width);
+        expect(Math.abs(now[i].least - heightAt(heights[p.id], p.width)), `${p.id}，視窗 ${width} px，寬 ${p.width} px：預留 ${now[i].least} px`).toBeLessThanOrEqual(1.5);
+        expect(now[i].height, `${p.id}：沒有比預留的或內容更高`).toBeLessThanOrEqual(Math.max(now[i].least, now[i].content) + 1.5);
+      });
+    }
+    expect(widths.size, '真的試了不同的寬度').toBeGreaterThanOrEqual(5);
+  }
+});
+
+test('改短之後的留白只是空白：沒有東西、沒有底色，螢幕閱讀器讀到的也一樣', async ({ page }) => {
+  await page.goto(at('WEB03'));
+  await settled(page);
+  const box = page.locator('[data-web-exercise="web03-ex-anchor"]'), place = box.locator('[data-web-preview]');
+  await box.getByRole('textbox').first().fill(SHORT);
+  await box.getByRole('button', { name: '執行' }).click();
+  await settled(page);
+  const { height, content } = await inside(box);
+  expect(height - content, '有留白').toBeGreaterThan(50);
+  expect(await place.evaluate(p => {
+    const live = p.firstElementChild as HTMLElement, last = live.lastElementChild!.getBoundingClientRect(), kept = [...p.querySelectorAll('[data-kept], [data-kept] *')];
+    const paint = [p, live, ...kept].flatMap(e => [null, '::before', '::after'].map(x => getComputedStyle(e, x)));
+    // What a closed <details> holds is not drawn, though Chromium gives it a place. The kept height is drawn by nothing (paint).
+    return { below: [...p.querySelectorAll('*')].filter(e => e !== live && !kept.includes(e) && e.checkVisibility() && e.getBoundingClientRect().bottom > last.bottom + 1).map(e => e.tagName), busy: p.querySelectorAll('[aria-busy], progress, [role="progressbar"]').length,
+      painted: paint.filter((s, i) => (i % 3 ? !['none', 'normal'].includes(s.content) : s.backgroundImage !== 'none' || s.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(s.borderBottomWidth) > 0 || s.boxShadow !== 'none')).length };
+  })).toEqual({ below: [], busy: 0, painted: 0 });
+  const read = await place.ariaSnapshot();
+  await place.evaluate(p => p.querySelector<HTMLElement>('[data-kept]')!.style.setProperty('display', 'none', 'important'));
+  expect((await inside(box)).height).toBeLessThan(height - 50);
+  expect(await place.ariaSnapshot()).toBe(read);
+});
+
+test('預覽的框不在尺寸容器裡，框裡的頁面照自己的寬度排版', async ({ page }) => {
+  // WebKit at times lays out a frame inside a size container at no width first, and a grid in its page keeps the rows of
+  // that layout: RWD06's first page (four blocks, 50 + 60 + 160 + 40 px and three 10 px gaps) was 448 px instead of 340
+  // in 11 of 160 loads, in none without the container (2026-12-15).
+  // Every island with previews has one lesson here: they all draw them with the same component.
+  test.setTimeout(120_000);
+  const each = ['WEB03', 'FE01', 'MOB05', 'UI05', 'UX13', 'DSY05', 'IXD10', 'RWD06'], island = (id: string) => id.replace(/\d+$/, '');
+  expect(each.map(island).sort(), '每一座有網頁預覽的島各一堂').toEqual([...new Set(web.map(l => island(l.lessonId)))].sort());
+  for (const id of each) {
+    await page.goto(at(id));
+    await settled(page);
+    const around = await page.locator('[data-web-preview] iframe').evaluateAll(all => all.flatMap(f => {
+      const found: string[] = [];
+      for (let e = f.parentElement; e; e = e.parentElement) if (getComputedStyle(e).containerType !== 'normal') found.push(`${(f as HTMLIFrameElement).title}：${e.tagName}.${e.className}`);
+      return found;
+    }));
+    expect(around, `${id}：框外面的尺寸容器`).toEqual([]);
+  }
+  const frame = page.locator('[data-web-example="rwd06-areas-responsive"] iframe');
+  expect(await frame.evaluate(f => (f as HTMLIFrameElement).offsetHeight), 'RWD06 第一個範例的框：頁面 340 px 加上框線').toBe(342);
+});
+
+test('可切換寬度的預覽：外框和欄位一樣寬，放得下時不寫「縮小」', async ({ page }) => {
+  // The room's height follows from its width (aspect-ratio) up to the frame's height. WebKit let that limit narrow the
+  // room too, to a hair under the frame's width, and the page then said 「縮小成 100% 顯示」: a line more (2026-12-15).
+  test.setTimeout(120_000);
+  let fits = 0;
+  for (const width of [412, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const id of ['MOB02', 'MOB03', 'RWD06', 'UI05']) {
+      await page.goto(at(id));
+      await settled(page);
+      const all = await page.locator('[data-web-preview] figure:has([role="group"] button[aria-pressed="true"])').evaluateAll(all => all.flatMap(f => {
+        const frame = f.querySelector('iframe')!, own = frame.offsetWidth, at = frame.parentElement!.getBoundingClientRect(), room = at.width, under = at.height - frame.getBoundingClientRect().height, column = f.getBoundingClientRect().width, note = f.textContent!.match(/頁面寬 \d+px(，縮小成 \d+% 顯示)?/);
+        return note ? [{ title: frame.title, own, room, under, column, small: !!note[1] }] : [];
+      }));
+      expect(all.length, `${id}：可切換寬度的預覽`).toBeGreaterThan(0);
+      for (const p of all) {
+        expect(Math.abs(p.room - p.column), `${id}「${p.title}」，視窗 ${width} px：外框 ${p.room}，欄位 ${p.column}`).toBeLessThanOrEqual(0.1);
+        expect(Math.abs(p.under), `${id}「${p.title}」，視窗 ${width} px：外框和畫出來的框一樣高`).toBeLessThanOrEqual(1);
+        expect(p.small, `${id}「${p.title}」，視窗 ${width} px：框寬 ${p.own}，欄位 ${p.column}`).toBe(p.column < p.own);
+        if (p.column >= p.own) fits++;
+      }
+    }
+  }
+  expect(fits, '真的有放得下的').toBeGreaterThan(5);
+});
+
+test.describe('沒有 JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('預覽不會執行，所以不留空白', async ({ page }) => {
+    await page.goto(at('WEB03'));
+    const all = await page.locator('[data-web-preview]').evaluateAll(all => all.map(p => {
+      const live = p.firstElementChild!, last = live.lastElementChild!.getBoundingClientRect();
+      return { least: p.querySelector('[data-kept]')!.getBoundingClientRect().height, blank: Math.abs(Math.round(live.getBoundingClientRect().bottom - last.bottom)) };
+    }));
+    expect(all.length).toBeGreaterThan(5);
+    for (const p of all) expect(p).toEqual({ least: 0, blank: 0 });
+  });
+});
+
+/*
+ * How far each lesson still moves here, between its first paint and when its previews are done: written down on the test
+ * (annotation `preview-move`; the workflow keeps report.json), not judged yet. The heights were measured with this Mac's
+ * fonts, and how far Linux's are from them was not known on 2026-12-15. The limit is set from the first three runs on
+ * main, in the pull request after them and no later than 2026-12-22 (docs/planning/CLICK_LOST_B_PLAN.md).
+ */
+const PARTS = 10;
+for (let part = 0; part < PARTS; part++) test(`記錄每一課載入時移動多少（第 ${part + 1} 組）`, async ({ page }) => {
+  test.setTimeout(180_000);
+  for (const l of web.filter((_, i) => i % PARTS === part)) {
+    await page.goto(at(l.lessonId));
+    await settled(page);
+    const heights = kept(), now = await places(page), over = now.map(p => Math.round(p.height - heightAt(heights[p.id], p.width)));
+    test.info().annotations.push({ type: 'preview-move', description: JSON.stringify({ id: l.lessonId, width: page.viewportSize()!.width, page: over.reduce((a, b) => a + Math.max(0, b), 0), previews: Object.fromEntries(now.map((p, i) => [p.id, over[i]]).filter(([, d]) => Number(d) > 2)) }) });
+    expect(now.length).toBeGreaterThan(0);
+  }
+});

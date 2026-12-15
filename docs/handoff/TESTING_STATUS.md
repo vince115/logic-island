@@ -411,6 +411,35 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **外觀沒有其他改變**：22 堂每一行符號說明的位置與大小，修正前後比對。Chromium 與 WebKit 在 1280、375、320 px（文字 100%）22／22 相同；320 px、文字 200% 時 20／22 相同，不同的只有 SA06（30 行中 9 行）與 SA20（34 行中 5 行），也就是原本超出畫面的那些行。
 - **沒有測**：Firefox（這次的測試環境啟動不了，訊息「Could not find profile folder」）、真機。
 
+### CLICK-LOST-B：網頁課程的預覽先留好高度（2026-12-15，`fix/preview-heights`，+0）
+
+- **問題**：95 堂有網頁預覽的課，預覽載入後才長到真正的高度，下面的內容一直往下移（中位數 650 px，最多 4,859 px）。按下「檢查」時按鈕如果移走，WebKit 不會送出點按。
+- **做法**：伺服器送出頁面時就寫上每個預覽載入完成後的高度。做法、和原方案不同的地方、全部數字與剩下的情況見 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md)。
+- **測試**：
+  - `tests/preview-heights.test.ts`（122 項）：每個預覽都有量過的高度，內容指紋和現在一樣，樣式的寬度就是量過的寬度，尺寸容器只包住空白元素。忘記重量時失敗，訊息寫出要執行的指令。
+  - `e2e/preview-heights.spec.ts`（25 項）：第一次繪製就有預留的高度；預覽長高時按住按鈕；改短、改長、重設；視窗改寬、改窄與轉向；留白不會被讀出來；沒有 JavaScript 時不留空白；八座島各一堂檢查框的外面沒有尺寸容器；可切換寬度的預覽不會誤寫「縮小」。其中十項只記錄每一課還移動多少，門檻最晚 2026-12-22 訂出。
+- **測試抓得到真正的錯誤**：改 WEB03 的頁面、改預覽的樣式、從資料檔拿掉一個預覽、加一個沒有列入的共用檔案，測試都會失敗；只改說明文字或註解不會。
+- **結果**：`preview-heights.spec.ts` 在手機與桌機的 Chromium、WebKit，以及桌機 Firefox，各 25 項全部通過。載入時 95 課在 Chromium 與 WebKit 移動 0 px；Firefox 沒有量高度，17 課超過 22 px，最多 71 px。一般視窗裡留白超過 100 px 的預覽有 5 個，原因列在方案文件。
+- **WEB03「檢查」在手機 WebKit 按 200 次**：200 次都有反應，按鈕移動 0 次。修正前的版本這一輪也都有反應，但有 9 次在按下後移動，最多 1,498 px。
+- **載入前後的畫面**（手機 WebKit，WEB03 的「檢查」）：修正前[載入中](../planning/evidence/click-lost-b/web03-loading-before-1.jpg)、[載入完成](../planning/evidence/click-lost-b/web03-loading-before-2.jpg)（正式站，按鈕往下移 1,498 px，畫面變成觀念測驗）；修正後[載入中](../planning/evidence/click-lost-b/web03-loading-after-1.jpg)、[載入完成](../planning/evidence/click-lost-b/web03-loading-after-2.jpg)（按鈕不動）。
+- **完整檢查**：
+  - 完整的單元測試在 main `aea81946` 為底時跑過：10,065 通過、322 略過、0 失敗。之後同步的 #254、#255、#256 沒有改預覽相關的程式，所以每次只重跑相關的測試。
+  - main `b5735f50`（431 堂）為底：TypeScript、ESLint（0 errors）、兩份進度報告、相關單元測試 966 項、三種建置、preflight 與靜態站收尾都通過；首頁、課程總覽與 Design 區的初始 JavaScript 沒有變多。
+  - 相關的 E2E（`webcode-lessons`、`preview-focus`、`check-turns`、`exercise-hydration`、`load-gates`、`text-tables`、`part-failure`、`curriculum`、`navigation`、`case-analysis` 等）：手機 Chromium 517 通過、3 略過，桌機 Chromium 520 通過（main `aea81946` 為底）。
+  - `preview-heights`、`steady-notes` 與 430 堂的 `large-text` 一起跑：手機與桌機 Chromium 各 487 通過；手機與桌機 WebKit 各 486 通過、1 略過；桌機 Firefox 478 通過、1 略過、**8 失敗**。Firefox 的 8 項都是 `large-text`：F05、F06、F19、A01、SA16、AIF01、DB19、CLD07 有一個輸入框比畫面寬，main `37c0cd72` 的數字相同，是既有的問題（KNOWN_ISSUES）。GEN15 另外在五種瀏覽器設定通過。
+  - `large-text` 的「通過」包含 6 堂預期失敗的 FE 課：它們確實過寬，還沒有修。
+- **順便改正 200% 文字的測試**（`e2e/large-text.spec.ts`，NARROW-200）：FE 課有時「預期失敗卻通過」，沒有這次改動的 main 也會。
+  - 原因一：減少動態效果時，`globals.css` 讓每個屬性有 0.01 ms 的轉場。剛換成兩倍字級的那一刻，429 堂課讀到的都還是原來的大小，兩個畫格後才全部是兩倍。測試有時在那之前就量。
+  - 原因二：沒有等網頁預覽跑完，預覽自己的網址列還沒出現（Firefox）。
+  - 改正：`browser-input.ts` 的 `drawn()` 等兩個畫格，`e2e/large-text.ts` 用它並確認文字真的是兩倍；`e2e/web-previews.ts` 等預覽跑完。`steady-notes.spec.ts` 的 200% 也改用它。修正前那項確認 17 項全部失敗。
+  - 所以 main `aea81946` 的 E2E 報告（2,663 passed）裡，這份測試的通過不能單獨當成「已在放大後量過」的證據。
+  - 依據是另外重量的一次：commit `18ce1f2f`（以 `aea81946` 為底，429 堂），手機 Chromium（Playwright 1.64.1），320×568 px。等文字真的變成兩倍（16 → 32 px）後量，再過 1 秒又量一次，兩次結果相同：過寬的只有 FE09 8、FE10 144、FE11 135、FE12 5、FE13 7、FE15 168 px，其他 423 堂都是 0。NARROW-200 的結論不變。
+- **同一個原因也讓這份測試自己出過錯**：手機 WebKit 的「還沒載入時…載入後不縮小」在 FE10、FE12、RWD02 失敗。剛啟動的 WebKit 在第一個畫格之前，`<html>` 還有瀏覽器預設的 3 px 框線，預覽窄了幾 px，測試拿窄的高度比寬的高度。
+  - 依據：40 個剛啟動的手機 WebKit，第一個畫格起寬度都正確；不減少動態效果時，40 次一開始就正確；桌機 WebKit、手機 Chromium、桌機 Firefox 各 40 次也都正確。所以不會畫給人看到，網站沒有改。未在實機驗證。
+  - 改正：先等 `drawn()` 再讀。修正前 6 輪都失敗（每輪 2～3 項），修正後 6 輪都通過。
+- **既有的失敗**：`webcode-lessons.spec.ts` 在 WebKit 手機 8 項、桌機 7 項，Firefox 2 項失敗；main `37c0cd72` 失敗的項目相同，**不是已通過**。測試名稱見 KNOWN_ISSUES P1-43。
+- **沒有測**：真機、iOS Safari、安裝版的 Safari 與 Firefox；GitHub 的 Linux 字型（由十項記錄測試收集）。
+
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明（2026-12-15，`fix/part-failure`，從 main `c45f06f6` 同步，422 堂，+0）
 
 - **問題**：`next/dynamic` 分開載入的部分，檔案沒有到就往上丟錯誤，課程頁沒有人接，整頁換成 Next 的英文錯誤頁。個案的練習板（`case-lazy.tsx`）從 SA-0a 起自己處理，不受影響。
@@ -470,7 +499,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **限制**：
   - 沒有測真機，也沒有測 iOS Safari 的觸控與實際的安全區。GitHub 的 E2E 只跑 Chromium，WebKit 與 Firefox 是在這台 Mac 上跑的。
   - 文字 200% 時，捲到頁面最底，提示會蓋住頁尾的一部分。連結仍然按得到，頁首與選單也有同樣的連結。
-  - 95 堂有網頁預覽的課，預覽載入後仍會長高，那是 CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)已同意，排在 CLD-4 之後）。修正後重量 409 堂，其他 314 堂載入時不移動。
+  - 95 堂有網頁預覽的課，預覽載入後仍會長高，由 CLICK-LOST-B 處理（見上面〈CLICK-LOST-B〉）。修正後重量 409 堂，其他 314 堂載入時不移動。
 - **測缺檔時看到的既有問題，這次沒有改**：機器學習等課程的探索器，如果自己的程式檔載入失敗，整頁會換成 Next.js 內建的英文訊息「This page couldn’t load」，課文也看不到（ML07 的 5 個檔案、DB05 的 1 個檔案）。個案練習已經有自己的中文提醒，不會這樣。由 PART-FAILURE 處理。
 - **同步 main `3c47b08d`（420 堂）之後的完整檢查**：型別檢查、ESLint 0 errors（12 warnings，與 main 相同的既有警告）；Vitest 316 個檔案，9,562 passed、0 failed、301 skipped；一般建置 452 頁，開啟旗標的建置 466 頁並通過發布前檢查；26 個 E2E 檔案在手機 Chromium 729 passed、9 skipped，桌機 Chromium 730 passed、8 skipped；清單、文字表格、載入提示與三種載入測試在手機 WebKit、桌機 WebKit、桌機 Firefox 共 420 passed、24 skipped（每種瀏覽器 8 項：安全區 1 項，以及個案、練習、探索器「載入很慢／失敗」的 7 項，這 7 項用既有的 `chromiumOnly` 只在 Chromium 執行，因為其他瀏覽器攔不住已預先載入的程式檔；載入中的情況在這三種瀏覽器由 `steady-notes` 測）。首次載入的 JavaScript（gzip）：首頁 +106 B、課程列表 +101 B、Design 區 +0、UX 課程頁 +102 B。
 
@@ -714,6 +743,18 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - 主控台：388 堂在桌機與手機各一次，只有 FIX-DSY06 一節列出的 4 堂有訊息。
 - 沒有涵蓋：真機、Firefox、WebKit、螢幕閱讀器。
 
+### E2E-GROUPS：main 的完整 E2E 重新分組（2026-12-15，`fix/e2e-groups`，從 main `f3312071` 開始，430 堂，+0）
+
+只改 `.github/workflows/e2e.yml` 與 `tests/e2e-workflow.test.ts`。測試、逾時（45 分鐘）、重試（沒有）都沒有改。
+
+- **原因**（從 run 49463005409 的紀錄與 Playwright 1.64.1 的分組程式確認）：Playwright 依測試數量分組，而且不會把一個檔案拆開。`large-text` 在每種裝置有 429 項，超過一組的份額（2,984 ÷ 8 = 373），所以整個檔案連同前面的檔案都在第 1 組（767 項，43.7 分鐘），接下來的第 2 組沒有測試。第 5、6 組也一樣。**這兩組執行 0 項測試，卻顯示成功。**
+- **新的分組**：`large-text` 自己兩組，其餘九組，共 11 組。兩邊用同一個檔名樣式，一邊 `--grep`、一邊 `--grep-invert`，所以每個測試一定在其中一邊，而且只在一邊。
+- **沒有測試的組會失敗**：每組跑完後檢查報告裡的測試數大於 0。對真的空組試過：Playwright 的結束碼是 0，檢查的結束碼是 1。
+- **每個測試剛好一次**：從 workflow 檔讀出 11 組的指令，逐組用 `playwright test --list` 列出，再和整份清單比對。整份 2,986 項，各組相加 2,986 項，漏掉 0、重複 0。
+- **防止改壞**：`tests/e2e-workflow.test.ts` 檢查每一邊的編號從 1 連續到總數、樣式指到的檔案存在、逾時仍是 45 分鐘。故意少一組、重複一組、拿掉 `large-text` 的組、拿掉空組檢查、加長逾時，五種都會失敗。
+- **預估時間**：每個測試取前兩次執行中較慢的一次，加 3.5 分鐘的準備時間，最久的一組約 24 分鐘。若照原本的建議（其餘八組、`large-text` 一組）約 28 分鐘，而且 `large-text` 到 520 堂時會超過 30 分鐘。**實測的時間寫在 PR**，由這個 PR 自己觸發的完整 E2E 量到。
+- 限制：Playwright 仍依數量而不是時間分組，所以課程或測試增加後，各組時間還會變動。
+
 ### OPS-2（OPS05 模型產出物與打包，批次 124，2026-12-15）
 
 分支 `ops/2-artifact-packaging`，從 main `37c0cd72`（429 堂，含 #254）開始，+1。只用 `python-code`，沒有改引擎、元件或樣式。commit `4e65f1c8` 在隔離副本從頭執行；之後只改這份紀錄。
@@ -796,7 +837,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 ### DL-4a（DL09、DL10 訓練迴圈與 DataLoader，批次 126，2026-12-15）
 
-分支 `dl/4a-training-loop`。第一次完整檢查的版本是 `26e4cbfe`；之後改了 DL10 的一支程式，並併入 main `f3312071`。等 main 併入 #257、#259 後還要同步一次，並用新版的 `large-text` 重跑 DL09、DL10。
+分支 `dl/4a-training-loop`。第一次完整檢查的版本是 `26e4cbfe`；之後改了 DL10 的一支程式，並併入 main `f3312071`。最後併入 main `c68b019a`（#257、#259）。
 
 | 檢查 | 結果 |
 |---|---|
@@ -812,6 +853,8 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | 同一版本的 E2E（Chromium：`ml-lessons`、`explorer-hydration`、`exercise-hydration`、`phone-controls`、`curriculum`、`navigation`、`regional-world`、`case-analysis`、`text-tables`、`lesson-lists`） | 977 項通過、11 項略過、0 失敗；`large-text` 的 DL 課、GEN15、OPS05 另有 24 項通過 |
 | 同一版本的 TypeScript、ESLint、Vitest 全部（含科學環境與 Java） | 0 個錯誤；12 個原有的警告；342 個檔案：10,442 項通過、52 項略過、0 失敗。略過的大多是 PyTorch 程式，由 CI 的 `dl-python` 執行 |
 | 之後的兩處小修（DL09 的文字、DL10 `import` 的位置） | 兩課的課文數字測試與程式在替身上通過；真正的 PyTorch 待下一次 CI |
+| 併入 main `c68b019a` 之後（`cee4b48a`） | TypeScript 0 個錯誤、ESLint 12 個原有的警告；受影響的 11 個測試檔 781 項通過；兩份進度報告的 `--check` 通過；建置成功，`.next` 的私有題庫掃描乾淨 |
+| 同一版本的 E2E（桌機與手機 Chromium） | 新版 `large-text` 的 DL01～DL10、GEN15、OPS05 與 FE09～FE15：38 項通過，其中 12 項是預期失敗的 FE 課，它們仍然過寬；DL09、DL10 的 `ml-lessons` 6 項通過；`explorer-hydration`、`exercise-hydration`、`phone-controls`、`navigation`、`lesson-lists` 296 項通過、2 項略過、0 失敗 |
 | 課文的 PyTorch 程式（`1b3511e5`，CI 的 `dl-python`，[工作 152308989174](https://github.com/vince115/logic-island/actions/runs/49476417995/job/152308989174)） | 真正的 PyTorch 2.15.0+cpu 執行 43 項，全部通過、沒有略過：DL08 的 9 支、DL09 的 9 支、DL10 的 10 支課文程式，輸出都和頁面逐字相同 |
 | `dl-python` 的時間與資源 | 整個工作 267 秒（DL08 合併時是 131 秒，多 136 秒），其中課文程式的步驟 195 秒。最多用 1,377 MiB 記憶體，環境 1,020 MiB |
 
@@ -820,7 +863,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 - **「第 142 輪最好」的餘裕**：驗證損失 0.275099，第二名是第 134 輪，高 6.7e-4。在本機替身上換指令集或整個改用 float64，最低損失只差約 1e-7，最好的都是第 142 輪；真正的 PyTorch 也印出第 142 輪。
 - **時間花在哪裡**：這三課的程式一共啟動 Python 97 次，共 151 秒；最短的一次約 1.35 秒，幾乎都在載入 PyTorch。離 5 分鐘的拆分線只剩 33 秒，所以下一批（DL11、DL12）要先減少重複載入。
 - **`regional-world.spec.ts:105`（手機）**：等網址更新超過 5 秒，當時同一台 Mac 很忙。之後單獨重跑，桌機與手機各 5 次全部通過；測試和時限都沒有改。
-- **既有的測試問題，9 項**：`large-text` 的 FE 課（桌機 FE10、FE13、FE15；手機 FE09～FE13、FE15）出現「Expected to fail, but passed」。UX 線已找到原因：減少動態效果時仍有 0.01 ms 的轉場，測試有時在文字放大之前就量寬度，也沒有等網頁預覽跑完。和這一批無關，修正在 CLICK-LOST-B 的 PR；這裡不改測試，也不算通過。合併後要用新版測試再跑 DL09、DL10。
+- **既有的測試問題，9 項**：`large-text` 的 FE 課（桌機 FE10、FE13、FE15；手機 FE09～FE13、FE15）出現「Expected to fail, but passed」。UX 線已找到原因：減少動態效果時仍有 0.01 ms 的轉場，測試有時在文字放大之前就量寬度，也沒有等網頁預覽跑完。和這一批無關，修正在 CLICK-LOST-B 的 PR；這裡不改測試，也不算通過。合併後要用新版測試再跑 DL09、DL10。 #259 合併後，同樣的課用新版測試不再誤報。
 
 ### GEN-6（GEN15 音樂與音訊生成，批次 125，2026-12-15）
 
