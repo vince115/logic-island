@@ -772,7 +772,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 ### DL-4a（DL09、DL10 訓練迴圈與 DataLoader，批次 126，2026-12-15）
 
-分支 `dl/4a-training-loop`。第一次完整檢查的版本是 `26e4cbfe`；之後改了 DL10 的一支程式，並併入 main `f3312071`。**這一節還沒寫完，標「待補」的項目沒有結果，不能當成通過。**
+分支 `dl/4a-training-loop`。第一次完整檢查的版本是 `26e4cbfe`；之後改了 DL10 的一支程式，並併入 main `f3312071`。等 main 併入 #257、#259 後還要同步一次，並用新版的 `large-text` 重跑 DL09、DL10。
 
 | 檢查 | 結果 |
 |---|---|
@@ -786,7 +786,8 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | 頁面（靜態輸出，`26e4cbfe`） | 1280、375、320 px 沒有水平溢出與主控台訊息；DL09 降速 6 倍時 46 次操作，最慢 37 ms。DL10 沒有探索器 |
 | 併入 OPS05 之後的建置、私有題庫掃描（`8a5a4485`） | 成功；乾淨 |
 | 同一版本的 E2E（Chromium：`ml-lessons`、`explorer-hydration`、`exercise-hydration`、`phone-controls`、`curriculum`、`navigation`、`regional-world`、`case-analysis`、`text-tables`、`lesson-lists`） | 977 項通過、11 項略過、0 失敗；`large-text` 的 DL 課、GEN15、OPS05 另有 24 項通過 |
-| 最後版本的 Vitest 全部 | 待補 |
+| 同一版本的 TypeScript、ESLint、Vitest 全部（含科學環境與 Java） | 0 個錯誤；12 個原有的警告；342 個檔案：10,442 項通過、52 項略過、0 失敗。略過的大多是 PyTorch 程式，由 CI 的 `dl-python` 執行 |
+| 之後的兩處小修（DL09 的文字、DL10 `import` 的位置） | 兩課的課文數字測試與程式在替身上通過；真正的 PyTorch 待下一次 CI |
 | 課文的 PyTorch 程式（`1b3511e5`，CI 的 `dl-python`，[工作 152308989174](https://github.com/vince115/logic-island/actions/runs/49476417995/job/152308989174)） | 真正的 PyTorch 2.15.0+cpu 執行 43 項，全部通過、沒有略過：DL08 的 9 支、DL09 的 9 支、DL10 的 10 支課文程式，輸出都和頁面逐字相同 |
 | `dl-python` 的時間與資源 | 整個工作 267 秒（DL08 合併時是 131 秒，多 136 秒），其中課文程式的步驟 195 秒。最多用 1,377 MiB 記憶體，環境 1,020 MiB |
 
