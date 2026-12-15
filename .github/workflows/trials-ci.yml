@@ -307,6 +307,10 @@ jobs:
   dl-python:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # gates asks for every group by name (GROUPS in scripts/ci/gates.mjs): one that is missing, skipped or cancelled says nothing.
+    outputs:
+      engines: ${{ steps.passed.outputs.engines }}
+      lessons: ${{ steps.passed.outputs.lessons }}
     strategy:
       fail-fast: false
       matrix:
@@ -350,6 +354,9 @@ jobs:
       # The group's two files side by side: the environment, the page's engines and the opposite order; or the lessons' programs. Every program uses one thread.
       - name: Deep-learning programs
         run: LOGIC_ISLAND_DEEP_PYTHON="$RUNNER_TEMP/deep/bin/python" pnpm exec vitest run ${{ matrix.files }} --maxWorkers=2
+      - name: This group passed
+        id: passed
+        run: echo "${{ matrix.group }}=success" >> "$GITHUB_OUTPUT"
       - name: What it took
         if: always()
         run: |

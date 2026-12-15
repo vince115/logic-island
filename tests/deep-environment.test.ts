@@ -84,7 +84,7 @@ describe('the dl-python job', () => {
     expect(job).toContain('run: LOGIC_ISLAND_DEEP_PYTHON="$RUNNER_TEMP/deep/bin/python" pnpm exec vitest run ${{ matrix.files }} --maxWorkers=2\n');
   });
   it('in two fixed groups, each file in one of them, and neither may fail, stop the other or be left out quietly', () => {
-    // The whole of `strategy`: no exclude, no max-parallel, nothing worked out while it runs. `needs` reports success only when every group succeeded.
+    // The whole of `strategy`: no exclude, no max-parallel, nothing worked out while it runs. `needs` reports success when the groups that ran did; that none is missing, gates asks by name (tests/ci-gates.test.ts).
     expect(/^ {4}strategy:\n((?: {6}.*\n)+)/m.exec(job)?.[1]).toBe(`      fail-fast: false
       matrix:
         include:
@@ -94,7 +94,7 @@ describe('the dl-python job', () => {
             files: ${DEEP_FILES[2]} ${DEEP_FILES[3]}
 `);
     expect(job).not.toMatch(/continue-on-error|^ {4}if:/m);
-    expect(job.match(/matrix\./g)).toHaveLength(1);
+    expect(job.match(/matrix\.\w+/g)).toEqual(['matrix.files', 'matrix.group']);
   });
   it('is the only job that installs it, and the full suite leaves its tests to it', () => {
     for (const [id, text] of jobs) if (id !== 'dl-python') expect(text, id).not.toMatch(/environments\/deep|LOGIC_ISLAND_DEEP_PYTHON/);

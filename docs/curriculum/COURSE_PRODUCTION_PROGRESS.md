@@ -10,7 +10,7 @@
 | 規劃中課程 | 77 |
 | 課程總數 | 520 |
 | 整體覆蓋率 | 85.2% |
-| 最近一批（第 132 批）完成 | 2 堂（DL19、DL20） |
+| 最近一批（第 133 批）完成 | 2 堂（DL19、DL20） |
 | 可完整學完的學習路線 | 8 條（APCS／資訊科學基礎、軟體工程、網路與系統、企業資訊系統、前端工程、產品設計、全端部署、雲端與 DevOps 基礎）／12 條 |
 
 ## 批次
@@ -145,7 +145,7 @@
 | 128 | 2026-12-15 | DL13、DL14 | `f842528` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 DL-5a 一節。 |
 | 129 | 2026-12-15 | DL15、DL16 | `99ea6d4` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 DL-5b 一節。 |
 | 130 | 2026-12-15 | DL17、DL18 | `c4a8502` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 DL-5c 一節。 |
-| 132 | 2026-12-15 | DL19、DL20 | `058d1f9` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 DL-6a 一節。 |
+| 133 | 2026-12-15 | DL19、DL20 | `058d1f9` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 DL-6a 一節。 |
 
 ## 各區域與島嶼
 

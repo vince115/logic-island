@@ -132,7 +132,8 @@
 | `lessons` | `python-deep-lessons-1.test.ts`、`python-deep-lessons-2.test.ts` | 每一堂課的程式，一支給一個檔，輪流分配 |
 
 - 兩組各在自己的機器上安裝同一份鎖定的環境，組內兩個檔平行跑。多裝一次的代價大約 70 秒的 runner 時間。
-- 工作還是叫 `dl-python`，`gates` 的 `needs` 也還是它。matrix 裡有任何一組失敗、取消或沒有跑，整個工作的結果就不是 `success`，`gates` 便不會通過。`fail-fast: false`，一組失敗時另一組照樣跑完，看得到全部的問題。
+- 工作還是叫 `dl-python`，`gates` 的 `needs` 也還是它。matrix 裡有任何一組失敗或取消，整個工作的結果就不是 `success`，`gates` 便不會通過。`fail-fast: false`，一組失敗時另一組照樣跑完，看得到全部的問題。
+- **少一組也要失敗。** 如果有人把一組從 matrix 拿掉，剩下的都成功，GitHub 仍會回報整個工作 `success`。所以每一組的測試通過之後，要用自己的名字回報（工作的 `outputs`），`gates` 依 `scripts/ci/gates.mjs` 的 `GROUPS` 逐組點名，少了哪一組就寫出來並失敗。反例在 `ci-gates`：只有 `engines` 回報、工作結果是 `success` 時，`gates.mjs` 以 1 結束。
 - 兩組寫死在 workflow 裡。`deep-environment` 逐字比對整個 `strategy` 段落，少一組、少一個檔或多一個條件都會失敗；它也檢查兩份課程程式合起來剛好是全部，每支一次。`ci-gates` 把每一組的檔案展開，確認完整測試略過的檔都有人跑。
 - **「倒過來再跑一次」原本是一項測試**，#273 花了 49.4 秒，上限 60 秒，再加兩課就會超時。現在每支範例各是一項，仍在同一個行程裡、照同樣的倒序跑；檢查的內容、容差與每項的上限都沒有改。
 
