@@ -20,7 +20,7 @@ export const Table = ({ name, caption = name, head, rows }: { name: string; capt
 
 const CELLS = 60;
 /** The labelled rows on the plane of the two inputs, over where `says` gives each label. */
-export function Cut({ columns, d, target, points, says, label, cells = CELLS }: { columns: readonly [string, string]; d: MlDataset; target: string; points: Labelled[]; says: (at: number[]) => number; label: string; /** Along each side; fewer while the answers still change. */ cells?: number }) {
+export function Cut({ columns, d, target, points, says, label, cells = CELLS, hollow }: { columns: readonly [string, string]; d: MlDataset; target: string; points: Labelled[]; says: (at: number[]) => number; label: string; /** Along each side; fewer while the answers still change. */ cells?: number; /** The rows drawn as outlines, and what they are. */ hollow?: { rows: ReadonlySet<number>; name: string } }) {
   const id = useId(), column = columnOf(d, target), names = column.type === 'category' ? column.values : [];
   const axis = (j: number): Axis => { const v = points.map(p => p.x[j]), a = low(v), b = high(v), pad = (b - a) / 4; return axisFor(a - pad, b + pad); };
   const ax = axis(0), ay = axis(1), middle = (a: Axis, i: number) => a.lo + (a.hi - a.lo) * (i + 0.5) / cells;
@@ -29,9 +29,9 @@ export function Cut({ columns, d, target, points, says, label, cells = CELLS }: 
     <Plot x={ax} y={ay} xName={named(columnOf(d, columns[0]))} yName={named(columnOf(d, columns[1]))} label={label}>{(px, py) => <>
       <defs><pattern id={id} patternUnits="userSpaceOnUse" width="7" height="7"><path d="M0 7L7 0" className={styles.hatch}/></pattern></defs>
       {[0, 1].map(k => { const path = regionPath(grid, k, ax, ay, px, py); return <g key={k}><path d={path} className={styles.region} data-series={k}/>{k > 0 && <path d={path} fill={`url(#${id})`}/>}</g>; })}
-      {points.map((p, i) => <g key={i} className={styles.point} data-series={p.label}>{MARKERS[p.label](px(p.x[0]), py(p.x[1]))}</g>)}</>}</Plot>
+      {points.map((p, i) => <g key={i} className={styles.point} data-series={p.label} data-hollow={hollow?.rows.has(i) || undefined}>{MARKERS[p.label](px(p.x[0]), py(p.x[1]))}</g>)}</>}</Plot>
     <Legend label="標籤的圖例" items={names.map((name, kind) => ({ name: `${column.label}：${name}（${kind}）`, kind }))}/>
-    <p className={base.muted}>底色是網路在那個位置的答案，點是資料表的列。</p>
+    <p className={base.muted}>底色是網路在那個位置的答案，點是資料表的列{hollow && `，空心的是${hollow.name}`}。</p>
   </>;
 }
 

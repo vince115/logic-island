@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { GRAPH_COLUMNS, isLearn, learnExplorerProblems, learnQueryValue, learnShapeOf, isLearnQuery, placesProblems, thinned, type LearnExplorer, type LearnQuery, type NamedGraph } from '@/lib/ml/learn';
-import { drawNet, train } from '@/lib/ml/train';
-import { BACKPROP, GRAPH, TRAINING, XOR_DATA } from './support/learn-examples';
+import { GRAPH_COLUMNS, isLearn, learnExplorerProblems, learnQueryValue, learnShapeOf, isLearnQuery, partsOf, placesProblems, thinned, type LearnExplorer, type LearnQuery, type NamedGraph } from '@/lib/ml/learn';
+import { drawNet, lowestAt, train } from '@/lib/ml/train';
+import { BACKPROP, GRAPH, HELD, HELD_DATA, TRAINING, XOR_DATA } from './support/learn-examples';
 
 // ENG-DL2 (docs/curriculum/DL2A_GRAPH_TRAINING_ENGINE.md): the queries and the checks of what a lesson may ask for.
-const dataset = (id: string) => { if (id !== XOR_DATA.id) throw new Error(`there is no dataset ${id}`); return XOR_DATA; };
+const dataset = (id: string) => { const d = [XOR_DATA, HELD_DATA].find(d => d.id === id); if (!d) throw new Error(`there is no dataset ${id}`); return d; };
 const ask = (q: LearnQuery) => { const v = learnQueryValue(q, dataset); if (v.type !== 'number') throw new Error('a number'); return v.value; };
 const problems = (x: LearnExplorer) => learnExplorerProblems(x, dataset);
 const graph = GRAPH.graphs[0].graph, { net, rows } = BACKPROP;
@@ -73,6 +73,37 @@ describe('queries of training', () => {
   it('are numbers, and are told from other queries', () => {
     expect(learnShapeOf({ of: 'clip', gradient: [1], most: 1, at: 1 })).toBe('number');
     expect([isLearnQuery({ of: 'signal' }), isLearnQuery({ of: 'net-right' }), isLearnQuery({ of: 'toString' })]).toEqual([true, false, false]);
+  });
+});
+
+describe('rows kept back for validation', () => {
+  const from = { dataset: 'held', columns: ['a', 'b'] as [string, string], target: 'lamp', hidden: [6], activation: 'tanh' as const, init: 'xavier' as const, weightSeed: 3, held: HELD.held }, spec = { rate: 0.3, batch: 4, epochs: 150, seed: 3 };
+  const rowsAt = (at: number[]) => at.map(i => ({ x: HELD_DATA.rows![i].slice(0, 2) as number[], t: [+(HELD_DATA.rows![i][2] === '亮')] }));
+  it('are drawn once, by their own seed, and every row is in one part alone', () => {
+    const p = partsOf(24, { rows: 8, seed: 2 });
+    expect([p.learned.length, p.held.length]).toEqual([16, 8]); expect([...p.learned, ...p.held].sort((a, b) => a - b)).toEqual(Array.from({ length: 24 }, (_, i) => i));
+    expect(partsOf(24, { rows: 8, seed: 2 })).toEqual(p); expect(partsOf(24, { rows: 8, seed: 3 })).not.toEqual(p);
+    expect(partsOf(3)).toEqual({ learned: [0, 1, 2], held: [] });
+    for (let n = 2; n < 60; n++) for (let k = 1; k < n; k++) expect(partsOf(n, { rows: k, seed: 1 }).held).toHaveLength(k);
+  });
+  it('answer for the rows the network did not learn from', () => {
+    const p = partsOf(24, HELD.held), net = drawNet({ inputs: ['甲', '乙'], hidden: [6], activation: 'tanh', outputs: 1, loss: 'entropy' }, 'xavier', 3), own = train(net, rowsAt(p.learned), 'entropy', spec, rowsAt(p.held));
+    const q = (what: 'loss' | 'right' | 'held-loss' | 'held-right' | 'held-best') => ask({ of: 'trained', ...from, spec, what });
+    expect([q('loss'), q('held-loss'), q('held-best')]).toEqual([own.losses[150], own.held[150], lowestAt(own.held)]);
+    // Rows told wrong are learned by heart: the loss of the others turns before the end.
+    expect(q('held-best')).toBeLessThan(150); expect(q('held-loss')).toBeGreaterThan(Math.min(...own.held)); expect(q('loss')).toBeLessThan(q('held-loss'));
+    expect(q('right')).toBeLessThanOrEqual(16); expect(q('held-right')).toBeLessThanOrEqual(8);
+  });
+  it('are refused when there are none, or too many, and where no line shows them', () => {
+    expect(() => ask({ of: 'trained', ...from, held: undefined, spec, what: 'held-loss' })).toThrow('no rows are kept back');
+    expect(() => ask({ of: 'trained', ...from, held: { rows: 24, seed: 1 }, spec, what: 'loss' })).toThrow('1…23 rows are kept back');
+    // Nothing learned in one pass of a network of zeros: two passes are equally good.
+    expect(() => ask({ of: 'trained', ...from, init: 'zero', held: { rows: 8, seed: 2 }, spec: { ...spec, rate: 1e-300, epochs: 2 }, what: 'held-best' })).toThrow('as good as each other');
+    expect(problems(HELD)).toEqual([]);
+    expect(problems({ ...HELD, held: { rows: 0, seed: 1 } })).toContain('1…23 rows are kept back');
+    expect(problems({ ...HELD, choices: { ...HELD.choices, batches: [17] } }).length).toBeGreaterThan(0);
+    expect(problems({ ...HELD, views: ['inits'], choices: { ...HELD.choices, inits: ['he' as const, 'zero' as const] } })).toContain('the comparison of first weights has no validation line');
+    expect(problems({ ...HELD, held: { rows: 1, seed: 1 } })).toContain('the rows have both classes');
   });
 });
 
