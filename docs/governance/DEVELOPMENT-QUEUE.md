@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `60d27a5b`（433／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `e4037289`（435／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -47,7 +47,7 @@
 | GEN-5 | AI／GEN | P1 | GEN13 影片、GEN14 語音（批次 120） | GEN-4 | v2 fork | **完成**（#248，428 堂） |
 | DL-0b | AI／CI | P1 | `dl-python`：CPU 版 PyTorch，納入 gates（D-16） | — | v2 fork | **完成**（#249） |
 | GEN-6 | AI／GEN | P1 | sequence-model 活動＋ GEN15 | GEN-5 | v2 fork | **完成**（#256，431 堂） |
-| DL-3、DL-4 | AI／DL | P1 | DL08（#252）、DL09 與 DL10（#258）已發布；DL11、DL12（批次 127）在 #260，同時讓 `dl-python` 的各程式共用一次載入。隔離契約（使用者 2026-12-15）：設相同 seed 可重現；沒設 seed 不繼承上一支的亂數；Python、NumPy、PyTorch 的全域狀態隔離；改變執行順序不影響結果；模型、梯度模式、預設型別不互相污染；直接驗證契約，不只比兩次輸出不同 | DL-0b | v2 fork | #260 修正中；全部必要檢查通過才合併 |
+| DL-3、DL-4 | AI／DL | P1 | DL08（#252）、DL09 與 DL10（#258）、DL11 與 DL12（#260）已發布；#260 同時讓 `dl-python` 的各程式共用一次載入：相同的 28 支程式 141.3 → 48.9 秒，整個工作 251 → 222 秒（多了 9 支課文程式與 10 項隔離測試；前後各一次，處理器可能不同）。隔離契約（使用者 2026-12-15）：設相同 seed 可重現；沒設 seed 不繼承上一支的亂數；Python、NumPy、PyTorch 的全域狀態隔離；改變執行順序不影響結果；模型、梯度模式、預設型別不互相污染；直接驗證契約，不只比兩次輸出不同 | DL-0b | v2 fork | **完成**（#252、#258、#260，435 堂） |
 | FE-NARROW | Web／無障礙 | P1 | FE09–FE13、FE15 的編輯框在 320 px、文字 200% 時過寬（E2E 的 12 項預期失敗，未解決）；併入桌機 Firefox 過寬的 F05、F06、F19、A01、SA16、AIF01、DB19、CLD07。修好就移除 `UX_EDITORS` 標記 | WEBKIT-PREVIEW | v2 | 待開始 |
 | OPS-ENGINES | AI／共用引擎 | P1 | 90% 路線的段落 E：OPS06–OPS14（OPS05 已發布，#254、#255），引擎 pipeline-diagram；之前先把 devops-explorer 改成按需載入（P0）。只做用得到的能力。見 [PLAN-90](PLAN-90.md) | TERMINAL-LAZY | md2-engine | OPS07、OPS10 草稿完成 |
 | LLM-2 | AI／LLM | P1 | 90% 路線的段落 F（D-27）：LLM04–LLM09，引擎 cost-calculator、prompt-lab（attention-explorer 由 ML 線在 DL16、DL17 做）。規格、教材與測試可以提前平行準備，不得延誤 OPS-ENGINES；LLM09 用錄好的回應，不呼叫付費 API | 發布要等 DL18 | md2-engine | 待開始 |
@@ -56,13 +56,13 @@
 | HOME-DEADZONE | 3D 地圖 | P2 | 名牌旁邊的陸地滑鼠移上去不亮、點了沒反應：名牌外層的透明方框擋住地圖；手機另有點擊位置的判斷問題 | #222 | md2-engine | **完成**（#225），正式站 32／32 |
 | FIX-LOAD-GATES | Platform／UX | P1 | 載入完成前就能操作的控制項：全站 14,339 個，A 必修 2,803（輸入 1,662、同區按鈕 746、「我已讀完」395）、B 無害 3,994、C 導覽與外觀 7,542、D ML 探索器 0。只改共用元件，規則測試涵蓋全部課程，停用說明不得造成位移。一併查 FE15 檢查在慢速裝置超過 6 秒、正確答案被列為「未通過」的原因（不得只加長上限） | #210（已合併） | v2（`local_69365bc6`） | **完成**（#214；FE15 在 #221） |
 
-**整合順序（2026-12-14，正式站已部署，合併恢復）**：#215（ML22、ML23，已合併）→ #214（FIX-LOAD-GATES，已合併）→ #217（E2E-36，已合併）→ #219（治理與停用 Vercel，已合併）→ #221（FE15，已合併）→ ML24、ML25（#220，已合併）→ #222 → #223 → MD7（#224）→ UX10–UX12（#226）→ DL01–DL03（#227）→ HOME-DEADZONE（#225）→ UX13–UX15（#228），→ #229 → #230 → #232 → #233 → #231 → #234 → #236 → #235 → #237 → #238 → #239 → #240 → #242 → #243 → #244 → #245 → #247 → #246 → #241 → #248 → #249 → #252 → #250 → #254 → #255 → #256 → #257 → #259 → #258，以上都已合併（2026-12-15，433 堂）。**接下來**：#260、TERMINAL-LAZY、WEBKIT-PREVIEW，誰先備妥誰先合併；兩次部署之間要隔開，前一次部署結束才合併下一個。依賴、CI 或衝突不同時由 Coordinator 調整。FE15 的逾時問題已解決（2026-12-14）：main 完整 E2E 與正式站驗收在桌機、手機都通過。
+**整合順序（2026-12-14，正式站已部署，合併恢復）**：#215（ML22、ML23，已合併）→ #214（FIX-LOAD-GATES，已合併）→ #217（E2E-36，已合併）→ #219（治理與停用 Vercel，已合併）→ #221（FE15，已合併）→ ML24、ML25（#220，已合併）→ #222 → #223 → MD7（#224）→ UX10–UX12（#226）→ DL01–DL03（#227）→ HOME-DEADZONE（#225）→ UX13–UX15（#228），→ #229 → #230 → #232 → #233 → #231 → #234 → #236 → #235 → #237 → #238 → #239 → #240 → #242 → #243 → #244 → #245 → #247 → #246 → #241 → #248 → #249 → #252 → #250 → #254 → #255 → #256 → #257 → #259 → #258 → #261 → #260 → #263，以上都已合併（2026-12-15，435 堂）。**接下來**：TERMINAL-LAZY、WEBKIT-PREVIEW，誰先備妥誰先合併；兩次部署之間要隔開，前一次部署結束才合併下一個。依賴、CI 或衝突不同時由 Coordinator 調整。FE15 的逾時問題已解決（2026-12-14）：main 完整 E2E 與正式站驗收在桌機、手機都通過。
 
 各線之後的順序：
 
 - **SA**：TERMINAL-LAZY → devops-explorer 按需載入 → OPS-ENGINES（OPS06–OPS14）→ LLM-2（LLM04–LLM09，D-27；準備可以提前）。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）；其後的資源規劃偏向 AI（D-18）。
-- **UX**：WEBKIT-PREVIEW → FE-NARROW → MOB13 的表格測試 → CLD-5、CLD-6（CLD11–CLD15）→ SYS 區結案驗收。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
-- **ML**：#260（DL11、DL12）→ DL13–DL25。DL18 發布後解除 LLM04。整合順序由 Coordinator 依依賴安排。路線見 [PLAN-90](PLAN-90.md)。
+- **UX**：WEBKIT-PREVIEW（#262）→ FE-NARROW → CLD-5、CLD-6（CLD11–CLD15）→ SYS 區結案驗收。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
+- **ML**：DL13、DL14（批次 128）→ DL15–DL25。DL18 發布後解除 LLM04。整合順序由 Coordinator 依依賴安排。路線見 [PLAN-90](PLAN-90.md)。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
 
