@@ -1,10 +1,11 @@
 import type { FsState } from './fs';
 import type { Diag } from './hcl-lex';
 import { evaluate, type Scope, type Value } from './hcl-eval';
-import { argumentsOf, scopeOf, within, type Config } from './tf-config';
-import { dependenciesOf, graphOf, inOrder } from './tf-graph';
+import { within, type Config } from './tf-config';
+import { ancestorsOf, dependenciesOf, graphOf, inOrder, placedResources } from './tf-graph';
 import { countsOf, type Plan } from './tf-plan';
-import { RESOURCES, type Attrs } from './tf-provider';
+import { changedArguments, RESOURCES, type Attrs } from './tf-provider';
+import { argumentsOf, scopesOf } from './tf-scope';
 import { saveState, type StateResource, type TfState } from './tf-state';
 import type { ShellProfile } from './shell';
 
@@ -13,15 +14,15 @@ import type { ShellProfile } from './shell';
  * before what they depend on; then what is created or changed, dependencies first. A resource that fails stops only the
  * ones that depend on it; what was done is in the state either way.
  */
-export interface Applied { state: FsState; outputs: Readonly<Record<string, Value>>; errors: Diag[]; counts: { add: number; change: number; destroy: number } }
+export interface Applied { state: FsState; outputs: Readonly<Record<string, Value>>; sensitive: readonly string[]; errors: Diag[]; counts: { add: number; change: number; destroy: number } }
 
 export function applyPlan(s0: FsState, c: Config, vars: ReadonlyMap<string, Value>, file: Scope['file'], old: TfState | null, plan: Plan, profile: ShellProfile, out: (line: string) => void): Applied {
   let s = s0;
   const have = new Map<string, StateResource>(plan.prior.map(r => [r.address, r])), failed = new Set<string>(), errors: Diag[] = [];
   const action = new Map(plan.changes.map(x => [x.address, x]));
-  const scope = scopeOf(c, { vars, file, resource: a => have.get(a)?.attrs });
+  const placed = placedResources(c), ancestors = ancestorsOf(c), scopes = scopesOf({ vars, file, resource: a => have.get(a)?.attrs, secrets: a => have.get(a)?.sensitive ?? [] });
   const fail = (address: string, summary: string) => {
-    const block = c.resources.get(address)?.block;
+    const block = placed.get(address)?.resource.block;
     failed.add(address);
     errors.push({ severity: 'error', summary, address, ...block ? { at: within(block) } : {} });
   };
@@ -40,19 +41,19 @@ export function applyPlan(s0: FsState, c: Config, vars: ReadonlyMap<string, Valu
     out(`${address}: Destruction complete after 0s`);
   }
   for (const address of plan.destroy ? [] : graphOf(c).order) {
-    const x = action.get(address), r = c.resources.get(address)!, spec = RESOURCES[r.type], dependencies = dependenciesOf(c, r);
+    const x = action.get(address), { config, resource: r } = placed.get(address)!, spec = RESOURCES[r.type], dependencies = ancestors.get(address)!;
     if (dependencies.some(d => failed.has(d))) { failed.add(address); continue; }
     if (failed.has(address)) continue;
     const before = have.get(address);
     if (!x || x.action === 'noop') { if (before) have.set(address, { ...before, dependencies }); continue; }
-    const got = argumentsOf(r, scope);
+    const got = argumentsOf(r, scopes(config)), marks = 'attrs' in got && got.sensitive.length ? { sensitive: got.sensitive } : {};
     if ('error' in got) { failed.add(address); errors.push({ ...got.error, address }); continue; }
     if (x.action === 'update' && before) {
       out(`${address}: Modifying... ${idOf(before.attrs)}`);
-      const done = spec.update(s, before.attrs, got.attrs);
+      const done = changedArguments(spec, before.attrs, got.attrs).length ? spec.update(s, before.attrs, got.attrs) : { state: s }; // only the marks: nothing to ask the provider for
       if ('error' in done) { fail(address, done.error); continue; }
       s = done.state;
-      have.set(address, { ...before, dependencies, attrs: spec.read(s, { ...before.attrs, ...got.attrs }) ?? before.attrs });
+      have.set(address, { address, type: r.type, name: r.name, dependencies, attrs: spec.read(s, { ...before.attrs, ...got.attrs }) ?? before.attrs, ...marks });
       out(`${address}: Modifications complete after 0s ${idOf(before.attrs)}`);
     } else {
       out(`${address}: Creating...`);
@@ -60,16 +61,17 @@ export function applyPlan(s0: FsState, c: Config, vars: ReadonlyMap<string, Valu
       if ('error' in done) { fail(address, done.error); continue; }
       s = done.state;
       const attrs = spec.read(s, { ...got.attrs, id: done.id })!;
-      have.set(address, { address, type: r.type, name: r.name, attrs, dependencies });
+      have.set(address, { address, type: r.type, name: r.name, attrs, dependencies, ...marks });
       out(`${address}: Creation complete after 0s ${idOf(attrs)}`);
     }
   }
-  const outputs: Record<string, Value> = {};
+  const outputs: Record<string, Value> = {}, sensitive: string[] = [];
+  const keep = (name: string, value: Value, hidden: boolean | undefined) => { outputs[name] = value; if (hidden) sensitive.push(name); };
   for (const o of plan.destroy ? [] : c.outputs.values()) {
-    if (dependenciesOf(c, o).some(d => failed.has(d))) { if (old && Object.hasOwn(old.outputs, o.name)) outputs[o.name] = old.outputs[o.name]; continue; }
-    const r = evaluate(o.value, scope);
+    if (dependenciesOf(c, o).some(d => failed.has(d))) { if (old && Object.hasOwn(old.outputs, o.name)) keep(o.name, old.outputs[o.name], old.sensitive?.includes(o.name)); continue; }
+    const r = evaluate(o.value, scopes(c));
     if ('error' in r) errors.push(r.error);
-    else if (r.value !== null) outputs[o.name] = r.value;
+    else if (r.value !== null) keep(o.name, r.value, o.sensitive);
   }
-  return { state: saveState(s, old, { outputs, resources: [...have.values()] }), outputs, errors, counts: countsOf(plan) };
+  return { state: saveState(s, old, { outputs, resources: [...have.values()], ...sensitive.length ? { sensitive } : {} }), outputs, sensitive, errors, counts: countsOf(plan) };
 }

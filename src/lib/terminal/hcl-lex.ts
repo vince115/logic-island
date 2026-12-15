@@ -6,8 +6,8 @@
 
 /** A place in a .tf or .tfvars file (lines and columns start at 1). */
 export interface Pos { file: string; line: number; col: number }
-/** What Terraform prints in a box: an error or a warning, where it is, and the values shown under the line. */
-export interface Diag { severity: 'error' | 'warning'; summary: string; detail?: string; at?: Pos; address?: string; values?: readonly string[] }
+/** What Terraform prints in a box: an error or a warning, where it is, and the values shown under the line. source: the line, when no file has it. */
+export interface Diag { severity: 'error' | 'warning'; summary: string; detail?: string; at?: Pos; address?: string; values?: readonly string[]; source?: string }
 export class HclFault extends Error {
   constructor(readonly diag: Diag) { super(diag.summary); }
 }

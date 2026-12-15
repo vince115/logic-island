@@ -20,6 +20,8 @@ export interface AttrSpec {
   /** A change destroys the resource and creates it again. */
   force?: true;
   default?: Value;
+  /** White space around the value makes no difference (an imported key has no line end, a file has one). */
+  trim?: true;
 }
 export interface ResourceSpec {
   attributes: Readonly<Record<string, AttrSpec>>;
@@ -44,7 +46,7 @@ const vmAt = (s: FsState, id: Value | undefined): CloudVm | undefined => s.cloud
 
 const keypair: ResourceSpec = {
   attributes: {
-    id: { type: 'string', use: 'computed' }, name: { type: 'string', use: 'required', force: true }, public_key: { type: 'string', use: 'required', force: true },
+    id: { type: 'string', use: 'computed' }, name: { type: 'string', use: 'required', force: true }, public_key: { type: 'string', use: 'required', force: true, trim: true },
     fingerprint: { type: 'string', use: 'computed' },
   },
   read(s, prior) {
@@ -135,4 +137,4 @@ export const RESOURCES: Readonly<Record<string, ResourceSpec>> = { egret_keypair
 
 /** The arguments of a resource that differ between what the account has and what the configuration wants. */
 export const changedArguments = (spec: ResourceSpec, before: Attrs, after: Attrs) =>
-  Object.entries(spec.attributes).filter(([k, a]) => a.use !== 'computed' && (isUnknown(after[k]) || !same(before[k] ?? null, after[k]))).map(([k]) => k);
+  Object.entries(spec.attributes).filter(([k, a]) => a.use !== 'computed' && (isUnknown(after[k]) || !same(before[k] ?? null, after[k])) && !(a.trim && typeof after[k] === 'string' && trimmed(before[k]) === trimmed(after[k]))).map(([k]) => k);
