@@ -20,7 +20,7 @@ for away in (-3, 0, 4):
     for p in (5, 17, 400):
         assert abs(score(p, p + away) - score(3, 3 + away)) < 1e-10
 assert abs(turn(query, 123).norm().item() - query.norm().item()) < 1e-12`,
-  'DL17 dl17-e-masks': `# The padded places may hold anything; a mask after the softmax leaves less than 1; the other function told the wrong way round sees what comes later.
+  'DL17 dl17-e-masks': `# The padded places may hold anything; a mask after the softmax leaves less than 1; the other function told the wrong way round sees what comes later, and gives 0 where nothing is left to see.
 moved = x.clone()
 moved[1, 3:] = 50 * torch.randn(2, 16)
 for a, b in [(x, moved)]:
@@ -30,7 +30,12 @@ _, free = many(x, x, x)
 late = free[1].masked_fill(padding[1], 0)
 assert late.sum(-1).max() < 0.999
 turned = F.scaled_dot_product_attention(q, q, q, attn_mask=later)
-assert torch.allclose(turned[0, 3], q[0, 4], atol=1e-5) and turned[0, 4].isnan().all()`,
+assert torch.allclose(turned[0, 3], q[0, 4], atol=1e-5) and (turned[0, 4] == 0).all()
+# Every place masked: nan where the weights are asked for (the default), only the last layer's bias where they are not.
+with torch.no_grad():
+    many.out_proj.bias += 1
+quiet, none = many(x[:1], x[:1], x[:1], key_padding_mask=empty, need_weights=False)
+assert none is None and torch.allclose(quiet, torch.ones(1, 5, 16)) and many(x[:1], x[:1], x[:1], key_padding_mask=empty)[0].isnan().all()`,
   'DL17 dl17-e-train': `# Without places the answer cannot depend on who is first, so it is a guess between two; with them, all but perfect.
 words, first = reports(500, np.random.default_rng(5))
 assert ((words[:, 2] == first) & (words[:, 2] != words[:, 4]) & (words[:, 3] == CHASE)).all()
