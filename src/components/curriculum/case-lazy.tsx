@@ -5,6 +5,7 @@ import type { ComponentType } from 'react';
 import type { CaseExercise, CaseScenario } from '@/lib/case/types';
 import type { ExplorerProps } from './case-explorer';
 import { PartFailed } from './part-boundary';
+import { usePressKept } from './press-kept';
 import styles from './curriculum.module.css';
 
 /*
@@ -20,9 +21,11 @@ import styles from './curriculum.module.css';
  * measured. It keeps the height of the smallest board (155 px), so it is never taller than the board that replaces it.
  */
 type Props = { exercise: CaseExercise; scenario: CaseScenario };
+/** What is pressed below it stays in its place when the board, up to 1,100 px higher, arrives (press-kept.ts). */
+function CaseBoardLoading() { usePressKept(); return <p className={styles.muted} style={{ minHeight: 155 }}>練習正在載入…</p>; }
 const CaseBoardFailed: ComponentType<Props> = () => <PartFailed>這個練習沒有載入成功（可能是網路中斷）。</PartFailed>;
 export const CaseExerciseBox = dynamic<Props>(() => import('./case-board').then(m => m.CaseExerciseBox, () => CaseBoardFailed),
-  { loading: () => <p className={styles.muted} style={{ minHeight: 155 }}>練習正在載入…</p> });
+  { loading: CaseBoardLoading });
 
 /*
  * MIS-4a CA10, CA6: a worked example's explorer (the week-by-week supply chain, the schedule whose days change) is
@@ -32,6 +35,6 @@ export const CaseExerciseBox = dynamic<Props>(() => import('./case-board').then(
  * and not in a file of its own because every module of the shared lesson chunk costs every lesson a few bytes.
  */
 export const ExplorerFailed: ComponentType<ExplorerProps> = () => <PartFailed>探索器沒有載入成功（可能是網路中斷）。上方的表格已列出這個範例的完整結果。</PartFailed>;
-export const ExplorerLoading = () => <p className={styles.muted}>探索器正在載入…上方的表格已列出這個範例的完整結果。</p>;
+export function ExplorerLoading() { usePressKept(); return <p className={styles.muted}>探索器正在載入…上方的表格已列出這個範例的完整結果。</p>; }
 export const CaseExplorer = dynamic<ExplorerProps>(() => import('./case-explorer').then(m => m.CaseExplorer, () => ExplorerFailed),
   { loading: ExplorerLoading });
