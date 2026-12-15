@@ -1,6 +1,8 @@
 # 待決策登記（DECISION-REGISTER）
 
-> 更新日期：2026-12-14（Asia/Taipei）｜驗證基準：`origin/main` `16c8c42f`｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、使用者 2026-12-10、2026-12-11 的指示。
+> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `97e6c246`（426／520）｜資訊來源：BRANCH-INVENTORY、PR 狀態、WORKTREE_LIFECYCLE、使用者 2026-12-10 至 2026-12-15 的指示。
+>
+> **唯一的決策來源**：各工作線開始新階段前先核對本表。已批准的事項不再重複向使用者確認；未批准的事項維持原狀，不擴大授權範圍。
 >
 > 只列需要使用者（產品負責人）決定的事。Agent 不代為決定；決定後記錄日期與內容，後續動作移到 DEVELOPMENT-QUEUE。
 
@@ -22,6 +24,36 @@
 | D-20 | 正式站移到 Cloudflare（INFRA-CF-01，2026-12-12） | 批准 Workers Static Assets 為主要平台；Token 只有 Workers Scripts 編輯、只限本帳號、只存 GitHub Secrets；main 通過必要 CI 才部署；正式站穩定後停止 Vercel 自動部署並保留專案；不升級付費方案。自訂網域與 DNS 另外確認 | 2026-12-14 上線；[INFRA_CF_01](../planning/INFRA_CF_01.md) |
 | D-21 | 3D 兩層檢查（issue #36，2026-12-12） | 第一層在 GitHub CI 驗證功能，並保留不依賴 GPU 的旋轉時間與角度測試；第二層在 Mac 的 GPU 上驗證 FPS ≥ 50、旋轉誤差 ≤ 5%，且能抓到 −30% 與 +40% 的速度錯誤，沒有 GPU 就失敗。**涉及 3D 渲染、模型、相機、動畫或效能的 PR，沒有對應 commit SHA 的 Mac GPU 紀錄不得合併** | 規則見 TEST-COVERAGE §5；由 #217 實作 |
 | D-23 | CLD08「AWS 與 GCP 服務對照」的命名（2026-12-14） | **由 Coordinator 決定**（使用者 2026-12-12 授權：除帳號授權、正式 DNS、付費服務、重大架構變更與資料安全外不需再等批准），已告知使用者，可以改。保留標題、課號與 slug；只寫服務類別與對應的服務名稱，逐一查官方文件並附查證日期；不寫價格、版本與規格。其他 CLD 課仍用虛構的「白鷺雲」 | 待 CLD-3b |
+| D-16 | CI 安裝 CPU 版 PyTorch | 2026-12-14 批准（使用者在 UX Session），2026-12-15 在 Coordinator Session 確認。明細見下方〈已批准決策明細〉 | DL-0b |
+| D-24 | GPU-BASELINE-V2 | 2026-12-14 批准（使用者在 UX Session），2026-12-15 在 Coordinator Session 確認。明細見下方 | GPU-BASELINE-V2 |
+| D-25 | 80% 里程碑後的配置（2026-12-15） | 維持三條功能線加 Coordinator，不新增第四條長期線，不增加 520 堂以外的課綱。品質修正與 SYS 區結案後，評估改為 AI 課程線 A（DL 與互動引擎）、AI 課程線 B（GEN、LLM、AG，依先修關係）、平台品質與共用引擎線。下一個里程碑 468／520（90%） | [MILESTONE-80](MILESTONE-80.md)；DEVELOPMENT-QUEUE §2 |
+| D-26 | 兩步部署納入正式部署契約（2026-12-15） | Cloudflare 是唯一的主要正式平台；#232、#233、#236、#237 的兩步部署是正式契約；維持免費方案 | [MILESTONE-80](MILESTONE-80.md) §3 |
+
+## 已批准決策明細
+
+### D-16：GitHub CI 安裝 CPU 版 PyTorch
+
+| 欄位 | 內容 |
+|---|---|
+| 決策內容 | GitHub CI 可以安裝鎖定版本的 CPU 版 PyTorch，只用來驗證深度學習教材的程式 |
+| 批准日期 | 2026-12-14（使用者在 UX Session 批准）；2026-12-15 使用者在 Coordinator Session 確認「先前在其他 Session 的批准同樣有效」 |
+| 適用工作線 | ML 線（v2 fork，`local_b8da6c79`） |
+| 執行限制 | 優先用獨立的 `dl-python` 工作，`ml-python` 的四份平行不變。鎖定 Python、PyTorch 與必要的相依版本，torch 只從官方 CPU 索引安裝。不安裝 CUDA 或 NVIDIA 的套件，不用付費 GPU Runner。不打包進網站，網站 JavaScript 不增加。不預先安裝還沒用到的 AI 套件（torchvision、torchaudio、Transformers 等），不下載大型模型或資料集。D-14 的其他限制照舊 |
+| 驗收條件 | 實際跑過 Tensor、Autograd、一小段模型訓練與預期輸出的檢查，使用固定種子、合理的容差與數學不變量。量測並記錄安裝容量、冷快取與暖快取的時間、整個工作的時間、Runner 分鐘數與記憶體。`dl-python` 列入 `gates` 的必要工作，失敗、取消、略過或沒有結果都不通過 |
+| 執行狀態 | 已批准；方案在 `docs/curriculum/DL0B_PYTORCH_CI.md`；排在 GEN-5 的 PR 之後實作（DL-0b）。合併後解除 DL08 起 85 堂的阻礙 |
+| 相關 PR | 待開（DL-0b） |
+
+### D-24：GPU-BASELINE-V2
+
+| 欄位 | 內容 |
+|---|---|
+| 決策內容 | 用目前實際量測的 M6／32 GB Mac 作為新的主要 3D GPU 效能基準機 |
+| 批准日期 | 2026-12-14（使用者在 UX Session 批准）；2026-12-15 使用者在 Coordinator Session 確認 |
+| 適用工作線 | SA 線（md2-engine，`local_9e4c6903`）寫基準文件；所有 3D 相關 PR |
+| 執行限制 | 機型、GPU、記憶體、macOS 與瀏覽器版本要實際核對後才寫。舊的 M1 基線保留；不能拿兩台不同硬體的 FPS 當作版本改善的證據。D-21 的兩層檢查與 GitHub 上的功能測試、旋轉數學測試都不變 |
+| 驗收條件 | 指定的桌面參考環境至少 50 FPS；旋轉速度誤差不超過 5%；正常版本通過；負向測試抓得到太快與太慢；沒有 GPU 就不能宣稱 GPU 驗收通過。3D 的 PR 仍然要附上該 commit SHA 的 GPU 紀錄 |
+| 執行狀態 | 已批准；排在 NARROW-200 之後（GPU-BASELINE-V2） |
+| 相關 PR | 待開 |
 
 ## 待決定
 
@@ -34,7 +66,6 @@
 | D-05 | 試煉（Exam Engine）何時公開 | 發布題目是產品決定 | 完成 §B 的條件後再決定／維持關閉 | 維持關閉，保留程式 |
 | D-06 | 在線人口 #44 何時啟用 | 需要第三方儲存與隱私說明 | 完成 §C 的條件後再決定／維持 Draft | 維持 Draft |
 | D-13 | 清晨／黃昏的淺色主題配色（`wip/site-time-tint`） | 會改變全站外觀，而且沒有測過對比 | 做完對比檢查後開 PR／捨棄 | 低優先，不佔主線名額 |
-| D-16 | DL08–DL10 要不要在 CI 安裝 PyTorch | D-14 只批准 NumPy、pandas、scikit-learn。依「編號即位置」，DL08 擋住 85 堂（含 OPS05–OPS20）；ML20–ML25、DL01–DL07 不受影響 | 批准／改寫這三堂的教法／調整發布順序 | 還不急：做到 DL07 之前提出方案與成本 |
 | D-19 | MIS16（法規相關課程）由誰做專業審閱 | 課程已發布並標示「待專業人士審閱」，Agent 不能代替專業審閱 | 指定審閱人／維持標示 | 不擋後續課程；找到審閱人之前維持標示 |
 
 ## A. P9 與停滯分支的盤點（D-03、D-04、D-07；2026-12-11）

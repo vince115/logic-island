@@ -374,6 +374,15 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 每個改過的元件各一堂（上面六堂，加上 MIS10 供應鏈、MIS07 圖表、SA10 狀態表）：個案表格在 320、375、390、1440 px 沒有一行兩個字以下的欄位，頁面沒有橫向捲動，沒有 console 錯誤。UX10 與 UX11 的手機畫面看過，地圖與表格清楚可讀。
   - 驗收時多量了課文裡的表格，發現同樣的問題還在，是既有問題，記在 KNOWN_ISSUES。
 
+### LEGEND-WRAP：符號說明在窄螢幕、大字時換行（2026-12-15，`fix/legend-wrap`，從 main `58ae3498` 同步，422 堂，+0）
+
+- **問題**：SA06 與 SA20 在 320 px 寬、文字 200%（本專案的作法：四個字級變數加倍）時，頁面比畫面寬 76 px。使用案例圖的符號說明「虛線箭頭：«include»、«extend»（…）」有一段不能斷行的字（« » 前後與全形標點前後都不能斷），寬約 350 px；建模編輯器是一欄的 grid，這一欄跟著變寬，整個編輯器與頁面超出畫面。
+- **修正**：`db-activities.module.css` 加 `ul.erLegend li { overflow-wrap: anywhere }`，只在放不下時才在字中間斷開。第一版寫 `.erLegend li`，在正式建置上沒有作用：課程頁的 `.lesson li { overflow-wrap: break-word }` 權重相同、樣式檔在後；測試時插入的樣式排在最後，所以看起來有效。新的 E2E 在正式建置上抓到這一點。
+- **新測試**（`e2e/model-diagram.spec.ts`）：每一堂有 ER 圖或建模圖的課（22 堂），等建模編輯器畫好，在 320 px、文字 200% 時頁面不水平捲動。修正前 SA06、SA20 在桌機與手機 Chromium 失敗（76、77 px），其餘 40 項通過；修正後 44 passed。
+- **全部課程**：422 堂在 320 px、文字 200% 逐一量，修正前 15 堂頁面比畫面寬，修正後 13 堂，改變的只有 SA06、SA20（76 → 0）。其餘 13 堂原因不同，記在 KNOWN_ISSUES。
+- **外觀沒有其他改變**：22 堂每一行符號說明的位置與大小，修正前後比對。Chromium 與 WebKit 在 1280、375、320 px（文字 100%）22／22 相同；320 px、文字 200% 時 20／22 相同，不同的只有 SA06（30 行中 9 行）與 SA20（34 行中 5 行），也就是原本超出畫面的那些行。
+- **沒有測**：Firefox（這次的測試環境啟動不了，訊息「Could not find profile folder」）、真機。
+
 ### PART-FAILURE：課程的某個部分沒有載入時，只有那個部分說明（2026-12-15，`fix/part-failure`，從 main `c45f06f6` 同步，422 堂，+0）
 
 - **問題**：`next/dynamic` 分開載入的部分，檔案沒有到就往上丟錯誤，課程頁沒有人接，整頁換成 Next 的英文錯誤頁。個案的練習板（`case-lazy.tsx`）從 SA-0a 起自己處理，不受影響。
@@ -679,7 +688,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 ### GEN-5（GEN13 影片生成、GEN14 語音合成與 TTS，批次 120，2026-12-15）
 
-分支 `gen/5-video-speech-audio`，commit `b4398379` 在隔離副本從頭執行（尚未併入 #246 合併後的 main，合併後再測一次）。引擎規格見 [GEN2 §8](../curriculum/GEN2_GENERATIVE_ENGINES.md)。GEN15 另開批次 120b。
+分支 `gen/5-video-speech-audio`，commit `b4398379` 在隔離副本從頭執行；之後只改 E2E 的一個檢視名稱表、`docs/`，以及併入 main（結果見表後）。引擎規格見 [GEN2 §8](../curriculum/GEN2_GENERATIVE_ENGINES.md)。GEN15 另開批次 120b。
 
 | 檢查 | 結果 |
 |---|---|
@@ -698,6 +707,8 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
   - E2E 的檢視名稱表沒有影片探索器，名稱變成空的，一次對到兩個按鈕（`7ee3b165` 補上）。
   - 全部 Vitest 抓到路由快照少了兩課、能力測試比對舊的規則訊息（`b4398379`）。
   - GEN13 課文原本說給定第一格一定有幫助；種子 100 由 24 段變成 22 段，已改寫，測試改檢查範圍。
+- **併入 main `97e6c246`（#246、#247 之後）之後（`acff7c8b`）**：TypeScript 0 個錯誤；ESLint 0 個錯誤、13 個警告（都在既有檔案）；受影響的 13 個測試檔 593 項通過；建置成功；E2E 11 份（`ml-lessons`、`explorer-hydration`、`part-failure`、`phone-controls`、`lesson-lists`、`curriculum`、`navigation`、`model-diagram`、`text-tables`、`case-analysis`、`regional-world`）1,063 項通過、11 項略過；初始 JavaScript 對照 main `97e6c246`：共有的 463 頁大小都相同，多出的兩頁是 GEN13、GEN14。
+- **審查後（2026-12-15）**：GEN13 的測驗有 5 題答案在同一個位置，調整選項順序讓答案分散，GEN14 也調了兩題；題目、選項與解釋的文字沒有改。併入 main `2699c581`（只多了治理文件）。
 - 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
 
 ### GEN-4（GEN09 文字生成圖像：潛在擴散、GEN10 條件生成與 Classifier-Free Guidance、GEN11 ControlNet 與結構控制、GEN12 圖像編輯與修補，批次 119，2026-12-15）
