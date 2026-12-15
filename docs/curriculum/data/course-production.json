@@ -1633,6 +1633,17 @@
       "notes": "GEN-4：生成式 AI 島再發布 GEN09 文字生成圖像：潛在擴散（50 分，中級）、GEN10 條件生成與 Classifier-Free Guidance（45 分，中級）、GEN11 ControlNet 與結構控制（50 分，高級）與 GEN12 圖像編輯與修補（45 分，中級），都沒有 Python。ml-explorer 能力多了活動 multimodal-pipeline。引擎階段 ENG-GEN4（src/lib/ml/assemble.ts、generate.ts，規格 GEN2_GENERATIVE_ENGINES.md §7）：管線每一站的大小與次數、交叉注意力、多個條件的權重、引導強度與負面提示、加噪強度與遮罩。不訓練網路，也不放生成的圖，畫面與課文都說明是示意模型。新單元「文字生圖、控制與編輯」。藍圖建議的 DL18 與 LLM10 尚未發布，課文不假設學過，也不連過去。"
     },
     {
+      "id": 120,
+      "date": "2026-12-15",
+      "lessons": [
+        "GEN13",
+        "GEN14"
+      ],
+      "commit": "7ee3b16",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 GEN-5 一節。",
+      "notes": "GEN-5：GEN13 影片生成（模擬，50 分，高級：逐格生成為何閃爍、時空潛在表示、每一步合理整段卻錯、文字／圖／影片三種起點、長度與解析度的代價、檢查生成的影片；3 個練習，6 題）與 GEN14 語音合成與 TTS（模擬，50 分，高級：梅爾頻譜與聲碼器、音訊編解碼器 token、串流延遲、語音複製的同意；3 個練習，6 題）。新引擎 ENG-GEN5（影片探索器，示意模型）。新單元「影片、語音與音訊」。GEN15 另開批次 120b。"
+    },
+    {
       "id": 121,
       "date": "2026-12-14",
       "lessons": [

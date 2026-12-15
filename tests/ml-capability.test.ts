@@ -196,7 +196,7 @@ describe('what has been checked once', () => {
   it('the same content under another activity or capability is refused: only the content is remembered', () => {
     expect(validate(content, lesson)).toEqual([]);
     expect(validate(content, { ...lesson, activity: 'latent-space' }).join('\n')).toMatch(/GEN05: has a latent explorer exactly when its activity is latent-space/);
-    expect(validate(content, { ...lesson, activity: 'latent-space' }).join('\n')).toMatch(/GEN05: has a diffusion, flow, guide or edit explorer exactly when its activity is diffusion-steps/);
+    expect(validate(content, { ...lesson, activity: 'latent-space' }).join('\n')).toMatch(/GEN05: has a diffusion, flow, guide, edit or video explorer exactly when its activity is diffusion-steps/);
     expect(validate(content, { ...lesson, capabilities: ['python-code'] })).toContain('GEN05: has ml-explorer content without the ml-explorer capability');
     expect(validate(content, lesson)).toEqual([]);
   });
