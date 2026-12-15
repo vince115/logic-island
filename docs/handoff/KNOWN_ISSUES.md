@@ -106,6 +106,9 @@ Firefox 要允許連到本機位址（`media.peerconnection.ice.loopback`）才�
   - 原因有三個，不只原本寫的那一個：`database-lesson.tsx` 直接引入 `terminal-lesson.tsx`；`code.tsx` 與 `visualizations.tsx` 從 `schema.ts` 拿常數，而 `schema.ts` 的驗證帶進所有引擎；實驗頁 `tool-lab-page.tsx` 直接引入終端機實驗，連到 `/learn/…` 的課會預先載入它。
   - 之後要注意：課程頁的瀏覽器元件不要從 `schema.ts` 拿值（型別可以），常數放在 `page-values.ts`。實驗頁不要引入 `curriculum.module.css`，或任何會帶進它的檔案（包含 `part-boundary.tsx` 與 `hydration-gate.tsx`）：建置會把全站的樣式檔重新分組，首頁也會多下載。兩件事都由 `tests/terminal-lazy.test.ts` 擋下。
 - **沒有網頁預覽、也沒有語言模型探索器的課，仍然下載它們的程式**（2026-12-15，P0 量測時發現，既有，**未修正**）。F05 的初始 JS 約 259 KB，其中約 55 KB 是 `webcode-lesson.tsx`、它的檢查工具（`src/lib/webcode/`）與 `llm-explorer.tsx`（兩個檔案 31 KB 與 24 KB，傳輸量；第二個還包含其他共用的程式）。可以用 TERMINAL-LAZY 與 P0 的做法處理；還沒有排入。
+- **從連結進入，部分還在載入時按住它下面的按鈕，放開後沒有作用**（2026-12-16，查 CICD10 的 E2E 失敗時發現；個案練習既有，終端機與 DevOps 是 #265、#270 之後）。**已由 PRESS-KEPT 修正**（`fix/press-kept`，PR 待合併），見 TESTING_STATUS〈PRESS-KEPT〉。
+  - 仍然會發生的情況：視窗比整個頁面還高，頁面捲不了那麼多（實測終端機實驗頁在視窗高 3,200 px 以上）。
+  - 未在真機驗證。
 - **慢速網路下，直接開啟終端機課，終端機約晚 2.5 秒才能用**（2026-12-15，TERMINAL-LAZY 造成；本機限速模擬 1.6 Mbps、150 ms、CPU 放慢 4 倍，10 次的中位數 5.8 → 8.3 秒）。後續 **TERMINAL-PREFETCH**。
   - 原因：頁面較早可以操作，Next 這時預先下載連到的課（約 410 KB），和引擎搶頻寬。
   - 試過：把引擎的 preload 改成高優先序，只回到 7.9 秒。
