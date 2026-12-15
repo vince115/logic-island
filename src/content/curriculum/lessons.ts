@@ -508,6 +508,8 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   DL07: { activity: 'training-curves', python: false },
   // DL-3: PyTorch (DE3), in the deep environment.
   DL08: { activity: 'backprop-graph', python: 'deep' },
+  // DL-4a: the training loop, with validation rows in the page's own training (DE4, DL4A_TRAINING_LOOP_OPTIMIZERS.md).
+  DL09: { activity: 'training-curves', python: 'deep' },
 };
 export function dlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = DL_SHAPES[lessonId];
@@ -1598,6 +1600,8 @@ const deepLearning: Outline[] = [
   dlFromBlueprint('DL07', '溫室主人把一開始的權重全部設成 0，網路就再也學不會。看四個神經元怎麼永遠一模一樣；量一量八層網路裡每一層收到多少梯度；算出 Xavier 與 He 的範圍，比較三種起點的訓練；最後用裁剪擋住太大的梯度。', 60),
   // DL-3 (2026-12-15): DL08, the first lesson of the deep environment.
   dlFromBlueprint('DL08', '三支浮標的溫度計都有一點不準。用 PyTorch 的 tensor 與廣播校正讀數，和 NumPy 互相轉換；讓 autograd 算出一筆讀數、取書機器人 9 個參數與樓梯燈網路的梯度，和前面手算的數字逐一對照；弄懂梯度為什麼會累加、更新時為什麼要 no_grad，以及怎麼搬到 GPU。', 90),
+  // DL-4a (2026-12-15): DL09.
+  dlFromBlueprint('DL09', '陶藝教室想在開窯之前，從溫度差和時間差猜作品會不會裂。用 nn.Module 收好 33 個權重，寫出前向、損失、清梯度、反向、更新五行的訓練迴圈；故意漏掉一行，看哪一種最難發現；留一些作品當驗證集，看訓練損失下降、驗證損失回升；切換 train 與 eval，最後留下最好的權重並存檔。', 90),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

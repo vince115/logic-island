@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { curriculum } from '@/content/curriculum';
+import { examplesOf, partsOf, shapeOfRows, type TrainingExplorer } from '@/lib/ml/learn';
+import { drawNet, train } from '@/lib/ml/train';
 import { PYTHON_CHECKS } from './support/python-checks';
 import { environmentPrograms, lockedVersions, OTHER_TORCH_PROCESSOR, runPythonProgram } from './support/python-environment';
 import { PYTHON_ZEROS } from './support/python-zeros';
@@ -176,6 +179,37 @@ print("wrong sign", "caught" if losses[100] > losses[0] else "missed")
 });
 
 // DL-3: what support/science-programs.ts does for the science lessons. The program runs as the page shows it, without PRELUDE.
+/**
+ * DL4A section 3: the training the page does, done again by torch from the same first weights, every row at once. The
+ * numbers come from the engine as the test runs. A step errs by some 1e-16 and the trial of sixty steps ended 5e-15 off.
+ */
+describe('the page\'s training', () => {
+  const x = curriculum.contents.DL09!.ml!.explorers.find(e => e.id === 'dl09-x-held') as TrainingExplorer, all = examplesOf(curriculum.contents.DL09!.ml!.datasets[0], x), parts = partsOf(all.length, x.held);
+  const rows = parts.learned.map(i => all[i]), held = parts.held.map(i => all[i]), start = drawNet(shapeOfRows(['a', 'b'], [8], 'tanh'), 'xavier', 1);
+  const t = train(start, rows, 'entropy', { rate: 0.3, batch: rows.length, epochs: 60, seed: 1 }, held);
+  const compared = (slip: string) => run(`import json
+page = json.loads(${JSON.stringify(JSON.stringify({ start: start.layers.map(l => [l.weights, l.bias]), rows, held, losses: t.losses, heldLosses: t.held }))})
+table = lambda part: (torch.tensor([r["x"] for r in part], dtype=torch.float64), torch.tensor([r["t"] for r in part], dtype=torch.float64))
+X, y = table(page["rows"]); Xv, yv = table(page["held"])
+net = torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.Tanh(), torch.nn.Linear(8, 1)).double()
+with torch.no_grad():
+    for layer, (weights, bias) in zip([net[0], net[2]], page["start"]):
+        layer.weight.copy_(torch.tensor(weights, dtype=torch.float64)); layer.bias.copy_(torch.tensor(bias, dtype=torch.float64))
+loss_of, sgd = torch.nn.BCEWithLogitsLoss(), torch.optim.SGD(net.parameters(), lr=0.3)
+same = lambda a, b: abs(a - b) <= 1e-12 + 1e-12 * max(abs(a), abs(b))
+agree = True
+for k in range(61):
+    loss = loss_of(net(X), y)
+    with torch.no_grad():
+        agree = agree and same(loss.item(), page["losses"][k]) and same(loss_of(net(Xv), yv).item(), page["heldLosses"][k])
+    ${slip}
+    loss.backward(); sgd.step()
+print("agree" if agree else "differ")
+`);
+  deep('has the losses torch finds, pass by pass, for the rows it learns from and those kept back', () => { expect(compared('sgd.zero_grad()')).toBe('agree\n'); }, PROGRAM_MS);
+  deep('is told from a training that forgets to clear its gradients', () => { expect(compared('pass')).toBe('differ\n'); }, PROGRAM_MS);
+});
+
 describe('the lessons\' programs', () => {
   const programs = environmentPrograms('deep');
   it('there are some', () => { expect(programs.length).toBeGreaterThan(0); });
