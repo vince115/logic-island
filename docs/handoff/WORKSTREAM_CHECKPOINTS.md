@@ -332,6 +332,16 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 改到沙盒屬性、頁面的 CSP 或訊息的檢查時，跑 `webcode-runner.test.ts`（CI 的 Chromium）與 `e2e/preview-isolation.spec.ts`（五種瀏覽器設定）。
   - 既有的限制（框架自己換網址、`<head>` 之前的指令稿、WebRTC）記在 KNOWN_ISSUES P1-44，這個 PR 沒有處理。
 
+### P1-44：網頁預覽的對外連線
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
+- 分支與 worktree：`fix/preview-network`，2026-12-16，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。結果在 [TESTING_STATUS](TESTING_STATUS.md)，擋不住的部分在 KNOWN_ISSUES P1-44。
+- 共用檔案：`src/lib/webcode/lesson.ts`（`webDocument`、新的 `pageFront` 與 `WEB_FRAMES`）、`lesson-page.tsx`（一個 `<meta>`）、`preview-heights.json`（只有記號）、`tests/support/webcode-isolation.ts`、`e2e/preview-isolation.spec.ts`。新增 `tests/lesson-page-frames.test.tsx`。
+- 其他工作線要注意：
+  - 有網頁預覽的課程頁有 `frame-src data:`。**瀏覽器不會在站內換頁時收回 `<meta>` 的規則**：開過網頁課之後，同一個分頁的其他頁面也不能用 `<iframe src>` 載入 `data:` 以外的網址，直到重新載入。現有的框架都用 `srcdoc`，不受影響；要新增有網址的框架時先提出。
+  - 不要把預覽寫成「不能連線」或「完全隔離」。可以寫「讀不到本站的資料」。
+  - 網站開始儲存、分享或顯示別人寫的程式之前，先重新評估 WebRTC（KNOWN_ISSUES 的〈P1-44 的 WebRTC 評估〉）。
+
 ### FE-NARROW：窄螢幕、大字時不再比畫面寬的 14 堂課
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
