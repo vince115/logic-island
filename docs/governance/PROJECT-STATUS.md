@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `b32e08fc`（439／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `50c155da`（442／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -19,11 +19,11 @@
 | 區域 | 規劃 | 已實作＝可互動＝已合併＝已部署 | 尚未完成 | 完成% | 缺的引擎與依賴 |
 |---|---|---|---|---|---|
 | 程式與資訊群島（CS） | 160 | 160 | 0 | 100% | —（2026-12-12 結案；限制見 [CS-REGION-CLOSURE](CS-REGION-CLOSURE.md) §4） |
-| AI 人工智慧群島（AI） | 160 | 84 | 76 | 52.5% | DL17、DL18 檢查中（還沒開 PR）；OPS09–OPS12 需 pipeline-diagram；LLM04 需 DL18；OPS15 需 LLM20（D-27）；GEN16 與 AG01 需 LLM10 |
+| AI 人工智慧群島（AI） | 160 | 86 | 74 | 53.8% | OPS09–OPS12 需 pipeline-diagram；LLM04 的先修 DL18 已合併；OPS15 需 LLM20（D-27）；GEN16 與 AG01 需 LLM10 |
 | 數位設計群島（Design） | 56 | 56 | 0 | 100% | —（2026-12-14 結案；限制見 §2.1） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
-| 系統與雲端工程群島（SYS） | 89 | 84 | 5 | 94.4% | CLD11 的引擎 E43 已合併（#269、#271）；CLD14 還缺 RTO 欄位 |
-| **合計** | **520** | **439** | **81** | **84.4%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
+| 系統與雲端工程群島（SYS） | 89 | 85 | 4 | 95.5% | CLD12、CLD13 在本機完成；CLD14 還缺 RTO 欄位，CLD15 還缺 E44 |
+| **合計** | **520** | **442** | **78** | **85.0%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
 
 ### 島嶼數的計法
 
@@ -38,8 +38,8 @@
 | CS | 管理資訊系統（MIS） | 20／20 | 0 | 全島完成（2026-12-12）；MIS16 標示「待專業人士審閱」（D-19） |
 | AI | AI 基礎（AIF） | 20／20 | 0 | 全島完成 |
 | AI | 機器學習（ML） | 25／25 | 0 | 全島完成，2026-12-14 結案（§2.1） |
-| AI | 深度學習（DL） | 16／25 | DL17–DL25（9） | DL13、DL14（#266）、DL15、DL16（#267）已發布；DL17、DL18 檢查中。DL18 是 LLM04 的先修 |
-| AI | 大型語言模型（LLM） | 3／25 | 22 | llm-explorer 已備妥；LLM04 需 DL18。LLM04–LLM09 是 90% 的最後六堂（D-27） |
+| AI | 深度學習（DL） | 18／25 | DL19–DL25（7） | DL13、DL14（#266）、DL15、DL16（#267）已發布；DL17、DL18（#273）已發布。DL18 是 LLM04 的先修 |
+| AI | 大型語言模型（LLM） | 3／25 | 22 | llm-explorer 已備妥；LLM04 的先修 DL18 已合併。LLM04–LLM09 是 90% 的最後六堂（D-27） |
 | AI | 生成式 AI（GEN） | 15／20 | GEN16–GEN20（5） | GEN13、GEN14（#248）、GEN15（#256）已發布；GEN16 需 LLM10 |
 | AI | AI 代理（AG） | 0／25 | 25 | 缺 agent trace；AG01 需 LLM10 |
 | AI | AI 工程與 MLOps（OPS） | 5／20 | 15 | OPS05 已發布（#255）；OPS06–OPS14 進行中；OPS15 需 LLM20，移到 90% 之後（D-27） |
@@ -49,7 +49,7 @@
 | Design | 設計系統（DSY） | 12／12 | 0 | 全島完成 |
 | Web | 網頁基礎（WEB）15、前端開發（FE）15、響應式設計（RWD）12、行動應用（MOB）13 | 全部完成 | 0 | 全島完成 |
 | SYS | Linux（LNX）15、Docker（DKR）15、網路與伺服器（SRV）14、CI/CD（CICD）15、Kubernetes（KUB）15 | 全部完成 | 0 | 全島完成 |
-| SYS | 雲端基礎設施（CLD） | 10／15 | CLD11–CLD15（5） | E43（tf-state）已合併，課程還沒發布；RTO 欄位未做；路線 M（雲端與 DevOps 基礎，48 堂）已全部開放 |
+| SYS | 雲端基礎設施（CLD） | 11／15 | CLD12–CLD15（4） | E43（tf-state）已上線；CLD11（#274）已合併；RTO 欄位與 E44（`tf-network`，CLD15 用）未做；路線 M（雲端與 DevOps 基礎，48 堂）已全部開放 |
 
 學習路線：可完整學完 6／12 條（APCS／資訊科學基礎、軟體工程、網路與系統、企業資訊系統、前端工程、全端部署）。尚未完成的課號與阻礙以 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md)〈島嶼狀態〉與〈能力缺口〉為準（產生的，`--check` 通過）。
 
@@ -191,8 +191,12 @@
 | #262 | WEBKIT-PREVIEW：WebKit 看得到程式的錯誤訊息；沙盒隔離實測；FE11 的位移 | 437 | `bf7f6bb` | success | 停用 | 部署後檢查通過；50 次造訪，0 缺檔；E2E 2,983。真實 iPhone Safari 沒有驗證 |
 | #267 | DL15、DL16（批次 129） | 439 | `b7514e2` | success | 停用 | 通過（同 #266 的範圍）；53 次造訪，0 缺檔；E2E 3,007 |
 | #268 | FE-NARROW：FE 六堂在 320 px、文字 200% 不再過寬 | 439 | `f872a83` | success | 停用 | 部署後檢查通過；E2E 3,019，原本 12 項預期失敗都實際通過 |
-| #269 | E43a：終端機的本機模組、`state` 子指令、`import`、`sensitive` | 439 | `4d934a1` | success | 停用 | 54 次造訪，0 缺檔；舊頁面在部署後才載入終端機，可以使用（INFRA_CF_02 §9）；E2E 執行中 |
-| #271 | E43b：遠端 state、搬移、鎖定、`force-unlock`；終端機指令出錯時只影響那一個終端機 | 439 | `b32e08f` | 執行中 | 停用 | 還沒部署；E2E 等待中 |
+| #269 | E43a：終端機的本機模組、`state` 子指令、`import`、`sensitive` | 439 | `4d934a1` | success | 停用 | 54 次造訪，0 缺檔；舊頁面在部署後才載入終端機，可以使用（INFRA_CF_02 §9）；E2E 3,019 |
+| #271 | E43b：遠端 state、搬移、鎖定、`force-unlock`；終端機指令出錯時只影響那一個終端機 | 439 | `b32e08f` | success | 停用 | 53 次造訪，0 缺檔；部署後檢查通過；E2E 3,019 |
+| #272 | 治理：439 堂的進度、測試涵蓋與第二輪分支清理 | 439 | `932b01c` | success | 停用 | —（只有文件） |
+| #273 | DL17、DL18（批次 130） | 441 | `c018246` | success | 停用 | 51 次造訪，0 缺檔；部署後檢查通過；線上操作檢查（Chromium，1280 與 375 px）通過，沒有測練習作答；E2E 3,043 |
+| #270 | DevOps 探索器只在用到的課下載 | 441 | `037c47c` | success | 停用 | 43 次造訪，0 缺檔；部署後檢查通過；E2E 執行中 |
+| #274 | CLD11（批次 131） | 442 | `50c155d` | 執行中 | 停用 | 還沒部署 |
 
 #250 起的 E2E 欄只算真正通過的項目；每次另有 321 項略過，到 #267 為止每次還有 12 項預期失敗（#268 修正）；非預期失敗除了表中寫明的都是 0（[TEST-COVERAGE](TEST-COVERAGE.md) §3.1、§4）。
 
