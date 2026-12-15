@@ -844,7 +844,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 ### DL-5a（DL13 卷積神經網路、DL14 經典架構與殘差網路，批次 128，2026-12-15）
 
-分支 `dl/5-vision`，已含 main `e4037289`（#260）。完整檢查的版本是 `d442f762`，在隔離副本從頭執行；之後只加了這份紀錄。引擎規格見 [DL5A](../curriculum/DL5A_CONVOLUTION_ENGINE.md)。
+分支 `dl/5-vision`，已含 main `e4037289`（#260）。完整檢查的版本是 `d442f762`，在隔離副本從頭執行；之後加了這份紀錄，並併入 main `09428dec`（#263、#264、#265）。引擎規格見 [DL5A](../curriculum/DL5A_CONVOLUTION_ENGINE.md)。
 
 | 檢查 | 結果 |
 |---|---|
@@ -858,6 +858,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | WebKit 桌機與手機尺寸、Firefox 桌機（GEN13～GEN15、DL01～DL14、ML24、ML25） | 各 70 項通過（WebKit 不是 Safari） |
 | 初始 JavaScript 對照 main `e4037289` | 共有的 472 頁大小全部相同；多出的兩頁是 DL13、DL14 |
 | 頁面（靜態輸出） | 1280、375、320 px 沒有水平溢出與主控台訊息，每課四個探索器；降速 6 倍時最慢 28 ms（DL13）與 22 ms（DL14） |
+| 併入 main `09428dec` 之後（`9220bfd7`） | TypeScript、ESLint、兩份進度報告的 `--check`、建置與 `.next` 的私有題庫掃描都通過；受影響的 49 個測試檔 1,279 項通過；Chromium：`large-text` 的 DL 課 28 項、`ml-lessons` 的 DL 課 78 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes` 432 項通過、2 項略過、0 失敗；初始 JavaScript 對照 `09428dec`，共有的 472 頁大小全部相同 |
 | DL13 的 9 支 PyTorch 程式，卷積、池化、感受野、參數量、殘差梯度和 `torch.nn` 的比對 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
 
 - **CICD13 的失敗**（`tests/kube-capability.test.ts`）：5,178 ms，超過 5 秒的時限，當時三個工作同時執行。單獨重跑 1,046 ms，整份 130 項通過。測試與時限都沒有改。
