@@ -4,7 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { curriculum } from '@/content/curriculum';
 import { examplesOf, partsOf, shapeOfRows, type TrainingExplorer } from '@/lib/ml/learn';
 import { drawStack, gradientSizes, layerRuns, type ArchitectureSpec } from '@/lib/ml/architecture';
+import { attended, manyHeads, MASKS } from '@/lib/ml/attend';
 import { featureMap, pooled, POOLS, stacked, type Grid } from '@/lib/ml/conv';
+import { CELL_KINDS, inputSlopes, unrolled, type CellSpec } from '@/lib/ml/recurrent';
 import { afterBatch, atStart, byKept, normalized, type NormWay } from '@/lib/ml/norm';
 import { optimize, OPTIMIZERS, type OptimizerSpec } from '@/lib/ml/optimize';
 import type { SurfaceSpec } from '@/lib/ml/surface';
@@ -391,6 +393,60 @@ for layer in layers:
     agree = lambda page: all(abs(a - b) <= 1e-11 * max(a, b) for a, b in zip(page, sizes))
     print(agree(c["page"]), agree(c["wrong"]))
 `)).trim().split('\n')).toEqual(stacks.map(() => 'True False'));
+  }, PROGRAM_MS);
+});
+
+describe('the page\'s recurrent cells', () => {
+  const cases = CELL_KINDS.flatMap(kind => [1, 2, 3].map(seed => {
+    const next = mulberry32(60 + seed), mix = () => ({ x: 3 * next() - 1.5, h: 3 * next() - 1.5, b: 2 * next() - 1 });
+    const cell: CellSpec = kind === 'rnn' ? { kind, state: mix() } : kind === 'lstm' ? { kind, forget: mix(), input: mix(), candidate: mix(), output: mix() } : { kind, update: mix(), reset: mix(), candidate: mix() };
+    return { cell, inputs: Array.from({ length: 12 }, () => 4 * next() - 2) };
+  }));
+  /** Each with the order torch keeps its parts in: LSTM input, forget, candidate, output; GRU reset, update, candidate. */
+  const parts = (c: CellSpec) => c.kind === 'rnn' ? [c.state] : c.kind === 'lstm' ? [c.input, c.forget, c.candidate, c.output] : [c.reset, c.update, c.candidate];
+  const agree = (told: (c: CellSpec) => CellSpec) => run(`import torch
+from torch import nn
+for c in ${JSON.stringify(cases.map(({ cell, inputs }) => ({ kind: cell.kind, parts: parts(told(cell)).map(p => [p.x, p.h, p.b]), inputs, page: unrolled(cell, inputs).map(r => r.h), slopes: inputSlopes(cell, inputs) })))}:
+    layer = {"rnn": nn.RNN, "lstm": nn.LSTM, "gru": nn.GRU}[c["kind"]](1, 1, dtype=torch.float64)
+    w = torch.tensor(c["parts"], dtype=torch.float64)
+    with torch.no_grad():
+        layer.weight_ih_l0.copy_(w[:, 0:1]); layer.weight_hh_l0.copy_(w[:, 1:2]); layer.bias_ih_l0.copy_(w[:, 2]); layer.bias_hh_l0.fill_(0)
+    x = torch.tensor(c["inputs"], dtype=torch.float64).reshape(-1, 1).requires_grad_()
+    out, _ = layer(x)
+    out[-1].sum().backward()
+    near = lambda page, theirs: all(abs(a - b) <= 1e-12 for a, b in zip(page, theirs.reshape(-1).tolist()))
+    print(near(c["page"], out.detach()), near(c["slopes"], x.grad))
+`).then(out => out.trim().split('\n'));
+  deep('are torch\'s, and so are the slopes through time; a GRU with its update and reset gates exchanged is told', async () => {
+    expect(await agree(c => c)).toEqual(cases.map(() => 'True True'));
+    expect(await agree(c => c.kind === 'gru' ? { ...c, update: c.reset, reset: c.update } : c)).toEqual(cases.map(c => c.cell.kind === 'gru' ? 'False False' : 'True True'));
+  }, PROGRAM_MS);
+});
+
+describe('the page\'s attention', () => {
+  deep('is torch\'s under every mask, with one head and with two; a forgotten ÷ √d is told', async () => {
+    const next = mulberry32(77), drawn = (rows: number, columns: number) => Array.from({ length: rows }, () => Array.from({ length: columns }, () => 3 * next() - 1.5));
+    const cases = MASKS.flatMap(mask => [1, 2, 3].map(() => {
+      const tokens = drawn(5, 4), heads = [0, 1].map(() => ({ query: drawn(4, 2), key: drawn(4, 2), value: drawn(4, 2) })), out = drawn(4, 4), [first] = heads, one = attended(tokens, first, mask, 3);
+      return { mask, tokens, heads, out, seen: one.looks.map(l => l.seen.map(Number)), one: one.looks.map(l => l.output), two: manyHeads(tokens, heads, mask, 3, out).output, shares: one.looks.map(l => l.weights) };
+    }));
+    expect((await run(`import math
+import torch
+from torch import nn
+import torch.nn.functional as F
+t = lambda v: torch.tensor(v, dtype=torch.float64)
+near = lambda page, theirs: bool((t(page) - theirs.detach()).abs().max() <= 1e-12)
+for c in ${JSON.stringify(cases)}:
+    x, h, seen = t(c["tokens"]), c["heads"], torch.tensor(c["seen"]) == 1
+    q, k, v = (x @ t(h[0][n]) for n in ("query", "key", "value"))
+    many = nn.MultiheadAttention(4, 2, bias=False, batch_first=True, dtype=torch.float64)
+    with torch.no_grad():
+        many.in_proj_weight.copy_(torch.cat([torch.cat([t(one[n]) for one in h], 1).T for n in ("query", "key", "value")]))
+        many.out_proj.weight.copy_(t(c["out"]).T)
+    # Here True is where a token may look; in nn.MultiheadAttention it is where it may not.
+    y, shares = many(x[None], x[None], x[None], attn_mask=~seen, average_attn_weights=False)
+    print(near(c["one"], F.scaled_dot_product_attention(q, k, v, attn_mask=seen)), near(c["two"], y[0]), near(c["shares"], shares[0, 0]), near(c["one"], F.scaled_dot_product_attention(q * math.sqrt(2), k, v, attn_mask=seen)))
+`)).trim().split('\n')).toEqual(cases.map(() => 'True True True False'));
   }, PROGRAM_MS);
 });
 
