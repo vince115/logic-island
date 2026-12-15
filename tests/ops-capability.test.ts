@@ -11,30 +11,33 @@ import planning from '@/content/world/planning-data.json';
  * OPS-0 (docs/curriculum/OPS0_AI_ENGINEERING_CAPABILITY.md): the ai-engineering island's per-lesson mapping
  * (opsFromBlueprint, OPS_SHAPES) for the lessons that need no ML or DL island, OPS01–OPS04, on capabilities that already
  * exist: OPS01 a network-protocol scene, OPS02 and OPS03 standard-library Python, OPS04 the terminal's simulated Docker.
- * OPS-1 publishes them in one batch with the mapping; the island joins ISLAND_IDS after generative-ai.
+ * OPS-1 publishes them in one batch with the mapping; the island joins ISLAND_IDS after generative-ai. OPS-2 adds OPS05
+ * (standard-library Python), which needed DL08 (docs/curriculum/AI_ENGINEERING_ISLAND.md).
  */
 const outline = (id: string) => opsFromBlueprint(id, 's', 45);
 
 describe('opsFromBlueprint (OPS_SHAPES)', () => {
-  it('maps OPS01–OPS04, each row matching the blueprint activity', () => {
-    expect(Object.keys(OPS_SHAPES)).toEqual(['OPS01', 'OPS02', 'OPS03', 'OPS04']);
+  it('maps OPS01–OPS05, each row matching the blueprint activity', () => {
+    expect(Object.keys(OPS_SHAPES)).toEqual(['OPS01', 'OPS02', 'OPS03', 'OPS04', 'OPS05']);
     for (const id of Object.keys(OPS_SHAPES)) expect(OPS_SHAPES[id].blueprint, id).toBe(planning.plannedLessons.find(l => l.lessonId === id)!.activity);
     const row = (id: string) => { const s = OPS_SHAPES[id]; return [s.blueprint, s.activity ?? null, s.capabilities, s.visualization]; };
     expect(row('OPS01')).toEqual(['pipeline-diagram', 'network-sequence', ['network-protocol'], 'none']);
     expect(row('OPS02')).toEqual(['protocol-sequence', null, ['python-code'], 'none']);
     expect(row('OPS03')).toEqual(['deployment-simulator', null, ['python-code'], 'none']);
     expect(row('OPS04')).toEqual(['pipeline-diagram', 'terminal-sim', ['terminal'], 'none']);
+    expect(row('OPS05')).toEqual(['pipeline-diagram', null, ['python-code'], 'none']);
   });
   it('builds the blueprint outline: slug, title, objectives, concepts and prerequisites are the blueprint\'s', () => {
-    for (const id of ['OPS01', 'OPS02', 'OPS03', 'OPS04']) {
+    for (const id of ['OPS01', 'OPS02', 'OPS03', 'OPS04', 'OPS05']) {
       const b = planning.plannedLessons.find(l => l.lessonId === id)!;
       expect(outline(id)).toMatchObject({ slug: b.slug, title: b.title, objectives: b.learningObjectives, concepts: b.concepts, prerequisites: b.prerequisites, blueprintId: id });
     }
     expect(outline('OPS02')).not.toHaveProperty('activity');
     expect(outline('OPS01').prerequisites).toEqual(['SA01', 'LLM01']);
+    expect(outline('OPS05').prerequisites).toEqual(['OPS04', 'DL08']);
   });
-  it('refuses OPS05 onwards (they need the ML and DL islands or are not mapped) and lessons of other islands', () => {
-    expect(() => outline('OPS05')).toThrow('OPS05: no ai-engineering lesson shape for the blueprint activity pipeline-diagram');
+  it('refuses OPS06 onwards (not mapped yet) and lessons of other islands', () => {
+    expect(() => outline('OPS06')).toThrow('OPS06: no ai-engineering lesson shape for the blueprint activity deployment-simulator');
     expect(() => outline('OPS13')).toThrow(/OPS13: no ai-engineering lesson shape/);
     expect(() => outline('KUB12')).toThrow(/not an AI engineering lesson/);
     expect(() => outline('AG01')).toThrow(/not an AI engineering lesson/);
@@ -48,13 +51,13 @@ describe('opsFromBlueprint (OPS_SHAPES)', () => {
 });
 
 describe('the ai-engineering island: published from OPS-1', () => {
-  it('is a curriculum island after generative-ai with OPS01–OPS04 written in id order and in its units; the rest stay planned outlines without a page', () => {
+  it('is a curriculum island after generative-ai with OPS01–OPS05 written in id order and in its units; the rest stay planned outlines without a page', () => {
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.indexOf('ai-engineering')).toBe(ISLAND_IDS.indexOf('generative-ai') + 1);
     expect(ISLAND_PREFIX['ai-engineering']).toBe('OPS');
     const written = lessons.filter(l => l.islandId === 'ai-engineering');
-    expect(written.map(l => l.lessonId)).toEqual(['OPS01', 'OPS02', 'OPS03', 'OPS04']);
-    expect(UNITS['ai-engineering']).toMatchObject([{ title: '從原型到上線', lessonIds: ['OPS01'] }, { title: '服務、閘道與容器', lessonIds: ['OPS02', 'OPS03', 'OPS04'] }]);
+    expect(written.map(l => l.lessonId)).toEqual(['OPS01', 'OPS02', 'OPS03', 'OPS04', 'OPS05']);
+    expect(UNITS['ai-engineering']).toMatchObject([{ title: '從原型到上線', lessonIds: ['OPS01'] }, { title: '服務、閘道與容器', lessonIds: ['OPS02', 'OPS03', 'OPS04'] }, { title: '模型的打包與交付', lessonIds: ['OPS05'] }]);
     expect(UNITS['ai-engineering'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     for (const l of written) expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     expect(written.map(l => [l.lessonId, l.capabilities, l.activity ?? null, l.supportedLanguages, !!curriculum.contents[l.lessonId]?.terminal, !!curriculum.contents[l.lessonId]?.network])).toEqual([
@@ -62,11 +65,12 @@ describe('the ai-engineering island: published from OPS-1', () => {
       ['OPS02', ['python-code'], null, ['Python'], false, false],
       ['OPS03', ['python-code'], null, ['Python'], false, false],
       ['OPS04', ['terminal'], 'terminal-sim', [], true, false],
+      ['OPS05', ['python-code'], null, ['Python'], false, false],
     ]);
     const planned = lessonsOfIsland('ai-engineering');
     expect(planned.map(l => l.lessonId)).toEqual(Array.from({ length: 20 }, (_, i) => `OPS${String(i + 1).padStart(2, '0')}`));
-    expect(planned.slice(0, 4).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
-    for (const l of planned.slice(4)) {
+    expect(planned.slice(0, 5).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
+    for (const l of planned.slice(5)) {
       expect(l.lessonStatus, l.lessonId).toBe('planned');
       expect(l.href, l.lessonId).toBeUndefined();
       expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();

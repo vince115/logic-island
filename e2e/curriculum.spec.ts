@@ -98,7 +98,7 @@ test('課綱目錄：二十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(cld.locator('ol a')).toHaveCount(openOn('cloud-infrastructure'));
   for (const l of lessons.filter(l => l.islandId === 'cloud-infrastructure')) await expect(cld.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(cld.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(15 - openOn('cloud-infrastructure'));
-  // OPS-1: AI 工程與 MLOps 島 lists its 20 lessons: OPS01–OPS04 are links, the other 16 are marked 規劃中 and not linked.
+  // OPS-1: AI 工程與 MLOps 島 lists its 20 lessons: the published ones (OPS01–OPS05 since OPS-2) are links, the others are marked 規劃中 and not linked.
   const ops = page.getByRole('region', { name: /AI 工程與 MLOps 島/ });
   await expect(ops.getByRole('listitem')).toHaveCount(20);
   await expect(ops.locator('ol a')).toHaveCount(openOn('ai-engineering'));
