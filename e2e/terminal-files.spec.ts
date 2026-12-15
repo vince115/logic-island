@@ -55,8 +55,8 @@ function record(context: BrowserContext) {
     fetched: (path: string) => paths().some(p => p.startsWith(`${path === '/' ? '' : path}/__next.`) && p.includes('__PAGE__')),
     /**
      * Until the page has asked for all it will: nothing under way, nothing new for half a second, and the page with nothing
-     * to do. Not 'networkidle': that comes once, on a slow machine in the pause before the page's own code has started, with
-     * most still to be asked for, and returns at once from then on; or it did not come at all (FE15, slowed six times).
+     * to do. Not 'networkidle': with the browser slowed six times, FE15 had it when 24 of its 85 requests had been made, and
+     * in half of the runs of this test it never came.
      */
     async settled(page: Page) {
       for (let seen = -1; seen !== urls.size;) {

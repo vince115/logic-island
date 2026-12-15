@@ -215,7 +215,7 @@ v2 改成 50‰ 的金絲雀：第 1 步觀察第 2–3 分鐘，500 個請求�
 
 ## 8. UI（`src/components/curriculum/`）
 
-P0（2026-12-15）起，每種探索器與練習框各一個檔案，由 `devops-lazy.tsx` 按需載入，課程頁只下載自己用到的：`deployment-history.tsx`（D1）、`rollout-simulator.tsx`（D2）、`dashboard-view.tsx`（D3）、`log-viewer.tsx`（D4）、`trace-view.tsx`（D5）、`slo-view.tsx`（D6）、`devops-exercise.tsx`（練習框）。原本的 `devops-explorer.tsx` 已拆開，樣式檔 `devops-explorer.module.css` 照舊。新的階段也照這個做法加。
+P0（2026-12-15）起，每種探索器與練習框各一個檔案，由 `devops-lazy.tsx` 按需載入，課程頁只下載自己用到的：`deployment-history.tsx`（D1）、`rollout-simulator.tsx`（D2）、`dashboard-view.tsx`（D3）、`log-viewer.tsx`（D4）、`trace-view.tsx`（D5）、`slo-view.tsx`（D6）、`devops-exercise.tsx`（練習框）。原本的 `devops-explorer.tsx` 已拆開，樣式檔 `devops-explorer.module.css` 照舊。新的階段也照這個做法加：探索器從自己階段的 `*-check.ts` 拿函式（D2 是 `rollout-check.ts`），不要引入檢查全部階段的 `check.ts`。
 
 - **部署紀錄**：四個指標卡片（每張寫出算式，例如「5 次 × 7 ÷ 14 天」）、SVG 時間軸（圓點是部署，方塊與紅色橫條是造成故障的部署與故障持續的時間，選取部署的變更以線連到上線時刻）、以下拉選單選一次部署（`aria-live` 說明它的變更與故障）、前置時間的排序清單並標出中位數、等效的表格（每次部署的上線時間、變更數、各變更的前置時間、結果、偵測與復原分鐘）。
 - **部署模擬**：策略選單與參數欄位（參數有誤時欄位 `aria-invalid`，錯誤以 `role="alert"` 列出，不畫圖）、閘門開關、恢復課程設定；總計卡片（`aria-live`）；三張 SVG 長條圖（執行個體、請求、錯誤，同一條時間軸，選取的分鐘有底色），每張有 `<title>`；圖例；共用的步進器（方向鍵、Home、End）逐分鐘移動並以 `aria-live` 說明這一分鐘；閘門判定表；「逐分鐘的表格（三張圖的文字版）」。

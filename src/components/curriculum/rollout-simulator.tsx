@@ -2,7 +2,7 @@
 
 import { Fragment, useId, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { parsePlan, planAnswer, scenarioFor } from '@/lib/devops/check';
+import { parsePlan, planAnswer, scenarioFor } from '@/lib/devops/rollout-check';
 import { simulateRollout, STRATEGY_KINDS, STRATEGY_LABEL, strategyIssues, strategyText, type MinuteRow, type RolloutResult, type RolloutScenario, type Strategy, type StrategyKind } from '@/lib/devops/rollout';
 import type { RolloutExplorer } from '@/lib/devops/types';
 import { Rich } from './rich';
