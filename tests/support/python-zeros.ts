@@ -6,6 +6,8 @@
  */
 export const PYTHON_ZEROS: Record<string, Record<string, string>> = {
   'DL08 dl08-e-robot': { 'weight.grad.tolist()': 'two trips that cancel out: 4 and -4, small whole numbers that every processor adds exactly, and 4 - 4 is +0' },
+  'DL10 dl10-e-collate': { 'table.tolist()': 'the zeros torch.zeros filled the table with, and a speed of 0.0 from the list: copied, not computed' },
+  'DL10 dl10-x-pad': { v: 'the zeros torch.zeros filled the table with, and a 0 read from the input: copied, not computed' },
   'ML04 ml04-x-scale': { sd: 'the standard deviation of equal whole numbers, whose mean is exact; a standard deviation is never negative' },
   'ML04 ml04-x-overlap': { 'sum(clean) / len(clean)': 'a count of 0 divided by a count' },
   'ML05 ml05-x-least': { mse: 'a mean of squares, which is never negative' },

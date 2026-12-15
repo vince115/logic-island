@@ -511,15 +511,25 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   // DL-4a: the training loop, with validation rows in the page's own training (DE4, DL4A_TRAINING_LOOP_OPTIMIZERS.md).
   DL09: { activity: 'training-curves', python: 'deep' },
 };
+/**
+ * The one lesson of the island without an explorer (DL4A_TRAINING_LOOP_OPTIMIZERS.md, approved 2026-12-15): DL10's
+ * blueprint activity, pipeline-diagram, is not built, and its four objectives are all seen in what its programs print. It
+ * has python-code alone and declares no activity. tests/curriculum.test.ts holds this list to DL10: a lesson whose engine
+ * is not ready waits for it instead.
+ */
+export const DL_PROGRAMS_ONLY: Readonly<Record<string, { blueprint: string; python: PythonEnvironmentId }>> = {
+  DL10: { blueprint: 'pipeline-diagram', python: 'deep' },
+};
 export function dlFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
-  const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = DL_SHAPES[lessonId];
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = DL_SHAPES[lessonId], alone = DL_PROGRAMS_ONLY[lessonId];
   if (!b || b.islandId !== 'deep-learning') throw new Error(`${lessonId} is not a deep learning lesson of the blueprint`);
-  if (!shape) throw new Error(`${lessonId}: no deep learning lesson shape yet`);
-  if (b.activity !== shape.activity) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
+  if (!shape === !alone) throw new Error(`${lessonId}: ${shape ? 'two deep learning lesson shapes' : 'no deep learning lesson shape yet'}`);
+  const activity = shape?.activity, python = shape ? shape.python : alone.python;
+  if (b.activity !== (activity ?? alone.blueprint)) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${activity ?? alone.blueprint}`);
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
-    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: shape.python ? ['python-code', 'ml-explorer'] : ['ml-explorer'],
-    ...(shape.python ? { pythonEnvironment: shape.python } : {}), blueprintId: lessonId };
+    status: 'complete', version: '1.0.0', ...(activity ? { activity } : {}), capabilities: [...(python ? ['python-code' as const] : []), ...(activity ? ['ml-explorer' as const] : [])],
+    ...(python ? { pythonEnvironment: python } : {}), blueprintId: lessonId };
 }
 /**
  * GEN-2 (batch 117): a generative-ai lesson on the ml-explorer capability's generative engines, from its blueprint
@@ -1600,8 +1610,9 @@ const deepLearning: Outline[] = [
   dlFromBlueprint('DL07', '溫室主人把一開始的權重全部設成 0，網路就再也學不會。看四個神經元怎麼永遠一模一樣；量一量八層網路裡每一層收到多少梯度；算出 Xavier 與 He 的範圍，比較三種起點的訓練；最後用裁剪擋住太大的梯度。', 60),
   // DL-3 (2026-12-15): DL08, the first lesson of the deep environment.
   dlFromBlueprint('DL08', '三支浮標的溫度計都有一點不準。用 PyTorch 的 tensor 與廣播校正讀數，和 NumPy 互相轉換；讓 autograd 算出一筆讀數、取書機器人 9 個參數與樓梯燈網路的梯度，和前面手算的數字逐一對照；弄懂梯度為什麼會累加、更新時為什麼要 no_grad，以及怎麼搬到 GPU。', 90),
-  // DL-4a (2026-12-15): DL09.
+  // DL-4a (2026-12-15): DL09 and DL10.
   dlFromBlueprint('DL09', '陶藝教室想在開窯之前，從溫度差和時間差猜作品會不會裂。用 nn.Module 收好 33 個權重，寫出前向、損失、清梯度、反向、更新五行的訓練迴圈；故意漏掉一行，看哪一種最難發現；留一些作品當驗證集，看訓練損失下降、驗證損失回升；切換 train 與 eval，最後留下最好的權重並存檔。', 90),
+  dlFromBlueprint('DL10', '停車場的小車要看懂地上的左右箭頭。把照片包成 Dataset，用 DataLoader 分批、洗牌；只用訓練照片算正規化的平均與標準差；隨機上下翻轉可以，左右翻轉卻會把答案弄反；照箭頭切分，確認同一個箭頭沒有同時出現在訓練和驗證；最後用 collate_fn 補齊長短不一的速度紀錄。', 80),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */

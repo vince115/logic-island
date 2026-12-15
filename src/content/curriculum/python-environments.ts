@@ -23,7 +23,7 @@ export const PYTHON_ENVIRONMENTS: Record<PythonEnvironmentId, PythonEnvironment>
   },
   // DL-0b (docs/curriculum/DL0B_PYTORCH_CI.md): PyTorch for the processor alone.
   deep: {
-    label: '深度學習 Python', python: '3.15', lessons: ['DL08', 'DL09'],
+    label: '深度學習 Python', python: '3.15', lessons: ['DL08', 'DL09', 'DL10'],
     packages: [
       { name: 'PyTorch', pip: 'torch', module: 'torch', version: '2.15.0', index: 'https://download.pytorch.org/whl/cpu' },
       { name: 'NumPy', pip: 'numpy', module: 'numpy', version: '2.5.5' },

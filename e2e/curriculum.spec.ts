@@ -73,7 +73,7 @@ test('課綱目錄：二十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(ml.locator('ol a')).toHaveCount(openOn('machine-learning'));
   for (const l of lessons.filter(l => l.islandId === 'machine-learning')) await expect(ml.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(ml.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(25 - openOn('machine-learning'));
-  // DL-1: 深度學習島 lists its 25 lessons the same way (DL01–DL09 are links since DL-4a).
+  // DL-1: 深度學習島 lists its 25 lessons the same way (DL01–DL10 are links since DL-4a).
   const dl = page.getByRole('region', { name: /深度學習島/ });
   await expect(dl.getByRole('listitem')).toHaveCount(25);
   await expect(dl.locator('ol a')).toHaveCount(openOn('deep-learning'));
