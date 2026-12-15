@@ -10,7 +10,8 @@ const read = (name: string) => readFileSync(`src/components/curriculum/${name}`,
 describe('the machine learning explorers behind one lazy entry', () => {
   it('ml-lazy.tsx imports next/dynamic and loads ml-entry, nothing else', () => {
     const modules = [...read('ml-lazy.tsx').matchAll(/(?:from|import\()\s*'([^']+)'/g)].map(m => m[1]);
-    expect(modules).toEqual(['next/dynamic', './ml-entry']);
+    // PART-FAILURE: and the boundary that every separately loaded part of a lesson has, which the page carries anyway.
+    expect(modules).toEqual(['next/dynamic', './part-boundary', './ml-entry']);
   });
   it('every style sheet of an explorer comes with the entry, so that the page links it', () => {
     const sheets = (name: string) => [...read(name).matchAll(/from '(\.\/[a-z-]+\.module\.css)'|import '(\.\/[a-z-]+\.module\.css)'/g)].map(m => m[1] ?? m[2]);
