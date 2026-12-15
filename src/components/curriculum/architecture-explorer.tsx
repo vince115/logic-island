@@ -31,7 +31,7 @@ function LayersView({ x }: { x: ArchitectureExplorer }) {
   return <>
     {x.architectures.length > 1 && <div className={styles.controls}><Choose label="架構" value={String(at)} options={x.architectures.map((n, i) => ({ id: String(i), label: n.label }))} set={v => setAt(Number(v))}/></div>}
     <Table name="每一層" caption={`${a.label}：輸入 ${shape(a.input)}（通道 × 高 × 寬）`} head={['層', '種類', '輸出', '參數量', '占全部']} rows={runs.map(r => [r.name, KIND_LABEL[r.kind], shape(r.to), whole(r.parameters), share(r.parameters)])}/>
-    <p className={styles.note} role="status" aria-live="polite">{a.label}全部有 <strong>{whole(all)}</strong> 個參數。最多的一層是{most.name}，占 {share(most.parameters)}；全連接層加起來占 {share(dense)}。</p>
+    <p className={styles.note} role="status" aria-live="polite">{a.label}{/[!-~]$/.test(a.label) && ' '}全部有 <strong>{whole(all)}</strong> 個參數。最多的一層是{most.name}，占 {share(most.parameters)}；全連接層加起來占 {share(dense)}。</p>
   </>;
 }
 
