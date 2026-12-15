@@ -957,7 +957,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | 靜態檢查（不需安裝，每次都跑） | `deep-environment`、`python-environment`、`ci-gates`、`trials-ci-workflow`、`e2e-workflow`、`trials-private-runner` 87 項通過：鎖定檔逐檔有雜湊、torch 只從官方 CPU 索引、套件清單是核准的 11 個、`gates` 等 `dl-python` 且失敗、取消、略過或沒有結果都不通過 |
 | PyTorch 程式（`tests/python-deep.test.ts`，12 項） | 本機沒有安裝 PyTorch，略過（未執行）；12 支程式的語法先用 Python 解析過，預期的數字先用 NumPy 以相同的 float64 運算算出。由 GitHub 的 `dl-python` 實際執行：run 49447819871（`6c942e15`）兩次都是 12 項通過，第二次 `pip cache hit: true`。整個工作兩次都是 108 秒，記憶體最多約 1.1 GiB；各步驟的數字在 [DL0B §4](../curriculum/DL0B_PYTORCH_CI.md) |
 
-- 完整 Vitest、建置與 E2E 由 PR 的 CI 執行；這個 PR 沒有改網站的程式。
+- 完整 Vitest 與建置由 PR 的 CI 執行；E2E 沒有跑（更正：PR 的 CI 不跑 E2E，只在合併進 main 之後執行）。這個 PR 沒有改網站的程式。
 
 ### DL-5c（DL17 多頭注意力與位置編碼、DL18 Transformer 架構，批次 130，2026-12-15）
 
@@ -978,7 +978,7 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 | 併入 main `4d934a14` 之後（`1b699022`） | TypeScript、ESLint、兩份進度報告的 `--check`、建置與 `.next` 的私有題庫掃描都通過；受影響的 64 個測試檔 1,645 項通過；Chromium：`large-text` 的 DL 課 36 項、`ml-lessons` 的 DL 課 102 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes` 440 項通過、2 項略過、0 失敗；初始 JavaScript 對照 `4d934a14`，共有的 476 頁大小全部相同 |
 | 兩課的 14 支 PyTorch 程式，Transformer 區塊和 `nn.TransformerEncoderLayer`、`nn.TransformerDecoderLayer` 的比對 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；替身的這兩層也是自己寫的。真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
 
-- **推送前又併入 main `b32e08fc`**（#271，只動終端機引擎）：TypeScript、ESLint、進度報告的 `--check` 與 98 個受影響的測試檔（3,545 項）通過；建置與 E2E 沒有重跑，由 PR 的 CI 執行。
+- **推送前又併入 main `b32e08fc`**（#271，只動終端機引擎）：TypeScript、ESLint、進度報告的 `--check` 與 98 個受影響的測試檔（3,545 項）通過；建置與 E2E 沒有在本機重跑。PR 的 CI 會重新建置，但不跑 E2E（`e2e.yml` 只在合併進 main 之後執行）。
 - **課文的說法先試過才寫**（都在替身上，數字見規格 §2.7）：殘差的說法用 12～16 個起點；迷你模型原本的學習率在 16 個起點裡有一個達不到課文的九成五，所以調低，不放寬說法。
 - **引擎的 `**`**：「每個頭並排」的計數用了次方運算子，`ml-engine` 的規則不允許，改成乘法。
 - **DL15、DL16 的小修**（#267 的審查意見）：DL16 的「softmax 很平」改成「已經飽和」；DL15 的「和亂猜差不了多少」改成檢查能證明的「還不到八成」。
