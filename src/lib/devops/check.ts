@@ -7,8 +7,9 @@ import { tracesExplorerProblems, tracesQueryValue } from './traces-check';
 import { burnAlertProblems, burnAnswer, BURN_FIELDS, checkBurnAlert, sloQueryValue } from './slo-check';
 import { sloProblems } from './slo';
 import { doraMetrics, historyProblems, type DoraMetrics } from './history';
-import { rolloutProblems, simulateRollout, strategyIssues, strategyProblems, strategyText, type RolloutResult, type RolloutScenario, type Strategy } from './rollout';
-import { parsePlan, PLAN_FIELDS, planAnswer, scenarioFor } from './rollout-check';
+import { rolloutProblems, simulateRollout, strategyIssues, strategyProblems, strategyText, type RolloutResult, type RolloutScenario, type Shadow, type Strategy } from './rollout';
+import { shadowIssues } from './shadow';
+import { parsePlan, parsePlanShadow, planAnswer, planFields, scenarioFor } from './rollout-check';
 import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RANKED, type DevopsBlank, type DevopsExercise, type DevopsLessonContent, type DevopsQuery, type DoraMetric, type PlanConstraints, type RolloutPlanTask } from './types';
 
 /*
@@ -23,7 +24,7 @@ import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RA
  */
 
 /** P0: D2's scenarios and plans moved to rollout-check.ts, unchanged. */
-export { parsePlan, PLAN_FIELDS, planAnswer, scenarioFor } from './rollout-check';
+export { parsePlan, parsePlanShadow, PLAN_FIELDS, planAnswer, planFields, scenarioFor } from './rollout-check';
 /** SA-0a: the value type and its matching moved to src/lib/answers/match.ts (shared with case-analysis), unchanged. */
 export type DevopsValue = AnswerValue;
 
@@ -75,6 +76,7 @@ function rolloutValue(r: RolloutResult, s: RolloutScenario, q: DevopsQuery & { t
     if (q.minute === undefined || !r.rows[q.minute]) throw new Error(`${q.metric} needs a minute of the timeline (0…${s.minutes - 1})`);
     return r.rows[q.minute];
   };
+  const shadow = () => { if (!r.shadow) throw new Error(`${q.metric}: the rollout has ${s.shadow ? 'a shadow that does not end' : 'no shadow'}`); return r.shadow; };
   switch (q.metric) {
     case 'errors': return num(r.totals.errors, '個');
     case 'errors-from': return num(r.totals.errorsBy.from, '個');
@@ -99,6 +101,10 @@ function rolloutValue(r: RolloutResult, s: RolloutScenario, q: DevopsQuery & { t
     case 'gate-requests': return num(gate().requests, '個');
     case 'gate-errors': return num(gate().errors, '個');
     case 'gate-permille': return num(gate().permille, '‰');
+    case 'shadow-requests': return num(shadow().requests, '個');
+    case 'shadow-errors': return num(shadow().errors, '個');
+    case 'shadow-permille': return num(shadow().permille, '‰');
+    case 'stopped-in-shadow': { const yes = shadow().stoppedAt !== undefined; return { type: 'text', value: yes ? 'yes' : 'no', shown: yes ? '是' : '否', aliases: yes ? ['是', '有', 'yes'] : ['否', '沒有', 'no'] }; }
   }
 }
 
@@ -150,7 +156,7 @@ export const formatDevopsValue = formatAnswer;
 export const blanksOf = (e: DevopsExercise): DevopsBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'number' || e.kind === 'field' ? [e.blank] : [];
 /** The keys of a learner's answer: `value` (number, field), `choice` (an option's index), each blank's id, or the plan's fields. */
 export const answerKeys = (e: DevopsExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice']
-  : e.kind === 'rollout-plan' ? Object.keys(PLAN_FIELDS[e.plan.strategy]) : e.kind === 'alert-rule' ? Object.keys(ALERT_FIELDS)
+  : e.kind === 'rollout-plan' ? Object.keys(planFields(e.plan)) : e.kind === 'alert-rule' ? Object.keys(ALERT_FIELDS)
   : e.kind === 'redact' ? Object.keys(REDACT_FIELD) : e.kind === 'sampling-plan' ? Object.keys(SAMPLING_FIELDS) : e.kind === 'burn-alert' ? Object.keys(BURN_FIELDS) : ['value'];
 
 const CONSTRAINT_TEXT: Record<Exclude<keyof PlanConstraints, 'completeBy' | 'outcome' | 'gateFailed'>, [label: string, of: (r: RolloutResult) => number]> = {
@@ -159,6 +165,7 @@ const CONSTRAINT_TEXT: Record<Exclude<keyof PlanConstraints, 'completeBy' | 'out
   maxAffected: ['受影響的請求（錯誤＋丟棄）', r => r.totals.affected],
   maxPeakInstances: ['同時執行的執行個體', r => r.totals.peakInstances],
   maxExtraInstanceMinutes: ['額外的執行個體分鐘', r => r.totals.extraInstanceMinutes],
+  maxShadowRequests: ['影子複製的請求', r => r.shadow?.requests ?? 0],
 };
 /** A plan's constraints in words, for the exercise. */
 export function constraintTexts(c: PlanConstraints): string[] {
@@ -173,6 +180,8 @@ export const outcomeText = (o: keyof typeof OUTCOME_TEXT) => OUTCOME_TEXT[o].sho
 /** The constraints a plan's simulation breaks, in words (empty when it meets them all). */
 export function planViolations(c: PlanConstraints, r: RolloutResult): string[] {
   const out: string[] = [];
+  if (r.shadow?.stoppedAt !== undefined && c.outcome !== 'rolled-back') out.push(r.shadow.verdict === 'insufficient'
+    ? `影子階段只複製了 ${r.shadow.requests} 個請求，樣本不足，視同未通過，部署沒有開始。` : `影子階段的錯誤率是 ${r.shadow.permille}‰，閘門未通過，部署沒有開始。`);
   for (const [k, [label, of]] of Object.entries(CONSTRAINT_TEXT) as [keyof typeof CONSTRAINT_TEXT, (typeof CONSTRAINT_TEXT)[keyof typeof CONSTRAINT_TEXT]][]) {
     const max = c[k];
     if (max !== undefined && of(r) > max) out.push(`${label}有 ${of(r)}，超過上限 ${max}。`);
@@ -188,16 +197,26 @@ export function planViolations(c: PlanConstraints, r: RolloutResult): string[] {
   }
   return out;
 }
-export function simulatePlan(task: RolloutPlanTask, c: DevopsLessonContent, strategy: Strategy): RolloutResult {
-  return simulateRollout(scenarioFor(byId(c.rollouts, task.rollout, 'rollout').scenario, strategy));
+export function simulatePlan(task: RolloutPlanTask, c: DevopsLessonContent, strategy: Strategy, shadow?: Shadow): RolloutResult {
+  const s = scenarioFor(byId(c.rollouts, task.rollout, 'rollout').scenario, strategy);
+  return simulateRollout(shadow ? { ...s, shadow } : s);
+}
+/** The same strategy against what the shadow cannot see; undefined when the task has no such rollout. */
+export function simulateMissed(task: RolloutPlanTask, c: DevopsLessonContent, strategy: Strategy): RolloutResult | undefined {
+  return task.missed && simulatePlan({ ...task, rollout: task.missed.rollout }, c, strategy);
+}
+/** Every constraint the plan breaks: its own rollout's, then the missed one's, said to be that. */
+function taskViolations(task: RolloutPlanTask, c: DevopsLessonContent, strategy: Strategy, shadow?: Shadow): string[] {
+  const missed = simulateMissed(task, c, strategy);
+  return [...planViolations(task.constraints, simulatePlan(task, c, strategy, shadow)), ...missed ? planViolations(task.missed!.constraints, missed).map(m => `影子看不到的問題：${m}`) : []];
 }
 function checkPlan(task: RolloutPlanTask, c: DevopsLessonContent, answer: Record<string, string>): { ok: boolean; messages: string[] } {
-  const { strategy, messages } = parsePlan(task.strategy, answer);
-  if (!strategy) return { ok: false, messages };
+  const { strategy, messages } = parsePlan(task.strategy, answer), copied = parsePlanShadow(task, answer);
+  if (!strategy || copied.messages.length) return { ok: false, messages: [...messages, ...copied.messages] };
   const n = byId(c.rollouts, task.rollout, 'rollout').scenario.fleet.instances;
   const issues = strategyIssues(strategy, n).map(i => i.zh);
   if (issues.length) return { ok: false, messages: issues };
-  const v = planViolations(task.constraints, simulatePlan(task, c, strategy));
+  const v = taskViolations(task, c, strategy, copied.shadow);
   return { ok: !v.length, messages: v };
 }
 
@@ -232,7 +251,7 @@ export function correctOption(e: DevopsExercise & { kind: 'choice' }, c: DevopsL
 /** The reference answer as the learner would type it (computed; for a plan, its reference parameters). */
 export function referenceAnswer(e: DevopsExercise, c: DevopsLessonContent): Record<string, string> {
   if (e.kind === 'choice') return { choice: String(correctOption(e, c)) };
-  if (e.kind === 'rollout-plan') return planAnswer(e.plan.reference);
+  if (e.kind === 'rollout-plan') return { ...planAnswer(e.plan.reference), ...e.plan.shadow && { shadowPercent: String(e.plan.shadow.percent), shadowMinutes: String(e.plan.shadow.minutes) } };
   if (e.kind === 'alert-rule') return alertPlanAnswer(e.plan.reference);
   if (e.kind === 'redact') return redactAnswer(e.redact.reference);
   if (e.kind === 'sampling-plan') return samplingAnswer(e.sampling.reference);
@@ -303,15 +322,19 @@ export function devopsContentProblems(c: DevopsLessonContent): string[] {
         else if (p.reference.kind !== p.strategy) { fail(`the reference plan is ${p.reference.kind}, not ${p.strategy}`); sound = false; }
         else {
           const bad = strategyProblems(p.reference, rollout.scenario.fleet.instances);
+          if (p.shadow) bad.push(...shadowIssues(p.shadow).map(i => i.en));
           if (bad.length) { fail(`the reference plan: ${bad.join('; ')}`); sound = false; }
         }
+        if (p.constraints.maxShadowRequests !== undefined && !p.shadow) fail('maxShadowRequests is for a plan that sets a shadow');
+        if (p.missed && !p.shadow) fail('missed is for a plan that sets a shadow');
+        if (p.missed && !Object.keys(p.missed.constraints).length) fail('missed needs at least one constraint');
         const limits = Object.entries(p.constraints).filter(([k]) => k !== 'outcome' && k !== 'gateFailed');
         if (!limits.length && !p.constraints.outcome && !p.constraints.gateFailed) fail('a plan needs at least one constraint');
         if (p.constraints.gateFailed !== undefined && (p.constraints.gateFailed !== true || p.strategy !== 'canary')) fail('gateFailed is true, for a canary plan');
         for (const [k, v] of limits) if (!Number.isInteger(v) || (v as number) < 0) fail(`constraint ${k} is a whole number ≥ 0`);
         if (p.constraints.outcome && p.constraints.outcome !== 'completed' && p.constraints.outcome !== 'rolled-back') fail(`unknown outcome ${p.constraints.outcome}`);
         if (sound) {
-          const v = planViolations(p.constraints, simulatePlan(p, c, p.reference));
+          const v = taskViolations(p, c, p.reference, p.shadow);
           if (v.length) { fail(`the reference plan breaks its constraints: ${v.join(' ')}`); sound = false; }
         }
       } catch (err) { fail((err as Error).message); sound = false; }

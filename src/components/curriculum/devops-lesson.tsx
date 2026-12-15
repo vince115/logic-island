@@ -1,5 +1,5 @@
 import type { LessonContent } from '@/content/curriculum/schema';
-import { correctOption, devopsQueryValue, formatDevopsValue, simulatePlan } from '@/lib/devops/check';
+import { correctOption, devopsQueryValue, formatDevopsValue, outcomeText, simulateMissed, simulatePlan } from '@/lib/devops/check';
 import { strategyText } from '@/lib/devops/rollout';
 import type { DevopsExercise, DevopsLessonContent } from '@/lib/devops/types';
 import { alertConstraintTexts, dashboardById } from '@/lib/devops/dashboard-check';
@@ -45,8 +45,8 @@ export const devopsExerciseNotice = (c: DevopsLessonContent) => c.slos?.length ?
 function Reference({ exercise, content }: { exercise: DevopsExercise; content: DevopsLessonContent }) {
   if (exercise.kind === 'choice') return <p>答案：<Rich text={exercise.options[correctOption(exercise, content)].label}/></p>;
   if (exercise.kind === 'rollout-plan') {
-    const r = simulatePlan(exercise.plan, content, exercise.plan.reference);
-    return <p>其中一種設定：{strategyText(exercise.plan.reference)}；模擬結果：錯誤 {r.totals.errors}、丟棄 {r.totals.dropped}、尖峰 {r.totals.peakInstances} 個、額外的執行個體分鐘 {r.totals.extraInstanceMinutes}{r.completedAt !== undefined ? `，第 ${r.completedAt} 分鐘完成` : ''}。</p>;
+    const { reference, shadow } = exercise.plan, r = simulatePlan(exercise.plan, content, reference, shadow), missed = simulateMissed(exercise.plan, content, reference);
+    return <p>其中一種設定：{shadow && `影子複製 ${shadow.percent}%、觀察 ${shadow.minutes} 分鐘；`}{strategyText(reference)}；模擬結果：錯誤 {r.totals.errors}、丟棄 {r.totals.dropped}、尖峰 {r.totals.peakInstances} 個、額外的執行個體分鐘 {r.totals.extraInstanceMinutes}{r.completedAt !== undefined ? `，第 ${r.completedAt} 分鐘完成` : ''}{r.shadow && `；影子複製 ${r.shadow.requests} 個請求`}。{missed && `影子看不到的問題：${outcomeText(missed.outcome)}，錯誤 ${missed.totals.errors}。`}</p>;
   }
   if (exercise.kind === 'alert-rule') {
     const d = dashboardById(content, exercise.plan.dashboard), ref = exercise.plan.reference, r = evaluateOn(d, ref);

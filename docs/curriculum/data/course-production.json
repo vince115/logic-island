@@ -1800,6 +1800,16 @@
       "commit": "0c875175",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-6（一）一節。",
       "notes": "CLD-6（一）：CLD14 備份與災難復原（architecture-diagram，55 分，進階：由業務訂 RPO 與 RTO、每種故障帶走哪些副本、從故障到恢復服務的每一步、跨區副本到達之前不算、選最便宜的達標方案、還原演練；5 個練習，8 題）。引擎：DB19 的還原模擬加上還原前後的步驟（實際 RTO），以及復原方案的比較與選擇。"
+    },
+    {
+      "id": 137,
+      "date": "2026-12-16",
+      "lessons": [
+        "OPS06"
+      ],
+      "commit": "9a3b67f3",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-3 一節。",
+      "notes": "OPS-3：OPS06 部署模式（deployment-simulator，60 分，中級：藍綠、金絲雀與影子碰到同一個有問題的模型，影子開太小，影子看不到的事，只改提示的發布，即時、批次與邊緣；4 個練習，8 題）。引擎：部署模擬的影子階段接上查詢、設計題與畫面，設計題可以用第二個情境檢查影子看不到的問題。"
     }
   ]
 }

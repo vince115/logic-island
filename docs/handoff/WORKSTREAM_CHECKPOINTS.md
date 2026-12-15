@@ -313,7 +313,8 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 其他工作線要注意：
   - 新的「正在載入」說明用 `alone(dynamic(…), { words, height })` 就有這個行為；自己寫載入說明的元件要呼叫 `usePressKept()`。
   - 一頁有好幾個同類的部分時，E2E 不要用 `.first()` 又按又檢查：它們會分批出現，前後兩次的「第一個」可能不是同一個。用標題或 id 指名。
-- 下一步：首頁地圖的停頓（`fix/home-map-first-picture`）→ OPS06。
+- **已合併**：#284 → main `91129344`（2026-12-16），正式站抽查通過。
+- 下一步：OPS06（批次 137）→ 首頁地圖的停頓（`fix/home-map-first-picture`，只再做一輪）。
 
 ### CLICK-LOST-B：網頁課程的預覽先留好高度
 
@@ -388,6 +389,15 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 路線 M（雲端與 DevOps 基礎）48 堂全部開放，`e2e/navigation.spec.ts` 不再能用它檢查「規劃中」的課。
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
+
+### OPS-3：OPS06 部署模式（批次 137，449 → 450）
+
+- 負責 Session：SA 線（OPS06–OPS14、LLM04–LLM09 也由它負責）；由 coordinator 合併。
+- 分支與 worktree：`ops/6-deployment-patterns`，worktree `press-kept`。課數 **＋1**：AI 工程與 MLOps 島 6／20，AI 群島 91／160。
+- 共用檔案：`src/lib/devops/`（`types.ts`、`check.ts`、`rollout.ts`、`rollout-check.ts`，新增 `shadow.ts`、`shadow-form.ts`）、`rollout-simulator.tsx`、`devops-exercise.tsx`、`devops-lesson.tsx`（參考解答）、新增 `shadow-view.tsx`；`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`。沒有動樣式檔。
+- 改 `src/lib/devops/rollout.ts` 時：`tests/rollout-as-before.test.tsx` 會比對 CICD10、CICD13、CICD15。基準只能由沒改過的 main 產生。
+- `rollout.ts` 也由終端機引擎載入：從它多匯出並在畫面用到的東西，會讓 68 堂終端機課與終端機實驗頁一起變大。影子專用的檢查放在 `shadow.ts`。
+- 下一步：OPS07（`python-code`，量測真正的服務）→ OPS08（自動擴展，D8 的畫面還沒接上）。
 
 ### CLD-6（一）：CLD14 備份與災難復原（批次 136，448 → 449）
 

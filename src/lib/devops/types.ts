@@ -4,7 +4,7 @@ import type { DeploymentHistory } from './history';
 import type { IncidentMetric } from './incident';
 import type { LogFilter } from './log-query';
 import type { LogSet } from './logs';
-import type { Gate, RolloutScenario, Strategy } from './rollout';
+import type { Gate, RolloutScenario, Strategy, Shadow } from './rollout';
 import type { SamplingPolicy } from './sampling';
 import type { BurnCondition, SloScenario } from './slo';
 import type { TraceSet } from './traces';
@@ -50,7 +50,8 @@ export type DoraMetric = typeof DORA_METRICS[number];
 /** The four DORA metrics a history can be ranked by (frequency: higher is better; the others: lower is better). */
 export const DORA_RANKED = ['per-week', 'lead-time-median', 'change-fail-rate', 'recovery-median'] as const satisfies readonly DoraMetric[];
 export const ROLLOUT_METRICS = ['errors', 'errors-from', 'errors-to', 'dropped', 'affected', 'peak-instances', 'extra-instance-minutes', 'dropped-minutes',
-  'completed-at', 'rolled-back-at', 'switch-at', 'aborted-step', 'outcome', 'final-version', 'running-at', 'served-to-at', 'gate-requests', 'gate-errors', 'gate-permille'] as const;
+  'completed-at', 'rolled-back-at', 'switch-at', 'aborted-step', 'outcome', 'final-version', 'running-at', 'served-to-at', 'gate-requests', 'gate-errors', 'gate-permille',
+  'shadow-requests', 'shadow-errors', 'shadow-permille', 'stopped-in-shadow'] as const;
 export type RolloutMetric = typeof ROLLOUT_METRICS[number];
 /** The rollout metrics two strategies can be compared by (lower is better). */
 export const SERIES_METRICS = ['value-at', 'max', 'min', 'max-at', 'signal'] as const;
@@ -143,12 +144,18 @@ export interface PlanConstraints {
   completeBy?: number; outcome?: 'completed' | 'rolled-back';
   /** CICD-5: the rollout must end because a gate judged a sufficient sample and failed (not an insufficient one). */
   gateFailed?: true;
+  /** OPS06: copies cost inference as well as instances. For a plan that sets a shadow. */
+  maxShadowRequests?: number;
 }
 /**
  * rollout-plan: the learner sets the strategy's parameters; the checker simulates the rollout with them and checks the
  * constraints (any plan that meets them passes). `reference` is one plan that does, shown as a reference solution.
  */
-export interface RolloutPlanTask { rollout: string; strategy: 'rolling' | 'blue-green' | 'canary'; constraints: PlanConstraints; reference: Strategy }
+export interface RolloutPlanTask { rollout: string; strategy: 'rolling' | 'blue-green' | 'canary'; constraints: PlanConstraints; reference: Strategy;
+  /** OPS06: the plan sets a shadow before the strategy too; this is the reference's. */
+  shadow?: Shadow;
+  /** OPS06: what a shadow cannot see (tool calls are off in it): the same strategy, without the shadow, against this rollout. */
+  missed?: { rollout: string; constraints: PlanConstraints } }
 
 /** What an alert rule must achieve on a dashboard (each limit inclusive); detectWithin also needs every incident detected. */
 export interface AlertConstraints { detectWithin?: number; maxMissed?: number; maxFalseAlerts?: number; maxNotifications?: number }
