@@ -32,7 +32,26 @@
   tab-size: 2;
 }
 
-.live { min-width: 0; display: grid; gap: 8px; }
+/* CLICK-LOST-B: a preview is as tall from the start as it will be once its page has run, so nothing below it moves while the
+   lesson loads. The server gives the heights, one for each width of the preview's own place (lib/webcode/preview-heights.ts);
+   here the widest one that fits is taken. A page of a chosen width is drawn smaller in a narrow place, so its frame's height
+   (--pf; --pr: for each pixel of width) follows from the place's width. The height is a least one: what is taller still
+   grows, and a page the learner made shorter leaves the room, so the buttons below it stay where they are. */
+.place { min-width: 0; container: web-preview / inline-size; }
+.live { --ph: var(--ph0, 0px); min-width: 0; min-height: calc(var(--ph) + min(var(--pf, 0px), 100cqw * var(--pr, 0))); display: grid; align-content: start; gap: 8px; }
+/* Under reduced motion globals.css gives every element a 0.01 ms transition of every property, so a height would stay the
+   old one until the next frame. Firefox settles a container query after a first pass without it: its first frame would
+   keep the narrowest width's room. These heights never move gradually. */
+.live, .room { transition-property: none; }
+@container web-preview (min-width: 264px) { .live { --ph: var(--ph1, var(--ph0, 0px)); } }
+@container web-preview (min-width: 279px) { .live { --ph: var(--ph2, var(--ph1, var(--ph0, 0px))); } }
+@container web-preview (min-width: 328px) { .live { --ph: var(--ph3, var(--ph2, var(--ph1, var(--ph0, 0px)))); } }
+@container web-preview (min-width: 343px) { .live { --ph: var(--ph4, var(--ph3, var(--ph2, var(--ph1, var(--ph0, 0px))))); } }
+@container web-preview (min-width: 398px) { .live { --ph: var(--ph5, var(--ph4, var(--ph3, var(--ph2, var(--ph1, var(--ph0, 0px)))))); } }
+@container web-preview (min-width: 504px) { .live { --ph: var(--ph6, var(--ph5, var(--ph4, var(--ph3, var(--ph2, var(--ph1, var(--ph0, 0px))))))); } }
+@container web-preview (min-width: 650px) { .live { --ph: var(--ph7, var(--ph6, var(--ph5, var(--ph4, var(--ph3, var(--ph2, var(--ph1, var(--ph0, 0px)))))))); } }
+/* Without JavaScript no preview runs: no room is kept. */
+@media (scripting: none) { .live { min-height: 0; } }
 .preview { margin: 0; min-width: 0; }
 .pageTitle { font-weight: 400; color: var(--cur-muted, var(--muted)); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .frame {
