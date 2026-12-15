@@ -1,15 +1,16 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { axisFor, logAxisFor, shownNumber, shownSmall } from '@/lib/ml/chart';
+import { logAxisFor, shownNumber, shownSmall } from '@/lib/ml/chart';
 import { columnOf, type MlDataset } from '@/lib/ml/data';
 import { labelledRows } from '@/lib/ml/deep';
-import { examplesOf, partsOf, rightOf, shapeOfRows, thinned, type TrainingExplorer, type TrainingView } from '@/lib/ml/learn';
+import { examplesOf, partsOf, rightOf, shapeOfRows, type TrainingExplorer, type TrainingView } from '@/lib/ml/learn';
 import { forward, saysOf, type Activation } from '@/lib/ml/net';
 import { log10 } from '@/lib/ml/strict';
 import { drawNet, initLimit, layerSizes, lengthOf, lowestAt, meanGradient, training, type Example, type Init, type Training } from '@/lib/ml/train';
 import { Choose, ExplorerFrame, high, Legend, low, MARKERS, percent, Plot, polyline, Seed } from './ml-parts';
 import { ACTIVATION_LABEL, Cut, Table } from './net-parts';
+import { Losses, shownLoss } from './training-losses';
 import { RunButtons, useRuns } from './training-run';
 import base from './curriculum.module.css';
 import styles from './ml-explorer.module.css';
@@ -20,8 +21,6 @@ import styles from './ml-explorer.module.css';
  */
 const VIEW_LABEL: Record<TrainingView, string> = { train: '訓練', inits: '比較初始化', sizes: '各層的梯度', weights: '第一層的權重', table: '資料表' };
 export const INIT_LABEL: Record<Init, string> = { zero: '全部是 0', small: '很小（±0.01）', large: '很大（±2）', xavier: 'Xavier', he: 'He' };
-/** The loss at or below which the axis stops: smaller ones only stretch it. */
-const FLOOR = 1e-4;
 /** While it trains: the cells along a side of the plane. Measured at a 6× slower processor (DL2A_GRAPH_TRAINING_ENGINE.md). */
 const COARSE = 24;
 
@@ -49,17 +48,7 @@ export function TrainingExplorerView({ explorer: x, dataset: d }: { explorer: Tr
 }
 const shownHidden = (h: readonly number[]) => !h.length ? '沒有隱藏層' : h.length > 3 && h.every(n => n === h[0]) ? `${h.length} 層，各 ${h[0]} 個` : `${h.join('、')} 個`;
 interface ViewProps { x: TrainingExplorer; d: MlDataset; /** What is learned from. */ rows: Example[]; /** The validation rows, and their places in the table. */ held: Example[]; heldAt: ReadonlySet<number>; names: string[]; picks: Picks }
-const passesOf = (t: Training) => t.losses.length - 1, lossNow = (t: Training) => t.losses[t.losses.length - 1], shownLoss = (v: number) => Number.isFinite(v) ? shownSmall(v) : '太大了';
-/** Loss against passes, on a scale of powers of ten; one line strong, or each with a colour of its own. */
-function Losses({ lines, epochs, label }: { lines: number[][]; epochs: number; label: string }) {
-  const seen = lines.flat().filter(Number.isFinite), floor = Math.max(FLOOR, low(seen)), y = logAxisFor(floor, Math.max(1, Math.min(100, high(seen))));
-  return <Plot x={axisFor(0, epochs)} y={y} xName="看過幾輪資料" yName="平均損失（對數刻度）" label={label}>{(px, py) => lines.map((losses, i) => {
-    // Some 300 points a line: more cannot be told apart on a phone.
-    const points = thinned(losses, 300).map(p => ({ x: p.x, y: Number.isFinite(p.y) ? log10(Math.max(p.y, floor)) : y.hi + 1 })), end = points[points.length - 1];
-    return <g key={i}><polyline points={polyline(points, px, py)} className={styles.series} data-series={i}/><g className={styles.point} data-series={i}>{MARKERS[i](px(end.x), Math.max(-20, py(end.y)))}</g></g>;
-  })}</Plot>;
-}
-
+const passesOf = (t: Training) => t.losses.length - 1, lossNow = (t: Training) => t.losses[t.losses.length - 1];
 // ---- one training -------------------------------------------------------------------------------------------------
 function TrainView({ x, d, rows, held, heldAt, names, picks }: ViewProps) {
   const run = useRuns(() => [trainingOf(x, rows, names, picks, held)]), [t] = run.list, done = passesOf(t), keeps = picks.patience !== null, net = keeps ? t.best.net : t.net, right = rightOf(net, rows), points = useMemo(() => labelledRows(d, x.columns, x.target), [d, x]);

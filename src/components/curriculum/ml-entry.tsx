@@ -60,6 +60,9 @@ const SurfaceExplorerView = dynamic(() => import('./surface-explorer').then(m =>
 const GraphExplorerView = dynamic(() => import('./graph-explorer').then(m => m.GraphExplorerView));
 const BackpropExplorerView = dynamic(() => import('./backprop-explorer').then(m => m.BackpropExplorerView));
 const TrainingExplorerView = dynamic(() => import('./training-explorer').then(m => m.TrainingExplorerView));
+/** ENG-DL7: what is learned on one task used on another, and a series cut into windows. */
+const TransferExplorerView = dynamic(() => import('./transfer-explorer').then(m => m.TransferExplorerView));
+const WindowExplorerView = dynamic(() => import('./window-explorer').then(m => m.WindowExplorerView));
 /** ENG-DL4: batch and layer normalization. */
 const NormalizeExplorerView = dynamic(() => import('./normalize-explorer').then(m => m.NormalizeExplorerView));
 /** ENG-DL5 (DE5): convolution and pooling, and the architectures made of them. */
@@ -97,6 +100,8 @@ export function MlPart(props: MlPartProps) {
     case 'graph': return <GraphExplorerView explorer={x}/>;
     case 'backprop': return <BackpropExplorerView explorer={x}/>;
     case 'training': return <TrainingExplorerView explorer={x} dataset={dataset}/>;
+    case 'transfer': return <TransferExplorerView explorer={x} dataset={dataset}/>;
+    case 'window': return <WindowExplorerView explorer={x}/>;
     case 'normalize': return <NormalizeExplorerView explorer={x}/>;
     case 'recurrent': return <RecurrentExplorerView explorer={x}/>;
     case 'self-attention': return <SelfAttentionExplorerView explorer={x}/>;

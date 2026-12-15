@@ -148,6 +148,8 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '看懂圖片', summary: '卷積核怎麼滑過一張圖，stride、padding 與輸出大小，共用權重，最大與平均池化，感受野；從 LeNet、AlexNet、VGG 到 ResNet 的設計想法、參數量、1 × 1 卷積與殘差連接，以及怎麼選骨幹網路', lessonIds: ['DL13', 'DL14'] },
     // DL-5b (2026-12-15): DL15, DL16. DL-5c: DL17, DL18.
     { title: '讀懂序列', summary: '隱藏狀態怎麼一步一步往下傳，沿時間的反向傳播與梯度消失，LSTM 與 GRU 的門，編碼器與解碼器；query、key、value 與縮放點積注意力，怎麼讀注意力熱圖，以及自注意力為什麼看不到順序；多頭注意力、位置編碼與遮罩，Transformer 區塊的零件，以及編碼器與解碼器的三種架構', lessonIds: ['DL15', 'DL16', 'DL17', 'DL18'] },
+    // DL-6a (2026-12-15): DL19, DL20.
+    { title: '用在自己的資料', summary: '把學過別的任務的網路拿來用：凍結骨幹、全部微調、分層學習率與什麼時候幫不上忙；把序列切成視窗，照時間分訓練與驗證，padding、打包與遮罩，1D 卷積，以及公平地比較幾種序列模型', lessonIds: ['DL19', 'DL20'] },
   ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { GRAPH_COLUMNS, isLearn, learnExplorerProblems, learnQueryValue, learnShapeOf, isLearnQuery, partsOf, placesProblems, thinned, type LearnExplorer, type LearnQuery, type NamedGraph } from '@/lib/ml/learn';
+import { GRAPH_COLUMNS, isLearn, learnExplorerProblems, learnQueryValue, learnShapeOf, isLearnQuery, partsOf, placesProblems, thinned, transferRows, type LearnExplorer, type LearnQuery, type NamedGraph } from '@/lib/ml/learn';
 import { drawNet, lowestAt, train } from '@/lib/ml/train';
-import { BACKPROP, GRAPH, HELD, HELD_DATA, TRAINING, XOR_DATA } from './support/learn-examples';
+import { mostRight, resultOf, transfer, WAYS } from '@/lib/ml/transfer';
+import { BACKPROP, GRAPH, HELD, HELD_DATA, TRAINING, TRANSFER, TRANSFER_DATA, XOR_DATA } from './support/learn-examples';
 
 // ENG-DL2 (docs/curriculum/DL2A_GRAPH_TRAINING_ENGINE.md): the queries and the checks of what a lesson may ask for.
-const dataset = (id: string) => { const d = [XOR_DATA, HELD_DATA].find(d => d.id === id); if (!d) throw new Error(`there is no dataset ${id}`); return d; };
+const dataset = (id: string) => { const d = [XOR_DATA, ...TRANSFER_DATA].find(d => d.id === id); if (!d) throw new Error(`there is no dataset ${id}`); return d; };
 const ask = (q: LearnQuery) => { const v = learnQueryValue(q, dataset); if (v.type !== 'number') throw new Error('a number'); return v.value; };
 const problems = (x: LearnExplorer) => learnExplorerProblems(x, dataset);
 const graph = GRAPH.graphs[0].graph, { net, rows } = BACKPROP;
@@ -154,5 +155,25 @@ describe('what an explorer may be', () => {
     expect(with_({ hidden: [[99]] }).length).toBeGreaterThan(0);
     expect(with_({ seed: -1 })).toContain('a seed must be an integer 0…4294967295');
     expect(problems({ ...TRAINING, target: 'a' })).toContain('needs two number columns and a category column of two values');
+  });
+});
+
+// ENG-DL7 (DL6A_TRANSFER_WINDOWS_ENGINE.md §2.1)
+describe('a new task after an old one', () => {
+  type Asked = Extract<LearnQuery, { of: 'transfer' }>;
+  const of = 'transfer' as const, { columns, target, held, spec, tasks } = TRANSFER, q = { of, columns, target, dataset: 'held', task: 'like', held, size: 8, spec: { ...spec, tuneRate: 0.1 } }, asked = (way: Asked['way'], what: Asked['what'], size = 8) => ask({ ...q, size, way, what }), rows = transferRows(TRANSFER, HELD_DATA, tasks[0].data, held, 8);
+  const end = () => { const t = transfer([...columns], q.spec, rows); t.go(Infinity); return t; };
+  it('asks for what transfer works out, and what a guess has right', () => {
+    const t = end(); for (const way of WAYS) { const r = resultOf(t, way, rows)!; expect(asked(way, 'held-right')).toBe(r.heldRight); expect(asked(way, 'old-right')).toBe(r.oldRight); expect(asked(way, 'learns')).toBe(r.learns); if (way !== 'scratch') expect(asked(way, 'moved')).toBe(r.moved); }
+    expect(asked('most', 'held-right')).toBe(mostRight(rows)); expect(() => asked('scratch', 'moved')).toThrow('no old layers'); expect(() => asked('most', 'learns')).toThrow('a guess only');
+    expect(() => asked('tune', 'held-right', 13)).toThrow('not so many rows');
+  });
+  it('a larger table to learn from keeps the smaller one, and never a validation row', () => {
+    const more = transferRows(TRANSFER, HELD_DATA, tasks[0].data, held, 12); expect(more.learned.slice(0, 8)).toEqual(rows.learned); expect(more.held).toEqual(rows.held); expect(more.learned.length + more.held.length).toBe(24); expect(new Set([...more.learned, ...more.held].map(r => r.x.join())).size).toBe(24);
+  });
+  it('accepts the example, and finds what is wrong', () => {
+    expect(problems(TRANSFER)).toEqual([]); const with_ = (over: Partial<typeof TRANSFER>) => problems({ ...TRANSFER, ...over }).join('\n');
+    expect(with_({ tasks: [{ label: '抄', data: { ...tasks[0].data } }] })).toContain('抄: is a table of the lesson'); expect(with_({ sizes: [13] })).toContain('cannot learn from 13 rows'); expect(with_({ sizes: [8, 8] })).toContain('distinct sizes'); expect(with_({ tuneRates: [0] })).toContain('the learning rate is above 0');
+    expect(with_({ spec: { ...spec, hidden: [] } })).toContain('a backbone has a hidden layer'); expect(with_({ dataset: 'none' })).toContain('no dataset none'); expect(with_({ held: { rows: 24, seed: 1 } })).toContain('rows are kept back');
   });
 });

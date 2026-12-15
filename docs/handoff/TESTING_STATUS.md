@@ -1047,7 +1047,34 @@ Vercel 在 `3f2c4372` 部署成功（02:40:33 UTC）之後，對正式網站（�
 
 - 完整 Vitest 與建置由 PR 的 CI 執行；E2E 沒有跑（更正：PR 的 CI 不跑 E2E，只在合併進 main 之後執行）。這個 PR 沒有改網站的程式。
 
+### DL-6a（DL19 遷移學習與微調、DL20 序列建模實務，批次 133，2026-12-16）
+
+分支 `dl/8-transfer-windows`。完整檢查的版本是 `9c6bb0e7`（含 main `c018246f`），在隔離副本從頭執行；之後合併 main `ab711147` 成為 `59d0f33d`，重跑了受影響的部分（見表格下方）。引擎規格與試驗數字見 [DL6A](../curriculum/DL6A_TRANSFER_WINDOWS_ENGINE.md)。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；12 個原有的警告 |
+| Vitest 全部（含科學環境與 Java） | 379 個檔案、11,344 項通過，0 失敗；2 個檔案、186 項跳過（真正的 PyTorch，只在 CI） |
+| 課文數字與練習的常見錯誤值 | `tests/dl19-facts`、`dl20-facts` 用引擎重算 |
+| 建置、`.next` 與靜態輸出的私有題庫掃描 | 建置成功；兩次掃描都沒有私有題庫內容（`.next` 5,282 份、靜態輸出 2,965 份文字） |
+| Release preflight | CI 的旗標建置、資料與探測都通過 |
+| E2E（Chromium，含 `large-text` 與必跑的各份） | 2,009 項通過，25 項跳過，0 失敗 |
+| WebKit 桌機與手機尺寸、Firefox 桌機 | `ml-lessons` 各 94 項通過（WebKit 不是 Safari） |
+| 頁面（靜態輸出） | DL19、DL20 在 1280、375、320 px 都沒有橫向溢出，主控台沒有錯誤，恢復預設設定後畫面回到起點 |
+| 初始 JavaScript 對照 main | 37 頁的檔案完全相同；442 個課程頁各多 33 位元組，是載入清單多了一個「需要時才下載」的檔名，沒有新增程式碼（對照 `ab711147`） |
+| 兩課的 18 支 PyTorch 程式 | 本機只在 NumPy 寫的替身上通過，**不算 PyTorch 的證明**；真正的 PyTorch 由 PR 的 `dl-python` 執行，結果寫在 PR 內文 |
+
+- **第一次的完整 Vitest 作廢**：執行到一半時，系統在 00:03 清掉暫存區的舊檔案，本機 Python 環境裡的 NumPy 不見了，所有科學 Python 程式都失敗（`No module named 'numpy'`）。依鎖定檔離線重建環境後，從頭重跑整條檢查鏈；上表是重跑的結果。和教材無關。
+- **PR 的第一輪 `dl-python`**（`b7a20b43`，AMD EPYC 9V45）：`engines` 89 項全過；`lessons` 89 項有 1 項失敗，是 `dl20-e-scale` 的附加檢查。資料每天多 0.5，兩個平均的差應該正好是 5，檢查卻要求大於 5，成敗由雜訊決定（PyTorch 的亂數得到 4.947，本機替身的亂數不同，剛好超過）。改成雙向檢查：5 的 ±0.5 以內，約是雜訊的 10 倍。程式、輸出與課文都沒有改。替身的 `randn` 改成 PyTorch 的算法後，所有課程的程式重跑一次，沒有其他同類問題。
+- **`dl-python` 分成兩組**（`engines`、`lessons`），`scripts/ci/gates.mjs` 的 `GROUPS` 逐組點名：少一組、跳過或取消都不過（`2ab436a9`，`tests/ci-gates` 有反例）。測試項目與容差沒有變；原本一個測試跑完所有範例的「相反順序」改成一個範例一個測試，因為它在 #273 用了 60 秒上限中的 49 秒。
+- **一個測試拆成四個**（`tests/ml-capability`，兩種新探索器只能放在哪些課）：機器忙碌時超過 Vitest 的 5 秒。檢查內容與時間上限沒有變。
+- **合併 main `ab711147` 之後**（`59d0f33d`）重跑：TypeScript、ESLint、兩份進度報告、建置、`.next` 掃描、初始 JavaScript；Vitest 83 個檔案 2,138 項通過；Chromium E2E：`large-text` 與 `ml-lessons` 的 DL 課 40 與 114 項，`explorer-hydration`、`phone-controls`、`exercise-hydration`、`navigation`、`lesson-lists`、`text-tables`、`steady-notes`、`curriculum`、`case-analysis`、`regional-world` 共 785 項通過（11 項跳過）。其餘 E2E、WebKit、Firefox、release preflight 與靜態輸出在合併後**未重跑**。
+- **再合併 main `8c8c48a7`（島嶼封面）之後**（`eaa0696f`）重跑：TypeScript、ESLint、建置、Vitest 233 項，E2E 的 `navigation`、`curriculum`、`regional-world` 191 項通過（11 項跳過）。其餘未重跑。
+- 沒有測：真機、Safari、螢幕閱讀器、正式站（合併後再測）。
+
 ### DL-5c（DL17 多頭注意力與位置編碼、DL18 Transformer 架構，批次 130，2026-12-15）
+
+**正式站**（2026-12-15，`c018246f`，Chromium，1280 與 375 px）：DL17、DL18 都回應 200，沒有橫向溢出、主控台訊息或缺檔。DL17 三個、DL18 四個探索器，控制項操作後畫面都會更新，「恢復預設設定」都回到起點。真正的 PyTorch：`dl-python` 在合併後的 main 104 項通過（AMD EPYC 9V45）。沒有測：練習題作答、真機、Safari、螢幕報讀軟體。
 
 分支 `dl/7-transformer`。完整檢查的版本是 `38d12d0d`（已含 main `b7514e2a`），在隔離副本從頭執行；之後改了 DL15、DL16 各一句課文，併入 main `4d934a14`（#268、#269），再重跑受影響的部分。引擎規格見 [DL5B](../curriculum/DL5B_SEQUENCE_ATTENTION_ENGINE.md) §2.3、§2.7。
 

@@ -5,19 +5,21 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { RecurrentExplorerView } from '@/components/curriculum/recurrent-explorer';
 import { SelfAttentionExplorerView } from '@/components/curriculum/self-attention-explorer';
 import { TransformerBlockExplorerView } from '@/components/curriculum/transformer-block-explorer';
+import { WindowExplorerView } from '@/components/curriculum/window-explorer';
 import type { SequentialExplorer } from '@/lib/ml/sequential';
-import { BLOCK, HEADS, RECURRENT, SELF_ATTENTION } from './support/sequential-examples';
+import { splitWindows } from '@/lib/ml/windows';
+import { BLOCK, HEADS, RECURRENT, SELF_ATTENTION, WINDOW } from './support/sequential-examples';
 
 /* ENG-DL6: the recurrent and self-attention explorers. Every control is labelled, every chart named with its numbers in a table, and what they show is worked out by hand. */
 afterEach(cleanup);
-const view = (x: SequentialExplorer) => x.type === 'recurrent' ? <RecurrentExplorerView explorer={x}/> : x.type === 'transformer-block' ? <TransformerBlockExplorerView explorer={x}/> : <SelfAttentionExplorerView explorer={x}/>;
+const view = (x: SequentialExplorer) => x.type === 'window' ? <WindowExplorerView explorer={x}/> : x.type === 'recurrent' ? <RecurrentExplorerView explorer={x}/> : x.type === 'transformer-block' ? <TransformerBlockExplorerView explorer={x}/> : <SelfAttentionExplorerView explorer={x}/>;
 const show = (x: SequentialExplorer, v: string) => render(view({ ...x, views: [v] } as SequentialExplorer));
 const rows = (name: string) => [...screen.getByRole('region', { name }).querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('th, td')].map(c => c.textContent!));
 const status = () => screen.getAllByRole('status').map(s => s.textContent).join(' ');
 const set = (name: string, value: string | number) => fireEvent.change(screen.getByLabelText(name), { target: { value: String(value) } });
 
 it('every view renders the same on the server, with every control labelled, every chart named and no broken number', () => {
-  for (const x of [RECURRENT, SELF_ATTENTION, HEADS, BLOCK]) for (const v of x.views) {
+  for (const x of [RECURRENT, SELF_ATTENTION, HEADS, BLOCK, WINDOW]) for (const v of x.views) {
     const shown = view({ ...x, views: [v] } as SequentialExplorer), what = `${x.id} ${v}`; expect(renderToString(shown), what).toBe(renderToString(shown));
     const { container, unmount } = render(shown);
     for (const c of container.querySelectorAll('input, select')) expect(c.closest('label') ?? container.querySelector(`label[for="${c.id}"]`), `${what} ${c.outerHTML}`).toBeTruthy();
@@ -92,5 +94,21 @@ describe('TransformerBlockExplorerView', () => {
   it('without the shortcuts the input is lost, in words; padding is masked; the button puts everything back', () => {
     show(BLOCK, 'steps'); const before = steps(); go('加回輸入'); set('殘差連接', 'off'); expect(steps()[2]).toContain('加回輸入（已關掉）（正在看）'); expect(rows('第 3 步：加回輸入')[0][1]).toBe('沒有加'); expect(status()).toContain('殘差連接關掉了');
     set('哪一句', 1); set('遮罩', 'padding'); go('自注意力'); expect(rows('第 1 個頭的權重').map(r => r[3])).toEqual(['遮住', '遮住', '遮住']); fireEvent.click(screen.getByRole('button', { name: '恢復預設設定' })); expect(steps()).toEqual(before);
+  });
+});
+
+// ENG-DL7: days 1…20, each number its day, so that every window can be read off.
+describe('WindowExplorerView', () => {
+  it('cuts the series: what goes in, what is asked, and how many there are', () => {
+    show(WINDOW, 'cut'); expect(status()).toBe('20 天的資料切成 16 筆。第 1 筆：看第 1～4 天，猜第 5 天。'); set('看哪一筆', 15); expect(rows('第 16 筆')).toEqual([['輸入', '第 16～19 天', '16、17、18、19'], ['答案', '第 20 天', '20']]);
+    // Fewer windows: the one shown is the last there is.
+    set('往後猜多久', 3); set('每一筆往後移', 2); expect(status()).toBe('20 天的資料切成 7 筆。第 7 筆：看第 13～16 天，猜第 17～19 天。');
+  });
+  it('tells a leaked answer from an input out of the past: at random both, by time only the second', () => {
+    const { container } = show(WINDOW, 'split'), marks = (kind: number) => container.querySelectorAll(`svg[role="img"] g[data-series="${kind}"]`).length, s = splitWindows(20, { size: 4, ahead: 1, stride: 1 }, { way: 'random', share: 0.3, seed: 1 });
+    expect(s.leaked).toBeGreaterThan(0); expect(status()).toContain(`答案洩漏：${s.leaked} 筆`); expect(rows('驗證的每一筆').filter(r => r[3] === '有')).toHaveLength(s.leaked); expect(rows('驗證的每一筆').filter(r => r[4] === '有')).toHaveLength(s.past); expect(marks(2)).toBe(s.leaked);
+    set('怎麼分', '0'); expect(screen.queryByLabelText('亂數種子')).toBeNull(); expect(status()).toBe('訓練 10 筆，驗證 6 筆。答案洩漏：0 筆驗證的答案，訓練時已經看過。驗證的答案都是新的。輸入用到訓練看過的數字：4 筆。這不是問題，真的拿來用時，過去的數字本來就看得到。');
+    expect([marks(0), marks(1), marks(2)]).toEqual([14, 6, 0]); expect(rows('驗證的每一筆')[0]).toEqual(['第 11 筆', '第 11～14 天', '第 15 天', '沒有', '有']);
+    set('怎麼分', '2'); expect(status()).toContain('訓練 10 筆，驗證 4 筆，另外 2 筆兩邊都不用'); expect(status()).toContain('答案洩漏：0 筆'); set('怎麼分', '0'); set('往後猜多久', 3); expect(status()).toContain('訓練 8 筆，驗證 4 筆，另外 2 筆兩邊都不用');
   });
 });
