@@ -332,6 +332,16 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 改到沙盒屬性、頁面的 CSP 或訊息的檢查時，跑 `webcode-runner.test.ts`（CI 的 Chromium）與 `e2e/preview-isolation.spec.ts`（五種瀏覽器設定）。
   - 既有的限制（框架自己換網址、`<head>` 之前的指令稿、WebRTC）記在 KNOWN_ISSUES P1-44，這個 PR 沒有處理。
 
+### P1-44：網頁預覽的對外連線
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
+- 分支與 worktree：`fix/preview-network`，2026-12-16，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。結果在 [TESTING_STATUS](TESTING_STATUS.md)，擋不住的部分在 KNOWN_ISSUES P1-44。
+- 共用檔案：`src/lib/webcode/lesson.ts`（`webDocument`、新的 `pageFront` 與 `WEB_FRAMES`）、`lesson-page.tsx`（一個 `<meta>`）、`preview-heights.json`（只有記號）、`tests/support/webcode-isolation.ts`、`e2e/preview-isolation.spec.ts`。新增 `tests/lesson-page-frames.test.tsx`。
+- 其他工作線要注意：
+  - 有網頁預覽的課程頁有 `frame-src data:`。**瀏覽器不會在站內換頁時收回 `<meta>` 的規則**：開過網頁課之後，同一個分頁的其他頁面也不能用 `<iframe src>` 載入 `data:` 以外的網址，直到重新載入。現有的框架都用 `srcdoc`，不受影響；要新增有網址的框架時先提出。
+  - 不要把預覽寫成「不能連線」或「完全隔離」。可以寫「讀不到本站的資料」。
+  - 網站開始儲存、分享或顯示別人寫的程式之前，先重新評估 WebRTC（KNOWN_ISSUES 的〈P1-44 的 WebRTC 評估〉）。
+
 ### FE-NARROW：窄螢幕、大字時不再比畫面寬的 14 堂課
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。
@@ -369,7 +379,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
-### CLD-5（三）：CLD11 Terraform State 與模組（批次 131，439 → 440）
+### CLD-5（四）：CLD12 雲端安全基礎、CLD13 雲端成本管理（批次 132，444 → 446）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併，接在 CLD11 之後。
+- 分支與 worktree：`cld/5d-lessons`，worktree `dsy`。課數 **＋2**：雲端基礎設施島 13／15，系統與雲端工程群島 87／89。
+- 共用檔案：`index.ts`、`lessons.ts`、`units.ts`（新單元「安全與成本」）、列出個案分析課程的四個測試、網址清單、生產文件。沒有改引擎。`kpi-dashboard` 第一次用在資訊管理島以外。
+- 下一步：CLD-6（RTO 欄位，CLD14、CLD15）→ SYS 區結案驗收。
+
+### CLD-5（三）：CLD11 Terraform State 與模組（批次 131，441 → 442）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併，接在 E43b 之後。
 - 分支與 worktree：`cld/5c-lesson`，worktree `dsy`。課數 **＋1**：雲端基礎設施島 11／15，系統與雲端工程群島 85／89。

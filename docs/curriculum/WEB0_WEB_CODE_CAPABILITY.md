@@ -19,13 +19,13 @@
 
 （2026-12-15，WEBKIT-PREVIEW）WebKit 會隱藏 `srcdoc` 頁面的錯誤，只說「Script error.」。所以在會隱藏錯誤的瀏覽器裡，同一份文件改用 `data:` 網址放進框架（`src/lib/webcode/frame-page.ts`）；沙盒、不透明來源與文件自己的 CSP 都不變。用哪一種由實際試出來的結果決定，不看瀏覽器名稱；Chromium 與 Firefox 仍然用 `srcdoc`。
 
-兩種頁面的隔離由同一組測試確認（`tests/support/webcode-isolation.ts`）：程式真的去讀課程頁、Cookie 與儲存，真的用每一種方式連線、換掉上層頁面、開視窗、送表單、冒充訊息，判斷的標準是測試伺服器收到什麼。CI 用 Chromium 跑（`webcode-runner.test.ts`），WebKit 與 Firefox 用 `e2e/preview-isolation.spec.ts`。**`data:` 頁面會沿用網站自己的 CSP**（三種瀏覽器都是）：網站目前沒有 CSP 標頭；以後要加的話，`frame-src` 沒有 `data:` 時，WebKit 會退回 `srcdoc`，又看不到錯誤訊息。
+兩種頁面的隔離由同一組測試確認（`tests/support/webcode-isolation.ts`）：程式真的去讀課程頁、Cookie 與儲存，真的用每一種方式連線、換掉上層頁面、開視窗、送表單、冒充訊息，判斷的標準是測試伺服器收到什麼。CI 用 Chromium 跑（`webcode-runner.test.ts`），WebKit 與 Firefox 用 `e2e/preview-isolation.spec.ts`。**`data:` 頁面會沿用課程頁的 CSP**（三種瀏覽器都是）。有網頁預覽的課程頁有一條 `frame-src data:`（2026-12-16，P1-44，`lesson-page.tsx` 的 `<meta>`）；網站沒有 CSP 標頭。以後要加的話，`frame-src` 沒有 `data:` 時，WebKit 會退回 `srcdoc`，又看不到錯誤訊息。
 
 | 限制 | 做法 |
 |---|---|
 | 不能讀寫本站的資料 | 沒有 `allow-same-origin`：框架是不透明來源，讀不到父頁面、Cookie、`localStorage` |
-| 不能連線到網路 | 文件開頭的 CSP：`default-src 'none'`，只允許行內樣式、行內指令稿與 `data:` 的圖片、媒體、字型；`form-action 'none'`、`base-uri 'none'`。已知的例外見 KNOWN_ISSUES P1-44 |
-| 點連結、送表單不會離開頁面 | 點擊連結不會導覽（記錄 `href`；`#片段` 在同一頁捲動）；送出表單只記錄資料（原生驗證與 `submit` 事件照常發生），不會真的送出。程式自己寫 `location = …` 擋不住，只會換掉框架裡的頁面（P1-44） |
+| 不能連線到網路 | 文件開頭的 CSP：`default-src 'none'`，只允許行內樣式、行內指令稿與 `data:` 的圖片、媒體、字型；`form-action 'none'`、`base-uri 'none'`。它寫在文件裡任何會執行或載入的東西之前（`pageFront`）；頁面自己做出來的文件（子框架、`document.write`、`data:`）沿用同一條。**不是完全不能連線**：WebRTC 與預先連線擋不住，見 KNOWN_ISSUES P1-44 |
+| 點連結、送表單不會離開頁面 | 點擊連結不會導覽（記錄 `href`；`#片段` 在同一頁捲動）；送出表單只記錄資料（原生驗證與 `submit` 事件照常發生），不會真的送出。程式自己寫 `location = …`，由課程頁的 `frame-src data:` 擋下：外面的網址不會載入，課程頁留在原處。Chromium 的預覽這時變成空白，再按「執行」或「重設」就恢復 |
 | 不能開新視窗、不能導覽上層頁面 | sandbox 未開放 `allow-popups`、`allow-top-navigation` |
 | 不會結束的迴圈不凍結分頁 | 迴圈保護（§5） |
 
@@ -148,7 +148,7 @@ webCode: {
 
 ## 4. 框架裡的 harness（`src/lib/webcode/harness.ts`）
 
-文件由 `webDocument(files, nonce)` 組成：harness 指令稿放在 `head` 的最前面（在 doctype 之後；只有寫在 `<head>` 之前的 `<script>` 比它早執行，P1-44），執行後把自己和 CSP 的 `<meta>` 從 DOM 移除，所以 DOM 樹就是頁面自己的樣子（`script` 的個數、`head` 的子元素都不受影響）。它負責：
+文件由 `webDocument(files, nonce)` 組成：CSP 與 harness 指令稿放在 `head` 的最前面。頁面在 `<head>` 之前寫了別的東西時（`pageFront` 只跳過空白、單純的 doctype、註解與 `<html>`），就放在那些東西之前，由瀏覽器提早開始 `head`。執行後把自己和 CSP 的 `<meta>` 從 DOM 移除，所以 DOM 樹就是頁面自己的樣子（`script` 的個數、`head` 的子元素都不受影響）。它負責：
 
 - 記錄 `console.log／info／warn／error`、未捕捉的錯誤與被拒絕的 Promise；值的顯示方式固定（字串原樣、物件與陣列以 JSON、元素以 `<tag#id.class>`）。未捕捉的錯誤與被拒絕的 Promise 會標成已處理（WEB-1）：它們是頁面自己的事，只顯示在頁面的主控台，不會算在承載框架的課程頁上（`console.log`、`console.error` 仍會出現在瀏覽器的開發者工具）。
 - 攔截連結與表單送出（§2）。
@@ -197,7 +197,7 @@ webCode: {
 | `tests/webcode-runner.test.ts`「a Next.js App Router model (FE-4: W14)」與「streamed answers from the pretend server (FE-4: W14)」、`tests/webcode-next.test.ts`、`tests/webcode-lesson-dom.test.tsx`、`tests/webcode-capability.test.ts` 的「(FE-4: W14)」 | W14：Chromium 裡的路由、版面的狀態、Promise 的 params、not-found、`generateStaticParams` 與 `dynamicParams`、async Server Component 的 fetch、Client Component、hooks 與不能序列化的 props 的模型錯誤、loading 與 Suspense 的串流順序、建置報告、送到瀏覽器的模組、`router`／`usePathname`／`useParams`、Next 練習、預覽的重新載入；串流的回應（逐段、拆開的中文字、中止、中斷與重試）。Node：路由、模組圖、建置錯誤、檢查的判定、驗證、`next/*` 子集的宣告、延遲載入。React 與 Next 的案例每次各跑三次 |
 | `tests/preview-heights.test.ts`、`e2e/preview-heights.spec.ts` | CLICK-LOST-B：每個預覽都有量過的高度，量的時候預覽與畫出預覽的共用程式和現在一樣（指紋，不開瀏覽器）；瀏覽器裡第一次繪製就有預留的高度，改短、改長、重設、視窗改寬與轉向後按鈕的位置，留白不會被讀出來，沒有 JavaScript 時不留空白；每一課載入時，預覽推開下面的內容累計不超過 22 px（用執行測試的那台機器的字型；Firefox 只記錄） |
 
-**新增或修改網頁預覽之後**（範例或練習的檔案、起始內容、`widths`、`height`、`setup`）：執行 `pnpm preview-heights <課號>`（要在 Mac 上執行：第三次量測用 macOS 內建的字型代替 Linux 的；需要 `pnpm exec playwright install chromium webkit`，會先建置），提交 `preview-heights.json`。沒有重產時 `tests/preview-heights.test.ts` 會失敗並寫明要執行的指令。只改說明文字、`observe` 或練習的解答與步驟不必重產。改了畫出預覽的共用程式（`marks.ts` 的 `DRAWING_FILES`）時執行 `pnpm preview-heights --all`：先在兩個寬度量全部課程（約 3 分鐘），高度都沒變就只更新指紋，有變才全部重量（18 個寬度、三種量法，這台 Mac @@MIN@@）。只改註解不會改變指紋。
+**新增或修改網頁預覽之後**（範例或練習的檔案、起始內容、`widths`、`height`、`setup`）：執行 `pnpm preview-heights <課號>`（要在 Mac 上執行：第三次量測用 macOS 內建的字型代替 Linux 的；需要 `pnpm exec playwright install chromium webkit`，會先建置），提交 `preview-heights.json`。沒有重產時 `tests/preview-heights.test.ts` 會失敗並寫明要執行的指令。只改說明文字、`observe` 或練習的解答與步驟不必重產。改了畫出預覽的共用程式（`marks.ts` 的 `DRAWING_FILES`）時執行 `pnpm preview-heights --all`：先在三個寬度量全部課程（約 6 分鐘），高度都沒變就只更新指紋，有變才全部重量（18 個寬度、三種量法，這台 Mac 約 36 分鐘）。只改註解不會改變指紋。
 
 Chromium 是 Playwright 的 headless Chromium，頁面的載入方式和課程頁完全相同：同一個 `webDocument`、同一個 sandbox 屬性、同一個父頁面函式（`runFrameJob`，以原始碼在瀏覽器裡執行）。CI（`trials-ci`）在 Vitest 之前安裝它，沒有瀏覽器就失敗；本機沒有安裝時這些測試略過並標示 Not Executed（和沒有 JDK 時的 Java 測試相同），安裝方式：`pnpm exec playwright install chromium`。
 
