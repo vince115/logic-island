@@ -390,7 +390,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
-### OPS-4：OPS07 GPU 推論與批次處理（批次 139，450 → 451）
+### OPS-4：OPS07 GPU 推論與批次處理（批次 139，452 → 453）
 
 - 負責 Session：SA 線；由 coordinator 合併。
 - 分支與 worktree：`ops/7-gpu-inference`，worktree `press-kept`。課數 **＋1**：AI 工程與 MLOps 島 7／20。批次 138 是 DL25（ML 線）。
