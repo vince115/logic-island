@@ -25,7 +25,7 @@ export const LLM09: LessonContent = {
       blocks: [
         { type: 'p', text: '呼叫 LLM API，就是用 HTTP 送出一個 POST 請求。標頭放金鑰，證明你是誰；內容是 JSON，寫明要用哪個模型，以及到目前為止的對話。' },
         { type: 'p', text: '對話放在 `messages` 裡，是一串訊息，每則有 `role` 和 `content`。`system` 是你訂的規則，`user` 是使用者說的話，`assistant` 是模型之前的回答。伺服器不會替你記得上一次聊了什麼，所以每次都要把需要的對話再送一次。' },
-        { type: 'p', text: '換不同的上限和模型，看請求、回應、用量怎麼變。右邊的回答由課程撰寫，頁面不會送出任何請求：' },
+        { type: 'p', text: '換不同的上限和模型，看請求、回應、用量怎麼變。收到的回答由課程撰寫，頁面不會送出任何請求：' },
         { type: 'example', id: 'llm09-c-hours' },
         { type: 'p', text: '回應裡不只有文字，有三樣東西每次都要看：' },
         { type: 'table', head: ['欄位', '說明什麼', '不看會怎樣'], rows: [
@@ -41,7 +41,7 @@ export const LLM09: LessonContent = {
     {
       id: 'llm09-settings', title: '上限、用量與費用',
       blocks: [
-        { type: 'p', text: '請求裡最常調的是三個設定：用哪個模型、最多寫幾個 token、temperature 多少。temperature 在 LLM07 看過；查開放時間這種只有一個答案的問題，從 0 開始試。有些模型不開放調整它。' },
+        { type: 'p', text: '請求裡最常調的是三個設定：用哪個模型、最多寫幾個 token、temperature 多少。temperature 控制選字有多隨機，LLM07 有詳細說明；查開放時間這種只有一個答案的問題，從 0 開始試。有些模型不開放調整它。' },
         { type: 'p', text: '上限設 12，回答停在「最後入」，一看就知道斷了。設 20 比較危險：文字剛好停在句號，讀起來很完整，其實少了還書箱那一句。只有 `stop_reason` 看得出差別：一個是 `limit`，一個是 `end`。被切斷時，用量只算到切斷的地方，費用也跟著變少。' },
         { type: 'p', text: '費用分成輸入和輸出兩部分，通常輸出比較貴。探索器的模型和價格都是示意的，不是任何一家的：小型模型每 100 萬個輸入 token 1 元、輸出 4 元，大型模型是 10 元和 40 元。完整回答一次，讀 17 個、寫 28 個：' },
         { type: 'table', head: ['', '算式', '一次', '一萬次'], rows: [

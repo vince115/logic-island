@@ -279,6 +279,9 @@
 .words td {
   min-width: 6em;
 }
+.words th {
+  white-space: nowrap;
+}
 .called,
 .waited {
   position: absolute;
