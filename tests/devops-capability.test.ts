@@ -131,9 +131,9 @@ describe('the devops-cicd island: prepared in CICD-0, published from CICD-1', ()
     // Its lessons open on their own; its 3D landscape stays the planned one (IslandConfig.mapState, set by hand).
     expect(getIsland('devops-cicd')).toMatchObject({ status: written.length < 15 ? 'available' : 'complete', mapState: 'planned' });
   });
-  it('registers devops-explorer with deployment-simulator (D1, D2) and monitoring-dashboard (D3) only; the other blueprint names stay planned', () => {
+  it('registers devops-explorer with deployment-simulator (D1, D2, D8), monitoring-dashboard (D3) and pipeline-diagram (D7) only; the other blueprint names stay planned', () => {
     expect(LESSON_CAPABILITIES).toContain('devops-explorer');
-    expect(DEVOPS_ACTIVITIES).toEqual(['deployment-simulator', 'monitoring-dashboard']);
+    expect(DEVOPS_ACTIVITIES).toEqual(['deployment-simulator', 'monitoring-dashboard', 'pipeline-diagram']);
     expect(LESSON_ACTIVITIES).toContain('deployment-simulator');
     expect(LESSON_ACTIVITIES).toContain('monitoring-dashboard');
     for (const a of ['pipeline-sim', 'case-study-board', 'decision-simulation']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
@@ -434,7 +434,7 @@ describe('devops exercises: answers computed from the data', () => {
   it('validates content: computable answers, sound choices, failing mistakes, a passing reference plan', () => {
     expect(devopsContentProblems(content)).toEqual([]);
     const withExercise = (e: DevopsExercise): DevopsLessonContent => ({ ...devopsContent(), exercises: [e] });
-    expect(devopsContentProblems({ exercises: [] })).toEqual(['a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces, an SLO or a scaling)']);
+    expect(devopsContentProblems({ exercises: [] })).toEqual(['a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces, an SLO, a scaling or a pipeline)']);
     expect(devopsContentProblems(withExercise({ ...ex('x-per-week'), mistakes: [{ answer: { value: '2.5' }, why: '其實是對的' }] })))
       .toEqual(['exercise x-per-week: the typical mistake "其實是對的" passes the check']);
     expect(devopsContentProblems(withExercise({ ...ex('x-per-week'), mistakes: [{ answer: { lead: '1' }, why: '錯的欄位' }] })))
@@ -478,7 +478,7 @@ describe('a synthetic CICD10 lesson (deployment-simulator)', () => {
     // The rules on a published lesson's place (DKR04, a terminal lesson).
     const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: lessons.map(l => l.lessonId === 'DKR04' ? { ...l, ...patch } : l) }).join('\n');
     expect(swap({ capabilities: ['terminal', 'devops-explorer'] })).not.toMatch(/DKR04: devops-explorer is combined|DKR04: a devops-explorer lesson/);
-    expect(swap({ capabilities: ['devops-explorer'] })).toMatch(/DKR04: a devops-explorer lesson without the terminal names deployment-simulator or monitoring-dashboard as its activity/);
+    expect(swap({ capabilities: ['devops-explorer'] })).toMatch(/DKR04: a devops-explorer lesson without the terminal names deployment-simulator or monitoring-dashboard or pipeline-diagram as its activity/);
     expect(swap({ capabilities: ['devops-explorer', 'network-protocol'], activity: 'deployment-simulator' })).toMatch(/DKR04: devops-explorer is combined with terminal and visualization only/);
     expect(swap({ capabilities: ['terminal'], activity: 'deployment-simulator' })).toMatch(/DKR04: activity deployment-simulator needs the devops-explorer capability/);
   });
@@ -692,6 +692,8 @@ describe('a synthetic CICD11 lesson (monitoring-dashboard)', () => {
     expect(validateContent(m11, noDashboard, curriculum.visualizations)).toContain('CICD11: the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces or content.devops.slos');
     expect(validateContent(meta, { ...devopsLesson(), devops: { ...dashboardContent() }, sections: dashboardLesson().sections }, curriculum.visualizations))
       .toContain('CICD10: the deployment-simulator activity needs at least one of content.devops.histories, content.devops.rollouts or content.devops.scalings');
+    // D7 (OPS09): a pipeline, for the pipeline-diagram activity.
+    expect(validateContent({ ...meta, activity: 'pipeline-diagram' }, devopsLesson(), curriculum.visualizations)).toContain('CICD10: the pipeline-diagram activity needs content.devops.pipelines');
     const hidden = dashboardLesson(); hidden.sections[2].blocks.pop();
     expect(validateContent(m11, hidden, curriculum.visualizations)).toContain('CICD11: example api-slow is never shown');
   });

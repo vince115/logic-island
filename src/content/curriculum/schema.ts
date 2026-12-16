@@ -29,6 +29,7 @@ import { isVision } from '@/lib/ml/vision';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
 import { devopsContentProblems } from '@/lib/devops/check';
+import { pipelineChecks } from '@/lib/devops/pipeline-check';
 import { scalingChecks } from '@/lib/devops/scaling-check';
 import { devopsExplorers, type DevopsLessonContent } from '@/lib/devops/types';
 import { caseContentProblems } from '@/lib/case/validate';
@@ -168,7 +169,7 @@ export type WebLanguage = typeof WEB_LANGUAGES[number];
  */
 export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalization-steps', 'query-plan', 'transaction-timeline',
   'protocol-sequence', 'architecture-diagram', 'ds-comparison', 'challenge-stages', 'packet-journey', 'network-sequence', 'terminal-sim',
-  'token-explorer', 'sampling-explorer', 'embedding-space', 'dom-explorer', 'deployment-simulator', 'monitoring-dashboard',
+  'token-explorer', 'sampling-explorer', 'embedding-space', 'dom-explorer', 'deployment-simulator', 'monitoring-dashboard', 'pipeline-diagram',
   // SA-0a: the case-analysis capability's two activities (uml-designer and process-model come with model-diagram).
   // MIS-3a (CA8): kpi-dashboard, the information-systems island's dashboards (MIS07, MIS09, MIS12), on case-analysis too.
   'case-analysis', 'requirements-board', 'kpi-dashboard',
@@ -269,8 +270,8 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   'token-explorer': 'llm-explorer', 'sampling-explorer': 'llm-explorer', 'embedding-space': 'llm-explorer',
   // WEB-0: a web lesson's pages run in a sandboxed frame, beside the DOM the browser built from them.
   'dom-explorer': 'web-code',
-  // CICD-0: the devops-explorer's deployment histories and rollout simulator (D1, D2), and its dashboards and alert rules (D3).
-  'deployment-simulator': 'devops-explorer', 'monitoring-dashboard': 'devops-explorer',
+  // CICD-0: the devops-explorer's deployment histories and rollout simulator (D1, D2), and its dashboards and alert rules (D3); its machine-learning pipelines (D7, OPS09).
+  'deployment-simulator': 'devops-explorer', 'monitoring-dashboard': 'devops-explorer', 'pipeline-diagram': 'devops-explorer',
   // SA-0a: case studies, decision tables and feasibility arithmetic (case-analysis), and requirements boards with the same tools.
   'case-analysis': 'case-analysis', 'requirements-board': 'case-analysis',
   // MIS-3a: KPI dashboards are case-analysis scenarios with derived columns and server-drawn charts (CA7, CA8).
@@ -315,7 +316,7 @@ export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classific
 /** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a); otherwise it stands alone. */
 const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer'];
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
-export const DEVOPS_ACTIVITIES = ['deployment-simulator', 'monitoring-dashboard'] as const satisfies readonly LessonActivity[];
+export const DEVOPS_ACTIVITIES = ['deployment-simulator', 'monitoring-dashboard', 'pipeline-diagram'] as const satisfies readonly LessonActivity[];
 const DEVOPS_COMPANIONS: readonly LessonCapability[] = ['devops-explorer', 'terminal', 'visualization'];
 /** SA-0a: the activities of the case-analysis capability, and the capabilities it may be combined with (model-diagram joined with MD1; kpi-dashboard with CA8, MIS-3a). */
 export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board', 'kpi-dashboard'] as const satisfies readonly LessonActivity[];
@@ -1052,12 +1053,13 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
     if (part && !content.llm[part]?.length) fail(`the ${lesson.activity} activity needs at least one of content.llm.${part}`);
   }
   // CICD-0: the histories', rollouts', dashboards', logs', traces', SLOs' and exercises' data; the deployment-simulator
-  // activity shows a history or a rollout, the monitoring-dashboard activity a dashboard (D3), logs (D4), traces (D5) or an SLO (D6).
+  // activity shows a history, a rollout or a scaling, the monitoring-dashboard activity a dashboard (D3), logs (D4), traces (D5) or an SLO (D6), the pipeline-diagram activity a pipeline (D7).
   if (content.devops) {
-    for (const p of devopsContentProblems(content.devops, scalingChecks)) fail(p);
+    for (const p of devopsContentProblems(content.devops, { ...scalingChecks, ...pipelineChecks })) fail(p);
     if (lesson.activity === 'deployment-simulator' && !content.devops.histories?.length && !content.devops.rollouts?.length && !content.devops.scalings?.length) fail('the deployment-simulator activity needs at least one of content.devops.histories, content.devops.rollouts or content.devops.scalings');
     if (lesson.activity === 'monitoring-dashboard' && !content.devops.dashboards?.length && !content.devops.logs?.length && !content.devops.traces?.length && !content.devops.slos?.length)
       fail('the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces or content.devops.slos');
+    if (lesson.activity === 'pipeline-diagram' && !content.devops.pipelines?.length) fail('the pipeline-diagram activity needs content.devops.pipelines');
   }
   // SA-0a: the scenarios' data and the exercises' answers (references pass, typical mistakes fail on the rule they name).
   if (content.cases) for (const p of caseContentProblems(content.cases)) fail(p);

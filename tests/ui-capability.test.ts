@@ -184,7 +184,7 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
     expect(pairing('DB01', { capabilities: ['llm-explorer', 'case-analysis'], queryLanguage: undefined, activity: 'case-analysis' }))
       .toEqual(['DB01: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space as its activity', `DB01: ${combined}`]);
     expect(pairing('DB01', { capabilities: ['devops-explorer', 'case-analysis'], queryLanguage: undefined, activity: 'case-analysis' })).toEqual([
-      'DB01: devops-explorer is combined with terminal and visualization only', 'DB01: a devops-explorer lesson without the terminal names deployment-simulator or monitoring-dashboard as its activity', `DB01: ${combined}`]);
+      'DB01: devops-explorer is combined with terminal and visualization only', 'DB01: a devops-explorer lesson without the terminal names deployment-simulator or monitoring-dashboard or pipeline-diagram as its activity', `DB01: ${combined}`]);
     expect(pairing('F01', { capabilities: ['program-code', 'case-analysis'] })).toEqual([]);
     expect(pairing('F01', { capabilities: ['program-code', 'sql'], queryLanguage: 'SQL' })).toContain(`F01: ${alone}`);
     expect(pairing('F01', { capabilities: ['program-code', 'web-code'] })).toContain(`F01: ${alone}`);

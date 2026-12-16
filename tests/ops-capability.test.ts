@@ -52,8 +52,9 @@ describe('opsFromBlueprint (OPS_SHAPES)', () => {
     expect(() => kubeFromBlueprint('OPS04', 's', 40)).toThrow(/not a Kubernetes and reliability lesson/);
     expect(() => llmFromBlueprint('OPS01', 's', 40)).toThrow(/not a large-language-models or generative-ai lesson/);
   });
-  it('registers no new activity: pipeline-diagram stays a blueprint name; of the four deployment-simulator lessons OPS03 and OPS07 are Python, OPS06 and OPS08 the devops-explorer\'s', () => {
-    expect(LESSON_ACTIVITIES).not.toContain('pipeline-diagram');
+  it('pipeline-diagram is the devops-explorer\'s since OPS09\'s D7: OPS01, OPS04 and OPS05 were written before it and keep their own; of the four deployment-simulator lessons OPS03 and OPS07 are Python, OPS06 and OPS08 the devops-explorer\'s', () => {
+    expect(LESSON_ACTIVITIES).toContain('pipeline-diagram');
+    for (const id of ['OPS01', 'OPS04', 'OPS05']) expect([OPS_SHAPES[id].blueprint, OPS_SHAPES[id].activity === 'pipeline-diagram'], id).toEqual(['pipeline-diagram', false]);
     expect(outline('OPS03').capabilities).toEqual(['python-code']);
   });
 });
