@@ -300,7 +300,7 @@ export function matchesValue(value: LlmValue, text: string, tolerance = 0): bool
   return got.length === want.length && got.every((g, i) => g === want[i]);
 }
 
-/** The shape of a query's value, known without the data: what the learner types and how it is compared. */
+/** The shape of a query's value, known without the data: what the learner types and how it is compared. Every query is named: one left out does not compile, rather than being taken for a number. */
 export type LlmShape = { type: 'number' } | { type: 'text'; token?: boolean } | { type: 'list'; ordered: boolean; separator: 'space' | 'bar' };
 export function shapeOf(q: LlmQuery): LlmShape {
   switch (q.of) {
@@ -311,9 +311,17 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'nearest': return (q.k ?? 1) > 1 ? { type: 'list', ordered: true, separator: 'bar' } : { type: 'text' };
     case 'trained-merge': case 'greedy': return { type: 'text', token: true };
     case 'decode': case 'beam-best': case 'repeat-text': case 'repeat-stop': case 'call-stop': return { type: 'text' };
-    default: return { type: 'number' };
+    case 'token-count': case 'byte-count': case 'merge-steps': case 'cost': case 'cross-entropy': case 'perplexity': case 'probability':
+    case 'beam-probability': case 'beam-asked': case 'repeat-probability': case 'chat-tokens': case 'chat-marks': case 'chat-scored':
+    case 'rows-repeated': case 'rows-empty': case 'rows-left': case 'kind-share': case 'call-input': case 'call-output': case 'call-cost':
+    case 'retry-attempts': case 'retry-waited': case 'retry-total': case 'version-passed': case 'version-better': case 'version-worse':
+    case 'context-input': case 'context-total': case 'context-over': case 'cache-hit': case 'cache-cost':
+    case 'cosine': case 'dot': case 'norm': case 'projection': return { type: 'number' };
   }
 }
+
+/** The lists whose items are tokens, with the ways a token is written (␣, ↵). */
+export const TOKEN_LISTS: readonly LlmQuery['of'][] = ['tokens', 'token-ids', 'generate', 'kept'];
 
 /** A blank's written answer as a value (a list parsed the way the learner's is). */
 function writtenValue(blank: LlmBlank): LlmValue {
