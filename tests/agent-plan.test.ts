@@ -30,7 +30,7 @@ describe('planned at once', () => {
   });
   it('plans again with what it has and what it has heard', () => {
     const r = run('busy', replan); expect(r).toMatchObject({ done: true, models: 2, seconds: 62 + 30 + 2 }); expect(r.tokens).toBe(260 + 200 + 60 + 100 + 50 + 25 + 2 * 15);
-    expect(work('gone', replan)).toEqual(['a done, b done', 'c gone', 'd done', 'e done']); expect(run('gone', replan)).toMatchObject({ done: true, wasted: ['a'] }); expect(work('needs', replan)).toEqual(['a done, b done', 'c needs', 'u done', 'c done', 'e done']); expect(run('needs', replan).wasted).toEqual([]);
+    expect(work('gone', replan)).toEqual(['a done, b done', 'c gone', 'd done', 'e done']); expect(run('gone', replan)).toMatchObject({ done: true, wasted: ['a'] }); expect(run('gone')).toMatchObject({ done: false, wasted: [] }); expect(work('needs', replan)).toEqual(['a done, b done', 'c needs', 'u done', 'c done', 'e done']); expect(run('needs', replan).wasted).toEqual([]);
   });
   it('says that it cannot be done when no plan is left', () => { const r = run('never', replan); expect(r).toMatchObject({ end: 'none', done: false, models: 2 }); expect(r.events.at(-1)).toMatchObject({ kind: 'model', what: 'replan', plan: undefined }); });
 });

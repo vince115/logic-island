@@ -176,6 +176,11 @@ describe('PlanExplorerView', () => {
   it('a failure, a new plan and what was done for nothing', () => {
     const c = render(<PlanExplorerView explorer={PLAN}/>).container; press('狀況', 'gone'); expect(live(c)).toContain('有一步失敗，程式停下來'); press('有一步失敗時', '重新規劃'); expect(items(c)).toEqual(['完成：do a', '完成：do b', '失敗：do c', '完成：do d', '完成：do e']); expect(rows(c)[2]).toContain('do c：失敗。「closed」'); expect(live(c)).toContain('做了卻沒有用到：「do a」。'); press('狀況', 'never'); expect(rows(c).at(-1)).toContain('重新規劃：沒有別的辦法了。');
   });
+  it('a job that the new plan does without is said so, and no longer counted', () => {
+    const c = render(<PlanExplorerView explorer={{ ...PLAN, settings: { ...PLAN.settings, fail: 'replan' }, case: 'gone', cases: PLAN.cases.map(k => k.id === 'gone' ? { ...k, trouble: [{ job: 'a', kind: 'gone', error: 'closed' }] } : k) }}/>).container;
+    fireEvent.click(button('上一步')); expect(items(c)).toContain('不用做了：do c'); expect(live(c)).toContain('清單上共 4 件'); expect(items(c)).toHaveLength(5);
+  });
+  it('one case needs no choice', () => { render(<PlanExplorerView explorer={{ ...PLAN, cases: PLAN.cases.slice(0, 1) }}/>); expect(screen.queryByRole('group', { name: '狀況' })).toBeNull(); expect(screen.getByRole('group', { name: '怎麼決定下一步' })).toBeTruthy(); });
   it('goes through it one step at a time, with the list as it is then', () => {
     const c = render(<PlanExplorerView explorer={PLAN}/>).container, start = c.innerHTML; resets(c); fireEvent.click(button('從頭看')); expect(items(c)).toEqual(['還沒做：do a', '還沒做：do b', '還沒做：do c', '還沒做：do e']); expect(live(c)).toBe('第 1 步，共 4 步。完成 0 件，清單上共 4 件。');
     fireEvent.click(button('下一步')); expect(live(c)).toContain('完成 2 件'); expect(rows(c)).toHaveLength(2); fireEvent.click(button('上一步')); expect(rows(c)).toHaveLength(1); fireEvent.click(button('全部顯示')); expect(rows(c)).toHaveLength(4); press('互不相關的步驟', '一件一件做'); expect(rows(c)).toHaveLength(5); fireEvent.click(button('恢復預設設定')); expect(c.innerHTML).toBe(start);

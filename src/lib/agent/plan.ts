@@ -42,7 +42,7 @@ function ordered(list: readonly Job[], have: Iterable<string>, more?: Heard['mor
 }
 /** The jobs that take the least time together and get from `have` to the goal. */
 export function planFor(x: PlanData, have: Iterable<string>, { gone, more }: Heard = {}): Job[] | undefined {
-  const there = [...have], open = x.jobs.filter(j => !gone?.has(j.id) && !there.includes(j.gives)); let best: Job[] | undefined, cost = Infinity;
+  const there = [...have], open = x.jobs.filter(j => !gone?.has(j.id)); let best: Job[] | undefined, cost = Infinity;
   for (let set = 1; set < 1 << open.length; set++) {
     const list = open.filter((_, i) => set >> i & 1), seconds = list.reduce((n, j) => n + j.seconds, 0);
     if (seconds >= cost || !list.some(j => j.gives === x.goal)) continue;

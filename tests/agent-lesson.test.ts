@@ -134,7 +134,7 @@ describe('AG-4: several jobs, planned', () => {
   const own: AgentExercise = { ...words, id: 'x10', kind: 'design', task: { of: 'schedule', data: PLAN, batches: 4, seconds: 60 }, answer: { a: '1', b: '1', c: '2', d: '0', e: '3', u: '0', x: '0' }, mistakes: [{ answer: { a: '1', b: '1', c: '1', d: '0', e: '2', u: '0', x: '0' }, why: 'too early' }] };
   it('tries a schedule out: any that works passes', () => {
     expect(agentContentProblems({ ...c, exercises: [own] })).toEqual([]); const say = (v: Record<string, string>) => checkAgentAnswer(own, { ...(own as { answer: Record<string, string> }).answer, ...v }).messages;
-    expect(say({ b: '2' })).toEqual([]); expect(say({ b: '4', e: '4' })).toEqual(['「do e」開始時，還沒有B。', '最後沒有得到E。', '一共要 70 秒，超過 60 秒。'].filter(m => !m.includes('70'))); expect(say({ c: '3', b: '2', e: '4' })).toEqual(['一共要 70 秒，超過 60 秒。']); expect(say({ x: '1' })).toEqual(['「do x」的結果沒有人用到。']); expect(say({ x: '' })).toEqual(['還沒有決定「do x」要排在哪裡。']);
+    expect(say({ b: '2' })).toEqual([]); expect(say({ b: '4', e: '4' })).toEqual(['「do e」開始時，還沒有B。', '最後沒有得到E。', '一共要 70 秒，超過 60 秒。'].filter(m => !m.includes('70'))); expect(say({ c: '3', b: '2', e: '4' })).toEqual(['一共要 70 秒，超過 60 秒。']); expect(say({ x: '1' })).toEqual(['「do x」的結果沒有人用到。']); expect(say({ e: '1' })[0]).toBe('「do e」開始時，還沒有B、C。'); expect(say({ x: '' })).toEqual(['還沒有決定「do x」要排在哪裡。']);
   });
   const way: AgentExercise = { ...words, id: 'x11', kind: 'design', task: { of: 'plan', data: PLAN, done: ['smooth', 'busy', 'gone', 'needs'], tokens: 3500, seconds: 600 }, answer: { way: 'replan', together: 'yes' }, mistakes: [{ answer: { way: 'retry', together: 'yes' }, why: 'tried the same' }] };
   it('tries a way of planning out on every case', () => {
