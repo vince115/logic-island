@@ -291,7 +291,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### TERMINAL-PREFETCH：側欄的課等終端機好了才先取
 
 - 負責 Session：SA 線（side session）；由 coordinator 合併。
-- 分支與 worktree：`perf/terminal-prefetch`，從 main `faa8168c`（458 堂）開始，worktree `part-failure`。課數 **＋0**，沒有改任何課程內容。
+- 分支與 worktree：`perf/terminal-prefetch`，2026-12-16 同步 main `e59d6d77`（459 堂），worktree `part-failure`。課數 **＋0**，沒有改任何課程內容。
 - 共用檔案：`site-sidebar.tsx`（課程連結的 `prefetch`）、`terminal-lazy.tsx`。新增 `src/components/nav/links-wait.ts`。
 - 其他工作線要注意：其他很大的部分也要側欄等它時，在那個部分的位置呼叫 `useLinksWait()`，好了或失敗時呼叫 `linksMayGo()`。目前只分「等」與「不等」一種狀態；有第二個這樣的部分之前，要先把兩個檔案的狀態分開。
 - 下一步：安靜的時段量慢速網路的時間，任何一項比 main 慢就先告訴 coordinator，再開 PR。
