@@ -3,8 +3,9 @@ import { clockOf } from './processes';
 import { fingerprintOf, readPublicKey } from './ssh';
 import type { ShellProfile } from './shell';
 import { firstBoot, reboot } from './egret-boot';
+import { isPrivate, nextPublic, placeVm, subnetOf } from './egret-network';
 import {
-  DEFAULT_DISK, diskId, findVm, imageOf, KEY_NAME, label, MAX_DISK, MAX_VMS, MIN_DISK, NAME, privateIpOf, publicIpOf, staticIpOf, typeOf, vmId,
+  DEFAULT_DISK, diskId, findVm, imageOf, KEY_NAME, label, MAX_DISK, MAX_VMS, MIN_DISK, NAME, privateIpOf, staticIpOf, typeOf, vmId,
   type CloudDisk, type CloudKey, type CloudState, type CloudVm,
 } from './egret-model';
 
@@ -35,7 +36,7 @@ export function diskFiles(s: FsState, v: CloudVm): ReadonlyMap<string, FsNode> |
 }
 function addHost(s: FsState, v: CloudVm, address: string, machine: FsState): FsState {
   const net = s.net ?? { address: '10.0.0.10', seed: 'cloud', hosts: [], connections: 0 };
-  return { ...s, net: { ...net, hosts: [...net.hosts, { host: v.name, address, aliases: [], passwords: [], state: machine, subnetOnly: true }] } };
+  return { ...s, net: { ...net, hosts: [...net.hosts, { host: v.name, address, aliases: [], passwords: [], state: machine, subnetOnly: true, ...v.subnet ? { vm: v.id } : {} }] } };
 }
 function removeHost(s: FsState, v: CloudVm): { state: FsState; machine?: FsState } {
   const at = hostAt(s, v);
@@ -45,13 +46,6 @@ function removeHost(s: FsState, v: CloudVm): { state: FsState; machine?: FsState
 function moveHost(s: FsState, v: CloudVm, address: string): FsState {
   const at = hostAt(s, v);
   return at < 0 ? s : { ...s, net: { ...s.net!, hosts: s.net!.hosts.map((h, i) => i === at ? { ...h, address } : h) } };
-}
-/** The next public IP of the pool that nothing uses (a VM's old address is never handed straight back). */
-function nextPublic(s: FsState, c: CloudState): { c: CloudState; ip: string } {
-  const used = new Set([...c.vms.map(v => v.publicIp), ...(s.net?.hosts ?? []).map(h => h.address)]);
-  let n = c.counters.publicIp, ip: string;
-  do ip = publicIpOf(++n); while (used.has(ip) && n < c.counters.publicIp + 241);
-  return { c: { ...c, counters: { ...c.counters, publicIp: n } }, ip };
 }
 function vmOf(s: FsState, ref: string): { c: CloudState; v: CloudVm } | { error: string } {
   const c = s.cloud;
@@ -64,6 +58,8 @@ export interface VmSpec {
   name: string; image: string; type: string; key?: string; userData?: string; diskSize?: number; keepDisk?: boolean; tags?: readonly (readonly [string, string])[];
   /** Files on the disk before the first boot (lesson data only). */
   files?: readonly (readonly [string, FsNode])[];
+  /** E44: the subnet it goes into (none: the account's own 10.0.1.0/24) and its security groups, by id. */
+  subnet?: string; groups?: readonly string[];
 }
 /** Creates a VM and boots it: a new id, private IP, public IP and root disk; the key pair in authorized_keys; the user data run once. */
 export function createVm(s: FsState, spec: VmSpec, profile: ShellProfile): Op<{ vm: CloudVm }> {
@@ -79,16 +75,19 @@ export function createVm(s: FsState, spec: VmSpec, profile: ShellProfile): Op<{ 
   const size = spec.diskSize ?? DEFAULT_DISK;
   if (!Number.isInteger(size) || size < MIN_DISK || size > MAX_DISK) return { error: `the disk size is a whole number of GB from ${MIN_DISK} to ${MAX_DISK}` };
   if (c0.counters.vm >= MAX_VMS) return { error: 'the subnet 10.0.1.0/24 has no free private IP' };
-  const n = c0.counters.vm + 1, d = c0.counters.disk + 1, { c: c1, ip } = nextPublic(s, c0), t = now(s);
+  const place = spec.subnet !== undefined ? placeVm(c0, spec.subnet, spec.groups ?? []) : spec.groups?.length ? { error: 'a VM with security groups needs a subnet' } : undefined;
+  if (place && 'error' in place) return place;
+  const n = c0.counters.vm + 1, d = c0.counters.disk + 1, { c: c1, ip } = place?.open === false ? { c: place.c, ip: undefined } : nextPublic(s, place?.c ?? c0), t = now(s);
   const draft: CloudVm = {
-    id: vmId(n), name: spec.name, type: type.name, image: image.name, ...key ? { key: key.name } : {}, status: 'running', privateIp: privateIpOf(n), publicIp: ip,
+    id: vmId(n), name: spec.name, type: type.name, image: image.name, ...key ? { key: key.name } : {}, status: 'running', privateIp: place?.ip ?? privateIpOf(n), ...ip ? { publicIp: ip } : {},
     disk: diskId(d), launched: t, tags: [...spec.tags ?? []], console: [], hostSeed: `${c0.account}/${vmId(n)}`, events: [{ at: t, what: 'created' }],
+    ...spec.subnet !== undefined ? { subnet: spec.subnet, groups: [...spec.groups ?? []] } : {},
   };
   const c2: CloudState = { ...c1, counters: { ...c1.counters, vm: n, disk: d } };
   const boot = firstBoot(c2, draft, { image, type, ...key ? { key } : {}, ...spec.userData !== undefined ? { userData: spec.userData } : {}, size, ...spec.files ? { files: spec.files } : {} }, t, profile);
   const vm: CloudVm = { ...draft, console: boot.console, ...boot.userData ? { userData: boot.userData } : {} };
   const disk: CloudDisk = { id: draft.disk, size, vm: vm.id, keep: !!spec.keepDisk, created: t };
-  return { state: addHost(put(s, { ...c2, vms: [...c2.vms, vm], disks: [...c2.disks, disk] }), vm, ip, boot.state), vm };
+  return { state: addHost(put(s, { ...c2, vms: [...c2.vms, vm], disks: [...c2.disks, disk] }), vm, ip ?? '', boot.state), vm };
 }
 
 /** Stops a running VM: its machine is kept with the disk, the ephemeral public IP goes back to the pool (a static IP stays attached). */
@@ -109,12 +108,12 @@ export function startVm(s: FsState, ref: string): Op<{ vm: CloudVm }> {
   if ('error' in f) return f;
   const { c: c0, v } = f;
   if (v.status !== 'stopped' || !v.saved) return { error: `${label(v)} is ${v.status}` };
-  const fresh = v.staticIp ? { c: c0, ip: v.staticIp } : nextPublic(s, c0), size = c0.disks.find(d => d.id === v.disk)?.size ?? 20;
+  const fresh = v.staticIp || isPrivate(c0, v) ? { c: c0, ip: v.staticIp } : nextPublic(s, c0), size = c0.disks.find(d => d.id === v.disk)?.size ?? 20;
   const b = reboot(fresh.c, v, v.saved, size, now(s));
   const { saved: _s, ...rest } = v;
   void _s;
-  const vm = event({ ...rest, status: 'running', ...v.staticIp ? {} : { publicIp: fresh.ip }, console: [...v.console, ...b.console].slice(-200) }, s, 'started', fresh.ip);
-  return { state: addHost(put(s, withVm(fresh.c, vm)), vm, fresh.ip, b.state), vm };
+  const vm = event({ ...rest, status: 'running', ...v.staticIp || !fresh.ip ? {} : { publicIp: fresh.ip }, console: [...v.console, ...b.console].slice(-200) }, s, 'started', fresh.ip);
+  return { state: addHost(put(s, withVm(fresh.c, vm)), vm, fresh.ip ?? '', b.state), vm };
 }
 /** Terminates a VM (running or stopped): it is gone; its root disk is deleted unless it was created with keep, then it stays available with its files. */
 export function terminateVm(s: FsState, ref: string): Op<{ vm: CloudVm; disk: 'deleted' | 'kept'; released?: string }> {
@@ -190,6 +189,7 @@ export function attachIp(s: FsState, address: string, ref: string): Op<{ vm: Clo
   if (a.vm) { const o = c.vms.find(x => x.id === a.vm); return { error: `${address} is attached to ${o ? label(o) : a.vm}; detach it first` }; }
   if (v.status === 'terminated') return { error: `${label(v)} is terminated` };
   if (v.staticIp) return { error: `${label(v)} already has the static IP ${v.staticIp}` };
+  if (isPrivate(c, v)) return { error: `${label(v)} is in the private subnet ${subnetOf(c, v)!.name} and cannot have a public address` };
   const released = v.publicIp, { publicIp: _p, ...rest } = v;
   void _p;
   const vm: CloudVm = { ...rest, staticIp: address };

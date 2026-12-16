@@ -971,6 +971,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 其他三題的參考答案都通過，測驗 8／8，六個模擬器都在，第一個按「下一步」會前進；沒有橫向捲動、主控台訊息或失敗的請求。
 - **沒有涵蓋**：Firefox（本機打不開）、真機、安裝版 Safari（Playwright 的 WebKit 不是 Safari）、螢幕報讀器。
 
+### CLD-6（二）：終端機引擎階段 E44，網路、安全群組、負載平衡器與資料庫（2026-12-16，`cld/6b-network`，從 main `76cd7b93` 開始，同步 `2908a92c`，453 堂，+0）
+
+- **範圍**：新的 `tf-network` 設定檔（接在 `tf-state` 之後），虛構的 provider 多了六種資源：`egret_network`、`egret_subnet`、`egret_security_group`、`egret_ingress_rule`、`egret_load_balancer`、`egret_database`，`egret_vm` 多了 `subnet` 與 `security_groups`；練習檢查 `cloud-reach` 判斷誰連得到誰；`egret sg list` 與 `egret db list` 只能看。`CLOUD_STAGES_BUILT` 加入 `E44`，CLD15 可以開始登錄。沒有課程，課數不變。規格與沒有模擬的事：[CLD0_E44_NETWORK](../curriculum/CLD0_E44_NETWORK.md)。
+- **一條規則、一個函式**：`cloud-reach`、`ssh`、`curl`、`nc`、`ping`、`traceroute` 與 `mtr` 都問 `egret-reach.ts` 的同一個函式。CLD04 的 13 個封包（連入應用主機 7 個、連入資料庫 6 個）用兩邊各算一次，結論逐一相同。
+- **先失敗的測試**：帳號、連線判斷、指令、Terraform 與練習檢查都先看到測試失敗，再寫程式。新增 5 個測試檔 119 項，另外更新 4 個列出全部設定檔或階段的既有測試。規格 §6 的 7 個反例都不通過，訊息說出是哪一個來源、哪一條規則；來源寫群組或寫子網路範圍、規則拆成兩半等寫法都通過。CLD15 第 2 關形式的一題練習有 5 個典型錯誤、一個變體與重設。
+- **測試抓得到真正的錯誤**：逐一放進 82 個錯誤。第一次有 18 個沒有被發現：17 個是少了測試，已經補上；1 個是沒有作用的排序，已經刪掉。補測試時發現一個真正的錯誤並修正：兩個網路用同一段位址時，第二個網路的主機拿不到自己的第一個位址。修正之後，放進的 82 個錯誤全部會讓測試失敗。
+- **既有課程不變**：74 堂終端機課的範例，以及每一題的起始狀態、參考解答與錯誤做法，共 8,220 個指令，在 main 與這個版本的引擎上重播，輸出與檢查結果逐位元組相同（5,927,636 bytes）。
+- **完整檢查**（同步 `3bc0b376` 之後的版本；之後再併入 #289，沒有重疊的檔案）：TypeScript 0 錯誤；ESLint 0 錯誤、12 個既有的警告；完整 Vitest（JDK）400 個檔案、11,620 項通過，526 項略過（需要 numpy／PyTorch、私有題庫或瀏覽器的測試，由 CI 的工作執行）；旗標建置與 release preflight、預設建置都通過；洩漏掃描乾淨。
+- **瀏覽器**（Playwright 的 Chromium、WebKit 桌面與手機、Firefox 桌面）：CLD11 的整頁（每一題只用鍵盤從錯誤做到正確、長輸出、重設、測驗）、`terminal-files`、`press-kept`、`exercise-hydration`、`large-text`、`phone-controls`。四種全部通過。Firefox 有 1 項失敗，**不是這次造成的**：`press-kept`「終端機實驗頁下面的課程連結」按住時位移 1.25 px，上限是 1 px；同一項在 main `76cd7b93` 與這個版本各跑 10 次，都是 7 次失敗、數字相同。CI 不跑 Firefox。已轉給負責 PRESS-KEPT 的工作線，這裡不改。
+- **大小**：終端機引擎的檔案從 1,701,587 增加到 1,727,769 bytes（＋26.2 KB；gzip 588,719 → 598,002，＋9.3 KB、1.6%）。每一頁的初始 JavaScript 和 main 相差 0 或 8 bytes（`lessons.ts` 裡多了一個階段的名稱）。
+- **模組的載入順序**：新檔案和 `shell.ts` 互相匯入，`terminal-e42.test.ts` 逐一以每個新檔案為起點載入，都可以。另有 9 個較早的引擎檔案（例如 `kube-dns`、`openssl`）單獨先載入會出錯，main 也一樣；頁面都從 `lesson.ts` 進入，不受影響，沒有修改。
+- **沒有涵蓋**：還沒有課程使用這個設定檔，所以新資源的畫面（長的計畫、320／375／390 px、200% 文字、鍵盤操作）等 CLD15 有頁面時再檢查。沒有和真實的 `terraform` 執行檔或真實的雲端比對；集合在計畫裡的印法依 Terraform v1.17.3 的原始碼，「恰好一個」的錯誤文字依 terraform-plugin-framework-validators 的原始碼。Playwright 的 WebKit 不等於 iPhone 的 Safari，未在實機驗證。
+
 ### CLD-6（一）：CLD14 備份與災難復原（2026-12-16，批次 136，`cld/6a-recovery`，從 main `72547156` 開始，448 → 449）
 
 - **內容**：CLD14（`architecture-diagram`，進階，55 分，5 個練習、8 題）：由業務訂 RPO 與 RTO；每種故障帶走哪些副本；從故障到恢復服務的每一步；跨區域的副本到達之前都不算；從六個方案選出達標又最便宜的一個；還原演練。

@@ -72,3 +72,14 @@ export const EGRET_HELP: Readonly<Record<string, readonly string[]>> = {
   'egret ip release': ['用法：egret ip release IP', '把沒有綁定的固定 IP 還給白鷺雲，不再收費。'],
   'egret billing': ['用法：egret billing', '依帳號目前的資源估算費用：執行中的虛擬機依機型每小時收費，停止的不收；每個磁碟依大小每月收費（不論虛擬機有沒有在執行）；沒有綁在執行中虛擬機上的固定 IP 每小時收費。一個月以 730 小時計。'],
 };
+
+/** E44 (docs/curriculum/CLD0_E44_NETWORK.md §5): the pages of an account with networks; terraform creates them, egret only shows them. */
+const ONLY_TERRAFORM = '網路、安全群組、負載平衡器與資料庫在模擬環境裡只能用 terraform 建立、修改與刪除。';
+const SG_LIST = ['用法：egret sg list', '先列出安全群組：所在的網路，以及目前掛著它的主機、負載平衡器與資料庫。再列出每一條連入規則：放行哪一個埠，來源是位址範圍或另一個安全群組。沒有規則放行的連線一律拒絕。', ONLY_TERRAFORM];
+const DB_LIST = ['用法：egret db list', '列出資料庫：機型、所在的可用區（multi_zone 的有兩個）、磁碟有沒有加密、備份保留幾天，以及建立的時間。剛建立的資料庫是空的。', ONLY_TERRAFORM];
+export const NETWORK_HELP: typeof EGRET_HELP = {
+  ...EGRET_HELP,
+  egret: EGRET_HELP.egret.flatMap(line => line.startsWith('  billing') ? ['  sg                       安全群組：list', '  db                       資料庫：list', line] : [line]),
+  'egret sg': SG_LIST, 'egret sg list': SG_LIST, 'egret db': DB_LIST, 'egret db list': DB_LIST,
+  'egret billing': [...EGRET_HELP['egret billing'], '負載平衡器每小時收費；資料庫依機型每小時收費，multi_zone 有兩份，費用是兩倍。'],
+};

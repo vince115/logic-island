@@ -42,7 +42,7 @@ const changes = (a: readonly string[], b: readonly string[]): ['noop' | 'create'
 };
 
 /** One "name = value" of a plan: what it was and what it becomes (null: nothing), indented by some spaces plus the symbol's column. */
-function entry(indent: number, label: string, before: Value, after: Value, o: { tail?: string; all?: boolean; bare?: boolean; hide?: boolean; remarked?: boolean } = {}): string[] {
+function entry(indent: number, label: string, before: Value, after: Value, o: { tail?: string; all?: boolean; bare?: boolean; hide?: boolean; remarked?: boolean; set?: boolean } = {}): string[] {
   const action: Action = same(before, after) ? o.remarked ? 'update' : 'noop' : before === null ? 'create' : after === null ? 'delete' : 'update', pad = ' '.repeat(indent);
   const head = `${pad}${SYMBOL[action]}${label}`, tail = o.tail ?? '', end = action === 'delete' && !o.bare ? ' -> null' : '', some = after ?? before;
   const inner = (what: 'noop' | 'create' | 'delete', v: string) => `${pad}    ${SYMBOL[what]}${v}`;
@@ -53,8 +53,13 @@ function entry(indent: number, label: string, before: Value, after: Value, o: { 
     const shown = keys.filter(k => action !== 'update' || o.all || !same(a[k] ?? null, b[k] ?? null)), hidden = keys.length - shown.length;
     return [`${head}{${tail}`, ...shown.flatMap(k => entry(indent + 4, `${quote(k).padEnd(width)} = `, a[k] ?? null, b[k] ?? null, { bare: action === 'delete' })), ...hidden ? [inner('noop', `# (${hidden} unchanged element${hidden > 1 ? 's' : ''} hidden)`)] : [], `${pad}    }${end}`];
   }
+  if (o.set && before !== null && isList(before) && before.length && isUnknown(after)) return [`${head}[`, ...before.map(v => inner('delete', `${simple(v)},`)), `${pad}    ] -> (known after apply)${tail}`]; // renderers/unknown.go
   if (isList(some) && (before === null || isList(before))) {
     if (!some.length) return [`${head}[]${end}${tail}`];
+    if (o.set && action === 'update') { // E44, renderers/set.go: what goes, what comes, and how many stay
+      const a = before ?? [], b = (after ?? []) as Value[], gone = a.filter(x => !b.includes(x)), stay = a.length - gone.length;
+      return [`${head}[${tail}`, ...gone.map(v => inner('delete', `${simple(v)},`)), ...b.filter(x => !a.includes(x)).map(v => inner('create', `${simple(v)},`)), ...stay ? [inner('noop', `# (${stay} unchanged element${stay > 1 ? 's' : ''} hidden)`)] : [], `${pad}    ]`];
+    }
     return [`${head}[${tail}`, ...changes((before ?? []).map(simple), ((after ?? []) as Value[]).map(simple)).map(([w, v]) => inner(w, `${v},`)), `${pad}    ]${end}`];
   }
   if ([before, after].some(v => typeof v === 'string' && v.includes('\n')) && !isUnknown(after)) {
@@ -77,7 +82,7 @@ function block(x: { type: string; name: string }, action: Action, before: Attrs 
     const a = value(before, k), b = only && !only.includes(k) ? a : value(after, k);
     const was = secrets.before.includes(k), is = secrets.after.includes(k), remarked = was !== is && a !== null && b !== null;
     if (same(a, b) && !remarked && !ALWAYS.includes(k)) hidden++;
-    else out.push(...remarked ? remark(was, same(a, b)) : [], ...entry(4, `${k.padEnd(width)} = `, a, b, { all: ALWAYS.includes(k), hide: was || is, remarked, ...forced.includes(k) ? { tail: ' # forces replacement' } : {} }));
+    else out.push(...remarked ? remark(was, same(a, b)) : [], ...entry(4, `${k.padEnd(width)} = `, a, b, { all: ALWAYS.includes(k), hide: was || is, remarked, set: true, ...forced.includes(k) ? { tail: ' # forces replacement' } : {} }));
   }
   return [...out, ...hidden ? [`        # (${hidden} unchanged attribute${hidden > 1 ? 's' : ''} hidden)`] : [], '    }'];
 }

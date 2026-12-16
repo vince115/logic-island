@@ -732,7 +732,7 @@ export function opsFromBlueprint(lessonId: string, summary: string, minutes: num
  * failover simulations). The virtual machine and Terraform lessons need terminal engine stages of their own:
  * E41 cloud (a made-up provider's CLI over a simulated account), E42 terraform (an HCL subset with init, plan, apply and
  * destroy against it) and E43 tf-state (remote state, locking, modules, import); CLD14 uses the restore simulation's
- * recovery time and choice of a plan (RTO); the capstone CLD15 needs E44 tf-network (networks, security groups, a database). A lesson whose stages are not in CLOUD_STAGES_BUILT, or a lesson without a row, is refused.
+ * recovery time and choice of a plan (RTO); the capstone CLD15 uses E44 tf-network (networks, security groups, a load balancer, a database). A lesson whose stages are not in CLOUD_STAGES_BUILT, or a lesson without a row, is refused.
  */
 type CloudShape = { blueprint: string; activity: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const board = (blueprint: string, stages: string[], activity: LessonActivity = 'case-analysis'): CloudShape =>
@@ -756,8 +756,8 @@ export const CLD_SHAPES: Readonly<Record<string, CloudShape>> = {
   CLD14: { blueprint: 'decision-simulation', activity: 'architecture-diagram', capabilities: ['architecture-diagram'], visualization: 'none', stages: ['RTO'] },
   CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43', 'E44'] },
 };
-/** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: E41 (CLD-2), E42 (CLD-4), E43 (CLD-5) and the restore simulation's recovery time and choice of a plan (RTO, CLD-6). */
-export const CLOUD_STAGES_BUILT: readonly string[] = ['E41', 'E42', 'E43', 'RTO'];
+/** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: E41 (CLD-2), E42 (CLD-4), E43 (CLD-5), E44 (CLD-6) and the restore simulation's recovery time and choice of a plan (RTO, CLD-6). */
+export const CLOUD_STAGES_BUILT: readonly string[] = ['E41', 'E42', 'E43', 'E44', 'RTO'];
 const CLOUD_STAGE = /^(E4[1-4]|RTO)$/;
 export function cloudFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
