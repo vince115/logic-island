@@ -146,7 +146,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'devops-cicd').map(l => l.lessonId)).toEqual(ids('CICD', CICD_DONE));
     expect(ML_DONE).toBe(25); // ML-1: ML01–ML04; ML-2: ML05–ML07; ML-3: ML08–ML10; ML-4: ML11–ML13; ML-4b: ML14; ML-4c: ML15; ML-5a: ML16; ML-5b: ML17; ML-5c: ML18; ML-6a: ML19; ML-6b: ML20; ML-6c: ML21; ML-6d: ML22; ML-7a: ML23; ML-7b: ML24; ML-7c: ML25, the whole island
     expect(lessons.filter(l => l.islandId === 'machine-learning').map(l => l.lessonId)).toEqual(ids('ML', ML_DONE));
-    expect(DL_DONE).toBe(24); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10; DL-4b: DL11, DL12; DL-5a: DL13, DL14; DL-5b: DL15, DL16; DL-5c: DL17, DL18; DL-6a: DL19, DL20; DL-6b: DL21, DL22; DL-6c: DL23, DL24
+    expect(DL_DONE).toBe(25); // DL-1: DL01–DL03; DL-2: DL04–DL07; DL-3: DL08; DL-4a: DL09, DL10; DL-4b: DL11, DL12; DL-5a: DL13, DL14; DL-5b: DL15, DL16; DL-5c: DL17, DL18; DL-6a: DL19, DL20; DL-6b: DL21, DL22; DL-6c: DL23, DL24; DL-6d: DL25, the whole island
     expect(lessons.filter(l => l.islandId === 'deep-learning').map(l => l.lessonId)).toEqual(ids('DL', DL_DONE));
     expect(OPS_DONE).toBe(7); // OPS-1: OPS01–OPS04; OPS-2: OPS05; OPS-3: OPS06; OPS-4: OPS07
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
@@ -336,16 +336,18 @@ describe('curriculum (E.1)', () => {
     for (const l of lessons.filter(l => l.islandId === 'deep-learning' && !(l.lessonId in DL_PROGRAMS_ONLY))) {
       const shape = DL_SHAPES[l.lessonId];
       expect([l.capabilities, l.activity, blueprint.get(l.lessonId), l.supportedLanguages, l.pythonEnvironment, !!curriculum.contents[l.lessonId]?.ml], l.lessonId)
-        .toEqual([[...shape.python ? ['python-code'] : [], 'ml-explorer'], shape.activity, shape.blueprint ?? shape.activity, shape.python ? ['Python'] : [], shape.python || undefined, true]);
+        .toEqual([[...shape.python ? ['python-code'] : [], 'ml-explorer', ...l.lessonId === 'DL25' ? ['visualization'] : []], shape.activity, shape.blueprint ?? shape.activity, shape.python ? ['Python'] : [], shape.python || undefined, true]);
       // DL22's and DL23's blueprints say analysis; their objectives (the one-batch test, hooks, comparing runs; gradients by the input, Grad-CAM) are programs too, so they have both (DL6B §1, DL6C §1).
       if (['DL22', 'DL23'].includes(l.lessonId)) expect([shape.python, exerciseType.get(l.lessonId)]).toEqual(['deep', 'analysis']);
       else expect(!!shape.python, l.lessonId).toBe(exerciseType.get(l.lessonId) === 'code-python');
     }
     expect(lessons.filter(l => hasCapability(l, 'ml-explorer')).map(l => l.lessonId)).toEqual([...ids('ML', ML_DONE), ...ids('DL', DL_DONE).filter(id => !(id in DL_PROGRAMS_ONLY)), ...Object.keys(GEN_SHAPES)]);
-    // ML-7c: the capstone alone has stages, six of them, each naming lessons of the island.
-    const staged = lessons.filter(l => l.islandId === 'machine-learning' && hasCapability(l, 'visualization')), stages = curriculum.contents.ML25?.visualization;
-    expect(staged.map(l => [l.lessonId, l.visualizationType])).toEqual([['ML25', 'challenge-stages']]);
-    expect(stages?.kind === 'challenge-stages' && stages.stages.map(s => s.concepts.every(c => /^ML\d\d$/.test(c)))).toEqual(Array(6).fill(true));
+    // ML-7c, DL-6d: each island's capstone alone has stages, six of them, each naming lessons of the island.
+    for (const [islandId, id] of [['machine-learning', 'ML25'], ['deep-learning', 'DL25']] as const) {
+      const staged = lessons.filter(l => l.islandId === islandId && hasCapability(l, 'visualization')), stages = curriculum.contents[id]?.visualization;
+      expect(staged.map(l => [l.lessonId, l.visualizationType])).toEqual([[id, 'challenge-stages']]);
+      expect(stages?.kind === 'challenge-stages' && stages.stages.map(s => s.concepts.every(c => new RegExp(`^${id.slice(0, 2)}\\d\\d$`).test(c) && c !== id))).toEqual(Array(6).fill(true));
+    }
     // CN-1: network lessons are taught with network-protocol scenes; the blueprint's protocol-sequence is the
     // network-sequence activity there (protocol-sequence keeps meaning the database lessons' SQL round trips). CN-3: the
     // lessons whose outcome is code (CN11 sockets, CN14 a REST client) are program lessons instead (checked below).

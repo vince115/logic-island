@@ -55,6 +55,17 @@ describe('the installed deep environment', () => {
   }, PROGRAM_MS);
 });
 
+describe('how far a choice a lesson prints is from another', () => {
+  deep('DL25 dl25-e-choose: the cost of each of its nine settings, in the log, on both processors', async () => {
+    const { code } = environmentPrograms('deep').find(p => p.at === 'DL25 dl25-e-choose')!;
+    for (const [where, fork] of [['this processor', here()], ['the other', other()]] as const) {
+      const costs = JSON.parse((await fork.run(`${code}\nimport json\nprint(json.dumps({" ".join(map(str, k)): v for k, v in tried.items()}))`)).trimEnd().split('\n').at(-1)!) as Record<string, number>;
+      console.log(`dl25-e-choose, ${where}: ${JSON.stringify(costs)}`);
+      expect(Object.keys(costs)).toHaveLength(9);
+    }
+  }, 60_000);
+});
+
 describe('tensors', () => {
   deep('broadcast, multiply and reduce exactly as by hand and as NumPy does', async () => {
     expect(await run(`import numpy as np

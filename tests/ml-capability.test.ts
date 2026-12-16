@@ -183,10 +183,12 @@ describe('the ml-explorer capability in the curriculum schema', () => {
     expect(swap({ ...python, activity: 'challenge-stages', capabilities: ['python-code', 'visualization'] })).toMatch(/A14: python-code stands alone/);
     expect(swap({ ...python, activity: 'challenge-stages', capabilities: ['python-code', 'ml-explorer', 'visualization', 'llm-explorer'] })).toMatch(/A14: python-code stands alone[\s\S]*A14: ml-explorer is combined with python-code only/);
     expect(swap({ ...python, activity: 'challenge-stages', capabilities: ['python-code', 'ml-explorer'] })).toMatch(/A14: an ml-explorer lesson names one of/);
-    // The capstone's own content: its explorers of four kinds, and its stages, which it must have.
-    const capstone = lessons.find(l => l.lessonId === 'ML25')!, content = curriculum.contents.ML25!;
-    expect(validateContent(capstone, content, curriculum.visualizations)).toEqual([]);
-    expect(validateContent(capstone, { ...content, visualization: undefined }, curriculum.visualizations).join('\n')).toMatch(/visualization/);
+    // The capstones' own content: their explorers of several kinds, and their stages, which they must have.
+    for (const id of ['ML25', 'DL25'] as const) {
+      const capstone = lessons.find(l => l.lessonId === id)!, content = curriculum.contents[id]!;
+      expect(validateContent(capstone, content, curriculum.visualizations), id).toEqual([]);
+      expect(validateContent(capstone, { ...content, visualization: undefined }, curriculum.visualizations).join('\n'), id).toMatch(/visualization/);
+    }
   });
 });
 
