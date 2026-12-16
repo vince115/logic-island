@@ -1194,9 +1194,13 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 提醒原本說「上線規則」擋不住 w9，其實擋不住的只有召回率的下限，「至少多 1 個百分點」還是會擋。提醒與解說都改成說下限，並寫出 w9 這次沒有上線的原因。
   - 測驗第 7 題加長的選項變得也說得通，改回原來的說法；第 6、8 題的正解又變成最長的一個，改短。
 - **單元測試**：校對修正之前，整套 10,194 項通過、996 項依條件略過、1 項失敗（`python-capability` 的課程名單，已更新）。修正之後跑了相關的檔案，包括 `curriculum-code` 與全部 DevOps 測試；整套由 PR 的 CI 執行。
-- **瀏覽器**（靜態輸出，本機，1 個工作行程）：BROWSER_RESULTS
+- **瀏覽器**（靜態輸出，本機，1 個工作行程）：
+  - `e2e/retraining.spec.ts`（換觸發條件、只用鍵盤填設計題與表格、看得到要填的格子）與這座島的清單：Chromium 與 WebKit、桌機與模擬手機，28 項全部通過（`da32924c`，兩輪校對都修完之後）。`terminal-files` 的 OPS12 4 項通過（`95fffd32`）。
+  - 整份 `lesson-lists`、`terminal-files`、`curriculum`、`navigation`，同樣四種（`3318edf6`，校對修正之前）：997 項通過、6 項略過、5 項失敗。其中 4 項是 WebKit 既有的差異（D05 與 A11／A12 的方向鍵，見 KNOWN_ISSUES）。
+  - 另外 1 項是桌機 WebKit 的「所有完整教材（第 181 堂起）」，出現一次 `ChunkLoadError`（載入一個共用檔案失敗）。檔案存在，伺服器也回 200；單獨重跑 9 次都通過。**原因沒有查明**，當時同一台電腦上還有整套單元測試在跑。
+  - 這一課在 Chromium 與 WebKit 的寬 1280、390、320 px 與 320 px 加文字 200%：沒有左右捲動、錯誤訊息與露出的標記（`95fffd32`）。
 - **JavaScript 大小**（和 `21553a4c`，也就是 OPS11 那一版的靜態輸出比較，gzip）：原有的 492 頁都沒有多載入檔案，CSS 不變；一般課程頁多 135 bytes，OPS11 多 511 bytes，OPS08 多 267 bytes。新的一頁載入 314 kB。只給 OPS12 的兩個檔案是 14.4 kB（時間線）與 12.6 kB（設計題），合計 27.0 kB。
-- **沒有涵蓋**：分支的完整 E2E（`next start`）由 coordinator 啟動；慢速網路下第一次使用的時間沒有量；沒有真機，WebKit 不是安裝版 Safari。
+- **沒有涵蓋**：分支的完整 E2E（`next start`）由 coordinator 啟動；慢速網路下第一次使用的時間沒有量；Firefox 沒有執行（在這個工作階段啟動失敗：Could not find profile folder）；沒有真機，WebKit 不是安裝版 Safari。
 
 ### OPS-8：OPS11 AI 系統的 CI／CD（2026-12-16，批次 147，`ops/11-ai-cicd`，同步 main `0bea53ae`，464 → 465）
 
