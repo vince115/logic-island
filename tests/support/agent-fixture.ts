@@ -101,8 +101,8 @@ export const OUTPUT: OutputExplorer = {
 };
 
 /** A lesson of the blueprint as it will be registered, for the facts tests of one that is not yet. */
-export function planned(lessonId: 'AG01' | 'AG02', activity: LessonMeta['activity']): LessonMeta {
+export function planned(lessonId: 'AG01' | 'AG02' | 'AG03' | 'AG04', activity: LessonMeta['activity'], python = false): LessonMeta {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId)!;
   return { lessonId, islandId: 'ai-agents', slug: b.slug, title: b.title, summary: 's', learningObjectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as LessonMeta['difficulty'], estimatedMinutes: 45,
-    prerequisites: [], apcsRelevance: ['none'], supportedLanguages: [], visualizationType: 'none', lessonStatus: 'complete', version: '1.0.0', capabilities: ['agent-explorer'], activity };
+    prerequisites: [], apcsRelevance: ['none'], supportedLanguages: python ? ['Python'] : [], visualizationType: 'none', lessonStatus: 'complete', version: '1.0.0', capabilities: python ? ['python-code', 'agent-explorer'] : ['agent-explorer'], activity };
 }
