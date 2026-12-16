@@ -1831,6 +1831,16 @@
       "commit": "40be1408",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-6d 一節。",
       "notes": "DL-6d：深度學習島發布 DL25 深度學習島綜合專題（90 分，進階，活動 challenge-stages；六個關卡、4 個既有的探索器、5 個 PyTorch 範例、3 題程式練習、4 個互動練習、7 題），新單元「專題：從問題到模型卡」，深度學習島 25 堂全部完成。沒有新引擎（DL6D_CAPSTONE.md）。dl-python 從兩組分成三組。"
+    },
+    {
+      "id": 144,
+      "date": "2026-12-16",
+      "lessons": [
+        "CLD15"
+      ],
+      "commit": "5232dfad",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-6（三）一節。",
+      "notes": "CLD-6（三）：CLD15 雲端基礎設施島綜合專題（terminal、architecture-diagram 與 visualization，90 分，進階：二手書寄售平台 consign 從八條需求做到可以重建的架構，六關；6 個終端機練習、1 題選方案，8 題），新單元「綜合專題」。雲端基礎設施島 15 堂全部完成，系統與雲端工程群島 89／89。沒有新引擎（用 E41–E44 與 CLD14 的復原方案）。"
     }
   ]
 }
