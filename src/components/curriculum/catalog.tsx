@@ -10,7 +10,7 @@ import { DIFFICULTIES } from '@/content/curriculum/schema';
 import { catalogCounts, lessonsOfIsland, unopenedCount } from '@/content/world/catalog';
 import { getIsland, orderedRegions, regionCountZh } from '@/content/world';
 import { PlannedIslandsOf, PlannedRegion, REGION_ACCENT, RegionExams, RegionStrip } from './region-overview';
-import { AccordionControls, CatalogAnchors } from './catalog-accordion';
+import { AccordionControls, CatalogAnchors, OpenEarly } from './catalog-accordion';
 import { IslandProgress, ProgressBadge } from './progress';
 import styles from './curriculum.module.css';
 import overview from './catalog-overview.module.css';
@@ -68,6 +68,7 @@ export function CurriculumCatalog() {
     <IslandProgress name="全部課程" lessonIds={lessons.filter(l => l.lessonStatus === 'complete').map(l => l.lessonId)} unopened={unopenedCount()} completeText={`${counts.total} 堂課全部完成！`}/>
     {/* AIF-1 (2026-11-22): the open islands are listed under their own region (程式與資訊群島, then AI 人工智慧群島), each
         region followed by its planned islands; a region with no open island is all outline. */}
+    <OpenEarly/>
     {openRegions.map((region, n) => { const open = islands.filter(i => getIsland(i.id)?.regionId === region.id);
       return <section key={region.id} id={`region-${region.id}`} className={n ? overview.regionSection : overview.openRegion} style={n ? { '--island-accent': REGION_ACCENT[region.id] } as CSSProperties : undefined} aria-labelledby={`region-${region.id}-title`}>
       <h2 id={`region-${region.id}-title`} className={`${overview.heading} ${overview.regionHeading}`}>{region.name}<span>{region.nameEn} · 已開放的主題島</span></h2>

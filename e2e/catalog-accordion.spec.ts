@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { curriculum } from '../src/content/curriculum';
 
@@ -15,6 +17,35 @@ const top = (page: Page, id: string) => page.locator(`#island-${id}`).evaluate(h
 async function atTop(page: Page, id: string) {
   await expect.poll(() => top(page, id), { message: id }).toBeLessThanOrEqual(120);
   expect(await top(page, id), id).toBeGreaterThanOrEqual(40);
+}
+
+/** Adds up how far the page's parts are moved without the learner having done anything (Chromium's layout-shift). */
+const watchShift = (page: Page) => page.addInitScript(() => {
+  const w = window as unknown as { __shift: number }; w.__shift = 0;
+  new PerformanceObserver(list => { for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) w.__shift += e.value; }).observe({ type: 'layout-shift', buffered: true });
+});
+const shift = (page: Page) => page.evaluate(() => (window as unknown as { __shift: number }).__shift);
+
+/**
+ * The site behind a slow network: the curriculum page's HTML comes in parts, cut after each of these texts, with
+ * a wait after each part in which the browser draws what it has. Everything else comes as it is.
+ */
+async function slowly(base: string, cuts: string[]) {
+  const server = createServer(async (request, response) => {
+    const answer = await fetch(new URL(request.url!, base)), type = answer.headers.get('content-type') ?? '', body = Buffer.from(await answer.arrayBuffer());
+    response.writeHead(answer.status, { 'content-type': type });
+    if (request.url !== '/curriculum' || !type.includes('text/html')) { response.end(body); return; }
+    let from = 0;
+    for (const cut of cuts) {
+      const at = body.indexOf(cut, from) + cut.length;
+      if (at < from + cut.length) throw new Error(`沒有 ${cut}`);
+      response.write(body.subarray(from, at)); from = at;
+      await new Promise(done => setTimeout(done, 600));
+    }
+    response.end(body.subarray(from));
+  });
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+  return { origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => new Promise(done => { server.closeAllConnections(); server.close(done); }) };
 }
 
 test('課綱的課程清單預設收合，名稱、堂數、分級與進度仍看得到；滑鼠與鍵盤都能展開收合，可同時展開多座島', async ({ page }) => {
@@ -56,18 +87,35 @@ test('全部展開與全部收合：所有清單一起動，按下的按鈕留�
 
 test('網址錨點：每座島的網址直接打開它的清單並停在標題，載入時版面不跳動', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.addInitScript(() => {
-    const w = window as unknown as { __shift: number }; w.__shift = 0;
-    new PerformanceObserver(list => { for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) w.__shift += e.value; }).observe({ type: 'layout-shift', buffered: true });
-  });
+  await watchShift(page);
   for (const island of islands) {
     await page.goto('about:blank');
     await page.goto(`/curriculum#island-${island.id}`);
     await atTop(page, island.id);
     expect(await opened(page)).toEqual([island.id]);
     await expect(page.getByRole('button', { name: '全部展開' }).first()).toBeEnabled();
-    expect(await page.evaluate(() => (window as unknown as { __shift: number }).__shift), island.id).toBeLessThan(0.1);
+    expect(await shift(page), island.id).toBeLessThan(0.1);
   }
+});
+
+test('HTML 分段送達時，網址指到的清單與重新整理要還原的清單，第一次畫出來就是展開的', async ({ page, baseURL }) => {
+  await watchShift(page);
+  // Once in the middle of the list's island, and once with the islands after it on the screen but the page not yet read to its end.
+  const site = await slowly(baseURL!, ['id="island-interaction-design">', 'id="region-sys"']);
+  const settled = () => expect(page.getByRole('button', { name: '全部展開' }).first()).toBeEnabled();
+  try {
+    await page.goto(`${site.origin}/curriculum#island-interaction-design`);
+    await settled();
+    await atTop(page, 'interaction-design');
+    expect(await opened(page)).toEqual(['interaction-design']);
+    expect(await shift(page), '網址指到的清單').toBeLessThan(0.1);
+    await summary(page, 'design-systems').click();
+    await expect.poll(() => page.evaluate(() => (history.state as { lessonLists?: { open: string[] } }).lessonLists?.open)).toEqual(['interaction-design', 'design-systems']);
+    await page.reload();
+    await settled();
+    expect(await opened(page)).toEqual(['interaction-design', 'design-systems']);
+    expect(await shift(page), '重新整理後還原的清單').toBeLessThan(0.1);
+  } finally { await site.close(); }
 });
 
 test('卡片、課程頁與上一頁：都打開對應的清單；收合後再按同一張卡片會再打開；返回時保留先前展開的清單', async ({ page }) => {

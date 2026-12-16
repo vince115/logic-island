@@ -8,7 +8,7 @@ import overview from './catalog-overview.module.css';
 
 /*
  * /curriculum: each island's lesson list is a native <details>, closed at first. The browser opens and closes it (by
- * mouse, touch or keyboard, before React attaches and without JavaScript), and find-in-page reaches the closed lists.
+ * mouse, touch or keyboard, before React attaches and without JavaScript).
  * What the browser does not do is here: opening the list an address or a link names, 全部展開／全部收合, and giving a
  * learner who comes back from a lesson the lists they had open.
  */
@@ -42,8 +42,17 @@ const saved = () => (history.state as { lessonLists?: Saved } | null)?.lessonLis
 // Never in an entry that has no state yet: the router reloads the page at an entry it did not write.
 const save = (y?: number) => { if (history.state) history.replaceState({ ...history.state, lessonLists: { open: lists().filter(l => l.open).map(l => l.dataset.list!), y } satisfies Saved }, ''); };
 
-// On a full load the lists open while the page is being read, before React and before the first paint: opened later, they would push the page down.
-const OPEN_EARLY = `(function(){var s=history.state&&history.state.lessonLists,h=location.hash,t=!s&&h.indexOf('#island-')===0&&document.getElementById(h.slice(1)),d=t&&t.closest('details');if(d)d.open=true;if(s)document.querySelectorAll('#main details[data-list]').forEach(function(l){if(s.open.indexOf(l.dataset.list)>=0)l.open=true})})()`;
+/*
+ * On a full load each list to open does so as soon as it is in the page, before the browser draws it: opened later, it
+ * would push the page down. The browser draws a long page before it has read all of it, the more so on a slow network,
+ * so this watches from before the first list until the page is read. A level's address starts with its island's.
+ */
+const OPEN_EARLY = `(function(){var s=history.state&&history.state.lessonLists,h=location.hash;if(!s&&h.indexOf('#island-'))return;var t=h.slice(8),d=document.getElementsByTagName('details'),n=0;function f(){for(;n<d.length;n++){var i=d[n].dataset.list;if(i&&(s?s.open.indexOf(i)>=0:t===i||t.indexOf(i+'-')===0))d[n].open=true}}var o=new MutationObserver(f);o.observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',function(){f();o.disconnect()})})()`;
+
+/** Before the lists. Only in the page the server sends: after a navigation inside the site CatalogAnchors does it. */
+export function OpenEarly() {
+  return useHydrated() ? null : <script dangerouslySetInnerHTML={{ __html: OPEN_EARLY }}/>;
+}
 
 /** Mounted once on the page, after the lists. */
 export function CatalogAnchors() {
@@ -82,7 +91,7 @@ export function CatalogAnchors() {
     document.addEventListener('click', pressed, true);
     return () => { cancelAnimationFrame(frame); cancelAnimationFrame(back); document.removeEventListener('toggle', toggled, true); removeEventListener('hashchange', changed); document.removeEventListener('click', pressed, true); };
   }, [router]);
-  return hydrated ? null : <script dangerouslySetInnerHTML={{ __html: OPEN_EARLY }}/>;
+  return null;
 }
 
 /** 全部展開／全部收合 acts on every list of the page; the pressed button stays where it is on the screen. */
