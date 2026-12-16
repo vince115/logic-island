@@ -434,7 +434,7 @@ describe('devops exercises: answers computed from the data', () => {
   it('validates content: computable answers, sound choices, failing mistakes, a passing reference plan', () => {
     expect(devopsContentProblems(content)).toEqual([]);
     const withExercise = (e: DevopsExercise): DevopsLessonContent => ({ ...devopsContent(), exercises: [e] });
-    expect(devopsContentProblems({ exercises: [] })).toEqual(['a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces or an SLO)']);
+    expect(devopsContentProblems({ exercises: [] })).toEqual(['a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces, an SLO or a scaling)']);
     expect(devopsContentProblems(withExercise({ ...ex('x-per-week'), mistakes: [{ answer: { value: '2.5' }, why: '其實是對的' }] })))
       .toEqual(['exercise x-per-week: the typical mistake "其實是對的" passes the check']);
     expect(devopsContentProblems(withExercise({ ...ex('x-per-week'), mistakes: [{ answer: { lead: '1' }, why: '錯的欄位' }] })))
@@ -691,7 +691,7 @@ describe('a synthetic CICD11 lesson (monitoring-dashboard)', () => {
     noDashboard.sections = devopsLesson().sections;
     expect(validateContent(m11, noDashboard, curriculum.visualizations)).toContain('CICD11: the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces or content.devops.slos');
     expect(validateContent(meta, { ...devopsLesson(), devops: { ...dashboardContent() }, sections: dashboardLesson().sections }, curriculum.visualizations))
-      .toContain('CICD10: the deployment-simulator activity needs at least one of content.devops.histories or content.devops.rollouts');
+      .toContain('CICD10: the deployment-simulator activity needs at least one of content.devops.histories, content.devops.rollouts or content.devops.scalings');
     const hidden = dashboardLesson(); hidden.sections[2].blocks.pop();
     expect(validateContent(m11, hidden, curriculum.visualizations)).toContain('CICD11: example api-slow is never shown');
   });

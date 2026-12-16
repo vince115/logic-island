@@ -10,7 +10,7 @@ import { doraMetrics, historyProblems, type DoraMetrics } from './history';
 import { rolloutProblems, simulateRollout, strategyIssues, strategyProblems, strategyText, type RolloutResult, type RolloutScenario, type Shadow, type Strategy } from './rollout';
 import { shadowIssues } from './shadow';
 import { parsePlan, parsePlanShadow, planAnswer, planFields, scenarioFor } from './rollout-check';
-import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RANKED, type DevopsBlank, type DevopsExercise, type DevopsLessonContent, type DevopsQuery, type DoraMetric, type PlanConstraints, type RolloutPlanTask } from './types';
+import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RANKED, type DevopsBlank, type DevopsExercise, type DevopsLessonContent, type DevopsQuery, type DoraMetric, type PlanConstraints, type RolloutPlanTask, type ScalingExplorer, type ScalingPlan, type ScalingPlanTask, type ScalingQuery } from './types';
 
 /*
  * CICD-0 devops-explorer exercises (docs/curriculum/CICD0_DEVOPS_CAPABILITY.md §7). An exercise names a query on the
@@ -22,6 +22,22 @@ import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RA
  * task in sampling-check.ts, D6's slo and burn queries and burn-alert task in slo-check.ts, dispatched from here.
  * devopsContentProblems is what validateContent runs on `content.devops`.
  */
+
+/**
+ * The checks of a stage that only the lessons that have it download (D8, scaling-check.ts). This file is in the exercise
+ * box of every devops lesson, so it names what it needs of the stage and never imports it: schema.ts, the lesson's page
+ * and the stage's own exercise box (scaling-exercise.tsx) pass it in. tests/devops-lazy.test.ts keeps them apart.
+ */
+export interface StageChecks {
+  value(q: ScalingQuery, c: DevopsLessonContent): DevopsValue;
+  /** The fields of a plan, and a plan as the learner would type it. */
+  keys: string[];
+  answer(plan: ScalingPlan): Record<string, string>;
+  check(task: ScalingPlanTask, c: DevopsLessonContent, answer: Record<string, string>): { ok: boolean; messages: string[] };
+  planProblems(task: ScalingPlanTask, c: DevopsLessonContent): string[];
+  explorerProblems(x: ScalingExplorer): string[];
+}
+const need = (stage?: StageChecks): StageChecks => { if (!stage) throw new Error('a lesson with a scaling needs the scaling checks (scaling-check.ts)'); return stage; };
 
 /** P0: D2's scenarios and plans moved to rollout-check.ts, unchanged. */
 export { parsePlan, parsePlanShadow, PLAN_FIELDS, planAnswer, planFields, scenarioFor } from './rollout-check';
@@ -109,7 +125,7 @@ function rolloutValue(r: RolloutResult, s: RolloutScenario, q: DevopsQuery & { t
 }
 
 /** A query's value, computed from the lesson's explorers; throws when it names something they do not have. */
-export function devopsQueryValue(q: DevopsQuery, c: DevopsLessonContent): DevopsValue {
+export function devopsQueryValue(q: DevopsQuery, c: DevopsLessonContent, stage?: StageChecks): DevopsValue {
   switch (q.task) {
     case 'dora': {
       if (!(DORA_METRICS as readonly string[]).includes(q.metric)) throw new Error(`unknown DORA metric ${q.metric}`);
@@ -142,11 +158,12 @@ export function devopsQueryValue(q: DevopsQuery, c: DevopsLessonContent): Devops
     case 'logs': case 'correlate': case 'retention': case 'log-format': return logsQueryValue(q, c);
     case 'trace': case 'sampling': case 'cardinality': return tracesQueryValue(q, c);
     case 'slo': case 'burn': return sloQueryValue(q, c);
+    case 'scaling': return need(stage).value(q, c);
   }
 }
 
 // ---- checking -----------------------------------------------------------------------------------------------------
-const UNIT = /(執行個體分鐘|分鐘|小時|次／週|次\/週|次|個?事件|個|步|天|分|毫秒|ms|%|‰|秒|筆|位元組|bytes|MB|GB|條|個span|spans?|倍|×|x)$/i;
+const UNIT = /(執行個體分鐘|分鐘|小時|次／週|次\/週|次|個?事件|個|台|步|天|分|毫秒|ms|%|‰|秒|筆|位元組|bytes|MB|GB|條|個span|spans?|倍|×|x)$/i;
 /** A number as the learner may type it: full-width digits, thousands commas, a unit after it (分鐘, %, ‰…). */
 export const parseDevopsNumber = (text: string): number | undefined => parseAnswerNumber(text, UNIT);
 /** Whether a typed answer is the value: a number exactly at the value's decimals, a word or one of its aliases. */
@@ -155,7 +172,7 @@ export const formatDevopsValue = formatAnswer;
 
 export const blanksOf = (e: DevopsExercise): DevopsBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'number' || e.kind === 'field' ? [e.blank] : [];
 /** The keys of a learner's answer: `value` (number, field), `choice` (an option's index), each blank's id, or the plan's fields. */
-export const answerKeys = (e: DevopsExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice']
+export const answerKeys = (e: DevopsExercise, stage?: StageChecks): string[] => e.kind === 'scaling-plan' ? need(stage).keys : e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice']
   : e.kind === 'rollout-plan' ? Object.keys(planFields(e.plan)) : e.kind === 'alert-rule' ? Object.keys(ALERT_FIELDS)
   : e.kind === 'redact' ? Object.keys(REDACT_FIELD) : e.kind === 'sampling-plan' ? Object.keys(SAMPLING_FIELDS) : e.kind === 'burn-alert' ? Object.keys(BURN_FIELDS) : ['value'];
 
@@ -221,7 +238,8 @@ function checkPlan(task: RolloutPlanTask, c: DevopsLessonContent, answer: Record
 }
 
 /** Checks a learner's answer against the values computed from the lesson's explorers. */
-export function checkDevopsAnswer(e: DevopsExercise, c: DevopsLessonContent, answer: Record<string, string>): { ok: boolean; messages: string[] } {
+export function checkDevopsAnswer(e: DevopsExercise, c: DevopsLessonContent, answer: Record<string, string>, stage?: StageChecks): { ok: boolean; messages: string[] } {
+  if (e.kind === 'scaling-plan') return need(stage).check(e.scaling, c, answer);
   if (e.kind === 'rollout-plan') return checkPlan(e.plan, c, answer);
   if (e.kind === 'alert-rule') return checkAlertPlan(e.plan, c, answer);
   if (e.kind === 'redact') return checkRedact(e.redact, c, answer);
@@ -231,32 +249,33 @@ export function checkDevopsAnswer(e: DevopsExercise, c: DevopsLessonContent, ans
   if (e.kind === 'choice') {
     const chosen = answer.choice?.trim();
     if (!chosen) messages.push('還沒有選擇答案。');
-    else if (Number(chosen) !== correctOption(e, c)) messages.push(`「${e.options[Number(chosen)]?.label ?? chosen}」不對：回到探索器，照題目的設定再看一次。`);
+    else if (Number(chosen) !== correctOption(e, c, stage)) messages.push(`「${e.options[Number(chosen)]?.label ?? chosen}」不對：回到探索器，照題目的設定再看一次。`);
     return { ok: !messages.length, messages };
   }
   for (const b of blanksOf(e)) {
     const got = answer[e.kind === 'table' ? b.id : 'value'] ?? '', label = b.label.replace(/`/g, '');
     if (!got.trim()) { messages.push(`還沒有填「${label}」。`); continue; }
-    const want = devopsQueryValue(b.query, c);
+    const want = devopsQueryValue(b.query, c, stage);
     if (want.type === 'number' && parseDevopsNumber(got) === undefined) messages.push(`「${label}」要填一個數字${want.decimals ? `（到小數點後 ${want.decimals} 位）` : '（整數）'}。`);
     else if (!matchesDevopsValue(want, got)) messages.push(`「${label}」不對：回到探索器，照題目的設定再算一次。`);
   }
   return { ok: !messages.length, messages };
 }
 /** The index of the option the data makes right (validation guarantees exactly one). */
-export function correctOption(e: DevopsExercise & { kind: 'choice' }, c: DevopsLessonContent): number {
-  const v = devopsQueryValue(e.query, c);
+export function correctOption(e: DevopsExercise & { kind: 'choice' }, c: DevopsLessonContent, stage?: StageChecks): number {
+  const v = devopsQueryValue(e.query, c, stage);
   return e.options.findIndex(o => matchesDevopsValue(v, o.value));
 }
 /** The reference answer as the learner would type it (computed; for a plan, its reference parameters). */
-export function referenceAnswer(e: DevopsExercise, c: DevopsLessonContent): Record<string, string> {
-  if (e.kind === 'choice') return { choice: String(correctOption(e, c)) };
+export function referenceAnswer(e: DevopsExercise, c: DevopsLessonContent, stage?: StageChecks): Record<string, string> {
+  if (e.kind === 'scaling-plan') return need(stage).answer(e.scaling.reference);
+  if (e.kind === 'choice') return { choice: String(correctOption(e, c, stage)) };
   if (e.kind === 'rollout-plan') return { ...planAnswer(e.plan.reference), ...e.plan.shadow && { shadowPercent: String(e.plan.shadow.percent), shadowMinutes: String(e.plan.shadow.minutes) } };
   if (e.kind === 'alert-rule') return alertPlanAnswer(e.plan.reference);
   if (e.kind === 'redact') return redactAnswer(e.redact.reference);
   if (e.kind === 'sampling-plan') return samplingAnswer(e.sampling.reference);
   if (e.kind === 'burn-alert') return burnAnswer(e.burn.reference);
-  const shown = (b: DevopsBlank) => { const v = devopsQueryValue(b.query, c); return v.type === 'text' ? v.shown : v.value.toFixed(v.decimals); };
+  const shown = (b: DevopsBlank) => { const v = devopsQueryValue(b.query, c, stage); return v.type === 'text' ? v.shown : v.value.toFixed(v.decimals); };
   return e.kind === 'table' ? Object.fromEntries(e.blanks.map(b => [b.id, shown(b)])) : { value: shown(e.blank) };
 }
 export const planText = (st: Strategy) => strategyText(st);
@@ -266,12 +285,13 @@ export const planText = (st: Strategy) => strategyText(st);
  * Everything the validator checks in `content.devops` (validateContent wires it in): explorers with consistent data,
  * unique ids, and exercises whose answers can be computed, whose reference passes and whose typical mistakes fail.
  */
-export function devopsContentProblems(c: DevopsLessonContent): string[] {
+export function devopsContentProblems(c: DevopsLessonContent, stage?: StageChecks): string[] {
   const problems: string[] = [];
+  if (c.scalings?.length && !stage) return ['a lesson with a scaling needs the scaling checks (scaling-check.ts)'];
   const ids = new Set<string>();
   const unique = (id: string) => { if (ids.has(id)) problems.push(`duplicate id ${id}`); ids.add(id); };
   const explorers = devopsExplorers(c);
-  if (!explorers.length) problems.push('a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces or an SLO)');
+  if (!explorers.length) problems.push('a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces, an SLO or a scaling)');
   for (const x of explorers) {
     unique(x.id);
     if (!x.title?.trim() || !x.description?.trim()) problems.push(`explorer ${x.id} needs a title and a description`);
@@ -282,6 +302,7 @@ export function devopsContentProblems(c: DevopsLessonContent): string[] {
   for (const l of c.logs ?? []) problems.push(...logsExplorerProblems(l).map(p => `logs ${l.id}: ${p}`));
   for (const t of c.traces ?? []) problems.push(...tracesExplorerProblems(t, c).map(p => `traces ${t.id}: ${p}`));
   for (const x of c.slos ?? []) problems.push(...sloProblems(x.slo).map(p => `slo ${x.id}: ${p}`));
+  for (const x of c.scalings ?? []) problems.push(...need(stage).explorerProblems(x));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {
@@ -291,7 +312,7 @@ export function devopsContentProblems(c: DevopsLessonContent): string[] {
     if (!e.hints.length || e.hints.some(h => !h.trim())) fail('needs hints');
     if (!e.explanation?.trim()) fail('needs an explanation');
     if (!e.mistakes.length) fail('needs at least one typical mistake (it shows the check rejects it)');
-    const keys = answerKeys(e);
+    const keys = answerKeys(e, stage);
     let sound = true;
     if (e.kind === 'table') {
       if (!e.blanks.length) fail('a table needs blanks');
@@ -300,14 +321,14 @@ export function devopsContentProblems(c: DevopsLessonContent): string[] {
     for (const b of blanksOf(e)) {
       if (!b.label?.trim()) fail(`blank ${b.id} needs a label`);
       try {
-        const v = devopsQueryValue(b.query, c);
+        const v = devopsQueryValue(b.query, c, stage);
         if (e.kind === 'number' && v.type !== 'number') { fail(`blank ${b.id}: a number exercise asks for a number`); sound = false; }
         if (e.kind === 'field' && v.type !== 'text') { fail(`blank ${b.id}: a numeric answer is a number exercise`); sound = false; }
       } catch (err) { fail(`blank ${b.id}: ${(err as Error).message}`); sound = false; }
     }
     if (e.kind === 'choice') {
       try {
-        const v = devopsQueryValue(e.query, c);
+        const v = devopsQueryValue(e.query, c, stage);
         if (e.options.length < 2 || new Set(e.options.map(o => normWord(o.value))).size !== e.options.length || new Set(e.options.map(o => o.label.trim())).size !== e.options.length)
           fail('needs at least two options with distinct values and labels');
         const matching = e.options.flatMap((o, i) => matchesDevopsValue(v, o.value) ? [i] : []);
@@ -363,13 +384,19 @@ export function devopsContentProblems(c: DevopsLessonContent): string[] {
         if (bad.length) { for (const b of bad) fail(b); sound = false; }
       } catch (err) { fail((err as Error).message); sound = false; }
     }
+    if (e.kind === 'scaling-plan') {
+      try {
+        const bad = need(stage).planProblems(e.scaling, c);
+        if (bad.length) { for (const b of bad) fail(b); sound = false; }
+      } catch (err) { fail((err as Error).message); sound = false; }
+    }
     if (!sound) continue;
-    if (!checkDevopsAnswer(e, c, referenceAnswer(e, c)).ok) fail('the reference answer fails its own check');
+    if (!checkDevopsAnswer(e, c, referenceAnswer(e, c, stage), stage).ok) fail('the reference answer fails its own check');
     for (const m of e.mistakes) {
       if (!m.why?.trim()) fail('a typical mistake needs its reason');
       const unknown = Object.keys(m.answer).filter(k => !keys.includes(k));
       if (unknown.length) fail(`the typical mistake "${m.why}" answers ${unknown.join(', ')}, which the exercise does not ask`);
-      else if (checkDevopsAnswer(e, c, m.answer).ok) fail(`the typical mistake "${m.why}" passes the check`);
+      else if (checkDevopsAnswer(e, c, m.answer, stage).ok) fail(`the typical mistake "${m.why}" passes the check`);
     }
   }
   return problems;
