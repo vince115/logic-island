@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lessons } from '@/content/curriculum';
 import { hasCapability } from '@/content/curriculum/schema';
+import { LLM_NOTES } from '@/components/curriculum/llm-lesson';
 import { clientParts } from './support/client-parts';
 
 /*
  * LLM-LAZY (docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md §15.5): six lessons had a language explorer, and every lesson downloaded them
- * all, with the engine behind them. They are a file of their own now, loaded by the lessons that show one.
+ * all, with the engine behind them. Only the lessons that show one load them now; since LLM-ENTRY all together, behind one entry.
  */
 const PAGE = 'src/app/curriculum/[slug]/page.tsx', DIR = 'src/components/curriculum/', LAZY = `${DIR}llm-lazy.tsx`, EXPLORER = `${DIR}llm-explorer.tsx`, OTHERS = ['decoder', 'chat', 'call'].map(kind => [kind, `${DIR}${kind}-explorer.tsx`] as const);
 const code = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
@@ -32,10 +33,26 @@ describe('LLM-LAZY：語言模型探索器的程式只給用到的課', () => {
     expect(sheets(LAZY)).toEqual(sheets(EXPLORER).slice(1));
     const text = code(LAZY); expect(text.indexOf("from './part-boundary'")).toBeGreaterThan(0); expect(text.indexOf("from './part-boundary'")).toBeLessThan(text.indexOf(".module.css'"));
   });
-  it('每一種都有載入提示與高度：從課綱按連結進來時看得到，下面的內容也移動得少', () => {
-    const parts = [...code(LAZY).matchAll(/export const (\w+) = alone\(dynamic\(\(\) => import\('\.\/(llm|decoder|chat|call)-explorer'\)\.then\(m => m\.(\w+)\)\), \{ words: '([^']+正在載入…)', height: (\d+) \}\);/g)];
-    for (const [kind, file] of [['llm', EXPLORER] as const, ...OTHERS]) expect(parts.filter(p => p[2] === kind).map(p => p[1]), file).toEqual([...code(file).matchAll(/export function ([A-Z]\w+)/g)].map(m => m[1]));
-    expect(parts).toHaveLength([...code(LAZY).matchAll(/^export /gm)].length);
-    for (const [, name, , from, , height] of parts) { expect(from).toBe(name); expect(Number(height), name).toBeGreaterThan(100); }
+  it('LLM-ENTRY：llm-lazy.tsx 只有一個 dynamic()，載入 llm-entry；每一堂課都會下載這個檔案，探索器再多也不變大', () => {
+    const modules = [...code(LAZY).matchAll(/(?:from|import\(|import)\s*'([^']+)'/g)].map(m => m[1]);
+    expect(modules).toEqual(['next/dynamic', './part-boundary', './db-activities.module.css', './llm-explorer.module.css', './llm-entry']);
+    expect([...code(LAZY).matchAll(/\bdynamic\(/g)]).toHaveLength(1); expect(code(LAZY)).not.toContain('正在載入');
+    // Nobody goes past it, but for the types (import type), which are gone when the page is built.
+    for (const name of ['lesson-page.tsx', 'database-lesson.tsx', 'llm-lesson.tsx']) expect(code(`${DIR}${name}`), name).not.toMatch(/import (?!type )[^;]*'\.\/(llm-entry|(llm|decoder|chat|call)-explorer)'/);
+  });
+  it('入口直接帶著每一種探索器，沒有漏掉的，也沒有第二層 dynamic()：頁面只會先要求入口帶著的檔案，第二層要多等一次來回', () => {
+    const entry = code(`${DIR}llm-entry.tsx`), views = (file: string) => [...code(file).matchAll(/export function ([A-Z]\w+)/g)].map(m => m[1]);
+    expect(entry).not.toMatch(/\bdynamic\b|\bimport\(/);
+    const own = [...entry.matchAll(/import \{ (\w+) \} from '\.\/([\w-]+-explorer)';/g)].map(m => [`${DIR}${m[2]}.tsx`, m[1]]);
+    expect(own.sort()).toEqual(OTHERS.flatMap(([, file]) => views(file).map(view => [file, view])).sort());
+    const drawn = [...entry.matchAll(/case '(\w+)': return <(\w+) /g)];
+    expect(drawn.map(m => m[2]).sort()).toEqual([EXPLORER, ...OTHERS.map(([, file]) => file)].flatMap(views).sort());
+    expect(drawn.map(m => m[1])).toEqual(Object.keys(LLM_NOTES));
+  });
+  it('每一種都有自己的載入提示與高度：從課綱按連結進來時看得到，下面的內容也移動得少', () => {
+    for (const [kind, { words, height }] of Object.entries(LLM_NOTES)) { expect(words, kind).toMatch(/正在載入…$/); expect(height, kind).toBeGreaterThan(100); }
+    const explorers = Object.entries(LLM_NOTES).filter(([kind]) => kind !== 'exercise').map(([, note]) => note.words); expect(new Set(explorers).size).toBe(explorers.length);
+    const used = [...code(`${DIR}llm-lesson.tsx`).matchAll(/kind="(\w+)" note=\{LLM_NOTES\.(\w+)\}/g)].map(m => { expect(m[1]).toBe(m[2]); return m[1]; });
+    expect(used.sort()).toEqual(Object.keys(LLM_NOTES).sort());
   });
 });

@@ -23,7 +23,7 @@
 | 課程資料與驗證 | `src/lib/llm/lesson.ts` | `LlmLessonContent`、練習與查詢、`checkLlmAnswer`、`llmContentProblems` |
 | 結構描述 | `src/content/curriculum/schema.ts` | 能力 `llm-explorer`、三個活動、`LessonContent.llm`、`validateContent` 的接線、python-code 的配對規則、兩座預備島嶼 |
 | 課程大綱 | `src/content/curriculum/lessons.ts` | `llmFromBlueprint` |
-| 元件 | `src/components/curriculum/llm-explorer.tsx`、`llm-explorer.module.css`、`llm-lazy.tsx`、`llm-lesson.tsx` | 三個探索器與練習框，由 `llm-lazy.tsx` 在用到的課才載入；接進 `database-lesson.tsx`（只有 llm-explorer 的課）與 `lesson-page.tsx`（python-code ＋ llm-explorer 的課） |
+| 元件 | `src/components/curriculum/llm-explorer.tsx`、`llm-explorer.module.css`、`llm-lazy.tsx`、`llm-entry.tsx`、`llm-lesson.tsx` | 三個探索器與練習框，由 `llm-lazy.tsx` 在用到的課才載入（LLM-ENTRY 之後經過 `llm-entry.tsx`）；接進 `database-lesson.tsx`（只有 llm-explorer 的課）與 `lesson-page.tsx`（python-code ＋ llm-explorer 的課） |
 | 測試 | `tests/llm-capability.test.ts`、`tests/llm-explorer-dom.test.tsx`、`tests/support/llm-fixture.ts` | 見 §13 |
 
 沒有新增任何執行期套件；沒有 Feature Flag、`mapState`、GLB 或 3D 的改動；既有能力的語意不變。
@@ -349,7 +349,8 @@ LLM04–LLM09 的規格見 §15。LLM-0 當時到此為止：**LLM04 需要 DL18
 - `prompt-lab` 新增為 `llm-explorer` 的活動。
 - LLM06 新增活動 `scaling-budget`，對照表註明藍圖是 `cost-calculator`，做法和 DL24 的 `inference-queue` 相同。**不登錄 `cost-calculator`**：OPS16、AG23、LLM23 也用這個名稱，要的是另一種計算；MIS 當時也是這樣決定。
 - **LLM-LAZY**（批次 141 之前的 +0 PR）：`llm-explorer.tsx` 原本是**每一頁課程都會一起下載**的程式，用到它的只有 6 堂（LLM01–LLM03、GEN01、GEN02、GEN08）。現在由 `llm-lazy.tsx` 在用到的課才載入，`tests/llm-lazy.test.ts` 會擋下直接引入。頁面的 HTML 照樣包含完整的探索器，所以還沒載入時課文與數字都看得到，只是欄位與按鈕還不能操作。
-- 之後的語言模型探索器（B、C）各用一個檔案，在 `llm-lazy.tsx` 加一行；規模與預算（A）由 `ml-entry` 載入。每一批都逐頁比對初始 JavaScript。
+- **LLM-ENTRY**（LLM10 之前的 +0 PR）：`llm-lazy.tsx` 在每一頁課程，原本每種探索器一行，每加一種就讓每一頁變大。現在只有一行，載入 `llm-entry.tsx`，它直接帶著全部的語言模型探索器（不要在裡面再用 `dynamic()`：頁面不會先要求第二層的檔案，要多等一次來回）。新的探索器加在 `llm-entry.tsx`，載入說明與預留高度加在 `llm-lesson.tsx` 的 `LLM_NOTES`；`tests/llm-lazy.test.ts` 會檢查。
+- 之後的語言模型探索器（B、C）各用一個檔案；規模與預算（A）由 `ml-entry` 載入。每一批都逐頁比對初始 JavaScript。
 - 新的計算都用 `strict.ts` 的指數與對數，並納入禁用 `Math.exp`、`Math.log`、`Math.pow` 的掃描。既有的 `bpe.ts`、`sampling.ts` 使用 `Math` 的函數，只在顯示時四捨五入，這次不改。
 
 ### 15.6 試驗

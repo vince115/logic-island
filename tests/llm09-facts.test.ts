@@ -23,3 +23,18 @@ it('every key in the programs is a plain fake, and every address is example.com'
   const code = [...LLM09.examples.map(e => e.code.Python!), ...LLM09.exercises.map(e => e.solution.Python!)].join('\n');
   for (const [, url] of code.matchAll(/https?:\/\/([^/'"\s]+)/g)) expect(url).toBe('api.example.com'); expect(code).not.toMatch(/\bsk-|import (requests|urllib|http|socket)|time\.sleep\((?!wait\))/); expect(code.match(/fake-key[\w-]*/g)!.length).toBeGreaterThan(0);
 });
+it('the common mistakes: each wrong answer is what its reason comes to', () => {
+  const wrong = (id: string) => LLM09.llm!.exercises.find(e => e.id === id)!.mistakes.map(m => m.answer), money = (v: number) => `${Number((v * 10000).toFixed(6))}`;
+  const cut = callResult(x, 'large', 20), all = callResult(x, 'large', 40), small = callResult(x, 'small', 40), large = x.models.find(m => m.id === 'large')!;
+  expect(wrong('llm09-p-cost')).toEqual([
+    { output: `${cut.output}`, stop: 'end', cost: money(all.cost) },
+    { output: `${cut.output}`, stop: cut.stop, cost: money(small.cost) },
+    { output: `${cut.output}`, stop: cut.stop, cost: money((all.input + all.output) * large.output / 1e6) }]);
+  const server = (id: string) => r.servers.find(s => s.id === id)!.replies, waited = (replies: ReturnType<typeof server>, attempts = r.policy.attempts) => `${retryRun(replies, { ...r.policy, attempts }, r.seed).waited / 1000}`;
+  const busy = `${run('busy').waited / 1000}`, down = `${run('down').waited / 1000}`, key = `${run('key').attempts.length}`;
+  expect(wrong('llm09-p-wait')).toEqual([
+    // Retry-After left out; one more wait; a refused key tried as often as a broken server.
+    { busy: waited(server('busy').map(({ status, took }) => ({ status, took }))), down, key },
+    { busy, down: waited(server('down'), r.policy.attempts + 1), key },
+    { busy, down, key: `${run('down').attempts.length}` }]);
+});
