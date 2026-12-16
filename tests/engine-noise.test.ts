@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { engineNoise } from '../e2e/engine-noise';
 
@@ -66,8 +68,16 @@ describe("Firefox's report of WEB03's example video, whose caption file the prev
   it('fails when the page itself may not load something', () => {
     expect(firefox(kept('/curriculum/tour.zh.vtt', { who: `http://${HOST}/curriculum/text-links-images-media` }))).toBe(false);
   });
-  it.each(['/curriculum/data.json', '/_next/static/chunks/a1b2.js', '/version.json', '/curriculum/a/b.vtt', '/curriculum/x.vtt?next=1'])('fails for anything but a caption file of a lesson: %s', path => {
+  it.each(['/curriculum/data.json', '/_next/static/chunks/a1b2.js', '/version.json', '/curriculum/tour.en.vtt', '/curriculum/tour-zh.vtt', '/curriculum/a/tour.zh.vtt', '/regions/tour.zh.vtt', '/curriculum/tour.zh.vtt?next=1'])('fails for any other file: %s', path => {
     expect(firefox(kept(path))).toBe(false);
+  });
+  it('knows one lesson by that file: no other has it', () => {
+    const dir = path.join(__dirname, '../src/content/curriculum/content');
+    expect(readdirSync(dir).filter(f => f.endsWith('.ts') && readFileSync(path.join(dir, f), 'utf8').includes('tour.zh.vtt'))).toEqual(['WEB03.ts']);
+  });
+  it('fails for another message of the same frame', () => {
+    expect(firefox(kept('/curriculum/tour.zh.vtt').replace('may not load data from', 'may not load or link to'))).toBe(false);
+    expect(noise('pageerror', kept('/curriculum/tour.zh.vtt'), { engine: 'firefox' })).toBe(false);
   });
   it('fails for another site, in another engine, and with anything before or after it', () => {
     expect(firefox(kept('/curriculum/tour.zh.vtt', { host: 'example.com' }))).toBe(false);
