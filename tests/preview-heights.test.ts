@@ -6,7 +6,7 @@ import type { WebLessonContent } from '@/lib/webcode/lesson';
 import { PREVIEW_WIDTHS, previewPlace, type PreviewHeight } from '@/lib/webcode/preview-heights';
 import { combine, engineDifferences, fontDifferences, heightsText } from '../scripts/preview-heights/combine';
 import { asOnLinux, LINUX } from '../scripts/preview-heights/linux-fonts';
-import { changedLessons, DRAWING_FILES, heightAt, HALF_A_BUTTON, movedBy, NOT_DRAWN, plainCode, previewMark, previewsOf, QUICK_LOOK, sharedMark, slowestAnswer, staleMessage } from '../scripts/preview-heights/marks';
+import { changedLessons, DRAWING_FILES, heightAt, HALF_A_BUTTON, movedBy, NOT_DRAWN, plainCode, previewMark, previewsOf, QUICK_LOOK, sharedMark, slowestAnswer, slowestTimer, staleMessage } from '../scripts/preview-heights/marks';
 import type { Engine } from '../scripts/preview-heights/measure';
 
 /*
@@ -223,5 +223,16 @@ describe('when a preview is measured', () => {
     expect(of('WEB03')).toBe(0);
     const page = (api: unknown[]) => ({ examples: [{ id: 'a', setup: { api } }], exercises: [] }) as unknown as WebLessonContent;
     expect(slowestAnswer(page([{ path: '/a', delay: 40 }, { path: '/b', responses: [{ body: 1 }, { stream: [{ text: 'x', delay: 200 }, { text: 'y' }] }] }]))).toBe(300);
+  });
+  it('only after its own timers have run: what a page prints after 2.5 s is part of its height', () => {
+    // WEB10's first example prints its last line then, and was measured without it: the page moved by 20 px.
+    const timer = (id: string) => slowestTimer(curriculum.contents[id as LessonId]!.webCode!);
+    expect(timer('WEB10')).toBeGreaterThanOrEqual(2500); expect(timer('WEB03')).toBe(0);
+    const page = (js: string, modules?: Record<string, string>) => ({ examples: [{ id: 'a', files: { html: '', js, ...(modules && { modules }) } }], exercises: [] }) as unknown as WebLessonContent;
+    expect(slowestTimer(page("setTimeout(() => { console.log('a, 9000)'); }, 600);"))).toBe(600);
+    expect(slowestTimer(page('const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); await wait(300); await wait(400);'))).toBe(700);
+    expect(slowestTimer(page('', { 'App.tsx': 'export const App = () => { setTimeout(close, 900); return <p>1</p>; };' }))).toBe(900);
+    // One that goes round has no last time: what it adds every ten seconds is no height a page ends with (KNOWN_ISSUES).
+    expect(slowestTimer(page('setInterval(ask, 10000);'))).toBe(0);
   });
 });

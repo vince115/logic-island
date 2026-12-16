@@ -396,7 +396,7 @@ test('行動課的 Service Worker（MOB09）：預覽顯示模擬的 worker 與�
   const panel = view.getByRole('list', { name: `${example.title}：Service Worker 與快取` });
   const inside = view.frameLocator('iframe');
   // A first visit: the worker installs and activates, and this page is not its yet.
-  await expect(panel).toContainText('Service Worker：已啟用；這個頁面還沒有被它控制');
+  await expect(panel).toContainText('Service Worker：已啟用；尚未控制這個頁面');
   await expect(panel).toContainText('網路：連線中');
   await expect(panel.locator('li', { hasText: '快取 shell-v1' })).toContainText('/offline.json');
   await expect(inside.locator('#control')).toHaveText('沒有被控制');
@@ -404,7 +404,7 @@ test('行動課的 Service Worker（MOB09）：預覽顯示模擬的 worker 與�
   await view.locator('summary', { hasText: '動手改這個範例' }).click();
   await expect(view.getByRole('textbox', { name: `${example.title}：Service Worker` })).toHaveValue(example.files.sw!);
   await view.getByRole('button', { name: '執行' }).click();
-  await expect(panel).toContainText('Service Worker：已啟用；這個頁面由它控制');
+  await expect(panel).toContainText('Service Worker：已啟用；已控制這個頁面');
   await expect(inside.locator('#control')).toHaveText('由 Service Worker 控制');
   // With the network away the controlled page is still answered, from the cache.
   await view.getByRole('button', { name: '切斷網路連線' }).click();
@@ -414,7 +414,7 @@ test('行動課的 Service Worker（MOB09）：預覽顯示模擬的 worker 與�
   await expect(view.getByRole('button', { name: '恢復網路連線' })).toHaveAttribute('aria-pressed', 'true');
   // Starting over: no worker and no caches, a first visit again.
   await view.getByRole('button', { name: '移除 Service Worker 與快取並重新載入' }).click();
-  await expect(panel).toContainText('Service Worker：已啟用；這個頁面還沒有被它控制');
+  await expect(panel).toContainText('Service Worker：已啟用；尚未控制這個頁面');
   await expect(inside.locator('#control')).toHaveText('沒有被控制');
   expect(await noOverflow(page)).toBeLessThanOrEqual(0);
 });
