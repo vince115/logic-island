@@ -13,6 +13,8 @@ export interface ServingExplorer {
   type: 'serving'; id: string; title: string; description: string; views: ServingView[]; dataset?: undefined;
   /** The first of each is the one at first. Times are milliseconds; `everies`: how long from one to the next on average. */
   costs: ({ label: string } & Costs)[]; everies: number[]; mosts: number[]; waits: number[]; count: number; seed: number;
+  /** The measure word for one request, one character: 張 (a picture) when there is none. */
+  unit?: string;
 }
 export const isServing = (x: { type?: string }): x is ServingExplorer => x.type === 'serving';
 /** One setting of the explorer. `late`: at such a load the line grows for as long as they come, so the percentiles belong to this many only. */
@@ -48,5 +50,5 @@ export function servingProblems(x: ServingExplorer): string[] {
   return [...!x.title.trim() || !x.description.trim() ? ['needs a title and a description'] : [], ...x.views.length !== 1 || x.views[0] !== 'queue' ? ['has the one view queue'] : [],
     ...!x.costs.length || new Set(x.costs.map(c => c.label)).size !== x.costs.length || x.costs.some(c => !c.label.trim()) ? ['needs costs with names of their own'] : [], ...new Set(x.costs.flatMap(c => ruleProblems({ ...c, most: 1, wait: 0 }))),
     ...list(x.everies, v => v > 0 && Number.isFinite(v), 'times between arrivals'), ...list(x.mosts, v => Number.isInteger(v) && v >= 1 && v <= 64, 'sizes of 1…64'), ...list(x.waits, v => v >= 0 && Number.isFinite(v), 'times to wait'),
-    ...Number.isInteger(x.count) && x.count >= 20 && x.count <= MAX_REQUESTS ? [] : [`20…${MAX_REQUESTS} requests`], ...isSeed(x.seed) ? [] : ['a seed must be an integer 0…4294967295']];
+    ...Number.isInteger(x.count) && x.count >= 20 && x.count <= MAX_REQUESTS ? [] : [`20…${MAX_REQUESTS} requests`], ...isSeed(x.seed) ? [] : ['a seed must be an integer 0…4294967295'], ...x.unit === undefined || /^\p{Script=Han}$/u.test(x.unit) ? [] : ['a unit is one character']];
 }

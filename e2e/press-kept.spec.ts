@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { lessons } from '@/content/curriculum';
 import { record } from './requests';
+import { openLists } from './support/catalog';
 
 /*
  * PRESS-KEPT (2026-12-16): a lesson followed by a link shows 「…正在載入…」 where a part will be, until the part's file is there.
@@ -12,7 +13,7 @@ import { record } from './requests';
  */
 const at = (id: string) => `/curriculum/${lessons.find(l => l.lessonId === id)!.slug}`, LAB = '/learn/linux-terminal';
 /** What stands for a part on its way: the lessons' parts and the lab's, the case exercises and their explorers. */
-const waiting = (page: Page) => page.locator('main p').filter({ hasText: /^(終端機|部署紀錄|部署模擬|監控儀表板|日誌檢視|追蹤檢視|SLO 圖表|練習|探索器)正在載入…/ });
+const waiting = (page: Page) => page.locator('main p').filter({ hasText: /^(終端機|部署紀錄|部署模擬|監控儀表板|日誌檢視|追蹤檢視|SLO 圖表|斷詞探索器|取樣探索器|向量空間|練習|探索器)正在載入…/ });
 
 /** Every time the page itself asked the window to scroll, whoever asked. The browser's own scroll anchoring does not ask. */
 const scrolled = (page: Page) => page.evaluate(() => (window as unknown as { asked: number[] }).asked);
@@ -22,6 +23,7 @@ async function followHeld(page: Page, path: string) {
   await page.addInitScript(() => { const asked: number[] = [], by = window.scrollBy as (to: ScrollToOptions) => void; Object.assign(window, { asked, scrollBy: (to: ScrollToOptions) => { asked.push(to.top!); by.call(window, to); } }); });
   const { asked, settled } = record(page.context());
   await page.goto(path === LAB ? '/learn' : '/curriculum');
+  if (path !== LAB) await openLists(page, lessons.find(l => path === `/curriculum/${l.slug}`)!.islandId);
   const link = page.locator(`main a[href="${path}"]`).first(); await link.scrollIntoViewIfNeeded();
   // The page itself has been fetched ahead, with its scripts: held back, it would not be shown at all. What is asked for after the press is its parts'.
   await expect.poll(() => asked(path), { message: '那一頁的資料已經先取' }).toBe(true); await settled(page);
@@ -50,6 +52,7 @@ const CASES: Case[] = [
   { name: 'LNX02 終端機練習下面的「提示」', path: at('LNX02'), control: hints, edge: 'end', did: opened },
   { name: 'CICD11 DevOps 探索器與練習下面的「我已讀完本課內容」', path: at('CICD11'), edge: 'center', control: page => page.getByRole('button', { name: '我已讀完本課內容' }),
     did: async (_, button) => { await expect(button).toHaveCount(0); } },
+  { name: 'LLM01 語言模型練習下面的「提示」', path: at('LLM01'), control: hints, edge: 'end', did: opened },
   { name: '終端機實驗頁下面的課程連結', path: LAB, control: page => page.locator('main').getByRole('link', { name: '容器與 Docker' }).first(), edge: 'end', did: async page => { await expect(page).not.toHaveURL(LAB); } },
 ];
 

@@ -1,42 +1,27 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DL25 } from '@/content/curriculum/content/DL25';
-import { mulberry32 } from '@/lib/llm/prng';
-import type { MlDataset } from '@/lib/ml/data';
 import { outcome, type ServingExplorer } from '@/lib/ml/deploy';
-import { partsOf, shapeOfRows, transferRows, type TrainingExplorer, type TransferExplorer } from '@/lib/ml/learn';
-import { forward, saysOf, type NetSpec } from '@/lib/ml/net';
+import { shapeOfRows, type TrainingExplorer } from '@/lib/ml/learn';
+import { forward, saysOf } from '@/lib/ml/net';
 import type { WindowExplorer } from '@/lib/ml/sequential';
 import { arrivals } from '@/lib/ml/serving';
 import { drawNet, lowestAt, train, type Example } from '@/lib/ml/train';
-import { mostRight, resultOf, transfer, WAYS, type Way } from '@/lib/ml/transfer';
+import { mostRight, WAYS } from '@/lib/ml/transfer';
 import { splitWindows, type SplitSpec } from '@/lib/ml/windows';
+import { draw, ends, first, fresh, keepingWins, marks, marksOf, MISS, old, rowsFrom, run as runOn, SIX_TABLES, specRow, STARTS, table, tuneAloneBest, ways, type Marks } from './support/dl25-tables';
 
 /* DL25's prose against the page's own engines (DL6D_CAPSTONE.md §5). The dl-python job runs the programs. */
 const text = JSON.stringify(DL25), says = (part: string) => expect(text).toContain(part), row = (...cells: (string | number)[]) => says(JSON.stringify(cells.map(String)));
 const x = <T,>(id: string) => DL25.ml!.explorers.find(e => e.id === id) as T;
-const [old, fresh] = DL25.ml!.datasets, ways = x<TransferExplorer>('dl25-x-ways'), curves = x<TrainingExplorer>('dl25-x-curves'), queue = x<ServingExplorer>('dl25-x-queue'), cut = x<WindowExplorer>('dl25-x-cut');
-const STARTS = Array.from({ length: 16 }, (_, i) => i + 1), MISS = 5;
+const curves = x<TrainingExplorer>('dl25-x-curves'), queue = x<ServingExplorer>('dl25-x-queue'), cut = x<WindowExplorer>('dl25-x-cut');
+const test: Example[] = draw(301, 160).map(([a, b, s]) => ({ x: [a, b] as number[], t: [+(s === '異常')] })), rows = rowsFrom();
 
-/** A table by the lesson's rule for the new motor: 20 to learn from first, then those that mark. The test set is drawn the same way. */
-const bowl = (a: number, b: number) => b > (a - 0.4) * (a - 0.4) - 0.3;
-const draw = (seed: number, count: number, trouble = bowl) => { const u = mulberry32(seed); return Array.from({ length: count }, () => { const [a, b] = [u(), u()].map(v => Math.round((4 * v - 2) * 100) / 100); return [a, b, trouble(a, b) ? '異常' : '正常']; }); };
-const table = (seed: number, trouble = bowl): MlDataset => { const all = draw(seed, 180, trouble), { learned, held } = partsOf(180, ways.held), rows: typeof all = []; [...learned, ...held].forEach((place, k) => { rows[place] = all[k]; }); return { ...fresh, rows }; };
-const first = (seed: number, trouble = (a: number, b: number) => b > a * a - 0.8): MlDataset => ({ ...old, rows: draw(seed, 200, trouble) });
-/** The six tables the lesson's was picked out of (DL6D §2.1): two rules, three draws each; the lesson's is the first, its counter-example the third. */
-const SIX_TABLES: [string, () => typeof rows][] = [1, 2, 3].flatMap(d => [
-  [`碗形 ${d}`, () => rowsFrom(first(100 + d), table(200 + d))],
-  [`楔形 ${d}`, () => rowsFrom(first(100 + d, (a, b) => a + Math.abs(b) > 1.1), table(200 + d, (a, b) => a - 0.5 + Math.abs(b + 0.3) > 1.1))],
-]);
-const test: Example[] = draw(301, 160).map(([a, b, s]) => ({ x: [a, b] as number[], t: [+(s === '異常')] }));
-
-const marks = (net: NetSpec, rows: readonly Example[]) => {
-  const said = rows.map(r => [saysOf(forward(net, r.x).output), r.t[0]]), miss = said.filter(([s, t]) => !s && t).length, wrong = said.filter(([s, t]) => s && !t).length;
-  return { right: rows.length - miss - wrong, miss, wrong, cost: MISS * miss + wrong };
-};
-const rowsFrom = (from = old, data = fresh) => transferRows(ways, from, data, ways.held, 20), rows = rowsFrom();
-const run = (seed: number, tuneRate = 0.1, of = rows) => { const t = transfer(['a', 'b'], { ...ways.spec, seed, tuneRate }, of); t.go(Infinity); const at = (w: Way) => resultOf(t, w, of)!; return { at, on: (list: readonly Example[]) => WAYS.map(w => marks(at(w).net, list)) }; };
-const scratch = (decay: number, seed = 1) => { const c = curves.choices; return train(drawNet(shapeOfRows([...curves.columns], c.hidden[0], c.activations[0]), c.inits[0], seed), rows.learned, 'entropy', { rate: c.rates[0], batch: c.batches[0], epochs: c.epochs, seed, ...decay ? { decay } : {} }, rows.held); };
+/** The page's trainings, each worked out once. */
+const once = <T,>(make: (...of: number[]) => T) => { const done = new Map<string, T>(); return (...of: number[]) => { const key = of.join(); if (!done.has(key)) done.set(key, make(...of)); return done.get(key)!; }; };
+const run = once((seed, tuneRate = 0.1) => runOn(seed, tuneRate, rows));
+const scratchOf = (decay: number, seed: number, held: readonly Example[]) => { const c = curves.choices; return train(drawNet(shapeOfRows([...curves.columns], c.hidden[0], c.activations[0]), c.inits[0], seed), rows.learned, 'entropy', { rate: c.rates[0], batch: c.batches[0], epochs: c.epochs, seed, ...decay ? { decay } : {} }, held); };
+const scratch = once(decay => scratchOf(decay, 1, rows.held));
 
 describe('DL25 says what the page computes', () => {
   it('the tables are the rule\'s, 20 to learn from, 160 to choose by and 160 to test', () => {
@@ -58,9 +43,9 @@ describe('DL25 says what the page computes', () => {
     expect(own.map(m => m.cost)).toEqual([40, 29, 50, 11]); expect(own.map(m => m.right)).toEqual([136, 135, 142, 149]); expect([ways.spec.seed, ...ways.tuneRates]).toEqual([1, 0.1, 0.5]);
   });
   it('weight decay from scratch', () => {
-    const ends = curves.choices.decays!.map(d => scratch(d)), low = lowestAt(ends[0].held);
-    ends.forEach((e, i) => { const m = marks(e.net, rows.held); row(`λ ＝ ${curves.choices.decays![i]}`, e.losses[600].toFixed(3), e.held[600].toFixed(3), m.right, m.cost); });
-    expect([low, ends[0].held[low].toFixed(3)]).toEqual([11, '0.332']); says('第 11 輪就到了最低的 0.332，最後是 0.444'); expect(ends.slice(1, 3).map(e => lowestAt(e.held))).toEqual([600, 600]); says('驗證損失練到最後還在下降');
+    const all = curves.choices.decays!.map(d => scratch(d)), low = lowestAt(all[0].held);
+    all.forEach((e, i) => { const m = marks(e.net, rows.held); row(`λ ＝ ${curves.choices.decays![i]}`, e.losses[600].toFixed(3), e.held[600].toFixed(3), m.right, m.cost); });
+    expect([low, all[0].held[low].toFixed(3)]).toEqual([11, '0.332']); says('第 11 輪就到了最低的 0.332，最後是 0.444'); expect(all.slice(1, 3).map(e => lowestAt(e.held))).toEqual([600, 600]); says('驗證損失練到最後還在下降');
     const c = curves.choices, early = train(drawNet(shapeOfRows([...curves.columns], c.hidden[0], c.activations[0]), c.inits[0], 1), rows.learned, 'entropy', { rate: 0.5, batch: 20, epochs: 11, seed: 1 }, rows.held); expect(marks(early.net, rows.held).right).toBe(138); says('當時答對 138 段；練到最後損失變大，答對的反而是 145 段');
   });
   it('the chosen setting, tested once, and where it is wrong', () => {
@@ -83,21 +68,32 @@ describe('DL25 says what the page computes', () => {
 });
 
 describe('whatever the start: what the text says of 16 of them', () => {
-  // One test a start, so that each has its own time; the counts come last.
-  const tuned: number[] = [], plain: number[] = [], six = new Map<string, { right: number; cost: number }[][]>();
-  it.each(STARTS)('start %i, both tuned', seed => { tuned.push(marks(run(seed, 0.5).at('tune').net, rows.held).cost); plain.push(marks(scratch(0.003, seed).net, rows.held).cost); });
-  describe.each(SIX_TABLES)('%s', (name, of) => { const own = of(); it.each(STARTS)('start %i', seed => { six.set(name, [...six.get(name) ?? [], run(seed, 0.1, own).on(own.held)]); }); });
+  // One test a start, so that each has its own time; what the text says of them comes last. Three tables need all 16: the
+  // lesson's, its counter-example (碗形 3), and the other one on which tune is the cheapest every time (楔形 3).
+  const tuned: number[] = [], plain: number[] = [], full = new Map<string, Marks[]>(['碗形 1', '碗形 3', '楔形 3'].map(name => [name, []])), spec = readFileSync('docs/curriculum/DL6D_CAPSTONE.md', 'utf8').split('\n');
+  const own = once(seed => ends(seed, rows, 0.5)), decayed = once(seed => scratchOf(0.003, seed, []).net);
+  it('the quick way ends as the page\'s networks do, to the last bit', () => {
+    const quick = own(1); for (const w of WAYS) expect(quick.nets[w], w).toEqual(run(1).at(w).net); expect(quick.second).toEqual(run(1, 0.5).at('tune').net); expect(decayed(1)).toEqual(scratch(0.003).net);
+  });
+  it.each(STARTS)('the lesson\'s table, start %i, and both tuned', seed => {
+    const e = own(seed); full.get('碗形 1')!.push(marksOf(e.nets, rows)); tuned.push(marks(e.second!, rows.held).cost); plain.push(marks(decayed(seed), rows.held).cost);
+  });
+  describe.each(['碗形 3', '楔形 3'])('%s', name => { const of = SIX_TABLES[name](); it.each(STARTS)('start %i', seed => { full.get(name)!.push(marksOf(ends(seed, of).nets, of)); }); });
+  // Of the other three, one start against each of the two claims is enough, so the search stops there (TRY_FIRST only saves time: every other start is tried after it). The spec's whole tables are scripts/dl25-tables.ts's.
+  const TRY_FIRST: Record<string, number[]> = { '碗形 2': [3], '楔形 1': [6, 13], '楔形 2': [1] };
+  const others = Object.keys(SIX_TABLES).filter(name => !full.has(name)), against = new Map<string, number>();
+  it.each(others)('%s is neither: some starts are against both', name => {
+    const of = SIX_TABLES[name](), seen: Marks[] = []; for (const seed of new Set([...TRY_FIRST[name] ?? [], ...STARTS])) { seen.push(marksOf(ends(seed, of).nets, of)); if (!keepingWins(seen) && seen.some(m => !tuneAloneBest(m, 'cost'))) { against.set(name, seed); break; } }
+    expect(against.has(name)).toBe(true);
+  });
   it('are so', () => {
-    expect([tuned.length, plain.length, six.size, ...[...six.values()].map(t => t.length)]).toEqual([16, 16, 6, 16, 16, 16, 16, 16, 16]);
+    expect(SIX_TABLES['碗形 1']()).toEqual(rows); expect([tuned.length, plain.length, ...[...full.values()].map(t => t.length)]).toEqual([16, 16, 16, 16, 16]); expect([...full.keys(), ...against.keys()].sort()).toEqual(Object.keys(SIX_TABLES).sort()); expect(full.size + against.size).toBe(6);
     expect([tuned, plain].map(l => [Math.min(...l), Math.max(...l)])).toEqual([[7, 14], [7, 18]]); says('微調的代價在 7 到 14 之間，調過的從零開始在 7 到 18 之間');
-    const named = (is: (t: { right: number; cost: number }[][]) => boolean) => [...six].filter(([, t]) => is(t)).map(([name]) => name), right = (t: { right: number }[][], ways: number[]) => t.flatMap(m => ways.map(w => m[w].right));
-    // Why the lesson's table was picked: the worst of the two ways that keep the backbone is better than the best of the other two, in this one alone.
-    expect(named(t => Math.min(...right(t, [2, 3])) > Math.max(...right(t, [0, 1])))).toEqual(['碗形 1']); says('凍結和微調最差的一次，也比另外兩種最好的一次答對得多，6 份裡只有這一份是這樣');
-    expect(named(t => t.every(m => m[3].cost < Math.min(...m.slice(0, 3).map(w => w.cost))))).toEqual(['碗形 1', '楔形 3']); says('微調在 16 個起點都最便宜的，6 份裡只有 2 份'); says('微調的代價每一次都最低');
-    const other = six.get('碗形 3')!; expect([other.filter(m => m[0].right > m[3].right).length, other.filter(m => m[2].cost < m[3].cost).length]).toEqual([11, 12]); says('直接沿用有 11 次答對得比微調多，凍結骨幹有 12 次比微調便宜');
-    // The spec's table, both halves of it.
-    const doc = readFileSync('docs/curriculum/DL6D_CAPSTONE.md', 'utf8'), span = (l: number[]) => `${Math.min(...l)}～${Math.max(...l)}`;
-    for (const [name, t] of six) for (const what of ['right', 'cost'] as const) expect(doc, `${name} ${what}`).toContain(`| ${[0, 1, 2, 3].map(w => span(t.map(m => m[w][what]))).join(' | ')} |`);
+    const named = (is: (t: Marks[]) => boolean) => [...full].filter(([, t]) => is(t)).map(([name]) => name);
+    expect(named(keepingWins)).toEqual(['碗形 1']); says('凍結和微調最差的一次，也比另外兩種最好的一次答對得多，6 份裡只有這一份是這樣');
+    expect(named(t => t.every(m => tuneAloneBest(m, 'cost')))).toEqual(['碗形 1', '楔形 3']); says('微調在 16 個起點都最便宜的，6 份裡只有 2 份'); says('微調的代價每一次都最低');
+    const other = full.get('碗形 3')!; expect([other.filter(m => m[0].right > m[3].right).length, other.filter(m => m[2].cost < m[3].cost).length]).toEqual([11, 12]); says('直接沿用有 11 次答對得比微調多，凍結骨幹有 12 次比微調便宜');
+    for (const [name, t] of full) for (const by of ['right', 'cost'] as const) expect(spec.some(l => l.startsWith(`| ${name} |`) && l.endsWith(specRow(t, by))), `${name} ${by}`).toBe(true);
   });
 });
 

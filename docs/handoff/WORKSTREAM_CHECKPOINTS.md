@@ -405,6 +405,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`database-lesson.tsx`（只改練習的順序：同一頁有終端機練習時，選復原方案的題目排在後面；目前只有 CLD15 兩種都有，其他課的順序不變）、`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`，以及 `recovery-plans.spec.ts`（改成以模擬器的答案為準，CLD14 與 CLD15 共用）、`navigation.spec.ts`、`world.test.ts`、`region-overview.test.ts`（這座島與這一區改成全部開放）。引擎沒有改。
 - 下一步：SYS 區結案驗收（正式站上線之後）→ REDUCED-MOTION。
 
+### ANSWER-BOXES：手機上練習表格的答案格（+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數不變。
+- 共用檔案：`devops-explorer.module.css`（加一條規則）。新檔 `e2e/answer-boxes.spec.ts`。
+- 新的 DevOps 課若有表格練習，這個測試會自動檢查；標題仍以短為好。
+
 ### OPS-5：OPS08 自動擴展與負載管理（批次 140，454 → 455）
 
 - 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 8／20。

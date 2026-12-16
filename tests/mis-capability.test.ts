@@ -11,7 +11,7 @@ import planning from '@/content/world/planning-data.json';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { caseLesson } from './support/case-fixture';
 import { misLesson, misMeta as fixtureMeta } from './support/case-mis-fixture';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { onIslands, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * MIS-0 (docs/curriculum/MIS0_CASE_ANALYSIS_CAPABILITY.md §3, §4.4): the information-systems island (管理資訊系統島)
@@ -35,7 +35,7 @@ const misMeta = (id: string): LessonMeta => {
     ...(o.recommended?.length ? { recommended: o.recommended } : {}) };
 };
 
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('information-systems'));
 
 describe('registration: the information-systems island on the case-analysis capability', () => {
   it('is a curriculum island after systems-analysis with the MIS prefix (prepared in MIS-0, moved to ISLAND_IDS in MIS-1)', () => {
@@ -311,7 +311,7 @@ describe('the information-systems island: prepared in MIS-0, published from MIS-
       expect(longest.length, longest.join(' ')).toBeLessThanOrEqual(c.quiz.length / 2);
     }
   });
-  it('adds MIS01–MIS20 and changes no other lesson: case-analysis is SA01–SA06, SA12 and SA14–SA20, MIS01–MIS20 but MIS11, (UI-1) UI01–UI03\'s † exercises and (IXD-1a, IXD-1b, IXD-2, IXD-3, IXD-4) IXD01–IXD14, every lesson is on a curriculum island, and the curriculum is valid', () => {
+  it('adds MIS01–MIS20 and changes no other lesson: case-analysis is SA01–SA06, SA12 and SA14–SA20, MIS01–MIS20 but MIS11, (UI-1) UI01–UI03\'s † exercises and (IXD-1a, IXD-1b, IXD-2, IXD-3, IXD-4) IXD01–IXD14, and every lesson is on a curriculum island', () => {
     // MIS-2: + MIS04–MIS05. MIS-3: + MIS06–MIS09 (MIS07 and MIS09 are kpi-dashboard, on case-analysis). MIS-4b: + MIS10, MIS12–MIS14 (MIS11 is SQL). MIS-4a of 2026-12-12: + MIS15–MIS16, MIS-4b MIS17–MIS19, MIS-5 MIS20 (the capstone). SA-2a: + SA06 (its use-case description is case-analysis beside its model-diagram). UI-1: + UI01–UI03,
     // whose † case exercises sit beside their web-code pages (UI0 §6.2a item 1). UI-3: + UI10 (a case-analysis lesson on
     // CA4's contrast query) and UI11 (its † case exercises). UI-4: + UI14 (its † case exercise). UI-5: + UI15 (the capstone's † case exercises).
@@ -319,6 +319,5 @@ describe('the information-systems island: prepared in MIS-0, published from MIS-
     expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.lessonId)).toEqual(['SA01', 'SA02', 'SA03', 'SA04', 'SA05', 'SA06', 'SA12', 'SA14', 'SA15', 'SA16', 'SA17', 'SA18', 'SA19', 'SA20', 'MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09', 'MIS10', 'MIS12', 'MIS13', 'MIS14', 'MIS15', 'MIS16', 'MIS17', 'MIS18', 'MIS19', 'MIS20', 'UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15', 'UX01', 'UX02', 'UX03', 'UX04', 'UX05', 'UX06', 'UX07', 'UX08', 'UX09', 'UX10', 'UX11', 'UX12', 'UX13', 'UX14', 'UX15', 'IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14', 'DSY01', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY06', 'DSY07', 'DSY08', 'DSY09', 'DSY10', 'DSY11', 'DSY12', 'CLD01', 'CLD02', 'CLD05', 'CLD06', 'CLD08', 'CLD12', 'CLD13']); // CLD-1: CLD01–CLD02; CLD-2: CLD05; CLD-3a: CLD06 (cloud-capability.test.ts)
     for (const l of curriculum.lessons) expect((ISLAND_IDS as readonly string[]).includes(l.islandId), l.lessonId).toBe(true);
     expect(Object.keys(curriculum.contents).filter(id => id.startsWith('MIS'))).toEqual(['MIS01', 'MIS02', 'MIS03', 'MIS04', 'MIS05', 'MIS06', 'MIS07', 'MIS08', 'MIS09', 'MIS10', 'MIS11', 'MIS12', 'MIS13', 'MIS14', 'MIS15', 'MIS16', 'MIS17', 'MIS18', 'MIS19', 'MIS20']);
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });
