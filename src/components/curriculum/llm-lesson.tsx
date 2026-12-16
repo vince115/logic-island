@@ -18,7 +18,7 @@ export const LLM_NOTES: Readonly<Record<LlmPartProps['kind'], OnItsWay>> = {
   evals: { words: '提示比較正在載入…', height: 440 },
   context: { words: '上下文探索器正在載入…', height: 820 },
   structured: { words: '結構化輸出正在載入…', height: 680 }, tool: { words: '工具呼叫正在載入…', height: 900 },
-  passage: { words: '檢索探索器正在載入…', height: 900 }, nearest: { words: '鄰近圖正在載入…', height: 900 },
+  passage: { words: '檢索探索器正在載入…', height: 1040 }, nearest: { words: '鄰近圖正在載入…', height: 1440 },
   exercise: { words: '練習正在載入…', height: 180 },
 };
 

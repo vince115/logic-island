@@ -283,9 +283,13 @@
 .words th {
   white-space: nowrap;
 }
-/* Passages and sentences are read whole: they wrap, also as the heading of a row. */
+/* Passages and sentences wrap, also as the heading of a row; a number or a short word beside them stays whole. */
 .sentences tbody th {
   min-width: 9em;
+}
+.sentences thead th,
+.sentences td:not(:last-child) {
+  white-space: nowrap;
 }
 .sentences td:last-child {
   min-width: 6em;

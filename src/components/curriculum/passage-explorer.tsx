@@ -29,8 +29,8 @@ export function PassageExplorerView({ explorer }: { explorer: RagExplorer }) {
     </div>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="所有段落的排名">
       <table className={`${styles.table} ${styles.sentences}`}><caption>所有段落的排名</caption>
-        <thead><tr><th scope="col">名次</th><th scope="col">段落</th><th scope="col">分數</th><th scope="col">這一次</th><th scope="col">詞典裡的詞</th></tr></thead>
-        <tbody>{r.all.map((h, i) => <tr key={h.passage.id} data-near={i < k || undefined}><td>{i + 1}</td><th scope="row">{h.passage.title}：{h.passage.text}</th><td>{h.score.toFixed(3)}</td><td>{i < k ? '取回' : '沒有取回'}</td><td>{h.words.join('、')}</td></tr>)}</tbody>
+        <thead><tr><th scope="col">名次</th><th scope="col">段落</th><th scope="col">分數</th><th scope="col">取回</th><th scope="col">詞典裡的詞</th></tr></thead>
+        <tbody>{r.all.map((h, i) => <tr key={h.passage.id} data-near={i < k || undefined}><td>{i + 1}</td><th scope="row">{h.passage.title}：{h.passage.text}</th><td>{h.score.toFixed(3)}</td><td>{i < k ? '是' : '否'}</td><td>{h.words.join('、')}</td></tr>)}</tbody>
       </table>
     </div>
     <h4 className={styles.subhead}>送給模型的提示</h4>
