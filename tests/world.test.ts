@@ -137,7 +137,7 @@ describe('world registry (F.0)', () => {
     // UI-5 published UI15, the last of 15: the UI design island is complete; its map stays planned too.
     // IXD-1a published IXD01–IXD03 of 14: the interaction design island is open (available), the design region's second; its map stays planned.
     // IXD-4 published IXD14, the last of 14: the interaction design island is complete, the design region's second; its map stays planned too.
-    // OPS-1 published OPS01–OPS04 of 20 (OPS-2: and OPS05, OPS-3: OPS06, OPS-4: OPS07, OPS-5: OPS08, OPS-6: OPS09): the AI engineering island is open (available) in the ai region; its map stays planned.
+    // OPS-1 published OPS01–OPS04 of 20 (OPS-2: and OPS05, OPS-3: OPS06, OPS-4: OPS07, OPS-5: OPS08, OPS-6: OPS09, OPS-7: OPS10): the AI engineering island is open (available) in the ai region; its map stays planned.
     // DSY-1 published DSY01–DSY03 of 12: the design systems island is open (available), the design region's third; its map stays planned.
     // DSY-4 published DSY11–DSY12, the last of 12: the design systems island is complete; its map stays planned too.
     expect(subjectIslands.filter(i => i.status === 'available').map(i => i.id)).toEqual(['large-language-models', 'generative-ai', 'ai-engineering']);

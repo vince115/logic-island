@@ -1,0 +1,63 @@
+import { expect, test, type Page } from '@playwright/test';
+import { curriculum, lessons } from '@/content/curriculum';
+import { WEB_FILE_LABELS } from '@/lib/webcode/lesson';
+import { focusReady } from './browser-input';
+
+/*
+ * STEADY-REQUESTS (2026-12-16): a page that asks its server again and again (every 10 s here) adds a line to 「網路請求」
+ * each time. The list used to grow by it, so everything below moved 23–48 px at every poll, for as long as the page was
+ * open: a press at that moment could miss its button. The list of such a page now has one height from its first line and
+ * scrolls inside. The newest line is in view, unless the learner has scrolled up to read: then the list stays there.
+ */
+const lesson = (id: string) => `/curriculum/${lessons.find(l => l.lessonId === id)!.slug}`;
+/** What is below the list in its own preview and on the page: where it is now, from the top of the page. */
+const below = (page: Page, list: string) => page.evaluate(name => {
+  const ol = document.querySelector(`ol[aria-label="${name}"]`)!, place = ol.closest('[data-web-preview]')!, all = [...document.querySelectorAll('main h2, main h3, main button, main summary')];
+  const after = all.filter(e => ol.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING), own = after.filter(e => place.contains(e));
+  return { own: own.map(e => Math.round(e.getBoundingClientRect().top + scrollY)), last: Math.round(after.at(-1)!.getBoundingClientRect().top + scrollY) };
+}, list);
+
+for (const id of ['MOB01', 'MOB10', 'MOB13']) test(`${id}：每 10 秒輪詢的範例，兩次輪詢之後下面的內容沒有移動`, async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto(lesson(id));
+  const title = curriculum.contents[id as 'MOB01']!.webCode!.examples.find(e => /setInterval\(/.test([e.files.js, e.files.ts].join('\n')))!.title, name = `${title}：網路請求`;
+  const list = page.getByRole('list', { name }), lines = list.getByRole('listitem');
+  await expect(lines.first()).toContainText('200', { timeout: 30_000 });
+  const asked = await lines.count(), before = await below(page, name);
+  expect(before.own.length, '清單下面有東西可以量').toBeGreaterThan(0);
+  for (const poll of [1, 2]) {
+    await lines.nth(asked + poll - 1).waitFor({ timeout: 15_000 });
+    await expect(lines.nth(asked + poll - 1)).toContainText('200');
+    expect(await below(page, name), `第 ${poll} 次輪詢之後`).toEqual(before);
+  }
+});
+
+test('輪詢的請求清單：最新一筆看得到；用鍵盤往上捲之後，新的請求不會把它拉回去', async ({ page }) => {
+  await page.goto(lesson('MOB10'));
+  const example = curriculum.contents.MOB10!.webCode!.examples.find(e => /setInterval\(/.test(e.files.js ?? ''))!, box = page.locator(`[data-web-example="${example.id}"]`);
+  // The learner edits the example to ask twice a second instead of every 10 s: soon more lines than the list shows. Not faster:
+  // the browser takes a moment to scroll after Home or End, and the next line must come after that.
+  const fast = example.files.js!.replace('setInterval(ask, 10000)', 'setInterval(ask, 500)');
+  expect(fast).not.toBe(example.files.js);
+  await box.getByText('動手改這個範例').click();
+  const editor = box.getByRole('textbox', { name: `${example.title}：${WEB_FILE_LABELS.js}` });
+  await focusReady(editor);
+  await editor.fill(fast);
+  await box.getByRole('button', { name: '執行' }).click();
+  const list = box.getByRole('region', { name: /請求紀錄/ }), lines = list.getByRole('listitem');
+  await lines.nth(9).waitFor({ timeout: 20_000 });
+  const view = () => list.evaluate(e => ({ top: Math.round(e.scrollTop), room: e.scrollHeight - e.clientHeight, left: Math.round(e.scrollHeight - e.clientHeight - e.scrollTop) }));
+  expect((await view()).room, '行數超過清單的高度').toBeGreaterThan(20);
+  expect((await view()).left, '最新一筆在可以看到的範圍').toBeLessThanOrEqual(1);
+  await list.focus();
+  await page.keyboard.press('Home');
+  await expect.poll(async () => (await view()).top).toBe(0);
+  const seen = await lines.count();
+  await lines.nth(seen + 2).waitFor();
+  expect((await view()).top, '往上捲之後留在原地').toBe(0);
+  await page.keyboard.press('End');
+  await expect.poll(async () => (await view()).left).toBeLessThanOrEqual(1);
+  const then = await lines.count();
+  await lines.nth(then + 2).waitFor();
+  expect((await view()).left, '回到底部之後繼續跟著最新一筆').toBeLessThanOrEqual(1);
+});

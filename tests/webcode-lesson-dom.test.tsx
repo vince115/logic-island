@@ -97,6 +97,42 @@ describe('WebExampleView', () => {
     const third = await waitFor(() => { const f = frameOf(container); expect(f).not.toBe(second); return f; });
     expect(third.getAttribute('srcdoc')).toContain('"storage":{},"cookies":{}');
   });
+  it('gives the requests of a page that asks again and again a box that scrolls: the newest in view, and never against the learner, also when a line comes while the browser is still scrolling (STEADY-REQUESTS)', async () => {
+    const base = counterExample(), asking = { ...base, files: { ...base.files, js: "setInterval(() => fetch('/api/books'), 10000);" } };
+    const setup = { api: [{ path: '/api/books', body: [] }] }, name = '按鈕與事件：請求紀錄，可以捲動';
+    const view = render(<WebExampleView example={{ ...asking, setup }}/>);
+    const frame = await waitFor(() => { const f = frameOf(view.container); expect(f).toBeTruthy(); return f; });
+    const LINE = 20, ROOM = 100, ask = (n: number) => post(frame, { li: nonceOf(frame), kind: 'update', ...report({ requests: Array.from({ length: n }, () => ({ method: 'GET', path: '/api/books', body: '', status: 200 })) }) });
+    ask(1);
+    const box = screen.getByRole('region', { name });
+    expect([box.tabIndex, within(box).getAllByRole('listitem').length]).toEqual([0, 1]);
+    // jsdom lays nothing out: a line is 20 px and the box shows five.
+    Object.defineProperties(box, { clientHeight: { value: ROOM }, scrollHeight: { get: () => Math.max(ROOM, box.querySelectorAll('li').length * LINE) } });
+    const scrollTo = (top: number) => { box.scrollTop = top; fireEvent.scroll(box); }, left = () => box.scrollHeight - ROOM - box.scrollTop;
+    ask(10); fireEvent.scroll(box);
+    expect(left()).toBeLessThanOrEqual(0);
+    // Home: an answer and a line come before the browser has begun to scroll, then one on the way.
+    scrollTo(100); fireEvent.keyDown(box, { key: 'Home' });
+    ask(11); expect(box.scrollTop).toBe(100);
+    scrollTo(40); ask(12); expect(box.scrollTop).toBe(40);
+    scrollTo(0); ask(13); expect(box.scrollTop).toBe(0);
+    // End: a line comes on the way down, so the place the browser goes to is no longer the end.
+    fireEvent.keyDown(box, { key: 'End' });
+    scrollTo(60); ask(14); expect(left()).toBeLessThanOrEqual(0);
+    ask(15); expect(left()).toBeLessThanOrEqual(0);
+    // Scrolling up by wheel or finger stops it too, and reaching the end starts it again.
+    fireEvent.scroll(box); scrollTo(120); ask(16); expect(box.scrollTop).toBe(120);
+    scrollTo(box.scrollHeight - ROOM); ask(17); expect(left()).toBeLessThanOrEqual(0);
+    view.unmount();
+    // A page that asks once, and one with a timer but no server, keep the plain list.
+    for (const example of [{ ...base, setup }, asking]) {
+      const other = render(<WebExampleView example={example}/>), f = await waitFor(() => { const x = frameOf(other.container); expect(x).toBeTruthy(); return x; });
+      post(f, { li: nonceOf(f), kind: 'update', ...report({ requests: [{ method: 'GET', path: '/api/books', body: '', status: 200 }] }) });
+      expect(screen.getByRole('list', { name: '按鈕與事件：網路請求' })).toBeTruthy();
+      expect(screen.queryByRole('region', { name })).toBeNull();
+      other.unmount();
+    }
+  });
   it('shows the pretend service worker and its caches, carries both into the next run as the next visit, and lets the learner cut the network or start over (W10)', async () => {
     const sw = "self.addEventListener('install', e => e.waitUntil(caches.open('shell-v1').then(c => c.addAll(['/api/menu']))));";
     const base = counterExample();

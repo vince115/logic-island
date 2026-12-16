@@ -96,6 +96,8 @@
 >
 > **OPS-5 之後（2026-12-16）**：AI 工程與 MLOps 島再發布 OPS08 自動擴展與負載管理（65 分，中級），新單元「流量與自動擴展」。用 `devops-explorer` 的 D8，計算已在 main，這一批補上畫面、查詢與設計題。`mapState` 仍是 `'planned'`。
 >
+> **OPS-7 之後（2026-12-16）**：AI 工程與 MLOps 島再發布 OPS10 資料與特徵管線（70 分，中級），新單元「資料與特徵」。只用 Python 標準函式庫。`mapState` 仍是 `'planned'`。
+
 > **OPS-6 之後（2026-12-16）**：AI 工程與 MLOps 島再發布 OPS09 模型註冊與版本管理（60 分，中級），新單元「模型的版本與晉升」。用 `devops-explorer` 的 D7，並登錄活動 `pipeline-diagram`；計算已在 main，這一批補上畫面、查詢、設計題，以及「同一份題目才能比較」的修正。`mapState` 仍是 `'planned'`。
 >
 > **OPS-4 之後（2026-12-16）**：AI 工程與 MLOps 島再發布 OPS07 GPU 推論與批次處理（70 分，進階），新單元「推論的容量與速度」。只用 Python 標準函式庫。`mapState` 仍是 `'planned'`。

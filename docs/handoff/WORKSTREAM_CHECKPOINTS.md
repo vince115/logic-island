@@ -300,6 +300,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - **已合併**：#247，main `d6439bfd`（2026-12-15，課數不變，422 堂）。
 - 其他工作線要注意：課程頁的 `.lesson li` 有自己的 `overflow-wrap`，和元件的 `.x li` 同一個權重時，誰贏要看樣式檔的先後；要確定生效就提高權重，並在正式建置上確認，不要只用測試時插入的樣式判斷。
 
+### TERMINAL-PREFETCH：側欄的課等終端機好了才先取
+
+- 負責 Session：SA 線（side session）；由 coordinator 合併。
+- 分支與 worktree：`perf/terminal-prefetch`，2026-12-16 同步 main `24568b6b`（461 堂），worktree `part-failure`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`site-sidebar.tsx`（課程連結的 `prefetch`）、`terminal-lazy.tsx`。新增 `src/components/nav/links-wait.ts`。
+- 其他工作線要注意：其他很大的部分也要側欄等它時，在那個部分的位置呼叫 `useLinksWait()`，好了或失敗時呼叫 `linksMayGo()`。目前只分「等」與「不等」一種狀態；有第二個這樣的部分之前，要先把兩個檔案的狀態分開。
+- 慢速網路的時間已量（2026-12-16）：可以使用的時間沒有一項變慢，終端機課直接開啟快約 1.5 秒；側欄的課全部先取完晚約 2–3 秒。
+
 ### TERMINAL-LAZY：終端機引擎只在有終端機的頁面下載
 
 - 負責 Session：SA 線（side session）；由 coordinator 合併。
@@ -409,6 +417,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
+### STEADY-REQUESTS：輪詢範例的「網路請求」固定高度（+0）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`fix/steady-requests`，worktree `dsy`，接在 REDUCED-MOTION 之後。課數不變。
+- 共用檔案：`webcode-lesson.tsx`（「網路請求」的清單抽成一個元件）、`webcode-lesson.module.css`、`preview-heights.json`（MOB01、MOB10、MOB13）。沒有動載入、沙盒與 `frame.ts`。
+- 下一步：WebKit／Firefox 隔離測試的獨立工作。
+
 ### REDUCED-MOTION：減少動態效果的轉場（+0）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
@@ -454,6 +469,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 兩課共用：`promotion-form.tsx` 與 `pipeline-check.ts` 的晉升規則，OPS12 直接用。
 - D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
 - 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
+
+### OPS-7：OPS10 資料與特徵管線（批次 146，461 → 462）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 10／20。
+- 分支與 worktree：`ops/10-feature-pipelines`，worktree `press-kept`。PR 排在 TERMINAL-PREFETCH 之後。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照。沒有動元件、引擎與樣式。
+- OPS12 會接著用這一課的說法：水位線、冪等的寫入、回填、新鮮度。
+- 下一步：OPS11（D7 加上觸發條件，規格先送 coordinator）。
 
 ### OPS-4：OPS07 GPU 推論與批次處理（批次 139，453 → 454）
 

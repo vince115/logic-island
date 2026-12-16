@@ -271,7 +271,7 @@ export const LLM08: LessonContent = {
         hints: ['比較要求時，忽略最後的標點。', '問答原本 9 筆，拿掉第 3 筆和第 6 筆。'],
         explanation: '重複的是第 3 筆和第 8 筆，空白的是第 6 筆。12 − 2 − 1 = 9 筆，其中問答 7 筆，7 ÷ 9 = 77.8%，比清理前的 75% 還高。',
         mistakes: [
-          { answer: { repeats: '4', left: '7', share: '0.714' }, why: '重複的兩筆只要拿掉後面那一筆，第一次出現的要留著。' },
+          { answer: { repeats: '4', left: '7', share: '0.857' }, why: '重複的兩筆只要拿掉後面那一筆，第一次出現的要留著。' },
           { answer: { repeats: '2', left: '9', share: '0.75' }, why: '這是清理前的比例：9 ÷ 12。分子和分母都變了，要重新算。' },
         ],
       },
