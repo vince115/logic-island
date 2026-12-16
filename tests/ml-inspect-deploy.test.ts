@@ -49,7 +49,7 @@ describe('requests in batches', () => {
     expect(() => value({ of: 'serving', every: 12, count: 400, seed: 1, rules: { ...rules, most: 0 }, what: 'p50' } as DeployQuery)).toThrow(); expect(() => deployQueryValue({ of: 'serving', every: 0, count: 400, seed: 1, rules, what: 'load' })).toThrow();
   });
   it('accepts the example and refuses broken settings', () => {
-    expect(servingProblems(SERVING)).toEqual([]); expect([isServing(SERVING), isServing(HEATMAP)]).toEqual([true, false]);
-    for (const [wrong, message] of [[{ description: '' }, 'title'], [{ views: ['queue', 'queue'] }, 'one view'], [{ costs: [] }, 'costs'], [{ costs: [{ label: '甲', fixed: 0, each: 0 }] }, 'takes some'], [{ everies: [0] }, 'between arrivals'], [{ mosts: [1, 1] }, 'sizes'], [{ mosts: [65] }, 'sizes'], [{ waits: [-1] }, 'to wait'], [{ count: 19 }, '20…'], [{ seed: -1 }, 'seed']] as const) expect(servingProblems({ ...SERVING, ...wrong } as typeof SERVING).join('; '), message).toContain(message);
+    expect(servingProblems(SERVING)).toEqual([]); expect(servingProblems({ ...SERVING, unit: '段' })).toEqual([]); expect([isServing(SERVING), isServing(HEATMAP)]).toEqual([true, false]);
+    for (const [wrong, message] of [[{ description: '' }, 'title'], [{ views: ['queue', 'queue'] }, 'one view'], [{ costs: [] }, 'costs'], [{ costs: [{ label: '甲', fixed: 0, each: 0 }] }, 'takes some'], [{ everies: [0] }, 'between arrivals'], [{ mosts: [1, 1] }, 'sizes'], [{ mosts: [65] }, 'sizes'], [{ waits: [-1] }, 'to wait'], [{ count: 19 }, '20…'], [{ seed: -1 }, 'seed'], [{ unit: '' }, 'unit'], [{ unit: '張圖' }, 'unit']] as const) expect(servingProblems({ ...SERVING, ...wrong } as typeof SERVING).join('; '), message).toContain(message);
   });
 });
