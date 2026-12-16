@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { chromiumOnly, isEngineNoise, isSitePageError, trackNavigation } from './browser-input';
+import { openLists } from './support/catalog';
 import { curriculum, lessons } from '@/content/curriculum';
 
 /*
@@ -272,6 +273,7 @@ test('站內連結（用戶端導覽）進入課程：練習一開始就能用',
     await route.fulfill({ response });
   });
   await page.goto('/curriculum');
+  await openLists(page, 'systems-analysis');
   const link = page.getByRole('region', { name: /系統分析與設計島/ }).locator(`ol a[href="${path}"]`);
   await expect(link).toBeVisible();
   // Set before the click: still set after it means there was no full page load. The note never appears.

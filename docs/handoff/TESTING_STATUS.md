@@ -10,6 +10,17 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 課綱頁的課程清單預設收合（2026-12-16，`feat/curriculum-accordion`）
+
+- **做法**：`/curriculum` 每座已開放的島的課程清單放進原生的 `<details>`，預設收合；島名（`h2`）、堂數、分級與學習進度在 `<summary>` 裡，收合時仍看得到。沒有 JavaScript 也能展開。規劃中的島維持原本的大綱。既有的 id（`#island-<id>`、`#island-<id>-<級別>`、`#region-<id>`）都沒有改。
+- **`src/components/curriculum/catalog-accordion.tsx`** 只做瀏覽器不會做的事：網址或連結指到的清單自動展開、「全部展開／全部收合」（每個群島的清單上方都有，作用在整頁，按下的按鈕留在原處）、從課程按上一頁時還原展開的清單與捲動位置。
+- **展開的清單記在這一頁的瀏覽紀錄（`history.state.lessonLists`）**，所以上一頁、下一頁與重新整理會還原，新開的頁面一律收合。不要改成靠 `popstate` 的先後：Next 的監聽器先註冊，會先把頁面畫好。
+- **一併修正的舊問題**：從課綱頁的島嶼卡片（原生 `#` 連結）跳到清單、進入課程，再按上一頁，網址變回課綱，畫面卻停在課程。原因是 Next 的路由器不處理自己沒有寫過的瀏覽紀錄；現在由路由器接手那一筆。
+- **寫測試時**：收合的清單，列與連結都在頁面裡但看不到，`getByRole` 找不到、也不能按。先用 `e2e/support/catalog.ts` 的 `openLists(page, 島的 id?)` 像使用者一樣展開，不要用 `force` 或直接改 DOM。
+- **自動測試**：`e2e/catalog-accordion.spec.ts`（滑鼠與鍵盤、全部展開、28 座島的網址、卡片與上一頁、級別錨點、列印、沒有 JavaScript）。
+- **量測**（本機；Chromium 與 WebKit，1440／820／390／320 px × 淺色與深色）：整頁高度 1440 px 47,944 → 8,114，390 px 70,466 → 18,429；沒有橫向捲動與 console 錯誤，文字 200% 時也沒有；版面位移 0（只有 Chromium 量得到）。`/curriculum` 的初始 JavaScript 約多 1.2 KB（gzip），其他頁面沒有變大。
+- **沒有驗證**：真機；Firefox（這台 Mac 上 Playwright 的 Firefox 無法啟動）；瀏覽器的頁內搜尋會不會自動展開收合的清單；較舊、不支援 `::details-content` 的瀏覽器列印時，只印得出已展開的清單。
+
 ## 島嶼封面與課綱卡片（2026-12-16，`feat/island-covers`）
 
 - **根因**：`/curriculum` 只替首頁地圖上的島顯示封面（`site-nav.ts`，2026-11-20 的決定），所以 28 座已開放的島只有 4 座有圖。沒有圖檔遺失，也沒有路徑錯誤。

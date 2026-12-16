@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import type { LessonMeta } from '@/content/curriculum/schema';
 import { record } from './requests';
+import { openLists } from './support/catalog';
 
 /*
  * TERMINAL-LAZY (2026-12-15): what the browser really asks for. Every request of the page is recorded, whoever makes it
@@ -115,6 +116,7 @@ test.describe('TERMINAL-LAZY：不用終端機的頁面，瀏覽器沒有要過�
   for (const [name, list, target] of [['完整課綱連到終端機課', '/curriculum', `/curriculum/${lesson.slug}`], ['實驗列表連到終端機實驗', '/learn', LAB]] as const) test(`${name}：先取的是那一頁的資料；按下去之後才要終端機，而且可以用`, async ({ page, context }) => {
     const { urls, asked, settled } = record(context);
     await page.goto(list);
+    if (list === '/curriculum') await openLists(page, lesson.islandId);
     const link = page.locator(`main a[href="${target}"]`).first();
     await link.scrollIntoViewIfNeeded(); await link.hover(); await link.focus();
     await expect.poll(() => asked(target), { message: '那一頁的資料已經先取' }).toBe(true);
@@ -157,6 +159,7 @@ test.describe('P0：DevOps 探索器只給用到的課', () => {
   test('從課綱按連結進入：先取的是那一頁的資料；按下去之後才要探索器，練習可以檢查', async ({ page, context }) => {
     const { urls, asked, settled } = record(context), target = devops.find(l => has(l, 'rollouts'))!, path = `/curriculum/${target.slug}`;
     await page.goto('/curriculum');
+    await openLists(page, target.islandId);
     const link = page.locator(`main a[href="${path}"]`).first();
     await link.scrollIntoViewIfNeeded(); await link.hover(); await link.focus();
     await expect.poll(() => asked(path), { message: '那一頁的資料已經先取' }).toBe(true);

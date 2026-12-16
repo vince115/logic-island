@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { lessons } from '@/content/curriculum';
 import { record } from './requests';
+import { openLists } from './support/catalog';
 
 /*
  * PRESS-KEPT (2026-12-16): a lesson followed by a link shows 「…正在載入…」 where a part will be, until the part's file is there.
@@ -22,6 +23,7 @@ async function followHeld(page: Page, path: string) {
   await page.addInitScript(() => { const asked: number[] = [], by = window.scrollBy as (to: ScrollToOptions) => void; Object.assign(window, { asked, scrollBy: (to: ScrollToOptions) => { asked.push(to.top!); by.call(window, to); } }); });
   const { asked, settled } = record(page.context());
   await page.goto(path === LAB ? '/learn' : '/curriculum');
+  if (path !== LAB) await openLists(page, lessons.find(l => path === `/curriculum/${l.slug}`)!.islandId);
   const link = page.locator(`main a[href="${path}"]`).first(); await link.scrollIntoViewIfNeeded();
   // The page itself has been fetched ahead, with its scripts: held back, it would not be shown at all. What is asked for after the press is its parts'.
   await expect.poll(() => asked(path), { message: '那一頁的資料已經先取' }).toBe(true); await settled(page);
