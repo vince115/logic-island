@@ -314,7 +314,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 新的「正在載入」說明用 `alone(dynamic(…), { words, height })` 就有這個行為；自己寫載入說明的元件要呼叫 `usePressKept()`。
   - 一頁有好幾個同類的部分時，E2E 不要用 `.first()` 又按又檢查：它們會分批出現，前後兩次的「第一個」可能不是同一個。用標題或 id 指名。
 - **已合併**：#284 → main `91129344`（2026-12-16），正式站抽查通過。
-- 下一步：OPS06（批次 137）→ 首頁地圖的停頓（`fix/home-map-first-picture`，只再做一輪）。
+- 下一步：OPS06（批次 137，已合併）。首頁地圖的停頓已結案（2026-12-16）：維持 main 的做法，原因與試過的修正在 [KNOWN_ISSUES](KNOWN_ISSUES.md) 的「首頁按『AI 人工智慧群島』」那一項；程式只留在本機分支 `fix/home-map-first-picture`（`a66186e6`），不要刪除。
 
 ### CLICK-LOST-B：網頁課程的預覽先留好高度
 
@@ -390,13 +390,30 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
-### CLD-6（三）：CLD15 綜合專題（批次 144，453 → 454），SYS 區 89／89
+### CLD-6（三）：CLD15 綜合專題（批次 144，455 → 456），SYS 區 89／89
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
 - 分支與 worktree：`cld/6c-capstone`，worktree `dsy`，接在 E44（#295）之後。課數 **＋1**：雲端基礎設施島 15／15，系統與雲端工程群島 89／89。
-- 批次編號 144：139 是 OPS07（#292），140 預定給 OPS08，141–143 預定給 LLM04–LLM09。
+- 批次編號 144：141–143 預定給 LLM04–LLM09。
 - 共用檔案：`database-lesson.tsx`（只改練習的順序：同一頁有終端機練習時，選復原方案的題目排在後面；目前只有 CLD15 兩種都有，其他課的順序不變）、`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`，以及 `recovery-plans.spec.ts`（改成以模擬器的答案為準，CLD14 與 CLD15 共用）、`navigation.spec.ts`、`world.test.ts`、`region-overview.test.ts`（這座島與這一區改成全部開放）。引擎沒有改。
 - 下一步：SYS 區結案驗收（正式站上線之後）→ REDUCED-MOTION。
+
+### OPS-5：OPS08 自動擴展與負載管理（批次 140，454 → 455）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 8／20。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`schema.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`e2e/browser-input.ts`（WebKit 的訊息規則搬到 `engine-noise.ts`）、`e2e/large-text.spec.ts`（`/islands` 兩項）、`islands.module.css`（一行）。
+- 擴展的檢查程式不在 `check.ts` 裡：它由 `ScalingExerciseBox` 傳進去，其他 DevOps 課不下載（`tests/devops-lazy.test.ts`）。OPS09 的管線檢查照同樣的做法。
+- `e2e/terminal-files.spec.ts`：ML 線的 LLM-LAZY 也會改這個檔，由後合併的一方同步。
+- 下一步：OPS09（規格已同意，含 D7 引擎的一項修正）、TERMINAL-PREFETCH。
+
+### OPS-4：OPS07 GPU 推論與批次處理（批次 139，453 → 454）
+
+- 負責 Session：SA 線；由 coordinator 合併。
+- 分支與 worktree：`ops/7-gpu-inference`，worktree `press-kept`。課數 **＋1**：AI 工程與 MLOps 島 7／20。批次 138 是 DL25（ML 線）。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`src/lib/devops/shadow.ts` 只改一句訊息。沒有動元件與樣式。
+- 寫 Python 範例時：輸出在手機上超過約 42 個字就會折行，表格會對不起欄位。寬的欄名寫成兩行標題，或在課文解釋縮寫。
+- 同一條線的測試修正：#291（`fix/e2e-wait-until-ready`，只改 E2E，+0），已合併為 main `14c2cc94`。
+- 下一步：OPS08（批次 140，自動擴展；課文、引擎與畫面在暫存副本完成，還沒有建置，等這一批合併後開 PR；慢速網路的紀錄也放在那個 PR）、TERMINAL-PREFETCH（等 CI 的空檔）。
 
 ### OPS-3：OPS06 部署模式（批次 137，449 → 450）
 
@@ -405,7 +422,8 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`src/lib/devops/`（`types.ts`、`check.ts`、`rollout.ts`、`rollout-check.ts`，新增 `shadow.ts`、`shadow-form.ts`）、`rollout-simulator.tsx`、`devops-exercise.tsx`、`devops-lesson.tsx`（參考解答）、新增 `shadow-view.tsx`；`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`。沒有動樣式檔。
 - 改 `src/lib/devops/rollout.ts` 時：`tests/rollout-as-before.test.tsx` 會比對 CICD10、CICD13、CICD15。基準只能由沒改過的 main 產生。
 - `rollout.ts` 也由終端機引擎載入：從它多匯出並在畫面用到的東西，會讓 68 堂終端機課與終端機實驗頁一起變大。影子專用的檢查放在 `shadow.ts`。
-- 下一步：OPS07（`python-code`，量測真正的服務）→ OPS08（自動擴展，D8 的畫面還沒接上）。
+- **已合併**：#286 → main `bd618b83`（2026-12-16），正式站驗收通過。
+- 下一步：OPS07（批次 139）。
 
 ### CLD-6（一）：CLD14 備份與災難復原（批次 136，448 → 449）
 

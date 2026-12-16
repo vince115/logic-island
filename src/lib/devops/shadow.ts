@@ -8,5 +8,5 @@ const MOST_MINUTES = 120;
 const within = (x: unknown, most: number) => Number.isInteger(x) && (x as number) >= 1 && (x as number) <= most;
 export function shadowIssues(x: Shadow): { en: string; zh: string }[] {
   return [...within(x.percent, 100) ? [] : [{ en: 'shadow: percent is a whole number 1…100', zh: '複製的比例要填 1 到 100 的整數（%）。' }],
-    ...within(x.minutes, MOST_MINUTES) ? [] : [{ en: `shadow: minutes is a whole number 1…${MOST_MINUTES}`, zh: '影子階段的時間要填 1 以上的整數分鐘。' }]];
+    ...within(x.minutes, MOST_MINUTES) ? [] : [{ en: `shadow: minutes is a whole number 1…${MOST_MINUTES}`, zh: `影子階段的時間要填 1 到 ${MOST_MINUTES} 的整數分鐘。` }]];
 }
