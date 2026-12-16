@@ -112,7 +112,7 @@ export const DL25: LessonContent = {
           ['全部微調', '149', '0', '11', '11'],
         ] },
         { type: 'p', text: '看答對幾段，凍結骨幹贏過從零開始；看總代價，它反而是四種裡最貴的，因為漏掉了 8 段。四種都低於及格線 116，全部微調最便宜。換 16 個起點，微調的代價每一次都最低。' },
-        { type: 'callout', tone: 'warning', title: '換一份資料，結論可能就變了', text: '這份資料是從 6 份裡挑出來的，因為它的差別最清楚。照同樣的規則另外產生一份，16 個起點裡，直接沿用有 11 次答對得比微調多，凍結骨幹有 12 次比微調便宜。所以要記住的是「四種都試，用驗證資料選」，不是「微調最好」。' },
+        { type: 'callout', tone: 'warning', title: '換一份資料，結論可能就變了', text: '這份資料是從 6 份裡挑出來的，挑的時候只看答對幾段：凍結和微調最差的一次，也比另外兩種最好的一次答對得多，6 份裡只有這一份是這樣。改看總代價，微調在 16 個起點都最便宜的，6 份裡只有 2 份。照同樣的規則另外產生的一份，直接沿用有 11 次答對得比微調多，凍結骨幹有 12 次比微調便宜。所以要記住的是「四種都試，用驗證資料選」，不是「微調最好」。' },
       ],
     },
     {
@@ -133,7 +133,7 @@ export const DL25: LessonContent = {
         { type: 'p', text: '到這裡一共比了 9 組設定，全部看同樣的 160 段驗證資料。從很多組裡挑分數最好的一組，那個分數有一部分是運氣，所以會偏高。驗證資料越少，運氣的成分越大。把 160 段分成 8 份，每份 20 段，各自從學習率 0.1 的四種做法裡選：只有 4 份單獨選到微調，2 份分不出微調和直接沿用，1 份選凍結，1 份選從零開始。選到凍結的那一份，它的代價是 0；可是在全部 160 段上，它是最貴的。' },
         { type: 'p', text: 'PyTorch 的專案走同樣的路：三種做法、各三組設定，用驗證資料的總代價選。舊馬達這次有 600 段：' },
         { type: 'example', id: 'dl25-e-choose' },
-        { type: 'p', text: '這份資料選到的是凍結骨幹，和上面不同。骨幹已經聽得出敲擊，20 段只夠重練最後一層。這裡的種子 3 也是挑過的，差距比較大，在不同的電腦上才會選到同一個答案。把 3 換成別的數字，選到的做法可能會變。' },
+        { type: 'p', text: '這份資料選到的是凍結骨幹、學習率 0.01、不加權重衰減，和上面不同。骨幹已經聽得出敲擊，20 段只夠重練最後一層。加了 0.1 權重衰減的那一組，代價剛好相同，程式取先試的一組；在這裡，加不加看不出差別。這裡的種子 3 也是挑過的，差距比較大，在不同的電腦上才會選到同一個答案。把 3 換成別的數字，選到的做法可能會變。' },
       ],
     },
     {
@@ -154,7 +154,7 @@ export const DL25: LessonContent = {
         { type: 'callout', tone: 'warning', title: '不要回頭改', text: '寫這一課時，我們把調過的「從零開始」也拿去考了一次，總代價同樣是 9。真正的專案不要這樣做：一旦看過兩個成績再選，測試集就變成另一份驗證資料。這裡說出來，是要讓你知道，驗證時的 8 比 12，並不保證真的比較好。' },
         { type: 'p', text: 'PyTorch 的專案照選到的設定重練，再打開測試集。它知道每次敲擊有多重，所以可以依輕重分組：' },
         { type: 'example', id: 'dl25-e-test' },
-        { type: 'p', text: '漏掉的大多是輕的敲擊。這樣的發現可以告訴站長兩件事：這個模型聽不到剛開始的小毛病，例行檢查不能取消；下一次補標註，應該多找輕的敲擊。' },
+        { type: 'p', text: '漏掉的大多是輕的敲擊；最後一層換幾個起點，這一點都不變。這樣的發現可以告訴站長兩件事：這個模型聽不到剛開始的小毛病，例行檢查不能取消；下一次補標註，應該多找輕的敲擊。' },
       ],
     },
     {
@@ -350,8 +350,8 @@ for (way, _, _), cost in tried.items():
     cheapest[way] = min(cost, cheapest.get(way, cost))
 print("every way's best beats always notifying:", max(cheapest.values()) < always)
 print("the old backbone helps:", min(cheapest["frozen"], cheapest["tune"]) < cheapest["scratch"])
-print("chosen:", min(cheapest, key=cheapest.get))` }, output: 'never notify: 240 | always notify: 112\nsettings tried: 9\nevery way\'s best beats always notifying: True\nthe old backbone helps: True\nchosen: frozen' },
-    { id: 'dl25-e-test', title: '打開測試集，再分組看漏報', description: '照選到的設定重練一次。1.2 以下算輕的敲擊。', code: { Python: code`import numpy as np
+print("chosen:", *min(tried, key=tried.get))              # 同分時取先試的` }, output: 'never notify: 240 | always notify: 112\nsettings tried: 9\nevery way\'s best beats always notifying: True\nthe old backbone helps: True\nchosen: frozen 0.01 0' },
+    { id: 'dl25-e-test', title: '打開測試集，再分組看漏報', description: '照選到的設定重練一次。1.2 以下算輕的敲擊。練的順序和最後一層的起點都與挑選時不同，網路不會完全一樣。', code: { Python: code`import numpy as np
 import torch
 from torch import nn
 
@@ -404,7 +404,7 @@ test_x, test_y, knock = segments(160, rng, **new)        # 測試：第一次打
 torch.manual_seed(3)
 model = Listener()
 fit(model, model.parameters(), old_x, old_y, 300, 0.01, 0, rng)
-model.head = nn.Linear(8, 1)                             # 選到的做法：凍結骨幹
+model.head = nn.Linear(8, 1)                             # 選到的：凍結骨幹，學習率 0.01
 fit(model, model.head.parameters(), learn_x, learn_y, 200, 0.01, 0, rng)
 
 with torch.inference_mode():
@@ -598,18 +598,19 @@ else:
       statement: '交出模型之前的最後一關。檢查模型卡有沒有缺項目、代價有沒有贏過及格線，以及匯出的檔案和原本的模型答案是否相同。全部通過才放行。',
       inputFormat: '兩段，中間空一行。第一段是模型卡，每行一項：名稱、空格、內容。第二段兩行，是原本的模型和匯出的檔案對同樣輸入的分數。',
       outputFormat: '有問題時，照下面的順序，一個問題一行：`missing: 缺的名稱`（用空格隔開）、`no better than the baseline`、`the exported file answers differently`。沒有問題就印 `release`。',
-      constraints: ['必要的項目依序是 use、limit、seed、cost、baseline', '代價等於及格線，也算沒有贏；兩項缺了任何一項，就不做這個比較', '分數相差 0.0001 以內算相同，個數不同就是不同'],
+      constraints: ['必要的項目依序是 use、limit、seed、cost、baseline', '代價等於及格線，也算沒有贏；兩項缺了任何一項，就不做這個比較', '分數的差小於 0.0001 才算相同，分數再大也一樣；不會出現剛好相差 0.0001 的輸入', '個數不同就是不同'],
       samples: [
         { kind: 'normal', input: 'use warn the station\nlimit no winter data\nseed 3\ncost 20\nbaseline 112\n\n1.5 -0.2\n1.5 -0.20001\n', output: 'release', note: '全部通過' },
       ],
       tests: [
         { kind: 'normal', input: 'use warn the station\nseed 3\ncost 130\nbaseline 112\n\n1.5 -0.2\n1.5 0.3\n', output: 'missing: limit\nno better than the baseline\nthe exported file answers differently', note: '三個問題都有' },
+        { kind: 'normal', input: 'use warn\nlimit none\nseed 1\ncost 20\nbaseline 112\n\n1000 -0.2\n1000.005 -0.2\n', output: 'the exported file answers differently', note: '分數很大，只差 0.005，也算不同' },
         { kind: 'edge', input: 'use warn\nlimit none\nseed 1\ncost 112\nbaseline 112\n\n1 2\n1 2\n', output: 'no better than the baseline', note: '剛好等於及格線，不算贏' },
         { kind: 'error', input: 'use warn\nlimit none\nseed 1\n\n1 2 3\n1 2\n', output: 'missing: cost baseline\nthe exported file answers differently', note: '沒有寫代價，匯出的檔案也少回答一筆' },
       ],
       hints: [
         '`line.split(maxsplit=1)` 只切第一個空格，內容裡的空格會留著。',
-        '先比形狀，再用 `torch.allclose(..., atol=1e-4)` 比數字。',
+        '先比形狀，再用 `torch.allclose(..., rtol=0, atol=1e-4)` 比數字。`rtol` 不設成 0 的話，分數越大，容許的差也越大。用 `float64` 讀數字，才分得出這麼小的差。',
       ],
       solution: { Python: code`import sys
 import torch
@@ -617,7 +618,8 @@ import torch
 NEEDED = ["use", "limit", "seed", "cost", "baseline"]
 card, answers = (part.strip().split("\n") for part in sys.stdin.read().split("\n\n"))
 card = dict(line.split(maxsplit=1) for line in card)
-before, after = (torch.tensor([float(v) for v in line.split()]) for line in answers)
+before, after = (torch.tensor([float(v) for v in line.split()], dtype=torch.float64)
+                 for line in answers)
 
 problems = []
 missing = [name for name in NEEDED if name not in card]
@@ -625,7 +627,7 @@ if missing:
     problems.append("missing: " + " ".join(missing))
 if "cost" in card and "baseline" in card and float(card["cost"]) >= float(card["baseline"]):
     problems.append("no better than the baseline")
-if before.shape != after.shape or not torch.allclose(before, after, atol=1e-4):
+if before.shape != after.shape or not torch.allclose(before, after, rtol=0, atol=1e-4):
     problems.append("the exported file answers differently")
 print("\n".join(problems) if problems else "release")` },
       judge: 'none',
