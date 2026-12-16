@@ -514,6 +514,15 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 之後要在程式課放 DevOps 探索器的課，直接用同一個做法，不用再改 `lesson-page.tsx`。
 - 下一步：OPS13（D3＋D4＋D5 與兩個小擴充，規格在 OPS5_ENGINES §7a）。
 
+### OPS-10：OPS13 AI 系統可觀測性（批次 149，＋1）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 13／20；全站課數以同步時的 main 為準。
+- 分支與 worktree：`ops/13-observability`，worktree `part-failure`，接在 OPS12（#325）、告警修正（#326）與整合分支 `integration/2026-12-16-c`（#327）之後。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`src/lib/devops/types.ts`、`log-query.ts`、`logs-check.ts`；`log-tables.tsx`、`log-viewer.tsx`、`trace-waterfall.tsx`、`devops-explorer.module.css`。
+- 新檔案：`OPS13.ts`；`tests/ops13-numbers.test.ts`、`tests/ops13-screens.test.tsx`；`e2e/ai-observability.spec.ts`。
+- 影響既有課程：KUB13、KUB15 的追蹤畫面多出 span 的屬性（圖的下方）。
+- 下一步：OPS14（D9 的畫面，規格在 OPS5_ENGINES §7）。
+
 ### OPS-8：OPS11 AI 系統的 CI／CD（批次 147，464 → 465）
 
 - 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 11／20。

@@ -712,8 +712,9 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * blueprint's pipeline-diagram. OPS-7: data and feature pipelines (OPS10, pipeline-diagram) are standard-library Python that really
  * validates, joins and reruns small made-up tables. OPS-8: CI/CD for AI systems (OPS11, pipeline-diagram) is the terminal's simulated
  * GitHub Actions (E25–E30) with the same delivery on D7 (what a run makes is an image). OPS-9: continuous training (OPS12,
- * pipeline-diagram) is D7 over the days of two terms, beside standard-library Python (the first lesson with both). The lessons
- * after it are not mapped here yet: the builder refuses a lesson without a row.
+ * pipeline-diagram) is D7 over the days of two terms, beside standard-library Python (the first lesson with both). OPS-10: observability for
+ * AI systems (OPS13, monitoring-dashboard) is the devops-explorer's dashboards, logs and traces (D3–D5) over one hour of requests. The
+ * lessons after it are not mapped here yet: the builder refuses a lesson without a row.
  */
 type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
 export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
@@ -729,6 +730,7 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS10: { blueprint: 'pipeline-diagram', capabilities: ['python-code'], visualization: 'none' },
   OPS11: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['terminal', 'devops-explorer'], visualization: 'none' },
   OPS12: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['python-code', 'devops-explorer'], visualization: 'none' },
+  OPS13: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1703,6 +1705,12 @@ const largeLanguageModels: Outline[] = [
   // LLM-2c (2026-12-16, batch 143): from a base model to one that answers, and a program that calls one.
   llmFromBlueprint('LLM08', '看基礎模型為什麼把問題接下去、不回答，再用監督式微調的示範把它教成聊天模型。把對話排成帶角色標記的一串 token，數出哪些位置計分；檢查一份 12 筆的指令資料，找出重複、空白和偏在一類的問題，最後用前後兩次考試發現災難性遺忘，並判斷到底需不需要微調。', 50),
   llmFromBlueprint('LLM09', '用 Python 組出一次語言模型的呼叫，解析回應的文字、停止的原因與用量，算出費用；讀串流的事件並發現中途斷線，依狀態碼決定該不該重試、要等幾秒，從環境變數讀金鑰並在日誌裡遮住。伺服器是程式裡的假物件，不連網路，也不需要金鑰。', 60),
+  // LLM-3a (2026-12-16, batch 151): better instructions, measured on a fixed set of situations, and what to send of a long conversation.
+  llmFromBlueprint('LLM10', '把「幫我分類這則留言」改成清楚的指示：角色、任務、限制、輸出格式與例子。用同樣的 8 則留言比較五個版本，算出誰通過、誰變好、誰變差，把複雜的任務拆成兩步，記下每一次修改，最後親手改寫一則提示並檢查結果。', 45),
+  llmFromBlueprint('LLM11', '聊天程式要自己保存對話。算出每一輪送出的 token，替回答留位置；比較截斷、摘要與檢索各留下什麼、忘了什麼；再看提示的排列順序怎樣影響快取命中與費用。用 Python 寫出保留最近幾輪與計算命中長度的程式，不呼叫任何模型。', 55),
+  // LLM-3b (2026-12-16, batch 152): an answer a program can use, and a model that asks for a tool.
+  llmFromBlueprint('LLM12', '讀者用一段話建議買書，程式要的是固定的欄位。用 JSON Schema 寫清楚格式，檢查五份輸出各停在哪一關：是不是 JSON、合不合規格、內容對不對。用 Python 一次找出所有問題，把問題放回下一次的請求，並看受限解碼怎樣一步一步排除不合格的 token。', 55),
+  llmFromBlueprint('LLM13', '模型不知道器材室今天剩幾顆球，只能開口請你的程式去查。寫清楚函式的名稱、用途與參數，走過提問、請求、檢查、執行、送回、回答六個步驟，用 Python 擋下不存在的函式和不合格的參數，並分清楚「找不到」和「剩 0 個」。模型由程式裡的函式扮演，不連網路。', 50),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */
@@ -1749,6 +1757,8 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS11', '有人刪掉提示裡的一句話，CI 沒有任何反應，服務上線後開始自己編答案。把提示、設定與模型版本都放進同一條 CI／CD：便宜的單元測試與回歸測試先跑，評估沒有達標就不建映像、也不部署；分清楚 pull request 只檢查、main 才部署；看懂閘門為什麼會悄悄失效，以及外部的 pull request 為什麼拿不到金鑰；最後修好三份有問題的 workflow。', 75),
   // OPS-9 (2026-12-16): OPS12, on the pipelines over the days of a term (D7) and standard-library Python; every score is made up, the days are computed.
   opsFromBlueprint('OPS12', '圖書館開始提供場地租借，模型的準確率從 90.5% 掉到 86.0%，過了兩個多星期才有人想到要重新訓練。用兩個學期、各八十天的模擬，比較排程、資料量與效能下降三種觸發條件各漏掉什麼；讓冠軍與挑戰者考同一份最新的題目；看懂標籤晚到和題目混進訓練資料，為什麼都會讓分數騙人；最後設計一個計畫，忙碌與安靜的學期都撐得住，並標出一定要由人把關的地方。', 70),
+  // OPS-10 (2026-12-16): OPS13, on the dashboards, logs and traces (D3–D5); every request is made up, the numbers are counted from them.
+  opsFromBlueprint('OPS13', '那一小時沒有人部署，客人卻說回答變慢，帳單也變高，健康檢查還是綠的。用同一小時的儀表板、抽樣的呼叫紀錄與四次問答的追蹤，找出是誰變了；看懂超過用量上限的時候，回答時間為什麼反而變短；替兩件事故各寫一條不吵也不漏的告警；最後弄清楚為什麼預設不記下問題與回答，決定要記時又該先遮掉什麼。', 60),
 ];
 
 /**

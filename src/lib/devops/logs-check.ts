@@ -161,6 +161,13 @@ export function logsExplorerProblems(x: LogsExplorer): string[] {
   const names = fieldNames(recordsOf(x.logs));
   if (x.masking) problems.push(...parseMaskRules(x.masking.join('\n'), names).issues.map(i => `the masking rules: ${i}`));
   if (x.checks) problems.push(...valueProblems(x.logs, x.checks.mustHide, x.checks.mustKeep));
+  (x.sums ?? []).forEach(({ field, label }, i, all) => {
+    const values = recordsOf(x.logs).flatMap(r => r.fields[field] ?? []);
+    if (!values.length) problems.push(`sums: no record has the field ${field}`);
+    else if (!values.every(Number.isInteger)) problems.push(`sums: ${field} is not a whole number in every record that has it`);
+    if (!label.trim()) problems.push(`sums: ${field} needs a label`);
+    if (all.findIndex(s => s.field === field) < i) problems.push(`sums: ${field} is there twice`);
+  });
   return problems;
 }
 export function redactTaskProblems(task: RedactTask, c: DevopsLessonContent): string[] {

@@ -124,7 +124,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
-  // LLM-1: LLM01–LLM03. LLM-2a (2026-12-16): LLM04, LLM05. LLM-2b (batch 142): LLM06 (scaling explorer), LLM07 (decoder explorer). LLM-2c (batch 143): LLM08 (chat explorer), LLM09 (call explorer).
+  // LLM-1: LLM01–LLM03. LLM-2a (2026-12-16): LLM04, LLM05. LLM-2b (batch 142): LLM06 (scaling explorer), LLM07 (decoder explorer). LLM-2c (batch 143): LLM08 (chat explorer), LLM09 (call explorer). LLM-3a (batch 151): LLM10 (evals explorer), LLM11 (context explorer). LLM-3b (batch 152): LLM12 (structured explorer), LLM13 (tool explorer).
   // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07, ML-3 ML08–ML10, ML-4 ML11–ML13, ML-4b ML14, ML-4c ML15, ML-5a ML16, ML-5b ML17, ML-5c ML18, ML-6a ML19, ML-6b ML20, ML-6c ML21, ML-6d ML22, ML-7a ML23, ML-7b ML24, ML-7c ML25, the capstone.
   'machine-learning': [
     { title: '從問題到可以訓練的資料', summary: '機器學習的流程與任務類型、規則或機器學習、訓練與測試分開、基準；NumPy 陣列與 pandas 資料表；描述統計、圖表、離群值與相關；缺值、縮放、編碼、切分與資料洩漏', lessonIds: range('ML', 1, 4) },
@@ -167,6 +167,8 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '語言模型的結構與預訓練', summary: 'decoder-only 的資料流、語言模型頭、logits 與 softmax、因果遮罩、錯開一格的答案、自迴歸生成、GPT 類與 BERT 類；因果與遮罩語言模型的題目、交叉熵與困惑度、語料的清理、過濾與去重、資料污染', lessonIds: range('LLM', 4, 5) },
     { title: '規模、預算與解碼', summary: '參數量、訓練 token 數與 FLOPs 的粗估、冪律與對數座標、固定預算的分配、把回答的運算量算進去；greedy、beam search 與長度修正、temperature、top-k 與 top-p 的互相影響、重複懲罰、停止序列與長度上限、依工作選設定', lessonIds: range('LLM', 6, 7) },
     { title: '聊天模型與呼叫', summary: '基礎模型與指令模型、監督式微調、聊天模板與角色標記、哪些 token 計分、指令資料集的重複與偏斜、災難性遺忘；messages、停止的原因、用量與費用、串流事件、速率限制、指數退避與 Retry-After、金鑰的保管', lessonIds: ['LLM08', 'LLM09'] },
+    { title: '提示與上下文', summary: '角色、任務、限制、格式與分隔符、few-shot 範例、固定的測試情境、變好與變差、提示鏈、版本紀錄；多輪對話的狀態、token 預算、截斷、摘要與檢索、prompt caching', lessonIds: ['LLM10', 'LLM11'] },
+    { title: '結構化輸出與函式呼叫', summary: 'JSON Schema 的型別、必填、選項與範圍，JSON、規格與內容三個問題，附上問題的重試，JSON 模式與受限解碼；函式的說明、六個步驟、執行前的檢查、附編號的結果、找不到與剩 0 個、只能查詢的函式', lessonIds: ['LLM12', 'LLM13'] },
   ],
   // GEN-1: GEN01–GEN02; GEN-2 (batch 117): GEN03–GEN05, on the generative engines; GEN-3 (batch 118): GEN06–GEN08; GEN-4 (batch 119): GEN09–GEN12; GEN-5 (batch 120): GEN13–GEN14; GEN-5b (batch 120b): GEN15.
   'generative-ai': [
@@ -176,7 +178,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '文字生圖、控制與編輯', summary: '潛在擴散的管線、交叉注意力、圖像提示詞、解析度與長寬比；classifier-free guidance、引導強度與負面提示；ControlNet、LoRA 與參考圖適配器、控制權重；加噪強度、遮罩修補、外擴、接縫檢查與指令式編輯', lessonIds: range('GEN', 9, 12) },
     { title: '影片、語音與音訊', summary: '影格分開、只看前面幾格與整段一起生成，閃爍、跳格與時間一致性，時空潛在表示與 Diffusion Transformer，文字生成影片、圖像生成影片與影片編輯，長度與解析度的計算量；TTS 管線、文字正規化與多音字、梅爾頻譜與聲碼器、神經音訊編解碼器與位元率、串流合成的延遲與語調、語音複製的同意；一次接一個音的自回歸、上下文長短與長程結構、照抄範例、文字／旋律／節奏條件、頻譜擴散、音樂授權', lessonIds: range('GEN', 13, 15) },
   ],
-  // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05. OPS-3 (2026-12-16): OPS06. OPS-4 (2026-12-16): OPS07. OPS-5 (2026-12-16): OPS08. OPS-6 (2026-12-16): OPS09. OPS-7 (2026-12-16): OPS10. OPS-8 (2026-12-16): OPS11. OPS-9 (2026-12-16): OPS12.
+  // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05. OPS-3 (2026-12-16): OPS06. OPS-4 (2026-12-16): OPS07. OPS-5 (2026-12-16): OPS08. OPS-6 (2026-12-16): OPS09. OPS-7 (2026-12-16): OPS10. OPS-8 (2026-12-16): OPS11. OPS-9 (2026-12-16): OPS12. OPS-10 (2026-12-16): OPS13.
   'ai-engineering': [
     { title: '從原型到上線', summary: 'AI 系統的生命週期與元件地圖、一次請求經過 API、閘道、模型與檢索的路徑，傳統維運、MLOps 與 LLMOps 的差異、角色分工與「原型能跑」到「可以上線」的差距', lessonIds: range('OPS', 1, 1) },
     { title: '服務、閘道與容器', summary: '以 HTTP 端點提供推論：請求驗證、串流回應、逾時、錯誤碼與健康檢查；模型閘道的統一介面、金鑰與配額、備援路由與託管或自架的取捨；以 Dockerfile、層快取、多階段建置與掛載把 AI 服務打包成可重現的映像', lessonIds: range('OPS', 2, 4) },
@@ -188,6 +190,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '資料與特徵', summary: '從紀錄到特徵的四步、ETL 與 ELT、逐筆與整批的驗證規則、依時間點合併與資料洩漏、特徵庫與訓練－服務偏差、批次與串流、事件時間與遲到的資料，以及冪等的重跑、回填與新鮮度檢查', lessonIds: ['OPS10'] },
     { title: '檢查與交付', summary: '提示、設定與模型版本也要觸發 CI、單元測試、提示回歸測試與評估的分工、用評估分數擋住部署、pull request 與 main 各做什麼、模型金鑰與外部的 pull request、閘門悄悄失效的寫法，以及掃描、摘要與固定版本', lessonIds: ['OPS11'] },
     { title: '持續訓練', summary: '排程、資料量與效能下降三種觸發條件各漏掉什麼、新資料沒有通過驗證時怎麼辦、冠軍與挑戰者考同一份最新的題目、自動上線與人工核准、標籤晚到、題目混進訓練資料，以及同時通過兩種學期的設計題', lessonIds: ['OPS12'] },
+    { title: '觀測', summary: '健康檢查看不到的事、指標、日誌與追蹤如何用同一個編號連起來、每次呼叫要記的欄位、沒有部署卻換了模型版本、失敗讓延遲看起來變好、不吵也不漏的告警，以及預設不記錄問題與回答', lessonIds: ['OPS13'] },
   ],
   // FE-1 (2026-11-23): the frontend island's first units; FE-2 (2026-12-04) adds modules and the React units; FE-5 the last unit.
   frontend: [

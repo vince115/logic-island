@@ -155,7 +155,7 @@ describe('the devops-cicd island: prepared in CICD-0, published from CICD-1', ()
   });
   it('makes monitoring-dashboard implemented once a complete lesson uses it (CICD-5: CICD11 on D3)', () => {
     // CICD-6: CICD12 on D4; KUB-4: KUB12 (D3, D4 and the terminal), KUB13 (D5 traces) and KUB14 (D6 SLOs).
-    expect(lessons.filter(l => l.activity === 'monitoring-dashboard').map(l => l.lessonId)).toEqual(['CICD11', 'CICD12', 'KUB12', 'KUB13', 'KUB14']);
+    expect(lessons.filter(l => l.activity === 'monitoring-dashboard').map(l => l.lessonId)).toEqual(['OPS13', 'CICD11', 'CICD12', 'KUB12', 'KUB13', 'KUB14']);
     expect(getActivity('monitoring-dashboard')).toMatchObject({ availability: 'implemented', version: '1.0.0' });
     expect(getActivity('monitoring-dashboard')!.accessibility.textAlternative).not.toMatch(/^必要/);
     expect(getActivity('monitoring-dashboard')!.accessibility.textAlternative).toContain('分散式追蹤的瀑布圖有等效的表格'); // D5
@@ -1440,6 +1440,6 @@ describe('D6: the burn-alert task, the exercises and a synthetic lesson with SLO
     expect(getActivity('monitoring-dashboard')!.accessibility.textAlternative).toContain('SLO 的每個時段的 SLI 與剩下的錯誤預算有等效的表格');
     // Published lessons keep their content: CICD11, CICD12, KUB12 and KUB13 have no SLOs; KUB14 (KUB-4) is the lesson of SLOs.
     expect(lessons.filter(l => l.activity === 'monitoring-dashboard').map(l => [l.lessonId, !!curriculum.contents[l.lessonId]?.devops, !!curriculum.contents[l.lessonId]?.devops?.slos]))
-      .toEqual([['CICD11', true, false], ['CICD12', true, false], ['KUB12', true, false], ['KUB13', true, false], ['KUB14', true, true]]);
+      .toEqual([['OPS13', true, false], ['CICD11', true, false], ['CICD12', true, false], ['KUB12', true, false], ['KUB13', true, false], ['KUB14', true, true]]);
   });
 });

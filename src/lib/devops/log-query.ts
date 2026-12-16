@@ -53,6 +53,13 @@ export function groupCounts(records: readonly LogRecord[], by: GroupBy): { group
   return { groups, missing };
 }
 
+/** A number added up in each of those groups (`undefined`: the records without the group's field); a record without the number adds nothing. */
+export function groupSums(records: readonly LogRecord[], by: GroupBy, field: string): Map<string | undefined, number> {
+  const sums = new Map<string | undefined, number>();
+  for (const r of records) { const k = keyOf(r, by), v = r.fields[field]; sums.set(k, (sums.get(k) ?? 0) + (typeof v === 'number' ? v : 0)); }
+  return sums;
+}
+
 /** The fields the records carry, in the order they first appear. */
 export function fieldNames(records: readonly LogRecord[]): string[] {
   const names = new Set<string>();

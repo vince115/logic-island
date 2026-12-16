@@ -81,7 +81,7 @@ test('課綱目錄：二十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(dl.locator('ol a')).toHaveCount(openOn('deep-learning'));
   for (const l of lessons.filter(l => l.islandId === 'deep-learning')) await expect(dl.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(dl.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(25 - openOn('deep-learning'));
-  // LLM-1: 大型語言模型島 lists its 25 lessons: the published ones (LLM01–LLM09 since LLM-2c) are links, the others are marked 規劃中 and not linked.
+  // LLM-1: 大型語言模型島 lists its 25 lessons: the published ones (LLM01–LLM13 since LLM-3b) are links, the others are marked 規劃中 and not linked.
   const llm = page.getByRole('region', { name: /大型語言模型島/ });
   await expect(llm.getByRole('listitem')).toHaveCount(25);
   await expect(llm.locator('ol a')).toHaveCount(openOn('large-language-models'));
@@ -100,7 +100,7 @@ test('課綱目錄：二十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(cld.locator('ol a')).toHaveCount(openOn('cloud-infrastructure'));
   for (const l of lessons.filter(l => l.islandId === 'cloud-infrastructure')) await expect(cld.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(cld.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(15 - openOn('cloud-infrastructure'));
-  // OPS-1: AI 工程與 MLOps 島 lists its 20 lessons: the published ones (OPS01–OPS12 since OPS-9) are links, the others are marked 規劃中 and not linked.
+  // OPS-1: AI 工程與 MLOps 島 lists its 20 lessons: the published ones (OPS01–OPS13 since OPS-10) are links, the others are marked 規劃中 and not linked.
   const ops = page.getByRole('region', { name: /AI 工程與 MLOps 島/ });
   await expect(ops.getByRole('listitem')).toHaveCount(20);
   await expect(ops.locator('ol a')).toHaveCount(openOn('ai-engineering'));

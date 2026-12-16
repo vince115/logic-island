@@ -219,10 +219,10 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   await tree.getByRole('button', { name: /^AI 人工智慧群島/ }).click();
   await tree.getByRole('button', { name: /^生成式 AI 與大型語言模型/ }).click();
   await tree.getByRole('button', { name: /^大型語言模型島/ }).click();
-  // LLM-1: LLM01–LLM09 (LLM-2a to LLM-2c) are written (links under their levels); the other lessons are disabled rows.
+  // LLM-1: LLM01–LLM13 (LLM-2a to LLM-3b) are written (links under their levels); the other lessons are disabled rows.
   const rows = tree.locator('[aria-disabled="true"]');
   await expect(rows).toHaveCount(25 - openOn('large-language-models'));
-  await expect(tree.locator('a[href*="prompt-engineering"]')).toHaveCount(0);
+  await expect(tree.locator('a[href*="llm-app-capstone"]')).toHaveCount(0);
   // GEN-1: under 生成式 AI 島, GEN01–GEN02 are links under 入門, GEN03–GEN05 (GEN-2), GEN07 and GEN08 (GEN-3), GEN09, GEN10 and GEN12 (GEN-4) under 中級, GEN06 and GEN11 under 高級; the other lessons are disabled rows.
   const genButton = tree.getByRole('button', { name: /^生成式 AI 島/ });
   await genButton.click();
@@ -232,7 +232,7 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   await expect(gen.locator('a[href^="/curriculum/"]')).toHaveCount(2);
   await expect(gen.locator('a[href="/curriculum/generative-models-overview"]')).toHaveCount(1);
   await expect(gen.locator('a[href="/curriculum/autoregressive-generative-models"]')).toHaveCount(1);
-  expect((await page.request.get('/curriculum/prompt-engineering')).status()).toBe(404);
+  expect((await page.request.get('/curriculum/llm-app-capstone')).status()).toBe(404);
 });
 
 // Multi-archipelago v2 (P4): 色彩與無障礙實驗室 computes WCAG ratios as the learner types, and its fix passes.
