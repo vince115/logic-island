@@ -1841,6 +1841,37 @@
       "commit": "5c8f6524",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-4 一節。",
       "notes": "OPS-4：OPS07 GPU 推論與批次處理（deployment-simulator，70 分，進階：權重與 KV cache 的記憶體、對話上限、靜態與連續批次、p50 與 p95 和真的 GPU 上的量測步驟、張量平行與多副本、依品質、服務目標與總費用選設定；3 個練習，8 題）。只用 Python 標準函式庫，時間是假時鐘的模擬值。138 是 DL25。"
+    },
+    {
+      "id": 140,
+      "date": "2026-12-16",
+      "lessons": [
+        "OPS08"
+      ],
+      "commit": "9f20482d",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-5 一節。",
+      "notes": "OPS-5：OPS08 自動擴展與負載管理（deployment-simulator，65 分，中級：使用率與待處理的請求數兩種規則、冷啟動、縮放到零、佇列上限與背壓、太早收走機器；4 個練習，8 題）。引擎：擴展模擬（D8）接上畫面、查詢與設計題，設計題用三種日子檢查；它的程式只有這一課下載。"
+    },
+    {
+      "id": 141,
+      "date": "2026-12-16",
+      "lessons": [
+        "LLM04",
+        "LLM05"
+      ],
+      "commit": "038e3c1d",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-2a 一節。",
+      "notes": "LLM-2a：LLM04 用 Transformer 做語言模型（python-code 用 NumPy 與 ml-explorer，60 分，中級：從 token 到 logits、因果遮罩、錯開一格的答案、逐 token 生成、GPT 類與 BERT 類）、LLM05 預訓練目標與資料（python-code 與 llm-explorer，60 分，中級：兩種出題方式、交叉熵與困惑度、去重、資料污染）；各 4 支範例、2 題程式練習、3 個練習、8 題。沒有新引擎；LLM04 的權重是手寫的示意值，不示範訓練。"
+    },
+    {
+      "id": 144,
+      "date": "2026-12-16",
+      "lessons": [
+        "CLD15"
+      ],
+      "commit": "5232dfad",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-6（三）一節。",
+      "notes": "CLD-6（三）：CLD15 雲端基礎設施島綜合專題（terminal、architecture-diagram 與 visualization，90 分，進階：二手書寄售平台 consign 從八條需求做到可以重建的架構，六關；6 個終端機練習、1 題選方案，8 題），新單元「綜合專題」。雲端基礎設施島 15 堂全部完成，系統與雲端工程群島 89／89。沒有新引擎（用 E41–E44 與 CLD14 的復原方案）。"
     }
   ]
 }

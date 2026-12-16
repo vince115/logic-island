@@ -118,8 +118,9 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '供應商的服務對照', summary: '以類別讀懂 AWS 與 Google Cloud 的服務名稱：運算與受管容器、儲存與資料庫、網路與身分；範圍不同的 VPC 與子網路、帳號與專案；依需求選服務類型；專有介面與資料造成的鎖定風險', lessonIds: ['CLD08'] },
     { title: '基礎設施即程式碼', summary: '手動設定的風險、命令式與宣告式、冪等、組態漂移的偵測、以 Git 與計畫審查修改、可重建的環境；Terraform 的 provider、resource、variable 與 output，計畫的新增、修改、重建與刪除，相依關係決定的順序，以變數區分環境；遠端 state 與鎖定、import、本機模組，以及不重建主機的整理', lessonIds: range('CLD', 9, 11) },
     { title: '安全與成本', summary: '共同責任與常見的錯誤設定、依暴露程度與影響排先後、傳輸中與靜態加密、金鑰管理、安全基準與核准清單、稽核日誌與外洩的處理順序；計量單位與架構的費用估算、隨需、預留與 Spot、標籤、預算與預測告警、閒置與過大的資源', lessonIds: range('CLD', 12, 13) },
-    // CLD-6: 災難復原 covers CLD14 (architecture-diagram: the restore simulation with the recovery time and the choice of a plan).
+    // CLD-6: 災難復原 covers CLD14 (architecture-diagram: the restore simulation with the recovery time and the choice of a plan); + 綜合專題 (CLD15, the capstone, on E44); the island's units are complete.
     { title: '災難復原', summary: 'RPO 與 RTO 由業務決定、每一種故障會帶走哪些副本、跨區域與獨立帳號的備份、從故障到恢復服務的每一步、四種復原方案的費用與速度、還原演練與一頁的復原計畫', lessonIds: ['CLD14'] },
+    { title: '綜合專題', summary: '分六關把寄售平台的八條需求做成可以重建的架構：區域與不重複的位址、以群組為來源的連線規則、撐得過可用區故障的主機與資料庫、共用模組而分開 state 的兩個環境、套用之前的安全與成本檢查，以及帳號被刪光之後的重建、復原目標與費用', lessonIds: ['CLD15'] },
   ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
@@ -173,13 +174,14 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '文字生圖、控制與編輯', summary: '潛在擴散的管線、交叉注意力、圖像提示詞、解析度與長寬比；classifier-free guidance、引導強度與負面提示；ControlNet、LoRA 與參考圖適配器、控制權重；加噪強度、遮罩修補、外擴、接縫檢查與指令式編輯', lessonIds: range('GEN', 9, 12) },
     { title: '影片、語音與音訊', summary: '影格分開、只看前面幾格與整段一起生成，閃爍、跳格與時間一致性，時空潛在表示與 Diffusion Transformer，文字生成影片、圖像生成影片與影片編輯，長度與解析度的計算量；TTS 管線、文字正規化與多音字、梅爾頻譜與聲碼器、神經音訊編解碼器與位元率、串流合成的延遲與語調、語音複製的同意；一次接一個音的自回歸、上下文長短與長程結構、照抄範例、文字／旋律／節奏條件、頻譜擴散、音樂授權', lessonIds: range('GEN', 13, 15) },
   ],
-  // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05. OPS-3 (2026-12-16): OPS06. OPS-4 (2026-12-16): OPS07.
+  // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05. OPS-3 (2026-12-16): OPS06. OPS-4 (2026-12-16): OPS07. OPS-5 (2026-12-16): OPS08.
   'ai-engineering': [
     { title: '從原型到上線', summary: 'AI 系統的生命週期與元件地圖、一次請求經過 API、閘道、模型與檢索的路徑，傳統維運、MLOps 與 LLMOps 的差異、角色分工與「原型能跑」到「可以上線」的差距', lessonIds: range('OPS', 1, 1) },
     { title: '服務、閘道與容器', summary: '以 HTTP 端點提供推論：請求驗證、串流回應、逾時、錯誤碼與健康檢查；模型閘道的統一介面、金鑰與配額、備援路由與託管或自架的取捨；以 Dockerfile、層快取、多階段建置與掛載把 AI 服務打包成可重現的映像', lessonIds: range('OPS', 2, 4) },
     { title: '模型的打包與交付', summary: '一份產出物裡有什麼、pickle 與 safetensors、標頭與資料的排法、SHA-256 校驗碼與它擋不住的事、輸入輸出規格、版本與模型卡、寫進映像或掛載，以及啟動時的檢查與範例題', lessonIds: ['OPS05'] },
     { title: '發布與回滾', summary: '換模型和換程式的差別、藍綠與金絲雀用在模型上、影子部署與它看不到的事、樣本夠不夠判定、提示的版本與回滾、即時、批次與邊緣推論，以及設計題', lessonIds: ['OPS06'] },
     { title: '推論的容量與速度', summary: 'GPU 記憶體花在權重與 KV cache、批次大小與併發上限、靜態與連續批次、第一個 token 的時間與 p95、張量平行與多副本，以及用服務目標與費用選擇量化和顯示卡', lessonIds: ['OPS07'] },
+    { title: '流量與自動擴展', summary: '固定台數與自動擴展的費用、CPU 與 GPU 使用率和待處理的請求數、冷啟動與縮放到零、佇列上限與背壓、429 與重試、擴展抖動，以及同時通過三種日子的設計題', lessonIds: ['OPS08'] },
   ],
   // FE-1 (2026-11-23): the frontend island's first units; FE-2 (2026-12-04) adds modules and the React units; FE-5 the last unit.
   frontend: [

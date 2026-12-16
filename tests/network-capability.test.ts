@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { curriculum, getLessonBySlug, islands, lessons } from '@/content/curriculum';
 import { networkFromBlueprint } from '@/content/curriculum/lessons';
-import { ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { catalogLessons, lessonsOfIsland } from '@/content/world/catalog';
 import { getIsland } from '@/content/world';
 import { previewExercises, previewScenes } from '@/content/network/preview-scenes';
 import { networkPreviewEnabled } from '@/lib/network/preview';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { changed, onIslands, problemsWith, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * CN-0: the network-protocol capability and the networks island prepared for authoring. A network lesson validates with
@@ -31,7 +31,7 @@ const content = (): LessonContent => ({
 });
 
 
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('networks', 'databases'));
 
 describe('the network-protocol capability', () => {
   it('validates a network lesson built from the blueprint with the reference scenes and exercises', () => {
@@ -76,12 +76,11 @@ describe('isolation from the database capabilities', () => {
     expect(validateContent(meta, withSequences, curriculum.visualizations)).toContain('CN01: has protocol-sequence content without the protocol-sequence capability');
   });
   it('ties each activity to its own capability', () => {
-    const swap = (id: string, activity: LessonMeta['activity']) => validateCurriculum({ ...curriculum, lessons: lessons.map(l => l.lessonId === id ? { ...l, activity } : l) }).join('\n');
+    const swap = (id: string, activity: LessonMeta['activity']) => changed(id, { activity }).join('\n');
     expect(swap('DB16', 'network-sequence')).toMatch(/DB16: activity network-sequence needs the network-protocol capability/);
     expect(swap('DB16', 'packet-journey')).toMatch(/DB16: activity packet-journey needs the network-protocol capability/);
   });
-  it('leaves every database lesson and the whole curriculum valid', () => {
-    expect(validateCurriculum(curriculum)).toEqual([]);
+  it('leaves every database lesson without network-protocol', () => {
     for (const l of lessons.filter(x => x.islandId === 'databases')) expect(l.capabilities, l.lessonId).not.toContain('network-protocol');
   });
 });
@@ -109,7 +108,7 @@ describe('the networks island: prepared in CN-0, written in batches from CN-1', 
     // SA-1 moved systems-analysis to ISLAND_IDS and MIS-1 information-systems (prepared in MIS-0); UI-1 moved ui-design,
     // the example before (prepared in UI-0c), the last prepared island; UX-1 opened ux-research and DL-1 deep-learning, the next examples; ai-agents is still not a curriculum island.
     const outside = { ...meta, lessonId: 'CN99', islandId: 'ai-agents' } as unknown as LessonMeta;
-    const early = validateCurriculum({ ...curriculum, lessons: [...lessons, outside] }).join('\n');
+    const early = problemsWith({ lessons: [...lessons, outside], contents: {} }).join('\n');
     expect(early).toMatch(/ai-agents is prepared for authoring, not a curriculum island yet/);
   });
 });

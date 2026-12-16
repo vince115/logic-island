@@ -95,9 +95,14 @@ Firefox 要允許連到本機位址（`media.peerconnection.ice.loopback`）才�
   - 部分本身的程式出錯時，也會顯示同一句「沒有載入成功」，錯誤內容在主控台。以前這種錯誤同樣會讓整頁消失。
   - 沒有測真機與安裝版的 Safari。
 - （2026-12-15，PART-FAILURE 測試時發現，**已由 LEGEND-WRAP 修正**，`fix/legend-wrap`）SA06 與 SA20 在 320 px 寬、文字 200% 時，頁面比畫面寬 76 px。使用案例圖的符號說明有一段不能斷行的字「頭：«include»、«extend»（箭」，比畫面寬，建模編輯器與頁面跟著變寬。符號說明的每一行現在可以在自己的行內斷開（`ul.erLegend li { overflow-wrap: anywhere }`；課程頁本身的 `.lesson li` 也設了斷行方式，`ul` 讓這條規則不受樣式檔先後影響）。
-- （2026-12-16，改首頁等待文字時發現，**既有，未修正**）`/islands` 在文字 200% 時頁面會水平捲動：寬 320 px 多 65 px（Chromium）與 74 px（WebKit），寬 390 px 的 WebKit 多 4 px；390 px 的 Chromium 與 100% 的文字都不會。
-  - 原因是頁首的標題區（「邏輯群島」那一塊）比畫面寬。首頁沒有這個問題。`large-text.spec.ts` 只測課程頁，所以沒有發現。
-  - 修正與測試放在 OPS08 的 PR，範圍只限這個標題區。
+- （2026-12-16，看 OPS08 的手機畫面時發現，**已修正**，ANSWER-BOXES）**手機上，DevOps 練習的表格題有些答案格在畫面外**，要先把表格往左滑才看得到。表格的第一欄（要填的值）不折行，標題長時就把答案格推出去。
+  - 當時的 454 堂全部量過（320、375、390 px，文字 100% 與 200%）：只有 12 堂有 DevOps 探索器的課有這個問題。文字 100% 時 320 px 有 10 堂 80 格、390 px 有 5 堂 26 格；文字 200% 時 320 px 是 12 堂 114 格。最嚴重的是 KUB14，390 px 時 12 格有 10 格，最多超出 147 px。
+  - 修正：有答案格的表格，第一欄可以折行，寬度占六成（`devops-explorer.module.css`，一條規則）。`e2e/answer-boxes.spec.ts` 檢查每一堂有這種練習的課，以後的新課也包含在內。
+  - 還有一點不理想：320 px 加 200% 文字時，比欄位寬的英文單字會從中間折斷（例如 `SELECT`），但內容都看得到。
+- （2026-12-16，改首頁等待文字時發現，**已修正**，和 OPS08 一起）`/islands` 在文字 200% 時頁面會水平捲動：寬 320 px 多 65 px（Chromium）與 74 px（WebKit），寬 390 px 的 WebKit 多 4 px；390 px 的 Chromium 與 100% 的文字都不會。
+  - 原因是標題上方那行小字：「A WORLD OF UNDERSTANDING」和旁邊的「PROTOTYPE 02A」不能折到兩行，一起要 371–380 px。首頁沒有這個問題。`large-text.spec.ts` 只測課程頁，所以沒有發現。
+  - 修正：那一行可以折行（`islands.module.css` 的 `.eyebrow`）。測試加在 `large-text.spec.ts`，320 與 390 px。390 px 只有 WebKit 會失敗，GitHub 只跑 Chromium，所以 CI 靠 320 px 抓到它。
+  - 文字 100% 時只有一個改變：寬 360 px 以下的 `/islands` 高 10 px。共用這個樣式的其他頁沒有改變。
 - （2026-12-15，LEGEND-WRAP 測試時發現）422 堂在 320 px 寬、文字 200% 時，另有 13 堂頁面比畫面寬。
   - **已由 NARROW-200 修正**（`fix/narrow-200`）7 堂，原因各自不同：CN01 50、CN06 6 px，封包面板的 grid 欄寬取自封包最窄能多窄，七層各加 22 px 的內距與框線；SRV11 15、PL18 46、KUB15 32 px，提醒框的標題在段落外，`.lesson p` 的斷行方式管不到，`proxy_ignore_headers`、`@Retention(RUNTIME)：` 這類長字不能斷（KUB15 的終端機紀錄在自己的框裡捲動，不是原因）；A18 14 px，數字欄位旁的標籤不能換行、欄位也不能移到下一行，被擠到 20 px 寬並推出畫面；DSY10 27 px，排序卡片的文字是 flex 列，每段文字與行內程式碼各自成一欄。
   - **已由 FE-NARROW 修正**（`fix/fe-narrow`，PR 待合併）網頁課程 6 堂：FE09 8、FE10 144、FE11 135、FE12 5、FE13 7、FE15 168 px。程式上方與編輯框上方的檔名（`components/Recommendations.tsx`）沒有可以斷行的地方，Next.js 模型的網址列也撐寬了面板。`e2e/large-text.spec.ts` 不再有預期失敗的課（TESTING_STATUS〈FE-NARROW〉）。
@@ -213,6 +218,10 @@ Firefox 要允許連到本機位址（`media.peerconnection.ice.loopback`）才�
         - （2026-12-16，LATE-MOVE 量測時發現，**既有，未修正**）**每 10 秒輪詢的範例會一直推動下面的內容**：每次回應在「網路請求」多一行。手機 Chromium 開著一分鐘：MOB10 累計 236 px、MOB13 189 px、MOB01 47 px（兩次後停止），每次 23～48 px。按鈕不會在載入時移動，但是剛好在那一刻按下可能落空。可能的做法：「網路請求」比照主控台，超過一定高度就在裡面捲動，並預留那個高度。
         - 仍然存在的限制：學習者把頁面改得比預留的長時，預覽下面的內容（包括範例的「執行」「還原」）照樣往下移；只放大文字（200%）時，每個預覽都比預留的高，會移動差額；Firefox 沒有量，可能差幾個到幾十個 px。真機與 iOS Safari 沒有測。
   - 測試不改成等待水合，否則會蓋住這個缺口；練習修好之後，Playwright 的 `fill`、`click` 會等控制項可以用，這是產品的行為（學習者也要等）。WebKit 的 WEB15、FE01 這一步的結果見 TESTING_STATUS〈FIX-HYDRATION〉；A08–A10 已由 FIX-LOAD-GATES 處理。
+- （2026-12-16，SYS 區驗收的準備工作發現，原有的問題，**未修正**，會另開一個 +0 的 PR）**WebKit：個案題的頁面載入之後變窄，會水平捲動**。題目的標題（`legend`）留著變窄之前的寬度，頁面比畫面寬 3～187 px。例：MIS01 在 568 px 載入再變成 320 px，標題寬 446 px，外框只有 224 px。直接以 320 px 載入沒有問題，Chromium 也沒有。在 Playwright 的手機 WebKit 量到；手機轉向與 iPad 分割畫面會有同樣的改變，**未在實機驗證**。
+- （2026-12-16，CLD15 的回歸測試發現，main `76cd7b93` 也一樣，**未修正**）`e2e/curriculum.spec.ts` 在 Chromium 以外有固定的失敗，CI 只跑 Chromium，所以沒有擋住：
+  - WebKit 2 項（D05、A11 與 A12）：**瀏覽器的差異**。在 WebKit 用滑鼠按「下一步」之後，焦點不在按鈕上，接著按方向鍵不會換步驟；用 Tab 移到按鈕再按方向鍵就正常。
+  - WebKit 與 Firefox 各 1 項（第 301 堂起的整批檢查）：**測試環境的問題**。頁面還在載入就換到下一頁，瀏覽器把取消的請求寫成主控台錯誤；Firefox 另有一則是課程的沙盒擋下字幕檔。
 - （2026-12-16，CLD14 發現，**已修正**，`fix/choice-width`，+0）**單選鈕或勾選框被拉寬**：`globals.css` 讓滑桿以外的每一個 `input` 寬 100%，沒有自己定寬度的單選鈕與勾選框跟著變寬。原本寫 49 堂，重新量是 **28 堂、147 個**（手機 37～235 px、桌機最多 703 px）；其他 19 堂只是高 35 px，寬度正常，另外 2 堂已在 CLD14 的 PR 修好。名單、修正前後的寬度與測試見 TESTING_STATUS〈WIDE-CHOICES〉。iOS、Windows 與 Android 未驗證。
 - （2026-12-12，#210 合併後 main 的 E2E 發現，`fix/check-turns`）（**2026-12-14 已解決**，coordinator 依 main 的完整 E2E〔run 49253604710，`afc47a72`〕與正式站驗收標記，見 TESTING_STATUS〈FIX-CHECK-TURNS〉）**FE15 第五關的「檢查」在 E2E 逾時，答案是正確的**（`preview-focus.spec.ts`，CPU 降速 6 倍，GitHub）。
   - 直接原因在測試：它用 `expect(…).toBeVisible()` 等結果，Playwright 1.64.1 在條件成立之前，每看一次就替整頁做一份無障礙快照，用的是檢查也需要的那條執行緒。GitHub 上改用 `waitFor` 的同一項測試，桌機與手機各 16 次全部通過，修正前的程式也是。證據在 TESTING_STATUS〈FIX-CHECK-TURNS〉。

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
 import { CICD_SHAPES, cicdFromBlueprint, DEVOPS_STAGES_BUILT, dockerFromBlueprint, llmFromBlueprint } from '@/content/curriculum/lessons';
-import { DEVOPS_ACTIVITIES, ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonMeta } from '@/content/curriculum/schema';
+import { DEVOPS_ACTIVITIES, ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
 import { activities, getActivity } from '@/content/world/activities';
@@ -21,7 +21,7 @@ import { resolveRolling, rolloutProblems, simulateRollout, splitByWeights, strat
 import type { DevopsExercise, DevopsLessonContent } from '@/lib/devops/types';
 import { badCanary, checkout, devopsContent, devopsLesson, exercises, flagged, schemaChange, teamA, teamB } from './support/devops-fixture';
 import { api, dashboardContent, dashboardExercises, dashboardLesson, tiny } from './support/dashboard-fixture';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { changed, onIslands, validateOwnLessons } from './support/validate-lessons';
 import { generateTraffic, logRecords, logSetProblems, parseTs, tsText, utf8Bytes, jsonLine, type LogSet } from '@/lib/devops/logs';
 import { averageBytes, filterRecords, groupCounts, lineFormat, meetsField, retention, sharedIds, traceOf } from '@/lib/devops/log-query';
 import { parseMaskRules, redactMessages, redactOutcome, redactRecord } from '@/lib/devops/redact';
@@ -57,7 +57,7 @@ const meta = metaOf('CICD10', cicdFromBlueprint('CICD10', '比較滾動、藍綠
 const sim = (s: RolloutScenario) => simulateRollout(s);
 const series = (s: RolloutScenario, f: (r: ReturnType<typeof sim>['rows'][number]) => unknown) => sim(s).rows.map(f);
 
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('devops-cicd'));
 
 describe('cicdFromBlueprint (CICD_SHAPES)', () => {
   it('has one row for each of the 15 outlined lessons, each matching the blueprint activity', () => {
@@ -161,9 +161,6 @@ describe('the devops-cicd island: prepared in CICD-0, published from CICD-1', ()
     expect(getActivity('monitoring-dashboard')!.accessibility.textAlternative).toContain('分散式追蹤的瀑布圖有等效的表格'); // D5
     // The blueprint's six lessons on three islands name it (CICD11/12, OPS13/14/19, KUB12).
     expect(planning.plannedLessons.filter(l => l.activity === 'monitoring-dashboard').map(l => l.lessonId).sort()).toEqual(['CICD11', 'CICD12', 'KUB12', 'OPS13', 'OPS14', 'OPS19']);
-  });
-  it('leaves the curriculum valid', () => {
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });
 
@@ -434,7 +431,7 @@ describe('devops exercises: answers computed from the data', () => {
   it('validates content: computable answers, sound choices, failing mistakes, a passing reference plan', () => {
     expect(devopsContentProblems(content)).toEqual([]);
     const withExercise = (e: DevopsExercise): DevopsLessonContent => ({ ...devopsContent(), exercises: [e] });
-    expect(devopsContentProblems({ exercises: [] })).toEqual(['a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces or an SLO)']);
+    expect(devopsContentProblems({ exercises: [] })).toEqual(['a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces, an SLO or a scaling)']);
     expect(devopsContentProblems(withExercise({ ...ex('x-per-week'), mistakes: [{ answer: { value: '2.5' }, why: '其實是對的' }] })))
       .toEqual(['exercise x-per-week: the typical mistake "其實是對的" passes the check']);
     expect(devopsContentProblems(withExercise({ ...ex('x-per-week'), mistakes: [{ answer: { lead: '1' }, why: '錯的欄位' }] })))
@@ -476,7 +473,7 @@ describe('a synthetic CICD10 lesson (deployment-simulator)', () => {
   });
   it('pairs devops-explorer with terminal and visualization only, and needs its activity without the terminal', () => {
     // The rules on a published lesson's place (DKR04, a terminal lesson).
-    const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: lessons.map(l => l.lessonId === 'DKR04' ? { ...l, ...patch } : l) }).join('\n');
+    const swap = (patch: Partial<LessonMeta>) => changed('DKR04', patch).join('\n');
     expect(swap({ capabilities: ['terminal', 'devops-explorer'] })).not.toMatch(/DKR04: devops-explorer is combined|DKR04: a devops-explorer lesson/);
     expect(swap({ capabilities: ['devops-explorer'] })).toMatch(/DKR04: a devops-explorer lesson without the terminal names deployment-simulator or monitoring-dashboard as its activity/);
     expect(swap({ capabilities: ['devops-explorer', 'network-protocol'], activity: 'deployment-simulator' })).toMatch(/DKR04: devops-explorer is combined with terminal and visualization only/);
@@ -691,7 +688,7 @@ describe('a synthetic CICD11 lesson (monitoring-dashboard)', () => {
     noDashboard.sections = devopsLesson().sections;
     expect(validateContent(m11, noDashboard, curriculum.visualizations)).toContain('CICD11: the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces or content.devops.slos');
     expect(validateContent(meta, { ...devopsLesson(), devops: { ...dashboardContent() }, sections: dashboardLesson().sections }, curriculum.visualizations))
-      .toContain('CICD10: the deployment-simulator activity needs at least one of content.devops.histories or content.devops.rollouts');
+      .toContain('CICD10: the deployment-simulator activity needs at least one of content.devops.histories, content.devops.rollouts or content.devops.scalings');
     const hidden = dashboardLesson(); hidden.sections[2].blocks.pop();
     expect(validateContent(m11, hidden, curriculum.visualizations)).toContain('CICD11: example api-slow is never shown');
   });

@@ -111,7 +111,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
-### LLM-2a：LLM04 用 Transformer 做語言模型、LLM05 預訓練目標與資料（批次 141）
+### LLM-2a：LLM04 用 Transformer 做語言模型、LLM05 預訓練目標與資料（批次 141，456 → 458）
 
 - 負責 Session：ML 線；分支 `llm/2-batch-141`，從 LLM-LAZY（#298）的 head `da321409` 開始；由 coordinator 合併。課數 **＋2**：大型語言模型島 5／25。
 - 共用檔案：`lessons.ts`（`LLM_ON_ML`）、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照、`e2e/curriculum.spec.ts` 與 `e2e/navigation.spec.ts` 的註解。
@@ -396,6 +396,28 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 路線 M（雲端與 DevOps 基礎）48 堂全部開放，`e2e/navigation.spec.ts` 不再能用它檢查「規劃中」的課。
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
+
+### CLD-6（三）：CLD15 綜合專題（批次 144，455 → 456），SYS 區 89／89
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`cld/6c-capstone`，worktree `dsy`，接在 E44（#295）之後。課數 **＋1**：雲端基礎設施島 15／15，系統與雲端工程群島 89／89。
+- 批次編號 144：141–143 預定給 LLM04–LLM09。
+- 共用檔案：`database-lesson.tsx`（只改練習的順序：同一頁有終端機練習時，選復原方案的題目排在後面；目前只有 CLD15 兩種都有，其他課的順序不變）、`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`，以及 `recovery-plans.spec.ts`（改成以模擬器的答案為準，CLD14 與 CLD15 共用）、`navigation.spec.ts`、`world.test.ts`、`region-overview.test.ts`（這座島與這一區改成全部開放）。引擎沒有改。
+- 下一步：SYS 區結案驗收（正式站上線之後）→ REDUCED-MOTION。
+
+### ANSWER-BOXES：手機上練習表格的答案格（+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數不變。
+- 共用檔案：`devops-explorer.module.css`（加一條規則）。新檔 `e2e/answer-boxes.spec.ts`。
+- 新的 DevOps 課若有表格練習，這個測試會自動檢查；標題仍以短為好。
+
+### OPS-5：OPS08 自動擴展與負載管理（批次 140，454 → 455）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 8／20。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`schema.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`e2e/browser-input.ts`（WebKit 的訊息規則搬到 `engine-noise.ts`）、`e2e/large-text.spec.ts`（`/islands` 兩項）、`islands.module.css`（一行）。
+- 擴展的檢查程式不在 `check.ts` 裡：它由 `ScalingExerciseBox` 傳進去，其他 DevOps 課不下載（`tests/devops-lazy.test.ts`）。OPS09 的管線檢查照同樣的做法。
+- `e2e/terminal-files.spec.ts`：ML 線的 LLM-LAZY 也會改這個檔，由後合併的一方同步。
+- 下一步：OPS09（規格已同意，含 D7 引擎的一項修正）、TERMINAL-PREFETCH。
 
 ### OPS-4：OPS07 GPU 推論與批次處理（批次 139，453 → 454）
 

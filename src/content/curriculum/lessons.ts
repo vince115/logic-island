@@ -703,7 +703,8 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * blueprint's activities stay planned names (INTERACTIVE_LAB_ROADMAP). OPS-2 (AI_ENGINEERING_ISLAND.md): the model
  * artifact (OPS05, pipeline-diagram) is standard-library Python that really writes, hashes and checks the files. OPS-3: the
  * deployment patterns (OPS06) are the devops-explorer's rollouts with a shadow before them (D2a, OPS5_ENGINES.md). OPS-4: GPU
- * inference (OPS07, deployment-simulator) is standard-library Python: memory is arithmetic, times come from a stated rule. The lessons
+ * inference (OPS07, deployment-simulator) is standard-library Python: memory is arithmetic, times come from a stated rule. OPS-5:
+ * autoscaling (OPS08, deployment-simulator) is the devops-explorer's load, queue and scaling rule, minute by minute (D8). The lessons
  * after it are not mapped here yet: the builder refuses a lesson without a row.
  */
 type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
@@ -715,6 +716,7 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS05: { blueprint: 'pipeline-diagram', capabilities: ['python-code'], visualization: 'none' },
   OPS06: { blueprint: 'deployment-simulator', activity: 'deployment-simulator', capabilities: ['devops-explorer'], visualization: 'none' },
   OPS07: { blueprint: 'deployment-simulator', capabilities: ['python-code'], visualization: 'none' },
+  OPS08: { blueprint: 'deployment-simulator', activity: 'deployment-simulator', capabilities: ['devops-explorer'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -735,7 +737,7 @@ export function opsFromBlueprint(lessonId: string, summary: string, minutes: num
  * failover simulations). The virtual machine and Terraform lessons need terminal engine stages of their own:
  * E41 cloud (a made-up provider's CLI over a simulated account), E42 terraform (an HCL subset with init, plan, apply and
  * destroy against it) and E43 tf-state (remote state, locking, modules, import); CLD14 uses the restore simulation's
- * recovery time and choice of a plan (RTO); the capstone CLD15 uses E44 tf-network (networks, security groups, a load balancer, a database). A lesson whose stages are not in CLOUD_STAGES_BUILT, or a lesson without a row, is refused.
+ * recovery time and choice of a plan (RTO); the capstone CLD15 uses E44 tf-network (networks, security groups, a load balancer, a database) in its terminal and that choice of a plan (RTO) in its last stage. A lesson whose stages are not in CLOUD_STAGES_BUILT, or a lesson without a row, is refused.
  */
 type CloudShape = { blueprint: string; activity: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const board = (blueprint: string, stages: string[], activity: LessonActivity = 'case-analysis'): CloudShape =>
@@ -757,7 +759,7 @@ export const CLD_SHAPES: Readonly<Record<string, CloudShape>> = {
   CLD12: board('case-study-board', ['CA1', 'CA2', 'CA9']),
   CLD13: board('cost-calculator', ['CA1', 'CA7', 'CA8', 'CA9'], 'kpi-dashboard'),
   CLD14: { blueprint: 'decision-simulation', activity: 'architecture-diagram', capabilities: ['architecture-diagram'], visualization: 'none', stages: ['RTO'] },
-  CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43', 'E44'] },
+  CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'architecture-diagram', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43', 'E44', 'RTO'] },
 };
 /** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: E41 (CLD-2), E42 (CLD-4), E43 (CLD-5), E44 (CLD-6) and the restore simulation's recovery time and choice of a plan (RTO, CLD-6). */
 export const CLOUD_STAGES_BUILT: readonly string[] = ['E41', 'E42', 'E43', 'E44', 'RTO'];
@@ -1719,6 +1721,8 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS06', '包裹客服要把模型 A 換成模型 B，卻不知道它遇到真實流量會怎樣。讓同一個有問題的模型走過藍綠部署、金絲雀發布與影子部署，逐分鐘比較有多少客人碰到錯誤、多花多少機器與推論；看懂樣本不足為什麼連正常的模型也會擋下，以及影子看不到的事（內容對不對、工具呼叫、個人資料）；再替只改提示的發布設計一份兩種情況都成立的計畫，並分辨即時、批次與邊緣推論各適合什麼。', 60),
   // OPS-4 (2026-12-16): OPS07, standard-library Python with a made-up clock; no inference server runs.
   opsFromBlueprint('OPS07', '圖書館借到一張 24 GB 的顯示卡，跑 14 GB 的模型，第四個人一來記憶體就不夠了。用算式估出權重與 KV cache 各占多少、一張卡放得下幾個對話；用假時鐘比較靜態批次與連續批次，看吞吐量變高時每個人為什麼變慢；學會看 p50 與 p95，並在真的 GPU 上照步驟量測；比較張量平行與多副本；最後從幾種量化與顯示卡的設定裡，選出品質合格、達到服務目標而且總費用最低的一種。', 70),
+  // OPS-5 (2026-12-16): OPS08, on the devops-explorer's load, queue and scaling rule (D8); every number is simulated.
+  opsFromBlueprint('OPS08', '圖書館的問答服務平常每分鐘 60 個問題，考試週變成 300 個，新機器卻要兩分半鐘才能用。逐分鐘模擬同一個尖峰，比較看使用率與看待處理的請求數兩種擴展規則；看懂冷啟動與縮放到零省下什麼、讓人多等多久；從「願意讓人等幾分鐘」推出佇列上限，並用 429 與 Retry-After 把壓力往回傳；看機器收得太快為什麼沒有比較省；最後設計一組設定，同時通過考試週、平常日與超量日。', 65),
 ];
 
 /**
@@ -1902,6 +1906,7 @@ const cloudInfrastructure: Outline[] = [
   cloudFromBlueprint('CLD12', '檢查「燈塔書房」在白鷺雲的正式帳號：分清楚哪些設定是服務需要的、哪些是錯誤設定，以決策表依暴露程度與影響排出處理的先後，弄懂傳輸中與靜態加密各擋住什麼、擋不住什麼，用六條安全基準檢查十二個資源並和核准清單比對，再從一天的稽核日誌查出是誰在什麼時候公開了一份訂單匯出檔、被讀取了幾次，最後排出止住外洩、保存證據、通知與修正的順序。', 60),
   cloudFromBlueprint('CLD13', '看懂「燈塔書房」在白鷺雲的帳單並把花費管起來：依時間、容量與流量估算一個架構的每月費用，依工作能不能中斷、確不確定選擇隨需、預留或 Spot，從每個時段需要的台數算出該預留幾台，以標籤規則找出分不到團隊的費用，用累計花費比較實際與預測兩種預算告警，再從三十天的監控數字分辨閒置、過大與其實不能關的資源（價格都是教學用的虛構數字）。', 60),
   cloudFromBlueprint('CLD14', '替「燈塔書房」寫一份驗證得了的備份與災難復原計畫：由業務替每個系統訂下 RPO 與 RTO，看清楚主機、可用區、區域、誤刪與帳號入侵各會帶走哪些副本，算出從故障到恢復服務的每一步要多久，弄懂跨區域的副本在到達之前都不算數，再從六種方案裡選出達到目標又最便宜的一個，並以還原演練量出實際的數字。', 55),
+  cloudFromBlueprint('CLD15', '替「燈塔書房」的二手書寄售平台設計一套雲端架構，從八條需求開始：選區域、登記不重複的位址，用 Terraform 模組建立跨兩個可用區的三層網路，以安全群組只開三種需要的連線，修好撐不過可用區故障的草稿，用同一個模組分出測試與正式環境並各用自己的 state，在套用之前審查同事的改動與費用；最後重建一個被刪光的帳號，判斷哪些東西建不回來，再訂出 RPO 與 RTO、選出復原方案並說明每月的費用。', 90),
 ];
 const devopsCicd: Outline[] = [
   cicdFromBlueprint('CICD01', '從開發與維運的隔閡說明 DevOps 要解決的問題與共同責任、自動化的做法，用同一週八個變更的一次上線與分開上線比較小批量與快速回饋如何縮短前置時間、縮小故障範圍並加快復原，再以兩個團隊同一季的部署紀錄算出 deployment frequency、change lead time、change fail rate 與 failed deployment recovery time 四個 DORA 指標，並說明指標該怎麼讀、為什麼不能拿來排名。', 45),

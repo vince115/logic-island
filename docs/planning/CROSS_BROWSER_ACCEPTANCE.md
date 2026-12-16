@@ -151,6 +151,13 @@ web-code 的檢查在一個看不見的沙箱 iframe 裡執行（`src/lib/webcod
 4. **web-code 預覽自己的 CSP 擋下範例圖片與媒體**（console，沒有來源網址）：`Refused to load https://<同一個網域>/… because it does not appear in the img-src|media-src directive of the Content Security Policy.`。Chromium 記成來自 `about:srcdoc`，本來就不算。
 5. **WebKit 自己的媒體控制圖示**（console，沒有來源網址）：`Button failed to load, iconName = <名稱>-placard, … src = blob:null/…`，出現在沙箱預覽的 `<video>`。
 
+**靜態站的網址（2026-12-16 補上）**：正式站改為靜態輸出（Cloudflare）之後，同樣的中止有兩個地方不同。其餘條件不變：同一個網域、只在正在導覽時、整則訊息逐字比對。
+
+- **先問頁面本身**：靜態輸出的預先載入，會先用 `HEAD` 請求連結的頁面，網址沒有 `?_rsc=`：`Fetch API cannot load http(s)://<同一個網域>/<頁面> due to access control checks.`。`<頁面>` 只限量到的四種：`/curriculum/<課>`、`/regions/<群島>`、`/learn/<實驗>`、`/?island=<島>`。
+- **程式檔的目錄**：`/_next/static/chunks/`，沒有 `immutable/`；第 2、3 條兩種都比對。
+
+規則在 `e2e/engine-noise.ts`。`tests/engine-noise.test.ts` 證明別的網域、不在導覽時的失敗、404、網站自己的 JavaScript 錯誤與其他網址仍然讓測試失敗，Chromium 與 Firefox 沒有這些規則。
+
 第 1–3 條限定在導覽中的依據（2026-12-09，桌機 1440×1000 與 iPhone 13 各走一次全部 318 堂完整教材，一個 worker、沒有其他測試在跑）：
 
 - 5,996 則 RSC 中止、14 則 chunk 中止、3 則 worker 中止，**全部**出現在下一個 `page.goto` 開始後 1–692 ms、`goto` 回傳之前。

@@ -4,12 +4,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
 import { pythonFromBlueprint } from '@/content/curriculum/lessons';
-import { hasProgramCode, ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { hasProgramCode, ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
 import { runProcess, startProcess } from './support/run-program';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { changed, onIslands, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * AIF-0: the python-code capability (a program lesson in Python only, for the AI islands whose blueprint exercises are
@@ -39,7 +39,7 @@ const content = (): LessonContent => ({
 });
 
 
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('ai-foundations'));
 
 describe('the python-code capability', () => {
   it('builds Python-only outlines from the blueprint and validates a lesson with Python code', () => {
@@ -57,14 +57,13 @@ describe('the python-code capability', () => {
     expect(validateContent(meta, trace, curriculum.visualizations).join('\n')).toMatch(/traces C\+\+, which this lesson does not teach/);
   });
   it('requires Python only and stands alone; program-code keeps requiring C++, Java and Python', () => {
-    const swap = (patch: Partial<LessonMeta>, id = 'A14') => validateCurriculum({ ...curriculum, lessons: lessons.map(l => l.lessonId === id ? { ...l, ...patch } : l) }).join('\n');
+    const swap = (patch: Partial<LessonMeta>, id = 'A14') => changed(id, patch).join('\n');
     expect(swap({ capabilities: ['python-code'], supportedLanguages: ['C++', 'Java', 'Python'] })).toMatch(/A14: a python-code lesson offers Python only/);
     expect(swap({ capabilities: ['python-code'], supportedLanguages: ['Python', 'JavaScript'] })).toMatch(/A14: a python-code lesson offers Python only/);
     expect(swap({ capabilities: ['python-code', 'visualization'], supportedLanguages: ['Python'] })).toMatch(/A14: python-code stands alone/);
     expect(swap({ supportedLanguages: ['Python'] })).toMatch(/A14: supportedLanguages must include C\+\+, Java, Python/);
   });
-  it('keeps every other lesson as it was and the curriculum valid', () => {
-    expect(validateCurriculum(curriculum)).toEqual([]);
+  it('keeps every other lesson as it was', () => {
     for (const l of lessons) {
       // AIF-1: the AI foundations island's lessons are python-code; GEN-1: so is a language-model lesson whose blueprint
       // exercise is code-python, which pairs Python with its explorer (exactly python-code and llm-explorer); OPS-1: the

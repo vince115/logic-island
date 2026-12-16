@@ -60,6 +60,11 @@ describe('ServingExplorerView', () => {
     expect(rows('各種批次大小的比較').map(r => [r[0], r[2], r[3], r[5]])).toEqual([1, 4, 16].map(m => [`${m} 張${m === 1 ? ' ●' : ''}`, n1(of(m).measures.p50), n1(of(m).measures.p95), '來得及']));
     set('一批最多幾張', 16); set('第一張最多等多久', 20); set('算一批要多久', 1); expect(status()).toContain(`（p50），95% 在 ${n1(of(16, 12, 20, 30).measures.p95)} ms`);
   });
+  it('calls each what the lesson calls it: 張 unless it says otherwise, and then nowhere 張', () => {
+    const x = { ...SERVING, title: '分批', description: '一台機器，一個一個來。' }, plain = render(<ServingExplorerView explorer={x}/>).container; expect(plain.textContent).toContain('每張圖各自獨立到來'); expect(plain.textContent).toContain('平均多久來一張'); const asPieces = plain.innerHTML.replace('每張圖', '每張').replaceAll('張', '段'); cleanup();
+    const { container } = render(<ServingExplorerView explorer={{ ...x, unit: '段' }}/>), ids = (html: string) => html.replace(/_r_\w+_/g, 'id'); expect(ids(container.innerHTML)).toBe(ids(asPieces)); expect(container.innerHTML).not.toContain('張');
+    set('平均多久來一段', 6); expect(status()).toContain('只屬於這 400 段'); expect(container.innerHTML).not.toContain('張');
+  });
   it('says so when the line only grows, and whose numbers those are', () => {
     render(<ServingExplorerView explorer={SERVING}/>); set('平均多久來一張', 6);
     expect(status()).toContain('來不及，排隊會一直變長。'); expect(status()).toContain('只屬於這 400 張'); expect(rows('各種批次大小的比較').map(r => r[5])).toEqual(['來不及', '來得及', '來得及']);

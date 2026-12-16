@@ -18,4 +18,7 @@ export const MonitoringDashboardView = alone(dynamic(() => import('./dashboard-v
 export const LogViewer = alone(dynamic(() => import('./log-viewer').then(m => m.LogViewer)), { words: '日誌檢視正在載入…', height: 2930 });
 export const TracesExplorerView = alone(dynamic(() => import('./trace-view').then(m => m.TracesExplorerView)), { words: '追蹤檢視正在載入…', height: 2160 });
 export const SloExplorerView = alone(dynamic(() => import('./slo-view').then(m => m.SloExplorerView)), { words: 'SLO 圖表正在載入…', height: 1940 });
+export const ScalingSimulatorView = alone(dynamic(() => import('./scaling-simulator').then(m => m.ScalingSimulatorView)), { words: '擴展模擬正在載入…', height: 1400 });
 export const DevopsExerciseBox = alone(dynamic(() => import('./devops-exercise').then(m => m.DevopsExerciseBox)), { words: '練習正在載入…', height: 180 });
+/** The same box with D8's checks, for a lesson with a scaling (OPS08): the others do not download them. */
+export const ScalingExerciseBox = alone(dynamic(() => import('./scaling-exercise').then(m => m.ScalingExerciseBox)), { words: '練習正在載入…', height: 180 });
