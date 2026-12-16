@@ -1944,6 +1944,16 @@
       "commit": "1c7db68c",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-10 一節。",
       "notes": "OPS-10：OPS13 AI 系統可觀測性（monitoring-dashboard，60 分，中級：同一次問答的指標、日誌與追蹤；每次呼叫要記的欄位；沒有部署卻換了模型版本；失敗過半時中位數反而變短；告警太敏感與太遲鈍；預設不記內容；2 個儀表板、2 份日誌、4 個追蹤、5 個探索練習，8 題），新單元「觀測」。日誌的分組表可以加總欄位，追蹤畫面列出 span 的屬性。"
+    },
+    {
+      "id": 150,
+      "date": "2026-12-16",
+      "lessons": [
+        "OPS14"
+      ],
+      "commit": "e6e060c6",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-11 一節。",
+      "notes": "OPS-11：OPS14 資料漂移與品質監控（monitoring-dashboard，65 分，進階：資料漂移、概念漂移與預測分布改變；PSI 手算一次，0.1 與 0.25 是經驗值；每週抽 200 題評分，晚一週才知道；看分布與看正確率的告警；不處理、更新文件、回滾或再訓練；1 個互動的十六週、3 張小表、5 個探索練習，8 題），單元「觀測」改名為「觀測與品質」。新增 devops-explorer 的 D9。"
     }
   ]
 }
