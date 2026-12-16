@@ -736,17 +736,17 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 抽查的 F01 與 UX01 沒有下載語言模型探索器的程式檔；上面 6 堂都有下載。
   - DL25 排隊探索器的單位已經是「段」，畫面上沒有「張」。
 
-### TERMINAL-PREFETCH：側欄的課等終端機好了才先取（2026-12-16，`perf/terminal-prefetch`，同步 main `e59d6d77`，459 堂，+0）
+### TERMINAL-PREFETCH：側欄的課等終端機好了才先取（2026-12-16，`perf/terminal-prefetch`，同步 main `24568b6b`，461 堂，+0）
 
 - **做法**：有終端機的課程頁，側欄「課綱目錄」裡的課程連結先不預先下載。終端機好了、它的檔案下載失敗、等了 15 秒或離開頁面，就照常開始。頁首、側欄的其他連結、上一堂／下一堂照舊。沒有改 Next 全站的預先下載行為。終端機實驗頁（`/learn/linux-terminal`）不在範圍內。
 - **先失敗的測試**：
   - `tests/links-wait.test.tsx`（9 項）：沒有等待時 7 項失敗；另外兩項（沒有終端機的頁面、終端機的檔案已經有了）確認不會多等。涵蓋失敗、15 秒、離開頁面、好幾個終端機，以及等待前後是同一個連結、焦點不動。
   - `e2e/links-wait.spec.ts`（6 項）：扣住各部分的檔案，看真正的請求。對 main `9018916a` 的建置，Chromium 桌機與手機共 12 項失敗 10 項，通過的 2 項是「沒有終端機的頁面照常先取」；加上修改後全部通過。終端機還沒到時按側欄的課，照樣打開。
-- **兩種建置**（Chromium 桌機與模擬手機）：`links-wait` 在 `next start` 與靜態輸出各 12 項通過。同步後一起重跑：`next start` 跑 `links-wait`、`terminal-files`、`navigation`、`press-kept`、`exercise-hydration`、`part-failure`，加上整份 `lesson-lists`，439 項通過、3 項略過；靜態輸出跑前四個，263 項通過、3 項略過。都是 0 失敗。
+- **兩種建置**（Chromium 桌機與模擬手機）：`links-wait` 在 `next start` 與靜態輸出各 12 項通過。同步後一起重跑：`next start` 跑 `links-wait`、`terminal-files`、`navigation`、`press-kept`、`exercise-hydration`、`part-failure`，加上整份 `lesson-lists`，445 項通過、3 項略過；靜態輸出跑前四個，267 項通過、3 項略過。都是 0 失敗（同步 `24568b6b` 之後的結果）。
 - **WebKit**（靜態輸出，桌機與模擬手機）：`links-wait`、`navigation`、`press-kept`、`exercise-hydration` 60 項通過、20 項略過。直接開啟的 5 項不能在 WebKit 執行（攔不住已預先載入的檔案），從連結進入的一項兩種尺寸都通過。
 - **沒有終端機的頁面，請求不變**：9 頁（5 堂課、課綱、實驗列表、首頁、AI 區域）× 桌機與手機，各自在 main `e59d6d77` 與修改後的靜態站開 5 次，比對全部請求。18 種情況有 17 種沒有 main 沒出現過的請求；剩下的一種是桌機的 `/learn`，5 次裡有 1 次多兩個首頁的重複請求。同步前在兩邊各開 20 次，都是 2 次，所以是原有的波動。
 - **大小**：沒有任何一頁多載入檔案。每堂課多 619 B（gzip 248 B），實驗與區域頁多 446 B（gzip 180 B），首頁與島嶼頁不變。
-- **單元測試**：相關的 97 個檔案、1,763 項通過。TypeScript 0、ESLint 0 errors（12 個既有警告）。
+- **單元測試**：同步 `e59d6d77` 時相關的 97 個檔案、1,763 項通過；同步 `24568b6b` 後重跑直接相關的 13 個檔案，694 項通過。TypeScript 0、ESLint 0 errors（12 個既有警告）。
 - **慢速網路的時間**（2026-12-16，本機靜態站，Chromium，1.6 Mbps、150 ms、CPU 放慢 4 倍；main `e59d6d77` 與修改後 `8cebeb50` 逐輪交錯，量到「可以使用」為止，毫秒，9 輪的中位數）：
 
   | 頁面 | main | 修改後 | 差 |
