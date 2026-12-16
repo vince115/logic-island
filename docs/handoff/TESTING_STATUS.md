@@ -1136,14 +1136,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 其他三題的參考答案都通過，測驗 8／8，六個模擬器都在，第一個按「下一步」會前進；沒有橫向捲動、主控台訊息或失敗的請求。
 - **沒有涵蓋**：Firefox（本機打不開）、真機、安裝版 Safari（Playwright 的 WebKit 不是 Safari）、螢幕報讀器。
 
-### LEGEND-NARROW：頁面變窄之後，題目的標題跟著變窄（2026-12-16，`fix/legend-narrow`，接在 CLD15 之後，+0）
+### LEGEND-NARROW：頁面變窄之後，題目的標題跟著變窄（2026-12-16，`fix/legend-narrow`，從 main `251fdfb8` 檢查，再同步 `faa8168c`，+0）
 
 - **問題屬於哪裡**：WebKit 瀏覽器，不是測試環境。不含本站程式的最小頁面也會發生：`fieldset` 用 `display: grid` 時，頁面變窄之後 `legend` 留著舊的寬度；`flex`、`block`、`flow-root` 都正常。Chromium 與 Firefox 三種都正常。在 Playwright 的 WebKit 量到，**未在實機驗證**。
 - **範圍**：main 的 456 堂逐一在手機 WebKit 量三種變窄（667→375、568→320、390→320 px）：88 堂的標題比外框寬，65 堂的頁面會左右捲動，最多 286 px。修正後 456 堂與 CSS Grid 實驗室都是 0。
 - **修正**：7 條樣式不再讓有標題的 `fieldset` 用 `grid`。單欄的 5 條改成直排的 `flex`；多欄的 2 條（檢查點探索器、CSS Grid 實驗室）把格線移到標題下面的一層容器。`globals.css` 多一條 `legend{width:fit-content}`：WebKit 會把 `flex` 裡的標題撐滿整行，蓋掉旁邊的框線。
 - **會失敗的測試**：`tests/fieldset-layout.test.ts` 讀每一份樣式，修正前列出這 7 條，也在沒有那一條全站樣式時失敗。`e2e/narrow-page.spec.ts` 在 8 種元件各一頁做橫放轉直放；main 在手機 WebKit 有 4 項失敗，修正後五種瀏覽器設定各 8 項通過。CI 只跑 Chromium，修正前也會通過，所以擋住它的是讀樣式的那一個。
-- **外觀沒有變**：457 頁、四種寬度（320、390、768、1440 px），比較每個有標題的 `fieldset` 和裡面每個元素的位置與大小。Chromium 完全相同，只有那兩頁多一層容器（外框尺寸相同）。WebKit 直接以 320 px 載入時，只有本來就用 `flex` 的標題變成和文字一樣寬。
-- **完整檢查**：TypeScript 0、ESLint 0 errors。整套 Vitest 在負載約 30 的電腦上有 23 項超過 5 秒的上限，全部是逾時；同樣的 6 個檔案單獨重跑，850 項全部通過。旗標建置 502 頁與發布前檢查、預設建置 488 頁通過。
+- **外觀沒有變**：457 頁、四種寬度（320、390、768、1440 px），比較每個有標題的 `fieldset` 和裡面每個元素的位置與大小。Chromium 相同，只有那兩頁多一層容器（外框尺寸相同）；SA19 在 768 px 量的時候練習還沒載入，那一格沒有比到，另外三種寬度相同。WebKit 直接以 320 px 載入時，只有本來就用 `flex` 的標題變成和文字一樣寬。
+- **完整檢查**（同步 `251fdfb8` 之後）：TypeScript 0、ESLint 0 errors。整套 Vitest 10,288 passed、540 skipped、2 failed：`case-display-order` 與 `kube-capability` 的 KUB08 在負載約 25 的電腦上超過 5 秒的上限；這兩個檔案單獨重跑，122 項全部通過。旗標建置 502 頁與發布前檢查、預設建置 488 頁通過。之後同步的 `faa8168c`（LLM04、LLM05）只在 CI 檢查。
 - **瀏覽器回歸**：用到這些元件的 18 個測試檔，手機與桌機 Chromium 各 1,118 項通過；手機 WebKit 6 個測試檔、669 項通過。沒有失敗。
 - **沒有涵蓋**：iPhone、iPad 的實機（轉向與分割畫面）、Windows、Android。
 
