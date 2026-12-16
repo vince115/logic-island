@@ -2050,6 +2050,16 @@
       "commit": "d3701646",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4c 一節。",
       "notes": "LLM-4c：LLM24 LLM 應用評估（eval-dashboard，55 分，進階：取回率與忠實度、黃金測試集與必過的題目、三種錯誤、改版前的回歸測試、修正的順序、線上指標；3 個探索器、3 個練習、8 題），新單元「應用評估」。新引擎：golden.ts。段落、回答與標記由課程撰寫。"
+    },
+    {
+      "id": 163,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM25"
+      ],
+      "commit": "be2ccfa1",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4d 一節。",
+      "notes": "LLM-4d：LLM25 大型語言模型島綜合專題（challenge-stages，90 分，進階：規格、檢索與出處、要確認的動作、十題黃金題目跑三個版本、交付；4 支範例、2 題程式練習、2 個探索器、3 個練習、8 題），新單元「綜合專題」，島嶼 25／25。沒有新引擎；語言模型的專題可以用三種能力。模型的回答是錄好的。"
     }
   ]
 }

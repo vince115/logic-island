@@ -69,9 +69,10 @@ describe('the python-code capability', () => {
       // exercise is code-python, which pairs Python with its explorer (exactly python-code and llm-explorer); OPS-1: the
       // ai-engineering island's serving API and model gateway (OPS02, OPS03), the model artifact (OPS05), GPU inference (OPS07) and feature pipelines (OPS10), are python-code alone; ML-1: so is a
       // machine-learning lesson with Python, beside its data explorer (exactly python-code and ml-explorer);
-      // ML-7c: the island's capstone, ML25, adds its stages; DL-6d: and DL25, no other. DL-4a: DL10 alone has no explorer (DL_PROGRAMS_ONLY). OPS-9: OPS12 has the pipelines over the days beside its Python.
+      // ML-7c: the island's capstone, ML25, adds its stages; DL-6d: and DL25; LLM-4d: LLM25 adds them beside its own explorer, no other. DL-4a: DL10 alone has no explorer (DL_PROGRAMS_ONLY). OPS-9: OPS12 has the pipelines over the days beside its Python.
       expect(l.capabilities.includes('python-code'), l.lessonId).toBe(l.islandId === 'ai-foundations' || l.capabilities.join() === 'python-code,llm-explorer' || l.capabilities.join() === 'python-code,ml-explorer'
         || (['ML25', 'DL25'].includes(l.lessonId) && l.capabilities.join() === 'python-code,ml-explorer,visualization')
+        || (l.lessonId === 'LLM25' && l.capabilities.join() === 'python-code,llm-explorer,visualization')
         || ((l.islandId === 'ai-engineering' || l.lessonId === 'DL10') && l.capabilities.join() === 'python-code')
         || (l.lessonId === 'OPS12' && l.capabilities.join() === 'python-code,devops-explorer'));
       if (l.capabilities.includes('program-code')) expect(l.supportedLanguages.slice(0, 3), l.lessonId).toEqual(['C++', 'Java', 'Python']);
