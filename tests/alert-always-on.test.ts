@@ -25,7 +25,7 @@ it('more than a quarter of the calm time is too much; without any calm time ther
   expect([[4, 1], [100, 25], [0, 0]].map(([calm, firing]) => ringsWhenCalm({ calm, firing }))).toEqual([false, false, false]); expect([[3, 1], [100, 26], [1, 1]].map(([calm, firing]) => ringsWhenCalm({ calm, firing }))).toEqual([true, true, true]);
 });
 describe('a rule that is always on', () => {
-  it('there are exercises to look at', () => expect(dashboards.map(([name]) => name)).toEqual(expect.arrayContaining(['CICD11 cicd11-x-plan', 'CICD15 cicd15-x-alert', 'KUB12 kub12-x-capacity-rule'])));
+  it('there are exercises to look at', () => expect(dashboards.map(([name]) => name)).toEqual(expect.arrayContaining(['CICD11 cicd11-x-plan', 'CICD15 cicd15-x-alert', 'KUB12 kub12-x-capacity-rule', 'OPS13 ops13-x-latency', 'OPS13 ops13-x-errors'])));
   it.each(dashboards)('%s refuses it on every series, and says why', (_, e, c) => {
     const d = dashboardById(c, (e.plan as { dashboard: string }).dashboard);
     for (const s of d.series) { const r = checkDevopsAnswer(e, c, fill(s.id, '>=', '0')); expect(r.ok, s.id).toBe(false); expect(r.messages.join(), s.id).toMatch(/沒有事故的 (\d+) 分鐘裡，有 \1 分鐘都在觸發/); }

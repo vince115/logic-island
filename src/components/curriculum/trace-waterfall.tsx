@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type KeyboardEvent } from 'react';
+import { useId, useRef, type KeyboardEvent } from 'react';
 import { spanLabel, type TraceAnalysis } from '@/lib/devops/trace-query';
 import { SPAN_KIND_LABEL, STATUS_LABEL } from '@/lib/devops/traces';
 import styles from './devops-explorer.module.css';
@@ -8,7 +8,7 @@ import styles from './devops-explorer.module.css';
 /*
  * CICD-0 D5: one trace as a waterfall (CSS bars on a shared time axis, one row per span, indented by depth; error spans
  * and the critical path's segments marked) and the same numbers as a table. Each row's label is a button: the arrow keys
- * (and Home / End) move between spans, and the selected span is described in an aria-live summary.
+ * (and Home / End) move between spans, and the selected span is described in an aria-live summary; its attributes are under the chart, so that the chart stays where it is.
  */
 
 const n0 = (x: number) => x.toLocaleString('en-US');
@@ -21,7 +21,7 @@ export function spanSummary(a: TraceAnalysis, i: number): string {
 }
 
 export function TraceWaterfall({ analysis, selected, setSelected }: { analysis: TraceAnalysis; selected: number; setSelected: (i: number) => void }) {
-  const t = analysis.trace, span = Math.max(1, t.duration);
+  const id = useId(), t = analysis.trace, span = Math.max(1, t.duration);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const x = (ms: number) => (ms - t.start) / span * 100;
   const segs = (i: number) => analysis.segments.filter(g => g.span === analysis.rows[i].span && g.to > g.from);
@@ -33,7 +33,7 @@ export function TraceWaterfall({ analysis, selected, setSelected }: { analysis: 
     setSelected(i);
     buttons.current[i]?.focus();
   };
-  const b = analysis.bottleneck;
+  const b = analysis.bottleneck, attributes = Object.entries(analysis.rows[selected].span.attributes);
   return <>
     <p className={styles.facts}>{`這個追蹤有 ${analysis.rows.length} 個 span，從 ${n0(t.start)} ms 到 ${n0(t.end)} ms，共 ${n0(t.duration)} ms`}
       {t.error ? '，其中有錯誤的 span' : '，沒有錯誤'}{`。關鍵路徑依序經過 ${analysis.pathServices.join(' → ')}；各服務在關鍵路徑上的時間：`}
@@ -57,6 +57,10 @@ export function TraceWaterfall({ analysis, selected, setSelected }: { analysis: 
       </li>)}
     </ol>
     <p className={styles.wfAxis} aria-hidden><span>{n0(t.start)} ms</span><span>{n0(t.start + Math.round(t.duration / 2))} ms</span><span>{n0(t.end)} ms</span></p>
+    {attributes.length > 0 && <div data-span-attributes>
+      <p id={`${id}-attributes`} className={styles.chartTitle}>「{spanLabel(analysis.rows[selected].span)}」的屬性</p>
+      <dl className={styles.attributes} aria-labelledby={`${id}-attributes`}>
+        {attributes.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{typeof v === 'number' ? n0(v) : v}</dd></div>)}</dl></div>}
     <div className={styles.tableWrap}><table className={styles.table}>
       <caption>每個 span 的時間（瀑布圖的文字版，時間是從追蹤開始算起的毫秒）</caption>
       <thead><tr><th scope="col">#</th><th scope="col">span（服務：操作）</th><th scope="col">種類</th><th scope="col">狀態</th><th scope="col">開始</th><th scope="col">持續</th>

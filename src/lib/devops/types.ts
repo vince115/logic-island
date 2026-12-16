@@ -28,7 +28,8 @@ export interface DashboardExplorer { id: string; title: string; description: str
  * D4 (monitoring-dashboard): centralized logs with filters, group counts, a correlation trace and a masking editor.
  * `masking` are the rules the editor starts with; `checks` (optional) are values the editor reports as still seen or lost.
  */
-export interface LogsExplorer { id: string; title: string; description: string; logs: LogSet; masking?: string[]; checks?: { mustHide: string[]; mustKeep: string[] } }
+export interface LogsExplorer { id: string; title: string; description: string; logs: LogSet; masking?: string[]; checks?: { mustHide: string[]; mustKeep: string[] };
+  /** Whole-number fields whose totals stand beside the group counts (OPS13: the tokens of each model version). */ sums?: { field: string; label: string }[] }
 /**
  * D5 (monitoring-dashboard): distributed traces with a waterfall, self time and the critical path, sampling and
  * cardinality. `links.logs` names a logs explorer of the lesson whose records carry trace ids (in `links.field`, default
