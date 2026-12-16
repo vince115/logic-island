@@ -1,3 +1,4 @@
+import type { PatternData } from '@/lib/agent/patterns';
 import type { StoreExplorer } from '@/lib/agent/store';
 import type { TrimExplorer } from '@/lib/agent/trim';
 import type { LessonMeta } from '@/content/curriculum/schema';
@@ -166,7 +167,20 @@ export const STORE: StoreExplorer = {
 };
 
 /** A lesson of the blueprint as it will be registered, for the facts tests of one that is not yet. */
-export function planned(lessonId: 'AG01' | 'AG02' | 'AG03' | 'AG04' | 'AG05' | 'AG06' | 'AG07' | 'AG08' | 'AG09', activity: LessonMeta['activity'], python = false): LessonMeta {
+/** AE2 `patterns`: a shop's letters. */
+export const SHOP: PatternData = {
+  request: '回覆客人的信', focus: 5, kinds: [{ id: 'order', label: '訂單', rules: 400 }, { id: 'refund', label: '退費', rules: 400 }, { id: 'account', label: '帳號', rules: 400 }],
+  tasks: [
+    { id: 'status', label: '說明包裹到哪裡了', kind: 'order', tokens: 20, seconds: 1 }, { id: 'date', label: '說明哪一天會到', kind: 'order', tokens: 10, seconds: 1 }, { id: 'may', label: '判斷能不能退', kind: 'refund', tokens: 30, seconds: 1 }, { id: 'sum', label: '算出退多少錢', kind: 'refund', needs: 'may', tokens: 20, seconds: 1 },
+    { id: 'back', label: '說明怎麼寄回', kind: 'refund', needs: 'may', tokens: 40, seconds: 2 }, { id: 'unlock', label: '說明怎麼重設密碼', kind: 'account', tokens: 20, seconds: 1 }, { id: 'sorry', label: '道歉', tokens: 15, seconds: 1 },
+  ],
+  cases: [
+    { id: 'where', label: '包裹到哪裡了？', tokens: 50, kinds: ['order'], tasks: ['status', 'date'] }, { id: 'return', label: '衣服太小，我想退', tokens: 50, kinds: ['refund'], tasks: ['may', 'sum', 'back', 'sorry'] },
+    { id: 'two', label: '不能登入，包裹也還沒到', tokens: 50, kinds: ['account', 'order'], tasks: ['unlock', 'status', 'date'] }, { id: 'angry', label: '第三次問了，到底在哪裡', tokens: 50, kinds: ['order'], tasks: ['status', 'sorry'], slips: ['sorry'] },
+  ],
+  steps: [['status', 'date', 'may'], ['sum', 'back', 'sorry']], parts: [['status', 'date'], ['may', 'sorry'], ['sum', 'back']], model: { base: 100, decide: 10, seconds: 2 },
+};
+export function planned(lessonId: 'AG01' | 'AG02' | 'AG03' | 'AG04' | 'AG05' | 'AG06' | 'AG07' | 'AG08' | 'AG09' | 'AG11', activity: LessonMeta['activity'], python = false): LessonMeta {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId)!;
   return { lessonId, islandId: 'ai-agents', slug: b.slug, title: b.title, summary: 's', learningObjectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as LessonMeta['difficulty'], estimatedMinutes: 45,
     prerequisites: [], apcsRelevance: ['none'], supportedLanguages: python ? ['Python'] : [], visualizationType: 'none', lessonStatus: 'complete', version: '1.0.0', capabilities: python ? ['python-code', 'agent-explorer'] : ['agent-explorer'], activity };
