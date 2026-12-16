@@ -1714,6 +1714,9 @@ const largeLanguageModels: Outline[] = [
   // LLM-3c: look the answer up before saying it, and find the nearest vectors without looking at all of them.
   llmFromBlueprint('LLM14', '模型沒有看過你們圖書館的公告，卻能寫出像真的一樣的規定。先用向量找出相關的段落，編號放進提示，要求每一句寫出處，再用 Python 檢查編號。最後把錯誤分成兩種：檢索沒找到，或是找到了卻說錯。向量來自課程的小詞典，回答由課程撰寫。', 55),
   llmFromBlueprint('LLM15', '100 萬個向量不能每次都全部比一遍。先寫暴力搜尋的 top-k，再走一張鄰近圖，看它少算了幾次、漏掉了誰，用 recall@k 量出來。比較先過濾和先搜尋的差別，並判斷什麼時候才需要近似搜尋。探索器只走一層的圖，不是完整的 HNSW。', 60),
+  // LLM-3d: cut the documents so that an answer stays whole, and look by words and by vectors together.
+  llmFromBlueprint('LLM16', '同一份公告，切法不同，找到的也不同。比較固定長度、遞迴與依標題三種切法，調整大小與重疊，看高分的段落為什麼可能沒有答案。再用 Python 從 HTML 抽出文字與標題，用雜湊值找出要重新算向量的段落。PDF 只說明難處，不實作。', 55),
+  llmFromBlueprint('LLM17', '問錯誤代碼要靠關鍵字，換句話說要靠向量。寫出 BM25，用倒數排名融合（RRF）合併兩份排名，再看重排序和改寫問題各補上什麼，每加一步都用 MRR 量一次。向量來自課程的小詞典，重排序的分數由課程撰寫，都不是模型的輸出。', 60),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */

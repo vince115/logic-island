@@ -312,6 +312,7 @@ describe('the llm-explorer capability in the curriculum schema', () => {
     expect(llmFromBlueprint('LLM13', 's', 50)).toMatchObject({ activity: 'tool-call-trace', capabilities: ['python-code', 'llm-explorer'] });
     expect(llmFromBlueprint('LLM14', 's', 55)).toMatchObject({ activity: 'rag-explorer', capabilities: ['python-code', 'llm-explorer'] }); // LLM-3c
     expect(llmFromBlueprint('LLM15', 's', 60)).toMatchObject({ activity: 'embedding-space', capabilities: ['python-code', 'llm-explorer'] });
+    for (const id of ['LLM16', 'LLM17']) expect(llmFromBlueprint(id, 's', 55), id).toMatchObject({ activity: 'rag-explorer', capabilities: ['python-code', 'llm-explorer'] }); // LLM-3d
     expect(() => llmFromBlueprint('CN01', 's', 50)).toThrow(/not a large-language-models or generative-ai lesson/);
   });
   it('validates the complete fixture lesson and passes the publish gate', () => {
@@ -370,15 +371,15 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
     expect(ISLAND_PREFIX['large-language-models']).toBe('LLM');
     const written = lessons.filter(l => l.islandId === 'large-language-models');
     expect(written.map(l => l.lessonId)).toEqual(written.map((_, i) => `LLM${String(i + 1).padStart(2, '0')}`));
-    expect(written.length).toBeGreaterThanOrEqual(15);
-    // LLM-1: one unit, LLM01–LLM03; LLM-2a: a second one, LLM04–LLM05; LLM-2b: a third, LLM06–LLM07; LLM-2c: a fourth, LLM08–LLM09; LLM-3a: a fifth, LLM10–LLM11; LLM-3b: a sixth, LLM12–LLM13; LLM-3c: a seventh, LLM14–LLM15.
+    expect(written.length).toBeGreaterThanOrEqual(17);
+    // LLM-1: one unit, LLM01–LLM03; LLM-2a: a second one, LLM04–LLM05; LLM-2b: a third, LLM06–LLM07; LLM-2c: a fourth, LLM08–LLM09; LLM-3a: a fifth, LLM10–LLM11; LLM-3b: a sixth, LLM12–LLM13; LLM-3c: a seventh, LLM14–LLM15; LLM-3d: LLM16–LLM17 in it too.
     expect(UNITS['large-language-models'][0]).toMatchObject({ title: '語言模型如何讀寫文字', lessonIds: ['LLM01', 'LLM02', 'LLM03'] });
     expect(UNITS['large-language-models'][1]).toMatchObject({ title: '語言模型的結構與預訓練', lessonIds: ['LLM04', 'LLM05'] });
     expect(UNITS['large-language-models'][2]).toMatchObject({ title: '規模、預算與解碼', lessonIds: ['LLM06', 'LLM07'] });
     expect(UNITS['large-language-models'][3]).toMatchObject({ title: '聊天模型與呼叫', lessonIds: ['LLM08', 'LLM09'] });
     expect(UNITS['large-language-models'][4]).toMatchObject({ title: '提示與上下文', lessonIds: ['LLM10', 'LLM11'] });
     expect(UNITS['large-language-models'][5]).toMatchObject({ title: '結構化輸出與函式呼叫', lessonIds: ['LLM12', 'LLM13'] });
-    expect(UNITS['large-language-models'][6]).toMatchObject({ title: '檢索增強生成', lessonIds: ['LLM14', 'LLM15'] });
+    expect(UNITS['large-language-models'][6]).toMatchObject({ title: '檢索增強生成', lessonIds: ['LLM14', 'LLM15', 'LLM16', 'LLM17'] });
     expect(UNITS['large-language-models'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its content and its page; only LLM and (from GEN-1) GEN lessons declare llm-explorer.
     for (const l of written) {
