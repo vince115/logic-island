@@ -49,7 +49,7 @@ function BeamView({ explorer }: { explorer: BeamExplorer }) {
     <div className={styles.note} aria-live="polite">{step
       ? <p>第 {at} 步：比較 {step.all.length} 句，留下分數最高的 {step.all.filter(s => s.kept).length} 句。到這裡共問了模型 {step.asked} 次。{last ? '留下的句子都結束了，搜尋完成。' : ''}</p>
       : <p>{prompt.length ? `從提示「${shown(prompt.join(''))}」開始。` : '還沒有寫任何字。'}每一步把留下的每一句接上所有候選 token，再只留下分數最高的 {width} 句。</p>}</div>
-    {step && <ol className={styles.bars} aria-label={`第 ${at} 步的句子（依分數排序）`}>
+    {step && <ol className={`${styles.bars} ${styles.aligned}`} aria-label={`第 ${at} 步的句子（依分數排序）`}>
       {step.all.map(s => <li key={s.tokens.join('|')} data-kept={s.kept}>
         <span className={styles.barToken}>{reads(prompt, s)}</span>
         <span className={styles.barTrack} aria-hidden><span className={styles.barFill} style={{ width: `${probability(s) * 100}%` }}/></span>
@@ -58,7 +58,7 @@ function BeamView({ explorer }: { explorer: BeamExplorer }) {
     </ol>}
     {last && <>
       <Choice name="最後怎麼排名" all={[{ value: 'total', label: '分數總和' }, { value: 'average', label: '每個 token 的平均分數' }]} value={by} set={setBy}/>
-      <ol aria-label="最後的排名">{ranked(result.kept, by).map(s => <li key={s.tokens.join('|')}><strong>{reads(prompt, s)}</strong>：總和 {signed(s.score)}，{s.tokens.length} 個 token，平均 {signed(average(s))}</li>)}</ol>
+      <ol className={styles.ranking} aria-label="最後的排名">{ranked(result.kept, by).map(s => <li key={s.tokens.join('|')}><strong>{reads(prompt, s)}</strong>：總和 {signed(s.score)}，{s.tokens.length} 個 token，平均 {signed(average(s))}</li>)}</ol>
     </>}
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="四種寬度的結果">
       <table className={styles.table}><caption>四種寬度的結果（依分數總和）</caption>
@@ -91,7 +91,7 @@ function RepeatView({ explorer }: { explorer: RepeatExplorer }) {
       ? <><p>第 {at} 步選了「{shown(step.rows[step.chosen].token)}」，機率 {percent(step.rows[step.chosen].share)}。</p>
         {last && <p>停止的原因：{STOP_WORDS[result.stop]}{result.by ? `「${shown(result.by)}」` : ''}。輸出的文字：「{shown(result.text)}」</p>}</>
       : <p>從提示「{shown(prompt.join(''))}」開始，最多生成 {most} 個 token。{choosing && '提示裡的 token 也算出現過。'}</p>}</div>
-    {step && <ol className={styles.bars} aria-label={`第 ${at} 步的候選 token（${choosing ? '依懲罰後的 logit' : '依 logit'}排序）`}>
+    {step && <ol className={`${styles.bars} ${styles.aligned}`} aria-label={`第 ${at} 步的候選 token（${choosing ? '依懲罰後的 logit' : '依 logit'}排序）`}>
       {order.map(i => step.rows[i]).map((r, i) => <li key={r.token} data-kept={i === 0}>
         <span className={styles.barToken}>{shown(r.token)}</span>
         <span className={styles.barTrack} aria-hidden><span className={styles.barFill} style={{ width: `${r.share * 100}%` }}/>{choosing && <span className={styles.barBase} style={{ left: `${r.plain * 100}%` }}/>}</span>
