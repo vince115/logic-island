@@ -5,10 +5,11 @@ import { AgentExerciseBox } from '@/components/curriculum/agent-exercise';
 import { AgentExerciseView } from '@/components/curriculum/agent-lesson';
 import { CallsExplorerView } from '@/components/curriculum/calls-explorer';
 import { ChoicesExplorerView } from '@/components/curriculum/choice-explorer';
+import { LoopExplorerView } from '@/components/curriculum/loop-explorer';
 import { RepeatsExplorerView } from '@/components/curriculum/repeats-explorer';
 import { RunExplorerView } from '@/components/curriculum/run-explorer';
 import type { AgentExercise } from '@/lib/agent/lesson';
-import { CENTRE, CHAIN, LIBRARY, OUTPUT, TOOLBOX, VOTE } from './support/agent-fixture';
+import { CENTRE, CHAIN, LIBRARY, LOOPS, OUTPUT, TOOLBOX, VOTE } from './support/agent-fixture';
 
 /* AG-1: what a learner can do with the agent explorers and their exercise box, and what they are told. */
 afterEach(cleanup);
@@ -134,4 +135,35 @@ describe('AG-2: a design exercise', () => {
     const c = render(<AgentExerciseBox exercise={e}/>).container; for (const [label, value] of [[/^name/, 'yes'], [/^uuid/, 'yes'], [/^code/, 'yes'], [/最多回傳/, '5']] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } });
     fireEvent.click(button('檢查答案')); expect(live(c)).toContain('一次回傳 130 個 token，超過 40 個。'); fireEvent.change(screen.getByLabelText(/^uuid/), { target: { value: 'no' } }); fireEvent.click(button('檢查答案')); expect(live(c)).toBe('正確。');
   });
+});
+
+describe('AG-3: thinking, acting and looking in turns', () => {
+  it('shows each round in three parts, why it ended and what it took', () => {
+    const c = render(<LoopExplorerView explorer={LOOPS}/>).container; expect(c.textContent).toContain('不是真的模型');
+    press('改正哪一輪', '第 1 輪'); expect(steps(c)).toHaveLength(3); expect(steps(c)[0]).toContain('思考：where is it'); expect(steps(c)[0]).toContain('行動：find_place(name=zoo)'); expect(steps(c)[0]).toContain('觀察：name：zoo，town：east'); expect(steps(c)[2]).toContain('回答：「this one」');
+    expect(live(c)).toContain('「sky」：有做到。結束的原因：模型給了答案。'); expect(live(c)).toContain('問模型 3 次，用工具 2 次，共 920 個 token、9 秒');
+  });
+  it('says whether putting a round right does anything', () => {
+    const c = render(<LoopExplorerView explorer={LOOPS}/>).container; expect(live(c)).toContain('沒有做到'); expect(steps(c)).toHaveLength(2);
+    press('改正哪一輪', '第 2 輪'); expect(live(c)).toContain('第 2 輪本來就沒有走錯'); press('改正哪一輪', '第 1 輪'); expect(live(c)).toContain('第 1 輪原本想的是「it is in the west」，已經改正'); expect(live(c)).toContain('有做到');
+  });
+  it('asked once there are no tools and nothing to stop', () => {
+    const c = render(<LoopExplorerView explorer={LOOPS}/>).container; press('怎麼問', '只問一次，不給工具'); expect(steps(c)).toHaveLength(1); expect(steps(c)[0]).toContain('sun, I think'); expect(live(c)).toContain('問模型 1 次，用工具 0 次，共 90 個 token');
+    for (const name of ['最多問模型幾次', '重複偵測', '說做完的時候', '改正哪一輪']) expect(screen.queryByRole('group', { name })).toBeNull();
+  });
+  it('each limit does what it says', () => {
+    const c = render(<LoopExplorerView explorer={LOOPS}/>).container; press('問題', 'lost'); expect(live(c)).toContain('到達次數上限'); expect(steps(c)).toHaveLength(4); press('最多問模型幾次', '8 次'); expect(steps(c)).toHaveLength(8);
+    press('重複偵測', '和上一次比'); expect(steps(c)).toHaveLength(2); expect(live(c)).toContain('做了重複的事');
+    press('問題', 'lend'); expect(live(c)).toContain('沒有做到'); press('說做完的時候', '先查資料表'); expect(live(c)).toContain('有做到'); expect(steps(c)[0]).toContain('你的程式：nothing is lent yet'); expect(c.textContent).toContain('「lent」多了一列');
+  });
+  it('shows the messages that are kept, each result under the id of its request', () => {
+    const c = render(<LoopExplorerView explorer={LOOPS}/>).container; press('改正哪一輪', '第 1 輪'); const rows = [...c.querySelectorAll('table tbody tr')].map(r => [...r.children].map(d => d.textContent));
+    expect(rows.map(r => r.slice(0, 3))).toEqual([['1', '使用者', ''], ['2', '模型', 'call_1'], ['3', '工具', 'call_1'], ['4', '模型', 'call_2'], ['5', '工具', 'call_2'], ['6', '模型', '']]); cleanup();
+    expect(render(<LoopExplorerView explorer={{ ...LOOPS, messages: undefined }}/>).container.querySelector('table')).toBeNull();
+  });
+  it('walks through the rounds and goes back to the start', () => {
+    const c = render(<LoopExplorerView explorer={LOOPS}/>).container, start = c.innerHTML; resets(c); press('改正哪一輪', '第 1 輪'); fireEvent.click(button('從第一輪看')); expect(steps(c)).toHaveLength(1); expect(live(c)).toBe('第 1 輪，共 3 輪。'); expect(live(c)).not.toContain('有做到');
+    fireEvent.click(button('下一輪')); expect(steps(c)).toHaveLength(2); fireEvent.click(button('下一輪')); expect(live(c)).toContain('有做到'); fireEvent.click(button('上一輪')); expect(steps(c)).toHaveLength(2); fireEvent.click(button('恢復預設設定')); expect(c.innerHTML).toBe(start);
+  });
+  it('a round that is no longer there is not put right', () => { render(<LoopExplorerView explorer={LOOPS}/>); press('問題', 'lost'); press('改正哪一輪', '第 4 輪'); press('問題', 'sky'); expect(within(screen.getByRole('group', { name: '改正哪一輪' })).getByRole('button', { name: '不改' }).getAttribute('aria-pressed')).toBe('true'); });
 });

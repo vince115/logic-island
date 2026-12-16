@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, ListChecks, ListRestart, RotateCcw } from 'lucide-react';
-import { BY_WORDS, changedRows, DONE_WORDS, END_WORDS, runOf, totals, waysOf, type Args, type Cell, type Row, type RunExplorer, type Step } from '@/lib/agent/run';
+import { BY_WORDS, changedRows, DONE_WORDS, END_WORDS, runOf, totals, waysOf, type Args, type Cell, type Row, type CompareExplorer, type Step } from '@/lib/agent/run';
 import { LoadingGate } from './hydration-gate';
 import { Choice } from './llm-choice';
 import { Rich } from './rich';
@@ -25,7 +25,7 @@ function StepText({ step }: { step: Step }) {
     {!result.ok ? `拒絕：${result.error}` : result.rows.length ? result.rows.map(r => fields(r)).join('；') : '什麼都沒找到'}</>;
 }
 
-export function RunExplorerView({ explorer }: { explorer: RunExplorer }) {
+export function RunExplorerView({ explorer }: { explorer: CompareExplorer }) {
   const [id, setId] = useState(explorer.case), [way, setWay] = useState(explorer.way), [at, setAt] = useState<number>();
   const ways = waysOf(explorer), runs = useMemo(() => new Map(waysOf(explorer).flatMap(w => explorer.cases.map(c => [`${w.id} ${c.id}`, runOf(explorer, w.id, c.id)] as const))), [explorer]);
   const task = explorer.cases.find(c => c.id === id)!, run = runs.get(`${way} ${id}`)!, label = ways.find(w => w.id === way)!.label, sum = totals(run), shown = at ?? run.steps.length, changed = changedRows(explorer.world, run.world);

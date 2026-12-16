@@ -1,8 +1,9 @@
 import { parseNumber } from '@/lib/number-answer';
 import { CALLS_END_WORDS, callsProblems, callsRun, GOT_WORDS, type CallsExplorer, type Settings } from './calls';
 import { choiceDataProblems, choicesProblems, longOf, outputDataProblems, outputOf, picked, rightOnes, wordingOf, type AnyChoiceExplorer, type ChoiceData, type OutputData, type Wordings } from './choice';
+import { fixedBy, LOOP_END_WORDS, loopDataProblems, loopProblems, loopRun, messagesOf, SAME_WORDS, SAMES, type AnyRunExplorer, type LoopData, type LoopSettings, type Same } from './loop';
 import { chainOf, fewest, majority, repeatsProblems, VERDICT_WORDS, type ChainExplorer, type RepeatsExplorer, type VoteExplorer } from './repeats';
-import { BY_WORDS, compareProblems, DONE_WORDS, doneCases, END_WORDS, runOf, totals, type RunExplorer } from './run';
+import { BY_WORDS, compareProblems, DONE_WORDS, doneCases, END_WORDS, runOf, totals } from './run';
 
 /*
  * AG-1 (docs/curriculum/AG0_AGENT_CAPABILITY.md): content.agents, the agent-explorer capability: the explorers of a lesson and its exercises.
@@ -11,6 +12,7 @@ import { BY_WORDS, compareProblems, DONE_WORDS, doneCases, END_WORDS, runOf, tot
 /** `settings`: what is changed from the explorer's own start. */
 interface OfCalls { explorer: string; case: string; settings?: Partial<Settings> }
 interface OfRun { explorer: string; /** A fixed flow's id, or 'agent'. */ way: string; case: string }
+interface OfLoop { explorer: string; case: string; settings?: Partial<LoopSettings> }
 export type AgentQuery =
   | ({ of: 'run-models' | 'run-tools' | 'run-tokens' | 'run-seconds' | 'run-done' | 'run-end' } & OfRun)
   /** Who does a step (counted from 1), and which tool it calls. */
@@ -30,7 +32,14 @@ export type AgentQuery =
   /** `versions`: what is changed from the explorer's start. */
   | { of: 'choice-right'; explorer: string; set: string; versions: Wordings }
   | { of: 'choice-takes'; explorer: string; set: string; versions: Wordings; request: string }
-  | { of: 'output-tokens' | 'output-answers'; explorer: string; fields: readonly string[]; rows: number };
+  | { of: 'output-tokens' | 'output-answers'; explorer: string; fields: readonly string[]; rows: number }
+  // AG-3: thinking, acting and looking in turns.
+  | ({ of: 'loop-models' | 'loop-tools' | 'loop-tokens' | 'loop-seconds' | 'loop-done' | 'loop-end' | 'loop-messages' } & OfLoop)
+  /** What the model reads in a round, counted from 1. */
+  | ({ of: 'loop-reads'; round: number } & OfLoop)
+  /** The round that is the wrong step. */
+  | { of: 'loop-wrong'; explorer: string; case: string }
+  | { of: 'loop-cases'; explorer: string; settings?: Partial<LoopSettings> };
 
 export interface AgentBlank { id: string; label: string; query: AgentQuery; answer: string | number; /** For a number that is not whole. */ tolerance?: number; /** A text is chosen from these. */ options?: string[] }
 export type AgentExercise = {
@@ -43,13 +52,18 @@ export type AgentExercise = {
   | { kind: 'classify'; categories: string[]; items: { id: string; text: string; answer: number; why: string }[] }
   /** A design is tried out on its own data: any one that works passes. `answer` is one of them. */
   | { kind: 'design'; task: DesignTask; answer: Record<string, string> });
-/** Every request has to find its tool, in so many characters; or every question its answer, in so many tokens. */
-export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: number } | { of: 'output'; data: OutputData; tokens: number };
-export interface AgentLessonContent { runs?: RunExplorer[]; repeats?: RepeatsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
+/** Every request has to find its tool, in so many characters; every question its answer, in so many tokens; or the loop has to stop in time and not too soon: these cases are done, and all of them together take so many tokens. */
+export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: number } | { of: 'output'; data: OutputData; tokens: number } | { of: 'loop'; data: LoopData; done: readonly string[]; tokens: number };
+export interface AgentLessonContent { runs?: AnyRunExplorer[]; repeats?: RepeatsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
 export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.repeats ?? [], ...c.calls ?? [], ...c.choices ?? []];
+/** What the program does when the model says that it is done. */
+export const CHECK_WORDS = { yes: '先查資料表', no: '直接相信' } as const;
 /** What has to be chosen in a design, and from what. */
 export function designFields(t: DesignTask): { id: string; label: string; options: { value: string; label: string }[] }[] {
   if (t.of === 'choice') return t.data.tools.filter(k => t.data.sets.find(s => s.id === t.set)?.tools.includes(k.id)).map(k => ({ id: k.id, label: k.label, options: k.versions.map(v => ({ value: v.id, label: `\`${v.name}\`：${v.description}` })) }));
+  if (t.of === 'loop') return [{ id: 'most', label: '最多問模型幾次', options: t.data.limits.map(n => ({ value: String(n), label: `${n} 次` })) }, { id: 'same', label: '重複偵測', options: SAMES.map(value => ({ value, label: SAME_WORDS[value] })) },
+    // Only where the program has something to look at.
+    ...t.data.cases.some(c => c.missing) ? [{ id: 'check', label: '說做完的時候', options: [{ value: 'yes', label: CHECK_WORDS.yes }, { value: 'no', label: CHECK_WORDS.no }] }] : []];
   return [...t.data.fields.map(f => ({ id: f.id, label: `\`${f.id}\`，例如 \`${f.sample}\`，每筆 ${f.tokens} 個 token`, options: [{ value: 'yes', label: '回傳' }, { value: 'no', label: '不回傳' }] })), { id: 'rows', label: '最多回傳幾筆', options: t.data.rows.map(n => ({ value: String(n), label: `${n} 筆` })) }];
 }
 function designFaults(t: DesignTask, said: (key: string) => string): string[] {
@@ -59,6 +73,11 @@ function designFaults(t: DesignTask, said: (key: string) => string): string[] {
     const wrong = t.data.requests.flatMap(r => { const p = picked(t.data, t.set, versions, r.id); return p.right ? [] : [p.tool === undefined ? `「${r.text}」分不出該用哪一個工具。` : `「${r.text}」選到的工具做不了這件事。`]; });
     return [...wrong, ...long > t.long ? [`名稱和說明共 ${long} 個字，超過 ${t.long} 個字。`] : []];
   }
+  if (t.of === 'loop') {
+    const missing = designFields(t).filter(f => !said(f.id)); if (missing.length) return missing.map(f => `還沒有選「${f.label}」。`);
+    const set = { way: 'loop', most: Number(said('most')), same: said('same') as Same, check: said('check') === 'yes', fix: 0 } as const, runs = t.data.cases.map(c => ({ c, run: loopRun(t.data, c.id, set) })), tokens = runs.reduce((n, r) => n + r.run.tokens, 0);
+    return [...runs.filter(r => t.done.includes(r.c.id) && !r.run.done).map(r => `「${r.c.label}」沒有做到。結束的原因：${LOOP_END_WORDS[r.run.end]}。`), ...tokens > t.tokens ? [`全部的情況共用 ${tokens.toLocaleString('en-US')} 個 token，超過 ${t.tokens.toLocaleString('en-US')} 個。`] : []];
+  }
   const missing = [...t.data.fields.filter(f => !said(f.id)).map(f => `還沒有決定「${f.id}」要不要回傳。`), ...said('rows') ? [] : ['還沒有選最多回傳幾筆。']]; if (missing.length) return missing;
   const { tokens, answers } = outputOf(t.data, t.data.fields.filter(f => said(f.id) === 'yes').map(f => f.id), Number(said('rows')));
   return [...t.data.questions.filter(q => !answers.includes(q.id)).map(q => `「${q.text}」還做不到。`), ...tokens > t.tokens ? [`一次回傳 ${tokens.toLocaleString('en-US')} 個 token，超過 ${t.tokens.toLocaleString('en-US')} 個。`] : []];
@@ -66,7 +85,7 @@ function designFaults(t: DesignTask, said: (key: string) => string): string[] {
 
 export function agentValue(q: AgentQuery, c: AgentLessonContent): string | number {
   if (q.of.startsWith('run-')) {
-    const of = q as Extract<AgentQuery, { way: string }>, x = c.runs?.find(r => r.id === q.explorer); if (!x) throw new Error(`no comparison ${q.explorer}`);
+    const of = q as Extract<AgentQuery, { way: string }>, x = c.runs?.find(r => r.id === q.explorer); if (x?.view !== 'compare') throw new Error(`no comparison ${q.explorer}`);
     if (of.of === 'run-cases') return doneCases(x, of.way);
     const run = runOf(x, of.way, of.case);
     if (of.of === 'run-done') return DONE_WORDS[run.done ? 1 : 0];
@@ -78,6 +97,18 @@ export function agentValue(q: AgentQuery, c: AgentLessonContent): string | numbe
       return step.tool;
     }
     return totals(run)[of.of.slice(4) as 'models' | 'tools' | 'tokens' | 'seconds'];
+  }
+  if (q.of.startsWith('loop-')) {
+    const of = q as Extract<AgentQuery, { of: `loop-${string}` }>, x = c.runs?.find(r => r.id === q.explorer); if (x?.view !== 'loop') throw new Error(`no loop ${q.explorer}`);
+    if (of.of === 'loop-wrong') { const round = fixedBy(x, of.case); if (round === undefined) throw new Error(`case ${of.case} has no one wrong step`); return round; }
+    if (of.settings?.most !== undefined && !x.limits.includes(of.settings.most)) throw new Error(`${of.settings.most} is not offered by ${q.explorer}`);
+    if (of.of === 'loop-cases') return x.cases.filter(k => loopRun(x, k.id, of.settings).done).length;
+    const run = loopRun(x, of.case, of.settings);
+    if (of.of === 'loop-done') return DONE_WORDS[run.done ? 1 : 0];
+    if (of.of === 'loop-end') return LOOP_END_WORDS[run.end];
+    if (of.of === 'loop-messages') return messagesOf(x, of.case, of.settings).length;
+    if (of.of === 'loop-reads') { const round = run.rounds[of.round - 1]; if (!round) throw new Error(`no round ${of.round}`); return round.input; }
+    return run[of.of.slice(5) as 'models' | 'tools' | 'tokens' | 'seconds'];
   }
   if (q.of.startsWith('calls-')) {
     const of = q as Extract<AgentQuery, { of: `calls-${string}` }>, x = c.calls?.find(r => r.id === q.explorer); if (!x) throw new Error(`no calls ${q.explorer}`);
@@ -146,7 +177,7 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
   const problems: string[] = [], ids = new Set<string>(), unique = (id: string) => { if (ids.has(id)) problems.push(`duplicate id ${id}`); ids.add(id); };
   if (!agentExplorers(c).length) problems.push('an agent-explorer lesson needs at least one explorer');
   for (const x of agentExplorers(c)) { unique(x.id); if (!x.title.trim() || !x.description.trim()) problems.push(`explorer ${x.id} needs a title and a description`); }
-  for (const x of c.runs ?? []) problems.push(...compareProblems(x).map(p => `run ${x.id}: ${p}`));
+  for (const x of c.runs ?? []) problems.push(...x.view === 'loop' ? loopProblems(x).map(p => `loop ${x.id}: ${p}`) : compareProblems(x).map(p => `run ${x.id}: ${p}`));
   for (const x of c.repeats ?? []) problems.push(...repeatsProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
   for (const x of c.calls ?? []) problems.push(...callsProblems(x).map(p => `calls ${x.id}: ${p}`));
   for (const x of c.choices ?? []) problems.push(...choicesProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
@@ -176,7 +207,8 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
         for (const [k, category] of e.categories.entries()) if (!e.items.some(i => i.answer === k)) fail(`nothing belongs to ${category}`);
       }
       if (e.kind === 'design') {
-        for (const p of e.task.of === 'choice' ? choiceDataProblems(e.task.data) : outputDataProblems(e.task.data)) fail(p);
+        for (const p of e.task.of === 'choice' ? choiceDataProblems(e.task.data) : e.task.of === 'output' ? outputDataProblems(e.task.data) : loopDataProblems(e.task.data)) fail(p);
+        if (e.task.of === 'loop') { const { done, data } = e.task; if (!done.length) fail('asks for no case'); for (const id of done) if (!data.cases.some(k => k.id === id)) fail(`no case ${id}`); }
         const fields = new Map(designFields(e.task).map(f => [f.id, f.options.map(o => o.value)]));
         for (const a of [e.answer, ...e.mistakes.map(m => m.answer)]) for (const [k, v] of Object.entries(a)) if (fields.has(k) && !fields.get(k)!.includes(v)) fail(`${k} has no choice ${v}`);
       }

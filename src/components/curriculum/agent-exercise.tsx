@@ -2,12 +2,19 @@
 
 import { useId, useState } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
-import { checkAgentAnswer, designFields, type AgentExercise, type AgentResult } from '@/lib/agent/lesson';
+import { checkAgentAnswer, designFields, type AgentExercise, type AgentResult, type DesignTask } from '@/lib/agent/lesson';
 import { HydrationGate } from './hydration-gate';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
 import activities from './db-activities.module.css';
 import styles from './llm-explorer.module.css';
+
+/** What a design has to do. */
+function asked(t: DesignTask): { what: string; list: string[] } {
+  if (t.of === 'choice') return { what: `每個要求都要選到對的工具，名稱和說明合計最多 ${t.long} 個字：`, list: t.data.requests.map(r => r.text) };
+  if (t.of === 'output') return { what: `下面的事都要做得到，一次最多 ${t.tokens.toLocaleString('en-US')} 個 token（找到 ${t.data.found} 筆）：`, list: t.data.questions.map(r => r.text) };
+  return { what: `下面 ${t.data.cases.length} 種情況合起來，最多用 ${t.tokens.toLocaleString('en-US')} 個 token：`, list: t.data.cases.map(c => `${c.label}：${t.done.includes(c.id) ? '一定要做到' : '做不到沒關係，但是要停下來'}`) };
+}
 
 /** AG-1: the answer form of an agent-explorer exercise; checked in the browser against the exercise's written answer. */
 export function AgentExerciseBox({ exercise }: { exercise: AgentExercise }) {
@@ -17,11 +24,10 @@ export function AgentExerciseBox({ exercise }: { exercise: AgentExercise }) {
     <option value="">請選擇</option>{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
   const rows = exercise.kind === 'table' ? exercise.blanks.map(b => ({ id: b.id, label: b.label, field: b.options ? menu(b.id, b.options.map(o => ({ value: o, label: o })))
     : <input id={`${id}-${b.id}`} className={styles.answerInput} value={values[b.id] ?? ''} inputMode={typeof b.answer === 'number' ? 'decimal' : 'text'} spellCheck={false} autoCapitalize="off" autoComplete="off" onChange={e => set(b.id, e.target.value)}/> }))
-    : exercise.kind === 'design' && exercise.task.of === 'output' ? designFields(exercise.task).map(f => ({ id: f.id, label: f.label, field: menu(f.id, f.options) }))
+    : exercise.kind === 'design' && exercise.task.of !== 'choice' ? designFields(exercise.task).map(f => ({ id: f.id, label: f.label, field: menu(f.id, f.options) }))
     : exercise.kind === 'classify' ? exercise.items.map(i => ({ id: i.id, label: i.text, field: menu(i.id, exercise.categories.map((c, k) => ({ value: String(k), label: c }))) })) : [];
   return <div className={activities.builder}>
-    {exercise.kind === 'design' && <div className={base.muted}><p>{exercise.task.of === 'choice' ? `每個要求都要選到對的工具，名稱和說明合計最多 ${exercise.task.long} 個字：` : `下面的事都要做得到，一次最多 ${exercise.task.tokens.toLocaleString('en-US')} 個 token（找到 ${exercise.task.data.found} 筆）：`}</p>
-      <ul>{(exercise.task.of === 'choice' ? exercise.task.data.requests : exercise.task.data.questions).map(r => <li key={r.id}>{r.text}</li>)}</ul></div>}
+    {exercise.kind === 'design' && <div className={base.muted}><p>{asked(exercise.task).what}</p><ul>{asked(exercise.task).list.map(t => <li key={t}>{t}</li>)}</ul></div>}
     <HydrationGate>
     {exercise.kind === 'design' && exercise.task.of === 'choice' ? designFields(exercise.task).map(f => <fieldset key={f.id} className={styles.radios} data-column>
       <legend>{f.label}</legend>

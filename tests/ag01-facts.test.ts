@@ -8,7 +8,7 @@ import { doneCases, runOf, totals, waysOf } from '@/lib/agent/run';
 import { planned } from './support/agent-fixture';
 
 /* AG01's prose against the engine: every count it says is worked out here. Not registered yet: LLM10, which comes before it, is not published. */
-const text = JSON.stringify(AG01.sections), says = (part: string) => expect(text).toContain(part), [x, withdraw, giveBack] = AG01.agents!.runs!, n = (v: number) => v.toLocaleString('en-US');
+const text = JSON.stringify(AG01.sections), says = (part: string) => expect(text).toContain(part), [x, withdraw, giveBack] = AG01.agents!.runs!.filter(r => r.view === 'compare'), n = (v: number) => v.toLocaleString('en-US');
 const run = (way: string, id: string) => runOf(x, way, id), of = (way: string, id: string) => totals(run(way, id)), tools = (way: string, id: string) => run(way, id).steps.flatMap(s => s.by === 'tool' ? [s.result.ok ? s.tool : `${s.tool}!`] : []);
 it('is a whole lesson of the capability, ready for the publish gate', () => {
   const meta: LessonMeta = planned('AG01', 'agent-workflow'); expect(validateContent(meta, AG01, curriculum.visualizations)).toEqual([]); expect(publishProblems(meta, AG01)).toEqual([]);

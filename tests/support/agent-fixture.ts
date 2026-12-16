@@ -1,6 +1,7 @@
 import type { LessonMeta } from '@/content/curriculum/schema';
 import planning from '@/content/world/planning-data.json';
 import type { CallsExplorer } from '@/lib/agent/calls';
+import type { LoopExplorer } from '@/lib/agent/loop';
 import type { ChoiceExplorer, OutputExplorer } from '@/lib/agent/choice';
 import type { ChainExplorer, VoteExplorer } from '@/lib/agent/repeats';
 import type { CompareExplorer } from '@/lib/agent/run';
@@ -100,8 +101,31 @@ export const OUTPUT: OutputExplorer = {
   questions: [{ id: 'what', text: 'what is on', needs: ['name'] }, { id: 'in', text: 'sign me up', needs: ['name', 'code'] }, { id: 'all', text: 'how many', needs: ['name'], every: true }],
 };
 
+/** Three things to ask: one with a slip in its first step, one that goes round for ever, one that stops too early. */
+export const LOOPS: LoopExplorer = {
+  view: 'loop', id: 'lp', title: 't', description: 'd', case: 'sky', settings: { way: 'loop', most: 4, same: 'no', check: false, fix: 0 }, switches: ['way', 'most', 'same', 'check', 'fix'], limits: [2, 4, 8], messages: true,
+  world: { places: { p1: { name: 'zoo', town: 'east' }, p2: { name: 'pool', town: 'west' } }, skies: { s1: { town: 'east', sky: 'rain' }, s2: { town: 'west', sky: 'sun' } }, lent: {} },
+  tools: [
+    { name: 'find_place', does: 'finds a place', params: { name: 'its name' }, seconds: 1, tokens: 30, act: { kind: 'find', table: 'places', by: { name: 'name' } } },
+    { name: 'sky', does: 'looks at the sky', params: { town: 'the town' }, seconds: 2, tokens: 20, act: { kind: 'find', table: 'skies', by: { town: 'town' } } },
+    { name: 'lend', does: 'lends a thing', params: { thing: 'what' }, seconds: 1, tokens: 10, act: { kind: 'add', table: 'lent', put: { thing: { param: 'thing' } } } },
+  ],
+  model: { plain: 50, base: 200, output: 40, note: 15, seconds: 2 },
+  cases: [
+    { id: 'sky', label: 'sky', text: 'is there rain at the zoo', wants: 'the sky over the zoo', truth: { table: 'skies', row: 's1', field: 'sky' }, once: { thought: 'sure', say: 'sun, I think', answer: 'sun' }, rules: [
+      { when: [{ ask: 'place', is: 'new' }, { ask: 'sky', is: 'new' }], move: { thought: 'where is it', call: { key: 'place', tool: 'find_place', args: { name: 'zoo' } } }, slip: { thought: 'it is in the west', call: { key: 'sky', tool: 'sky', args: { town: 'west' } } } },
+      { when: [{ ask: 'place', is: 'done' }, { ask: 'sky', is: 'new' }], move: { thought: 'now the sky', call: { key: 'sky', tool: 'sky', args: { town: { from: 'place', field: 'town' } } } } },
+      { when: [], move: { thought: 'I know', say: 'this one', answer: { from: 'sky', field: 'sky' } } },
+    ] },
+    { id: 'lost', label: 'lost', never: true, text: 'where is the zooo', wants: 'that it says there is none', truth: 'none', once: { thought: 'sure', say: 'east', answer: 'east' }, rules: [{ when: [], move: { thought: 'look', call: { key: 'place', tool: 'find_place', args: { name: 'zooo' } } } }] },
+    { id: 'lend', label: 'lend', text: 'lend me a ball', wants: 'a ball is lent', goals: [{ table: 'lent', where: { thing: 'ball' } }], missing: 'nothing is lent yet', once: { thought: 'sure', say: 'done' }, rules: [
+      { when: [{ told: true }, { ask: 'lend', is: 'new' }], move: { thought: 'oh', call: { key: 'lend', tool: 'lend', args: { thing: 'ball' } } } }, { when: [], move: { thought: 'done', say: 'it is done' } },
+    ] },
+  ],
+};
+
 /** A lesson of the blueprint as it will be registered, for the facts tests of one that is not yet. */
-export function planned(lessonId: 'AG01' | 'AG02' | 'AG03' | 'AG04', activity: LessonMeta['activity'], python = false): LessonMeta {
+export function planned(lessonId: 'AG01' | 'AG02' | 'AG03' | 'AG04' | 'AG05' | 'AG06', activity: LessonMeta['activity'], python = false): LessonMeta {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId)!;
   return { lessonId, islandId: 'ai-agents', slug: b.slug, title: b.title, summary: 's', learningObjectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as LessonMeta['difficulty'], estimatedMinutes: 45,
     prerequisites: [], apcsRelevance: ['none'], supportedLanguages: python ? ['Python'] : [], visualizationType: 'none', lessonStatus: 'complete', version: '1.0.0', capabilities: python ? ['python-code', 'agent-explorer'] : ['agent-explorer'], activity };

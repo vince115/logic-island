@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { agentContentProblems, agentExplorers, agentValue, answerKeys, checkAgentAnswer, referenceAnswer, type AgentExercise, type AgentLessonContent, type AgentQuery } from '@/lib/agent/lesson';
-import { CENTRE, OUTPUT, TOOLBOX } from './support/agent-fixture';
+import { CENTRE, LOOPS, OUTPUT, TOOLBOX } from './support/agent-fixture';
 
 /* AG-1: content.agents: what an exercise may ask of the explorers, how an answer is checked, and what is refused. */
 const look = { tool: 'find', args: { name: { from: 'request', field: 'name' } } };
@@ -98,4 +98,26 @@ describe('AG-2: a design is tried out, not compared with the one written down', 
     expect(of({ ...wording, task: { ...wording.task, long: 47 } } as AgentExercise, output)).toBe(''); expect(of(wording)).toContain('exercise d1: the reference answer fails its own check'); expect(of({ ...output, mistakes: [{ answer: output.answer, why: 'w' }] })).toContain('passes the check');
     expect(of({ ...output, answer: { ...output.answer, rows: '7' } })).toContain('rows has no choice 7'); expect(of({ ...output, mistakes: [{ answer: { ...output.answer, name: 'maybe' }, why: 'w' }] })).toContain('name has no choice maybe');
   });
+});
+
+describe('AG-3: a loop of thinking, acting and looking', () => {
+  const c: AgentLessonContent = { ...base, runs: [...base.runs!, LOOPS] }, at = { explorer: 'lp', case: 'sky' };
+  it.each<[AgentQuery, string | number]>([
+    [{ of: 'loop-models', ...at }, 2], [{ of: 'loop-tools', ...at, settings: { fix: 1 } }, 2], [{ of: 'loop-tokens', ...at, settings: { way: 'once' } }, 90], [{ of: 'loop-seconds', ...at, settings: { fix: 1 } }, 9], [{ of: 'loop-done', ...at }, '沒有做到'], [{ of: 'loop-done', ...at, settings: { fix: 1 } }, '有做到'],
+    [{ of: 'loop-end', explorer: 'lp', case: 'lost' }, '到達次數上限'], [{ of: 'loop-wrong', ...at }, 1], [{ of: 'loop-reads', ...at, settings: { fix: 1 }, round: 2 }, 270], [{ of: 'loop-messages', ...at, settings: { fix: 1 } }, 6], [{ of: 'loop-cases', explorer: 'lp', settings: { check: true } }, 1],
+  ])('%j', (q, value) => { expect(agentValue(q, c)).toBe(value); });
+  it('refuses what is not there', () => {
+    expect(() => agentValue({ of: 'loop-models', explorer: 'r', case: 'a' }, c)).toThrow('no loop r'); expect(() => agentValue({ of: 'run-models', explorer: 'lp', way: 'agent', case: 'sky' }, c)).toThrow('no comparison lp');
+    expect(() => agentValue({ of: 'loop-wrong', explorer: 'lp', case: 'lost' }, c)).toThrow('case lost has no one wrong step'); expect(() => agentValue({ of: 'loop-reads', ...at, round: 9 }, c)).toThrow('no round 9');
+    expect(() => agentValue({ of: 'loop-models', ...at, settings: { most: 3 } }, c)).toThrow('3 is not offered by lp');
+  });
+  it('is checked with the rest', () => { expect(agentExplorers(c).map(x => x.id)).toContain('lp'); expect(agentContentProblems({ ...c, exercises: [pick], runs: [...base.runs!, { ...LOOPS, case: 'z' }] }).join()).toContain('loop lp: no case z'); });
+  const stop: AgentExercise = { ...words, id: 'x9', kind: 'design', task: { of: 'loop', data: LOOPS, done: ['lend'], tokens: 4000 }, answer: { most: '4', same: 'last', check: 'yes' }, mistakes: [{ answer: { most: '4', same: 'last', check: 'no' }, why: 'trusted it' }] };
+  it('a design of when to stop is tried out on every case', () => {
+    expect(agentContentProblems({ ...c, exercises: [stop] })).toEqual([]); expect(answerKeys(stop)).toEqual(['most', 'same', 'check']); expect(checkAgentAnswer(stop, {}).messages).toEqual(['還沒有選「最多問模型幾次」。', '還沒有選「重複偵測」。', '還沒有選「說做完的時候」。']);
+    expect(checkAgentAnswer(stop, { most: '4', same: 'no', check: 'no' }).messages).toEqual(['「lend」沒有做到。結束的原因：模型給了答案。']); expect(checkAgentAnswer({ ...stop, task: { ...stop.task, done: ['lend', 'lost'] } } as AgentExercise, { most: '2', same: 'no', check: 'yes' }).messages).toEqual(['「lost」沒有做到。結束的原因：到達次數上限。']);
+    const dear = checkAgentAnswer(stop, { most: '8', same: 'no', check: 'yes' }).messages; expect(dear).toHaveLength(1); expect(dear[0]).toMatch(/^全部的情況共用 [\d,]+ 個 token，超過 4,000 個。$/);
+  });
+  it('does not ask what to do with "done" where no table can tell', () => { const plain = { ...stop, task: { of: 'loop', data: { ...LOOPS, cases: LOOPS.cases.filter(k => !k.missing) }, done: ['sky'], tokens: 9000 } } as AgentExercise; expect(answerKeys(plain)).toEqual(['most', 'same']); });
+  it('is refused when it asks for a case that is not there', () => { expect(agentContentProblems({ ...c, exercises: [{ ...stop, task: { of: 'loop', data: LOOPS, done: ['z'], tokens: 4000 } } as AgentExercise] }).join()).toContain('no case z'); });
 });
