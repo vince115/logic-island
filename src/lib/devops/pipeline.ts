@@ -230,12 +230,13 @@ export function simulatePipeline(p: Pipeline): PipelineTimeline {
     if (from && to && to.id !== from.id) promotions.push({ day, from: from.id, to: to.id, ...metric ? { before: productionOf(p, from, metric, day, on), after: productionOf(p, to, metric, day, on) } : {} });
     return run;
   };
-  const first = execute(p, versions, memory, 0), resume = (run: PipelineRun, day: number, decision: 'approve' | 'reject'): PipelineRun => {
+  const resume = (run: PipelineRun, day: number, decision: 'approve' | 'reject'): PipelineRun => {
     const rest = noting(day, () => execute(p, run.versions, memory, day, decision));
     const stages = run.stages.map((s, i) => s.state === 'waiting' ? { ...rest.stages[i], changed: s.changed, start: run.finish + rest.stages[i].start, finish: run.finish + rest.stages[i].finish } : s);
     return { ...run, stoppedAt: undefined, ...summary(stages, run.again) };
   };
-  runs.push({ ...first.outcome === 'waiting' ? resume(first, 0, 'approve') : first, day: 0 });
+  // The first model was approved before day 0: the rule judges what comes after it, also one that it would not pass itself.
+  runs.push({ ...execute(p, versions, memory, 0, 'approve'), day: 0 });
   for (let day = 1; day <= p.days; day++) {
     for (const e of p.events) if (e.day === day) {
       const waiting = runs.at(-1)!;
@@ -267,7 +268,7 @@ const isMetric = (p: Pipeline, id: string) => p.metrics.some(m => m.id === id);
 
 /** Problems with a trigger or a promotion rule, in English (validation) and in Chinese (where the learner sets one). */
 export function triggerIssues(p: Pipeline, t: PipelineTrigger): Issue[] {
-  if (t.kind === 'schedule') return whole(t.everyDays, 1, MAX_PIPELINE_DAYS) ? [] : [{ en: `schedule: everyDays is 1…${MAX_PIPELINE_DAYS}`, zh: `每幾天執行一次要填 1 到 ${MAX_PIPELINE_DAYS} 的整數。` }];
+  if (t.kind === 'schedule') return whole(t.everyDays, 1, MAX_PIPELINE_DAYS) ? [] : [{ en: `schedule: everyDays is 1…${MAX_PIPELINE_DAYS}`, zh: `每幾天訓練一次要填 1 到 ${MAX_PIPELINE_DAYS} 的整數。` }];
   if (t.kind === 'new-rows') return whole(t.rows, 1, 10_000_000) ? [] : [{ en: 'new-rows: rows is a whole number ≥ 1', zh: '累積幾筆新資料要填 1 到 10,000,000 的整數。' }];
   if (t.kind === 'metric-below') return [...isMetric(p, t.metric) ? [] : [{ en: `metric-below: unknown metric ${t.metric}`, zh: '請選擇一個指標。' }], ...whole(t.min, 0, 1000) ? [] : [{ en: 'metric-below: min is 0…1000 (‰)', zh: '門檻要填 0 到 1000 的整數（‰）。' }]];
   return [{ en: `unknown trigger ${(t as { kind: string }).kind}`, zh: '不認得的觸發條件。' }];
@@ -366,8 +367,9 @@ export function pipelineProblems(p: Pipeline): string[] {
     else if (!approve) add(`${name}: there is no approve stage`);
   });
   if (problems.length || !deploy || !(p.triggers?.length || p.events.length)) return problems;
-  const [first] = simulatePipeline({ ...p, days: 1 }).runs;
-  if (first.outcome !== 'done') add(`the first run does not reach production (it stops at ${first.stoppedAt})`);
+  // Days start with a model in production; a lesson's own rule has to let its first model through as well (a learner's need not).
+  const [first] = simulatePipeline({ ...p, days: 1 }).runs, stuck = [...runPipelines(p, [{}]), first].find(r => r.outcome === 'failed');
+  if (stuck) add(`the first run does not reach production (it stops at ${stuck.stoppedAt})`);
   if (first.finish > 1440) add('a run takes more than a day');
   return problems;
 }

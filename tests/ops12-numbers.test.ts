@@ -3,7 +3,7 @@ import { OPS12 } from '@/content/curriculum/content/OPS12';
 import { checkDevopsAnswer, devopsContentProblems, devopsQueryValue, referenceAnswer } from '@/lib/devops/check';
 import type { PipelineTrigger, PromotionRule } from '@/lib/devops/pipeline';
 import { percent } from '@/lib/devops/pipeline-check';
-import { happenings, looksAtResults, outcomeOf, retrainChecks, simulateRetraining, singleTriggers, tryPlan } from '@/lib/devops/retrain-check';
+import { cautions, happenings, outcomeOf, retrainChecks, simulateRetraining, singleTriggers, tryPlan } from '@/lib/devops/retrain-check';
 import type { RetrainTask } from '@/lib/devops/types';
 
 /*
@@ -26,7 +26,7 @@ describe('OPS12：課文的數字', () => {
     expect(devopsContentProblems(c, retrainChecks)).toEqual([]);
     expect([busy, quiet].map(x => [x.pipeline.days, x.threshold, x.pipeline.promotion, x.pipeline.stages])).toEqual([0, 1].map(() => [80, { metric: 'accuracy', min: 880 }, { metric: 'accuracy', by: 10, floors: { urgent: 940 }, mode: 'approval' }, busy.pipeline.stages]));
     expect([busy, quiet].map(x => x.pipeline.events.filter(e => e.kind === 'approve').map(e => e.day))).toEqual([0, 1].map(() => [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77]));
-    says('準確率至少多 1 個百分點，緊急來訊的召回率至少 94%', '至少 99% 的來訊合格', '圖書館自己訂的底線是 88%', '核准的人也是每 7 天的早上看一次');
+    says('準確率至少多 1 個百分點，緊急來訊的召回率至少 94%', '至少 99% 的新來訊合格', '圖書館自己訂的底線是 88%', '核准的人也是每 7 天的早上看一次');
   });
   it('忙碌的學期：表格的日期、筆數與分數就是模擬用的；第 33 天少 4.5 個百分點', () => {
     const table = tableOf('ops12-s-line', '資料'), of = (version: string) => versions(busy).find(e => e.version === version);
@@ -78,7 +78,7 @@ describe('OPS12：設計題', () => {
   const x = exercise('ops12-x-plan'), task = (x as { retrain: RetrainTask }).retrain, ref = task.reference, count = exercise('ops12-x-count');
   const broken = (triggers: PipelineTrigger[], promotion = rule) => tryPlan(task, c, { triggers, promotion }).flatMap(t => t.broken.map(b => `${t.label}：${b}`));
   it('參考計畫：忙碌的學期第 33、38、52 天訓練，安靜的學期第 22、27 天；低分 9 天與 6 天，最後 93.4%', () => {
-    expect(tryPlan(task, c, ref).map(t => [t.outcome.retrains, t.outcome.below, t.outcome.live, t.broken])).toEqual([[3, 9, 'w7', []], [2, 6, 'q4', []]]); expect(looksAtResults(ref)).toBe(true);
+    expect(tryPlan(task, c, ref).map(t => [t.outcome.retrains, t.outcome.below, t.outcome.live, t.broken])).toEqual([[3, 9, 'w7', []], [2, 6, 'q4', []]]); expect(cautions(task, c, ref)).toEqual([]);
     const days = (r: typeof busy) => run(r, ref.triggers).t.runs.slice(1).map(y => [y.day, y.versions.data]); expect(days(busy)).toEqual([[33, 'w4'], [38, 'w5'], [52, 'w7']]); expect(days(quiet)).toEqual([[22, 'q2'], [27, 'q4']]);
     expect(run(busy, ref.triggers).t.promotions.map(p => p.day)).toEqual([42, 56]); expect(run(quiet, ref.triggers).t.promotions.map(p => p.day)).toEqual([28]);
     expect(x.explanation).toContain('忙碌的學期在第 33 天用 w4 訓練（沒有贏），第 38 天用 w5，第 42 天核准，低分 9 天；第 52 天累積滿了，用 w7 再換一次，最後 93.4%'); expect(x.explanation).toContain('靠「低於 88%」在第 22 天與第 27 天訓練，第 28 天核准，低分 6 天');
@@ -93,9 +93,14 @@ describe('OPS12：設計題', () => {
   });
   it('不看分數的組合裡，剛好過關的只有「每 27 天」加上 550 到 800 筆；差一天就不行', () => {
     const lucky: [number, number][] = []; for (let d = 1; d <= 80; d++) for (let r = 50; r <= 1200; r += 50) if (!broken([every(d), rows(r)]).length) lucky.push([d, r]);
-    expect(lucky).toEqual([550, 600, 650, 700, 750, 800].map(r => [27, r])); expect(looksAtResults({ triggers: [every(27), rows(600)], promotion: rule })).toBe(false);
+    expect(lucky).toEqual([550, 600, 650, 700, 750, 800].map(r => [27, r])); expect(cautions(task, c, { triggers: [every(27), rows(600)], promotion: rule }).map(y => y.what)).toEqual(['這組數字剛好對上這些學期的日子。']); expect(cautions(task, c, { triggers: [every(27), rows(600), below(500)], promotion: rule })).toHaveLength(1);
     expect([26, 27, 28].map(d => after(quiet, [every(d), rows(600)])[1])).toEqual([34, 6, 13]);
     says('「每 27 天，或累積 600 筆」在這兩個學期都表現得不錯', '安靜的學期新資料剛好在第 27 天到，隔天早上又剛好有人核准', '改成每 26 天或每 28 天，就又有十幾天甚至更久低於 88%'); expect(versions(quiet).find(e => e.day === 27)?.version).toBe('q4');
+  });
+  it('下限填得比 w9 低：照樣過關，但會說這條規則擋不住它；比 90.2% 高就不會', () => {
+    const floor = (urgent: number) => cautions(task, c, { triggers: ref.triggers, promotion: { ...rule, floors: { urgent } } }).map(y => y.what);
+    for (const f of [0, 900, 902]) { expect(broken(ref.triggers, { ...rule, floors: { urgent: f } })).toEqual([]); expect(floor(f), `${f}`).toEqual(['你的上線規則擋不住 w9 的模型。']); } expect(floor(903)).toEqual([]); expect(floor(950)).toEqual([]);
+    expect(x.explanation).toContain('下限填 90% 也會算通過'); for (const f of [951, 960, 1000]) expect(broken(ref.triggers, { ...rule, floors: { urgent: f } }).length, `${f}`).toBeGreaterThan(0);
   });
   it('常見錯誤：每一個說的理由，就是檢查不通過的地方', () => {
     const said = ['安靜的學期：準確率低於 88% 有 59 天，最多 10 天', '忙碌的學期：最後一天的準確率是 92.1%，至少要 93%', /再訓練 [4-9] 次，最多 3 次/, '忙碌的學期：w9 訓練出來的模型在第', '這個服務要先由人核准'];

@@ -57,10 +57,15 @@ describe('the exercises of a lesson with a retraining', () => {
     box(); fill({ ...GOOD, [BELOW]: '' }); floor('94'); press('檢查答案'); expect(screen.getByText('安靜：準確率低於 88% 有 9 天，最多 4 天。')).toBeTruthy(); expect(cells(result()!)[1]).toEqual(['安靜', '不符', '0 次', '9 天', 'q0（86.0%）']); set(BELOW, '88'); expect(result()).toBeNull();
   });
   it('a plan that fits the days by chance passes, and is told that it did', () => {
-    const e = planExercise(); if (e.kind === 'retrain-plan') e.retrain.terms[1].limits.maxDaysBelow = 9; box(e); fill({ ...GOOD, [BELOW]: '' }); floor('94'); press('檢查答案'); expect(screen.getByText('正確。')).toBeTruthy(); expect(document.body.textContent).toContain('這組數字剛好對上這兩個學期的日子。');
+    const e = planExercise(); if (e.kind === 'retrain-plan') e.retrain.terms[1].limits.maxDaysBelow = 9; box(e); fill({ ...GOOD, [BELOW]: '' }); floor('94'); press('檢查答案'); expect(screen.getByText('正確。')).toBeTruthy(); expect(document.body.textContent).toContain('這組數字剛好對上這些學期的日子。');
   });
+  it('a plan whose rule would let the forbidden model through passes, and is told so', () => {
+    const e = planExercise(); if (e.kind === 'retrain-plan') e.retrain.terms[0].limits.never = { version: 'v1', because: '測試' }; box(e); fill({ ...GOOD, 至少多幾個百分點: '0' }); floor('94'); press('檢查答案');
+    expect(screen.getByText('正確。')).toBeTruthy(); expect(document.body.textContent).toContain('你的上線規則擋不住 v1 的模型。'); expect(document.body.textContent).not.toContain('剛好對上');
+  });
+  it('a rule that the first model itself would not pass is judged, not an error', () => { box(); fill(GOOD); floor('96'); press('檢查答案'); expect(screen.getByText('安靜：準確率低於 88% 有 9 天，最多 4 天。')).toBeTruthy(); });
   it('the other questions in the same box, the explorers by their ids, the notice, and the reference with its results', () => {
-    box(countExercise()); set('再訓練幾次', '2'); set('低於門檻幾天', '1'); set('最後的資料', 'v2'); press('檢查答案'); expect(screen.getByText('正確。')).toBeTruthy(); cleanup();
+    box(countExercise()); expect(document.body.textContent).toContain('天數與次數填整數'); expect(document.body.textContent).not.toContain('換算成分鐘'); set('再訓練幾次', '2'); set('低於門檻幾天', '1'); set('最後的資料', 'v2'); press('檢查答案'); expect(screen.getByText('正確。')).toBeTruthy(); cleanup();
     expect(devopsExamples({ devops: c } as unknown as LessonContent).map(([id]) => id)).toEqual(['busy', 'quiet']); expect(devopsExerciseNotice(c)).toBe(DEVOPS_RETRAIN_NOTICE);
     const { container } = render(<DevopsExerciseView exercise={planExercise()} content={c}/>); expect(container.textContent).toContain('結果：忙碌再訓練 2 次、低於門檻 1 天、最後是 v3 的模型；安靜再訓練 1 次、低於門檻 4 天、最後是 q1 的模型。');
   });

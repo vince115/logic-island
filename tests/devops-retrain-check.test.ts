@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { answerKeys, checkDevopsAnswer, devopsContentProblems, devopsQueryValue, referenceAnswer } from '@/lib/devops/check';
 import type { PipelineTrigger, PromotionRule } from '@/lib/devops/pipeline';
-import { happenings, limitTexts, outcomeOf, planText, readTriggers, retrainChecks, simulateRetraining, singleTriggers, stretches, tryPlan } from '@/lib/devops/retrain-check';
+import { cautions, happenings, limitTexts, outcomeOf, planText, readTriggers, retrainChecks, simulateRetraining, singleTriggers, stretches, tryPlan } from '@/lib/devops/retrain-check';
 import { devopsExplorers, type DevopsLessonContent, type RetrainingExplorer, type RetrainTask } from '@/lib/devops/types';
 import { busy, countExercise, planExercise, quiet, retrainContent, retrainTask } from './support/retrain-fixture';
 
@@ -55,9 +55,9 @@ describe('what happened on which day', () => {
 describe('the triggers as the learner types them', () => {
   const read = (a: Record<string, string>) => readTriggers(busy(), a);
   it('an empty field is a trigger that is not used; full-width digits, commas and units are fine', () => {
-    expect(read({ everyDays: '７ 天', rows: '', min: '' }).triggers).toEqual([every(7)]); expect(read({ rows: '1,000 筆', min: '88.5%' }).triggers).toEqual([rows(1000), below(885)]);
+    expect(read({ everyDays: '７ 天', rows: '', min: '' }).triggers).toEqual([every(7)]); expect(read({ rows: '1,000 筆', min: '88.5%' }).triggers).toEqual([rows(1000), below(885)]); expect(read({ everyDays: '30 日', rows: '1000 則' }).triggers).toEqual([every(30), rows(1000)]);
   });
-  it.each<[Record<string, string>, string]>([[{}, '至少要填一種觸發條件。'], [{ everyDays: '0' }, '每幾天執行一次要填 1 到 120 的整數。'], [{ everyDays: '7.5' }, '每幾天執行一次要填 1 到 120 的整數。'], [{ rows: 'x' }, '累積幾筆新資料要填 1 到 10,000,000 的整數。'], [{ min: '88.55' }, '「準確率低於幾 % 就訓練」要填 0 到 100 的數字，最多一位小數。']])('%o', (a, message) => { expect(read(a)).toEqual({ messages: [message] }); });
+  it.each<[Record<string, string>, string]>([[{}, '至少要填一種觸發條件。'], [{ everyDays: '0' }, '每幾天訓練一次要填 1 到 120 的整數。'], [{ everyDays: '7.5' }, '每幾天訓練一次要填 1 到 120 的整數。'], [{ rows: 'x' }, '累積幾筆新資料要填 1 到 10,000,000 的整數。'], [{ min: '88.55' }, '「準確率低於幾 % 就訓練」要填 0 到 100 的數字，最多一位小數，例如 88 或 88.5。']])('%o', (a, message) => { expect(read(a)).toEqual({ messages: [message] }); });
 });
 
 describe('the questions', () => {
@@ -82,6 +82,19 @@ describe('the plan', () => {
   it('what is missing is said before anything is simulated', () => { expect(check({ rows: '', min: '', by: '' }).messages).toEqual(['至少要填一種觸發條件。', '還沒有填「至少多幾個百分點」。']); });
   it('a model that must never be live', () => {
     const task = retrainTask(); task.terms[0].limits.never = { version: 'v2', because: '測試' }; expect(tryPlan(task, c, task.reference)[0].broken).toEqual(['v2 訓練出來的模型在第 6 天已經上線：測試']);
+  });
+  it('the model that is there at the start was approved long ago: a stricter rule does not take it away', () => {
+    expect(check({ floor: '96' }).messages).toEqual(['忙碌：準確率低於 88% 有 6 天，最多 2 天。', '忙碌：最後一天的準確率是 86.0%，至少要 94.5%。', '安靜：準確率低於 88% 有 9 天，最多 4 天。']);
+    expect(check({ metric: 'urgent', by: '0', floor: '91' }).ok).toBe(false); expect(story(busy(), [every(7)], { ...rule, floors: { urgent: 1000 } }).days[0]).toEqual(['正式環境是 v0 訓練出來的模型，準確率 90.0%']);
+  });
+  it('a plan that meets the limits is told what it has not shown: nothing in it looks at the results, or its rule would let the forbidden model through', () => {
+    const task = retrainTask(), of = (triggers: PipelineTrigger[], promotion = rule) => cautions(task, c, { triggers, promotion }).map(x => x.why);
+    expect(of([rows(200), below(880)])).toEqual([]); expect(of([rows(200)])).toEqual(['你的觸發條件沒有一種會看正式環境的分數：換一個學期，分數掉了它們也不知道。']);
+    expect(of([rows(200), below(860)])).toEqual(['「準確率低於 86%」沒有在每個學期都成立：分數掉了，它可能也不會有反應。']); expect(of([rows(200), below(861)])).toEqual([]);
+    // x never gets past the validation; v1 would, with a rule that asks for nothing.
+    task.terms[0].limits.never = { version: 'v1', because: '測試' }; expect(of([rows(200), below(880)])).toEqual([]);
+    expect(of([rows(200), below(880)], { ...rule, by: 0 })).toEqual(['它的緊急的比例是 95.0%，沒有低於你的下限 94%。這一次它沒有上線，只是剛好沒有訓練到它，或它沒有贏過當時的冠軍。']);
+    expect(of([rows(200), below(880)], { ...rule, by: 0, floors: { urgent: 951 } })).toEqual([]);
   });
   it('in words', () => {
     expect(planText(busy(), retrainTask().reference)).toBe('累積 200 筆，或準確率低於 88%就再訓練；準確率至少多 1 個百分點、緊急的比例至少 94%，通過後由人核准');

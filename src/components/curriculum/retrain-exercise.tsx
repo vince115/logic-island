@@ -1,7 +1,7 @@
 'use client';
 
 import { percent } from '@/lib/devops/pipeline-check';
-import { judged, limitTexts, looksAtResults, readPlan, retrainChecks, retrainingById, tryPlan } from '@/lib/devops/retrain-check';
+import { cautions, judged, limitTexts, readPlan, retrainChecks, retrainingById, tryPlan } from '@/lib/devops/retrain-check';
 import type { DevopsExercise, DevopsLessonContent } from '@/lib/devops/types';
 import { DevopsExerciseBox, type ExerciseStage, type StagePart } from './devops-exercise';
 import { PromotionFields } from './promotion-form';
@@ -34,9 +34,10 @@ function PlanResults({ exercise: e, content, values }: StagePart) {
       <thead><tr>{['學期', '條件', '再訓練', '低於門檻', '最後的模型'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
       <tbody>{trials.map(({ label, outcome: o, broken }) => <tr key={label}><th scope="row">{label}</th><td data-bad={broken.length ? '' : undefined}>{broken.length ? '不符' : '符合'}</td><td>{o.retrains} 次</td><td>{o.below} 天</td><td>{o.live}（{percent(o.end[metric])}）</td></tr>)}</tbody>
     </table></div>
-    {trials.every(t => !t.broken.length) && !looksAtResults(plan) && <p className={styles.facts}><strong>這組數字剛好對上這兩個學期的日子。</strong>你的觸發條件沒有一種會看正式環境的分數：換一個學期，分數掉了它們也不知道。</p>}
+    {trials.every(t => !t.broken.length) && cautions(task, content, plan).map(({ what, why }) => <p key={what} className={styles.facts}><strong>{what}</strong>{why}</p>)}
   </>;
 }
 
-const STAGE: ExerciseStage = { checks: retrainChecks, Fields: PlanFields, Results: PlanResults, note: '按「檢查」時，用你的計畫把每個學期重新模擬一次，再檢查每個條件；符合條件的計畫都會通過。百分比最多一位小數。' };
+const STAGE: ExerciseStage = { checks: retrainChecks, Fields: PlanFields, Results: PlanResults, note: '按「檢查」時，用你的計畫把每個學期重新模擬一次，再檢查每個條件；符合條件的計畫都會通過。百分比最多一位小數。',
+  blanksNote: '天數與次數填整數（可以加上單位，例如 12 天、3 次）；模型填訓練它的那一版資料，例如 w0。' };
 export const RetrainExerciseBox = (p: { exercise: DevopsExercise; content: DevopsLessonContent }) => <DevopsExerciseBox {...p} stage={STAGE}/>;

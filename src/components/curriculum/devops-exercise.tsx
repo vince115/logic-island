@@ -36,7 +36,7 @@ const SLO_TASKS: readonly string[] = ['slo', 'burn'];
  * parts are nothing for any other exercise.
  */
 export interface StagePart { exercise: DevopsExercise; content: DevopsLessonContent; values: Record<string, string> }
-export interface ExerciseStage { checks: StageChecks; Fields: ComponentType<StagePart & { id: string; set: (key: string, value: string) => void }>; Results: ComponentType<StagePart>; note: string }
+export interface ExerciseStage { checks: StageChecks; Fields: ComponentType<StagePart & { id: string; set: (key: string, value: string) => void }>; Results: ComponentType<StagePart>; note: string; /** Instead of the usual words about numbers and times, for its questions. */ blanksNote?: string }
 
 export function DevopsExerciseBox({ exercise, content, stage }: { exercise: DevopsExercise; content: DevopsLessonContent; stage?: ExerciseStage }) {
   const id = useId();
@@ -104,7 +104,7 @@ export function DevopsExerciseBox({ exercise, content, stage }: { exercise: Devo
         ? '數字照題目要的單位填（可以加上單位，例如 120 ms、24 條）；追蹤的時間一律以毫秒計，trace id 可以只填前 8 碼，服務的順序用逗號或 → 分開。'
       : blanksOf(exercise).some(b => LOG_TASKS.includes(b.query.task))
         ? '數字照題目要的單位填（可以加上單位，例如 5 秒、13.5 GB）；日誌的時間寫成「分:秒」或秒數，服務的順序用逗號或 → 分開。'
-        : '數字照題目要的單位填（可以加上單位，例如 120 分鐘、40%）；時間一律換算成分鐘。'}</p>
+        : stage?.blanksNote ?? '數字照題目要的單位填（可以加上單位，例如 120 分鐘、40%）；時間一律換算成分鐘。'}</p>
     <div className={base.vizControls}>
       <button type="button" className={base.primaryButton} onClick={check}><Check size={14} aria-hidden/>檢查答案</button>
       <button type="button" onClick={() => { setValues({}); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>清除</button>

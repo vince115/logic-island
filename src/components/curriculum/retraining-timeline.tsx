@@ -69,6 +69,6 @@ export function RetrainingTimelineView({ explorer: x }: { explorer: RetrainingEx
     </table></div>
     <h4 className={styles.subhead}>有事情發生的日子</h4>
     <ul className={styles.facts}>{days.map(d => <li key={d.day}><strong>{d.day ? `第 ${d.day} 天` : '一開始'}</strong>：{d.notes.join('。')}。</li>)}</ul>
-    {idle > 0 && <p className={styles.facts}>另外有 {idle} 天觸發條件也成立，但從上一次執行到那天都沒有新資料，再訓練只會得到一樣的模型，所以沒有執行。</p>}
+    {idle > 0 && <p className={styles.facts}>另外有 {idle} 天觸發條件也成立，但從上一次執行到那天都沒有新資料，再訓練也學不到新東西，所以沒有執行。</p>}
   </div></LoadingGate>;
 }

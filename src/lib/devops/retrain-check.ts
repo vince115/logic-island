@@ -24,12 +24,12 @@ export const triggerLabels = (x: RetrainingExplorer): Record<TriggerKey, string>
 export const triggerText = (x: RetrainingExplorer, t: PipelineTrigger) => t.kind === 'schedule' ? `每 ${t.everyDays} 天` : t.kind === 'new-rows' ? `累積 ${count(t.rows)} 筆` : `${metricLabel(x.pipeline, t.metric)}低於 ${points(t.min)}%`;
 export const triggerAnswer = (triggers: readonly PipelineTrigger[]): Record<string, string> => Object.fromEntries(triggers.map(t => t.kind === 'schedule' ? ['everyDays', String(t.everyDays)] : t.kind === 'new-rows' ? ['rows', String(t.rows)] : ['min', points(t.min)]));
 /** A typed whole number (full-width digits, thousands commas, a unit after it); undefined when empty, NaN when it is something else. */
-const wholeNumber = (text = '') => { const t = text.normalize('NFKC').replace(/[\s,]/g, '').replace(/[天筆]$/, ''); return !t ? undefined : /^\d{1,9}$/.test(t) ? Number(t) : NaN; };
+const wholeNumber = (text = '') => { const t = text.normalize('NFKC').replace(/[\s,]/g, '').replace(/[天日筆則]$/, ''); return !t ? undefined : /^\d{1,9}$/.test(t) ? Number(t) : NaN; };
 /** The learner's triggers, or the reasons they cannot be tried. */
 export function readTriggers(x: RetrainingExplorer, answer: Record<string, string>): { triggers?: PipelineTrigger[]; messages: string[] } {
   const everyDays = wholeNumber(answer.everyDays), rows = wholeNumber(answer.rows), min = thousandths(answer.min), metric = x.threshold.metric;
   const triggers: PipelineTrigger[] = [...everyDays === undefined ? [] : [{ kind: 'schedule' as const, everyDays }], ...rows === undefined ? [] : [{ kind: 'new-rows' as const, rows }], ...min === undefined ? [] : [{ kind: 'metric-below' as const, metric, min }]];
-  const messages = triggers.length ? triggers.flatMap(t => t.kind === 'metric-below' && Number.isNaN(t.min) ? [`「${triggerLabels(x).min}」要填 0 到 100 的數字，最多一位小數。`] : triggerIssues(x.pipeline, t).map(i => i.zh)) : ['至少要填一種觸發條件。'];
+  const messages = triggers.length ? triggers.flatMap(t => t.kind === 'metric-below' && Number.isNaN(t.min) ? [`「${triggerLabels(x).min}」要填 0 到 100 的數字，最多一位小數，例如 88 或 88.5。`] : triggerIssues(x.pipeline, t).map(i => i.zh)) : ['至少要填一種觸發條件。'];
   return messages.length ? { messages } : { triggers, messages };
 }
 
@@ -101,12 +101,13 @@ function value(q: RetrainQuery, c: DevopsLessonContent) {
 
 export const limitTexts = (x: RetrainingExplorer, l: RetrainLimits): string[] => [`最多再訓練 ${l.maxRetrains} 次`, `${metricLabel(x.pipeline, x.threshold.metric)}低於 ${points(x.threshold.min)}% 最多 ${l.maxDaysBelow} 天`,
   ...l.endAtLeast === undefined ? [] : [`最後一天的${metricLabel(x.pipeline, x.threshold.metric)}至少 ${points(l.endAtLeast)}%`], ...l.never ? [`${l.never.version} 訓練出來的模型不能上線（${l.never.because}）`] : []];
-export interface TermTrial { label: string; outcome: Outcome; broken: string[] }
+/** `looked`: a trigger that reads the threshold's metric has started a run in this term, or would have. */
+export interface TermTrial { label: string; outcome: Outcome; broken: string[]; looked: boolean }
 /** Every term with a plan: what came of it, and the limits it breaks. */
 export const tryPlan = (task: RetrainTask, c: DevopsLessonContent, plan: RetrainPlan): TermTrial[] => task.terms.map(({ label, retraining, limits: l }) => {
   const x = retrainingById(c, retraining), t = simulateRetraining(x, plan), o = outcomeOf(x, t), name = metricLabel(x.pipeline, x.threshold.metric), end = o.end[x.threshold.metric];
   const never = l.never && t.days.find(d => dataOfModel(x, t, d.live!) === l.never!.version);
-  return { label, outcome: o, broken: [
+  return { label, outcome: o, looked: t.days.some(d => d.triggered.includes('metric-below')), broken: [
     ...o.retrains > l.maxRetrains ? [`再訓練 ${o.retrains} 次，最多 ${l.maxRetrains} 次`] : [],
     ...o.below > l.maxDaysBelow ? [`${name}低於 ${points(x.threshold.min)}% 有 ${o.below} 天，最多 ${l.maxDaysBelow} 天`] : [],
     ...l.endAtLeast !== undefined && end < l.endAtLeast ? [`最後一天的${name}是 ${percent(end)}，至少要 ${points(l.endAtLeast)}%`] : [],
@@ -120,8 +121,25 @@ export function readPlan(task: RetrainTask, c: DevopsLessonContent, answer: Reco
 }
 export const planAnswer = (plan: RetrainPlan): Record<string, string> => ({ ...triggerAnswer(plan.triggers), ...promotionAnswer(plan.promotion) });
 export const planText = (x: RetrainingExplorer, plan: RetrainPlan) => `${plan.triggers.map(t => triggerText(x, t)).join('，或')}就再訓練；${promotionText(x.pipeline, plan.promotion)}`;
-/** Without this trigger a plan that passes has only met these terms' days by chance: nothing in it looks at the results. */
-export const looksAtResults = (plan: RetrainPlan) => plan.triggers.some(t => t.kind === 'metric-below');
+/**
+ * What a plan that meets every limit has still not shown. Either nothing in it looks at the results, so that it only fits these
+ * terms' days; or its rule would put the model that must never be live in the place of another one, and here that did not come up.
+ */
+export function cautions(task: RetrainTask, c: DevopsLessonContent, plan: RetrainPlan): { what: string; why: string }[] {
+  const x = first(task, c), looks = plan.triggers.find(t => t.kind === 'metric-below'), { metric, by, floors = {} } = plan.promotion;
+  const chance = !looks ? '你的觸發條件沒有一種會看正式環境的分數：換一個學期，分數掉了它們也不知道。'
+    : tryPlan(task, c, plan).every(t => t.looked) ? undefined : `「${triggerText(x, looks)}」沒有在每個學期都成立：分數掉了，它可能也不會有反應。`;
+  const through = task.terms.flatMap(({ retraining, limits: { never } }) => {
+    if (!never) return [];
+    const p = retrainingById(c, retraining).pipeline, data = dataOf(p).id, { metrics: bad } = p.results.find(r => r.when[data] === never.version)!;
+    const others = p.results.filter(r => r.when[data] !== never.version && valid(p, r.metrics)), [floor] = Object.entries(floors);
+    if (!floor || !valid(p, bad) || bad[floor[0]] < floor[1] || !others.some(r => bad[metric] >= r.metrics[metric] + by)) return [];
+    return [{ what: `你的上線規則擋不住 ${never.version} 的模型。`, why: `它的${metricLabel(p, floor[0])}是 ${percent(bad[floor[0]])}，沒有低於你的下限 ${points(floor[1])}%。這一次它沒有上線，只是剛好沒有訓練到它，或它沒有贏過當時的冠軍。` }];
+  });
+  return [...chance ? [{ what: '這組數字剛好對上這些學期的日子。', why: chance }] : [], ...through];
+}
+/** Whether data with these results gets past the pipeline's gates. */
+const valid = (p: Pipeline, metrics: Record<string, number>) => p.stages.every(s => !s.gate || metrics[s.gate.metric] >= s.gate.min);
 
 /**
  * Every trigger on its own that can do something different in this term: each number of days; each sum of rows that comes
