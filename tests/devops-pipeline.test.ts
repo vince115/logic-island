@@ -116,6 +116,44 @@ describe('D7: thirty days', () => {
 });
 
 /*
+ * An approval is for the model that is to go live now. m1 (v1, 80.0%) goes live on day 0 and m2 (v2, 90.0%) on day 2, both
+ * approved; on day 3 the data is v1 again, so the run makes m1 again: everything up to the registration is there already.
+ */
+describe('D7: an approval is for one going live', () => {
+  const back = (over: Partial<Pipeline> = {}, ...more: PipelineEvent[]): Pipeline => { const p = withApproval();
+    return { ...p, results: p.results.map(r => ({ ...r, metrics: { accuracy: r.when.data === 'v1' ? 800 : 900, safety: 990 } })), triggers: [{ kind: 'schedule', everyDays: 1 }], days: 6,
+      events: [{ day: 1, kind: 'version', source: 'data', version: 'v2' }, { day: 2, kind: 'approve' }, { day: 3, kind: 'version', source: 'data', version: 'v1' }, ...more], ...over }; };
+  const run = (p: Pipeline) => { expect(pipelineProblems(p)).toEqual([]); return simulatePipeline(p); };
+  it('an old model that is worse does not come back with its old approval: it is compared, and refused', () => {
+    const r = run(back());
+    expect(r.runs.map(x => [x.day, x.versions.data, x.outcome])).toEqual([[0, 'v1', 'done'], [1, 'v2', 'done'], [3, 'v1', 'failed']]);
+    expect(r.runs[2]).toMatchObject({ stoppedAt: 'approve', minutes: 0, verdict: { pass: false, champion: 900, challenger: 800 } }); expect(states(r.runs[2])).toBe('cached cached cached cached cached failed skipped');
+    expect(r.promotions).toEqual([{ day: 2, from: 'm1', to: 'm2', before: 800, after: 900 }]); expect(r.days.at(-1)).toMatchObject({ live: 'm2', metrics: { accuracy: 900 } });
+  });
+  it('without a rule a person decides every time: it waits, and goes out when somebody approves it again', () => {
+    const waits = run(back({ promotion: undefined }));
+    expect(waits.runs[2]).toMatchObject({ outcome: 'waiting', stoppedAt: 'approve', minutes: 0 }); expect(waits.days.at(-1)!.live).toBe('m2');
+    const again = run(back({ promotion: undefined }, { day: 5, kind: 'approve' })); expect(again.runs[2]).toMatchObject({ outcome: 'done', minutes: 3 });
+    expect(again.promotions.map(x => [x.day, x.from, x.to])).toEqual([[2, 'm1', 'm2'], [5, 'm2', 'm1']]);
+    const no = run(back({ promotion: undefined }, { day: 5, kind: 'reject' })); expect(no.runs[2].outcome).toBe('failed'); expect(no.days.at(-1)!.live).toBe('m2');
+  });
+  it('an old model that has become the better one wins the comparison, and waits for a new approval', () => {
+    // On day 3 the world changes: m2 (v2, from day 1) falls to 75.0%, and the v1 that comes that day has learned from it.
+    const change: PipelineEvent = { day: 3, kind: 'drift', source: 'data', metric: 'accuracy', drop: 150 }, r = run(back({}, change));
+    expect(r.runs[2]).toMatchObject({ outcome: 'waiting', stoppedAt: 'approve', verdict: { pass: true, champion: 750, challenger: 800, floors: [] } }); expect(r.days.at(-1)!.live).toBe('m2');
+    expect(run(back({}, change, { day: 5, kind: 'approve' })).promotions[1]).toEqual({ day: 5, from: 'm2', to: 'm1', before: 750, after: 800 });
+  });
+  it('the automatic rule at an approve stage compares every time as well', () => {
+    const p = back(), r = run({ ...p, promotion: { ...p.promotion!, mode: 'auto' } });
+    expect(r.runs[2]).toMatchObject({ outcome: 'failed', stoppedAt: 'approve', verdict: { pass: false, champion: 900, challenger: 800 } }); expect(r.promotions.map(x => x.to)).toEqual(['m2']);
+  });
+  it('for the model in production there is nothing to approve', () => {
+    const p = back({ promotion: undefined }), r = run({ ...p, events: [{ day: 1, kind: 'version', source: 'exam', version: 'e2' }] });
+    expect(states(r.runs[1])).toBe('cached cached cached ran ran cached cached'); expect(r.runs[1].outcome).toBe('done');
+  });
+});
+
+/*
  * Two sets of questions. A model is what it was trained from; new questions only add an evaluation to it, and two models are
  * compared on the same ones. On e2 everybody has less: m1 83.8 instead of 88.0, d3 with c2 86.3 instead of 90.6.
  */

@@ -10,7 +10,8 @@
  * - The minutes are the sum of the stages that ran; the finish is the longest way through them (any number at the same time).
  * - A model is what it was made from. An input that only the evaluation uses (the questions) is no part of it: with new questions
  *   `register` adds an evaluation to the model that is there, and otherwise it gives a new model its name. `deploy` changes the
- *   world, so it is never taken from the cache; but for the model in production already there is nothing to approve or deploy.
+ *   world and an approval is for this one going live, so neither is ever taken from the cache: a model that was approved once is
+ *   compared and asked about again. But for the model in production already there is nothing to approve or deploy.
  * - The promotion rule compares the model with the one in production at the `approve` stage, or at `deploy` when there is none:
  *   nobody is asked about a model that does not win. The stage that refuses has not run (0 minutes).
  * - Two models are compared on the same questions, those of the run. When the one in production has not had them, it is evaluated
@@ -166,7 +167,7 @@ function execute(p: Pipeline, versions: Versions, memory: Memory, day: number, d
     if (needs.some(n => n.state === 'waiting')) { r.state = 'waiting'; continue; }
     const live = !!model && memory.live?.id === model.id;
     if (live) memory.on = on;
-    if (s.kind === 'deploy' ? live : memory.done.has(id) || s.kind === 'approve' && live) r.state = 'cached';
+    if (s.kind === 'deploy' || s.kind === 'approve' ? live : memory.done.has(id)) r.state = 'cached';
     else {
       if (rule && s.id === judged && model && !decision) {
         if (memory.live) {
