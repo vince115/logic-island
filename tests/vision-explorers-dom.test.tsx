@@ -9,8 +9,8 @@ import { ARCHITECTURE, CONV } from './support/vision-examples';
 
 /* ENG-DL5: the convolution and architecture explorers. Every control is labelled, every chart named with its numbers in a table, and what they show is worked out by hand. */
 afterEach(cleanup);
-const view = (x: VisionExplorer) => x.type === 'conv' ? <ConvExplorerView explorer={x}/> : <ArchitectureExplorerView explorer={x}/>;
-const show = (x: VisionExplorer, v: string) => render(view({ ...x, views: [v] } as VisionExplorer));
+const view = (x: Exclude<VisionExplorer, { type: 'heatmap' }>) => x.type === 'conv' ? <ConvExplorerView explorer={x}/> : <ArchitectureExplorerView explorer={x}/>;
+const show = (x: VisionExplorer, v: string) => render(view({ ...x, views: [v] } as typeof CONV));
 const rows = (name: string) => [...screen.getByRole('region', { name }).querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('th, td')].map(c => c.textContent!));
 const caption = (name: string) => screen.getByRole('region', { name }).querySelector('caption')!.textContent;
 const status = () => screen.getAllByRole('status').map(s => s.textContent).join(' ');
@@ -19,7 +19,7 @@ const STRIDE = 'stride（一次走幾格）', PADDING = 'padding（外圍補幾�
 
 it('every view renders the same on the server, with every control labelled, every chart named and no broken number', () => {
   for (const x of [CONV, ARCHITECTURE]) for (const v of x.views) {
-    const shown = view({ ...x, views: [v] } as VisionExplorer), what = `${x.id} ${v}`;
+    const shown = view({ ...x, views: [v] } as typeof CONV), what = `${x.id} ${v}`;
     expect(renderToString(shown), what).toBe(renderToString(shown));
     const { container, unmount } = render(shown);
     for (const c of container.querySelectorAll('input, select')) expect(c.closest('label') ?? container.querySelector(`label[for="${c.id}"]`), `${what} ${c.outerHTML}`).toBeTruthy();

@@ -54,8 +54,9 @@ const useInBrowser = () => useSyncExternalStore(noSubscription, () => true, () =
  */
 /** W14: how a streamed answer went. */
 const STREAM = { open: '傳送中', done: '已完成', error: '中斷', cancelled: '已取消' };
+/** The two ends are about as long: one follows the other while a page loads, and a line more or less moves what is below. */
 const workerText = (w: WebReport['worker']) => !w.active && !w.waiting && !w.installing ? '尚未註冊'
-  : `${w.active === 'activated' ? '已啟用' : w.active === 'activating' ? '啟用中' : w.installing ? '安裝中' : '已安裝'}${w.active && w.waiting ? '；有新版本已安裝、等待中' : w.active && w.installing ? '；新版本安裝中' : ''}${w.controlling ? '；這個頁面由它控制' : '；這個頁面還沒有被它控制'}`;
+  : `${w.active === 'activated' ? '已啟用' : w.active === 'activating' ? '啟用中' : w.installing ? '安裝中' : '已安裝'}${w.active && w.waiting ? '；有新版本已安裝、等待中' : w.active && w.installing ? '；新版本安裝中' : ''}${w.controlling ? '；已控制這個頁面' : '；尚未控制這個頁面'}`;
 /*
  * FE-5: a page with test files runs them in its frame, and its tests click and type there. Which frames may run beside
  * each other is in lib/webcode/turns.ts; when the turn of a preview with tests ends, the focus goes back to the control
@@ -211,7 +212,8 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
       <figcaption>TypeScript 編譯器的檢查（{modules ? '頁面的模組' : <code>script.ts</code>}；頁面執行的是轉譯出來的 JavaScript）</figcaption>
       <div className={styles.diagnostics} role="status" aria-label={`${title}：型別檢查`}>
         {answered && !outcome ? <p>{(built?.failed ?? TS_UNAVAILABLE_MESSAGE).replace('這次沒有檢查', '頁面沒有執行').replace('再試一次', '再按「執行」')}</p>
-          : !outcome ? <p>正在載入 TypeScript 編譯器並檢查{modules ? '頁面的模組' : ' script.ts'}…</p>
+          /* As long as 「沒有型別錯誤。」, so that the answer takes as many lines and the page below stays where it is. */
+          : !outcome ? <p>正在檢查型別…</p>
           : outcome.diagnostics.length === 0 ? <p>沒有型別錯誤。</p>
           : <ol>{outcome.diagnostics.map((d, i) => <li key={i}>{d.file && <><code>{d.file}</code> </>}{d.line > 0 ? `第 ${d.line} 行第 ${d.column} 個字：` : ''}<code>TS{d.code}</code> {d.message}</li>)}</ol>}
       </div>

@@ -6,7 +6,7 @@ export async function settled(page: Page) {
   await expect.poll(async () => {
     const now = await page.evaluate(() => {
       const all = [...document.querySelectorAll('[data-web-preview]')];
-      return { done: all.length > 0 && all.every(p => p.querySelector('iframe') && p.querySelector('details pre') && !/正在(載入|執行測試)/.test(p.textContent ?? '')), heights: all.map(p => p.getBoundingClientRect().height).join() };
+      return { done: all.length > 0 && all.every(p => p.querySelector('iframe') && p.querySelector('details pre') && !/正在(載入|檢查型別|執行測試)/.test(p.textContent ?? '')), heights: all.map(p => p.getBoundingClientRect().height).join() };
     });
     if (!now.done || now.heights !== last) { last = now.heights; since = Date.now(); }
     return now.done ? Date.now() - since : -1;

@@ -24,7 +24,7 @@ async function measurePage(page: Page, url: string, answers: number): Promise<{ 
   for (;;) {
     const now = await page.evaluate(() => {
       const all = [...document.querySelectorAll<HTMLElement>('[data-web-preview]')];
-      return { done: all.length > 0 && all.every(p => p.querySelector('iframe') && p.querySelector('details pre') && !/正在(載入|執行測試)/.test(p.textContent ?? '')),
+      return { done: all.length > 0 && all.every(p => p.querySelector('iframe') && p.querySelector('details pre') && !/正在(載入|檢查型別|執行測試)/.test(p.textContent ?? '')),
         rows: all.map(p => {
           const of = p.closest<HTMLElement>('[data-web-example], [data-web-exercise]')!, frame = p.querySelector('iframe'), tall = (e: Element | null | undefined) => e?.getBoundingClientRect().height ?? 0;
           return { id: (of.dataset.webExample ?? of.dataset.webExercise)!, height: tall(p), room: tall(frame?.parentElement), frame: [frame?.offsetHeight ?? 0, (frame?.offsetWidth ?? 2) - 2] as [number, number] };
@@ -33,14 +33,14 @@ async function measurePage(page: Page, url: string, answers: number): Promise<{ 
     const key = JSON.stringify(now.rows);
     if (!now.done || key !== last) { last = key; since = Date.now(); }
     // Its page has run, what it reported is shown, and nothing has changed for over a second after the slowest answer of its
-    // pretend server could be there (a page may wait for it before it shows anything).
+    // pretend server could be there (a page may wait for it before it shows anything) and the last of its own timers has run.
     else if (Date.now() - since > 1200 + answers) return now.rows;
     if (Date.now() > end) throw new Error(`${url}：一分鐘後預覽還沒有載入完成，或高度還在變。`);
     await page.waitForTimeout(100);
   }
 }
 
-/** `answers`: how long the slowest answer of the lesson's pretend servers takes (ms). Measures `lessons` at `widths` in all three, `workers` pages at a time. `drawn` says which previews have chosen widths. */
+/** `answers`: how long the slowest answer of the lesson's pretend servers and the pages' own timers take (ms). Measures `lessons` at `widths` in all three, `workers` pages at a time. `drawn` says which previews have chosen widths. */
 export async function measure({ base, lessons, widths = PREVIEW_WIDTHS, drawn, workers = 5, log }: { base: string; lessons: { id: string; path: string; answers: number }[]; widths?: readonly number[]; drawn: (id: string) => boolean; workers?: number; log: (line: string) => void }): Promise<Measured[]> {
   const out: Measured[] = [], first = await ENGINES.linux.launch();
   try {

@@ -113,7 +113,7 @@ describe('WebExampleView', () => {
     // A first visit: the worker is active, the page is not its yet.
     post(first, { li: nonceOf(first), kind: 'update', ...report({ worker: { active: 'activated', waiting: false, installing: false, next: '', controlling: false, offline: false, version: 'current' },
       caches: { 'shell-v1': ['/api/menu'], empty: [] }, kept: { 'shell-v1': { '/api/menu': '["茶"]' }, empty: {} } }) });
-    expect(panel()).toEqual(['Service Worker：已啟用；這個頁面還沒有被它控制', '網路：連線中', '快取 shell-v1：/api/menu', '快取 empty：空的']);
+    expect(panel()).toEqual(['Service Worker：已啟用；尚未控制這個頁面', '網路：連線中', '快取 shell-v1：/api/menu', '快取 empty：空的']);
     // Cutting the network is a message to the frame; the frame's next report says so.
     const sent: unknown[] = [];
     first.contentWindow!.postMessage = ((data: unknown) => { sent.push(data); }) as typeof window.postMessage;
@@ -132,7 +132,7 @@ describe('WebExampleView', () => {
     expect(second.getAttribute('srcdoc')).toContain('"caches":{"shell-v1":{"/api/menu":"[\\"茶\\"]"}},"worker":true');
     post(second, { li: nonceOf(second), kind: 'ready', ...report({ worker: { active: 'activated', waiting: false, installing: false, next: '', controlling: true, offline: false, version: 'current' },
       caches: { 'shell-v1': ['/api/menu'] }, kept: { 'shell-v1': { '/api/menu': '["茶"]' } } }) });
-    expect(panel()[0]).toBe('Service Worker：已啟用；這個頁面由它控制');
+    expect(panel()[0]).toBe('Service Worker：已啟用；已控制這個頁面');
     // An edited sw.js is a new version: the worker of the last visit is the older one, and the new one waits beside it.
     fireEvent.change(screen.getByRole('textbox', { name: '按鈕與事件：Service Worker' }), { target: { value: sw + '\n// v2' } });
     fireEvent.click(screen.getByRole('button', { name: '執行' }));
@@ -141,7 +141,7 @@ describe('WebExampleView', () => {
     expect(third.getAttribute('srcdoc')).toContain('"worker":"previous"');
     post(third, { li: nonceOf(third), kind: 'update', ...report({ worker: { active: 'activated', waiting: true, installing: false, next: 'installed', controlling: true, offline: false, version: 'previous' },
       caches: { 'shell-v1': ['/api/menu'] }, kept: { 'shell-v1': { '/api/menu': '["茶"]' } } }) });
-    expect(panel()[0]).toBe('Service Worker：已啟用；有新版本已安裝、等待中；這個頁面由它控制');
+    expect(panel()[0]).toBe('Service Worker：已啟用；有新版本已安裝、等待中；已控制這個頁面');
     // Run again while the new version still waits: the older worker is still the active one, and the new one waits again.
     fireEvent.click(screen.getByRole('button', { name: '執行' }));
     const fourth = await waitFor(() => { const f = frameOf(container); expect(f).not.toBe(third); return f; });
@@ -200,7 +200,8 @@ describe('WebExampleView', () => {
     expect([...container.querySelectorAll('figcaption')].map(f => f.textContent)).toContain('script.ts');
     const status = () => screen.getByRole('status', { name: '按鈕與事件：型別檢查' }).textContent;
     expect(frameOf(container)).toBeNull();
-    expect(status()).toBe('正在載入 TypeScript 編譯器並檢查 script.ts…');
+    // As long as the answer 「沒有型別錯誤。」, so that it takes as many lines and the page below stays where it is.
+    expect(status()).toBe('正在檢查型別…');
     const first = await waitFor(() => { const f = frameOf(container); expect(f).toBeTruthy(); return f; });
     expect(asked).toEqual([example.files.ts]);
     // The frame gets the JavaScript the compiler made, never the TypeScript.
@@ -383,7 +384,7 @@ describe('WebExerciseBox', () => {
     fireEvent.click(screen.getByRole('button', { name: '檢查' }));
     const types = screen.getByRole('status', { name: '加上樣式：型別檢查' }), pages = () => container.querySelectorAll('iframe').length;
     await act(async () => { compiled(); });
-    expect(types.textContent).toContain('正在載入 TypeScript 編譯器');
+    expect(types.textContent).toContain('正在檢查型別…');
     expect(pages()).toBe(1);
     await act(async () => { checked(result([true, true, true, true, true, true])); });
     expect(await screen.findByText('全部通過。')).toBeTruthy();
