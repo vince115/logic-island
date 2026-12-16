@@ -133,7 +133,7 @@ export const DL25: LessonContent = {
         { type: 'p', text: '到這裡一共比了 9 組設定，全部看同樣的 160 段驗證資料。從很多組裡挑分數最好的一組，那個分數有一部分是運氣，所以會偏高。驗證資料越少，運氣的成分越大。把 160 段分成 8 份，每份 20 段，各自從學習率 0.1 的四種做法裡選：只有 4 份單獨選到微調，2 份分不出微調和直接沿用，1 份選凍結，1 份選從零開始。選到凍結的那一份，它的代價是 0；可是在全部 160 段上，它是最貴的。' },
         { type: 'p', text: 'PyTorch 的專案走同樣的路：三種做法、各三組設定，用驗證資料的總代價選。舊馬達這次有 600 段：' },
         { type: 'example', id: 'dl25-e-choose' },
-        { type: 'p', text: '這份資料選到的是凍結骨幹、學習率 0.01、不加權重衰減，和上面不同。骨幹已經聽得出敲擊，20 段只夠重練最後一層。加了 0.1 權重衰減的那一組，代價剛好相同，程式取先試的一組；在這裡，加不加看不出差別。這裡的種子 3 也是挑過的，差距比較大，在不同的電腦上才會選到同一個答案。把 3 換成別的數字，選到的做法可能會變。' },
+        { type: 'p', text: '這份資料選到的是凍結骨幹、學習率 0.01，和上面不同。骨幹已經聽得出敲擊，20 段只夠重練最後一層。加不加 0.1 的權重衰減，代價相同或差不多，所以後面用比較簡單的：不加。這裡的種子 3 也是挑過的，差距比較大，在不同的電腦上才會選到同一個答案。把 3 換成別的數字，選到的做法可能會變。' },
       ],
     },
     {
@@ -350,7 +350,8 @@ for (way, _, _), cost in tried.items():
     cheapest[way] = min(cost, cheapest.get(way, cost))
 print("every way's best beats always notifying:", max(cheapest.values()) < always)
 print("the old backbone helps:", min(cheapest["frozen"], cheapest["tune"]) < cheapest["scratch"])
-print("chosen:", *min(tried, key=tried.get))              # 同分時取先試的` }, output: 'never notify: 240 | always notify: 112\nsettings tried: 9\nevery way\'s best beats always notifying: True\nthe old backbone helps: True\nchosen: frozen 0.01 0' },
+way, rate, _ = min(tried, key=tried.get)
+print(f"chosen: {way}, rate {rate}")` }, output: 'never notify: 240 | always notify: 112\nsettings tried: 9\nevery way\'s best beats always notifying: True\nthe old backbone helps: True\nchosen: frozen, rate 0.01' },
     { id: 'dl25-e-test', title: '打開測試集，再分組看漏報', description: '照選到的設定重練一次。1.2 以下算輕的敲擊。練的順序和最後一層的起點都與挑選時不同，網路不會完全一樣。', code: { Python: code`import numpy as np
 import torch
 from torch import nn

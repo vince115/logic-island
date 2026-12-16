@@ -7,8 +7,10 @@ assert all(piece[0] <= ends < piece[-1] for piece in pieces[len(learn):len(piece
 import math
 assert abs(best.item() - (math.log(1 + math.exp(-1)) + math.log(2)) / 2) < 1e-6
 assert learn_few(True) > best.item()`,
-  'DL25 dl25-e-choose': `# The setting dl25-e-test and dl25-e-ship train with; the text says which other costs the same, and no other way comes near.
-assert min(tried, key=tried.get) == ("frozen", 0.01, 0) and tried["frozen", 0.01, 0] == tried["frozen", 0.01, 0.1] < tried["frozen", 0.003, 0]
+  'DL25 dl25-e-choose': `# The way and the rate dl25-e-test and dl25-e-ship train with, a miss away from the other rate. With weight decay or without it costs nearly the same, so which of the two is least is not printed.
+assert (way, rate) == ("frozen", 0.01)
+assert abs(tried["frozen", 0.01, 0] - tried["frozen", 0.01, 0.1]) <= MISS
+assert max(tried["frozen", 0.01, 0], tried["frozen", 0.01, 0.1]) + MISS <= tried["frozen", 0.003, 0]
 # The numbers the two lines are worked out from; the old network itself was not changed by the new ones.
 assert int(check_y.sum()) == 48 and int(learn_y.sum()) == 6 and len(old_x) == 600
 assert sorted(cheapest.values())[1] - min(cheapest.values()) >= 10
