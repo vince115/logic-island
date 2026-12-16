@@ -2019,6 +2019,16 @@
       "commit": "7262f526",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-3f 一節。",
       "notes": "LLM-3f：LLM20 LLM 評估（eval-dashboard，50 分，中級：三種評估、建立評估集、95% 範圍、成對比較、基準污染、LLM-as-judge 的偏誤、翻轉率與一致率；3 個探索器、3 個練習、8 題），新單元「評估」。新引擎：scores.ts。只教離線評估；模型的回答與評審的選擇由課程撰寫，沒有呼叫任何模型。"
+    },
+    {
+      "id": 157,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM21"
+      ],
+      "commit": "51b23597",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4a 一節。",
+      "notes": "LLM-4a：LLM21 微調與 LoRA（adapter-lab，60 分，進階，python-code：三種方法的記憶體、B × A 與合併、秩要多大、QLoRA、切分資料、提早停止、真正的步驟；3 個探索器、3 支程式、2 題程式練習、2 個練習、8 題），新單元「微調」。新引擎：memory.ts、adapter.ts。沒有微調語言模型，藍圖的成果部分達成。"
     }
   ]
 }

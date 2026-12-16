@@ -13,19 +13,19 @@
 
 ## 總覽
 
-已發布 **479／520**（92.1%）；規劃中 41。
+已發布 **480／520**（92.3%）；規劃中 40。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 160 | 0 | 100.0% |
-| AI 人工智慧群島 | 119 | 41 | 74.4% |
+| AI 人工智慧群島 | 120 | 40 | 75.0% |
 | 數位設計群島 | 56 | 0 | 100.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 89 | 0 | 100.0% |
 
 ## 下一批（自動選擇）
 
-**大型語言模型島（LLM）**：LLM21 微調與 LoRA、LLM22 推論與 KV Cache、LLM23 模型量化、LLM24 LLM 應用評估、LLM25 大型語言模型島綜合專題。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
+**大型語言模型島（LLM）**：LLM22 推論與 KV Cache、LLM23 模型量化、LLM24 LLM 應用評估、LLM25 大型語言模型島綜合專題。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
 
 能力缺口中最優先的是 **AI 代理島（AG）**：需要 agent trace (tool calls and memory as fixed transcripts)；先修已滿足、可依序撰寫的有 25 堂，前 5 堂解鎖其他島的 0 堂。
 
@@ -46,7 +46,7 @@
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 25／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | 全島完成 | — |
 | AI 人工智慧群島 | 深度學習島（DL） | 25／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); python-code in the deep environment, CPU PyTorch run by CI's dl-python job (DL0B_PYTORCH_CI.md) | 已備妥（可開始撰寫） | 全島完成 | — |
-| AI 人工智慧群島 | 大型語言模型島（LLM） | 20／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code; decoder explorer: beam search, the repetition penalty and stop sequences on the same toy model; prompt-lab: a chat as tokens, two written answers and a set of instructions (prompt.ts), a call with its usage, cost and stream, and its retries (call.ts), versions of a prompt on the same situations (evals.ts), an answer checked against a part of JSON Schema and decoding held to a format (schema-check.ts, structured.ts), with nothing sent anywhere; tool-call-trace: one tool asked for once, in six steps (tool.ts); rag-explorer: passages looked up with a word list, an answer with its sources and what became of it (retrieval.ts), a document cut in three ways (chunking.ts), and BM25, vectors, RRF and a reranker side by side (hybrid.ts); guardrail-sim: four checks around a model and what they stop wrongly or miss (guard.ts); preference-lab: how a reward moves the probabilities of a few answers, by the formula, and two people choosing (preference.ts); eval-dashboard: two models on the same questions with their 95% range, and a model as the judge asked in both orders (scores.ts); embedding-space also has a walk over one layer of a graph of neighbours (graph-search.ts); token-explorer also: what a chat sends again, what is left out and what a prompt cache saves (context.ts); ml-explorer with NumPy programs for LLM04 (LLM_ON_ML: the attention and block explorers) and with scaling-budget for LLM06 (budget.ts: a loss formula of the course's own) | 已備妥（可開始撰寫） | LLM21–LLM25（5 堂） | — |
+| AI 人工智慧群島 | 大型語言模型島（LLM） | 21／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code; decoder explorer: beam search, the repetition penalty and stop sequences on the same toy model; prompt-lab: a chat as tokens, two written answers and a set of instructions (prompt.ts), a call with its usage, cost and stream, and its retries (call.ts), versions of a prompt on the same situations (evals.ts), an answer checked against a part of JSON Schema and decoding held to a format (schema-check.ts, structured.ts), with nothing sent anywhere; tool-call-trace: one tool asked for once, in six steps (tool.ts); rag-explorer: passages looked up with a word list, an answer with its sources and what became of it (retrieval.ts), a document cut in three ways (chunking.ts), and BM25, vectors, RRF and a reranker side by side (hybrid.ts); guardrail-sim: four checks around a model and what they stop wrongly or miss (guard.ts); preference-lab: how a reward moves the probabilities of a few answers, by the formula, and two people choosing (preference.ts); eval-dashboard: two models on the same questions with their 95% range, and a model as the judge asked in both orders (scores.ts); adapter-lab: a low rank trained on an 8 × 8 matrix, and the memory of three ways of tuning (adapter.ts, memory.ts); embedding-space also has a walk over one layer of a graph of neighbours (graph-search.ts); token-explorer also: what a chat sends again, what is left out and what a prompt cache saves (context.ts); ml-explorer with NumPy programs for LLM04 (LLM_ON_ML: the attention and block explorers) and with scaling-budget for LLM06 (budget.ts: a loss formula of the course's own) | 已備妥（可開始撰寫） | LLM22–LLM25（4 堂） | — |
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 15／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); ml-explorer for GEN03–GEN07 and GEN09–GEN12 (latent-space: a small autoencoder and VAE; training-curves: a generator against a discriminator; diffusion-steps: noise, the best guess and sampling, invertible flows, flow matching and rectified flow, guidance and editing; multimodal-pipeline: the stages of a system, attention and several conditions; all computed in the browser); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | GEN16–GEN20（5 堂） | — |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | AG01–AG25（25 堂） | 缺少課程能力 |
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 14／20 | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07, OPS10, OPS12: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24; OPS11, GitHub Actions E25-E30) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8; OPS09 and OPS11: pipelines, D7; OPS12: the same over the days, with triggers; OPS13: dashboards, logs and traces, D3-D5; OPS14: drift and graded answers, D9); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | OPS15–OPS20（6 堂） | 缺少課程能力 |
@@ -82,7 +82,7 @@
 | 軟體工程 | 86／86 | 是 |
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 84／84 | 是 |
-| AI 研究 | 134／142 | 否 |
+| AI 研究 | 135／142 | 否 |
 | AI 應用工程 | 56／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 56／56 | 是 |
@@ -408,7 +408,7 @@
 | LLM18 | 幻覺與安全 | 已發布（閘門通過） | LLM14 | guardrail-sim | — |
 | LLM19 | 偏好對齊：RLHF 與 DPO | 已發布（閘門通過） | LLM08 | preference-lab | — |
 | LLM20 | LLM 評估 | 已發布（閘門通過） | LLM10 | eval-dashboard | — |
-| LLM21 | 微調與 LoRA | 大綱 | LLM08、DL19 | training-curves | — |
+| LLM21 | 微調與 LoRA | 已發布（閘門通過） | LLM08、DL19 | adapter-lab | — |
 | LLM22 | 推論與 KV Cache | 大綱 | LLM04、LLM07 | attention-explorer | — |
 | LLM23 | 模型量化 | 待先修 | LLM22 | cost-calculator | 先修 LLM22 |
 | LLM24 | LLM 應用評估 | 大綱 | LLM17、LLM20 | eval-dashboard | — |

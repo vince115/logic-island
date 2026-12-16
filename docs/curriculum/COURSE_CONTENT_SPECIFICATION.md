@@ -88,6 +88,7 @@
 | LLM-3d | LLM16–17 | 文件切塊與索引、混合檢索與重排序；兩個新探索器：同一份文件的三種切法，以及關鍵字、向量、融合與重排序四種排法（活動都是 `rag-explorer`，屬於 `llm-explorer`） |
 | LLM-3e | LLM18–19 | 幻覺與安全、偏好對齊；兩個新探索器：模型前後的四道檢查，看誤擋與漏擋（活動 `guardrail-sim`），以及獎勵怎麼改變回答的機率、兩位標註者的選擇（新活動 `preference-lab`，藍圖是 `pipeline-diagram`），都屬於 `llm-explorer` |
 | LLM-3f | LLM20 | LLM 評估；一個新探索器，兩種畫面：兩個模型做同一批題目的通過率、95% 範圍與成對比較，以及評審在兩種順序下的翻轉率與一致率（活動 `eval-dashboard`），屬於 `llm-explorer` |
+| LLM-4a | LLM21 | 微調與 LoRA；一個新探索器，兩種畫面：在一張 8 × 8 的數字表上真的訓練，比較全部微調與不同的秩，以及三種方法的記憶體（活動 `adapter-lab`），屬於 `llm-explorer` |
 | GEN-1 | GEN01–02 | llm-explorer（GEN02 加上 python-code）＋兩課 |
 | DKR-1 | DKR01–04 | 引擎階段 E20（`containers`）＋四課 |
 | DKR-2 | DKR05–06 | 引擎階段 E21（`images`：Dockerfile 建置、分層與建置快取）＋兩課 |
