@@ -72,7 +72,7 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 | `ux-capability` | 158 | 40 | 18.6 | 0.1 |
 | `webcode-capability` | 166 | 88 | 24.7 | 0.1 |
 | 合計（17 檔） | 2580 | 1179 | 425 | 41 |
-| `python-capability`（CI 的另一個工作） | 6 | 6 | 未量 | 未量 |
+| `python-capability`（CI 的另一個工作） | 291 | 178 | 57.2 | 12.9 |
 
 **故意改壞三種東西**（在暫存副本，改回後與分支相同）：
 
