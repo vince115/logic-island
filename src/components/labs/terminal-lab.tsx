@@ -5,6 +5,7 @@ import { Check, Circle, RotateCcw, Eraser } from 'lucide-react';
 import { baseName, childrenOf, HOME, initialState, LIMITS, modeString, type FsState } from '@/lib/terminal/fs';
 import { prompt, run, type Line } from '@/lib/terminal/shell';
 import { TERMINAL_TASKS } from '@/lib/terminal/tasks';
+import { showAboveKeyboard } from '@/lib/keyboard-view';
 import { useHydrated } from '@/components/curriculum/part-alone';
 import styles from './terminal-lab.module.css';
 
@@ -52,7 +53,7 @@ export function TerminalLab() {
   const [announce, setAnnounce] = useState('');
   const nextId = useRef(1), screen = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { screen.current?.scrollTo({ top: screen.current.scrollHeight }); }, [log]);
+  useEffect(() => { const el = screen.current; if (el) { el.scrollTo({ top: el.scrollHeight }); showAboveKeyboard(el); } }, [log]);
 
   const done = TERMINAL_TASKS.filter(t => t.done(fs));
 
