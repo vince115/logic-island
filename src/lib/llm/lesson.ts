@@ -14,6 +14,7 @@ import { chunkProblems, chunkRun, type ChunkExplorer, type ChunkSettings } from 
 import { answerRank, hybridProblems, hybridRun, meanReciprocal, type HybridExplorer, type HybridWay } from './hybrid';
 import { GUARD_WORDS, guardCount, guardProblems, guardRun, type GuardExplorer, type GuardSettings } from './guard';
 import { bestBeta, labelCount, preferenceProblems, push, type LabelExplorer, type PreferenceExplorer, type PushExplorer } from './preference';
+import { gradeProblems, judgeCount, scoresRun, SCORE_SETS, type GradeExplorer, type JudgeExplorer, type JudgeOrder, type ScoreSet, type ScoresExplorer } from './scores';
 import { meanRecall, nearestProblems, nearestRun, type NearestExplorer } from './graph-search';
 import { OUTCOMES, ragProblems, ragRun, type RagExplorer } from './retrieval';
 import { runCase, toolProblems, type ToolExplorer } from './tool';
@@ -143,6 +144,12 @@ export type LlmQuery =
   | { of: 'push-best'; explorer: string }
   /** Of pairs that two people chose from: how many they agree on, and in how many of those they took the longer answer. */
   | { of: 'label-agreed' | 'label-longer'; explorer: string }
+  /** Of two models on the same questions: how many one gets right, how many only it gets right, and how often luck would split them so unevenly (0 to 1). */
+  | { of: 'score-right' | 'score-only'; explorer: string; model: string; set: ScoreSet }
+  | { of: 'score-chance'; explorer: string; set: ScoreSet }
+  /** Of a judge asked in both orders: pairs whose verdict flips, choices of the answer shown first, pairs with a verdict, verdicts that people share. */
+  | { of: 'judge-flips' | 'judge-first'; explorer: string }
+  | { of: 'judge-decided' | 'judge-agree'; explorer: string; order: JudgeOrder }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -185,9 +192,10 @@ export interface LlmLessonContent {
   hybrids?: HybridExplorer[];
   guards?: GuardExplorer[];
   preferences?: PreferenceExplorer[];
+  grades?: GradeExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -204,6 +212,8 @@ function guardOf(c: LlmLessonContent, q: { explorer: string; settings: GuardSett
 }
 const pushOf = (c: LlmLessonContent, id: string): PushExplorer => { const x = byId(c.preferences, id, 'reward'); if (x.view !== 'push') throw new Error(`${id} has no reward to push with`); return x; };
 const labelsOf = (c: LlmLessonContent, id: string): LabelExplorer => { const x = byId(c.preferences, id, 'set of pairs'); if (x.view !== 'labels') throw new Error(`${id} has no pairs`); return x; };
+const scoresOf = (c: LlmLessonContent, q: { explorer: string; set: ScoreSet }): ScoresExplorer => { const x = byId(c.grades, q.explorer, 'set of scores'); if (x.view !== 'scores' || !SCORE_SETS.includes(q.set)) throw new Error(`${q.explorer} has no such scores`); return x; };
+const judgeOf = (c: LlmLessonContent, id: string): JudgeExplorer => { const x = byId(c.grades, id, 'judge'); if (x.view !== 'judge') throw new Error(`${id} has no judge`); return x; };
 const betaOf = (x: PushExplorer, beta: number) => { if (!x.betas.includes(beta)) throw new Error(`the explorer has no β ${beta}`); return beta; };
 
 /** A query's value, computed from the lesson's explorers; throws when it names something they do not have. */
@@ -373,6 +383,12 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
     case 'push-quality': { const x = pushOf(c, q.explorer); return num(push(x, betaOf(x, q.beta)).quality); }
     case 'push-best': return num(bestBeta(pushOf(c, q.explorer)));
     case 'label-agreed': return num(labelCount(labelsOf(c, q.explorer).pairs).agreed);
+    case 'score-right': case 'score-only': { const x = scoresOf(c, q), i = x.models.findIndex(m => m.id === q.model), run = scoresRun(x, q.set); if (i < 0) throw new Error(`no model ${q.model}`); return num(q.of === 'score-right' ? run.scores[i].right : run.only[i]); }
+    case 'score-chance': return num(scoresRun(scoresOf(c, q), q.set).chance);
+    case 'judge-flips': return num(judgeCount(judgeOf(c, q.explorer), 'both').flips);
+    case 'judge-first': return num(judgeCount(judgeOf(c, q.explorer), 'both').first);
+    case 'judge-decided': return num(judgeCount(judgeOf(c, q.explorer), q.order).decided);
+    case 'judge-agree': return num(judgeCount(judgeOf(c, q.explorer), q.order).agree);
     case 'label-longer': return num(labelCount(labelsOf(c, q.explorer).pairs).longer);
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
@@ -431,6 +447,7 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'rag-rank': case 'rag-score': case 'walk-count': case 'walk-recall':
     case 'chunk-count': case 'chunk-rank': case 'chunk-sent': case 'chunk-best': case 'hybrid-rank': case 'hybrid-score': case 'hybrid-mean':
     case 'guard-stopped': case 'guard-wrongly': case 'guard-missed': case 'guard-leaked': case 'push-probability': case 'push-reward': case 'push-quality': case 'push-best': case 'label-agreed': case 'label-longer':
+    case 'score-right': case 'score-only': case 'score-chance': case 'judge-flips': case 'judge-first': case 'judge-decided': case 'judge-agree':
     case 'cosine': case 'dot': case 'norm': case 'projection': return { type: 'number' };
   }
 }
@@ -554,6 +571,7 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const x of c.hybrids ?? []) problems.push(...hybridProblems(x).map(p => `hybrid search ${x.id}: ${p}`));
   for (const x of c.guards ?? []) problems.push(...guardProblems(x).map(p => `checks ${x.id}: ${p}`));
   for (const x of c.preferences ?? []) problems.push(...preferenceProblems(x).map(p => `preference ${x.id}: ${p}`));
+  for (const x of c.grades ?? []) problems.push(...gradeProblems(x).map(p => `evaluation ${x.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {

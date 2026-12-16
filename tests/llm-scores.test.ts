@@ -33,13 +33,13 @@ describe('two models on the same questions', () => {
 });
 describe('a model as the judge', () => {
   const pair = (id: string, human: 0 | 1, judge: [0 | 1, 0 | 1]): JudgePair => ({ id, question: 'q', answers: ['a', 'b'], human, judge, note: 'n' });
-  const j: JudgeExplorer = { view: 'judge', id: 'j', title: 't', description: 'd', pairs: [pair('1', 0, [0, 0]), pair('2', 1, [0, 1]), pair('3', 0, [0, 1]), pair('4', 0, [1, 1]), pair('5', 1, [1, 1])] };
+  const j: JudgeExplorer = { view: 'judge', id: 'j', title: 't', description: 'd', prompt: 'p', pairs: [pair('1', 0, [0, 0]), pair('2', 1, [0, 1]), pair('3', 0, [0, 1]), pair('4', 0, [1, 1]), pair('5', 1, [1, 1])] };
   it('the same question in both orders: what flips, what agrees, and how often the first one shown is taken', () => {
     expect(j.pairs.map(flips)).toEqual([false, true, true, false, false]); expect(judgeCount(j, 'first')).toEqual({ pairs: 5, flips: 2, decided: 5, agree: 3, first: 7 }); expect(judgeCount(j, 'swapped')).toMatchObject({ decided: 5, agree: 3 }); expect(judgeCount(j, 'both')).toMatchObject({ decided: 3, agree: 2 }); expect(verdict(j.pairs[1], 'both')).toBeUndefined();
     const fair = { ...j, pairs: j.pairs.map(p => ({ ...p, judge: [p.human, p.human] as [0 | 1, 0 | 1] })) }; expect(judgeCount(fair, 'both').first).toBe(5);
   });
   it('refuses what a lesson may not have', () => {
     expect(gradeProblems(j)).toEqual([]); const bad = (pairs: JudgePair[], re: RegExp) => expect(gradeProblems({ ...j, pairs }).join('\n')).toMatch(re);
-    bad(j.pairs.slice(1), /5 to 12/); bad(j.pairs.map(p => ({ ...p, judge: [p.judge[0], p.judge[0]] as [0 | 1, 0 | 1] })), /changes nothing/); bad(j.pairs.map(p => p.id === '4' ? { ...p, human: 1 } : p), /always right/); bad([{ ...j.pairs[0], answers: ['a', 'a'] }, ...j.pairs.slice(1)], /the same/); bad([{ ...j.pairs[0], note: '' }, ...j.pairs.slice(1)], /empty/);
+    bad(j.pairs.slice(1), /5 to 12/); bad(j.pairs.map(p => ({ ...p, judge: [p.judge[0], p.judge[0]] as [0 | 1, 0 | 1] })), /changes nothing/); bad(j.pairs.map(p => p.id === '4' ? { ...p, human: 1 } : p), /always right/); bad([{ ...j.pairs[0], answers: ['a', 'a'] }, ...j.pairs.slice(1)], /the same/); bad([{ ...j.pairs[0], note: '' }, ...j.pairs.slice(1)], /empty/); expect(gradeProblems({ ...j, prompt: ' ' })).toEqual(['the judge is asked nothing']);
   });
 });

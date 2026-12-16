@@ -53,7 +53,7 @@ function scoresProblems(x: ScoresExplorer): string[] {
 
 /** Two answers, what people chose, and what the judge chose: with the first one shown first, and with the second one first. 0 or 1 is always the answer, not the place. */
 export interface JudgePair { id: string; question: string; answers: [string, string]; human: 0 | 1; judge: [0 | 1, 0 | 1]; note: string }
-export interface JudgeExplorer { view: 'judge'; id: string; title: string; description: string; pairs: JudgePair[] }
+export interface JudgeExplorer { view: 'judge'; id: string; title: string; description: string; /** What the judge is asked. */ prompt: string; pairs: JudgePair[] }
 /** Which of the judge's choices count: one order, the other, or only where both are the same. */
 export const JUDGE_ORDERS = ['first', 'swapped', 'both'] as const;
 export type JudgeOrder = (typeof JUDGE_ORDERS)[number];
@@ -67,7 +67,7 @@ export function judgeCount(x: JudgeExplorer, order: JudgeOrder): JudgeCount {
 }
 export const MAX_JUDGED = 12;
 function judgeProblems(x: JudgeExplorer): string[] {
-  const problems: string[] = [];
+  const problems: string[] = []; if (!x.prompt.trim()) problems.push('the judge is asked nothing');
   if (x.pairs.length < 5 || x.pairs.length > MAX_JUDGED || new Set(x.pairs.map(p => p.id)).size !== x.pairs.length) problems.push(`there are 5 to ${MAX_JUDGED} pairs, each with its own id`);
   for (const p of x.pairs) { if (![p.question, p.note, ...p.answers].every(t => t.trim())) problems.push(`pair ${p.id} has an empty text`); if (p.answers[0] === p.answers[1]) problems.push(`pair ${p.id}: both answers are the same`); }
   const both = judgeCount(x, 'both'); if (!both.flips) problems.push('the order changes nothing, so there is nothing to find');
