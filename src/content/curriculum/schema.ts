@@ -24,6 +24,7 @@ import { isVideo } from '@/lib/ml/video';
 import { isDiffusion, isDuel, isEdit, isFlow, isGuide, isLatent } from '@/lib/ml/generate';
 import { isCheckpoint, isClinic, isGraph, isTraining, isTransfer } from '@/lib/ml/learn';
 import { isBlock, isRecurrent, isSelfAttention, isWindow } from '@/lib/ml/sequential';
+import { isScaling } from '@/lib/ml/budget';
 import { isServing } from '@/lib/ml/deploy';
 import { isVision } from '@/lib/ml/vision';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
@@ -186,6 +187,8 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'conv-visualizer',
   // ENG-DL10: the same capability's requests answered in batches (DL24); the blueprint's deployment-simulator, which is devops-explorer's name for a rollout.
   'inference-queue',
+  // ENG-LLM-A: a scaling law and what a budget buys (LLM06); the blueprint's cost-calculator, a name other islands use for another sum.
+  'scaling-budget',
   // ENG-DL6: scaled dot-product attention over a few tokens (DL16, DL17).
   'attention-explorer',
   // ENG-GEN2: the same capability's latent spaces (GE1) and diffusion (GE3), the generative-AI island's; its GAN (GE2) is a training-curves activity.
@@ -302,6 +305,8 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
   'conv-visualizer': 'ml-explorer', 'attention-explorer': 'ml-explorer',
   // ENG-DL10: the same capability's serving explorer.
   'inference-queue': 'ml-explorer',
+  // ENG-LLM-A: the same capability's scaling explorer.
+  'scaling-budget': 'ml-explorer',
   // ENG-GEN2: the same capability's latent-space and diffusion explorers (GE1, GE3).
   'latent-space': 'ml-explorer', 'diffusion-steps': 'ml-explorer',
   // ENG-GEN4: the same capability's stages, attention and control explorers (GE6–GE8).
@@ -312,7 +317,7 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability> = { 'sql-pla
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings' } as const;
 /** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md; DE1 and DE2: nn-forward and gradient-descent, DL1A_NETWORK_SURFACE_ENGINE.md; DE3 and DE4: backprop-graph and training-curves, DL2A_GRAPH_TRAINING_ENGINE.md; GE1 and GE3: latent-space and diffusion-steps, GEN2_GENERATIVE_ENGINES.md). */
-export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'conv-visualizer', 'inference-queue', 'attention-explorer', 'latent-space', 'diffusion-steps', 'multimodal-pipeline', 'sequence-model'] as const satisfies readonly LessonActivity[];
+export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'conv-visualizer', 'inference-queue', 'scaling-budget', 'attention-explorer', 'latent-space', 'diffusion-steps', 'multimodal-pipeline', 'sequence-model'] as const satisfies readonly LessonActivity[];
 /** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a); otherwise it stands alone. */
 const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer'];
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
@@ -1087,6 +1092,8 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.ml && !mlCapstone && content.ml.explorers.some(isVision) !== (lesson.activity === 'conv-visualizer')) fail('has a convolution, architecture or heatmap explorer exactly when its activity is conv-visualizer');
   // ENG-DL10: likewise for requests answered in batches.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isServing) !== (lesson.activity === 'inference-queue')) fail('has a serving explorer exactly when its activity is inference-queue');
+  // ENG-LLM-A: likewise for a scaling law.
+  if (content.ml && !mlCapstone && content.ml.explorers.some(isScaling) !== (lesson.activity === 'scaling-budget')) fail('has a scaling explorer exactly when its activity is scaling-budget');
   // ENG-GEN2: likewise for latent spaces and for diffusion.
   if (content.ml && !mlCapstone && content.ml.explorers.some(isLatent) !== (lesson.activity === 'latent-space')) fail('has a latent explorer exactly when its activity is latent-space');
   // ENG-GEN6: a sequence-model lesson may make spectrograms with GE3's diffusion (GEN15), and no other diffusion explorer.

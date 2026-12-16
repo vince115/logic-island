@@ -8,7 +8,7 @@ import { curriculum, lessons } from '../src/content/curriculum';
  * - every list of every lesson has a mark and the room for it, or is one of UNMARKED (this page's HTML, without scripts);
  * - of each kind of list, one lesson: the mark is drawn, inside the list, and nothing is wider than the page;
  * - of each island, one lesson's own text lists, the same.
- * Not covered: a list that only comes after an answer is checked or an explorer is used.
+ * Not covered: a list that only comes after an answer is checked or an explorer is used, but for the ranking of a beam search (LLM07).
  */
 const WIDTHS = [320, 375, 1440];
 const textLists = (id: (typeof lessons)[number]['lessonId']) => curriculum.contents[id]!.sections.flatMap(s => s.blocks).filter(b => b.type === 'list');
@@ -97,6 +97,20 @@ const UNMARKED: Record<string, string> = {
   lampRow: 'small pictures side by side, each with its caption', dsRow: 'the cells of a structure', chain: 'the nodes of a chain', adjList: 'a line a vertex, each begins with it', tree: 'the rows of a B+ tree; a decision tree, with lines', treeRow: 'the nodes of a level', 'tree>ul': 'the branches of a decision tree, with lines',
   tokens: 'the tokens, in boxes', bars: 'a bar each', chips: 'boxes', waterfall: 'a bar each', requests: 'a framed log: each begins with the request or the place', 'diagnostics>ol': 'the compiler\'s messages, each begins with its line',
 };
+
+// LLM-2b: it comes with the last step, so the list of every page's HTML below does not have it. Its numbers were outside, where nobody sees them.
+test('LLM07：beam search 按到最後，排名的編號畫得出來，也不超出清單；各句的長條從同一個地方開始', async ({ page }) => {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/curriculum/${lessons.find(l => l.lessonId === 'LLM07')!.slug}`);
+    const explorer = page.locator('main [data-llm-explorer="beam"]').first(), next = explorer.getByRole('button', { name: '下一步' });
+    await expect(next).toBeEnabled({ timeout: 30_000 });
+    for (let i = 0; i < 12 && await next.isEnabled(); i++) await next.click();
+    await marked(page, explorer.getByRole('list', { name: '最後的排名' }), 'OL decimal', `${width} px 最後的排名`);
+    if (width > 560) expect(new Set(await explorer.locator('[class*="_barTrack"]').evaluateAll(all => all.map(t => Math.round(t.getBoundingClientRect().left)))).size, `${width} px 長條的起點`).toBe(1);
+    expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0);
+  }
+});
 
 test.describe('每一堂課的每個清單都有記號與放得下的空間，或在刻意不加的名單裡', () => {
   test.use({ javaScriptEnabled: false });

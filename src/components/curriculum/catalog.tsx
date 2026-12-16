@@ -39,7 +39,7 @@ export function CurriculumCatalog() {
   const db = islands.find(i => i.id === 'databases'), dbOpen = lessons.filter(l => l.islandId === 'databases').length;
   const previews = islandPreviews(), counts = catalogCounts();
   const openRegions = orderedRegions.filter(r => islands.some(i => getIsland(i.id)?.regionId === r.id));
-  return <main id="main" className={`container ${styles.catalog}`}>
+  return <main id="main" className={`container reading-page ${styles.catalog}`}>
     <Breadcrumbs items={[{ label: '探索群島', href: '/' }, { label: '完整課綱' }]}/>
     <span className="eyebrow">THE CURRICULUM · PHASE E</span>
     <h1>{complete} 堂課，{chineseCount(islands.length)}座島。</h1>

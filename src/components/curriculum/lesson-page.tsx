@@ -37,7 +37,7 @@ export function LessonPage({ lesson }: { lesson: LessonMeta }) {
   // Phase F.1b: previous and next stay inside the island; a planned next lesson is named without a link.
   const nav = lessonNavigation(lesson.lessonId), { previous, next, plannedNext } = nav;
   // 2026-12-11: phone.floor keeps every control of the lesson at 16 px or more on phones (phone-controls.module.css).
-  return <main id="main" className={`container ${styles.lesson} ${phone.floor}`}>
+  return <main id="main" className={`container reading-page ${styles.lesson} ${phone.floor}`}>
     {/* P1-44: where the previews' frames may go. React puts it into the page's <head>, in the document and after a link
         within the site alike; the previews are made later, in an effect. A policy stays for as long as the document does. */}
     {content?.webCode && <meta httpEquiv="Content-Security-Policy" content={WEB_FRAMES}/>}
