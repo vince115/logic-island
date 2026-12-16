@@ -323,8 +323,9 @@ export const CALLS: Readonly<Record<string, (send: string) => string>> = {
   // After `<!--` and a second `<script>` the first end tag is text.
   'a script with an end tag in a comment': send => `<script><!-- <script>\n${send}\n//</script>\n</script>`,
   'a script from a data: address': send => onLoad(`var s = document.createElement('script'); s.src = 'data:text/javascript,' + encodeURIComponent(${quoted(send)}); document.body.append(s);`),
-  // A list of hashes also allows a script with an address, when the page says the right hash.
-  'a frame with the same script from a data: address, with its hash': send => `${script(inCopy(send))}${onLoad(`var T = document.querySelector('script:not([data-li-harness])').textContent, H = T.indexOf('delete this') ? '${integrity(inCopy(send))}' : '${integrity(FIRST + inCopy(send))}'; ${child(`'<script integrity="' + H + '" src="data:text/javascript,' + encodeURIComponent(T) + '">' + ${CLOSE}`)}`)}`,
+  // A list of hashes also allows a script with an address, when the page says the right hash. Firefox reads the hash of such a one
+  // only with `crossorigin`: without it the control sends nothing there, and the closed page would pass for that reason.
+  'a frame with the same script from a data: address, with its hash': send => `${script(inCopy(send))}${onLoad(`var T = document.querySelector('script:not([data-li-harness])').textContent, H = T.indexOf('delete this') ? '${integrity(inCopy(send))}' : '${integrity(FIRST + inCopy(send))}'; ${child(`'<script crossorigin integrity="' + H + '" src="data:text/javascript,' + encodeURIComponent(T) + '">' + ${CLOSE}`)}`)}`,
   'gone to a data: page with a new script': send => onLoad(`location.replace('data:text/html,' + encodeURIComponent('<script>' + ${quoted(send)} + ${CLOSE}));`),
   'gone to a data: page with the same script': send => script(`if (/^data:text.html,again/.test(location.href)) { ${send} } else { var T = document.currentScript.textContent; addEventListener('load', function () { location.replace('data:text/html,again' + encodeURIComponent('<script>' + T + ${CLOSE})); }); }`),
 };
