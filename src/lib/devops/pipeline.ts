@@ -8,15 +8,18 @@
  * - A gate judges after its stage has run, by the results of the inputs. What it stops is not cached and is tried again next time.
  *   Stages after a failed one are skipped, those after one that waits for an approval wait, the others go on.
  * - The minutes are the sum of the stages that ran; the finish is the longest way through them (any number at the same time).
- * - `register` gives the model a name the first time its combination is made. `deploy` changes the world, so it is never taken
- *   from the cache, unless that model is the one in production already.
+ * - A model is what it was made from. An input that only the evaluation uses (the questions) is no part of it: with new questions
+ *   `register` adds an evaluation to the model that is there, and otherwise it gives a new model its name. `deploy` changes the
+ *   world, so it is never taken from the cache; but for the model in production already there is nothing to approve or deploy.
  * - The promotion rule compares the model with the one in production at the `approve` stage, or at `deploy` when there is none:
  *   nobody is asked about a model that does not win. The stage that refuses has not run (0 minutes).
+ * - Two models are compared on the same questions, those of the run. When the one in production has not had them, it is evaluated
+ *   again before the comparison (`again`), and the run takes that much longer. Without that evaluation the rule does not answer.
  *
  * The days (simulatePipeline). Day 0: the first run, with the first versions, its approval given. Each day from 1 on:
  *  1. The day's events: an input gets a new version, the world changes, or a person decides on the run that waits (an approved
  *     model is in production that same day).
- *  2. Production is measured: the live model's result, minus the drop of every change (`drift`) in an input of which its version
+ *  2. Production is measured: the live model's result (on the questions of the last comparison), minus the drop of every change (`drift`) in an input of which its version
  *     is from before that change. A version that came on the day of the change or later has learned from it.
  *  3. The triggers look. Any number of them starts one run, with the newest versions; none when no input has changed since the
  *     last run, which would only make the same again. A model deployed by it is in production from the next day on.
@@ -67,11 +70,17 @@ export interface PipelineRun {
   versions: Versions; stages: StageRun[]; minutes: number; finish: number;
   outcome: 'done' | 'failed' | 'waiting' | 'superseded';
   stoppedAt?: string;
-  /** `floors`: the metrics of which the new model has too little. */
-  verdict?: { pass: boolean; challenger: number; champion?: number; floors: string[] };
+  /** The model in production, evaluated on this run's questions for the comparison: minutes of the run that belong to no stage of it. */
+  again?: Evaluation & { minutes: number };
+  verdict?: Verdict;
 }
-/** A registered model and the versions it was made from. */
+/** `floors`: the metrics of which the new model has too little. `missing`: they cannot be compared, for these models have no evaluation on those questions. */
+export type Verdict = { pass: boolean; challenger: number; champion?: number; floors: string[] } | { pass: false; missing: string[] };
+/** A registered model, the versions it was made from and, among them, the questions it was registered with. */
 export interface PipelineModel { id: string; day: number; versions: Versions }
+/** This model was evaluated on these questions (the inputs that only the evaluation uses). */
+export interface Evaluation { model: string; on: Versions }
+export interface PipelineRegistry { runs: PipelineRun[]; models: PipelineModel[]; evaluations: Evaluation[] }
 export interface PipelineDay { day: number; versions: Versions; live?: string; metrics: Record<string, number>; triggered: PipelineTrigger['kind'][]; run?: number }
 export interface PipelineTimeline {
   days: PipelineDay[]; runs: (PipelineRun & { day: number })[]; models: PipelineModel[];
@@ -107,6 +116,16 @@ export function resultInputs(p: Pipeline): string[] {
   const used = new Set(p.stages.filter(s => s.gate).flatMap(s => inputsOf(p, s.id)));
   return p.sources.filter(s => used.has(s.id)).map(s => s.id);
 }
+/** The inputs that only the evaluation uses: the questions. */
+export const questionInputs = (p: Pipeline): string[] => {
+  const evaluate = ofKind(p, 'evaluate');
+  return evaluate ? inputsOf(p, evaluate.id).filter(i => p.stages.every(s => s === evaluate || !s.uses.includes(i))) : [];
+};
+/** The inputs that make a model what it is. */
+export const modelInputs = (p: Pipeline): string[] => {
+  const register = ofKind(p, 'register'), questions = questionInputs(p);
+  return register ? inputsOf(p, register.id).filter(i => !questions.includes(i)) : [];
+};
 export const firstVersions = (p: Pipeline): Versions => Object.fromEntries(p.sources.map(s => [s.id, s.versions[0]]));
 const nameOf = (ids: readonly string[], v: Versions) => ids.map(i => `${i} ${v[i]}`).join(', ');
 const resultOf = (p: Pipeline, v: Versions, metric: string): number => {
@@ -117,84 +136,103 @@ const resultOf = (p: Pipeline, v: Versions, metric: string): number => {
 const pick = (v: Versions, ids: readonly string[]): Versions => Object.fromEntries(ids.map(i => [i, v[i]]));
 
 /** What is left by the runs so far. */
-interface Memory { done: Set<string>; models: PipelineModel[]; live?: PipelineModel; last?: Versions }
+interface Memory { done: Set<string>; models: PipelineModel[]; evaluations: Evaluation[]; live?: PipelineModel; /** The questions of the last comparison with it. */ on?: Versions; last?: Versions }
+const nothing = (): Memory => ({ done: new Set(), models: [], evaluations: [] });
 const key = (p: Pipeline, stage: string, v: Versions) => `${stage} | ${nameOf(inputsOf(p, stage), v)}`;
 
-function judge(p: Pipeline, rule: PromotionRule, challenger: PipelineModel, champion: PipelineModel | undefined, day: number): NonNullable<PipelineRun['verdict']> {
-  const now = productionOf(p, challenger, rule.metric, day), was = champion && productionOf(p, champion, rule.metric, day);
-  const floors = Object.entries(rule.floors ?? {}).filter(([m, min]) => productionOf(p, challenger, m, day) < min).map(([m]) => m);
+const evaluated = (evaluations: readonly Evaluation[], model: string, on: Versions) => evaluations.some(e => e.model === model && Object.entries(on).every(([i, v]) => e.on[i] === v));
+/** Evaluates a registered model on these questions, unless that has been done: the minutes it takes, and the evaluations there are then. */
+export function evaluateModel(p: Pipeline, { evaluations }: Pick<PipelineRegistry, 'evaluations'>, model: string, on: Versions): { minutes: number; evaluations: Evaluation[] } {
+  return evaluated(evaluations, model, on) ? { minutes: 0, evaluations } : { minutes: ofKind(p, 'evaluate')?.minutes ?? 0, evaluations: [...evaluations, { model, on }] };
+}
+/** The rule's answer about a model and the one in production, if there is one, on these questions. */
+export function judgePromotion(p: Pipeline, rule: PromotionRule, challenger: PipelineModel, champion: PipelineModel | undefined, on: Versions, evaluations: readonly Evaluation[], day = 0): Verdict {
+  const missing = [challenger, ...champion ? [champion] : []].filter(m => !evaluated(evaluations, m.id, on)).map(m => m.id);
+  if (missing.length) return { pass: false, missing };
+  const now = productionOf(p, challenger, rule.metric, day, on), was = champion && productionOf(p, champion, rule.metric, day, on);
+  const floors = Object.entries(rule.floors ?? {}).filter(([m, min]) => productionOf(p, challenger, m, day, on) < min).map(([m]) => m);
   return { pass: !floors.length && (was === undefined || now >= was + rule.by), challenger: now, ...was === undefined ? {} : { champion: was }, floors };
 }
 
 /** One run; `memory` takes what it leaves. `decision`: what a person said about the approval it comes to. */
 function execute(p: Pipeline, versions: Versions, memory: Memory, day: number, decision?: 'approve' | 'reject'): PipelineRun {
-  const rule = p.promotion, judged = (ofKind(p, 'approve') ?? ofKind(p, 'deploy'))?.id, runs = new Map<string, StageRun>();
-  let model: PipelineModel | undefined, verdict: PipelineRun['verdict'];
+  const rule = p.promotion, judged = (ofKind(p, 'approve') ?? ofKind(p, 'deploy'))?.id, runs = new Map<string, StageRun>(), on = pick(versions, questionInputs(p));
+  let model: PipelineModel | undefined, verdict: PipelineRun['verdict'], again: PipelineRun['again'];
   for (const s of p.stages) {
     const needs = s.needs.map(n => runs.get(n)!), start = Math.max(0, ...needs.map(n => n.finish)), id = key(p, s.id, versions);
     const r: StageRun = { id: s.id, state: 'ran', minutes: 0, start, finish: start, changed: memory.last ? inputsOf(p, s.id).filter(i => memory.last![i] !== versions[i]) : [] };
     runs.set(s.id, r);
     if (needs.some(n => n.state === 'failed' || n.state === 'skipped')) { r.state = 'skipped'; continue; }
     if (needs.some(n => n.state === 'waiting')) { r.state = 'waiting'; continue; }
-    if (s.kind === 'deploy' ? model && memory.live?.id === model.id : memory.done.has(id)) r.state = 'cached';
+    const live = !!model && memory.live?.id === model.id;
+    if (live) memory.on = on;
+    if (s.kind === 'deploy' ? live : memory.done.has(id) || s.kind === 'approve' && live) r.state = 'cached';
     else {
       if (rule && s.id === judged && model && !decision) {
-        verdict = judge(p, rule, model, memory.live, day);
+        if (memory.live) {
+          const { minutes, evaluations } = evaluateModel(p, memory, memory.live.id, on);
+          if (evaluations !== memory.evaluations) { again = { model: memory.live.id, on, minutes }; memory.evaluations = evaluations; r.start = r.finish = start + minutes; }
+          memory.on = on;
+        }
+        verdict = judgePromotion(p, rule, model, memory.live, on, memory.evaluations, day);
         if (!verdict.pass) { r.state = 'failed'; continue; }
       }
       if (s.kind === 'approve' && rule?.mode !== 'auto' && decision !== 'approve') { r.state = decision ? 'failed' : 'waiting'; continue; }
-      r.minutes = s.minutes; r.finish = start + s.minutes;
+      r.minutes = s.minutes; r.finish = r.start + s.minutes;
       if (s.gate) {
         r.gate = { ...s.gate, value: resultOf(p, versions, s.gate.metric) };
         if (r.gate.value < r.gate.min) { r.state = 'failed'; continue; }
       }
       memory.done.add(id);
-      if (s.kind === 'deploy') memory.live = model;
+      if (s.kind === 'deploy') { memory.live = model; memory.on = on; }
     }
     if (s.kind === 'register') {
-      const made = pick(versions, inputsOf(p, s.id));
-      model = memory.models.find(m => Object.entries(made).every(([i, v]) => m.versions[i] === v));
-      if (!model) memory.models.push(model = { id: `m${memory.models.length + 1}`, day, versions: made });
+      model = memory.models.find(m => modelInputs(p).every(i => m.versions[i] === versions[i]));
+      if (!model) memory.models.push(model = { id: `m${memory.models.length + 1}`, day, versions: pick(versions, inputsOf(p, s.id)) });
+      memory.evaluations = evaluateModel(p, memory, model.id, on).evaluations;
     }
   }
   memory.last = versions;
-  return { versions, ...summary([...runs.values()]), ...verdict ? { verdict } : {} };
+  return { versions, ...summary([...runs.values()], again), ...again ? { again } : {}, ...verdict ? { verdict } : {} };
 }
-function summary(stages: StageRun[]): Omit<PipelineRun, 'versions' | 'verdict'> {
+function summary(stages: StageRun[], again?: PipelineRun['again']): Omit<PipelineRun, 'versions' | 'verdict' | 'again'> {
   const stopped = stages.find(s => s.state === 'waiting') ?? stages.find(s => s.state === 'failed');
-  return { stages, minutes: stages.reduce((a, s) => a + s.minutes, 0), finish: Math.max(0, ...stages.map(s => s.finish)),
+  return { stages, minutes: stages.reduce((a, s) => a + s.minutes, again?.minutes ?? 0), finish: Math.max(0, ...stages.map(s => s.finish)),
     outcome: !stopped ? 'done' : stopped.state === 'waiting' ? 'waiting' : 'failed', ...stopped ? { stoppedAt: stopped.id } : {} };
 }
 
 /** Runs one after another, outside any calendar: each names the inputs that change from the run before (the first: from the first versions). */
-export function runPipelines(p: Pipeline, changes: readonly Versions[]): PipelineRun[] {
-  const memory: Memory = { done: new Set(), models: [] };
+export const runPipelines = (p: Pipeline, changes: readonly Versions[]): PipelineRun[] => registryOf(p, changes).runs;
+/** The same runs, with the models that they registered and what those were evaluated on. */
+export function registryOf(p: Pipeline, changes: readonly Versions[]): PipelineRegistry {
+  const memory = nothing();
   let versions = firstVersions(p);
-  return changes.map(c => execute(p, versions = { ...versions, ...c }, memory, 0));
+  const runs = changes.map(c => execute(p, versions = { ...versions, ...c }, memory, 0));
+  return { runs, models: memory.models, evaluations: memory.evaluations };
 }
 
 /** The day each version of an input came (the first ones: day 0). */
 const arrival = (p: Pipeline, source: string, version: string) => p.events.find(e => e.kind === 'version' && e.source === source && e.version === version)?.day ?? 0;
-/** What a model has of a metric (‰) on a day, in production or if it were. */
-export function productionOf(p: Pipeline, m: PipelineModel, metric: string, day: number): number {
+/** What a model has of a metric (‰) on a day, in production or if it were, asked these questions. */
+export function productionOf(p: Pipeline, m: PipelineModel, metric: string, day: number, on: Versions): number {
   const lost = p.events.reduce((a, e) => a + (e.kind === 'drift' && e.metric === metric && e.day <= day && arrival(p, e.source, m.versions[e.source]) < e.day ? e.drop : 0), 0);
-  return Math.max(0, resultOf(p, m.versions, metric) - lost);
+  return Math.max(0, resultOf(p, { ...m.versions, ...on }, metric) - lost);
 }
 
 /** The first run and the days after it (validate the pipeline with pipelineProblems first). */
 export function simulatePipeline(p: Pipeline): PipelineTimeline {
-  const memory: Memory = { done: new Set(), models: [] }, runs: PipelineTimeline['runs'] = [], days: PipelineDay[] = [], promotions: PipelineTimeline['promotions'] = [];
+  const memory = nothing(), runs: PipelineTimeline['runs'] = [], days: PipelineDay[] = [], promotions: PipelineTimeline['promotions'] = [];
   let versions = firstVersions(p), rows = 0;
   /** Does it, and notes the model that takes another one's place. */
   const noting = (day: number, act: () => PipelineRun): PipelineRun => {
-    const from = memory.live, run = act(), to = memory.live, metric = p.promotion?.metric;
-    if (from && to && to.id !== from.id) promotions.push({ day, from: from.id, to: to.id, ...metric ? { before: productionOf(p, from, metric, day), after: productionOf(p, to, metric, day) } : {} });
+    const from = memory.live, run = act(), to = memory.live, metric = p.promotion?.metric, on = memory.on!;
+    if (from && to && to.id !== from.id) promotions.push({ day, from: from.id, to: to.id, ...metric ? { before: productionOf(p, from, metric, day, on), after: productionOf(p, to, metric, day, on) } : {} });
     return run;
   };
   const first = execute(p, versions, memory, 0), resume = (run: PipelineRun, day: number, decision: 'approve' | 'reject'): PipelineRun => {
     const rest = noting(day, () => execute(p, run.versions, memory, day, decision));
     const stages = run.stages.map((s, i) => s.state === 'waiting' ? { ...rest.stages[i], changed: s.changed, start: run.finish + rest.stages[i].start, finish: run.finish + rest.stages[i].finish } : s);
-    return { ...run, stoppedAt: undefined, ...summary(stages) };
+    return { ...run, stoppedAt: undefined, ...summary(stages, run.again) };
   };
   runs.push({ ...first.outcome === 'waiting' ? resume(first, 0, 'approve') : first, day: 0 });
   for (let day = 1; day <= p.days; day++) {
@@ -203,7 +241,7 @@ export function simulatePipeline(p: Pipeline): PipelineTimeline {
       if (e.kind === 'version') { versions = { ...versions, [e.source]: e.version }; rows += e.rows ?? 0; }
       else if (e.kind !== 'drift' && waiting.outcome === 'waiting') runs[runs.length - 1] = { ...resume(waiting, day, e.kind), day: waiting.day };
     }
-    const { live } = memory, metrics = live ? Object.fromEntries(p.metrics.map(m => [m.id, productionOf(p, live, m.id, day)])) : {};
+    const { live, on } = memory, metrics = live ? Object.fromEntries(p.metrics.map(m => [m.id, productionOf(p, live, m.id, day, on!)])) : {};
     const triggered = (p.triggers ?? []).filter(t => t.kind === 'schedule' ? day % t.everyDays === 0 : t.kind === 'new-rows' ? rows >= t.rows : metrics[t.metric] < t.min).map(t => t.kind);
     const row: PipelineDay = { day, versions, ...live ? { live: live.id } : {}, metrics, triggered };
     days.push(row);
