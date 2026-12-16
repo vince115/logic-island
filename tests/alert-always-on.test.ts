@@ -4,6 +4,7 @@ import { calmFiring, ringsWhenCalm } from '@/lib/devops/alerts';
 import { checkDevopsAnswer, referenceAnswer } from '@/lib/devops/check';
 import { dashboardById } from '@/lib/devops/dashboard-check';
 import { evaluateOn } from '@/lib/devops/dashboard';
+import { driftById, driftChecks, sourcesOf } from '@/lib/devops/drift-check';
 import type { DevopsExercise, DevopsLessonContent } from '@/lib/devops/types';
 
 /*
@@ -31,6 +32,10 @@ describe('a rule that is always on', () => {
     for (const s of d.series) { const r = checkDevopsAnswer(e, c, fill(s.id, '>=', '0')); expect(r.ok, s.id).toBe(false); expect(r.messages.join(), s.id).toMatch(/沒有事故的 (\d+) 分鐘裡，有 \1 分鐘都在觸發/); }
     expect(checkDevopsAnswer(e, c, referenceAnswer(e, c)).ok).toBe(true);
   });
+  it.each(tasks.filter(([, e]) => 'drift' in e.plan))('%s refuses it over the weeks too', (_, e, c) => {
+    for (const s of sourcesOf(driftById(c, (e.plan as { drift: string }).drift))) for (const op of ['>=', '<='] as const) { const r = checkDevopsAnswer(e, c, fill(s.id, op, op === '>=' ? '0' : s.id === 'quality' ? '100' : '10'), driftChecks); expect(r.ok, s.id).toBe(false); expect(r.messages.join(), s.id).toMatch(/週裡，有 \d+ 週都在觸發/); }
+  });
+  it('every alert-rule exercise is one of the two kinds', () => expect(tasks.filter(([, e]) => !('dashboard' in e.plan) && !('drift' in e.plan))).toEqual([]));
   it('a warning some minutes before the incident passes', () => {
     const [, e, c] = tasks.find(([name]) => name.startsWith('KUB12'))!, d = dashboardById(c, (e.plan as { dashboard: string }).dashboard), r = evaluateOn(d, { series: 'cpu', op: '>', threshold: 30, forMinutes: 5 });
     expect(r.intervals[0].start).toBeLessThan(d.incidents![0].start); expect(checkDevopsAnswer(e, c, fill('cpu', '>', '30', '5'))).toMatchObject({ ok: true });
