@@ -32,6 +32,7 @@ import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson'
 import { devopsContentProblems } from '@/lib/devops/check';
 import { pipelineChecks } from '@/lib/devops/pipeline-check';
 import { retrainChecks } from '@/lib/devops/retrain-check';
+import { driftChecks } from '@/lib/devops/drift-check';
 import { scalingChecks } from '@/lib/devops/scaling-check';
 import { devopsExplorers, type DevopsLessonContent } from '@/lib/devops/types';
 import { caseContentProblems } from '@/lib/case/validate';
@@ -1062,12 +1063,12 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
     if (parts.length && !parts.some(p => llm[p]?.length)) fail(`the ${lesson.activity} activity needs at least one of content.llm.${parts.join(' or ')}`);
   }
   // CICD-0: the histories', rollouts', dashboards', logs', traces', SLOs' and exercises' data; the deployment-simulator
-  // activity shows a history, a rollout or a scaling, the monitoring-dashboard activity a dashboard (D3), logs (D4), traces (D5) or an SLO (D6), the pipeline-diagram activity a pipeline (D7).
+  // activity shows a history, a rollout or a scaling, the monitoring-dashboard activity a dashboard (D3), logs (D4), traces (D5), an SLO (D6) or a drift (D9), the pipeline-diagram activity a pipeline (D7).
   if (content.devops) {
-    for (const p of devopsContentProblems(content.devops, { ...scalingChecks, ...pipelineChecks, ...retrainChecks })) fail(p);
+    for (const p of devopsContentProblems(content.devops, { ...scalingChecks, ...pipelineChecks, ...retrainChecks, ...driftChecks })) fail(p);
     if (lesson.activity === 'deployment-simulator' && !content.devops.histories?.length && !content.devops.rollouts?.length && !content.devops.scalings?.length) fail('the deployment-simulator activity needs at least one of content.devops.histories, content.devops.rollouts or content.devops.scalings');
-    if (lesson.activity === 'monitoring-dashboard' && !content.devops.dashboards?.length && !content.devops.logs?.length && !content.devops.traces?.length && !content.devops.slos?.length)
-      fail('the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces or content.devops.slos');
+    if (lesson.activity === 'monitoring-dashboard' && !content.devops.dashboards?.length && !content.devops.logs?.length && !content.devops.traces?.length && !content.devops.slos?.length && !content.devops.drifts?.length)
+      fail('the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces, content.devops.slos or content.devops.drifts');
     if (lesson.activity === 'pipeline-diagram' && !content.devops.pipelines?.length && !content.devops.retrainings?.length) fail('the pipeline-diagram activity needs content.devops.pipelines or retrainings');
   }
   // SA-0a: the scenarios' data and the exercises' answers (references pass, typical mistakes fail on the rule they name).

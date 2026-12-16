@@ -1,5 +1,6 @@
 import type { AlertCondition } from './alerts';
 import type { Dashboard } from './dashboard';
+import type { DriftScenario } from './drift';
 import type { DeploymentHistory } from './history';
 import type { IncidentMetric } from './incident';
 import type { LogFilter } from './log-query';
@@ -64,6 +65,8 @@ export interface PipelineExplorer { id: string; title: string; description: stri
  * learner sets the triggers and who decides; the pipeline's own are what the explorer starts with. `threshold`: a day on which
  * production has less than `min` ‰ of this metric counts as a bad one, and it is the metric a trigger can watch. 示意資料.
  */
+/** D9 (OPS14): what a model receives, week by week, beside how often it was right. */
+export interface DriftExplorer extends DriftScenario { id: string; title: string; description: string; /** One table in place of the explorer. */ brief?: true }
 export interface RetrainingExplorer { id: string; title: string; description: string; pipeline: Pipeline; threshold: { metric: string; min: number } }
 
 /**
@@ -113,6 +116,12 @@ export type PipelineQuery = { task: 'pipeline'; pipeline: string; metric: Pipeli
 export const RETRAIN_QUERY_METRICS = ['retrains', 'days-below', 'live-at-end'] as const;
 /** D7 (OPS12): a retraining's days with these triggers, and with `mode` in place of its own: how many trainings after the first, how many bad days, the data of the model that is live at the end. */
 export type RetrainQuery = { task: 'retrain'; retraining: string; metric: typeof RETRAIN_QUERY_METRICS[number]; triggers: PipelineTrigger[]; mode?: PromotionRule['mode'] };
+export const DRIFT_QUERY_METRICS = ['distance', 'top-bin', 'share', 'first-over', 'first-below', 'known-below', 'kind', 'action'] as const;
+/**
+ * D9 (OPS14): a question about a drift. `window` counts from 1, as on the screen; a share without one is the reference's. `over` and `below` are in
+ * thousandths. `known-below`: the window in which the first score under `below` is known. `kind` and `action`: what changed, and what to do first, by the lesson's table.
+ */
+export type DriftQuery = { task: 'drift'; drift: string; metric: typeof DRIFT_QUERY_METRICS[number]; feature?: string; window?: number; bin?: string; over?: number; below?: number };
 export const SCALING_QUERY_METRICS = ['served', 'rejected', 'max-queue', 'waiting', 'longest-wait', 'peak-instances', 'instance-minutes', 'ready-at', 'running-at', 'queue-at'] as const;
 export type ScalingQueryMetric = typeof SCALING_QUERY_METRICS[number];
 /** D8: a number from a scaling scenario's simulation; `rule`, `queueMax` and `startSeconds` replace the scenario's. The …-at metrics need `minute`. */
@@ -180,7 +189,7 @@ export type DevopsQuery =
    * in the query. Times are in minutes; detection-delay needs `incident`, state-at needs `at` (a bucket).
    */
   | { task: 'burn'; slo: string; rule: string | BurnCondition; metric: BurnMetric; incident?: string; at?: number }
-  | ScalingQuery | PipelineQuery | RetrainQuery;
+  | ScalingQuery | PipelineQuery | RetrainQuery | DriftQuery;
 
 export interface DevopsBlank { id: string; label: string; query: DevopsQuery }
 /** What a rollout plan must achieve (each limit inclusive); completeBy also needs the rollout to complete. */
@@ -209,6 +218,11 @@ export interface AlertConstraints { detectWithin?: number; maxMissed?: number; m
  * on the dashboard and checks the constraints (any rule that meets them passes). `reference` is one rule that does.
  */
 export interface AlertPlanTask { dashboard: string; constraints: AlertConstraints; reference: AlertCondition }
+/**
+ * alert-rule on a drift (D9, OPS14) in place of a dashboard: the rule watches a feature's distance or the share of right answers, in thousandths, and a
+ * minute is one of the drift's windows. `incidents`: the ones it has to find; a notification about anything else is a false alarm.
+ */
+export interface DriftAlertTask { drift: string; incidents: string[]; constraints: AlertConstraints; reference: AlertCondition }
 
 /**
  * redact: the learner writes masking rules (src/lib/devops/redact.ts); after masking no value of mustHide may be seen
@@ -272,7 +286,7 @@ export type DevopsExercise = {
   | { kind: 'choice'; query: DevopsQuery; options: { value: string; label: string }[] }
   | { kind: 'table'; blanks: DevopsBlank[] }
   | { kind: 'rollout-plan'; plan: RolloutPlanTask }
-  | { kind: 'alert-rule'; plan: AlertPlanTask }
+  | { kind: 'alert-rule'; plan: AlertPlanTask | DriftAlertTask }
   | { kind: 'redact'; redact: RedactTask }
   | { kind: 'sampling-plan'; sampling: SamplingPlanTask }
   | { kind: 'burn-alert'; burn: BurnAlertTask }
@@ -291,6 +305,7 @@ export interface DevopsLessonContent {
   scalings?: ScalingExplorer[];
   pipelines?: PipelineExplorer[];
   retrainings?: RetrainingExplorer[];
+  drifts?: DriftExplorer[];
   exercises: DevopsExercise[];
 }
-export const devopsExplorers = (c: DevopsLessonContent) => [...c.histories ?? [], ...c.rollouts ?? [], ...c.dashboards ?? [], ...c.logs ?? [], ...c.traces ?? [], ...c.slos ?? [], ...c.scalings ?? [], ...c.pipelines ?? [], ...c.retrainings ?? []];
+export const devopsExplorers = (c: DevopsLessonContent) => [...c.histories ?? [], ...c.rollouts ?? [], ...c.dashboards ?? [], ...c.logs ?? [], ...c.traces ?? [], ...c.slos ?? [], ...c.scalings ?? [], ...c.pipelines ?? [], ...c.retrainings ?? [], ...c.drifts ?? []];
