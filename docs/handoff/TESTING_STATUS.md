@@ -1201,7 +1201,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **第一版的兩個縫隙**（逐格量到，已修正）：瀏覽器按 Home、End 之後要約 0.2 秒才捲到。按 End 時剛好多一行，會停在舊的底部，之後不再跟；WebKit 按 Home 而還沒開始捲時，一筆回應更新就取消了這次捲動。現在看學習者往哪個方向，不看那一刻的位置。
 - **會失敗的測試**：`e2e/steady-requests.spec.ts` 等兩次真的輪詢（約 20 秒），比較清單下面每個標題與按鈕的位置，修正前三堂課都失敗；另一項把範例改成每 0.5 秒問一次，檢查 Home、End。`tests/webcode-lesson-dom.test.tsx` 把「捲到一半多一行」固定下來，第一版會失敗。
 - **結果**：手機與桌機 Chromium、手機與桌機 WebKit、桌機 Firefox：兩次輪詢各 3 項通過，捲動那項各重複 6 次都通過。`webcode-lessons`、`text-tables` 的 MOB01、MOB10、MOB13 在手機 Chromium 與 WebKit 通過。
-- **預留高度**：三堂課重新量過，五個預覽多預留約 36～84 px；`mob13-x-finish` 在窄的寬度反而少了最多 72 px。
+- **預留高度**：三堂課重新量過，五個預覽多預留約 36～84 px；`mob13-x-finish` 在窄的寬度反而少了最多 72 px。`pnpm preview-heights --all` 比對 95 課（main `24568b6b`）：三個寬度的高度都沒有變，只更新共用標記。
 - **沒有涵蓋**：實機、Windows、Android、螢幕報讀器。
 
 ### REDUCED-MOTION：減少動態效果時，課程頁與列表頁沒有轉場（2026-12-16，`fix/reduced-motion`，接在 LEGEND-NARROW 之後，+0）
