@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
 import { CASE_STAGES_BUILT, DSY_SHAPES, dsyFromBlueprint, IXD_SHAPES, ixdFromBlueprint, MODEL_STAGES_BUILT, UI_SHAPES, uiFromBlueprint, WEB_STAGES_BUILT } from '@/content/curriculum/lessons';
-import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, PREPARED_ISLAND_IDS, validateCurriculum } from '@/content/curriculum/schema';
+import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, PREPARED_ISLAND_IDS } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
 import planning from '@/content/world/planning-data.json';
 import { DESIGN_MODES, isPanel } from '@/lib/webcode/controls';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { onIslands, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * DSY-0 (2026-12-09, docs/curriculum/DSY0_DESIGN_SYSTEMS_CAPABILITY.md): the design-systems island (設計系統島) teaches
@@ -38,7 +38,7 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  */
 const blueprint = (id: string) => planning.plannedLessons.find(l => l.lessonId === id)!;
 // The whole-curriculum check below reuses each terminal lesson's replay (SRV-5's pattern, CI's 5 s per test).
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('design-systems'));
 const DSY = (n: number) => `DSY${String(n).padStart(2, '0')}`;
 
 describe('registration: the design-systems island (DSY-1)', () => {
@@ -166,7 +166,6 @@ describe('the design-systems island: published from DSY-1', () => {
       for (const m of s.modes) expect(used.has(m), `${l.lessonId} uses ${m}`).toBe(true);
       expect(c.cases!.exercises.length, l.lessonId).toBeGreaterThanOrEqual(1);
     }
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
   it('DSY03 teaches the alias with the token control (W18d), checked after the page changes a base token', () => {
     const x = curriculum.contents.DSY03!.webCode!.exercises;
