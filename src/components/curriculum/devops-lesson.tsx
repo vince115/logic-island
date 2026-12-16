@@ -61,7 +61,7 @@ export const DEVOPS_DELIVERY_NOTICE = '這些練習的答案由課內的示意�
 /** OPS12: the notice of a lesson with a retraining: the days are simulated. */
 export const DEVOPS_RETRAIN_NOTICE = '這些練習的答案由課內的示意資料算出（每天有沒有新資料、觸發了沒有、正式環境的分數），再和你的答案比對：數字要完全相同；設計題會用你的計畫把每個學期重新模擬一次。全部是模擬值，不是任何服務的紀錄。';
 /** OPS14: the notice of a lesson with a drift: weeks, distances and scores. */
-export const DEVOPS_DRIFT_NOTICE = '這些練習的答案由課內的示意資料算出（每週的分布距離、抽樣評分的正確率、告警的評估），再和你的答案比對：數字要完全相同，PSI 填三位小數，週次填數字；告警規則題會用你的規則把每一週重新評估一次。全部是模擬值，不是任何服務的紀錄。';
+export const DEVOPS_DRIFT_NOTICE = '這些練習的答案由課內的示意資料算出（每週的 PSI、抽樣評分的正確率、告警的評估），再和你的答案比對：數字要完全相同，PSI 填三位小數，週次填數字；告警規則題會用你的規則把每一週重新評估一次。全部是模擬值，不是任何服務的紀錄。';
 export const devopsExerciseNotice = (c: DevopsLessonContent) => c.drifts?.length ? DEVOPS_DRIFT_NOTICE : c.retrainings?.length ? DEVOPS_RETRAIN_NOTICE : c.pipelines?.length ? c.pipelines.every(p => p.product) ? DEVOPS_DELIVERY_NOTICE : DEVOPS_PIPELINE_NOTICE : c.scalings?.length ? DEVOPS_SCALING_NOTICE : c.slos?.length ? DEVOPS_SLO_NOTICE : c.traces?.length ? DEVOPS_TRACES_NOTICE : c.logs?.length ? DEVOPS_LOGS_NOTICE : DEVOPS_EXERCISE_NOTICE;
 
 function Reference({ exercise, content }: { exercise: DevopsExercise; content: DevopsLessonContent }) {

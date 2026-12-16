@@ -164,7 +164,7 @@
 | 147 | 2026-12-16 | OPS11 | `c50b6cc9` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 OPS-8 一節。 |
 | 148 | 2026-12-16 | OPS12 | `7e84fe4e` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 OPS-9 一節。 |
 | 149 | 2026-12-16 | OPS13 | `1c7db68c` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 OPS-10 一節。 |
-| 150 | 2026-12-16 | OPS14 | `COMMIT_HASH` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 OPS-11 一節。 |
+| 150 | 2026-12-16 | OPS14 | `e6e060c6` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 OPS-11 一節。 |
 
 ## 各區域與島嶼
 
@@ -561,7 +561,7 @@
 | OPS11 | AI 系統的 CI／CD | 完成 | 100% | 活動 pipeline-diagram | 通過 | `c50b6cc9` | 已完成（待合併） |
 | OPS12 | 持續訓練與再訓練 | 完成 | 100% | 活動 pipeline-diagram | 通過 | `7e84fe4e` | 已完成（待合併） |
 | OPS13 | AI 系統可觀測性 | 完成 | 100% | 活動 monitoring-dashboard | 通過 | `1c7db68c` | 已完成（待合併） |
-| OPS14 | 資料漂移與品質監控 | 完成 | 100% | 活動 monitoring-dashboard | 通過 | `COMMIT_HASH` | 已完成（待合併） |
+| OPS14 | 資料漂移與品質監控 | 完成 | 100% | 活動 monitoring-dashboard | 通過 | `e6e060c6` | 已完成（待合併） |
 | OPS15 | 上線後評估管線 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | OPS16 | AI 成本最佳化 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | OPS17 | AI 系統安全與法規遵循 | 規劃中 | 大綱 | — | — | — | 規劃中 |

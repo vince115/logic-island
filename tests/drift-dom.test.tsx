@@ -35,6 +35,15 @@ describe('the weeks', () => {
     render(<DriftView explorer={tenWeeks()}/>); back(7); expect(document.body.textContent).toContain('第 3 週，主題的 PSI 是 0.416。貢獻最大的是「運費」：從 30.0% 變成 12.0%。'); expect(cells(/^每週的數字/)).toHaveLength(3); expect(document.querySelectorAll('[data-series="topic"] circle')).toHaveLength(3);
     set('看哪一種分布', 'answer'); expect(document.body.textContent).toContain('第 3 週，回答的種類的 PSI 是 0.000。'); expect(document.body.textContent).not.toContain('貢獻最大的是'); expect(document.body.textContent).not.toContain('累積比例');
   });
+  it('a step back also takes away what happened later: its ground, its name, and what a rule made of it', () => {
+    const { container } = render(<DriftView explorer={tenWeeks()}/>), grounds = () => [...document.querySelectorAll('[data-series="topic"] [data-incident]')].map(e => e.getAttribute('data-incident')), text = () => container.textContent!;
+    expect(grounds()).toEqual(['holiday', 'rules']); expect(text()).toContain('是事後才查出來的'); expect(text()).toContain('規定改了：第 6–7 週'); rule('quality', '<', '85', '0'); expect(text()).toContain('10 週裡通知 1 次。');
+    back(4); expect(text()).toContain('規定改了：第 6 週'); expect(text()).not.toContain('第 6–7 週'); expect(text()).toContain('6 週裡通知 0 次。'); expect(text()).toContain('規定改了（第 6 週開始）：到第 6 週結束時還沒有通知。');
+    back(1); expect(grounds()).toEqual(['holiday']); expect(text()).not.toContain('規定改了'); expect(text()).toContain('5 週裡通知 0 次。');
+  });
+  it('a notification outside every ground is said to be just that', () => {
+    render(<DriftView explorer={tenWeeks({ incidents: [{ id: 'rules', label: '規定改了', start: 5, end: 7 }] })}/>); rule('topic', '>', '0.25', '0'); expect(document.body.textContent).toContain('10 週裡通知 1 次，其中 1 次不在紅底的週次裡。');
+  });
   it('only an ordered distribution has the gap of its running total', () => {
     const x = tenWeeks(); x.features[0].ordered = true; render(<DriftView explorer={x}/>); back(7); expect(document.body.textContent).toContain('累積比例的最大差距是 30.0 個百分點。');
   });

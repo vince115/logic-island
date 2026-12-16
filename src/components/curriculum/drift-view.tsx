@@ -17,8 +17,8 @@ import styles from './devops-explorer.module.css';
 /*
  * OPS14, devops-explorer stage D9 (docs/curriculum/OPS5_ENGINES.md §7): what the model received in a week beside what it was built
  * on, how far that is, and how many answers were right, as it is known at the end of the chosen week: later weeks are not there yet,
- * and a score that has not come in is written as such, never as 0. The charts only show what the table under them says. While a
- * number is half typed the last rule stays, so the page does not move under the reader.
+ * nor what went wrong in them and what a rule made of them, and a score that has not come in is written as such, never as 0. The
+ * charts only show what the table under them says. While a number is half typed the last rule stays, so the page does not move.
  */
 const CW = 600, CH = 120, PL = 44, PR = 8, PT = 10, PB = 20;
 function WeekChart({ source, values, low, high, now, threshold, incidents, title, missing }: { source: DriftSource; values: (number | undefined)[]; low: number; high: number; now: number; threshold?: number; incidents: readonly Incident[]; title: string; missing?: string }) {
@@ -26,7 +26,7 @@ function WeekChart({ source, values, low, high, now, threshold, incidents, title
   const marks = [low, ...threshold === undefined ? [] : [threshold], high];
   return <svg className={styles.chart} viewBox={`0 0 ${CW} ${CH}`} role="img" aria-labelledby={`${id}-t`} data-series={source.id}>
     <title id={`${id}-t`}>{title}</title>
-    {incidents.map(i => <rect key={i.id} x={PL + i.start * w} y={PT} width={(i.end - i.start) * w} height={bottom - PT} className={styles.incident}/>)}
+    {incidents.map(i => <rect key={i.id} data-incident={i.id} x={PL + i.start * w} y={PT} width={(i.end - i.start) * w} height={bottom - PT} className={styles.incident}/>)}
     <rect x={PL + now * w} y={PT} width={w} height={bottom - PT} className={styles.cursor}/>
     <line x1={PL} x2={CW - PR} y1={bottom} y2={bottom} className={styles.grid}/>
     {threshold !== undefined && <line x1={PL} x2={CW - PR} y1={y(threshold)} y2={y(threshold)} className={styles.threshold}/>}
@@ -45,14 +45,14 @@ export function DriftView({ explorer: s }: { explorer: DriftExplorer }) {
   const [chosen, choose] = useState(s.features[0].id), [now, setNow] = useState(n - 1), [values, setValues] = useState(() => driftRuleAnswer(first)), [rule, setRule] = useState(first), { messages } = readDriftRule(s, values);
   const set = (k: string, v: string) => { const next = { ...values, [k]: v }, read = readDriftRule(s, next); setValues(next); if (read.rule) setRule(read.rule); };
   const f = s.features.find(x => x.id === chosen)!, parts = psiParts(f.reference, f.windows[now]), distance = psiThousandths(f.reference, f.windows[now]), top = parts.reduce((a, p, i) => p.part > parts[a].part ? i : a, 0);
-  const incidents = s.incidents ?? [], sources = sourcesOf(s), far = sources.find(x => x.id === chosen)!, delay = s.labels?.delay ?? 0, told = sources.find(x => x.id === QUALITY);
+  const incidents = (s.incidents ?? []).filter(i => i.start <= now).map(i => ({ ...i, end: Math.min(i.end, now + 1) })), sources = sourcesOf(s), far = sources.find(x => x.id === chosen)!, delay = s.labels?.delay ?? 0, told = sources.find(x => x.id === QUALITY);
   // The score stands at the week of its answers; at the end of week `now` the last `delay` of them have none yet.
-  const scores = told?.values.map((_, t) => t + delay <= now ? told.values[t + delay] : undefined), r = evaluateDrift(s, rule, incidents.map(i => i.id));
+  const scores = told?.values.map((_, t) => t + delay <= now ? told.values[t + delay] : undefined), r = evaluateDrift(s, rule, (s.incidents ?? []).map(i => i.id)), sent = r.intervals.filter(iv => iv.start <= now), stray = sent.filter(iv => !iv.incident).length;
   const highest = Math.max(...far.values.map(v => v ?? 0), rule.series === chosen ? rule.threshold : 0, 100), seen = (xs: (number | undefined)[]) => xs.map((v, t) => t <= now ? v : undefined);
   return <LoadingGate><div className={base.example} data-devops-explorer="drift">
     <h3>{s.title}</h3>
     <p className={base.muted}><Rich text={s.description}/></p>
-    <p className={styles.illustrative}>示意資料：每{W}的個數與評分都是課程設定的，距離與告警由固定的規則算出，不是任何服務的紀錄。</p>
+    <p className={styles.illustrative}>示意資料：每{W}的個數與評分都是課程設定的，PSI 與告警由固定的規則算出，不是任何服務的紀錄。</p>
     <div className={styles.controls}>
       <label htmlFor={`${id}-feature`}>看哪一種分布</label>
       <select id={`${id}-feature`} className={styles.select} value={chosen} onChange={e => choose(e.target.value)}>{s.features.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
@@ -67,14 +67,14 @@ export function DriftView({ explorer: s }: { explorer: DriftExplorer }) {
     <WeekChart source={far} values={seen(far.values)} low={0} high={Math.ceil(highest / 100) * 100} now={now} threshold={rule.series === chosen ? rule.threshold : undefined} incidents={incidents} title={`${f.label}每${W}的 PSI，到${weekText(s, now)}為止最大 ${psiText(Math.max(...far.values.slice(0, now + 1).map(v => v ?? 0)))}。數字見下方表格`}/>
     {told && scores && <><p className={styles.chartTitle}>抽樣評分的正確率</p>
       <WeekChart source={told} values={scores} low={600} high={1000} now={now} threshold={rule.series === QUALITY ? rule.threshold : undefined} incidents={incidents} missing="?" title={`每${W}抽樣評分的正確率，晚 ${delay} ${W}才知道；問號是還沒有分數。數字見下方表格`}/></>}
-    <p className={styles.facts}>橫軸是第幾{W}；紅底是有事情發生的{W}次{incidents.length ? `（${incidents.map(i => `${i.label}：第 ${i.start + 1}–${i.end} ${W}`).join('；')}）` : ''}，藍色的一欄是現在看的這一{W}，{delay > 0 && '「?」是分數還沒有出來，'}虛線是告警的門檻。</p>
+    <p className={styles.facts}>橫軸是第幾{W}；{incidents.length > 0 && `紅底是有事情發生的${W}次，是事後才查出來的（${incidents.map(i => `${i.label}：第 ${i.start + 1}${i.end > i.start + 1 ? `–${i.end}` : ''} ${W}`).join('；')}）；`}藍色的一欄是現在看的這一{W}，{delay > 0 && '「?」是分數還沒有出來，'}虛線是告警的門檻。</p>
     <h4 className={styles.subhead}>告警規則</h4>
     <DriftRuleFields id={id} scenario={s} values={values} set={set} invalid={messages.length > 0} describedBy={`${id}-issues`}/>
     <div className={base.vizControls}><button type="button" onClick={() => { setValues(driftRuleAnswer(first)); setRule(first); }}><RotateCcw size={14} aria-hidden/>恢復課程的規則</button></div>
     {messages.length > 0 && <ul id={`${id}-issues`} className={styles.issues} role="alert">{messages.map(m => <li key={m}>{m}</li>)}<li>下面還是上一條規則的結果。</li></ul>}
     <div aria-live="polite">
-      <p className={styles.facts}><strong>{ruleText(s, rule)}</strong>：{n} {W}裡通知 {r.notifications} 次{r.falseAlerts ? `，其中 ${r.falseAlerts} 次沒有對應的事情` : ''}。</p>
-      <ul className={styles.facts}>{r.incidents.map(i => <li key={i.id}>{i.label}（{weekText(s, i.start)}開始）：{i.detectedAt === undefined ? '這條規則沒有通知' : `${weekText(s, i.detectedAt)}通知${i.delay ? `，晚了 ${i.delay} ${W}` : ''}`}。</li>)}</ul>
+      <p className={styles.facts}><strong>{ruleText(s, rule)}</strong>：{now + 1} {W}裡通知 {sent.length} 次{stray > 0 && `，其中 ${stray} 次不在紅底的${W}次裡`}。</p>
+      <ul className={styles.facts}>{r.incidents.filter(i => i.start <= now).map(i => <li key={i.id}>{i.label}（{weekText(s, i.start)}開始）：{i.detectedAt === undefined || i.detectedAt > now ? now === n - 1 ? '這條規則沒有通知' : `到${weekText(s, now)}結束時還沒有通知` : `${weekText(s, i.detectedAt)}通知${i.delay ? `，晚了 ${i.delay} ${W}` : ''}`}。</li>)}</ul>
     </div>
     <div className={styles.tableWrap}><table className={styles.table}><caption>每{W}的數字（圖的文字版，到{weekText(s, now)}結束時為止）</caption>
       <thead><tr>{[`第幾${W}`, `${f.label}的 PSI`, ...told ? ['正確率'] : [], '告警'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>

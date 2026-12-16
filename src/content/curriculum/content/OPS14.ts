@@ -22,7 +22,7 @@ const answer: DriftFeature = { id: 'answer', label: '回答的種類', ordered: 
 const RIGHT = [184, 186, 182, 185, 183, 181, 184, 157, 154, 183, 188, 187, 152, 149, 185, 183];
 const weeks: DriftExplorer = {
   id: 'ops14-weeks', title: '包裹客服的十六週', windowLabel: '週', features: [topic, length, answer], labels: { delay: 1, correct: RIGHT, total: RIGHT.map(() => 200) },
-  description: '每週隨機抽 2,000 次問答，只留下主題、長度與回答種類的標籤；另外抽 200 次給兩位客服評分，晚一週才有結果。基準是開始監控之前四週的 8,000 次。',
+  description: '每週從標籤紀錄裡隨機抽 2,000 次，只有主題、長度與回答種類；另外抽 200 次問答給兩位客服評分，晚一週才有結果。基準是開始監控之前四週的 8,000 次。',
   incidents: [{ id: 'holiday', label: '年節，大家都在查進度', start: 3, end: 5 }, { id: 'rules', label: '退貨期限改了，文件沒有更新', start: 7, end: 9 }, { id: 'prompt', label: '新的提示常常轉給真人', start: 12, end: 14 }],
   rules: [{ id: 'ops14-r-thumb', label: '主題的 PSI 超過 0.1', severity: 'info', series: 'topic', op: '>', threshold: 100, forMinutes: 0 }],
 };
@@ -46,7 +46,7 @@ const CASES: DriftExplorer[] = [
 const far = (f: DriftFeature, week: number) => psiText(psiThousandths(f.reference, f.windows[week - 1]));
 const share = (counts: readonly number[], i: number) => `${(counts[i] / counts.reduce((a, b) => a + b, 0) * 100).toFixed(1)}%`;
 const score = (week: number) => percentText(RIGHT[week - 1] * 5);
-const EVEN = [25, 25, 25, 25], MOVED = [10, 20, 30, 40], hand = psiParts(EVEN, MOVED), signed = (x: number, d: number) => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(d)}`;
+const EVEN = [25, 25, 25, 25], MOVED = [10, 20, 30, 40], hand = psiParts(EVEN, MOVED), fresh = psiParts([100, 0], [90, 10])[1].part, signed = (x: number, d: number) => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(d)}`;
 const calm = RIGHT.filter((_, i) => ![8, 9, 13, 14].includes(i + 1)), within = (xs: number[]) => `${percentText(Math.min(...xs) * 5)} 到 ${percentText(Math.max(...xs) * 5)}`;
 /** How much of a week's distance comes from one bin, 0–1. */
 const part = (f: DriftFeature, week: number, bin: number) => { const parts = psiParts(f.reference, f.windows[week - 1]).map(p => p.part); return parts[bin] / parts.reduce((a, b) => a + b, 0); };
@@ -66,7 +66,7 @@ export const OPS14: LessonContent = {
         { type: 'table', head: ['名稱', '什麼變了', '包裹客服的例子', '只看輸入，看得出來嗎'], rows: [
           ['資料漂移（data drift）', '進來的問題和以前不一樣', '年節到了，大家都在問包裹到哪裡', '看得出來'],
           ['概念漂移（concept drift）', '同樣的問題，正確答案變了', '退貨期限從 14 天改成 7 天', '看不出來'],
-          ['預測分布改變（prediction drift）', '模型給出的答案，各種類的比例變了，例如直接回答、請客人補資料、轉給真人', '換了提示之後，常常轉給真人', '看不出來，要看輸出'],
+          ['預測分布改變（prediction drift）', '模型給出的答案，各種類的比例變了，例如直接回答、請客人補資料、轉給真人', '換了提示之後，常常轉給真人', '問題沒變時看不出來，要看輸出'],
         ] },
         { type: 'p', text: '資料漂移不一定是壞事：變多的那一種問題，也許本來就答得好。概念漂移最難發現，因為客人問的和以前一模一樣，只有拿回答去對照現在的規定，才知道錯了。' },
         { type: 'callout', tone: 'note', title: '本課的資料', text: '公司、服務與數字都是虛構的示意資料。分析的是每週抽樣的紀錄，不是全部的問答。' },
@@ -79,15 +79,15 @@ export const OPS14: LessonContent = {
         { type: 'p', text: '`(目前的比例 − 基準的比例) × ln(目前的比例 ÷ 基準的比例)`' },
         { type: 'p', text: '`ln` 是自然對數。比例變多時，「差」和 `ln` 都是正的；變少時，兩個都是負的，相乘還是正的。所以每一格都不會是負數，加起來也不會互相抵消。兩組完全相同時，PSI 是 0。用四格各 25% 的基準算一次：' },
         { type: 'table', head: ['格', '基準', '目前', '差', 'ln（目前 ÷ 基準）', '貢獻'], rows: hand.map((p, i) => [`第 ${i + 1} 格`, '25%', `${MOVED[i]}%`, signed(p.current - p.reference, 2), signed(p.part / (p.current - p.reference), 3), p.part.toFixed(3)]) },
-        { type: 'p', text: `四格加起來是 ${psiText(psiThousandths(EVEN, MOVED))}。第 1 格和第 4 格都差了 15 個百分點，貢獻卻不同：用倍數看，10% 是 25% 的 0.4 倍，40% 是 25% 的 1.6 倍，第 1 格變得比較多。` },
+        { type: 'p', text: `四格加起來是 ${psiText(psiThousandths(EVEN, MOVED))}。第 1 格和第 4 格都差了 15 個百分點，貢獻卻不同：用倍數看，25% 是 10% 的 2.5 倍，40% 只是 25% 的 1.6 倍，所以第 1 格變得比較多。` },
         { type: 'p', text: `長度這種有順序的格子，還可以看另一個數字：從最短的一格開始累加比例，兩組最多差幾個百分點。上面的例子是 ${(cdfGap(EVEN, MOVED) * 100).toFixed(0)} 個百分點。它只能用在有順序的格子；主題沒有先後，換個順序答案就變了。` },
         { type: 'list', ordered: false, items: [
-          '某一格是 0% 的時候，除法與對數都算不出來。本課把 0% 當成 0.01%，所以冒出全新的種類時，PSI 會非常大。',
+          `某一格是 0% 的時候，除法或對數會算不出來。本課把 0% 當成 0.01%，所以冒出全新的種類時，貢獻會特別大：占 10% 的新種類，光這一格就有 ${fresh.toFixed(2)}。`,
           '分成幾格、怎麼分，會影響答案。基準和每一週一定要用同一種分法。',
           '每一週的題數要夠多。只有幾十題時，運氣就能讓比例差很多。',
         ] },
         { type: 'callout', tone: 'warning', title: '0.1 與 0.25 是經驗值，不是標準', text: '很多文章說：PSI 小於 0.1 沒事，0.1 到 0.25 要注意，超過 0.25 就是大改變。這是信用評分這一行留下來的習慣，最早可以追到 Lewis（1994）。後來研究 PSI 的人指出，這兩個數字沒有統計上的依據，也沒有考慮題數：在一個模擬裡，什麼都沒變，只有 50 筆資料、分成 10 格，仍有約 24% 的機會超過 0.25。所以先用自己平常的資料看看 PSI 有多大，再決定門檻。來源：Yurdakul 與 Naranjo（2020，Journal of Risk Model Validation 14(4)，本課依據它的摘要）；Potgieter 等人（arXiv 2307.11878 v4）。查閱日期 2026-12-16。' },
-        { type: 'p', text: '也有人用統計檢定，算出「如果什麼都沒變，看到這麼大的差別，機會有多小」。題數很多的時候，很小、沒有影響的差別也會被判成「顯著」，因為檢定回答的是「有沒有變」，不是「變了多少」。每週有兩千題，本課想知道的是後者，所以看距離。' },
+        { type: 'p', text: '也有人用統計檢定，算出「如果什麼都沒變，看到這麼大的差別，機會有多小」。題數很多的時候，很小、沒有影響的差別也會被判成「顯著」，因為檢定回答的是「有沒有變」，不是「變了多少」。每週有兩千題，本課想知道的是後者，所以看 PSI 這種表示「差多少」的數字。' },
       ],
     },
     {
@@ -105,12 +105,12 @@ export const OPS14: LessonContent = {
     {
       id: 'ops14-s-quality', title: '問題都一樣，答案卻過期了',
       blocks: [
-        { type: 'p', text: '答對多少，要有人看過才知道。這間公司討論之後，決定每週留下 200 次問答的內容，先遮蔽姓名、電話、地址與包裹編號，再由兩位客服照現在的規定評分。看完要一週，所以每週的分數都晚一週才出來。' },
-        { type: 'p', text: `只抽 200 題，分數本來就會上下跳。正確率 92% 時，標準誤大約是 1.9 個百分點（「AI 系統的 CI／CD」OPS11 教過怎麼算），所以平常在 ${within(calm)} 之間，不代表有事。第 8、9 週是 ${score(8)} 與 ${score(9)}，掉了超過 13 個百分點，遠遠不是運氣。` },
+        { type: 'p', text: '答對多少，要有人看過才知道。這間公司討論之後，決定每週留下 200 次問答的內容，先遮蔽姓名、電話、地址與包裹編號，再由兩位客服照現在的規定評分。遮蔽不保證乾淨，所以還要限制誰看得到、評完多久刪除。看完要一週，所以每週的分數都晚一週才出來。' },
+        { type: 'p', text: `只抽 200 題，分數本來就會上下跳。正確率 92% 時，標準誤大約是 1.9 個百分點（「AI 系統的 CI／CD」OPS11 教過怎麼算），所以平常在 ${within(calm)} 之間，不代表有事。第 8、9 週是 ${score(8)} 與 ${score(9)}，掉了超過 13 個百分點，不可能只是運氣。` },
         { type: 'p', text: `可是把圖停在第 8 週，主題的 PSI 是 ${far(topic, 8)}，長度是 ${far(length, 8)}，回答的種類是 ${far(answer, 8)}，三種分布都沒有變。把評分的結果照主題分開，才看得出問題在哪裡：` },
         { type: 'table', head: ['主題', '第 7 週答對', '第 8 週答對'], rows: topic.bins.map((b, i) => [b, ...([7, 8] as const).map(w => `${BY_TOPIC[w][i][0]} 題中 ${BY_TOPIC[w][i][1]} 題`)]) },
         { type: 'p', text: '只有退貨變差。第 8 週起公司把退貨期限從 14 天改成 7 天，助理查到的說明文件卻還寫著 14 天。問題沒變，正確答案變了：這是概念漂移。模型沒有壞，提示也沒有壞，要更新的是文件。第 10 週換上新的文件，分數就回來了。' },
-        { type: 'callout', tone: 'warning', title: '還沒評分，不等於沒問題', text: `第 8 週結束時，最新的分數是第 7 週的 ${score(7)}，看起來一切正常。真正的 ${score(8)} 要到第 9 週結束才看得到。圖上還沒有分數的星期要畫成「尚未評分」，不能畫成 0，也不能接著畫一條平的線。` },
+        { type: 'callout', tone: 'warning', title: '還沒評分，不等於沒問題', text: `第 8 週結束時，最新的分數是第 7 週的 ${score(7)}，看起來一切正常。真正的 ${score(8)} 要到第 9 週結束才看得到。還沒有分數的星期，圖上標成「?」，表格寫「尚未評分」，不能畫成 0，也不能接著畫一條平的線。` },
       ],
     },
     {
@@ -141,10 +141,10 @@ export const OPS14: LessonContent = {
         { type: 'table', head: ['變的是什麼', '品質', '先做什麼'], rows: [
           ['輸入（資料漂移）', '沒有掉', '調查後不處理，繼續看'],
           ['輸入（資料漂移）', '掉了', '蒐集新的例子，再訓練；問答助理則是補文件、補範例'],
-          ['只有輸出（預測分布改變）', '掉了', '查部署紀錄，先回滾'],
-          ['分布都沒變', '掉了', '先查規定有沒有改、文件是不是過期（概念漂移），過期就更新文件；都不是，再查部署紀錄'],
+          ['只有輸出（預測分布改變）', '掉了', '查部署紀錄與實際回答的模型版本，先回滾'],
+          ['分布都沒變', '掉了', '先查規定有沒有改、文件是不是過期（概念漂移），過期就更新文件；都不是，再查部署紀錄與模型版本'],
         ] },
-        { type: 'p', text: '第二列這十六週沒有遇到。想像公司開始送冷藏包裹：出現一種從來沒看過的主題，助理又答不好。這時候回滾沒有用，因為舊的版本也沒看過；要蒐集冷藏包裹的問題與答案，加進文件、題目或訓練資料。' },
+        { type: 'p', text: '第二列這十六週沒有遇到。想像公司開始送冷藏包裹：出現一種從來沒看過的主題，助理又答不好。這時候回滾沒有用，因為舊的版本也沒看過；要蒐集冷藏包裹的問題與答案，加進文件、評估題目或訓練資料。' },
         { type: 'p', text: '所以看到漂移不能直接按下「再訓練」。年節那兩週再訓練，會讓模型以為平常也有六、七成的人在查進度；文件過期時再訓練，是用舊的答案再教一次。「持續訓練與再訓練」（OPS12）用分數低於門檻當觸發條件，這一課補上的是：觸發之後，先看原因對不對。' },
       ],
     },
@@ -159,7 +159,7 @@ export const OPS14: LessonContent = {
         ] },
         { type: 'p', text: '兩種的門檻要分開想：' },
         { type: 'list', ordered: false, items: [
-          '看分布的門檻：先找出平常最大是多少，門檻放在上面。自己辦的活動事先就知道，可以先登記，那一週不通知；沒有登記的話，門檻也要比它高。',
+          '看分布的門檻：先找出平常最大是多少，門檻放在上面。自己辦的活動事先就知道，可以先登記，那一週不通知；沒有登記的話，門檻要比它高，或等連續兩週都超過才通知。',
           '看正確率的門檻：至少離平常好幾個標準誤，才不會被抽樣的運氣觸發。',
           '那一週沒有分數時，規則要等，不能當成正常，也不能當成 0。評分的人請假了，要另外提醒。',
           '這兩種都不用半夜叫醒人。上班時間再發通知就好，指定一個人去問上面的三個問題。',
@@ -201,12 +201,12 @@ export const OPS14: LessonContent = {
     {
       id: 'ops14-q-holiday', prompt: '連續假期那週，主題的 PSI 是 0.4。下一週評分出來，正確率和平常一樣。應該怎麼做？',
       options: ['再訓練一次，讓模型學會假期的問題', '把原因記下來，不必改動模型或提示', '回滾到上一版提示，等假期過了再換回來', '把主題的監控關掉，它只會製造誤會'],
-      answer: 1, explanation: '問題變了，但一樣答得好，所以不需要改任何東西；記下原因，下次就認得出來。用假期的資料再訓練，反而會讓模型偏向平常少見的情況；沒有人改過提示，回滾沒有對象；關掉監控會錯過下一次真的改變。',
+      answer: 1, explanation: '問題變了，但一樣答得好，所以不需要改任何東西；記下原因，下次就認得出來。用假期的資料再訓練，反而會讓模型偏向平常少見的情況；品質沒有掉，也就沒有東西需要回滾；關掉監控會錯過下一次真的改變。',
     },
     {
       id: 'ops14-q-output', prompt: '問題的主題與長度都沒變，「轉給真人」的比例卻從 8% 變成 36%。最先該查什麼？',
       options: ['最近有沒有換過模型、提示或設定', '客人最近是不是比較喜歡和真人說話', '說明文件裡有沒有過期的公司規定', '基準是不是太舊，要不要換成這一週'],
-      answer: 0, explanation: '輸入一樣，輸出卻變了，多半是自己這一邊改了東西，所以先查部署紀錄；找到了就先回滾。客人的問題沒有變；文件過期會讓答案錯，不會讓助理一直轉出去；把這一週當成新的基準，只是讓問題從圖上消失。',
+      answer: 0, explanation: '輸入一樣，輸出卻變了，多半是自己這一邊改了東西，所以先查部署紀錄；找到了就先回滾。客人的問題沒有變；文件過期會讓答案錯，通常不會讓助理一直轉出去；把這一週當成新的基準，只是讓問題從圖上消失。',
     },
     {
       id: 'ops14-q-noise', prompt: '每週抽 200 題，正確率平常約 92%。這週是 90.5%，有人要開會檢討。比較好的回應是什麼？',
@@ -232,7 +232,7 @@ export const OPS14: LessonContent = {
           { id: 'after', label: '那個種類在第 14 週占幾 %（一位小數）', query: { task: 'drift', drift: 'ops14-weeks', metric: 'share', feature: 'answer', bin: '轉給真人', window: 14 } },
         ],
         hints: ['圖上方的說明就寫著 PSI 與貢獻最大的一格。', '「貢獻」在表格最右邊一欄，找那一欄最大的數字；占最多的種類，貢獻不一定最大。'],
-        explanation: `PSI 是 ${far(answer, 14)}，將近 ${Math.ceil(part(answer, 14, 2) * 100)}% 來自「轉給真人」這一格：它從 ${share(answer.reference, 2)} 變成 ${share(answer.windows[13], 2)}，是原來的 5 倍多。「直接回答」還是占最多，比例也掉了將近 30 個百分點，但是剩下六成，貢獻小得多。`,
+        explanation: `PSI 是 ${far(answer, 14)}，將近 ${Math.ceil(part(answer, 14, 2) * 100)}% 來自「轉給真人」這一格：它從 ${share(answer.reference, 2)} 變成 ${share(answer.windows[13], 2)}，是原來的 5 倍多。「直接回答」還是占最多，比例也掉了將近 30 個百分點，但是還有原來的六成，貢獻小得多。`,
         mistakes: [
           { answer: { psi: far(answer, 13), bin: '轉給真人', before: share(answer.reference, 2), after: share(answer.windows[12], 2) }, why: '停在第 13 週，差了一週' },
           { answer: { psi: far(answer, 14), bin: '直接回答', before: share(answer.reference, 0), after: share(answer.windows[13], 0) }, why: '填成占最多的種類，不是貢獻最大的' },
@@ -247,7 +247,7 @@ export const OPS14: LessonContent = {
           { id: 'worse', label: '正確率第一次低於 85%，是第幾週', query: { task: 'drift', drift: 'ops14-weeks', metric: 'first-below', below: 850 } },
           { id: 'known', label: '最早在第幾週結束時，才知道它低於 85%', query: { task: 'drift', drift: 'ops14-weeks', metric: 'known-below', below: 850 } },
         ],
-        hints: ['用下面的表格，一列一列往下找。', '把圖往前退到第 8 週結束時，看看第 8 週的分數寫什麼。'],
+        hints: ['用下面的表格，一列一列往下找。', '把圖往前退，停在你找到的那一週結束時，看看那一週的分數寫什麼。'],
         explanation: '主題在第 5 週超過 0.25，那時候品質沒有問題。品質從第 8 週開始掉，分數晚一週，所以第 9 週結束時才知道。這兩件事前後差了三週，原因也完全不同；只看到「有通知」就把它們當成同一件事，會找錯方向。',
         mistakes: [
           { answer: { drift: '5', worse: '9', known: '9' }, why: '把知道的那一週當成變差的那一週' },
@@ -287,7 +287,7 @@ export const OPS14: LessonContent = {
         blanks: CASES.flatMap((c, i) => [
           { id: `kind${i + 1}`, label: `${c.title}：哪一種改變`, query: { task: 'drift' as const, drift: c.id, metric: 'kind' as const, over: 250, below: 850 } },
           { id: `do${i + 1}`, label: `${c.title}：先做什麼`, query: { task: 'drift' as const, drift: c.id, metric: 'action' as const, over: 250, below: 850 } }]),
-        hints: ['先看正確率有沒有低於 85%，再看是哪一種分布超過 0.25。', '甲和丙都是輸入變了，但只有一個答得變差。'],
+        hints: ['先看正確率有沒有低於 85%，再看是哪一種分布超過 0.25。', '輸入變了的服務不只一個；比一比它們的正確率，做法不一定相同。'],
         explanation: '甲是開學，問借書證的人變多，但一樣答得好，所以不處理。乙的問題沒變，換提示之後一直轉給真人，正確率也掉了，先回滾。丙的評論多了沒看過的外送，模型分不好，要蒐集外送的評論再訓練；這六週沒有換過模型，回滾沒有用。甲和丙都是資料漂移，做的事卻不同，差別在品質。',
         mistakes: [
           { answer: { kind1: '資料漂移', do1: '再訓練', kind2: '預測分布改變', do2: '回滾', kind3: '資料漂移', do3: '再訓練' }, why: '看到漂移就再訓練：甲的正確率沒有掉' },

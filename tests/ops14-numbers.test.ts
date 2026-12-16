@@ -23,7 +23,11 @@ describe('OPS14：十六週的資料', () => {
   it('課文沒有問題；每週 2,000 次、基準 8,000 次；每一個 PSI 都和這裡另外算的相同', () => {
     expect(devopsContentProblems(c, CHECKS)).toEqual([]); for (const f of weeks.features) { expect(f.windows).toHaveLength(16); expect(f.reference.reduce((a, b) => a + b, 0)).toBe(8000); for (const w of f.windows) expect(w.reduce((a, b) => a + b, 0)).toBe(2000);
       expect(values(f.id)).toEqual(f.windows.map(w => Math.round(psi(f.reference, w) * 1000))); }
-    says('每週隨機抽 2,000 次問答', '四週的 8,000 次', '另外抽 200 次給兩位客服評分，晚一週才有結果');
+    says('每週從標籤紀錄裡隨機抽 2,000 次', '四週的 8,000 次', '另外抽 200 次問答給兩位客服評分，晚一週才有結果');
+  });
+  it('同樣差 15 個百分點，變成幾倍才決定貢獻；0% 當成 0.01%，占 10% 的新種類光一格就有 0.69', () => {
+    expect([25 / 10, 40 / 25]).toEqual([2.5, 1.6]); expect((0.25 - 0.1) * Math.log(2.5)).toBeGreaterThan((0.4 - 0.25) * Math.log(1.6)); says('25% 是 10% 的 2.5 倍，40% 只是 25% 的 1.6 倍，所以第 1 格變得比較多');
+    expect((0.1 - 0.0001) * Math.log(0.1 / 0.0001)).toBeCloseTo(0.69, 2); says('本課把 0% 當成 0.01%', '占 10% 的新種類，光這一格就有 0.69');
   });
   it('兩次下降都遠大於抽樣誤差；平常的每一週都在門檻以上，還差兩個標準誤以上', () => {
     expect(mean).toBeCloseTo(0.921, 3); expect(error * 100).toBeCloseTo(1.9, 1); says('標準誤大約是 1.9 個百分點', '平常在 90.5% 到 94.0% 之間'); expect([Math.min(...calm), Math.max(...calm)]).toEqual([0.905, 0.94]);
