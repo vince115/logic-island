@@ -268,7 +268,7 @@ const isMetric = (p: Pipeline, id: string) => p.metrics.some(m => m.id === id);
 /** Problems with a trigger or a promotion rule, in English (validation) and in Chinese (where the learner sets one). */
 export function triggerIssues(p: Pipeline, t: PipelineTrigger): Issue[] {
   if (t.kind === 'schedule') return whole(t.everyDays, 1, MAX_PIPELINE_DAYS) ? [] : [{ en: `schedule: everyDays is 1…${MAX_PIPELINE_DAYS}`, zh: `每幾天執行一次要填 1 到 ${MAX_PIPELINE_DAYS} 的整數。` }];
-  if (t.kind === 'new-rows') return whole(t.rows, 1, 10_000_000) ? [] : [{ en: 'new-rows: rows is a whole number ≥ 1', zh: '累積幾列新資料要填 1 以上的整數。' }];
+  if (t.kind === 'new-rows') return whole(t.rows, 1, 10_000_000) ? [] : [{ en: 'new-rows: rows is a whole number ≥ 1', zh: '累積幾筆新資料要填 1 到 10,000,000 的整數。' }];
   if (t.kind === 'metric-below') return [...isMetric(p, t.metric) ? [] : [{ en: `metric-below: unknown metric ${t.metric}`, zh: '請選擇一個指標。' }], ...whole(t.min, 0, 1000) ? [] : [{ en: 'metric-below: min is 0…1000 (‰)', zh: '門檻要填 0 到 1000 的整數（‰）。' }]];
   return [{ en: `unknown trigger ${(t as { kind: string }).kind}`, zh: '不認得的觸發條件。' }];
 }
