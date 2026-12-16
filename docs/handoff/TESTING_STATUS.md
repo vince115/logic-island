@@ -952,6 +952,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **`e2e/autoscaling.spec.ts`**：3 項 × 桌機與手機 × Chromium 與 WebKit，12 項通過。設計題那一項只用鍵盤；WebKit 的選單是用 `selectOption` 選的，不算鍵盤操作。
 - **WebKit 的 `curriculum` 與 `navigation`**（靜態站，新的守門規則，桌機與手機）：145 項通過、4 項失敗、3 項依螢幕大小略過。失敗的是 D05 與 A11／A12，都是 macOS 的方向鍵慣例（`CROSS_BROWSER_ACCEPTANCE.md` §4.2）；沒有一項因為「due to access control checks」失敗。
 - **`e2e/terminal-files.spec.ts`** 加上擴展的畫面、欄位、計算與檢查：只有 OPS08 可以下載。
+- **本機檢查**（`c6a2060a`，基底 main `a4785842`，從乾淨的複本）：靜態輸出建置、TypeScript、ESLint（0 errors，12 個既有警告）、兩份進度文件、preflight 通過；相關的 41 個單元測試檔，40 個一次通過（990 項），`world-review` 第一次在負載約 19 時超過 10 秒的準備時限，單獨重跑 9 項通過。Chromium 桌機與手機：`autoscaling`、`terminal-files`、`shadow-rollout` 共 196 項通過。完整 Vitest 以 PR 的 CI 為準，完整 Chromium E2E 以分支的 workflow 為準。
 - **還沒做**：慢速網路的紀錄（TERMINAL-LAZY 與 P0 兩段），等安靜的時段再量。Firefox 沒有執行（本機無法啟動）。
 
 ### OPS-4：OPS07 GPU 推論與批次處理（2026-12-16，批次 139，`ops/7-gpu-inference`，從 main `bd618b83` 開始，同步 `325b2ba0`，453 → 454）
