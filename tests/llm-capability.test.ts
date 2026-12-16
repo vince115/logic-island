@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
-import { GEN_SHAPES, llmFromBlueprint } from '@/content/curriculum/lessons';
+import { GEN_SHAPES, LLM_ON_ML, llmFromBlueprint } from '@/content/curriculum/lessons';
 import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
@@ -306,7 +306,8 @@ describe('the llm-explorer capability in the curriculum schema', () => {
     expect(llmFromBlueprint('LLM11', 's', 50, false).capabilities).toEqual(['llm-explorer']);
     const b = planning.plannedLessons.find(l => l.lessonId === 'LLM03')!;
     expect(llmFromBlueprint('LLM03', 's', 50)).toMatchObject({ slug: b.slug, title: b.title, objectives: b.learningObjectives, concepts: b.concepts, prerequisites: b.prerequisites });
-    expect(() => llmFromBlueprint('LLM04', 's', 50)).toThrow(/no llm-explorer lesson shape for the blueprint activity attention-explorer/);
+    expect(llmFromBlueprint('LLM04', 's', 50)).toMatchObject({ activity: 'attention-explorer', capabilities: ['python-code', 'ml-explorer'], pythonEnvironment: 'science' }); // LLM-2a, LLM_ON_ML
+    expect(() => llmFromBlueprint('LLM06', 's', 50)).toThrow(/no llm-explorer lesson shape for the blueprint activity cost-calculator/);
     expect(() => llmFromBlueprint('CN01', 's', 50)).toThrow(/not a large-language-models or generative-ai lesson/);
   });
   it('validates the complete fixture lesson and passes the publish gate', () => {
@@ -365,18 +366,19 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
     expect(ISLAND_PREFIX['large-language-models']).toBe('LLM');
     const written = lessons.filter(l => l.islandId === 'large-language-models');
     expect(written.map(l => l.lessonId)).toEqual(written.map((_, i) => `LLM${String(i + 1).padStart(2, '0')}`));
-    expect(written.length).toBeGreaterThanOrEqual(3);
-    // LLM-1: one unit, LLM01–LLM03.
+    expect(written.length).toBeGreaterThanOrEqual(5);
+    // LLM-1: one unit, LLM01–LLM03; LLM-2a: a second one, LLM04–LLM05.
     expect(UNITS['large-language-models'][0]).toMatchObject({ title: '語言模型如何讀寫文字', lessonIds: ['LLM01', 'LLM02', 'LLM03'] });
+    expect(UNITS['large-language-models'][1]).toMatchObject({ title: '語言模型的結構與預訓練', lessonIds: ['LLM04', 'LLM05'] });
     expect(UNITS['large-language-models'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its content and its page; only LLM and (from GEN-1) GEN lessons declare llm-explorer.
     for (const l of written) {
-      expect(curriculum.contents[l.lessonId]?.llm, l.lessonId).toBeDefined();
+      expect(curriculum.contents[l.lessonId]?.[LLM_ON_ML[l.lessonId] ? 'ml' : 'llm'], l.lessonId).toBeDefined();
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     }
     // GEN-2: the lessons of GEN_SHAPES have the ml-explorer capability instead.
     const generative = lessons.filter(l => l.islandId === 'generative-ai' && !GEN_SHAPES[l.lessonId]);
-    expect(lessons.filter(l => l.capabilities.includes('llm-explorer')).map(l => l.lessonId)).toEqual([...written, ...generative].map(l => l.lessonId));
+    expect(lessons.filter(l => l.capabilities.includes('llm-explorer')).map(l => l.lessonId)).toEqual([...written.filter(l => !LLM_ON_ML[l.lessonId]), ...generative].map(l => l.lessonId));
     const outline = lessonsOfIsland('large-language-models');
     expect(outline.map(l => l.lessonId)).toEqual(Array.from({ length: 25 }, (_, i) => `LLM${String(i + 1).padStart(2, '0')}`));
     expect(outline.slice(0, written.length).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
