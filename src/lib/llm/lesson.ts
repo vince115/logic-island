@@ -8,6 +8,13 @@ import { chatProblems, chatTokens, cleaned, kindsOf, lookOver, type ChatExplorer
 import { parseNumber } from '@/lib/number-answer';
 import { isSeed } from './prng';
 import { contextFor, distribution, generate, settingsProblems, toyModelProblems, type DecodeSettings, type ToyModel } from './sampling';
+import type { Json } from './schema-check';
+import { candidates, DONE, judge, structuredProblems, switchesOf, written, type ConstrainExplorer, type SchemaExplorer, type StructuredExplorer, type Switches } from './structured';
+import { chunkProblems, chunkRun, type ChunkExplorer, type ChunkSettings } from './chunking';
+import { answerRank, hybridProblems, hybridRun, meanReciprocal, type HybridExplorer, type HybridWay } from './hybrid';
+import { meanRecall, nearestProblems, nearestRun, type NearestExplorer } from './graph-search';
+import { OUTCOMES, ragProblems, ragRun, type RagExplorer } from './retrieval';
+import { runCase, toolProblems, type ToolExplorer } from './tool';
 
 /*
  * LLM-0 (2026-11-22, docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md): the llm-explorer lesson capability. A lesson of
@@ -103,6 +110,28 @@ export type LlmQuery =
   /** Of a prompt cache: the tokens read from it by one request, or the cost of all of them in tokens read without a cache. */
   | { of: 'cache-hit'; explorer: string; order: CacheOrder; turn: number }
   | { of: 'cache-cost'; explorer: string; order: CacheOrder }
+  /** Of one answer and a schema (with the explorer's switches, or these): how many things are wrong, where the first is, and the fields that fit but are not right (a set). */
+  | { of: 'schema-faults' | 'schema-first' | 'schema-wrong'; explorer: string; output: string; switches?: Partial<Switches> }
+  /** Of decoding held to a format, after these tokens: the tokens still allowed (a set), and a token's probability once the others are out. */
+  | { of: 'format-allowed'; explorer: string; tokens: string[] }
+  | { of: 'format-share'; explorer: string; tokens: string[]; token: string }
+  /** Of a tool call: the parameters refused (a set of paths), and a value of what the tool gave back. */
+  | { of: 'tool-refused'; explorer: string; case: string }
+  | { of: 'tool-result'; explorer: string; case: string; field: string }
+  /** Of a question and the k passages looked up for it: their titles in order, where the one with the answer stands among all, a passage's score, and what became of the answer (its name). */
+  | { of: 'rag-passages' | 'rag-outcome'; explorer: string; question: string; k: number }
+  | { of: 'rag-rank'; explorer: string; question: string }
+  | { of: 'rag-score'; explorer: string; question: string; passage: string }
+  /** Of a walk over the graph of neighbours: the distances worked out, the recall, the points found in order; or the mean of the first two over all the queries. */
+  | { of: 'walk-count' | 'walk-recall'; explorer: string; width: number; /** Without it, the mean. */ query?: string }
+  | { of: 'walk-found'; explorer: string; width: number; query: string }
+  /** Of a document cut one way: how many chunks, where the first with the whole answer stands (0: the answer was cut in two), the characters sent, the best score. */
+  | { of: 'chunk-count' | 'chunk-rank' | 'chunk-sent' | 'chunk-best'; explorer: string; question: string; settings: ChunkSettings }
+  /** Of passages ranked one way: where the one with the answer stands (0: not found), the titles of the first `k`, a passage's score, or the mean over the questions of 1 / the answer's rank. */
+  | { of: 'hybrid-rank'; explorer: string; question: string; way: HybridWay; rewritten?: boolean }
+  | { of: 'hybrid-top'; explorer: string; question: string; way: HybridWay; k: number; rewritten?: boolean }
+  | { of: 'hybrid-score'; explorer: string; question: string; way: HybridWay; passage: string; rewritten?: boolean }
+  | { of: 'hybrid-mean'; explorer: string; way: HybridWay; rewritten?: boolean }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -137,9 +166,15 @@ export interface LlmLessonContent {
   calls?: ServiceExplorer[];
   evals?: EvalExplorer[];
   contexts?: ContextExplorer[];
+  structured?: StructuredExplorer[];
+  tools?: ToolExplorer[];
+  passages?: RagExplorer[];
+  graphs?: NearestExplorer[];
+  chunkings?: ChunkExplorer[];
+  hybrids?: HybridExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -264,6 +299,51 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
       const r = runs[q.turn - 1]; if (!r) throw new Error(`no request ${q.turn}`);
       return num(r.hit);
     }
+    case 'schema-faults': case 'schema-first': case 'schema-wrong': {
+      const x = byId(c.structured?.filter((e): e is SchemaExplorer => e.view === 'schema'), q.explorer, 'schema'), v = judge(x, q.output, { ...switchesOf(x), ...q.switches });
+      if (!v.json) throw new Error(`output ${q.output} is not JSON, so no schema is asked`);
+      if (q.of === 'schema-faults') return num(v.faults.length);
+      if (q.of === 'schema-wrong') { if (!v.fits) throw new Error(`output ${q.output} is not by the schema`); return { type: 'list', items: v.wrong, ordered: false, separator: 'space' }; }
+      if (!v.faults.length) throw new Error(`output ${q.output} has no fault`);
+      return { type: 'text', value: v.faults[0].path };
+    }
+    case 'format-allowed': case 'format-share': {
+      const x = byId(c.structured?.filter((e): e is ConstrainExplorer => e.view === 'constrain'), q.explorer, 'format'), { state } = written(x, q.tokens);
+      if (state === undefined || state === DONE) throw new Error('nothing comes next');
+      const list = candidates(x, state);
+      if (q.of === 'format-allowed') return { type: 'list', items: list.filter(k => k.allowed).map(k => k.token), ordered: false, separator: 'bar' };
+      const k = list.find(k => k.token === q.token); if (!k) throw new Error(`${q.token} is not a candidate`);
+      return num(k.after);
+    }
+    case 'tool-refused': case 'tool-result': {
+      const r = runCase(byId(c.tools, q.explorer, 'tool'), q.case);
+      if (q.of === 'tool-refused') { if (r.refused?.why !== 'schema') throw new Error(`case ${q.case} is not refused by the schema`); return { type: 'list', items: [...new Set(r.refused.faults.map(f => f.path))], ordered: false, separator: 'space' }; }
+      const content = r.result.content as { [name: string]: Json }, value = Object.hasOwn(content, q.field) ? content[q.field] : undefined;
+      if (typeof value === 'number') return num(value); if (typeof value === 'string') return { type: 'text', value };
+      throw new Error(`the result of ${q.case} has no number or text ${q.field}`);
+    }
+    case 'rag-passages': case 'rag-outcome': case 'rag-rank': case 'rag-score': {
+      const x = byId(c.passages, q.explorer, 'passages'), r = ragRun(x, q.question, 'k' in q ? q.k : x.k);
+      if (q.of === 'rag-outcome') return { type: 'text', value: OUTCOMES[r.outcome].label };
+      if (q.of === 'rag-passages') return { type: 'list', items: r.hits.map(h => h.passage.title), ordered: true, separator: 'bar' };
+      if (q.of === 'rag-rank') { if (r.evidenceRank === undefined) throw new Error(`no passage has the answer of ${q.question}`); return num(r.evidenceRank); }
+      const { passage } = q as Extract<LlmQuery, { of: 'rag-score' }>, h = r.all.find(h => h.passage.id === passage); if (!h) throw new Error(`no passage ${passage}`);
+      return num(h.score);
+    }
+    case 'walk-count': case 'walk-recall': case 'walk-found': {
+      const x = byId(c.graphs, q.explorer, 'graph');
+      if (q.of === 'walk-found') return { type: 'list', items: nearestRun(x, q.query, q.width).found.map(f => f.id), ordered: true, separator: 'space' };
+      const r = q.query === undefined ? meanRecall(x, q.width) : nearestRun(x, q.query, q.width);
+      return num(q.of === 'walk-count' ? r.count : r.recall);
+    }
+    case 'chunk-count': case 'chunk-rank': case 'chunk-sent': case 'chunk-best': {
+      const x = byId(c.chunkings, q.explorer, 'document'), s = q.settings; if (!x.ways.includes(s.way) || !x.sizes.includes(s.size) || !x.overlaps.includes(s.overlap)) throw new Error(`the explorer cannot be set to ${s.way} ${s.size}/${s.overlap}`);
+      const r = chunkRun(x, q.question, s); return num(q.of === 'chunk-count' ? r.chunks.length : q.of === 'chunk-rank' ? r.rank ?? 0 : q.of === 'chunk-sent' ? r.sent : r.all[0].score);
+    }
+    case 'hybrid-rank': return num(answerRank(byId(c.hybrids, q.explorer, 'hybrid search'), q.question, q.way, q.rewritten));
+    case 'hybrid-top': return { type: 'list', items: hybridRun(byId(c.hybrids, q.explorer, 'hybrid search'), q.question, !!q.rewritten).order(q.way).slice(0, q.k).map(r => r.passage.title), ordered: true, separator: 'bar' };
+    case 'hybrid-score': { const r = hybridRun(byId(c.hybrids, q.explorer, 'hybrid search'), q.question, !!q.rewritten).rows.find(r => r.passage.id === q.passage); if (!r) throw new Error(`no passage ${q.passage}`); const s = r[q.way]; if (s === undefined) throw new Error(`the reranker does not see ${q.passage}`); return num(s); }
+    case 'hybrid-mean': return num(meanReciprocal(byId(c.hybrids, q.explorer, 'hybrid search'), q.way, q.rewritten));
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
       if (q.of === 'norm') return num(norm(findVector(space, q.item).vector));
@@ -304,24 +384,28 @@ export function matchesValue(value: LlmValue, text: string, tolerance = 0): bool
 export type LlmShape = { type: 'number' } | { type: 'text'; token?: boolean } | { type: 'list'; ordered: boolean; separator: 'space' | 'bar' };
 export function shapeOf(q: LlmQuery): LlmShape {
   switch (q.of) {
-    case 'tokens': case 'generate': return { type: 'list', ordered: true, separator: 'bar' };
-    case 'kept': return { type: 'list', ordered: false, separator: 'bar' };
-    case 'token-ids': return { type: 'list', ordered: true, separator: 'space' };
-    case 'version-lost': case 'context-kept': case 'context-facts': return { type: 'list', ordered: false, separator: 'space' };
+    case 'tokens': case 'generate': case 'rag-passages': case 'hybrid-top': return { type: 'list', ordered: true, separator: 'bar' };
+    case 'kept': case 'format-allowed': return { type: 'list', ordered: false, separator: 'bar' };
+    case 'token-ids': case 'walk-found': return { type: 'list', ordered: true, separator: 'space' };
+    case 'version-lost': case 'context-kept': case 'context-facts': case 'schema-wrong': case 'tool-refused': return { type: 'list', ordered: false, separator: 'space' };
     case 'nearest': return (q.k ?? 1) > 1 ? { type: 'list', ordered: true, separator: 'bar' } : { type: 'text' };
     case 'trained-merge': case 'greedy': return { type: 'text', token: true };
-    case 'decode': case 'beam-best': case 'repeat-text': case 'repeat-stop': case 'call-stop': return { type: 'text' };
+    case 'decode': case 'beam-best': case 'repeat-text': case 'repeat-stop': case 'call-stop': case 'schema-first': case 'rag-outcome': return { type: 'text' };
+    // What a tool gave back may be a number, too: the written answer says which.
+    case 'tool-result': return { type: 'text' };
     case 'token-count': case 'byte-count': case 'merge-steps': case 'cost': case 'cross-entropy': case 'perplexity': case 'probability':
     case 'beam-probability': case 'beam-asked': case 'repeat-probability': case 'chat-tokens': case 'chat-marks': case 'chat-scored':
     case 'rows-repeated': case 'rows-empty': case 'rows-left': case 'kind-share': case 'call-input': case 'call-output': case 'call-cost':
     case 'retry-attempts': case 'retry-waited': case 'retry-total': case 'version-passed': case 'version-better': case 'version-worse':
-    case 'context-input': case 'context-total': case 'context-over': case 'cache-hit': case 'cache-cost':
+    case 'context-input': case 'context-total': case 'context-over': case 'cache-hit': case 'cache-cost': case 'schema-faults': case 'format-share':
+    case 'rag-rank': case 'rag-score': case 'walk-count': case 'walk-recall':
+    case 'chunk-count': case 'chunk-rank': case 'chunk-sent': case 'chunk-best': case 'hybrid-rank': case 'hybrid-score': case 'hybrid-mean':
     case 'cosine': case 'dot': case 'norm': case 'projection': return { type: 'number' };
   }
 }
 
 /** The lists whose items are tokens, with the ways a token is written (␣, ↵). */
-export const TOKEN_LISTS: readonly LlmQuery['of'][] = ['tokens', 'token-ids', 'generate', 'kept'];
+export const TOKEN_LISTS: readonly LlmQuery['of'][] = ['tokens', 'token-ids', 'generate', 'kept', 'format-allowed'];
 
 /** A blank's written answer as a value (a list parsed the way the learner's is). */
 function writtenValue(blank: LlmBlank): LlmValue {
@@ -431,6 +515,12 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const x of c.calls ?? []) problems.push(...serviceProblems(x).map(p => `call ${x.id}: ${p}`));
   for (const x of c.evals ?? []) problems.push(...evalProblems(x).map(p => `versions ${x.id}: ${p}`));
   for (const x of c.contexts ?? []) problems.push(...contextProblems(x).map(p => `context ${x.id}: ${p}`));
+  for (const x of c.structured ?? []) problems.push(...structuredProblems(x).map(p => `structured ${x.id}: ${p}`));
+  for (const x of c.tools ?? []) problems.push(...toolProblems(x).map(p => `tool ${x.id}: ${p}`));
+  for (const x of c.passages ?? []) problems.push(...ragProblems(x).map(p => `passages ${x.id}: ${p}`));
+  for (const x of c.graphs ?? []) problems.push(...nearestProblems(x).map(p => `graph ${x.id}: ${p}`));
+  for (const x of c.chunkings ?? []) problems.push(...chunkProblems(x).map(p => `document ${x.id}: ${p}`));
+  for (const x of c.hybrids ?? []) problems.push(...hybridProblems(x).map(p => `hybrid search ${x.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {

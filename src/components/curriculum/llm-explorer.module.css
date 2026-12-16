@@ -32,7 +32,8 @@
   gap: 6px;
   margin: 8px 0;
 }
-.presets button {
+.presets button,
+.pick {
   max-width: 100%;
   min-height: 36px;
   padding: 0 10px;
@@ -282,6 +283,21 @@
 .words th {
   white-space: nowrap;
 }
+/* Passages and sentences wrap, also as the heading of a row; a number or a short word beside them stays whole. */
+.sentences tbody th {
+  min-width: 9em;
+}
+.sentences thead th,
+.sentences td:not(:last-child) {
+  white-space: nowrap;
+}
+/* A chunk as it was cut, its line breaks too. */
+.cut {
+  white-space: pre-wrap;
+}
+.sentences td:last-child {
+  min-width: 6em;
+}
 .called,
 .waited {
   position: absolute;
@@ -335,6 +351,14 @@
   font-size: var(--text-xs);
 }
 
+/* The graph of neighbours (LLM15): a link that was walked stands out. */
+.edge {
+  stroke: var(--border);
+}
+.edge[data-walked] {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
 /* Embedding scatter plot. */
 .scatter {
   display: block;
@@ -370,6 +394,9 @@ g[data-role='query'] .point {
 }
 .pointLabel {
   fill: var(--text);
+  stroke: var(--panel);
+  stroke-width: 3;
+  paint-order: stroke;
   font-size: 11px;
 }
 
