@@ -214,7 +214,7 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   await expect(ai.getByRole('heading', { level: 2, name: /^大型語言模型島/ })).toBeVisible();
   await expect(ai.getByRole('heading', { level: 2, name: /^生成式 AI 島/ })).toBeVisible();
   await expect(ai.getByRole('heading', { level: 2, name: /^AI 基礎島/ })).toBeVisible();
-  await expect(ai.locator('details a')).toHaveCount(0);
+  await expect(ai.locator('article details a')).toHaveCount(0);
   const tree = page.locator('#site-sidebar').getByRole('navigation', { name: '學習群島目錄' });
   await tree.getByRole('button', { name: /^AI 人工智慧群島/ }).click();
   await tree.getByRole('button', { name: /^生成式 AI 與大型語言模型/ }).click();
