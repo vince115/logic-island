@@ -390,6 +390,20 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
+### CLD-6（三）：CLD15 綜合專題（批次 144，455 → 456），SYS 區 89／89
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`cld/6c-capstone`，worktree `dsy`，接在 E44（#295）之後。課數 **＋1**：雲端基礎設施島 15／15，系統與雲端工程群島 89／89。
+- 批次編號 144：141–143 預定給 LLM04–LLM09。
+- 共用檔案：`database-lesson.tsx`（只改練習的順序：同一頁有終端機練習時，選復原方案的題目排在後面；目前只有 CLD15 兩種都有，其他課的順序不變）、`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`，以及 `recovery-plans.spec.ts`（改成以模擬器的答案為準，CLD14 與 CLD15 共用）、`navigation.spec.ts`、`world.test.ts`、`region-overview.test.ts`（這座島與這一區改成全部開放）。引擎沒有改。
+- 下一步：SYS 區結案驗收（正式站上線之後）→ REDUCED-MOTION。
+
+### ANSWER-BOXES：手機上練習表格的答案格（+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數不變。
+- 共用檔案：`devops-explorer.module.css`（加一條規則）。新檔 `e2e/answer-boxes.spec.ts`。
+- 新的 DevOps 課若有表格練習，這個測試會自動檢查；標題仍以短為好。
+
 ### OPS-5：OPS08 自動擴展與負載管理（批次 140，454 → 455）
 
 - 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 8／20。

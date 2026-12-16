@@ -1,13 +1,13 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
-import { cheapestPlans } from '@/lib/ops/sim';
+import { cheapestPlans, type RecoveryTarget } from '@/lib/ops/sim';
 import { expectedOpsAnswer, NO_PLAN, opsFields, type OpsAnswer } from '@/lib/ops/check';
 import type { OpsExercise } from '@/content/curriculum/schema';
 import { focusReady, isSiteConsoleError, isSitePageError, trackNavigation } from './browser-input';
 import { enlargeText } from './large-text';
 
 /*
- * CLD-6: the recovery lesson (CLD14) as a learner uses it, by keyboard: the steps around a restore, the comparison of
+ * CLD-6: the recovery lessons (CLD14, the last stage of CLD15) as a learner uses them, by keyboard: the steps around a restore, the comparison of
  * plans and the choice of one. The answers are the simulator's (src/lib/ops), never written here.
  */
 const test = base.extend<{ consoleGuard: void }>({
@@ -35,7 +35,7 @@ async function enter(box: Locator, e: OpsExercise, answer: OpsAnswer) {
   for (const [k, v] of Object.entries(answer)) { await focusReady(box.getByLabel(opsFields(e)[k])); await box.page().keyboard.type(String(v)); }
 }
 
-test('至少一堂課有復原方案的比較', () => { expect(recovery.map(l => l.lessonId)).toContain('CLD14'); });
+test('至少一堂課有復原方案的比較', () => { expect(recovery.map(l => l.lessonId)).toEqual(expect.arrayContaining(['CLD14', 'CLD15'])); });
 
 for (const lesson of recovery) {
   test(`${lesson.lessonId}：只用鍵盤做每一題；每一個常見錯誤都不通過，清除後模擬器的答案通過`, async ({ page }) => {
@@ -63,16 +63,24 @@ for (const lesson of recovery) {
   test(`${lesson.lessonId}：比較表跟著目標與故障改變，重設回到一開始`, async ({ page }) => {
     await page.goto(`/curriculum/${lesson.slug}`);
     for (const e of opsOf(lesson.lessonId).plans!) {
-      const box = page.locator('main div', { has: page.getByRole('heading', { name: e.title, exact: true }) }).last(), status = box.getByRole('status'), first = cheapestPlans(e.options, e.target)[0];
-      await expect(status).toContainText(first.name);
+      const box = page.locator('main div', { has: page.getByRole('heading', { name: e.title, exact: true }) }).last(), status = box.getByRole('status');
+      /** What the comparer must say for these targets, by the simulator: the cheapest plan, or that none meets them (CLD15 starts there). */
+      const says = (target: RecoveryTarget) => cheapestPlans(e.options, target)[0]?.name ?? '沒有方案達標', first = says(e.target);
+      await expect(status).toContainText(first);
       const strict = Math.min(...e.rtos);
       await box.getByLabel('RTO：最慢恢復').selectOption(String(strict));
-      const now = cheapestPlans(e.options, { ...e.target, rto: strict });
-      await expect(status).toContainText(now[0]?.name ?? '沒有方案達標');
+      await expect(status).toContainText(says({ ...e.target, rto: strict }));
+      // Each press of a box turns that failure on or off.
+      const toggled = (['delete', 'account'] as const).reduce<RecoveryTarget['against']>((on, f) => on.includes(f) ? on.filter(x => x !== f) : [...on, f], e.target.against);
       for (const f of ['資料被誤刪', '帳號被入侵，備份也被刪除']) await press(box.getByRole('checkbox', { name: f }), 'Space');
-      await expect(status).toContainText(cheapestPlans(e.options, { ...e.target, rto: strict, against: [...e.target.against, 'delete', 'account'] })[0]?.name ?? '沒有方案達標');
+      await expect(status).toContainText(says({ ...e.target, rto: strict, against: toggled }));
+      // With the loosest targets a plan is found, and its price is on the page.
       await press(box.getByRole('button', { name: '重設' }), 'Enter');
-      await expect(status).toContainText(first.name);
+      const loose = { ...e.target, rpo: Math.max(...e.rpos), rto: Math.max(...e.rtos) }, [best] = cheapestPlans(e.options, loose);
+      await box.getByLabel('RPO：最多遺失').selectOption(String(loose.rpo)); await box.getByLabel('RTO：最慢恢復').selectOption(String(loose.rto));
+      await expect(status).toContainText(best.name); await expect(status).toContainText(best.monthly.toLocaleString('en-US'));
+      await press(box.getByRole('button', { name: '重設' }), 'Enter');
+      await expect(status).toContainText(first);
     }
   });
 

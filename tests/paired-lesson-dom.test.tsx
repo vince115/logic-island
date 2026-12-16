@@ -105,3 +105,12 @@ describe('every other lesson is as it was', () => {
     expect(toc(container).at(-1)).toEqual(['#exercises', '練習']);
   });
 });
+
+describe('a lesson with the terminal and the choice of a recovery plan (CLD15)', () => {
+  it('asks for the plan after the terminal exercises: it is the second half of the last stage', () => {
+    const { container } = page(curriculum.lessons.find(l => l.lessonId === 'CLD15')!, curriculum.contents.CLD15!);
+    const list = titles(container.querySelector('#exercises')!);
+    expect(list).toHaveLength(7);
+    expect(list.slice(-2).map(x => x!.match(/第六關（[上下]）/)?.[0])).toEqual(['第六關（上）', '第六關（下）']);
+  });
+});

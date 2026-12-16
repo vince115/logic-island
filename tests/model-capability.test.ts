@@ -7,7 +7,7 @@ import planning from '@/content/world/planning-data.json';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { SA06 } from '@/content/curriculum/content/SA06';
 import { modelContent, modelLesson, modelMeta } from './support/model-fixture';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { problemsWith, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * MD1 (SA-0b; docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md §4, §7, "MD1 實作紀錄"): the model-diagram capability's
@@ -21,7 +21,7 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  */
 const meta = modelMeta();
 
-validateTerminalLessonsFirst();
+validateOwnLessons(curriculum.lessons.filter(l => l.capabilities.includes('model-diagram')));
 
 describe('registration: the model-diagram capability and its activity', () => {
   it('registers model-diagram with uml-designer (MD1) and process-model (MD2)', () => {
@@ -123,7 +123,7 @@ describe('the synthetic SA06 lesson (tests/support/model-fixture.ts)', () => {
     expect(validateContent(meta, modelLesson(), curriculum.visualizations)).toEqual([]);
     expect(publishProblems(meta, modelLesson())).toEqual([]);
     // SA-2a: in place of the published SA06, the curriculum would have no problem at all.
-    expect(validateCurriculum({ ...curriculum, lessons: curriculum.lessons.map(l => l.lessonId === 'SA06' ? meta : l), contents: { ...curriculum.contents, SA06: modelLesson() } })).toEqual([]);
+    expect(problemsWith({ lessons: curriculum.lessons.map(l => l.lessonId === 'SA06' ? meta : l), contents: { SA06: modelLesson() } })).toEqual([]);
     // SA-2a: what is registered is the lesson's own content (content/SA06.ts), once, never the fixture.
     expect(curriculum.lessons.filter(l => l.lessonId === 'SA06')).toHaveLength(1);
     expect(curriculum.contents.SA06).toBe(SA06);
@@ -132,7 +132,7 @@ describe('the synthetic SA06 lesson (tests/support/model-fixture.ts)', () => {
 });
 
 describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-2c), SA10 and SA11 (SA-3), SA12–SA15 (SA-4), SA20 (SA-6), MIS04 and MIS08 (MIS-BPMN), DSY11 (DSY-4), UX02 (UX-1), UX10 and UX12 (UX-3) and UX15 (UX-4) on model-diagram, every other as before', () => {
-  it('only SA06–SA15, SA20, MIS04, MIS08, UX02, UX10, UX12, UX15 and DSY11 declare model-diagram and have models; SA06, SA08–SA13 and SA15 name uml-designer, SA07 and DSY11 process-model, SA14, MIS04, MIS08, UX02, UX10 and UX12 keep case-analysis, SA20 and UX15 are challenge-stages; both activities are implemented; the curriculum is valid', () => {
+  it('only SA06–SA15, SA20, MIS04, MIS08, UX02, UX10, UX12, UX15 and DSY11 declare model-diagram and have models; SA06, SA08–SA13 and SA15 name uml-designer, SA07 and DSY11 process-model, SA14, MIS04, MIS08, UX02, UX10 and UX12 keep case-analysis, SA20 and UX15 are challenge-stages; both activities are implemented', () => {
     for (const l of curriculum.lessons) {
       const uml = ['SA06', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA15'].includes(l.lessonId), sa07 = l.lessonId === 'SA07', mis = ['MIS04', 'MIS08', 'SA14'].includes(l.lessonId), dsy11 = l.lessonId === 'DSY11', ux = ['UX02', 'UX10', 'UX12'].includes(l.lessonId), capstone = ['SA20', 'UX15'].includes(l.lessonId);
       expect(l.capabilities.includes('model-diagram'), l.lessonId).toBe(uml || sa07 || mis || dsy11 || ux || capstone);
@@ -202,6 +202,5 @@ describe('every published lesson: SA06 (SA-2a), SA07 (SA-2b), SA08 and SA09 (SA-
     // case-analysis; UX-3 published the last two, so no lesson there names it any more.
     expect(getActivity('process-model')).toMatchObject({ availability: 'implemented', version: '1.0.0', subjects: ['systems-analysis', 'design-systems'] });
     expect(getActivity('process-model')?.accessibility.textAlternative).toContain('BPMN 的池、泳道');
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

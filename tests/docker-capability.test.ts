@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
 import { dockerFromBlueprint, serverFromBlueprint, terminalFromBlueprint } from '@/content/curriculum/lessons';
-import { ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
 import planning from '@/content/world/planning-data.json';
 import type { TerminalLessonContent } from '@/lib/terminal/lesson';
 import { cleanupExercise, dockLab, publishExercise } from './support/docker-fixture';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { onIslands, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * DKR-0 (docs/curriculum/DKR0_CONTAINER_CAPABILITY.md): the docker-containers island prepared for authoring on the existing
@@ -44,7 +44,7 @@ const content = (): LessonContent => ({
   terminal: terminal(),
 });
 
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('docker-containers'));
 
 describe('dockerFromBlueprint', () => {
   it('maps the five blueprint activities onto the terminal capability (no new capability or activity)', () => {
@@ -110,8 +110,5 @@ describe('the docker-containers island: prepared in DKR-0, published from DKR-1'
     }
     // Its lessons open on their own; its 3D landscape stays the planned one (IslandConfig.mapState, set by hand).
     expect(getIsland('docker-containers')).toMatchObject({ status: written.length < 15 ? 'available' : 'complete', mapState: 'planned' });
-  });
-  it('leaves the curriculum valid', () => {
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

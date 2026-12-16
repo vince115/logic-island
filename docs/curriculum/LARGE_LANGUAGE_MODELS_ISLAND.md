@@ -20,6 +20,6 @@
 
 ## 後續批次
 
-LLM04（用 Transformer 做語言模型）需要深度學習島的 DL18，深度學習島又需要機器學習島（教學方式待決定），所以本島暫停在 LLM03。生成式 AI 島的 GEN01 使用同一個能力，另成一批。
+LLM04（用 Transformer 做語言模型）的先修 DL18 已發布。LLM04–LLM09 分三批製作，規格見 [LLM0 §15](LLM0_LANGUAGE_MODEL_CAPABILITY.md)（已核准）。
 
 課程狀態與 3D 地景分離：大型語言模型島的 `mapState` 仍是 `'planned'`。

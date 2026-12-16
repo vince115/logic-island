@@ -40,7 +40,7 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
     expect(row('CLD12')).toEqual(['case-analysis', ['case-analysis'], ['CA1', 'CA2', 'CA9']]);
     expect(row('CLD13')).toEqual(['kpi-dashboard', ['case-analysis'], ['CA1', 'CA7', 'CA8', 'CA9']]);
     expect(row('CLD14')).toEqual(['architecture-diagram', ['architecture-diagram'], ['RTO']]);
-    expect(row('CLD15')).toEqual(['challenge-stages', ['terminal', 'visualization'], ['E41', 'E42', 'E43', 'E44']]);
+    expect(row('CLD15')).toEqual(['challenge-stages', ['terminal', 'architecture-diagram', 'visualization'], ['E41', 'E42', 'E43', 'E44', 'RTO']]);
     // Every case-analysis stage a row names is built (CA5 is not; CA6 and CA10 are not used).
     for (const id of ids) for (const st of CLD_SHAPES[id].stages.filter(x => x.startsWith('CA'))) expect(CASE_STAGES_BUILT, `${id} ${st}`).toContain(st);
   });
@@ -70,33 +70,28 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
   });
 });
 
-describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05), CLD-3a (CLD06–CLD07), CLD-3b (CLD08), CLD-4 (CLD09–CLD10), CLD-5 (CLD11–CLD13) and CLD-6 (CLD14)', () => {
-  it('is a curriculum island between network-servers and devops-cicd with CLD01–CLD14 written in id order and in their units; the rest stay planned outlines without a page', () => {
+describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05), CLD-3a (CLD06–CLD07), CLD-3b (CLD08), CLD-4 (CLD09–CLD10), CLD-5 (CLD11–CLD13) and CLD-6 (CLD14–CLD15)', () => {
+  it('is a curriculum island between network-servers and devops-cicd with all of CLD01–CLD15 written in id order and in their units', () => {
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.indexOf('cloud-infrastructure')).toBe(ISLAND_IDS.indexOf('network-servers') + 1);
     expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('cloud-infrastructure') + 1);
     expect(ISLAND_PREFIX['cloud-infrastructure']).toBe('CLD');
     const written = lessons.filter(l => l.islandId === 'cloud-infrastructure');
-    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05', 'CLD06', 'CLD07', 'CLD08', 'CLD09', 'CLD10', 'CLD11', 'CLD12', 'CLD13', 'CLD14']);
-    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }, { title: '儲存與資料庫', lessonIds: ['CLD06', 'CLD07'] }, { title: '供應商的服務對照', lessonIds: ['CLD08'] }, { title: '基礎設施即程式碼', lessonIds: ['CLD09', 'CLD10', 'CLD11'] }, { title: '安全與成本', lessonIds: ['CLD12', 'CLD13'] }, { title: '災難復原', lessonIds: ['CLD14'] }]);
+    expect(written.map(l => l.lessonId)).toEqual(['CLD01', 'CLD02', 'CLD03', 'CLD04', 'CLD05', 'CLD06', 'CLD07', 'CLD08', 'CLD09', 'CLD10', 'CLD11', 'CLD12', 'CLD13', 'CLD14', 'CLD15']);
+    expect(UNITS['cloud-infrastructure']).toMatchObject([{ title: '雲端的基本概念', lessonIds: ['CLD01', 'CLD02'] }, { title: '運算、網路與身分', lessonIds: ['CLD03', 'CLD04', 'CLD05'] }, { title: '儲存與資料庫', lessonIds: ['CLD06', 'CLD07'] }, { title: '供應商的服務對照', lessonIds: ['CLD08'] }, { title: '基礎設施即程式碼', lessonIds: ['CLD09', 'CLD10', 'CLD11'] }, { title: '安全與成本', lessonIds: ['CLD12', 'CLD13'] }, { title: '災難復原', lessonIds: ['CLD14'] }, { title: '綜合專題', lessonIds: ['CLD15'] }]);
     expect(UNITS['cloud-infrastructure'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     for (const l of written) {
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
       expect([l.capabilities, l.activity], l.lessonId).toEqual([CLD_SHAPES[l.lessonId].capabilities, CLD_SHAPES[l.lessonId].activity]);
-      // Each declared capability has its content, and there is no other (CLD07 has the simulations and a firewall task, CLD14 the simulations only).
-      const c = curriculum.contents[l.lessonId]!, has = { 'case-analysis': !!c.cases, terminal: !!c.terminal, 'architecture-diagram': !!c.ops, 'network-protocol': !!c.network };
+      // Each declared capability has its content, and there is no other (CLD07 has the simulations and a firewall task, CLD14 the simulations only, CLD15 the terminal, the choice of a plan and its six stages).
+      const c = curriculum.contents[l.lessonId]!, has = { 'case-analysis': !!c.cases, terminal: !!c.terminal, 'architecture-diagram': !!c.ops, 'network-protocol': !!c.network, visualization: !!c.visualization };
       expect(Object.entries(has).filter(([, present]) => present).map(([capability]) => capability).sort(), l.lessonId).toEqual([...l.capabilities].sort());
     }
     const planned = lessonsOfIsland('cloud-infrastructure');
     expect(planned.map(l => l.lessonId)).toEqual(ids);
-    expect(planned.slice(0, 14).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
-    for (const l of planned.slice(14)) {
-      expect(l.lessonStatus, l.lessonId).toBe('planned');
-      expect(l.href, l.lessonId).toBeUndefined();
-      expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();
-    }
+    expect(planned.every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
     // Its lessons open on their own; its 3D landscape stays the planned one (IslandConfig.mapState, set by hand).
-    expect(getIsland('cloud-infrastructure')).toMatchObject({ status: 'available', mapState: 'planned' });
+    expect(getIsland('cloud-infrastructure')).toMatchObject({ status: 'complete', mapState: 'planned' });
   });
 
   it('gives a number blank only a unit the learner may type after the number (CASE_UNIT): the reference answer is written with it', () => {
@@ -223,6 +218,78 @@ describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02),
     expect(checkTerminalExercise(x, t.machines, late).results.filter(r => !r.ok).map(r => r.message.split('，但')[1])).toEqual([expect.stringMatching(/^它的歷史裡有 \.terraform\//)]);
     // The same end without the detour is right, also with one pattern for the state and its backup.
     expect(checkTerminalExercise(x, t.machines, [late[3], late[0], 'git add .', late[2], late[4]]).ok).toBe(true);
+  });
+  it('CLD15 (CLD-6): the state of the drill is what Terraform writes for that configuration, so nothing but the account is missing', () => {
+    const t = curriculum.contents.CLD15!.terminal!, at = (id: string) => t.machines.find(m => m.id === id)!, login = 'source ~/state.env';
+    const pull = (id: string, ...commands: string[]) => JSON.parse(replay(at(id), [login, 'cd ~/consign/prod', ...commands, 'terraform state pull']).steps.at(-1)!.output) as Record<string, unknown>;
+    const given = pull('cld15-drill'), written = pull('cld15-envs', 'terraform init', 'terraform apply -auto-approve');
+    expect(given.resources).toHaveLength(17);
+    for (const key of ['version', 'terraform_version', 'outputs', 'resources', 'check_results']) expect(given[key], key).toEqual(written[key]);
+    expect(replay(at('cld15-drill'), [login, "terraform plan | grep -E '^Plan'"]).steps[1].output).toBe('Plan: 17 to add, 0 to change, 0 to destroy.');
+  });
+  it('CLD15 (CLD-6): the folders are valid and formatted, every password says that it is made up, and no host is real', () => {
+    const t = curriculum.contents.CLD15!.terminal!, text = JSON.stringify(t);
+    for (const id of ['cld15-rules', 'cld15-service', 'cld15-review', 'cld15-drill']) {
+      const [, valid, here, modules] = replay(t.machines.find(m => m.id === id)!, ['terraform init > /dev/null', 'terraform validate', 'terraform fmt -check', 'cd ../modules/platform; terraform fmt -check']).steps;
+      expect([valid.output, here.output, modules.output], id).toEqual([expect.stringContaining('Success!'), '', '']);
+    }
+    const given = [...text.matchAll(/(?:PASSWORD=|password\s*=\s*(?:\\+")?)([^\s"\\]+)/gi)].map(m => m[1]);
+    expect(given.length).toBeGreaterThan(3);
+    for (const p of given) expect(p).toMatch(/^(FAKE-|var\.)/);
+    for (const [, host] of text.matchAll(/https?:\/\/([\w.-]+)/g)) expect(host).toMatch(/\.example$/);
+  });
+  it('CLD15 (CLD-6): the costs, the times and the counts that the text quotes are the engine\'s and the comparer\'s', () => {
+    const c = curriculum.contents.CLD15!, t = c.terminal!, text = JSON.stringify([c.sections, t.exercises, c.ops!.exercises]);
+    const total = (id: string, commands: readonly string[]) => replay(t.machines.find(m => m.id === id)!, [...commands, 'egret billing | grep TOTAL']).steps.at(-1)!.output.split(/\s+/).slice(1).map(Number);
+    const review = t.exercises.find(e => e.id === 'cld15-ex-review')!, test = t.exercises.find(e => e.id === 'cld15-ex-environments')!;
+    expect(total('cld15-envs', ['source ~/state.env', 'cd ../prod', 'terraform init', 'terraform apply -auto-approve'])).toEqual([54.16, 39540]);
+    expect(total('cld15-envs', test.solution.slice(0, test.solution.indexOf('cd ../prod')))[1]).toBe(6544);
+    expect(total('cld15-review', review.solution)).toEqual([10.45, 7626]);
+    const big = total('cld15-review', review.solution.filter(x => !x.includes('db-micro-1')))[1]; expect(big).toBe(15656);
+    for (const n of [39540, 6544, 7626, 15656, 39540 + 1900, 39540 + 2600]) expect(text, String(n)).toContain(`${n.toLocaleString('en-US')} 元`);
+    expect(Math.round(10.45 * 220 / 100) * 100).toBe(2300); expect(Math.round(1900 / 39540 * 100)).toBe(5);
+    // Stage 6: the learner sets the targets; what the reference answer says of each plan, and what happens with a shorter RTO.
+    const [p] = c.ops!.plans!, best = (rpo: number, rto: number) => cheapestPlans(p.options, { rpo, rto, against: ['region', 'delete'] }).map(o => `${o.id} ${o.monthly}`);
+    expect([best(60, 240), best(60, 120), best(p.target.rpo, p.target.rto), best(1440, 480), best(60, 480)]).toEqual([['code 1900'], [], [], ['hand 1500'], ['hand 1500']]);
+    expect(p.options.map(o => [o.id, judgePlan(o, p.target).loss, judgePlan(o, p.target).time])).toEqual([['same', 5, 160], ['daily', 1530, 140], ['hand', 25, 310], ['code', 25, 200], ['replica', 1, 90]]);
+    expect([p.rpos.includes(60), p.rtos.includes(240)]).toEqual([true, true]);
+    const [x] = c.ops!.exercises; if (x.task !== 'choose-plan') throw new Error(x.task);
+    expect(cheapestPlans(x.options, x.target).map(o => o.id)).toEqual(['often']);
+    expect(x.options.map(o => [o.id, judgePlan(o, x.target).loss, judgePlan(o, x.target).time])).toEqual([['same', 5, 170], ['code', 25, 225], ['often', 25, 165], ['replica', 1, 90], ['both', 25, 165]]);
+    for (const m of x.mistakes) expect(checkOpsAnswer(x, m.answer).ok, m.why).toBe(false);
+    expect([...x.mistakes.map(m => m.answer.plan), 'often'].sort()).toEqual([...x.options.map(o => o.id), 'none'].sort());
+  });
+  it('CLD15 (CLD-6): other right answers pass; what looks right but is not does not', () => {
+    const t = curriculum.contents.CLD15!.terminal!, find = (id: string) => t.exercises.find(e => e.id === id)!;
+    const wrong = (id: string, commands: readonly string[]) => checkTerminalExercise(find(id), t.machines, commands).results.filter(r => !r.ok).map(r => r.message);
+    const { solution: network } = find('cld15-ex-network'), { solution: rules } = find('cld15-ex-rules'), { solution: service } = find('cld15-ex-service'), { solution: both } = find('cld15-ex-environments'), { solution: drill } = find('cld15-ex-drill');
+    const call = network.find(x => x.startsWith('cat > main.tf'))!;
+    expect(call).toContain('prefix = "10.42"');
+    // The order of the arguments is the learner's, and so is the file that a rule is written in.
+    expect(wrong('cld15-ex-network', network.map(x => x === call ? x.replace(/ {2}env .*\n/, '').replace('}\n', '  env    = "prod"\n}\n') : x))).toEqual([]);
+    expect(wrong('cld15-ex-rules', rules.map(x => x.includes('"db_postgres"') ? x.replace('rules.tf', 'database-rules.tf') : x))).toEqual([]);
+    // A range that covers just the app group's subnets lets in the same hosts today; the statement asks for the group, which the review's batch host shows the reason for.
+    expect(wrong('cld15-ex-rules', rules.map(x => x.includes('"db_postgres"') ? x.replace(/source_group {3}= \S+/, 'cidr           = "10.42.8.0/21"') : x))).toEqual([expect.stringContaining('egret_ingress_rule.db_postgres 的 source_group')]);
+    const range = "sed -i '/\"db_postgres\"/,/^}/ s|cidr .*|cidr           = \"10.43.8.0/21\"|' ../modules/platform/rules.tf";
+    expect(wrong('cld15-ex-review', find('cld15-ex-review').solution.map(x => x.includes('/"db_postgres"/') ? range : x))).toEqual([expect.stringContaining('但 test-batch 也連得到')]);
+    // Applying the draft first and correcting it afterwards ends in the same place; so do prod before test and -reconfigure after a wrong address.
+    const init = service.findIndex(x => x.startsWith('terraform init'));
+    expect(wrong('cld15-ex-service', [service[init], 'terraform apply -auto-approve', ...service.slice(1, init), ...service.slice(init + 1)])).toEqual([]);
+    const cut = both.indexOf('cd ../prod');
+    expect(wrong('cld15-ex-environments', [both[0], ...both.slice(cut, cut + 4), 'cd ../test', ...both.slice(1, cut)])).toEqual([]);
+    const copied = ['cp ../prod/backend.tf .', both.find(x => x.startsWith('cat > main.tf'))!, 'terraform init', 'sed -i s/prod/test/ backend.tf'];
+    expect(wrong('cld15-ex-environments', [both[0], both[1], ...copied, 'terraform init -reconfigure', 'terraform apply -auto-approve', ...both.slice(cut)])).toEqual([]);
+    // What the text says of the two ways out: -migrate-state brings prod's state along, -reconfigure does not.
+    const live = [both[0], 'cd ../prod', 'terraform init', 'terraform apply -auto-approve', 'cd ../test', both[1], ...copied], plan = "terraform plan | grep -E '^Plan'";
+    const after = (way: string) => replay(t.machines.find(m => m.id === 'cld15-envs')!, [...live, 'terraform init', way, plan]).steps;
+    expect(after('terraform init').at(-2)!.output).toContain('Backend configuration changed');
+    expect([after('echo yes | terraform init -migrate-state').at(-1)!.output, after('terraform init -reconfigure').at(-1)!.output]).toEqual(['Plan: 17 to add, 0 to change, 17 to destroy.', 'Plan: 17 to add, 0 to change, 0 to destroy.']);
+    // Every check of the review is needed: leaving one of Kai's changes as it was fails.
+    const review = find('cld15-ex-review').solution, fixes = review.filter(x => x.startsWith('sed -i'));
+    expect(fixes).toHaveLength(6);
+    for (const fix of fixes) expect(wrong('cld15-ex-review', review.filter(x => x !== fix)), fix).not.toEqual([]);
+    // The answer alone, without rebuilding, is not enough.
+    expect(wrong('cld15-ex-drill', drill.filter(x => !x.startsWith('terraform')))).not.toEqual([]);
   });
   it('CLD11 (CLD-5): a folder that was applied before has a state that matches its account, on the laptop or on the server', () => {
     const plans: Record<string, string> = {};

@@ -12,7 +12,7 @@ import { REGION_IDS } from '@/content/world/types';
 import { DESIGN_MODES, isPanel } from '@/lib/webcode/controls';
 import { campus, defects, exercises as caseExercises } from './support/case-fixture';
 import { hierarchyExample, hierarchyExercise } from './support/webcode-design-fixture';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { onIslands, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * UI-0c (docs/curriculum/UI0_DESIGN_LAB_CAPABILITY.md §2, §6.2a, "UI-0c 實作紀錄"): the ui-design island (UI 設計島)
@@ -97,7 +97,7 @@ const pairedLesson = (): LessonContent => {
 };
 
 // This file validates the whole curriculum: replay each terminal lesson once first (see the helper).
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('ui-design'));
 
 /** One lesson of the curriculum, patched, validated on its own with its own content: only its problems. */
 const one = (id: string, patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: curriculum.lessons.filter(l => l.lessonId === id).map(l => ({ ...l, ...patch })),
@@ -450,7 +450,7 @@ describe('the ui-design island: prepared in UI-0c, published from UI-1', () => {
       expect(!!curriculum.contents[id]!.cases?.exercises.length, id).toBe(curriculum.lessons.find(l => l.lessonId === id)!.capabilities.includes('case-analysis'));
     }
   });
-  it('changes no other lesson: web-code pairs with case-analysis on UI01–UI03, UI10, UI11, UI14 and UI15 (and, since IXD-1a, IXD-1b, IXD-2, IXD-3 and IXD-4, IXD01–IXD14) only, visual-hierarchy is UI02 and UI03, the other case-analysis and web-code lessons are the same, and the curriculum is valid', () => {
+  it('changes no other lesson: web-code pairs with case-analysis on UI01–UI03, UI10, UI11, UI14 and UI15 (and, since IXD-1a, IXD-1b, IXD-2, IXD-3 and IXD-4, IXD01–IXD14) only, visual-hierarchy is UI02 and UI03, the other case-analysis and web-code lessons are the same', () => {
     // UI-3: + UI10 (case-analysis with its † web-code page) and UI11 (web-code with its † case exercises). UI-4: + UI14 (its † case exercise).
     // UI-5: + UI15 (the capstone's † case exercises). IXD-1a: + IXD01–IXD03 on the interaction-design island, the same
     // pairing with both capabilities each lesson's own (tests/ixd-capability.test.ts). IXD-1b: + IXD04–IXD05. IXD-2: + IXD06–IXD10. IXD-3: + IXD11–IXD13. IXD-4: + IXD14. DSY-1: + DSY01–DSY03. DSY-2: + DSY04–DSY06. DSY-3: + DSY07, DSY08 and DSY10 (DSY09 has no page). DSY-4: + DSY12 (DSY11 has no page). UX-4: + UX13 (case-analysis first, as IXD08).
@@ -466,6 +466,5 @@ describe('the ui-design island: prepared in UI-0c, published from UI-1', () => {
       const web = curriculum.contents[l.lessonId]!.webCode!;
       expect([web.modes, web.exercises.some(x => x.design), web.examples.some(e => e.design)], l.lessonId).toEqual([undefined, false, false]);
     }
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

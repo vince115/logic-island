@@ -1,11 +1,11 @@
 import planning from '../src/content/world/planning-data.json';
 import { afterAll, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { curriculum, lessons } from '../src/content/curriculum';
 import { UNITS } from '../src/content/curriculum/units';
 import { CICD_SHAPES, DL_PROGRAMS_ONLY, DL_SHAPES, DSY_SHAPES, GEN_SHAPES, IXD_SHAPES, KUB_SHAPES, MIS_SHAPES, ML_SHAPES, SA_SHAPES, UI_SHAPES, UX_SHAPES } from '../src/content/curriculum/lessons';
 import { DATABASE_VISUALIZATIONS, branchTaken, hasCapability, validateContent, validateCurriculum, type Curriculum, type LessonId, type LessonMeta, type VisualizationConfig } from '../src/content/curriculum/schema';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { validateEach } from './support/validate-lessons';
 
 // Phase E.1: the 60-lesson curriculum and the rules every lesson keeps (src/content/curriculum/schema.ts).
 // A copy for tests that change some lessons: only the lessons named are new objects, the rest are the originals, whose checks
@@ -94,7 +94,25 @@ const lesson = (c: Curriculum, id: string) => {
 };
 
 
-validateTerminalLessonsFirst();
+// UNIT-ONCE: the one place where the whole curriculum is validated: every lesson on its own, and then all of them together.
+validateEach(lessons);
+/** What each call of validateCurriculum in a source is given, up to the bracket that closes it. */
+const givenTo = (source: string) => source.split(/\bvalidateCurriculum\(/).slice(1).map(rest => { let open = 1, end = 0; while (end < rest.length && open) { if (rest[end] === '(') open++; if (rest[end] === ')') open--; end++; } return rest.slice(0, end - 1); });
+/** The published curriculum with all its contents: as it is, with other lessons only, or with its contents spread. A call that names the contents it needs, in whatever way, is fine. */
+const isWhole = (given: string) => given.trim() === 'curriculum' || given.includes('...curriculum.contents') || (/\.\.\.curriculum\b(?!\.)/.test(given) && !/\bcontents\b/.test(given.replaceAll('curriculum.contents', '')));
+describe('the whole curriculum is validated here only', () => {
+  it.each([
+    ['validateCurriculum(curriculum)', true], ['validateCurriculum({ ...curriculum, lessons: [...lessons, meta] })', true], ['validateCurriculum({ ...curriculum, lessons: lessons.map(l => ({ ...l })) }).filter(p => contents[p])', true],
+    ['validateCurriculum({ ...curriculum, contents: { ...curriculum.contents, F01: content } })', true],
+    ['validateCurriculum({ ...curriculum, contents: {} })', false], ['validateCurriculum({ ...curriculum, lessons: [...all], contents })', false], ['validateCurriculum({ ...curriculum, lessons: [f01], contents: { F01: curriculum.contents.F01 } })', false],
+    ['validateCurriculum({ ...curriculum, lessons: own, contents: contentsOf(own) })', false], ['validateCurriculum(small)', false],
+  ])('%s: %s', (source, whole) => { expect(givenTo(source).map(isWhole)).toEqual([whole]); });
+  it('no other test file does so (support/validate-lessons.ts says what to use)', () => {
+    const calls = readdirSync('tests').filter(f => /\.test\.tsx?$/.test(f) && f !== 'curriculum.test.ts').flatMap(f => givenTo(readFileSync(`tests/${f}`, 'utf8')).map(given => ({ f, given })));
+    expect(calls.length).toBeGreaterThan(0); // the pattern still finds the calls there are
+    expect(calls.filter(c => isWhole(c.given)).map(c => c.f)).toEqual([]);
+  });
+});
 
 describe('curriculum (E.1)', () => {
   it('passes every rule', () => {
@@ -150,7 +168,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'deep-learning').map(l => l.lessonId)).toEqual(ids('DL', DL_DONE));
     expect(OPS_DONE).toBe(9); // OPS-1: OPS01–OPS04; OPS-2: OPS05; OPS-3: OPS06; OPS-4: OPS07; OPS-5: OPS08; OPS-6: OPS09
     expect(lessons.filter(l => l.islandId === 'ai-engineering').map(l => l.lessonId)).toEqual(ids('OPS', OPS_DONE));
-    expect(CLD_DONE).toBe(14); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram); CLD-3b: CLD08; CLD-4: CLD09, CLD10 (terminal, E42); CLD-5: CLD11 (terminal, E43), CLD12, CLD13 (kpi-dashboard); CLD-6: CLD14 (architecture-diagram)
+    expect(CLD_DONE).toBe(15); // CLD-1: CLD01–CLD02; CLD-2: CLD03 (terminal, E41), CLD04 (packet journey), CLD05; CLD-3a: CLD06, CLD07 (architecture-diagram); CLD-3b: CLD08; CLD-4: CLD09, CLD10 (terminal, E42); CLD-5: CLD11 (terminal, E43), CLD12, CLD13 (kpi-dashboard); CLD-6: CLD14 (architecture-diagram), CLD15 (the capstone: terminal, E44): the island is complete
     expect(lessons.filter(l => l.islandId === 'cloud-infrastructure').map(l => l.lessonId)).toEqual(ids('CLD', CLD_DONE));
     expect(KUB_DONE).toBe(15); // KUB-5: the capstone KUB15, the island complete
     expect(lessons.filter(l => l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(ids('KUB', KUB_DONE));
