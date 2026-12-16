@@ -24,7 +24,8 @@
 | 限制 | 做法 |
 |---|---|
 | 不能讀寫本站的資料 | 沒有 `allow-same-origin`：框架是不透明來源，讀不到父頁面、Cookie、`localStorage` |
-| 不能連線到網路 | 文件開頭的 CSP：`default-src 'none'`，只允許行內樣式、行內指令稿與 `data:` 的圖片、媒體、字型；`form-action 'none'`、`base-uri 'none'`。它寫在文件裡任何會執行或載入的東西之前（`pageFront`）；頁面自己做出來的文件（子框架、`document.write`、`data:`）沿用同一條。**不是完全不能連線**：WebRTC 與預先連線擋不住，見 KNOWN_ISSUES P1-44 |
+| 不能連線到網路 | 文件開頭的 CSP：`default-src 'none'`，只允許行內樣式、文件自己的指令稿（逐段列出雜湊）與 `data:` 的圖片、媒體、字型；`form-action 'none'`、`base-uri 'none'`。它寫在文件裡任何會執行或載入的東西之前（`pageFront`）；頁面自己做出來的文件（子框架、`document.write`、`data:`）沿用同一條。WebRTC 不受 CSP 管，所以每段指令稿先把它移除（`script-policy.ts`，2026-12-16）。**不是完全不能連線**：預先連線擋不住，見 KNOWN_ISSUES P1-44 |
+| 只執行檔案裡的程式 | 頁面後來自己加進去的 `<script>` 不執行，主控台會說明。`onclick` 這類屬性，寫在 HTML 或整段寫在程式字串裡的照常執行（FE01、FE05 的注入），分段拼出來的不執行。新課不要依賴動態加入的 `<script>` |
 | 點連結、送表單不會離開頁面 | 點擊連結不會導覽（記錄 `href`；`#片段` 在同一頁捲動）；送出表單只記錄資料（原生驗證與 `submit` 事件照常發生），不會真的送出。程式自己寫 `location = …`，由課程頁的 `frame-src data:` 擋下：外面的網址不會載入，課程頁留在原處。Chromium 的預覽這時變成空白，再按「執行」或「重設」就恢復 |
 | 不能開新視窗、不能導覽上層頁面 | sandbox 未開放 `allow-popups`、`allow-top-navigation` |
 | 不會結束的迴圈不凍結分頁 | 迴圈保護（§5） |

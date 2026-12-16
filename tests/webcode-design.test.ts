@@ -4,7 +4,8 @@ import { backdrop, categoryOf, CATEGORY_NOTE, CATEGORY_TAG, contrastNeed, contra
   type DesignBox, type DesignColors, type DesignLayer } from '@/lib/webcode/design';
 import { DESIGN_ANCHOR, HARNESS_DESIGN, withDesign, withDesignPart } from '@/lib/webcode/design-frame';
 import { HARNESS_SOURCE } from '@/lib/webcode/harness';
-import { isDesignStep, judge, webDocument, withDesignChecks, type WebCheck, type WebRawResult, type WebRun, type WebRunner, type WebStep } from '@/lib/webcode/lesson';
+import { isDesignStep, judge, withDesignChecks, type WebCheck, type WebRawResult, type WebRun, type WebRunner, type WebStep } from '@/lib/webcode/lesson';
+import { plainDocument as webDocument } from './support/webcode-plain';
 
 /*
  * UI-0 (W15, W16): the design checks' judge (src/lib/webcode/design.ts) on measurements written by hand, the way the

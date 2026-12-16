@@ -497,6 +497,17 @@ const SOURCE = String.raw`(function () {
     e.preventDefault();
   });
   window.addEventListener('unhandledrejection', function (e) { record('error', 'Uncaught (in promise) ' + show(e.reason)); e.preventDefault(); });
+  // P1-44: only the scripts of the page's files run (script-policy.ts). One that a script adds to the page later does not, and
+  // neither does a handler attribute whose text is in none of the files; the page's console says which, once: in WebKit
+  // every look at such a handler is an event of this kind again.
+  var toldOf = new WeakMap();
+  document.addEventListener('securitypolicyviolation', function (e) {
+    if (e.blockedURI !== 'inline' || !/^script-src/.test(e.effectiveDirective)) return;
+    if (!/attr$/.test(e.effectiveDirective)) { record('warn', '由程式加進頁面的 <script> 沒有執行：預覽只執行檔案裡的程式。'); return; }
+    var el = e.target, names = el && el.nodeType === 1 && !toldOf.has(el) ? Array.prototype.map.call(el.attributes, function (a) { return a.name; }) : [];
+    if (names.length) toldOf.set(el, true);
+    names.forEach(function (n) { if (/^on/.test(n) && el[n] === null) record('warn', describe(el) + ' 的 ' + n + ' 沒有執行：預覽只執行檔案裡寫明的程式。請改用 addEventListener。'); });
+  });
 
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[href], area[href]') : null;
