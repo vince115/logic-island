@@ -175,7 +175,7 @@ export type WebLanguage = typeof WEB_LANGUAGES[number];
  */
 export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalization-steps', 'query-plan', 'transaction-timeline',
   'protocol-sequence', 'architecture-diagram', 'ds-comparison', 'challenge-stages', 'packet-journey', 'network-sequence', 'terminal-sim',
-  'token-explorer', 'sampling-explorer', 'embedding-space', 'prompt-lab', 'dom-explorer', 'deployment-simulator', 'monitoring-dashboard', 'pipeline-diagram',
+  'token-explorer', 'sampling-explorer', 'embedding-space', 'prompt-lab', 'tool-call-trace', 'rag-explorer', 'dom-explorer', 'deployment-simulator', 'monitoring-dashboard', 'pipeline-diagram',
   // SA-0a: the case-analysis capability's two activities (uml-designer and process-model come with model-diagram).
   // MIS-3a (CA8): kpi-dashboard, the information-systems island's dashboards (MIS07, MIS09, MIS12), on case-analysis too.
   'case-analysis', 'requirements-board', 'kpi-dashboard',
@@ -283,6 +283,10 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability | readonly Le
   // ENG-LLM-C: a chat as tokens and a set of instructions (LLM08), a call and its retries (LLM09); ENG-LLM-D: versions of a prompt on the same cases (LLM10); ENG-LLM-E: what a chat sends again, and a prompt cache (LLM11).
   // AG-1: and asking many times, with a chain of reasoning (AG02), on agent-explorer.
   'prompt-lab': ['llm-explorer', 'agent-explorer'],
+  // ENG-LLM-G: one tool, asked for once, in six steps (LLM13).
+  'tool-call-trace': 'llm-explorer',
+  // ENG-LLM-H: passages looked up for a question, and an answer held against them (LLM14).
+  'rag-explorer': 'llm-explorer',
   // WEB-0: a web lesson's pages run in a sandboxed frame, beside the DOM the browser built from them.
   'dom-explorer': 'web-code',
   // CICD-0: the devops-explorer's deployment histories and rollout simulator (D1, D2), and its dashboards and alert rules (D3); its machine-learning pipelines (D7, OPS09).
@@ -328,8 +332,8 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability | readonly Le
   // AG-1: the same request done by a fixed flow and by an agent (AE1).
   'agent-workflow': 'agent-explorer' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
-export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space', 'prompt-lab'] as const satisfies readonly LessonActivity[];
-const LLM_ACTIVITY_PART = { 'token-explorer': ['tokenizers', 'contexts'], 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings', 'prompt-lab': ['chats', 'calls', 'evals'] } as const;
+export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space', 'prompt-lab', 'tool-call-trace', 'rag-explorer'] as const satisfies readonly LessonActivity[];
+const LLM_ACTIVITY_PART = { 'token-explorer': ['tokenizers', 'contexts'], 'sampling-explorer': 'samplers', 'embedding-space': ['embeddings', 'graphs'], 'prompt-lab': ['chats', 'calls', 'evals', 'structured'], 'tool-call-trace': 'tools', 'rag-explorer': ['passages', 'chunkings', 'hybrids'] } as const;
 /** AG-1: the activities of the agent-explorer capability, the explorers of `content.agents` each one needs, and the capabilities it may be combined with. */
 export const AGENT_ACTIVITIES = ['agent-workflow', 'prompt-lab'] as const satisfies readonly LessonActivity[];
 const AGENT_ACTIVITY_PART = { 'agent-workflow': 'runs', 'prompt-lab': 'repeats' } as const;
