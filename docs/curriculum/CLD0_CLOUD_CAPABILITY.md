@@ -35,7 +35,7 @@
 | CLD12 雲端安全基礎 | case-study-board | `case-analysis` | CA9（資源清單的安全基準規則）、CA1（嚴重度與加密的分類、稽核日誌的查詢、處理順序）、CA2（嚴重度的決策表，給學習者查） | **CLD-5 已發布** |
 | CLD13 雲端成本管理 | cost-calculator | `case-analysis`／`kpi-dashboard` | CA7（數量 × 用量 × 單價、依標籤加總、預留與隨需的比較、預測月底）、CA8、CA9（標籤規則）、CA1（計價模型、閒置與過大的分類） | **CLD-5 已發布** |
 | CLD14 備份與災難復原 | decision-simulation | `architecture-diagram` | `content.ops`：restore 加上前後的步驟（RPO 與 RTO）、failover（非同步跨區複本會掉資料）、`plans` 與 `choose-plan`（選方案） | **CLD-6 已發布** |
-| CLD15 綜合專題 | challenge-stages | `terminal` + `visualization`／`challenge-stages` | E41–E44 | 引擎都已建好，課程待製作 |
+| CLD15 綜合專題 | challenge-stages | `terminal` + `architecture-diagram` + `visualization`／`challenge-stages` | E41–E44；第六關的後半用 CLD14 的 `plans` 與 `choose-plan`（RTO） | **CLD-6 已發布**，島嶼 15／15 |
 
 `validateCurriculum` 的配對規則限制了這些選擇：
 
@@ -68,7 +68,7 @@
 | CLD-3a、CLD-3b | CLD-3a 發布 CLD06–CLD07；CLD-3b 發布 CLD08（§5 的決定）；都不需要新引擎 |
 | CLD-4 | 建 E42（[CLD0_E42_TERRAFORM](CLD0_E42_TERRAFORM.md)，自己一個 PR）；發布 CLD09–CLD10 |
 | CLD-5 | 建 E43（[CLD0_E43_STATE](CLD0_E43_STATE.md)，分成 E43a、E43b 兩個 PR，都已完成）；發布 CLD11–CLD13 |
-| CLD-6 | RTO（已完成）並發布 CLD14；建 E44 `tf-network`（[CLD0_E44_NETWORK](CLD0_E44_NETWORK.md)，自己一個 PR，已完成），再發布 CLD15 |
+| CLD-6 | RTO（已完成）並發布 CLD14；建 E44 `tf-network`（[CLD0_E44_NETWORK](CLD0_E44_NETWORK.md)，自己一個 PR，已完成），再發布 CLD15（已完成，島嶼 15 堂全部發布） |
 
 批次編號在合併時取下一個空號。批次 80（DSY-1）與 81（MIS-4b）已由其他工作線預定。
 

@@ -703,7 +703,7 @@ print("\n".join(problems) if problems else "release")` },
       {
         type: 'serving', id: 'dl25-x-queue', title: '一批最多幾段，才趕得上 100 ms', views: ['queue'],
         description: '換一批最多幾段，以及第一段最多等多久，看 p95 有沒有超過 100 ms。',
-        costs: [{ label: '公司的機器', fixed: 20, each: 2 }], everies: [25, 50], mosts: [1, 4, 16], waits: [0, 50], count: 400, seed: 1,
+        costs: [{ label: '公司的機器', fixed: 20, each: 2 }], everies: [25, 50], mosts: [1, 4, 16], waits: [0, 50], count: 400, seed: 1, unit: '段',
       },
     ],
     exercises: [

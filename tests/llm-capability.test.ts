@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
 import { GEN_SHAPES, llmFromBlueprint } from '@/content/curriculum/lessons';
-import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
@@ -13,7 +13,7 @@ import { checkLlmAnswer, llmContentProblems, type LlmExercise, type LlmLessonCon
 import { draws, mulberry32 } from '@/lib/llm/prng';
 import { contextFor, distribution, generate, pick, softmax, toyModelProblems, type ToyModel } from '@/lib/llm/sampling';
 import { exercises, llmContent, llmLesson, sampler, TRAINING_CORPUS, tokenizer, tokenSpace } from './support/llm-fixture';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { changed, onIslands, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * LLM-0 (docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md): the llm-explorer capability. The engines (byte-level BPE,
@@ -32,7 +32,7 @@ const metaOf = (lessonId: string, island: LessonMeta['islandId'], outline: Retur
 const meta = metaOf('LLM02', 'large-language-models', llmFromBlueprint('LLM02', '用 BPE 合併規則把中文與英文切成 token，並估算費用（測試用大綱）。', 50));
 
 // ---- token-explorer -------------------------------------------------------------------------------------------------
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('large-language-models', 'generative-ai'));
 
 describe('byte-level BPE', () => {
   const table = tokenizer().table;
@@ -343,8 +343,8 @@ describe('the llm-explorer capability in the curriculum schema', () => {
     expect(validateContent(python, { ...content, examples: [] }, curriculum.visualizations).join('\n')).toMatch(/LLM11: needs at least 3 code examples/);
     expect(validateContent(python, { ...content, llm: { ...llmContent(), exercises: [{ ...exercises()[0], id: 'py-x' }] } }, curriculum.visualizations)).toContain('LLM11: duplicate id py-x');
   });
-  // The pairing rules, on a published lesson's place (A14): llm-explorer is python-code's only companion. One validation of the whole curriculum a test.
-  const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: lessons.map(l => l.lessonId === 'A14' ? { ...l, ...patch } : l) }).join('\n');
+  // The pairing rules, on a published lesson's place (A14): llm-explorer is python-code's only companion.
+  const swap = (patch: Partial<LessonMeta>) => changed('A14', patch).join('\n');
   it('python-code with llm-explorer breaks no pairing rule', () => {
     expect(swap({ capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'], activity: 'token-explorer' })).not.toMatch(/A14: python-code stands alone|A14: an llm-explorer lesson|A14: a python-code lesson offers/);
   });
@@ -388,9 +388,6 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
     // Its lessons open on their own; its 3D landscape stays the planned one (IslandConfig.mapState, set by hand).
     expect(getIsland('large-language-models')).toMatchObject({ status: written.length < 25 ? 'available' : 'complete', mapState: 'planned' });
   });
-  it('leaves the curriculum valid', () => {
-    expect(validateCurriculum(curriculum)).toEqual([]);
-  });
 });
 
 describe('the generative-ai island: prepared in LLM-0, published from GEN-1', () => {
@@ -431,9 +428,6 @@ describe('the generative-ai island: prepared in LLM-0, published from GEN-1', ()
     }
     // Its lessons open on their own; its 3D landscape stays the planned one (IslandConfig.mapState, set by hand).
     expect(getIsland('generative-ai')).toMatchObject({ status: written.length < 20 ? 'available' : 'complete', mapState: 'planned' });
-  });
-  it('leaves the curriculum valid', () => {
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });
 

@@ -1,6 +1,6 @@
 import type { LessonContent } from '@/content/curriculum/schema';
 import { referenceAnswer, type LlmExercise } from '@/lib/llm/lesson';
-import { EmbeddingSpaceView, LlmExerciseBox, SamplingExplorerView, TokenExplorerView } from './llm-explorer';
+import { EmbeddingSpaceView, LlmExerciseBox, SamplingExplorerView, TokenExplorerView } from './llm-lazy';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 

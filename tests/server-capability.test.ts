@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
 import { serverFromBlueprint, terminalFromBlueprint } from '@/content/curriculum/lessons';
-import { ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
@@ -9,7 +9,7 @@ import planning from '@/content/world/planning-data.json';
 import { tcpHandshake, previewExercises } from '@/content/network/preview-scenes';
 import type { TerminalLessonContent } from '@/lib/terminal/lesson';
 import { dnsExercise, nsLocal } from './support/server-fixture';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { onIslands, problemsWith, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * SRV-0 (docs/curriculum/SRV0_SERVER_CAPABILITY.md): the network-servers island prepared for authoring on the existing
@@ -42,7 +42,7 @@ const content = (): LessonContent => ({
 });
 
 
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('network-servers'));
 
 describe('serverFromBlueprint', () => {
   it('maps the six blueprint activities onto the terminal capability (no new capability or activity)', () => {
@@ -73,8 +73,7 @@ describe('a synthetic SRV02 lesson', () => {
     expect(validateContent(meta, withoutNetwork, curriculum.visualizations)).toContain('SRV02: the network-protocol capability needs its content');
   });
   it('takes the place of a written lesson only once (SRV02 is published since SRV-1)', () => {
-    const problems = validateCurriculum({ ...curriculum, lessons: [...lessons, meta], contents: { ...curriculum.contents, SRV02: content() } }).join('\n');
-    expect(problems).not.toBe('');
+    expect(problemsWith({ lessons: [...lessons, meta], contents: { SRV02: content() } })).toContain('SRV02: duplicate lessonId');
   });
   it('refuses the database island\'s architecture-diagram content (content.ops) on a server lesson', () => {
     const withOps = { ...content(), ops: { backups: [], replication: [], exercises: [] } } as unknown as LessonContent;
@@ -95,8 +94,5 @@ describe('the network-servers island: prepared in SRV-0, written in batches from
     expect(outline.map(l => l.lessonId)).toEqual(Array.from({ length: 14 }, (_, i) => `SRV${String(i + 1).padStart(2, '0')}`));
     expect(outline.slice(written.length).every(l => l.lessonStatus === 'planned' && !l.href)).toBe(true);
     expect(getIsland('network-servers')).toMatchObject({ status: written.length < 14 ? 'available' : 'complete', mapState: 'planned' });
-  });
-  it('leaves the curriculum valid', () => {
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

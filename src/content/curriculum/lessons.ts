@@ -734,7 +734,7 @@ export function opsFromBlueprint(lessonId: string, summary: string, minutes: num
  * failover simulations). The virtual machine and Terraform lessons need terminal engine stages of their own:
  * E41 cloud (a made-up provider's CLI over a simulated account), E42 terraform (an HCL subset with init, plan, apply and
  * destroy against it) and E43 tf-state (remote state, locking, modules, import); CLD14 uses the restore simulation's
- * recovery time and choice of a plan (RTO); the capstone CLD15 uses E44 tf-network (networks, security groups, a load balancer, a database). A lesson whose stages are not in CLOUD_STAGES_BUILT, or a lesson without a row, is refused.
+ * recovery time and choice of a plan (RTO); the capstone CLD15 uses E44 tf-network (networks, security groups, a load balancer, a database) in its terminal and that choice of a plan (RTO) in its last stage. A lesson whose stages are not in CLOUD_STAGES_BUILT, or a lesson without a row, is refused.
  */
 type CloudShape = { blueprint: string; activity: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType; stages: readonly string[] };
 const board = (blueprint: string, stages: string[], activity: LessonActivity = 'case-analysis'): CloudShape =>
@@ -756,7 +756,7 @@ export const CLD_SHAPES: Readonly<Record<string, CloudShape>> = {
   CLD12: board('case-study-board', ['CA1', 'CA2', 'CA9']),
   CLD13: board('cost-calculator', ['CA1', 'CA7', 'CA8', 'CA9'], 'kpi-dashboard'),
   CLD14: { blueprint: 'decision-simulation', activity: 'architecture-diagram', capabilities: ['architecture-diagram'], visualization: 'none', stages: ['RTO'] },
-  CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43', 'E44'] },
+  CLD15: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['terminal', 'architecture-diagram', 'visualization'], visualization: 'challenge-stages', stages: ['E41', 'E42', 'E43', 'E44', 'RTO'] },
 };
 /** The cloud stages (CLD0_CLOUD_CAPABILITY.md §4) that exist: E41 (CLD-2), E42 (CLD-4), E43 (CLD-5), E44 (CLD-6) and the restore simulation's recovery time and choice of a plan (RTO, CLD-6). */
 export const CLOUD_STAGES_BUILT: readonly string[] = ['E41', 'E42', 'E43', 'E44', 'RTO'];
@@ -1900,6 +1900,7 @@ const cloudInfrastructure: Outline[] = [
   cloudFromBlueprint('CLD12', '檢查「燈塔書房」在白鷺雲的正式帳號：分清楚哪些設定是服務需要的、哪些是錯誤設定，以決策表依暴露程度與影響排出處理的先後，弄懂傳輸中與靜態加密各擋住什麼、擋不住什麼，用六條安全基準檢查十二個資源並和核准清單比對，再從一天的稽核日誌查出是誰在什麼時候公開了一份訂單匯出檔、被讀取了幾次，最後排出止住外洩、保存證據、通知與修正的順序。', 60),
   cloudFromBlueprint('CLD13', '看懂「燈塔書房」在白鷺雲的帳單並把花費管起來：依時間、容量與流量估算一個架構的每月費用，依工作能不能中斷、確不確定選擇隨需、預留或 Spot，從每個時段需要的台數算出該預留幾台，以標籤規則找出分不到團隊的費用，用累計花費比較實際與預測兩種預算告警，再從三十天的監控數字分辨閒置、過大與其實不能關的資源（價格都是教學用的虛構數字）。', 60),
   cloudFromBlueprint('CLD14', '替「燈塔書房」寫一份驗證得了的備份與災難復原計畫：由業務替每個系統訂下 RPO 與 RTO，看清楚主機、可用區、區域、誤刪與帳號入侵各會帶走哪些副本，算出從故障到恢復服務的每一步要多久，弄懂跨區域的副本在到達之前都不算數，再從六種方案裡選出達到目標又最便宜的一個，並以還原演練量出實際的數字。', 55),
+  cloudFromBlueprint('CLD15', '替「燈塔書房」的二手書寄售平台設計一套雲端架構，從八條需求開始：選區域、登記不重複的位址，用 Terraform 模組建立跨兩個可用區的三層網路，以安全群組只開三種需要的連線，修好撐不過可用區故障的草稿，用同一個模組分出測試與正式環境並各用自己的 state，在套用之前審查同事的改動與費用；最後重建一個被刪光的帳號，判斷哪些東西建不回來，再訂出 RPO 與 RTO、選出復原方案並說明每月的費用。', 90),
 ];
 const devopsCicd: Outline[] = [
   cicdFromBlueprint('CICD01', '從開發與維運的隔閡說明 DevOps 要解決的問題與共同責任、自動化的做法，用同一週八個變更的一次上線與分開上線比較小批量與快速回饋如何縮短前置時間、縮小故障範圍並加快復原，再以兩個團隊同一季的部署紀錄算出 deployment frequency、change lead time、change fail rate 與 failed deployment recovery time 四個 DORA 指標，並說明指標該怎麼讀、為什麼不能拿來排名。', 45),

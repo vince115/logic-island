@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
 import { CASE_STAGES_BUILT, dsyFromBlueprint, MODEL_STAGES_BUILT, UX_SHAPES, uxFromBlueprint, WEB_STAGES_BUILT } from '@/content/curriculum/lessons';
-import { ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS, validateCurriculum } from '@/content/curriculum/schema';
+import { ISLAND_IDS, ISLAND_PREFIX, PREPARED_ISLAND_IDS } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
 import planning from '@/content/world/planning-data.json';
@@ -11,7 +11,7 @@ import { resolveScenario } from '@/lib/case/derive';
 import { checkModel } from '@/lib/model/check';
 import { pageAbove } from '@/lib/model/sitemap-edit';
 import type { ModelDiagram } from '@/lib/model/types';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { onIslands, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * UX-1 (2026-12-11, batch 92, docs/curriculum/UX0_UX_RESEARCH_CAPABILITY.md and UX_RESEARCH_ISLAND.md): the ux-research
@@ -23,7 +23,7 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  * UX15 (the capstone, challenge-stages with cases and diagrams, as SA20). The island is complete.
  */
 // The whole-curriculum check below reuses each terminal lesson's replay (SRV-5's pattern, CI's 5 s per test).
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('ux-research'));
 const blueprint = (id: string) => planning.plannedLessons.find(l => l.lessonId === id)!;
 /** The name of the page above the page called `name` on a site map. */
 const nameAbove = (map: ModelDiagram, name: string) => {
@@ -91,7 +91,7 @@ describe('uxFromBlueprint (UX_SHAPES)', () => {
 });
 
 describe('the ux-research island: published from UX-1', () => {
-  it('publishes UX01–UX15, the whole island, in id order and in its units, as their UX_SHAPES rows say; the curriculum is valid', () => {
+  it('publishes UX01–UX15, the whole island, in id order and in its units, as their UX_SHAPES rows say', () => {
     const ux = lessons.filter(l => l.islandId === 'ux-research');
     expect(ux.map(l => [l.lessonId, l.lessonStatus])).toEqual(IDS.map(id => [id, 'complete']));
     expect(ux.map(l => l.lessonId)).toEqual(UNITS['ux-research'].flatMap(u => u.lessonIds));
@@ -110,7 +110,6 @@ describe('the ux-research island: published from UX-1', () => {
       ['classify', 'decision-table', 'table', 'table', 'classify'], ['classify', 'decision-table', 'classify'],
       ['order', 'classify', 'matrix', 'classify'], ['classify', 'classify', 'decision-table', 'table', 'order'],
       ['classify', 'classify', 'table', 'classify', 'matrix']]);
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
   it('UX01\'s matrix names its columns by what they assume, and a check never names the cell an answer belongs in', () => {
     const { cases } = curriculum.contents.UX01!, x = cases!.exercises[4];
