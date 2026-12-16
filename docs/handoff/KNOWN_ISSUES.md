@@ -95,9 +95,22 @@ Firefox 要允許連到本機位址（`media.peerconnection.ice.loopback`）才�
   - 部分本身的程式出錯時，也會顯示同一句「沒有載入成功」，錯誤內容在主控台。以前這種錯誤同樣會讓整頁消失。
   - 沒有測真機與安裝版的 Safari。
 - （2026-12-15，PART-FAILURE 測試時發現，**已由 LEGEND-WRAP 修正**，`fix/legend-wrap`）SA06 與 SA20 在 320 px 寬、文字 200% 時，頁面比畫面寬 76 px。使用案例圖的符號說明有一段不能斷行的字「頭：«include»、«extend»（箭」，比畫面寬，建模編輯器與頁面跟著變寬。符號說明的每一行現在可以在自己的行內斷開（`ul.erLegend li { overflow-wrap: anywhere }`；課程頁本身的 `.lesson li` 也設了斷行方式，`ul` 讓這條規則不受樣式檔先後影響）。
-- （2026-12-16，改首頁等待文字時發現，**既有，未修正**）`/islands` 在文字 200% 時頁面會水平捲動：寬 320 px 多 65 px（Chromium）與 74 px（WebKit），寬 390 px 的 WebKit 多 4 px；390 px 的 Chromium 與 100% 的文字都不會。
-  - 原因是頁首的標題區（「邏輯群島」那一塊）比畫面寬。首頁沒有這個問題。`large-text.spec.ts` 只測課程頁，所以沒有發現。
-  - 修正與測試放在 OPS08 的 PR，範圍只限這個標題區。
+- （2026-12-16，看 OPS08 的手機畫面時發現，**既有，未修正**）**手機上，DevOps 練習的表格題有些答案格在畫面外**，要先把表格往左滑才看得到。表格的第一欄（要填的值）不折行，標題長時就把答案格推出去。寬 390 px 時，有 DevOps 探索器的課裡，5 堂有這個情況：
+
+  | 課 | 答案格 | 沒有完整顯示 | 最多超出 |
+  |---|---|---|---|
+  | KUB14 SLI、SLO 與 SLA | 12 | 10 | 147 px（整格看不到） |
+  | KUB13 可觀測性 | 18 | 3 | 148 px（整格看不到） |
+  | CICD11 監控與告警 | 13 | 3 | 97 px |
+  | KUB15 綜合專題 | 11 | 7 | 58 px |
+  | CICD01 DevOps 概念與文化 | 10 | 3 | 18 px |
+
+  - 可能的修正：練習表格的第一欄在窄螢幕可以折行（`devops-explorer.module.css` 的 `.table th`），不改教材。還沒有試。
+  - OPS08 用短的標題，沒有這個問題。
+- （2026-12-16，改首頁等待文字時發現，**已修正**，和 OPS08 一起）`/islands` 在文字 200% 時頁面會水平捲動：寬 320 px 多 65 px（Chromium）與 74 px（WebKit），寬 390 px 的 WebKit 多 4 px；390 px 的 Chromium 與 100% 的文字都不會。
+  - 原因是標題上方那行小字：「A WORLD OF UNDERSTANDING」和旁邊的「PROTOTYPE 02A」不能折到兩行，一起要 371–380 px。首頁沒有這個問題。`large-text.spec.ts` 只測課程頁，所以沒有發現。
+  - 修正：那一行可以折行（`islands.module.css` 的 `.eyebrow`）。測試加在 `large-text.spec.ts`，320 與 390 px。390 px 只有 WebKit 會失敗，GitHub 只跑 Chromium，所以 CI 靠 320 px 抓到它。
+  - 文字 100% 時只有一個改變：寬 360 px 以下的 `/islands` 高 10 px。共用這個樣式的其他頁沒有改變。
 - （2026-12-15，LEGEND-WRAP 測試時發現）422 堂在 320 px 寬、文字 200% 時，另有 13 堂頁面比畫面寬。
   - **已由 NARROW-200 修正**（`fix/narrow-200`）7 堂，原因各自不同：CN01 50、CN06 6 px，封包面板的 grid 欄寬取自封包最窄能多窄，七層各加 22 px 的內距與框線；SRV11 15、PL18 46、KUB15 32 px，提醒框的標題在段落外，`.lesson p` 的斷行方式管不到，`proxy_ignore_headers`、`@Retention(RUNTIME)：` 這類長字不能斷（KUB15 的終端機紀錄在自己的框裡捲動，不是原因）；A18 14 px，數字欄位旁的標籤不能換行、欄位也不能移到下一行，被擠到 20 px 寬並推出畫面；DSY10 27 px，排序卡片的文字是 flex 列，每段文字與行內程式碼各自成一欄。
   - **已由 FE-NARROW 修正**（`fix/fe-narrow`，PR 待合併）網頁課程 6 堂：FE09 8、FE10 144、FE11 135、FE12 5、FE13 7、FE15 168 px。程式上方與編輯框上方的檔名（`components/Recommendations.tsx`）沒有可以斷行的地方，Next.js 模型的網址列也撐寬了面板。`e2e/large-text.spec.ts` 不再有預期失敗的課（TESTING_STATUS〈FE-NARROW〉）。

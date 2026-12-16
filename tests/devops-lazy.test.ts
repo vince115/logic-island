@@ -8,7 +8,7 @@ import { clientParts, read, ROOT } from './support/client-parts';
  * of it. Each explorer, and the exercise box, is a file of its own now, loaded by the lessons that show it.
  */
 const engine = (file: string) => file.startsWith('src/lib/devops/'), PAGE = 'src/app/curriculum/[slug]/page.tsx', LAZY = 'src/components/curriculum/devops-lazy.tsx';
-const EXPLORERS = ['deployment-history', 'rollout-simulator', 'dashboard-view', 'log-viewer', 'trace-view', 'slo-view'].map(f => `src/components/curriculum/${f}.tsx`);
+const EXPLORERS = ['deployment-history', 'rollout-simulator', 'dashboard-view', 'log-viewer', 'trace-view', 'slo-view', 'scaling-simulator'].map(f => `src/components/curriculum/${f}.tsx`);
 
 /** Every file a file takes at run time, itself included. */
 const reach = (start: string) => { const been = new Set<string>(), walk = (f: string) => { if (been.has(f)) return; been.add(f); read(f).imports.forEach(walk); }; walk(join(ROOT, start)); return [...been].map(f => relative(ROOT, f)); };
@@ -28,6 +28,13 @@ describe('P0：devops-explorer 的程式只給用到的課', () => {
     const check = 'src/lib/devops/check.ts';
     expect(EXPLORERS.filter(one => reach(one).includes(check))).toEqual([]);
     expect(reach('src/components/curriculum/devops-exercise.tsx')).toContain(check);
+  });
+
+  it('擴展的計算與檢查只給有擴展的課：共用的練習框不帶進它們，擴展課的練習框才有', () => {
+    const own = ['src/lib/devops/scaling.ts', 'src/lib/devops/scaling-check.ts'], box = 'src/components/curriculum/devops-exercise.tsx', scaling = 'src/components/curriculum/scaling-exercise.tsx';
+    expect(reach(box).filter(f => own.includes(f))).toEqual([]);
+    for (const one of EXPLORERS.filter(f => !f.endsWith('/scaling-simulator.tsx'))) expect(reach(one).filter(f => own.includes(f)), one).toEqual([]);
+    expect(reach(scaling)).toEqual(expect.arrayContaining([...own, box]));
   });
 
   it('探索器的樣式排在 curriculum.module.css 之前，和以前一樣：只由探索器帶進來，會變成全站最後一份，同權重的規則換它勝出', () => {
