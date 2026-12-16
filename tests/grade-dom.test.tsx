@@ -28,7 +28,7 @@ it('judge: either order, only where both agree, and the pairs behind each number
   press('列出哪些', /^換順序就改選（3）/); expect(pairs()).toBe(3); expect(c.textContent).toContain('兩次不同，沒有結論。'); reset(); expect(pairs()).toBe(8);
 });
 it('the questions a lesson may ask, and those it may not', () => {
-  const value = (q: LlmQuery) => llmQueryValue(LLM20.llm!, q), num = (v: number) => ({ type: 'number', value: v });
+  const value = (q: LlmQuery) => llmQueryValue(q, LLM20.llm!), num = (v: number) => ({ type: 'number', value: v });
   expect(value({ of: 'score-only', explorer: 'llm20-a-scores', model: 'b', set: 'all' })).toMatchObject(num(3)); expect(value({ of: 'judge-first', explorer: 'llm20-a-guide' })).toMatchObject(num(9));
   expect(() => value({ of: 'score-right', explorer: 'llm20-a-scores', model: 'c', set: 'all' })).toThrow('no model c'); expect(() => value({ of: 'score-chance', explorer: 'llm20-a-judge', set: 'all' })).toThrow('no such scores'); expect(() => value({ of: 'judge-flips', explorer: 'llm20-a-scores' })).toThrow('no judge');
 });

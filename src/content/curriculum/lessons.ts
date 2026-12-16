@@ -418,7 +418,7 @@ export function dockerFromBlueprint(lessonId: string, summary: string, minutes: 
  * (Python examples and exercises beside the explorers, e.g. BPE merges or cosine similarity with the standard library);
  * `python` overrides that. LLM-2a: a lesson of LLM_ON_ML stands on the ml-explorer capability instead, beside python-code in
  * the science environment (LLM04: DL16–DL18's attention and block explorers, and NumPy programs). Other blueprint activities
- * (eval-dashboard…) are not built: their lessons cannot be written with this builder yet.
+ * (serving-playground…) are not built: their lessons cannot be written with this builder yet.
  */
 export const LLM_ON_ML: Readonly<Record<string, { activity: 'attention-explorer' | 'scaling-budget'; /** The blueprint's name for it, when it is another: cost-calculator is also what OPS16, AG23 and LLM23 call a different sum. */ blueprint?: string }>> = {
   LLM04: { activity: 'attention-explorer' },
@@ -1724,6 +1724,8 @@ const largeLanguageModels: Outline[] = [
   // LLM-3e: what can go wrong and what guards against it, and how comparisons of answers shape a model.
   llmFromBlueprint('LLM18', '流暢的回答不一定是真的。分辨事實錯誤、捏造引用與不忠於來源，再替圖書館的小幫手加上四道檢查，看每一道誤擋了誰、漏掉了誰。最後認識提示注入：擋不住的時候，怎麼讓傷害變小。訊息與分數都由課程撰寫，危險的要求只寫大意。', 50),
   llmFromBlueprint('LLM19', '比較兩個回答，比寫出最好的回答容易。看 RLHF 的三個階段與 DPO 少掉的那一步，用公式算出獎勵怎麼改變每個回答的機率：獎勵一直升，真正的品質卻先升後降。最後檢查兩位標註者的選擇。機率由頁面照公式計算，沒有訓練模型。', 50),
+  // LLM-3f: how to tell which model is better, and whether the judge can be trusted.
+  llmFromBlueprint('LLM20', '分數比較高，就比較好嗎？用二十題計算題比較兩個模型，看 95% 範圍與只有一個答對的題目；再拿掉公開過的題目，名次就反過來了。接著請模型當評審，對調兩個回答的順序，量它的翻轉率，以及和人工的一致率。題目是真的，回答與評審的選擇由課程撰寫。', 50),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */
