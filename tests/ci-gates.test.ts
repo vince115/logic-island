@@ -33,7 +33,7 @@ describe('the verdict fails closed', () => {
     expect(problems({ verify: { result: 'success' } }, two)).toEqual(['ml-python: no result']);
   });
   it('a job in groups fails it when one group is missing, though the job itself reports success', () => {
-    expect(Object.keys(GROUPS)).toEqual(['dl-python']);
+    expect(GROUPS).toEqual({ 'dl-python': ['engines', 'lessons-1', 'lessons-2'] });
     for (const [job, groups] of Object.entries(GROUPS)) for (const left of groups) {
       // What GitHub hands over when a group is taken out of the matrix: the others succeeded, so the job did.
       const needs = { ...passed, [job]: { result: 'success', outputs: said(groups.filter(g => g !== left)) } };

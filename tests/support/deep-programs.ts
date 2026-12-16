@@ -6,11 +6,11 @@ import { PYTHON_ZEROS } from './python-zeros';
 
 /*
  * DL-0b: the deep-learning lessons' programs on the real PyTorch, in the lessons' order. DL-6a: shared out over
- * tests/python-deep-lessons-N.test.ts, which CI's dl-python job runs side by side. tests/python-deep.test.ts proves the
+ * tests/python-deep-lessons-N.test.ts, which CI's dl-python job runs two and two, side by side on two machines (DL-6d). tests/python-deep.test.ts proves the
  * environment, the page's engines and the forks these run in; tests/deep-environment.test.ts that the parts are the
  * whole, each program once.
  */
-export const DEEP_PARTS = 2;
+export const DEEP_PARTS = 4;
 /** Part 1..DEEP_PARTS of a list, dealt out in turn: a lesson's slow programs go to different files. */
 export const deepPart = <T,>(all: readonly T[], part: number): T[] => all.filter((_, i) => i % DEEP_PARTS === part - 1);
 

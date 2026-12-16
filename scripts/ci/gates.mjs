@@ -11,7 +11,7 @@ export const REQUIRED = ['verify', 'unit', 'programs', 'webcode', 'ml-python', '
  * that ran succeeded, also after one was taken out; so each group says by its own name that it passed, and all are asked for.
  * @type {Readonly<Record<string, readonly string[]>>}
  */
-export const GROUPS = { 'dl-python': ['engines', 'lessons'] };
+export const GROUPS = { 'dl-python': ['engines', 'lessons-1', 'lessons-2'] };
 
 /**
  * @param {unknown} needs the `needs` context of the gates job
