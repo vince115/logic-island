@@ -123,9 +123,11 @@ export function reachCheckProblems(c: ReachCheck, networks: boolean): string | n
 }
 const SAID: Readonly<Record<string, string>> = { internet: '網際網路', network: '同一個網路裡沒有掛安全群組的其他主機' };
 const say = (name: string) => SAID[name] ?? name;
+/** The names of the list; none for 'anywhere', and for what reachCheckProblems refuses (the solution is replayed even then). */
+const sourcesOf = (c: ReachCheck): readonly string[] => Array.isArray(c.from) ? c.from : [];
 export function describeReachCheck(c: ReachCheck): string {
-  const at = `${c.to} 的 TCP ${c.port}`;
-  return c.from === 'anywhere' ? `任何來源都應該連得到 ${at}` : c.from.length ? `應該只有${/^[a-z]/.test(say(c.from[0])) ? ' ' : ''}${c.from.map(say).join('、')} 連得到 ${at}` : `應該沒有任何來源連得到 ${at}`;
+  const from = sourcesOf(c), at = `${c.to} 的 TCP ${c.port}`;
+  return c.from === 'anywhere' ? `任何來源都應該連得到 ${at}` : from.length ? `應該只有 ${from.map(say).join('、')} 連得到 ${at}`.replace(/([一-鿿]) (?=[一-鿿])/g, '$1') : `應該沒有任何來源連得到 ${at}`;
 }
 const spell = (r: Range) => r.from === r.to ? formatIpv4(r.from) : `${formatIpv4(r.from)}–${formatIpv4(r.to)}`;
 export function cloudReachFailure(check: ReachCheck, end: FsState): string | null {
@@ -133,13 +135,14 @@ export function cloudReachFailure(check: ReachCheck, end: FsState): string | nul
   if (!c) return '這台機器沒有白鷺雲的帳號';
   const t = targetOf(c, check.to);
   if ('error' in t) return t.error;
-  for (const name of check.from === 'anywhere' ? [] : check.from.filter(x => !SAID[x])) {
+  const from = sourcesOf(check);
+  for (const name of from.filter(x => !SAID[x])) {
     const o = targetOf(c, name);
     if ('error' in o) return o.error;
     if (found(c, name).databases.length) return `${name} 是資料庫，不會主動連線，不能當成來源`;
   }
   const n = c.networks!, ways = waysTo(c, t, check.port), here = (o: Origin) => o.kind === 'internet' || o.network === t.network;
-  const wanted = (w: Way) => check.from === 'anywhere' ? here(w) && (w.kind !== 'network' || w.ranges.length > 0) : check.from.includes(w.name), group = (id: string) => n.groups.find(g => g.id === id)?.name ?? id;
+  const wanted = (w: Way) => check.from === 'anywhere' ? here(w) && (w.kind !== 'network' || w.ranges.length > 0) : from.includes(w.name), group = (id: string) => n.groups.find(g => g.id === id)?.name ?? id;
   const rule = (r: CloudRule) => `安全群組 ${group(r.group)} 的規則 ${r.id}，${r.port}，來源 ${r.cidr ?? group(r.source!)}`;
   const extra = ways.filter(w => !wanted(w) && w.gets !== 'none').map(w => `${say(w.name)}${w.gets === 'all' ? ' ' : w.kind === 'internet' ? '的一部分' : ' 的一部分位址'}也連得到（${rule(w.by[0])}）`.replace(/([一-鿿]) 也/, '$1也'));
   const missing = ways.filter(w => wanted(w) && w.gets !== 'all').map(w => {

@@ -65,6 +65,16 @@ describe('three tiers', () => {
     ];
     for (const [what, change] of ways) { const t = lesson(); change(t); expect(fails(t.a, what === 'rules in two groups' ? 'db-2' : 'db', 5432, ['app-a-1', 'app-b-1']), what).toBeNull(); }
   });
+  it('a rule for a range that nobody is in lets nobody in', () => {
+    const { a, groups } = lesson();
+    a.rule(groups.db, 5432, '10.40.64.0/18');
+    expect(fails(a, 'db', 5432, ['app-a-1', 'app-b-1'])).toBeNull();
+  });
+  it('a network without room for another subnet has no other hosts: its whole range is then the same as its subnets', () => {
+    const a = account(), n = a.network('small', '10.60.0.0/24'), [low, high] = [a.subnet(n, 'low', '10.60.0.0/25'), a.subnet(n, 'high', '10.60.0.128/25', ZONE_B)], db = a.group(n, 'sg-db');
+    a.vm('app-1', low); a.vm('app-2', high); a.database('db', [low, high], [db]); a.rule(db, 5432, '10.60.0.0/24');
+    expect(fails(a, 'db', 5432, ['app-1', 'app-2'])).toBeNull();
+  });
   it('anywhere: two halves are everything, too', () => {
     const { a, groups } = lesson();
     a.done(s => remove(s, 'rule-0001')); a.rule(groups.lb, 443, '0.0.0.0/1'); a.rule(groups.lb, 443, '128.0.0.0/1');

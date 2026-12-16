@@ -65,6 +65,16 @@ describe('networks and subnets', () => {
     a.done(s => remove(s, subnets.appA));
     expect(a.state.cloud!.networks!.subnets.map(x => x.name)).not.toContain('app-a');
   });
+  it('a network with only a group in it, and a subnet with a load balancer or a database in it, are not deleted either', () => {
+    const { a, subnets, groups } = threeTiers(), bare = a.network('bare', '10.50.0.0/16'), only = a.group(bare, 'sg-x');
+    expect(a.no(s => remove(s, bare))).toBe(`${bare} (bare) still has subnets or security groups`);
+    a.done(s => remove(s, only));
+    a.done(s => remove(s, bare));
+    a.balancer('lb-prod', [subnets.publicA, subnets.publicB], [groups.lb]);
+    a.database('db-prod', [subnets.dbA], [groups.db]);
+    expect(a.no(s => remove(s, subnets.publicB))).toBe(`${subnets.publicB} (public-b) is still used by lb-0001 (lb-prod)`);
+    expect(a.no(s => remove(s, subnets.dbA))).toBe(`${subnets.dbA} (db-a) is still used by db-0001 (db-prod)`);
+  });
 });
 
 describe('a VM in a subnet', () => {
@@ -130,6 +140,25 @@ describe('a VM in a subnet', () => {
   });
 });
 
+describe('addresses', () => {
+  it('a private address that was just given back is not the next one handed out', () => {
+    const { a, subnets } = threeTiers(), at = (name: string) => findVm(a.state.cloud!, name)!.privateIp;
+    a.vm('app-1', subnets.appA);
+    expect(at('app-1')).toBe('10.40.8.4');
+    a.done(s => terminateVm(s, 'app-1'));
+    a.vm('app-2', subnets.appA);
+    expect(at('app-2')).toBe('10.40.8.5');
+  });
+  it('a VM never gets the public address of a load balancer, even when the pool starts over', () => {
+    const { a, subnets, groups } = threeTiers();
+    a.balancer('lb-prod', [subnets.publicA, subnets.publicB], [groups.lb]);
+    const c = a.state.cloud!;
+    a.state = { ...a.state, cloud: { ...c, counters: { ...c.counters, publicIp: 241 } } }; // 241 addresses later
+    a.vm('bastion', subnets.publicA);
+    expect([c.networks!.balancers[0].address, findVm(a.state.cloud!, 'bastion')!.publicIp]).toEqual(['203.0.113.10', '203.0.113.11']);
+  });
+});
+
 describe('security groups and their rules', () => {
   it('a rule lets one port in from a range or from another group of the same network', () => {
     const { a, groups } = threeTiers();
@@ -161,6 +190,12 @@ describe('security groups and their rules', () => {
     a.done(s => remove(s, 'rule-0001'));
     a.done(s => remove(s, groups.app));
     expect(a.no(s => createGroup(s, { network: n, name: 'sg-db' }))).toBe('a security group named sg-db already exists in lighthouse');
+  });
+  it('its own rules go with it, one that names the group itself, too', () => {
+    const { a, groups } = threeTiers();
+    a.rule(groups.app, 7946, groups.app); a.rule(groups.app, 8080, groups.lb); a.rule(groups.lb, 443, '0.0.0.0/0');
+    a.done(s => remove(s, groups.app));
+    expect(a.state.cloud!.networks!.rules.map(r => r.group)).toEqual([groups.lb]);
   });
 });
 

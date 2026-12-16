@@ -12,7 +12,7 @@ import { RESOURCES, type Attrs, type AttrSpec, type ResourceSpec } from './tf-pr
  */
 const computed: AttrSpec = { type: 'string', use: 'computed' }, set: AttrSpec = { type: 'set', use: 'required' };
 const text = { type: 'string', use: 'required' } as const, fixed = { ...text, force: true } as const;
-const setOf = (ids: readonly string[]) => [...ids].sort();
+const setOf = (ids: readonly string[]): Value => [...ids]; // sorted: the arguments they were made from are (tf-graph.ts, convert)
 const idsOf = (v: Value | undefined) => v !== undefined && isList(v) ? v.map(String) : [];
 const opt = (v: Value | undefined) => typeof v === 'string' ? v : undefined;
 

@@ -4,7 +4,7 @@ import { setGroups } from '@/lib/terminal/egret-network';
 import { TF_NETWORK_PROFILE } from '@/lib/terminal/shell';
 import { machineState } from '@/lib/terminal/lesson';
 import { IMPORT, NGINX_INIT, SSH } from './support/cloud-fixture';
-import { net, networkLab, threeTiers } from './support/network-fixture';
+import { account, net, networkLab, threeTiers, ZONE_A } from './support/network-fixture';
 
 /*
  * Engine stage E44 (docs/curriculum/CLD0_E44_NETWORK.md §4–§5): ssh, curl, nc and ping to a VM in a subnet follow the same
@@ -69,6 +69,29 @@ describe('connections between the VMs', () => {
     a.ok(s => { const r = createVm(s, { name: 'staging-1', image: 'ubuntu-24.04', type: 'std-2', userData: NGINX_INIT.replace('web-1', 'staging'), subnet: app, groups: [open] }, TF_NETWORK_PROFILE); return 'error' in r ? r : { state: r.state, id: r.vm.id }; });
     const s = net(a.state, `${SSH} ubuntu@203.0.113.10 'curl -s -m 2 http://10.40.8.4/'`);
     expect(s.last).toMatchObject({ status: 28, out: [] }); // production's app-a-1 has that address, and no rule for 80; staging's has one
+  });
+  it('each network has its own 10.40.8.4, whichever was there first', () => {
+    const a = account(net(machineState(networkLab()), IMPORT).state), site = (name: string) => {
+      const n = a.network(name, '10.40.0.0/16'), g = a.group(n, 'sg'), open = a.subnet(n, 'open', '10.40.0.0/24', ZONE_A, true), inner = a.subnet(n, 'inner', '10.40.8.0/24');
+      a.rule(g, 22, '0.0.0.0/0'); a.rule(g, 80, g);
+      for (const [vm, subnet] of [[`${name}-door`, open], [`${name}-web`, inner]]) a.ok(s => { const r = createVm(s, { name: vm, image: 'ubuntu-24.04', type: 'std-2', key: 'mei-laptop', userData: NGINX_INIT.replace('web-1', vm), subnet, groups: [g] }, TF_NETWORK_PROFILE); return 'error' in r ? r : { state: r.state, id: r.vm.id }; });
+    };
+    site('staging'); site('production');
+    const s = net(a.state, ...['203.0.113.10', '203.0.113.11'].map(ip => `${SSH} ubuntu@${ip} 'curl -s -m 2 http://10.40.8.4/'`));
+    expect(s.log.map(l => /lighthouse (\S+?-web)/.exec(l.out.join())?.[1])).toEqual(['staging-web', 'production-web']);
+  });
+  it('over the public address it is an address of the Internet, not the VM it is', () => {
+    const { a, subnets, bastion } = started();
+    a.rule(bastion, 22, '0.0.0.0/0'); a.rule(bastion, 80, bastion);
+    a.ok(s => { const r = createVm(s, { name: 'jump', image: 'ubuntu-24.04', type: 'std-2', key: 'mei-laptop', subnet: subnets.publicB, groups: [bastion] }, TF_NETWORK_PROFILE); return 'error' in r ? r : { state: r.state, id: r.vm.id }; });
+    const s = net(a.state, ...['10.40.0.4', '203.0.113.10'].map(ip => `${SSH} ubuntu@203.0.113.11 'curl -s -m 2 http://${ip}/'`));
+    expect(statuses(s)).toEqual([0, 28]);
+  });
+  it('a rule is for TCP: UDP to the same port has none', () => {
+    const { a, bastion } = started();
+    for (let port = 8080; port < 8090; port++) a.rule(bastion, port, '0.0.0.0/0'); // traceroute counts the port up with every hop
+    const s = net(a.state, 'mtr -r -c 2 -n -T -P 8080 203.0.113.10', 'traceroute -n -m 8 -p 8080 203.0.113.10');
+    expect(s.log.map(l => l.out.slice(1).some(x => x.includes('203.0.113.10')))).toEqual([true, false]);
   });
   it('a VM without a subnet stays as it was: on its own private network, open to everyone', () => {
     const { a } = started();

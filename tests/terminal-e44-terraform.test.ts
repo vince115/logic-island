@@ -56,8 +56,10 @@ describe('three tiers from Terraform files', () => {
     expect(plain.log[2].out).toContain('    password        = (sensitive value)');
   });
   it('a saved plan is applied as it was made', () => {
-    const s = net(networkLab(TIERS), INIT, `${PLAN} -out=tfplan`, 'terraform apply tfplan');
+    const s = net(networkLab({ ...TIERS, 'net/more.tf': 'output "where" {\n  value = egret_vm.app_a.subnet\n}\n' }), INIT, `${PLAN} -out=tfplan`, 'terraform apply tfplan');
+    expect(s.last.err).toEqual([]);
     expect(s.last.out).toContain('Apply complete! Resources: 17 added, 0 changed, 0 destroyed.');
+    expect(s.last.out.at(-1)).toMatch(/^where = "subnet-000\d"$/);
   });
   it('works in a module, with the groups as outputs', () => {
     const child = { 'modules/network/main.tf': `terraform {\n  required_providers {\n    egret = {\n      source = "registry.example/shirasagi/egret"\n    }\n  }\n}\n\n${NETWORK}`, 'modules/network/outputs.tf': 'output "app_subnet" {\n  value = egret_subnet.app_a.id\n}\n\noutput "app_groups" {\n  value = [egret_security_group.app.id]\n}\n' };
@@ -91,6 +93,11 @@ describe('what a change does', () => {
       '  # egret_load_balancer.main will be updated in-place', '  ~ resource "egret_load_balancer" "main" {', '        id              = "lb-0001"', '        name            = "lb-prod"',
       '      ~ targets         = [', '          - "vm-0001",', '          - "vm-0002",', '        ] -> (known after apply)', '        # (4 unchanged attributes hidden)', '    }']);
   });
+  it('a bigger type for a host in a private subnet: there is no public address that could change', () => {
+    const s = replaced('net/hosts.tf', /type( +)= "std-2"/, 'type$1= "std-4"', PLAN), lines = planned(s.last.out, 'egret_vm.app_a');
+    expect(lines).toContain('      ~ type            = "std-2" -> "std-4"');
+    expect(lines.join()).not.toContain('public_ip');
+  });
   it('a database: type, zones and backups in place; encryption makes it again, and it is a new one', () => {
     const inPlace = replaced('net/hosts.tf', /type {12}= "db-std-2"([^}]*)multi_zone {6}= true([^}]*)= 7/, 'type            = "db-micro-1"$1multi_zone      = false$2= 1', APPLY);
     expect(inPlace.last.out).toContain('Apply complete! Resources: 0 added, 1 changed, 0 destroyed.');
@@ -114,6 +121,10 @@ describe('what a change does', () => {
     expect(s.state.cloud!.networks!.balancers[0]).toMatchObject({ id: 'lb-0001', address: '203.0.113.10', targets: ['vm-0002'], port: 80 });
     const renamed = replaced('net/hosts.tf', '"lb-prod"', '"lb-live"', PLAN);
     expect(planned(renamed.last.out, 'egret_load_balancer.main')).toContain('      ~ name            = "lb-prod" -> "lb-live" # forces replacement');
+    const third = 'resource "egret_subnet" "public_c" {\n  network = egret_network.main.id\n  name    = "public-c"\n  cidr    = "10.40.2.0/24"\n  zone    = "egret-north-1c"\n  public  = true\n}\n';
+    const more = net(put(put(built.state, 'net/c.tf', third), 'net/hosts.tf', TIERS['net/hosts.tf'].replace('egret_subnet.public_b.id]', 'egret_subnet.public_b.id, egret_subnet.public_c.id]')), APPLY);
+    expect(planned(more.last.out, 'egret_load_balancer.main')[0]).toBe('  # egret_load_balancer.main must be replaced');
+    expect(more.state.cloud!.networks!.balancers).toEqual([expect.objectContaining({ id: 'lb-0002', subnets: ['subnet-0005', 'subnet-0006', 'subnet-0007'] })]);
   });
   it('a network or a subnet: everything in it goes first', () => {
     const s = replaced('net/network.tf', '"10.40.20.0/26"', '"10.40.21.0/26"', APPLY, PLAN);
@@ -152,6 +163,12 @@ describe('what is refused', () => {
     expect(bare('  cidr         = "0.0.0.0/0"\n  source_group = "sg-0002"\n')).toContain('2 attributes specified when one (and only one) of [cidr,source_group] is required');
     expect(bare('  cidr         = "0.0.0.0/0"\n  source_group = null\n')).toBe('');
   });
+  it('when the value is only known with the plan, the plan says it', () => {
+    const tf = 'variable "from" {\n  type = string\n}\n\nresource "egret_ingress_rule" "x" {\n  security_group = "sg-0001"\n  port           = 443\n  cidr           = var.from\n  source_group   = "sg-0002"\n}\n';
+    const s = net(only(tf), INIT, 'terraform validate', "terraform plan -var 'from=0.0.0.0/0'");
+    expect(s.log[1].status).toBe(0);
+    expect(unbox(s.last.err).join(' ').replace(/ +/g, ' ')).toContain('2 attributes specified when one (and only one) of [cidr,source_group] is required');
+  });
   it('with a group that does not exist yet, only the account can tell', () => {
     const s = net(only(`${NETWORK}\n${rule('both', 'db', 22, 'app').replace('}', '  cidr           = "0.0.0.0/0"\n}')}`), INIT, 'terraform validate', APPLY);
     expect(s.log[1].status).toBe(0);
@@ -163,6 +180,15 @@ describe('what is refused', () => {
     ['a zone of another region', NETWORK.replace(ZONE_A, 'egret-central-1a'), 'creating the subnet public-a: no zone egret-central-1a in egret-north-1'],
     ['a network range', NETWORK.replace('10.40.0.0/16', '10.40.0.0/12'), 'creating the network lighthouse: 10.40.0.0/12 is not the start of its range; the network address is 10.32.0.0/12'],
   ])('%s', (_what, tf, why) => { expect(errors(tf, APPLY).join(' ').replace(/ +/g, ' ')).toContain(why); });
+  it('one resource that fails stops only what needs it: the rest of the three tiers is built', () => {
+    const s = net({ ...TIERS, 'net/terraform.tfvars': 'db_password = "hunter2"\n' }, INIT, APPLY, 'terraform state list', PLAN);
+    expect(s.log[1].status).toBe(1);
+    expect(unbox(s.log[1].err).join(' ')).toContain('creating the database db-prod: the password must start with FAKE-');
+    const there = s.log[2].out, waits = ['egret_database.main', 'egret_vm.app_a', 'egret_vm.app_b', 'egret_load_balancer.main'];
+    expect(there).toHaveLength(17 - waits.length); // the hosts' script needs the endpoint, the load balancer needs the hosts
+    for (const address of waits) expect(there).not.toContain(address);
+    expect(summary(s.last.out)).toBe('Plan: 4 to add, 0 to change, 0 to destroy.');
+  });
   it('a password that is not made up, and IPv6', () => {
     expect(changed({ 'net/terraform.tfvars': 'db_password = "hunter2"\n' }, APPLY).last.err.join('')).toContain('the password must start with FAKE-');
     expect(errors(NETWORK.replace('"0.0.0.0/0"', '"::/0"'), APPLY).join('')).toContain('模擬環境只有 IPv4');
@@ -178,6 +204,8 @@ describe('changes made outside, and import', () => {
   it('a rule that was deleted outside is planned again', () => {
     const gone = { ...built.state, cloud: { ...built.state.cloud!, networks: { ...built.state.cloud!.networks!, rules: built.state.cloud!.networks!.rules.slice(1) } } };
     expect(summary(net(gone, PLAN).last.out)).toBe('Plan: 1 to add, 0 to change, 0 to destroy.');
+    const saved = net(built.state, `${PLAN} -destroy -out=tfplan`).state; // a saved plan does not look again: what is gone is gone
+    expect(net({ ...saved, cloud: gone.cloud }, 'terraform apply tfplan').last).toMatchObject({ err: [], status: 0 });
   });
   it('a network that is there can be imported', () => {
     const s = net(built.state, 'terraform state rm egret_network.main', 'terraform import egret_network.main net-0001', PLAN);

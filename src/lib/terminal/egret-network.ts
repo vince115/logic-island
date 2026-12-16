@@ -131,7 +131,7 @@ export function placeVm(c: CloudState, id: string, groups: readonly string[]): {
   const n = c.networks, x = n?.subnets.find(o => o.id === id);
   if (!n) return { error: NONE };
   if (!x) return { error: `no subnet ${id}` };
-  const no = badGroups(n, x.network, groups), { from, to } = rangeOf(x.cidr)!, taken = new Set(liveVms(c).map(v => v.privateIp)), size = to - from - 4; // not the network and broadcast addresses, nor the three after the first that the provider keeps (CLD04)
+  const no = badGroups(n, x.network, groups), { from, to } = rangeOf(x.cidr)!, taken = new Set(liveVms(c).filter(v => v.subnet === id).map(v => v.privateIp)), size = to - from - 4; // not the network and broadcast addresses, nor the three after the first that the provider keeps (CLD04)
   if (no) return { error: no };
   for (let i = 1; i <= size; i++) {
     const at = 4 + (x.used - 4 + i + size) % size, ip = formatIpv4(from + at);
