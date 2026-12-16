@@ -351,7 +351,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-generative-ai');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toContainText(`${openOn('generative-ai')} 堂已開放`);
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).locator('details')).toHaveCount(0);
-  // OPS-1: AI 工程與 MLOps 島 is open with 4 of its 20 lessons (9 since OPS-6), the same way; ML, DL and AG stay planned (95 − 20 = 75 folded).
+  // OPS-1: AI 工程與 MLOps 島 is open with 4 of its 20 lessons (10 since OPS-7), the same way; ML, DL and AG stay planned (95 − 20 = 75 folded).
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-ai-engineering');
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toContainText(`${openOn('ai-engineering')} 堂已開放`);
