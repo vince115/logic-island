@@ -1136,6 +1136,17 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 其他三題的參考答案都通過，測驗 8／8，六個模擬器都在，第一個按「下一步」會前進；沒有橫向捲動、主控台訊息或失敗的請求。
 - **沒有涵蓋**：Firefox（本機打不開）、真機、安裝版 Safari（Playwright 的 WebKit 不是 Safari）、螢幕報讀器。
 
+### REDUCED-MOTION：減少動態效果時，課程頁與列表頁沒有轉場（2026-12-16，`fix/reduced-motion`，接在 LEGEND-NARROW 之後，+0）
+
+- **問題屬於哪裡**：WebKit 瀏覽器，而且只有開啟「減少動態效果」時。在 Playwright 的手機 WebKit 量到，**未在實機驗證**。修正前抽 57 堂，34 堂的測驗選項載入後會變矮，一頁最多 115 px（先前量到的最大值是 185 px）；關閉這個設定時 0 堂，Chromium 沒有。
+- **原因**：全站規則讓每個元素的每個屬性都有 0.01 ms 的轉場。WebKit 載入時從 `<html>` 開始對 `tab-size` 啟動轉場，一層一層往下傳；這段期間選項多排一行。逐層試過：只處理課程內容、側欄外殼或 `<body>`，10 堂都還會動；只處理 `<html>`，10 堂都不動。
+- **修正**：`globals.css` 在減少動態效果時，`<html>` 與 `.reading-page` 的內容不轉場。課程頁、課綱、區域頁、`/learn` 與它的實驗室的 `<main>` 加上這個類別。首頁、世界地圖與考試頁的內容規則不變，只有最外層的 `<html>` 跟著不轉場。程式裡沒有任何地方等待 `transitionend`。
+- **中途用過、已經換掉的寫法**：`html:has(.reading-page) *`。頁面每次有變動，瀏覽器就重新計算所有元素的樣式：FE15 的主執行緒在 12 秒內都在忙，第一個練習的檢查等不到回應；沒有這條規則時是 0.7 秒。`webcode-lessons.spec` 的 FE15 抓到它，手機與桌機每次都失敗。現在的寫法和沒有規則時相同（樣式計算 0.02～0.03 秒）。`tests/style-cost.test.ts` 禁止用 `:has()` 選取底下的所有元素，在那個寫法上會失敗。
+- **會失敗的測試**（`e2e/reduced-motion.spec.ts`）：六種頁面的內容與 `<html>` 沒有轉場，Chromium 與 WebKit 修正前都失敗；四堂課的選項從第一次畫出來就是最後的高度，手機 WebKit 修正前失敗；首頁保留 0.01 ms。修正後五種瀏覽器設定各 9 項通過。另外抽 115 堂，手機 WebKit 0 堂會動。
+- **瀏覽器回歸**：@@E2E@@
+- **完整檢查**：@@REST@@
+- **沒有涵蓋**：實機、Windows、Android。
+
 ### LEGEND-NARROW：頁面變窄之後，題目的標題跟著變窄（2026-12-16，`fix/legend-narrow`，從 main `251fdfb8` 檢查，再同步 `faa8168c`，+0）
 
 - **問題屬於哪裡**：WebKit 瀏覽器，不是測試環境。不含本站程式的最小頁面也會發生：`fieldset` 用 `display: grid` 時，頁面變窄之後 `legend` 留著舊的寬度；`flex`、`block`、`flow-root` 都正常。Chromium 與 Firefox 三種都正常。在 Playwright 的 WebKit 量到，**未在實機驗證**。
