@@ -67,6 +67,15 @@ describe('SamplingExplorerView', () => {
     fireEvent.change(screen.getByLabelText(/^temperature/), { target: { value: '0' } });
     expect(bars()[1]).toEqual(['，', '不選（greedy）']);
   });
+  it('restoring goes back to the first context too', () => {
+    render(<SamplingExplorerView explorer={sampler()}/>);
+    const first = bars(), context = screen.getByLabelText('上文') as HTMLSelectElement;
+    fireEvent.change(context, { target: { value: '1' } });
+    expect(bars()).not.toEqual(first);
+    fireEvent.click(screen.getByRole('button', { name: /恢復預設設定/ }));
+    expect(context.value).toBe('0');
+    expect(bars()).toEqual(first);
+  });
   it('generates token by token with the seed, and the same seed gives the same tokens', () => {
     const { container } = render(<SamplingExplorerView explorer={sampler()}/>);
     const note = () => live(container).textContent!;

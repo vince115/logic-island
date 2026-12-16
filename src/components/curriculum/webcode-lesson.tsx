@@ -79,6 +79,27 @@ function StatesFailed({ onPart }: StateSwitcherProps) {
   useEffect(() => onPart({ part: harness => harness }), [onPart]);
   return <PartFailed/>;
 }
+/*
+ * STEADY-REQUESTS: the requests a page made. One that asks its server again and again adds a line at every poll, for as
+ * long as it is open: its list has one height from the first line and scrolls inside, so nothing below it moves. The
+ * newest line is in view unless the learner has scrolled up. The browser takes some 0.2 s to scroll after Home or End,
+ * and a line can come meanwhile: what counts is the way the learner goes, not where the list is at that moment.
+ */
+const asksAgain = (files: WebFiles, setup?: WebSetup) => !!setup?.api?.length && [files.js, files.ts, ...Object.values(files.modules ?? {})].some(code => /\bsetInterval\s*\(/.test(code ?? ''));
+function Requests({ title, requests, steady }: { title: string; requests: WebReport['requests']; steady: boolean }) {
+  const box = useRef<HTMLDivElement>(null), follow = useRef(true), was = useRef(0);
+  useLayoutEffect(() => { if (box.current && follow.current) box.current.scrollTop = box.current.scrollHeight; }, [requests.length]);
+  const list = <ol className={styles.requests} aria-label={`${title}：網路請求`}>
+    {requests.map((r, i) => <li key={i} data-status={r.status}>{r.side && '伺服器 '}<code>{r.method} {r.path}</code> → {r.status === 0 ? '等待回應…' : r.status === -2 ? '已取消' : r.status < 0 ? '連線失敗' : r.status}{r.stream && `（串流 ${r.stream.chunks} 段，${STREAM[r.stream.state]}）`}</li>)}
+  </ol>;
+  return steady ? <div ref={box} className={styles.steady} tabIndex={0} role="region" aria-label={`${title}：請求紀錄，可以捲動`}
+    onKeyDown={e => { if (e.key === 'End') follow.current = true; else if (['Home', 'PageUp', 'ArrowUp'].includes(e.key) && e.currentTarget.scrollTop > 0) follow.current = false; }}
+    onScroll={e => {
+      const { scrollTop: at, scrollHeight, clientHeight } = e.currentTarget;
+      if (scrollHeight - clientHeight - at <= 1) follow.current = true; else if (at < was.current) follow.current = false;
+      was.current = at;
+    }}>{list}</div> : list;
+}
 /** In the place of a run's nonce: a check has the page, and the preview is made when it has ended. */
 const HELD = 'held';
 /**
@@ -226,9 +247,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
     </div>
     {report && report.requests.length > 0 && <figure className={styles.file}>
       <figcaption>網路請求（由課程模擬的伺服器回應，沒有真的連線）</figcaption>
-      <ol className={styles.requests} aria-label={`${title}：網路請求`}>
-        {report.requests.map((r, i) => <li key={i} data-status={r.status}>{r.side && '伺服器 '}<code>{r.method} {r.path}</code> → {r.status === 0 ? '等待回應…' : r.status === -2 ? '已取消' : r.status < 0 ? '連線失敗' : r.status}{r.stream && `（串流 ${r.stream.chunks} 段，${STREAM[r.stream.state]}）`}</li>)}
-      </ol>
+      <Requests title={title} requests={report.requests} steady={asksAgain(files, setup)}/>
     </figure>}
     {stored.length > 0 && <figure className={styles.file}>
       <figcaption>儲存的資料（只在這個預覽裡，重新執行後仍然保留）</figcaption>

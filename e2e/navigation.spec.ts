@@ -219,7 +219,7 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   await tree.getByRole('button', { name: /^AI 人工智慧群島/ }).click();
   await tree.getByRole('button', { name: /^生成式 AI 與大型語言模型/ }).click();
   await tree.getByRole('button', { name: /^大型語言模型島/ }).click();
-  // LLM-1: LLM01–LLM07 (LLM-2a, LLM-2b) are written (links under their levels); the other lessons are disabled rows.
+  // LLM-1: LLM01–LLM09 (LLM-2a to LLM-2c) are written (links under their levels); the other lessons are disabled rows.
   const rows = tree.locator('[aria-disabled="true"]');
   await expect(rows).toHaveCount(25 - openOn('large-language-models'));
   await expect(tree.locator('a[href*="prompt-engineering"]')).toHaveCount(0);
@@ -440,6 +440,7 @@ test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${op
   await expect(paths.filter({ hasText: '全端部署' })).toContainText(pathLine('K-fullstack-deployment', 62)); // FE-1: + FE01; FE-2: + FE05, FE06; FE-4: + FE10; CLD-1: + CLD01, CLD02; CLD-2: + CLD03 (all open)
   await expect(paths.filter({ hasText: '全端部署' })).not.toContainText('規劃中'); // CLD-2: fully open, so no planned tail
   await expect(paths.filter({ hasText: 'AI 基礎設施' })).toContainText(pathLine('L-ai-infrastructure', 60)); // SA-1: + SA01; OPS-1: + OPS01, OPS02; CLD-1: + CLD01, CLD02; CLD-2: + one of CLD03
+  await expect(paths.filter({ hasText: 'AI 基礎設施' })).not.toContainText('規劃中'); // LLM-2c: + LLM09, fully open, so no planned tail
   await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText(pathLine('M-cloud-devops-foundations', 48)); // CLD-1: + CLD01, CLD02; CLD-2: + two of CLD03–CLD05; CLD-4: + CLD09, CLD10 (all open)
   await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).not.toContainText('規劃中'); // CLD-4: fully open, so no planned tail
   // The sidebar: the region says its open count of 89 堂 and Docker 容器島 15 堂; all fifteen lessons are links under 入門, 中級 and 進階, no disabled row.

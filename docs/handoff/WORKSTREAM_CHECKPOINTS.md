@@ -111,11 +111,17 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### LLM-2c：LLM08 指令微調與聊天模型、LLM09 使用 LLM API（批次 143，461 → 463）
+
+- 負責 Session：ML 線；分支 `llm/3-batch-143`，從 main `24568b6b` 開始；由 coordinator 合併。課數 **＋2**：大型語言模型島 9／25。
+- 共用檔案：`schema.ts`（活動 `prompt-lab`）、`lessons.ts`、`units.ts`、`index.ts`、`llm-lazy.tsx`、`llm-lesson.tsx`、`llm-explorer.module.css`、`decoder-explorer.tsx`（按鈕列搬到 `llm-choice.tsx`）、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照，以及四份 E2E 的課程清單或註解。
+- 下一步：LLM10 以後需要新的規格；加新探索器之前，先評估延後載入的入口表。
+
 ### LLM-2b：LLM06 規模法則與運算預算、LLM07 解碼策略與取樣（批次 142，459 → 461）
 
 - 負責 Session：ML 線；分支 `llm/2-batch-142`，從 main `faa8168c` 開始；由 coordinator 合併。課數 **＋2**：大型語言模型島 7／25。
 - 共用檔案：`schema.ts`（活動 `scaling-budget`）、`lessons.ts`（`LLM_ON_ML`）、`units.ts`、`index.ts`、`ml-entry.tsx`、`ml-lesson.tsx`、`llm-lazy.tsx`、`llm-explorer.tsx`（四個小函式搬到 `llm-words.ts`）、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照，以及六份 E2E 的課程清單或註解。
-- 下一步：批次 143（LLM08、LLM09，引擎 `prompt-lab`）。
+- 下一步：批次 143（見上）。
 
 ### LLM-2a：LLM04 用 Transformer 做語言模型、LLM05 預訓練目標與資料（批次 141，456 → 458）
 
@@ -294,6 +300,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - **已合併**：#247，main `d6439bfd`（2026-12-15，課數不變，422 堂）。
 - 其他工作線要注意：課程頁的 `.lesson li` 有自己的 `overflow-wrap`，和元件的 `.x li` 同一個權重時，誰贏要看樣式檔的先後；要確定生效就提高權重，並在正式建置上確認，不要只用測試時插入的樣式判斷。
 
+### TERMINAL-PREFETCH：側欄的課等終端機好了才先取
+
+- 負責 Session：SA 線（side session）；由 coordinator 合併。
+- 分支與 worktree：`perf/terminal-prefetch`，2026-12-16 同步 main `24568b6b`（461 堂），worktree `part-failure`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`site-sidebar.tsx`（課程連結的 `prefetch`）、`terminal-lazy.tsx`。新增 `src/components/nav/links-wait.ts`。
+- 其他工作線要注意：其他很大的部分也要側欄等它時，在那個部分的位置呼叫 `useLinksWait()`，好了或失敗時呼叫 `linksMayGo()`。目前只分「等」與「不等」一種狀態；有第二個這樣的部分之前，要先把兩個檔案的狀態分開。
+- 慢速網路的時間已量（2026-12-16）：可以使用的時間沒有一項變慢，終端機課直接開啟快約 1.5 秒；側欄的課全部先取完晚約 2–3 秒。
+
 ### TERMINAL-LAZY：終端機引擎只在有終端機的頁面下載
 
 - 負責 Session：SA 線（side session）；由 coordinator 合併。
@@ -402,6 +416,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - 路線 M（雲端與 DevOps 基礎）48 堂全部開放，`e2e/navigation.spec.ts` 不再能用它檢查「規劃中」的課。
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
+
+### STEADY-REQUESTS：輪詢範例的「網路請求」固定高度（+0）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`fix/steady-requests`，worktree `dsy`，接在 REDUCED-MOTION 之後。課數不變。
+- 共用檔案：`webcode-lesson.tsx`（「網路請求」的清單抽成一個元件）、`webcode-lesson.module.css`、`preview-heights.json`（MOB01、MOB10、MOB13）。沒有動載入、沙盒與 `frame.ts`。
+- 下一步：WebKit／Firefox 隔離測試的獨立工作。
 
 ### REDUCED-MOTION：減少動態效果的轉場（+0）
 

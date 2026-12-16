@@ -1,6 +1,8 @@
 import { bpeTableProblems, crossEntropy, decode, encode, perplexity, spelling, trainBpe, tokenCost, vocabulary, type BpeTable, type LogBase } from './bpe';
 import { cosine, dot, embeddingSpaceProblems, findVector, nearest, norm, project, type EmbeddingSpace, type Metric } from './embedding';
 import { beam, beamProblems, MAX_WIDTH, probability, ranked, repeat, repeatProblems, type Repeat } from './decoder';
+import { callResult, retryRun, serviceProblems, type RetryPolicy, type ServiceExplorer } from './call';
+import { chatProblems, chatTokens, cleaned, kindsOf, lookOver, type ChatExplorer } from './prompt';
 import { parseNumber } from '@/lib/number-answer';
 import { isSeed } from './prng';
 import { contextFor, distribution, generate, settingsProblems, toyModelProblems, type DecodeSettings, type ToyModel } from './sampling';
@@ -79,6 +81,16 @@ export type LlmQuery =
   /** With this penalty and stop sequence: the text written, why it ended (STOP_WORDS), or the probability of `token` at `step` (from 1). */
   | { of: 'repeat-text' | 'repeat-stop'; explorer: string; penalty: number; stop?: string }
   | { of: 'repeat-probability'; explorer: string; penalty: number; stop?: string; step: number; token: string }
+  /** A chat's tokens, those that are marks, or those instruction tuning scores: its first `messages` ones (all without it), with the assistant's opening mark after them for `reply`. */
+  | { of: 'chat-tokens' | 'chat-marks' | 'chat-scored'; explorer: string; messages?: number; reply?: boolean }
+  /** Of a set of instructions: the rows that repeat an earlier one, that have no answer, that are left without both; and a kind's share. */
+  | { of: 'rows-repeated' | 'rows-empty' | 'rows-left'; explorer: string }
+  | { of: 'kind-share'; explorer: string; kind: string; cleaned?: boolean }
+  /** A call with this limit: its tokens, why it stopped (end, limit), and what so many calls cost. */
+  | { of: 'call-input' | 'call-output' | 'call-stop'; explorer: string; limit: number }
+  | { of: 'call-cost'; explorer: string; limit: number; model: string; calls?: number }
+  /** With this server and the explorer's own rule: how often it is called, and the seconds it waits or takes. */
+  | { of: 'retry-attempts' | 'retry-waited' | 'retry-total'; explorer: string; server: string; attempts?: number; wait?: RetryPolicy['wait'] }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -109,9 +121,11 @@ export interface LlmLessonContent {
   samplers?: SamplingExplorer[];
   embeddings?: EmbeddingExplorer[];
   decoders?: DecoderExplorer[];
+  chats?: ChatExplorer[];
+  calls?: ServiceExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -183,6 +197,35 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
       const row = found.steps[q.step - 1]?.rows.find(r => r.token === q.token); if (!row) throw new Error(`step ${q.step} has no candidate ${q.token}`);
       return num(row.share);
     }
+    case 'chat-tokens': case 'chat-marks': case 'chat-scored': {
+      const x = byId(c.chats, q.explorer, 'chat'); if (x.view !== 'template') throw new Error(`chat ${x.id} has no template`);
+      const count = q.messages ?? x.messages.length; if (!Number.isInteger(count) || count < 1 || count > x.messages.length) throw new Error(`chat ${x.id} has ${x.messages.length} messages`);
+      if (q.reply && x.messages[count - 1].role === 'assistant') throw new Error('the assistant has just answered');
+      const tokens = chatTokens(x.table, x.templates.find(t => t.id === x.template)!, x.messages.slice(0, count), q.reply);
+      return num(q.of === 'chat-tokens' ? tokens.length : tokens.filter(t => q.of === 'chat-marks' ? t.mark : t.scored).length);
+    }
+    case 'rows-repeated': case 'rows-empty': case 'rows-left': case 'kind-share': {
+      const x = byId(c.chats, q.explorer, 'set of instructions'); if (x.view !== 'dataset') throw new Error(`chat ${x.id} has no rows`);
+      if (q.of === 'rows-left') return num(cleaned(x.rows).length);
+      if (q.of !== 'kind-share') return num(lookOver(x.rows).filter(n => q.of === 'rows-empty' ? n.empty : n.repeats !== undefined).length);
+      const kind = kindsOf(q.cleaned ? cleaned(x.rows) : x.rows).find(k => k.kind === q.kind); if (!kind) throw new Error(`no row of the kind ${q.kind}`);
+      return num(kind.share);
+    }
+    case 'call-input': case 'call-output': case 'call-stop': case 'call-cost': {
+      const x = byId(c.calls, q.explorer, 'call'); if (x.view !== 'call') throw new Error(`call ${x.id} has no answer`);
+      if (!x.limits.includes(q.limit)) throw new Error(`call ${x.id} does not offer the limit ${q.limit}`);
+      if (q.of === 'call-cost') return num(callResult(x, q.model, q.limit).cost * (q.calls ?? 1));
+      const r = callResult(x, x.model, q.limit);
+      return q.of === 'call-stop' ? { type: 'text', value: r.stop } : num(q.of === 'call-input' ? r.input : r.output);
+    }
+    case 'retry-attempts': case 'retry-waited': case 'retry-total': {
+      const x = byId(c.calls, q.explorer, 'call'); if (x.view !== 'retry') throw new Error(`call ${x.id} has no servers`);
+      const attempts = q.attempts ?? x.policy.attempts, wait = q.wait ?? x.policy.wait;
+      if (!x.attempts.includes(attempts)) throw new Error(`call ${x.id} does not offer ${attempts} attempts`);
+      if (wait === 'jitter') throw new Error('a wait drawn at random is no answer');
+      const r = retryRun(byId(x.servers, q.server, 'server').replies, { ...x.policy, attempts, wait }, x.seed);
+      return num(q.of === 'retry-attempts' ? r.attempts.length : (q.of === 'retry-waited' ? r.waited : r.total) / 1000);
+    }
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
       if (q.of === 'norm') return num(norm(findVector(space, q.item).vector));
@@ -228,7 +271,7 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'token-ids': return { type: 'list', ordered: true, separator: 'space' };
     case 'nearest': return (q.k ?? 1) > 1 ? { type: 'list', ordered: true, separator: 'bar' } : { type: 'text' };
     case 'trained-merge': case 'greedy': return { type: 'text', token: true };
-    case 'decode': case 'beam-best': case 'repeat-text': case 'repeat-stop': return { type: 'text' };
+    case 'decode': case 'beam-best': case 'repeat-text': case 'repeat-stop': case 'call-stop': return { type: 'text' };
     default: return { type: 'number' };
   }
 }
@@ -337,6 +380,8 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const s of c.samplers ?? []) problems.push(...samplerProblems(s));
   for (const e of c.embeddings ?? []) problems.push(...embeddingSpaceProblems(e.space).map(p => `embedding space ${e.id}: ${p}`));
   for (const d of c.decoders ?? []) problems.push(...decoderProblems(d).map(p => `decoder ${d.id}: ${p}`));
+  for (const x of c.chats ?? []) problems.push(...chatProblems(x).map(p => `chat ${x.id}: ${p}`));
+  for (const x of c.calls ?? []) problems.push(...serviceProblems(x).map(p => `call ${x.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {
