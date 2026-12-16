@@ -23,7 +23,7 @@
 | 課程資料與驗證 | `src/lib/llm/lesson.ts` | `LlmLessonContent`、練習與查詢、`checkLlmAnswer`、`llmContentProblems` |
 | 結構描述 | `src/content/curriculum/schema.ts` | 能力 `llm-explorer`、三個活動、`LessonContent.llm`、`validateContent` 的接線、python-code 的配對規則、兩座預備島嶼 |
 | 課程大綱 | `src/content/curriculum/lessons.ts` | `llmFromBlueprint` |
-| 元件 | `src/components/curriculum/llm-explorer.tsx`、`llm-explorer.module.css`、`llm-lesson.tsx` | 三個探索器與練習框；接進 `database-lesson.tsx`（只有 llm-explorer 的課）與 `lesson-page.tsx`（python-code ＋ llm-explorer 的課） |
+| 元件 | `src/components/curriculum/llm-explorer.tsx`、`llm-explorer.module.css`、`llm-lazy.tsx`、`llm-lesson.tsx` | 三個探索器與練習框，由 `llm-lazy.tsx` 在用到的課才載入；接進 `database-lesson.tsx`（只有 llm-explorer 的課）與 `lesson-page.tsx`（python-code ＋ llm-explorer 的課） |
 | 測試 | `tests/llm-capability.test.ts`、`tests/llm-explorer-dom.test.tsx`、`tests/support/llm-fixture.ts` | 見 §13 |
 
 沒有新增任何執行期套件；沒有 Feature Flag、`mapState`、GLB 或 3D 的改動；既有能力的語意不變。
@@ -237,14 +237,14 @@ LLM04–LLM09 的規格見 §15。LLM-0 當時到此為止：**LLM04 需要 DL18
 - `validateCurriculum` 的「python-code stands alone」改為只允許 `llm-explorer` 作為伴隨能力（§7）。`tests/python-capability.test.ts` 對這條規則的斷言以正規表示式比對開頭，不需修改，仍然成立；新增的配對斷言在 `tests/llm-capability.test.ts`。
 - 沒有放寬或刪除任何既有測試。
 
-## 15. LLM-2：LLM04–LLM09 的規格（2026-12-16，**待審**）
+## 15. LLM-2：LLM04–LLM09 的規格（2026-12-16，**coordinator 已核准**；PyTorch 一項等使用者）
 
 > 這一節只有規格，沒有寫引擎或課文。課程總數、順序、先修與藍圖都不變。六堂課是 [PLAN-90](../governance/PLAN-90.md) 的段落 F。
 
 ### 15.1 結論
 
 - 三個批次、每批兩堂：141（LLM04、LLM05）、142（LLM06、LLM07）、143（LLM08、LLM09）。
-- **批次 141 不需要新引擎**，同意後就能開始寫。
+- **批次 141 不需要新引擎**。先寫 LLM05 與 LLM04 不依賴 PyTorch 的部分，見 §15.10。
 - 後面四堂需要三個新探索器：規模與預算（LLM06）、進階解碼（LLM07）、提示與呼叫（LLM08、LLM09 共用）。
 - 先修都有了：LLM01–LLM03、DL18、CN14 都已發布，其餘的先修是同一段的前一堂。
 - 沒有任何一堂呼叫真實模型或付費 API。哪些數字是模擬的見 §15.7。
@@ -299,7 +299,7 @@ LLM04–LLM09 的規格見 §15。LLM-0 當時到此為止：**LLM04 需要 DL18
 |---|---|---|
 | 1 | 服務的課 | LLM06。LLM23 之後可以評估重用 |
 | 2 | 教學目標 | 損失隨規模下降，但越來越慢。預算固定時，模型太大會讀不夠資料，太小會學不進去。要回答很多問題時，划算的模型更小 |
-| 3 | 資料契約 | 損失 = 下限 ＋ a ÷ 參數量^p ＋ b ÷ token 數^q。五個係數、可選的大小、token 數與預算都由課程指定，畫面寫明**係數是課程自訂的，不是任何真實模型的結果** |
+| 3 | 資料契約 | 損失 = 下限 ＋ a ÷ 參數量^p ＋ b ÷ token 數^q。五個係數、可選的大小、token 數與預算都由課程指定。**每一張圖旁邊**都寫明係數是課程自訂的，不是任何真實模型的結果（不能只在開頭說一次） |
 | 4 | 互動 | `curve`：沿參數量或 token 數看損失，切換一般／對數座標、要不要扣掉下限。`budget`：選預算與模型大小，看能讀多少 token、損失多少，以及所有大小的曲線與最低點；可加上「之後要回答多少 token」 |
 | 5 | 評分與重設 | 查詢：某個大小與 token 數的損失、需要的運算量、預算買得到的 token 數、這份預算下最好的大小（只在列出的大小裡找，同分取小的）。「恢復預設設定」回到起點 |
 | 6 | 驗證 | 係數為正、範圍合理；最好的大小不能落在清單的兩端，也不能和第二名幾乎同分；數字練習接受科學記號 |
@@ -338,7 +338,7 @@ LLM04–LLM09 的規格見 §15。LLM-0 當時到此為止：**LLM04 需要 DL18
 | 5 | 評分與重設 | 查詢：計分的 token 數、重複幾筆、某一類占多少、輸入與輸出的用量、費用、結束原因、第幾次成功、一共等多久。「恢復預設設定」回到起點 |
 | 6 | 驗證 | 模板用到的角色標記都是斷詞表的特殊 token；錄好的回應斷詞後再解碼要還原；錄好的設定組合沒有缺漏，畫面不會出現「沒有這份回應」；時間一律用整數毫秒 |
 | 7 | 手機與無障礙 | JSON 可捲動且能用鍵盤聚焦；串流有「一次顯示全部」，不逐字朗讀；時間軸有表格 |
-| 8 | 載入 | 五個檢視分成兩個檔案，各課只載入自己用的 |
+| 8 | 載入 | 五個檢視分成兩個檔案，在 `llm-lazy.tsx` 各加一行，各課只載入自己用的 |
 | 9 | 隔離 | 同 A |
 | 10 | 測試與驗收 | 同 A；另檢查頁面沒有送出任何對外請求，整個流程沒有填寫金鑰的欄位 |
 
@@ -348,7 +348,8 @@ LLM04–LLM09 的規格見 §15。LLM-0 當時到此為止：**LLM04 需要 DL18
 - `attention-explorer` 沿用，LLM04 加一列。LLM05、LLM07 的活動不變。
 - `prompt-lab` 新增為 `llm-explorer` 的活動。
 - LLM06 新增活動 `scaling-budget`，對照表註明藍圖是 `cost-calculator`，做法和 DL24 的 `inference-queue` 相同。**不登錄 `cost-calculator`**：OPS16、AG23、LLM23 也用這個名稱，要的是另一種計算；MIS 當時也是這樣決定。
-- `llm-explorer.tsx` 現在是**每一頁課程都會一起載入**的檔案：`ca16bc03` 的建置裡，453 頁課程的初始 script 都包含它所在的檔（未壓縮 71 KB，可能還含別的程式），用到它的只有 6 堂。所以新探索器不寫進去，改由已經存在的動態載入點（`ml-lazy` → `ml-entry`）載入。目標是既有頁面的初始 JavaScript 完全不變，每一批都逐頁比對。
+- **LLM-LAZY**（批次 141 之前的 +0 PR）：`llm-explorer.tsx` 原本是**每一頁課程都會一起下載**的程式，用到它的只有 6 堂（LLM01–LLM03、GEN01、GEN02、GEN08）。現在由 `llm-lazy.tsx` 在用到的課才載入，`tests/llm-lazy.test.ts` 會擋下直接引入。頁面的 HTML 照樣包含完整的探索器，所以還沒載入時課文與數字都看得到，只是欄位與按鈕還不能操作。
+- 之後的語言模型探索器（B、C）各用一個檔案，在 `llm-lazy.tsx` 加一行；規模與預算（A）由 `ml-entry` 載入。每一批都逐頁比對初始 JavaScript。
 - 新的計算都用 `strict.ts` 的指數與對數，並納入禁用 `Math.exp`、`Math.log`、`Math.pow` 的掃描。既有的 `bpe.ts`、`sampling.ts` 使用 `Math` 的函數，只在顯示時四捨五入，這次不改。
 
 ### 15.6 試驗
@@ -369,7 +370,7 @@ LLM04–LLM09 的規格見 §15。LLM-0 當時到此為止：**LLM04 需要 DL18
 | 10¹² | 2.51 × 10¹⁰ | 2.030 |
 | 10¹³ | 3.98 × 10⁹ | 2.101 |
 
-兩個重點都看得出來：最好的大小在中間；要回答得越多，最好的模型越小。這組係數的 token 數與參數量幾乎一樣多，寫課時要換成比較接近公開研究比例的係數。
+兩個重點都看得出來：最好的大小在中間；要回答得越多，最好的模型越小。這組係數的 token 數與參數量幾乎一樣多，寫課時要換成比較接近公開研究比例的係數，但課文與畫面都不能暗示那是某個真實模型。
 
 **beam search**（24 個 token 的玩具模型）：
 
@@ -393,8 +394,9 @@ LLM04–LLM09 的規格見 §15。LLM-0 當時到此為止：**LLM04 需要 DL18
 | LLM09 | 回應內容、串流的切法、錯誤順序、模型名稱、價格 | 用量、費用、等待時間；Python 的解析與重試 |
 
 - 課文與畫面都寫「示意資料」。LLM08、LLM09 的回應寫明「**由課程撰寫，不是任何模型的輸出**」。
+- LLM08 的資料集檢視與災難性遺忘只教**怎麼評估**，不寫成課程真的微調過模型。
 - LLM09 使用虛構的服務網址（`example.com`）與中性的欄位名稱，課文提醒各家的名稱不同，要看自己用的文件。不寫任何供應商的價格，也不附沒有執行過的 SDK 程式。
-- LLM09 的 Python 在同一個程式裡放一個假的伺服器，不連網、不真的等待，等待時間由程式記錄。金鑰一律是明顯的假值。
+- LLM09 的 Python 在同一個程式裡放一個假的伺服器，不連網、不真的等待，等待時間由程式記錄。金鑰一律是明顯的假值。除了環境變數，也要教兩件事：金鑰不能放進瀏覽器端的程式；外洩之後要撤銷並重發。
 
 ### 15.8 寫課時要先查證的說法
 
@@ -412,13 +414,13 @@ LLM04–LLM09 的規格見 §15。LLM-0 當時到此為止：**LLM04 需要 DL18
 - LLM04 約增加 8 支 PyTorch 程式，由現有的四個檔自動分配。現在三組的整個工作是 138～202 秒；每批都看時間，超過 5 分鐘就再拆。
 - 一次最多一個 PR 等待整合。
 
-### 15.10 需要決定的事
+### 15.10 決定（coordinator，2026-12-16）
 
-| # | 問題 | 建議 |
+| # | 問題 | 決定 |
 |---|---|---|
-| 1 | LLM04 能不能用 CI 的 PyTorch？使用者的批准寫的是「只用來驗證**深度學習教材**的程式」，LLM04 屬於大型語言模型島 | 請使用者確認。不同意的話改用 NumPy：只示範前向計算與生成，不示範訓練 |
+| 1 | LLM04 能不能用 CI 的 PyTorch？使用者的批准寫的是「只用來驗證**深度學習教材**的程式」 | **等使用者本人回覆**。在那之前，LLM04 不加進 `deep` 的課程清單，也不推送 PyTorch 程式。不同意的話改用 NumPy：只示範前向計算與生成，不示範訓練 |
 | 2 | LLM06 用新活動名稱 `scaling-budget`，不登錄 `cost-calculator` | 同意 |
 | 3 | `prompt-lab` 歸在 `llm-explorer` | 同意 |
-| 4 | LLM05 加上 Python（藍圖是 calculation） | 同意：去重與污染用程式才看得到，標準函式庫就夠 |
-| 5 | 批次 141 先開工，引擎 A、B、C 依這份規格之後再做 | 同意 |
-| 6 | 要不要把既有的三個語言模型探索器也改成用到才載入？其他課程的初始 JavaScript 會變小，但已發布的 LLM、GEN 課要重新檢查載入前後的畫面 | 另開一個 +0 的 PR，排在批次 142 之前 |
+| 4 | LLM05 加上 Python（藍圖是 calculation） | 同意 |
+| 5 | 批次 141 先開工 | 同意：先寫 LLM05，以及 LLM04 不依賴 PyTorch 的部分（探索器、手算練習、因果遮罩、GPT 類與 BERT 類的比較、測驗） |
+| 6 | 既有的語言模型探索器改成用到才載入 | 同意，另開 +0 的 PR，排在批次 141 之前（LLM-LAZY，見 §15.5） |

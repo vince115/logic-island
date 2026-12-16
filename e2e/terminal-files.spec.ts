@@ -17,6 +17,7 @@ import { record } from './requests';
  * tests/terminal-lazy.test.ts follows the imports in the source.
  *
  * P0: the same, on the same pages, for the devops-explorer (tests/devops-lazy.test.ts): a lesson asks only for the explorers it shows.
+ * LLM-LAZY: and for the language explorers and their engine (tests/llm-lazy.test.ts), all but its random numbers, which others use.
  */
 const SOURCE = ['src/components/curriculum/terminal-lesson.tsx', 'src/components/labs/terminal-lab.tsx'], LAB = '/learn/linux-terminal';
 const filesIn = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? filesIn(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []);
@@ -29,8 +30,10 @@ const BOX = 'src/components/curriculum/devops-exercise.tsx', inDevops = (file: s
 /** The devops explorers a lesson does not show, and all of the devops-explorer for a lesson without one. */
 const notItsDevops = (l: LessonMeta) => { const d = curriculum.contents[l.lessonId]?.devops; return d ? (file: string) => LISTS.some(k => !d[k]?.length && explorer(k) === file) : inDevops; };
 
+const LLM = 'src/components/curriculum/llm-explorer.tsx', inLlm = (file: string) => file === LLM || file.startsWith('src/lib/llm/') && file !== 'src/lib/llm/prng.ts', hasLlm = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.llm;
+
 let marks: Map<string, string> | undefined;
-/** The strings only one source file of the terminal or the devops-explorer has, and no other code: string → that file. */
+/** The strings only one source file of the terminal, the devops-explorer or the language explorers has, and no other code: string → that file. */
 function ownMarks() {
   if (marks) return marks;
   const owner = new Map<string, string | null>();
@@ -41,7 +44,7 @@ function ownMarks() {
     const texts = [...[...code.matchAll(/(["'`])(\p{L}[^"'`\\\n$]{19,})\1/gu)].map(m => m[2]), ...file.endsWith('x') ? [...code.matchAll(/>(\p{L}[^<>{}&"'`\\\n$]{19,})</gu)].map(m => m[1].trimEnd()) : []];
     for (const text of texts) if (/[ \p{sc=Han}]/u.test(text)) owner.set(text, owner.has(text) && owner.get(text) !== file ? null : file);
   }
-  return marks = new Map([...owner].filter((e): e is [string, string] => !!e[1] && (inTerminal(e[1]) || inDevops(e[1]))));
+  return marks = new Map([...owner].filter((e): e is [string, string] => !!e[1] && (inTerminal(e[1]) || inDevops(e[1]) || inLlm(e[1]))));
 }
 
 const known = new Map<string, string[]>();
@@ -102,6 +105,7 @@ test.describe('TERMINAL-LAZY：不用終端機的頁面，瀏覽器沒有要過�
     expect([...urls].filter(u => /\.js$/.test(new URL(u).pathname)).length, '看得到這一頁要的程式檔').toBeGreaterThan(5);
     expect(await scriptsWith(inTerminal, page, urls)).toEqual({});
     expect(await scriptsWith(notItsDevops(l), page, urls), 'P0：也沒有這一課用不到的 DevOps 探索器').toEqual({});
+    if (!hasLlm(l)) expect(await scriptsWith(inLlm, page, urls), 'LLM-LAZY：也沒有語言模型探索器').toEqual({});
   });
 
   test(`${before.lessonId}：下一堂是終端機課，先取了那一頁的資料，沒有先取終端機`, async ({ page, context }) => {
@@ -171,5 +175,35 @@ test.describe('P0：DevOps 探索器只給用到的課', () => {
     await expect(rollout).toContainText('第 1 分鐘（共');
     await page.locator('main').getByRole('button', { name: '檢查答案' }).first().click();
     await expect(page.locator('main')).toContainText('還沒通過');
+  });
+});
+
+test.describe('LLM-LAZY：語言模型探索器只給用到的課', () => {
+  const llm = open.filter(hasLlm);
+
+  test('用到的課都要了探索器，上面的檢查認得出來', async ({ page, context }) => {
+    expect(llm.length).toBeGreaterThan(0);
+    for (const l of llm) {
+      const { urls, settled } = record(context);
+      await page.goto(`/curriculum/${l.slug}`); await settled(page);
+      expect(Object.values(await scriptsWith(inLlm, page, urls)).flat(), l.lessonId).toContain(LLM);
+    }
+  });
+
+  test('從課綱按連結進入：先取的是那一頁的資料；按下去之後才要探索器，練習可以檢查', async ({ page, context }) => {
+    const { urls, asked, settled } = record(context), target = llm[0], path = `/curriculum/${target.slug}`;
+    await page.goto('/curriculum');
+    const link = page.locator(`main a[href="${path}"]`).first();
+    await link.scrollIntoViewIfNeeded(); await link.hover(); await link.focus();
+    await expect.poll(() => asked(path), { message: '那一頁的資料已經先取' }).toBe(true);
+    await settled(page);
+    expect(await scriptsWith(inLlm, page, urls)).toEqual({});
+
+    await link.click();
+    await expect(page).toHaveURL(path);
+    await expect(page.locator('main [data-llm-explorer]').first()).toBeVisible();
+    await page.locator('main').getByRole('button', { name: '檢查答案' }).first().click();
+    await expect(page.locator('main')).toContainText('還沒通過');
+    expect(Object.values(await scriptsWith(inLlm, page, urls)).flat()).toContain(LLM);
   });
 });

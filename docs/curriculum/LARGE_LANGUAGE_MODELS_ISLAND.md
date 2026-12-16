@@ -20,6 +20,6 @@
 
 ## 後續批次
 
-LLM04（用 Transformer 做語言模型）的先修 DL18 已發布。LLM04–LLM09 分三批製作，規格見 [LLM0 §15](LLM0_LANGUAGE_MODEL_CAPABILITY.md)（待審）。
+LLM04（用 Transformer 做語言模型）的先修 DL18 已發布。LLM04–LLM09 分三批製作，規格見 [LLM0 §15](LLM0_LANGUAGE_MODEL_CAPABILITY.md)（已核准）。
 
 課程狀態與 3D 地景分離：大型語言模型島的 `mapState` 仍是 `'planned'`。
