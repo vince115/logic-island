@@ -15,13 +15,14 @@ import planning from '@/content/world/planning-data.json';
  * (standard-library Python), which needed DL08 (docs/curriculum/AI_ENGINEERING_ISLAND.md); OPS-3 OPS06, on the
  * devops-explorer's rollouts with a shadow before them (D2a); OPS-4 OPS07, GPU inference in standard-library Python; OPS-5
  * OPS08, on the devops-explorer's load, queue and scaling rule (D8); OPS-6 OPS09, on its pipelines (D7); OPS-7
- * OPS10, data and feature pipelines in standard-library Python.
+ * OPS10, data and feature pipelines in standard-library Python; OPS-8 OPS11, CI/CD for AI systems on the terminal's GitHub
+ * Actions with the same delivery on D7 (its numbers: tests/ops11-numbers.test.ts).
  */
 const outline = (id: string) => opsFromBlueprint(id, 's', 45);
 
 describe('opsFromBlueprint (OPS_SHAPES)', () => {
-  it('maps OPS01–OPS10, each row matching the blueprint activity', () => {
-    expect(Object.keys(OPS_SHAPES)).toEqual(['OPS01', 'OPS02', 'OPS03', 'OPS04', 'OPS05', 'OPS06', 'OPS07', 'OPS08', 'OPS09', 'OPS10']);
+  it('maps OPS01–OPS11, each row matching the blueprint activity', () => {
+    expect(Object.keys(OPS_SHAPES)).toEqual(['OPS01', 'OPS02', 'OPS03', 'OPS04', 'OPS05', 'OPS06', 'OPS07', 'OPS08', 'OPS09', 'OPS10', 'OPS11']);
     for (const id of Object.keys(OPS_SHAPES)) expect(OPS_SHAPES[id].blueprint, id).toBe(planning.plannedLessons.find(l => l.lessonId === id)!.activity);
     const row = (id: string) => { const s = OPS_SHAPES[id]; return [s.blueprint, s.activity ?? null, s.capabilities, s.visualization]; };
     expect(row('OPS01')).toEqual(['pipeline-diagram', 'network-sequence', ['network-protocol'], 'none']);
@@ -34,9 +35,10 @@ describe('opsFromBlueprint (OPS_SHAPES)', () => {
     expect(row('OPS08')).toEqual(['deployment-simulator', 'deployment-simulator', ['devops-explorer'], 'none']);
     expect(row('OPS09')).toEqual(['pipeline-diagram', 'pipeline-diagram', ['devops-explorer'], 'none']);
     expect(row('OPS10')).toEqual(['pipeline-diagram', null, ['python-code'], 'none']);
+    expect(row('OPS11')).toEqual(['pipeline-diagram', 'pipeline-diagram', ['terminal', 'devops-explorer'], 'none']);
   });
   it('builds the blueprint outline: slug, title, objectives, concepts and prerequisites are the blueprint\'s', () => {
-    for (const id of ['OPS01', 'OPS02', 'OPS03', 'OPS04', 'OPS05', 'OPS06', 'OPS07', 'OPS08', 'OPS09', 'OPS10']) {
+    for (const id of ['OPS01', 'OPS02', 'OPS03', 'OPS04', 'OPS05', 'OPS06', 'OPS07', 'OPS08', 'OPS09', 'OPS10', 'OPS11']) {
       const b = planning.plannedLessons.find(l => l.lessonId === id)!;
       expect(outline(id)).toMatchObject({ slug: b.slug, title: b.title, objectives: b.learningObjectives, concepts: b.concepts, prerequisites: b.prerequisites, blueprintId: id });
     }
@@ -48,16 +50,17 @@ describe('opsFromBlueprint (OPS_SHAPES)', () => {
     expect(outline('OPS08')).toMatchObject({ prerequisites: ['OPS06'], recommended: ['D06', 'OPS07'] });
     expect(outline('OPS09')).toMatchObject({ prerequisites: ['OPS05', 'ML20'], recommended: ['ML19', 'DL21'] });
     expect(outline('OPS10')).toMatchObject({ prerequisites: ['OPS01', 'ML02'], recommended: ['DB03', 'MIS12'] });
+    expect(outline('OPS11')).toMatchObject({ prerequisites: ['OPS06', 'SA16'], recommended: ['LLM20', 'AG20'] });
   });
-  it('refuses OPS11 onwards (not mapped yet) and lessons of other islands', () => {
-    expect(() => outline('OPS11')).toThrow(/OPS11: no ai-engineering lesson shape/);
+  it('refuses OPS12 onwards (not mapped yet) and lessons of other islands', () => {
+    expect(() => outline('OPS12')).toThrow(/OPS12: no ai-engineering lesson shape/);
     expect(() => outline('OPS13')).toThrow(/OPS13: no ai-engineering lesson shape/);
     expect(() => outline('KUB12')).toThrow(/not an AI engineering lesson/);
     expect(() => outline('AG01')).toThrow(/not an AI engineering lesson/);
     expect(() => kubeFromBlueprint('OPS04', 's', 40)).toThrow(/not a Kubernetes and reliability lesson/);
     expect(() => llmFromBlueprint('OPS01', 's', 40)).toThrow(/not a large-language-models or generative-ai lesson/);
   });
-  it('pipeline-diagram is the devops-explorer\'s since OPS09\'s D7: OPS01, OPS04 and OPS05 were written before it and keep their own, and OPS10 is programs; of the four deployment-simulator lessons OPS03 and OPS07 are Python, OPS06 and OPS08 the devops-explorer\'s', () => {
+  it('pipeline-diagram is the devops-explorer\'s since OPS09\'s D7: OPS01, OPS04 and OPS05 were written before it and keep their own, and OPS10 is programs; OPS11 has it beside the terminal; of the four deployment-simulator lessons OPS03 and OPS07 are Python, OPS06 and OPS08 the devops-explorer\'s', () => {
     expect(LESSON_ACTIVITIES).toContain('pipeline-diagram');
     for (const id of ['OPS01', 'OPS04', 'OPS05', 'OPS10']) expect([OPS_SHAPES[id].blueprint, OPS_SHAPES[id].activity === 'pipeline-diagram'], id).toEqual(['pipeline-diagram', false]);
     expect(outline('OPS03').capabilities).toEqual(['python-code']);
@@ -65,13 +68,13 @@ describe('opsFromBlueprint (OPS_SHAPES)', () => {
 });
 
 describe('the ai-engineering island: published from OPS-1', () => {
-  it('is a curriculum island after generative-ai with OPS01–OPS10 written in id order and in its units; the rest stay planned outlines without a page', () => {
+  it('is a curriculum island after generative-ai with OPS01–OPS11 written in id order and in its units; the rest stay planned outlines without a page', () => {
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.indexOf('ai-engineering')).toBe(ISLAND_IDS.indexOf('generative-ai') + 1);
     expect(ISLAND_PREFIX['ai-engineering']).toBe('OPS');
     const written = lessons.filter(l => l.islandId === 'ai-engineering');
-    expect(written.map(l => l.lessonId)).toEqual(['OPS01', 'OPS02', 'OPS03', 'OPS04', 'OPS05', 'OPS06', 'OPS07', 'OPS08', 'OPS09', 'OPS10']);
-    expect(UNITS['ai-engineering']).toMatchObject([{ title: '從原型到上線', lessonIds: ['OPS01'] }, { title: '服務、閘道與容器', lessonIds: ['OPS02', 'OPS03', 'OPS04'] }, { title: '模型的打包與交付', lessonIds: ['OPS05'] }, { title: '發布與回滾', lessonIds: ['OPS06'] }, { title: '推論的容量與速度', lessonIds: ['OPS07'] }, { title: '流量與自動擴展', lessonIds: ['OPS08'] }, { title: '模型的版本與晉升', lessonIds: ['OPS09'] }, { title: '資料與特徵', lessonIds: ['OPS10'] }]);
+    expect(written.map(l => l.lessonId)).toEqual(['OPS01', 'OPS02', 'OPS03', 'OPS04', 'OPS05', 'OPS06', 'OPS07', 'OPS08', 'OPS09', 'OPS10', 'OPS11']);
+    expect(UNITS['ai-engineering']).toMatchObject([{ title: '從原型到上線', lessonIds: ['OPS01'] }, { title: '服務、閘道與容器', lessonIds: ['OPS02', 'OPS03', 'OPS04'] }, { title: '模型的打包與交付', lessonIds: ['OPS05'] }, { title: '發布與回滾', lessonIds: ['OPS06'] }, { title: '推論的容量與速度', lessonIds: ['OPS07'] }, { title: '流量與自動擴展', lessonIds: ['OPS08'] }, { title: '模型的版本與晉升', lessonIds: ['OPS09'] }, { title: '資料與特徵', lessonIds: ['OPS10'] }, { title: '檢查與交付', lessonIds: ['OPS11'] }]);
     expect(UNITS['ai-engineering'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     for (const l of written) expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     expect(written.map(l => [l.lessonId, l.capabilities, l.activity ?? null, l.supportedLanguages, !!curriculum.contents[l.lessonId]?.terminal, !!curriculum.contents[l.lessonId]?.network])).toEqual([
@@ -85,11 +88,12 @@ describe('the ai-engineering island: published from OPS-1', () => {
       ['OPS08', ['devops-explorer'], 'deployment-simulator', [], false, false],
       ['OPS09', ['devops-explorer'], 'pipeline-diagram', [], false, false],
       ['OPS10', ['python-code'], null, ['Python'], false, false],
+      ['OPS11', ['terminal', 'devops-explorer'], 'pipeline-diagram', [], true, false],
     ]);
     const planned = lessonsOfIsland('ai-engineering');
     expect(planned.map(l => l.lessonId)).toEqual(Array.from({ length: 20 }, (_, i) => `OPS${String(i + 1).padStart(2, '0')}`));
-    expect(planned.slice(0, 10).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
-    for (const l of planned.slice(10)) {
+    expect(planned.slice(0, 11).every(l => l.lessonStatus === 'complete' && l.href === `/curriculum/${l.slug}`)).toBe(true);
+    for (const l of planned.slice(11)) {
       expect(l.lessonStatus, l.lessonId).toBe('planned');
       expect(l.href, l.lessonId).toBeUndefined();
       expect(getLessonBySlug(l.slug), l.slug).toBeUndefined();

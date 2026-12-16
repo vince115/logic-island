@@ -2,11 +2,11 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEVOPS_PIPELINE_NOTICE, devopsExamples, devopsExerciseNotice, DevopsExerciseView } from '@/components/curriculum/devops-lesson';
+import { DEVOPS_DELIVERY_NOTICE, DEVOPS_PIPELINE_NOTICE, devopsExamples, devopsExerciseNotice, DevopsExerciseView } from '@/components/curriculum/devops-lesson';
 import { PipelineExerciseBox } from '@/components/curriculum/pipeline-exercise';
 import { PipelineRunsView } from '@/components/curriculum/pipeline-runs';
 import type { LessonContent } from '@/content/curriculum/schema';
-import { fairExercise, library, pipelineContent, pipelineExplorer, promotionExercise, rerunExercise } from './support/pipeline-fixture';
+import { deliveryExplorer, fairExercise, library, pipelineContent, pipelineExplorer, promotionExercise, rerunExercise } from './support/pipeline-fixture';
 
 /* OPS09: D7's screen and its exercise box. The numbers are those of devops-pipeline.test.ts and devops-pipeline-check.test.ts. */
 afterEach(cleanup);
@@ -37,6 +37,23 @@ describe('PipelineRunsView: the runs', () => {
     const p = structuredClone(library); p.stages.push({ id: 'deploy', label: '部署', kind: 'deploy', minutes: 3, needs: ['register'], uses: [] }); p.promotion = { metric: 'accuracy', by: 10, mode: 'auto' };
     render(<PipelineRunsView explorer={{ ...x, pipeline: p, views: ['runs'], runs: [{ label: '第一版', change: {} }, { label: '都換', change: { data: 'd3', code: 'c2', exam: 'e2' } }] }}/>);
     expect(said()).toContain('重跑 6 個階段，共 91 分鐘'); expect(said()).toContain('其中 10 分鐘用來以 e2 重新評估正式環境的 m1');
+  });
+});
+
+describe('OPS11: a run makes something else than a model', () => {
+  const table = () => screen.getByRole('table', { name: /每一次執行/ });
+  it('the table calls it what the lesson calls it; a run that was stopped makes none', () => {
+    const { container } = render(<PipelineRunsView explorer={deliveryExplorer()}/>); expect(table().querySelector('caption')!.textContent).toBe('每一次執行用的版本、分鐘與映像');
+    expect(within(table()).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['執行', '提示', '模型', '分鐘', '映像']);
+    expect(cells(table())).toEqual([['1 現在', 'p1', 'v1', '10', '映像 1'], ['2 換模型', 'p1', 'v2', '5', '—'], ['3 換提示', 'p2', 'v1', '1', '—'], ['4 都換', 'p2', 'v2', '10', '映像 2']]); expect(container.textContent).not.toMatch(/\bm\d/);
+    set('看哪一次執行', '1'); expect(screen.getByRole('list', { name: /階段/ }).textContent).toContain('沒有通過，4 分鐘通過 88.0%，門檻 90.0%'); expect(screen.getByRole('list', { name: /階段/ }).textContent).toContain('略過');
+  });
+  it('without a name it is a model, and nothing else is different', () => {
+    const html = (product?: string) => renderToString(<PipelineRunsView explorer={{ ...deliveryExplorer(), product }}/>); expect(html()).toContain('分鐘與模型'); expect(html()).toContain('>m1<');
+    expect(html().replace('分鐘與模型', '分鐘與映像').replace(/模型<\/th><\/tr>/, '映像</th></tr>').replace(/<td>m(\d)<\/td>/g, '<td>映像 $1</td>')).toBe(html('映像'));
+  });
+  it('the notice of its exercises speaks of stages and minutes, not of a rule for challengers', () => {
+    const d = { pipelines: [deliveryExplorer()], exercises: [rerunExercise()] }; expect(devopsExerciseNotice(d)).toBe(DEVOPS_DELIVERY_NOTICE); expect(DEVOPS_DELIVERY_NOTICE).not.toContain('挑戰者'); expect(devopsExerciseNotice(pipelineContent())).toBe(DEVOPS_PIPELINE_NOTICE);
   });
 });
 

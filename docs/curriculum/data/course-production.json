@@ -1914,6 +1914,16 @@
       "commit": "7fd42c44",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-7 一節。",
       "notes": "OPS-7：OPS10 資料與特徵管線（python-code，70 分，中級：取出、驗證、轉換、載入；逐筆與整批的驗證；只看借書當時已經登記的事；訓練與服務共用一份特徵定義；遲到的事件與水位線；可以放心重跑的寫入、回填與新鮮度；7 個範例、4 個練習，8 題），新單元「資料與特徵」。沒有新引擎。"
+    },
+    {
+      "id": 147,
+      "date": "2026-12-16",
+      "lessons": [
+        "OPS11"
+      ],
+      "commit": "c50b6cc9",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-8 一節。",
+      "notes": "OPS-8：OPS11 AI 系統的 CI／CD（pipeline-diagram，75 分，中級：提示改了而 CI 沒有反應；單元測試、提示回歸測試與評估，便宜的先做；評估沒有達標就不建映像、不部署；pull request 只檢查、main 才部署；外部的 pull request 拿不到金鑰；管線蓋掉結束碼；掃描、摘要與固定模型版本；4 個終端機範例、3 個 workflow 練習、1 個管線探索器與 1 個表格練習，8 題），新單元「檢查與交付」。終端機沒有新引擎；管線探索器多了 product 與「停在哪個階段」的問題。"
     }
   ]
 }

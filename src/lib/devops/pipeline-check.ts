@@ -34,6 +34,10 @@ function value(q: PipelineQuery, c: DevopsLessonContent) {
   switch (q.metric) {
     case 'stages-run': return num(last.stages.filter(s => s.state === 'ran').length, '個');
     case 'minutes': return num(last.minutes, '分鐘');
+    case 'stopped-at': {
+      const at = x.pipeline.stages.find(s => s.id === last.stoppedAt), all = x.pipeline.stages.some(s => s.kind === 'deploy') ? '部署完成' : '全部完成';
+      return { type: 'text' as const, value: at?.id ?? 'done', shown: at?.label ?? all, aliases: at ? [at.id, at.label] : [all, '完成'] };
+    }
     case 'model-version': { const v = modelById(r, q.model ?? '').versions[source()]; return { type: 'text' as const, value: v, shown: v, aliases: [] }; }
     case 'affected': {
       const from = source(), bad = unknown(x.pipeline, { [from]: q.version ?? '' });
@@ -111,6 +115,10 @@ function explorerProblems(x: PipelineExplorer, c: DevopsLessonContent): string[]
   if (new Set(x.runs.map(r => r.label.trim())).size !== x.runs.length || x.runs.some(r => !r.label.trim())) problems.push('the runs have distinct labels');
   for (const r of x.runs) problems.push(...unknown(x.pipeline, r.change).map(i => `${r.label}: ${i}`));
   if (!views.length || new Set(views).size !== views.length || views.some(v => !PIPELINE_VIEWS.includes(v))) problems.push(`views are some of ${PIPELINE_VIEWS.join(', ')}`);
+  if (x.product !== undefined) {
+    if (!x.product.trim() || x.product.length > 6) problems.push('product is a name of 1…6 characters');
+    if (views.length !== 1 || views[0] !== 'runs' || x.pipeline.promotion) problems.push("product is for views: ['runs'] only, of a pipeline with no promotion: the rest speaks of models");
+  }
   if (views.includes('compare') && !x.champion) problems.push('the compare view needs a champion, the model in production');
   if (!problems.length && x.champion && !runsOf(x).models.some(m => m.id === x.champion)) problems.push(`no model ${x.champion}`);
   return problems.map(p => `pipeline ${x.id}: ${p}`);
