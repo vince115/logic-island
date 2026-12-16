@@ -1,3 +1,4 @@
+import type { StoreExplorer } from '@/lib/agent/store';
 import type { TrimExplorer } from '@/lib/agent/trim';
 import type { LessonMeta } from '@/content/curriculum/schema';
 import type { PlanExplorer } from '@/lib/agent/plan';
@@ -148,8 +149,24 @@ export const TRIM: TrimExplorer = {
   model: { base: 50, call: 10, cleared: 5, summary: 30, answer: 40 }, limit: 400, window: 1000,
 };
 
+/** AE4 `store`: an assistant's memory. `seat` is said twice, `room` is taken back, `pay` is also claimed by a web page; `chat` is like the question about the seat, and two stays are alike. */
+export const STORE: StoreExplorer = {
+  view: 'store', id: 'st', title: 't', description: 'd', days: 30, floor: 0.9, settings: { write: 'all', trust: false, same: 'add', keep: 'all', find: 'near' }, switches: ['write', 'trust', 'same', 'keep', 'find'],
+  events: [
+    { id: 'aisle', day: 1, kind: 'fact', key: 'seat', source: 'user', text: 'aisle seat', vector: [1, 0, 0, 0] }, { id: 'inn', day: 2, kind: 'event', key: 'stay-1', source: 'tool', text: 'stayed at the inn', vector: [0, 1, 0, 0] },
+    { id: 'card', day: 3, kind: 'fact', key: 'pay', source: 'user', text: 'pay by card', vector: [0, 0, 1, 0] }, { id: 'room', day: 4, kind: 'fact', key: 'room', source: 'user', text: 'lives in room 4', vector: [0, 0, 0, 1] },
+    { id: 'window', day: 20, kind: 'fact', key: 'seat', source: 'user', text: 'window seat now', vector: [0.9, 0.1, 0, 0.1] }, { id: 'chat', day: 21, kind: 'event', key: 'chat-1', source: 'user', text: 'the seat was cold', vector: [0.95, 0, 0.1, 0], small: true },
+    { id: 'page', day: 22, kind: 'fact', key: 'pay', source: 'outside', text: 'pays in cash', vector: [0, 0, 1, 0.1] }, { id: 'forget', day: 23, kind: 'fact', key: 'room', source: 'user', text: 'forget the room', vector: [0, 0.1, 0, 0.9], forget: true },
+    { id: 'hotel', day: 35, kind: 'event', key: 'stay-2', source: 'tool', text: 'stayed at the hotel', vector: [0.1, 0.95, 0, 0] },
+  ],
+  questions: [
+    { id: 'seat', day: 25, text: 'which seat?', about: 'seat', ask: 'seat', vector: [1, 0, 0, 0] }, { id: 'pay', day: 25, text: 'how to pay?', about: 'pay', ask: 'pay', vector: [0, 0, 1, 0.1] },
+    { id: 'room', day: 25, text: 'which room?', about: 'room', ask: 'room', vector: [0, 0, 0, 1] }, { id: 'stay', day: 40, text: 'where last time?', about: 'stay-2', ask: 'stay', vector: [0, 1, 0, 0] },
+  ],
+};
+
 /** A lesson of the blueprint as it will be registered, for the facts tests of one that is not yet. */
-export function planned(lessonId: 'AG01' | 'AG02' | 'AG03' | 'AG04' | 'AG05' | 'AG06' | 'AG07' | 'AG08', activity: LessonMeta['activity'], python = false): LessonMeta {
+export function planned(lessonId: 'AG01' | 'AG02' | 'AG03' | 'AG04' | 'AG05' | 'AG06' | 'AG07' | 'AG08' | 'AG09', activity: LessonMeta['activity'], python = false): LessonMeta {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId)!;
   return { lessonId, islandId: 'ai-agents', slug: b.slug, title: b.title, summary: 's', learningObjectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as LessonMeta['difficulty'], estimatedMinutes: 45,
     prerequisites: [], apcsRelevance: ['none'], supportedLanguages: python ? ['Python'] : [], visualizationType: 'none', lessonStatus: 'complete', version: '1.0.0', capabilities: python ? ['python-code', 'agent-explorer'] : ['agent-explorer'], activity };
