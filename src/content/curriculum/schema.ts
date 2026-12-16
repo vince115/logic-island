@@ -29,6 +29,7 @@ import { isVision } from '@/lib/ml/vision';
 import { isClassification, isClustering, isMetric, isRegression, isTree, mlContentProblems, type MlLessonContent } from '@/lib/ml/lesson';
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
 import { devopsContentProblems } from '@/lib/devops/check';
+import { scalingChecks } from '@/lib/devops/scaling-check';
 import { devopsExplorers, type DevopsLessonContent } from '@/lib/devops/types';
 import { caseContentProblems } from '@/lib/case/validate';
 import type { CaseLessonContent } from '@/lib/case/types';
@@ -1053,8 +1054,8 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   // CICD-0: the histories', rollouts', dashboards', logs', traces', SLOs' and exercises' data; the deployment-simulator
   // activity shows a history or a rollout, the monitoring-dashboard activity a dashboard (D3), logs (D4), traces (D5) or an SLO (D6).
   if (content.devops) {
-    for (const p of devopsContentProblems(content.devops)) fail(p);
-    if (lesson.activity === 'deployment-simulator' && !content.devops.histories?.length && !content.devops.rollouts?.length) fail('the deployment-simulator activity needs at least one of content.devops.histories or content.devops.rollouts');
+    for (const p of devopsContentProblems(content.devops, scalingChecks)) fail(p);
+    if (lesson.activity === 'deployment-simulator' && !content.devops.histories?.length && !content.devops.rollouts?.length && !content.devops.scalings?.length) fail('the deployment-simulator activity needs at least one of content.devops.histories, content.devops.rollouts or content.devops.scalings');
     if (lesson.activity === 'monitoring-dashboard' && !content.devops.dashboards?.length && !content.devops.logs?.length && !content.devops.traces?.length && !content.devops.slos?.length)
       fail('the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces or content.devops.slos');
   }
